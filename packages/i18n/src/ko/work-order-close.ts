@@ -414,6 +414,10 @@ export const workOrderClose = {
       shortage: '투입 스캔이 소요량보다 적습니다',
       shortageDetail: (item: string, qty: string): string => `${item} 모자란 양 ${qty}`,
       noSource: '투입·출고 기록 없음', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
+      /** 출고는 있는데 투입 스캔이 하나도 없는 자재(스캔 사용 공정) — 매칭에서 빠진다(T059). */
+      noInputScan: '투입 스캔 없음',
+      noInputScanDetail: (item: string): string =>
+        `${item} — 출고는 있는데 투입 스캔이 없어 이 자재는 생산 LOT 에 잇지 않습니다.`,
       noSourceDetail: (item: string): string =>
         `${item} — BOM 자재인데 이 작업지시로 출고·투입된 기록이 없어 매칭하지 않습니다.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
       unconvertible: '환산 불가',
@@ -459,6 +463,7 @@ export const workOrderClose = {
       mixedMethod: '정해진 순서',
       noProductionLots: '생산 LOT 이 없어 잇는 자재 LOT 이 없습니다.',
       noSource: (item: string): string => `${withTopic(item)} 기록이 없어 잇지 않습니다.`,
+      noInputScan: (item: string): string => `${withTopic(item)} 투입 스캔이 없어 잇지 않습니다.`,
       previewUnavailable: '미리보기를 불러오지 못해 이을 LOT 수를 보일 수 없습니다.',
       cancel: '취소',
       confirm: '최종 마감',

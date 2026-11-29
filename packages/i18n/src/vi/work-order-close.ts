@@ -392,6 +392,9 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       shortage: 'Lượng quét nạp ít hơn định mức',
       shortageDetail: (item: string, qty: string): string => `${item} thiếu ${qty}`,
       noSource: 'Không có dữ liệu xuất/nạp',
+      noInputScan: 'Không có quét nạp',
+      noInputScanDetail: (item: string): string =>
+        `${item} — có xuất kho nhưng không có quét nạp nên vật tư này không được nối với LOT sản xuất.`,
       noSourceDetail: (item: string): string =>
         `${item} — Là vật tư BOM nhưng không có dữ liệu xuất kho hay nạp liệu cho lệnh này nên không ghép.`,
       unconvertible: 'Không quy đổi được',
@@ -438,6 +441,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       mixedMethod: 'Theo thứ tự đã định',
       noProductionLots: 'Không có LOT sản xuất nên không có LOT vật tư nào được nối.',
       noSource: (item: string): string => `${item} không có dữ liệu nên không được nối.`,
+      noInputScan: (item: string): string => `${item} không có quét nạp nên không được nối.`,
       previewUnavailable: 'Không tải được xem trước nên không hiển thị được số LOT sẽ nối.',
       cancel: 'Hủy',
       confirm: 'Chốt cuối',

@@ -202,6 +202,49 @@ describe('최종 마감 — 순수 판정', () => {
     expect(f.lead).not.toContain('투입 기록');
   });
 
+  it('US4-4 T059 출고는 있는데 투입 스캔이 0 인 자재 — 「투입 스캔 없음」, 모자란 양은 내지 않고 반납하지 않은 자재는 남긴다', () => {
+    const zero = material({
+      itemCode: 'SYN-F',
+      issueQty: 50,
+      inputQty: 0,
+      returnQty: 0,
+      usedQty: 0,
+      requiredQty: 40,
+      leftoverQty: 50,
+      shortageQty: 40,
+      lotCount: 0,
+    });
+    const notices = toFinalCloseNotices([zero]);
+    expect(notices.map((notice) => notice.kind)).toEqual(['noInputScan', 'leftover']);
+    expect(notices[0]?.title).toBe('투입 스캔 없음');
+    expect(notices[0]?.detail).toBe(
+      'SYN-F — 출고는 있는데 투입 스캔이 없어 이 자재는 생산 LOT 에 잇지 않습니다.',
+    );
+    /* 기록 없음 · 스캔 미사용(출고 방식) · 투입이 조금이라도 있으면 해당하지 않는다. */
+    expect(
+      toFinalCloseNotices([{ ...zero, noSource: true, issueQty: 0 }]).map((n) => n.kind),
+    ).toEqual(['noSource', 'leftover']);
+    expect(
+      toFinalCloseNotices([{ ...zero, source: 'ISSUE', inputQty: null }]).map((n) => n.kind),
+    ).toEqual(['leftover']);
+    expect(toFinalCloseNotices([{ ...zero, inputQty: 10 }]).map((n) => n.kind)).toEqual([
+      'leftover',
+      'shortage',
+    ]);
+  });
+
+  it('US4-4 T059 확인 대화 요약 — 투입 스캔 없는 자재는 「{자재}는 투입 스캔이 없어 잇지 않습니다.」', () => {
+    const lines = toFinalCloseSummary(
+      previewOf({
+        materials: [
+          material(),
+          material({ itemId: 6, itemCode: 'SYN-F', inputQty: 0, lotCount: 0 }),
+        ],
+      }),
+    );
+    expect(lines).toContain('SYN-F는 투입 스캔이 없어 잇지 않습니다.');
+  });
+
   it('US4-2 막힘은 승인 대기 정정 · 열린 세션 두 가지만', () => {
     expect(toFinalCloseBlockers(previewOf())).toEqual([]);
     expect(
