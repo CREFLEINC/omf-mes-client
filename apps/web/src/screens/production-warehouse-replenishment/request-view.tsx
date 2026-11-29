@@ -214,7 +214,7 @@ export const RequestView = ({
         <h2 className="subsection-title">{tr.title}</h2>
         <InfoTip text={tr.lead} />
       </header>
-      <div className="replenishment-filter-row">
+      <div className="replenishment-filter-row filter-field-surface">
         <Select
           aria-label={tr.productionWarehouse}
           value={warehouse}

@@ -253,7 +253,7 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
       {/* 첫 줄 LOT 스캔 · [검색] · [오늘 입고], 구분선 아래 조회 조건 줄(사용자 시안 2026-10-30) */}
       <section
         ref={aboveRef}
-        className="pane iqc-inspection-panes iqc-inspection-search parts-iqc-search"
+        className="pane iqc-inspection-panes iqc-inspection-search parts-iqc-search filter-field-surface"
       >
         {plants.length > 1 && (
           <div className="field-cell parts-iqc-plant">

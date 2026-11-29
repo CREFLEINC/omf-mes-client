@@ -148,7 +148,7 @@ export const InboundWorkRecordScreen = () => {
       : [];
 
   const filters = (
-    <section className="iwr-filters" aria-label={t.filters.label}>
+    <section className="iwr-filters filter-field-surface" aria-label={t.filters.label}>
       <div className="iwr-filter-row">
         <DateRangeFields
           hideLabels

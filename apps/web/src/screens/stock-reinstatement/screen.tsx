@@ -524,7 +524,7 @@ export const StockReinstatementScreen = () => {
           count: candidates.data?.page.total,
           content: (
             <>
-              <div className="stock-reinstatement-filter">
+              <div className="stock-reinstatement-filter filter-field-surface">
                 <SelectField
                   label={t.fields.sourceWarehouse}
                   value={warehouseId === null ? '' : String(warehouseId)}

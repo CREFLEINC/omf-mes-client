@@ -117,7 +117,7 @@ export const ArrivalView = ({
 
   const filterBar = (
     <section className="replenishment-filters" aria-label={ta.filters.label}>
-      <div className="replenishment-filter-row">
+      <div className="replenishment-filter-row filter-field-surface">
         <Select
           aria-label={ta.filters.productionWarehouse}
           value={draft.warehouse}

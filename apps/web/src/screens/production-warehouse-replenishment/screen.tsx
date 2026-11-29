@@ -189,7 +189,7 @@ export const ProductionWarehouseReplenishmentScreen = () => {
           {viewButton('arrival', arrivals > 0 ? t.views.arrivalCount(arrivals) : t.views.arrival)}
           {viewButton('items', below > 0 ? t.views.itemsBelow(below) : t.views.items)}
         </div>
-        <div className="replenishment-plant">
+        <div className="replenishment-plant filter-field-surface">
           {(plants.data?.length ?? 0) > 1 && (
             <Select
               size="sm"

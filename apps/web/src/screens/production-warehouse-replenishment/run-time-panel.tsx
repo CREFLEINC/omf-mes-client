@@ -72,7 +72,7 @@ export const RunTimePanel = ({ plantId, settings }: RunTimePanelProps) => {
         <h2 className="subsection-title">{tt.title}</h2>
         <InfoTip text={tt.lead} />
       </header>
-      <div className="replenishment-filter-row">
+      <div className="replenishment-filter-row filter-field-surface">
         <span className="replenishment-run-time-field">
           <span className="field-note">{tt.plantDefault}</span>
           <Select

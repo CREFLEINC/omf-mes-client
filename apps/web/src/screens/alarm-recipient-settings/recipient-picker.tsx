@@ -239,7 +239,7 @@ export const RecipientPicker = ({
       }
     >
       <div className="alarm-picker">
-        <div className="alarm-picker-controls">
+        <div className="alarm-picker-controls filter-field-surface">
           <div className="field-cell alarm-picker-department">
             <label className="field-label" htmlFor={departmentSelectId}>
               {t.fields.department}

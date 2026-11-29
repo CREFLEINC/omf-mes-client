@@ -226,7 +226,10 @@ export const MaterialIssueStatusScreen = () => {
   };
 
   const filterBar = (
-    <section className="material-issue-status-filters" aria-label={t.filters.label}>
+    <section
+      className="material-issue-status-filters filter-field-surface"
+      aria-label={t.filters.label}
+    >
       <div className="material-issue-status-filter-row">
         <DateRangeFields
           hideLabels

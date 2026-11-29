@@ -11959,6 +11959,18 @@ dd > .bom-tree-code,
 }
 
 /*
+ * 관리웹 모든 화면의 검색 · 필터 칸도 같은 흰 바탕이다(사용자 지시 2026-11-29) — 화면마다 클래스를 붙이지 않게 여기서 한 번에 건다.
+ * 조회 조건 줄(`filter-bar`) 안의 입력칸 · 선택칸 · 날짜칸 · 체크칸, 그리고 본문 어디에 있든 검색칸(`type='search'`)이 대상이다.
+ * 관리웹 틀(AppShell `_shell_`) 안 본문만 — POP 단말 화면은 뺀다. `filter-bar` 밖에 놓인 조회 묶음은 위 클래스를 붙인다.
+ */
+[class*='_shell_'] main .filter-bar div:has(> input:not([type='checkbox'], [type='radio'])),
+[class*='_shell_'] main .filter-bar [aria-haspopup],
+[class*='_shell_'] main .filter-bar input[type='checkbox']:not(:checked, :indeterminate) + [class*='_box'],
+[class*='_shell_'] main div:has(> input[type='search']) {
+  background-color: var(--app-field-surface);
+}
+
+/*
  * 목록 · 상세 위아래 배치(#186, patterns/po-board.tsx `usePaneLayout`) — 넓은 창에서도 위아래로 쌓는다. 창 바닥에
  * 맞춘 높이는 그대로 두고 목록 2 : 상세 3 으로 나눈다. 넘치는 줄은 각 구획 안에서 스크롤한다. 폭 끌기 막대는 감춘다.
  */

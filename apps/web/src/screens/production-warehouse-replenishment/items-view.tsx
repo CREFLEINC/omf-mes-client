@@ -84,7 +84,7 @@ export const ItemsView = ({
 
   const filterBar = (
     <section className="replenishment-filters" aria-label={ti.filters.label}>
-      <div className="replenishment-filter-row">
+      <div className="replenishment-filter-row filter-field-surface">
         <Select
           aria-label={ti.filters.productionWarehouse}
           value={draft.warehouse}
