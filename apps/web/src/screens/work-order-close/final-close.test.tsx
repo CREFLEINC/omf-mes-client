@@ -219,6 +219,14 @@ describe('최종 마감 — 순수 판정', () => {
     ]);
   });
 
+  it('US6-3 확인 대화 요약 — 앞 공정 반제품 방식이면 「반제품 LOT」을 잇는다', () => {
+    const [first] = toFinalCloseSummary(
+      previewOf({ materials: [material({ source: 'WIP_CHAIN', inputQty: null, lotCount: 2 })] }),
+    );
+    expect(first).toBe('앞 공정 반제품으로 반제품 LOT 2개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.');
+    expect(first).not.toContain('자재 LOT');
+  });
+
   it('US5-1 자동 최종 마감 한 줄 — 11-27 POP 마감 + 2일 → 11-30', () => {
     expect(autoFinalizeText('2026-11-27T17:40:00+07:00', '2026-11-30')).toBe(
       'POP 마감 뒤 2일(공장 설정)이 지나면 11-30 에 자동으로 최종 마감됩니다.',

@@ -433,6 +433,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       alsoClose: 'Đồng thời đóng lệnh sản xuất.',
       summary: (method: string, lotCount: number, productionLots: string): string =>
         `${method}, nối ${String(lotCount)} LOT vật tư với LOT sản xuất ${productionLots}.`,
+      summaryWip: (method: string, lotCount: number, productionLots: string): string =>
+        `${method}, nối ${String(lotCount)} LOT bán thành phẩm với LOT sản xuất ${productionLots}.`,
       mixedMethod: 'Theo thứ tự đã định',
       noProductionLots: 'Không có LOT sản xuất nên không có LOT vật tư nào được nối.',
       noSource: (item: string): string => `${item} không có dữ liệu nên không được nối.`,

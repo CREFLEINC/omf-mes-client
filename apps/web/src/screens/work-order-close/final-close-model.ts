@@ -144,7 +144,7 @@ export const toFinalCloseSummary = (preview: WorkOrderFinalClosePreview): string
     preview.productionLots.length === 0
       ? [t.dialog.noProductionLots]
       : [
-          t.dialog.summary(
+          (source === 'WIP_CHAIN' ? t.dialog.summaryWip : t.dialog.summary)(
             method,
             lotCount,
             preview.productionLots.map((lot) => lot.lotNo).join('·'), // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)

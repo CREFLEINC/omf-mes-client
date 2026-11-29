@@ -453,6 +453,9 @@ export const workOrderClose = {
       alsoClose: '마감도 함께 합니다.',
       summary: (method: string, lotCount: number, productionLots: string): string =>
         `${withTo(method)} 자재 LOT ${String(lotCount)}개를 생산 LOT ${productionLots} 에 잇습니다.`,
+      /** 앞 공정 반제품 방식 — 잇는 것이 자재 LOT 이 아니라 앞 공정 반제품 LOT 이다. */
+      summaryWip: (method: string, lotCount: number, productionLots: string): string =>
+        `${withTo(method)} 반제품 LOT ${String(lotCount)}개를 생산 LOT ${productionLots} 에 잇습니다.`,
       mixedMethod: '정해진 순서',
       noProductionLots: '생산 LOT 이 없어 잇는 자재 LOT 이 없습니다.',
       noSource: (item: string): string => `${withTopic(item)} 기록이 없어 잇지 않습니다.`,
