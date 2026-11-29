@@ -19,8 +19,6 @@ interface SelectCellProps {
   label: string;
   options: CodeOption[];
   value: string;
-  /** 선택지가 비었을 때의 사유(G-2). 비어 있으면 감추지 않고 이유를 단다 */
-  pendingNote?: string;
   /** 축의 범위나 소스 — 칸 아래가 아니라 라벨 옆 ⓘ 로 둔다(관리웹 정리 시안 A) */
   info?: string;
   wide?: boolean;
@@ -29,23 +27,13 @@ interface SelectCellProps {
 
 /**
  * 디자인 시스템 `Select`에는 `label` prop이 없다 — 라벨을 직접 붙이고 `htmlFor`로 잇는다(배치 규범 3).
- * 선택지가 비면 그 사유(G-2)를 칸 아래에 적는다. 축의 뜻은 라벨 옆 ⓘ 로 둔다(관리웹 정리 시안 A).
+ * 칸 아래에 안내문은 달지 않는다(사용자 지시 2026-11-29). 축의 뜻은 라벨 옆 ⓘ 로 둔다(관리웹 정리 시안 A).
  */
-const SelectCell = ({
-  label,
-  options,
-  value,
-  pendingNote,
-  info,
-  wide,
-  onChange,
-}: SelectCellProps) => {
+const SelectCell = ({ label, options, value, info, wide, onChange }: SelectCellProps) => {
   const id = useId();
-  const noteId = `${id}-note`;
   const t = messages.dispositionRequest;
   const isPending = options.length === 0;
   const choices = isPending ? [] : [{ value: '', label: t.all }, ...options];
-  const description = isPending ? pendingNote : undefined;
   const labelNode = (
     <label className="field-label" htmlFor={id}>
       {label}
@@ -67,14 +55,8 @@ const SelectCell = ({
         options={choices}
         value={value === '' && isPending ? null : value}
         placeholder={isPending ? t.codePlaceholder : t.all}
-        aria-describedby={description === undefined ? undefined : noteId}
         onChange={onChange}
       />
-      {description !== undefined && (
-        <span id={noteId} className="field-note">
-          {description}
-        </span>
-      )}
     </div>
   );
 };
@@ -187,7 +169,6 @@ export const FilterBar = ({
             label={t.fields.warehouse}
             options={warehouses.options}
             value={draft.warehouseId}
-            pendingNote={t.warehousePending}
             wide
             onChange={(value) => setDraft((current) => ({ ...current, warehouseId: value }))}
           />

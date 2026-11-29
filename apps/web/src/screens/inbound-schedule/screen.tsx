@@ -43,7 +43,6 @@ import { LoadErrorBanner } from './load-error-banner';
 import { WORK_RECORD_PATH } from './lot-row';
 import {
   describeReference,
-  lookupNote,
   toReference,
   useItemNames,
   usePlantOptions,
@@ -355,7 +354,6 @@ export const InboundScheduleScreen = () => {
             ),
             item: appliedItemId === null ? '' : describeReference(itemNames.of(appliedItemId)),
           }}
-          plantNote={lookupNote(plants)}
           onSearch={(nextPeriod, nextFilters) => {
             /* 품목코드 칸에 친 값이 남아 있으면 「조회」도 Enter 와 같이 그 품목을 찾는다(2026-10-21 보고). */
             if (quickRef.current?.submit(nextPeriod, nextFilters) === true) return;

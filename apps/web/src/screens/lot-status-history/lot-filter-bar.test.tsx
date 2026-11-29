@@ -144,13 +144,6 @@ describe('LOT 현재 조회 조건', () => {
     expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ lotType: 'ALL' }));
   });
 
-  it('유형 기준값 안내는 칸 아래에 두고 조회를 막지 않는다', () => {
-    renderBar({ lotTypeNote: 'LOT 유형 목록을 불러오지 못했습니다.' });
-
-    expect(screen.getByText('LOT 유형 목록을 불러오지 못했습니다.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '조회' })).toBeEnabled();
-  });
-
   /* 현재 상태는 카드 위쪽 상태 단추가 정한다(사용자 2026-10-30) — 조회는 적용된 상태를 그대로 넘긴다. */
   it('초안을 모아 조회할 때 적용값과 기존 정렬·현재 상태를 함께 넘긴다', async () => {
     const { onSearch, user } = renderBar({

@@ -1339,7 +1339,7 @@ describe('StocktakingScreen — 참조 풀이', () => {
    * **C12** — 목록이 앞쪽만 오면 고를 수 없는 값이 생기는데, 밝히지 않으면 사용자가
    * 「그런 창고가 없다」로 결론짓는다.
    */
-  it('창고 목록이 잘리면 그 사실을 밝힌다', async () => {
+  it('창고 목록이 잘리면 개시 양식만 그 사실을 밝힌다', async () => {
     const { user } = renderScreen(allRoutes([warehousesRoute({ total: 40 })]));
 
     await waitForList();
@@ -1350,7 +1350,7 @@ describe('StocktakingScreen — 참조 풀이', () => {
      * 한쪽만 밝히면 다른 쪽에서는 찾는 창고가 없는 것이 「그런 창고가 없다」로 읽힌다 —
      * 개시 쪽에서 그렇게 읽히면 사용자는 엉뚱한 창고로 되돌릴 수 없는 실사를 만든다.
      */
-    expect(within(listPane()).getByText(t.filters.lookupTruncated)).toBeInTheDocument();
+    expect(within(listPane()).queryByText(t.filters.lookupTruncated)).not.toBeInTheDocument();
     expect(within(openPane()).getByText(t.filters.lookupTruncated)).toBeInTheDocument();
   });
 

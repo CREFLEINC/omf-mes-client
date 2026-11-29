@@ -552,11 +552,13 @@ describe('유형 표를 채우면 — 조회가 살아난다', () => {
    * 고를 수 없는지**뿐이라 아무도 모른다. 그래서 화면 수준에서 잰다: 순수 함수 감지기도, 사유를
    * prop으로 직접 받는 조건 줄 감지기도 이 배선을 지나지 않는다.
    */
-  it('유형 표에 막힌 줄이 있으면 그 사유가 조건 줄에 글자로 선다', () => {
+  it('유형 표에 막힌 줄이 있어도 조건 줄에 안내문을 달지 않는다', () => {
     fillDocumentTypes();
     renderScreen([listRoute()]);
 
-    expect(screen.getByText(/합성 유형 다: 이 유형에는 상태 컬럼이 없어/)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/합성 유형 다: 이 유형에는 상태 컬럼이 없어/),
+    ).not.toBeInTheDocument();
   });
 
   /* 짝 방향 — 막힌 줄이 없으면 그 안내가 서지 않는다(앞 단언이 늘 참이 아니다). */

@@ -1347,13 +1347,13 @@ describe('DisposalIssueScreen — 조회 실패', () => {
   });
 
   /** 잘림은 실패와 다르다 — 다시 불러도 같은 쪽이 오므로 사실만 밝힌다. */
-  it('창고 목록이 잘리면 그 사실을 밝힌다', async () => {
+  it('창고 목록이 잘려도 조건 줄에 안내문을 달지 않는다', async () => {
     renderScreen(allRoutes([warehousesRoute({ total: 120 })]));
 
     await waitForList();
 
     /* **조건 줄의 창고 칸은 조건 줄 문구를 쓴다** — 거기에는 「다시 시도」가 실재한다. */
-    expect(screen.getByText(t.filters.lookupTruncated)).toBeInTheDocument();
+    expect(screen.queryByText(t.filters.lookupTruncated)).not.toBeInTheDocument();
   });
 });
 
@@ -1364,7 +1364,7 @@ describe('DisposalIssueScreen — 조회 실패', () => {
  * 뒤엣것을 재지 않으면 자리표시는 채워도 살아나지 않는 죽은 가지다.
  */
 describe('DisposalIssueScreen — 조건 코드 자리표시', () => {
-  it('값 목록이 비면 선택지가 비고 왜 비었는지 밝힌다', async () => {
+  it('값 목록이 비면 선택지가 비고 칸 아래 안내문은 없다', async () => {
     renderScreen(allRoutes());
 
     await waitForList();
@@ -1372,7 +1372,7 @@ describe('DisposalIssueScreen — 조건 코드 자리표시', () => {
     expect(screen.getByLabelText(t.fields.receiptType)).toHaveTextContent(
       messages.pendingCode.placeholder,
     );
-    expect(screen.getAllByText(messages.pendingCode.note).length).toBe(2);
+    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
   });
 
   /**

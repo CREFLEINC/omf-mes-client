@@ -493,7 +493,6 @@ export const AlarmRecipientSettingsScreen = () => {
           value={departmentId === null ? '' : String(departmentId)}
           placeholder={t.fields.departmentPlaceholder}
           disabled={departments.isPending}
-          note={departments.data?.truncated === true ? t.state.departmentsTruncated : undefined}
           onChange={(value) => {
             if (value === String(departmentId)) return;
             requestMove({ department: value, event: selectedCode });

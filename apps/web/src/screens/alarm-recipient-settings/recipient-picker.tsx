@@ -269,9 +269,6 @@ export const RecipientPicker = ({
             fullWidth
           />
         </div>
-        {candidates.data?.truncated === true && (
-          <span className="field-note">{t.picker.truncated}</span>
-        )}
         {body}
         {/* 목록 표 아래와 같은 쪽 이동 줄 — 총 건수 · 10 · 20 · 50건 · [처음] [이전] n/N [다음] [마지막]. */}
         <PageNav

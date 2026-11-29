@@ -2552,8 +2552,6 @@ export const StockAdjustScreen = () => {
                 }}
                 countOptions={countOptions}
                 reasonOptions={reasonOptions}
-                reasonNote={reasonNote}
-                countNote={countList?.truncated === true ? t.lookups.truncated : undefined}
                 isLocked={isNavigationLocked}
                 onSearch={(nextFilters) => {
                   applyHistoryQuery(nextFilters);

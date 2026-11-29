@@ -46,7 +46,6 @@ export interface SourceFilterBarProps {
   appliedFilters: SourceFilters;
   customerOptions: SelectOption[];
   customerName: string;
-  customerNote?: string;
   onSearch: (filters: SourceFilters) => void;
   onRemoveFilter: (key: FilterChip['key']) => void;
   onReset: () => void;
@@ -70,7 +69,6 @@ export const SourceFilterBar = ({
   appliedFilters,
   customerOptions,
   customerName,
-  customerNote,
   onSearch,
   onRemoveFilter,
   onReset,
@@ -126,7 +124,6 @@ export const SourceFilterBar = ({
           label={t.filters.customer}
           options={withAll(customerOptions)}
           value={filters.customer}
-          note={customerNote}
           onChange={(value) => {
             setFilters((prev) => ({ ...prev, customer: value }));
           }}

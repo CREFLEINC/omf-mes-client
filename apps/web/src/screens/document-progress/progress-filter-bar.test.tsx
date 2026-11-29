@@ -322,16 +322,6 @@ describe('ProgressFilterBar — 접힌 조건 칩', () => {
 });
 
 describe('ProgressFilterBar — 고를 수 없는 유형', () => {
-  /* 목록에서 빼면 왜 그 유형이 없는지 화면 어디에서도 읽을 수 없다 — 두되 비활성한다. */
-  it('사유를 글자로 낸다', () => {
-    renderBar({
-      documentTypeOptions: toDocumentTypeOptions(documentTypeFixtures),
-      disabledTypeNote: t.filters.disabledTypes('합성 유형 다: 상태 컬럼이 없습니다'),
-    });
-
-    expect(screen.getByText(/합성 유형 다: 상태 컬럼이 없습니다/)).toBeInTheDocument();
-  });
-
   it('막힌 유형이 없으면 그 안내가 없다', () => {
     renderBar({ documentTypeOptions: toDocumentTypeOptions(documentTypeFixtures) });
 

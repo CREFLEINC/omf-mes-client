@@ -222,10 +222,10 @@ describe('EquipmentListPane', () => {
   });
 
   /* 값 목록이 비었다는 사실은 감추지 않되, 차 있으면 거둔다 — 남으면 화면이 거짓말을 한다. */
-  it('설비유형 값 목록이 비면 준비 중 안내를 붙인다', () => {
+  it('설비유형 값 목록이 비어도 칸 아래에 안내문을 달지 않는다', () => {
     renderPane({ typeOptions: [] });
 
-    expect(screen.getByText(messages.pendingCode.note)).toBeInTheDocument();
+    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
   });
 
   it('설비유형 값 목록이 차 있으면 준비 중 안내를 거둔다', () => {

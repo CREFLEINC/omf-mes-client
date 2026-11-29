@@ -16,8 +16,6 @@ export interface CountFilterBarProps {
   appliedFilters: CountFilters;
   /** 창고 선택지. 화면이 이름으로 풀어 넘긴다 — 번호를 사용자가 칠 일이 없다. */
   warehouseOptions: SelectOption[];
-  /** 참조 선택지의 한계(잘림·실패) 안내. 밝히지 않으면 값이 사라진 것으로 읽힌다. */
-  warehouseNote?: string;
   /**
    * 전송 중인가. **조회·초기화만 잠근다** — 조건 칸 자체는 열어 둔다(잠그면 지금 걸린 조건을
    * 해제할 방법이 사라지고, 칸을 고쳐도 조회가 나가지 않아 잃는 것이 없다).
@@ -49,7 +47,6 @@ export interface CountFilterBarProps {
 export const CountFilterBar = ({
   appliedFilters,
   warehouseOptions,
-  warehouseNote,
   isLocked,
   onSearch,
   onReset,
@@ -112,7 +109,6 @@ export const CountFilterBar = ({
         label={t.fields.warehouse}
         options={withAll(warehouseOptions)}
         value={filters.warehouse}
-        note={warehouseNote}
         onChange={(value) => {
           setFilters((prev) => ({ ...prev, warehouse: value }));
         }}

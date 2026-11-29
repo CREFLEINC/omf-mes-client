@@ -33,8 +33,6 @@ export interface ScheduleFilterBarProps {
   plantOptions: SelectOption[];
   /** 조건 칩에 실을 참조 이름. 번호를 문구로 만드는 자리를 두지 않기 위한 것이다(#44). */
   chipNames: FilterChipNames;
-  /** 참조 선택지의 한계(잘림·실패) 안내. 밝히지 않으면 값이 사라진 것으로 읽힌다. */
-  plantNote?: string;
   onSearch: (period: PeriodInput, filters: ScheduleFilters) => void;
   /** 조건 칩의 ×. 그 조건 하나만 풀고 곧바로 다시 조회한다. */
   onRemoveFilter: (key: ChipKey) => void;
@@ -65,7 +63,6 @@ export const ScheduleFilterBar = ({
   fallbackPeriod,
   plantOptions,
   chipNames,
-  plantNote,
   onSearch,
   onRemoveFilter,
   onReset,
@@ -213,7 +210,6 @@ export const ScheduleFilterBar = ({
             label={t.fields.plant}
             options={withAll(plantOptions)}
             value={filters.plant}
-            note={plantNote}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, plant: value }));
             }}

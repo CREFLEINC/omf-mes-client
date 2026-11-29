@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { hasChangedFilters } from '../../patterns/filter-more';
 
-import { codeNote, codePlaceholder } from './code-options';
+import { codePlaceholder } from './code-options';
 import { EMPTY_FILTERS } from './filters';
 import { SelectField } from './select-field';
 import type { InboxFilters, SelectOption } from './types';
@@ -134,7 +134,6 @@ export const RequestFilterBar = ({
           label={t.fields.approvalTypeFilter}
           options={optionsOf(approvalTypeOptions)}
           value={filters.approvalTypeCode}
-          note={codeNote(approvalTypeOptions)}
           placeholder={placeholderOf(approvalTypeOptions)}
           onChange={(value) => {
             setFilters((prev) => ({ ...prev, approvalTypeCode: value }));

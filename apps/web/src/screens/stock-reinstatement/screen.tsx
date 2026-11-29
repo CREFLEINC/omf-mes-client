@@ -529,7 +529,6 @@ export const StockReinstatementScreen = () => {
                   label={t.fields.sourceWarehouse}
                   value={warehouseId === null ? '' : String(warehouseId)}
                   options={[{ value: '', label: t.filters.allWarehouses }, ...defectWarehouses]}
-                  note={lookups.isError ? t.filters.noWarehouse : undefined}
                   onChange={(value) => setFilters(value)}
                 />
                 <Checkbox checked disabled>

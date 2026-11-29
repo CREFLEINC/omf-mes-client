@@ -619,7 +619,6 @@ export const ShipmentRequestCreateScreen = () => {
               customerName={describeReference(
                 toReference(customers, filters.customer === '' ? null : Number(filters.customer)),
               )}
-              customerNote={lookupNote(customers)}
               onSearch={applyFilters}
               onRemoveFilter={removeFilter}
               onReset={() => {

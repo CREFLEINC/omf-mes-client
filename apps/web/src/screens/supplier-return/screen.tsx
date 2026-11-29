@@ -52,7 +52,6 @@ import {
 import { LoadErrorBanner } from './load-error-banner';
 import {
   describeReference,
-  lookupNote,
   toReference,
   useItemNames,
   useLocationOptions,
@@ -1205,7 +1204,6 @@ export const SupplierReturnScreen = () => {
               <GrFilterBar
                 appliedFilters={filters}
                 warehouseOptions={toSelectOptions(warehouses)}
-                warehouseNote={lookupNote(warehouses)}
                 receiptTypeOptions={codeOptions.receiptType}
                 statusOptions={codeOptions.status}
                 chipNames={{

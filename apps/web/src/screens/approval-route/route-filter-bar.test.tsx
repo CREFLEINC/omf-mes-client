@@ -124,13 +124,13 @@ describe('RouteFilterBar — 모아서 적용', () => {
 });
 
 describe('RouteFilterBar — 승인 유형 자리표시', () => {
-  it('선택지가 비어 있고 왜 비었는지 밝힌다', () => {
+  it('선택지가 비어도 칸 아래에 안내문을 달지 않는다', () => {
     renderBar({ approvalTypeOptions: [] });
 
     const control = screen.getByRole('combobox', { name: t.filters.approvalTypeSelect });
 
-    expect(screen.getByText(messages.pendingCode.note)).toBeInTheDocument();
-    expect(control).toHaveAccessibleDescription(messages.pendingCode.note);
+    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
+    expect(control).not.toHaveAccessibleDescription();
   });
 
   it('값 목록이 차면 「전체」와 함께 고를 수 있다', async () => {
@@ -156,12 +156,6 @@ describe('RouteFilterBar — 승인 유형 자리표시', () => {
 });
 
 describe('RouteFilterBar — 사업부 선택지', () => {
-  it('선택지의 한계를 밝힌다', () => {
-    renderBar({ businessUnitNote: t.filters.lookupTruncated });
-
-    expect(screen.getByText(t.filters.lookupTruncated)).toBeInTheDocument();
-  });
-
   it('한계가 없으면 안내도 없다', () => {
     renderBar();
 

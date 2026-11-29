@@ -594,7 +594,7 @@ describe('NotificationCenterScreen — 조건 두 축', () => {
       within(screen.getByRole('region', { name: t.panes.list })).getAllByRole('listitem'),
     ).toHaveLength(3);
     /* 실패는 조건 줄이 밝힌다 — 목록 자리에 오류 배너를 세우지 않는다. */
-    expect(screen.getByText(t.filters.eventsFailed)).toBeInTheDocument();
+    expect(screen.queryByText(t.filters.eventsFailed)).not.toBeInTheDocument();
     expect(screen.queryByText(messages.httpError.loadTitle)).not.toBeInTheDocument();
   });
 

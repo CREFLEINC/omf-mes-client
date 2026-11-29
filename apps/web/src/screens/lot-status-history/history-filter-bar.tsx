@@ -32,7 +32,6 @@ const periodReason = (error: HistoryPeriodError | null): string | null => {
 export interface HistoryFilterBarProps {
   appliedFilters: HistoryFilters;
   actorOptions: readonly FilterOption[];
-  actorNote?: string;
   onSearch: (filters: HistoryFilters) => void;
   onReset: () => void;
 }
@@ -40,14 +39,12 @@ export interface HistoryFilterBarProps {
 export const HistoryFilterBar = ({
   appliedFilters,
   actorOptions,
-  actorNote,
   onSearch,
   onReset,
 }: HistoryFilterBarProps) => {
   /* 처리자는 「조건 더보기」로 접는다(C-6) — 늘 접힌 채로 들어오고, 걸린 처리자는 아래 칩으로 알린다. */
   const more = useFilterMore();
   const actorId = useId();
-  const actorNoteId = useId();
   const reasonId = useId();
   const [draft, setDraft] = useState(appliedFilters);
   const { from: appliedFrom, to: appliedTo, actor: appliedActor, lot: appliedLot } = appliedFilters;
@@ -183,15 +180,9 @@ export const HistoryFilterBar = ({
               id={actorId}
               value={draft.actor}
               placeholder={t.values.all}
-              aria-describedby={actorNote === undefined ? undefined : actorNoteId}
               options={[{ value: '', label: t.values.all }, ...visibleActorOptions]}
               onChange={(actor) => setDraft((current) => ({ ...current, actor }))}
             />
-            {actorNote !== undefined && (
-              <span id={actorNoteId} className="field-note">
-                {actorNote}
-              </span>
-            )}
           </div>
         </div>
       </div>

@@ -389,7 +389,6 @@ export const NotificationCenterScreen = () => {
           period={period}
           filters={filters}
           eventOptions={eventOptions}
-          eventNote={events.isError ? t.filters.eventsFailed : undefined}
           onChangePeriod={(nextPeriod) => {
             applyQuery(nextPeriod, filters);
           }}

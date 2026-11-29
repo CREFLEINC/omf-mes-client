@@ -47,12 +47,9 @@ export interface ShipmentFilterBarProps {
   shipToPartnerOptions: SelectOption[];
   /** 피처 012 — 사업부 선택지(계정 데이터 범위 안 · FR-007·008). */
   businessUnitOptions: SelectOption[];
-  businessUnitNote?: string;
   /** 고정 계약이 정의한 출하 진행 상태 선택지. */
   progressOptions: readonly string[];
   chipNames: FilterChipNames;
-  customerNote?: string;
-  shipToPartnerNote?: string;
   onSearch: (period: PeriodInput, filters: ShipmentFilters) => void;
   onRemoveFilter: (key: keyof ShipmentFilters) => void;
   onReset: () => void;
@@ -78,11 +75,8 @@ export const ShipmentFilterBar = ({
   customerOptions,
   shipToPartnerOptions,
   businessUnitOptions,
-  businessUnitNote,
   progressOptions,
   chipNames,
-  customerNote,
-  shipToPartnerNote,
   onSearch,
   onRemoveFilter,
   onReset,
@@ -256,7 +250,6 @@ export const ShipmentFilterBar = ({
           label={t.bu012.businessUnit}
           options={withAll(businessUnitOptions)}
           value={filters.businessUnit}
-          note={businessUnitNote}
           onChange={(value) => {
             setFilters((prev) => ({ ...prev, businessUnit: value }));
           }}
@@ -304,7 +297,6 @@ export const ShipmentFilterBar = ({
             label={t.fields.customer}
             options={withAll(customerOptions)}
             value={filters.customer}
-            note={customerNote}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, customer: value }));
             }}
@@ -314,7 +306,6 @@ export const ShipmentFilterBar = ({
             label={t.fields.shipToPartner}
             options={withAll(shipToPartnerOptions)}
             value={filters.shipToPartner}
-            note={shipToPartnerNote}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, shipToPartner: value }));
             }}
