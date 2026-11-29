@@ -2,6 +2,10 @@ import { Button, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useState } from 'react';
 
+import {
+  FIT_PLACEHOLDER_CLASS,
+  useFitPlaceholderWidth,
+} from '../../patterns/fit-placeholder-width';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { hasChangedFilters } from '../../patterns/filter-more';
 
@@ -50,6 +54,7 @@ export const RequestFilterBar = ({
   onReset,
 }: RequestFilterBarProps) => {
   const [filters, setFilters] = useState<InboxFilters>(appliedFilters);
+  const fitSearchRef = useFitPlaceholderWidth(t.fields.qPlaceholder);
 
   /*
    * 주소가 정본이다 — 뒤로가기·초기화로 주소가 **바뀌면** 편집 중인 값도 그 값으로 되돌아간다.
@@ -140,9 +145,11 @@ export const RequestFilterBar = ({
           }}
         />
 
-        {/* 품질 화면(검사 조회·판정)과 같은 입력칸 — 돋보기 없이 흐린 문구로 안내한다(#361). */}
+        {/* 검색 칸에는 돋보기를 단다(사용자 지시 2026-11-29). 흐린 문구가 잘리지 않게 칸 폭을 문구 길이에 맞춘다. */}
         <TextField
           leadingIcon={<Icon name="search" size={18} />}
+          containerClassName={FIT_PLACEHOLDER_CLASS}
+          ref={fitSearchRef}
           label={t.fields.q}
           placeholder={t.fields.qPlaceholder}
           value={filters.q}

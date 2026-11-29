@@ -3,6 +3,10 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
 import {
+  FIT_PLACEHOLDER_CLASS,
+  useFitPlaceholderWidth,
+} from '../../patterns/fit-placeholder-width';
+import {
   FilterMoreButton,
   HiddenFilterChips,
   hasChangedFilters,
@@ -84,6 +88,7 @@ export const ShipmentFilterBar = ({
   const reasonId = useId();
   const periodLabelId = useId();
   const more = useFilterMore();
+  const fitSearchRef = useFitPlaceholderWidth(t.filters.qPlaceholder);
 
   const [period, setPeriod] = useState<PeriodInput>(appliedPeriod);
   const [filters, setFilters] = useState<ShipmentFilters>(appliedFilters);
@@ -233,9 +238,10 @@ export const ShipmentFilterBar = ({
         </div>
 
         {/* 피처 010 — 지시서 번호 · 고객 · 품목 부분 일치(계약 `q`). */}
-        <div className="field-cell shipment-schedule-q">
+        <div className={`field-cell shipment-schedule-q ${FIT_PLACEHOLDER_CLASS}`}>
           <TextField
             leadingIcon={<Icon name="search" size={18} />}
+            ref={fitSearchRef}
             label={t.filters.q}
             value={filters.q}
             placeholder={t.filters.qPlaceholder}

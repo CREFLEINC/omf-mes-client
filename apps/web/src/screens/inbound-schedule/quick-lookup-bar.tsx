@@ -2,6 +2,10 @@ import { Checkbox, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 
+import {
+  FIT_PLACEHOLDER_CLASS,
+  useFitPlaceholderWidth,
+} from '../../patterns/fit-placeholder-width';
 import { useApiClient } from '../../patterns/api-context';
 import { ItemPickerDialog } from '../../patterns/item-picker';
 import type { ScheduleFilters } from './filters';
@@ -45,6 +49,7 @@ export const QuickLookupBar = forwardRef<QuickLookupHandle, QuickLookupBarProps>
     const { client } = useApiClient();
     const scanNoteId = useId();
     const scanRef = useRef<HTMLInputElement>(null);
+    const fitSearchRef = useFitPlaceholderWidth(t.quick.itemPlaceholder);
 
     const [scanText, setScanText] = useState('');
     const [scanNote, setScanNote] = useState<string | null>(null);
@@ -123,10 +128,13 @@ export const QuickLookupBar = forwardRef<QuickLookupHandle, QuickLookupBarProps>
          * C-19 좁음 — 스캔하는 품목코드 한 칸이다. 납기(보통) · 공급업체(보통)와 조회 · 초기화 · 조건 더보기가 1280 에서 한 줄에
          * 들도록 좁은 폭을 쓴다(C-6). 정한 폭이라 친 값에 따라 칸이 늘지 않는다.
          */}
-        <div className="field-cell filter-field-sm inbound-quick-item">
+        <div className={`field-cell filter-field-sm inbound-quick-item ${FIT_PLACEHOLDER_CLASS}`}>
           <TextField
             leadingIcon={<Icon name="search" size={18} />}
-            ref={scanRef}
+            ref={(element) => {
+              scanRef.current = element;
+              fitSearchRef(element);
+            }}
             label={t.quick.item}
             value={scanText}
             placeholder={t.quick.itemPlaceholder}

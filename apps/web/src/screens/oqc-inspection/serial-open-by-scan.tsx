@@ -5,6 +5,10 @@ import { useRef, useState, type FormEvent } from 'react';
 
 import { useLotLookup, useSerialLookup } from './queries';
 import { requestsToOpen } from './serials';
+import {
+  FIT_PLACEHOLDER_CLASS,
+  useFitPlaceholderWidth,
+} from '../../patterns/fit-placeholder-width';
 
 type OqcSerialScan = components['schemas']['OqcSerialScan'];
 
@@ -44,6 +48,7 @@ export const SerialOpenByScan = ({
   const [value, setValue] = useState('');
   const [isFinding, setIsFinding] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fitSearchRef = useFitPlaceholderWidth(scanText.placeholder);
 
   /** 시리얼이 아닌 번호 — 제품 LOT 번호로 찾는다. `false` 면 LOT 도 없다. */
   const scanLot = async (lotNo: string): Promise<boolean> => {
@@ -129,7 +134,11 @@ export const SerialOpenByScan = ({
       >
         <TextField
           leadingIcon={<Icon name="search" size={18} />}
-          ref={inputRef}
+          containerClassName={FIT_PLACEHOLDER_CLASS}
+          ref={(element) => {
+            inputRef.current = element;
+            fitSearchRef(element);
+          }}
           label={scanText.label}
           placeholder={scanText.placeholder}
           value={value}

@@ -3,6 +3,10 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
 import {
+  FIT_PLACEHOLDER_CLASS,
+  useFitPlaceholderWidth,
+} from '../../patterns/fit-placeholder-width';
+import {
   FilterMoreButton,
   HiddenFilterChips,
   hasChangedFilters,
@@ -85,6 +89,7 @@ export const FilterBar = ({
 }: FilterBarProps) => {
   const t = messages.dispositionRequest;
   const more = useFilterMore();
+  const fitSearchRef = useFitPlaceholderWidth(t.keywordPlaceholder);
   const [draft, setDraft] = useState<TargetFilters>(applied);
   const { warehouseId, sourceCode, stage, q } = applied;
 
@@ -136,9 +141,10 @@ export const FilterBar = ({
           info={t.stageSourceNote}
           onChange={(value) => setDraft((current) => ({ ...current, stage: value }))}
         />
-        <div className="field-cell">
+        <div className={`field-cell ${FIT_PLACEHOLDER_CLASS}`}>
           <TextField
             leadingIcon={<Icon name="search" size={18} />}
+            ref={fitSearchRef}
             label={t.fields.keyword}
             value={draft.q}
             placeholder={t.keywordPlaceholder}
