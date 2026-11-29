@@ -6,7 +6,6 @@ import {
   SearchInput,
   Sidebar,
   SidebarItem,
-  SidebarSection,
   Topbar,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
@@ -367,6 +366,12 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     setQuery('');
   }, [pathname]);
 
+  /** 레일의 묶음 아이콘을 눌렀을 때 — 사이드바를 펼치고 그 묶음을 연다(이미 열려 있으면 그대로). */
+  const openGroupFromRail = (label: string): void => {
+    setIsSidebarCollapsed(false);
+    setOpenGroups((previous) => (previous.has(label) ? previous : new Set(previous).add(label)));
+  };
+
   const toggleGroup = (label: string): void => {
     setOpenGroups((previous) => {
       const next = new Set(previous);
@@ -535,28 +540,30 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             </NavItem>
           ) : null}
           {/*
-           * ⭐ **레일에서는 접기 손잡이를 두지 않고 DS 섹션으로 돌아간다.** 아이콘만 남은 폭에서
-           * 손잡이는 누를 이름이 없고, DS 가 그 상태의 섹션 라벨을 이미 접근명으로만 남긴다
-           * (`sectionLabelHidden`). 두 모양을 한 갈래로 합치려다 레일에서 빈 줄이 서는 쪽을
-           * 고르지 않는다.
+           * ⭐ **레일(접힌 사이드바)에는 묶음 아이콘만 둔다**(사용자 지시 2026-11-29). 화면마다 아이콘을 세우면
+           * 72px 폭에 아이콘 수십 개가 늘어서 무엇이 어느 묶음인지 읽히지 않는다 — 펼친 사이드바가 묶음 이름으로
+           * 시작하듯, 레일도 묶음 일곱 개로 시작한다.
+           *
+           * 묶음 아이콘을 누르면 **사이드바를 펼치고 그 묶음을 연다.** 레일에는 화면 이름을 적을 폭이 없어
+           * 고를 것은 펼친 뒤에 보인다. 지금 보고 있는 화면의 묶음은 고른 모양으로 그리고, 안에 대기 작업이
+           * 있으면 점을 단다(DS 가 레일에서 배지를 모서리 점으로 줄인다).
            */}
           {isSidebarCollapsed
-            ? /* 레일에서 `activeQuery` 가 비므로 이 목록은 `NAV_GROUPS` 와 같다 — 자료는 한 길이고
-               * 갈라지는 것은 **그리는 모양**뿐이다(손잡이 대신 DS 섹션). */
+            ? /* 레일에서 `activeQuery` 가 비므로 이 목록은 `NAV_GROUPS` 와 같다 — 자료는 한 길이다. */
               visibleGroups.map((group) => (
-                <SidebarSection key={group.label} label={localizedLabel(group)}>
-                  {group.items.map((item) => (
-                    <NavItem
-                      key={item.to}
-                      to={item.to}
-                      paths={navEntryPaths(item)}
-                      icon={item.icon}
-                      badge={badgeOf(navEntryPaths(item))}
-                    >
-                      {localizedLabel(item)}
-                    </NavItem>
-                  ))}
-                </SidebarSection>
+                <SidebarItem
+                  key={group.label}
+                  icon={group.icon}
+                  active={group.label === activeGroupLabel}
+                  badge={
+                    group.items.some((item) => badgeOf(navEntryPaths(item)) !== null) ? (
+                      <Badge dot aria-label={t.group.hasWork} role="img" />
+                    ) : undefined
+                  }
+                  onClick={() => openGroupFromRail(group.label)}
+                >
+                  {localizedLabel(group)}
+                </SidebarItem>
               ))
             : visibleGroups.map((group) => {
                 /*
