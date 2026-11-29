@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { Select } from '../../patterns/select';
 import { ItemPickerDialog } from '../../patterns/item-picker';
 import { runRequest, toApiError } from '../../patterns/request';
 import { useUomReferenceLookup } from './reference-lookups';
@@ -11,7 +12,7 @@ import { useUomReferenceLookup } from './reference-lookups';
 function OrderError({ error }: { error: unknown }) {
   if (!error) return null;
   const failure = toApiError(error);
-  const message =
+  const message = failure.kind === 'conflict' ? failure.message :
     'errors' in failure && Array.isArray(failure.errors)
       ? failure.errors.map((entry) => entry.message).join(' ')
       : '';
@@ -21,14 +22,12 @@ function OrderError({ error }: { error: unknown }) {
 }
 
 export function CreateInternalOrderDialog({
-  plant,
-  plantId,
+  plants,
   plantUnavailableMessage,
   onClose,
   onCreated,
 }: {
-  plant?: string;
-  plantId?: number;
+  plants: readonly { value: string; label: string }[];
   plantUnavailableMessage: string;
   onClose: () => void;
   onCreated: (orderNo: string) => void;
@@ -39,22 +38,39 @@ export function CreateInternalOrderDialog({
   const [item, setItem] = useState<{ id: number; label: string; uomId: number } | null>(null);
   const unit = units.entries.find((entry) => entry.value === String(item?.uomId))?.label;
   const [qty, setQty] = useState('');
-  const [dueDate, setDueDate] = useState('');
+  const [chosenPlant, setChosenPlant] = useState('');
+  const plant = plants.length === 1 ? plants[0] : plants.find((entry) => entry.value === chosenPlant);
+  const plantId = plant ? Number(plant.value) : undefined;
+  const [plannedStartDate, setPlannedStartDate] = useState('');
+  const [storageLocationCode, setStorageLocationCode] = useState('');
+  const warehouses = useQuery({
+    queryKey: ['internal-order-warehouses', plantId],
+    enabled: plantId !== undefined,
+    queryFn: () => runRequest(() => client.GET('/mdm/warehouses', {
+      params: { query: { plantId, size: 100 } },
+    })),
+    select: (data) => data.items.filter((row) => row.isActive && !row.isDefect && !row.isExternal &&
+      row.warehouseTypeCode !== 'MATERIAL' && row.warehouseCode.length <= 7)
+      .map((row) => ({ value: row.warehouseCode, label: `${row.warehouseName} (${row.warehouseCode})` })),
+  });
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const create = useMutation({
     mutationFn: () =>
       runRequest(() =>
         client.POST('/planning/production-orders/internal', {
           params: { header: { 'Idempotency-Key': requestKey } },
-          body: { itemId: item!.id, orderQty: Number(qty), dueDate },
+          body: { plantId, itemId: item!.id, orderQty: Number(qty),
+            ...(plannedStartDate ? { plannedStartDate } : {}),
+            ...(storageLocationCode ? { storageLocationCode } : {}),
+          },
         }),
       ),
     onSuccess: (order) => onCreated(order.productionOrderNo),
   });
   const valid = Boolean(
-    plantId !== undefined && item && Number.isFinite(Number(qty)) && Number(qty) > 0 && dueDate,
+    plantId !== undefined && item && Number.isFinite(Number(qty)) && Number(qty) > 0,
   );
-  if (plantId === undefined) {
+  if (plants.length === 0) {
     return (
       <Dialog
         open
@@ -67,7 +83,7 @@ export function CreateInternalOrderDialog({
       </Dialog>
     );
   }
-  if (picking) {
+  if (picking && plantId !== undefined) {
     return (
       <ItemPickerDialog
         multiple={false}
@@ -120,7 +136,16 @@ export function CreateInternalOrderDialog({
         <div className="erp-wo-plan-add-form">
           <div className="field-cell">
             <span className="field-label">담당 공장</span>
-            <strong>{plant}</strong>
+              {plants.length === 1 ? <strong>{plant?.label}</strong> : (
+              <Select aria-label="담당 공장" value={chosenPlant} options={[{ value: '', label: '공장 선택' }, ...plants]}
+                disabled={create.isPending} onChange={(value) => {
+                  setChosenPlant(value);
+                  setItem(null);
+                  setStorageLocationCode('');
+                  setRequestKey(crypto.randomUUID());
+                  create.reset();
+                }} />
+            )}
           </div>
           <div className="field-cell">
             <span className="field-label" id="mes-production-item-label">생산 품목 *</span>
@@ -129,7 +154,7 @@ export function CreateInternalOrderDialog({
               variant="outlined"
               aria-describedby="mes-production-item-label"
               aria-haspopup="dialog"
-              disabled={create.isPending}
+              disabled={plantId === undefined || create.isPending}
               onClick={() => setPicking(true)}
             >
               {item?.label ?? '품목 선택'}
@@ -154,18 +179,28 @@ export function CreateInternalOrderDialog({
               />
             </div>
             <div className="field-cell">
-              <span className="field-label">납기</span>
+              <span className="field-label">계획 시작일</span>
               <DatePicker
-                aria-label="납기"
-                aria-required="true"
-                placeholder="납기 선택"
-                value={dueDate}
+                aria-label="계획 시작일"
+                placeholder="날짜 선택"
+                value={plannedStartDate}
                 disabled={create.isPending}
                 onChange={(value) => {
-                  setDueDate(value);
+                  setPlannedStartDate(value);
                   setRequestKey(crypto.randomUUID());
                 }}
               />
+            </div>
+            <div className="field-cell">
+              <span className="field-label">생산품 입고 창고</span>
+              <Select aria-label="생산품 입고 창고" value={storageLocationCode}
+                options={[{ value: '', label: '지정 안 함' }, ...(warehouses.data ?? [])]}
+                disabled={plantId === undefined || warehouses.isPending || create.isPending}
+                onChange={(value) => {
+                  setStorageLocationCode(value);
+                  setRequestKey(crypto.randomUUID());
+                }} />
+              <OrderError error={warehouses.error} />
             </div>
           </div>
         </div>
@@ -190,6 +225,7 @@ export function InternalOrderLinkDialog({
   orderNo,
   itemLabel,
   plannedQty,
+  current,
   onClose,
 }: {
   id: number;
@@ -197,6 +233,7 @@ export function InternalOrderLinkDialog({
   orderNo: string;
   itemLabel: string;
   plannedQty: number;
+  current: { orderQty: number; versionNo?: number; plannedStartDate?: string | null; erpStorageLocationCode?: string | null };
   onClose: () => void;
 }) {
   const { client } = useApiClient();
@@ -246,7 +283,7 @@ export function InternalOrderLinkDialog({
       runRequest(() =>
         client.POST('/planning/production-orders/{productionOrderId}/erp-link', {
           params: { path },
-          body: { erpOrderNo: erpOrderNo.trim() },
+          body: { erpOrderNo: erpOrderNo.trim(), mesVersion: current.versionNo, erpVersion: target?.versionNo, plannedQty },
         }),
       ),
     onSuccess: (data) => {
@@ -358,6 +395,19 @@ export function InternalOrderLinkDialog({
                 </tbody>
               </table>
             </div>
+            {target && (
+              <div className="mes-link-table">
+                <table aria-label="연결 전 오더 비교">
+                  <thead><tr><th>항목</th><th>현재 MES</th><th>연결 후 ERP 기준</th></tr></thead>
+                  <tbody>
+                    <tr><td>오더 수량</td><td>{format(current.orderQty)}</td><td>{format(target.orderQty)}</td></tr>
+                    <tr><td>계획 시작일</td><td>{current.plannedStartDate || '미지정'}</td><td>{target.plannedStartDate || '미지정'}</td></tr>
+                    <tr><td>생산품 입고 창고</td><td>{current.erpStorageLocationCode || '미지정'}</td><td>{target.erpStorageLocationCode || '미지정'}</td></tr>
+                  </tbody>
+                </table>
+                <p>기존 생산계획과 작업지시의 날짜·입고 위치는 유지됩니다.</p>
+              </div>
+            )}
             {candidates.isPending && <p>연결 대상 조회 중</p>}
             {candidates.isSuccess && eligible.length === 0 && (
               <p>이 페이지에 연결 가능한 ERP W/O가 없습니다.</p>

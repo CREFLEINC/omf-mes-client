@@ -341,18 +341,13 @@ export const ProductionOrderScreen = ({
       </div>
       {createInternalOpen && (
         <CreateInternalOrderDialog
-          plantId={lockedPlant === undefined ? undefined : Number(lockedPlant)}
-          plant={
-            lockedPlant === undefined
-              ? undefined
-              : plants.entries.find((entry) => entry.value === lockedPlant)?.label
-          }
+          plants={session?.scopes.length && !plants.truncated ? plants.entries.filter((entry) => entry.isActive !== false) : []}
           plantUnavailableMessage={
             plants.isLoading
               ? '담당 공장을 확인하고 있습니다.'
               : plants.isError
                 ? '담당 공장을 불러오지 못했습니다. 다시 조회해 주세요.'
-                : '담당 공장이 한 곳으로 지정된 계정으로 로그인해야 생산 품목을 선택할 수 있습니다.'
+                : '담당 공장이 지정된 계정으로 로그인해야 생산 오더를 등록할 수 있습니다.'
           }
           onClose={() => setCreateInternalOpen(false)}
           onCreated={(orderNo) => {

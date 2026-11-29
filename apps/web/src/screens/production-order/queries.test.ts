@@ -135,6 +135,7 @@ describe('useProductionOrderDetail', () => {
     expect(result.current.data).toEqual({
       productionOrderId: 202,
       productionOrderNo: 'PO-202',
+      versionNo: 7,
       erpOrderNo: 'ERP-202',
       parentProductionOrderId: 101,
       bomLevel: 2,

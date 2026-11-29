@@ -5,12 +5,11 @@ import { expect, it, vi } from 'vitest';
 import { jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { CreateInternalOrderDialog } from './internal-order-dialog';
 
-const mount = (plantId?: number) => {
+const mount = (plantIds: number[] = []) => {
   const requestedPlant = vi.fn();
   renderWithProviders(
     <CreateInternalOrderDialog
-      plantId={plantId}
-      plant="검증 공장"
+      plants={plantIds.map((id) => ({ value: String(id), label: `검증 공장 ${id}` }))}
       plantUnavailableMessage="담당 공장이 한 곳이어야 합니다."
       onClose={vi.fn()}
       onCreated={vi.fn()}
@@ -35,8 +34,20 @@ it('담당 공장을 확정할 수 없으면 품목 선택 대신 사유를 보�
 });
 
 it('품목 선택 버튼을 누르면 담당 공장에 한해 생산 품목을 조회한다', async () => {
-  const requestedPlant = mount(31);
+  const requestedPlant = mount([31]);
   await userEvent.setup().click(screen.getByRole('button', { name: '품목 선택' }));
   expect(await screen.findByRole('dialog', { name: '품목 검색' })).toBeVisible();
   expect(requestedPlant).toHaveBeenCalledWith('31');
+});
+
+it('여러 공장 계정에서는 담당 공장을 고른 뒤 품목 검색을 연다', async () => {
+  const requestedPlant = mount([31, 32]);
+  const user = userEvent.setup();
+  const pick = screen.getByRole('button', { name: '품목 선택' });
+  expect(pick).toBeDisabled();
+  await user.click(screen.getByRole('combobox', { name: '담당 공장' }));
+  await user.click(screen.getByRole('option', { name: '검증 공장 32' }));
+  await user.click(pick);
+  expect(await screen.findByRole('dialog', { name: '품목 검색' })).toBeVisible();
+  expect(requestedPlant).toHaveBeenCalledWith('32');
 });

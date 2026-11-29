@@ -1,3 +1,5 @@
+import { OrderPlanUnconfirm } from './order-plan-unconfirm';
+import { ProposalAuditHistory } from '../proposal-review/audit-history';
 import { InternalOrderLinkDialog } from '../internal-order-dialog';
 import { ReleaseMaterials, materialCheckOf, useReleaseMaterials } from './release-materials';
 import {
@@ -394,11 +396,18 @@ export const ProcessWorkspace = ({
     unreleased.isPending ||
     allWorkOrders.isPending ||
     readiness === undefined;
+  const unconfirmBlockedReason = allWorkOrders.isPending || allWorkOrders.isError
+    ? '작업지시 조회가 끝난 뒤 확정 취소할 수 있습니다.'
+    : (allWorkOrders.data ?? []).some((work) => work.releasedAt || !['PLANNED', 'CANCELLED'].includes(work.statusCode))
+      ? '이미 배포된 작업지시가 있습니다. 필요한 경우 작업지시 취소를 사용하세요.'
+      : planDirty || distributionDirty
+        ? '작성 중인 변경을 저장하거나 취소한 뒤 확정 취소할 수 있습니다.'
+        : undefined;
   const alreadyReleased =
     !loading &&
     plan.complete &&
     (unreleased.data?.length ?? 0) === 0 &&
-    (order.expandedWorkOrderCount ?? 0) > 0;
+    (order.liveWorkOrderCount ?? allWorkOrders.data?.filter((work) => work.statusCode !== 'CANCELLED').length ?? 0) > 0;
   useEffect(() => {
     if (step !== null || loading) return;
     /* 처음 한 번만 정한다(T-W-C 처음 여는 단계). 이후 이동은 사용자가 한다. */
@@ -751,6 +760,21 @@ export const ProcessWorkspace = ({
                 editor.discard();
               }}
             />
+            <div className="section-heading-row">
+              {confirmedQty > 0 && (
+                <OrderPlanUnconfirm
+                  orderId={order.productionOrderId}
+                  blockedReason={unconfirmBlockedReason}
+                  onDone={async () => {
+                    await invalidateFlow(queryClient);
+                    await queryClient.invalidateQueries({ queryKey: ['production-order-proposal-audit', String(order.productionOrderId)] });
+                    setStep('plan');
+                    toast.show({ variant: 'success', description: '확정 취소했습니다. 작성중 계획을 다시 편성할 수 있습니다.' });
+                  }}
+                />
+              )}
+              <ProposalAuditHistory id={String(order.productionOrderId)} number={order.productionOrderNo} />
+            </div>
             <PlanStep
               distributionCycleTimeSec={cycleTime}
               distributionCycleTimeUnavailable={Boolean(routingId) && cycleTime === undefined}
@@ -1020,7 +1044,7 @@ export const ProcessWorkspace = ({
             reasons={derived.reasons}
             detail={{
               orderQty: formatQty(order.orderQty),
-              plannedQty: formatQty(confirmedQty),
+              plannedQty: formatQty(confirmedQty + (order.draftPlanQty ?? 0)),
               uom: uomLabelOf(order.uomId),
             }}
           />
@@ -1047,6 +1071,7 @@ export const ProcessWorkspace = ({
                 orderNo={order.productionOrderNo}
                 itemLabel={item ? named(item.itemName, item.itemCode) : ''}
                 plannedQty={confirmedQty + (order.draftPlanQty ?? 0)}
+                current={order}
                 onClose={() => setLinkOpen(false)}
               />
             )}

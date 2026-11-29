@@ -4,6 +4,20 @@
  */
 
 export interface paths {
+    "/planning/production-orders/{productionOrderId}:unconfirm-plans": {
+        post: {
+            parameters: {
+                path: { productionOrderId: number };
+                header: { "Idempotency-Key": string };
+            };
+            requestBody: { content: { "application/json": { reason: string } } };
+            responses: {
+                200: { headers: Record<string, unknown>; content: { "application/json": { planCount: number; workOrderCount: number } } };
+                400: { headers: Record<string, unknown>; content: { "application/json": components["schemas"]["ErrorResponse"] } };
+            };
+        };
+    };
+
     "/planning/production-orders/internal": {
         parameters: {
             query?: never;
@@ -33,7 +47,10 @@ export interface paths {
                         itemId: number;
                         orderQty: number;
                         /** Format: date */
-                        dueDate: string;
+                        dueDate?: string;
+                        plantId?: number;
+                        plannedStartDate?: string;
+                        storageLocationCode?: string;
                     };
                 };
             };
@@ -191,6 +208,9 @@ export interface paths {
                 content: {
                     "application/json": {
                         erpOrderNo: string;
+                        mesVersion?: number;
+                        erpVersion?: number;
+                        plannedQty?: number;
                     };
                 };
             };

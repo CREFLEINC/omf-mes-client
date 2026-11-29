@@ -46,6 +46,7 @@ export const toProductionOrderFact = (order: ProductionOrder): ProductionOrderFa
   plantId: order.plantId ?? null,
   itemId: order.itemId,
   orderQty: order.orderQty,
+  ...(order.versionNo === undefined ? {} : { versionNo: order.versionNo }),
   ...(typeof order.confirmedPlanQty === 'number' && Number.isFinite(order.confirmedPlanQty)
     ? { confirmedPlanQty: order.confirmedPlanQty }
     : {}),
