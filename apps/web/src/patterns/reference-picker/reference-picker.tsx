@@ -192,6 +192,7 @@ export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: Pic
               {t.keyword}
             </label>
             <TextField
+              leadingIcon={<Icon name="search" size={18} />}
               id={keywordId}
               fullWidth
               value={keyword}

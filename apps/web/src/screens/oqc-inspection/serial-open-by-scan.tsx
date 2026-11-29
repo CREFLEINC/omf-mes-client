@@ -1,4 +1,4 @@
-import { Button, TextField } from '@crefle/web-ui';
+import { Button, Icon, TextField } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState, type FormEvent } from 'react';
@@ -128,6 +128,7 @@ export const SerialOpenByScan = ({
         onSubmit={(event) => void submit(event)}
       >
         <TextField
+          leadingIcon={<Icon name="search" size={18} />}
           ref={inputRef}
           label={scanText.label}
           placeholder={scanText.placeholder}

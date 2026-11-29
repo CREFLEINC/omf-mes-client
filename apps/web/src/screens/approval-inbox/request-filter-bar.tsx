@@ -1,4 +1,4 @@
-import { Button, TextField } from '@crefle/web-ui';
+import { Button, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useState } from 'react';
 
@@ -142,6 +142,7 @@ export const RequestFilterBar = ({
 
         {/* 품질 화면(검사 조회·판정)과 같은 입력칸 — 돋보기 없이 흐린 문구로 안내한다(#361). */}
         <TextField
+          leadingIcon={<Icon name="search" size={18} />}
           label={t.fields.q}
           placeholder={t.fields.qPlaceholder}
           value={filters.q}

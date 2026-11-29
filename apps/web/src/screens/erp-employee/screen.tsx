@@ -4,6 +4,7 @@ import {
   Chip,
   type Column,
   EmptyState,
+  Icon,
   SkeletonText,
   TextField,
 } from '@crefle/web-ui';
@@ -165,6 +166,7 @@ const FilterBar = ({
         />
       </div>
       <TextField
+        leadingIcon={<Icon name="search" size={18} />}
         containerClassName={FIT_PLACEHOLDER_CLASS}
         label={t.fields.q}
         placeholder={t.fields.qPlaceholder}

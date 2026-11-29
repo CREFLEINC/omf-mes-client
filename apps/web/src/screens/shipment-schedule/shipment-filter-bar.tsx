@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Checkbox, DatePicker, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, Checkbox, DatePicker, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
@@ -235,6 +235,7 @@ export const ShipmentFilterBar = ({
         {/* 피처 010 — 지시서 번호 · 고객 · 품목 부분 일치(계약 `q`). */}
         <div className="field-cell shipment-schedule-q">
           <TextField
+            leadingIcon={<Icon name="search" size={18} />}
             label={t.filters.q}
             value={filters.q}
             placeholder={t.filters.qPlaceholder}

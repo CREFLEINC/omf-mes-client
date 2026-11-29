@@ -1,4 +1,4 @@
-import { Checkbox, TextField } from '@crefle/web-ui';
+import { Checkbox, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 
@@ -125,6 +125,7 @@ export const QuickLookupBar = forwardRef<QuickLookupHandle, QuickLookupBarProps>
          */}
         <div className="field-cell filter-field-sm inbound-quick-item">
           <TextField
+            leadingIcon={<Icon name="search" size={18} />}
             ref={scanRef}
             label={t.quick.item}
             value={scanText}

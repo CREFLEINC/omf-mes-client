@@ -202,6 +202,7 @@ export const InspectionInsightFilterBar = ({
          */}
         <div className="inspection-results-lot-scan">
           <TextField
+            leadingIcon={<Icon name="search" size={18} />}
             label={t.lotNo}
             placeholder={t.lotNoPlaceholder}
             value={draft.lotNo}

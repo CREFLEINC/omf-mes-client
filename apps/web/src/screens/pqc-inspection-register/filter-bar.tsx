@@ -1,4 +1,4 @@
-import { Button, Checkbox, TextField } from '@crefle/web-ui';
+import { Button, Checkbox, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 
@@ -156,6 +156,7 @@ export const PqcFilterBar = ({
         />
       </div>
       <TextField
+        leadingIcon={<Icon name="search" size={18} />}
         label={t.workOrder}
         placeholder={t.workOrderPlaceholder}
         value={workOrderNo}
@@ -166,6 +167,7 @@ export const PqcFilterBar = ({
         }}
       />
       <TextField
+        leadingIcon={<Icon name="search" size={18} />}
         label={t.keyword}
         placeholder={t.keywordPlaceholder}
         value={keyword}

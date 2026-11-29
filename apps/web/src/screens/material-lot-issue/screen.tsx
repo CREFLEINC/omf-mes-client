@@ -1,4 +1,4 @@
-import { Chip, type Column, EmptyState, Skeleton, TextField, useToast } from '@crefle/web-ui';
+import { Chip, type Column, EmptyState, Icon, Skeleton, TextField, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -118,6 +118,7 @@ export const MaterialLotIssueScreen = () => {
           {tp.search}
         </label>
         <TextField
+          leadingIcon={<Icon name="search" size={18} />}
           id={searchFieldId}
           placeholder={tp.searchPlaceholder}
           type="search"

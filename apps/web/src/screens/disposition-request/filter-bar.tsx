@@ -1,4 +1,4 @@
-import { Button, TextField } from '@crefle/web-ui';
+import { Button, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
@@ -138,6 +138,7 @@ export const FilterBar = ({
         />
         <div className="field-cell">
           <TextField
+            leadingIcon={<Icon name="search" size={18} />}
             label={t.fields.keyword}
             value={draft.q}
             placeholder={t.keywordPlaceholder}

@@ -1,4 +1,4 @@
-import { Button, Checkbox, TextField } from '@crefle/web-ui';
+import { Button, Checkbox, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useState, type FormEvent } from 'react';
 
@@ -109,6 +109,7 @@ export const QueueFilterBar = ({
         }}
       />
       <TextField
+        leadingIcon={<Icon name="search" size={18} />}
         label={t.keyword}
         placeholder={t.keywordPlaceholder}
         value={draft.keyword}

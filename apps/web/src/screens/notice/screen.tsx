@@ -596,6 +596,7 @@ export const NoticeScreen = () => {
 
                 {/* 품질 화면(검사 조회·판정)과 같은 입력칸 — 돋보기 없이 흐린 문구로 안내한다(#361). */}
                 <TextField
+                  leadingIcon={<Icon name="search" size={18} />}
                   label={t.filters.search}
                   value={search}
                   placeholder={t.filters.searchPlaceholder}

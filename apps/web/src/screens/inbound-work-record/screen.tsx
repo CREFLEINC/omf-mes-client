@@ -1,4 +1,4 @@
-import { EmptyState, Skeleton, Tabs, TextField, useToast } from '@crefle/web-ui';
+import { EmptyState, Icon, Skeleton, Tabs, TextField, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -173,6 +173,7 @@ export const InboundWorkRecordScreen = () => {
         {/* 베트남어 placeholder 가 잘리지 않는 폭(G2 L7). */}
         <div className="iwr-query">
           <TextField
+            leadingIcon={<Icon name="search" size={18} />}
             fullWidth
             aria-label={t.filters.query}
             placeholder={t.filters.queryPlaceholder}

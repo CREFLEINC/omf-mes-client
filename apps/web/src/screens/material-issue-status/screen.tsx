@@ -4,6 +4,7 @@ import {
   Checkbox,
   Chip,
   EmptyState,
+  Icon,
   PageHeader,
   Skeleton,
   Switch,
@@ -250,6 +251,7 @@ export const MaterialIssueStatusScreen = () => {
           onChange={(prodFrom, prodTo) => setDraft({ ...draft, prodFrom, prodTo })}
         />
         <TextField
+          leadingIcon={<Icon name="search" size={18} />}
           aria-label={t.filters.workOrder}
           placeholder={t.filters.workOrderPlaceholder}
           value={draft.q}
