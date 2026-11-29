@@ -42,7 +42,19 @@ export const itemPickerKeys = {
     includeInactive = false,
     hasRouting = false,
     size = ITEM_PAGE_SIZE,
-  ) => [ROOT, 'search', term, itemTypeCode, page, includeInactive, hasRouting, size] as const,
+    productionPlantId?: number,
+  ) =>
+    [
+      ROOT,
+      'search',
+      term,
+      itemTypeCode,
+      page,
+      includeInactive,
+      hasRouting,
+      size,
+      productionPlantId,
+    ] as const,
   availability: (itemId: number) => [ROOT, 'availability', itemId] as const,
 };
 
@@ -118,12 +130,21 @@ export const useItemSearch = (
   hasRouting = false,
   /** 한 쪽 줄 수 — 쪽 크기를 고르는 창(검사 조회·판정 · #197)만 바꾼다. */
   size: number = ITEM_PAGE_SIZE,
+  productionPlantId?: number,
 ): UseQueryResult<ItemSearchResult> => {
   const { client } = useApiClient();
   const trimmed = term.trim();
 
   return useQuery({
-    queryKey: itemPickerKeys.search(trimmed, itemTypeCode, page, includeInactive, hasRouting, size),
+    queryKey: itemPickerKeys.search(
+      trimmed,
+      itemTypeCode,
+      page,
+      includeInactive,
+      hasRouting,
+      size,
+      productionPlantId,
+    ),
     queryFn: async () => {
       const data = await runRequest(() =>
         client.GET('/mdm/items', {
@@ -134,6 +155,7 @@ export const useItemSearch = (
               ...(itemTypeCode === '' ? {} : { itemTypeCode: [itemTypeCode] }),
               ...(includeInactive ? { includeInactive: true } : {}),
               ...(hasRouting ? { hasRouting: true } : {}),
+              ...(productionPlantId === undefined ? {} : { productionPlantId }),
               page,
               size,
             },

@@ -1,3 +1,4 @@
+import { CreateInternalOrderDialog } from './internal-order-dialog';
 import { AutoPlanHelp } from './auto-plan-help';
 import { AUTO_PLAN_RESULT_PATH } from './auto-plan-result-page';
 /**
@@ -21,6 +22,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { FitLine } from '../../patterns/fit-line';
 import { BulkResult, type BulkResultFilter } from '../../patterns/bulk-result';
+import { PopoverButton } from '../../patterns/popover-button';
 import { PageNav } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { SelectableTable } from '../../patterns/selectable-table';
@@ -117,6 +119,7 @@ export const ProductionOrderScreen = ({
   const bulk = useWorklistBulk();
   const [checked, setChecked] = useState<string[]>([]);
   const [dialog, setDialog] = useState<{ kind: BulkKind; targets: BulkTarget[] } | null>(null);
+  const [createInternalOpen, setCreateInternalOpen] = useState(false);
   const [autoPlanHelpOpen, setAutoPlanHelpOpen] = useState(false);
   const [resultFilter, setResultFilter] = useState<BulkResultFilter>(null);
   /* 실행 당시의 행. 결과로 목록을 좁힐 때 다음 조회에서 빠진 건도 보이게 한다(C-18). */
@@ -191,8 +194,13 @@ export const ProductionOrderScreen = ({
   const columns: Column<WorklistRow>[] = [
     {
       key: 'orderNo',
-      header: t.list.columns.orderNo,
-      render: (row) => <span className="nowrap-cell mono-cell">{row.fact.productionOrderNo}</span>,
+      header: '생산 오더 번호',
+      render: (row) => (
+        <div className="mes-order-number">
+          <span className="nowrap-cell mono-cell">{row.fact.productionOrderNo}</span>
+          {row.fact.isMesInternal && <small className="field-note">MES 직접 등록</small>}
+        </div>
+      ),
     },
     {
       key: 'itemCode',
@@ -211,7 +219,7 @@ export const ProductionOrderScreen = ({
     },
     {
       key: 'orderQty',
-      header: t.list.columns.orderQty,
+      header: '생산 오더 수량',
       align: 'end',
       render: (row) => <span className="nowrap-cell">{row.qtyLabel}</span>,
     },
@@ -230,12 +238,26 @@ export const ProductionOrderScreen = ({
     {
       key: 'plannedStartDate',
       header: t.list.columns.plannedStartDate,
-      render: (row) => <span className="nowrap-cell">{row.fact.plannedStartDate ?? '—'}</span>,
+      render: (row) =>
+        row.fact.plannedStartDate ? (
+          <time className="nowrap-cell mes-order-date" dateTime={row.fact.plannedStartDate}>
+            {row.fact.plannedStartDate}
+          </time>
+        ) : (
+          '—'
+        ),
     },
     {
       key: 'dueDate',
       header: t.list.columns.dueDate,
-      render: (row) => <span className="nowrap-cell">{row.fact.dueDate ?? ''}</span>,
+      render: (row) =>
+        row.fact.dueDate ? (
+          <time className="nowrap-cell mes-order-date" dateTime={row.fact.dueDate}>
+            {row.fact.dueDate}
+          </time>
+        ) : (
+          '—'
+        ),
     },
     {
       key: 'pending',
@@ -291,10 +313,54 @@ export const ProductionOrderScreen = ({
        * 탐색 경로만 두고 큰 제목은 세우지 않는다(사용자 지시 2026-11-27 「작업계획 타이틀 제거」 · 「크럼블은 놔둬야지」).
        * `PageHeader` 는 제목이 필수라 쓰지 않고 경로를 그대로 둔다 — 머리 안에서도 경로는 블록 하나라 모양이 같다.
        */}
+      <div className="section-heading-row">
       <Breadcrumb
         items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
         aria-label={messages.common.shell.breadcrumb}
       />
+          <PopoverButton
+            className="production-order-more"
+            trigger={
+              <>
+                더보기 <Icon name="expand_more" size={16} aria-hidden />
+              </>
+            }
+          >
+            {(close) => (
+              <Button
+                variant="text"
+                onClick={() => {
+                  close();
+                  setCreateInternalOpen(true);
+                }}
+              >
+                생산 오더 직접 등록
+              </Button>
+            )}
+          </PopoverButton>
+      </div>
+      {createInternalOpen && (
+        <CreateInternalOrderDialog
+          plantId={lockedPlant === undefined ? undefined : Number(lockedPlant)}
+          plant={
+            lockedPlant === undefined
+              ? undefined
+              : plants.entries.find((entry) => entry.value === lockedPlant)?.label
+          }
+          plantUnavailableMessage={
+            plants.isLoading
+              ? '담당 공장을 확인하고 있습니다.'
+              : plants.isError
+                ? '담당 공장을 불러오지 못했습니다. 다시 조회해 주세요.'
+                : '담당 공장이 한 곳으로 지정된 계정으로 로그인해야 생산 품목을 선택할 수 있습니다.'
+          }
+          onClose={() => setCreateInternalOpen(false)}
+          onCreated={(orderNo) => {
+            rememberWorklistSearch(searchParams);
+            void navigate(processPath(orderNo));
+          }}
+        />
+      )}
       <section className="pane erp-wo-filter-pane filter-field-surface" aria-label={t.filters.pane}>
         <WorklistFilterBar
           applied={{ ...filters, plant }}
@@ -461,7 +527,7 @@ export const ProductionOrderScreen = ({
               caption={<span className="visually-hidden">{t.list.caption}</span>}
               columns={columns.filter((column) =>
                 hasPlanQuantities
-                  ? !['dueDate', 'pending'].includes(column.key)
+                  ? !['dueDate', 'itemCode', 'pending'].includes(column.key)
                   : !['confirmedPlanQty', 'draftPlanQty', 'remainingQty'].includes(column.key),
               )}
               rows={rows}

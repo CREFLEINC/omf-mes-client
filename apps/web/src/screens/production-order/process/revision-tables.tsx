@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Icon, SkeletonText, type Column } from '@crefle/web-ui';
+import { AlertBanner, Button, SkeletonText, type Column } from '@crefle/web-ui';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useColumnWidths } from '../../../patterns/column-resize';
@@ -27,6 +27,67 @@ const named = (source: LookupResult, id: number | null | undefined) =>
     ? '미지정'
     : (source.entries.find((entry) => entry.value === String(id))?.label ??
       (source.isLoading ? '조회 중' : source.isError ? '조회 실패' : '연결 정보 확인 필요'));
+const revisionStatus: Record<string, string> = {
+  CONFIRMED: '확정',
+  DRAFT: '작성중',
+  OBSOLETE: '폐기',
+};
+
+function RevisionSummary({
+  kind,
+  code,
+  version,
+  status,
+  isDefault,
+  from,
+  to,
+  baseQuantity,
+}: {
+  kind: 'BOM' | 'Routing';
+  code: string;
+  version: number;
+  status?: string | null;
+  isDefault?: boolean | null;
+  from?: string | null;
+  to?: string | null;
+  baseQuantity?: string;
+}) {
+  return (
+    <div className="erp-wo-revision-summary" role="group" aria-label={`${kind} 개정 요약`}>
+      <div className="erp-wo-revision-summary-status">
+        <span data-status={status ?? undefined}>
+          {status ? (revisionStatus[status] ?? status) : '미제공'}
+        </span>
+        {isDefault && <span>기본 {kind}</span>}
+      </div>
+      <dl>
+        <div>
+          <dt>{kind} 코드</dt>
+          <dd>{code}</dd>
+        </div>
+        <div>
+          <dt>개정</dt>
+          <dd>{version}</dd>
+        </div>
+        <div>
+          <dt>유효기간</dt>
+          <dd className="erp-wo-revision-period">
+            {from ? <time dateTime={from}>{from}</time> : '시작일 미설정'}
+            <span aria-hidden="true">{from ? '~' : '/'}</span>
+            {to ? <time dateTime={to}>{to}</time> : '종료일 없음'}
+          </dd>
+        </div>
+        {baseQuantity !== undefined && (
+          <div>
+            <dt>기준 수량</dt>
+            <dd>{baseQuantity}</dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  );
+}
+
 const useDisplayPage = (total: number) => {
   const [requested, setRequested] = useState(1);
   const [size, setSize] = useState(10);
@@ -236,15 +297,16 @@ export const BomTable = ({
   const bom = header.data.bom;
   return (
     <>
-      <div className="erp-wo-dense-metadata">
-        <strong>
-          {bom.bomCode} · 개정 {bom.bomVersion}
-        </strong>
-        <strong>
-          기준 수량 {bom.baseQty} {unit(bom.baseUomId)}
-        </strong>
-        <span>자재 {rows.length}건</span>
-      </div>
+      <RevisionSummary
+        kind="BOM"
+        code={bom.bomCode}
+        version={bom.bomVersion}
+        status={bom.statusCode}
+        isDefault={bom.isDefault}
+        from={bom.effectiveFrom}
+        to={bom.effectiveTo}
+        baseQuantity={`${bom.baseQty} ${unit(bom.baseUomId)}`.trim()}
+      />
       {withAvailability && rows.length > 0 && <AvailabilityError availability={availability} />}
       {rows.length ? (
         <Grid
@@ -374,13 +436,16 @@ export const RoutingTable = ({
           Routing 개정 정보를 불러오지 못했습니다.
         </AlertBanner>
       )}
-      {/* 바로 위 선택 칸이 같은 개정을 보이고 있으면 이름을 되풀이하지 않는다. */}
-      {!hideHeading && header.data?.routing && (
-        <div className="erp-wo-dense-metadata">
-          <strong>
-            {header.data.routing.routingCode} · 개정 {header.data.routing.routingVersion}
-          </strong>
-        </div>
+      {header.data?.routing && (
+        <RevisionSummary
+          kind="Routing"
+          code={header.data.routing.routingCode}
+          version={header.data.routing.routingVersion}
+          status={header.data.routing.statusCode}
+          isDefault={header.data.routing.isDefault}
+          from={header.data.routing.effectiveFrom}
+          to={header.data.routing.effectiveTo}
+        />
       )}
       {rows.length ? (
         <Grid

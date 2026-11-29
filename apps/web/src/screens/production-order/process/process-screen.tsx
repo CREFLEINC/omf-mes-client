@@ -1,3 +1,4 @@
+import { InternalOrderLinkDialog } from '../internal-order-dialog';
 import { ReleaseMaterials, materialCheckOf, useReleaseMaterials } from './release-materials';
 import {
   isPastPlanningDate,
@@ -148,11 +149,32 @@ export const ProcessWorkspace = ({
   const fixedByPlan = confirmedPlans.length > 0;
   const routings = useRoutingReferenceQuery(order.itemId, !fixedByPlan);
   const planBom = confirmedPlans[0]?.bomId;
+  const savedInternalBom = order.isMesInternal
+    ? planFacts.find((entry) => entry.confirmedAt === null)?.bomId
+    : undefined;
   const planRouting = confirmedPlans[0]?.routingId ?? planFacts[0]?.routingId;
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [bomChoice, setBomChoice] = useState<string | null>(null);
   const [routingChoice, setRoutingChoice] = useState<string | null>(null);
   const bomItems = boms.data?.items ?? [];
   const routingItems = routings.data?.items ?? [];
-  const draftBomId = String(automaticBomId(bomItems) ?? '');
+  const validInternalBoms = order.isMesInternal
+    ? bomItems.filter((bom) => {
+        const today = plantToday();
+        return (
+          bom.statusCode === 'CONFIRMED' &&
+          bom.effectiveFrom <= today &&
+          (bom.effectiveTo === null || bom.effectiveTo >= today)
+        );
+      })
+    : [];
+  const draftBomId =
+    bomChoice ??
+    String(
+      savedInternalBom ??
+        automaticBomId(order.isMesInternal ? validInternalBoms : bomItems) ??
+        (validInternalBoms.length === 1 ? (validInternalBoms[0]?.bomId ?? '') : ''),
+    );
   const fallbackBom = planBom ?? (draftBomId === '' ? null : Number(draftBomId));
   const fallbackRouting = planRouting ?? automaticRoutingId(routingItems);
   const bomId = fallbackBom === undefined || fallbackBom === null ? '' : String(fallbackBom);
@@ -186,11 +208,25 @@ export const ProcessWorkspace = ({
     if (boms.isPending || boms.isError) return;
     editor.rows.forEach((row) => {
       if (row.confirmed || row.isPending) return;
-      if (row.draft.bomId !== draftBomId) change(row.key, 'bomId', draftBomId);
+      // MES 계획은 저장한 개정을 보존한다. 공통 기본값은 새 행에 쓰고, 명시적으로 변경한 개정만 저장 행에 적용한다.
+      if (
+        (!order.isMesInternal || bomChoice !== null || !row.draft.bomId) &&
+        row.draft.bomId !== draftBomId
+      )
+        change(row.key, 'bomId', draftBomId);
       if (routingId !== '' && row.draft.routingId !== routingId)
         change(row.key, 'routingId', routingId);
     });
-  }, [draftBomId, change, editor.rows, routingId, boms.isPending, boms.isError]);
+  }, [
+    draftBomId,
+    change,
+    editor.rows,
+    routingId,
+    boms.isPending,
+    boms.isError,
+    bomChoice,
+    order.isMesInternal,
+  ]);
   const rowName = (row: (typeof editor.rows)[number]) =>
     row.planNo ??
     `${row.draft.planDate} / ${formatQty(Number(row.draft.plannedQty) || 0)} ${uomLabelOf(order.uomId)}`;
@@ -698,6 +734,8 @@ export const ProcessWorkspace = ({
             locked={step === 'done' || fixedByPlan}
             statusNameOf={codeNames.masterVersionStatus}
             onRoutingChange={setRoutingChoice}
+            bomOptions={order.isMesInternal ? validInternalBoms : undefined}
+            onBomChange={setBomChoice}
             plantId={order.plantId}
             quantity={order.orderQty}
           />
@@ -997,7 +1035,23 @@ export const ProcessWorkspace = ({
         />
       }
       headerActions={
-        canRerun && step !== 'done' ? (
+        order.isMesInternal ? (
+          <>
+            <Button variant="outlined" onClick={() => setLinkOpen(true)}>
+              {order.erpOrderNo ? 'ERP W/O 연결 정보' : 'ERP W/O 연결'}
+            </Button>
+            {linkOpen && (
+              <InternalOrderLinkDialog
+                id={order.productionOrderId}
+                uomId={order.uomId}
+                orderNo={order.productionOrderNo}
+                itemLabel={item ? named(item.itemName, item.itemCode) : ''}
+                plannedQty={confirmedQty + (order.draftPlanQty ?? 0)}
+                onClose={() => setLinkOpen(false)}
+              />
+            )}
+          </>
+        ) : canRerun && step !== 'done' ? (
           <Button
             variant="outlined"
             onClick={() =>

@@ -31,22 +31,30 @@ export const WorkOrderOverview = ({
     <div
       className={`erp-wo-summary erp-wo-order-overview${identityOnly ? ' is-identity-only' : ''}`}
     >
-      <section className="erp-wo-overview-order" aria-label="ERP W/O 정보">
+      <section
+        className="erp-wo-overview-order"
+        aria-label={order.isMesInternal ? '생산 오더 정보' : 'ERP W/O 정보'}
+      >
         <dl>
           <div className="is-order">
-            <dt>{tp.orderNumber}</dt>
+            <dt>{order.isMesInternal ? '생산 오더 번호' : tp.orderNumber}</dt>
             <dd>{numberControl ?? order.productionOrderNo}</dd>
           </div>
           {identityOnly && order.dueDate && (
             <div>
               <dt>{tp.summary.dueDate}</dt>
-              <dd>{order.dueDate}</dd>
+              <dd>
+                <time className="nowrap-cell mes-order-date" dateTime={order.dueDate}>
+                  {order.dueDate}
+                </time>
+              </dd>
             </div>
           )}
-          {order.erpOrderNo && order.erpOrderNo !== order.productionOrderNo && (
+          {(order.isMesInternal ||
+            (order.erpOrderNo && order.erpOrderNo !== order.productionOrderNo)) && (
             <div>
-              <dt>{tp.summary.erpNo}</dt>
-              <dd>{order.erpOrderNo}</dd>
+              <dt>{order.isMesInternal ? 'ERP W/O' : tp.summary.erpNo}</dt>
+              <dd>{order.erpOrderNo ?? '미연결'}</dd>
             </div>
           )}
         </dl>
@@ -77,7 +85,11 @@ export const WorkOrderOverview = ({
             {order.dueDate != null && (
               <div>
                 <dt>{tp.summary.dueDate}</dt>
-                <dd>{order.dueDate}</dd>
+                <dd>
+                  <time className="nowrap-cell mes-order-date" dateTime={order.dueDate}>
+                    {order.dueDate}
+                  </time>
+                </dd>
               </div>
             )}
           </dl>

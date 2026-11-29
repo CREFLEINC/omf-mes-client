@@ -1,3 +1,4 @@
+import type { paths as InternalOrderPaths } from './generated/mes-internal-order';
 import type { components, paths } from './generated/api';
 import type { paths as MaterialPaths } from './generated/release-materials';
 import type { paths as PlanningPaths } from './generated/planning-calendar';
@@ -1292,4 +1293,5 @@ export interface ForwardPaths {
 export type ApiPaths = Omit<paths, keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths> &
   Omit<ForwardPaths, keyof MaterialPaths> &
   Omit<PlanningPaths, keyof MaterialPaths> &
-  MaterialPaths;
+  MaterialPaths &
+  InternalOrderPaths;

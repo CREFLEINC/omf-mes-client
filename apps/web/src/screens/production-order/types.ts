@@ -20,6 +20,7 @@ export interface ProductionOrderFact {
   productionOrderId: number;
   productionOrderNo: string;
   erpOrderNo: string | null;
+  isMesInternal?: boolean;
   parentProductionOrderId: number | null;
   /** 계층 표시가 시작되기 전에도 안전하게 쓸 수 있는 깊이 값. */
   bomLevel: number;

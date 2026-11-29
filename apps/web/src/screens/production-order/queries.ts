@@ -39,6 +39,7 @@ export const toProductionOrderFact = (order: ProductionOrder): ProductionOrderFa
   productionOrderId: order.productionOrderId,
   productionOrderNo: order.productionOrderNo,
   erpOrderNo: order.erpOrderNo ?? null,
+  ...('isMesInternal' in order && order.isMesInternal === true ? { isMesInternal: true } : {}),
   parentProductionOrderId: order.parentProductionOrderId ?? null,
   bomLevel: Math.max(0, Math.trunc(order.bomLevel ?? 0)),
   businessUnitId: order.businessUnitId ?? null,

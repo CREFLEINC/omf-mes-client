@@ -36199,15 +36199,59 @@ body:has(
   position: static;
 }
 
-.erp-wo-dense-metadata {
+.erp-wo-revision-summary {
+  background: var(--surface-container-low);
+  border: 1px solid var(--outline-variant);
+  border-radius: 6px;
+  padding: var(--space-3);
+}
+
+.erp-wo-revision-summary-status,
+.erp-wo-revision-summary dl,
+.erp-wo-revision-period {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-2) var(--space-4);
-  font: var(--type-body-sm);
+  gap: var(--space-2);
 }
-.erp-wo-dense-metadata > span {
+
+.erp-wo-revision-summary-status {
   color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  margin-bottom: var(--space-2);
+}
+
+.erp-wo-revision-summary-status [data-status='CONFIRMED'] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-radius: 4px;
+  padding: 2px var(--space-2);
+}
+
+.erp-wo-revision-summary dl {
+  margin: 0;
+  column-gap: var(--space-5);
+}
+
+.erp-wo-revision-summary dl > div {
+  min-width: 0;
+}
+
+.erp-wo-revision-summary dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  margin-bottom: var(--space-1);
+}
+
+.erp-wo-revision-summary dd {
+  margin: 0;
+  font: var(--type-title-sm);
+  overflow-wrap: anywhere;
+}
+
+.erp-wo-revision-period time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .erp-wo-dense-table-scroll {
   min-width: 0;
@@ -45662,4 +45706,116 @@ dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all
 dialog.replenishment-receive-dialog {
   width: min(75rem, calc(100vw - var(--space-8)));
   max-width: min(75rem, calc(100vw - var(--space-8)));
+
+.mes-order-number {
+  display: grid;
+  gap: 2px;
+}
+
+.mes-order-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: var(--space-3, 12px);
+}
+
+.mes-link-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4, 16px);
+  margin: 0 0 var(--space-4, 16px);
+}
+
+.mes-link-summary dt {
+  font-size: var(--font-size-sm, 0.875rem);
+}
+
+.mes-link-summary dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.mes-link-table {
+  overflow: auto;
+}
+
+.mes-link-table table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.mes-link-table :is(th, td) {
+  padding: var(--space-2, 8px);
+  border-bottom: 1px solid var(--color-border, currentColor);
+  text-align: left;
+}
+
+.mes-link-table :is(th, td):nth-child(n + 3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mes-order-date {
+  font-variant-numeric: tabular-nums;
+}
+
+.mes-order-create-dialog .mes-order-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+}
+
+.mes-order-create-dialog .mes-order-fields > .field-cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mes-order-create-dialog button[aria-label='납기'] {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.mes-order-bom {
+  display: grid;
+  gap: var(--space-2);
+  width: min(100%, 20rem);
+}
+
+.mes-erp-link-dialog {
+  width: min(45rem, calc(100vw - 2rem));
+  max-width: 45rem;
+}
+
+.mes-link-summary dd {
+  overflow-wrap: anywhere;
+}
+
+.mes-link-table th {
+  background: var(--surface-container-low);
+}
+
+.mes-link-table tr:has(input:checked) td {
+  background: var(--surface-container);
+}
+
+.mes-link-table :is(th, td) {
+  border-bottom-color: var(--outline-variant);
+}
+
+.mes-order-create-dialog .mes-order-fields > .field-cell > div {
+  width: 100%;
+  min-width: 0;
+  justify-self: stretch;
+}
+
+.production-order-more > .popover-trigger {
+  min-height: var(--control-height-md);
+  padding-inline: var(--space-3);
+}
+
+.production-order-more .popover-panel > button {
+  justify-content: flex-start;
+  white-space: nowrap;
 }

@@ -64,6 +64,7 @@ interface World {
   itemGroupCode?: string | null;
   /** 주문의 ERP 원번호. 주지 않으면 제목 번호와 다른 `ERP-701`이다. */
   erpOrderNo?: string | null;
+  isMesInternal?: boolean;
   /** Routing 21이 작성중(쓸 수 없는) 개정이라 usableOnly 목록에 없다 */
   routingDraft?: boolean;
   /** 이 경로를 403으로 거절한다 */
@@ -106,6 +107,7 @@ const LINE = {
 const orderBody = (state: World) => ({
   productionOrderId: 701,
   productionOrderNo: ORDER_NO,
+  isMesInternal: state.isMesInternal,
   erpOrderNo: state.erpOrderNo === undefined ? 'ERP-701' : state.erpOrderNo,
   plantId: 1,
   itemId: 7101,
@@ -462,7 +464,9 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
         await user.click(screen.getByRole('tab', { name: tp.steps.master }));
         await screen.findByText(/확정 계획 적용 개정/);
         expect(screen.queryByRole('combobox', { name: 'BOM 개정' })).toBeNull();
-        expect(screen.getByText(/SYN-BOM.*개정 1/)).toBeVisible();
+        const bomSummary = within(await screen.findByRole('group', { name: 'BOM 개정 요약' }));
+        expect(bomSummary.getByText('SYN-BOM')).toBeVisible();
+        expect(bomSummary.getByText('1', { exact: true })).toBeVisible();
       }
       if (!confirmed) {
         await currentStep(tp.steps.plan);
@@ -477,6 +481,25 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       }
     },
   );
+  it('MES 작성중 계획은 다시 열어 확정해도 저장한 비기본 BOM 개정을 유지한다', async () => {
+    const user = userEvent.setup();
+    const old = { ...(world().boms[0] as Record<string, unknown>), isDefault: false };
+    const latest = { ...old, bomId: 12, bomVersion: 2, isDefault: true };
+    const state = world({
+      isMesInternal: true,
+      erpOrderNo: null,
+      boms: [old, latest],
+      plans: [{ ...DRAFT_PLAN, bomId: 11 }],
+    });
+    renderAt(`${WORKLIST}/${ORDER_NO}`, state);
+    await currentStep(tp.steps.plan);
+    await user.click(screen.getByRole('button', { name: tp.plan.confirm }));
+    const dialog = await screen.findByRole('dialog', { name: tp.planConfirm.title });
+    await user.click(within(dialog).getByRole('button', { name: tp.planConfirm.confirm }));
+    await currentStep(tp.steps.assign);
+    expect(state.plans[0]?.bomId).toBe(11);
+  });
+
   it('부분 확정 계획은 초기 4M 요청이 있어도 전량 미달이면 생산계획에 남는다', async () => {
     renderAt(
       `${WORKLIST}/${ORDER_NO}`,
