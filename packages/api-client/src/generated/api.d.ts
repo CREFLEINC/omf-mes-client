@@ -36855,6 +36855,8 @@ export interface paths {
             | 'achievementRate,desc';
           /** @description 마감 3분류 판정으로 거른다 — progress.completionJudgmentCode 와 같은 식(정정된 원본을 뺀 양품 합 vs 지시 수량)이다. 저장 칸이 없는 계산값이지만 서버가 걸러 쪽·총계가 맞다. ⚠ 대상을 묶어야 한다 — 끝나지 않은 상태(마감·취소 제외)만 골랐거나 계획 시작 기간(plannedStartFrom~To)이 92일 이하일 때만 받고, 아니면 400 INVALID. 마감 대상 목록(statusCode=IN_PROGRESS,SUSPENDED + 판정)은 기간 없이 된다. ⭐ statusCode 는 쉼표로 여러 값을 받는다(예: IN_PROGRESS,SUSPENDED) — 값 하나면 지금과 같은 일치, 비면 400. 장부 P-108 */
           completionJudgmentCode?: 'UNDER' | 'NORMAL' | 'OVER';
+          /** @description 최종 마감됐는가로 거른다 — statusCode=CLOSED 와 함께 false 면 「최종 마감 전」(피처 017 · contracts §5 · 손 반영, 서버 병합 뒤 gen:api) */
+          finalized?: boolean;
           /** @description 실적 누계를 함께 받는다 */
           withProgress?: boolean;
           page?: number;
@@ -37771,6 +37773,157 @@ export interface paths {
         };
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/production/work-orders/{workOrderId}:finalize': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 최종 마감
+     * @description 마감되지 않았으면 :close 와 같은 효과를 먼저 내고, 열린 세션·승인 대기 정정을 검사한 뒤 자재 LOT ↔ 생산 LOT 매칭을 한 번에 만든다. 권한 W-02-05-FINAL(관리웹 계정만). 409 ALREADY_FINALIZED · OPEN_SESSION_EXISTS · APPROVAL_IN_PROGRESS(meta.pendingCount), 400 STATE_LOCKED(마감할 수 없는 상태). 피처 017 · contracts §1 · 손 반영, 서버 병합 뒤 gen:api
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          'If-Match': components['parameters']['IfMatchVersion'];
+        };
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['WorkOrderFinalize'];
+        };
+      };
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkOrderFinalizeResult'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/production/work-orders/{workOrderId}/final-close-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 최종 마감 미리보기
+     * @description 품목별 출고·투입 스캔·반납·쓴 양·소요량·남은 양과 안내 값. 권한 W-02-05. 피처 017 · contracts §2 · 손 반영, 서버 병합 뒤 gen:api
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkOrderFinalClosePreview'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -49779,8 +49932,9 @@ export interface components {
        */
       mesManaged: boolean;
       /**
-       * @default false
-       * @example false
+       * @description 투입 스캔 사용 — 끄면 POP 투입을 받지 않고 출고된 자재로 최종 마감 매칭(피처 017 · contracts §7 · 손 반영, 서버 병합 뒤 gen:api)
+       * @default true
+       * @example true
        */
       materialInputManaged: boolean;
       /**
@@ -49867,8 +50021,9 @@ export interface components {
        */
       mesManaged: boolean;
       /**
-       * @default false
-       * @example false
+       * @description 투입 스캔 사용 — 끄면 POP 투입을 받지 않고 출고된 자재로 최종 마감 매칭(피처 017 · contracts §7 · 손 반영, 서버 병합 뒤 gen:api)
+       * @default true
+       * @example true
        */
       materialInputManaged: boolean;
       /**
@@ -61508,6 +61663,13 @@ export interface components {
          * @example 30
          */
         operationSeq?: number | null;
+        /** @description 최종 마감됐는가(LEGACY 포함). 피처 017 · contracts §6 · 손 반영, 서버 병합 뒤 gen:api */
+        finalized?: boolean;
+        /**
+         * @description NOT_FINALIZED 면 그 W/O 아래를 펼치지 않았다(피처 017 · contracts §6 · 손 반영)
+         * @enum {string|null}
+         */
+        traceBlockedCode?: 'NOT_FINALIZED' | null;
       };
       shipment?: {
         /** Format: int64 */
@@ -61577,7 +61739,19 @@ export interface components {
        * @description 연결 근거 — 투입·생산 이음만 추정(지금 규칙 그대로), 나머지는 RECORDED. 화면은 보이지 않고 내보낸 파일 근거 열에만 쓴다
        * @enum {string}
        */
-      basis: 'RECORDED' | 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE';
+      basis: 'RECORDED' | 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE' | 'FINAL_CLOSE_ESTIMATE';
+      /** @description CONSUMED 간선 — 그 생산 LOT 으로 덜어 낸 자재 양(최종 마감 매칭만). 피처 017 · contracts §6 · 손 반영, 서버 병합 뒤 gen:api */
+      materialQty?: number | null;
+      materialUomCode?: string | null;
+      /**
+       * @description 최종 마감 매칭 방식 — ⚠ 설계 계약 §6 에 없는 칸(화면 노트 W-02-13·W-02-14 가 방식 이름을 요구). 서버 확정 전 손 반영
+       * @enum {string|null}
+       */
+      allocationMethodCode?:
+        | 'FINAL_CLOSE_INPUT_ORDER'
+        | 'FINAL_CLOSE_ISSUE_ORDER'
+        | 'FINAL_CLOSE_WIP_CHAIN'
+        | null;
       /** Format: date-time */
       firstAt?: string;
       /** Format: date-time */
@@ -61677,7 +61851,7 @@ export interface components {
       consumedQty: number | null;
       uomCode: string;
       /** @enum {string} */
-      basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE';
+      basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE' | 'FINAL_CLOSE_ESTIMATE';
     };
     /** @description 역방향 요약 — 겹치지 않게 센다(productLotCount = 생산으로 만들어진 LOT 항목 수) */
     BackwardSummary: {
@@ -67664,6 +67838,20 @@ export interface components {
       closedByUserId?: number;
       /** @example 값 */
       closedByUserName?: string;
+      /** @description 그 W/O 공정 줄의 투입 스캔 사용(피처 017 · contracts §5 · 손 반영, 서버 병합 뒤 gen:api) */
+      materialInputManaged?: boolean;
+      /**
+       * Format: date-time
+       * @description 최종 마감 시각 — 최종 마감 전이면 null(피처 017 · contracts §5 · 손 반영)
+       */
+      finalizedAt?: string | null;
+      /** @description 최종 마감한 계정 — 자동·연동·LEGACY 는 null(피처 017 · contracts §5 · 손 반영) */
+      finalizedByName?: string | null;
+      /**
+       * @description 최종 마감 방식 — MANUAL 관리웹 · AUTO 자동 · TRACKING 연동 · LEGACY 배포 전 마감(피처 017 · contracts §5 · 손 반영)
+       * @enum {string|null}
+       */
+      finalizeMethodCode?: 'MANUAL' | 'AUTO' | 'TRACKING' | 'LEGACY' | null;
       /**
        * @description ERP 생산 실적 송신 메시지가 대기열에 적재됐는지. 적재이지 전송이 아니다 — 직후에 기간계에서 조회하면 아직 없을 수 있다. 마감 전에는 비어 있다
        * @example true
@@ -67815,6 +68003,62 @@ export interface components {
        * @example 비고
        */
       remarks?: string;
+    };
+    /** @description 최종 마감 본문 — :close 와 같은 칸, W/O 가 아직 마감되지 않았을 때만 쓴다(피처 017 · contracts §1 · 손 반영, 서버 병합 뒤 gen:api) */
+    WorkOrderFinalize: {
+      /** @enum {string} */
+      remainderDispositionCode?: 'CARRY_OVER' | 'WRITE_OFF';
+      reasonCode?: string;
+      remarks?: string;
+    };
+    /** @description 최종 마감 응답 — W/O 상세 뷰 + 이은 계보 줄 수(피처 017 · contracts §1 · 손 반영) */
+    WorkOrderFinalizeResult: components['schemas']['WorkOrder'] & {
+      matchedRelationCount?: number;
+    };
+    /** @description 최종 마감 미리보기 자재 품목 한 줄(피처 017 · contracts §2 · 손 반영, 서버 병합 뒤 gen:api) */
+    WorkOrderFinalClosePreviewMaterial: {
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      uomCode: string;
+      /** @enum {string} */
+      source: 'INPUT' | 'ISSUE' | 'WIP_CHAIN';
+      issueQty: number;
+      /** @description 스캔 미사용 공정은 null */
+      inputQty: number | null;
+      returnQty: number;
+      usedQty: number;
+      /** @description BOM 소요량(재고 단위), 환산 불가면 null */
+      requiredQty: number | null;
+      leftoverQty: number;
+      shortageQty: number;
+      uomConvertible: boolean;
+      noSource: boolean;
+      lotCount: number;
+      unconvertibleLotNos: string[];
+    };
+    /** @description 최종 마감 미리보기(피처 017 · contracts §2 · 손 반영, 서버 병합 뒤 gen:api) */
+    WorkOrderFinalClosePreview: {
+      /** Format: int64 */
+      workOrderId: number;
+      closed: boolean;
+      finalized: boolean;
+      openSessionCount: number;
+      pendingCorrectionCount: number;
+      /**
+       * Format: date
+       * @description 자동 최종 마감 날짜(공장 현지). 정책 0 이거나 POP 마감 전이면 null
+       */
+      autoFinalizeOn: string | null;
+      materialInputScan: boolean;
+      productionLots: {
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+        producedQty: number;
+      }[];
+      materials: components['schemas']['WorkOrderFinalClosePreviewMaterial'][];
     };
     WorkOrderCreate: {
       /**
