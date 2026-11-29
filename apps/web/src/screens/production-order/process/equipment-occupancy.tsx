@@ -348,7 +348,7 @@ export const EquipmentAssignmentPicker = ({
         <p>
           계획 시간 {time(start)} ~ {time(end)}
         </p>
-        <div className="erp-equipment-picker-search">
+        <div className="erp-equipment-picker-search filter-field-surface">
           <div className="field-cell">
             <TextField
               label="설비 코드·설비명"

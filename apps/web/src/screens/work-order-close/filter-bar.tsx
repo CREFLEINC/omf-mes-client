@@ -26,8 +26,10 @@ export interface WorkOrderCloseFilterBarProps {
   initialFilters: WorkOrderCloseFilterValues;
   productionOrderOptions: SelectItems;
   statusOptions: SelectItems;
-  productionOrderUnavailableReason: string | null;
-  statusUnavailableReason: string | null;
+  /** P/O 목록을 다 받지 못해(받는 중 · 실패 · 일부만) 고를 수 없다. */
+  productionOrderDisabled: boolean;
+  /** 마감 상태 목록을 쓸 수 없다 — 사유는 목록 자리의 알림이 말한다. */
+  statusDisabled: boolean;
   onSearch: (filters: WorkOrderCloseFilterValues) => void;
   onReset: () => void;
 }
@@ -42,14 +44,17 @@ const isJudgmentKey = (code: string): code is keyof typeof judgmentLabels =>
  * 판정은 「조건 더보기」에 접고, 걸려 있으면 칩으로만 알린다. 「초기화」는 처음 값과 다를 때만 보인다.
  *
  * 계획 시작일은 시작 · 끝 두 칸이다(`patterns/date-range-fields`). 값과 요청 파라미터는 그대로 시작 · 끝 두 값이다.
+ *
+ * ⛔ **칸 아래에 안내문을 달지 않는다**(사용자 지시 2026-11-29) — 목록을 못 받았거나 고를 수 없는 칸은 잠그기만 한다.
+ * [조회]를 막는 입력 오류(마감 상태 없음 · 날짜 뒤바뀜)만 단추 아래에 적는다.
  */
 export const WorkOrderCloseFilterBar = ({
   appliedFilters,
   initialFilters,
   productionOrderOptions,
   statusOptions,
-  productionOrderUnavailableReason,
-  statusUnavailableReason,
+  productionOrderDisabled,
+  statusDisabled,
   onSearch,
   onReset,
 }: WorkOrderCloseFilterBarProps): JSX.Element => {
@@ -57,8 +62,6 @@ export const WorkOrderCloseFilterBar = ({
   const [draft, setDraft] = useState(appliedFilters);
   const productionOrderId = useId();
   const statusId = useId();
-  const productionOrderNoteId = `${productionOrderId}-note`;
-  const statusNoteId = `${statusId}-note`;
   const {
     productionOrderId: appliedProductionOrderId,
     plannedStartFrom,
@@ -67,7 +70,6 @@ export const WorkOrderCloseFilterBar = ({
     judgmentCode,
   } = appliedFilters;
   const judgmentId = useId();
-  const judgmentNoteId = `${judgmentId}-note`;
   const more = useFilterMore();
 
   useEffect(() => {
@@ -81,9 +83,7 @@ export const WorkOrderCloseFilterBar = ({
   }, [appliedProductionOrderId, plannedStartFrom, plannedStartTo, statusCode, judgmentCode]);
   const judgmentEnabled = canFilterByJudgment(draft.statusCode);
 
-  const productionOrderReason = productionOrderUnavailableReason;
-  const statusReason =
-    statusUnavailableReason ?? (statusOptions.length === 0 ? t.statusEmpty : null);
+  const statusLocked = statusDisabled || statusOptions.length === 0;
   const validationReasons: string[] = [];
   if (draft.statusCode === '') validationReasons.push(t.statusRequired);
   if (
@@ -117,15 +117,14 @@ export const WorkOrderCloseFilterBar = ({
 
   return (
     /* 조회 조건 구획 제목 글자는 두지 않는다 — 영역 이름(`aria-label`)만 남긴다(#360). */
-    <section className="pane work-order-close-filter-pane" aria-label={t.pane}>
+    <section className="pane work-order-close-filter-pane filter-field-surface" aria-label={t.pane}>
       <form className="filter-bar work-order-close-filter" onSubmit={submit}>
         <div className="field-cell wide-select">
           <label className="field-label" htmlFor={productionOrderId}>
             {t.productionOrder}
           </label>
           <Select
-            aria-describedby={productionOrderReason === null ? undefined : productionOrderNoteId}
-            disabled={productionOrderReason !== null}
+            disabled={productionOrderDisabled}
             id={productionOrderId}
             options={[{ value: '', label: t.all }, ...productionOrderOptions]}
             value={draft.productionOrderId}
@@ -133,11 +132,6 @@ export const WorkOrderCloseFilterBar = ({
               setDraft((current) => ({ ...current, productionOrderId }))
             }
           />
-          {productionOrderReason === null ? null : (
-            <p className="field-note" id={productionOrderNoteId}>
-              {productionOrderReason}
-            </p>
-          )}
         </div>
         <DateRangeFields
           clearable
@@ -158,9 +152,8 @@ export const WorkOrderCloseFilterBar = ({
             </span>
           </span>
           <Select
-            aria-describedby={statusReason === null ? undefined : statusNoteId}
             aria-required
-            disabled={statusReason !== null}
+            disabled={statusLocked}
             id={statusId}
             options={statusOptions}
             value={draft.statusCode === '' ? null : draft.statusCode}
@@ -173,11 +166,6 @@ export const WorkOrderCloseFilterBar = ({
               }))
             }
           />
-          {statusReason === null ? null : (
-            <p className="field-note" id={statusNoteId}>
-              {statusReason}
-            </p>
-          )}
         </div>
         <div className="field-cell field-cell-unlabeled filter-actions-end">
           <div className="filter-actions">
@@ -211,7 +199,6 @@ export const WorkOrderCloseFilterBar = ({
               {t.judgment}
             </label>
             <Select
-              aria-describedby={judgmentEnabled ? undefined : judgmentNoteId}
               disabled={!judgmentEnabled}
               id={judgmentId}
               options={[
@@ -223,11 +210,6 @@ export const WorkOrderCloseFilterBar = ({
               value={judgmentEnabled ? draft.judgmentCode : ''}
               onChange={(value) => setDraft((current) => ({ ...current, judgmentCode: value }))}
             />
-            {judgmentEnabled ? null : (
-              <p className="field-note" id={judgmentNoteId}>
-                {t.judgmentUnavailable}
-              </p>
-            )}
           </div>
         </div>
       </div>

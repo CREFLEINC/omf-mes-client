@@ -15,8 +15,7 @@ const renderSelect = (overrides: Partial<FilterSelectProps> = {}) => {
     label: LABEL,
     options: [OPTION],
     value: '',
-    unavailableReason: null,
-    note: null,
+    disabled: false,
     onChange: vi.fn(),
     ...overrides,
   };
@@ -59,53 +58,24 @@ describe('FilterSelect', () => {
   });
 
   describe('고를 수 없을 때', () => {
-    /* G-1·G-2 — 감추지 않고, 끄고, 사유를 함께 적는다. */
-    it('⛔ 감추지 않고 끄고 사유를 적는다', () => {
-      renderSelect({ unavailableReason: t.lookupFailed, options: [] });
+    /* 감추지 않고 잠그기만 한다 — 칸 아래 안내문은 두지 않는다(사용자 지시 2026-11-29). */
+    it('⛔ 감추지 않고 끈다', () => {
+      renderSelect({ disabled: true, options: [] });
 
       expect(box()).toBeDisabled();
-      expect(screen.getByText(t.lookupFailed)).toBeInTheDocument();
     });
 
-    it('⛔ 사유를 칸에 이어 붙인다 — 따로 떠 있으면 어느 칸의 말인지 모른다', () => {
-      renderSelect({ unavailableReason: t.lookupFailed, options: [] });
+    it('⛔ 칸 아래에 안내문을 달지 않는다', () => {
+      const { container } = renderSelect({ disabled: true, options: [] });
 
-      expect(box()).toHaveAccessibleDescription(t.lookupFailed);
+      expect(container.querySelector('.field-note')).toBeNull();
+      expect(box()).not.toHaveAccessibleDescription();
     });
 
-    it('사유가 없으면 켜 둔다', () => {
+    it('끄지 않으면 켜 둔다', () => {
       renderSelect();
 
       expect(box()).toBeEnabled();
-    });
-  });
-
-  describe('끄지 않고 알리기만 할 때', () => {
-    it('안내를 적되 칸은 켜 둔다 — 고를 수는 있다', () => {
-      renderSelect({ note: t.optionsTruncated(200) });
-
-      expect(box()).toBeEnabled();
-      expect(screen.getByText(t.optionsTruncated(200))).toBeInTheDocument();
-    });
-
-    it('안내도 칸에 이어 붙인다', () => {
-      renderSelect({ note: t.optionsTruncated(200) });
-
-      expect(box()).toHaveAccessibleDescription(t.optionsTruncated(200));
-    });
-
-    /* 못 고르는 이유가 잘림 안내보다 중요하다 — 둘 다 있으면 사유가 먼저다. */
-    it('끈 사유가 있으면 그것을 적는다', () => {
-      renderSelect({ unavailableReason: t.lookupFailed, note: t.optionsTruncated(200) });
-
-      expect(screen.getByText(t.lookupFailed)).toBeInTheDocument();
-      expect(screen.queryByText(t.optionsTruncated(200))).not.toBeInTheDocument();
-    });
-
-    it('알릴 것이 없으면 빈 문단을 두지 않는다', () => {
-      const { container } = renderSelect();
-
-      expect(container.querySelector('.field-note')).toBeNull();
     });
   });
 });

@@ -34,8 +34,6 @@ export interface WorklistFilterBarProps {
   plantOptions: SelectOption[];
   /** 범위 안 공장이 하나뿐이라 그 공장으로 정해져 있고 바꿀 수 없다. */
   plantLocked: boolean;
-  /** 공장 목록이 잘렸거나 못 불러왔을 때의 안내 */
-  plantNote?: string;
   onSearch: (draft: Draft) => void;
   onReset: () => void;
 }
@@ -99,7 +97,6 @@ export const WorklistFilterBar = ({
   stateOptions,
   plantOptions,
   plantLocked,
-  plantNote,
   onSearch,
   onReset,
 }: WorklistFilterBarProps) => {
@@ -107,7 +104,6 @@ export const WorklistFilterBar = ({
   const more = useFilterMore();
   const stateId = useId();
   const plantId = useId();
-  const plantNoteId = useId();
   const itemSource = useItemSource();
   const { state, q, dueFrom, dueTo, item, plant } = applied;
   useEffect(
@@ -222,14 +218,8 @@ export const WorklistFilterBar = ({
               options={
                 plantLocked ? plantOptions : [{ value: '', label: t.allPlants }, ...plantOptions]
               }
-              aria-describedby={plantNote === undefined ? undefined : plantNoteId}
               onChange={(value) => setDraft((current) => ({ ...current, plant: value }))}
             />
-            {plantNote !== undefined && (
-              <span id={plantNoteId} className="field-error" role="alert">
-                {plantNote}
-              </span>
-            )}
           </div>
         </div>
       </div>

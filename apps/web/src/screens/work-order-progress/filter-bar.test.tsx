@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ProgressFilterBar, type ProgressFilterBarProps } from './filter-bar';
 import type { ProgressFilters } from './filters';
-import { LOOKUP_SIZE, type NameLookup } from './lookups';
+import type { NameLookup } from './lookups';
 
 const t = messages.workOrderProgress.filters;
 
@@ -198,18 +198,15 @@ describe('ProgressFilterBar', () => {
       expect(onSearch).not.toHaveBeenCalled();
     });
 
-    /* ⛔ 넓게 봐야 하는 일이 실제로 있다 — 막지 않고 느려질 수 있다는 사실만 알린다. */
-    it('⛔ 기간이 3개월을 넘어도 막지 않는다 — 경고만 한다', () => {
-      renderBar({ appliedFilters: { ...APPLIED, from: '2026-01-01', to: '2026-07-31' } });
+    /* ⛔ 넓게 봐야 하는 일이 실제로 있다 — 막지 않는다. 조회 묶음에 안내문도 적지 않는다(사용자 지시 2026-11-29). */
+    it('⛔ 기간이 3개월을 넘어도 막지 않고 안내문도 적지 않는다', () => {
+      const { container } = renderBar({
+        appliedFilters: { ...APPLIED, from: '2026-01-01', to: '2026-07-31' },
+      });
 
       expect(searchButton()).toBeEnabled();
-      expect(screen.getByText(t.periodWide)).toBeInTheDocument();
-    });
-
-    it('넉넉하지 않은 기간에는 경고를 적지 않는다', () => {
-      renderBar();
-
       expect(screen.queryByText(t.periodWide)).not.toBeInTheDocument();
+      expect(container.querySelector('.field-note')).toBeNull();
     });
   });
 
@@ -235,36 +232,28 @@ describe('ProgressFilterBar', () => {
       expect(onSearch).toHaveBeenCalledWith({ ...APPLIED, processId: '41' });
     });
 
-    it('⛔ 선택지 조회가 실패하면 끄고 사유를 적는다', () => {
-      renderBar({ lineLookup: lookup({ options: [], isError: true }) });
+    it('⛔ 선택지 조회가 실패하면 끈다 — 칸 아래 안내문은 없다', () => {
+      const { container } = renderBar({ lineLookup: lookup({ options: [], isError: true }) });
 
       expect(screen.getByLabelText(t.productionLine)).toBeDisabled();
-      expect(screen.getByText(t.lookupFailed)).toBeInTheDocument();
+      expect(container.querySelector('.field-note')).toBeNull();
     });
 
-    /*
-     * ⛔ 받는 중에 끄면 **사유를 적을 것이 없는 비활성**이 생긴다(G-2 위반). 잠깐 뒤면
-     * 채워지므로 열어 둔다.
-     */
-    it('⛔ 받는 중에는 끄지 않는다 — 사유 없는 비활성을 만들지 않는다', () => {
+    /* ⛔ 잠깐 뒤면 채워지므로 받는 중에는 열어 둔다. */
+    it('⛔ 받는 중에는 끄지 않는다', () => {
       renderBar({ lineLookup: lookup({ options: [], isPending: true }) });
 
       expect(screen.getByLabelText(t.productionLine)).toBeEnabled();
     });
 
-    /* ⛔ 적지 않으면 「여기 없으면 없는 것」으로 읽힌다. */
-    it('⛔ 선택지가 잘렸으면 그 사실을 적는다', async () => {
-      const { user } = renderBar({ processLookup: lookup({ isTruncated: true }) });
+    /* 선택지가 잘려도 칸은 그대로 쓴다 — 칸 아래 안내문은 두지 않는다(사용자 지시 2026-11-29). */
+    it('선택지가 잘려도 칸을 켜 두고 안내문을 적지 않는다', async () => {
+      const { container, user } = renderBar({ processLookup: lookup({ isTruncated: true }) });
 
       await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
 
-      expect(screen.getByText(t.optionsTruncated(LOOKUP_SIZE))).toBeVisible();
-    });
-
-    it('잘리지 않았으면 적지 않는다 — 없는 걱정을 만들지 않는다', () => {
-      renderBar();
-
-      expect(screen.queryByText(t.optionsTruncated(LOOKUP_SIZE))).not.toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: t.process })).toBeEnabled();
+      expect(container.querySelector('.field-note')).toBeNull();
     });
   });
 

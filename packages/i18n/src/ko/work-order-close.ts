@@ -96,8 +96,6 @@ export const workOrderClose = {
     plannedStartTo: '계획 시작일(까지)',
     status: '마감 상태',
     judgment: '판정',
-    judgmentUnavailable:
-      '마감 또는 취소 상태가 들어간 조회는 판정으로 거르지 않습니다. 판정으로 거르려면 진행, 중단, 완료 중에서 상태를 고르세요.',
     /** 처음 조회하는 진행·중단을 한 선택지로 — 마감할 수 있는 작업지시가 머무는 상태다. */
     closableStatuses: '진행 또는 중단',
     all: '전체',
@@ -107,7 +105,6 @@ export const workOrderClose = {
     chipJudgment: (value: string): string => `판정: ${value}`,
     statusRequired: '마감 상태를 선택하세요.',
     dateRange: '계획 시작일은 종료일보다 늦을 수 없습니다.',
-    statusEmpty: '선택할 마감 상태가 없습니다.',
     statusLookupLoading: '마감 상태 목록을 불러오는 중입니다.',
     statusLookupFailed: '마감 상태 목록을 불러오지 못했습니다.',
     statusLookupEmpty: '사용 가능한 마감 상태가 없습니다.',

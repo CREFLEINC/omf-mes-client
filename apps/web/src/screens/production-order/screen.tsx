@@ -25,7 +25,7 @@ import { PageNav } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { SelectableTable } from '../../patterns/selectable-table';
 import { useSession } from '../../patterns/session';
-import { plantNote, usePlantOptions, type DataScope } from '../dashboard/lookups';
+import { usePlantOptions, type DataScope } from '../dashboard/lookups';
 import { useWorklistBulk, type BulkKind, type BulkTarget } from './bulk-actions';
 import { ForbiddenNotice, isForbidden } from './forbidden-notice';
 import { WorklistBulkDialog } from './bulk-dialog';
@@ -295,7 +295,7 @@ export const ProductionOrderScreen = ({
         items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
         aria-label={messages.common.shell.breadcrumb}
       />
-      <section className="pane erp-wo-filter-pane" aria-label={t.filters.pane}>
+      <section className="pane erp-wo-filter-pane filter-field-surface" aria-label={t.filters.pane}>
         <WorklistFilterBar
           applied={{ ...filters, plant }}
           stateOptions={stateFilters.map((entry) => ({
@@ -305,7 +305,6 @@ export const ProductionOrderScreen = ({
           }))}
           plantOptions={plants.entries.map(({ value, label }) => ({ value, label }))}
           plantLocked={lockedPlant !== undefined}
-          plantNote={plantNote(plants)}
           onSearch={(draft) => apply({ ...filters, ...draft, page: 1 })}
           onReset={() => apply({ ...DEFAULT_WORKLIST_FILTERS, order: filters.order })}
         />
