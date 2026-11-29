@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
 import type { WorkOrderCloseFilterValues } from './filter-bar';
+import { NOT_FINALIZED_STATUS_FILTER } from './final-close-model';
 
 export interface WorkOrderCloseStatusValueSnapshot {
   code: string;
@@ -26,7 +27,11 @@ export const DEFAULT_STATUS_FILTER = 'IN_PROGRESS,SUSPENDED';
 
 /** 서버가 판정으로 거르는 것은 끝나지 않은 작업지시뿐이다 — 마감·취소가 섞이면 400 이다. */
 export const canFilterByJudgment = (statusCode: string): boolean =>
-  !statusCode.split(',').some((code) => code === 'CLOSED' || code === 'CANCELLED');
+  !statusCode
+    .split(',')
+    .some(
+      (code) => code === 'CLOSED' || code === 'CANCELLED' || code === NOT_FINALIZED_STATUS_FILTER,
+    );
 
 type WorkOrderCloseInitialFilters<StatusCode extends '' | typeof DEFAULT_STATUS_FILTER> = Omit<
   WorkOrderCloseFilterValues,

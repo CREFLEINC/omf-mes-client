@@ -56,6 +56,7 @@ describe('WorkOrderCloseFilterBar', () => {
       judgmentUnavailable:
         '마감 또는 취소 상태가 들어간 조회는 판정으로 거르지 않습니다. 판정으로 거르려면 진행, 중단, 완료 중에서 상태를 고르세요.',
       closableStatuses: '진행 또는 중단',
+      notFinalized: '최종 마감 전',
       all: '전체',
       search: '조회',
       reset: '초기화',

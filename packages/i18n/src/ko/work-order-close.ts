@@ -1,3 +1,18 @@
+/**
+ * 끝 글자 받침 — apps/web `patterns/josa` 와 같은 판단(숫자는 읽는 소리, 영문 대문자 L·M·N·R 등은 받침 있음).
+ * 최종 마감 문구(피처 017)가 W/O 번호·방식 이름 뒤 조사를 스스로 붙인다 — 베트남어 쪽에 조사가 섞이지 않게.
+ */
+const finalOf = (word: string): number => {
+  const last = word.trim().slice(-1);
+  const code = last.charCodeAt(0) - 0xac00;
+  if (code >= 0 && code <= 11171) return code % 28;
+  return /[013678LMNRlmnr]/.test(last) ? (/[178lLrR]/.test(last) ? 8 : 1) : 0;
+};
+const withObject = (word: string): string => `${word}${finalOf(word) === 0 ? '를' : '을'}`;
+const withTopic = (word: string): string => `${word}${finalOf(word) === 0 ? '는' : '은'}`;
+const withTo = (word: string): string =>
+  `${word}${finalOf(word) === 0 || finalOf(word) === 8 ? '로' : '으로'}`;
+
 export const workOrderClose = {
   title: 'W/O 마감·ERP 실적 송신',
   breadcrumbRoot: '생산 관리',
@@ -57,6 +72,8 @@ export const workOrderClose = {
       judgment: '판정',
     },
     actions: { select: (workOrderNo: string): string => `${workOrderNo} 선택` },
+    /** 마감된 줄의 최종 마감 칩(피처 017). */
+    finalizeChips: { finalized: '최종 마감', notFinalized: '최종 마감 전' },
     values: { missingItem: '품목 표시명 없음', unknown: '—' },
     loading: '마감 후보 작업지시 목록을 불러오는 중입니다.',
     empty: {
@@ -73,6 +90,17 @@ export const workOrderClose = {
       title: '마감된 작업지시가 없습니다.',
       description: '조회 조건을 바꿔 다시 확인하세요.',
       beyondTitle: '현재 쪽에 마감된 작업지시가 없습니다.',
+      beyondDescription: '첫 쪽 또는 이전 쪽으로 이동해 다시 확인하세요.',
+    },
+  },
+  /** 「최종 마감 전」 보기(피처 017 FR-010) — 마감됐고 최종 마감되지 않은 W/O. */
+  notFinalizedCandidateList: {
+    pane: '최종 마감 전 작업지시 목록',
+    loading: '최종 마감 전 작업지시 목록을 불러오는 중입니다.',
+    empty: {
+      title: '최종 마감 전 작업지시가 없습니다.',
+      description: '조회 조건을 바꿔 다시 확인하세요.',
+      beyondTitle: '현재 쪽에 최종 마감 전 작업지시가 없습니다.',
       beyondDescription: '첫 쪽 또는 이전 쪽으로 이동해 다시 확인하세요.',
     },
   },
@@ -100,6 +128,8 @@ export const workOrderClose = {
       '마감 또는 취소 상태가 들어간 조회는 판정으로 거르지 않습니다. 판정으로 거르려면 진행, 중단, 완료 중에서 상태를 고르세요.',
     /** 처음 조회하는 진행·중단을 한 선택지로 — 마감할 수 있는 작업지시가 머무는 상태다. */
     closableStatuses: '진행 또는 중단',
+    /** 「마감」 아래 합성 보기(피처 017) — 마감 + 최종 마감 없음. 상태 값이 아니다. */
+    notFinalized: '최종 마감 전',
     all: '전체',
     search: '조회',
     reset: '초기화',
@@ -331,6 +361,107 @@ export const workOrderClose = {
       web: '관리웹',
     },
   },
+  /**
+   * 최종 마감(피처 017 · screens/W-02-05 노트 · 시안 ①②③). 최종 마감하면 자재 LOT ↔ 생산 LOT 매칭을 한 번에 만들고
+   * 그 뒤 투입·실적·실적 정정·불량을 받지 않는다. 안내(노랑)는 막지 않고, 막는 것은 승인 대기 정정·열린 세션뿐이다.
+   */
+  finalClose: {
+    pane: '최종 마감',
+    loading: '최종 마감 미리보기를 불러오는 중입니다.',
+    loadFailed: '최종 마감 미리보기를 불러오지 못했습니다. 다시 시도를 누르세요.',
+    chips: { notFinalized: '최종 마감 전', finalized: '최종 마감됨' },
+    lead: '최종 마감하면 이 작업지시를 더 고칠 수 없고, 투입 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+    columns: {
+      material: '자재',
+      source: '방식',
+      issue: '출고',
+      input: '투입 스캔',
+      returned: '반납',
+      used: '쓴 양',
+      required: '소요량',
+      leftover: '남은 양',
+    },
+    /** 표 「방식」 칸 — 재료를 어디서 셌는가. */
+    sources: { INPUT: '투입 스캔', ISSUE: '출고', WIP_CHAIN: '앞 공정 반제품' },
+    /** 매칭 방식 이름 — 추적 화면(W-02-13·W-02-14)과 같은 말. */
+    methods: { INPUT: '투입 스캔 순서', ISSUE: '출고 순서', WIP_CHAIN: '앞 공정 반제품' },
+    values: {
+      scanOff: '스캔 안 함',
+      unconvertible: '환산 불가',
+      qty: (qty: string, uom: string): string => `${qty} ${uom}`,
+    },
+    usedNote:
+      '쓴 양 = 투입 스캔 사용 공정은 LOT 마다 min(투입 스캔, 출고 − 반납), 스캔 미사용 공정은 출고 − 반납',
+    notices: {
+      label: '최종 마감 안내',
+      summary: (count: number, first: string): string =>
+        count === 1
+          ? `안내 1건이 있습니다 — ${first}.`
+          : `안내 ${String(count)}건이 있습니다 — ${first} 외 ${String(count - 1)}건.`,
+      leftover: '반납하지 않은 자재가 있을 수 있습니다',
+      leftoverDetail: (item: string, qty: string): string =>
+        `${item} ${qty} — 남은 자재가 있으면 최종 마감 전에 반납 입고하세요.`,
+      shortage: '투입 스캔이 소요량보다 적습니다',
+      shortageDetail: (item: string, qty: string): string => `${item} 모자란 양 ${qty}`,
+      noSource: '투입·출고 기록 없음', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
+      noSourceDetail: (item: string): string =>
+        `${item} — BOM 자재인데 이 작업지시로 출고·투입된 기록이 없어 매칭하지 않습니다.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
+      unconvertible: '환산 불가',
+      /** BOM 소요량을 재고 단위로 바꿀 수 없다 — 소요량만 비운다(매칭은 그대로). */
+      requiredUnconvertibleDetail: (item: string): string =>
+        `${item} — 소요량 단위를 재고 단위로 바꿀 수 없어 소요량을 비웁니다.`,
+      /** 투입 단위를 LOT 재고 단위로 바꿀 수 없다 — 그 LOT 을 매칭에서 뺀다(H1). */
+      lotUnconvertibleDetail: (item: string, lotNos: string): string =>
+        `${item} — 투입 단위를 재고 단위로 바꿀 수 없어 ${lotNos} 은 잇지 않습니다.`,
+    },
+    auto: (days: number, date: string): string =>
+      `POP 마감 뒤 ${String(days)}일(공장 설정)이 지나면 ${date} 에 자동으로 최종 마감됩니다.`,
+    autoDateOnly: (date: string): string => `${date} 에 자동으로 최종 마감됩니다.`,
+    blockers: {
+      pendingCorrection: (count: number): string =>
+        `승인 대기 중인 실적 정정이 ${String(count)}건 있습니다 — 승인·반려 뒤 최종 마감하세요.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
+      openSession: (count: number): string =>
+        `열린 작업 세션(중단 포함)이 ${String(count)}건 있어 최종 마감할 수 없습니다. 그 단말에서 세션을 끝낸 뒤 다시 확인하세요.`,
+    },
+    action: '최종 마감',
+    noPermission: '최종 마감 권한이 없습니다. 관리자에게 요청하세요.',
+    done: {
+      finalizedAt: '최종 마감 일시',
+      finalizedBy: '최종 마감한 사람',
+      method: '방식',
+      /** 한 사람이 없는 최종 마감 — 자동·연동·배포 전. */
+      by: { AUTO: '자동', TRACKING: '연동', LEGACY: '배포 전 마감' },
+      byMethod: { MANUAL: '관리웹', AUTO: '자동', TRACKING: '연동', LEGACY: '배포 전 마감' },
+      unknown: '확인할 수 없음',
+      note: (method: string): string =>
+        `매칭 방식 ${method} · 정확도 추정. 추적 화면(W-02-13·W-02-14)에서 볼 수 있습니다.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
+      after:
+        '최종 마감 뒤에는 투입·실적·실적 정정·불량을 받지 않습니다. 늦은 반납은 받지만 이 작업지시에 붙지 않습니다.', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
+    },
+    dialog: {
+      title: (workOrderNo: string): string => `${withObject(workOrderNo)} 최종 마감할까요?`,
+      alsoClose: '마감도 함께 합니다.',
+      body: '최종 마감하면 이 작업지시를 더 고칠 수 없고, 투입 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+      summary: (method: string, lotCount: number, productionLots: string): string =>
+        `${withTo(method)} 자재 LOT ${String(lotCount)}개를 생산 LOT ${productionLots} 에 잇습니다.`,
+      mixedMethod: '정해진 순서',
+      noProductionLots: '생산 LOT 이 없어 잇는 자재 LOT 이 없습니다.',
+      noSource: (item: string): string => `${withTopic(item)} 기록이 없어 잇지 않습니다.`,
+      previewUnavailable: '미리보기를 불러오지 못해 이을 LOT 수를 보일 수 없습니다.',
+      cancel: '취소',
+      confirm: '최종 마감',
+    },
+    success: (workOrderNo: string): string => `${withObject(workOrderNo)} 최종 마감했습니다.`,
+    closeAndFinalize: '마감하고 최종 마감',
+    closeAndFinalizeNote: '최종 마감하면 이 작업지시를 더 고칠 수 없습니다.',
+    /** 서버가 문구를 주지 않았을 때만 쓴다 — 있으면 서버 문구를 그대로 보인다. */
+    errors: {
+      ALREADY_FINALIZED: '이미 최종 마감된 작업지시입니다.',
+      APPROVAL_IN_PROGRESS: '승인 대기 중인 실적 정정이 있습니다 — 승인·반려 뒤 최종 마감하세요.', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
+      OPEN_SESSION_EXISTS: '열린 작업 세션이 있어 최종 마감할 수 없습니다.',
+      failed: '최종 마감하지 못했습니다. 다시 시도하세요.',
+    },
+  },
   correction: {
     pane: '생산실적 정정',
     heading: (workOrderNo: string): string => `실적 목록 — ${workOrderNo}`,
@@ -384,6 +515,8 @@ export const workOrderClose = {
       requestApproval: '상신',
     },
     immutable: '정정 실적도 같은 목록에 추가됩니다. 원본 실적은 삭제하거나 덮어쓰지 않습니다.',
+    /** 최종 마감된 W/O — 「정정」 단추를 두지 않는다(피처 017 FR-012). */
+    finalizedLocked: '최종 마감된 작업지시라 실적을 정정할 수 없습니다.',
     /** 정정 입력이 틀렸을 때. 어느 칸을 어떻게 채우면 되는지를 적는다. */
     errors: {
       quantity: '0 이상의 수량을 입력하세요.',

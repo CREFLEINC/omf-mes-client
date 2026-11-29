@@ -1,4 +1,4 @@
-import { type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -18,6 +18,8 @@ export interface WorkOrderCloseCandidateRow {
   goodQtyLabel: string;
   achievementLabel: string;
   judgmentLabel: string;
+  /** 마감된 줄의 최종 마감 칩(피처 017) — 마감이 아니거나 모르면 없다. */
+  finalizeChip?: 'FINALIZED' | 'NOT_FINALIZED';
 }
 
 export interface WorkOrderCloseCandidateListPaneProps {
@@ -31,7 +33,7 @@ export interface WorkOrderCloseCandidateListPaneProps {
   /** 쪽 크기 — 주면 쪽 이동 줄에 「N건 ▾」를 그린다(#360). */
   pageSizes?: readonly number[];
   onChangePageSize?: (size: number) => void;
-  variant?: 'close' | 'correction';
+  variant?: 'close' | 'correction' | 'notFinalized';
   /** 목록 맨 위 제목 줄(「이름 · 건수 · 목록 접기」 · #350). 화면이 `PaneListHead` 로 넘긴다 — 없으면 종전 제목. */
   head?: ReactNode;
 }
@@ -52,7 +54,12 @@ export const WorkOrderCloseCandidateListPane = ({
   variant = 'close',
   head,
 }: WorkOrderCloseCandidateListPaneProps) => {
-  const copy = variant === 'correction' ? messages.workOrderClose.closedCandidateList : t;
+  const copy =
+    variant === 'correction'
+      ? messages.workOrderClose.closedCandidateList
+      : variant === 'notFinalized'
+        ? messages.workOrderClose.notFinalizedCandidateList
+        : t;
   const columns: Column<WorkOrderCloseCandidateRow>[] = [
     {
       key: 'workOrderNo',
@@ -82,7 +89,27 @@ export const WorkOrderCloseCandidateListPane = ({
       header: t.fields.itemName,
       render: (row) => splitCodeName(itemLabel(row.itemLabel), t.values.unknown).name,
     },
-    { key: 'statusLabel', header: t.fields.status },
+    {
+      key: 'statusLabel',
+      header: t.fields.status,
+      render: (row) =>
+        row.finalizeChip === undefined ? (
+          row.statusLabel
+        ) : (
+          <span className="work-order-close-status-cell">
+            {row.statusLabel}{' '}
+            <Chip
+              variant="status"
+              size="sm"
+              status={row.finalizeChip === 'FINALIZED' ? 'idle' : 'warning'}
+            >
+              {row.finalizeChip === 'FINALIZED'
+                ? t.finalizeChips.finalized
+                : t.finalizeChips.notFinalized}
+            </Chip>
+          </span>
+        ),
+    },
     { key: 'quantityLabel', header: t.fields.quantity, align: 'end' },
     { key: 'goodQtyLabel', header: t.fields.goodQty, align: 'end' },
     { key: 'achievementLabel', header: t.fields.achievementRate, align: 'end' },

@@ -72,9 +72,13 @@ import {
   WorkOrderCloseDailyResultsPane,
 } from './daily-results-pane';
 import { WorkOrderCloseResultPane } from './close-result-pane';
+import { isClosedStatusView, NOT_FINALIZED_STATUS_FILTER } from './final-close-model';
+import { WorkOrderFinalClosePane } from './final-close-pane';
 import { SessionForceEndDialog } from './session-force-end-dialog';
 import { WorkOrderResultCorrectionWorkspace } from './result-correction-workspace';
 import {
+  isWorkOrderFinalized,
+  useCanFinalizeWorkOrder,
   useWorkOrderCloseCandidates,
   useWorkOrderCloseCodeValues,
   useWorkOrderCloseDailyResults,
@@ -321,7 +325,10 @@ export const WorkOrderCloseCandidateScreen = () => {
   }, [state.selectedWorkOrderId]);
 
   const filters = toWorkOrderCloseCandidateFilters(state);
-  const correctionMode = state.appliedFilters.statusCode === 'CLOSED';
+  /* 「마감」과 「최종 마감 전」(피처 017) 보기는 마감된 W/O 를 본다 — 상세가 마감 결과 · 최종 마감 · 정정으로 선다. */
+  const correctionMode = isClosedStatusView(state.appliedFilters.statusCode);
+  const notFinalizedView = state.appliedFilters.statusCode === NOT_FINALIZED_STATUS_FILTER;
+  const canFinalize = useCanFinalizeWorkOrder();
   const closeSelectedWorkOrderId = correctionMode ? null : state.selectedWorkOrderId;
   const candidate = useWorkOrderCloseCandidates(filters);
   const candidates = candidate.data?.items ?? [];
@@ -588,7 +595,18 @@ export const WorkOrderCloseCandidateScreen = () => {
               value: DEFAULT_STATUS_FILTER,
               label: messages.workOrderClose.filter.closableStatuses,
             },
-            ...toWorkOrderCloseCodeOptions(status.data?.items ?? []),
+            /* 「마감」 바로 아래 합성 보기 「최종 마감 전」(피처 017 FR-010) — 상태 값이 아니다. */
+            ...toWorkOrderCloseCodeOptions(status.data?.items ?? []).flatMap((option) =>
+              option.value === 'CLOSED'
+                ? [
+                    option,
+                    {
+                      value: NOT_FINALIZED_STATUS_FILTER,
+                      label: messages.workOrderClose.filter.notFinalized,
+                    },
+                  ]
+                : [option],
+            ),
           ]}
           productionOrderUnavailableReason={productionOrderReason(productionOrders)}
           statusUnavailableReason={initialization.statusUnavailableReason}
@@ -606,9 +624,11 @@ export const WorkOrderCloseCandidateScreen = () => {
           head={
             <PaneListHead
               title={
-                correctionMode
-                  ? messages.workOrderClose.closedCandidateList.pane
-                  : messages.workOrderClose.candidateList.pane
+                notFinalizedView
+                  ? messages.workOrderClose.notFinalizedCandidateList.pane
+                  : correctionMode
+                    ? messages.workOrderClose.closedCandidateList.pane
+                    : messages.workOrderClose.candidateList.pane
               }
               collapse={listCollapse}
             />
@@ -621,7 +641,7 @@ export const WorkOrderCloseCandidateScreen = () => {
           isLoading={initialization.kind === 'CHECKING' || candidate.isFetching}
           loadError={loadError}
           page={page}
-          variant={correctionMode ? 'correction' : 'close'}
+          variant={notFinalizedView ? 'notFinalized' : correctionMode ? 'correction' : 'close'}
           onSelect={(workOrderId) => {
             /* 고른 줄을 한 번 더 누르면 고르기를 푼다(사용자 지시 2026-11-24) — 적던 것이 있으면 먼저 묻는다(#360). */
             if (workOrderId === state.selectedWorkOrderId) {
@@ -668,8 +688,23 @@ export const WorkOrderCloseCandidateScreen = () => {
                 }
               />
             )}
+            {/* 「마감 결과」 바로 아래, 「실적 목록」 위(피처 017 · screens/W-02-05 노트). */}
+            {detail.data === undefined ||
+            detail.data.workOrderId !== state.selectedWorkOrderId ||
+            detail.data.statusCode !== 'CLOSED' ? null : (
+              <WorkOrderFinalClosePane
+                key={`final-${String(detail.data.workOrderId)}`}
+                detail={detail.data}
+                canFinalize={canFinalize}
+              />
+            )}
             {dailyResultsPane}
             <WorkOrderResultCorrectionWorkspace
+              finalized={
+                detail.data !== undefined &&
+                detail.data.workOrderId === state.selectedWorkOrderId &&
+                isWorkOrderFinalized(detail.data) === true
+              }
               workOrderId={state.selectedWorkOrderId}
               workOrderNo={
                 candidates.find((item) => item.workOrderId === state.selectedWorkOrderId)
@@ -735,6 +770,7 @@ export const WorkOrderCloseCandidateScreen = () => {
                 onReloadCandidates={candidate.refetch}
                 onReloadDetail={detail.refetch}
                 onReloadSessions={openSession.refetch}
+                canFinalize={canFinalize}
               />
             )}
           </div>
