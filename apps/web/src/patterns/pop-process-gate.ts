@@ -202,10 +202,28 @@ export const usePopWorkOrderProcess = (workOrderId: number | null): PopWorkOrder
 };
 
 /**
+ * 서버가 «W/O 상태» 때문에 단말 읽기를 거절한 문구 — 「이 W/O 는 취소됐습니다/마감됐습니다/완료됐습니다/배포
+ * 전입니다 — …」(서버 `workOrderOutOfScope`, 피처 017 P-02-03).
+ *
+ * ⚠ 서버는 이 거절을 「범위 밖」과 같은 401 · `PERMISSION_DENIED` · scope `screen` 으로 보내 구조로는 가를 수 없다.
+ * 그래서 서버 문구의 머리(「이 W/O 는 」 + 네 상태)만 본다 — 문구가 바뀌면 지금처럼 매핑 안내를 붙이는 쪽으로
+ * 물러날 뿐 막힘 자체는 그대로다. 서버가 따로 코드를 주면 그것으로 바꾼다.
+ */
+const WORK_ORDER_STATE_REASON =
+  /^이 W\/O 는 (취소됐습니다|마감됐습니다|완료됐습니다|배포 전입니다)/;
+
+export const isWorkOrderStateReason = (reason: string | null): reason is string =>
+  reason !== null && WORK_ORDER_STATE_REASON.test(reason.trim());
+
+/**
  * 판정할 공정을 모를 때의 문구 — 화면의 원인·조치 뒤에 매핑을 확인할 곳을 더하고, 작업지시를
  * 읽지 못했으면 서버가 준 이유를 덧붙인다. 서버 문구만으로는 할 일이 보이지 않는다.
+ *
+ * 단, 서버가 W/O 상태 때문에 거절했으면(마감·취소·완료·배포 전) 단말·매핑 탓이 아니므로 서버 문구만 그대로
+ * 보인다(screens/P-02-03 노트 「서버 문구를 지금 거절 표시 자리에 그대로」).
  */
 export const popGateUnidentifiedText = (screenText: string, failureReason: string | null) => {
+  if (isWorkOrderStateReason(failureReason)) return failureReason.trim();
   const t = messages.popChrome.processGate;
   const parts = [screenText, t.checkMapping(messages.terminalProcessMap.menuPath)];
   if (failureReason !== null && failureReason !== '') parts.push(t.serverReason(failureReason));

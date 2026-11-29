@@ -191,6 +191,11 @@ export interface MaterialListProps {
   hasWorkOrder: boolean;
   /** 수령 내역을 불러오지 못했는가. 실패는 스캔 칸 아래 안내가 말하고 빈 상태를 내지 않는다. */
   isError: boolean;
+  /**
+   * 빈 상태를 내지 않는다 — 투입 스캔을 쓰지 않는 공정(피처 017)은 스캔 칸 안내가 할 일을 말하므로 「자재 LOT을
+   * 스캔하면…」이 어긋난다(실제 앱 확인 O5).
+   */
+  hideEmpty?: boolean;
   /** 품목 번호를 코드로 옮긴다. 응답에 품목 코드가 없을 때만 쓴다. */
   describeItem: (itemId: number) => string;
   /** 단위 번호를 코드로. 모르면 빈 문자열. */
@@ -230,6 +235,7 @@ export const MaterialList = ({
   isLoading,
   hasWorkOrder,
   isError,
+  hideEmpty = false,
   describeItem,
   describeUom,
   notes,
@@ -265,7 +271,7 @@ export const MaterialList = ({
       <div className="mi-list-area">
         {isLoading && !hasRows ? (
           <PuEmpty icon="clock" title={t.loading.receipt} />
-        ) : !hasRows && isError ? null : !hasRows ? (
+        ) : !hasRows && (isError || hideEmpty) ? null : !hasRows ? (
           hasWorkOrder ? (
             <PuEmpty icon="box" title={t.empty.receiptTitle} hint={t.empty.receiptHint} />
           ) : (

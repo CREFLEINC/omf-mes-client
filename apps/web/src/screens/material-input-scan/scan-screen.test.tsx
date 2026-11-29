@@ -1447,6 +1447,17 @@ describe('MaterialInputScanScreen — 투입 스캔 미사용 공정', () => {
     expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toBeEnabled();
   });
 
+  it('US6-4 O5 수령 자재가 없어도 「불출된 자재가 없습니다 / 자재 LOT을 스캔하면…」 빈 상태를 내지 않는다', async () => {
+    renderScreen([lotsRoute([]), gateRoute(true), workOrderRoute(false)], GATED);
+
+    expect(await screen.findByText(t.inputScanOff.title)).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByText(t.loading.receipt)).toBeNull();
+    });
+    expect(screen.queryByText(t.empty.receiptTitle)).toBeNull();
+    expect(screen.queryByText(t.empty.receiptHint)).toBeNull();
+  });
+
   it('US6-4 투입 스캔을 쓰는 공정은 안내 없이 지금처럼 스캔을 받는다', async () => {
     renderScreen([lotsRoute([lot()]), gateRoute(true), workOrderRoute(true)], GATED);
 

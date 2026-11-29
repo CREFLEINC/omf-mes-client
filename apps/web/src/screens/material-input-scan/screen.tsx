@@ -1318,6 +1318,7 @@ export const MaterialInputScanScreen = () => {
               isLoading={receipt.isPending && workOrderId !== null}
               hasWorkOrder={workOrderId !== null}
               isError={receipt.isError}
+              hideEmpty={scanOff}
               describeItem={labels.describeItem}
               describeUom={labels.describeUom}
               notes={notes}
