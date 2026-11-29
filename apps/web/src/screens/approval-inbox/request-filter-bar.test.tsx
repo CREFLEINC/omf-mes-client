@@ -25,10 +25,10 @@ const renderBar = (overrides: Partial<RequestFilterBarProps> = {}) => {
 };
 
 describe('RequestFilterBar — 자리표시 선택칸', () => {
-  it('값 목록이 비면 왜 비었는지 밝힌다', () => {
+  it('값 목록이 비어도 칸 아래에 안내문을 달지 않는다', () => {
     renderBar();
 
-    expect(screen.getAllByText(messages.pendingCode.note).length).toBe(1);
+    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
     expect(screen.getAllByText(messages.pendingCode.placeholder).length).toBe(1);
   });
 

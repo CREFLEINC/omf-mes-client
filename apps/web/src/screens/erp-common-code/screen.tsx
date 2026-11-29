@@ -4,6 +4,7 @@ import {
   Chip,
   type Column,
   EmptyState,
+  Icon,
   SkeletonText,
   TextField,
 } from '@crefle/web-ui';
@@ -198,6 +199,7 @@ const FilterBar = ({ applied, onSearch, onReset }: FilterBarProps) => {
       }}
     >
       <TextField
+        leadingIcon={<Icon name="search" size={18} />}
         containerClassName={FIT_PLACEHOLDER_CLASS}
         label={t.fields.q}
         placeholder={t.fields.qPlaceholder}
@@ -432,6 +434,7 @@ export const ErpCommonCodeScreen = () => {
             }}
           >
             <TextField
+              leadingIcon={<Icon name="search" size={18} />}
               containerClassName={FIT_PLACEHOLDER_CLASS}
               label={t.fields.groupSearch}
               placeholder={t.fields.groupSearchPlaceholder}

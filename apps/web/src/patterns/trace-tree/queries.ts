@@ -1,4 +1,4 @@
-import { messages, named } from '@omf-mes/i18n';
+import { named } from '@omf-mes/i18n';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -6,7 +6,6 @@ import { useApiClient } from '../api-context';
 import { fetchAllPages } from '../fetch-all-pages';
 import { masterName } from '../master-name';
 import { plantsInScope } from '../oa-access';
-import { REFERENCE_PAGE_SIZE, type ReferenceSource } from '../reference-picker';
 import { runRequest } from '../request';
 import { useSession } from '../session';
 import type { ListCondition } from './lot-list-state';
@@ -20,8 +19,6 @@ import type {
 
 /** 추적 두 화면의 조회(피처 015 계약 §1~§4). 내보내기는 `export.tsx`. */
 type Client = ReturnType<typeof useApiClient>['client'];
-
-const t = messages.traceTree;
 
 /** 조건 목록 한 쪽 크기(계약 §1 — 최대 100). */
 export const LIST_PAGE_SIZE = 100;
@@ -211,43 +208,6 @@ export type PartnerRole = 'SUPPLIER' | 'CUSTOMER';
 
 export const partnerRoleOf = (direction: TraceDirection): PartnerRole =>
   direction === 'FORWARD' ? 'SUPPLIER' : 'CUSTOMER';
-
-/** 공급사·고객 고르기(C-12 참조 선택). 지난 자료를 찾는 조건이라 사용 중지된 거래처도 찾는다. */
-export const usePartnerSource = (role: PartnerRole): ReferenceSource => {
-  const { client } = useApiClient();
-  const words = role === 'SUPPLIER' ? t.material : t.product;
-  return useMemo(
-    () => ({
-      title: words.partnerPicker,
-      key: ['trace-tree', 'reference', 'partner', role],
-      columns: { code: words.partnerCode, name: words.partnerName },
-      search: async (term, page, _filterValue, size = REFERENCE_PAGE_SIZE) => {
-        const data = await runRequest(() =>
-          client.GET('/mdm/partners', {
-            params: {
-              query: {
-                ...(term === '' ? {} : { q: term }),
-                roleTypeCode: role,
-                includeInactive: true,
-                page,
-                size,
-              },
-            },
-          }),
-        );
-        return {
-          items: data.items.map((partner) => ({
-            id: partner.partnerId,
-            code: partner.partnerCode,
-            name: partner.partnerName,
-          })),
-          total: data.page.total,
-        };
-      },
-    }),
-    [client, role, words],
-  );
-};
 
 /** 주소로 들어온 거래처 번호를 「이름 (코드)」로 — 번호 하나로 받는 계약이 없어 그 역할의 목록에서 찾는다. */
 export const usePartnerLabel = (id: number | null, role: PartnerRole): string => {

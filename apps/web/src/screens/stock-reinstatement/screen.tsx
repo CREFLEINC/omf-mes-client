@@ -524,12 +524,11 @@ export const StockReinstatementScreen = () => {
           count: candidates.data?.page.total,
           content: (
             <>
-              <div className="stock-reinstatement-filter">
+              <div className="stock-reinstatement-filter filter-field-surface">
                 <SelectField
                   label={t.fields.sourceWarehouse}
                   value={warehouseId === null ? '' : String(warehouseId)}
                   options={[{ value: '', label: t.filters.allWarehouses }, ...defectWarehouses]}
-                  note={lookups.isError ? t.filters.noWarehouse : undefined}
                   onChange={(value) => setFilters(value)}
                 />
                 <Checkbox checked disabled>

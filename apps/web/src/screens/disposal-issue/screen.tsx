@@ -97,7 +97,6 @@ import {
 import { LoadErrorBanner } from './load-error-banner';
 import {
   describeReference,
-  lookupNote,
   toReference,
   useDisposalPartnerOptions,
   useItemNames,
@@ -1372,12 +1371,6 @@ export const DisposalIssueScreen = () => {
   );
 
   /**
-   * 창고 선택칸의 한계 안내 — 불러오기 실패 · 잘림뿐이다. 「폐기 대상 창고를 가려내지 못해 모든
-   * 창고를 보입니다」는 창고 유형 값 목록이 없다는 개발 사정이라 걷었다(관리웹 정리 시안 A).
-   */
-  const warehouseNote = lookupNote(warehouses);
-
-  /**
    * 값 목록이 확정되지 않은 코드의 선택지. **화면이 만들어 조건 줄에 넘긴다** —
    * 배열이 차는 순간 화면이 달라지는 것을 화면 수준에서 잴 수 있게 하기 위해서다.
    */
@@ -1943,7 +1936,6 @@ export const DisposalIssueScreen = () => {
                 appliedFilters={filters}
                 isLocked={isLocked}
                 warehouseOptions={warehouseOptions}
-                warehouseNote={warehouseNote}
                 receiptTypeOptions={codeOptions.receiptType}
                 statusOptions={codeOptions.status}
                 chipNames={{ warehouse: describeReference(warehouseReference) }}

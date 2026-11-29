@@ -16,8 +16,6 @@ export interface NotificationFilterBarProps {
   filters: NotificationFilters;
   /** 유형 선택지. 「전체」를 포함해 화면이 만들어 넘긴다 */
   eventOptions: SelectItem[];
-  /** 선택지 목록의 한계 안내(조회 실패). 정상이면 넘기지 않는다 */
-  eventNote?: string;
   onChangePeriod: (period: NotificationPeriod) => void;
   onChangeFilters: (filters: NotificationFilters) => void;
   /** 조건 줄 끝에 붙는 단추 묶음([조회] · [초기화] · 모두 읽음 — #361). */
@@ -48,7 +46,6 @@ export const NotificationFilterBar = ({
   period,
   filters,
   eventOptions,
-  eventNote,
   onChangePeriod,
   onChangeFilters,
   children,
@@ -72,7 +69,6 @@ export const NotificationFilterBar = ({
         label={t.fields.eventCode}
         options={eventOptions}
         value={filters.eventCode}
-        note={eventNote}
         wide
         onChange={(value) => {
           onChangeFilters({ ...filters, eventCode: value });

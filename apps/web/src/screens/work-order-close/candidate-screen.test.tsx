@@ -1110,7 +1110,6 @@ describe('WorkOrderCloseCandidateScreen', () => {
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
     const status = screen.getByRole('combobox', { name: t.filter.status });
     expect(status).toBeDisabled();
-    expect(status).toHaveAccessibleDescription(t.filter.statusLookupLoading);
     expect(candidateUrls(api.urls)).toHaveLength(0);
     expect(screen.getByRole('status', { name: t.candidateList.loading })).toBeVisible();
     api.releaseStatus();
@@ -1134,18 +1133,25 @@ describe('WorkOrderCloseCandidateScreen', () => {
   it.each([
     ['status', 'error', t.filter.statusLookupFailed],
     ['status', 'truncated', t.filter.statusLookupTruncated],
-    ['orders', 'pending', messages.productionOrder.values.referenceLoading],
-    ['orders', 'error', messages.productionOrder.values.referenceFailed],
-    ['orders', 'truncated', messages.productionOrder.values.referenceTruncated],
-  ] as const)('describes unavailable %s lookup in %s state', async (kind, mode, reason) => {
+    ['orders', 'pending', null],
+    ['orders', 'error', null],
+    ['orders', 'truncated', null],
+  ] as const)('locks the %s field in %s lookup state', async (kind, mode, reason) => {
     const api = makeApi(kind === 'status' ? mode : 'ready', kind === 'orders' ? mode : 'ready');
     renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
     const select = await screen.findByRole('combobox', {
       name: kind === 'status' ? t.filter.status : t.filter.productionOrder,
     });
-    await waitFor(() => expect(select).toHaveAccessibleDescription(reason));
-    expect(select).toBeDisabled();
-    if (kind === 'status') {
+    await waitFor(() => expect(select).toBeDisabled());
+    /* 칸 아래 안내문은 없다(사용자 지시 2026-11-29) — 마감 상태를 못 받은 사유는 목록 자리가 말한다. */
+    expect(select).not.toHaveAccessibleDescription();
+    for (const note of [
+      messages.productionOrder.values.referenceLoading,
+      messages.productionOrder.values.referenceFailed,
+      messages.productionOrder.values.referenceTruncated,
+    ])
+      expect(screen.queryByText(note)).not.toBeInTheDocument();
+    if (reason !== null) {
       expect(candidateUrls(api.urls)).toHaveLength(0);
       const pane = screen.getByRole('region', { name: t.candidateList.pane });
       expect(pane).toHaveTextContent(reason);

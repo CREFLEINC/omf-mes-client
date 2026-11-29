@@ -33,8 +33,6 @@ export interface ScheduleFilterBarProps {
   plantOptions: SelectOption[];
   /** 조건 칩에 실을 참조 이름. 번호를 문구로 만드는 자리를 두지 않기 위한 것이다(#44). */
   chipNames: FilterChipNames;
-  /** 참조 선택지의 한계(잘림·실패) 안내. 밝히지 않으면 값이 사라진 것으로 읽힌다. */
-  plantNote?: string;
   onSearch: (period: PeriodInput, filters: ScheduleFilters) => void;
   /** 조건 칩의 ×. 그 조건 하나만 풀고 곧바로 다시 조회한다. */
   onRemoveFilter: (key: ChipKey) => void;
@@ -65,7 +63,6 @@ export const ScheduleFilterBar = ({
   fallbackPeriod,
   plantOptions,
   chipNames,
-  plantNote,
   onSearch,
   onRemoveFilter,
   onReset,
@@ -138,11 +135,11 @@ export const ScheduleFilterBar = ({
   };
 
   /*
-   * 접힌 칸의 조건과 걸린 품목만 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다(`toFilterChips`). 펼치면 접혀 있던 칸에
-   * 값이 보이므로 그 칩은 거두고, 품목 칩만 남긴다 — 품목코드 칸은 찾고 나면 비워 펼쳐도 걸린 품목이 보이지 않는다.
+   * 접힌 칸의 조건만 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다(`toFilterChips`). 펼치면 접혀 있던 칸에 값이
+   * 보이므로 그 칩은 거둔다. 품목은 조건 줄의 선택 칸에 고른 이름이 그대로 보여 칩을 두지 않는다(2026-11-30).
    */
-  const chips = toFilterChips(appliedFilters, chipNames);
-  const hiddenChips = more.isOpen ? chips.filter((chip) => chip.key === 'item') : chips;
+  const chips = toFilterChips(appliedFilters, chipNames).filter((chip) => chip.key !== 'item');
+  const hiddenChips = more.isOpen ? [] : chips;
   const isChanged = hasChangedFilters(
     { ...DEFAULT_FILTERS, ...fallbackPeriod },
     { ...filters, ...period },
@@ -213,7 +210,6 @@ export const ScheduleFilterBar = ({
             label={t.fields.plant}
             options={withAll(plantOptions)}
             value={filters.plant}
-            note={plantNote}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, plant: value }));
             }}

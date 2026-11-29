@@ -101,19 +101,6 @@ describe('HistoryFilterBar — 조건 칸', () => {
       screen.getByRole('option', { name: 'SYN-RSN-ALPHA · 합성 사유 가' }),
     ).toBeInTheDocument();
   });
-
-  /** 사유 칸이 말하는 것은 선택지의 한계 둘뿐이다 — 불러오기 실패와 잘림. */
-  it('사유 선택지의 한계는 그 칸에 붙는다', () => {
-    renderBar({ reasonNote: t.lookups.failed });
-
-    expect(screen.getByText(t.lookups.failed)).toBeInTheDocument();
-  });
-
-  it('선택지의 한계를 밝히는 안내를 그 칸에 붙인다', () => {
-    renderBar({ countNote: t.lookups.truncated });
-
-    expect(screen.getByText(t.lookups.truncated)).toBeInTheDocument();
-  });
 });
 
 describe('HistoryFilterBar — 모아서 적용', () => {

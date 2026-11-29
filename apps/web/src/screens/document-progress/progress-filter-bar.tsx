@@ -25,8 +25,6 @@ export interface ProgressFilterBarProps {
    * 「값이 확정되면 표만 채운다」는 전환을 화면 수준에서 잴 수 없다.
    */
   documentTypeOptions: SelectOption[];
-  /** 고를 수 없는 유형의 사유(외주 2문서). 없으면 넘기지 않는다. */
-  disabledTypeNote?: string;
   /** 상태 선택지 — 공통코드에서 온다. 못 받았으면 비어 「전체」만 남는다. */
   statusOptions: SelectOption[];
   onSearch: (filters: ProgressFilters) => void;
@@ -60,7 +58,6 @@ export type HiddenFilterKey = 'status' | 'cancellableOnly';
 export const ProgressFilterBar = ({
   appliedFilters,
   documentTypeOptions,
-  disabledTypeNote,
   statusOptions,
   onSearch,
   onRemoveFilter,
@@ -152,7 +149,6 @@ export const ProgressFilterBar = ({
           label={t.fields.documentType}
           options={documentTypeOptions}
           value={filters.documentType}
-          note={disabledTypeNote}
           placeholder={messages.screenPatterns.referencePicker.select(t.fields.documentType)}
           onChange={(value) => {
             setFilters((prev) => ({ ...prev, documentType: value }));

@@ -36,11 +36,6 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
 
     /** ⛔ 넓은 기간을 막지 않는다 — 예고이지 금지가 아니다. */
     periodWide: 'Kỳ vượt quá 3 tháng. Tra cứu có thể chậm.',
-
-    lookupFailed: 'Chưa nhận được các lựa chọn. Hãy thử làm mới trang.',
-
-    optionsTruncated: (shown: number) =>
-      `Chỉ có ${String(shown)} mục đầu trong các lựa chọn. Không thấy thứ cần tìm thì có thể là chưa nhận được.`,
   },
 
   /** ⛔ 숫자 식별자로 메우지 않는다 — 모르면 모른다고 적는다. */

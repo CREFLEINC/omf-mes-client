@@ -1300,7 +1300,6 @@ export const ApprovalRouteScreen = () => {
               appliedFilters={filters}
               approvalTypeOptions={approvalTypeOptions}
               businessUnitOptions={toBusinessUnitOptions(businessUnits.entries)}
-              businessUnitNote={lookupNote(businessUnits)}
               onSearch={handleSearch}
               onReset={() => {
                 handleSearch(DEFAULT_FILTERS);

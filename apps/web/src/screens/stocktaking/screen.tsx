@@ -1486,7 +1486,6 @@ export const StocktakingScreen = () => {
               <CountFilterBar
                 appliedFilters={filters}
                 warehouseOptions={warehouseOptions}
-                warehouseNote={lookupNote(warehouses)}
                 isLocked={isLocked}
                 onSearch={(nextFilters) => {
                   applyQuery(nextFilters);

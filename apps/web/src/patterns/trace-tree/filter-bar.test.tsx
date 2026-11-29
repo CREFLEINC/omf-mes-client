@@ -9,13 +9,6 @@ import { defaultPeriod } from './period';
 
 const t = messages.traceTree;
 
-const source = {
-  title: '공급사 선택',
-  key: ['test', 'partner'],
-  columns: { code: '공급사 코드', name: '공급사명' },
-  search: () => Promise.resolve({ items: [], total: 0 }),
-};
-
 const setup = (props: Partial<TraceFilterBarProps> = {}) => {
   const onScan = vi.fn();
   const onSearch = vi.fn();
@@ -27,8 +20,7 @@ const setup = (props: Partial<TraceFilterBarProps> = {}) => {
       onScan={onScan}
       condition={null}
       defaultPeriod={defaultPeriod('2026-11-24')}
-      partnerSource={source}
-      partnerLabel=""
+      partnerRole="SUPPLIER"
       onSearch={onSearch}
       canReset={false}
       onReset={onReset}
@@ -61,6 +53,16 @@ describe('조건 줄(FR-004·FR-013·FR-024)', () => {
     expect(screen.getByText(t.product.period)).toBeInTheDocument();
   });
 
+  /* 상대는 팝업 없이 칸에서 바로 찾는다(사용자 지시 2026-11-30) — 창을 여는 칸이 아니라 펼치는 선택 칸이다. */
+  it('상대 칸은 검색창이 든 선택 칸이다 — 창을 열지 않는다', async () => {
+    setup();
+    const partner = screen.getByRole('combobox', { name: new RegExp(t.material.partner) });
+    expect(partner).toHaveAttribute('aria-haspopup', 'listbox');
+    await userEvent.click(partner);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+  });
+
   it('US3-5 기간 처음 값은 최근 30일이고, 상대 없이 [찾기]는 막고 알린다', async () => {
     const { onSearch } = setup();
     expect(screen.getByLabelText(new RegExp(t.material.period))).toHaveTextContent(
@@ -74,7 +76,6 @@ describe('조건 줄(FR-004·FR-013·FR-024)', () => {
   it('US3-5 걸린 조건(상대 + 기간)으로 [찾기]하면 그 조건으로 찾는다', async () => {
     const { onSearch } = setup({
       condition: { partnerId: 7, from: '2026-11-01', to: '2026-11-20' },
-      partnerLabel: '공급사 S (SUP-S)',
     });
     await userEvent.click(screen.getByRole('button', { name: t.search }));
     expect(onSearch).toHaveBeenCalledWith({ partnerId: 7, from: '2026-11-01', to: '2026-11-20' });

@@ -11,7 +11,7 @@ import {
 } from '../../patterns/filter-more';
 import { FilterSelect } from './filter-select';
 import type { ProgressFilters } from './filters';
-import { LOOKUP_SIZE, type NameLookup } from './lookups';
+import type { NameLookup } from './lookups';
 import { resolvePeriod } from './period';
 
 const t = messages.workOrderProgress.filters;
@@ -26,20 +26,6 @@ export interface ProgressFilterBarProps {
   onSearch: (filters: ProgressFilters) => void;
   onReset: () => void;
 }
-
-/**
- * 선택지를 못 받았을 때의 사유. **못 받았을 때만** 끈다.
- *
- * ⛔ **받는 중에는 끄지 않는다.** 끄면 사유로 적을 것이 없는데(잠깐 뒤면 채워진다) G-2 는
- * 「비활성에는 사유를 함께」를 요구한다 — 사유 없는 비활성이 그래서 생긴다. 받는 중에는
- * 「전체」만 있는 채로 열어 두고, 값이 오면 늘어난다.
- */
-const lookupReason = (lookup: NameLookup): string | null =>
-  lookup.isError ? t.lookupFailed : null;
-
-/** ⛔ 「여기 없으면 없는 것」으로 읽히지 않게 한다 — 앞의 몇 건만 받아 둔 목록이다. */
-const truncationNote = (lookup: NameLookup): string | null =>
-  lookup.isTruncated ? t.optionsTruncated(LOOKUP_SIZE) : null;
 
 /**
  * 조회 조건 바.
@@ -85,7 +71,6 @@ export const ProgressFilterBar = ({
   /* 오프셋은 「막을지」와 「경고할지」에 영향을 주지 않는다 — 경계 문자열을 만들 때만 쓴다. */
   const period = resolvePeriod(draft, 0);
   const blockedReason = period.kind === 'blocked' ? period.reason : null;
-  const wideWarning = period.kind === 'ready' ? period.warning : null;
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -125,9 +110,8 @@ export const ProgressFilterBar = ({
         searchable
         className="filter-field-md"
         label={t.productionLine}
-        note={truncationNote(lineLookup)}
+        disabled={lineLookup.isError}
         options={lineLookup.options}
-        unavailableReason={lookupReason(lineLookup)}
         value={draft.productionLineId}
         onChange={(productionLineId) => {
           setDraft((current) => ({ ...current, productionLineId }));
@@ -158,9 +142,8 @@ export const ProgressFilterBar = ({
           <FilterSelect
             className="filter-field-md"
             label={t.process}
-            note={truncationNote(processLookup)}
+            disabled={processLookup.isError}
             options={processLookup.options}
-            unavailableReason={lookupReason(processLookup)}
             value={draft.processId}
             onChange={(nextProcessId) => {
               setDraft((current) => ({ ...current, processId: nextProcessId }));
@@ -193,16 +176,11 @@ export const ProgressFilterBar = ({
         }}
       />
 
-      {/* 막힌 사유와 넓은 기간 경고는 있을 때만 줄 아래 한 줄로 — 없으면 자리를 차지하지 않는다. */}
+      {/* 막힌 사유는 있을 때만 줄 아래 한 줄로 — 없으면 자리를 차지하지 않는다. 그 밖의 안내문은 두지 않는다(사용자 지시 2026-11-29). */}
       {blockedReason === null ? null : (
         <p className="field-error work-order-progress-filter-note" id={periodNoteId}>
           {blockedReason}
         </p>
-      )}
-
-      {/* ⛔ 넓은 기간을 막지 않는다 — 느려질 수 있다는 사실만 미리 알린다. */}
-      {wideWarning === null ? null : (
-        <p className="field-note work-order-progress-filter-note">{wideWarning}</p>
       )}
     </form>
   );

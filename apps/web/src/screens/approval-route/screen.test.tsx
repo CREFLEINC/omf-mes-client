@@ -636,7 +636,7 @@ describe('ApprovalRouteScreen — 조회 조건', () => {
     const { user } = renderScreen(allRoutes([flakyBusinessUnits]));
 
     await waitForList();
-    expect(await screen.findByText(t.filters.lookupFailed)).toBeInTheDocument();
+    expect(screen.queryByText(t.filters.lookupFailed)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -746,7 +746,7 @@ describe('ApprovalRouteScreen — 목록', () => {
     ).toBeDisabled();
   });
 
-  it('참조 목록이 잘리면 그 사실을 밝힌다', async () => {
+  it('참조 목록이 잘려도 조건 줄에 안내문을 달지 않는다', async () => {
     renderScreen(
       allRoutes([
         businessUnitRoute(businessUnitFixtures, { total: businessUnitFixtures.length + 1 }),
@@ -755,7 +755,7 @@ describe('ApprovalRouteScreen — 목록', () => {
 
     await waitForList();
 
-    expect(await screen.findByText(t.filters.lookupTruncated)).toBeInTheDocument();
+    expect(screen.queryByText(t.filters.lookupTruncated)).not.toBeInTheDocument();
   });
 
   it('참조 조회가 실패해도 「전 사업부 공통」은 흔들리지 않는다', async () => {
@@ -763,7 +763,7 @@ describe('ApprovalRouteScreen — 목록', () => {
 
     await waitForList();
 
-    expect(await screen.findByText(t.filters.lookupFailed)).toBeInTheDocument();
+    expect(screen.queryByText(t.filters.lookupFailed)).not.toBeInTheDocument();
     expect(screen.getByText(t.values.allBusinessUnits)).toBeInTheDocument();
     expect(screen.getAllByText(t.values.referenceFailed).length).toBeGreaterThan(0);
   });

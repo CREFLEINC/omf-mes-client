@@ -1608,8 +1608,25 @@ describe('AppLayout — 현재 묶음', () => {
  * 셸 — **레일(아이콘 전용)에서는 접기와 검색을 두지 않는다**(#1079).
  *
  * 72px 에 입력칸이 들어가지 않고, 들어간다 해도 결과가 아이콘만 남아 **무엇이 걸렸는지 읽을 수
- * 없다.** 접기 손잡이도 누를 이름이 없다 — DS 가 그 상태의 섹션 라벨을 접근명으로만 남긴다.
+ * 없다.**
+ *
+ * ⭐ **레일에는 묶음 아이콘만 선다**(사용자 지시 2026-11-29). 화면 항목은 세우지 않고, 묶음 아이콘을 누르면
+ * 사이드바가 펼쳐지며 그 묶음이 열린다.
  */
+const RAIL_GROUPS = [
+  '구매 / 자재 관리',
+  '품질 관리',
+  '생산 관리',
+  '영업 / 출하 관리',
+  '업무함',
+  '기준정보 관리',
+  '시스템 관리',
+] as const;
+
+/** 레일의 묶음 아이콘 — 묶음 이름이 그대로 접근명이다(펼친 사이드바의 손잡이는 「이름 (화면 N개)」). */
+const railGroup = (label: string): HTMLElement =>
+  within(navSidebar()).getByRole('button', { name: label });
+
 describe('AppLayout — 레일', () => {
   const collapseRail = async (user: UserEvent): Promise<void> => {
     await user.click(screen.getByRole('button', { name: '사이드바 접기' }));
@@ -1625,20 +1642,48 @@ describe('AppLayout — 레일', () => {
     ).toBeNull();
   });
 
-  /** ⛔ **레일에서 항목을 감추지 않는다.** 아이콘만이라도 **전부** 서야 누를 수 있다. */
-  it('레일에서는 항목이 전부 선다', async () => {
+  /** 화면 항목은 세우지 않는다 — 남는 링크는 섹션 밖 맨 위 항목(통합 대시보드) 하나다. */
+  it('레일에는 묶음 아이콘만 선다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
 
     await collapseRail(user);
 
-    expect(within(navSidebar()).getAllByRole('link')).toHaveLength(37);
+    for (const label of RAIL_GROUPS) expect(railGroup(label)).toBeInTheDocument();
+    const links = within(navSidebar()).getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName('통합 대시보드');
+  });
+
+  it('레일의 묶음 아이콘을 누르면 사이드바가 펼쳐지고 그 묶음이 열린다', async () => {
+    const { user } = renderLayout('본문 내용', { expandGroups: false });
+
+    await collapseRail(user);
+    await user.click(railGroup('기준정보 관리'));
+
+    expect(screen.getByRole('button', { name: '사이드바 접기' })).toBeInTheDocument();
+    expect(groupToggle('기준정보 관리')).toHaveAttribute('aria-expanded', 'true');
+    expect(within(navSidebar()).getByRole('link', { name: '라우팅 관리' })).toBeInTheDocument();
+    /* 누르지 않은 묶음은 그대로 접혀 있다. */
+    expect(groupToggle('시스템 관리')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('지금 보고 있는 화면의 묶음만 고른 모양이다', async () => {
+    const { user } = renderLayout('본문 내용', {
+      expandGroups: false,
+      route: '/master-data/routing',
+    });
+
+    await collapseRail(user);
+
+    expect(railGroup('기준정보 관리')).toHaveAttribute('aria-current', 'page');
+    expect(railGroup('생산 관리')).not.toHaveAttribute('aria-current');
   });
 
   /*
    * 묶음 아래 항목의 모양(아이콘 없이 들여 쓰고 세로 안내선에 매단다 — `app.css` `.nav-child`)은
-   * **펼친 사이드바에서만** 붙는다. 레일에서 붙으면 아이콘이 감춰져 72px 폭에 빈칸만 선다.
+   * **펼친 사이드바에서만** 붙는다. 레일에는 묶음 아이콘만 서므로 그 항목 자체가 없다.
    */
-  it('펼친 사이드바의 묶음 항목은 `nav-child` 로 서고, 레일에서는 붙지 않는다', async () => {
+  it('펼친 사이드바의 묶음 항목은 `nav-child` 로 서고, 레일에는 그 항목이 없다', async () => {
     const { user } = renderLayout('본문 내용');
 
     const link = within(navSidebar()).getByRole('link', { name: '재고 관리' });
@@ -1650,9 +1695,7 @@ describe('AppLayout — 레일', () => {
 
     await collapseRail(user);
 
-    expect(within(navSidebar()).getByRole('link', { name: '재고 관리' })).not.toHaveClass(
-      'nav-child',
-    );
+    expect(within(navSidebar()).queryByRole('link', { name: '재고 관리' })).toBeNull();
   });
 });
 
@@ -1675,13 +1718,13 @@ describe('AppLayout — 레일과 검색', () => {
     );
   };
 
-  it('검색어가 걸린 채 접어도 항목이 전부 선다', async () => {
+  it('검색어가 걸린 채 접어도 묶음 아이콘이 전부 선다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
 
     await typeQuery(user, '실사');
     await collapseRail(user);
 
-    expect(within(navSidebar()).getAllByRole('link')).toHaveLength(37);
+    for (const label of RAIL_GROUPS) expect(railGroup(label)).toBeInTheDocument();
   });
 
   /** 섹션 밖 항목이 빠지면 레일에서 대시보드로 갈 길이 사라진다. */

@@ -587,6 +587,7 @@ const InspectionSheetScreenBody = () => {
             </div>
             {/* LOT · 시리얼 스캔 칸 하나 — LOT 번호로 먼저 찾고 없으면 시리얼로 찾는다(사용자 지시 2026-11-02 · #217). */}
             <TextField
+              leadingIcon={<Icon name="search" size={18} />}
               id={ids.scan}
               containerClassName="inspection-sheet-scan"
               label={t.list.scan}
@@ -641,6 +642,7 @@ const InspectionSheetScreenBody = () => {
               />
             </div>
             <TextField
+              leadingIcon={<Icon name="search" size={18} />}
               containerClassName="inspection-sheet-work-order"
               label={t.list.workOrder}
               placeholder={t.list.workOrderPlaceholder}

@@ -127,10 +127,10 @@ describe('GiFilterBar — 자리표시 코드 셋', () => {
    * **값을 지어내지 않는다.** 고를 것이 없는데 「전체」만 있으면 목록이 준비된 것처럼 보인다 —
    * 왜 비었는지는 안내가 말한다.
    */
-  it('값 목록이 비면 선택지가 없고 사유가 보인다', () => {
+  it('값 목록이 비어도 칸 아래에 안내문을 달지 않는다', () => {
     renderBar();
 
-    expect(screen.getAllByText(messages.pendingCode.note)).toHaveLength(3);
+    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
   });
 
   /* 초기화는 바뀐 것이 있을 때만 보인다(C-6) — 걸린 조건을 두고 잰다. */
@@ -142,12 +142,12 @@ describe('GiFilterBar — 자리표시 코드 셋', () => {
   });
 
   /* 전환 감지기 — 값이 오면 고를 수 있고 안내가 사라진다. */
-  it('값 목록이 차면 고를 수 있고 안내가 사라진다', async () => {
+  it('값 목록이 차면 고를 수 있다', async () => {
     const { onSearch, user } = renderBar({
       statusOptions: [{ value: 'SAMPLE_GI_STATUS_A', label: 'SAMPLE_GI_STATUS_A' }],
     });
 
-    expect(screen.getAllByText(messages.pendingCode.note)).toHaveLength(2);
+    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await user.click(screen.getByLabelText(t.historyFields.status));

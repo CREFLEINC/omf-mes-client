@@ -45,7 +45,6 @@ import {
   useCodeNames,
   useConditionLots,
   usePartnerLabel,
-  usePartnerSource,
   useRecentLots,
   useTracePlants,
   useTraceTree,
@@ -304,7 +303,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
   );
   const conditionTotal = conditionQuery.data?.pages[0]?.page.total ?? 0;
   const partnerRole = partnerRoleOf(direction);
-  const partnerSource = usePartnerSource(partnerRole);
   const partnerLabel = usePartnerLabel(list.condition?.partnerId ?? null, partnerRole);
 
   const names: TraceNames = {
@@ -545,7 +543,7 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
        */}
       <div className="list-detail-toolbar">
         {plantList.length > 1 && (
-          <span className="trace-tree-plant" title={plantLabel}>
+          <span className="trace-tree-plant filter-field-surface" title={plantLabel}>
             <Select
               aria-label={t.plant}
               value={plantId === null ? null : String(plantId)}
@@ -572,15 +570,18 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
         />
         <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} inline />
       </div>
-      <section ref={aboveRef} className="pane trace-tree-filter-pane" aria-label={t.filterPane}>
+      <section
+        ref={aboveRef}
+        className="pane trace-tree-filter-pane filter-field-surface"
+        aria-label={t.filterPane}
+      >
         <TraceFilterBar
           direction={direction}
           scanning={scanning}
           onScan={(q) => void scan(q)}
           condition={list.mode === 'CONDITION' ? list.condition : null}
           defaultPeriod={defaultPeriod(plantToday())}
-          partnerSource={partnerSource}
-          partnerLabel={partnerLabel}
+          partnerRole={partnerRole}
           onSearch={search}
           canReset={list.mode !== 'RECENT' || lotId !== null}
           onReset={reset}

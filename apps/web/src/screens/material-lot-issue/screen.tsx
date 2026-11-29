@@ -1,8 +1,12 @@
-import { Chip, type Column, EmptyState, Skeleton, TextField, useToast } from '@crefle/web-ui';
+import { Chip, type Column, EmptyState, Icon, Skeleton, TextField, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
+import {
+  FIT_PLACEHOLDER_CLASS,
+  useFitPlaceholderWidth,
+} from '../../patterns/fit-placeholder-width';
 import { BoardFrame } from '../../patterns/board-frame';
 import { BoardTable } from '../../patterns/board-table';
 import { ListEmpty } from '../../patterns/list-empty';
@@ -66,6 +70,7 @@ export const MaterialLotIssueScreen = () => {
   const plants = usePlants(session?.scopes ?? NO_SCOPES);
   const plantFieldId = useId();
   const searchFieldId = useId();
+  const fitSearchRef = useFitPlaceholderWidth(tp.searchPlaceholder);
   const plant =
     plants.data?.find((row) => String(row.plantId) === plantParam) ?? plants.data?.[0] ?? null;
   const plantId = plant?.plantId ?? null;
@@ -113,11 +118,13 @@ export const MaterialLotIssueScreen = () => {
           />
         </div>
       )}
-      <div className="field-cell mlot-issue-search">
+      <div className={`field-cell mlot-issue-search ${FIT_PLACEHOLDER_CLASS}`}>
         <label className="field-label" htmlFor={searchFieldId}>
           {tp.search}
         </label>
         <TextField
+          leadingIcon={<Icon name="search" size={18} />}
+          ref={fitSearchRef}
           id={searchFieldId}
           placeholder={tp.searchPlaceholder}
           type="search"

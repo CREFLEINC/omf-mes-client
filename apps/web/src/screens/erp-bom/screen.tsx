@@ -1,4 +1,12 @@
-import { Checkbox, Chip, type Column, EmptyState, SkeletonText, TextField } from '@crefle/web-ui';
+import {
+  Checkbox,
+  Chip,
+  type Column,
+  EmptyState,
+  Icon,
+  SkeletonText,
+  TextField,
+} from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState, type ReactNode } from 'react';
@@ -163,6 +171,7 @@ const FilterBar = ({ applied, onSearch, onReset }: FilterBarProps) => {
         />
       </div>
       <TextField
+        leadingIcon={<Icon name="search" size={18} />}
         containerClassName={FIT_PLACEHOLDER_CLASS}
         label={t.fields.q}
         placeholder={t.fields.qPlaceholder}

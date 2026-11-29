@@ -144,7 +144,7 @@ export const ProgressView = ({
 
   const filterBar = (
     <section className="replenishment-filters" aria-label={tp.filters.label}>
-      <div className="replenishment-filter-row">
+      <div className="replenishment-filter-row filter-field-surface">
         <Select
           aria-label={tp.filters.productionWarehouse}
           value={draft.warehouse}
@@ -180,7 +180,7 @@ export const ProgressView = ({
           </Button>
         )}
       </div>
-      <div className="replenishment-filter-row">
+      <div className="replenishment-filter-row filter-field-surface">
         <span className="field-note">{tp.filters.origin}</span>
         <span role="group" aria-label={tp.filters.origin} className="replenishment-chips">
           {ORIGINS.map((origin) => (

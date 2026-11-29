@@ -82,10 +82,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
   },
   quick: {
     supplier: 'Nhà cung cấp',
-    item: 'Mã mặt hàng',
-    itemPlaceholder: 'Nhập mã mặt hàng',
-    scanNotFound: (value: string): string => `Không có mặt hàng khớp với 「${value}」.`,
-    scanFailed: 'Không tìm được mặt hàng. Hãy quét lại sau giây lát.',
+    item: 'Mặt hàng',
     today: 'Đến hôm nay',
     overdue: 'Trễ hạn',
   },
@@ -93,7 +90,6 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     all: 'Tất cả',
     itemPlaceholder: 'Tìm và chọn mặt hàng',
     itemClear: 'Xóa điều kiện mặt hàng',
-    itemPick: 'Tra cứu theo mặt hàng này',
     lookupTruncated:
       'Danh sách chọn chỉ hiện một phần đầu. Nếu không thấy giá trị cần tìm, hãy báo người phụ trách.',
     lookupFailed: 'Không tải được danh sách chọn.',

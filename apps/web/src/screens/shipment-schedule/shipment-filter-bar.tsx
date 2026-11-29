@@ -1,7 +1,11 @@
-import { AlertBanner, Button, Checkbox, DatePicker, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, Checkbox, DatePicker, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
+import {
+  FIT_PLACEHOLDER_CLASS,
+  useFitPlaceholderWidth,
+} from '../../patterns/fit-placeholder-width';
 import {
   FilterMoreButton,
   HiddenFilterChips,
@@ -47,12 +51,9 @@ export interface ShipmentFilterBarProps {
   shipToPartnerOptions: SelectOption[];
   /** 피처 012 — 사업부 선택지(계정 데이터 범위 안 · FR-007·008). */
   businessUnitOptions: SelectOption[];
-  businessUnitNote?: string;
   /** 고정 계약이 정의한 출하 진행 상태 선택지. */
   progressOptions: readonly string[];
   chipNames: FilterChipNames;
-  customerNote?: string;
-  shipToPartnerNote?: string;
   onSearch: (period: PeriodInput, filters: ShipmentFilters) => void;
   onRemoveFilter: (key: keyof ShipmentFilters) => void;
   onReset: () => void;
@@ -78,11 +79,8 @@ export const ShipmentFilterBar = ({
   customerOptions,
   shipToPartnerOptions,
   businessUnitOptions,
-  businessUnitNote,
   progressOptions,
   chipNames,
-  customerNote,
-  shipToPartnerNote,
   onSearch,
   onRemoveFilter,
   onReset,
@@ -90,6 +88,7 @@ export const ShipmentFilterBar = ({
   const reasonId = useId();
   const periodLabelId = useId();
   const more = useFilterMore();
+  const fitSearchRef = useFitPlaceholderWidth(t.filters.qPlaceholder);
 
   const [period, setPeriod] = useState<PeriodInput>(appliedPeriod);
   const [filters, setFilters] = useState<ShipmentFilters>(appliedFilters);
@@ -239,8 +238,10 @@ export const ShipmentFilterBar = ({
         </div>
 
         {/* 피처 010 — 지시서 번호 · 고객 · 품목 부분 일치(계약 `q`). */}
-        <div className="field-cell shipment-schedule-q">
+        <div className={`field-cell shipment-schedule-q ${FIT_PLACEHOLDER_CLASS}`}>
           <TextField
+            leadingIcon={<Icon name="search" size={18} />}
+            ref={fitSearchRef}
             label={t.filters.q}
             value={filters.q}
             placeholder={t.filters.qPlaceholder}
@@ -256,7 +257,6 @@ export const ShipmentFilterBar = ({
           label={t.bu012.businessUnit}
           options={withAll(businessUnitOptions)}
           value={filters.businessUnit}
-          note={businessUnitNote}
           onChange={(value) => {
             setFilters((prev) => ({ ...prev, businessUnit: value }));
           }}
@@ -304,7 +304,6 @@ export const ShipmentFilterBar = ({
             label={t.fields.customer}
             options={withAll(customerOptions)}
             value={filters.customer}
-            note={customerNote}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, customer: value }));
             }}
@@ -314,7 +313,6 @@ export const ShipmentFilterBar = ({
             label={t.fields.shipToPartner}
             options={withAll(shipToPartnerOptions)}
             value={filters.shipToPartner}
-            note={shipToPartnerNote}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, shipToPartner: value }));
             }}

@@ -30,8 +30,8 @@ const propsOf = (
   initialFilters: applied,
   productionOrderOptions,
   statusOptions,
-  productionOrderUnavailableReason: null,
-  statusUnavailableReason: null,
+  productionOrderDisabled: false,
+  statusDisabled: false,
   onSearch: vi.fn(),
   onReset: vi.fn(),
   ...overrides,
@@ -53,8 +53,6 @@ describe('WorkOrderCloseFilterBar', () => {
       plannedStartTo: '계획 시작일(까지)',
       status: '마감 상태',
       judgment: '판정',
-      judgmentUnavailable:
-        '마감 또는 취소 상태가 들어간 조회는 판정으로 거르지 않습니다. 판정으로 거르려면 진행, 중단, 완료 중에서 상태를 고르세요.',
       closableStatuses: '진행 또는 중단',
       all: '전체',
       search: '조회',
@@ -62,7 +60,6 @@ describe('WorkOrderCloseFilterBar', () => {
       chipJudgment: expect.any(Function),
       statusRequired: '마감 상태를 선택하세요.',
       dateRange: '계획 시작일은 종료일보다 늦을 수 없습니다.',
-      statusEmpty: '선택할 마감 상태가 없습니다.',
       statusLookupLoading: '마감 상태 목록을 불러오는 중입니다.',
       statusLookupFailed: '마감 상태 목록을 불러오지 못했습니다.',
       statusLookupEmpty: '사용 가능한 마감 상태가 없습니다.',
@@ -163,30 +160,17 @@ describe('WorkOrderCloseFilterBar', () => {
     expect(statuses[1]).toHaveAccessibleName('Hold');
   });
 
+  /* 칸 아래 안내문은 두지 않는다(사용자 지시 2026-11-29) — 고를 수 없는 칸은 잠그기만 한다. */
   it.each([
-    ['productionOrder', productionOrderOptions, 'Synthetic P/O unavailable'],
-    ['status', [], 'Synthetic status unavailable'],
-  ] as ['productionOrder' | 'status', SelectItems, string][])(
-    'disables and describes unavailable %s choices',
-    (field, options, reason) => {
-      renderBar(
-        field === 'productionOrder'
-          ? { productionOrderOptions: options, productionOrderUnavailableReason: reason }
-          : { statusOptions: options, statusUnavailableReason: reason },
-      );
-      const select = screen.getByRole('combobox', { name: t[field] });
-      expect(select).toBeDisabled();
-      expect(select).toHaveAccessibleDescription(reason);
-      expect(screen.queryByText(t.statusEmpty)).not.toBeInTheDocument();
-    },
-  );
-
-  it('uses the empty status fallback only without a caller reason', () => {
-    renderBar({ statusOptions: [] });
-    const status = screen.getByRole('combobox', { name: t.status });
-    expect(status).toBeDisabled();
-    expect(screen.getByText(t.statusEmpty)).toBeVisible();
-    expect(status).toHaveAccessibleDescription(t.statusEmpty);
+    ['productionOrder', { productionOrderDisabled: true }],
+    ['status', { statusDisabled: true }],
+    ['status', { statusOptions: [] as SelectItems }],
+  ] as const)('disables unavailable %s choices without a note under the field', (field, props) => {
+    const { container } = renderBar(props);
+    const select = screen.getByRole('combobox', { name: t[field] });
+    expect(select).toBeDisabled();
+    expect(select).not.toHaveAccessibleDescription();
+    expect(container.querySelector('.field-note')).toBeNull();
   });
 
   it.each([
@@ -296,7 +280,7 @@ describe('WorkOrderCloseFilterBar', () => {
     await user.click(screen.getByRole('option', { name: 'Closed' }));
     const judgment = screen.getByRole('combobox', { name: t.judgment });
     expect(judgment).toBeDisabled();
-    expect(judgment).toHaveAccessibleDescription(t.judgmentUnavailable);
+    expect(judgment).not.toHaveAccessibleDescription();
     await user.click(screen.getByRole('button', { name: t.search }));
     expect(onSearch).toHaveBeenLastCalledWith(
       expect.objectContaining({ statusCode: 'CLOSED', judgmentCode: '' }),

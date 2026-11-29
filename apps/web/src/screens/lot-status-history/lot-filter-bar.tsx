@@ -26,8 +26,6 @@ export interface LotFilterBarProps {
   appliedFilters: LotFilters;
   lotTypeOptions: readonly FilterOption[];
   warehouseOptions: readonly FilterOption[];
-  lotTypeNote?: string;
-  warehouseNote?: string;
   onSearch: (filters: LotFilters) => void;
   onReset: () => void;
 }
@@ -160,8 +158,6 @@ export const LotFilterBar = ({
   appliedFilters,
   lotTypeOptions,
   warehouseOptions,
-  lotTypeNote,
-  warehouseNote,
   onSearch,
   onReset,
 }: LotFilterBarProps) => {
@@ -222,13 +218,6 @@ export const LotFilterBar = ({
   /* 창고 목록은 이미 받아 두었다 — 팝업은 그 안에서 코드·이름으로 찾는다. 「코드 · 이름」 표시명을 나눠 열에 싣는다. */
   const warehouseFieldId = useId();
   const isLocationLocked = filters.warehouse === '';
-  const locationNote = isLocationLocked
-    ? undefined
-    : locations.isError
-      ? t.lotFilter.notes.locationFailed
-      : locations.data?.isTruncated === true
-        ? t.lotFilter.notes.locationTruncated
-        : undefined;
 
   /* 접힌 칸 칩의 값 — 펼친 칸이 보이는 글자와 같다. 칩은 조회에 쓰인 값을 말하므로 이름도 그 값으로 푼다. */
   const appliedLocations = useLocationReferenceOptions(toIdentifier(appliedWarehouse));
@@ -330,7 +319,6 @@ export const LotFilterBar = ({
           label={t.lotFilter.labels.lotType}
           options={[{ value: ALL_LOT_TYPES, label: t.values.all }, ...lotTypeOptions]}
           value={lotType}
-          note={lotTypeNote}
           onChange={(lotType) => setFilters((current) => ({ ...current, lotType }))}
         />
         {/*
@@ -399,7 +387,6 @@ export const LotFilterBar = ({
                 )
               }
             />
-            {warehouseNote !== undefined && <span className="field-note">{warehouseNote}</span>}
           </div>
           <SelectField
             className="lot-status-filter-place lot-status-filter-location"
@@ -407,7 +394,6 @@ export const LotFilterBar = ({
             options={isLocationLocked ? [] : withAll(locationOptions)}
             placeholder={t.lotFilter.notes.locationNeedsWarehouse}
             value={filters.location}
-            note={locationNote}
             disabled={isLocationLocked}
             searchable
             onChange={(location) => setFilters((current) => ({ ...current, location }))}

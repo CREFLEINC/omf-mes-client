@@ -7,7 +7,7 @@ import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
-import { codeNote, codePlaceholder } from './code-options';
+import { codePlaceholder } from './code-options';
 import { DEFAULT_FILTERS } from './filters';
 import { SelectField } from './select-field';
 import type { RouteFilters, SelectOption } from './types';
@@ -23,8 +23,6 @@ export interface RouteFilterBarProps {
    */
   approvalTypeOptions: SelectOption[];
   businessUnitOptions: SelectOption[];
-  /** 사업부 선택지의 한계(잘림·실패) 안내. 밝히지 않으면 값이 사라진 것으로 읽힌다. */
-  businessUnitNote?: string;
   onSearch: (filters: RouteFilters) => void;
   onReset: () => void;
   /** 조회 · 초기화 뒤 구분선 너머의 화면 단추(새 결재선 등) — 검사 기준의 「기준 추가」 자리와 같다(#350). */
@@ -52,7 +50,6 @@ export const RouteFilterBar = ({
   appliedFilters,
   approvalTypeOptions,
   businessUnitOptions,
-  businessUnitNote,
   onSearch,
   onReset,
   actions,
@@ -121,7 +118,6 @@ export const RouteFilterBar = ({
         searchable={false}
         options={typeOptions}
         value={filters.approvalTypeCode}
-        note={codeNote(approvalTypeOptions)}
         placeholder={approvalTypeOptions.length === 0 ? codePlaceholder() : t.filters.all}
         onChange={(value) => {
           setFilters((prev) => ({ ...prev, approvalTypeCode: value }));
@@ -138,7 +134,6 @@ export const RouteFilterBar = ({
         label={t.filters.businessUnitSelect}
         options={withAll(businessUnitOptions)}
         value={filters.businessUnitId}
-        note={businessUnitNote}
         onChange={(value) => {
           setFilters((prev) => ({ ...prev, businessUnitId: value }));
         }}

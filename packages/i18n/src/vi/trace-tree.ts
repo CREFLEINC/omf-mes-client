@@ -10,9 +10,8 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     scanLabel: 'Số LOT',
     scanPlaceholder: 'LOT vật tư, nhập hàng, NCC',
     partner: 'Nhà cung cấp',
-    partnerPicker: 'Chọn nhà cung cấp',
-    partnerCode: 'Mã nhà cung cấp',
-    partnerName: 'Tên nhà cung cấp',
+    /** 상대 선택 칸의 흐린 문구 — 조회 줄 선택칸 폭(176px)에 잘리지 않는 길이. */
+    partnerPlaceholder: 'Hãy chọn',
     partnerRequired: 'Hãy chọn nhà cung cấp',
     period: 'Ngày nhập hàng',
     recentDate: 'Đưa vào',
@@ -38,9 +37,8 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     scanLabel: 'Số',
     scanPlaceholder: 'LOT sản phẩm, số xuất hàng, sê-ri',
     partner: 'Khách hàng',
-    partnerPicker: 'Chọn khách hàng',
-    partnerCode: 'Mã khách hàng',
-    partnerName: 'Tên khách hàng',
+    /** 상대 선택 칸의 흐린 문구 — 조회 줄 선택칸 폭(176px)에 잘리지 않는 길이. */
+    partnerPlaceholder: 'Hãy chọn',
     partnerRequired: 'Hãy chọn khách hàng',
     period: 'Ngày xuất hàng',
     recentDate: 'Ngày chuẩn',

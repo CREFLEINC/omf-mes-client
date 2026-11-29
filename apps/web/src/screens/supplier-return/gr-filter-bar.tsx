@@ -11,7 +11,7 @@ import {
   type HiddenFilterChip,
 } from '../../patterns/filter-more';
 
-import { codeNote, codePlaceholder } from './code-options';
+import { codePlaceholder } from './code-options';
 import {
   DEFAULT_FILTERS,
   toFilterChips,
@@ -29,8 +29,6 @@ export interface GrFilterBarProps {
   appliedFilters: ReceiptFilters;
   /** 창고 선택지. 화면이 이름으로 풀어 넘긴다 — 번호를 사용자가 칠 일이 없다. */
   warehouseOptions: SelectOption[];
-  /** 창고 선택지의 한계(잘림·실패) 안내. 밝히지 않으면 값이 사라진 것으로 읽힌다. */
-  warehouseNote?: string;
   /**
    * 값 목록이 확정되지 않은 코드 둘. **화면이 넘긴다** — 자리표시 상수를 부품이 직접 읽으면
    * 「값이 확정되면 배열만 채운다」는 전환을 화면 수준에서 잴 수 없다.
@@ -82,7 +80,6 @@ export interface GrFilterBarProps {
 export const GrFilterBar = ({
   appliedFilters,
   warehouseOptions,
-  warehouseNote,
   receiptTypeOptions,
   statusOptions,
   chipNames,
@@ -181,7 +178,6 @@ export const GrFilterBar = ({
           label={t.fields.warehouse}
           options={withAll(warehouseOptions)}
           value={filters.warehouse}
-          note={warehouseNote}
           onChange={(value) => {
             setFilters((prev) => ({ ...prev, warehouse: value }));
           }}
@@ -237,7 +233,6 @@ export const GrFilterBar = ({
             label={t.fields.receiptType}
             options={codeOptions(receiptTypeOptions)}
             value={filters.receiptType}
-            note={codeNote(receiptTypeOptions)}
             placeholder={receiptTypeOptions.length === 0 ? codePlaceholder() : t.filters.all}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, receiptType: value }));
@@ -248,7 +243,6 @@ export const GrFilterBar = ({
             label={t.fields.status}
             options={codeOptions(statusOptions)}
             value={filters.status}
-            note={codeNote(statusOptions)}
             placeholder={statusOptions.length === 0 ? codePlaceholder() : t.filters.all}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, status: value }));

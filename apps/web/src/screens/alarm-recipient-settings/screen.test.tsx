@@ -437,10 +437,10 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
     expect(within(existingRow).getAllByRole('cell')).toHaveLength(5);
   });
 
-  it('부서 목록이 잘리면 잘림 안내를 보인다', async () => {
+  it('부서 목록이 잘려도 조건 줄에 안내문을 달지 않는다', async () => {
     setup({ departmentTotal: 150 });
 
-    expect(await screen.findByText(t.state.departmentsTruncated)).toBeInTheDocument();
+    expect(screen.queryByText(t.state.departmentsTruncated)).not.toBeInTheDocument();
   });
 
   it('후보 검색은 입력한 말을 keyword 로 실어 첫 쪽부터 다시 부른다', async () => {

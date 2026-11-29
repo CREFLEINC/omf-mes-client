@@ -276,14 +276,6 @@ const LotMode = ({
           appliedFilters={filters}
           lotTypeOptions={toCodeOptions(lotTypes.data?.items)}
           warehouseOptions={toReferenceOptions(warehouses.data?.entries)}
-          lotTypeNote={
-            lotTypes.data?.isSeeded === false
-              ? t.lotFilter.notes.lotTypeUnseeded
-              : lotTypes.data?.isTruncated === true
-                ? t.lotFilter.notes.lotTypeTruncated
-                : optionNote(lotTypes, t.lotFilter.fields.lotType)
-          }
-          warehouseNote={optionNote(warehouses, t.lotFilter.fields.warehouse)}
           onSearch={onSearch}
           onReset={onReset}
         />
@@ -388,15 +380,6 @@ const HistoryMode = ({
       value: String(actor.appUserId),
       label: inactiveLabel(actor.userName === '' ? actor.loginId : actor.userName, actor.isActive),
     })) ?? [];
-  const actorNote = actors.isPending
-    ? t.optionNotes.loading(t.historyFilter.fields.actor)
-    : actors.isError
-      ? t.optionNotes.failed(t.historyFilter.fields.actor)
-      : actors.data !== undefined && actors.data.page.total > actors.data.items.length
-        ? t.optionNotes.truncated(t.historyFilter.fields.actor)
-        : filters.actor !== '' && !actorOptions.some((option) => option.value === filters.actor)
-          ? t.historyFilter.actorUnknownNote
-          : undefined;
 
   /*
    * 목록 · 상세 두 칸을 처음부터 둔다 — 좌우 · 상하 배치와 가운데 막대는 LOT 현황 · 검사 조회·판정과 같다
@@ -458,7 +441,6 @@ const HistoryMode = ({
         <HistoryFilterBar
           appliedFilters={filters}
           actorOptions={actorOptions}
-          actorNote={actorNote}
           onSearch={onSearch}
           onReset={onReset}
         />

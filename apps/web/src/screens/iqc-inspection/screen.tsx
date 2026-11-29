@@ -250,7 +250,7 @@ const IqcInspectionScreenBody = () => {
       {/* 검색 묶음 — 부품 IQC 검색 묶음과 같은 모양(omf-all-around#228). */}
       <section
         ref={aboveRef}
-        className="pane iqc-inspection-panes iqc-inspection-search parts-iqc-search"
+        className="pane iqc-inspection-panes iqc-inspection-search parts-iqc-search filter-field-surface"
       >
         <div className="parts-iqc-scan-row">
           {/* 종합 판정 — 맨 왼쪽(사용자 지시 2026-11-24) · 고르면 바로 조회한다(omf-all-around#356). */}

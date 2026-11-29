@@ -418,8 +418,8 @@ describe('Lot Status 화면 shell', () => {
     );
     await pickWarehouse(user, 'SAMPLE-WH-01');
     await user.type(screen.getByLabelText('LOT 스캔'), 'SAMPLE-LOT-001');
-    expect(await screen.findByText('일부 LOT 유형만 표시됩니다.')).toBeVisible();
-    expect(await screen.findByText('일부 창고만 표시됩니다.')).toBeVisible();
+    expect(screen.queryByText('일부 LOT 유형만 표시됩니다.')).not.toBeInTheDocument();
+    expect(screen.queryByText('일부 창고만 표시됩니다.')).not.toBeInTheDocument();
     expect(locationSearch().get('lotType')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: '조회' }));
@@ -516,16 +516,19 @@ describe('Lot Status 화면 shell', () => {
   it.each([
     [200, 3, '일부 처리자만 표시됩니다.'],
     [500, 2, '처리자 목록을 불러오지 못했습니다.'],
-  ])('행위자 목록 상태 %i를 필터를 감추지 않고 밝힌다', async (status, total, note) => {
-    renderScreen('/quality/lot-status?mode=history', 'ready', holdRoutes(200, status, total));
-    /* 행위자는 「조건 더보기」에 접혀 있다(2026-11-02 · C-6) — 펼치면 보인다. */
-    await userEvent
-      .setup()
-      .click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+  ])(
+    '행위자 목록 상태 %i에서도 필터를 감추지 않고 안내문은 달지 않는다',
+    async (status, total, note) => {
+      renderScreen('/quality/lot-status?mode=history', 'ready', holdRoutes(200, status, total));
+      /* 행위자는 「조건 더보기」에 접혀 있다(2026-11-02 · C-6) — 펼치면 보인다. */
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: messages.common.filterMore.open }));
 
-    expect(await screen.findByText(note)).toBeVisible();
-    expect(screen.getByLabelText('처리자')).toBeVisible();
-  });
+      expect(screen.queryByText(note)).not.toBeInTheDocument();
+      expect(screen.getByLabelText('처리자')).toBeVisible();
+    },
+  );
 
   it('이력 초안을 조회할 때만 URL에 적용하고 이력 초기화가 LOT 조건을 보존한다', async () => {
     const { urls } = renderScreen(
@@ -713,11 +716,11 @@ describe('Lot Status 화면 shell', () => {
   it.each([
     ['empty', '등록된 LOT 유형이 없습니다.'],
     ['error', 'LOT 유형 목록을 불러오지 못했습니다.'],
-  ] as const)('LOT 유형 기준값이 %s 여도 안내만 하고 「전체」로 조회한다', async (state, note) => {
+  ] as const)('LOT 유형 기준값이 %s 여도 「전체」로 조회한다', async (state, note) => {
     const { urls } = renderScreen('/quality/lot-status', state);
     const user = userEvent.setup();
 
-    expect(await screen.findByText(note)).toBeVisible();
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '조회' }));
     expect(locationSearch().get('lotType')).toBe('ALL');
     await waitFor(() => expect(requestCount(urls, '/quality/lot-statuses')).toBe(1));
@@ -734,7 +737,7 @@ describe('Lot Status 화면 shell', () => {
       fetch: async () => new Promise<Response>(() => undefined),
     });
 
-    expect(await screen.findByText('LOT 유형 목록을 불러오는 중입니다.')).toBeVisible();
+    expect(screen.queryByText('LOT 유형 목록을 불러오는 중입니다.')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '조회' })).toBeEnabled();
   });
 

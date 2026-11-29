@@ -4,6 +4,7 @@ import {
   Checkbox,
   Chip,
   EmptyState,
+  Icon,
   PageHeader,
   Skeleton,
   Switch,
@@ -226,7 +227,10 @@ export const MaterialIssueStatusScreen = () => {
   };
 
   const filterBar = (
-    <section className="material-issue-status-filters" aria-label={t.filters.label}>
+    <section
+      className="material-issue-status-filters filter-field-surface"
+      aria-label={t.filters.label}
+    >
       <div className="material-issue-status-filter-row">
         <DateRangeFields
           hideLabels
@@ -247,6 +251,7 @@ export const MaterialIssueStatusScreen = () => {
           onChange={(prodFrom, prodTo) => setDraft({ ...draft, prodFrom, prodTo })}
         />
         <TextField
+          leadingIcon={<Icon name="search" size={18} />}
           aria-label={t.filters.workOrder}
           placeholder={t.filters.workOrderPlaceholder}
           value={draft.q}

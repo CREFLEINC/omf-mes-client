@@ -1,4 +1,4 @@
-import { Button, TextField } from '@crefle/web-ui';
+import { Button, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
@@ -21,14 +21,6 @@ export interface SearchPaneProps {
   /** 원 출하 없이 등록 — 못 찾는 것이 정상이라 항상 열려 있다(§5-3). */
   onDirect: () => void;
 }
-
-const optionNote = (source: CodeOptionSource): string | undefined => {
-  if (source.isError) return t.lookupFailed;
-  if (source.isLoading) return t.lookupLoading;
-  if (source.options.length === 0) return t.codePending;
-
-  return undefined;
-};
 
 /**
  * ① 원 출하 찾기의 조건 — 고객 · 출하일 기간 · 검색어. **기간은 비울 수 없다**(L-3).
@@ -71,7 +63,6 @@ export const SearchPane = ({
           options={[{ value: '', label: t.all }, ...customers.options]}
           value={draft.customerId}
           placeholder={t.all}
-          note={optionNote(customers)}
           onChange={(value) => setDraft((current) => ({ ...current, customerId: value }))}
           wide
         />
@@ -97,6 +88,7 @@ export const SearchPane = ({
           }
         />
         <TextField
+          leadingIcon={<Icon name="search" size={18} />}
           label={t.fields.keyword}
           value={draft.q}
           placeholder={t.keywordPlaceholder}
