@@ -57,7 +57,7 @@ describe('OperationFormDialog', () => {
 
     for (const name of [
       'MES 관리',
-      '자재 투입 관리',
+      '투입 스캔 사용',
       '실적 관리',
       '산출 LOT 필수',
       '설비 필수',

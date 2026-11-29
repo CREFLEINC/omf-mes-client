@@ -190,6 +190,7 @@ export const OperationFormDialog = ({
             </Checkbox>
           ))}
         </div>
+        <p className="field-note routing-input-scan-help">{t.dialog.inputScanHelp}</p>
       </section>
     </Dialog>
   );
