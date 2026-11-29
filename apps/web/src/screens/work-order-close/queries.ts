@@ -192,9 +192,11 @@ export const toWorkOrderCloseFact = (workOrder: WorkOrder): WorkOrderCloseFact =
     : { materialInputManaged: workOrder.materialInputManaged }),
 });
 
-/** 최종 마감됐는가 — 칸이 없으면(옛 서버) `null`(모른다). */
-export const isWorkOrderFinalized = (fact: WorkOrderCloseFact): boolean | null =>
-  fact.finalizedAt === undefined ? null : fact.finalizedAt !== null;
+/**
+ * 최종 마감됐는가 — 서버는 값 없는 키를 생략한다(저장소 관례). `finalizedAt` 이 없거나 `null` 이면 최종 마감 전이다.
+ */
+export const isWorkOrderFinalized = (fact: WorkOrderCloseFact): boolean =>
+  fact.finalizedAt !== undefined && fact.finalizedAt !== null;
 
 export const toWorkOrderCloseDetailFact = (workOrder: WorkOrder): WorkOrderCloseDetailFact => ({
   ...toWorkOrderCloseFact(workOrder),

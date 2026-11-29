@@ -49,9 +49,17 @@ export interface FinalCloseNotice {
 }
 
 /**
+ * BOM 소요량을 재고 단위로 못 바꿨는가 — `requiredQty=null` 이면서 `uomConvertible=false` 일 때만. 그 밖의 `null`
+ * (앞 공정 반제품 줄 등 소요량을 셀 수 없는 줄)은 빈 값이지 환산 불가가 아니다(실제 앱 확인 F3).
+ */
+export const isRequiredUnconvertible = (material: WorkOrderFinalClosePreviewMaterial): boolean =>
+  material.requiredQty === null && !material.uomConvertible;
+
+/**
  * 안내(노랑, 막지 않음) — 품목마다 조건이 맞는 것을 낸다. 「환산 불가」는 두 경우를 나눈다: BOM 소요량을 재고 단위로
- * 못 바꿈(`requiredQty=null` — 소요량만 비운다) / 투입 단위를 LOT 재고 단위로 못 바꿈(`unconvertibleLotNos` — 그 LOT 을
- * 매칭에서 뺐다, H1).
+ * 못 바꿈(`requiredQty=null` · `uomConvertible=false` — 소요량만 비운다) / 투입 단위를 LOT 재고 단위로 못 바꿈
+ * (`unconvertibleLotNos` — 그 LOT 을 매칭에서 뺐다, H1). 기록 없는 품목(`noSource`)은 그 안내 하나만 — 모자란 양은
+ * 같은 사실을 두 번 말한다(실제 앱 확인 O7).
  */
 export const toFinalCloseNotices = (
   materials: readonly WorkOrderFinalClosePreviewMaterial[],
@@ -73,14 +81,14 @@ export const toFinalCloseNotices = (
       );
     }
     /* 스캔 부족은 투입 스캔을 쓰는 공정만 — 스캔하지 않는 공정의 「모자란 스캔」은 뜻이 없다. */
-    if (material.source === 'INPUT' && material.shortageQty > 0) {
+    if (!material.noSource && material.source === 'INPUT' && material.shortageQty > 0) {
       push(
         'shortage',
         t.notices.shortage,
         t.notices.shortageDetail(item, formatFinalCloseQty(material.shortageQty, material.uomCode)),
       );
     }
-    if (material.requiredQty === null) {
+    if (isRequiredUnconvertible(material)) {
       push(
         'requiredUnconvertible',
         t.notices.unconvertible,
@@ -117,6 +125,14 @@ export const finalCloseSourceOf = (
   );
   const [only] = sources;
   return sources.size === 1 && only !== undefined ? only : null;
+};
+
+/** 구역 첫 줄·확인 대화 본문 — 방식이 하나면 그 방식대로, 섞였거나 모르면(미리보기 전 포함) 방식 중립. */
+export const finalCloseLeadOf = (
+  materials: readonly WorkOrderFinalClosePreviewMaterial[] | null,
+): string => {
+  const source = materials === null ? null : finalCloseSourceOf(materials);
+  return source === null ? t.lead : t.leadBy[source];
 };
 
 /** 확인 대화 요약 줄 — 「{방식}으로 자재 LOT n개를 생산 LOT … 에 잇습니다.」 + 기록 없는 품목. */

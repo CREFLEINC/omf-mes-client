@@ -16,11 +16,13 @@ import { formatPlantDateTime } from '../../patterns/plant-time';
 import { WorkOrderFinalCloseDialog } from './final-close-dialog';
 import {
   autoFinalizeText,
+  finalCloseLeadOf,
   finalCloseSourceOf,
   finalizeErrorText,
   finalizedByText,
   formatFinalCloseQty,
   isFinalizeConflict,
+  isRequiredUnconvertible,
   toFinalCloseBlockers,
   toFinalCloseNotices,
 } from './final-close-model';
@@ -84,7 +86,7 @@ const MaterialTable = ({
       header: t.columns.required,
       align: 'end',
       render: (row) =>
-        row.requiredQty === null ? (
+        isRequiredUnconvertible(row) ? (
           <Chip variant="status" size="sm" status="warning">
             {t.values.unconvertible}
           </Chip>
@@ -148,7 +150,7 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
       toast.show({ variant: 'success', description: t.success(detail.workOrderNo) });
     },
   });
-  const finalized = isWorkOrderFinalized(detail) === true;
+  const finalized = isWorkOrderFinalized(detail);
   const failure = finalize.error;
   /* 다시 읽으면 바뀌는 거절은 대화를 닫고 구역 위에 — 그 밖(권한·검증·통신)은 대화 안에 남긴다. */
   const { reset } = finalize;
@@ -216,7 +218,7 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
     const [first] = notices;
     body = (
       <>
-        <p className="field-note">{t.lead}</p>
+        <p className="field-note">{finalCloseLeadOf(preview.data.materials)}</p>
         <MaterialTable materials={preview.data.materials} />
         <p className="field-note">{t.usedNote}</p>
         {first !== undefined && (

@@ -108,6 +108,9 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     expect(within(table).getByText(tt.finalizeChips.finalized)).toBeInTheDocument();
     expect(within(table).getByText('매칭 100 EA')).toBeInTheDocument();
     expect(within(table).getByText('투입 스캔 순서 · 추정')).toBeInTheDocument();
+    /* T053 F4 — 수량 칸(104px)에서 말줄임하지 않고 접는다(「매칭 100 E/」·vi 「Ghép n EA」 사라짐). */
+    expect(within(table).getByText('매칭 100 EA')).not.toHaveClass('ellipsis-cell');
+    expect(within(table).getByText('매칭 100 EA')).toHaveClass('trace-tree-matched-qty');
     expect(within(table).queryByText(tt.blocked.BACKWARD)).not.toBeInTheDocument();
   });
 

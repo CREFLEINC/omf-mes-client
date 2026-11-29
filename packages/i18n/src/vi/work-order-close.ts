@@ -348,7 +348,15 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     loading: 'Đang tải xem trước chốt cuối.',
     loadFailed: 'Không tải được xem trước chốt cuối. Hãy bấm thử lại.',
     chips: { notFinalized: 'Chưa chốt cuối', finalized: 'Đã chốt cuối' },
-    lead: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất theo dữ liệu nạp liệu. Không thể hoàn tác.',
+    lead: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
+    leadBy: {
+      INPUT:
+        'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất theo dữ liệu nạp liệu. Không thể hoàn tác.',
+      ISSUE:
+        'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất theo dữ liệu xuất kho. Không thể hoàn tác.',
+      WIP_CHAIN:
+        'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT bán thành phẩm công đoạn trước sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
+    },
     columns: {
       material: 'Vật tư',
       source: 'Cách',
@@ -423,7 +431,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     dialog: {
       title: (workOrderNo: string): string => `Chốt cuối ${workOrderNo}?`,
       alsoClose: 'Đồng thời đóng lệnh sản xuất.',
-      body: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất theo dữ liệu nạp liệu. Không thể hoàn tác.',
       summary: (method: string, lotCount: number, productionLots: string): string =>
         `${method}, nối ${String(lotCount)} LOT vật tư với LOT sản xuất ${productionLots}.`,
       mixedMethod: 'Theo thứ tự đã định',

@@ -25,7 +25,8 @@ export interface TraceEndTableProps<Row> {
   /** 표 아래 안내. */
   note: string;
   /**
-   * 계보에 최종 마감 전 W/O 가 있으면 그 몫을 넣지 않았다는 한 줄(피처 017) — 비었을 때도 보인다. 없으면 `null`.
+   * 계보에 최종 마감 전 W/O 가 있으면 그 몫을 넣지 않았다는 한 줄(피처 017). 표가 비었으면 빈 상태 제목이 이 문구가
+   * 된다 — 「아직 생산에 투입되지 않았습니다」는 투입이 있는데도 거짓이 된다(실제 앱 확인 O4). 없으면 `null`.
    */
   blockedNote?: string | null;
   /** 상한에 걸려 본 데까지만 셌다 — 「일부」. */
@@ -83,14 +84,14 @@ export const TraceEndTable = <Row,>({
             <EmptyState
               size="sm"
               icon={<Icon name="inventory" size={24} />}
-              title={emptyTitle}
-              description={emptyDescription}
+              title={blockedNote ?? emptyTitle}
+              description={blockedNote === null ? emptyDescription : undefined}
             />
           }
         />
       </div>
       {rows.length > 0 && <p className="field-note">{note}</p>}
-      {blockedNote !== null && <p className="field-note">{blockedNote}</p>}
+      {blockedNote !== null && rows.length > 0 && <p className="field-note">{blockedNote}</p>}
     </section>
   );
 };

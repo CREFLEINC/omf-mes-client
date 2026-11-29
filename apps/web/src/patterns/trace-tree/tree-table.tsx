@@ -410,7 +410,7 @@ export const TraceTreeTable = ({
         if (matched !== null) {
           return (
             <span className="trace-tree-matched" title={[matched.qty, matched.method].join(' ')}>
-              <span className="ellipsis-cell">{matched.qty}</span>
+              <span className="trace-tree-matched-qty">{matched.qty}</span>
               <span className="field-note trace-tree-method">{matched.method}</span>
             </span>
           );

@@ -331,4 +331,26 @@ describe('work-order close candidate projections', () => {
     ).toBe('UNDER');
     expect(toWorkOrderCloseCandidateFilters(state('CLOSED')).completionJudgmentCode).toBeNull();
   });
+
+  it('US4-5 F2 마감 줄 — finalizedAt 키가 없으면(서버가 값 없는 키를 생략) 「최종 마감 전」 칩, 값이 있으면 「최종 마감」', () => {
+    const source = { entries: [], isLoading: false, isError: false, truncated: false };
+    const closed = { ...fact(801), statusCode: 'CLOSED' };
+    const rows = toWorkOrderCloseCandidateRows(
+      [
+        closed,
+        { ...fact(802), statusCode: 'CLOSED', finalizedAt: null },
+        { ...fact(803), statusCode: 'CLOSED', finalizedAt: '2026-11-29T10:14:00+07:00' },
+        fact(804),
+      ],
+      [],
+      source,
+    );
+    expect('finalizedAt' in closed).toBe(false);
+    expect(rows.map((row) => row.finalizeChip)).toEqual([
+      'NOT_FINALIZED',
+      'NOT_FINALIZED',
+      'FINALIZED',
+      undefined,
+    ]);
+  });
 });

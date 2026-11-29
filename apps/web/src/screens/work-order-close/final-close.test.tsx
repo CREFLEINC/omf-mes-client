@@ -10,6 +10,7 @@ import { toWorkOrderCloseCandidateFilters } from './candidate-screen-model';
 import { canFilterByJudgment } from './filter-initialization';
 import {
   autoFinalizeText,
+  finalCloseLeadOf,
   finalizeErrorText,
   NOT_FINALIZED_STATUS_FILTER,
   toFinalCloseBlockers,
@@ -164,6 +165,41 @@ describe('최종 마감 — 순수 판정', () => {
       material({ source: 'ISSUE', inputQty: null, shortageQty: 5 }),
     ]);
     expect(notices).toEqual([]);
+  });
+
+  it('US6-3 F3 앞 공정 반제품 줄 — requiredQty=null · uomConvertible=true 는 환산 불가가 아니다', () => {
+    const wip = material({
+      source: 'WIP_CHAIN',
+      inputQty: null,
+      issueQty: 0,
+      usedQty: 150,
+      requiredQty: null,
+      uomConvertible: true,
+    });
+    expect(toFinalCloseNotices([wip])).toEqual([]);
+    expect(
+      toFinalCloseNotices([{ ...wip, uomConvertible: false }]).map((notice) => notice.kind),
+    ).toEqual(['requiredUnconvertible']);
+  });
+
+  it('US4-4 O7 기록 없는 품목은 「투입·출고 기록 없음」만 — 모자란 양 안내를 함께 내지 않는다', () => {
+    const notices = toFinalCloseNotices([
+      material({ noSource: true, issueQty: 0, inputQty: 0, usedQty: 0, shortageQty: 100 }),
+    ]);
+    expect(notices.map((notice) => notice.kind)).toEqual(['noSource']);
+  });
+
+  it('US4-3 O3 구역 첫 줄·확인 대화 본문은 매칭 방식대로, 섞였거나 모르면 방식 중립', () => {
+    expect(finalCloseLeadOf([material()])).toBe(f.leadBy.INPUT);
+    expect(finalCloseLeadOf([material({ source: 'ISSUE', inputQty: null })])).toBe(f.leadBy.ISSUE);
+    expect(finalCloseLeadOf([material({ source: 'WIP_CHAIN', inputQty: null })])).toBe(
+      f.leadBy.WIP_CHAIN,
+    );
+    expect(f.leadBy.ISSUE).toContain('출고 기록으로');
+    expect(f.leadBy.WIP_CHAIN).not.toContain('투입 기록');
+    expect(finalCloseLeadOf([material(), material({ itemId: 9, source: 'ISSUE' })])).toBe(f.lead);
+    expect(finalCloseLeadOf(null)).toBe(f.lead);
+    expect(f.lead).not.toContain('투입 기록');
   });
 
   it('US4-2 막힘은 승인 대기 정정 · 열린 세션 두 가지만', () => {
@@ -496,7 +532,8 @@ describe('W-02-05 최종 마감 화면', () => {
     expect(await screen.findByRole('button', { name: t.correction.actions.correct })).toBeVisible();
     await user.click(await within(pane).findByRole('button', { name: f.action }));
     const dialog = await screen.findByRole('dialog', { name: 'SYN-WO-801을 최종 마감할까요?' });
-    expect(within(dialog).getByText(f.dialog.body)).toBeVisible();
+    /* 합성 미리보기는 기록 있는 품목이 모두 투입 스캔 — 본문도 「투입 기록으로」(O3). */
+    expect(within(dialog).getByText(f.leadBy.INPUT)).toBeVisible();
     expect(within(dialog).queryByText(f.dialog.alsoClose)).not.toBeInTheDocument();
     expect(
       await within(dialog).findByText(

@@ -370,7 +370,17 @@ export const workOrderClose = {
     loading: '최종 마감 미리보기를 불러오는 중입니다.',
     loadFailed: '최종 마감 미리보기를 불러오지 못했습니다. 다시 시도를 누르세요.',
     chips: { notFinalized: '최종 마감 전', finalized: '최종 마감됨' },
-    lead: '최종 마감하면 이 작업지시를 더 고칠 수 없고, 투입 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+    /** 구역 첫 줄·확인 대화 본문 — 방식이 섞였거나 모를 때(방식 중립). */
+    lead: '최종 마감하면 이 작업지시를 더 고칠 수 없고, 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+    /** 구역 첫 줄·확인 대화 본문 — 매칭 방식이 하나일 때 그 방식대로(실제 앱 확인 O3). */
+    leadBy: {
+      INPUT:
+        '최종 마감하면 이 작업지시를 더 고칠 수 없고, 투입 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+      ISSUE:
+        '최종 마감하면 이 작업지시를 더 고칠 수 없고, 출고 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+      WIP_CHAIN:
+        '최종 마감하면 이 작업지시를 더 고칠 수 없고, 앞 공정 반제품 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+    },
     columns: {
       material: '자재',
       source: '방식',
@@ -441,7 +451,6 @@ export const workOrderClose = {
     dialog: {
       title: (workOrderNo: string): string => `${withObject(workOrderNo)} 최종 마감할까요?`,
       alsoClose: '마감도 함께 합니다.',
-      body: '최종 마감하면 이 작업지시를 더 고칠 수 없고, 투입 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
       summary: (method: string, lotCount: number, productionLots: string): string =>
         `${withTo(method)} 자재 LOT ${String(lotCount)}개를 생산 LOT ${productionLots} 에 잇습니다.`,
       mixedMethod: '정해진 순서',
