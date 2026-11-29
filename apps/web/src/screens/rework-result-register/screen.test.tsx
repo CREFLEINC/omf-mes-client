@@ -792,6 +792,49 @@ describe('ReworkResultRegisterScreen — 서버 거부', () => {
     expect(screen.getByText(t.rejected)).toBeInTheDocument();
   });
 
+  /* 피처 017 FR-012 — 최종 마감된 재작업 W/O 실적은 서버가 400 STATE_LOCKED 로 거절한다. 문구를 그대로. */
+  it('US3-2 최종 마감된 작업지시 실적 거절(400 STATE_LOCKED)은 서버 문구를 그대로 보인다', async () => {
+    const message = '최종 마감된 작업지시라 실적을 등록할 수 없습니다';
+    const user = userEvent.setup();
+    renderWithProviders(
+      <PopIdentityProvider
+        value={{
+          terminalId: TERMINAL_ID,
+          processes: [{ processId: PROCESS_ID }],
+          equipment: null,
+          workerNo: '100027',
+        }}
+      >
+        <ReworkResultRegisterScreen />
+      </PopIdentityProvider>,
+      {
+        fetch: async (request) => {
+          if (
+            request.method === 'POST' &&
+            new URL(request.url).pathname === '/production/production-results'
+          ) {
+            return jsonResponse(
+              {
+                errors: [{ scope: 'field', field: 'workOrderId', code: 'STATE_LOCKED', message }],
+              },
+              { status: 400 },
+            );
+          }
+          return stubFetch(request);
+        },
+        route: '/pop/rework-results',
+      },
+    );
+    await pickWorkOrder(user);
+    await user.type(await screen.findByLabelText(t.quantities.goodQty), '3');
+    await goDefectStep(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: t.save })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: t.save }));
+
+    expect(await screen.findByText(message, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(t.rejected)).toBeInTheDocument();
+  });
+
   it('서버가 이유 없이 거부하면(404) 일반 문구 대신 할 일을 말한다', async () => {
     const user = userEvent.setup();
     renderWithProviders(

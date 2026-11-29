@@ -42,7 +42,13 @@ const LOT_STATUSES = [
 const ITEM = { itemId: 3001, itemCode: 'RM-3001', itemName: '볼트', isActive: true };
 
 /** 보류 응답을 시험이 갈아 끼운다 — 차례대로 쓰고, 다 쓰면 성공이다. */
-const renderScreen = (workerNo: string | null, holdResponses: Response[] = [], withEtag = true) => {
+const renderScreen = (
+  workerNo: string | null,
+  holdResponses: Response[] = [],
+  withEtag = true,
+  /** 불량 기록 응답을 갈아 끼운다(피처 017 최종 마감 거절). 없으면 201. */
+  recordResponse?: () => Response,
+) => {
   const writes: Request[] = [];
   let lotDetailCalls = 0;
 
@@ -74,7 +80,7 @@ const renderScreen = (workerNo: string | null, holdResponses: Response[] = [], w
     }
     if (request.method === 'POST' && path === '/quality/defect-records') {
       writes.push(request.clone());
-      return jsonResponse({ defectRecordId: 1 }, { status: 201 });
+      return recordResponse?.() ?? jsonResponse({ defectRecordId: 1 }, { status: 201 });
     }
     if (request.method === 'POST' && path === '/quality/lot-holds') {
       writes.push(request.clone());
@@ -297,6 +303,34 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
     expect(await (writes[1] as Request).json()).toMatchObject({
       releaseCondition: '재검 합격 후 해제',
     });
+  });
+
+  /* 피처 017 FR-012 — 최종 마감된 W/O 의 LOT 에 건 불량은 서버가 400 STATE_LOCKED 로 거절한다. 문구를 그대로. */
+  it('US3-2 최종 마감된 작업지시 불량 거절(400 STATE_LOCKED)은 서버 문구를 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen('900028', [], true, () =>
+      jsonResponse(
+        {
+          errors: [
+            {
+              scope: 'field',
+              field: 'workOrderId',
+              code: 'STATE_LOCKED',
+              message: '최종 마감된 작업지시라 불량을 등록할 수 없습니다',
+            },
+          ],
+        },
+        { status: 400 },
+      ),
+    );
+
+    await findAndFill(user);
+    await user.click(screen.getByRole('button', { name: t.submit }));
+
+    expect(
+      await screen.findByText('최종 마감된 작업지시라 불량을 등록할 수 없습니다', { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(t.recorded)).toBeNull();
   });
 
   it('사번이 없으면 기록할 수 없다', async () => {
