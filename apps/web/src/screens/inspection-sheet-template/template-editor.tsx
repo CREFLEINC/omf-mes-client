@@ -1,10 +1,10 @@
 import { Button, Checkbox, Chip, Dialog, Icon, TextField, useToast } from '@crefle/web-ui';
-import type { InspectionSheetLotSlot, InspectionSheetTemplate } from '@omf-mes/api-client';
+import type { InspectionSheetTemplate } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { ItemPickerDialog } from '../../patterns/item-picker';
+import { ItemSelect } from '../../patterns/item-select';
 import { requireIfMatch, SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { Select } from '../../patterns/select';
 import {
@@ -73,8 +73,6 @@ const stepInvalid = (step: StepDraft, errors: Record<string, string>): boolean =
   Boolean(errors[`${step.stepCode}.name`]) ||
   step.items.some((item) => Boolean(errors[`${item.key}.code`] || errors[`${item.key}.name`]));
 
-type Picking = { kind: 'lot'; slot: InspectionSheetLotSlot } | null;
-
 /**
  * 검사표 기준 편집 — 작성중 판만 고친다. 확정·폐기 판은 읽기 전용이고 「새 판 만들기」로 복사한다(서버도 400 으로 막는다).
  * 확정은 저장한 상태에서만 연다 — 저장 안 한 변경을 확정하면 화면과 다른 것이 확정된다.
@@ -109,7 +107,6 @@ export const TemplateEditor = ({
   });
   const [dirty, setDirty] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [picking, setPicking] = useState<Picking>(null);
   const [confirming, setConfirming] = useState(false);
   /* 새 기준의 「기본 정보 수정」 팝업 — 처음 고르는 팝업은 화면이 띄운다(뒤 상세를 바꾸지 않게 · #208). */
   const [isBasicOpen, setIsBasicOpen] = useState(false);
@@ -626,15 +623,36 @@ export const TemplateEditor = ({
                       );
                     })}
                   </ul>
+                  {/*
+                   * 자재는 창을 띄우지 않고 칸에서 바로 찾아 더한다(사용자 지시 2026-11-30) — 펼친 목록 맨 위 검색창에
+                   * 코드나 이름을 치고 고르면 왼쪽 목록에 붙는다. 칸은 늘 비어 있어 이어서 더할 수 있다.
+                   */}
                   {!readOnly && (
-                    <Button
-                      variant="outlined"
-                      leadingIcon={<Icon name="add" size={18} />}
-                      aria-label={t.editor.addLotItem(t.slots[slot] ?? slot)}
-                      onClick={() => setPicking({ kind: 'lot', slot })}
-                    >
-                      {t.editor.addLot}
-                    </Button>
+                    <div className="inspection-sheet-template-lot-add">
+                      <ItemSelect
+                        aria-label={t.editor.addLotItem(t.slots[slot] ?? slot)}
+                        placeholder={t.editor.addLot}
+                        value={null}
+                        onItemChange={(item) => {
+                          if (
+                            draft.lotSources.some(
+                              (row) => row.slotCode === slot && row.itemId === item.itemId,
+                            )
+                          )
+                            return;
+                          patch({
+                            lotSources: [
+                              ...draft.lotSources,
+                              {
+                                slotCode: slot,
+                                itemId: item.itemId,
+                                label: `${item.itemName} (${item.itemCode})`,
+                              },
+                            ],
+                          });
+                        }}
+                      />
+                    </div>
                   )}
                 </div>
               );
@@ -854,33 +872,6 @@ export const TemplateEditor = ({
               ))!.inspectionSheetTemplateId
           }
           onClose={() => setIsCompareOpen(false)}
-        />
-      )}
-
-      {picking !== null && (
-        <ItemPickerDialog
-          multiple={false}
-          compact
-          showAvailability={false}
-          confirmLabel={t.editor.pickLotConfirm}
-          onClose={() => setPicking(null)}
-          onConfirm={([picked]) => {
-            setPicking(null);
-            if (picked === undefined) return;
-            const label = `${picked.itemName} (${picked.itemCode})`;
-            if (
-              !draft.lotSources.some(
-                (row) => row.slotCode === picking.slot && row.itemId === picked.itemId,
-              )
-            ) {
-              patch({
-                lotSources: [
-                  ...draft.lotSources,
-                  { slotCode: picking.slot, itemId: picked.itemId, label },
-                ],
-              });
-            }
-          }}
         />
       )}
     </section>

@@ -149,9 +149,8 @@ export const erpWorkOrderFlow = {
     /** 「조건 더보기」에 접힌 공장 조건의 칩(C-6). */
     plantChip: (name: string): string => `공장: ${name}`,
     item: '품목',
-    itemPicker: '품목 선택',
-    itemCode: '품목 코드',
-    itemName: '품목명',
+    /** 품목 선택 칸의 맨 앞 선택지 — 품목으로 거르지 않는다. */
+    allItems: '전체',
   },
 
   list: {

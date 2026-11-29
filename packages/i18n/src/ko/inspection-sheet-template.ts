@@ -27,7 +27,6 @@ export const inspectionSheetTemplate = {
   list: {
     model: '품목 검색',
     modelPlaceholder: '품목을 입력하세요',
-    modelClear: '품목 조건 지우기',
     /** 조건 줄의 「전체」 — 좁히지 않는다는 뜻이다(빈 값과 같은 자리). */
     all: '전체',
     layout: '양식 선택',
@@ -120,8 +119,6 @@ export const inspectionSheetTemplate = {
     subjectItemCode: '품목코드',
     subjectItemName: '품목명',
     pickModel: '품목 선택',
-    pickConfirm: '선택',
-    pickLotConfirm: '이 자재로',
     noModel: '품목을 선택하세요.',
     templateCode: '기준코드',
     templateName: '기준명',

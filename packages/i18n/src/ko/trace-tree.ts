@@ -10,9 +10,8 @@ export const traceTree = {
     scanLabel: 'LOT 번호',
     scanPlaceholder: '자재 LOT, 입하 LOT, 공급사 LOT',
     partner: '공급사',
-    partnerPicker: '공급사 선택',
-    partnerCode: '공급사 코드',
-    partnerName: '공급사명',
+    /** 상대 선택 칸의 흐린 문구 — 조회 줄 선택칸 폭(176px)에 잘리지 않는 길이. */
+    partnerPlaceholder: '선택하세요',
     partnerRequired: '공급사를 선택하세요',
     period: '입하일',
     recentDate: '최근 투입',
@@ -36,9 +35,8 @@ export const traceTree = {
     scanLabel: '번호',
     scanPlaceholder: '제품 LOT, 출하번호, 시리얼',
     partner: '고객',
-    partnerPicker: '고객 선택',
-    partnerCode: '고객 코드',
-    partnerName: '고객명',
+    /** 상대 선택 칸의 흐린 문구 — 조회 줄 선택칸 폭(176px)에 잘리지 않는 길이. */
+    partnerPlaceholder: '선택하세요',
     partnerRequired: '고객을 선택하세요',
     period: '출하일',
     recentDate: '기준일',

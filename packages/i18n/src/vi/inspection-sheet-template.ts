@@ -24,7 +24,6 @@ export const inspectionSheetTemplate = {
   list: {
     model: 'Tìm mặt hàng',
     modelPlaceholder: 'Nhập mặt hàng',
-    modelClear: 'Xóa điều kiện mặt hàng',
     all: 'Tất cả',
     layout: 'Chọn mẫu',
     layoutAll: 'Tất cả',
@@ -115,8 +114,6 @@ export const inspectionSheetTemplate = {
     subjectItemCode: 'Mã mặt hàng',
     subjectItemName: 'Tên mặt hàng',
     pickModel: 'Chọn mặt hàng',
-    pickConfirm: 'Chọn',
-    pickLotConfirm: 'Chọn vật tư này',
     noModel: 'Hãy chọn mặt hàng.',
     templateCode: 'Mã tiêu chuẩn',
     templateName: 'Tên tiêu chuẩn',

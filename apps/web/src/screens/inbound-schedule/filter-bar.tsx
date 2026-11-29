@@ -135,11 +135,11 @@ export const ScheduleFilterBar = ({
   };
 
   /*
-   * 접힌 칸의 조건과 걸린 품목만 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다(`toFilterChips`). 펼치면 접혀 있던 칸에
-   * 값이 보이므로 그 칩은 거두고, 품목 칩만 남긴다 — 품목코드 칸은 찾고 나면 비워 펼쳐도 걸린 품목이 보이지 않는다.
+   * 접힌 칸의 조건만 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다(`toFilterChips`). 펼치면 접혀 있던 칸에 값이
+   * 보이므로 그 칩은 거둔다. 품목은 조건 줄의 선택 칸에 고른 이름이 그대로 보여 칩을 두지 않는다(2026-11-30).
    */
-  const chips = toFilterChips(appliedFilters, chipNames);
-  const hiddenChips = more.isOpen ? chips.filter((chip) => chip.key === 'item') : chips;
+  const chips = toFilterChips(appliedFilters, chipNames).filter((chip) => chip.key !== 'item');
+  const hiddenChips = more.isOpen ? [] : chips;
   const isChanged = hasChangedFilters(
     { ...DEFAULT_FILTERS, ...fallbackPeriod },
     { ...filters, ...period },

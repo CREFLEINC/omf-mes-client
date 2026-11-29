@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
@@ -57,7 +57,7 @@ import {
   useInboundProgress,
   useInboundStageCounts,
 } from './progress-queries';
-import { QuickLookupBar, QuickToggles, type QuickLookupHandle } from './quick-lookup-bar';
+import { QuickLookupBar, QuickToggles } from './quick-lookup-bar';
 import { toPageView } from './pagination';
 import {
   defaultPeriod,
@@ -140,7 +140,6 @@ export const InboundScheduleScreen = () => {
   /* 좌우 · 상하 배치(「⋯」)와 상하 배치의 목록 높이 — 다른 목록 · 상세 화면과 같은 공용 부품이다(#360). */
   const layout = useSplitOrientation('omf-mes:inbound-schedule:split-orientation');
   const isStacked = layout.orientation === 'column';
-  const quickRef = useRef<QuickLookupHandle>(null);
 
   /*
    * **주소가 바뀔 때만 새 참조를 만든다.** 렌더마다 새 객체를 만들면 내용이 같아도 참조가 달라,
@@ -355,8 +354,6 @@ export const InboundScheduleScreen = () => {
             item: appliedItemId === null ? '' : describeReference(itemNames.of(appliedItemId)),
           }}
           onSearch={(nextPeriod, nextFilters) => {
-            /* 품목코드 칸에 친 값이 남아 있으면 「조회」도 Enter 와 같이 그 품목을 찾는다(2026-10-21 보고). */
-            if (quickRef.current?.submit(nextPeriod, nextFilters) === true) return;
             applyQuery(nextPeriod, nextFilters);
           }}
           onRemoveFilter={(key) => {
@@ -367,7 +364,6 @@ export const InboundScheduleScreen = () => {
           }}
           quick={
             <QuickLookupBar
-              ref={quickRef}
               appliedPeriod={period}
               appliedFilters={filters}
               onApply={(nextPeriod, nextFilters) => {

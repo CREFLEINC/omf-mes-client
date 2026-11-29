@@ -45,7 +45,6 @@ import {
   useCodeNames,
   useConditionLots,
   usePartnerLabel,
-  usePartnerSource,
   useRecentLots,
   useTracePlants,
   useTraceTree,
@@ -304,7 +303,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
   );
   const conditionTotal = conditionQuery.data?.pages[0]?.page.total ?? 0;
   const partnerRole = partnerRoleOf(direction);
-  const partnerSource = usePartnerSource(partnerRole);
   const partnerLabel = usePartnerLabel(list.condition?.partnerId ?? null, partnerRole);
 
   const names: TraceNames = {
@@ -583,8 +581,7 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
           onScan={(q) => void scan(q)}
           condition={list.mode === 'CONDITION' ? list.condition : null}
           defaultPeriod={defaultPeriod(plantToday())}
-          partnerSource={partnerSource}
-          partnerLabel={partnerLabel}
+          partnerRole={partnerRole}
           onSearch={search}
           canReset={list.mode !== 'RECENT' || lotId !== null}
           onReset={reset}

@@ -477,8 +477,8 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     expect(requestsTo(requests, LIST_PATH)).toHaveLength(0);
   });
 
-  /* 공급업체는 조건 줄의 선택 칸이 값을 보인다 — 칩은 접힌 칸(공장)과 칸이 비는 품목뿐이다(C-6). */
-  it('접힌 조건과 품목이 이름으로 칩이 되고, 칩을 지우면 그 조건만 풀린다', async () => {
+  /* 공급업체 · 품목은 조건 줄의 선택 칸이 값을 보인다 — 칩은 접힌 칸(공장)뿐이다(C-6 · 2026-11-30). */
+  it('접힌 조건만 이름으로 칩이 되고, 칩을 지우면 그 조건만 풀린다', async () => {
     const { requests, user } = renderScreen(
       [listRoute(), ...lookupRoutes()],
       '?supplier=8101&plant=8201&item=8301',
@@ -487,7 +487,11 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     expect(
       await screen.findByText(t.filters.chipPlant('SAMPLE-PLT-01 · 합성 공장 가')),
     ).toBeInTheDocument();
-    expect(await screen.findByText(t.filters.chipItem(ITEM_LABEL))).toBeInTheDocument();
+    /* 품목은 칩이 아니라 선택 칸에 고른 이름으로 보인다. */
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: t.quick.item })).toHaveTextContent(ITEM_LABEL);
+    });
+    expect(screen.queryByText(t.filters.chipItem(ITEM_LABEL))).not.toBeInTheDocument();
     expect(screen.queryByText(new RegExp(SUPPLIER_LABEL))).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: t.filters.chipRemovePlant }));
@@ -902,15 +906,11 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     isActive: true,
   });
 
-  it('들어오자마자 품목코드 칸에 커서가 있다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(screen.getByLabelText(t.quick.item)).toHaveFocus();
-  });
-
-  it('스캔한 값이 품목코드와 정확히 맞으면 그 품목으로 바로 조회하고 칸을 비운다', async () => {
+  /*
+   * 품목은 팝업 없이 칸에서 바로 찾는다(사용자 지시 2026-11-30) — 공급업체와 같은 선택 칸이다. 펼친 목록 맨 위 검색창에
+   * 친 말은 서버로 가고, 고르는 즉시 조회한다.
+   */
+  it('품목 선택 칸에서 고르면 바로 그 품목으로 조회한다', async () => {
     const { requests, user } = renderScreen([
       listRoute(),
       itemSearchRoute([itemRow(8302, 'SAMPLE-ITEM-012'), itemRow(8301, 'SAMPLE-ITEM-01')]),
@@ -918,44 +918,16 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     ]);
 
     await screen.findByText('SAMPLE-PO-0001');
-    await user.type(screen.getByLabelText(t.quick.item), 'sample-item-01{Enter}');
+    await user.click(screen.getByRole('combobox', { name: t.quick.item }));
+    await user.click(await screen.findByRole('option', { name: 'SAMPLE-ITEM-01 · 합성 품목' }));
 
     await waitFor(() => {
       expect(currentLocation()).toBe(`${ROUTE}?item=8301`);
     });
     expect(requestsTo(requests, LIST_PATH).at(-1)?.url.searchParams.get('itemId')).toBe('8301');
-    expect(screen.getByLabelText(t.quick.item)).toHaveValue('');
   });
 
-  /* Enter 없이 「조회」를 눌러도 친 품목코드로 찾는다(2026-10-21 보고). */
-  it('품목코드를 치고 「조회」를 눌러도 그 품목으로 조회한다', async () => {
-    const { requests, user } = renderScreen([
-      listRoute(),
-      itemSearchRoute([itemRow(8301, 'SAMPLE-ITEM-01')]),
-      ...lookupRoutes(),
-    ]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-    await user.type(screen.getByLabelText(t.quick.item), 'SAMPLE-ITEM-01');
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
-
-    await waitFor(() => {
-      expect(requestsTo(requests, LIST_PATH).at(-1)?.url.searchParams.get('itemId')).toBe('8301');
-    });
-    expect(screen.getByLabelText(t.quick.item)).toHaveValue('');
-  });
-
-  it('맞는 품목이 없으면 칸 아래에 알리고 조회하지 않는다', async () => {
-    const { user } = renderScreen([listRoute(), itemSearchRoute([]), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-    await user.type(screen.getByLabelText(t.quick.item), 'NOPE{Enter}');
-
-    expect(await screen.findByText(t.quick.scanNotFound('NOPE'))).toBeInTheDocument();
-    expect(currentLocation()).toBe(ROUTE);
-  });
-
-  it('여럿이 걸리면 그 값으로 찾아 둔 품목 선택 창을 연다', async () => {
+  it('품목 칸은 검색창이 든 선택 칸이다 — 품목 선택 창을 열지 않는다', async () => {
     const { user } = renderScreen([
       listRoute(),
       itemSearchRoute([itemRow(8301, 'SAMPLE-ITEM-01A'), itemRow(8302, 'SAMPLE-ITEM-01B')]),
@@ -963,10 +935,14 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     ]);
 
     await screen.findByText('SAMPLE-PO-0001');
-    await user.type(screen.getByLabelText(t.quick.item), 'SAMPLE-ITEM{Enter}');
+    const item = screen.getByRole('combobox', { name: t.quick.item });
+    await user.click(item);
 
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByDisplayValue('SAMPLE-ITEM')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('option', { name: 'SAMPLE-ITEM-01A · 합성 품목' }),
+    ).toBeVisible();
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('공급업체 선택 칸에서 고르면 바로 그 공급사로 조회한다', async () => {
