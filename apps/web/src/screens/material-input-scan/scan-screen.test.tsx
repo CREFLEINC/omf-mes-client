@@ -1421,3 +1421,46 @@ describe('MaterialInputScanScreen — 공정이 여럿인 단말', () => {
     );
   });
 });
+
+/* 피처 017 FR-028 · screens/P-02-03 노트 — 투입 스캔을 쓰지 않는 공정. */
+describe('MaterialInputScanScreen — 투입 스캔 미사용 공정', () => {
+  const workOrderRoute = (materialInputManaged: boolean): StubRoute => ({
+    match: (request) => isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}`),
+    respond: () =>
+      jsonResponse({
+        workOrderId: WORK_ORDER_ID,
+        workOrderNo: 'SAMPLE-WO-0001',
+        workOrderTypeCode: 'NORMAL',
+        processId: PROCESS_ID,
+        processName: '합성 포장',
+        materialInputManaged,
+      }),
+  });
+
+  it('US6-4 W/O 공정이 투입 스캔을 쓰지 않으면 안내를 보이고 스캔 칸·[투입 등록]을 막고 [생산 작업으로]를 연다', async () => {
+    renderScreen([lotsRoute([lot()]), gateRoute(true), workOrderRoute(false)], GATED);
+
+    expect(await screen.findByText(t.inputScanOff.title)).toBeTruthy();
+    expect(screen.getByText(t.inputScanOff.body)).toBeTruthy();
+    expect(screen.getByLabelText(t.scan.label)).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toBeEnabled();
+  });
+
+  it('US6-4 투입 스캔을 쓰는 공정은 안내 없이 지금처럼 스캔을 받는다', async () => {
+    renderScreen([lotsRoute([lot()]), gateRoute(true), workOrderRoute(true)], GATED);
+
+    await within(screen.getByRole('group', { name: t.band.title })).findByText('합성 포장');
+    expect(screen.queryByText(t.inputScanOff.title)).toBeNull();
+    expect(screen.getByLabelText(t.scan.label)).toBeEnabled();
+  });
+
+  it('US6-4 단말 공정 배정이 막혔으면 그 막힘을 먼저 보이고 스캔 미사용 안내는 내지 않는다', async () => {
+    renderScreen([lotsRoute([lot()]), gateRoute(false), workOrderRoute(false)], GATED);
+
+    expect(
+      await screen.findByText(popGateDeniedText({ processName: '합성 포장' }, 'canInputMaterial')),
+    ).toBeTruthy();
+    expect(screen.queryByText(t.inputScanOff.title)).toBeNull();
+  });
+});

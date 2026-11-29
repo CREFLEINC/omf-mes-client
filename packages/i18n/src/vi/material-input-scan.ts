@@ -124,6 +124,12 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     goToProductionResult: 'Sang công việc sản xuất',
     failed: 'Không đăng ký được việc đưa vào.',
   },
+  inputScanOff: {
+    title:
+      'Công đoạn này không dùng quét nạp liệu — vật tư đã xuất kho sẽ được ghép khi chốt cuối.',
+    body: 'Không cần nạp vật tư. Khi chốt cuối, vật tư đã xuất kho được nối với LOT sản xuất theo thứ tự xuất kho.',
+    field: 'Không quét',
+  },
   wip: {
     chip: (operationSeq: number | null, processName: string | null): string =>
       operationSeq === null

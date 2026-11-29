@@ -210,6 +210,15 @@ export const materialInputScan = {
    * 바로 앞 공정 · 남은 수량)은 서버가 하고 화면은 근거만 보인다. 투입량 처음 값은 남은 전량이다(사용자 결정
    * 2026-11-25 — 대부분 전량, 나눠 넣을 때만 줄인다).
    */
+  /**
+   * 투입 스캔을 쓰지 않는 공정(피처 017 FR-028 · screens/P-02-03 노트) — W/O 공정 줄 `materialInputManaged=false`.
+   * 단말 공정 배정 막힘(`canInputMaterial`)과 다른 축이다.
+   */
+  inputScanOff: {
+    title: '이 공정은 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다.',
+    body: '자재 투입을 하지 않아도 됩니다. 출고된 자재는 최종 마감 때 출고 순서로 생산 LOT 에 이어집니다.',
+    field: '스캔 안 함',
+  },
   wip: {
     /** 목록 줄 칩 「반제품 · 공정 10 가공」. 공정을 모르면 「반제품」만. */
     chip: (operationSeq: number | null, processName: string | null): string =>
