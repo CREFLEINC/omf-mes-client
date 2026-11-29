@@ -24,6 +24,10 @@ export interface TraceEndTableProps<Row> {
   emptyDescription?: ReactNode;
   /** 표 아래 안내. */
   note: string;
+  /**
+   * 계보에 최종 마감 전 W/O 가 있으면 그 몫을 넣지 않았다는 한 줄(피처 017) — 비었을 때도 보인다. 없으면 `null`.
+   */
+  blockedNote?: string | null;
   /** 상한에 걸려 본 데까지만 셌다 — 「일부」. */
   partial: boolean;
   widthKey: string;
@@ -41,6 +45,7 @@ export const TraceEndTable = <Row,>({
   emptyTitle,
   emptyDescription,
   note,
+  blockedNote = null,
   partial,
   widthKey,
 }: TraceEndTableProps<Row>) => {
@@ -85,6 +90,7 @@ export const TraceEndTable = <Row,>({
         />
       </div>
       {rows.length > 0 && <p className="field-note">{note}</p>}
+      {blockedNote !== null && <p className="field-note">{blockedNote}</p>}
     </section>
   );
 };

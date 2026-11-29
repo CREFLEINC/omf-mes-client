@@ -95,6 +95,13 @@ export type VisibleRow =
       parent: LineageLine;
     }
   | {
+      /** 최종 마감 전 W/O 아래 한 줄(피처 017 FR-005) — 그 아래를 펼치지 않았다는 안내. */
+      type: 'blocked';
+      key: string;
+      depth: number;
+      reason: TraceBlockedReason;
+    }
+  | {
       type: 'more';
       key: string;
       depth: number;
@@ -102,6 +109,25 @@ export type VisibleRow =
       remaining: number;
       next: number;
     };
+
+/**
+ * 최종 마감 전 W/O 의 안내 갈래(피처 017) — 역방향(생산 LOT → W/O), 정방향(자재 LOT → W/O), 반제품을 만든 앞 공정
+ * W/O(역방향에서 반제품 LOT 아래, 짧게).
+ */
+export type TraceBlockedReason = 'BACKWARD' | 'FORWARD' | 'WIP';
+
+/** 이 줄이 최종 마감 전이라 멈춘 W/O 인가 — 그렇다면 어느 안내인가. 아니면 `null`. */
+export const traceBlockedOf = (line: LineageLine): TraceBlockedReason | null => {
+  if (line.node?.workOrder?.traceBlockedCode !== 'NOT_FINALIZED') return null;
+  if (line.edge?.kind === 'PRODUCED_BY') {
+    return line.parent?.stage === 'SEMI_LOT' ? 'WIP' : 'BACKWARD';
+  }
+  return 'FORWARD';
+};
+
+/** 계보에 최종 마감 전이라 멈춘 W/O 가 있는가 — 끝 표 아래 안내를 낸다(피처 017). */
+export const hasNotFinalized = (graph: TraceGraph): boolean =>
+  graph.nodes.some((node) => node.workOrder?.traceBlockedCode === 'NOT_FINALIZED');
 
 /**
  * 나뉜 LOT 의 갈래 — 008 부분 출고 분할은 출고 번호가 있고 자재 LOT 이다(「분할 LOT」). 출고 번호 없는 생산 LOT 자식은
@@ -304,6 +330,10 @@ export const visibleRows = (lineage: Lineage, view: TreeView): VisibleRow[] => {
       expanded,
       located: view.located === line.key,
     });
+    const blocked = traceBlockedOf(line);
+    if (blocked !== null) {
+      rows.push({ type: 'blocked', key: `${line.key}:blocked`, depth: depth + 1, reason: blocked });
+    }
     if (!expanded) return;
     for (const group of line.groups) {
       if (group.type === 'line') {

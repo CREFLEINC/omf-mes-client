@@ -101,8 +101,25 @@ const itemOf = (line: LineageLine): { text: string; title: string } => {
   return named2(node.item);
 };
 
+/**
+ * 최종 마감 매칭 간선(피처 017 FR-020) — 「매칭 n 단위」와 방식 · 정확도. 그 생산 LOT 으로 덜어 낸 자재 양
+ * (`materialQty`)이 있을 때만. 배포 전 마감(LEGACY) 간선은 칸이 없어 지금 그대로다(SC-007).
+ */
+export const matchedOf = (line: LineageLine): { qty: string; method: string } | null => {
+  const edge = line.edge;
+  if (edge === null || edge.materialQty === null || edge.materialQty === undefined) return null;
+  const uom = edge.materialUomCode ?? line.node?.uomCode ?? null;
+  const code = edge.allocationMethodCode ?? null;
+  return {
+    qty: t.matched(qtyText(edge.materialQty, uom)),
+    method: t.estimated(code === null ? t.methodUnknown : t.methods[code]),
+  };
+};
+
 /** 수량 칸 — 부모에서 온 이음의 양(투입량·실적·배분량), 뿌리는 LOT 수량. 단위는 그 항목, 없으면 부모 것. */
 const qtyOf = (line: LineageLine): string => {
+  const matched = matchedOf(line);
+  if (matched !== null) return matched.qty;
   const uom = line.node?.uomCode ?? line.parent?.node?.uomCode ?? null;
   const edge = line.edge;
   const value = qtyText(edge === null ? line.node?.qty : edge.qty, uom);
@@ -200,6 +217,19 @@ const StatusCell = ({ line, names }: { line: LineageLine; names: TraceNames }) =
   return null;
 };
 
+/** W/O 줄 최종 마감 칩(피처 017) — 칸이 없는 응답(옛 서버)이면 칩을 두지 않는다. */
+const FinalizeChip = ({ line }: { line: LineageLine }) => {
+  const workOrder = line.node?.workOrder;
+  if (workOrder === undefined) return null;
+  const notFinalized = workOrder.traceBlockedCode === 'NOT_FINALIZED';
+  if (!notFinalized && workOrder.finalized !== true) return null;
+  return (
+    <Chip variant="status" size="sm" status={notFinalized ? 'warning' : 'idle'}>
+      {notFinalized ? t.finalizeChips.notFinalized : t.finalizeChips.finalized}
+    </Chip>
+  );
+};
+
 const indent = (depth: number): CSSProperties =>
   ({ '--trace-depth': Math.min(depth, INDENT_CAP) }) as CSSProperties;
 
@@ -236,6 +266,14 @@ export const TraceTreeTable = ({
   }, [view.located, tableId]);
 
   const lineageCell = (row: VisibleRow) => {
+    if (row.type === 'blocked') {
+      return (
+        <span className="trace-tree-cell trace-tree-blocked" style={indent(row.depth)}>
+          <span className="trace-tree-spacer" aria-hidden="true" />
+          <span className="field-note">{t.blocked[row.reason]}</span>
+        </span>
+      );
+    }
     if (row.type === 'more') {
       return (
         <span className="trace-tree-cell" style={indent(row.depth)}>
@@ -306,6 +344,7 @@ export const TraceTreeTable = ({
             <span className="trace-tree-stage" data-stage={line.stage} title={stageLabelOf(line)}>
               {stageLabelOf(line)}
             </span>
+            <FinalizeChip line={line} />
           </span>
           {isLot ? (
             <button
@@ -367,6 +406,15 @@ export const TraceTreeTable = ({
       width: '104px',
       align: 'end',
       render: (row) => {
+        const matched = row.type === 'node' ? matchedOf(row.line) : null;
+        if (matched !== null) {
+          return (
+            <span className="trace-tree-matched" title={[matched.qty, matched.method].join(' ')}>
+              <span className="ellipsis-cell">{matched.qty}</span>
+              <span className="field-note trace-tree-method">{matched.method}</span>
+            </span>
+          );
+        }
         const text =
           row.type === 'node'
             ? qtyOf(row.line)

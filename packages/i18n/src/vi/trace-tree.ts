@@ -228,11 +228,29 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     supplierLotNote: (no: string): string => `LOT nhà cung cấp ${no}`,
     iqc: (name: string): string => `IQC ${name}`,
     shipped: 'Đã xuất',
+    finalizeChips: { notFinalized: 'Chưa chốt cuối', finalized: 'Đã chốt cuối' },
+    blocked: {
+      BACKWARD:
+        'Lệnh chưa chốt cuối nên chưa truy ngược được — sau khi chốt cuối lệnh này, các LOT vật tư đã nạp sẽ được nối.',
+      FORWARD:
+        'Lệnh chưa chốt cuối nên chưa truy xuất được — sau khi chốt cuối lệnh này, các LOT sản xuất đã tạo sẽ được nối.',
+      WIP: 'Lệnh chưa chốt cuối nên chưa truy ngược được.',
+    },
+    matched: (qty: string): string => `Ghép ${qty}`,
+    methods: {
+      FINAL_CLOSE_INPUT_ORDER: 'Theo thứ tự quét nạp',
+      FINAL_CLOSE_ISSUE_ORDER: 'Theo thứ tự xuất kho',
+      FINAL_CLOSE_WIP_CHAIN: 'Bán thành phẩm công đoạn trước',
+    },
+    methodUnknown: 'Ghép khi chốt cuối',
+    estimated: (method: string): string => `${method} · ước tính`,
   },
   end: {
     caption: (title: string): string => title,
     locateHint: 'Chọn dòng để mở phả hệ đến LOT đó',
     openRow: (lotNo: string): string => `Tìm ${lotNo} trong phả hệ`,
+    notFinalizedForward: 'Không gồm LOT sản xuất của lệnh chưa chốt cuối.',
+    notFinalizedBackward: 'Không gồm vật tư của lệnh chưa chốt cuối.',
     forward: {
       lotNo: 'LOT sản phẩm, mặt hàng',
       itemName: 'Tên mặt hàng',

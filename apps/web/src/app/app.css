@@ -43274,6 +43274,25 @@ body:has(
   min-width: 0;
 }
 
+/* 최종 마감 매칭 수량 · 방식(피처 017) — 수량 아래 작은 글로 「투입 스캔 순서 · 추정」. */
+.trace-tree-matched {
+  display: inline-grid;
+  justify-items: end;
+  max-width: 100%;
+}
+
+.trace-tree-method {
+  margin: 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* 최종 마감 전 W/O 아래 한 줄(피처 017) — 줄바꿈을 허용해 안내가 잘리지 않게. */
+.trace-tree-blocked .field-note {
+  margin: 0;
+  white-space: normal;
+}
+
 .trace-tree-cell-head {
   display: inline-flex;
   align-items: center;
