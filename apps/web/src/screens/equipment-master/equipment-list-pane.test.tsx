@@ -32,6 +32,7 @@ const renderPane = (overrides: Partial<Parameters<typeof EquipmentListPane>[0]> 
       onEdit={onEdit}
       onOpenInspection={onOpenInspection}
       typeOptions={typeOptions}
+      lineOptions={[{ value: '101', label: '프레스라인 A' }]}
       loadError={null}
       {...overrides}
     />,
@@ -47,6 +48,36 @@ describe('EquipmentListPane', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'EQ-01' })).toBeInTheDocument();
     expect(screen.getByText('EQ-02 설비')).toBeInTheDocument();
+  });
+
+  /* 설비 탭은 생산라인을 고르지 않고 공장의 설비 전부를 보인다 — 어느 생산라인 것인지 열로 밝힌다. */
+  it('생산라인 열에 소속 생산라인 이름을 보이고 소속이 없으면 그 사실을 밝힌다', () => {
+    renderPane({
+      items: [
+        makeEquipment(3001, 'EQ-31', { productionLineId: 101 }),
+        makeEquipment(3002, 'EQ-32', { productionLineId: null }),
+      ],
+    });
+
+    expect(screen.getByRole('columnheader', { name: t.fields.line })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '프레스라인 A' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: t.equipmentForm.groupNone })).toBeInTheDocument();
+  });
+
+  it('생산라인 조건은 모아 두었다가 조회를 누르면 나간다', async () => {
+    const user = userEvent.setup();
+    const { onApplyFilters } = renderPane();
+
+    await user.click(screen.getByRole('combobox', { name: t.fields.line }));
+    await user.click(screen.getByRole('option', { name: '프레스라인 A' }));
+    expect(onApplyFilters).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: messages.common.search }));
+
+    expect(onApplyFilters).toHaveBeenCalledWith({
+      ...defaultEquipmentFilters,
+      productionLineId: '101',
+    });
   });
 
   it('코드 셀을 누르면 그 설비로 onEdit을 부른다', async () => {
@@ -200,6 +231,7 @@ describe('EquipmentListPane', () => {
     const applied: EquipmentFilters = {
       q: 'EQ',
       equipmentTypeCode: 'PRESS',
+      productionLineId: '',
       calibrationRequired: false,
       includeInactive: true,
       includeDisposed: true,

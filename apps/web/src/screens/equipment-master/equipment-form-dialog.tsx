@@ -201,7 +201,7 @@ export const EquipmentFormDialog = ({
         />
 
         <SelectField
-          label={t.fields.parentGroup}
+          label={t.equipmentForm.lineLabel}
           options={groupOptions}
           value={values.productionLineId}
           onChange={(value) => onChange({ productionLineId: value })}

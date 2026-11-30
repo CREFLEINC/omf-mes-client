@@ -40,6 +40,8 @@ export interface EquipmentListPaneProps {
   onOpenInspection: (equipment: Equipment) => void;
   /** 고를 수 있는 설비 유형. 서버의 코드값 그룹에서 온다 */
   typeOptions: CodeOption[];
+  /** 공장의 생산라인 — 조건 선택지와 표의 생산라인 열 이름에 쓴다 */
+  lineOptions: CodeOption[];
   /**
    * 조회 실패 표시. null이 아니면 표·빈 상태 대신 이것을 낸다 —
    * 실패를 「등록된 설비가 없습니다」로 보이면 사실과 다른 안내가 된다.
@@ -55,6 +57,7 @@ type HiddenFlag = 'includeInactive' | 'includeDisposed';
 const hasAnyFilter = (filters: EquipmentFilters): boolean =>
   filters.q !== '' ||
   filters.equipmentTypeCode !== '' ||
+  filters.productionLineId !== '' ||
   filters.includeInactive ||
   filters.includeDisposed;
 
@@ -68,14 +71,22 @@ const hasAnyFilter = (filters: EquipmentFilters): boolean =>
 interface DraftFilters {
   q: string;
   equipmentTypeCode: string;
+  productionLineId: string;
 }
 
 const draftOf = (filters: EquipmentFilters): DraftFilters => ({
   q: filters.q,
   equipmentTypeCode: filters.equipmentTypeCode,
+  productionLineId: filters.productionLineId,
 });
 
-export const EquipmentListPane = ({
+/**
+ * 설비 목록 — 생산라인 관리의 「설비」 탭(사용자 결정 2026-11-30).
+ *
+ * 생산라인을 고르지 않아도 공장의 설비 전부를 보고 바로 등록한다. 생산라인은 조건 하나로 좁힌다.
+ * 조회 줄과 목록을 따로 돌려준다 — 통일 배치(#350)에서 조회 줄은 조회 조건 상자에, 표는 목록 상자에 선다.
+ */
+export const useEquipmentListPane = ({
   items,
   isLoading,
   appliedFilters,
@@ -85,17 +96,22 @@ export const EquipmentListPane = ({
   onEdit,
   onOpenInspection,
   typeOptions,
+  lineOptions,
   loadError,
-}: EquipmentListPaneProps) => {
+}: EquipmentListPaneProps): { filter: ReactNode; list: ReactNode } => {
   const more = useFilterMore();
   // 트리거 모델: 편집은 모아서 적용, 해제는 즉시.
   const [draft, setDraft] = useState<DraftFilters>(draftOf(appliedFilters));
-  const { q: appliedQ, equipmentTypeCode: appliedType } = appliedFilters;
+  const {
+    q: appliedQ,
+    equipmentTypeCode: appliedType,
+    productionLineId: appliedLine,
+  } = appliedFilters;
 
   /* 밖에서 조건이 되돌려지면(초기화·칩 제거) 초안도 그것을 따라간다. */
   useEffect(() => {
-    setDraft({ q: appliedQ, equipmentTypeCode: appliedType });
-  }, [appliedQ, appliedType]);
+    setDraft({ q: appliedQ, equipmentTypeCode: appliedType, productionLineId: appliedLine });
+  }, [appliedQ, appliedType, appliedLine]);
 
   /** 초안을 지금 적용된 조건 «위에» 얹는다 — 즉시 적용된 체크칸을 건드리지 않는다. */
   const applyDraft = (overrides: Partial<DraftFilters> = {}): void => {
@@ -116,6 +132,12 @@ export const EquipmentListPane = ({
   /** ⛔ 이름을 모르는 코드는 지어내지 않고 그대로 쓴다(G-9) — 시드가 아직 없을 수 있다. */
   const typeLabelOf = (code: string): string =>
     typeOptions.find((option) => option.value === code)?.label ?? code;
+
+  /** 소속이 없으면 「소속 없음」, 이름을 못 찾으면 번호 대신 빈 표시를 둔다(G-9). */
+  const lineLabelOf = (lineId: number | null | undefined): string => {
+    if (lineId === null || lineId === undefined) return t.equipmentForm.groupNone;
+    return lineOptions.find((option) => option.value === String(lineId))?.label ?? '—';
+  };
 
   /*
    * 접힌 칸(체크칸 둘)에 걸린 조건만 칩으로 — 보이는 칸(검색 · 유형)의 값은 칸이 말한다(C-6).
@@ -164,6 +186,11 @@ export const EquipmentListPane = ({
       key: 'equipmentTypeCode',
       header: t.fields.equipmentType,
       render: (row) => typeLabelOf(row.equipmentTypeCode),
+    },
+    {
+      key: 'productionLineId',
+      header: t.fields.line,
+      render: (row) => lineLabelOf(row.productionLineId),
     },
     {
       /*
@@ -239,7 +266,7 @@ export const EquipmentListPane = ({
       <div className="equipment-master-table equipment-master-equipment-table">
         <Table
           density="compact"
-          caption={<span className="equipment-master-table-caption">{t.tabs.equipment}</span>}
+          caption={<span className="equipment-master-table-caption">{t.panes.equipmentList}</span>}
           columns={columns}
           rows={items}
           getRowId={(row) => String(row.equipmentId)}
@@ -249,10 +276,10 @@ export const EquipmentListPane = ({
     );
   };
 
-  return (
-    <section className="equipment-master-tab-content" aria-label={t.tabs.equipment}>
-      {/* 결과가 없어도 필터 바는 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
-      <div className="filter-bar equipment-master-filter equipment-master-equipment-filter">
+  /* 결과가 없어도 조회 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */
+  const filter = (
+    <>
+      <div className="filter-bar">
         <SearchInput
           label={t.equipmentFilters.searchLabel}
           placeholder={t.equipmentFilters.searchPlaceholder}
@@ -266,26 +293,31 @@ export const EquipmentListPane = ({
           options={[{ value: '', label: t.equipmentFilters.typeAll }, ...typeOptions]}
           value={draft.equipmentTypeCode}
           onChange={(value) => setDraft((prev) => ({ ...prev, equipmentTypeCode: value }))}
-          /* 「전체」는 고를 유형이 아니다 — 받아 온 유형 목록으로 판단한다. */
         />
-        <div className="equipment-master-filter-footer">
+        <SelectField
+          label={t.fields.line}
+          options={[{ value: '', label: t.equipmentFilters.lineAll }, ...lineOptions]}
+          value={draft.productionLineId}
+          onChange={(value) => setDraft((prev) => ({ ...prev, productionLineId: value }))}
+        />
+        <div className="field-cell field-cell-unlabeled filter-actions-end">
           <div className="filter-actions">
             <Button onClick={() => applyDraft()}>{messages.common.search}</Button>
-            <Button variant="outlined" onClick={onAdd}>
-              {t.actions.addEquipment}
-            </Button>
             {isChanged && (
               <Button variant="outlined" onClick={resetAll}>
                 {messages.common.reset}
               </Button>
             )}
             <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
+            <span className="inspection-standard-filter-divider" aria-hidden />
+            {/* 등록 단추는 빨간 바탕 — [생산라인 추가] · [점검 항목 추가]와 같은 모양. */}
+            <Button onClick={onAdd}>{t.actions.addEquipment}</Button>
           </div>
         </div>
       </div>
 
       {/*
-       * **보이는 조건은 둘이다**(C-6) — 검색 · 설비 유형. 체크칸 둘은 「조건 더보기」에 접는다.
+       * **보이는 조건은 셋이다**(C-6) — 검색 · 설비 유형 · 생산라인. 체크칸 둘은 「조건 더보기」에 접는다.
        * `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다.
        */}
       <div id={more.id} hidden={!more.isOpen}>
@@ -321,8 +353,20 @@ export const EquipmentListPane = ({
         chips={hiddenChips}
         onRemove={(key) => onApplyFilters({ ...appliedFilters, [key]: false })}
       />
+    </>
+  );
 
-      {listSlot()}
+  return { filter, list: listSlot() };
+};
+
+/** 조회 줄과 목록을 한 상자에 함께 그린다 — 목록 부품을 따로 시험할 때 쓴다. */
+export const EquipmentListPane = (props: EquipmentListPaneProps) => {
+  const { filter, list } = useEquipmentListPane(props);
+
+  return (
+    <section className="pane equipment-master-pane" aria-label={t.panes.equipmentList}>
+      {filter}
+      {list}
     </section>
   );
 };

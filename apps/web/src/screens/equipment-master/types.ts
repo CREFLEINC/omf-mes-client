@@ -40,6 +40,8 @@ export interface GroupFormValues {
 export interface EquipmentFilters {
   q: string;
   equipmentTypeCode: string;
+  /** 소속 생산라인. 빈 값이면 공장의 설비 전부 */
+  productionLineId: string;
   calibrationRequired: boolean;
   includeInactive: boolean;
   /**

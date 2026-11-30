@@ -70,8 +70,8 @@ export const equipmentMaster = {
     groupNoMatchTitle: '조건에 맞는 결과가 없습니다',
     groupNoMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
     groupNotSelected: '좌측에서 생산라인을 먼저 고르세요',
-    equipmentNoneTitle: '이 생산라인에 등록된 설비가 없습니다',
-    equipmentNoneDescription: '설비를 등록하면 이 생산라인 아래에 나타납니다.',
+    equipmentNoneTitle: '아직 등록된 설비가 없습니다',
+    equipmentNoneDescription: '설비를 등록하면 이 목록에 나타납니다.',
     equipmentNoMatchTitle: '조건에 맞는 설비가 없습니다',
     equipmentNoMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
   },
@@ -80,11 +80,13 @@ export const equipmentMaster = {
    * 뒤의 안쪽 탭이 아니라 여기서 갈린다.
    */
   views: {
-    assets: '생산라인/설비',
+    assets: '생산라인',
+    equipment: '설비',
   },
   panes: {
     groupList: '생산라인 목록',
     groupDetail: '생산라인 상세',
+    equipmentList: '설비 목록',
   },
   tabs: {
     group: '생산라인 정보',
@@ -146,6 +148,7 @@ export const equipmentMaster = {
     editTitle: '설비 수정',
     groupNone: '소속 없음',
     processNone: '지정 없음',
+    lineLabel: '소속 생산라인',
     codePlaceholder: '설비코드를 입력하세요',
     namePlaceholder: '설비명을 입력하세요',
     typePlaceholder: '설비유형을 고르세요',
@@ -160,6 +163,21 @@ export const equipmentMaster = {
     parentCycle: '이 생산라인을 상위로 지정하면 순환이 생깁니다. 다른 생산라인을 고르세요.',
     equipmentGroupRequired: '설비를 등록할 생산라인을 좌측에서 먼저 고르세요.',
   },
+  /** 생산라인 상세의 설비 탭 — 이미 등록된 설비를 골라 이 생산라인에 담는다(사용자 결정 2026-11-30). */
+  lineEquipment: {
+    pickAction: '설비 선택',
+    pickTitle: '설비 선택',
+    register: '등록',
+    selectedCount: (count: number): string => `${count}대 선택`,
+    currentLine: '현재 생산라인',
+    emptyTitle: '이 생산라인에 등록된 설비가 없습니다',
+    emptyDescription: '설비 선택으로 이 생산라인에 설비를 등록하세요.',
+    pickEmptyTitle: '고를 수 있는 설비가 없습니다',
+    pickEmptyDescription: '설비 탭에서 설비를 먼저 등록하세요.',
+    done: (count: number): string => `설비 ${count}대를 이 생산라인에 등록했습니다.`,
+    stopped: (done: number, code: string): string =>
+      `${done}대를 등록하고 ${code}에서 멈췄습니다. 아래 사유를 확인하세요.`,
+  },
   equipmentFilters: {
     searchLabel: '설비 검색',
     /** 자산 수명주기 축. 사용 여부(미사용 포함)와 «다른 축» 이라 조건을 따로 둔다. */
@@ -167,6 +185,7 @@ export const equipmentMaster = {
     chipRemoveIncludeDisposed: '폐기 포함 조건 제거',
     searchPlaceholder: '설비코드 또는 설비명',
     typeAll: '전체 유형',
+    lineAll: '전체 생산라인',
     calibrationRequiredOnly: '검교정 대상만',
     chipRemoveCalibration: '검교정 대상 조건 제거',
     chipRemoveIncludeInactive: '미사용 포함 조건 제거',
@@ -191,6 +210,7 @@ export const equipmentMaster = {
     equipmentCode: '설비코드',
     equipmentName: '설비명',
     equipmentType: '설비유형',
+    line: '생산라인',
     status: '운용상태',
     calibrationRequired: '검교정 대상',
     groupCode: '생산라인 코드',

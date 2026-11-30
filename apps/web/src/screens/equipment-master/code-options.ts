@@ -107,6 +107,7 @@ export const defaultGroupFilters: GroupFilters = {
 export const defaultEquipmentFilters: EquipmentFilters = {
   q: '',
   equipmentTypeCode: '',
+  productionLineId: '',
   calibrationRequired: false,
   includeInactive: false,
   includeDisposed: false,

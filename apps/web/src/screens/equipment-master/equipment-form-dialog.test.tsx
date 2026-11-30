@@ -95,7 +95,7 @@ describe('EquipmentFormDialog', () => {
   it('소속 그룹과 소속 공정은 필수가 아니다', () => {
     renderDialog();
 
-    expect(screen.getByRole('combobox', { name: t.fields.parentGroup })).not.toHaveAttribute(
+    expect(screen.getByRole('combobox', { name: t.equipmentForm.lineLabel })).not.toHaveAttribute(
       'aria-required',
     );
     expect(screen.getByRole('combobox', { name: t.fields.process })).not.toHaveAttribute(
