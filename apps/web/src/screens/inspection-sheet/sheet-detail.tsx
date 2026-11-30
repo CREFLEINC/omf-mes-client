@@ -482,7 +482,12 @@ export const SheetDetail = ({
           columns={fourMColumns}
           rows={sheet.fourMChanges}
           getRowId={(change) => change.lotNo}
-          empty={<p className="field-note">{d.fourMNone}</p>}
+          empty={
+            /* 최종 마감 전 W/O 면 계보가 없어 변경품 자재를 보이지 않는다(피처 020 FR-023 · 계약 §7). */
+            <p className="field-note">
+              {sheet.fourMTraceBlockedCode === 'NOT_FINALIZED' ? d.fourMNotFinalized : d.fourMNone}
+            </p>
+          }
         />
       </Card>
     </>
