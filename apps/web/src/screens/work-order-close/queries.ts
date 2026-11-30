@@ -45,12 +45,23 @@ export interface WorkOrderCloseFact extends WorkOrderFact {
   finalizedByName?: string | null;
   finalizeMethodCode?: WorkOrderFinalizeMethodCode | null;
   materialInputManaged?: boolean;
+  /** 최종 마감 때 소모를 대조하는 W/O 인가(피처 020 FR-017a). 칸이 있을 때만 싣는다. */
+  consumptionReconcile?: boolean;
+  /** 「소모 불일치」 보기 칩의 까닭(계약에 없는 선택 칸 — 시안 ①). 없으면 「최종 마감 전」 칩. */
+  consumptionBlockCode?: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | null;
 }
 
 export type WorkOrderFinalizeMethodCode = 'MANUAL' | 'AUTO' | 'TRACKING' | 'LEGACY';
 export type WorkOrderFinalClosePreview = components['schemas']['WorkOrderFinalClosePreview'];
 export type WorkOrderFinalClosePreviewMaterial =
   components['schemas']['WorkOrderFinalClosePreviewMaterial'];
+/** W/O · 자재 LOT 한 줄(피처 020 data-model) — 미리보기 `lots[]` 와 `issued-lots` 가 같은 모양이다. */
+export type IssuedLotRow = components['schemas']['IssuedLotRow'];
+/** 소모 조정 기록(피처 020 계약 §3). */
+export type WorkOrderCloseAdjustment = components['schemas']['WorkOrderCloseAdjustment'];
+export type WorkOrderCloseAdjustmentKind = WorkOrderCloseAdjustment['kind'];
+export type WorkOrderCloseAdjustmentCreate =
+  components['schemas']['WorkOrderCloseAdjustmentCreate'];
 
 export interface WorkOrderCloseDetailFact extends WorkOrderCloseFact {
   progress: WorkOrderProgress | null;
@@ -68,6 +79,8 @@ export interface WorkOrderCloseFilters {
   size?: number;
   /** 「최종 마감 전」 보기(피처 017)만 `false` 를 싣는다. 없으면 보내지 않는다. */
   finalized?: boolean;
+  /** 「최종 마감 대기 · 소모 불일치」 보기(피처 020)만 `true` 를 싣는다. */
+  consumptionMismatch?: boolean;
 }
 
 /** 목록 줄도 진척을 싣는다 — 미달 건을 열어 보지 않고 찾게 한다. */
@@ -146,6 +159,8 @@ export const workOrderCloseKeys = {
       filters.size ?? WORK_ORDER_CLOSE_PAGE_SIZE,
       /* 「최종 마감 전」 보기만 키를 늘린다 — 다른 보기의 키는 그대로(피처 017). */
       ...(filters.finalized === undefined ? [] : [filters.finalized]),
+      /* 「소모 불일치」 보기만 키를 늘린다(피처 020). */
+      ...(filters.consumptionMismatch === undefined ? [] : ['consumption-mismatch']),
     ] as const,
   detail: (workOrderId: number | null) => ['work-order-close', 'detail', workOrderId] as const,
   openSession: (workOrderId: number | null) =>
@@ -164,6 +179,14 @@ export const workOrderCloseKeys = {
   /** 최종 마감 미리보기(피처 017 · 계약 §2). 상세 키 아래라 최종 마감 뒤 무효화가 함께 닿는다. */
   finalClosePreview: (workOrderId: number | null) =>
     ['work-order-close', 'final-close-preview', workOrderId] as const,
+  /** 소모 조정 기록(피처 020 계약 §3) — 등록·취소가 `all` 을 무효화해 미리보기와 함께 다시 읽는다. */
+  closeAdjustments: (workOrderId: number | null) =>
+    ['work-order-close', 'close-adjustments', workOrderId] as const,
+  /** 채움 LOT 번호 확인(정확 일치). */
+  lotByNo: (lotNo: string) => ['work-order-close', 'lot-by-no', lotNo] as const,
+  /** 채움 LOT 의 잔액 행(줄일 곳). */
+  lotBalances: (lotId: number | null) => ['work-order-close', 'lot-balances', lotId] as const,
+  warehouses: () => ['work-order-close', 'lookups', 'warehouses'] as const,
 };
 
 export const workOrderCloseDetailPath = (workOrderId: number): string =>
@@ -190,6 +213,12 @@ export const toWorkOrderCloseFact = (workOrder: WorkOrder): WorkOrderCloseFact =
   ...(workOrder.materialInputManaged === undefined
     ? {}
     : { materialInputManaged: workOrder.materialInputManaged }),
+  ...(workOrder.consumptionReconcile === undefined
+    ? {}
+    : { consumptionReconcile: workOrder.consumptionReconcile }),
+  ...(workOrder.consumptionBlockCode === undefined
+    ? {}
+    : { consumptionBlockCode: workOrder.consumptionBlockCode }),
 });
 
 /**
@@ -240,6 +269,9 @@ export const useWorkOrderCloseCandidates = (
                 : { plannedStartTo: filters.plannedStartTo }),
               page: filters.page,
               ...(filters.finalized === undefined ? {} : { finalized: filters.finalized }),
+              ...(filters.consumptionMismatch === undefined
+                ? {}
+                : { consumptionMismatch: filters.consumptionMismatch }),
               ...(filters.size === undefined || filters.size === WORK_ORDER_CLOSE_PAGE_SIZE
                 ? {}
                 : { size: filters.size }),
@@ -546,4 +578,112 @@ export const useCanFinalizeWorkOrder = (): boolean => {
   const session = useQuery<Session | null>({ queryKey: sessionKeys.current, queryFn: skipToken });
   const permissions = session.data?.permissions;
   return permissions === undefined || permissions.includes(WORK_ORDER_FINALIZE_PERMISSION);
+};
+
+/** 소모 조정 기록 목록(피처 020 계약 §3, 권한 `W-02-05`) — 취소한 기록도 온다. */
+export const useWorkOrderCloseAdjustments = (
+  workOrderId: number | null,
+): UseQueryResult<WorkOrderCloseAdjustment[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: workOrderCloseKeys.closeAdjustments(workOrderId),
+    enabled: workOrderId !== null,
+    queryFn: async () => {
+      if (workOrderId === null) throw new Error('A work order is required to load adjustments.');
+
+      const data = await runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}/close-adjustments', {
+          params: { path: { workOrderId } },
+        }),
+      );
+      return data.items;
+    },
+  });
+};
+
+/** 채움 LOT — 번호 정확 일치로 찾은 LOT 하나(없으면 `null`). */
+export interface FillLotFact {
+  lotId: number;
+  lotNo: string;
+  itemId: number;
+}
+
+export const useFillLotByNo = (lotNo: string | null): UseQueryResult<FillLotFact | null> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: workOrderCloseKeys.lotByNo(lotNo ?? ''),
+    enabled: lotNo !== null && lotNo !== '',
+    queryFn: async () => {
+      if (lotNo === null || lotNo === '') throw new Error('A LOT number is required.');
+      const data = await runRequest(() =>
+        client.GET('/trace/lots', { params: { query: { lotNo, page: 1, size: 2 } } }),
+      );
+      const lot = data.items.find((item) => item.lotNo === lotNo);
+      return lot === undefined ? null : { lotId: lot.lotId, lotNo: lot.lotNo, itemId: lot.itemId };
+    },
+  });
+};
+
+/** 줄일 곳 한 줄 — 잔액 행과 쓸 수 있는 양(재고 − 예약 − 피킹 − 차단). */
+export interface FillBalanceOption {
+  balanceId: number;
+  warehouseId: number | null;
+  availableQty: number;
+}
+
+const BALANCE_PAGE_SIZE = 50;
+
+export const useFillLotBalances = (lotId: number | null): UseQueryResult<FillBalanceOption[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: workOrderCloseKeys.lotBalances(lotId),
+    enabled: lotId !== null,
+    queryFn: async () => {
+      if (lotId === null) throw new Error('A LOT is required to load balances.');
+      const data = await runRequest(() =>
+        client.GET('/inventory/balances', {
+          params: { query: { lotId, groupBy: 'LOCATION', size: BALANCE_PAGE_SIZE } },
+        }),
+      );
+      return data.items.flatMap((balance) =>
+        balance.inventoryBalanceId === undefined || balance.inventoryBalanceId === null
+          ? []
+          : [
+              {
+                balanceId: balance.inventoryBalanceId,
+                warehouseId: balance.warehouseId ?? null,
+                availableQty: Math.max(
+                  0,
+                  balance.onHandQty - balance.reservedQty - balance.pickedQty - balance.blockedQty,
+                ),
+              },
+            ],
+      );
+    },
+  });
+};
+
+/** 창고 이름(줄일 곳 표시) — 못 읽어도 채움은 막지 않는다. */
+export const useWorkOrderCloseWarehouses = (
+  enabled: boolean,
+): UseQueryResult<Map<number, string>> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: workOrderCloseKeys.warehouses(),
+    enabled,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/mdm/warehouses', {
+          params: { query: { includeInactive: true, page: 1, size: LOOKUP_PAGE_SIZE } },
+        }),
+      );
+      return new Map(
+        data.items.map((warehouse) => [warehouse.warehouseId, warehouse.warehouseName]),
+      );
+    },
+  });
 };

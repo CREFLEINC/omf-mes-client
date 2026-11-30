@@ -1,0 +1,176 @@
+import { Button, Chip, IconButton } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
+import { Fragment, useState, type JSX } from 'react';
+
+import type { AdjustTarget } from './adjustment-dialog';
+import {
+  fillQtyOf,
+  formatQtyNumber,
+  isExpandedByDefault,
+  judgementOf,
+  lotsOfMaterial,
+} from './final-close-model';
+import { LotReviewTable } from './lot-review-table';
+import type { WorkOrderFinalClosePreview, WorkOrderFinalClosePreviewMaterial } from './queries';
+
+const t = messages.workOrderClose.finalClose;
+const COLUMN_COUNT = 8;
+
+const qty = (value: number | null): string => (value === null ? '—' : formatQtyNumber(value));
+
+export interface ReconcileTableProps {
+  preview: WorkOrderFinalClosePreview;
+  /** 등록 단추를 둘지 — 권한 · 최종 마감 전 · 대조 대상. */
+  canWrite: boolean;
+  onAction: (target: AdjustTarget) => void;
+}
+
+/**
+ * 소모 대조표(020 시안 ② · FR-005) — 품목마다 기대 소모 · 출고 · 반영 반납 · 폐기 · 채움 · 실제 소모 · 차이. 숫자 칸은
+ * 단위를 빼고 자재 칸에 「단위 EA」로 한 번 적는다. 품목 줄을 펼치면 LOT 표. 반제품 줄은 대조하지 않는다.
+ */
+export const ReconcileTable = ({
+  preview,
+  canWrite,
+  onAction,
+}: ReconcileTableProps): JSX.Element => {
+  const [toggled, setToggled] = useState<ReadonlySet<number>>(new Set());
+  const expanded = (material: WorkOrderFinalClosePreviewMaterial): boolean =>
+    isExpandedByDefault(material, preview.lots) !== toggled.has(material.itemId);
+  const toggle = (itemId: number): void =>
+    setToggled((current) => {
+      const next = new Set(current);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+
+  return (
+    <div className="wide-table work-order-close-table work-order-final-close-table">
+      <table>
+        <caption className="visually-hidden">{t.pane}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t.columns.material}</th>
+            <th scope="col" className="is-number">
+              {t.columns.expected}
+            </th>
+            <th scope="col" className="is-number">
+              {t.columns.issued}
+            </th>
+            <th scope="col" className="is-number">
+              {t.columns.returned}
+            </th>
+            <th scope="col" className="is-number">
+              {t.columns.scrapped}
+            </th>
+            <th scope="col" className="is-number">
+              {t.columns.filled}
+            </th>
+            <th scope="col" className="is-number">
+              {t.columns.actual}
+            </th>
+            <th scope="col" className="is-number">
+              {t.columns.diff}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {preview.materials.map((material) => {
+            if (material.judgement === 'NOT_RECONCILED')
+              return (
+                <tr key={material.itemId}>
+                  <td>
+                    <span className="work-order-final-close-item">
+                      <b>{material.itemCode}</b>
+                      <span className="field-note">{material.itemName}</span>
+                    </span>
+                  </td>
+                  <td colSpan={COLUMN_COUNT - 1}>
+                    <Chip variant="status" size="sm" status="idle">
+                      {t.judgements.NOT_RECONCILED}
+                    </Chip>
+                  </td>
+                </tr>
+              );
+            const lots = lotsOfMaterial(preview.lots, material.itemId);
+            const open = expanded(material);
+            const judgement = judgementOf(material);
+            const fill = canWrite ? fillQtyOf(material) : null;
+            return (
+              <Fragment key={material.itemId}>
+                <tr>
+                  <td>
+                    <span className="work-order-final-close-item-row">
+                      {lots.length > 0 && (
+                        <IconButton
+                          size="sm"
+                          variant="standard"
+                          icon={open ? 'expand_more' : 'chevron_right'}
+                          aria-expanded={open}
+                          aria-label={
+                            open
+                              ? t.toggle.collapse(material.itemCode)
+                              : t.toggle.expand(material.itemCode)
+                          }
+                          onClick={() => toggle(material.itemId)}
+                        />
+                      )}
+                      <span className="work-order-final-close-item">
+                        <b>{material.itemCode}</b>
+                        <span className="field-note">{`${material.itemName} ${t.unit(material.uomCode)}`}</span>
+                        {fill !== null && (
+                          <span>
+                            <Button
+                              size="sm"
+                              variant="outlined"
+                              aria-label={t.rowActions.on(
+                                t.rowActions.fill(formatQtyNumber(fill)),
+                                material.itemCode,
+                              )}
+                              onClick={() =>
+                                onAction({ kind: 'FILL', material, shortageQty: fill })
+                              }
+                            >
+                              {t.rowActions.fill(formatQtyNumber(fill))}
+                            </Button>
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                  </td>
+                  <td className="is-number">{qty(material.expectedQty)}</td>
+                  <td className="is-number">{qty(material.issuedQty)}</td>
+                  <td className="is-number">{qty(material.returnedQty)}</td>
+                  <td className="is-number">{qty(material.scrappedQty)}</td>
+                  <td className="is-number">{qty(material.filledQty)}</td>
+                  <td className="is-number">
+                    <b>{qty(material.actualQty)}</b>
+                  </td>
+                  <td className="is-number">
+                    <Chip variant="status" size="sm" status={judgement.tone}>
+                      {judgement.text}
+                    </Chip>
+                  </td>
+                </tr>
+                {open && lots.length > 0 && (
+                  <tr className="work-order-final-close-sub">
+                    <td colSpan={COLUMN_COUNT}>
+                      <LotReviewTable
+                        material={material}
+                        lots={lots}
+                        scanProcess={preview.materialInputScan}
+                        canWrite={canWrite}
+                        onAction={onAction}
+                      />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+};

@@ -72,7 +72,11 @@ import {
   WorkOrderCloseDailyResultsPane,
 } from './daily-results-pane';
 import { WorkOrderCloseResultPane } from './close-result-pane';
-import { isClosedStatusView, NOT_FINALIZED_STATUS_FILTER } from './final-close-model';
+import {
+  CONSUMPTION_MISMATCH_STATUS_FILTER,
+  isClosedStatusView,
+  NOT_FINALIZED_STATUS_FILTER,
+} from './final-close-model';
 import { WorkOrderFinalClosePane } from './final-close-pane';
 import { SessionForceEndDialog } from './session-force-end-dialog';
 import { WorkOrderResultCorrectionWorkspace } from './result-correction-workspace';
@@ -324,6 +328,8 @@ export const WorkOrderCloseCandidateScreen = () => {
   /* 「마감」과 「최종 마감 전」(피처 017) 보기는 마감된 W/O 를 본다 — 상세가 마감 결과 · 최종 마감 · 정정으로 선다. */
   const correctionMode = isClosedStatusView(state.appliedFilters.statusCode);
   const notFinalizedView = state.appliedFilters.statusCode === NOT_FINALIZED_STATUS_FILTER;
+  /* 「최종 마감 대기 · 소모 불일치」 보기(피처 020 FR-018). */
+  const mismatchView = state.appliedFilters.statusCode === CONSUMPTION_MISMATCH_STATUS_FILTER;
   const canFinalize = useCanFinalizeWorkOrder();
   const closeSelectedWorkOrderId = correctionMode ? null : state.selectedWorkOrderId;
   const candidate = useWorkOrderCloseCandidates(filters);
@@ -600,6 +606,11 @@ export const WorkOrderCloseCandidateScreen = () => {
                       value: NOT_FINALIZED_STATUS_FILTER,
                       label: messages.workOrderClose.filter.notFinalized,
                     },
+                    /* 그 아래 합성 보기 「최종 마감 대기 · 소모 불일치」(피처 020 FR-018 · 시안 ①). */
+                    {
+                      value: CONSUMPTION_MISMATCH_STATUS_FILTER,
+                      label: messages.workOrderClose.filter.consumptionMismatch,
+                    },
                   ]
                 : [option],
             ),
@@ -620,11 +631,13 @@ export const WorkOrderCloseCandidateScreen = () => {
           head={
             <PaneListHead
               title={
-                notFinalizedView
-                  ? messages.workOrderClose.notFinalizedCandidateList.pane
-                  : correctionMode
-                    ? messages.workOrderClose.closedCandidateList.pane
-                    : messages.workOrderClose.candidateList.pane
+                mismatchView
+                  ? messages.workOrderClose.consumptionMismatchCandidateList.pane
+                  : notFinalizedView
+                    ? messages.workOrderClose.notFinalizedCandidateList.pane
+                    : correctionMode
+                      ? messages.workOrderClose.closedCandidateList.pane
+                      : messages.workOrderClose.candidateList.pane
               }
               collapse={listCollapse}
             />
@@ -637,7 +650,15 @@ export const WorkOrderCloseCandidateScreen = () => {
           isLoading={initialization.kind === 'CHECKING' || candidate.isFetching}
           loadError={loadError}
           page={page}
-          variant={notFinalizedView ? 'notFinalized' : correctionMode ? 'correction' : 'close'}
+          variant={
+            mismatchView
+              ? 'consumptionMismatch'
+              : notFinalizedView
+                ? 'notFinalized'
+                : correctionMode
+                  ? 'correction'
+                  : 'close'
+          }
           onSelect={(workOrderId) => {
             /* 고른 줄을 한 번 더 누르면 고르기를 푼다(사용자 지시 2026-11-24) — 적던 것이 있으면 먼저 묻는다(#360). */
             if (workOrderId === state.selectedWorkOrderId) {

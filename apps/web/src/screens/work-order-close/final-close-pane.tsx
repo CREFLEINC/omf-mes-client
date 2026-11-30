@@ -1,30 +1,22 @@
-import {
-  AlertBanner,
-  Button,
-  Chip,
-  EmptyState,
-  SkeletonText,
-  Table,
-  useToast,
-  type Column,
-} from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, SkeletonText, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import { AdjustmentDialog, type AdjustTarget } from './adjustment-dialog';
+import { AdjustmentList } from './adjustment-list';
 import { WorkOrderFinalCloseDialog } from './final-close-dialog';
 import {
+  autoFinalizeBlockedText,
   autoFinalizeText,
   finalCloseLeadOf,
-  finalCloseSourceOf,
   finalizeErrorText,
   finalizedByText,
-  formatFinalCloseQty,
   isFinalizeConflict,
-  isRequiredUnconvertible,
+  notTargetTextOf,
   toFinalCloseBlockers,
-  toFinalCloseNotices,
+  toReconcileBlockerBanners,
 } from './final-close-model';
 import { useWorkOrderFinalizeMutation } from './mutations';
 import {
@@ -32,111 +24,25 @@ import {
   useWorkOrderFinalClosePreview,
   workOrderCloseKeys,
   type WorkOrderCloseDetailFact,
-  type WorkOrderFinalClosePreviewMaterial,
 } from './queries';
+import { ReconcileTable } from './reconcile-table';
 
 const t = messages.workOrderClose.finalClose;
 
-/** 자재 표 — BOM 자재 품목마다 한 줄. 단위는 자재 LOT 재고 단위. 값은 서버 미리보기 그대로다. */
-const MaterialTable = ({
-  materials,
-}: {
-  materials: readonly WorkOrderFinalClosePreviewMaterial[];
-}) => {
-  const qty = (row: WorkOrderFinalClosePreviewMaterial, value: number | null): string =>
-    value === null ? '—' : formatFinalCloseQty(value, row.uomCode);
-  const columns: Column<WorkOrderFinalClosePreviewMaterial>[] = [
-    {
-      key: 'itemCode',
-      header: t.columns.material,
-      render: (row) => (
-        <span className="work-order-final-close-item">
-          <b>{row.itemCode}</b>
-          <span className="field-note">{row.itemName}</span>
-        </span>
-      ),
-    },
-    { key: 'source', header: t.columns.source, render: (row) => t.sources[row.source] },
-    {
-      key: 'issueQty',
-      header: t.columns.issue,
-      align: 'end',
-      render: (row) => qty(row, row.issueQty),
-    },
-    {
-      key: 'inputQty',
-      header: t.columns.input,
-      align: 'end',
-      render: (row) => {
-        const inputQty = row.inputQty ?? null;
-        return inputQty === null ? t.values.scanOff : qty(row, inputQty);
-      },
-    },
-    {
-      key: 'returnQty',
-      header: t.columns.returned,
-      align: 'end',
-      render: (row) => qty(row, row.returnQty),
-    },
-    {
-      key: 'usedQty',
-      header: t.columns.used,
-      align: 'end',
-      render: (row) => qty(row, row.usedQty),
-    },
-    {
-      key: 'requiredQty',
-      header: t.columns.required,
-      align: 'end',
-      render: (row) =>
-        isRequiredUnconvertible(row) ? (
-          <Chip variant="status" size="sm" status="warning">
-            {t.values.unconvertible}
-          </Chip>
-        ) : (
-          qty(row, row.requiredQty ?? null)
-        ),
-    },
-    {
-      key: 'leftoverQty',
-      header: t.columns.leftover,
-      align: 'end',
-      render: (row) =>
-        row.leftoverQty > 0 ? (
-          <span className="work-order-final-close-warn">{qty(row, row.leftoverQty)}</span>
-        ) : (
-          qty(row, row.leftoverQty)
-        ),
-    },
-  ];
-
-  return (
-    <div className="wide-table work-order-close-table work-order-final-close-table">
-      <Table
-        density="compact"
-        caption={<span className="visually-hidden">{t.pane}</span>}
-        columns={columns}
-        rows={[...materials]}
-        getRowId={(row) => String(row.itemId)}
-        sort={null}
-        empty={<EmptyState size="sm" title={t.dialog.noProductionLots} />}
-      />
-    </div>
-  );
-};
-
 export interface WorkOrderFinalClosePaneProps {
   detail: WorkOrderCloseDetailFact;
-  /** `W-02-05-FINAL` 이 있는가 — 없으면 표·안내는 보이고 단추 자리에 권한 안내(FR-006). */
+  /** `W-02-05-FINAL` 이 있는가 — 없으면 표·기록은 보이고 등록·취소·최종 마감 단추가 없다(017 FR-006 · 020 FR-026). */
   canFinalize: boolean;
 }
 
 /**
- * 마감된 W/O 상세의 「최종 마감」 구역(screens/W-02-05 노트 · 시안 ②) — 「마감 결과」 바로 아래, 「실적 목록」 위.
+ * 마감된 W/O 상세의 「최종 마감」 구역(screens/W-02-05 노트 · 017 시안 ② · 020 시안 ②) — 「마감 결과」 바로 아래,
+ * 「실적 목록」 위.
  *
- * - 안내(노랑)는 막지 않는다 — 반납하지 않은 자재 · 스캔 부족 · 투입·출고 기록 없음 · 환산 불가(두 경우).
- * - 막힘(빨강)은 승인 대기 정정 · 열린 작업 세션 — 단추를 막는다.
- * - 409 거절(이미 최종 마감 · 승인 대기 정정 · 열린 세션)은 서버 문구를 구역 위 오류 줄로 보이고 미리보기를 다시 읽는다.
+ * - 소모 대조표 + 품목별 LOT 표 + 조정 기록. 줄마다 그 줄에 맞는 등록 단추만(020 「정한 것」 ①).
+ * - 막힘(빨강): 승인 대기 정정 · 열린 작업 세션(017) · 소모 불일치 · 투입 확인 안 된 LOT(020, 대조 대상만) — 단추를 막는다.
+ * - 대조 대상이 아니면(020 전 배포 · 연동) 까닭 한 줄을 보이고 대조로 막지 않는다.
+ * - 409 거절은 서버 문구를 구역 위 오류 줄로 보이고 미리보기를 다시 읽는다.
  */
 export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalClosePaneProps) => {
   const toast = useToast();
@@ -145,6 +51,7 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
   const blockersId = useId();
   const [confirming, setConfirming] = useState(false);
   const [rejection, setRejection] = useState<string | null>(null);
+  const [adjusting, setAdjusting] = useState<AdjustTarget | null>(null);
   const finalize = useWorkOrderFinalizeMutation({
     workOrderId: detail.workOrderId,
     onSuccess: () => {
@@ -171,6 +78,16 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
       <Chip variant="status" size="sm" status={finalized ? 'idle' : 'warning'}>
         {finalized ? t.chips.finalized : t.chips.notFinalized}
       </Chip>
+      {preview.data !== undefined && !preview.data.reconcileTarget && (
+        <Chip variant="status" size="sm" status="idle">
+          {t.chips.notReconciled}
+        </Chip>
+      )}
+      {preview.data !== undefined && preview.data.materialInputScan && (
+        <Chip variant="status" size="sm" status="idle">
+          {t.chips.scanProcess}
+        </Chip>
+      )}
     </div>
   );
 
@@ -189,7 +106,6 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
       </div>
     );
   } else if (finalized) {
-    const source = finalCloseSourceOf(preview.data.materials);
     const method = detail.finalizeMethodCode ?? null;
     body = (
       <>
@@ -208,52 +124,62 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
           </div>
         </dl>
         <p className="field-note">
-          {t.done.note(source === null ? t.dialog.mixedMethod : t.methods[source])}
+          {t.done.note(preview.data.trackingSystem ? t.methods.INPUT : t.methods.ISSUE)}
         </p>
-        <MaterialTable materials={preview.data.materials} />
+        <ReconcileTable preview={preview.data} canWrite={false} onAction={() => undefined} />
+        <AdjustmentList workOrderId={detail.workOrderId} canWrite={false} />
         <AlertBanner variant="info">{t.done.after}</AlertBanner>
       </>
     );
   } else {
-    const notices = toFinalCloseNotices(preview.data.materials);
-    const blockers = toFinalCloseBlockers(preview.data);
-    const auto = autoFinalizeText(detail.closedAt, preview.data.autoFinalizeOn);
-    const [first] = notices;
+    const data = preview.data;
+    const blockers = toFinalCloseBlockers(data);
+    const reconcileBanners = toReconcileBlockerBanners(data);
+    const blocked = blockers.length > 0 || reconcileBanners.length > 0;
+    const auto =
+      reconcileBanners.length > 0
+        ? autoFinalizeBlockedText(data.autoFinalizeOn)
+        : autoFinalizeText(detail.closedAt, data.autoFinalizeOn);
+    const notTarget = notTargetTextOf(data);
+    const canWrite = canFinalize && data.reconcileTarget;
     body = (
       <>
-        <p className="field-note">{finalCloseLeadOf(preview.data.materials)}</p>
-        <MaterialTable materials={preview.data.materials} />
-        <p className="field-note">{t.usedNote}</p>
-        {first !== undefined && (
-          <details className="work-order-final-close-notices" aria-label={t.notices.label}>
-            <summary>
-              {t.notices.summary(notices.length, `${first.title} ${first.itemCode}`)}
-            </summary>
-            <AlertBanner variant="warning">
-              <ul>
-                {notices.map((notice) => (
-                  <li key={`${notice.kind}-${notice.itemCode}`}>
-                    <b>{notice.title}</b>
-                    {` · ${notice.detail}`} {/* ui-check-ignore: C-13 승인 시안 ② 안내 줄 */}
-                  </li>
+        {notTarget !== null && <AlertBanner variant="info">{notTarget}</AlertBanner>}
+        <p className="field-note">{finalCloseLeadOf(data)}</p>
+        <ReconcileTable preview={data} canWrite={canWrite} onAction={setAdjusting} />
+        {(blockers.length > 0 || reconcileBanners.length > 0) && (
+          <div id={blockersId} className="work-order-final-close-blockers">
+            {reconcileBanners.map((banner) => (
+              <AlertBanner key={banner.code} variant="error">
+                <p>
+                  <b>{banner.title}</b>
+                  {` — ${banner.lines[0] ?? ''}`}
+                </p>
+                {banner.lines.slice(1).map((line) => (
+                  <p key={line}>{line}</p>
                 ))}
-              </ul>
-            </AlertBanner>
-          </details>
-        )}
-        {blockers.length > 0 && (
-          <AlertBanner variant="error" id={blockersId}>
-            {blockers.map((line) => (
-              <p key={line}>{line}</p>
+              </AlertBanner>
             ))}
+            {blockers.length > 0 && (
+              <AlertBanner variant="error">
+                {blockers.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </AlertBanner>
+            )}
+          </div>
+        )}
+        {auto !== null && (
+          <AlertBanner variant={reconcileBanners.length > 0 ? 'warning' : 'info'}>
+            {auto}
           </AlertBanner>
         )}
-        {auto !== null && <AlertBanner variant="info">{auto}</AlertBanner>}
+        <AdjustmentList workOrderId={detail.workOrderId} canWrite={canWrite} />
         <div className="work-order-close-actions">
           {canFinalize ? (
             <Button
-              aria-describedby={blockers.length > 0 ? blockersId : undefined}
-              disabled={blockers.length > 0 || finalize.isSaving}
+              aria-describedby={blocked ? blockersId : undefined}
+              disabled={blocked || finalize.isSaving}
               onClick={() => {
                 finalize.reset();
                 setRejection(null);
@@ -283,6 +209,14 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
         </AlertBanner>
       )}
       {body}
+      {adjusting !== null && (
+        <AdjustmentDialog
+          workOrderId={detail.workOrderId}
+          workOrderNo={detail.workOrderNo}
+          target={adjusting}
+          onClose={() => setAdjusting(null)}
+        />
+      )}
       {confirming && (
         <WorkOrderFinalCloseDialog
           workOrderId={detail.workOrderId}

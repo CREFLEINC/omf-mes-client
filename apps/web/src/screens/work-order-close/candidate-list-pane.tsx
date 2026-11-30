@@ -20,6 +20,8 @@ export interface WorkOrderCloseCandidateRow {
   judgmentLabel: string;
   /** 마감된 줄의 최종 마감 칩(피처 017) — 마감이 아니거나 모르면 없다. */
   finalizeChip?: 'FINALIZED' | 'NOT_FINALIZED';
+  /** 최종 마감 전 줄의 소모 까닭 칩(피처 020 시안 ①) — 서버가 까닭을 실을 때만. 있으면 「최종 마감 전」 칩 대신. */
+  consumptionChip?: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED';
 }
 
 export interface WorkOrderCloseCandidateListPaneProps {
@@ -33,7 +35,7 @@ export interface WorkOrderCloseCandidateListPaneProps {
   /** 쪽 크기 — 주면 쪽 이동 줄에 「N건 ▾」를 그린다(#360). */
   pageSizes?: readonly number[];
   onChangePageSize?: (size: number) => void;
-  variant?: 'close' | 'correction' | 'notFinalized';
+  variant?: 'close' | 'correction' | 'notFinalized' | 'consumptionMismatch';
   /** 목록 맨 위 제목 줄(「이름 · 건수 · 목록 접기」 · #350). 화면이 `PaneListHead` 로 넘긴다 — 없으면 종전 제목. */
   head?: ReactNode;
 }
@@ -59,7 +61,9 @@ export const WorkOrderCloseCandidateListPane = ({
       ? messages.workOrderClose.closedCandidateList
       : variant === 'notFinalized'
         ? messages.workOrderClose.notFinalizedCandidateList
-        : t;
+        : variant === 'consumptionMismatch'
+          ? messages.workOrderClose.consumptionMismatchCandidateList
+          : t;
   const columns: Column<WorkOrderCloseCandidateRow>[] = [
     {
       key: 'workOrderNo',
@@ -98,15 +102,25 @@ export const WorkOrderCloseCandidateListPane = ({
         ) : (
           <span className="work-order-close-status-cell">
             {row.statusLabel}{' '}
-            <Chip
-              variant="status"
-              size="sm"
-              status={row.finalizeChip === 'FINALIZED' ? 'idle' : 'warning'}
-            >
-              {row.finalizeChip === 'FINALIZED'
-                ? t.finalizeChips.finalized
-                : t.finalizeChips.notFinalized}
-            </Chip>
+            {row.consumptionChip !== undefined && row.finalizeChip === 'NOT_FINALIZED' ? (
+              <Chip
+                variant="status"
+                size="sm"
+                status={row.consumptionChip === 'CONSUMPTION_MISMATCH' ? 'error' : 'warning'}
+              >
+                {t.consumptionChips[row.consumptionChip]}
+              </Chip>
+            ) : (
+              <Chip
+                variant="status"
+                size="sm"
+                status={row.finalizeChip === 'FINALIZED' ? 'idle' : 'warning'}
+              >
+                {row.finalizeChip === 'FINALIZED'
+                  ? t.finalizeChips.finalized
+                  : t.finalizeChips.notFinalized}
+              </Chip>
+            )}
           </span>
         ),
     },

@@ -74,6 +74,8 @@ export const workOrderClose = {
     actions: { select: (workOrderNo: string): string => `${workOrderNo} 선택` },
     /** 마감된 줄의 최종 마감 칩(피처 017). */
     finalizeChips: { finalized: '최종 마감', notFinalized: '최종 마감 전' },
+    /** 「최종 마감 대기 · 소모 불일치」 까닭 칩(피처 020 시안 ①) — 소모 불일치가 먼저. */
+    consumptionChips: { CONSUMPTION_MISMATCH: '소모 불일치', INPUT_UNCONFIRMED: '투입 확인 안 됨' },
     values: { missingItem: '품목 표시명 없음', unknown: '—' },
     loading: '마감 후보 작업지시 목록을 불러오는 중입니다.',
     empty: {
@@ -104,6 +106,17 @@ export const workOrderClose = {
       beyondDescription: '첫 쪽 또는 이전 쪽으로 이동해 다시 확인하세요.',
     },
   },
+  /** 「최종 마감 대기 · 소모 불일치」 보기(피처 020 FR-018) — 마감됐고 최종 마감되지 않았으며 소모가 맞지 않거나 투입 확인 안 된 W/O. */
+  consumptionMismatchCandidateList: {
+    pane: '최종 마감 대기 · 소모 불일치 작업지시 목록', // ui-check-ignore: C-13 승인 시안 문구(020 mockups ①)
+    loading: '소모 불일치 작업지시 목록을 불러오는 중입니다.',
+    empty: {
+      title: '소모가 맞지 않는 작업지시가 없습니다.',
+      description: '조회 조건을 바꿔 다시 확인하세요.',
+      beyondTitle: '현재 쪽에 소모가 맞지 않는 작업지시가 없습니다.',
+      beyondDescription: '첫 쪽 또는 이전 쪽으로 이동해 다시 확인하세요.',
+    },
+  },
   candidateReferences: {
     item: {
       loading: '품목 표시명을 확인하는 중입니다.',
@@ -128,6 +141,7 @@ export const workOrderClose = {
     closableStatuses: '진행 또는 중단',
     /** 「마감」 아래 합성 보기(피처 017) — 마감 + 최종 마감 없음. 상태 값이 아니다. */
     notFinalized: '최종 마감 전',
+    consumptionMismatch: '최종 마감 대기 · 소모 불일치', // ui-check-ignore: C-13 승인 시안 문구(020 mockups ①)
     all: '전체',
     search: '조회',
     reset: '초기화',
@@ -359,75 +373,88 @@ export const workOrderClose = {
     },
   },
   /**
-   * 최종 마감(피처 017 · screens/W-02-05 노트 · 시안 ①②③). 최종 마감하면 자재 LOT ↔ 생산 LOT 매칭을 한 번에 만들고
-   * 그 뒤 투입·실적·실적 정정·불량을 받지 않는다. 안내(노랑)는 막지 않고, 막는 것은 승인 대기 정정·열린 세션뿐이다.
+   * 최종 마감(피처 017 · 020 · screens/W-02-05 노트 · 020 시안 ②③). 최종 마감하면 자재 LOT ↔ 생산 LOT 매칭을 한 번에
+   * 만들고 그 뒤 투입·실적·실적 정정·불량을 받지 않는다. 020: 대조 대상 W/O 는 품목마다 기대 소모와 실제 소모가 같고
+   * 투입 확인 안 된 자재 LOT 이 없어야 최종 마감된다 — 맞추는 수단이 현장 반납·사용 후 폐기·채움·투입 확인 기록이다.
    */
   finalClose: {
     pane: '최종 마감',
     loading: '최종 마감 미리보기를 불러오는 중입니다.',
     loadFailed: '최종 마감 미리보기를 불러오지 못했습니다. 다시 시도를 누르세요.',
-    chips: { notFinalized: '최종 마감 전', finalized: '최종 마감됨' },
-    /** 구역 첫 줄·확인 대화 본문 — 방식이 섞였거나 모를 때(방식 중립). */
-    lead: '최종 마감하면 이 작업지시를 더 고칠 수 없고, 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
-    /** 구역 첫 줄·확인 대화 본문 — 매칭 방식이 하나일 때 그 방식대로(실제 앱 확인 O3). */
-    leadBy: {
-      INPUT:
-        '최종 마감하면 이 작업지시를 더 고칠 수 없고, 투입 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
-      ISSUE:
-        '최종 마감하면 이 작업지시를 더 고칠 수 없고, 출고 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
-      WIP_CHAIN:
-        '최종 마감하면 이 작업지시를 더 고칠 수 없고, 앞 공정 반제품 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+    chips: {
+      notFinalized: '최종 마감 전',
+      finalized: '최종 마감됨',
+      notReconciled: '대조 안 함',
+      scanProcess: '투입 스캔 사용 공정',
     },
+    /** 확인 대화 본문·대조 대상 아닌 W/O 의 첫 줄. */
+    lead: '최종 마감하면 이 작업지시를 더 고칠 수 없고, 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+    /** 대조 대상 W/O 구역 첫 줄(020 시안 ②). */
+    reconcileLead:
+      '품목마다 실적으로 계산한 기대 소모와 실제 소모(출고 − 반납 − 사용 후 폐기 + 채움)가 같아야 최종 마감됩니다. 최종 마감하면 이 작업지시를 더 고칠 수 없고, 출고 순서로 자재 LOT 과 생산 LOT 을 잇습니다.',
     columns: {
       material: '자재',
-      source: '방식',
-      issue: '출고',
-      input: '투입 스캔',
+      expected: '기대 소모',
+      issued: '출고',
       returned: '반납',
-      used: '쓴 양',
-      required: '소요량',
-      leftover: '남은 양',
+      scrapped: '폐기',
+      filled: '채움',
+      actual: '실제 소모',
+      diff: '차이',
     },
-    /** 표 「방식」 칸 — 재료를 어디서 셌는가. */
-    sources: { INPUT: '투입 스캔', ISSUE: '출고', WIP_CHAIN: '앞 공정 반제품' },
+    lotColumns: {
+      lot: '자재 LOT',
+      issued: '출고',
+      fieldReturn: '현장 반납',
+      warehouseReturn: '창고 반납',
+      scrapped: '폐기',
+      remaining: '남은 양',
+      input: '투입',
+      actions: '처리',
+    },
+    unit: (uom: string): string => `단위 ${uom}`,
+    judgements: {
+      MATCH: '일치',
+      SURPLUS: (qty: string): string => `남음 ${qty}`,
+      SHORTAGE: (qty: string): string => `모자람 ${qty}`,
+      UOM_UNCONVERTIBLE: '환산 불가',
+      NOT_RECONCILED: '반제품 · 대조 안 함 (투입 스캔 기준)', // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
+    },
+    inputStates: { SCANNED: '스캔', CONFIRMED: '관리자 확인', FILLED: '채움', NONE: '확인 안 됨' },
+    toggle: {
+      expand: (item: string): string => `${item} 자재 LOT 펼치기`,
+      collapse: (item: string): string => `${item} 자재 LOT 접기`,
+    },
     /** 매칭 방식 이름 — 추적 화면(W-02-13·W-02-14)과 같은 말. */
-    methods: { INPUT: '투입 스캔 순서', ISSUE: '출고 순서', WIP_CHAIN: '앞 공정 반제품' },
+    methods: { INPUT: '투입 스캔 순서', ISSUE: '출고 순서' },
     values: {
-      scanOff: '스캔 안 함',
-      unconvertible: '환산 불가',
       qty: (qty: string, uom: string): string => `${qty} ${uom}`,
     },
-    usedNote:
-      '쓴 양 = 투입 스캔 사용 공정은 LOT 마다 min(투입 스캔, 출고 − 반납), 스캔 미사용 공정은 출고 − 반납',
-    notices: {
-      label: '최종 마감 안내',
-      summary: (count: number, first: string): string =>
-        count === 1
-          ? `안내 1건이 있습니다 — ${first}.`
-          : `안내 ${String(count)}건이 있습니다 — ${first} 외 ${String(count - 1)}건.`,
-      leftover: '반납하지 않은 자재가 있을 수 있습니다',
-      leftoverDetail: (item: string, qty: string): string =>
-        `${item} ${qty} — 남은 자재가 있으면 최종 마감 전에 반납 입고하세요.`,
-      shortage: '투입 스캔이 소요량보다 적습니다',
-      shortageDetail: (item: string, qty: string): string => `${item} 모자란 양 ${qty}`,
-      noSource: '투입·출고 기록 없음', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
-      /** 출고는 있는데 투입 스캔이 하나도 없는 자재(스캔 사용 공정) — 매칭에서 빠진다(T059). */
-      noInputScan: '투입 스캔 없음',
-      noInputScanDetail: (item: string): string =>
-        `${item} — 출고는 있는데 투입 스캔이 없어 이 자재는 생산 LOT 에 잇지 않습니다.`,
-      noSourceDetail: (item: string): string =>
-        `${item} — BOM 자재인데 이 작업지시로 출고·투입된 기록이 없어 매칭하지 않습니다.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
-      unconvertible: '환산 불가',
-      /** BOM 소요량을 재고 단위로 바꿀 수 없다 — 소요량만 비운다(매칭은 그대로). */
-      requiredUnconvertibleDetail: (item: string): string =>
-        `${item} — 소요량 단위를 재고 단위로 바꿀 수 없어 소요량을 비웁니다.`,
-      /** 투입 단위를 LOT 재고 단위로 바꿀 수 없다 — 그 LOT 을 매칭에서 뺀다(H1). */
-      lotUnconvertibleDetail: (item: string, lotNos: string): string =>
-        `${item} — 투입 단위를 재고 단위로 바꿀 수 없어 ${lotNos} 은 잇지 않습니다.`,
+    /** 대조 막힘(빨강) — 서버 미리보기 `blockers[]` 코드마다. */
+    reconcileBlockers: {
+      mismatchTitle: '자재 수량이 실적과 맞지 않습니다',
+      mismatchDetail:
+        '남는 자재는 반납하거나 사용 후 폐기로, 모자란 자재는 채움으로 맞춘 뒤 최종 마감하세요.',
+      unconvertible: (item: string): string =>
+        `${item} — BOM 단위를 재고 단위로 바꿀 수 없습니다. 품목 단위 환산을 등록한 뒤 최종 마감하세요.`,
+      inputTitle: '투입 확인 안 된 자재 LOT 이 있습니다',
+      inputDetail: (lotNos: string): string =>
+        lotNos === ''
+          ? '쓰지 않았으면 반납·폐기하고, 썼으면 투입 확인하세요.' // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
+          : `쓰지 않았으면 반납·폐기하고, 썼으면 투입 확인하세요. (${lotNos})`, // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
+    },
+    /** 대조 대상이 아닌 W/O(020 전 배포 · 연동). */
+    notTarget: {
+      legacy:
+        '이 작업지시는 020 배포 전에 배포되어 소모를 대조하지 않습니다 — 지금처럼 최종 마감됩니다.',
+      tracking:
+        '추적 시스템 연동 작업지시는 소모를 대조하지 않습니다 — 마감 보고 때 최종 마감까지 합니다.',
     },
     auto: (days: number, date: string): string =>
       `POP 마감 뒤 ${String(days)}일(공장 설정)이 지나면 ${date} 에 자동으로 최종 마감됩니다.`,
     autoDateOnly: (date: string): string => `${date} 에 자동으로 최종 마감됩니다.`,
+    autoBlocked: (date: string): string =>
+      `소모가 맞지 않으면 ${date} 자동 최종 마감도 이 작업지시를 건너뜁니다.`,
     blockers: {
       pendingCorrection: (count: number): string =>
         `승인 대기 중인 실적 정정이 ${String(count)}건 있습니다 — 승인·반려 뒤 최종 마감하세요.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
@@ -436,6 +463,126 @@ export const workOrderClose = {
     },
     action: '최종 마감',
     noPermission: '최종 마감 권한이 없습니다. 관리자에게 요청하세요.',
+    /** 줄 단추(020 시안 ② 「정한 것」 ① — 줄마다 그 줄에 맞는 것만). */
+    rowActions: {
+      fieldReturn: '현장 반납',
+      scrap: '사용 후 폐기',
+      inputConfirm: '투입 확인',
+      fill: (qty: string): string => `채움 ${qty}`,
+      on: (action: string, target: string): string => `${target} ${action}`,
+    },
+    records: {
+      title: '조정 기록',
+      count: (count: number): string => `${String(count)}건`,
+      loading: '조정 기록을 불러오는 중입니다.',
+      loadFailed: '조정 기록을 불러오지 못했습니다.',
+      columns: {
+        kind: '종류',
+        lot: '자재 LOT',
+        qty: '수량',
+        detail: '사유 · 재고', // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
+        created: '등록',
+        actions: '처리',
+      },
+      kinds: {
+        FIELD_RETURN: '현장 반납',
+        SCRAP: '사용 후 폐기',
+        FILL: '채움',
+        INPUT_CONFIRM: '투입 확인',
+      },
+      empty: '등록한 기록이 없습니다.',
+      cancelled: '취소됨',
+      stockPosted: '재고 차감',
+      stockPostedAt: (location: string): string => `재고 차감 · ${location}`, // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
+      stockUnconfirmed: '재고 미확인',
+      pop: (terminal: string, worker: string): string =>
+        worker === '' ? `POP ${terminal}` : `POP ${terminal} · ${worker}`, // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
+      createdBy: (at: string, by: string): string => (by === '' ? at : `${at} · ${by}`), // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
+      cancel: '취소',
+      cancelOf: (kind: string, lot: string): string => `${lot} ${kind} 기록 취소`,
+      note: 'POP 에서 등록한 현장 반납도 여기 보입니다. 창고 반납 입고는 LOT 표의 「창고 반납」 칸에만 보입니다.',
+    },
+    adjust: {
+      workOrder: '작업지시',
+      material: '자재',
+      lot: '자재 LOT',
+      process: '공정',
+      remark: '비고',
+      reason: '사유',
+      submit: '등록',
+      cancel: '취소',
+      materialValue: (code: string, name: string): string => `${code} ${name}`,
+      qtyRequired: '0보다 큰 수량을 입력하세요.',
+      reasonRequired: '사유를 입력하세요',
+      reasonTooLong: '사유는 500자까지 입력할 수 있습니다.',
+      over: (qty: string): string =>
+        `이 W/O 로 나간 양보다 많이 반납·폐기할 수 없습니다 (가능 ${qty})`, // ui-check-ignore: C-13 계약 §3 서버 문구와 같은 글
+      failed: '등록하지 못했습니다. 다시 시도하세요.',
+      availableValue: (qty: string, issued: string, returned: string, scrapped: string): string =>
+        `${qty} (출고 ${issued} − 반납 ${returned} − 폐기 ${scrapped})`,
+      fieldReturn: {
+        title: '현장 반납 등록',
+        available: '반납할 수 있는 양',
+        qty: (uom: string): string => `반납 수량 (${uom})`,
+        hint: '재고는 바뀌지 않습니다. 이 작업지시 소모 계산에서만 반납으로 잡힙니다. 자재를 창고로 보내면 창고가 반납 입고로 받습니다.',
+      },
+      scrap: {
+        title: '사용 후 폐기 등록',
+        available: '폐기할 수 있는 양',
+        qty: (uom: string): string => `폐기 수량 (${uom})`,
+        reasonHint: '자유 입력, 500자까지. 예: 공정 중 오염, 시험 가공에 씀',
+        ledgerNote: '재고 원장에는 남지 않습니다(재고는 이미 출고로 빠졌습니다).',
+      },
+      fill: {
+        title: '채움 등록',
+        materialValue: (code: string, name: string, shortage: string): string =>
+          `${code} ${name} · 모자람 ${shortage}`, // ui-check-ignore: C-13 승인 시안 문구(020 mockups ③)
+        lotPlaceholder: '자재 LOT 번호를 스캔하거나 입력하세요',
+        lotHint: '스캔하거나 번호를 입력합니다. 같은 품목의 자재 LOT 만 받습니다.',
+        lotFind: 'LOT 확인',
+        lotNotFound: '그 번호의 LOT 이 없습니다.',
+        lotLookupFailed: 'LOT 을 확인하지 못했습니다. 다시 시도하세요.',
+        lotRequired: '자재 LOT 을 확인하세요.',
+        balance: '줄일 곳',
+        balanceAvailable: (qty: string): string => `쓸 수 있는 양 ${qty}`,
+        balanceHint: '고르지 않으면 생산 창고 재고부터 줄입니다.',
+        balanceUnknown: '창고 확인 안 됨',
+        noBalance: '이 LOT 의 재고가 없습니다. 등록하면 재고 확인을 한 번 더 묻습니다.',
+        qty: (uom: string): string => `채움 수량 (${uom})`,
+        qtyHint: (qty: string): string => `모자란 양 ${qty} 까지`,
+        over: (qty: string): string => `모자란 양 ${qty} 보다 많이 채울 수 없습니다.`,
+      },
+      inputConfirm: {
+        title: '투입 확인 등록',
+        processValue: '투입 스캔 사용',
+        remaining: '남은 양',
+        remainingValue: (qty: string): string => `${qty} · 투입 스캔 없음`, // ui-check-ignore: C-13 승인 시안 문구(020 mockups ③)
+        reasonHint:
+          '이 LOT 을 실제로 썼을 때만 등록하세요. 쓰지 않았으면 반납하거나 사용 후 폐기하세요. 스캔 기록과 구분해 남고, 재고는 바뀌지 않습니다.',
+      },
+      stockConfirm: {
+        title: '재고 확인',
+        body: '실제 재고가 확인되지 않습니다. 그래도 등록하시겠습니까?',
+        detail: (lot: string, available: string, qty: string): string =>
+          `${lot} 쓸 수 있는 양 ${available}, 채움 ${qty}. 등록하면 재고는 줄이지 않고(있는 만큼도 줄이지 않음) 「재고 미확인」으로 기록만 남깁니다.`,
+        detailUnknown: (lot: string, qty: string): string =>
+          `${lot} 채움 ${qty}. 등록하면 재고는 줄이지 않고(있는 만큼도 줄이지 않음) 「재고 미확인」으로 기록만 남깁니다.`,
+        cancel: '취소',
+        confirm: '등록',
+      },
+      cancelRecord: {
+        title: (kind: string): string => `${kind} 기록을 취소할까요?`,
+        fillPosted: (qty: string): string =>
+          `줄였던 재고 ${qty} 를 되돌립니다(원 업무일로 되돌림 기록).`,
+        fillUnconfirmed: '재고 미확인 채움은 기록만 취소합니다.',
+        keep: '취소한 기록은 지우지 않고 「취소됨」으로 남습니다.',
+        close: '닫기',
+        confirm: '기록 취소',
+        failed: '기록을 취소하지 못했습니다. 다시 시도하세요.',
+      },
+      saved: (kind: string, lot: string): string => `${lot} ${kind} 기록을 등록했습니다.`,
+      cancelled: (kind: string, lot: string): string => `${lot} ${kind} 기록을 취소했습니다.`,
+    },
     done: {
       finalizedAt: '최종 마감 일시',
       finalizedBy: '최종 마감한 사람',
@@ -454,16 +601,12 @@ export const workOrderClose = {
       alsoClose: '마감도 함께 합니다.',
       summary: (method: string, lotCount: number, productionLots: string): string =>
         `${withTo(method)} 자재 LOT ${String(lotCount)}개를 생산 LOT ${productionLots} 에 잇습니다.`,
-      /** 앞 공정 반제품 방식 — 잇는 것이 자재 LOT 이 아니라 앞 공정 반제품 LOT 이다. */
-      summaryWip: (method: string, lotCount: number, productionLots: string): string =>
-        `${withTo(method)} 반제품 LOT ${String(lotCount)}개를 생산 LOT ${productionLots} 에 잇습니다.`,
-      mixedMethod: '정해진 순서',
       noProductionLots: '생산 LOT 이 없어 잇는 자재 LOT 이 없습니다.',
-      /** 생산 LOT 은 있는데 이을 LOT 이 하나도 없을 때(투입 스캔·기록이 모두 없음) — 「LOT 0개를 잇습니다」 대신. */
+      /** 생산 LOT 은 있는데 이을 LOT 이 하나도 없을 때 — 「LOT 0개를 잇습니다」 대신. */
       nothingToLink: (productionLots: string): string =>
         `생산 LOT ${productionLots} 에 이을 자재 LOT 이 없습니다.`,
-      noSource: (item: string): string => `${withTopic(item)} 기록이 없어 잇지 않습니다.`,
-      noInputScan: (item: string): string => `${withTopic(item)} 투입 스캔이 없어 잇지 않습니다.`,
+      semi: (item: string): string =>
+        `${withTopic(item)} 앞 공정 반제품이라 투입 스캔으로 잇습니다.`,
       previewUnavailable: '미리보기를 불러오지 못해 이을 LOT 수를 보일 수 없습니다.',
       cancel: '취소',
       confirm: '최종 마감',
@@ -476,6 +619,8 @@ export const workOrderClose = {
       ALREADY_FINALIZED: '이미 최종 마감된 작업지시입니다.',
       APPROVAL_IN_PROGRESS: '승인 대기 중인 실적 정정이 있습니다 — 승인·반려 뒤 최종 마감하세요.', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
       OPEN_SESSION_EXISTS: '열린 작업 세션이 있어 최종 마감할 수 없습니다.',
+      FINAL_CLOSE_BLOCKED:
+        '자재 수량이 실적과 맞지 않거나 투입 확인 안 된 자재 LOT 이 있어 최종 마감할 수 없습니다.',
       failed: '최종 마감하지 못했습니다. 다시 시도하세요.',
     },
   },
