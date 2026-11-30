@@ -6,6 +6,8 @@ import {
   toWorkOrderCloseFact,
   workOrderCloseDetailPath,
   workOrderCloseKeys,
+  type WorkOrderCloseAdjustment,
+  type WorkOrderCloseAdjustmentCreate,
   type WorkOrderCloseFact,
 } from './queries';
 
@@ -89,5 +91,62 @@ export const useWorkOrderFinalizeMutation = (
         matchedRelationCount: data.matchedRelationCount ?? null,
       });
     },
+  });
+};
+
+/** 기록 등록 대화의 칸 — 서버 필드 오류를 칸 아래에 붙인다. */
+const CLOSE_ADJUSTMENT_FIELDS = ['qty', 'reason', 'lotId', 'balanceId'] as const;
+
+export interface CloseAdjustmentMutationOptions {
+  workOrderId: number;
+  onSuccess: (data: WorkOrderCloseAdjustment) => void;
+}
+
+/**
+ * 소모 조정 기록 등록(피처 020 계약 §3). W/O 행 버전(If-Match)을 쓰지 않는 하위 기록이라 멱등 키만 싣는다 — W/O 잠금은
+ * 서버가 `FOR SHARE` 로 본다. 409 `STOCK_UNCONFIRMED` 뒤 `stockUnconfirmed: true` 로 다시 보내면 본문이 달라져 새 키가
+ * 선다(`until-applied` 는 같은 본문만 키를 잇는다). 성공하면 미리보기·기록·목록을 다시 읽는다.
+ */
+export const useCloseAdjustmentCreateMutation = (
+  options: CloseAdjustmentMutationOptions,
+): MasterWriteResult<WorkOrderCloseAdjustmentCreate> => {
+  const { client } = useApiClient();
+
+  return useMasterWrite<WorkOrderCloseAdjustmentCreate, WorkOrderCloseAdjustment>({
+    request: (body, headers) =>
+      client.POST('/production/work-orders/{workOrderId}/close-adjustments', {
+        params: {
+          path: { workOrderId: options.workOrderId },
+          header: { 'Idempotency-Key': headers['Idempotency-Key'] },
+        },
+        body,
+      }),
+    etagPath: null,
+    invalidateKeys: [workOrderCloseKeys.all],
+    knownFields: CLOSE_ADJUSTMENT_FIELDS,
+    keyLifetime: 'until-applied',
+    onSuccess: options.onSuccess,
+  });
+};
+
+/** 소모 조정 기록 취소 — 채움 차감이면 서버가 역전기한다. 본문 없음. */
+export const useCloseAdjustmentCancelMutation = (
+  options: CloseAdjustmentMutationOptions,
+): MasterWriteResult<{ adjustmentId: number }> => {
+  const { client } = useApiClient();
+
+  return useMasterWrite<{ adjustmentId: number }, WorkOrderCloseAdjustment>({
+    request: ({ adjustmentId }, headers) =>
+      client.POST('/production/work-orders/{workOrderId}/close-adjustments/{adjustmentId}:cancel', {
+        params: {
+          path: { workOrderId: options.workOrderId, adjustmentId },
+          header: { 'Idempotency-Key': headers['Idempotency-Key'] },
+        },
+      }),
+    etagPath: null,
+    invalidateKeys: [workOrderCloseKeys.all],
+    knownFields: [],
+    keyLifetime: 'until-applied',
+    onSuccess: options.onSuccess,
   });
 };

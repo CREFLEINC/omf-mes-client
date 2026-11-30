@@ -9,19 +9,33 @@ import { WorkOrderCloseCandidateScreen } from './candidate-screen';
 import { toWorkOrderCloseCandidateFilters } from './candidate-screen-model';
 import { canFilterByJudgment } from './filter-initialization';
 import {
+  autoFinalizeBlockedText,
   autoFinalizeText,
-  finalCloseLeadOf,
+  CONSUMPTION_MISMATCH_STATUS_FILTER,
+  fieldReturnAvailableOf,
+  fillQtyOf,
   finalizeErrorText,
+  judgementOf,
+  lotActionsOf,
+  lotsOfMaterial,
   NOT_FINALIZED_STATUS_FILTER,
+  notTargetTextOf,
+  scrapAvailableOf,
   toFinalCloseBlockers,
-  toFinalCloseNotices,
   toFinalCloseSummary,
+  toReconcileBlockerBanners,
 } from './final-close-model';
-import type { WorkOrderFinalClosePreview, WorkOrderFinalClosePreviewMaterial } from './queries';
+import type {
+  IssuedLotRow,
+  WorkOrderCloseAdjustment,
+  WorkOrderFinalClosePreview,
+  WorkOrderFinalClosePreviewMaterial,
+} from './queries';
 
 /*
- * 피처 017 W-02-05 최종 마감(screens/W-02-05 노트 · 시안 ①②③). 시험 이름 앞 ID 는 verification.md 의 것이다.
- * 값은 모두 합성값이다(공개 저장소).
+ * 피처 017 · 020 W-02-05 최종 마감(screens/W-02-05 노트 · 017 시안 ①②③ · 020 시안 ①②③). 시험 이름 앞 ID 는
+ * verification.md 의 것이다 — 017 것은 「017-」을 붙여 020 ID(US1~US7)와 가른다. 숫자는 020 시뮬레이터 S2(제품 P 실적
+ * 100, A 개당 2 · B 개당 1, A 출고 120 + 100, B 출고 60 + 30)와 같다. 값은 모두 합성값이다(공개 저장소).
  */
 const t = messages.workOrderClose;
 const f = t.finalClose;
@@ -32,22 +46,80 @@ const material = (
 ): WorkOrderFinalClosePreviewMaterial => ({
   itemId: 1,
   itemCode: 'SYN-A',
-  itemName: '합성 원자재 A',
+  itemName: '합성 자재 A',
+  uomId: 920001,
   uomCode: 'EA',
-  source: 'INPUT',
-  issueQty: 220,
-  inputQty: 200,
-  returnQty: 20,
-  usedQty: 200,
-  requiredQty: 200,
-  leftoverQty: 0,
-  shortageQty: 0,
-  uomConvertible: true,
-  noSource: false,
-  lotCount: 2,
-  unconvertibleLotNos: [],
+  expectedQty: 200,
+  issuedQty: 220,
+  returnedQty: 0,
+  scrappedQty: 0,
+  filledQty: 0,
+  actualQty: 220,
+  diffQty: 20,
+  judgement: 'SURPLUS',
   ...extra,
 });
+
+const materialB = (extra: Partial<WorkOrderFinalClosePreviewMaterial> = {}) =>
+  material({
+    itemId: 2,
+    itemCode: 'SYN-B',
+    itemName: '합성 자재 B',
+    expectedQty: 100,
+    issuedQty: 90,
+    actualQty: 90,
+    diffQty: -10,
+    judgement: 'SHORTAGE',
+    ...extra,
+  });
+
+/** 값 없는 칸은 키를 뺀다(서버 관례) — 합성 줄에서 칸을 지울 때 쓴다. */
+const without = <T extends object, K extends keyof T>(value: T, ...keys: K[]): T => {
+  const copy = { ...value };
+  for (const key of keys) delete copy[key];
+  return copy;
+};
+
+const lot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
+  lotId: 31,
+  lotNo: 'SYN-A-LOT1',
+  itemId: 1,
+  itemCode: 'SYN-A',
+  itemName: '합성 자재 A',
+  uomId: 920001,
+  uomCode: 'EA',
+  issuedQty: 120,
+  fieldReturnQty: 0,
+  warehouseReturnQty: 0,
+  returnedQty: 0,
+  scrappedQty: 0,
+  filledQty: 0,
+  remainingQty: 120,
+  inputState: 'NONE',
+  inputRequired: false,
+  lastIssuedAt: '2026-11-30T08:00:00+07:00',
+  ...extra,
+});
+
+const lotsS2 = (): IssuedLotRow[] => [
+  lot(),
+  lot({
+    lotId: 32,
+    lotNo: 'SYN-A-LOT2',
+    issuedQty: 100,
+    remainingQty: 100,
+    lastIssuedAt: '2026-11-30T09:00:00+07:00',
+  }),
+  lot({ lotId: 41, lotNo: 'SYN-B-LOT1', itemId: 2, issuedQty: 60, remainingQty: 60 }),
+  lot({
+    lotId: 42,
+    lotNo: 'SYN-B-LOT2',
+    itemId: 2,
+    issuedQty: 30,
+    remainingQty: 30,
+    lastIssuedAt: '2026-11-30T09:30:00+07:00',
+  }),
+];
 
 const previewOf = (
   extra: Partial<WorkOrderFinalClosePreview> = {},
@@ -57,70 +129,49 @@ const previewOf = (
   finalized: false,
   openSessionCount: 0,
   pendingCorrectionCount: 0,
-  autoFinalizeOn: '2026-11-30',
-  materialInputScan: true,
+  autoFinalizeOn: '2026-12-03',
+  materialInputScan: false,
+  reconcileTarget: true,
+  trackingSystem: false,
+  blockers: ['CONSUMPTION_MISMATCH'],
   productionLots: [
-    { lotId: 11, lotNo: 'SYN-P1', producedQty: 100 },
-    { lotId: 12, lotNo: 'SYN-P2', producedQty: 100 },
+    { lotId: 11, lotNo: 'SYN-P1', producedQty: 50 },
+    { lotId: 12, lotNo: 'SYN-P2', producedQty: 50 },
   ],
-  materials: [
-    material(),
-    material({
-      itemId: 2,
-      itemCode: 'SYN-B',
-      itemName: '합성 원자재 B',
-      issueQty: 50,
-      inputQty: 30,
-      returnQty: 0,
-      usedQty: 30,
-      requiredQty: 40,
-      leftoverQty: 20,
-      shortageQty: 10,
-      lotCount: 1,
-    }),
-    material({
-      itemId: 3,
-      itemCode: 'SYN-C',
-      itemName: '합성 원자재 C',
-      issueQty: 0,
-      inputQty: 0,
-      returnQty: 0,
-      usedQty: 0,
-      requiredQty: 10,
-      noSource: true,
-      lotCount: 0,
-    }),
-    material({
-      itemId: 4,
-      itemCode: 'SYN-D',
-      itemName: '합성 포장재 D',
-      issueQty: 4,
-      inputQty: 4,
-      returnQty: 0,
-      usedQty: 4,
-      requiredQty: null,
-      uomConvertible: false,
-      lotCount: 1,
-    }),
-    material({
-      itemId: 5,
-      itemCode: 'SYN-E',
-      itemName: '합성 원자재 E',
-      issueQty: 6,
-      inputQty: 6,
-      returnQty: 0,
-      usedQty: 6,
-      requiredQty: 6,
-      uomConvertible: false,
-      lotCount: 1,
-      unconvertibleLotNos: ['SYN-E-LOT9'],
-    }),
-  ],
+  materials: [material(), materialB()],
+  lots: lotsS2(),
   ...extra,
 });
 
-describe('최종 마감 — 순수 판정', () => {
-  it('US4-5 「최종 마감 전」은 합성 보기 — statusCode=CLOSED · finalized=false 로 묻고 판정으로 거르지 않는다', () => {
+/** 맞춘 뒤(S3) — 모든 품목 일치, 막힘 없음. */
+const matchedPreview = (): WorkOrderFinalClosePreview =>
+  previewOf({
+    blockers: [],
+    materials: [
+      material({ returnedQty: 15, scrappedQty: 5, actualQty: 200, diffQty: 0, judgement: 'MATCH' }),
+      materialB({ filledQty: 10, actualQty: 100, diffQty: 0, judgement: 'MATCH' }),
+    ],
+  });
+
+const record = (extra: Partial<WorkOrderCloseAdjustment> = {}): WorkOrderCloseAdjustment => ({
+  adjustmentId: 7001,
+  workOrderId: 801,
+  kind: 'SCRAP',
+  itemId: 1,
+  itemCode: 'SYN-A',
+  itemName: '합성 자재 A',
+  lotId: 32,
+  lotNo: 'SYN-A-LOT2',
+  qty: 5,
+  uomCode: 'EA',
+  reason: '공정 중 오염',
+  createdAt: '2026-11-30T16:10:00+07:00',
+  createdByName: '합성 관리자',
+  ...extra,
+});
+
+describe('소모 대조 — 순수 판정', () => {
+  it('017-US4-5 「최종 마감 전」은 합성 보기 — statusCode=CLOSED · finalized=false 로 묻고 판정으로 거르지 않는다', () => {
     const filters = toWorkOrderCloseCandidateFilters({
       initializationKind: 'READY',
       appliedFilters: {
@@ -135,128 +186,142 @@ describe('최종 마감 — 순수 판정', () => {
     });
     expect(filters.statusCode).toBe('CLOSED');
     expect(filters.finalized).toBe(false);
+    expect(filters.consumptionMismatch).toBeUndefined();
     expect(filters.completionJudgmentCode).toBeNull();
     expect(canFilterByJudgment(NOT_FINALIZED_STATUS_FILTER)).toBe(false);
   });
 
-  it('US4-3 US4-4 안내 넷 — 반납하지 않은 자재 · 스캔 부족 · 기록 없음 · 환산 불가(두 경우 문구를 나눈다)', () => {
-    const notices = toFinalCloseNotices(previewOf().materials);
-    expect(notices.map((notice) => [notice.kind, notice.itemCode])).toEqual([
-      ['leftover', 'SYN-B'],
-      ['shortage', 'SYN-B'],
-      ['noSource', 'SYN-C'],
-      ['requiredUnconvertible', 'SYN-D'],
-      ['lotUnconvertible', 'SYN-E'],
-    ]);
-    expect(notices[0]?.detail).toBe(
-      'SYN-B 20 EA — 남은 자재가 있으면 최종 마감 전에 반납 입고하세요.',
-    );
-    expect(notices[1]?.detail).toBe('SYN-B 모자란 양 10 EA');
-    expect(notices[3]?.detail).toBe(
-      'SYN-D — 소요량 단위를 재고 단위로 바꿀 수 없어 소요량을 비웁니다.',
-    );
-    expect(notices[4]?.detail).toBe(
-      'SYN-E — 투입 단위를 재고 단위로 바꿀 수 없어 SYN-E-LOT9 은 잇지 않습니다.',
-    );
-  });
-
-  it('US6-1 스캔 미사용 공정(출고)은 스캔 부족을 말하지 않는다', () => {
-    const notices = toFinalCloseNotices([
-      material({ source: 'ISSUE', inputQty: null, shortageQty: 5 }),
-    ]);
-    expect(notices).toEqual([]);
-  });
-
-  it('US6-3 F3 앞 공정 반제품 줄 — requiredQty=null · uomConvertible=true 는 환산 불가가 아니다', () => {
-    const wip = material({
-      source: 'WIP_CHAIN',
-      inputQty: null,
-      issueQty: 0,
-      usedQty: 150,
-      requiredQty: null,
-      uomConvertible: true,
+  it('US5-3 「최종 마감 대기 · 소모 불일치」 — CLOSED · finalized=false · consumptionMismatch=true, 판정으로 거르지 않는다', () => {
+    const filters = toWorkOrderCloseCandidateFilters({
+      initializationKind: 'READY',
+      appliedFilters: {
+        productionOrderId: '',
+        plannedStartFrom: '',
+        plannedStartTo: '',
+        statusCode: CONSUMPTION_MISMATCH_STATUS_FILTER,
+        judgmentCode: 'UNDER',
+      },
+      page: 1,
+      selectedWorkOrderId: null,
     });
-    expect(toFinalCloseNotices([wip])).toEqual([]);
-    expect(
-      toFinalCloseNotices([{ ...wip, uomConvertible: false }]).map((notice) => notice.kind),
-    ).toEqual(['requiredUnconvertible']);
-  });
-
-  it('US4-4 O7 기록 없는 품목은 「투입·출고 기록 없음」만 — 모자란 양 안내를 함께 내지 않는다', () => {
-    const notices = toFinalCloseNotices([
-      material({ noSource: true, issueQty: 0, inputQty: 0, usedQty: 0, shortageQty: 100 }),
-    ]);
-    expect(notices.map((notice) => notice.kind)).toEqual(['noSource']);
-  });
-
-  it('US4-3 O3 구역 첫 줄·확인 대화 본문은 매칭 방식대로, 섞였거나 모르면 방식 중립', () => {
-    expect(finalCloseLeadOf([material()])).toBe(f.leadBy.INPUT);
-    expect(finalCloseLeadOf([material({ source: 'ISSUE', inputQty: null })])).toBe(f.leadBy.ISSUE);
-    expect(finalCloseLeadOf([material({ source: 'WIP_CHAIN', inputQty: null })])).toBe(
-      f.leadBy.WIP_CHAIN,
-    );
-    expect(f.leadBy.ISSUE).toContain('출고 기록으로');
-    expect(f.leadBy.WIP_CHAIN).not.toContain('투입 기록');
-    expect(finalCloseLeadOf([material(), material({ itemId: 9, source: 'ISSUE' })])).toBe(f.lead);
-    expect(finalCloseLeadOf(null)).toBe(f.lead);
-    expect(f.lead).not.toContain('투입 기록');
-  });
-
-  it('US4-4 T059 출고는 있는데 투입 스캔이 0 인 자재 — 「투입 스캔 없음」, 모자란 양은 내지 않고 반납하지 않은 자재는 남긴다', () => {
-    const zero = material({
-      itemCode: 'SYN-F',
-      issueQty: 50,
-      inputQty: 0,
-      returnQty: 0,
-      usedQty: 0,
-      requiredQty: 40,
-      leftoverQty: 50,
-      shortageQty: 40,
-      lotCount: 0,
+    expect(filters).toMatchObject({
+      statusCode: 'CLOSED',
+      finalized: false,
+      consumptionMismatch: true,
+      completionJudgmentCode: null,
     });
-    const notices = toFinalCloseNotices([zero]);
-    expect(notices.map((notice) => notice.kind)).toEqual(['noInputScan', 'leftover']);
-    expect(notices[0]?.title).toBe('투입 스캔 없음');
-    expect(notices[0]?.detail).toBe(
-      'SYN-F — 출고는 있는데 투입 스캔이 없어 이 자재는 생산 LOT 에 잇지 않습니다.',
+    expect(canFilterByJudgment(CONSUMPTION_MISMATCH_STATUS_FILTER)).toBe(false);
+  });
+
+  it('US1-1 US1-2 US1-3 차이 칩 — 일치 · 남음 n · 모자람 n · 환산 불가 · 반제품', () => {
+    expect(judgementOf(material({ diffQty: 0, judgement: 'MATCH' }))).toEqual({
+      text: '일치',
+      tone: 'success',
+    });
+    expect(judgementOf(material())).toEqual({ text: '남음 20', tone: 'warning' });
+    expect(judgementOf(materialB())).toEqual({ text: '모자람 10', tone: 'error' });
+    expect(
+      judgementOf(material({ expectedQty: null, diffQty: null, judgement: 'UOM_UNCONVERTIBLE' })),
+    ).toEqual({ text: '환산 불가', tone: 'error' });
+    expect(judgementOf(material({ judgement: 'NOT_RECONCILED' })).text).toBe(
+      f.judgements.NOT_RECONCILED,
     );
-    /* 기록 없음 · 스캔 미사용(출고 방식) · 투입이 조금이라도 있으면 해당하지 않는다. */
-    expect(
-      toFinalCloseNotices([{ ...zero, noSource: true, issueQty: 0 }]).map((n) => n.kind),
-    ).toEqual(['noSource', 'leftover']);
-    expect(
-      toFinalCloseNotices([{ ...zero, source: 'ISSUE', inputQty: null }]).map((n) => n.kind),
-    ).toEqual(['leftover']);
-    expect(toFinalCloseNotices([{ ...zero, inputQty: 10 }]).map((n) => n.kind)).toEqual([
-      'leftover',
-      'shortage',
+  });
+
+  it('US2-1 LOT 표는 나중에 나간 LOT 이 위, 출고 없는 채움 LOT 은 맨 위', () => {
+    const rows = [
+      ...lotsS2(),
+      without(
+        lot({ lotId: 51, lotNo: 'SYN-A-LOT9', issuedQty: 0, inputState: 'FILLED' }),
+        'lastIssuedAt',
+      ),
+    ];
+    expect(lotsOfMaterial(rows, 1).map((row) => row.lotNo)).toEqual([
+      'SYN-A-LOT9',
+      'SYN-A-LOT2',
+      'SYN-A-LOT1',
     ]);
   });
 
-  it('US4-4 T059 확인 대화 요약 — 투입 스캔 없는 자재는 「{자재}는 투입 스캔이 없어 잇지 않습니다.」', () => {
-    const lines = toFinalCloseSummary(
+  it('정한 것 ① 줄마다 맞는 단추 — 남는 품목 LOT 은 반납·폐기, 모자라는 품목은 채움만, 맞는 품목은 없음', () => {
+    const [a1] = lotsS2();
+    expect(lotActionsOf(a1!, material())).toEqual(['FIELD_RETURN', 'SCRAP']);
+    expect(lotActionsOf(lot({ itemId: 2 }), materialB())).toEqual([]);
+    expect(lotActionsOf(a1!, material({ judgement: 'MATCH', diffQty: 0 }))).toEqual([]);
+    expect(lotActionsOf(lot({ remainingQty: 0 }), material())).toEqual([]);
+    expect(fillQtyOf(materialB())).toBe(10);
+    expect(fillQtyOf(material())).toBeNull();
+  });
+
+  it('US6-5 투입 확인 안 된 LOT — 「투입 확인」이 먼저, 쓰지 않았을 수 있어 반납·폐기도 함께', () => {
+    const unconfirmed = lot({ inputRequired: true, inputState: 'NONE', remainingQty: 80 });
+    expect(lotActionsOf(unconfirmed, material({ judgement: 'MATCH', diffQty: 0 }))).toEqual([
+      'INPUT_CONFIRM',
+      'FIELD_RETURN',
+      'SCRAP',
+    ]);
+    /* US6-8 채움 LOT · 관리자 확인 LOT 은 투입 확인 대상이 아니다. */
+    expect(
+      lotActionsOf(
+        lot({ inputRequired: true, inputState: 'FILLED' }),
+        material({ judgement: 'MATCH' }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('US2-5 I-1 가능 양 — 현장 반납 = 출고 − 현장 반납 − 폐기, 폐기 = 남은 양', () => {
+    const a2 = lot({
+      issuedQty: 100,
+      fieldReturnQty: 0,
+      warehouseReturnQty: 15,
+      returnedQty: 15,
+      scrappedQty: 0,
+      remainingQty: 85,
+    });
+    expect(fieldReturnAvailableOf(a2)).toBe(100);
+    expect(scrapAvailableOf(a2)).toBe(85);
+  });
+
+  it('US1-2 US6-5 막힘 — 소모 불일치(환산 불가 품목 줄 포함) · 투입 확인 안 된 LOT 번호', () => {
+    const banners = toReconcileBlockerBanners(
       previewOf({
+        blockers: ['CONSUMPTION_MISMATCH', 'INPUT_UNCONFIRMED'],
         materials: [
           material(),
-          material({ itemId: 6, itemCode: 'SYN-F', inputQty: 0, lotCount: 0 }),
+          material({
+            itemId: 4,
+            itemCode: 'SYN-D',
+            expectedQty: null,
+            diffQty: null,
+            judgement: 'UOM_UNCONVERTIBLE',
+          }),
         ],
+        lots: [lot({ lotNo: 'SYN-A-LOT2', inputRequired: true, inputState: 'NONE' })],
       }),
     );
-    expect(lines).toContain('SYN-F는 투입 스캔이 없어 잇지 않습니다.');
-  });
-
-  it('T059 이을 LOT 이 하나도 없으면 「LOT 0개」 대신 「이을 자재 LOT 이 없습니다」', () => {
-    const lines = toFinalCloseSummary(
-      previewOf({
-        materials: [material({ itemId: 6, itemCode: 'SYN-F', inputQty: 0, lotCount: 0 })],
-      }),
+    expect(banners.map((banner) => banner.title)).toEqual([
+      '자재 수량이 실적과 맞지 않습니다',
+      '투입 확인 안 된 자재 LOT 이 있습니다',
+    ]);
+    expect(banners[0]?.lines[1]).toBe(
+      'SYN-D — BOM 단위를 재고 단위로 바꿀 수 없습니다. 품목 단위 환산을 등록한 뒤 최종 마감하세요.',
     );
-    expect(lines[0]).toMatch(/^생산 LOT .+ 에 이을 자재 LOT 이 없습니다\.$/);
-    expect(lines.join(' ')).not.toContain('0개');
-    expect(lines).toContain('SYN-F는 투입 스캔이 없어 잇지 않습니다.');
+    expect(banners[1]?.lines[0]).toBe(
+      '쓰지 않았으면 반납·폐기하고, 썼으면 투입 확인하세요. (SYN-A-LOT2)',
+    );
   });
 
-  it('US4-2 막힘은 승인 대기 정정 · 열린 세션 두 가지만', () => {
+  it('FR-017 FR-017a 대조 대상이 아니면 막지 않고 까닭 한 줄 — 020 전 배포 · 연동', () => {
+    const legacy = previewOf({ reconcileTarget: false, blockers: ['CONSUMPTION_MISMATCH'] });
+    expect(toReconcileBlockerBanners(legacy)).toEqual([]);
+    expect(notTargetTextOf(legacy)).toBe(f.notTarget.legacy);
+    expect(notTargetTextOf(previewOf({ reconcileTarget: false, trackingSystem: true }))).toBe(
+      f.notTarget.tracking,
+    );
+    expect(notTargetTextOf(previewOf())).toBeNull();
+  });
+
+  it('017-US4-2 017 막힘(승인 대기 정정 · 열린 세션)은 그대로', () => {
     expect(toFinalCloseBlockers(previewOf())).toEqual([]);
     expect(
       toFinalCloseBlockers(previewOf({ pendingCorrectionCount: 1, openSessionCount: 2 })),
@@ -266,30 +331,55 @@ describe('최종 마감 — 순수 판정', () => {
     ]);
   });
 
-  it('US4-3 확인 대화 요약 — 방식 순서로 자재 LOT 수를 생산 LOT 에 잇고, 기록 없는 품목을 따로 말한다', () => {
-    expect(toFinalCloseSummary(previewOf())).toEqual([
-      '투입 스캔 순서로 자재 LOT 5개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.',
-      'SYN-C는 기록이 없어 잇지 않습니다.',
+  it('US6-9 확인 대화 요약 — 대조표 LOT 줄 수(채움 LOT 포함)를 잇고, 반제품 품목은 따로 말한다', () => {
+    expect(toFinalCloseSummary(matchedPreview())).toEqual([
+      '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.',
+    ]);
+    /* 020 검증 O2 — 출고 없는 채움 LOT(남은 양 0)도 LOT 표의 한 줄이라 센다. */
+    const filled = matchedPreview();
+    expect(
+      toFinalCloseSummary({
+        ...filled,
+        lots: [
+          ...filled.lots,
+          without(
+            lot({
+              lotId: 43,
+              lotNo: 'SYN-B-LOT9',
+              itemId: 2,
+              issuedQty: 0,
+              filledQty: 10,
+              remainingQty: 0,
+            }),
+            'lastIssuedAt',
+          ),
+        ],
+      }),
+    ).toEqual(['출고 순서로 자재 LOT 5개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.']);
+    const lines = toFinalCloseSummary(
+      previewOf({
+        materials: [material({ itemId: 9, itemCode: 'SYN-S', judgement: 'NOT_RECONCILED' })],
+        lots: [],
+      }),
+    );
+    expect(lines).toEqual([
+      '생산 LOT SYN-P1·SYN-P2 에 이을 자재 LOT 이 없습니다.',
+      'SYN-S는 앞 공정 반제품이라 투입 스캔으로 잇습니다.',
     ]);
   });
 
-  it('US6-3 확인 대화 요약 — 앞 공정 반제품 방식이면 「반제품 LOT」을 잇는다', () => {
-    const [first] = toFinalCloseSummary(
-      previewOf({ materials: [material({ source: 'WIP_CHAIN', inputQty: null, lotCount: 2 })] }),
-    );
-    expect(first).toBe('앞 공정 반제품으로 반제품 LOT 2개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.');
-    expect(first).not.toContain('자재 LOT');
-  });
-
-  it('US5-1 자동 최종 마감 한 줄 — 11-27 POP 마감 + 2일 → 11-30', () => {
+  it('017-US5-1 US5-1 자동 최종 마감 한 줄 — 평소 날짜, 막혔으면 「건너뜁니다」', () => {
     expect(autoFinalizeText('2026-11-27T17:40:00+07:00', '2026-11-30')).toBe(
       'POP 마감 뒤 2일(공장 설정)이 지나면 11-30 에 자동으로 최종 마감됩니다.',
     );
     expect(autoFinalizeText(null, '2026-11-30')).toBe('11-30 에 자동으로 최종 마감됩니다.');
     expect(autoFinalizeText('2026-11-27T17:40:00+07:00', null)).toBeNull();
+    expect(autoFinalizeBlockedText('2026-12-03')).toBe(
+      '소모가 맞지 않으면 12-03 자동 최종 마감도 이 작업지시를 건너뜁니다.',
+    );
   });
 
-  it('US4-2 409 문구는 서버 것을 그대로, 없으면 코드별 문구', () => {
+  it('017-US4-2 US1-2 409 문구는 서버 것을 그대로, 없으면 코드별 문구(FINAL_CLOSE_BLOCKED 포함)', () => {
     expect(
       finalizeErrorText({
         kind: 'http',
@@ -300,6 +390,9 @@ describe('최종 마감 — 순수 판정', () => {
     ).toBe('서버 문구');
     expect(finalizeErrorText({ kind: 'http', status: 409, code: 'ALREADY_FINALIZED' })).toBe(
       f.errors.ALREADY_FINALIZED,
+    );
+    expect(finalizeErrorText({ kind: 'http', status: 409, code: 'FINAL_CLOSE_BLOCKED' })).toBe(
+      f.errors.FINAL_CLOSE_BLOCKED,
     );
   });
 });
@@ -314,6 +407,13 @@ interface Api {
   setFinalizeMode: (mode: FinalizeMode) => void;
   setPreview: (preview: WorkOrderFinalClosePreview) => void;
   setHasOpenSession: (value: boolean) => void;
+  adjustmentPosts: { key: string | null; ifMatch: string | null; body: Record<string, unknown> }[];
+  cancelPosts: string[];
+  setRecords: (value: WorkOrderCloseAdjustment[]) => void;
+  /** 채움 재고: 그 LOT 의 잔액 행. 비면 재고 없음 → 409 STOCK_UNCONFIRMED. */
+  setBalances: (value: { id: number; warehouseId: number; available: number }[]) => void;
+  /** 다음 등록 응답을 이 거절로. */
+  setAdjustReject: (value: { status: number; body: unknown } | null) => void;
 }
 
 const makeApi = (): Api => {
@@ -323,6 +423,11 @@ const makeApi = (): Api => {
   let finalizeMode: FinalizeMode = 'success';
   let preview = previewOf();
   let hasOpenSession = false;
+  const adjustmentPosts: Api['adjustmentPosts'] = [];
+  const cancelPosts: string[] = [];
+  let records: WorkOrderCloseAdjustment[] = [];
+  let balances: { id: number; warehouseId: number; available: number }[] = [];
+  let adjustReject: { status: number; body: unknown } | null = null;
 
   const workOrder = (id: number, statusCode: string) => ({
     workOrderId: id,
@@ -377,11 +482,112 @@ const makeApi = (): Api => {
       return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
     if (path === '/production/work-orders') {
       const closed = url.searchParams.get('statusCode') === 'CLOSED';
+      const mismatch = url.searchParams.get('consumptionMismatch') === 'true';
       return jsonResponse({
-        items: [closed ? workOrder(801, 'CLOSED') : workOrder(701, 'IN_PROGRESS')],
-        page: { page: 1, size: 50, total: 1 },
+        items: mismatch
+          ? [
+              { ...workOrder(801, 'CLOSED'), consumptionBlockCode: 'CONSUMPTION_MISMATCH' },
+              {
+                ...workOrder(802, 'CLOSED'),
+                workOrderNo: 'SYN-WO-802',
+                consumptionBlockCode: 'INPUT_UNCONFIRMED',
+              },
+            ]
+          : [closed ? workOrder(801, 'CLOSED') : workOrder(701, 'IN_PROGRESS')],
+        page: { page: 1, size: 50, total: mismatch ? 2 : 1 },
       });
     }
+    if (/\/close-adjustments\/\d+:cancel$/.test(path) && request.method === 'POST') {
+      const id = Number(/close-adjustments\/(\d+):cancel$/.exec(path)?.[1]);
+      cancelPosts.push(String(id));
+      records = records.map((item) =>
+        item.adjustmentId === id
+          ? { ...item, cancelledAt: '2026-11-30T16:20:00+07:00', cancelledByName: '합성 관리자' }
+          : item,
+      );
+      return jsonResponse(records.find((item) => item.adjustmentId === id));
+    }
+    if (/\/close-adjustments$/.test(path)) {
+      if (request.method === 'GET') return jsonResponse({ items: records });
+      const body = (await request.clone().json()) as Record<string, unknown>;
+      adjustmentPosts.push({
+        key: request.headers.get('Idempotency-Key'),
+        ifMatch: request.headers.get('If-Match'),
+        body,
+      });
+      if (adjustReject !== null) {
+        const reject = adjustReject;
+        adjustReject = null;
+        return jsonResponse(reject.body, { status: reject.status });
+      }
+      if (body.kind === 'FILL' && balances.length === 0 && body.stockUnconfirmed !== true)
+        return jsonResponse(
+          {
+            code: 'STOCK_UNCONFIRMED',
+            message: '재고가 확인되지 않습니다(서버)',
+            meta: { availableQty: 0 },
+          },
+          { status: 409 },
+        );
+      const created = without(
+        record({
+          adjustmentId: 7100 + adjustmentPosts.length,
+          kind: body.kind as WorkOrderCloseAdjustment['kind'],
+          lotId: Number(body.lotId),
+          lotNo: body.kind === 'FILL' ? 'SYN-B-LOT9' : 'SYN-A-LOT2',
+          ...(typeof body.qty === 'number' ? { qty: body.qty } : {}),
+          ...(typeof body.reason === 'string' ? { reason: body.reason } : {}),
+          ...(body.kind === 'FILL' ? { stockPosted: body.stockUnconfirmed !== true } : {}),
+        }),
+        ...(typeof body.qty === 'number' ? [] : (['qty'] as const)),
+        ...(typeof body.reason === 'string' ? [] : (['reason'] as const)),
+      );
+      records = [...records, created];
+      return jsonResponse(created, { status: 201 });
+    }
+    if (path === '/trace/lots' && url.searchParams.has('lotNo')) {
+      const lotNo = url.searchParams.get('lotNo');
+      return jsonResponse({
+        items:
+          lotNo === 'SYN-B-LOT9'
+            ? [{ lotId: 49, lotNo: 'SYN-B-LOT9', itemId: 2, lotTypeCode: 'MATERIAL' }]
+            : [],
+        page: { page: 1, size: 2, total: lotNo === 'SYN-B-LOT9' ? 1 : 0 },
+      });
+    }
+    if (path === '/inventory/balances')
+      return jsonResponse({
+        summary: {
+          itemCount: 1,
+          lotCount: 1,
+          onHandQty: 0,
+          availableQty: 0,
+          blockedQty: 0,
+          asOf: '',
+        },
+        items: balances.map((balance) => ({
+          groupBy: 'LOCATION',
+          inventoryBalanceId: balance.id,
+          warehouseId: balance.warehouseId,
+          itemId: 2,
+          lotId: 49,
+          ownershipTypeCode: 'OWN',
+          onHandQty: balance.available,
+          reservedQty: 0,
+          pickedQty: 0,
+          blockedQty: 0,
+          uomId: 920001,
+        })),
+        page: { page: 1, size: 50, total: balances.length },
+      });
+    if (path === '/mdm/warehouses')
+      return jsonResponse({
+        items: [
+          { warehouseId: 61, warehouseName: '합성 생산창고' },
+          { warehouseId: 62, warehouseName: '합성 자재창고' },
+        ],
+        page: { page: 1, size: 200, total: 2 },
+      });
     if (request.method === 'POST' && path.endsWith(':finalize')) {
       finalizeRequests.push({
         etag: request.headers.get('If-Match'),
@@ -510,6 +716,11 @@ const makeApi = (): Api => {
     setFinalizeMode: (mode) => (finalizeMode = mode),
     setPreview: (value) => (preview = value),
     setHasOpenSession: (value) => (hasOpenSession = value),
+    adjustmentPosts,
+    cancelPosts,
+    setRecords: (value) => (records = value),
+    setBalances: (value) => (balances = value),
+    setAdjustReject: (value) => (adjustReject = value),
   };
 };
 
@@ -526,14 +737,14 @@ const openNotFinalized = async (user: ReturnType<typeof userEvent.setup>) => {
   return screen.findByRole('region', { name: f.pane });
 };
 
-describe('W-02-05 최종 마감 화면', () => {
-  it('US4-5 「최종 마감 전」 선택지는 「마감」 바로 아래, 조회는 CLOSED + finalized=false, 목록 제목·칩', async () => {
+const render = (api: Api, session = withFinal) =>
+  renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch, session });
+
+describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
+  it('017-US4-5 「최종 마감 전」 선택지는 「마감」 바로 아래, 조회는 CLOSED + finalized=false, 목록 제목·칩', async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
-      fetch: api.fetch,
-      session: withFinal,
-    });
+    render(api);
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
     await user.click(screen.getByRole('combobox', { name: t.filter.status }));
     /* 선택지 글 앞에 고른 표시 아이콘 이름(check)이 붙는다 — 이름만 견준다. */
@@ -541,65 +752,34 @@ describe('W-02-05 최종 마감 화면', () => {
       (option.textContent ?? '').replace(/^check/, ''),
     );
     expect(options.indexOf(f.chips.notFinalized)).toBe(options.indexOf('마감') + 1);
+    expect(options.indexOf(t.filter.consumptionMismatch)).toBe(options.indexOf('마감') + 2);
     await user.click(screen.getByRole('option', { name: f.chips.notFinalized }));
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await waitFor(() => {
       const last = api.urls.filter((url) => url.pathname === '/production/work-orders').at(-1);
       expect(last?.searchParams.get('statusCode')).toBe('CLOSED');
       expect(last?.searchParams.get('finalized')).toBe('false');
+      expect(last?.searchParams.has('consumptionMismatch')).toBe(false);
       expect(last?.searchParams.has('completionJudgmentCode')).toBe(false);
     });
     const list = await screen.findByRole('region', { name: t.notFinalizedCandidateList.pane });
     expect(await within(list).findByText(t.candidateList.finalizeChips.notFinalized)).toBeVisible();
   });
 
-  it('US4-3 US4-4 최종 마감 구역 — 표 8칸 · 스캔 안 함 · 환산 불가 칩 · 안내 요약과 품목별 줄 · 자동 날짜', async () => {
+  it('017-US4-3 확인 대화 → :finalize(If-Match · Idempotency-Key) → 「최종 마감됨」 · 실적 「정정」 단추 없음', async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
-      fetch: api.fetch,
-      session: withFinal,
-    });
-    const pane = await openNotFinalized(user);
-    expect(await within(pane).findByText('SYN-A')).toBeVisible();
-    for (const column of Object.values(f.columns))
-      expect(within(pane).getByRole('columnheader', { name: column })).toBeInTheDocument();
-    expect(within(within(pane).getByRole('table')).getByText(f.values.unconvertible)).toBeVisible();
-    expect(
-      within(pane).getByText(
-        '안내 5건이 있습니다 — 반납하지 않은 자재가 있을 수 있습니다 SYN-B 외 4건.',
-      ),
-    ).toBeInTheDocument();
-    expect(within(pane).getByText(/SYN-D — 소요량 단위를 재고 단위로/)).toBeInTheDocument();
-    expect(
-      within(pane).getByText(/SYN-E — 투입 단위를 재고 단위로 바꿀 수 없어 SYN-E-LOT9/),
-    ).toBeInTheDocument();
-    expect(
-      within(pane).getByText(
-        'POP 마감 뒤 2일(공장 설정)이 지나면 11-30 에 자동으로 최종 마감됩니다.',
-      ),
-    ).toBeVisible();
-    /* 안내가 있어도 막지 않는다(FR-009). */
-    expect(within(pane).getByRole('button', { name: f.action })).toBeEnabled();
-  });
-
-  it('US4-3 확인 대화 → :finalize(If-Match · Idempotency-Key) → 「최종 마감됨」 · 실적 「정정」 단추 없음(FR-012)', async () => {
-    const user = userEvent.setup();
-    const api = makeApi();
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
-      fetch: api.fetch,
-      session: withFinal,
-    });
+    api.setPreview(matchedPreview());
+    render(api);
     const pane = await openNotFinalized(user);
     expect(await screen.findByRole('button', { name: t.correction.actions.correct })).toBeVisible();
     await user.click(await within(pane).findByRole('button', { name: f.action }));
     const dialog = await screen.findByRole('dialog', { name: 'SYN-WO-801을 최종 마감할까요?' });
-    /* 합성 미리보기는 기록 있는 품목이 모두 투입 스캔 — 본문도 「투입 기록으로」(O3). */
-    expect(within(dialog).getByText(f.leadBy.INPUT)).toBeVisible();
+    expect(within(dialog).getByText(f.lead)).toBeVisible();
     expect(within(dialog).queryByText(f.dialog.alsoClose)).not.toBeInTheDocument();
     expect(
       await within(dialog).findByText(
-        '투입 스캔 순서로 자재 LOT 5개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.',
+        '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.',
       ),
     ).toBeVisible();
     await user.click(within(dialog).getByRole('button', { name: f.dialog.confirm }));
@@ -617,14 +797,12 @@ describe('W-02-05 최종 마감 화면', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('US4-2 409 승인 대기 정정 — 서버 문구를 구역 위 오류 줄로 보이고 미리보기를 다시 읽는다', async () => {
+  it('017-US4-2 409 승인 대기 정정 — 서버 문구를 구역 위 오류 줄로 보이고 미리보기를 다시 읽는다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
+    api.setPreview(matchedPreview());
     api.setFinalizeMode('approval');
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
-      fetch: api.fetch,
-      session: withFinal,
-    });
+    render(api);
     const pane = await openNotFinalized(user);
     const previewReads = () =>
       api.urls.filter((url) => url.pathname.endsWith('/final-close-preview')).length;
@@ -641,14 +819,11 @@ describe('W-02-05 최종 마감 화면', () => {
     await waitFor(() => expect(previewReads()).toBeGreaterThan(before));
   });
 
-  it('US4-2 미리보기 막힘(승인 대기 정정) — 빨간 줄과 단추 막힘', async () => {
+  it('017-US4-2 미리보기 막힘(승인 대기 정정) — 빨간 줄과 단추 막힘', async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    api.setPreview(previewOf({ pendingCorrectionCount: 1 }));
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
-      fetch: api.fetch,
-      session: withFinal,
-    });
+    api.setPreview({ ...matchedPreview(), pendingCorrectionCount: 1 });
+    render(api);
     const pane = await openNotFinalized(user);
     expect(
       await within(pane).findByText(
@@ -658,33 +833,11 @@ describe('W-02-05 최종 마감 화면', () => {
     expect(within(pane).getByRole('button', { name: f.action })).toBeDisabled();
   });
 
-  it('US4-6 W-02-05-FINAL 이 없으면 표·안내는 보이고 단추 대신 권한 안내, 「마감하고 최종 마감」도 없다', async () => {
+  it('017-US4-1 마감 전 상세 「마감하고 최종 마감」 — 대화 첫 줄 「마감도 함께 합니다.」, :finalize 하나', async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
-      fetch: api.fetch,
-      session: withoutFinal,
-    });
-    await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
-    await screen.findByRole('button', { name: t.confirm.confirm });
-    expect(screen.queryByRole('button', { name: f.closeAndFinalize })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('combobox', { name: t.filter.status }));
-    await user.click(await screen.findByRole('option', { name: f.chips.notFinalized }));
-    await user.click(screen.getByRole('button', { name: t.filter.search }));
-    await user.click(await screen.findByRole('button', { name: 'SYN-WO-801 선택' }));
-    const pane = await screen.findByRole('region', { name: f.pane });
-    expect(await within(pane).findByText('SYN-A')).toBeVisible();
-    expect(within(pane).getByText(f.noPermission)).toBeVisible();
-    expect(within(pane).queryByRole('button', { name: f.action })).not.toBeInTheDocument();
-  });
-
-  it('US4-1 마감 전 상세 「마감하고 최종 마감」 — 대화 첫 줄 「마감도 함께 합니다.」, 마감 입력 칸으로 :finalize 하나', async () => {
-    const user = userEvent.setup();
-    const api = makeApi();
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
-      fetch: api.fetch,
-      session: withFinal,
-    });
+    api.setPreview({ ...matchedPreview(), closed: false });
+    render(api);
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     expect(await screen.findByText(f.closeAndFinalizeNote)).toBeVisible();
     const both = await screen.findByRole('button', { name: f.closeAndFinalize });
@@ -698,17 +851,467 @@ describe('W-02-05 최종 마감 화면', () => {
     expect(api.urls.some((url) => url.pathname.endsWith(':close'))).toBe(false);
   });
 
-  it('US4-1 열린 작업 세션이면 「작업지시 마감」과 「마감하고 최종 마감」이 함께 막힌다', async () => {
+  it('017-US4-1 열린 작업 세션이면 「작업지시 마감」과 「마감하고 최종 마감」이 함께 막힌다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setHasOpenSession(true);
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
-      fetch: api.fetch,
-      session: withFinal,
-    });
+    render(api);
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     await screen.findByText(t.status.blockers.OPEN_SESSION);
     expect(screen.getByRole('button', { name: t.confirm.confirm })).toBeDisabled();
     expect(screen.getByRole('button', { name: f.closeAndFinalize })).toBeDisabled();
+  });
+});
+
+describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
+  it('FR-004 진행 W/O 「마감하고 최종 마감」도 대조가 막히면 대조표·막힘 줄을 보이고 그 단추만 끈다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview({ ...previewOf(), closed: false });
+    render(api);
+    await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
+    expect(await screen.findByText(f.closeAndFinalizeBlocked)).toBeVisible();
+    expect(screen.getByText('남음 20')).toBeVisible();
+    expect(screen.getByText(f.reconcileBlockers.mismatchTitle)).toBeVisible();
+    const both = screen.getByRole('button', { name: f.closeAndFinalize });
+    expect(both).toBeDisabled();
+    /* 작업지시 마감은 대조와 상관없다. */
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: t.confirm.confirm })).toBeEnabled(),
+    );
+  });
+
+  it('US1-2 US1-3 US2-1 대조표 8칸 · 차이 칩 · 남는 품목은 펼쳐 LOT 표(나중 LOT 위) · 막힘 배너 · 단추 막힘', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    render(api);
+    const pane = await openNotFinalized(user);
+    expect(await within(pane).findByText('SYN-A')).toBeVisible();
+    for (const column of Object.values(f.columns))
+      expect(within(pane).getAllByRole('columnheader', { name: column }).length).toBeGreaterThan(0);
+    expect(within(pane).getByText('남음 20')).toBeVisible();
+    expect(within(pane).getByText('모자람 10')).toBeVisible();
+    expect(within(pane).getByText(f.reconcileLead)).toBeVisible();
+    /* A(남음)는 펼침, B(모자람)는 접힘 — 시안 ②. */
+    const lots = within(pane).getByRole('table', { name: f.toggle.expand('SYN-A') });
+    const lotNos = within(lots)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[0]?.textContent);
+    expect(lotNos).toEqual(['SYN-A-LOT2', 'SYN-A-LOT1']);
+    /* 스캔 미사용 공정이면 「투입」 칸이 없다. */
+    expect(within(lots).queryByRole('columnheader', { name: f.lotColumns.input })).toBeNull();
+    expect(within(pane).queryByRole('table', { name: f.toggle.expand('SYN-B') })).toBeNull();
+    expect(within(pane).getByText(f.reconcileBlockers.mismatchTitle)).toBeVisible();
+    expect(
+      within(pane).getByText('소모가 맞지 않으면 12-03 자동 최종 마감도 이 작업지시를 건너뜁니다.'),
+    ).toBeVisible();
+    expect(within(pane).getByRole('button', { name: f.action })).toBeDisabled();
+    /* 접힌 품목을 펼친다. */
+    await user.click(within(pane).getByRole('button', { name: f.toggle.expand('SYN-B') }));
+    expect(within(pane).getByRole('table', { name: f.toggle.expand('SYN-B') })).toBeVisible();
+  });
+
+  it('정한 것 ① 줄 단추 — 남는 LOT 줄에 「현장 반납」「사용 후 폐기」, 모자라는 품목 줄에 「채움 10」만', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    render(api);
+    const pane = await openNotFinalized(user);
+    await within(pane).findByText('SYN-A');
+    expect(within(pane).getByRole('button', { name: 'SYN-A-LOT2 현장 반납' })).toBeVisible();
+    expect(within(pane).getByRole('button', { name: 'SYN-A-LOT1 사용 후 폐기' })).toBeVisible();
+    expect(within(pane).getByRole('button', { name: 'SYN-B 채움 10' })).toBeVisible();
+    expect(within(pane).queryByRole('button', { name: /SYN-A 채움/ })).toBeNull();
+    expect(within(pane).queryByRole('button', { name: /투입 확인$/ })).toBeNull();
+  });
+
+  it('US2-2 현장 반납 등록 — 가능 양 안내, 멱등 키만(If-Match 없음), 등록 뒤 미리보기·기록 다시 읽기', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-A-LOT2 현장 반납' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.fieldReturn.title });
+    expect(within(dialog).getByText('100 EA (출고 100 − 반납 0 − 폐기 0)')).toBeVisible();
+    expect(within(dialog).getByText(f.adjust.fieldReturn.hint)).toBeVisible();
+    const reads = () =>
+      api.urls.filter((url) => url.pathname.endsWith('/close-adjustments')).length;
+    const before = reads();
+    await user.type(within(dialog).getByRole('textbox', { name: /반납 수량/ }), '15');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    await waitFor(() => expect(api.adjustmentPosts).toHaveLength(1));
+    expect(api.adjustmentPosts[0]?.body).toEqual({ kind: 'FIELD_RETURN', lotId: 32, qty: 15 });
+    expect(api.adjustmentPosts[0]?.key).toBeTruthy();
+    expect(api.adjustmentPosts[0]?.ifMatch).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+
+  it('US2-5 출고보다 많이 반납하면 칸 아래 「가능 n」, 등록 단추가 막힌다 · 서버 409 문구는 그대로', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-A-LOT2 현장 반납' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.fieldReturn.title });
+    const input = within(dialog).getByRole('textbox', { name: /반납 수량/ });
+    await user.type(input, '120');
+    expect(
+      within(dialog).getAllByText('이 W/O 로 나간 양보다 많이 반납·폐기할 수 없습니다 (가능 100)')
+        .length,
+    ).toBeGreaterThan(0);
+    expect(within(dialog).getByRole('button', { name: f.adjust.submit })).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, '15');
+    api.setAdjustReject({
+      status: 409,
+      body: {
+        code: 'QTY_EXCEEDED',
+        message: '이 W/O 로 나간 양보다 많이 반납·폐기할 수 없습니다 (가능 10)',
+      },
+    });
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    expect(
+      await within(dialog).findByText(
+        '이 W/O 로 나간 양보다 많이 반납·폐기할 수 없습니다 (가능 10)',
+      ),
+    ).toBeVisible();
+  });
+
+  it('US2-3 US2-4 사용 후 폐기 — 사유가 비면 등록이 막히고, 사유를 쓰면 함께 보낸다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-A-LOT2 사용 후 폐기' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.scrap.title });
+    expect(within(dialog).getByText(f.adjust.scrap.ledgerNote)).toBeVisible();
+    await user.type(within(dialog).getByRole('textbox', { name: /폐기 수량/ }), '5');
+    expect(within(dialog).getByRole('button', { name: f.adjust.submit })).toBeDisabled();
+    await user.type(within(dialog).getByRole('textbox', { name: /사유/ }), '   ');
+    expect(within(dialog).getByRole('button', { name: f.adjust.submit })).toBeDisabled();
+    await user.type(within(dialog).getByRole('textbox', { name: /사유/ }), '공정 중 오염');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    await waitFor(() => expect(api.adjustmentPosts).toHaveLength(1));
+    expect(api.adjustmentPosts[0]?.body).toEqual({
+      kind: 'SCRAP',
+      lotId: 32,
+      qty: 5,
+      reason: '공정 중 오염',
+    });
+  });
+
+  it('US3-2 채움 — LOT 확인 뒤 잔액 행이 여럿이면 줄일 곳을 고르고 balanceId 를 싣는다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setBalances([
+      { id: 81, warehouseId: 61, available: 24 },
+      { id: 82, warehouseId: 62, available: 6 },
+    ]);
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-B 채움 10' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.fill.title });
+    expect(within(dialog).getByText('SYN-B 합성 자재 B · 모자람 10 EA')).toBeVisible();
+    await user.type(within(dialog).getByRole('textbox', { name: /자재 LOT/ }), 'SYN-B-LOT9');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.fill.lotFind }));
+    await user.click(
+      await within(dialog).findByRole('radio', { name: '합성 자재창고 쓸 수 있는 양 6 EA' }),
+    );
+    await user.type(within(dialog).getByRole('textbox', { name: /채움 수량/ }), '6');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    await waitFor(() => expect(api.adjustmentPosts).toHaveLength(1));
+    expect(api.adjustmentPosts[0]?.body).toEqual({
+      kind: 'FILL',
+      lotId: 49,
+      qty: 6,
+      balanceId: 82,
+    });
+  });
+
+  it('US3-3 FR-012 재고 없음 409 STOCK_UNCONFIRMED → 「실제 재고가 확인되지 않습니다…」 → [등록] 이면 stockUnconfirmed=true 로 다시', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-B 채움 10' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.fill.title });
+    await user.type(within(dialog).getByRole('textbox', { name: /자재 LOT/ }), 'SYN-B-LOT9');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.fill.lotFind }));
+    expect(await within(dialog).findByText(f.adjust.fill.noBalance)).toBeVisible();
+    await user.type(within(dialog).getByRole('textbox', { name: /채움 수량/ }), '4');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    const ask = await screen.findByRole('alertdialog', { name: f.adjust.stockConfirm.title });
+    expect(
+      within(ask).getByText('실제 재고가 확인되지 않습니다. 그래도 등록하시겠습니까?'),
+    ).toBeVisible();
+    /* [취소]면 다시 보내지 않는다. */
+    await user.click(within(ask).getByRole('button', { name: f.adjust.stockConfirm.cancel }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(api.adjustmentPosts).toHaveLength(1);
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    const again = await screen.findByRole('alertdialog', { name: f.adjust.stockConfirm.title });
+    await user.click(within(again).getByRole('button', { name: f.adjust.stockConfirm.confirm }));
+    await waitFor(() => expect(api.adjustmentPosts).toHaveLength(3));
+    expect(api.adjustmentPosts[2]?.body).toEqual({
+      kind: 'FILL',
+      lotId: 49,
+      qty: 4,
+      stockUnconfirmed: true,
+    });
+    /* 본문이 달라 멱등 키도 새로 선다. */
+    expect(api.adjustmentPosts[2]?.key).not.toBe(api.adjustmentPosts[1]?.key);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('US3-1 채움 수량은 모자란 양을 넘어도 막지 않는다 — 「모자란 양 n 까지」는 안내만(넘기면 남음으로 대조가 막는다)', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setBalances([{ id: 81, warehouseId: 61, available: 24 }]);
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-B 채움 10' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.fill.title });
+    await user.type(within(dialog).getByRole('textbox', { name: /자재 LOT/ }), 'SYN-B-LOT9');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.fill.lotFind }));
+    await within(dialog).findByText(/쓸 수 있는 양 24 EA/);
+    await user.type(within(dialog).getByRole('textbox', { name: /채움 수량/ }), '12');
+    expect(within(dialog).getByText(f.adjust.fill.qtyHint('10 EA'))).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    await waitFor(() => expect(api.adjustmentPosts).toHaveLength(1));
+    expect(api.adjustmentPosts[0]?.body).toEqual({ kind: 'FILL', lotId: 49, qty: 12 });
+  });
+
+  it('US3-1 채움 LOT 번호가 없으면 「그 번호의 LOT 이 없습니다.」, 등록 막힘', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-B 채움 10' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.fill.title });
+    await user.type(within(dialog).getByRole('textbox', { name: /자재 LOT/ }), 'SYN-NONE');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.fill.lotFind }));
+    expect(await within(dialog).findByText(f.adjust.fill.lotNotFound)).toBeVisible();
+    await user.type(within(dialog).getByRole('textbox', { name: /채움 수량/ }), '4');
+    expect(within(dialog).getByRole('button', { name: f.adjust.submit })).toBeDisabled();
+  });
+
+  it('US6-5 US6-6 투입 스캔 공정 — 「투입」 칸 · 「확인 안 됨」 · 투입 확인(사유) 등록, 막힘 배너에 LOT 번호', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(
+      previewOf({
+        materialInputScan: true,
+        blockers: ['INPUT_UNCONFIRMED'],
+        materials: [material({ actualQty: 200, issuedQty: 200, diffQty: 0, judgement: 'MATCH' })],
+        lots: [
+          lot({ inputRequired: true, inputState: 'SCANNED' }),
+          lot({
+            lotId: 32,
+            lotNo: 'SYN-A-LOT2',
+            issuedQty: 80,
+            remainingQty: 80,
+            inputRequired: true,
+            inputState: 'NONE',
+            lastIssuedAt: '2026-11-30T09:00:00+07:00',
+          }),
+        ],
+      }),
+    );
+    render(api);
+    const pane = await openNotFinalized(user);
+    expect(await within(pane).findByText(f.chips.scanProcess)).toBeVisible();
+    const lots = within(pane).getByRole('table', { name: f.toggle.expand('SYN-A') });
+    expect(within(lots).getByRole('columnheader', { name: f.lotColumns.input })).toBeVisible();
+    expect(within(lots).getByText(f.inputStates.NONE)).toBeVisible();
+    expect(within(lots).getByText(f.inputStates.SCANNED)).toBeVisible();
+    expect(
+      within(pane).getByText(
+        /쓰지 않았으면 반납·폐기하고, 썼으면 투입 확인하세요\. \(SYN-A-LOT2\)/,
+      ),
+    ).toBeVisible();
+    expect(within(pane).queryByRole('button', { name: 'SYN-A-LOT1 투입 확인' })).toBeNull();
+    await user.click(within(pane).getByRole('button', { name: 'SYN-A-LOT2 투입 확인' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.inputConfirm.title });
+    expect(within(dialog).getByText('80 EA · 투입 스캔 없음')).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: f.adjust.submit })).toBeDisabled();
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /사유/ }),
+      '스캔 누락 — 현장 확인함',
+    );
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    await waitFor(() => expect(api.adjustmentPosts).toHaveLength(1));
+    expect(api.adjustmentPosts[0]?.body).toEqual({
+      kind: 'INPUT_CONFIRM',
+      lotId: 32,
+      reason: '스캔 누락 — 현장 확인함',
+    });
+  });
+
+  it('US2-6 US3-6 조정 기록 — 종류·LOT·수량·사유/재고·등록, 취소됨 칩, 채움 취소 대화는 재고 되돌림을 말한다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(matchedPreview());
+    api.setRecords([
+      without(
+        record({
+          adjustmentId: 7001,
+          kind: 'FIELD_RETURN',
+          qty: 15,
+          terminalKindCode: 'POP',
+          terminalCode: 'SYN-POP-A',
+          workerName: '합성 현장',
+        }),
+        'reason',
+        'createdByName',
+      ),
+      record({ adjustmentId: 7002 }),
+      without(
+        record({
+          adjustmentId: 7003,
+          kind: 'FILL',
+          lotNo: 'SYN-B-LOT5',
+          qty: 6,
+          stockPosted: true,
+          stockLocationName: '합성 생산창고 A-01',
+        }),
+        'reason',
+      ),
+      without(
+        record({
+          adjustmentId: 7004,
+          kind: 'FILL',
+          lotNo: 'SYN-B-LOT9',
+          qty: 4,
+          stockPosted: false,
+        }),
+        'reason',
+      ),
+      record({
+        adjustmentId: 7005,
+        lotNo: 'SYN-A-LOT1',
+        reason: '입력 실수',
+        cancelledAt: '2026-11-30T16:09:00+07:00',
+      }),
+    ]);
+    render(api);
+    const pane = await openNotFinalized(user);
+    const records = await within(pane).findByRole('region', { name: f.records.title });
+    expect(await within(records).findByText('POP SYN-POP-A · 합성 현장')).toBeVisible();
+    expect(within(records).getByText('공정 중 오염')).toBeVisible();
+    expect(within(records).getByText('재고 차감 · 합성 생산창고 A-01')).toBeVisible();
+    expect(within(records).getByText(f.records.stockUnconfirmed)).toBeVisible();
+    expect(within(records).getByText(f.records.cancelled)).toBeVisible();
+    expect(within(records).getByText('5건')).toBeVisible();
+    /* 맞춘 뒤 — 막힘이 없어 최종 마감 단추가 선다(US1-1). */
+    expect(within(pane).getByRole('button', { name: f.action })).toBeEnabled();
+    await user.click(within(records).getByRole('button', { name: 'SYN-B-LOT5 채움 기록 취소' }));
+    const ask = await screen.findByRole('alertdialog', { name: '채움 기록을 취소할까요?' });
+    expect(
+      within(ask).getByText('줄였던 재고 6 EA 를 되돌립니다(원 업무일로 되돌림 기록).'),
+    ).toBeVisible();
+    await user.click(within(ask).getByRole('button', { name: f.adjust.cancelRecord.confirm }));
+    await waitFor(() => expect(api.cancelPosts).toEqual(['7003']));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(await within(records).findAllByText(f.records.cancelled)).toHaveLength(2);
+  });
+
+  it('FR-026 W-02-05-FINAL 이 없으면 표·기록은 보이고 등록·취소·최종 마감 단추가 없다, 「마감하고 최종 마감」도 없다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setRecords([record()]);
+    render(api, withoutFinal);
+    await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
+    await screen.findByRole('button', { name: t.confirm.confirm });
+    expect(screen.queryByRole('button', { name: f.closeAndFinalize })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('combobox', { name: t.filter.status }));
+    await user.click(await screen.findByRole('option', { name: f.chips.notFinalized }));
+    await user.click(screen.getByRole('button', { name: t.filter.search }));
+    await user.click(await screen.findByRole('button', { name: 'SYN-WO-801 선택' }));
+    const pane = await screen.findByRole('region', { name: f.pane });
+    expect(await within(pane).findByText('SYN-A')).toBeVisible();
+    expect(await within(pane).findByText('공정 중 오염')).toBeVisible();
+    expect(within(pane).getByText(f.noPermission)).toBeVisible();
+    expect(within(pane).queryByRole('button', { name: f.action })).not.toBeInTheDocument();
+    expect(
+      within(pane).queryByRole('button', { name: /현장 반납|사용 후 폐기|채움|투입 확인/ }),
+    ).toBeNull();
+    expect(within(pane).queryByRole('button', { name: /기록 취소/ })).toBeNull();
+  });
+
+  it('FR-017a 020 전 배포 W/O — 「대조 안 함」 칩과 까닭 한 줄, 등록 단추·대조 막힘 없이 최종 마감 가능', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(previewOf({ reconcileTarget: false, blockers: [] }));
+    render(api);
+    const pane = await openNotFinalized(user);
+    expect(await within(pane).findByText(f.notTarget.legacy)).toBeVisible();
+    expect(within(pane).getByText(f.chips.notReconciled)).toBeVisible();
+    expect(within(pane).queryByText(f.reconcileBlockers.mismatchTitle)).toBeNull();
+    expect(within(pane).queryByRole('button', { name: 'SYN-B 채움 10' })).toBeNull();
+    expect(within(pane).getByRole('button', { name: f.action })).toBeEnabled();
+  });
+
+  it('US1-6 반제품 줄은 칸을 합쳐 「반제품 · 대조 안 함」, 환산 불가 줄은 기대 소모 「—」와 빨간 칩', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(
+      previewOf({
+        materials: [
+          material({
+            itemId: 9,
+            itemCode: 'SYN-S',
+            itemName: '합성 반제품',
+            judgement: 'NOT_RECONCILED',
+          }),
+          material({
+            itemId: 4,
+            itemCode: 'SYN-D',
+            expectedQty: null,
+            issuedQty: 4,
+            actualQty: 4,
+            diffQty: null,
+            judgement: 'UOM_UNCONVERTIBLE',
+          }),
+        ],
+        lots: [],
+      }),
+    );
+    render(api);
+    const pane = await openNotFinalized(user);
+    expect(await within(pane).findByText(f.judgements.NOT_RECONCILED)).toBeVisible();
+    const row = within(pane).getByText('SYN-D').closest('tr');
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getByText('—')).toBeVisible();
+    expect(within(row as HTMLElement).getByText(f.judgements.UOM_UNCONVERTIBLE)).toBeVisible();
+    expect(within(pane).getByText(/SYN-D — BOM 단위를 재고 단위로 바꿀 수 없습니다/)).toBeVisible();
+  });
+
+  it('US5-3 「최종 마감 대기 · 소모 불일치」 보기 — consumptionMismatch=true 로 묻고 줄마다 까닭 칩', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    render(api);
+    await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
+    await user.click(screen.getByRole('combobox', { name: t.filter.status }));
+    await user.click(await screen.findByRole('option', { name: t.filter.consumptionMismatch }));
+    await user.click(screen.getByRole('button', { name: t.filter.search }));
+    await waitFor(() => {
+      const last = api.urls.filter((url) => url.pathname === '/production/work-orders').at(-1);
+      expect(last?.searchParams.get('statusCode')).toBe('CLOSED');
+      expect(last?.searchParams.get('finalized')).toBe('false');
+      expect(last?.searchParams.get('consumptionMismatch')).toBe('true');
+    });
+    const list = await screen.findByRole('region', {
+      name: t.consumptionMismatchCandidateList.pane,
+    });
+    expect(
+      await within(list).findByText(t.candidateList.consumptionChips.CONSUMPTION_MISMATCH),
+    ).toBeVisible();
+    expect(
+      within(list).getByText(t.candidateList.consumptionChips.INPUT_UNCONFIRMED),
+    ).toBeVisible();
+    /* 상세는 마감 쪽(정정 · 최종 마감)으로 선다. */
+    await user.click(within(list).getByRole('button', { name: 'SYN-WO-801 선택' }));
+    expect(await screen.findByRole('region', { name: f.pane })).toBeVisible();
   });
 });

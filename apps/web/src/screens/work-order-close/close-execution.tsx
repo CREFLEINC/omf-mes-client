@@ -1,7 +1,7 @@
 import type { ApiError, components } from '@omf-mes/api-client';
 import { AlertBanner, Button, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { SaveErrorBanner } from '../../patterns/master';
 import {
@@ -10,9 +10,10 @@ import {
   type WorkOrderCloseConfirmDetail,
 } from './close-confirm-dialog';
 import { WorkOrderFinalCloseDialog } from './final-close-dialog';
-import { finalizeErrorText } from './final-close-model';
+import { finalizeErrorText, toReconcileBlockerBanners } from './final-close-model';
 import { useWorkOrderCloseMutation, useWorkOrderFinalizeMutation } from './mutations';
-import { workOrderCloseDetailPath } from './queries';
+import { useWorkOrderFinalClosePreview, workOrderCloseDetailPath } from './queries';
+import { ReconcileTable } from './reconcile-table';
 type WorkOrderClose = components['schemas']['WorkOrderClose'];
 type Confirmation = [body: WorkOrderClose, etag: string | undefined, signature: string];
 export interface WorkOrderCloseExecutionProps {
@@ -56,6 +57,20 @@ export const WorkOrderCloseExecution = (props: WorkOrderCloseExecutionProps) => 
   const request = props.request;
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [finalizeConfirmation, setFinalizeConfirmation] = useState<Confirmation | null>(null);
+  /*
+   * 「마감하고 최종 마감」도 같은 대조를 거친다(020 FR-004 「화면은 미리 막는다」) — 진행 중 W/O 도 서버 미리보기가
+   * 대조 칸(`blockers`)을 준다. 대조 막힘이면 결과(대조표 · 막힘 줄)를 보이고 그 단추만 끈다. 미리보기를 못 읽었거나
+   * 아직이면 막지 않는다 — 막는 것은 서버다(마감 순간 다시 센다).
+   */
+  const preview = useWorkOrderFinalClosePreview(
+    props.canFinalize === true ? props.workOrderId : null,
+  );
+  const reconcileBanners =
+    props.canFinalize === true && preview.data !== undefined
+      ? toReconcileBlockerBanners(preview.data)
+      : [];
+  const reconcileBlocked = reconcileBanners.length > 0;
+  const reconcileId = useId();
   const finalize = useWorkOrderFinalizeMutation({
     workOrderId: props.workOrderId,
     onSuccess: () => {
@@ -127,6 +142,23 @@ export const WorkOrderCloseExecution = (props: WorkOrderCloseExecutionProps) => 
           {messages.workOrderClose.finalClose.closeAndFinalizeNote}
         </p>
       )}
+      {reconcileBlocked && preview.data !== undefined && (
+        <div id={reconcileId} className="work-order-final-close-blockers">
+          <ReconcileTable preview={preview.data} canWrite={false} onAction={() => undefined} />
+          {reconcileBanners.map((banner) => (
+            <AlertBanner key={banner.code} variant="error">
+              <p>
+                <b>{banner.title}</b>
+                {` — ${banner.lines[0] ?? ''}`}
+              </p>
+              {banner.lines.slice(1).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </AlertBanner>
+          ))}
+          <p className="field-note">{messages.workOrderClose.finalClose.closeAndFinalizeBlocked}</p>
+        </div>
+      )}
       <div className="work-order-close-actions">
         <Button
           disabled={request === null || write.isSaving || finalize.isSaving}
@@ -141,7 +173,8 @@ export const WorkOrderCloseExecution = (props: WorkOrderCloseExecutionProps) => 
         {props.canFinalize === true && (
           <Button
             variant="outlined"
-            disabled={request === null || write.isSaving || finalize.isSaving}
+            aria-describedby={reconcileBlocked ? reconcileId : undefined}
+            disabled={request === null || reconcileBlocked || write.isSaving || finalize.isSaving}
             onClick={() => {
               if (request === null) return;
               finalize.reset();

@@ -71,6 +71,11 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     actions: { select: (workOrderNo: string) => `Chọn ${workOrderNo}` },
     finalizeChips: { finalized: 'Đã chốt cuối', notFinalized: 'Chưa chốt cuối' },
+    /* Ngắn hơn 「Chưa chốt cuối」 — cột trạng thái của danh sách hẹp (1440) không bị cuộn ngang che chip. */
+    consumptionChips: {
+      CONSUMPTION_MISMATCH: 'Lệch tiêu hao',
+      INPUT_UNCONFIRMED: 'Chưa xác nhận nạp',
+    },
     values: { missingItem: 'Không có tên hiển thị mặt hàng', unknown: '—' },
     loading: 'Đang tải danh sách lệnh sản xuất ứng viên đóng.',
     empty: {
@@ -100,6 +105,16 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       beyondDescription: 'Hãy về trang đầu hoặc trang trước rồi xem lại.',
     },
   },
+  consumptionMismatchCandidateList: {
+    pane: 'Danh sách lệnh sản xuất chờ chốt cuối · tiêu hao không khớp',
+    loading: 'Đang tải danh sách lệnh sản xuất tiêu hao không khớp.',
+    empty: {
+      title: 'Không có lệnh sản xuất nào tiêu hao không khớp.',
+      description: 'Hãy đổi điều kiện tra cứu rồi xem lại.',
+      beyondTitle: 'Trang hiện tại không có lệnh sản xuất tiêu hao không khớp.',
+      beyondDescription: 'Hãy về trang đầu hoặc trang trước rồi xem lại.',
+    },
+  },
   candidateReferences: {
     item: {
       loading: 'Đang xác nhận tên hiển thị mặt hàng.',
@@ -122,6 +137,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     judgment: 'Đánh giá',
     closableStatuses: 'Đang làm hoặc tạm dừng',
     notFinalized: 'Chưa chốt cuối',
+    consumptionMismatch: 'Chờ chốt cuối · tiêu hao không khớp',
     all: 'Tất cả',
     search: 'Tra cứu',
     reset: 'Đặt lại',
@@ -337,72 +353,89 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
   },
   /**
-   * Chốt cuối (tính năng 017). ⚠ 「최종 마감」 = `chốt cuối`, 「마감」 = `đóng` — hai việc khác nhau, không gộp.
-   * Sau khi chốt cuối không nhận nạp liệu · sản lượng · sửa sản lượng · lỗi nữa — `không thể hoàn tác` phải giữ nguyên.
+   * Chốt cuối (tính năng 017 · 020). ⚠ 「최종 마감」 = `chốt cuối`, 「마감」 = `đóng` — hai việc khác nhau, không gộp.
+   * 020: 「기대 소모」 = `tiêu hao dự kiến`, 「실제 소모」 = `tiêu hao thực tế`, 「현장 반납」 = `trả tại xưởng`,
+   * 「사용 후 폐기」 = `hủy sau sử dụng`, 「채움」 = `bổ sung`, 「투입 확인」 = `xác nhận nạp liệu`.
+   * ⚠ `hủy` 는 폐기에만 쓴다(재고 폐기 `disposal-issue`·처분 `disposition-decision` 과 같다). 기록 취소는 `hủy bỏ`
+   * (처분 판정의 취소와 같다), 폐기 칸이 있는 대화의 닫기 단추는 `Quay lại`(입하 차이·단말 등록 대화와 같다).
    */
   finalClose: {
     pane: 'Chốt cuối',
     loading: 'Đang tải xem trước chốt cuối.',
     loadFailed: 'Không tải được xem trước chốt cuối. Hãy bấm thử lại.',
-    chips: { notFinalized: 'Chưa chốt cuối', finalized: 'Đã chốt cuối' },
-    lead: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
-    leadBy: {
-      INPUT:
-        'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất theo dữ liệu nạp liệu. Không thể hoàn tác.',
-      ISSUE:
-        'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất theo dữ liệu xuất kho. Không thể hoàn tác.',
-      WIP_CHAIN:
-        'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT bán thành phẩm công đoạn trước sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
+    chips: {
+      notFinalized: 'Chưa chốt cuối',
+      finalized: 'Đã chốt cuối',
+      notReconciled: 'Không đối chiếu',
+      scanProcess: 'Công đoạn có quét nạp',
     },
+    lead: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
+    reconcileLead:
+      'Mỗi vật tư, lượng tiêu hao dự kiến tính theo sản lượng phải bằng lượng tiêu hao thực tế (xuất − trả − hủy sau sử dụng + bổ sung) mới chốt cuối được. Sau khi chốt cuối, không thể sửa lệnh này nữa và LOT vật tư được nối với LOT sản xuất theo thứ tự xuất kho.',
     columns: {
       material: 'Vật tư',
-      source: 'Cách',
-      issue: 'Xuất kho',
-      input: 'Quét nạp',
+      expected: 'Dự kiến',
+      issued: 'Xuất kho',
       returned: 'Trả lại',
-      used: 'Đã dùng',
-      required: 'Định mức',
-      leftover: 'Còn lại',
+      scrapped: 'Hủy',
+      filled: 'Bổ sung',
+      actual: 'Thực tế',
+      diff: 'Chênh lệch',
     },
-    sources: { INPUT: 'Quét nạp', ISSUE: 'Xuất kho', WIP_CHAIN: 'Bán thành phẩm công đoạn trước' },
-    methods: {
-      INPUT: 'Theo thứ tự quét nạp',
-      ISSUE: 'Theo thứ tự xuất kho',
-      WIP_CHAIN: 'Bán thành phẩm công đoạn trước',
+    lotColumns: {
+      lot: 'LOT vật tư',
+      issued: 'Xuất kho',
+      fieldReturn: 'Trả tại xưởng',
+      warehouseReturn: 'Trả về kho',
+      scrapped: 'Hủy',
+      remaining: 'Còn lại',
+      input: 'Nạp liệu',
+      actions: 'Xử lý',
     },
+    unit: (uom: string): string => `Đơn vị ${uom}`,
+    judgements: {
+      MATCH: 'Khớp',
+      SURPLUS: (qty: string): string => `Dư ${qty}`,
+      SHORTAGE: (qty: string): string => `Thiếu ${qty}`,
+      UOM_UNCONVERTIBLE: 'Không quy đổi được',
+      NOT_RECONCILED: 'Bán thành phẩm · không đối chiếu (theo quét nạp)',
+    },
+    inputStates: {
+      SCANNED: 'Đã quét',
+      CONFIRMED: 'QL xác nhận',
+      FILLED: 'Bổ sung',
+      NONE: 'Chưa xác nhận',
+    },
+    toggle: {
+      expand: (item: string): string => `Mở LOT vật tư ${item}`,
+      collapse: (item: string): string => `Thu gọn LOT vật tư ${item}`,
+    },
+    methods: { INPUT: 'Theo thứ tự quét nạp', ISSUE: 'Theo thứ tự xuất kho' },
     values: {
-      scanOff: 'Không quét',
-      unconvertible: 'Không quy đổi được',
       qty: (qty: string, uom: string): string => `${qty} ${uom}`,
     },
-    usedNote:
-      'Đã dùng = công đoạn có quét nạp: mỗi LOT lấy min(quét nạp, xuất kho − trả lại); công đoạn không quét: xuất kho − trả lại',
-    notices: {
-      label: 'Lưu ý chốt cuối',
-      summary: (count: number, first: string): string =>
-        count === 1
-          ? `Có 1 lưu ý — ${first}.`
-          : `Có ${String(count)} lưu ý — ${first} và ${String(count - 1)} lưu ý khác.`,
-      leftover: 'Có thể còn vật tư chưa trả lại',
-      leftoverDetail: (item: string, qty: string): string =>
-        `${item} ${qty} — Nếu còn vật tư, hãy nhập trả trước khi chốt cuối.`,
-      shortage: 'Lượng quét nạp ít hơn định mức',
-      shortageDetail: (item: string, qty: string): string => `${item} thiếu ${qty}`,
-      noSource: 'Không có dữ liệu xuất/nạp',
-      noInputScan: 'Không có quét nạp',
-      noInputScanDetail: (item: string): string =>
-        `${item} — có xuất kho nhưng không có quét nạp nên vật tư này không được nối với LOT sản xuất.`,
-      noSourceDetail: (item: string): string =>
-        `${item} — Là vật tư BOM nhưng không có dữ liệu xuất kho hay nạp liệu cho lệnh này nên không ghép.`,
-      unconvertible: 'Không quy đổi được',
-      requiredUnconvertibleDetail: (item: string): string =>
-        `${item} — Không quy đổi được đơn vị định mức sang đơn vị tồn kho nên để trống định mức.`,
-      lotUnconvertibleDetail: (item: string, lotNos: string): string =>
-        `${item} — Không quy đổi được đơn vị nạp sang đơn vị tồn kho nên không nối ${lotNos}.`,
+    reconcileBlockers: {
+      mismatchTitle: 'Số lượng vật tư không khớp với sản lượng',
+      mismatchDetail: 'Hãy trả lại hoặc hủy sau sử dụng phần dư, bổ sung phần thiếu rồi chốt cuối.',
+      unconvertible: (item: string): string =>
+        `${item} — Không quy đổi được đơn vị BOM sang đơn vị tồn kho. Hãy đăng ký quy đổi đơn vị mặt hàng rồi chốt cuối.`,
+      inputTitle: 'Có LOT vật tư chưa xác nhận nạp liệu',
+      inputDetail: (lotNos: string): string =>
+        lotNos === ''
+          ? 'Nếu không dùng hãy trả lại/hủy, nếu đã dùng hãy xác nhận nạp liệu.'
+          : `Nếu không dùng hãy trả lại/hủy, nếu đã dùng hãy xác nhận nạp liệu. (${lotNos})`,
+    },
+    notTarget: {
+      legacy:
+        'Lệnh sản xuất này được triển khai trước bản 020 nên không đối chiếu tiêu hao — chốt cuối như hiện nay.',
+      tracking:
+        'Lệnh sản xuất liên kết hệ thống truy xuất không đối chiếu tiêu hao — chốt cuối luôn khi báo cáo đóng.',
     },
     auto: (days: number, date: string): string =>
       `Sau ${String(days)} ngày kể từ khi đóng trên POP (cài đặt nhà máy), hệ thống sẽ tự động chốt cuối vào ${date}.`,
     autoDateOnly: (date: string): string => `Hệ thống sẽ tự động chốt cuối vào ${date}.`,
+    autoBlocked: (date: string): string =>
+      `Nếu tiêu hao không khớp, lần chốt cuối tự động ngày ${date} cũng sẽ bỏ qua lệnh này.`,
     blockers: {
       pendingCorrection: (count: number): string =>
         `Có ${String(count)} yêu cầu sửa sản lượng đang chờ phê duyệt — hãy phê duyệt hoặc từ chối rồi mới chốt cuối.`,
@@ -411,6 +444,125 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     action: 'Chốt cuối',
     noPermission: 'Bạn không có quyền chốt cuối. Hãy liên hệ quản trị viên.',
+    rowActions: {
+      fieldReturn: 'Trả tại xưởng',
+      scrap: 'Hủy sau sử dụng',
+      inputConfirm: 'Xác nhận nạp',
+      fill: (qty: string): string => `Bổ sung ${qty}`,
+      on: (action: string, target: string): string => `${action} ${target}`,
+    },
+    records: {
+      title: 'Lịch sử điều chỉnh',
+      count: (count: number): string => `${String(count)} mục`,
+      loading: 'Đang tải lịch sử điều chỉnh.',
+      loadFailed: 'Không tải được lịch sử điều chỉnh.',
+      columns: {
+        kind: 'Loại',
+        lot: 'LOT vật tư',
+        qty: 'Số lượng',
+        detail: 'Lý do · Tồn kho',
+        created: 'Đăng ký',
+        actions: 'Xử lý',
+      },
+      kinds: {
+        FIELD_RETURN: 'Trả tại xưởng',
+        SCRAP: 'Hủy sau sử dụng',
+        FILL: 'Bổ sung',
+        INPUT_CONFIRM: 'Xác nhận nạp',
+      },
+      empty: 'Chưa có mục điều chỉnh nào.',
+      cancelled: 'Đã hủy bỏ',
+      stockPosted: 'Đã trừ tồn kho',
+      stockPostedAt: (location: string): string => `Đã trừ tồn kho · ${location}`,
+      stockUnconfirmed: 'Chưa xác nhận tồn kho',
+      pop: (terminal: string, worker: string): string =>
+        worker === '' ? `POP ${terminal}` : `POP ${terminal} · ${worker}`,
+      createdBy: (at: string, by: string): string => (by === '' ? at : `${at} · ${by}`),
+      cancel: 'Hủy bỏ',
+      cancelOf: (kind: string, lot: string): string => `Hủy bỏ mục ${kind} ${lot}`,
+      note: 'Trả tại xưởng đăng ký trên POP cũng hiện ở đây. Nhập trả về kho chỉ hiện ở cột 「Trả về kho」 của bảng LOT.',
+    },
+    adjust: {
+      workOrder: 'Lệnh SX',
+      material: 'Vật tư',
+      lot: 'LOT vật tư',
+      process: 'Công đoạn',
+      remark: 'Ghi chú',
+      reason: 'Lý do',
+      submit: 'Đăng ký',
+      cancel: 'Quay lại',
+      materialValue: (code: string, name: string): string => `${code} ${name}`,
+      qtyRequired: 'Hãy nhập số lượng lớn hơn 0.',
+      reasonRequired: 'Hãy nhập lý do',
+      reasonTooLong: 'Lý do tối đa 500 ký tự.',
+      over: (qty: string): string =>
+        `Không thể trả lại/hủy nhiều hơn lượng đã xuất cho lệnh này (có thể ${qty})`,
+      failed: 'Không đăng ký được. Hãy thử lại.',
+      availableValue: (qty: string, issued: string, returned: string, scrapped: string): string =>
+        `${qty} (xuất ${issued} − trả ${returned} − hủy ${scrapped})`,
+      fieldReturn: {
+        title: 'Đăng ký trả tại xưởng',
+        available: 'Lượng có thể trả',
+        qty: (uom: string): string => `Số lượng trả (${uom})`,
+        hint: 'Tồn kho không thay đổi. Chỉ tính là trả lại trong tiêu hao của lệnh này. Nếu mang vật tư về kho, kho sẽ nhập trả.',
+      },
+      scrap: {
+        title: 'Đăng ký hủy sau sử dụng',
+        available: 'Lượng có thể hủy',
+        qty: (uom: string): string => `Số lượng hủy (${uom})`,
+        reasonHint:
+          'Nhập tự do, tối đa 500 ký tự. Ví dụ: nhiễm bẩn trong công đoạn, dùng gia công thử',
+        ledgerNote: 'Không ghi vào sổ tồn kho (tồn kho đã trừ khi xuất kho).',
+      },
+      fill: {
+        title: 'Đăng ký bổ sung',
+        materialValue: (code: string, name: string, shortage: string): string =>
+          `${code} ${name} · Thiếu ${shortage}`,
+        lotPlaceholder: 'Quét hoặc nhập số LOT vật tư',
+        lotHint: 'Quét hoặc nhập số LOT. Chỉ LOT cùng vật tư.',
+        lotFind: 'Kiểm tra LOT',
+        lotNotFound: 'Không có LOT với số này.',
+        lotLookupFailed: 'Không kiểm tra được LOT. Hãy thử lại.',
+        lotRequired: 'Hãy kiểm tra LOT vật tư.',
+        balance: 'Trừ tồn kho tại',
+        balanceAvailable: (qty: string): string => `Có thể dùng ${qty}`,
+        balanceHint: 'Nếu không chọn, trừ tồn kho kho sản xuất trước.',
+        balanceUnknown: 'Chưa xác định kho',
+        noBalance: 'LOT này không có tồn kho. Khi đăng ký sẽ hỏi xác nhận tồn kho thêm một lần.',
+        qty: (uom: string): string => `Số lượng bổ sung (${uom})`,
+        qtyHint: (qty: string): string => `Tối đa phần thiếu ${qty}`,
+      },
+      inputConfirm: {
+        title: 'Đăng ký xác nhận nạp liệu',
+        processValue: 'Có quét nạp',
+        remaining: 'Còn lại',
+        remainingValue: (qty: string): string => `${qty} · Không có quét nạp`,
+        reasonHint:
+          'Chỉ đăng ký khi LOT này thực sự đã dùng. Nếu không dùng hãy trả lại hoặc hủy sau sử dụng. Được lưu riêng với dữ liệu quét, tồn kho không thay đổi.',
+      },
+      stockConfirm: {
+        title: 'Xác nhận tồn kho',
+        body: 'Không xác nhận được tồn kho thực tế. Bạn vẫn muốn đăng ký?',
+        detail: (lot: string, available: string, qty: string): string =>
+          `${lot} có thể dùng ${available}, bổ sung ${qty}. Khi đăng ký, tồn kho không bị trừ (kể cả phần đang có) và chỉ lưu với trạng thái 「Chưa xác nhận tồn kho」.`,
+        detailUnknown: (lot: string, qty: string): string =>
+          `${lot} bổ sung ${qty}. Khi đăng ký, tồn kho không bị trừ (kể cả phần đang có) và chỉ lưu với trạng thái 「Chưa xác nhận tồn kho」.`,
+        cancel: 'Quay lại',
+        confirm: 'Đăng ký',
+      },
+      cancelRecord: {
+        title: (kind: string): string => `Hủy bỏ mục ${kind}?`,
+        fillPosted: (qty: string): string =>
+          `Hoàn lại ${qty} tồn kho đã trừ (ghi hoàn theo ngày nghiệp vụ gốc).`,
+        fillUnconfirmed: 'Bổ sung chưa xác nhận tồn kho chỉ hủy bỏ bản ghi.',
+        keep: 'Mục đã hủy bỏ không bị xóa mà vẫn hiện là 「Đã hủy bỏ」.',
+        close: 'Đóng',
+        confirm: 'Hủy bỏ mục',
+        failed: 'Không hủy bỏ được. Hãy thử lại.',
+      },
+      saved: (kind: string, lot: string): string => `Đã đăng ký ${kind} cho ${lot}.`,
+      cancelled: (kind: string, lot: string): string => `Đã hủy bỏ ${kind} của ${lot}.`,
+    },
     done: {
       finalizedAt: 'Thời điểm chốt cuối',
       finalizedBy: 'Người chốt cuối',
@@ -433,26 +585,27 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       alsoClose: 'Đồng thời đóng lệnh sản xuất.',
       summary: (method: string, lotCount: number, productionLots: string): string =>
         `${method}, nối ${String(lotCount)} LOT vật tư với LOT sản xuất ${productionLots}.`,
-      summaryWip: (method: string, lotCount: number, productionLots: string): string =>
-        `${method}, nối ${String(lotCount)} LOT bán thành phẩm với LOT sản xuất ${productionLots}.`,
-      mixedMethod: 'Theo thứ tự đã định',
       noProductionLots: 'Không có LOT sản xuất nên không có LOT vật tư nào được nối.',
       nothingToLink: (productionLots: string): string =>
         `Không có LOT vật tư nào để nối với LOT sản xuất ${productionLots}.`,
-      noSource: (item: string): string => `${item} không có dữ liệu nên không được nối.`,
-      noInputScan: (item: string): string => `${item} không có quét nạp nên không được nối.`,
+      semi: (item: string): string =>
+        `${item} là bán thành phẩm công đoạn trước nên được nối theo quét nạp.`,
       previewUnavailable: 'Không tải được xem trước nên không hiển thị được số LOT sẽ nối.',
       cancel: 'Hủy',
       confirm: 'Chốt cuối',
     },
     success: (workOrderNo: string): string => `Đã chốt cuối ${workOrderNo}.`,
     closeAndFinalize: 'Đóng và chốt cuối',
+    closeAndFinalizeBlocked:
+      'Đối chiếu không khớp nên không thể 「Đóng và chốt cuối」. Vẫn đóng lệnh sản xuất được; sau khi đóng, hãy điều chỉnh ở phần chốt cuối.',
     closeAndFinalizeNote: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa.',
     errors: {
       ALREADY_FINALIZED: 'Lệnh sản xuất này đã được chốt cuối.',
       APPROVAL_IN_PROGRESS:
         'Có yêu cầu sửa sản lượng đang chờ phê duyệt — hãy phê duyệt hoặc từ chối rồi mới chốt cuối.',
       OPEN_SESSION_EXISTS: 'Còn phiên làm việc đang mở nên không thể chốt cuối.',
+      FINAL_CLOSE_BLOCKED:
+        'Số lượng vật tư không khớp với sản lượng hoặc còn LOT vật tư chưa xác nhận nạp liệu nên không thể chốt cuối.',
       failed: 'Không chốt cuối được. Hãy thử lại.',
     },
   },

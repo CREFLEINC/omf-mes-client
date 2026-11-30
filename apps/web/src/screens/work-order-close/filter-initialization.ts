@@ -1,7 +1,10 @@
 import { messages } from '@omf-mes/i18n';
 
 import type { WorkOrderCloseFilterValues } from './filter-bar';
-import { NOT_FINALIZED_STATUS_FILTER } from './final-close-model';
+import {
+  CONSUMPTION_MISMATCH_STATUS_FILTER,
+  NOT_FINALIZED_STATUS_FILTER,
+} from './final-close-model';
 
 export interface WorkOrderCloseStatusValueSnapshot {
   code: string;
@@ -30,7 +33,11 @@ export const canFilterByJudgment = (statusCode: string): boolean =>
   !statusCode
     .split(',')
     .some(
-      (code) => code === 'CLOSED' || code === 'CANCELLED' || code === NOT_FINALIZED_STATUS_FILTER,
+      (code) =>
+        code === 'CLOSED' ||
+        code === 'CANCELLED' ||
+        code === NOT_FINALIZED_STATUS_FILTER ||
+        code === CONSUMPTION_MISMATCH_STATUS_FILTER,
     );
 
 type WorkOrderCloseInitialFilters<StatusCode extends '' | typeof DEFAULT_STATUS_FILTER> = Omit<

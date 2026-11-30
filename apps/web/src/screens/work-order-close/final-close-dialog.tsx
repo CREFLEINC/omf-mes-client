@@ -2,7 +2,7 @@ import { AlertBanner, Button, Dialog, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { finalCloseLeadOf, toFinalCloseSummary } from './final-close-model';
+import { toFinalCloseSummary } from './final-close-model';
 import { useWorkOrderFinalClosePreview } from './queries';
 
 const t = messages.workOrderClose.finalClose;
@@ -56,7 +56,7 @@ export const WorkOrderFinalCloseDialog = ({
       <div className="work-order-final-close-dialog-body">
         <AlertBanner variant="warning">
           {alsoClose && <p>{t.dialog.alsoClose}</p>}
-          <p>{finalCloseLeadOf(preview.data?.materials ?? null)}</p>
+          <p>{t.lead}</p>
         </AlertBanner>
         {summary !== null ? (
           <ul className="work-order-final-close-summary">

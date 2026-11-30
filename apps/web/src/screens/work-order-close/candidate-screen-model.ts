@@ -147,6 +147,9 @@ export const toWorkOrderCloseCandidateFilters = (
   return {
     statusCode: canLoadCandidates ? statusQuery.statusCode : null,
     ...(statusQuery.finalized === undefined ? {} : { finalized: statusQuery.finalized }),
+    ...(statusQuery.consumptionMismatch === undefined
+      ? {}
+      : { consumptionMismatch: statusQuery.consumptionMismatch }),
     completionJudgmentCode: canFilterByJudgment(state.appliedFilters.statusCode)
       ? optionalFilter(state.appliedFilters.judgmentCode)
       : null,
@@ -189,6 +192,13 @@ export const toWorkOrderCloseCandidateRows = (
       ...(candidate.statusCode !== 'CLOSED'
         ? {}
         : { finalizeChip: finalized ? ('FINALIZED' as const) : ('NOT_FINALIZED' as const) }),
+      /* 소모 까닭 칩(피처 020 시안 ①) — 서버가 까닭을 실은 최종 마감 전 줄만. */
+      ...(candidate.statusCode !== 'CLOSED' ||
+      finalized ||
+      candidate.consumptionBlockCode === undefined ||
+      candidate.consumptionBlockCode === null
+        ? {}
+        : { consumptionChip: candidate.consumptionBlockCode }),
       quantityLabel: toWorkOrderCloseQuantityLabel(candidate.orderQty, uom),
       goodQtyLabel:
         candidate.progress === null

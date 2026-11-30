@@ -36763,6 +36763,8 @@ export interface paths {
           poMismatch?: boolean;
           /** @description 최종 마감 여부로 거른다(피처 017 FR-010) — statusCode=CLOSED 와 함께 false 면 「최종 마감 전」(POP 마감됐고 최종 마감 안 된 W/O) 보기다. 배포 전에 마감된 W/O 는 최종 마감됨(LEGACY)이다 */
           finalized?: boolean;
+          /** @description 최종 마감 대기 · 소모 불일치(피처 020 contracts §6) — true 면 마감 ∧ 최종 마감 안 됨 ∧ 대조 대상 ∧ (소모 불일치 ∨ 투입 확인 안 된 LOT) 만 낸다 */
+          consumptionMismatch?: boolean;
           /** @description 이 W/O 의 후속 W/O 만 낸다 — 서버가 공정 의존을 푼다. WIP 공정 이동 스캔의 「다음 공정」 선택지가 이 축으로 선다. ⭐ 후속이 여럿이면 여럿을 낸다 — 외주·재작업 분기가 있어 화면이 고른다. 후속이 없으면 빈 목록이고 화면은 「다음 공정이 없습니다」를 그린다. 후속의 statusCode 를 함께 받아 화면이 「후속 W/O 미시작 → 경고 + 진행 가능」을 추가 호출 없이 판정한다 */
           successorOfWorkOrderId?: number;
           /** @description 공정으로 거른다. 진행현황 조회의 「공정」 필터가 이 축으로 선다 — 선택 목록은 GET /mdm/processes 의 processId·processName 이다. work_order 에 직접 컬럼이 아니라 routingOperationId → routing_operation.process_id 1단 조인이므로 잇는 것은 서버 몫이다(같은 목록의 productionOrderId 도 같은 방식이다). ⛔ 응답의 routingOperationId 를 화면이 거르는 것으로는 성립하지 않는다 — 목록이 쪽 단위라 쪽 안에서만 걸러진다 */
@@ -37587,6 +37589,317 @@ export interface paths {
     };
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/production/work-orders/{workOrderId}/close-adjustments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 소모 조정 기록 목록(피처 020 contracts §3 · 손 반영) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 기록(취소 포함) */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': { items: components['schemas']['WorkOrderCloseAdjustment'][] };
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한이 없다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 W/O */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    /** 소모 조정 기록 등록 — 관리웹 W-02-05-FINAL(4종), POP can_return_material(FIELD_RETURN 만) */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': string;
+          /** @description POP 단말 등록·취소의 귀속 사번 */
+          'X-Worker-No'?: string;
+        };
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['WorkOrderCloseAdjustmentCreate'];
+        };
+      };
+      responses: {
+        /** @description 등록한 기록 */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkOrderCloseAdjustment'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한이 없다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 W/O */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 업무 규칙 거절 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/production/work-orders/{workOrderId}/close-adjustments/{adjustmentId}:cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** 소모 조정 기록 취소 — 채움 차감이면 역전기(피처 020 contracts §3) */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': string;
+          /** @description POP 단말 등록·취소의 귀속 사번 */
+          'X-Worker-No'?: string;
+        };
+        path: {
+          workOrderId: number;
+          adjustmentId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 취소한 기록 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkOrderCloseAdjustment'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한이 없다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 W/O */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 업무 규칙 거절 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/production/work-orders/{workOrderId}/issued-lots': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** W/O 출고 LOT(피처 020 contracts §4) — 관리웹 W-02-05, POP can_input_material·can_return_material */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description LOT 줄 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': { items: components['schemas']['IssuedLotRow'][] };
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한이 없다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 W/O */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    put?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -39120,6 +39433,8 @@ export interface paths {
                * @description LOT_GENEALOGY_ESTIMATE = 시리얼의 생산 시각(없으면 발번 시각)에 쓰던 자재 LOT(투입 시각 기준 · 추정) · WORK_ORDER_ESTIMATE = 계보가 없는 W/O(#166 배포 전)라 그 W/O 투입 전부
                * @enum {string}
                */
+              /** @description 최종 마감 전 W/O 의 시리얼이면 NOT_FINALIZED + 빈 목록(피처 020 contracts §7 · 손 반영) */
+              traceBlockedCode?: 'NOT_FINALIZED' | null;
               basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE' | 'FINAL_CLOSE_ESTIMATE';
               items: {
                 /** Format: int64 */
@@ -59372,6 +59687,8 @@ export interface components {
        */
       basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE' | 'FINAL_CLOSE_ESTIMATE';
       items: components['schemas']['InputMaterial'][];
+      /** @description 최종 마감 전 W/O 를 뺐을 때(피처 020 contracts §7 · 손 반영) — 모든 관련 W/O 가 최종 마감 전이면 NOT_FINALIZED + 빈 목록 */
+      traceBlockedCode?: 'NOT_FINALIZED' | null;
     };
     /** @description 자재 LOT 이 들어간 시리얼(서버 선행 · 장부 P-107 · omf-all-around#166). */
     UsedSerials: {
@@ -59392,6 +59709,8 @@ export interface components {
         producedAt?: string;
       }[];
       page: components['schemas']['PageMeta'];
+      /** @description 최종 마감 전 W/O 를 뺐을 때(피처 020 contracts §7 · 손 반영) — 모든 관련 W/O 가 최종 마감 전이면 NOT_FINALIZED + 빈 목록 */
+      traceBlockedCode?: 'NOT_FINALIZED' | null;
     };
     /** @description 입고 관리 허브의 LOT 한 줄 — 입하·검사·입고·적치를 한 줄로 모은다. 장부 P-110 */
     InboundLotProgress: {
@@ -67465,6 +67784,13 @@ export interface components {
        * @example true
        */
       materialInputManaged?: boolean;
+      /** @description 최종 마감 때 자재 소모를 대조하는 W/O 인가(피처 020 FR-017a · contracts §6). 020 배포 뒤 배포(릴리스)된 W/O 만 true, 읽기 전용 */
+      consumptionReconcile?: boolean;
+      /**
+       * @description W/O 목록만 — 최종 마감 대기 대조 대상 W/O 가 최종 마감에 막힌 까닭 하나. 불일치(환산 불가 포함)가 먼저, 아니면 투입 확인 안 된 LOT
+       * @enum {string|null}
+       */
+      consumptionBlockCode?: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | null;
       /**
        * Format: date-time
        * @description 최종 마감 시각(피처 017 FR-008). 최종 마감 전에는 키가 없다. W/O 상태는 CLOSED 그대로다 — 최종 마감됐으면 투입·실적·실적 정정·정정 상신·불량을 받지 않는다(FR-012)
@@ -68285,74 +68611,125 @@ export interface components {
         lotNo: string;
         producedQty: number;
       }[];
+      /** @description 대조 대상(피처 020 contracts §1) = consumptionReconcile ∧ 연동 W/O 아님 */
+      reconcileTarget: boolean;
+      /** @description 추적 시스템 연동 W/O(대조하지 않는다) */
+      trackingSystem: boolean;
+      /** @description 최종 마감을 막는 대조 사유 — 대조 대상이 아니면 비어 있다 */
+      blockers: ('CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED')[];
       materials: components['schemas']['WorkOrderFinalClosePreviewMaterial'][];
+      /** @description W/O 귀속 자재 LOT 줄(채움 LOT 포함) */
+      lots: components['schemas']['IssuedLotRow'][];
     };
+    /** @description 소모 대조 줄(품목마다 · 피처 020 data-model ConsumptionReconcileRow). 수량은 모두 재고 단위 */
     WorkOrderFinalClosePreviewMaterial: {
-      /**
-       * Format: int64
-       * @example 1001
-       */
+      /** Format: int64 */
       itemId: number;
-      /** @example A-001 */
       itemCode: string;
-      /** @example 자재 */
       itemName: string;
-      /**
-       * @description 재료 LOT 재고 단위 — 아래 수량이 모두 이 단위다
-       * @example EA
-       */
+      /** Format: int64 */
+      uomId: number;
       uomCode: string;
+      /** @description 기대 소모 = BOM 개당 × 실적 합(출고 요청과 같은 올림). 환산 불가·반제품이면 null */
+      expectedQty: number | null;
+      issuedQty: number;
+      /** @description 반영 반납 = Σ LOT max(현장 반납, 창고 반납) */
+      returnedQty: number;
+      scrappedQty: number;
+      filledQty: number;
+      /** @description 실제 소모 = 출고 − 반영 반납 − 폐기 + 채움 */
+      actualQty: number;
+      /** @description 실제 − 기대. 기대가 null 이면 null */
+      diffQty: number | null;
+      /** @enum {string} */
+      judgement: 'MATCH' | 'SURPLUS' | 'SHORTAGE' | 'UOM_UNCONVERTIBLE' | 'NOT_RECONCILED';
+    };
+    /** @description W/O · 자재 LOT 한 줄(피처 020 data-model IssuedLotRow). 채움 LOT 은 출고 없이도 줄이 선다(issuedQty 0 · FILLED) */
+    IssuedLotRow: {
+      /** Format: int64 */
+      lotId: number;
+      lotNo: string;
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      /** Format: int64 */
+      uomId: number;
+      /** @description 재고 단위 코드 */
+      uomCode: string;
+      issuedQty: number;
+      fieldReturnQty: number;
+      warehouseReturnQty: number;
+      /** @description 반영 반납 = max(현장 반납, 창고 반납) */
+      returnedQty: number;
+      scrappedQty: number;
+      /** @description 채움 기록 합 */
+      filledQty: number;
+      /** @description 남은 양 = 출고 − 반영 반납 − 폐기 */
+      remainingQty: number;
+      /** @enum {string} */
+      inputState: 'SCANNED' | 'CONFIRMED' | 'FILLED' | 'NONE';
+      /** @description 투입 확인 대상 = 스캔 사용 공정 ∧ 대조 대상 ∧ 남은 양 > 0 */
+      inputRequired: boolean;
       /**
-       * @description 매칭 재료 — INPUT 투입 스캔 순서(스캔 사용 공정 · 투입이 시스템 백플러시뿐인 W/O) · ISSUE 출고 순서(스캔 미사용 공정) · WIP_CHAIN 앞 공정 반제품(스캔 미사용 공정)
+       * Format: date-time
+       * @description 마지막 출고 시각 — 채움으로만 들어온 LOT 이면 키가 없다
+       */
+      lastIssuedAt?: string;
+    };
+    /** @description 소모 조정 기록(피처 020 contracts §3) — 취소한 기록도 남는다 */
+    WorkOrderCloseAdjustment: {
+      /** Format: int64 */
+      adjustmentId: number;
+      /** Format: int64 */
+      workOrderId: number;
+      /** @enum {string} */
+      kind: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM';
+      /** Format: int64 */
+      lotId: number;
+      lotNo: string;
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      /** @description 재고 단위. 투입 확인은 키가 없다 */
+      qty?: number;
+      uomCode?: string;
+      reason?: string;
+      /** @description 채움만 — true 재고 차감 · false 재고 미확인 */
+      stockPosted?: boolean;
+      /** @description 채움 차감 위치 이름 */
+      stockLocationName?: string;
+      /**
+       * @description 단말 등록이면 POP
        * @enum {string}
        */
-      source: 'INPUT' | 'ISSUE' | 'WIP_CHAIN';
+      terminalKindCode?: 'POP';
+      terminalCode?: string;
+      workerName?: string;
+      /** Format: date-time */
+      createdAt: string;
+      createdByName?: string;
+      /** Format: date-time */
+      cancelledAt?: string;
+      /** @description 관리웹 취소만 — POP 취소면 키가 없다 */
+      cancelledByName?: string;
+    };
+    WorkOrderCloseAdjustmentCreate: {
+      /** @enum {string} */
+      kind: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM';
+      /** Format: int64 */
+      lotId: number;
+      qty?: number;
+      reason?: string;
+      /** Format: int64 */
+      balanceId?: number;
+      stockUnconfirmed?: boolean;
       /**
-       * @description 그 W/O 출고 합
-       * @example 220
+       * Format: date
+       * @description 채움 원장 업무일 — 없으면 공장 오늘
        */
-      issueQty: number;
-      /**
-       * @description 투입 스캔 합. 스캔 미사용 공정은 null
-       * @example 200
-       */
-      inputQty?: number | null;
-      /**
-       * @description 그 W/O 에 귀속된 반납 합(019 반납 입고 RECEIVED 줄만)
-       * @example 20
-       */
-      returnQty: number;
-      /**
-       * @description 쓴 양 — 스캔 사용: Σ LOT min(스캔, 출고 − 반납), 출고 없는 LOT 은 스캔 · 스캔 미사용: 출고 − 반납 · 반제품: 자동 차감 양
-       * @example 200
-       */
-      usedQty: number;
-      /**
-       * @description BOM 소요량(재고 단위) — 이 W/O 실적 합만큼. BOM 단위를 재고 단위로 바꿀 수 없으면 null(「환산 불가」). BOM 밖 재료(반제품)도 null
-       * @example 200
-       */
-      requiredQty?: number | null;
-      /**
-       * @description 남은 양 = 출고 − 쓴 양 − 반납(0 아래는 0). > 0 이면 「반납하지 않은 자재가 있을 수 있습니다」
-       * @example 0
-       */
-      leftoverQty: number;
-      /**
-       * @description 스캔 부족 = 소요량 − 쓴 양(스캔 사용 공정만, 0 아래는 0). > 0 이면 「투입 스캔이 소요량보다 적습니다」
-       * @example 0
-       */
-      shortageQty: number;
-      /** @description false: BOM 소요량을 재고 단위로 바꿀 수 없음(requiredQty=null) 또는 투입·출고 단위를 LOT 재고 단위로 바꿀 수 없어 그 LOT 을 매칭에서 뺌(unconvertibleLotNos) */
-      uomConvertible: boolean;
-      /** @description BOM 자재인데 투입(스캔 미사용 공정은 출고) 기록이 없다 — 매칭하지 않는다(「투입·출고 기록 없음」) */
-      noSource: boolean;
-      /**
-       * @description 매칭할 재료 LOT 수(확인 대화 요약)
-       * @example 2
-       */
-      lotCount: number;
-      /** @description 투입·출고 단위를 LOT 재고 단위로 바꿀 수 없어 매칭에서 뺀 LOT 번호 */
-      unconvertibleLotNos: string[];
+      businessDate?: string;
     };
     WorkOrderDailyResult: {
       /**
@@ -70526,6 +70903,8 @@ export interface components {
         changeTypeCode?: string;
         remarks: string | null;
       }[];
+      /** @description 최종 마감 전 W/O 면 NOT_FINALIZED · fourMChanges 빈 목록(피처 020 contracts §7 · 손 반영) */
+      fourMTraceBlockedCode?: 'NOT_FINALIZED' | null;
       writtenWorkerNo: string | null;
       /** @description 작성 작업자 이름. 관리웹 계정으로 만든 검사표는 작업자가 없어 만든 계정 이름(omf-all-around#316) */
       writtenWorkerName: string | null;
