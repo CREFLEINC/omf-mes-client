@@ -23,6 +23,7 @@ import { UsageChip } from '../../patterns/usage-chip';
 import { type CodeOption, defaultEquipmentFilters, statusLabel } from './code-options';
 import { SelectField } from './select-field';
 import type { Equipment, EquipmentFilters } from './types';
+import { useColumnWidths } from '../../patterns/column-resize';
 
 export interface EquipmentListPaneProps {
   items: Equipment[];
@@ -227,6 +228,8 @@ export const useEquipmentListPane = ({
       ),
     },
   ];
+  /* 머리칸 오른쪽 끝을 끌어 열 폭을 바꾼다 — 표마다 브라우저에 남는다(사용자 지시 2026-11-30). */
+  const resizable = useColumnWidths('omf-mes:equipment-master:columns:equipments', columns);
 
   const emptySlot = hasAnyFilter(appliedFilters) ? (
     <EmptyState
@@ -263,11 +266,14 @@ export const useEquipmentListPane = ({
     }
 
     return (
-      <div className="equipment-master-table equipment-master-equipment-table">
+      <div
+        className="equipment-master-table equipment-master-equipment-table"
+        style={resizable.style}
+      >
         <Table
           density="compact"
           caption={<span className="equipment-master-table-caption">{t.panes.equipmentList}</span>}
-          columns={columns}
+          columns={resizable.columns}
           rows={items}
           getRowId={(row) => String(row.equipmentId)}
           empty={emptySlot}

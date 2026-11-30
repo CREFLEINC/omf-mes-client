@@ -264,19 +264,16 @@ describe('GroupListPane', () => {
   });
 
   /* 001 W-05-12 — 응답의 부서명을 그대로 보이고, 없으면 비어 있음을 보인다. */
-  it('담당 부서 열에 부서명을, 없으면 — 를 보인다', () => {
+  /* 담당 부서는 목록에서 뺐다(사용자 지시 2026-11-30) — 상세의 생산라인 정보에서 본다. */
+  it('목록에 담당 부서 열을 두지 않는다', () => {
     renderPane({
       rows: buildGroupRows(
-        [
-          { ...makeGroup(101, 'GRP-A'), departmentName: '생산1팀' } as never,
-          makeGroup(102, 'GRP-B'),
-        ],
+        [{ ...makeGroup(101, 'GRP-A'), departmentName: '생산1팀' } as never],
         ALL_EXPANDED,
       ),
     });
 
-    expect(screen.getByRole('columnheader', { name: t.fields.department })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: '생산1팀' })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: '—' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: t.fields.department })).toBeNull();
+    expect(screen.queryByRole('cell', { name: '생산1팀' })).toBeNull();
   });
 });

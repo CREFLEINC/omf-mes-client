@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { UsageChip } from '../../patterns/usage-chip';
 import { type CodeOption, statusLabel } from './code-options';
 import type { Equipment } from './types';
+import { useColumnWidths } from '../../patterns/column-resize';
 
 const t = messages.equipmentMaster;
 
@@ -64,6 +65,8 @@ export const LineEquipmentPane = ({
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];
+  /* 머리칸 오른쪽 끝을 끌어 열 폭을 바꾼다 — 표마다 브라우저에 남는다(사용자 지시 2026-11-30). */
+  const resizable = useColumnWidths('omf-mes:equipment-master:columns:line-equipments', columns);
 
   const listSlot = (): ReactNode => {
     if (loadError !== null && loadError !== undefined) return loadError;
@@ -77,11 +80,11 @@ export const LineEquipmentPane = ({
     }
 
     return (
-      <div className="equipment-master-table">
+      <div className="equipment-master-table" style={resizable.style}>
         <Table
           density="compact"
           caption={<span className="equipment-master-table-caption">{t.tabs.equipment}</span>}
-          columns={columns}
+          columns={resizable.columns}
           rows={items}
           getRowId={(row) => String(row.equipmentId)}
           empty={
