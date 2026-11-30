@@ -275,6 +275,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       CONSUMED_OUT: 'Đã dùng hết',
       VOIDED: 'Hủy bỏ',
       WIP_PENDING: 'Chờ CĐ sau',
+      FINAL_CLOSE_ESTIMATE: 'Ước tính (chốt cuối)',
     },
     wipRemaining: (qtyWithUnit: string): string => `Còn ${qtyWithUnit}`,
     wipItem: (operationSeq: number | null, itemName: string): string =>

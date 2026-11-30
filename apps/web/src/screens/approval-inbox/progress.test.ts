@@ -29,7 +29,7 @@ const request = (overrides: Partial<ApprovalRequest> = {}): ApprovalRequest => (
   statusCode: 'SAMPLE-STATUS-OPEN',
   reason: '합성 사유',
   target: {
-    targetTypeCode: 'INBOUND_LOT',
+    targetTypeCode: 'GOODS_RECEIPT',
     targetId: 9401,
     displayName: '합성 대상 문서 가',
     openable: false,

@@ -21,7 +21,7 @@ const target = (
   openable: boolean,
   screenId?: string,
 ): ApprovalRequest['target'] => ({
-  targetTypeCode: 'INBOUND_LOT',
+  targetTypeCode: 'GOODS_RECEIPT',
   targetId,
   displayName,
   ...(screenId === undefined ? {} : { screenId }),

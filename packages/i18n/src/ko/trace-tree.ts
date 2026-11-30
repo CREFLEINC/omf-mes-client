@@ -274,6 +274,8 @@ export const traceTree = {
       VOIDED: '폐기',
       /** 피처 016 — 다음 공정에 아직 투입되지 않은 반제품. */
       WIP_PENDING: '다음 공정 투입 전',
+      /** 계약 값 목록에만 있다(피처 017) — 서버 최종 줄 계산은 이 값을 내지 않는다. 엑셀 「추정(최종 마감)」과 같은 글. */
+      FINAL_CLOSE_ESTIMATE: '추정(최종 마감)',
     },
     /** 투입 전 반제품의 행선지 칸 「남은 40 EA」(시안 2판 ④). */
     wipRemaining: (qtyWithUnit: string): string => `남은 ${qtyWithUnit}`,

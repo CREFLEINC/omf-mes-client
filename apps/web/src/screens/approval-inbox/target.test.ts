@@ -10,7 +10,7 @@ const t = messages.approvalInbox;
 /** 대상 하나. **네 갈래를 만드는 축은 `openable`·`screenId`·매핑표 셋뿐이다.** */
 const target = (openable: boolean, screenId?: string, displayName = '합성 대상 문서 가') => {
   const made: ApprovalTarget = {
-    targetTypeCode: 'INBOUND_LOT',
+    targetTypeCode: 'GOODS_RECEIPT',
     targetId: 9401,
     displayName,
     openable,

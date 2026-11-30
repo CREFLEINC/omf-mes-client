@@ -5034,10 +5034,7 @@ export interface paths {
           hasRouting?: boolean;
           /** @description 가장 최근 Rev(routingVersion 이 가장 큰 개정)의 상태로 거른다 — 공정 경로 관리 품목 목록의 진행 상태 칩(omf-all-around#231). Routing 이 없는 품목은 어느 값에도 들지 않는다(그 품목은 hasRouting=false 로 거른다) */
           latestRoutingStatus?: 'DRAFT' | 'CONFIRMED' | 'OBSOLETE';
-          /**
-           * Format: int64
-           * @description 공장으로 거른다 — 관리웹 품목·BOM·Routing 목록이 사업부 공장(OA PL13 · 부품 PL11) 품목만 보인다(클라이언트 요청 2026-11-26). 품목의 공장은 BOM 으로 정한다 — 모품목이나 구성품으로 든 BOM 중 공장이 이 값인 것이 있으면 그 공장 품목이다. 두 공장 BOM 에 다 들면 두 공장에서 나온다. 공장이 정해진 BOM 에 한 번도 들지 않은 품목은 어느 공장으로 걸러도 나온다. hasBom 과 함께 오면 hasBom 의 뜻이 그 공장으로 좁혀진다(hasBom 설명)
-           */
+          /** @description 공장으로 거른다 — 관리웹 품목·BOM·Routing 목록이 사업부 공장(OA PL13 · 부품 PL11) 품목만 보인다(클라이언트 요청 2026-11-26). 품목의 공장은 BOM 으로 정한다 — 모품목이나 구성품으로 든 BOM 중 공장이 이 값인 것이 있으면 그 공장 품목이다. 두 공장 BOM 에 다 들면 두 공장에서 나온다. 공장이 정해진 BOM 에 한 번도 들지 않은 품목은 어느 공장으로 걸러도 나온다. hasBom 과 함께 오면 hasBom 의 뜻이 그 공장으로 좁혀진다(hasBom 설명) */
           plantId?: number;
           /** @description 이 품목을 모품목으로 하는 BOM 이 있는가로 거른다 — ERP 연동 현황 › BOM 탭(W-06-18)의 모품목 목록. false 면 그런 BOM 이 없는 품목만 낸다. plantId 와 함께 오면 「그 공장 BOM 이나 공장이 빈 BOM」만 센다 — true 는 그 공장 BOM 탭에 설 모품목, false 는 같은 공장 품목 중 나머지다 */
           hasBom?: boolean;
@@ -5654,10 +5651,7 @@ export interface paths {
           bomCode?: string;
           /** @description 지금 새 작업지시에 걸 수 있는 개정만 낸다. 판정은 서버가 한다 — 화면은 상태 문자열을 알 필요가 없고 알아서도 안 된다(공유계약 G-8). 보내지 않으면 종전대로 전부 낸다 — 자재 명세 헤더 목록(W-06-05)은 폐기 개정까지 보여야 하므로 이 파라미터를 쓰지 않는다. 긴급 발행 화면(W-02-07)이 쓴다. 근거: W-02-07 §5-9 · omf-mes#259 */
           usableOnly?: boolean;
-          /**
-           * Format: int64
-           * @description 그 공장 BOM 과 공장이 빈 BOM 만 낸다 — 공장이 빈 BOM 은 공통으로 본다. 두 공장 BOM 을 가진 모품목에서 사업부 공장 것만 받는다(클라이언트 요청 2026-11-26). 보내지 않으면 공장을 가리지 않는다
-           */
+          /** @description 그 공장 BOM 과 공장이 빈 BOM 만 낸다 — 공장이 빈 BOM 은 공통으로 본다. 두 공장 BOM 을 가진 모품목에서 사업부 공장 것만 받는다(클라이언트 요청 2026-11-26). 보내지 않으면 공장을 가리지 않는다 */
           plantId?: number;
         };
         header?: never;
@@ -14492,6 +14486,132 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/integration/tracking-system/qty-issues': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 추적 시스템 수량 출고 받기
+     * @description 추적 시스템 연동(TRACKING_SYSTEM) 단말 토큰 전용 — 계정 세션·POP·MOBILE 토큰은 401. flowtrack 이 시리얼 없는 품목(S410)을 출하할 때 품목·수량으로 보낸다(마감 보고를 보낸 뒤). 한 트랜잭션에서 그 창고의 뺄 수 있는 재고 — 맨 아래 위치의 정상 품질·가용·보류 없음·LOT 정상 재고의 가용 수량(보유 − 예약 − 피킹 − 차단). LOT 이 없는 재고 · 같은 위치·LOT 에 보유가 있는 상태가 둘 이상인 재고 · 시리얼이 달린 LOT 은 세지 않는다 에서 LOT 생성이 오래된 것부터 빼 출고 전표 하나(유형 SHIPMENT · 원천 TRACKING_TRANSMISSION)로 남긴다. 모자라면 거절한다. 창고·품목은 단말 공장에서 찾는다. 출고 시각은 받은 시각이다. ERP 로 보내지 않는다. Idempotency-Key 는 transmissionId 와 같아야 한다. 처리한 transmissionId 는 기한 없이 기억해, 다시 오면 아무것도 하지 않고 200(replayed=true)이다. 거절한 전송은 기억하지 않는다. 근거: flowtrack 연동 제안 §3-5 · 사용자 결정 2026-11-17
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['TrackingQtyIssue'];
+        };
+      };
+      responses: {
+        /** @description 처리함 · 이미 처리한 전송(replayed=true) */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['TrackingTransmissionResult'];
+          };
+        };
+        /** @description INVALID — Idempotency-Key ≠ transmissionId · 이 공장에 없는 창고(warehouseCode) · MES 에 없는 품목(itemCode). NEGATIVE_BALANCE — 뺄 수 있는 재고가 모자람 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 토큰이 없거나 추적 시스템 연동 단말 토큰이 아니다(계정 세션 포함) */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/integration/tracking-system/stocks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 추적 시스템 재고 조회
+     * @description 추적 시스템 연동(TRACKING_SYSTEM) 단말 토큰 전용 — 계정 세션·POP·MOBILE 토큰은 401. 그 창고의 품목별 뺄 수 있는 재고 — 맨 아래 위치의 정상 품질·가용·보류 없음·LOT 정상 재고의 가용 수량(보유 − 예약 − 피킹 − 차단). LOT 이 없는 재고 · 같은 위치·LOT 에 보유가 있는 상태가 둘 이상인 재고 · 시리얼이 달린 LOT 은 세지 않는다. 수량 출고가 뺄 수 있는 양과 같다 — 조회한 만큼 보내면 들어간다. itemCode 를 주면 그 품목 하나(재고가 없으면 qty 0), 안 주면 재고가 있는 품목 전부(품목코드 순). 창고·품목은 단말 공장에서 찾는다. 근거: flowtrack 연동 제안 §3-5 · 사용자 결정 2026-11-17
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description 창고 코드(예: S410) */
+          warehouseCode: string;
+          /** @description 품목 코드 — 없으면 품목 전부 */
+          itemCode?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 품목별 수량 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['TrackingStocks'];
+          };
+        };
+        /** @description INVALID — 이 공장에 없는 창고(warehouseCode) · MES 에 없는 품목(itemCode) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 토큰이 없거나 추적 시스템 연동 단말 토큰이 아니다(계정 세션 포함) */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/mdm/shifts': {
     parameters: {
       query?: never;
@@ -14547,13 +14667,13 @@ export interface paths {
     put?: never;
     /**
      * 교대 등록
-     * @description 공장별 교대(주간·야간 등)를 등록한다. 자정 넘김(crossesMidnight)은 서버가 시각으로 정한다(끝 ≤ 시작이면 자정 넘김). 근거: omf-all-around#318
+     * @description 공장별 교대(주간·야간 등)를 등록한다. 자정 넘김(crossesMidnight)은 서버가 시각으로 정한다(끝 < 시작이면 자정 넘김). 시작과 끝이 같으면 400(endTime INVALID). 근거: omf-all-around#318
      */
     post: {
       parameters: {
         query?: never;
         header: {
-          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 두 번 결재하지 않는다. */
+          /** @description 전 쓰기 API 필수. */
           'Idempotency-Key': components['parameters']['IdempotencyKey'];
         };
         path?: never;
@@ -14666,15 +14786,15 @@ export interface paths {
     };
     /**
      * 교대 수정
-     * @description 이름·시작·끝 시각을 고친다. 자정 넘김(crossesMidnight)은 서버가 시각으로 정한다(끝 ≤ 시작이면 자정 넘김). 공장은 바꿀 수 없다. 근거: omf-all-around#318
+     * @description 이름·시작·끝 시각을 고친다. 자정 넘김(crossesMidnight)은 서버가 시각으로 정한다(끝 < 시작이면 자정 넘김). 시작과 끝이 같으면 400(endTime INVALID). 공장은 바꿀 수 없다. 근거: omf-all-around#318
      */
     put: {
       parameters: {
         query?: never;
         header: {
-          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 두 번 결재하지 않는다. */
+          /** @description 전 쓰기 API 필수. */
           'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다. 근거: 공유계약 B-1 · B-1-1 */
+          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다 — version_no 는 공유계약 A-4 에 따라 본문 필드로 노출하지 않는다. 근거: 공유계약 B-1 · B-1-1 */
           'If-Match': components['parameters']['IfMatchVersion'];
         };
         path: {
@@ -14699,7 +14819,7 @@ export interface paths {
             'application/json': components['schemas']['Shift'];
           };
         };
-        /** @description 검증 실패 — 공백 이름이거나, 작업·실적에 쓰인 교대의 코드를 바꾸려 했다 */
+        /** @description 검증 실패 — 공백 이름, 시작과 같은 종료 시간이거나, 작업·실적에 쓰인 교대의 코드를 바꾸려 했다 */
         400: {
           headers: {
             [name: string]: unknown;
@@ -14772,9 +14892,9 @@ export interface paths {
       parameters: {
         query?: never;
         header: {
-          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 두 번 결재하지 않는다. */
+          /** @description 전 쓰기 API 필수. */
           'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다. 근거: 공유계약 B-1 · B-1-1 */
+          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다 — version_no 는 공유계약 A-4 에 따라 본문 필드로 노출하지 않는다. 근거: 공유계약 B-1 · B-1-1 */
           'If-Match': components['parameters']['IfMatchVersion'];
         };
         path: {
@@ -14867,9 +14987,9 @@ export interface paths {
       parameters: {
         query?: never;
         header: {
-          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 두 번 결재하지 않는다. */
+          /** @description 전 쓰기 API 필수. */
           'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다. 근거: 공유계약 B-1 · B-1-1 */
+          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다 — version_no 는 공유계약 A-4 에 따라 본문 필드로 노출하지 않는다. 근거: 공유계약 B-1 · B-1-1 */
           'If-Match': components['parameters']['IfMatchVersion'];
         };
         path: {
@@ -20275,7 +20395,7 @@ export interface paths {
     put?: never;
     /**
      * 추가 자재 출고 요청 발행
-     * @description 현장이 BOM 소요량 밖의 자재를 수동으로 요청한다. 라인 1건 이상이고 각 수량이 0 보다 커야 한다. BOM 밖 품목도 담을 수 있다. ⛔ 오프라인 대상이 아니다 — 이 오퍼레이션을 부르는 추가 자재 출고 요청(W-02-10)은 관리웹이고, 관리웹 셸에는 오프라인이 없다(공유계약 C-5 · W-02-10 §1). Idempotency-Key 는 필수이나 오프라인 큐 때문이 아니라 재시도 중복을 막기 위해서다(C-8) — Idempotency-Key 는 필수이고 If-Match 는 선택이다(공유계약 C-9). 근거: W-02-10 §5-6 ⭐ 생산 창고를 쓰는 공장(피처 003): 출발 생산 창고별로 요청을 나눠 만들고 바로 배포한다. 쓸 수 있는 양(가용 − 예정)을 넘으면 409 PLANNED_STOCK_CONFLICT — 사유가 긴급 대응·부족 보충이면 overridable=true(acceptPlannedOverride 로 다시 보내면 실제 가용까지 가져가고 다른 요청에 동적 부족이 생기며 이력이 남는다), 그 밖 사유는 쓸 수 있는 양까지만 담고(나머지 부족) 쓸 수 있는 양이 0 이면 overridable=false. 「자동」인데 어느 부서 생산 창고에도 가용 재고가 없는 자재는 noStockedWarehouse=true · overridable=false. 응답에 만든 요청 전부 requests(하나여도 배열 · 지금 방식 공장도 싣는다). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 ⭐ 라인은 재고 단위(품목 기본 단위)로 바꿔 담는다 — 다른 단위로 온 라인은 W/O 배포와 같은 환산(품목 환산 → 공통 환산)으로 바꾸고 재고 단위 decimal_scale 로 올림한다. 환산이 없으면 400 INVALID(lines[i].uomId). 근거: omf-all-around#297
+     * @description 현장이 BOM 소요량 밖의 자재를 수동으로 요청한다. 라인 1건 이상이고 각 수량이 0 보다 커야 한다. BOM 밖 품목도 담을 수 있다. ⛔ 오프라인 대상이 아니다 — 이 오퍼레이션을 부르는 추가 자재 출고 요청(W-02-10)은 관리웹이고, 관리웹 셸에는 오프라인이 없다(공유계약 C-5 · W-02-10 §1). Idempotency-Key 는 필수이나 오프라인 큐 때문이 아니라 재시도 중복을 막기 위해서다(C-8) — Idempotency-Key 는 필수이고 If-Match 는 선택이다(공유계약 C-9). 근거: W-02-10 §5-6 ⭐ 생산 창고를 쓰는 공장(피처 003): 출발 생산 창고별로 요청을 나눠 만들고 바로 배포한다. 쓸 수 있는 양(가용 − 예정)을 넘으면 409 PLANNED_STOCK_CONFLICT — 사유가 긴급 대응·부족 보충이면 overridable=true(acceptPlannedOverride 로 다시 보내면 실제 가용까지 가져가고 다른 요청에 동적 부족이 생기며 이력이 남는다), 그 밖 사유는 쓸 수 있는 양까지만 담고(나머지 부족) 쓸 수 있는 양이 0 이면 overridable=false. 「자동」인데 어느 생산 창고에도 가용 재고가 없는 자재는 noStockedWarehouse=true · overridable=false. 응답에 만든 요청 전부 requests(하나여도 배열 · 지금 방식 공장도 싣는다). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 ⭐ 라인은 재고 단위(품목 기본 단위)로 바꿔 담는다 — 다른 단위로 온 라인은 W/O 배포와 같은 환산(품목 환산 → 공통 환산)으로 바꾸고 재고 단위 decimal_scale 로 올림한다. 환산이 없으면 400 INVALID(lines[i].uomId). 근거: omf-all-around#297
      */
     post: {
       parameters: {
@@ -20615,7 +20735,7 @@ export interface paths {
     };
     /**
      * 출고 요청 수정
-     * @description 생산 창고 규칙으로 만든 요청(sourceWarehouseId 있음)만 고친다 — 지금 방식 요청은 409 STATE_LOCKED. 모든 칸은 선택. 진행(줄 집은 양 또는 기출고 > 0) 없음: 출고 작업일·출발 창고(W/O 라인 담당 부서의 이 공장 활성 생산 창고만 — 아니면 400 sourceWarehouseId INVALID)·입고지·수량을 고치고, 배포된 요청이면 피킹 지시를 닫은 뒤 출고 작업일이 공장 오늘 이하면 다시 배포, 미래면 대기로 되돌린다. 수량·출발 창고가 바뀌면 생산 창고의 쓸 수 있는 양(가용 − 다른 요청의 예정)을 넘는 양은 줄여 shortageQty 로 남긴다. 진행 있음: lines 만 — requestedQty 는 기출고 이상(400 RANGE), 늘리면 같은 상한을 건다(넘는 양은 부족), 미출고가 모두 0 이 되면 완료(POSTED · displayStatus DONE)로 옮기고 남은 피킹을 닫는다, 집었지만 출고하지 않은 양이 있으면 409 STATE_LOCKED(잠시 뒤 다시). 날짜·창고 변경은 409 STATE_LOCKED. 휴일(공장 주간 근무일 밖)로 바꾸는데 acknowledgeHoliday 가 없으면 422 HOLIDAY_ACK_REQUIRED. versionNo 가 다르면 409 저장 충돌. 이력을 남긴다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 창고 보충 요청(requestTypeCode=REPLENISHMENT)은 고칠 수 없다 — 409 STATE_LOCKED(취소하고 다시 요청한다). 근거: 피처 004 생산 창고 보충 · omf-all-around#230
+     * @description 생산 창고 규칙으로 만든 요청(sourceWarehouseId 있음)만 고친다 — 지금 방식 요청은 409 STATE_LOCKED. 모든 칸은 선택. 진행(줄 집은 양 또는 기출고 > 0) 없음: 출고 작업일·출발 창고(이 공장의 활성 생산창고만 — 아니면 400 sourceWarehouseId INVALID)·입고지·수량을 고치고, 배포된 요청이면 피킹 지시를 닫은 뒤 출고 작업일이 공장 오늘 이하면 다시 배포, 미래면 대기로 되돌린다. 수량·출발 창고가 바뀌면 생산 창고의 쓸 수 있는 양(가용 − 다른 요청의 예정)을 넘는 양은 줄여 shortageQty 로 남긴다. 진행 있음: lines 만 — requestedQty 는 기출고 이상(400 RANGE), 늘리면 같은 상한을 건다(넘는 양은 부족), 미출고가 모두 0 이 되면 완료(POSTED · displayStatus DONE)로 옮기고 남은 피킹을 닫는다, 집었지만 출고하지 않은 양이 있으면 409 STATE_LOCKED(잠시 뒤 다시). 날짜·창고 변경은 409 STATE_LOCKED. 휴일(공장 주간 근무일 밖)로 바꾸는데 acknowledgeHoliday 가 없으면 422 HOLIDAY_ACK_REQUIRED. versionNo 가 다르면 409 저장 충돌. 이력을 남긴다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 창고 보충 요청(requestTypeCode=REPLENISHMENT)은 고칠 수 없다 — 409 STATE_LOCKED(취소하고 다시 요청한다). 근거: 피처 004 생산 창고 보충 · omf-all-around#230
      */
     put: {
       parameters: {
@@ -24390,7 +24510,7 @@ export interface paths {
            *     서버 구현 기준: 질의는 아직 C17~C20을 받지 않고 400으로 거부한다. 응답 행에는 C17~C20이 실릴 수 있다(통보 218).
            */
           transitionCode?:
-            'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C9' | 'C10' | 'C14' | 'C15' | 'C29' | 'C30' | 'C31';
+            'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C9' | 'C10' | 'C14' | 'C15' | 'C29' | 'C31';
         };
         header?: never;
         path?: never;
@@ -24490,179 +24610,6 @@ export interface paths {
     };
     put?: never;
     post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/trace/lots/{lotId}:request-iqc-skip': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        lotId: number;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * 긴급 IQC 생략 요청
-     * @description 입하돼 수입검사 대기인 LOT 에 대해 현장이 검사 생략을 요청한다 — 대상은 그 LOT 의 «입하 LOT» 이다(결재 targetTypeCode=INBOUND_LOT · targetId = 입하 LOT id, 피처 005 FR-032 · R-16). 입하 마감된(RECEIVED) 입하 LOT 만 — 입하 중·최종 마감이면 409. 입하 LOT 의 자재 관리 LOT 이 모두 입하 원천(아니면 400 INVALID)·수입검사 대기(아니면 400 STATE_LOCKED)여야 한다. 같은 입하 LOT 에 진행 중 요청이 있으면 400 APPROVAL_IN_PROGRESS. 요청을 만들기만 하고 한도는 승인자가 정한다. 결재선이 없으면 400(code=ROUTE_NOT_FOUND)이다 — 상신할 곳이 없는 요청을 만들지 않는다. 응답에 그 입하 LOT 의 번호·자재 관리 LOT 수. 근거: M-01-13 §5-A · 공유계약 J-4 · 근거: 피처 005 §11 · FR-032 · omf-all-around#254
-     */
-    post: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /**
-           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
-           * @example 100027
-           */
-          'X-Worker-No': components['parameters']['WorkerNo'];
-        };
-        path: {
-          lotId: number;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['ApprovalRequestCreate'];
-        };
-      };
-      responses: {
-        /** @description 요청됨 */
-        202: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['IqcSkipRequested'];
-          };
-        };
-        /** @description 검증 실패. 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 입하 마감된(RECEIVED) 입하 LOT 이 아니다 — 입하 중이면 먼저 입하 마감한다(errors[].code = INBOUND_LOT_RECEIVING). 근거: 피처 005 §11 · FR-032 · omf-all-around#254 */
-        409: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/trace/lots/{lotId}:skip-iqc': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        lotId: number;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * 승인된 IQC 생략 실행
-     * @description 긴급 IQC 생략 요청이 **승인된** 입하 LOT 의 수입검사를 생략한다 — 경로의 LOT 은 그 «입하 LOT» 을 가리킨다(결재 W-01-02 는 결재 대상의 targetLotId 를 싣는다 · 피처 005 FR-032). 입하 LOT 의 열린 IQC 의뢰(입하 LOT 요청 · 이전된 옛 LOT 요청)를 `SKIPPED` 로 닫고(변경 이력 SKIPPED), 자재 관리 LOT «전부»의 수입검사 대기 보류를 `INCOMING_INSPECTION_SKIPPED` 사유로 해제하고, 다른 열린 보류가 없으면 LOT 전부를 `NORMAL` 로 옮긴다(전이 C22 — 하나라도 다른 보류가 남으면 400 이고 아무것도 바뀌지 않는다). ⛔ 승인만으로는 실행되지 않는다(공유계약 J-8 「승인은 자물쇠를 풀 뿐 실행하지 않는다」). 승인된 요청이 없거나(입하 마감 취소가 무효로 만든 승인 포함) LOT 이 수입검사 대기가 아니거나 열린 IQC 의뢰가 없으면 400(code=STATE_LOCKED). 근거: W-01-02 · omf-all-around#105 (서버 선행 · 장부 P-36) · 근거: 피처 005 §11 · FR-032 · omf-all-around#254
-     */
-    post: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-        };
-        path: {
-          lotId: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 생략 실행됨 — 실행 뒤 LOT 상세 + 입하 LOT 번호·자재 관리 LOT 수 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['IqcSkipExecuted'];
-          };
-        };
-        /** @description 검증 실패. 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없는 LOT */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
     delete?: never;
     options?: never;
     head?: never;
@@ -26280,7 +26227,7 @@ export interface paths {
     };
     /**
      * 자재 관리 LOT 공급사·품목 목록(왼쪽)
-     * @description 근거: P-01-01 · W-01-14 (피처 014 FR-010·011). 조합 = 발행 묶음 ∪ 공급사·품목 기본 정보 ∪ 그 공장의 미마감 P/O 라인 — 발행 여부와 상관없이 모두. 정렬: 할 일(미출력 LOT 이 있거나 P/O 남은 양이 받기 전 자동 LOT 보다 많은) 조합 먼저, 그다음 공급사 코드·품목 코드. 만들지 않는다
+     * @description 근거: P-01-01 · W-01-14 (피처 014 FR-010·011). 조합 = 발행 묶음 ∪ 공급사·품목 기본 정보 ∪ 그 공장의 미마감 P/O 라인 — 발행 여부와 상관없이 모두. 정렬: supplierId 가 없으면(W-01-14) 할 일(미출력 LOT 이 있거나 P/O 남은 양이 받기 전 자동 LOT 보다 많은) 조합 먼저, 그다음 공급사 코드·품목 코드. supplierId 로 거르면(POP 품목 표) 최근 발행(lastIssuedAt)이 오래된 조합부터, 발행 이력 없는 조합은 맨 뒤, 그다음 품목 코드 — 전체 기준으로 줄 세운 뒤 쪽을 나눈다. 만들지 않는다
      */
     get: {
       parameters: {
@@ -26375,7 +26322,7 @@ export interface paths {
           supplierId: number;
           /** @description 품목 */
           itemId: number;
-          /** @description 탭 — 미출력 · 출력됨(입하 전) · 입하된 LOT · 폐기 LOT */
+          /** @description 탭 — 미출력 · 출력됨(입하 전) · 입하된 LOT(입하 마감 전까지만) · 폐기 LOT */
           tab: 'UNPRINTED' | 'PRINTED' | 'RECEIVED' | 'VOIDED';
           /** @description 쪽 */
           page?: number;
@@ -27260,7 +27207,7 @@ export interface paths {
     put?: never;
     /**
      * 입하 마감 취소
-     * @description 피처 005 §3 · R-5a. 마감 취소 가능 조건(행 reopenable)일 때만 — 마감(RECEIVED)이 아니면 409 STATE_LOCKED, 조건을 못 채우면 409 InboundLotReopenBlocked(errors[].code 가 막힘 코드). 효과: P/O 배정 행 삭제·라인 received_qty 감소, RECEIVING·open_since_date = 공장 현지 오늘·마감 칸 비움·closed_automatically=false, IQC 요청 CANCELLED(대기·결과 0건 진행 중·생략 — 요청을 잠근 뒤 결과가 생겼으면 409 IQC_RECORDED. 행은 남기고 이벤트 CANCELLED_BY_REOPEN — 다시 마감하면 새 요청), 긴급 생략을 실행한 건은 자재 관리 LOT NORMAL → INSPECTION_PENDING(C30)·검사 대기 보류 다시·이벤트 SKIP_VOIDED·생략 결재 기록에 무효 표시, 이벤트 RECEIPT_REOPENED. 다시 마감하면 배정을 처음부터 계산한다. 판정 뒤 같은 조합의 첫 받기가 입하 LOT 을 먼저 열면 409 OPEN_RECEIPT_EXISTS(이때 openInboundLotNo 는 null — 다시 읽으면 목록이 번호를 준다). 근거: M-01-03
+     * @description 피처 005 §3 · R-5a. 마감 취소 가능 조건(행 reopenable)일 때만 — 마감(RECEIVED)이 아니면 409 STATE_LOCKED, 조건을 못 채우면 409 InboundLotReopenBlocked(errors[].code 가 막힘 코드). 효과: P/O 배정 행 삭제·라인 received_qty 감소, RECEIVING·open_since_date = 공장 현지 오늘·마감 칸 비움·closed_automatically=false, IQC 요청 CANCELLED(대기·결과 0건 진행 중·생략 — 요청을 잠근 뒤 결과가 생겼으면 409 IQC_RECORDED. 행은 남기고 이벤트 CANCELLED_BY_REOPEN — 다시 마감하면 새 요청), 이벤트 RECEIPT_REOPENED. 다시 마감하면 배정을 처음부터 계산한다. 판정 뒤 같은 조합의 첫 받기가 입하 LOT 을 먼저 열면 409 OPEN_RECEIPT_EXISTS(이때 openInboundLotNo 는 null — 다시 읽으면 목록이 번호를 준다). 근거: M-01-03
      */
     post: {
       parameters: {
@@ -28979,10 +28926,7 @@ export interface paths {
             | 'GOODS_RECEIPT_CANCEL'
             | 'GOODS_ISSUE_CANCEL'
             | 'SHIPMENT_CANCEL'
-            | 'IQC_SKIP'
-            | 'PRODUCTION_RESULT_CORRECT'
-            | 'OQC_SKIP'
-            | 'PQC_SKIP';
+            | 'PRODUCTION_RESULT_CORRECT';
           businessUnitId?: number;
           /** @description 참이면 사용 중만 */
           activeOnly?: boolean;
@@ -29571,16 +29515,16 @@ export interface paths {
      *
      *     targetTypeCode·targetId 로 거르면 업무 화면이 「이 문서의 승인 상태」를 찾을 수 있다 — 업무 자원이 승인 요청 식별자를 싣지 않는 경우에는 이것이 유일한 방법이다.
      *
-     *     ⭐ 부르는 셸이 «둘»이다 — 관리웹 결재함(W-CO-09)과 모바일 상신 화면(M-01-13 의 「내가 올린 요청」 구획). 그래서 「나」를 묻는 세 질의(assignedToMe·requestedByMe·myTurnOnly)가 «누구»로 풀리는지가 셸마다 다르다: 관리웹은 계정 토큰에서 서버가 풀고, 현장 단말·모바일은 계정 세션이 없어 X-Worker-No 헤더로 주체를 싣는다(공유계약 D-5·F-2 · 같은 규칙의 선례가 GET /app/notices 의 unacknowledgedByMe 다). ⛔ 단말 토큰으로 풀지 않는다 — 한 단말을 여러 작업자가 «교대로» 쓰므로 남이 올린 요청이 섞인다.
+     *     ⭐ 「나」를 묻는 세 질의(assignedToMe·requestedByMe·myTurnOnly)가 «누구»로 풀리는지가 셸마다 다르다: 관리웹은 계정 토큰에서 서버가 풀고, 현장 단말·모바일은 계정 세션이 없어 X-Worker-No 헤더로 주체를 싣는다(공유계약 D-5·F-2 · 같은 규칙의 선례가 GET /app/notices 의 unacknowledgedByMe 다). ⛔ 단말 토큰으로 풀지 않는다 — 한 단말을 여러 작업자가 «교대로» 쓰므로 남이 올린 요청이 섞인다.
      *
-     *     근거: W-CO-09 §3·§5-8 · M-01-13 §4 · omf-mes#335
+     *     근거: W-CO-09 §3·§5-8 · omf-mes#335
      */
     get: {
       parameters: {
         query?: {
-          /** @description 승인자가 「나」인 요청만 — approver_id 인 단계가 있는 요청이다(공유계약 J-3). ⚠ 승인 화면은 관리웹뿐이라(W-CO-09·W-01-02·W-03-09) 지금은 계정 토큰에서만 풀린다. 현장 셸이 이 질의를 쓰게 되면 requestedByMe 와 같은 규칙으로 X-Worker-No 에 주체를 싣는다 */
+          /** @description 승인자가 「나」인 요청만 — approver_id 인 단계가 있는 요청이다(공유계약 J-3). ⚠ 승인 화면은 관리웹뿐이라(W-CO-09·W-03-09) 지금은 계정 토큰에서만 풀린다. 현장 셸이 이 질의를 쓰게 되면 requestedByMe 와 같은 규칙으로 X-Worker-No 에 주체를 싣는다 */
           assignedToMe?: boolean;
-          /** @description 올린 사람이 「나」인 요청만. ⭐ 「나」는 셸마다 다르게 풀린다 — 관리웹은 계정 토큰의 로그인 사용자이고, 현장 단말·모바일은 X-Worker-No 헤더의 «사번»이다(모바일 셸에는 계정 로그인이 없다 · M-CO-01 §2). ⛔ 헤더를 싣지 않으면 서버가 단말로 풀 수밖에 없고, 한 단말을 여러 작업자가 교대로 쓰므로 «남이 올린 요청이 내 목록에 섞인다». 근거: 공유계약 D-5·F-2 · M-01-13 §4 · omf-mes#335 */
+          /** @description 올린 사람이 「나」인 요청만. ⭐ 「나」는 셸마다 다르게 풀린다 — 관리웹은 계정 토큰의 로그인 사용자이고, 현장 단말·모바일은 X-Worker-No 헤더의 «사번»이다(모바일 셸에는 계정 로그인이 없다 · M-CO-01 §2). ⛔ 헤더를 싣지 않으면 서버가 단말로 풀 수밖에 없고, 한 단말을 여러 작업자가 교대로 쓰므로 «남이 올린 요청이 내 목록에 섞인다». 근거: 공유계약 D-5·F-2 · omf-mes#335 */
           requestedByMe?: boolean;
           /** @description 참이면 아직 끝나지 않은 요청만 */
           pendingOnly?: boolean;
@@ -29594,10 +29538,7 @@ export interface paths {
             | 'GOODS_RECEIPT_CANCEL'
             | 'GOODS_ISSUE_CANCEL'
             | 'SHIPMENT_CANCEL'
-            | 'IQC_SKIP'
-            | 'PRODUCTION_RESULT_CORRECT'
-            | 'OQC_SKIP'
-            | 'PQC_SKIP';
+            | 'PRODUCTION_RESULT_CORRECT';
           /** @description 결재 요청 상태로 거른다 — 대기(PENDING) · 승인(APPROVED) · 반려(REJECTED). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=APPROVAL_REQUEST_STATUS 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
           statusCode?: string;
           /** @description 업무 화면이 자기 문서의 승인 상태를 찾을 때 targetId 와 함께 쓴다 */
@@ -29608,11 +29549,8 @@ export interface paths {
             | 'INVENTORY_ADJUSTMENT'
             | 'PURCHASE_ORDER'
             | 'SHIPMENT'
-            | 'INBOUND_LOT'
-            | 'PRODUCTION_RESULT'
-            | 'SHIPMENT_REQUEST'
-            | 'WORK_ORDER';
-          /** @description targetTypeCode 의 대상 id. INBOUND_LOT(IQC 생략)은 입하 LOT id 다 — 모바일(M-01-13)의 「진행 중 생략 결재」 확인도 스캔한 LOT 의 입하 LOT id(Lot.inboundLotId)를 싣고, 단말 공장의 입하 LOT 이 아니면 401. 근거: 피처 005 FR-032 · omf-all-around#254 */
+            | 'PRODUCTION_RESULT';
+          /** @description targetTypeCode 의 대상 id. */
           targetId?: number;
           /** @description 상신일 시작 */
           requestedAtFrom?: string;
@@ -29971,6 +29909,8 @@ export interface paths {
      *     인쇄하지 않는다 — 이 호출은 기록만 만든다. 이미지는 별도로 받아 프린터로 보내고 결과를 따로 보고한다. 프린터가 죽어도 기록은 남는다.
      *
      *     서버 구현 기준: IDENTIFICATION_TAG는 항상 422 STATE_LOCKED다. DELIVERY_LABEL은 대상이 SHIPPING_UNIT이어야 하고 마감(CLOSED)된 출하 단위에만 발행된다 — 다른 대상 유형은 422 INVALID, 안 닫힌 단위는 422 STATE_LOCKED다. MATERIAL_LOT_LABEL은 품질 상태가 검사 대기·정상인 자재 LOT에 발행되고, 생애가 폐기(VOIDED)인 자재 관리 LOT은 422 STATE_LOCKED다 — 미리 만든 대기(WAITING) 자재 관리 LOT은 입하 전에 라벨을 찍으므로 발행된다(피처 005). 패키징이 있는 LOT은 렌디션 QTY 줄 뒤에 「봉지 10 × 100」 꼴(패키징 단위 이름 · 패키징 수 × 패키징당 수량)을 덧붙인다 — 없으면 지금 출력 그대로다. 피처 013(omf-all-around#303): 생산 LOT 라벨 단말 권한 — W/O 공정 단말(can_print_label) 규칙에 더해, 제품 분리 가족 LOT(원래·자식)은 라벨 공정이 하나라도 있는 단말(POP P-04-08)도 낸다. 재발행 사유 LOT_SPLIT 은 서버(분리)만 쓰므로 요청이 보내면 422 INVALID 다.
+     *
+     *     서버 구현 기준: IDENTIFICATION_TAG는 항상 422 STATE_LOCKED다. DELIVERY_LABEL은 SHIP-UNIT-01로 대상이 SHIPPING_UNIT이 되어 마감(CLOSED)된 출하 단위에 발행된다 — 다른 대상 유형은 422 INVALID, 안 닫힌 단위는 422 STATE_LOCKED다. 종전의 「DELIVERY_LABEL은 항상 422」는 대상이 출하 LOT 배분이던 때의 설명이다.
      */
     post: operations['createDocumentIssues'];
     delete?: never;
@@ -30072,6 +30012,8 @@ export interface paths {
     /**
      * 프린터 목록 · 상태
      * @description 이 단말이 쓸 수 있는 프린터와 그 상태. 화면 머리에 상시 보인다 — 인쇄가 안 될 때 사용자가 가장 먼저 보는 곳이다.
+     *
+     *     서버 구현 기준: 실제 상태 수집 경로가 없어 statusCode를 OFFLINE으로 고정 반환한다. 연결 상태 판정에 사용하지 않는다.
      */
     get: operations['listPrinters'];
     put?: never;
@@ -31653,7 +31595,8 @@ export interface paths {
             | 'WEEKLY_WORKING_DAYS'
             | 'REPLENISHMENT_RUN_TIME'
             | 'AUTO_ROUTING_PROCESS'
-            | 'BACKFLUSH_WAREHOUSE';
+            | 'BACKFLUSH_WAREHOUSE'
+            | 'WORK_ORDER_AUTO_FINALIZE_DAYS';
           businessUnitId?: number;
           plantId?: number;
           itemId?: number;
@@ -31780,7 +31723,8 @@ export interface paths {
             | 'WEEKLY_WORKING_DAYS'
             | 'REPLENISHMENT_RUN_TIME'
             | 'AUTO_ROUTING_PROCESS'
-            | 'BACKFLUSH_WAREHOUSE';
+            | 'BACKFLUSH_WAREHOUSE'
+            | 'WORK_ORDER_AUTO_FINALIZE_DAYS';
           businessUnitId?: number;
           plantId?: number;
           itemId?: number;
@@ -33916,7 +33860,7 @@ export interface paths {
      * ERP W/O 계획 제안 확정
      * @description 제안 조회(GET /planning/production-orders:plan-proposals)에서 사람이 고른 ERP W/O 하나를 확정한다 — 요청 하나 = ERP W/O 하나. 여러 건은 건마다 따로 부르고, 한 건의 실패가 다른 건을 되돌리지 않는다.
      *
-     *     한 트랜잭션 안에서 ⓐ REPLACE 면 replacedDrafts 의 작성중 계획을 지우고, 작성중 계획(plan-{id})은 본문 값(계획일·수량·BOM·Routing·라인)으로 고친 뒤 확정하고, 새 계획(new-N)은 등록해 바로 확정한다 ⓑ 계획마다 Routing 공정별 W/O 와 공정 의존을 만든다 — 수량·유형·우선순위는 POST /planning/production-plans/{productionPlanId}:confirm 의 전개와 같다 ⓒ 본문의 보완 4M(라인·설비·금형·작업자·교대·기본 위치)과 계획 시각(USER 는 본문 그대로, SYSTEM 은 계획일·교대로 정한 값)을 W/O 에 저장한다. 하나라도 실패하면 전부 롤백된다 — 부분 성공은 없다.
+     *     한 트랜잭션 안에서 ⓐ REPLACE 면 replacedDrafts 의 작성중 계획을 지우고, 작성중 계획(plan-{id})은 본문 값(계획일·수량·BOM·Routing·라인)으로 고친 뒤 확정하고, 새 계획(new-N)은 등록해 바로 확정한다 ⓑ 계획마다 Routing 공정별 W/O 와 공정 의존을 만든다 — 수량·유형·우선순위는 POST /planning/production-plans/{productionPlanId}:confirm 의 전개와 같다 ⓒ 본문의 보완 4M(라인·설비·금형·작업자·교대·기본 위치)과 계획 시각(USER 는 본문 그대로, SYSTEM 은 계획일·교대의 시작부터 표준 C/T × 수량, C/T 미설정이면 기존 시간대)을 W/O 에 저장한다. 하나라도 실패하면 전부 롤백된다 — 부분 성공은 없다.
      *
      *     처리 순서 — ① 없거나 범위 밖인 ERP W/O 는 404 ② 같은 Idempotency-Key 재전송은 처음 응답을 그대로 낸다(새 계획·W/O·번호 없음) ③ ERP W/O 의 작성중 계획들과 ERP W/O 행을 잠그고 제안을 조회와 같은 식으로(본문 existingDraftAction 기준) 다시 계산한다 ④ 취소된 ERP W/O 는 400 STATE_LOCKED · OA 자동 W/O 공장의 ERP W/O 는 400 screen AUTO_WORK_ORDER_PLANT ⑤ 확정 계획량이 이미 ERP W/O 수량을 채웠으면 저장하지 않고 200 outcome ALREADY_PROCESSED 와 지금의 확정 계획·W/O 를 낸다 — 다른 키로 다시 눌렀거나 다른 사람이 먼저 확정한 경우다 ⑤-1 작성중 계획이 있는데 existingDraftAction 이 없으면 400 EXISTING_DRAFT_ACTION_REQUIRED(REPLACE 인데 replacedDrafts 가 비면 400 REQUIRED) ⑥ 본문 basis 가 다시 계산한 basis 와 하나라도 다르거나 사람이 본 작성중 계획(replacedDrafts·savedVersionNo)이 지금과 다르면 저장하지 않고 409 PROPOSAL_CHANGED — proposalChanges 에 바뀐 기준, currentProposal 에 지금 제안을 싣는다 ⑦ 본문 검증 실패는 400 이고 오류 field 는 본문 경로다(예: plans[0].workOrders[1].productionLineId) ⑧ 저장하고 200 outcome CONFIRMED.
      *
@@ -33942,7 +33886,7 @@ export interface paths {
      *
      *     추가 400 코드(날짜·시각) — PLAN_DATE_SOURCE_MISMATCH(field plans[i].planDateSourceCode) · PLAN_TIME_OUTSIDE_PLAN_DATE(field plans[i].workOrders[j].plannedStartAt) · RANGE(field plans[i].workOrders[j].plannedEndAt) · REQUIRED(USER 인데 빈 plannedStartAt·plannedEndAt).
      *
-     *     ⭐ 입고 창고 수동 변경(계획 단위) — ERP 는 오더의 SL_CD 창고로 입고하고 MES 생산입고 송신은 창고를 싣지 않으므로, 바꾸면 MES 와 ERP 의 재고 위치가 달라진다. 사람이 그것을 알고 허용할 때만 쓴다. 바꾼 창고가 정해지면 그 계획의 모든 공정 W/O 의 defaultFgLocationId 는 그 창고 안의 위치여야 한다(SL_CD 창고 대신 — 아니면 400 FG_LOCATION_OUTSIDE_WAREHOUSE). 위치는 공정 W/O 마다 고르고, 재검증 plans[].fgWarehouse.arrivalLocationId 가 그 창고의 입고 위치(나뉜 창고는 적치 대기, 아니면 창고 전체 — 제안이 SL_CD 창고에 쓰는 규칙)를 기본값으로 준다. 받는 조건: ERP W/O 에 SL_CD 가 있고 MES 창고로 연결됐다 — SL_CD 가 없으면 400 field fgWarehouseOverride INVALID(바꿀 ERP 창고가 없다 — 완제품 위치를 그대로 고른다), SL_CD 연결이 실패했으면 400 field fgWarehouseOverride FG_OVERRIDE_LINK_FAILED(우회하지 않는다 — 창고 연결을 먼저 고친다). 창고는 이 공장의 사용 중인, 자재·불량·외부 창고가 아닌 창고(ERP 입고 창고 연결과 같은 기준 — 아니면 400 field fgWarehouseOverride.warehouseId FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_NOT_ALLOWED)이고 SL_CD 창고와 같으면 400 INVALID(바꾼 것이 없다). 생산 라인을 바꿔도 그대로다 — 서버가 라인 기본 위치로 되돌리지 않는다. 재검증은 WARN FG_WAREHOUSE_DIFFERS_FROM_ERP 를 내고, 확정은 같은 트랜잭션에서 감사 기록(PRODUCTION_ORDER · FG_WAREHOUSE_OVERRIDDEN)을 남긴다. 기록은 계획마다 한 줄이다(eventTypeCode UPDATE · afterValue.eventCode FG_WAREHOUSE_OVERRIDDEN · beforeValue SL_CD·그 MES 창고·입고 위치 · afterValue.detail 계획 id·번호·적용 창고·W/O 마다 완제품 위치·erpMismatchAcknowledged · performedBy · correlationId 이 요청의 Idempotency-Key).
+     *     ⭐ 입고 창고 수동 변경(계획 단위) — ERP 는 오더의 SL_CD 창고로 입고하고 MES 생산입고 송신은 창고를 싣지 않으므로, 바꾸면 MES 와 ERP 의 재고 위치가 달라진다. 사람이 그것을 알고 허용할 때만 쓴다. 바꾼 창고가 정해지면 그 계획의 모든 공정 W/O 의 defaultFgLocationId 는 그 창고 안의 위치여야 한다(SL_CD 창고 대신 — 아니면 400 FG_LOCATION_OUTSIDE_WAREHOUSE). 위치는 공정 W/O 마다 고르고, 재검증 plans[].fgWarehouse.arrivalLocationId 가 그 창고의 입고 위치(나뉜 창고는 적치 대기, 아니면 창고 전체 — 제안이 SL_CD 창고에 쓰는 규칙)를 기본값으로 준다. 받는 조건: ERP W/O 에 SL_CD 가 있고 MES 창고로 연결됐다 — SL_CD 가 없으면 400 field fgWarehouseOverride INVALID(바꿀 ERP 창고가 없다 — 완제품 위치를 그대로 고른다), SL_CD 연결이 실패했으면 400 field fgWarehouseOverride FG_OVERRIDE_LINK_FAILED(우회하지 않는다 — 창고 연결을 먼저 고친다). 창고는 이 공장의 사용 중인, 자재·생산·불량·외부 창고가 아닌 창고(ERP 입고 창고 연결과 같은 기준 — 아니면 400 field fgWarehouseOverride.warehouseId FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_NOT_ALLOWED)이고 SL_CD 창고와 같으면 400 INVALID(바꾼 것이 없다). 생산 라인을 바꿔도 그대로다 — 서버가 라인 기본 위치로 되돌리지 않는다. 재검증은 WARN FG_WAREHOUSE_DIFFERS_FROM_ERP 를 내고, 확정은 같은 트랜잭션에서 감사 기록(PRODUCTION_ORDER · FG_WAREHOUSE_OVERRIDDEN)을 남긴다. 기록은 계획마다 한 줄이다(eventTypeCode UPDATE · afterValue.eventCode FG_WAREHOUSE_OVERRIDDEN · beforeValue SL_CD·그 MES 창고·입고 위치 · afterValue.detail 계획 id·번호·적용 창고·W/O 마다 완제품 위치·erpMismatchAcknowledged · performedBy · correlationId 이 요청의 Idempotency-Key).
      *
      *     추가 400 코드(입고 창고) — FG_OVERRIDE_LINK_FAILED·INVALID(field plans[i].fgWarehouseOverride) · FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_NOT_ALLOWED·INVALID(field plans[i].fgWarehouseOverride.warehouseId).
      */
@@ -34696,7 +34640,7 @@ export interface paths {
      *
      *     필요 수량은 배포와 같은 식이다 — 구성 소요량 × quantity ÷ BOM 기준수량(BOM 단위, scrap_rate 를 곱하지 않는다). 재고 단위 환산은 배포 확인(GET /production/work-orders/{workOrderId}/material-requirements)과 같은 규칙(품목 환산 → 공통 환산 → 없음, 재고 단위 자릿수로 올림)이다. 환산이 없으면 requiredStockQty 가 null 이고 판정은 NOT_COMPARABLE — 단위가 다른 수량을 그대로 비교하지 않는다.
      *
-     *     가용 수량은 공장(plantId)의 자재창고(창고 유형 MATERIAL)와 생산 창고(부서 생산 창고로 연결된 창고) 합이다. 피킹이 집을 수 있는 잔액(정상 품질·가용 상태·풀리지 않은 LOT 보류 없음)의 available_qty(보유 − 예약 − 피킹 − 묶음)를 더한다. 다른 요청의 출고 예정 재고는 빼지 않는다. 재고 단위(품목 기본 단위) 수량이다.
+     *     가용 수량은 공장(plantId)의 자재창고(창고 유형 MATERIAL)와 생산창고(창고 유형 PRODUCTION) 합이다. 피킹이 집을 수 있는 잔액(정상 품질·가용 상태·풀리지 않은 LOT 보류 없음)의 available_qty(보유 − 예약 − 피킹 − 묶음)를 더한다. 다른 요청의 출고 예정 재고는 빼지 않는다. 재고 단위(품목 기본 단위) 수량이다.
      *
      *     판정은 경고용이다 — 부족(SHORT)이어도 계획 확정·배포를 막지 않는다.
      *
@@ -35279,7 +35223,7 @@ export interface paths {
             'application/json': components['schemas']['MaterialConsumption'];
           };
         };
-        /** @description 검증 실패. 고쳐야 풀린다 */
+        /** @description 검증 실패. 고쳐야 풀린다 ⭐ 최종 마감(피처 017) — 그 W/O 가 최종 마감됐으면 400 { scope: field, field: workOrderId, code: STATE_LOCKED } 「최종 마감된 작업지시라 투입할 수 없습니다」. POP 마감만 된 W/O 는 지금처럼 받는다(FR-012·FR-014). ⭐ 투입 스캔을 쓰지 않는 공정(Routing 공정 줄 materialInputManaged=false) W/O 면 400 { field: workOrderId, code: STATE_LOCKED } 「이 공정은 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다」 — 최종 마감이 W/O 출고로 매칭한다(FR-028). 투입 정정(replacedConsumptionId)도 같다. */
         400: {
           headers: {
             [name: string]: unknown;
@@ -35306,13 +35250,15 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 충돌 */
+        /** @description 충돌(ProductionConflictResponse) 또는 반제품 남은 수량 초과(WipQtyExceededResponse — errors[0].code=WIP_QTY_EXCEEDED, meta.remainingQty·meta.producedQty) */
         409: {
           headers: {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['ProductionConflictResponse'];
+            'application/json':
+              | components['schemas']['ProductionConflictResponse']
+              | components['schemas']['WipQtyExceededResponse'];
           };
         };
       };
@@ -35511,84 +35457,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/production/material-returns/location-lookup': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * 반납 입고 받는 위치 조회(스캔)
-     * @description PDA 가 받는 위치 라벨을 스캔하면 그 위치와 위치의 생산창고를 낸다. 위치 코드(전역 유일)로 찾으므로 출고 생산창고와 다른 생산창고 위치도 찾는다. 단말은 단말 공장 창고의 위치만, 계정 세션은 공장을 거르지 않는다. 사용 중인 위치·창고만 찾는다. 받는 창고는 생산창고(창고 유형 PRODUCTION)뿐이다 — 자재창고 등 다른 창고 위치는 400 NOT_PRODUCTION_WAREHOUSE. 적치 대기 자리는 PDA 적치 위치 판정과 같이 400 STAGING 이다(「창고 전체」는 받는다). LOT 에 매인 판정(불량창고·지정 품목만 받기·미지정 확인)은 등록(POST /production/material-returns)이 줄마다 한다. 근거: 피처 019 반납 입고 · omf-all-around#367 · M-01-15
-     */
-    get: {
-      parameters: {
-        query: {
-          /** @description 위치 코드(위치 라벨 QR 값) */
-          locationCode: string;
-        };
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 반납을 받을 수 있는 생산창고 위치 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['MaterialReturnLocationLookup'];
-          };
-        };
-        /** @description 받을 수 없는 위치 — code NOT_PRODUCTION_WAREHOUSE 「생산창고 위치가 아닙니다. 반납은 생산창고 위치로만 받습니다」 · STAGING 「적치 대기 자리에는 둘 수 없습니다.」 (field locationCode) */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — 단말은 토큰이 필요하다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음 — 계정은 P-01-03 · M-01-15 중 하나, POP 단말은 단말 공정 매핑 「반납 가능」(can_return_material) 이 필요하다 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없는 위치 · 사용하지 않는 위치(위치나 창고) · 단말이면 단말 공장 밖 위치 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/production/material-returns/lot-lookup': {
     parameters: {
       query?: never;
@@ -35649,6 +35517,84 @@ export interface paths {
           };
         };
         /** @description 없는 LOT(단말이면 단말 공장 밖 LOT 도) */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/production/material-returns/location-lookup': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 반납 입고 받는 위치 조회(스캔)
+     * @description PDA 가 받는 위치 라벨을 스캔하면 그 위치와 위치의 생산창고를 낸다. 위치 코드(전역 유일)로 찾으므로 출고 생산창고와 다른 생산창고 위치도 찾는다. 단말은 단말 공장 창고의 위치만, 계정 세션은 공장을 거르지 않는다. 사용 중인 위치·창고만 찾는다. 받는 창고는 생산창고(창고 유형 PRODUCTION)뿐이다 — 자재창고 등 다른 창고 위치는 400 NOT_PRODUCTION_WAREHOUSE. 적치 대기 자리는 PDA 적치 위치 판정과 같이 400 STAGING 이다(「창고 전체」는 받는다). LOT 에 매인 판정(불량창고·지정 품목만 받기·미지정 확인)은 등록(POST /production/material-returns)이 줄마다 한다. 근거: 피처 019 반납 입고 · omf-all-around#367 · M-01-15
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description 위치 코드(위치 라벨 QR 값) */
+          locationCode: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 반납을 받을 수 있는 생산창고 위치 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MaterialReturnLocationLookup'];
+          };
+        };
+        /** @description 받을 수 없는 위치 — code NOT_PRODUCTION_WAREHOUSE 「생산창고 위치가 아닙니다. 반납은 생산창고 위치로만 받습니다」 · STAGING 「적치 대기 자리에는 둘 수 없습니다.」 (field locationCode) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말은 토큰이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — 계정은 P-01-03 · M-01-15 중 하나, POP 단말은 단말 공정 매핑 「반납 가능」(can_return_material) 이 필요하다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 위치 · 사용하지 않는 위치(위치나 창고) · 단말이면 단말 공장 밖 위치 */
         404: {
           headers: {
             [name: string]: unknown;
@@ -35987,7 +35933,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 충돌 */
+        /** @description 충돌 — HANDOVER_RETIRED(공정 인계를 닫았다 · 피처 016) */
         409: {
           headers: {
             [name: string]: unknown;
@@ -36279,7 +36225,7 @@ export interface paths {
             'application/json': components['schemas']['ProductionResult'];
           };
         };
-        /** @description 검증 실패. 고쳐야 풀린다 */
+        /** @description 검증 실패. 고쳐야 풀린다 ⭐ 최종 마감(피처 017) — 그 W/O 가 최종 마감됐으면 400 { scope: field, field: workOrderId, code: STATE_LOCKED } 「최종 마감된 작업지시라 실적을 등록할 수 없습니다」. POP 마감만 된 W/O 는 지금처럼 받는다(FR-012·FR-014). */
         400: {
           headers: {
             [name: string]: unknown;
@@ -36422,7 +36368,7 @@ export interface paths {
             'application/json': components['schemas']['ProductionResult'];
           };
         };
-        /** @description 검증 실패. 고쳐야 풀린다 */
+        /** @description 검증 실패. 고쳐야 풀린다 ⭐ 최종 마감(피처 017) — 그 W/O 가 최종 마감됐으면 400 { scope: field, field: workOrderId, code: STATE_LOCKED } 「최종 마감된 작업지시라 실적을 정정할 수 없습니다」. POP 마감만 된 W/O 는 지금처럼 받는다(FR-012·FR-014). */
         400: {
           headers: {
             [name: string]: unknown;
@@ -36515,7 +36461,7 @@ export interface paths {
             'application/json': components['schemas']['ApprovalRequestRef'];
           };
         };
-        /** @description 검증 실패. 고쳐야 풀린다 — 결재선 부재·진행 중 요청 존재·B급이라 승인이 필요 없는 정정 */
+        /** @description 검증 실패. 고쳐야 풀린다 — 결재선 부재·진행 중 요청 존재·B급이라 승인이 필요 없는 정정 ⭐ 최종 마감(피처 017) — 그 W/O 가 최종 마감됐으면 400 { scope: field, field: workOrderId, code: STATE_LOCKED } 「최종 마감된 작업지시라 실적을 정정할 수 없습니다」. POP 마감만 된 W/O 는 지금처럼 받는다(FR-012·FR-014). — 정정할 수 없는 실적이라 상신도 받지 않는다. */
         400: {
           headers: {
             [name: string]: unknown;
@@ -36815,6 +36761,8 @@ export interface paths {
           releasable?: boolean;
           /** @description P/O 와 어긋난 채 남은 W/O 만 거른다 — 응답의 poMismatch 와 같은 축이다 */
           poMismatch?: boolean;
+          /** @description 최종 마감 여부로 거른다(피처 017 FR-010) — statusCode=CLOSED 와 함께 false 면 「최종 마감 전」(POP 마감됐고 최종 마감 안 된 W/O) 보기다. 배포 전에 마감된 W/O 는 최종 마감됨(LEGACY)이다 */
+          finalized?: boolean;
           /** @description 이 W/O 의 후속 W/O 만 낸다 — 서버가 공정 의존을 푼다. WIP 공정 이동 스캔의 「다음 공정」 선택지가 이 축으로 선다. ⭐ 후속이 여럿이면 여럿을 낸다 — 외주·재작업 분기가 있어 화면이 고른다. 후속이 없으면 빈 목록이고 화면은 「다음 공정이 없습니다」를 그린다. 후속의 statusCode 를 함께 받아 화면이 「후속 W/O 미시작 → 경고 + 진행 가능」을 추가 호출 없이 판정한다 */
           successorOfWorkOrderId?: number;
           /** @description 공정으로 거른다. 진행현황 조회의 「공정」 필터가 이 축으로 선다 — 선택 목록은 GET /mdm/processes 의 processId·processName 이다. work_order 에 직접 컬럼이 아니라 routingOperationId → routing_operation.process_id 1단 조인이므로 잇는 것은 서버 몫이다(같은 목록의 productionOrderId 도 같은 방식이다). ⛔ 응답의 routingOperationId 를 화면이 거르는 것으로는 성립하지 않는다 — 목록이 쪽 단위라 쪽 안에서만 걸러진다 */
@@ -36855,8 +36803,6 @@ export interface paths {
             | 'achievementRate,desc';
           /** @description 마감 3분류 판정으로 거른다 — progress.completionJudgmentCode 와 같은 식(정정된 원본을 뺀 양품 합 vs 지시 수량)이다. 저장 칸이 없는 계산값이지만 서버가 걸러 쪽·총계가 맞다. ⚠ 대상을 묶어야 한다 — 끝나지 않은 상태(마감·취소 제외)만 골랐거나 계획 시작 기간(plannedStartFrom~To)이 92일 이하일 때만 받고, 아니면 400 INVALID. 마감 대상 목록(statusCode=IN_PROGRESS,SUSPENDED + 판정)은 기간 없이 된다. ⭐ statusCode 는 쉼표로 여러 값을 받는다(예: IN_PROGRESS,SUSPENDED) — 값 하나면 지금과 같은 일치, 비면 400. 장부 P-108 */
           completionJudgmentCode?: 'UNDER' | 'NORMAL' | 'OVER';
-          /** @description 최종 마감됐는가로 거른다 — statusCode=CLOSED 와 함께 false 면 「최종 마감 전」(피처 017 · contracts §5 · 손 반영, 서버 병합 뒤 gen:api) */
-          finalized?: boolean;
           /** @description 실적 누계를 함께 받는다 */
           withProgress?: boolean;
           page?: number;
@@ -37570,6 +37516,83 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/production/work-orders/{workOrderId}/final-close-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * W/O 최종 마감 미리보기(안내)
+     * @description 최종 마감 화면의 안내(피처 017 FR-009). 저장하지 않는다. 재료 모으기는 :finalize 와 같은 함수다. 품목마다 출고·투입 스캔·반납·쓴 양·BOM 소요량(재고 단위)·남은 양(= 출고 − 쓴 양 − 반납)·스캔 부족(= 소요량 − 쓴 양, 스캔 사용 공정만)을 낸다. BOM 소요량은 이 W/O 실적 합(양품 + 불량)만큼이고 안내에만 쓴다. 안내(반납하지 않은 자재·스캔 부족·투입·출고 기록 없음·환산 불가)는 최종 마감을 막지 않는다. 근거: 피처 017 contracts §2
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 미리보기 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkOrderFinalClosePreview'];
+          };
+        };
+        /** @description 경로의 workOrderId 형식이 틀렸다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 단말·권한 게이팅에 막혔다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 W/O */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/production/work-orders/{workOrderId}:cancel': {
     parameters: {
       query?: never;
@@ -37789,14 +37812,16 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * 최종 마감
-     * @description 마감되지 않았으면 :close 와 같은 효과를 먼저 내고, 열린 세션·승인 대기 정정을 검사한 뒤 자재 LOT ↔ 생산 LOT 매칭을 한 번에 만든다. 권한 W-02-05-FINAL(관리웹 계정만). 409 ALREADY_FINALIZED · OPEN_SESSION_EXISTS · APPROVAL_IN_PROGRESS(meta.pendingCount), 400 STATE_LOCKED(마감할 수 없는 상태). 피처 017 · contracts §1 · 손 반영, 서버 병합 뒤 gen:api
+     * W/O 최종 마감 — 잠금 + 자재 LOT 매칭
+     * @description 관리웹 「최종 마감」(피처 017 FR-006~011·015~021). 한 트랜잭션에서 W/O 를 잠그고(FOR UPDATE) ① 이미 최종 마감이면 409 ALREADY_FINALIZED ② 마감 안 된 W/O(진행·완료·중단)면 :close 와 같은 마감을 먼저 한다(판정·미달 처분·슬롯 폐번·출고 요청 정리·ERP 아웃박스 IF_WO_CLOSE·알림 — 본문은 :close 와 같은 칸이고 이미 마감된 W/O 면 쓰지 않는다) ③ 열린 작업 세션 409 OPEN_SESSION_EXISTS · 승인 대기 실적 정정 409 APPROVAL_IN_PROGRESS(meta.pendingCount) ④ 옛 시각 창 계보(INPUT_TIME_WINDOW)를 지우고 ⑤ 자재 LOT ↔ 생산 LOT 매칭을 만들고(trace.lot_relation CONSUMED · source_event_type_code=WORK_ORDER_FINAL_CLOSE · 방식 FINAL_CLOSE_INPUT_ORDER|FINAL_CLOSE_ISSUE_ORDER|FINAL_CLOSE_WIP_CHAIN · 정확도 ESTIMATED · material_qty 채움) ⑥ 최종 마감 줄을 넣는다. W/O 상태는 CLOSED 그대로다(FR-008). 매칭 — 재료 품목마다 재료 LOT 을 순서(투입 스캔 순서 · 스캔 미사용 공정은 출고 시각 · 앞 공정 반제품은 생산 순서)대로 놓고 생산 LOT(선발행 순번 순)마다 몫(그 품목 쓴 양 합 × 생산 수량 비율, 끝수는 마지막 생산 LOT)만큼 덜어 낸다. 쓴 양 = 스캔 사용 공정 min(투입 스캔, 그 W/O 출고 − 그 W/O 반납) · 출고 없는 LOT 은 투입 스캔 · 스캔 미사용 공정 출고 − 반납. 반납은 RECEIVED 줄만 센다. BOM 소요량과 단위 환산은 매칭에 쓰지 않는다. ⛔ 최종 마감을 취소하는 오퍼레이션은 없다(FR-011). 최종 마감 뒤에는 투입·실적·실적 정정·정정 상신·불량을 400 STATE_LOCKED 로 받지 않고, 반납은 귀속 없음(NONE_FINALIZED)으로 받는다. ⛔ 단말 토큰으로는 부를 수 없다 — 관리웹 계정만(단말은 401). 근거: 피처 017 contracts §1 · omf-all-around#363
      */
     post: {
       parameters: {
         query?: never;
         header: {
+          /** @description 전 쓰기 API 필수. */
           'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다 — version_no 는 공유계약 A-4 에 따라 본문 필드로 노출하지 않는다. 근거: 공유계약 B-1 · B-1-1 */
           'If-Match': components['parameters']['IfMatchVersion'];
         };
         path: {
@@ -37806,18 +37831,20 @@ export interface paths {
       };
       requestBody: {
         content: {
-          'application/json': components['schemas']['WorkOrderFinalize'];
+          'application/json': components['schemas']['WorkOrderClose'];
         };
       };
       responses: {
+        /** @description 최종 마감됨 — W/O 상세(finalizedAt·finalizedByName·finalizeMethodCode)에 만든 매칭 줄 수 matchedRelationCount */
         200: {
           headers: {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['WorkOrderFinalizeResult'];
+            'application/json': components['schemas']['WorkOrder'];
           };
         };
+        /** @description 검증 실패. 마감 본문 칸 오류(:close 와 같다) · 최종 마감할 수 없는 상태(편성·확정·배포·취소) 400 { scope: screen, code: STATE_LOCKED } 「최종 마감할 수 없는 작업지시 상태입니다」 */
         400: {
           headers: {
             [name: string]: unknown;
@@ -37826,6 +37853,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다. 단말 토큰도 여기다 */
         401: {
           headers: {
             [name: string]: unknown;
@@ -37834,6 +37862,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
+        /** @description W-02-05-FINAL(W/O 최종 마감) 권한이 없다 */
         403: {
           headers: {
             [name: string]: unknown;
@@ -37842,6 +37871,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
+        /** @description 없다 */
         404: {
           headers: {
             [name: string]: unknown;
@@ -37850,6 +37880,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
+        /** @description 이미 최종 마감(ALREADY_FINALIZED 「이미 최종 마감된 작업지시입니다」) · 열린 작업 세션(OPEN_SESSION_EXISTS, openSessions) · 승인 대기 실적 정정(APPROVAL_IN_PROGRESS 「승인 대기 중인 실적 정정이 {n}건 있습니다 — 승인·반려 뒤 최종 마감하세요」, meta.pendingCount) · If-Match 충돌(VERSION_CONFLICT) */
         409: {
           headers: {
             [name: string]: unknown;
@@ -37860,70 +37891,6 @@ export interface paths {
         };
       };
     };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/production/work-orders/{workOrderId}/final-close-preview': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * 최종 마감 미리보기
-     * @description 품목별 출고·투입 스캔·반납·쓴 양·소요량·남은 양과 안내 값. 권한 W-02-05. 피처 017 · contracts §2 · 손 반영, 서버 병합 뒤 gen:api
-     */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          workOrderId: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['WorkOrderFinalClosePreview'];
-          };
-        };
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    put?: never;
-    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -38078,7 +38045,7 @@ export interface paths {
             'application/json': components['schemas']['WorkOrderReleaseResult'];
           };
         };
-        /** @description 검증 실패. 고쳐야 풀린다. 생산 창고를 쓰는 공장(피처 003)은 빠진 기준정보를 errors 에 모아 낸다 — LINE_DEPARTMENT_MISSING(productionLineId · 라인에 담당 부서 없음) · PRODUCTION_WAREHOUSE_MISSING(departmentId · 부서에 이 공장의 활성 생산 창고 없음) · PRODUCTION_FLOOR_LOCATION_MISSING(productionLineId · 라인에 생산 현장 위치 없음). 재고 부족은 배포를 막지 않는다. 근거: omf-all-around#66 · BOM 단위 ≠ 재고 단위 자재: MATERIAL_UOM_CONFIRMATION_REQUIRED(materialUomConfirmations[bomComponentId=…].confirmed — 확인 안 함 · .conversionRate — 환산이 없는데 비율 없음) · INVALID(.conversionRate — 이미 있는 품목 환산과 다른 비율 · 질량 공통 환산과 다른 비율 · 같은 품목·단위에 서로 다른 비율 · 배포하는 사이 다른 환산이 등록됨) · RANGE(.conversionRate — 소수 8자리로 반올림하면 0). 근거: omf-all-around#297 */
+        /** @description 검증 실패. 고쳐야 풀린다. 생산 창고를 쓰는 공장(피처 003)은 빠진 기준정보를 errors 에 모아 낸다 — PRODUCTION_WAREHOUSE_MISSING(plantId · 이 공장에 활성 생산창고 없음) · PRODUCTION_FLOOR_LOCATION_MISSING(productionLineId · 라인에 생산 현장 위치 없음). 재고 부족은 배포를 막지 않는다. 근거: omf-all-around#66 · BOM 단위 ≠ 재고 단위 자재: MATERIAL_UOM_CONFIRMATION_REQUIRED(materialUomConfirmations[bomComponentId=…].confirmed — 확인 안 함 · .conversionRate — 환산이 없는데 비율 없음) · INVALID(.conversionRate — 이미 있는 품목 환산과 다른 비율 · 질량 공통 환산과 다른 비율 · 같은 품목·단위에 서로 다른 비율 · 배포하는 사이 다른 환산이 등록됨) · RANGE(.conversionRate — 소수 8자리로 반올림하면 0). 근거: omf-all-around#297 */
         400: {
           headers: {
             [name: string]: unknown;
@@ -38121,170 +38088,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProductionConflictResponse'];
-          };
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/production/work-orders/{workOrderId}:request-pqc-skip': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * PQC 생략 요청
-     * @description 작업지시의 공정검사(PQC)를 생략하도록 결재를 요청한다. 요청을 만들기만 하고 의뢰·LOT 은 옮기지 않는다(공유계약 J-8). 확정 결과가 없는 열린 PQC 의뢰(REQUESTED·IN_PROGRESS)가 없으면 400(code=STATE_LOCKED), 결재선이 없으면 400(code=ROUTE_NOT_FOUND), 진행 중인 요청이 있으면 400(code=APPROVAL_IN_PROGRESS). 근거: W-03-11 · omf-all-around#212 (서버 선행 · 장부 P-152)
-     */
-    post: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-        };
-        path: {
-          workOrderId: number;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['ApprovalRequestCreate'];
-        };
-      };
-      responses: {
-        /** @description 요청됨 */
-        202: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ApprovalRequestRef'];
-          };
-        };
-        /** @description 검증 실패. 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없는 작업지시 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/production/work-orders/{workOrderId}:skip-pqc': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * 승인된 PQC 생략 실행
-     * @description PQC 생략 요청이 **승인된** 작업지시의 공정검사를 생략한다 — 확정 결과가 없는 열린 PQC 의뢰(REQUESTED·IN_PROGRESS)를 `SKIPPED`(skipBasisCode=APPROVAL)로 닫고, 이미 실적이 나 검사 대기인 생산LOT 을 정상으로 올린다(전이 C28 · 다른 열린 보류가 있는 LOT 은 그대로). 실행 뒤의 실적은 기본 생략과 같이 정상(C26)이 된다. ⛔ 승인만으로는 실행되지 않는다(공유계약 J-8). 승인된 요청이 없거나 생략할 열린 의뢰가 없으면 400(code=STATE_LOCKED). 근거: W-03-11 · omf-all-around#212 (서버 선행 · 장부 P-152)
-     */
-    post: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-        };
-        path: {
-          workOrderId: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 생략 실행됨 — 실행 뒤 작업지시 상세 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['WorkOrder'];
-          };
-        };
-        /** @description 검증 실패. 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없는 작업지시 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
           };
         };
       };
@@ -38378,15 +38181,13 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 충돌(ProductionConflictResponse) 또는 반제품 남은 수량 초과(WipQtyExceededResponse — errors[0].code=WIP_QTY_EXCEEDED, meta.remainingQty·meta.producedQty) */
+        /** @description 충돌 */
         409: {
           headers: {
             [name: string]: unknown;
           };
           content: {
-            'application/json':
-              | components['schemas']['ProductionConflictResponse']
-              | components['schemas']['WipQtyExceededResponse'];
+            'application/json': components['schemas']['ProductionConflictResponse'];
           };
         };
       };
@@ -38710,7 +38511,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 충돌 — HANDOVER_RETIRED(공정 인계를 닫았다 · 피처 016) */
+        /** @description 충돌 */
         409: {
           headers: {
             [name: string]: unknown;
@@ -39319,7 +39120,7 @@ export interface paths {
                * @description LOT_GENEALOGY_ESTIMATE = 시리얼의 생산 시각(없으면 발번 시각)에 쓰던 자재 LOT(투입 시각 기준 · 추정) · WORK_ORDER_ESTIMATE = 계보가 없는 W/O(#166 배포 전)라 그 W/O 투입 전부
                * @enum {string}
                */
-              basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE';
+              basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE' | 'FINAL_CLOSE_ESTIMATE';
               items: {
                 /** Format: int64 */
                 lotId: number;
@@ -39576,7 +39377,7 @@ export interface paths {
      */
     get: {
       parameters: {
-        query?: {
+        query: {
           workOrderId?: number;
           lotId?: number;
           /** @description 그 검사 결과에 붙은 불량만. 주면 기간(detectedFrom·detectedTo)이 필요 없다. 서버 선행 · 장부 P-42 · omf-all-around#106 */
@@ -39591,9 +39392,9 @@ export interface paths {
            *
            *     서버 구현 기준: inspectionResultId 없이 조회하면 detectedFrom·detectedTo가 모두 필요하고 빠지면 400 REQUIRED다. 조건부라서 required로 선언하지 못한다(통보 074).
            */
-          detectedFrom?: string;
+          detectedFrom: string;
           /** @description 서버 구현 기준: inspectionResultId 없이 조회하면 detectedFrom·detectedTo가 모두 필요하고 빠지면 400 REQUIRED다. 조건부라서 required로 선언하지 못한다(통보 074). */
-          detectedTo?: string;
+          detectedTo: string;
           /** @description 1 부터 */
           page?: number;
           /** @description 기본 50 */
@@ -39667,7 +39468,7 @@ export interface paths {
             'application/json': components['schemas']['DefectRecord'];
           };
         };
-        /** @description 검증 실패. 고쳐야 풀린다 */
+        /** @description 검증 실패. 고쳐야 풀린다 ⭐ 최종 마감(피처 017) — 그 W/O 가 최종 마감됐으면 400 { scope: field, field: workOrderId, code: STATE_LOCKED } 「최종 마감된 작업지시라 불량을 등록할 수 없습니다」. POP 마감만 된 W/O 는 지금처럼 받는다(FR-012·FR-014). W/O 를 싣지 않아도 실적(productionResultId)·자재 투입 기록으로 정해지는 W/O 를 본다. */
         400: {
           headers: {
             [name: string]: unknown;
@@ -41876,7 +41677,7 @@ export interface paths {
     };
     /**
      * 품목 검사 수준 목록
-     * @description 품목 코드 순. q 는 품목 코드·이름을 훑는다. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리
+     * @description 품목 코드 순. q 는 품목 코드·이름을 훑는다. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리(→ W-06-02 · omf-all-around#357)
      */
     get: {
       parameters: {
@@ -41924,7 +41725,7 @@ export interface paths {
     put?: never;
     /**
      * 품목 검사 수준 지정
-     * @description 없는 품목이면 400 itemId INVALID, 이미 지정된 품목이면 400 UNIQUE_VIOLATION. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리
+     * @description 없는 품목이면 400 itemId INVALID, IQC 검사 기준도 IQC 검사 의뢰도 없는 품목이면 400 itemId INVALID(omf-all-around#357), 이미 지정된 품목이면 400 UNIQUE_VIOLATION. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리(→ W-06-02 · omf-all-around#357)
      */
     post: {
       parameters: {
@@ -41969,7 +41770,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 권한 없음. 근거: W-03-12 */
+        /** @description 권한 없음. 근거: W-06-02(검사 수준 관리 W-03-12 를 합침 · omf-all-around#357) */
         403: {
           headers: {
             [name: string]: unknown;
@@ -41998,7 +41799,7 @@ export interface paths {
     get?: never;
     /**
      * 품목 검사 수준 수동 변경
-     * @description 사유는 선택이다(장부 P-105 · omf-all-around#133 — 예전에는 수준이 바뀌는데 사유가 없으면 400 reason REQUIRED). 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리
+     * @description 사유는 선택이다(장부 P-105 · omf-all-around#133 — 예전에는 수준이 바뀌는데 사유가 없으면 400 reason REQUIRED). 수준을 바꾸는데 IQC 검사 기준도 IQC 검사 의뢰도 없는 품목이면 400 itemId INVALID(omf-all-around#357). 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리(→ W-06-02 · omf-all-around#357)
      */
     put: {
       parameters: {
@@ -42049,7 +41850,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 권한 없음. 근거: W-03-12 */
+        /** @description 권한 없음. 근거: W-06-02(검사 수준 관리 W-03-12 를 합침 · omf-all-around#357) */
         403: {
           headers: {
             [name: string]: unknown;
@@ -42094,7 +41895,7 @@ export interface paths {
     };
     /**
      * 검사 수준 전환 이력
-     * @description 최근 것부터. from·to 는 전환 일시(UTC) 범위. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리
+     * @description 최근 것부터. from·to 는 전환 일시(UTC) 범위. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리(→ W-06-02 · omf-all-around#357)
      */
     get: {
       parameters: {
@@ -44172,174 +43973,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/logistics/shipment-requests/{shipmentRequestId}:request-oqc-skip': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        shipmentRequestId: number;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * OQC 생략 요청
-     * @description 출하작업지시의 출하검사(OQC)를 생략하도록 결재를 요청한다. 요청을 만들기만 하고 의뢰·LOT 은 옮기지 않는다(공유계약 J-8 「승인은 자물쇠를 풀 뿐 실행하지 않는다」). 열린 OQC 의뢰(REQUESTED·IN_PROGRESS)가 없으면 400(code=STATE_LOCKED), 결재선이 없으면 400(code=ROUTE_NOT_FOUND), 진행 중인 요청이 있으면 400(code=APPROVAL_IN_PROGRESS). 근거: W-04-03 · omf-all-around#119 (서버 선행 · 장부 P-83) ⭐ 피처 010(FR-012): 결과가 하나도 없는 열린 의뢰가 있어야 한다.
-     */
-    post: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-        };
-        path: {
-          shipmentRequestId: number;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['ApprovalRequestCreate'];
-        };
-      };
-      responses: {
-        /** @description 요청됨 */
-        202: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ApprovalRequestRef'];
-          };
-        };
-        /** @description 검증 실패. 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없는 출하작업지시 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/logistics/shipment-requests/{shipmentRequestId}:skip-oqc': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        shipmentRequestId: number;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * 승인된 OQC 생략 실행
-     * @description OQC 생략 요청이 **승인된** 출하작업지시의 출하검사를 생략한다 — 확정 결과가 없는 열린 OQC 의뢰(REQUESTED·IN_PROGRESS)를 `SKIPPED` 로 닫고, 검사 대상 라인이 집은(피킹) LOT 마다 이력을 남긴다(정상 → 정상 · 전이 C27). 생략된 의뢰는 출하검사 판정에서 «통과»로 센다. ⛔ 승인만으로는 실행되지 않는다(공유계약 J-8). 승인된 요청이 없거나, 생략할 열린 의뢰가 없거나, 검사 대상 라인의 피킹이 끝나지 않았으면 400(code=STATE_LOCKED). 근거: W-04-03 · omf-all-around#119 (서버 선행 · 장부 P-83) ⭐ 피처 010(FR-012): 생략할 수 있는 의뢰 = 결과가 하나도 없는 열린 의뢰. 실행이 피킹 완료를 요구하지 않는다 — 지금 피킹된 LOT 에 C27 을 남기고, 뒤에 피킹되는 LOT 은 출하 완료가 남긴다.
-     */
-    post: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-        };
-        path: {
-          shipmentRequestId: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 생략 실행됨 — 실행 뒤 출하작업지시 상세 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ShipmentRequest'];
-          };
-        };
-        /** @description 검증 실패. 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없는 출하작업지시 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/logistics/shipments': {
     parameters: {
       query?: never;
@@ -44371,6 +44004,8 @@ export interface paths {
            *     서버 구현 기준: hasUnassignedPackedBox=true가 아니면 필수이고, 빠지면 400 REQUIRED다. 조건부라서 required로 선언하지 못한다(통보 219).
            *
            *     서버 구현 기준: shippedAt을 출하 창고가 속한 공장의 로컬 날짜로 비교한다(통보 219).
+           *
+           *     서버 구현 기준: hasUnassignedPackedBox=true가 아니면 필수이고, 빠지면 400 REQUIRED다. 조건부라서 required로 선언하지 못한다(통보 219·P-24).
            */
           shipDateFrom?: string;
           /** @description 서버 구현 기준: 끝 날짜를 포함하며 다음 날 공장 자정 미만으로 비교한다(통보 219). */
@@ -46812,7 +46447,7 @@ export interface paths {
     put?: never;
     /**
      * 고장 보고 등록
-     * @description 설비고장 현장보고 화면이 부른다. 사진은 이 요청에 싣지 않는다 — 만들어진 건에 따로 붙인다. 오프라인 큐에서 올라올 수 있어 멱등키가 필수다.
+     * @description 설비고장 현장보고 화면이 부른다. 사진은 이 요청에 싣지 않으며 현재 첨부 API도 미구현이므로 사진 첨부를 제공하지 않는다. 오프라인 큐에서 올라올 수 있어 멱등키가 필수다.
      */
     post: {
       parameters: {
@@ -47704,7 +47339,7 @@ export interface paths {
     put?: never;
     /**
      * 보전 실적 등록
-     * @description 지시에서 이어받거나 고장에서 바로 등록한다. 지시가 없어도 성립한다. 서버는 closed=true·resetCounter=true를 항상 422 INVALID로 거부하므로 마감하지 않고 누계를 초기화하지 않는 실적만 등록한다(통보 113·114).
+     * @description 지시에서 이어받거나 고장에서 바로 등록한다. 지시가 없어도 성립한다. 서버 v0.1.2는 closed=true·resetCounter=true를 항상 422 INVALID로 거부하므로 마감하지 않고 누계를 초기화하지 않는 실적만 등록한다(통보 113·114).
      */
     post: {
       parameters: {
@@ -47844,6 +47479,8 @@ export interface paths {
      * @description 마감 전까지 고칠 수 있다.
      *
      *     서버는 closed=true를 항상 422 INVALID로 거부한다(통보 113).
+     *
+     *     서버 v0.1.2는 closed=true를 항상 422 INVALID로 거부한다(통보 113).
      */
     put: {
       parameters: {
@@ -49317,7 +48954,7 @@ export interface components {
       /** @example 1공장 자재창고 */
       warehouseName: string;
       /**
-       * @description 창고 유형(코드형). 값 목록은 GET /mdm/code-values?codeGroupCode=WAREHOUSE_TYPE 로 받는다 (공유계약 G-31·G-32 — 동작이 값에 걸리지 않는 분류용이라 고객 마스터). 근거: W-05-06 §3-3
+       * @description 창고 유형(코드형). 값 목록은 GET /mdm/code-values?codeGroupCode=WAREHOUSE_TYPE 로 받는다 (공유계약 G-31·G-32). PRODUCTION(생산창고)은 출고 요청 출발·창고 보충을 받는 생산 창고다 — 자재창고(MATERIAL)처럼 그 위치를 라인 기본 위치·완제품 위치로 둘 수 없다(사용자 결정 2026-11-25). 근거: W-05-06 §3-3
        * @example MATERIAL
        */
       warehouseTypeCode: string;
@@ -49365,7 +49002,7 @@ export interface components {
       /** @example 1공장 자재창고 */
       warehouseName: string;
       /**
-       * @description 창고 유형(코드형). 값 목록은 GET /mdm/code-values?codeGroupCode=WAREHOUSE_TYPE 로 받는다 (공유계약 G-31·G-32 — 동작이 값에 걸리지 않는 분류용이라 고객 마스터). 근거: W-05-06 §3-3
+       * @description 창고 유형(코드형). 값 목록은 GET /mdm/code-values?codeGroupCode=WAREHOUSE_TYPE 로 받는다 (공유계약 G-31·G-32). PRODUCTION(생산창고)은 출고 요청 출발·창고 보충을 받는 생산 창고다 — 자재창고(MATERIAL)처럼 그 위치를 라인 기본 위치·완제품 위치로 둘 수 없다(사용자 결정 2026-11-25). 근거: W-05-06 §3-3
        * @example MATERIAL
        */
       warehouseTypeCode: string;
@@ -49401,7 +49038,7 @@ export interface components {
       /** @example 1공장 자재창고 */
       warehouseName: string;
       /**
-       * @description 창고 유형(코드형). 값 목록은 GET /mdm/code-values?codeGroupCode=WAREHOUSE_TYPE 로 받는다 (공유계약 G-31·G-32 — 동작이 값에 걸리지 않는 분류용이라 고객 마스터). 근거: W-05-06 §3-3
+       * @description 창고 유형(코드형). 값 목록은 GET /mdm/code-values?codeGroupCode=WAREHOUSE_TYPE 로 받는다 (공유계약 G-31·G-32). PRODUCTION(생산창고)은 출고 요청 출발·창고 보충을 받는 생산 창고다 — 자재창고(MATERIAL)처럼 그 위치를 라인 기본 위치·완제품 위치로 둘 수 없다(사용자 결정 2026-11-25). 근거: W-05-06 §3-3
        * @example MATERIAL
        */
       warehouseTypeCode: string;
@@ -49617,9 +49254,9 @@ export interface components {
       statusCode?: string;
       /**
        * Format: password
-       * @description 관리자가 직접 정하는 초기 비밀번호. 보내면 그 값이 계정의 비밀번호가 되고 첫 로그인 강제 변경이 걸리지 않는다(Session.mustChangePassword=false). 생략하거나 null이면 서버가 임시 비밀번호를 만들어 응답 temporaryPassword로 한 번만 내려주고 강제 변경을 건다. 최소 길이 8만 검사하며 조합 규칙은 없다 — PasswordChangeRequest.newPassword와 같은 기준이다.
+       * @description 관리자가 직접 정하는 초기 비밀번호. 보내면 그 값이 계정의 비밀번호가 되고 첫 로그인 강제 변경이 걸리지 않는다(Session.mustChangePassword=false). 생략하면 서버가 임시 비밀번호를 만들어 응답 temporaryPassword로 한 번만 내려주고 강제 변경을 건다. 최소 길이 8만 검사하며 조합 규칙은 없다 — PasswordChangeRequest.newPassword와 같은 기준이다.
        */
-      password?: string | null;
+      password?: string;
     };
     /** @description 사용자 수정 요청. loginId 는 항상 잠김(NOT_COUNTABLE)이라 요청에 포함하지 않는다. isActive 는 별도 액션(:deactivate / :activate)으로만 바꾼다. 낙관적 잠금은 공유계약 B-1. 근거: W-CO-02 §5-2 ⛔ **loginId 는 이 본문에 없다 — 한 번 만들면 고치지 않는다**(사용자 결정 2026-09-01 · W-CO-02 §8-5 해소). B-4 의 「참조 건수 0 일 때만 코드 수정」 규칙을 loginId 에는 적용할 수 없다 — 작성자 기록류에 흩어져 있고 FK 를 의도적으로 걸지 않아 **참조를 셀 수 없기 때문**이다. 셀 수 없는 조건은 규칙이 될 수 없다. 바꿔야 하면 새 계정을 만든다. ⚠ roleCode 는 참조를 셀 수 있어 기존 B-4 규칙을 그대로 쓴다. */
     AppUserUpdate: {
@@ -49932,7 +49569,7 @@ export interface components {
        */
       mesManaged: boolean;
       /**
-       * @description 투입 스캔 사용 — 끄면 POP 투입을 받지 않고 출고된 자재로 최종 마감 매칭(피처 017 · contracts §7 · 손 반영, 서버 병합 뒤 gen:api)
+       * @description 투입 스캔 사용(피처 017 FR-025) — 켜짐(기본): POP 투입 스캔이 최종 마감 매칭 재료다. 꺼짐: POP 투입을 받지 않고(400) 최종 마감이 W/O 출고(또는 앞 공정 반제품)로 매칭한다. 추적 시스템 연동이 만드는 자동 Routing 은 꺼짐이다. 화면 이름 「투입 스캔 사용」
        * @default true
        * @example true
        */
@@ -49943,7 +49580,7 @@ export interface components {
        */
       productionResultManaged: boolean;
       /**
-       * @description ⚠ PQC 에 쓰지 않는다 — 저장된 값만 그대로 둔다. PQC 대상은 공정이 아니라 품목이다: 사용 중인 품목 전용 PQC 검사 기준이 있는 품목의 작업지시를 배포하면 PQC 의뢰가 선다(사용자 결정 2026-11-05).
+       * @description ⚠ PQC 에 쓰지 않는다 — 저장된 값만 그대로 둔다. PQC 대상은 공정이 아니라 품목이다: 작업지시를 배포하면 PQC 의뢰가 선다 — 그날 유효한 품목 전용 PQC 기준이 없으면 생략(SKIPPED · DEFAULT) 의뢰다(사용자 결정 2026-11-05 · 2026-11-27 omf-all-around#366).
        * @default false
        * @example false
        */
@@ -50021,7 +49658,7 @@ export interface components {
        */
       mesManaged: boolean;
       /**
-       * @description 투입 스캔 사용 — 끄면 POP 투입을 받지 않고 출고된 자재로 최종 마감 매칭(피처 017 · contracts §7 · 손 반영, 서버 병합 뒤 gen:api)
+       * @description 투입 스캔 사용(피처 017 FR-025) — 켜짐(기본): POP 투입 스캔이 최종 마감 매칭 재료다. 꺼짐: POP 투입을 받지 않고(400) 최종 마감이 W/O 출고(또는 앞 공정 반제품)로 매칭한다. 추적 시스템 연동이 만드는 자동 Routing 은 꺼짐이다. 화면 이름 「투입 스캔 사용」
        * @default true
        * @example true
        */
@@ -50032,7 +49669,7 @@ export interface components {
        */
       productionResultManaged: boolean;
       /**
-       * @description ⚠ PQC 에 쓰지 않는다 — 저장된 값만 그대로 둔다. PQC 대상은 공정이 아니라 품목이다: 사용 중인 품목 전용 PQC 검사 기준이 있는 품목의 작업지시를 배포하면 PQC 의뢰가 선다(사용자 결정 2026-11-05).
+       * @description ⚠ PQC 에 쓰지 않는다 — 저장된 값만 그대로 둔다. PQC 대상은 공정이 아니라 품목이다: 작업지시를 배포하면 PQC 의뢰가 선다 — 그날 유효한 품목 전용 PQC 기준이 없으면 생략(SKIPPED · DEFAULT) 의뢰다(사용자 결정 2026-11-05 · 2026-11-27 omf-all-around#366).
        * @default false
        * @example false
        */
@@ -50586,7 +50223,7 @@ export interface components {
        */
       shelfLifeDays?: number | null;
       /**
-       * @description MES 확장 · W-01-01 IQC 대상 판정의 입력 ⭐ 그 품목 전용 IQC 검사 기준(품목이 지정된 사용 중 IQC 기준)의 defaultSkip 과 반대 값으로 연동된다 — 이 칸을 저장하면 서버가 같은 트랜잭션에서 그 기준들의 defaultSkip 을 맞추고(어긋난 기준만 · 기준 versionNo +1), 기준을 저장하면 이 칸이 맞춰진다. 꺼져 있어도 전용 IQC 기준이 기본 생략이면 입하가 생략 의뢰(skipBasisCode=DEFAULT)를 남긴다. 전용 IQC 기준이 없는 품목에서 이 값을 바꾸면 서버가 같은 트랜잭션에서 그 품목 전용 IQC 기준(버전 없는 헤더 · 코드 IQC-품목코드)을 만들어 설정을 고정한다. 전용 기준이 없는 품목은 「전 품목 공통」 IQC 기준을 저장할 때 그 defaultSkip 의 반대 값으로 맞춰진다(사용자 결정 2026-11-04). omf-all-around#215
+       * @description MES 확장 · W-01-01 IQC 대상 판정의 입력 ⭐ 그 품목 전용 IQC 검사 기준(품목이 지정된 사용 중 IQC 기준)의 defaultSkip 과 반대 값으로 연동된다 — 이 칸을 저장하면 서버가 같은 트랜잭션에서 그 기준들의 defaultSkip 을 맞추고(어긋난 기준만 · 기준 versionNo +1), 기준을 저장하면 이 칸이 맞춰진다. 꺼져 있으면 입하가 생략 의뢰(skipBasisCode=DEFAULT)를 남긴다 — 켜져 있어도 그날 유효한 전용 IQC 기준이 없으면 생략이다(omf-all-around#366). 전용 IQC 기준이 없는 품목에서 이 값을 바꾸면 서버가 같은 트랜잭션에서 그 품목 전용 IQC 기준(버전 없는 헤더 · 코드 IQC-품목코드)을 만들어 설정을 고정한다. 전용 IQC 기준에 그날 유효한 확정 버전이 없으면 입하 IQC 는 생략(SKIPPED · DEFAULT)으로 남는다(omf-all-around#366). omf-all-around#215
        * @default false
        * @example true
        */
@@ -50645,7 +50282,7 @@ export interface components {
        */
       defaultPackageUomId?: number | null;
       /**
-       * @description MES 확장 — LOT 당 패키징 수량 기본값(LOT 하나에 든 패키징 개수, 정수 ≥ 1). 패키징당 수량 = LOT 수량 ÷ 이 값. defaultProductionLotSize 를 나머지 없이 나눠야 한다(기본크기가 비면 검사하지 않음). 피처 014 FR-018
+       * @description MES 확장 — LOT 당 패키징 수량 기본값(LOT 하나에 든 패키징 개수, 정수 ≥ 1). 패키징당 수량 = LOT 수량 ÷ 이 값. defaultProductionLotSize ÷ 이 값(패키징당 수량)이 소수 1자리까지 떨어져야 한다(예 2.5 ÷ 5 = 0.5 허용, 2.5 ÷ 2 = 1.25·100 ÷ 30 막힘, 기본크기가 비면 검사하지 않음). 피처 014 FR-018
        * @example 10
        */
       defaultPackageCount?: number | null;
@@ -50675,7 +50312,7 @@ export interface components {
        */
       shelfLifeDays?: number | null;
       /**
-       * @description ⭐ 그 품목 전용 IQC 검사 기준(품목이 지정된 사용 중 IQC 기준)의 defaultSkip 과 반대 값으로 연동된다 — 이 칸을 저장하면 서버가 같은 트랜잭션에서 그 기준들의 defaultSkip 을 맞추고(어긋난 기준만 · 기준 versionNo +1), 기준을 저장하면 이 칸이 맞춰진다. 꺼져 있어도 전용 IQC 기준이 기본 생략이면 입하가 생략 의뢰(skipBasisCode=DEFAULT)를 남긴다. 전용 IQC 기준이 없는 품목에서 이 값을 바꾸면 서버가 같은 트랜잭션에서 그 품목 전용 IQC 기준(버전 없는 헤더 · 코드 IQC-품목코드)을 만들어 설정을 고정한다. 전용 기준이 없는 품목은 「전 품목 공통」 IQC 기준을 저장할 때 그 defaultSkip 의 반대 값으로 맞춰진다(사용자 결정 2026-11-04). omf-all-around#215
+       * @description ⭐ 그 품목 전용 IQC 검사 기준(품목이 지정된 사용 중 IQC 기준)의 defaultSkip 과 반대 값으로 연동된다 — 이 칸을 저장하면 서버가 같은 트랜잭션에서 그 기준들의 defaultSkip 을 맞추고(어긋난 기준만 · 기준 versionNo +1), 기준을 저장하면 이 칸이 맞춰진다. 꺼져 있으면 입하가 생략 의뢰(skipBasisCode=DEFAULT)를 남긴다 — 켜져 있어도 그날 유효한 전용 IQC 기준이 없으면 생략이다(omf-all-around#366). 전용 IQC 기준이 없는 품목에서 이 값을 바꾸면 서버가 같은 트랜잭션에서 그 품목 전용 IQC 기준(버전 없는 헤더 · 코드 IQC-품목코드)을 만들어 설정을 고정한다. 전용 IQC 기준에 그날 유효한 확정 버전이 없으면 입하 IQC 는 생략(SKIPPED · DEFAULT)으로 남는다(omf-all-around#366). omf-all-around#215
        * @example true
        */
       inspectionRequired: boolean;
@@ -50719,7 +50356,7 @@ export interface components {
        */
       defaultPackageUomId?: number | null;
       /**
-       * @description MES 확장 — LOT 당 패키징 수량 기본값(LOT 하나에 든 패키징 개수, 정수 ≥ 1). 패키징당 수량 = LOT 수량 ÷ 이 값. defaultProductionLotSize 를 나머지 없이 나눠야 한다(기본크기가 비면 검사하지 않음). 피처 014 FR-018. 하나만 있으면 400 PAIR, 나누지 못하면 400 INVALID 「패키징 수량이 부적합 합니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해주세요.」
+       * @description MES 확장 — LOT 당 패키징 수량 기본값(LOT 하나에 든 패키징 개수, 정수 ≥ 1). 패키징당 수량 = LOT 수량 ÷ 이 값. defaultProductionLotSize ÷ 이 값(패키징당 수량)이 소수 1자리까지 떨어져야 한다(예 2.5 ÷ 5 = 0.5 허용, 2.5 ÷ 2 = 1.25·100 ÷ 30 막힘, 기본크기가 비면 검사하지 않음). 피처 014 FR-018. 하나만 있으면 400 PAIR, 나누지 못하면 400 INVALID 「패키징 수량이 부적합 합니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해주세요.」
        * @example 10
        */
       defaultPackageCount?: number | null;
@@ -51044,7 +50681,7 @@ export interface components {
       nameVi?: string | null;
       /**
        * Format: int64
-       * @description 비우면 「전 품목 공통 기준」[추정] — 적용 우선순위 §8-4
+       * @description 품목 — 품목 전용 기준만 둔다. 옛 「전 품목 공통」 기준(품목 없음)은 omf-all-around#366 에서 없앴다 — 목록에 나오지 않는다
        * @example 1001
        */
       itemId?: number | null;
@@ -51066,7 +50703,7 @@ export interface components {
        */
       inspectionTypeCode: string;
       /**
-       * @description 기본 생략 — 검사 유형(IQC·PQC·OQC) 공통. 켜진 기준이 걸리는 입하 LOT(IQC)·작업지시(PQC)·출하작업지시(OQC)는 검사할 의뢰를 세우지 않고 생략(SKIPPED · skipBasisCode=DEFAULT) 기록만 남긴다. 요청에 없으면 pqcSkipAllowed 를 그 값으로 읽는다. 서버 선행 · 장부 P-152 · omf-all-around#212 ⭐ 품목이 지정된 IQC 기준이면 그 품목의 inspectionRequired 와 반대 값으로 연동된다 — 저장하거나 다시 사용(:activate)하면 서버가 같은 트랜잭션에서 품목 값을 맞춘다(어긋난 경우만 · 품목 versionNo +1). 품목이 빈(전 품목 공통) IQC 기준은 생성·defaultSkip 변경·다시 사용 때 전용 IQC 기준(사용 중)이 없는 모든 품목의 inspectionRequired 를 반대 값으로 맞춘다(어긋난 품목만 · 품목 versionNo +1 · 이름만 바꾼 저장은 건드리지 않는다 · 사용자 결정 2026-11-04). PQC 기준은 라우팅 공정의 inspectionManaged 와 연동하지 않는다 — 품목 전용 PQC 기준이 있는 품목의 작업지시가 PQC 대상이고(전 품목 공통 PQC 기준은 대상을 만들지 않는다), PQC 기준의 defaultSkip 은 그 제품의 모든 PQC 의뢰에 걸린다(사용자 결정 2026-11-05). OQC 는 연동하지 않는다. omf-all-around#215
+       * @description 기본 생략 — 검사 유형(IQC·PQC·OQC) 공통. 켜진 기준이 걸리는 입하 LOT(IQC)·작업지시(PQC)·출하작업지시(OQC)는 검사할 의뢰를 세우지 않고 생략(SKIPPED · skipBasisCode=DEFAULT) 기록만 남긴다. 요청에 없으면 pqcSkipAllowed 를 그 값으로 읽는다. 서버 선행 · 장부 P-152 · omf-all-around#212 ⭐ 품목이 지정된 IQC 기준이면 그 품목의 inspectionRequired 와 반대 값으로 연동된다 — 저장하거나 다시 사용(:activate)하면 서버가 같은 트랜잭션에서 품목 값을 맞춘다(어긋난 경우만 · 품목 versionNo +1). 품목이 빈 「전 품목 공통」 기준은 없앴다(omf-all-around#366) — 그날 유효한 품목 전용 기준이 없는 품목의 검사(IQC·PQC·OQC)는 생략(SKIPPED · DEFAULT)으로 남는다. PQC 기준은 라우팅 공정의 inspectionManaged 와 연동하지 않는다 — PQC 기준의 defaultSkip 은 그 제품의 모든 PQC 의뢰에 걸린다(사용자 결정 2026-11-05). OQC 는 연동하지 않는다. omf-all-around#215
        * @default false
        * @example false
        */
@@ -51104,13 +50741,13 @@ export interface components {
       nameVi?: string | null;
       /**
        * Format: int64
-       * @description 품목. ⛔ inspectionTypeCode=PQC 면 같은 품목(비면 전 품목 공통)에 사용 중인 PQC 기준이 이미 있을 때 400 UNIQUE_VIOLATION(field: itemId) — 저장과 다시 사용(:activate) 모두 막는다. 수정 본문에 없으면 저장된 값을 본다(사용자 결정 2026-11-04)
+       * @description 품목. ⛔ inspectionTypeCode=PQC 면 같은 품목에 사용 중인 PQC 기준이 이미 있을 때 400 UNIQUE_VIOLATION(field: itemId) — 저장과 다시 사용(:activate) 모두 막는다. 수정 본문에 없으면 저장된 값을 본다(사용자 결정 2026-11-04). ⛔ 품목은 필수다 — 등록에서 비우거나 수정에서 null 을 보내면 400 REQUIRED(field: itemId · 「전 품목 공통」 기준 폐지 omf-all-around#366)
        * @example 1001
        */
       itemId?: number | null;
       /**
        * Format: int64
-       * @description 공정. ⛔ inspectionTypeCode=PQC 면 보내도 무시하고 비워 저장한다 — PQC 기준은 제품에 붙고, 사용 중인 품목 전용 PQC 기준이 있는 품목의 작업지시가 PQC 대상이다(공정과 무관 · 사용자 결정 2026-11-05). IQC · OQC 는 그대로 저장한다
+       * @description 공정. ⛔ inspectionTypeCode=PQC 면 보내도 무시하고 비워 저장한다 — PQC 기준은 제품에 붙고, 작업지시마다 그 제품의 PQC 기준으로 의뢰가 선다(공정과 무관 · 사용자 결정 2026-11-05 · 기준이 없으면 생략 omf-all-around#366). IQC · OQC 는 그대로 저장한다
        * @example 1001
        */
       processId?: number | null;
@@ -51125,7 +50762,7 @@ export interface components {
        */
       inspectionTypeCode: string;
       /**
-       * @description 기본 생략 — 검사 유형(IQC·PQC·OQC) 공통. 켜진 기준이 걸리는 입하 LOT(IQC)·작업지시(PQC)·출하작업지시(OQC)는 검사할 의뢰를 세우지 않고 생략(SKIPPED · skipBasisCode=DEFAULT) 기록만 남긴다. 요청에 없으면 pqcSkipAllowed 를 그 값으로 읽는다. 서버 선행 · 장부 P-152 · omf-all-around#212 ⭐ 품목이 지정된 IQC 기준이면 그 품목의 inspectionRequired 와 반대 값으로 연동된다 — 저장하거나 다시 사용(:activate)하면 서버가 같은 트랜잭션에서 품목 값을 맞춘다(어긋난 경우만 · 품목 versionNo +1). 품목이 빈(전 품목 공통) IQC 기준은 생성·defaultSkip 변경·다시 사용 때 전용 IQC 기준(사용 중)이 없는 모든 품목의 inspectionRequired 를 반대 값으로 맞춘다(어긋난 품목만 · 품목 versionNo +1 · 이름만 바꾼 저장은 건드리지 않는다 · 사용자 결정 2026-11-04). PQC 기준은 라우팅 공정의 inspectionManaged 와 연동하지 않는다 — 품목 전용 PQC 기준이 있는 품목의 작업지시가 PQC 대상이고(전 품목 공통 PQC 기준은 대상을 만들지 않는다), PQC 기준의 defaultSkip 은 그 제품의 모든 PQC 의뢰에 걸린다(사용자 결정 2026-11-05). OQC 는 연동하지 않는다. omf-all-around#215
+       * @description 기본 생략 — 검사 유형(IQC·PQC·OQC) 공통. 켜진 기준이 걸리는 입하 LOT(IQC)·작업지시(PQC)·출하작업지시(OQC)는 검사할 의뢰를 세우지 않고 생략(SKIPPED · skipBasisCode=DEFAULT) 기록만 남긴다. 요청에 없으면 pqcSkipAllowed 를 그 값으로 읽는다. 서버 선행 · 장부 P-152 · omf-all-around#212 ⭐ 품목이 지정된 IQC 기준이면 그 품목의 inspectionRequired 와 반대 값으로 연동된다 — 저장하거나 다시 사용(:activate)하면 서버가 같은 트랜잭션에서 품목 값을 맞춘다(어긋난 경우만 · 품목 versionNo +1). 품목이 빈 「전 품목 공통」 기준은 없앴다(omf-all-around#366) — 그날 유효한 품목 전용 기준이 없는 품목의 검사(IQC·PQC·OQC)는 생략(SKIPPED · DEFAULT)으로 남는다. PQC 기준은 라우팅 공정의 inspectionManaged 와 연동하지 않는다 — PQC 기준의 defaultSkip 은 그 제품의 모든 PQC 의뢰에 걸린다(사용자 결정 2026-11-05). OQC 는 연동하지 않는다. omf-all-around#215
        * @default false
        * @example false
        */
@@ -51176,13 +50813,13 @@ export interface components {
       nameVi?: string | null;
       /**
        * Format: int64
-       * @description 품목. ⛔ inspectionTypeCode=PQC 면 같은 품목(비면 전 품목 공통)에 사용 중인 PQC 기준이 이미 있을 때 400 UNIQUE_VIOLATION(field: itemId) — 저장과 다시 사용(:activate) 모두 막는다. 수정 본문에 없으면 저장된 값을 본다(사용자 결정 2026-11-04)
+       * @description 품목. ⛔ inspectionTypeCode=PQC 면 같은 품목에 사용 중인 PQC 기준이 이미 있을 때 400 UNIQUE_VIOLATION(field: itemId) — 저장과 다시 사용(:activate) 모두 막는다. 수정 본문에 없으면 저장된 값을 본다(사용자 결정 2026-11-04). ⛔ 품목은 필수다 — 등록에서 비우거나 수정에서 null 을 보내면 400 REQUIRED(field: itemId · 「전 품목 공통」 기준 폐지 omf-all-around#366)
        * @example 1001
        */
       itemId?: number | null;
       /**
        * Format: int64
-       * @description 공정. ⛔ inspectionTypeCode=PQC 면 보내도 무시하고 비워 저장한다 — PQC 기준은 제품에 붙고, 사용 중인 품목 전용 PQC 기준이 있는 품목의 작업지시가 PQC 대상이다(공정과 무관 · 사용자 결정 2026-11-05). IQC · OQC 는 그대로 저장한다
+       * @description 공정. ⛔ inspectionTypeCode=PQC 면 보내도 무시하고 비워 저장한다 — PQC 기준은 제품에 붙고, 작업지시마다 그 제품의 PQC 기준으로 의뢰가 선다(공정과 무관 · 사용자 결정 2026-11-05 · 기준이 없으면 생략 omf-all-around#366). IQC · OQC 는 그대로 저장한다
        * @example 1001
        */
       processId?: number | null;
@@ -51197,7 +50834,7 @@ export interface components {
        */
       inspectionTypeCode: string;
       /**
-       * @description 기본 생략 — 검사 유형(IQC·PQC·OQC) 공통. 켜진 기준이 걸리는 입하 LOT(IQC)·작업지시(PQC)·출하작업지시(OQC)는 검사할 의뢰를 세우지 않고 생략(SKIPPED · skipBasisCode=DEFAULT) 기록만 남긴다. 요청에 없으면 pqcSkipAllowed 를 그 값으로 읽는다. 서버 선행 · 장부 P-152 · omf-all-around#212 ⭐ 품목이 지정된 IQC 기준이면 그 품목의 inspectionRequired 와 반대 값으로 연동된다 — 저장하거나 다시 사용(:activate)하면 서버가 같은 트랜잭션에서 품목 값을 맞춘다(어긋난 경우만 · 품목 versionNo +1). 품목이 빈(전 품목 공통) IQC 기준은 생성·defaultSkip 변경·다시 사용 때 전용 IQC 기준(사용 중)이 없는 모든 품목의 inspectionRequired 를 반대 값으로 맞춘다(어긋난 품목만 · 품목 versionNo +1 · 이름만 바꾼 저장은 건드리지 않는다 · 사용자 결정 2026-11-04). PQC 기준은 라우팅 공정의 inspectionManaged 와 연동하지 않는다 — 품목 전용 PQC 기준이 있는 품목의 작업지시가 PQC 대상이고(전 품목 공통 PQC 기준은 대상을 만들지 않는다), PQC 기준의 defaultSkip 은 그 제품의 모든 PQC 의뢰에 걸린다(사용자 결정 2026-11-05). OQC 는 연동하지 않는다. omf-all-around#215
+       * @description 기본 생략 — 검사 유형(IQC·PQC·OQC) 공통. 켜진 기준이 걸리는 입하 LOT(IQC)·작업지시(PQC)·출하작업지시(OQC)는 검사할 의뢰를 세우지 않고 생략(SKIPPED · skipBasisCode=DEFAULT) 기록만 남긴다. 요청에 없으면 pqcSkipAllowed 를 그 값으로 읽는다. 서버 선행 · 장부 P-152 · omf-all-around#212 ⭐ 품목이 지정된 IQC 기준이면 그 품목의 inspectionRequired 와 반대 값으로 연동된다 — 저장하거나 다시 사용(:activate)하면 서버가 같은 트랜잭션에서 품목 값을 맞춘다(어긋난 경우만 · 품목 versionNo +1). 품목이 빈 「전 품목 공통」 기준은 없앴다(omf-all-around#366) — 그날 유효한 품목 전용 기준이 없는 품목의 검사(IQC·PQC·OQC)는 생략(SKIPPED · DEFAULT)으로 남는다. PQC 기준은 라우팅 공정의 inspectionManaged 와 연동하지 않는다 — PQC 기준의 defaultSkip 은 그 제품의 모든 PQC 의뢰에 걸린다(사용자 결정 2026-11-05). OQC 는 연동하지 않는다. omf-all-around#215
        * @default false
        * @example false
        */
@@ -51880,6 +51517,30 @@ export interface components {
        */
       businessDate: string;
     };
+    /** @description 시리얼 없는 품목의 수량 출고(flowtrack 연동 제안 §3-5) */
+    TrackingQtyIssue: {
+      /**
+       * Format: uuid
+       * @description flowtrack 전송 번호 — Idempotency-Key 와 같다
+       */
+      transmissionId: string;
+      warehouseCode: string;
+      itemCode: string;
+      qty: number;
+      /**
+       * Format: date
+       * @description 출고 업무일자(공유계약 C-8)
+       */
+      businessDate: string;
+    };
+    TrackingStocks: {
+      items: components['schemas']['TrackingStockLevel'][];
+    };
+    TrackingStockLevel: {
+      itemCode: string;
+      /** @description 뺄 수 있는 수량 */
+      qty: number;
+    };
     TrackingTransmissionResult: {
       /** @description 이미 처리한 전송 번호라 아무것도 하지 않았다 */
       replayed: boolean;
@@ -52354,13 +52015,14 @@ export interface components {
       isActive: boolean;
       /**
        * Format: int64
-       * @description 라인 기본 완제품 위치. 계획 확정·4M 라인 선택 때 W/O defaultFgLocationId 로 복사한다. 그 라인 공장의, 자재창고가 아닌 위치여야 한다(아니면 400 INVALID). 근거: 서버 선행 · 장부 P-46
+       * @description 라인 기본 완제품 위치. 계획 확정·4M 라인 선택 때 W/O defaultFgLocationId 로 복사한다. 그 라인 공장의, 자재·생산창고가 아닌 위치여야 한다(아니면 400 INVALID). 근거: 서버 선행 · 장부 P-46
        * @example 3001
        */
       defaultFgLocationId?: number | null;
       /**
        * Format: int64
-       * @description 라인 기본 스크랩 위치. 계획 확정·4M 라인 선택 때 W/O defaultScrapLocationId 로 복사한다. 그 라인 공장의, 자재창고가 아닌 위치여야 한다(아니면 400 INVALID). 근거: 서버 선행 · 장부 P-46
+       * @deprecated
+       * @description 라인 기본 스크랩 위치. 계획 확정·4M 라인 선택 때 W/O defaultScrapLocationId 로 복사한다. 그 라인 공장의, 자재·생산창고가 아닌 위치여야 한다(아니면 400 INVALID). 근거: 서버 선행 · 장부 P-46
        * @example 3001
        */
       defaultScrapLocationId?: number | null;
@@ -52923,13 +52585,14 @@ export interface components {
       isActive: boolean;
       /**
        * Format: int64
-       * @description 라인 기본 완제품 위치. 계획 확정·4M 라인 선택 때 W/O defaultFgLocationId 로 복사한다. 그 라인 공장의, 자재창고가 아닌 위치여야 한다(아니면 400 INVALID). 근거: 서버 선행 · 장부 P-46
+       * @description 라인 기본 완제품 위치. 계획 확정·4M 라인 선택 때 W/O defaultFgLocationId 로 복사한다. 그 라인 공장의, 자재·생산창고가 아닌 위치여야 한다(아니면 400 INVALID). 근거: 서버 선행 · 장부 P-46
        * @example 3001
        */
       defaultFgLocationId?: number | null;
       /**
        * Format: int64
-       * @description 라인 기본 스크랩 위치. 계획 확정·4M 라인 선택 때 W/O defaultScrapLocationId 로 복사한다. 그 라인 공장의, 자재창고가 아닌 위치여야 한다(아니면 400 INVALID). 근거: 서버 선행 · 장부 P-46
+       * @deprecated
+       * @description 라인 기본 스크랩 위치. 계획 확정·4M 라인 선택 때 W/O defaultScrapLocationId 로 복사한다. 그 라인 공장의, 자재·생산창고가 아닌 위치여야 한다(아니면 400 INVALID). 근거: 서버 선행 · 장부 P-46
        * @example 3001
        */
       defaultScrapLocationId?: number | null;
@@ -52968,13 +52631,14 @@ export interface components {
       parentGroupId?: number | null;
       /**
        * Format: int64
-       * @description 라인 기본 완제품 위치. 계획 확정·4M 라인 선택 때 W/O defaultFgLocationId 로 복사한다. 그 라인 공장의, 자재창고가 아닌 위치여야 한다(아니면 400 INVALID). 생략하면 그대로 두고 null 이면 비운다. 근거: 서버 선행 · 장부 P-46
+       * @description 라인 기본 완제품 위치. 계획 확정·4M 라인 선택 때 W/O defaultFgLocationId 로 복사한다. 그 라인 공장의, 자재·생산창고가 아닌 위치여야 한다(아니면 400 INVALID). 생략하면 그대로 두고 null 이면 비운다. 근거: 서버 선행 · 장부 P-46
        * @example 3001
        */
       defaultFgLocationId?: number | null;
       /**
        * Format: int64
-       * @description 라인 기본 스크랩 위치. 계획 확정·4M 라인 선택 때 W/O defaultScrapLocationId 로 복사한다. 그 라인 공장의, 자재창고가 아닌 위치여야 한다(아니면 400 INVALID). 생략하면 그대로 두고 null 이면 비운다. 근거: 서버 선행 · 장부 P-46
+       * @deprecated
+       * @description 라인 기본 스크랩 위치. 계획 확정·4M 라인 선택 때 W/O defaultScrapLocationId 로 복사한다. 그 라인 공장의, 자재·생산창고가 아닌 위치여야 한다(아니면 400 INVALID). 생략하면 그대로 두고 null 이면 비운다. 근거: 서버 선행 · 장부 P-46
        * @example 3001
        */
       defaultScrapLocationId?: number | null;
@@ -53004,13 +52668,14 @@ export interface components {
       parentGroupId?: number | null;
       /**
        * Format: int64
-       * @description 라인 기본 완제품 위치. 계획 확정·4M 라인 선택 때 W/O defaultFgLocationId 로 복사한다. 그 라인 공장의, 자재창고가 아닌 위치여야 한다(아니면 400 INVALID). 생략하면 그대로 두고 null 이면 비운다. 근거: 서버 선행 · 장부 P-46
+       * @description 라인 기본 완제품 위치. 계획 확정·4M 라인 선택 때 W/O defaultFgLocationId 로 복사한다. 그 라인 공장의, 자재·생산창고가 아닌 위치여야 한다(아니면 400 INVALID). 생략하면 그대로 두고 null 이면 비운다. 근거: 서버 선행 · 장부 P-46
        * @example 3001
        */
       defaultFgLocationId?: number | null;
       /**
        * Format: int64
-       * @description 라인 기본 스크랩 위치. 계획 확정·4M 라인 선택 때 W/O defaultScrapLocationId 로 복사한다. 그 라인 공장의, 자재창고가 아닌 위치여야 한다(아니면 400 INVALID). 생략하면 그대로 두고 null 이면 비운다. 근거: 서버 선행 · 장부 P-46
+       * @deprecated
+       * @description 라인 기본 스크랩 위치. 계획 확정·4M 라인 선택 때 W/O defaultScrapLocationId 로 복사한다. 그 라인 공장의, 자재·생산창고가 아닌 위치여야 한다(아니면 400 INVALID). 생략하면 그대로 두고 null 이면 비운다. 근거: 서버 선행 · 장부 P-46
        * @example 3001
        */
       defaultScrapLocationId?: number | null;
@@ -55028,10 +54693,10 @@ export interface components {
       name: string;
     };
     /**
-     * @description 이음 근거 — LOT_GENEALOGY_ESTIMATE = 투입 시각 기준 계보(추정) · WORK_ORDER_ESTIMATE = 실적은 있는데 계보가 없는 W/O 라 그 W/O 의 투입 자재 전부 × 실적 배분이 있는 생산 LOT 전부로 이었다. 입고·포장·출하는 문서로 이어져 근거 칸이 없다
+     * @description 이음 근거 — LOT_GENEALOGY_ESTIMATE = 투입 시각 기준 계보(추정) · WORK_ORDER_ESTIMATE = 실적은 있는데 계보가 없는 W/O 라 그 W/O 의 투입 자재 전부 × 실적 배분이 있는 생산 LOT 전부로 이었다. 입고·포장·출하는 문서로 이어져 근거 칸이 없다 FINAL_CLOSE_ESTIMATE = 최종 마감 일괄 매칭(투입 스캔·출고·앞 공정 반제품 순서로 덜어 냄, 추정 · 피처 017). 최종 마감 전 W/O 로는 잇지 않는다.
      * @enum {string}
      */
-    LotFlowBasis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE';
+    LotFlowBasis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE' | 'FINAL_CLOSE_ESTIMATE';
     /** @description LOT 추적 노드의 LOT 머리 */
     LotFlowLotHead: {
       /** Format: int64 */
@@ -57973,9 +57638,9 @@ export interface components {
       /** @description 전이 «후» 상태. LOT 상태. 값 목록은 GET /mdm/code-values?codeGroupCode=LOT_STATUS 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
       toStatusCode: string;
       /**
-       * @description 원본 설계 전이 9종 — 도식스펙03 §1.3 · W-03-01 §5-1 표. 서버 구현 기준 C17·C18·C19·C20을 더해 응답은 13종이다
+       * @description 원본 설계 원본 설계 전이 9종 — 도식스펙03 §1.3 · W-03-01 §5-1 표. 서버 구현 기준 C17·C18·C19·C20을 더해 응답은 13종이다. 서버 구현 기준 C17·C18·C19·C20을 더해 응답은 13종이다
        *
-       *     서버 구현 기준 추가값: C17·C18·C19=처분 전이, C20=재고 재등록 후 정상 전이(통보 089·218). C31=입하 등록 해제로 정상 → 검사 대기(피처 005). C30=입하 마감 취소로 IQC 생략 무효 → 검사 대기(피처 005). C29=IQC 판정 확정 취소로 정상·불량 → 검사 대기(피처 005).
+       *     서버 구현 기준 추가값: C17·C18·C19=처분 전이, C20=재고 재등록 후 정상 전이(통보 089·218). C31=입하 등록 해제로 정상 → 검사 대기(피처 005). C29=IQC 판정 확정 취소로 정상·불량 → 검사 대기(피처 005).
        * @example C7
        * @enum {string}
        */
@@ -57994,12 +57659,11 @@ export interface components {
         | 'C19'
         | 'C20'
         | 'C29'
-        | 'C30'
         | 'C31';
       /** @example 값 */
       reason?: string | null;
       /**
-       * @description A-10 다형 참조 판별자 — 값이 «대상 리소스 이름»이고 짝 id 가 그 리소스의 식별자다. ⭐ 대응표는 «설계»가 정한다(A-10 규칙 1 · 2026-09-03 사용자 결정). 이 전이를 일으킨 것 — 검사 결과(INSPECTION_RESULT) · LOT 보류/해제(LOT_HOLD) · 부적합(NONCONFORMANCE). ⭐ 기존 전이 9종에서 도출했다(W-03-01 §5-1 표) — C4「합격」·C6「불합격」·C14「합격판정개수 초과」·C15「전수 재검 양품」은 검사 결과가, C5·C10「의심자재등록」은 보류가, C7·C8「재판정」은 검사 결과가, C9「클레임·리콜」은 부적합이 일으킨다.
+       * @description A-10 다형 참조 판별자 — 값이 «대상 리소스 이름»이고 짝 id 가 그 리소스의 식별자다. ⭐ 대응표는 «설계»가 정한다(A-10 규칙 1 · 2026-09-03 사용자 결정). 이 전이를 일으킨 것 — 검사 결과(INSPECTION_RESULT) · LOT 보류/해제(LOT_HOLD) · 부적합(NONCONFORMANCE). ⭐ 기존 기존 전이 9종에서 도출했다(W-03-01 §5-1 표) — C4「합격」·C6「불합격」·C14「합격판정개수 초과」·C15「전수 재검 양품」은 검사 결과가, C5·C10「의심자재등록」은 보류가, C7·C8「재판정」은 검사 결과가, C9「클레임·리콜」은 부적합이 일으킨다.
        *
        *     서버 구현 기준 추가값: DISPOSITION_DECISION=C17~C19의 원천, STOCK_TRANSFER=C20의 원천(통보 089·218 및 구현 코드 대조).
        * @example INSPECTION_RESULT
@@ -58128,6 +57792,7 @@ export interface components {
       workOrderId: number | null;
       /**
        * Format: int64
+       * @description 작업지시에 직접 출고하면 null. 창고 보충과 기존 위치 출고는 도착 위치를 반환한다.
        * @example 1001
        */
       destinationLocationId: number | null;
@@ -58287,7 +57952,7 @@ export interface components {
       workOrderId: number;
       /**
        * Format: int64
-       * @description 도착 위치. FK 라 실재하는 위치여야 한다. 근거: W-02-10 §5-4 생산 창고를 쓰는 공장에서는 비울 수 있다 — 라인의 생산 현장. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66
+       * @description 도착 위치. FK 라 실재하는 위치여야 한다. 근거: W-02-10 §5-4 생산창고 직접 출고에서는 위치를 보내지 않는다. 근거: omf-all-around#362
        * @example 1001
        */
       destinationLocationId?: number;
@@ -59319,7 +58984,7 @@ export interface components {
       workOrderId?: number | null;
       /**
        * Format: int64
-       * @description 창고 보충 출고(workOrderId 없음)는 출고가 실은 도착 위치와 같아야 한다(아니면 400 INVALID). W/O 출고는 대조하지 않는다(지금 동작 그대로). 근거: 피처 004 생산 창고 보충 G2 보완 · omf-all-around#230
+       * @description 작업지시 직접 출고 수령이면 생략한다. 기존 위치 출고와 창고 보충 출고는 필수이며, 보충 출고는 출고의 도착 위치와 일치해야 한다.
        * @example 1001
        */
       destinationLocationId?: number;
@@ -59678,10 +59343,10 @@ export interface components {
     /** @description 자재 LOT 영향 범위(서버 선행 · 장부 P-52 · omf-all-around#108 · 계보 기준 #166 P-107). */
     AffectedProductionLots: {
       /**
-       * @description 어떻게 셌는가 — LOT_GENEALOGY_ESTIMATE = 투입 시각 기준 계보(같은 W/O·같은 자재에서 다음 LOT 투입 전까지 · 추정) · WORK_ORDER_ESTIMATE = 계보가 없는 W/O(#166 배포 전 실적)가 섞여 그 W/O 의 생산 LOT 전부를 냈다. 근거: omf-all-around#166 (서버 선행 · 장부 P-107)
+       * @description 어떻게 셌는가 — LOT_GENEALOGY_ESTIMATE = 투입 시각 기준 계보(같은 W/O·같은 자재에서 다음 LOT 투입 전까지 · 추정) · WORK_ORDER_ESTIMATE = 계보가 없는 W/O(#166 배포 전 실적)가 섞여 그 W/O 의 생산 LOT 전부를 냈다. 근거: omf-all-around#166 (서버 선행 · 장부 P-107) FINAL_CLOSE_ESTIMATE = 최종 마감 일괄 매칭(투입 스캔·출고·앞 공정 반제품 순서로 덜어 냄, 추정 · 피처 017). 최종 마감 전 W/O 로는 잇지 않는다.
        * @enum {string}
        */
-      basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE';
+      basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE' | 'FINAL_CLOSE_ESTIMATE';
       workOrders: {
         /** Format: int64 */
         workOrderId: number;
@@ -59719,19 +59384,19 @@ export interface components {
     /** @description 생산 LOT·시리얼의 투입 자재(서버 선행 · 장부 P-107 · omf-all-around#166). */
     InputMaterials: {
       /**
-       * @description 어떻게 셌는가 — LOT_GENEALOGY_ESTIMATE = 투입 시각 기준 계보(같은 W/O·같은 자재에서 다음 LOT 투입 전까지 · 추정) · WORK_ORDER_ESTIMATE = 계보가 없는 W/O(#166 배포 전 실적)가 섞여 그 W/O 의 생산 LOT 전부를 냈다. 근거: omf-all-around#166 (서버 선행 · 장부 P-107)
+       * @description 어떻게 셌는가 — LOT_GENEALOGY_ESTIMATE = 투입 시각 기준 계보(같은 W/O·같은 자재에서 다음 LOT 투입 전까지 · 추정) · WORK_ORDER_ESTIMATE = 계보가 없는 W/O(#166 배포 전 실적)가 섞여 그 W/O 의 생산 LOT 전부를 냈다. 근거: omf-all-around#166 (서버 선행 · 장부 P-107) FINAL_CLOSE_ESTIMATE = 최종 마감 일괄 매칭(투입 스캔·출고·앞 공정 반제품 순서로 덜어 냄, 추정 · 피처 017). 최종 마감 전 W/O 로는 잇지 않는다.
        * @enum {string}
        */
-      basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE';
+      basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE' | 'FINAL_CLOSE_ESTIMATE';
       items: components['schemas']['InputMaterial'][];
     };
     /** @description 자재 LOT 이 들어간 시리얼(서버 선행 · 장부 P-107 · omf-all-around#166). */
     UsedSerials: {
       /**
-       * @description 어떻게 셌는가 — LOT_GENEALOGY_ESTIMATE = 투입 시각 기준 계보(같은 W/O·같은 자재에서 다음 LOT 투입 전까지 · 추정) · WORK_ORDER_ESTIMATE = 계보가 없는 W/O(#166 배포 전 실적)가 섞여 그 W/O 의 생산 LOT 전부를 냈다. 근거: omf-all-around#166 (서버 선행 · 장부 P-107)
+       * @description 어떻게 셌는가 — LOT_GENEALOGY_ESTIMATE = 투입 시각 기준 계보(같은 W/O·같은 자재에서 다음 LOT 투입 전까지 · 추정) · WORK_ORDER_ESTIMATE = 계보가 없는 W/O(#166 배포 전 실적)가 섞여 그 W/O 의 생산 LOT 전부를 냈다. 근거: omf-all-around#166 (서버 선행 · 장부 P-107) FINAL_CLOSE_ESTIMATE = 최종 마감 일괄 매칭(투입 스캔·출고·앞 공정 반제품 순서로 덜어 냄, 추정 · 피처 017). 최종 마감 전 W/O 로는 잇지 않는다.
        * @enum {string}
        */
-      basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE';
+      basis: 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE' | 'FINAL_CLOSE_ESTIMATE';
       items: {
         /** Format: int64 */
         serialNumberId: number;
@@ -59994,7 +59659,7 @@ export interface components {
       issueWorkDate?: string;
       /**
        * Format: int64
-       * @description 새 출발 생산 창고 — W/O 라인 담당 부서에 연결한 이 공장의 활성 생산 창고(W/O 상세 productionWarehouses)
+       * @description 새 출발 생산 창고 — 이 공장의 활성 생산창고(W/O 상세 productionWarehouses)
        */
       sourceWarehouseId?: number;
       /**
@@ -60148,7 +59813,7 @@ export interface components {
         /** @description 확인하면 다른 요청의 예정에서 가져갈 양 */
         takeFromPlannedQty: number;
         overridable: boolean;
-        /** @description 어느 부서 생산 창고에도 가용 재고가 없다 */
+        /** @description 어느 생산 창고에도 가용 재고가 없다 */
         noStockedWarehouse?: boolean;
         affectedRequests?: {
           issueRequestNo?: string;
@@ -60253,7 +59918,7 @@ export interface components {
       plantDefaultRunTime: string;
       /** @enum {string} */
       plantDefaultSource: 'POLICY' | 'SERVER_DEFAULT';
-      /** @description 공장 생산 창고(부서에 연결된 활성 창고) 전부 */
+      /** @description 공장 생산 창고(유형이 생산창고인 활성 창고) 전부 */
       warehouses: components['schemas']['ReplenishmentWarehouseSetting'][];
     };
     /** @description 근거: 피처 004 생산 창고 보충 · omf-all-around#230 */
@@ -60267,7 +59932,7 @@ export interface components {
     ReplenishmentRequestCreate: {
       /**
        * Format: int64
-       * @description 보충받을 생산 창고(부서에 연결된 활성 창고) — 아니면 400 INVALID
+       * @description 보충받을 생산 창고(유형이 생산창고인 활성 창고) — 아니면 400 INVALID
        */
       productionWarehouseId: number;
       /**
@@ -60637,7 +60302,7 @@ export interface components {
       /** @description 검사 필요 품목인가(C2 정함). 새 흐름은 입하 LOT 이 생길 때 품목 수입검사 대상이고 IQC 기준이 기본 생략이 아니면 참 — 그 입하 LOT 의 LOT 들이 같은 값을 따른다. 이전 데이터는 입하 줄의 값 */
       inspectionRequired: boolean;
       /**
-       * @description 검사 불필요로 받은 입하 LOT 을 마감하면 IQC 가 「검사 생략」(SKIPPED)으로 남는가 — 품목이 검사 대상이거나 품목 기준이 기본 생략일 때만 true. 아니면 마감해도 IQC 요청이 생기지 않는다(US2-7). 검사 필요 입하 LOT 은 false. 판단 날짜는 공장 현지 오늘(받기는 스캔 날짜). M-01-01·M-01-03 마감 확인 창 문구용(피처 005 G2 L15)
+       * @description 검사 불필요로 받은 입하 LOT 을 마감하면 IQC 가 「검사 생략」(SKIPPED)으로 남는가 — 언제나 true 다: 검사 대상이 아니거나 기준이 없는 품목도 마감하면 생략 기록이 남는다(사용자 결정 2026-11-27 · omf-all-around#366). 검사 필요 입하 LOT 은 false. M-01-01·M-01-03 마감 확인 창 문구용(피처 005 G2 L15)
        * @example false
        */
       iqcDefaultSkipApplies: boolean;
@@ -60657,13 +60322,13 @@ export interface components {
       finalizedAt: string | null;
       /** @description 최종 마감한 사람 이름(C6 정함 — W-01-16 「최종 마감 {시각} · {사람}」). 최종 마감 전 null */
       finalizedByName: string | null;
-      /** @description 마감 취소 가능(data-model) — RECEIVED·ON_FINALIZE 이고 다음 단계 전(검사 필요: IQC 결과 0건·요청 확정/진행 아님 · 생략 결재 대기 없음 / 검사 불필요·긴급 생략 실행: 자재 관리 LOT 입고 0건)이며 같은 공장·공급사·품목에 입하 중(RECEIVING)이 없을 때 true */
+      /** @description 마감 취소 가능(data-model) — RECEIVED·ON_FINALIZE 이고 다음 단계 전(검사 필요: IQC 결과 0건·요청 확정/진행 아님 / 검사 불필요: 자재 관리 LOT 입고 0건)이며 같은 공장·공급사·품목에 입하 중(RECEIVING)이 없을 때 true */
       reopenable: boolean;
       /**
-       * @description 마감 취소 가능 건의 까닭(C2 정함) — NO_IQC_RESULT(검사 필요·결과 0건 — 대기 또는 결과를 지워 0건이 된 진행 중 요청) · INSPECTION_NOT_REQUIRED(검사 불필요·기본 생략, 입고 전) · IQC_SKIPPED(긴급 생략 실행, 입고 전). reopenable 이 false 면 null
+       * @description 마감 취소 가능 건의 까닭(C2 정함) — NO_IQC_RESULT(검사 필요·결과 0건 — 대기 또는 결과를 지워 0건이 된 진행 중 요청) · INSPECTION_NOT_REQUIRED(검사 불필요·기본 생략, 입고 전). reopenable 이 false 면 null
        * @enum {string|null}
        */
-      reopenReasonCode: 'NO_IQC_RESULT' | 'INSPECTION_NOT_REQUIRED' | 'IQC_SKIPPED' | null;
+      reopenReasonCode: 'NO_IQC_RESULT' | 'INSPECTION_NOT_REQUIRED' | null;
       /**
        * @description 마감 취소를 막는 것이 같은 공장·공급사·품목의 입하 중(RECEIVING) 입하 LOT 하나뿐이면 OPEN_RECEIPT_EXISTS — 그쪽을 마감하면 풀린다(M-01-03 막힘 줄). 막힘이 없거나 다른 막힘이 함께 있으면 null. 이 값이면 reopenable 은 false 이고 마감 취소는 409 OPEN_RECEIPT_EXISTS
        * @enum {string|null}
@@ -60776,7 +60441,7 @@ export interface components {
         /** @description 스캔 때 자동 마감한 지난 날짜 입하 LOT 번호 — 없으면 null */
         autoClosedInboundLotNo: string | null;
         /**
-         * @description 검사 불필요로 받은 입하 LOT 을 마감하면 IQC 가 「검사 생략」(SKIPPED)으로 남는가 — 품목이 검사 대상이거나 품목 기준이 기본 생략일 때만 true. 아니면 마감해도 IQC 요청이 생기지 않는다(US2-7). 검사 필요 입하 LOT 은 false. 판단 날짜는 공장 현지 오늘(받기는 스캔 날짜). M-01-01·M-01-03 마감 확인 창 문구용(피처 005 G2 L15)
+         * @description 검사 불필요로 받은 입하 LOT 을 마감하면 IQC 가 「검사 생략」(SKIPPED)으로 남는가 — 언제나 true 다: 검사 대상이 아니거나 기준이 없는 품목도 마감하면 생략 기록이 남는다(사용자 결정 2026-11-27 · omf-all-around#366). 검사 필요 입하 LOT 은 false. M-01-01·M-01-03 마감 확인 창 문구용(피처 005 G2 L15)
          * @example false
          */
         iqcDefaultSkipApplies: boolean;
@@ -60941,32 +60606,11 @@ export interface components {
       movedResultIds: number[];
       movedAllocations: components['schemas']['InboundLotSplitMovedAllocation'][];
     };
-    /** @description 마감 취소 막힘(409) — errors[].code 가 막힘 코드다(scope=screen, 여럿이면 모두): IQC_RECORDED(IQC 결과가 1건 이상이거나 판정 확정 — 요청 상태가 아니라 결과 수로 본다: 결과를 모두 지웠거나 확정 취소·분리로 0건이 된 진행 중 요청은 막지 않는다, 2026-11-13) · GOODS_RECEIVED(자재 관리 LOT 입고 있음) · SKIP_PENDING(IQC 생략 결재 대기) · INBOUND_LOT_FINALIZED(최종 마감) · LEGACY_INBOUND_LOT(이전 데이터 PER_RECEIPT) · OPEN_RECEIPT_EXISTS(같은 공장·공급사·품목에 입하 중 — 메시지와 openInboundLotNo 에 그 번호) */
+    /** @description 마감 취소 막힘(409) — errors[].code 가 막힘 코드다(scope=screen, 여럿이면 모두): IQC_RECORDED(IQC 결과가 1건 이상이거나 판정 확정 — 요청 상태가 아니라 결과 수로 본다: 결과를 모두 지웠거나 확정 취소·분리로 0건이 된 진행 중 요청은 막지 않는다, 2026-11-13) · GOODS_RECEIVED(자재 관리 LOT 입고 있음) · INBOUND_LOT_FINALIZED(최종 마감) · LEGACY_INBOUND_LOT(이전 데이터 PER_RECEIPT) · OPEN_RECEIPT_EXISTS(같은 공장·공급사·품목에 입하 중 — 메시지와 openInboundLotNo 에 그 번호) */
     InboundLotReopenBlocked: {
       errors: components['schemas']['ErrorItem'][];
       /** @description OPEN_RECEIPT_EXISTS 일 때 같은 조합의 입하 중 입하 LOT 번호(먼저 마감할 것), 그 밖 null. 판정 뒤 동시 받기와 겹친 OPEN_RECEIPT_EXISTS 는 번호를 못 읽어 null */
       openInboundLotNo?: string | null;
-    };
-    /** @description IQC 생략 요청 접수 — 결재와 그 대상 입하 LOT. 근거: 피처 005 §11 · FR-032 · omf-all-around#254 */
-    IqcSkipRequested: {
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      approvalRequestId: number;
-      /**
-       * Format: int64
-       * @description 결재 대상 입하 LOT(결재 targetId)
-       * @example 31
-       */
-      inboundLotId: number;
-      /** @example IL-20261112-0001 */
-      inboundLotNo: string;
-      /**
-       * @description 생략하면 정상이 될 자재 관리 LOT 수(그 입하 LOT 의 전부)
-       * @example 3
-       */
-      lotCount: number;
     };
     /** @description 최종 마감 막힘 한 줄(피처 005 §2 · R-24). 자재 관리 LOT 하나는 한 코드에만 든다 — 처분 진행·입고 취소 요청이 먼저, 검사 대기 LOT 은 IQC 쪽 */
     InboundLotFinalizeBlocker: {
@@ -61056,19 +60700,6 @@ export interface components {
         unallocatedQty?: number;
       };
     };
-    /** @description IQC 생략 실행 응답 — 실행 뒤 LOT 상세 + 생략이 걸린 입하 LOT(피처 005 §11 · FR-032). */
-    IqcSkipExecuted: components['schemas']['LotDetailResponse'] & {
-      /**
-       * @description 생략이 걸린 입하 LOT 번호
-       * @example IL-20261112-0001
-       */
-      inboundLotNo: string;
-      /**
-       * @description 그 입하 LOT 의 자재 관리 LOT 수(모두 정상으로 옮겼다)
-       * @example 3
-       */
-      lotCount: number;
-    };
     /** @description 분할 관계 한 줄(피처 008 · omf-all-around#289). lot 은 이 관계로 이어진 상대 LOT — splitFrom·splitAncestry 에서는 부모(분할된 원래 LOT), splits 에서는 자식(분할 LOT)이다. */
     LotFlowSplitLink: {
       /** @enum {string} */
@@ -61089,7 +60720,7 @@ export interface components {
         lineNo: number;
       } | null;
     };
-    /** @description 부분 출고 분할 LOT 한 줄(P-01-02 라벨 대상). 라벨 면 값은 자재 LOT 라벨과 같다 — 수량은 분할 수량(initial_qty), 패키징 줄은 없다. */
+    /** @description 부분 출고 분할 LOT 한 줄(P-01-02 라벨 대상). 라벨 면 값은 자재 LOT 라벨과 같다 — 수량은 qty(반납이 없으면 분할 수량 initial_qty, 반납 입고된 LOT 은 실물 수량), 패키징 줄은 없다. */
     SplitMaterialLot: {
       /** Format: int64 */
       lotId: number;
@@ -61106,7 +60737,7 @@ export interface components {
       /** Format: int64 */
       uomId: number;
       uomCode: string;
-      /** @description 분할 수량(라벨 수량) */
+      /** @description 라벨 수량. 반납 줄(production.material_return_line)이 없는 LOT 은 분할 수량(initial_qty). 반납 입고된 LOT 은 실물 — 지금 재고(그 LOT 재고 잔액 위치 합) > 0 이면 그 값, 아니면 가장 최근 반납 줄의 반납 수량(예 출고 300 → 반납 40 이면 40). 자재 LOT 라벨 렌디션도 같은 수량을 찍는다. 근거: 피처 019 · omf-all-around#367 · 2026-11-28 사용자 결정 */
       qty: number;
       /** @description 원조 LOT 의 입하 공급사 — 분할 LOT 은 입하 LOT 칸이 비어 있어 원조를 따라 올라간다 */
       supplier: {
@@ -61663,10 +61294,10 @@ export interface components {
          * @example 30
          */
         operationSeq?: number | null;
-        /** @description 최종 마감됐는가(LEGACY 포함). 피처 017 · contracts §6 · 손 반영, 서버 병합 뒤 gen:api */
+        /** @description 그 W/O 가 최종 마감됐는가(배포 전 마감 LEGACY 포함 · 피처 017) */
         finalized?: boolean;
         /**
-         * @description NOT_FINALIZED 면 그 W/O 아래를 펼치지 않았다(피처 017 · contracts §6 · 손 반영)
+         * @description NOT_FINALIZED = 최종 마감 전이라 그 W/O 아래(역방향: 투입 자재, 정방향: 생산 LOT)를 펼치지 않았다 — 화면이 「최종 마감 전이라 추적할 수 없습니다」를 보인다. 그 W/O 몫은 끝 표에 없고, 그 W/O 의 반제품은 「다음 공정 투입 전」 끝 행이 서지 않는다(피처 017 FR-005 · G-4)
          * @enum {string|null}
          */
         traceBlockedCode?: 'NOT_FINALIZED' | null;
@@ -61718,7 +61349,7 @@ export interface components {
       from: string;
       to: string;
       /**
-       * @description 정방향 SPLIT(LOT → 자식)·CONSUMED(LOT → W/O)·PRODUCED(W/O → 생산 LOT)·PACKED·SHIPPED·STOCKED, 역방향은 뿌리에서 멀어지는 쪽 PRODUCED_BY(생산 LOT → W/O)·CONSUMED(W/O → 투입 LOT)·SPLIT_FROM(자식 → 원래 LOT)·RECEIVED_FROM(자재 LOT → 입하 LOT)·SERIAL_OF·ASSEMBLED
+       * @description 정방향 SPLIT(LOT → 자식)·CONSUMED(LOT → W/O)·PRODUCED(W/O → 생산 LOT)·PACKED·SHIPPED·STOCKED, 역방향은 뿌리에서 멀어지는 쪽 PRODUCED_BY(생산 LOT → W/O)·CONSUMED(W/O → 투입 LOT)·SPLIT_FROM(자식 → 원래 LOT)·RECEIVED_FROM(자재 LOT → 입하 LOT)·SERIAL_OF·ASSEMBLED FINAL_CLOSE_ESTIMATE = 최종 마감 일괄 매칭(투입 스캔·출고·앞 공정 반제품 순서로 덜어 냄, 추정 · 피처 017). 최종 마감 전 W/O 로는 잇지 않는다.
        * @enum {string}
        */
       kind:
@@ -61732,30 +61363,29 @@ export interface components {
         | 'SPLIT_FROM'
         | 'RECEIVED_FROM'
         | 'SERIAL_OF'
-        | 'ASSEMBLED';
+        | 'ASSEMBLED'
+        | 'FINAL_CLOSE_ESTIMATE';
       /** @description 투입량·배분량·분할량·실적 배분 합 */
       qty: number | null;
       /**
-       * @description 연결 근거 — 투입·생산 이음만 추정(지금 규칙 그대로), 나머지는 RECORDED. 화면은 보이지 않고 내보낸 파일 근거 열에만 쓴다
+       * @description 연결 근거 — 투입·생산 이음만 추정(지금 규칙 그대로), 나머지는 RECORDED. 화면은 보이지 않고 내보낸 파일 근거 열에만 쓴다 FINAL_CLOSE_ESTIMATE = 최종 마감 일괄 매칭(투입 스캔·출고·앞 공정 반제품 순서로 덜어 냄, 추정 · 피처 017). 최종 마감 전 W/O 로는 잇지 않는다.
        * @enum {string}
        */
       basis: 'RECORDED' | 'LOT_GENEALOGY_ESTIMATE' | 'WORK_ORDER_ESTIMATE' | 'FINAL_CLOSE_ESTIMATE';
-      /** @description CONSUMED 간선 — 그 생산 LOT 으로 덜어 낸 자재 양(최종 마감 매칭만). 피처 017 · contracts §6 · 손 반영, 서버 병합 뒤 gen:api */
-      materialQty?: number | null;
-      materialUomCode?: string | null;
-      /**
-       * @description 최종 마감 매칭 방식 — ⚠ 설계 계약 §6 에 없는 칸(화면 노트 W-02-13·W-02-14 가 방식 이름을 요구). 서버 확정 전 손 반영
-       * @enum {string|null}
-       */
-      allocationMethodCode?:
-        | 'FINAL_CLOSE_INPUT_ORDER'
-        | 'FINAL_CLOSE_ISSUE_ORDER'
-        | 'FINAL_CLOSE_WIP_CHAIN'
-        | null;
       /** Format: date-time */
       firstAt?: string;
       /** Format: date-time */
       lastAt?: string;
+      /** @description CONSUMED 간선만 — 최종 마감 매칭이 이 재료 LOT 에서 덜어 낸 자재 양(재료 LOT 재고 단위 · 피처 017). 매칭 줄이 아니면(배포 전 계보·W/O 단위·투입만) null */
+      materialQty?: number | null;
+      /** @description materialQty 의 단위 */
+      materialUomCode?: string | null;
+      /**
+       * @description CONSUMED 간선만 — 매칭 방식: FINAL_CLOSE_INPUT_ORDER 투입 스캔 순서 · FINAL_CLOSE_ISSUE_ORDER 출고 순서 · FINAL_CLOSE_WIP_CHAIN 앞 공정 반제품. 최종 마감 매칭 줄만, 옛 줄은 null(피처 017 FR-020)
+       * @enum {string|null}
+       */
+      allocationMethodCode?:
+        'FINAL_CLOSE_INPUT_ORDER' | 'FINAL_CLOSE_ISSUE_ORDER' | 'FINAL_CLOSE_WIP_CHAIN' | null;
     };
     TraceGraphLimit: {
       /** @description 겹치지 않는 LOT 이 lotCap 을 넘어 그 단계에서 멈췄다 — 결과는 본 데까지(화면 「일부」) */
@@ -61781,10 +61411,17 @@ export interface components {
       producedQty: number;
       uomCode: string;
       /**
-       * @description PARTIAL = 출하 + 재고 · CONSUMED_OUT = 재고 0·출하 없음 · VOIDED = 폐번·폐기 · WIP_PENDING = 다음 공정 투입 전(남은 투입 가능 수량 > 0 인 반제품 — 일부만 다음 공정에 들어간 반제품도 선다. 다 투입된 반제품은 최종 줄이 서지 않는다 · 피처 016 FR-013)
+       * @description PARTIAL = 출하 + 재고 · CONSUMED_OUT = 재고 0·출하 없음 · VOIDED = 폐번·폐기 · WIP_PENDING = 다음 공정 투입 전(남은 투입 가능 수량 > 0 인 반제품 — 일부만 다음 공정에 들어간 반제품도 선다. 다 투입된 반제품은 최종 줄이 서지 않는다 · 피처 016 FR-013) FINAL_CLOSE_ESTIMATE = 최종 마감 일괄 매칭(투입 스캔·출고·앞 공정 반제품 순서로 덜어 냄, 추정 · 피처 017). 최종 마감 전 W/O 로는 잇지 않는다.
        * @enum {string}
        */
-      fate: 'SHIPPED' | 'IN_STOCK' | 'PARTIAL' | 'CONSUMED_OUT' | 'VOIDED' | 'WIP_PENDING';
+      fate:
+        | 'SHIPPED'
+        | 'IN_STOCK'
+        | 'PARTIAL'
+        | 'CONSUMED_OUT'
+        | 'VOIDED'
+        | 'WIP_PENDING'
+        | 'FINAL_CLOSE_ESTIMATE';
       /**
        * @description ⭐ fate=WIP_PENDING 줄만 — 그 반제품의 남은 투입 가능 수량(실적 배분 합 − 투입 합, 정정된 원 투입 제외). 화면 행선지 「다음 공정 투입 전 · 남은 n」. 그 밖은 null. 근거: 피처 016 FR-013
        * @example 40
@@ -61901,7 +61538,7 @@ export interface components {
        */
       approvalRouteId: number;
       /**
-       * @description 승인 유형. ✅ **값 목록 확정 2026-09-01(사용자 · omf-mes#336)** — **9값이다**(2026-09-04 — 실적 정정 승인이 늘었다). ⭐ 값 집합의 정본은 화면이 아니라 «상신 오퍼레이션»이다 — 승인 요청을 «만드는» 오퍼레이션이 9개이고 그 목록이 06-API-요구서-app공통승인.md §1-2 다. ⚠ 본문 스키마로 세지 않는다 — 7개는 ApprovalRequestCreate 를 쓰지만 출하 취소만 ShipmentCancelRequest 를 쓴다(모양은 같다 · required=[reason]). 스키마 이름으로 세면 7이 나와 SHIPMENT_CANCEL 이 근거 없어 보인다. GOODS_ISSUE_DISPOSAL 기타출고 품의(폐기) · INVENTORY_ADJUSTMENT 재고조정 · PURCHASE_ORDER 신규 P/O · INBOUND_RECEIPT_CANCEL 입하 취소 · GOODS_RECEIPT_CANCEL 입고 취소 · GOODS_ISSUE_CANCEL 출고 취소 · SHIPMENT_CANCEL 출하 취소 · PRODUCTION_RESULT_CORRECT 작업실적 A급 정정(수불·기간업무시스템 영향 — 2026-08-31 사용자 확정 · 등급은 서버가 판정한다) · IQC_SKIP 긴급 IQC 생략(공유계약 A-16 기확정). ⛔ 화면이 고르는 값이 아니다 — 서버가 상신 오퍼레이션에서 채운다. ⭐ 자재 폐기(W-01-06)와 제품 폐기(W-04-10)는 «같은» GOODS_ISSUE_DISPOSAL 이다 — 둘의 결재선을 가르는 것은 유형이 아니라 결재선 정의의 businessUnitId 축이고, 서버가 전표의 reasonCode 로 결재선을 파생한다(✓확정 2026-09-01 사용자 · 공유계약 G-31 이 「승인 게이트가 사유 값을 보고 걸린다」로 이 연결을 2026-08-31 에 이미 세웠다). ⛔ 공통코드 그룹으로 받지 않는다 — 고객이 W-06-06 에서 값을 늘려도 상신할 오퍼레이션이 없어 «쓰이지 않는 결재선»만 생긴다. 근거: W-06-15 §8-2 · 공유계약 A-16
+       * @description 승인 유형. ✅ **값 목록 확정 2026-09-01(사용자 · omf-mes#336)** — **9값이다**(2026-09-04 — 실적 정정 승인이 늘었다). ⭐ 값 집합의 정본은 화면이 아니라 «상신 오퍼레이션»이다 — 승인 요청을 «만드는» 오퍼레이션이 9개이고 그 목록이 06-API-요구서-app공통승인.md §1-2 다. ⚠ 본문 스키마로 세지 않는다 — 7개는 ApprovalRequestCreate 를 쓰지만 출하 취소만 ShipmentCancelRequest 를 쓴다(모양은 같다 · required=[reason]). 스키마 이름으로 세면 7이 나와 SHIPMENT_CANCEL 이 근거 없어 보인다. GOODS_ISSUE_DISPOSAL 기타출고 품의(폐기) · INVENTORY_ADJUSTMENT 재고조정 · PURCHASE_ORDER 신규 P/O · INBOUND_RECEIPT_CANCEL 입하 취소 · GOODS_RECEIPT_CANCEL 입고 취소 · GOODS_ISSUE_CANCEL 출고 취소 · SHIPMENT_CANCEL 출하 취소 · PRODUCTION_RESULT_CORRECT 작업실적 A급 정정(수불·기간업무시스템 영향 — 2026-08-31 사용자 확정 · 등급은 서버가 판정한다). ⛔ 화면이 고르는 값이 아니다 — 서버가 상신 오퍼레이션에서 채운다. ⭐ 자재 폐기(W-01-06)와 제품 폐기(W-04-10)는 «같은» GOODS_ISSUE_DISPOSAL 이다 — 둘의 결재선을 가르는 것은 유형이 아니라 결재선 정의의 businessUnitId 축이고, 서버가 전표의 reasonCode 로 결재선을 파생한다(✓확정 2026-09-01 사용자 · 공유계약 G-31 이 「승인 게이트가 사유 값을 보고 걸린다」로 이 연결을 2026-08-31 에 이미 세웠다). ⛔ 공통코드 그룹으로 받지 않는다 — 고객이 W-06-06 에서 값을 늘려도 상신할 오퍼레이션이 없어 «쓰이지 않는 결재선»만 생긴다. 근거: W-06-15 §8-2 · 공유계약 A-16
        * @example GOODS_ISSUE_DISPOSAL
        * @enum {string}
        */
@@ -61913,10 +61550,7 @@ export interface components {
         | 'GOODS_RECEIPT_CANCEL'
         | 'GOODS_ISSUE_CANCEL'
         | 'SHIPMENT_CANCEL'
-        | 'IQC_SKIP'
-        | 'PRODUCTION_RESULT_CORRECT'
-        | 'OQC_SKIP'
-        | 'PQC_SKIP';
+        | 'PRODUCTION_RESULT_CORRECT';
       /**
        * Format: int64
        * @description 비우면 전 사업부 공통 결재선이다
@@ -61952,7 +61586,7 @@ export interface components {
     /** @description 결재선 등록. isActive 는 받지 않는다 — 신규는 항상 사용 중이다. 같은 (approvalTypeCode, businessUnitId) 로 활성 결재선이 이미 있으면 400 이다. */
     ApprovalRouteCreate: {
       /**
-       * @description 승인 유형. ✅ **값 목록 확정 2026-09-01(사용자 · omf-mes#336)** — **9값이다**(2026-09-04 — 실적 정정 승인이 늘었다). ⭐ 값 집합의 정본은 화면이 아니라 «상신 오퍼레이션»이다 — 승인 요청을 «만드는» 오퍼레이션이 9개이고 그 목록이 06-API-요구서-app공통승인.md §1-2 다. ⚠ 본문 스키마로 세지 않는다 — 7개는 ApprovalRequestCreate 를 쓰지만 출하 취소만 ShipmentCancelRequest 를 쓴다(모양은 같다 · required=[reason]). 스키마 이름으로 세면 7이 나와 SHIPMENT_CANCEL 이 근거 없어 보인다. GOODS_ISSUE_DISPOSAL 기타출고 품의(폐기) · INVENTORY_ADJUSTMENT 재고조정 · PURCHASE_ORDER 신규 P/O · INBOUND_RECEIPT_CANCEL 입하 취소 · GOODS_RECEIPT_CANCEL 입고 취소 · GOODS_ISSUE_CANCEL 출고 취소 · SHIPMENT_CANCEL 출하 취소 · PRODUCTION_RESULT_CORRECT 작업실적 A급 정정(수불·기간업무시스템 영향 — 2026-08-31 사용자 확정 · 등급은 서버가 판정한다) · IQC_SKIP 긴급 IQC 생략(공유계약 A-16 기확정). ⛔ 화면이 고르는 값이 아니다 — 서버가 상신 오퍼레이션에서 채운다. ⭐ 자재 폐기(W-01-06)와 제품 폐기(W-04-10)는 «같은» GOODS_ISSUE_DISPOSAL 이다 — 둘의 결재선을 가르는 것은 유형이 아니라 결재선 정의의 businessUnitId 축이고, 서버가 전표의 reasonCode 로 결재선을 파생한다(✓확정 2026-09-01 사용자 · 공유계약 G-31 이 「승인 게이트가 사유 값을 보고 걸린다」로 이 연결을 2026-08-31 에 이미 세웠다). ⛔ 공통코드 그룹으로 받지 않는다 — 고객이 W-06-06 에서 값을 늘려도 상신할 오퍼레이션이 없어 «쓰이지 않는 결재선»만 생긴다. 근거: W-06-15 §8-2 · 공유계약 A-16
+       * @description 승인 유형. ✅ **값 목록 확정 2026-09-01(사용자 · omf-mes#336)** — **9값이다**(2026-09-04 — 실적 정정 승인이 늘었다). ⭐ 값 집합의 정본은 화면이 아니라 «상신 오퍼레이션»이다 — 승인 요청을 «만드는» 오퍼레이션이 9개이고 그 목록이 06-API-요구서-app공통승인.md §1-2 다. ⚠ 본문 스키마로 세지 않는다 — 7개는 ApprovalRequestCreate 를 쓰지만 출하 취소만 ShipmentCancelRequest 를 쓴다(모양은 같다 · required=[reason]). 스키마 이름으로 세면 7이 나와 SHIPMENT_CANCEL 이 근거 없어 보인다. GOODS_ISSUE_DISPOSAL 기타출고 품의(폐기) · INVENTORY_ADJUSTMENT 재고조정 · PURCHASE_ORDER 신규 P/O · INBOUND_RECEIPT_CANCEL 입하 취소 · GOODS_RECEIPT_CANCEL 입고 취소 · GOODS_ISSUE_CANCEL 출고 취소 · SHIPMENT_CANCEL 출하 취소 · PRODUCTION_RESULT_CORRECT 작업실적 A급 정정(수불·기간업무시스템 영향 — 2026-08-31 사용자 확정 · 등급은 서버가 판정한다). ⛔ 화면이 고르는 값이 아니다 — 서버가 상신 오퍼레이션에서 채운다. ⭐ 자재 폐기(W-01-06)와 제품 폐기(W-04-10)는 «같은» GOODS_ISSUE_DISPOSAL 이다 — 둘의 결재선을 가르는 것은 유형이 아니라 결재선 정의의 businessUnitId 축이고, 서버가 전표의 reasonCode 로 결재선을 파생한다(✓확정 2026-09-01 사용자 · 공유계약 G-31 이 「승인 게이트가 사유 값을 보고 걸린다」로 이 연결을 2026-08-31 에 이미 세웠다). ⛔ 공통코드 그룹으로 받지 않는다 — 고객이 W-06-06 에서 값을 늘려도 상신할 오퍼레이션이 없어 «쓰이지 않는 결재선»만 생긴다. 근거: W-06-15 §8-2 · 공유계약 A-16
        * @example GOODS_ISSUE_DISPOSAL
        * @enum {string}
        */
@@ -61964,10 +61598,7 @@ export interface components {
         | 'GOODS_RECEIPT_CANCEL'
         | 'GOODS_ISSUE_CANCEL'
         | 'SHIPMENT_CANCEL'
-        | 'IQC_SKIP'
-        | 'PRODUCTION_RESULT_CORRECT'
-        | 'OQC_SKIP'
-        | 'PQC_SKIP';
+        | 'PRODUCTION_RESULT_CORRECT';
       /**
        * Format: int64
        * @description 비우면 전 사업부 공통
@@ -62098,7 +61729,7 @@ export interface components {
     /** @description 승인 대상. approval_request 는 target_type_code + target_id 다형 참조로 대상을 가리키고 유형↔테이블 규약이 아직 없다(omf-mes#68 — 그 이슈는 2026-08-25 후속 없이 닫혔고 지금 살아 있는 곳은 omf-mes-server#74 다). 그래서 계약이 표시명과 열 화면을 함께 내려 준다 — 화면이 「이 유형은 저 화면」 표를 갖지 않는다. 근거: W-CO-09 §5-2 · 공유계약 A-10 보강 */
     ApprovalTarget: {
       /**
-       * @description 승인 대상 유형. **A-10 다형 참조 판별자**이고 값은 **상신 오퍼레이션이 정한다** — 화면이 고르는 값이 아니라 서버가 채운다(예: `POST /trace/lots/{lotId}:request-iqc-skip` 이 `INBOUND_LOT` 을(targetId = 그 LOT 의 «입하 LOT» id — 피처 005 FR-032), `POST /production/production-results/{productionResultId}:request-approval` 이 `PRODUCTION_RESULT` 를 채운다). 업무 화면이 「이 문서의 승인 상태」를 찾을 때 `GET /app/approval-requests?targetTypeCode=&targetId=` 에 싣는다. ⚠ **`INBOUND_LOT` 이 어느 표를 가리키는지는 아직 정하지 않았다**(`omf-mes-server#74`) — 값은 확정이고 대응 표만 남았다. ⛔ 같은 이름의 다른 자리(`DocumentTarget`·`Attachment`·`AuditEvent`·`MaintenanceOrder`·`InspectionRequest`·`Notification`·`IntegrationMessage`)는 **값 집합이 다르다** — 이 목록을 그쪽에 쓰지 않는다(공유계약 G-32).
+       * @description 승인 대상 유형. **A-10 다형 참조 판별자**이고 값은 **상신 오퍼레이션이 정한다** — 화면이 고르는 값이 아니라 서버가 채운다(예: `POST /production/production-results/{productionResultId}:request-approval` 이 `PRODUCTION_RESULT` 를 채운다). 업무 화면이 「이 문서의 승인 상태」를 찾을 때 `GET /app/approval-requests?targetTypeCode=&targetId=` 에 싣는다. ⛔ 같은 이름의 다른 자리(`DocumentTarget`·`Attachment`·`AuditEvent`·`MaintenanceOrder`·`InspectionRequest`·`Notification`·`IntegrationMessage`)는 **값 집합이 다르다** — 이 목록을 그쪽에 쓰지 않는다(공유계약 G-32).
        * @example GOODS_ISSUE
        * @enum {string}
        */
@@ -62109,10 +61740,7 @@ export interface components {
         | 'INVENTORY_ADJUSTMENT'
         | 'PURCHASE_ORDER'
         | 'SHIPMENT'
-        | 'INBOUND_LOT'
-        | 'PRODUCTION_RESULT'
-        | 'SHIPMENT_REQUEST'
-        | 'WORK_ORDER';
+        | 'PRODUCTION_RESULT';
       /**
        * Format: int64
        * @example 4412
@@ -62133,17 +61761,6 @@ export interface components {
        * @example true
        */
       openable: boolean;
-      /**
-       * Format: int64
-       * @description IQC 생략(approvalTypeCode=IQC_SKIP · targetTypeCode=INBOUND_LOT — targetId 는 입하 LOT id)만 싣는다 — 그 입하 LOT 의 가장 작은 자재 관리 LOT id(서버 계산, 자재 관리 LOT 이 없으면 null). W-01-02 가 실행 경로 POST /trace/lots/{lotId}:skip-iqc 에 이 값을 쓴다 — targetId 를 lotId 로 쓰지 않는다. 다른 유형은 키가 없다. 근거: 피처 005 §11 · omf-all-around#254
-       * @example 5001
-       */
-      targetLotId?: number | null;
-      /**
-       * @description IQC 생략(IQC_SKIP) 결재만 — 입하 마감 취소가 이 승인을 무효로 만들었다(실행하면 400 STATE_LOCKED). 다른 결재 유형은 키 없음(피처 005 R-5a · G2 L7)
-       * @example false
-       */
-      targetVoided?: boolean;
     };
     /** @description 결재 기록. 기록 전용이라 한 번 쓰면 고치지 않는다 — version_no 가 없다(공유계약 J-6). */
     ApprovalStep: {
@@ -62188,11 +61805,6 @@ export interface components {
     ApprovalRequest: {
       /**
        * Format: int64
-       * @description 실제 업무 행위자인 mdm.worker ID. 단말 업무에서는 감사 기록의 작업자와 같으며 앱 계정 ID를 대신 넣지 않는다.
-       */
-      requestedWorkerId?: number | null;
-      /**
-       * Format: int64
        * @example 1001
        */
       approvalRequestId: number;
@@ -62202,7 +61814,7 @@ export interface components {
        */
       approvalRequestNo: string;
       /**
-       * @description 승인 유형. ✅ **값 목록 확정 2026-09-01(사용자 · omf-mes#336)** — **9값이다**(2026-09-04 — 실적 정정 승인이 늘었다). ⭐ 값 집합의 정본은 화면이 아니라 «상신 오퍼레이션»이다 — 승인 요청을 «만드는» 오퍼레이션이 9개이고 그 목록이 06-API-요구서-app공통승인.md §1-2 다. ⚠ 본문 스키마로 세지 않는다 — 7개는 ApprovalRequestCreate 를 쓰지만 출하 취소만 ShipmentCancelRequest 를 쓴다(모양은 같다 · required=[reason]). 스키마 이름으로 세면 7이 나와 SHIPMENT_CANCEL 이 근거 없어 보인다. GOODS_ISSUE_DISPOSAL 기타출고 품의(폐기) · INVENTORY_ADJUSTMENT 재고조정 · PURCHASE_ORDER 신규 P/O · INBOUND_RECEIPT_CANCEL 입하 취소 · GOODS_RECEIPT_CANCEL 입고 취소 · GOODS_ISSUE_CANCEL 출고 취소 · SHIPMENT_CANCEL 출하 취소 · PRODUCTION_RESULT_CORRECT 작업실적 A급 정정(수불·기간업무시스템 영향 — 2026-08-31 사용자 확정 · 등급은 서버가 판정한다) · IQC_SKIP 긴급 IQC 생략(공유계약 A-16 기확정). ⛔ 화면이 고르는 값이 아니다 — 서버가 상신 오퍼레이션에서 채운다. ⭐ 자재 폐기(W-01-06)와 제품 폐기(W-04-10)는 «같은» GOODS_ISSUE_DISPOSAL 이다 — 둘의 결재선을 가르는 것은 유형이 아니라 결재선 정의의 businessUnitId 축이고, 서버가 전표의 reasonCode 로 결재선을 파생한다(✓확정 2026-09-01 사용자 · 공유계약 G-31 이 「승인 게이트가 사유 값을 보고 걸린다」로 이 연결을 2026-08-31 에 이미 세웠다). ⛔ 공통코드 그룹으로 받지 않는다 — 고객이 W-06-06 에서 값을 늘려도 상신할 오퍼레이션이 없어 «쓰이지 않는 결재선»만 생긴다. 근거: W-06-15 §8-2 · 공유계약 A-16
+       * @description 승인 유형. ✅ **값 목록 확정 2026-09-01(사용자 · omf-mes#336)** — **9값이다**(2026-09-04 — 실적 정정 승인이 늘었다). ⭐ 값 집합의 정본은 화면이 아니라 «상신 오퍼레이션»이다 — 승인 요청을 «만드는» 오퍼레이션이 9개이고 그 목록이 06-API-요구서-app공통승인.md §1-2 다. ⚠ 본문 스키마로 세지 않는다 — 7개는 ApprovalRequestCreate 를 쓰지만 출하 취소만 ShipmentCancelRequest 를 쓴다(모양은 같다 · required=[reason]). 스키마 이름으로 세면 7이 나와 SHIPMENT_CANCEL 이 근거 없어 보인다. GOODS_ISSUE_DISPOSAL 기타출고 품의(폐기) · INVENTORY_ADJUSTMENT 재고조정 · PURCHASE_ORDER 신규 P/O · INBOUND_RECEIPT_CANCEL 입하 취소 · GOODS_RECEIPT_CANCEL 입고 취소 · GOODS_ISSUE_CANCEL 출고 취소 · SHIPMENT_CANCEL 출하 취소 · PRODUCTION_RESULT_CORRECT 작업실적 A급 정정(수불·기간업무시스템 영향 — 2026-08-31 사용자 확정 · 등급은 서버가 판정한다). ⛔ 화면이 고르는 값이 아니다 — 서버가 상신 오퍼레이션에서 채운다. ⭐ 자재 폐기(W-01-06)와 제품 폐기(W-04-10)는 «같은» GOODS_ISSUE_DISPOSAL 이다 — 둘의 결재선을 가르는 것은 유형이 아니라 결재선 정의의 businessUnitId 축이고, 서버가 전표의 reasonCode 로 결재선을 파생한다(✓확정 2026-09-01 사용자 · 공유계약 G-31 이 「승인 게이트가 사유 값을 보고 걸린다」로 이 연결을 2026-08-31 에 이미 세웠다). ⛔ 공통코드 그룹으로 받지 않는다 — 고객이 W-06-06 에서 값을 늘려도 상신할 오퍼레이션이 없어 «쓰이지 않는 결재선»만 생긴다. 근거: W-06-15 §8-2 · 공유계약 A-16
        * @example GOODS_ISSUE_DISPOSAL
        * @enum {string}
        */
@@ -62214,13 +61826,10 @@ export interface components {
         | 'GOODS_RECEIPT_CANCEL'
         | 'GOODS_ISSUE_CANCEL'
         | 'SHIPMENT_CANCEL'
-        | 'IQC_SKIP'
-        | 'PRODUCTION_RESULT_CORRECT'
-        | 'OQC_SKIP'
-        | 'PQC_SKIP';
+        | 'PRODUCTION_RESULT_CORRECT';
       /**
        * Format: int64
-       * @description 앱 계정 행위자 ID. 계정 없는 현장 작업자는 null이며 별도 작업자 ID와 같은 업무 트랜잭션의 감사 기록으로 귀속을 보존한다.
+       * @description 앱 계정 행위자 ID.
        * @example 1001
        */
       requestedBy: number | null;
@@ -64021,7 +63630,8 @@ export interface components {
         | 'WEEKLY_WORKING_DAYS'
         | 'REPLENISHMENT_RUN_TIME'
         | 'AUTO_ROUTING_PROCESS'
-        | 'BACKFLUSH_WAREHOUSE';
+        | 'BACKFLUSH_WAREHOUSE'
+        | 'WORK_ORDER_AUTO_FINALIZE_DAYS';
       /**
        * Format: int64
        * @example 1001
@@ -64076,7 +63686,8 @@ export interface components {
         | 'WEEKLY_WORKING_DAYS'
         | 'REPLENISHMENT_RUN_TIME'
         | 'AUTO_ROUTING_PROCESS'
-        | 'BACKFLUSH_WAREHOUSE';
+        | 'BACKFLUSH_WAREHOUSE'
+        | 'WORK_ORDER_AUTO_FINALIZE_DAYS';
       /**
        * Format: int64
        * @example 1001
@@ -64150,7 +63761,8 @@ export interface components {
         | 'WEEKLY_WORKING_DAYS'
         | 'REPLENISHMENT_RUN_TIME'
         | 'AUTO_ROUTING_PROCESS'
-        | 'BACKFLUSH_WAREHOUSE';
+        | 'BACKFLUSH_WAREHOUSE'
+        | 'WORK_ORDER_AUTO_FINALIZE_DAYS';
       /**
        * @description 거짓이면 맞는 정책이 없다. 화면은 기본값을 지어내 그리지 않고 「적용 정책 없음」으로 밝힌다
        * @example true
@@ -65328,7 +64940,7 @@ export interface components {
         systemRoleCode: 'PUTAWAY_STAGING' | 'WAREHOUSE_WHOLE' | null;
       } | null;
       /**
-       * @description SL_CD 가 있는데 창고를 정하지 못한 까닭 — FG_WAREHOUSE_UNMAPPED 코드가 같은 MES 창고가 없다 · FG_WAREHOUSE_INACTIVE 그 창고가 꺼져 있다 · FG_WAREHOUSE_OTHER_PLANT 그 창고가 다른 공장에 있다 · FG_WAREHOUSE_NOT_ALLOWED 자재창고·불량창고·외부창고다. 정해졌거나 SL_CD 가 없으면 null. 같은 코드가 공정 W/O 의 defaultFgLocationId 칸 문제(issues)로도 나온다
+       * @description SL_CD 가 있는데 창고를 정하지 못한 까닭 — FG_WAREHOUSE_UNMAPPED 코드가 같은 MES 창고가 없다 · FG_WAREHOUSE_INACTIVE 그 창고가 꺼져 있다 · FG_WAREHOUSE_OTHER_PLANT 그 창고가 다른 공장에 있다 · FG_WAREHOUSE_NOT_ALLOWED 자재창고·생산창고·불량창고·외부창고다. 정해졌거나 SL_CD 가 없으면 null. 같은 코드가 공정 W/O 의 defaultFgLocationId 칸 문제(issues)로도 나온다
        * @example null
        * @enum {string|null}
        */
@@ -65351,7 +64963,7 @@ export interface components {
      */
     ProductionPlanProposalStatus: 'CONFIRMABLE' | 'NEEDS_INPUT' | 'NO_CHANGE';
     /**
-     * @description BLOCK 사유. 분류 BLOCKED(제안 불가 — 이 화면에서 풀 수 없다. 표시 분류라 plans 를 비우는지는 별개다): ORDER_CANCELLED 취소된 ERP W/O · BOM_DEFAULT_REQUIRED 기본 BOM 지정 필요(품목의 ERP 기본 BOM 이 없거나 둘 이상) · ROUTING_REQUIRED 공정 등록 필요(확정·유효 기간 안 Routing 이 없다) · ROUTING_DEFAULT_REQUIRED 기본 공정 지정 필요(쓸 수 있는 Routing 이 여럿인데 기본이 하나로 정해지지 않는다) · ROUTING_OPERATION_REQUIRED 고른 Routing 에 공정이 한 줄도 없다 · DRAFT_PLAN_EXCEEDS_ORDER 확정 계획이 이미 수량을 채웠는데 작성중 계획이 남았다(계획 화면에서 작성중 계획을 줄이거나 삭제한다) · FG_WAREHOUSE_UNMAPPED·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_NOT_ALLOWED ERP W/O 의 SL_CD 와 코드가 같은 MES 창고가 없다·꺼져 있다·다른 공장에 있다·자재/불량/외부 창고다 — 라인 기본 위치로 대체하지 않고 완제품 위치(defaultFgLocationId)를 막는다. 위치를 골라도 풀리지 않고 창고 기준정보나 ERP 의 SL_CD 를 고친 뒤 제안을 다시 조회하면 풀린다. 분류 INPUT(보완 필요 — 화면에서 골라 확정 본문에 실으면 풀린다): WORK_ORDER_LINE_REQUIRED 공정 W/O 의 생산 라인이 정해지지 않는다(계획 라인도 없고 배정 설비도 라인에 속하지 않는다) · LINE_PLANT_MISMATCH 라인이 ERP W/O 공장의 사용 중인 라인이 아니다 · RESOURCE_PLANT_MISMATCH 설비·금형이 ERP W/O 공장 것이 아니다 · EQUIPMENT_NOT_IN_SERVICE 가동 상태가 아닌 설비 · EQUIPMENT_LINE_MISMATCH 설비가 W/O 라인이 아닌 다른 라인에 속한다(라인이 없는 설비는 된다) · MOLD_NOT_IN_SERVICE 가동 상태가 아닌 금형 · WORK_ORDER_LOCATION_REQUIRED 공정 W/O 의 기본 위치(WIP·완제품·스크랩) 가운데 빈 것이 있다 · LOCATION_INVALID 기본 위치가 이 공장의, 자재창고가 아닌 사용 중인 창고의 사용 중인 위치가 아니다(완제품 위치는 SL_CD 가 없을 때 외부창고·불량창고도 아니어야 한다) · FG_LOCATION_OUTSIDE_WAREHOUSE 확정 본문 전용 — 완제품 위치가 SL_CD 창고 안이 아니다(제안은 늘 그 창고의 위치를 낸다) · PLAN_QTY_EXCEEDS_ORDER 작성중 계획 수량을 더하면 ERP W/O 수량을 넘는다(수량을 줄인다). ⭐ 라인·설비·금형·위치 사유는 확정(POST …:confirm-plan-proposal)의 400 과 같은 판정·같은 코드다 — CONFIRMABLE 제안을 그대로 확정하면 이 판정으로 막히지 않는다.
+     * @description BLOCK 사유. 분류 BLOCKED(제안 불가 — 이 화면에서 풀 수 없다. 표시 분류라 plans 를 비우는지는 별개다): ORDER_CANCELLED 취소된 ERP W/O · BOM_DEFAULT_REQUIRED 기본 BOM 지정 필요(품목의 ERP 기본 BOM 이 없거나 둘 이상) · ROUTING_REQUIRED 공정 등록 필요(확정·유효 기간 안 Routing 이 없다) · ROUTING_DEFAULT_REQUIRED 기본 공정 지정 필요(쓸 수 있는 Routing 이 여럿인데 기본이 하나로 정해지지 않는다) · ROUTING_OPERATION_REQUIRED 고른 Routing 에 공정이 한 줄도 없다 · DRAFT_PLAN_EXCEEDS_ORDER 확정 계획이 이미 수량을 채웠는데 작성중 계획이 남았다(계획 화면에서 작성중 계획을 줄이거나 삭제한다) · FG_WAREHOUSE_UNMAPPED·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_NOT_ALLOWED ERP W/O 의 SL_CD 와 코드가 같은 MES 창고가 없다·꺼져 있다·다른 공장에 있다·자재/불량/외부 창고다 — 라인 기본 위치로 대체하지 않고 완제품 위치(defaultFgLocationId)를 막는다. 위치를 골라도 풀리지 않고 창고 기준정보나 ERP 의 SL_CD 를 고친 뒤 제안을 다시 조회하면 풀린다. 분류 INPUT(보완 필요 — 화면에서 골라 확정 본문에 실으면 풀린다): WORK_ORDER_LINE_REQUIRED 공정 W/O 의 생산 라인이 정해지지 않는다(계획 라인도 없고 배정 설비도 라인에 속하지 않는다) · LINE_PLANT_MISMATCH 라인이 ERP W/O 공장의 사용 중인 라인이 아니다 · RESOURCE_PLANT_MISMATCH 설비·금형이 ERP W/O 공장 것이 아니다 · EQUIPMENT_NOT_IN_SERVICE 가동 상태가 아닌 설비 · EQUIPMENT_LINE_MISMATCH 설비가 W/O 라인이 아닌 다른 라인에 속한다(라인이 없는 설비는 된다) · MOLD_NOT_IN_SERVICE 가동 상태가 아닌 금형 · WORK_ORDER_LOCATION_REQUIRED 공정 W/O 의 기본 위치(WIP·완제품·스크랩) 가운데 빈 것이 있다 · LOCATION_INVALID 기본 위치가 이 공장의, 자재·생산창고가 아닌 사용 중인 창고의 사용 중인 위치가 아니다(완제품 위치는 SL_CD 가 없을 때 외부창고·불량창고도 아니어야 한다) · FG_LOCATION_OUTSIDE_WAREHOUSE 확정 본문 전용 — 완제품 위치가 SL_CD 창고 안이 아니다(제안은 늘 그 창고의 위치를 낸다) · PLAN_QTY_EXCEEDS_ORDER 작성중 계획 수량을 더하면 ERP W/O 수량을 넘는다(수량을 줄인다). ⭐ 라인·설비·금형·위치 사유는 확정(POST …:confirm-plan-proposal)의 400 과 같은 판정·같은 코드다 — CONFIRMABLE 제안을 그대로 확정하면 이 판정으로 막히지 않는다.
      * @enum {string}
      */
     ProductionPlanProposalReasonCode:
@@ -65562,6 +65174,11 @@ export interface components {
     };
     /** @description 공정 W/O 하나의 제안. ⛔ 아직 W/O 가 아니다 — workOrderId·workOrderNo 가 없고 계획 안에서 routingOperationId 로 가리킨다. */
     ProductionPlanProposalWorkOrder: {
+      /** @description 표준 C/T로 계산한 예상 소요시간(초). 계획 행은 병목 공정 기준. */
+      expectedDurationSec?: number | null;
+      standardCycleTimeSec?: number | null;
+      /** @enum {string} */
+      cycleTimeSource?: 'ROUTING_OPERATION' | 'UNSET';
       /**
        * Format: int64
        * @example 1001
@@ -65601,7 +65218,7 @@ export interface components {
       }[];
       /**
        * Format: date-time
-       * @description 계획 시각은 공장 시간대(plant.timezone_code)의 벽시계로 정해 오프셋을 붙인 순간이다. 교대를 지정하면 계획일의 그 교대 시작부터 종료까지(crossesMidnight 면 종료는 다음 날). 지정하지 않으면 계획일의 근무일 하루 — 공장의 가장 이른 활성 교대 시작부터 24시간, 활성 교대가 없는 공장은 08:00 부터 24시간이다.
+       * @description 계획 시각은 공장 시간대(plant.timezone_code)의 벽시계로 정해 오프셋을 붙인 순간이다. 교대를 지정하면 해당 교대의 시작, 생략하면 계획일의 가장 이른 활성 교대 시작(미설정 시 08:00)이다. 표준 C/T가 있으면 SYSTEM 종료는 시작 + 수량 × C/T로 계산한다. C/T가 없으면 기존 교대 종료 또는 24시간 뒤를 사용한다.
        * @example 2026-08-11T08:00:00+07:00
        */
       plannedStartAt: string;
@@ -65665,6 +65282,7 @@ export interface components {
       defaultFgLocationSource: 'ERP_STORAGE_LOCATION' | 'LINE_DEFAULT' | 'NONE';
       /**
        * Format: int64
+       * @deprecated
        * @description 과거 기록 호환용 선택값입니다. 작업계획 확정·배포의 필수값이 아니며 창고 불량품 이동 위치를 결정하지 않습니다.
        * @example 1001
        */
@@ -65681,6 +65299,8 @@ export interface components {
      *     ⛔ 휴일(HOLIDAY)·판정 불가(UNDETERMINED)는 오류가 아니라 정보다 — 계획 저장·확정을 막지 않는다. 판정 불가는 휴일 경고와 다른 코드로 낸다.
      */
     PlanningCalendarDay: {
+      /** @description C/T를 요청한 경우 활성 교대 가동 시간의 합집합 기준 최대 수량. 활성 교대 미설정 공장은 기존 24시간을 사용한다. 휴일 포함 여부는 계획 화면에서 선택한다. */
+      capacityQty?: number;
       /**
        * Format: date
        * @description 공장 현지 날짜
@@ -65749,6 +65369,10 @@ export interface components {
       weeklyWorkingDays: 5 | 6 | null;
     };
     PlanningWorkingDayTarget: {
+      capacity?: {
+        cycleTimeSec: number;
+        decimalScale: number;
+      };
       /**
        * Format: int64
        * @example 1
@@ -66022,7 +65646,7 @@ export interface components {
        * @example 1001
        */
       plannedLineId: number | null;
-      /** @description 입고 창고 수동 변경 — 없으면 생략·null(SL_CD 규칙 그대로). 입고 창고 수동 변경(계획 단위) — ERP 는 오더의 SL_CD 창고로 입고하고 MES 생산입고 송신은 창고를 싣지 않으므로, 바꾸면 MES 와 ERP 의 재고 위치가 달라진다. 사람이 그것을 알고 허용할 때만 쓴다. 바꾼 창고가 정해지면 그 계획의 모든 공정 W/O 의 defaultFgLocationId 는 그 창고 안의 위치여야 한다(SL_CD 창고 대신 — 아니면 400 FG_LOCATION_OUTSIDE_WAREHOUSE). 위치는 공정 W/O 마다 고르고, 재검증 plans[].fgWarehouse.arrivalLocationId 가 그 창고의 입고 위치(나뉜 창고는 적치 대기, 아니면 창고 전체 — 제안이 SL_CD 창고에 쓰는 규칙)를 기본값으로 준다. 받는 조건: ERP W/O 에 SL_CD 가 있고 MES 창고로 연결됐다 — SL_CD 가 없으면 400 field fgWarehouseOverride INVALID(바꿀 ERP 창고가 없다 — 완제품 위치를 그대로 고른다), SL_CD 연결이 실패했으면 400 field fgWarehouseOverride FG_OVERRIDE_LINK_FAILED(우회하지 않는다 — 창고 연결을 먼저 고친다). 창고는 이 공장의 사용 중인, 자재·불량·외부 창고가 아닌 창고(ERP 입고 창고 연결과 같은 기준 — 아니면 400 field fgWarehouseOverride.warehouseId FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_NOT_ALLOWED)이고 SL_CD 창고와 같으면 400 INVALID(바꾼 것이 없다). 생산 라인을 바꿔도 그대로다 — 서버가 라인 기본 위치로 되돌리지 않는다. 재검증은 WARN FG_WAREHOUSE_DIFFERS_FROM_ERP 를 내고, 확정은 같은 트랜잭션에서 감사 기록(PRODUCTION_ORDER · FG_WAREHOUSE_OVERRIDDEN)을 남긴다. */
+      /** @description 입고 창고 수동 변경 — 없으면 생략·null(SL_CD 규칙 그대로). 입고 창고 수동 변경(계획 단위) — ERP 는 오더의 SL_CD 창고로 입고하고 MES 생산입고 송신은 창고를 싣지 않으므로, 바꾸면 MES 와 ERP 의 재고 위치가 달라진다. 사람이 그것을 알고 허용할 때만 쓴다. 바꾼 창고가 정해지면 그 계획의 모든 공정 W/O 의 defaultFgLocationId 는 그 창고 안의 위치여야 한다(SL_CD 창고 대신 — 아니면 400 FG_LOCATION_OUTSIDE_WAREHOUSE). 위치는 공정 W/O 마다 고르고, 재검증 plans[].fgWarehouse.arrivalLocationId 가 그 창고의 입고 위치(나뉜 창고는 적치 대기, 아니면 창고 전체 — 제안이 SL_CD 창고에 쓰는 규칙)를 기본값으로 준다. 받는 조건: ERP W/O 에 SL_CD 가 있고 MES 창고로 연결됐다 — SL_CD 가 없으면 400 field fgWarehouseOverride INVALID(바꿀 ERP 창고가 없다 — 완제품 위치를 그대로 고른다), SL_CD 연결이 실패했으면 400 field fgWarehouseOverride FG_OVERRIDE_LINK_FAILED(우회하지 않는다 — 창고 연결을 먼저 고친다). 창고는 이 공장의 사용 중인, 자재·생산·불량·외부 창고가 아닌 창고(ERP 입고 창고 연결과 같은 기준 — 아니면 400 field fgWarehouseOverride.warehouseId FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_NOT_ALLOWED)이고 SL_CD 창고와 같으면 400 INVALID(바꾼 것이 없다). 생산 라인을 바꿔도 그대로다 — 서버가 라인 기본 위치로 되돌리지 않는다. 재검증은 WARN FG_WAREHOUSE_DIFFERS_FROM_ERP 를 내고, 확정은 같은 트랜잭션에서 감사 기록(PRODUCTION_ORDER · FG_WAREHOUSE_OVERRIDDEN)을 남긴다. */
       fgWarehouseOverride?: {
         /**
          * Format: int64
@@ -66042,7 +65666,7 @@ export interface components {
       /** @description Routing 공정마다 하나 — routingOperationId 집합이 routingId 의 공정과 같아야 한다. 다르면 400 INVALID */
       workOrders: components['schemas']['ProductionPlanProposalConfirmWorkOrder'][];
     };
-    /** @description 공정 W/O 하나의 보완 4M. 생산 라인과 생산품 입고 위치는 필수다. WIP는 현재 생산 라인 기본값으로 서버가 정하며, 기본값이 없으면 WORK_ORDER_LOCATION_REQUIRED다. 스크랩 위치는 필수가 아니다. 계획 시각 — plannedTimeSourceCode 가 SYSTEM 이면 서버가 계획일과 plannedShiftId 로 정한다(ProductionPlanProposalWorkOrder.plannedStartAt 의 규칙 — 교대를 바꾸면 다시 계산한다). 화면이 보던 시각을 plannedStartAt·plannedEndAt 에 실어도 되고, 다시 계산한 값과 다르면 재검증 corrections 에 SYSTEM_TIME_RECALCULATED 로 알린다(확정은 다시 계산한 값을 저장한다). USER 면 plannedStartAt·plannedEndAt 둘 다 필수(비면 400 REQUIRED)이고 서버는 그대로 저장한다 — 계획일·교대를 바꿔도 다시 계산하지 않는다. 판정: 시작 < 종료(아니면 400 field plannedEndAt RANGE) · 시작이 계획일의 근무일 하루(가장 이른 활성 교대 시작부터 24시간 — 자정을 넘긴 야간도 그날) 안이거나 고른 교대 창 안(다음 근무일 시작을 넘겨 끝나는 교대 — 아니면 400 field plannedStartAt PLAN_TIME_OUTSIDE_PLAN_DATE — 계획일을 바꿔 시작이 벗어나도 옮기지 않고 이 오류를 낸다) · 교대를 정했는데 시각이 그 교대 창(자정을 넘는 교대는 다음 날 종료) 밖이면 WARN PLAN_TIME_OUTSIDE_SHIFT · 선행 공정(FINISH_TO_START)이 끝나기 전에 시작하면 WARN PLAN_TIME_PRECEDENCE(둘 다 SYSTEM 이면 보지 않는다 — 근무일 하루끼리는 늘 겹친다). 시각은 오프셋을 붙인 순간이고 공장 시간대(plant.timezone_code)로 푼다. 시각을 직접 고친 것은 감사 기록에 남기지 않는다. WIP와 생산품 입고 위치는 이 공장의, 자재창고가 아닌 사용 중인 창고의 사용 중인 위치여야 한다 — 아니면 400 LOCATION_INVALID. 완제품 위치는 더해, 계획에 fgWarehouseOverride 가 있으면 바꾼 그 창고 안, 없고 ERP W/O 에 SL_CD 가 있으면 그 창고(제안의 erpStorage.warehouse) 안의 위치여야 한다 — 다른 창고면 400 FG_LOCATION_OUTSIDE_WAREHOUSE, SL_CD 의 창고를 정하지 못하면 어떤 위치도 400 FG_WAREHOUSE_*(FG_WAREHOUSE_UNMAPPED·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_NOT_ALLOWED). SL_CD 가 없으면 외부창고·불량창고 위치도 400 LOCATION_INVALID 다. 라인·설비·금형·위치는 제안의 사유와 같은 판정·같은 코드다. */
+    /** @description 공정 W/O 하나의 보완 4M. 생산 라인과 생산품 입고 위치는 필수다. WIP는 현재 생산 라인 기본값으로 서버가 정하며, 기본값이 없으면 WORK_ORDER_LOCATION_REQUIRED다. 스크랩 위치는 필수가 아니다. 계획 시각 — plannedTimeSourceCode 가 SYSTEM 이면 서버가 계획일과 plannedShiftId 로 정한다(ProductionPlanProposalWorkOrder.plannedStartAt 의 규칙 — 교대를 바꾸면 다시 계산한다). 화면이 보던 시각을 plannedStartAt·plannedEndAt 에 실어도 되고, 다시 계산한 값과 다르면 재검증 corrections 에 SYSTEM_TIME_RECALCULATED 로 알린다(확정은 다시 계산한 값을 저장한다). USER 면 plannedStartAt·plannedEndAt 둘 다 필수(비면 400 REQUIRED)이고 서버는 그대로 저장한다 — 계획일·교대를 바꿔도 다시 계산하지 않는다. 판정: 시작 < 종료(아니면 400 field plannedEndAt RANGE) · 시작이 계획일의 근무일 하루(가장 이른 활성 교대 시작부터 24시간 — 자정을 넘긴 야간도 그날) 안이거나 고른 교대 창 안(다음 근무일 시작을 넘겨 끝나는 교대 — 아니면 400 field plannedStartAt PLAN_TIME_OUTSIDE_PLAN_DATE — 계획일을 바꿔 시작이 벗어나도 옮기지 않고 이 오류를 낸다) · 교대를 정했는데 시각이 그 교대 창(자정을 넘는 교대는 다음 날 종료) 밖이면 WARN PLAN_TIME_OUTSIDE_SHIFT · 선행 공정(FINISH_TO_START)이 끝나기 전에 시작하면 WARN PLAN_TIME_PRECEDENCE(둘 다 SYSTEM 이면 보지 않는다 — 근무일 하루끼리는 늘 겹친다). 시각은 오프셋을 붙인 순간이고 공장 시간대(plant.timezone_code)로 푼다. 시각을 직접 고친 것은 감사 기록에 남기지 않는다. WIP와 생산품 입고 위치는 이 공장의, 자재·생산창고가 아닌 사용 중인 창고의 사용 중인 위치여야 한다 — 아니면 400 LOCATION_INVALID. 완제품 위치는 더해, 계획에 fgWarehouseOverride 가 있으면 바꾼 그 창고 안, 없고 ERP W/O 에 SL_CD 가 있으면 그 창고(제안의 erpStorage.warehouse) 안의 위치여야 한다 — 다른 창고면 400 FG_LOCATION_OUTSIDE_WAREHOUSE, SL_CD 의 창고를 정하지 못하면 어떤 위치도 400 FG_WAREHOUSE_*(FG_WAREHOUSE_UNMAPPED·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_NOT_ALLOWED). SL_CD 가 없으면 외부창고·불량창고 위치도 400 LOCATION_INVALID 다. 라인·설비·금형·위치는 제안의 사유와 같은 판정·같은 코드다. */
     ProductionPlanProposalConfirmWorkOrder: {
       /**
        * Format: int64
@@ -66105,6 +65729,7 @@ export interface components {
       defaultFgLocationId: number;
       /**
        * Format: int64
+       * @deprecated
        * @description 과거 기록 호환용 선택값입니다. 작업계획 확정·배포의 필수값이 아니며 창고 불량품 이동 위치를 결정하지 않습니다.
        * @example 1001
        */
@@ -66371,7 +65996,7 @@ export interface components {
        * @example 1001
        */
       plannedLineId: number | null;
-      /** @description 입고 창고 수동 변경 — 없으면 생략·null(SL_CD 규칙 그대로). 입고 창고 수동 변경(계획 단위) — ERP 는 오더의 SL_CD 창고로 입고하고 MES 생산입고 송신은 창고를 싣지 않으므로, 바꾸면 MES 와 ERP 의 재고 위치가 달라진다. 사람이 그것을 알고 허용할 때만 쓴다. 바꾼 창고가 정해지면 그 계획의 모든 공정 W/O 의 defaultFgLocationId 는 그 창고 안의 위치여야 한다(SL_CD 창고 대신 — 아니면 400 FG_LOCATION_OUTSIDE_WAREHOUSE). 위치는 공정 W/O 마다 고르고, 재검증 plans[].fgWarehouse.arrivalLocationId 가 그 창고의 입고 위치(나뉜 창고는 적치 대기, 아니면 창고 전체 — 제안이 SL_CD 창고에 쓰는 규칙)를 기본값으로 준다. 받는 조건: ERP W/O 에 SL_CD 가 있고 MES 창고로 연결됐다 — SL_CD 가 없으면 400 field fgWarehouseOverride INVALID(바꿀 ERP 창고가 없다 — 완제품 위치를 그대로 고른다), SL_CD 연결이 실패했으면 400 field fgWarehouseOverride FG_OVERRIDE_LINK_FAILED(우회하지 않는다 — 창고 연결을 먼저 고친다). 창고는 이 공장의 사용 중인, 자재·불량·외부 창고가 아닌 창고(ERP 입고 창고 연결과 같은 기준 — 아니면 400 field fgWarehouseOverride.warehouseId FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_NOT_ALLOWED)이고 SL_CD 창고와 같으면 400 INVALID(바꾼 것이 없다). 생산 라인을 바꿔도 그대로다 — 서버가 라인 기본 위치로 되돌리지 않는다. 재검증은 WARN FG_WAREHOUSE_DIFFERS_FROM_ERP 를 내고, 확정은 같은 트랜잭션에서 감사 기록(PRODUCTION_ORDER · FG_WAREHOUSE_OVERRIDDEN)을 남긴다. */
+      /** @description 입고 창고 수동 변경 — 없으면 생략·null(SL_CD 규칙 그대로). 입고 창고 수동 변경(계획 단위) — ERP 는 오더의 SL_CD 창고로 입고하고 MES 생산입고 송신은 창고를 싣지 않으므로, 바꾸면 MES 와 ERP 의 재고 위치가 달라진다. 사람이 그것을 알고 허용할 때만 쓴다. 바꾼 창고가 정해지면 그 계획의 모든 공정 W/O 의 defaultFgLocationId 는 그 창고 안의 위치여야 한다(SL_CD 창고 대신 — 아니면 400 FG_LOCATION_OUTSIDE_WAREHOUSE). 위치는 공정 W/O 마다 고르고, 재검증 plans[].fgWarehouse.arrivalLocationId 가 그 창고의 입고 위치(나뉜 창고는 적치 대기, 아니면 창고 전체 — 제안이 SL_CD 창고에 쓰는 규칙)를 기본값으로 준다. 받는 조건: ERP W/O 에 SL_CD 가 있고 MES 창고로 연결됐다 — SL_CD 가 없으면 400 field fgWarehouseOverride INVALID(바꿀 ERP 창고가 없다 — 완제품 위치를 그대로 고른다), SL_CD 연결이 실패했으면 400 field fgWarehouseOverride FG_OVERRIDE_LINK_FAILED(우회하지 않는다 — 창고 연결을 먼저 고친다). 창고는 이 공장의 사용 중인, 자재·생산·불량·외부 창고가 아닌 창고(ERP 입고 창고 연결과 같은 기준 — 아니면 400 field fgWarehouseOverride.warehouseId FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_NOT_ALLOWED)이고 SL_CD 창고와 같으면 400 INVALID(바꾼 것이 없다). 생산 라인을 바꿔도 그대로다 — 서버가 라인 기본 위치로 되돌리지 않는다. 재검증은 WARN FG_WAREHOUSE_DIFFERS_FROM_ERP 를 내고, 확정은 같은 트랜잭션에서 감사 기록(PRODUCTION_ORDER · FG_WAREHOUSE_OVERRIDDEN)을 남긴다. */
       fgWarehouseOverride?: {
         /**
          * Format: int64
@@ -66454,6 +66079,7 @@ export interface components {
       defaultFgLocationId?: number | null;
       /**
        * Format: int64
+       * @deprecated
        * @description 과거 기록 호환용 선택값입니다. 작업계획 확정·배포의 필수값이 아니며 창고 불량품 이동 위치를 결정하지 않습니다.
        * @example 1001
        */
@@ -66615,6 +66241,11 @@ export interface components {
     };
     /** @description 재검증한 공정 W/O 하나 — 확정하면 저장될 값. 본문 값은 그대로 두고 서버가 정하는 칸(수량·선후관계·계획 시각)만 계산해 채운다. 본문 순서다. */
     ProductionPlanProposalRevalidatedWorkOrder: {
+      /** @description 표준 C/T로 계산한 예상 소요시간(초). 계획 행은 병목 공정 기준. */
+      expectedDurationSec?: number | null;
+      standardCycleTimeSec?: number | null;
+      /** @enum {string} */
+      cycleTimeSource?: 'ROUTING_OPERATION' | 'UNSET';
       /**
        * Format: int64
        * @example 1001
@@ -66692,6 +66323,7 @@ export interface components {
       defaultFgLocationId: number | null;
       /**
        * Format: int64
+       * @deprecated
        * @description 과거 기록 호환용 선택값입니다. 작업계획 확정·배포의 필수값이 아니며 창고 불량품 이동 위치를 결정하지 않습니다.
        * @example 1001
        */
@@ -66724,6 +66356,7 @@ export interface components {
         | 'PLAN_DATE_UNDETERMINED'
         | 'PLAN_TIME_OUTSIDE_SHIFT'
         | 'PLAN_TIME_PRECEDENCE'
+        | 'PLAN_CYCLE_TIME_CAPACITY_EXCEEDED'
         | 'FG_WAREHOUSE_DIFFERS_FROM_ERP';
       /** @example plans[0].workOrders[1].plannedEquipmentId */
       field: string;
@@ -66827,6 +66460,11 @@ export interface components {
     };
     /** @description BOM·Routing 은 06 기준정보 계약이 소유한다 — 여기서는 참조만 한다. */
     ProductionPlan: {
+      /** @description 표준 C/T로 계산한 예상 소요시간(초). 계획 행은 병목 공정 기준. */
+      expectedDurationSec?: number | null;
+      standardCycleTimeSec?: number | null;
+      /** @enum {string} */
+      cycleTimeSource?: 'ROUTING_OPERATION' | 'UNSET';
       /**
        * @description 계획일을 누가 정했나 — SYSTEM 은 시스템이 만든 날짜(자동 분배·분할 순차 생성·제안 계획일 보정), USER 는 사람이 직접 고른 날짜. SYSTEM 날짜는 그 날이 뒤에 휴일이 되면 재검토 대상이고(planDateReviewRequired · 제안 basis.calendar), USER 날짜는 휴일이어도 경고만 한다. 출처는 계획일을 바꿀 때만 바뀐다. 이 칸이 생기기 전 계획은 USER
        * @example SYSTEM
@@ -67629,7 +67267,7 @@ export interface components {
     };
     /** @description 배포된 W/O 와, 생산 창고 공장이면 만든 출고 요청·미배정 자재. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
     WorkOrderReleaseResult: components['schemas']['WorkOrder'] & {
-      /** @description 생산 창고를 쓰는 공장에서만 싣는다 — 출발 창고별로 만든 출고 요청 요약(창고 id 순). 출고 작업일이 공장 오늘 이하면 이미 배포(REGISTERED)됐다. 생산 창고를 연결하지 않은 공장은 칸이 없다(지금 방식). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
+      /** @description 생산 창고를 쓰는 공장에서만 싣는다 — 출발 창고별로 만든 출고 요청 요약(창고 id 순). 출고 작업일이 공장 오늘 이하면 이미 배포(REGISTERED)됐다. 생산창고가 없는 공장은 칸이 없다(지금 방식). 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       materialIssueRequests?: {
         /** Format: int64 */
         materialIssueRequestId: number;
@@ -67644,7 +67282,7 @@ export interface components {
          */
         issueWorkDate: string;
       }[];
-      /** @description 부서 생산 창고 어디에도 가용 재고가 없어 요청에 넣지 못한 자재(FR-007a) — 배포는 성공이다. W-02-11 부족 목록에도 남는다. 생산 창고를 쓰는 공장에서만 싣는다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
+      /** @description 생산 창고 어디에도 가용 재고가 없어 요청에 넣지 못한 자재(FR-007a) — 배포는 성공이다. W-02-11 부족 목록에도 남는다. 생산 창고를 쓰는 공장에서만 싣는다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       unsourcedShortages?: {
         /** Format: int64 */
         itemId: number;
@@ -67657,7 +67295,7 @@ export interface components {
     WorkOrder: {
       /** @description 상세(GET /production/work-orders/{id})에만 — 이 W/O 공장이 생산 창고 규칙(FR-009a 공장 모드 · 공장 기준)인가. W-02-10 출발 창고 칸이 쓴다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       productionWarehouseMode?: boolean;
-      /** @description 상세에만 — 라인 담당 부서에 연결한 이 공장의 활성 생산 창고(코드순). 지금 방식 공장이거나 부서·연결이 없으면 빈 배열. productionWarehouseMode 가 참인데 비면 추가 출고 요청은 400 PRODUCTION_WAREHOUSE_MISSING. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
+      /** @description 상세에만 — 이 공장의 활성 생산창고(코드순). 지금 방식 공장이면 빈 배열. productionWarehouseMode 가 참인데 비면 추가 출고 요청은 400 PRODUCTION_WAREHOUSE_MISSING. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       productionWarehouses?: {
         /** Format: int64 */
         warehouseId: number;
@@ -67769,6 +67407,7 @@ export interface components {
       defaultFgLocationId?: number;
       /**
        * Format: int64
+       * @deprecated
        * @description 과거 기록 호환용 선택값입니다. 작업계획 확정·배포의 필수값이 아니며 창고 불량품 이동 위치를 결정하지 않습니다.
        * @example 1001
        */
@@ -67838,20 +67477,33 @@ export interface components {
       closedByUserId?: number;
       /** @example 값 */
       closedByUserName?: string;
-      /** @description 그 W/O 공정 줄의 투입 스캔 사용(피처 017 · contracts §5 · 손 반영, 서버 병합 뒤 gen:api) */
+      /**
+       * @description 그 W/O 공정 줄(Routing)의 「투입 스캔 사용」. false 면 POP 투입을 받지 않고(400) 최종 마감이 W/O 출고(또는 앞 공정 반제품)로 매칭한다 — POP 투입 화면이 미리 안내한다. W/O 는 배포 때 가리킨 공정 줄을 따르고 확정 Rev 줄은 고칠 수 없어 배포 뒤 바뀌지 않는다(FR-027). 근거: 피처 017 FR-025~028
+       * @example true
+       */
       materialInputManaged?: boolean;
       /**
        * Format: date-time
-       * @description 최종 마감 시각 — 최종 마감 전이면 null(피처 017 · contracts §5 · 손 반영)
+       * @description 최종 마감 시각(피처 017 FR-008). 최종 마감 전에는 키가 없다. W/O 상태는 CLOSED 그대로다 — 최종 마감됐으면 투입·실적·실적 정정·정정 상신·불량을 받지 않는다(FR-012)
+       * @example 2026-11-30T09:00:00+07:00
        */
-      finalizedAt?: string | null;
-      /** @description 최종 마감한 계정 — 자동·연동·LEGACY 는 null(피처 017 · contracts §5 · 손 반영) */
-      finalizedByName?: string | null;
+      finalizedAt?: string;
       /**
-       * @description 최종 마감 방식 — MANUAL 관리웹 · AUTO 자동 · TRACKING 연동 · LEGACY 배포 전 마감(피처 017 · contracts §5 · 손 반영)
-       * @enum {string|null}
+       * @description 최종 마감한 관리웹 계정 이름. 자동(AUTO)·연동(TRACKING)·배포 전 마감(LEGACY)은 키가 없다
+       * @example 홍길동
        */
-      finalizeMethodCode?: 'MANUAL' | 'AUTO' | 'TRACKING' | 'LEGACY' | null;
+      finalizedByName?: string;
+      /**
+       * @description 최종 마감 방식 — MANUAL 관리웹 · AUTO 자동 최종 마감(공장 정책 일수) · TRACKING 추적 시스템 연동 마감 · LEGACY 피처 017 배포 전에 마감된 W/O(추적은 옛 계보 그대로). 최종 마감 전에는 키가 없다
+       * @example MANUAL
+       * @enum {string}
+       */
+      finalizeMethodCode?: 'MANUAL' | 'AUTO' | 'TRACKING' | 'LEGACY';
+      /**
+       * @description 이 최종 마감이 만든 매칭 줄 수 — :finalize 응답에만 있다
+       * @example 4
+       */
+      matchedRelationCount?: number;
       /**
        * @description ERP 생산 실적 송신 메시지가 대기열에 적재됐는지. 적재이지 전송이 아니다 — 직후에 기간계에서 조회하면 아직 없을 수 있다. 마감 전에는 비어 있다
        * @example true
@@ -68003,62 +67655,6 @@ export interface components {
        * @example 비고
        */
       remarks?: string;
-    };
-    /** @description 최종 마감 본문 — :close 와 같은 칸, W/O 가 아직 마감되지 않았을 때만 쓴다(피처 017 · contracts §1 · 손 반영, 서버 병합 뒤 gen:api) */
-    WorkOrderFinalize: {
-      /** @enum {string} */
-      remainderDispositionCode?: 'CARRY_OVER' | 'WRITE_OFF';
-      reasonCode?: string;
-      remarks?: string;
-    };
-    /** @description 최종 마감 응답 — W/O 상세 뷰 + 이은 계보 줄 수(피처 017 · contracts §1 · 손 반영) */
-    WorkOrderFinalizeResult: components['schemas']['WorkOrder'] & {
-      matchedRelationCount?: number;
-    };
-    /** @description 최종 마감 미리보기 자재 품목 한 줄(피처 017 · contracts §2 · 손 반영, 서버 병합 뒤 gen:api) */
-    WorkOrderFinalClosePreviewMaterial: {
-      /** Format: int64 */
-      itemId: number;
-      itemCode: string;
-      itemName: string;
-      uomCode: string;
-      /** @enum {string} */
-      source: 'INPUT' | 'ISSUE' | 'WIP_CHAIN';
-      issueQty: number;
-      /** @description 스캔 미사용 공정은 null */
-      inputQty: number | null;
-      returnQty: number;
-      usedQty: number;
-      /** @description BOM 소요량(재고 단위), 환산 불가면 null */
-      requiredQty: number | null;
-      leftoverQty: number;
-      shortageQty: number;
-      uomConvertible: boolean;
-      noSource: boolean;
-      lotCount: number;
-      unconvertibleLotNos: string[];
-    };
-    /** @description 최종 마감 미리보기(피처 017 · contracts §2 · 손 반영, 서버 병합 뒤 gen:api) */
-    WorkOrderFinalClosePreview: {
-      /** Format: int64 */
-      workOrderId: number;
-      closed: boolean;
-      finalized: boolean;
-      openSessionCount: number;
-      pendingCorrectionCount: number;
-      /**
-       * Format: date
-       * @description 자동 최종 마감 날짜(공장 현지). 정책 0 이거나 POP 마감 전이면 null
-       */
-      autoFinalizeOn: string | null;
-      materialInputScan: boolean;
-      productionLots: {
-        /** Format: int64 */
-        lotId: number;
-        lotNo: string;
-        producedQty: number;
-      }[];
-      materials: components['schemas']['WorkOrderFinalClosePreviewMaterial'][];
     };
     WorkOrderCreate: {
       /**
@@ -68277,12 +67873,13 @@ export interface components {
       responsibleWorkerId?: number | null;
       /**
        * Format: int64
-       * @description 명시적 null = 해제 · 필드 생략 = 기존 값 유지. 값을 바꿀 때 — ERP W/O 에 SL_CD 가 있으면 그 코드와 같은 MES 창고 안의 위치여야 한다(다른 창고면 400 FG_LOCATION_OUTSIDE_WAREHOUSE, 창고를 정하지 못하면 400 FG_WAREHOUSE_UNMAPPED·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_NOT_ALLOWED). SL_CD 가 없으면 이 공장의 사용 중인 위치이되 자재창고·외부창고·불량창고가 아니어야 한다(아니면 400 LOCATION_INVALID). 같은 값을 다시 보내면 검증하지 않는다. ERP 목적지의 의미는 마지막 공정에 있고 중간 공정 값은 배포 필수 검사를 위해 같은 값을 둔다.
+       * @description 명시적 null = 해제 · 필드 생략 = 기존 값 유지. 값을 바꿀 때 — ERP W/O 에 SL_CD 가 있으면 그 코드와 같은 MES 창고 안의 위치여야 한다(다른 창고면 400 FG_LOCATION_OUTSIDE_WAREHOUSE, 창고를 정하지 못하면 400 FG_WAREHOUSE_UNMAPPED·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_NOT_ALLOWED). SL_CD 가 없으면 이 공장의 사용 중인 위치이되 자재창고·생산창고·외부창고·불량창고가 아니어야 한다(아니면 400 LOCATION_INVALID). 같은 값을 다시 보내면 검증하지 않는다. ERP 목적지의 의미는 마지막 공정에 있고 중간 공정 값은 배포 필수 검사를 위해 같은 값을 둔다.
        * @example 1001
        */
       defaultFgLocationId?: number | null;
       /**
        * Format: int64
+       * @deprecated
        * @description 과거 기록 호환용 선택값입니다. 작업계획 확정·배포의 필수값이 아니며 창고 불량품 이동 위치를 결정하지 않습니다.
        * @example 1001
        */
@@ -68609,7 +68206,7 @@ export interface components {
     };
     ProductionConflictResponse: {
       /**
-       * @description HANDOVER_RETIRED 는 공정 인계 등록을 닫았다는 뜻이다(반제품 투입으로 바뀜 · 피처 016). OPEN_SESSION_EXISTS 는 열린 구간이 이미 있다는 뜻이다. PROPOSAL_CHANGED 는 계획 제안을 검토한 뒤 기준(ERP W/O·계획·BOM·Routing·자원)이 바뀌어 확정하지 않았다는 뜻이다 — proposalChanges·currentProposal 을 함께 내린다. BATCH_DEPENDENCY_FAILED 는 선행 요청이 아직 없다는 뜻이며 큐가 묶음을 멈춰야 한다. 근거: 공유계약 C-2 · C-10
+       * @description HANDOVER_RETIRED 는 공정 인계 등록을 닫았다는 뜻이다(반제품 투입으로 바뀜 · 피처 016). OPEN_SESSION_EXISTS 는 열린 구간이 이미 있다는 뜻이다. PROPOSAL_CHANGED 는 계획 제안을 검토한 뒤 기준(ERP W/O·계획·BOM·Routing·자원)이 바뀌어 확정하지 않았다는 뜻이다 — proposalChanges·currentProposal 을 함께 내린다. BATCH_DEPENDENCY_FAILED 는 선행 요청이 아직 없다는 뜻이며 큐가 묶음을 멈춰야 한다. 근거: 공유계약 C-2 · C-10 ALREADY_FINALIZED 는 이미 최종 마감된 W/O 이고, APPROVAL_IN_PROGRESS 는 승인 대기 실적 정정이 있어 최종 마감하지 않았다는 뜻이다(meta.pendingCount · 피처 017).
        * @example VERSION_CONFLICT
        * @enum {string}
        */
@@ -68620,7 +68217,9 @@ export interface components {
         | 'BATCH_DEPENDENCY_FAILED'
         | 'INVALID_STATE'
         | 'PROPOSAL_CHANGED'
-        | 'HANDOVER_RETIRED';
+        | 'HANDOVER_RETIRED'
+        | 'ALREADY_FINALIZED'
+        | 'APPROVAL_IN_PROGRESS';
       /** @example 값 */
       message: string;
       /**
@@ -68635,6 +68234,11 @@ export interface components {
       currentVersion?: string;
       /** @description OPEN_SESSION_EXISTS 일 때 그 W/O 의 열린 작업 세션들(중단 포함, 시작 순) — 화면이 「어느 단말에서 끝낼지」를 안내한다. 그 단말에서 작업을 종료하거나 관리웹에서 강제 종료한 뒤 다시 마감한다. 장부 P-108 */
       openSessions?: components['schemas']['OpenWorkSession'][];
+      /** @description 거부 사유의 수치 — APPROVAL_IN_PROGRESS 일 때 pendingCount(승인 대기 실적 정정 수 · 피처 017) */
+      meta?: {
+        /** @example 1 */
+        pendingCount?: number;
+      };
       /** @description PROPOSAL_CHANGED 일 때 바뀐 기준 — 하나 이상 */
       proposalChanges?: components['schemas']['ProductionPlanProposalChange'][];
       /** @description PROPOSAL_CHANGED 일 때 지금 기준으로 다시 계산한 그 ERP W/O 의 제안 — 화면이 다시 조회하지 않고 바로 보인다 */
@@ -68661,6 +68265,111 @@ export interface components {
       orderQty: number;
       items: components['schemas']['WorkOrderDailyResult'][];
       totals: components['schemas']['WorkOrderDailyResultTotals'];
+    };
+    /** @description W/O 최종 마감 미리보기(피처 017 contracts §2) */
+    WorkOrderFinalClosePreview: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      workOrderId: number;
+      /** @description POP 마감됨 */
+      closed: boolean;
+      /** @description 최종 마감됨 */
+      finalized: boolean;
+      /**
+       * @description 열린 작업 세션 수 — 0 이 아니면 최종 마감이 409
+       * @example 0
+       */
+      openSessionCount: number;
+      /**
+       * @description 승인 대기 실적 정정 수 — 0 이 아니면 최종 마감이 409
+       * @example 0
+       */
+      pendingCorrectionCount: number;
+      /**
+       * Format: date
+       * @description 자동 최종 마감 날짜(공장 현지) = POP 마감일 + 공장 정책 일수(기본 2) + 1. 정책 0(끔)이거나 POP 마감 전이면 null
+       * @example 2026-11-30
+       */
+      autoFinalizeOn: string | null;
+      /** @description 그 W/O 공정 줄의 투입 스캔 사용 */
+      materialInputScan: boolean;
+      /** @description 생산 LOT(생산 순서) — 생산 수량 = 배분 양품 + 불량 몫 */
+      productionLots: {
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+        producedQty: number;
+      }[];
+      materials: components['schemas']['WorkOrderFinalClosePreviewMaterial'][];
+    };
+    WorkOrderFinalClosePreviewMaterial: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId: number;
+      /** @example A-001 */
+      itemCode: string;
+      /** @example 자재 */
+      itemName: string;
+      /**
+       * @description 재료 LOT 재고 단위 — 아래 수량이 모두 이 단위다
+       * @example EA
+       */
+      uomCode: string;
+      /**
+       * @description 매칭 재료 — INPUT 투입 스캔 순서(스캔 사용 공정 · 투입이 시스템 백플러시뿐인 W/O) · ISSUE 출고 순서(스캔 미사용 공정) · WIP_CHAIN 앞 공정 반제품(스캔 미사용 공정)
+       * @enum {string}
+       */
+      source: 'INPUT' | 'ISSUE' | 'WIP_CHAIN';
+      /**
+       * @description 그 W/O 출고 합
+       * @example 220
+       */
+      issueQty: number;
+      /**
+       * @description 투입 스캔 합. 스캔 미사용 공정은 null
+       * @example 200
+       */
+      inputQty?: number | null;
+      /**
+       * @description 그 W/O 에 귀속된 반납 합(019 반납 입고 RECEIVED 줄만)
+       * @example 20
+       */
+      returnQty: number;
+      /**
+       * @description 쓴 양 — 스캔 사용: Σ LOT min(스캔, 출고 − 반납), 출고 없는 LOT 은 스캔 · 스캔 미사용: 출고 − 반납 · 반제품: 자동 차감 양
+       * @example 200
+       */
+      usedQty: number;
+      /**
+       * @description BOM 소요량(재고 단위) — 이 W/O 실적 합만큼. BOM 단위를 재고 단위로 바꿀 수 없으면 null(「환산 불가」). BOM 밖 재료(반제품)도 null
+       * @example 200
+       */
+      requiredQty?: number | null;
+      /**
+       * @description 남은 양 = 출고 − 쓴 양 − 반납(0 아래는 0). > 0 이면 「반납하지 않은 자재가 있을 수 있습니다」
+       * @example 0
+       */
+      leftoverQty: number;
+      /**
+       * @description 스캔 부족 = 소요량 − 쓴 양(스캔 사용 공정만, 0 아래는 0). > 0 이면 「투입 스캔이 소요량보다 적습니다」
+       * @example 0
+       */
+      shortageQty: number;
+      /** @description false: BOM 소요량을 재고 단위로 바꿀 수 없음(requiredQty=null) 또는 투입·출고 단위를 LOT 재고 단위로 바꿀 수 없어 그 LOT 을 매칭에서 뺌(unconvertibleLotNos) */
+      uomConvertible: boolean;
+      /** @description BOM 자재인데 투입(스캔 미사용 공정은 출고) 기록이 없다 — 매칭하지 않는다(「투입·출고 기록 없음」) */
+      noSource: boolean;
+      /**
+       * @description 매칭할 재료 LOT 수(확인 대화 요약)
+       * @example 2
+       */
+      lotCount: number;
+      /** @description 투입·출고 단위를 LOT 재고 단위로 바꿀 수 없어 매칭에서 뺀 LOT 번호 */
+      unconvertibleLotNos: string[];
     };
     WorkOrderDailyResult: {
       /**
@@ -69465,7 +69174,7 @@ export interface components {
     /** @description 검사 안내 한 벌(omf-all-around#252). 문구는 기준 버전의 검사 지시문(guideText) 그대로다 — 한 칸(#261). */
     InspectionGuide: {
       /**
-       * @description COMMON = 전 품목 공통 기준의 안내, ITEM = 품목 전용 기준의 안내
+       * @description COMMON = 옛 「전 품목 공통」 기준으로 선 의뢰의 안내(omf-all-around#366 에서 공통 기준 폐지), ITEM = 품목 전용 기준의 안내
        * @enum {string}
        */
       scopeCode: 'COMMON' | 'ITEM';
@@ -69546,16 +69255,16 @@ export interface components {
        */
       coverageToAt?: string;
       /**
-       * @description 검사 의뢰의 진행 상태 — 확정 5값: REQUESTED(대기) · IN_PROGRESS(진행) · COMPLETED(완료) · SKIPPED(생략) · CANCELLED(취소). ⛔ enum 으로 못박지 않는다 — 값 목록은 공통코드가 갖고 늘 수 있다(공유계약 G-2·G-6). 표시명은 06 계약 GET /mdm/code-values 로 채운다. ⭐ 전이는 전부 «이미 있는 액션의 부수 효과»다 — 새 경로가 없다: 서버가 입하·실적·출하 시점에 REQUESTED 로 만들고 · 첫 임시 저장이 IN_PROGRESS (⛔ 「검사 시작」 액션을 두지 않는다 — 화면에 시작 버튼이 없다) · :confirm 이 COMPLETED · 재검사 회차 추가가 다시 IN_PROGRESS · W-01-02 긴급 IQC 생략 한도승인이 SKIPPED · 입고 취소(FR-IM-076)가 CANCELLED. ⚠ SKIPPED 와 CANCELLED 를 합치지 않는다 — 앞은 검사를 안 하기로 «승인»된 정상 종결이고(LOT 은 Release 로 입고된다) 뒤는 의뢰가 «무효»가 된 것이다. 합치면 「검사를 몇 건 생략했나」를 셀 수 없다. ⚠ LOT 품질 상태(정상·불량·검사 대기·폐기)와 «다른 축»이다 — 같이 움직이지 않는다. 근거: 확정 2026-08-21 · FR-QM-050 · omf-mes#170 ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=INSPECTION_REQUEST_STATUS 로 받는다(공유계약 G-32 · omf-mes#170 확정). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
+       * @description 검사 의뢰의 진행 상태 — 확정 5값: REQUESTED(대기) · IN_PROGRESS(진행) · COMPLETED(완료) · SKIPPED(생략) · CANCELLED(취소). ⛔ enum 으로 못박지 않는다 — 값 목록은 공통코드가 갖고 늘 수 있다(공유계약 G-2·G-6). 표시명은 06 계약 GET /mdm/code-values 로 채운다. ⭐ 전이는 전부 «이미 있는 액션의 부수 효과»다 — 새 경로가 없다: 서버가 입하·실적·출하 시점에 REQUESTED 로 만들고 · 첫 임시 저장이 IN_PROGRESS (⛔ 「검사 시작」 액션을 두지 않는다 — 화면에 시작 버튼이 없다) · :confirm 이 COMPLETED · 재검사 회차 추가가 다시 IN_PROGRESS · 검사 기준의 기본 생략이 SKIPPED · 입고 취소(FR-IM-076)가 CANCELLED. ⚠ SKIPPED 와 CANCELLED 를 합치지 않는다 — 앞은 검사를 안 하기로 «승인»된 정상 종결이고(LOT 은 Release 로 입고된다) 뒤는 의뢰가 «무효»가 된 것이다. 합치면 「검사를 몇 건 생략했나」를 셀 수 없다. ⚠ LOT 품질 상태(정상·불량·검사 대기·폐기)와 «다른 축»이다 — 같이 움직이지 않는다. 근거: 확정 2026-08-21 · FR-QM-050 · omf-mes#170 ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=INSPECTION_REQUEST_STATUS 로 받는다(공유계약 G-32 · omf-mes#170 확정). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
        * @example REQUESTED
        */
       statusCode: string;
       /**
-       * @description 생략 근거 — statusCode=SKIPPED 일 때만 싣는다. DEFAULT=검사 기준의 기본 생략 · APPROVAL=건별 생략 결재 승인 뒤 실행. 서버 선행 · 장부 P-152 · omf-all-around#212
+       * @description 생략 근거 — statusCode=SKIPPED 일 때만 싣는다. DEFAULT=검사 기준의 기본 생략. 서버 선행 · 장부 P-152 · omf-all-around#212.
        * @example DEFAULT
        * @enum {string|null}
        */
-      skipBasisCode?: 'DEFAULT' | 'APPROVAL' | null;
+      skipBasisCode?: 'DEFAULT' | null;
       /**
        * Format: date-time
        * @description 검사 의뢰가 만들어진 시각
@@ -69567,12 +69276,12 @@ export interface components {
       /** @description ⭐ 의뢰 LOT 의 4M 변경품 기록 — 변경품이 아니면 칸이 없다. 서버 선행 · 장부 P-86 · omf-all-around#63 */
       fourMChange?: components['schemas']['FourMChangeView'];
       /**
-       * @description IQC 검사 수준 — 확정된 의뢰는 검사한 그 수준(기록값), 아직이면 품목의 현재 수준. 수준 미설정 품목·IQC 밖 의뢰는 생략된다. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리
+       * @description IQC 검사 수준 — 확정된 의뢰는 검사한 그 수준(기록값), 아직이면 품목의 현재 수준. 수준 미설정 품목·IQC 밖 의뢰는 생략된다. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리(→ W-06-02 · omf-all-around#357)
        * @example NORMAL
        * @enum {string}
        */
       inspectionLevelCode?: 'NONE' | 'REDUCED' | 'NORMAL' | 'TIGHTENED';
-      /** @description 검사 안내 문구(omf-all-around#252) — 상세 조회만 싣는다. 의뢰가 쓰는 기준 버전의 문구와, 그 기준이 품목 전용이면 의뢰 날짜에 유효한 「전 품목 공통」 기준의 문구를 함께 — 공통이 앞이다. 문구가 없으면 칸이 없다. */
+      /** @description 검사 안내 문구(omf-all-around#252) — 상세 조회만 싣는다. 의뢰가 쓰는 기준 버전의 문구 하나다(「전 품목 공통」 기준 문구를 덧붙이던 것은 omf-all-around#366 에서 없앴다). 문구가 없으면 칸이 없다. */
       inspectionGuides?: components['schemas']['InspectionGuide'][];
       /**
        * Format: int64
@@ -70576,7 +70285,7 @@ export interface components {
       /** @example 원자재 공급처 변경(10/15부) */
       remarks?: string;
     };
-    /** @description 품목별 IQC 검사 수준과 자동 전환 상태. 행이 없는 품목은 수준 미설정이다(지금처럼 동작). 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리 */
+    /** @description 품목별 IQC 검사 수준과 자동 전환 상태. 행이 없는 품목은 수준 미설정이다(지금처럼 동작). 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리(→ W-06-02 · omf-all-around#357) */
     ItemInspectionLevel: {
       /**
        * Format: int64
@@ -70607,7 +70316,7 @@ export interface components {
       /** @description 수정의 If-Match 값 — 행마다 수정하므로 목록에서 바로 쓴다 */
       versionNo: number;
     };
-    /** @description 품목 검사 수준 최초 지정 — 전환 이력에 수동(MANUAL) 1건이 남는다. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리 */
+    /** @description 품목 검사 수준 최초 지정 — 전환 이력에 수동(MANUAL) 1건이 남는다. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리(→ W-06-02 · omf-all-around#357) */
     ItemInspectionLevelCreate: {
       /**
        * Format: int64
@@ -70628,7 +70337,7 @@ export interface components {
       /** @description 지정 사유(선택) — 비우면 이력의 사유가 null */
       reason?: string;
     };
-    /** @description 수동 변경. 생략 = 유지. 수준이 바뀌면 이력 1건이 남으며(사유는 선택 · P-105) 연속 합격 수가 0 이 된다. 품목은 바꾸지 않는다. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리 */
+    /** @description 수동 변경. 생략 = 유지. 수준이 바뀌면 이력 1건이 남으며(사유는 선택 · P-105) 연속 합격 수가 0 이 된다. 품목은 바꾸지 않는다. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리(→ W-06-02 · omf-all-around#357) */
     ItemInspectionLevelUpdate: {
       /**
        * @description 새 수준
@@ -70641,7 +70350,7 @@ export interface components {
       /** @description 변경 사유 — 선택(비우면 이력 사유 없음 · P-105) */
       reason?: string;
     };
-    /** @description 검사 수준 전환 이력. 자동(AUTO)은 연속 합격 수(consecutiveAcceptCount) 또는 불합격 의뢰(inspectionRequestNo)를, 수동(MANUAL)은 입력 사유(reason)를 싣는다. 최초 지정은 fromLevelCode 가 null 이고 사유가 비어 있을 수 있다. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리 */
+    /** @description 검사 수준 전환 이력. 자동(AUTO)은 연속 합격 수(consecutiveAcceptCount) 또는 불합격 의뢰(inspectionRequestNo)를, 수동(MANUAL)은 입력 사유(reason)를 싣는다. 최초 지정은 fromLevelCode 가 null 이고 사유가 비어 있을 수 있다. 근거: 서버 선행 · 장부 P-87 · omf-all-around#64 · W-03-12 검사 수준 관리(→ W-06-02 · omf-all-around#357) */
     ItemInspectionLevelHistory: {
       /** Format: int64 */
       itemInspectionLevelHistoryId: number;
@@ -71121,7 +70830,7 @@ export interface components {
     InspectionRequestEvent: {
       /** Format: date-time */
       occurredAt: string;
-      /** @description REQUESTED(요청 생성) 또는 INSPECTION_REQUEST_EVENT_TYPE 값 — RESULT_ADDED·RESULT_UPDATED·RESULT_DELETED·CONFIRMED·CONFIRM_CANCELLED·REOPENED_BY_REWORK·SKIPPED·SKIP_VOIDED·SPLIT_OUT·SPLIT_IN·CANCELLED_BY_REOPEN */
+      /** @description REQUESTED(요청 생성) 또는 INSPECTION_REQUEST_EVENT_TYPE 값 — RESULT_ADDED·RESULT_UPDATED·RESULT_DELETED·CONFIRMED·CONFIRM_CANCELLED·REOPENED_BY_REWORK·SPLIT_OUT·SPLIT_IN·CANCELLED_BY_REOPEN */
       eventCode: string;
       /** @description 행위자 이름(작업자 우선, 없으면 계정). REQUESTED 는 그 요청을 만든 입하 마감의 행위자(날짜 자동 마감·분리·선별로 생긴 요청은 null). */
       actorName: string | null;
@@ -71132,7 +70841,7 @@ export interface components {
        * @description 결과 이벤트의 대상 결과 — 지운 결과도 id 를 남긴다
        */
       inspectionResultId: number | null;
-      /** @description 바뀌기 전 요약(결과면 순번 inspectionRound·판정·수량·매칭 LOT) 이벤트별 칸: RESULT_UPDATED·RESULT_DELETED = 결과 요약(아래 summaryAfter 와 같은 모양), CONFIRM_CANCELLED = {statusCode, overallJudgmentCode, confirmedAt, confirmedBy, nonconformanceIds[]}, SKIPPED·CANCELLED_BY_REOPEN·SKIP_VOIDED = {statusCode, skipBasisCode?}. */
+      /** @description 바뀌기 전 요약(결과면 순번 inspectionRound·판정·수량·매칭 LOT) 이벤트별 칸: RESULT_UPDATED·RESULT_DELETED = 결과 요약(아래 summaryAfter 와 같은 모양), CONFIRM_CANCELLED = {statusCode, overallJudgmentCode, confirmedAt, confirmedBy, nonconformanceIds[]}, CANCELLED_BY_REOPEN = {statusCode, skipBasisCode?}. */
       summaryBefore: Record<string, never> | null;
       /** @description 바뀐 뒤 요약 이벤트별 칸: RESULT_ADDED·RESULT_UPDATED = {inspectionResultNo, inspectionRound, overallJudgmentCode, inspectedQty, acceptedQty, rejectedQty, heldQty, matchedLotIds[], matchedLotNos[], reinspectionReasonCode}, CONFIRMED = {overallJudgmentCode, resultIds[], lotCount, nonconformanceId, nonconformanceNo}, CONFIRM_CANCELLED = {statusCode}, SKIPPED = {statusCode, approvalRequestId}. */
       summaryAfter: Record<string, never> | null;
@@ -74326,19 +74035,19 @@ export interface components {
        */
       outsourceVendorName?: string | null;
       /**
-       * @description 툴 누계 리셋 여부. 서버의 신규 등록·수정에서는 false로 고정되며, 기존 데이터와 원본 계약 호환을 위해 응답 필드를 유지한다(통보 114).
+       * @description 툴 누계 리셋 여부. 서버 v0.1.2의 신규 등록·수정에서는 false로 고정되며, 기존 데이터와 원본 계약 호환을 위해 응답 필드를 유지한다(통보 114).
        * @example false
        */
       resetCounter?: boolean;
       /**
        * Format: int64
-       * @description 리셋 직전 누계 스냅샷. 서버의 신규 등록·수정에서는 null로 고정되며 기존 데이터 조회용 필드로 유지한다(통보 114).
+       * @description 리셋 직전 누계 스냅샷. 서버 v0.1.2의 신규 등록·수정에서는 null로 고정되며 기존 데이터 조회용 필드로 유지한다(통보 114).
        * @example null
        */
       readonly shotCountBeforeReset?: number | null;
       /**
        * Format: int64
-       * @description 리셋 후 시작값. 서버의 신규 등록·수정에서는 null로 고정되며 기존 데이터 조회용 필드로 유지한다(통보 114).
+       * @description 리셋 후 시작값. 서버 v0.1.2의 신규 등록·수정에서는 null로 고정되며 기존 데이터 조회용 필드로 유지한다(통보 114).
        * @example null
        */
       shotCountAfterReset?: number | null;
@@ -74346,6 +74055,8 @@ export interface components {
        * @description 지시를 마감했는지
        *
        *     서버의 신규 등록·수정에서는 false로 고정된다(통보 113).
+       *
+       *     서버 v0.1.2의 신규 등록·수정에서는 false로 고정된다(통보 113).
        * @example false
        */
       closed?: boolean;
@@ -74405,18 +74116,18 @@ export interface components {
        */
       outsourceVendorName?: string | null;
       /**
-       * @description 서버 구현 기준: true는 예방보전 시행일 기준이 확정되지 않아 항상 422 INVALID다. false 또는 생략만 사용한다(통보 114).
+       * @description 서버 v0.1.2 구현 기준: true는 예방보전 시행일 기준이 확정되지 않아 항상 422 INVALID다. false 또는 생략만 사용한다(통보 114).
        * @example false
        */
       resetCounter?: boolean;
       /**
        * Format: int64
-       * @description 서버 구현 기준: 누계 리셋을 지원하지 않으므로 null 또는 생략만 허용한다(통보 114).
+       * @description 서버 v0.1.2 구현 기준: 누계 리셋을 지원하지 않으므로 null 또는 생략만 허용한다(통보 114).
        * @example null
        */
       shotCountAfterReset?: number | null;
       /**
-       * @description 서버 구현 기준: true는 결과코드별 완료 의미가 확정되지 않아 항상 422 INVALID다. false 또는 생략만 사용한다(통보 113).
+       * @description 서버 v0.1.2 구현 기준: true는 결과코드별 완료 의미가 확정되지 않아 항상 422 INVALID다. false 또는 생략만 사용한다(통보 113).
        * @example false
        */
       closed?: boolean;
@@ -74433,7 +74144,7 @@ export interface components {
       /** @example 씰 교체 후 시운전 정상 */
       resultNote?: string;
       /**
-       * @description 서버 구현 기준: true는 항상 422 INVALID다. 마감 전 수정만 지원한다(통보 113).
+       * @description 서버 v0.1.2 구현 기준: true는 항상 422 INVALID다. 마감 전 수정만 지원한다(통보 113).
        * @example false
        */
       closed?: boolean;
