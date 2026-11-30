@@ -122,12 +122,13 @@ export const AdjustmentDialog = ({
   const needsReason = target.kind === 'SCRAP' || target.kind === 'INPUT_CONFIRM';
   const needsQty = target.kind !== 'INPUT_CONFIRM';
 
-  /* 칸 검사 — 빈 칸은 단추만 잠그고, 넘친 양·글자 수만 칸 아래에 알린다(세션 강제 종료 대화와 같은 관용구). */
+  /*
+   * 칸 검사 — 빈 칸은 단추만 잠그고, 넘친 양·글자 수만 칸 아래에 알린다(세션 강제 종료 대화와 같은 관용구). 채움은
+   * 서버가 상한을 두지 않는다 — 「모자란 양 n 까지」는 안내만이고, 넘기면 남음이 되어 대조가 최종 마감을 막는다.
+   */
   const overText =
-    parsedQty !== null && available !== null && parsedQty > available
-      ? target.kind === 'FILL'
-        ? a.fill.over(fmt(available))
-        : a.over(formatQtyNumber(available))
+    target.kind !== 'FILL' && parsedQty !== null && available !== null && parsedQty > available
+      ? a.over(formatQtyNumber(available))
       : null;
   const reasonTooLong = trimmedReason.length > REASON_MAX_LENGTH ? a.reasonTooLong : null;
   const blocked =

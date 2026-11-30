@@ -14,7 +14,7 @@ const isCancelled = (record: WorkOrderCloseAdjustment): boolean =>
   record.cancelledAt !== undefined && record.cancelledAt !== null;
 
 const qtyText = (record: WorkOrderCloseAdjustment): string =>
-  record.qty === null ? '—' : formatFinalCloseQty(record.qty, record.uomCode ?? '');
+  record.qty === undefined ? '—' : formatFinalCloseQty(record.qty, record.uomCode ?? '');
 
 /** 「사유 · 재고」 칸 — 채움은 재고 차감 여부, POP 현장 반납은 단말·작업자, 그 밖은 사유. */
 const DetailCell = ({ record }: { record: WorkOrderCloseAdjustment }) => {

@@ -79,7 +79,7 @@ export const judgementOf = (
 };
 
 /**
- * 품목의 LOT 줄 — 나중에 나간 LOT 이 위(이야기 2-1). 출고 없는 채움 LOT(`lastIssuedAt=null`)은 맨 위 — 채움은 늘
+ * 품목의 LOT 줄 — 나중에 나간 LOT 이 위(이야기 2-1). 출고 없는 채움 LOT(`lastIssuedAt` 키 없음)은 맨 위 — 채움은 늘
  * 마지막 출고 뒤에 등록된다. 같은 시각이면 LOT 번호 순.
  */
 export const lotsOfMaterial = (lots: readonly IssuedLotRow[], itemId: number): IssuedLotRow[] =>
@@ -87,9 +87,11 @@ export const lotsOfMaterial = (lots: readonly IssuedLotRow[], itemId: number): I
     .filter((lot) => lot.itemId === itemId)
     .sort((left, right) => {
       const l =
-        left.lastIssuedAt === null ? Number.POSITIVE_INFINITY : Date.parse(left.lastIssuedAt);
+        left.lastIssuedAt === undefined ? Number.POSITIVE_INFINITY : Date.parse(left.lastIssuedAt);
       const r =
-        right.lastIssuedAt === null ? Number.POSITIVE_INFINITY : Date.parse(right.lastIssuedAt);
+        right.lastIssuedAt === undefined
+          ? Number.POSITIVE_INFINITY
+          : Date.parse(right.lastIssuedAt);
       if (l !== r) return r - l;
       return left.lotNo < right.lotNo ? -1 : left.lotNo > right.lotNo ? 1 : 0;
     });

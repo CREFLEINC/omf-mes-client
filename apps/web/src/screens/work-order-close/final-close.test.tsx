@@ -73,15 +73,27 @@ const materialB = (extra: Partial<WorkOrderFinalClosePreviewMaterial> = {}) =>
     ...extra,
   });
 
+/** 값 없는 칸은 키를 뺀다(서버 관례) — 합성 줄에서 칸을 지울 때 쓴다. */
+const without = <T extends object, K extends keyof T>(value: T, ...keys: K[]): T => {
+  const copy = { ...value };
+  for (const key of keys) delete copy[key];
+  return copy;
+};
+
 const lot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   lotId: 31,
   lotNo: 'SYN-A-LOT1',
   itemId: 1,
+  itemCode: 'SYN-A',
+  itemName: '합성 자재 A',
+  uomId: 920001,
+  uomCode: 'EA',
   issuedQty: 120,
   fieldReturnQty: 0,
   warehouseReturnQty: 0,
   returnedQty: 0,
   scrappedQty: 0,
+  filledQty: 0,
   remainingQty: 120,
   inputState: 'NONE',
   inputRequired: false,
@@ -146,6 +158,8 @@ const record = (extra: Partial<WorkOrderCloseAdjustment> = {}): WorkOrderCloseAd
   workOrderId: 801,
   kind: 'SCRAP',
   itemId: 1,
+  itemCode: 'SYN-A',
+  itemName: '합성 자재 A',
   lotId: 32,
   lotNo: 'SYN-A-LOT2',
   qty: 5,
@@ -217,13 +231,10 @@ describe('소모 대조 — 순수 판정', () => {
   it('US2-1 LOT 표는 나중에 나간 LOT 이 위, 출고 없는 채움 LOT 은 맨 위', () => {
     const rows = [
       ...lotsS2(),
-      lot({
-        lotId: 51,
-        lotNo: 'SYN-A-LOT9',
-        issuedQty: 0,
-        inputState: 'FILLED',
-        lastIssuedAt: null,
-      }),
+      without(
+        lot({ lotId: 51, lotNo: 'SYN-A-LOT9', issuedQty: 0, inputState: 'FILLED' }),
+        'lastIssuedAt',
+      ),
     ];
     expect(lotsOfMaterial(rows, 1).map((row) => row.lotNo)).toEqual([
       'SYN-A-LOT9',
@@ -497,15 +508,19 @@ const makeApi = (): Api => {
           },
           { status: 409 },
         );
-      const created = record({
-        adjustmentId: 7100 + adjustmentPosts.length,
-        kind: body.kind as WorkOrderCloseAdjustment['kind'],
-        lotId: Number(body.lotId),
-        lotNo: body.kind === 'FILL' ? 'SYN-B-LOT9' : 'SYN-A-LOT2',
-        qty: typeof body.qty === 'number' ? body.qty : null,
-        reason: typeof body.reason === 'string' ? body.reason : null,
-        ...(body.kind === 'FILL' ? { stockPosted: body.stockUnconfirmed !== true } : {}),
-      });
+      const created = without(
+        record({
+          adjustmentId: 7100 + adjustmentPosts.length,
+          kind: body.kind as WorkOrderCloseAdjustment['kind'],
+          lotId: Number(body.lotId),
+          lotNo: body.kind === 'FILL' ? 'SYN-B-LOT9' : 'SYN-A-LOT2',
+          ...(typeof body.qty === 'number' ? { qty: body.qty } : {}),
+          ...(typeof body.reason === 'string' ? { reason: body.reason } : {}),
+          ...(body.kind === 'FILL' ? { stockPosted: body.stockUnconfirmed !== true } : {}),
+        }),
+        ...(typeof body.qty === 'number' ? [] : (['qty'] as const)),
+        ...(typeof body.reason === 'string' ? [] : (['reason'] as const)),
+      );
       records = [...records, created];
       return jsonResponse(created, { status: 201 });
     }
@@ -1010,6 +1025,24 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('US3-1 채움 수량은 모자란 양을 넘어도 막지 않는다 — 「모자란 양 n 까지」는 안내만(넘기면 남음으로 대조가 막는다)', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setBalances([{ id: 81, warehouseId: 61, available: 24 }]);
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-B 채움 10' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.fill.title });
+    await user.type(within(dialog).getByRole('textbox', { name: /자재 LOT/ }), 'SYN-B-LOT9');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.fill.lotFind }));
+    await within(dialog).findByText(/쓸 수 있는 양 24 EA/);
+    await user.type(within(dialog).getByRole('textbox', { name: /채움 수량/ }), '12');
+    expect(within(dialog).getByText(f.adjust.fill.qtyHint('10 EA'))).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    await waitFor(() => expect(api.adjustmentPosts).toHaveLength(1));
+    expect(api.adjustmentPosts[0]?.body).toEqual({ kind: 'FILL', lotId: 49, qty: 12 });
+  });
+
   it('US3-1 채움 LOT 번호가 없으면 「그 번호의 LOT 이 없습니다.」, 등록 막힘', async () => {
     const user = userEvent.setup();
     const api = makeApi();
@@ -1081,34 +1114,40 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     const api = makeApi();
     api.setPreview(matchedPreview());
     api.setRecords([
-      record({
-        adjustmentId: 7001,
-        kind: 'FIELD_RETURN',
-        reason: null,
-        qty: 15,
-        terminalKindCode: 'POP',
-        terminalCode: 'SYN-POP-A',
-        workerName: '합성 현장',
-        createdByName: null,
-      }),
+      without(
+        record({
+          adjustmentId: 7001,
+          kind: 'FIELD_RETURN',
+          qty: 15,
+          terminalKindCode: 'POP',
+          terminalCode: 'SYN-POP-A',
+          workerName: '합성 현장',
+        }),
+        'reason',
+        'createdByName',
+      ),
       record({ adjustmentId: 7002 }),
-      record({
-        adjustmentId: 7003,
-        kind: 'FILL',
-        lotNo: 'SYN-B-LOT5',
-        qty: 6,
-        reason: null,
-        stockPosted: true,
-        stockLocationName: '합성 생산창고 A-01',
-      }),
-      record({
-        adjustmentId: 7004,
-        kind: 'FILL',
-        lotNo: 'SYN-B-LOT9',
-        qty: 4,
-        reason: null,
-        stockPosted: false,
-      }),
+      without(
+        record({
+          adjustmentId: 7003,
+          kind: 'FILL',
+          lotNo: 'SYN-B-LOT5',
+          qty: 6,
+          stockPosted: true,
+          stockLocationName: '합성 생산창고 A-01',
+        }),
+        'reason',
+      ),
+      without(
+        record({
+          adjustmentId: 7004,
+          kind: 'FILL',
+          lotNo: 'SYN-B-LOT9',
+          qty: 4,
+          stockPosted: false,
+        }),
+        'reason',
+      ),
       record({
         adjustmentId: 7005,
         lotNo: 'SYN-A-LOT1',

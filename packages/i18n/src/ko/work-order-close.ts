@@ -550,7 +550,6 @@ export const workOrderClose = {
         noBalance: '이 LOT 의 재고가 없습니다. 등록하면 재고 확인을 한 번 더 묻습니다.',
         qty: (uom: string): string => `채움 수량 (${uom})`,
         qtyHint: (qty: string): string => `모자란 양 ${qty} 까지`,
-        over: (qty: string): string => `모자란 양 ${qty} 보다 많이 채울 수 없습니다.`,
       },
       inputConfirm: {
         title: '투입 확인 등록',
