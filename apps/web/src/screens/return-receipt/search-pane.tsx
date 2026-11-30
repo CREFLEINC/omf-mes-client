@@ -59,6 +59,7 @@ export const SearchPane = ({
     <>
       <div className="filter-bar return-receipt-filters">
         <SelectField
+          fitValue
           label={t.fields.customer}
           options={[{ value: '', label: t.all }, ...customers.options]}
           value={draft.customerId}

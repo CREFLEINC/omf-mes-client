@@ -67,6 +67,7 @@ export const PartnerSelect = forwardRef<HTMLButtonElement, PartnerSelectProps>(
       <PagedSelect
         {...rest}
         ref={ref}
+        fitValue
         selectedOption={resolved}
         queryKey={['partner-select', includeInactive, roleTypeCode ?? '']}
         onOptionChange={(option) => setPicked({ value: option.value, label: option.label })}
