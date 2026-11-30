@@ -245,6 +245,17 @@ describe('최종 마감 — 순수 판정', () => {
     expect(lines).toContain('SYN-F는 투입 스캔이 없어 잇지 않습니다.');
   });
 
+  it('T059 이을 LOT 이 하나도 없으면 「LOT 0개」 대신 「이을 자재 LOT 이 없습니다」', () => {
+    const lines = toFinalCloseSummary(
+      previewOf({
+        materials: [material({ itemId: 6, itemCode: 'SYN-F', inputQty: 0, lotCount: 0 })],
+      }),
+    );
+    expect(lines[0]).toMatch(/^생산 LOT .+ 에 이을 자재 LOT 이 없습니다\.$/);
+    expect(lines.join(' ')).not.toContain('0개');
+    expect(lines).toContain('SYN-F는 투입 스캔이 없어 잇지 않습니다.');
+  });
+
   it('US4-2 막힘은 승인 대기 정정 · 열린 세션 두 가지만', () => {
     expect(toFinalCloseBlockers(previewOf())).toEqual([]);
     expect(

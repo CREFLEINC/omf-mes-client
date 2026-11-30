@@ -462,6 +462,9 @@ export const workOrderClose = {
         `${withTo(method)} 반제품 LOT ${String(lotCount)}개를 생산 LOT ${productionLots} 에 잇습니다.`,
       mixedMethod: '정해진 순서',
       noProductionLots: '생산 LOT 이 없어 잇는 자재 LOT 이 없습니다.',
+      /** 생산 LOT 은 있는데 이을 LOT 이 하나도 없을 때(투입 스캔·기록이 모두 없음) — 「LOT 0개를 잇습니다」 대신. */
+      nothingToLink: (productionLots: string): string =>
+        `생산 LOT ${productionLots} 에 이을 자재 LOT 이 없습니다.`,
       noSource: (item: string): string => `${withTopic(item)} 기록이 없어 잇지 않습니다.`,
       noInputScan: (item: string): string => `${withTopic(item)} 투입 스캔이 없어 잇지 않습니다.`,
       previewUnavailable: '미리보기를 불러오지 못해 이을 LOT 수를 보일 수 없습니다.',

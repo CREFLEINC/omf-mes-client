@@ -440,6 +440,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         `${method}, nối ${String(lotCount)} LOT bán thành phẩm với LOT sản xuất ${productionLots}.`,
       mixedMethod: 'Theo thứ tự đã định',
       noProductionLots: 'Không có LOT sản xuất nên không có LOT vật tư nào được nối.',
+      nothingToLink: (productionLots: string): string =>
+        `Không có LOT vật tư nào để nối với LOT sản xuất ${productionLots}.`,
       noSource: (item: string): string => `${item} không có dữ liệu nên không được nối.`,
       noInputScan: (item: string): string => `${item} không có quét nạp nên không được nối.`,
       previewUnavailable: 'Không tải được xem trước nên không hiển thị được số LOT sẽ nối.',

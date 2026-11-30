@@ -167,16 +167,19 @@ export const toFinalCloseSummary = (preview: WorkOrderFinalClosePreview): string
   const source = finalCloseSourceOf(preview.materials);
   const method = source === null ? t.dialog.mixedMethod : t.methods[source];
   const lotCount = preview.materials.reduce((sum, material) => sum + material.lotCount, 0);
+  const productionLots = preview.productionLots.map((lot) => lot.lotNo).join('·'); // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
   const lines =
     preview.productionLots.length === 0
       ? [t.dialog.noProductionLots]
-      : [
-          (source === 'WIP_CHAIN' ? t.dialog.summaryWip : t.dialog.summary)(
-            method,
-            lotCount,
-            preview.productionLots.map((lot) => lot.lotNo).join('·'), // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
-          ),
-        ];
+      : lotCount === 0
+        ? [t.dialog.nothingToLink(productionLots)]
+        : [
+            (source === 'WIP_CHAIN' ? t.dialog.summaryWip : t.dialog.summary)(
+              method,
+              lotCount,
+              productionLots,
+            ),
+          ];
   for (const material of preview.materials) {
     if (material.noSource) lines.push(t.dialog.noSource(material.itemCode));
     else if (isNoInputScan(material)) lines.push(t.dialog.noInputScan(material.itemCode));
