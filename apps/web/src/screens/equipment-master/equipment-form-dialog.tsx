@@ -173,8 +173,13 @@ export const EquipmentFormDialog = ({
         <CodeLockTextField
           lockReason={codeLockReason}
           label={t.fields.equipmentCode}
-          placeholder={t.equipmentForm.codePlaceholder}
-          required
+          /* 등록에서는 비워 두면 서버가 매긴다(서버 #1178) — 필수 표시를 두지 않는다. */
+          placeholder={
+            mode === 'create'
+              ? messages.common.codeAutoPlaceholder
+              : t.equipmentForm.codePlaceholder
+          }
+          required={mode === 'edit'}
           value={values.equipmentCode}
           onChange={(event) => onChange({ equipmentCode: event.target.value })}
           error={fieldErrors.equipmentCode}

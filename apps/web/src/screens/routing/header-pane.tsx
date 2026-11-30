@@ -176,7 +176,12 @@ export const HeaderPane = ({
               </span>
             ) : (
               /* 필수 표시는 디자인 시스템 내장 라벨에 끼울 자리가 없어 라벨을 직접 붙인다(배치 규범 3). */
-              <FieldLabel htmlFor={routingCodeId} label={t.fields.routingCode} required />
+              <FieldLabel
+                htmlFor={routingCodeId}
+                label={t.fields.routingCode}
+                /* 첫 Rev 등록에서는 비워 두면 서버가 매긴다(서버 #1178). */
+                required={mode === 'edit'}
+              />
             )}
             <div className="routing-fact-value">
               {isCodeReadOnly ? (
@@ -195,10 +200,13 @@ export const HeaderPane = ({
                   value={values.routingCode}
                   onChange={(event) => onChange({ routingCode: event.target.value })}
                   error={fieldErrors.routingCode}
-                  aria-required
-                  /* 필수인데 비어 있으면 빨간 테두리(사용자 지시 · #231) — 채우면 사라진다. */
+                  aria-required={mode === 'edit'}
+                  placeholder={mode === 'create' ? messages.common.codeAutoPlaceholder : undefined}
+                  /* 필수인데 비어 있으면 빨간 테두리(사용자 지시 · #231) — 채우면 사라진다. 등록은 비워도 된다. */
                   containerClassName={
-                    values.routingCode.trim() === '' ? 'routing-required-empty' : undefined
+                    mode === 'edit' && values.routingCode.trim() === ''
+                      ? 'routing-required-empty'
+                      : undefined
                   }
                 />
               )}

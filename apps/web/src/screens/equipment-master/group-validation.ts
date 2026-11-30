@@ -42,10 +42,13 @@ export const validateGroup = (
 ): Record<string, string> => {
   const errors: Record<string, string> = {};
 
-  if (values.groupCode === '') {
-    errors.groupCode = t.required;
-  } else if (values.groupCode.trim() === '') {
-    errors.groupCode = t.codeBlank;
+  /* 등록에서 코드를 비우면 서버가 번호를 매긴다(서버 #1178) — 수정에서는 지금처럼 필수다. */
+  if (context.mode === 'edit') {
+    if (values.groupCode === '') {
+      errors.groupCode = t.required;
+    } else if (values.groupCode.trim() === '') {
+      errors.groupCode = t.codeBlank;
+    }
   }
 
   if (values.groupName.trim() === '') {

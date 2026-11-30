@@ -1224,7 +1224,7 @@ export const EquipmentMasterScreen = () => {
   };
 
   const handleSaveEquipment = () => {
-    const errors = validateEquipment(equipmentValues);
+    const errors = validateEquipment(equipmentValues, equipmentDialog?.mode ?? 'edit');
     setEquipmentFieldErrors(errors);
 
     // 화면에서 잡히는 오류는 서버로 보내지 않는다.

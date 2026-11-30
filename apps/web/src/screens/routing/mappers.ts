@@ -55,6 +55,8 @@ export const toRoutingCreate = (
   itemId: number,
 ): RoutingCreate => ({
   ...toRoutingUpdate(values),
+  /* 비우면 칸을 빼고 보낸다 — 서버가 RT-{품목 코드}-01 로 매긴다(서버 #1178). */
+  routingCode: values.routingCode.trim() === '' ? undefined : values.routingCode.trim(),
   itemId,
 });
 

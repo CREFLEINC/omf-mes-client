@@ -43,10 +43,10 @@ describe('validateGroup', () => {
     expect(validateGroup(valid, edit)).toEqual({});
   });
 
-  it('코드·이름·유형이 비면 필수 오류를 낸다', () => {
+  it('수정에서 코드·이름·유형이 비면 필수 오류를 낸다', () => {
     const errors = validateGroup(
       { ...valid, groupCode: '', groupName: '', groupTypeCode: '' },
-      create,
+      edit,
     );
 
     expect(errors.groupCode).toBe(t.required);
@@ -54,9 +54,15 @@ describe('validateGroup', () => {
     expect(errors.groupTypeCode).toBe(t.required);
   });
 
+  /* 등록에서 코드를 비우면 서버가 LINE-0001 모양으로 매긴다(서버 #1178). */
+  it('등록에서는 코드를 비워도 막지 않는다', () => {
+    expect(validateGroup({ ...valid, groupCode: '' }, create).groupCode).toBeUndefined();
+    expect(validateGroup({ ...valid, groupCode: '   ' }, create).groupCode).toBeUndefined();
+  });
+
   /* 공백만 있는 코드는 눈으로 빈 칸과 구분되지 않는데 서버에는 다른 값으로 간다. */
-  it('공백만 있는 코드는 필수와 다른 사유로 막는다', () => {
-    expect(validateGroup({ ...valid, groupCode: '   ' }, create).groupCode).toBe(t.codeBlank);
+  it('수정에서 공백만 있는 코드는 필수와 다른 사유로 막는다', () => {
+    expect(validateGroup({ ...valid, groupCode: '   ' }, edit).groupCode).toBe(t.codeBlank);
   });
 
   it('공백만 있는 이름도 막는다', () => {

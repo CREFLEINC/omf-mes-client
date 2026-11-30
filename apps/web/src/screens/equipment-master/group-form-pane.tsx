@@ -95,8 +95,11 @@ export const GroupFormPane = ({
         <CodeLockTextField
           lockReason={codeLockReason}
           label={t.fields.groupCode}
-          placeholder={t.form.codePlaceholder}
-          required
+          /* 등록에서는 비워 두면 서버가 매긴다(서버 #1178) — 필수 표시를 두지 않는다. */
+          placeholder={
+            mode === 'create' ? messages.common.codeAutoPlaceholder : t.form.codePlaceholder
+          }
+          required={mode === 'edit'}
           value={values.groupCode}
           onChange={(event) => onChange({ groupCode: event.target.value })}
           error={fieldErrors.groupCode}

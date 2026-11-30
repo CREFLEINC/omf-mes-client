@@ -49698,10 +49698,10 @@ export interface components {
        */
       itemId: number;
       /**
-       * @description uq_routing — itemId 내 유일. 공백만 불가
+       * @description uq_routing — itemId 내 유일. 비우거나(칸 없음 · null · 공백만) 보내면 서버가 RT-{품목 코드}-01 모양으로 매긴다(50자를 넘으면 RT-01). 값이 있으면 그대로 쓰고 중복이면 400 UNIQUE_VIOLATION. 근거: 서버 #1178
        * @example STANDARD
        */
-      routingCode: string;
+      routingCode?: string | null;
       /**
        * Format: date
        * @example 2026-08-04
@@ -52796,8 +52796,11 @@ export interface components {
        * @example 1001
        */
       plantId: number;
-      /** @example PRESS-A */
-      groupCode: string;
+      /**
+       * @description 비우거나(칸 없음 · null · 공백만) 보내면 서버가 공장별로 LINE-0001 모양으로 매긴다. 값이 있으면 그대로 쓰고 중복이면 400 UNIQUE_VIOLATION. 생성 응답에 매긴 코드가 담긴다. 근거: 서버 #1178
+       * @example PRESS-A
+       */
+      groupCode?: string | null;
       /** @example 프레스라인 A */
       groupName: string;
       /**
@@ -52883,10 +52886,10 @@ export interface components {
        */
       plantId: number;
       /**
-       * @description uq_equipment(plant_id, equipment_code). 호기를 포함하는 채번 규약으로 흡수한다
+       * @description uq_equipment(plant_id, equipment_code). 비우거나(칸 없음 · null · 공백만) 보내면 서버가 공장별로 EQ-0001 모양으로 매긴다. 값이 있으면 그대로 쓰고 중복이면 400 UNIQUE_VIOLATION. 근거: 서버 #1178
        * @example PRS-01
        */
-      equipmentCode: string;
+      equipmentCode?: string | null;
       /** @example 프레스 1호기 */
       equipmentName: string;
       /**

@@ -53,6 +53,8 @@ export const RoutingActions = ({
   const hasEarlierRevision = routingVersion !== null && routingVersion > 1;
   const saveLabel = mode === 'create' ? t.actions.createRouting : messages.common.save;
 
+  const canSubmit = mode === 'create' || isDirty;
+
   return (
     <div className="form-actions">
       {/*
@@ -94,16 +96,17 @@ export const RoutingActions = ({
        * 지금 할 수 있는 작업만 세운다(사용자 지시 · #231) — 확정 · 폐기 Rev 에는 취소 · 저장 · 확정을 두지 않는다.
        * 작성중은 오른쪽에 취소 · 저장 · 확정. 첫 등록은 아직 확정할 대상이 없어 확정을 두지 않는다.
        */}
+      {/* 첫 등록은 코드를 비워도 서버가 매기므로(서버 #1178) 고친 것이 없어도 등록 · 취소를 누를 수 있다. */}
       {!isLockedByState && (
         <>
-          <Button variant="outlined" disabled={!isDirty} onClick={onCancel}>
+          <Button variant="outlined" disabled={!canSubmit} onClick={onCancel}>
             {messages.common.cancel}
           </Button>
 
           {saveBlockedReason !== null && isDirty ? (
             <DisabledAction label={saveLabel} reason={saveBlockedReason} quiet />
           ) : (
-            <Button disabled={!isDirty || isSaving} loading={isSaving} onClick={onSave}>
+            <Button disabled={!canSubmit || isSaving} loading={isSaving} onClick={onSave}>
               {saveLabel}
             </Button>
           )}
