@@ -167,7 +167,9 @@ describe('ErpSalesOrderScreen', () => {
       requests.some((r) => new URL(r.url).pathname.startsWith('/logistics/sales-orders/')),
     ).toBe(false);
     const listPane = screen.getByRole('region', { name: t.panes.list });
-    expect(await within(listPane).findByText('SYN-CUS · 합성 고객')).toBeInTheDocument();
+    /* 고객사 코드와 이름은 열을 나눠 보인다(C-10). */
+    expect(await within(listPane).findByText('SYN-CUS')).toBeInTheDocument();
+    expect(within(listPane).getByText('합성 고객')).toBeInTheDocument();
     /* ERP 원번호·납품처는 수주번호·고객사와 겹쳐 보이지 않는다. */
     expect(within(listPane).queryByText('SYN-ERP-SO-801')).not.toBeInTheDocument();
     expect(within(listPane).queryByText('SYN-SHIP · 합성 납품처')).not.toBeInTheDocument();

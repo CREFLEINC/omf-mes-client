@@ -22,26 +22,38 @@ const t = messages.erpPurchaseOrder;
 export interface NameLookup {
   options: SelectOption[];
   nameOf: (id: number | null | undefined) => string;
+  /** 코드와 이름을 열로 나눠 보일 때(C-10) — 코드만 · 이름만. 코드가 따로 없는 값은 `nameOf` 와 같다 */
+  codeOf: (id: number | null | undefined) => string;
+  plainNameOf: (id: number | null | undefined) => string;
   isLoading: boolean;
 }
+
+/** 거래처처럼 코드와 이름이 따로 있는 값 — 열을 나눠 보일 재료를 함께 든다. */
+type CodedOption = SelectOption & { code?: string; name?: string };
 
 const EMPTY_OPTIONS: SelectOption[] = [];
 
 const toLookup = (
-  options: SelectOption[] | undefined,
+  options: CodedOption[] | undefined,
   isLoading: boolean,
   isError: boolean,
 ): NameLookup => {
-  const names = new Map((options ?? EMPTY_OPTIONS).map((option) => [option.value, option.label]));
-  return {
-    options: options ?? EMPTY_OPTIONS,
-    isLoading,
-    nameOf: (id) => {
+  const byId = new Map((options ?? EMPTY_OPTIONS).map((option) => [option.value, option]));
+  const pick =
+    (part: (option: CodedOption) => string) =>
+    (id: number | null | undefined): string => {
       if (isError) return t.values.failedName;
       if (isLoading) return t.values.loadingName;
       if (id === null || id === undefined) return t.values.missing;
-      return names.get(String(id)) ?? t.values.unknown;
-    },
+      const found = byId.get(String(id));
+      return found === undefined ? t.values.unknown : part(found);
+    };
+  return {
+    options: options ?? EMPTY_OPTIONS,
+    isLoading,
+    nameOf: pick((option) => option.label),
+    codeOf: pick((option) => option.code ?? option.label),
+    plainNameOf: pick((option) => option.name ?? option.label),
   };
 };
 
@@ -70,6 +82,8 @@ export const useSupplierLookup = (): NameLookup => {
       return data.items.map((item) => ({
         value: String(item.partnerId),
         label: `${item.partnerCode} · ${item.partnerName}`,
+        code: item.partnerCode,
+        name: item.partnerName,
       }));
     },
   });
