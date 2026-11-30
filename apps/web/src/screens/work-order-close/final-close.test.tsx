@@ -331,10 +331,31 @@ describe('소모 대조 — 순수 판정', () => {
     ]);
   });
 
-  it('US6-9 확인 대화 요약 — 출고 순서로 남은 양 있는 자재 LOT 수를 잇고, 반제품 품목은 따로 말한다', () => {
+  it('US6-9 확인 대화 요약 — 대조표 LOT 줄 수(채움 LOT 포함)를 잇고, 반제품 품목은 따로 말한다', () => {
     expect(toFinalCloseSummary(matchedPreview())).toEqual([
       '출고 순서로 자재 LOT 4개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.',
     ]);
+    /* 020 검증 O2 — 출고 없는 채움 LOT(남은 양 0)도 LOT 표의 한 줄이라 센다. */
+    const filled = matchedPreview();
+    expect(
+      toFinalCloseSummary({
+        ...filled,
+        lots: [
+          ...filled.lots,
+          without(
+            lot({
+              lotId: 43,
+              lotNo: 'SYN-B-LOT9',
+              itemId: 2,
+              issuedQty: 0,
+              filledQty: 10,
+              remainingQty: 0,
+            }),
+            'lastIssuedAt',
+          ),
+        ],
+      }),
+    ).toEqual(['출고 순서로 자재 LOT 5개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.']);
     const lines = toFinalCloseSummary(
       previewOf({
         materials: [material({ itemId: 9, itemCode: 'SYN-S', judgement: 'NOT_RECONCILED' })],
@@ -815,6 +836,7 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
   it('017-US4-1 마감 전 상세 「마감하고 최종 마감」 — 대화 첫 줄 「마감도 함께 합니다.」, :finalize 하나', async () => {
     const user = userEvent.setup();
     const api = makeApi();
+    api.setPreview({ ...matchedPreview(), closed: false });
     render(api);
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     expect(await screen.findByText(f.closeAndFinalizeNote)).toBeVisible();
@@ -842,6 +864,23 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
 });
 
 describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
+  it('FR-004 진행 W/O 「마감하고 최종 마감」도 대조가 막히면 대조표·막힘 줄을 보이고 그 단추만 끈다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview({ ...previewOf(), closed: false });
+    render(api);
+    await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
+    expect(await screen.findByText(f.closeAndFinalizeBlocked)).toBeVisible();
+    expect(screen.getByText('남음 20')).toBeVisible();
+    expect(screen.getByText(f.reconcileBlockers.mismatchTitle)).toBeVisible();
+    const both = screen.getByRole('button', { name: f.closeAndFinalize });
+    expect(both).toBeDisabled();
+    /* 작업지시 마감은 대조와 상관없다. */
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: t.confirm.confirm })).toBeEnabled(),
+    );
+  });
+
   it('US1-2 US1-3 US2-1 대조표 8칸 · 차이 칩 · 남는 품목은 펼쳐 LOT 표(나중 LOT 위) · 막힘 배너 · 단추 막힘', async () => {
     const user = userEvent.setup();
     const api = makeApi();

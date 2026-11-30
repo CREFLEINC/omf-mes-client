@@ -71,9 +71,10 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     actions: { select: (workOrderNo: string) => `Chọn ${workOrderNo}` },
     finalizeChips: { finalized: 'Đã chốt cuối', notFinalized: 'Chưa chốt cuối' },
+    /* Ngắn hơn 「Chưa chốt cuối」 — cột trạng thái của danh sách hẹp (1440) không bị cuộn ngang che chip. */
     consumptionChips: {
-      CONSUMPTION_MISMATCH: 'Tiêu hao không khớp',
-      INPUT_UNCONFIRMED: 'Chưa xác nhận nạp liệu',
+      CONSUMPTION_MISMATCH: 'Lệch tiêu hao',
+      INPUT_UNCONFIRMED: 'Chưa xác nhận nạp',
     },
     values: { missingItem: 'Không có tên hiển thị mặt hàng', unknown: '—' },
     loading: 'Đang tải danh sách lệnh sản xuất ứng viên đóng.',
@@ -355,6 +356,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
    * Chốt cuối (tính năng 017 · 020). ⚠ 「최종 마감」 = `chốt cuối`, 「마감」 = `đóng` — hai việc khác nhau, không gộp.
    * 020: 「기대 소모」 = `tiêu hao dự kiến`, 「실제 소모」 = `tiêu hao thực tế`, 「현장 반납」 = `trả tại xưởng`,
    * 「사용 후 폐기」 = `hủy sau sử dụng`, 「채움」 = `bổ sung`, 「투입 확인」 = `xác nhận nạp liệu`.
+   * ⚠ `hủy` 는 폐기에만 쓴다(재고 폐기 `disposal-issue`·처분 `disposition-decision` 과 같다). 기록 취소는 `hủy bỏ`
+   * (처분 판정의 취소와 같다), 폐기 칸이 있는 대화의 닫기 단추는 `Quay lại`(입하 차이·단말 등록 대화와 같다).
    */
   finalClose: {
     pane: 'Chốt cuối',
@@ -487,7 +490,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       remark: 'Ghi chú',
       reason: 'Lý do',
       submit: 'Đăng ký',
-      cancel: 'Hủy',
+      cancel: 'Quay lại',
       materialValue: (code: string, name: string): string => `${code} ${name}`,
       qtyRequired: 'Hãy nhập số lượng lớn hơn 0.',
       reasonRequired: 'Hãy nhập lý do',
@@ -544,7 +547,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
           `${lot} có thể dùng ${available}, bổ sung ${qty}. Khi đăng ký, tồn kho không bị trừ (kể cả phần đang có) và chỉ lưu với trạng thái 「Chưa xác nhận tồn kho」.`,
         detailUnknown: (lot: string, qty: string): string =>
           `${lot} bổ sung ${qty}. Khi đăng ký, tồn kho không bị trừ (kể cả phần đang có) và chỉ lưu với trạng thái 「Chưa xác nhận tồn kho」.`,
-        cancel: 'Hủy',
+        cancel: 'Quay lại',
         confirm: 'Đăng ký',
       },
       cancelRecord: {
@@ -593,6 +596,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     success: (workOrderNo: string): string => `Đã chốt cuối ${workOrderNo}.`,
     closeAndFinalize: 'Đóng và chốt cuối',
+    closeAndFinalizeBlocked:
+      'Đối chiếu không khớp nên không thể 「Đóng và chốt cuối」. Vẫn đóng lệnh sản xuất được; sau khi đóng, hãy điều chỉnh ở phần chốt cuối.',
     closeAndFinalizeNote: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa.',
     errors: {
       ALREADY_FINALIZED: 'Lệnh sản xuất này đã được chốt cuối.',

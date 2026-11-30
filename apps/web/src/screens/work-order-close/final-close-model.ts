@@ -204,12 +204,18 @@ export const notTargetTextOf = (preview: WorkOrderFinalClosePreview): string | n
 
 /**
  * 확인 대화 요약 줄 — 「{방식}으로 자재 LOT n개를 생산 LOT … 에 잇습니다.」 + 앞 공정 반제품 품목. 자재는 출고 순서로
- * 잇는다(연동 W/O 는 백플러시 투입 그대로 — 결정 1). LOT 수 = 남은 양이 있는 자재 LOT(모두 반납·폐기한 LOT 은 잇지
- * 않는다).
+ * 잇는다(연동 W/O 는 백플러시 투입 그대로 — 결정 1). LOT 수 = 대조표 LOT 표의 줄 수(대조하는 품목의 LOT 전부 — 출고
+ * 없는 채움 LOT 포함, 반제품 품목 줄은 LOT 표가 없어 뺀다). 남은 양으로 거르면 채움 LOT 이 빠져 실제 계보 줄 수와
+ * 어긋난다(020 검증 O2).
  */
 export const toFinalCloseSummary = (preview: WorkOrderFinalClosePreview): string[] => {
   const method = preview.trackingSystem ? t.methods.INPUT : t.methods.ISSUE;
-  const lotCount = preview.lots.filter((lot) => lot.remainingQty > 0).length;
+  const tableItemIds = new Set(
+    preview.materials
+      .filter((material) => material.judgement !== 'NOT_RECONCILED')
+      .map((material) => material.itemId),
+  );
+  const lotCount = preview.lots.filter((lot) => tableItemIds.has(lot.itemId)).length;
   const productionLots = preview.productionLots.map((lot) => lot.lotNo).join('·'); // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
   const lines =
     preview.productionLots.length === 0

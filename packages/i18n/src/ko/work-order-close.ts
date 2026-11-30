@@ -612,6 +612,8 @@ export const workOrderClose = {
     },
     success: (workOrderNo: string): string => `${withObject(workOrderNo)} 최종 마감했습니다.`,
     closeAndFinalize: '마감하고 최종 마감',
+    closeAndFinalizeBlocked:
+      '대조가 맞지 않아 「마감하고 최종 마감」은 할 수 없습니다. 작업지시 마감은 할 수 있고, 마감한 뒤 최종 마감 구역에서 맞추세요.',
     closeAndFinalizeNote: '최종 마감하면 이 작업지시를 더 고칠 수 없습니다.',
     /** 서버가 문구를 주지 않았을 때만 쓴다 — 있으면 서버 문구를 그대로 보인다. */
     errors: {
