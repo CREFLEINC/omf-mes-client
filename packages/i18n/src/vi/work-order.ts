@@ -190,7 +190,7 @@ export const workOrder: Translated<typeof ko.workOrder> = {
       pick: 'Chọn',
     },
     materialInfo:
-      'Khi chọn dây chuyền, hệ thống điền vị trí mặc định của dây chuyền đó. Vị trí mặc định của dây chuyền được đặt ở danh mục thiết bị · nhóm thiết bị.',
+      'Khi chọn dây chuyền, hệ thống điền vị trí mặc định của dây chuyền đó. Vị trí mặc định của dây chuyền được đặt ở Quản lý dây chuyền sản xuất.',
     empty: {
       notSelectedTitle: 'Hãy chọn lệnh sản xuất để phân bổ nguồn lực.',
       notSelectedDescription:

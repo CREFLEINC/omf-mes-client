@@ -131,7 +131,7 @@ export const workCalendar = {
     loading: '적용 대상을 불러오는 중',
     pickCalendar: '왼쪽에서 캘린더를 고르면 그 캘린더를 따르는 대상이 여기 보입니다.',
     emptyTitle: '이 캘린더를 따르는 대상이 없습니다',
-    emptyDescription: '공장이나 설비 그룹을 지정하면 여기에 나타납니다.',
+    emptyDescription: '공장이나 생산라인을 지정하면 여기에 나타납니다.',
     loadFailed: '적용 대상을 불러오지 못했습니다.',
     add: '대상 지정',
     addTitle: '적용 대상 지정',
@@ -141,7 +141,7 @@ export const workCalendar = {
     /** ⭐ 계약이 대응을 못박았다 — 화면의 말은 설비 그룹이지만 대상 목록은 생산라인이다. */
     types: {
       plant: '공장',
-      equipmentGroup: '설비 그룹',
+      equipmentGroup: '생산라인',
     },
     release: '해제',
     releaseLabel: (name: string): string => `${name} 지정 해제`,
@@ -185,7 +185,7 @@ export const workCalendar = {
     /** ⛔ 이 칸의 값은 설비가 아니라 «층의 대상»이다 — 설비 그룹이거나 공장이다. */
     stepTarget: '대상',
     levels: {
-      equipmentGroup: '설비 그룹',
+      equipmentGroup: '생산라인',
       plant: '공장',
     },
     hasApplication: '여기서 정해짐',

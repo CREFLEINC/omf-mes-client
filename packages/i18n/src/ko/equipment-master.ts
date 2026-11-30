@@ -1,14 +1,14 @@
 /**
- * W-05-12 설비·설비그룹 마스터.
+ * W-05-12 생산라인 관리(옛 이름 「설비·설비그룹 마스터」).
  *
- * ⭐ **화면은 「설비 그룹」이라고 부른다.** 계약의 설비 응답이 소속 그룹을 `productionLineId`
- * 라는 이름으로 내리지만 그것은 저장처의 이름이고, 사용자가 쓰는 말이 아니다. 필드 이름과
- * 화면 용어가 어긋나는 자리는 `mappers.ts` 한 곳으로 모은다.
+ * ⭐ **화면은 「라인」이라고 부른다**(사용자 결정 2026-11-30). 계약의 「설비 그룹」(`EquipmentGroup`)은 생산라인 표와
+ * 같은 자료이고(`groupTypeCode` = `ProductionLine.lineTypeCode`), 설비 응답도 소속을 `productionLineId` 로 내린다.
+ * 작업계획 · W/O 진행현황 · 4M 배정이 고르는 「라인」이 이 화면에서 만든 것이다. 코드의 `group` 이름은 계약을 따라 그대로 둔다.
  */
 export const equipmentMaster = {
-  title: '설비·설비그룹 마스터',
+  title: '생산라인 관리',
   actions: {
-    addGroup: '그룹 추가',
+    addGroup: '생산라인 추가',
     addEquipment: '설비 추가',
     disposeEquipment: '폐기 처리',
     keepEditing: '계속 편집',
@@ -18,10 +18,10 @@ export const equipmentMaster = {
   },
   actionReasons: {
     plantFixedAfterCreate:
-      '등록 후에는 공장을 바꿀 수 없습니다. 다른 공장이면 그룹을 새로 등록하세요.',
+      '등록 후에는 공장을 바꿀 수 없습니다. 다른 공장이면 생산라인을 새로 등록하세요.',
     /** 상위 그룹 선택지에서 자기 자신과 하위를 뺀 이유. 고를 수 없는 값이 있다는 사실을 밝힌다. */
     parentExcludesSelfAndDescendants:
-      '자기 자신과 하위 그룹은 상위로 고를 수 없습니다. 순환이 생깁니다.',
+      '자기 자신과 하위 생산라인은 상위로 고를 수 없습니다. 순환이 생깁니다.',
     /**
      * 사용 중지는 상세를 다시 불러오므로, 저장하지 않은 입력이 있으면 그것이 말없이 사라진다.
      * 막지 않고 사유를 밝힌다 — 무엇이 막혔는지와 어떻게 풀 수 있는지를 함께 담는다.
@@ -48,13 +48,13 @@ export const equipmentMaster = {
      * 열어 두면 사용자가 고친 값이 저장 시점에야 거부되고, 그 사유는 여기서 말할 수 없다.
      */
     codeLockUnknown: '설비 정보를 아직 불러오지 못해 코드를 바꿀 수 없습니다.',
-    equipmentPlantFixed: '설비의 공장은 소속 그룹의 공장을 따릅니다.',
+    equipmentPlantFixed: '설비의 공장은 소속 생산라인의 공장을 따릅니다.',
     deactivateNeedsCleanForm:
       '사용 중지는 저장하지 않은 변경이 있으면 쓸 수 없습니다. 먼저 저장하거나 취소하세요.',
   },
   loading: {
-    groups: '설비 그룹을 불러오는 중',
-    groupDetail: '설비 그룹 정보를 불러오는 중',
+    groups: '생산라인을 불러오는 중',
+    groupDetail: '생산라인 정보를 불러오는 중',
     equipments: '설비 목록을 불러오는 중',
   },
   /** 서버가 목록을 잘라 내려보냈을 때. 잘림을 감추지 않고 조건을 좁힐 방법을 함께 알린다. */
@@ -65,13 +65,13 @@ export const equipmentMaster = {
   optionsTruncated: '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
   optionsLoadFailed: '선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.',
   empty: {
-    groupNoneTitle: '아직 등록된 설비 그룹이 없습니다',
-    groupNoneDescription: '설비 그룹을 먼저 등록해야 설비를 그 아래에 둘 수 있습니다.',
+    groupNoneTitle: '아직 등록된 생산라인이 없습니다',
+    groupNoneDescription: '생산라인을 먼저 등록해야 설비를 그 아래에 둘 수 있습니다.',
     groupNoMatchTitle: '조건에 맞는 결과가 없습니다',
     groupNoMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
-    groupNotSelected: '좌측에서 설비 그룹을 먼저 고르세요',
-    equipmentNoneTitle: '이 그룹에 등록된 설비가 없습니다',
-    equipmentNoneDescription: '설비를 등록하면 이 그룹 아래에 나타납니다.',
+    groupNotSelected: '좌측에서 생산라인을 먼저 고르세요',
+    equipmentNoneTitle: '이 생산라인에 등록된 설비가 없습니다',
+    equipmentNoneDescription: '설비를 등록하면 이 생산라인 아래에 나타납니다.',
     equipmentNoMatchTitle: '조건에 맞는 설비가 없습니다',
     equipmentNoMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
   },
@@ -80,14 +80,14 @@ export const equipmentMaster = {
    * 뒤의 안쪽 탭이 아니라 여기서 갈린다.
    */
   views: {
-    assets: '설비·설비그룹',
+    assets: '생산라인/설비',
   },
   panes: {
-    groupList: '설비 그룹 목록',
-    groupDetail: '설비 그룹 상세',
+    groupList: '생산라인 목록',
+    groupDetail: '생산라인 상세',
   },
   tabs: {
-    group: '그룹 정보',
+    group: '생산라인 정보',
     equipment: '설비',
     /** ⭐ **부여지 마스터가 아니다** — 마스터는 화면 수준 탭이 따로 갖는다(§5-1-1). */
     inspection: '점검 항목 부여',
@@ -113,33 +113,33 @@ export const equipmentMaster = {
     lockedReason: '폐기한 설비는 수정할 수 없습니다.',
   },
   deactivate: {
-    title: '설비 그룹 사용 중지',
+    title: '생산라인 사용 중지',
     equipmentTitle: '설비 사용 중지',
     caption: '사용 중지 대상',
-    question: '이 설비 그룹의 사용을 중지하시겠습니까?',
+    question: '이 생산라인의 사용을 중지하시겠습니까?',
     equipmentQuestion: '이 설비의 사용을 중지하시겠습니까?',
     /** 설비를 중지해도 그 설비가 남긴 기록은 그대로다 — 감추는 것과 지우는 것은 다르다. */
     equipmentImpact: '이 설비가 남긴 기록은 그대로 남고, 새로 고를 때만 목록에서 빠집니다.',
-    membersNone: '이 그룹에 소속된 설비가 없습니다.',
+    membersNone: '이 생산라인에 소속된 설비가 없습니다.',
     /** 소속 설비는 그대로 남는다 — 그룹이 목록에서 빠질 뿐이다. */
     members: (count: number): string =>
-      `이 그룹에 설비 ${count}대가 소속돼 있습니다. 소속은 그대로 남고, 새로 고를 때만 이 그룹이 목록에서 빠집니다.`,
+      `이 생산라인에 설비 ${count}대가 소속돼 있습니다. 소속은 그대로 남고, 새로 고를 때만 이 생산라인이 목록에서 빠집니다.`,
     notReversibleHere: '삭제되지는 않습니다. 다시 켜려면 담당자에게 요청하세요.',
     confirm: '사용 중지',
   },
   form: {
-    createTitle: '설비 그룹 등록',
-    editTitle: '설비 그룹 정보',
+    createTitle: '생산라인 등록',
+    editTitle: '생산라인 정보',
     parentNone: '없음 (최상위)',
     locationNone: '지정 없음',
     departmentNone: '지정 없음',
     plantPlaceholder: '공장을 선택하세요',
-    codePlaceholder: '그룹코드를 입력하세요',
-    namePlaceholder: '그룹명을 입력하세요',
-    typePlaceholder: '그룹유형을 선택하세요',
+    codePlaceholder: '생산라인 코드를 입력하세요',
+    namePlaceholder: '생산라인 이름을 입력하세요',
+    typePlaceholder: '선택하세요',
     /** 알림 대상 판정 근거 — 상위 그룹에서 이어받지 않는다는 것을 함께 밝힌다(001 W-05-12). */
     departmentHelp:
-      '이 라인의 W/O와 설비에서 생기는 알림이 이 부서의 알림 설정으로 갑니다. 상위 그룹의 부서는 이어받지 않습니다.',
+      '이 생산라인의 W/O와 설비에서 생기는 알림이 이 부서의 알림 설정으로 갑니다. 상위 생산라인의 부서는 이어받지 않습니다.',
   },
   equipmentForm: {
     createTitle: '설비 등록',
@@ -157,8 +157,8 @@ export const equipmentMaster = {
      * 상위 그룹을 거슬러 올라가 자기 자신에 닿는 지정. 데이터베이스는 직계 자기참조만 막으므로
      * 화면이 나머지를 진다 — 막지 않으면 계층이 끊긴 채 저장되고 아무도 그것을 되돌리지 못한다.
      */
-    parentCycle: '이 그룹을 상위로 지정하면 순환이 생깁니다. 다른 그룹을 고르세요.',
-    equipmentGroupRequired: '설비를 등록할 그룹을 좌측에서 먼저 고르세요.',
+    parentCycle: '이 생산라인을 상위로 지정하면 순환이 생깁니다. 다른 생산라인을 고르세요.',
+    equipmentGroupRequired: '설비를 등록할 생산라인을 좌측에서 먼저 고르세요.',
   },
   equipmentFilters: {
     searchLabel: '설비 검색',
@@ -172,8 +172,8 @@ export const equipmentMaster = {
     chipRemoveIncludeInactive: '미사용 포함 조건 제거',
   },
   filters: {
-    searchLabel: '설비 그룹 검색',
-    searchPlaceholder: '그룹코드 또는 그룹명',
+    searchLabel: '생산라인 검색',
+    searchPlaceholder: '코드 또는 이름',
     plantAll: '전체 공장',
   },
   fields: {
@@ -193,10 +193,10 @@ export const equipmentMaster = {
     equipmentType: '설비유형',
     status: '운용상태',
     calibrationRequired: '검교정 대상',
-    groupCode: '그룹코드',
-    groupName: '그룹명',
-    groupType: '그룹유형',
-    parentGroup: '상위그룹',
+    groupCode: '생산라인 코드',
+    groupName: '생산라인 이름',
+    groupType: '생산라인 유형',
+    parentGroup: '상위 생산라인',
     defaultFgLocation: '기본 완제품 위치',
     defaultScrapLocation: '기본 스크랩 위치',
     department: '담당 부서',
@@ -207,7 +207,7 @@ export const equipmentMaster = {
    * 「라인과 작업구역을 가른다」라 그 낱말을 그대로 쓴다 — 화면이 이름을 지어내지 않는다.
    */
   groupTypes: {
-    LINE: '라인',
+    LINE: '생산라인',
     WORK_AREA: '작업구역',
   },
   values: {
@@ -229,11 +229,11 @@ export const equipmentMaster = {
     /** 주기 한 줄 — 간격과 단위를 함께 읽는다. 「12 개월」처럼 보인다. */
     calibrationCycle: (interval: number, unitLabel: string): string => `${interval} ${unitLabel}`,
     /** 소속 그룹이 없을 때. 빈칸으로 두지 않는다 — 비어 있음이 보여야 채운다(G-9). */
-    noGroupAssigned: '소속 그룹 없음',
+    noGroupAssigned: '소속 생산라인 없음',
   },
   groupTable: {
-    expand: '하위 그룹 펼치기',
-    collapse: '하위 그룹 접기',
+    expand: '하위 생산라인 펼치기',
+    collapse: '하위 생산라인 접기',
   },
   /**
    * 점검 항목 — **마스터와 부여는 다른 것이다**(공유계약 B-6).
@@ -245,10 +245,10 @@ export const equipmentMaster = {
     paneTitle: '점검 항목',
     /** ⭐ 무엇을 뜻하는 목록인지 먼저 말한다 — 「항목 3개」만으로는 무엇을 도는지 모른다. */
     description:
-      '이 그룹에 속한 설비가 도는 점검 항목입니다. 설비에 따로 부여하면 그쪽이 이깁니다.',
+      '이 생산라인에 속한 설비가 도는 점검 항목입니다. 설비에 따로 부여하면 그쪽이 이깁니다.',
     loading: '점검 항목을 불러오는 중',
     emptyTitle: '부여된 점검 항목이 없습니다',
-    emptyDescription: '점검 항목을 부여하면 이 그룹의 설비가 그 항목을 돕니다.',
+    emptyDescription: '점검 항목을 부여하면 이 생산라인의 설비가 그 항목을 돕니다.',
     editAction: '점검 항목 부여',
     dialogTitle: '점검 항목 부여',
     /** 부여 창 머리의 대상 상자 제목 — 아래에 이름 · 코드가 선다(#360). */
@@ -291,7 +291,7 @@ export const equipmentMaster = {
       intervalPositive: '주기 간격은 1 이상의 정수여야 합니다.',
     },
     /** 창을 열기 전에는 그룹을 골라야 한다 — 감추지 않고 사유를 말한다(G-2). */
-    needsGroupReason: '그룹을 고르면 점검 항목을 부여할 수 있습니다.',
+    needsGroupReason: '생산라인을 고르면 점검 항목을 부여할 수 있습니다.',
     /**
      * 「이 설비가 무엇을 도는가」의 **근거**.
      *
@@ -301,10 +301,10 @@ export const equipmentMaster = {
     resolution: {
       label: '적용 근거',
       equipment: '이 설비에 직접 부여한 항목입니다.',
-      group: (groupLabel: string): string => `소속 그룹 ${groupLabel} 의 항목이 적용됩니다.`,
+      group: (groupLabel: string): string => `소속 생산라인 ${groupLabel} 의 항목이 적용됩니다.`,
       /** ⚠ 층은 아는 사실이고 이름은 모르는 사실이다 — 지어내지 않는다(G-9). */
-      groupUnknown: '소속 그룹의 항목이 적용됩니다.',
-      none: '이 설비는 점검 대상이 아닙니다. 설비나 소속 그룹에 부여된 항목이 없습니다.',
+      groupUnknown: '소속 생산라인의 항목이 적용됩니다.',
+      none: '이 설비는 점검 대상이 아닙니다. 설비나 소속 생산라인에 부여된 항목이 없습니다.',
     },
     equipmentPaneTitle: '점검 항목',
     equipmentDescription: '이 설비가 도는 점검 항목입니다.',
@@ -317,7 +317,7 @@ export const equipmentMaster = {
      * 올라가 소속 그룹의 것이 적용된다 — 「점검을 끈다」로 오해하면 안 된다.
      */
     equipmentDialogLead:
-      '이 설비에 부여한 것이 소속 그룹의 것을 이깁니다. 모두 지우면 다시 소속 그룹의 항목이 적용됩니다.',
+      '이 설비에 부여한 것이 소속 생산라인의 것을 이깁니다. 모두 지우면 다시 소속 생산라인의 항목이 적용됩니다.',
   },
   /**
    * 점검 항목 **마스터** — 부여와 다른 것이다(공유계약 B-6).
@@ -331,7 +331,7 @@ export const equipmentMaster = {
     paneTitle: '점검 항목 마스터',
     loading: '점검 항목을 불러오는 중',
     emptyTitle: '등록된 점검 항목이 없습니다',
-    emptyDescription: '점검 항목을 만들면 설비·설비 그룹에 부여할 수 있습니다.',
+    emptyDescription: '점검 항목을 만들면 설비/생산라인에 부여할 수 있습니다.',
     noMatchTitle: '조건에 맞는 점검 항목이 없습니다',
     noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 보세요.',
     addAction: '점검 항목 추가',
@@ -377,7 +377,7 @@ export const equipmentMaster = {
     assignmentCount: (count: number): string =>
       count === 0
         ? '아직 어디에도 부여되지 않았습니다.'
-        : `설비·설비 그룹 ${count}곳에 부여돼 있습니다.`,
+        : `설비/생산라인 ${count}곳에 부여돼 있습니다.`,
     /** ⛔ 물리 삭제가 없다(B-4) — 사용 여부로 끈다. */
     inactiveNote: '사용을 끄면 새로 부여할 수 없습니다. 이미 부여된 곳은 그대로 남습니다.',
     validation: {

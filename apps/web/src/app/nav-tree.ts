@@ -603,31 +603,20 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         ],
       },
       /*
-       * 설비 — 설비를 세우고(마스터) 그 설비가 언제 돌고(작업 캘린더) 무엇을 보내오는지(수집
-       * 채널)를 정한다. 셋 다 **설비에 붙는 설정**이라 한 묶음이다.
+       * 생산라인 관리(W-05-12) — 라인(작업구역)을 세우고 그 아래 설비를 둔다. 서버의 「설비 그룹」은 생산라인 표와 같은
+       * 자료라(`EquipmentGroup.groupTypeCode` = `ProductionLine.lineTypeCode`) 화면도 「라인」이라 부른다(사용자 결정
+       * 2026-11-30, 옛 이름 「설비」). 탭 막대 없이 한 화면이다.
+       *
+       * 옛 형제 탭 둘은 이 자리를 떠났다(사용자 결정 2026-11-30):
+       * - 작업 캘린더 설정 — 공장 · 라인의 일정이라 아래 「교대 관리」 앞으로 옮겼다.
+       * - 수집 채널 매핑 관리(W-05-07) — **메뉴에서 감춘다.** 설비 자동 수집이 돌기 전에는 연결할 신호가 없고, 다른 화면이
+       *   쓰지 않는다. 주소 · 화면은 남긴다(`/equipment/collection-channels`). 다시 세우면 자리는 이 줄의 탭이다.
        */
       {
         to: '/equipment/master',
         icon: 'precision_manufacturing',
-        label: '설비',
-        labelVi: 'Thiết bị',
-        tabs: [
-          {
-            to: '/equipment/master',
-            label: '설비·설비그룹 마스터',
-            labelVi: 'Dữ liệu gốc thiết bị · nhóm thiết bị',
-          },
-          {
-            to: '/equipment/work-calendar',
-            label: '작업 캘린더 설정',
-            labelVi: 'Thiết lập lịch làm việc',
-          },
-          {
-            to: '/equipment/collection-channels',
-            label: '수집 채널 매핑 관리',
-            labelVi: 'Quản lý ánh xạ kênh thu thập',
-          },
-        ],
+        label: '생산라인 관리',
+        labelVi: 'Quản lý dây chuyền sản xuất',
       },
       /* ⭐ 툴·금형 — 캐비티 수는 툴 마스터가, 환산 비율은 타발수 환산이 갖는 **한 계산의 두 입력**이다. */
       {
@@ -673,6 +662,16 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             labelVi: 'Sơ đồ bố trí kho',
           },
         ],
+      },
+      /*
+       * W-05-09 작업 캘린더 설정 — 날짜별 휴무 · 근무를 공장이나 라인에 적용한다(작업계획 자동 분배의 근무일 판정이 쓴다).
+       * 설비가 아니라 공장 · 라인의 일정이라 「생산라인 관리」 탭에서 교대 관리 앞으로 옮겼다(사용자 결정 2026-11-30).
+       */
+      {
+        to: '/equipment/work-calendar',
+        icon: 'calendar_month',
+        label: '작업 캘린더 설정',
+        labelVi: 'Thiết lập lịch làm việc',
       },
       /* W-06-26 교대 관리(omf-all-around#318) — 공장별 주간·야간 교대 시간. 생산계획·작업 시간 판정이 쓰는 기준이다. */
       {
