@@ -21,7 +21,7 @@ import {
 import { TraceSummaryCard } from '../../patterns/trace-tree/summary-card';
 import { TraceWorkspace, type TraceDetailContext } from '../../patterns/trace-tree/trace-workspace';
 import type { ForwardEndRow, ForwardTree } from '../../patterns/trace-tree/types';
-import { WIP_LOT_TYPE } from '../../patterns/trace-tree/graph-rows';
+import { hasNotFinalized, WIP_LOT_TYPE } from '../../patterns/trace-tree/graph-rows';
 
 const t = messages.traceTree;
 
@@ -228,6 +228,7 @@ const EndRows = ({ tree, names, activeEnd, onLocate, partial }: TraceDetailConte
       onLocate={(row) => onLocate(String(row.lot.lotId), `L:${String(row.lot.lotId)}`)}
       emptyTitle={t.material.endEmpty}
       note={t.material.endNote}
+      blockedNote={hasNotFinalized(tree) ? t.end.notFinalizedForward : null}
       partial={partial}
       widthKey="omf-mes:material-trace:end"
     />

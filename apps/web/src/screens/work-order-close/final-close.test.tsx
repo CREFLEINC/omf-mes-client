@@ -10,6 +10,7 @@ import { toWorkOrderCloseCandidateFilters } from './candidate-screen-model';
 import { canFilterByJudgment } from './filter-initialization';
 import {
   autoFinalizeText,
+  finalCloseLeadOf,
   finalizeErrorText,
   NOT_FINALIZED_STATUS_FILTER,
   toFinalCloseBlockers,
@@ -166,6 +167,95 @@ describe('최종 마감 — 순수 판정', () => {
     expect(notices).toEqual([]);
   });
 
+  it('US6-3 F3 앞 공정 반제품 줄 — requiredQty=null · uomConvertible=true 는 환산 불가가 아니다', () => {
+    const wip = material({
+      source: 'WIP_CHAIN',
+      inputQty: null,
+      issueQty: 0,
+      usedQty: 150,
+      requiredQty: null,
+      uomConvertible: true,
+    });
+    expect(toFinalCloseNotices([wip])).toEqual([]);
+    expect(
+      toFinalCloseNotices([{ ...wip, uomConvertible: false }]).map((notice) => notice.kind),
+    ).toEqual(['requiredUnconvertible']);
+  });
+
+  it('US4-4 O7 기록 없는 품목은 「투입·출고 기록 없음」만 — 모자란 양 안내를 함께 내지 않는다', () => {
+    const notices = toFinalCloseNotices([
+      material({ noSource: true, issueQty: 0, inputQty: 0, usedQty: 0, shortageQty: 100 }),
+    ]);
+    expect(notices.map((notice) => notice.kind)).toEqual(['noSource']);
+  });
+
+  it('US4-3 O3 구역 첫 줄·확인 대화 본문은 매칭 방식대로, 섞였거나 모르면 방식 중립', () => {
+    expect(finalCloseLeadOf([material()])).toBe(f.leadBy.INPUT);
+    expect(finalCloseLeadOf([material({ source: 'ISSUE', inputQty: null })])).toBe(f.leadBy.ISSUE);
+    expect(finalCloseLeadOf([material({ source: 'WIP_CHAIN', inputQty: null })])).toBe(
+      f.leadBy.WIP_CHAIN,
+    );
+    expect(f.leadBy.ISSUE).toContain('출고 기록으로');
+    expect(f.leadBy.WIP_CHAIN).not.toContain('투입 기록');
+    expect(finalCloseLeadOf([material(), material({ itemId: 9, source: 'ISSUE' })])).toBe(f.lead);
+    expect(finalCloseLeadOf(null)).toBe(f.lead);
+    expect(f.lead).not.toContain('투입 기록');
+  });
+
+  it('US4-4 T059 출고는 있는데 투입 스캔이 0 인 자재 — 「투입 스캔 없음」, 모자란 양은 내지 않고 반납하지 않은 자재는 남긴다', () => {
+    const zero = material({
+      itemCode: 'SYN-F',
+      issueQty: 50,
+      inputQty: 0,
+      returnQty: 0,
+      usedQty: 0,
+      requiredQty: 40,
+      leftoverQty: 50,
+      shortageQty: 40,
+      lotCount: 0,
+    });
+    const notices = toFinalCloseNotices([zero]);
+    expect(notices.map((notice) => notice.kind)).toEqual(['noInputScan', 'leftover']);
+    expect(notices[0]?.title).toBe('투입 스캔 없음');
+    expect(notices[0]?.detail).toBe(
+      'SYN-F — 출고는 있는데 투입 스캔이 없어 이 자재는 생산 LOT 에 잇지 않습니다.',
+    );
+    /* 기록 없음 · 스캔 미사용(출고 방식) · 투입이 조금이라도 있으면 해당하지 않는다. */
+    expect(
+      toFinalCloseNotices([{ ...zero, noSource: true, issueQty: 0 }]).map((n) => n.kind),
+    ).toEqual(['noSource', 'leftover']);
+    expect(
+      toFinalCloseNotices([{ ...zero, source: 'ISSUE', inputQty: null }]).map((n) => n.kind),
+    ).toEqual(['leftover']);
+    expect(toFinalCloseNotices([{ ...zero, inputQty: 10 }]).map((n) => n.kind)).toEqual([
+      'leftover',
+      'shortage',
+    ]);
+  });
+
+  it('US4-4 T059 확인 대화 요약 — 투입 스캔 없는 자재는 「{자재}는 투입 스캔이 없어 잇지 않습니다.」', () => {
+    const lines = toFinalCloseSummary(
+      previewOf({
+        materials: [
+          material(),
+          material({ itemId: 6, itemCode: 'SYN-F', inputQty: 0, lotCount: 0 }),
+        ],
+      }),
+    );
+    expect(lines).toContain('SYN-F는 투입 스캔이 없어 잇지 않습니다.');
+  });
+
+  it('T059 이을 LOT 이 하나도 없으면 「LOT 0개」 대신 「이을 자재 LOT 이 없습니다」', () => {
+    const lines = toFinalCloseSummary(
+      previewOf({
+        materials: [material({ itemId: 6, itemCode: 'SYN-F', inputQty: 0, lotCount: 0 })],
+      }),
+    );
+    expect(lines[0]).toMatch(/^생산 LOT .+ 에 이을 자재 LOT 이 없습니다\.$/);
+    expect(lines.join(' ')).not.toContain('0개');
+    expect(lines).toContain('SYN-F는 투입 스캔이 없어 잇지 않습니다.');
+  });
+
   it('US4-2 막힘은 승인 대기 정정 · 열린 세션 두 가지만', () => {
     expect(toFinalCloseBlockers(previewOf())).toEqual([]);
     expect(
@@ -181,6 +271,14 @@ describe('최종 마감 — 순수 판정', () => {
       '투입 스캔 순서로 자재 LOT 5개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.',
       'SYN-C는 기록이 없어 잇지 않습니다.',
     ]);
+  });
+
+  it('US6-3 확인 대화 요약 — 앞 공정 반제품 방식이면 「반제품 LOT」을 잇는다', () => {
+    const [first] = toFinalCloseSummary(
+      previewOf({ materials: [material({ source: 'WIP_CHAIN', inputQty: null, lotCount: 2 })] }),
+    );
+    expect(first).toBe('앞 공정 반제품으로 반제품 LOT 2개를 생산 LOT SYN-P1·SYN-P2 에 잇습니다.');
+    expect(first).not.toContain('자재 LOT');
   });
 
   it('US5-1 자동 최종 마감 한 줄 — 11-27 POP 마감 + 2일 → 11-30', () => {
@@ -496,7 +594,8 @@ describe('W-02-05 최종 마감 화면', () => {
     expect(await screen.findByRole('button', { name: t.correction.actions.correct })).toBeVisible();
     await user.click(await within(pane).findByRole('button', { name: f.action }));
     const dialog = await screen.findByRole('dialog', { name: 'SYN-WO-801을 최종 마감할까요?' });
-    expect(within(dialog).getByText(f.dialog.body)).toBeVisible();
+    /* 합성 미리보기는 기록 있는 품목이 모두 투입 스캔 — 본문도 「투입 기록으로」(O3). */
+    expect(within(dialog).getByText(f.leadBy.INPUT)).toBeVisible();
     expect(within(dialog).queryByText(f.dialog.alsoClose)).not.toBeInTheDocument();
     expect(
       await within(dialog).findByText(

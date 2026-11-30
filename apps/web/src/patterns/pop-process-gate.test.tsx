@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../test/api-harness';
 import {
+  isWorkOrderStateReason,
   popGateDeniedText,
   popGateProcessId,
   popGateUnidentifiedText,
@@ -123,6 +124,20 @@ describe('popGateDeniedText', () => {
     expect(popGateUnidentifiedText('화면 문구.', '단말 인증 범위 밖입니다.')).toBe(
       `화면 문구. ${t.checkMapping(messages.terminalProcessMap.menuPath)} ${t.serverReason('단말 인증 범위 밖입니다.')}`,
     );
+  });
+
+  it('O6 W/O 상태 때문의 거절(마감·취소·완료·배포 전)은 서버 문구만 그대로 — 매핑 안내를 붙이지 않는다', () => {
+    for (const reason of [
+      '이 W/O 는 마감됐습니다 — W/O 목록을 새로 고쳐 확인하세요.',
+      '이 W/O 는 취소됐습니다 — W/O 목록을 새로 고쳐 확인하세요.',
+      '이 W/O 는 완료됐습니다 — W/O 목록을 새로 고쳐 확인하세요.',
+      '이 W/O 는 배포 전입니다 — 관리웹에서 배포한 뒤 작업하세요.',
+    ]) {
+      expect(isWorkOrderStateReason(reason)).toBe(true);
+      expect(popGateUnidentifiedText('화면 문구.', reason)).toBe(reason);
+    }
+    expect(isWorkOrderStateReason('단말 인증 범위 밖입니다.')).toBe(false);
+    expect(isWorkOrderStateReason(null)).toBe(false);
   });
 
   it('작업지시를 일시적으로 읽지 못하면 unavailable, 권한(401)으로 거부되면 unidentified 다', () => {

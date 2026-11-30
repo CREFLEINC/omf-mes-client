@@ -39,7 +39,12 @@ export const formatFinalCloseQty = (qty: number, uomCode: string): string =>
   t.values.qty(qtyFormat.format(qty), uomCode);
 
 export type FinalCloseNoticeKind =
-  'leftover' | 'shortage' | 'noSource' | 'requiredUnconvertible' | 'lotUnconvertible';
+  | 'leftover'
+  | 'shortage'
+  | 'noSource'
+  | 'noInputScan'
+  | 'requiredUnconvertible'
+  | 'lotUnconvertible';
 
 export interface FinalCloseNotice {
   kind: FinalCloseNoticeKind;
@@ -49,9 +54,27 @@ export interface FinalCloseNotice {
 }
 
 /**
+ * BOM 소요량을 재고 단위로 못 바꿨는가 — `requiredQty=null` 이면서 `uomConvertible=false` 일 때만. 그 밖의 `null`
+ * (앞 공정 반제품 줄 등 소요량을 셀 수 없는 줄)은 빈 값이지 환산 불가가 아니다(실제 앱 확인 F3).
+ */
+export const isRequiredUnconvertible = (material: WorkOrderFinalClosePreviewMaterial): boolean =>
+  material.requiredQty === null && !material.uomConvertible;
+
+/**
+ * 출고는 있는데 투입 스캔이 하나도 없는 자재(스캔 사용 공정) — 매칭에서 빠진다(spec 경계 상황 · T059). 기록 없음
+ * (`noSource`)과는 다르다: 출고 기록은 있다.
+ */
+export const isNoInputScan = (material: WorkOrderFinalClosePreviewMaterial): boolean =>
+  material.source === 'INPUT' &&
+  !material.noSource &&
+  material.issueQty > 0 &&
+  material.inputQty === 0;
+
+/**
  * 안내(노랑, 막지 않음) — 품목마다 조건이 맞는 것을 낸다. 「환산 불가」는 두 경우를 나눈다: BOM 소요량을 재고 단위로
- * 못 바꿈(`requiredQty=null` — 소요량만 비운다) / 투입 단위를 LOT 재고 단위로 못 바꿈(`unconvertibleLotNos` — 그 LOT 을
- * 매칭에서 뺐다, H1).
+ * 못 바꿈(`requiredQty=null` · `uomConvertible=false` — 소요량만 비운다) / 투입 단위를 LOT 재고 단위로 못 바꿈
+ * (`unconvertibleLotNos` — 그 LOT 을 매칭에서 뺐다, H1). 기록 없는 품목(`noSource`)은 그 안내 하나만 — 모자란 양은
+ * 같은 사실을 두 번 말한다(실제 앱 확인 O7).
  */
 export const toFinalCloseNotices = (
   materials: readonly WorkOrderFinalClosePreviewMaterial[],
@@ -65,6 +88,10 @@ export const toFinalCloseNotices = (
     if (material.noSource) {
       push('noSource', t.notices.noSource, t.notices.noSourceDetail(item));
     }
+    const noInputScan = isNoInputScan(material);
+    if (noInputScan) {
+      push('noInputScan', t.notices.noInputScan, t.notices.noInputScanDetail(item));
+    }
     if (material.leftoverQty > 0) {
       push(
         'leftover',
@@ -72,15 +99,23 @@ export const toFinalCloseNotices = (
         t.notices.leftoverDetail(item, formatFinalCloseQty(material.leftoverQty, material.uomCode)),
       );
     }
-    /* 스캔 부족은 투입 스캔을 쓰는 공정만 — 스캔하지 않는 공정의 「모자란 스캔」은 뜻이 없다. */
-    if (material.source === 'INPUT' && material.shortageQty > 0) {
+    /*
+     * 스캔 부족은 투입 스캔을 쓰는 공정만 — 스캔하지 않는 공정의 「모자란 스캔」은 뜻이 없다. 투입 스캔이 하나도 없으면
+     * 「투입 스캔 없음」이 같은 사실을 말하므로 내지 않는다(T059).
+     */
+    if (
+      !material.noSource &&
+      !noInputScan &&
+      material.source === 'INPUT' &&
+      material.shortageQty > 0
+    ) {
       push(
         'shortage',
         t.notices.shortage,
         t.notices.shortageDetail(item, formatFinalCloseQty(material.shortageQty, material.uomCode)),
       );
     }
-    if (material.requiredQty === null) {
+    if (isRequiredUnconvertible(material)) {
       push(
         'requiredUnconvertible',
         t.notices.unconvertible,
@@ -119,23 +154,35 @@ export const finalCloseSourceOf = (
   return sources.size === 1 && only !== undefined ? only : null;
 };
 
+/** 구역 첫 줄·확인 대화 본문 — 방식이 하나면 그 방식대로, 섞였거나 모르면(미리보기 전 포함) 방식 중립. */
+export const finalCloseLeadOf = (
+  materials: readonly WorkOrderFinalClosePreviewMaterial[] | null,
+): string => {
+  const source = materials === null ? null : finalCloseSourceOf(materials);
+  return source === null ? t.lead : t.leadBy[source];
+};
+
 /** 확인 대화 요약 줄 — 「{방식}으로 자재 LOT n개를 생산 LOT … 에 잇습니다.」 + 기록 없는 품목. */
 export const toFinalCloseSummary = (preview: WorkOrderFinalClosePreview): string[] => {
   const source = finalCloseSourceOf(preview.materials);
   const method = source === null ? t.dialog.mixedMethod : t.methods[source];
   const lotCount = preview.materials.reduce((sum, material) => sum + material.lotCount, 0);
+  const productionLots = preview.productionLots.map((lot) => lot.lotNo).join('·'); // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
   const lines =
     preview.productionLots.length === 0
       ? [t.dialog.noProductionLots]
-      : [
-          t.dialog.summary(
-            method,
-            lotCount,
-            preview.productionLots.map((lot) => lot.lotNo).join('·'), // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
-          ),
-        ];
+      : lotCount === 0
+        ? [t.dialog.nothingToLink(productionLots)]
+        : [
+            (source === 'WIP_CHAIN' ? t.dialog.summaryWip : t.dialog.summary)(
+              method,
+              lotCount,
+              productionLots,
+            ),
+          ];
   for (const material of preview.materials) {
     if (material.noSource) lines.push(t.dialog.noSource(material.itemCode));
+    else if (isNoInputScan(material)) lines.push(t.dialog.noInputScan(material.itemCode));
   }
   return lines;
 };

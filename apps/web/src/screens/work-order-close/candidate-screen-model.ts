@@ -175,15 +175,18 @@ export const toWorkOrderCloseCandidateRows = (
     );
     const uom = resolveWorkOrderCloseUomReference(uomSource, candidate.uomId);
 
-    /* 마감된 줄만 최종 마감 칩(피처 017) — 칸이 없는 응답이면 칩을 지어내지 않는다. */
-    const finalized = candidate.finalizedAt === undefined ? null : candidate.finalizedAt !== null;
+    /*
+     * 마감된 줄만 최종 마감 칩(피처 017). 서버는 값 없는 키를 생략하므로 `finalizedAt` 이 없으면 최종 마감 전이다
+     * (실제 앱 확인 F2).
+     */
+    const finalized = candidate.finalizedAt !== undefined && candidate.finalizedAt !== null;
 
     return {
       workOrderId: candidate.workOrderId,
       workOrderNo: candidate.workOrderNo,
       itemLabel,
       statusLabel: statusLabel(candidate.statusCode),
-      ...(candidate.statusCode !== 'CLOSED' || finalized === null
+      ...(candidate.statusCode !== 'CLOSED'
         ? {}
         : { finalizeChip: finalized ? ('FINALIZED' as const) : ('NOT_FINALIZED' as const) }),
       quantityLabel: toWorkOrderCloseQuantityLabel(candidate.orderQty, uom),

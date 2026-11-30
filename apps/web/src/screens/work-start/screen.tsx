@@ -270,6 +270,37 @@ export const WorkStartScreen = () => {
   const gate = useStartGate(identity.terminalId, gateProcessId);
 
   /*
+   * ⭐ **작업을 시작할 수 없는 단말은 고른 W/O 를 주소에 싣는다**(피처 017 FR-001 · T056, 사용자 결정 2026-11-30).
+   *    자재 투입만·실적만 켠 단말도 이 목록에서 W/O 를 고른다. [작업 시작]은 그대로 막히므로, 주소가 W/O 를 들어야
+   *    단계 줄(자재 투입·생산 작업)이 열리고 그 W/O 로 넘어간다 — 다른 단말이 먼저 시작하기를 요구하지 않는다.
+   * ⛔ 시작할 수 있는 단말은 지금처럼 싣지 않는다 — 주소의 `workOrderId` 는 단계 줄이 「골랐다」로 읽어 시작 전부터
+   *    다음 단계를 열기 때문이다(`entry-state.ts`). 판정이 열림·확인 중·모름이면 싣지 않는다(F-6 — 모르면 닫힘).
+   */
+  const carriedWorkOrderId =
+    selected !== null && gate.verdict === 'denied' ? String(selected.workOrderId) : null;
+  /* 이 화면이 실은 값만 걷는다 — 다른 화면으로 옮기며 실은 `workOrderId`(자재 투입·재작업 실적)를 지우지 않게. */
+  const carriedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const current = searchParams.get('workOrderId');
+    if (current === carriedWorkOrderId) return;
+    if (
+      carriedWorkOrderId === null &&
+      (carriedRef.current === null || current !== carriedRef.current)
+    )
+      return;
+    carriedRef.current = carriedWorkOrderId;
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        if (carriedWorkOrderId === null) params.delete('workOrderId');
+        else params.set('workOrderId', carriedWorkOrderId);
+        return params;
+      },
+      { replace: true },
+    );
+  }, [carriedWorkOrderId, searchParams, setSearchParams]);
+
+  /*
    * ⭐ **고른 지시의 «열린» 세션을 늘 확인한다** — 재개할 세션을 찾기 위해서만이 아니다.
    *    §6 이 「이미 진행 중인 세션이 있으면 새 시작 불가」라고 정했는데, 그 사실을 화면이
    *    아는 길이 이 조회다. ⛔ 서버의 409 를 기다려 말하지 않는다 — 계약이 그 응답을

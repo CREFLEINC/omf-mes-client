@@ -29,7 +29,7 @@ import { usePopWorkerEntry } from '../../patterns/pop-worker-entry';
 import { toApiError } from '../../patterns/request';
 import { useWorkerSession } from '../../patterns/worker-session';
 
-import { confirmBlockReason, remainingText } from './block-reason';
+import { confirmBlockReason, isInputScanOff, remainingText } from './block-reason';
 import { useFourMChangeTypeLabels, useLotStatusLabels } from './lot-status-labels';
 import {
   MaterialList,
@@ -777,6 +777,11 @@ export const MaterialInputScanScreen = () => {
     hasPending: pendingMaterials.length > 0,
   });
   /*
+   * 투입 스캔을 쓰지 않는 공정(피처 017 FR-028) — 스캔 칸 · 키패드 · [투입 등록]을 막고 [생산 작업으로]를 연다.
+   * 단말 막힘이 있으면 그것을 먼저 보인다(`isInputScanOff` 가 단말이 열렸을 때만 참).
+   */
+  const scanOff = isInputScanOff(gate, workOrder);
+  /*
    * LOT별 이 W/O에 기록된 투입량. 서버 기록 합에, 이 화면에서 큐에 담았지만 아직 그 합에 들지
    * 않은 건(미전송, 다시 읽기 전)을 더한다. 서버가 받아 준 건은 다시 읽은 합에 그 기록 번호가 들어
    * 있으면 빼고(두 번 세지 않는다), 거부된 건은 더하지 않는다. 표시와 기본값에만 쓴다.
@@ -959,7 +964,7 @@ export const MaterialInputScanScreen = () => {
     return line?.itemName ?? line?.itemCode ?? labels.describeItem(itemId);
   }
 
-  const remaining = remainingText({
+  const remainingRaw = remainingText({
     blockReason,
     hasWorkOrder: workOrderId !== null,
     /* 편집 영역에 연 LOT이 기록 전이면 그것부터 말한다. */
@@ -980,8 +985,13 @@ export const MaterialInputScanScreen = () => {
       };
     })(),
   });
-  /* 기록한 LOT이 있고 기록하지 않은 LOT이 없어야 다음 작업으로 간다(C-4, 사유는 「남은 일」). */
-  const isNextBlocked = workOrderId === null || blockReason !== undefined || !hasRecorded;
+  const remaining = scanOff && blockReason === undefined ? t.inputScanOff.title : remainingRaw;
+  /*
+   * 기록한 LOT이 있고 기록하지 않은 LOT이 없어야 다음 작업으로 간다(C-4, 사유는 「남은 일」). 투입 스캔을 쓰지
+   * 않는 공정은 기록할 것이 없으므로 기록 없이 간다(피처 017).
+   */
+  const isNextBlocked =
+    workOrderId === null || blockReason !== undefined || (!hasRecorded && !scanOff);
 
   const lastRejection = outbox.rejections.at(-1) ?? null;
   const rejection = lastRejection?.error ?? null;
@@ -998,7 +1008,8 @@ export const MaterialInputScanScreen = () => {
       ? { lotId: editingRow.lotId, lotNo: editingRow.lotNo }
       : null;
   const editingQty = editingRow === null ? '' : readQty(qtyDrafts, editingRow.lotId);
-  const canRecord = gate.verdict === 'allowed' && workerNo !== null && workOrderId !== null;
+  const canRecord =
+    gate.verdict === 'allowed' && workerNo !== null && workOrderId !== null && !scanOff;
   /* [투입 등록]이 이 화면의 유일한 저장이다(§5-8 건별 저장). 수량이 없거나 단말이 막혔으면 누르지 못한다. */
   const canSubmit = inputLot !== null && canRecord && validateQty(editingQty) === null;
   const editingUomId = editingMaterial?.uomId ?? editingRow?.receipt?.uomId;
@@ -1150,9 +1161,15 @@ export const MaterialInputScanScreen = () => {
               onScan={handleScan}
               outcome={outcomeView}
               focusRequest={scanFocusRequest}
-              isLocked={isWorkerMissing}
-              onLockedPress={openWorkerDialog}
+              isLocked={isWorkerMissing || scanOff}
+              lockedText={scanOff ? t.inputScanOff.field : undefined}
+              onLockedPress={scanOff ? undefined : openWorkerDialog}
             >
+              {scanOff && (
+                <PuNote id={blockReason === undefined ? remainingId : undefined}>
+                  <b>{t.inputScanOff.title}</b> <span>{t.inputScanOff.body}</span>
+                </PuNote>
+              )}
               {/* 「밀리는 중」과 「멈춤」은 다르다 — 건수만으로는 그 차이가 보이지 않는다. */}
               {outbox.isStalled && (
                 <PuNote
@@ -1301,6 +1318,7 @@ export const MaterialInputScanScreen = () => {
               isLoading={receipt.isPending && workOrderId !== null}
               hasWorkOrder={workOrderId !== null}
               isError={receipt.isError}
+              hideEmpty={scanOff}
               describeItem={labels.describeItem}
               describeUom={labels.describeUom}
               notes={notes}
@@ -1339,7 +1357,7 @@ export const MaterialInputScanScreen = () => {
       </PuScreen>
 
       {/* 주 동작의 설명(읽어 주기용) — 작업 줄에는 안내 글을 두지 않는다(POP 통일 규칙 3). */}
-      {!isRemainingShown && (
+      {!isRemainingShown && !(scanOff && blockReason === undefined) && (
         <span id={remainingId} className="mi-visually-hidden">
           {remaining}
         </span>

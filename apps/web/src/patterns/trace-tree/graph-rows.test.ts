@@ -8,6 +8,7 @@ import {
   collapseAll,
   expandAll,
   firstView,
+  hasNotFinalized,
   locate,
   openBundle,
   toggleRow,
@@ -293,5 +294,69 @@ describe('Q18 최종 LOT 줄 → 경로 펼치기', () => {
     const lineage = buildLineage(small);
     const located = locate(lineage, collapseAll(lineage), 'S:1');
     expect(keysOf(visibleRows(lineage, located?.view ?? firstView(lineage)))).toContain('S:1');
+  });
+});
+
+/* 피처 017 — 최종 마감 전 W/O 는 그 자리에서 멈추고 아래를 펼치지 않는다(FR-005, screens/W-02-13-W-02-14 노트). */
+describe('최종 마감 전 W/O 줄', () => {
+  const blockedWo = (id: number): TraceGraphNode => ({
+    nodeKey: `W:${String(id)}`,
+    kind: 'WORK_ORDER',
+    workOrder: {
+      workOrderId: id,
+      workOrderNo: `WO-${String(id)}`,
+      statusCode: 'CLOSED',
+      finalized: false,
+      traceBlockedCode: 'NOT_FINALIZED',
+    },
+  });
+
+  it('US2-4 역방향(생산 LOT → W/O)은 W/O 줄 아래 「역추적할 수 없습니다」 한 줄만, 그 아래 펼침 없음', () => {
+    const lineage = buildLineage(
+      graph('L:11', [lot(11), blockedWo(1)], [edge('L:11', 'W:1', 'PRODUCED_BY')]),
+    );
+    const rows = visibleRows(lineage, firstView(lineage));
+    expect(keysOf(rows)).toEqual(['L:11', 'W:1', 'blocked:0.0:blocked']);
+    const blocked = rows[2];
+    expect(blocked?.type === 'blocked' ? [blocked.reason, blocked.depth] : null).toEqual([
+      'BACKWARD',
+      2,
+    ]);
+    expect(hasNotFinalized(graph('L:11', [lot(11), blockedWo(1)], []))).toBe(true);
+  });
+
+  it('US2-5 정방향(자재 LOT → W/O)은 「추적할 수 없습니다」', () => {
+    const lineage = buildLineage(
+      graph('L:1', [lot(1, 'MATERIAL_LOT'), blockedWo(1)], [edge('L:1', 'W:1', 'CONSUMED')]),
+    );
+    const rows = visibleRows(lineage, firstView(lineage));
+    const blocked = rows.find((row) => row.type === 'blocked');
+    expect(blocked?.type === 'blocked' ? blocked.reason : null).toBe('FORWARD');
+  });
+
+  it('US6-3 반제품을 만든 앞 공정 W/O 가 최종 마감 전이면 그 단계에서 짧게(WIP)', () => {
+    const wip = { ...lot(21), lot: { ...lot(21).lot, lotTypeCode: 'WIP' } };
+    const lineage = buildLineage(
+      graph(
+        'L:31',
+        [lot(31), wo(2), wip, blockedWo(1)],
+        [
+          edge('L:31', 'W:2', 'PRODUCED_BY'),
+          edge('W:2', 'L:21', 'CONSUMED'),
+          edge('L:21', 'W:1', 'PRODUCED_BY'),
+        ],
+      ),
+    );
+    const rows = visibleRows(lineage, firstView(lineage));
+    const blocked = rows.find((row) => row.type === 'blocked');
+    expect(blocked?.type === 'blocked' ? blocked.reason : null).toBe('WIP');
+  });
+
+  it('최종 마감된 W/O · 칸이 없는 옛 응답은 안내 줄을 내지 않는다(SC-007)', () => {
+    const lineage = buildLineage(small);
+    expect(visibleRows(lineage, firstView(lineage)).some((row) => row.type === 'blocked')).toBe(
+      false,
+    );
+    expect(hasNotFinalized(small)).toBe(false);
   });
 });

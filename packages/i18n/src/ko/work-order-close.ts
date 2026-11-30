@@ -367,7 +367,17 @@ export const workOrderClose = {
     loading: '최종 마감 미리보기를 불러오는 중입니다.',
     loadFailed: '최종 마감 미리보기를 불러오지 못했습니다. 다시 시도를 누르세요.',
     chips: { notFinalized: '최종 마감 전', finalized: '최종 마감됨' },
-    lead: '최종 마감하면 이 작업지시를 더 고칠 수 없고, 투입 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+    /** 구역 첫 줄·확인 대화 본문 — 방식이 섞였거나 모를 때(방식 중립). */
+    lead: '최종 마감하면 이 작업지시를 더 고칠 수 없고, 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+    /** 구역 첫 줄·확인 대화 본문 — 매칭 방식이 하나일 때 그 방식대로(실제 앱 확인 O3). */
+    leadBy: {
+      INPUT:
+        '최종 마감하면 이 작업지시를 더 고칠 수 없고, 투입 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+      ISSUE:
+        '최종 마감하면 이 작업지시를 더 고칠 수 없고, 출고 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+      WIP_CHAIN:
+        '최종 마감하면 이 작업지시를 더 고칠 수 없고, 앞 공정 반제품 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
+    },
     columns: {
       material: '자재',
       source: '방식',
@@ -401,6 +411,10 @@ export const workOrderClose = {
       shortage: '투입 스캔이 소요량보다 적습니다',
       shortageDetail: (item: string, qty: string): string => `${item} 모자란 양 ${qty}`,
       noSource: '투입·출고 기록 없음', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
+      /** 출고는 있는데 투입 스캔이 하나도 없는 자재(스캔 사용 공정) — 매칭에서 빠진다(T059). */
+      noInputScan: '투입 스캔 없음',
+      noInputScanDetail: (item: string): string =>
+        `${item} — 출고는 있는데 투입 스캔이 없어 이 자재는 생산 LOT 에 잇지 않습니다.`,
       noSourceDetail: (item: string): string =>
         `${item} — BOM 자재인데 이 작업지시로 출고·투입된 기록이 없어 매칭하지 않습니다.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
       unconvertible: '환산 불가',
@@ -438,12 +452,18 @@ export const workOrderClose = {
     dialog: {
       title: (workOrderNo: string): string => `${withObject(workOrderNo)} 최종 마감할까요?`,
       alsoClose: '마감도 함께 합니다.',
-      body: '최종 마감하면 이 작업지시를 더 고칠 수 없고, 투입 기록으로 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
       summary: (method: string, lotCount: number, productionLots: string): string =>
         `${withTo(method)} 자재 LOT ${String(lotCount)}개를 생산 LOT ${productionLots} 에 잇습니다.`,
+      /** 앞 공정 반제품 방식 — 잇는 것이 자재 LOT 이 아니라 앞 공정 반제품 LOT 이다. */
+      summaryWip: (method: string, lotCount: number, productionLots: string): string =>
+        `${withTo(method)} 반제품 LOT ${String(lotCount)}개를 생산 LOT ${productionLots} 에 잇습니다.`,
       mixedMethod: '정해진 순서',
       noProductionLots: '생산 LOT 이 없어 잇는 자재 LOT 이 없습니다.',
+      /** 생산 LOT 은 있는데 이을 LOT 이 하나도 없을 때(투입 스캔·기록이 모두 없음) — 「LOT 0개를 잇습니다」 대신. */
+      nothingToLink: (productionLots: string): string =>
+        `생산 LOT ${productionLots} 에 이을 자재 LOT 이 없습니다.`,
       noSource: (item: string): string => `${withTopic(item)} 기록이 없어 잇지 않습니다.`,
+      noInputScan: (item: string): string => `${withTopic(item)} 투입 스캔이 없어 잇지 않습니다.`,
       previewUnavailable: '미리보기를 불러오지 못해 이을 LOT 수를 보일 수 없습니다.',
       cancel: '취소',
       confirm: '최종 마감',

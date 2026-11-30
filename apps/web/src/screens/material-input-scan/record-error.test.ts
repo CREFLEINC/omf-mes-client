@@ -61,6 +61,43 @@ describe('describeRecordError', () => {
     );
   });
 
+  /* 피처 017 FR-012 — 최종 마감된 W/O 투입은 서버 400 STATE_LOCKED 문구를 그대로(오프라인 대기분 거절 목록도 같은 문구). */
+  it('US3-1 최종 마감된 작업지시 투입 거절(400 STATE_LOCKED)은 서버 문구를 그대로 낸다', () => {
+    const error = new ApiRequestError(
+      normalizeApiError(400, {
+        errors: [
+          {
+            scope: 'field',
+            field: 'workOrderId',
+            code: 'STATE_LOCKED',
+            message: '최종 마감된 작업지시라 투입할 수 없습니다',
+          },
+        ],
+      }),
+    );
+
+    expect(describeRecordError(error, 'EA')).toBe('최종 마감된 작업지시라 투입할 수 없습니다');
+  });
+
+  it('US6-4 투입 스캔 미사용 공정 투입 거절(400 STATE_LOCKED)도 서버 문구를 그대로 낸다', () => {
+    const error = new ApiRequestError(
+      normalizeApiError(400, {
+        errors: [
+          {
+            scope: 'field',
+            field: 'workOrderId',
+            code: 'STATE_LOCKED',
+            message: '이 공정은 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다',
+          },
+        ],
+      }),
+    );
+
+    expect(describeRecordError(error)).toBe(
+      '이 공정은 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다',
+    );
+  });
+
   it('US2-3 반제품 400(다른 품목·앞 공정 아님)은 서버 문구를 그대로 낸다', () => {
     const error = new ApiRequestError(
       normalizeApiError(400, {

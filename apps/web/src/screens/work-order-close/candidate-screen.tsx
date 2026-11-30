@@ -699,7 +699,7 @@ export const WorkOrderCloseCandidateScreen = () => {
               finalized={
                 detail.data !== undefined &&
                 detail.data.workOrderId === state.selectedWorkOrderId &&
-                isWorkOrderFinalized(detail.data) === true
+                isWorkOrderFinalized(detail.data)
               }
               workOrderId={state.selectedWorkOrderId}
               workOrderNo={

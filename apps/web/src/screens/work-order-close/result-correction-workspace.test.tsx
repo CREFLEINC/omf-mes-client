@@ -225,6 +225,48 @@ describe('마감 후 생산실적 정정', () => {
     expect(writes[1]?.body).not.toHaveProperty('grade');
   });
 
+  /* 피처 017 FR-012 — 최종 마감된 W/O 의 정정은 서버가 400 STATE_LOCKED 로 거절한다. 문구를 그대로 보인다. */
+  it('US3-2 최종 마감된 작업지시 정정 거절(400 STATE_LOCKED)은 서버 문구를 보인다', async () => {
+    const writes: RecordedWrite[] = [];
+    renderWorkspace(
+      () =>
+        jsonResponse(
+          {
+            errors: [
+              {
+                scope: 'field',
+                field: 'workOrderId',
+                code: 'STATE_LOCKED',
+                message: '최종 마감된 작업지시라 실적을 정정할 수 없습니다',
+              },
+            ],
+          },
+          { status: 400 },
+        ),
+      writes,
+    );
+    const user = await openCorrection();
+    await user.click(screen.getByRole('button', { name: t.actions.save }));
+
+    expect(
+      await screen.findByText('최종 마감된 작업지시라 실적을 정정할 수 없습니다', { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: t.approval.title })).not.toBeInTheDocument();
+  });
+
+  it('FR-012 최종 마감된 W/O 면 「정정」 단추가 없고 까닭 한 줄을 보인다', async () => {
+    renderWithProviders(
+      <WorkOrderResultCorrectionWorkspace
+        workOrderId={WORK_ORDER_ID}
+        workOrderNo="SYN-WO-705"
+        finalized
+      />,
+      { fetch: createStubFetch(routes(() => jsonResponse(productionResult, { status: 201 }), [])) },
+    );
+    expect(await screen.findByText(t.finalizedLocked)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.actions.correct })).not.toBeInTheDocument();
+  });
+
   it.each([
     ['실적이 없으면', [], false],
     ['실적이 있으면', [productionResult], true],

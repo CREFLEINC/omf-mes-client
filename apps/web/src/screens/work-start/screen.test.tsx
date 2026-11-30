@@ -101,6 +101,37 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
     expect(await screen.findByText(t.blocked.denied)).toBeInTheDocument();
   });
 
+  /** 피처 017 FR-001 · T056 — 투입만·실적만 켠 단말도 W/O 를 고르고 단계 줄로 넘어간다. [작업 시작]은 막힌 채다. */
+  it.each([
+    ['투입만', { canInputMaterial: true }],
+    ['실적만', { canInputResult: true }],
+  ])('%s 켠 단말은 고른 W/O 를 주소에 싣고 [작업 시작]은 막는다', async (_, flags) => {
+    const { user } = renderScreen({ processes: [{ processId: PROCESS_ID, ...flags }] });
+
+    await user.click(
+      await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
+    );
+
+    expect(await screen.findByText(t.blocked.denied)).toBeInTheDocument();
+    expect(startButton()).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        `/pop/work-start?workOrderId=${String(WORK_ORDER.workOrderId)}`,
+      );
+    });
+  });
+
+  it('작업을 시작할 수 있는 단말은 고른 W/O 를 주소에 싣지 않는다 — 시작 전에 단계 줄을 열지 않는다', async () => {
+    const { user } = renderScreen();
+
+    await user.click(
+      await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
+    );
+
+    expect(await screen.findByRole('dialog', { name: t.worker.dialogTitle })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/pop\/work-start$/u);
+  });
+
   /** ⛔ 조회 실패를 통과로 처리하지 않는다(F-6). 「없습니다」와 다른 문장이다. */
   it('조회가 실패하면 「확인할 수 없다」로 닫고 다시 시도 경로를 준다', async () => {
     renderScreen({ processesStatus: 500 });

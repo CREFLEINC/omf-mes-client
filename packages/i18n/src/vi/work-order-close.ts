@@ -345,7 +345,15 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     loading: 'Đang tải xem trước chốt cuối.',
     loadFailed: 'Không tải được xem trước chốt cuối. Hãy bấm thử lại.',
     chips: { notFinalized: 'Chưa chốt cuối', finalized: 'Đã chốt cuối' },
-    lead: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất theo dữ liệu nạp liệu. Không thể hoàn tác.',
+    lead: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
+    leadBy: {
+      INPUT:
+        'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất theo dữ liệu nạp liệu. Không thể hoàn tác.',
+      ISSUE:
+        'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất theo dữ liệu xuất kho. Không thể hoàn tác.',
+      WIP_CHAIN:
+        'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT bán thành phẩm công đoạn trước sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
+    },
     columns: {
       material: 'Vật tư',
       source: 'Cách',
@@ -381,6 +389,9 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       shortage: 'Lượng quét nạp ít hơn định mức',
       shortageDetail: (item: string, qty: string): string => `${item} thiếu ${qty}`,
       noSource: 'Không có dữ liệu xuất/nạp',
+      noInputScan: 'Không có quét nạp',
+      noInputScanDetail: (item: string): string =>
+        `${item} — có xuất kho nhưng không có quét nạp nên vật tư này không được nối với LOT sản xuất.`,
       noSourceDetail: (item: string): string =>
         `${item} — Là vật tư BOM nhưng không có dữ liệu xuất kho hay nạp liệu cho lệnh này nên không ghép.`,
       unconvertible: 'Không quy đổi được',
@@ -420,12 +431,16 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     dialog: {
       title: (workOrderNo: string): string => `Chốt cuối ${workOrderNo}?`,
       alsoClose: 'Đồng thời đóng lệnh sản xuất.',
-      body: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất theo dữ liệu nạp liệu. Không thể hoàn tác.',
       summary: (method: string, lotCount: number, productionLots: string): string =>
         `${method}, nối ${String(lotCount)} LOT vật tư với LOT sản xuất ${productionLots}.`,
+      summaryWip: (method: string, lotCount: number, productionLots: string): string =>
+        `${method}, nối ${String(lotCount)} LOT bán thành phẩm với LOT sản xuất ${productionLots}.`,
       mixedMethod: 'Theo thứ tự đã định',
       noProductionLots: 'Không có LOT sản xuất nên không có LOT vật tư nào được nối.',
+      nothingToLink: (productionLots: string): string =>
+        `Không có LOT vật tư nào để nối với LOT sản xuất ${productionLots}.`,
       noSource: (item: string): string => `${item} không có dữ liệu nên không được nối.`,
+      noInputScan: (item: string): string => `${item} không có quét nạp nên không được nối.`,
       previewUnavailable: 'Không tải được xem trước nên không hiển thị được số LOT sẽ nối.',
       cancel: 'Hủy',
       confirm: 'Chốt cuối',
