@@ -68,22 +68,22 @@ const renderRows = (items: InspectionRequestForward[]) =>
     { fetch: uomFetch },
   );
 
-const rowOf = (text: string): HTMLElement => screen.getByText(text).closest('tr') as HTMLElement;
+/* 의뢰번호 칸은 없다(사용자 지시 2026-11-30) — 줄은 여는 단추의 접근 이름(의뢰번호를 담는다)으로 찾는다. */
+const rowOf = (requestNo: string): HTMLElement =>
+  screen.getByRole('button', { name: new RegExp(requestNo) }).closest('tr') as HTMLElement;
 
 describe('W-01-01 대기열 입하 LOT 행', () => {
-  it('US3-1 입하 LOT 줄이 입하 LOT 번호 · 입하 시각 · 자재 관리 LOT 수 · 합계를 보인다', async () => {
+  it('US3-1 입하 LOT 줄이 자재 관리 LOT 수 · 합계 · 상태를 보인다 — 입하 LOT 번호 칸은 없다', async () => {
     renderRows([inbound({})]);
 
     const table = screen.getByRole('table');
-    expect(within(table).getByText(ti.columns.inboundLotNo)).toBeInTheDocument();
     expect(within(table).getByText(ti.columns.lotCount)).toBeInTheDocument();
     expect(within(table).getByText(ti.columns.overallJudgment)).toBeInTheDocument();
 
-    /* 끝 마디 강조 — 번호가 두 조각으로 나뉜다. */
-    expect(within(table).getByTitle('IL-20991231-0003')).toHaveTextContent('IL-20991231-0003');
-    expect(within(table).getByText('0003')).toHaveClass('iqc-inspection-lot-tail');
-    /* 입하 시각은 첫 칸에 싣지 않는다 — 「의뢰 일시」 칸과 겹친다(omf-all-around#274). */
-    expect(within(table).queryByText('12-31 08:40')).not.toBeInTheDocument();
+    /* 입하 LOT 번호 · 의뢰번호 칸은 뺐다(사용자 지시 2026-11-30) — 번호는 상세가 보인다. */
+    expect(within(table).queryByText(/IL-20991231-0003/)).not.toBeInTheDocument();
+    expect(within(table).queryByText(t.columns.lotId)).not.toBeInTheDocument();
+    expect(within(table).queryByText(t.columns.inspectionRequestNo)).not.toBeInTheDocument();
 
     /* 「3개 · 3,000 EA」 한 줄(omf-all-around#274). */
     const lotCountCell = table.querySelector('.iqc-inbound-queue-one');
@@ -97,11 +97,10 @@ describe('W-01-01 대기열 입하 LOT 행', () => {
     expect(document.querySelector('.iqc-inbound-queue-counts')).toBeNull();
   });
 
-  it('US3-1 분리로 생긴 입하 LOT 은 아래 줄에 「분리 ← 끝 4자리」를 보인다', () => {
+  it('분리로 생긴 입하 LOT 도 칸 아래에 줄을 더 세우지 않는다(사용자 지시 2026-11-30 — 칸 값은 한 줄)', () => {
     renderRows([inbound({ splitFromInboundLotNo: 'IL-20991230-0017' })]);
 
-    expect(screen.getByText(ti.splitFrom('0017'))).toBeInTheDocument();
-    expect(screen.queryByText('12-31 08:40')).not.toBeInTheDocument();
+    expect(screen.queryByText(/0017/)).not.toBeInTheDocument();
   });
 
   it('US3-1 종합 판정 — 확정이면 칩, 확정 전이면 미리 보기, 결과가 없으면 「—」', () => {
@@ -145,11 +144,11 @@ describe('W-01-01 대기열 입하 LOT 행', () => {
     expect(empty.getByText(ti.status.REQUESTED)).toBeInTheDocument();
   });
 
-  it('US3-1 이전 데이터(대상 LOT) 줄은 섞여 있어도 LOT 번호로 그리고 새 칸은 「—」다', () => {
+  it('US3-1 이전 데이터(대상 LOT) 줄이 섞여 있으면 LOT 번호 칸 없이 새 칸은 「—」다', () => {
     renderRows([inbound({ inspectionRequestNo: 'IR-T-9' }), waitingRequest]);
 
     const legacy = within(rowOf('IR-2026-0001'));
-    expect(legacy.getByTitle('SAMPLE-LOT|Q|0042')).toBeInTheDocument();
+    expect(legacy.queryByTitle('SAMPLE-LOT|Q|0042')).not.toBeInTheDocument();
     expect(legacy.getAllByText('—')).toHaveLength(2);
     expect(legacy.getByText(messages.oqcInspection.status.requested)).toBeInTheDocument();
   });

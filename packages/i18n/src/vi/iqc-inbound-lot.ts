@@ -4,11 +4,9 @@ import type { Translated } from './translated';
 export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
   queue: {
     columns: {
-      inboundLotNo: 'LOT nhập hàng',
       lotCount: 'LOT quản lý vật tư',
       overallJudgment: 'Đánh giá tổng hợp',
     },
-    splitFrom: (tail: string) => `Tách ← ${tail}`,
     lotCount: (count: number) => `${count} LOT`,
     status: {
       REQUESTED: 'Chờ',
@@ -22,6 +20,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     lotsTitle: 'LOT quản lý vật tư',
     lotsCount: (count: number) => `(${count})`,
     lotsTotal: (qty: string) => `Tổng ${qty}`,
+    summaryLabel: 'Tóm tắt yêu cầu kiểm tra',
     facts: {
       inboundLot: 'LOT nhập hàng',
       status: 'Trạng thái',
@@ -32,8 +31,8 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
       request: 'Yêu cầu kiểm tra',
       requestedAt: 'Thời điểm yêu cầu',
       inspectedQty: 'Số lượng kiểm tra',
-      received: 'Nhập hàng',
-      plan: 'Điều kiện kiểm tra',
+      received: 'Thời điểm nhập',
+      plan: 'Tiêu chuẩn kiểm tra',
       splitFrom: 'Tách từ',
     },
     status: {
@@ -114,6 +113,14 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     conflict: 'Dữ liệu đã thay đổi',
     reload: 'Tải lại',
     lockedWrite: 'Đã xác nhận đánh giá — không thể sửa kết quả',
+    rescan: {
+      title: 'Đã có kết quả kiểm tra',
+      body: (count: number, latest: string) =>
+        `Đã có ${String(count)} kết quả kiểm tra. Kết quả gần nhất: ${latest}.`,
+      ask: 'Kiểm tra thêm?',
+      cancel: 'Hủy',
+      confirm: 'Kiểm tra thêm',
+    },
     lotJudgments: {
       heading: 'Thay đổi đánh giá theo LOT',
       superseded: (
@@ -148,7 +155,6 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
       REINSPECTION_REASON_REQUIRED:
         'Kết quả này thay đổi đánh giá Không đạt hoặc Giữ lại. Hãy chọn lý do kiểm tra lại',
     },
-    alsoMatched: (seqNos: string) => `Cũng liên kết với kết quả ${seqNos}`,
     cancel: 'Hủy',
     save: 'Gửi',
     discardBody: 'Nội dung đã nhập sẽ mất. Đóng?',
@@ -182,13 +188,11 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
       CANCELLED_BY_REOPEN: 'Hủy yêu cầu do hủy chốt',
     } as Record<string, string>,
     empty: 'Không có lịch sử.',
-    reinspectionReason: (name: string) => `Lý do kiểm tra lại: ${name}`,
+    total: (count: number) => `Tổng ${String(count)}`,
     noJudgment: 'Chưa có phán định',
-    inspected: (qty: string) => `Kiểm tra ${qty}`,
-    judgedQty: (judgment: string, qty: string) => `${judgment} ${qty}`,
-    matched: (lotTails: readonly string[]) => `Khớp ${lotTails.join(', ')}`,
-    resultUpdated: (round: number | null, before: string, after: string) =>
-      `${round === null ? 'Kết quả' : `Kết quả ${String(round)}`} đã sửa — ${before} → ${after}`,
+    reasonLabel: 'Lý do',
+    changedNames: { inspectedQty: 'Số lượng kiểm tra', matchedLots: 'LOT khớp' },
+    changed: (names: readonly string[]) => `Đã đổi ${names.join(', ')}`,
     splitOut: (lotTails: readonly string[] | null, count: number, toInboundLotNo: string | null) =>
       `${lotTails === null ? `${String(count)} LOT quản lý vật tư` : lotTails.join(', ')} → ${toInboundLotNo ?? 'LOT nhập hàng mới'}`,
     splitIn: (fromInboundLotNo: string | null, count: number) =>
@@ -214,7 +218,6 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
       fileName: 'Tên tệp',
       lots: 'Số LOT liên kết',
       size: 'Dung lượng',
-      confirmedAt: 'Thời gian xác nhận',
     },
     empty: 'Chưa có tệp đính kèm.',
     loadFailed: 'Không tải được tệp đính kèm.',
@@ -276,7 +279,6 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     lockedNoResults: 'Cần ít nhất 1 kết quả',
     lockedNoNewResult: 'Kiểm tra đã được mở lại. Hãy ghi ít nhất 1 kết quả mới',
     lockedNoJudgment: 'Có kết quả chưa đánh giá',
-    note: 'Sau khi xác nhận có thể sửa bằng Hủy xác nhận.',
     doneRejected: (ncNo: string | null) =>
       ncNo === null
         ? 'Đã xác nhận không đạt. Đã tạo phiếu không phù hợp.'

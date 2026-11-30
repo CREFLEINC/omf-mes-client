@@ -2,7 +2,7 @@ import { Button, Dialog } from '@crefle/web-ui';
 import type { InspectionResultSummaryForward } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -12,8 +12,6 @@ import type { InspectionFormDrawer, InspectionFormDraft } from './inspection-det
 import { LotMatchField } from './lot-match-field';
 import { overriddenLotsOf } from './lot-judgment';
 
-/** 닫힘 움직임 길이 — CSS `.iqc-inbound-drawer.is-closing` 과 같은 값. */
-const CLOSE_MS = 240;
 import { ReinspectionReasonField } from './reinspection-reason-field';
 
 const t = messages.iqcInboundLot.drawer;
@@ -36,12 +34,17 @@ export interface ResultDrawerProps {
   }) => ReactNode;
   onClose: () => void;
   onSaved: () => void;
+  /** 첨부 파일 표와 [파일 첨부] — 지금 매칭해 둔 LOT 을 받아 그린다(첨부 창이 그 LOT 을 골라 둔다 · 2026-11-30). */
+  attachments?: (matchedLotIds: readonly number[]) => ReactNode;
+  /** [판정 확정]으로 저장이 끝난 뒤 — 창을 닫고 판정 확정 확인을 잇는다. 주지 않으면 단추가 없다. */
+  onSavedAndConfirm?: () => void;
 }
 
 /**
- * 결과 추가 · 수정 — 오른쪽 드로어(936, 사용자 결정 2026-11-11 · screens/W-01-01.md). 지금 IQC 양식 그대로, 회차 · 이전 결과 없이,
- * 기본 정보 아래에 자재 관리 LOT 매칭(1개 이상 필수 · [전부 선택])을 둔다. 판정과 매칭으로 어떤 LOT 의 불합격 · 보류를 덮게 되면
- * 재검 사유 칸이 서고 필수다(판정 규칙 변경 2026-11-12 · FR-021 · FR-023a). 입력 중 닫으면 한 번 묻는다.
+ * 결과 추가 · 수정 — 가운데 넓은 창(1200 · 두 단, 사용자 결정 2026-11-30 시안 C). 종전에는 오른쪽 드로어(936 · 2026-11-11)였고
+ * 이름(`ResultDrawer` · `drawer`)은 그때 것 그대로다. 왼쪽 단에 검사 대상 · 자재 관리 LOT 매칭(1개 이상 필수 · [전부 선택]) ·
+ * 기준서 도면, 오른쪽 단에 입력을 둔다(`InspectionForm` 드로어 모드). 판정과 매칭으로 어떤 LOT 의 불합격 · 보류를 덮게 되면 재검
+ * 사유 칸이 나타나고 필수다(판정 규칙 변경 2026-11-12 · FR-021 · FR-023a). 입력 중 닫으면 한 번 묻는다.
  */
 export const ResultDrawer = ({
   inspection,
@@ -52,6 +55,8 @@ export const ResultDrawer = ({
   renderForm,
   onClose,
   onSaved,
+  attachments,
+  onSavedAndConfirm,
 }: ResultDrawerProps) => {
   const { client } = useApiClient();
   const resultId = editing?.inspectionResultId ?? null;
@@ -80,38 +85,13 @@ export const ResultDrawer = ({
     matched.length !== initialMatch.length || matched.some((id) => !initialMatch.includes(id));
   const dirty = formDirty || matchDirty || reason !== initialReason;
 
-  /*
-   * 취소 · Esc 로 닫을 때 들어올 때와 반대로 오른쪽으로 밀려 나가며 닫는다(사용자 지시 2026-11-16 · omf-all-around#274).
-   * 움직임을 줄인 환경(prefers-reduced-motion)은 CSS 가 움직임을 빼므로 곧바로 닫힌다.
-   */
-  const [closing, setClosing] = useState(false);
-  const closeTimer = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
-    },
-    [],
-  );
-  const closeAnimated = () => {
-    if (closing) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    if (reduced) {
-      onClose();
-      return;
-    }
-    setClosing(true);
-    closeTimer.current = window.setTimeout(onClose, CLOSE_MS);
-  };
-
+  /* 가운데 창이라 닫힘 움직임(오른쪽으로 밀려 나가기)은 두지 않는다 — 닫히면 곧바로 LOT 스캔 칸으로 커서가 간다. */
   const requestClose = () => {
     if (dirty) setAsking(true);
-    else closeAnimated();
+    else onClose();
   };
 
   const lots = inspection.lots ?? [];
-  const others = (inspection.results ?? []).filter(
-    (result) => result.inspectionResultId !== resultId,
-  );
   const loading = resultId !== null && (full.isPending || measurements.isPending);
   const lotNoOf = (lotId: number): string =>
     lots.find((lot) => lot.lotId === lotId)?.lotNo ?? String(lotId);
@@ -149,9 +129,8 @@ export const ResultDrawer = ({
     <>
       <Dialog
         open
-        placement="right"
         size="lg"
-        className={closing ? 'iqc-inbound-drawer is-closing' : 'iqc-inbound-drawer'}
+        className="iqc-result-dialog"
         closeOnBackdropClick={false}
         /* 제목 줄 · X 없이(사용자 지시 2026-11-16 · #274) — 닫기는 아래 [취소] · Esc. 이름은 화면 읽기용으로만. */
         showCloseButton={false}
@@ -173,7 +152,6 @@ export const ResultDrawer = ({
                   <>
                     <LotMatchField
                       lots={lots}
-                      otherResults={others}
                       uomCode={uomCode}
                       value={matched}
                       error={matchError}
@@ -199,6 +177,8 @@ export const ResultDrawer = ({
                 reinspectionReasonCode: reason,
                 onCancel: requestClose,
                 onSaved,
+                ...(attachments === undefined ? {} : { attachments: attachments(matched) }),
+                ...(onSavedAndConfirm === undefined ? {} : { onSavedAndConfirm }),
               },
             })}
           </>
@@ -221,7 +201,7 @@ export const ResultDrawer = ({
               <Button
                 onClick={() => {
                   setAsking(false);
-                  closeAnimated();
+                  onClose();
                 }}
               >
                 {t.discardLeave}

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** 스캔으로 연 의뢰와 그 LOT — key 가 바뀔 때마다 결과 추가 창을 다시 연다. */
-export type ScanOpen = { requestId: number; lotId: number; key: number };
+/**
+ * 스캔으로 연 의뢰와 그 LOT — key 가 바뀔 때마다 결과 추가 창을 다시 연다. 입하 LOT 번호로 찾았으면 LOT 은 `null`
+ * (사용자 지시 2026-11-30 — 무엇으로 찾든 결과 추가 창을 연다).
+ */
+export type ScanOpen = { requestId: number; lotId: number | null; key: number };
 
 /**
  * 스캔 열기 상태 — 스캔한 의뢰가 아닌 곳으로 옮겨 서면(다른 의뢰 · 상세 닫기) 거둔다. 남겨 두면 나중에 그 의뢰를 다시 고를 때

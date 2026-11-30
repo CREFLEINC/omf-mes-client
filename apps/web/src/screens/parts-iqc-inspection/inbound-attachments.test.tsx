@@ -176,13 +176,7 @@ describe('IQC 입하 LOT 파일 첨부', () => {
       },
     ]);
     renderWithProviders(
-      <InboundAttachmentTable
-        inspectionRequestId={501}
-        lots={LOTS}
-        confirmedAt={null}
-        uomCode="EA"
-        canLink={false}
-      />,
+      <InboundAttachmentTable inspectionRequestId={501} lots={LOTS} uomCode="EA" canLink={false} />,
       {
         fetch,
         session: null,
@@ -225,13 +219,7 @@ describe('IQC 입하 LOT 파일 첨부', () => {
       },
     ]);
     const { unmount } = renderWithProviders(
-      <InboundAttachmentTable
-        inspectionRequestId={501}
-        lots={LOTS}
-        confirmedAt={null}
-        uomCode="EA"
-        canLink
-      />,
+      <InboundAttachmentTable inspectionRequestId={501} lots={LOTS} uomCode="EA" canLink />,
       { fetch, session: null },
     );
 
@@ -251,13 +239,7 @@ describe('IQC 입하 LOT 파일 첨부', () => {
 
     linked = null;
     renderWithProviders(
-      <InboundAttachmentTable
-        inspectionRequestId={501}
-        lots={LOTS}
-        confirmedAt="2099-11-11T02:00:00Z"
-        uomCode="EA"
-        canLink={false}
-      />,
+      <InboundAttachmentTable inspectionRequestId={501} lots={LOTS} uomCode="EA" canLink={false} />,
       { fetch, session: null },
     );
     await screen.findByText('summary.xlsx');

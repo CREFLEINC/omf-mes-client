@@ -3,26 +3,27 @@ import { messages } from '@omf-mes/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
+import { CutHint } from '../../patterns/cut-hint';
 import { formatQty } from '../../patterns/package-qty';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 /* 대기·진행 밖의 상태(완료·생략·취소)도 실린다(#185) — 다섯 값을 다 아는 OQC 표식을 쓴다(PQC 와 같다). */
 import { toStatusBadge } from '../oqc-inspection/status-badge';
-import { formatDateTime, type InspectionQueueInbound, type InspectionQueueRow } from './types';
+import { formatPlantShortDateTime } from '../../patterns/plant-time';
+import { type InspectionQueueInbound, type InspectionQueueRow } from './types';
 import { useUomLookup, withUom } from './uom-lookup';
 import type { ItemNameLookup, NameLookup } from './reference-lookup';
 
 /**
  * 좌측 검사 대기 큐의 표.
  *
- * **네 칸뿐이다.** 이 창이 화면의 약 1/3 폭이라(화면 스펙 §3) 고르는 데 필요한 것만 싣는다 —
- * 품목·수량 같은 나머지는 고른 뒤 우측 창이 보인다.
+ * 고르는 데 필요한 것만 싣는다 — 입하 LOT 번호 · 의뢰번호는 고른 뒤 우측 창이 보이고, LOT 스캔 칸이 번호로 바로 찾는다
+ * (사용자 지시 2026-11-30 — 두 칸을 뺐다).
  *
- * **의뢰번호 칸이 곧 「이 줄을 연다」다.** 저장소의 목록 창들이 쓰는 관용구와 같은 형태이며
+ * **품목코드 칸이 곧 「이 줄을 연다」다.** 저장소의 목록 창들이 쓰는 관용구와 같은 형태이며
  * (`users-roles/user-list-pane.tsx` 등), 고른 줄은 `aria-current` 로 표시한다.
  *
- * ⚠ **자재 LOT 을 번호로 그린다.** 계약이 식별자(정수)만 주고 LOT 번호 문자열을 주지 않는다.
- * 이름을 채우는 참조 조회를 얹지 않는 이유는 `queries.ts` 머리에 적었다.
+ * **칸 값은 모두 한 줄이다**(사용자 지시 2026-11-30) — 넘치면 말줄임, 잘린 글은 커서를 두면 전체가 뜬다(`CutHint`).
  *
  * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
  */
@@ -67,32 +68,6 @@ const INBOUND_STATUS_TONE: Record<InboundStatus, 'idle' | 'info' | 'success'> = 
   CONFIRMED: 'success',
 };
 
-/** 끝 마디(일련번호)를 굵게 — 구분자가 `|` 면 마지막 마디, `-` 면 마지막 마디. */
-const LotNoText = ({ value }: { value: string }) => {
-  const cut = Math.max(value.lastIndexOf('|'), value.lastIndexOf('-')) + 1;
-  return (
-    <span className="iqc-inspection-lot" title={value}>
-      {cut > 0 && cut < value.length ? (
-        <>
-          <span className="iqc-inspection-lot-head">{value.slice(0, cut)}</span>
-          <span className="iqc-inspection-lot-tail">{value.slice(cut)}</span>
-        </>
-      ) : (
-        value
-      )}
-    </span>
-  );
-};
-
-/**
- * 첫 칸 아래 줄 — 분리로 생겼으면 「분리 ← 끝 4자리」. 입하 시각은 싣지 않는다 — 옆 「의뢰 일시」 칸과
- * 겹쳐 보인다(사용자 지시 2026-11-16 · omf-all-around#274).
- */
-const inboundSubline = (inbound: InspectionQueueInbound): string | null =>
-  inbound.splitFromInboundLotNo === null
-    ? null
-    : ti.splitFrom(inbound.splitFromInboundLotNo.slice(-4));
-
 /** 자재 관리 LOT 칸 — 「3개 · 3,000 EA」 한 줄(사용자 지시 2026-11-16 · #274). 단위 조회는 입하 LOT 줄이 있을 때만 부른다. */
 const InboundLotCountCell = ({
   row,
@@ -133,6 +108,11 @@ const InboundJudgmentCell = ({
 };
 
 /**
+ * 목록의 의뢰 일시 — 공장 시각의 「YY.MM.DD HH:mm」(사용자 지시 2026-11-30). 읽을 수 없는 값은 원문 그대로.
+ */
+export const shortDateTime = (value: string): string => formatPlantShortDateTime(value) ?? value;
+
+/**
  * 목록에서는 품목 이름의 「【 … 】」 덧붙임(고객 품번 등)을 뺀 이름만 보인다(사용자 지시 2026-10-27 · #185).
  * 전체 이름은 마우스를 올리면 보이고, 상세는 그대로다.
  */
@@ -165,161 +145,11 @@ const columnsOf = (
   hasInbound: boolean,
 ): Column<InspectionQueueRow>[] => [
   {
-    /* 첫 칸은 의뢰 일시(사용자 지시 2026-11-20) — 자재 LOT 은 둘째 칸으로 물러났다. */
-    key: 'requestedAt',
-    align: 'center',
-    header: t.columns.requestedAt,
-    width: '160px',
-    sortable: true,
-    /* 정렬은 원문(RFC3339)으로 한다 — 표기용 문자열로 정렬하면 형식이 아닌 값이 섞일 때 어긋난다. */
-    sortAccessor: (row) => row.requestedAt,
-    /* 날짜·시각은 한 줄로 온전히 보인다. */
-    render: (row) => (
-      <span className="iqc-inspection-requested-at">{formatDateTime(row.requestedAt)}</span>
-    ),
-  },
-  {
-    /* 자재 LOT — 검사자가 손에 든 LOT 으로 줄을 찾는다(#133 · 담당자 지시). */
-    key: 'lotId',
-    align: 'center',
-    /* 입하 LOT 줄이 있으면 머리를 「입하 LOT」로 — 이전 데이터 줄만 있으면 지금 그대로(005). */
-    header: hasInbound ? ti.columns.inboundLotNo : t.columns.lotId,
-    width: '260px',
-    /*
-     * 열 폭은 품목 40 · LOT 35 · 상태 10 · 일시 15(%)로 고정한다(#133) — 값 길이로 폭이 흔들리지 않는다.
-     * LOT 번호는 한 줄이고, 모자라면 앞 마디만 말줄임이다(`iqc-inspection-lot`).
-     *
-     * 없는 것이 정상이다(작업지시 대상 검사 등) — 빈 칸으로 두면 못 불러온 것과 구분되지 않아
-     * 풀이가 네 갈래를 서로 다른 글자로 낸다.
-     */
-    render: (row) => {
-      if (row.inbound !== null) {
-        const sub = inboundSubline(row.inbound);
-        return (
-          <span className="iqc-inbound-queue-two">
-            <LotNoText value={row.inbound.inboundLotNo ?? '—'} />
-            {sub !== null && <span className="iqc-inbound-queue-sub">{sub}</span>}
-          </span>
-        );
-      }
-      const lotNo = lotNumbers.labelOf(row.lotId);
-      /* 줄을 바꾸지 않고 말줄임 — 전체 번호는 마우스를 올리면 보인다. */
-      /*
-       * 끝 마디(일련번호)는 늘 보이게 앞쪽만 줄인다 — 같은 품목·같은 날 LOT 은 끝 마디만 달라, 끝이 잘리면
-       * 줄끼리 구분이 안 된다(omf-all-around#133). 구분자가 없으면 통째로 말줄임이다.
-       * 4M 변경품이면 번호 오른쪽에 작게 붙인다 — 번호가 줄어도 표시는 남는다(omf-all-around#63).
-       */
-      const cut = lotNo.lastIndexOf('|') + 1;
-      return (
-        <span className="iqc-inspection-lot-cell">
-          <span className="iqc-inspection-lot" title={lotNo}>
-            {cut > 0 && cut < lotNo.length ? (
-              <>
-                <span className="iqc-inspection-lot-head">{lotNo.slice(0, cut)}</span>
-                <span className="iqc-inspection-lot-tail">{lotNo.slice(cut)}</span>
-              </>
-            ) : (
-              lotNo
-            )}
-          </span>
-          {row.isFourMChange && (
-            <Chip variant="status" size="sm" status="warning" title={t.fourMBadgeTitle}>
-              {t.fourMBadge}
-            </Chip>
-          )}
-        </span>
-      );
-    },
-  },
-  {
-    key: 'itemCode',
-    align: 'center',
-    header: t.columns.itemCode,
-    width: '160px',
-    /*
-     * **이 칸이 곧 「이 줄을 연다」다**(#133) — 저장소의 목록 창들과 같은 관용구다. 종전에는 그 자리가
-     * 의뢰번호였는데, 고르는 데 필요한 값이 아니고 고른 뒤 우측 창이 먼저 보여 주므로
-     * **검사자가 실제로 찾는 값**(무엇을 검사하는가)에 자리를 내줬다(사용자 지시 2026-09-21).
-     *
-     * 품목은 코드 · 이름 두 칸이다(사용자 지시 2026-11-20) — 한 칸에 붙이던 「이름 코드」를 나눴다. 못 푼 갈래는
-     * 이 칸에 풀이의 사유를 내고 이름 칸은 비운다. 넘치면 말줄임, 전체 값은 마우스를 올리면 보인다.
-     */
-    render: (row) => {
-      const parts = itemNames.partsOf(row.itemId);
-      const label = itemNames.labelOf(row.itemId);
-
-      return (
-        <button
-          type="button"
-          className="link-cell iqc-inspection-queue-item"
-          aria-current={row.inspectionRequestId === selectedId ? 'true' : undefined}
-          title={parts === null ? label : parts.code}
-          aria-label={t.openRow(
-            parts === null ? label : `${parts.name} ${parts.code}`,
-            row.inspectionRequestNo,
-          )}
-          onClick={() => onSelect(row.inspectionRequestId)}
-        >
-          <span className="iqc-inspection-queue-item-code">
-            {parts === null ? label : parts.code}
-          </span>
-        </button>
-      );
-    },
-  },
-  {
-    key: 'itemName',
-    align: 'center',
-    header: t.columns.itemName,
-    width: '240px',
-    render: (row) => {
-      const parts = itemNames.partsOf(row.itemId);
-      if (parts === null) return t.emptyValue;
-      return (
-        <span className="iqc-inspection-queue-item-name" title={parts.name}>
-          {shortItemName(parts.name)}
-        </span>
-      );
-    },
-  },
-  {
-    /* 공급사(사용자 지시 2026-10-29 · #197) — 한 줄, 넘치면 말줄임 · 전체 이름은 마우스를 올리면 보인다. */
-    key: 'supplier',
-    align: 'center',
-    header: t.columns.supplier,
-    width: '180px',
-    render: (row) => {
-      /* 새 흐름 의뢰는 LOT 이 아니라 입하 LOT 이 대상이다 — 응답의 공급사 이름을 쓴다(C3 정함). */
-      const name = row.inbound?.supplierName ?? suppliers.labelOf(row.lotId);
-      return (
-        <span className="iqc-inspection-queue-supplier" title={name}>
-          {name}
-        </span>
-      );
-    },
-  },
-  ...(hasInbound
-    ? [
-        {
-          /* 자재 관리 LOT 「N개 / 합계」(005) — 이전 데이터 줄은 「—」. */
-          key: 'lotCount',
-          align: 'center',
-          header: ti.columns.lotCount,
-          width: '120px',
-          render: (row) =>
-            row.inbound === null ? (
-              <span className="iqc-inbound-queue-none">—</span>
-            ) : (
-              <InboundLotCountCell row={row} lotCount={row.inbound.lotCount} />
-            ),
-        } satisfies Column<InspectionQueueRow>,
-      ]
-    : []),
-  {
+    /* 상태가 첫 칸(사용자 지시 2026-11-30) — 대기 · 진행 · 완료를 줄 맨 앞에서 먼저 읽는다. */
     key: 'statusCode',
     align: 'center',
     header: t.columns.statusCode,
-    width: '88px',
+    width: '92px',
     render: (row) => {
       const inboundStatus = row.inbound === null ? null : inboundStatusOf(row, row.inbound);
       if (inboundStatus !== null) {
@@ -338,6 +168,153 @@ const columnsOf = (
       );
     },
   },
+  {
+    /* 의뢰 일시 — 상태 다음 칸. 「26.11.30 14:53」처럼 짧게 적는다(사용자 지시 2026-11-30). */
+    key: 'requestedAt',
+    align: 'center',
+    header: t.columns.requestedAt,
+    width: '136px',
+    sortable: true,
+    /* 정렬은 원문(RFC3339)으로 한다 — 표기용 문자열로 정렬하면 형식이 아닌 값이 섞일 때 어긋난다. */
+    sortAccessor: (row) => row.requestedAt,
+    /* 날짜·시각은 한 줄로 온전히 보인다. */
+    render: (row) => (
+      <span className="iqc-inspection-requested-at">{shortDateTime(row.requestedAt)}</span>
+    ),
+  },
+  /*
+   * 자재 LOT — 이전 데이터(대상 LOT) 줄만 있는 목록에만 둔다. 입하 LOT 줄이 있으면 이 칸(머리 「입하 LOT」)은 없다
+   * (사용자 지시 2026-11-30 — 입하 LOT 번호는 상세가 보이고, LOT 스캔 칸이 번호로 찾는다).
+   */
+  ...(hasInbound
+    ? []
+    : [
+        {
+          key: 'lotId',
+          align: 'center',
+          header: t.columns.lotId,
+          width: '260px',
+          /*
+           * LOT 번호는 한 줄이고, 모자라면 앞 마디만 말줄임이다(`iqc-inspection-lot`). 끝 마디(일련번호)는 늘 보인다 — 같은
+           * 품목·같은 날 LOT 은 끝 마디만 달라, 끝이 잘리면 줄끼리 구분이 안 된다(omf-all-around#133).
+           * 4M 변경품이면 번호 오른쪽에 작게 붙인다 — 번호가 줄어도 표시는 남는다(omf-all-around#63).
+           */
+          render: (row) => {
+            const lotNo = lotNumbers.labelOf(row.lotId);
+            const cut = lotNo.lastIndexOf('|') + 1;
+            return (
+              <span className="iqc-inspection-lot-cell">
+                <span className="iqc-inspection-lot" title={lotNo}>
+                  {cut > 0 && cut < lotNo.length ? (
+                    <>
+                      <span className="iqc-inspection-lot-head">{lotNo.slice(0, cut)}</span>
+                      <span className="iqc-inspection-lot-tail">{lotNo.slice(cut)}</span>
+                    </>
+                  ) : (
+                    lotNo
+                  )}
+                </span>
+                {row.isFourMChange && (
+                  <Chip variant="status" size="sm" status="warning" title={t.fourMBadgeTitle}>
+                    {t.fourMBadge}
+                  </Chip>
+                )}
+              </span>
+            );
+          },
+        } satisfies Column<InspectionQueueRow>,
+      ]),
+  {
+    key: 'itemCode',
+    align: 'center',
+    header: t.columns.itemCode,
+    width: '140px',
+    /*
+     * **이 칸이 곧 「이 줄을 연다」다**(#133) — 저장소의 목록 창들과 같은 관용구다. 종전에는 그 자리가
+     * 의뢰번호였는데, 고르는 데 필요한 값이 아니고 고른 뒤 우측 창이 먼저 보여 주므로
+     * **검사자가 실제로 찾는 값**(무엇을 검사하는가)에 자리를 내줬다(사용자 지시 2026-09-21).
+     *
+     * 품목은 코드 · 이름 두 칸이다(사용자 지시 2026-11-20) — 한 칸에 붙이던 「이름 코드」를 나눴다. 못 푼 갈래는
+     * 이 칸에 풀이의 사유를 내고 이름 칸은 비운다. 한 줄이고 넘치면 말줄임, 잘린 값은 커서를 두면 전체가 뜬다
+     * (사용자 지시 2026-11-30 — 줄을 바꿔 모두 보이던 #296 을 걷음).
+     */
+    render: (row) => {
+      const parts = itemNames.partsOf(row.itemId);
+      const label = itemNames.labelOf(row.itemId);
+      const code = parts === null ? label : parts.code;
+
+      return (
+        <CutHint className="iqc-queue-one-line" text={code}>
+          <button
+            type="button"
+            className="link-cell iqc-inspection-queue-item"
+            aria-current={row.inspectionRequestId === selectedId ? 'true' : undefined}
+            aria-label={t.openRow(
+              parts === null ? label : `${parts.name} ${parts.code}`,
+              row.inspectionRequestNo,
+            )}
+            onClick={() => onSelect(row.inspectionRequestId)}
+          >
+            <span className="iqc-inspection-queue-item-code" data-cut-text>
+              {code}
+            </span>
+          </button>
+        </CutHint>
+      );
+    },
+  },
+  {
+    key: 'itemName',
+    align: 'center',
+    header: t.columns.itemName,
+    width: '200px',
+    render: (row) => {
+      const parts = itemNames.partsOf(row.itemId);
+      if (parts === null) return t.emptyValue;
+      return (
+        <CutHint className="iqc-queue-one-line" text={parts.name}>
+          <span className="iqc-inspection-queue-item-name" data-cut-text>
+            {shortItemName(parts.name)}
+          </span>
+        </CutHint>
+      );
+    },
+  },
+  {
+    /* 공급사(사용자 지시 2026-10-29 · #197) — 한 줄, 넘치면 말줄임 · 잘린 이름은 커서를 두면 전체가 뜬다. */
+    key: 'supplier',
+    align: 'center',
+    header: t.columns.supplier,
+    width: '150px',
+    render: (row) => {
+      /* 새 흐름 의뢰는 LOT 이 아니라 입하 LOT 이 대상이다 — 응답의 공급사 이름을 쓴다(C3 정함). */
+      const name = row.inbound?.supplierName ?? suppliers.labelOf(row.lotId);
+      return (
+        <CutHint className="iqc-queue-one-line" text={name}>
+          <span className="iqc-inspection-queue-supplier" data-cut-text>
+            {name}
+          </span>
+        </CutHint>
+      );
+    },
+  },
+  ...(hasInbound
+    ? [
+        {
+          /* 자재 관리 LOT 「N개 / 합계」(005) — 이전 데이터 줄은 「—」. */
+          key: 'lotCount',
+          align: 'center',
+          header: ti.columns.lotCount,
+          width: '140px',
+          render: (row) =>
+            row.inbound === null ? (
+              <span className="iqc-inbound-queue-none">—</span>
+            ) : (
+              <InboundLotCountCell row={row} lotCount={row.inbound.lotCount} />
+            ),
+        } satisfies Column<InspectionQueueRow>,
+      ]
+    : []),
   ...(hasInbound
     ? [
         {
@@ -345,7 +322,7 @@ const columnsOf = (
           key: 'overallJudgment',
           align: 'center',
           header: ti.columns.overallJudgment,
-          width: '140px',
+          width: '96px',
           render: (row) =>
             row.inbound === null ? (
               <span className="iqc-inbound-queue-none">—</span>
@@ -355,18 +332,10 @@ const columnsOf = (
         } satisfies Column<InspectionQueueRow>,
       ]
     : []),
-  {
-    /* 의뢰번호(사용자 지시 2026-10-27 · #185) — 검색 칸으로 찾은 번호를 줄에서도 맞춰 본다. */
-    key: 'inspectionRequestNo',
-    align: 'center',
-    header: t.columns.inspectionRequestNo,
-    width: '170px',
-    render: (row) => row.inspectionRequestNo,
-  },
 ];
 
 /*
- * 입하 LOT · 상태 · 종합 판정은 칸 가운데(omf-all-around#351 · 사용자 지시 2026-11-23) — 품질 표 공통 「칸 값 왼쪽」(`cells-start`)
+ * 자재 LOT · 상태 · 종합 판정은 칸 가운데(omf-all-around#351 · 사용자 지시 2026-11-23) — 품질 표 공통 「칸 값 왼쪽」(`cells-start`)
  * 위에 이 세 칸만 표식을 달아 가운데로 돌린다. 열 순서를 사용자가 바꾸므로 몇 번째 칸인지가 아니라 표식으로 가른다.
  */
 const CENTERED_KEYS = new Set(['lotId', 'statusCode', 'overallJudgment']);
@@ -411,12 +380,16 @@ export const QueueTable = ({
   /* 입하 LOT 줄(005)이 하나라도 있으면 그 칸들과 건수를 더한다 — 이전 데이터 줄만 있으면 지금 그대로다. */
   const hasInbound = rows.some((row) => row.inbound !== null);
   /* 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다(#185) — 순서를 먼저 정하고 그 위에 폭 손잡이를 단다. */
-  /* 의뢰 일시를 첫 칸으로 옮기며 저장 열쇠를 바꿨다(v2) — 예전에 남긴 순서가 새 기본 순서를 가리지 않는다. */
+  /*
+   * 입하 LOT · 의뢰번호 칸을 빼고 값을 한 줄로 바꾸며 저장 열쇠를 바꿨다(폭 v2 · 2026-11-30) — 줄을 바꿔 보이던 때 좁혀 둔
+   * 폭이 남으면 코드 · 이름이 잘려 보인다. 상태를 첫 칸으로 옮기며 순서 열쇠도 올렸다(v4) — 예전에 남긴 순서가 새 기본
+   * 순서를 가리지 않는다.
+   */
   const ordered = useColumnOrder(
-    'omf-mes:iqc-inspection:columns:queue:order:v2',
+    'omf-mes:iqc-inspection:columns:queue:order:v4',
     columnsOf(selectedId, onSelect, itemNames, lotNumbers, suppliers, hasInbound).map(centered),
   );
-  const resizable = useColumnWidths('omf-mes:iqc-inspection:columns:queue', ordered, {
+  const resizable = useColumnWidths('omf-mes:iqc-inspection:columns:queue:v2', ordered, {
     /* 좌우 배치(가로 스크롤)에서는 열이 그 데이터의 가장 긴 폭까지만 넓어진다(사용자 지시 2026-10-26). */
     fitContent: scrollX,
   });

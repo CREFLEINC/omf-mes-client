@@ -15,14 +15,11 @@ const ro = (word: string): string => {
 
 export const iqcInboundLot = {
   queue: {
+    /* 입하 LOT 번호 칸과 그 아래 「분리 ← 끝 4자리」 줄은 목록에서 뺐다(사용자 지시 2026-11-30) — 상세가 보인다. */
     columns: {
-      /** 입하 LOT 행이 있으면 첫 칸 머리가 이것이 된다. */
-      inboundLotNo: '입하 LOT',
       lotCount: '자재 관리 LOT',
       overallJudgment: '종합 판정',
     },
-    /** 첫 칸 아래 줄 — 분리로 생긴 입하 LOT 이면 원천 번호의 끝 4자리. */
-    splitFrom: (tail: string) => `분리 ← ${tail}`,
     /** 자재 관리 LOT 칸 — 「3개」 아래 「3,000 EA」. */
     lotCount: (count: number) => `${count}개`,
     /** 입하 LOT 행의 상태(시안 W0101-After). */
@@ -41,6 +38,8 @@ export const iqcInboundLot = {
     lotsCount: (count: number) => `(${count}건)`,
     /** 상자 제목 오른쪽 「총 2,000 EA」(사용자 시안 2026-11-16 · #274). */
     lotsTotal: (qty: string) => `총 ${qty}`,
+    /** 요약 상자의 접근 이름(화면에는 보이지 않는다). */
+    summaryLabel: '검사 의뢰 요약',
     facts: {
       inboundLot: '입하 LOT',
       status: '상태',
@@ -51,8 +50,9 @@ export const iqcInboundLot = {
       request: '검사 의뢰',
       requestedAt: '의뢰 일시',
       inspectedQty: '검사 수량',
-      received: '입하',
-      plan: '검사 조건',
+      /* 일시인지 번호인지 이름만으로 알 수 있게(사용자 결정 2026-11-30 시안 B) — 종전 「입하」 · 「검사 조건」. */
+      received: '입하 일시',
+      plan: '검사 기준',
       splitFrom: '분리 원천',
     },
     status: {
@@ -142,6 +142,18 @@ export const iqcInboundLot = {
     conflict: '이미 바뀌었습니다',
     reload: '다시 불러오기',
     lockedWrite: '판정 확정됨 — 결과를 고칠 수 없습니다',
+    /**
+     * 이미 검사 결과가 있는 LOT 을 다시 스캔했을 때 — 결과가 있다고 알리고 추가로 검사할지 묻는다(사용자 지시 2026-11-30).
+     * 본문은 건수와 가장 최근 결과(「2회차 합격」)를 말한다.
+     */
+    rescan: {
+      title: '이미 검사 결과가 있습니다',
+      body: (count: number, latest: string) =>
+        `등록된 검사 결과가 ${String(count)}건 있습니다. 최근 결과는 ${latest}입니다.`,
+      ask: '추가로 검사할까요?',
+      cancel: '취소',
+      confirm: '추가 검사',
+    },
     /** 자재 관리 LOT 별 판정(FR-023 · 2026-11-12). */
     lotJudgments: {
       /* 상자 · 안내 문구(사용자 시안 2026-11-16 · omf-all-around#274). 「최신」은 순번이 가장 큰(마지막으로 등록한) 결과다. */
@@ -182,7 +194,6 @@ export const iqcInboundLot = {
       REINSPECTION_REASON_REQUIRED:
         '이 결과가 불합격이나 보류 판정을 바꿉니다. 재검 사유를 고르세요',
     },
-    alsoMatched: (seqNos: string) => `${seqNos}회차에도 매칭됨`,
     cancel: '취소',
     /** 사용자 지시 2026-11-16 · #274 — 「저장」에서 정정. */
     save: '제출',
@@ -216,17 +227,18 @@ export const iqcInboundLot = {
       CANCELLED_BY_REOPEN: '마감 취소로 의뢰 취소',
     } as Record<string, string>,
     empty: '남은 이력이 없습니다.',
-    /** 「내용」의 재검 사유(G2 M4). */
-    reinspectionReason: (name: string) => `재검 사유: ${name}`,
-    /** 결과 요약 — 「합격 · 검사 200 · 매칭 0001, 0002」(T139 · 서버 이력 한 줄과 같은 모양). */
+    /** 표 아래 건수 — 쪽 넘김 줄은 한 쪽을 넘을 때만 보이고, 그 전에는 이 한 줄만 둔다. */
+    total: (count: number) => `총 ${String(count)}건`,
+    /*
+     * 상세 내용은 작업 유형마다 꼭 필요한 한 가지만(사용자 결정 2026-11-30 시안 A) — 결과는 회차와 판정, 판정 확정은 종합 판정,
+     * 확정 취소는 사유. 검사 수량 · 판정별 수량 · 매칭 LOT · 부적합 번호 · LOT 개수는 싣지 않는다(상세 정보 탭이 보인다).
+     */
     noJudgment: '판정 없음',
-    inspected: (qty: string) => `검사 ${qty}`,
-    /** 판정 수량 — 「합격 150」(T142). */
-    judgedQty: (judgment: string, qty: string) => `${judgment} ${qty}`,
-    matched: (lotTails: readonly string[]) => `매칭 ${lotTails.join(', ')}`,
-    /** 결과 수정 — 「결과 2 수정 — {전} → {후}」(screens/W-01-01 「변경 이력」). */
-    resultUpdated: (round: number | null, before: string, after: string) =>
-      `${round === null ? '결과' : `${String(round)}회차`} 수정 · ${before} → ${after}`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-01.md)
+    /** 확정 취소 사유 앞 이름표. */
+    reasonLabel: '사유',
+    /** 결과 수정에서 판정은 그대로이고 바뀐 것 — 「검사 수량, 매칭 LOT 변경」. */
+    changedNames: { inspectedQty: '검사 수량', matchedLots: '매칭 LOT' },
+    changed: (names: readonly string[]) => `${names.join(', ')} 변경`,
     /** 분리(떠난 쪽) — 「0003, 0004 → IL-…」. 번호를 못 읽으면 개수로. */
     splitOut: (lotTails: readonly string[] | null, count: number, toInboundLotNo: string | null) =>
       `${lotTails === null ? `자재 관리 LOT ${String(count)}개` : lotTails.join(', ')} → ${toInboundLotNo ?? '새 입하 LOT'}`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-01.md)
@@ -258,7 +270,6 @@ export const iqcInboundLot = {
       fileName: '파일명',
       lots: '연결 LOT 번호',
       size: '크기',
-      confirmedAt: '확정 일시',
     },
     empty: '첨부한 파일이 없습니다.',
     loadFailed: '첨부 파일을 불러오지 못했습니다.',
@@ -326,11 +337,7 @@ export const iqcInboundLot = {
     /** 재작업으로 다시 연 뒤 새 결과가 없다(G2 L2). */
     lockedNoNewResult: '다시 열린 검사입니다. 새 결과를 1건 이상 기록하세요',
     lockedNoJudgment: '판정이 없는 결과가 있습니다',
-    /**
-     * 확인 창은 PQC · OQC 와 같은 `JudgmentConfirmDialog` — 안내 글만 IQC 것을 준다. 「확정 시 적용 사항」 구획은 두지 않는다
-     * (사용자 지시 2026-11-18 · omf-all-around#296).
-     */
-    note: '확정 후 확정 취소로 수정할 수 있습니다.', // ui-check-ignore: C-13 사용자 지정 문구(omf-all-around#296)
+    /* [판정 확정]은 확인 창 없이 바로 확정한다(사용자 지시 2026-11-30) — 확인 창의 안내 글은 없앴다. */
     doneRejected: (ncNo: string | null) =>
       ncNo === null
         ? '불합격으로 확정했습니다. 부적합이 생겼습니다.'

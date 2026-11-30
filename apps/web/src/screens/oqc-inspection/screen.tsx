@@ -1105,11 +1105,6 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
         ref={aboveRef}
         className="pane oqc-inspection-panes oqc-inspection-search filter-field-surface"
       >
-        {/* 종합 판정 — 맨 왼쪽(사용자 지시 2026-11-24) · 고르면 바로 조회한다(omf-all-around#356). */}
-        <JudgmentFilter
-          value={filters.overallJudgmentCode}
-          onChange={(code) => applyFilters(withJudgmentFilter(filters, code))}
-        />
         {kindSelect}
         <SerialOpenByScan
           onOpen={openBySerial}
@@ -1123,16 +1118,17 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
             })
           }
         />
-
-        {/* 「오늘 입고」 — 오늘 들어온 의뢰만(부품 IQC 와 같은 단추 · 사용자 지시 2026-11-02 · #225). 켜지면 채운 단추. */}
-        <Button
-          variant={todayOnly ? 'filled' : 'outlined'}
-          aria-pressed={todayOnly}
-          aria-label={todayOnly ? todayText.todayOn : todayText.todayOff}
-          onClick={() => toggleToday(!todayOnly)}
-        >
-          {todayText.today}
-        </Button>
+        {/* 종합 판정 — 스캔 칸 뒤(사용자 지시 2026-11-30 · 종전 맨 왼쪽) · 고르면 바로 조회한다(omf-all-around#356). */}
+        <JudgmentFilter
+          value={filters.overallJudgmentCode}
+          onChange={(code) => applyFilters(withJudgmentFilter(filters, code))}
+        />
+        {/* 「오늘 입고」는 체크 칸(사용자 지시 2026-11-30 · 종전 켜지면 채운 단추) — 오늘 들어온 의뢰만(#225). */}
+        <div className="field-cell field-cell-unlabeled inspection-pending-only">
+          <Checkbox checked={todayOnly} onChange={(event) => toggleToday(event.target.checked)}>
+            {todayText.today}
+          </Checkbox>
+        </div>
         {/* 「대기·진행만 보기」는 스캔 줄에 늘 보인다 — 상세 조건을 접어도 켜고 끌 수 있게(#225). */}
         <div className="field-cell field-cell-unlabeled inspection-pending-only">
           <Checkbox

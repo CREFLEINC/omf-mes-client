@@ -6,7 +6,7 @@ import type {
 import { messages, vi as viMessages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
-import { eventDetailOf } from './inbound-history';
+import { eventEssentialOf } from './inbound-history';
 import { isOverride, lotJudgmentsOf, overriddenLotsOf, splitRuleErrors } from './lot-judgment';
 
 /**
@@ -200,7 +200,7 @@ describe('판정 규칙의 서버 400 코드', () => {
   });
 });
 
-describe('W-01-01 변경 이력 「내용」(G2 M4 · T139)', () => {
+describe('W-01-01 작업 이력 「상세 내용」 — 작업 유형마다 꼭 필요한 한 가지(사용자 결정 2026-11-30)', () => {
   const h = messages.iqcInboundLot.history;
   /* 요약 칸은 계약이 모양을 적지 않은 JSON 이라(생성 타입은 빈 객체) 서버 모양 그대로 싣고 줄 하나로 맞춘다. */
   const event = (over: Record<string, unknown>): InspectionRequestEventForward =>
@@ -216,7 +216,6 @@ describe('W-01-01 변경 이력 「내용」(G2 M4 · T139)', () => {
       ...over,
     }) as InspectionRequestEventForward;
   const context = (refs: Record<number, { no: string; lots: [number, string][] }> = {}) => ({
-    reasonNameOf: (code: string) => (code === 'TST-REMEASURE' ? '합성 재측정' : code),
     inboundLotOf: (id: number) => {
       const ref = refs[id];
       return ref === undefined ? undefined : { inboundLotNo: ref.no, lotNoOf: new Map(ref.lots) };
@@ -231,61 +230,110 @@ describe('W-01-01 변경 이력 「내용」(G2 M4 · T139)', () => {
     ...over,
   });
 
-  it('서버 한 줄이 있으면 그대로, 없으면 사유, 그것도 없으면 빈 칸 대신 「—」', () => {
-    expect(eventDetailOf(event({ detail: '합성 한 줄' }), context())).toBe('합성 한 줄');
-    expect(
-      eventDetailOf(event({ eventCode: 'CONFIRM_CANCELLED', reason: '합성 취소 사유' }), context()),
-    ).toBe('합성 취소 사유');
-    expect(eventDetailOf(event({}), context())).toBe('—');
-  });
-
-  it('T139 결과 수정은 「결과 N 수정 — {전} → {후}」(재검 사유는 이름으로)', () => {
-    const row = event({
-      eventCode: 'RESULT_UPDATED',
+  it('결과 기록 · 삭제는 회차와 판정만 — 수량 · 매칭 LOT 은 싣지 않는다', () => {
+    const added = event({
+      eventCode: 'RESULT_ADDED',
       detail: '서버 한 줄',
-      summaryBefore: summary({}),
-      summaryAfter: summary({
-        overallJudgmentCode: 'ACCEPTED',
-        matchedLotNos: ['SYN|0001'],
-        reinspectionReasonCode: 'TST-REMEASURE',
-      }),
+      summaryAfter: summary({}),
+    });
+    const deleted = event({
+      eventCode: 'RESULT_DELETED',
+      summaryBefore: summary({ inspectionRound: 3, overallJudgmentCode: 'HELD' }),
     });
 
-    expect(eventDetailOf(row, context())).toBe(
-      h.resultUpdated(
-        2,
-        `불합격 · ${h.inspected('200')} · ${h.matched(['0001', '0002'])}`,
-        `합격 · ${h.inspected('200')} · ${h.matched(['0001'])} · ${h.reinspectionReason('합성 재측정')}`,
-      ),
-    );
+    expect(eventEssentialOf(added, context())).toEqual({
+      kind: 'result',
+      round: 2,
+      before: null,
+      after: 'REJECTED',
+      changed: [],
+    });
+    expect(eventEssentialOf(deleted, context())).toEqual({
+      kind: 'result',
+      round: 3,
+      before: null,
+      after: 'HELD',
+      changed: [],
+    });
   });
 
-  it('T142 결과 요약에 합격 · 불합격 · 보류 수량이 있으면 「전 → 후」에 보인다(0 은 뺀다)', () => {
-    const row = event({
+  it('결과 수정 — 판정이 바뀌면 전 → 후, 그대로면 바뀐 항목 이름만', () => {
+    const judged = event({
       eventCode: 'RESULT_UPDATED',
-      summaryBefore: summary({ matchedLotNos: [], acceptedQty: 0, rejectedQty: 200, heldQty: 0 }),
-      summaryAfter: summary({
-        overallJudgmentCode: 'ACCEPTED',
-        matchedLotNos: [],
-        acceptedQty: 150,
-        rejectedQty: 50,
-        heldQty: 0,
-      }),
+      summaryBefore: summary({}),
+      summaryAfter: summary({ overallJudgmentCode: 'ACCEPTED', matchedLotNos: ['SYN|0001'] }),
+    });
+    const edited = event({
+      eventCode: 'RESULT_UPDATED',
+      summaryBefore: summary({ rejectedQty: 200 }),
+      summaryAfter: summary({ rejectedQty: 50, acceptedQty: 150, matchedLotNos: ['SYN|0001'] }),
     });
 
-    expect(eventDetailOf(row, context())).toBe(
-      h.resultUpdated(
-        2,
-        `불합격 · ${h.inspected('200')} · ${h.judgedQty('불합격', '200')}`,
-        `합격 · ${h.inspected('200')} · ${h.judgedQty('합격', '150')} · ${h.judgedQty('불합격', '50')}`,
-      ),
-    );
+    expect(eventEssentialOf(judged, context())).toEqual({
+      kind: 'result',
+      round: 2,
+      before: 'REJECTED',
+      after: 'ACCEPTED',
+      changed: [],
+    });
+    expect(eventEssentialOf(edited, context())).toEqual({
+      kind: 'result',
+      round: 2,
+      before: null,
+      after: 'REJECTED',
+      changed: [h.changedNames.inspectedQty, h.changedNames.matchedLots],
+    });
   });
 
-  it('T142 「검사 의뢰 생김」 줄은 서버 한 줄을 그대로', () => {
+  it('판정 확정은 종합 판정, 확정 취소는 사유 — LOT 수 · 부적합 번호는 싣지 않는다', () => {
+    const confirmed = event({
+      detail: '불합격 — 자재 관리 LOT 1개 불량 · 부적합 TST-NC-1',
+      summaryAfter: { overallJudgmentCode: 'REJECTED', lotCount: 1, nonconformanceNo: 'TST-NC-1' },
+    });
+    const cancelled = event({
+      eventCode: 'CONFIRM_CANCELLED',
+      detail: '이전 확정: 불합격 · 부적합 1건 취소 (사유: 합성 취소 사유)',
+      reason: '합성 취소 사유',
+    });
+
+    expect(eventEssentialOf(confirmed, context())).toEqual({ kind: 'judgment', code: 'REJECTED' });
+    expect(eventEssentialOf(cancelled, context())).toEqual({
+      kind: 'reason',
+      text: '합성 취소 사유',
+    });
+    /* 사유 없이 취소했으면 빈 칸 대신 「—」. */
+    expect(eventEssentialOf(event({ eventCode: 'CONFIRM_CANCELLED' }), context())).toEqual({
+      kind: 'text',
+      text: '—',
+    });
+  });
+
+  it('검사 의뢰 생성은 생긴 까닭만 — 서버 한 줄의 앞머리', () => {
     expect(
-      eventDetailOf(event({ eventCode: 'REQUESTED', detail: '합성 입하 마감 한 줄' }), context()),
-    ).toBe('합성 입하 마감 한 줄');
+      eventEssentialOf(
+        event({ eventCode: 'REQUESTED', detail: '입하 마감 — 자재 관리 LOT 1개 · 50000 EA' }),
+        context(),
+      ),
+    ).toEqual({ kind: 'text', text: '입하 마감' });
+  });
+
+  it('요약이 없는 옛 이력은 서버 한 줄을 다듬어 그대로, 그것도 없으면 사유, 없으면 「—」', () => {
+    expect(
+      eventEssentialOf(
+        event({ eventCode: 'RESULT_UPDATED', detail: '결과 2 수정 — 합격 → 불합격' }),
+        context(),
+      ),
+    ).toEqual({ kind: 'text', text: '2회차 수정 · 합격 → 불합격' });
+    expect(
+      eventEssentialOf(event({ eventCode: 'SKIPPED', reason: '합성 생략 사유' }), context()),
+    ).toEqual({
+      kind: 'text',
+      text: '합성 생략 사유',
+    });
+    expect(eventEssentialOf(event({ eventCode: 'SKIPPED' }), context())).toEqual({
+      kind: 'text',
+      text: '—',
+    });
   });
 
   it('T139 분리는 떠난 쪽 「옮긴 LOT → 새 입하 LOT」, 생긴 쪽 「원래 입하 LOT 에서 n개」', () => {
@@ -301,10 +349,14 @@ describe('W-01-01 변경 이력 「내용」(G2 M4 · T139)', () => {
       eventCode: 'SPLIT_IN',
       summaryAfter: { fromInspectionRequestId: 501, fromInboundLotId: 7001, movedLotIds: [9003] },
     });
+    const textOf = (row: InspectionRequestEventForward, ctx = context(refs)) => {
+      const essential = eventEssentialOf(row, ctx);
+      return essential.kind === 'text' ? essential.text : null;
+    };
 
-    expect(eventDetailOf(out, context(refs))).toBe(h.splitOut(['0003'], 1, 'IL-20991231-0004'));
-    expect(eventDetailOf(into, context(refs))).toBe(h.splitIn('IL-20991231-0003', 1));
+    expect(textOf(out)).toBe(h.splitOut(['0003'], 1, 'IL-20991231-0004'));
+    expect(textOf(into)).toBe(h.splitIn('IL-20991231-0003', 1));
     /* 상대 입하 LOT 을 못 읽으면 개수로 보인다. */
-    expect(eventDetailOf(out, context())).toBe(h.splitOut(null, 1, null));
+    expect(textOf(out, context())).toBe(h.splitOut(null, 1, null));
   });
 });

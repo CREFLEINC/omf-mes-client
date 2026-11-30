@@ -1,7 +1,13 @@
 import { Button, Icon, TextField } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
+
+import {
+  isNonEnglishInput,
+  ScanKeyboardWarning,
+  SCAN_FIELD_WARN_CLASS,
+} from '../../patterns/scan-keyboard-warning';
 
 import { useLotLookup, useSerialLookup } from './queries';
 import { requestsToOpen } from './serials';
@@ -46,6 +52,9 @@ export const SerialOpenByScan = ({
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Choices | null>(null);
   const [value, setValue] = useState('');
+  /* 영문 입력 상태가 아닌 채 스캔했는가 — 칸 아래 경고를 띄우고 찾지 않는다(사용자 지시 2026-11-30). */
+  const nonEnglish = isNonEnglishInput(value);
+  const keyboardWarningId = useId();
   const [isFinding, setIsFinding] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const fitSearchRef = useFitPlaceholderWidth(scanText.placeholder);
@@ -111,6 +120,12 @@ export const SerialOpenByScan = ({
     event.preventDefault();
     const serialNo = value.trim();
     if (serialNo === '' || isFinding) return;
+    /* 영문 입력 상태가 아니면 찾지 않는다 — 칸 아래 경고가 까닭을 말한다(IQC · PQC 스캔 칸과 같다 · 2026-11-30). */
+    if (isNonEnglishInput(serialNo)) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+      return;
+    }
     setIsFinding(true);
     try {
       if (await scan(serialNo)) setValue('');
@@ -133,8 +148,12 @@ export const SerialOpenByScan = ({
         onSubmit={(event) => void submit(event)}
       >
         <TextField
-          leadingIcon={<Icon name="search" size={18} />}
-          containerClassName={FIT_PLACEHOLDER_CLASS}
+          /* 스캔 칸은 돋보기 대신 스캐너 아이콘 — IQC · PQC 스캔 칸과 같다(사용자 지시 2026-11-30). */
+          leadingIcon={<Icon name="barcode_scanner" size={18} />}
+          containerClassName={
+            nonEnglish ? `${FIT_PLACEHOLDER_CLASS} ${SCAN_FIELD_WARN_CLASS}` : FIT_PLACEHOLDER_CLASS
+          }
+          {...(nonEnglish ? { 'aria-invalid': true, 'aria-describedby': keyboardWarningId } : {})}
           ref={(element) => {
             inputRef.current = element;
             fitSearchRef(element);
@@ -149,10 +168,11 @@ export const SerialOpenByScan = ({
           type="submit"
           variant="outlined"
           size="md"
-          disabled={isFinding || value.trim() === ''}
+          disabled={isFinding || value.trim() === '' || nonEnglish}
         >
           {scanText.find}
         </Button>
+        {nonEnglish && <ScanKeyboardWarning id={keyboardWarningId} />}
         {error !== null && <p className="field-note">{error}</p>}
       </form>
       {choices !== null && (

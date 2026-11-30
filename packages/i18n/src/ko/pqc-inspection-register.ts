@@ -72,7 +72,6 @@ export const pqcInspectionRegister = {
     quantityBox: '검사 수량',
     judgmentBox: '종합 판정',
     autoResult: '자동 판정 결과',
-    autoResultHint: '검사 수량과 항목을 입력한 뒤 판정 결과를 확인하세요.',
     /** 생산 실적이 없어 판정을 막을 때(#135) — 관리웹 말. POP 의 말(`pqcInspection.result.noProductionResult`)은 그대로 둔다. */
     noProductionResult: '생산 실적이 없으므로 판정할 수 없습니다.',
     /** 검사기준이 없을 때 「검사 내용」 이름 옆 안내와 입력 칸 안내(#135) — 관리웹 말. POP 의 말(`pqcInspection.noStandard`)은 그대로 둔다. */
