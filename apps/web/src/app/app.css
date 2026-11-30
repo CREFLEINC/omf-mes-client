@@ -41959,6 +41959,46 @@ body:has(
 }
 
 /*
+ * 품목 · 공급사 · 고객 선택 칸은 조회 줄에서 넓게 잡는다(사용자 지시 2026-11-30) — 고른 이름(코드 · 이름)이 176px 에
+ * 잘렸다. 표식(`data-reference-select`)은 `patterns/fit-select-value.ts` 가 단다. 넓혀도 넘치는 아주 긴 이름은 그
+ * 훅이 글자를 줄인다. 위 176px 규칙과 같은 자리를 겨누고 뒤에 두어 이긴다(선택자 무게를 한 칸 더 준다).
+ */
+:is(
+    .filter-bar,
+    .stock-reinstatement-filter,
+    .inspection-results-filter-detail,
+    .terminal-map-filter-field,
+    .po-board-quick,
+    .warehouse-location-filter-row,
+    .material-issue-status-filter-row,
+    .iwr-filter-row,
+    .replenishment-filter-row
+  )
+  :is(.field-cell, div):is(
+      :has(> * > [role='combobox'][data-reference-select]),
+      :has(> [role='combobox'][data-reference-select])
+    ) {
+  flex: 0 0 auto;
+  width: var(--reference-select-width);
+  max-width: 100%;
+}
+
+/*
+ * 고른 이름은 한 줄로 — 줄을 바꾸면 칸 높이가 늘어 조회 줄이 들쭉날쭉해진다. 넘치면 훅이 글자를 줄인다.
+ * 작업계획은 선택칸 글을 줄바꿈하게 둔 규칙(`.erp-wo-filter-bar [role='combobox'] > span`)이 있어 선택자 무게를 높인다.
+ */
+[data-reference-select][data-reference-select][role='combobox'] > [class*='_value_'][class*='_value_'] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root {
+  /* 품목 · 거래처 선택 칸의 조회 줄 폭 — 「코드 · 이름」이 보통 길이면 다 보인다. */
+  --reference-select-width: 24rem;
+}
+
+/*
  * 검사 기준 관리 조회 줄의 품목 칸은 위 176px 의 예외다(사용자 지시 2026-11-27) — 「품목명 (품목코드)」가 잘리지 않게 넓힌다.
  * 176px 에서 시작해 줄에 남는 폭만큼 30rem 까지 늘어난다. 처음부터 넓게 두면 좁은 창에서 조회 · 추가 단추가 아랫줄로 밀린다.
  * 30rem 이면 품목 마스터의 95%가 다 보인다. 그보다 긴 이름만 말줄임이고, 펼친 목록에서는 끝까지 보인다.

@@ -20,6 +20,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useFitSelectValue } from './fit-select-value';
+
 /**
  * 관리웹의 선택 칸 — 디자인 시스템 `Select` 와 같은 사용법이다. 화면은 `@crefle/web-ui` 의 `Select` 대신 이것을 쓴다
  * (`select-imports.test.ts` 가 지킨다).
@@ -112,8 +114,17 @@ export const Select = forwardRef<
     searchable?: boolean;
     /** 펼친 목록 검색창의 흐린 문구. 주지 않으면 공통 「검색」(사용자 지시 2026-11-20 · omf-all-around#333). */
     searchPlaceholder?: string;
+    /**
+     * 품목 · 거래처 같은 「코드 · 이름」 칸 — 조회 줄에서 넓게 잡고, 아주 긴 이름은 글자를 줄여 다 보인다
+     * (`patterns/fit-select-value.ts` · 사용자 지시 2026-11-30).
+     */
+    fitValue?: boolean;
   }
->(function Select({ searchable = false, searchPlaceholder, ...props }, ref) {
+>(function Select(
+  { searchable = false, searchPlaceholder, fitValue = false, ...props },
+  forwardedRef,
+) {
+  const ref = useFitSelectValue(forwardedRef, fitValue);
   const fallbackId = useId();
   const triggerId = props.id ?? fallbackId;
   useCloseOnTriggerMove(triggerId);
@@ -191,6 +202,8 @@ export interface PagedSelectProps extends Omit<SelectProps, 'options'> {
   leadingOptions?: SelectOption[];
   /** 고른 선택지 — 받은 쪽에서 고른 것이면 `data` 가 실려 있다. `onChange` 뒤에 부른다. */
   onOptionChange?: (option: PagedOption) => void;
+  /** 「코드 · 이름」 칸 — 조회 줄에서 넓게, 아주 긴 이름은 글자를 줄인다(`Select` 의 같은 이름 참고). */
+  fitValue?: boolean;
 }
 
 const NO_OPTIONS: SelectOption[] = [];
@@ -214,10 +227,12 @@ export const PagedSelect = forwardRef<HTMLButtonElement, PagedSelectProps>(funct
     onChange,
     placeholder,
     value,
+    fitValue = false,
     ...rest
   },
-  ref,
+  forwardedRef,
 ) {
+  const ref = useFitSelectValue(forwardedRef, fitValue);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');

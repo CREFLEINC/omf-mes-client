@@ -121,6 +121,7 @@ export const SourceFilterBar = ({
       <div className="filter-bar">
         <SelectField
           wide
+          fitValue
           label={t.filters.customer}
           options={withAll(customerOptions)}
           value={filters.customer}

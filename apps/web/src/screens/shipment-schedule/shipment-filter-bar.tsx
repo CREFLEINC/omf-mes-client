@@ -301,6 +301,7 @@ export const ShipmentFilterBar = ({
         <div className="filter-bar shipment-schedule-filters">
           <SelectField
             wide
+            fitValue
             label={t.fields.customer}
             options={withAll(customerOptions)}
             value={filters.customer}
@@ -310,6 +311,7 @@ export const ShipmentFilterBar = ({
           />
           <SelectField
             wide
+            fitValue
             label={t.fields.shipToPartner}
             options={withAll(shipToPartnerOptions)}
             value={filters.shipToPartner}

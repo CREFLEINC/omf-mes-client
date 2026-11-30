@@ -5,6 +5,8 @@ import { FieldLabel } from './field-label';
 import type { SelectOption } from './types';
 
 export interface SelectFieldProps {
+  /** 고객 · 납품처 같은 「코드 · 이름」 칸 — 조회 줄에서 넓게, 아주 긴 이름은 글자를 줄인다(2026-11-30). */
+  fitValue?: boolean;
   label: string;
   options: SelectOption[];
   value: string;
@@ -34,6 +36,7 @@ export interface SelectFieldProps {
  * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
  */
 export const SelectField = ({
+  fitValue = false,
   label,
   options,
   value,
@@ -58,6 +61,7 @@ export const SelectField = ({
       <FieldLabel htmlFor={id} label={label} required={required} />
       <Select
         id={id}
+        fitValue={fitValue}
         options={options}
         value={value === '' ? null : value}
         onChange={onChange}
