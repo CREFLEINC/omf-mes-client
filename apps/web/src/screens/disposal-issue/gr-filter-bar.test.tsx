@@ -153,12 +153,12 @@ describe('GrFilterBar — 값 목록이 확정되지 않은 코드', () => {
    * 넣으면 서버가 모르는 코드가 조건에 실려 결과가 늘 비어 보인다.
    */
   it.each([[t.fields.receiptType], [t.fields.status]])(
-    '%s 선택지가 비어 있고 왜 비었는지 밝힌다',
+    '%s 선택지가 비어도 칸 아래에 안내문을 달지 않는다',
     (label) => {
       renderBar();
 
       expect(screen.getByLabelText(label)).toHaveTextContent(messages.pendingCode.placeholder);
-      expect(screen.getAllByText(messages.pendingCode.note).length).toBeGreaterThan(0);
+      expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
     },
   );
 
@@ -275,12 +275,6 @@ describe('GrFilterBar — 조건 칩', () => {
 });
 
 describe('GrFilterBar — 선택지의 한계', () => {
-  it('창고 목록의 한계를 밝힌다', () => {
-    renderBar({ warehouseNote: t.filters.lookupTruncated });
-
-    expect(screen.getByText(t.filters.lookupTruncated)).toBeInTheDocument();
-  });
-
   /* 기본 기간이 없다는 사실은 입고일 라벨 옆 ⓘ 로 읽힌다 — 늘 펼쳐 두지 않는다(관리웹 정리 시안 A). */
   it('기본 기간이 없다는 사실은 입고일 옆 ⓘ 의 설명으로 읽힌다', () => {
     renderBar();

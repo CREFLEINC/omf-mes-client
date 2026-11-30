@@ -12085,6 +12085,18 @@ dd > .bom-tree-code,
 }
 
 /*
+ * 관리웹 모든 화면의 검색 · 필터 칸도 같은 흰 바탕이다(사용자 지시 2026-11-29) — 화면마다 클래스를 붙이지 않게 여기서 한 번에 건다.
+ * 조회 조건 줄(`filter-bar`) 안의 입력칸 · 선택칸 · 날짜칸 · 체크칸, 그리고 본문 어디에 있든 검색칸(`type='search'`)이 대상이다.
+ * 관리웹 틀(AppShell `_shell_`) 안 본문만 — POP 단말 화면은 뺀다. `filter-bar` 밖에 놓인 조회 묶음은 위 클래스를 붙인다.
+ */
+[class*='_shell_'] main .filter-bar div:has(> input:not([type='checkbox'], [type='radio'])),
+[class*='_shell_'] main .filter-bar [aria-haspopup],
+[class*='_shell_'] main .filter-bar input[type='checkbox']:not(:checked, :indeterminate) + [class*='_box'],
+[class*='_shell_'] main div:has(> input[type='search']) {
+  background-color: var(--app-field-surface);
+}
+
+/*
  * 목록 · 상세 위아래 배치(#186, patterns/po-board.tsx `usePaneLayout`) — 넓은 창에서도 위아래로 쌓는다. 창 바닥에
  * 맞춘 높이는 그대로 두고 목록 2 : 상세 3 으로 나눈다. 넘치는 줄은 각 구획 안에서 스크롤한다. 폭 끌기 막대는 감춘다.
  */
@@ -26804,6 +26816,12 @@ dialog.reference-picker-wide {
 .inspection-sheet-template-lot-title {
   grid-column: 1 / -1;
   font-weight: 600;
+}
+
+/* 자재를 더하는 선택 칸 — 고른 값을 담지 않는 칸이라 폭을 정해 둔다(2026-11-30). */
+.inspection-sheet-template-lot-add {
+  width: 14rem;
+  max-width: 100%;
 }
 
 @media (max-width: 960px) {
@@ -42067,6 +42085,46 @@ body:has(
 }
 
 /*
+ * 품목 · 공급사 · 고객 선택 칸은 조회 줄에서 넓게 잡는다(사용자 지시 2026-11-30) — 고른 이름(코드 · 이름)이 176px 에
+ * 잘렸다. 표식(`data-reference-select`)은 `patterns/fit-select-value.ts` 가 단다. 넓혀도 넘치는 아주 긴 이름은 그
+ * 훅이 글자를 줄인다. 위 176px 규칙과 같은 자리를 겨누고 뒤에 두어 이긴다(선택자 무게를 한 칸 더 준다).
+ */
+:is(
+    .filter-bar,
+    .stock-reinstatement-filter,
+    .inspection-results-filter-detail,
+    .terminal-map-filter-field,
+    .po-board-quick,
+    .warehouse-location-filter-row,
+    .material-issue-status-filter-row,
+    .iwr-filter-row,
+    .replenishment-filter-row
+  )
+  :is(.field-cell, div):is(
+      :has(> * > [role='combobox'][data-reference-select]),
+      :has(> [role='combobox'][data-reference-select])
+    ) {
+  flex: 0 0 auto;
+  width: var(--reference-select-width);
+  max-width: 100%;
+}
+
+/*
+ * 고른 이름은 한 줄로 — 줄을 바꾸면 칸 높이가 늘어 조회 줄이 들쭉날쭉해진다. 넘치면 훅이 글자를 줄인다.
+ * 작업계획은 선택칸 글을 줄바꿈하게 둔 규칙(`.erp-wo-filter-bar [role='combobox'] > span`)이 있어 선택자 무게를 높인다.
+ */
+[data-reference-select][data-reference-select][role='combobox'] > [class*='_value_'][class*='_value_'] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root {
+  /* 품목 · 거래처 선택 칸의 조회 줄 폭 — 「코드 · 이름」이 보통 길이면 다 보인다. */
+  --reference-select-width: 24rem;
+}
+
+/*
  * 검사 기준 관리 조회 줄의 품목 칸은 위 176px 의 예외다(사용자 지시 2026-11-27) — 「품목명 (품목코드)」가 잘리지 않게 넓힌다.
  * 176px 에서 시작해 줄에 남는 폭만큼 30rem 까지 늘어난다. 처음부터 넓게 두면 좁은 창에서 조회 · 추가 단추가 아랫줄로 밀린다.
  * 30rem 이면 품목 마스터의 95%가 다 보인다. 그보다 긴 이름만 말줄임이고, 펼친 목록에서는 끝까지 보인다.
@@ -44316,6 +44374,25 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
   > tr
   > :is(th, td):not([scope='rowgroup']) {
   text-align: center !important;
+}
+
+/*
+ * 구매 / 자재 · 생산 · 영업 / 출하 · 기준정보 · 시스템 관리 화면의 표 — 머리칸은 가운데, 본문칸은 왼쪽(사용자 지시 2026-11-30). 위 「모두 가운데」 규칙보다 뒤에 두고
+ * 무게를 높여 이긴다. 선택 체크칸 · 빈 목록 안내 줄(칸 하나뿐인 줄)은 가운데로 둔다.
+ */
+:is(
+    [data-nav-group='구매 / 자재 관리'],
+    [data-nav-group='생산 관리'],
+    [data-nav-group='영업 / 출하 관리'],
+    [data-nav-group='기준정보 관리'],
+    [data-nav-group='시스템 관리']
+  )[data-nav-group][data-nav-group][data-nav-group]
+  main
+  table:not(.pop-ui *)
+  > :is(tbody, tfoot)
+  > tr:not([class*='emptyCell'])
+  > td:not(:only-child, [scope='rowgroup'], [class*='selectCell'], :has(> input[type='checkbox'], > label > input[type='checkbox'])) {
+  text-align: left !important;
 }
 
 /* 정보 표시 팝업 공용 상자 · 표(patterns/info-facts.tsx · #360) */

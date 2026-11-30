@@ -1101,7 +1101,10 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
        * 갈아 끼우지 않는다. 의뢰를 고르면(`?ir=`) 오른쪽에 상세가 서고, 검색 조건 · 쪽은 주소에 남는다.
        */}
       {/* 검색 묶음 — 입하 예정 조회처럼 표와 다른 카드에 둔다(#185). 시리얼 스캔과 조회 조건이 한 줄에 선다. */}
-      <section ref={aboveRef} className="pane oqc-inspection-panes oqc-inspection-search">
+      <section
+        ref={aboveRef}
+        className="pane oqc-inspection-panes oqc-inspection-search filter-field-surface"
+      >
         {/* 종합 판정 — 맨 왼쪽(사용자 지시 2026-11-24) · 고르면 바로 조회한다(omf-all-around#356). */}
         <JudgmentFilter
           value={filters.overallJudgmentCode}

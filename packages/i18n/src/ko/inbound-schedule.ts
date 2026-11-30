@@ -103,10 +103,7 @@ export const inboundSchedule = {
    */
   quick: {
     supplier: '공급업체',
-    item: '품목코드',
-    itemPlaceholder: '품목코드를 입력하세요',
-    scanNotFound: (value: string): string => `「${value}」에 맞는 품목이 없습니다.`,
-    scanFailed: '품목을 찾지 못했습니다. 잠시 뒤 다시 스캔하세요.',
+    item: '품목',
     today: '오늘 도착',
     overdue: '지연',
   },
@@ -114,7 +111,6 @@ export const inboundSchedule = {
     all: '전체',
     itemPlaceholder: '품목을 고르세요',
     itemClear: '품목 조건 지우기',
-    itemPick: '이 품목으로 조회',
     lookupTruncated: '선택지가 앞쪽 일부만 보입니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
     lookupFailed: '선택지를 불러오지 못했습니다.',
     chipPlant: (value: string): string => `공장: ${value}`,

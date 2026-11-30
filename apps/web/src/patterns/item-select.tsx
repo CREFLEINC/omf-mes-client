@@ -88,6 +88,7 @@ export const ItemSelect = forwardRef<HTMLButtonElement, ItemSelectProps>(functio
     <PagedSelect
       {...rest}
       ref={ref}
+      fitValue
       selectedOption={resolved}
       queryKey={['item-select', includeInactive, itemTypeCodes?.join(',') ?? '', plantId]}
       {...(onChange !== undefined ? { onChange } : {})}

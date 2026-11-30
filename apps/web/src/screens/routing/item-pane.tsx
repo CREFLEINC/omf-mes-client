@@ -121,6 +121,7 @@ export const ItemFilterBar = ({
           {t.filters.searchLabel}
         </label>
         <PagedSelect
+          fitValue
           id={searchId}
           queryKey={[
             'routing-items',

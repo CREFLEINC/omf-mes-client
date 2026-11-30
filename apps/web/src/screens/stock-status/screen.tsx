@@ -60,7 +60,6 @@ import {
 import { LoadErrorBanner } from './load-error-banner';
 import {
   describeReference,
-  lookupNote,
   toReference,
   useItemNames,
   useItemOptions,
@@ -419,12 +418,6 @@ export const StockStatusScreen = () => {
   const lots = useLotOptions(itemId, isLotNameShown);
   const uoms = useUomOptions();
   const partners = usePartnerOptions();
-
-  /*
-   * LOT 선택칸 아래 안내(잘림·실패). **훅을 켜는 값과 같은 값을 본다** — 훅이 꺼져 있으면
-   * 낼 것이 없다. 「고르면 채워집니다」 안내는 걷었다(사용자 지시 2026-11-18).
-   */
-  const lotNote = isLotNameShown ? lookupNote(lots) : undefined;
 
   /**
    * 조건을 주소에 반영한다. 주소가 정본이라 조회는 주소가 바뀐 결과로 일어난다.
@@ -982,10 +975,7 @@ export const StockStatusScreen = () => {
               ownership: codeNames.ownership(filters.ownership),
             }}
             codeNames={codeNames}
-            warehouseNote={lookupNote(warehouses)}
-            lotNote={lotNote}
             /* 「창고를 고르면 채워집니다」 안내는 걷었다(사용자 지시 2026-11-18). */
-            locationNote={draftWarehouseId === null ? undefined : lookupNote(draftLocations)}
             onWarehouseChange={setDraftWarehouse}
             referencesFailed={filterReferences.some((reference) => reference.isError)}
             onRetryReferences={retryFilterReferences}

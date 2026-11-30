@@ -6,7 +6,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { LoadErrorBanner } from './load-error-banner';
 import {
   describeReference,
-  lookupNote,
   toReference,
   useBusinessUnitOptions,
   useCustomerOptions,
@@ -220,7 +219,6 @@ export const ShipmentScheduleScreen = () => {
           appliedPeriod={period}
           appliedFilters={filters}
           businessUnitOptions={toSelectOptions(businessUnits)}
-          businessUnitNote={lookupNote(businessUnits)}
           customerOptions={toSelectOptions(customers)}
           shipToPartnerOptions={toSelectOptions(shipToPartners)}
           progressOptions={SHIPMENT_PROGRESS_CODES}
@@ -228,8 +226,6 @@ export const ShipmentScheduleScreen = () => {
             customer: describeReference(customerReference),
             shipToPartner: describeReference(shipToPartnerReference),
           }}
-          customerNote={lookupNote(customers)}
-          shipToPartnerNote={lookupNote(shipToPartners)}
           onSearch={(nextPeriod, nextFilters) => {
             applyQuery(nextPeriod, nextFilters, sortKey);
           }}

@@ -4,10 +4,11 @@ import {
   AlertBanner,
   Button,
   Chip,
+  type Column,
   Dialog,
+  Icon,
   SkeletonText,
   TextField,
-  type Column,
 } from '@crefle/web-ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -348,9 +349,10 @@ export const EquipmentAssignmentPicker = ({
         <p>
           계획 시간 {time(start)} ~ {time(end)}
         </p>
-        <div className="erp-equipment-picker-search">
+        <div className="erp-equipment-picker-search filter-field-surface">
           <div className="field-cell">
             <TextField
+              leadingIcon={<Icon name="search" size={18} />}
               label="설비 코드·설비명"
               placeholder={ph.equipmentKeyword}
               fullWidth

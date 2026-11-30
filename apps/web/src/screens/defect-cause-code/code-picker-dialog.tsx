@@ -2,10 +2,11 @@ import {
   AlertBanner,
   Button,
   Checkbox,
+  type Column,
   Dialog,
+  Icon,
   Table,
   TextField,
-  type Column,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
@@ -120,6 +121,7 @@ export const CodePickerDialog = ({
               {t.picker.keywordLabel}
             </label>
             <TextField
+              leadingIcon={<Icon name="search" size={18} />}
               id={keywordId}
               fullWidth
               value={keyword}

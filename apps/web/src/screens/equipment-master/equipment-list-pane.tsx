@@ -20,7 +20,7 @@ import {
 } from '../../patterns/filter-more';
 
 import { UsageChip } from '../../patterns/usage-chip';
-import { type CodeOption, codeNote, defaultEquipmentFilters, statusLabel } from './code-options';
+import { type CodeOption, defaultEquipmentFilters, statusLabel } from './code-options';
 import { SelectField } from './select-field';
 import type { Equipment, EquipmentFilters } from './types';
 
@@ -282,7 +282,6 @@ export const EquipmentListPane = ({
           value={draft.equipmentTypeCode}
           onChange={(value) => setDraft((prev) => ({ ...prev, equipmentTypeCode: value }))}
           /* 「전체」는 고를 유형이 아니다 — 받아 온 유형 목록으로 판단한다. */
-          note={codeNote(typeOptions)}
         />
         <div className="equipment-master-filter-footer">
           <div className="filter-actions">

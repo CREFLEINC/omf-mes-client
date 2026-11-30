@@ -28,7 +28,6 @@ import {
 } from './detail-selection';
 import {
   cancelTargetOf,
-  describeDisabledTypes,
   DOCUMENT_TYPES,
   documentTypeName,
   isDocumentTypeListPending,
@@ -169,7 +168,6 @@ export const DocumentProgressScreen = () => {
    */
   const documentTypes = DOCUMENT_TYPES;
   const documentTypeOptions = toDocumentTypeOptions(documentTypes);
-  const disabledReasons = describeDisabledTypes(documentTypes);
   const statusOptions = useCodeOptions('LOGISTICS_DOCUMENT_STATUS');
 
   /*
@@ -939,11 +937,6 @@ export const DocumentProgressScreen = () => {
               <ProgressFilterBar
                 appliedFilters={filters}
                 documentTypeOptions={documentTypeOptions}
-                disabledTypeNote={
-                  disabledReasons === undefined
-                    ? undefined
-                    : t.filters.disabledTypes(disabledReasons)
-                }
                 statusOptions={statusOptions}
                 onSearch={(nextFilters) => {
                   applyQuery(nextFilters);

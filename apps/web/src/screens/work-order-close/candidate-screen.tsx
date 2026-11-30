@@ -93,14 +93,10 @@ import {
   type WorkOrderCloseOutboundItemSetting,
 } from './queries';
 
-const productionOrderReason = (
+/** P/O 목록을 다 받지 못했으면(받는 중 · 실패 · 일부만) P/O 칸을 잠근다 — 칸 아래 안내문은 두지 않는다. */
+const isProductionOrderLookupIncomplete = (
   query: ReturnType<typeof useWorkOrderCloseProductionOrders>,
-): string | null => {
-  if (query.isError) return messages.productionOrder.values.referenceFailed;
-  if (query.isPending) return messages.productionOrder.values.referenceLoading;
-  if (query.data?.truncated === true) return messages.productionOrder.values.referenceTruncated;
-  return null;
-};
+): boolean => query.isError || query.isPending || query.data?.truncated === true;
 
 interface CandidateQuerySnapshotSource {
   enabled: boolean;
@@ -608,8 +604,8 @@ export const WorkOrderCloseCandidateScreen = () => {
                 : [option],
             ),
           ]}
-          productionOrderUnavailableReason={productionOrderReason(productionOrders)}
-          statusUnavailableReason={initialization.statusUnavailableReason}
+          productionOrderDisabled={isProductionOrderLookupIncomplete(productionOrders)}
+          statusDisabled={initialization.statusUnavailableReason !== null}
           onSearch={(next) => dispatch({ type: 'SEARCH', filters: next })}
           onReset={() => dispatch({ type: 'RESET' })}
         />

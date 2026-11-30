@@ -1489,7 +1489,7 @@ describe('StockStatusScreen — 참조 선택지의 한계', () => {
     expect(screen.queryByText(t.filters.lookupTruncated)).not.toBeInTheDocument();
   });
 
-  it('참조 목록이 잘리면 조건 줄이 그 사실을 밝힌다', async () => {
+  it('참조 목록이 잘려도 조건 줄에 안내문을 달지 않는다', async () => {
     renderScreen(
       [
         balanceRoute(),
@@ -1503,7 +1503,7 @@ describe('StockStatusScreen — 참조 선택지의 한계', () => {
       WITH_WAREHOUSE,
     );
 
-    expect(await screen.findByText(t.filters.lookupTruncated)).toBeInTheDocument();
+    expect(screen.queryByText(t.filters.lookupTruncated)).not.toBeInTheDocument();
   });
 
   /*

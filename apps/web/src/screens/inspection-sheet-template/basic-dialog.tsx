@@ -1,10 +1,10 @@
-import { Button, Dialog, SearchInput, TextField } from '@crefle/web-ui';
+import { Button, Dialog, TextField } from '@crefle/web-ui';
 import type { InspectionSheetLayoutCode } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
 import { InfoTip } from '../../patterns/info-tip';
-import { ItemPickerDialog } from '../../patterns/item-picker';
+import { ItemSelect } from '../../patterns/item-select';
 import { Select } from '../../patterns/select';
 
 const t = messages.inspectionSheetTemplate;
@@ -78,9 +78,15 @@ export const TemplateBasicFields = ({
   businessUnitIds: readonly number[];
   businessUnitNames: ReadonlyMap<number, string>;
 }) => {
-  const ids = { code: useId(), name: useId(), item: useId(), bu: useId(), layout: useId() };
+  const ids = {
+    code: useId(),
+    name: useId(),
+    item: useId(),
+    itemError: useId(),
+    bu: useId(),
+    layout: useId(),
+  };
   const itemError = errors.item ?? '';
-  const [isPicking, setIsPicking] = useState(false);
   const scopeOptions = businessUnitIds.map((id) => ({
     value: String(id),
     label: businessUnitNames.get(id) ?? String(id),
@@ -123,28 +129,33 @@ export const TemplateBasicFields = ({
             </div>
           </>
         )}
-        {/* 품목 — 조회 줄의 「품목 검색」과 같은 칸: 누르거나 엔터를 치면 품목 선택 창이 열린다. */}
+        {/* 품목 — 창을 띄우지 않고 칸에서 바로 찾는다(사용자 지시 2026-11-30): 펼친 목록 맨 위 검색창에 코드나 이름을 친다. */}
         {part === 'all' && (
           <div className="field-cell">
             <span className="field-label">
               <label htmlFor={ids.item}>{t.editor.model}</label>
               <Required />
             </span>
-            <SearchInput
+            <ItemSelect
               id={ids.item}
-              fullWidth
               placeholder={t.list.modelPlaceholder}
-              value={values.itemLabel}
-              readOnly
-              title={values.itemLabel === '' ? undefined : values.itemLabel}
-              aria-haspopup="dialog"
-              clearLabel={t.list.modelClear}
-              error={itemError === '' ? undefined : itemError}
-              onClick={() => setIsPicking(true)}
-              onSearch={() => setIsPicking(true)}
-              onChange={() => undefined}
-              onClear={() => onChange({ itemId: null, itemLabel: '' })}
+              value={values.itemId === null ? null : String(values.itemId)}
+              selectedOption={
+                values.itemId === null
+                  ? null
+                  : { value: String(values.itemId), label: values.itemLabel }
+              }
+              invalid={itemError !== ''}
+              aria-describedby={itemError === '' ? undefined : ids.itemError}
+              onItemChange={(item) =>
+                onChange({ itemId: item.itemId, itemLabel: `${item.itemName} (${item.itemCode})` })
+              }
             />
+            {itemError !== '' && (
+              <span id={ids.itemError} className="field-error">
+                {itemError}
+              </span>
+            )}
           </div>
         )}
         {part !== 'code' && (
@@ -190,24 +201,6 @@ export const TemplateBasicFields = ({
           </>
         )}
       </div>
-
-      {isPicking && (
-        <ItemPickerDialog
-          multiple={false}
-          compact
-          showAvailability={false}
-          confirmLabel={t.editor.pickConfirm}
-          onClose={() => setIsPicking(false)}
-          onConfirm={([picked]) => {
-            setIsPicking(false);
-            if (picked === undefined) return;
-            onChange({
-              itemId: picked.itemId,
-              itemLabel: `${picked.itemName} (${picked.itemCode})`,
-            });
-          }}
-        />
-      )}
     </>
   );
 };

@@ -1,4 +1,4 @@
-import { Button, TextField } from '@crefle/web-ui';
+import { Button, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import {
   useEffect,
@@ -216,6 +216,7 @@ export const LotScan = ({
       onSubmit={(event) => void find(event)}
     >
       <TextField
+        leadingIcon={<Icon name="search" size={18} />}
         ref={inputRef}
         label={label}
         placeholder={placeholder}

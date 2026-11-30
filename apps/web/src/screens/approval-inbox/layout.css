@@ -28,9 +28,10 @@
   .list-detail-filter:has(> .filter-bar.approval-inbox-filter) {
     /*
      * 상신 기간(두 칸 제 폭) · 승인 유형(조회 줄 선택칸 폭 176px) · 요청번호(흐린 문구가 다 보이는 폭) · 단추 — 칸을
-     * 똑같이 나누거나 늘이면 빈 폭이 생긴다(#361 사용자 지시).
+     * 똑같이 나누거나 늘이면 빈 폭이 생긴다(#361 사용자 지시). 요청번호 칸은 돋보기가 붙어 문구 길이에 맞춘 폭
+     * (`fit-placeholder-width`)까지 넓어진다 — 176px 아래로는 줄지 않는다.
      */
-    grid-template-columns: auto 176px 176px minmax(0, 1fr);
+    grid-template-columns: auto 176px minmax(176px, max-content) minmax(0, 1fr);
   }
 }
 

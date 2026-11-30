@@ -17,7 +17,7 @@ const OPTIONS: SelectOption[] = [
   { value: 'WORK_ORDER_CLOSED', label: '생산 마감' },
 ];
 
-const renderBar = (filters: NotificationFilters = DEFAULT_FILTERS, eventNote?: string) => {
+const renderBar = (filters: NotificationFilters = DEFAULT_FILTERS) => {
   const onChangePeriod = vi.fn();
   const onChangeFilters = vi.fn();
 
@@ -26,7 +26,6 @@ const renderBar = (filters: NotificationFilters = DEFAULT_FILTERS, eventNote?: s
       period={PERIOD}
       filters={filters}
       eventOptions={OPTIONS}
-      eventNote={eventNote}
       onChangePeriod={onChangePeriod}
       onChangeFilters={onChangeFilters}
     />,
@@ -98,13 +97,8 @@ describe('NotificationFilterBar', () => {
     expect(onChangeFilters).toHaveBeenCalledWith({ unreadOnly: true, eventCode: '' });
   });
 
-  it('유형 목록을 못 받았으면 그 사실을 선택칸에 밝힌다', () => {
-    renderBar(DEFAULT_FILTERS, t.filters.eventsFailed);
-
-    expect(screen.getByText(t.filters.eventsFailed)).toBeInTheDocument();
-  });
-
-  it('정상일 때는 안내 자리를 만들지 않는다', () => {
+  /* 칸 아래에 안내문을 달지 않는다(사용자 지시 2026-11-29). */
+  it('선택칸 아래에 안내 자리를 만들지 않는다', () => {
     renderBar();
 
     expect(screen.queryByText(t.filters.eventsFailed)).not.toBeInTheDocument();

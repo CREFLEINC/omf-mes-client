@@ -15,6 +15,10 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
+import {
+  FIT_PLACEHOLDER_CLASS,
+  useFitPlaceholderWidth,
+} from '../../patterns/fit-placeholder-width';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { InfoTip } from '../../patterns/info-tip';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
@@ -131,6 +135,7 @@ export const NoticeScreen = () => {
   const invalidPeriod = periodError(filters);
 
   const [search, setSearch] = useState(filters.q);
+  const fitSearchRef = useFitPlaceholderWidth(t.filters.searchPlaceholder);
   const [formMode, setFormMode] = useState<FormMode>('closed');
   const [draft, setDraft] = useState<NoticeDraft>(EMPTY_DRAFT);
   const [errors, setErrors] = useState<DraftErrors>({});
@@ -594,8 +599,11 @@ export const NoticeScreen = () => {
                   }}
                 />
 
-                {/* 품질 화면(검사 조회·판정)과 같은 입력칸 — 돋보기 없이 흐린 문구로 안내한다(#361). */}
+                {/* 검색 칸에는 돋보기를 단다(사용자 지시 2026-11-29). 흐린 문구가 잘리지 않게 칸 폭을 문구 길이에 맞춘다. */}
                 <TextField
+                  leadingIcon={<Icon name="search" size={18} />}
+                  containerClassName={FIT_PLACEHOLDER_CLASS}
+                  ref={fitSearchRef}
                   label={t.filters.search}
                   value={search}
                   placeholder={t.filters.searchPlaceholder}

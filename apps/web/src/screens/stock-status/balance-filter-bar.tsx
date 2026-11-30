@@ -40,10 +40,6 @@ export interface BalanceFilterBarProps {
   ownershipOptions: readonly string[];
   /** 조건 칩에 실을 참조 이름. 번호를 문구로 만드는 자리를 두지 않기 위한 것이다(#44). */
   chipNames: FilterChipNames;
-  /** 참조 선택지의 한계(잘림·실패·매달린 조건 미충족) 안내. 밝히지 않으면 값이 사라진 것으로 읽힌다. */
-  warehouseNote?: string;
-  lotNote?: string;
-  locationNote?: string;
   /** 이 구획이 이름을 내는 참조 넷(창고·위치·품목·LOT) 중 하나라도 실패했는가. */
   referencesFailed: boolean;
   onRetryReferences: () => void;
@@ -90,9 +86,6 @@ export const BalanceFilterBar = ({
   inventoryStatusOptions,
   ownershipOptions,
   chipNames,
-  warehouseNote,
-  lotNote,
-  locationNote,
   referencesFailed,
   onRetryReferences,
   onWarehouseChange,
@@ -233,7 +226,6 @@ export const BalanceFilterBar = ({
           label={t.fields.warehouse}
           options={withAll(warehouseOptions)}
           value={filters.warehouse}
-          note={warehouseNote}
           /*
            * 조회를 잠근 사유는 창고 이름 오른쪽 같은 줄의 안내 칩(정보 아이콘 + 파란 바탕)으로 둔다(사용자 지시 2026-11-27 · #360).
            * 늘 보이는 DOM 텍스트로 그려 조회 단추의 aria-describedby 로 잇는다 — 비활성 단추는 포커스를 받지 못한다.
@@ -316,7 +308,6 @@ export const BalanceFilterBar = ({
             label={t.fields.location}
             options={withAll(locationOptions)}
             value={filters.location}
-            note={locationNote}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, location: value }));
             }}
@@ -326,7 +317,6 @@ export const BalanceFilterBar = ({
             label={t.fields.lot}
             options={withAll(lotOptions)}
             value={filters.lot}
-            note={lotNote}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, lot: value }));
             }}

@@ -2,10 +2,11 @@ import {
   AlertBanner,
   Button,
   Checkbox,
+  type Column,
   Dialog,
+  Icon,
   Table,
   TextField,
-  type Column,
 } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
@@ -142,6 +143,7 @@ export const SupplierPickerDialog = ({ onClose, onConfirm }: SupplierPickerDialo
               {itemPicker.keywordLabel}
             </label>
             <TextField
+              leadingIcon={<Icon name="search" size={18} />}
               id={keywordId}
               fullWidth
               value={keyword}

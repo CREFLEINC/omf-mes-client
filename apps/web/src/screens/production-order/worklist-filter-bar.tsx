@@ -1,24 +1,16 @@
 import { Button, SearchInput, type SelectOption } from '@crefle/web-ui';
-import { messages, named } from '@omf-mes/i18n';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { messages } from '@omf-mes/i18n';
+import { useEffect, useId, useState } from 'react';
 
 import { DateRangeFields } from '../../patterns/date-range-fields';
-import { josa } from '../../patterns/josa';
-import { useApiClient } from '../../patterns/api-context';
 import {
   FilterMoreButton,
   HiddenFilterChips,
   hasChangedFilters,
   useFilterMore,
 } from '../../patterns/filter-more';
-import {
-  REFERENCE_PAGE_SIZE,
-  ReferenceField,
-  type ReferenceSource,
-} from '../../patterns/reference-picker';
-import { runRequest } from '../../patterns/request';
+import { ItemSelect } from '../../patterns/item-select';
 import { Select } from '../../patterns/select';
-import { useItemCodeNames } from './item-lookups';
 import { DEFAULT_WORKLIST_FILTER, isWorklistFilter } from './worklist-model';
 import type { WorklistFilters } from './worklist-queries';
 
@@ -34,46 +26,9 @@ export interface WorklistFilterBarProps {
   plantOptions: SelectOption[];
   /** 범위 안 공장이 하나뿐이라 그 공장으로 정해져 있고 바꿀 수 없다. */
   plantLocked: boolean;
-  /** 공장 목록이 잘렸거나 못 불러왔을 때의 안내 */
-  plantNote?: string;
   onSearch: (draft: Draft) => void;
   onReset: () => void;
 }
-
-/** 품목 참조 선택(C-12). 지난 자료를 찾는 조회 조건이라 사용 중지 품목도 찾는다. */
-const useItemSource = (): ReferenceSource => {
-  const { client } = useApiClient();
-  return useMemo(
-    () => ({
-      title: t.itemPicker,
-      key: ['reference', 'item'],
-      columns: { code: t.itemCode, name: t.itemName },
-      search: async (term, page, _filterValue, size = REFERENCE_PAGE_SIZE) => {
-        const data = await runRequest(() =>
-          client.GET('/mdm/items', {
-            params: {
-              query: {
-                ...(term === '' ? {} : { q: term }),
-                includeInactive: true,
-                page,
-                size,
-              },
-            },
-          }),
-        );
-        return {
-          items: data.items.map((item) => ({
-            id: item.itemId,
-            code: item.itemCode,
-            name: item.itemName,
-          })),
-          total: data.page.total,
-        };
-      },
-    }),
-    [client],
-  );
-};
 
 /** 조회 조건 줄의 처음 값. 공장이 하나로 정해져 있으면 그 공장이 처음 값이다. */
 const initialDraft = (plant: string): Draft => ({
@@ -99,7 +54,6 @@ export const WorklistFilterBar = ({
   stateOptions,
   plantOptions,
   plantLocked,
-  plantNote,
   onSearch,
   onReset,
 }: WorklistFilterBarProps) => {
@@ -107,25 +61,12 @@ export const WorklistFilterBar = ({
   const more = useFilterMore();
   const stateId = useId();
   const plantId = useId();
-  const plantNoteId = useId();
-  const itemSource = useItemSource();
+  const itemId = useId();
   const { state, q, dueFrom, dueTo, item, plant } = applied;
   useEffect(
     () => setDraft({ state, q, dueFrom, dueTo, item, plant }),
     [state, q, dueFrom, dueTo, item, plant],
   );
-  const itemNames = useItemCodeNames(draft.item === '' ? [] : [Number(draft.item)]);
-  const [pickedLabel, setPickedLabel] = useState<{ id: string; label: string } | null>(null);
-  const known = draft.item === '' ? undefined : itemNames.get(Number(draft.item));
-  const itemLabel =
-    draft.item === ''
-      ? ''
-      : pickedLabel?.id === draft.item
-        ? pickedLabel.label
-        : known === undefined
-          ? ''
-          : named(known.itemName, known.itemCode);
-
   const isChanged = hasChangedFilters(initialDraft(plantLocked ? plant : ''), draft, {
     state,
     q,
@@ -182,17 +123,20 @@ export const WorklistFilterBar = ({
           to={draft.dueTo}
           onChange={(dueFrom, dueTo) => setDraft((current) => ({ ...current, dueFrom, dueTo }))}
         />
-        <div className="filter-field-md">
-          <ReferenceField
-            label={t.item}
-            placeholder={`${josa(t.item, '을/를')} 선택하세요`}
-            valueLabel={itemLabel}
-            source={itemSource}
-            onPick={(row) => {
-              setPickedLabel({ id: String(row.id), label: named(row.name, row.code) });
-              setDraft((current) => ({ ...current, item: String(row.id) }));
-            }}
-            onClear={() => setDraft((current) => ({ ...current, item: '' }))}
+        {/*
+         * 품목은 팝업 없이 칸에서 바로 찾는다(사용자 지시 2026-11-30) — 입고 관리의 공급업체 칸처럼 펼친 목록 맨 위에
+         * 검색창이 있고, 검색어는 서버로 간다. 지난 자료를 찾는 조회 조건이라 사용 중지 품목도 찾는다.
+         */}
+        <div className="field-cell filter-field-md">
+          <label className="field-label" htmlFor={itemId}>
+            {t.item}
+          </label>
+          <ItemSelect
+            id={itemId}
+            includeInactive
+            leadingOptions={[{ value: '', label: t.allItems }]}
+            value={draft.item}
+            onChange={(item) => setDraft((current) => ({ ...current, item }))}
           />
         </div>
         <div className="field-cell field-cell-unlabeled filter-actions-end">
@@ -222,14 +166,8 @@ export const WorklistFilterBar = ({
               options={
                 plantLocked ? plantOptions : [{ value: '', label: t.allPlants }, ...plantOptions]
               }
-              aria-describedby={plantNote === undefined ? undefined : plantNoteId}
               onChange={(value) => setDraft((current) => ({ ...current, plant: value }))}
             />
-            {plantNote !== undefined && (
-              <span id={plantNoteId} className="field-error" role="alert">
-                {plantNote}
-              </span>
-            )}
           </div>
         </div>
       </div>

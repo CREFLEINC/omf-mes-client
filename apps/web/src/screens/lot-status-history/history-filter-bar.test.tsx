@@ -117,7 +117,6 @@ describe('HistoryFilterBar', () => {
       <HistoryFilterBar
         {...baseProps()}
         appliedFilters={{ ...baseProps().appliedFilters, actor: '999' }}
-        actorNote="일부 행위자만 표시됩니다."
       />,
     );
     const user = userEvent.setup();
@@ -125,7 +124,7 @@ describe('HistoryFilterBar', () => {
     /* 접힌 처리자 칩도 번호가 아니라 이름 확인 실패를 말한다. */
     expect(screen.getByText('처리자: 선택한 처리자 (이름 확인 불가)')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    expect(screen.getByText('일부 행위자만 표시됩니다.')).toBeVisible();
+    expect(screen.queryByText('일부 행위자만 표시됩니다.')).not.toBeInTheDocument();
     expect(screen.queryByText('999')).not.toBeInTheDocument();
     await user.click(screen.getByLabelText('처리자'));
     expect(screen.getByRole('option', { name: '선택한 처리자 (이름 확인 불가)' })).toBeVisible();

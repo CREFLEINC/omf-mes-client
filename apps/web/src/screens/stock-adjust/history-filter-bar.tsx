@@ -33,14 +33,6 @@ export interface HistoryFilterBarProps {
    * 등록 탭과 **같은 조회**에서 온다 — 두 번 부르지 않는다.
    */
   reasonOptions: SelectOption[];
-  /**
-   * 사유 선택지의 **한계**를 밝히는 보조 문구(불러오기 실패 · 잘림).
-   *
-   * ⛔ **「목록 준비 중」을 여기 넣지 않는다**(#36 회신 ④).
-   */
-  reasonNote?: string;
-  /** 선택지가 잘렸는가 같은 사정. 밝히지 않으면 불완전한 목록을 완전한 것으로 읽는다 */
-  countNote?: string;
   /** 잠겼는가. 조건이 바뀌면 고른 전표가 풀리므로 나가는 중인 쓰기가 있으면 잠근다 */
   isLocked?: boolean;
   onSearch: (filters: AdjustmentFilters) => void;
@@ -79,8 +71,6 @@ export const HistoryFilterBar = ({
   chipNames,
   countOptions,
   reasonOptions,
-  reasonNote,
-  countNote,
   isLocked = false,
   onSearch,
   onRemoveFilter,
@@ -175,7 +165,6 @@ export const HistoryFilterBar = ({
           label={t.historyFields.count}
           options={withAll(countOptions)}
           value={filters.count}
-          note={countNote}
           placeholder={t.historyFilters.all}
           disabled={isLocked}
           onChange={(value) => {
@@ -191,7 +180,6 @@ export const HistoryFilterBar = ({
           label={t.historyFields.reason}
           options={reasonSelectOptions}
           value={filters.reason}
-          note={reasonNote}
           placeholder={t.historyFilters.all}
           disabled={isLocked}
           onChange={(value) => {

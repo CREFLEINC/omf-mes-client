@@ -1,8 +1,8 @@
 import { Button, DatePicker, Icon, SearchInput } from '@crefle/web-ui';
-import { messages, named } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { ReferenceField, type ReferenceSource } from '../reference-picker';
+import { PartnerSelect } from '../partner-select';
 import type { ListCondition } from './lot-list-state';
 import { validatePeriod, type Period } from './period';
 import type { TraceDirection } from './types';
@@ -18,9 +18,8 @@ export interface TraceFilterBarProps {
   /** 지금 목록에 걸린 조건. 없으면 처음 값(빈 상대 · 최근 30일). */
   condition: ListCondition | null;
   defaultPeriod: Period;
-  partnerSource: ReferenceSource;
-  /** 조건의 상대 이름(「이름 (코드)」) — 주소로 들어온 조건은 이름을 풀어 보인다. */
-  partnerLabel: string;
+  /** 상대의 역할 — 자재 기준은 공급사, 제품 기준은 고객. 선택 칸이 그 역할의 거래처만 찾는다. */
+  partnerRole: 'SUPPLIER' | 'CUSTOMER';
   onSearch: (condition: ListCondition) => void;
   /** [최근 목록으로]를 쓸 수 있는가 — 목록이 이미 최근이고 고른 LOT 이 없으면 막는다. */
   canReset: boolean;
@@ -28,7 +27,7 @@ export interface TraceFilterBarProps {
 }
 
 /**
- * 위 조건 줄(피처 015 R-7) — 번호 칸(Enter·스캔) | 공급사·고객 + 기간 [찾기] | [최근 목록으로].
+ * 위 조건 줄(피처 015 R-7) — 번호 칸(Enter·스캔) | 공급사·고객(검색창이 든 선택 칸) + 기간 [찾기] | [최근 목록으로].
  * - 번호 칸은 DS `SearchInput` 의 Enter 로 바로 번호를 푼다(LOT 상태 조회와 같다). 풀고 나면 글자를 골라 두어 다음
  *   스캔이 덮어쓴다.
  * - 조건은 상대와 기간이 모두 있어야 찾는다. 빠진 것은 [찾기] 때 칸 아래 알린다(C-7).
@@ -39,8 +38,7 @@ export const TraceFilterBar = ({
   onScan,
   condition,
   defaultPeriod,
-  partnerSource,
-  partnerLabel,
+  partnerRole,
   onSearch,
   canReset,
   onReset,
@@ -48,26 +46,26 @@ export const TraceFilterBar = ({
   const words = direction === 'FORWARD' ? t.material : t.product;
   const [q, setQ] = useState('');
   const scanRef = useRef<HTMLInputElement>(null);
-  const [partner, setPartner] = useState<{ id: number; label: string } | null>(null);
+  /** 고른 상대의 `partnerId`(글자). 고르지 않았으면 빈 글자다 — 이름은 선택 칸이 번호로 푼다. */
+  const [partner, setPartner] = useState('');
   const [period, setPeriod] = useState<Period>(defaultPeriod);
   const [partnerError, setPartnerError] = useState<string | null>(null);
   const [periodError, setPeriodError] = useState<string | null>(null);
   const periodId = useId();
   const periodErrorId = useId();
   const partnerErrorId = useId();
+  const partnerFieldId = useId();
 
   /* 조건이 바뀌면(주소 · [최근 목록으로]) 칸을 그 조건으로 맞춘다. */
   const appliedKey = JSON.stringify(condition);
   useEffect(() => {
     const applied = JSON.parse(appliedKey) as ListCondition | null;
-    setPartner(applied === null ? null : { id: applied.partnerId, label: '' });
+    setPartner(applied === null ? '' : String(applied.partnerId));
     setPeriod(applied === null ? defaultPeriod : { from: applied.from, to: applied.to });
     setPartnerError(null);
     setPeriodError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 적용된 조건이 바뀔 때만 맞춘다
   }, [appliedKey]);
-
-  const shownPartner = partner === null ? '' : partner.label !== '' ? partner.label : partnerLabel;
 
   const scan = (raw: string) => {
     const value = raw.trim();
@@ -79,9 +77,9 @@ export const TraceFilterBar = ({
   const search = () => {
     const reason = validatePeriod(period);
     setPeriodError(reason);
-    setPartnerError(partner === null ? words.partnerRequired : null);
-    if (reason !== null || partner === null) return;
-    onSearch({ partnerId: partner.id, from: period.from, to: period.to });
+    setPartnerError(partner === '' ? words.partnerRequired : null);
+    if (reason !== null || partner === '') return;
+    onSearch({ partnerId: Number(partner), from: period.from, to: period.to });
   };
 
   return (
@@ -101,26 +99,37 @@ export const TraceFilterBar = ({
         />
       </div>
       <span className="trace-tree-filter-divider" aria-hidden="true" />
-      <div className="trace-tree-filter-partner">
-        <ReferenceField
-          label={words.partner}
-          valueLabel={shownPartner}
-          source={partnerSource}
-          required
+      {/*
+       * 상대(공급사 · 고객)는 팝업 없이 칸에서 바로 찾는다(사용자 지시 2026-11-30) — 입고 관리의 공급업체 칸처럼 펼친
+       * 목록 맨 위에 검색창이 있고, 검색어는 서버로 간다. 지난 자료를 찾는 조건이라 사용 중지 거래처도 찾는다.
+       */}
+      <div className="field-cell trace-tree-filter-partner">
+        <label className="field-label" htmlFor={partnerFieldId}>
+          {words.partner}
+          <span className="required-mark" aria-hidden="true">
+            {' '}
+            *
+          </span>
+        </label>
+        <PartnerSelect
+          id={partnerFieldId}
+          includeInactive
+          roleTypeCode={partnerRole}
+          placeholder={words.partnerPlaceholder}
+          value={partner === '' ? null : partner}
+          aria-required
           invalid={partnerError !== null}
           aria-describedby={partnerError === null ? undefined : partnerErrorId}
-          onPick={(row) => {
-            setPartner({ id: row.id, label: named(row.name, row.code) });
+          onChange={(value) => {
+            setPartner(value);
             setPartnerError(null);
           }}
-          onClear={() => setPartner(null)}
-        >
-          {partnerError !== null && (
-            <span id={partnerErrorId} className="field-error" role="alert">
-              {partnerError}
-            </span>
-          )}
-        </ReferenceField>
+        />
+        {partnerError !== null && (
+          <span id={partnerErrorId} className="field-error" role="alert">
+            {partnerError}
+          </span>
+        )}
       </div>
       <div className="field-cell trace-tree-filter-period">
         <label className="field-label" htmlFor={periodId}>

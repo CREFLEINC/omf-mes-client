@@ -120,8 +120,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     plannedStartTo: 'Đến ngày bắt đầu kế hoạch',
     status: 'Trạng thái đóng',
     judgment: 'Đánh giá',
-    judgmentUnavailable:
-      'Khi tra cứu có trạng thái đã đóng hoặc đã hủy thì không lọc theo đánh giá. Muốn lọc theo đánh giá, hãy chọn trạng thái đang làm, tạm dừng hoặc hoàn thành.',
     closableStatuses: 'Đang làm hoặc tạm dừng',
     notFinalized: 'Chưa chốt cuối',
     all: 'Tất cả',
@@ -130,7 +128,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     chipJudgment: (value: string): string => `Đánh giá: ${value}`,
     statusRequired: 'Hãy chọn trạng thái đóng.',
     dateRange: 'Ngày bắt đầu kế hoạch không được muộn hơn ngày kết thúc.',
-    statusEmpty: 'Không có trạng thái đóng nào để chọn.',
     statusLookupLoading: 'Đang tải danh sách trạng thái đóng.',
     statusLookupFailed: 'Không tải được danh sách trạng thái đóng.',
     statusLookupEmpty: 'Không có trạng thái đóng nào dùng được.',

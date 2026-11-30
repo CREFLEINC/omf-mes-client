@@ -11,7 +11,7 @@ import {
   type HiddenFilterChip,
 } from '../../patterns/filter-more';
 
-import { codeNote, codePlaceholder } from './code-options';
+import { codePlaceholder } from './code-options';
 import {
   DEFAULT_ISSUE_FILTERS,
   toIssueFilterChips,
@@ -165,7 +165,6 @@ export const GiFilterBar = ({
           label={t.historyFields.reason}
           options={codeOptions(reasonOptions)}
           value={filters.reason}
-          note={codeNote(reasonOptions)}
           placeholder={reasonOptions.length === 0 ? codePlaceholder() : t.filters.all}
           disabled={isLocked}
           onChange={(value) => {
@@ -209,7 +208,6 @@ export const GiFilterBar = ({
             label={t.historyFields.issueType}
             options={codeOptions(issueTypeOptions)}
             value={filters.issueType}
-            note={codeNote(issueTypeOptions)}
             placeholder={issueTypeOptions.length === 0 ? codePlaceholder() : t.filters.all}
             disabled={isLocked}
             onChange={(value) => {
@@ -221,7 +219,6 @@ export const GiFilterBar = ({
             label={t.historyFields.status}
             options={codeOptions(statusOptions)}
             value={filters.status}
-            note={codeNote(statusOptions)}
             placeholder={statusOptions.length === 0 ? codePlaceholder() : t.filters.all}
             disabled={isLocked}
             onChange={(value) => {

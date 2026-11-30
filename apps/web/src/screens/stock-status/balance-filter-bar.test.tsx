@@ -329,12 +329,6 @@ describe('BalanceFilterBar — 초기화', () => {
 });
 
 describe('BalanceFilterBar — 선택지의 한계 안내', () => {
-  it('선택지가 잘리면 그 칸 아래에 밝힌다', () => {
-    renderBar({ warehouseNote: t.filters.lookupTruncated });
-
-    expect(screen.getByText(t.filters.lookupTruncated)).toBeInTheDocument();
-  });
-
   /*
    * **잠그지 않는다.** 주소로 걸린 조건을 해제할 방법이 사라지기 때문이다 —
    * 선택지가 비어도 「전체」는 늘 있어 되돌릴 수 있다.

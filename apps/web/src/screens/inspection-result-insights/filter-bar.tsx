@@ -3,6 +3,10 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
 import {
+  FIT_PLACEHOLDER_CLASS,
+  useFitPlaceholderWidth,
+} from '../../patterns/fit-placeholder-width';
+import {
   FilterMoreButton,
   HiddenFilterChips,
   hasChangedFilters,
@@ -73,6 +77,7 @@ export const InspectionInsightFilterBar = ({
    * 아래 칩으로 알린다 — × 는 그 조건만 풀어 바로 조회한다.
    */
   const more = useFilterMore();
+  const fitSearchRef = useFitPlaceholderWidth(t.lotNoPlaceholder);
   const {
     from,
     to,
@@ -202,6 +207,9 @@ export const InspectionInsightFilterBar = ({
          */}
         <div className="inspection-results-lot-scan">
           <TextField
+            leadingIcon={<Icon name="search" size={18} />}
+            containerClassName={FIT_PLACEHOLDER_CLASS}
+            ref={fitSearchRef}
             label={t.lotNo}
             placeholder={t.lotNoPlaceholder}
             value={draft.lotNo}
