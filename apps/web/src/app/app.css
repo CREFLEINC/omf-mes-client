@@ -44203,6 +44203,25 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
   text-align: center !important;
 }
 
+/*
+ * 구매 / 자재 · 생산 · 영업 / 출하 · 기준정보 · 시스템 관리 화면의 표 — 머리칸은 가운데, 본문칸은 왼쪽(사용자 지시 2026-11-30). 위 「모두 가운데」 규칙보다 뒤에 두고
+ * 무게를 높여 이긴다. 선택 체크칸 · 빈 목록 안내 줄(칸 하나뿐인 줄)은 가운데로 둔다.
+ */
+:is(
+    [data-nav-group='구매 / 자재 관리'],
+    [data-nav-group='생산 관리'],
+    [data-nav-group='영업 / 출하 관리'],
+    [data-nav-group='기준정보 관리'],
+    [data-nav-group='시스템 관리']
+  )[data-nav-group][data-nav-group][data-nav-group]
+  main
+  table:not(.pop-ui *)
+  > :is(tbody, tfoot)
+  > tr:not([class*='emptyCell'])
+  > td:not(:only-child, [scope='rowgroup'], [class*='selectCell'], :has(> input[type='checkbox'], > label > input[type='checkbox'])) {
+  text-align: left !important;
+}
+
 /* 정보 표시 팝업 공용 상자 · 표(patterns/info-facts.tsx · #360) */
 /*
  * 정보 표시 팝업(입력란 없음)의 상세 정보 상자 — 팝업 디자인 시안 2026-11-27 「3. 정보 표시 팝업」(omf-all-around#360).
