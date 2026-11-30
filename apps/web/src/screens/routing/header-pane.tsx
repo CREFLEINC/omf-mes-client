@@ -1,4 +1,4 @@
-import { Button, Chip, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useId } from 'react';
 
@@ -111,6 +111,11 @@ export const HeaderPane = ({
       {/* 확정 · 폐기 잠금은 경고 상자로 알리지 않는다 — 카드 머리 「Rev · 상태」와 읽기 전용 값이 대신 말한다(사용자 지시 · #231). */}
       {banner}
 
+      {/* 작성중 · 첫 등록 Rev는 작업지시에 쓰이지 않는다 — 확정해야 적용된다는 것을 늘 보이게 한다(사용자 지시 2026-11-30). */}
+      {(mode === 'create' || status?.status === 'draft') && (
+        <AlertBanner variant="info">{t.card.draftNotice}</AlertBanner>
+      )}
+
       <div className="form-grid">
         {/* 값을 보여 주기만 하면 되는 자리는 폼 컨트롤을 잠그지 말고 값 표기로 낸다. */}
         {/* 품목코드 · 품목명은 두 칸(사용자 지시 2026-11-24). */}
@@ -153,7 +158,8 @@ export const HeaderPane = ({
          * 품목 · Routing 코드 요약 줄 — 테두리 상자 안에 칸이 나란히, 칸마다 이름 위 · 값 아래, 칸 사이 세로 구분선
          * (검사 기본 정보 줄과 같은 모양 · 사용자 지시 · #231). 고칠 수 없으면(확정 · 폐기 · 사용 중) 입력칸 대신 읽기 전용 값.
          */}
-        <div className="routing-code-line">
+        {/* 입력칸 바탕은 흰색(사용자 지시 2026-11-30) — 조회 칸과 같은 `filter-field-surface`. */}
+        <div className="routing-code-line filter-field-surface">
           {/* 품목코드 · 품목명은 칸을 나눠 보인다(사용자 지시 · #231). 품목명이 길면 말줄임, 전체는 마우스를 올리면. */}
           {!showSubject && (
             <>

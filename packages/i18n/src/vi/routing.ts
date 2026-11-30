@@ -28,6 +28,7 @@ export const routing: Translated<typeof ko.routing> = {
     operationsTitle: 'Cấu thành công đoạn',
     operationsCount: (count: number): string => `${count}`,
     revisionChip: (revision: string, status: string): string => `${revision} · ${status}`,
+    draftNotice: 'Rev đang soạn chưa được dùng cho lệnh sản xuất. Phải xác nhận thì mới áp dụng.',
   },
   actions: {
     viewDetailLabel: (revision: string): string => `Xem chi tiết ${revision}`,
