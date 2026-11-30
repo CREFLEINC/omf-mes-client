@@ -1475,3 +1475,111 @@ describe('MaterialInputScanScreen — 투입 스캔 미사용 공정', () => {
     expect(screen.queryByText(t.inputScanOff.title)).toBeNull();
   });
 });
+
+/* 피처 020 FR-021 · FR-022 · 시안 ④ — 출고된 LOT 만 · 미투입 목록. */
+describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT', () => {
+  const ISSUED_PATH = `/production/work-orders/${String(WORK_ORDER_ID)}/issued-lots`;
+  const scanWorkOrder: StubRoute = {
+    match: (request) => isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}`),
+    respond: () =>
+      jsonResponse({
+        workOrderId: WORK_ORDER_ID,
+        workOrderNo: 'SAMPLE-WO-0001',
+        workOrderTypeCode: 'NORMAL',
+        processId: PROCESS_ID,
+        processName: '합성 조립',
+        materialInputManaged: true,
+      }),
+  };
+  const issuedRow = (extra: Record<string, unknown>) => ({
+    lotId: 1,
+    lotNo: 'SYN-A-LOT1',
+    itemId: 1,
+    itemCode: 'SYN-A',
+    itemName: '합성 자재 A',
+    uomCode: 'EA',
+    issuedQty: 120,
+    fieldReturnQty: 0,
+    warehouseReturnQty: 0,
+    returnedQty: 0,
+    scrappedQty: 0,
+    remainingQty: 120,
+    inputState: 'SCANNED',
+    inputRequired: true,
+    lastIssuedAt: '2026-11-30T08:10:00+07:00',
+    ...extra,
+  });
+  const issuedRoute = (items: unknown[]): StubRoute => ({
+    match: (request) => isGet(request, ISSUED_PATH),
+    respond: () => jsonResponse({ items }),
+  });
+
+  it('US6-4 스캔 공정 W/O — 스캔 안 한 LOT 만 남은 양과 함께, 관리자 투입 확인·채움 LOT 은 「관리자 확인」 칩으로 남긴다', async () => {
+    renderScreen(
+      [
+        lotsRoute([lot()]),
+        gateRoute(true),
+        scanWorkOrder,
+        issuedRoute([
+          issuedRow({}),
+          issuedRow({ lotId: 2, lotNo: 'SYN-A-LOT2', remainingQty: 80, inputState: 'NONE' }),
+          issuedRow({
+            lotId: 3,
+            lotNo: 'SYN-B-LOT2',
+            itemCode: 'SYN-B',
+            itemName: '합성 자재 B',
+            remainingQty: 30,
+            inputState: 'CONFIRMED',
+          }),
+          issuedRow({ lotId: 4, lotNo: 'SYN-B-LOT3', remainingQty: 0, inputState: 'NONE' }),
+        ]),
+      ],
+      GATED,
+    );
+
+    const block = await screen.findByRole('region', { name: t.issuedLots.title });
+    expect(await within(block).findByText('SYN-A-LOT2')).toBeTruthy();
+    expect(within(block).getByText('남은 80 EA')).toBeTruthy();
+    expect(within(block).getByText('SYN-B-LOT2')).toBeTruthy();
+    expect(within(block).getByText(t.issuedLots.adminConfirmed)).toBeTruthy();
+    expect(within(block).queryByText('SYN-A-LOT1')).toBeNull();
+    expect(within(block).queryByText('SYN-B-LOT3')).toBeNull();
+    expect(within(block).getByText(t.issuedLots.note)).toBeTruthy();
+  });
+
+  it('US6-4 남은 LOT 이 없으면 「출고된 자재 LOT 을 모두 투입했습니다.」', async () => {
+    renderScreen(
+      [lotsRoute([lot()]), gateRoute(true), scanWorkOrder, issuedRoute([issuedRow({})])],
+      GATED,
+    );
+
+    expect(await screen.findByText(t.issuedLots.emptyTitle)).toBeTruthy();
+  });
+
+  it('US6-10 투입 스캔 미사용 공정은 미투입 목록을 묻지도 그리지도 않는다', async () => {
+    const { requests } = renderScreen(
+      [
+        lotsRoute([lot()]),
+        gateRoute(true),
+        {
+          ...scanWorkOrder,
+          respond: () =>
+            jsonResponse({
+              workOrderId: WORK_ORDER_ID,
+              workOrderNo: 'SAMPLE-WO-0001',
+              workOrderTypeCode: 'NORMAL',
+              processId: PROCESS_ID,
+              processName: '합성 포장',
+              materialInputManaged: false,
+            }),
+        },
+        issuedRoute([issuedRow({ inputState: 'NONE' })]),
+      ],
+      GATED,
+    );
+
+    expect(await screen.findByText(t.inputScanOff.title)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: t.issuedLots.title })).toBeNull();
+    expect(requests.some((request) => request.url.pathname === ISSUED_PATH)).toBe(false);
+  });
+});

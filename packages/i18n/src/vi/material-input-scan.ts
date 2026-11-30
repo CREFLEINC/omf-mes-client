@@ -144,4 +144,15 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     allInput: (item: string): string => `${item} — đã đưa vào hết số lượng bán thành phẩm còn lại.`,
     unknown: 'Không biết số lượng bán thành phẩm còn lại nên vui lòng tự nhập lượng đưa vào.',
   },
+  issuedLots: {
+    title: 'LOT đã xuất cho lệnh này nhưng chưa nạp',
+    adminConfirmed: 'QL đã xác nhận',
+    item: (code: string, name: string): string => (name === '' ? code : `${code} ${name}`),
+    issuedAt: (at: string): string => `xuất ${at}`,
+    remaining: (qtyWithUnit: string): string => `còn ${qtyWithUnit}`,
+    note: 'Quét LOT trong danh sách để nạp. LOT không xuất cho lệnh này sẽ bị từ chối.',
+    emptyTitle: 'Đã nạp hết các LOT vật tư đã xuất.',
+    emptyHint: 'Không còn LOT nào.',
+    loadFailed: 'Không tải được LOT đã xuất.',
+  },
 };

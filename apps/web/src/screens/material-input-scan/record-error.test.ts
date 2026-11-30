@@ -110,3 +110,28 @@ describe('describeRecordError', () => {
     expect(describeRecordError(error, 'EA')).toBe('다른 품목의 반제품입니다');
   });
 });
+
+describe('describeRecordError — 피처 020 출고 안 된 LOT', () => {
+  const NOT_ISSUED = '투입할 수 없는 자재입니다 — 이 작업지시로 출고된 자재 LOT 이 아닙니다.';
+
+  it('US6-1 FR-021 출고 안 된 LOT 거절(400 lotId)은 서버 문구를 그대로 낸다', () => {
+    const error = new ApiRequestError(
+      normalizeApiError(400, {
+        errors: [{ scope: 'field', field: 'lotId', code: 'INVALID', message: NOT_ISSUED }],
+      }),
+    );
+
+    expect(describeRecordError(error)).toBe(NOT_ISSUED);
+  });
+
+  it('US6-3 오프라인 큐가 뒤에 받은 같은 거절도 같은 문구 — 상태 코드가 실려 와도 갈래가 같다', () => {
+    const error = new ApiRequestError(
+      normalizeApiError(400, {
+        errors: [{ scope: 'field', field: 'lotId', code: 'INVALID', message: NOT_ISSUED }],
+      }),
+      { httpStatus: 400 },
+    );
+
+    expect(describeRecordError(error, 'EA')).toBe(NOT_ISSUED);
+  });
+});

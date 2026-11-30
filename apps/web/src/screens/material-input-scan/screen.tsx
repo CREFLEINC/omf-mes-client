@@ -38,7 +38,13 @@ import {
   type InputRecordView,
   type MaterialRow,
 } from './material-list';
-import { materialInputScanKeys, useReceiptLines, useRecordedConsumptions } from './queries';
+import { IssuedLotsBlock } from './issued-lots';
+import {
+  materialInputScanKeys,
+  useIssuedLots,
+  useReceiptLines,
+  useRecordedConsumptions,
+} from './queries';
 import { byTime, type ListOrder } from '../../patterns/pop-list-order';
 import { QtySection } from './qty-editor';
 import { describeRecordError } from './record-error';
@@ -621,6 +627,9 @@ export const MaterialInputScanScreen = () => {
     void queryClient.invalidateQueries({
       queryKey: materialInputScanKeys.consumptions(workOrderId),
     });
+    void queryClient.invalidateQueries({
+      queryKey: materialInputScanKeys.issuedLots(workOrderId),
+    });
   }, [outbox.accepted.length, queryClient, workOrderId]);
 
   /*
@@ -781,6 +790,14 @@ export const MaterialInputScanScreen = () => {
    * 단말 막힘이 있으면 그것을 먼저 보인다(`isInputScanOff` 가 단말이 열렸을 때만 참).
    */
   const scanOff = isInputScanOff(gate, workOrder);
+  /*
+   * 이 W/O 로 출고됐지만 아직 투입 안 한 LOT(피처 020 FR-022) — 투입 스캔 사용 공정 · 단말이 열렸을 때만 읽는다.
+   * 투입 기록이 늘면 다시 읽는다(아래 무효화).
+   */
+  const issuedLots = useIssuedLots(
+    workOrderId,
+    gate.verdict === 'allowed' && !scanOff && workOrder?.materialInputManaged !== false,
+  );
   /*
    * LOT별 이 W/O에 기록된 투입량. 서버 기록 합에, 이 화면에서 큐에 담았지만 아직 그 합에 들지
    * 않은 건(미전송, 다시 읽기 전)을 더한다. 서버가 받아 준 건은 다시 읽은 합에 그 기록 번호가 들어
@@ -1350,6 +1367,13 @@ export const MaterialInputScanScreen = () => {
                 setScanFocusRequest((prev) => prev + 1);
               }}
             />
+            {workOrderId !== null && !scanOff && gate.verdict === 'allowed' && (
+              <IssuedLotsBlock
+                rows={issuedLots.data}
+                isError={issuedLots.isError}
+                describeItem={labels.describeItem}
+              />
+            )}
           </PuSection>
 
           <QtySection lot={inputLot} qty={editingQty} uom={qtyUom} onQtyChange={changeQty} />
