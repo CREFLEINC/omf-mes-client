@@ -29,12 +29,14 @@ const lot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   itemId: 1,
   itemCode: 'SYN-A',
   itemName: '합성 자재 A',
+  uomId: 1,
   uomCode: 'EA',
   issuedQty: 100,
   fieldReturnQty: 0,
   warehouseReturnQty: 0,
   returnedQty: 0,
   scrappedQty: 0,
+  filledQty: 0,
   remainingQty: 100,
   inputState: 'NONE',
   inputRequired: false,
@@ -69,13 +71,12 @@ describe('반납 처리 — 순수 판정', () => {
     const rows = [
       lot({ lotId: 31, lotNo: 'SYN-A-LOT1', lastIssuedAt: '2026-11-30T08:00:00+07:00' }),
       lot(),
-      lot({
-        lotId: 49,
-        lotNo: 'SYN-B-LOT9',
-        issuedQty: 0,
-        inputState: 'FILLED',
-        lastIssuedAt: null,
-      }),
+      (() => {
+        /* 채움으로만 들어온 LOT — 서버가 lastIssuedAt 키를 싣지 않는다. */
+        const filled = lot({ lotId: 49, lotNo: 'SYN-B-LOT9', issuedQty: 0, inputState: 'FILLED' });
+        delete filled.lastIssuedAt;
+        return filled;
+      })(),
     ];
     expect(issuedLotsOf(rows).map((row) => row.lotNo)).toEqual(['SYN-A-LOT2', 'SYN-A-LOT1']);
     expect(findIssuedLot(rows, ' SYN-A-LOT2 ')?.lotId).toBe(32);
@@ -167,6 +168,8 @@ const render = (options: Options = {}) => {
             workOrderId: WO,
             kind: 'FIELD_RETURN',
             itemId: 1,
+            itemCode: 'SYN-A',
+            itemName: '합성 자재 A',
             lotId: body.lotId,
             lotNo: 'SYN-A-LOT2',
             qty: body.qty,
@@ -187,6 +190,8 @@ const render = (options: Options = {}) => {
           workOrderId: WO,
           kind: 'FIELD_RETURN',
           itemId: 1,
+          itemCode: 'SYN-A',
+          itemName: '합성 자재 A',
           lotId: 32,
           lotNo: 'SYN-A-LOT2',
           qty: 15,

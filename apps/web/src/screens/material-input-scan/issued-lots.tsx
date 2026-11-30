@@ -17,9 +17,11 @@ export const pendingIssuedLots = (rows: readonly IssuedLotRow[]): IssuedLotRow[]
     .filter((row) => row.inputState !== 'SCANNED' && row.remainingQty > 0)
     .sort((left, right) => {
       const l =
-        left.lastIssuedAt === null ? Number.POSITIVE_INFINITY : Date.parse(left.lastIssuedAt);
+        left.lastIssuedAt === undefined ? Number.POSITIVE_INFINITY : Date.parse(left.lastIssuedAt);
       const r =
-        right.lastIssuedAt === null ? Number.POSITIVE_INFINITY : Date.parse(right.lastIssuedAt);
+        right.lastIssuedAt === undefined
+          ? Number.POSITIVE_INFINITY
+          : Date.parse(right.lastIssuedAt);
       return r - l;
     });
 

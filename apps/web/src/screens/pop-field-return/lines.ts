@@ -17,8 +17,8 @@ export const issuedLotsOf = (rows: readonly IssuedLotRow[]): IssuedLotRow[] =>
   rows
     .filter((row) => row.issuedQty > 0)
     .sort((left, right) => {
-      const l = left.lastIssuedAt === null ? 0 : Date.parse(left.lastIssuedAt);
-      const r = right.lastIssuedAt === null ? 0 : Date.parse(right.lastIssuedAt);
+      const l = left.lastIssuedAt === undefined ? 0 : Date.parse(left.lastIssuedAt);
+      const r = right.lastIssuedAt === undefined ? 0 : Date.parse(right.lastIssuedAt);
       return r - l;
     });
 
