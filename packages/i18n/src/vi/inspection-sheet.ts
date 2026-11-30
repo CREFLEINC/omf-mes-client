@@ -121,6 +121,8 @@ export const inspectionSheet = {
     fourMNote:
       'Vật tư thay đổi 4M đang dùng khi làm ra số sê-ri này (ước tính theo thời điểm đưa vào). Lệnh trước khi có ghi chép phả hệ thì tính theo lệnh sản xuất.',
     fourMNone: 'Không có hàng thay đổi đã đưa vào.',
+    fourMNotFinalized:
+      'Lệnh sản xuất chưa chốt cuối nên chưa xem được vật tư thay đổi trong số sê-ri này. Sau khi chốt cuối sẽ hiển thị.',
     fourMColumns: {
       changeType: 'Loại thay đổi',
       itemCode: 'Mã vật tư',

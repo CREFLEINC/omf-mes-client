@@ -9,8 +9,8 @@
  * - 말은 화면 용어집(C-13)을 따른다: 불출량, 투입량, 잔량, 과투입, 미투입, 투입 중, 투입 완료, 미전송,
  *   전송 완료, [투입 등록], [취소], [추가 투입].
  * - 품목 이름 뒤 조사는 화면이 `patterns/josa`로 붙여 넘긴다(인자 이름의 `WithObject`, `WithTopic`).
- * - **「통과」가 「정상」이 아니다.** 출고 미귀속은 막지 않고 기록만 하는데, 나중에 계보를 추적할
- *   때 그 구분이 필요하다. 그래서 표시할 말이 따로 있다.
+ * - 투입 스캔 사용 공정은 이 작업지시로 출고된 자재 LOT 만 받는다(피처 020 FR-021) — 거절 문구는 서버
+ *   것을 그대로 옮긴다. 출고됐지만 아직 투입하지 않은 LOT 은 `issuedLots` 목록이 보인다.
  * - 판정 문구를 화면이 지어내지 않는다. 자재 상태와 오투입 판정은 서버가 하고 화면은 옮긴다.
  * - 머리줄 문구는 POP 공용(`popChrome.header`)이다.
  */
@@ -141,8 +141,6 @@ export const materialInputScan = {
       format: '투입량은 숫자로 입력해 주세요.',
       notPositive: '투입량은 0보다 커야 합니다.',
     },
-    /** 서버가 통과시키되 기록만 한 것 — 스펙 §5-3. 「통과」가 「정상」이 아니다. */
-    unlinkedIssue: '출고 미귀속',
     /** 고른 LOT 한 건을 기록한다(건별 저장, 스펙 §5-8). 아래 작업 줄 버튼이다. */
     keypadSubmit: '투입 등록',
     /** 목록 아래 한 줄(C-21). 투입 완료는 과투입을 포함한다(PI-32). */
@@ -238,5 +236,20 @@ export const materialInputScan = {
     allInput: (item: string): string => `${item} 반제품 남은 수량을 모두 투입했습니다.`,
     /** 남은 수량을 받지 못했다 — 직접 입력으로 돌린다. */
     unknown: '반제품 남은 수량을 몰라 투입량을 직접 입력합니다.',
+  },
+  /**
+   * 「이 작업지시로 출고됐지만 아직 투입 안 한 LOT」(피처 020 FR-022 · 시안 ④). 관리자가 투입 확인·채움한 LOT 도
+   * 남기고 「관리자 확인」 칩을 단다(시안 「정한 것」 ②).
+   */
+  issuedLots: {
+    title: '이 작업지시로 출고됐지만 아직 투입 안 한 LOT',
+    adminConfirmed: '관리자 확인',
+    item: (code: string, name: string): string => (name === '' ? code : `${code} ${name}`),
+    issuedAt: (at: string): string => `출고 ${at}`,
+    remaining: (qtyWithUnit: string): string => `남은 ${qtyWithUnit}`,
+    note: '목록의 LOT 을 스캔해 투입하세요. 이 작업지시로 출고되지 않은 LOT 은 받지 않습니다.',
+    emptyTitle: '출고된 자재 LOT 을 모두 투입했습니다.',
+    emptyHint: '남은 LOT 이 없습니다.',
+    loadFailed: '출고된 LOT 을 불러오지 못했습니다.',
   },
 } as const;

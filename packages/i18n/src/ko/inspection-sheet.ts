@@ -128,6 +128,9 @@ export const inspectionSheet = {
     fourMNote:
       '이 시리얼을 만들 때 쓰던 4M 변경품 자재입니다(투입 시각 기준 추정). 계보 기록 이전 작업지시는 작업지시 단위입니다.',
     fourMNone: '투입된 변경 자재가 없습니다.',
+    /** 최종 마감 전 W/O(피처 020 FR-023 · 시안 ⑥) — 계보가 없어 변경품 자재를 보이지 않는다. */
+    fourMNotFinalized:
+      '최종 마감 전이라 이 시리얼에 들어간 변경품 자재를 볼 수 없습니다. 작업지시를 최종 마감하면 보입니다.',
     fourMColumns: {
       changeType: '변경 유형',
       itemCode: '자재코드',

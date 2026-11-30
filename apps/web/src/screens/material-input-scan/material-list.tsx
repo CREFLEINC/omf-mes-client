@@ -1,7 +1,6 @@
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
 
-import type { RecordedNote } from './mutations';
 import type { ScannedMaterial, WipLotInfo } from './scan';
 import type { ReceiptLineStatus, ReceiptLineView } from './types';
 
@@ -200,8 +199,6 @@ export interface MaterialListProps {
   describeItem: (itemId: number) => string;
   /** 단위 번호를 코드로. 모르면 빈 문자열. */
   describeUom: (uomId: number) => string;
-  /** 서버가 통과시키되 기록만 한 것(§5-3). 기록된 줄에만 붙는다. */
-  notes: readonly RecordedNote[];
   /** 투입 중인 LOT(스캔하고 아직 전송하지 않음). 진행 칩 「투입 중」이다. */
   pendingLotIds: readonly number[];
   /** 공정 반제품의 지금 남은 수량(조회 값 − 이 화면이 보낸 투입). 모르면 `null`(피처 016). */
@@ -238,7 +235,6 @@ export const MaterialList = ({
   hideEmpty = false,
   describeItem,
   describeUom,
-  notes,
   pendingLotIds,
   recordedQtyOf,
   wipLeftOf,
@@ -293,9 +289,6 @@ export const MaterialList = ({
             const uom = uomId === undefined ? '' : describeUom(uomId);
             const itemCode = receipt?.itemCode ?? describeItem(row.itemId);
             const wip = material?.wip ?? null;
-            /* 반제품은 불출 개념이 없어 「출고 미귀속」을 붙이지 않는다(피처 016). */
-            const isUnlinked =
-              wip === null && notes.some((note) => note.lotId === row.lotId && note.unlinkedIssue);
             const isUnitMismatch =
               material !== undefined && receipt !== undefined && material.uomId !== receipt.uomId;
             const progress = progressStateOf(receipt?.receivedQty ?? null, done?.qty ?? 0);
@@ -338,8 +331,11 @@ export const MaterialList = ({
                       {material !== undefined && material.fourMChange !== null && (
                         <PuChip tone="warn">{t.scanned.fourMChangeMark}</PuChip>
                       )}
-                      {/* 서버가 통과시키되 기록만 한 것(스펙 §5-3). 보내기 전에는 없다. */}
-                      {isUnlinked && <PuChip tone="info">{t.scanned.unlinkedIssue}</PuChip>}
+                      {/*
+                       * 「출고 미귀속」 칩은 없다(피처 020 FR-021) — 투입 스캔 공정은 이 W/O 로 출고된 LOT 만 받아
+                       * 받아 준 투입은 늘 출고 귀속이다. 응답의 `shopfloorReceiptLineId` 는 현장 수령 줄이라 그 유무로
+                       * 출고 귀속을 가르면 생산 창고 출고 전 건에 붙는다(020 검증 O6).
+                       */}
                       {/* 진행 칩은 하나(C-21): 투입 중(파랑), 과투입(노랑), 투입 완료(초록). */}
                       {isPending ? (
                         <PuChip tone="info">{t.scanned.pendingMark}</PuChip>

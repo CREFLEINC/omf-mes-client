@@ -1,0 +1,112 @@
+import type { components } from '@omf-mes/api-client';
+import { useQuery } from '@tanstack/react-query';
+
+import { useApiClient } from '../../patterns/api-context';
+import { runRequest } from '../../patterns/request';
+import type { IssuedLotRow } from './lines';
+
+/**
+ * P-02-16 반납 처리의 읽기(피처 020 계약 §4 · §6).
+ *
+ * | 무엇 | 경로 |
+ * | --- | --- |
+ * | W/O 고르기 — 진행 중 · 마감(최종 마감 전) | `GET /production/work-orders?open=true&fieldReturn=true` · `?statusCode=CLOSED&finalized=false&fieldReturn=true` |
+ * | 고른 W/O | `GET /production/work-orders/{id}` |
+ * | 그 W/O 로 나간 자재 LOT(반납 가능 양) | `GET /production/work-orders/{id}/issued-lots`(`can_return_material`) |
+ */
+
+type WorkOrder = components['schemas']['WorkOrder'];
+
+export const fieldReturnKeys = {
+  all: ['field-return'] as const,
+  workOrders: (q: string) => ['field-return', 'work-orders', q] as const,
+  workOrder: (workOrderId: number) => ['field-return', 'work-order', workOrderId] as const,
+  lots: (workOrderId: number) => ['field-return', 'lots', workOrderId] as const,
+};
+
+const WORK_ORDER_PAGE_SIZE = 20;
+
+/** 고를 W/O 목록. `partial` — 두 질의 중 하나만 읽혀 나머지 쪽 W/O 가 빠졌을 수 있다. */
+export interface FieldReturnWorkOrderList {
+  items: WorkOrder[];
+  partial: boolean;
+}
+
+/**
+ * 고를 W/O — 진행 중(배포됐고 끝나지 않음)과 마감(최종 마감 전)을 함께, 번호 일부(`q`)로 거른다. 두 축이라 두 번
+ * 묻고 합친다(서버가 한 질의로 받지 않는다). 한쪽이 거절돼도(단말 읽기 범위 등) 읽힌 쪽은 보인다 — 둘 다 실패할 때만
+ * 오류다(020 검증 F1).
+ */
+export const useFieldReturnWorkOrders = (q: string) => {
+  const { client } = useApiClient();
+  const query = q.trim();
+
+  return useQuery({
+    queryKey: fieldReturnKeys.workOrders(query),
+    queryFn: async (): Promise<FieldReturnWorkOrderList> => {
+      /* `fieldReturn` — 반납 단말이면 공장 전체로 넓혀 읽는다(계약 §7). 이 화면 목록에만 붙인다. */
+      const common = {
+        ...(query === '' ? {} : { q: query }),
+        fieldReturn: true,
+        page: 1,
+        size: WORK_ORDER_PAGE_SIZE,
+      };
+      const settled = await Promise.allSettled([
+        runRequest(() =>
+          client.GET('/production/work-orders', {
+            params: { query: { statusCode: 'CLOSED', finalized: false, ...common } },
+          }),
+        ),
+        runRequest(() =>
+          client.GET('/production/work-orders', { params: { query: { open: true, ...common } } }),
+        ),
+      ]);
+      const read = settled.flatMap((result) =>
+        result.status === 'fulfilled' ? [result.value.items] : [],
+      );
+      if (read.length === 0) {
+        const [first] = settled;
+        throw first.status === 'rejected' ? first.reason : new Error('No work order list read.');
+      }
+      const seen = new Set<number>();
+      const items = read.flat().filter((item) => {
+        if (seen.has(item.workOrderId)) return false;
+        seen.add(item.workOrderId);
+        return true;
+      });
+      return { items, partial: read.length < settled.length };
+    },
+  });
+};
+
+export const useFieldReturnWorkOrder = (workOrderId: number | null) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: fieldReturnKeys.workOrder(workOrderId ?? 0),
+    enabled: workOrderId !== null,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}', {
+          params: { path: { workOrderId: workOrderId ?? 0 } },
+        }),
+      ),
+  });
+};
+
+export const useFieldReturnLots = (workOrderId: number | null, enabled: boolean) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: fieldReturnKeys.lots(workOrderId ?? 0),
+    enabled: enabled && workOrderId !== null,
+    queryFn: async (): Promise<IssuedLotRow[]> => {
+      const data = await runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}/issued-lots', {
+          params: { path: { workOrderId: workOrderId ?? 0 } },
+        }),
+      );
+      return data.items;
+    },
+  });
+};

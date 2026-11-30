@@ -1,4 +1,4 @@
-import type { ApiClient } from '@omf-mes/api-client';
+import type { ApiClient, components } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -26,6 +26,8 @@ export const materialInputScanKeys = {
     ['material-input-scan', 'receipt-detail', shopfloorReceiptId] as const,
   consumptions: (workOrderId: number) =>
     ['material-input-scan', 'consumptions', workOrderId] as const,
+  /** 이 W/O 로 출고된 자재 LOT(피처 020 계약 §4). 투입 기록이 늘면 함께 다시 읽는다. */
+  issuedLots: (workOrderId: number) => ['material-input-scan', 'issued-lots', workOrderId] as const,
 };
 
 const fetchReceipts = async (client: Client, workOrderId: number): Promise<ReceiptView[]> => {
@@ -192,4 +194,28 @@ export const useRecordedConsumptions = (workOrderId: number | null): RecordedCon
     isPending: workOrderId !== null && query.isPending,
     isError: query.isError,
   };
+};
+
+export type IssuedLotRow = components['schemas']['IssuedLotRow'];
+
+/**
+ * 이 W/O 로 출고된 자재 LOT(피처 020 계약 §4, POP `can_input_material`). 셈(남은 양 · 투입 상태)은 서버가 한다 —
+ * 관리웹 최종 마감 화면과 같은 값이다. `enabled` 가 거짓이면(스캔 미사용 공정 등) 부르지 않는다.
+ */
+export const useIssuedLots = (workOrderId: number | null, enabled: boolean) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: materialInputScanKeys.issuedLots(workOrderId ?? 0),
+    enabled: enabled && workOrderId !== null,
+    queryFn: async (): Promise<IssuedLotRow[]> => {
+      if (workOrderId === null) throw new Error('작업지시 없이는 출고 LOT 을 조회하지 않습니다.');
+      const data = await runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}/issued-lots', {
+          params: { path: { workOrderId } },
+        }),
+      );
+      return data.items;
+    },
+  });
 };

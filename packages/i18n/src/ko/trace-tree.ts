@@ -247,6 +247,10 @@ export const traceTree = {
     /** 끝 표 아래 — 최종 마감 전 W/O 몫은 넣지 않는다(피처 017). */
     notFinalizedForward: '최종 마감 전 작업지시의 생산 LOT 은 넣지 않습니다.',
     notFinalizedBackward: '최종 마감 전 작업지시의 자재는 넣지 않습니다.',
+    /** LOT 현황 생산 LOT 투입 자재 · 자재 LOT 사용 시리얼(피처 020 FR-023 · 시안 ⑥). */
+    notFinalizedInputs:
+      '최종 마감 전이라 투입 자재를 볼 수 없습니다. 이 작업지시를 최종 마감하면 LOT 계보로 보입니다.',
+    notFinalizedSerials: '최종 마감 전 작업지시의 시리얼은 넣지 않았습니다 — 최종 마감 뒤에 보입니다.',
     forward: {
       lotNo: '제품 LOT, 품목',
       itemName: '품목명',

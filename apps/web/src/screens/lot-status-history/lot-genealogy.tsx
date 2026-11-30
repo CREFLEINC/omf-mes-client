@@ -1,4 +1,12 @@
-import { AlertBanner, Button, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import {
+  AlertBanner,
+  Button,
+  Chip,
+  type Column,
+  EmptyState,
+  SkeletonText,
+  Table,
+} from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -19,6 +27,13 @@ type InputMaterials = components['schemas']['InputMaterials'];
 type UsedSerials = components['schemas']['UsedSerials'];
 
 const t = messages.lotGenealogy;
+/** 「최종 마감 전」 칩 · 안내 줄 — 017 추적 트리와 같은 말(피처 020 FR-023). */
+const trace = messages.traceTree;
+
+/** 최종 마감 전 W/O 라 계보를 보이지 않았는가(계약 §7 `traceBlockedCode`). */
+export const isTraceNotFinalized = (
+  data: { traceBlockedCode?: string | null } | undefined,
+): boolean => data?.traceBlockedCode === 'NOT_FINALIZED';
 const shared = messages.lotStatusHistory;
 type AffectedLot = AffectedProductionLots['items'][number];
 /** 시리얼은 수천 건일 수 있다 — 쪽으로 나눠 받는다. */
@@ -72,7 +87,14 @@ export const ProductionLotInputs = ({
         <p className="field-error">{t.inputs.loadFailed}</p>
       ) : (
         <>
-          {inputs.data.items.length === 0 ? (
+          {isTraceNotFinalized(inputs.data) ? (
+            <p className="field-note lot-genealogy-not-finalized">
+              <Chip variant="status" size="sm" status="warning">
+                {trace.tree.finalizeChips.notFinalized}
+              </Chip>{' '}
+              {trace.end.notFinalizedInputs}
+            </p>
+          ) : inputs.data.items.length === 0 ? (
             <p className="field-note">{t.inputs.none}</p>
           ) : (
             <Table
@@ -236,6 +258,14 @@ export const MaterialLotUsage = ({
                 setLotPage(1);
               }}
             />
+            {isTraceNotFinalized(serials.data) && (
+              <p className="field-note lot-genealogy-not-finalized">
+                <Chip variant="status" size="sm" status="warning">
+                  {trace.tree.finalizeChips.notFinalized}
+                </Chip>{' '}
+                {trace.end.notFinalizedSerials}
+              </p>
+            )}
             {serials.isError ? (
               <p className="field-error">{t.usage.loadFailed}</p>
             ) : serials.data !== undefined && serials.data.items.length > 0 ? (

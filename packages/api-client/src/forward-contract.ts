@@ -697,6 +697,8 @@ export interface InspectionSheet extends Required<InspectionSheetHeaderUpdate> {
     changeTypeCode?: string;
     remarks: string | null;
   }[];
+  /** 피처 020 contracts §7(손 반영) — 최종 마감 전 W/O 면 `NOT_FINALIZED` 이고 `fourMChanges` 는 빈 목록. */
+  fourMTraceBlockedCode?: 'NOT_FINALIZED' | null;
   writtenWorkerNo: string | null;
   writtenWorkerName: string | null;
   createdAt: string;
