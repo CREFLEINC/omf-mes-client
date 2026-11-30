@@ -466,12 +466,13 @@ export const itemExtendedAttrs = {
       requiredQty: '소요량',
       scrapRate: '스크랩률',
       isMandatory: '필수',
-      /** 「등록 공정 · 실사용 공정」을 한 칸에. 두 값이 같을 때가 많아 나란히 놓아야 비교된다 */
-      process: '공정',
+      /** 투입 공정 한 칸 — 등록 공정 · 실사용 공정을 합쳤다(사용자 지시 2026-11-30). */
+      process: '투입 공정',
       /** 켜진 확장 표시만 칩으로 */
       extensions: '확장 표시',
       edit: '편집',
-      routingOperation: '등록 공정',
+      /** 이 자재를 투입하는 라우팅 공정. 실사용 공정은 이 줄의 공정으로 함께 저장된다(사용자 지시 2026-11-30). */
+      routingOperation: '투입 공정',
       actualUseProcess: '실사용 공정',
       lotTraceRequired: 'LOT 추적 강제',
       backflushAllowed: '백플러시 허용',
@@ -492,7 +493,7 @@ export const itemExtendedAttrs = {
         `Rev ${String(version)} · ${String(position)}. ${name}`,
     },
     actions: {
-      editRow: (name: string): string => `${name} 확장 열 수정`,
+      editRow: (name: string): string => `${name} 투입 설정`,
     },
     actionReasons: {
       /* 「무엇이 막혔는지 + 어떻게 풀 수 있는지」 — 이 컨트롤의 이름으로 시작한다. */
@@ -505,7 +506,8 @@ export const itemExtendedAttrs = {
     },
     dialog: {
       /** 제목은 한 줄 — 고치는 품목은 그 아래 줄에 따로(시안 A, 사용자 결정 2026-11-24). */
-      title: '구성품 확장 열 수정',
+      /** 이 창의 칸(투입 공정 · LOT 추적 · 백플러시)이 모두 「어디서 어떻게 투입하나」라서(사용자 결정 2026-11-30). */
+      title: '구성품 투입 설정',
       /*
        * 창에 원본 열이 없다는 사실을 밝힌다 — 없는 것을 찾다가 「화면이 빠뜨렸다」로 읽지 않게 한다.
        * 서버가 이 경계를 막지 않으므로 화면이 지키는 자리라는 것도 이 문구가 대신한다.

@@ -163,7 +163,7 @@ export const usePlantOptions = (enabled: boolean): LookupResult => {
 export const useRoutingOperationOptions = (
   itemId: number | null,
   enabled: boolean,
-): LookupResult => {
+): LookupResult & { processByOperation: ReadonlyMap<string, string> } => {
   const { client } = useApiClient();
 
   const revisions = useQuery({
@@ -209,6 +209,7 @@ export const useRoutingOperationOptions = (
 
   return {
     entries: options.entries,
+    processByOperation: options.processByOperation,
     truncated: options.incomplete && !operationQueries.some((query) => query.isPending),
     // Rev 목록 자체를 받지 못하면 선택지를 만들 근거가 없다.
     isError: revisions.isError,

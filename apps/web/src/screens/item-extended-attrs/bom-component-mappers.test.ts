@@ -118,9 +118,12 @@ describe('toBomComponentUpdate', () => {
 
 describe('BOM_COMPONENT_FORM_FIELDS', () => {
   /* 화면이 아는 필드가 아니면 서버 오류가 배너로 올라간다 — 본문의 키와 어긋나면 안 된다. */
-  it('본문 키와 같은 집합이다', () => {
+  /* 실사용 공정은 칸이 없어(투입 공정으로 합침 · 사용자 지시 2026-11-30) 그 오류는 배너로 간다 — 그 하나만 뺀 집합이다. */
+  it('본문 키에서 실사용 공정만 뺀 집합이다', () => {
     expect([...BOM_COMPONENT_FORM_FIELDS].sort()).toEqual(
-      Object.keys(toBomComponentUpdate(values())).sort(),
+      Object.keys(toBomComponentUpdate(values()))
+        .filter((key) => key !== 'actualUseProcessId')
+        .sort(),
     );
   });
 });
