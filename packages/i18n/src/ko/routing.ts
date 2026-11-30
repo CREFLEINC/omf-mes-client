@@ -27,6 +27,8 @@ export const routing = {
     operationsTitle: '공정 구성',
     operationsCount: (count: number): string => `${count}개`,
     revisionChip: (revision: string, status: string): string => `${revision} · ${status}`,
+    /** 작성중 · 첫 등록에만 — 확정해야 작업지시가 이 Rev를 쓴다(사용자 지시 2026-11-30). */
+    draftNotice: '작성중인 Rev는 작업지시에 쓰이지 않습니다. 확정해야 적용됩니다.',
   },
   actions: {
     /** Rev 이력 표의 「상세」 칸 단추 — 누르면 설정 탭에서 그 Rev 를 연다(#231). */

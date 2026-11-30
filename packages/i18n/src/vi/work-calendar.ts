@@ -113,7 +113,7 @@ export const workCalendar: Translated<typeof ko.workCalendar> = {
     loading: 'Đang tải đối tượng áp dụng',
     pickCalendar: 'Chọn lịch ở bên trái thì các đối tượng theo lịch đó sẽ hiện ở đây.',
     emptyTitle: 'Không có đối tượng nào theo lịch này',
-    emptyDescription: 'Chỉ định nhà máy hoặc nhóm thiết bị thì sẽ hiện ở đây.',
+    emptyDescription: 'Chỉ định nhà máy hoặc dây chuyền thì sẽ hiện ở đây.',
     loadFailed: 'Không tải được đối tượng áp dụng.',
     add: 'Chỉ định đối tượng',
     addTitle: 'Chỉ định đối tượng áp dụng',
@@ -122,7 +122,7 @@ export const workCalendar: Translated<typeof ko.workCalendar> = {
     targetPlaceholder: 'Hãy chọn đối tượng',
     types: {
       plant: 'Nhà máy',
-      equipmentGroup: 'Nhóm thiết bị',
+      equipmentGroup: 'Dây chuyền',
     },
     release: 'Gỡ',
     releaseLabel: (name: string): string => `Gỡ chỉ định ${name}`,
@@ -158,7 +158,7 @@ export const workCalendar: Translated<typeof ko.workCalendar> = {
     /** ⛔ 이 칸의 값은 설비가 아니라 «층의 대상»이다 — 설비 그룹이거나 공장이다. */
     stepTarget: 'Đối tượng',
     levels: {
-      equipmentGroup: 'Nhóm thiết bị',
+      equipmentGroup: 'Dây chuyền',
       plant: 'Nhà máy',
     },
     hasApplication: 'Quyết định ở đây',

@@ -13,7 +13,12 @@ import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/a
  * 기준 · 도면 · 품목 풀이 같은 무거운 조회는 flow-branch.test 와 같은 가짜로 둔다. 값은 전부 지어낸 것이다.
  */
 
-const detailOf = vi.hoisted(() => ({ value: null as unknown, slow: false }));
+const detailOf = vi.hoisted(() => ({
+  value: null as unknown,
+  slow: false,
+  /** 검사 기준의 항목 — 기본은 없음. 결과 입력 창 배치 시험이 OK · NG 항목을 넣는다. */
+  specs: [] as unknown[],
+}));
 
 const done = <T,>(data: T) => ({
   data,
@@ -49,7 +54,7 @@ vi.mock('../iqc-inspection/queries', async (importOriginal) => {
           };
     },
     useInspectionRounds: () => done([]),
-    useInspectionItemSpecs: () => done([]),
+    useInspectionItemSpecs: () => done(detailOf.specs),
     useDefectCodes: () => done([]),
     useRejectedLotFollowUp: () => done(undefined),
     useMeasurements: () => done([]),
@@ -151,7 +156,13 @@ const result = {
   versionNo: 1,
 };
 
-const mount = (oa: boolean, stored: { remarks: string } | null, withResult = false) => {
+const mount = (
+  oa: boolean,
+  stored: { remarks: string } | null,
+  withResult = false,
+  /** LOT 스캔 칸으로 연 경우 — 그 LOT(입하 LOT 번호로 찾았으면 `null`)과 닫힘 알림. */
+  scan: { lotId: number | null; onResultClosed?: () => void } | null = null,
+) => {
   const lotQueries: URL[] = [];
   const posts: { path: string; body: unknown }[] = [];
   detailOf.value = request;
@@ -162,6 +173,12 @@ const mount = (oa: boolean, stored: { remarks: string } | null, withResult = fal
         inspectionRequestId={501}
         onSubmitted={() => undefined}
         onDirtyChange={() => undefined}
+        {...(scan === null
+          ? {}
+          : {
+              scanOpen: { lotId: scan.lotId, key: 1 },
+              ...(scan.onResultClosed === undefined ? {} : { onResultClosed: scan.onResultClosed }),
+            })}
       />
     </SessionProvider>,
     {
@@ -252,11 +269,8 @@ describe('#290 새 흐름 [결과 추가] 창의 4M 변경 정보', () => {
     try {
       const { posts } = mount(true, null, true);
 
+      /* [판정 확정]은 확인 창 없이 바로 확정한다(사용자 지시 2026-11-30). */
       await userEvent.click(await screen.findByRole('button', { name: t.confirm.open }));
-      const dialog = await screen.findByRole('dialog', { name: messages.judgmentConfirm.title });
-      await userEvent.click(
-        within(dialog).getByRole('button', { name: messages.judgmentConfirm.confirm }),
-      );
 
       await vi.waitFor(() =>
         expect(posts.map((post) => post.path)).toEqual([
@@ -323,5 +337,210 @@ describe('#356 결과 창 되돌리기 · 다시 실행과 LOT 매칭', () => {
     await user.click(drawer.getByRole('button', { name: p.footer.clear }));
     expect(remarks).toHaveValue('');
     expect(firstLot).toBeChecked();
+  });
+});
+
+/* 같은 가짜 위에서 — 결과 입력 창의 두 단 배치 · 판정 단추 · [전체 OK](사용자 결정 2026-11-30 시안 C). */
+describe('결과 입력 창 두 단 배치', () => {
+  const p = messages.partsIqcInspection;
+  const checkSpec = (id: number, inspectionItemName: string) => ({
+    inspectionItemSpecId: id,
+    inspectionPlanVersionId: 3,
+    sequenceNo: id,
+    inspectionItemName,
+    dataTypeCode: 'BOOLEAN',
+    measurementCount: 1,
+    requiredFlag: true,
+    automaticJudgment: true,
+    targetValue: null,
+    lowerLimit: null,
+    upperLimit: null,
+    uomId: null,
+  });
+
+  it('왼쪽 단에 검사 대상을 줄 목록으로 보이고 입하 LOT 번호 · 회차를 싣는다', async () => {
+    mount(false, null);
+    const drawer = within(await openAdd());
+
+    expect(await drawer.findByRole('heading', { name: p.target.heading })).toBeInTheDocument();
+    expect(drawer.getByText(t.detail.facts.inboundLot)).toBeInTheDocument();
+    expect(drawer.getByText('IL-20991111-0003')).toBeInTheDocument();
+    expect(drawer.getByText(t.results.seq(1))).toBeInTheDocument();
+    /* 요약 상자 둘(기본 정보 · LOT 정보)은 없다 — 한 목록으로 합쳤다. */
+    expect(drawer.queryByText(p.lot.heading)).toBeNull();
+    expect(drawer.queryByText(p.target.planName)).toBeNull();
+  });
+
+  it('종합 판정은 펼침 목록 대신 단추 셋으로 고른다', async () => {
+    const user = userEvent.setup();
+    mount(false, null);
+    const drawer = within(await openAdd());
+
+    const verdict = within(await drawer.findByRole('group', { name: p.verdict.overall }));
+    expect(verdict.getAllByRole('button')).toHaveLength(3);
+    expect(drawer.queryByRole('combobox', { name: p.verdict.overall })).toBeNull();
+
+    await user.click(verdict.getByRole('button', { name: p.judgment.HELD ?? '' }));
+    expect(verdict.getByRole('button', { name: p.judgment.HELD ?? '' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(verdict.getByRole('button', { name: p.judgment.ACCEPTED ?? '' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('[전체 OK]는 아직 고르지 않은 항목만 OK 로 채우고 고른 NG 는 그대로 둔다 — [되돌리기] 한 번으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    detailOf.specs = [
+      checkSpec(11, '합성 외관'),
+      checkSpec(12, '합성 포장'),
+      checkSpec(13, '합성 표기'),
+    ];
+    try {
+      mount(false, null);
+      const drawer = within(await openAdd());
+      const pick = (item: string, name: string) =>
+        within(drawer.getByRole('group', { name: item })).getByRole('button', { name });
+
+      await user.click(pick('합성 포장', p.ng));
+      await user.click(await drawer.findByRole('button', { name: p.dimension.allOk }));
+
+      expect(pick('합성 외관', p.ok)).toHaveAttribute('aria-pressed', 'true');
+      expect(pick('합성 포장', p.ng)).toHaveAttribute('aria-pressed', 'true');
+      expect(pick('합성 포장', p.ok)).toHaveAttribute('aria-pressed', 'false');
+      expect(pick('합성 표기', p.ok)).toHaveAttribute('aria-pressed', 'true');
+      /* 더 채울 항목이 없으면 잠긴다. */
+      expect(drawer.getByRole('button', { name: p.dimension.allOk })).toBeDisabled();
+
+      await user.click(drawer.getByRole('button', { name: p.footer.undo }));
+      expect(pick('합성 외관', p.ok)).toHaveAttribute('aria-pressed', 'false');
+      expect(pick('합성 표기', p.ok)).toHaveAttribute('aria-pressed', 'false');
+      expect(pick('합성 포장', p.ng)).toHaveAttribute('aria-pressed', 'true');
+    } finally {
+      detailOf.specs = [];
+    }
+  });
+
+  it('OK · NG 를 고르는 항목이 없으면 [전체 OK]가 없다', async () => {
+    mount(false, null);
+    const drawer = within(await openAdd());
+
+    await drawer.findByRole('group', { name: p.verdict.overall });
+    expect(drawer.queryByRole('button', { name: p.dimension.allOk })).toBeNull();
+  });
+});
+
+/* 같은 가짜 위에서 — 다시 스캔한 LOT 에 이미 검사 결과가 있으면 먼저 묻는다(사용자 지시 2026-11-30). */
+describe('재스캔 — 이미 검사 결과가 있는 LOT', () => {
+  const p = messages.partsIqcInspection;
+  const rescan = t.results.rescan;
+
+  it('결과가 있다고 알리고, [추가 검사]를 눌러야 그 LOT 을 고른 채로 결과 입력 창을 연다', async () => {
+    const user = userEvent.setup();
+    mount(false, null, true, { lotId: 1 });
+
+    const ask = await screen.findByRole('dialog', { name: rescan.title });
+    expect(
+      within(ask).getByText(rescan.body(1, `${t.results.seq(1)} ${p.judgment.ACCEPTED ?? ''}`)),
+    ).toBeInTheDocument();
+    /* 아직 결과 입력 창은 없다. */
+    expect(screen.queryByRole('group', { name: p.verdict.overall })).toBeNull();
+
+    await user.click(within(ask).getByRole('button', { name: rescan.confirm }));
+
+    expect(await screen.findByRole('group', { name: p.verdict.overall })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: lot(1).lotNo })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: lot(2).lotNo })).not.toBeChecked();
+    expect(screen.queryByRole('dialog', { name: rescan.title })).toBeNull();
+  });
+
+  it('[취소]면 결과 입력 창을 열지 않고 스캔 칸으로 돌아가게 알린다', async () => {
+    const user = userEvent.setup();
+    const onResultClosed = vi.fn();
+    mount(false, null, true, { lotId: 1, onResultClosed });
+
+    const ask = await screen.findByRole('dialog', { name: rescan.title });
+    await user.click(within(ask).getByRole('button', { name: rescan.cancel }));
+
+    expect(screen.queryByRole('dialog', { name: rescan.title })).toBeNull();
+    expect(screen.queryByRole('group', { name: p.verdict.overall })).toBeNull();
+    expect(onResultClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it('입하 LOT 번호로 찾았어도 이 의뢰에 결과가 있으면 묻는다', async () => {
+    mount(false, null, true, { lotId: null });
+
+    expect(await screen.findByRole('dialog', { name: rescan.title })).toBeInTheDocument();
+  });
+
+  it('검사 결과가 없는 LOT 은 묻지 않고 바로 연다', async () => {
+    mount(false, null, false, { lotId: 2 });
+
+    expect(await screen.findByRole('group', { name: p.verdict.overall })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: rescan.title })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked();
+  });
+});
+
+/* 같은 가짜 위에서 — 결과 입력 창 안에서 파일 첨부 · 판정 확정까지 한다(사용자 지시 2026-11-30). */
+describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
+  const p = messages.partsIqcInspection;
+
+  it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 누르면 매칭해 둔 LOT 을 고른 채로 첨부 창이 열린다', async () => {
+    const user = userEvent.setup();
+    mount(false, null);
+    const drawer = within(await openAdd());
+
+    /* 제목과 표 이름 두 곳에 같은 글이 있다. */
+    expect((await drawer.findAllByText(t.attachments.tableTitle)).length).toBeGreaterThan(0);
+    /* 확정 일시 열은 없다(사용자 지시 2026-11-30). */
+    expect(drawer.queryByText(t.results.columns.confirmedAt)).toBeNull();
+
+    await user.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
+    await user.click(drawer.getByRole('button', { name: t.attachments.open }));
+    const attach = within(await screen.findByRole('dialog', { name: t.attachments.title }));
+    expect(attach.getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked();
+    expect(attach.getByRole('checkbox', { name: lot(1).lotNo })).not.toBeChecked();
+  });
+
+  it('[판정 확정]은 결과를 저장한 뒤 창을 닫고 확인 창 없이 바로 확정한다 — 끝나면 스캔 칸으로 돌아가게 알린다', async () => {
+    const user = userEvent.setup();
+    const onResultClosed = vi.fn();
+    const { posts } = mount(false, null, true, { lotId: null, onResultClosed });
+
+    /* 이미 결과가 있어 먼저 묻는다 — [추가 검사]로 창을 연다. */
+    const ask = await screen.findByRole('dialog', { name: t.results.rescan.title });
+    await user.click(within(ask).getByRole('button', { name: t.results.rescan.confirm }));
+    const verdict = await screen.findByRole('group', { name: p.verdict.overall });
+    const drawer = within(verdict.closest('dialog') as HTMLElement);
+
+    await user.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
+    await user.click(within(verdict).getByRole('button', { name: p.judgment.ACCEPTED ?? '' }));
+    await user.click(drawer.getByRole('button', { name: t.confirm.open }));
+
+    /* 결과 저장 → 판정 확정 순서로 나간다. 사이에 확인 창은 없다(사용자 지시 2026-11-30). */
+    await vi.waitFor(() =>
+      expect(posts.at(-1)?.path).toBe('/quality/inspection-requests/501:confirm'),
+    );
+    expect(posts.length).toBeGreaterThan(1);
+    expect(screen.queryByRole('dialog', { name: messages.judgmentConfirm.title })).toBeNull();
+    expect(screen.queryByRole('group', { name: p.verdict.overall })).toBeNull();
+    await vi.waitFor(() => expect(onResultClosed).toHaveBeenCalledTimes(1));
+  });
+
+  it('[제출]은 종전처럼 결과만 저장하고 닫는다 — 판정 확정 확인은 열지 않는다', async () => {
+    const user = userEvent.setup();
+    const onResultClosed = vi.fn();
+    mount(false, null, false, { lotId: 1, onResultClosed });
+
+    const verdict = await screen.findByRole('group', { name: p.verdict.overall });
+    const drawer = within(verdict.closest('dialog') as HTMLElement);
+    await user.click(within(verdict).getByRole('button', { name: p.judgment.ACCEPTED ?? '' }));
+    await user.click(drawer.getByRole('button', { name: t.drawer.save }));
+
+    await vi.waitFor(() => expect(onResultClosed).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('dialog', { name: messages.judgmentConfirm.title })).toBeNull();
   });
 });

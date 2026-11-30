@@ -10,6 +10,8 @@ export const erpPurchaseOrder: Translated<typeof ko.erpPurchaseOrder> = {
   fields: {
     purchaseOrderNo: 'Số P/O',
     supplier: 'Nhà cung cấp',
+    supplierCode: 'Mã nhà cung cấp',
+    supplierName: 'Tên nhà cung cấp',
     plant: 'Nhà máy',
     orderDate: 'Ngày đặt hàng',
     expectedReceiptDate: 'Ngày nhập dự kiến',

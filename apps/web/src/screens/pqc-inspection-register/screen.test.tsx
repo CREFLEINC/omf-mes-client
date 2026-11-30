@@ -233,6 +233,10 @@ const openAddDrawer = async (
 };
 
 /* 필수 칸(나머지 수량 · 종합 판정)을 채운다 — 그래야 [제출]이 눌린다(omf-all-around#356). */
+/** 종합 판정 단추 — IQC 결과 입력 창과 같은 단추 묶음(사용자 지시 2026-11-30 · 종전 펼침 선택칸). */
+const judgmentButton = (drawer: ReturnType<typeof within>, name: string): HTMLElement =>
+  within(drawer.getByRole('group', { name: web.judgmentBox })).getByRole('button', { name });
+
 const fillRequired = async (
   user: ReturnType<typeof userEvent.setup>,
   drawer: ReturnType<typeof within>,
@@ -241,8 +245,7 @@ const fillRequired = async (
     await user.clear(drawer.getByRole('textbox', { name }));
     await user.type(drawer.getByRole('textbox', { name }), '0');
   }
-  await user.click(drawer.getByRole('combobox', { name: web.judgmentBox }));
-  await user.click(await screen.findByRole('option', { name: '합격' }));
+  await user.click(judgmentButton(drawer, '합격'));
 };
 
 /* 확정할 수 있는 작성중 회차 — 수량이 맞고 종합 판정이 있다. */
@@ -539,16 +542,16 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
 
     await user.type(rejected, '1');
     expect(drawer.getByRole('textbox', { name: web.quantity.accepted })).toHaveValue('4');
-    expect(drawer.getByRole('combobox', { name: web.judgmentBox })).toHaveTextContent('불합격');
+    expect(judgmentButton(drawer, '불합격')).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(drawer.getByRole('button', { name: messages.partsIqcInspection.footer.undo }));
     expect(rejected).toHaveValue('');
     expect(drawer.getByRole('textbox', { name: web.quantity.accepted })).toHaveValue('5');
-    expect(drawer.getByRole('combobox', { name: web.judgmentBox })).not.toHaveTextContent('불합격');
+    expect(judgmentButton(drawer, '불합격')).toHaveAttribute('aria-pressed', 'false');
 
     await user.click(drawer.getByRole('button', { name: messages.partsIqcInspection.footer.redo }));
     expect(rejected).toHaveValue('1');
-    expect(drawer.getByRole('combobox', { name: web.judgmentBox })).toHaveTextContent('불합격');
+    expect(judgmentButton(drawer, '불합격')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('결과 창의 검사 정보에 총 검사 수량을 보이고, 새 결과의 합격 수량은 총 검사 수량이다(#135 · #356)', async () => {
@@ -591,18 +594,16 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
 
     await user.type(drawer.getByRole('textbox', { name: web.quantity.rejected }), '2');
     /* 불합격이 있으면 종합 판정이 「불합격」으로 채워지고 처분 칸이 선다(#197). 처분은 아직 고르지 않았다. */
-    expect(drawer.getByRole('combobox', { name: web.judgmentBox })).toHaveTextContent('불합격');
+    expect(judgmentButton(drawer, '불합격')).toHaveAttribute('aria-pressed', 'true');
     expect(disposition()).not.toBeChecked();
 
     await user.click(await drawer.findByRole('radio', { name: pqc.disposition.scrap }));
     expect(disposition()).toBeChecked();
 
-    await user.click(drawer.getByRole('combobox', { name: web.judgmentBox }));
-    await user.click(await screen.findByRole('option', { name: '합격' }));
+    await user.click(judgmentButton(drawer, '합격'));
     expect(disposition()).toBeNull();
 
-    await user.click(drawer.getByRole('combobox', { name: web.judgmentBox }));
-    await user.click(await screen.findByRole('option', { name: '불합격' }));
+    await user.click(judgmentButton(drawer, '불합격'));
     expect(await drawer.findByRole('radio', { name: pqc.disposition.scrap })).not.toBeChecked();
   });
 

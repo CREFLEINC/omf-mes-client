@@ -105,6 +105,15 @@ export const DATA_TYPE_CODE_GROUP = 'INSPECTION_ITEM_SPEC_DATA_TYPE';
 /** 검사 방법. */
 export const INSPECTION_METHOD_CODE_GROUP = 'INSPECTION_ITEM_SPEC_METHOD';
 
+/** 계측기 유형(캘리퍼 · 마이크로미터 · 게이지) — 검사 도구 칸은 이 유형의 설비만 고른다(사용자 지시 2026-11-30). */
+export const INSTRUMENT_TYPE_CODE_GROUP = 'INSTRUMENT_TYPE';
+
+/**
+ * 검사 단위에서 뺄 포장 단위(사용자 지시 2026-11-30) — 단위 자료에 종류 구분이 없어 코드로 고른다.
+ * 이미 이 단위를 쓰는 항목은 그 값이 선택지에 남는다(`selectableOptions`).
+ */
+export const PACKAGING_UOM_CODES: ReadonlySet<string> = new Set(['BAG', 'BOX', 'PLT']);
+
 /** 검사 유형 코드를 사람이 읽는 이름으로. 목록에 없는 값은 코드를 그대로 낸다. */
 export const inspectionTypeLabel = (code: string): string =>
   INSPECTION_TYPE_OPTIONS.find((option) => option.value === code)?.label ?? code;

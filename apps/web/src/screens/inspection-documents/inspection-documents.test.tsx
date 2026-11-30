@@ -44,6 +44,66 @@ describe('LotScan', () => {
     await waitFor(() => expect(onFound).toHaveBeenCalledWith(1001, 8801));
   });
 
+  /* Enter 를 보내지 않는 스캐너 — 글자가 몰려 들어온 뒤 멈추면 저절로 찾는다(사용자 지시 2026-11-30). */
+  it('Enter 없이 스캔이 끝나도 저절로 찾는다', async () => {
+    const onFound = vi.fn();
+    renderWithProviders(<LotScan inspectionTypeCode="IQC" onFound={onFound} />, {
+      fetch: stub([{ inspectionRequestId: 1001 }]),
+    });
+    await userEvent.type(screen.getByRole('textbox', { name: t.scan.label }), 'MLOT-8801');
+
+    await waitFor(() => expect(onFound).toHaveBeenCalledWith(1001, 8801));
+    expect(onFound).toHaveBeenCalledTimes(1);
+  });
+
+  it('손으로 천천히 친 번호는 저절로 찾지 않는다 — Enter · [검색]으로 찾는다', async () => {
+    const onFound = vi.fn();
+    renderWithProviders(<LotScan inspectionTypeCode="IQC" onFound={onFound} />, {
+      fetch: stub([{ inspectionRequestId: 1001 }]),
+    });
+    const user = userEvent.setup({ delay: 90 });
+    await user.type(screen.getByRole('textbox', { name: t.scan.label }), 'MLOT-88');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expect(onFound).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: t.scan.find }));
+    await waitFor(() => expect(onFound).toHaveBeenCalledTimes(1));
+  });
+
+  it('스캐너가 Enter 까지 보내도 한 번만 찾는다', async () => {
+    const onFound = vi.fn();
+    renderWithProviders(<LotScan inspectionTypeCode="IQC" onFound={onFound} />, {
+      fetch: stub([{ inspectionRequestId: 1001 }]),
+    });
+    await userEvent.type(screen.getByRole('textbox', { name: t.scan.label }), 'MLOT-8801{Enter}');
+    await waitFor(() => expect(onFound).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expect(onFound).toHaveBeenCalledTimes(1);
+  });
+
+  /* 한글 · 베트남어 입력 상태에서 스캔하면 글자가 바뀌어 들어온다 — 찾지 않고 칸 아래에 경고를 띄운다(사용자 지시 2026-11-30). */
+  it('영문 입력 상태가 아니면 경고를 띄우고 찾지 않는다 — 영문으로 다시 넣으면 경고가 걷히고 찾는다', async () => {
+    const onFound = vi.fn();
+    renderWithProviders(<LotScan inspectionTypeCode="IQC" onFound={onFound} />, {
+      fetch: stub([{ inspectionRequestId: 1001 }]),
+    });
+    const box = screen.getByRole('textbox', { name: t.scan.label });
+    await userEvent.type(box, 'ㅡㅣㅐㅆ-8801{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.scan.keyboardWarning);
+    expect(box).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: t.scan.find })).toBeDisabled();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(onFound).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    /* 바뀐 글자가 골라져 있어 다음 스캔이 덮어쓴다. */
+    await userEvent.keyboard('MLOT-8801{Enter}');
+    await waitFor(() => expect(onFound).toHaveBeenCalledWith(1001, 8801));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('대기 의뢰가 없으면 그렇다고 말한다', async () => {
     const onFound = vi.fn();
     renderWithProviders(<LotScan inspectionTypeCode="IQC" onFound={onFound} />, {
@@ -63,9 +123,14 @@ describe('LotScan', () => {
     });
     const box = screen.getByRole('textbox', { name: t.scan.label });
     await userEvent.type(box, 'MLOT-8801{Enter}');
-    await screen.findByText(t.scan.noRequest);
+    /* 까닭은 알림 창으로 뜬다(사용자 지시 2026-11-30) — 스캔한 번호도 함께 보인다. */
+    const alert = await screen.findByRole('dialog', { name: t.scan.resultTitle });
+    expect(within(alert).getByText(t.scan.noRequest)).toBeInTheDocument();
+    expect(within(alert).getByText('MLOT-8801')).toBeInTheDocument();
 
-    expect(box).toHaveFocus();
+    await userEvent.click(within(alert).getByRole('button', { name: messages.common.confirm }));
+    await waitFor(() => expect(box).toHaveFocus());
+    expect(screen.queryByRole('dialog', { name: t.scan.resultTitle })).toBeNull();
     await userEvent.keyboard('MLOT-8802');
     expect(box).toHaveValue('MLOT-8802');
   });
@@ -127,6 +192,9 @@ describe('LotScan — 입하 LOT 번호(005 T138)', () => {
     await userEvent.type(box, 'IL-20991231-0009{Enter}');
     expect(await screen.findByText(t.scan.inbound.notFound)).toBeInTheDocument();
 
+    /* 알림 창을 닫으면 실패한 번호가 골라져 있어 다음 번호가 덮어쓴다. */
+    await userEvent.click(screen.getByRole('button', { name: messages.common.confirm }));
+    await waitFor(() => expect(box).toHaveFocus());
     await userEvent.keyboard('IL-20991231-0003{Enter}');
     expect(await screen.findByText(t.scan.inbound.noRequest)).toBeInTheDocument();
     expect(onFound).not.toHaveBeenCalled();

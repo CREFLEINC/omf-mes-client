@@ -43,7 +43,7 @@ export const notice = {
     COMPANY: '전사',
     WORK_ORDER: '작업지시',
     BUSINESS_UNIT: '사업부',
-    EQUIPMENT_GROUP: '설비그룹',
+    EQUIPMENT_GROUP: '생산라인',
     WORK_SHIFT: '근무조',
     /** ⚠ 선택칸의 이름 **뒤**에 붙는 꼬리다 — 앞 공백까지가 이 값이다. */
     unsupportedSuffix: ' (지원 예정)',

@@ -16,6 +16,7 @@ export interface ErpSalesOrderListPaneProps {
   /** 서버가 준 쪽 정보. */
   meta: PageNavMeta;
   selectedId: number | null;
+  partnerCodeOf: (id: number) => string;
   partnerNameOf: (id: number) => string;
   /** 수주 상태(공통코드 `SALES_ORDER_STATUS` · 서버 장부 P-68) */
   statusNameOf: (code: string) => string;
@@ -39,6 +40,7 @@ export const ErpSalesOrderListPane = ({
   isLoading,
   meta,
   selectedId,
+  partnerCodeOf,
   partnerNameOf,
   statusNameOf,
   orderTypeNameOf,
@@ -50,9 +52,16 @@ export const ErpSalesOrderListPane = ({
 }: ErpSalesOrderListPaneProps) => {
   const columns: Column<SalesOrder>[] = [
     { key: 'salesOrderNo', header: t.fields.salesOrderNo, width: '152px' },
+    /* 고객사 코드와 이름은 열을 나눈다(C-10 · 사용자 지시 2026-11-30). */
     {
       key: 'customerId',
-      header: t.fields.customer,
+      header: t.fields.customerCode,
+      width: '104px',
+      render: (row) => <OneLine text={partnerCodeOf(row.customerId)} />,
+    },
+    {
+      key: 'customerName',
+      header: t.fields.customerName,
       width: '168px',
       render: (row) => <OneLine text={partnerNameOf(row.customerId)} />,
     },

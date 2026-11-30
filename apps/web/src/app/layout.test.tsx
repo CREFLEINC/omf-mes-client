@@ -196,15 +196,23 @@ describe('AppLayout', () => {
     expect(links.indexOf('/equipment/master')).toBe(links.indexOf('/master-data/routing') + 1);
     /* 설비 → 툴·금형 → 창고·위치 묶음이 차례로 선다. */
     expect(links.indexOf('/equipment/tool-master')).toBe(links.indexOf('/equipment/master') + 1);
-    expect(links.indexOf('/master-data/warehouse-location')).toBe(
+    /* 계측기 마스터는 툴·금형 다음, 창고·위치 앞이다(2026-11-30 감춤 해제 — 검사 도구가 여기서 온다). */
+    expect(links.indexOf('/equipment/gauge-master')).toBe(
       links.indexOf('/equipment/tool-master') + 1,
     );
-    /* 교대 관리(W-06-26 · #318)가 섹션 끝이다 — 창고·위치 다음 줄. */
-    expect(links.indexOf('/master-data/shifts')).toBe(
+    expect(links.indexOf('/master-data/warehouse-location')).toBe(
+      links.indexOf('/equipment/gauge-master') + 1,
+    );
+    /* 작업 캘린더 설정은 창고·위치 다음, 교대 관리(W-06-26 · #318) 앞이다(2026-11-30 생산라인 관리 탭에서 옮김). */
+    expect(links.indexOf('/equipment/work-calendar')).toBe(
       links.indexOf('/master-data/warehouse-location') + 1,
     );
-    /* 감춘 둘 — 사이드바에 없다. */
-    expect(links).not.toContain('/equipment/gauge-master');
+    expect(links.indexOf('/master-data/shifts')).toBe(
+      links.indexOf('/equipment/work-calendar') + 1,
+    );
+    /* 감춘 것 — 사이드바에 없다. 수집 채널 매핑 관리는 2026-11-30 에 감췄다. */
+    expect(links).not.toContain('/equipment/collection-channels');
+    expect(links).not.toContain('/equipment/gauge-calibration');
     expect(links).not.toContain('/master-data/master-change');
   });
 
@@ -985,9 +993,11 @@ describe('AppLayout', () => {
        */
       '/master-data/item-extended-attrs',
       '/master-data/routing',
-      '/equipment/master' /* ← 설비 */,
+      '/equipment/master' /* ← 생산라인 관리 */,
       '/equipment/tool-master' /* ← 툴·금형 */,
+      '/equipment/gauge-master' /* ← 계측기 마스터(2026-11-30 감춤 해제) */,
       '/master-data/warehouse-location' /* ← 창고·위치 */,
+      '/equipment/work-calendar' /* ← 작업 캘린더 설정 */,
       '/master-data/shifts' /* ← 교대 관리(#318) */,
       /* 시스템 관리 — ERP 연동 현황 → 사용자·권한 → 결재·알림 설정 → 공통 설정. */
       '/master-data/integration-sync' /* ← ERP 연동 현황·이력 */,
@@ -1012,7 +1022,6 @@ describe('AppLayout', () => {
     const { user } = renderLayout('본문 내용');
 
     const HUBS: Record<string, string[]> = {
-      설비: ['/equipment/master', '/equipment/work-calendar', '/equipment/collection-channels'],
       '툴·금형': ['/equipment/tool-master', '/equipment/shot-conversion'],
       '창고·위치': ['/master-data/warehouse-location', '/master-data/warehouse-layout'],
       '재고 관리': ['/logistics/stock-status', '/logistics/stocktaking', '/logistics/stock-adjust'],
@@ -1432,8 +1441,8 @@ describe('AppLayout — 묶음 접기', () => {
     renderLayout('본문 내용', { expandGroups: false });
 
     /*
-     * 「기준정보 관리」는 사이드바 줄 6개에 **화면 12개**다(교대 관리 #318 포함)(계측기 · 공급사·품목 기본 정보 · 마스터 변경관리는
-     * 메뉴에서 감췄다) — 손잡이는 「화면」을 세므로 탭 묶음은 탭 수만큼 센다(공정 경로 관리 두 탭 · #231 포함).
+     * 「기준정보 관리」는 사이드바 줄 8개에 **화면 12개**다(교대 관리 #318 · 계측기 마스터 포함)(계측기 검교정 이력 · 공급사·품목 기본 정보 ·
+     * 마스터 변경관리 · 수집 채널 매핑 관리는 메뉴에서 감췄다) — 손잡이는 「화면」을 세므로 탭 묶음은 탭 수만큼 센다(공정 경로 관리 두 탭 · #231 포함).
      * `nav-tree.ts` 가 정본이다.
      */
     expect(groupToggle('기준정보 관리')).toHaveAccessibleName('기준정보 관리 (화면 12개)');
@@ -2046,20 +2055,21 @@ const hubTabHrefsOf = (hubLabel: string): (string | null)[] =>
  */
 describe('AppLayout — 탭 막대', () => {
   it('탭 묶음 안 화면에서는 본문 위에 그 묶음의 탭 막대가 서고 지금 탭이 표시된다', () => {
-    renderLayout('본문 내용', { route: '/equipment/work-calendar' });
+    renderLayout('본문 내용', { route: '/equipment/shot-conversion' });
 
-    const tabs = screen.getByRole('navigation', { name: '설비' });
+    const tabs = screen.getByRole('navigation', { name: '툴·금형' });
     const links = within(tabs).getAllByRole('link');
 
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['설비·설비그룹 마스터', '/equipment/master'],
-      ['작업 캘린더 설정', '/equipment/work-calendar'],
-      ['수집 채널 매핑 관리', '/equipment/collection-channels'],
+      ['툴/금형/지그 마스터', '/equipment/tool-master'],
+      ['타발수 환산 파라미터 설정', '/equipment/shot-conversion'],
     ]);
     /* 지금 화면의 탭 **하나만** 표시된다. */
-    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([null, 'page', null]);
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([null, 'page']);
     /* 셸이 본문 자리에 그린다 — 사이드바 안이 아니다. */
-    expect(within(screen.getByRole('main')).getByRole('navigation', { name: '설비' })).toBe(tabs);
+    expect(within(screen.getByRole('main')).getByRole('navigation', { name: '툴·금형' })).toBe(
+      tabs,
+    );
   });
 
   /** 탭 막대는 묶음 안 화면의 것이다 — 묶음이 아닌 화면 위에 한 줄을 먹지 않는다. */
@@ -2076,14 +2086,14 @@ describe('AppLayout — 탭 막대', () => {
    * 꺼지면, 사람은 지금 어느 묶음에 있는지를 잃는다.
    */
   it('묶음의 둘째 탭 화면에서도 사이드바의 묶음 줄이 지금 자리로 표시된다', () => {
-    renderLayout('본문 내용', { route: '/equipment/work-calendar' });
+    renderLayout('본문 내용', { route: '/equipment/shot-conversion' });
 
-    expect(within(navSidebar()).getByRole('link', { name: '설비' })).toHaveAttribute(
+    expect(within(navSidebar()).getByRole('link', { name: '툴·금형' })).toHaveAttribute(
       'aria-current',
       'page',
     );
     /* 다른 묶음 줄은 꺼져 있다 — 전부 켜지는 것이 아니다. */
-    expect(within(navSidebar()).getByRole('link', { name: '툴·금형' })).not.toHaveAttribute(
+    expect(within(navSidebar()).getByRole('link', { name: '생산라인 관리' })).not.toHaveAttribute(
       'aria-current',
     );
   });
@@ -2101,20 +2111,20 @@ describe('AppLayout — 탭 막대', () => {
 
   /** 탭은 주소다 — 누르면 그 화면으로 옮기고, 표시가 따라 옮긴다. 묶음 줄은 그대로 켜져 있다. */
   it('탭을 누르면 그 화면으로 옮기고 지금 탭 표시가 따라온다', async () => {
-    const { user } = renderLayout('본문 내용', { route: '/equipment/master' });
+    const { user } = renderLayout('본문 내용', { route: '/equipment/tool-master' });
 
-    const tabs = screen.getByRole('navigation', { name: '설비' });
+    const tabs = screen.getByRole('navigation', { name: '툴·금형' });
 
-    await user.click(within(tabs).getByRole('link', { name: '수집 채널 매핑 관리' }));
+    await user.click(within(tabs).getByRole('link', { name: '타발수 환산 파라미터 설정' }));
 
-    expect(within(tabs).getByRole('link', { name: '수집 채널 매핑 관리' })).toHaveAttribute(
+    expect(within(tabs).getByRole('link', { name: '타발수 환산 파라미터 설정' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    expect(within(tabs).getByRole('link', { name: '설비·설비그룹 마스터' })).not.toHaveAttribute(
+    expect(within(tabs).getByRole('link', { name: '툴/금형/지그 마스터' })).not.toHaveAttribute(
       'aria-current',
     );
-    expect(within(navSidebar()).getByRole('link', { name: '설비' })).toHaveAttribute(
+    expect(within(navSidebar()).getByRole('link', { name: '툴·금형' })).toHaveAttribute(
       'aria-current',
       'page',
     );

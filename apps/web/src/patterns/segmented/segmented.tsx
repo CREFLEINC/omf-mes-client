@@ -13,6 +13,8 @@ export interface SegmentedProps<T extends string> {
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** 고를 수 없을 때(잠긴 폼 등) — 칸을 누를 수 없게 한다. */
+  disabled?: boolean;
 }
 
 /**
@@ -31,6 +33,7 @@ export const Segmented = <T extends string>({
   options,
   value,
   onChange,
+  disabled = false,
 }: SegmentedProps<T>) => (
   <div aria-label={label} className="segmented" role="group">
     {options.map((option) => {
@@ -42,6 +45,7 @@ export const Segmented = <T extends string>({
           aria-pressed={selected}
           className={selected ? 'segmented-option is-selected' : 'segmented-option'}
           type="button"
+          disabled={disabled}
           onClick={() => {
             if (!selected) onChange(option.value);
           }}

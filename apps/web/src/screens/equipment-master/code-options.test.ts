@@ -212,15 +212,18 @@ describe('lineLocationLabel — 라인 기본 위치 선택지(피처 007 · #26
     locationName: 'MFG',
   };
 
-  it('별칭이 없으면 「[창고] 코드 · 이름」이다', () => {
-    expect(lineLocationLabel({ ...location, aliasName: null })).toBe(
-      '[WH20 MFG WH] WH20-DEF · MFG',
-    );
+  /* 「[창고] 위치 별칭」(사용자 지시 2026-11-30) — 별칭이 없으면 위치 이름. */
+  it('별칭이 있으면 「[창고 이름] 별칭」이다', () => {
+    expect(lineLocationLabel({ ...location, aliasName: '합성 별칭' })).toBe('[MFG WH] 합성 별칭');
   });
 
-  it('US2-4 별칭이 있으면 위치를 「코드 · 별칭」으로 보인다', () => {
-    expect(lineLocationLabel({ ...location, aliasName: '합성 별칭' })).toBe(
-      '[WH20 MFG WH] WH20-DEF · 합성 별칭',
+  it('별칭이 없으면 「[창고 이름] 위치 이름」이다', () => {
+    expect(lineLocationLabel({ ...location, aliasName: null })).toBe('[MFG WH] MFG');
+  });
+
+  it('창고 이름이 없으면 창고 코드를 쓴다', () => {
+    expect(lineLocationLabel({ ...location, warehouseName: null, aliasName: null })).toBe(
+      '[WH20] MFG',
     );
   });
 });

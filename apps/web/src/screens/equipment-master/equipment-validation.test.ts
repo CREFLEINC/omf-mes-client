@@ -35,7 +35,7 @@ describe('validateEquipment', () => {
     expect(validateEquipment(valid)).toEqual({});
   });
 
-  it('코드·이름·유형이 비면 필수 오류를 낸다', () => {
+  it('수정에서 코드·이름·유형이 비면 필수 오류를 낸다', () => {
     const errors = validateEquipment({
       ...valid,
       equipmentCode: '',
@@ -48,8 +48,14 @@ describe('validateEquipment', () => {
     expect(errors.equipmentTypeCode).toBe(t.required);
   });
 
-  it('공백만 있는 코드는 필수와 다른 사유로 막는다', () => {
+  it('수정에서 공백만 있는 코드는 필수와 다른 사유로 막는다', () => {
     expect(validateEquipment({ ...valid, equipmentCode: '   ' }).equipmentCode).toBe(t.codeBlank);
+  });
+
+  /* 등록에서 코드를 비우면 서버가 EQ-0001 모양으로 매긴다(서버 #1178). */
+  it('등록에서는 코드를 비워도 막지 않는다', () => {
+    expect(validateEquipment({ ...valid, equipmentCode: '' }, 'create')).toEqual({});
+    expect(validateEquipment({ ...valid, equipmentCode: '   ' }, 'create')).toEqual({});
   });
 
   /* 소속 그룹이 비는 것은 정상 상태다 — 그 사실은 계층 텍스트가 밝힌다(G-9). */

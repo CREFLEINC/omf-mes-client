@@ -128,7 +128,8 @@ describe('ItemFormDialog — 차단과 경고', () => {
     expect(uom).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('수치를 고르면 수치 기준 입력 창이 뜨고, 단위(필수)·기준값·상하한(선택)이 항목에 들어간다', async () => {
+  /* 수치 기준은 따로 창을 띄우지 않고 이 창에서 바로 받는다(사용자 지시 2026-11-30). */
+  it('수치를 고르면 창을 더 띄우지 않고 단위 · 기준값 · 상하한 칸이 이 창에 나온다', async () => {
     const { onChange, user } = renderDialog({
       values: {
         ...savedDrafts()[0]!,
@@ -146,26 +147,18 @@ describe('ItemFormDialog — 차단과 경고', () => {
 
     await user.click(screen.getByRole('combobox', { name: '검사값 유형' }));
     await user.click(screen.getByRole('option', { name: '수치' }));
+
     expect(onChange).toHaveBeenCalledWith({ dataTypeCode: 'NUMERIC' });
-
-    const picker = screen.getByRole('dialog', { name: '수치 기준 입력' });
-    await user.click(within(picker).getByRole('button', { name: '확인' }));
-    // 비운 채 확인하면 닫히지 않는다.
-    expect(screen.getByRole('dialog', { name: '수치 기준 입력' })).toBeInTheDocument();
-
-    await user.click(within(picker).getByRole('combobox', { name: '검사 단위' }));
-    await user.click(screen.getByRole('option', { name: 'EA · 개' }));
-    // 기준값·상하한은 선택이다 — 기준값만 넣고 하한·상한은 비운 채 확인한다.
-    fireEvent.change(within(picker).getByLabelText('기준값'), { target: { value: '10' } });
-    await user.click(within(picker).getByRole('button', { name: '확인' }));
-
-    expect(onChange).toHaveBeenLastCalledWith({
-      uomId: '41',
-      targetValue: '10',
-      lowerLimit: '',
-      upperLimit: '',
-    });
     expect(screen.queryByRole('dialog', { name: '수치 기준 입력' })).not.toBeInTheDocument();
+  });
+
+  it('수치이면 단위 · 기준값 · 상하한 칸을 이 창에 둔다', () => {
+    renderDialog({ values: { ...savedDrafts()[0]!, dataTypeCode: 'NUMERIC', uomId: '' } });
+
+    expect(screen.getByRole('combobox', { name: '검사 단위' })).toBeInTheDocument();
+    expect(screen.getByLabelText('기준값')).toBeInTheDocument();
+    expect(screen.getByLabelText('하한값')).toBeInTheDocument();
+    expect(screen.getByLabelText('상한값')).toBeInTheDocument();
   });
 
   it('수치가 아닌 유형으로 바꾸면 단위·기준값·상하한을 비운다', async () => {

@@ -1766,19 +1766,32 @@ describe('RoutingScreen — 신규 Rev 발행과 첫 Rev 등록', () => {
     expect(screen.queryByText('작성중')).not.toBeInTheDocument();
   });
 
-  it('등록 폼에서 로컬 검증에 걸리면 요청이 나가지 않는다', async () => {
+  /* 첫 등록에서 코드를 비우면 칸을 빼고 보낸다 — 서버가 RT-{품목 코드}-01 로 매긴다(서버 #1178). */
+  it('등록 폼에서 코드를 비우면 코드 없이 보낸다', async () => {
     const { requests, user } = renderScreen(
-      [itemListRoute(), revisionListRoute([]), processListRoute(), createRoutingRoute()],
+      [
+        itemListRoute(),
+        revisionListRoute([]),
+        processListRoute(),
+        createRoutingRoute(),
+        routingDetailRoute({ ...routingFixtures[0]!, routingId: 7010, routingVersion: 1 }),
+        operationListRoute(7010, []),
+      ],
       '?item=5001',
     );
 
     await user.click(await screen.findByRole('button', { name: 'Routing 등록' }));
-    /* 코드를 공백만 넣어 필수 검증을 건다(날짜는 받지 않는다 · #231). */
-    await user.type(await screen.findByLabelText('Routing 코드'), '   ');
+    expect(await screen.findByLabelText('Routing 코드')).toHaveAttribute(
+      'placeholder',
+      messages.common.codeAutoPlaceholder,
+    );
     await user.click(within(headerRegion()).getByRole('button', { name: 'Routing 등록' }));
 
-    expect(await screen.findByText(messages.routing.validation.codeBlank)).toBeInTheDocument();
-    expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
+    await screen.findByText('등록했습니다');
+    const post = requestsTo(requests, '/planning/routings').find(
+      (request) => request.method === 'POST',
+    );
+    expect(JSON.parse(post?.body ?? '{}')).toEqual({ itemId: 5001, effectiveTo: null });
   });
 
   it('등록하면 품목 id와 코드를 실어 보내고(날짜는 싣지 않는다) 새 Rev로 옮긴다', async () => {

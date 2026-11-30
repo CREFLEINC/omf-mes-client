@@ -17,7 +17,7 @@ export const downtimeSummary: Translated<typeof ko.downtimeSummary> = {
 
   filters: {
     plant: 'Nhà máy',
-    equipmentGroup: 'Nhóm thiết bị',
+    equipmentGroup: 'Dây chuyền',
     equipment: 'Thiết bị',
     all: 'Tất cả',
     search: 'Tra cứu',
@@ -128,7 +128,7 @@ export const downtimeSummary: Translated<typeof ko.downtimeSummary> = {
     emptyTitle: 'Không có khoảng',
     empty: 'Không có khoảng nào tương ứng.',
     scopeMismatch:
-      'Danh sách này không lọc theo điều kiện nhà máy · nhóm thiết bị. Có thể hiện nhiều hơn số mục ở phần tổng hợp trên.',
+      'Danh sách này không lọc theo điều kiện nhà máy · dây chuyền. Có thể hiện nhiều hơn số mục ở phần tổng hợp trên.',
   },
 
   download: {

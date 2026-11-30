@@ -314,7 +314,13 @@ export const PqcInspectionRegisterScreen = () => {
       {/* 목록과 상세(판정)를 한 화면에 나란히 둔다(#185 · 입하 예정 조회와 같다) — 의뢰를 고르면 오른쪽에 상세가 선다. */}
       {/* 검색 묶음 — 입하 예정 조회처럼 표와 다른 카드에 둔다(#185). 생산 LOT 의 작업지시로 대기 의뢰를 바로 연다. */}
       <section ref={aboveRef} className="pane pqc-web-search filter-field-surface">
-        {/* 종합 판정 — 맨 왼쪽(사용자 지시 2026-11-24) · 고르면 바로 조회한다. 판정은 확정 건에만 있어 「대기·진행만 보기」와 「대기」 · 「진행」 칩을 함께 끈다(omf-all-around#356). */}
+        <LotScan
+          inspectionTypeCode={PQC}
+          matchBy="workOrder"
+          noRequestMessage={t.filters.lotNoRequest}
+          onFound={select}
+        />
+        {/* 종합 판정 — 스캔 칸 뒤(사용자 지시 2026-11-30 · 종전 맨 왼쪽) · 고르면 바로 조회한다. 판정은 확정 건에만 있어 「대기·진행만 보기」와 「대기」 · 「진행」 칩을 함께 끈다(omf-all-around#356). */}
         <JudgmentFilter
           value={judgmentCode}
           onChange={(code) => {
@@ -325,21 +331,12 @@ export const PqcInspectionRegisterScreen = () => {
             setPage(1);
           }}
         />
-        <LotScan
-          inspectionTypeCode={PQC}
-          matchBy="workOrder"
-          noRequestMessage={t.filters.lotNoRequest}
-          onFound={select}
-        />
-        {/* 「오늘 입고」 — 오늘 들어온 의뢰만(부품 IQC 와 같은 단추 · 사용자 지시 2026-11-02 · #225). 켜지면 채운 단추. */}
-        <Button
-          variant={todayOnly ? 'filled' : 'outlined'}
-          aria-pressed={todayOnly}
-          aria-label={todayOnly ? todayText.todayOn : todayText.todayOff}
-          onClick={() => toggleToday(!todayOnly)}
-        >
-          {todayText.today}
-        </Button>
+        {/* 「오늘 입고」는 체크 칸(사용자 지시 2026-11-30 · 종전 켜지면 채운 단추) — 오늘 들어온 의뢰만(#225). */}
+        <div className="field-cell field-cell-unlabeled inspection-pending-only">
+          <Checkbox checked={todayOnly} onChange={(event) => toggleToday(event.target.checked)}>
+            {todayText.today}
+          </Checkbox>
+        </div>
         {/* 「대기·진행만 보기」는 스캔 줄에 늘 보인다 — 상세 조건을 접어도 켜고 끌 수 있게(#225). */}
         <div className="field-cell field-cell-unlabeled inspection-pending-only">
           <Checkbox

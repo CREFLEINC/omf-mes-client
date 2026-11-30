@@ -24,7 +24,6 @@ import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useColumnWidths } from '../../patterns/column-resize';
 import { InfoTip } from '../../patterns/info-tip';
-import { formatPlantDateTime } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 import {
   ACCEPT,
@@ -101,13 +100,12 @@ const useLotAttachments = (inspectionRequestId: number, lots: readonly Inspectio
 };
 
 /**
- * 검사 결과 상자의 첨부 파일 표(사용자 지시 2026-11-18 · omf-all-around#296) — 파일명 · 연결 LOT · 크기 · 확정 일시,
- * 파일명 옆 단추로 내려받는다. 열 폭 끌기 · 순서 바꾸기는 다른 표와 같다.
+ * 검사 결과 상자 · 결과 입력 창의 첨부 파일 표(사용자 지시 2026-11-18 · omf-all-around#296) — 파일명 · 연결 LOT · 크기,
+ * 파일명 옆 단추로 내려받는다. 확정 일시 열은 뺐다(사용자 지시 2026-11-30). 열 폭 끌기 · 순서 바꾸기는 다른 표와 같다.
  */
 export const InboundAttachmentTable = ({
   inspectionRequestId,
   lots,
-  confirmedAt,
   uomCode,
   canLink,
   action,
@@ -117,8 +115,6 @@ export const InboundAttachmentTable = ({
   uomCode: string;
   /** LOT 없이 올린 파일에 [LOT 연결]을 보일지 — 확정 전(작성 중·대기)만(omf-all-around#296). */
   canLink: boolean;
-  /** 이 의뢰의 판정 확정 일시 — 확정 전은 `null`(「-」 · omf-all-around#296). */
-  confirmedAt: string | null;
   /** 제목 줄 오른쪽 단추([파일 첨부]). */
   action?: ReactNode;
 }) => {
@@ -202,14 +198,6 @@ export const InboundAttachmentTable = ({
       width: '96px',
       align: 'center',
       render: (row) => sizeText(row.first.byteSize),
-    },
-    {
-      key: 'confirmedAt',
-      header: t.columns.confirmedAt,
-      width: '150px',
-      align: 'center',
-      /* 등록 일시는 보이지 않고 확정 일시만 — 판정을 수정해 다시 확정하면 그 일시로 바뀐다(사용자 지시 2026-11-19). */
-      render: () => (confirmedAt === null ? '-' : (formatPlantDateTime(confirmedAt) ?? '-')),
     },
   ];
   const ordered = useColumnOrder('omf-mes:iqc-inbound-attachments:columns:order', baseColumns);
@@ -350,7 +338,6 @@ const LinkLotsDialog = ({
         <p className="iqc-inbound-link-file">{attachment.fileName}</p>
         <LotMatchField
           lots={lots}
-          otherResults={[]}
           uomCode={uomCode}
           value={lotIds}
           heading={t.lotHeading}
@@ -378,6 +365,7 @@ export const InboundAttachDialog = ({
   lots,
   uomCode,
   scannedLotId = null,
+  preselectedLotIds,
   onClose,
 }: {
   inspectionRequestId: number;
@@ -385,6 +373,8 @@ export const InboundAttachDialog = ({
   uomCode: string;
   /** 스캔해 연 자재 관리 LOT — 그 LOT 만 골라 둔다(omf-all-around#356). */
   scannedLotId?: number | null;
+  /** 결과 입력 창에서 열었을 때 — 그 창에서 매칭해 둔 LOT 을 골라 둔다(사용자 지시 2026-11-30). 주면 `scannedLotId` 보다 앞선다. */
+  preselectedLotIds?: readonly number[];
   onClose: () => void;
 }) => {
   const { client } = useApiClient();
@@ -393,9 +383,10 @@ export const InboundAttachDialog = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   /* 처음에는 아무 LOT 도 고르지 않는다 — LOT 을 스캔해 왔으면 그 LOT 만(omf-all-around#356). */
-  const [lotIds, setLotIds] = useState<number[]>(
-    scannedLotId !== null && lots.some((lot) => lot.lotId === scannedLotId) ? [scannedLotId] : [],
-  );
+  const [lotIds, setLotIds] = useState<number[]>(() => {
+    const wanted = preselectedLotIds ?? (scannedLotId === null ? [] : [scannedLotId]);
+    return lots.map((lot) => lot.lotId).filter((id) => wanted.includes(id));
+  });
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -562,7 +553,6 @@ export const InboundAttachDialog = ({
         </section>
         <LotMatchField
           lots={lots}
-          otherResults={[]}
           uomCode={uomCode}
           value={lotIds}
           heading={t.lotHeading}

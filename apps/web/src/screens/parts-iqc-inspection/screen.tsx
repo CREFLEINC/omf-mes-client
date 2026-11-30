@@ -160,8 +160,9 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
 
   /* 입력이 있는 채로 다른 의뢰를 고르거나 닫으면 한 번 묻는다 — OA 화면의 「저장하지 않고 이동」과 같다. */
   const [dirty, setDirty] = useState(false);
-  /* 제출 뒤 LOT 스캔 칸으로 커서를 옮기는 신호(사용자 지시 2026-10-30). */
+  /* 제출 뒤 · 결과 입력 창이 닫힌 뒤 LOT 스캔 칸으로 커서를 옮기는 신호(사용자 지시 2026-10-30 · 2026-11-30). */
   const [scanFocus, setScanFocus] = useState(0);
+  const focusScan = useCallback(() => setScanFocus((n) => n + 1), []);
   const [leaveTo, setLeaveTo] = useState<{ to: number | null } | null>(null);
   const onDirtyChange = useCallback((next: boolean) => setDirty(next), []);
   const moveTo = (to: number | null): void => {
@@ -179,17 +180,13 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
   };
 
   /*
-   * 스캔으로 연다 — 같은 의뢰를 다시 스캔해도 닫지 않는다. 자재 관리 LOT 으로 찾았으면 그 LOT 을 고른 채로 결과 추가 창을 연다
-   * (사용자 지시 2026-11-16 · omf-all-around#274).
+   * 스캔으로 연다 — 같은 의뢰를 다시 스캔해도 닫지 않는다. 찾으면 결과 추가 창을 바로 연다 — 자재 관리 LOT 으로 찾았으면
+   * 그 LOT 을 고른 채로(사용자 지시 2026-11-16 · omf-all-around#274), 입하 LOT 번호로 찾았어도 연다(사용자 지시 2026-11-30).
    */
   const { scanOpen, setScanOpen, stay } = useScanOpen(selectedId);
   const openByScan = (inspectionRequestId: number, scannedLotId: number | null): void => {
     if (inspectionRequestId !== selectedId) select(inspectionRequestId);
-    setScanOpen(
-      scannedLotId === null
-        ? null
-        : { requestId: inspectionRequestId, lotId: scannedLotId, key: Date.now() },
-    );
+    setScanOpen({ requestId: inspectionRequestId, lotId: scannedLotId, key: Date.now() });
   };
 
   const { splitRef, aboveRef } = useFitToViewport();
@@ -272,26 +269,23 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
           </div>
         )}
         <div className="parts-iqc-scan-row">
-          {/* 종합 판정 — 맨 왼쪽(사용자 지시 2026-11-24) · 고르면 바로 조회한다(omf-all-around#356). */}
-          <JudgmentFilter
-            value={filters.overallJudgmentCode}
-            onChange={(code) => applyFilters(withJudgmentFilter(filters, code))}
-          />
           <LotScan
             inspectionTypeCode="IQC"
             onFound={openByScan}
             focusSignal={scanFocus}
             inboundLotPlantIds={plantId > 0 ? [plantId] : []}
           />
-          {/* 켜지면 채운 단추 — 걸려 있는지 한눈에 */}
-          <Button
-            variant={todayOnly ? 'filled' : 'outlined'}
-            aria-pressed={todayOnly}
-            aria-label={todayOnly ? t.todayOn : t.todayOff}
-            onClick={() => toggleToday(!todayOnly)}
-          >
-            {t.today}
-          </Button>
+          {/* 종합 판정 — 스캔 칸 뒤(사용자 지시 2026-11-30 · 종전 맨 왼쪽) · 고르면 바로 조회한다(omf-all-around#356). */}
+          <JudgmentFilter
+            value={filters.overallJudgmentCode}
+            onChange={(code) => applyFilters(withJudgmentFilter(filters, code))}
+          />
+          {/* 「오늘 입고」는 체크 칸(사용자 지시 2026-11-30 · 종전 켜지면 채운 단추) — 켜고 끄면 바로 조회한다. */}
+          <div className="field-cell field-cell-unlabeled iqc-inspection-pending-only">
+            <Checkbox checked={todayOnly} onChange={(event) => toggleToday(event.target.checked)}>
+              {t.today}
+            </Checkbox>
+          </div>
           {/* 「대기·진행만 보기」는 「오늘 입고」 오른쪽(사용자 지시 2026-11-02 · #225) — 켜고 끄면 바로 조회한다. */}
           <div className="field-cell field-cell-unlabeled iqc-inspection-pending-only">
             <Checkbox
@@ -389,6 +383,7 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
                   ? { lotId: scanOpen.lotId, key: scanOpen.key }
                   : null
               }
+              onResultClosed={focusScan}
               onSubmitted={() => {
                 setDirty(false);
                 openRequest(null);

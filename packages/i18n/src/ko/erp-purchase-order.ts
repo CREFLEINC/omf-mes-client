@@ -10,6 +10,8 @@ export const erpPurchaseOrder = {
   fields: {
     purchaseOrderNo: '발주 번호',
     supplier: '공급사',
+    supplierCode: '공급사 코드',
+    supplierName: '공급사명',
     plant: '공장',
     orderDate: '발주일',
     expectedReceiptDate: '입고 예정일',

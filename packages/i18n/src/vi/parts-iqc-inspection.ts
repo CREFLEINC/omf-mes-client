@@ -27,8 +27,6 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
     defects: 'Loại lỗi',
   },
   today: 'Nhập hôm nay',
-  todayOn: 'Đang chỉ xem hàng nhập hôm nay — bấm để tắt',
-  todayOff: 'Chỉ xem các lô nhập hôm nay',
 
   /** Xem tiêu chuẩn kiểm tra (2026-10-30). */
   plan: {
@@ -123,6 +121,7 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
     cell: (seq: number, n: number) => `Giá trị đo hạng mục ${String(seq)} n${String(n)}`,
     state: { err: 'Ngoài quy cách', empty: 'Chưa nhập', wait: 'Nhập chưa đủ', done: 'Hoàn thành' },
     none: 'Không có hạng mục kiểm tra',
+    allOk: 'Tất cả OK',
   },
 
   drawing: {

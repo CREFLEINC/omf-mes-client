@@ -1572,9 +1572,8 @@ describe('EquipmentMasterScreen — 나가는 중인 쓰기', () => {
 
 describe('EquipmentMasterScreen — 설비 목록 탭', () => {
   const openEquipmentTab = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(await screen.findByRole('button', { name: 'GRP-A' }));
-    await user.click(await screen.findByRole('tab', { name: t.tabs.equipment }));
-    return screen.findByRole('region', { name: t.tabs.equipment });
+    await user.click(await screen.findByRole('tab', { name: t.views.equipment }));
+    return screen.findByRole('region', { name: t.views.equipment });
   };
 
   /** 설비 탭의 체크칸 셋은 「조건 더보기」 안에 접혀 있다(C-6) — 만지기 전에 편다. */
@@ -1604,28 +1603,37 @@ describe('EquipmentMasterScreen — 설비 목록 탭', () => {
     await user.type(pane.getByLabelText(t.equipmentFilters.searchLabel), 'EQ-0');
 
     await user.click(screen.getByRole('tab', { name: t.inspectionItem.tabLabel }));
-    await user.click(screen.getByRole('tab', { name: t.views.assets }));
+    await user.click(screen.getByRole('tab', { name: t.views.equipment }));
 
-    const back = within(screen.getByRole('region', { name: t.tabs.equipment }));
+    const back = within(await screen.findByRole('region', { name: t.views.equipment }));
     expect(back.getByLabelText(t.equipmentFilters.searchLabel)).toHaveValue('EQ-0');
   });
 
-  /*
-   * ⭐ 계약의 조건 이름은 `productionLineId` 이고 값은 설비 그룹 식별자와 «같다» —
-   * 저장처의 이름이 `production_line` 이라 필드가 그것을 따르고 있을 뿐이다.
-   */
-  it('고른 그룹의 식별자를 소속 그룹 조건으로 보낸다', async () => {
+  /* 설비 탭은 생산라인을 고르지 않아도 공장의 설비 전부를 본다(사용자 결정 2026-11-30). */
+  it('생산라인을 고르지 않으면 생산라인 조건 없이 조회한다', async () => {
     const user = userEvent.setup();
     const { equipmentSent } = renderScreen();
 
     await openEquipmentTab(user);
 
-    const last = equipmentSent.at(-1);
-    expect(last?.searchParams.get('productionLineId')).toBe('101');
+    expect(equipmentSent.at(-1)?.searchParams.has('productionLineId')).toBe(false);
   });
 
-  /* 그룹을 고르기 전에는 대상이 정해지지 않았다 — 부르면 아무 그룹의 설비인지 알 수 없다. */
-  it('그룹을 고르기 전에는 설비를 조회하지 않는다', async () => {
+  /*
+   * ⭐ 계약의 조건 이름은 `productionLineId` 이고 값은 생산라인 식별자와 «같다» —
+   * 저장처의 이름이 `production_line` 이라 필드가 그것을 따르고 있을 뿐이다.
+   */
+  it('주소의 생산라인 조건을 소속 생산라인 조건으로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { equipmentSent } = renderScreen({ route: '/?eqline=101' });
+
+    await openEquipmentTab(user);
+
+    expect(equipmentSent.at(-1)?.searchParams.get('productionLineId')).toBe('101');
+  });
+
+  /* 설비 탭을 보기 전에는 부르지 않는다 — 생산라인 탭만 보는 사람에게 쓸모없는 조회다. */
+  it('설비 탭을 열기 전에는 설비를 조회하지 않는다', async () => {
     const { equipmentSent } = renderScreen();
 
     await screen.findByRole('button', { name: 'GRP-A' });
@@ -1645,7 +1653,8 @@ describe('EquipmentMasterScreen — 설비 목록 탭', () => {
     const query = (equipmentSent.at(-1) as URL).searchParams;
     expect(query.get('q')).toBe('EQ');
     expect(query.get('equipmentTypeCode')).toBe('PRESS');
-    expect(query.get('calibrationRequired')).toBe('true');
+    /* 검교정 조건은 화면에서 감췄다 — 예전 주소에 남은 값으로 몰래 거르지 않는다. */
+    expect(query.has('calibrationRequired')).toBe(false);
     expect(query.get('includeInactive')).toBe('true');
   });
 
@@ -1871,26 +1880,30 @@ describe('EquipmentMasterScreen — 설비 목록 탭', () => {
     expect(pane.queryByText(t.empty.equipmentNoneTitle)).toBeNull();
   });
 
-  /* 아직 만들어지지 않은 그룹에는 설비를 붙일 대상이 없다. */
-  it('등록 폼으로 가면 설비 탭이 서지 않는다', async () => {
+  /* 공장 전체 설비는 화면 수준 탭, 이 생산라인의 설비는 상세의 안쪽 탭이 맡는다. */
+  it('화면 탭과 생산라인 상세 탭이 나뉘어 선다', async () => {
     const user = userEvent.setup();
     renderScreen();
 
-    await openEquipmentTab(user);
-    await user.click(screen.getAllByRole('button', { name: t.actions.addGroup })[0] as HTMLElement);
+    await user.click(await screen.findByRole('button', { name: 'GRP-A' }));
+    await screen.findByRole('tab', { name: t.tabs.group });
 
-    await screen.findByRole('region', { name: t.form.createTitle });
-    expect(screen.queryByRole('tab', { name: t.tabs.equipment })).toBeNull();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      t.views.assets,
+      t.views.equipment,
+      t.inspectionItem.tabLabel,
+      t.tabs.group,
+      t.tabs.equipment,
+      t.tabs.inspection,
+    ]);
   });
 
   /* 탭 선택도 주소가 소유한다 — 공유한 주소가 같은 화면을 연다. */
-  it('주소가 설비 탭을 가리키면 그 탭이 열린 채로 뜬다', async () => {
-    const user = userEvent.setup();
-    renderScreen({ route: '/?tab=equipment' });
+  it('주소가 설비 탭을 가리키면 생산라인을 고르지 않아도 그 탭이 열린 채로 뜬다', async () => {
+    renderScreen({ route: '/?view=equipment' });
 
-    await user.click(await screen.findByRole('button', { name: 'GRP-A' }));
-
-    expect(await screen.findByText('EQ-01')).toBeInTheDocument();
+    const pane = within(await screen.findByRole('region', { name: t.views.equipment }));
+    expect(await pane.findByText('EQ-01')).toBeInTheDocument();
   });
 });
 
@@ -1903,9 +1916,8 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
     );
 
   const openEquipmentTab = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(await screen.findByRole('button', { name: 'GRP-A' }));
-    await user.click(await screen.findByRole('tab', { name: t.tabs.equipment }));
-    return screen.findByRole('region', { name: t.tabs.equipment });
+    await user.click(await screen.findByRole('tab', { name: t.views.equipment }));
+    return screen.findByRole('region', { name: t.views.equipment });
   };
 
   const openEquipment = async (user: ReturnType<typeof userEvent.setup>, code = 'EQ-01') => {
@@ -1989,67 +2001,8 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
     expect(codeValueSent.some((url) => url.searchParams.has('codeGroupId'))).toBe(false);
   });
 
-  /*
-   * ⭐ **주기가 있으면 켤 수 있다.** ⑨ 이전에는 주기 단위 값 목록이 없어 이 자리가 통째로
-   * 잠겨 있었다 — 설계가 그룹 이름을 확정해 주면서(omf-mes#188) 풀렸다.
-   */
-  it('주기가 있으면 검교정 대상을 켤 수 있다', async () => {
-    const user = userEvent.setup();
-    const withCycle = makeEquipment(2001, 'EQ-01', {
-      calibrationCycleTypeCode: 'MONTH',
-      calibrationCycleInterval: 12,
-    });
-    renderScreen({
-      respondEquipments: () => jsonResponse(equipmentsResponse([withCycle])),
-      respondEquipmentDetail: () =>
-        jsonResponse(equipmentDetail(withCycle), { headers: { ETag: '9' } }),
-    });
-
-    await openEquipment(user);
-
-    expect(
-      equipmentForm().getByRole('switch', { name: t.fields.calibrationRequired }),
-    ).toBeEnabled();
-  });
-
-  /* 주기가 없으면 켤 수 없다 — 켜면 계약의 짝 제약을 어겨 저장에서 거절당한다. */
-  it('주기가 없으면 검교정 대상을 켤 수 없고 사유가 보인다', async () => {
-    const user = userEvent.setup();
-    renderScreen();
-
-    await openEquipment(user);
-
-    expect(
-      equipmentForm().getByRole('switch', { name: t.fields.calibrationRequired }),
-    ).toBeDisabled();
-    expect(
-      equipmentForm().getByRole('button', { name: t.actionReasons.calibrationNeedsCycle }),
-    ).toBeInTheDocument();
-  });
-
-  /* 계측기 마스터가 정한 값을 여기서는 본다 — 잠긴 입력칸이 아니라 값 표기다. */
-  it('검교정 주기를 간격과 단위 이름으로 보인다', async () => {
-    const user = userEvent.setup();
-    const withCycle = makeEquipment(2001, 'EQ-01', {
-      calibrationCycleTypeCode: 'MONTH',
-      calibrationCycleInterval: 12,
-    });
-    renderScreen({
-      respondEquipments: () => jsonResponse(equipmentsResponse([withCycle])),
-      respondEquipmentDetail: () =>
-        jsonResponse(equipmentDetail(withCycle), { headers: { ETag: '9' } }),
-    });
-
-    await openEquipment(user);
-
-    expect(equipmentForm().getByLabelText(t.fields.calibrationCycle)).toHaveTextContent('12');
-    expect(
-      equipmentForm().getByRole('button', { name: t.actionReasons.calibrationCycleOwnedElsewhere }),
-    ).toBeInTheDocument();
-  });
-
   /* 이 화면이 영영 정하지 않는 값은 잠긴 입력칸이 아니라 값 표기로 낸다. */
-  it('운용 상태와 검교정 일자를 값으로만 보이고 사유는 라벨 옆 ⓘ 로 낸다', async () => {
+  it('운용 상태를 값으로만 보이고 사유는 라벨 옆 ⓘ 로 내고 검교정 칸은 두지 않는다', async () => {
     const user = userEvent.setup();
     renderScreen();
 
@@ -2058,29 +2011,11 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
     expect(
       equipmentForm().getByRole('button', { name: t.actionReasons.statusNotEditableHere }),
     ).toBeInTheDocument();
+    // 계측기 메뉴가 감춰져 있어 검교정 칸은 두지 않는다(사용자 결정 2026-11-30).
     expect(
-      equipmentForm().getByRole('button', { name: t.actionReasons.calibrationDatesReadOnly }),
-    ).toBeInTheDocument();
-    // 잠긴 입력칸을 두지 않는다 — 「언젠가 여기서 고칠 수 있다」를 뜻하게 된다.
-    expect(
-      equipmentForm().queryByRole('textbox', { name: new RegExp(t.fields.lastCalibrationDate) }),
+      equipmentForm().queryByRole('switch', { name: t.fields.calibrationRequired }),
     ).toBeNull();
-  });
-
-  /*
-   * 값이 없는 읽기 전용 칸을 빈칸으로 두면 모르는 값과 없는 값이 같은 모양이 된다(G-9).
-   *
-   * ⚠ 문구를 선택칸의 「지정 없음」과 **다른 말로** 둔 이유가 여기 있다 — 같은 글자였을 때
-   * 이 감지기가 선택칸의 트리거를 잡아 헛통과했다.
-   */
-  it('검교정 일자가 없으면 그 칸에 「기록 없음」을 밝힌다', async () => {
-    const user = userEvent.setup();
-    renderScreen();
-
-    await openEquipment(user);
-
-    const value = equipmentForm().getByLabelText(t.fields.lastCalibrationDate);
-    expect(value).toHaveTextContent(t.fields.notRecorded);
+    expect(equipmentForm().queryByText(t.fields.lastCalibrationDate)).toBeNull();
   });
 
   it('수정 저장이 PUT 으로 나가고 상세의 잠금 토큰을 함께 싣는다', async () => {
@@ -2184,9 +2119,9 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
     });
   });
 
-  it('등록은 POST 로 나가고 고른 그룹의 공장을 싣는다', async () => {
+  it('등록은 POST 로 나가고 조건에 고른 생산라인과 공장을 싣는다', async () => {
     const user = userEvent.setup();
-    const { writes } = renderScreen();
+    const { writes } = renderScreen({ route: '/?plant=11&eqline=101' });
 
     const pane = within(await openEquipmentTab(user));
     await user.click(
@@ -2220,7 +2155,7 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
       equipmentCode: 'EQ-NEW',
       equipmentTypeCode: 'PRESS',
       plantId: 11,
-      // 좌측에서 고른 그룹 아래에 등록하는 것이 정상 경로다 — 다시 고르게 하지 않는다.
+      // 조건에 고른 생산라인 아래에 등록한다 — 다시 고르게 하지 않는다.
       productionLineId: 101,
     });
   });
@@ -2381,9 +2316,8 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
   const deactivateT = messages.equipmentMaster.deactivate;
 
   const openEquipmentTab = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(await screen.findByRole('button', { name: 'GRP-A' }));
-    await user.click(await screen.findByRole('tab', { name: t.tabs.equipment }));
-    return screen.findByRole('region', { name: t.tabs.equipment });
+    await user.click(await screen.findByRole('tab', { name: t.views.equipment }));
+    return screen.findByRole('region', { name: t.views.equipment });
   };
 
   /** 수명주기 액션은 수정 창 안에 있다 — 그 창의 버튼은 상세가 도착해야 선다. */
@@ -2529,9 +2463,8 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
       { session: null, route: '/', fetch: fetchStub },
     );
 
-    await user.click(await screen.findByRole('button', { name: 'GRP-A' }));
-    await user.click(await screen.findByRole('tab', { name: t.tabs.equipment }));
-    const pane = within(await screen.findByRole('region', { name: t.tabs.equipment }));
+    await user.click(await screen.findByRole('tab', { name: t.views.equipment }));
+    const pane = within(await screen.findByRole('region', { name: t.views.equipment }));
     await user.click(pane.getByRole('button', { name: 'EQ-01' }));
 
     const form = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
@@ -2846,5 +2779,105 @@ describe('EquipmentMasterScreen — 목록 접기(#350)', () => {
       'GRP-A 그룹 수정',
     );
     expect(screen.getByLabelText(t.filters.searchLabel)).toHaveValue('GRP');
+  });
+});
+
+describe('EquipmentMasterScreen — 생산라인에 설비 담기', () => {
+  /* 다른 생산라인(102)에 있는 설비와 소속이 없는 설비 — 고를 수 있는 후보다. */
+  const elsewhere = makeEquipment(2003, 'EQ-03', { productionLineId: 102 });
+  const loose = makeEquipment(2004, 'EQ-04', { productionLineId: null });
+
+  const renderLine = () =>
+    renderScreen({
+      route: '/?grp=101&tab=equipment',
+      respondEquipments: (request) => {
+        const line = new URL(request.url).searchParams.get('productionLineId');
+        return jsonResponse(
+          equipmentsResponse(
+            line === '101' ? equipmentItems : [...equipmentItems, elsewhere, loose],
+          ),
+        );
+      },
+      respondEquipmentDetail: (request) => {
+        const id = Number(new URL(request.url).pathname.split('/').at(-1));
+        const found = [...equipmentItems, elsewhere, loose].find((item) => item.equipmentId === id);
+        return found === undefined
+          ? jsonResponse({ message: '없는 설비' }, { status: 404 })
+          : jsonResponse(equipmentDetail(found), { headers: { ETag: `"${String(id)}"` } });
+      },
+    });
+
+  const pickDialog = () => within(screen.getByRole('dialog', { name: /설비 선택/ }));
+
+  it('생산라인 상세의 설비 탭에 그 생산라인의 설비가 보인다', async () => {
+    const { equipmentSent } = renderLine();
+
+    const pane = within(await screen.findByRole('region', { name: t.tabs.equipment }));
+    expect(await pane.findByRole('button', { name: 'EQ-01' })).toBeInTheDocument();
+    expect(equipmentSent.at(-1)?.searchParams.get('productionLineId')).toBe('101');
+    // 새 설비 등록은 화면 수준 「설비」 탭만 한다 — 생산라인에서는 고르기만 한다.
+    expect(pane.queryByRole('button', { name: t.actions.addEquipment })).toBeNull();
+  });
+
+  /* 이미 이 생산라인에 있는 설비는 고를 대상이 아니다 — 다른 생산라인 것은 현재 생산라인과 함께 보인다. */
+  it('설비 선택 창은 이 생산라인에 없는 설비만 후보로 보인다', async () => {
+    const user = userEvent.setup();
+    renderLine();
+
+    await user.click(await screen.findByRole('button', { name: t.lineEquipment.pickAction }));
+
+    expect(await pickDialog().findByText('EQ-03')).toBeInTheDocument();
+    expect(pickDialog().getByText('EQ-04')).toBeInTheDocument();
+    expect(pickDialog().queryByText('EQ-01')).toBeNull();
+    expect(pickDialog().getByText(t.equipmentForm.groupNone)).toBeInTheDocument();
+    expect(pickDialog().getByRole('button', { name: t.lineEquipment.register })).toBeDisabled();
+  });
+
+  /* 담는 전용 경로가 없어 설비 수정을 한 대씩 보낸다 — 상세 값 그대로에 소속만 바꾸고 상세의 잠금 토큰을 싣는다. */
+  it('고른 설비를 등록하면 소속만 이 생산라인으로 바꿔 한 대씩 저장한다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderLine();
+
+    await user.click(await screen.findByRole('button', { name: t.lineEquipment.pickAction }));
+    await pickDialog().findByText('EQ-03');
+    const rows = pickDialog().getAllByRole('checkbox');
+    /* 첫 칸은 전체 선택이다. */
+    await user.click(rows[1] as HTMLElement);
+    await user.click(rows[2] as HTMLElement);
+    await user.click(pickDialog().getByRole('button', { name: t.lineEquipment.register }));
+
+    expect(await screen.findByText(t.lineEquipment.done(2))).toBeInTheDocument();
+    expect(writes).toHaveLength(2);
+    const first = writes[0] as Request;
+    expect(first.method).toBe('PUT');
+    expect(first.headers.get('If-Match')).toBe('"2003"');
+    const body = (await first.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ equipmentName: 'EQ-03 설비', productionLineId: 101 });
+    // 코드는 건드리지 않는다.
+    expect(body).not.toHaveProperty('equipmentCode');
+    expect(screen.queryByRole('dialog', { name: /설비 선택/ })).toBeNull();
+  });
+
+  /* 중간에 막히면 거기서 멈추고, 몇 대를 담았는지와 막힌 설비를 밝힌다. */
+  it('저장이 막히면 창을 닫지 않고 어디서 멈췄는지 밝힌다', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      route: '/?grp=101&tab=equipment',
+      respondEquipments: () => jsonResponse(equipmentsResponse([elsewhere])),
+      respondEquipmentDetail: () =>
+        jsonResponse(equipmentDetail(elsewhere), { headers: { ETag: '"1"' } }),
+      respondEquipmentWrite: () =>
+        jsonResponse(
+          { errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '잠겼습니다.' }] },
+          { status: 400 },
+        ),
+    });
+
+    await user.click(await screen.findByRole('button', { name: t.lineEquipment.pickAction }));
+    await pickDialog().findByText('EQ-03');
+    await user.click(pickDialog().getAllByRole('checkbox')[1] as HTMLElement);
+    await user.click(pickDialog().getByRole('button', { name: t.lineEquipment.register }));
+
+    expect(await pickDialog().findByText(t.lineEquipment.stopped(0, 'EQ-03'))).toBeInTheDocument();
   });
 });

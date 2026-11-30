@@ -151,7 +151,8 @@ export const ErpPurchaseOrderScreen = () => {
             isLoading={list.isPending}
             meta={meta}
             selectedId={selectedId}
-            supplierNameOf={suppliers.nameOf}
+            supplierCodeOf={suppliers.codeOf}
+            supplierNameOf={suppliers.plainNameOf}
             plantNameOf={plants.nameOf}
             orderTypeNameOf={orderTypes.nameOf}
             purchaseGroupNameOf={purchaseGroups.nameOf}

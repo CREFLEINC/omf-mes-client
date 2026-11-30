@@ -1,8 +1,9 @@
-import { Button, DatePicker, Dialog, Icon, IconButton, TextField } from '@crefle/web-ui';
+import { Button, Chip, DatePicker, Dialog, Icon, IconButton, TextField } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
+import { FitLine } from '../../patterns/fit-line';
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
 import {
@@ -53,9 +54,6 @@ const tPqc = messages.pqcInspection;
 const tIqc = messages.partsIqcInspection;
 const td = messages.iqcInboundLot.drawer;
 const empty = tPqc.emptyValue;
-
-/** 닫힘 움직임 길이 — CSS `.iqc-inbound-drawer.is-closing` 과 같은 값(IQC 결과 창과 같다). */
-const CLOSE_MS = 240;
 
 const TIME_LABELS: TimeFieldLabels = {
   field: tIqc.lot.inspectedTime,
@@ -110,9 +108,10 @@ export interface PqcWebResultDrawerProps {
 }
 
 /**
- * W-03-11 관리웹 결과 추가 · 수정 창(omf-all-around#356) — IQC 결과 창(`parts-iqc-inspection/result-drawer.tsx`)과 같은 짜임:
- * 오른쪽 창 · X 없음 · 닫을 때 오른쪽으로 밀려 나감 · 적던 것이 있으면 한 번 묻는다. 위 요약 줄 → 검사 정보(검사일시 · 수량) →
- * 검사 항목 → 종합 판정, 아래 줄 [되돌리기][다시 실행] … [비우기][취소][제출].
+ * W-03-11 관리웹 결과 추가 · 수정 창(omf-all-around#356) — IQC 결과 입력 창(`parts-iqc-inspection/result-drawer.tsx`)과 같은 짜임
+ * (사용자 지시 2026-11-30 「같은 모양으로 맞춰」): X 없는 가운데 넓은 창(1200)을 두 단으로 나누고, 적던 것이 있으면 닫을 때 한 번
+ * 묻는다. 왼쪽 단 — 검사 대상(품목 · 작업지시 · 의뢰 · 총 검사량 · 검사 기준 · 검사자). 오른쪽 단 — 검사일시 · 수량 → 검사 항목 →
+ * 종합 판정(단추). 아래 줄 [되돌리기][다시 실행] … [비우기][취소][제출]. 이름(`PqcWebResultDrawer`)은 오른쪽 창이던 때 것 그대로다.
  *
  * ⭐ [제출]은 지금까지의 [임시 저장]과 같은 본문(작성중 · `POST` — 서버가 작성중 1회차를 덮는다 · 장부 P-49)을 보낸다. 필수 칸
  *    (검사일시 · 수량 · 항목별 판정 · 종합 판정)이 다 차야 눌린다 — 판정 확정과 같은 조건이다(omf-all-around#356).
@@ -194,30 +193,12 @@ export const PqcWebResultDrawer = ({
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
-  /* 닫을 때 오른쪽으로 밀려 나간다 — IQC 결과 창과 같다(움직임을 줄인 환경은 곧바로 닫힌다). */
-  const [closing, setClosing] = useState(false);
+  /* 가운데 창이라 닫힘 움직임(오른쪽으로 밀려 나가기)은 두지 않는다(IQC 결과 입력 창과 같다 · 2026-11-30). */
   const [asking, setAsking] = useState(false);
-  const closeTimer = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
-    },
-    [],
-  );
-  const closeAnimated = (): void => {
-    if (closing) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    if (reduced) {
-      onClose();
-      return;
-    }
-    setClosing(true);
-    closeTimer.current = window.setTimeout(onClose, CLOSE_MS);
-  };
   const requestClose = (): void => {
     if (isSending) return;
     if (dirty) setAsking(true);
-    else closeAnimated();
+    else onClose();
   };
 
   const findRow = (key: string): MeasurementRow | undefined =>
@@ -327,7 +308,8 @@ export const PqcWebResultDrawer = ({
       label: t.summary.itemCode,
       value: <span className="parts-iqc-fact-key">{itemCode ?? empty}</span>,
     },
-    { key: 'itemName', label: t.summary.itemName, value: itemName ?? empty },
+    /* 품목명은 한 줄 — 길면 글자를 줄여 다 보인다(IQC 결과 입력 창과 같다 · 사용자 지시 2026-11-30). */
+    { key: 'itemName', label: t.summary.itemName, value: <FitLine text={itemName ?? empty} /> },
     {
       key: 'plan',
       label: tIqc.target.plan,
@@ -354,132 +336,135 @@ export const PqcWebResultDrawer = ({
       : [{ key: 'condition', label: tIqc.target.condition, value: condition }]),
     { key: 'inspector', label: tIqc.target.inspector, value: session?.worker?.workerName ?? '-' },
   ];
+  /* 받은 값 — 작업지시 · 의뢰 · 총 검사량 · 의뢰 일시. 품목 다음, 검사 기준 앞에 놓는다(왼쪽 단 「검사 대상」 한 목록). */
+  const received: typeof facts = [
+    { key: 'workOrder', label: t.summary.workOrder, value: workOrder.data?.workOrderNo ?? empty },
+    { key: 'requestNo', label: t.summary.inspectionRequestNo, value: target.inspectionRequestNo },
+    { key: 'targetQty', label: t.summary.targetQty, value: targetQty },
+    {
+      key: 'requestedAt',
+      label: t.summary.requestedAt,
+      value: formatPlantDateTime(target.requestedAt) ?? target.requestedAt,
+    },
+  ];
+  const targetRows = [...facts.slice(0, 2), ...received, ...facts.slice(2)];
+  const targetId = useId();
 
   return (
     <>
       <Dialog
         open
-        placement="right"
         size="lg"
-        className={closing ? 'iqc-inbound-drawer is-closing' : 'iqc-inbound-drawer'}
+        className="iqc-result-dialog pqc-result-dialog"
         closeOnBackdropClick={false}
-        /* 제목 줄 · X 없이(IQC 결과 창과 같다) — 닫기는 아래 [취소] · Esc. 이름은 화면 읽기용으로만. */
+        /* 제목 줄 · X 없이(IQC 결과 입력 창과 같다) — 닫기는 아래 [취소] · Esc. 이름은 화면 읽기용으로만. */
         showCloseButton={false}
         aria-label={title}
         onClose={requestClose}
       >
-        <div className="parts-iqc-form pqc-web-drawer">
-          <dl className="parts-iqc-facts">
-            {facts.map((fact) => (
-              <div className="parts-iqc-fact" key={fact.key}>
-                <dt className="field-label">{fact.label}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {/* 창 본문 — 아래 단추 줄과의 여백을 이 묶음이 쥔다(단추 줄은 창 맨 아래로 내려간다). */}
-          <div className="pqc-web-drawer-body">
-            <PqcWebSteps
-              rows={rows}
-              drafts={form.drafts}
-              onValueChange={changeValue}
-              onItemJudgmentChange={changeItemJudgment}
-              itemJudgmentOptions={itemJudgmentOptions}
-              uomCodeOf={uomCodeOf}
-              itemsLoading={itemsLoading}
-              inspectionPlanVersionId={planVersionId}
-              inspectedQty={inspectedQty}
-              inspectionRound={null}
-              uomCode={uomCode}
-              draft={form.draft}
-              onChange={changeDraft}
-              fieldErrors={fieldErrors}
-              showErrors
-              judgmentOptions={judgmentOptions}
-              judgment={form.judgment}
-              onJudgmentChange={(code) => change((current) => ({ ...current, judgment: code }))}
-              disposition={form.disposition}
-              onDispositionChange={(choice) =>
-                change((current) => ({ ...current, disposition: choice }))
-              }
-              isLocked={false}
-              infoTop={
-                <>
-                  <h4>{t.drawer.infoBox}</h4>
-                  {/* 받은 값 — 작업지시 · 의뢰 · 총 검사량 · 의뢰 일시(IQC 의 LOT 정보 자리). */}
-                  <dl className="parts-iqc-kv">
-                    <div>
-                      <dt>{t.summary.workOrder}</dt>
-                      <dd>{workOrder.data?.workOrderNo ?? empty}</dd>
-                    </div>
-                    <div>
-                      <dt>{t.summary.inspectionRequestNo}</dt>
-                      <dd>{target.inspectionRequestNo}</dd>
-                    </div>
-                    <div>
-                      <dt>{t.summary.targetQty}</dt>
-                      <dd>{targetQty}</dd>
-                    </div>
-                    <div>
-                      <dt>{t.summary.requestedAt}</dt>
-                      <dd>{formatPlantDateTime(target.requestedAt) ?? target.requestedAt}</dd>
-                    </div>
-                  </dl>
-                </>
-              }
-              inspectedAtField={
-                <div className="field-cell date-time-field">
-                  <label className="field-label" htmlFor={inspectedAtId}>
-                    {tIqc.lot.inspectedAt}
-                    <span className="required-mark" aria-hidden="true">
-                      {' *'}
-                    </span>
-                  </label>
-                  <div className="date-time-field-controls">
-                    <DatePicker
-                      id={inspectedAtId}
-                      value={inspectedDate === '' ? null : inspectedDate}
-                      onChange={(next) => changeInspectedAt(next, inspectedTime)}
-                    />
-                    <TimeField
-                      labels={TIME_LABELS}
-                      hour={inspectedTime.slice(0, 2)}
-                      minute={inspectedTime.slice(3, 5)}
-                      disabled={false}
-                      invalid={false}
-                      onChange={(hour, minute) =>
-                        changeInspectedAt(inspectedDate, `${hour}:${minute}`)
-                      }
-                    />
-                  </div>
+        <div className="parts-iqc-form iqc-result-form">
+          <div className="iqc-result-panes">
+            {/* 왼쪽 단 — 읽는 곳: 검사 대상(품목 · 작업지시 · 의뢰 · 총 검사량 · 검사 기준 · 검사자). */}
+            <div className="iqc-result-ref">
+              <section className="iqc-result-sec" aria-labelledby={targetId}>
+                <div className="iqc-result-sec-head">
+                  <h3 id={targetId} className="parts-iqc-sub-title">
+                    {tIqc.target.heading}
+                  </h3>
+                  <Chip size="sm" status="info">
+                    {messages.iqcInboundLot.results.seq(round)}
+                  </Chip>
                 </div>
-              }
-              judgmentBelow={
-                planVersionId === null ? (
-                  /* 검사기준이 없을 때만 「검사 내용」 칸 — 종전 그대로(#135). */
-                  <div className="field-cell pqc-web-remarks-field">
-                    <span className="field-label">
-                      <label htmlFor={remarksId}>{tPqc.noStandard.remarks}</label>
-                      {/* 검사기준이 없다는 안내는 이름 옆 ⓘ 로(omf-all-around#360). */}
-                      <InfoTip text={t.noStandardNote} />
-                    </span>
-                    <TextField
-                      id={remarksId}
-                      fullWidth
-                      placeholder={t.remarksPlaceholder}
-                      value={form.remarks}
-                      onChange={(event) => {
-                        const remarks = event.target.value;
-                        change((current) => ({ ...current, remarks }));
-                      }}
-                    />
-                  </div>
-                ) : undefined
-              }
-            />
+                <dl className="iqc-result-kv">
+                  {targetRows.map((fact) => (
+                    <Fragment key={fact.key}>
+                      <dt>{fact.label}</dt>
+                      <dd>{fact.value}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              </section>
+            </div>
 
-            <SaveErrorBanner error={saveError} />
+            {/* 오른쪽 단 — 적는 곳: 검사일시 · 수량 · 검사 항목 · 종합 판정. */}
+            <div className="iqc-result-input">
+              <PqcWebSteps
+                rows={rows}
+                drafts={form.drafts}
+                onValueChange={changeValue}
+                onItemJudgmentChange={changeItemJudgment}
+                itemJudgmentOptions={itemJudgmentOptions}
+                uomCodeOf={uomCodeOf}
+                itemsLoading={itemsLoading}
+                inspectionPlanVersionId={planVersionId}
+                inspectedQty={inspectedQty}
+                inspectionRound={null}
+                uomCode={uomCode}
+                draft={form.draft}
+                onChange={changeDraft}
+                fieldErrors={fieldErrors}
+                showErrors
+                judgmentOptions={judgmentOptions}
+                judgment={form.judgment}
+                onJudgmentChange={(code) => change((current) => ({ ...current, judgment: code }))}
+                disposition={form.disposition}
+                onDispositionChange={(choice) =>
+                  change((current) => ({ ...current, disposition: choice }))
+                }
+                isLocked={false}
+                inspectedAtField={
+                  <div className="field-cell date-time-field">
+                    <label className="field-label" htmlFor={inspectedAtId}>
+                      {tIqc.lot.inspectedAt}
+                      <span className="required-mark" aria-hidden="true">
+                        {' *'}
+                      </span>
+                    </label>
+                    <div className="date-time-field-controls">
+                      <DatePicker
+                        id={inspectedAtId}
+                        value={inspectedDate === '' ? null : inspectedDate}
+                        onChange={(next) => changeInspectedAt(next, inspectedTime)}
+                      />
+                      <TimeField
+                        labels={TIME_LABELS}
+                        hour={inspectedTime.slice(0, 2)}
+                        minute={inspectedTime.slice(3, 5)}
+                        disabled={false}
+                        invalid={false}
+                        onChange={(hour, minute) =>
+                          changeInspectedAt(inspectedDate, `${hour}:${minute}`)
+                        }
+                      />
+                    </div>
+                  </div>
+                }
+                judgmentBelow={
+                  planVersionId === null ? (
+                    /* 검사기준이 없을 때만 「검사 내용」 칸 — 종전 그대로(#135). */
+                    <div className="field-cell pqc-web-remarks-field">
+                      <span className="field-label">
+                        <label htmlFor={remarksId}>{tPqc.noStandard.remarks}</label>
+                        {/* 검사기준이 없다는 안내는 이름 옆 ⓘ 로(omf-all-around#360). */}
+                        <InfoTip text={t.noStandardNote} />
+                      </span>
+                      <TextField
+                        id={remarksId}
+                        fullWidth
+                        placeholder={t.remarksPlaceholder}
+                        value={form.remarks}
+                        onChange={(event) => {
+                          const remarks = event.target.value;
+                          change((current) => ({ ...current, remarks }));
+                        }}
+                      />
+                    </div>
+                  ) : undefined
+                }
+              />
+
+              <SaveErrorBanner error={saveError} />
+            </div>
           </div>
 
           {/* 아래 줄 — 왼쪽 되돌리기 · 다시 실행, 오른쪽 비우기 · 취소 · 제출(IQC 결과 창과 같다). */}
@@ -536,7 +521,7 @@ export const PqcWebResultDrawer = ({
               <Button
                 onClick={() => {
                   setAsking(false);
-                  closeAnimated();
+                  onClose();
                 }}
               >
                 {td.discardLeave}

@@ -10,6 +10,8 @@ export const erpSalesOrder: Translated<typeof ko.erpSalesOrder> = {
   fields: {
     salesOrderNo: 'Số đơn bán',
     customer: 'Khách hàng',
+    customerCode: 'Mã khách hàng',
+    customerName: 'Tên khách hàng',
     orderDate: 'Ngày nhận đơn',
     status: 'Trạng thái',
     progress: 'Tiến độ',

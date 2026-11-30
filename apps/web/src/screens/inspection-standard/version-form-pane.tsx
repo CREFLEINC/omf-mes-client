@@ -11,7 +11,7 @@ import {
   SAMPLING_METHOD_OPTIONS,
   ensureOption,
 } from './code-options';
-import { DateField } from './date-field';
+import { Segmented } from '../../patterns/segmented';
 import { FieldLabel } from './field-label';
 import type { VersionStatusView } from './plan-version-status';
 import { SelectField } from './select-field';
@@ -159,25 +159,10 @@ export const VersionFormPane = ({
           </div>
         )}
 
-        {/* 날짜 입력은 DS `DatePicker`다(변경 통지 #63). 유효기간 두 칸은 각각 단일 모드다. */}
-        <DateField
-          label={t.fields.effectiveFrom}
-          required
-          value={values.effectiveFrom}
-          onChange={(effectiveFrom) => onChange({ effectiveFrom })}
-          disabled={isLocked}
-          error={fieldErrors.effectiveFrom}
-        />
-
-        {/* 유효종료는 「지정하지 않음」이 정상 값이라 필수 표시를 붙이지 않는다. */}
-        <DateField
-          label={t.fields.effectiveTo}
-          value={values.effectiveTo}
-          onChange={(effectiveTo) => onChange({ effectiveTo })}
-          disabled={isLocked}
-          error={fieldErrors.effectiveTo}
-        />
-
+        {/*
+         * 적용 시작일 · 종료일은 입력받지 않는다(사용자 지시 2026-11-30) — 처음 저장한 날과 사용 중지한 날로 정해진다.
+         * 저장된 값은 폼에 실려 그대로 되돌아가고, 새 버전은 오늘 날짜로 나간다(`version-mappers.ts`).
+         */}
         <SelectField
           label={t.fields.samplingMethod}
           required
@@ -222,40 +207,22 @@ export const VersionFormPane = ({
                 label={samplingBasis === 'ratio' ? t.fields.samplingRatio : t.fields.samplingQty}
                 required={isSamplingRequired}
               />
-              <div
-                className="inspection-standard-sampling-basis"
-                /* 전수검사면 잠긴 까닭을 마우스를 올리면 보인다(#196). */
-                title={isFullInspection ? t.versionSection.samplingBasisLocked : undefined}
-                role="group"
-                aria-label={t.versionSection.samplingBasis}
-              >
-                <Chip
-                  variant="filter"
-                  size="sm"
-                  selected={samplingBasis === 'ratio'}
+              {/* 비율 · 수량은 붙임 단추로 — 칩보다 고른 쪽이 또렷하다(사용자 지시 2026-11-30). 전수검사면 잠긴다. */}
+              <span title={isFullInspection ? t.versionSection.samplingBasisLocked : undefined}>
+                <Segmented
+                  label={t.versionSection.samplingBasis}
+                  options={[
+                    { value: 'ratio', label: t.versionSection.samplingByRatio },
+                    { value: 'qty', label: t.versionSection.samplingByQty },
+                  ]}
+                  value={samplingBasis}
                   disabled={isLocked || isFullInspection}
-                  onClick={() => {
-                    if (samplingBasis === 'ratio') return;
-                    setSamplingBasis('ratio');
-                    onChange({ samplingQty: '' });
+                  onChange={(next) => {
+                    setSamplingBasis(next);
+                    onChange(next === 'ratio' ? { samplingQty: '' } : { samplingRatio: '' });
                   }}
-                >
-                  {t.versionSection.samplingByRatio}
-                </Chip>
-                <Chip
-                  variant="filter"
-                  size="sm"
-                  selected={samplingBasis === 'qty'}
-                  disabled={isLocked || isFullInspection}
-                  onClick={() => {
-                    if (samplingBasis === 'qty') return;
-                    setSamplingBasis('qty');
-                    onChange({ samplingRatio: '' });
-                  }}
-                >
-                  {t.versionSection.samplingByQty}
-                </Chip>
-              </div>
+                />
+              </span>
             </div>
             {samplingBasis === 'ratio' ? (
               <TextField
@@ -324,17 +291,7 @@ export const VersionFormPane = ({
           error={fieldErrors.acceptanceNumber}
         />
 
-        {/* 계약 CHECK > 0 — 0은 「없음」이 아니라 위반이다. */}
-        <TextField
-          type="number"
-          min={1}
-          label={t.fields.rejectionNumber}
-          value={values.rejectionNumber}
-          placeholder={inDialog ? t.dialog.versionPlaceholders.rejectionNumber : undefined}
-          onChange={(event) => onChange({ rejectionNumber: event.target.value })}
-          disabled={isLocked || isAql}
-          error={fieldErrors.rejectionNumber}
-        />
+        {/* 불합격 판정 불량 수는 받지 않는다 — 「합격 허용 불량 수 + 1」로 저장된다(사용자 지시 2026-11-30 · version-mappers). */}
       </div>
 
       <div className="form-actions">

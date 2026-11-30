@@ -197,33 +197,19 @@ describe('W-01-01 판정 확정', () => {
     });
 
     await user.click(await screen.findByRole('button', { name: t.confirm.open }));
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', {
-        name: tj.confirm,
-      }),
-    );
 
     expect(await screen.findByRole('dialog', { name: t.confirm.errorTitle })).toHaveTextContent(
       `${t.confirm.failed} 합성 서버 문구`,
     );
   });
 
-  it('US4-5 확정 창(PQC · OQC 와 같은 모양 — 의뢰 번호 · 최종 판정 · 결과 건수 · 적용 · 안내) → `:confirm` 에 판 번호, 확정 뒤 결과는 「확정됨」으로 잠긴다', async () => {
+  it('US4-5 [판정 확정]은 확인 창 없이 바로 `:confirm` 에 판 번호를 보낸다(사용자 지시 2026-11-30) — 확정 뒤 결과는 「확정됨」으로 잠긴다', async () => {
     const user = userEvent.setup();
     const { sent } = mount(base());
 
     await user.click(await screen.findByRole('button', { name: t.confirm.open }));
-    const dialog = await screen.findByRole('dialog', { name: tj.title });
-    expect(dialog).toHaveTextContent(`${tj.requestNo}${INSPECTION_REQUEST_NO}`);
-    expect(dialog).toHaveTextContent('합격');
-    expect(dialog).toHaveTextContent(`${tj.accepted} 2`);
-    expect(dialog).toHaveTextContent(`${tj.lotRow}${tj.lotState.release}`);
-    /* 「확정 시 적용 사항」 구획은 두지 않는다(omf-all-around#296). */
-    expect(dialog).not.toHaveTextContent(tj.applyHeading);
-    /* IQC 는 [판정 수정]이 있어 「되돌릴 수 없음」 대신 IQC 안내를 낸다. */
-    expect(dialog).toHaveTextContent(t.confirm.note);
-    expect(dialog).not.toHaveTextContent(tj.irreversible);
-    await user.click(within(dialog).getByRole('button', { name: tj.confirm }));
+    /* 확인 창(PQC · OQC 의 「판정 확정」 창)은 나타나지 않는다 — 잘못 확정했으면 [확정 취소]로 되돌린다. */
+    expect(screen.queryByRole('dialog', { name: tj.title })).toBeNull();
 
     expect(await screen.findByText(t.confirm.done('합격'))).toBeInTheDocument();
     expect(sent[0]).toEqual({
@@ -240,11 +226,6 @@ describe('W-01-01 판정 확정', () => {
     mount(base(), { onConfirmed });
 
     await user.click(await screen.findByRole('button', { name: t.confirm.open }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: tj.title })).getByRole('button', {
-        name: tj.confirm,
-      }),
-    );
 
     expect(await screen.findByText(t.confirm.done('합격'))).toBeInTheDocument();
     expect(onConfirmed).toHaveBeenCalledTimes(1);
@@ -262,11 +243,6 @@ describe('W-01-01 판정 확정', () => {
     });
 
     await user.click(await screen.findByRole('button', { name: t.confirm.open }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: tj.title })).getByRole('button', {
-        name: tj.confirm,
-      }),
-    );
 
     expect(await screen.findByRole('dialog', { name: t.confirm.errorTitle })).toHaveTextContent(
       t.confirm.conflict,
@@ -274,29 +250,13 @@ describe('W-01-01 판정 확정', () => {
     expect(onConfirmed).not.toHaveBeenCalled();
   });
 
-  it('불합격으로 확정하면 부적합 번호를 알린다 — LOT 상태 「불량」', async () => {
+  it('불합격으로 확정하면 부적합 번호를 알린다', async () => {
     const user = userEvent.setup();
     mount(base({ previewJudgmentCode: 'REJECTED', results: [result(1, 'REJECTED')] }));
 
     await user.click(await screen.findByRole('button', { name: t.confirm.open }));
-    const dialog = await screen.findByRole('dialog', { name: tj.title });
-    expect(dialog).toHaveTextContent(`${tj.lotRow}${tj.lotState.hold}`);
-    await user.click(within(dialog).getByRole('button', { name: tj.confirm }));
 
     expect(await screen.findByText(t.confirm.doneRejected('TST-NC-0009'))).toBeInTheDocument();
-  });
-
-  it('보류는 LOT 상태 「검사 대기」 · 「취소」로 닫으면 요청이 나가지 않는다', async () => {
-    const user = userEvent.setup();
-    const { sent } = mount(base({ previewJudgmentCode: 'HELD', results: [result(1, 'HELD')] }));
-
-    await user.click(await screen.findByRole('button', { name: t.confirm.open }));
-    const dialog = await screen.findByRole('dialog', { name: tj.title });
-    expect(dialog).toHaveTextContent(`${tj.lotRow}${tj.lotState.pending}`);
-    await user.click(within(dialog).getByRole('button', { name: tj.back }));
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(sent).toEqual([]);
   });
 
   it('동시 확정 409 VERSION_CONFLICT — 「이미 바뀌었습니다」와 [다시 불러오기]', async () => {
@@ -309,11 +269,6 @@ describe('W-01-01 판정 확정', () => {
     });
 
     await user.click(await screen.findByRole('button', { name: t.confirm.open }));
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', {
-        name: tj.confirm,
-      }),
-    );
 
     const failed = await screen.findByRole('dialog', { name: t.confirm.errorTitle });
     expect(failed).toHaveTextContent(t.confirm.conflict);

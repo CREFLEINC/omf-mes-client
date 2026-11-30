@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -77,14 +77,13 @@ describe('PqcWebSteps 자동 판정', () => {
 const draft = (accepted: string, rejected: string, held: string) => ({ accepted, rejected, held });
 
 describe('PqcWebSteps 종합 판정 칸', () => {
-  /* 필수 칸 빨간 바탕(app.css)이 걸리도록 칸이 필수임을 aria-required 로 알린다(#360). */
-  it('종합 판정 선택칸은 필수(aria-required)로 표시된다', () => {
+  /* 펼침 선택칸 대신 단추 묶음(사용자 지시 2026-11-30 · IQC 결과 입력 창과 같다) — 받은 판정 목록마다 단추가 하나씩. */
+  it('종합 판정은 받은 판정 목록을 단추 묶음으로 그린다', () => {
     render(<Harness />);
 
-    expect(screen.getByRole('combobox', { name: t.judgmentBox })).toHaveAttribute(
-      'aria-required',
-      'true',
-    );
+    const group = screen.getByRole('group', { name: t.judgmentBox });
+    expect(within(group).getAllByRole('button').length).toBeGreaterThan(1);
+    expect(screen.queryByRole('combobox', { name: t.judgmentBox })).toBeNull();
   });
 });
 

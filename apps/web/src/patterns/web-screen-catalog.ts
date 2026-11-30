@@ -267,7 +267,7 @@ export const WEB_SCREENS: readonly WebScreen[] = [
    * ⚠ **이 섹션은 메뉴 차례와 코드 번호가 크게 어긋난다.** 사이드바는 「마스터 → 설정 → 일 → 결과」
    * 순으로 섰고 코드는 도출 순서라, 번호를 보고 자리를 짐작하면 틀린다. 한 줄씩 대조한다.
    */
-  { path: '/equipment/master', code: 'W-05-12', name: '설비·설비그룹 마스터' },
+  { path: '/equipment/master', code: 'W-05-12', name: '생산라인 관리' },
   { path: '/equipment/tool-master', code: 'W-05-13', name: '툴/금형/지그 마스터' },
   { path: '/equipment/work-calendar', code: 'W-05-09', name: '작업 캘린더(WorkCalendar) 설정' },
   { path: '/equipment/collection-channels', code: 'W-05-07', name: '수집채널 매핑 관리' },

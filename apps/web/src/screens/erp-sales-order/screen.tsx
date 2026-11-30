@@ -124,7 +124,8 @@ export const ErpSalesOrderScreen = () => {
             isLoading={list.isPending}
             meta={meta}
             selectedId={selectedId}
-            partnerNameOf={partners.nameOf}
+            partnerCodeOf={partners.codeOf}
+            partnerNameOf={partners.plainNameOf}
             statusNameOf={status.nameOf}
             orderTypeNameOf={orderTypes.nameOf}
             salesGroupNameOf={salesGroups.nameOf}

@@ -142,8 +142,9 @@ describe('PlanPane — 잠금과 사유', () => {
   it('코드 잠금은 그 칸 이름 오른쪽 「변경 불가」 라벨로 붙고 다른 칸은 열려 있다', () => {
     renderPane({ codeLockReason: '지금은 코드를 바꿀 수 없습니다.' });
 
+    /* 잠긴 코드는 입력칸이 아니라 글자로 낸다(사용자 지시 2026-11-30). */
+    expect(screen.queryByRole('textbox', { name: '기준코드' })).toBeNull();
     const code = screen.getByLabelText('기준코드');
-    expect(code).toBeDisabled();
     expect(screen.getByLabelText('기준명')).toBeEnabled();
     /* 칸 이름 옆 「변경 불가」 라벨은 두지 않는다(omf-all-around#360) — 사유는 숨긴 설명으로만. */
     expect(screen.queryByText('변경 불가')).toBeNull();
@@ -269,5 +270,14 @@ describe('PlanPane — 기본 생략(omf-all-around#212)', () => {
       },
     });
     expect(screen.getByRole('checkbox', { name: t.fields.defaultSkip })).toBeInTheDocument();
+  });
+
+  /* 확정한 버전이 있으면 기준코드 · 품목을 바꿀 수 없다 — 두 칸을 글자로만 낸다(사용자 지시 2026-11-30). */
+  it('확정한 버전이 있으면 기준코드와 품목을 글자로만 보이고 기준명은 열려 있다', () => {
+    renderPane({ identityLocked: true });
+
+    expect(screen.queryByRole('textbox', { name: '기준코드' })).toBeNull();
+    expect(screen.getByLabelText('품목').tagName).toBe('P');
+    expect(screen.getByLabelText('기준명')).toBeEnabled();
   });
 });

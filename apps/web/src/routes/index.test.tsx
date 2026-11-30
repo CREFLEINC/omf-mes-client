@@ -1656,15 +1656,14 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
  * 그래서 이 describe 가 **여는 쪽을 양쪽에서** 잰다: 메뉴에 있고, 그 메뉴가 가리키는 주소가
  * 실제로 이 화면을 연다.
  */
-describe('appRouter — 설비·설비그룹 마스터의 진입 경로', () => {
-  /* 「설비」 묶음 줄이 이 화면(첫 탭)을 건다 — 탭 이름은 화면 제목과 같다. */
-  it('사이드바의 설비 묶음 줄이 이 화면을 가리키고 첫 탭이 이 화면이다', async () => {
-    const tabs = await hubTabLinks('설비');
+describe('appRouter — 생산라인 관리의 진입 경로', () => {
+  /* 「생산라인 관리」 한 줄이 이 화면을 건다 — 탭 묶음이 아니다(2026-11-30, 옛 「설비」 묶음). 이름은 화면 제목과 같다. */
+  it('사이드바의 생산라인 관리 줄이 이 화면을 가리킨다', () => {
+    sidebarHrefs();
 
-    expect(tabs[0]).toEqual({ name: messages.equipmentMaster.title, href: '/equipment/master' });
     expect(
       within(screen.getByRole('navigation', { name: '주 메뉴' })).getByRole('link', {
-        name: '설비',
+        name: messages.equipmentMaster.title,
       }),
     ).toHaveAttribute('href', '/equipment/master');
   });
@@ -1687,7 +1686,11 @@ describe('appRouter — 설비·설비그룹 마스터의 진입 경로', () => 
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/master', equipmentMasterRoutes());
 
-    expect(await findCurrentHubTab('설비', '설비·설비그룹 마스터')).toBeInTheDocument();
+    /* 탭 막대가 없는 한 화면이다 — 화면 안 보기 탭(생산라인/설비 · 점검 항목)이 선다. */
+    expect(
+      await screen.findByRole('tab', { name: messages.equipmentMaster.views.assets }),
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('navigation', { name: '설비' })).toBeNull();
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 
@@ -1710,14 +1713,17 @@ describe('appRouter — 설비·설비그룹 마스터의 진입 경로', () => 
     expect(
       NAV_ENTRIES.map((entry) => entry.to).filter((href) => href.startsWith('/equipment/')),
     ).toEqual([
-      /* 기준정보 관리 「설비」 — 마스터 → 언제 돌고(캘린더) → 무엇을 보내오는가(수집 채널). */
+      /* 기준정보 관리 「생산라인 관리」. */
       '/equipment/master',
-      '/equipment/work-calendar',
-      '/equipment/collection-channels',
       /* 「툴·금형」 — 캐비티 수(마스터)와 환산 비율(타발수)은 한 계산의 두 입력이다. */
       '/equipment/tool-master',
       '/equipment/shot-conversion',
+      /* 계측기 마스터 — 툴·금형 다음(2026-11-30 감춤 해제). 검교정 이력은 계속 감춘다. */
+      '/equipment/gauge-master',
+      /* 작업 캘린더 설정 — 창고·위치 다음, 교대 관리 앞(2026-11-30 생산라인 관리 탭에서 옮김). */
+      '/equipment/work-calendar',
       /*
+       * 수집 채널 매핑 관리는 메뉴에서 감췄다(사용자 결정 2026-11-30).
        * 「계측기」 묶음과 설비 보전 관리 묶음(고장 → 보전지시 → 실적 · 툴 보전 · 비가동 집계)은 메뉴에서
        * 감췄다(사용자 지시 2026-11-20) — 주소는 남아 라우트 표에서 잰다.
        */
@@ -1732,18 +1738,24 @@ describe('appRouter — 설비·설비그룹 마스터의 진입 경로', () => 
  * 저장되고, 목록의 내용을 정하는 조건도 아니다 — 메뉴 이름이 약속하는 것은 그대로 참이다.
  */
 describe('appRouter — 작업 캘린더 설정의 진입 경로', () => {
-  it('사이드바의 설비 묶음에서 이 화면 탭으로 닿는다', async () => {
-    expect(await hubTabLinks('설비')).toContainEqual({
-      name: '작업 캘린더 설정',
-      href: '/equipment/work-calendar',
-    });
+  /* 기준정보 관리의 한 줄이다 — 공장 · 생산라인의 일정이라 생산라인 관리 탭에서 옮겼다(2026-11-30). */
+  it('사이드바의 작업 캘린더 설정 줄이 이 화면을 가리킨다', () => {
+    sidebarHrefs();
+
+    expect(
+      within(screen.getByRole('navigation', { name: '주 메뉴' })).getByRole('link', {
+        name: '작업 캘린더 설정',
+      }),
+    ).toHaveAttribute('href', '/equipment/work-calendar');
   });
 
-  /* 설비 마스터 바로 뒤 탭이다 — 마스터가 「무엇이 있는가」를 정하고 이것은 「언제 도는가」를 정한다. */
-  it('설비 묶음에서 설비 마스터 바로 뒤 탭이다', async () => {
-    const hrefs = (await hubTabLinks('설비')).map((tab) => tab.href);
+  /* 교대 관리 바로 앞이다 — 둘 다 언제 일하는가를 정한다. */
+  it('기준정보 관리에서 교대 관리 바로 앞에 선다', () => {
+    const hrefs = sidebarHrefs();
 
-    expect(hrefs.indexOf('/equipment/work-calendar')).toBe(hrefs.indexOf('/equipment/master') + 1);
+    expect(hrefs.indexOf('/master-data/shifts')).toBe(
+      hrefs.indexOf('/equipment/work-calendar') + 1,
+    );
   });
 
   it('라우트 표에 주소가 있다', () => {
@@ -1754,7 +1766,10 @@ describe('appRouter — 작업 캘린더 설정의 진입 경로', () => {
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/work-calendar', workCalendarRoutes());
 
-    expect(await findCurrentHubTab('설비', '작업 캘린더 설정')).toBeInTheDocument();
+    /* 탭 묶음 밖 한 화면이라 경로가 선다 — 큰 제목은 세우지 않는다(다른 단독 화면과 같다). */
+    expect(
+      await screen.findByRole('navigation', { name: messages.common.shell.breadcrumb }),
+    ).toHaveTextContent('작업 캘린더 설정');
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 
@@ -1852,21 +1867,9 @@ describe('appRouter — 타발수 환산 파라미터 설정의 진입 경로', 
  * 어기지 않는다. 잇는 일은 온전히 된다.
  */
 describe('appRouter — 수집 채널 매핑 관리의 진입 경로', () => {
-  it('사이드바의 설비 묶음에서 이 화면 탭으로 닿는다', async () => {
-    expect(await hubTabLinks('설비')).toContainEqual({
-      name: '수집 채널 매핑 관리',
-      href: '/equipment/collection-channels',
-    });
-  });
-
-  /* 설비 묶음의 맨 뒤 탭이다 — 설비가 먼저 있어야 채널을 붙일 자리가 생긴다. */
-  it('설비 묶음의 맨 뒤 탭이다', async () => {
-    const hrefs = (await hubTabLinks('설비')).map((tab) => tab.href);
-
-    expect(hrefs.at(-1)).toBe('/equipment/collection-channels');
-    expect(hrefs.indexOf('/equipment/collection-channels')).toBeGreaterThan(
-      hrefs.indexOf('/equipment/work-calendar'),
-    );
+  /* 메뉴에서 감췄다(사용자 결정 2026-11-30) — 설비 자동 수집이 돌기 전에는 연결할 신호가 없다. 주소 · 화면은 남긴다. */
+  it('사이드바에 없다', () => {
+    expect(sidebarHrefs()).not.toContain('/equipment/collection-channels');
   });
 
   it('라우트 표에 주소가 있다', () => {
@@ -1877,8 +1880,9 @@ describe('appRouter — 수집 채널 매핑 관리의 진입 경로', () => {
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/collection-channels', collectionChannelRoutes());
 
-    expect(await findCurrentHubTab('설비', '수집 채널 매핑 관리')).toBeInTheDocument();
-    expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
+    /* 메뉴 밖 화면이라 탭 막대 없이 그린다. */
+    expect(await screen.findByText('EQ-101')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: '설비' })).toBeNull();
   });
 
   /* ⭐ 라우트만 열고 화면이 서지 않는 상태를 잡으려면 조회가 실제로 도는 것까지 봐야 한다. */
@@ -2000,18 +2004,18 @@ describe('appRouter — 계측기 마스터의 진입 경로', () => {
    * 글자만 보면 이름을 바꿔 단 메뉴가 통과한다.
    */
   /**
-   * ⭐ **메뉴에서 감췄다**(사용자 지시 2026-11-20) — 계측기 묶음(마스터 · 검교정 이력)이 사이드바에 없고
-   * 툴·금형 바로 뒤에 창고·위치가 선다. 주소는 남는다(아래).
+   * 계측기 마스터는 **다시 메뉴에 선다**(사용자 지시 2026-11-30) — 툴·금형 바로 뒤, 창고·위치 앞.
+   * 검교정 이력은 계속 감춘다(2026-11-20). 주소는 둘 다 남는다(아래).
    */
-  it('사이드바에 없고 툴·금형 바로 뒤에 창고·위치가 선다', () => {
+  it('사이드바에서 툴·금형 바로 뒤에 계측기 마스터가 서고 검교정 이력은 없다', () => {
     const hrefs = sidebarHrefs();
 
-    /* 짝 양성 — 사이드바는 실제로 그려졌다. */
-    expect(hrefs).toContain('/equipment/tool-master');
-    expect(hrefs).not.toContain('/equipment/gauge-master');
+    expect(hrefs.indexOf('/equipment/gauge-master')).toBe(
+      hrefs.indexOf('/equipment/tool-master') + 1,
+    );
     expect(hrefs).not.toContain('/equipment/gauge-calibration');
     expect(hrefs.indexOf('/master-data/warehouse-location')).toBe(
-      hrefs.indexOf('/equipment/tool-master') + 1,
+      hrefs.indexOf('/equipment/gauge-master') + 1,
     );
   });
 

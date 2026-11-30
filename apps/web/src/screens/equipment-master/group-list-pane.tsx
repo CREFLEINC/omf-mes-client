@@ -20,6 +20,7 @@ import { type CodeOption, defaultGroupFilters, groupTypeLabel, lookupLabel } fro
 import type { GroupTreeRow } from './group-tree';
 import { SelectField } from './select-field';
 import type { GroupFilters, LookupEntry } from './types';
+import { useColumnWidths } from '../../patterns/column-resize';
 
 export interface GroupListPaneProps {
   /** buildGroupRows의 결과 */
@@ -164,18 +165,15 @@ export const useGroupListPane = ({
       header: t.fields.plant,
       render: (row) => lookupLabel(plants, String(row.group.plantId)),
     },
-    {
-      key: 'departmentName',
-      header: t.fields.department,
-      /* 응답이 이름을 함께 내린다 — 따로 풀지 않는다. 비면 비어 있음이 보여야 한다. */
-      render: (row) => row.group.departmentName ?? '—',
-    },
+    /* 담당 부서 열은 뺐다(사용자 지시 2026-11-30) — 상세의 생산라인 정보에서 본다. */
     {
       key: 'isActive',
       header: t.fields.isActive,
       render: (row) => <UsageChip isActive={row.group.isActive} />,
     },
   ];
+  /* 머리칸 오른쪽 끝을 끌어 열 폭을 바꾼다 — 표마다 브라우저에 남는다(사용자 지시 2026-11-30). */
+  const resizable = useColumnWidths('omf-mes:equipment-master:columns:lines', columns);
 
   const emptySlot = hasAnyFilter(appliedFilters) ? (
     <EmptyState
@@ -212,11 +210,15 @@ export const useGroupListPane = ({
     }
 
     return (
-      <div className="equipment-master-table equipment-master-group-table" {...rowPickHandlers}>
+      <div
+        className="equipment-master-table equipment-master-group-table"
+        {...rowPickHandlers}
+        style={resizable.style}
+      >
         <Table
           density="compact"
           caption={<span className="equipment-master-table-caption">{t.panes.groupList}</span>}
-          columns={columns}
+          columns={resizable.columns}
           rows={rows}
           getRowId={(row) => String(row.group.equipmentGroupId)}
           empty={emptySlot}

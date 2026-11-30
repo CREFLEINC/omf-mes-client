@@ -58,8 +58,8 @@ describe('GroupFormPane', () => {
   it('필수 칸에 필수 표시를 붙인다', () => {
     renderPane();
 
-    expect(screen.getByRole('textbox', { name: /그룹코드/ })).toHaveAttribute('aria-required');
-    expect(screen.getByRole('textbox', { name: /그룹명/ })).toHaveAttribute('aria-required');
+    expect(screen.getByRole('textbox', { name: /생산라인 코드/ })).toHaveAttribute('aria-required');
+    expect(screen.getByRole('textbox', { name: /생산라인 이름/ })).toHaveAttribute('aria-required');
     expect(screen.getByRole('combobox', { name: t.fields.groupType })).toHaveAttribute(
       'aria-required',
     );
@@ -91,11 +91,11 @@ describe('GroupFormPane', () => {
   it('코드 잠금 사유가 있으면 코드 칸을 잠그고 그 사유를 보인다', () => {
     renderPane({ codeLockReason: '이미 3건에서 사용 중입니다.' });
 
-    expect(screen.getByRole('textbox', { name: /그룹코드/ })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: /생산라인 코드/ })).toBeDisabled();
     /* 사유 문장 대신 칸 이름 오른쪽 「변경 불가」 라벨 — 문장은 마우스 · 화면 읽기로(사용자 지시 2026-11-24). */
     /* 칸 이름 옆 「변경 불가」 라벨은 두지 않는다(omf-all-around#360) — 사유는 숨긴 설명으로만. */
     expect(screen.queryByText('변경 불가')).toBeNull();
-    expect(screen.getByRole('textbox', { name: /그룹코드/ })).toHaveAccessibleDescription(
+    expect(screen.getByRole('textbox', { name: /생산라인 코드/ })).toHaveAccessibleDescription(
       '이미 3건에서 사용 중입니다.',
     );
   });
@@ -103,7 +103,7 @@ describe('GroupFormPane', () => {
   it('잠금 사유가 없으면 코드 칸이 열려 있다', () => {
     renderPane({ codeLockReason: null });
 
-    expect(screen.getByRole('textbox', { name: /그룹코드/ })).toBeEnabled();
+    expect(screen.getByRole('textbox', { name: /생산라인 코드/ })).toBeEnabled();
   });
 
   /* 계약이 값을 닫았으므로(코드 사전 2026-09-03) 「준비 중」 안내가 남아 있으면 거짓이 된다. */
@@ -160,7 +160,7 @@ describe('GroupFormPane', () => {
     const user = userEvent.setup();
     const { onChange } = renderPane();
 
-    await user.type(screen.getByRole('textbox', { name: /그룹명/ }), '!');
+    await user.type(screen.getByRole('textbox', { name: /생산라인 이름/ }), '!');
 
     expect(onChange).toHaveBeenCalledWith({ groupName: '프레스 구역!' });
   });
@@ -230,7 +230,9 @@ describe('GroupFormPane', () => {
     renderPane();
     expect(screen.getByRole('combobox', { name: t.fields.defaultFgLocation })).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: '기본 WIP 위치' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: t.fields.defaultScrapLocation })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: t.fields.defaultScrapLocation }),
+    ).not.toBeInTheDocument();
   });
 
   /* 001 W-05-12 — 알림 대상 부서. 상위 그룹에서 이어받지 않는다는 사실을 라벨 옆 ⓘ 로 밝힌다. */

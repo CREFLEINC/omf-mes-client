@@ -74,6 +74,18 @@ export const formatPlantDateTime = (value: string | null | undefined): string | 
   return parts === null ? null : `${parts.date} ${parts.time}`;
 };
 
+/**
+ * `26.11.30 21:07`(공장 시각 · 「YY.MM.DD HH:mm」) — 목록 · 이력 표처럼 좁은 칸의 일시(사용자 지시 2026-11-30).
+ * 시각이 있는 값이 아니면 `null`.
+ */
+export const formatPlantShortDateTime = (value: string | null | undefined): string | null => {
+  const parts = toPlantDateTimeParts(value);
+  if (parts === null) return null;
+  const [year = '', month = '', day = ''] = parts.date.split('-');
+
+  return `${year.slice(-2)}.${month}.${day} ${parts.time}`;
+};
+
 /** 공장 달력의 오늘(`YYYY-MM-DD`). 업무일자 기본값은 브라우저가 아니라 공장 날짜여야 한다. */
 export const plantToday = (now: Date = new Date()): string =>
   toPlantDateTimeParts(now.toISOString())?.date ?? now.toISOString().slice(0, 10);

@@ -156,7 +156,8 @@ describe('VersionFormPane — 샘플링 방법 (omf-all-around#103)', () => {
 
     expect(screen.getByRole('combobox', { name: /AQL 검사 수준/ })).toBeEnabled();
     expect(screen.getByLabelText('합격 허용 불량 수')).toBeDisabled();
-    expect(screen.getByLabelText('불합격 판정 불량 수')).toBeDisabled();
+    // 불합격 판정 불량 수는 칸이 없다 — 합격 허용 불량 수 + 1 로 정해진다(사용자 지시 2026-11-30).
+    expect(screen.queryByLabelText('불합격 판정 불량 수')).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/샘플 비율/)).not.toBeInTheDocument();
   });
 
@@ -213,7 +214,8 @@ describe('VersionFormPane — 상태 잠금', () => {
     renderPane({ status: resolveVersionStatus('CONFIRMED') });
 
     expect(screen.getByLabelText('샘플 비율(%)')).toBeDisabled();
-    expect(screen.getByLabelText('적용 시작일')).toBeDisabled();
+    // 적용 시작일 · 종료일은 칸이 없다(사용자 지시 2026-11-30).
+    expect(screen.queryByLabelText('적용 시작일')).toBeNull();
     expect(screen.getByLabelText('AQL')).toBeDisabled();
     expect(
       screen.getByText('확정된 버전은 고칠 수 없습니다. 바꾸려면 「신규 버전 발행」을 누르세요.'),
@@ -224,7 +226,9 @@ describe('VersionFormPane — 상태 잠금', () => {
     renderPane({ status: resolveVersionStatus('OBSOLETE') });
 
     expect(
-      screen.getByText('사용 중지된 버전은 고칠 수 없습니다. 바꾸려면 「신규 버전 발행」을 누르세요.'),
+      screen.getByText(
+        '사용 중지된 버전은 고칠 수 없습니다. 바꾸려면 「신규 버전 발행」을 누르세요.',
+      ),
     ).toBeInTheDocument();
   });
 
@@ -254,10 +258,10 @@ describe('VersionFormPane — 편집', () => {
 
   it('필드 오류를 그 칸 옆에 낸다', () => {
     renderPane({
-      fieldErrors: { rejectionNumber: '불합격 판정 불량 수는 0보다 큰 숫자여야 합니다.' },
+      fieldErrors: { acceptanceNumber: '합격 허용 불량 수는 0 이상의 숫자여야 합니다.' },
     });
 
-    expect(screen.getByText('불합격 판정 불량 수는 0보다 큰 숫자여야 합니다.')).toBeInTheDocument();
+    expect(screen.getByText('합격 허용 불량 수는 0 이상의 숫자여야 합니다.')).toBeInTheDocument();
   });
 
   it('고친 것이 없으면 저장과 취소가 모두 비활성이다', () => {

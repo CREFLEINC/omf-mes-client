@@ -170,14 +170,17 @@ export interface EquipmentListResponse {
   page: PageMeta;
 }
 
+/** 설비 목록 한 번에 받는 수. */
+const EQUIPMENT_LIST_PAGE_SIZE = 200;
+
 export const equipmentKeys = {
   all: ['equipments'] as const,
   /**
    * ⛔ **유형 조건도 열쇠에 든다.** 조건이 «조회 뒤에» 도착하는데(코드값 그룹을 따로 받는다)
    * 열쇠가 그것을 모르면 조건 없이 한 번 나간 결과가 그대로 굳는다 — 계측기가 섞인 채로.
    */
-  list: (equipmentGroupId: number, filters: EquipmentFilters, typeCodes: readonly string[]) =>
-    ['equipments', 'list', equipmentGroupId, filters, [...typeCodes]] as const,
+  list: (plantId: string, filters: EquipmentFilters, typeCodes: readonly string[]) =>
+    ['equipments', 'list', plantId, filters, [...typeCodes]] as const,
   detail: (equipmentId: number) => ['equipments', 'detail', equipmentId] as const,
 };
 
@@ -240,34 +243,36 @@ const typeCodeQuery = (
 };
 
 export const useEquipmentList = (
-  equipmentGroupId: number | null,
+  /** 위 줄 사업부의 공장. 빈 값이면 공장으로 거르지 않는다 */
+  plantId: string,
   filters: EquipmentFilters,
   /** 설비 계열 그룹의 값 전부 */
   equipmentTypeCodes: readonly string[],
   /** 그 목록을 실제로 «받았는가». 받지 못한 것과 비어 있는 것은 다르다 */
   typeCodesLoaded: boolean,
+  /** 설비 탭을 보고 있고 공장이 정해졌는가 */
+  enabled: boolean,
 ): UseQueryResult<EquipmentListResponse> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: equipmentKeys.list(equipmentGroupId ?? 0, filters, equipmentTypeCodes),
+    queryKey: equipmentKeys.list(plantId, filters, equipmentTypeCodes),
     /*
      * ⛔ **코드 목록을 받기 «전»에는 조회하지 않는다.** 먼저 조건 없이 나가면 계측기가 섞인
      * 목록이 잠깐 서고, 그것을 본 사용자는 이 화면을 「전체 설비 목록」으로 읽는다.
      * ⭐ **못 받은 것과 비어 있는 것은 다르다** — 비어 있으면(`[]`) 조건 없이 조회하고
      * 그 사실은 선택칸이 말한다(G-2).
      */
-    enabled: equipmentGroupId !== null && typeCodesLoaded,
-    queryFn: () => {
-      if (equipmentGroupId === null) {
-        throw new Error('설비 그룹을 고르기 전에는 설비를 조회하지 않습니다.');
-      }
-
-      return runRequest(() =>
+    enabled: enabled && typeCodesLoaded,
+    queryFn: () =>
+      runRequest(() =>
         client.GET('/mdm/equipments', {
           params: {
             query: {
-              productionLineId: equipmentGroupId,
+              ...plantIdQuery(plantId),
+              ...(filters.productionLineId === ''
+                ? {}
+                : { productionLineId: Number(filters.productionLineId) }),
               ...(filters.q === '' ? {} : { q: filters.q }),
               /*
                * ⭐ **첫 조회부터 계열 전체를 건다**(통지 `client#415`). 고르지 않았으면 설비
@@ -286,11 +291,13 @@ export const useEquipmentList = (
                */
               ...(filters.includeDisposed ? {} : { statusCode: IN_SERVICE_STATUS_CODE }),
               includeInactive: filters.includeInactive,
+              /* 공장 전체를 한 번에 본다 — 서버 기본 쪽수로는 금방 잘린다. 넘치면 잘림 안내가 표시된다. */
+              page: 1,
+              size: EQUIPMENT_LIST_PAGE_SIZE,
             },
           },
         }),
-      );
-    },
+      ),
   });
 };
 

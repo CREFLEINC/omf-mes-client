@@ -1,5 +1,4 @@
 import {
-  AlertBanner,
   Button,
   Checkbox,
   Chip,
@@ -56,12 +55,7 @@ import {
 import { CODE_GROUPS, useCodeValueOptions } from './code-values';
 import { useItemTypeOptions } from './item-queries';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
-import {
-  useProcessOptions,
-  useRoutingOperationOptions,
-  useUomCodes,
-  type LookupResult,
-} from './lookups';
+import { useRoutingOperationOptions, useUomCodes, type LookupResult } from './lookups';
 import { codeValueName, lookupLabel, selectableOptions } from './options';
 import { PageNav } from './page-nav';
 import { PAGE_SIZES } from '../../patterns/page-nav';
@@ -77,9 +71,12 @@ type Item = components['schemas']['Item'];
 const t = messages.itemExtendedAttrs;
 const tb = t.bomTab;
 
-/** 모품목 목록의 유형 — BOM 이 있는 제품 · 반제품만(원자재 · 상품 · 부자재는 BOM 이 없다). 처음은 제품. */
+/**
+ * 모품목 목록의 유형 — BOM 이 있는 제품 · 반제품만(원자재 · 상품 · 부자재는 BOM 이 없다).
+ * 처음은 「전체」(빈 값) — 제품과 반제품을 함께 본다(사용자 지시 2026-11-30).
+ */
 const PARENT_TYPES = ['FINISHED', 'SEMI_FINISHED'] as const;
-const DEFAULT_PARENT_TYPE = 'FINISHED';
+const DEFAULT_PARENT_TYPE = '';
 
 /** 주소의 조건 — 「BOM 조회 (ERP)」와 같은 키다. 새로고침·뒤로가기·공유가 같은 결과를 낸다. */
 interface Filters {
@@ -173,7 +170,10 @@ const FilterBar = ({ applied, typeName, onSearch }: FilterBarProps) => {
         <Select
           id={typeId}
           value={applied.type}
-          options={PARENT_TYPES.map((code) => ({ value: code, label: typeName(code) }))}
+          options={[
+            { value: '', label: t.filters.itemTypeAll },
+            ...PARENT_TYPES.map((code) => ({ value: code, label: typeName(code) })),
+          ]}
           onChange={(value) => {
             onSearch({ ...applied, q: q.trim(), type: value });
           }}
@@ -287,38 +287,23 @@ const ParentFacts = ({ item, bom, typeName, statusName, uomName }: ParentFactsPr
  * 공정 칸 — 「등록 공정 · 실사용 공정」. 등록 공정은 **그 줄의 윗 BOM 모품목**의 공정 흐름에서 찾는다 —
  * 하이라키 아래 단계는 모품목이 다르다. 같은 품목의 흐름은 한 번만 받는다(조회 키가 같다).
  */
+/** 투입 공정 한 칸 — 등록 공정 · 실사용 공정을 하나로 합쳐 투입 공정(라우팅 공정)만 보인다(사용자 지시 2026-11-30). */
 const ProcessCell = ({
   component,
   parentItemId,
-  processes,
 }: {
   component: BomComponent;
   parentItemId: number;
-  processes: LookupResult;
 }) => {
   const operations = useRoutingOperationOptions(parentItemId, true);
-  /* 둘 다 비었으면 「— · —」 대신 한 번만 — 확장 열을 아직 달지 않은 줄이 대부분이다. */
-  if (
-    (component.routingOperationId ?? null) === null &&
-    (component.actualUseProcessId ?? null) === null
-  ) {
-    return t.values.empty;
-  }
+  if ((component.routingOperationId ?? null) === null) return t.values.empty;
   return (
     <OneLine
-      text={t.component.values.process(
-        lookupLabel(
-          operations.entries,
-          component.routingOperationId,
-          operations.isLoading,
-          operations.isError,
-        ),
-        lookupLabel(
-          processes.entries,
-          component.actualUseProcessId,
-          processes.isLoading,
-          processes.isError,
-        ),
+      text={lookupLabel(
+        operations.entries,
+        component.routingOperationId,
+        operations.isLoading,
+        operations.isError,
       )}
     />
   );
@@ -345,7 +330,6 @@ interface BomTreeTableProps {
   /** 위 줄 사업부의 공장 — 자품목의 BOM 도 이 공장 것으로 편다. */
   plantId: string;
   uoms: LookupResult;
-  processes: LookupResult;
   onEdit: (row: EditingRow) => void;
 }
 
@@ -356,7 +340,7 @@ interface BomTreeTableProps {
  * ERP 원본 열(소요량 · 손실률 · 필수) 뒤에 **MES 확장 열**(공정 · 확장 표시)을 두고, 줄마다 확장 열 편집 단추를 둔다 —
  * 원본 열은 값 표기만이다(계약에 구성품 추가 · 삭제 · 원본 열 쓰기가 없다).
  */
-const BomTreeTable = ({ bom, plantId, uoms, processes, onEdit }: BomTreeTableProps) => {
+const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const source = useMemo(() => itemBomTree(plantId), [plantId]);
   const rows = useBomTree({ itemId: bom.parentItemId, bomId: bom.bomId }, collapsed, source);
@@ -388,6 +372,33 @@ const BomTreeTable = ({ bom, plantId, uoms, processes, onEdit }: BomTreeTablePro
   };
 
   const columns: Column<BomTreeRow>[] = [
+    /* 편집 단추가 첫 열이다(사용자 지시 2026-11-30) — 줄을 훑다 바로 고칠 수 있게. */
+    {
+      key: 'edit',
+      header: t.component.fields.edit,
+      width: '56px',
+      render: (row) => {
+        const { component, parentItemId } = row;
+        if (component === null || parentItemId === null) return null;
+        return (
+          <IconButton
+            icon="edit"
+            size="sm"
+            aria-label={t.component.actions.editRow(rowLabel(row))}
+            onClick={() => {
+              onEdit({
+                bomId: component.bomId,
+                bomComponentId: component.bomComponentId,
+                parentItemId,
+                rowName: rowLabel(row),
+                itemCode: itemOf(row.itemId).code,
+                itemName: itemOf(row.itemId).name,
+              });
+            }}
+          />
+        );
+      },
+    },
     /*
      * 폭을 주지 않는 유일한 열 — 들여 쓴 품목코드가 남는 폭을 다 쓴다. 품목명은 옆 칸에 따로 둔다(사용자 지시 2026-11-24 ·
      * ERP BOM 과 같은 모양) — 이 칸은 펼침 단추 이름에 쓰려고 이름도 넘기고, 보이는 이름은 app.css `.bom-tree-split` 이 감춘다.
@@ -460,11 +471,7 @@ const BomTreeTable = ({ bom, plantId, uoms, processes, onEdit }: BomTreeTablePro
         row.component === null || row.parentItemId === null ? (
           t.values.empty
         ) : (
-          <ProcessCell
-            component={row.component}
-            parentItemId={row.parentItemId}
-            processes={processes}
-          />
+          <ProcessCell component={row.component} parentItemId={row.parentItemId} />
         ),
     },
     {
@@ -479,32 +486,6 @@ const BomTreeTable = ({ bom, plantId, uoms, processes, onEdit }: BomTreeTablePro
             {label}
           </Chip>
         ));
-      },
-    },
-    {
-      key: 'edit',
-      header: t.component.fields.edit,
-      width: '56px',
-      render: (row) => {
-        const { component, parentItemId } = row;
-        if (component === null || parentItemId === null) return null;
-        return (
-          <IconButton
-            icon="edit"
-            size="sm"
-            aria-label={t.component.actions.editRow(rowLabel(row))}
-            onClick={() => {
-              onEdit({
-                bomId: component.bomId,
-                bomComponentId: component.bomComponentId,
-                parentItemId,
-                rowName: rowLabel(row),
-                itemCode: itemOf(row.itemId).code,
-                itemName: itemOf(row.itemId).name,
-              });
-            }}
-          />
-        );
       },
     },
   ];
@@ -552,7 +533,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
   const itemTypes = useItemTypeOptions();
   const statuses = useCodeValueOptions(CODE_GROUPS.masterVersionStatus, { includeInactive: true });
   const uoms = useUomCodes(true);
-  const processes = useProcessOptions(true);
   const uomName = (uomId: number): string =>
     lookupLabel(uoms.entries, uomId, uoms.isLoading, uoms.isError);
 
@@ -620,24 +600,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
     },
   });
 
-  const optionsNotice = (lookups: LookupResult[]): ReactNode => {
-    if (lookups.some((lookup) => lookup.isError)) {
-      return (
-        <div className="banner-slot">
-          <AlertBanner variant="warning">{t.optionsLoadFailed}</AlertBanner>
-        </div>
-      );
-    }
-    if (lookups.some((lookup) => lookup.truncated)) {
-      return (
-        <div className="banner-slot">
-          <AlertBanner variant="warning">{t.optionsTruncated}</AlertBanner>
-        </div>
-      );
-    }
-    return null;
-  };
-
   if (list.isError) {
     return <LoadErrorBanner error={list.error} onRetry={() => void list.refetch()} />;
   }
@@ -655,7 +617,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
 
   return (
     <>
-      {optionsNotice([processes])}
       {/* BOM 이 여럿이면 고르고, 고른 BOM 이 기본이 아니면 기본으로 지정한다. 하나뿐인 기본 BOM 이면 줄 자체가 없다. */}
       {(boms.length > 1 || !bom.isDefault) && (
         <div className="filter-bar item-bom-choice">
@@ -703,7 +664,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
         bom={bom}
         plantId={plantId}
         uoms={uoms}
-        processes={processes}
         onEdit={(row) => {
           componentWrite.reset();
           setEditing(row);
@@ -722,9 +682,19 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
           }
           values={formState?.values ?? null}
           onChange={(patch) => {
-            setFormState((prev) =>
-              prev === null ? prev : { ...prev, values: { ...prev.values, ...patch } },
-            );
+            /*
+             * 등록 공정 · 실사용 공정을 「투입 공정」 하나로 합쳤다(사용자 지시 2026-11-30) — 투입 공정을 고르면 실사용 공정은
+             * 늘 그 줄의 공정으로 맞춘다. 비우면 함께 비운다. 계약은 두 칸을 그대로 받는다.
+             */
+            setFormState((prev) => {
+              if (prev === null) return prev;
+              const next = { ...prev.values, ...patch };
+              if (patch.routingOperationId !== undefined) {
+                next.actualUseProcessId =
+                  operations.processByOperation.get(patch.routingOperationId) ?? '';
+              }
+              return { ...prev, values: next };
+            });
             for (const field of Object.keys(patch)) componentWrite.clearFieldError(field);
           }}
           routingOperationOptions={(selected) => selectableOptions(operations, selected)}
@@ -734,7 +704,6 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
               ? undefined
               : t.component.actionReasons.routingOperationEmpty
           }
-          processOptions={(selected) => selectableOptions(processes, selected)}
           fieldErrors={componentWrite.fieldErrors}
           banner={<SaveErrorBanner error={componentWrite.error} />}
           isDirty={
@@ -794,7 +763,7 @@ export const ItemBomScreen = () => {
   const plant = useMasterDataPlant();
   const parents = useParentItems(
     {
-      itemTypeCode: filters.type,
+      itemTypeCode: filters.type === '' ? PARENT_TYPES : [filters.type],
       ...(filters.hasBom ? { hasBom: true } : {}),
       ...(filters.q === '' ? {} : { q: filters.q }),
       ...(page > 1 ? { page } : {}),
@@ -831,8 +800,9 @@ export const ItemBomScreen = () => {
     {
       key: 'itemTypeCode',
       header: t.origin.fields.itemType,
-      width: '80px',
-      render: (row) => typeName(row.itemTypeCode),
+      /* 머리 「품목유형」과 「반제품」이 잘리지 않는 폭(사용자 지시 2026-11-30). */
+      width: '104px',
+      render: (row) => <OneLine text={typeName(row.itemTypeCode)} />,
     },
   ];
 
@@ -852,7 +822,8 @@ export const ItemBomScreen = () => {
       <>
         <BoardTable
           label={tb.panes.parents}
-          widthKey="omf-mes:item-boms:columns:parents"
+          /* 열쇠를 바꿔 예전에 좁혀 둔 폭(품목유형 40px — 「제…」로 잘림)을 버리고 새 기본 폭으로 시작한다(사용자 지시 2026-11-30). */
+          widthKey="omf-mes:item-boms:columns:parents:v2"
           minWidth="26rem"
           columns={parentColumns}
           rows={parentRows}

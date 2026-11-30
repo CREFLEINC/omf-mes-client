@@ -1,13 +1,9 @@
 import { Button, Dialog, Icon, useToast } from '@crefle/web-ui';
 import type { InspectionConfirmBlockerCode } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import {
-  JudgmentConfirmDialog,
-  type JudgmentConfirmDirection,
-} from '../../patterns/judgment-confirm-dialog';
 import { useSession } from '../../patterns/session';
 import { toApiError } from '../../patterns/request';
 import {
@@ -25,13 +21,6 @@ import { judgmentText } from './result-list';
 
 const t = messages.iqcInboundLot.confirm;
 const tc = messages.iqcInboundLot.cancel;
-
-/** 판정 → 확인 창의 색 · LOT 상태 글(PQC · OQC 와 같은 갈래). 모르는 코드는 방향을 말하지 않는다. */
-const DIRECTION_OF: Record<string, JudgmentConfirmDirection> = {
-  ACCEPTED: 'release',
-  REJECTED: 'hold',
-  HELD: 'pending',
-};
 
 /** 확정 · 확정 취소 권한 — 화면이 아닌 동작 권한(D-11 · D-20, W-03-14 선례). */
 export const CONFIRM_PERMISSION = 'W-01-15';
@@ -82,35 +71,65 @@ export const ConfirmPermissionNote = () =>
 /**
  * 판정 확정 · 확정 취소 단추와 창(screens/W-01-01.md · US4 · US5, C4). `session.permissions` 에 W-01-15 가 있을 때만 단추를 그린다.
  * 확정 전이면 [판정 확정](잠김 까닭은 단추 설명), 확정 뒤면 [확정 취소].
+ *
+ * ⭐ [판정 확정]은 확인 창 없이 바로 확정한다(사용자 지시 2026-11-30 「판정 확정 후 확인 팝업 제거해」) — 결과 입력 창의
+ *    [판정 확정]도 같다. 잘못 확정했으면 [확정 취소]로 되돌린다. 확정 취소는 종전처럼 확인 창을 거친다.
  */
 export const ConfirmActions = ({
   inspection,
   confirmed,
   onConfirmed,
+  askSignal = 0,
+  onAskSettled,
 }: {
   inspection: InboundInspection;
   confirmed: boolean;
   /** 판정 확정이 성공한 뒤(확정 취소 뒤에는 부르지 않는다). */
   onConfirmed?: () => void;
+  /**
+   * 바뀔 때마다 판정을 확정한다 — 결과 입력 창의 [판정 확정]이 결과를 저장한 뒤 올린다(사용자 지시 2026-11-30).
+   * 처음 값(0)은 건드리지 않는다. 잠겨 있으면(결과 없음 등) 확정하지 않고 곧바로 `onAskSettled` 를 부른다.
+   */
+  askSignal?: number;
+  /** 그렇게 시작한 확정이 끝났을 때(확정됨 · 실패 알림을 닫음) — 화면이 LOT 스캔 칸으로 커서를 옮긴다. */
+  onAskSettled?: () => void;
 }) => {
   const canConfirm = useCanConfirm();
   const { client } = useApiClient();
   const toast = useToast();
   const refresh = useInboundRefresh();
   const lockId = useId();
-  const [asking, setAsking] = useState<'confirm' | 'cancel' | null>(null);
+  const [asking, setAsking] = useState<'cancel' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; reload: boolean } | null>(null);
   const [blockers, setBlockers] = useState<ConfirmBlocker[] | null>(null);
+  /* 결과 입력 창이 시작한 확정인가 — 끝나면 한 번 알린다. */
+  const fromSignal = useRef(false);
+  /* 신호로 부를 확정 — 아래에서 만든 `confirm`(그때의 판 번호)을 가리킨다. */
+  const confirmRef = useRef<() => Promise<void>>(() => Promise.resolve());
+  const lastSignal = useRef(askSignal);
+  const settle = (): void => {
+    if (!fromSignal.current) return;
+    fromSignal.current = false;
+    onAskSettled?.();
+  };
+  useEffect(() => {
+    if (askSignal === lastSignal.current) return;
+    lastSignal.current = askSignal;
+    if (!canConfirm || confirmed || confirmLockOf(inspection) !== null) {
+      onAskSettled?.();
+      return;
+    }
+    fromSignal.current = true;
+    void confirmRef.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 신호가 바뀔 때만 확정한다(그때의 의뢰 상태로 판단).
+  }, [askSignal]);
 
   if (!canConfirm) return null;
 
   const versionNo = inspection.versionNo ?? 0;
-  const results = inspection.results ?? [];
   const preview = inspection.previewJudgmentCode ?? null;
   const lock = confirmLockOf(inspection);
-  const count = (code: string) =>
-    results.filter((result) => result.overallJudgmentCode === code).length;
 
   const failure = (cause: unknown, fallback: string): { text: string; reload: boolean } => {
     const apiError = toApiError(cause);
@@ -133,13 +152,14 @@ export const ConfirmActions = ({
   };
 
   const confirm = async (): Promise<void> => {
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
       const done = await confirmInspection(client, inspection.inspectionRequestId, versionNo);
 
-      setAsking(null);
       onConfirmed?.();
+      settle();
       toast.show({
         variant: 'success',
         description:
@@ -148,13 +168,14 @@ export const ConfirmActions = ({
             : t.done(judgmentText(done.overallJudgmentCode ?? preview)),
       });
     } catch (cause) {
-      setAsking(null);
       setError(failure(cause, t.failed));
     } finally {
       setBusy(false);
       await refresh();
     }
   };
+
+  confirmRef.current = confirm;
 
   const cancel = async (reason: string): Promise<void> => {
     setBusy(true);
@@ -195,10 +216,11 @@ export const ConfirmActions = ({
         <>
           <Button
             size="md"
+            loading={busy}
             disabled={lock !== null}
             aria-describedby={lock === null ? undefined : lockId}
             title={lock ?? undefined}
-            onClick={() => setAsking('confirm')}
+            onClick={() => void confirm()}
           >
             {t.open}
           </Button>
@@ -215,11 +237,15 @@ export const ConfirmActions = ({
           open
           size="sm"
           title={t.errorTitle}
-          onClose={() => setError(null)}
+          onClose={() => {
+            setError(null);
+            settle();
+          }}
           footer={
             <Button
               onClick={() => {
                 setError(null);
+                settle();
                 void refresh();
               }}
             >
@@ -235,25 +261,6 @@ export const ConfirmActions = ({
             </p>
           </div>
         </Dialog>
-      )}
-
-      {asking === 'confirm' && (
-        /* 확인 창 모양은 PQC · OQC 와 같다 — 안내 글만 IQC 것([확정 취소]로 되돌릴 수 있음). */
-        <JudgmentConfirmDialog
-          inspectionRequestNo={inspection.inspectionRequestNo}
-          judgmentLabel={judgmentText(preview)}
-          direction={(preview === null ? undefined : DIRECTION_OF[preview]) ?? 'unknown'}
-          quantities={{
-            accepted: String(count('ACCEPTED')),
-            rejected: String(count('REJECTED')),
-            held: String(count('HELD')),
-          }}
-          note={t.note}
-          className="iqc-judgment-confirm"
-          isSaving={busy}
-          onClose={() => setAsking(null)}
-          onConfirm={() => void confirm()}
-        />
       )}
 
       {asking === 'cancel' && (

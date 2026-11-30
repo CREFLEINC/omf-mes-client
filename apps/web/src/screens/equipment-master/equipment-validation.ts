@@ -26,13 +26,19 @@ export const EQUIPMENT_FORM_FIELDS: readonly string[] = [
  * 편집하지 않고 상세에서 받은 값을 그대로 되돌려 보낸다 — 화면이 바꾸지 않는 값의 짝을
  * 화면이 판정하면, 계측기 마스터가 정한 상태를 이 화면이 거절하게 된다.
  */
-export const validateEquipment = (values: EquipmentFormValues): Record<string, string> => {
+export const validateEquipment = (
+  values: EquipmentFormValues,
+  mode: 'create' | 'edit' = 'edit',
+): Record<string, string> => {
   const errors: Record<string, string> = {};
 
-  if (values.equipmentCode === '') {
-    errors.equipmentCode = t.required;
-  } else if (values.equipmentCode.trim() === '') {
-    errors.equipmentCode = t.codeBlank;
+  /* 등록에서 코드를 비우면 서버가 번호를 매긴다(서버 #1178) — 수정에서는 지금처럼 필수다. */
+  if (mode === 'edit') {
+    if (values.equipmentCode === '') {
+      errors.equipmentCode = t.required;
+    } else if (values.equipmentCode.trim() === '') {
+      errors.equipmentCode = t.codeBlank;
+    }
   }
 
   if (values.equipmentName.trim() === '') {

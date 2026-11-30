@@ -183,7 +183,9 @@ describe('ErpPurchaseOrderScreen', () => {
     expect(screen.getByText(t.empty.notSelectedTitle)).toBeInTheDocument();
     /* 번호가 아니라 이름으로 — 공급사·상태 표시명. */
     const listPane = screen.getByRole('region', { name: t.panes.list });
-    expect(await within(listPane).findByText('SYN-SUP · 합성 공급사')).toBeInTheDocument();
+    /* 공급사 코드와 이름은 열을 나눠 보인다(C-10). */
+    expect(await within(listPane).findByText('SYN-SUP')).toBeInTheDocument();
+    expect(within(listPane).getByText('합성 공급사')).toBeInTheDocument();
     expect(await within(listPane).findByText('합성 등록')).toBeInTheDocument();
     /* ERP 발주번호는 P/O 번호와 겹쳐 보이지 않는다. */
     expect(within(listPane).queryByText('SYN-EPO-901')).not.toBeInTheDocument();

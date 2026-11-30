@@ -182,13 +182,13 @@ const renderScreen = (search = '') => {
 };
 
 describe('ItemBomScreen — 모품목 목록', () => {
-  it('처음은 제품 · BOM 있는 품목만으로 부르고, 고르기 전에는 BOM 을 부르지 않는다', async () => {
+  it('처음은 전체(제품 · 반제품) · BOM 있는 품목만으로 부르고, 고르기 전에는 BOM 을 부르지 않는다', async () => {
     const { requests } = renderScreen();
 
     expect(await screen.findByRole('button', { name: 'SYN-ITEM-01 선택' })).toBeInTheDocument();
 
     const list = requests.find((request) => request.url.pathname === ITEMS_PATH)!;
-    expect(list.url.searchParams.get('itemTypeCode')).toBe('FINISHED');
+    expect(list.url.searchParams.getAll('itemTypeCode').join(',')).toBe('FINISHED,SEMI_FINISHED');
     expect(list.url.searchParams.get('hasBom')).toBe('true');
     expect(list.url.searchParams.get('includeInactive')).toBe('true');
     expect(requests.some((request) => request.url.pathname === BOMS_PATH)).toBe(false);
@@ -246,21 +246,24 @@ describe('ItemBomScreen — 하이라키', () => {
     await waitFor(() => {
       expect(within(table).getByText('SYN-ITEM-02')).toBeInTheDocument();
     });
-    /* 품목코드 · 품목명은 두 칸 — 하이라키 칸에 코드, 옆 칸에 이름(사용자 지시 2026-11-24 · ERP BOM 과 같은 모양). */
+    /*
+     * 편집이 첫 칸(사용자 지시 2026-11-30), 그 뒤 품목코드 · 품목명 두 칸 — 하이라키 칸에 코드, 옆 칸에 이름
+     * (사용자 지시 2026-11-24 · ERP BOM 과 같은 모양).
+     */
     expect(
       within(table)
         .getAllByRole('columnheader')
-        .slice(0, 2)
+        .slice(0, 3)
         .map((header) => header.textContent?.replace(/drag_indicator$/, '')),
-    ).toEqual(['품목코드', '품목명']);
+    ).toEqual(['편집', '품목코드', '품목명']);
     const itemRow = within(table).getByText('SYN-ITEM-02').closest('tr');
-    expect(itemRow?.querySelectorAll('td')[1]?.textContent).toBe('합성 품목 B');
+    expect(itemRow?.querySelectorAll('td')[2]?.textContent).toBe('합성 품목 B');
     /* 손실률은 「BOM 조회 (ERP)」와 같이 퍼센트로. */
     expect(within(table).getByText('5%')).toBeInTheDocument();
     /* 확장 표시는 켜진 것만 칩으로. */
     expect(within(table).getAllByText('LOT 추적').length).toBeGreaterThan(0);
     /* 뿌리 줄에는 편집 단추가 없고, 구성품 줄마다 하나씩이다. */
-    expect(within(table).getAllByRole('button', { name: /확장 열 수정$/ })).toHaveLength(3);
+    expect(within(table).getAllByRole('button', { name: /투입 설정$/ })).toHaveLength(3);
   });
 
   it('BOM 이 여럿이면 고르는 칸을 두고, 기본이 아닌 BOM 에 기본 지정을 둔다', async () => {
@@ -301,7 +304,7 @@ describe('ItemBomScreen — 쓰기', () => {
 
     await screen.findByRole('table', { name: '구성품' });
     await user.click(
-      await screen.findByRole('button', { name: '1. SYN-ITEM-02 · 합성 품목 B 확장 열 수정' }),
+      await screen.findByRole('button', { name: '1. SYN-ITEM-02 · 합성 품목 B 투입 설정' }),
     );
     const dialog = await screen.findByRole('dialog');
     await user.click(await within(dialog).findByRole('switch', { name: 'LOT 추적 강제' }));
