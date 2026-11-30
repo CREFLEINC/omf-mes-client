@@ -196,8 +196,12 @@ describe('AppLayout', () => {
     expect(links.indexOf('/equipment/master')).toBe(links.indexOf('/master-data/routing') + 1);
     /* 설비 → 툴·금형 → 창고·위치 묶음이 차례로 선다. */
     expect(links.indexOf('/equipment/tool-master')).toBe(links.indexOf('/equipment/master') + 1);
-    expect(links.indexOf('/master-data/warehouse-location')).toBe(
+    /* 계측기 마스터는 툴·금형 다음, 창고·위치 앞이다(2026-11-30 감춤 해제 — 검사 도구가 여기서 온다). */
+    expect(links.indexOf('/equipment/gauge-master')).toBe(
       links.indexOf('/equipment/tool-master') + 1,
+    );
+    expect(links.indexOf('/master-data/warehouse-location')).toBe(
+      links.indexOf('/equipment/gauge-master') + 1,
     );
     /* 작업 캘린더 설정은 창고·위치 다음, 교대 관리(W-06-26 · #318) 앞이다(2026-11-30 생산라인 관리 탭에서 옮김). */
     expect(links.indexOf('/equipment/work-calendar')).toBe(
@@ -208,7 +212,7 @@ describe('AppLayout', () => {
     );
     /* 감춘 것 — 사이드바에 없다. 수집 채널 매핑 관리는 2026-11-30 에 감췄다. */
     expect(links).not.toContain('/equipment/collection-channels');
-    expect(links).not.toContain('/equipment/gauge-master');
+    expect(links).not.toContain('/equipment/gauge-calibration');
     expect(links).not.toContain('/master-data/master-change');
   });
 
@@ -991,6 +995,7 @@ describe('AppLayout', () => {
       '/master-data/routing',
       '/equipment/master' /* ← 생산라인 관리 */,
       '/equipment/tool-master' /* ← 툴·금형 */,
+      '/equipment/gauge-master' /* ← 계측기 마스터(2026-11-30 감춤 해제) */,
       '/master-data/warehouse-location' /* ← 창고·위치 */,
       '/equipment/work-calendar' /* ← 작업 캘린더 설정 */,
       '/master-data/shifts' /* ← 교대 관리(#318) */,
@@ -1436,11 +1441,11 @@ describe('AppLayout — 묶음 접기', () => {
     renderLayout('본문 내용', { expandGroups: false });
 
     /*
-     * 「기준정보 관리」는 사이드바 줄 7개에 **화면 11개**다(교대 관리 #318 포함)(계측기 · 공급사·품목 기본 정보 · 마스터 변경관리 ·
-     * 수집 채널 매핑 관리는 메뉴에서 감췄다) — 손잡이는 「화면」을 세므로 탭 묶음은 탭 수만큼 센다(공정 경로 관리 두 탭 · #231 포함).
+     * 「기준정보 관리」는 사이드바 줄 8개에 **화면 12개**다(교대 관리 #318 · 계측기 마스터 포함)(계측기 검교정 이력 · 공급사·품목 기본 정보 ·
+     * 마스터 변경관리 · 수집 채널 매핑 관리는 메뉴에서 감췄다) — 손잡이는 「화면」을 세므로 탭 묶음은 탭 수만큼 센다(공정 경로 관리 두 탭 · #231 포함).
      * `nav-tree.ts` 가 정본이다.
      */
-    expect(groupToggle('기준정보 관리')).toHaveAccessibleName('기준정보 관리 (화면 11개)');
+    expect(groupToggle('기준정보 관리')).toHaveAccessibleName('기준정보 관리 (화면 12개)');
   });
 
   /*

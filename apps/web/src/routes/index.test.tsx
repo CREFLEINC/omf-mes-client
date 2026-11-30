@@ -1718,6 +1718,8 @@ describe('appRouter — 생산라인 관리의 진입 경로', () => {
       /* 「툴·금형」 — 캐비티 수(마스터)와 환산 비율(타발수)은 한 계산의 두 입력이다. */
       '/equipment/tool-master',
       '/equipment/shot-conversion',
+      /* 계측기 마스터 — 툴·금형 다음(2026-11-30 감춤 해제). 검교정 이력은 계속 감춘다. */
+      '/equipment/gauge-master',
       /* 작업 캘린더 설정 — 창고·위치 다음, 교대 관리 앞(2026-11-30 생산라인 관리 탭에서 옮김). */
       '/equipment/work-calendar',
       /*
@@ -2002,18 +2004,18 @@ describe('appRouter — 계측기 마스터의 진입 경로', () => {
    * 글자만 보면 이름을 바꿔 단 메뉴가 통과한다.
    */
   /**
-   * ⭐ **메뉴에서 감췄다**(사용자 지시 2026-11-20) — 계측기 묶음(마스터 · 검교정 이력)이 사이드바에 없고
-   * 툴·금형 바로 뒤에 창고·위치가 선다. 주소는 남는다(아래).
+   * 계측기 마스터는 **다시 메뉴에 선다**(사용자 지시 2026-11-30) — 툴·금형 바로 뒤, 창고·위치 앞.
+   * 검교정 이력은 계속 감춘다(2026-11-20). 주소는 둘 다 남는다(아래).
    */
-  it('사이드바에 없고 툴·금형 바로 뒤에 창고·위치가 선다', () => {
+  it('사이드바에서 툴·금형 바로 뒤에 계측기 마스터가 서고 검교정 이력은 없다', () => {
     const hrefs = sidebarHrefs();
 
-    /* 짝 양성 — 사이드바는 실제로 그려졌다. */
-    expect(hrefs).toContain('/equipment/tool-master');
-    expect(hrefs).not.toContain('/equipment/gauge-master');
+    expect(hrefs.indexOf('/equipment/gauge-master')).toBe(
+      hrefs.indexOf('/equipment/tool-master') + 1,
+    );
     expect(hrefs).not.toContain('/equipment/gauge-calibration');
     expect(hrefs.indexOf('/master-data/warehouse-location')).toBe(
-      hrefs.indexOf('/equipment/tool-master') + 1,
+      hrefs.indexOf('/equipment/gauge-master') + 1,
     );
   });
 

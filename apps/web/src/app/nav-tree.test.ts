@@ -260,6 +260,7 @@ describe('주 메뉴 트리', () => {
       '/equipment/master → precision_manufacturing',
       '/equipment/tool-master → handyman',
       '/equipment/shot-conversion → handyman',
+      '/equipment/gauge-master → straighten',
       '/master-data/warehouse-location → warehouse',
       '/master-data/warehouse-layout → warehouse',
       '/equipment/work-calendar → calendar_month',
