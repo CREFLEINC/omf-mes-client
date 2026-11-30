@@ -36765,6 +36765,8 @@ export interface paths {
           finalized?: boolean;
           /** @description 최종 마감 대기 · 소모 불일치(피처 020 contracts §6) — true 면 마감 ∧ 최종 마감 안 됨 ∧ 대조 대상 ∧ (소모 불일치 ∨ 투입 확인 안 된 LOT) 만 낸다 */
           consumptionMismatch?: boolean;
+          /** @description P-02-16 반납 처리의 W/O 고르기(피처 020 contracts §7) — true 면 `can_return_material` 단말이 공장 전체의 진행 W/O(open=true)·마감 ∧ 최종 마감 안 된 W/O(statusCode=CLOSED&finalized=false)를 읽는다. 붙이지 않은 목록은 공정 매핑 범위 그대로 */
+          fieldReturn?: boolean;
           /** @description 이 W/O 의 후속 W/O 만 낸다 — 서버가 공정 의존을 푼다. WIP 공정 이동 스캔의 「다음 공정」 선택지가 이 축으로 선다. ⭐ 후속이 여럿이면 여럿을 낸다 — 외주·재작업 분기가 있어 화면이 고른다. 후속이 없으면 빈 목록이고 화면은 「다음 공정이 없습니다」를 그린다. 후속의 statusCode 를 함께 받아 화면이 「후속 W/O 미시작 → 경고 + 진행 가능」을 추가 호출 없이 판정한다 */
           successorOfWorkOrderId?: number;
           /** @description 공정으로 거른다. 진행현황 조회의 「공정」 필터가 이 축으로 선다 — 선택 목록은 GET /mdm/processes 의 processId·processName 이다. work_order 에 직접 컬럼이 아니라 routingOperationId → routing_operation.process_id 1단 조인이므로 잇는 것은 서버 몫이다(같은 목록의 productionOrderId 도 같은 방식이다). ⛔ 응답의 routingOperationId 를 화면이 거르는 것으로는 성립하지 않는다 — 목록이 쪽 단위라 쪽 안에서만 걸러진다 */
