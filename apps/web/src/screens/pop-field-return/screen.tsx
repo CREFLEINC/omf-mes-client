@@ -121,7 +121,7 @@ const ChooseWorkOrder = ({ onChoose }: { onChoose: (workOrderId: number) => void
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<number | null>(null);
   const list = useFieldReturnWorkOrders(query);
-  const items = list.data ?? [];
+  const items = list.data?.items ?? [];
 
   return (
     <PuScreen
@@ -147,7 +147,11 @@ const ChooseWorkOrder = ({ onChoose }: { onChoose: (workOrderId: number) => void
         ) : list.isError ? (
           <PuNote tone="bad">{t.workOrdersFailed}</PuNote>
         ) : items.length === 0 ? (
-          <PuEmpty title={t.noWorkOrders} hint={t.noWorkOrdersHint} />
+          list.data.partial ? (
+            <PuNote tone="bad">{t.workOrdersFailed}</PuNote>
+          ) : (
+            <PuEmpty title={t.noWorkOrders} hint={t.noWorkOrdersHint} />
+          )
         ) : (
           <ul className="pu-list pfr-list" aria-label={t.chooseTitle}>
             {items.map((workOrder) => {
@@ -181,6 +185,9 @@ const ChooseWorkOrder = ({ onChoose }: { onChoose: (workOrderId: number) => void
             })}
           </ul>
         )}
+        {list.data?.partial === true && items.length > 0 && (
+          <PuNote tone="warn">{t.workOrdersPartial}</PuNote>
+        )}
         <p className="pfr-note">{t.chooseNote}</p>
       </PuSection>
     </PuScreen>
@@ -200,7 +207,14 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const isOnline = usePopOnline();
   const workOrder = useFieldReturnWorkOrder(workOrderId);
   const state = workOrder.data === undefined ? null : workOrderStateOf(workOrder.data);
-  const lots = useFieldReturnLots(workOrderId, state !== null && state !== 'finalized');
+  /*
+   * W/O 단건을 못 읽어도(단말 읽기 범위 등) 출고 LOT 은 따로 묻는다 — 반납 가능 여부는 등록 때 서버가 다시 본다.
+   * 최종 마감으로 읽힌 W/O 만 묻지 않는다.
+   */
+  const lots = useFieldReturnLots(
+    workOrderId,
+    workOrder.isError || (state !== null && state !== 'finalized'),
+  );
   const create = useFieldReturnCreate();
   const cancel = useFieldReturnCancel();
   const scanRef = useRef<HTMLInputElement>(null);
@@ -239,7 +253,13 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const submitScan = (value: string): void => {
     setScanText('');
     setDone(null);
-    const found = findIssuedLot(lots.data ?? [], value);
+    if (lots.data === undefined) {
+      /* 목록을 아직(또는 못) 읽었으면 「출고되지 않았다」고 말하지 않는다. */
+      setSelected(null);
+      setError({ title: lots.isError ? t.lotsFailed : t.lotsLoading });
+      return;
+    }
+    const found = findIssuedLot(lots.data, value);
     if (found === null) {
       setSelected(null);
       setError({ title: t.notIssued, detail: t.notIssuedDetail(value.trim(), workOrderNo) });
@@ -303,10 +323,11 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   return (
     <>
       <PopWorkerMissingBanner workerNo={workerNo} />
-      <PuScreen className="pfr-body" actionBar={actionBar}>
+      <PuScreen className="pfr-body" band actionBar={actionBar}>
         {band}
         <PuCols variant="k2">
           <PuSection label={t.title} className="pfr-work" bodyClassName="pfr-work-body">
+            {workOrder.isError && <PuNote tone="bad">{t.workOrderFailed}</PuNote>}
             {finalized ? (
               <PuNote tone="bad">
                 {t.finalized} <small>{t.finalizedDetail}</small>

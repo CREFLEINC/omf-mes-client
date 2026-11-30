@@ -106,7 +106,17 @@ interface Options {
   workOrder?: Record<string, unknown>;
   lots?: IssuedLotRow[];
   reject?: { status: number; body: unknown };
+  /** 마감 W/O 목록 질의를 401 로 거절한다(단말 읽기 범위 밖 — 020 검증 F1). */
+  rejectClosedList?: boolean;
+  /** W/O 단건 읽기를 401 로 거절한다. */
+  rejectWorkOrder?: boolean;
 }
+
+const unauthorized = () =>
+  jsonResponse(
+    { errors: [{ scope: 'screen', code: 'UNAUTHORIZED', message: '단말 인증 범위 밖입니다.' }] },
+    { status: 401 },
+  );
 
 const render = (options: Options = {}) => {
   const posts: { path: string; body: unknown; headers: Headers }[] = [];
@@ -121,6 +131,7 @@ const render = (options: Options = {}) => {
       lastIssuedAt: '2026-11-30T08:00:00+07:00',
     }),
   ];
+  const listQueries: URLSearchParams[] = [];
   const fetch = createStubFetch([
     {
       match: (request) => pathOf(request) === '/mdm/terminals/7/accessible-screens',
@@ -130,7 +141,10 @@ const render = (options: Options = {}) => {
     {
       match: (request) => pathOf(request) === '/production/work-orders',
       respond: (request) => {
-        const closed = new URL(request.url).searchParams.get('statusCode') === 'CLOSED';
+        const params = new URL(request.url).searchParams;
+        listQueries.push(params);
+        const closed = params.get('statusCode') === 'CLOSED';
+        if (closed && options.rejectClosedList === true) return unauthorized();
         const items = closed
           ? [workOrder()]
           : [workOrder({ workOrderId: 611, workOrderNo: 'SYN-WO-11', statusCode: 'IN_PROGRESS' })];
@@ -139,7 +153,10 @@ const render = (options: Options = {}) => {
     },
     {
       match: (request) => /^\/production\/work-orders\/\d+$/u.test(pathOf(request)),
-      respond: () => jsonResponse({ ...workOrder(), ...options.workOrder }),
+      respond: () =>
+        options.rejectWorkOrder === true
+          ? unauthorized()
+          : jsonResponse({ ...workOrder(), ...options.workOrder }),
     },
     {
       match: (request) => /\/issued-lots$/u.test(pathOf(request)),
@@ -215,7 +232,7 @@ const render = (options: Options = {}) => {
     </PopIdentityProvider>,
     { fetch, route: options.route ?? `/pop/field-return?workOrderId=${String(WO)}` },
   );
-  return { posts };
+  return { posts, listQueries };
 };
 
 const press = async (user: ReturnType<typeof userEvent.setup>, digits: string) => {
@@ -245,6 +262,26 @@ describe('P-02-16 반납 처리 화면', () => {
     await user.click(within(list).getByText('SYN-WO-10'));
     await user.click(screen.getByRole('button', { name: t.next }));
     expect(await screen.findByRole('list', { name: t.lotsTitle })).toBeTruthy();
+  });
+
+  it('F1 두 목록 질의에 fieldReturn=true, 마감 목록이 거절돼도 진행 W/O 는 보이고 일부 못 읽었다고 알린다', async () => {
+    const { listQueries } = render({ route: '/pop/field-return', rejectClosedList: true });
+    const list = await screen.findByRole('list', { name: t.chooseTitle });
+    expect(await within(list).findByText('SYN-WO-11')).toBeTruthy();
+    expect(within(list).queryByText('SYN-WO-10')).toBeNull();
+    expect(screen.getByText(t.workOrdersPartial)).toBeTruthy();
+    expect(screen.queryByText(t.workOrdersFailed)).toBeNull();
+    expect(listQueries).toHaveLength(2);
+    expect(listQueries.every((params) => params.get('fieldReturn') === 'true')).toBe(true);
+  });
+
+  it('F1 W/O 단건을 못 읽어도 출고 LOT 을 묻고, 출고 안 된 LOT 문구에 빈 W/O 자리가 남지 않는다', async () => {
+    const user = userEvent.setup();
+    render({ rejectWorkOrder: true });
+    expect(await screen.findByText(t.workOrderFailed)).toBeTruthy();
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-A-LOT3');
+    expect(await screen.findByText(/SYN-A-LOT3 는 이 작업지시로 나가지 않았습니다\./)).toBeTruthy();
   });
 
   it('US4-1 주소로 workOrderId 를 넘겨받으면 고르기를 건너뛰고 LOT · 반납 가능 양을 보인다', async () => {

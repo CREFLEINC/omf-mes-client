@@ -8,11 +8,15 @@ export const fieldReturn = {
   chooseTitle: '반납할 작업지시를 고르세요',
   searchLabel: 'W/O 번호',
   searchPlaceholder: 'W/O 번호 스캔 또는 검색',
-  chooseNote: '진행 중이거나 마감(최종 마감 전)된 작업지시입니다. 작업 단계 줄에서 넘어오면 이 단계를 건너뜁니다.',
+  chooseNote:
+    '진행 중이거나 마감(최종 마감 전)된 작업지시입니다. 작업 단계 줄에서 넘어오면 이 단계를 건너뜁니다.',
   noWorkOrders: '반납할 수 있는 작업지시가 없습니다.',
   noWorkOrdersHint: 'W/O 번호를 바꿔 다시 찾으세요.',
   loadingWorkOrders: '작업지시를 불러오는 중입니다.',
   workOrdersFailed: '작업지시를 불러오지 못했습니다.',
+  workOrdersPartial:
+    '작업지시 일부를 불러오지 못했습니다. 목록에 없으면 작업 단계 줄에서 넘어오세요.',
+  workOrderFailed: '작업지시 정보를 불러오지 못했습니다.',
   next: '다음',
   band: {
     workOrder: '작업지시 (W/O)',
@@ -35,22 +39,27 @@ export const fieldReturn = {
   returnable: (qtyWithUnit: string): string => `반납 가능 ${qtyWithUnit}`,
   noLots: '이 작업지시로 나간 자재 LOT 이 없습니다.',
   lotsFailed: '자재 LOT 을 불러오지 못했습니다.',
+  lotsLoading: '자재 LOT 을 불러오는 중입니다. 잠시 뒤 다시 스캔하세요.',
   qtyLabel: '반납 수량',
   qtyHint: (qtyWithUnit: string): string => `반납 가능 ${qtyWithUnit}. 재고는 바뀌지 않습니다.`,
   noLot: '자재 LOT 을 스캔하거나 목록에서 고르세요.',
-  over: (qty: string): string =>
-    `이 W/O 로 나간 양보다 많이 반납·폐기할 수 없습니다 (가능 ${qty})`, // ui-check-ignore: C-13 계약 §3 서버 문구와 같은 글
+  over: (qty: string): string => `이 W/O 로 나간 양보다 많이 반납·폐기할 수 없습니다 (가능 ${qty})`, // ui-check-ignore: C-13 계약 §3 서버 문구와 같은 글
   notIssued: '이 W/O 로 출고된 자재 LOT 이 아닙니다.',
+  /** W/O 번호를 모르면(단건을 못 읽음) 「이 작업지시」로 — 빈 자리가 남지 않게. */
   notIssuedDetail: (lotNo: string, workOrderNo: string): string =>
-    `${lotNo} 는 ${workOrderNo} 으로 나가지 않았습니다.`,
+    workOrderNo.trim() === ''
+      ? `${lotNo} 는 이 작업지시로 나가지 않았습니다.`
+      : `${lotNo} 는 ${workOrderNo} 으로 나가지 않았습니다.`,
   submit: '반납 처리',
   submitting: '반납 처리하는 중',
-  done: (lotNo: string, qtyWithUnit: string): string => `반납 처리했습니다 — ${lotNo} ${qtyWithUnit}`,
+  done: (lotNo: string, qtyWithUnit: string): string =>
+    `반납 처리했습니다 — ${lotNo} ${qtyWithUnit}`,
   doneDetail: '재고는 그대로입니다. 자재를 창고로 가져가면 창고에서 반납 입고하세요.',
   finalized: '최종 마감된 작업지시라 반납 처리할 수 없습니다.',
   finalizedDetail: '자재는 창고에서 반납 입고로 받습니다(이 작업지시 소모에는 붙지 않습니다).',
   offline: '오프라인에서는 반납 처리를 할 수 없습니다.',
-  offlineDetail: '연결되면 다시 하세요. 급하면 관리자가 관리웹 최종 마감 화면에서 대신 등록할 수 있습니다.',
+  offlineDetail:
+    '연결되면 다시 하세요. 급하면 관리자가 관리웹 최종 마감 화면에서 대신 등록할 수 있습니다.',
   failed: '반납 처리하지 못했습니다. 다시 시도하세요.',
   mineTitle: '이 단말에서 방금 등록한 반납',
   mineLine: (lotNo: string, qtyWithUnit: string): string => `${lotNo} ${qtyWithUnit}`,

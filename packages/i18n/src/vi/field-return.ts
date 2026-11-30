@@ -16,6 +16,9 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   noWorkOrdersHint: 'Hãy đổi số W/O rồi tìm lại.',
   loadingWorkOrders: 'Đang tải lệnh sản xuất.',
   workOrdersFailed: 'Không tải được lệnh sản xuất.',
+  workOrdersPartial:
+    'Không tải được một phần lệnh sản xuất. Nếu không có trong danh sách, hãy chuyển từ dòng công đoạn.',
+  workOrderFailed: 'Không tải được thông tin lệnh sản xuất.',
   next: 'Tiếp',
   band: {
     workOrder: 'Lệnh SX',
@@ -38,15 +41,17 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   returnable: (qtyWithUnit: string): string => `Có thể trả ${qtyWithUnit}`,
   noLots: 'Không có LOT vật tư nào xuất cho lệnh này.',
   lotsFailed: 'Không tải được LOT vật tư.',
+  lotsLoading: 'Đang tải LOT vật tư. Hãy quét lại sau giây lát.',
   qtyLabel: 'Số lượng trả',
-  qtyHint: (qtyWithUnit: string): string =>
-    `Có thể trả ${qtyWithUnit}. Tồn kho không thay đổi.`,
+  qtyHint: (qtyWithUnit: string): string => `Có thể trả ${qtyWithUnit}. Tồn kho không thay đổi.`,
   noLot: 'Hãy quét LOT vật tư hoặc chọn trong danh sách.',
   over: (qty: string): string =>
     `Không thể trả lại/hủy nhiều hơn lượng đã xuất cho lệnh này (có thể ${qty})`,
   notIssued: 'Không phải LOT vật tư đã xuất cho lệnh này.',
   notIssuedDetail: (lotNo: string, workOrderNo: string): string =>
-    `${lotNo} không được xuất cho ${workOrderNo}.`,
+    workOrderNo.trim() === ''
+      ? `${lotNo} không được xuất cho lệnh này.`
+      : `${lotNo} không được xuất cho ${workOrderNo}.`,
   submit: 'Đăng ký trả',
   submitting: 'Đang đăng ký trả',
   done: (lotNo: string, qtyWithUnit: string): string => `Đã đăng ký trả — ${lotNo} ${qtyWithUnit}`,
@@ -65,7 +70,8 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   cancelBody: (lotNo: string, qtyWithUnit: string): string =>
     `Bỏ ${lotNo} ${qtyWithUnit} khỏi tiêu hao của lệnh này. Tồn kho không thay đổi.`,
   cancelConfirm: 'Hủy bỏ trả',
-  cancelClose: 'Đóng',
+  /* 「Đóng」 là 「마감」 trên màn hình này — nút đóng hộp thoại dùng 「Quay lại」. */
+  cancelClose: 'Quay lại',
   cancelled: (lotNo: string): string => `Đã hủy bỏ trả ${lotNo}.`,
   cancelFailed: 'Không hủy bỏ được. Hãy thử lại.',
   workerMissing: 'Hãy xác nhận mã nhân viên rồi đăng ký trả.',

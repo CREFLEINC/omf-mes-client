@@ -10,7 +10,7 @@ import type { IssuedLotRow } from './lines';
  *
  * | 무엇 | 경로 |
  * | --- | --- |
- * | W/O 고르기 — 진행 중 · 마감(최종 마감 전) | `GET /production/work-orders?open=true` · `?statusCode=CLOSED&finalized=false` |
+ * | W/O 고르기 — 진행 중 · 마감(최종 마감 전) | `GET /production/work-orders?open=true&fieldReturn=true` · `?statusCode=CLOSED&finalized=false&fieldReturn=true` |
  * | 고른 W/O | `GET /production/work-orders/{id}` |
  * | 그 W/O 로 나간 자재 LOT(반납 가능 양) | `GET /production/work-orders/{id}/issued-lots`(`can_return_material`) |
  */
@@ -26,9 +26,16 @@ export const fieldReturnKeys = {
 
 const WORK_ORDER_PAGE_SIZE = 20;
 
+/** 고를 W/O 목록. `partial` — 두 질의 중 하나만 읽혀 나머지 쪽 W/O 가 빠졌을 수 있다. */
+export interface FieldReturnWorkOrderList {
+  items: WorkOrder[];
+  partial: boolean;
+}
+
 /**
  * 고를 W/O — 진행 중(배포됐고 끝나지 않음)과 마감(최종 마감 전)을 함께, 번호 일부(`q`)로 거른다. 두 축이라 두 번
- * 묻고 합친다(서버가 한 질의로 받지 않는다).
+ * 묻고 합친다(서버가 한 질의로 받지 않는다). 한쪽이 거절돼도(단말 읽기 범위 등) 읽힌 쪽은 보인다 — 둘 다 실패할 때만
+ * 오류다(020 검증 F1).
  */
 export const useFieldReturnWorkOrders = (q: string) => {
   const { client } = useApiClient();
@@ -36,9 +43,15 @@ export const useFieldReturnWorkOrders = (q: string) => {
 
   return useQuery({
     queryKey: fieldReturnKeys.workOrders(query),
-    queryFn: async (): Promise<WorkOrder[]> => {
-      const common = { ...(query === '' ? {} : { q: query }), page: 1, size: WORK_ORDER_PAGE_SIZE };
-      const [closed, open] = await Promise.all([
+    queryFn: async (): Promise<FieldReturnWorkOrderList> => {
+      /* `fieldReturn` — 반납 단말이면 공장 전체로 넓혀 읽는다(계약 §7). 이 화면 목록에만 붙인다. */
+      const common = {
+        ...(query === '' ? {} : { q: query }),
+        fieldReturn: true,
+        page: 1,
+        size: WORK_ORDER_PAGE_SIZE,
+      };
+      const settled = await Promise.allSettled([
         runRequest(() =>
           client.GET('/production/work-orders', {
             params: { query: { statusCode: 'CLOSED', finalized: false, ...common } },
@@ -48,12 +61,20 @@ export const useFieldReturnWorkOrders = (q: string) => {
           client.GET('/production/work-orders', { params: { query: { open: true, ...common } } }),
         ),
       ]);
+      const read = settled.flatMap((result) =>
+        result.status === 'fulfilled' ? [result.value.items] : [],
+      );
+      if (read.length === 0) {
+        const [first] = settled;
+        throw first.status === 'rejected' ? first.reason : new Error('No work order list read.');
+      }
       const seen = new Set<number>();
-      return [...closed.items, ...open.items].filter((item) => {
+      const items = read.flat().filter((item) => {
         if (seen.has(item.workOrderId)) return false;
         seen.add(item.workOrderId);
         return true;
       });
+      return { items, partial: read.length < settled.length };
     },
   });
 };
