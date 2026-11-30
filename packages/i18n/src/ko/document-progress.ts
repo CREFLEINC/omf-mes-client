@@ -365,7 +365,7 @@ export const documentProgress = {
     title: '취소 실행',
     /** 어느 문서인지는 위 상자가 **문서번호로** 말한다(내부 번호가 아니다 — omf-mes#44). */
     question: '이 문서의 취소를 실행하시겠습니까?',
-    irreversible: '⛔ 실행하면 되돌릴 수 없습니다.',
+    irreversible: '실행하면 되돌릴 수 없습니다.',
     confirm: '취소 실행하기',
     keepEditing: '돌아가기',
   },

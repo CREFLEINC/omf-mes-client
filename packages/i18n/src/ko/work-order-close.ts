@@ -445,7 +445,7 @@ export const workOrderClose = {
       byMethod: { MANUAL: '관리웹', AUTO: '자동', TRACKING: '연동', LEGACY: '배포 전 마감' },
       unknown: '확인할 수 없음',
       note: (method: string): string =>
-        `매칭 방식 ${method} · 정확도 추정. 추적 화면(W-02-13·W-02-14)에서 볼 수 있습니다.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
+        `매칭 방식 ${method} · 정확도 추정. 추적 화면에서 볼 수 있습니다.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
       after:
         '최종 마감 뒤에는 투입·실적·실적 정정·불량을 받지 않습니다. 늦은 반납은 받지만 이 작업지시에 붙지 않습니다.', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
     },

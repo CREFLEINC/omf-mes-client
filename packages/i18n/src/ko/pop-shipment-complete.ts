@@ -62,7 +62,7 @@ export const popShipmentComplete = {
     },
     NOT_INSPECTED: {
       title: '검사하지 않은 LOT 이 있습니다',
-      hint: 'OQC 출하검사(P-04-06, W-04-03)에서 결과를 기록하세요.',
+      hint: 'OQC 출하검사 화면에서 결과를 기록하세요.',
     },
     REJECTED: {
       title: '불합격 LOT 이 있습니다',

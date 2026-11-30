@@ -182,7 +182,7 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
   executeDialog: {
     title: 'Thực hiện hủy',
     question: 'Thực hiện hủy chứng từ này chứ?',
-    irreversible: '⛔ Thực hiện rồi thì không hoàn tác được.',
+    irreversible: 'Thực hiện rồi thì không hoàn tác được.',
     confirm: 'Thực hiện hủy',
     keepEditing: 'Quay lại',
   },

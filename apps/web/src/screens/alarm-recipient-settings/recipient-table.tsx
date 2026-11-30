@@ -58,7 +58,7 @@ export const RecipientTable = ({ storageKey, rows, onRemove }: RecipientTablePro
         row.hasPhone ? (
           t.values.hasPhone
         ) : (
-          <Chip size="sm" status="warning">{`📵 ${t.values.noPhone}`}</Chip>
+          <Chip size="sm" status="warning">{t.values.noPhone}</Chip>
         ),
     },
     {

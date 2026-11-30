@@ -437,7 +437,7 @@ describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
     const rows = await typeRows();
     expect(within(rows[2] as HTMLElement).getByText('⚠1')).toBeInTheDocument();
     const pane = await openType(user, '자재 출고 피킹');
-    expect(pane.getByText('📵 전화번호 없음')).toBeInTheDocument();
+    expect(pane.getByText('전화번호 없음')).toBeInTheDocument();
     expect(pane.getByRole('button', { name: t.state.noPhoneNotice(1) })).toBeInTheDocument();
   });
 
