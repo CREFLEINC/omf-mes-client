@@ -3,7 +3,6 @@ import type {
   InspectionPlanVersionUpdateForward,
 } from '@omf-mes/api-client';
 
-import { todayIso } from '../gauge-master/today';
 import { AQL_SAMPLING, FULL_INSPECTION } from './code-options';
 import type { InspectionPlanVersion, VersionFormValues } from './types';
 
@@ -35,8 +34,8 @@ export const versionToFormValues = (version: InspectionPlanVersion): VersionForm
 });
 
 export const emptyVersionFormValues = (): VersionFormValues => ({
-  /* 적용 시작일은 버전을 만드는 날로 채운다 — 고칠 수 있다(#255 사용자 지시). */
-  effectiveFrom: todayIso(),
+  /* 적용 시작일 · 종료일은 서버가 정한다 — 등록한 날 시작, 사용 중지한 날 종료(사용자 지시 2026-11-30 · 서버 #1179). */
+  effectiveFrom: '',
   effectiveTo: '',
   /* 새 버전의 검사 방식은 전수검사로 시작한다 — 샘플 비율 · 수량 칸은 잠긴다(사용자 지시 · #208). */
   samplingMethodCode: FULL_INSPECTION,
@@ -57,8 +56,7 @@ export const emptyVersionFormValues = (): VersionFormValues => ({
  * `:new-revision`·`:confirm`·`:obsolete`로만 전이한다. 실어 보내면 계약 위반이다.
  */
 export const toVersionUpdate = (values: VersionFormValues): InspectionPlanVersionUpdate => ({
-  effectiveFrom: values.effectiveFrom,
-  effectiveTo: optionalText(values.effectiveTo),
+  /* 적용 시작일 · 종료일은 싣지 않는다 — 서버가 등록 · 사용 중지 때 정한다(서버 #1179). */
   samplingMethodCode: values.samplingMethodCode,
   /*
    * 비율(%)이다. **수량으로 환산하지 않는다** — 환산하려면 로트 크기가 필요하고
@@ -85,10 +83,15 @@ export const toVersionUpdate = (values: VersionFormValues): InspectionPlanVersio
     values.samplingMethodCode === AQL_SAMPLING
       ? null
       : optionalTextToNumber(values.acceptanceNumber),
-  rejectionNumber:
-    values.samplingMethodCode === AQL_SAMPLING
-      ? null
-      : optionalTextToNumber(values.rejectionNumber),
+  /*
+   * 불합격 판정 불량 수는 받지 않고 「합격 허용 불량 수 + 1」로 정한다(사용자 지시 2026-11-30) — 1회 샘플링에서는
+   * 둘이 늘 한 칸 차이다. 합격 허용 불량 수가 비면 함께 비운다.
+   */
+  rejectionNumber: (() => {
+    if (values.samplingMethodCode === AQL_SAMPLING) return null;
+    const acceptance = optionalTextToNumber(values.acceptanceNumber);
+    return acceptance === null ? null : acceptance + 1;
+  })(),
   /* 검사 주기 · 주기 값 · 주기 단위는 싣지 않는다 — 기록용이라 입력을 걷었고, 빼면 서버가 그대로 둔다(#263). */
   /* 검사 지시문(#252 · 한 칸 #261) — 비우면 null 로 지운다. 앞뒤 공백은 서버가 걷는다. */
   guideText: optionalText(values.guideText.trim()),

@@ -11,7 +11,6 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
-import { pickDate } from '../../test/date-picker';
 import { inspectionPlanFixtures, inspectionPlanVersionFixtures } from './fixtures';
 import { SessionProvider } from '../../patterns/session';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
@@ -1026,7 +1025,8 @@ describe('InspectionStandardScreen — 기준 상세 조회', () => {
       '?plan=3001',
     );
 
-    expect(await findPlanField('기준코드')).toBeDisabled();
+    /* 잠긴 코드는 입력칸이 아니라 글자로 낸다(사용자 지시 2026-11-30). */
+    expect((await findPlanField('기준코드')).tagName).toBe('P');
     expect(screen.getByLabelText('기준명')).toBeEnabled();
     /* 칸 이름 옆 「변경 불가」 라벨은 두지 않는다(omf-all-around#360) — 사유는 숨긴 설명으로만. */
     expect(screen.queryByText('변경 불가')).toBeNull();
@@ -2007,7 +2007,8 @@ describe('InspectionStandardScreen — 신규 버전 두 갈래', () => {
     await user.click(await within(await versionPane()).findByRole('button', { name: '버전 등록' }));
 
     const form = screen.getByRole('region', { name: '버전 정보' });
-    await pickDate(user, within(form).getByLabelText('적용 시작일'), '2026-08-01');
+    // 적용 시작일 칸은 없다 — 서버가 등록한 날로 정한다(사용자 지시 2026-11-30 · 서버 #1179).
+    expect(within(form).queryByLabelText('적용 시작일')).toBeNull();
     await user.click(within(form).getByRole('combobox', { name: '검사 방식' }));
     await user.click(screen.getByRole('option', { name: '샘플링(LOT 단위)' }));
     await user.type(within(form).getByLabelText(/샘플 비율/), '10');
@@ -2021,8 +2022,8 @@ describe('InspectionStandardScreen — 신규 버전 두 갈래', () => {
 
     const body = JSON.parse(post?.body ?? '{}') as Record<string, unknown>;
     expect(body.inspectionPlanId).toBe(3001);
-    // 달력에서 고른 날이 그대로 요청에 실린다 — 입력 수단이 바뀌어도 나가는 값의 형식은 그대로다.
-    expect(body.effectiveFrom).toBe('2026-08-01');
+    expect('effectiveFrom' in body).toBe(false);
+    expect('effectiveTo' in body).toBe(false);
     expect(body.samplingMethodCode).toBe('SAMPLE_BY_LOT');
     expect(body.samplingRatio).toBe(10);
     // 검사 주기는 기록용이라 싣지 않는다(omf-all-around#263).
@@ -2175,14 +2176,15 @@ describe('InspectionStandardScreen — 신규 버전 두 갈래', () => {
     await user.click(await within(await versionPane()).findByRole('button', { name: '버전 등록' }));
 
     const form = screen.getByRole('region', { name: '버전 정보' });
-    await pickDate(user, within(form).getByLabelText('적용 시작일'), '2026-08-01');
-    await pickDate(user, within(form).getByLabelText('적용 종료일'), '2026-07-31');
+    /* 검사 방식은 전수검사로 시작하고 적용 기간 칸은 없다 — 합격 허용 불량 수 음수로 검증을 건다. */
+    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), {
+      target: { value: '-1' },
+    });
     await user.click(within(form).getByRole('button', { name: '버전 등록' }));
 
-    /* 검사 방식은 전수검사로 시작하고 검사 주기는 걷었다(#208 · #263) — 기간 뒤바뀜으로 검증을 건다. */
     expect(
-      await screen.findAllByText('적용 종료일은 적용 시작일과 같거나 그 뒤여야 합니다.'),
-    ).toHaveLength(2);
+      await screen.findByText('합격 허용 불량 수는 0 이상의 숫자여야 합니다.'),
+    ).toBeInTheDocument();
     /* 아직 없는 버전에는 전이할 대상이 없다 — 작성 취소 · 확정 · 폐기를 두지 않는다(#208). */
     expect(within(form).queryByRole('button', { name: '확정' })).not.toBeInTheDocument();
     expect(within(form).queryByRole('button', { name: '버전 사용 중지' })).not.toBeInTheDocument();
@@ -2471,61 +2473,22 @@ describe('InspectionStandardScreen — 버전 저장', () => {
     expect(screen.getAllByText('합성 샘플 비율 서버 오류')).toHaveLength(1);
   });
 
-  it('유효기간이 역전되면 두 칸 모두에 오류를 내고 보내지 않는다', async () => {
-    const { requests, user } = renderSelectedVersion([versionSaveRoute()]);
-
-    const form = await awaitVersionForm();
-    await pickDate(user, within(form).getByLabelText('적용 시작일'), '2026-09-01');
-    await pickDate(user, within(form).getByLabelText('적용 종료일'), '2026-08-01');
-    await user.click(within(form).getByRole('button', { name: '저장' }));
-
-    expect(
-      await screen.findAllByText('적용 종료일은 적용 시작일과 같거나 그 뒤여야 합니다.'),
-    ).toHaveLength(2);
-    expect(
-      requests.filter(
-        (request) => request.method === 'PUT' && request.url.pathname === VERSION_DETAIL_PATH,
-      ),
-    ).toHaveLength(0);
-  });
-
-  /* 두 칸에 함께 걸린 오류는 한쪽만 고쳐도 둘 다 걷힌다(#208). */
-  it('종료일만 고쳐도 시작일 칸의 역전 오류가 걷힌다', async () => {
-    const { user } = renderSelectedVersion([versionSaveRoute()]);
-
-    const form = await awaitVersionForm();
-    await pickDate(user, within(form).getByLabelText('적용 시작일'), '2026-09-01');
-    await pickDate(user, within(form).getByLabelText('적용 종료일'), '2026-08-01');
-    await user.click(within(form).getByRole('button', { name: '저장' }));
-    await screen.findAllByText('적용 종료일은 적용 시작일과 같거나 그 뒤여야 합니다.');
-
-    await pickDate(user, within(form).getByLabelText('적용 종료일'), '2026-09-30');
-
-    expect(
-      screen.queryByText('적용 종료일은 적용 시작일과 같거나 그 뒤여야 합니다.'),
-    ).not.toBeInTheDocument();
-  });
-
   /*
-   * 세 칸의 하한 규칙이 서로 다르다 — 하나로 뭉뚱그리면 0이 잘못 막히거나 잘못 통과한다.
+   * 두 칸의 하한 규칙이 서로 다르다 — 하나로 뭉뚱그리면 0이 잘못 막히거나 잘못 통과한다.
    * 샘플 비율의 0은 **종전에는 통과였다**(수량 minimum: 0). #201 로 뒤집힌 자리다.
+   * 불합격 판정 불량 수는 칸이 없다 — 합격 허용 불량 수 + 1 로 정해진다(사용자 지시 2026-11-30).
    */
-  it('불합격판정개수 0과 샘플 비율 0은 막히고 합격판정개수 0은 막히지 않는다', async () => {
+  it('샘플 비율 0은 막히고 합격판정개수 0은 막히지 않는다', async () => {
     const { requests, user } = renderSelectedVersion([versionSaveRoute()]);
 
     const form = await awaitVersionForm();
-    fireEvent.change(within(form).getByLabelText('불합격 판정 불량 수'), {
-      target: { value: '0' },
-    });
+    expect(within(form).queryByLabelText('불합격 판정 불량 수')).not.toBeInTheDocument();
     fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '0' } });
     fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '0' } });
     await user.click(within(form).getByRole('button', { name: '저장' }));
 
     expect(
-      await screen.findByText('불합격 판정 불량 수는 0보다 큰 숫자여야 합니다.'),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('샘플 비율(%)은 0보다 크고 100 이하인 값이어야 합니다.'),
+      await screen.findByText('샘플 비율(%)은 0보다 크고 100 이하인 값이어야 합니다.'),
     ).toBeInTheDocument();
     expect(
       screen.queryByText('합격 허용 불량 수는 0 이상의 숫자여야 합니다.'),
@@ -3158,11 +3121,9 @@ describe('InspectionStandardScreen — 검사 항목 편집', () => {
 
     await user.click(within(dialogNode).getByRole('combobox', { name: '검사값 유형' }));
     await user.click(screen.getByRole('option', { name: '수치' }));
-    // 수치를 고르면 수치 기준 입력 창이 뜬다 — 단위만 필수다(사용자 지시 2026-11-10).
-    const uomPicker = await screen.findByRole('dialog', { name: '수치 기준 입력' });
-    await user.click(within(uomPicker).getByRole('combobox', { name: '검사 단위' }));
+    // 수치를 고르면 같은 창에 단위 · 기준값 · 상하한 칸이 나온다 — 단위만 필수다(사용자 지시 2026-11-30).
+    await user.click(within(dialogNode).getByRole('combobox', { name: '검사 단위' }));
     await user.click(screen.getByRole('option', { name: 'EA · 개' }));
-    await user.click(within(uomPicker).getByRole('button', { name: '확인' }));
     await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
 
     expect(await screen.findByText('SYN-ITEM-CODE-09 · 합성 항목 Z')).toBeInTheDocument();
@@ -3181,10 +3142,8 @@ describe('InspectionStandardScreen — 검사 항목 편집', () => {
     await user.type(within(dialogNode).getByLabelText('항목명'), '합성 항목 Z');
     await user.click(within(dialogNode).getByRole('combobox', { name: '검사값 유형' }));
     await user.click(screen.getByRole('option', { name: '수치' }));
-    const uomPicker = await screen.findByRole('dialog', { name: '수치 기준 입력' });
-    await user.click(within(uomPicker).getByRole('combobox', { name: '검사 단위' }));
+    await user.click(within(dialogNode).getByRole('combobox', { name: '검사 단위' }));
     await user.click(screen.getByRole('option', { name: 'EA · 개' }));
-    await user.click(within(uomPicker).getByRole('button', { name: '확인' }));
     await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
 
     expect(
@@ -3307,11 +3266,9 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     await user.type(within(dialogNode).getByLabelText('항목명'), '합성 항목 Z');
     await user.click(within(dialogNode).getByRole('combobox', { name: '검사값 유형' }));
     await user.click(screen.getByRole('option', { name: '수치' }));
-    // 수치를 고르면 수치 기준 입력 창이 뜬다 — 단위만 필수다(사용자 지시 2026-11-10).
-    const uomPicker = await screen.findByRole('dialog', { name: '수치 기준 입력' });
-    await user.click(within(uomPicker).getByRole('combobox', { name: '검사 단위' }));
+    // 수치를 고르면 같은 창에 단위 · 기준값 · 상하한 칸이 나온다 — 단위만 필수다(사용자 지시 2026-11-30).
+    await user.click(within(dialogNode).getByRole('combobox', { name: '검사 단위' }));
     await user.click(screen.getByRole('option', { name: 'EA · 개' }));
-    await user.click(within(uomPicker).getByRole('button', { name: '확인' }));
     await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
 
     await user.click(screen.getByRole('button', { name: '임시 저장' }));
@@ -3353,11 +3310,9 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     }
     expect(screen.getAllByRole('option')).toHaveLength(3);
     await user.click(screen.getByRole('option', { name: '수치' }));
-    // 수치를 고르면 수치 기준 입력 창이 뜬다 — 단위만 필수다(사용자 지시 2026-11-10).
-    const uomPicker = await screen.findByRole('dialog', { name: '수치 기준 입력' });
-    await user.click(within(uomPicker).getByRole('combobox', { name: '검사 단위' }));
+    // 수치를 고르면 같은 창에 단위 · 기준값 · 상하한 칸이 나온다 — 단위만 필수다(사용자 지시 2026-11-30).
+    await user.click(within(dialogNode).getByRole('combobox', { name: '검사 단위' }));
     await user.click(screen.getByRole('option', { name: 'EA · 개' }));
-    await user.click(within(uomPicker).getByRole('button', { name: '확인' }));
     await user.click(within(dialogNode).getByRole('combobox', { name: '검사 방법' }));
     await user.click(screen.getByRole('option', { name: '측정' }));
     await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
@@ -3516,11 +3471,9 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     await user.type(within(dialogNode).getByLabelText('항목명'), '합성 항목 Z');
     await user.click(within(dialogNode).getByRole('combobox', { name: '검사값 유형' }));
     await user.click(screen.getByRole('option', { name: '수치' }));
-    // 수치를 고르면 수치 기준 입력 창이 뜬다 — 단위만 필수다(사용자 지시 2026-11-10).
-    const uomPicker = await screen.findByRole('dialog', { name: '수치 기준 입력' });
-    await user.click(within(uomPicker).getByRole('combobox', { name: '검사 단위' }));
+    // 수치를 고르면 같은 창에 단위 · 기준값 · 상하한 칸이 나온다 — 단위만 필수다(사용자 지시 2026-11-30).
+    await user.click(within(dialogNode).getByRole('combobox', { name: '검사 단위' }));
     await user.click(screen.getByRole('option', { name: 'EA · 개' }));
-    await user.click(within(uomPicker).getByRole('button', { name: '확인' }));
     await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
 
     expect(await screen.findByText('SYN-ITEM-CODE-09 · 합성 항목 Z')).toBeInTheDocument();

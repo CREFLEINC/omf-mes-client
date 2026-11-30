@@ -1,6 +1,6 @@
 import { Button, Checkbox, Dialog, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 
 import { InfoTip } from '../../patterns/info-tip';
 import { FieldLabel } from './field-label';
@@ -9,11 +9,6 @@ import { SelectField } from './select-field';
 import type { ItemDraft, SelectOption } from './types';
 
 const t = messages.inspectionStandard;
-
-/** 「수치 기준 입력」 창의 칸 — 확인 전까지는 항목에 넣지 않는다. */
-type NumericSpec = Pick<ItemDraft, 'uomId' | 'targetValue' | 'lowerLimit' | 'upperLimit'> & {
-  tried: boolean;
-};
 
 export interface ItemFormDialogProps {
   open: boolean;
@@ -44,8 +39,8 @@ export interface ItemFormDialogProps {
  * 확인은 표(로컬 초안)에만 반영하고 서버 반영은 「저장」 한 번뿐이다(공유계약 A-5).
  * 그 사실을 창 안에서 밝힌다 — 밝히지 않으면 확인을 누르고 창을 닫은 사용자가 저장된 줄 안다.
  *
- * 단위·기준값·상하한은 검사값 유형이 수치(NUMERIC)일 때만 보이고, 단위만 필수다. 수치를 고르면 이 네 칸을 받는
- * 「수치 기준 입력」 창이 바로 뜨고, 수치가 아닌 유형으로 바꾸면 그 칸들의 값을 비운다(사용자 지시 2026-11-10).
+ * 단위·기준값·상하한은 검사값 유형이 수치(NUMERIC)일 때만 이 창에 바로 보이고, 단위만 필수다. 따로 「수치 기준 입력」
+ * 창을 띄우지 않는다(사용자 지시 2026-11-30). 수치가 아닌 유형으로 바꾸면 그 칸들의 값을 비운다.
  */
 export const ItemFormDialog = ({
   open,
@@ -87,35 +82,13 @@ export const ItemFormDialog = ({
       : {};
   };
   const isNumeric = values.dataTypeCode === NUMERIC_DATA_TYPE;
-  const [numericSpec, setNumericSpec] = useState<NumericSpec | null>(null);
-  const specTargetId = useId();
-  const specLowerId = useId();
-  const specUpperId = useId();
-
+  /* 수치가 아닌 유형으로 바꾸면 수치 칸들의 값을 비운다. 수치 기준은 이 창의 칸에서 바로 받는다(사용자 지시 2026-11-30). */
   const changeDataType = (dataTypeCode: string): void => {
     if (dataTypeCode !== NUMERIC_DATA_TYPE) {
       onChange({ dataTypeCode, uomId: '', targetValue: '', lowerLimit: '', upperLimit: '' });
       return;
     }
     onChange({ dataTypeCode });
-    if (!isNumeric) {
-      const { uomId, targetValue, lowerLimit, upperLimit } = values;
-      setNumericSpec({ uomId, targetValue, lowerLimit, upperLimit, tried: false });
-    }
-  };
-
-  const patchNumericSpec = (patch: Partial<NumericSpec>): void =>
-    setNumericSpec((spec) => (spec === null ? spec : { ...spec, ...patch }));
-
-  const confirmNumericSpec = (): void => {
-    if (numericSpec === null) return;
-    if (isBlank(numericSpec.uomId)) {
-      patchNumericSpec({ tried: true });
-      return;
-    }
-    const { tried: _tried, ...patch } = numericSpec;
-    onChange(patch);
-    setNumericSpec(null);
   };
 
   return (
@@ -293,70 +266,6 @@ export const ItemFormDialog = ({
           error={fieldErrors.defaultInspectionEquipmentId}
         />
       </div>
-
-      {/*
-       * 수치를 고르면 뜬다 — 단위만 필수, 기준값·상하한은 선택. 취소하면 단위는 빈 채로 남고
-       * 이 창의 단위 칸이 빨간 테두리로 막는다 — 아래 칸에서 다시 넣을 수 있다.
-       */}
-      {numericSpec !== null && (
-        <Dialog
-          open
-          onClose={() => setNumericSpec(null)}
-          size="md"
-          showCloseButton={false}
-          title={t.dialog.numericSpecTitle}
-          footer={
-            <>
-              <Button variant="outlined" onClick={() => setNumericSpec(null)}>
-                {messages.common.cancel}
-              </Button>
-              <Button onClick={confirmNumericSpec}>{messages.common.confirm}</Button>
-            </>
-          }
-        >
-          <div className="form-grid inspection-standard-numeric-spec-grid">
-            <SelectField
-              label={t.fields.uom}
-              required
-              options={uomOptions}
-              value={numericSpec.uomId}
-              placeholder={ph.uom}
-              onChange={(uomId) => patchNumericSpec({ uomId, tried: false })}
-              invalid={numericSpec.tried && isBlank(numericSpec.uomId)}
-            />
-            <div className="field-cell">
-              <FieldLabel htmlFor={specTargetId} label={t.fields.targetValue} />
-              <TextField
-                id={specTargetId}
-                type="number"
-                value={numericSpec.targetValue}
-                placeholder={ph.targetValue}
-                onChange={(event) => patchNumericSpec({ targetValue: event.target.value })}
-              />
-            </div>
-            <div className="field-cell">
-              <FieldLabel htmlFor={specLowerId} label={t.fields.lowerLimit} />
-              <TextField
-                id={specLowerId}
-                type="number"
-                value={numericSpec.lowerLimit}
-                placeholder={ph.lowerLimit}
-                onChange={(event) => patchNumericSpec({ lowerLimit: event.target.value })}
-              />
-            </div>
-            <div className="field-cell">
-              <FieldLabel htmlFor={specUpperId} label={t.fields.upperLimit} />
-              <TextField
-                id={specUpperId}
-                type="number"
-                value={numericSpec.upperLimit}
-                placeholder={ph.upperLimit}
-                onChange={(event) => patchNumericSpec({ upperLimit: event.target.value })}
-              />
-            </div>
-          </div>
-        </Dialog>
-      )}
     </Dialog>
   );
 };

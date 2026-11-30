@@ -412,6 +412,51 @@ main > * + * {
   border-right: 1px solid var(--outline-variant);
 }
 
+/*
+ * 검사 기준 기본 정보 · 버전 설정 수정 창(사용자 지시 2026-11-30) — 입력칸은 흰 바탕, 창 바탕은 한 단계 어둡게 해 입력칸이
+ * 창과 갈라져 보이게 한다. 고칠 수 없는 값은 입력칸 모양 없이 글자로만 낸다(`inspection-standard-readonly-value`).
+ */
+dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-edit-dialog) > div {
+  background: var(--surface-container-low);
+}
+
+dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-edit-dialog)
+  :is(
+    div:has(> input:not([type='checkbox'], :disabled)),
+    div:has(> textarea:not(:disabled)),
+    [aria-haspopup]:not([aria-disabled='true'], :disabled)
+  ) {
+  background-color: var(--app-field-surface);
+}
+
+/* 기본 정보 수정 창은 한 열로 세운다(사용자 지시 2026-11-30) — 칸마다 이름 아래 값이 한 줄씩. */
+.inspection-standard-plan-edit-dialog {
+  --dialog-max-lg: 36rem;
+}
+
+.inspection-standard-plan-edit-dialog .inspection-standard-plan-pane .form-grid.inspection-standard-plan-form-edit,
+.inspection-standard-plan-edit-dialog .inspection-standard-plan-head-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.inspection-standard-plan-edit-dialog .inspection-standard-plan-form-edit > * {
+  grid-column: 1 / -1;
+}
+
+.inspection-standard-plan-edit-dialog .inspection-standard-plan-skip {
+  min-height: 0;
+  padding-right: 0;
+  border-right: 0;
+}
+
+.inspection-standard-readonly-value {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+  overflow-wrap: anywhere;
+}
+
 /* 기준 상세 머리의 라우팅 — 코드 · 버전 글자 옆에 상태 칩. */
 .inspection-standard-plan-routing-fact {
   display: flex;

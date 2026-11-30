@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { inspectionPlanVersionFixtures } from './fixtures';
 import type { VersionFormValues } from './types';
@@ -68,16 +68,11 @@ describe('versionToFormValues', () => {
 });
 
 describe('emptyVersionFormValues', () => {
-  /* 검사 방식은 전수검사(사용자 지시 · #208), 적용 시작일은 오늘(#255 사용자 지시)로 시작한다. */
-  it('검사 방식은 전수검사, 적용 시작일은 오늘, 합격 허용 불량 수는 0, 나머지 칸은 빈 폼을 만든다', () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 10, 11, 8, 30));
-    const { samplingMethodCode, effectiveFrom, acceptanceNumber, ...rest } =
-      emptyVersionFormValues();
-    vi.useRealTimers();
+  /* 검사 방식은 전수검사(사용자 지시 · #208)로 시작한다. 적용 시작일은 서버가 정해 비워 둔다(서버 #1179). */
+  it('검사 방식은 전수검사, 합격 허용 불량 수는 0, 나머지 칸은 빈 폼을 만든다', () => {
+    const { samplingMethodCode, acceptanceNumber, ...rest } = emptyVersionFormValues();
 
     expect(samplingMethodCode).toBe('FULL_INSPECTION');
-    expect(effectiveFrom).toBe('2026-11-11');
     expect(acceptanceNumber).toBe('0');
     expect(Object.values(rest).every((value) => value === '')).toBe(true);
   });
@@ -86,17 +81,20 @@ describe('emptyVersionFormValues', () => {
 describe('toVersionUpdate', () => {
   it('폼 문자열을 계약의 숫자로 옮긴다', () => {
     expect(toVersionUpdate(filled)).toEqual({
-      effectiveFrom: '2026-08-01',
-      effectiveTo: '2026-08-31',
       samplingMethodCode: 'PENDING',
       samplingRatio: 30,
       samplingQty: null,
       aqlValue: 1,
       aqlInspectionLevelCode: null,
       acceptanceNumber: 0,
-      rejectionNumber: 2,
+      // 불합격 판정 불량 수는 「합격 허용 불량 수 + 1」로 정한다(사용자 지시 2026-11-30).
+      rejectionNumber: 1,
       guideText: '장갑 착용',
     });
+  });
+
+  it('합격 허용 불량 수가 비면 불합격 판정 불량 수도 비운다', () => {
+    expect(toVersionUpdate({ ...filled, acceptanceNumber: '' }).rejectionNumber).toBeNull();
   });
 
   /* AQL 샘플링은 판정 수를 LOT 수량으로 표에서 정한다 — 수준을 싣고 판정 수 · 비율은 싣지 않는다(omf-all-around#264). */
@@ -149,14 +147,12 @@ describe('toVersionUpdate', () => {
   it('비운 선택 값은 널로 보낸다', () => {
     const body = toVersionUpdate({
       ...filled,
-      effectiveTo: '',
       samplingRatio: '',
       aqlValue: '',
       acceptanceNumber: '',
       rejectionNumber: '',
     });
 
-    expect(body.effectiveTo).toBeNull();
     expect(body.samplingRatio).toBeNull();
     expect(body.acceptanceNumber).toBeNull();
   });

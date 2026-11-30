@@ -51,6 +51,8 @@ import {
   FREQUENCY_INTERVAL_UOM_CODE_GROUP,
   INSPECTION_FREQUENCY_CODE_GROUP,
   INSPECTION_METHOD_CODE_GROUP,
+  INSTRUMENT_TYPE_CODE_GROUP,
+  PACKAGING_UOM_CODES,
   INSPECTION_TYPE_OPTIONS,
   SAMPLING_METHOD_OPTIONS,
   ensureOption,
@@ -254,10 +256,7 @@ const useVersionTransition = ({
  * 두 칸에 함께 걸리는 오류(뒤바뀜 · 짝 채우기)는 한쪽만 고쳐도 둘 다 걷는다 —
  * 고친 칸만 걷으면 짝 칸에 지난 오류가 남는다(#208).
  */
-const PAIRED_FIELDS: readonly (readonly [string, string])[] = [
-  ['effectiveFrom', 'effectiveTo'],
-  ['lowerLimit', 'upperLimit'],
-];
+const PAIRED_FIELDS: readonly (readonly [string, string])[] = [['lowerLimit', 'upperLimit']];
 
 const withPairedFields = (changed: string[]): string[] => [
   ...new Set(changed.flatMap((key) => PAIRED_FIELDS.find((pair) => pair.includes(key)) ?? [key])),
@@ -651,6 +650,10 @@ export const InspectionStandardScreen = () => {
 
   const versionList = useInspectionPlanVersionList(selectedPlanId);
   const versions = versionList.data?.items ?? [];
+  /* 한 번이라도 확정한 버전이 있으면 기준코드 · 품목을 바꿀 수 없다(사용자 지시 2026-11-30). 사용 중지 버전도 확정을 거쳤다. */
+  const hasConfirmedVersion = versions.some(
+    (version) => resolveVersionStatus(version.statusCode).status !== 'draft',
+  );
   const selectedVersionId = Number(searchParams.get('ver') ?? '') || null;
   /* 고른 버전의 기준서 도면(#208) — 「도면」 탭의 건수와 내용이 같은 조회다. */
   const versionDrawings = useInspectionDrawings(selectedVersionId);
@@ -987,8 +990,18 @@ export const InspectionStandardScreen = () => {
     },
   });
 
-  const uomOptions = useUomOptions();
-  const equipmentOptions = useEquipmentOptions();
+  /* 검사 단위에서 포장 단위는 뺀다(사용자 지시 2026-11-30). */
+  const uomOptions = useUomOptions(PACKAGING_UOM_CODES);
+  /* 검사 도구는 계측기 유형만 — 사출기 같은 설비는 고를 수 없다(사용자 지시 2026-11-30). */
+  const instrumentTypes = useCodeValueOptions(INSTRUMENT_TYPE_CODE_GROUP);
+  const instrumentTypeCodes = useMemo(
+    () =>
+      instrumentTypes.isLoading || instrumentTypes.isError
+        ? null
+        : new Set(instrumentTypes.entries.map((entry) => entry.value)),
+    [instrumentTypes.entries, instrumentTypes.isLoading, instrumentTypes.isError],
+  );
+  const equipmentOptions = useEquipmentOptions(instrumentTypeCodes);
   const inspectionFrequencyOptions = useCodeValueOptions(INSPECTION_FREQUENCY_CODE_GROUP);
   const frequencyIntervalUomOptions = useCodeValueOptions(FREQUENCY_INTERVAL_UOM_CODE_GROUP);
   const dataTypeOptions = useCodeValueOptions(DATA_TYPE_CODE_GROUP);
@@ -2112,6 +2125,7 @@ export const InspectionStandardScreen = () => {
               routingDisabledReason={routingDisabledReason}
               // 판정의 주인은 codeEditable이다. reason은 문구 선택에만 쓴다.
               // 다른 자료가 쓰는 기준은 건수 대신 짧은 한 줄로 알린다(사용자 시안 · #208).
+              identityLocked={hasConfirmedVersion}
               codeLockReason={
                 !planDetail.data.editability.codeEditable &&
                 planDetail.data.editability.reason === 'REFERENCED'
@@ -2195,7 +2209,7 @@ export const InspectionStandardScreen = () => {
         {isVersionEditOpen && versionStatus.isEditable && (
           <Dialog
             open
-            className="dialog-icon-edit"
+            className="dialog-icon-edit inspection-standard-version-edit-dialog"
             size="lg"
             closeOnBackdropClick={false}
             showCloseButton={false}

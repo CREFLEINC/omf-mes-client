@@ -400,8 +400,8 @@ export const lookupKeys = {
     ['inspection-standard-code-values', codeGroupCode] as const,
 };
 
-/** 단위 선택 목록. 검사 항목의 수치형 값에 붙는다. */
-export const useUomOptions = (): LookupResult => {
+/** 단위 선택 목록. 검사 항목의 수치형 값에 붙는다. `excludeCodes` 의 단위는 고를 수 없게 뺀다(이름 풀이에는 남긴다). */
+export const useUomOptions = (excludeCodes?: ReadonlySet<string>): LookupResult => {
   const { client } = useApiClient();
 
   const uoms = useQuery({
@@ -417,7 +417,7 @@ export const useUomOptions = (): LookupResult => {
       data?.items.map((uom) => ({
         value: String(uom.uomId),
         label: `${uom.uomCode} · ${uom.uomName}`,
-        isActive: uom.isActive,
+        isActive: uom.isActive && excludeCodes?.has(uom.uomCode) !== true,
       })) ?? EMPTY_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),
     isError: uoms.isError,
@@ -425,8 +425,11 @@ export const useUomOptions = (): LookupResult => {
   };
 };
 
-/** 지정 검사장비 선택 목록. */
-export const useEquipmentOptions = (): LookupResult => {
+/**
+ * 검사 도구 선택 목록. `typeCodes` 가 오면 그 유형(계측기)만 고를 수 있게 하고 나머지(사출기 등)는 뺀다 — 이름 풀이에는 남긴다.
+ * 아직 유형 목록을 못 받았으면(`null`) 거르지 않는다.
+ */
+export const useEquipmentOptions = (typeCodes: ReadonlySet<string> | null = null): LookupResult => {
   const { client } = useApiClient();
 
   const equipments = useQuery({
@@ -444,7 +447,8 @@ export const useEquipmentOptions = (): LookupResult => {
       data?.items.map((equipment) => ({
         value: String(equipment.equipmentId),
         label: equipment.equipmentName,
-        isActive: equipment.isActive,
+        isActive:
+          equipment.isActive && (typeCodes === null || typeCodes.has(equipment.equipmentTypeCode)),
       })) ?? EMPTY_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),
     isError: equipments.isError,

@@ -51169,16 +51169,6 @@ export interface components {
        */
       inspectionPlanId: number;
       /**
-       * Format: date
-       * @example 2026-08-04
-       */
-      effectiveFrom: string;
-      /**
-       * Format: date
-       * @example 2026-08-04
-       */
-      effectiveTo?: string | null;
-      /**
        * @description ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=INSPECTION_SAMPLING_METHOD 로 받는다(공유계약 G-32 · omf-mes#198 확정). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
        * @example FULL_INSPECTION
        */
@@ -51229,16 +51219,6 @@ export interface components {
     };
     /** @description 검사기준 버전 수정 요청. 상태=작성중일 때만 허용한다. inspectionPlanId·planVersion·statusCode 는 이 요청에 포함하지 않는다. 근거: W-06-02 §4-B·§5-4 */
     InspectionPlanVersionUpdate: {
-      /**
-       * Format: date
-       * @example 2026-08-04
-       */
-      effectiveFrom: string;
-      /**
-       * Format: date
-       * @example 2026-08-04
-       */
-      effectiveTo?: string | null;
       /**
        * @description ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=INSPECTION_SAMPLING_METHOD 로 받는다(공유계약 G-32 · omf-mes#198 확정). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
        * @example FULL_INSPECTION
