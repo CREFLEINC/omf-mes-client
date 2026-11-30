@@ -36,7 +36,7 @@ export interface WorkOrderCloseExecutionProps {
 }
 
 /** `:close` 본문을 `:finalize` 본문으로 — 같은 칸만 옮긴다(계약 §1 「:close 와 같은 칸」). */
-const toFinalizeBody = (close: WorkOrderClose): components['schemas']['WorkOrderFinalize'] => ({
+const toFinalizeBody = (close: WorkOrderClose): WorkOrderClose => ({
   ...(close.remainderDispositionCode === undefined
     ? {}
     : { remainderDispositionCode: close.remainderDispositionCode }),

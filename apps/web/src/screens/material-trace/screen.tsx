@@ -35,6 +35,8 @@ const FATE_TONE: Record<ForwardEndRow['fate'], 'error' | 'idle' | 'warning' | 's
   VOIDED: 'idle',
   /* 피처 016 — 다음 공정에 아직 투입되지 않은 반제품. 소진도 재고도 아니다. */
   WIP_PENDING: 'warning',
+  /* 피처 017 — 계약 값 목록에만 있고 서버 최종 줄 계산은 내지 않는다. 오면 중립으로 보인다. */
+  FINAL_CLOSE_ESTIMATE: 'idle',
 };
 
 /**

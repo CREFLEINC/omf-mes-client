@@ -1195,7 +1195,7 @@ describe('고른 요청 — 정보·대상·진행', () => {
     const target = screen.getByRole('group', { name: t.panes.target });
 
     expect(within(target).getByText('합성 대상 문서 가')).toBeVisible();
-    expect(target.textContent).not.toContain('INBOUND_LOT');
+    expect(target.textContent).not.toContain('GOODS_RECEIPT');
     expect(within(target).queryByRole('button', { name: t.target.note })).toBeNull();
   });
 

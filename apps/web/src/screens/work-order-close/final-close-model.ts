@@ -58,7 +58,7 @@ export interface FinalCloseNotice {
  * (앞 공정 반제품 줄 등 소요량을 셀 수 없는 줄)은 빈 값이지 환산 불가가 아니다(실제 앱 확인 F3).
  */
 export const isRequiredUnconvertible = (material: WorkOrderFinalClosePreviewMaterial): boolean =>
-  material.requiredQty === null && !material.uomConvertible;
+  (material.requiredQty ?? null) === null && !material.uomConvertible;
 
 /**
  * 출고는 있는데 투입 스캔이 하나도 없는 자재(스캔 사용 공정) — 매칭에서 빠진다(spec 경계 상황 · T059). 기록 없음

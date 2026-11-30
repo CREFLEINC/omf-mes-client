@@ -67,7 +67,10 @@ const MaterialTable = ({
       key: 'inputQty',
       header: t.columns.input,
       align: 'end',
-      render: (row) => (row.inputQty === null ? t.values.scanOff : qty(row, row.inputQty)),
+      render: (row) => {
+        const inputQty = row.inputQty ?? null;
+        return inputQty === null ? t.values.scanOff : qty(row, inputQty);
+      },
     },
     {
       key: 'returnQty',
@@ -91,7 +94,7 @@ const MaterialTable = ({
             {t.values.unconvertible}
           </Chip>
         ) : (
-          qty(row, row.requiredQty)
+          qty(row, row.requiredQty ?? null)
         ),
     },
     {

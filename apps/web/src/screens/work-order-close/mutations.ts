@@ -47,8 +47,9 @@ export const useWorkOrderCloseMutation = (
   });
 };
 
-type WorkOrderFinalize = components['schemas']['WorkOrderFinalize'];
-type WorkOrderFinalizeResult = components['schemas']['WorkOrderFinalizeResult'];
+/** 계약상 `:finalize` 본문은 `:close` 와 같은 WorkOrderClose, 응답은 WorkOrder(matchedRelationCount 포함)다. */
+type WorkOrderFinalize = components['schemas']['WorkOrderClose'];
+type WorkOrderFinalizeResult = components['schemas']['WorkOrder'];
 
 export interface WorkOrderFinalizeMutationOptions {
   workOrderId: number;

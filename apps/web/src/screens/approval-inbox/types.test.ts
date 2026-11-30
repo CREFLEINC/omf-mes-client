@@ -23,7 +23,7 @@ const baseRequest: ApprovalRequest = {
   statusCode: 'SAMPLE-STATUS-A',
   reason: '첫 줄 사유\n둘째 줄은 더 길게 적힌 설명이다',
   target: {
-    targetTypeCode: 'INBOUND_LOT',
+    targetTypeCode: 'GOODS_RECEIPT',
     targetId: 9401,
     displayName: '합성 대상 문서 A',
     openable: true,

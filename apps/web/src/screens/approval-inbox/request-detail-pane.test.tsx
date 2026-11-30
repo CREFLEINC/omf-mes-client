@@ -18,7 +18,7 @@ const baseRequest: ApprovalRequest = {
   statusCode: 'SAMPLE-STATUS-OPEN',
   reason: '합성 사유 첫 줄\n둘째 줄은 훨씬 길게 이어지는 설명이다',
   target: {
-    targetTypeCode: 'INBOUND_LOT',
+    targetTypeCode: 'GOODS_RECEIPT',
     targetId: 9401,
     displayName: '합성 대상 문서 가',
     openable: true,
@@ -131,7 +131,7 @@ describe('RequestDetailPane', () => {
     const pane = renderPane();
 
     expect(pane.textContent).not.toContain('합성 대상 문서 가');
-    expect(pane.textContent).not.toContain('INBOUND_LOT');
+    expect(pane.textContent).not.toContain('GOODS_RECEIPT');
   });
 
   it('상신자 이름이 없으면 번호를 대신 내지 않는다', () => {

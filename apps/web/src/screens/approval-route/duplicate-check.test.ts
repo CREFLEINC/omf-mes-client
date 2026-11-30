@@ -166,7 +166,7 @@ describe('takenApprovalTypeCodes', () => {
       probe([
         route({ approvalTypeCode: 'PURCHASE_ORDER', businessUnitId: 9101 }),
         route({ approvalRouteId: 9002, approvalTypeCode: 'SHIPMENT_CANCEL', businessUnitId: 9102 }),
-        route({ approvalRouteId: 9003, approvalTypeCode: 'IQC_SKIP', isActive: false }),
+        route({ approvalRouteId: 9003, approvalTypeCode: 'INVENTORY_ADJUSTMENT', isActive: false }),
       ]),
       9101,
     );
@@ -181,7 +181,7 @@ describe('takenApprovalTypeCodes', () => {
     ];
     delete (items[1] as Partial<ApprovalRoute>).businessUnitId;
     items.push(
-      route({ approvalRouteId: 9003, approvalTypeCode: 'IQC_SKIP', businessUnitId: 9101 }),
+      route({ approvalRouteId: 9003, approvalTypeCode: 'INVENTORY_ADJUSTMENT', businessUnitId: 9101 }),
     );
 
     expect([...takenApprovalTypeCodes(probe(items), null)].sort()).toEqual([
