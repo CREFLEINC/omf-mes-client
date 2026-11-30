@@ -1,8 +1,9 @@
 import type { components } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { skipToken, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { type Session, sessionKeys } from '../../patterns/session';
 import { toWorkOrderFact, type WorkOrderFact } from '../work-order/queries';
 import { toProductionResultRow, type ProductionResultRow } from './result-correction-model';
 
@@ -36,7 +37,20 @@ export interface WorkOrderCloseFact extends WorkOrderFact {
   closedByUserName: string | null;
   closeJudgmentCode: 'UNDER' | 'NORMAL' | 'OVER' | null;
   voidedLotCount: number | null;
+  /*
+   * 최종 마감(피처 017 · 계약 §5). 응답에 칸이 있을 때만 싣는다 — 칸이 없는 옛 서버의 응답을 「최종 마감 전」으로
+   * 단정하지 않는다.
+   */
+  finalizedAt?: string | null;
+  finalizedByName?: string | null;
+  finalizeMethodCode?: WorkOrderFinalizeMethodCode | null;
+  materialInputManaged?: boolean;
 }
+
+export type WorkOrderFinalizeMethodCode = 'MANUAL' | 'AUTO' | 'TRACKING' | 'LEGACY';
+export type WorkOrderFinalClosePreview = components['schemas']['WorkOrderFinalClosePreview'];
+export type WorkOrderFinalClosePreviewMaterial =
+  components['schemas']['WorkOrderFinalClosePreviewMaterial'];
 
 export interface WorkOrderCloseDetailFact extends WorkOrderCloseFact {
   progress: WorkOrderProgress | null;
@@ -52,6 +66,8 @@ export interface WorkOrderCloseFilters {
   page: number;
   /** 한 쪽 건수 — 없거나 서버 기본(50)이면 싣지 않는다(종전 요청 그대로 · #360). */
   size?: number;
+  /** 「최종 마감 전」 보기(피처 017)만 `false` 를 싣는다. 없으면 보내지 않는다. */
+  finalized?: boolean;
 }
 
 /** 목록 줄도 진척을 싣는다 — 미달 건을 열어 보지 않고 찾게 한다. */
@@ -128,6 +144,8 @@ export const workOrderCloseKeys = {
       filters.plannedStartTo,
       filters.page,
       filters.size ?? WORK_ORDER_CLOSE_PAGE_SIZE,
+      /* 「최종 마감 전」 보기만 키를 늘린다 — 다른 보기의 키는 그대로(피처 017). */
+      ...(filters.finalized === undefined ? [] : [filters.finalized]),
     ] as const,
   detail: (workOrderId: number | null) => ['work-order-close', 'detail', workOrderId] as const,
   openSession: (workOrderId: number | null) =>
@@ -143,6 +161,9 @@ export const workOrderCloseKeys = {
   dailyResults: (workOrderId: number | null) =>
     ['work-order-close', 'production-results', workOrderId, 'daily'] as const,
   workers: () => ['work-order-close', 'lookups', 'workers'] as const,
+  /** 최종 마감 미리보기(피처 017 · 계약 §2). 상세 키 아래라 최종 마감 뒤 무효화가 함께 닿는다. */
+  finalClosePreview: (workOrderId: number | null) =>
+    ['work-order-close', 'final-close-preview', workOrderId] as const,
 };
 
 export const workOrderCloseDetailPath = (workOrderId: number): string =>
@@ -159,7 +180,21 @@ export const toWorkOrderCloseFact = (workOrder: WorkOrder): WorkOrderCloseFact =
   closedByUserName: workOrder.closedByUserName ?? null,
   closeJudgmentCode: workOrder.closeJudgmentCode ?? null,
   voidedLotCount: workOrder.voidedLotCount ?? null,
+  ...(workOrder.finalizedAt === undefined ? {} : { finalizedAt: workOrder.finalizedAt }),
+  ...(workOrder.finalizedByName === undefined
+    ? {}
+    : { finalizedByName: workOrder.finalizedByName }),
+  ...(workOrder.finalizeMethodCode === undefined
+    ? {}
+    : { finalizeMethodCode: workOrder.finalizeMethodCode }),
+  ...(workOrder.materialInputManaged === undefined
+    ? {}
+    : { materialInputManaged: workOrder.materialInputManaged }),
 });
+
+/** 최종 마감됐는가 — 칸이 없으면(옛 서버) `null`(모른다). */
+export const isWorkOrderFinalized = (fact: WorkOrderCloseFact): boolean | null =>
+  fact.finalizedAt === undefined ? null : fact.finalizedAt !== null;
 
 export const toWorkOrderCloseDetailFact = (workOrder: WorkOrder): WorkOrderCloseDetailFact => ({
   ...toWorkOrderCloseFact(workOrder),
@@ -202,6 +237,7 @@ export const useWorkOrderCloseCandidates = (
                 ? {}
                 : { plannedStartTo: filters.plannedStartTo }),
               page: filters.page,
+              ...(filters.finalized === undefined ? {} : { finalized: filters.finalized }),
               ...(filters.size === undefined || filters.size === WORK_ORDER_CLOSE_PAGE_SIZE
                 ? {}
                 : { size: filters.size }),
@@ -474,4 +510,38 @@ export const useWorkOrderCloseWorkers = (): UseQueryResult<
       };
     },
   });
+};
+
+/** 최종 마감 미리보기(피처 017 · 계약 §2, 권한 `W-02-05`). */
+export const useWorkOrderFinalClosePreview = (
+  workOrderId: number | null,
+): UseQueryResult<WorkOrderFinalClosePreview> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: workOrderCloseKeys.finalClosePreview(workOrderId),
+    enabled: workOrderId !== null,
+    queryFn: async () => {
+      if (workOrderId === null) throw new Error('A work order is required to load its preview.');
+
+      return runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}/final-close-preview', {
+          params: { path: { workOrderId } },
+        }),
+      );
+    },
+  });
+};
+
+/** 최종 마감 권한(피처 017 D-8). 관리웹 계정만 받는다 — 단말 토큰은 서버가 403. */
+export const WORK_ORDER_FINALIZE_PERMISSION = 'W-02-05-FINAL';
+
+/**
+ * 세션 권한에 `W-02-05-FINAL` 이 있는가. 세션 칸을 읽기만 한다(`skipToken`). 권한 목록을 아직 모르면 세운다 — 막는 것은
+ * 서버다(창고 위치 화면 `useCanWriteLocations` 와 같은 관용구).
+ */
+export const useCanFinalizeWorkOrder = (): boolean => {
+  const session = useQuery<Session | null>({ queryKey: sessionKeys.current, queryFn: skipToken });
+  const permissions = session.data?.permissions;
+  return permissions === undefined || permissions.includes(WORK_ORDER_FINALIZE_PERMISSION);
 };

@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { createPortal } from 'react-dom';
 import { Fragment, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { messages } from '@omf-mes/i18n';
 import {
   AlertBanner,
   Button,
@@ -36,6 +37,9 @@ export interface BomAvailabilityContext {
   plantId?: number | null;
   quantity?: number | null;
 }
+
+/** 공정 줄 「투입 스캔 사용」 이름 — Routing 화면과 같은 문구(피처 017 D-6). */
+const inputScanLabel = messages.routing.operationFlags.materialInputManaged;
 
 const flag = (value: boolean | undefined) => (value == null ? '미제공' : value ? '예' : '아니요');
 /** BOM 상세 펼침 칸 — 예/아니요 대신 뜻이 바로 읽히는 말. */
@@ -191,9 +195,7 @@ export const BomContents = ({
                       <td data-label="품목코드">
                         {items.get(row.componentItemId)?.itemCode ?? '자재 정보 확인 중'}
                       </td>
-                      <td data-label="품목명">
-                        {items.get(row.componentItemId)?.itemName ?? '—'}
-                      </td>
+                      <td data-label="품목명">{items.get(row.componentItemId)?.itemName ?? '—'}</td>
                       <td data-label="필요 수량">
                         <strong>
                           {row.requiredQty} {unit(row.uomId)}
@@ -493,12 +495,21 @@ export const RoutingContents = ({
                     '표준 작업시간 (1사이클)',
                     row.standardCycleTimeSec == null ? '미설정' : `${row.standardCycleTimeSec}초`,
                   ],
-                  ['자재 투입 관리', row.materialInputManaged ? '사용' : '사용 안 함'],
+                  /* 피처 017 D-6 — 「투입 스캔 사용」(Routing 화면과 같은 이름). */
+                  [
+                    inputScanLabel,
+                    row.materialInputManaged
+                      ? messages.routing.values.inputScanUsed
+                      : messages.routing.values.inputScanNotUsed,
+                  ],
                 ]}
               />
             </section>
           ))}
         {!rows.data.items.length && <p>등록된 공정이 없습니다.</p>}
+        {rows.data.items.length > 0 && (
+          <p className="field-note">{messages.routing.values.inputScanWorkOrderNote}</p>
+        )}
         <details className="erp-wo-plain-details">
           <summary>공정 관리 설정과 정보 출처 확인</summary>
           <div className="erp-wo-plain-settings">
@@ -603,7 +614,7 @@ export const RoutingContents = ({
                       <Properties
                         values={[
                           ['MES 관리', flag(row.mesManaged)],
-                          ['자재 투입', flag(row.materialInputManaged)],
+                          [inputScanLabel, flag(row.materialInputManaged)],
                           ['실적 관리', flag(row.productionResultManaged)],
                           ['외주', flag(row.isOutsourced)],
                           ['산출 LOT 필수', flag(row.outputLotRequired)],

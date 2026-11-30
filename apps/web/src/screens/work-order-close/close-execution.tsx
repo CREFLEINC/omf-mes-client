@@ -9,7 +9,9 @@ import {
   WorkOrderCloseConfirmDialog,
   type WorkOrderCloseConfirmDetail,
 } from './close-confirm-dialog';
-import { useWorkOrderCloseMutation } from './mutations';
+import { WorkOrderFinalCloseDialog } from './final-close-dialog';
+import { finalizeErrorText } from './final-close-model';
+import { useWorkOrderCloseMutation, useWorkOrderFinalizeMutation } from './mutations';
 import { workOrderCloseDetailPath } from './queries';
 type WorkOrderClose = components['schemas']['WorkOrderClose'];
 type Confirmation = [body: WorkOrderClose, etag: string | undefined, signature: string];
@@ -26,7 +28,21 @@ export interface WorkOrderCloseExecutionProps {
   onReloadCandidates: () => Promise<unknown>;
   onReloadDetail: () => Promise<unknown>;
   onReloadSessions: () => Promise<unknown>;
+  /**
+   * `W-02-05-FINAL` 이 있는가(피처 017). 있으면 「작업지시 마감」 옆에 「마감하고 최종 마감」을 둔다 — 같은 마감 입력으로
+   * `:finalize` 하나를 부른다(서버가 POP 마감 효과와 최종 마감을 함께 한다, FR-007). 없으면 보이지 않는다.
+   */
+  canFinalize?: boolean;
 }
+
+/** `:close` 본문을 `:finalize` 본문으로 — 같은 칸만 옮긴다(계약 §1 「:close 와 같은 칸」). */
+const toFinalizeBody = (close: WorkOrderClose): components['schemas']['WorkOrderFinalize'] => ({
+  ...(close.remainderDispositionCode === undefined
+    ? {}
+    : { remainderDispositionCode: close.remainderDispositionCode }),
+  ...(close.reasonCode === undefined ? {} : { reasonCode: close.reasonCode }),
+  ...(close.remarks === undefined ? {} : { remarks: close.remarks }),
+});
 const toFieldError = (fieldErrors: Record<string, string>): ApiError | null => {
   const errors = Object.entries(fieldErrors).map(([field, message]) =>
     Object.assign({ scope: 'field' as const, code: 'SERVER_VALIDATION' }, { field, message }),
@@ -39,6 +55,18 @@ export const WorkOrderCloseExecution = (props: WorkOrderCloseExecutionProps) => 
   const etagPath = workOrderCloseDetailPath(props.workOrderId);
   const request = props.request;
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [finalizeConfirmation, setFinalizeConfirmation] = useState<Confirmation | null>(null);
+  const finalize = useWorkOrderFinalizeMutation({
+    workOrderId: props.workOrderId,
+    onSuccess: () => {
+      setFinalizeConfirmation(null);
+      props.onClearSelection();
+      toast.show({
+        variant: 'success',
+        description: messages.workOrderClose.finalClose.success(props.workOrderNo),
+      });
+    },
+  });
   const write = useWorkOrderCloseMutation({
     workOrderId: props.workOrderId,
     onSuccess: () => {
@@ -53,14 +81,27 @@ export const WorkOrderCloseExecution = (props: WorkOrderCloseExecutionProps) => 
   /* 그사이 다른 단말이 세션을 열었으면 상태 칸이 그 세션을 보이도록 다시 읽는다. */
   const { onReloadSessions } = props;
   const errorCode = write.error !== null && 'code' in write.error ? write.error.code : undefined;
+  const finalizeErrorCode =
+    finalize.error !== null && 'code' in finalize.error ? finalize.error.code : undefined;
   useEffect(() => {
-    if (errorCode === 'OPEN_SESSION_EXISTS') void onReloadSessions();
-  }, [errorCode, onReloadSessions]);
+    if (errorCode === 'OPEN_SESSION_EXISTS' || finalizeErrorCode === 'OPEN_SESSION_EXISTS')
+      void onReloadSessions();
+  }, [errorCode, finalizeErrorCode, onReloadSessions]);
   useEffect(() => {
     if (request !== null || confirmation === null || write.isSaving) return;
     setConfirmation(null);
     write.reset();
   }, [confirmation, request, write.isSaving, write.reset]);
+  /* 마감 입력이 그사이 막히면(세션이 열렸다 등) 최종 마감 대화도 닫는다 — 마감과 같은 규칙. */
+  useEffect(() => {
+    if (request !== null || finalizeConfirmation === null || finalize.isSaving) return;
+    setFinalizeConfirmation(null);
+    finalize.reset();
+  }, [finalizeConfirmation, request, finalize.isSaving, finalize.reset]);
+  const closeFinalizeDialog = (): void => {
+    setFinalizeConfirmation(null);
+    finalize.reset();
+  };
   const closeDialog = (): void => {
     setConfirmation(null);
     write.reset();
@@ -81,9 +122,14 @@ export const WorkOrderCloseExecution = (props: WorkOrderCloseExecutionProps) => 
           </AlertBanner>
         </div>
       )}
+      {props.canFinalize === true && (
+        <p className="field-note work-order-close-finalize-note">
+          {messages.workOrderClose.finalClose.closeAndFinalizeNote}
+        </p>
+      )}
       <div className="work-order-close-actions">
         <Button
-          disabled={request === null || write.isSaving}
+          disabled={request === null || write.isSaving || finalize.isSaving}
           onClick={() => {
             if (request === null) return;
             write.reset();
@@ -92,7 +138,47 @@ export const WorkOrderCloseExecution = (props: WorkOrderCloseExecutionProps) => 
         >
           {messages.workOrderClose.confirm.confirm}
         </Button>
+        {props.canFinalize === true && (
+          <Button
+            variant="outlined"
+            disabled={request === null || write.isSaving || finalize.isSaving}
+            onClick={() => {
+              if (request === null) return;
+              finalize.reset();
+              setFinalizeConfirmation([request, etags.ifMatch(etagPath), JSON.stringify(request)]);
+            }}
+          >
+            {messages.workOrderClose.finalClose.closeAndFinalize}
+          </Button>
+        )}
       </div>
+      {finalizeConfirmation === null || (request === null && !finalize.isSaving) ? null : (
+        <WorkOrderFinalCloseDialog
+          workOrderId={props.workOrderId}
+          workOrderNo={props.workOrderNo}
+          alsoClose
+          isSubmitting={finalize.isSaving}
+          banner={
+            <>
+              {finalize.error === null ? null : (
+                <AlertBanner variant="error">{finalizeErrorText(finalize.error)}</AlertBanner>
+              )}
+              <SaveErrorBanner error={toFieldError(finalize.fieldErrors)} />
+            </>
+          }
+          onClose={closeFinalizeDialog}
+          onConfirm={() => {
+            if (finalize.isSaving) return;
+            if (
+              request === null ||
+              finalizeConfirmation[1] !== etags.ifMatch(etagPath) ||
+              JSON.stringify(request) !== finalizeConfirmation[2]
+            )
+              return closeFinalizeDialog();
+            finalize.write(toFinalizeBody(finalizeConfirmation[0]));
+          }}
+        />
+      )}
       {confirmation === null || (request === null && !write.isSaving) ? null : (
         <WorkOrderCloseConfirmDialog
           workOrderNo={props.workOrderNo}

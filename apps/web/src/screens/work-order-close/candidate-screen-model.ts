@@ -9,6 +9,7 @@ import {
   type WorkOrderCloseUomReferenceSource,
 } from './candidate-references';
 import type { WorkOrderCloseFilterValues } from './filter-bar';
+import { toStatusQuery } from './final-close-model';
 import {
   canFilterByJudgment,
   DEFAULT_STATUS_FILTER,
@@ -140,8 +141,12 @@ export const toWorkOrderCloseCandidateFilters = (
     isValidProductionOrder &&
     isValidPage;
 
+  /* 「최종 마감 전」은 합성 보기다 — 상태는 마감, 최종 마감 조건은 false(피처 017). */
+  const statusQuery = toStatusQuery(state.appliedFilters.statusCode);
+
   return {
-    statusCode: canLoadCandidates ? state.appliedFilters.statusCode : null,
+    statusCode: canLoadCandidates ? statusQuery.statusCode : null,
+    ...(statusQuery.finalized === undefined ? {} : { finalized: statusQuery.finalized }),
     completionJudgmentCode: canFilterByJudgment(state.appliedFilters.statusCode)
       ? optionalFilter(state.appliedFilters.judgmentCode)
       : null,
@@ -170,11 +175,17 @@ export const toWorkOrderCloseCandidateRows = (
     );
     const uom = resolveWorkOrderCloseUomReference(uomSource, candidate.uomId);
 
+    /* 마감된 줄만 최종 마감 칩(피처 017) — 칸이 없는 응답이면 칩을 지어내지 않는다. */
+    const finalized = candidate.finalizedAt === undefined ? null : candidate.finalizedAt !== null;
+
     return {
       workOrderId: candidate.workOrderId,
       workOrderNo: candidate.workOrderNo,
       itemLabel,
       statusLabel: statusLabel(candidate.statusCode),
+      ...(candidate.statusCode !== 'CLOSED' || finalized === null
+        ? {}
+        : { finalizeChip: finalized ? ('FINALIZED' as const) : ('NOT_FINALIZED' as const) }),
       quantityLabel: toWorkOrderCloseQuantityLabel(candidate.orderQty, uom),
       goodQtyLabel:
         candidate.progress === null
