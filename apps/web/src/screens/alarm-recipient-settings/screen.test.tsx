@@ -385,7 +385,7 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
     /* 안내는 수신자 건수 옆 ⓘ(사용자 지시 2026-11-25). */
     expect(await pane.findByRole('button', { name: t.state.noPhoneNotice(1) })).toBeInTheDocument();
     const list = pane.getByRole('table', { name: t.columns.recipients });
-    expect(within(list).getAllByText(`📵 ${t.values.noPhone}`)).toHaveLength(1);
+    expect(within(list).getAllByText(t.values.noPhone)).toHaveLength(1);
   });
 
   it('US4-3 후보 창은 활성 사용자를 번호 여부와 함께 보이고, 고른 사람을 더한다', async () => {
