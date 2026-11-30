@@ -702,6 +702,29 @@
   grid-row: 1 / span 2;
 }
 
+/*
+ * P/O 흐름(사용자 지시 2026-11-30 「공급사 · 발주를 한 표로」) — 왼쪽 P/O 표 하나 + 오른쪽 발주 품목 · LOT 탭.
+ * 찾기 줄은 P/O 표 위, 오른쪽은 위에서부터 전체 높이.
+ */
+.pu-cols.list.mll-cols3.mll-cols-po {
+  grid-template-columns: 760px minmax(0, 1fr);
+}
+
+.pu-cols.list.mll-cols3.mll-cols-po > .mll-findbar {
+  grid-column: 1;
+}
+
+.pu-cols.list.mll-cols3.mll-cols-po > .mll-po-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.pu-cols.list.mll-cols3.mll-cols-po > .mll-right,
+.pu-cols.list.mll-cols3.mll-cols-po > :last-child {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
 .mll-findbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -816,6 +839,10 @@
     grid-template-columns: 220px 260px minmax(0, 1fr);
   }
 
+  .pu-cols.list.mll-cols3.mll-cols-po {
+    grid-template-columns: 440px minmax(0, 1fr);
+  }
+
   .pu-cols.list.mll-cols3:has(> .mll-left.is-folded) {
     grid-template-columns: 56px 260px minmax(0, 1fr);
   }
@@ -879,6 +906,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* 발주 품목 표로 돌아가기 — 탭 줄 오른쪽 끝(사용자 지시 2026-11-30 P/O 흐름). */
+.mll-tabs .mll-back-lines {
+  margin-left: auto;
 }
 
 .mll-seq {

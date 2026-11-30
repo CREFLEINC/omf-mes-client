@@ -457,6 +457,40 @@ export const popMaterialLotLabel = {
       /** 품목 표 미출력 칸의 빨간 칩 — 자동으로 만들 수 없는 까닭. */
       miss: { NO_DEFAULT: '기본값 없음', NO_CONVERSION: '환산 없음' },
     },
+    /** 공급사 → P/O → 발주 품목 체크 → 출력(사용자 지시 2026-11-30). */
+    po: {
+      title: 'P/O',
+      empty: '발행할 P/O가 없습니다. 발주가 등록되면 나타납니다.',
+      noMatch: '찾는 P/O가 없습니다.',
+      pickPo: 'P/O를 고르세요. 고르면 발주 품목이 열립니다.',
+      columns: {
+        supplier: '공급사',
+        poNo: '발주번호',
+        orderDate: '발주일',
+        dueDate: '납기',
+        lines: '품목',
+        unprinted: '미출력',
+      },
+      linesTitle: (poNo: string) => `${poNo} 발주 품목`,
+      lineColumns: {
+        check: '선택',
+        itemCode: '품목코드',
+        itemName: '품목명',
+        ordered: '발주',
+        remaining: '남음',
+        unprinted: '미출력',
+        printed: '출력됨',
+        iqc: 'IQC',
+      },
+      lineName: (itemCode: string, unprinted: number) => `${itemCode} 미출력 ${unprinted}장`,
+      emptyLines: '이 P/O에 남은 품목이 없습니다.',
+      /** 미출력 칸의 빨간 칩 — 라인 단위가 품목 기본 단위와 달라 자동으로 만들 수 없다. */
+      unitMismatch: '단위 다름',
+      selectAll: '전체 선택',
+      backToLines: (poNo: string) => `${poNo} 품목으로`,
+      collecting: '체크한 품목의 LOT을 모으고 있습니다',
+      collectFailed: 'LOT을 모으지 못했습니다. 다시 시도해 주세요',
+    },
   },
   /** 라벨 미리 보기(발행 · 다시 인쇄). */
   preview: {

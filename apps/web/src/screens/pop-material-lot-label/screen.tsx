@@ -1,5 +1,7 @@
 import type {
   MaterialLotPair,
+  MaterialLotPurchaseOrder,
+  MaterialLotPurchaseOrderLine,
   MaterialLotSummary,
   MaterialLotSupplier,
   MaterialLotTab,
@@ -15,9 +17,13 @@ import {
   creatableRemainingOf,
   fetchMaterialLots,
   isMaterialLotNoText,
+  isMissingRoute,
+  lineUnprintedOf,
   lookupMaterialLot,
   materialLotKeys,
   useMaterialLotPairs,
+  useMaterialLotPurchaseOrderLines,
+  useMaterialLotPurchaseOrders,
   useMaterialLotSuppliers,
   useMaterialLots,
   type LotsTarget,
@@ -53,6 +59,7 @@ import { IssueBar, IssueStatusNote, type BarState } from './issue-bar';
 import { ISSUE_UNITS, rememberIssueUnit, storedIssueUnit, type IssueUnit } from './issue-unit';
 import { LabelTable } from './label-table';
 import { useBatchIssue, voidMaterialLots, type IssueCommand } from './mutations';
+import { PoLineTable, PoTable, isLineCheckable } from './po-tables';
 import { PreviewDialog } from './preview-dialog';
 import { PrinterChip } from './printer-chip';
 import { choosePrinter, rememberPrinterName, storedPrinterName } from './printer-choice';
@@ -67,6 +74,7 @@ import './uniform.css';
 const t = messages.popMaterialLotLabel;
 const tp = t.precreate;
 const tc = tp.threeCols;
+const tpo = tp.po;
 
 /** 라벨을 낼 수 없는 LOT 품질 상태 — 서버 `qualifyDocumentIssueTarget`(MATERIAL_LOT_LABEL)이 검사 대기·정상만 받는다. */
 const LABEL_LOCKED_LOT_STATUS: readonly string[] = ['DEFECTIVE', 'SCRAPPED'];
@@ -88,6 +96,7 @@ type DialogState =
 /** 고른 공급사 — 공급사 칸 줄 또는 번호 스캔이 정한다. */
 interface PickedSupplier {
   supplierId: number;
+  code: string;
   name: string;
 }
 
@@ -167,17 +176,37 @@ export const PopMaterialLotLabelScreen = () => {
   const [dialog, setDialog] = useState<DialogState>(null);
   const [voidSaving, setVoidSaving] = useState(false);
   const [voidError, setVoidError] = useState<string | null>(null);
+  /*
+   * ── P/O → 발주 품목 체크 → 출력(사용자 지시 2026-11-30) ──
+   * 왼쪽은 공급사 · 발주번호 · 발주일 · 납기 · 품목 · 미출력을 한 표로(공급사 칸과 P/O 칸을 합침), 오른쪽은 고른
+   * P/O 의 발주 품목(체크 · [전체 선택]). 품목 줄을 누르면 그 품목의 LOT 탭 넷이 열린다(`picked`).
+   * P/O 경로가 없는 옛 서버면(404) 옛 세 칸(공급사 칸 → 품목 표)이다(`poRouteMissing`).
+   */
+  const [pickedPo, setPickedPo] = useState<MaterialLotPurchaseOrder | null>(null);
+  const [poPage, setPoPage] = useState(1);
+  const [linePage, setLinePage] = useState(1);
+  const [checkedLines, setCheckedLines] = useState<ReadonlySet<number>>(new Set());
+  const [collecting, setCollecting] = useState(false);
+  const [collectError, setCollectError] = useState<string | null>(null);
+  const [poRouteMissing, setPoRouteMissing] = useState(false);
   /** 받은 쪽들에서 본 LOT — 쪽을 넘겨도 고른 줄을 잃지 않는다. */
   const known = useRef(new Map<number, LabelLot>());
 
   /* 쪽 넘김(규칙 1) — 한 쪽 건수는 구획 높이에 들어가는 만큼. */
   const supplierFitRef = useRef<HTMLUListElement>(null);
   const itemFitRef = useRef<HTMLDivElement>(null);
+  const poFitRef = useRef<HTMLDivElement>(null);
+  const lineFitRef = useRef<HTMLDivElement>(null);
   const tableFitRef = useRef<HTMLDivElement>(null);
   /** 스캔 · 찾기 줄의 입력 — 넣은 값을 남겨 두고 골라 두어 다음 스캔이 그 값을 바꿔 쓰게 한다(시안 6판). */
   const scanInputRef = useRef<HTMLInputElement>(null);
   const supplierSize = useFitCount(supplierFitRef, { fallback: 6 });
   const itemSize = useFitTableRows(itemFitRef, { fallback: 8 });
+  const poSize = useFitTableRows(poFitRef, { fallback: 8 });
+  const lineSize = useFitTableRows(lineFitRef, {
+    fallback: 8,
+    resetKey: `${String(pickedPo?.purchaseOrderId ?? '')}|${String(linePage)}`,
+  });
   /* 고른 품목 · 탭 · 쪽 · 스캔이 바뀌면 진동 막기 천장을 푼다(pager `resetKey`, T054). */
   const rowSize = useFitTableRows(tableFitRef, {
     fallback: 5,
@@ -185,13 +214,46 @@ export const PopMaterialLotLabelScreen = () => {
   });
 
   const suppliers = useMaterialLotSuppliers(
-    plantId === null ? null : { plantId, q: findQ, page: supplierPage, size: supplierSize },
+    plantId === null || !poRouteMissing
+      ? null
+      : { plantId, q: findQ, page: supplierPage, size: supplierSize },
   );
   const supplierRows = suppliers.data?.items ?? [];
   const supplierTotal = suppliers.data?.total ?? 0;
 
+  const purchaseOrders = useMaterialLotPurchaseOrders(
+    plantId === null || poRouteMissing ? null : { plantId, q: findQ, page: poPage, size: poSize },
+  );
+  /* 한 번 404 를 보면 이 화면에서는 옛 품목 표로 머문다 — 공급사를 바꿀 때마다 깜빡이지 않게. */
+  const poError = purchaseOrders.error;
+  useEffect(() => {
+    if (isMissingRoute(poError)) setPoRouteMissing(true);
+  }, [poError]);
+  const isPoFlow = !poRouteMissing;
+  const poRows = purchaseOrders.data?.items ?? [];
+  const poTotal = purchaseOrders.data?.total ?? 0;
+
+  const poLines = useMaterialLotPurchaseOrderLines(
+    plantId === null || pickedPo === null || !isPoFlow
+      ? null
+      : { plantId, purchaseOrderId: pickedPo.purchaseOrderId },
+  );
+  const lineRows = poLines.data ?? [];
+  const linePages = Math.max(1, Math.ceil(lineRows.length / Math.max(1, lineSize)));
+  const lineShown = lineRows.slice(
+    (Math.min(linePage, linePages) - 1) * lineSize,
+    Math.min(linePage, linePages) * lineSize,
+  );
+  const checkableLines = lineRows.filter(isLineCheckable);
+  const checkedLineRows = checkableLines.filter((line) =>
+    checkedLines.has(line.purchaseOrderLineId),
+  );
+  const checkedLineTotal = checkedLineRows.reduce((sum, line) => sum + lineUnprintedOf(line), 0);
+  /** 셋째 칸이 발주 품목 표인가 — P/O 를 골랐고 품목 LOT 탭을 열지 않았다. */
+  const isLineView = isPoFlow && pickedPo !== null && picked === null;
+
   const pairs = useMaterialLotPairs(
-    plantId === null || pickedSupplier === null
+    plantId === null || pickedSupplier === null || isPoFlow
       ? null
       : {
           plantId,
@@ -292,9 +354,16 @@ export const PopMaterialLotLabelScreen = () => {
     /* 고른 공급사를 다시 누르면 푼다(목록 공통 · #358). */
     const again = pickedSupplier?.supplierId === row.supplier.supplierId;
     setPickedSupplier(
-      again ? null : { supplierId: row.supplier.supplierId, name: row.supplier.name },
+      again
+        ? null
+        : { supplierId: row.supplier.supplierId, code: row.supplier.code, name: row.supplier.name },
     );
     setItemPage(1);
+    setPoPage(1);
+    setPickedPo(null);
+    setLinePage(1);
+    setCheckedLines(new Set());
+    setCollectError(null);
     setPicked(null);
     setTab('UNPRINTED');
     setLotPage(1);
@@ -308,6 +377,71 @@ export const PopMaterialLotLabelScreen = () => {
     setFindQ(next);
     setSupplierPage(1);
     setItemPage(1);
+    setPoPage(1);
+  };
+
+  /** P/O 를 고르면 오른쪽이 그 P/O 의 발주 품목 표로 바뀐다. 다시 누르면 푼다(목록 공통 · #358). */
+  const choosePo = (po: MaterialLotPurchaseOrder): void => {
+    const again = pickedPo?.purchaseOrderId === po.purchaseOrderId;
+
+    setPickedPo(again ? null : po);
+    setPickedSupplier(
+      again
+        ? null
+        : { supplierId: po.supplier.supplierId, code: po.supplier.code, name: po.supplier.name },
+    );
+    setLinePage(1);
+    setCheckedLines(new Set());
+    setCollectError(null);
+    setPicked(null);
+    setTab('UNPRINTED');
+    setLotPage(1);
+    setScanned(null);
+    setScanFound(null);
+    setReasonCode(null);
+    clearSelection();
+  };
+
+  const toggleLine = (purchaseOrderLineId: number): void => {
+    setCheckedLines((previous) => {
+      const next = new Set(previous);
+
+      if (next.has(purchaseOrderLineId)) next.delete(purchaseOrderLineId);
+      else next.add(purchaseOrderLineId);
+
+      return next;
+    });
+  };
+
+  const selectAllLines = (): void => {
+    setCheckedLines(new Set(checkableLines.map((line) => line.purchaseOrderLineId)));
+  };
+
+  const lineRefOf = (line: MaterialLotPurchaseOrderLine): PairRef | null =>
+    pickedPo === null
+      ? null
+      : {
+          supplierId: pickedPo.supplier.supplierId,
+          supplierCode: pickedPo.supplier.code,
+          supplierName: pickedPo.supplier.name,
+          itemId: line.item.itemId,
+          itemCode: line.item.code,
+          itemName: line.item.name,
+          uomCode: line.item.baseUomCode,
+        };
+
+  /** 발주 품목 줄을 누르면 그 품목의 LOT 탭 넷(재인쇄 · 폐기 · 수동 생성)을 연다. */
+  const openLine = (line: MaterialLotPurchaseOrderLine): void => {
+    const ref = lineRefOf(line);
+
+    if (ref === null) return;
+    setPicked({ ref, row: null });
+    setTab('UNPRINTED');
+    setLotPage(1);
+    setScanned(null);
+    setScanFound(null);
+    setReasonCode(null);
+    clearSelection();
   };
 
   const choosePair = (next: PickedPair): void => {
@@ -419,7 +553,15 @@ export const PopMaterialLotLabelScreen = () => {
       /* 두 칸 모두 골라 둔다 — 찾기 글자는 비워 그 공급사 · 품목이 칸에 서게 한다. */
       if (findQ !== '') changeFind('');
       if (pickedSupplier?.supplierId !== ref.supplierId) setItemPage(1);
-      setPickedSupplier({ supplierId: ref.supplierId, name: ref.supplierName });
+      setPickedSupplier({
+        supplierId: ref.supplierId,
+        code: ref.supplierCode,
+        name: ref.supplierName,
+      });
+      if (pickedPo?.supplier.supplierId !== ref.supplierId) {
+        setPickedPo(null);
+        setCheckedLines(new Set());
+      }
       setPicked({ ref, row });
       setTab(found.tab);
       setLotPage(1);
@@ -466,6 +608,7 @@ export const PopMaterialLotLabelScreen = () => {
     batch.reset();
     batch.run(commands, reprint ? null : unit);
     clearSelection();
+    setCheckedLines(new Set());
   };
 
   const printFailureCode =
@@ -487,11 +630,13 @@ export const PopMaterialLotLabelScreen = () => {
   };
 
   const pairName = picked === null ? null : `${picked.ref.itemCode} ${picked.ref.itemName}`;
+  /* 발주 품목에서 찍으면 진행 줄은 P/O 번호로 말한다. */
+  const runningName = isLineView ? pickedPo.purchaseOrderNo : pairName;
 
   const barState: BarState = isIssuing
     ? {
         kind: 'running',
-        supplierName: snapshot?.isReprint === true ? null : pairName,
+        supplierName: snapshot?.isReprint === true ? null : runningName,
         done: batch.results.size + batch.skipped.size,
         total: batch.order.length,
         isStopping: batch.isStopping,
@@ -514,27 +659,36 @@ export const PopMaterialLotLabelScreen = () => {
             retryCount: retry.commands.length,
             needsReasonCount: retry.needsReason.length,
           }
-      : isReprintTab
+      : isLineView
         ? {
-            kind: 'reprint',
-            count: selected.length,
-            reasonName,
-            blockedReason:
-              blockedLot === undefined
-                ? null
-                : t.reprint.lotBlocked(
-                    t.reprint.lotStatus[blockedLot.statusCode] ?? blockedLot.statusCode,
-                  ),
-            isBlocked: workerNo === null,
-            ...(tab === 'PRINTED' ? { voidCount: selectedWaiting.length } : {}),
-          }
-        : {
+            /* 발주 품목 표 — 폐기는 품목 LOT 탭에서 한다(여기서는 꺼 둔다). */
             kind: 'pending',
-            count: tab === 'VOIDED' ? 0 : selectedWaiting.length,
-            unprinted: tab === 'VOIDED' ? 0 : selectedUnprinted.length,
+            count: 0,
+            unprinted: checkedLineTotal,
             unit,
-            isBlocked: workerNo === null || plantId === null,
-          };
+            isBlocked: workerNo === null || plantId === null || collecting,
+          }
+        : isReprintTab
+          ? {
+              kind: 'reprint',
+              count: selected.length,
+              reasonName,
+              blockedReason:
+                blockedLot === undefined
+                  ? null
+                  : t.reprint.lotBlocked(
+                      t.reprint.lotStatus[blockedLot.statusCode] ?? blockedLot.statusCode,
+                    ),
+              isBlocked: workerNo === null,
+              ...(tab === 'PRINTED' ? { voidCount: selectedWaiting.length } : {}),
+            }
+          : {
+              kind: 'pending',
+              count: tab === 'VOIDED' ? 0 : selectedWaiting.length,
+              unprinted: tab === 'VOIDED' ? 0 : selectedUnprinted.length,
+              unit,
+              isBlocked: workerNo === null || plantId === null,
+            };
 
   /*
    * 발행 · 재인쇄 결과는 아래 가운데 알림으로 낸다(규칙 13).
@@ -661,6 +815,57 @@ export const PopMaterialLotLabelScreen = () => {
     for (const each of printLots) known.current.set(each.lotId, each);
     refreshLots();
     setDialog(printLots.length === 0 ? null : { kind: 'preview', lots: printLots, reprint: false });
+  };
+
+  /**
+   * 체크한 발주 품목의 미출력 LOT 을 모은다 — 라인마다 그 라인 몫만 받고(모자란 몫은 서버가 그 라인에서만 만든다),
+   * 모은 LOT 은 지금 출력 흐름(미리 보기 → 발행 단위마다 멈춤 → 실패 처리)으로 넘긴다.
+   */
+  const collectLines = async (): Promise<void> => {
+    if (plantId === null || pickedPo === null || checkedLineRows.length === 0) return;
+
+    setCollecting(true);
+    setCollectError(null);
+    try {
+      const collected: LabelLot[] = [];
+
+      for (const line of checkedLineRows) {
+        const ref = lineRefOf(line);
+        const want = lineUnprintedOf(line);
+
+        if (ref === null || want === 0) continue;
+
+        const lineTarget: LotsTarget = {
+          plantId,
+          supplierId: pickedPo.supplier.supplierId,
+          itemId: line.item.itemId,
+          purchaseOrderLineId: line.purchaseOrderLineId,
+        };
+        const size = Math.min(want, MATERIAL_LOT_PAGE_MAX);
+        const pages = Math.ceil(want / size);
+
+        for (let pageNo = 1; pageNo <= pages; pageNo += 1) {
+          const page = await fetchMaterialLots(client, lineTarget, 'UNPRINTED', pageNo, size);
+
+          for (const row of page.items) collected.push(toLabelLotFromRow(row, ref));
+          if (page.items.length < size) break;
+        }
+      }
+
+      const printLots = collected.filter((each) => isWaiting(each) && each.lastIssue === null);
+
+      for (const each of printLots) known.current.set(each.lotId, each);
+      refreshLots();
+      setDialog(
+        printLots.length === 0 ? null : { kind: 'preview', lots: printLots, reprint: false },
+      );
+    } catch {
+      /* 그 사이 라인이 닫혔거나 바뀌었을 수 있다(400 INVALID) — 표를 다시 받아 지금 모습을 보인다. */
+      refreshLots();
+      setCollectError(tpo.collectFailed);
+    } finally {
+      setCollecting(false);
+    }
   };
 
   const statusNote = <IssueStatusNote state={barState} />;
@@ -803,6 +1008,151 @@ export const PopMaterialLotLabelScreen = () => {
     </PuSection>
   );
 
+  /* ── 왼쪽: 공급사 · 발주번호 · 발주일 · 납기 · 품목 · 미출력 한 표(사용자 지시 2026-11-30) ── */
+  const poSection = (
+    <PuSection className="mll-po-left" title={tpo.title} split>
+      {plantId === null ? (
+        <PuEmpty icon="info" title={t.work.noPlant} />
+      ) : purchaseOrders.isError ? (
+        isMissingRoute(purchaseOrders.error) ? null : (
+          listProblem(purchaseOrders)
+        )
+      ) : purchaseOrders.isPending ? (
+        <div className="mll-mid-empty" />
+      ) : poRows.length === 0 ? (
+        <PuEmpty icon="search" title={findQ === '' ? tpo.empty : tpo.noMatch} />
+      ) : (
+        <PoTable
+          orders={poRows}
+          selectedId={pickedPo?.purchaseOrderId ?? null}
+          isLocked={isFrozen || collecting}
+          onSelect={choosePo}
+          fitRef={poFitRef}
+        />
+      )}
+      <PuPager
+        label={tpo.title}
+        total={poTotal}
+        page={poPage}
+        pages={Math.max(1, Math.ceil(poTotal / Math.max(1, poSize)))}
+        onPage={setPoPage}
+      />
+    </PuSection>
+  );
+
+  /** 발행 단위 고르기 — 품목 LOT 탭과 발주 품목 표가 함께 쓴다(둘은 함께 서지 않는다). */
+  const unitPicker = (
+    <>
+      <span className="pu-label" id={`${createNoteId}-unit`}>
+        {t.bar.unit.label}
+      </span>
+      <PopSelect
+        className="mll-unit-select"
+        aria-labelledby={`${createNoteId}-unit`}
+        value={unitValue(unit)}
+        disabled={isFrozen}
+        options={ISSUE_UNITS.map((each) => ({
+          value: unitValue(each),
+          label: each === null ? t.bar.unit.all : t.bar.unit.each(each),
+        }))}
+        onChange={(value) => {
+          chooseUnit(value === 'all' ? null : Number(value));
+        }}
+      />
+    </>
+  );
+
+  /* ── 셋째 칸(발주 품목): 고른 P/O 의 품목 — 체크 · [전체 선택] · [선택 해제] ── */
+  const lineSection =
+    pickedPo === null ? null : (
+      <PuSection
+        className="mll-right"
+        labelId={`${createNoteId}-po`}
+        title={tpo.linesTitle(pickedPo.purchaseOrderNo)}
+        meta={
+          isShowingResults ? (
+            <b>{t.work.resultSummary(summary.printed, summary.unfinished.length)}</b>
+          ) : undefined
+        }
+      >
+        {hasStatusNote ? statusNote : null}
+        {collectError === null ? null : <PuNote tone="bad">{collectError}</PuNote>}
+        {hasStatusNote || unit === null || checkedLineTotal <= unit ? null : (
+          <PuNote>{t.bar.unitNote(unit)}</PuNote>
+        )}
+        {isShowingResults ? null : (
+          <div className="mll-units">
+            {unitPicker}
+            <PuButton
+              size="sm"
+              disabled={
+                isFrozen ||
+                collecting ||
+                checkableLines.length === 0 ||
+                checkedLineRows.length === checkableLines.length
+              }
+              onClick={selectAllLines}
+            >
+              {tpo.selectAll}
+            </PuButton>
+            <PuButton
+              size="sm"
+              disabled={isFrozen || collecting || checkedLineRows.length === 0}
+              onClick={() => {
+                setCheckedLines(new Set());
+              }}
+            >
+              {t.bar.clear}
+            </PuButton>
+          </div>
+        )}
+        {snapshot !== null ? (
+          <LabelTable
+            tab="UNPRINTED"
+            lots={snapshot.lots}
+            checked={checked}
+            onToggle={toggle}
+            isLocked={isLocked}
+            showResults
+            batch={batch}
+            label={tpo.linesTitle(pickedPo.purchaseOrderNo)}
+            fitRef={tableFitRef}
+          />
+        ) : poLines.isError ? (
+          listProblem(poLines)
+        ) : poLines.isPending ? null : lineRows.length === 0 ? (
+          <PuEmpty icon="box" title={tpo.emptyLines} />
+        ) : (
+          <PoLineTable
+            lines={lineShown}
+            checked={checkedLines}
+            isLocked={isFrozen || collecting}
+            onToggle={toggleLine}
+            onOpen={openLine}
+            label={tpo.linesTitle(pickedPo.purchaseOrderNo)}
+            fitRef={lineFitRef}
+          />
+        )}
+        {snapshot !== null ? null : (
+          <div className="mll-foot">
+            <PuPager
+              label={tpo.linesTitle(pickedPo.purchaseOrderNo)}
+              total={lineRows.length}
+              page={Math.min(linePage, linePages)}
+              pages={linePages}
+              onPage={setLinePage}
+            />
+          </div>
+        )}
+        {collecting ? (
+          <div className="mll-loading" role="status">
+            <b>{tpo.collecting}</b>
+            <span>{tp.loadingHint}</span>
+          </div>
+        ) : null}
+      </PuSection>
+    );
+
   /* ── 오른쪽 ── */
   const unprintedCount =
     tab === 'UNPRINTED' && lotsData !== undefined
@@ -832,6 +1182,23 @@ export const PopMaterialLotLabelScreen = () => {
         }))}
         onChange={chooseTab}
       />
+      {/* 발주 품목에서 연 품목이면 그 P/O 품목 표로 돌아간다 — 머리줄은 품목 이름 자리라 탭 줄 끝에 둔다. */}
+      {isPoFlow && pickedPo !== null ? (
+        <PuButton
+          size="sm"
+          className="mll-back-lines"
+          disabled={isFrozen}
+          onClick={() => {
+            setPicked(null);
+            setScanned(null);
+            setScanFound(null);
+            setReasonCode(null);
+            clearSelection();
+          }}
+        >
+          {tpo.backToLines(pickedPo.purchaseOrderNo)}
+        </PuButton>
+      ) : null}
     </div>
   );
 
@@ -885,9 +1252,13 @@ export const PopMaterialLotLabelScreen = () => {
 
   const pairSection =
     picked === null ? (
-      <PuSection label={tc.items}>
-        <PuEmpty icon="list" title={tc.pickItem} />
-      </PuSection>
+      isPoFlow && lineSection !== null ? (
+        lineSection
+      ) : (
+        <PuSection label={tc.items}>
+          <PuEmpty icon="list" title={isPoFlow ? tpo.pickPo : tc.pickItem} />
+        </PuSection>
+      )
     ) : (
       <PuSection
         className="mll-right"
@@ -986,22 +1357,7 @@ export const PopMaterialLotLabelScreen = () => {
         ) : null}
         {tab === 'UNPRINTED' ? (
           <div className="mll-units">
-            <span className="pu-label" id={`${createNoteId}-unit`}>
-              {t.bar.unit.label}
-            </span>
-            <PopSelect
-              className="mll-unit-select"
-              aria-labelledby={`${createNoteId}-unit`}
-              value={unitValue(unit)}
-              disabled={isFrozen}
-              options={ISSUE_UNITS.map((each) => ({
-                value: unitValue(each),
-                label: each === null ? t.bar.unit.all : t.bar.unit.each(each),
-              }))}
-              onChange={(value) => {
-                chooseUnit(value === 'all' ? null : Number(value));
-              }}
-            />
+            {unitPicker}
             <PuButton size="sm" disabled={isFrozen || checked.size === 0} onClick={clearSelection}>
               {t.bar.clear}
             </PuButton>
@@ -1133,7 +1489,9 @@ export const PopMaterialLotLabelScreen = () => {
           <IssueBar
             state={barState}
             onIssue={() => {
-              if (isReprintTab) {
+              if (isLineView) {
+                void collectLines();
+              } else if (isReprintTab) {
                 if (reasonCode === null || blockedLot !== undefined || selected.length === 0)
                   return;
                 setDialog({ kind: 'preview', lots: selected, reprint: true });
@@ -1154,10 +1512,10 @@ export const PopMaterialLotLabelScreen = () => {
           />
         }
       >
-        <PuCols variant="list" className="mll-cols3">
+        <PuCols variant="list" className={isPoFlow ? 'mll-cols3 mll-cols-po' : 'mll-cols3'}>
           {findBar}
-          {leftSection}
-          {itemSection}
+          {isPoFlow ? poSection : leftSection}
+          {isPoFlow ? null : itemSection}
           {pairSection}
         </PuCols>
       </PuScreen>

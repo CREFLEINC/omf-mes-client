@@ -4,6 +4,8 @@ import type {
   MaterialLotPair,
   MaterialLotPairItem,
   MaterialLotPairSupplier,
+  MaterialLotPurchaseOrder,
+  MaterialLotPurchaseOrderLine,
   MaterialLotSupplier,
   MaterialLotTab,
   MaterialLotTabRow,
@@ -24,6 +26,8 @@ import { ApiRequestError, runRequest } from './request';
  * | 공급사·품목(찾기 · 쪽, POP 품목 표는 `supplierId`) | `GET /logistics/material-lot-pairs` — 만들지 않는다 |
  * | 오른쪽 탭 넷(쪽) | `GET /logistics/material-lots?tab=` — **미출력 탭만 이 쪽까지 모자란 몫을 만든다** |
  * | 번호 스캔 찾기 | `GET /logistics/material-lots/lookup` — 만들지 않는다 |
+ * | POP 왼쪽 P/O 표(공급사 포함) · 오른쪽 발주 품목 | `GET /logistics/material-lot-purchase-orders` · `…-purchase-order-lines` — 만들지 않는다(서버 #1181) |
+ * | 발주 품목 체크 출력 | `GET /logistics/material-lots?purchaseOrderLineId=` — 네 탭 모두 그 라인 몫 자동 LOT 만, 미출력은 **그 라인 몫에서만** 만든다(서버 #1182) |
  *
  * ⭐ 미출력 탭 조회는 쓰기를 겸한다(조회가 LOT 을 만든다 · 같은 요청은 같은 결과). 그래서 주기 다시 받기를 두지
  *    않고, 쪽 크기를 키워 «미리» 받지 않는다 — 한 번에 최대 한 쪽만 만든다(SC-003).
@@ -51,6 +55,10 @@ export const materialLotKeys = {
     page: number,
     size: number,
   ) => ['material-lot-precreate', 'lots', plantId, supplierId, itemId, tab, page, size] as const,
+  purchaseOrders: (plantId: number, q: string, page: number, size: number) =>
+    ['material-lot-precreate', 'purchase-orders', plantId, q, page, size] as const,
+  purchaseOrderLines: (plantId: number, purchaseOrderId: number) =>
+    ['material-lot-precreate', 'purchase-order-lines', plantId, purchaseOrderId] as const,
 };
 
 export interface PairsQuery {
@@ -178,11 +186,15 @@ export const useMaterialLotSuppliers = (query: SuppliersQuery | null) => {
   });
 };
 
-/** 탭 목록의 대상 — 공장 · 공급사 · 품목. */
+/**
+ * 탭 목록의 대상 — 공장 · 공급사 · 품목. P/O 라인을 주면 그 라인 몫 자동 LOT 만이다(수동 LOT 은 보이지 않는다).
+ * 그 공장 · 공급사 · 품목의 라인이 아니면 400 INVALID(`purchaseOrderLineId`).
+ */
 export interface LotsTarget {
   plantId: number;
   supplierId: number;
   itemId: number;
+  purchaseOrderLineId?: number;
 }
 
 export interface LotsPage {
@@ -206,6 +218,9 @@ export const fetchMaterialLots = async (
           plantId: target.plantId,
           supplierId: target.supplierId,
           itemId: target.itemId,
+          ...(target.purchaseOrderLineId === undefined
+            ? {}
+            : { purchaseOrderLineId: target.purchaseOrderLineId }),
           tab,
           page,
           size: clampSize(size),
@@ -244,6 +259,113 @@ export const useMaterialLots = (
     },
   });
 };
+
+export interface PurchaseOrdersQuery {
+  plantId: number;
+  q: string;
+  page: number;
+  size: number;
+}
+
+export interface PurchaseOrdersPage {
+  items: MaterialLotPurchaseOrder[];
+  total: number;
+}
+
+/**
+ * POP 왼쪽 표 — 공장의 남은 P/O 한 쪽, 공급사 칸 포함. 만들지 않는다.
+ * 순서는 서버가 정한다 — 할 일 있는 P/O 먼저 → 납기(없으면 뒤) → 공급사 코드 → 발주번호.
+ */
+export const fetchMaterialLotPurchaseOrders = async (
+  client: Client,
+  query: PurchaseOrdersQuery,
+): Promise<PurchaseOrdersPage> => {
+  const q = query.q.trim();
+  const data = await runRequest(() =>
+    client.GET('/logistics/material-lot-purchase-orders', {
+      params: {
+        query: {
+          plantId: query.plantId,
+          ...(q === '' ? {} : { q }),
+          page: query.page,
+          size: clampSize(query.size),
+        },
+      },
+    }),
+  );
+
+  return { items: data.items, total: data.page.total };
+};
+
+/**
+ * POP 왼쪽 P/O 표 한 쪽(공급사 · 발주번호 · 발주일 · 납기 · 품목 · 미출력을 한 표로). 공장을 모르면 부르지 않는다.
+ * ⚠ 이 경로가 없는 옛 서버는 404 다 — 화면은 그때 옛 품목 표를 그대로 보인다(`isMissingRoute`).
+ */
+export const useMaterialLotPurchaseOrders = (query: PurchaseOrdersQuery | null) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey:
+      query === null
+        ? [...materialLotKeys.all, 'purchase-orders', 'none']
+        : materialLotKeys.purchaseOrders(query.plantId, query.q.trim(), query.page, query.size),
+    enabled: query !== null,
+    placeholderData: (previous) => previous,
+    retry: (count, error) => !isMissingRoute(error) && count < 2,
+    queryFn: () => {
+      if (query === null) throw new Error('공장 없음');
+
+      return fetchMaterialLotPurchaseOrders(client, query);
+    },
+  });
+};
+
+/**
+ * 고른 P/O 의 남은 라인 전부(쪽 없음 · 라인 번호 순). 만들지 않는다.
+ * 끝난 P/O 는 빈 목록, 그 공장에 없는 P/O 는 404 다.
+ */
+export const useMaterialLotPurchaseOrderLines = (
+  target: { plantId: number; purchaseOrderId: number } | null,
+) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey:
+      target === null
+        ? [...materialLotKeys.all, 'purchase-order-lines', 'none']
+        : materialLotKeys.purchaseOrderLines(target.plantId, target.purchaseOrderId),
+    enabled: target !== null,
+    queryFn: async (): Promise<MaterialLotPurchaseOrderLine[]> => {
+      if (target === null) throw new Error('P/O 없음');
+
+      const data = await runRequest(() =>
+        client.GET('/logistics/material-lot-purchase-order-lines', {
+          params: { query: { plantId: target.plantId, purchaseOrderId: target.purchaseOrderId } },
+        }),
+      );
+
+      return data.items;
+    },
+  });
+};
+
+/**
+ * P/O 목록 경로가 없는 옛 서버다(404). ⚠ P/O 목록에만 쓴다 — 목록은 계약에 404 가 없어 경로 없음과 헷갈리지
+ * 않지만, 라인 목록의 404 는 «그 공장에 없는 P/O» 다.
+ */
+export const isMissingRoute = (error: unknown): boolean =>
+  error instanceof ApiRequestError && error.httpStatus === 404;
+
+/**
+ * 발주 품목 한 줄의 「미출력」 — 이미 만든 것 + 아직 만들 수 있는 몫. 기본값 · 환산이 없거나 라인 단위가 품목
+ * 기본 단위와 다르면 서버가 몫을 0 으로 준다.
+ */
+export const lineUnprintedOf = (line: MaterialLotPurchaseOrderLine): number =>
+  line.unprintedCount + (line.defaultsStatus === 'OK' ? line.creatableCount : 0);
+
+/** 라인 단위가 품목 기본 단위와 다르다 — 서버가 이 라인의 LOT 을 만들지 않는다(`creatableCount` 0). */
+export const isLineUnitMismatch = (line: MaterialLotPurchaseOrderLine): boolean =>
+  line.uomCode !== line.item.baseUomCode;
 
 export interface LookupResult {
   lot: MaterialLotTabRow;
