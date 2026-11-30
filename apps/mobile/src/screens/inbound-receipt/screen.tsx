@@ -630,7 +630,11 @@ export const InboundReceiptScreen = () => {
           closing === null
             ? ''
             : closing.kind === 'all'
-              ? t.closeDialog.titleAll
+              ? /* [전체 마감] 창은 「n품목 n개 입하 마감합니다.」 한 줄뿐이다(사용자 지시 2026-11-30). */
+                t.closeDialog.summaryAll(
+                  receivingRows.length,
+                  receivingRows.reduce((sum, row) => sum + row.detail.lotCount, 0),
+                )
               : t.closeDialog.titleOne(closing.detail.itemName)
         }
         cancelLabel={t.closeDialog.cancel}
@@ -644,17 +648,7 @@ export const InboundReceiptScreen = () => {
           else void close(closing.detail);
         }}
       >
-        {closing === null ? null : closing.kind === 'all' ? (
-          <>
-            <p>
-              {t.closeDialog.summaryAll(
-                receivingRows.length,
-                receivingRows.reduce((sum, row) => sum + row.detail.lotCount, 0),
-              )}
-            </p>
-            <p>{t.closeDialog.body}</p>
-          </>
-        ) : (
+        {closing === null || closing.kind === 'all' ? null : (
           <>
             <p>{closing.detail.supplierName}</p>
             <p>
@@ -663,14 +657,7 @@ export const InboundReceiptScreen = () => {
                 qtyText(closing.detail.receivedQty, closing.detail.uomCode),
               )}
             </p>
-            <p>
-              {/* 「검사 생략」으로 남는 것은 기본 생략 기준이 걸릴 때만(G2 L15 · US2-7). */}
-              {closing.detail.inspectionRequired
-                ? t.closeDialog.body
-                : closing.detail.iqcDefaultSkipApplies === true
-                  ? t.closeDialog.bodyNoInspection
-                  : t.closeDialog.bodyNoIqcRecord}
-            </p>
+            {/* 마감 뒤 안내 문장은 두지 않는다 — 검사 필요 · 불필요 품목 모두(사용자 지시 2026-11-30). */}
           </>
         )}
       </ConfirmDialog>

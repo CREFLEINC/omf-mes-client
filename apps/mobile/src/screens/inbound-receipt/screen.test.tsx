@@ -697,7 +697,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(
       within(tally()).getByRole('columnheader', { name: t.tally.columns.closedAt }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /모두 입하 마감/u })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^전체 마감/u })).toBeNull();
   });
 });
 
@@ -714,7 +714,7 @@ describe('방금 찍은 칸의 [취소]', () => {
 
     /* 무엇을 취소했는지만 — 품목코드 품목명 등록 취소(사용자 지시 2026-11-23). */
     expect(await screen.findByText(t.unregistered.done('SYN-CAP', ITEM))).toBeInTheDocument();
-    expect(screen.getByText(`SYN-CAP ${ITEM} 등록 취소`)).toBeInTheDocument();
+    expect(screen.getByText(`SYN-CAP ${ITEM} 등록을 취소했습니다`)).toBeInTheDocument();
     expect(server.sent.find((each) => each.path.endsWith(':unregister-lots'))?.body).toMatchObject({
       lotIds: [9002],
     });
@@ -809,6 +809,8 @@ describe('US2-2 입하 마감', () => {
     const dialog = await screen.findByRole('dialog', { name: t.closeDialog.titleOne(ITEM) });
     expect(dialog).toHaveTextContent('합성 공급사 SYN01');
     expect(dialog).toHaveTextContent(t.closeDialog.summaryOne(1, '1,000 EA'));
+    /* 검사가 필요한 품목의 창에는 마감 뒤 안내 문장이 없다(사용자 지시 2026-11-30). */
+    expect(dialog).not.toHaveTextContent('마감하면');
     await user.click(within(dialog).getByRole('button', { name: t.closeDialog.confirm }));
 
     expect(await screen.findByText(t.closeDialog.toastOne('SYN-CAP', ITEM))).toBeInTheDocument();
@@ -832,17 +834,19 @@ describe('US2-2 입하 마감', () => {
     await scanDone(A(1));
     await scanDone(B(1));
     await user.click(await screen.findByRole('button', { name: t.close.all(2, 2) }));
-    const dialog = await screen.findByRole('dialog', { name: t.closeDialog.titleAll });
-    expect(dialog).toHaveTextContent(t.closeDialog.summaryAll(2, 2));
+    /* 확인 창은 「n품목 n개 입하 마감합니다.」 한 줄과 [취소] · [마감]뿐이다(사용자 지시 2026-11-30). */
+    const dialog = await screen.findByRole('dialog', { name: '2품목 2개 입하 마감합니다.' });
+    expect(dialog).not.toHaveTextContent('마감하면');
+    expect(dialog).not.toHaveTextContent('마감할까요');
     expect(within(dialog).getByRole('button', { name: t.closeDialog.cancel })).toHaveTextContent(
-      '계속 찍기',
+      '취소',
     );
     await user.click(within(dialog).getByRole('button', { name: t.closeDialog.confirm }));
 
     expect(await screen.findByText(t.closeDialog.toastAll(2))).toBeInTheDocument();
     expect(server.sent.filter((each) => each.path.endsWith(':close-receipt'))).toHaveLength(2);
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.emptyOpen));
-    expect(screen.queryByRole('button', { name: /모두 입하 마감/u })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^전체 마감/u })).toBeNull();
 
     /* 마감한 두 품목은 입하 마감 탭에 있다. */
     await user.click(screen.getByRole('tab', { name: t.tally.tabs.done }));
@@ -866,22 +870,8 @@ describe('US2-2 입하 마감', () => {
     expect(rowOf('SYN-RES')).toHaveAttribute('data-duplicate', 'true');
   });
 
-  it('G2 L15 · US2-7 기본 생략 기준이 없는 검사 불필요 품목은 「IQC 기록이 생기지 않고」 — 「검사 생략」이라 하지 않는다', async () => {
+  it('검사 불필요 품목의 마감 확인 창에도 마감 뒤 안내 문장이 없다', async () => {
     const user = userEvent.setup();
-    mount(createServer({ inspectionRequired: false, iqcDefaultSkipApplies: false }));
-
-    await scan(A(1));
-    await openItem(user, 'SYN-CAP');
-    await user.click(await screen.findByRole('button', { name: t.close.one(1) }));
-    const dialog = await screen.findByRole('dialog', { name: t.closeDialog.titleOne(ITEM) });
-
-    expect(dialog).toHaveTextContent(t.closeDialog.bodyNoIqcRecord);
-    expect(dialog).not.toHaveTextContent(t.closeDialog.bodyNoInspection);
-  });
-
-  it('G1 검사 불필요 품목의 마감 확인 창은 「검사 생략」 문구 — IQC 요청이 생긴다고 하지 않는다', async () => {
-    const user = userEvent.setup();
-    /* 「검사 생략」으로 남는 것은 기본 생략 기준이 걸릴 때만(G2 L15). */
     mount(createServer({ inspectionRequired: false, iqcDefaultSkipApplies: true }));
 
     await scan(A(1));
@@ -889,8 +879,10 @@ describe('US2-2 입하 마감', () => {
     await user.click(await screen.findByRole('button', { name: t.close.one(1) }));
     const dialog = await screen.findByRole('dialog', { name: t.closeDialog.titleOne(ITEM) });
 
-    expect(dialog).toHaveTextContent(t.closeDialog.bodyNoInspection);
-    expect(dialog).not.toHaveTextContent(t.closeDialog.body);
+    /* 공급사 · 개수와 수량만 — IQC 가 어떻게 남는지는 적지 않는다(사용자 지시 2026-11-30). */
+    expect(dialog).toHaveTextContent(t.closeDialog.summaryOne(1, '1,000 EA'));
+    expect(dialog).not.toHaveTextContent('마감하면');
+    expect(dialog).not.toHaveTextContent('IQC');
   });
 });
 
