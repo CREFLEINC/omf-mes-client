@@ -556,7 +556,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(screen.queryByRole('region', { name: t.last.rejected })).toBeNull();
   });
 
-  it('표 제목은 공장 날짜 YY.MM.DD 와 「입하」, 오른쪽은 찍은 수 「N건 Scan」이다', async () => {
+  it('탭 아래 줄은 공장 날짜 YY.MM.DD 와 그 탭에서 찍은 수 「N건 Scan」이다', async () => {
     mount(createServer());
 
     await scan(A(1));
@@ -564,8 +564,19 @@ describe('US2-1 스캔마다 바로 등록', () => {
 
     expect(tallyDateText('2026-11-23')).toBe('26.11.23');
     expect(within(tally()).getByRole('heading', { level: 2 })).toHaveTextContent(
-      `${tallyTitle()} ${t.tally.total(1)}`,
+      `${tallyDateText(businessDateOf(new Date()))} ${t.tally.total(1)}`,
     );
+  });
+
+  it('표 위 탭은 「입하 중」 「입하 마감」 둘이고, 처음에는 입하 중이 열려 있다', async () => {
+    mount(createServer());
+
+    await scan(A(1));
+    await screen.findByRole('button', { name: t.tally.open('SYN-CAP', ITEM) });
+
+    const tabs = within(tally()).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([t.tally.tabs.open, t.tally.tabs.done]);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
   });
 
   /* 화면을 떠났다 오거나 앱을 다시 켜도 그날 찍은 표가 남는다(사용자 지시 2026-11-23). */
@@ -667,7 +678,8 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(screen.getByText(t.reject.alreadyReceivedIn(false))).toBeInTheDocument();
   });
 
-  it('날짜가 바뀌어 자동 마감된 입하가 있으면 방금 찍은 칸에 적고, 마감된 줄은 「마감됨」으로 남는다', async () => {
+  it('날짜가 바뀌어 자동 마감된 입하가 있으면 방금 찍은 칸에 적고, 마감된 줄은 입하 마감 탭으로 옮겨진다', async () => {
+    const user = userEvent.setup();
     mount(createServer({ autoClose: 'SYN-IL-6001' }));
 
     await scan(A(1));
@@ -675,8 +687,17 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await scan(A(2));
 
     expect(await screen.findByText(t.last.autoClosed)).toBeInTheDocument();
-    await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-CAP']));
-    expect(within(tally()).getByText(t.tally.closed)).toBeInTheDocument();
+    /* 입하 중 탭에는 새 줄 하나만, 행 번호는 탭마다 1부터다. */
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1)));
+    expect(tallyCodes()).toEqual(['1 SYN-CAP']);
+
+    await user.click(screen.getByRole('tab', { name: t.tally.tabs.done }));
+    expect(tallyCodes()).toEqual(['1 SYN-CAP']);
+    /* 입하 마감 탭의 시각 칸은 마감 시각이고, [전체 마감]은 없다. */
+    expect(
+      within(tally()).getByRole('columnheader', { name: t.tally.columns.closedAt }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /모두 입하 마감/u })).toBeNull();
   });
 });
 
@@ -799,10 +820,11 @@ describe('US2-2 입하 마감', () => {
       versionNo: 2,
     });
 
-    expect(within(tally()).getByText(t.tally.closed)).toBeInTheDocument();
+    /* 마감한 품목은 입하 중 탭에서 빠진다. */
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.emptyOpen));
   });
 
-  it('[모두 입하 마감]은 입하 중인 품목을 모두 마감한다 — 마감 뒤 같은 품목을 찍으면 새 줄', async () => {
+  it('[모두 입하 마감]은 입하 중인 품목을 모두 마감한다 — 마감 뒤 같은 품목을 찍으면 입하 중 탭에 새 줄', async () => {
     const user = userEvent.setup();
     const server = createServer();
     mount(server);
@@ -819,11 +841,29 @@ describe('US2-2 입하 마감', () => {
 
     expect(await screen.findByText(t.closeDialog.toastAll(2))).toBeInTheDocument();
     expect(server.sent.filter((each) => each.path.endsWith(':close-receipt'))).toHaveLength(2);
-    await waitFor(() => expect(within(tally()).getAllByText(t.tally.closed)).toHaveLength(2));
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.emptyOpen));
     expect(screen.queryByRole('button', { name: /모두 입하 마감/u })).toBeNull();
 
+    /* 마감한 두 품목은 입하 마감 탭에 있다. */
+    await user.click(screen.getByRole('tab', { name: t.tally.tabs.done }));
+    expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-RES']);
+
+    /* 입하 마감 탭을 보다가 찍으면 입하 중 탭으로 돌아오고, 새 줄이 1번이다. */
     await scan(A(2));
-    await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-CAP', '3 SYN-RES']));
+    await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-CAP']));
+    expect(screen.getByRole('tab', { name: t.tally.tabs.open })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    /* 마감한 라벨을 또 찍으면 그 줄이 있는 입하 마감 탭을 열어 회색으로 짚는다. */
+    await scan(B(1));
+    await screen.findByRole('region', { name: t.last.duplicate });
+    expect(screen.getByRole('tab', { name: t.tally.tabs.done })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(rowOf('SYN-RES')).toHaveAttribute('data-duplicate', 'true');
   });
 
   it('G2 L15 · US2-7 기본 생략 기준이 없는 검사 불필요 품목은 「IQC 기록이 생기지 않고」 — 「검사 생략」이라 하지 않는다', async () => {

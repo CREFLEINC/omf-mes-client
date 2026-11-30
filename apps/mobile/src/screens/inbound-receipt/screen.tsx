@@ -44,10 +44,12 @@ import {
   registeredInOf,
   rejectionCodeOf,
   serverMessageOf,
+  tallyLotIdOf,
   tallyOf,
-  tallyRowOfLot,
+  tallyTabsOf,
   toReceiveDraft,
   type ScanLine,
+  type TallyTab,
 } from './receipt';
 import { ReceiptTally } from './receipt-tally';
 import { useTodayCards } from './today-cards';
@@ -79,15 +81,17 @@ interface Tracked {
  * │ 품목코드 / 품목명 / 큰 수량       │
  * └ 공급사 · …|번호 끝                ┘
  * (전송 대기 띠)
- * YY.MM.DD 입하 N건 Scan — 공급사 머리 줄 › 품목 줄(No · 품목코드 · 품목 · 개수 · 수량), 줄을 누르면 그 품목의 LOT
- * [모두 입하 마감 (n품목 m개)]
+ * [입하 중] [입하 마감]                ← 표 위 탭(사용자 결정 2026-11-30, 시안 A). 스캔하면 입하 중 탭으로 돌아온다
+ * YY.MM.DD N건 Scan        [전체 마감]   ← 그 탭의 스캔 건수, [전체 마감]은 입하 중 탭에만
+ * 공급사 머리 줄 › 품목 줄(No · 시각 · 품목 · 개수 · 수량), 줄을 누르면 그 품목의 LOT
  * ```
  *
  * ⭐ 작업자에게 중요한 것만 남긴다(사용자 지시 2026-11-20) — 방금 찍은 라벨이 맞는지, 지금까지 몇 개를 찍었는지.
  *    입하 LOT 번호 · 상태 칩 · 등록 시각 · IQC 요청 번호 · 직접 입력 단추는 두지 않는다.
  * ⭐ 결과는 소리로도 가른다 — 등록 높은 음 두 번 · 품목이 바뀜 · 이미 찍음은 가운데 음 · 거부는 낮은 음(scan-feedback).
- * ⭐ 입하 표에 이미 있는 라벨은 서버에 보내지 않고 회색 「이미 찍은 라벨」로 몇 번 줄인지 알린다.
- * ⭐ 하나씩 빼기 · 공급사 LOT 번호 · 이 품목만 마감은 품목 화면에서, 모두 마감은 바닥 단추로.
+ * ⭐ 입하 표에 이미 있는 라벨은 서버에 보내지 않고 회색 「이미 찍은 라벨」로 알린다 — 그 줄이 있는 탭을 열어 짚는다.
+ * ⭐ 하나씩 빼기 · 공급사 LOT 번호 · 이 품목만 마감은 품목 화면에서, 모두 마감은 입하 중 탭의 [전체 마감]으로.
+ * ⭐ 입하 마감 탭은 보기만 한다 — 마감 취소는 「입하 마감」 화면에서.
  *
  * ⛔ 없앤 것(기존 화면 디자인 변경): P/O 고르기 · 단계 · 수량 칸 · 초과 판정 · 「LOT 번호 없음」 대체 사유 · 입하 LOT
  *    고르기 · 스캔 목록 · 결과 화면 · [나중에 마감](설계 변경 1·2·6, FR-036).
@@ -103,6 +107,8 @@ export const InboundReceiptScreen = () => {
 
   /* 오늘 이 기기가 표에 올린 입하 LOT — 화면을 떠났다 오거나 앱을 다시 켜도 남는다(사용자 지시 2026-11-23). */
   const [cards, setCards] = useTodayCards();
+  /** 표 위 탭 — 스캔하면 입하 중으로 돌아온다. */
+  const [tab, setTab] = useState<TallyTab>('open');
   /** 품목 화면으로 연 입하 LOT — null 이면 스캔 화면. 앱바 ← 가 닫는다. */
   const [viewId, setViewId] = useState<number | null>(null);
   /** 바로 앞 등록이 들어간 입하 LOT — 다르면 경고음(품목이 바뀌었다). */
@@ -130,9 +136,8 @@ export const InboundReceiptScreen = () => {
   const detailOf = (inboundLotId: number): InboundLotDetail | undefined =>
     details.get(inboundLotId)?.data;
   const groups = tallyOf(cards, detailOf);
-  const rows = groups.flatMap((group) => group.rows);
-  const total = rows.reduce((sum, row) => sum + row.detail.lotCount, 0);
-  const receivingRows = rows.filter((row) => isReceiving(row.detail));
+  const tabs = tallyTabsOf(groups);
+  const receivingRows = tabs.open.flatMap((group) => group.rows);
   const viewed = viewId === null ? undefined : detailOf(viewId);
 
   useBackStep(viewId !== null, () => {
@@ -195,6 +200,7 @@ export const InboundReceiptScreen = () => {
 
     signal(newItem ? 'warn' : 'confirm');
     setViewId(null);
+    setTab('open');
     pushLine({
       kind: 'ok',
       id: nextLineId(),
@@ -206,11 +212,14 @@ export const InboundReceiptScreen = () => {
     });
   };
 
-  /** 입하 표에 이미 있는 라벨 — 거부가 아니라 회색 알림(가운데 음). */
-  const duplicate = (lotNo: string, row: number): void => {
+  /** 입하 표에 이미 있는 라벨 — 거부가 아니라 회색 알림(가운데 음). 그 줄이 있는 탭을 연다. */
+  const duplicate = (lotNo: string, inboundLotId: number): void => {
+    const detail = detailOf(inboundLotId);
+
     signal('warn');
     setViewId(null);
-    pushLine({ kind: 'duplicate', id: nextLineId(), lotNo, row });
+    setTab(detail === undefined || isReceiving(detail) ? 'open' : 'done');
+    pushLine({ kind: 'duplicate', id: nextLineId(), lotNo, inboundLotId });
   };
 
   /**
@@ -247,11 +256,11 @@ export const InboundReceiptScreen = () => {
 
   const reject = (lotNo: string, cause: unknown): void => {
     const error = toApiError(cause);
-    const row =
-      rejectionCodeOf(error) === 'ALREADY_RECEIVED' ? tallyRowOfLot(groups, lotNo) : null;
+    const known =
+      rejectionCodeOf(error) === 'ALREADY_RECEIVED' ? tallyLotIdOf(groups, lotNo) : null;
 
-    if (row !== null) {
-      duplicate(lotNo, row);
+    if (known !== null) {
+      duplicate(lotNo, known);
 
       return;
     }
@@ -285,10 +294,10 @@ export const InboundReceiptScreen = () => {
 
     if (lotNo === '' || workerNo === null || inFlight.current) return;
 
-    const row = tallyRowOfLot(groups, lotNo);
+    const known = tallyLotIdOf(groups, lotNo);
 
-    if (row !== null) {
-      duplicate(lotNo, row);
+    if (known !== null) {
+      duplicate(lotNo, known);
 
       return;
     }
@@ -518,11 +527,7 @@ export const InboundReceiptScreen = () => {
           : null;
   const working = busyId !== null;
   const lineDetail =
-    line?.kind === 'ok'
-      ? detailOf(line.inboundLotId)
-      : line?.kind === 'duplicate'
-        ? rows.find((row) => row.no === line.row)?.detail
-        : undefined;
+    line?.kind === 'ok' || line?.kind === 'duplicate' ? detailOf(line.inboundLotId) : undefined;
 
   return (
     <div className="receive">
@@ -578,18 +583,16 @@ export const InboundReceiptScreen = () => {
 
       <ReceiptTally
         date={businessDateOf(new Date())}
-        groups={groups}
-        total={total}
+        open={tabs.open}
+        done={tabs.done}
+        tab={tab}
+        onTab={setTab}
         currentId={line?.kind === 'ok' ? line.inboundLotId : null}
-        duplicateNo={line?.kind === 'duplicate' ? line.row : null}
+        duplicateId={line?.kind === 'duplicate' ? line.inboundLotId : null}
         focusKey={line?.kind === 'ok' || line?.kind === 'duplicate' ? line.id : null}
         onOpen={(inboundLotId) => {
           setNotice(null);
           setViewId(inboundLotId);
-        }}
-        receiving={{
-          items: receivingRows.length,
-          lots: receivingRows.reduce((sum, row) => sum + row.detail.lotCount, 0),
         }}
         closeLock={allLock}
         closing={busyId === -1}

@@ -66,7 +66,22 @@ export const inboundReceipt = {
     title: (date: string) => `${date} 입하`,
     total: (count: number) => `${count}건 Scan`, // ui-check-ignore: C-13 사용자 지시 표기 「N건 Scan」(2026-11-23)
     empty: '아직 등록한 자재 관리 LOT가 없습니다',
-    columns: { no: 'No', scannedAt: '스캔 시각', item: '품목', count: '개수', qty: '수량' },
+    /**
+     * 표 위 탭(사용자 결정 2026-11-30, 시안 A) — 마감 전 품목과 마감한 품목을 가른다. 이름표에 건수는 적지 않는다.
+     * 입하 마감 탭은 보기만 한다 — 마감 취소는 「입하 마감」 화면에서.
+     */
+    tabs: { label: '입하 목록', open: '입하 중', done: '입하 마감' },
+    emptyOpen: '입하 중인 품목이 없습니다',
+    emptyDone: '마감한 품목이 없습니다',
+    columns: {
+      no: 'No',
+      scannedAt: '스캔 시각',
+      closedAt: '마감 시각',
+      item: '품목',
+      count: '개수',
+      qty: '수량',
+    },
+    /** 품목 시트의 마감 표시 — 표에서는 탭이 가른다. */
     closed: '마감됨',
     open: (itemCode: string, itemName: string) => `${itemCode} ${itemName} LOT 보기`,
     loadFailed: '불러오지 못한 품목이 있습니다',
@@ -91,7 +106,7 @@ export const inboundReceipt = {
    * 오른쪽의 작은 [마감](이름은 무엇을 마감하는지까지), 품목 시트의 [이 품목만 마감].
    */
   close: {
-    allShort: '마감',
+    allShort: '전체 마감',
     all: (items: number, lots: number) => `모두 입하 마감 (${items}품목 ${lots}개)`,
     one: (lots: number) => `이 품목만 마감 (${lots}개)`,
     /** 막힌 까닭(잠금 사유는 남긴다). */
