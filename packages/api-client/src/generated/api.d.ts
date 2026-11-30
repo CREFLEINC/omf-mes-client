@@ -37667,6 +37667,8 @@ export interface paths {
         query?: never;
         header: {
           'Idempotency-Key': string;
+          /** @description POP 단말 등록·취소의 귀속 사번 */
+          'X-Worker-No'?: string;
         };
         path: {
           workOrderId: number;
@@ -37756,6 +37758,8 @@ export interface paths {
         query?: never;
         header: {
           'Idempotency-Key': string;
+          /** @description POP 단말 등록·취소의 귀속 사번 */
+          'X-Worker-No'?: string;
         };
         path: {
           workOrderId: number;
@@ -67783,7 +67787,7 @@ export interface components {
       /** @description 최종 마감 때 자재 소모를 대조하는 W/O 인가(피처 020 FR-017a · contracts §6). 020 배포 뒤 배포(릴리스)된 W/O 만 true, 읽기 전용 */
       consumptionReconcile?: boolean;
       /**
-       * @description ⚠ 계약 §6 에 없는 칸 — 시안 ① 목록 칩(「소모 불일치」·「투입 확인 안 됨」)이 줄마다 까닭을 요구해 선택 칸으로 둔다. 서버가 싣지 않으면 칩을 「최종 마감 전」으로 둔다
+       * @description W/O 목록만 — 최종 마감 대기 대조 대상 W/O 가 최종 마감에 막힌 까닭 하나. 불일치(환산 불가 포함)가 먼저, 아니면 투입 확인 안 된 LOT
        * @enum {string|null}
        */
       consumptionBlockCode?: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | null;
@@ -68625,7 +68629,6 @@ export interface components {
       itemName: string;
       /** Format: int64 */
       uomId: number;
-      /** @description ⚠ 계약 §1 에 없는 칸(017 칸 유지 가정) — 화면이 「단위 EA」를 그린다 */
       uomCode: string;
       /** @description 기대 소모 = BOM 개당 × 실적 합(출고 요청과 같은 올림). 환산 불가·반제품이면 null */
       expectedQty: number | null;
@@ -68648,26 +68651,31 @@ export interface components {
       lotNo: string;
       /** Format: int64 */
       itemId: number;
-      /** @description ⚠ 계약에 없는 칸 — POP 목록이 품목을 보여야 해 선택 칸으로 둔다 */
-      itemCode?: string;
-      /** @description ⚠ 계약에 없는 칸(위와 같음) */
-      itemName?: string;
-      /** @description ⚠ 계약에 없는 칸(위와 같음) — 재고 단위 코드 */
-      uomCode?: string;
+      itemCode: string;
+      itemName: string;
+      /** Format: int64 */
+      uomId: number;
+      /** @description 재고 단위 코드 */
+      uomCode: string;
       issuedQty: number;
       fieldReturnQty: number;
       warehouseReturnQty: number;
       /** @description 반영 반납 = max(현장 반납, 창고 반납) */
       returnedQty: number;
       scrappedQty: number;
+      /** @description 채움 기록 합 */
+      filledQty: number;
       /** @description 남은 양 = 출고 − 반영 반납 − 폐기 */
       remainingQty: number;
       /** @enum {string} */
       inputState: 'SCANNED' | 'CONFIRMED' | 'FILLED' | 'NONE';
       /** @description 투입 확인 대상 = 스캔 사용 공정 ∧ 대조 대상 ∧ 남은 양 > 0 */
       inputRequired: boolean;
-      /** Format: date-time */
-      lastIssuedAt: string | null;
+      /**
+       * Format: date-time
+       * @description 마지막 출고 시각 — 채움으로만 들어온 LOT 이면 키가 없다
+       */
+      lastIssuedAt?: string;
     };
     /** @description 소모 조정 기록(피처 020 contracts §3) — 취소한 기록도 남는다 */
     WorkOrderCloseAdjustment: {
@@ -68678,29 +68686,34 @@ export interface components {
       /** @enum {string} */
       kind: 'FIELD_RETURN' | 'SCRAP' | 'FILL' | 'INPUT_CONFIRM';
       /** Format: int64 */
-      itemId: number;
-      itemCode?: string;
-      /** Format: int64 */
       lotId: number;
       lotNo: string;
-      /** @description 재고 단위. 투입 확인은 null */
-      qty: number | null;
-      uomCode?: string | null;
-      reason?: string | null;
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      /** @description 재고 단위. 투입 확인은 키가 없다 */
+      qty?: number;
+      uomCode?: string;
+      reason?: string;
       /** @description 채움만 — true 재고 차감 · false 재고 미확인 */
-      stockPosted?: boolean | null;
-      /** @description ⚠ 계약에 없는 칸 — 채움 차감 위치 이름(시안 「재고 차감 · 생산창고 A-01」) */
-      stockLocationName?: string | null;
-      /** @description 단말 등록이면 POP */
-      terminalKindCode?: 'POP' | null;
-      terminalCode?: string | null;
-      workerName?: string | null;
+      stockPosted?: boolean;
+      /** @description 채움 차감 위치 이름 */
+      stockLocationName?: string;
+      /**
+       * @description 단말 등록이면 POP
+       * @enum {string}
+       */
+      terminalKindCode?: 'POP';
+      terminalCode?: string;
+      workerName?: string;
       /** Format: date-time */
       createdAt: string;
-      createdByName?: string | null;
+      createdByName?: string;
       /** Format: date-time */
-      cancelledAt?: string | null;
-      cancelledByName?: string | null;
+      cancelledAt?: string;
+      /** @description 관리웹 취소만 — POP 취소면 키가 없다 */
+      cancelledByName?: string;
     };
     WorkOrderCloseAdjustmentCreate: {
       /** @enum {string} */
@@ -68712,6 +68725,11 @@ export interface components {
       /** Format: int64 */
       balanceId?: number;
       stockUnconfirmed?: boolean;
+      /**
+       * Format: date
+       * @description 채움 원장 업무일 — 없으면 공장 오늘
+       */
+      businessDate?: string;
     };
     WorkOrderDailyResult: {
       /**
