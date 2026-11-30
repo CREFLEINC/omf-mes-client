@@ -68,7 +68,6 @@ import {
   writeQty,
   type QtyDrafts,
 } from './input-qty';
-import { toRecordedNote, type RecordedNote } from './mutations';
 import { toMaterialConsumption } from './post-request';
 import { readWorkOrderId } from './screen-params';
 import { appendToStoredOutbox, useOutbox } from './outbox';
@@ -261,8 +260,6 @@ export const MaterialInputScanScreen = () => {
   ]);
 
   const [qtyDrafts, setQtyDrafts] = useState<QtyDrafts>(EMPTY_QTY_DRAFTS);
-  /* 기록된 줄. **되돌릴 수 없다** — 빼거나 고칠 수 없고 닫을 때까지 남는다(§5-8 · B-3). */
-  const [notes, setNotes] = useState<readonly RecordedNote[]>([]);
   /*
    * 오프라인 폴백(스펙 §5-7 · 공유계약 C-1). **담는 것이 곧 성공이다** — 통신을 기다리지
    * 않고, 미전송 건수를 머리줄이 낸다(C-1 #2·#4).
@@ -607,18 +604,6 @@ export const MaterialInputScanScreen = () => {
     if (next !== undefined) setSelectedLotId(next.lotId);
     setScanFocusRequest((prev) => prev + 1);
   };
-
-  /*
-   * 서버가 받아 준 건의 「기록만 된 것」을 표시한다(§5-3) — 늦게 오지만 계보 추적에 필요하다.
-   * 이미 화면에서 치운 자재는 되살리지 않는다.
-   */
-  useEffect(() => {
-    setNotes(
-      outbox.accepted
-        .map(toRecordedNote)
-        .filter((note) => localRecords.some((one) => one.lotId === note.lotId)),
-    );
-  }, [outbox.accepted, localRecords]);
 
   /* 서버가 받아 준 기록이 늘면 이 W/O의 투입 기록을 다시 읽는다(LOT별 「투입」 합). */
   useEffect(() => {
@@ -1338,7 +1323,6 @@ export const MaterialInputScanScreen = () => {
               hideEmpty={scanOff}
               describeItem={labels.describeItem}
               describeUom={labels.describeUom}
-              notes={notes}
               pendingLotIds={armedLotIds}
               recordedQtyOf={recordedQtyOf}
               wipLeftOf={wipLeftOf}

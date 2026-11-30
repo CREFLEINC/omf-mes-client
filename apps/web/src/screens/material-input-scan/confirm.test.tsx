@@ -176,7 +176,7 @@ interface Sent {
 }
 
 /**
- * 계약 응답 한 건. 기록만 되는 것(출고 미귀속)은 인자로 켠다.
+ * 계약 응답 한 건. 칸을 바꿀 것은 인자로 준다.
  *
  * ⭐ **`actualUseProcessId` 를 기본으로 싣는다.** 계약이 그 값을 「화면은 보내지 않는다 —
  *    **서버가 이 W/O 의 공정으로 채운다**」로 정해 두어 실서버는 **정상 투입에도 늘** 실어 준다.
@@ -184,6 +184,9 @@ interface Sent {
  *    통과한 채 배포됐다 — 현장에서는 모든 줄에 「교차 투입」이 붙어 구분이 0 이 됐다
  *    (WIP-CHAIN-01 D8 실측 2026-09-15). 실서버 전제를 스텁이 갖고 있어야 재발하지 않는다.
  */
+/** 020 전 「출고 미귀속」 칩 글 — 다시 서지 않는지 본다(문구 키는 걷었다). */
+const UNLINKED_LABEL = '출고 미귀속';
+
 const consumption = (lotId: number, overrides: Record<string, unknown> = {}) => ({
   materialConsumptionId: 6000 + lotId,
   consumptionNo: `SAMPLE-MC-${String(lotId)}`,
@@ -377,16 +380,17 @@ describe('투입 기록 — 무엇이 나가는가', () => {
 
 describe('투입 기록 — 결과를 어떻게 말하는가', () => {
   /*
-   * 스펙 §5-3 — 막는 것은 BOM 불일치 하나뿐이고, **출고 미귀속은 통과하되 기록된다.**
-   * 「통과」가 「정상」이 아니라서 화면이 그 구분을 보여야 한다.
+   * 피처 020 FR-021 — 투입 스캔 공정은 이 W/O 로 출고된 LOT 만 받는다. 받아 준 투입은 늘 출고 귀속이라 「출고 미귀속」
+   * 칩이 없다. 응답에 `shopfloorReceiptLineId`(현장 수령 줄)가 없어도 — 생산 창고 출고는 현장 수령이 없다(020 검증 O6).
    */
-  it('서버가 기록만 한 것을 표시한다', async () => {
+  it('현장 수령 줄 없이 받아 준 투입에도 「출고 미귀속」을 붙이지 않는다', async () => {
     const user = userEvent.setup();
     renderScreen([lot()], okRoute([consumption(7301)]));
 
     await prepare(user, [['SAMPLE-LOT-0001', '12']]);
+    await within(scannedList()).findByText(RECORDED);
 
-    expect(await within(scannedList()).findByText(t.scanned.unlinkedIssue)).toBeTruthy();
+    expect(screen.queryByText(UNLINKED_LABEL)).toBeNull();
   });
 
   /*
@@ -407,22 +411,8 @@ describe('투입 기록 — 결과를 어떻게 말하는가', () => {
     const item = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li');
     expect(item).not.toBeNull();
     /* 줄에 서는 표시는 「기록됨」 하나뿐이다. */
-    expect(within(item as HTMLElement).queryByText(t.scanned.unlinkedIssue)).toBeNull();
+    expect(within(item as HTMLElement).queryByText(UNLINKED_LABEL)).toBeNull();
     expect(within(item as HTMLElement).getByText(RECORDED)).toBeTruthy();
-  });
-
-  /*
-   * ⛔ **출고에 귀속된 건에는 그 표시를 붙이지 않는다.** 「통과」와 「기록만 됨」을 가르는
-   * 표시라 아무 데나 붙으면 구분이 사라진다 — 나중에 계보를 추적할 때 쓸 수 없게 된다.
-   */
-  it('출고에 귀속된 건에는 「출고 미귀속」을 붙이지 않는다', async () => {
-    const user = userEvent.setup();
-    renderScreen([lot()], okRoute([consumption(7301, { shopfloorReceiptLineId: 7101 })]));
-
-    await prepare(user, [['SAMPLE-LOT-0001', '12']]);
-    await within(scannedList()).findByText(RECORDED);
-
-    expect(screen.queryByText(t.scanned.unlinkedIssue)).toBeNull();
   });
 
   it('기록된 줄에 기록 표시가 붙는다', async () => {
@@ -594,7 +584,7 @@ describe('투입 기록 — 담은 목록의 표시', () => {
 
     const item = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li');
     expect(item).not.toBeNull();
-    expect(within(item as HTMLElement).queryByText(t.scanned.unlinkedIssue)).toBeNull();
+    expect(within(item as HTMLElement).queryByText(UNLINKED_LABEL)).toBeNull();
   });
 });
 
@@ -1804,7 +1794,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
       ).toBeTruthy();
     });
     /* 반제품은 불출이 없으니 서버가 「출고 미귀속」으로 기록해도 칩을 붙이지 않는다. */
-    expect(within(rowOf(WIP_LOT_NO)).queryByText(t.scanned.unlinkedIssue)).toBeNull();
+    expect(within(rowOf(WIP_LOT_NO)).queryByText(UNLINKED_LABEL)).toBeNull();
 
     /* 같은 라벨을 다시 읽으면(조회하지 않고 담긴 값) 이 화면이 보낸 30 을 빼고 10 을 채운다. */
     await user.type(screen.getByLabelText(t.scan.label), `${WIP_LOT_NO}{Enter}`);
