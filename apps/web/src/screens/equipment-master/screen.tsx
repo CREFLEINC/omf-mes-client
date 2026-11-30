@@ -204,7 +204,8 @@ export const EquipmentMasterScreen = () => {
     () => ({
       q: searchParams.get('eq') ?? '',
       equipmentTypeCode: searchParams.get('eqtype') ?? '',
-      calibrationRequired: searchParams.get('calib') === '1',
+      /* 검교정 조건은 화면에서 감췄다 — 주소에 남은 값으로 몰래 거르지 않는다. */
+      calibrationRequired: false,
       includeInactive: searchParams.get('eqinactive') === '1',
       includeDisposed: searchParams.get('disposed') === '1',
     }),
@@ -1111,7 +1112,6 @@ export const EquipmentMasterScreen = () => {
     updateParams({
       eq: next.q === '' ? null : next.q,
       eqtype: next.equipmentTypeCode === '' ? null : next.equipmentTypeCode,
-      calib: next.calibrationRequired ? '1' : null,
       eqinactive: next.includeInactive ? '1' : null,
       disposed: next.includeDisposed ? '1' : null,
     });
@@ -1543,12 +1543,6 @@ export const EquipmentMasterScreen = () => {
            */
           hierarchy={equipmentDetail.data?.hierarchy ?? null}
           statusCode={equipmentDetail.data?.equipment.statusCode ?? null}
-          /* 주기는 이 화면이 소유하지 않는다 — 상세에서 받은 값을 그대로 보인다. */
-          calibrationCycleTypeCode={carried.calibrationCycleTypeCode}
-          calibrationCycleInterval={carried.calibrationCycleInterval}
-          cycleOptions={cycleOptions}
-          lastCalibrationDate={equipmentDetail.data?.equipment.lastCalibrationDate ?? null}
-          calibrationDueDate={equipmentDetail.data?.equipment.calibrationDueDate ?? null}
           isActive={equipmentDetail.data?.equipment.isActive ?? false}
           statusOptions={statusOptions}
           isSaving={equipmentWrite.isSaving}

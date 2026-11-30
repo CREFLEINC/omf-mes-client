@@ -1645,7 +1645,8 @@ describe('EquipmentMasterScreen — 설비 목록 탭', () => {
     const query = (equipmentSent.at(-1) as URL).searchParams;
     expect(query.get('q')).toBe('EQ');
     expect(query.get('equipmentTypeCode')).toBe('PRESS');
-    expect(query.get('calibrationRequired')).toBe('true');
+    /* 검교정 조건은 화면에서 감췄다 — 예전 주소에 남은 값으로 몰래 거르지 않는다. */
+    expect(query.has('calibrationRequired')).toBe(false);
     expect(query.get('includeInactive')).toBe('true');
   });
 
@@ -1989,67 +1990,8 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
     expect(codeValueSent.some((url) => url.searchParams.has('codeGroupId'))).toBe(false);
   });
 
-  /*
-   * ⭐ **주기가 있으면 켤 수 있다.** ⑨ 이전에는 주기 단위 값 목록이 없어 이 자리가 통째로
-   * 잠겨 있었다 — 설계가 그룹 이름을 확정해 주면서(omf-mes#188) 풀렸다.
-   */
-  it('주기가 있으면 검교정 대상을 켤 수 있다', async () => {
-    const user = userEvent.setup();
-    const withCycle = makeEquipment(2001, 'EQ-01', {
-      calibrationCycleTypeCode: 'MONTH',
-      calibrationCycleInterval: 12,
-    });
-    renderScreen({
-      respondEquipments: () => jsonResponse(equipmentsResponse([withCycle])),
-      respondEquipmentDetail: () =>
-        jsonResponse(equipmentDetail(withCycle), { headers: { ETag: '9' } }),
-    });
-
-    await openEquipment(user);
-
-    expect(
-      equipmentForm().getByRole('switch', { name: t.fields.calibrationRequired }),
-    ).toBeEnabled();
-  });
-
-  /* 주기가 없으면 켤 수 없다 — 켜면 계약의 짝 제약을 어겨 저장에서 거절당한다. */
-  it('주기가 없으면 검교정 대상을 켤 수 없고 사유가 보인다', async () => {
-    const user = userEvent.setup();
-    renderScreen();
-
-    await openEquipment(user);
-
-    expect(
-      equipmentForm().getByRole('switch', { name: t.fields.calibrationRequired }),
-    ).toBeDisabled();
-    expect(
-      equipmentForm().getByRole('button', { name: t.actionReasons.calibrationNeedsCycle }),
-    ).toBeInTheDocument();
-  });
-
-  /* 계측기 마스터가 정한 값을 여기서는 본다 — 잠긴 입력칸이 아니라 값 표기다. */
-  it('검교정 주기를 간격과 단위 이름으로 보인다', async () => {
-    const user = userEvent.setup();
-    const withCycle = makeEquipment(2001, 'EQ-01', {
-      calibrationCycleTypeCode: 'MONTH',
-      calibrationCycleInterval: 12,
-    });
-    renderScreen({
-      respondEquipments: () => jsonResponse(equipmentsResponse([withCycle])),
-      respondEquipmentDetail: () =>
-        jsonResponse(equipmentDetail(withCycle), { headers: { ETag: '9' } }),
-    });
-
-    await openEquipment(user);
-
-    expect(equipmentForm().getByLabelText(t.fields.calibrationCycle)).toHaveTextContent('12');
-    expect(
-      equipmentForm().getByRole('button', { name: t.actionReasons.calibrationCycleOwnedElsewhere }),
-    ).toBeInTheDocument();
-  });
-
   /* 이 화면이 영영 정하지 않는 값은 잠긴 입력칸이 아니라 값 표기로 낸다. */
-  it('운용 상태와 검교정 일자를 값으로만 보이고 사유는 라벨 옆 ⓘ 로 낸다', async () => {
+  it('운용 상태를 값으로만 보이고 사유는 라벨 옆 ⓘ 로 내고 검교정 칸은 두지 않는다', async () => {
     const user = userEvent.setup();
     renderScreen();
 
@@ -2058,29 +2000,11 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
     expect(
       equipmentForm().getByRole('button', { name: t.actionReasons.statusNotEditableHere }),
     ).toBeInTheDocument();
+    // 계측기 메뉴가 감춰져 있어 검교정 칸은 두지 않는다(사용자 결정 2026-11-30).
     expect(
-      equipmentForm().getByRole('button', { name: t.actionReasons.calibrationDatesReadOnly }),
-    ).toBeInTheDocument();
-    // 잠긴 입력칸을 두지 않는다 — 「언젠가 여기서 고칠 수 있다」를 뜻하게 된다.
-    expect(
-      equipmentForm().queryByRole('textbox', { name: new RegExp(t.fields.lastCalibrationDate) }),
+      equipmentForm().queryByRole('switch', { name: t.fields.calibrationRequired }),
     ).toBeNull();
-  });
-
-  /*
-   * 값이 없는 읽기 전용 칸을 빈칸으로 두면 모르는 값과 없는 값이 같은 모양이 된다(G-9).
-   *
-   * ⚠ 문구를 선택칸의 「지정 없음」과 **다른 말로** 둔 이유가 여기 있다 — 같은 글자였을 때
-   * 이 감지기가 선택칸의 트리거를 잡아 헛통과했다.
-   */
-  it('검교정 일자가 없으면 그 칸에 「기록 없음」을 밝힌다', async () => {
-    const user = userEvent.setup();
-    renderScreen();
-
-    await openEquipment(user);
-
-    const value = equipmentForm().getByLabelText(t.fields.lastCalibrationDate);
-    expect(value).toHaveTextContent(t.fields.notRecorded);
+    expect(equipmentForm().queryByText(t.fields.lastCalibrationDate)).toBeNull();
   });
 
   it('수정 저장이 PUT 으로 나가고 상세의 잠금 토큰을 함께 싣는다', async () => {

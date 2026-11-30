@@ -50,17 +50,16 @@ export interface EquipmentListPaneProps {
 const t = messages.equipmentMaster;
 
 /** 「조건 더보기」에 접힌 체크칸 — 걸려 있으면 칩으로 알린다. */
-type HiddenFlag = 'calibrationRequired' | 'includeInactive' | 'includeDisposed';
+type HiddenFlag = 'includeInactive' | 'includeDisposed';
 
 const hasAnyFilter = (filters: EquipmentFilters): boolean =>
   filters.q !== '' ||
   filters.equipmentTypeCode !== '' ||
-  filters.calibrationRequired ||
   filters.includeInactive ||
   filters.includeDisposed;
 
 /**
- * 「조회」를 눌러야 나가는 조건. **체크칸 셋은 여기 없다** — 그것들은 바꾸는 즉시 나간다.
+ * 「조회」를 눌러야 나가는 조건. **체크칸 둘은 여기 없다** — 그것들은 바꾸는 즉시 나간다.
  *
  * ⛔ **한 벌을 나눠 갖지 않는다.** 초안이 즉시 적용되는 조건까지 품으면 두 축이 서로를 되돌린다 —
  * 검색칸에 낱말을 넣은 뒤 체크칸을 켜면 되맞춤 효과가 돌면서 **아직 적용하지 않은 낱말이
@@ -119,19 +118,10 @@ export const EquipmentListPane = ({
     typeOptions.find((option) => option.value === code)?.label ?? code;
 
   /*
-   * 접힌 칸(체크칸 셋)에 걸린 조건만 칩으로 — 보이는 칸(검색 · 유형)의 값은 칸이 말한다(C-6).
+   * 접힌 칸(체크칸 둘)에 걸린 조건만 칩으로 — 보이는 칸(검색 · 유형)의 값은 칸이 말한다(C-6).
    * 체크칸은 즉시 적용이라 × 도 곧바로 나간다.
    */
   const hiddenChips: HiddenFilterChip<HiddenFlag>[] = [
-    ...(appliedFilters.calibrationRequired
-      ? [
-          {
-            key: 'calibrationRequired' as const,
-            label: t.equipmentFilters.calibrationRequiredOnly,
-            removeLabel: t.equipmentFilters.chipRemoveCalibration,
-          },
-        ]
-      : []),
     ...(appliedFilters.includeInactive
       ? [
           {
@@ -183,11 +173,6 @@ export const EquipmentListPane = ({
       key: 'statusCode',
       header: t.fields.status,
       render: (row) => statusLabel(row.statusCode, statusOptions),
-    },
-    {
-      key: 'calibrationRequired',
-      header: t.fields.calibrationRequired,
-      render: (row) => (row.calibrationRequired ? t.values.calibrationYes : t.values.calibrationNo),
     },
     {
       key: 'isActive',
@@ -300,21 +285,13 @@ export const EquipmentListPane = ({
       </div>
 
       {/*
-       * **보이는 조건은 둘이다**(C-6) — 검색 · 설비 유형. 체크칸 셋은 「조건 더보기」에 접는다.
+       * **보이는 조건은 둘이다**(C-6) — 검색 · 설비 유형. 체크칸 둘은 「조건 더보기」에 접는다.
        * `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다.
        */}
       <div id={more.id} hidden={!more.isOpen}>
         <div className="filter-bar equipment-master-filter-more">
           <div className="equipment-master-filter-checks">
             {/* 해제 축이라 변경 즉시 적용한다. */}
-            <Checkbox
-              checked={appliedFilters.calibrationRequired}
-              onChange={(event) =>
-                onApplyFilters({ ...appliedFilters, calibrationRequired: event.target.checked })
-              }
-            >
-              {t.equipmentFilters.calibrationRequiredOnly}
-            </Checkbox>
             <Checkbox
               checked={appliedFilters.includeInactive}
               onChange={(event) =>
