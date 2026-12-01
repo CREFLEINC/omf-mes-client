@@ -63,14 +63,23 @@ export const toQualificationDrafts = (
  */
 let newDraftSequence = 0;
 
-export const createQualificationDraft = (): QualificationDraft => {
+/** 브라우저 로컬 달력의 날짜(`YYYY-MM-DD`). `toISOString()`은 UTC라 한국 오전 9시 전엔 어제가 된다. */
+const localDate = (now: Date): string =>
+  [
+    String(now.getFullYear()).padStart(4, '0'),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
+
+/** 새 줄의 유효 시작은 「자격 추가」를 누른 날로 채워 둔다 — 사용자가 고칠 수 있다. */
+export const createQualificationDraft = (now: Date = new Date()): QualificationDraft => {
   newDraftSequence += 1;
 
   return {
     draftId: `new:${String(newDraftSequence)}`,
     processId: '',
     certificateNo: '',
-    validFrom: '',
+    validFrom: localDate(now),
     validTo: '',
     // 새 줄에서 고르지 않으면 저장 본문에서는 키 자체를 뺀다.
     certifiedBy: null,

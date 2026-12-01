@@ -8,6 +8,8 @@ import { QualificationFormDialog } from './qualification-form-dialog';
 
 const draft = (overrides: Partial<QualificationDraft> = {}): QualificationDraft => ({
   ...createQualificationDraft(),
+  // 필수 칸 시험이 빈 유효 시작에서 출발한다 — 새 줄의 오늘 날짜 채움은 qualification-draft 시험이 본다.
+  validFrom: '',
   ...overrides,
 });
 

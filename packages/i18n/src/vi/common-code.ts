@@ -195,6 +195,11 @@ export const commonCode: Translated<typeof ko.commonCode> = {
       /* 계정 연결은 연결 여부만 낸다 — 내부 식별자를 그대로 내면 사용자가 쓸 수 없다. */
       appUserLinked: 'Đã liên kết',
       appUserNotLinked: 'Chưa liên kết',
+      status: {
+        EMPLOYED: 'Đang làm việc',
+        ON_LEAVE: 'Tạm nghỉ',
+        RESIGNED: 'Đã nghỉ việc',
+      } as Record<string, string>,
     },
     empty: {
       noneTitle: 'Chưa đăng ký công nhân',

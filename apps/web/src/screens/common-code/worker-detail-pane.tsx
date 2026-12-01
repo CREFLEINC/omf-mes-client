@@ -3,11 +3,11 @@ import { Fragment, useId, type ReactNode } from 'react';
 
 import { InfoTip } from '../../patterns/info-tip';
 import type { LookupSource } from '../../patterns/lookup-display';
+import { UsageChip } from '../../patterns/usage-chip';
 import { lookupLabel } from './code-options';
 import type { LookupEntry, Worker } from './types';
 
 const t = messages.commonCode;
-const usage = messages.common.usage;
 
 export interface WorkerDetailPaneProps {
   worker: Worker;
@@ -51,6 +51,9 @@ const InfoRow = ({ cells }: { cells: [InfoCell, InfoCell] }) => {
 /** 값이 없는 칸을 비워 두면 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
 const orEmptyMark = (value: string): string => (value === '' ? t.values.empty : value);
 
+/** 인사 상태를 사람 말로(재직·휴직·퇴사). 모르는 값은 지어내지 않고 원본 그대로 낸다. */
+const statusLabel = (code: string): string => t.worker.values.status[code] ?? orEmptyMark(code);
+
 /**
  * 우 칸 위쪽 — 작업자 기본 정보. **값 표기만 있다.**
  *
@@ -62,7 +65,7 @@ const orEmptyMark = (value: string): string => (value === '' ? t.values.empty : 
  * 목 서버는 `reason:'EDITABLE'`을 준다 — 쓰기 경로가 없다는 사실이 그보다 강한 근거다.
  *
  * **번호를 화면에 내지 않는다.** 사업부·공장·부서는 이름으로, 계정 연결은 연결 여부로 낸다.
- * 상태 코드는 값 목록이 미정이라 **원본 문자열을 그대로** 낸다 — 이름을 지어내지 않는다.
+ * 상태는 재직·휴직·퇴사로 옮겨 낸다. 그 밖의 값은 이름을 지어내지 않고 원본 문자열을 그대로 낸다.
  */
 export const WorkerDetailPane = ({
   worker,
@@ -84,7 +87,7 @@ export const WorkerDetailPane = ({
       {headingNote}
     </div>
 
-    {/* 계정 연결 · 사용 유무도 표 안에서는 라벨 없이 글자로 — 다른 칸과 같게(단말 정보 표와 같은 규칙). */}
+    {/* 사용유무는 다른 화면처럼 사용·미사용 라벨로(사용자 지시 2026-12-01). */}
     <table className="common-code-info-table">
       <tbody>
         <InfoRow
@@ -108,7 +111,7 @@ export const WorkerDetailPane = ({
               label: t.worker.fields.department,
               value: lookupLabel(departments, worker.departmentId),
             },
-            { label: t.worker.fields.status, value: orEmptyMark(worker.statusCode) },
+            { label: t.worker.fields.status, value: statusLabel(worker.statusCode) },
           ]}
         />
         <InfoRow
@@ -122,7 +125,7 @@ export const WorkerDetailPane = ({
             },
             {
               label: t.worker.fields.isActive,
-              value: worker.isActive ? usage.active : usage.inactive,
+              value: <UsageChip isActive={worker.isActive} />,
             },
           ]}
         />

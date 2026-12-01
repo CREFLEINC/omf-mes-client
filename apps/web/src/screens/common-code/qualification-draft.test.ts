@@ -71,6 +71,11 @@ describe('createQualificationDraft', () => {
     expect(draft.certifiedBy).toBeNull();
   });
 
+  it('유효 시작은 누른 날(로컬 달력)로 채운다', () => {
+    // 한국 오전 8시 — UTC 로는 전날이다.
+    expect(createQualificationDraft(new Date(2026, 11, 1, 8, 0)).validFrom).toBe('2026-12-01');
+  });
+
   it('새 행끼리도 초안 키가 겹치지 않는다', () => {
     expect(createQualificationDraft().draftId).not.toBe(createQualificationDraft().draftId);
   });

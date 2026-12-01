@@ -127,8 +127,28 @@ describe('WorkerDetailPane — 값 표기', () => {
     expect(screen.getByText('—')).toBeInTheDocument();
   });
 
-  /* C62 — 상태 코드는 값 목록이 미정이다. 이름을 지어내지 않는다. */
-  it('상태 코드는 원본 문자열 그대로 낸다', () => {
+  it.each([
+    ['EMPLOYED', '재직'],
+    ['ON_LEAVE', '휴직'],
+    ['RESIGNED', '퇴사'],
+  ] as const)('인사 상태 %s 는 「%s」로 낸다 — 영문 코드를 내지 않는다', (statusCode, label) => {
+    renderPane({ worker: { ...workerFixtures[0]!, statusCode } });
+
+    expect(screen.getByLabelText('상태')).toHaveTextContent(label);
+    expect(screen.queryByText(statusCode)).not.toBeInTheDocument();
+  });
+
+  it('사용유무는 사용·미사용 라벨로 낸다', () => {
+    const { unmount } = renderPane({ worker: { ...workerFixtures[0]!, isActive: true } });
+    expect(screen.getByLabelText('사용유무')).toHaveTextContent('사용');
+    unmount();
+
+    renderPane({ worker: { ...workerFixtures[0]!, isActive: false } });
+    expect(screen.getByLabelText('사용유무')).toHaveTextContent('미사용');
+  });
+
+  /* C62 — 모르는 상태 코드는 이름을 지어내지 않는다. */
+  it('모르는 상태 코드는 원본 문자열 그대로 낸다', () => {
     renderPane({ worker: workerFixtures[1]! });
 
     expect(screen.getByText('SYN-UNKNOWN-STATUS')).toBeInTheDocument();

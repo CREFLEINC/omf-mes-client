@@ -239,7 +239,7 @@ export const commonCode = {
       department: '부서',
       status: '상태',
       appUser: '계정 연결',
-      isActive: '사용 유무',
+      isActive: '사용유무',
     },
     values: {
       /*
@@ -248,6 +248,8 @@ export const commonCode = {
        */
       appUserLinked: '연결됨',
       appUserNotLinked: '연결 안 됨',
+      /* 인사 상태 — ERP 수신 값(EMPLOYED·ON_LEAVE·RESIGNED)을 한글로. 모르는 값은 원본 그대로 낸다. */
+      status: { EMPLOYED: '재직', ON_LEAVE: '휴직', RESIGNED: '퇴사' } as Record<string, string>,
     },
     empty: {
       noneTitle: '등록된 작업자가 없습니다',
