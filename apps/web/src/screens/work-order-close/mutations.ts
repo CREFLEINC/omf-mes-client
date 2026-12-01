@@ -9,6 +9,7 @@ import {
   type WorkOrderCloseAdjustment,
   type WorkOrderCloseAdjustmentCreate,
   type WorkOrderCloseFact,
+  type WipInputConfirmCreate,
 } from './queries';
 
 type WorkOrder = components['schemas']['WorkOrder'];
@@ -146,6 +147,43 @@ export const useCloseAdjustmentCancelMutation = (
     etagPath: null,
     invalidateKeys: [workOrderCloseKeys.all],
     knownFields: [],
+    keyLifetime: 'until-applied',
+    onSuccess: options.onSuccess,
+  });
+};
+
+type MaterialConsumption = components['schemas']['MaterialConsumption'];
+
+/** [반제품 투입 확인] 칸 — 서버 필드 오류를 칸 아래에 붙인다. */
+/* 409 `WIP_QTY_EXCEEDED` 는 `inputQty` 칸으로 온다(계약 §3) — 수량 칸 아래에 붙인다. */
+const WIP_INPUT_FIELDS = ['qty', 'inputQty', 'reason', 'lotId'] as const;
+
+export interface WipInputConfirmMutationOptions {
+  workOrderId: number;
+  onSuccess: (data: MaterialConsumption) => void;
+}
+
+/**
+ * 관리자 반제품 투입 확인(피처 018 계약 §3 · K-1). W/O 행 버전(If-Match)을 쓰지 않는 투입 기록이라 멱등 키만 싣는다 — 두 번
+ * 눌러도 한 건. ⛔ 취소 오퍼레이션이 없다 — 화면이 등록 전에 다시 확인시킨다. 성공하면 미리보기 · 목록 칩을 다시 읽는다.
+ */
+export const useWipInputConfirmMutation = (
+  options: WipInputConfirmMutationOptions,
+): MasterWriteResult<WipInputConfirmCreate> => {
+  const { client } = useApiClient();
+
+  return useMasterWrite<WipInputConfirmCreate, MaterialConsumption>({
+    request: (body, headers) =>
+      client.POST('/production/work-orders/{workOrderId}/wip-inputs', {
+        params: {
+          path: { workOrderId: options.workOrderId },
+          header: { 'Idempotency-Key': headers['Idempotency-Key'] },
+        },
+        body,
+      }),
+    etagPath: null,
+    invalidateKeys: [workOrderCloseKeys.all],
+    knownFields: WIP_INPUT_FIELDS,
     keyLifetime: 'until-applied',
     onSuccess: options.onSuccess,
   });

@@ -168,6 +168,9 @@ export const workOrderCloseKeys = {
       ...(filters.consumptionMismatch === undefined ? [] : ['consumption-mismatch']),
     ] as const,
   detail: (workOrderId: number | null) => ['work-order-close', 'detail', workOrderId] as const,
+  /** 반제품 후보(피처 018) — 정렬 · 생산일마다. */
+  wipCandidates: (workOrderId: number, sort: string, producedOn: string | null) =>
+    ['work-order-close', 'wip-candidates', workOrderId, sort, producedOn] as const,
   openSession: (workOrderId: number | null) =>
     ['work-order-close', 'open-session', workOrderId] as const,
   openLots: (workOrderId: number | null) => ['work-order-close', 'open-lots', workOrderId] as const,
@@ -552,6 +555,40 @@ export const useWorkOrderCloseWorkers = (): UseQueryResult<
 };
 
 /** 최종 마감 미리보기(피처 017 · 계약 §2, 권한 `W-02-05`). */
+export type WorkOrderWipReconcile = components['schemas']['WipReconcile'];
+export type WipCandidate = components['schemas']['WipCandidate'];
+export type WipCandidateListResponse = components['schemas']['WipCandidateListResponse'];
+export type WipInputConfirmCreate = components['schemas']['WipInputConfirmCreate'];
+export type WipCandidateSort = 'desc' | 'asc';
+
+/**
+ * 반제품 후보(피처 018 계약 §2) — POP 「반제품 목록에서 고르기」와 같은 조회. 같은 품목 · 바로 앞 공정 · 정상 · 남은 수량 >
+ * 0 을 서버가 거르고 센다. 생산일을 비우면 전체. [반제품 투입 확인] 창이 열려 있을 때만 읽는다.
+ */
+export const useWipCandidates = (
+  workOrderId: number,
+  sort: WipCandidateSort,
+  producedOn: string | null,
+  enabled: boolean,
+): UseQueryResult<WipCandidateListResponse> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: workOrderCloseKeys.wipCandidates(workOrderId, sort, producedOn),
+    enabled,
+    staleTime: 0,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}/wip-candidates', {
+          params: {
+            path: { workOrderId },
+            query: { sort, ...(producedOn === null ? {} : { producedOn }) },
+          },
+        }),
+      ),
+  });
+};
+
 export const useWorkOrderFinalClosePreview = (
   workOrderId: number | null,
 ): UseQueryResult<WorkOrderFinalClosePreview> => {

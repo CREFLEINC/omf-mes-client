@@ -17,6 +17,7 @@ import {
   notTargetTextOf,
   toFinalCloseBlockers,
   toReconcileBlockerBanners,
+  wipReconcileOf,
 } from './final-close-model';
 import { useWorkOrderFinalizeMutation } from './mutations';
 import {
@@ -26,6 +27,8 @@ import {
   type WorkOrderCloseDetailFact,
 } from './queries';
 import { ReconcileTable } from './reconcile-table';
+import { WipInputDialog } from './wip-input-dialog';
+import { WipReconcileTable } from './wip-reconcile-row';
 
 const t = messages.workOrderClose.finalClose;
 
@@ -52,6 +55,8 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
   const [confirming, setConfirming] = useState(false);
   const [rejection, setRejection] = useState<string | null>(null);
   const [adjusting, setAdjusting] = useState<AdjustTarget | null>(null);
+  /* [반제품 투입 확인] 창(피처 018 FR-008b). */
+  const [confirmingWip, setConfirmingWip] = useState(false);
   const finalize = useWorkOrderFinalizeMutation({
     workOrderId: detail.workOrderId,
     onSuccess: () => {
@@ -107,6 +112,7 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
     );
   } else if (finalized) {
     const method = detail.finalizeMethodCode ?? null;
+    const doneWip = wipReconcileOf(preview.data);
     body = (
       <>
         <dl className="work-order-close-confirm-details">
@@ -127,6 +133,14 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
           {t.done.note(preview.data.trackingSystem ? t.methods.INPUT : t.methods.ISSUE)}
         </p>
         <ReconcileTable preview={preview.data} canWrite={false} onAction={() => undefined} />
+        {doneWip !== null && (
+          <WipReconcileTable
+            wip={doneWip}
+            trackingSystem={preview.data.trackingSystem}
+            canWrite={false}
+            onConfirm={() => undefined}
+          />
+        )}
         <AdjustmentList workOrderId={detail.workOrderId} canWrite={false} />
         <AlertBanner variant="info">{t.done.after}</AlertBanner>
       </>
@@ -138,8 +152,12 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
     const blocked = blockers.length > 0 || reconcileBanners.length > 0;
     const auto =
       reconcileBanners.length > 0
-        ? autoFinalizeBlockedText(data.autoFinalizeOn)
+        ? autoFinalizeBlockedText(
+            data.autoFinalizeOn,
+            reconcileBanners.some((banner) => banner.code === 'WIP_INPUT_SHORTAGE'),
+          )
         : autoFinalizeText(detail.closedAt, data.autoFinalizeOn);
+    const wip = wipReconcileOf(data);
     const notTarget = notTargetTextOf(data);
     const canWrite = canFinalize && data.reconcileTarget;
     body = (
@@ -147,6 +165,15 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
         {notTarget !== null && <AlertBanner variant="info">{notTarget}</AlertBanner>}
         <p className="field-note">{finalCloseLeadOf(data)}</p>
         <ReconcileTable preview={data} canWrite={canWrite} onAction={setAdjusting} />
+        {/* 반제품 대조 — 자재 소모 대조표 아래 따로 작은 표(피처 018 시안 ③). 앞 공정이 없으면 없다. */}
+        {wip !== null && (
+          <WipReconcileTable
+            wip={wip}
+            trackingSystem={data.trackingSystem}
+            canWrite={canFinalize}
+            onConfirm={() => setConfirmingWip(true)}
+          />
+        )}
         {(blockers.length > 0 || reconcileBanners.length > 0) && (
           <div id={blockersId} className="work-order-final-close-blockers">
             {reconcileBanners.map((banner) => (
@@ -215,6 +242,14 @@ export const WorkOrderFinalClosePane = ({ detail, canFinalize }: WorkOrderFinalC
           workOrderNo={detail.workOrderNo}
           target={adjusting}
           onClose={() => setAdjusting(null)}
+        />
+      )}
+      {confirmingWip && preview.data?.wipReconcile != null && !finalized && (
+        <WipInputDialog
+          workOrderId={detail.workOrderId}
+          workOrderNo={detail.workOrderNo}
+          wip={preview.data.wipReconcile}
+          onClose={() => setConfirmingWip(false)}
         />
       )}
       {confirming && (
