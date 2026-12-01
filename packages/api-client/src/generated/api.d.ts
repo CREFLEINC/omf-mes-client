@@ -56078,7 +56078,7 @@ export interface components {
       /** @description 서버가 만든 임시 비밀번호. 이 응답에서 한 번만 보이고 서버는 해시만 저장한다(:reset-password와 같은 규약). 같은 Idempotency-Key로 재전송하면 저장된 앞 응답을 그대로 돌려주므로 값이 바뀌지 않는다. 이 값으로 로그인하면 Session.mustChangePassword가 true다. */
       readonly temporaryPassword?: string;
     };
-    /** @description 반제품 수량 이력 한 줄(피처 018 FR-019) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    /** @description 반제품 수량 이력 한 줄(피처 018 FR-019) */
     WipHistoryRow: {
       /**
        * Format: date-time
@@ -56113,12 +56113,12 @@ export interface components {
       /** @description ADJUST 의 메모, 관리자 확인 INPUT 의 사유 */
       memo: string | null;
     };
-    /** @description 반제품 수량 이력(피처 018 contracts §9) — 최신이 위 ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    /** @description 반제품 수량 이력(피처 018 contracts §9) — 최신이 위 */
     WipHistoryListResponse: {
       items: components['schemas']['WipHistoryRow'][];
       page: components['schemas']['PageMeta'];
     };
-    /** @description 반제품 조정 본문(피처 018 FR-010) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    /** @description 반제품 조정 본문(피처 018 FR-010) */
     WipAdjustmentCreate: {
       /**
        * @description LOT 단위 — 줄이기 음수(남은 수량까지), 늘리기 양수(누계 조정이 0 을 넘지 않을 때까지). 0 은 400 RANGE
@@ -56133,7 +56133,7 @@ export interface components {
       /** @example 라인 정리 중 파손 */
       memo?: string;
     };
-    /** @description 등록한 반제품 조정(피처 018 FR-010) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    /** @description 등록한 반제품 조정(피처 018 FR-010) */
     WipAdjustment: {
       /** Format: int64 */
       wipLotAdjustmentId: number;
@@ -70644,7 +70644,7 @@ export interface components {
        */
       judgement: 'MATCH' | 'SURPLUS' | 'SHORTAGE' | 'UOM_UNCONVERTIBLE' | 'NOT_RECONCILED';
     };
-    /** @description W/O 공정의 바로 앞 공정(피처 018 FR-009a · K-3) — 반제품 후보·반제품 대조가 같은 판정을 쓴다 ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    /** @description W/O 공정의 바로 앞 공정(피처 018 FR-009a · K-3) — 반제품 후보·반제품 대조가 같은 판정을 쓴다 */
     WipSourceOperation: {
       /**
        * @description 앞 공정의 Routing 순번
@@ -70662,7 +70662,7 @@ export interface components {
        */
       processName: string;
     };
-    /** @description 반제품 후보 한 줄(피처 018 FR-009b) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    /** @description 반제품 후보 한 줄(피처 018 FR-009b) */
     WipCandidate: {
       /**
        * Format: int64
@@ -70703,7 +70703,7 @@ export interface components {
       /** @example EA */
       uomCode: string;
     };
-    /** @description 반제품 후보 목록(피처 018 FR-009b) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    /** @description 반제품 후보 목록(피처 018 FR-009b) */
     WipCandidateListResponse: {
       /**
        * Format: int64
@@ -70716,7 +70716,7 @@ export interface components {
       /** @description 최대 200줄을 넘어 잘렸다 */
       truncated: boolean;
     };
-    /** @description 반제품 대조 줄(피처 018 FR-005·008a·008d) — 최종 마감 미리보기와 W/O 단건(withWipReconcile)이 같은 셈을 싣는다. 앞 공정이 없으면(첫 공정·앞 공정 외주) 줄 자체가 null ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    /** @description 반제품 대조 줄(피처 018 FR-005·008a·008d) — 최종 마감 미리보기와 W/O 단건(withWipReconcile)이 같은 셈을 싣는다. 앞 공정이 없으면(첫 공정·앞 공정 외주) 줄 자체가 null */
     WipReconcile: {
       /** @description 반제품 대조 대상(wipReconcile ∧ 연동 아님 ∧ 외주 아닌 바로 앞 공정 있음 · K-3). false 면 숫자만 보이고 막지 않는다 */
       target: boolean;
@@ -70755,7 +70755,7 @@ export interface components {
       /** @description 반제품 투입 단위를 W/O 단위로 바꿀 수 없는 줄이 있다(그 양은 세지 않았고 대상이면 막힌다). 없으면 키가 없다 */
       uomUnconvertible?: boolean;
     };
-    /** @description 관리자 반제품 투입 확인 본문(피처 018 FR-008b) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    /** @description 관리자 반제품 투입 확인 본문(피처 018 FR-008b) */
     WipInputConfirmCreate: {
       /**
        * Format: int64
