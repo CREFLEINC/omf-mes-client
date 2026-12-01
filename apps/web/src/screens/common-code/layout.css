@@ -121,6 +121,19 @@ dialog .field-cell.users-roles-required-empty > div > button[aria-haspopup] {
   flex: none;
 }
 
+/*
+ * 작업자 상세 제목 옆 ⓘ — 제목이 ⓘ 묶음 안에 있어 공용 `.pane-title` 아래 여백이 남으면 ⓘ 가 글자보다 내려앉는다.
+ * 안내 문장은 한 줄로 띄운다(사용자 지시 2026-12-01).
+ */
+.common-code-heading-wrap .info-label > .pane-title {
+  margin: 0;
+}
+
+.common-code-heading-wrap .info-tip-anchor > [role='tooltip'] {
+  max-width: none;
+  white-space: nowrap;
+}
+
 /* 거래처 역할 확인칸 — 상자 폭만큼 가로로 흐르고 모자라면 다음 줄로(사용자 지시 2026-11-25). */
 .check-group.common-code-partner-roles {
   display: grid;
