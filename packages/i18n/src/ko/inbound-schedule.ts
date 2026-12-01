@@ -317,7 +317,10 @@ export const inboundSchedule = {
     /** 발주 머리의 「진행」 — 묶음마다 「검사 대기 1」을 「·」로 잇는다. */
     summarySeparator: ' · ',
   },
-  /** 라인 아래 LOT 줄 — 번호 · 입하일 · 수량과, 그 단계의 근거(서버가 준 값만 적는다). */
+  /**
+   * 라인 아래 LOT 줄 — 끝 번호 · 패키징 · 입하일 · 수량 · 위치(다음 할 일). 지금 할 일을 알려 주는 값만 남긴다
+   * (사용자 결정 2026-12-01 · 정리안 B). 검사 결과 · 검사 의뢰 번호 · 입고 전표 번호 · 적치일 글과 LOT 줄의 입하 LOT 칩은 뺐다.
+   */
   lot: {
     receivedOn: (date: string): string => `입하 ${date}`,
     /** 적치는 PDA 의 일이다 — 이 화면은 보기만 한다. */
@@ -331,19 +334,11 @@ export const inboundSchedule = {
       receiptNo: (inboundReceiptNo: string): string => `입하번호 ${inboundReceiptNo}`,
       /** 입하 줄의 일부만 이 발주로 왔을 때(초과분 연결) — 수량 칸은 이 발주 몫이고, 라벨 · 검사는 이 전체에 한다. */
       wholeQty: (qty: string, uom: string): string => `전체 ${qty} ${uom}`,
-      requested: (requestNo: string, date: string): string => `의뢰 ${requestNo} · ${date}`,
-      accepted: (date: string): string => `검사 합격 ${date}`,
-      rejected: '검사 불합격 · 불량창고만',
-      skipped: '검사 생략',
-      noInspection: '무검사',
-      posted: (goodsReceiptNo: string, date: string): string => `입고 ${goodsReceiptNo} · ${date}`,
-      putawayDone: (date: string): string => `적치 ${date}`,
-      separator: ' · ',
     },
+    /** LOT 끝 번호 — 앞 칸을 줄였다는 표시를 붙인다(「…0001」). 번호 전체는 칸에 커서를 두면 뜬다. */
+    shortNo: (tail: string): string => `…${tail}`,
     loading: '입고 진행을 불러오는 중',
     loadFailed: '입고 진행을 불러오지 못했습니다. 라인은 그대로 보입니다.',
-    /** 005 FR-035 — 자재 관리 LOT 줄의 입하 LOT 칩(screens/W-01-09.md 문구). */
-    inboundLot: (inboundLotNo: string): string => `입하 LOT ${inboundLotNo}`,
     /** 자재 관리 LOT 의 패키징 「봉지 10 × 100」 — 단위 이름(없으면 코드) · 개수 × 개당 수량. */
     package: (uom: string, count: string, qtyPerPackage: string): string =>
       `${uom} ${count} × ${qtyPerPackage}`,

@@ -1335,7 +1335,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('Q4 지시 없이 적치한 LOT 은 위치 칸에 입고 라인의 위치와 적치 방식 칩, 근거에 입고 · 적치일이 선다', async () => {
+  it('Q4 지시 없이 적치한 LOT 은 위치 칸에 입고 라인의 위치와 적치 방식 칩이 선다', async () => {
     renderScreen(
       progressRoutes(ROWS_WITH_STAGES, [...progressFixtures, ...DIRECT_LOTS]),
       '?po=7101',
@@ -1346,8 +1346,8 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.stage.code.COMPLETED);
     expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent('SAMPLE-B-02 · 합성 위치 나');
     expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.lot.mode.DESIGNATED);
-    expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent('입고 SAMPLE-GR-0031 · 2026.10.22');
-    expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.lot.evidence.putawayDone('2026.10.22'));
+    /* 입고 전표 번호 · 적치일은 줄에 적지 않는다 — 위치 칸이 적치를 말한다(사용자 결정 2026-12-01). */
+    expect(lotRow('SAMPLE|LOT|0031')).not.toHaveTextContent('SAMPLE-GR-0031');
     /* 임시 적치는 「완료」가 아니라 「임시 적치」 단계, 자리는 그 창고 「창고 전체」. */
     expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent(t.stage.code.PUTAWAY_TEMPORARY);
     expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent('SAMPLE-SYS-WHOLE');
@@ -1418,16 +1418,20 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(indexOf('SAMPLE|LOT|0002')).toBeLessThan(indexOf('SAMPLE|LOT|0003'));
     expect(indexOf('SAMPLE|LOT|0003')).toBeLessThan(indexOf('SAMPLE|LOT|0005'));
 
-    /* 단계 칩 — 서버 코드의 번역. 근거 — 서버가 준 값만. */
+    /*
+     * 단계 칩 — 서버 코드의 번역. 줄에는 입하일 · 위치 · 보류 사유만 남는다 — 검사 의뢰 번호 · 검사 결과 · 입고 전표 번호는
+     * 적지 않는다(사용자 결정 2026-12-01 · 정리안 B).
+     */
     expect(lotRow('SAMPLE|LOT|0002')).toHaveTextContent(t.stage.code.INSPECTION_REQUIRED);
     expect(lotRow('SAMPLE|LOT|0001')).toHaveTextContent(t.stage.code.INSPECTION_REQUESTED);
-    expect(lotRow('SAMPLE|LOT|0001')).toHaveTextContent('의뢰 SAMPLE-IQ-0001 · 2026.10.20');
+    expect(lotRow('SAMPLE|LOT|0001')).toHaveTextContent(t.lot.receivedOn('2026.10.20'));
+    expect(lotRow('SAMPLE|LOT|0001')).not.toHaveTextContent('SAMPLE-IQ-0001');
     expect(lotRow('SAMPLE|LOT|0003')).toHaveTextContent(t.stage.code.RECEIPT_READY);
-    expect(lotRow('SAMPLE|LOT|0003')).toHaveTextContent(t.lot.evidence.accepted('2026.10.21'));
+    expect(lotRow('SAMPLE|LOT|0003')).not.toHaveTextContent('검사 합격');
     expect(lotRow('SAMPLE|LOT|0005')).toHaveTextContent(t.stage.code.INSPECTION_HELD);
     expect(lotRow('SAMPLE|LOT|0005')).toHaveTextContent('합성 보류 사유');
     expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent(t.stage.code.COMPLETED);
-    expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('입고 SAMPLE-GR-0001 · 2026.10.19');
+    expect(lotRow('SAMPLE|LOT|0004')).not.toHaveTextContent('SAMPLE-GR-0001');
     expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('SAMPLE-A-01 · 합성 위치 가');
     expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent(t.lot.receivedOn('2026.10.19'));
 
@@ -1572,17 +1576,18 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(codes()).toEqual(['SAMPLE-ITEM-02', 'SAMPLE-ITEM-01']);
   });
 
-  it('LOT 줄은 No. ~ 발주 수량 네 칸을 한 칸으로 합쳐 LOT 번호와 근거를 낸다', async () => {
+  it('LOT 줄은 LOT 번호를 품목코드 칸에, 입하일을 품목명 · 발주 수량 두 칸을 합친 칸에 낸다', async () => {
     renderScreen(progressRoutes(), '?po=7101');
 
     await screen.findByText('SAMPLE|LOT|0001');
 
     const cells = Array.from(lotRow('SAMPLE|LOT|0001').querySelectorAll('td'));
-    const merged = cells.find((cell) => cell.colSpan === 4);
+    const merged = cells.find((cell) => cell.colSpan === 2);
 
-    expect(merged).toHaveTextContent('SAMPLE|LOT|0001');
-    expect(merged).toHaveTextContent('의뢰 SAMPLE-IQ-0001 · 2026.10.20');
-    expect(cells.filter((cell) => cell.hidden)).toHaveLength(3);
+    expect(merged).toHaveTextContent(t.lot.receivedOn('2026.10.20'));
+    expect(merged).not.toHaveTextContent('SAMPLE|LOT|0001');
+    expect(cells.filter((cell) => cell.hidden)).toHaveLength(1);
+    expect(cells.filter((cell) => cell.colSpan > 2)).toHaveLength(0);
     /* 라인 줄은 합치지 않는다. */
     const lineRow = within(linesPane()).getByText('SAMPLE-ITEM-01').closest('tr');
     expect(
@@ -1590,7 +1595,35 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     ).toBe(true);
   });
 
-  it('초과분을 다른 발주에 연결한 입하 줄은 입하 수량 칸에 이 발주 몫을, 근거에 줄 전체를 낸다', async () => {
+  it('한 라인의 LOT 번호는 끝 일련번호로 줄여 적고, 겹치면 날짜를 앞에 붙인다', async () => {
+    const lots = [
+      lotProgress({ lotId: 7751, lotNo: 'SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0001' }),
+      lotProgress({ lotId: 7752, lotNo: 'SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0002' }),
+      /* 다른 라인 — 그 라인 안에서만 갈리면 되므로 일련번호가 같아도 날짜를 붙이지 않는다. */
+      lotProgress({
+        lotId: 7753,
+        purchaseOrderLineId: 7302,
+        lotNo: 'SAMPLE-ITEM-02|20|261021|SAMPLE-SUP|0001',
+      }),
+    ];
+    renderScreen(progressRoutes(ROWS_WITH_STAGES, lots), '?po=7101');
+
+    const first = await within(linesPane()).findByLabelText(
+      'SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0001',
+    );
+
+    expect(first).toHaveTextContent(t.lot.shortNo('0001'));
+    expect(
+      within(linesPane()).getByLabelText('SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0002'),
+    ).toHaveTextContent(t.lot.shortNo('0002'));
+    expect(
+      within(linesPane()).getByLabelText('SAMPLE-ITEM-02|20|261021|SAMPLE-SUP|0001'),
+    ).toHaveTextContent(t.lot.shortNo('0001'));
+    /* 번호 전체는 줄에 적지 않는다. */
+    expect(within(linesPane()).queryByText('SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0001')).toBeNull();
+  });
+
+  it('초과분을 다른 발주에 연결한 입하 줄은 입하 수량 칸에 이 발주 몫을, 줄 전체 수량을 함께 낸다', async () => {
     const linked = lotProgress({
       lotNo: 'SAMPLE|LOT|0009',
       receivedQty: 1425,

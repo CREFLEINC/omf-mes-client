@@ -44,6 +44,11 @@ export interface CutHintProps {
   /** 잘렸을 때 힌트로 보일 전체 글 */
   text: string;
   className?: string;
+  /**
+   * 잘리지 않아도 띄운다 — 칸에 값을 줄여 적고 전체를 힌트로 보일 때(입고 관리 LOT 줄의 끝 번호 · 사용자 결정 2026-12-01).
+   * 기본은 잘렸을 때만.
+   */
+  always?: boolean;
   /** 칸 내용 — 말줄임이 걸린 글 요소에 `data-cut-text` 를 단다. */
   children: ReactNode;
 }
@@ -54,7 +59,7 @@ export interface CutHintProps {
  * 다 보이는 글에는 띄우지 않는다. 칸 폭은 창 · 열 끌기로 바뀌므로 커서를 올린 그때 잰다.
  * 글은 칸 안에 그대로 있어 화면 낭독기는 전체를 읽는다 — 힌트는 눈으로 보는 사람의 것이다.
  */
-export const CutHint = ({ text, className, children }: CutHintProps) => {
+export const CutHint = ({ text, className, always = false, children }: CutHintProps) => {
   const boxRef = useRef<HTMLSpanElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -90,7 +95,7 @@ export const CutHint = ({ text, className, children }: CutHintProps) => {
       className={className}
       onMouseEnter={(event) => {
         clearTimer();
-        if (!isCut(event.currentTarget)) return;
+        if (!always && !isCut(event.currentTarget)) return;
         timer.current = setTimeout(() => setIsOpen(true), OPEN_DELAY_MS);
       }}
       onMouseLeave={close}

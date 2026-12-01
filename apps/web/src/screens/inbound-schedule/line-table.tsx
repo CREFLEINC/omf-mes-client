@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -15,15 +16,15 @@ import { lineExcessesOf } from './excess-match';
 import type { UnallocatedLine } from './excess-types';
 import {
   inboundLotShareText,
-  LotActionCell,
-  LotLocationCell,
-  LotMainCell,
-  lotLocation,
+  LotDetailCell,
+  LotNoCell,
+  LotPlaceCell,
   StageChip,
   StageGroupChip,
   TreeGuide,
   TreeToggle,
 } from './lot-row';
+import { shortLotNos } from './lot-short-no';
 import { formatDate } from './period';
 import { formatQty, OneLine, orEmpty, ReceiptStatusCell } from './receipt-status';
 import {
@@ -71,8 +72,10 @@ export interface LineTableProps {
 const NO_LINE_EXCESSES: ReadonlyMap<number, readonly UnallocatedLine[]> = new Map();
 
 /**
- * LOT 줄의 No. ~ 발주 수량 네 칸을 **한 칸으로 합친다**(사용자 지시 2026-10-24 — LOT 번호와 근거가 품목명 칸에서 잘렸다).
- * 표 부품은 본문 칸 병합을 모른다 — 그린 뒤에 LOT 줄 첫 칸에 `colSpan` 을 걸고 나머지 셋을 감춘다(감춘 칸은 표 격자에서
+ * LOT 줄의 품목명 · 발주 수량 두 칸을 **한 칸으로 합친다** — 패키징 · 입하일 · 매칭 조정이 선다(사용자 결정 2026-12-01 · 정리안 B).
+ * LOT 번호는 끝 번호로 줄여 품목코드 칸에 따로 선다. 전에는 No. ~ 발주 수량 네 칸을 합쳐 번호 전체와 근거 글을 이어 적었는데
+ * (2026-10-24), 글이 길어 표가 창보다 넓어지고 뒤쪽 칸(입하 수량 · 창고)이 화면 밖으로 밀렸다.
+ * 표 부품은 본문 칸 병합을 모른다 — 그린 뒤에 LOT 줄 첫 칸에 `colSpan` 을 걸고 나머지를 감춘다(감춘 칸은 표 격자에서
  * 자리를 차지하지 않는다). 줄 열쇠가 라인과 LOT 로 갈려 한 줄 요소가 다른 종류로 바뀌지 않는다. 접기 · 정렬로 줄이 새로
  * 생기므로 그릴 때마다 다시 건다(줄 200개 안팎 — 가볍다).
  */
@@ -217,14 +220,14 @@ const OrderProgress = ({ order }: { order: PurchaseOrderSummary }) => {
  * | 열 | 폭 | 근거 |
  * | --- | ---: | --- |
  * | 계층 | 48px · 진행 자료가 있을 때만 | 접기 손잡이 24px + 여백. LOT 줄은 안내선. 머리칸은 「LOT 모두 접기」 |
- * | 상태 | 84px | 칩 「부분 입하」 64px + 여백. LOT 줄은 단계 칩. 지연 칩은 두지 않는다(아래 상태 열 주석) |
- * | 라인 | 48px | 세 자리 + 여백. **LOT 줄은 여기부터 발주 수량까지 네 칸을 합쳐** LOT 번호(그대로) + 근거(입하일 · 검사 · 입고 · 적치)를 낸다 |
- * | 품목코드 | 120px | 10자 ASCII + 여백 |
- * | **품목명** | **미지정** | 남는 폭을 흡수한다. 넘치면 말줄임 |
+ * | 상태 | 92px | 칩 「부분 입하」 64px + 여백. LOT 줄은 단계 칩 — 가장 긴 「라벨 발행 대기」(79px)가 칸 안쪽 여백까지 써서 다 보인다. 지연 칩은 두지 않는다(아래 상태 열 주석) |
+ * | 라인 | 48px | 세 자리 + 여백. LOT 줄은 빈 칸 |
+ * | 품목코드 | 136px | 12자 ASCII(「AD0303-00037」) + 여백 — 120px 에서는 12자 코드가 잘렸다. **LOT 줄은 LOT 끝 번호**(「…0001」 · 겹치면 날짜를 앞에 「…261130\|0001」) — 커서를 두면 번호 전체 |
+ * | **품목명** | **미지정** | 남는 폭을 흡수한다. 넘치면 말줄임. **LOT 줄은 발주 수량 칸까지 두 칸을 합쳐** 패키징 · 입하일 · 매칭 조정을 줄마다 같은 자리에 낸다 |
  * | 발주·입하·남은 수량 | 88px × 3 | 천 단위 7자 + 여백. LOT 줄은 입하 수량만 |
  * | 단위 | 56px | 코드 3자 + 여백 |
- * | 창고 | 184px | 「VICT 자재창고_…」 같은 긴 이름 + 여백. 넘치면 말줄임(전체는 마우스를 올리면). **LOT 줄은 적치된 위치, 아직 없으면 다음 할 일**(「입고 처리」 단추 · 「PDA에서 적치」) — 열을 하나 더 세우면 1920 폭에서 품목명 칸이 사라진다 |
- * | 합 | 756px + 흡수 (진행 자료가 있으면 804px) | `.po-board-lines` 최소 폭은 `max(48rem + 늘린 폭, 고정 폭 합)` |
+ * | 창고 | 184px | 「VICT 자재창고_…」 같은 긴 이름 + 여백. 넘치면 말줄임(전체는 마우스를 올리면). **LOT 줄은 적치된 위치, 아직 없으면 다음 할 일**(「PDA에서 적치」) · 보류 사유 · 「불량」 칩 — 열을 하나 더 세우면 1920 폭에서 품목명 칸이 사라진다 |
+ * | 합 | 780px + 흡수 (진행 자료가 있으면 828px) | `.po-board-lines` 최소 폭은 `max(48rem + 늘린 폭, 고정 폭 합 + 품목명 칸 몫 14rem)` |
  */
 export const LineTable = ({
   order,
@@ -275,6 +278,19 @@ export const LineTable = ({
   const sortedLines = sortRows(rows, sort, lineSortAccessors(storageLocationNameOf));
   const tableRows = toLineTableRows(sortedLines, lots, collapsed);
 
+  /** LOT 번호 → 끝 번호. **라인마다** 따로 줄인다 — 한 라인 안에서만 서로 갈리면 된다(`lot-short-no.ts`). */
+  const shortNos = useMemo(() => {
+    const all = new Map<string, string>();
+
+    for (const own of lots?.values() ?? []) {
+      const lotNos = own.flatMap((lot) => (lot.lotNo === null ? [] : [lot.lotNo]));
+
+      for (const [lotNo, short] of shortLotNos(lotNos)) all.set(lotNo, short);
+    }
+
+    return all;
+  }, [lots]);
+
   const columns: Column<LineTableRow>[] = [
     /*
      * 계층 열 — 라인의 접기 손잡이와 LOT 줄의 안내선(사이드바 묶음과 같은 모양). 머리칸에는 「LOT 모두 접기」 손잡이가 선다.
@@ -319,14 +335,17 @@ export const LineTable = ({
       key: 'receiptStatusCode',
       sortable: true,
       header: t.table.receiptStatus,
-      width: '84px',
+      width: '92px',
       /*
        * **지연 칩을 두지 않는다.** 납기는 발주 헤더의 값이라 한 발주의 라인은 모두 같이 늦다 — 줄마다
        * 되풀이하면 뜻 없이 칸만 먹는다. 지연은 왼쪽 표의 발주 줄이 말한다.
        */
       render: (row) =>
         row.kind === 'lot' ? (
-          <StageChip code={row.lot.stageCode} />
+          /* 칩을 줄 상자로 감싼다 — 칸에 바로 두면 몇 px 넘칠 때 칸의 말줄임 점이 칩 뒤에 붙는다. */
+          <span className="po-board-tree-cell">
+            <StageChip code={row.lot.stageCode} />
+          </span>
         ) : (
           <span className="po-board-tree-cell">
             <ReceiptStatusCell code={row.line.receiptStatusCode} overdue={false} />
@@ -345,20 +364,23 @@ export const LineTable = ({
       header: t.table.lineNo,
       width: '48px',
       align: 'end',
-      /* LOT 줄은 이 칸에서 발주 수량 칸까지 합쳐(`useMergedLotCells`) LOT 번호와 근거를 낸다. */
-      render: (row) =>
-        row.kind === 'line' ? (
-          row.line.lineNo
-        ) : (
-          <LotMainCell lot={row.lot} canOpenWorkRecord={canOpenWorkRecord} />
-        ),
+      render: (row) => (row.kind === 'line' ? row.line.lineNo : ''),
     },
     {
       key: 'itemCode',
       sortable: true,
       header: t.table.itemCode,
-      width: '120px',
-      render: (row) => (row.kind === 'line' ? orEmpty(row.line.itemCode) : ''),
+      width: '136px',
+      /* LOT 줄은 LOT 끝 번호 — 앞 칸(품목코드 · 수량 · 공급사)은 바로 위 라인 줄과 발주 머리에 있다. */
+      render: (row) =>
+        row.kind === 'line' ? (
+          orEmpty(row.line.itemCode)
+        ) : (
+          <LotNoCell
+            lot={row.lot}
+            shortNo={row.lot.lotNo === null ? undefined : shortNos.get(row.lot.lotNo)}
+          />
+        ),
     },
     {
       key: 'itemName',
@@ -368,9 +390,12 @@ export const LineTable = ({
        * 005 FR-035 — 라인에 입하 LOT 마다 몫 「{IL} · 매칭 {수량} {단위}」(마감한 입하 LOT) · 「{IL} · 입하 중」(마감 전 —
        * 배정이 없어 LOT 줄이 없다)을 품목명 **옆** 같은 줄에 옅게 낸다(사용자 지시 2026-11-18 「가능하면 한 줄로」 — 전에는
        * 품목명 아래 줄). 칸이 모자라면 몫 글이 먼저 줄어든다.
+       * LOT 줄은 이 칸과 발주 수량 칸을 합쳐(`useMergedLotCells`) 패키징 · 입하일 · 매칭 조정을 낸다.
        */
       render: (row) => {
-        if (row.kind !== 'line') return '';
+        if (row.kind !== 'line') {
+          return <LotDetailCell lot={row.lot} canOpenWorkRecord={canOpenWorkRecord} />;
+        }
 
         const shares = inboundLotShares(row.line, row.lots);
         const sharesText = shares.map(inboundLotShareText).join(t.lot.shareSeparator);
@@ -446,25 +471,20 @@ export const LineTable = ({
       sortable: true,
       header: t.table.storageLocation,
       width: '184px',
-      /* LOT 줄 — 이미 자리가 있으면(적치·임시 적치) 그 위치, 아직 없으면 다음 할 일(서버가 정한 것만 · C-17). */
-      render: (row) => {
-        if (row.kind === 'line') {
-          return <OneLine text={storageLocationNameOf(row.line.erpStorageLocationCode)} />;
-        }
-
-        return lotLocation(row.lot) !== '' ? (
-          <LotLocationCell lot={row.lot} />
+      /* LOT 줄 — 자리가 있으면(적치·임시 적치) 그 위치, 없으면 다음 할 일(서버가 정한 것만 · C-17) · 보류 사유 · 「불량」 칩. */
+      render: (row) =>
+        row.kind === 'line' ? (
+          <OneLine text={storageLocationNameOf(row.line.erpStorageLocationCode)} />
         ) : (
-          <LotActionCell lot={row.lot} />
-        );
-      },
+          <LotPlaceCell lot={row.lot} />
+        ),
     },
   ];
   const tableBoxRef = useRef<HTMLDivElement>(null);
 
   useMergedLotCells(
     tableBoxRef,
-    columns.findIndex((column) => column.key === 'lineNo'),
+    columns.findIndex((column) => column.key === 'itemName'),
     columns.findIndex((column) => column.key === 'orderedQty'),
   );
 
@@ -533,7 +553,11 @@ export const LineTable = ({
           <BoardTable
             label={t.panes.lines}
             className="po-board-lines"
-            widthKey="omf-mes:inbound-schedule:columns:lines"
+            /*
+             * `:v2` — LOT 줄 짜임이 바뀌어(2026-12-01 · 정리안 B) 앞 짜임에 맞춰 끌어 둔 폭을 버린다. 긴 LOT 줄을 보려고
+             * 발주 수량 칸 등을 넓혀 둔 값이 남으면 표가 창보다 넓어 뒤쪽 칸이 화면 밖으로 밀린 채로 남는다.
+             */
+            widthKey="omf-mes:inbound-schedule:columns:lines:v2"
             boxRef={tableBoxRef}
             columns={columns}
             rows={tableRows}

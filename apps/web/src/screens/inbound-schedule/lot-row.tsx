@@ -3,6 +3,7 @@ import type { MaterialPackage } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { Link } from 'react-router';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { formatDate } from './period';
@@ -84,54 +85,22 @@ export const TreeGuide = ({ isLast }: { isLast: boolean }) => (
 );
 
 /**
- * LOT 줄의 근거 — 입하일로 시작하고, 그 뒤는 **서버가 준 값만** 적는다. 단계마다 무엇이 그 단계의 증거인지가 다르다:
- * 라벨 발행 대기는 입하번호(POP 의 입하 라인 목록에서 찾는 번호), 검사 단계는 의뢰번호·요청일, 보류는 사유 이름,
- * 입고 대기는 검사 결과, 적치 이후는 입고 전표·적치일. 줄의 일부만 이 발주로 왔으면(초과분 연결) 줄 전체 수량을 덧붙인다.
- * 문장이 아니라 「·」로 이은 조각이다(C-16 — 셀에 문장을 쓰지 않는다).
+ * LOT 줄의 입하일 「입하 2026.11.30」 — 공장 달력의 날짜다.
+ *
+ * LOT 줄에는 지금 할 일을 알려 주는 값만 남긴다(사용자 결정 2026-12-01 · 정리안 B). 검사 결과 글 · 검사 의뢰 번호 ·
+ * 입고 전표 번호 · 적치일은 뺐다 — 단계 칩 · 「불량」 칩 · 위치 칸이 같은 것을 말하고, 번호는 검사 조회 · 물류 전표 조회에서 본다.
  */
-export const lotEvidence = (lot: InboundLotProgress): string => {
-  const { inspection, goodsReceipt, putaway } = lot;
-  const parts: string[] = [t.lot.receivedOn(dateOf(lot.receiptDatetime))];
+export const lotReceivedOn = (lot: InboundLotProgress): string =>
+  t.lot.receivedOn(dateOf(lot.receiptDatetime));
 
-  if (!hasLot(lot)) parts.push(t.lot.evidence.receiptNo(lot.inboundReceiptNo));
-  /* 새 흐름 줄은 수량 칸이 이미 LOT 수량이다 — 「줄 전체」를 덧붙이지 않는다(G2 M2). */
-  if (lotRowQtyOf(lot) === lot.allocatedQty && lot.allocatedQty !== lot.receivedQty) {
-    parts.push(t.lot.evidence.wholeQty(formatQty(lot.receivedQty), lot.uomCode));
-  }
-
-  if (inspection !== null) {
-    if (inspection.judgmentCode === 'ACCEPTED') {
-      parts.push(t.lot.evidence.accepted(dateOf(inspection.judgedAt ?? inspection.requestedAt)));
-    } else if (inspection.judgmentCode === 'REJECTED') {
-      parts.push(t.lot.evidence.rejected);
-    } else if (inspection.statusCode === 'SKIPPED') {
-      parts.push(t.lot.evidence.skipped);
-    } else {
-      parts.push(
-        t.lot.evidence.requested(inspection.inspectionRequestNo, dateOf(inspection.requestedAt)),
-      );
-    }
-  } else if (lot.stageCode === 'RECEIPT_READY') {
-    parts.push(t.lot.evidence.noInspection);
-  }
-
-  for (const reason of lot.blockedReasons) parts.push(reason.name);
-
-  if (goodsReceipt !== null) {
-    parts.push(
-      t.lot.evidence.posted(goodsReceipt.goodsReceiptNo, dateOf(goodsReceipt.receiptDatetime)),
-    );
-  }
-
-  if (putaway !== null && putaway.completedAt !== null) {
-    parts.push(t.lot.evidence.putawayDone(dateOf(putaway.completedAt)));
-  } else if (putaway === null && lot.putawayModeCode != null && goodsReceipt !== null) {
-    /* 지시 없이 적치한 LOT(피처 009) — 적치가 곧 입고라 적치일은 입고 일시다. */
-    parts.push(t.lot.evidence.putawayDone(dateOf(goodsReceipt.receiptDatetime)));
-  }
-
-  return parts.join(t.lot.evidence.separator);
-};
+/**
+ * 줄의 일부만 이 발주로 왔을 때(초과분 연결)의 줄 전체 수량 「전체 1,425 KG」. 아니면 `null`.
+ * 새 흐름 줄은 수량 칸이 이미 LOT 수량이다 — 덧붙이지 않는다(G2 M2).
+ */
+export const lotWholeQty = (lot: InboundLotProgress): string | null =>
+  lotRowQtyOf(lot) === lot.allocatedQty && lot.allocatedQty !== lot.receivedQty
+    ? t.lot.evidence.wholeQty(formatQty(lot.receivedQty), lot.uomCode)
+    : null;
 
 /** W-01-16 입하/입고 작업 기록 — 새 흐름 입하 LOT 의 P/O 매칭을 조정하는 곳(005 FR-035). */
 export const WORK_RECORD_PATH = '/logistics/inbound-work-record';
@@ -163,55 +132,63 @@ export const inboundLotShareText = (share: InboundLotShare): string => {
 };
 
 /**
- * 품목명 칸의 LOT 줄 — LOT 번호(그대로) + 입하 LOT 칩 · 패키징 · 매칭 조정 링크(005) + 근거(보조색 · 넘치면 말줄임).
- * 라벨 미부착 줄은 LOT 번호 자리에 「라벨 미부착」을 보조색으로 적는다 — 번호를 지어내지 않는다.
+ * 품목코드 칸의 LOT 줄 — LOT 번호. 끝 번호로 줄일 수 있으면(`shortNo` · `lot-short-no.ts`) 「…0001」로 적고, 칸에 커서를 두면
+ * 번호 전체가 뜬다. 줄일 수 없는 번호는 전체를 적고 넘치면 말줄임한다(그때도 커서를 두면 전체).
+ * 라벨 미부착 줄은 번호 자리에 「라벨 미부착」을 보조색으로 적는다 — 번호를 지어내지 않는다.
+ */
+export const LotNoCell = ({ lot, shortNo }: { lot: InboundLotProgress; shortNo?: string }) => {
+  if (lot.lotNo === null) {
+    return <span className="po-board-lot-meta">{t.lot.labelMissing}</span>;
+  }
+
+  return (
+    <CutHint className="po-board-lot-no" text={lot.lotNo} always={shortNo !== undefined}>
+      {/* 화면 낭독기 · 찾기는 번호 전체를 읽는다 — 줄인 표시는 눈으로 보는 사람의 것이다. */}
+      <span
+        data-cut-text
+        className="cut-hint-text"
+        {...(shortNo === undefined ? {} : { 'aria-label': lot.lotNo })}
+      >
+        {shortNo === undefined ? lot.lotNo : t.lot.shortNo(shortNo)}
+      </span>
+    </CutHint>
+  );
+};
+
+/**
+ * 품목명 칸의 LOT 줄(발주 수량 칸까지 합친 칸) — 패키징 · 입하일 · 매칭 조정이 **줄마다 같은 자리**에 선다
+ * (사용자 결정 2026-12-01 · 정리안 B). 입하 LOT 번호는 라인 줄의 몫 글에 이미 있어 줄마다 되풀이하지 않는다.
+ * 라벨 미부착 줄은 패키징 자리에 입하번호(POP 의 입하 라인 목록에서 찾는 번호)를 적는다.
  * 매칭 조정 링크는 새 흐름 입하 LOT 에만 선다 — W-01-16 권한이 없으면(`canOpenWorkRecord` 거짓) 세우지 않는다(갈 수 없는
  * 곳을 글로 알리는 안내는 두지 않는다 · 사용자 지시 2026-11-18).
  */
-export const LotMainCell = ({
+export const LotDetailCell = ({
   lot,
   canOpenWorkRecord = false,
 }: {
   lot: InboundLotProgress;
   canOpenWorkRecord?: boolean;
 }) => {
-  const evidence = lotEvidence(lot);
+  const wholeQty = lotWholeQty(lot);
   const isNewFlow =
     lot.inboundLotId !== null &&
     lot.inboundLotNo !== null &&
     !isMigratedInboundLot(lot.inboundLotNo);
 
   return (
-    <span className="po-board-lot-main">
-      {lot.lotNo === null ? (
-        <span className="po-board-lot-meta">{t.lot.labelMissing}</span>
-      ) : (
-        <span className="po-board-lot-no">{lot.lotNo}</span>
+    <span className="po-board-lot-detail">
+      <span className="po-board-lot-meta po-board-lot-pack">
+        {hasLot(lot)
+          ? lot.package !== null && packageText(lot.package)
+          : t.lot.evidence.receiptNo(lot.inboundReceiptNo)}
+      </span>
+      <span className="po-board-lot-meta po-board-lot-date">{lotReceivedOn(lot)}</span>
+      {wholeQty !== null && <span className="po-board-lot-meta">{wholeQty}</span>}
+      {isNewFlow && lot.inboundLotId !== null && canOpenWorkRecord && (
+        <Link className="po-board-lot-link" to={workRecordHref(lot.inboundLotId)}>
+          {t.lot.workRecordLink}
+        </Link>
       )}
-      {/* 불합격 LOT — 불량창고로만 적치한다(피처 009 · 시안 결정). */}
-      {lot.lotStatusCode === 'DEFECTIVE' && (
-        <Chip variant="status" status="error" size="sm">
-          {t.lot.defective}
-        </Chip>
-      )}
-      {(lot.inboundLotNo !== null || lot.package !== null) && (
-        <span className="po-board-lot-inbound">
-          {lot.inboundLotNo !== null && (
-            <Chip variant="status" status="idle" size="sm">
-              {t.lot.inboundLot(lot.inboundLotNo)}
-            </Chip>
-          )}
-          {lot.package !== null && (
-            <span className="po-board-lot-meta">{packageText(lot.package)}</span>
-          )}
-          {isNewFlow && lot.inboundLotId !== null && canOpenWorkRecord && (
-            <Link className="action-link-button" to={workRecordHref(lot.inboundLotId)}>
-              {t.lot.workRecordLink}
-            </Link>
-          )}
-        </span>
-      )}
-      {evidence !== '' && <OneLine text={evidence} />}
     </span>
   );
 };
@@ -235,34 +212,56 @@ export const lotLocation = (lot: InboundLotProgress): string => {
   });
 };
 
-/** 위치 칸 — 위치와 적치 방식 칩(지정 위치 · 미지정 위치 · 임시 적치, 피처 009). 지시로 적치한 LOT 은 칩이 없다. */
-export const LotLocationCell = ({ lot }: { lot: InboundLotProgress }) => {
-  const mode = lot.putawayModeCode;
+/** 다음 할 일의 글 — POP · PDA 의 일만 글자로 낸다. 옛 서버의 `POST_RECEIPT` 와 모르는 값은 비운다(C-17). */
+const nextActionText = (lot: InboundLotProgress): string => {
+  if (lot.nextActionCode === 'ISSUE_LABEL') return t.lot.issueLabelOnPop;
+  if (lot.nextActionCode === 'PUTAWAY') return t.lot.putawayOnPda;
 
-  return (
-    <span className="po-board-lot-location">
-      <OneLine text={lotLocation(lot)} />
-      {mode != null && (
-        <Chip variant="status" status="idle" size="sm">
-          {t.lot.mode[mode]}
-        </Chip>
-      )}
-    </span>
-  );
+  return '';
 };
 
 /**
- * 「다음 할 일」 칸 — **서버가 정한 것만** 나타난다(C-17). POP · PDA 의 일은 글자다. 이 화면이 하던 「입고 처리」는 없어졌다 —
- * 구매 입하 자재는 PDA 적치로 입고한다(피처 009 · FR-003). 옛 서버가 `POST_RECEIPT` 를 내도 단추를 세우지 않는다.
- * 검사는 품질팀의 일이고 의뢰는 입하 등록 때 서버가 만든다 — 검사 단계 줄에는 할 일이 없다(사용자 결정 2026-10-29 · #909).
+ * 창고 칸의 LOT 줄 — **지금 어디에 있고 무엇을 기다리는가**를 한 자리에서 말한다(사용자 결정 2026-12-01 · 정리안 B).
+ *
+ * - 자리가 있으면(적치 · 임시 적치) 그 위치와 적치 방식 칩(지정 위치 · 미지정 위치 · 임시 적치, 피처 009). 지시로 적치한 LOT 은 칩이 없다.
+ * - 아직 없으면 다음 할 일 — **서버가 정한 것만**(C-17). 이 화면이 하던 「입고 처리」는 없어졌다(피처 009 · FR-003).
+ *   검사는 품질팀의 일이라 검사 단계 줄에는 할 일이 없다(사용자 결정 2026-10-29 · #909).
+ * - 보류 줄은 보류 사유 이름.
+ * - 불합격 LOT 은 「불량」 칩 — 불량창고로만 적치한다(피처 009 · 시안 결정).
  */
-export const LotActionCell = ({ lot }: { lot: InboundLotProgress }) => {
-  if (lot.nextActionCode === 'ISSUE_LABEL') {
-    return <span className="po-board-lot-note">{t.lot.issueLabelOnPop}</span>;
-  }
-  if (lot.nextActionCode === 'PUTAWAY') {
-    return <span className="po-board-lot-note">{t.lot.putawayOnPda}</span>;
+export const LotPlaceCell = ({ lot }: { lot: InboundLotProgress }) => {
+  const place = lotLocation(lot);
+  const mode = lot.putawayModeCode;
+  const action = nextActionText(lot);
+  const defective = lot.lotStatusCode === 'DEFECTIVE' && (
+    <Chip variant="status" status="error" size="sm">
+      {t.lot.defective}
+    </Chip>
+  );
+
+  if (place !== '') {
+    return (
+      <span className="po-board-lot-location">
+        <OneLine text={place} />
+        {mode != null && (
+          <Chip variant="status" status="idle" size="sm">
+            {t.lot.mode[mode]}
+          </Chip>
+        )}
+        {defective}
+      </span>
+    );
   }
 
-  return null;
+  if (action === '' && lot.blockedReasons.length === 0 && defective === false) return null;
+
+  return (
+    <span className="po-board-lot-location">
+      {action !== '' && <span className="po-board-lot-note">{action}</span>}
+      {lot.blockedReasons.map((reason) => (
+        <OneLine key={reason.code} text={reason.name} />
+      ))}
+      {defective}
+    </span>
+  );
 };
