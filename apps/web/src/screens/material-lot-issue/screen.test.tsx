@@ -419,19 +419,29 @@ describe('W-01-14 자재 관리 LOT 발행 — 목록(피처 014 · 서버 쪽)'
 
     const cap = within(await rowOf('SYN-CAP'));
     const cells = cap.getAllByRole('cell').map((cell) => cell.textContent);
-    expect(cells[0]).toBe('합성 공급사 가 SYN-S1');
-    expect(cells[1]).toBe('SYN-CAP');
-    expect(cells[2]).toBe('합성 캡');
-    expect(cells[3]).toBe('EA');
-    expect(cells[4]).toBe(tp.defaultPackaged('1,000 EA', 'BAG 10'));
-    expect(cells[5]).toBe('1');
-    expect(cells[6]).toBe('37');
+    expect(cells[0]).toBe('SYN-S1');
+    expect(cells[1]).toBe('합성 공급사 가');
+    expect(cells[2]).toBe('SYN-CAP');
+    expect(cells[3]).toBe('합성 캡');
+    expect(cells[4]).toBe('EA');
+    expect(cells[5]).toBe('1,000');
+    expect(cells[6]).toBe('10 BAG');
+    expect(cells[7]).toBe('1');
+    expect(cells[8]).toBe('37');
     /* T051 최근 발행 — 조합 목록 lastIssuedAt, 없으면 「—」. */
-    expect(cells[7]).toBe(formatAt('2026-11-23T01:00:00Z'));
+    expect(cells[9]).toBe(formatAt('2026-11-23T01:00:00Z'));
     expect(
       screen.getByRole('columnheader', { name: t.list.columns.lastIssued }),
     ).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: tp.columns.creatable })).toBeInTheDocument();
+    for (const name of [
+      t.list.columns.supplierCode,
+      t.list.columns.supplierName,
+      t.list.columns.lotSize,
+      t.list.columns.packageQty,
+    ]) {
+      expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
+    }
 
     const resin = within(await rowOf('SYN-RES'));
     expect(resin.getByText(tp.noDefault)).toBeInTheDocument();

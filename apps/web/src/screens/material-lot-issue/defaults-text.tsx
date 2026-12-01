@@ -46,6 +46,25 @@ export const pairDefaultLine = (
   return { text: tp.defaultPackaged(qty, pkg), isMissing: false };
 };
 
+/** 목록의 두 칸 — LOT 수량(「1,000」 — 단위는 단위 칸)과 LOT당 소포장(「10 BAG」 · 「패키징 없음」). 기본값이 없으면 앞 칸에 사유(빨강). */
+export const pairDefaultCells = (
+  pair: Pick<Pair, 'defaultsStatus' | 'lotDefaults' | 'item'>,
+): { lotSize: string; packageQty: string; isMissing: boolean } => {
+  const defaults = pair.lotDefaults;
+  if (pair.defaultsStatus === 'NO_CONVERSION') {
+    return { lotSize: tp.noConversion, packageQty: '—', isMissing: true };
+  }
+  if (pair.defaultsStatus === 'NO_DEFAULT' || defaults === null) {
+    return { lotSize: tp.noDefault, packageQty: '—', isMissing: true };
+  }
+  const lotSize = formatQty(defaults.lotQty);
+  const packageQty =
+    defaults.packageCount === null || defaults.packageUomCode === null
+      ? tp.noPackage
+      : `${formatQty(defaults.packageCount)} ${defaults.packageUomCode}`;
+  return { lotSize, packageQty, isMissing: false };
+};
+
 export const PairDefaultsText = ({
   pair,
   withPackageQty = false,

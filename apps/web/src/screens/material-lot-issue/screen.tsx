@@ -9,6 +9,7 @@ import {
 } from '../../patterns/fit-placeholder-width';
 import { BoardFrame } from '../../patterns/board-frame';
 import { BoardTable } from '../../patterns/board-table';
+import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { useUomOptions } from '../../patterns/material-lot-batch';
@@ -16,7 +17,7 @@ import { useMaterialLotPairs } from '../../patterns/material-lot-precreate';
 import { PageNav } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { useSession } from '../../patterns/session';
-import { PairDefaultsText } from './defaults-text';
+import { pairDefaultCells } from './defaults-text';
 import { DetailPane } from './detail-pane';
 import { IssueDialog } from './issue-dialog';
 import { usePlants } from './queries';
@@ -135,35 +136,63 @@ export const MaterialLotIssueScreen = () => {
     </div>
   );
 
+  /* 잘린 글은 커서를 올리면 전체를 힌트로 보인다(patterns/cut-hint). */
+  const cut = (text: string, className?: string) => (
+    <CutHint
+      text={text}
+      className={className === undefined ? 'cut-hint-text' : `cut-hint-text ${className}`}
+    >
+      {text}
+    </CutHint>
+  );
+
   /* 입고 관리 표와 같은 열 짜임 — 공급사 칸이 고르는 단추다. 최근 발행은 조합 목록 `lastIssuedAt`(T051 · 계약 §1). */
   const columns: Column<Pair>[] = [
     {
+      key: 'supplierCode',
+      header: tl.columns.supplierCode,
+      width: '104px',
+      render: (pair) => cut(pair.supplier.code, 'mlot-issue-code'),
+    },
+    {
       key: 'supplier',
-      header: tl.columns.supplier,
-      width: '160px',
-      render: (pair) => (
-        <>
-          {pair.supplier.name} <span className="mlot-issue-code">{pair.supplier.code}</span>
-        </>
-      ),
+      header: tl.columns.supplierName,
+      width: '152px',
+      render: (pair) => cut(pair.supplier.name),
     },
     {
       key: 'itemCode',
       header: tl.columns.itemCode,
       width: '120px',
-      render: (pair) => <span className="mlot-issue-code">{pair.item.code}</span>,
+      render: (pair) => cut(pair.item.code, 'mlot-issue-code'),
     },
-    { key: 'itemName', header: tl.columns.item, width: '176px', render: (pair) => pair.item.name },
+    {
+      key: 'itemName',
+      header: tl.columns.item,
+      width: '176px',
+      render: (pair) => cut(pair.item.name),
+    },
     {
       key: 'uomCode',
       header: tl.columns.baseUom,
-      width: '96px',
+      width: '72px',
       render: (pair) => pair.item.baseUomCode,
     },
     {
-      key: 'defaults',
-      header: tl.columns.defaults,
-      render: (pair) => <PairDefaultsText pair={pair} />,
+      key: 'lotSize',
+      header: tl.columns.lotSize,
+      width: '96px',
+      align: 'end',
+      render: (pair) => {
+        const cells = pairDefaultCells(pair);
+        return cut(cells.lotSize, cells.isMissing ? 'mlot-issue-bad' : undefined);
+      },
+    },
+    {
+      key: 'packageQty',
+      header: tl.columns.packageQty,
+      width: '112px',
+      render: (pair) => cut(pairDefaultCells(pair).packageQty),
     },
     {
       key: 'unprinted',
@@ -222,7 +251,7 @@ export const MaterialLotIssueScreen = () => {
         <BoardTable
           label={tl.label}
           widthKey="omf-mes:material-lot-issue:columns:pairs"
-          minWidth="56rem"
+          minWidth="70rem"
           columns={columns}
           rows={rows}
           getRowId={pairKey}
