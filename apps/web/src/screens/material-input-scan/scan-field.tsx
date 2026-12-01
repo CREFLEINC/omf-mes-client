@@ -39,6 +39,8 @@ export interface ScanFieldProps {
   lockedText?: string;
   /** 칸 제목 줄 오른쪽 끝 단추(피처 018 「반제품 목록에서 고르기」). */
   headAction?: ReactNode;
+  /** 칸 이름. 주지 않으면 「자재 LOT 번호 또는 금형 코드」(끔 공정 반제품 대조 대상은 「반제품 LOT 번호」 · 피처 018). */
+  label?: string;
   /** 칸 바로 아래 한 줄(담긴 미전송 투입 · 직접 입력 까닭 · 다 투입함 등). 스캔 결과가 있으면 그 아래. */
   children?: ReactNode;
 }
@@ -63,6 +65,7 @@ export const ScanField = ({
   onLockedPress,
   lockedText,
   headAction,
+  label = t.scan.label,
   children,
 }: ScanFieldProps) => {
   const [value, setValue] = useState('');
@@ -115,12 +118,12 @@ export const ScanField = ({
     <form onSubmit={submit} className="pu-field mi-scan">
       {headAction === undefined ? (
         <label className="pu-label" htmlFor={inputId}>
-          {t.scan.label}
+          {label}
         </label>
       ) : (
         <div className="mi-scan-head">
           <label className="pu-label" htmlFor={inputId}>
-            {t.scan.label}
+            {label}
           </label>
           {headAction}
         </div>
@@ -185,7 +188,7 @@ export const ScanField = ({
 
       {isManualOpen && (
         <PuManualDialog
-          label={t.scan.label}
+          label={label}
           onClose={() => {
             setManualOpen(false);
           }}

@@ -33,6 +33,7 @@ import { confirmBlockReason, inputScanModeOf, remainingText } from './block-reas
 import { useFourMChangeTypeLabels, useLotStatusLabels } from './lot-status-labels';
 import {
   MaterialList,
+  progressBaselineOf,
   progressStateOf,
   toMaterialRows,
   type InputRecordView,
@@ -946,9 +947,15 @@ export const MaterialInputScanScreen = () => {
    */
   const rankOf = (row: MaterialRow): number => {
     if (row.material !== undefined && armedLotIds.includes(row.lotId)) return 0;
+    const recordedQty = recordedQtyOf(row.lotId)?.qty ?? 0;
+    const wip = row.material?.wip ?? null;
     const state = progressStateOf(
-      row.receipt?.receivedQty ?? null,
-      recordedQtyOf(row.lotId)?.qty ?? 0,
+      progressBaselineOf(
+        row.receipt?.receivedQty ?? null,
+        recordedQty,
+        wip === null ? null : wipLeftOf(row.lotId, wip),
+      ),
+      recordedQty,
     ).kind;
 
     return state === 'over' ? 2 : state === 'done' ? 3 : 1;
@@ -1227,6 +1234,8 @@ export const MaterialInputScanScreen = () => {
               isLocked={isWorkerMissing || scanOff}
               lockedText={scanOff ? t.inputScanOff.field : undefined}
               onLockedPress={scanOff ? undefined : openWorkerDialog}
+              /* 끔 공정의 반제품 대조 대상 W/O 는 반제품만 받는다 — 칸 이름도 그것만 말한다(018 실제 앱 확인 P20). */
+              {...(isWipOnly ? { label: t.scan.wipLabel } : {})}
               headAction={
                 canPickWip ? (
                   <PuButton size="sm" icon="list" onClick={openWipPick}>
@@ -1403,7 +1412,13 @@ export const MaterialInputScanScreen = () => {
               selectedLotId={editingRow?.lotId ?? null}
               selectedRecords={editingRow === null ? [] : recordsOf(editingRow.lotId)}
               revealKey={resortTick}
-              summary={rows.length > 0 ? t.scanned.summary(todoCount, doneCount) : null}
+              /*
+               * 끔 공정의 반제품 대조 대상 W/O 는 수령 자재가 스캔 대상이 아니다 — 「투입할 자재 n건」이 그 자재를 세므로 요약을
+               * 두지 않는다(018 실제 앱 확인 P20). 목록 줄의 진행 칩이 반제품마다 말한다.
+               */
+              summary={
+                rows.length > 0 && !isWipOnly ? t.scanned.summary(todoCount, doneCount) : null
+              }
               order={listOrder}
               onOrderChange={setListOrder}
               onSelect={(lotId) => {

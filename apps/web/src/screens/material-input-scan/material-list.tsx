@@ -101,6 +101,17 @@ export const QtyProgress = ({ received, recorded, uom }: QtyProgressProps) => {
 };
 
 /** 불출량에 대한 진행 상태(C-21 끝난 항목). 음수를 만들지 않는다. */
+/**
+ * 진행 판정의 기준 양. 수령 줄이 있으면 수령량이다. 수령 줄이 없는 공정 반제품(피처 016 · 018)은 이 W/O 에 넣은 양 + 지금
+ * 남은 수량 — 남은 수량을 다 넣으면 자재 줄과 같은 규칙으로 「투입 완료」가 된다(018 실제 앱 확인 P20). 모르면 `null`.
+ */
+export const progressBaselineOf = (
+  received: number | null,
+  recorded: number,
+  wipLeft: number | null,
+): number | null =>
+  received !== null ? received : wipLeft === null ? null : Number((recorded + wipLeft).toFixed(6));
+
 export const progressStateOf = (
   received: number | null,
   recorded: number,
@@ -291,7 +302,14 @@ export const MaterialList = ({
             const wip = material?.wip ?? null;
             const isUnitMismatch =
               material !== undefined && receipt !== undefined && material.uomId !== receipt.uomId;
-            const progress = progressStateOf(receipt?.receivedQty ?? null, done?.qty ?? 0);
+            const progress = progressStateOf(
+              progressBaselineOf(
+                receipt?.receivedQty ?? null,
+                done?.qty ?? 0,
+                wip === null ? null : wipLeftOf(row.lotId, wip),
+              ),
+              done?.qty ?? 0,
+            );
             /* 최근 것부터(「미전송」이 맨 앞). */
             const records = isSelected ? [...selectedRecords].reverse() : [];
             const receivedAt = listDateTimeText(receipt?.receivedAt);

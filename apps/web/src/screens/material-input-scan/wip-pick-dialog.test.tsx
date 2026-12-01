@@ -12,6 +12,9 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { pickDate } from '../../test/date-picker';
 import { lot, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
@@ -219,7 +222,8 @@ const WIP_ONLY: WorkOrderShape = {
 };
 
 const scan = async (user: ReturnType<typeof userEvent.setup>, code: string): Promise<void> => {
-  await user.type(screen.getByLabelText(t.scan.label), `${code}{Enter}`);
+  /* 이 파일의 스캔은 모두 끔 공정 반제품 대조 대상 W/O — 칸 이름이 「반제품 LOT 번호」다. */
+  await user.type(screen.getByLabelText(t.scan.wipLabel), `${code}{Enter}`);
 };
 
 const candidateRequests = (urls: URL[]): URL[] =>
@@ -241,7 +245,9 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
     expect(await screen.findByText(t.inputScanOff.wipOnlyTitle)).toBeTruthy();
     expect(screen.getByText(t.inputScanOff.wipOnlyBody)).toBeTruthy();
     expect(screen.queryByText(t.inputScanOff.title)).toBeNull();
-    expect(screen.getByLabelText(t.scan.label)).toBeEnabled();
+    /* 018 실제 앱 확인 P20 — 반제품만 받으니 칸 이름도 「반제품 LOT 번호」. */
+    expect(screen.getByLabelText(t.scan.wipLabel)).toBeEnabled();
+    expect(screen.queryByLabelText(t.scan.label)).toBeNull();
     expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toBeEnabled();
     /* 「남은 일」(읽어 주기)은 반제품 투입을 말한다. */
     expect(screen.getByText(t.remaining.wip)).toBeTruthy();
@@ -280,6 +286,27 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
     });
     expect(posts[0]).toMatchObject({ lotId: 7351, inputQty: 60 });
     expect(posts[0]).not.toHaveProperty('inputPathCode');
+  });
+
+  it('P20 반제품을 다 넣으면 켬 공정 자재처럼 「투입 완료」, 수령 자재를 세는 요약은 두지 않는다', async () => {
+    const user = userEvent.setup();
+    const { posts } = renderScreen(WIP_ONLY);
+    await screen.findByText(t.inputScanOff.wipOnlyTitle);
+
+    await scan(user, WIP_S1);
+    await screen.findByLabelText(t.scanned.qtyLabel(WIP_S1));
+    /* 다음 스캔이 앞 반제품(남은 전량 60)을 보낸다. */
+    await scan(user, WIP_S2);
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    const list = screen.getByRole('list', { name: t.scanned.materialsLabel });
+    const row = within(list)
+      .getAllByRole('listitem')
+      .find((item) => within(item).queryByText(WIP_S1) !== null);
+    if (row === undefined) throw new Error('S1 줄이 없다');
+    expect(await within(row).findByText(t.scanned.completeMark)).toBeTruthy();
+    expect(screen.queryByText(/투입할 자재/)).toBeNull();
   });
 
   it('US4-3 끔 공정은 「출고됐지만 아직 투입 안 한 LOT」 목록을 묻지도 그리지도 않는다', async () => {
@@ -363,6 +390,26 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
     await waitFor(() => {
       expect(within(dialog).getAllByRole('button', { name: /고르기, 남은 수량/ })).toHaveLength(1);
     });
+  });
+
+  it('P10 이 창의 생산일 달력은 POP 창 덮개(1000) 위로 올린다', async () => {
+    const user = userEvent.setup();
+    renderScreen(WIP_ONLY, { candidates: CANDIDATES });
+
+    await user.click(await screen.findByRole('button', { name: t.wipPick.open }));
+    const dialog = await screen.findByRole('dialog', { name: t.wipPick.title });
+    await user.click(within(dialog).getByLabelText(t.wipPick.producedOn));
+
+    const selector =
+      "body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true']) > [role='dialog'][aria-modal='true']";
+    const calendar = document.querySelector(selector);
+    expect(calendar).not.toBeNull();
+    expect(calendar?.parentElement).toBe(document.body);
+    const css = readFileSync(
+      join(process.cwd(), 'src/screens/material-input-scan/uniform.css'),
+      'utf8',
+    ).replace(/\s+/g, ' ');
+    expect(css).toContain(`${selector} { z-index: 1001; }`);
   });
 
   it('US5-4 고른 날(또는 전체)에 없으면 「넣을 수 있는 반제품이 없습니다」', async () => {

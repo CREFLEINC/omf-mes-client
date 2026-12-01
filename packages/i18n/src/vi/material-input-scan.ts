@@ -38,6 +38,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   },
   scan: {
     label: 'Số LOT vật tư hoặc mã khuôn',
+    wipLabel: 'Số LOT bán thành phẩm',
     outcomes: {
       material: (itemWithObject: string): string => `Đã thêm ${itemWithObject}.`,
       mold: (moldWithObject: string): string => `Đã chỉ định khuôn ${moldWithObject}.`,
@@ -109,7 +110,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       `Vui lòng đăng ký đưa vào ${String(count)} vật tư đã quét`,
     done: 'Nếu đã đưa vào xong, có thể chuyển sang công việc sản xuất',
     sending: (item: string, qty: string): string => `Sẽ gửi đưa vào ${item} ${qty} khi quét tiếp`,
-    wip: 'Vui lòng nạp bán thành phẩm của công đoạn trước',
+    wip: 'Vui lòng đưa vào bán thành phẩm của công đoạn trước',
   },
   confirm: {
     reasons: {
@@ -130,9 +131,9 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     body: 'Không cần nạp vật tư. Khi chốt cuối, vật tư đã xuất kho được nối với LOT sản xuất theo thứ tự xuất kho.',
     field: 'Không quét',
     wipOnlyTitle:
-      'Công đoạn này không dùng quét nạp vật tư — chỉ nạp bán thành phẩm của công đoạn trước.',
+      'Công đoạn này không dùng quét nạp vật tư — chỉ đưa vào bán thành phẩm của công đoạn trước.',
     wipOnlyBody:
-      'Vật tư được nối với LOT sản xuất theo thứ tự xuất kho khi chốt cuối. Phải nạp bán thành phẩm thì mới chốt cuối được.',
+      'Vật tư được nối với LOT sản xuất theo thứ tự xuất kho khi chốt cuối. Phải đưa vào bán thành phẩm thì mới chốt cuối được.',
     materialRejected: (itemWithTopic: string): string =>
       `Công đoạn này không dùng quét nạp vật tư — vật tư đã xuất kho sẽ được ghép khi chốt cuối. ${itemWithTopic} là LOT vật tư.`,
   },
@@ -152,10 +153,10 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     },
     rowLabel: (lotNo: string, remainingWithUnit: string): string =>
       `Chọn ${lotNo}, còn lại ${remainingWithUnit}`,
-    hint: 'Nhấn vào dòng thì cửa sổ đóng và LOT đó được đưa vào danh sách nạp.',
+    hint: 'Nhấn vào dòng thì cửa sổ đóng và LOT đó được thêm vào danh sách đưa vào.',
     loading: 'Đang tải danh sách bán thành phẩm',
     loadFailed: 'Không tải được danh sách bán thành phẩm.',
-    emptyTitle: 'Không có bán thành phẩm có thể nạp',
+    emptyTitle: 'Không có bán thành phẩm có thể đưa vào',
     emptyDayHint: (day: string): string =>
       `Không có bán thành phẩm sản xuất ngày ${day}. Bỏ trống ngày sản xuất để xem tất cả.`,
     truncated: 'Chỉ hiển thị tối đa 200 mục. Hãy thu hẹp theo ngày sản xuất.',

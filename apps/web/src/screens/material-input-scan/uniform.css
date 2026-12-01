@@ -309,6 +309,15 @@
   width: 1000px;
 }
 
+/*
+ * 생산일 날짜 칸의 달력은 DS 가 `body` 에 z-index 20 으로 그린다 — POP 창 덮개(`.pu-overlay` 1000) 밑에 깔려 고를 수 없었다
+ * (018 실제 앱 확인 P10). 이 창의 달력이 열려 있을 때만 그 달력을 창 위로 올린다(상단 바 선택 목록과 같은 관용구).
+ */
+body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
+  > [role='dialog'][aria-modal='true'] {
+  z-index: 1001;
+}
+
 /* 스캔 칸 제목 줄 — 오른쪽 끝에 [반제품 목록에서 고르기]. */
 .mi-scan-head {
   display: flex;
