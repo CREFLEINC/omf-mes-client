@@ -70,24 +70,130 @@ const REQUESTS = [
   request(5, { releaseErrorText: '출발 생산 창고가 비활성입니다.' }),
 ];
 
-const detailOf = (id: number): MaterialIssueRequestDetailView => ({
-  materialIssueRequest: REQUESTS.find((row) => row.materialIssueRequestId === id) ?? request(id),
-  lines: [
-    {
-      materialIssueRequestLineId: id * 10,
-      materialIssueRequestId: id,
-      lineNo: 1,
-      itemId: 601,
-      itemCode: 'SYN-IT-1',
-      itemName: '합성 커넥터',
-      uomId: 1,
-      uomCode: 'EA',
-      requestedQty: 100,
-      issuedQty: id === 2 ? 40 : 0,
-      pickedQty: id === 2 ? 60 : 0,
-    },
-  ],
+/*
+ * 피처 021 — 생산 창고 W/O 출고 지시서(LOT 통째) 요청. 시안 ④ 의 예: 커버 플레이트 요청 150 · 추천 A 100 · B 100,
+ * 실리콘 패드 요청 60 · 추천 40 · 40. 21 = 출고 전, 22 = 피킹 없이 완료, 23 = 집어서 완료(추천 외 C 포함).
+ */
+const wholeLotLine = (
+  id: number,
+  lineNo: number,
+  overrides: Partial<MaterialIssueRequestDetailView['lines'][number]>,
+): MaterialIssueRequestDetailView['lines'][number] => ({
+  materialIssueRequestLineId: id * 10 + lineNo,
+  materialIssueRequestId: id,
+  lineNo,
+  itemId: 600 + lineNo,
+  itemCode: lineNo === 1 ? 'SYN-RM-1020' : 'SYN-RM-2210',
+  itemName: lineNo === 1 ? '합성 커버 플레이트' : '합성 실리콘 패드',
+  uomId: 1,
+  uomCode: 'EA',
+  requestedQty: lineNo === 1 ? 150 : 60,
+  issuedQty: 0,
+  pickedQty: 0,
+  ...overrides,
 });
+
+const WHOLE_LOT: Record<number, MaterialIssueRequestDetailView> = {
+  21: {
+    materialIssueRequest: request(21, {
+      wholeLot: true,
+      displayStatus: 'RELEASED',
+      statusCode: 'REGISTERED',
+    }),
+    lines: [
+      wholeLotLine(21, 1, {
+        plannedIssueQty: 200,
+        excessQty: 50,
+        lots: [
+          { lotNo: 'SYN-ML-A', locationCode: 'L1-03', qty: 100, recommended: true, issued: false },
+          { lotNo: 'SYN-ML-B', locationCode: 'L2-01', qty: 100, recommended: true, issued: false },
+        ],
+      }),
+      wholeLotLine(21, 2, {
+        plannedIssueQty: 80,
+        excessQty: 20,
+        lots: [
+          { lotNo: 'SYN-SP-1', locationCode: 'L1-07', qty: 40, recommended: true, issued: false },
+          { lotNo: 'SYN-SP-2', locationCode: 'L1-07', qty: 40, recommended: true, issued: false },
+        ],
+      }),
+    ],
+  },
+  22: {
+    materialIssueRequest: request(22, {
+      wholeLot: true,
+      displayStatus: 'DONE',
+      statusCode: 'POSTED',
+      completion: {
+        modeCode: 'UNPICKED',
+        completedAt: '2026-12-02T00:48:00Z',
+        completedByName: '합성 작업자 2041',
+        workerName: null,
+        terminalCode: 'PDA-07',
+        goodsIssueNo: 'SYN-GI-0112',
+      },
+    }),
+    lines: [
+      wholeLotLine(22, 1, {
+        issuedQty: 200,
+        pickedQty: 200,
+        plannedIssueQty: 200,
+        excessQty: 50,
+        lots: [
+          { lotNo: 'SYN-ML-A', locationCode: 'L1-03', qty: 100, recommended: true, issued: true },
+          { lotNo: 'SYN-ML-B', locationCode: 'L2-01', qty: 100, recommended: true, issued: true },
+        ],
+      }),
+    ],
+  },
+  23: {
+    materialIssueRequest: request(23, {
+      wholeLot: true,
+      displayStatus: 'DONE',
+      statusCode: 'POSTED',
+      completion: {
+        modeCode: 'PICKED',
+        completedAt: '2026-12-02T00:48:00Z',
+        completedByName: '합성 작업자 2041',
+        workerName: null,
+        terminalCode: null,
+        goodsIssueNo: null,
+      },
+    }),
+    lines: [
+      wholeLotLine(23, 1, {
+        issuedQty: 180,
+        pickedQty: 180,
+        plannedIssueQty: 180,
+        excessQty: 30,
+        lots: [
+          { lotNo: 'SYN-ML-A', locationCode: 'L1-03', qty: 100, recommended: true, issued: true },
+          { lotNo: 'SYN-ML-C', locationCode: 'L1-05', qty: 80, recommended: false, issued: true },
+        ],
+      }),
+    ],
+  },
+};
+
+const detailOf = (id: number): MaterialIssueRequestDetailView =>
+  WHOLE_LOT[id] ?? {
+    materialIssueRequest: REQUESTS.find((row) => row.materialIssueRequestId === id) ?? request(id),
+    lines: [
+      {
+        materialIssueRequestLineId: id * 10,
+        materialIssueRequestId: id,
+        lineNo: 1,
+        itemId: 601,
+        itemCode: 'SYN-IT-1',
+        itemName: '합성 커넥터',
+        uomId: 1,
+        uomCode: 'EA',
+        requestedQty: 100,
+        issuedQty: id === 2 ? 40 : 0,
+        pickedQty: id === 2 ? 60 : 0,
+      },
+    ],
+  };
 
 const SHORTAGE: PlannedStockResponse = {
   items: [
@@ -534,6 +640,89 @@ describe('W-02-11 출고 요청 현황 — 상세', () => {
     expect(
       await detail.findByText(t.detail.releaseFailed('출발 생산 창고가 비활성입니다.')),
     ).toBeInTheDocument();
+  });
+});
+
+describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
+  const lineRow = (detail: ReturnType<typeof within>, itemCode: string) => {
+    const row = detail.getByText(itemCode).closest('tr');
+    if (row === null) throw new Error(`${itemCode} 줄이 없다`);
+    return within(row);
+  };
+  const lotRow = (detail: ReturnType<typeof within>, lotNo: string) =>
+    within(detail.getByRole('row', { name: t.detail.wholeLot.lotRowLabel(lotNo) }));
+
+  it('US4-1 품목 줄에 요청 · 출고 예정 · 초과와 「LOT 통째」, 초과 안내 한 줄', async () => {
+    setup({ route: '/production/material-issue-status?id=21' });
+    const detail = await panel();
+
+    expect(await screen.findByText(t.detail.wholeLot.chip)).toBeInTheDocument();
+    const table = within(detail.getByRole('table', { name: t.detail.lines.label }));
+    expect(
+      table.getByRole('columnheader', { name: t.detail.wholeLot.planned }),
+    ).toBeInTheDocument();
+    expect(table.getByRole('columnheader', { name: t.detail.wholeLot.excess })).toBeInTheDocument();
+    expect(
+      table.queryByRole('columnheader', { name: t.detail.lines.outstanding }),
+    ).not.toBeInTheDocument();
+    const cover = lineRow(detail, 'SYN-RM-1020');
+    expect(cover.getByText('200')).toBeInTheDocument();
+    expect(cover.getByText('50')).toBeInTheDocument();
+    expect(detail.getByText(t.detail.wholeLot.excessPlanned('70 EA'))).toBeInTheDocument();
+    /* 출고 전 LOT 은 「추천」. */
+    expect(lotRow(detail, 'SYN-ML-B').getByText(t.detail.wholeLot.recommended)).toBeInTheDocument();
+    expect(lotRow(detail, 'SYN-ML-B').getByText('L2-01')).toBeInTheDocument();
+  });
+
+  it('US4-2 추천 외 LOT 으로 나간 품목은 그 LOT 에 「추천 LOT 외」, 열 제목은 「출고」', async () => {
+    setup({ route: '/production/material-issue-status?id=23' });
+    const detail = await panel();
+
+    const table = within(await detail.findByRole('table', { name: t.detail.lines.label }));
+    expect(table.getByRole('columnheader', { name: t.detail.wholeLot.issued })).toBeInTheDocument();
+    expect(
+      table.queryByRole('columnheader', { name: t.detail.wholeLot.planned }),
+    ).not.toBeInTheDocument();
+    expect(lotRow(detail, 'SYN-ML-C').getByText(t.detail.wholeLot.outside)).toBeInTheDocument();
+    expect(lotRow(detail, 'SYN-ML-C').getByText(t.detail.wholeLot.issuedChip)).toBeInTheDocument();
+    expect(
+      lotRow(detail, 'SYN-ML-A').queryByText(t.detail.wholeLot.outside),
+    ).not.toBeInTheDocument();
+    expect(detail.getByText(t.detail.wholeLot.completionTitle.PICKED)).toBeInTheDocument();
+    expect(detail.getByText(t.detail.wholeLot.excessIssued('30 EA'))).toBeInTheDocument();
+  });
+
+  it('US4-3 피킹 없이 나간 요청은 「피킹 없이 완료」 · 확인 완료 · 작업자(기기) · 시각 · 출고 번호', async () => {
+    setup({ route: '/production/material-issue-status?id=22' });
+    const detail = await panel();
+
+    const band =
+      (await detail.findByText(t.detail.wholeLot.completionTitle.UNPICKED)).closest('[role]') ??
+      document.body;
+    expect(band).toHaveTextContent(t.detail.wholeLot.completionAction.UNPICKED);
+    expect(band).toHaveTextContent(
+      t.detail.wholeLot.completionWorker('합성 작업자 2041', 'PDA-07'),
+    );
+    /* 공장 현지 시각(UTC+7) — 00:48Z 는 07:48. */
+    expect(band).toHaveTextContent('07:48');
+    expect(band).toHaveTextContent('SYN-GI-0112');
+    expect(lotRow(detail, 'SYN-ML-A').getByText(t.detail.wholeLot.issuedChip)).toBeInTheDocument();
+  });
+
+  it('wholeLot 이 아닌 요청은 지금 표 그대로 — 출고 · 미출고 열, LOT 행 · 칩 · 완료 기록 없음', async () => {
+    setup({ route: '/production/material-issue-status?id=1' });
+    const detail = await panel();
+
+    const table = within(await detail.findByRole('table', { name: t.detail.lines.label }));
+    expect(table.getByRole('columnheader', { name: t.detail.lines.issued })).toBeInTheDocument();
+    expect(
+      table.getByRole('columnheader', { name: t.detail.lines.outstanding }),
+    ).toBeInTheDocument();
+    expect(
+      table.queryByRole('columnheader', { name: t.detail.wholeLot.excess }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(t.detail.wholeLot.chip)).not.toBeInTheDocument();
+    expect(table.getAllByRole('row')).toHaveLength(2);
   });
 });
 

@@ -112,6 +112,24 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
       belowIssued: (item: string, issued: string): string =>
         `Số lượng yêu cầu ${item} không được nhỏ hơn số đã xuất (${issued}).`,
     },
+    wholeLot: {
+      chip: 'Nguyên LOT',
+      planned: 'Dự kiến xuất',
+      issued: 'Xuất',
+      excess: 'Vượt',
+      lotRowLabel: (lotNo: string): string => `LOT ${lotNo}`,
+      outside: 'Ngoài LOT đề xuất',
+      recommended: 'Đề xuất',
+      issuedChip: 'Đã xuất',
+      completionTitle: { PICKED: 'Xuất có lấy hàng', UNPICKED: 'Hoàn tất không lấy hàng' },
+      completionAction: { PICKED: 'Hoàn tất', UNPICKED: 'Đã kiểm tra' },
+      completionWorker: (name: string, device: string): string =>
+        device === '' ? `Công nhân ${name}` : `Công nhân ${name} (${device})`,
+      excessPlanned: (qty: string): string =>
+        `Dự kiến xuất nhiều hơn yêu cầu ${qty}. Vật tư dư được xử lý bằng trả tại hiện trường, trả kho hoặc hủy sau sử dụng khi đóng cuối.`,
+      excessIssued: (qty: string): string =>
+        `Đã xuất nhiều hơn yêu cầu ${qty}. Vật tư dư được xử lý bằng trả tại hiện trường, trả kho hoặc hủy sau sử dụng khi đóng cuối.`,
+    },
     history: 'Lịch sử',
     historyFailed: 'Không tải được lịch sử.',
     loadFailed: 'Không tải được yêu cầu xuất kho.',

@@ -14895,6 +14895,20 @@ dialog.layout-editor-dialog {
   font-family: var(--font-mono);
 }
 
+/* 피처 021 — LOT 통째 요청의 품목 줄 아래 LOT 행(시안 ④). 들여 써서 품목 줄과 가른다. */
+.material-issue-status-lot > td {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+
+.material-issue-status-lot-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-4);
+}
+
 .material-issue-status-detail {
   display: grid;
   gap: var(--space-3);

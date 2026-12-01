@@ -115,6 +115,25 @@ export const materialIssueStatus = {
       belowIssued: (item: string, issued: string): string =>
         `${item} 요청 수량은 기출고량(${issued})보다 적을 수 없습니다.`,
     },
+    /** 피처 021 — 생산 창고 W/O 출고 지시서(LOT 통째) 요청만. 지금 규칙 요청은 지금 표 그대로(시안 ④). */
+    wholeLot: {
+      chip: 'LOT 통째',
+      planned: '출고 예정',
+      issued: '출고',
+      excess: '초과',
+      lotRowLabel: (lotNo: string): string => `LOT ${lotNo}`,
+      outside: '추천 LOT 외',
+      recommended: '추천',
+      issuedChip: '출고됨',
+      completionTitle: { PICKED: '피킹 출고', UNPICKED: '피킹 없이 완료' },
+      completionAction: { PICKED: '완료', UNPICKED: '확인 완료' },
+      completionWorker: (name: string, device: string): string =>
+        device === '' ? `작업자 ${name}` : `작업자 ${name}(${device})`,
+      excessPlanned: (qty: string): string =>
+        `요청보다 ${qty} 많이 나갈 예정입니다. 남는 자재는 현장 반납, 창고 반납, 최종 마감의 사용 후 폐기로 정리합니다.`,
+      excessIssued: (qty: string): string =>
+        `요청보다 ${qty} 많이 나갔습니다. 남는 자재는 현장 반납, 창고 반납, 최종 마감의 사용 후 폐기로 정리합니다.`,
+    },
     history: '이력',
     historyFailed: '이력을 불러오지 못했습니다.',
     loadFailed: '출고 요청을 불러오지 못했습니다.',
