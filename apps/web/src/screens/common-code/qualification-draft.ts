@@ -3,11 +3,10 @@ import type { components } from '@omf-mes/api-client';
 type WorkerQualification = components['schemas']['WorkerQualification'];
 
 /**
- * 치환 본문의 항목 하나. **계약의 요청 항목은 여섯뿐이고 식별자가 없다** —
+ * 치환 본문의 항목 하나. **계약의 요청 항목은 다섯뿐이고 식별자가 없다** —
  * `workerQualificationId`도 `workerId`도 담지 않는다(W-06-01·W-06-02의 치환과 반대다).
  */
 export interface QualificationItemPayload {
-  qualificationTypeCode: string;
   processId?: number | null;
   certificateNo?: string | null;
   validFrom: string;
@@ -30,7 +29,6 @@ export interface QualificationDraft {
    * **서버로 나가지 않는다** — 계약의 요청 항목에 식별자가 없다.
    */
   draftId: string;
-  qualificationTypeCode: string;
   /** 비우면 「(전체 공정)」이다 — 계약이 그 뜻을 널로 표현한다(A-7). */
   processId: string;
   certificateNo: string;
@@ -51,7 +49,6 @@ export const toQualificationDrafts = (
 ): QualificationDraft[] =>
   items.map((item) => ({
     draftId: `saved:${String(item.workerQualificationId)}`,
-    qualificationTypeCode: item.qualificationTypeCode,
     processId:
       item.processId === null || item.processId === undefined ? '' : String(item.processId),
     certificateNo: optionalText(item.certificateNo),
@@ -66,15 +63,23 @@ export const toQualificationDrafts = (
  */
 let newDraftSequence = 0;
 
-export const createQualificationDraft = (): QualificationDraft => {
+/** 브라우저 로컬 달력의 날짜(`YYYY-MM-DD`). `toISOString()`은 UTC라 한국 오전 9시 전엔 어제가 된다. */
+const localDate = (now: Date): string =>
+  [
+    String(now.getFullYear()).padStart(4, '0'),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
+
+/** 새 줄의 유효 시작은 「자격 추가」를 누른 날로 채워 둔다 — 사용자가 고칠 수 있다. */
+export const createQualificationDraft = (now: Date = new Date()): QualificationDraft => {
   newDraftSequence += 1;
 
   return {
     draftId: `new:${String(newDraftSequence)}`,
-    qualificationTypeCode: '',
     processId: '',
     certificateNo: '',
-    validFrom: '',
+    validFrom: localDate(now),
     validTo: '',
     // 새 줄에서 고르지 않으면 저장 본문에서는 키 자체를 뺀다.
     certifiedBy: null,
@@ -114,7 +119,7 @@ const textToOptionalText = (value: string): string | null =>
 /**
  * 전체 치환 요청 본문의 항목 목록.
  *
- * **식별자를 싣지 않는다** — 계약의 요청 항목이 여섯뿐이다(§5.2 실측).
+ * **식별자를 싣지 않는다** — 계약의 요청 항목이 다섯뿐이다(자격 유형은 omf-all-around#373 에서 뺐다).
  * **기존 행은 널도 명시적으로 싣고, 새 행에서 고르지 않았을 때만 키를 뺀다** —
  * 그래야 기존 인증자를 비우는 사용자 선택과 새 행의 미지정을 구분할 수 있다.
  */
@@ -122,7 +127,6 @@ export const toQualificationsPayload = (
   drafts: readonly QualificationDraft[],
 ): QualificationItemPayload[] =>
   drafts.map((draft) => ({
-    qualificationTypeCode: draft.qualificationTypeCode,
     processId: textToOptionalNumber(draft.processId),
     // 앞뒤 공백이 붙은 인증번호는 눈으로 구분되지 않는 다른 값이 된다.
     certificateNo: textToOptionalText(draft.certificateNo),
@@ -136,20 +140,16 @@ export const toQualificationsPayload = (
 /**
  * 유일 제약의 판정 키.
  *
- * 계약의 `uq_worker_qualification`이 **`COALESCE(process_id,0)`으로 접는다** —
- * 공정을 비운 두 줄은 서버에게 같은 짝이다. 화면이 그것을 다르게 세면
+ * 자격 유형이 없으므로(omf-all-around#373) 한 작업자에 같은 공정 자격은 한 줄이다 — 서버와 같은 기준.
+ * 공정을 비운 두 줄은 둘 다 (전체 공정)이라 같은 줄로 센다. 화면이 그것을 다르게 세면
  * 사용자가 만든 줄이 저장 시점에야 거부된다.
  */
-export const duplicateKeyOf = (draft: QualificationDraft): string => {
-  const process = draft.processId === '' ? 0 : Number(draft.processId);
-
-  return `${draft.qualificationTypeCode}#${String(process)}`;
-};
+export const duplicateKeyOf = (draft: QualificationDraft): string =>
+  String(draft.processId === '' ? 0 : Number(draft.processId));
 
 const isSameDraft = (a: QualificationDraft, b: QualificationDraft | undefined): boolean =>
   b !== undefined &&
   a.draftId === b.draftId &&
-  a.qualificationTypeCode === b.qualificationTypeCode &&
   a.processId === b.processId &&
   a.certificateNo === b.certificateNo &&
   a.validFrom === b.validFrom &&

@@ -9,7 +9,6 @@ import {
 
 const draft = (overrides: Partial<QualificationDraft> = {}): QualificationDraft => ({
   ...createQualificationDraft(),
-  qualificationTypeCode: 'PENDING',
   validFrom: '2026-08-01',
   ...overrides,
 });
@@ -20,10 +19,7 @@ describe('validateQualificationDraft', () => {
   });
 
   /* C72 */
-  it('자격 유형과 유효 시작이 비면 막는다', () => {
-    expect(
-      validateQualificationDraft(draft({ qualificationTypeCode: '' }), []).qualificationTypeCode,
-    ).toBe('필수 입력 항목입니다.');
+  it('유효 시작이 비면 막는다', () => {
     expect(validateQualificationDraft(draft({ validFrom: '' }), []).validFrom).toBe(
       '필수 입력 항목입니다.',
     );
@@ -61,15 +57,15 @@ describe('validateQualificationDraft', () => {
   });
 
   /*
-   * C69 — 계약의 유일 제약이 `COALESCE(process_id,0)`으로 접힌다.
-   * **공정을 비운 두 줄은 같은 짝이다.**
+   * C69 — 같은 공정 자격은 한 줄이다(자격 유형 없음 · omf-all-around#373).
+   * **공정을 비운 두 줄은 둘 다 (전체 공정)이라 같은 줄이다.** 오류는 공정 칸에 붙는다.
    */
-  it('같은 자격 유형·공정 짝이 이미 있으면 막는다', () => {
+  it('같은 공정 자격이 이미 있으면 막는다', () => {
     const existing = draft({ processId: '6001' });
     const candidate = draft({ processId: '6001' });
 
-    expect(validateQualificationDraft(candidate, [existing]).qualificationTypeCode).toBe(
-      '자격 유형과 공정 짝이 이미 있습니다. 공정을 다르게 고르거나 그 줄을 고치세요.',
+    expect(validateQualificationDraft(candidate, [existing]).processId).toBe(
+      '같은 공정의 자격이 이미 있습니다. 공정을 다르게 고르거나 그 줄을 고치세요.',
     );
   });
 
@@ -77,7 +73,7 @@ describe('validateQualificationDraft', () => {
     const existing = draft();
     const candidate = draft();
 
-    expect(validateQualificationDraft(candidate, [existing]).qualificationTypeCode).not.toBe(
+    expect(validateQualificationDraft(candidate, [existing]).processId).not.toBe(
       undefined,
     );
   });
@@ -89,7 +85,7 @@ describe('validateQualificationDraft', () => {
     expect(validateQualificationDraft(candidate, [existing])).toEqual({});
   });
 
-  /* C69 — 자기 자신을 수정할 때 유형·공정이 그대로여도 중복이 아니다. */
+  /* C69 — 자기 자신을 수정할 때 공정이 그대로여도 중복이 아니다. */
   it('자기 자신은 중복으로 세지 않는다', () => {
     const existing = draft({ processId: '6001' });
     const edited = { ...existing, certificateNo: 'SYN-CERT-99' };
@@ -126,7 +122,6 @@ describe('duplicateDraftIds', () => {
 describe('QUALIFICATION_FORM_FIELDS', () => {
   it('이 창이 소유한 입력칸 이름을 계약 이름 그대로 갖는다', () => {
     expect([...QUALIFICATION_FORM_FIELDS]).toEqual([
-      'qualificationTypeCode',
       'processId',
       'certificateNo',
       'validFrom',

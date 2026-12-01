@@ -239,7 +239,7 @@ export const commonCode = {
       department: '부서',
       status: '상태',
       appUser: '계정 연결',
-      isActive: '사용 유무',
+      isActive: '사용유무',
     },
     values: {
       /*
@@ -248,6 +248,8 @@ export const commonCode = {
        */
       appUserLinked: '연결됨',
       appUserNotLinked: '연결 안 됨',
+      /* 인사 상태 — ERP 수신 값(EMPLOYED·ON_LEAVE·RESIGNED)을 한글로. 모르는 값은 원본 그대로 낸다. */
+      status: { EMPLOYED: '재직', ON_LEAVE: '휴직', RESIGNED: '퇴사' } as Record<string, string>,
     },
     empty: {
       noneTitle: '등록된 작업자가 없습니다',
@@ -264,10 +266,7 @@ export const commonCode = {
    */
   qualification: {
     paneTitle: '자격·인증',
-    /** 자격 유형 코드가 정해지기 전 자리표시 선택지(qualification-options.ts). */
-    typePending: '미정',
     fields: {
-      qualificationType: '자격 유형',
       process: '공정',
       certificateNo: '인증번호',
       validPeriod: '유효기간',
@@ -279,7 +278,6 @@ export const commonCode = {
     },
     /** 칸 안 흐린 안내(사용자 지시 2026-11-26). */
     placeholders: {
-      qualificationType: '자격 유형을 고르세요',
       certificateNo: '인증번호를 입력하세요',
     },
     values: {
@@ -321,12 +319,8 @@ export const commonCode = {
       certificateNoTooLong: '인증번호는 100자를 넘을 수 없습니다.',
       /* 계약 ck_worker_qualification_dates — 있으면 유효 시작 이상. 한쪽만 있는 것은 허용된다. */
       validRangeReversed: '유효 종료는 유효 시작과 같거나 그 뒤여야 합니다.',
-      /*
-       * 계약 uq_worker_qualification이 `COALESCE(process_id,0)`으로 접는다 —
-       * 공정을 비운 두 줄은 같은 짝이다.
-       */
-      duplicatePair:
-        '자격 유형과 공정 짝이 이미 있습니다. 공정을 다르게 고르거나 그 줄을 고치세요.',
+      /* 같은 공정 자격은 한 줄이다 — 공정을 비운 두 줄은 둘 다 (전체 공정)이다(omf-all-around#373). */
+      duplicatePair: '같은 공정의 자격이 이미 있습니다. 공정을 다르게 고르거나 그 줄을 고치세요.',
     },
   },
   /**

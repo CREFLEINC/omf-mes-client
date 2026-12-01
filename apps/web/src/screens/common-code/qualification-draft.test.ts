@@ -16,7 +16,6 @@ type WorkerQualification = components['schemas']['WorkerQualification'];
 const saved = (overrides: Partial<WorkerQualification> = {}): WorkerQualification => ({
   workerQualificationId: 8001,
   workerId: 5001,
-  qualificationTypeCode: 'PENDING',
   processId: 6001,
   certificateNo: 'SYN-CERT-01',
   validFrom: '2026-08-01',
@@ -30,7 +29,6 @@ describe('toQualificationDrafts', () => {
     const [draft] = toQualificationDrafts([saved()]);
 
     expect(draft).toMatchObject({
-      qualificationTypeCode: 'PENDING',
       processId: '6001',
       certificateNo: 'SYN-CERT-01',
       validFrom: '2026-08-01',
@@ -69,9 +67,13 @@ describe('createQualificationDraft', () => {
   it('빈 행을 만들고 인증자는 널이다 — 화면이 값을 만들 수 없다', () => {
     const draft = createQualificationDraft();
 
-    expect(draft.qualificationTypeCode).toBe('');
     expect(draft.processId).toBe('');
     expect(draft.certifiedBy).toBeNull();
+  });
+
+  it('유효 시작은 누른 날(로컬 달력)로 채운다', () => {
+    // 한국 오전 8시 — UTC 로는 전날이다.
+    expect(createQualificationDraft(new Date(2026, 11, 1, 8, 0)).validFrom).toBe('2026-12-01');
   });
 
   it('새 행끼리도 초안 키가 겹치지 않는다', () => {
@@ -153,7 +155,6 @@ describe('toQualificationsPayload', () => {
   it('빈 문자열을 계약의 널로 옮긴다', () => {
     const draft = {
       ...createQualificationDraft(),
-      qualificationTypeCode: 'PENDING',
       validFrom: '2026-08-01',
     };
 
@@ -167,7 +168,6 @@ describe('toQualificationsPayload', () => {
   it('앞뒤 공백을 턴다 — 눈으로 구분되지 않는 다른 값이 된다', () => {
     const draft = {
       ...createQualificationDraft(),
-      qualificationTypeCode: 'PENDING',
       certificateNo: ' SYN-CERT-01 ',
       validFrom: '2026-08-01',
     };
@@ -193,8 +193,8 @@ describe('duplicateKeyOf', () => {
    * **공정을 비운 두 줄은 같은 짝이다.**
    */
   it('공정을 비운 줄끼리 같은 키를 갖는다', () => {
-    const a = { ...createQualificationDraft(), qualificationTypeCode: 'PENDING' };
-    const b = { ...createQualificationDraft(), qualificationTypeCode: 'PENDING' };
+    const a = createQualificationDraft();
+    const b = createQualificationDraft();
 
     expect(duplicateKeyOf(a)).toBe(duplicateKeyOf(b));
   });
@@ -202,31 +202,21 @@ describe('duplicateKeyOf', () => {
   it('공정이 다르면 다른 키다', () => {
     const a = {
       ...createQualificationDraft(),
-      qualificationTypeCode: 'PENDING',
       processId: '6001',
     };
     const b = {
       ...createQualificationDraft(),
-      qualificationTypeCode: 'PENDING',
       processId: '6002',
     };
 
     expect(duplicateKeyOf(a)).not.toBe(duplicateKeyOf(b));
   });
 
-  it('자격 유형이 다르면 다른 키다', () => {
-    const a = { ...createQualificationDraft(), qualificationTypeCode: 'PENDING' };
-    const b = { ...createQualificationDraft(), qualificationTypeCode: 'OTHER' };
-
-    expect(duplicateKeyOf(a)).not.toBe(duplicateKeyOf(b));
-  });
-
   /* 공정 `0`은 계약에 없는 값이지만 접힌 축과 섞이지 않게 둔다. */
   it('공정이 비어 있는 것과 0인 것을 같은 축으로 접는다', () => {
-    const empty = { ...createQualificationDraft(), qualificationTypeCode: 'PENDING' };
+    const empty = createQualificationDraft();
     const zero = {
       ...createQualificationDraft(),
-      qualificationTypeCode: 'PENDING',
       processId: '0',
     };
 

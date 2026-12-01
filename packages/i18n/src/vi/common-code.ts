@@ -195,6 +195,11 @@ export const commonCode: Translated<typeof ko.commonCode> = {
       /* 계정 연결은 연결 여부만 낸다 — 내부 식별자를 그대로 내면 사용자가 쓸 수 없다. */
       appUserLinked: 'Đã liên kết',
       appUserNotLinked: 'Chưa liên kết',
+      status: {
+        EMPLOYED: 'Đang làm việc',
+        ON_LEAVE: 'Tạm nghỉ',
+        RESIGNED: 'Đã nghỉ việc',
+      } as Record<string, string>,
     },
     empty: {
       noneTitle: 'Chưa đăng ký công nhân',
@@ -209,9 +214,7 @@ export const commonCode: Translated<typeof ko.commonCode> = {
   /** 자격·인증 — 이 화면에서 편집 가능한 유일한 작업자 자료. 저장은 전체 치환이다. */
   qualification: {
     paneTitle: 'Chứng chỉ · chứng nhận',
-    typePending: 'Chưa xác định',
     fields: {
-      qualificationType: 'Loại chứng chỉ',
       process: 'Công đoạn',
       certificateNo: 'Số chứng nhận',
       validPeriod: 'Thời hạn hiệu lực',
@@ -221,7 +224,6 @@ export const commonCode: Translated<typeof ko.commonCode> = {
       manage: 'Quản lý',
     },
     placeholders: {
-      qualificationType: 'Hãy chọn loại chứng chỉ',
       certificateNo: 'Hãy nhập số chứng nhận',
     },
     values: {
@@ -260,9 +262,9 @@ export const commonCode: Translated<typeof ko.commonCode> = {
       required: 'Đây là mục bắt buộc.',
       certificateNoTooLong: 'Số chứng nhận không được vượt quá 100 ký tự.',
       validRangeReversed: 'Hiệu lực đến phải bằng hoặc sau hiệu lực từ.',
-      /* 계약이 공정을 비운 두 줄을 같은 짝으로 접는다. */
+      /* 같은 공정 자격은 한 줄이다(omf-all-around#373). */
       duplicatePair:
-        'Cặp loại chứng chỉ và công đoạn này đã có. Hãy chọn công đoạn khác hoặc sửa dòng đó.',
+        'Đã có chứng chỉ cho công đoạn này. Hãy chọn công đoạn khác hoặc sửa dòng đó.',
     },
   },
   /** 거래처 — 본체는 읽기 전용이고 이 탭이 고치는 것은 역할뿐이다. 내부 번호를 문구에 담지 않는다. */

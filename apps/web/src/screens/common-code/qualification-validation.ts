@@ -12,7 +12,6 @@ const CERTIFICATE_NO_MAX = 100;
  * 배너로 올릴지 가르는 기준이며, 목록에 없는 필드명은 삼키지 않고 배너로 간다.
  */
 export const QUALIFICATION_FORM_FIELDS: readonly string[] = [
-  'qualificationTypeCode',
   'processId',
   'certificateNo',
   'validFrom',
@@ -22,10 +21,10 @@ export const QUALIFICATION_FORM_FIELDS: readonly string[] = [
 /**
  * 창의 확인을 막을 수 있는 것만 잡는다.
  *
- * **중복 짝은 `COALESCE(process_id,0)`으로 접어 센다** — 계약의 유일 제약이 그렇게 접히므로
- * 공정을 비운 두 줄은 서버에게 같은 짝이다. 화면이 다르게 세면 저장 시점에야 거부된다.
+ * **같은 공정 자격은 한 줄이다** — 서버와 같은 기준이고, 공정을 비운 두 줄은 둘 다 (전체 공정)이라 같은 줄이다.
+ * 화면이 다르게 세면 저장 시점에야 거부된다.
  *
- * **자기 자신은 중복으로 세지 않는다** — 수정할 때 유형·공정을 그대로 두는 것이 정상이다.
+ * **자기 자신은 중복으로 세지 않는다** — 수정할 때 공정을 그대로 두는 것이 정상이다.
  *
  * 유효기간은 **둘 다 있을 때만** 앞뒤를 본다. 한쪽만 있는 것은 계약이 허용한다
  * (종료를 비우면 무기한이다).
@@ -35,10 +34,6 @@ export const validateQualificationDraft = (
   others: readonly QualificationDraft[],
 ): Record<string, string> => {
   const errors: Record<string, string> = {};
-
-  if (draft.qualificationTypeCode === '') {
-    errors.qualificationTypeCode = t.required;
-  }
 
   if (draft.validFrom === '') {
     errors.validFrom = t.required;
@@ -54,14 +49,12 @@ export const validateQualificationDraft = (
     errors.validTo = t.validRangeReversed;
   }
 
-  if (errors.qualificationTypeCode === undefined) {
-    const key = duplicateKeyOf(draft);
-    const isDuplicate = others.some(
-      (other) => other.draftId !== draft.draftId && duplicateKeyOf(other) === key,
-    );
+  const key = duplicateKeyOf(draft);
+  const isDuplicate = others.some(
+    (other) => other.draftId !== draft.draftId && duplicateKeyOf(other) === key,
+  );
 
-    if (isDuplicate) errors.qualificationTypeCode = t.duplicatePair;
-  }
+  if (isDuplicate) errors.processId = t.duplicatePair;
 
   return errors;
 };

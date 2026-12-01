@@ -42,7 +42,7 @@ describe('toRecommendationChips', () => {
     ]);
   });
 
-  it('교대·작업자는 서버 순서대로 이름을 칩 글자로, 이력은 「최근」·자격은 「자격」으로 읽는다', () => {
+  it('교대·작업자는 서버 순서대로 이름을 칩 글자로, 이력은 「최근」으로 읽는다', () => {
     const chips = toRecommendationChips({
       equipments: [],
       molds: [],
@@ -64,7 +64,7 @@ describe('toRecommendationChips', () => {
           busy: true,
         },
       ],
-      workers: (['EQUIPMENT', 'LINE', 'PROCESS', 'QUALIFIED'] as const).map((source, index) => ({
+      workers: (['EQUIPMENT', 'LINE', 'PROCESS', 'PROCESS'] as const).map((source, index) => ({
         workerId: 10 + index,
         workerNo: `W-${String(index)}`,
         workerName: `작업자${String(index)}`,
@@ -90,7 +90,7 @@ describe('toRecommendationChips', () => {
       ['작업자0', '작업자0 (W-0)', 'RECENT', null],
       ['작업자1', '작업자1 (W-1)', 'RECENT', null],
       ['작업자2', '작업자2 (W-2)', 'RECENT', null],
-      ['작업자3', '작업자3 (W-3)', 'QUALIFIED', 'workerBusy'],
+      ['작업자3', '작업자3 (W-3)', 'RECENT', 'workerBusy'],
     ]);
   });
 
@@ -140,7 +140,7 @@ describe('toRecommendationChips', () => {
       workerId,
       workerNo: `W-${String(workerId)}`,
       workerName,
-      source: 'QUALIFIED' as const,
+      source: 'PROCESS' as const,
       busy: false,
     });
     const chips = toRecommendationChips({

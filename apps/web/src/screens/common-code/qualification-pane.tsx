@@ -13,7 +13,6 @@ import type { ReactNode } from 'react';
 
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import type { QualificationDraft } from './qualification-draft';
-import { qualificationTypeLabel } from './qualification-options';
 import { duplicateDraftIds } from './qualification-validation';
 import type { LookupEntry } from './types';
 
@@ -99,15 +98,9 @@ export const QualificationPane = ({
   /*
    * 상세 상자 폭에 맞춘다(사용자 지시 2026-11-25) — 종전 `.wide-table` 최소 폭(58rem)이 상세보다 넓어 첫 열이 잘리고
    * 가로로 밀렸다. 열은 모두 가운데 맞춤(생산 창고 표와 같다), 유효기간 · 인증자는 줄을 바꾸지 않는다(layout.css).
-   * 「관리」 열만 폭을 정하고 나머지는 글자 폭대로 나눈다 — 자격 유형은 값 목록이 미정(§8-5)이라 고정 폭을 두지 않는다.
+   * 「관리」 열만 폭을 정하고 나머지는 글자 폭대로 나눈다.
    */
   const columns: Column<QualificationDraft>[] = [
-    {
-      key: 'qualificationTypeCode',
-      header: t.fields.qualificationType,
-      align: 'center',
-      render: (row) => orEmptyMark(qualificationTypeLabel(row.qualificationTypeCode)),
-    },
     {
       key: 'processId',
       header: t.fields.process,
@@ -145,14 +138,14 @@ export const QualificationPane = ({
             icon="edit"
             size="sm"
             disabled={isLocked}
-            aria-label={t.actions.editRow(orEmptyMark(row.qualificationTypeCode))}
+            aria-label={t.actions.editRow(processLabel(row.processId))}
             onClick={() => onEdit(row.draftId)}
           />
           <IconButton
             icon="delete"
             size="sm"
             disabled={isLocked}
-            aria-label={t.actions.removeRow(orEmptyMark(row.qualificationTypeCode))}
+            aria-label={t.actions.removeRow(processLabel(row.processId))}
             onClick={() => onRemove(row.draftId)}
           />
         </span>

@@ -23,7 +23,6 @@ const source = (
 
 const draft = (overrides: Partial<QualificationDraft> = {}): QualificationDraft => ({
   ...createQualificationDraft(),
-  qualificationTypeCode: 'PENDING',
   processId: '6001',
   certificateNo: 'SYN-CERT-01',
   validFrom: '2026-08-01',
@@ -74,11 +73,11 @@ describe('QualificationPane — 표', () => {
     ).toBeTruthy();
   });
 
-  it('여섯 열을 낸다', () => {
+  /* 자격 유형 열은 없다(omf-all-around#373). */
+  it('다섯 열을 낸다', () => {
     renderPane();
 
     expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
-      '자격 유형',
       '공정',
       '인증번호',
       '유효기간',
@@ -92,14 +91,6 @@ describe('QualificationPane — 표', () => {
     renderPane({ drafts: [draft({ processId: '' })] });
 
     expect(screen.getByText('(전체 공정)')).toBeInTheDocument();
-  });
-
-  /* 자격 유형 코드는 선택칸과 같은 이름표로(PENDING → 미정 · #360). */
-  it('자격 유형 PENDING 은 「미정」으로 낸다', () => {
-    renderPane();
-
-    expect(screen.getByText('미정')).toBeInTheDocument();
-    expect(screen.queryByText('PENDING')).not.toBeInTheDocument();
   });
 
   it('공정 번호를 이름으로 낸다', () => {
@@ -149,8 +140,8 @@ describe('QualificationPane — 표', () => {
   it('행마다 편집·삭제 버튼의 이름이 다르다', async () => {
     const { onEdit, onRemove, user } = renderPane();
 
-    await user.click(screen.getByRole('button', { name: 'PENDING 자격 수정' }));
-    await user.click(screen.getByRole('button', { name: 'PENDING 자격 삭제' }));
+    await user.click(screen.getByRole('button', { name: '합성 공정 A 자격 수정' }));
+    await user.click(screen.getByRole('button', { name: '합성 공정 A 자격 삭제' }));
 
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onRemove).toHaveBeenCalledTimes(1);
@@ -180,7 +171,7 @@ describe('QualificationPane — 겹친 짝', () => {
   it('겹친 짝이 있으면 표 위에도 그 사실을 알린다', () => {
     renderPane({ drafts: [draft({ processId: '' }), draft({ processId: '' })] });
 
-    expect(screen.getByText(/자격 유형과 공정 짝이 이미 있습니다/)).toBeInTheDocument();
+    expect(screen.getByText(/같은 공정의 자격이 이미 있습니다/)).toBeInTheDocument();
   });
 
   it('겹친 짝이 없으면 저장을 누를 수 있다', async () => {
@@ -235,8 +226,8 @@ describe('QualificationPane — 저장이 나가는 중', () => {
     const save = screen.getByRole('button', { name: '저장' });
 
     expect(screen.getByRole('button', { name: '자격 추가' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'PENDING 자격 수정' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'PENDING 자격 삭제' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '합성 공정 A 자격 수정' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '합성 공정 A 자격 삭제' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
     expect(save).toBeDisabled();
     expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();

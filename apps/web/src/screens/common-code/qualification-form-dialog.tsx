@@ -6,7 +6,6 @@ import { requiredEmptyClass } from '../users-roles/required-empty';
 import { DateField } from './date-field';
 import { FieldLabel } from './field-label';
 import type { QualificationDraft } from './qualification-draft';
-import { QUALIFICATION_TYPE_OPTIONS } from './qualification-options';
 import { validateQualificationDraft } from './qualification-validation';
 import { SelectField } from './select-field';
 import type { SelectOption } from './types';
@@ -61,9 +60,6 @@ export const QualificationFormDialog = ({
       const next = { ...prev };
       for (const field of Object.keys(patch)) delete next[field];
 
-      // 유형·공정은 함께 중복을 만든다 — 한쪽을 고치면 그 판정을 다시 한다.
-      if ('processId' in patch) delete next.qualificationTypeCode;
-
       /*
        * 유효 시작·종료도 **짝으로** 오류가 붙는다(둘 다에 같은 문구가 간다).
        * 한쪽만 지우면 고친 칸의 오류는 사라지는데 다른 칸에 같은 문구가 남아,
@@ -106,18 +102,6 @@ export const QualificationFormDialog = ({
       }
     >
       <div className="form-grid">
-        <SelectField
-          label={t.fields.qualificationType}
-          required
-          options={QUALIFICATION_TYPE_OPTIONS}
-          value={values.qualificationTypeCode}
-          placeholder={t.placeholders.qualificationType}
-          /* 필수 칸이 비면 빨간 테두리 — 사용자 역할 화면과 같은 방식(#333 · 사용자 지시 2026-11-25). */
-          containerClassName={requiredEmptyClass(values.qualificationTypeCode)}
-          onChange={(value) => change({ qualificationTypeCode: value })}
-          error={errors.qualificationTypeCode}
-        />
-
         {/* 비우는 것이 정상 값이다 — 계약이 그 뜻을 「(전체 공정)」으로 정했다(A-7). */}
         <SelectField
           label={t.fields.process}

@@ -124,7 +124,6 @@ export const workOrder: Translated<typeof ko.workOrder> = {
       equipmentDoubleBooked: 'Trùng lịch thiết bị',
       moldStatus: 'Trạng thái sử dụng khuôn',
       moldLife: 'Tuổi thọ khuôn',
-      workerQualification: 'Chứng chỉ công đoạn của người làm',
     },
     checkState: { checked: 'Không có vấn đề', skipped: 'Không áp dụng' },
 
@@ -152,7 +151,7 @@ export const workOrder: Translated<typeof ko.workOrder> = {
     clearOption: 'Không phân bổ',
     recommendation: {
       label: 'Gợi ý',
-      sources: { DEFAULT: 'Mặc định', MAPPED: 'Đã gán', RECENT: 'Gần đây', QUALIFIED: 'Chứng chỉ' },
+      sources: { DEFAULT: 'Mặc định', MAPPED: 'Đã gán', RECENT: 'Gần đây' },
       busy: 'Đã phân bổ cùng khung giờ',
       outOfService: 'Không hoạt động',
       short: { busy: 'Đang dùng', workerBusy: 'Đã phân công', outOfService: 'Dừng' },

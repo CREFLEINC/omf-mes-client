@@ -5083,7 +5083,6 @@ const savedQualifications = [
   {
     workerQualificationId: 8001,
     workerId: 5001,
-    qualificationTypeCode: 'PENDING',
     processId: 6001,
     certificateNo: 'SYN-CERT-01',
     validFrom: '2026-08-01',
@@ -5208,7 +5207,7 @@ describe('CommonCodeScreen — 자격 편집과 저장 (C65~C68·C74)', () => {
 
   const openEditDialog = async (user: ReturnType<typeof userEvent.setup>) => {
     await screen.findByText('SYN-CERT-01');
-    await user.click(screen.getByRole('button', { name: 'PENDING 자격 수정' }));
+    await user.click(screen.getByRole('button', { name: /합성 공정 A 자격 수정/ }));
     return screen.getByRole('dialog');
   };
 
@@ -5248,7 +5247,7 @@ describe('CommonCodeScreen — 자격 편집과 저장 (C65~C68·C74)', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'PENDING 자격 수정' }));
+    await user.click(screen.getByRole('button', { name: /합성 공정 A 자격 수정/ }));
     expect(within(screen.getByRole('dialog')).getByLabelText('인증번호')).toHaveValue(
       'SYN-CERT-01',
     );
@@ -5374,8 +5373,6 @@ describe('CommonCodeScreen — 자격 편집과 저장 (C65~C68·C74)', () => {
     await user.click(within(qualificationPane()).getByRole('button', { name: '자격 추가' }));
 
     const dialog = screen.getByRole('dialog');
-    await user.click(within(dialog).getByLabelText('자격 유형'));
-    await user.click(screen.getByRole('option', { name: '미정' }));
     await pickDate(user, within(dialog).getByLabelText('유효 시작'), '2026-08-01');
     await user.click(within(dialog).getByRole('button', { name: '확인' }));
 
@@ -5513,7 +5510,7 @@ describe('CommonCodeScreen — 자격 편집과 저장 (C65~C68·C74)', () => {
     );
     await screen.findByText('SYN-CERT-01');
 
-    await user.click(screen.getByRole('button', { name: 'PENDING 자격 삭제' }));
+    await user.click(screen.getByRole('button', { name: /합성 공정 A 자격 삭제/ }));
     await user.click(within(qualificationPane()).getByRole('button', { name: '저장' }));
 
     await waitFor(() => {
@@ -5686,7 +5683,7 @@ describe('CommonCodeScreen — 나가는 중인 자격 저장의 매임과 잠�
   /** 5001에서 행 하나를 지워 저장을 낸다 — 초안을 고치는 가장 짧은 길이다. */
   const startSaveOnFirstWorker = async (user: ReturnType<typeof userEvent.setup>) => {
     await screen.findByText('SYN-CERT-01');
-    await user.click(screen.getByRole('button', { name: 'PENDING 자격 삭제' }));
+    await user.click(screen.getByRole('button', { name: /합성 공정 A 자격 삭제/ }));
     await user.click(qualificationSaveButton());
   };
 
@@ -5865,7 +5862,7 @@ describe('CommonCodeScreen — 나가는 중인 자격 저장의 매임과 잠�
     });
 
     await selectSecondWorker(user);
-    await user.click(screen.getByRole('button', { name: 'PENDING 자격 삭제' }));
+    await user.click(screen.getByRole('button', { name: /합성 공정 A 자격 삭제/ }));
     await user.click(qualificationSaveButton());
 
     expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(1);
@@ -5884,7 +5881,7 @@ describe('CommonCodeScreen — 나가는 중인 자격 저장의 매임과 잠�
     );
 
     await screen.findByText('SYN-CERT-01');
-    await user.click(screen.getByRole('button', { name: 'PENDING 자격 수정' }));
+    await user.click(screen.getByRole('button', { name: /합성 공정 A 자격 수정/ }));
 
     const dialog = screen.getByRole('dialog');
     await user.clear(within(dialog).getByLabelText('인증번호'));
@@ -5897,8 +5894,8 @@ describe('CommonCodeScreen — 나가는 중인 자격 저장의 매임과 잠�
     await waitFor(() => {
       expect(within(pane).getByRole('button', { name: '자격 추가' })).toBeDisabled();
     });
-    expect(within(pane).getByRole('button', { name: 'PENDING 자격 수정' })).toBeDisabled();
-    expect(within(pane).getByRole('button', { name: 'PENDING 자격 삭제' })).toBeDisabled();
+    expect(within(pane).getByRole('button', { name: /합성 공정 A 자격 수정/ })).toBeDisabled();
+    expect(within(pane).getByRole('button', { name: /합성 공정 A 자격 삭제/ })).toBeDisabled();
     expect(within(pane).getByRole('button', { name: '취소' })).toBeDisabled();
     expect(qualificationSaveButton()).toBeDisabled();
   });
