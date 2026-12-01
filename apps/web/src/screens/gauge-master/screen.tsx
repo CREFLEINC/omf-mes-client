@@ -151,6 +151,16 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
     instrumentTypeCodes,
     typeValues.data !== undefined && !plant.isChecking,
   );
+  /* 위 줄 라벨(사용 · 미사용 · 검교정 밀림) 건수를 셀 목록 — 그 두 조건만 뺀 같은 조회(#369). */
+  const countBase = useGaugeList(
+    { ...filters, plantId: plant.plantId, usage: 'all', overdueOnly: false },
+    instrumentTypeCodes,
+    typeValues.data !== undefined && !plant.isChecking,
+  );
+  const countItems =
+    countBase.data === undefined || isTruncated(countBase.data.page, countBase.data.items.length)
+      ? undefined
+      : countBase.data.items;
   const cycleValues = useCodeValues(CODE_GROUPS.cycleType);
 
   /* 창을 열 때만 상세를 조회한다 — 목록 응답에는 잠금 토큰도 코드 편집 가부도 없다. */
@@ -350,6 +360,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
     isTruncated: listTruncated,
     onAdd: openCreate,
     onEdit: openEdit,
+    countItems,
     selectedId,
     onSelect: setSelectedId,
     /*
@@ -399,6 +410,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
         storageKey="omf-mes:gauge-master"
         /* 목록 열이 여덟이라 목록 몫을 반으로 — 「수정」 칸은 오른쪽 끝에 붙어 늘 보인다(#369). */
         initialRatio={0.6}
+        toolbar={listPane.toolbar}
         filter={{ label: messages.common.paneList.filter, content: listPane.filter }}
         list={{
           label: t.paneTitle,

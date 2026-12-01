@@ -162,19 +162,13 @@ const listPane = () => screen.getByRole('region', { name: t.paneTitle });
 /** 조회 조건 상자 — 목록과 따로 선다(#350 통일 배치 · #369). 계측기 등록 단추도 여기 있다. */
 const filterPane = () => screen.getByRole('region', { name: messages.common.paneList.filter });
 
-/** 조회 줄의 이름표 달린 선택칸에서 고르고 「조회」를 누른다(#369 — 「조건 더보기」를 걷었다). */
-const pickAndSearch = async (
-  user: ReturnType<typeof userEvent.setup>,
-  label: string,
-  option: string,
-) => {
-  await user.click(within(filterPane()).getByRole('combobox', { name: label }));
-  await user.click(screen.getByRole('option', { name: option }));
-  await user.click(within(filterPane()).getByRole('button', { name: messages.common.search }));
+/** 위 줄 라벨(검교정 밀림 · 사용 · 미사용)을 누른다 — 누르는 즉시 걸리고 다시 누르면 풀린다(#369). */
+const clickChip = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
+  await user.click(await screen.findByRole('button', { name: new RegExp(`^${label}`) }));
 };
 
 const pickOverdue = (user: ReturnType<typeof userEvent.setup>) =>
-  pickAndSearch(user, t.filters.calibrationLabel, t.filters.overdueOnly);
+  clickChip(user, t.filters.chipOverdue);
 
 /* 목록 줄만 짚는다 — 상세 표에도 같은 번호 칸이 선다(#369). */
 const rowOf = async (code: string) => {
@@ -617,7 +611,8 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(screen.queryByText(t.empty.noMatchTitle)).not.toBeInTheDocument();
   });
 
-  it('조건 더보기 없이 모든 조건이 이름표와 함께 보인다', async () => {
+  /* 검교정 밀림 · 사용 여부는 조회 줄이 아니라 위 줄 라벨로 건다(#369 사용자 지시). */
+  it('검교정 밀림 · 사용 여부는 위 줄 라벨이고 처음엔 사용이 눌려 있다', async () => {
     renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
@@ -625,12 +620,15 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(
       within(filterPane()).queryByRole('button', { name: messages.common.filterMore.open }),
     ).toBeNull();
+    expect(within(filterPane()).queryByRole('combobox', { name: t.filters.usageLabel })).toBeNull();
+    const usage = screen.getByRole('group', { name: t.filters.usageLabel });
+    expect(within(usage).getByRole('button', { name: /^사용/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(
-      within(filterPane()).getByRole('combobox', { name: t.filters.calibrationLabel }),
-    ).toBeInTheDocument();
-    expect(
-      within(filterPane()).getByRole('combobox', { name: t.filters.usageLabel }),
-    ).toHaveTextContent(t.filters.usageActive);
+      await screen.findByRole('button', { name: new RegExp(`^${t.filters.chipOverdue}`) }),
+    ).toHaveAttribute('aria-pressed', 'false');
     expect(
       within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
     ).toBeInTheDocument();
@@ -641,14 +639,15 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
 
     await screen.findByRole('cell', { name: 'GA-01' });
 
-    expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('false');
+    /* 위 줄 라벨 건수를 세는 조회(미사용 포함)가 따로 나가므로 목록 조회 쪽을 찾아 본다. */
+    expect(sent.some((url) => url.searchParams.get('includeInactive') === 'false')).toBe(true);
   });
 
-  it('사용 여부를 전체로 고르면 미사용까지 함께 조회한다', async () => {
+  it('눌린 사용 라벨을 다시 누르면 미사용까지 함께 조회한다', async () => {
     const { user, sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await pickAndSearch(user, t.filters.usageLabel, t.filters.usageAll);
+    await clickChip(user, t.filters.usageActive);
 
     await waitFor(() => {
       expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
@@ -656,14 +655,14 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
   });
 
   /* 서버에는 「미사용만」 조건이 없다 — 미사용 포함으로 받아 화면이 거른다. */
-  it('사용 여부를 미사용으로 고르면 미사용 계측기만 보인다', async () => {
+  it('미사용 라벨을 누르면 미사용 계측기만 보인다', async () => {
     const off = makeGauge(3050, 'GA-50', { isActive: false });
     const { user, sent } = renderScreen({
       respondGauges: () => jsonResponse(gaugesResponse([...gaugeItems, off])),
     });
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await pickAndSearch(user, t.filters.usageLabel, t.filters.usageInactive);
+    await clickChip(user, t.filters.usageInactive);
 
     await waitFor(() => {
       expect(screen.queryByRole('cell', { name: 'GA-01' })).not.toBeInTheDocument();
@@ -678,7 +677,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     });
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await pickAndSearch(user, t.filters.usageLabel, t.filters.usageInactive);
+    await clickChip(user, t.filters.usageInactive);
 
     expect(await screen.findByText(t.inactiveOnLoadedOnly)).toBeInTheDocument();
   });

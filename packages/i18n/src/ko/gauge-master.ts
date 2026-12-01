@@ -48,16 +48,13 @@ export const gaugeMaster = {
      * 계측기 계열 그룹(`INSTRUMENT_TYPE`)의 값을 통째로 조건에 실은 상태를 가리킨다.
      */
     typeAll: '계측기 전체',
-    /** 「아직 안 함」과 「만료」를 함께 잡는다 — 둘 다 채워야 할 것이다. */
-    overdueOnly: '검교정 밀린 것만',
     includeDisposed: '폐기 포함',
-    /** 조회 줄 이름표 달린 선택칸 둘(#369 사용자 지시 — 「조건 더보기」를 걷었다). */
+    /** 위 줄 라벨(#369 사용자 지시) — 누르면 걸리고 다시 누르면 풀린다. 묶음 이름은 읽기 도구용. */
     calibrationLabel: '검교정',
-    calibrationAll: '전체',
+    chipOverdue: '검교정 밀림',
     usageLabel: '사용 여부',
     usageActive: '사용',
     usageInactive: '미사용',
-    usageAll: '전체',
   },
   form: {
     typePlaceholder: '계측기 유형을 고르세요',

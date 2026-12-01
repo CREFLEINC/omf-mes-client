@@ -47,14 +47,12 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     /** ⭐ 뜻은 「이 그룹의 값 전부」다 — 「전체 설비」가 아니라 계측기 계열 유형 전부다. */
     typeAll: 'Tất cả loại thiết bị đo',
     /** 「아직 안 함」과 「만료」를 함께 잡는다 — 둘 다 채워야 할 것이다. */
-    overdueOnly: 'Chỉ mục trễ hiệu chuẩn',
     includeDisposed: 'Gồm cả mục đã thanh lý',
     calibrationLabel: 'Hiệu chuẩn',
-    calibrationAll: 'Tất cả',
+    chipOverdue: 'Trễ hiệu chuẩn',
     usageLabel: 'Trạng thái sử dụng',
     usageActive: 'Đang dùng',
     usageInactive: 'Ngừng dùng',
-    usageAll: 'Tất cả',
   },
   form: {
     typePlaceholder: 'Hãy chọn loại thiết bị đo',
