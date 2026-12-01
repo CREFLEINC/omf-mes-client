@@ -694,6 +694,7 @@ export const workOrderClose = {
         reason: '사유',
         reasonHint: '실제로 이 LOT 을 이 작업지시에 넣었을 때만 등록하세요. 500자까지.',
         reasonTooLong: '사유는 500자까지 적을 수 있습니다.',
+        reasonRequired: '사유를 입력하세요',
         nextNote: '다음 단계에서 한 번 더 확인합니다',
         cancel: '취소',
         next: '다음',

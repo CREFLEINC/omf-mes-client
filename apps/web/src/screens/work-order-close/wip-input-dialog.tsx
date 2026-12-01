@@ -65,6 +65,11 @@ export const WipInputDialog = ({
   const [qty, setQty] = useState('');
   const [reason, setReason] = useState('');
   const [step, setStep] = useState<'pick' | 'recheck'>('pick');
+  /*
+   * [다음]을 한 번 눌렀는가 — 빈 사유 칸의 오류색은 그 뒤에만(018 실제 앱 확인 W-02-05). 처음부터 분홍이면 아직 손대지 않은
+   * 칸을 틀렸다고 말한다.
+   */
+  const [tried, setTried] = useState(false);
   const noteId = useId();
   const candidates = useWipCandidates(workOrderId, sort, producedOn, true);
   const items = candidates.data?.items ?? [];
@@ -96,12 +101,10 @@ export const WipInputDialog = ({
       ? d.over(formatQtyNumber(picked.remainingQty))
       : null;
   const reasonTooLong = trimmedReason.length > REASON_MAX_LENGTH ? d.reasonTooLong : null;
+  const reasonMissing = trimmedReason === '';
+  /* 빈 사유는 단추를 잠그지 않는다 — 누르면 칸 아래에 「사유를 입력하세요」. */
   const blocked =
-    picked === null ||
-    parsedQty === null ||
-    overText !== null ||
-    trimmedReason === '' ||
-    reasonTooLong !== null;
+    picked === null || parsedQty === null || overText !== null || reasonTooLong !== null;
 
   const pick = (candidate: WipCandidate): void => {
     setPicked(candidate);
@@ -190,7 +193,7 @@ export const WipInputDialog = ({
     <Dialog
       open
       size="lg"
-      className="work-order-close-adjust-dialog"
+      className={`work-order-close-adjust-dialog work-order-close-wip-dialog${tried ? ' is-tried' : ''}`}
       title={d.title}
       closeOnBackdropClick={false}
       onClose={() => {
@@ -206,6 +209,8 @@ export const WipInputDialog = ({
             aria-describedby={overText !== null ? noteId : undefined}
             disabled={blocked}
             onClick={() => {
+              setTried(true);
+              if (reasonMissing) return;
               create.reset();
               setStep('recheck');
             }}
@@ -339,10 +344,15 @@ export const WipInputDialog = ({
             label={d.reason}
             required
             fullWidth
+            containerClassName="work-order-close-wip-reason"
             rows={2}
             maxLength={REASON_MAX_LENGTH}
             value={reason}
-            error={create.fieldErrors.reason ?? reasonTooLong ?? undefined}
+            error={
+              create.fieldErrors.reason ??
+              reasonTooLong ??
+              (tried && reasonMissing ? d.reasonRequired : undefined)
+            }
             helperText={d.reasonHint}
             onChange={(event) => {
               setReason(event.target.value);

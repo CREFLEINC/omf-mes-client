@@ -260,7 +260,7 @@ describe('W-02-05 반제품 대조 — 화면(피처 018)', () => {
     expect(await within(dialog).findByText(d.empty)).toBeVisible();
   });
 
-  it('시안 ④·FR-008c LOT 을 고르면 수량 15(min), 남은 넘으면 칸 아래 문구 · 사유 없으면 [다음] 막힘', async () => {
+  it('시안 ④·FR-008c LOT 을 고르면 수량 15(min), 남은 넘으면 칸 아래 문구 · 사유는 [다음] 뒤에만 오류', async () => {
     const user = userEvent.setup();
     render(makeApi(previewOf()));
 
@@ -270,7 +270,14 @@ describe('W-02-05 반제품 대조 — 화면(피처 018)', () => {
       name: new RegExp(d.qty('EA').replace(/[()]/g, '\\$&')),
     });
     expect(qty).toHaveValue('15');
-    expect(within(dialog).getByRole('button', { name: d.next })).toBeDisabled();
+    /* 실제 앱 확인 — 사유 칸은 [다음]을 누르기 전에는 오류색이 아니다. 누르면 「사유를 입력하세요」, 다음 단계로 가지 않는다. */
+    const dialogEl = dialog.closest('dialog');
+    expect(dialogEl?.classList.contains('is-tried')).toBe(false);
+    expect(within(dialog).queryByText(d.reasonRequired)).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: d.next }));
+    expect(within(dialog).getByText(d.reasonRequired)).toBeVisible();
+    expect(dialogEl?.classList.contains('is-tried')).toBe(true);
+    expect(screen.queryByRole('alertdialog', { name: r.title })).toBeNull();
 
     await user.clear(qty);
     await user.type(qty, '45');

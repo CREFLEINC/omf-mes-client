@@ -667,6 +667,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         reason: 'Lý do',
         reasonHint: 'Chỉ đăng ký khi LOT này thực sự đã được nạp vào lệnh này. Tối đa 500 ký tự.',
         reasonTooLong: 'Lý do tối đa 500 ký tự.',
+        reasonRequired: 'Hãy nhập lý do',
         nextNote: 'Sẽ xác nhận lại ở bước tiếp theo',
         cancel: 'Hủy',
         next: 'Tiếp',
