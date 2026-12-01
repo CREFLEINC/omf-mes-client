@@ -830,7 +830,28 @@ describe('작업지시 목록 작업함', () => {
     expect(listPlantIds(requests)[0]).toBeNull();
   });
 
-  it('범위 안 공장이 하나면 그 공장으로 정해지고 바꿀 수 없으며, 공장 열과 주소 값은 없다', async () => {
+  it('범위 안 공장이 여럿이면 공장을 골라 볼 수 있고 「전체」도 있다', async () => {
+    const user = userEvent.setup();
+    render(
+      { orders: [{ ...REVIEW, plantId: 8401 }], plants: SYN_PLANTS },
+      '/production/production-orders',
+      [
+        { businessUnitId: 8301, plantId: 8401 },
+        { businessUnitId: 8301, plantId: 8402 },
+      ],
+    );
+
+    await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+    const plant = screen.getByLabelText(t.filters.plant);
+    expect(plant).toBeEnabled();
+    await user.click(plant);
+    expect(await screen.findByRole('option', { name: t.filters.allPlants })).toBeVisible();
+    expect(screen.getByRole('option', { name: '합성 공장 가' })).toBeVisible();
+    expect(screen.getByRole('option', { name: '합성 공장 나' })).toBeVisible();
+  });
+
+  it('범위 안 공장이 하나면 그 공장으로 정해지고 공장 칸·「조건 더보기」·공장 열·주소 값이 없다', async () => {
     const { requests } = render(
       { orders: [{ ...REVIEW, plantId: 8401 }], plants: SYN_PLANTS },
       '/production/production-orders',
@@ -838,9 +859,9 @@ describe('작업지시 목록 작업함', () => {
     );
 
     await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    const plant = screen.getByLabelText(t.filters.plant);
-    await waitFor(() => expect(plant).toHaveTextContent('합성 공장 가'));
-    expect(plant).toBeDisabled();
+    await waitFor(() => expect(listPlantIds(requests).at(-1)).toBe('8401'));
+    expect(screen.queryByLabelText(t.filters.plant)).toBeNull();
+    expect(screen.queryByRole('button', { name: messages.common.filterMore.open })).toBeNull();
     expect(screen.queryByRole('columnheader', { name: '공장' })).toBeNull();
     expect(screen.getByTestId('location')).not.toHaveTextContent('plant=');
     /* 바꿀 수 없는 범위라 접힌 칸의 칩도, 「초기화」도 세우지 않는다. */

@@ -46,7 +46,7 @@ const initialDraft = (plant: string): Draft => ({
  * 처리 상태는 페이지 머리 탭 대신 이 줄의 선택 칸으로 고른다(사용자 지시 2026-11-27). 다른 칸처럼 [조회]를 눌러야 걸린다.
  *
  * 공장은 「조건 더보기」에 접는다(C-6). 접힌 공장 조건이 걸려 있으면 칩으로만 알린다.
- * 범위 안 공장이 하나로 정해져 있으면 바꿀 수 없는 범위라 칩을 세우지 않는다.
+ * 범위 안 공장이 하나로 정해져 있으면 그 공장으로만 조회하고, 고를 것이 없어 공장 칸과 「조건 더보기」를 그리지 않는다.
  * 「초기화」는 조건 줄의 칸이 처음 값과 다를 때만 보인다.
  */
 export const WorklistFilterBar = ({
@@ -147,30 +147,33 @@ export const WorklistFilterBar = ({
               </Button>
             )}
             <Button type="submit">{messages.common.search}</Button>
-            <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
+            {!plantLocked && (
+              <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
+            )}
           </div>
         </div>
       </form>
 
-      {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}
-      <div id={more.id} hidden={!more.isOpen}>
-        <div className="filter-bar erp-wo-filter-bar erp-wo-filter-more">
-          <div className="field-cell filter-field-sm">
-            <label className="field-label" htmlFor={plantId}>
-              {t.plant}
-            </label>
-            <Select
-              id={plantId}
-              value={draft.plant}
-              disabled={plantLocked}
-              options={
-                plantLocked ? plantOptions : [{ value: '', label: t.allPlants }, ...plantOptions]
-              }
-              onChange={(value) => setDraft((current) => ({ ...current, plant: value }))}
-            />
+      {!plantLocked && (
+        <>
+          {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}
+          <div id={more.id} hidden={!more.isOpen}>
+            <div className="filter-bar erp-wo-filter-bar erp-wo-filter-more">
+              <div className="field-cell filter-field-sm">
+                <label className="field-label" htmlFor={plantId}>
+                  {t.plant}
+                </label>
+                <Select
+                  id={plantId}
+                  value={draft.plant}
+                  options={[{ value: '', label: t.allPlants }, ...plantOptions]}
+                  onChange={(value) => setDraft((current) => ({ ...current, plant: value }))}
+                />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </>
+      )}
 
       <HiddenFilterChips
         open={more.isOpen}
