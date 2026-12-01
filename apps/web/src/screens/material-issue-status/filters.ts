@@ -6,6 +6,8 @@ export interface StatusFilters {
   plant: string;
   /** FR-023 — 출고 예정일 하나(그날로 issueWorkDateFrom = To). 비우면 거르지 않는다. */
   workDate: string;
+  /** FR-023b — 출고 완료일 하나(issueCompletedDate). 비우면 거르지 않는다. */
+  doneDate: string;
   prodFrom: string;
   prodTo: string;
   q: string;
@@ -36,6 +38,7 @@ export type StatusView = 'list' | 'shortage';
 export const EMPTY_FILTERS: StatusFilters = {
   plant: '',
   workDate: '',
+  doneDate: '',
   prodFrom: '',
   prodTo: '',
   q: '',
@@ -50,6 +53,7 @@ export const EMPTY_FILTERS: StatusFilters = {
 const KEYS = {
   plant: 'plant',
   workDate: 'wdate',
+  doneDate: 'cdate',
   prodFrom: 'pfrom',
   prodTo: 'pto',
   q: 'q',
@@ -80,6 +84,7 @@ export const readFilters = (params: URLSearchParams): StatusFilters => ({
   plant: readId(params.get(KEYS.plant)),
   /* 옛 링크(wfrom · wto 범위)는 wfrom 을 그 날로 읽는다(FR-023). */
   workDate: readDate(params.get(KEYS.workDate)) || readDate(params.get('wfrom')),
+  doneDate: readDate(params.get(KEYS.doneDate)),
   prodFrom: readDate(params.get(KEYS.prodFrom)),
   prodTo: readDate(params.get(KEYS.prodTo)),
   q: params.get(KEYS.q)?.trim() ?? '',
@@ -105,7 +110,7 @@ export const toSearchParams = (
 ): URLSearchParams => {
   const params = new URLSearchParams();
   if (view === 'shortage') params.set('view', 'shortage');
-  for (const key of ['plant', 'workDate', 'prodFrom', 'prodTo', 'q', 'warehouse'] as const) {
+  for (const key of ['plant', 'workDate', 'doneDate', 'prodFrom', 'prodTo', 'q', 'warehouse'] as const) {
     if (filters[key] !== '') params.set(KEYS[key], filters[key]);
   }
   for (const status of filters.statuses) params.append(KEYS.statuses, status);
@@ -128,6 +133,7 @@ export const toListQuery = (
   ...(filters.workDate === ''
     ? {}
     : { issueWorkDateFrom: filters.workDate, issueWorkDateTo: filters.workDate }),
+  ...(filters.doneDate === '' ? {} : { issueCompletedDate: filters.doneDate }),
   ...(filters.prodFrom === '' ? {} : { productionDateFrom: filters.prodFrom }),
   ...(filters.prodTo === '' ? {} : { productionDateTo: filters.prodTo }),
   ...(filters.q === '' ? {} : { q: filters.q }),

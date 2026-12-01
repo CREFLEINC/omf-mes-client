@@ -514,6 +514,24 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     expect(last?.searchParams.get('issueWorkDateTo')).toBe('2026-11-20');
   });
 
+  it('FR-023b 조회 조건 「출고 완료일」 하나 — 고른 날을 issueCompletedDate 로 보내고, 비우면 보내지 않는다', async () => {
+    const { lists } = setup({ route: '/production/material-issue-status?cdate=2026-12-01&sort=cd-desc' });
+
+    await listTable();
+    expect(screen.getByLabelText(t.filters.issueCompletedDate)).toBeInTheDocument();
+    const last = lists.at(-1);
+    expect(last?.searchParams.get('issueCompletedDate')).toBe('2026-12-01');
+    expect(last?.searchParams.get('sort')).toBe('issueCompletedDate,desc');
+    expect(last?.searchParams.get('issueWorkDateFrom')).toBeNull();
+  });
+
+  it('FR-023b 출고 완료일을 비우면 그 조건을 보내지 않는다', async () => {
+    const { lists } = setup({ route: '/production/material-issue-status' });
+
+    await listTable();
+    expect(lists.at(-1)?.searchParams.get('issueCompletedDate')).toBeNull();
+  });
+
   it('FR-023 옛 링크(wfrom · wto)는 wfrom 을 그 날로 읽고, 비우면 거르지 않는다', async () => {
     const { lists } = setup({
       route: '/production/material-issue-status?wfrom=2026-11-19&wto=2026-11-25',

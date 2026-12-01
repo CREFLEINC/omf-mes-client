@@ -18,6 +18,8 @@ export const materialIssueStatus = {
     plant: '공장',
     /** FR-023 — 범위 대신 날짜 하나(그날 출고 예정인 요청). */
     issueWorkDate: '출고 예정일',
+    /** FR-023b — 그날 출고 완료된 요청. */
+    issueCompletedDate: '출고 완료일',
     productionDateFrom: '생산 시작일',
     productionDateTo: '생산 종료일',
     workOrder: 'W/O',

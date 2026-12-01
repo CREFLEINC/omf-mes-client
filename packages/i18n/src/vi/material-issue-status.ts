@@ -16,6 +16,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     label: 'Điều kiện tra cứu',
     plant: 'Nhà máy',
     issueWorkDate: 'Ngày dự kiến xuất kho',
+    issueCompletedDate: 'Ngày hoàn tất xuất kho',
     productionDateFrom: 'Từ ngày sản xuất',
     productionDateTo: 'Đến ngày sản xuất',
     workOrder: 'W/O',

@@ -247,6 +247,14 @@ export const MaterialIssueStatusScreen = () => {
           value={draft.workDate === '' ? null : draft.workDate}
           onChange={(value) => setDraft({ ...draft, workDate: value ?? '' })}
         />
+        {/* FR-023b — 출고 완료일 하나. 비우면 날짜로 거르지 않는다. */}
+        <DatePicker
+          clearable
+          aria-label={t.filters.issueCompletedDate}
+          placeholder={t.filters.issueCompletedDate}
+          value={draft.doneDate === '' ? null : draft.doneDate}
+          onChange={(value) => setDraft({ ...draft, doneDate: value ?? '' })}
+        />
         <DateRangeFields
           hideLabels
           clearable
