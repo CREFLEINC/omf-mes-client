@@ -125,11 +125,10 @@ export const gaugeMaster = {
     gaugeType: '계측기 유형',
     status: '운용상태',
     calibration: '검교정',
-    isActive: '사용',
     edit: '수정',
     /** 목록 줄 단추 칸 머리 — 다른 목록과 같은 「관리」. */
     manage: '관리',
-    /** 목록 열 머리 — 「사용」보다 뜻이 분명하게(#369 사용자 지시). */
+    /** 목록 열 머리 · 상세 항목 — 「사용」보다 뜻이 분명하게(#369 사용자 지시). */
     usageColumn: '사용유무',
     calibrationCycle: '검교정 주기',
     precision: '정밀도',

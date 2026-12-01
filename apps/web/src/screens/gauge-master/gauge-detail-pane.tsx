@@ -144,7 +144,7 @@ export const GaugeDetailPane = ({
             <td>
               <StatusChip statusCode={gauge.statusCode} statusOptions={statusOptions} />
             </td>
-            <th scope="row">{t.fields.isActive}</th>
+            <th scope="row">{t.fields.usageColumn}</th>
             <td>
               <UsageChip isActive={gauge.isActive} />
             </td>

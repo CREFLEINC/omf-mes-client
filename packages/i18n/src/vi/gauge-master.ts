@@ -119,7 +119,6 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     gaugeType: 'Loại thiết bị đo',
     status: 'Trạng thái vận hành',
     calibration: 'Hiệu chuẩn',
-    isActive: 'Sử dụng',
     edit: 'Sửa',
     manage: 'Quản lý',
     usageColumn: 'Trạng thái sử dụng',
