@@ -45223,6 +45223,20 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
   text-align: left !important;
 }
 
+/*
+ * 계측기 마스터 목록만 예외 — 본문칸도 가운데(사용자 지시 2026-12-01 · omf-all-around#369).
+ * 위 「본문칸 왼쪽」 규칙보다 무거워야 이긴다.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .gauge-master-table.gauge-master-table.gauge-master-table.gauge-master-table
+  table
+  > tbody
+  > tr
+  > td {
+  text-align: center !important;
+}
+
 /* 정보 표시 팝업 공용 상자 · 표(patterns/info-facts.tsx · #360) */
 /*
  * 정보 표시 팝업(입력란 없음)의 상세 정보 상자 — 팝업 디자인 시안 2026-11-27 「3. 정보 표시 팝업」(omf-all-around#360).

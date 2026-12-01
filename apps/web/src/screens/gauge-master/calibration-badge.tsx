@@ -43,7 +43,8 @@ export interface CalibrationBadgeProps {
 }
 
 export const CalibrationBadge = ({ judgment }: CalibrationBadgeProps) => (
-  <Chip variant="status" status={STATUS[judgment.status]}>
+  /* 사용 칩과 같은 작은 크기(#369 사용자 지시 — 검교정만 크게 보였다). */
+  <Chip variant="status" size="sm" status={STATUS[judgment.status]}>
     {label(judgment)}
   </Chip>
 );
