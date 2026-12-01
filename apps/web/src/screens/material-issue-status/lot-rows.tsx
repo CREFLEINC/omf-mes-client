@@ -30,10 +30,13 @@ export const issueQtyOf = (line: MaterialIssueRequestLineView, issued: boolean):
  */
 export const LotRows = ({
   line,
+  picking,
   qtyColumn,
   columns,
 }: {
   line: MaterialIssueRequestLineView;
+  /** 요청의 피킹이 시작됐다 — 그때 서버는 나가지 않은 LOT 으로 집은 LOT 만 싣는다(집음). */
+  picking: boolean;
   /** 수량을 세울 열 번호(0부터) — 출고 예정/출고 열. */
   qtyColumn: number;
   columns: number;
@@ -67,6 +70,10 @@ export const LotRows = ({
                 {lot.issued ? (
                   <Chip size="sm" status="success">
                     {t.issuedChip}
+                  </Chip>
+                ) : picking ? (
+                  <Chip size="sm" status="info">
+                    {t.pickedChip}
                   </Chip>
                 ) : lot.recommended ? (
                   <Chip size="sm">{t.recommended}</Chip>

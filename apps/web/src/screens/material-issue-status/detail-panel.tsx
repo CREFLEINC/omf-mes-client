@@ -228,7 +228,12 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
         );
       }
       if (request.displayStatus === 'IN_PROGRESS' && scope === 'quantity') {
-        return <AlertBanner variant="warning">{t.detail.locked}</AlertBanner>;
+        /* 피처 021 K-2 — 통째 요청은 집은 양이 있으면 수량도 못 고친다(집기를 모두 취소하면 풀린다). */
+        return (
+          <AlertBanner variant="warning">
+            {request.wholeLot === true ? t.detail.wholeLot.locked : t.detail.locked}
+          </AlertBanner>
+        );
       }
       if (request.displayStatus === 'CANCELLED') {
         return <AlertBanner variant="info">{t.detail.cancelled}</AlertBanner>;
@@ -277,6 +282,26 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
           return <AlertBanner variant="error">{t.errors.belowIssued}</AlertBanner>;
         }
       }
+      /* 피처 021 — 통째 요청은 저장 거절이면 집기 취소 안내, 취소 거절이면 서버 문구. */
+      if (request.wholeLot === true) {
+        const locked =
+          error.kind === 'stateLocked' ||
+          (error.kind === 'conflict' && error.code === 'STATE_LOCKED');
+        if (locked && update.error !== null) {
+          return <AlertBanner variant="error">{t.detail.wholeLot.saveLocked}</AlertBanner>;
+        }
+        if (cancel.error !== null && error.kind !== 'network') {
+          const message =
+            error.kind === 'conflict'
+              ? error.message
+              : error.kind === 'stateLocked' || error.kind === 'validation'
+                ? error.errors[0]?.message
+                : error.message;
+          if (message !== undefined && message !== '') {
+            return <AlertBanner variant="error">{message}</AlertBanner>;
+          }
+        }
+      }
       if (error.kind === 'conflict' || error.kind === 'stateLocked') {
         return (
           <AlertBanner
@@ -297,6 +322,11 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
     const dateHint = t.detail.hints[request.displayStatus];
     /* 피처 021 — 생산 창고 W/O 출고 지시서(LOT 통째) 요청만 출고 예정 · 초과 · LOT 행 · 완료 기록을 보인다. */
     const wholeLot = request.wholeLot === true;
+    /* 설계 ⑧ — 집기만 하고 출고가 없는 통째 요청은 피킹이 시작돼도 취소할 수 있다(서버가 거절하면 서버 문구). */
+    const cancelWholeLot =
+      wholeLot &&
+      request.displayStatus === 'IN_PROGRESS' &&
+      lines.every((line) => line.issuedQty === 0);
     const issued = isIssued(request);
 
     return (
@@ -453,7 +483,14 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
                   </td>
                   {wholeLot ? <td /> : null}
                 </tr>
-                {wholeLot ? <LotRows line={line} qtyColumn={4} columns={8} /> : null}
+                {wholeLot ? (
+                  <LotRows
+                    line={line}
+                    picking={lines.some((each) => (each.pickedQty ?? 0) > 0)}
+                    qtyColumn={4}
+                    columns={8}
+                  />
+                ) : null}
               </Fragment>
             ))}
           </tbody>
@@ -504,7 +541,7 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
         </section>
 
         <div className="form-actions">
-          {scope === 'all' && (
+          {(scope === 'all' || cancelWholeLot) && (
             <Button
               variant="outlined"
               className="form-actions-secondary"

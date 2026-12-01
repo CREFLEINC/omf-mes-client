@@ -173,6 +173,25 @@ const WHOLE_LOT: Record<number, MaterialIssueRequestDetailView> = {
       }),
     ],
   },
+  /* 24 = 집는 중(집었지만 출고 전) — A 와 추천 외 C 를 집음. */
+  24: {
+    materialIssueRequest: request(24, {
+      wholeLot: true,
+      displayStatus: 'IN_PROGRESS',
+      statusCode: 'IN_PROGRESS',
+    }),
+    lines: [
+      wholeLotLine(24, 1, {
+        pickedQty: 180,
+        plannedIssueQty: 180,
+        excessQty: 30,
+        lots: [
+          { lotNo: 'SYN-ML-A', locationCode: 'L1-03', qty: 100, recommended: true, issued: false },
+          { lotNo: 'SYN-ML-C', locationCode: 'L1-05', qty: 80, recommended: false, issued: false },
+        ],
+      }),
+    ],
+  },
 };
 
 const detailOf = (id: number): MaterialIssueRequestDetailView =>
@@ -707,6 +726,67 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
     expect(band).toHaveTextContent('07:48');
     expect(band).toHaveTextContent('SYN-GI-0112');
     expect(lotRow(detail, 'SYN-ML-A').getByText(t.detail.wholeLot.issuedChip)).toBeInTheDocument();
+  });
+
+  it('T-6 집었지만 출고 전인 LOT 은 「집음」(추천 외면 「추천 LOT 외」와 함께) — 「추천」이 아니다', async () => {
+    setup({ route: '/production/material-issue-status?id=24' });
+    const detail = await panel();
+
+    await detail.findByRole('table', { name: t.detail.lines.label });
+    expect(lotRow(detail, 'SYN-ML-A').getByText(t.detail.wholeLot.pickedChip)).toBeInTheDocument();
+    expect(
+      lotRow(detail, 'SYN-ML-A').queryByText(t.detail.wholeLot.recommended),
+    ).not.toBeInTheDocument();
+    expect(lotRow(detail, 'SYN-ML-C').getByText(t.detail.wholeLot.pickedChip)).toBeInTheDocument();
+    expect(lotRow(detail, 'SYN-ML-C').getByText(t.detail.wholeLot.outside)).toBeInTheDocument();
+  });
+
+  it('T-7 피킹이 시작된 통째 요청 — 수량을 고칠 수 없다는 안내, 저장 거절도 그 문구', async () => {
+    const { user } = setup({
+      route: '/production/material-issue-status?id=24',
+      respondPut: () =>
+        jsonResponse(
+          {
+            conflictCause: 'user',
+            code: 'STATE_LOCKED',
+            message: '집은 양이 있는 통째 요청은 수량을 고칠 수 없습니다',
+          },
+          { status: 409 },
+        ),
+    });
+    const detail = await panel();
+
+    expect(await detail.findByText(t.detail.wholeLot.locked)).toBeInTheDocument();
+    expect(detail.queryByText(t.detail.locked)).not.toBeInTheDocument();
+    const field = detail.getByRole('textbox', { name: t.detail.lines.qtyLabel('SYN-RM-1020') });
+    await user.clear(field);
+    await user.type(field, '160');
+    await user.click(detail.getByRole('button', { name: t.detail.save }));
+
+    expect(await detail.findByText(t.detail.wholeLot.saveLocked)).toBeInTheDocument();
+  });
+
+  it('T-7 출고가 0 인 통째 요청은 피킹이 시작돼도 「요청 취소」로 :cancel 을 보낸다', async () => {
+    const { user, writes } = setup({ route: '/production/material-issue-status?id=24' });
+    const detail = await panel();
+
+    await user.click(await detail.findByRole('button', { name: t.detail.cancel }));
+    const dialog = within(
+      await screen.findByRole('dialog', { name: t.cancelDialog.title('SYN-MIR-24') }),
+    );
+    await user.type(dialog.getByRole('textbox', { name: t.cancelDialog.reason }), '자재 변경');
+    await user.click(dialog.getByRole('button', { name: t.cancelDialog.submit }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.url.pathname).toBe('/logistics/material-issue-requests/24:cancel');
+  });
+
+  it('T-7 지금 규칙의 진행 중 요청은 지금처럼 취소 단추가 없다(회귀)', async () => {
+    setup({ route: '/production/material-issue-status?id=2' });
+    const detail = await panel();
+
+    expect(await detail.findByText(t.detail.locked)).toBeInTheDocument();
+    expect(detail.queryByRole('button', { name: t.detail.cancel })).not.toBeInTheDocument();
   });
 
   it('wholeLot 이 아닌 요청은 지금 표 그대로 — 출고 · 미출고 열, LOT 행 · 칩 · 완료 기록 없음', async () => {
