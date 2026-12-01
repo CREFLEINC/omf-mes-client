@@ -6,9 +6,8 @@ import { useApiClient } from '../../../patterns/api-context';
 import { runRequest, toApiError } from '../../../patterns/request';
 import { apiErrorText } from '../release-runner';
 
-export function OrderPlanUnconfirm({ orderId, blockedReason, onDone }: {
+export function OrderPlanUnconfirm({ orderId, onDone }: {
   orderId: number;
-  blockedReason?: string;
   onDone: () => Promise<void>;
 }) {
   const { client } = useApiClient();
@@ -30,7 +29,7 @@ export function OrderPlanUnconfirm({ orderId, blockedReason, onDone }: {
   };
   return (
     <>
-      <Button variant="outlined" disabled={Boolean(blockedReason)} onClick={() => {
+      <Button variant="outlined" onClick={() => {
         setReason('');
         setKey(crypto.randomUUID());
         cancel.reset();
@@ -38,7 +37,6 @@ export function OrderPlanUnconfirm({ orderId, blockedReason, onDone }: {
       }}>
         확정 취소
       </Button>
-      {blockedReason && <span>{blockedReason}</span>}
       {open && (
         <Dialog open title="생산계획 확정 취소" onClose={close} footer={
           <>

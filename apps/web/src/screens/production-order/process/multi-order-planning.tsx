@@ -1,3 +1,4 @@
+import { displayErpOrderNo } from '../types';
 import {
   isPastPlanningDate,
   pastPlanningDateMessage,
@@ -115,19 +116,19 @@ const ErpWorkOrderList = ({
   const columns: Column<Controller>[] = [
     {
       key: 'number',
-      header: 'ERP W/O',
+      header: 'ERP W/O 번호',
       width: '168px',
-      render: (entry) => entry.order.productionOrderNo,
+      render: (entry) => displayErpOrderNo(entry.order),
     },
     ...(entries.some(
-      (entry) => entry.order.erpOrderNo && entry.order.erpOrderNo !== entry.order.productionOrderNo,
+      (entry) => !entry.order.isMesInternal && entry.order.erpOrderNo && entry.order.erpOrderNo !== entry.order.productionOrderNo,
     )
       ? [
           {
             key: 'erpNo',
             header: 'ERP 원번호',
             width: '168px',
-            render: (entry: Controller) => entry.order.erpOrderNo || '—',
+            render: (entry: Controller) => (!entry.order.isMesInternal && entry.order.erpOrderNo) || '—',
           },
         ]
       : []),
@@ -196,7 +197,7 @@ const ErpWorkOrderList = ({
         pick={{
           columnKey: 'number',
           currentId: selected,
-          label: (entry) => `${entry.order.productionOrderNo} 선택`,
+          label: (entry) => `${displayErpOrderNo(entry.order)} 선택`,
           canPick: () => !disabled,
           onPick: (entry) => {
             if (!disabled) onSelect(entry.order.productionOrderNo);
@@ -258,7 +259,7 @@ const OrderSession = ({
     return (
       <AlertBanner
         variant="error"
-        title={`${number} 조회 실패`}
+        title="오더 조회 실패"
         action={<Button onClick={() => void order.refetch()}>다시 조회</Button>}
       />
     );
@@ -306,7 +307,7 @@ const ReadyOrderSession = ({
     routing ??
     first?.draft.routingId ??
     String(automaticRoutingId(routings.data?.items ?? []) ?? '');
-  const itemLabel = item ? `${item.itemName} (${item.itemCode})` : order.productionOrderNo;
+  const itemLabel = item ? `${item.itemName} (${item.itemCode})` : displayErpOrderNo(order);
   const locked = editor.rows.some((row) => row.confirmed);
   const rows = editor.rows;
   const unreleased = useUnreleasedWorkOrders(order.productionOrderId);
@@ -428,7 +429,7 @@ const ReadyOrderSession = ({
     publish,
   ]);
   if (boms.isError || routings.isError || lines.isError)
-    return <AlertBanner variant="error" title={`${order.productionOrderNo} 기준 정보 조회 실패`} />;
+    return <AlertBanner variant="error" title={`${displayErpOrderNo(order)} 기준 정보 조회 실패`} />;
   return null;
 };
 
@@ -560,7 +561,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
           entry.editor.setErrors(row.key, errors);
           return Object.keys(errors).length
             ? [
-                `${entry.order.productionOrderNo} / ${row.planNo ?? `${row.draft.planDate} / ${row.draft.plannedQty}`}: 날짜, 라인, 수량, 개정을 확인하세요.`,
+                `${displayErpOrderNo(entry.order)} / ${row.planNo ?? `${row.draft.planDate} / ${row.draft.plannedQty}`}: 날짜, 라인, 수량, 개정을 확인하세요.`,
               ]
             : [];
         }),
@@ -589,11 +590,11 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
         if (result.failures.some((failure) => failure.error?.kind === 'conflict'))
           setHasConflict(true);
         output.push(
-          `${entry.order.productionOrderNo}: 저장 ${result.saved.length}건${doConfirm ? ` / 확정 ${result.confirmed}건` : ''}`,
+          `${displayErpOrderNo(entry.order)}: 저장 ${result.saved.length}건${doConfirm ? ` / 확정 ${result.confirmed}건` : ''}`,
         );
         result.failures.forEach((failure) =>
           output.push(
-            `${entry.order.productionOrderNo} / ${failure.key}: ${failure.message ?? '입력값 확인 필요'}`,
+            `${displayErpOrderNo(entry.order)} / ${failure.key}: ${failure.message ?? '입력값 확인 필요'}`,
           ),
         );
       }
@@ -623,7 +624,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
       const error = await deletePlan(client, row.productionPlanId, row.versionNo);
       setBusy(false);
       if (error) {
-        setResults([`${owner.order.productionOrderNo}: ${apiErrorText(error)}`]);
+        setResults([`${displayErpOrderNo(owner.order)}: ${apiErrorText(error)}`]);
         return;
       }
     }
@@ -815,7 +816,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                 orders={entries.map((entry) => ({
                   id: entry.order.productionOrderNo,
                   plantId: entry.order.plantId,
-                  label: `${entry.order.productionOrderNo} / ${entry.item}`,
+                  label: `${displayErpOrderNo(entry.order)} / ${entry.item}`,
                   unit: entry.unit,
                   decimalScale: entry.decimalScale,
                   bottleneckCycleTimeSec: entry.bottleneckCycleTimeSec,
@@ -823,7 +824,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                     Boolean(entry.routingId) && entry.bottleneckCycleTimeSec === undefined,
                   pending: toSchedule(entry),
                   availableQty: getRemaining(entry),
-                  orderNo: entry.order.productionOrderNo,
+                  orderNo: displayErpOrderNo(entry.order),
                   itemCode: entry.itemCode,
                   itemName: entry.itemName,
                   lines: entry.lines,
@@ -874,7 +875,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                 <tbody>
                   {entries.map((entry) => (
                     <tr key={entry.order.productionOrderNo}>
-                      <td>{entry.order.productionOrderNo}</td>
+                      <td>{displayErpOrderNo(entry.order)}</td>
                       <td>{entry.itemCode}</td>
                       <td>{entry.itemName}</td>
                       <td>
@@ -892,7 +893,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                       <td>
                         <input
                           className="erp-wo-batch-qty"
-                          aria-label={`${entry.order.productionOrderNo} 이번 계획 수량`}
+                          aria-label={`${displayErpOrderNo(entry.order)} 이번 계획 수량`}
                           type="number"
                           min="0"
                           max={entry.order.orderQty - confirmedOf(entry)}
@@ -922,7 +923,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               .filter((entry) => quantitiesOf(entry).excess > 0)
               .map(
                 (entry) =>
-                  `${entry.order.productionOrderNo}: 초과 수량 ${formatQty(quantitiesOf(entry).excess)} ${entry.unit}`,
+                  `${displayErpOrderNo(entry.order)}: 초과 수량 ${formatQty(quantitiesOf(entry).excess)} ${entry.unit}`,
               )
               .join(', ')}
           </AlertBanner>
@@ -957,7 +958,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               rowIdentityOf={(row) => {
                 const entry = ownerOf(row.key);
                 return {
-                  orderNo: entry?.order.productionOrderNo ?? '—',
+                  orderNo: entry ? displayErpOrderNo(entry.order) : '—',
                   itemCode: entry?.itemCode ?? '—',
                   itemName: entry?.itemName ?? '—',
                 };
@@ -969,7 +970,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               pastConfirmedPlanIds={entries.flatMap((entry) => entry.pastConfirmedPlanIds)}
               planGroups={entries.map((entry) => ({
                 id: entry.order.productionOrderNo,
-                orderNo: entry.order.productionOrderNo,
+                orderNo: displayErpOrderNo(entry.order),
                 itemCode: entry.itemCode,
                 itemName: entry.itemName,
                 rowKeys: entry.editor.rows.map(
@@ -1020,7 +1021,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   >
                     <div>
                       <dt>ERP W/O</dt>
-                      <dd>{entry.order.productionOrderNo}</dd>
+                      <dd>{displayErpOrderNo(entry.order)}</dd>
                     </div>
                     <div>
                       <dt>품목 코드</dt>
@@ -1051,7 +1052,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               }}
               orderNameOf={(row) => {
                 const entry = ownerOf(row.key);
-                return `${entry?.order.productionOrderNo ?? ''} / ${entry?.item ?? ''}`;
+                return `${entry ? displayErpOrderNo(entry.order) : ''} / ${entry?.item ?? ''}`;
               }}
               statusNameOf={codeNames.productionPlanStatus}
               disabled={busy}
@@ -1250,7 +1251,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
           targets={entries.map((entry) => ({
             id: entry.order.productionOrderNo,
             plantId: entry.order.plantId,
-            label: `${entry.order.productionOrderNo} / ${entry.item}`,
+            label: `${displayErpOrderNo(entry.order)} / ${entry.item}`,
             remaining: getRemaining(entry),
             unit: entry.unit,
             decimalScale: entry.decimalScale,
@@ -1270,7 +1271,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
       {confirm && (
         <PlanConfirmDialog
           groups={entries.map((entry) => ({
-            orderNo: entry.order.productionOrderNo,
+            id: entry.order.productionOrderId,
+            orderNo: displayErpOrderNo(entry.order),
             plans: entry.editor.rows
               .filter((row) => !row.confirmed)
               .map((row) => ({

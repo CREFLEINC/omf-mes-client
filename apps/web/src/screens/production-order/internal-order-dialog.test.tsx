@@ -10,7 +10,7 @@ const mount = (plantIds: number[] = []) => {
   renderWithProviders(
     <CreateInternalOrderDialog
       plants={plantIds.map((id) => ({ value: String(id), label: `검증 공장 ${id}` }))}
-      plantUnavailableMessage="담당 공장이 한 곳이어야 합니다."
+      plantUnavailableMessage="담당 공장이 지정되지 않았습니다."
       onClose={vi.fn()}
       onCreated={vi.fn()}
     />,
@@ -29,12 +29,15 @@ const mount = (plantIds: number[] = []) => {
 
 it('담당 공장을 확정할 수 없으면 품목 선택 대신 사유를 보여준다', () => {
   mount();
-  expect(screen.getByText('담당 공장이 한 곳이어야 합니다.')).toBeVisible();
+  expect(screen.getByText('담당 공장이 지정되지 않았습니다.')).toBeVisible();
   expect(screen.queryByRole('button', { name: '품목 선택' })).toBeNull();
 });
 
 it('품목 선택 버튼을 누르면 담당 공장에 한해 생산 품목을 조회한다', async () => {
   const requestedPlant = mount([31]);
+  expect(screen.queryByText('담당 공장')).toBeNull();
+  expect(screen.queryByText('검증 공장 31')).toBeNull();
+  expect(screen.queryByRole('combobox', { name: '담당 공장' })).toBeNull();
   await userEvent.setup().click(screen.getByRole('button', { name: '품목 선택' }));
   expect(await screen.findByRole('dialog', { name: '품목 검색' })).toBeVisible();
   expect(requestedPlant).toHaveBeenCalledWith('31');

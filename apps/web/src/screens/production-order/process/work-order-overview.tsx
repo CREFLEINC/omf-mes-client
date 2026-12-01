@@ -1,3 +1,4 @@
+import { displayErpOrderNo } from '../types';
 import type { ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
 import type { ProductionOrderFact } from '../types';
@@ -37,8 +38,8 @@ export const WorkOrderOverview = ({
       >
         <dl>
           <div className="is-order">
-            <dt>{order.isMesInternal ? '생산 오더 번호' : tp.orderNumber}</dt>
-            <dd>{numberControl ?? order.productionOrderNo}</dd>
+            <dt>{tp.orderNumber}</dt>
+            <dd>{numberControl ?? displayErpOrderNo(order)}</dd>
           </div>
           {identityOnly && order.dueDate && (
             <div>
@@ -50,10 +51,9 @@ export const WorkOrderOverview = ({
               </dd>
             </div>
           )}
-          {(order.isMesInternal ||
-            (order.erpOrderNo && order.erpOrderNo !== order.productionOrderNo)) && (
-            <div>
-              <dt>{order.isMesInternal ? 'ERP W/O' : tp.summary.erpNo}</dt>
+          {!order.isMesInternal && order.erpOrderNo && order.erpOrderNo !== order.productionOrderNo && (
+            <div className="is-erp-order">
+              <dt>{tp.summary.erpNo}</dt>
               <dd>{order.erpOrderNo ?? '미연결'}</dd>
             </div>
           )}

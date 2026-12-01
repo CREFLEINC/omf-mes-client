@@ -7,6 +7,9 @@ import { useApiClient } from '../../patterns/api-context';
 import { Select } from '../../patterns/select';
 import { ItemPickerDialog } from '../../patterns/item-picker';
 import { runRequest, toApiError } from '../../patterns/request';
+import { toProductionOrderFact } from './queries';
+import { receiptWarehouseLabel } from './process/work-order-overview';
+import type { ProductionOrderFact } from './types';
 import { useUomReferenceLookup } from './reference-lookups';
 
 function OrderError({ error }: { error: unknown }) {
@@ -17,7 +20,9 @@ function OrderError({ error }: { error: unknown }) {
       ? failure.errors.map((entry) => entry.message).join(' ')
       : '';
   return (
-    <p role="alert">{message || '요청을 처리하지 못했습니다. 내용을 확인하고 다시 시도하세요.'}</p>
+    <AlertBanner variant="error">
+      {message || '요청을 처리하지 못했습니다. 내용을 확인하고 다시 시도하세요.'}
+    </AlertBanner>
   );
 }
 
@@ -134,9 +139,9 @@ export function CreateInternalOrderDialog({
         }}
       >
         <div className="erp-wo-plan-add-form">
-          <div className="field-cell">
-            <span className="field-label">담당 공장</span>
-              {plants.length === 1 ? <strong>{plant?.label}</strong> : (
+          {plants.length > 1 && (
+            <div className="field-cell">
+              <span className="field-label">담당 공장</span>
               <Select aria-label="담당 공장" value={chosenPlant} options={[{ value: '', label: '공장 선택' }, ...plants]}
                 disabled={create.isPending} onChange={(value) => {
                   setChosenPlant(value);
@@ -145,8 +150,8 @@ export function CreateInternalOrderDialog({
                   setRequestKey(crypto.randomUUID());
                   create.reset();
                 }} />
-            )}
-          </div>
+            </div>
+          )}
           <div className="field-cell">
             <span className="field-label" id="mes-production-item-label">생산 품목 *</span>
             <Button
@@ -219,21 +224,25 @@ const receiptStatusLabel = {
   NO_RESULTS: '송신할 수량 없음',
 };
 
+function dateLabel(date?: string | null) {
+  return date ? <time className="nowrap-cell" dateTime={date}>{date}</time> : '미지정';
+}
+
+const ERP_CANDIDATES_PER_PAGE = 5;
+
 export function InternalOrderLinkDialog({
   id,
   uomId,
-  orderNo,
-  itemLabel,
+  item,
   plannedQty,
   current,
   onClose,
 }: {
   id: number;
   uomId: number;
-  orderNo: string;
-  itemLabel: string;
+  item?: { itemCode: string; itemName: string };
   plannedQty: number;
-  current: { orderQty: number; versionNo?: number; plannedStartDate?: string | null; erpStorageLocationCode?: string | null };
+  current: ProductionOrderFact;
   onClose: () => void;
 }) {
   const { client } = useApiClient();
@@ -256,7 +265,7 @@ export function InternalOrderLinkDialog({
       ),
   });
   const candidates = useQuery({
-    queryKey: ['mes-erp-link-candidates', id, term, page],
+    queryKey: ['mes-erp-link-candidates', id, term, page, ERP_CANDIDATES_PER_PAGE],
     enabled: review.isSuccess && !review.data?.erpOrderNo,
     queryFn: () =>
       runRequest(() =>
@@ -266,7 +275,7 @@ export function InternalOrderLinkDialog({
               linkTargetFor: id,
               ...(term.trim() ? { q: term.trim() } : {}),
               page,
-              size: 20,
+              size: ERP_CANDIDATES_PER_PAGE,
             },
           },
         }),
@@ -316,7 +325,7 @@ export function InternalOrderLinkDialog({
       footer={
         <>
           <Button variant="outlined" disabled={busy} onClick={onClose}>
-            {review.data?.erpOrderNo ? '닫기' : '취소'}
+            닫기
           </Button>
           {!review.data?.erpOrderNo && (
             <Button disabled={!target || busy} onClick={() => connect.mutate()}>
@@ -326,147 +335,164 @@ export function InternalOrderLinkDialog({
         </>
       }
     >
-      <dl className="mes-link-summary">
-        <div>
-          <dt>생산 오더 번호</dt>
-          <dd>{orderNo}</dd>
-        </div>
-        <div>
-          <dt>품목</dt>
-          <dd>{itemLabel}</dd>
-        </div>
+      <dl className="mes-link-overview">
+        <div className="mes-link-status"><dt>ERP W/O 번호</dt><dd>{(review.data ? review.data.erpOrderNo : current.erpOrderNo) ?? '미연결'}</dd></div>
+        <div><dt>품목 코드</dt><dd>{item?.itemCode ?? '—'}</dd></div>
+        <div><dt>품목명</dt><dd>{item?.itemName ?? '—'}</dd></div>
+        <div><dt>오더 수량</dt><dd>{format(current.orderQty)}</dd></div>
+        <div><dt>계획 시작일</dt><dd>{current.plannedStartDate ?? '미지정'}</dd></div>
       </dl>
-      {review.isPending && <p>연결 상태를 확인하는 중입니다.</p>}
-      {review.data &&
-        (review.data.erpOrderNo ? (
-          <p role="status">연결된 ERP W/O {review.data.erpOrderNo}</p>
-        ) : (
-          <div className="erp-wo-plan-add-form">
-            <div className="field-cell">
-              <label htmlFor="mes-erp-search" className="field-label">
-                ERP W/O 번호 검색
-              </label>
-              <TextField
-                id="mes-erp-search"
-                fullWidth
-                placeholder="ERP W/O 번호 입력"
-                value={term}
-                disabled={busy}
-                onChange={(event) => {
-                  setTerm(event.target.value);
-                  setPage(1);
-                  setErpOrderNo('');
-                }}
-              />
-            </div>
-            <div className="mes-link-table">
-              <table aria-label="연결 가능한 ERP W/O">
-                <thead>
-                  <tr>
-                    <th aria-label="선택" />
-                    <th>ERP W/O 번호</th>
-                    <th>ERP W/O 수량</th>
-                    <th>편성 수량</th>
-                    <th>연결 후 미계획 수량</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {eligible.map((row) => (
-                    <tr
-                      key={row.productionOrderId}
-                      onClick={() => !busy && setErpOrderNo(row.productionOrderNo)}
-                    >
-                      <td>
+      {review.isPending && <p className="mes-link-note" role="status">연결 상태를 확인하는 중입니다.</p>}
+      {review.data && !review.data.erpOrderNo && (
+        <div className="erp-wo-plan-add-form">
+          <div className="field-cell">
+            <label htmlFor="mes-erp-search" className="field-label">
+              ERP W/O 번호 검색
+            </label>
+            <TextField
+              id="mes-erp-search"
+              fullWidth
+              placeholder="번호 입력"
+              value={term}
+              disabled={busy}
+              onChange={(event) => {
+                setTerm(event.target.value);
+                setPage(1);
+                setErpOrderNo('');
+              }}
+            />
+          </div>
+          <div className="erp-wo-dense-table-scroll">
+            <table className="erp-wo-dense-table" aria-label="연결 가능한 ERP W/O">
+              <thead>
+                <tr>
+                  <th scope="col">ERP W/O 번호</th>
+                  <th className="numeric">오더 수량</th>
+                  <th className="numeric">연결 후 미계획 수량</th>
+                </tr>
+              </thead>
+              <tbody>
+                {eligible.map((row) => (
+                  <tr
+                    key={row.productionOrderId}
+                    onClick={() => !busy && setErpOrderNo(row.productionOrderNo)}
+                  >
+                    <td>
+                      <label className="mes-link-candidate">
                         <input
                           type="radio"
                           name="mes-erp-order"
-                          aria-label={row.productionOrderNo}
                           disabled={busy}
                           checked={erpOrderNo === row.productionOrderNo}
                           onChange={() => setErpOrderNo(row.productionOrderNo)}
                         />
-                      </td>
-                      <td>{row.productionOrderNo}</td>
-                      <td>{format(row.orderQty)}</td>
-                      <td>{format(plannedQty)}</td>
-                      <td>{format(row.orderQty - plannedQty)}</td>
-                    </tr>
-                  ))}
+                        {row.productionOrderNo}
+                      </label>
+                    </td>
+                    <td className="numeric">{format(row.orderQty)}</td>
+                    <td className="numeric">{format(row.orderQty - plannedQty)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {candidates.isPending && <p className="mes-link-note" role="status">연결 가능한 ERP W/O를 조회하는 중입니다.</p>}
+          {candidates.isSuccess && eligible.length === 0 && (
+            <p className="mes-link-note" role="status">
+              {term.trim() ? '검색 조건에 맞는 ERP W/O가 없습니다.' : '연결 가능한 ERP W/O가 없습니다.'}
+            </p>
+          )}
+          {(page > 1 || (candidates.data?.page.total ?? 0) > ERP_CANDIDATES_PER_PAGE) && (
+            <div className="mes-order-fields">
+              <Button
+                variant="outlined"
+                disabled={page === 1 || busy}
+                onClick={() => {
+                  setPage(page - 1);
+                  setErpOrderNo('');
+                }}
+              >
+                이전
+              </Button>
+              <Button
+                variant="outlined"
+                disabled={page * ERP_CANDIDATES_PER_PAGE >= (candidates.data?.page.total ?? 0) || busy}
+                onClick={() => {
+                  setPage(page + 1);
+                  setErpOrderNo('');
+                }}
+              >
+                다음
+              </Button>
+            </div>
+          )}
+          <section className="mes-link-comparison" aria-labelledby="mes-link-comparison-title">
+            <h3 id="mes-link-comparison-title">연결 전후 비교</h3>
+            <div className="erp-wo-dense-table-scroll">
+              <table className="erp-wo-dense-table" aria-labelledby="mes-link-comparison-title">
+                <thead><tr><th>항목</th><th>현재</th><th>연결 후</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">오더 수량</th><td>{format(current.orderQty)}</td><td>{target ? format(target.orderQty) : '—'}</td></tr>
+                  <tr>
+                    <th scope="row">계획 시작일</th>
+                    <td>{dateLabel(current.plannedStartDate)}</td>
+                    <td>{target ? dateLabel(target.plannedStartDate) : '—'}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">생산품 입고 창고</th>
+                    <td>{receiptWarehouseLabel(current)}</td>
+                    <td>{target ? receiptWarehouseLabel(toProductionOrderFact(target)) : '—'}</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
-            {target && (
-              <div className="mes-link-table">
-                <table aria-label="연결 전 오더 비교">
-                  <thead><tr><th>항목</th><th>현재 MES</th><th>연결 후 ERP 기준</th></tr></thead>
-                  <tbody>
-                    <tr><td>오더 수량</td><td>{format(current.orderQty)}</td><td>{format(target.orderQty)}</td></tr>
-                    <tr><td>계획 시작일</td><td>{current.plannedStartDate || '미지정'}</td><td>{target.plannedStartDate || '미지정'}</td></tr>
-                    <tr><td>생산품 입고 창고</td><td>{current.erpStorageLocationCode || '미지정'}</td><td>{target.erpStorageLocationCode || '미지정'}</td></tr>
-                  </tbody>
-                </table>
-                <p>기존 생산계획과 작업지시의 날짜·입고 위치는 유지됩니다.</p>
-              </div>
-            )}
-            {candidates.isPending && <p>연결 대상 조회 중</p>}
-            {candidates.isSuccess && eligible.length === 0 && (
-              <p>이 페이지에 연결 가능한 ERP W/O가 없습니다.</p>
-            )}
-            {(page > 1 || (candidates.data?.page.total ?? 0) > 20) && (
-              <div className="mes-order-fields">
-                <Button
-                  variant="outlined"
-                  disabled={page === 1 || busy}
-                  onClick={() => {
-                    setPage(page - 1);
-                    setErpOrderNo('');
-                  }}
-                >
-                  이전
-                </Button>
-                <Button
-                  variant="outlined"
-                  disabled={page * 20 >= (candidates.data?.page.total ?? 0) || busy}
-                  onClick={() => {
-                    setPage(page + 1);
-                    setErpOrderNo('');
-                  }}
-                >
-                  다음
-                </Button>
-              </div>
-            )}
-          </div>
-        ))}
-      {review.data?.erpOrderNo && (
+            <AlertBanner variant="info">
+              연결 후에도 기존 생산계획과 작업지시의 날짜 및 입고 위치는 유지됩니다.
+            </AlertBanner>
+          </section>
+        </div>
+      )}
+      {review.data?.erpOrderNo && review.data.receipts.length > 0 && (
         <section aria-label="연결 전 마감 실적">
           <h3>연결 전 마감 실적</h3>
-          {review.data.receipts.length === 0 && <p>송신할 실적이 없습니다.</p>}
-          {review.data.receipts.map((receipt) => (
-            <div key={receipt.workOrderId}>
-              <label>
-                {receipt.status === 'AWAITING_APPROVAL' && (
-                  <input
-                    type="checkbox"
-                    disabled={
-                      busy || (!selected.includes(receipt.workOrderId) && selected.length >= 100)
-                    }
-                    checked={selected.includes(receipt.workOrderId)}
-                    onChange={(event) =>
-                      setSelected((ids) =>
-                        event.target.checked
-                          ? [...ids, receipt.workOrderId]
-                          : ids.filter((id) => id !== receipt.workOrderId),
-                      )
-                    }
-                  />
-                )}
-                {receipt.workOrderNo} ({new Date(receipt.closedAt).toLocaleString('ko-KR')})
-              </label>{' '}
-              <strong>{receiptStatusLabel[receipt.status]}</strong>
-              {receipt.error && <p className="field-note">{receipt.error}</p>}
-            </div>
-          ))}
+          <div className="erp-wo-dense-table-scroll">
+            <table className="erp-wo-dense-table" aria-label="연결 전 마감 실적">
+              <thead>
+                <tr><th aria-label="선택" /><th>작업지시 번호</th><th>마감 일시</th><th>송신 상태</th></tr>
+              </thead>
+              <tbody>
+                {review.data.receipts.map((receipt) => (
+                  <tr key={receipt.workOrderId}>
+                    <td>
+                      {receipt.status === 'AWAITING_APPROVAL' && (
+                        <input
+                          type="checkbox"
+                          aria-label={receipt.workOrderNo}
+                          disabled={
+                            busy || (!selected.includes(receipt.workOrderId) && selected.length >= 100)
+                          }
+                          checked={selected.includes(receipt.workOrderId)}
+                          onChange={(event) =>
+                            setSelected((ids) =>
+                              event.target.checked
+                                ? [...ids, receipt.workOrderId]
+                                : ids.filter((id) => id !== receipt.workOrderId),
+                            )
+                          }
+                        />
+                      )}
+                    </td>
+                    <td>{receipt.workOrderNo}</td>
+                    <td><time className="nowrap-cell" dateTime={receipt.closedAt}>{new Date(receipt.closedAt).toLocaleString('ko-KR')}</time></td>
+                    <td>
+                      {receiptStatusLabel[receipt.status]}
+                      {receipt.error && <p className="mes-link-note">{receipt.error}</p>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {review.data.receipts.some((receipt) => receipt.status === 'AWAITING_APPROVAL') && (
             <Button disabled={busy || selected.length === 0} onClick={() => send.mutate()}>
               선택 실적 송신 요청
@@ -475,7 +501,9 @@ export function InternalOrderLinkDialog({
           {review.data.receipts.some((receipt) => receipt.status === 'FAILED') && (
             <Link to="/master-data/integration-sync">ERP 연동 관리에서 재처리</Link>
           )}
-          {send.isSuccess && <p role="status">선택한 실적을 ERP 송신 대기에 넣었습니다.</p>}
+          {send.isSuccess && (
+            <AlertBanner variant="success">선택한 실적을 ERP 송신 대기에 넣었습니다.</AlertBanner>
+          )}
         </section>
       )}
       <OrderError error={review.error ?? candidates.error ?? connect.error ?? send.error} />

@@ -41,6 +41,7 @@ interface WorkOrder {
   workOrderId: number;
   productionLineId?: number;
   located: boolean;
+  cancelled?: boolean;
   /** 배정된 설비와 계획 시간. 하나라도 주면 공정이 설비를 필수로 요구한다. */
   equipment?: { id: number; start: string; end: string };
 }
@@ -64,7 +65,9 @@ interface World {
   itemGroupCode?: string | null;
   /** 주문의 ERP 원번호. 주지 않으면 제목 번호와 다른 `ERP-701`이다. */
   erpOrderNo?: string | null;
+  receipts?: { workOrderId: number; workOrderNo: string; closedAt: string; status: string }[];
   isMesInternal?: boolean;
+  canUnconfirmPlans?: boolean;
   /** Routing 21이 작성중(쓸 수 없는) 개정이라 usableOnly 목록에 없다 */
   routingDraft?: boolean;
   /** 이 경로를 403으로 거절한다 */
@@ -108,6 +111,7 @@ const orderBody = (state: World) => ({
   productionOrderId: 701,
   productionOrderNo: ORDER_NO,
   isMesInternal: state.isMesInternal,
+  canUnconfirmPlans: state.canUnconfirmPlans,
   erpOrderNo: state.erpOrderNo === undefined ? 'ERP-701' : state.erpOrderNo,
   plantId: 1,
   itemId: 7101,
@@ -145,7 +149,7 @@ const workOrderBody = (workOrder: WorkOrder, state: World) => ({
   uomId: 8101,
   workOrderTypeCode: 'NORMAL',
   priorityNo: 100,
-  statusCode: state.released.includes(workOrder.workOrderId) ? 'RELEASED' : 'PLANNED',
+  statusCode: workOrder.cancelled ? 'CANCELLED' : state.released.includes(workOrder.workOrderId) ? 'RELEASED' : 'PLANNED',
   ...(workOrder.productionLineId === undefined
     ? {}
     : { productionLineId: workOrder.productionLineId }),
@@ -187,7 +191,19 @@ const serve = (state: World) => {
         { status: 403 },
       );
     }
+    if (at === '/planning/production-orders/701/erp-link' && method === 'GET') {
+      return jsonResponse({ erpOrderNo: state.erpOrderNo ?? null, receipts: state.receipts ?? [] });
+    }
     if (at === '/planning/production-orders') {
+      if (url.searchParams.has('linkTargetFor')) {
+        return jsonResponse(page([{
+          ...orderBody(state),
+          productionOrderId: 702,
+          productionOrderNo: 'ERP-702',
+          erpOrderNo: 'ERP-702',
+          orderQty: 500,
+        }]));
+      }
       const q = url.searchParams.get('q');
       return jsonResponse(page(q === null || ORDER_NO.includes(q) ? [orderBody(state)] : []));
     }
@@ -500,6 +516,86 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(state.plans[0]?.bomId).toBe(11);
   });
 
+  it.each([
+    { confirmed: true, allowed: true, visible: true },
+    { confirmed: true, allowed: false, visible: false },
+    { confirmed: false, allowed: true, visible: false },
+  ])('오더 상단의 확정 취소와 더보기 ($confirmed, $allowed)', async ({ confirmed, allowed, visible }) => {
+    const user = userEvent.setup();
+    renderAt(`${WORKLIST}/${ORDER_NO}`, world({
+      isMesInternal: true,
+      erpOrderNo: null,
+      canUnconfirmPlans: allowed,
+      plans: [confirmed ? CONFIRMED_PLAN : DRAFT_PLAN],
+    }));
+    const more = await screen.findByRole('button', { name: '더보기' });
+    const actions = within(more.closest('.process-page-head-actions') as HTMLElement);
+    if (visible) {
+      await user.click(await actions.findByRole('button', { name: '확정 취소' }));
+      const dialog = await screen.findByRole('dialog', { name: '생산계획 확정 취소' });
+      await user.click(within(dialog).getByText('닫기', { exact: true }));
+    } else {
+      expect(actions.queryByRole('button', { name: '확정 취소' })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole('button', { name: /^ERP W\/O 연결$/ })).not.toBeInTheDocument();
+    await user.click(more);
+    expect(actions.getByRole('button', { name: /^ERP W\/O 연결$/ })).toBeVisible();
+  });
+
+  it.each([[null, '미연결'], ['ERP-701', 'ERP-701']] as const)(
+    '직접 등록한 계획은 내부 번호를 숨기고 ERP 연결 상태 %s를 표시한다',
+    async (erpOrderNo, expected) => {
+      renderAt(`${WORKLIST}/${ORDER_NO}`, world({ isMesInternal: true, erpOrderNo }));
+      const overview = within(await screen.findByRole('region', { name: '생산 오더 정보' }));
+      expect(overview.getByText(expected)).toBeVisible();
+      expect(overview.queryByText(ORDER_NO)).toBeNull();
+    },
+  );
+
+  it.each([false, true])('연결 전 마감 실적이 있을 때만 실적 표와 선택 송신을 표시한다 (%s)', async (hasReceipt) => {
+    const user = userEvent.setup();
+    const receipts = hasReceipt
+      ? [{ workOrderId: 501, workOrderNo: 'WO-501', closedAt: '2026-11-30T03:00:00Z', status: 'AWAITING_APPROVAL' }]
+      : [];
+    renderAt(`${WORKLIST}/${ORDER_NO}`, world({ isMesInternal: true, erpOrderNo: 'ERP-701', receipts }));
+    await user.click(await screen.findByRole('button', { name: '더보기' }));
+    await user.click(screen.getByRole('button', { name: 'ERP W/O 연결 정보' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'ERP W/O 연결 정보' }));
+    if (hasReceipt) {
+      expect(dialog.getByRole('table', { name: '연결 전 마감 실적' })).toBeVisible();
+      await user.click(dialog.getByRole('checkbox', { name: 'WO-501' }));
+      expect(dialog.getByRole('button', { name: '선택 실적 송신 요청' })).toBeEnabled();
+    } else {
+      expect(dialog.queryByText('연결 전 마감 실적')).toBeNull();
+      expect(dialog.queryByText('송신할 실적이 없습니다.')).toBeNull();
+      expect(dialog.queryByRole('button', { name: '선택 실적 송신 요청' })).toBeNull();
+    }
+  });
+
+  it('후보 목록 아래 비교표를 유지하고 선택한 ERP W/O의 값만 채운다', async () => {
+    const user = userEvent.setup();
+    renderAt(`${WORKLIST}/${ORDER_NO}`, world({ isMesInternal: true, erpOrderNo: null }));
+    await user.click(await screen.findByRole('button', { name: '더보기' }));
+    await user.click(screen.getByRole('button', { name: /^ERP W\/O 연결$/ }));
+    const dialog = within(await screen.findByRole('dialog', { name: /^ERP W\/O 연결$/ }));
+    expect(dialog.queryByText(ORDER_NO)).toBeNull();
+    expect(dialog.getByText('미연결')).toBeVisible();
+    const candidates = await dialog.findByRole('table', { name: '연결 가능한 ERP W/O' });
+    const comparison = dialog.getByRole('table', { name: '연결 전후 비교' });
+    expect(within(comparison).getAllByText('—')).toHaveLength(3);
+    expect(dialog.getByRole('button', { name: '연결' })).toBeDisabled();
+    await user.click(within(candidates).getByRole('radio', { name: 'ERP-702' }));
+    expect(dialog.getAllByRole('table')).toEqual([
+      candidates,
+      dialog.getByRole('table', { name: '연결 전후 비교' }),
+    ]);
+    expect(within(comparison).queryByText('—')).toBeNull();
+    expect(dialog.getByRole('button', { name: '연결' })).toBeEnabled();
+    await user.type(dialog.getByRole('textbox'), '702');
+    expect(within(comparison).getAllByText('—')).toHaveLength(3);
+    expect(dialog.getByRole('button', { name: '연결' })).toBeDisabled();
+  });
+
   it('부분 확정 계획은 초기 4M 요청이 있어도 전량 미달이면 생산계획에 남는다', async () => {
     renderAt(
       `${WORKLIST}/${ORDER_NO}`,
@@ -723,6 +819,24 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(state.plans[0]?.confirmedAt).toBeUndefined();
     expect(server.writes.filter((call) => call.method === 'POST')).toHaveLength(1);
     await currentStep(tp.steps.plan);
+  });
+
+  it('재확정한 작업지시만 4M 배정 표에 표시한다', async () => {
+    renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      world({
+        autoPlan: { status: 'DONE', reasons: [] },
+        plans: [{ ...CONFIRMED_PLAN }],
+        workOrders: [
+          { workOrderId: 9001, productionLineId: 31, located: false, cancelled: true },
+          { workOrderId: 9002, productionLineId: 31, located: false },
+        ],
+      }),
+    );
+    await currentStep(tp.steps.assign);
+    const grid = within(await screen.findByRole('region', { name: tp.assign.gridHeading }));
+    expect(await grid.findByRole('row', { name: /^SYN-WO-9002 / })).toBeVisible();
+    expect(grid.queryByRole('row', { name: /^SYN-WO-9001 / })).toBeNull();
   });
 
   it('4M 배정은 작업지시마다 한 줄인 표이고, [배정 저장]은 고친 줄을 한꺼번에 저장한다', async () => {

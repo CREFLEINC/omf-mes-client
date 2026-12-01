@@ -16,6 +16,7 @@ export interface PlanConfirmPlan {
 }
 
 export interface PlanConfirmGroup {
+  id?: number;
   orderNo: string;
   plans: PlanConfirmPlan[];
   /** Routing 공정 이름(전개되는 W/O 하나에 공정 하나). 못 받았으면 빈 목록 */
@@ -115,7 +116,7 @@ export const PlanConfirmDialog = ({
               storageKey="omf-mes:plan-confirm:columns"
               columns={planColumns(multiOrder, operationsOf)}
               rows={plans}
-              getRowId={({ group, plan }) => `${group.orderNo}:${plan.key}`}
+              getRowId={({ group, plan }) => `${group.id ?? group.orderNo}:${plan.key}`}
               emptyTitle={t.plan}
             />
           </>

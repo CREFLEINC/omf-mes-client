@@ -7,6 +7,7 @@ import type { ProductionOrderFact } from './types';
 
 // 서버 집계 칸은 생성 타입 전달 전까지 읽기 전용으로 보존한다.
 type ProductionOrder = components['schemas']['ProductionOrder'] & {
+  canUnconfirmPlans?: boolean;
   plannedStartDate?: string;
   confirmedPlanQty?: number;
   draftPlanQty?: number;
@@ -37,6 +38,7 @@ export const productionOrderKeys = {
 
 export const toProductionOrderFact = (order: ProductionOrder): ProductionOrderFact => ({
   productionOrderId: order.productionOrderId,
+  ...(typeof order.canUnconfirmPlans === 'boolean' ? { canUnconfirmPlans: order.canUnconfirmPlans } : {}),
   productionOrderNo: order.productionOrderNo,
   erpOrderNo: order.erpOrderNo ?? null,
   ...('isMesInternal' in order && order.isMesInternal === true ? { isMesInternal: true } : {}),

@@ -1,3 +1,4 @@
+import { displayErpOrderNo } from './types';
 import { CreateInternalOrderDialog } from './internal-order-dialog';
 import { AutoPlanHelp } from './auto-plan-help';
 import { AUTO_PLAN_RESULT_PATH } from './auto-plan-result-page';
@@ -175,6 +176,7 @@ export const ProductionOrderScreen = ({
   const targets: BulkTarget[] = checkedRows.map((row) => ({
     productionOrderId: row.fact.productionOrderId,
     productionOrderNo: row.fact.productionOrderNo,
+    displayNumber: displayErpOrderNo(row.fact),
     plantId: row.fact.plantId,
   }));
   /* 두 일괄 동작이 같은 사유로 잠긴다. 사유는 버튼 아래 한 줄로 보이고 두 버튼이 함께 가리킨다(C-4). */
@@ -194,10 +196,10 @@ export const ProductionOrderScreen = ({
   const columns: Column<WorklistRow>[] = [
     {
       key: 'orderNo',
-      header: '생산 오더 번호',
+      header: t.list.columns.orderNo,
       render: (row) => (
         <div className="mes-order-number">
-          <span className="nowrap-cell mono-cell">{row.fact.productionOrderNo}</span>
+          <span className="nowrap-cell mono-cell">{displayErpOrderNo(row.fact)}</span>
           {row.fact.isMesInternal && <small className="field-note">MES 직접 등록</small>}
         </div>
       ),
@@ -527,9 +529,9 @@ export const ProductionOrderScreen = ({
               )}
               rows={rows}
               getRowId={(row) => String(row.fact.productionOrderId)}
-              rowLabel={(row) => t.list.openRow(row.fact.productionOrderNo)}
+              rowLabel={(row) => t.list.openRow(displayErpOrderNo(row.fact))}
               rowRole="link"
-              checkLabel={(row) => t.list.checkRow(row.fact.productionOrderNo)}
+              checkLabel={(row) => t.list.checkRow(displayErpOrderNo(row.fact))}
               onActivate={(row) => {
                 rememberWorklistSearch(searchParams);
                 void navigate(processPath(row.fact.productionOrderNo));

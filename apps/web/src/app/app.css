@@ -45706,6 +45706,7 @@ dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all
 dialog.replenishment-receive-dialog {
   width: min(75rem, calc(100vw - var(--space-8)));
   max-width: min(75rem, calc(100vw - var(--space-8)));
+}
 
 .mes-order-number {
   display: grid;
@@ -45718,41 +45719,63 @@ dialog.replenishment-receive-dialog {
   gap: var(--space-3, 12px);
 }
 
-.mes-link-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4, 16px);
-  margin: 0 0 var(--space-4, 16px);
+.mes-link-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 var(--space-4);
+  border: 1px solid var(--outline-variant);
 }
 
-.mes-link-summary dt {
-  font-size: var(--font-size-sm, 0.875rem);
+.mes-link-overview > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  box-shadow: inset 0 -1px var(--outline-variant);
 }
 
-.mes-link-summary dd {
+.mes-link-overview .mes-link-status {
+  grid-column: 1 / -1;
+}
+
+.mes-link-overview dt,
+.mes-link-overview dd {
   margin: 0;
-  font-weight: 600;
+  padding: var(--space-2) var(--space-3);
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
 }
 
-.mes-link-table {
-  overflow: auto;
+.mes-link-overview dt {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
 }
 
-.mes-link-table table {
-  width: 100%;
-  border-collapse: collapse;
-  white-space: nowrap;
+.mes-link-comparison {
+  display: grid;
+  gap: var(--space-2);
 }
 
-.mes-link-table :is(th, td) {
-  padding: var(--space-2, 8px);
-  border-bottom: 1px solid var(--color-border, currentColor);
-  text-align: left;
+.mes-link-comparison h3 {
+  margin: 0;
+  font: var(--type-title-sm);
 }
 
-.mes-link-table :is(th, td):nth-child(n + 3) {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.mes-link-note {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  white-space: normal;
+}
+
+.mes-link-candidate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 520px) {
+  .mes-link-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .mes-order-date {
@@ -45788,26 +45811,24 @@ dialog.replenishment-receive-dialog {
   max-width: 45rem;
 }
 
-.mes-link-summary dd {
-  overflow-wrap: anywhere;
-}
-
-.mes-link-table th {
-  background: var(--surface-container-low);
-}
-
-.mes-link-table tr:has(input:checked) td {
+.mes-erp-link-dialog .erp-wo-dense-table tr:has(input[type='radio']:checked) td {
   background: var(--surface-container);
-}
-
-.mes-link-table :is(th, td) {
-  border-bottom-color: var(--outline-variant);
 }
 
 .mes-order-create-dialog .mes-order-fields > .field-cell > div {
   width: 100%;
   min-width: 0;
   justify-self: stretch;
+}
+
+.production-order-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.production-order-plan-history {
+  justify-content: flex-end;
 }
 
 .production-order-more > .popover-trigger {
