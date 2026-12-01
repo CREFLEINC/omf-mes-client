@@ -156,3 +156,60 @@ dialog .field-cell.users-roles-required-empty > div > button[aria-haspopup] {
   justify-content: center;
   white-space: nowrap;
 }
+
+/*
+ * 작업자 상세 정보 표 — 항목 | 값 | 항목 | 값 네 칸, 단말 정보 표(`.terminal-map-info-table`)와 같은 모양
+ * (사용자 지시 2026-12-01). 항목 칸은 연회색 바탕 가운데 정렬, 사번은 이 표의 열쇠라 굵게.
+ */
+.common-code-info-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  table-layout: fixed;
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
+}
+
+.common-code-info-table th,
+.common-code-info-table td {
+  height: 2rem;
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.common-code-info-table tr:last-child > th,
+.common-code-info-table tr:last-child > td {
+  border-bottom: 0;
+}
+
+.common-code-info-table th {
+  width: 6.5rem;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  letter-spacing: var(--type-label-lg-tracking);
+  text-align: center;
+}
+
+.common-code-info-table td {
+  background: var(--surface);
+  color: var(--on-surface);
+  text-align: left;
+}
+
+.common-code-info-table th + td,
+.common-code-info-table td + th {
+  border-left: 1px solid var(--outline-variant);
+}
+
+.common-code-info-table .common-code-info-key {
+  font-weight: 700;
+}
