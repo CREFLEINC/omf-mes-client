@@ -21002,6 +21002,8 @@ export interface paths {
           /** @description 물류 전표의 진행 상태로 거른다 — 등록(REGISTERED) · 전기완료(POSTED) · 취소요청(CANCEL_REQUESTED) · 취소완료(CANCELLED). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOGISTICS_DOCUMENT_STATUS 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
           statusCode?: string;
           sourceDocumentId?: number;
+          /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. true = LOT 통째 지시서만(M-01-16), false = 그 밖만(M-01-08). 비우면 모두. */
+          wholeLot?: boolean;
           page?: number;
           size?: number;
         };
@@ -21188,6 +21190,365 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/picking-orders/{pickingOrderId}:pick-lot': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingOrderId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * LOT 통째 집기(생산창고 출고 M-01-16)
+     * @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. 줄을 고르지 않고 LOT 을 스캔해 통째로 집는다. 409 errors[0].code = ITEM_NOT_REQUIRED · NO_REMAINING_NEED · NOT_IN_WAREHOUSE · LOT_NOT_PICKABLE · LOT_PICKED_ELSEWHERE · STATE_LOCKED.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 귀속용 사번. 근거: 공유계약 D-5 · F-2 */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          pickingOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PickingLotPick'];
+        };
+      };
+      responses: {
+        /** @description 성공 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingLotPickResponse'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingWholeLotConflict'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/picking-orders/{pickingOrderId}:unpick-lot': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingOrderId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 집기 취소(생산창고 출고 M-01-16)
+     * @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. 409 LOT_NOT_PICKED · STATE_LOCKED.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 귀속용 사번. 근거: 공유계약 D-5 · F-2 */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          pickingOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PickingLotUnpick'];
+        };
+      };
+      responses: {
+        /** @description 성공 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingOrderDetailResponse'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingWholeLotConflict'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/picking-orders/{pickingOrderId}/completion-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingOrderId: number;
+      };
+      cookie?: never;
+    };
+    /**
+     * 출고 완료 미리보기(생산창고 출고 M-01-16)
+     * @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. UNPICKED = 그 순간 재고로 다시 고른 추천 LOT, PICKED = 집은 LOT. blockers 가 있으면 출고할 수 없다.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          pickingOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 성공 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingCompletionPreview'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/picking-orders/{pickingOrderId}:complete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingOrderId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 출고 완료(생산창고 출고 M-01-16)
+     * @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. 409 ALREADY_COMPLETED · COMPLETION_CHANGED(+preview) · PICKING_INCOMPLETE(+blockers) · LOT_HELD(+blockers), 422 UNPICKED_CONFIRM_REQUIRED.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 귀속용 사번. 근거: 공유계약 D-5 · F-2 */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          pickingOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PickingCompletionRequest'];
+        };
+      };
+      responses: {
+        /** @description 성공 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingCompletionResult'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingWholeLotConflict'];
+          };
+        };
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingWholeLotConflict'];
           };
         };
       };
@@ -58708,6 +59069,8 @@ export interface components {
        * @example 1
        */
       readonly pickSequenceRank?: number | null;
+      /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. LOT 통째 지시서에서 지시서가 고른 추천 LOT 줄인가. 거짓이면 「추천 LOT 외」로 집은 줄. 통째 지시서의 pickSequenceRank 는 추천 줄의 배정 순서다. */
+      recommended?: boolean;
     };
     /** @description 라인 하나를 피킹한다. 건별로 저장하고 마지막에 출고를 확정한다 — 중간에 통신이 끊겨도 이미 피킹한 건은 남는다. 보류 중인 LOT 이면 400 으로 막는다. 근거: M-01-08 §5-8 · 공유계약 C-3 */
     PickingLinePick: {
@@ -58772,10 +59135,145 @@ export interface components {
        * @example 1001
        */
       assignedWorkerId?: number | null;
+      /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. 생산 창고 W/O 출고 지시서(LOT 통째)인가. */
+      wholeLot?: boolean;
+      /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. ⚠ 가정(계약에 없음) — 목록 카드 W/O 번호. */
+      workOrderNo?: string | null;
+      /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. ⚠ 가정(계약에 없음) — 목록 카드 자재 수(지시서 품목 수). */
+      itemCount?: number;
+      /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. ⚠ 가정(계약에 없음) — 목록 카드 「피킹 중 · LOT n」의 집은 LOT 수. 0 이면 「피킹 0건」. */
+      pickedLotCount?: number;
+      /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. ⚠ 가정(계약에 없음) — 목록 카드 출고 작업일(요청 issueWorkDate). */
+      issueWorkDate?: string | null;
     };
     PickingOrderDetailResponse: {
       pickingOrder: components['schemas']['PickingOrder'];
       lines: components['schemas']['PickingLine'][];
+      /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. 통째 지시서의 품목 요약(요청 · 집음 · 집을 양 · 출고 예정 · 초과 · 다 집음). */
+      items?: components['schemas']['PickingWholeLotItem'][];
+      /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. 출고 완료 기록. 완료 전에는 없다. */
+      completion?: components['schemas']['PickingCompletion'] | null;
+    };
+    /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. */
+    PickingWholeLotItem: {
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      uomCode: string;
+      requestedQty: number;
+      pickedQty: number;
+      /** @description 요청 − 집은 LOT 합. 0 아래일 수 있다. */
+      remainingQty: number;
+      /** @description 피킹 0건이면 추천 LOT 합, 아니면 집은 LOT 합. */
+      plannedIssueQty: number;
+      excessQty: number;
+      /** @description 집을 양 ≤ 0 이거나 그 생산 창고에 더 집을 수 있는 LOT 이 없다. */
+      fullyPicked: boolean;
+    };
+    /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. */
+    PickingCompletion: {
+      /** @enum {string} */
+      modeCode: 'PICKED' | 'UNPICKED';
+      /** Format: date-time */
+      completedAt: string;
+      completedByName: string;
+      workerName?: string | null;
+      /** @description ⚠ 가정(계약에 없음) — 완료한 기기 코드. */
+      terminalCode?: string | null;
+      /** @description ⚠ 가정(계약에 없음) — 출고 전표 번호. */
+      goodsIssueNo?: string | null;
+    };
+    /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. */
+    PickingLotPick: {
+      lotNo: string;
+      /** Format: date */
+      businessDate: string;
+      /** Format: date-time */
+      occurredAt: string;
+    };
+    /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. */
+    PickingLotUnpick: {
+      /** Format: int64 */
+      lotId: number;
+    };
+    /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. */
+    PickingLotPickResponse: components['schemas']['PickingOrderDetailResponse'] & {
+      /** @description 이미 이 지시서에서 집은 LOT — 두 번 세지 않았다. */
+      alreadyPicked: boolean;
+    };
+    /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. */
+    PickingCompletionLot: {
+      /** Format: int64 */
+      lotId: number;
+      lotNo: string;
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      /** Format: int64 */
+      locationId: number;
+      locationCode: string;
+      qty: number;
+      uomCode: string;
+      recommended: boolean;
+    };
+    /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. */
+    PickingCompletionItem: {
+      /** Format: int64 */
+      itemId: number;
+      requestedQty: number;
+      issueQty: number;
+      excessQty: number;
+      shortageQty: number;
+    };
+    /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. */
+    PickingCompletionBlocker: {
+      /** @enum {string} */
+      code: 'PICKING_INCOMPLETE' | 'LOT_HELD';
+      /** Format: int64 */
+      itemId?: number;
+      lotNo?: string;
+      remainingQty?: number;
+      reasonCode?: string;
+    };
+    /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. */
+    PickingCompletionPreview: {
+      /** @enum {string} */
+      mode: 'UNPICKED' | 'PICKED';
+      lots: components['schemas']['PickingCompletionLot'][];
+      items: components['schemas']['PickingCompletionItem'][];
+      blockers: components['schemas']['PickingCompletionBlocker'][];
+      token: string;
+    };
+    /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. */
+    PickingCompletionRequest: {
+      token: string;
+      confirmUnpicked?: boolean;
+    };
+    /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. */
+    PickingCompletionResult: {
+      pickingOrder: components['schemas']['PickingOrderDetailResponse'];
+      /** Format: int64 */
+      goodsIssueId: number;
+      goodsIssueNo: string;
+    };
+    /**
+     * @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. ⚠ 가정(계약은 코드·문구만) — 통째 지시서 쓰기의 거절 본문. 화면은 code 를 body.code 또는 errors[0].code 에서 읽는다.
+     * meta 는 문구 자리값(다른 지시서 번호 · 피킹할 수 없는 사유 · 완료한 사람·시각).
+     */
+    PickingWholeLotConflict: {
+      code?: string;
+      message?: string;
+      errors?: components['schemas']['ErrorItem'][];
+      blockers?: components['schemas']['PickingCompletionBlocker'][];
+      preview?: components['schemas']['PickingCompletionPreview'];
+      meta?: {
+        pickingOrderNo?: string;
+        reasonCode?: string;
+        completedAt?: string;
+        completedByName?: string;
+      };
     };
     /** @description 전기 요청. 재고가 움직이는 순간이므로 영업일과 발생 시각을 함께 받는다. 근거: 공유계약 C-8 · B-8 */
     PostRequest: {
@@ -63090,6 +63588,8 @@ export interface components {
        * @example 3
        */
       materialPicking?: number;
+      /** @description ⚠ 피처 021 손 반영(설계 계약 contracts/whole-lot-api.md) — 서버 병합 뒤 pnpm gen:api 로 바꾼다. ⚠ 가정(계약에 없음) — 모바일 생산창고 출고(M-01-16) — LOT 통째 지시서 REGISTERED(단말 공장·창고). materialPicking 은 통째 지시서를 빼야 한다. */
+      productionIssue?: number;
       /**
        * @description 모바일 재고 이동 — 반출됐고 도착 안 한 이동(출발·도착 모두 단말 공장, 창고가 있으면 도착 창고).
        * @example 3
