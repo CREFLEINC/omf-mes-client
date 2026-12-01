@@ -6265,12 +6265,12 @@ dialog.routing-history-dialog {
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
   background: var(--surface-container);
-  overflow: hidden;
   /*
-   * 상세 칸은 세로 flex 스크롤 칸이라 줄어들 수 있는 아이템이면 `overflow: hidden` 상자가 한 줄 높이(26px)로 눌려 기본 정보가
-   * 보이지 않았다(018 실제 앱 확인 L14 · 1440×1000 · 1920×1080). 글 높이 그대로 두고 칸 전체가 스크롤한다.
+   * `hidden` 이 아니라 `clip` — 상세 칸(`section.lot-status-pane`)은 grid 이고, `hidden` 이면 스크롤 상자로 쳐져 grid 자동 최소 높이가
+   * 0 이 된다. 칸보다 내용이 길면 이 행이 한 줄 높이(26px)로 눌려 기본 정보가 보이지 않았다(018 실제 앱 확인 L14 · 1440×1000 ·
+   * 1920×1080). `clip` 은 같이 잘라 보이되 스크롤 상자가 아니라 글 높이 그대로 두고 칸 전체가 스크롤한다.
    */
-  flex-shrink: 0;
+  overflow: clip;
 }
 
 .lot-detail-field {
@@ -47116,6 +47116,9 @@ dialog.replenishment-receive-dialog {
  */
 dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [class*='_areaWrap_'] {
   background: none !important;
+}
+
+/*
  * W-03-01 반제품 수량 상자(피처 018 FR-019 · 시안 ③) — 기본 정보 아래. 실적 · 투입(길별 한 줄) · 옛 자동 연결 · 조정 · 남은,
  * 오른쪽 위 [조정]. 숫자는 오른쪽 정렬.
  */
