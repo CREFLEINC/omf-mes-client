@@ -3,16 +3,15 @@ import { messages } from '@omf-mes/i18n';
 import type { RefObject } from 'react';
 
 import { isLineUnitMismatch, lineUnprintedOf } from '../../patterns/material-lot-precreate';
-import { formatQty } from '../../patterns/package-qty';
 import { PuChip, PuIcon, puCx } from '../../patterns/pop-uniform';
-import { FitItemName, shortWhen } from './supplier-list';
+import { FitItemName } from './supplier-list';
 
 const t = messages.popMaterialLotLabel;
 const tc = t.precreate.threeCols;
 const tpo = t.precreate.po;
 
 /** 날짜만 오는 칸(`YYYY-MM-DD`) — 표에는 「MM-DD」. */
-const shortDate = (value: string | null): string =>
+export const shortDate = (value: string | null): string =>
   value === null ? t.pairs.none : value.length >= 10 ? value.slice(5, 10) : value;
 
 /** P/O 한 줄의 미출력 — 이미 만든 것 + 아직 만들 수 있는 몫. */
@@ -102,9 +101,11 @@ export const PoTable = ({ orders, selectedId, isLocked, onSelect, fitRef }: PoTa
 export interface PoLineTableProps {
   lines: readonly MaterialLotPurchaseOrderLine[];
   checked: ReadonlySet<number>;
+  /** 오른쪽 칸에 LOT 탭을 연 줄. */
+  openedId: number | null;
   isLocked: boolean;
   onToggle: (purchaseOrderLineId: number) => void;
-  /** 줄을 누르면 그 품목의 LOT 탭 넷을 연다(재인쇄 · 폐기 · 수동 생성). */
+  /** 줄을 누르면 오른쪽 칸에 그 품목의 LOT 탭 넷을 연다(재인쇄 · 폐기 · 수동 생성). 연 줄을 다시 누르면 닫는다. */
   onOpen: (line: MaterialLotPurchaseOrderLine) => void;
   /** 표의 이름 — 「PO2611005 발주 품목」. */
   label: string;
@@ -116,14 +117,17 @@ export const isLineCheckable = (line: MaterialLotPurchaseOrderLine): boolean =>
   lineUnprintedOf(line) > 0;
 
 /**
- * 셋째 칸 — **고른 P/O 의 발주 품목**(사용자 지시 2026-11-30). 체크한 품목의 미출력 라벨을 한꺼번에 발행한다.
- * ⭐ 체크 칸만 고르기다. 줄의 나머지를 누르면 그 품목의 LOT 탭이 열린다 — 둘을 섞지 않는다.
+ * 가운데 칸 — **고른 P/O 의 발주 품목**(사용자 지시 2026-11-30 · 안 B 세 칸 2026-12-01). 체크한 품목의 미출력
+ * 라벨을 한꺼번에 발행한다. 선택 · 품목코드 · 품목명 · 미출력 네 칸 — 발주 · 남음 · 납기 · IQC 는 LOT 칸 머리 아래
+ * 줄에, 출력됨은 LOT 의 [출력됨] 탭에 있다.
+ * ⭐ 체크 칸만 고르기다. 줄의 나머지를 누르면 오른쪽 칸에 그 품목의 LOT 탭이 열린다(연 줄은 빨간 막대) — 둘을 섞지 않는다.
  * 기본값 · 환산이 없으면 미출력 칸에 빨간 칩(품목 표와 같은 말), 라인 단위가 품목 기본 단위와 달라 만들 수 없으면
- * 「단위 다름」 칩. 발주 · 남음은 라인 단위(`uomCode`)로 적는다.
+ * 「단위 다름」 칩.
  */
 export const PoLineTable = ({
   lines,
   checked,
+  openedId,
   isLocked,
   onToggle,
   onOpen,
@@ -138,12 +142,7 @@ export const PoLineTable = ({
             <th className="fit mid">{tpo.lineColumns.check}</th>
             <th className="fit">{tpo.lineColumns.itemCode}</th>
             <th>{tpo.lineColumns.itemName}</th>
-            <th className="num fit">{tpo.lineColumns.ordered}</th>
-            <th className="num fit">{tpo.lineColumns.remaining}</th>
             <th className="num fit">{tpo.lineColumns.unprinted}</th>
-            <th className="num fit">{tpo.lineColumns.printed}</th>
-            <th className="fit mid">{tpo.lineColumns.iqc}</th>
-            <th className="fit">{tc.columns.lastIssued}</th>
           </tr>
         </thead>
         <tbody>
@@ -151,18 +150,23 @@ export const PoLineTable = ({
             const unprinted = lineUnprintedOf(line);
             const canCheck = isLineCheckable(line);
             const isChecked = canCheck && checked.has(line.purchaseOrderLineId);
+            const isOpen = line.purchaseOrderLineId === openedId;
             const miss =
               line.defaultsStatus !== 'OK'
                 ? tc.miss[line.defaultsStatus]
                 : isLineUnitMismatch(line)
                   ? tpo.unitMismatch
                   : null;
-            const unit = line.uomCode;
 
             return (
               <tr
                 key={line.purchaseOrderLineId}
-                className={puCx('is-pick', isChecked && 'is-selected', !canCheck && 'mll-idle')}
+                aria-current={isOpen ? 'true' : undefined}
+                className={puCx(
+                  'is-pick',
+                  isOpen && 'is-selected mll-open',
+                  !canCheck && !isOpen && 'mll-idle',
+                )}
                 onClick={
                   isLocked
                     ? undefined
@@ -197,12 +201,6 @@ export const PoLineTable = ({
                 <td className="mll-item-name-cell">
                   <FitItemName name={line.item.name} />
                 </td>
-                <td className="num fit">
-                  {formatQty(line.orderedQty)} <small>{unit}</small>
-                </td>
-                <td className="num fit">
-                  {formatQty(line.remainingQty)} <small>{unit}</small>
-                </td>
                 <td className={puCx('num fit', unprinted > 0 && 'mll-unprinted-cell')}>
                   {unprinted === 0 && miss !== null
                     ? null
@@ -215,15 +213,6 @@ export const PoLineTable = ({
                       <PuChip tone="bad">{miss}</PuChip>
                     </>
                   )}
-                </td>
-                <td className="num fit">
-                  {line.printedCount === 0 ? t.pairs.none : line.printedCount}
-                </td>
-                <td className="fit mid">
-                  {line.inspectionRequired ? tc.iqcRequired : t.pairs.none}
-                </td>
-                <td className="fit">
-                  {line.lastIssuedAt === null ? t.pairs.none : shortWhen(line.lastIssuedAt)}
                 </td>
               </tr>
             );

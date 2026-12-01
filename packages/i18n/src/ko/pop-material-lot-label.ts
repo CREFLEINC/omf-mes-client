@@ -152,6 +152,10 @@ export const popMaterialLotLabel = {
     issue: (count: number) => `라벨 ${count}장 발행`,
     /** 발행 단위보다 많이 골랐다 — N장마다 멈춘다는 것을 단추가 함께 말한다(#295 · 사용자 지시 2026-11-19). */
     issueEach: (count: number, unit: number) => `라벨 ${count}장 발행 (${unit}장씩)`,
+    /** 발주 품목을 체크해 찍는다 — LOT 을 체크했을 때와 단추 이름으로 구별한다(안 B, 사용자 2026-12-01). */
+    issueLines: (lines: number, count: number) => `품목 ${lines}건 라벨 ${count}장 발행`,
+    issueLinesEach: (lines: number, count: number, unit: number) =>
+      `품목 ${lines}건 라벨 ${count}장 발행 (${unit}장씩)`,
     unitNote: (unit: number) =>
       `${unit}장마다 멈춥니다. 라벨을 붙인 뒤 [다음 ${unit}장 발행]으로 이어 가세요`,
     issueIdle: '라벨 발행',
@@ -462,6 +466,12 @@ export const popMaterialLotLabel = {
       title: 'P/O',
       empty: '발행할 P/O가 없습니다. 발주가 등록되면 나타납니다.',
       noMatch: '찾는 P/O가 없습니다.',
+      /** 왼쪽 칸 머리 탭 [P/O | 공급사]의 읽는 이름. */
+      viewLabel: '왼쪽 목록',
+      findResult: (q: string, count: number) => `「${q}」 찾은 P/O ${count}건`,
+      /** P/O 가 없을 때 — 공급사 칸에서 품목을 골라 [자재 관리 LOT 생성]으로 만든다(사용자 지시 2026-12-01). */
+      noPoHint: 'P/O 없이 들어온 자재는 공급사에서 품목을 골라 만듭니다',
+      toSuppliers: '공급사에서 찾기',
       pickPo: 'P/O를 고르세요. 고르면 발주 품목이 열립니다.',
       columns: {
         supplier: '공급사',
@@ -471,7 +481,10 @@ export const popMaterialLotLabel = {
         lines: '품목',
         unprinted: '미출력',
       },
+      lines: '발주 품목',
       linesTitle: (poNo: string) => `${poNo} 발주 품목`,
+      /** 발주 품목을 체크해 찍은 결과 — 오른쪽 칸 제목. */
+      resultTitle: (poNo: string) => `${poNo} 라벨 발행 결과`,
       lineColumns: {
         check: '선택',
         itemCode: '품목코드',
@@ -487,7 +500,6 @@ export const popMaterialLotLabel = {
       /** 미출력 칸의 빨간 칩 — 라인 단위가 품목 기본 단위와 달라 자동으로 만들 수 없다. */
       unitMismatch: '단위 다름',
       selectAll: '전체 선택',
-      backToLines: (poNo: string) => `${poNo} 품목으로`,
       collecting: '체크한 품목의 LOT을 모으고 있습니다',
       collectFailed: 'LOT을 모으지 못했습니다. 다시 시도해 주세요',
     },

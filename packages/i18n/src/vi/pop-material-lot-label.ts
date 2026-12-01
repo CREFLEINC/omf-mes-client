@@ -127,6 +127,9 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     clear: 'Bỏ chọn',
     issue: (count: number) => `Phát hành ${count} nhãn`,
     issueEach: (count: number, unit: number) => `Phát hành ${count} nhãn (mỗi lần ${unit})`,
+    issueLines: (lines: number, count: number) => `Phát hành ${count} nhãn cho ${lines} mặt hàng`,
+    issueLinesEach: (lines: number, count: number, unit: number) =>
+      `Phát hành ${count} nhãn cho ${lines} mặt hàng (mỗi lần ${unit})`,
     unitNote: (unit: number) =>
       `Dừng sau mỗi ${unit} nhãn. Dán nhãn xong, bấm [Phát hành ${unit} nhãn tiếp theo]`,
     issueIdle: 'Phát hành nhãn',
@@ -398,6 +401,10 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
       title: 'P/O',
       empty: 'Không có P/O cần phát hành. Sẽ hiện khi có đơn đặt hàng.',
       noMatch: 'Không có P/O cần tìm.',
+      viewLabel: 'Danh sách bên trái',
+      findResult: (q: string, count: number) => `Tìm 「${q}」: ${count} P/O`,
+      noPoHint: 'Vật tư nhập không có P/O: chọn mặt hàng từ nhà cung cấp để tạo',
+      toSuppliers: 'Tìm theo nhà cung cấp',
       pickPo: 'Hãy chọn P/O. Chọn P/O sẽ mở các mặt hàng đặt.',
       columns: {
         supplier: 'Nhà cung cấp',
@@ -407,7 +414,9 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
         lines: 'Mặt hàng',
         unprinted: 'Chưa in',
       },
+      lines: 'Mặt hàng đặt',
       linesTitle: (poNo: string) => `Mặt hàng đặt của ${poNo}`,
+      resultTitle: (poNo: string) => `Kết quả phát hành nhãn ${poNo}`,
       lineColumns: {
         check: 'Chọn',
         itemCode: 'Mã mặt hàng',
@@ -422,7 +431,6 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
       emptyLines: 'P/O này không còn mặt hàng.',
       unitMismatch: 'Khác đơn vị',
       selectAll: 'Chọn tất cả',
-      backToLines: (poNo: string) => `Về mặt hàng ${poNo}`,
       collecting: 'Đang gom LOT của các mặt hàng đã chọn',
       collectFailed: 'Không gom được LOT. Hãy thử lại',
     },

@@ -28,6 +28,7 @@ import {
   useMaterialLots,
   type LotsTarget,
 } from '../../patterns/material-lot-precreate';
+import { formatQty } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { PopSelect } from '../../patterns/pop-select';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
@@ -59,7 +60,7 @@ import { IssueBar, IssueStatusNote, type BarState } from './issue-bar';
 import { ISSUE_UNITS, rememberIssueUnit, storedIssueUnit, type IssueUnit } from './issue-unit';
 import { LabelTable } from './label-table';
 import { useBatchIssue, voidMaterialLots, type IssueCommand } from './mutations';
-import { PoLineTable, PoTable, isLineCheckable } from './po-tables';
+import { PoLineTable, PoTable, isLineCheckable, shortDate } from './po-tables';
 import { PreviewDialog } from './preview-dialog';
 import { PrinterChip } from './printer-chip';
 import { choosePrinter, rememberPrinterName, storedPrinterName } from './printer-choice';
@@ -83,6 +84,8 @@ const LABEL_LOCKED_LOT_STATUS: readonly string[] = ['DEFECTIVE', 'SCRAPPED'];
 interface ResultSnapshot {
   lots: LabelLot[];
   isReprint: boolean;
+  /** 발주 품목을 체크해 찍었다 — 결과는 오른쪽 칸에 P/O 이름으로 따로 보인다(LOT 탭 자리를 빌리지 않는다). */
+  fromLines: boolean;
 }
 
 type DialogState =
@@ -90,7 +93,7 @@ type DialogState =
   | { kind: 'bulk' }
   | { kind: 'revise'; lot: LabelLot }
   | { kind: 'void'; lots: LabelLot[] }
-  | { kind: 'preview'; lots: LabelLot[]; reprint: boolean }
+  | { kind: 'preview'; lots: LabelLot[]; reprint: boolean; fromLines?: boolean }
   | null;
 
 /** 고른 공급사 — 공급사 칸 줄 또는 번호 스캔이 정한다. */
@@ -99,6 +102,12 @@ interface PickedSupplier {
   code: string;
   name: string;
 }
+
+/**
+ * 왼쪽 목록 — P/O 표 또는 공급사 칸(→ 품목 표). 공급사 칸은 P/O 없이 들어온 자재의 길이다: 품목을 고르면
+ * LOT 탭에서 [자재 관리 LOT 생성]으로 수동으로 만든다(사용자 지시 2026-12-01).
+ */
+type LeftView = 'PO' | 'SUPPLIER';
 
 /** 고른 공급사·품목 — 품목 표 줄(`row`)이 있으면 수 · 기본값을 함께 보인다. 번호 스캔으로 고르면 줄이 없을 수 있다. */
 interface PickedPair {
@@ -134,10 +143,11 @@ const keyOfRef = (ref: PairRef): string => pairKeyOf(ref.supplierId, ref.itemId)
  * ┌ 공급사 ──────────┐┌ 품목 · 대한포장 ─────────────────┐┌ 품목코드 · 품목명 · 공급사 · 기본 단위  [?] [+ 생성] ┐
  * │ 스캔 또는 찾기       ││ 품목코드│품목명│미출력│출력됨│IQC│최근 발행 ││ 기본 100 EA · ROLL 10 × 10 (품목 기본값)        │
  * │ 대한포장   미출력 47  ││ 00022S │포장 필름│ 45 │ 5 │검사│11-23 ││ [미출력 45 | 출력됨(입하 전) | 입하된 | 폐기]     │
- * │ …                 ││ 00031S │포장 테이프│2 기본값 없음│…    ││ 발행 단위 [10장 ▾]                 [선택 해제] │
+ * │ …                 ││ 00031S │포장 테이프│2 기본값 없음│…    ││ [선택 해제] [+ 자재 관리 LOT 생성]              │
  * │ 총 18건 ‹ 1/1 ›    ││ 총 3건 ‹ 1/1 ›                    ││ 표 · 아직 만들지 않은 37건 포함    총 45건 ‹ 1/6 › │
  * └─────────────────┘└─────────────────────────────────┘└──────────────────────────────────────────────┘
- * 작업 줄: [입하 대기 N개 폐기] [라벨 N장 발행]  (출력됨 · 입하된 탭: [N장 재인쇄] + 사유)
+ * 작업 줄: 발행 단위 [10장 ▾] [입하 대기 N개 폐기] [라벨 N장 발행]  (출력됨 · 입하된 탭: [N장 재인쇄] + 사유)
+ * [P/O] 탭도 같은 세 칸이다 — P/O 표 · 발주 품목(체크) · 연 품목의 LOT 탭(안 B, 사용자 2026-12-01).
  * ```
  *
  * ⭐ 세 칸은 #1751 짜임 그대로(폭 280 · 640 · 나머지, 1100px 이하 220 · 260, 공급사 칸 접기 56). 공급사 칸
@@ -177,10 +187,12 @@ export const PopMaterialLotLabelScreen = () => {
   const [voidSaving, setVoidSaving] = useState(false);
   const [voidError, setVoidError] = useState<string | null>(null);
   /*
-   * ── P/O → 발주 품목 체크 → 출력(사용자 지시 2026-11-30) ──
-   * 왼쪽은 공급사 · 발주번호 · 발주일 · 납기 · 품목 · 미출력을 한 표로(공급사 칸과 P/O 칸을 합침), 오른쪽은 고른
-   * P/O 의 발주 품목(체크 · [전체 선택]). 품목 줄을 누르면 그 품목의 LOT 탭 넷이 열린다(`picked`).
+   * ── P/O → 발주 품목 체크 → 출력(사용자 지시 2026-11-30 · 안 B 세 칸 2026-12-01) ──
+   * [공급사] 탭과 같은 세 칸: 왼쪽 P/O 표(공급사 · 발주번호 · 발주일 · 납기 · 품목 · 미출력), 가운데 고른 P/O 의
+   * 발주 품목(체크 · [전체 선택]), 오른쪽 품목 줄을 눌러 연 그 품목의 LOT 탭 넷(`picked` · `openedLineId`).
+   * 두 표에 체크 칸이 함께 보이므로 한 표에서 고르면 다른 표의 체크는 풀린다 — 아래 [라벨 발행]은 체크한 쪽을 찍는다.
    * P/O 경로가 없는 옛 서버면(404) 옛 세 칸(공급사 칸 → 품목 표)이다(`poRouteMissing`).
+   * 왼쪽 칸 머리 탭 [P/O | 공급사]로 옛 세 칸을 고를 수도 있다 — P/O 없이 들어온 자재를 수동으로 만드는 길(`leftView`).
    */
   const [pickedPo, setPickedPo] = useState<MaterialLotPurchaseOrder | null>(null);
   const [poPage, setPoPage] = useState(1);
@@ -189,6 +201,10 @@ export const PopMaterialLotLabelScreen = () => {
   const [collecting, setCollecting] = useState(false);
   const [collectError, setCollectError] = useState<string | null>(null);
   const [poRouteMissing, setPoRouteMissing] = useState(false);
+  /** 오른쪽 칸에 LOT 탭을 연 발주 품목 줄 — 같은 품목이 두 줄이어도 연 줄만 표시한다. */
+  const [openedLineId, setOpenedLineId] = useState<number | null>(null);
+  const [leftView, setLeftView] = useState<LeftView>('PO');
+  const isPoFlow = !poRouteMissing && leftView === 'PO';
   /** 받은 쪽들에서 본 LOT — 쪽을 넘겨도 고른 줄을 잃지 않는다. */
   const known = useRef(new Map<number, LabelLot>());
 
@@ -214,7 +230,7 @@ export const PopMaterialLotLabelScreen = () => {
   });
 
   const suppliers = useMaterialLotSuppliers(
-    plantId === null || !poRouteMissing
+    plantId === null || isPoFlow
       ? null
       : { plantId, q: findQ, page: supplierPage, size: supplierSize },
   );
@@ -222,14 +238,13 @@ export const PopMaterialLotLabelScreen = () => {
   const supplierTotal = suppliers.data?.total ?? 0;
 
   const purchaseOrders = useMaterialLotPurchaseOrders(
-    plantId === null || poRouteMissing ? null : { plantId, q: findQ, page: poPage, size: poSize },
+    plantId === null || !isPoFlow ? null : { plantId, q: findQ, page: poPage, size: poSize },
   );
   /* 한 번 404 를 보면 이 화면에서는 옛 품목 표로 머문다 — 공급사를 바꿀 때마다 깜빡이지 않게. */
   const poError = purchaseOrders.error;
   useEffect(() => {
     if (isMissingRoute(poError)) setPoRouteMissing(true);
   }, [poError]);
-  const isPoFlow = !poRouteMissing;
   const poRows = purchaseOrders.data?.items ?? [];
   const poTotal = purchaseOrders.data?.total ?? 0;
 
@@ -249,8 +264,14 @@ export const PopMaterialLotLabelScreen = () => {
     checkedLines.has(line.purchaseOrderLineId),
   );
   const checkedLineTotal = checkedLineRows.reduce((sum, line) => sum + lineUnprintedOf(line), 0);
-  /** 셋째 칸이 발주 품목 표인가 — P/O 를 골랐고 품목 LOT 탭을 열지 않았다. */
-  const isLineView = isPoFlow && pickedPo !== null && picked === null;
+  /** 연 줄 — 오른쪽 LOT 칸 머리 아래에 발주 · 남음 · 납기 · IQC 를 적는다. */
+  const openedLine =
+    isPoFlow && picked !== null
+      ? (lineRows.find((line) => line.purchaseOrderLineId === openedLineId) ?? null)
+      : null;
+  /** [라벨 발행]이 발주 품목을 찍는가 — 품목을 체크했거나, 아직 LOT 탭을 열지 않았다. 아니면 체크한 LOT 을 찍는다. */
+  const issueByLine =
+    isPoFlow && pickedPo !== null && (checkedLineRows.length > 0 || picked === null);
 
   const pairs = useMaterialLotPairs(
     plantId === null || pickedSupplier === null || isPoFlow
@@ -365,6 +386,7 @@ export const PopMaterialLotLabelScreen = () => {
     setCheckedLines(new Set());
     setCollectError(null);
     setPicked(null);
+    setOpenedLineId(null);
     setTab('UNPRINTED');
     setLotPage(1);
     setScanned(null);
@@ -378,6 +400,29 @@ export const PopMaterialLotLabelScreen = () => {
     setSupplierPage(1);
     setItemPage(1);
     setPoPage(1);
+  };
+
+  /** 왼쪽 목록을 바꾸면 고른 것을 모두 푼다. 찾기 글자는 그대로 — 찾는 P/O 가 없을 때 같은 글자로 공급사를 찾는다. */
+  const chooseLeftView = (next: LeftView): void => {
+    if (next === leftView) return;
+
+    setLeftView(next);
+    setPickedPo(null);
+    setPickedSupplier(null);
+    setSupplierPage(1);
+    setItemPage(1);
+    setPoPage(1);
+    setLinePage(1);
+    setCheckedLines(new Set());
+    setCollectError(null);
+    setPicked(null);
+    setOpenedLineId(null);
+    setTab('UNPRINTED');
+    setLotPage(1);
+    setScanned(null);
+    setScanFound(null);
+    setReasonCode(null);
+    clearSelection();
   };
 
   /** P/O 를 고르면 오른쪽이 그 P/O 의 발주 품목 표로 바뀐다. 다시 누르면 푼다(목록 공통 · #358). */
@@ -394,6 +439,7 @@ export const PopMaterialLotLabelScreen = () => {
     setCheckedLines(new Set());
     setCollectError(null);
     setPicked(null);
+    setOpenedLineId(null);
     setTab('UNPRINTED');
     setLotPage(1);
     setScanned(null);
@@ -402,7 +448,9 @@ export const PopMaterialLotLabelScreen = () => {
     clearSelection();
   };
 
+  /** 발주 품목을 체크하면 LOT 체크는 풀린다 — 아래 [라벨 발행]이 찍는 것은 한쪽뿐이다. */
   const toggleLine = (purchaseOrderLineId: number): void => {
+    clearSelection();
     setCheckedLines((previous) => {
       const next = new Set(previous);
 
@@ -414,6 +462,7 @@ export const PopMaterialLotLabelScreen = () => {
   };
 
   const selectAllLines = (): void => {
+    clearSelection();
     setCheckedLines(new Set(checkableLines.map((line) => line.purchaseOrderLineId)));
   };
 
@@ -430,12 +479,18 @@ export const PopMaterialLotLabelScreen = () => {
           uomCode: line.item.baseUomCode,
         };
 
-  /** 발주 품목 줄을 누르면 그 품목의 LOT 탭 넷(재인쇄 · 폐기 · 수동 생성)을 연다. */
+  /**
+   * 발주 품목 줄을 누르면 오른쪽 칸에 그 품목의 LOT 탭 넷(재인쇄 · 폐기 · 수동 생성)을 연다. 발주 품목 표는 그대로
+   * 남아 다른 줄을 누르면 오른쪽만 바뀐다. 연 줄을 다시 누르면 닫는다(목록 공통 · #358).
+   */
   const openLine = (line: MaterialLotPurchaseOrderLine): void => {
     const ref = lineRefOf(line);
 
     if (ref === null) return;
-    setPicked({ ref, row: null });
+    const again = openedLineId === line.purchaseOrderLineId && picked !== null;
+
+    setPicked(again ? null : { ref, row: null });
+    setOpenedLineId(again ? null : line.purchaseOrderLineId);
     setTab('UNPRINTED');
     setLotPage(1);
     setScanned(null);
@@ -465,7 +520,9 @@ export const PopMaterialLotLabelScreen = () => {
     clearSelection();
   };
 
+  /** LOT 을 체크하면 발주 품목 체크는 풀린다(`toggleLine` 과 짝). */
   const toggle = (lotId: number): void => {
+    setCheckedLines(new Set());
     setChecked((previous) => {
       const next = new Set(previous);
 
@@ -558,10 +615,15 @@ export const PopMaterialLotLabelScreen = () => {
         code: ref.supplierCode,
         name: ref.supplierName,
       });
-      if (pickedPo?.supplier.supplierId !== ref.supplierId) {
-        setPickedPo(null);
-        setCheckedLines(new Set());
-      }
+      /* 같은 공급사의 P/O 를 보고 있으면 그 P/O 의 같은 품목 줄을 연 줄로 표시한다. */
+      const keepPo = pickedPo?.supplier.supplierId === ref.supplierId;
+      if (!keepPo) setPickedPo(null);
+      setCheckedLines(new Set());
+      setOpenedLineId(
+        keepPo
+          ? (lineRows.find((line) => line.item.itemId === ref.itemId)?.purchaseOrderLineId ?? null)
+          : null,
+      );
       setPicked({ ref, row });
       setTab(found.tab);
       setLotPage(1);
@@ -589,7 +651,11 @@ export const PopMaterialLotLabelScreen = () => {
       : (reasons.data?.find((reason) => reason.code === reasonCode)?.name ?? null);
 
   /** 미리 보기에서 [인쇄] — 첫 발행은 미출력 입하 대기 LOT 만, 재인쇄는 고른 LOT 을 사유와 함께. */
-  const startPrint = (printLots: readonly LabelLot[], reprint: boolean): void => {
+  const startPrint = (
+    printLots: readonly LabelLot[],
+    reprint: boolean,
+    fromLines: boolean,
+  ): void => {
     if (workerNo === null || printLots.length === 0) return;
 
     const commands: IssueCommand[] = printLots.map((each) =>
@@ -602,8 +668,11 @@ export const PopMaterialLotLabelScreen = () => {
     /* 결과 표는 그때 보이던 줄 + 찍는 줄(다른 쪽에서 고른 것)이다. */
     const shown = new Set(tableLots.map((each) => each.lotId));
     setSnapshot({
-      lots: [...tableLots, ...printLots.filter((each) => !shown.has(each.lotId))],
+      lots: fromLines
+        ? [...printLots]
+        : [...tableLots, ...printLots.filter((each) => !shown.has(each.lotId))],
       isReprint: reprint,
+      fromLines,
     });
     batch.reset();
     batch.run(commands, reprint ? null : unit);
@@ -631,7 +700,8 @@ export const PopMaterialLotLabelScreen = () => {
 
   const pairName = picked === null ? null : `${picked.ref.itemCode} ${picked.ref.itemName}`;
   /* 발주 품목에서 찍으면 진행 줄은 P/O 번호로 말한다. */
-  const runningName = isLineView ? pickedPo.purchaseOrderNo : pairName;
+  const runningName =
+    snapshot?.fromLines === true && pickedPo !== null ? pickedPo.purchaseOrderNo : pairName;
 
   const barState: BarState = isIssuing
     ? {
@@ -659,13 +729,14 @@ export const PopMaterialLotLabelScreen = () => {
             retryCount: retry.commands.length,
             needsReasonCount: retry.needsReason.length,
           }
-      : isLineView
+      : issueByLine
         ? {
-            /* 발주 품목 표 — 폐기는 품목 LOT 탭에서 한다(여기서는 꺼 둔다). */
+            /* 발주 품목 체크 — 폐기는 LOT 탭에서 LOT 을 골라 한다(여기서는 꺼 둔다). */
             kind: 'pending',
             count: 0,
             unprinted: checkedLineTotal,
             unit,
+            lines: checkedLineRows.length,
             isBlocked: workerNo === null || plantId === null || collecting,
           }
         : isReprintTab
@@ -741,6 +812,7 @@ export const PopMaterialLotLabelScreen = () => {
     refreshLots();
     /* 만든 LOT 을 고른 채로 둔다 — 바로 라벨을 발행하게(screens/P-01-01.md). */
     setTab('UNPRINTED');
+    setCheckedLines(new Set());
     setChecked(new Set(created.map((each) => each.lotId)));
     puToast(t.batch.created(created.length));
   };
@@ -857,7 +929,9 @@ export const PopMaterialLotLabelScreen = () => {
       for (const each of printLots) known.current.set(each.lotId, each);
       refreshLots();
       setDialog(
-        printLots.length === 0 ? null : { kind: 'preview', lots: printLots, reprint: false },
+        printLots.length === 0
+          ? null
+          : { kind: 'preview', lots: printLots, reprint: false, fromLines: true },
       );
     } catch {
       /* 그 사이 라인이 닫혔거나 바뀌었을 수 있다(400 INVALID) — 표를 다시 받아 지금 모습을 보인다. */
@@ -898,7 +972,9 @@ export const PopMaterialLotLabelScreen = () => {
    */
   const findSummary =
     findQ !== '' && scanError === null && scanFound === null
-      ? tp.findResult(findQ, supplierTotal)
+      ? isPoFlow
+        ? tpo.findResult(findQ, poTotal)
+        : tp.findResult(findQ, supplierTotal)
       : null;
   const findBar = (
     <div className={puCx('mll-findbar', scanError !== null && 'is-bad')}>
@@ -937,11 +1013,26 @@ export const PopMaterialLotLabelScreen = () => {
     </div>
   );
 
+  /** 왼쪽 칸 머리 탭 [P/O | 공급사] — 옛 서버(404)면 P/O 가 없으니 그리지 않는다. */
+  const leftViewTabs = poRouteMissing ? undefined : (
+    <PuSeg
+      label={tpo.viewLabel}
+      value={leftView}
+      options={[
+        { value: 'PO', label: tpo.title, disabled: isFrozen || collecting },
+        { value: 'SUPPLIER', label: tc.suppliers, disabled: isFrozen || collecting },
+      ]}
+      onChange={chooseLeftView}
+    />
+  );
+
   /* ── 첫째 칸: 공급사(서버 쪽, #1751 접기) — 스캔 · 찾기 칸은 위 줄로 옮김(시안 6판) ── */
   const leftSection = (
     <PuSection
       className="mll-left"
-      title={tc.suppliers}
+      title={leftViewTabs === undefined ? tc.suppliers : undefined}
+      head={leftViewTabs}
+      label={tc.suppliers}
       fold={{ label: tc.suppliers, folded, onChange: setFolded }}
       split
     >
@@ -1010,7 +1101,7 @@ export const PopMaterialLotLabelScreen = () => {
 
   /* ── 왼쪽: 공급사 · 발주번호 · 발주일 · 납기 · 품목 · 미출력 한 표(사용자 지시 2026-11-30) ── */
   const poSection = (
-    <PuSection className="mll-po-left" title={tpo.title} split>
+    <PuSection className="mll-po-left" head={leftViewTabs} label={tpo.title} split>
       {plantId === null ? (
         <PuEmpty icon="info" title={t.work.noPlant} />
       ) : purchaseOrders.isError ? (
@@ -1020,7 +1111,18 @@ export const PopMaterialLotLabelScreen = () => {
       ) : purchaseOrders.isPending ? (
         <div className="mll-mid-empty" />
       ) : poRows.length === 0 ? (
-        <PuEmpty icon="search" title={findQ === '' ? tpo.empty : tpo.noMatch} />
+        /* P/O 없이 들어온 자재는 공급사 칸에서 품목을 골라 수동으로 만든다 — 찾던 글자를 그대로 넘긴다. */
+        <PuEmpty icon="search" title={findQ === '' ? tpo.empty : tpo.noMatch} hint={tpo.noPoHint}>
+          <PuButton
+            size="sm"
+            disabled={isFrozen}
+            onClick={() => {
+              chooseLeftView('SUPPLIER');
+            }}
+          >
+            {tpo.toSuppliers}
+          </PuButton>
+        </PuEmpty>
       ) : (
         <PoTable
           orders={poRows}
@@ -1040,7 +1142,7 @@ export const PopMaterialLotLabelScreen = () => {
     </PuSection>
   );
 
-  /** 발행 단위 고르기 — 품목 LOT 탭과 발주 품목 표가 함께 쓴다(둘은 함께 서지 않는다). */
+  /** 발행 단위 고르기 — 아래 작업 줄 [폐기] 왼쪽 한 곳(안 B, 사용자 2026-12-01). 발주 품목 · LOT 어느 쪽을 찍든 같다. */
   const unitPicker = (
     <>
       <span className="pu-label" id={`${createNoteId}-unit`}>
@@ -1062,27 +1164,25 @@ export const PopMaterialLotLabelScreen = () => {
     </>
   );
 
-  /* ── 셋째 칸(발주 품목): 고른 P/O 의 품목 — 체크 · [전체 선택] · [선택 해제] ── */
-  const lineSection =
-    pickedPo === null ? null : (
-      <PuSection
-        className="mll-right"
-        labelId={`${createNoteId}-po`}
-        title={tpo.linesTitle(pickedPo.purchaseOrderNo)}
-        meta={
-          isShowingResults ? (
-            <b>{t.work.resultSummary(summary.printed, summary.unfinished.length)}</b>
-          ) : undefined
-        }
-      >
-        {hasStatusNote ? statusNote : null}
-        {collectError === null ? null : <PuNote tone="bad">{collectError}</PuNote>}
-        {hasStatusNote || unit === null || checkedLineTotal <= unit ? null : (
-          <PuNote>{t.bar.unitNote(unit)}</PuNote>
-        )}
-        {isShowingResults ? null : (
+  /*
+   * ── 가운데 칸(발주 품목): 고른 P/O 의 품목 — 체크 · [전체 선택] · [선택 해제] ──
+   * LOT 탭을 열어도 이 표는 남는다(안 B 세 칸, 사용자 2026-12-01). 발주 품목을 찍은 결과는 오른쪽 칸에 보인다.
+   */
+  const lineSection = (
+    <PuSection
+      className="mll-mid mll-lines"
+      labelId={`${createNoteId}-po`}
+      title={pickedPo === null ? tpo.lines : tpo.linesTitle(pickedPo.purchaseOrderNo)}
+    >
+      {pickedPo === null ? (
+        <PuEmpty icon="box" title={tpo.pickPo} />
+      ) : (
+        <>
+          {collectError === null ? null : <PuNote tone="bad">{collectError}</PuNote>}
+          {hasStatusNote || unit === null || checkedLineTotal <= unit ? null : (
+            <PuNote>{t.bar.unitNote(unit)}</PuNote>
+          )}
           <div className="mll-units">
-            {unitPicker}
             <PuButton
               size="sm"
               disabled={
@@ -1105,35 +1205,24 @@ export const PopMaterialLotLabelScreen = () => {
               {t.bar.clear}
             </PuButton>
           </div>
-        )}
-        {snapshot !== null ? (
-          <LabelTable
-            tab="UNPRINTED"
-            lots={snapshot.lots}
-            checked={checked}
-            onToggle={toggle}
-            isLocked={isLocked}
-            showResults
-            batch={batch}
-            label={tpo.linesTitle(pickedPo.purchaseOrderNo)}
-            fitRef={tableFitRef}
-          />
-        ) : poLines.isError ? (
-          listProblem(poLines)
-        ) : poLines.isPending ? null : lineRows.length === 0 ? (
-          <PuEmpty icon="box" title={tpo.emptyLines} />
-        ) : (
-          <PoLineTable
-            lines={lineShown}
-            checked={checkedLines}
-            isLocked={isFrozen || collecting}
-            onToggle={toggleLine}
-            onOpen={openLine}
-            label={tpo.linesTitle(pickedPo.purchaseOrderNo)}
-            fitRef={lineFitRef}
-          />
-        )}
-        {snapshot !== null ? null : (
+          {poLines.isError ? (
+            listProblem(poLines)
+          ) : poLines.isPending ? (
+            <div className="mll-mid-empty" />
+          ) : lineRows.length === 0 ? (
+            <PuEmpty icon="box" title={tpo.emptyLines} />
+          ) : (
+            <PoLineTable
+              lines={lineShown}
+              checked={checkedLines}
+              openedId={picked === null ? null : openedLineId}
+              isLocked={isFrozen || collecting}
+              onToggle={toggleLine}
+              onOpen={openLine}
+              label={tpo.linesTitle(pickedPo.purchaseOrderNo)}
+              fitRef={lineFitRef}
+            />
+          )}
           <div className="mll-foot">
             <PuPager
               label={tpo.linesTitle(pickedPo.purchaseOrderNo)}
@@ -1143,15 +1232,16 @@ export const PopMaterialLotLabelScreen = () => {
               onPage={setLinePage}
             />
           </div>
-        )}
-        {collecting ? (
-          <div className="mll-loading" role="status">
-            <b>{tpo.collecting}</b>
-            <span>{tp.loadingHint}</span>
-          </div>
-        ) : null}
-      </PuSection>
-    );
+          {collecting ? (
+            <div className="mll-loading" role="status">
+              <b>{tpo.collecting}</b>
+              <span>{tp.loadingHint}</span>
+            </div>
+          ) : null}
+        </>
+      )}
+    </PuSection>
+  );
 
   /* ── 오른쪽 ── */
   const unprintedCount =
@@ -1182,23 +1272,6 @@ export const PopMaterialLotLabelScreen = () => {
         }))}
         onChange={chooseTab}
       />
-      {/* 발주 품목에서 연 품목이면 그 P/O 품목 표로 돌아간다 — 머리줄은 품목 이름 자리라 탭 줄 끝에 둔다. */}
-      {isPoFlow && pickedPo !== null ? (
-        <PuButton
-          size="sm"
-          className="mll-back-lines"
-          disabled={isFrozen}
-          onClick={() => {
-            setPicked(null);
-            setScanned(null);
-            setScanFound(null);
-            setReasonCode(null);
-            clearSelection();
-          }}
-        >
-          {tpo.backToLines(pickedPo.purchaseOrderNo)}
-        </PuButton>
-      ) : null}
     </div>
   );
 
@@ -1250,15 +1323,72 @@ export const PopMaterialLotLabelScreen = () => {
   const tableShown = snapshot?.lots ?? tableLots;
   const isLoadingLots = target !== null && (lots.isPending || lots.isFetching) && !isShowingResults;
 
+  /*
+   * 발주 품목에서 연 품목이면 머리는 품목코드 · 품목명만 두고, 그 아래 줄에 공급사와 연 줄의 발주 · 남음 · 납기 · IQC 를
+   * 적는다(안 B — 발주 품목 표에서 뺀 칸). 발주 · 남음은 라인 단위로.
+   */
+  const lineFacts =
+    openedLine === null || pickedPo === null ? null : (
+      <div className="mll-facts">
+        <span className="mll-head-field">
+          <small>{t.work.fields.supplier}</small>
+          <span className="mll-head-value">{pickedPo.supplier.name}</span>
+        </span>
+        <span className="mll-head-field">
+          <small>{tpo.lineColumns.ordered}</small>
+          <span className="mll-head-value">
+            {formatQty(openedLine.orderedQty)} <small>{openedLine.uomCode}</small>
+          </span>
+        </span>
+        <span className="mll-head-field">
+          <small>{tpo.lineColumns.remaining}</small>
+          <span className="mll-head-value">
+            {formatQty(openedLine.remainingQty)} <small>{openedLine.uomCode}</small>
+          </span>
+        </span>
+        <span className="mll-head-field">
+          <small>{tpo.columns.dueDate}</small>
+          <span className="mll-head-value">{shortDate(pickedPo.expectedReceiptDate)}</span>
+        </span>
+        <span className="mll-head-field">
+          <small>{tpo.lineColumns.iqc}</small>
+          <span className="mll-head-value">
+            {openedLine.inspectionRequired ? tc.iqcRequired : t.pairs.none}
+          </span>
+        </span>
+      </div>
+    );
+
+  /* 발주 품목을 찍은 결과 — 오른쪽 칸에 P/O 이름으로(LOT 탭 머리는 연 품목 하나의 이름이라 빌리지 않는다). */
+  const lineResultSection =
+    snapshot?.fromLines === true ? (
+      <PuSection
+        className="mll-right"
+        labelId={`${createNoteId}-result`}
+        title={pickedPo === null ? tpo.lines : tpo.resultTitle(pickedPo.purchaseOrderNo)}
+        meta={<b>{t.work.resultSummary(summary.printed, summary.unfinished.length)}</b>}
+      >
+        {hasStatusNote ? statusNote : null}
+        <LabelTable
+          tab="UNPRINTED"
+          lots={snapshot.lots}
+          checked={checked}
+          onToggle={toggle}
+          isLocked={isLocked}
+          showResults
+          batch={batch}
+          label={pickedPo === null ? tpo.lines : tpo.resultTitle(pickedPo.purchaseOrderNo)}
+          fitRef={tableFitRef}
+        />
+      </PuSection>
+    ) : null;
+
   const pairSection =
-    picked === null ? (
-      isPoFlow && lineSection !== null ? (
-        lineSection
-      ) : (
-        <PuSection label={tc.items}>
-          <PuEmpty icon="list" title={isPoFlow ? tpo.pickPo : tc.pickItem} />
-        </PuSection>
-      )
+    lineResultSection ??
+    (picked === null ? (
+      <PuSection className="mll-right" label={tc.items}>
+        <PuEmpty icon="list" title={tc.pickItem} />
+      </PuSection>
     ) : (
       <PuSection
         className="mll-right"
@@ -1273,10 +1403,12 @@ export const PopMaterialLotLabelScreen = () => {
               <small>{t.work.fields.itemName}</small>
               <span className="mll-head-name">{picked.ref.itemName}</span>
             </span>
-            <span className="mll-head-field">
-              <small>{t.work.fields.supplier}</small>
-              <span className="mll-head-value">{picked.ref.supplierName}</span>
-            </span>
+            {lineFacts === null ? (
+              <span className="mll-head-field">
+                <small>{t.work.fields.supplier}</small>
+                <span className="mll-head-value">{picked.ref.supplierName}</span>
+              </span>
+            ) : null}
             {/* 기본 단위 · 기본 정보 줄은 적지 않는다(사용자 지시 2026-11-23 · 11-24, #1758). */}
           </>
         }
@@ -1318,6 +1450,7 @@ export const PopMaterialLotLabelScreen = () => {
           )
         }
       >
+        {lineFacts}
         {tabs}
         {hasStatusNote ? statusNote : null}
         {/* 1100px 이하에서 스캔 안내가 서 있으면 탭 안내는 접는다(T059 · uniform.css). */}
@@ -1357,7 +1490,6 @@ export const PopMaterialLotLabelScreen = () => {
         ) : null}
         {tab === 'UNPRINTED' ? (
           <div className="mll-units">
-            {unitPicker}
             <PuButton size="sm" disabled={isFrozen || checked.size === 0} onClick={clearSelection}>
               {t.bar.clear}
             </PuButton>
@@ -1448,7 +1580,7 @@ export const PopMaterialLotLabelScreen = () => {
           </div>
         ) : null}
       </PuSection>
-    );
+    ));
 
   return (
     /*
@@ -1488,8 +1620,9 @@ export const PopMaterialLotLabelScreen = () => {
         actionBar={
           <IssueBar
             state={barState}
+            unitPicker={issueByLine || tab !== 'VOIDED' ? unitPicker : undefined}
             onIssue={() => {
-              if (isLineView) {
+              if (issueByLine) {
                 void collectLines();
               } else if (isReprintTab) {
                 if (reasonCode === null || blockedLot !== undefined || selected.length === 0)
@@ -1515,7 +1648,7 @@ export const PopMaterialLotLabelScreen = () => {
         <PuCols variant="list" className={isPoFlow ? 'mll-cols3 mll-cols-po' : 'mll-cols3'}>
           {findBar}
           {isPoFlow ? poSection : leftSection}
-          {isPoFlow ? null : itemSection}
+          {isPoFlow ? lineSection : itemSection}
           {pairSection}
         </PuCols>
       </PuScreen>
@@ -1585,7 +1718,7 @@ export const PopMaterialLotLabelScreen = () => {
             setDialog(null);
           }}
           onPrint={() => {
-            startPrint(dialog.lots, dialog.reprint);
+            startPrint(dialog.lots, dialog.reprint, dialog.fromLines === true);
           }}
         />
       ) : null}

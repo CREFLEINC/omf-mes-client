@@ -21,7 +21,9 @@
 }
 
 /* ── 공급사 칸: 찾기 + 목록 + 쪽 넘김 ── */
-.mll-left .pu-card-head > .pu-seg button {
+/* 왼쪽 칸 머리 탭 [P/O | 공급사](사용자 지시 2026-12-01) — 공급사 칸과 P/O 칸이 같은 높이. */
+.mll-left .pu-card-head > .pu-seg button,
+.mll-po-left .pu-card-head > .pu-seg button {
   height: 40px;
 }
 
@@ -101,25 +103,71 @@
   color: var(--pu-text-2);
 }
 
-/* ── 오른쪽: 머리 아래 한 줄 + 안내 + 발행 단위 + 표 + 쪽 넘김 ── */
-.mll-right > .pu-card-body {
+/* ── 오른쪽(LOT 탭)과 가운데 발주 품목: 머리 아래 한 줄 + 안내 + 단추 줄 + 표 + 쪽 넘김 ── */
+.mll-right > .pu-card-body,
+.mll-lines > .pu-card-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.mll-right > .pu-card-body > * {
+.mll-right > .pu-card-body > *,
+.mll-lines > .pu-card-body > * {
   flex: none;
 }
 
 .mll-right > .pu-card-body > .mll-table,
-.mll-right > .pu-card-body > .pu-empty {
+.mll-right > .pu-card-body > .pu-empty,
+.mll-lines > .pu-card-body > .mll-table,
+.mll-lines > .pu-card-body > .pu-empty,
+.mll-lines > .pu-card-body > .mll-mid-empty {
   flex: 1 1 0;
   min-height: 0;
 }
 
 .mll-right > .pu-card-body > .pu-pager {
   margin-top: auto;
+}
+
+.mll-lines {
+  position: relative;
+}
+
+/* 발주 품목에서 연 품목 — LOT 칸 머리 아래 한 줄: 공급사 · 발주 · 남음 · 납기 · IQC(안 B). 칸 선 없이 글만. */
+.mll-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  margin-top: -4px;
+}
+
+.mll-facts .mll-head-field,
+.mll-facts .mll-head-field:first-child {
+  flex: 0 1 auto;
+}
+
+.mll-facts .mll-head-value > small {
+  font-size: 12px;
+  color: var(--pu-text-3);
+}
+
+/* 연 발주 품목 줄 — 바탕(고른 줄)에 왼쪽 빨간 막대를 더해 체크한 줄과 가른다. */
+.mll-po-lines .pu-table tbody tr.mll-open td:first-child {
+  box-shadow: inset 4px 0 0 var(--pu-primary);
+}
+
+/* 아래 작업 줄의 발행 단위 — [폐기] 왼쪽(안 B, 사용자 2026-12-01). */
+.mll-bar-unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 8px;
+}
+
+.mll-bar-unit > .pu-label {
+  flex: none;
+  white-space: nowrap;
 }
 
 .mll-right > .pu-card-head h2 {
@@ -703,26 +751,16 @@
 }
 
 /*
- * P/O 흐름(사용자 지시 2026-11-30 「공급사 · 발주를 한 표로」) — 왼쪽 P/O 표 하나 + 오른쪽 발주 품목 · LOT 탭.
- * 찾기 줄은 P/O 표 위, 오른쪽은 위에서부터 전체 높이.
+ * P/O 흐름(사용자 지시 2026-11-30 · 안 B 세 칸 2026-12-01) — [공급사] 탭과 같은 세 칸: P/O 표 · 발주 품목 · LOT 탭.
+ * 찾기 줄은 앞 두 칸 위, 오른쪽은 위에서부터 전체 높이. P/O 표는 칸이 여섯이라 앞 두 칸을 같은 폭으로 나눈다.
  */
 .pu-cols.list.mll-cols3.mll-cols-po {
-  grid-template-columns: 760px minmax(0, 1fr);
+  grid-template-columns: 500px 500px minmax(0, 1fr);
 }
 
-.pu-cols.list.mll-cols3.mll-cols-po > .mll-findbar {
-  grid-column: 1;
-}
-
-.pu-cols.list.mll-cols3.mll-cols-po > .mll-po-left {
+.pu-cols.list.mll-cols3 > .mll-po-left {
   grid-column: 1;
   grid-row: 2;
-}
-
-.pu-cols.list.mll-cols3.mll-cols-po > .mll-right,
-.pu-cols.list.mll-cols3.mll-cols-po > :last-child {
-  grid-column: 2;
-  grid-row: 1 / span 2;
 }
 
 .mll-findbar {
@@ -840,7 +878,7 @@
   }
 
   .pu-cols.list.mll-cols3.mll-cols-po {
-    grid-template-columns: 440px minmax(0, 1fr);
+    grid-template-columns: 300px 260px minmax(0, 1fr);
   }
 
   .pu-cols.list.mll-cols3:has(> .mll-left.is-folded) {
@@ -906,11 +944,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-/* 발주 품목 표로 돌아가기 — 탭 줄 오른쪽 끝(사용자 지시 2026-11-30 P/O 흐름). */
-.mll-tabs .mll-back-lines {
-  margin-left: auto;
 }
 
 .mll-seq {
@@ -1116,9 +1149,15 @@
 /* ── #1758(사용자 지시 2026-11-23) 상세 정리를 014 화면에 옮김 ── */
 /* 발행 단위 고르기 칸도 단추와 같은 높이. */
 .mll-units .mll-unit-select,
-.mll-units .mll-unit-select button {
+.mll-units .mll-unit-select button,
+.mll-bar-unit .mll-unit-select,
+.mll-bar-unit .mll-unit-select button {
   height: 48px;
   min-height: 48px;
+}
+
+.mll-bar-unit .mll-unit-select {
+  min-width: 140px;
 }
 
 /* 품목 표의 품목코드 — 공통 단추 글자(17px)보다 2px 작게. */
