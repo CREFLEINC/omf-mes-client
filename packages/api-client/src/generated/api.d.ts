@@ -4738,7 +4738,7 @@ export interface paths {
     };
     /**
      * 작업자 상세 (읽기 전용)
-     * @description 기본 정보(코드·이름 원본)는 쓰기 경로가 없다 — 전부 ERP 수신본이다(W-06-06 §5-4). editability.reason 은 항상 RECEIVED_FROM_ERP 로 고정한다. 다국어 명칭(nameKo·nameVi)만 예외로 PUT :update-name-translation 로 편집한다(QA #33·#34 — MES 확장 속성, 2026-08-30 되살림). 자격·인증 편집은 GET/PUT .../qualifications 를 쓴다. 근거: W-06-06 §4-D·§5-4
+     * @description 기본 정보(코드·이름 원본)는 쓰기 경로가 없다 — 전부 ERP 수신본이다(W-06-06 §5-4). editability.reason 은 항상 RECEIVED_FROM_ERP 로 고정한다. 다국어 명칭(nameKo·nameVi)만 예외로 PUT :update-name-translation 로 편집한다(QA #33·#34 — MES 확장 속성, 2026-08-30 되살림). 근거: W-06-06 §4-D·§5-4
      */
     get: {
       parameters: {
@@ -4839,156 +4839,6 @@ export interface paths {
           };
         };
         /** @description 낙관적 잠금 충돌 */
-        409: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ConflictResponse'];
-          };
-        };
-      };
-    };
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/mdm/workers/{workerId}/qualifications': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        workerId: number;
-      };
-      cookie?: never;
-    };
-    /**
-     * 작업자 자격·인증 목록
-     * @description MES 확장 · 편집 가능. 근거: W-06-06 §4-E
-     */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          workerId: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 목록 */
-        200: {
-          headers: {
-            /** @description 낙관적 잠금 토큰 — 이 행의 version_no. 다음 쓰기의 If-Match 에 그대로 담는다. 본문 필드로는 내리지 않는다 — 표시하지 않되 전달한다 */
-            ETag?: string;
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['WorkerQualificationListResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    /**
-     * 자격·인증 전체 치환
-     * @description 개별 부여·회수가 아니라 최종 상태를 통째로 보낸다. uq_worker_qualification 이 COALESCE(process_id,0) 으로 접는다 — 빈 축은 (전체 공정)으로 표기(A-7). certified_by 는 FK 없는 bigint 라 무엇을 가리키는지 하류에 근거가 없다 — #64. valid_to 만료는 검사 확정을 막는다(공유계약 B-2). worker_qualification 은 created_at·created_by 만 있고 is_active·updated_at·version_no 가 없다 — 「물리 삭제 금지」(B-4)를 적용하지 않는다. 서버는 한 트랜잭션으로 반영한다. 근거: W-06-06 §4-E·§5-1 「자격 추가/삭제」 · 공유계약 B-6 통째로 교체하는 저장이라 보호가 없으면 남이 방금 넣은 줄이 조용히 사라진다. 토큰은 같은 경로의 조회가 내려주는 ETag 다.
-     */
-    put: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다 — version_no 는 공유계약 A-4 에 따라 본문 필드로 노출하지 않는다. 근거: 공유계약 B-1 · B-1-1 */
-          'If-Match': components['parameters']['IfMatchVersion'];
-        };
-        path: {
-          workerId: number;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': {
-            qualifications: {
-              /**
-               * @description 공통코드 — 값 = PROCESS_OPERATION·INSPECTOR·SAFETY·EQUIPMENT_OPERATION (2026-09-03 코드 사전 등재). ⭐ 고객이 늘린다 — 위 값은 초기 시드다(공유계약 G-31). 값 목록은 GET /mdm/code-values?codeGroupCode=QUALIFICATION_TYPE 로 받는다(공유계약 G-32 · omf-mes#198 확정). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다.
-               * @example PROCESS_OPERATION
-               */
-              qualificationTypeCode: string;
-              /**
-               * Format: int64
-               * @description 비우면 (전체 공정) — A-7
-               */
-              processId?: number | null;
-              certificateNo?: string | null;
-              /** Format: date */
-              validFrom: string;
-              /**
-               * Format: date
-               * @description ck_worker_qualification_dates — 있으면 validFrom 이상. 비우면 무기한
-               */
-              validTo?: string | null;
-              /**
-               * Format: int64
-               * @description FK 없음 — 무엇을 가리키는지 근거 없음 §8-2
-               */
-              certifiedBy?: number | null;
-            }[];
-          };
-        };
-      };
-      responses: {
-        /** @description 치환됨 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['WorkerQualificationListResponse'];
-          };
-        };
-        /** @description 검증 실패 — 유일 위반(uq_worker_qualification) 또는 날짜 짝 제약 위반 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음. 근거: W-06-06 §6 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 충돌 — 남이 먼저 고쳤다 */
         409: {
           headers: {
             [name: string]: unknown;
@@ -9059,7 +8909,7 @@ export interface paths {
     };
     /**
      * 공정 목록
-     * @description 공정 목록. 선택 목록으로도 쓰고 W-06-01 《공정 마스터》 탭의 목록으로도 쓴다. 유효성 판정은 서버가 하며 기본은 유효한 것만 내린다 — 공유계약 G-8. 과거 데이터 표시용은 includeInactive=true 로 켜고 isActive 표식을 함께 본다. 선택 목록으로 «읽는» 화면이 쓰는 것은 processId·processName 이다. 근거: W-06-01 §4-D 공정 마스터(소유) · W-06-01 §4-B 공정 · W-06-02 §4-A 검사 대상 공정 · W-06-03 §4-A·§4-C 공정 · W-06-05 §4-F 실제 사용 공정 · W-06-06 §4-E 자격 대상 공정.
+     * @description 공정 목록. 선택 목록으로도 쓰고 W-06-01 《공정 마스터》 탭의 목록으로도 쓴다. 유효성 판정은 서버가 하며 기본은 유효한 것만 내린다 — 공유계약 G-8. 과거 데이터 표시용은 includeInactive=true 로 켜고 isActive 표식을 함께 본다. 선택 목록으로 «읽는» 화면이 쓰는 것은 processId·processName 이다. 근거: W-06-01 §4-D 공정 마스터(소유) · W-06-01 §4-B 공정 · W-06-02 §4-A 검사 대상 공정 · W-06-03 §4-A·§4-C 공정 · W-06-05 §4-F 실제 사용 공정.
      */
     get: {
       parameters: {
@@ -34041,7 +33891,7 @@ export interface paths {
      *
      *     ⭐ OA 자동 W/O 공장 — 오늘(공장 현지) 자동 라우팅 공정 정책(AUTO_ROUTING_PROCESS)이 걸린 공장의 ERP W/O 는 자동 W/O 실행기가 사람 없이 계획·확정·배포한다(실행기와 같은 판정). 제안 조회는 표시만 한다(kind AUTO_WORK_ORDER · status NO_CHANGE · plans 빈 배열 · autoWorkOrder 에 마지막 시도 시각·실패 까닭). 확정은 400 screen AUTO_WORK_ORDER_PLANT 로 거부한다 — 사람이 세운 계획이 하나라도 있으면 실행기가 그 ERP W/O 를 다시 고르지 않는다. 사람이 예전에 세운 계획이 있는 ERP W/O 도 같다(계획 화면에서 다룬다).
      *
-     *     ⭐ 재검증과 같은 판정 — 본문 검증과 수량 합계는 POST …:revalidate-plan-proposal 과 한 함수다. 재검증이 errors·proposalChanges 를 비워 낸 본문은 그 사이 기준이 바뀌지 않았다면 여기서 400·409 가 나지 않는다. WARN(교정 기한·금형 수명·작업자 자격·설비 시간 중복·계획일 휴일)은 여기서 다시 보지 않고 막지 않는다.
+     *     ⭐ 재검증과 같은 판정 — 본문 검증과 수량 합계는 POST …:revalidate-plan-proposal 과 한 함수다. 재검증이 errors·proposalChanges 를 비워 낸 본문은 그 사이 기준이 바뀌지 않았다면 여기서 400·409 가 나지 않는다. WARN(교정 기한·금형 수명·설비 시간 중복·계획일 휴일)은 여기서 다시 보지 않고 막지 않는다.
      *
      *     ⭐ 기존 작성중 계획 — ERP W/O 에 작성중 계획이 있으면 사람이 「이어서 한다(CONTINUE)」와 「지금 편집한 계획으로 새로 한다(REPLACE)」 가운데 하나를 골라 existingDraftAction 에 싣는다. 비우면 작성중 계획을 건드리지 않고 400 field existingDraftAction EXISTING_DRAFT_ACTION_REQUIRED 다(묵시적 기본값 없음). CONTINUE — 작성중 계획(plan-{id})을 편집 기준으로 쓴다(제안 조회 existingDraftAction=CONTINUE 의 REVIEW_DRAFT): 작성중 계획 전부를 savedVersionNo 와 함께 싣고, 새 계획(new-N)을 더할 수 있다(나누기·추가). 작성중 계획을 빼고 보내면 400 field plans INVALID — 지우려면 REPLACE 다. savedVersionNo 가 없으면 400 REQUIRED, 지금 판과 다르면 409 PROPOSAL_CHANGED(basis plans). REPLACE — 작성중 계획 전부를 replacedDrafts 에 id·판으로 적고(비면 400 field replacedDrafts REQUIRED) 본문 계획은 모두 새 계획(new-N)이다. 한 트랜잭션에서 작성중 계획을 지우고 새 계획을 등록·확정한다. replacedDrafts 가 지금의 작성중 계획 집합·판과 다르면 저장하지 않고 409 PROPOSAL_CHANGED(basis plans)다 — 다시 검토한다. 수량 한도(확정 계획량 + 작성 수량 ≤ ERP W/O 수량)는 대체 «후» 기준이다 — 지워질 작성중 계획의 수량은 세지 않는다. 작성중 계획이 없으면 existingDraftAction·replacedDrafts 는 보지 않는다.
      *
@@ -34430,7 +34280,7 @@ export interface paths {
      *
      *     ⭐ basis 연결 — 응답 basis 는 지금 다시 계산한 basis 다. 화면은 proposalChanges 를 사람에게 보인 뒤에만 응답 basis 를 확정 본문에 옮겨 싣는다. 잠그지 않으므로 재검증과 확정 사이에 기준이 바뀌면 확정이 409 PROPOSAL_CHANGED 다.
      *
-     *     ⭐ 판정 시점 — BLOCK(errors): 재검증·확정 둘 다(한 함수). WARN(warnings: 교정 기한·금형 수명·작업자 자격·설비 시간 중복·계획일 휴일·판정 불가): 제안 조회·재검증만 계산하고 확정은 다시 보지 않으며 막지 않는다. 설비 시간 중복은 지금 저장된 다른 MES W/O 와 이 본문의 다른 공정 W/O 의 시각을 함께 본다 — 재검증 뒤 남이 만든 W/O 와의 중복은 확정이 잡지 않는다. 금형 시간 중복은 판정하지 않는다(4M 점검에 없는 규칙).
+     *     ⭐ 판정 시점 — BLOCK(errors): 재검증·확정 둘 다(한 함수). WARN(warnings: 교정 기한·금형 수명·설비 시간 중복·계획일 휴일·판정 불가): 제안 조회·재검증만 계산하고 확정은 다시 보지 않으며 막지 않는다. 설비 시간 중복은 지금 저장된 다른 MES W/O 와 이 본문의 다른 공정 W/O 의 시각을 함께 본다 — 재검증 뒤 남이 만든 W/O 와의 중복은 확정이 잡지 않는다. 금형 시간 중복은 판정하지 않는다(4M 점검에 없는 규칙).
      *
      *     ⭐ 사용자 데이터 범위 — 범위 밖 공장의 ERP W/O 는 404 다. 권한은 확정과 같다.
      *
@@ -50631,52 +50481,6 @@ export interface components {
       worker: components['schemas']['Worker'];
       editability: components['schemas']['Editability'];
     };
-    /** @description uq_worker_qualification 이 COALESCE(process_id,0) 으로 접는다 — 빈 축은 (전체 공정)으로 표기(A-7). certified_by 는 FK 없는 bigint 라 무엇을 가리키는지 하류에 근거가 없다 — #64. valid_to 만료는 검사 확정을 막는다(공유계약 B-2) */
-    WorkerQualification: {
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      workerQualificationId: number;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      workerId: number;
-      /**
-       * @description 공통코드 — 값 = PROCESS_OPERATION·INSPECTOR·SAFETY·EQUIPMENT_OPERATION (2026-09-03 코드 사전 등재) — ⭐ 고객이 늘린다 — 위 값은 초기 시드다(공유계약 G-31) ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=QUALIFICATION_TYPE 로 받는다(공유계약 G-32 · omf-mes#198 확정). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
-       * @example PROCESS_OPERATION
-       */
-      qualificationTypeCode: string;
-      /**
-       * Format: int64
-       * @description 비우면 (전체 공정) — A-7
-       * @example 1001
-       */
-      processId?: number | null;
-      /** @example 문자열 */
-      certificateNo?: string | null;
-      /**
-       * Format: date
-       * @example 2026-08-04
-       */
-      validFrom: string;
-      /**
-       * Format: date
-       * @description ck_worker_qualification_dates — 있으면 validFrom 이상
-       * @example 2026-08-04
-       */
-      validTo?: string | null;
-      /**
-       * Format: int64
-       * @description FK 없음 — 무엇을 가리키는지 근거 없음 §8-2
-       * @example 1001
-       */
-      certifiedBy?: number | null;
-    };
-    WorkerQualificationListResponse: {
-      items: components['schemas']['WorkerQualification'][];
-    };
     /** @description ERP 수신본. 원본 필드(itemCode·itemName·itemTypeCode·baseUomId·erpSpec·erpItemGroupCode)는 읽기 전용이고 MES 확장 속성만 편집한다 — QA #34. 원본 필드는 편집 본문(ItemUpdate)에 자리 자체를 두지 않아, 행 단위 출처 표시가 없어도 잠금이 성립한다. */
     Item: {
       /**
@@ -52524,7 +52328,7 @@ export interface components {
        */
       departmentName?: string | null;
     };
-    /** @description 공정 마스터 — **MES 정본**이다(REQ-PR-0026 「ERP 에 공정 정보가 없는 경우가 전제」 · 개념데이터모델 「공정(Routing)·툴은 ERP 연계 대상에서 제외」). 관리 화면은 W-06-01 《공정 마스터》 탭이다(2026-09-03 사용자 확정 — 최상위 탭 2개로 Routing 축과 나눴다). 유효성 판정은 서버가 하며 기본은 유효한 것만 내린다 — 공유계약 G-8. 과거 데이터 표시용은 includeInactive=true 로 켜고 isActive 표식을 함께 본다. 선택 목록으로 «읽는» 화면이 쓰는 것은 processId·processName 이다. 근거: W-06-01 §4-D 공정 마스터(소유·CRUD) · W-06-01 §4-B 공정 라인 · W-06-02 §4-A 검사 대상 공정 · W-06-03 §4-A·§4-C 공정 · W-06-05 §4-F 실제 사용 공정 · W-06-06 §4-E 자격 대상 공정. */
+    /** @description 공정 마스터 — **MES 정본**이다(REQ-PR-0026 「ERP 에 공정 정보가 없는 경우가 전제」 · 개념데이터모델 「공정(Routing)·툴은 ERP 연계 대상에서 제외」). 관리 화면은 W-06-01 《공정 마스터》 탭이다(2026-09-03 사용자 확정 — 최상위 탭 2개로 Routing 축과 나눴다). 유효성 판정은 서버가 하며 기본은 유효한 것만 내린다 — 공유계약 G-8. 과거 데이터 표시용은 includeInactive=true 로 켜고 isActive 표식을 함께 본다. 선택 목록으로 «읽는» 화면이 쓰는 것은 processId·processName 이다. 근거: W-06-01 §4-D 공정 마스터(소유·CRUD) · W-06-01 §4-B 공정 라인 · W-06-02 §4-A 검사 대상 공정 · W-06-03 §4-A·§4-C 공정 · W-06-05 §4-F 실제 사용 공정. */
     Process: {
       /**
        * Format: int64
@@ -65608,7 +65412,6 @@ export interface components {
         | 'FG_LOCATION_OUTSIDE_WAREHOUSE'
         | 'PLAN_QTY_EXCEEDS_ORDER'
         | 'EQUIPMENT_CALIBRATION_EXPIRED'
-        | 'WORKER_QUALIFICATION_EXPIRED'
         | 'MOLD_LIFE_EXCEEDED'
         | 'EQUIPMENT_DOUBLE_BOOKED'
         | 'PLAN_DATE_HOLIDAY'
@@ -66913,13 +66716,12 @@ export interface components {
     /** @description 재검증 경고 하나 — 확정을 막지 않는다. field 는 본문 경로다. */
     ProductionPlanProposalWarning: {
       /**
-       * @description 4M 점검(GET /production/work-orders/{workOrderId}/validation)의 WARN 과 같은 판정·같은 문장 — 본문이 고른 설비·금형·작업자와 계획 시각으로 본다. EQUIPMENT_DOUBLE_BOOKED 는 WARN 목록 대신 errors에 반환해 확정을 막으며, 저장된 다른 MES W/O(단일/N 설비 배정)와 «이 본문의 다른 공정 W/O» 를 함께 본다. PLAN_DATE_HOLIDAY·PLAN_DATE_UNDETERMINED 는 본문 계획일·계획 라인의 근무일 판정(제안의 계획 단위 WARN 과 같은 문장). 제안 조회의 공정 W/O 경고도 같은 비교다(저장된 W/O 와 같은 ERP W/O 의 다른 공정 W/O). 작업자 자격(WORKER_QUALIFICATION_EXPIRED)은 제안이 작업자를 정하지 않아 재검증에만 나온다. PLAN_TIME_OUTSIDE_SHIFT 사람이 정한(USER) 시각이 고른 교대 창 밖 · PLAN_TIME_PRECEDENCE 후행 공정이 선행 공정(FINISH_TO_START)이 끝나기 전에 시작한다(둘 중 하나라도 USER 일 때) — 둘 다 field 는 그 공정 W/O 의 plannedStartAt. FG_WAREHOUSE_DIFFERS_FROM_ERP 입고 창고를 ERP(SL_CD)와 다르게 바꿨다 — 확인 응답을 받았어도 알린다(field plans[i].fgWarehouseOverride)
+       * @description 4M 점검(GET /production/work-orders/{workOrderId}/validation)의 WARN 과 같은 판정·같은 문장 — 본문이 고른 설비·금형과 계획 시각으로 본다. EQUIPMENT_DOUBLE_BOOKED 는 WARN 목록 대신 errors에 반환해 확정을 막으며, 저장된 다른 MES W/O(단일/N 설비 배정)와 «이 본문의 다른 공정 W/O» 를 함께 본다. PLAN_DATE_HOLIDAY·PLAN_DATE_UNDETERMINED 는 본문 계획일·계획 라인의 근무일 판정(제안의 계획 단위 WARN 과 같은 문장). 제안 조회의 공정 W/O 경고도 같은 비교다(저장된 W/O 와 같은 ERP W/O 의 다른 공정 W/O). PLAN_TIME_OUTSIDE_SHIFT 사람이 정한(USER) 시각이 고른 교대 창 밖 · PLAN_TIME_PRECEDENCE 후행 공정이 선행 공정(FINISH_TO_START)이 끝나기 전에 시작한다(둘 중 하나라도 USER 일 때) — 둘 다 field 는 그 공정 W/O 의 plannedStartAt. FG_WAREHOUSE_DIFFERS_FROM_ERP 입고 창고를 ERP(SL_CD)와 다르게 바꿨다 — 확인 응답을 받았어도 알린다(field plans[i].fgWarehouseOverride)
        * @example EQUIPMENT_DOUBLE_BOOKED
        * @enum {string}
        */
       code:
         | 'EQUIPMENT_CALIBRATION_EXPIRED'
-        | 'WORKER_QUALIFICATION_EXPIRED'
         | 'MOLD_LIFE_EXCEEDED'
         | 'EQUIPMENT_DOUBLE_BOOKED'
         | 'PLAN_DATE_HOLIDAY'
@@ -67677,7 +67479,7 @@ export interface components {
     ResourceRecommendations: {
       /** @description 공장의 활성 교대 전부 — 비어 있는 교대가 먼저, 그다음 시작 시각 순. 장부 P-68 */
       shifts?: components['schemas']['ShiftRecommendation'][];
-      /** @description 최대 5명 — 같은 설비 → 같은 라인 → 같은 공정을 최근 맡은 사람, 그다음 그 공정의 유효 자격자. 이 W/O 공장의 활성 작업자만. 장부 P-68 */
+      /** @description 최대 5명 — 같은 설비 → 같은 라인 → 같은 공정을 최근 맡은 사람. 이 W/O 공장의 활성 작업자만. 장부 P-68 */
       workers?: components['schemas']['WorkerRecommendation'][];
       equipments: components['schemas']['EquipmentRecommendation'][];
       molds: components['schemas']['MoldRecommendation'][];
@@ -67720,10 +67522,10 @@ export interface components {
       busy: boolean;
     };
     /**
-     * @description EQUIPMENT·LINE·PROCESS = 같은 설비·같은 라인·같은 공정의 최근 W/O 책임자 · QUALIFIED = 그 공정의 유효한 PROCESS_OPERATION 자격자. 장부 P-68
+     * @description EQUIPMENT·LINE·PROCESS = 같은 설비·같은 라인·같은 공정의 최근 W/O 책임자. 장부 P-68
      * @enum {string}
      */
-    WorkerRecommendationSource: 'EQUIPMENT' | 'LINE' | 'PROCESS' | 'QUALIFIED';
+    WorkerRecommendationSource: 'EQUIPMENT' | 'LINE' | 'PROCESS';
     EquipmentRecommendation: {
       /** Format: int64 */
       equipmentId: number;
@@ -68687,7 +68489,7 @@ export interface components {
        */
       workerName?: string;
       /**
-       * @description 이 세션에서 «맡은 역할» — 주작업자(MAIN) · 부작업자(SUB). ⛔ 사람의 «직위·권한» 축이 아니다 — 관리자/실무자 구분은 역할·권한(app.role · W-CO-02)이 갖고, 자격은 작업자 자격(W-02-03 4M 배정 유효성)이 갖는다. 여기에 「관리자」를 넣으면 권한 축과 두 벌이 된다(L-2-1). ⭐ 같은 사람이 다른 세션에서 다른 값을 가질 수 있다 — joinedAt·leftAt 이 붙은 «참여 구간»의 속성이다. ⚠ POP 은 로그인 없이 사번만 받으므로(REQ-PR-0023) 계정 권한을 알 수 없다 — 그래서 이 값을 따로 받는다. ⭐ 고객이 늘릴 수 있다 — 위 둘은 초기값(기본값)이지 닫힌 목록이 아니다. 2인 1조인지, 반장이 함께 붙는지가 공장마다 다르다. 값 목록은 GET /mdm/code-values?codeGroupCode=WORK_SESSION_WORKER_ROLE 로 받는다(공유계약 G-32 · 2026-09-03 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
+       * @description 이 세션에서 «맡은 역할» — 주작업자(MAIN) · 부작업자(SUB). ⛔ 사람의 «직위·권한» 축이 아니다 — 관리자/실무자 구분은 역할·권한(app.role · W-CO-02)이 갖는다. 여기에 「관리자」를 넣으면 권한 축과 두 벌이 된다(L-2-1). ⭐ 같은 사람이 다른 세션에서 다른 값을 가질 수 있다 — joinedAt·leftAt 이 붙은 «참여 구간»의 속성이다. ⚠ POP 은 로그인 없이 사번만 받으므로(REQ-PR-0023) 계정 권한을 알 수 없다 — 그래서 이 값을 따로 받는다. ⭐ 고객이 늘릴 수 있다 — 위 둘은 초기값(기본값)이지 닫힌 목록이 아니다. 2인 1조인지, 반장이 함께 붙는지가 공장마다 다르다. 값 목록은 GET /mdm/code-values?codeGroupCode=WORK_SESSION_WORKER_ROLE 로 받는다(공유계약 G-32 · 2026-09-03 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
        * @default OPERATOR
        * @example MAIN
        */
@@ -68716,7 +68518,7 @@ export interface components {
        */
       workerId: number;
       /**
-       * @description 이 세션에서 «맡은 역할» — 주작업자(MAIN) · 부작업자(SUB). ⛔ 사람의 «직위·권한» 축이 아니다 — 관리자/실무자 구분은 역할·권한(app.role · W-CO-02)이 갖고, 자격은 작업자 자격(W-02-03 4M 배정 유효성)이 갖는다. 여기에 「관리자」를 넣으면 권한 축과 두 벌이 된다(L-2-1). ⭐ 같은 사람이 다른 세션에서 다른 값을 가질 수 있다 — joinedAt·leftAt 이 붙은 «참여 구간»의 속성이다. ⚠ POP 은 로그인 없이 사번만 받으므로(REQ-PR-0023) 계정 권한을 알 수 없다 — 그래서 이 값을 따로 받는다. ⭐ 고객이 늘릴 수 있다 — 위 둘은 초기값(기본값)이지 닫힌 목록이 아니다. 2인 1조인지, 반장이 함께 붙는지가 공장마다 다르다. 값 목록은 GET /mdm/code-values?codeGroupCode=WORK_SESSION_WORKER_ROLE 로 받는다(공유계약 G-32 · 2026-09-03 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
+       * @description 이 세션에서 «맡은 역할» — 주작업자(MAIN) · 부작업자(SUB). ⛔ 사람의 «직위·권한» 축이 아니다 — 관리자/실무자 구분은 역할·권한(app.role · W-CO-02)이 갖는다. 여기에 「관리자」를 넣으면 권한 축과 두 벌이 된다(L-2-1). ⭐ 같은 사람이 다른 세션에서 다른 값을 가질 수 있다 — joinedAt·leftAt 이 붙은 «참여 구간»의 속성이다. ⚠ POP 은 로그인 없이 사번만 받으므로(REQ-PR-0023) 계정 권한을 알 수 없다 — 그래서 이 값을 따로 받는다. ⭐ 고객이 늘릴 수 있다 — 위 둘은 초기값(기본값)이지 닫힌 목록이 아니다. 2인 1조인지, 반장이 함께 붙는지가 공장마다 다르다. 값 목록은 GET /mdm/code-values?codeGroupCode=WORK_SESSION_WORKER_ROLE 로 받는다(공유계약 G-32 · 2026-09-03 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
        * @example MAIN
        */
       workerRoleCode?: string;
