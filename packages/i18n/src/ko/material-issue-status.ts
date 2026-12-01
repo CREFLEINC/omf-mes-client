@@ -16,8 +16,10 @@ export const materialIssueStatus = {
   filters: {
     label: '조회 조건',
     plant: '공장',
-    issueWorkDateFrom: '출고 작업 시작일',
-    issueWorkDateTo: '출고 작업 종료일',
+    /** FR-023 — 범위 대신 날짜 하나(그날 출고 예정인 요청). */
+    issueWorkDate: '출고 예정일',
+    /** FR-023b — 그날 출고 완료된 요청. */
+    issueCompletedDate: '출고 완료일',
     productionDateFrom: '생산 시작일',
     productionDateTo: '생산 종료일',
     workOrder: 'W/O',
@@ -38,12 +40,22 @@ export const materialIssueStatus = {
     requestNo: '요청번호',
     workOrder: 'W/O',
     productionDate: '생산일',
-    issueWorkDate: '출고 작업일',
+    /** FR-023 — 목록 칸 이름만 「출고 예정일」(값은 출고 작업일 그대로). */
+    issueWorkDate: '출고 예정일',
+    issueCompletedDate: '출고 완료일',
     sourceWarehouse: '출발 생산 창고',
     destination: '입고지(생산 현장)',
     lineCount: '품목 수',
     status: '상태',
     shortage: '부족',
+  },
+  /** FR-023a — 「출고 완료일」 열 제목 단추의 이름은 누르면 일어날 일이다(내림차순 → 오름차순 → 기본). */
+  sort: {
+    issueCompletedDate: {
+      toDesc: '출고 완료일 내림차순 정렬',
+      toAsc: '출고 완료일 오름차순 정렬',
+      toNone: '출고 완료일 정렬 해제',
+    },
   },
   status: {
     WAITING: '대기',
@@ -114,6 +126,30 @@ export const materialIssueStatus = {
       qtyLabel: (item: string): string => `${item} 요청 수량`,
       belowIssued: (item: string, issued: string): string =>
         `${item} 요청 수량은 기출고량(${issued})보다 적을 수 없습니다.`,
+    },
+    /** 피처 021 — 생산 창고 W/O 출고 지시서(LOT 통째) 요청만. 지금 규칙 요청은 지금 표 그대로(시안 ④). */
+    wholeLot: {
+      chip: 'LOT 통째',
+      planned: '출고 예정',
+      issued: '출고',
+      excess: '초과',
+      lotRowLabel: (lotNo: string): string => `LOT ${lotNo}`,
+      outside: '추천 LOT 외',
+      recommended: '추천',
+      issuedChip: '출고됨',
+      pickedChip: '집음',
+      locked:
+        '피킹이 시작된 LOT 통째 요청은 수량을 고칠 수 없습니다. PDA 에서 집기를 모두 취소하면 고칠 수 있습니다.',
+      saveLocked:
+        'LOT 이 집혀 수량을 고칠 수 없습니다. PDA 에서 집기를 모두 취소한 뒤 다시 고치세요.',
+      completionTitle: { PICKED: '피킹 출고', UNPICKED: '피킹 없이 완료' },
+      completionAction: { PICKED: '완료', UNPICKED: '확인 완료' },
+      completionWorker: (name: string, device: string): string =>
+        device === '' ? `작업자 ${name}` : `작업자 ${name}(${device})`,
+      excessPlanned: (qty: string): string =>
+        `요청보다 ${qty} 많이 나갈 예정입니다. 남는 자재는 현장 반납, 창고 반납, 최종 마감의 사용 후 폐기로 정리합니다.`,
+      excessIssued: (qty: string): string =>
+        `요청보다 ${qty} 많이 나갔습니다. 남는 자재는 현장 반납, 창고 반납, 최종 마감의 사용 후 폐기로 정리합니다.`,
     },
     history: '이력',
     historyFailed: '이력을 불러오지 못했습니다.',

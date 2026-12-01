@@ -3,6 +3,7 @@ import {
   Button,
   Checkbox,
   Chip,
+  DatePicker,
   EmptyState,
   Icon,
   PageHeader,
@@ -31,6 +32,7 @@ import { Select } from '../../patterns/select';
 import { DetailPanel } from './detail-panel';
 import {
   EMPTY_FILTERS,
+  nextCompletedSort,
   readFilters,
   readSelectedId,
   readView,
@@ -172,7 +174,12 @@ export const MaterialIssueStatusScreen = () => {
   };
 
   /* 초기화는 공장을 남긴다. 주소가 그대로여도(이미 처음 값) 조건 줄의 고친 값은 되돌린다. */
+  /* 초기화는 「출고 완료일」 정렬도 풀어 서버 기본 순서로 돌아간다(FR-023a · 사용자 결정 2026-12-01). */
   const resetFilters: StatusFilters = { ...EMPTY_FILTERS, plant: filters.plant };
+  /* FR-023a — 「출고 완료일」 열 제목: 내림차순 → 오름차순 → 기본. 정렬이 바뀌면 1쪽으로. */
+  const sortCompleted = (): void => {
+    go(view, { ...filters, sort: nextCompletedSort(filters.sort) });
+  };
   const reset = (): void => {
     setDraft(resetFilters);
     go(view, resetFilters);
@@ -232,14 +239,21 @@ export const MaterialIssueStatusScreen = () => {
       aria-label={t.filters.label}
     >
       <div className="material-issue-status-filter-row">
-        <DateRangeFields
-          hideLabels
+        {/* FR-023 — 출고 예정일 하나(범위 아님). 비우면 날짜로 거르지 않는다. */}
+        <DatePicker
           clearable
-          startLabel={t.filters.issueWorkDateFrom}
-          endLabel={t.filters.issueWorkDateTo}
-          from={draft.workFrom}
-          to={draft.workTo}
-          onChange={(workFrom, workTo) => setDraft({ ...draft, workFrom, workTo })}
+          aria-label={t.filters.issueWorkDate}
+          placeholder={t.filters.issueWorkDate}
+          value={draft.workDate === '' ? null : draft.workDate}
+          onChange={(value) => setDraft({ ...draft, workDate: value ?? '' })}
+        />
+        {/* FR-023b — 출고 완료일 하나. 비우면 날짜로 거르지 않는다. */}
+        <DatePicker
+          clearable
+          aria-label={t.filters.issueCompletedDate}
+          placeholder={t.filters.issueCompletedDate}
+          value={draft.doneDate === '' ? null : draft.doneDate}
+          onChange={(value) => setDraft({ ...draft, doneDate: value ?? '' })}
         />
         <DateRangeFields
           hideLabels
@@ -349,6 +363,11 @@ export const MaterialIssueStatusScreen = () => {
       <td>{request.workOrderNo}</td>
       <td>{formatDay(request.productionDate)}</td>
       <td>{formatDay(request.issueWorkDate)}</td>
+      <td>
+        {request.issueCompletedDate === null || request.issueCompletedDate === undefined
+          ? ''
+          : formatDay(request.issueCompletedDate)}
+      </td>
       <td>{request.sourceWarehouseName ?? '—'}</td>
       <td>{request.destinationLabel}</td>
       <td>{String(request.lineCount)}</td>
@@ -398,6 +417,41 @@ export const MaterialIssueStatusScreen = () => {
               <th scope="col">{t.columns.workOrder}</th>
               <th scope="col">{t.columns.productionDate}</th>
               <th scope="col">{t.columns.issueWorkDate}</th>
+              <th
+                scope="col"
+                aria-sort={
+                  filters.sort === 'cd-desc'
+                    ? 'descending'
+                    : filters.sort === 'cd-asc'
+                      ? 'ascending'
+                      : 'none'
+                }
+              >
+                <button
+                  type="button"
+                  className="material-issue-status-sort"
+                  aria-label={
+                    filters.sort === ''
+                      ? t.sort.issueCompletedDate.toDesc
+                      : filters.sort === 'cd-desc'
+                        ? t.sort.issueCompletedDate.toAsc
+                        : t.sort.issueCompletedDate.toNone
+                  }
+                  onClick={sortCompleted}
+                >
+                  {t.columns.issueCompletedDate}
+                  <Icon
+                    name={
+                      filters.sort === 'cd-desc'
+                        ? 'arrow_downward'
+                        : filters.sort === 'cd-asc'
+                          ? 'arrow_upward'
+                          : 'unfold_more'
+                    }
+                    size={16}
+                  />
+                </button>
+              </th>
               <th scope="col">{t.columns.sourceWarehouse}</th>
               <th scope="col">{t.columns.destination}</th>
               <th scope="col">{t.columns.lineCount}</th>
@@ -407,14 +461,14 @@ export const MaterialIssueStatusScreen = () => {
           </thead>
           {items.length === 0 ? (
             <tbody>
-              <ListEmptyRow colSpan={9} title={t.empty.title} description={t.empty.description} />
+              <ListEmptyRow colSpan={10} title={t.empty.title} description={t.empty.description} />
             </tbody>
           ) : null}
           {groups.map((group) => (
             <tbody key={group.key}>
               {filters.groupByPlan && (
                 <tr className="material-issue-status-group">
-                  <th scope="rowgroup" colSpan={9}>
+                  <th scope="rowgroup" colSpan={10}>
                     <strong>{group.title}</strong>{' '}
                     <span className="field-note">
                       {t.planGroup.meta(

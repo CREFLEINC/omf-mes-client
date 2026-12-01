@@ -11,7 +11,7 @@ import {
 import { isForbidden } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState } from 'react';
+import { Fragment, useId, useRef, useState } from 'react';
 
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -42,6 +42,7 @@ import {
   STATUS_TONE,
   statusLabel,
 } from './status';
+import { CompletionBand, ExcessNotice, isIssued, issueQtyOf, LotRows } from './lot-rows';
 import type {
   MaterialIssueRequestDetailView,
   MaterialIssueRequestLineView,
@@ -178,7 +179,12 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
     }
 
     const lines = detail.data.lines;
-    const qtyError = scope === 'none' ? null : quantityError(lines, qty, itemText);
+    /* 피처 021 K-2 — 피킹이 시작된 통째 요청은 수량 칸을 읽기 전용으로(집기를 모두 취소하면 다시 열린다). */
+    const qtyLocked =
+      request.wholeLot === true &&
+      request.displayStatus === 'IN_PROGRESS' &&
+      lines.some((line) => (line.pickedQty ?? 0) > 0);
+    const qtyError = scope === 'none' || qtyLocked ? null : quantityError(lines, qty, itemText);
     const lineChanges = lines
       .filter(
         (line) =>
@@ -227,7 +233,12 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
         );
       }
       if (request.displayStatus === 'IN_PROGRESS' && scope === 'quantity') {
-        return <AlertBanner variant="warning">{t.detail.locked}</AlertBanner>;
+        /* 피처 021 K-2 — 통째 요청은 집은 양이 있으면 수량도 못 고친다(집기를 모두 취소하면 풀린다). */
+        return (
+          <AlertBanner variant="warning">
+            {request.wholeLot === true ? t.detail.wholeLot.locked : t.detail.locked}
+          </AlertBanner>
+        );
       }
       if (request.displayStatus === 'CANCELLED') {
         return <AlertBanner variant="info">{t.detail.cancelled}</AlertBanner>;
@@ -276,6 +287,26 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
           return <AlertBanner variant="error">{t.errors.belowIssued}</AlertBanner>;
         }
       }
+      /* 피처 021 — 통째 요청은 저장 거절이면 집기 취소 안내, 취소 거절이면 서버 문구. */
+      if (request.wholeLot === true) {
+        const locked =
+          error.kind === 'stateLocked' ||
+          (error.kind === 'conflict' && error.code === 'STATE_LOCKED');
+        if (locked && update.error !== null) {
+          return <AlertBanner variant="error">{t.detail.wholeLot.saveLocked}</AlertBanner>;
+        }
+        if (cancel.error !== null && error.kind !== 'network') {
+          const message =
+            error.kind === 'conflict'
+              ? error.message
+              : error.kind === 'stateLocked' || error.kind === 'validation'
+                ? error.errors[0]?.message
+                : error.message;
+          if (message !== undefined && message !== '') {
+            return <AlertBanner variant="error">{message}</AlertBanner>;
+          }
+        }
+      }
       if (error.kind === 'conflict' || error.kind === 'stateLocked') {
         return (
           <AlertBanner
@@ -294,6 +325,14 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
     })();
 
     const dateHint = t.detail.hints[request.displayStatus];
+    /* 피처 021 — 생산 창고 W/O 출고 지시서(LOT 통째) 요청만 출고 예정 · 초과 · LOT 행 · 완료 기록을 보인다. */
+    const wholeLot = request.wholeLot === true;
+    /* 설계 ⑧ — 집기만 하고 출고가 없는 통째 요청은 피킹이 시작돼도 취소할 수 있다(서버가 거절하면 서버 문구). */
+    const cancelWholeLot =
+      wholeLot &&
+      request.displayStatus === 'IN_PROGRESS' &&
+      lines.every((line) => line.issuedQty === 0);
+    const issued = isIssued(request);
 
     return (
       <div className="material-issue-status-detail">
@@ -361,6 +400,10 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
           </dd>
         </dl>
 
+        {wholeLot && request.completion !== undefined && request.completion !== null ? (
+          <CompletionBand completion={request.completion} />
+        ) : null}
+
         <table className="material-issue-status-lines" aria-label={t.detail.lines.label}>
           <thead>
             <tr>
@@ -368,59 +411,92 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
               <th scope="col">{t.detail.lines.itemName}</th>
               <th scope="col">
                 {t.detail.lines.requested}
-                {scope !== 'none' && (
+                {scope !== 'none' && !qtyLocked && (
                   <span className="required-mark" aria-hidden="true">
                     {' *'}
                   </span>
                 )}
               </th>
               <th scope="col">{t.detail.lines.picked}</th>
-              <th scope="col">{t.detail.lines.issued}</th>
-              <th scope="col">{t.detail.lines.outstanding}</th>
+              {wholeLot ? (
+                <>
+                  {/* 피처 021 — LOT 통째 요청은 출고 예정(출고 뒤에는 출고) · 초과를 보인다(시안 ④). */}
+                  <th scope="col">
+                    {issued ? t.detail.wholeLot.issued : t.detail.wholeLot.planned}
+                  </th>
+                  <th scope="col">{t.detail.wholeLot.excess}</th>
+                </>
+              ) : (
+                <>
+                  <th scope="col">{t.detail.lines.issued}</th>
+                  <th scope="col">{t.detail.lines.outstanding}</th>
+                </>
+              )}
               <th scope="col">{t.detail.lines.shortage}</th>
+              {wholeLot ? <th scope="col" aria-label={t.detail.wholeLot.chip} /> : null}
             </tr>
           </thead>
           <tbody>
             {lines.map((line) => (
-              <tr key={line.materialIssueRequestLineId}>
-                <td>
-                  <span className="material-issue-status-code">{itemText(line)}</span>
-                </td>
-                <td>{line.itemName}</td>
-                <td>
-                  {scope === 'none' ? (
-                    formatQty(line.requestedQty)
+              <Fragment key={line.materialIssueRequestLineId}>
+                <tr>
+                  <td>
+                    <span className="material-issue-status-code">{itemText(line)}</span>
+                  </td>
+                  <td>{line.itemName}</td>
+                  <td>
+                    {scope === 'none' || qtyLocked ? (
+                      formatQty(line.requestedQty)
+                    ) : (
+                      <TextField
+                        size="sm"
+                        inputMode="decimal"
+                        aria-label={t.detail.lines.qtyLabel(itemText(line))}
+                        aria-required="true"
+                        value={qty.get(line.materialIssueRequestLineId) ?? ''}
+                        onChange={(event) => {
+                          update.reset();
+                          setQty((prev) =>
+                            new Map(prev).set(line.materialIssueRequestLineId, event.target.value),
+                          );
+                        }}
+                      />
+                    )}
+                  </td>
+                  <td>{formatQty(line.pickedQty ?? 0)}</td>
+                  {wholeLot ? (
+                    <>
+                      <td>{formatQty(issueQtyOf(line, issued))}</td>
+                      <td>{formatQty(line.excessQty ?? 0)}</td>
+                    </>
                   ) : (
-                    <TextField
-                      size="sm"
-                      inputMode="decimal"
-                      aria-label={t.detail.lines.qtyLabel(itemText(line))}
-                      aria-required="true"
-                      value={qty.get(line.materialIssueRequestLineId) ?? ''}
-                      onChange={(event) => {
-                        update.reset();
-                        setQty((prev) =>
-                          new Map(prev).set(line.materialIssueRequestLineId, event.target.value),
-                        );
-                      }}
-                    />
+                    <>
+                      <td>{formatQty(line.issuedQty)}</td>
+                      <td>
+                        {formatQty(
+                          line.outstandingQty ?? Math.max(0, line.requestedQty - line.issuedQty),
+                        )}
+                      </td>
+                    </>
                   )}
-                </td>
-                <td>{formatQty(line.pickedQty ?? 0)}</td>
-                <td>{formatQty(line.issuedQty)}</td>
-                <td>
-                  {formatQty(
-                    line.outstandingQty ?? Math.max(0, line.requestedQty - line.issuedQty),
-                  )}
-                </td>
-                <td>
-                  {lineShortage(line) > 0 && (
-                    <Chip size="sm" status="warning">
-                      {formatQty(lineShortage(line))}
-                    </Chip>
-                  )}
-                </td>
-              </tr>
+                  <td>
+                    {lineShortage(line) > 0 && (
+                      <Chip size="sm" status="warning">
+                        {formatQty(lineShortage(line))}
+                      </Chip>
+                    )}
+                  </td>
+                  {wholeLot ? <td /> : null}
+                </tr>
+                {wholeLot ? (
+                  <LotRows
+                    line={line}
+                    picking={lines.some((each) => (each.pickedQty ?? 0) > 0)}
+                    qtyColumn={4}
+                    columns={8}
+                  />
+                ) : null}
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -429,6 +505,7 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
             {qtyError}
           </p>
         )}
+        {wholeLot ? <ExcessNotice lines={lines} issued={issued} /> : null}
 
         <section aria-labelledby={`${titleId}-history`}>
           <h3 id={`${titleId}-history`} className="subsection-title">
@@ -469,7 +546,7 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
         </section>
 
         <div className="form-actions">
-          {scope === 'all' && (
+          {(scope === 'all' || cancelWholeLot) && (
             <Button
               variant="outlined"
               className="form-actions-secondary"
@@ -482,7 +559,7 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
               {t.detail.cancel}
             </Button>
           )}
-          {scope !== 'none' && (
+          {scope !== 'none' && !qtyLocked && (
             <>
               <Button
                 variant="outlined"
@@ -624,6 +701,11 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
         ) : (
           <span className="material-issue-status-title">
             <span>{request.issueRequestNo}</span>
+            {request.wholeLot === true ? (
+              <Chip size="sm" status="error">
+                {t.detail.wholeLot.chip}
+              </Chip>
+            ) : null}
             <Chip size="sm" status={STATUS_TONE[request.displayStatus]}>
               {statusLabel(request)}
             </Chip>

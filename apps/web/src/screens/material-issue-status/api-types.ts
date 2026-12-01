@@ -69,6 +69,10 @@ export const toDetailView = (
   lines: raw.lines.map(toLineView),
 });
 
+/** 피처 021 — LOT 통째 요청의 출고 완료 기록(피킹 지시와 같은 모양 · contracts/whole-lot-api.md §4). */
+export type MaterialIssueCompletion = components['schemas']['PickingCompletionRecord'];
+export type MaterialIssueRequestLineLot = NonNullable<MaterialIssueRequestLine['lots']>[number];
+
 export type MaterialIssueRequestListQuery = NonNullable<
   paths['/logistics/material-issue-requests']['get']['parameters']['query']
 >;

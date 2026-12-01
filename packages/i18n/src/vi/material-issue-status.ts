@@ -15,8 +15,8 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   filters: {
     label: 'Điều kiện tra cứu',
     plant: 'Nhà máy',
-    issueWorkDateFrom: 'Từ ngày xuất kho',
-    issueWorkDateTo: 'Đến ngày xuất kho',
+    issueWorkDate: 'Ngày dự kiến xuất kho',
+    issueCompletedDate: 'Ngày hoàn tất xuất kho',
     productionDateFrom: 'Từ ngày sản xuất',
     productionDateTo: 'Đến ngày sản xuất',
     workOrder: 'W/O',
@@ -36,12 +36,20 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     requestNo: 'Số yêu cầu',
     workOrder: 'W/O',
     productionDate: 'Ngày sản xuất',
-    issueWorkDate: 'Ngày xuất kho',
+    issueWorkDate: 'Ngày dự kiến xuất kho',
+    issueCompletedDate: 'Ngày hoàn tất xuất kho',
     sourceWarehouse: 'Kho sản xuất xuất đi',
     destination: 'Nơi nhận (hiện trường sản xuất)',
     lineCount: 'Số mặt hàng',
     status: 'Trạng thái',
     shortage: 'Thiếu',
+  },
+  sort: {
+    issueCompletedDate: {
+      toDesc: 'Sắp xếp ngày hoàn tất xuất kho giảm dần',
+      toAsc: 'Sắp xếp ngày hoàn tất xuất kho tăng dần',
+      toNone: 'Bỏ sắp xếp ngày hoàn tất xuất kho',
+    },
   },
   status: {
     WAITING: 'Chờ',
@@ -111,6 +119,29 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
       qtyLabel: (item: string): string => `Số lượng yêu cầu ${item}`,
       belowIssued: (item: string, issued: string): string =>
         `Số lượng yêu cầu ${item} không được nhỏ hơn số đã xuất (${issued}).`,
+    },
+    wholeLot: {
+      chip: 'Nguyên LOT',
+      planned: 'Dự kiến xuất',
+      issued: 'Xuất',
+      excess: 'Vượt',
+      lotRowLabel: (lotNo: string): string => `LOT ${lotNo}`,
+      outside: 'Ngoài LOT đề xuất',
+      recommended: 'Đề xuất',
+      issuedChip: 'Đã xuất',
+      pickedChip: 'Đã lấy',
+      locked:
+        'Yêu cầu nguyên LOT đã bắt đầu lấy hàng nên không sửa được số lượng. Hủy lấy tất cả LOT trên PDA thì sửa được.',
+      saveLocked:
+        'LOT đã được lấy nên không sửa được số lượng. Hãy hủy lấy tất cả LOT trên PDA rồi sửa lại.',
+      completionTitle: { PICKED: 'Xuất có lấy hàng', UNPICKED: 'Hoàn tất không lấy hàng' },
+      completionAction: { PICKED: 'Hoàn tất', UNPICKED: 'Đã kiểm tra' },
+      completionWorker: (name: string, device: string): string =>
+        device === '' ? `Công nhân ${name}` : `Công nhân ${name} (${device})`,
+      excessPlanned: (qty: string): string =>
+        `Dự kiến xuất nhiều hơn yêu cầu ${qty}. Vật tư dư được xử lý bằng trả tại hiện trường, trả kho hoặc hủy sau sử dụng khi đóng cuối.`,
+      excessIssued: (qty: string): string =>
+        `Đã xuất nhiều hơn yêu cầu ${qty}. Vật tư dư được xử lý bằng trả tại hiện trường, trả kho hoặc hủy sau sử dụng khi đóng cuối.`,
     },
     history: 'Lịch sử',
     historyFailed: 'Không tải được lịch sử.',
