@@ -408,14 +408,17 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
 
       <ListDetailWorkspace
         storageKey="omf-mes:gauge-master"
-        /* 목록 열이 여덟이라 목록 몫을 반으로 — 「수정」 칸은 오른쪽 끝에 붙어 늘 보인다(#369). */
+        /* 목록 열이 일곱이라 목록 몫을 넓게 — 「관리」 칸까지 한눈에 보이게(#369). */
         initialRatio={0.6}
         toolbar={listPane.toolbar}
         filter={{ label: messages.common.paneList.filter, content: listPane.filter }}
         list={{
           label: t.paneTitle,
           title: t.paneTitle,
-          /* 건수는 서버가 센 전체다 — 불러오는 중 · 실패일 때는 셀 수 없으니 세우지 않는다. */
+          /*
+           * 건수는 서버가 센 전체 — 화면이 거르는 라벨(미사용 · 검교정 밀림)이 걸리면 보이는 줄 수다.
+           * 실패일 때는 셀 수 없으니 세우지 않는다.
+           */
           count: gauges.isError ? undefined : (listPane.visibleCount ?? gauges.data?.page.total),
           content: listPane.list,
         }}
