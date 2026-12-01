@@ -6266,6 +6266,11 @@ dialog.routing-history-dialog {
   border-radius: var(--radius-lg);
   background: var(--surface-container);
   overflow: hidden;
+  /*
+   * 상세 칸은 세로 flex 스크롤 칸이라 줄어들 수 있는 아이템이면 `overflow: hidden` 상자가 한 줄 높이(26px)로 눌려 기본 정보가
+   * 보이지 않았다(018 실제 앱 확인 L14 · 1440×1000 · 1920×1080). 글 높이 그대로 두고 칸 전체가 스크롤한다.
+   */
+  flex-shrink: 0;
 }
 
 .lot-detail-field {
@@ -47116,6 +47121,7 @@ dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [
  */
 .lot-detail-wip-qty {
   display: grid;
+  flex-shrink: 0;
   gap: var(--space-1);
   max-width: 28rem;
   padding: var(--space-2) var(--space-3);
@@ -47125,8 +47131,16 @@ dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [
 
 .lot-detail-wip-qty-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* 생산일 날짜 · [조정] 글은 줄 중간에서 끊지 않는다(018 실제 앱 확인 vi 1440). */
+.lot-detail-wip-qty-head > .field-note,
+.lot-detail-wip-qty-head > button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .lot-detail-wip-qty-head h3 {
