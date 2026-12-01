@@ -179,7 +179,12 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
     }
 
     const lines = detail.data.lines;
-    const qtyError = scope === 'none' ? null : quantityError(lines, qty, itemText);
+    /* 피처 021 K-2 — 피킹이 시작된 통째 요청은 수량 칸을 읽기 전용으로(집기를 모두 취소하면 다시 열린다). */
+    const qtyLocked =
+      request.wholeLot === true &&
+      request.displayStatus === 'IN_PROGRESS' &&
+      lines.some((line) => (line.pickedQty ?? 0) > 0);
+    const qtyError = scope === 'none' || qtyLocked ? null : quantityError(lines, qty, itemText);
     const lineChanges = lines
       .filter(
         (line) =>
@@ -406,7 +411,7 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
               <th scope="col">{t.detail.lines.itemName}</th>
               <th scope="col">
                 {t.detail.lines.requested}
-                {scope !== 'none' && (
+                {scope !== 'none' && !qtyLocked && (
                   <span className="required-mark" aria-hidden="true">
                     {' *'}
                   </span>
@@ -440,7 +445,7 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
                   </td>
                   <td>{line.itemName}</td>
                   <td>
-                    {scope === 'none' ? (
+                    {scope === 'none' || qtyLocked ? (
                       formatQty(line.requestedQty)
                     ) : (
                       <TextField
@@ -554,7 +559,7 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
               {t.detail.cancel}
             </Button>
           )}
-          {scope !== 'none' && (
+          {scope !== 'none' && !qtyLocked && (
             <>
               <Button
                 variant="outlined"

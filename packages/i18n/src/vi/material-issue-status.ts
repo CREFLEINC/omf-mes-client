@@ -125,7 +125,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
       locked:
         'Yêu cầu nguyên LOT đã bắt đầu lấy hàng nên không sửa được số lượng. Hủy lấy tất cả LOT trên PDA thì sửa được.',
       saveLocked:
-        'Trong lúc đó LOT đã được lấy nên không sửa được số lượng. Hãy hủy lấy tất cả LOT trên PDA rồi sửa lại.',
+        'LOT đã được lấy nên không sửa được số lượng. Hãy hủy lấy tất cả LOT trên PDA rồi sửa lại.',
       completionTitle: { PICKED: 'Xuất có lấy hàng', UNPICKED: 'Hoàn tất không lấy hàng' },
       completionAction: { PICKED: 'Hoàn tất', UNPICKED: 'Đã kiểm tra' },
       completionWorker: (name: string, device: string): string =>

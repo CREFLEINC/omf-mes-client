@@ -129,7 +129,7 @@ export const materialIssueStatus = {
       locked:
         '피킹이 시작된 LOT 통째 요청은 수량을 고칠 수 없습니다. PDA 에서 집기를 모두 취소하면 고칠 수 있습니다.',
       saveLocked:
-        '그 사이 LOT 을 집어 수량을 고칠 수 없습니다. PDA 에서 집기를 모두 취소한 뒤 다시 고치세요.',
+        'LOT 이 집혀 수량을 고칠 수 없습니다. PDA 에서 집기를 모두 취소한 뒤 다시 고치세요.',
       completionTitle: { PICKED: '피킹 출고', UNPICKED: '피킹 없이 완료' },
       completionAction: { PICKED: '완료', UNPICKED: '확인 완료' },
       completionWorker: (name: string, device: string): string =>

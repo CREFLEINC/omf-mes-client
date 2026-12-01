@@ -741,24 +741,32 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
     expect(lotRow(detail, 'SYN-ML-C').getByText(t.detail.wholeLot.outside)).toBeInTheDocument();
   });
 
-  it('T-7 피킹이 시작된 통째 요청 — 수량을 고칠 수 없다는 안내, 저장 거절도 그 문구', async () => {
+  it('T-7 피킹이 시작된 통째 요청 — 수량을 고칠 수 없다는 안내, 수량 칸은 읽기 전용 · 저장 없음', async () => {
+    setup({ route: '/production/material-issue-status?id=24' });
+    const detail = await panel();
+
+    expect(await detail.findByText(t.detail.wholeLot.locked)).toBeInTheDocument();
+    expect(detail.queryByText(t.detail.locked)).not.toBeInTheDocument();
+    expect(
+      detail.queryByRole('textbox', { name: t.detail.lines.qtyLabel('SYN-RM-1020') }),
+    ).not.toBeInTheDocument();
+    expect(detail.queryByRole('button', { name: t.detail.save })).not.toBeInTheDocument();
+  });
+
+  it('T-7 연 사이 LOT 이 집혀 저장이 409 STATE_LOCKED 면 집기 취소 안내', async () => {
     const { user } = setup({
-      route: '/production/material-issue-status?id=24',
+      route: '/production/material-issue-status?id=21',
       respondPut: () =>
         jsonResponse(
-          {
-            conflictCause: 'user',
-            code: 'STATE_LOCKED',
-            message: '집은 양이 있는 통째 요청은 수량을 고칠 수 없습니다',
-          },
+          { conflictCause: 'user', code: 'STATE_LOCKED', message: '집은 양이 있습니다' },
           { status: 409 },
         ),
     });
     const detail = await panel();
 
-    expect(await detail.findByText(t.detail.wholeLot.locked)).toBeInTheDocument();
-    expect(detail.queryByText(t.detail.locked)).not.toBeInTheDocument();
-    const field = detail.getByRole('textbox', { name: t.detail.lines.qtyLabel('SYN-RM-1020') });
+    const field = await detail.findByRole('textbox', {
+      name: t.detail.lines.qtyLabel('SYN-RM-1020'),
+    });
     await user.clear(field);
     await user.type(field, '160');
     await user.click(detail.getByRole('button', { name: t.detail.save }));
