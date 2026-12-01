@@ -135,6 +135,7 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     failed: 'Không xuất kho được. Hãy bấm lại.',
     previewLoading: 'Đang kiểm tra danh sách xuất kho.',
     previewFailed: 'Không đọc được danh sách xuất kho. Hãy bấm lại.',
+    noLots: 'Không có LOT để xuất kho',
   },
 
   result: {

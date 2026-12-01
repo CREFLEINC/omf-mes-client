@@ -290,6 +290,13 @@ export const ProductionIssueScreen = () => {
       setSheet({ kind: 'incomplete', blockers: next.blockers });
       return;
     }
+    /* 피킹 0건인데 나갈 LOT 이 하나도 없다 — 서버도 409 STATE_LOCKED 로 막는다. 빈 확인 창을 띄우지 않는다. */
+    if (next.lots.length === 0) {
+      setSheet(null);
+      playErrorTone();
+      setBanner({ variant: 'error', title: t.complete.noLots, lines: [] });
+      return;
+    }
     setSheet({
       kind: 'confirm',
       preview: next,
@@ -312,7 +319,14 @@ export const ProductionIssueScreen = () => {
           setSheet(failure);
           return;
         }
-        setBanner({ variant: 'error', title: t.complete.previewFailed, lines: [] });
+        setBanner({
+          variant: 'error',
+          title:
+            failure.kind === 'locked'
+              ? (failure.message ?? t.reject.stateLocked)
+              : t.complete.previewFailed,
+          lines: [],
+        });
       },
     });
   };
@@ -368,9 +382,11 @@ export const ProductionIssueScreen = () => {
               setBanner({
                 variant: 'error',
                 title:
-                  failure.kind === 'other' && failure.message !== undefined
-                    ? failure.message
-                    : t.complete.failed,
+                  failure.kind === 'locked'
+                    ? (failure.message ?? t.reject.stateLocked)
+                    : failure.kind === 'other' && failure.message !== undefined
+                      ? failure.message
+                      : t.complete.failed,
                 lines: [],
               });
           }

@@ -118,6 +118,11 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
   warehouseId: 31,
   statusCode: 'REGISTERED',
   wholeLot: true,
+  warehouseName: '1라인 생산창고',
+  workOrderNo: 'WO-31',
+  issueWorkDate: '2026-12-02',
+  itemCount: 2,
+  pickedLotCount: 0,
   ...overrides,
 });
 
@@ -231,10 +236,18 @@ describe('M-01-16 스캔 거절 문구', () => {
   const reject = (code: string, meta?: Record<string, string>, status = 409) =>
     pickRejectionText(
       wholeLotFailureOf(
-        conflict(status, {
-          errors: [{ scope: 'field', field: 'lotNo', code, message: `서버 ${code}` }],
-          ...(meta === undefined ? {} : { meta }),
-        }),
+        conflict(
+          status,
+          /* 서버 봉투 — 409 는 PickingConflictResponse(코드가 머리에), 400 · 422 는 errors[0]. */
+          status === 409
+            ? {
+                conflictCause: 'user',
+                code,
+                message: `서버 ${code}`,
+                ...(meta === undefined ? {} : { meta }),
+              }
+            : { errors: [{ scope: 'field', field: 'lotNo', code, message: `서버 ${code}` }] },
+        ),
       ),
     );
 
@@ -318,7 +331,9 @@ describe('M-01-16 출고 완료 실패', () => {
       completionFailureOf(
         wholeLotFailureOf(
           conflict(409, {
-            errors: [{ scope: 'screen', code: 'LOT_HELD', message: 'x' }],
+            conflictCause: 'user',
+            code: 'LOT_HELD',
+            message: 'x',
             blockers: [{ code: 'LOT_HELD', lotNo: 'ML-C' }],
           }),
         ),
@@ -335,8 +350,25 @@ describe('M-01-16 출고 완료 실패', () => {
       ),
     ).toEqual({ kind: 'already', completedByName: '2041', completedAt: '2026-12-02T03:42:00Z' });
     expect(
-      completionFailureOf(wholeLotFailureOf(conflict(422, { code: 'UNPICKED_CONFIRM_REQUIRED' }))),
+      completionFailureOf(
+        wholeLotFailureOf(
+          conflict(422, {
+            errors: [{ scope: 'screen', code: 'UNPICKED_CONFIRM_REQUIRED', message: 'x' }],
+          }),
+        ),
+      ),
     ).toEqual({ kind: 'confirmRequired' });
+    expect(
+      completionFailureOf(
+        wholeLotFailureOf(
+          conflict(409, {
+            conflictCause: 'user',
+            code: 'STATE_LOCKED',
+            message: '출고할 LOT 이 없습니다',
+          }),
+        ),
+      ),
+    ).toEqual({ kind: 'locked', message: '출고할 LOT 이 없습니다' });
     expect(
       completionFailureOf(wholeLotFailureOf(new ApiRequestError({ kind: 'network' }))),
     ).toEqual({ kind: 'offline' });

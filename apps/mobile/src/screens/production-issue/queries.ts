@@ -263,7 +263,13 @@ export const useCompleteOrder = () => {
             path: { pickingOrderId },
             header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo },
           },
-          body: confirmUnpicked ? { token, confirmUnpicked: true } : { token },
+          /* C-8 — 공장 업무일(필수) · 발생 시각. 피킹 0건 출고만 확인을 싣는다. */
+          body: {
+            token,
+            ...(confirmUnpicked ? { confirmUnpicked: true } : {}),
+            businessDate: plantToday(),
+            occurredAt: new Date().toISOString(),
+          },
         }),
       ),
   });

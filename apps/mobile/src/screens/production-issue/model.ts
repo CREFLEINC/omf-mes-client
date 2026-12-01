@@ -12,8 +12,8 @@ export type PickingOrder = components['schemas']['PickingOrder'];
 export type PickingLine = components['schemas']['PickingLine'];
 export type OrderDetail = components['schemas']['PickingOrderDetailResponse'];
 export type PickLotResponse = components['schemas']['PickingLotPickResponse'];
-export type WholeLotItem = components['schemas']['PickingWholeLotItem'];
-export type Completion = components['schemas']['PickingCompletion'];
+export type WholeLotItem = components['schemas']['PickingItem'];
+export type Completion = components['schemas']['PickingCompletionRecord'];
 export type Preview = components['schemas']['PickingCompletionPreview'];
 export type PreviewLot = components['schemas']['PickingCompletionLot'];
 export type Blocker = components['schemas']['PickingCompletionBlocker'];
@@ -336,6 +336,7 @@ export type CompletionFailure =
   | { kind: 'held'; blockers: Blocker[] }
   | { kind: 'already'; completedByName?: string; completedAt?: string }
   | { kind: 'confirmRequired' }
+  | { kind: 'locked'; message?: string }
   | { kind: 'other'; message?: string };
 
 export const completionFailureOf = (failure: WholeLotFailure): CompletionFailure => {
@@ -362,6 +363,11 @@ export const completionFailureOf = (failure: WholeLotFailure): CompletionFailure
       };
     case 'UNPICKED_CONFIRM_REQUIRED':
       return { kind: 'confirmRequired' };
+    /* 닫힌 지시서, 또는 피킹 0건인데 나갈 LOT 이 없음(「출고할 LOT 이 없습니다」) — 보낸 문구를 그대로 보인다. */
+    case 'STATE_LOCKED':
+      return failure.message === undefined
+        ? { kind: 'locked' }
+        : { kind: 'locked', message: failure.message };
     default:
       return failure.message === undefined
         ? { kind: 'other' }

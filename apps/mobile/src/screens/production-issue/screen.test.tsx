@@ -77,10 +77,11 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
   warehouseId: 31,
   statusCode: 'REGISTERED',
   wholeLot: true,
+  warehouseName: '1라인 생산창고',
   workOrderNo: 'WO-31',
+  issueWorkDate: '2026-12-02',
   itemCount: 2,
   pickedLotCount: 0,
-  issueWorkDate: '2026-12-02',
   ...overrides,
 });
 
@@ -297,14 +298,10 @@ const mount = (options: MountOptions = {}) => {
         const itemId = known?.itemId ?? outside?.itemId;
         const item = itemsOf(lines).find((each) => each.itemId === itemId);
         if (item === undefined) {
-          return conflict({
-            errors: [{ scope: 'field', field: 'lotNo', code: 'ITEM_NOT_REQUIRED', message: 'x' }],
-          });
+          return conflict({ conflictCause: 'user', code: 'ITEM_NOT_REQUIRED', message: 'x' });
         }
         if (item.remainingQty <= 0) {
-          return conflict({
-            errors: [{ scope: 'field', field: 'lotNo', code: 'NO_REMAINING_NEED', message: 'x' }],
-          });
+          return conflict({ conflictCause: 'user', code: 'NO_REMAINING_NEED', message: 'x' });
         }
         if (known !== undefined) {
           known.pickedQty = known.plannedQty;
@@ -546,16 +543,18 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     const user = userEvent.setup();
     const reasons: Record<string, unknown> = {
       'X-ELSE': {
-        errors: [{ scope: 'field', field: 'lotNo', code: 'LOT_PICKED_ELSEWHERE', message: 'x' }],
+        conflictCause: 'user',
+        code: 'LOT_PICKED_ELSEWHERE',
+        message: 'x',
         meta: { pickingOrderNo: 'PK-46' },
       },
       'X-HELD': {
-        errors: [{ scope: 'field', field: 'lotNo', code: 'LOT_NOT_PICKABLE', message: 'x' }],
+        conflictCause: 'user',
+        code: 'LOT_NOT_PICKABLE',
+        message: 'x',
         meta: { reasonCode: 'HELD' },
       },
-      'X-WH': {
-        errors: [{ scope: 'field', field: 'lotNo', code: 'NOT_IN_WAREHOUSE', message: 'x' }],
-      },
+      'X-WH': { conflictCause: 'user', code: 'NOT_IN_WAREHOUSE', message: 'x' },
     };
     mount({
       pickReject: (lotNo) => (reasons[lotNo] === undefined ? undefined : conflict(reasons[lotNo])),
@@ -653,6 +652,9 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
       path: '/logistics/picking-orders/45:complete',
       body: { token: 't1', confirmUnpicked: true },
     });
+    /* C-8 — 공장 업무일(필수) · 발생 시각. */
+    expect(sent.at(-1)?.body.businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(sent.at(-1)?.body.occurredAt).toBeTruthy();
     expect(sent.at(-1)?.headers.get('Idempotency-Key')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: t.result.next }));
@@ -720,7 +722,9 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(
       await screen.findByText(t.result.summary('GI-2612-0112', 4, t.result.modePicked)),
     ).toBeTruthy();
-    expect(sent.at(-1)?.body).toEqual({ token: 't1' });
+    expect(sent.at(-1)?.body).toMatchObject({ token: 't1' });
+    expect(sent.at(-1)?.body).not.toHaveProperty('confirmUnpicked');
+    expect(sent.at(-1)?.body.businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   }, 15_000);
 
   it('US3-3 출고 완료 단추는 덜 집어도 누를 수 있고, 누르면 막힘 안내 · 덜 집은 자재 · 다음 추천 LOT', async () => {
@@ -760,7 +764,12 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
           qty: 60,
           locationCode: 'L2-02',
         });
-        return conflict({ code: 'COMPLETION_CHANGED', message: 'x', preview: changed });
+        return conflict({
+          conflictCause: 'user',
+          code: 'COMPLETION_CHANGED',
+          message: 'x',
+          preview: changed,
+        });
       },
     });
     await openOrder(user);
@@ -784,6 +793,41 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(completes[0]?.headers.get('Idempotency-Key')).not.toBe(
       completes[1]?.headers.get('Idempotency-Key'),
     );
+  });
+
+  it('US3-6 피킹 0건인데 나갈 LOT 이 없으면 확인 창 없이 「출고할 LOT 이 없습니다」', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({
+      preview: () =>
+        jsonResponse({ mode: 'UNPICKED', token: 't0', lots: [], items: [], blockers: [] }),
+    });
+    await openOrder(user);
+    await user.click(screen.getByRole('button', { name: t.order.complete }));
+
+    expect(await screen.findByText(t.complete.noLots)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sent).toHaveLength(0);
+  });
+
+  it('출고 완료가 409 STATE_LOCKED 면 보낸 문구(출고할 LOT 이 없습니다)를 보인다', async () => {
+    const user = userEvent.setup();
+    mount({
+      complete: () =>
+        conflict({
+          conflictCause: 'user',
+          code: 'STATE_LOCKED',
+          message: '출고할 LOT 이 없습니다',
+        }),
+    });
+    await openOrder(user);
+    await user.click(screen.getByRole('button', { name: t.order.complete }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: t.complete.title })).getByRole('button', {
+        name: t.complete.confirm,
+      }),
+    );
+
+    expect(await screen.findByText('출고할 LOT 이 없습니다')).toBeTruthy();
   });
 
   it('FR-015 집은 LOT 에 보류가 걸려 있으면 아무것도 출고하지 않고 LOT · 사유를 보인다', async () => {
@@ -813,6 +857,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     mount({
       complete: () =>
         conflict({
+          conflictCause: 'user',
           code: 'ALREADY_COMPLETED',
           message: 'x',
           meta: { completedByName: '2041', completedAt: '2026-12-02T03:42:00Z' },

@@ -140,6 +140,7 @@ export const productionIssue = {
     failed: '출고하지 못했습니다. 다시 누르세요.',
     previewLoading: '출고 목록을 확인하는 중입니다.',
     previewFailed: '출고 목록을 읽지 못했습니다. 다시 누르세요.',
+    noLots: '출고할 LOT 이 없습니다',
   },
 
   result: {
