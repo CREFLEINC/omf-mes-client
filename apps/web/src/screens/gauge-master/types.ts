@@ -15,9 +15,15 @@ export interface GaugeFilters {
   equipmentTypeCode: string;
   /** 검교정이 밀린 것만 본다 — 「아직 안 함」과 「만료」를 함께 잡는 조건은 계약에 없어 화면이 거른다 */
   overdueOnly: boolean;
-  includeInactive: boolean;
+  /**
+   * 사용 여부(#369 사용자 지시). `active` 는 사용 중인 것만(처음 값), `all` 은 미사용 포함,
+   * `inactive` 는 미사용만 — 서버에 「미사용만」 조건이 없어 미사용 포함으로 받아 화면이 거른다.
+   */
+  usage: GaugeUsageFilter;
   includeDisposed: boolean;
 }
+
+export type GaugeUsageFilter = 'active' | 'inactive' | 'all';
 
 /**
  * 폼이 들고 있는 값. **수는 문자열로 든다** — 빈 칸과 `0` 을 가르고, 지우는 도중의

@@ -162,12 +162,19 @@ const listPane = () => screen.getByRole('region', { name: t.paneTitle });
 /** 조회 조건 상자 — 목록과 따로 선다(#350 통일 배치 · #369). 계측기 등록 단추도 여기 있다. */
 const filterPane = () => screen.getByRole('region', { name: messages.common.paneList.filter });
 
-/** 체크칸 셋은 「조건 더보기」 안에 접혀 있다(C-6) — 만지기 전에 편다. */
-const openMore = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(
-    within(filterPane()).getByRole('button', { name: messages.common.filterMore.open }),
-  );
+/** 조회 줄의 이름표 달린 선택칸에서 고르고 「조회」를 누른다(#369 — 「조건 더보기」를 걷었다). */
+const pickAndSearch = async (
+  user: ReturnType<typeof userEvent.setup>,
+  label: string,
+  option: string,
+) => {
+  await user.click(within(filterPane()).getByRole('combobox', { name: label }));
+  await user.click(screen.getByRole('option', { name: option }));
+  await user.click(within(filterPane()).getByRole('button', { name: messages.common.search }));
 };
+
+const pickOverdue = (user: ReturnType<typeof userEvent.setup>) =>
+  pickAndSearch(user, t.filters.calibrationLabel, t.filters.overdueOnly);
 
 const rowOf = async (code: string) => {
   const cell = await screen.findByRole('cell', { name: code });
@@ -414,7 +421,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user, sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await openMore(user);
     await user.click(
       within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
     );
@@ -433,7 +439,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user, sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await openMore(user);
     await user.click(
       within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
     );
@@ -526,8 +531,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await openMore(user);
-    await user.click(within(filterPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
+    await pickOverdue(user);
 
     await waitFor(() => {
       expect(screen.queryByRole('cell', { name: 'GA-01' })).not.toBeInTheDocument();
@@ -541,8 +545,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user, sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await openMore(user);
-    await user.click(within(filterPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
+    await pickOverdue(user);
 
     await waitFor(() => {
       expect(screen.queryByRole('cell', { name: 'GA-01' })).not.toBeInTheDocument();
@@ -561,8 +564,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     await screen.findByRole('cell', { name: 'GA-01' });
     expect(screen.queryByText(t.overdueOnLoadedOnly)).not.toBeInTheDocument();
 
-    await openMore(user);
-    await user.click(within(filterPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
+    await pickOverdue(user);
 
     expect(await screen.findByText(t.overdueOnLoadedOnly)).toBeInTheDocument();
   });
@@ -571,8 +573,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await openMore(user);
-    await user.click(within(filterPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
+    await pickOverdue(user);
 
     await waitFor(() => {
       expect(screen.queryByRole('cell', { name: 'GA-01' })).not.toBeInTheDocument();
@@ -598,7 +599,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
   it('조건에 맞는 것이 없으면 조건을 되돌릴 자리를 준다', async () => {
     const { user } = renderScreen({ respondGauges: () => jsonResponse(gaugesResponse([])) });
 
-    await openMore(user);
     await user.click(
       within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
     );
@@ -613,49 +613,70 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(screen.queryByText(t.empty.noMatchTitle)).not.toBeInTheDocument();
   });
 
-  it('체크칸 셋은 조건 더보기 안에 접혀 있다', async () => {
-    const { user } = renderScreen();
+  it('조건 더보기 없이 모든 조건이 이름표와 함께 보인다', async () => {
+    renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    expect(within(filterPane()).queryByRole('checkbox')).toBeNull();
 
-    await openMore(user);
-
-    expect(within(filterPane()).getAllByRole('checkbox')).toHaveLength(3);
+    expect(
+      within(filterPane()).queryByRole('button', { name: messages.common.filterMore.open }),
+    ).toBeNull();
+    expect(
+      within(filterPane()).getByRole('combobox', { name: t.filters.calibrationLabel }),
+    ).toBeInTheDocument();
+    expect(
+      within(filterPane()).getByRole('combobox', { name: t.filters.usageLabel }),
+    ).toHaveTextContent(t.filters.usageActive);
+    expect(
+      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
+    ).toBeInTheDocument();
   });
 
-  /* 칩은 접힌 칸에 걸린 조건만 알린다 — 보이는 칸(검색 · 공장 · 유형)의 값은 칸이 말한다(C-6). */
-  it('접힌 체크칸에 건 조건만 칩으로 보이고 칩에서 거둘 수 있다', async () => {
+  it('사용 여부는 처음에 사용 중인 것만 조회한다', async () => {
+    const { sent } = renderScreen();
+
+    await screen.findByRole('cell', { name: 'GA-01' });
+
+    expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('false');
+  });
+
+  it('사용 여부를 전체로 고르면 미사용까지 함께 조회한다', async () => {
     const { user, sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.type(within(filterPane()).getByLabelText(t.filters.searchLabel), '캘리퍼{Enter}');
-    await openMore(user);
-    await user.click(
-      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
-    );
-
-    /* 펼쳐 있으면 칸에 값이 보이므로 칩을 세우지 않는다. */
-    expect(
-      within(filterPane()).queryByRole('button', { name: t.filters.chipRemoveIncludeDisposed }),
-    ).toBeNull();
-
-    await user.click(
-      within(filterPane()).getByRole('button', { name: messages.common.filterMore.close }),
-    );
-
-    /* 조건을 걸면 그것을 거둘 자리가 함께 선다 — 어디서 걸었는지 잊어도 되돌릴 수 있다. */
-    const remove = await screen.findByRole('button', {
-      name: t.filters.chipRemoveIncludeDisposed,
-    });
-    /* 검색어는 보이는 칸이라 칩이 없다 — 칩은 하나뿐이다. */
-    expect(within(filterPane()).getAllByRole('button', { name: /조건 제거$/ })).toHaveLength(1);
-
-    await user.click(remove);
+    await pickAndSearch(user, t.filters.usageLabel, t.filters.usageAll);
 
     await waitFor(() => {
-      expect(sent.at(-1)?.searchParams.get('statusCode')).toBe('IN_SERVICE');
+      expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
     });
+  });
+
+  /* 서버에는 「미사용만」 조건이 없다 — 미사용 포함으로 받아 화면이 거른다. */
+  it('사용 여부를 미사용으로 고르면 미사용 계측기만 보인다', async () => {
+    const off = makeGauge(3050, 'GA-50', { isActive: false });
+    const { user, sent } = renderScreen({
+      respondGauges: () => jsonResponse(gaugesResponse([...gaugeItems, off])),
+    });
+
+    await screen.findByRole('cell', { name: 'GA-01' });
+    await pickAndSearch(user, t.filters.usageLabel, t.filters.usageInactive);
+
+    await waitFor(() => {
+      expect(screen.queryByRole('cell', { name: 'GA-01' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('cell', { name: 'GA-50' })).toBeInTheDocument();
+    expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
+  });
+
+  it('목록이 잘린 채 미사용을 고르면 그 조건이 불러온 것만 덮는다고 알린다', async () => {
+    const { user } = renderScreen({
+      respondGauges: () => jsonResponse({ items: gaugeItems, page: pageOf(gaugeItems, 99) }),
+    });
+
+    await screen.findByRole('cell', { name: 'GA-01' });
+    await pickAndSearch(user, t.filters.usageLabel, t.filters.usageInactive);
+
+    expect(await screen.findByText(t.inactiveOnLoadedOnly)).toBeInTheDocument();
   });
 
   it('선택 목록 조회가 실패해도 목록은 선다', async () => {

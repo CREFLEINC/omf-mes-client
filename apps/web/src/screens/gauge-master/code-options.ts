@@ -57,7 +57,7 @@ export const defaultGaugeFilters: GaugeFilters = {
   plantId: '',
   equipmentTypeCode: '',
   overdueOnly: false,
-  includeInactive: false,
+  usage: 'active',
   includeDisposed: false,
 };
 

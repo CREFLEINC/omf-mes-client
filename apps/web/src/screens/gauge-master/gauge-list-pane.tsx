@@ -9,15 +9,9 @@ import {
   SkeletonText,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
-import {
-  FilterMoreButton,
-  HiddenFilterChips,
-  type HiddenFilterChip,
-  hasChangedFilters,
-  useFilterMore,
-} from '../../patterns/filter-more';
+import { hasChangedFilters } from '../../patterns/filter-more';
 import { ManagedTable } from '../../patterns/managed-table';
 import { type MasterDataPlant, plantSelectOf } from '../../patterns/master-data-plant';
 import { UsageChip } from '../../patterns/usage-chip';
@@ -25,7 +19,7 @@ import { CalibrationBadge } from './calibration-badge';
 import { judgeCalibration } from './calibration-status';
 import { type CodeOption, codeLabel, defaultGaugeFilters } from './code-options';
 import { SelectField } from './select-field';
-import type { Equipment, GaugeFilters } from './types';
+import type { Equipment, GaugeFilters, GaugeUsageFilter } from './types';
 
 export interface GaugeListPaneProps {
   items: Equipment[];
@@ -56,7 +50,7 @@ export interface GaugeListPaneProps {
 const t = messages.gaugeMaster;
 
 /**
- * 「조회」를 눌러야 나가는 조건. **체크칸 셋은 여기 없다** — 그것들은 바꾸는 즉시 나간다.
+ * 「조회」를 눌러야 나가는 조건. **「폐기 포함」 체크칸은 여기 없다** — 그것은 바꾸는 즉시 나간다.
  *
  * ⛔ **한 벌을 나눠 갖지 않는다.** 초안이 즉시 적용되는 조건까지 품으면, 체크칸을 켠 뒤
  * 「조회」를 누를 때 초안에 남아 있던 옛 값이 방금 켠 것을 조용히 되돌린다.
@@ -66,24 +60,28 @@ interface DraftFilters {
   q: string;
   plantId: string;
   equipmentTypeCode: string;
+  overdueOnly: boolean;
+  usage: GaugeUsageFilter;
 }
 
 const draftOf = (filters: GaugeFilters): DraftFilters => ({
   q: filters.q,
   plantId: filters.plantId,
   equipmentTypeCode: filters.equipmentTypeCode,
+  overdueOnly: filters.overdueOnly,
+  usage: filters.usage,
 });
+
+/** 검교정 선택칸 값 — 「밀린 것만」 하나만 거른다. */
+const OVERDUE_VALUE = 'overdue';
 
 const hasAnyFilter = (filters: GaugeFilters): boolean =>
   filters.q !== '' ||
   filters.plantId !== '' ||
   filters.equipmentTypeCode !== '' ||
   filters.overdueOnly ||
-  filters.includeInactive ||
+  filters.usage !== 'active' ||
   filters.includeDisposed;
-
-/** 「조건 더보기」에 접힌 체크칸 — 걸려 있으면 칩으로 알린다. */
-type HiddenFlag = 'overdueOnly' | 'includeInactive' | 'includeDisposed';
 
 /** 밀린 것 — 「아직 안 함」과 「만료」를 함께 잡는다. 둘 다 채워야 할 것이다. */
 const isOverdue = (gauge: Equipment, today: string): boolean => {
@@ -113,16 +111,26 @@ export const useGaugeListPane = ({
   onSelect,
   loadError,
 }: GaugeListPaneProps): { filter: ReactNode; list: ReactNode } => {
-  const more = useFilterMore();
-  const extraLabelId = useId();
-  // 트리거 모델: 편집은 모아서 적용, 해제는 즉시.
+  // 트리거 모델: 편집은 모아서 적용, 「폐기 포함」만 즉시.
   const [draft, setDraft] = useState<DraftFilters>(draftOf(appliedFilters));
-  const { q: appliedQ, plantId: appliedPlantId, equipmentTypeCode: appliedType } = appliedFilters;
+  const {
+    q: appliedQ,
+    plantId: appliedPlantId,
+    equipmentTypeCode: appliedType,
+    overdueOnly: appliedOverdue,
+    usage: appliedUsage,
+  } = appliedFilters;
 
-  /* 밖에서 조건이 되돌려지면(초기화·칩 제거) 초안도 그것을 따라간다. */
+  /* 밖에서 조건이 되돌려지면(초기화) 초안도 그것을 따라간다. */
   useEffect(() => {
-    setDraft({ q: appliedQ, plantId: appliedPlantId, equipmentTypeCode: appliedType });
-  }, [appliedQ, appliedPlantId, appliedType]);
+    setDraft({
+      q: appliedQ,
+      plantId: appliedPlantId,
+      equipmentTypeCode: appliedType,
+      overdueOnly: appliedOverdue,
+      usage: appliedUsage,
+    });
+  }, [appliedQ, appliedPlantId, appliedType, appliedOverdue, appliedUsage]);
 
   /** 초안을 지금 적용된 조건 «위에» 얹는다 — 즉시 적용된 체크칸을 건드리지 않는다. */
   const applyDraft = (overrides: Partial<DraftFilters> = {}): void => {
@@ -140,40 +148,6 @@ export const useGaugeListPane = ({
     onApplyFilters(defaultGaugeFilters);
   };
 
-  /*
-   * 접힌 칸(체크칸 셋)에 걸린 조건만 칩으로 — 보이는 칸(검색 · 공장 · 유형)의 값은 칸이 말한다.
-   * 체크칸은 즉시 적용이라 × 도 곧바로 나간다.
-   */
-  const hiddenChips: HiddenFilterChip<HiddenFlag>[] = [
-    ...(appliedFilters.overdueOnly
-      ? [
-          {
-            key: 'overdueOnly' as const,
-            label: t.filters.overdueOnly,
-            removeLabel: t.filters.chipRemoveOverdue,
-          },
-        ]
-      : []),
-    ...(appliedFilters.includeInactive
-      ? [
-          {
-            key: 'includeInactive' as const,
-            label: messages.common.includeInactive,
-            removeLabel: t.filters.chipRemoveIncludeInactive,
-          },
-        ]
-      : []),
-    ...(appliedFilters.includeDisposed
-      ? [
-          {
-            key: 'includeDisposed' as const,
-            label: t.filters.includeDisposed,
-            removeLabel: t.filters.chipRemoveIncludeDisposed,
-          },
-        ]
-      : []),
-  ];
-
   /* 「초기화」는 편집 중이거나 적용된 조건이 처음 값과 다를 때만 보인다. */
   const isChanged = hasChangedFilters(
     defaultGaugeFilters,
@@ -190,9 +164,12 @@ export const useGaugeListPane = ({
     ...plantOptions,
   ]);
 
-  const visible = appliedFilters.overdueOnly
-    ? items.filter((gauge) => isOverdue(gauge, today))
-    : items;
+  /* 「미사용」만 보기도 화면이 거른다 — 서버에는 「미사용 포함」만 있다. */
+  const visible = items.filter(
+    (gauge) =>
+      (!appliedFilters.overdueOnly || isOverdue(gauge, today)) &&
+      (appliedFilters.usage !== 'inactive' || !gauge.isActive),
+  );
 
   /* 모든 열은 가운데 정렬(#369 사용자 지시). 공장은 사용자 데이터 범위로 정해져 열로 두지 않는다. */
   const columns: Column<Equipment>[] = [
@@ -304,9 +281,12 @@ export const useGaugeListPane = ({
     );
   };
 
-  const filter = (
-    <>
-      {/* 차례: 공장 · 계측기 유형 · 계측기 검색, 단추 묶음은 줄 오른쪽 끝(#369 사용자 지시). */}
+  const filter =
+    (
+      /*
+       * 차례: 공장 · 계측기 유형 · 검교정 · 사용 여부 · 계측기 검색 · 폐기 포함, 단추 묶음은 줄 오른쪽 끝(#369 사용자 지시).
+       * 「조건 더보기」로 접던 조건을 모두 이름표 달린 칸으로 꺼냈다.
+       */
       <div className="filter-bar gauge-master-filter">
         {/* 공장은 사용자 데이터 범위로 정해진다 — 고를 공장이 하나뿐이면 칸을 두지 않는다(툴 마스터와 같다). */}
         {plantSelect !== null && (
@@ -324,6 +304,27 @@ export const useGaugeListPane = ({
           onChange={(value) => setDraft((prev) => ({ ...prev, equipmentTypeCode: value }))}
           note={typeOptionsNote}
         />
+        <SelectField
+            label={t.filters.calibrationLabel}
+          options={[
+            { value: '', label: t.filters.calibrationAll },
+            { value: OVERDUE_VALUE, label: t.filters.overdueOnly },
+          ]}
+          value={draft.overdueOnly ? OVERDUE_VALUE : ''}
+          onChange={(value) =>
+            setDraft((prev) => ({ ...prev, overdueOnly: value === OVERDUE_VALUE }))
+          }
+        />
+        <SelectField
+            label={t.filters.usageLabel}
+          options={[
+            { value: 'active', label: t.filters.usageActive },
+            { value: 'inactive', label: t.filters.usageInactive },
+            { value: 'all', label: t.filters.usageAll },
+          ]}
+          value={draft.usage}
+          onChange={(value) => setDraft((prev) => ({ ...prev, usage: value as GaugeUsageFilter }))}
+        />
         <SearchInput
           containerClassName="gauge-master-search"
           label={t.filters.searchLabel}
@@ -333,6 +334,17 @@ export const useGaugeListPane = ({
           onSearch={(value) => applyDraft({ q: value })}
           clearLabel={messages.common.clear}
         />
+        {/* 해제 축이라 변경 즉시 적용한다 — 접지 않고 늘 보인다(#369 사용자 지시 · 공통코드의 「미사용 포함」과 같은 자리). */}
+        <div className="field-cell field-cell-unlabeled gauge-master-disposed">
+          <Checkbox
+            checked={appliedFilters.includeDisposed}
+            onChange={(event) =>
+              onApplyFilters({ ...appliedFilters, includeDisposed: event.target.checked })
+            }
+          >
+            {t.filters.includeDisposed}
+          </Checkbox>
+        </div>
         <div className="field-cell field-cell-unlabeled gauge-master-filter-actions">
           <div className="filter-actions">
             <Button onClick={() => applyDraft()}>{messages.common.search}</Button>
@@ -341,7 +353,6 @@ export const useGaugeListPane = ({
                 {messages.common.reset}
               </Button>
             )}
-            <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
             {/* 등록은 조회 조건이 아니라 자료를 만드는 일이다 — 구분선 너머에 따로(#350 · 툴 마스터와 같은 자리). */}
             <span className="inspection-standard-filter-divider" aria-hidden />
             <Button leadingIcon={<Icon name="add" size={18} />} onClick={onAdd}>
@@ -350,55 +361,7 @@ export const useGaugeListPane = ({
           </div>
         </div>
       </div>
-
-      {/*
-       * 보이는 칸 — 공장(고를 것이 있을 때만) · 계측기 유형 · 계측기 검색. 체크칸 셋은 「조건 더보기」에 접는다.
-       * `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다.
-       */}
-      <div id={more.id} hidden={!more.isOpen}>
-        <div className="filter-bar gauge-master-filter-more">
-          {/* 해제 축이라 변경 즉시 적용한다. 체크칸 셋은 「추가 필터」 이름표로 묶는다(#369 · 툴 마스터와 같다). */}
-          <div className="field-cell gauge-master-extra">
-            <span id={extraLabelId} className="field-label">
-              {t.filters.extraLabel}
-            </span>
-          <div className="check-group check-group-row" role="group" aria-labelledby={extraLabelId}>
-            <Checkbox
-              checked={appliedFilters.overdueOnly}
-              onChange={(event) =>
-                onApplyFilters({ ...appliedFilters, overdueOnly: event.target.checked })
-              }
-            >
-              {t.filters.overdueOnly}
-            </Checkbox>
-            <Checkbox
-              checked={appliedFilters.includeInactive}
-              onChange={(event) =>
-                onApplyFilters({ ...appliedFilters, includeInactive: event.target.checked })
-              }
-            >
-              {messages.common.includeInactive}
-            </Checkbox>
-            <Checkbox
-              checked={appliedFilters.includeDisposed}
-              onChange={(event) =>
-                onApplyFilters({ ...appliedFilters, includeDisposed: event.target.checked })
-              }
-            >
-              {t.filters.includeDisposed}
-            </Checkbox>
-          </div>
-          </div>
-        </div>
-      </div>
-
-      <HiddenFilterChips
-        open={more.isOpen}
-        chips={hiddenChips}
-        onRemove={(key) => onApplyFilters({ ...appliedFilters, [key]: false })}
-      />
-    </>
-  );
+    );
 
   const list = (
     <>
@@ -408,6 +371,9 @@ export const useGaugeListPane = ({
        */}
       {appliedFilters.overdueOnly && isTruncated && (
         <AlertBanner variant="warning">{t.overdueOnLoadedOnly}</AlertBanner>
+      )}
+      {appliedFilters.usage === 'inactive' && isTruncated && (
+        <AlertBanner variant="warning">{t.inactiveOnLoadedOnly}</AlertBanner>
       )}
 
       {listSlot()}

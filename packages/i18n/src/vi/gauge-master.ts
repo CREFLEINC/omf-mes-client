@@ -32,6 +32,8 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
    */
   overdueOnLoadedOnly:
     'Điều kiện trễ hiệu chuẩn chỉ áp dụng cho danh sách đang tải. Phần bị cắt có thể còn thiết bị đo trễ hạn, hãy thu hẹp điều kiện rồi tra cứu.',
+  inactiveOnLoadedOnly:
+    'Điều kiện ngừng dùng chỉ áp dụng cho danh sách đang tải. Phần bị cắt có thể còn thiết bị đo ngừng dùng, hãy thu hẹp điều kiện rồi tra cứu.',
   empty: {
     noneTitle: 'Chưa có thiết bị đo nào được đăng ký',
     noneDescription: 'Đăng ký thiết bị đo thì sẽ hiện ở đây.',
@@ -46,11 +48,13 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     typeAll: 'Tất cả loại thiết bị đo',
     /** 「아직 안 함」과 「만료」를 함께 잡는다 — 둘 다 채워야 할 것이다. */
     overdueOnly: 'Chỉ mục trễ hiệu chuẩn',
-    chipRemoveOverdue: 'Bỏ điều kiện trễ hiệu chuẩn',
-    chipRemoveIncludeInactive: 'Bỏ điều kiện gồm cả mục ngừng dùng',
-    chipRemoveIncludeDisposed: 'Bỏ điều kiện gồm cả mục đã thanh lý',
     includeDisposed: 'Gồm cả mục đã thanh lý',
-    extraLabel: 'Bộ lọc thêm',
+    calibrationLabel: 'Hiệu chuẩn',
+    calibrationAll: 'Tất cả',
+    usageLabel: 'Trạng thái sử dụng',
+    usageActive: 'Đang dùng',
+    usageInactive: 'Ngừng dùng',
+    usageAll: 'Tất cả',
   },
   form: {
     typePlaceholder: 'Hãy chọn loại thiết bị đo',

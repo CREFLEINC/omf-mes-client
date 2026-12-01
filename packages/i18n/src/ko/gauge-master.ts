@@ -31,6 +31,8 @@ export const gaugeMaster = {
    */
   overdueOnLoadedOnly:
     '검교정 밀림 조건은 지금 불러온 목록에만 적용됩니다. 잘린 부분에 밀린 계측기가 더 있을 수 있으니 조건을 좁혀 조회하세요.',
+  inactiveOnLoadedOnly:
+    '미사용 조건은 지금 불러온 목록에만 적용됩니다. 잘린 부분에 미사용 계측기가 더 있을 수 있으니 조건을 좁혀 조회하세요.',
   empty: {
     noneTitle: '등록된 계측기가 없습니다',
     noneDescription: '계측기를 등록하면 여기에 나타납니다.',
@@ -48,12 +50,14 @@ export const gaugeMaster = {
     typeAll: '계측기 전체',
     /** 「아직 안 함」과 「만료」를 함께 잡는다 — 둘 다 채워야 할 것이다. */
     overdueOnly: '검교정 밀린 것만',
-    chipRemoveOverdue: '검교정 밀림 조건 제거',
-    chipRemoveIncludeInactive: '미사용 포함 조건 제거',
-    chipRemoveIncludeDisposed: '폐기 포함 조건 제거',
     includeDisposed: '폐기 포함',
-    /** 「조건 더보기」 안 체크칸 셋의 이름표(#369 · 툴 마스터와 같다). */
-    extraLabel: '추가 필터',
+    /** 조회 줄 이름표 달린 선택칸 둘(#369 사용자 지시 — 「조건 더보기」를 걷었다). */
+    calibrationLabel: '검교정',
+    calibrationAll: '전체',
+    usageLabel: '사용 여부',
+    usageActive: '사용',
+    usageInactive: '미사용',
+    usageAll: '전체',
   },
   form: {
     typePlaceholder: '계측기 유형을 고르세요',
