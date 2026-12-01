@@ -3,7 +3,6 @@ import {
   Button,
   DatePicker,
   Dialog,
-  Select,
   TextArea,
   TextField,
   useToast,
@@ -13,6 +12,7 @@ import { useEffect, useId, useState, type JSX } from 'react';
 
 import { InfoFacts, type InfoFact } from '../../patterns/info-facts';
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
+import { Select } from '../../patterns/select';
 import { parseAdjustQty } from './adjustment-dialog';
 import {
   adjustmentErrorText,
