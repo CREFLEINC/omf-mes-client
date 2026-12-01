@@ -5025,9 +5025,9 @@ export interface paths {
            *     ]
            */
           itemTypeCode?: string[];
-          /** @description Routing 보유 여부로 거른다. false 면 Routing 이 한 건도 없는 품목만 낸다 — W-06-01 §6 「Routing 미보유 품목 필터를 제공해 보강 등록을 돕는다」. 이것이 없으면 화면이 전 품목과 전 Routing 을 받아 스스로 대조해야 한다 */
-          /** @description MES 오더 등록용 생산 품목의 공장 */
+          /** @description MES 오더 등록 후보. 해당 공장에서 유효한 확정 BOM과 공정이 있는 확정 Routing을 갖춘 사용 중 제품·반제품만 조회한다. */
           productionPlantId?: number;
+          /** @description Routing 보유 여부로 거른다. false 면 Routing 이 한 건도 없는 품목만 낸다 — W-06-01 §6 「Routing 미보유 품목 필터를 제공해 보강 등록을 돕는다」. 이것이 없으면 화면이 전 품목과 전 Routing 을 받아 스스로 대조해야 한다 */
           hasRouting?: boolean;
           /** @description 가장 최근 Rev(routingVersion 이 가장 큰 개정)의 상태로 거른다 — 공정 경로 관리 품목 목록의 진행 상태 칩(omf-all-around#231). Routing 이 없는 품목은 어느 값에도 들지 않는다(그 품목은 hasRouting=false 로 거른다) */
           latestRoutingStatus?: 'DRAFT' | 'CONFIRMED' | 'OBSOLETE';
@@ -9054,7 +9054,7 @@ export interface paths {
     };
     /**
      * 공정 목록
-     * @description 공정 목록. 선택 목록으로도 쓰고 W-06-01 《공정 마스터》 탭의 목록으로도 쓴다. 유효성 판정은 서버가 하며 기본은 유효한 것만 내린다 — 공유계약 G-8. 과거 데이터 표시용은 includeInactive=true 로 켜고 isActive 표식을 함께 본다. 선택 목록으로 «읽는» 화면이 쓰는 것은 processId·processName 이다. 근거: W-06-01 §4-D 공정 마스터(소유) · W-06-01 §4-B 공정 · W-06-02 §4-A 검사 대상 공정 · W-06-03 §4-A·§4-C 공정 · W-06-05 §4-F 실제 사용 공정.
+     * @description 공정 목록. 선택 목록으로도 쓰고 W-06-01 《공정 마스터》 탭의 목록으로도 쓴다. 유효성 판정은 서버가 하며 기본은 유효한 것만 내린다 — 공유계약 G-8. 과거 데이터 표시용은 includeInactive=true 로 켜고 isActive 표식을 함께 본다. 선택 목록으로 «읽는» 화면이 쓰는 것은 processId·processName 이다. 근거: W-06-01 §4-D 공정 마스터(소유) · W-06-01 §4-B 공정 · W-06-02 §4-A 검사 대상 공정 · W-06-03 §4-A·§4-C 공정 · W-06-05 §4-F 실제 사용 공정 · W-06-06 §4-E 자격 대상 공정.
      */
     get: {
       parameters: {
@@ -20325,10 +20325,6 @@ export interface paths {
           requiredAtTo?: string;
           /** @description 요청번호·W/O 번호 부분 검색(대소문자 무시). 근거: omf-all-around#232 */
           q?: string;
-          /** @description ⚠ 피처 021 FR-023a 손 반영(서버 계약 추가 중) — 정렬. issueCompletedDate,desc | issueCompletedDate,asc. 비우면 서버 기본 순서. 서버 계약이 나오면 생성 차이로 바꾼다. */
-          sort?: string;
-          /** @description ⚠ 피처 021 FR-023b 손 반영(서버 계약 추가 중) — 출고 완료일이 이 날인 요청만(YYYY-MM-DD). 서버 계약이 나오면 생성 차이로 바꾼다. */
-          issueCompletedDate?: string;
           page?: number;
           size?: number;
           /** @description 표시 상태로 거른다 — 여럿은 쉼표로 이어 보낸다. WAITING 대기 · RELEASED 배포(집은 것·출고 없음) · IN_PROGRESS 진행 중 · DONE 완료(전기완료 또는 W/O 취소·마감으로 닫힘) · CANCELLED 취소 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
@@ -20363,6 +20359,10 @@ export interface paths {
           replenishmentStatus?: (
             'DISPATCHED' | 'IN_PROGRESS' | 'COMPLETED' | 'REMAINDER_CLOSED' | 'CANCELLED'
           )[];
+          /** @description 출고 완료일(issueCompletedDate) 정렬 — desc 최신순 · asc 오래된순. 출고 완료일이 없는 요청은 방향과 상관없이 맨 뒤, 같은 날은 materialIssueRequestId 역순. 없으면 지금처럼 materialIssueRequestId 역순. 근거: 피처 021 FR-023a · omf-all-around#374 */
+          sort?: 'issueCompletedDate,desc' | 'issueCompletedDate,asc';
+          /** @description 출고 완료일(issueCompletedDate)이 이 날인 요청만 — 목록 칸 issueCompletedDate 와 같은 규칙. 없으면 거르지 않는다. 근거: 피처 021 FR-023b · omf-all-around#374 */
+          issueCompletedDate?: string;
         };
         header?: never;
         path?: never;
@@ -33883,6 +33883,479 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/planning/production-orders/{productionOrderId}:unconfirm-plans': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 생산계획 확정 취소
+     * @description 배포 전 오더의 확정 계획을 작성중으로 돌리고 해당 작업지시를 취소한다.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path: {
+          productionOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            reason: string;
+          };
+        };
+      };
+      responses: {
+        /** @description 확정 취소 완료 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              planCount: number;
+              workOrderCount: number;
+            };
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 충돌 — 같은 생산오더 번호가 이미 있다(DUPLICATE_KEY) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/planning/production-orders/internal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * MES 내부 생산 오더 등록
+     * @description 사용자 데이터 범위에 지정된 공장에 생산 오더를 등록한다. 계획 시작일과 생산품 입고 창고는 선택 값이다.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            itemId: number;
+            orderQty: number;
+            plantId?: number;
+            /** Format: date */
+            plannedStartDate?: string;
+            storageLocationCode?: string;
+            /** Format: date */
+            dueDate?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description 생성됨 */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionOrder'];
+          };
+        };
+        /** @description 검증 실패. 고쳐야 풀린다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 단말·권한 게이팅에 막혔다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 충돌 — 같은 생산오더 번호가 이미 있다(DUPLICATE_KEY) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/planning/production-orders/{productionOrderId}/erp-link': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** MES 오더 ERP 연결 및 송신 대기 실적 조회 */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          productionOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 조회 또는 처리 완료 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              erpOrderNo: string | null;
+              receipts: {
+                workOrderId: number;
+                workOrderNo: string;
+                /** @enum {string} */
+                status:
+                  'AWAITING_APPROVAL' | 'QUEUED' | 'SENT' | 'FAILED' | 'ON_HOLD' | 'NO_RESULTS';
+                error: string | null;
+                /** Format: date-time */
+                closedAt: string;
+              }[];
+            };
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** MES 오더에 ERP W/O 연결 */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          productionOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            mesVersion?: number;
+            erpVersion?: number;
+            plannedQty?: number;
+            erpOrderNo: string;
+          };
+        };
+      };
+      responses: {
+        /** @description 조회 또는 처리 완료 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              erpOrderNo: string | null;
+              receipts: {
+                workOrderId: number;
+                workOrderNo: string;
+                /** @enum {string} */
+                status:
+                  'AWAITING_APPROVAL' | 'QUEUED' | 'SENT' | 'FAILED' | 'ON_HOLD' | 'NO_RESULTS';
+                error: string | null;
+                /** Format: date-time */
+                closedAt: string;
+              }[];
+            };
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/planning/production-orders/{productionOrderId}/erp-link/receipts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** 연결 전 마감 실적 송신 요청 */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          productionOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            workOrderIds: number[];
+          };
+        };
+      };
+      responses: {
+        /** @description 조회 또는 처리 완료 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              erpOrderNo: string | null;
+              receipts: {
+                workOrderId: number;
+                workOrderNo: string;
+                /** @enum {string} */
+                status:
+                  'AWAITING_APPROVAL' | 'QUEUED' | 'SENT' | 'FAILED' | 'ON_HOLD' | 'NO_RESULTS';
+                error: string | null;
+                /** Format: date-time */
+                closedAt: string;
+              }[];
+            };
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 요청을 처리할 수 없습니다 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/planning/production-orders': {
     parameters: {
       query?: never;
@@ -33926,8 +34399,9 @@ export interface paths {
            * @description ⛔ 대체 예정 — 제안 조회(GET /planning/production-orders:plan-proposals)와 선택 확정(POST /planning/production-orders/{productionOrderId}:confirm-plan-proposal)이 대신한다. 화면이 옮겨 간 뒤 지운다. 새 화면은 쓰지 않는다. 자동 계획 상태로 거른다 — 응답 autoPlan.status 와 같은 판정이다. NEEDS_REVIEW 면 「확인 필요」만 낸다. autoPlan 이 null 인 오더는 어느 값에도 걸리지 않는다. ⚠ 개발팀 선행(docs/계약-선행-수정항목.md P-67)
            */
           autoPlanStatus?: 'NEEDS_REVIEW' | 'DONE';
-          /** @description 작업지시 목록(W-02-01) 칩 판정으로 거른다 — 응답 worklistState 와 같은 식이다. 칩 건수는 같은 조건에 size=1 을 주고 page.total 로 센다. ⚠ 개발팀 선행(docs/계약-선행-수정항목.md P-142) */
+          /** @description 연결 가능한 ERP W/O만 조회할 MES 생산 오더 ID */
           linkTargetFor?: number;
+          /** @description 작업지시 목록(W-02-01) 칩 판정으로 거른다 — 응답 worklistState 와 같은 식이다. 칩 건수는 같은 조건에 size=1 을 주고 page.total 로 센다. ⚠ 개발팀 선행(docs/계약-선행-수정항목.md P-142) */
           worklistState?:
             'BEFORE_PLAN' | 'ACTION_REQUIRED' | 'RELEASE_PENDING' | 'RELEASED' | 'CANCELLED';
           /** @description 계획 상태로 거른다 — 응답 planStatusCode 와 같은 식이다. UNPLANNED 미계획(확정 계획량 + 작성 수량 = 0) · PARTIAL 부분계획(잔량이 남음) · PLANNED 계획완료(잔량 0 이하 — 작성중만으로 채워도 포함). ⚠ 계획완료는 «배정 완료»다 — 확정 완료가 아니다. 확정됐는지는 confirmedPlanQty·draftPlanQty 와 worklistState 로 본다. 확정 계획량은 W/O 가 모두 취소된 확정 계획을 뺀다. 취소된 ERP W/O 는 어느 값에도 걸리지 않는다. */
@@ -52908,7 +53382,7 @@ export interface components {
        */
       departmentName?: string | null;
     };
-    /** @description 공정 마스터 — **MES 정본**이다(REQ-PR-0026 「ERP 에 공정 정보가 없는 경우가 전제」 · 개념데이터모델 「공정(Routing)·툴은 ERP 연계 대상에서 제외」). 관리 화면은 W-06-01 《공정 마스터》 탭이다(2026-09-03 사용자 확정 — 최상위 탭 2개로 Routing 축과 나눴다). 유효성 판정은 서버가 하며 기본은 유효한 것만 내린다 — 공유계약 G-8. 과거 데이터 표시용은 includeInactive=true 로 켜고 isActive 표식을 함께 본다. 선택 목록으로 «읽는» 화면이 쓰는 것은 processId·processName 이다. 근거: W-06-01 §4-D 공정 마스터(소유·CRUD) · W-06-01 §4-B 공정 라인 · W-06-02 §4-A 검사 대상 공정 · W-06-03 §4-A·§4-C 공정 · W-06-05 §4-F 실제 사용 공정. */
+    /** @description 공정 마스터 — **MES 정본**이다(REQ-PR-0026 「ERP 에 공정 정보가 없는 경우가 전제」 · 개념데이터모델 「공정(Routing)·툴은 ERP 연계 대상에서 제외」). 관리 화면은 W-06-01 《공정 마스터》 탭이다(2026-09-03 사용자 확정 — 최상위 탭 2개로 Routing 축과 나눴다). 유효성 판정은 서버가 하며 기본은 유효한 것만 내린다 — 공유계약 G-8. 과거 데이터 표시용은 includeInactive=true 로 켜고 isActive 표식을 함께 본다. 선택 목록으로 «읽는» 화면이 쓰는 것은 processId·processName 이다. 근거: W-06-01 §4-D 공정 마스터(소유·CRUD) · W-06-01 §4-B 공정 라인 · W-06-02 §4-A 검사 대상 공정 · W-06-03 §4-A·§4-C 공정 · W-06-05 §4-F 실제 사용 공정 · W-06-06 §4-E 자격 대상 공정. */
     Process: {
       /**
        * Format: int64
@@ -58701,11 +59175,6 @@ export interface components {
        */
       issueWorkDate?: string | null;
       /**
-       * Format: date
-       * @description ⚠ 피처 021 FR-023 손 반영(서버 계약 추가 중) — 출고 완료일(공장 현지 날짜). 출고를 마치지 않았으면 null. 서버 계약이 나오면 생성 차이로 바꾼다.
-       */
-      issueCompletedDate?: string | null;
-      /**
        * Format: date-time
        * @description 대기 → 배포 시각. 즉시 배포도 기록한다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66
        */
@@ -58826,6 +59295,12 @@ export interface components {
       wholeLot?: boolean;
       /** @description 통째 요청 상세만 — 출고 완료 기록(완료 전 null). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
       completion?: components['schemas']['PickingCompletionRecord'] | null;
+      /**
+       * Format: date
+       * @description 출고 완료일 — 출고로 다 나간 요청(POSTED)은 마지막 출고 전표(전기·취소 아님)의 원장 업무일, W/O 취소·마감 정리 등으로 닫힌 요청은 닫힌 시각의 공장 현지 날짜, 그 밖(대기·진행 중·취소)은 null. 목록·상세가 싣는다. 근거: 피처 021 FR-023 · omf-all-around#374
+       * @example 2026-12-01
+       */
+      issueCompletedDate?: string | null;
     };
     /** @description 추가 자재 출고 요청 발행. 라인이 1건 이상이고 수량이 0 보다 커야 한다. 근거: W-02-10 §5-6 */
     MaterialIssueRequestCreate: {
@@ -65836,6 +66311,7 @@ export interface components {
       page: components['schemas']['PageMeta'];
     };
     ProductionOrder: {
+      isMesInternal?: boolean;
       /**
        * Format: int64
        * @example 1001
