@@ -437,6 +437,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     autoDateOnly: (date: string): string => `Hệ thống sẽ tự động chốt cuối vào ${date}.`,
     autoBlocked: (date: string): string =>
       `Nếu tiêu hao không khớp, lần chốt cuối tự động ngày ${date} cũng sẽ bỏ qua lệnh này.`,
+    autoBlockedWip: (date: string): string =>
+      `Nếu tiêu hao không khớp hoặc thiếu nạp bán thành phẩm, lần chốt cuối tự động ngày ${date} cũng sẽ bỏ qua lệnh này.`,
     blockers: {
       pendingCorrection: (count: number): string =>
         `Có ${String(count)} yêu cầu sửa sản lượng đang chờ phê duyệt — hãy phê duyệt hoặc từ chối rồi mới chốt cuối.`,
@@ -600,6 +602,97 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     closeAndFinalizeBlocked:
       'Đối chiếu không khớp nên không thể 「Đóng và chốt cuối」. Vẫn đóng lệnh sản xuất được; sau khi đóng, hãy điều chỉnh ở phần chốt cuối.',
     closeAndFinalizeNote: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa.',
+    wipReconcile: {
+      title: 'Đối chiếu bán thành phẩm',
+      lead: 'Bán thành phẩm của công đoạn trước phải được nạp bằng sản lượng.',
+      notReconciled: 'Không đối chiếu',
+      columns: {
+        source: 'Bán thành phẩm công đoạn trước',
+        produced: 'Sản lượng',
+        input: 'Nạp bán thành phẩm',
+        shortage: 'Thiếu',
+        actions: 'Xử lý',
+      },
+      sourceDetail: (itemName: string, operation: string, uom: string): string =>
+        `${itemName}, công đoạn ${operation}, đơn vị ${uom}`,
+      shortage: (qty: string): string => `Thiếu ${qty}`,
+      match: 'Khớp',
+      over: (qty: string): string => `Khớp (nạp +${qty})`,
+      unconvertible: 'Có lượng nạp không đổi được đơn vị',
+      notTarget: {
+        legacy:
+          'Lệnh này được phát trước khi có đối chiếu bán thành phẩm nên không đối chiếu lượng nạp — khi chốt cuối, bán thành phẩm công đoạn trước được nối theo thứ tự sản xuất.',
+        tracking:
+          'Lệnh liên kết hệ thống truy xuất không đối chiếu nạp bán thành phẩm — chốt cuối luôn khi báo cáo đóng.',
+      },
+      blockerTitle: (qty: string): string => `Thiếu nạp bán thành phẩm ${qty}`,
+      blockerDetail: (qty: string): string =>
+        `Lượng nạp bán thành phẩm ít hơn sản lượng ${qty}. Hãy bổ sung bằng xác nhận nạp bán thành phẩm rồi chốt cuối.`,
+      confirmAction: 'Xác nhận nạp bán thành phẩm',
+      dialog: {
+        title: 'Xác nhận nạp bán thành phẩm',
+        workOrder: 'Lệnh sản xuất',
+        workOrderValue: (workOrderNo: string, process: string): string =>
+          process === '' ? workOrderNo : `${workOrderNo}, công đoạn ${process}`,
+        source: 'Bán thành phẩm',
+        sourceValue: (item: string, operation: string): string =>
+          `${item}, công đoạn trước ${operation}`,
+        reconcile: 'Đối chiếu',
+        reconcileValue: (produced: string, input: string, shortage: string): string =>
+          `Sản lượng ${produced}, nạp bán thành phẩm ${input}, thiếu ${shortage}`,
+        sort: 'Sắp xếp',
+        sortDesc: 'Ngày sản xuất mới nhất',
+        sortAsc: 'Cũ nhất',
+        producedOn: 'Ngày sản xuất',
+        producedOnAll: 'Tất cả',
+        count: (count: number): string => `${String(count)} mục`,
+        columns: {
+          lot: 'LOT bán thành phẩm',
+          producedOn: 'Ngày sản xuất',
+          workOrder: 'W/O (kế hoạch SX)',
+          remaining: 'Số lượng còn lại',
+        },
+        pickLot: (lotNo: string): string => `Chọn ${lotNo}`,
+        loading: 'Đang tải ứng viên bán thành phẩm.',
+        loadFailed: 'Không tải được ứng viên bán thành phẩm.',
+        empty: 'Không có bán thành phẩm có thể nạp',
+        emptyDay: (day: string): string =>
+          `Không có bán thành phẩm sản xuất ngày ${day}. Bỏ trống ngày sản xuất để xem tất cả.`,
+        truncated: 'Chỉ hiển thị tối đa 200 mục. Hãy thu hẹp theo ngày sản xuất.',
+        pickFirst: 'Hãy chọn LOT bán thành phẩm.',
+        qty: (uom: string): string => `Số lượng nạp (${uom})`,
+        qtyHint: (remaining: string, shortage: string): string =>
+          `Tối đa còn lại ${remaining}, thiếu ${shortage}`,
+        over: (remaining: string): string => `Vượt quá số lượng còn lại (còn ${remaining})`,
+        reason: 'Lý do',
+        reasonHint: 'Chỉ đăng ký khi LOT này thực sự đã được nạp vào lệnh này. Tối đa 500 ký tự.',
+        reasonTooLong: 'Lý do tối đa 500 ký tự.',
+        reasonRequired: 'Hãy nhập lý do',
+        nextNote: 'Sẽ xác nhận lại ở bước tiếp theo',
+        cancel: 'Hủy',
+        next: 'Tiếp',
+      },
+      recheck: {
+        title: 'Đăng ký như thế này?',
+        lot: 'LOT bán thành phẩm',
+        producedOn: 'Ngày sản xuất, W/O',
+        producedOnValue: (day: string, workOrderNo: string): string => `${day}, ${workOrderNo}`,
+        qty: 'Số lượng nạp',
+        qtyValue: (qty: string, before: string, after: string): string =>
+          `${qty} (còn ${before} → ${after})`,
+        shortage: 'Thiếu bán thành phẩm',
+        shortageValue: (before: string, after: string): string => `${before} → ${after}`,
+        reason: 'Lý do',
+        irreversibleTitle: 'Đã đăng ký thì không hủy được.',
+        irreversible:
+          'Nếu nạp nhầm, phải điều chỉnh LOT bán thành phẩm đó ở màn hình tình trạng LOT, và phả hệ của lệnh này vẫn giữ lại.',
+        back: 'Quay lại',
+        submit: 'Đăng ký',
+      },
+      saved: (lotNo: string, qty: string): string =>
+        `Đã đăng ký nạp bán thành phẩm ${lotNo} ${qty}.`,
+      failed: 'Không đăng ký được nạp bán thành phẩm. Hãy thử lại.',
+    },
     errors: {
       ALREADY_FINALIZED: 'Lệnh sản xuất này đã được chốt cuối.',
       APPROVAL_IN_PROGRESS:

@@ -47064,3 +47064,51 @@ dialog.replenishment-receive-dialog {
   justify-content: flex-start;
   white-space: nowrap;
 }
+
+/*
+ * 반제품 대조(피처 018 · 시안 ③) — 자재 소모 대조표 아래 따로 작은 표. [반제품 투입 확인] 창의 정렬 · 생산일 · 건수 줄과
+ * 후보 표(줄 아무 곳이나 눌러 고름), 수량 · 사유 두 칸.
+ */
+.work-order-final-close-wip {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.work-order-final-close-wip .field-note {
+  margin: 0;
+}
+
+.work-order-close-wip-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.work-order-close-wip-count {
+  margin-left: auto;
+}
+
+.work-order-close-wip-candidates {
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+.work-order-close-wip-fields {
+  display: grid;
+  grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.work-order-close-wip-next-note {
+  margin-right: auto;
+}
+
+/*
+ * [반제품 투입 확인]의 사유 칸(피처 018 · 실제 앱 확인) — 팝업 공통 규칙은 비어 있는 필수 칸을 처음부터 분홍으로 칠한다.
+ * 이 창은 [다음]을 한 번 누른 뒤(`.is-tried`)에만 오류색을 보인다 — 그 전에는 손대지 않은 칸이다.
+ */
+dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [class*='_areaWrap_'] {
+  background: none !important;
+}

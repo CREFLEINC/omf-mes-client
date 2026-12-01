@@ -8,6 +8,7 @@ import type {
   WorkOrderCloseFact,
   WorkOrderFinalClosePreview,
   WorkOrderFinalClosePreviewMaterial,
+  WorkOrderWipReconcile,
 } from './queries';
 
 /**
@@ -146,16 +147,70 @@ export const fieldReturnAvailableOf = (lot: IssuedLotRow): number =>
 export const scrapAvailableOf = (lot: IssuedLotRow): number => Math.max(0, lot.remainingQty);
 
 export interface ReconcileBlockerBanner {
-  code: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED';
+  code: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE';
   title: string;
   lines: string[];
 }
 
-/** 대조 막힘(빨강) — 서버 `blockers[]` 가 정본. 환산 불가 품목과 투입 확인 안 된 LOT 번호를 줄로 덧붙인다. */
+/**
+ * 반제품 대조 줄(피처 018 FR-008a · 계약 §4) — 앞 공정이 없으면(첫 공정 · 앞 공정 외주) `null` 이라 표를 그리지 않는다.
+ * 칸이 없는 응답(옛 서버)도 `null`.
+ */
+export const wipReconcileOf = (preview: WorkOrderFinalClosePreview): WorkOrderWipReconcile | null =>
+  preview.wipReconcile ?? null;
+
+/**
+ * 반제품 대조 줄의 「부족」 칸 — 부족이면 빨강 「부족 n」, 투입이 더 많으면 「일치 (투입 +n)」(막지 않음 · 이야기 2-4 · 시안
+ * 가정), 같으면 「일치」. 대상이 아니면 숫자만 보이고 판정하지 않는다(`null`).
+ */
+export const wipDiffOf = (
+  wip: WorkOrderWipReconcile,
+): { text: string; tone: JudgementTone } | null => {
+  if (!wip.target) return null;
+  if (wip.shortageQty > 0)
+    return { text: t.wipReconcile.shortage(formatQtyNumber(wip.shortageQty)), tone: 'error' };
+  const over = Number((wip.wipInputQty - wip.producedQty).toFixed(6));
+
+  return over > 0
+    ? { text: t.wipReconcile.over(formatQtyNumber(over)), tone: 'success' }
+    : { text: t.wipReconcile.match, tone: 'success' };
+};
+
+/**
+ * [반제품 투입 확인] 수량 처음 값(시안 ④ 확정) — 「부족」과 「그 LOT 남은 수량」 중 작은 값. 부족이 없으면 남은 수량. 부족을
+ * 넘게도 넣을 수 있다(남은 수량까지) — 막는 것은 서버다.
+ */
+export const wipInputDefaultQty = (shortageQty: number, remainingQty: number): number =>
+  shortageQty > 0 ? Math.min(shortageQty, remainingQty) : remainingQty;
+
+/**
+ * 반제품 투입 부족 막힘(빨강 · 피처 018 FR-005 · 계약 §5) — 서버 `blockers[]` 의 `WIP_INPUT_SHORTAGE` 가 정본이고 수량은
+ * 미리보기 `wipReconcile` 그대로. 자재 대조(020)와 따로 선다.
+ */
+const toWipBlockerBanner = (preview: WorkOrderFinalClosePreview): ReconcileBlockerBanner | null => {
+  const wip = wipReconcileOf(preview);
+  if (wip === null || !preview.blockers.includes('WIP_INPUT_SHORTAGE')) return null;
+  const qtyText = formatFinalCloseQty(wip.shortageQty, wip.uomCode);
+
+  return {
+    code: 'WIP_INPUT_SHORTAGE',
+    title: t.wipReconcile.blockerTitle(qtyText),
+    lines: [
+      t.wipReconcile.blockerDetail(qtyText),
+      ...(wip.uomUnconvertible === true ? [t.wipReconcile.unconvertible] : []),
+    ],
+  };
+};
+
+/**
+ * 대조 막힘(빨강) — 서버 `blockers[]` 가 정본. 환산 불가 품목과 투입 확인 안 된 LOT 번호를 줄로 덧붙인다. 자재 대조는
+ * 대조 대상(020)일 때만, 반제품 투입 부족(018)은 그 판정대로 따로.
+ */
 export const toReconcileBlockerBanners = (
   preview: WorkOrderFinalClosePreview,
 ): ReconcileBlockerBanner[] => {
-  if (!preview.reconcileTarget) return [];
+  const wipBanner = toWipBlockerBanner(preview);
+  if (!preview.reconcileTarget) return wipBanner === null ? [] : [wipBanner];
   const banners: ReconcileBlockerBanner[] = [];
   if (preview.blockers.includes('CONSUMPTION_MISMATCH')) {
     banners.push({
@@ -177,6 +232,7 @@ export const toReconcileBlockerBanners = (
       lines: [t.reconcileBlockers.inputDetail(lotNos.join(', '))],
     });
   }
+  if (wipBanner !== null) banners.push(wipBanner);
   return banners;
 };
 
@@ -248,9 +304,19 @@ export const autoFinalizeText = (
   return Number.isInteger(days) && days >= 0 ? t.auto(days, shown) : t.autoDateOnly(shown);
 };
 
-/** 대조가 막혔을 때의 자동 최종 마감 한 줄(이야기 5) — 「소모가 맞지 않으면 … 자동 최종 마감도 건너뜁니다」. */
-export const autoFinalizeBlockedText = (autoFinalizeOn: string | null): string | null =>
-  autoFinalizeOn === null ? null : t.autoBlocked(autoFinalizeOn.slice(5));
+/**
+ * 대조가 막혔을 때의 자동 최종 마감 한 줄(이야기 5) — 「소모가 맞지 않으면 … 자동 최종 마감도 건너뜁니다」. 반제품 투입
+ * 부족이 끼면 「… 반제품 투입이 모자라면 …」(피처 018 · 시안 ② 시안 가정).
+ */
+export const autoFinalizeBlockedText = (
+  autoFinalizeOn: string | null,
+  withWip = false,
+): string | null =>
+  autoFinalizeOn === null
+    ? null
+    : withWip
+      ? t.autoBlockedWip(autoFinalizeOn.slice(5))
+      : t.autoBlocked(autoFinalizeOn.slice(5));
 
 /** 「최종 마감한 사람」 — 한 사람이 없는 최종 마감(자동·연동·배포 전)은 방식 이름으로. */
 export const finalizedByText = (fact: WorkOrderCloseFact): string => {

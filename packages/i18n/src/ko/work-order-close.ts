@@ -461,6 +461,9 @@ export const workOrderClose = {
     autoDateOnly: (date: string): string => `${date} 에 자동으로 최종 마감됩니다.`,
     autoBlocked: (date: string): string =>
       `소모가 맞지 않으면 ${date} 자동 최종 마감도 이 작업지시를 건너뜁니다.`,
+    /** 반제품 투입 부족도 막힐 때(피처 018 · 시안 ② 시안 가정). */
+    autoBlockedWip: (date: string): string =>
+      `소모가 맞지 않거나 반제품 투입이 모자라면 ${date} 자동 최종 마감도 이 작업지시를 건너뜁니다.`,
     blockers: {
       pendingCorrection: (count: number): string =>
         `승인 대기 중인 실적 정정이 ${String(count)}건 있습니다 — 승인·반려 뒤 최종 마감하세요.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
@@ -621,6 +624,102 @@ export const workOrderClose = {
     closeAndFinalizeBlocked:
       '대조가 맞지 않아 「마감하고 최종 마감」은 할 수 없습니다. 작업지시 마감은 할 수 있고, 마감한 뒤 최종 마감 구역에서 맞추세요.',
     closeAndFinalizeNote: '최종 마감하면 이 작업지시를 더 고칠 수 없습니다.',
+    /**
+     * 반제품 대조(피처 018 FR-008a~c · 시안 ③ 소모 대조표 아래 따로 작은 표 · ④ 투입 확인 수량 처음 값). 숫자는 서버
+     * 미리보기 `wipReconcile` 그대로다.
+     */
+    wipReconcile: {
+      title: '반제품 대조',
+      lead: '앞 공정 반제품은 실적만큼 투입돼야 합니다.',
+      notReconciled: '대조 안 함',
+      columns: {
+        source: '앞 공정 반제품',
+        produced: '실적',
+        input: '반제품 투입',
+        shortage: '부족',
+        actions: '처리',
+      },
+      /** 품목 칸 둘째 줄 「하우징 조립품 A, 공정 10 P10 가공, 단위 EA」. */
+      sourceDetail: (itemName: string, operation: string, uom: string): string =>
+        `${itemName}, 공정 ${operation}, 단위 ${uom}`,
+      shortage: (qty: string): string => `부족 ${qty}`,
+      match: '일치',
+      over: (qty: string): string => `일치 (투입 +${qty})`,
+      unconvertible: '단위를 바꿀 수 없는 투입이 있습니다',
+      notTarget: {
+        legacy:
+          '이 작업지시는 반제품 대조 전에 배포되어 반제품 투입을 대조하지 않습니다 — 최종 마감 때 앞 공정 반제품을 생산 순서로 잇습니다.',
+        tracking:
+          '추적 시스템 연동 작업지시는 반제품 투입을 대조하지 않습니다 — 마감 보고 때 최종 마감까지 합니다.',
+      },
+      blockerTitle: (qty: string): string => `반제품 투입 부족 ${qty}`,
+      blockerDetail: (qty: string): string =>
+        `반제품 투입이 실적보다 ${qty} 부족합니다. 반제품 투입 확인으로 메운 뒤 최종 마감하세요.`,
+      confirmAction: '반제품 투입 확인',
+      /** [반제품 투입 확인] 창. */
+      dialog: {
+        title: '반제품 투입 확인',
+        workOrder: '작업지시',
+        workOrderValue: (workOrderNo: string, process: string): string =>
+          process === '' ? workOrderNo : `${workOrderNo}, 공정 ${process}`,
+        source: '반제품',
+        sourceValue: (item: string, operation: string): string => `${item}, 앞 공정 ${operation}`,
+        reconcile: '대조',
+        reconcileValue: (produced: string, input: string, shortage: string): string =>
+          `실적 ${produced}, 반제품 투입 ${input}, 부족 ${shortage}`,
+        sort: '정렬',
+        sortDesc: '생산일 최근 순',
+        sortAsc: '오래된 순',
+        producedOn: '생산일',
+        producedOnAll: '전체',
+        count: (count: number): string => `${String(count)}건`,
+        columns: {
+          lot: '반제품 LOT',
+          producedOn: '생산일',
+          workOrder: 'W/O (생산계획)',
+          remaining: '남은 수량',
+        },
+        pickLot: (lotNo: string): string => `${lotNo} 고르기`,
+        loading: '반제품 후보를 불러오는 중입니다.',
+        loadFailed: '반제품 후보를 불러오지 못했습니다.',
+        empty: '넣을 수 있는 반제품이 없습니다',
+        emptyDay: (day: string): string =>
+          `${day} 에 만든 반제품이 없습니다. 생산일을 비우면 전체를 봅니다.`,
+        truncated: '200건까지만 보입니다. 생산일로 좁히세요.',
+        pickFirst: '반제품 LOT 을 고르세요.',
+        qty: (uom: string): string => `투입 수량 (${uom})`,
+        qtyHint: (remaining: string, shortage: string): string =>
+          `남은 ${remaining} 까지, 부족 ${shortage}`,
+        over: (remaining: string): string => `남은 수량을 넘습니다 (남은 ${remaining})`,
+        reason: '사유',
+        reasonHint: '실제로 이 LOT 을 이 작업지시에 넣었을 때만 등록하세요. 500자까지.',
+        reasonTooLong: '사유는 500자까지 적을 수 있습니다.',
+        reasonRequired: '사유를 입력하세요',
+        nextNote: '다음 단계에서 한 번 더 확인합니다',
+        cancel: '취소',
+        next: '다음',
+      },
+      /** 등록 전 다시 확인(K-1 — 취소 오퍼레이션이 없다). */
+      recheck: {
+        title: '이대로 등록할까요?',
+        lot: '반제품 LOT',
+        producedOn: '생산일, W/O',
+        producedOnValue: (day: string, workOrderNo: string): string => `${day}, ${workOrderNo}`,
+        qty: '투입 수량',
+        qtyValue: (qty: string, before: string, after: string): string =>
+          `${qty} (남은 ${before} → ${after})`,
+        shortage: '반제품 부족',
+        shortageValue: (before: string, after: string): string => `${before} → ${after}`,
+        reason: '사유',
+        irreversibleTitle: '등록하면 취소할 수 없습니다.',
+        irreversible:
+          '잘못 넣었으면 LOT 현황에서 그 반제품 LOT 을 조정해야 하고, 이 작업지시의 계보에는 남습니다.',
+        back: '뒤로',
+        submit: '등록',
+      },
+      saved: (lotNo: string, qty: string): string => `${lotNo} ${qty} 반제품 투입을 등록했습니다.`,
+      failed: '반제품 투입을 등록하지 못했습니다. 다시 시도하세요.',
+    },
     /** 서버가 문구를 주지 않았을 때만 쓴다 — 있으면 서버 문구를 그대로 보인다. */
     errors: {
       ALREADY_FINALIZED: '이미 최종 마감된 작업지시입니다.',
