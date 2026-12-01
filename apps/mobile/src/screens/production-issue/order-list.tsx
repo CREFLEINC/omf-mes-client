@@ -60,10 +60,10 @@ export const OrderList = ({
         <>
           <div className="pissue__chips" role="group" aria-label={t.chooseWarehouse}>
             <Button
-              variant="outlined"
+              /* 고른 창고는 채움으로(시안 ① · 실제 앱 확인 T-4). */
+              variant={chosenWarehouseId === null ? 'filled' : 'outlined'}
               size="lg"
               aria-pressed={chosenWarehouseId === null}
-              className={chosenWarehouseId === null ? 'pissue__chip is-on' : 'pissue__chip'}
               onClick={() => {
                 onChooseWarehouse(null);
               }}
@@ -73,12 +73,9 @@ export const OrderList = ({
             {groups.map((group) => (
               <Button
                 key={group.warehouseId}
-                variant="outlined"
+                variant={chosenWarehouseId === group.warehouseId ? 'filled' : 'outlined'}
                 size="lg"
                 aria-pressed={chosenWarehouseId === group.warehouseId}
-                className={
-                  chosenWarehouseId === group.warehouseId ? 'pissue__chip is-on' : 'pissue__chip'
-                }
                 onClick={() => {
                   onChooseWarehouse(group.warehouseId);
                 }}

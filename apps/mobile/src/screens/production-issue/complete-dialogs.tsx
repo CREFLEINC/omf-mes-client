@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
+import { displayNameOf, LOT_HOLD_REASON, useCodeValues } from '../../patterns/code-values';
 import { plantShortDateTime } from '../../patterns/plant-time';
 import { previewGroupsOf, qtyText, type Blocker, type LotRow, type Preview } from './model';
 import '../../patterns/item-sheet.css';
@@ -277,31 +278,30 @@ export const IncompleteSheet = ({
 };
 
 /** 집은 LOT 보류(409 LOT_HELD) — 아무것도 나가지 않았다. LOT 과 사유. */
-export const HeldSheet = ({
-  blockers,
-  reasonOf,
-  onClose,
-}: {
-  blockers: Blocker[];
-  reasonOf: (code: string | undefined) => string;
-  onClose: () => void;
-}) => (
-  <Sheet
-    title={t.blockedTitle}
-    onClose={onClose}
-    footer={<OneButton label={t.close} onClick={onClose} />}
-  >
-    <AlertBanner variant="error" title={t.held}>
-      {blockers
-        .filter((each) => each.code === 'LOT_HELD')
-        .map((each) => (
-          <span key={each.lotNo ?? ''} className="pissue__block">
-            {t.heldLot(each.lotNo ?? '', reasonOf(each.reasonCode))}
-          </span>
-        ))}
-    </AlertBanner>
-  </Sheet>
-);
+export const HeldSheet = ({ blockers, onClose }: { blockers: Blocker[]; onClose: () => void }) => {
+  /* 보류 사유는 공통 코드(LOT_HOLD_REASON) 이름으로 — 못 읽거나 없는 코드면 코드 그대로(실제 앱 확인 T-5). */
+  const reasons = useCodeValues(LOT_HOLD_REASON);
+  const reasonOf = (code: string | undefined): string =>
+    code === undefined ? t.heldReasonDefault : displayNameOf(reasons.data ?? [], code);
+
+  return (
+    <Sheet
+      title={t.blockedTitle}
+      onClose={onClose}
+      footer={<OneButton label={t.close} onClick={onClose} />}
+    >
+      <AlertBanner variant="error" title={t.held}>
+        {blockers
+          .filter((each) => each.code === 'LOT_HELD')
+          .map((each) => (
+            <span key={each.lotNo ?? ''} className="pissue__block">
+              {t.heldLot(each.lotNo ?? '', reasonOf(each.reasonCode))}
+            </span>
+          ))}
+      </AlertBanner>
+    </Sheet>
+  );
+};
 
 /** 이미 완료(409 ALREADY_COMPLETED) — 두 번 나가지 않았다. 완료한 사람 · 시각. */
 export const AlreadySheet = ({

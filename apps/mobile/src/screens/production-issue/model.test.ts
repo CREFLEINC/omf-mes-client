@@ -481,3 +481,16 @@ describe('M-01-16 오프라인', () => {
     expect(isBlockedOffline(true, false)).toBe(false);
   });
 });
+
+describe('M-01-16 화면 CSS(실제 앱 확인)', () => {
+  it('T-1 · T-2 수치 칸 숫자는 끊지 않고, 알림 시트 자재 머리는 줄바꿈해 넘치지 않는다', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { dirname, join } = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'screen.css'), 'utf8');
+    expect(css).toMatch(/\.pissue__figure dd \{[^}]*white-space: nowrap/);
+    expect(css).toMatch(
+      /\.pissue-sheet__group-name \{[^}]*min-width: 0[^}]*overflow-wrap: anywhere/,
+    );
+  });
+});

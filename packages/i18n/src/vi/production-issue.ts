@@ -13,10 +13,10 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     none: 'Không có phiếu cần xuất kho',
     deviceWarehouse: (warehouse: string, count: number) =>
       `Kho của thiết bị, ${warehouse}, ${String(count)} phiếu`,
-    all: (count: number) => `Tất cả ${String(count)}`,
-    warehouseChip: (warehouse: string, count: number) => `${warehouse} ${String(count)}`,
+    all: (count: number) => `Tất cả (${String(count)})`,
+    warehouseChip: (warehouse: string, count: number) => `${warehouse} (${String(count)})`,
     chooseWarehouse: 'Chọn kho',
-    noDeviceWarehouse: 'Thiết bị chưa gắn kho, Kho đã chọn được ghi nhớ trên thiết bị này',
+    noDeviceWarehouse: 'Thiết bị chưa gắn kho. Kho đã chọn được ghi nhớ trên thiết bị này',
     materialDeviceTitle: 'Thiết bị này đang gắn với kho vật tư',
     materialDeviceBody:
       'Hãy xuất kho sản xuất trên thiết bị của kho sản xuất. Xuất kho vật tư và bổ sung làm ở màn hình xuất kho vật tư.',
@@ -28,9 +28,13 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
 
   order: {
     wholeLot: 'Nguyên LOT',
-    rule: 'Xuất nguyên LOT, Quét mà không cần chọn dòng, Cùng vật tư thì không cần là LOT đề xuất',
+    rule: {
+      title: 'Xuất nguyên LOT',
+      scan: 'Quét mà không cần chọn dòng.',
+      other: 'Cùng vật tư thì không cần là LOT đề xuất.',
+    },
     scan: 'Hãy quét LOT vật tư',
-    scanSub: 'Không cần chọn dòng, Lấy nguyên LOT',
+    scanSub: 'Không cần chọn dòng. Lấy nguyên LOT',
     manual: 'Số LOT vật tư',
     picking: 'Đang lấy LOT.',
     loading: 'Đang tải phiếu xuất kho.',
@@ -103,7 +107,7 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     foldAll: 'Thu gọn tất cả',
     unfoldAll: 'Mở tất cả',
     itemSum: (requested: string, issued: string, excess: string) =>
-      `Yêu cầu ${requested}, Xuất ${issued}, Vượt ${excess}`,
+      `Yêu cầu ${requested}, xuất ${issued}, vượt ${excess}`,
     shortage: (qty: string) => `Thiếu ${qty}`,
     cancel: 'Hủy',
     confirm: 'Đã kiểm tra',

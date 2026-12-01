@@ -17,10 +17,10 @@ export const productionIssue = {
     none: '출고할 지시서가 없습니다',
     deviceWarehouse: (warehouse: string, count: number) =>
       `기기 창고, ${warehouse}, 지시서 ${String(count)}`,
-    all: (count: number) => `전체 ${String(count)}`,
-    warehouseChip: (warehouse: string, count: number) => `${warehouse} ${String(count)}`,
+    all: (count: number) => `전체 (${String(count)})`,
+    warehouseChip: (warehouse: string, count: number) => `${warehouse} (${String(count)})`,
     chooseWarehouse: '창고 고르기',
-    noDeviceWarehouse: '기기에 연결된 창고가 없습니다, 고른 창고는 이 기기에 기억됩니다',
+    noDeviceWarehouse: '기기에 연결된 창고가 없습니다. 고른 창고는 이 기기에 기억됩니다',
     materialDeviceTitle: '이 기기는 자재창고에 연결되어 있습니다',
     materialDeviceBody:
       '생산 창고 출고는 생산 창고 기기에서 하세요. 자재창고 출고와 보충은 자재 출고 화면에서 합니다.',
@@ -32,9 +32,14 @@ export const productionIssue = {
 
   order: {
     wholeLot: 'LOT 통째',
-    rule: 'LOT 을 통째로 출고합니다, 라인을 고르지 않고 스캔하세요, 같은 자재면 추천 LOT 이 아니어도 됩니다',
+    /** 규칙 띠 — 제목 한 줄과 짧은 문장 두 줄(실제 앱 확인 T-3). */
+    rule: {
+      title: 'LOT 을 통째로 출고합니다',
+      scan: '라인을 고르지 않고 스캔하세요.',
+      other: '같은 자재면 추천 LOT 이 아니어도 됩니다.',
+    },
     scan: '자재 LOT 을 스캔하세요',
-    scanSub: '라인을 고르지 않아도 됩니다, LOT 을 통째로 집습니다',
+    scanSub: '라인을 고르지 않아도 됩니다. LOT 을 통째로 집습니다',
     manual: '자재 LOT 번호',
     picking: 'LOT 을 집는 중입니다.',
     loading: '지시서를 불러오는 중입니다.',

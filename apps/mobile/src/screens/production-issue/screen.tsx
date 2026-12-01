@@ -457,7 +457,10 @@ export const ProductionIssueScreen = () => {
               {t.order.offlineBody}
             </AlertBanner>
           ) : state === 'unpicked' ? (
-            <AlertBanner variant="info" title={t.order.rule} />
+            <AlertBanner variant="info" title={t.order.rule.title}>
+              <span className="pissue__block">{t.order.rule.scan}</span>
+              <span className="pissue__block">{t.order.rule.other}</span>
+            </AlertBanner>
           ) : null}
 
           <section className="pissue__section">
@@ -568,7 +571,6 @@ export const ProductionIssueScreen = () => {
       {sheet?.kind === 'held' ? (
         <HeldSheet
           blockers={sheet.blockers}
-          reasonOf={(code) => code ?? t.complete.heldReasonDefault}
           onClose={() => {
             setSheet(null);
           }}

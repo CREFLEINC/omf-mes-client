@@ -264,6 +264,25 @@ const mount = (options: MountOptions = {}) => {
       respond: () => jsonResponse({ terminalId: 77, ...options.terminal }),
     },
     {
+      match: pathIs('/mdm/code-values'),
+      respond: (request) =>
+        jsonResponse({
+          items:
+            new URL(request.url).searchParams.get('codeGroupCode') === 'LOT_HOLD_REASON'
+              ? [
+                  {
+                    codeValueId: 1,
+                    code: 'FOREIGN_MATTER_SUSPECTED',
+                    codeName: '이물 의심',
+                    displayOrder: 1,
+                    isActive: true,
+                  },
+                ]
+              : [],
+          page: { page: 1, size: 100, total: 1 },
+        }),
+    },
+    {
       match: pathIs('/mdm/warehouses'),
       respond: () =>
         jsonResponse({ items: WAREHOUSES, page: { page: 1, size: 200, total: WAREHOUSES.length } }),
@@ -387,11 +406,18 @@ const scan = async (user: User, value: string) => {
   await user.click(screen.getByRole('button', { name: t.order.manual }));
 };
 
-/** 자재 요약의 한 줄 — [자재, 요청, 집음, 집을 양, 출고 예정, 초과, 다 집음]. */
-const summaryRow = (itemCode: string) =>
-  within(screen.getByRole('row', { name: itemCode }))
-    .getAllByRole('cell')
-    .map((cell) => cell.textContent);
+/** 자재 요약의 한 자재 — [자재, 요청, 집음, 집을 양, 출고 예정, 초과, 다 집음]. */
+const summaryRow = (itemCode: string) => {
+  const group = screen.getByRole('group', { name: itemCode });
+  const figures = within(group)
+    .getAllByRole('definition')
+    .map((each) => each.textContent);
+  return [
+    group.querySelector('.pissue__item-name')?.textContent,
+    ...figures,
+    within(group).queryByText(t.order.summary.fullyPicked)?.textContent ?? '',
+  ];
+};
 
 const setOnline = (value: boolean): void => {
   Object.defineProperty(globalThis.navigator, 'onLine', { value, configurable: true });
@@ -422,7 +448,7 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     expect(query).toMatchObject({ wholeLot: 'true', statusCode: 'REGISTERED', warehouseId: '31' });
   });
 
-  it('FR-020a 연결이 없으면 창고별로 묶고 창고 고르기 — 고른 창고는 기기에 기억한다', async () => {
+  it('FR-020a · T-4 연결이 없으면 창고별로 묶고 창고 고르기 — 고른 창고는 기기에 기억한다', async () => {
     const user = userEvent.setup();
     mount({
       orders: [
@@ -436,6 +462,12 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
       'aria-pressed',
       'true',
     );
+    /* T-4 수는 이름과 갈라 괄호로, 고른 칩은 채움. */
+    expect(screen.getByRole('button', { name: t.list.all(3) })).toHaveClass('pda-button--filled');
+    expect(
+      screen.getByRole('button', { name: t.list.warehouseChip('2라인 생산창고', 1) }),
+    ).toHaveClass('pda-button--outlined');
+    expect(t.list.warehouseChip('2라인 생산창고', 1)).toBe('2라인 생산창고 (1)');
     expect(screen.getByText(t.list.noDeviceWarehouse)).toBeTruthy();
     expect(screen.getByRole('heading', { name: '1라인 생산창고' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: '2라인 생산창고' })).toBeTruthy();
@@ -471,12 +503,27 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
 });
 
 describe('M-01-16 생산창고 출고 — 피킹', () => {
-  it('US2-1 라인을 고르지 않고 스캔하면 LOT 을 통째로 집고 집은 목록 · 집을 양이 바뀐다(수량 입력 없음)', async () => {
+  it('US2-1 · T-1 · T-3 라인을 고르지 않고 스캔하면 LOT 을 통째로 집고 집은 목록 · 집을 양이 바뀐다(수량 입력 없음)', async () => {
     const user = userEvent.setup();
     const { sent } = mount();
     await openOrder(user);
 
-    expect(screen.getByText(t.order.rule)).toBeTruthy();
+    /* T-3 규칙 띠는 제목과 짧은 문장 둘. */
+    expect(screen.getByText(t.order.rule.title)).toBeTruthy();
+    expect(screen.getByText(t.order.rule.scan)).toBeTruthy();
+    expect(screen.getByText(t.order.rule.other)).toBeTruthy();
+    /* T-1 수치 다섯 칸은 이름표(요청 · 집음 · 집을 양 · 출고 예정 · 초과) 아래 숫자. */
+    expect(
+      within(screen.getByRole('group', { name: 'RM-1020' }))
+        .getAllByRole('term')
+        .map((each) => each.textContent),
+    ).toEqual([
+      t.order.summary.requested,
+      t.order.summary.picked,
+      t.order.summary.remaining,
+      t.order.summary.planned,
+      t.order.summary.excess,
+    ]);
     expect(summaryRow('RM-1020')).toEqual([
       'RM-1020커버 플레이트, EA',
       '150',
@@ -830,7 +877,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(await screen.findByText('출고할 LOT 이 없습니다')).toBeTruthy();
   });
 
-  it('FR-015 집은 LOT 에 보류가 걸려 있으면 아무것도 출고하지 않고 LOT · 사유를 보인다', async () => {
+  it('FR-015 · T-5 집은 LOT 에 보류가 걸려 있으면 아무것도 출고하지 않고 LOT · 사유를 보인다', async () => {
     const user = userEvent.setup();
     mount({
       preview: () =>
@@ -839,7 +886,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
           token: 't9',
           lots: [],
           items: [],
-          blockers: [{ code: 'LOT_HELD', lotNo: 'ML-C', reasonCode: '품질 보류' }],
+          blockers: [{ code: 'LOT_HELD', lotNo: 'ML-C', reasonCode: 'FOREIGN_MATTER_SUSPECTED' }],
         }),
     });
     await openOrder(user);
@@ -847,7 +894,8 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
 
     const sheet = await screen.findByRole('dialog', { name: t.complete.blockedTitle });
     expect(within(sheet).getByText(t.complete.held)).toBeTruthy();
-    expect(within(sheet).getByText(t.complete.heldLot('ML-C', '품질 보류'))).toBeTruthy();
+    /* T-5 사유는 공통 코드(LOT_HOLD_REASON) 이름으로. */
+    expect(await within(sheet).findByText(t.complete.heldLot('ML-C', '이물 의심'))).toBeTruthy();
     await user.click(within(sheet).getByRole('button', { name: t.complete.close }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });

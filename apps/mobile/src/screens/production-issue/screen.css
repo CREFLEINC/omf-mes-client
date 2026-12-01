@@ -51,11 +51,6 @@
   gap: var(--space-2, 8px);
 }
 
-.pissue__chip.is-on {
-  border-color: var(--on-surface);
-  font-weight: 700;
-}
-
 .pissue__order {
   display: flex;
   flex-direction: column;
@@ -73,6 +68,61 @@
   align-self: stretch;
 }
 
+/*
+ * 자재 요약 — 자재 한 줄 아래 수치 다섯 칸(실제 앱 확인 T-1). 숫자는 끊지 않고, 자재 이름만 줄바꿈한다.
+ */
+.pissue__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+  padding-block: var(--space-2, 8px);
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.pissue__item:last-child {
+  border-bottom: 0;
+}
+
+.pissue__item-head {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.pissue__item-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pissue__figures {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1, 4px);
+  margin: 0;
+}
+
+.pissue__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.pissue__figure dt {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  white-space: nowrap;
+}
+
+.pissue__figure dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* 자재 요약 · 결과 표 — 폭이 좁아 숫자 칸은 오른쪽, 자재 칸만 왼쪽. */
 .pissue__table {
   width: 100%;
@@ -82,6 +132,7 @@
 }
 
 .pissue__table th {
+  white-space: nowrap;
   padding: var(--space-1, 4px) 2px;
   text-align: right;
   color: var(--on-surface-muted);
@@ -93,11 +144,13 @@
   padding: var(--space-1, 4px) 2px;
   text-align: right;
   border-bottom: 1px solid var(--outline-variant);
+  white-space: nowrap;
 }
 
 .pissue__table th:first-child,
 .pissue__table td:first-child {
   text-align: left;
+  white-space: normal;
 }
 
 .pissue__table tr:last-child td {
@@ -179,6 +232,8 @@
 
 .pissue-sheet__group-head {
   display: flex;
+  width: 100%;
+  min-width: 0;
   gap: var(--space-2, 8px);
   align-items: flex-start;
   min-height: 48px;
@@ -192,7 +247,10 @@
 
 .pissue-sheet__group-name {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pissue-sheet__lots {
