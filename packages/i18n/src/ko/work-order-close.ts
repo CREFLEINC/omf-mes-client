@@ -424,7 +424,7 @@ export const workOrderClose = {
       SURPLUS: (qty: string): string => `남음 ${qty}`,
       SHORTAGE: (qty: string): string => `모자람 ${qty}`,
       UOM_UNCONVERTIBLE: '환산 불가',
-      NOT_RECONCILED: '반제품 · 대조 안 함 (투입 스캔 기준)', // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
+      NOT_RECONCILED: '반제품 · 대조 안 함 (자재 투입 스캔 기준)', // ui-check-ignore: C-13 승인 시안 문구(020 mockups ② · 018 시안 ② 이름 바꿈)
     },
     inputStates: { SCANNED: '스캔', CONFIRMED: '관리자 확인', FILLED: '채움', NONE: '확인 안 됨' },
     toggle: {

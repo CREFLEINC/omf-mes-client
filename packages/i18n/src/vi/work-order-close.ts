@@ -399,7 +399,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       SURPLUS: (qty: string): string => `Dư ${qty}`,
       SHORTAGE: (qty: string): string => `Thiếu ${qty}`,
       UOM_UNCONVERTIBLE: 'Không quy đổi được',
-      NOT_RECONCILED: 'Bán thành phẩm · không đối chiếu (theo quét nạp)',
+      NOT_RECONCILED: 'Bán thành phẩm · không đối chiếu (theo quét nạp vật tư)',
     },
     inputStates: {
       SCANNED: 'Đã quét',
