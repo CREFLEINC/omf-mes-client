@@ -11,6 +11,7 @@ import { LotFilterBar, type LotFilterBarProps } from './lot-filter-bar';
 const TYPES = [
   { value: 'SAMPLE_MATERIAL', label: '합성 자재' },
   { value: 'SAMPLE_PRODUCT', label: '합성 제품' },
+  { value: 'WIP', label: '합성 반제품' },
 ];
 const WAREHOUSES = [
   { value: '101', label: 'SAMPLE-WH-01 · 합성 창고 가' },
@@ -310,5 +311,41 @@ describe('LOT 현재 조회 조건', () => {
     renderBar({ appliedFilters: filters({ lotType: 'ALL' }) });
 
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
+  });
+});
+
+/* 피처 018 FR-017·FR-018 — 「남은 수량 있는 것만」은 LOT 유형 반제품일 때만, 기본 켬. */
+describe('LOT 현재 조회 조건 — 반제품 남은 수량(피처 018)', () => {
+  const WIP_ONLY = messages.lotStatusHistory.lotFilter.wipRemainingOnly;
+
+  it('US1-2 유형 반제품이면 체크가 켠 채로 보이고, 끄고 조회하면 wipRemainingOnly=false 를 넘긴다', async () => {
+    const { onSearch, user } = renderBar({ appliedFilters: filters({ lotType: 'WIP' }) });
+
+    const box = screen.getByRole('checkbox', { name: WIP_ONLY });
+    expect(box).toBeChecked();
+    await user.click(box);
+    await user.click(
+      screen.getByRole('button', { name: messages.lotStatusHistory.actions.search }),
+    );
+
+    expect(onSearch).toHaveBeenCalledWith(
+      expect.objectContaining({ lotType: 'WIP', wipRemainingOnly: false }),
+    );
+  });
+
+  it('US1-3 유형 전체 · 자재 · 제품이면 체크가 보이지 않는다', async () => {
+    const { user } = renderBar();
+
+    expect(screen.queryByRole('checkbox', { name: WIP_ONLY })).toBeNull();
+    await choose(user, 'LOT 유형', '합성 자재');
+    expect(screen.queryByRole('checkbox', { name: WIP_ONLY })).toBeNull();
+    await choose(user, 'LOT 유형', '합성 반제품');
+    expect(screen.getByRole('checkbox', { name: WIP_ONLY })).toBeChecked();
+  });
+
+  it('주소에서 끈 채로 들어오면 체크가 꺼져 있다', () => {
+    renderBar({ appliedFilters: filters({ lotType: 'WIP', wipRemainingOnly: false }) });
+
+    expect(screen.getByRole('checkbox', { name: WIP_ONLY })).not.toBeChecked();
   });
 });

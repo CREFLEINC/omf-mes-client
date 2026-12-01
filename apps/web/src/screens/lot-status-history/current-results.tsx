@@ -19,6 +19,7 @@ import {
   type LotStatusSort,
   LOT_PAGE_SIZES,
   type LotPageSize,
+  WIP_LOT_TYPE,
 } from './filters';
 import type { FilterOption } from './lot-filter-bar';
 import { codeName, lotStatusTone, useLotHoldReasonOptions } from './options';
@@ -193,13 +194,16 @@ export const CurrentResults = ({
       header: t.current.columns.onHand,
       align: 'center',
       width: '120px',
-      render: (row) => (
-        <OneLine
-          text={
-            row.onHandQty === null ? EMPTY : withUom(quantity(row.onHandQty), uomCodeOf(row.uomId))
-          }
-        />
-      ),
+      /*
+       * 피처 018 FR-016 — 반제품 줄은 재고 잔액이 없어 이 칸이 비었다. 그 줄만 남은 수량(서버 셈)을 보인다. 칸 이름 「보유
+       * 수량」은 그대로(시안 가정), 반제품이 아닌 줄의 값은 지금과 같다(SC-006).
+       */
+      render: (row) => {
+        const qty = row.lotTypeCode === WIP_LOT_TYPE ? row.wipRemainingQty : row.onHandQty;
+        return (
+          <OneLine text={qty === null ? EMPTY : withUom(quantity(qty), uomCodeOf(row.uomId))} />
+        );
+      },
     },
     {
       key: 'latestReasonCode',

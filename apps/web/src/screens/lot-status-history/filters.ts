@@ -24,6 +24,9 @@ const LOT_STATUS_SORTS: readonly LotStatusSort[] = [
  */
 export const ALL_LOT_TYPES = 'ALL';
 
+/** LOT 유형 공정 반제품(피처 016). 이 유형일 때만 「남은 수량 있는 것만」을 건다(피처 018 FR-017). */
+export const WIP_LOT_TYPE = 'WIP';
+
 export interface LotFilters {
   lotType: string;
   q: string;
@@ -39,7 +42,16 @@ export interface LotFilters {
    * 다시 부르지 않게 둘을 함께 싣는다. 없으면 빈 값과 같다.
    */
   inboundLot?: string;
+  /**
+   * 피처 018 FR-017 — 「남은 수량 있는 것만」(LOT 유형 반제품일 때만 보이고 기본 켬). 끈 것만 `false` 이고 주소에도 끌 때만
+   * 적는다. 없으면 켬과 같다. 반제품이 아닌 유형에서는 쓰지 않는다(질의에 싣지 않음).
+   */
+  wipRemainingOnly?: boolean;
 }
+
+/** 「남은 수량 있는 것만」이 켜져 있는가 — 칸이 없으면 켬(기본). */
+export const isWipRemainingOnly = (filters: LotFilters): boolean =>
+  filters.wipRemainingOnly !== false;
 
 export interface HistoryFilters {
   from: string;
@@ -73,6 +85,7 @@ const URL_KEYS = {
   sort: 'sort',
   inboundLotNo: 'ilno',
   inboundLot: 'il',
+  wipRemaining: 'wipRemaining',
   lotPage: 'page',
   lotPageSize: 'size',
   selectedLot: 'lot',
@@ -137,6 +150,8 @@ export const readLotFilters = (params: URLSearchParams): LotFilters => ({
   sort: readLotStatusSort(params.get(URL_KEYS.sort)),
   inboundLotNo: (params.get(URL_KEYS.inboundLotNo) ?? '').trim(),
   inboundLot: readInboundLotParam(params.get(URL_KEYS.inboundLot)),
+  /* 끈 것만 주소에 있다(`wipRemaining=false`) — 없으면 켬. */
+  ...(params.get(URL_KEYS.wipRemaining) === 'false' ? { wipRemainingOnly: false } : {}),
 });
 
 /** 오늘(브라우저 시각 기준) — 「YYYY-MM-DD」. */
@@ -222,6 +237,12 @@ export const toAppliedLotSearchParams = (
   setOrDelete(next, URL_KEYS.location, filters.location);
   setOrDelete(next, URL_KEYS.inboundLotNo, (filters.inboundLotNo ?? '').trim());
   setOrDelete(next, URL_KEYS.inboundLot, readInboundLotParam(filters.inboundLot ?? null));
+  /* 피처 018 FR-017 — 반제품 유형에서 끈 것만 적는다. 켬(기본)과 다른 유형은 적지 않는다. */
+  setOrDelete(
+    next,
+    URL_KEYS.wipRemaining,
+    filters.lotType === WIP_LOT_TYPE && !isWipRemainingOnly(filters) ? 'false' : '',
+  );
   if (filters.sort === DEFAULT_LOT_SORT) next.delete(URL_KEYS.sort);
   else next.set(URL_KEYS.sort, filters.sort);
   setPage(next, URL_KEYS.lotPage, page);

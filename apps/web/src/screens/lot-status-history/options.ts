@@ -9,8 +9,13 @@ export const LOT_TYPE_GROUP_CODE = 'LOT_TYPE';
 export const LOT_STATUS_GROUP_CODE = 'LOT_STATUS';
 /** 보류 사유. 화면이 코드 대신 이름을 보이려고 읽는다(표시 전용). */
 export const LOT_HOLD_REASON_GROUP_CODE = 'LOT_HOLD_REASON';
+/** 반제품 조정 사유(피처 018 FR-010 — SCRAP 폐기 · COUNT_DIFF 실사 차이 · OTHER 기타, 고객이 늘린다). */
+export const WIP_ADJUST_REASON_GROUP_CODE = 'WIP_ADJUST_REASON';
 export type LotCodeGroupCode =
-  typeof LOT_TYPE_GROUP_CODE | typeof LOT_STATUS_GROUP_CODE | typeof LOT_HOLD_REASON_GROUP_CODE;
+  | typeof LOT_TYPE_GROUP_CODE
+  | typeof LOT_STATUS_GROUP_CODE
+  | typeof LOT_HOLD_REASON_GROUP_CODE
+  | typeof WIP_ADJUST_REASON_GROUP_CODE;
 
 export interface LotCodeOption {
   code: string;
@@ -42,7 +47,10 @@ const fetchLotCodeOptions = async (
       params: {
         query: {
           codeGroupCode,
-          ...(codeGroupCode === LOT_HOLD_REASON_GROUP_CODE ? { includeInactive: true } : {}),
+          ...(codeGroupCode === LOT_HOLD_REASON_GROUP_CODE ||
+          codeGroupCode === WIP_ADJUST_REASON_GROUP_CODE
+            ? { includeInactive: true }
+            : {}),
         },
       },
     }),
@@ -80,6 +88,12 @@ export const useLotStatusOptions = (): UseQueryResult<LotCodeOptionsResult> =>
 
 export const useLotHoldReasonOptions = (): UseQueryResult<LotCodeOptionsResult> =>
   useLotCodeOptions(LOT_HOLD_REASON_GROUP_CODE);
+
+/**
+ * 반제품 조정 사유(피처 018). 사용을 끈 사유로 남은 옛 조정도 이름으로 보이게 함께 받는다 — 조정 창은 쓰는 것만 고르게 한다.
+ */
+export const useWipAdjustReasonOptions = (): UseQueryResult<LotCodeOptionsResult> =>
+  useLotCodeOptions(WIP_ADJUST_REASON_GROUP_CODE);
 
 /**
  * 코드를 기준값 이름으로 푼다. 목록에 없거나 아직 못 받았으면 코드를 그대로 둔다 —

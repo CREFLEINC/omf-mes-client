@@ -16,6 +16,8 @@ const copyLotScope = (filters: LotFilters): LotScopeFilters => ({
   /* 005 FR-035 — 입하 LOT 조건은 걸렸을 때만 열쇠에 싣는다(걸리지 않은 열쇠 모양은 그대로). */
   ...((filters.inboundLotNo ?? '') === '' ? {} : { inboundLotNo: filters.inboundLotNo }),
   ...((filters.inboundLot ?? '') === '' ? {} : { inboundLot: filters.inboundLot }),
+  /* 피처 018 — 끈 것만 열쇠에 싣는다(켬 · 다른 유형의 열쇠 모양은 그대로). */
+  ...(filters.wipRemainingOnly === false ? { wipRemainingOnly: false } : {}),
 });
 
 const copyLotListFilters = (filters: LotFilters): LotFilters => ({
@@ -51,4 +53,8 @@ export const lotStatusKeys = {
   lotTimeline: (lotId: number): QueryKey => [ROOT_KEY, 'lot-timeline', lotId],
   /** 반제품 LOT 을 만든 W/O(피처 016) — 생산 공정 줄의 W/O 번호. */
   workOrder: (workOrderId: number | null): QueryKey => [ROOT_KEY, 'work-order', workOrderId],
+  /** 반제품 수량 이력(피처 018 FR-019 · 계약 §9). 조정 등록이 상세와 함께 다시 읽는다. */
+  wipHistory: (lotId: number | null, page = 1): QueryKey => [ROOT_KEY, 'wip-history', lotId, page],
+  /** 반제품 조정 사유 공통코드(WIP_ADJUST_REASON). */
+  wipAdjustReasons: [ROOT_KEY, 'wip-adjust-reasons'] as const,
 };

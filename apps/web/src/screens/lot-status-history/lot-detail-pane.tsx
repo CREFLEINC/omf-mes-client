@@ -20,12 +20,17 @@ import { splitCodeName } from '../../patterns/split-code-name';
 import { useSession } from '../../patterns/session';
 import { toWebAccess } from '../../patterns/web-access';
 import { directionOfLotType, lotTraceHref, tracePathOf } from '../../patterns/trace-tree/href';
+import { WipAdjustDialog } from './wip-adjust-dialog';
+import { WipHistory } from './wip-history';
+import { WipQuantityBox } from './wip-quantity-box';
 
 const t = messages.lotStatusHistory;
 /** W/O 진행현황 조회(W-02-08) — 주소의 `q`·`workOrderId` 로 그 W/O 를 고른 채 연다. */
 const WORK_ORDER_PROGRESS_PATH = '/production/work-order-progress';
 const genealogyText = messages.lotGenealogy;
-type HistoryTab = 'usage' | 'timeline' | 'holds';
+type HistoryTab = 'usage' | 'timeline' | 'holds' | 'wipQty';
+/** 반제품 조정 권한(피처 018 FR-020) — 기본은 시스템 관리자만. */
+export const WIP_ADJUST_PERMISSION = 'W-03-01-WIP-ADJ';
 const EMPTY = '—';
 
 const formatDateTime = (value: string | null): string => {
@@ -74,13 +79,32 @@ export const LotDetailPane = ({
   const fourMTypeLabel = useFourMChangeTypeLabel();
   /* 피처 016 — 공정 반제품이면 생산 공정 줄에 그 W/O 번호를 붙인다. */
   const wip = detail.data?.wip ?? null;
-  const wipWorkOrderNo = useWorkOrderNo(wip?.operation?.workOrderId ?? null);
+  /* 018 부터 LOT 상세가 만든 W/O 번호를 싣는다 — 없을 때(옛 서버)만 W/O 를 따로 묻는다. */
+  const wipOperationWorkOrderNo = wip?.operation?.workOrderNo ?? null;
+  const wipWorkOrderNo = useWorkOrderNo(
+    wipOperationWorkOrderNo === null ? (wip?.operation?.workOrderId ?? null) : null,
+  );
+  /*
+   * 피처 018 FR-020 — [조정]은 `W-03-01-WIP-ADJ` 가 있을 때만. 권한 목록을 아직 모르면 세운다 — 막는 것은 서버다(403 ·
+   * 최종 마감 권한과 같은 관용구). 팝업 안 상세에서는 조정 창을 겹쳐 열지 않는다.
+   */
+  const canAdjustWip =
+    !inDialog &&
+    (session?.permissions === undefined || session.permissions.includes(WIP_ADJUST_PERMISSION));
+  const [adjustingWip, setAdjustingWip] = useState(false);
   const uomCodeOf = useUomCodeOf();
   /* 팝업(생산 LOT)에는 투입 이력 탭을 두지 않는다 — 생산 LOT 은 다시 투입되는 일이 드물다(사용자 2026-11-02). */
   const [chosenTab, setHistoryTab] = useState<HistoryTab>('usage');
   /* 팝업에서는 자재 LOT 만 투입 이력 탭을 둔다 — 생산 LOT 은 다시 투입되는 일이 드물다(사용자 2026-11-02). */
   const showUsage = !inDialog || detail.data?.lotTypeCode === 'MATERIAL';
-  const historyTab: HistoryTab = !showUsage && chosenTab === 'usage' ? 'timeline' : chosenTab;
+  const historyTab: HistoryTab =
+    !showUsage && chosenTab === 'usage'
+      ? 'timeline'
+      : chosenTab === 'wipQty' && wip === null
+        ? showUsage
+          ? 'usage'
+          : 'timeline'
+        : chosenTab;
   /* 투입 이력에서 고른 생산 LOT — 그 LOT 의 상세 이력을 팝업으로 연다(사용자 2026-11-02). */
   /* 008 — 분할 LOT 의 원래 LOT 을 같은 팝업으로 연다(「원래 LOT 상세 보기」). */
   const [parentOpen, setParentOpen] = useState(false);
@@ -246,20 +270,25 @@ export const LotDetailPane = ({
                             wip.operation.operationSeq,
                             wip.operation.processCode,
                             wip.operation.processName,
-                            wipWorkOrderNo.data ?? null,
+                            wipOperationWorkOrderNo ?? wipWorkOrderNo.data ?? null,
                           ),
                     ],
-                    [
-                      'wide',
-                      t.detail.wip.remaining,
-                      wip.remainingQty === null || wip.producedQty === null
-                        ? EMPTY
-                        : t.detail.wip.remainingText(
-                            withUom(String(wip.remainingQty), uomCodeOf(detail.data.uomId)),
-                            String(wip.producedQty),
-                            String(Number((wip.producedQty - wip.remainingQty).toFixed(6))),
-                          ),
-                    ],
+                    /* 018 수량 내역이 오면 아래 상자가 남은 수량을 말한다 — 옛 응답만 016 한 줄. */
+                    ...(wip.quantities !== null
+                      ? []
+                      : ([
+                          [
+                            'wide',
+                            t.detail.wip.remaining,
+                            wip.remainingQty === null || wip.producedQty === null
+                              ? EMPTY
+                              : t.detail.wip.remainingText(
+                                  withUom(String(wip.remainingQty), uomCodeOf(detail.data.uomId)),
+                                  String(wip.producedQty),
+                                  String(Number((wip.producedQty - wip.remainingQty).toFixed(6))),
+                                ),
+                          ],
+                        ] as const)),
                   ] as const)),
             ] as const
           ).map(([size, label, value]) => (
@@ -271,6 +300,22 @@ export const LotDetailPane = ({
         </dl>
       )}
 
+      {/* 피처 018 FR-019 — 반제품 수량 상자(실적 · 투입 길별 · 옛 자동 연결 · 조정 · 남은)와 [조정]. */}
+      {detail.data !== undefined &&
+        wip !== null &&
+        wip.quantities !== null &&
+        wip.producedQty !== null &&
+        wip.remainingQty !== null && (
+          <WipQuantityBox
+            quantities={wip.quantities}
+            producedQty={wip.producedQty}
+            remainingQty={wip.remainingQty}
+            producedOn={wip.producedOn}
+            uomCode={uomCodeOf(detail.data.uomId)}
+            canAdjust={canAdjustWip}
+            onAdjust={() => setAdjustingWip(true)}
+          />
+        )}
       {/* 008 — 부분 출고로 떼어 낸 분할 LOT 이면 그 원래 LOT · 분할 수량 · 시각 · 출고. */}
       {detail.data?.split != null && (
         <section className="lot-detail-split" aria-label={t.detail.split.label}>
@@ -376,8 +421,42 @@ export const LotDetailPane = ({
             label: t.holdDocuments.pane,
             content: historyTab === 'holds' ? <LotHoldDocuments key={lotId} lotId={lotId} /> : null,
           },
+          /* 피처 018 FR-019 — 반제품 LOT 에만 「수량 이력」. 다른 LOT 은 지금 탭 그대로. */
+          ...(wip === null
+            ? []
+            : [
+                {
+                  value: 'wipQty',
+                  label: t.detail.wipHistory.tab,
+                  content:
+                    historyTab === 'wipQty' ? (
+                      <WipHistory
+                        key={lotId}
+                        lotId={lotId}
+                        uomCode={uomCodeOf(detail.data?.uomId ?? null)}
+                      />
+                    ) : null,
+                },
+              ]),
         ]}
       />
+      {adjustingWip &&
+        detail.data !== undefined &&
+        wip?.quantities != null &&
+        wip.remainingQty !== null && (
+          <WipAdjustDialog
+            lotId={lotId}
+            lotNo={detail.data.lotNo}
+            remainingQty={wip.remainingQty}
+            adjustedQty={wip.quantities.adjustedQty}
+            uomCode={uomCodeOf(detail.data.uomId)}
+            onClose={() => {
+              setAdjustingWip(false);
+              /* 등록 뒤에는 「수량 이력」을 열어 방금 줄을 보인다(시안 가정). */
+              setHistoryTab('wipQty');
+            }}
+          />
+        )}
       {parentOpen && detail.data?.split != null && (
         <LotHistoryDialog
           lot={{ lotId: detail.data.split.parentLotId, lotNo: detail.data.split.parentLotNo }}

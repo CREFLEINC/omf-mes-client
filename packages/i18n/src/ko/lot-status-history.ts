@@ -60,6 +60,8 @@ export const lotStatusHistory = {
     /** 행의 입하 LOT 번호를 눌러 건 거르기 표시(screens/W-03-01.md). */
     inboundLotChip: (inboundLotNo: string): string => `입하 LOT ${inboundLotNo}`,
     inboundLotChipRemove: '입하 LOT 거르기 제거',
+    /** 피처 018 FR-017 — LOT 유형 반제품일 때만 보이는 체크(기본 켬). */
+    wipRemainingOnly: '남은 수량 있는 것만',
     /** LOT 상태 묶음 네 탭의 LOT 조회 칸 이름(사용자 2026-11-02). */
     lotScanLabel: 'LOT 스캔',
     lotNoScanPlaceholder: 'LOT 바코드 스캔 또는 번호를 입력하세요',
@@ -294,6 +296,71 @@ export const lotStatusHistory = {
       remaining: '남은 투입 가능',
       remainingText: (remainingWithUnit: string, produced: string, consumed: string): string =>
         `${remainingWithUnit} (실적 ${produced} − 투입 ${consumed})`,
+    },
+    /**
+     * 반제품 수량 상자(피처 018 FR-019 · 시안 ③) — 실적 · 투입(길별) · 옛 자동 연결 · 조정 · 남은. 숫자는 서버 LOT 상세
+     * 그대로다(남은 = 실적 − 투입 − 옛 자동 연결 + 조정, 0 아래 없음).
+     */
+    wipQty: {
+      title: '반제품 수량',
+      produced: '실적',
+      input: '투입',
+      byPath: (scan: string, list: string, admin: string): string =>
+        `스캔 ${scan}, 목록 ${list}, 관리자 확인 ${admin}`,
+      byPathLegacy: (legacy: string): string => `, 예전 투입 ${legacy}`,
+      chained: '옛 자동 연결',
+      adjusted: '조정',
+      remaining: '남은 수량',
+      minus: (qtyWithUnit: string): string => `− ${qtyWithUnit}`,
+      chainedNote:
+        '옛 자동 연결은 이 기능 배포 전 작업지시의 최종 마감이 생산 순서로 이은 양입니다.',
+      producedOn: '생산일',
+      adjust: '조정',
+    },
+    /** 「수량 이력」 탭(피처 018 FR-019 · 계약 §9) — 반제품 LOT 에만. 최신이 위. */
+    wipHistory: {
+      tab: '수량 이력',
+      columns: {
+        at: '시각',
+        kind: '구분',
+        path: '길, 사유',
+        qty: '수량',
+        workOrder: 'W/O',
+        actor: '작업자, 처리자',
+        memo: '메모',
+      },
+      kinds: { RESULT: '실적', INPUT: '투입', CHAIN: '옛 자동 연결', ADJUST: '조정' },
+      paths: { SCAN: '스캔', LIST: '목록', ADMIN_CONFIRM: '관리자 확인' },
+      /** 옛 자동 연결 줄의 처리자 칸 — 사람이 아니라 최종 마감이 이었다. */
+      chainActor: '(최종 마감)',
+      loading: '수량 이력을 불러오는 중입니다.',
+      failed: '수량 이력을 불러오지 못했습니다.',
+      empty: '수량 이력이 없습니다.',
+    },
+    /** [조정] 창(피처 018 FR-010~013 · FR-020 · 계약 §10). */
+    wipAdjust: {
+      title: '반제품 조정',
+      lot: '반제품 LOT',
+      remaining: '남은 수량',
+      direction: '구분',
+      decrease: '줄이기',
+      increase: '늘리기',
+      reason: '사유',
+      reasonsLoading: '사유를 불러오는 중입니다.',
+      reasonsFailed: '사유를 불러오지 못했습니다.',
+      qty: (uom: string): string => (uom === '' ? '수량' : `수량 (${uom})`),
+      decreaseHint: (remaining: string): string => `줄이기는 남은 ${remaining} 까지`,
+      increaseHint: (max: string): string => `늘리기는 앞서 줄인 만큼까지(최대 ${max})`,
+      overRemaining: (remaining: string): string => `남은 수량을 넘습니다 (남은 ${remaining})`,
+      overIncrease: (max: string): string => `늘릴 수 있는 양을 넘습니다 (최대 ${max})`,
+      memo: '메모',
+      memoHint: '500자까지',
+      memoTooLong: '메모는 500자까지 적을 수 있습니다.',
+      note: '조정은 취소할 수 없습니다 — 잘못 줄였으면 늘리기로 되돌립니다. 재고 원장과 ERP 로는 보내지 않습니다.',
+      cancel: '취소',
+      submit: '조정 등록',
+      saved: (lotNo: string): string => `${lotNo} 반제품 조정을 등록했습니다.`,
+      failed: '조정을 등록하지 못했습니다. 다시 시도하세요.',
     },
     fields: {
       lotNo: 'LOT 번호',

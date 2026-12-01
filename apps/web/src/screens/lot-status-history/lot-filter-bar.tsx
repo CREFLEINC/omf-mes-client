@@ -1,4 +1,4 @@
-import { Button, SearchInput } from '@crefle/web-ui';
+import { Button, Checkbox, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
@@ -11,7 +11,14 @@ import {
 } from '../../patterns/filter-more';
 import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
 import { PagedSelect, Select } from '../../patterns/select';
-import { ALL_LOT_TYPES, EMPTY_LOT_FILTERS, toInboundLotRef, type LotFilters } from './filters';
+import {
+  ALL_LOT_TYPES,
+  EMPTY_LOT_FILTERS,
+  isWipRemainingOnly,
+  toInboundLotRef,
+  WIP_LOT_TYPE,
+  type LotFilters,
+} from './filters';
 import { ItemFilterField } from './item-filter-field';
 import { useItemNameSources, useLocationReferenceOptions } from './reference-options';
 
@@ -143,6 +150,8 @@ const comparable = (filters: LotFilters): LotFilters => ({
   lotType: filters.lotType === '' ? ALL_LOT_TYPES : filters.lotType,
   inboundLotNo: filters.inboundLotNo ?? '',
   inboundLot: filters.inboundLot ?? '',
+  /* 반제품 유형에서만 뜻이 있다 — 다른 유형이면 처음 값(켬)과 같다. */
+  wipRemainingOnly: filters.lotType !== WIP_LOT_TYPE || isWipRemainingOnly(filters),
 });
 
 type ChipKey = 'warehouse' | 'location' | 'item' | 'inboundLotNo' | 'inboundLot';
@@ -174,6 +183,7 @@ export const LotFilterBar = ({
     inboundLotNo: appliedInboundLotNo = '',
     inboundLot: appliedInboundLot = '',
   } = appliedFilters;
+  const appliedWipRemainingOnly = isWipRemainingOnly(appliedFilters);
 
   useEffect(() => {
     setFilters({
@@ -186,6 +196,7 @@ export const LotFilterBar = ({
       sort: appliedSort,
       inboundLotNo: appliedInboundLotNo,
       inboundLot: appliedInboundLot,
+      ...(appliedWipRemainingOnly ? {} : { wipRemainingOnly: false }),
     });
   }, [
     appliedLotType,
@@ -197,6 +208,7 @@ export const LotFilterBar = ({
     appliedSort,
     appliedInboundLotNo,
     appliedInboundLot,
+    appliedWipRemainingOnly,
   ]);
 
   /*
@@ -334,6 +346,22 @@ export const LotFilterBar = ({
           onSearch={() => search()}
           clearLabel={messages.common.clear}
         />
+        {/*
+         * 피처 018 FR-017 — LOT 유형이 반제품일 때만 「남은 수량 있는 것만」(기본 켬). 목록 · 요약이 같은 모집단을 센다.
+         */}
+        {lotType === WIP_LOT_TYPE && (
+          <div className="field-cell-unlabeled lot-status-filter-wip-remaining">
+            <Checkbox
+              checked={isWipRemainingOnly(filters)}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setFilters((current) => ({ ...current, wipRemainingOnly: checked }));
+              }}
+            >
+              {t.lotFilter.wipRemainingOnly}
+            </Checkbox>
+          </div>
+        )}
         {/* 조회·초기화 — [조회](주 동작) → [초기화], 조건 더보기는 초기화 오른쪽(입하 예정 조회와 같다). */}
         <div className="filter-actions field-cell-unlabeled lot-status-filter-actions">
           <Button variant="filled" onClick={search}>
