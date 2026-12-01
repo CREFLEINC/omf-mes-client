@@ -68,9 +68,11 @@ import {
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
 import {
+  useActiveUserOptions,
   useBusinessUnitOptions,
   useDepartmentOptions,
   usePlantOptions,
+  useProcessOptions,
   type LookupResult,
 } from './lookups';
 import { PartnerListPane } from './partner-list-pane';
@@ -94,10 +96,27 @@ import {
 } from './partner-role-draft';
 import { PartnerRolePane } from './partner-role-pane';
 import { toPageView } from './pagination';
+import {
+  createQualificationDraft,
+  isSameQualificationDrafts,
+  removeQualificationDraft,
+  toQualificationDrafts,
+  toQualificationsPayload,
+  upsertQualificationDraft,
+  type QualificationDraft,
+} from './qualification-draft';
+import { QualificationFormDialog } from './qualification-form-dialog';
+import { QualificationPane } from './qualification-pane';
 import { COMMON_CODE_TABS, resolveTab, tabSearchParams } from './tabs';
 import { WorkerDetailPane } from './worker-detail-pane';
 import { WorkerListPane } from './worker-list-pane';
-import { useWorkerDetail, useWorkerList } from './worker-queries';
+import {
+  useWorkerDetail,
+  useWorkerList,
+  useWorkerQualifications,
+  workerKeys,
+  workerQualificationsPath,
+} from './worker-queries';
 import type {
   CodeGroupFilters,
   CodeGroupFormValues,
@@ -111,6 +130,7 @@ type CodeGroup = components['schemas']['CodeGroup'];
 type CodeGroupDetailResponse = components['schemas']['CodeGroupDetailResponse'];
 type Department = components['schemas']['Department'];
 type DepartmentDetailResponse = components['schemas']['DepartmentDetailResponse'];
+type WorkerQualificationListResponse = components['schemas']['WorkerQualificationListResponse'];
 
 const t = messages.commonCode;
 const leave = messages.common.unsavedLeave;
@@ -142,6 +162,16 @@ interface DepartmentFormState {
   source: DepartmentFormSource;
   baseline: DepartmentFormValues;
   values: DepartmentFormValues;
+}
+
+/**
+ * 자격 초안과 그 기준값. 「고친 것이 있는가」는 둘의 비교로 판정하고,
+ * **서버 응답 객체가 바뀔 때만** 다시 세운다 — 편집 중에 캐시가 갱신돼도 되돌아가지 않는다.
+ */
+interface QualificationState {
+  source: WorkerQualificationListResponse;
+  baseline: QualificationDraft[];
+  drafts: QualificationDraft[];
 }
 
 /**
@@ -496,7 +526,7 @@ export const CommonCodeScreen = () => {
    * 저장 중에도 잠기지 않으므로 특수한 경로가 아니다.
    *
    * 끊는 것과 **가리는 것**은 다르다 — 되먹임은 그대로 두고, *보이는 것*만 대상이 같을 때 낸다.
-   * 같은 화면의 거래처 역할 구획이 같은 자리에 같은 축을 두었다.
+   * 같은 화면의 자격·거래처 역할 구획이 같은 자리에 같은 축을 두었다.
    */
   const [codeGroupWriteTargetId, setCodeGroupWriteTargetId] = useState<number | null>(null);
 
@@ -763,6 +793,30 @@ export const CommonCodeScreen = () => {
   };
 
   /**
+   * 같은 사실을 제목 옆 알약으로 — 작업자 상세 제목 오른쪽에 글 폭만큼(결재선 정의의 진행 중 안내와 같은 자리 ·
+   * 사용자 지시 2026-11-25). 보이는 조건 · 경고색은 위 배너와 같다.
+   */
+  const renderOptionsNote = (lookups: LookupResult[]): ReactNode => {
+    const text = lookups.some((lookup) => lookup.isError)
+      ? t.optionsLoadFailed
+      : lookups.some((lookup) => lookup.truncated)
+        ? t.optionsTruncated
+        : null;
+    if (text === null) return null;
+
+    return (
+      <p
+        className="iqc-inspection-action-note common-code-heading-note"
+        data-tone="warning"
+        role="note"
+      >
+        <Icon name="warning" size={14} aria-hidden />
+        {text}
+      </p>
+    );
+  };
+
+  /**
    * 부서를 고른다. **주소 갱신 한 번으로 끝낸다** — 선택과 등록 폼은 함께 성립하지 않으므로
    * 그 규칙까지 이 patch 안에서 처리한다. 나눠 부르면 뒤로가기가 중간 상태로 떨어진다.
    */
@@ -939,7 +993,7 @@ export const CommonCodeScreen = () => {
    * 저장 중에도 잠기지 않으므로 특수한 경로가 아니다.
    *
    * 끊는 것과 **가리는 것**은 다르다 — 되먹임은 그대로 두고, *보이는 것*만 대상이 같을 때 낸다.
-   * 같은 화면의 코드그룹·거래처 역할 구획이 같은 자리에 같은 축을 두었다.
+   * 같은 화면의 코드그룹·자격·거래처 역할 구획이 같은 자리에 같은 축을 두었다.
    */
   const [departmentWriteTargetId, setDepartmentWriteTargetId] = useState<number | null>(null);
 
@@ -1115,7 +1169,144 @@ export const CommonCodeScreen = () => {
   const workerBusinessUnits = useBusinessUnitOptions(isOrgTab || selectedWorkerId !== null);
   const plantOptions = usePlantOptions(selectedWorkerId !== null);
 
+  /* ── 자격·인증 ─────────────────────────────────────────────────────────── */
+
+  const qualificationList = useWorkerQualifications(selectedWorkerId);
+  const processOptions = useProcessOptions(selectedWorkerId !== null);
+  const certifierOptions = useActiveUserOptions(selectedWorkerId !== null);
+
+  const certifierDisabledReason = certifierOptions.isError
+    ? messages.commonCode.qualification.actionReasons.certifierLookupFailed
+    : certifierOptions.isLoading
+      ? messages.commonCode.qualification.actionReasons.certifierLookupLoading
+      : certifierOptions.entries.length === 0
+        ? messages.commonCode.qualification.actionReasons.certifierLookupEmpty
+        : undefined;
+
+  const [qualificationState, setQualificationState] = useState<QualificationState | null>(null);
+
+  /**
+   * 초안의 출처. 서버 응답 객체가 바뀔 때만 다시 세운다 —
+   * 사용자가 표를 고치는 동안 캐시가 갱신돼도 편집 중인 목록이 되돌아가지 않는다.
+   */
+  const qualificationSource = qualificationList.data ?? null;
+
+  if (qualificationSource === null) {
+    if (qualificationState !== null) setQualificationState(null);
+  } else if (qualificationState?.source !== qualificationSource) {
+    const seeded = toQualificationDrafts(qualificationSource.items);
+    setQualificationState({ source: qualificationSource, baseline: seeded, drafts: seeded });
+  }
+
+  const qualificationDrafts = qualificationState?.drafts ?? [];
+  const isQualificationDirty =
+    qualificationState !== null &&
+    !isSameQualificationDrafts(qualificationState.drafts, qualificationState.baseline);
+
+  /** 편집 창의 대상. **열 때만 마운트한다** — 닫힌 창을 남기면 지난 값이 살아 있다. */
+  const [editingQualification, setEditingQualification] = useState<QualificationDraft | null>(null);
+  const [isEditingNewQualification, setIsEditingNewQualification] = useState(false);
+
+  const qualificationWrite = useMasterWrite<QualificationDraft[], WorkerQualificationListResponse>({
+    request: (drafts, headers) =>
+      client.PUT('/mdm/workers/{workerId}/qualifications', {
+        params: {
+          path: { workerId: selectedWorkerId ?? 0 },
+          header: {
+            'Idempotency-Key': headers['Idempotency-Key'],
+            'If-Match': requireIfMatch(headers),
+          },
+        },
+        body: { qualifications: toQualificationsPayload(drafts) },
+      }),
+    /*
+     * ⭐ **client#602 — 이 목록 조회의 `GET` 200 응답에 `ETag`가 새로 생겼다.** 예전에는
+     * `GET /mdm/workers/{id}`도 이 목록 조회도 토큰을 주지 않아 `null`이었다 — 지금은
+     * 이 목록 조회 자체가 토큰을 준다.
+     */
+    etagPath: selectedWorkerId === null ? null : workerQualificationsPath(selectedWorkerId),
+    invalidateKeys: [workerKeys.all],
+    // 대응하는 입력칸이 이 구획에 없다(창 안에 있다) — 필드 오류도 배너로 올린다.
+    knownFields: [],
+    onSuccess: (saved) => {
+      /*
+       * **서버 응답이 정본이다.** 서버가 행 번호를 새로 매기므로 보낸 목록을 그대로 두면
+       * 다음 저장이 옛 번호로 도는 것처럼 보인다.
+       *
+       * 그 응답을 **조회 캐시에 앉힌다.** 지역 상태에만 두면 초안의 출처(조회 캐시)와 어긋나
+       * 바로 다음 렌더에서 초안이 **저장 전 목록으로 되돌아간다** — 위 되세우기 규칙이
+       * 「출처가 바뀌었다」로 읽기 때문이다. 무효화가 낸 재조회는 이 값을 나중에 서버의 것으로
+       * 확인해 준다. 응답이 앉는 자리는 **보낸 요청의 캐시 키**다 — 공통 훅이 `mutate`를 부른
+       * 렌더의 되먹임을 그대로 붙잡으므로 그사이 선택이 옮겨 가도 남의 자리에 앉지 않는다.
+       */
+      queryClient.setQueryData(workerKeys.qualifications(selectedWorkerId ?? 0), saved);
+      /*
+       * **초안을 비워 되세우기를 다시 열어 준다.** 조회 라이브러리는 새 값이 옛 값과 깊이 같으면
+       * **옛 참조를 그대로 유지한다**(`replaceEqualDeep`) — 그러면 위 규칙이 「출처가 그대로」로
+       * 읽어 초안이 다시 서지 않고, 화면은 서버가 말한 상태가 아니라 **사용자가 고친 상태**를
+       * 계속 보인다(서버가 저장을 조용히 무시한 경우가 정확히 그 갈래다).
+       * 비워 두면 다음 렌더가 **갱신된 캐시**에서 초안을 다시 세운다.
+       */
+      setQualificationState(null);
+      toast.show({ variant: 'success', description: messages.common.saved });
+    },
+  });
+
+  /**
+   * **나가는 중인 저장이 지금 보고 있는 작업자의 것인가.**
+   *
+   * `resetIfIdle`는 나가는 중인 쓰기를 **거두지 않는다**(옳다 — 되먹임을 끊지 않는다).
+   * 그래서 거두지 못한 상태(`isSaving`·`error`)가 그대로 남는데, 그사이 사용자가 다른 작업자를
+   * 고르면 **손댄 적 없는 작업자에 「저장 중」과 남의 실패 배너가 선다.** 좌 목록은 저장 중에도
+   * 잠기지 않으므로 특수한 경로가 아니다.
+   *
+   * 끊는 것과 **가리는 것**은 다르다 — 되먹임은 그대로 두고, *보이는 것*만 대상이 같을 때 낸다.
+   * 같은 화면의 거래처 역할 구획이 같은 자리에 같은 축을 두었다(`isRoleWriteMine`).
+   */
+  const [qualificationWriteTargetId, setQualificationWriteTargetId] = useState<number | null>(null);
+
+  const isQualificationWriteMine = qualificationWriteTargetId === selectedWorkerId;
+
+  /**
+   * 저장을 내는 자리는 하나뿐이고 **그 자리가 여기를 지난다.**
+   *
+   * ⛔ **두 번째 저장을 내지 않는다.** 훅 하나에 요청 하나라, 두 번째 `mutate`가 옵저버를
+   * 새 요청으로 옮기면서 **앞 요청에서 옵저버를 떼어 낸다** — 그 순간 앞 저장의 무효화·성공·
+   * 실패가 전부 오지 않는다(`omf-mes#96`이 `reset()`에 대해 말한 것과 같은 상태다).
+   * 잠금(아래 `isQualificationLocked`)이 첫째 겹이고 이 가드가 둘째 겹이다.
+   */
+  const writeQualifications = (drafts: QualificationDraft[]): void => {
+    if (qualificationWrite.isSaving) return;
+
+    setQualificationWriteTargetId(selectedWorkerId);
+    qualificationWrite.write(drafts);
+  };
+
+  /**
+   * **막을 것은 전역이다.** 저장이 나가는 중이면 어느 작업자에서도 새 저장을 시작할 수 없다 —
+   * 대상 축(`isQualificationWriteMine`)은 *보이는 것*을 가릴 뿐 **막는 데 쓰지 않는다.**
+   *
+   * **잠기는 것은 구획 전체다**(자격 추가·행 수정·행 삭제·취소·저장). 성공이 초안을 비워
+   * 되세우기를 다시 열므로, 저장 중 표를 고칠 수 있게 두면 **성공이 그 편집을 조용히 지운다.**
+   * 형제 구획(거래처 역할)이 체크칸까지 전역으로 잠그는 것과 같은 판단이다.
+   */
+  const isQualificationLocked = qualificationWrite.isSaving;
+
+  const resetQualificationEditing = () => {
+    resetIfIdle(qualificationWrite);
+    setEditingQualification(null);
+    setQualificationState(null);
+  };
+
+  /*
+   * 작업자 탭의 주소 조작 셋은 **자격 편집 상태를 함께 비운다.**
+   * 자격은 고른 작업자에 매인 자료라 보이는 작업자가 달라지면 편집 중이던 초안·저장 실패 배너가
+   * 남을 자리가 없다 — 남기면 뒤로가기로 돌아왔을 때 **남의 실패 배너**를 보게 된다.
+   * 그래서 초기화 함수 뒤에 모아 둔다(코드그룹·부서와 같은 형태).
+   */
   const handleSelectWorker = (workerId: number) => {
+    resetQualificationEditing();
+
     patchSearchParams((next) => {
       /* 고른 줄을 한 번 더 누르면 고르기를 푼다(사용자 지시 2026-11-24 · 모든 목록 같은 동작). */
       if (workerId === selectedWorkerId) next.delete('wkr');
@@ -1124,19 +1315,42 @@ export const CommonCodeScreen = () => {
   };
 
   const applyWorkerFilters = (next: ScopedFilters) => {
+    resetQualificationEditing();
     setSearchParams(toScopedSearchParams(tab.id, SCOPE_KEYS.department, next, 1, size));
   };
 
   const changeWorkerPage = (nextPage: number) => {
+    resetQualificationEditing();
     setSearchParams(
       toScopedSearchParams(tab.id, SCOPE_KEYS.department, workerFilters, nextPage, size),
     );
   };
 
   const changeWorkerPageSize = (nextSize: ListPageSize) => {
+    resetQualificationEditing();
     setSearchParams(
       toScopedSearchParams(tab.id, SCOPE_KEYS.department, workerFilters, 1, nextSize),
     );
+  };
+
+  const changeQualificationDrafts = (
+    next: (drafts: QualificationDraft[]) => QualificationDraft[],
+  ) => {
+    setQualificationState((prev) =>
+      prev === null ? prev : { ...prev, drafts: next(prev.drafts) },
+    );
+  };
+
+  const openQualificationDialog = (draft: QualificationDraft, isNew: boolean) => {
+    resetIfIdle(qualificationWrite);
+    setIsEditingNewQualification(isNew);
+    setEditingQualification(draft);
+  };
+
+  const handleSaveQualifications = () => {
+    if (qualificationState === null) return;
+
+    writeQualifications(qualificationState.drafts);
   };
 
   /* ── 거래처 역할 탭 ─────────────────────────────────────────────────────── */
@@ -1406,7 +1620,11 @@ export const CommonCodeScreen = () => {
 
   /* 어느 탭이든 저장하지 않은 편집이 있으면 다른 화면으로(사이드바 · 뒤로가기) 가기 전에 묻는다(#358). */
   const hasUnsavedChanges =
-    isCodeGroupDirty || isCodeValueDirty || isDepartmentDirty || isPartnerRoleDirty;
+    isCodeGroupDirty ||
+    isCodeValueDirty ||
+    isDepartmentDirty ||
+    isQualificationDirty ||
+    isPartnerRoleDirty;
 
   /**
    * 화면 안에서 고친 것이 사라지는 이동(다른 줄 · 다른 코드그룹 · 탭)을 미뤄 둔 것 — 다른 화면으로 갈 때와 같은
@@ -1420,6 +1638,7 @@ export const CommonCodeScreen = () => {
    */
   const isCodeGroupSwitchDirty = (isCodeGroupDirty && !isCodeGroupLocked) || isCodeValueDirty;
   const isDepartmentSwitchDirty = isDepartmentDirty && !isDepartmentLocked;
+  const isQualificationSwitchDirty = isQualificationDirty && !isQualificationLocked;
   const isPartnerRoleSwitchDirty = isPartnerRoleDirty && !isPartnerRoleLocked;
 
   /** 고친 것이 있으면 묻고, 없으면 곧바로 옮긴다. 저장 · 되돌리기 동작은 건드리지 않는다. */
@@ -1443,10 +1662,15 @@ export const CommonCodeScreen = () => {
    * 그 탭에 없는 자원을 조회하게 된다.
    */
   const changeTab = (value: string) => {
-    const isDirty = isCodeGroupSwitchDirty || isDepartmentSwitchDirty || isPartnerRoleSwitchDirty;
+    const isDirty =
+      isCodeGroupSwitchDirty ||
+      isDepartmentSwitchDirty ||
+      isQualificationSwitchDirty ||
+      isPartnerRoleSwitchDirty;
     confirmSwitch(isDirty, () => {
       resetCodeGroupEditing();
       resetDepartmentEditing();
+      resetQualificationEditing();
       resetPartnerRoleEditing();
       setSearchParams(tabSearchParams(value));
     });
@@ -2077,6 +2301,8 @@ export const CommonCodeScreen = () => {
         businessUnits={workerBusinessUnits}
         plants={plantOptions}
         departments={workerDepartmentOptions}
+        /* 자격 표의 공정 · 인증자 선택지 안내 — 종전엔 자격 표 위 배너였다(사용자 지시 2026-11-25). */
+        headingNote={renderOptionsNote([processOptions, certifierOptions])}
       />
     );
   };
@@ -2086,15 +2312,17 @@ export const CommonCodeScreen = () => {
       workers={workers}
       isLoading={workerList.isPending}
       appliedFilters={workerFilters}
-      onApplyFilters={applyWorkerFilters}
+      onApplyFilters={guarded(isQualificationSwitchDirty, applyWorkerFilters)}
       departmentOptions={selectableOptions(workerDepartmentOptions, workerFilters.scopeId)}
       optionsNotice={renderOptionsNotice([workerDepartmentOptions])}
       pageView={workerPageView}
       pageMeta={workerList.data?.page ?? null}
-      onChangePage={changeWorkerPage}
-      onChangePageSize={changeWorkerPageSize}
+      onChangePage={guarded(isQualificationSwitchDirty, changeWorkerPage)}
+      onChangePageSize={guarded(isQualificationSwitchDirty, changeWorkerPageSize)}
       selectedWorkerId={selectedWorkerId}
-      onSelect={handleSelectWorker}
+      onSelect={(workerId) => {
+        confirmSwitch(isQualificationSwitchDirty, () => handleSelectWorker(workerId));
+      }}
       loadError={
         workerList.isError ? (
           <LoadErrorBanner error={workerList.error} onRetry={() => void workerList.refetch()} />
@@ -2116,7 +2344,63 @@ export const CommonCodeScreen = () => {
           detail={{
             label: t.panes.detail,
             className: 'common-code-detail',
-            content: <div className="pane-stack">{renderWorkerDetailPane()}</div>,
+            content: (
+              <div className="pane-stack">
+                {renderWorkerDetailPane()}
+
+                {/*
+                 * 작업자를 고르기 전에는 자격 구획을 두지 않는다 — 위 「작업자를 선택하세요.」 안내 하나만(사용자 지시 2026-11-26 ·
+                 * 코드그룹 전 코드값 구획과 같다).
+                 */}
+                {selectedWorkerId !== null && (
+                  <QualificationPane
+                    drafts={qualificationDrafts}
+                    isLoading={qualificationList.isPending}
+                    processes={processOptions}
+                    certifiers={certifierOptions}
+                    loadError={
+                      qualificationList.isError ? (
+                        <LoadErrorBanner
+                          error={qualificationList.error}
+                          onRetry={() => void qualificationList.refetch()}
+                        />
+                      ) : null
+                    }
+                    /*
+                     * **남의 실패는 아예 그리지 않는다**(`isQualificationWriteMine`) — 뒤늦게 온 앞
+                     * 작업자의 실패가 지금 구획에 서면 사용자는 손댄 적 없는 작업자가 막힌 줄 안다.
+                     */
+                    banner={
+                      isQualificationWriteMine ? (
+                        <SaveErrorBanner error={qualificationWrite.error} />
+                      ) : null
+                    }
+                    isDirty={isQualificationDirty}
+                    /* **막는 것은 전역** — 남의 저장 중에도 새 저장이 시작되지 않는다(사유는 페인이 낸다). */
+                    isLocked={isQualificationLocked}
+                    /* **가리는 것은 대상 축** — 진행 표시는 자기 저장에만 돈다. */
+                    isSaving={isQualificationWriteMine && qualificationWrite.isSaving}
+                    onAdd={() => openQualificationDialog(createQualificationDraft(), true)}
+                    onEdit={(draftId) => {
+                      const found = qualificationDrafts.find((item) => item.draftId === draftId);
+                      if (found !== undefined) openQualificationDialog(found, false);
+                    }}
+                    onRemove={(draftId) => {
+                      changeQualificationDrafts((drafts) =>
+                        removeQualificationDraft(drafts, draftId),
+                      );
+                    }}
+                    onSave={handleSaveQualifications}
+                    onCancel={() => {
+                      resetIfIdle(qualificationWrite);
+                      setQualificationState((prev) =>
+                        prev === null ? prev : { ...prev, drafts: prev.baseline },
+                      );
+                    }}
+                  />
+                )}
+              </div>
+            ),
           }}
         />
       )}
@@ -2384,6 +2668,31 @@ export const CommonCodeScreen = () => {
        * 되돌릴 수 없는 액션이라 확인을 한 단계 두고, **실패해도 창을 닫지 않는다** —
        * 닫으면 사용자는 무엇이 막았는지 모른 채 같은 버튼을 다시 누른다.
        */}
+      {/*
+       * 자격 편집 창도 열 때만 붙인다. **확인은 저장이 아니다** —
+       * 표에만 반영되고 서버로는 「저장」에서 최종 목록이 한 번에 나간다.
+       */}
+      {editingQualification !== null && (
+        <QualificationFormDialog
+          draft={editingQualification}
+          isNew={isEditingNewQualification}
+          otherDrafts={qualificationDrafts}
+          processOptions={selectableOptions(processOptions, editingQualification.processId)}
+          certifierOptions={selectableOptions(
+            certifierOptions,
+            editingQualification.certifiedBy === null
+              ? ''
+              : String(editingQualification.certifiedBy),
+          )}
+          certifierDisabledReason={certifierDisabledReason}
+          onClose={() => setEditingQualification(null)}
+          onConfirm={(next) => {
+            changeQualificationDrafts((drafts) => upsertQualificationDraft(drafts, next));
+            setEditingQualification(null);
+          }}
+        />
+      )}
+
       {isDepartmentDeactivateOpen && (
         <DeactivateDialog
           open

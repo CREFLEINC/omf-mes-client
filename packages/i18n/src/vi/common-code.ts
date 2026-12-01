@@ -3,8 +3,8 @@ import type { Translated } from './translated';
 
 /**
  * W-06-06 공통코드·조직·작업자. 탭이 여럿이라 같은 말이 되풀이된다 — 코드그룹 `nhóm mã`,
- * 코드값 `giá trị mã`, 부서 `phòng ban`, 거래처 `đối tác`, 작업자 `công nhân` 을
- * 파일 끝까지 한 낱말로 지킨다.
+ * 코드값 `giá trị mã`, 부서 `phòng ban`, 거래처 `đối tác`, 작업자 `công nhân`,
+ * 자격 `chứng chỉ` 를 파일 끝까지 한 낱말로 지킨다.
  *
  * `codeValue` 묶음은 통째로 옮겨질 것을 전제로 모아 둔 자리라 바깥과 같은 문구도 따로 둔다.
  */
@@ -202,7 +202,64 @@ export const commonCode: Translated<typeof ko.commonCode> = {
       noMatchTitle: 'Không có công nhân khớp điều kiện',
       noMatchDescription: 'Hãy giảm bớt hoặc đặt lại điều kiện rồi tra cứu lại.',
       notSelected: 'Hãy chọn công nhân.',
-      notSelectedDescription: 'Thông tin của công nhân đã chọn sẽ hiển thị.',
+      notSelectedDescription:
+        'Thông tin và chứng chỉ · chứng nhận của công nhân đã chọn sẽ hiển thị.',
+    },
+  },
+  /** 자격·인증 — 이 화면에서 편집 가능한 유일한 작업자 자료. 저장은 전체 치환이다. */
+  qualification: {
+    paneTitle: 'Chứng chỉ · chứng nhận',
+    fields: {
+      process: 'Công đoạn',
+      certificateNo: 'Số chứng nhận',
+      validPeriod: 'Thời hạn hiệu lực',
+      validFrom: 'Hiệu lực từ',
+      validTo: 'Hiệu lực đến',
+      certifiedBy: 'Người chứng nhận',
+      manage: 'Quản lý',
+    },
+    placeholders: {
+      certificateNo: 'Hãy nhập số chứng nhận',
+    },
+    values: {
+      /** 공정을 비운 자격은 모든 공정에 걸린다. */
+      allProcesses: '(Toàn bộ công đoạn)',
+      certifierNone: 'Không chỉ định',
+      period: (from: string, to: string): string => `${from} ~ ${to}`,
+    },
+    actions: {
+      add: 'Thêm chứng chỉ',
+      /* 행 아이콘 버튼은 보이는 글자가 없다 — 어느 행의 것인지 이름에 담는다. */
+      editRow: (label: string): string => `Sửa chứng chỉ ${label}`,
+      removeRow: (label: string): string => `Xóa chứng chỉ ${label}`,
+    },
+    actionReasons: {
+      certifierLookupLoading:
+        'Trong lúc đang tải danh sách người chứng nhận thì không đổi được người chứng nhận.',
+      certifierLookupFailed:
+        'Không tải được danh sách người chứng nhận nên không chọn được người chứng nhận mới. Giá trị cũ vẫn được giữ.',
+      certifierLookupEmpty: 'Không có người dùng đang hoạt động nào để chọn.',
+    },
+    /* 창의 확인은 저장이 아니다 — 밝히지 않으면 창을 닫는 순간 저장된 줄 안다. */
+    dialog: {
+      addTitle: 'Thêm chứng chỉ',
+      editTitle: 'Sửa chứng chỉ',
+      confirm: 'Xác nhận',
+    },
+    empty: {
+      noneTitle: 'Chưa đăng ký chứng chỉ · chứng nhận',
+      noneDescription: 'Hãy đăng ký chứng chỉ đầu tiên bằng «Thêm chứng chỉ».',
+    },
+    loading: {
+      list: 'Đang tải chứng chỉ · chứng nhận',
+    },
+    validation: {
+      required: 'Đây là mục bắt buộc.',
+      certificateNoTooLong: 'Số chứng nhận không được vượt quá 100 ký tự.',
+      validRangeReversed: 'Hiệu lực đến phải bằng hoặc sau hiệu lực từ.',
+      /* 같은 공정 자격은 한 줄이다(omf-all-around#373). */
+      duplicatePair:
+        'Đã có chứng chỉ cho công đoạn này. Hãy chọn công đoạn khác hoặc sửa dòng đó.',
     },
   },
   /** 거래처 — 본체는 읽기 전용이고 이 탭이 고치는 것은 역할뿐이다. 내부 번호를 문구에 담지 않는다. */

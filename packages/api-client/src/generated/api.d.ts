@@ -4738,7 +4738,7 @@ export interface paths {
     };
     /**
      * 작업자 상세 (읽기 전용)
-     * @description 기본 정보(코드·이름 원본)는 쓰기 경로가 없다 — 전부 ERP 수신본이다(W-06-06 §5-4). editability.reason 은 항상 RECEIVED_FROM_ERP 로 고정한다. 다국어 명칭(nameKo·nameVi)만 예외로 PUT :update-name-translation 로 편집한다(QA #33·#34 — MES 확장 속성, 2026-08-30 되살림). 근거: W-06-06 §4-D·§5-4
+     * @description 기본 정보(코드·이름 원본)는 쓰기 경로가 없다 — 전부 ERP 수신본이다(W-06-06 §5-4). editability.reason 은 항상 RECEIVED_FROM_ERP 로 고정한다. 다국어 명칭(nameKo·nameVi)만 예외로 PUT :update-name-translation 로 편집한다(QA #33·#34 — MES 확장 속성, 2026-08-30 되살림). 자격·인증 편집은 GET/PUT .../qualifications 를 쓴다. 근거: W-06-06 §4-D·§5-4
      */
     get: {
       parameters: {
@@ -4839,6 +4839,151 @@ export interface paths {
           };
         };
         /** @description 낙관적 잠금 충돌 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/mdm/workers/{workerId}/qualifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workerId: number;
+      };
+      cookie?: never;
+    };
+    /**
+     * 작업자 자격·인증 목록
+     * @description MES 확장 · 편집 가능. 근거: W-06-06 §4-E
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workerId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 목록 */
+        200: {
+          headers: {
+            /** @description 낙관적 잠금 토큰 — 이 행의 version_no. 다음 쓰기의 If-Match 에 그대로 담는다. 본문 필드로는 내리지 않는다 — 표시하지 않되 전달한다 */
+            ETag?: string;
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkerQualificationListResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    /**
+     * 자격·인증 전체 치환
+     * @description 개별 부여·회수가 아니라 최종 상태를 통째로 보낸다. uq_worker_qualification 이 COALESCE(process_id,0) 으로 접는다 — 빈 축은 (전체 공정)으로 표기(A-7). certified_by 는 FK 없는 bigint 라 무엇을 가리키는지 하류에 근거가 없다 — #64. valid_to 만료는 검사 확정을 막는다(공유계약 B-2). worker_qualification 은 created_at·created_by 만 있고 is_active·updated_at·version_no 가 없다 — 「물리 삭제 금지」(B-4)를 적용하지 않는다. 서버는 한 트랜잭션으로 반영한다. 근거: W-06-06 §4-E·§5-1 「자격 추가/삭제」 · 공유계약 B-6 통째로 교체하는 저장이라 보호가 없으면 남이 방금 넣은 줄이 조용히 사라진다. 토큰은 같은 경로의 조회가 내려주는 ETag 다.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다 — version_no 는 공유계약 A-4 에 따라 본문 필드로 노출하지 않는다. 근거: 공유계약 B-1 · B-1-1 */
+          'If-Match': components['parameters']['IfMatchVersion'];
+        };
+        path: {
+          workerId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            qualifications: {
+              /**
+               * Format: int64
+               * @description 비우면 (전체 공정) — A-7
+               */
+              processId?: number | null;
+              certificateNo?: string | null;
+              /** Format: date */
+              validFrom: string;
+              /**
+               * Format: date
+               * @description ck_worker_qualification_dates — 있으면 validFrom 이상. 비우면 무기한
+               */
+              validTo?: string | null;
+              /**
+               * Format: int64
+               * @description FK 없음 — 무엇을 가리키는지 근거 없음 §8-2
+               */
+              certifiedBy?: number | null;
+            }[];
+          };
+        };
+      };
+      responses: {
+        /** @description 치환됨 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkerQualificationListResponse'];
+          };
+        };
+        /** @description 검증 실패 — 유일 위반(uq_worker_qualification) 또는 날짜 짝 제약 위반 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음. 근거: W-06-06 §6 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 충돌 — 남이 먼저 고쳤다 */
         409: {
           headers: {
             [name: string]: unknown;
@@ -50480,6 +50625,47 @@ export interface components {
     WorkerDetailResponse: {
       worker: components['schemas']['Worker'];
       editability: components['schemas']['Editability'];
+    };
+    /** @description uq_worker_qualification 이 COALESCE(process_id,0) 으로 접는다 — 빈 축은 (전체 공정)으로 표기(A-7). certified_by 는 FK 없는 bigint 라 무엇을 가리키는지 하류에 근거가 없다 — #64. valid_to 만료는 검사 확정을 막는다(공유계약 B-2) */
+    WorkerQualification: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      workerQualificationId: number;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      workerId: number;
+      /**
+       * Format: int64
+       * @description 비우면 (전체 공정) — A-7
+       * @example 1001
+       */
+      processId?: number | null;
+      /** @example 문자열 */
+      certificateNo?: string | null;
+      /**
+       * Format: date
+       * @example 2026-08-04
+       */
+      validFrom: string;
+      /**
+       * Format: date
+       * @description ck_worker_qualification_dates — 있으면 validFrom 이상
+       * @example 2026-08-04
+       */
+      validTo?: string | null;
+      /**
+       * Format: int64
+       * @description FK 없음 — 무엇을 가리키는지 근거 없음 §8-2
+       * @example 1001
+       */
+      certifiedBy?: number | null;
+    };
+    WorkerQualificationListResponse: {
+      items: components['schemas']['WorkerQualification'][];
     };
     /** @description ERP 수신본. 원본 필드(itemCode·itemName·itemTypeCode·baseUomId·erpSpec·erpItemGroupCode)는 읽기 전용이고 MES 확장 속성만 편집한다 — QA #34. 원본 필드는 편집 본문(ItemUpdate)에 자리 자체를 두지 않아, 행 단위 출처 표시가 없어도 잠금이 성립한다. */
     Item: {

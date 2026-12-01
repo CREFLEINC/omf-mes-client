@@ -3277,6 +3277,10 @@
       "n": 1,
       "text": "<Button disabled={!isDirty} onClick={onSave}>"
     },
+    "C-4|apps/web/src/screens/common-code/qualification-pane.tsx|a4258bd2d5e0": {
+      "n": 1,
+      "text": "<Button disabled={!isDirty} onClick={onSave}>"
+    },
     "C-4|apps/web/src/screens/dispatch-history/screen.tsx|8f50b1600bbc": {
       "n": 1,
       "text": "<Button disabled={draftReason !== null} onClick={search}>"

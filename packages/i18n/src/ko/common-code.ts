@@ -255,7 +255,70 @@ export const commonCode = {
       noMatchTitle: '조건에 맞는 작업자가 없습니다',
       noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
       notSelected: '작업자를 선택하세요.',
-      notSelectedDescription: '선택한 작업자의 정보가 표시됩니다.',
+      notSelectedDescription: '선택한 작업자의 정보와 자격 · 인증이 표시됩니다.',
+    },
+  },
+  /**
+   * 자격·인증 — **이 화면에서 편집 가능한 유일한 작업자 관련 자료**다.
+   * 저장은 전체 치환이라 표의 최종 상태를 한 번에 보낸다.
+   */
+  qualification: {
+    paneTitle: '자격·인증',
+    fields: {
+      process: '공정',
+      certificateNo: '인증번호',
+      validPeriod: '유효기간',
+      validFrom: '유효 시작',
+      validTo: '유효 종료',
+      certifiedBy: '인증자',
+      /** 행 수정 · 삭제 단추 열 — 생산 창고 · 결재 단계 표와 같은 「관리」(사용자 지시 2026-11-25). */
+      manage: '관리',
+    },
+    /** 칸 안 흐린 안내(사용자 지시 2026-11-26). */
+    placeholders: {
+      certificateNo: '인증번호를 입력하세요',
+    },
+    values: {
+      /** 공정을 비운 자격은 모든 공정에 걸린다 — 계약이 그 뜻을 널로 표현한다(A-7). */
+      allProcesses: '(전체 공정)',
+      certifierNone: '지정하지 않음',
+      period: (from: string, to: string): string => `${from} ~ ${to}`,
+    },
+    actions: {
+      add: '자격 추가',
+      /* 행 아이콘 버튼은 보이는 글자가 없다 — 어느 행의 것인지 이름에 담는다. */
+      editRow: (label: string): string => `${label} 자격 수정`,
+      removeRow: (label: string): string => `${label} 자격 삭제`,
+    },
+    actionReasons: {
+      certifierLookupLoading: '인증자 목록을 불러오는 동안에는 인증자를 변경할 수 없습니다.',
+      certifierLookupFailed:
+        '인증자 목록을 불러오지 못해 새 인증자를 선택할 수 없습니다. 기존 값은 유지됩니다.',
+      certifierLookupEmpty: '선택할 수 있는 활성 사용자가 없습니다.',
+    },
+    /*
+     * 창의 확인은 **저장이 아니다.** 표에만 반영되고 서버로는 「저장」에서 한 번에 나간다 —
+     * 밝히지 않으면 사용자가 창을 닫는 순간 저장된 줄 안다.
+     */
+    dialog: {
+      addTitle: '자격 추가',
+      editTitle: '자격 수정',
+      confirm: '확인',
+    },
+    empty: {
+      noneTitle: '등록된 자격·인증이 없습니다',
+      noneDescription: '「자격 추가」로 첫 자격을 등록하세요.',
+    },
+    loading: {
+      list: '자격·인증을 불러오는 중',
+    },
+    validation: {
+      required: '필수 입력 항목입니다.',
+      certificateNoTooLong: '인증번호는 100자를 넘을 수 없습니다.',
+      /* 계약 ck_worker_qualification_dates — 있으면 유효 시작 이상. 한쪽만 있는 것은 허용된다. */
+      validRangeReversed: '유효 종료는 유효 시작과 같거나 그 뒤여야 합니다.',
+      /* 같은 공정 자격은 한 줄이다 — 공정을 비운 두 줄은 둘 다 (전체 공정)이다(omf-all-around#373). */
+      duplicatePair: '같은 공정의 자격이 이미 있습니다. 공정을 다르게 고르거나 그 줄을 고치세요.',
     },
   },
   /**
