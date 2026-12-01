@@ -124,7 +124,7 @@ export const gaugeMaster = {
     gaugeName: '계측기명',
     gaugeType: '계측기 유형',
     status: '운용상태',
-    calibration: '검교정',
+    calibration: '검교정 상태',
     edit: '수정',
     /** 목록 줄 단추 칸 머리 — 다른 목록과 같은 「관리」. */
     manage: '관리',
@@ -143,10 +143,10 @@ export const gaugeMaster = {
    * 뒤는 정상이다. 같은 말로 그리면 채워야 할 것이 정상으로 보인다.
    */
   calibration: {
-    notRequired: '검교정 대상 아님',
-    never: '검교정 이력 없음',
+    notRequired: '대상 아님',
+    never: '이력 없음',
     valid: (days: number): string => (days === 0 ? '오늘까지 유효' : `${days}일 남음`),
-    expired: (days: number): string => `만료 — ${days}일 경과`,
+    expired: (days: number): string => `만료 (${days}일 경과)`,
   },
   history: {
     title: '검교정 이력',

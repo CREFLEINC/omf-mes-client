@@ -118,7 +118,7 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     gaugeName: 'Tên thiết bị đo',
     gaugeType: 'Loại thiết bị đo',
     status: 'Trạng thái vận hành',
-    calibration: 'Hiệu chuẩn',
+    calibration: 'Trạng thái hiệu chuẩn',
     edit: 'Sửa',
     manage: 'Quản lý',
     usageColumn: 'Trạng thái sử dụng',
@@ -133,10 +133,10 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
    * 앞은 채워야 할 것이고 뒤는 정상이다.
    */
   calibration: {
-    notRequired: 'Không thuộc đối tượng hiệu chuẩn',
-    never: 'Chưa có lịch sử hiệu chuẩn',
+    notRequired: 'Không thuộc đối tượng',
+    never: 'Chưa có lịch sử',
     valid: (days: number): string => (days === 0 ? 'Hiệu lực đến hết hôm nay' : `Còn ${days} ngày`),
-    expired: (days: number): string => `Hết hạn — đã qua ${days} ngày`,
+    expired: (days: number): string => `Hết hạn (đã qua ${days} ngày)`,
   },
   history: {
     title: 'Lịch sử hiệu chuẩn',
