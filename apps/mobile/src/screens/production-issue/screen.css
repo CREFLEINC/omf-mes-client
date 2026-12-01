@@ -1,0 +1,213 @@
+/*
+ * M-01-16 생산창고 출고(피처 021). 바닥에 붙는 「출고 완료」 바가 본문 위를 덮으므로 그 높이만큼 비운다.
+ */
+.pissue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  padding: var(--space-4, 16px);
+  padding-bottom: calc(var(--bottom-action-bar-height, 88px) + var(--space-4, 16px));
+}
+
+.pissue__section,
+.pissue__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.pissue__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  padding: var(--space-3, 12px);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface, #fff);
+}
+
+.pissue__group-name {
+  margin: var(--space-2, 8px) 0 0;
+  font: var(--type-label-sm);
+  color: var(--on-surface-muted);
+}
+
+.pissue__note {
+  margin: 0;
+}
+
+.pissue__muted {
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+}
+
+.pissue__block {
+  display: block;
+}
+
+.pissue__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.pissue__chip.is-on {
+  border-color: var(--on-surface);
+  font-weight: 700;
+}
+
+.pissue__order {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+  align-items: flex-start;
+  text-align: start;
+}
+
+.pissue__order-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+/* 자재 요약 · 결과 표 — 폭이 좁아 숫자 칸은 오른쪽, 자재 칸만 왼쪽. */
+.pissue__table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.pissue__table th {
+  padding: var(--space-1, 4px) 2px;
+  text-align: right;
+  color: var(--on-surface-muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.pissue__table td {
+  padding: var(--space-1, 4px) 2px;
+  text-align: right;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.pissue__table th:first-child,
+.pissue__table td:first-child {
+  text-align: left;
+}
+
+.pissue__table tr:last-child td {
+  border-bottom: 0;
+}
+
+.pissue__code {
+  display: block;
+  font-weight: 600;
+}
+
+.pissue__short {
+  color: var(--semantic-error-text);
+  font-weight: 700;
+}
+
+/* LOT 한 덩이 — 순위 · 번호(고정폭) · 위치 · 수량 · 집기 취소. */
+.pissue__lot {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: center;
+  padding-block: var(--space-2, 8px);
+  border-bottom: 1px solid var(--outline-variant);
+  list-style: none;
+}
+
+.pissue__lot:last-child {
+  border-bottom: 0;
+}
+
+.pissue__lot-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.pissue__lotno {
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pissue__qty {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pissue__rank {
+  flex: none;
+  min-width: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 6px;
+  text-align: center;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+/* 출고 완료 시트. */
+.pissue-sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.pissue-sheet__row {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pissue-sheet__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.pissue-sheet__group-head {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: flex-start;
+  min-height: 48px;
+  padding: var(--space-2, 8px) 0;
+  border: 0;
+  background: none;
+  color: var(--on-surface);
+  font: inherit;
+  text-align: start;
+}
+
+.pissue-sheet__group-name {
+  display: flex;
+  flex-direction: column;
+}
+
+.pissue-sheet__lots {
+  margin: 0;
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm, 8px);
+}
+
+.pissue-sheet__actions {
+  display: flex;
+  gap: var(--space-2, 8px);
+  width: 100%;
+}
+
+.pissue-sheet__actions > * {
+  flex: 1;
+}

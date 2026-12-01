@@ -15,6 +15,7 @@ import { MaterialPickingScreen } from '../screens/material-picking/screen';
 import { OutboxPendingScreen } from '../screens/outbox-pending/screen';
 import { OutboxRejectionsScreen } from '../screens/outbox-rejections/screen';
 import { PackingRepackScreen } from '../screens/packing-repack/screen';
+import { ProductionIssueScreen } from '../screens/production-issue/screen';
 import { PhysicalCountScreen } from '../screens/physical-count/screen';
 import { ShopfloorReceiptScreen } from '../screens/shopfloor-receipt/screen';
 import { StockTransferScreen } from '../screens/stock-transfer/screen';
@@ -55,6 +56,8 @@ export const appRoutes: RouteObject[] = [
       { path: 'recycle-entry', element: <RecycleEntryScreen /> },
       { path: 'material-location', element: <MaterialLocationScreen /> },
       { path: 'material-picking', element: <MaterialPickingScreen /> },
+      /* M-01-16 생산창고 출고(021 · omf-all-around#374) — 생산 창고 W/O 출고 지시서(LOT 통째)를 스캔 · 출고 완료. */
+      { path: 'production-issue', element: <ProductionIssueScreen /> },
       { path: 'shopfloor-receipt', element: <ShopfloorReceiptScreen /> },
       { path: 'stock-transfer', element: <StockTransferScreen /> },
       { path: 'physical-count', element: <PhysicalCountScreen /> },

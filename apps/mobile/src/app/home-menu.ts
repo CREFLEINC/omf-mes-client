@@ -106,6 +106,17 @@ export const homeAreas: HomeArea[] = [
         icon: 'outbox',
         description: t.screens.materialPicking,
       },
+      /*
+       * M-01-16 생산창고 출고(021) — 「자재 출고·피킹」 바로 다음. 생산 창고 W/O 출고 지시서(LOT 통째)는 이 화면에만 보인다.
+       * 남은 지시서 수는 `productionIssue`(서버 추가 가정). 권한 M-01-16 은 서버가 지킨다(PDA 홈은 권한으로 타일을 거르지 않는다).
+       */
+      {
+        to: '/production-issue',
+        countKey: 'productionIssue',
+        label: messages.productionIssue.title,
+        icon: 'conveyor_belt',
+        description: messages.productionIssue.menuDescription,
+      },
       {
         to: '/shopfloor-receipt',
         label: messages.shopfloorReceipt.title,

@@ -167,8 +167,15 @@ describe('작업 목록', () => {
    * 제품 출하 업무에서 감추되 라우트는 남긴다(배포 전 진행분).
    */
   it('창고 작업 목록에서 생산창고 입고를 열 수 있다', () => {
-    render(<Shell path="/screens/warehouse"><HomeRoutes /></Shell>);
-    expect(screen.getByRole('link', { name: '생산창고 입고' })).toHaveAttribute('href', '/shopfloor-receipt');
+    render(
+      <Shell path="/screens/warehouse">
+        <HomeRoutes />
+      </Shell>,
+    );
+    expect(screen.getByRole('link', { name: '생산창고 입고' })).toHaveAttribute(
+      'href',
+      '/shopfloor-receipt',
+    );
   });
 
   it('입하 오류 등록과 재생재 등록 등 숨긴 작업은 목록에 없다', () => {
@@ -255,8 +262,8 @@ describe('작업 목록', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
     ).toEqual(['/screens/inbound', '/screens/warehouse', '/screens/shipping']);
-    /* 창고 8 — 피처 011 이 적치 기록(M-01-14)을, 피처 019 가 반납 입고(M-01-15)를 더했다. */
-    expect(screen.getByRole('link', { name: /^창고/ })).toHaveTextContent('작업 8개');
+    /* 창고 9 — 피처 011 이 적치 기록(M-01-14)을, 피처 019 가 반납 입고(M-01-15)를, 피처 021 이 생산창고 출고(M-01-16)를 더했다. */
+    expect(screen.getByRole('link', { name: /^창고/ })).toHaveTextContent('작업 9개');
   });
 
   it('업무를 누르면 그 업무의 작업들이 선다', async () => {
@@ -274,7 +281,7 @@ describe('작업 목록', () => {
       'href',
       '/putaway',
     );
-    expect(within(list).getAllByRole('link')).toHaveLength(8);
+    expect(within(list).getAllByRole('link')).toHaveLength(9);
   });
 
   /* 피처 019 — 반납 입고(M-01-15)가 적치·입고 완료 바로 아래, 그 다음이 적치 기록이다(시안 ④). */
@@ -293,6 +300,27 @@ describe('작업 목록', () => {
       .map((link) => link.getAttribute('href'));
     expect(hrefs.indexOf('/material-return')).toBe(hrefs.indexOf('/putaway') + 1);
     expect(hrefs.indexOf('/putaway-history')).toBe(hrefs.indexOf('/putaway') + 2);
+  });
+
+  /* 피처 021 — 생산창고 출고(M-01-16)가 자재 출고·피킹(M-01-08) 바로 다음이다(시안 ①). */
+  it('FR-019 창고 업무에 「생산창고 출고」가 「자재 출고·피킹」 바로 다음에 나타난다', async () => {
+    const user = userEvent.setup();
+    render(
+      <Shell>
+        <HomeRoutes />
+      </Shell>,
+    );
+
+    await user.click(screen.getByRole('link', { name: /^창고/ }));
+
+    const hrefs = within(screen.getByRole('navigation', { name: '창고' }))
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+    expect(hrefs.indexOf('/production-issue')).toBe(hrefs.indexOf('/material-picking') + 1);
+    expect(screen.getByRole('link', { name: /생산창고 출고/ })).toHaveAttribute(
+      'href',
+      '/production-issue',
+    );
   });
 
   /* 적치·입고 완료에서 LOT 을 들고만 들어온다 — 목록에서 열면 안내뿐이었다(사용자 지시 2026-11-23). */
