@@ -9779,16 +9779,6 @@ dialog.routing-history-dialog {
   box-shadow: inset 3px 0 0 var(--semantic-info);
 }
 
-/* 목록이 가로로 굴러도 「수정」 칸은 오른쪽 끝에 붙어 늘 보인다(#369 — 목록에 따로 선 수정 단추). */
-.gauge-master-table td:last-child:has(.gauge-master-edit-cell),
-.gauge-master-table:has(tbody td:last-child .gauge-master-edit-cell) th:last-child {
-  position: sticky;
-  right: 0;
-  z-index: 1;
-  background: var(--surface);
-  box-shadow: inset 1px 0 0 var(--outline-variant);
-}
-
 .gauge-master-table-caption {
   position: absolute;
   width: 1px;

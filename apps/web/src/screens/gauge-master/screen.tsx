@@ -398,7 +398,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
       <ListDetailWorkspace
         storageKey="omf-mes:gauge-master"
         /* 목록 열이 여덟이라 목록 몫을 반으로 — 「수정」 칸은 오른쪽 끝에 붙어 늘 보인다(#369). */
-        initialRatio={0.5}
+        initialRatio={0.6}
         filter={{ label: messages.common.paneList.filter, content: listPane.filter }}
         list={{
           label: t.paneTitle,

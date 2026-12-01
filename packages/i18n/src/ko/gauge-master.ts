@@ -123,6 +123,8 @@ export const gaugeMaster = {
     calibration: '검교정',
     isActive: '사용',
     edit: '수정',
+    /** 목록 줄 단추 칸 머리 — 다른 목록과 같은 「관리」. */
+    manage: '관리',
     calibrationCycle: '검교정 주기',
     precision: '정밀도',
   },

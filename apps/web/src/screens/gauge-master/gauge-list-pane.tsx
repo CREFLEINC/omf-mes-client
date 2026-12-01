@@ -199,7 +199,7 @@ export const useGaugeListPane = ({
     {
       key: 'equipmentCode',
       header: t.fields.gaugeCode,
-      width: '130px',
+      width: '100px',
       align: 'center',
       /* 줄 아무 곳이나 눌러 고른다(#369 사용자 지시). 고른 줄 표시는 이 칸의 `data-selected` 로 건다. */
       render: (row) => (
@@ -208,43 +208,43 @@ export const useGaugeListPane = ({
         </span>
       ),
     },
-    { key: 'equipmentName', header: t.fields.gaugeName, width: '170px', align: 'center' },
+    { key: 'equipmentName', header: t.fields.gaugeName, width: '120px', align: 'center' },
     {
       key: 'equipmentTypeCode',
       header: t.fields.gaugeType,
-      width: '120px',
+      width: '100px',
       align: 'center',
       render: (row) => codeLabel(row.equipmentTypeCode, typeOptions),
     },
     {
       key: 'calibration',
       header: t.fields.calibration,
-      width: '150px',
+      width: '130px',
       align: 'center',
       render: (row) => <CalibrationBadge judgment={judgeCalibration(row, today)} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
-      width: '100px',
+      width: '90px',
       align: 'center',
       render: (row) => codeLabel(row.statusCode, statusOptions),
     },
     {
       key: 'isActive',
       header: t.fields.isActive,
-      width: '80px',
+      width: '70px',
       align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
     {
-      key: 'edit',
-      header: t.fields.edit,
-      width: '100px',
+      key: 'manage',
+      header: t.fields.manage,
+      width: '110px',
       align: 'center',
       /*
        * 수정은 줄 고르기와 따로 둔다(#369 사용자 지시) — 단추 누름은 줄 고르기로 번지지 않는다.
-       * 모양은 다른 목록의 줄 단추(공통코드 관리 · 공정 관리)와 같게: 테두리 작은 단추 + 아이콘 + 글자.
+       * 모양 · 자리는 다른 목록의 「관리」 칸(공통코드 관리 · 불량코드)과 같게: 표와 함께 구르는 테두리 작은 단추.
        */
       render: (row) => (
         <span className="gauge-master-edit-cell">
@@ -291,7 +291,7 @@ export const useGaugeListPane = ({
 
     return (
       <ManagedTable
-        storageKey="omf-mes:gauge-master:columns"
+        storageKey="omf-mes:gauge-master:columns:v2"
         className="gauge-master-table"
         caption={<span className="gauge-master-table-caption">{t.paneTitle}</span>}
         columns={columns}

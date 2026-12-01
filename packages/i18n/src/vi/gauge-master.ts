@@ -117,6 +117,7 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     calibration: 'Hiệu chuẩn',
     isActive: 'Sử dụng',
     edit: 'Sửa',
+    manage: 'Quản lý',
     calibrationCycle: 'Chu kỳ hiệu chuẩn',
     precision: 'Độ chính xác',
   },
