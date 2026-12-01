@@ -1,0 +1,164 @@
+/**
+ * 생산창고 출고 — PDA `M-01-16`(피처 021 · omf-all-around#374 · 시안 3판 확정 2026-12-01).
+ *
+ * 생산 창고에서 W/O 로 나가는 자재를 LOT 통째로 출고한다. 라인을 고르지 않고 LOT 을 스캔해 집고, 출고 지시서 한 장을
+ * 「출고 완료」 한 번으로 내보낸다. 피킹을 하나도 안 했으면 추천 LOT 전부가 나가고 알림을 한 번 확인한다.
+ *
+ * ⚠ 모바일 말 규칙(`apps/mobile/src/app/plain-words.test.ts`)에 따라 시안의 「줄」은 「라인」, 「단말」은 「기기」로 쓴다.
+ */
+export const productionIssue = {
+  title: '생산창고 출고',
+  menuDescription: 'W/O 자재를 LOT 통째로 출고',
+
+  list: {
+    heading: '출고 지시서',
+    loading: '지시서를 불러오는 중입니다.',
+    loadFailed: '지시서를 불러오지 못했습니다.',
+    none: '출고할 지시서가 없습니다',
+    deviceWarehouse: (warehouse: string, count: number) =>
+      `기기 창고, ${warehouse}, 지시서 ${String(count)}`,
+    all: (count: number) => `전체 (${String(count)})`,
+    warehouseChip: (warehouse: string, count: number) => `${warehouse} (${String(count)})`,
+    chooseWarehouse: '창고 고르기',
+    noDeviceWarehouse: '기기에 연결된 창고가 없습니다. 고른 창고는 이 기기에 기억됩니다',
+    materialDeviceTitle: '이 기기는 자재창고에 연결되어 있습니다',
+    materialDeviceBody:
+      '생산 창고 출고는 생산 창고 기기에서 하세요. 자재창고 출고와 보충은 자재 출고 화면에서 합니다.',
+    unpicked: '피킹 0건',
+    picking: (lots: number) => `피킹 중, LOT ${String(lots)}`,
+    items: (count: number) => `자재 ${String(count)}`,
+    workDate: (date: string) => `출고 작업일 ${date}`,
+  },
+
+  order: {
+    wholeLot: 'LOT 통째',
+    /** 규칙 띠 — 제목 한 줄과 짧은 문장 두 줄(실제 앱 확인 T-3). */
+    rule: {
+      title: 'LOT 을 통째로 출고합니다',
+      scan: '라인을 고르지 않고 스캔하세요.',
+      other: '같은 자재면 추천 LOT 이 아니어도 됩니다.',
+    },
+    scan: '자재 LOT 을 스캔하세요',
+    scanSub: '라인을 고르지 않아도 됩니다. LOT 을 통째로 집습니다',
+    manual: '자재 LOT 번호',
+    picking: 'LOT 을 집는 중입니다.',
+    loading: '지시서를 불러오는 중입니다.',
+    loadFailed: '지시서를 불러오지 못했습니다.',
+    change: '다른 지시 고르기',
+    summary: {
+      heading: '자재 요약',
+      item: '자재',
+      requested: '요청',
+      picked: '집음',
+      remaining: '집을 양',
+      planned: '출고 예정',
+      excess: '초과',
+      fullyPicked: '다 집음',
+    },
+    picked: {
+      heading: '집은 LOT',
+      none: '아직 없습니다',
+      outside: '추천 LOT 외',
+      unpick: '집기 취소',
+      unpickLabel: (lotNo: string) => `${lotNo} 집기 취소`,
+    },
+    recommended: {
+      heading: '추천 LOT',
+      sub: '먼저 집을 순서',
+      rankLabel: (rank: number) => `${String(rank)}순위`,
+    },
+    allPicked: '모든 자재를 다 집었습니다',
+    allPickedBody: '출고 완료를 누르세요',
+    pickedTitle: (lotNo: string, qty: string) => `${lotNo} 을 집었습니다 (${qty})`,
+    pickedOutside: '추천 LOT 외',
+    pickedFull: (itemName: string, excess: string) => `${itemName} 다 집음(초과 ${excess})`,
+    fifoWarn: '선출 순서가 앞선 LOT 이 남아 있습니다. 피킹할 수는 있습니다.',
+    fifoAhead: (lotNo: string) => `앞선 LOT ${lotNo}`,
+    alreadyPicked: '이미 집은 LOT 입니다',
+    notPicked: (lotNo: string) => `${lotNo}, 집지 않았습니다`,
+    unpickedTitle: (lotNo: string) => `${lotNo} 집기를 취소했습니다`,
+    unpickFailed: '집기를 취소하지 못했습니다. 다시 누르세요.',
+    offlineTitle: '연결된 뒤 다시 하세요',
+    offlineBody: 'LOT 통째 지시서의 피킹, 출고 완료는 연결이 있어야 합니다',
+    complete: '출고 완료',
+  },
+
+  /** 스캔 거절 — 계약 §1 의 코드마다 한 문구. */
+  reject: {
+    itemNotRequired: '이 지시서에 필요한 자재가 아닙니다',
+    noRemainingNeed: '이 자재는 더 집을 양이 없습니다',
+    notInWarehouse: '이 생산 창고의 LOT 이 아닙니다',
+    lotNotPickable: '피킹할 수 없는 LOT 입니다',
+    lotNotPickableWhy: (reason: string) => `피킹할 수 없는 LOT 입니다(${reason})`,
+    lotPickedElsewhere: '다른 지시서에서 집은 LOT 입니다',
+    lotPickedElsewhereAt: (orderNo: string) => `다른 지시서에서 집은 LOT 입니다 (${orderNo})`,
+    lotNotFound: '없는 LOT 입니다',
+    stateLocked: '완료되거나 취소된 지시서입니다',
+    failed: 'LOT 을 집지 못했습니다. 다시 스캔하세요.',
+  },
+
+  /** 피킹할 수 없는 사유 — 계약 §1 「보류·불량·대기·폐기·재고 없음」. 모르는 코드는 코드 그대로 보인다. */
+  notPickableReasons: {
+    HELD: '보류',
+    DEFECTIVE: '불량',
+    PENDING: '대기',
+    SCRAPPED: '폐기',
+    NO_STOCK: '재고 없음',
+  },
+
+  complete: {
+    title: '출고 완료',
+    warn: '피킹 작업 기록이 없습니다. 실제 출고되는 자재를 꼭 확인해 주세요.',
+    lotsOut: '아래 LOT 이 통째로 출고됩니다',
+    counts: (items: number, lots: number) => `자재 ${String(items)}, LOT ${String(lots)}`,
+    foldAll: '모두 접기',
+    unfoldAll: '모두 펼치기',
+    itemSum: (requested: string, issued: string, excess: string) =>
+      `요청 ${requested}, 출고 ${issued}, 초과 ${excess}`,
+    shortage: (qty: string) => `부족 ${qty}`,
+    cancel: '취소',
+    confirm: '확인 완료',
+    issue: '출고',
+    pickedLots: (lots: number) => `집은 LOT ${String(lots)} 개`,
+    pickedItem: (itemName: string, requested: string, issued: string, excess: string) =>
+      `${itemName} 요청 ${requested} → 출고 ${issued}(초과 ${excess})`,
+    leftover: '남는 자재는 현장 반납, 창고 반납, 최종 마감의 사용 후 폐기로 정리합니다',
+    blockedTitle: '출고할 수 없습니다',
+    incomplete: '피킹을 시작한 지시서는 모든 자재를 피킹해야 출고할 수 있습니다',
+    remaining: '집을 양',
+    item: '자재',
+    nextLot: (lotNo: string, location: string, qty: string) =>
+      `추천 LOT: ${lotNo} (${location}, ${qty})`,
+    unpickAllHint: '피킹 없이 추천 LOT 으로 내보내려면 집은 LOT 을 모두 집기 취소하세요',
+    keepPicking: '계속 피킹',
+    held: '보류된 LOT 이 있습니다 — 집기 취소 뒤 다른 LOT 을 집으세요',
+    heldLot: (lotNo: string, reason: string) => `${lotNo}, ${reason}`,
+    heldReasonDefault: '보류',
+    close: '닫기',
+    changedTitle: '출고 목록이 바뀌었습니다',
+    changedBody: '확인하는 사이 재고가 바뀌었습니다. 바뀐 목록을 다시 확인해 주세요',
+    dropped: (lotNo: string) => `${lotNo} 은 출고 목록에서 빠졌습니다`,
+    already: '이미 출고 완료된 지시서입니다',
+    alreadyBy: (name: string, time: string) => `${name}, ${time}`,
+    toList: '목록으로',
+    confirmRequired: '피킹 작업 기록이 없는 출고는 「확인 완료」를 눌러야 합니다',
+    failed: '출고하지 못했습니다. 다시 누르세요.',
+    previewLoading: '출고 목록을 확인하는 중입니다.',
+    previewFailed: '출고 목록을 읽지 못했습니다. 다시 누르세요.',
+    noLots: '출고할 LOT 이 없습니다',
+  },
+
+  result: {
+    title: '출고했습니다',
+    summary: (goodsIssueNo: string, lots: number, mode: string) =>
+      `${goodsIssueNo}, LOT ${String(lots)} 개, ${mode}`,
+    modePicked: '피킹 출고',
+    modeUnpicked: '피킹 없이 완료',
+    item: '자재',
+    requested: '요청',
+    issued: '출고',
+    excess: '초과',
+    noLabel: '분할 LOT 이 없어 라벨을 찍지 않아도 됩니다',
+    next: '다른 지시 고르기',
+  },
+} as const;

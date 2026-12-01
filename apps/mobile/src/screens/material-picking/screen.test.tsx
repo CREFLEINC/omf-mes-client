@@ -1309,6 +1309,25 @@ describe('자재 출고·피킹 화면', () => {
   });
 
   /*
+   * 피처 021 — 생산 창고 W/O 출고 지시서(LOT 통째)는 「생산창고 출고」(M-01-16)에만 보인다. 이 화면은 그 밖
+   * (자재창고 출고 · 생산창고 보충 · 배포 전 지시서)만 묻고, 지시를 고르는 흐름은 그대로다.
+   */
+  it('FR-020 · US1-4 목록은 wholeLot=false(LOT 통째 지시서 밖)만 묻고 지시를 고르는 흐름은 그대로다(회귀)', async () => {
+    const user = userEvent.setup();
+    const sent = mount();
+    const button = await screen.findByRole('button', { name: /PK-2026-000077/ });
+
+    const url = sent.asked.find((each) => each.includes('/logistics/picking-orders?'));
+
+    expect(url).toBeTruthy();
+    expect(new URL(url!).searchParams.get('wholeLot')).toBe('false');
+    expect(new URL(url!).searchParams.get('statusCode')).toBe('REGISTERED');
+
+    await user.click(button);
+    expect(await screen.findByRole('button', { name: '출고 확정' })).toBeTruthy();
+  });
+
+  /*
    * 한 표에 자재 피킹과 제품 출하 피킹이 함께 산다. 출하 건을 여기서 열면 남의 화면 일감을
    * 자재 출고로 내보내게 된다 - 상세가 이미 같은 축으로 원천 요청을 묻지 않는다.
    */

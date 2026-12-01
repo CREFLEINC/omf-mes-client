@@ -18380,13 +18380,13 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 저장 충돌. 다시 읽어 오면 풀린다 */
+        /** @description 저장 충돌 또는 code=STATE_LOCKED — 원천이 통째 지시서(wholeLot)인 피킹 지시면 출고 완료(:complete)로만 출고한다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
         409: {
           headers: {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['ConflictResponse'];
+            'application/json': components['schemas']['PickingConflictResponse'];
           };
         };
       };
@@ -20991,7 +20991,7 @@ export interface paths {
     };
     /**
      * 피킹 지시 목록
-     * @description 근거: M-01-08 §3
+     * @description 근거: M-01-08 §3 · M-01-16(피처 021) — 목록은 M-01-08·M-01-16 이 함께 쓴다.
      */
     get: {
       parameters: {
@@ -21002,6 +21002,8 @@ export interface paths {
           /** @description 물류 전표의 진행 상태로 거른다 — 등록(REGISTERED) · 전기완료(POSTED) · 취소요청(CANCEL_REQUESTED) · 취소완료(CANCELLED). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOGISTICS_DOCUMENT_STATUS 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
           statusCode?: string;
           sourceDocumentId?: number;
+          /** @description 참 = 통째 지시서만(PDA M-01-16 생산창고 출고), 거짓 = 그 밖만(M-01-08 자재 출고·피킹). 비우면 둘 다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+          wholeLot?: boolean;
           page?: number;
           size?: number;
         };
@@ -21181,13 +21183,13 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 저장 충돌. 다시 읽어 오면 풀린다 */
+        /** @description 저장 충돌(다시 읽어 오면 풀린다) 또는 code=STATE_LOCKED — 통째 지시서(wholeLot)는 이 오퍼레이션을 쓰지 않는다(「LOT 스캔으로 집으세요」 · :pick-lot). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
         409: {
           headers: {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['ConflictResponse'];
+            'application/json': components['schemas']['PickingConflictResponse'];
           };
         };
       };
@@ -29048,6 +29050,394 @@ export interface paths {
           };
         };
         /** @description TRACE_EXPORT_TOO_LARGE — 「LOT 계보」가 100,000줄을 넘어 만들지 않음. 화면 「LOT 이 너무 많습니다 — 조건을 좁히세요」 */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/picking-orders/{pickingOrderId}:pick-lot': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingOrderId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * LOT 통째 집기
+     * @description 통째 지시서(wholeLot)의 LOT 스캔 집기. 검사 순서: 품목이 지시서에 있다 → 집을 양이 남았다 → 이 생산 창고의 LOT 이다 → 피킹 가능한 LOT 이다 → 다른 지시서에서 집지 않았다. 통과하면 위치마다 (LOT, 위치) 피킹 줄을 맞추고(추천 줄이면 계획·집은 양을 집는 순간의 가용으로, 없으면 recommended=false 새 줄) 잔액을 집힘으로 잡아 둔다 — 창고 재고는 출고 완료 때 빠진다. 같은 위치에 그 LOT 의 집을 수 있는 잔액 행이 둘 이상이면 400. 오프라인 대기열에 넣지 않는다. 근거: M-01-16 · 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          pickingOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PickingLotPick'];
+        };
+      };
+      responses: {
+        /** @description 집음(또는 이미 집은 LOT — alreadyPicked). 지시서 상세를 되돌린다 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingLotPickResponse'];
+          };
+        };
+        /** @description 검증 실패 — lotNo INVALID 「없는 LOT 입니다」 · 「재고 차원이 둘 이상이라 어느 것을 낼지 정할 수 없습니다」 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말 토큰·사번 또는 세션 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — M-01-16 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 대상 없음 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 업무 거절 — code(PickingConflictResponse) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/picking-orders/{pickingOrderId}:unpick-lot': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingOrderId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * LOT 집기 취소
+     * @description 통째 지시서가 집은 LOT 을 되돌린다 — 잔액의 집힘을 풀고 그 품목의 집을 양이 다시 늘어난다. 모두 취소하면 피킹 0건 지시서가 된다. 근거: M-01-16 · 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          pickingOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PickingLotUnpick'];
+        };
+      };
+      responses: {
+        /** @description 취소함. 지시서 상세를 되돌린다 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingOrderDetailResponse'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — M-01-16 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 대상 없음 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 업무 거절 — LOT_NOT_PICKED · STATE_LOCKED */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/picking-orders/{pickingOrderId}/completion-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingOrderId: number;
+      };
+      cookie?: never;
+    };
+    /**
+     * 출고 완료 미리보기
+     * @description 통째 지시서(wholeLot)의 출고 완료 확인 창 — 나갈 LOT·자재별 요청/출고/초과/부족·막힘·token. 근거: M-01-16 · 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          pickingOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 미리보기 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingCompletionPreview'];
+          };
+        };
+        /** @description 로그인이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — M-01-16 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 대상 없음 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description ALREADY_COMPLETED · STATE_LOCKED */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingConflictResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/picking-orders/{pickingOrderId}:complete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingOrderId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 출고 완료
+     * @description 통째 지시서를 한 번에 출고한다. 피킹 0건이면 미리보기 목록(추천 LOT)을 통째로 집어 출고(confirmUnpicked 필요), 1건 이상이면 모든 자재를 다 집어야 하고 집은 LOT 만 출고한다. 집지 않은 추천 줄은 지운다. 출고 전표는 서버가 만든다 — 원천 PICKING_ORDER, 유형 PRODUCTION, 즉시 전기, 줄마다 pickingLineId, 분할 LOT 없음. 요청은 모든 줄이 요청 이상 나가면 닫히고 부족이 남으면 열린 채다. 오프라인 대기열에 넣지 않는다. 근거: M-01-16 · 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          pickingOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PickingCompletion'];
+        };
+      };
+      responses: {
+        /** @description 출고함 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingCompletionResult'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — M-01-16 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 대상 없음 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description ALREADY_COMPLETED · COMPLETION_CHANGED · PICKING_INCOMPLETE · LOT_HELD · STATE_LOCKED */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingConflictResponse'];
+          };
+        };
+        /** @description UNPICKED_CONFIRM_REQUIRED — 피킹 없는 출고인데 confirmUnpicked 가 없다 */
         422: {
           headers: {
             [name: string]: unknown;
@@ -58420,6 +58810,13 @@ export interface components {
             shopfloorReceiptId?: number | null;
           }[]
         | null;
+      /**
+       * @description 생산 창고 W/O 출고 지시서 — LOT 통째·지시서 한 번 완료. 만들 때 정하고 바꾸지 않는다(이 피처 전 요청·보충·생산 창고 없는 공장은 거짓). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @example true
+       */
+      wholeLot?: boolean;
+      /** @description 통째 요청 상세만 — 출고 완료 기록(완료 전 null). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+      completion?: components['schemas']['PickingCompletionRecord'] | null;
     };
     /** @description 추가 자재 출고 요청 발행. 라인이 1건 이상이고 수량이 0 보다 커야 한다. 근거: W-02-10 §5-6 */
     MaterialIssueRequestCreate: {
@@ -58542,7 +58939,7 @@ export interface components {
        */
       requestedQty: number;
       /**
-       * @description 누적 출고 수량. 요청 수량을 넘지 않는다
+       * @description 누적 출고 수량. 요청 수량을 넘지 않는다 — 통째 줄(피처 021)은 LOT 통째라 넘을 수 있다
        * @example 0
        */
       readonly issuedQty: number;
@@ -58568,6 +58965,26 @@ export interface components {
       itemName?: string;
       /** @description 단위 코드. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       uomCode?: string;
+      /**
+       * @description 통째 줄만 — 출고 예정(출고 뒤에는 출고 = issuedQty). 피킹이 0건이면 추천 LOT 합, 아니면 집은 합. 그 밖 줄은 null. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @example 200
+       */
+      plannedIssueQty?: number | null;
+      /**
+       * @description 통째 줄만 — 초과 = max(출고 예정 − requestedQty, 0). 그 밖 줄은 null. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @example 50
+       */
+      excessQty?: number | null;
+      /** @description 통째 요청 상세만 — 줄 아래 LOT(나갔으면 출고 수량, 집었으면 집은 수량, 피킹 0건이면 추천 LOT 계획 수량). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+      lots?: {
+        lotNo: string;
+        locationCode: string;
+        qty: number;
+        /** @description 거짓이면 「추천 LOT 외」 */
+        recommended: boolean;
+        /** @description 출고됨 */
+        issued: boolean;
+      }[];
     };
     /** @description 한 W/O 의 품목별 소요·기출고·부족 한 줄. 같은 품목이라도 환산이 없어(NONE) BOM 단위로 남은 소요는 단위가 달라 따로 한 줄이다 — 그 줄의 기출고는 0 으로 낸다(기출고는 재고 단위) */
     MaterialIssueShortageLine: {
@@ -58708,6 +59125,11 @@ export interface components {
        * @example 1
        */
       readonly pickSequenceRank?: number | null;
+      /**
+       * @description 배정이 만든 추천 줄. 통째 집기(:pick-lot)가 새로 넣은 줄은 거짓 — 화면이 「추천 LOT 외」로 보인다. 통째 지시서의 pickSequenceRank 는 품목마다 추천 줄의 배정 순서(lineNo 순)이고 추천 밖 줄은 null 이다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @example true
+       */
+      recommended: boolean;
     };
     /** @description 라인 하나를 피킹한다. 건별로 저장하고 마지막에 출고를 확정한다 — 중간에 통신이 끊겨도 이미 피킹한 건은 남는다. 보류 중인 LOT 이면 400 으로 막는다. 근거: M-01-08 §5-8 · 공유계약 C-3 */
     PickingLinePick: {
@@ -58772,10 +59194,45 @@ export interface components {
        * @example 1001
        */
       assignedWorkerId?: number | null;
+      /**
+       * @description 통째 지시서 — 생산 창고 W/O 출고(원천 출고 요청 whole_lot). 참이면 PDA M-01-16 생산창고 출고가 LOT 스캔(:pick-lot)·출고 완료(:complete)로만 다룬다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @example true
+       */
+      wholeLot: boolean;
+      /**
+       * @description 출발 창고 이름 — M-01-16 목록이 창고별로 묶는다(FR-020a). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @example 생산창고 1
+       */
+      warehouseName: string;
+      /**
+       * @description 원천 출고 요청의 W/O 번호(보충·출하 피킹은 null). M-01-16 목록 카드. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @example WO-001
+       */
+      workOrderNo: string | null;
+      /**
+       * Format: date
+       * @description 원천 출고 요청의 출고 작업일. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @example 2026-12-01
+       */
+      issueWorkDate: string | null;
+      /**
+       * @description 자재 수 — 원천 출고 요청의 품목 수. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @example 3
+       */
+      itemCount: number;
+      /**
+       * @description 집은 LOT 수 — 집은 양이 있는 줄의 LOT 수(0 이면 「피킹 0건」). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @example 0
+       */
+      pickedLotCount: number;
     };
     PickingOrderDetailResponse: {
       pickingOrder: components['schemas']['PickingOrder'];
       lines: components['schemas']['PickingLine'][];
+      /** @description 통째 지시서(pickingOrder.wholeLot)만 싣는다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+      items?: components['schemas']['PickingItem'][];
+      /** @description 통째 지시서만 — 완료 전 null. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+      completion?: components['schemas']['PickingCompletionRecord'] | null;
     };
     /** @description 전기 요청. 재고가 움직이는 순간이므로 영업일과 발생 시각을 함께 받는다. 근거: 공유계약 C-8 · B-8 */
     PostRequest: {
@@ -62086,6 +62543,228 @@ export interface components {
        */
       lastIssuedAt: string | null;
     };
+    /** @description 통째 지시서의 품목 요약(FR-021). 수량은 재고 단위. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+    PickingItem: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId: number;
+      /** @example M-001 */
+      itemCode: string;
+      /** @example 자재 M */
+      itemName: string;
+      /** @example EA */
+      uomCode: string;
+      /**
+       * @description 품목 요청 — 요청 줄 requestedQty 합
+       * @example 150
+       */
+      requestedQty: number;
+      /**
+       * @description 품목 집은 합 — 피킹 줄 pickedQty 합
+       * @example 100
+       */
+      pickedQty: number;
+      /**
+       * @description 집을 양 = 요청 − 집은 합. 음수일 수 있다(LOT 통째라 더 집는다) — 화면이 0 아래를 0 으로 보인다
+       * @example 50
+       */
+      remainingQty: number;
+      /**
+       * @description 출고 예정 — 지시서에 피킹이 0건이면 추천 줄 계획 합, 아니면 집은 합
+       * @example 200
+       */
+      plannedIssueQty: number;
+      /**
+       * @description 초과 = max(출고 예정 − 요청, 0)
+       * @example 50
+       */
+      excessQty: number;
+      /**
+       * @description 다 집음 — 집을 양 ≤ 0, 또는 그 생산 창고에 그 품목의 더 집을 수 있는 LOT 이 없다(다른 지시서가 집은 LOT 제외)
+       * @example false
+       */
+      fullyPicked: boolean;
+    };
+    /** @description 피킹 지시 쓰기의 409 — 저장 충돌(ConflictResponse)에 업무 사유 code 를 더한다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+    PickingConflictResponse: {
+      /**
+       * @example user
+       * @enum {string}
+       */
+      conflictCause: 'user' | 'erpSync' | 'workerLease';
+      /** @example 생산 창고 W/O 출고 지시서는 LOT 스캔으로 집으세요. */
+      message: string;
+      /**
+       * @description STATE_LOCKED — 통째 지시서에 지금 오퍼레이션(:pick · POST /logistics/goods-issues)을 썼거나, 통째 지시서가 아니거나(새 오퍼레이션), 완료·취소·닫힌 지시서다. 재로드로 풀리지 않는다. :pick-lot — ITEM_NOT_REQUIRED 이 지시서에 필요한 자재가 아니다 · NO_REMAINING_NEED 그 자재의 집을 양(요청 − 집은 합)이 없다 · NOT_IN_WAREHOUSE 이 생산 창고의 LOT 이 아니다 · LOT_NOT_PICKABLE 피킹할 수 없는 LOT(meta.reasonCode = HELD 보류 · DEFECTIVE 불량 · PENDING 대기 · SCRAPPED 폐기 · NO_STOCK 재고 없음) · LOT_PICKED_ELSEWHERE 다른 열린 지시서가 집은 LOT(meta.pickingOrderNo = 그 피킹 지시 번호). :unpick-lot — LOT_NOT_PICKED 이 지시서가 집은 LOT 이 아니다. 화면 문구는 code 로 만든다. 출고 완료 — ALREADY_COMPLETED 이미 출고 완료(meta.completedByName·completedAt) · COMPLETION_CHANGED 확인 창 뒤 목록이 바뀜(preview 에 새 미리보기) · PICKING_INCOMPLETE 피킹을 시작했는데 다 집지 않은 자재(blockers) · LOT_HELD 집은 LOT 에 보류(blockers) · STATE_LOCKED 출고할 LOT 이 없음.
+       * @enum {string}
+       */
+      code?:
+        | 'STATE_LOCKED'
+        | 'ITEM_NOT_REQUIRED'
+        | 'NO_REMAINING_NEED'
+        | 'NOT_IN_WAREHOUSE'
+        | 'LOT_NOT_PICKABLE'
+        | 'LOT_PICKED_ELSEWHERE'
+        | 'LOT_NOT_PICKED'
+        | 'ALREADY_COMPLETED'
+        | 'COMPLETION_CHANGED'
+        | 'PICKING_INCOMPLETE'
+        | 'LOT_HELD';
+      /** @description code 의 자리값 — LOT_NOT_PICKABLE: reasonCode · LOT_PICKED_ELSEWHERE: pickingOrderNo. */
+      meta?: {
+        /** @example HELD */
+        reasonCode?: string;
+        /** @example PK-20261201-0001 */
+        pickingOrderNo?: string;
+        completedByName?: string;
+        /** Format: date-time */
+        completedAt?: string;
+      };
+      blockers?: components['schemas']['PickingCompletionBlocker'][];
+      preview?: components['schemas']['PickingCompletionPreview'];
+    };
+    /** @description 통째 지시서에서 LOT 을 스캔해 통째로 집는다(PDA M-01-16). 줄을 고르지 않고 수량을 넣지 않는다 — 이 창고의 그 LOT 집을 수 있는 잔액 전부를 집는다. 추천 목록에 있는지는 보지 않는다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+    PickingLotPick: {
+      /**
+       * @description 스캔한 LOT 번호(지시서 창고의 공장 안에서 유일).
+       * @example X-L1
+       */
+      lotNo: string;
+      /**
+       * Format: date
+       * @description 근거: 공유계약 C-8
+       * @example 2026-12-01
+       */
+      businessDate: string;
+      /**
+       * Format: date-time
+       * @description 근거: 공유계약 C-1
+       * @example 2026-12-01T09:12:00+07:00
+       */
+      occurredAt: string;
+    };
+    /** @description 집기 취소 — 이 지시서가 집은 LOT 을 지시서에서 뺀다(출고 완료 전). 추천 줄은 집은 양만 0 으로, 추천 밖 줄은 지운다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+    PickingLotUnpick: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+    };
+    PickingLotPickResponse: components['schemas']['PickingOrderDetailResponse'] & {
+      /** @description 이미 이 지시서가 집은 LOT 을 다시 스캔했다 — 두 번 세지 않는다(「이미 집은 LOT 입니다」). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+      alreadyPicked: boolean;
+    };
+    /** @description 통째 지시서 출고 완료 기록(FR-017). 피킹 없는 출고(UNPICKED)면 「피킹 기록 없음」 — completedByName 이 확인 완료를 누른 사람이다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+    PickingCompletionRecord: {
+      /**
+       * @description PICKED 피킹 출고(집은 LOT 만) · UNPICKED 피킹 없는 출고(추천 LOT, 작업자 확인)
+       * @enum {string}
+       */
+      modeCode: 'PICKED' | 'UNPICKED';
+      /** Format: date-time */
+      completedAt: string;
+      /** @description 계정 이름, 단말이면 작업자 이름 */
+      completedByName: string | null;
+      /** @description 단말 작업자(X-Worker-No) 이름 */
+      workerName: string | null;
+      terminalCode: string | null;
+      /** @description 완료가 만든 출고 번호 */
+      goodsIssueNo: string | null;
+    };
+    PickingCompletionLot: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+      lotNo: string;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      locationId: number;
+      locationCode: string;
+      /** @description LOT 통째 수량(그 위치) */
+      qty: number;
+      uomCode: string;
+      /** @description 지금 추천 줄의 LOT·위치인가 — 거짓이면 다시 배정이 채운 LOT 또는 추천 외 집은 LOT */
+      recommended: boolean;
+    };
+    PickingCompletionItem: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId: number;
+      requestedQty: number;
+      /** @description 나갈 수량 */
+      issueQty: number;
+      /** @description max(나갈 − 요청, 0) */
+      excessQty: number;
+      /** @description max(요청 − 나갈, 0) — 채울 LOT 이 없는 양(부족으로 남는다) */
+      shortageQty: number;
+    };
+    PickingCompletionBlocker: {
+      /** @enum {string} */
+      code: 'PICKING_INCOMPLETE' | 'LOT_HELD';
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId?: number;
+      /** @description PICKING_INCOMPLETE — 그 자재의 집을 양 */
+      remainingQty?: number;
+      /** @description LOT_HELD — 보류된 집은 LOT */
+      lotNo?: string;
+      /** @description LOT_HELD — 보류 사유(LOT_HOLD_REASON) */
+      reasonCode?: string;
+    };
+    /** @description 출고 완료 미리보기. UNPICKED(피킹 0건) — 그 순간 재고로 추천을 다시 배정한 목록(다른 지시서가 집은 LOT 제외, FR-013). PICKED — 집은 LOT. token 은 목록·방식·지시서 version 의 해시로 :complete 에 그대로 보낸다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+    PickingCompletionPreview: {
+      /** @enum {string} */
+      mode: 'UNPICKED' | 'PICKED';
+      lots: components['schemas']['PickingCompletionLot'][];
+      items: components['schemas']['PickingCompletionItem'][];
+      blockers: components['schemas']['PickingCompletionBlocker'][];
+      token: string;
+    };
+    /** @description 출고 완료. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+    PickingCompletion: {
+      /** @description 미리보기의 token */
+      token: string;
+      /** @description 피킹 없는 출고(UNPICKED)의 「확인 완료」 — 없으면 422 UNPICKED_CONFIRM_REQUIRED */
+      confirmUnpicked?: boolean;
+      /**
+       * Format: date
+       * @description 출고 원장 업무일 — 단말이 보낸다(공유계약 C-8)
+       * @example 2026-12-01
+       */
+      businessDate: string;
+      /**
+       * Format: date-time
+       * @description 출고 시각(없으면 서버 수신 시각). 근거: 공유계약 C-1
+       */
+      occurredAt?: string;
+    };
+    PickingCompletionResult: {
+      pickingOrder: components['schemas']['PickingOrderDetailResponse'];
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      goodsIssueId: number;
+      goodsIssueNo: string;
+    };
     /**
      * @description 결재선 정의. 승인 유형과 사업부로 고른다.
      *
@@ -63078,7 +63757,7 @@ export interface components {
        */
       recipientUserIds: number[];
     };
-    /** @description 단말 작업 화면의 남은 작업 수. 단말 유형에 맞는 키만 온다(모바일 4 · POP 6). 각 수는 그 화면 목록과 같은 조건으로 센다(배지 = 목록). 「오늘」은 공장 시간대. 알림 설정과 무관하다. 근거: 서버 선행 · 장부 P-137 · omf-all-around#190(피처 002 대기 작업 배지) */
+    /** @description 단말 작업 화면의 남은 작업 수. 단말 유형에 맞는 키만 온다(모바일 5 · POP 6). 각 수는 그 화면 목록과 같은 조건으로 센다(배지 = 목록). 「오늘」은 공장 시간대. 알림 설정과 무관하다. 근거: 서버 선행 · 장부 P-137 · omf-all-around#190(피처 002 대기 작업 배지) */
     TerminalWorkCounts: {
       /**
        * @description 모바일 적치 — 적치 지시 PENDING(단말 공장, 창고가 있으면 그 창고의 입고) + 적치 대기 LOT(GET /logistics/putaway-pending-lots 의 page.total — 단말 공장 기준, LOT 은 아직 창고에 없다). 근거: 피처 009 적치 지시 없는 구매 입고 적치 · omf-all-around#294
@@ -63086,10 +63765,15 @@ export interface components {
        */
       putaway?: number;
       /**
-       * @description 모바일 자재 출고·피킹 — 자재 출고 요청의 피킹 지시 REGISTERED(단말 공장·창고).
+       * @description 모바일 자재 출고·피킹 — 자재 출고 요청의 피킹 지시 REGISTERED(단말 공장·창고), 통째 지시서(피처 021) 제외.
        * @example 3
        */
       materialPicking?: number;
+      /**
+       * @description 모바일 생산창고 출고(M-01-16) — 통째 지시서(wholeLot=true) 피킹 지시 REGISTERED(단말 공장·창고). materialPicking 은 그 밖 지시만 센다. 근거: 피처 021 · omf-all-around#374
+       * @example 2
+       */
+      productionIssue?: number;
       /**
        * @description 모바일 재고 이동 — 반출됐고 도착 안 한 이동(출발·도착 모두 단말 공장, 창고가 있으면 도착 창고).
        * @example 3

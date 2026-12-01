@@ -55,7 +55,10 @@ export const usePickingOrders = (): UseQueryResult<PickingOrder[]> => {
       for (let page = 1; ; page += 1) {
         const data = await runRequest(() =>
           client.GET('/logistics/picking-orders', {
-            params: { query: { statusCode: OPEN_ORDER_STATUS, page, size: PAGE_SIZE } },
+            params: {
+              /* 피처 021 — LOT 통째 지시서(생산 창고 W/O 출고)는 「생산창고 출고」(M-01-16) 몫이다(FR-020). */
+              query: { statusCode: OPEN_ORDER_STATUS, wholeLot: false, page, size: PAGE_SIZE },
+            },
           }),
         );
 
