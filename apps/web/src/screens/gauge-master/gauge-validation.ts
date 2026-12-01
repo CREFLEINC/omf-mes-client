@@ -112,3 +112,28 @@ export const validateGauge = (
 
   return errors;
 };
+
+/**
+ * 필수 칸이 모두 찼는가 — 「저장」 단추를 여는 조건(omf-all-around#369 사용자 지시).
+ *
+ * 빈 칸만 본다. 형식(주기 간격 정수 · 정밀도 자릿수)은 열린 단추를 눌렀을 때 `validateGauge` 가 칸 아래에 알린다.
+ * 조건부 필수(별표가 붙는 칸)도 같은 규칙이다 — 검교정 대상이면 주기 두 칸, 정밀도는 한쪽을 채우면 다른 쪽.
+ */
+export const hasRequiredValues = (
+  values: GaugeFormValues,
+  context: Pick<GaugeValidationContext, 'isCreate'>,
+): boolean => {
+  const filled = (text: string): boolean => text.trim() !== '';
+
+  if (!filled(values.equipmentCode) || !filled(values.equipmentName)) return false;
+  if (values.equipmentTypeCode === '') return false;
+  if (context.isCreate && values.plantId === '') return false;
+  if (
+    values.calibrationRequired &&
+    (values.calibrationCycleTypeCode === '' || !filled(values.calibrationCycleInterval))
+  ) {
+    return false;
+  }
+
+  return filled(values.precisionValue) === (values.precisionUomId !== '');
+};

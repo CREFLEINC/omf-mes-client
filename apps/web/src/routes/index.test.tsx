@@ -2024,16 +2024,20 @@ describe('appRouter — 계측기 마스터의 진입 경로', () => {
   });
 
   /**
-   * **실제 라우트 표를 태우므로** 라우트 줄이 없거나 다른 화면을 가리키면 여기서 운다. 묶음이 메뉴에 없어
-   * 탭 막대가 서지 않으므로 화면이 제 제목을 세운다.
+   * **실제 라우트 표를 태우므로** 라우트 줄이 없거나 다른 화면을 가리키면 여기서 운다. 화면 제목 줄은 두지 않고
+   * 조회 조건 · 목록 · 상세 통일 배치로 선다(#350 · omf-all-around#369).
    */
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/gauge-master', gaugeMasterRoutes());
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: messages.gaugeMaster.title }),
+      await screen.findByRole('region', { name: messages.gaugeMaster.paneTitle }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: messages.gaugeMaster.detail.title }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: '계측기' })).toBeNull();
+    expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 
   /*

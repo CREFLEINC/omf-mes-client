@@ -11,6 +11,12 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
   breadcrumbRoot: 'Quản lý dữ liệu gốc',
   actions: {
     addGauge: 'Đăng ký thiết bị đo',
+    editRow: (name: string): string => `Sửa ${name}`,
+  },
+  detail: {
+    title: 'Chi tiết thiết bị đo',
+    selectTitle: 'Hãy chọn thiết bị đo.',
+    select: 'Thông tin chi tiết của thiết bị đo đã chọn sẽ hiển thị tại đây.',
   },
   loading: {
     gauges: 'Đang tải danh sách thiết bị đo',
@@ -26,6 +32,8 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
    */
   overdueOnLoadedOnly:
     'Điều kiện trễ hiệu chuẩn chỉ áp dụng cho danh sách đang tải. Phần bị cắt có thể còn thiết bị đo trễ hạn, hãy thu hẹp điều kiện rồi tra cứu.',
+  inactiveOnLoadedOnly:
+    'Điều kiện ngừng dùng chỉ áp dụng cho danh sách đang tải. Phần bị cắt có thể còn thiết bị đo ngừng dùng, hãy thu hẹp điều kiện rồi tra cứu.',
   empty: {
     noneTitle: 'Chưa có thiết bị đo nào được đăng ký',
     noneDescription: 'Đăng ký thiết bị đo thì sẽ hiện ở đây.',
@@ -34,16 +42,17 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
   },
   filters: {
     searchLabel: 'Tìm thiết bị đo',
-    searchPlaceholder: 'Mã thiết bị đo hoặc tên thiết bị đo',
+    searchPlaceholder: 'Nhập mã hoặc tên thiết bị đo',
     plantAll: 'Tất cả nhà máy',
     /** ⭐ 뜻은 「이 그룹의 값 전부」다 — 「전체 설비」가 아니라 계측기 계열 유형 전부다. */
     typeAll: 'Tất cả loại thiết bị đo',
     /** 「아직 안 함」과 「만료」를 함께 잡는다 — 둘 다 채워야 할 것이다. */
-    overdueOnly: 'Chỉ mục trễ hiệu chuẩn',
-    chipRemoveOverdue: 'Bỏ điều kiện trễ hiệu chuẩn',
-    chipRemoveIncludeInactive: 'Bỏ điều kiện gồm cả mục ngừng dùng',
-    chipRemoveIncludeDisposed: 'Bỏ điều kiện gồm cả mục đã thanh lý',
     includeDisposed: 'Gồm cả mục đã thanh lý',
+    calibrationLabel: 'Hiệu chuẩn',
+    chipOverdue: 'Trễ hiệu chuẩn',
+    usageLabel: 'Trạng thái sử dụng',
+    usageActive: 'Đang dùng',
+    usageInactive: 'Ngừng dùng',
   },
   form: {
     typePlaceholder: 'Hãy chọn loại thiết bị đo',
@@ -59,7 +68,6 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
   },
   /** ⭐ 감추지 않고 「왜 여기서 못 하는지」를 말한다. */
   actionReasons: {
-    plantFixed: 'Nhà máy được định khi đăng ký và không thể chuyển ở màn hình này.',
     statusOwnedElsewhere: 'Trạng thái vận hành thay đổi qua ngừng sử dụng · xử lý thanh lý.',
     calibrationDateOwnedElsewhere:
       'Ngày hiệu chuẩn được định ở màn hình đăng ký lịch sử hiệu chuẩn.',
@@ -67,6 +75,7 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     /** ⛔ 모르면 잠근다 — 열어 두면 눌러도 아무 일도 일어나지 않는다. */
     targetUnknown: 'Chưa tải được thông tin thiết bị đo.',
     alreadyDisposed: 'Thiết bị đo này đã thanh lý.',
+    disposedNoEdit: 'Không thể sửa thiết bị đo đã thanh lý.',
     /** ⚠ 값 목록이 없으면 이미 폐기된 자산인지 판정할 수 없다 — 시드가 들어오면 저절로 풀린다. */
     disposeUnavailable:
       'Danh sách giá trị trạng thái tài sản chưa sẵn sàng nên chưa thể xử lý thanh lý.',
@@ -91,6 +100,8 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
       'Không thể hoàn tác. Sau khi thanh lý thì tải lại cũng không mở được chỉnh sửa.',
     disposeConfirm: 'Xử lý thanh lý',
     target: (label: string): string => `Xử lý ${label}.`,
+    targetName: (name: string): string => `Tên thiết bị đo: ${name}`,
+    targetCode: (code: string): string => `Mã thiết bị đo: ${code}`,
   },
   fields: {
     plant: 'Nhà máy',
@@ -101,13 +112,17 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     precisionUom: 'Đơn vị độ chính xác',
     lastCalibrationDate: 'Ngày hiệu chuẩn gần nhất',
     calibrationDueDate: 'Ngày hiệu chuẩn dự kiến kế tiếp',
-    notRecorded: 'Không có ghi nhận',
+    notRecorded: '-',
     gaugeCode: 'Mã thiết bị đo',
     gaugeName: 'Tên thiết bị đo',
     gaugeType: 'Loại thiết bị đo',
     status: 'Trạng thái vận hành',
-    calibration: 'Hiệu chuẩn',
-    isActive: 'Sử dụng',
+    calibration: 'Trạng thái hiệu chuẩn',
+    edit: 'Sửa',
+    manage: 'Quản lý',
+    usageColumn: 'Trạng thái sử dụng',
+    calibrationCycle: 'Chu kỳ hiệu chuẩn',
+    precision: 'Độ chính xác',
   },
   values: {
     inactiveSuffix: ' (ngừng dùng)',
@@ -117,10 +132,10 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
    * 앞은 채워야 할 것이고 뒤는 정상이다.
    */
   calibration: {
-    notRequired: 'Không thuộc đối tượng hiệu chuẩn',
-    never: 'Chưa có lịch sử hiệu chuẩn',
+    notRequired: 'Không thuộc đối tượng',
+    never: 'Chưa có lịch sử',
     valid: (days: number): string => (days === 0 ? 'Hiệu lực đến hết hôm nay' : `Còn ${days} ngày`),
-    expired: (days: number): string => `Hết hạn — đã qua ${days} ngày`,
+    expired: (days: number): string => `Hết hạn (đã qua ${days} ngày)`,
   },
   history: {
     title: 'Lịch sử hiệu chuẩn',

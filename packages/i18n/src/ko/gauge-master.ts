@@ -10,6 +10,13 @@ export const gaugeMaster = {
   breadcrumbRoot: '기준정보 관리',
   actions: {
     addGauge: '계측기 등록',
+    editRow: (name: string): string => `${name} 수정`,
+  },
+  /** 목록 | 상세 통일 배치(#350) — 줄을 누르면 오른쪽에 상세가 선다(omf-all-around#369). */
+  detail: {
+    title: '계측기 상세',
+    selectTitle: '계측기를 선택하세요.',
+    select: '선택한 계측기의 상세 정보가 표시됩니다.',
   },
   loading: {
     gauges: '계측기 목록을 불러오는 중',
@@ -24,6 +31,8 @@ export const gaugeMaster = {
    */
   overdueOnLoadedOnly:
     '검교정 밀림 조건은 지금 불러온 목록에만 적용됩니다. 잘린 부분에 밀린 계측기가 더 있을 수 있으니 조건을 좁혀 조회하세요.',
+  inactiveOnLoadedOnly:
+    '미사용 조건은 지금 불러온 목록에만 적용됩니다. 잘린 부분에 미사용 계측기가 더 있을 수 있으니 조건을 좁혀 조회하세요.',
   empty: {
     noneTitle: '등록된 계측기가 없습니다',
     noneDescription: '계측기를 등록하면 여기에 나타납니다.',
@@ -32,19 +41,20 @@ export const gaugeMaster = {
   },
   filters: {
     searchLabel: '계측기 검색',
-    searchPlaceholder: '계측기번호 또는 계측기명',
+    searchPlaceholder: '계측기번호 또는 계측기명을 입력하세요',
     plantAll: '전체 공장',
     /**
      * ⭐ **뜻은 「이 그룹의 값 전부」다** — 「전체 설비」가 아니다(통지 `client#404`).
      * 계측기 계열 그룹(`INSTRUMENT_TYPE`)의 값을 통째로 조건에 실은 상태를 가리킨다.
      */
     typeAll: '계측기 전체',
-    /** 「아직 안 함」과 「만료」를 함께 잡는다 — 둘 다 채워야 할 것이다. */
-    overdueOnly: '검교정 밀린 것만',
-    chipRemoveOverdue: '검교정 밀림 조건 제거',
-    chipRemoveIncludeInactive: '미사용 포함 조건 제거',
-    chipRemoveIncludeDisposed: '폐기 포함 조건 제거',
     includeDisposed: '폐기 포함',
+    /** 위 줄 라벨(#369 사용자 지시) — 누르면 걸리고 다시 누르면 풀린다. 묶음 이름은 읽기 도구용. */
+    calibrationLabel: '검교정',
+    chipOverdue: '검교정 밀림',
+    usageLabel: '사용 여부',
+    usageActive: '사용',
+    usageInactive: '미사용',
   },
   form: {
     typePlaceholder: '계측기 유형을 고르세요',
@@ -55,18 +65,18 @@ export const gaugeMaster = {
     uomPlaceholder: '단위를 고르세요',
     codePlaceholder: '계측기번호를 입력하세요',
     namePlaceholder: '계측기명을 입력하세요',
-    cycleIntervalPlaceholder: '검교정 주기 간격을 입력하세요',
+    cycleIntervalPlaceholder: '주기 간격을 입력하세요',
     precisionValuePlaceholder: '정밀도를 입력하세요',
   },
   /** ⭐ 감추지 않고 「왜 여기서 못 하는지」를 말한다(공유계약 G-2). */
   actionReasons: {
-    plantFixed: '공장은 등록할 때 정해지며 이 화면에서 옮길 수 없습니다.',
     statusOwnedElsewhere: '운용상태는 사용 중지·폐기 처리로 바뀝니다.',
     calibrationDateOwnedElsewhere: '검교정 일자는 검교정 이력 등록에서 정합니다.',
     alreadyInactive: '이미 사용 중지된 계측기입니다.',
     /** ⛔ 모르면 잠근다 — 열어 두면 눌러도 아무 일도 일어나지 않는다. */
     targetUnknown: '계측기 정보를 아직 불러오지 못했습니다.',
     alreadyDisposed: '이미 폐기된 계측기입니다.',
+    disposedNoEdit: '폐기된 계측기는 수정할 수 없습니다.',
     /**
      * ⚠ 자산 상태 값 목록에 폐기 코드가 없으면 **이미 폐기된 자산인지 판정할 수 없다.**
      * 판정 없이 버튼을 열면 이미 끝난 자산에도 눌리는 컨트롤이 된다. 시드가 들어오면
@@ -93,6 +103,9 @@ export const gaugeMaster = {
     disposeNotReversible: '되돌릴 수 없습니다. 폐기한 뒤에는 다시 불러와도 편집이 풀리지 않습니다.',
     disposeConfirm: '폐기 처리',
     target: (label: string): string => `${label} 을(를) 처리합니다.`,
+    /** 확인 창 대상 상자 — 이름인지 번호인지 밝힌다(#369 사용자 지시). */
+    targetName: (name: string): string => `계측기명: ${name}`,
+    targetCode: (code: string): string => `계측기번호: ${code}`,
   },
   fields: {
     plant: '공장',
@@ -103,13 +116,20 @@ export const gaugeMaster = {
     precisionUom: '정밀도 단위',
     lastCalibrationDate: '최근 검교정일',
     calibrationDueDate: '차기 검교정 예정일',
-    notRecorded: '기록 없음',
+    /** 값이 없는 칸 — 빈칸 대신 「-」(#369 사용자 지시). */
+    notRecorded: '-',
     gaugeCode: '계측기번호',
     gaugeName: '계측기명',
     gaugeType: '계측기 유형',
     status: '운용상태',
-    calibration: '검교정',
-    isActive: '사용',
+    calibration: '검교정 상태',
+    edit: '수정',
+    /** 목록 줄 단추 칸 머리 — 다른 목록과 같은 「관리」. */
+    manage: '관리',
+    /** 목록 열 머리 · 상세 항목 — 「사용」보다 뜻이 분명하게(#369 사용자 지시). */
+    usageColumn: '사용유무',
+    calibrationCycle: '검교정 주기',
+    precision: '정밀도',
   },
   values: {
     inactiveSuffix: ' (미사용)',
@@ -121,10 +141,10 @@ export const gaugeMaster = {
    * 뒤는 정상이다. 같은 말로 그리면 채워야 할 것이 정상으로 보인다.
    */
   calibration: {
-    notRequired: '검교정 대상 아님',
-    never: '검교정 이력 없음',
+    notRequired: '대상 아님',
+    never: '이력 없음',
     valid: (days: number): string => (days === 0 ? '오늘까지 유효' : `${days}일 남음`),
-    expired: (days: number): string => `만료 — ${days}일 경과`,
+    expired: (days: number): string => `만료 (${days}일 경과)`,
   },
   history: {
     title: '검교정 이력',

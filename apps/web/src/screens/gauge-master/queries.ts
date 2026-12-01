@@ -106,7 +106,7 @@ export const useGaugeList = (
               ...plantIdQuery(filters.plantId),
               ...typeCodeQuery(filters.equipmentTypeCode, instrumentTypeCodes),
               ...(filters.includeDisposed ? {} : { statusCode: IN_SERVICE_STATUS_CODE }),
-              includeInactive: filters.includeInactive,
+              includeInactive: filters.usage !== 'active',
             },
           },
         }),
