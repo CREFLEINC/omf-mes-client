@@ -38,7 +38,7 @@ export interface BomAvailabilityContext {
   quantity?: number | null;
 }
 
-/** 공정 줄 「투입 스캔 사용」 이름 — Routing 화면과 같은 문구(피처 017 D-6). */
+/** 공정 줄 「자재 투입 스캔」 이름 — Routing 화면과 같은 문구(피처 017 D-6 · 018 FR-014). */
 const inputScanLabel = messages.routing.operationFlags.materialInputManaged;
 
 const flag = (value: boolean | undefined) => (value == null ? '미제공' : value ? '예' : '아니요');
@@ -495,7 +495,7 @@ export const RoutingContents = ({
                     '표준 작업시간 (1사이클)',
                     row.standardCycleTimeSec == null ? '미설정' : `${row.standardCycleTimeSec}초`,
                   ],
-                  /* 피처 017 D-6 — 「투입 스캔 사용」(Routing 화면과 같은 이름). */
+                  /* 피처 017 D-6 · 018 FR-014 — 「자재 투입 스캔」(Routing 화면과 같은 이름). */
                   [
                     inputScanLabel,
                     row.materialInputManaged

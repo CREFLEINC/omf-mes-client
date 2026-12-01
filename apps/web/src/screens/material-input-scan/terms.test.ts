@@ -1,4 +1,4 @@
-import { ko } from '@omf-mes/i18n';
+import { ko, vi } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 const t = ko.materialInputScan;
@@ -52,6 +52,19 @@ describe('자재 투입 문구와 화면 용어집', () => {
     );
   });
 
+  /* 피처 018 FR-014 · Q24 — 칸 이름은 「자재 투입 스캔」(옛 「투입 스캔」), ko·vi 함께. 값(스캔 안 함)은 그대로. */
+  it('Q24·US4-5·FR-014 끔 공정 안내는 「자재 투입 스캔」 이름을 쓴다(ko·vi)', () => {
+    expect(t.inputScanOff.title).toBe(
+      '이 공정은 자재 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다.',
+    );
+    expect(t.inputScanOff.wipOnlyTitle).toBe(
+      '이 공정은 자재 투입 스캔을 쓰지 않습니다 — 앞 공정 반제품만 투입하세요.',
+    );
+    expect(t.inputScanOff.field).toBe('스캔 안 함');
+    expect(vi.materialInputScan.inputScanOff.title).toContain('quét nạp vật tư');
+    expect(vi.materialInputScan.inputScanOff.wipOnlyTitle).toContain('quét nạp vật tư');
+  });
+
   it('쓰지 않는 말이 없다', () => {
     const banned = [
       '받은 수량',
@@ -74,8 +87,9 @@ describe('자재 투입 문구와 화면 용어집', () => {
      * 공정 반제품 문구(피처 016)는 「남은 수량」을 쓴다 — 불출 기준 「잔량」과 다른 값(실적 − 투입)이고 승인 시안
      * 2판의 말이다. 그 한 말만 반제품 묶음에서 허용한다.
      */
-    const { wip, ...rest } = t;
-    const wipTexts = allTexts(wip);
+    const { wip, wipPick, ...rest } = t;
+    /* 「반제품 목록에서 고르기」(피처 018)도 같은 반제품 남은 수량을 보인다. */
+    const wipTexts = [...allTexts(wip), ...allTexts(wipPick)];
     for (const word of banned) {
       expect(allTexts(rest).filter((text) => text.includes(word))).toEqual([]);
       if (word !== '남은 수량') expect(wipTexts.filter((text) => text.includes(word))).toEqual([]);

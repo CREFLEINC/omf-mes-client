@@ -80,5 +80,7 @@ export const toMaterialConsumption = (
     inputQty,
     uomId: material.uomId,
     occurredAt: toOffsetDateTime(occurredAt),
+    /* 목록에서 고른 반제품만 길을 싣는다(피처 018 FR-009c). 없으면 서버가 스캔(`SCAN`)으로 본다. */
+    ...(material.inputPath === 'LIST' ? { inputPathCode: 'LIST' as const } : {}),
   };
 };

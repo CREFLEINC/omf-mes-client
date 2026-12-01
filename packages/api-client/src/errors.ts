@@ -4,11 +4,15 @@ export type ErrorItem = components['schemas']['ErrorItem'];
 
 /**
  * 반제품 투입이 남은 수량을 넘은 409 `WIP_QTY_EXCEEDED` 의 `meta`(피처 016 · `WipQtyExceededResponse`).
- * 이미 투입한 양 = `producedQty − remainingQty`.
+ * 이미 투입한 양 = `producedQty − remainingQty − chainedQty + adjustedQty`(피처 018 — 옛 자동 연결·조정이 없으면 0).
  */
 export interface WipQtyExceeded {
   remainingQty: number;
   producedQty: number;
+  /** 옛 자동 연결 양(피처 018 FR-001). 없으면 0 으로 본다. */
+  chainedQty?: number;
+  /** 반제품 조정 합 — 부호 그대로, 0 이하(피처 018 FR-001). 없으면 0 으로 본다. */
+  adjustedQty?: number;
 }
 
 /** 입하 받기 거부의 한 줄(005 계약 §3 `InboundLotReceiveRejection.rejectedLots[]`). */
@@ -330,7 +334,12 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
               kind: 'validation',
               status,
               errors,
-              wipQty: { remainingQty: meta.remainingQty, producedQty: meta.producedQty },
+              wipQty: {
+                remainingQty: meta.remainingQty,
+                producedQty: meta.producedQty,
+                ...(typeof meta.chainedQty === 'number' ? { chainedQty: meta.chainedQty } : {}),
+                ...(typeof meta.adjustedQty === 'number' ? { adjustedQty: meta.adjustedQty } : {}),
+              },
             }
           : { kind: 'validation', status, errors };
       }

@@ -28,6 +28,9 @@ export const materialInputScanKeys = {
     ['material-input-scan', 'consumptions', workOrderId] as const,
   /** 이 W/O 로 출고된 자재 LOT(피처 020 계약 §4). 투입 기록이 늘면 함께 다시 읽는다. */
   issuedLots: (workOrderId: number) => ['material-input-scan', 'issued-lots', workOrderId] as const,
+  /** 반제품 후보(피처 018 계약 §2) — 정렬·생산일마다 따로 묻는다. */
+  wipCandidates: (workOrderId: number, sort: WipCandidateSort, producedOn: string | null) =>
+    ['material-input-scan', 'wip-candidates', workOrderId, sort, producedOn] as const,
 };
 
 const fetchReceipts = async (client: Client, workOrderId: number): Promise<ReceiptView[]> => {
@@ -216,6 +219,43 @@ export const useIssuedLots = (workOrderId: number | null, enabled: boolean) => {
         }),
       );
       return data.items;
+    },
+  });
+};
+
+export type WipCandidateListResponse = components['schemas']['WipCandidateListResponse'];
+export type WipCandidate = components['schemas']['WipCandidate'];
+/** 생산일 정렬 방향(계약 §2 — 기본 desc, 방금 만든 앞 공정 LOT 이 위). */
+export type WipCandidateSort = 'desc' | 'asc';
+
+/**
+ * 「반제품 목록에서 고르기」 후보(피처 018 FR-009b · 계약 §2, POP `can_input_material`). 같은 품목 · 바로 앞 공정 · 정상 ·
+ * 남은 수량 > 0 을 서버가 거르고 센다 — 화면은 보이기만 한다. 생산일(`producedOn`)을 비우면 전체. 창이 열렸을 때만
+ * 부르고, 열 때마다 다시 읽는다(다른 단말이 방금 넣었을 수 있다).
+ */
+export const useWipCandidates = (
+  workOrderId: number | null,
+  sort: WipCandidateSort,
+  producedOn: string | null,
+  enabled: boolean,
+) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: materialInputScanKeys.wipCandidates(workOrderId ?? 0, sort, producedOn),
+    enabled: enabled && workOrderId !== null,
+    staleTime: 0,
+    queryFn: async (): Promise<WipCandidateListResponse> => {
+      if (workOrderId === null) throw new Error('작업지시 없이는 반제품 후보를 조회하지 않습니다.');
+
+      return runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}/wip-candidates', {
+          params: {
+            path: { workOrderId },
+            query: { sort, ...(producedOn === null ? {} : { producedOn }) },
+          },
+        }),
+      );
     },
   });
 };

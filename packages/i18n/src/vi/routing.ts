@@ -171,7 +171,7 @@ export const routing: Translated<typeof ko.routing> = {
   /** 공정 라인의 관리 플래그 7종. 표에서는 켜진 것의 이름만 이어 낸다. */
   operationFlags: {
     mesManaged: 'Quản lý MES',
-    materialInputManaged: 'Dùng quét nạp liệu',
+    materialInputManaged: 'Quét nạp vật tư',
     productionResultManaged: 'Quản lý sản lượng',
     inspectionManaged: 'Quản lý kiểm tra',
     outputLotRequired: 'Bắt buộc LOT đầu ra',
@@ -244,7 +244,7 @@ export const routing: Translated<typeof ko.routing> = {
     inactive: 'Ngừng dùng',
     none: 'Không có',
     moreItems: (first: string, rest: number): string => `${first} và ${rest} mục khác`,
-    inputScanOff: 'Không quét nạp',
+    inputScanOff: 'Không quét vật tư',
     inputScanUsed: 'Có dùng',
     inputScanNotUsed: 'Không quét',
     inputScanWorkOrderNote:
@@ -296,7 +296,7 @@ export const routing: Translated<typeof ko.routing> = {
     processCodePlaceholder: 'Hãy nhập mã công đoạn',
     processTypePlaceholder: 'Hãy chọn loại công đoạn',
     inputScanHelp:
-      'Công đoạn mới bật sẵn 「Dùng quét nạp liệu」. Nếu tắt, POP không nhận nạp liệu và khi chốt cuối, LOT sản xuất được nối với vật tư đã xuất kho.',
+      'Công đoạn mới bật sẵn 「Quét nạp vật tư」. Nếu tắt, POP không nhận nạp LOT vật tư và khi chốt cuối, vật tư được nối theo thứ tự xuất kho. Bán thành phẩm của công đoạn trước luôn được nạp.',
     /* 되돌리기 어려운 전이라 무엇이 일어나는지와 그 뒤에 무엇을 할 수 있는지를 먼저 밝힌다. */
     confirmTitle: 'Xác nhận Rev',
     confirmCaption: 'Đối tượng xác nhận',

@@ -24246,6 +24246,182 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/trace/lots/{lotId}/wip-history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lotId: number;
+      };
+      cookie?: never;
+    };
+    /**
+     * 반제품 수량 이력
+     * @description W-03-01 반제품 LOT 상세 「수량 이력」 탭(피처 018 FR-019 · contracts §9). 실적 배분(+)·투입(−, 정정 반영, 길)·옛 자동 연결(−)·조정(부호 그대로)을 한 목록으로, 최신이 위. 남은 수량 셈과 같은 네 원천이다. 반제품 LOT 이 아니면 404. 권한 W-03-01. 근거: omf-all-around#365
+     */
+    get: {
+      parameters: {
+        query?: {
+          page?: number;
+          size?: number;
+        };
+        header?: never;
+        path: {
+          lotId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 이력 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WipHistoryListResponse'];
+          };
+        };
+        /** @description 경로·질의 형식이 틀렸다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-03-01 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 LOT 이거나 반제품 LOT 이 아니다 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/trace/lots/{lotId}/wip-adjustments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lotId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 반제품 조정
+     * @description W-03-01 반제품 LOT 상세의 [조정](피처 018 FR-010~013 · contracts §10). 쓰지 않을·사라진 반제품의 남은 수량을 사유와 함께 줄이고(음수), 잘못 줄였으면 늘린다(양수 — 취소 대신, 누계 조정 ≤ 0). LOT 을 FOR NO KEY UPDATE 로 잡고(투입과 같은 잠금) 남은 수량을 다시 세므로 동시 투입·조정이어도 0 아래로 내려가지 않는다. W/O 를 잠그지 않는다 — 최종 마감 여부·품질 상태와 상관없이 받는다(FR-013). 원장·ERP 없음. 권한 W-03-01-WIP-ADJ. Idempotency-Key 필수. 근거: omf-all-around#365
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': string;
+        };
+        path: {
+          lotId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['WipAdjustmentCreate'];
+        };
+      };
+      responses: {
+        /** @description 등록한 조정 */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WipAdjustment'];
+          };
+        };
+        /** @description 검증 실패 — RANGE(adjustQty) 0 · INVALID(reasonCode) 없는 사유 · INVALID(lotId) 반제품 LOT 아님 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말은 부를 수 없다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-03-01-WIP-ADJ */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 LOT */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description WIP_QTY_EXCEEDED(adjustQty) 「남은 수량을 넘습니다 (남은 n)」 · WIP_ADJUST_OVER(adjustQty) 「늘릴 수 있는 양을 넘습니다 (최대 n)」 — meta.limitQty 가 남은/최대 값 · 멱등 충돌 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/trace/lots/{lotId}/holds': {
     parameters: {
       query?: never;
@@ -36219,7 +36395,7 @@ export interface paths {
     put?: never;
     /**
      * 자재 투입 등록
-     * @description 오투입 판정이 서버에서 일어난다 — 화면만으로 막지 않는다. 한 호출이 투입 한 건이다 — 스캔한 자재가 여럿이면 건마다 부른다. ⭐ 계보(자재 LOT → 생산 LOT)는 이 등록이 만들지 않는다 — 최종 마감 때 만든다(피처 017). ⭐ 자재 LOT 은 그 W/O 귀속 출고(출고 요청 WORK_ORDER → 피킹 → 출고, 전기·취소 안 됨)에 있어야 한다 — 수량은 견주지 않는다(피처 020 FR-021). 추적 시스템 연동 W/O(연동이 세운 계획의 W/O)는 이 출고 검사를 하지 않는다 — 자재는 백플러시로 나간다(피처 020 FR-022c). 화면은 추적 정확도·배분 방법을 보내지 않는다 — 서버가 투입 형태로 정한다. 오프라인 대상 오퍼레이션이다 — Idempotency-Key 는 필수이고 If-Match 는 선택이다. 큐는 낙관적 잠금 토큰을 싣지 않는다(공유계약 C-9). ⛔ 오프라인일 때는 이 오퍼레이션이 호출되지 않는다 — 셸의 outbox 가 들고 있다가 연결되면 그때 보낸다. 그래서 서버 응답은 온라인일 때의 것 하나뿐이다. 미확정 표식은 셸이 붙인다(공유계약 C-7 — 화면 조항). 근거: P-02-03 §5-1·5-3·§5-4 · 공유계약 F-1 ⭐ 공정 반제품(LOT 유형 WIP · 피처 016)은 BOM 대신 세 가지를 본다 — ① LOT 품목 = 투입 W/O 품목(아니면 400 INVALID 「다른 품목의 반제품입니다.」) ② 반제품을 만든 W/O 의 공정 마스터 = 투입 W/O 의 Routing 에서 투입 공정 바로 앞(순번이 작은 것 중 가장 큰) 공정의 공정 마스터 — 다른 Rev·다른 생산계획의 같은 앞 공정 반제품도 받고, 첫 공정 W/O 는 반제품을 받지 않는다(아니면 400 INVALID 「이 W/O 의 앞 공정 반제품이 아닙니다.」) ③ inputQty ≤ 남은 투입 가능 수량(Lot.wipRemainingQty = 실적 배분 합 − 투입 합) — LOT 을 잠그고 다시 세므로 동시 투입도 하나만 통과한다(넘으면 409 WIP_QTY_EXCEEDED). 반제품 투입은 BOM 줄이 없어 bomComponentId 를 저장하지 않는다 — 응답에서 그 키가 빠진다(빈 선택 칸 규칙). 상태(NORMAL)·작업자·멱등·계보는 자재 투입과 같다. 근거: 피처 016 R-3 · omf-all-around#359
+     * @description 오투입 판정이 서버에서 일어난다 — 화면만으로 막지 않는다. 한 호출이 투입 한 건이다 — 스캔한 자재가 여럿이면 건마다 부른다. ⭐ 계보(자재 LOT → 생산 LOT)는 이 등록이 만들지 않는다 — 최종 마감 때 만든다(피처 017). ⭐ 자재 LOT 은 그 W/O 귀속 출고(출고 요청 WORK_ORDER → 피킹 → 출고, 전기·취소 안 됨)에 있어야 한다 — 수량은 견주지 않는다(피처 020 FR-021). 추적 시스템 연동 W/O(연동이 세운 계획의 W/O)는 이 출고 검사를 하지 않는다 — 자재는 백플러시로 나간다(피처 020 FR-022c). 화면은 추적 정확도·배분 방법을 보내지 않는다 — 서버가 투입 형태로 정한다. 오프라인 대상 오퍼레이션이다 — Idempotency-Key 는 필수이고 If-Match 는 선택이다. 큐는 낙관적 잠금 토큰을 싣지 않는다(공유계약 C-9). ⛔ 오프라인일 때는 이 오퍼레이션이 호출되지 않는다 — 셸의 outbox 가 들고 있다가 연결되면 그때 보낸다. 그래서 서버 응답은 온라인일 때의 것 하나뿐이다. 미확정 표식은 셸이 붙인다(공유계약 C-7 — 화면 조항). 근거: P-02-03 §5-1·5-3·§5-4 · 공유계약 F-1 ⭐ 공정 반제품(LOT 유형 WIP · 피처 016)은 BOM 대신 세 가지를 본다 — ① LOT 품목 = 투입 W/O 품목(아니면 400 INVALID 「다른 품목의 반제품입니다.」) ② 반제품을 만든 W/O 의 공정 마스터 = 투입 W/O 의 Routing 에서 투입 공정 바로 앞(순번이 작은 것 중 가장 큰) 공정의 공정 마스터 — 다른 Rev·다른 생산계획의 같은 앞 공정 반제품도 받고, 첫 공정 W/O 는 반제품을 받지 않는다(아니면 400 INVALID 「이 W/O 의 앞 공정 반제품이 아닙니다.」) ③ inputQty ≤ 남은 수량(Lot.wipRemainingQty = 실적 − 투입 − 옛 자동 연결 + 조정 · 피처 018 FR-001) — LOT 을 잠그고 다시 세므로 동시 투입도 하나만 통과한다(넘으면 409 WIP_QTY_EXCEEDED). ⭐ 「자재 투입 스캔」 끔 공정이어도 반제품 대조 대상 W/O 면 반제품은 받는다(피처 018 FR-004). 고른 길(스캔·목록)은 inputPathCode 로 남는다(FR-009c). 반제품 투입은 BOM 줄이 없어 bomComponentId 를 저장하지 않는다 — 응답에서 그 키가 빠진다(빈 선택 칸 규칙). 상태(NORMAL)·작업자·멱등·계보는 자재 투입과 같다. 근거: 피처 016 R-3 · omf-all-around#359
      */
     post: {
       parameters: {
@@ -36253,7 +36429,7 @@ export interface paths {
             'application/json': components['schemas']['MaterialConsumption'];
           };
         };
-        /** @description 검증 실패. 고쳐야 풀린다 ⭐ 최종 마감(피처 017) — 그 W/O 가 최종 마감됐으면 400 { scope: field, field: workOrderId, code: STATE_LOCKED } 「최종 마감된 작업지시라 투입할 수 없습니다」. POP 마감만 된 W/O 는 지금처럼 받는다(FR-012·FR-014). ⭐ 투입 스캔을 쓰지 않는 공정(Routing 공정 줄 materialInputManaged=false) W/O 면 400 { field: workOrderId, code: STATE_LOCKED } 「이 공정은 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다」 — 최종 마감이 W/O 출고로 매칭한다(FR-028). 투입 정정(replacedConsumptionId)도 같다. ⭐ 그 W/O 로 출고되지 않은 자재 LOT 이면 400 { scope: field, field: lotId, code: INVALID } 「투입할 수 없는 자재입니다 — 이 작업지시로 출고된 자재 LOT 이 아닙니다.」 — 오프라인 큐로 온 투입도 같다(피처 020 FR-021 · I-9). 반제품 LOT 은 지금 규칙 그대로다. */
+        /** @description 검증 실패. 고쳐야 풀린다 ⭐ 최종 마감(피처 017) — 그 W/O 가 최종 마감됐으면 400 { scope: field, field: workOrderId, code: STATE_LOCKED } 「최종 마감된 작업지시라 투입할 수 없습니다」. POP 마감만 된 W/O 는 지금처럼 받는다(FR-012·FR-014). ⭐ 「자재 투입 스캔」을 끈 공정(Routing 공정 줄 materialInputManaged=false) W/O 에 자재 LOT 이면 400 { field: workOrderId, code: STATE_LOCKED } 「이 공정은 자재 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다」 — 최종 마감이 W/O 출고로 매칭한다(FR-028 · 018 FR-015). 반제품 LOT 은 반제품 대조 대상 W/O(wipReconcile ∧ 연동 아님)면 아래 반제품 규칙대로 받고(018 FR-004), 018 배포 전·연동 W/O 면 400 { field: workOrderId, code: STATE_LOCKED } 「배포 전 작업지시라 반제품은 최종 마감 때 앞 공정에서 자동으로 잇습니다」(K-2). 투입 정정(replacedConsumptionId)도 같다. ⭐ inputPathCode 가 SCAN·LIST 가 아니면 400 { field: inputPathCode, code: INVALID }(피처 018). ⭐ 그 W/O 로 출고되지 않은 자재 LOT 이면 400 { scope: field, field: lotId, code: INVALID } 「투입할 수 없는 자재입니다 — 이 작업지시로 출고된 자재 LOT 이 아닙니다.」 — 오프라인 큐로 온 투입도 같다(피처 020 FR-021 · I-9). 반제품 LOT 은 지금 규칙 그대로다. */
         400: {
           headers: {
             [name: string]: unknown;
@@ -37972,6 +38148,8 @@ export interface paths {
           withProgress?: boolean;
           /** @description 선발행 생산LOT 슬롯 집계를 함께 받는다. 마감 화면(W-02-05)이 쓴다 — 목록에서는 W/O 마다 세게 되므로 기본은 끈다 */
           withPreIssuedLots?: boolean;
+          /** @description 반제품 대조(wipReconcileResult)를 함께 받는다 — POP 마감 확인 창의 반제품 투입 부족 안내(피처 018 FR-008d). 없으면 셈도 칸도 없다 */
+          withWipReconcile?: boolean;
         };
         header?: never;
         path: {
@@ -38621,6 +38799,171 @@ export interface paths {
     };
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/production/work-orders/{workOrderId}/wip-candidates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 반제품 후보 — 같은 품목·바로 앞 공정 반제품 LOT(남은 수량 있는 것)
+     * @description POP 「반제품 목록에서 고르기」(P-02-03)와 관리웹 「반제품 투입 확인」(W-02-05)이 함께 쓴다. 같은 공장·같은 품목이고, 그 W/O 의 Routing 바로 앞 공정(외주 아님)과 같은 공정 마스터에서 만든 반제품(LOT 유형 WIP) LOT 전체 — W/O·생산계획은 묻지 않는다(예전에 만든 반제품 재고 포함). 품질 상태 정상(NORMAL)이고 해제 안 된 보류가 없으며 남은 수량(Lot.wipRemainingQty) > 0 인 것만. 정렬은 생산일(첫 실적 배분일, 공장 현지) → 같은 날은 생산 LOT 순번 → LOT id 이고 sort 가 방향을 정한다(기본 desc — 방금 만든 앞 공정 LOT 이 위). producedOn 을 주면 그 날만. 최대 200줄(넘으면 truncated). 앞 공정이 없는 W/O(첫 공정·앞 공정 외주)는 sourceOperation null·items []. 누가: 관리웹 계정 W-02-05·P-02-03, POP 단말은 단말 공장의 진행 중 W/O 이고 그 공정 매핑에 「자재 투입」이 켜진 단말. 근거: 피처 018 contracts §2 · R-6 · omf-all-around#365
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description 생산일 정렬 방향(기본 desc) */
+          sort?: 'desc' | 'asc';
+          /** @description 생산일 하나(공장 현지 날짜). 비우면 전체 */
+          producedOn?: string;
+        };
+        header?: never;
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 후보 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WipCandidateListResponse'];
+          };
+        };
+        /** @description 경로·질의 형식이 틀렸다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — POP 단말은 단말 공장의 진행 중 W/O 이고 그 공정 매핑에 「자재 투입」이 켜진 단말만 읽는다(아니면 401, 마감·완료된 W/O 는 그 까닭 문구) */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — 계정은 W-02-05 · P-02-03 중 하나 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 W/O */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/production/work-orders/{workOrderId}/wip-inputs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 관리자 반제품 투입 확인 — 빠진 반제품 투입을 최종 마감 전에 메운다
+     * @description W-02-05 최종 마감 구역의 반제품 대조 줄에서 부족을 메운다(피처 018 FR-008b·c · K-1). POP 투입과 같은 투입 기록(MaterialConsumption)을 만들고 길은 ADMIN_CONFIRM, 작업자는 없고(workerId null) 등록 계정·사유(remarks)가 남는다. 투입 시각(occurredAt)은 등록 시각이고, 최종 마감 매칭은 현장 투입(스캔·목록) 뒤에 등록 순서로 붙인다(FR-006). 판정은 POP 반제품 투입과 같다 — 같은 품목·바로 앞 공정 공정 마스터·정상 품질(016 문구), W/O 를 FOR SHARE(최종 마감과 줄 세우기)·LOT 을 FOR NO KEY UPDATE 로 잡고 남은 수량을 다시 센다(POP 과 동시여도 0 아래 없음). 반제품 대조 대상 W/O 만 받는다. ⛔ 취소 오퍼레이션은 없다 — 화면이 등록 전에 LOT·수량·부족을 다시 확인시킨다. 누가: 관리웹 계정 W-02-05-FINAL. 단말은 부를 수 없다(401). Idempotency-Key 필수. 근거: 피처 018 contracts §3 · omf-all-around#365
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': string;
+        };
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['WipInputConfirmCreate'];
+        };
+      };
+      responses: {
+        /** @description 등록한 투입 기록(inputPathCode ADMIN_CONFIRM · workerId null) */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MaterialConsumption'];
+          };
+        };
+        /** @description 검증 실패 — REQUIRED(reason) 「사유를 입력하세요」 · RANGE(qty) 수량 ≤ 0 · INVALID(lotId) 반제품 LOT 아님 「반제품 LOT 이 아닙니다.」·다른 품목 「다른 품목의 반제품입니다.」·앞 공정 반제품 아님 「이 W/O 의 앞 공정 반제품이 아닙니다.」·정상 아님 「투입할 수 없는 상태의 LOT 입니다.」 · STATE_LOCKED(workOrderId) 최종 마감된 W/O 「최종 마감된 작업지시라 투입할 수 없습니다」·대조 대상이 아닌 W/O 「반제품 대조 대상이 아닌 작업지시입니다」 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말 토큰은 부를 수 없다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-02-05-FINAL */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 남은 수량 초과(WipQtyExceededResponse — WIP_QTY_EXCEEDED 「남은 수량을 넘습니다 (남은 n)」, field inputQty) 또는 멱등 충돌 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WipQtyExceededResponse'];
+          };
+        };
+      };
+    };
     delete?: never;
     options?: never;
     head?: never;
@@ -42537,6 +42880,8 @@ export interface paths {
           inboundLotId?: number;
           /** @description 입하 LOT 번호 정확 일치. 근거: 피처 005 FR-035 · D-29 */
           inboundLotNo?: string;
+          /** @description 반제품 남은 수량 있는 것만(피처 018 FR-017) — true 면 LOT 유형 반제품 ∧ 남은 수량(실적 − 투입 − 옛 자동 연결 + 조정) > 0. lotTypeCode=WIP 와 함께일 때만 받고 아니면 400 INVALID(wipRemainingOnly) 「반제품 유형에서만 쓸 수 있습니다」. 목록·요약에 같이 걸린다. 화면은 반제품 유형일 때 기본 켬이고 끌 때만 false 를 보낸다(없으면 거르지 않는다) */
+          wipRemainingOnly?: boolean;
           /** @description 미해제 보류가 있는 것만 */
           heldOnly?: boolean;
           /** @description 이미 전량 보류인 것을 뺀다 */
@@ -42667,6 +43012,8 @@ export interface paths {
           inboundLotId?: number;
           /** @description 입하 LOT 번호 정확 일치. 근거: 피처 005 FR-035 · D-29 부분 출고 분할 LOT(피처 008)은 입하 LOT 칸이 비어 있어 원래 LOT(조상)의 입하 LOT 으로 내고, 입하 LOT 으로 거르면 원래 LOT 에서 나온 분할 LOT 도 함께 나온다. */
           inboundLotNo?: string;
+          /** @description 반제품 남은 수량 있는 것만(피처 018 FR-017) — true 면 LOT 유형 반제품 ∧ 남은 수량(실적 − 투입 − 옛 자동 연결 + 조정) > 0. lotTypeCode=WIP 와 함께일 때만 받고 아니면 400 INVALID(wipRemainingOnly) 「반제품 유형에서만 쓸 수 있습니다」. 목록·요약에 같이 걸린다. 화면은 반제품 유형일 때 기본 켬이고 끌 때만 false 를 보낸다(없으면 거르지 않는다) */
+          wipRemainingOnly?: boolean;
           /** @description 미해제 보류가 있는 것만 */
           heldOnly?: boolean;
           /** @description 이미 전량 보류인 것을 뺀다 — W-03-03 대상 선택용 */
@@ -50937,7 +51284,7 @@ export interface components {
        */
       mesManaged: boolean;
       /**
-       * @description 투입 스캔 사용(피처 017 FR-025) — 켜짐(기본): POP 투입 스캔이 최종 마감 매칭 재료다. 꺼짐: POP 투입을 받지 않고(400) 최종 마감이 W/O 출고(또는 앞 공정 반제품)로 매칭한다. 추적 시스템 연동이 만드는 자동 Routing 은 꺼짐이다. 화면 이름 「투입 스캔 사용」
+       * @description 자재 투입 스캔(피처 017 FR-025 · 018 FR-014 — 옛 이름 「투입 스캔 사용」, 값·기본값 그대로) — 끄면 POP 자재 LOT 투입을 받지 않고(400) 최종 마감이 W/O 출고 순서로 자재를 매칭한다. 반제품 투입은 늘 받는다(018 배포 뒤 배포된 W/O — 배포 전 W/O 는 지금처럼 반제품도 막고 옛 자동 연결). 켜짐(기본): 자재는 그 W/O 로 출고된 LOT 만 받고 최종 마감 전 모두 투입 확인돼야 한다(피처 020). 추적 시스템 연동이 만드는 자동 Routing 은 꺼짐이다. 화면 이름 「자재 투입 스캔」
        * @default true
        * @example true
        */
@@ -51026,7 +51373,7 @@ export interface components {
        */
       mesManaged: boolean;
       /**
-       * @description 투입 스캔 사용(피처 017 FR-025) — 켜짐(기본): POP 투입 스캔이 최종 마감 매칭 재료다. 꺼짐: POP 투입을 받지 않고(400) 최종 마감이 W/O 출고(또는 앞 공정 반제품)로 매칭한다. 추적 시스템 연동이 만드는 자동 Routing 은 꺼짐이다. 화면 이름 「투입 스캔 사용」
+       * @description 자재 투입 스캔(피처 017 FR-025 · 018 FR-014 — 옛 이름 「투입 스캔 사용」, 값·기본값 그대로) — 끄면 POP 자재 LOT 투입을 받지 않고(400) 최종 마감이 W/O 출고 순서로 자재를 매칭한다. 반제품 투입은 늘 받는다(018 배포 뒤 배포된 W/O — 배포 전 W/O 는 지금처럼 반제품도 막고 옛 자동 연결). 켜짐(기본): 자재는 그 W/O 로 출고된 LOT 만 받고 최종 마감 전 모두 투입 확인돼야 한다(피처 020). 추적 시스템 연동이 만드는 자동 Routing 은 꺼짐이다. 화면 이름 「자재 투입 스캔」
        * @default true
        * @example true
        */
@@ -55731,6 +56078,91 @@ export interface components {
       /** @description 서버가 만든 임시 비밀번호. 이 응답에서 한 번만 보이고 서버는 해시만 저장한다(:reset-password와 같은 규약). 같은 Idempotency-Key로 재전송하면 저장된 앞 응답을 그대로 돌려주므로 값이 바뀌지 않는다. 이 값으로 로그인하면 Session.mustChangePassword가 true다. */
       readonly temporaryPassword?: string;
     };
+    /** @description 반제품 수량 이력 한 줄(피처 018 FR-019) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    WipHistoryRow: {
+      /**
+       * Format: date-time
+       * @description 실적·투입 시각, 옛 자동 연결은 최종 마감 시각, 조정은 등록 시각
+       */
+      at: string;
+      /**
+       * @description RESULT 실적 배분 · INPUT 투입(정정 반영) · CHAIN 옛 자동 연결 · ADJUST 조정
+       * @enum {string}
+       */
+      kind: 'RESULT' | 'INPUT' | 'CHAIN' | 'ADJUST';
+      /**
+       * @description 남은 수량에 준 영향 — 늘면 +, 줄면 −(LOT 단위)
+       * @example -60
+       */
+      qty: number;
+      /**
+       * @description INPUT 의 길 — 018 전 투입은 null
+       * @enum {string|null}
+       */
+      inputPathCode: 'SCAN' | 'LIST' | 'ADMIN_CONFIRM' | null;
+      /**
+       * Format: int64
+       * @description 실적·투입·옛 자동 연결의 W/O. 조정은 null
+       */
+      workOrderId: number | null;
+      workOrderNo: string | null;
+      /** @description 작업자(실적·POP 투입) 또는 계정(관리자 확인·조정·관리웹 최종 마감) 이름 */
+      actorName: string | null;
+      /** @description ADJUST 의 사유(공통코드 WIP_ADJUST_REASON) */
+      reasonCode: string | null;
+      /** @description ADJUST 의 메모, 관리자 확인 INPUT 의 사유 */
+      memo: string | null;
+    };
+    /** @description 반제품 수량 이력(피처 018 contracts §9) — 최신이 위 ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    WipHistoryListResponse: {
+      items: components['schemas']['WipHistoryRow'][];
+      page: components['schemas']['PageMeta'];
+    };
+    /** @description 반제품 조정 본문(피처 018 FR-010) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    WipAdjustmentCreate: {
+      /**
+       * @description LOT 단위 — 줄이기 음수(남은 수량까지), 늘리기 양수(누계 조정이 0 을 넘지 않을 때까지). 0 은 400 RANGE
+       * @example -15
+       */
+      adjustQty: number;
+      /**
+       * @description 공통코드 WIP_ADJUST_REASON(SCRAP 폐기 · COUNT_DIFF 실사 차이 · OTHER 기타, 고객이 늘릴 수 있다)
+       * @example SCRAP
+       */
+      reasonCode: string;
+      /** @example 라인 정리 중 파손 */
+      memo?: string;
+    };
+    /** @description 등록한 반제품 조정(피처 018 FR-010) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    WipAdjustment: {
+      /** Format: int64 */
+      wipLotAdjustmentId: number;
+      /** Format: int64 */
+      lotId: number;
+      /** @example -15 */
+      adjustQty: number;
+      /**
+       * Format: int64
+       * @description LOT 단위
+       */
+      uomId: number;
+      /** @example SCRAP */
+      reasonCode: string;
+      /** @description 없으면 키가 없다 */
+      memo?: string;
+      /**
+       * Format: int64
+       * @description 등록 계정
+       */
+      adjustedBy: number;
+      /** Format: date-time */
+      adjustedAt: string;
+      /**
+       * @description 조정 뒤 남은 수량
+       * @example 25
+       */
+      remainingQty: number;
+    };
     /** @description 승인 요청. 사유는 비울 수 없다 — 데이터가 NOT NULL 로 강제하고, 결재함 목록에서 이 문장이 요약을 겸한다(approval_request 에 업무 값이 reason 하나뿐이다). 승인 진행 상태를 읽고 결재하는 경로는 app-공통 파일이 갖는다. 근거: W-01-11 §5-6 · W-01-06 §5-7 · W-01-13 §5-5 · 공유계약 J-4 · A-12 보강 */
     ApprovalRequestCreate: {
       /**
@@ -58610,6 +59042,11 @@ export interface components {
          */
         workOrderId: number;
         /**
+         * @description 반제품을 만든 W/O 번호(피처 018 이야기 1-4)
+         * @example WO2612010001
+         */
+        workOrderNo?: string;
+        /**
          * @description 그 W/O 의 Routing 공정 순번
          * @example 10
          */
@@ -58626,15 +59063,47 @@ export interface components {
         processName: string;
       } | null;
       /**
-       * @description ⭐ 반제품(WIP)만 — 이 LOT 에 배분된 실적 양품 합. 반제품이 아니면 null. POP 투입 줄 근거 「실적 · 투입 · 남은」의 실적이다(투입 = wipProducedQty − wipRemainingQty). 근거: 피처 016
+       * @description ⭐ 반제품(WIP)만 — 이 LOT 에 배분된 실적 양품 합. 반제품이 아니면 null. POP 투입 줄 근거 「실적 · 투입 · 남은」의 실적이다. 근거: 피처 016
        * @example 100
        */
       wipProducedQty?: number | null;
       /**
-       * @description ⭐ 반제품(WIP)만 — 다음 공정에 더 넣을 수 있는 양 = 실적 배분 합 − 투입 합(정정된 원 투입 제외), 0 아래로 내려가지 않는다. 반제품이 아니면 null. 이 값을 넘는 투입은 409 WIP_QTY_EXCEEDED 다. 근거: 피처 016 FR-011
+       * @description ⭐ 반제품(WIP)만 — 남은 수량 = 실적 배분 합 − 투입 합(정정된 원 투입 제외, 길 상관없음) − 옛 자동 연결(FINAL_CLOSE_WIP_CHAIN 계보 양) + 조정 합(부호 그대로), 0 아래로 내려가지 않는다. 반제품이 아니면 null. 이 값을 넘는 투입·줄이는 조정은 409 WIP_QTY_EXCEEDED 다. 근거: 피처 016 FR-011 · 018 FR-001
        * @example 40
        */
       wipRemainingQty?: number | null;
+      /**
+       * @description ⭐ 반제품 단건 조회만 — 투입 합(정정 반영, 길 상관없음). 근거: 피처 018 FR-019
+       * @example 60
+       */
+      wipInputQty?: number;
+      /** @description ⭐ 반제품 단건 조회만 — 투입 길별 합. 근거: 피처 018 FR-019 */
+      wipInputByPath?: {
+        /** @description POP 스캔 */
+        SCAN: number;
+        /** @description POP 「반제품 목록에서 고르기」 */
+        LIST: number;
+        /** @description 관리자 반제품 투입 확인(W-02-05) */
+        ADMIN_CONFIRM: number;
+        /** @description 길 없는 018 전 투입·백플러시 */
+        LEGACY: number;
+      };
+      /**
+       * @description ⭐ 반제품 단건 조회만 — 옛 자동 연결(018 배포 전·연동 W/O 최종 마감의 FINAL_CLOSE_WIP_CHAIN 계보 양) 합. 근거: 피처 018 FR-007
+       * @example 0
+       */
+      wipChainedQty?: number;
+      /**
+       * @description ⭐ 반제품 단건 조회만 — 반제품 조정 합(부호 그대로, 0 이하). wipRemainingQty = wipProducedQty − wipInputQty − wipChainedQty + wipAdjustedQty(0 아래 없음). 근거: 피처 018 FR-001
+       * @example -15
+       */
+      wipAdjustedQty?: number;
+      /**
+       * Format: date
+       * @description ⭐ 반제품 단건 조회만 — 생산일(첫 실적 배분일, 공장 현지). 실적이 없으면 null. 근거: 피처 018 R-6
+       * @example 2026-12-01
+       */
+      producedOn?: string | null;
       /**
        * Format: int64
        * @description 속한 입하 LOT(피처 005) — 입하 전·자재가 아닌 LOT 은 null 단건 조회에서 분할 LOT 은 조상의 입하 LOT 을 낸다(피처 008).
@@ -62595,7 +63064,7 @@ export interface components {
        */
       processName?: string | null;
       /**
-       * @description ⭐ 반제품(WIP)의 남은 투입 가능 수량 — 계보 항목만 싣는다(반제품이 아니면 null, 목록 줄은 키 없음). 근거: 피처 016
+       * @description ⭐ 반제품(WIP)의 남은 수량(Lot.wipRemainingQty 와 같은 셈 — 실적 − 투입 − 옛 자동 연결 + 조정) — 계보 항목만 싣는다(반제품이 아니면 null, 목록 줄은 키 없음). 그 반제품을 만든 W/O 가 최종 마감 전이면 null. 근거: 피처 016 · 018 FR-001
        * @example 40
        */
       wipRemainingQty?: number | null;
@@ -65690,9 +66159,16 @@ export interface components {
       lateEntryReasonCode?: string;
       /**
        * Format: int64
+       * @description 투입한 작업자(X-Worker-No). 관리자 반제품 투입 확인(inputPathCode=ADMIN_CONFIRM)은 작업자가 없어 null 이다 — 등록 계정·사유(remarks)가 남는다. 근거: 피처 018 FR-008c · K-1
        * @example 1001
        */
-      workerId: number;
+      workerId: number | null;
+      /**
+       * @description 투입 길(피처 018) — SCAN POP 스캔 · LIST POP 「반제품 목록에서 고르기」 · ADMIN_CONFIRM 관리웹 반제품 투입 확인(W-02-05). 셋 모두 같은 투입 기록이라 남은 수량·최종 마감 매칭·추적이 같게 읽는다. 018 전 기록·시스템 백플러시는 키가 없다. 근거: 피처 018 FR-009c · FR-008c
+       * @example SCAN
+       * @enum {string}
+       */
+      inputPathCode?: 'SCAN' | 'LIST' | 'ADMIN_CONFIRM';
       /**
        * Format: int64
        * @example 1001
@@ -65790,6 +66266,12 @@ export interface components {
       lateEntryReasonCode?: string;
       /** @example 값 */
       remarks?: string;
+      /**
+       * @description 투입 길(피처 018 FR-009c) — SCAN 라벨 스캔(없으면 SCAN) · LIST 「반제품 목록에서 고르기」로 고른 LOT. 오프라인 큐로 보낼 때도 같이 싣는다. ADMIN_CONFIRM 은 관리웹 반제품 투입 확인(POST /production/work-orders/{workOrderId}/wip-inputs)만 쓴다 — 여기 보내면 400 INVALID(field inputPathCode)
+       * @example SCAN
+       * @enum {string}
+       */
+      inputPathCode?: 'SCAN' | 'LIST';
     };
     /** @description 반납 기록. 옛 「반출 요청」 행은 workOrderId·sourceLocationId 가 있고, 반납 입고(피처 019) 행은 둘이 없고 귀속은 줄에 있다. */
     MaterialReturn: {
@@ -69205,17 +69687,26 @@ export interface components {
       /** @example 값 */
       closedByUserName?: string;
       /**
-       * @description W/O 목록만 — 최종 마감 대기(POP 마감 ∧ 최종 마감 안 됨) 대조 대상 W/O 가 최종 마감에 막힌 까닭 하나. 불일치(환산 불가 포함)가 먼저, 아니면 투입 확인 안 된 LOT. 막힘이 없거나 대상이 아니면 키가 없다(피처 020 FR-018)
+       * @description W/O 목록만 — 최종 마감 대기(POP 마감 ∧ 최종 마감 안 됨) 대조 대상 W/O 가 최종 마감에 막힌 까닭 하나. 자재 불일치(환산 불가 포함) → 투입 확인 안 된 LOT → 반제품 투입 부족(피처 018) 순서로 첫 하나. 막힘이 없거나 대상이 아니면 키가 없다(피처 020 FR-018 · 018 FR-005). consumptionMismatch=true 필터도 반제품 투입 부족 W/O 를 낸다
        * @enum {string}
        */
-      consumptionBlockCode?: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED';
+      consumptionBlockCode?: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE';
       /**
        * @description 최종 마감 소모 대조 대상(읽기 전용) — 피처 020 배포 뒤 배포(릴리스)된 W/O 는 true, 그 전 W/O 는 false(대조 없이 최종 마감). 추적 시스템 연동 W/O 는 true 여도 대조하지 않는다. 근거: 피처 020 FR-017a
        * @example true
        */
       consumptionReconcile?: boolean;
       /**
-       * @description 그 W/O 공정 줄(Routing)의 「투입 스캔 사용」. false 면 POP 투입을 받지 않고(400) 최종 마감이 W/O 출고(또는 앞 공정 반제품)로 매칭한다 — POP 투입 화면이 미리 안내한다. W/O 는 배포 때 가리킨 공정 줄을 따르고 확정 Rev 줄은 고칠 수 없어 배포 뒤 바뀌지 않는다(FR-027). 근거: 피처 017 FR-025~028
+       * @description 최종 마감 반제품 대조 표시(읽기 전용) — 피처 018 배포 뒤 배포(릴리스)된 W/O 는 true, 그 전 W/O 는 false. 대조 대상은 이 값 ∧ 연동 아님 ∧ Routing 에 외주가 아닌 바로 앞 공정이 있음이다 — 대상이면 반제품은 투입 기록으로만 매칭하고(옛 자동 연결 없음) 반제품 투입 합 < 실적 합이면 최종 마감이 막힌다. 근거: 피처 018 R-3 · K-3
+       * @example true
+       */
+      wipReconcile?: boolean;
+      /** @description Routing 바로 앞 공정(순번이 작은 것 중 가장 큰 공정) — 없거나(첫 공정) 외주면 null. 목록·단건 조회가 싣는다. POP 「반제품 목록에서 고르기」 단추는 이 값이 있을 때만 보인다(FR-009a). 근거: 피처 018 K-3 */
+      wipSourceOperation?: components['schemas']['WipSourceOperation'] | null;
+      /** @description 단건 조회에 withWipReconcile=true 일 때만 키가 있다 — 최종 마감 미리보기 wipReconcile 과 같은 셈(앞 공정이 없으면 null). POP 마감 확인 창(P-02-04)이 target ∧ shortageQty > 0 이면 「반제품 투입이 실적보다 n 적습니다. 최종 마감 전에 투입하세요」를 보인다(막지 않음). 근거: 피처 018 FR-008d · R-11 */
+      wipReconcileResult?: components['schemas']['WipReconcile'] | null;
+      /**
+       * @description 그 W/O 공정 줄(Routing)의 「자재 투입 스캔」(피처 018 FR-014 — 옛 이름 「투입 스캔 사용」, 값 그대로). false 면 POP 자재 LOT 투입을 받지 않고(400) 최종 마감이 W/O 출고 순서로 자재를 매칭한다 — POP 투입 화면이 미리 안내한다. 반제품 투입은 반제품 대조 대상 W/O(wipReconcile)면 늘 받는다. 018 배포 전 W/O 는 false 면 반제품도 받지 않고 앞 공정 반제품을 옛 자동 연결로 잇는다(K-2). W/O 는 배포 때 가리킨 공정 줄을 따르고 확정 Rev 줄은 고칠 수 없어 배포 뒤 바뀌지 않는다(FR-027). 근거: 피처 017 FR-025~028 · 018 FR-004·014·015
        * @example true
        */
       materialInputManaged?: boolean;
@@ -69924,7 +70415,7 @@ export interface components {
        */
       statusCode: string;
     };
-    /** @description 반제품(LOT 유형 WIP) 투입이 남은 투입 가능 수량을 넘었다(409). 화면은 「남은 수량(n)보다 많이 넣었습니다. 실적 p 중 c 은 이미 투입했습니다.」로 알린다. 근거: 피처 016 FR-011 · omf-all-around#359 */
+    /** @description 반제품(LOT 유형 WIP) 투입이 남은 수량(실적 − 투입 − 옛 자동 연결 + 조정, 0 아래 없음)을 넘었다(409). 화면은 「남은 수량(n)보다 많이 넣었습니다. 실적 p 중 c 은 이미 투입했습니다.」로 알린다. 근거: 피처 016 FR-011 · 018 FR-001·002 · omf-all-around#359 · #365 */
     WipQtyExceededResponse: {
       /** @description code=WIP_QTY_EXCEEDED · field=inputQty · 「남은 수량을 넘습니다 (남은 {n})」 */
       errors: components['schemas']['ErrorItem'][];
@@ -69935,15 +70426,25 @@ export interface components {
          */
         remainingQty: number;
         /**
-         * @description 그 반제품 LOT 의 실적 배분 합 — 이미 투입한 양 = producedQty − remainingQty
+         * @description 그 반제품 LOT 의 실적 배분 합
          * @example 100
          */
         producedQty: number;
+        /**
+         * @description 옛 자동 연결 양 — 018 배포 전·연동 W/O 의 최종 마감이 이 LOT 을 이은 계보 양(FINAL_CLOSE_WIP_CHAIN). 없으면 0. 근거: 피처 018 FR-007
+         * @example 0
+         */
+        chainedQty?: number;
+        /**
+         * @description 반제품 조정 합(부호 그대로 — 줄이기 음수, 0 이하). 없으면 0. 이미 투입한 양 = producedQty − remainingQty − chainedQty + adjustedQty. 근거: 피처 018 FR-001
+         * @example 0
+         */
+        adjustedQty?: number;
       };
     };
     ProductionConflictResponse: {
       /**
-       * @description HANDOVER_RETIRED 는 공정 인계 등록을 닫았다는 뜻이다(반제품 투입으로 바뀜 · 피처 016). OPEN_SESSION_EXISTS 는 열린 구간이 이미 있다는 뜻이다. PROPOSAL_CHANGED 는 계획 제안을 검토한 뒤 기준(ERP W/O·계획·BOM·Routing·자원)이 바뀌어 확정하지 않았다는 뜻이다 — proposalChanges·currentProposal 을 함께 내린다. BATCH_DEPENDENCY_FAILED 는 선행 요청이 아직 없다는 뜻이며 큐가 묶음을 멈춰야 한다. 근거: 공유계약 C-2 · C-10 ALREADY_FINALIZED 는 이미 최종 마감된 W/O 이고, APPROVAL_IN_PROGRESS 는 승인 대기 실적 정정이 있어 최종 마감하지 않았다는 뜻이다(meta.pendingCount · 피처 017). QTY_EXCEEDED 는 소모 조정이 LOT 의 그 W/O 출고를 넘는다(meta.availableQty) · ALREADY_CONFIRMED 는 이미 스캔·투입 확인·채움된 LOT · ALREADY_CANCELLED 는 이미 취소된 소모 조정이다 · NOT_SHORT 는 채움 품목이 모자라지 않다 · STOCK_UNCONFIRMED 는 채움 LOT 가용이 모자라다(meta.availableQty) · FINAL_CLOSE_BLOCKED 는 소모 대조가 최종 마감을 막았다(meta.reasons · 피처 020).
+       * @description HANDOVER_RETIRED 는 공정 인계 등록을 닫았다는 뜻이다(반제품 투입으로 바뀜 · 피처 016). OPEN_SESSION_EXISTS 는 열린 구간이 이미 있다는 뜻이다. PROPOSAL_CHANGED 는 계획 제안을 검토한 뒤 기준(ERP W/O·계획·BOM·Routing·자원)이 바뀌어 확정하지 않았다는 뜻이다 — proposalChanges·currentProposal 을 함께 내린다. BATCH_DEPENDENCY_FAILED 는 선행 요청이 아직 없다는 뜻이며 큐가 묶음을 멈춰야 한다. 근거: 공유계약 C-2 · C-10 ALREADY_FINALIZED 는 이미 최종 마감된 W/O 이고, APPROVAL_IN_PROGRESS 는 승인 대기 실적 정정이 있어 최종 마감하지 않았다는 뜻이다(meta.pendingCount · 피처 017). QTY_EXCEEDED 는 소모 조정이 LOT 의 그 W/O 출고를 넘는다(meta.availableQty) · ALREADY_CONFIRMED 는 이미 스캔·투입 확인·채움된 LOT · ALREADY_CANCELLED 는 이미 취소된 소모 조정이다 · NOT_SHORT 는 채움 품목이 모자라지 않다 · STOCK_UNCONFIRMED 는 채움 LOT 가용이 모자라다(meta.availableQty) · FINAL_CLOSE_BLOCKED 는 소모 대조(피처 020) 또는 반제품 대조(피처 018 — 반제품 투입 합 < 실적 합)가 최종 마감을 막았다(meta.reasons).
        * @example VERSION_CONFLICT
        * @enum {string}
        */
@@ -69983,10 +70484,18 @@ export interface components {
         pendingCount?: number;
         /** @example 5 */
         availableQty?: number;
-        /** @description FINAL_CLOSE_BLOCKED 일 때 막힘 사유 — 둘이면 둘 다(피처 020 contracts §2) */
+        /** @description FINAL_CLOSE_BLOCKED 일 때 막힘 사유 — 여럿이면 모두(피처 020 contracts §2 · 018 §5 — WIP_INPUT_SHORTAGE 반제품 투입 부족은 producedQty·wipInputQty·shortageQty) */
         reasons?: {
           /** @enum {string} */
-          code: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED';
+          code: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE';
+          /** @description WIP_INPUT_SHORTAGE — W/O 실적 합(양품 + 불량·보류·폐기·재작업, W/O 단위) */
+          producedQty?: number;
+          /** @description WIP_INPUT_SHORTAGE — 그 W/O 의 반제품 투입 합(길 상관없음) */
+          wipInputQty?: number;
+          /** @description WIP_INPUT_SHORTAGE — 부족 = 실적 합 − 반제품 투입 합 */
+          shortageQty?: number;
+          /** @description WIP_INPUT_SHORTAGE — 반제품 투입 단위를 W/O 단위로 바꿀 수 없는 줄이 있다(그 양은 세지 않았다) */
+          uomUnconvertible?: boolean;
           /** @description CONSUMPTION_MISMATCH — 맞지 않는 품목 */
           items?: {
             /** Format: int64 */
@@ -70053,14 +70562,16 @@ export interface components {
        * @example 2026-11-30
        */
       autoFinalizeOn: string | null;
-      /** @description 그 W/O 공정 줄의 투입 스캔 사용 */
+      /** @description 그 W/O 공정 줄의 「자재 투입 스캔」(피처 018 FR-014 — 옛 이름 「투입 스캔 사용」) */
       materialInputScan: boolean;
+      /** @description 반제품 대조 줄(피처 018 FR-008a) — 앞 공정이 없으면 null. 대상(target)이면 반제품은 materials[] 에 없고 이 줄로만 보인다(매칭은 투입 기록 순서, 관리자 확인은 뒤 — FR-006) */
+      wipReconcile?: components['schemas']['WipReconcile'] | null;
       /** @description 소모 대조 대상 — consumption_reconcile(020 배포 뒤 배포된 W/O) ∧ 연동 W/O 아님. false 면 대조·투입 확인 없이 최종 마감된다(FR-017·017a) */
       reconcileTarget: boolean;
       /** @description 추적 시스템 연동 W/O — 대조하지 않고, 자재 매칭은 백플러시 투입이다(FR-017) */
       trackingSystem: boolean;
-      /** @description 지금 최종 마감을 막는 사유 — 대조 대상일 때만. CONSUMPTION_MISMATCH(불일치·환산 불가 품목) · INPUT_UNCONFIRMED(투입 확인 안 된 LOT). 서버는 :finalize 순간 다시 센다 */
-      blockers: ('CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED')[];
+      /** @description 지금 최종 마감을 막는 사유 — 대조 대상일 때만. CONSUMPTION_MISMATCH(불일치·환산 불가 품목) · INPUT_UNCONFIRMED(투입 확인 안 된 LOT) · WIP_INPUT_SHORTAGE(반제품 투입 합 < 실적 합 — 반제품 대조 대상 W/O · 피처 018). 서버는 :finalize 순간 다시 센다 */
+      blockers: ('CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE')[];
       /** @description 생산 LOT(생산 순서) — 생산 수량 = 배분 양품 + 불량 몫 */
       productionLots: {
         /** Format: int64 */
@@ -70132,6 +70643,136 @@ export interface components {
        * @enum {string}
        */
       judgement: 'MATCH' | 'SURPLUS' | 'SHORTAGE' | 'UOM_UNCONVERTIBLE' | 'NOT_RECONCILED';
+    };
+    /** @description W/O 공정의 바로 앞 공정(피처 018 FR-009a · K-3) — 반제품 후보·반제품 대조가 같은 판정을 쓴다 ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    WipSourceOperation: {
+      /**
+       * @description 앞 공정의 Routing 순번
+       * @example 10
+       */
+      operationSeq: number;
+      /**
+       * @description 앞 공정의 공정 마스터 코드
+       * @example P10
+       */
+      processCode: string;
+      /**
+       * @description 앞 공정의 공정 마스터 이름
+       * @example 가공
+       */
+      processName: string;
+    };
+    /** @description 반제품 후보 한 줄(피처 018 FR-009b) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    WipCandidate: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+      /** @example M2612010001 */
+      lotNo: string;
+      /**
+       * Format: date
+       * @description 생산일 — 그 LOT 에 처음 실적이 배분된 날(공장 현지 날짜)
+       * @example 2026-12-01
+       */
+      producedOn: string;
+      /**
+       * Format: int64
+       * @description 그 반제품을 만든 W/O
+       * @example 1001
+       */
+      workOrderId: number;
+      /** @example WO2612010001 */
+      workOrderNo: string;
+      /**
+       * @description 만든 W/O 의 생산계획 번호. 계획 없는 W/O 는 키가 없다
+       * @example PP2612010001
+       */
+      productionPlanNo?: string;
+      /**
+       * @description 남은 수량(Lot.wipRemainingQty 와 같은 셈) — 투입 줄 처음 값
+       * @example 40
+       */
+      remainingQty: number;
+      /**
+       * Format: int64
+       * @example 1
+       */
+      uomId: number;
+      /** @example EA */
+      uomCode: string;
+    };
+    /** @description 반제품 후보 목록(피처 018 FR-009b) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    WipCandidateListResponse: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      workOrderId: number;
+      /** @description 바로 앞 공정 — 없거나 외주면 null 이고 items 는 빈 배열 */
+      sourceOperation: components['schemas']['WipSourceOperation'] | null;
+      items: components['schemas']['WipCandidate'][];
+      /** @description 최대 200줄을 넘어 잘렸다 */
+      truncated: boolean;
+    };
+    /** @description 반제품 대조 줄(피처 018 FR-005·008a·008d) — 최종 마감 미리보기와 W/O 단건(withWipReconcile)이 같은 셈을 싣는다. 앞 공정이 없으면(첫 공정·앞 공정 외주) 줄 자체가 null ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    WipReconcile: {
+      /** @description 반제품 대조 대상(wipReconcile ∧ 연동 아님 ∧ 외주 아닌 바로 앞 공정 있음 · K-3). false 면 숫자만 보이고 막지 않는다 */
+      target: boolean;
+      sourceOperation: components['schemas']['WipSourceOperation'];
+      /**
+       * Format: int64
+       * @description 앞 공정 반제품 품목 — W/O 품목과 같다
+       */
+      itemId: number;
+      /** @example ABC */
+      itemCode: string;
+      /** @example 품목 ABC */
+      itemName: string;
+      /**
+       * Format: int64
+       * @description W/O 단위 — 아래 수량의 단위
+       */
+      uomId: number;
+      /** @example EA */
+      uomCode: string;
+      /**
+       * @description W/O 실적 합(양품 + 불량·보류·폐기·재작업, 정정 반영 — 020 대조와 같은 값)
+       * @example 75
+       */
+      producedQty: number;
+      /**
+       * @description 그 W/O 의 반제품 투입 합(스캔·목록·관리자 확인, 정정 반영)
+       * @example 60
+       */
+      wipInputQty: number;
+      /**
+       * @description 부족 = max(0, 실적 합 − 반제품 투입 합). 대상이고 0 보다 크면 최종 마감이 막힌다(WIP_INPUT_SHORTAGE). 넘침은 막지 않는다
+       * @example 15
+       */
+      shortageQty: number;
+      /** @description 반제품 투입 단위를 W/O 단위로 바꿀 수 없는 줄이 있다(그 양은 세지 않았고 대상이면 막힌다). 없으면 키가 없다 */
+      uomUnconvertible?: boolean;
+    };
+    /** @description 관리자 반제품 투입 확인 본문(피처 018 FR-008b) ⚠ 피처 018 손 반영 — 서버 병합 뒤 gen:api 로 교체 */
+    WipInputConfirmCreate: {
+      /**
+       * Format: int64
+       * @description 반제품 후보(GET …/wip-candidates)에서 고른 LOT
+       * @example 1001
+       */
+      lotId: number;
+      /**
+       * @description 투입 수량(LOT 단위) — 0 보다 크고 그 LOT 남은 수량 이하
+       * @example 15
+       */
+      qty: number;
+      /**
+       * @description 사유(필수) — 투입 기록 remarks 에 남는다
+       * @example 라벨 분실 — 현장 확인
+       */
+      reason: string;
     };
     /** @description W/O · 자재 LOT 하나(피처 020 contracts §4). 수량은 LOT 재고 단위다. */
     IssuedLotRow: {
@@ -71919,6 +72560,11 @@ export interface components {
        * @description 자재 관리 LOT 의 입하 LOT — 입하 LOT 이 없는 LOT(생산·재생 등)은 null, 이전 데이터는 IL-MIG-… 입하 LOT. 근거: 피처 005 FR-035
        */
       inboundLotId: number | null;
+      /**
+       * @description 반제품(lotTypeCode=WIP) LOT 줄만 — 남은 수량(실적 배분 합 − 투입 합(정정 반영, 길 상관없음) − 옛 자동 연결 + 조정, 0 아래 없음 · LOT 상세 wipRemainingQty 와 같은 셈). 반제품이 아니면 키가 없다. W-03-01 수량 칸이 반제품 줄에 이 값을 보인다(품질 상태·보류와 상관없이 센다). 반제품 줄의 uomId 는 잔액이 없어도 LOT 단위로 채운다. 근거: 피처 018 FR-016 · R-8
+       * @example 40
+       */
+      wipRemainingQty?: number;
       /** @description 입하 LOT 번호 — 없으면 null */
       inboundLotNo: string | null;
     };

@@ -1,3 +1,4 @@
+import { messages, vi as vi18n } from '@omf-mes/i18n';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -59,6 +60,21 @@ describe('OperationsPane', () => {
     expect(within(rows[1] as HTMLElement).getByText('2')).toBeInTheDocument();
     expect(screen.queryByText('10')).not.toBeInTheDocument();
     expect(screen.queryByText('20')).not.toBeInTheDocument();
+  });
+
+  /* 피처 018 FR-014 · Q24 — 칸 이름 「자재 투입 스캔」, 끈 공정의 칩 「자재 스캔 안 씀」(ko·vi). 값은 그대로. */
+  it('Q24·US4-5·FR-014 「자재 투입 스캔」을 끈 공정은 「자재 스캔 안 씀」 칩, 이름은 ko·vi 함께 바뀐다', () => {
+    const [first, ...rest] = DRAFTS;
+    if (first === undefined) throw new Error('픽스처 공정이 없다');
+    renderPane({ drafts: [{ ...first, materialInputManaged: false }, ...rest] });
+
+    expect(within(bodyRows()[0] as HTMLElement).getByText('자재 스캔 안 씀')).toBeInTheDocument();
+    expect(messages.routing.operationFlags.materialInputManaged).toBe('자재 투입 스캔');
+    expect(vi18n.routing.operationFlags.materialInputManaged).toBe('Quét nạp vật tư');
+    expect(vi18n.routing.values.inputScanOff).toBe('Không quét vật tư');
+    /* 값(사용 / 스캔 안 함)은 그대로다. */
+    expect(messages.routing.values.inputScanUsed).toBe('사용');
+    expect(messages.routing.values.inputScanNotUsed).toBe('스캔 안 함');
   });
 
   it('공정과 공정명을 다른 열로 낸다', () => {

@@ -37,6 +37,10 @@ export interface ScanFieldProps {
   onLockedPress?: () => void;
   /** 잠긴 까닭이 칸 자체에 있을 때 칸에 보일 글(피처 017 「스캔 안 함」). 주면 [직접 입력]도 막는다. */
   lockedText?: string;
+  /** 칸 제목 줄 오른쪽 끝 단추(피처 018 「반제품 목록에서 고르기」). */
+  headAction?: ReactNode;
+  /** 칸 이름. 주지 않으면 「자재 LOT 번호 또는 금형 코드」(끔 공정 반제품 대조 대상은 「반제품 LOT 번호」 · 피처 018). */
+  label?: string;
   /** 칸 바로 아래 한 줄(담긴 미전송 투입 · 직접 입력 까닭 · 다 투입함 등). 스캔 결과가 있으면 그 아래. */
   children?: ReactNode;
 }
@@ -60,6 +64,8 @@ export const ScanField = ({
   isLocked = false,
   onLockedPress,
   lockedText,
+  headAction,
+  label = t.scan.label,
   children,
 }: ScanFieldProps) => {
   const [value, setValue] = useState('');
@@ -110,9 +116,18 @@ export const ScanField = ({
 
   return (
     <form onSubmit={submit} className="pu-field mi-scan">
-      <label className="pu-label" htmlFor={inputId}>
-        {t.scan.label}
-      </label>
+      {headAction === undefined ? (
+        <label className="pu-label" htmlFor={inputId}>
+          {label}
+        </label>
+      ) : (
+        <div className="mi-scan-head">
+          <label className="pu-label" htmlFor={inputId}>
+            {label}
+          </label>
+          {headAction}
+        </div>
+      )}
       <div className="pu-row">
         <div className={puCx('pu-scan', isDone && 'is-done', lockedText !== undefined && 'is-off')}>
           <PuIcon name="scan" />
@@ -173,7 +188,7 @@ export const ScanField = ({
 
       {isManualOpen && (
         <PuManualDialog
-          label={t.scan.label}
+          label={label}
           onClose={() => {
             setManualOpen(false);
           }}

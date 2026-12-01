@@ -145,8 +145,8 @@ describe('removeDraft · upsertDraft', () => {
     expect(names(edited)).toEqual(['1차 사출(개정)', '2차 조립']);
   });
 
-  /* 피처 017 FR-025 — 「투입 스캔 사용」은 새 공정에서 켜진 채로 시작한다(계약 §7 default true). */
-  it('US6-5 새 공정 초안은 투입 스캔 사용(materialInputManaged)이 켜진 채로 시작한다', () => {
+  /* 피처 017 FR-025 — 「자재 투입 스캔」(018 FR-014 옛 「투입 스캔 사용」)은 새 공정에서 켜진 채로 시작한다(계약 §7 default true). */
+  it('US6-5 새 공정 초안은 자재 투입 스캔(materialInputManaged)이 켜진 채로 시작한다', () => {
     expect(createOperationDraft().materialInputManaged).toBe(true);
   });
 

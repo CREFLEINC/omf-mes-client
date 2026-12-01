@@ -52,4 +52,15 @@ describe('「미전송」 저장소(PI-26)', () => {
     expect(toPendingBody(ITEM)).toMatchObject({ workOrderId: 7801, lotId: 7301, inputQty: 12 });
     expect(toPendingBody({ ...ITEM, qty: '' })).toBeNull();
   });
+
+  /* 피처 018 FR-009c — 목록에서 고른 반제품은 단말 저장소에 남았다가 보낼 때도 길 「목록」을 싣는다. */
+  it('US5-3 목록에서 고른 LOT 은 저장소에서 꺼내 보낼 때도 inputPathCode LIST, 스캔은 칸 없음', () => {
+    const picked: PendingInput = { ...ITEM, material: { ...ITEM.material, inputPath: 'LIST' } };
+    savePendingInput(picked);
+    const [restored] = readPendingInputs();
+    expect(restored === undefined ? null : toPendingBody(restored)).toMatchObject({
+      inputPathCode: 'LIST',
+    });
+    expect(toPendingBody(ITEM)).not.toHaveProperty('inputPathCode');
+  });
 });

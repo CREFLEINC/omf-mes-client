@@ -49,7 +49,8 @@ export const useCloseTarget = (
         client.GET('/production/work-orders/{workOrderId}', {
           params: {
             path: { workOrderId },
-            query: { withProgress: true, withPreIssuedLots: true },
+            /* 반제품 대조(피처 018 FR-008d) — 마감 창의 「반제품 투입이 실적보다 n 적습니다」 안내. 막지 않는다. */
+            query: { withProgress: true, withPreIssuedLots: true, withWipReconcile: true },
           },
         }),
       );

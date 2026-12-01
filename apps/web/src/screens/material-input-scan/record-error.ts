@@ -17,19 +17,20 @@ export const describeRecordError = (error: unknown, uom = ''): string => {
 
   /*
    * 반제품 남은 수량 초과(409 `WIP_QTY_EXCEEDED` · 피처 016) — 서버 문구 대신 시안 문구로 근거를 함께 말한다.
-   * 수량은 서버가 잠금 안에서 다시 센 `meta` 다(이미 투입 = 실적 − 남은). 단위는 그 투입 본문의 단위.
+   * 수량은 서버가 잠금 안에서 다시 센 `meta` 다. 단위는 그 투입 본문의 단위.
    */
   if (
     apiError.kind === 'validation' &&
     apiError.wipQty !== undefined &&
     apiError.errors.some((item) => item.code === WIP_QTY_EXCEEDED)
   ) {
-    const { remainingQty, producedQty } = apiError.wipQty;
+    const { remainingQty, producedQty, chainedQty = 0, adjustedQty = 0 } = apiError.wipQty;
 
+    /* 이미 투입 = 실적 − 남은 − 옛 자동 연결 + 조정(피처 018 FR-001 — 연결·조정이 없으면 016 셈 그대로). */
     return messages.materialInputScan.wip.exceeded(
       uom === '' ? String(remainingQty) : `${String(remainingQty)} ${uom}`,
       String(producedQty),
-      String(Number((producedQty - remainingQty).toFixed(6))),
+      String(Number((producedQty - remainingQty - chainedQty + adjustedQty).toFixed(6))),
     );
   }
 

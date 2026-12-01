@@ -2620,7 +2620,7 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 /* 관리 항목 아코디언 — 「MES 관리 외 1개 ▾」를 누르면 칸 안에서 전체가 한 줄씩 펼쳐진다(#231). */
-/* 「투입 스캔 사용」을 끈 공정 — 관리 항목 옆에 칩(피처 017 · screens/W-06-01 노트). */
+/* 「자재 투입 스캔」을 끈 공정 — 관리 항목 옆에 칩(피처 017 · 018 FR-014 · screens/W-06-01 노트). */
 .routing-managed-with-chip {
   display: inline-flex;
   align-items: center;

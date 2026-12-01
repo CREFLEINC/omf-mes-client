@@ -300,3 +300,116 @@
   color: var(--pu-text-3);
   font-size: 11.5px;
 }
+
+/*
+ * 「반제품 목록에서 고르기」(피처 018 · 시안 ① 화면 가운데 큰 창). 1100 폭에서 LOT 번호 · 생산일 · W/O · 남은 수량 네 칸을
+ * 줄이지 않는다 — 공용 넓은 창(760)보다 넓힌다. 줄 높이는 장갑 터치 56 이상.
+ */
+.pu-dialog.wide:has(.mi-wip-pick) {
+  width: 1000px;
+}
+
+/*
+ * 생산일 날짜 칸의 달력은 DS 가 `body` 에 z-index 20 으로 그린다 — POP 창 덮개(`.pu-overlay` 1000) 밑에 깔려 고를 수 없었다
+ * (018 실제 앱 확인 P10). 이 창의 달력이 열려 있을 때만 그 달력을 창 위로 올린다(상단 바 선택 목록과 같은 관용구).
+ */
+body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
+  > [role='dialog'][aria-modal='true'] {
+  z-index: 1001;
+}
+
+/* 스캔 칸 제목 줄 — 오른쪽 끝에 [반제품 목록에서 고르기]. */
+.mi-scan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mi-wip-pick {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mi-wip-pick-scope {
+  margin: 0;
+  color: var(--pu-text-2);
+}
+
+.mi-wip-pick-ctl {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.mi-wip-pick-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.mi-wip-pick-count {
+  margin-left: auto;
+  color: var(--pu-text-2);
+}
+
+.mi-wip-pick-head,
+.mi-wip-pick-row.pu-item {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.mi-wip-pick-head {
+  padding: 0 14px;
+  color: var(--pu-text-2);
+  font-weight: 700;
+}
+
+.mi-wip-pick-head .n,
+.mi-wip-pick-row .n {
+  text-align: right;
+}
+
+.mi-wip-pick-rows {
+  display: grid;
+  gap: 6px;
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.mi-wip-pick-row.pu-item {
+  min-height: 56px;
+}
+
+.mi-wip-pick-lot {
+  font-family: var(--pu-mono);
+  overflow-wrap: anywhere;
+}
+
+.mi-wip-pick-wo {
+  display: grid;
+  min-width: 0;
+}
+
+.mi-wip-pick-wo b {
+  font-family: var(--pu-mono);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mi-wip-pick-wo small {
+  color: var(--pu-text-2);
+}
+
+.mi-wip-pick-hint {
+  margin: 0;
+}

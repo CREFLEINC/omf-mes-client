@@ -47,11 +47,16 @@ export interface WorkOrderCloseFact extends WorkOrderFact {
   materialInputManaged?: boolean;
   /** 최종 마감 때 소모를 대조하는 W/O 인가(피처 020 FR-017a). 칸이 있을 때만 싣는다. */
   consumptionReconcile?: boolean;
-  /** 「소모 불일치」 보기 칩의 까닭(계약에 없는 선택 칸 — 시안 ①). 없으면 「최종 마감 전」 칩. */
-  consumptionBlockCode?: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | null;
+  /**
+   * 「소모 불일치」 보기 칩의 까닭(피처 020 시안 ① · 018 FR-005 반제품 투입 부족). 없으면 「최종 마감 전」 칩.
+   */
+  consumptionBlockCode?: ConsumptionBlockCode | null;
 }
 
 export type WorkOrderFinalizeMethodCode = 'MANUAL' | 'AUTO' | 'TRACKING' | 'LEGACY';
+/** 최종 마감 대기 W/O 가 막힌 첫 까닭(계약 `WorkOrder.consumptionBlockCode` — 자재 불일치 → 투입 확인 → 반제품 투입 부족). */
+export type ConsumptionBlockCode =
+  'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE';
 export type WorkOrderFinalClosePreview = components['schemas']['WorkOrderFinalClosePreview'];
 export type WorkOrderFinalClosePreviewMaterial =
   components['schemas']['WorkOrderFinalClosePreviewMaterial'];

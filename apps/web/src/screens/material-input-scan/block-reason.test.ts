@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PopGateVerdict } from '../../patterns/pop-process-gate';
-import { confirmBlockReason, isInputScanOff } from './block-reason';
+import { confirmBlockReason, inputScanModeOf, isInputScanOff } from './block-reason';
 
 const gate = (verdict: PopGateVerdict) => ({ verdict, processName: null, retry: () => undefined });
 
@@ -20,6 +20,31 @@ describe('isInputScanOff', () => {
   it('칸이 없는 옛 응답이나 W/O 를 아직 모르면 스캔을 쓰는 것으로 둔다', () => {
     expect(isInputScanOff(gate('allowed'), {})).toBe(false);
     expect(isInputScanOff(gate('allowed'), undefined)).toBe(false);
+  });
+});
+
+/* 피처 018 FR-004·FR-015·K-2 — 끔 공정이라도 반제품 대조 대상 W/O 는 반제품 스캔 칸을 연다. */
+describe('inputScanModeOf', () => {
+  it('US4-2 끔 공정 + wipReconcile → wipOnly(스캔 칸 열림)', () => {
+    expect(
+      inputScanModeOf(gate('allowed'), { materialInputManaged: false, wipReconcile: true }),
+    ).toBe('wipOnly');
+  });
+
+  it('K-2 끔 공정 + wipReconcile=false(배포 전 W/O)·칸 없음 → off(지금처럼 통째 막힘)', () => {
+    expect(
+      inputScanModeOf(gate('allowed'), { materialInputManaged: false, wipReconcile: false }),
+    ).toBe('off');
+    expect(inputScanModeOf(gate('allowed'), { materialInputManaged: false })).toBe('off');
+  });
+
+  it('켬 공정·단말 막힘은 on(회귀)', () => {
+    expect(
+      inputScanModeOf(gate('allowed'), { materialInputManaged: true, wipReconcile: true }),
+    ).toBe('on');
+    expect(
+      inputScanModeOf(gate('denied'), { materialInputManaged: false, wipReconcile: true }),
+    ).toBe('on');
   });
 });
 

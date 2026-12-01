@@ -38,6 +38,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   },
   scan: {
     label: 'Số LOT vật tư hoặc mã khuôn',
+    wipLabel: 'Số LOT bán thành phẩm',
     outcomes: {
       material: (itemWithObject: string): string => `Đã thêm ${itemWithObject}.`,
       mold: (moldWithObject: string): string => `Đã chỉ định khuôn ${moldWithObject}.`,
@@ -109,6 +110,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       `Vui lòng đăng ký đưa vào ${String(count)} vật tư đã quét`,
     done: 'Nếu đã đưa vào xong, có thể chuyển sang công việc sản xuất',
     sending: (item: string, qty: string): string => `Sẽ gửi đưa vào ${item} ${qty} khi quét tiếp`,
+    wip: 'Vui lòng đưa vào bán thành phẩm của công đoạn trước',
   },
   confirm: {
     reasons: {
@@ -125,9 +127,41 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   },
   inputScanOff: {
     title:
-      'Công đoạn này không dùng quét nạp liệu — vật tư đã xuất kho sẽ được ghép khi chốt cuối.',
+      'Công đoạn này không dùng quét nạp vật tư — vật tư đã xuất kho sẽ được ghép khi chốt cuối.',
     body: 'Không cần nạp vật tư. Khi chốt cuối, vật tư đã xuất kho được nối với LOT sản xuất theo thứ tự xuất kho.',
     field: 'Không quét',
+    wipOnlyTitle:
+      'Công đoạn này không dùng quét nạp vật tư — chỉ đưa vào bán thành phẩm của công đoạn trước.',
+    wipOnlyBody:
+      'Vật tư được nối với LOT sản xuất theo thứ tự xuất kho khi chốt cuối. Phải đưa vào bán thành phẩm thì mới chốt cuối được.',
+    materialRejected: (itemWithTopic: string): string =>
+      `Công đoạn này không dùng quét nạp vật tư — vật tư đã xuất kho sẽ được ghép khi chốt cuối. ${itemWithTopic} là LOT vật tư.`,
+  },
+  wipPick: {
+    open: 'Chọn từ danh sách bán thành phẩm',
+    title: 'Chọn từ danh sách bán thành phẩm',
+    scope: (item: string, operation: string): string =>
+      `LOT bán thành phẩm ${item} của công đoạn trước ${operation}, trạng thái bình thường và còn số lượng. Không phân biệt W/O và kế hoạch sản xuất.`,
+    producedOn: 'Ngày sản xuất',
+    producedOnAll: 'Tất cả',
+    count: (count: number): string => `${String(count)} mục`,
+    columns: {
+      lotNo: 'Số LOT',
+      producedOn: 'Ngày sản xuất',
+      workOrder: 'W/O (kế hoạch SX)',
+      remaining: 'Số lượng còn lại',
+    },
+    rowLabel: (lotNo: string, remainingWithUnit: string): string =>
+      `Chọn ${lotNo}, còn lại ${remainingWithUnit}`,
+    hint: 'Nhấn vào dòng thì cửa sổ đóng và LOT đó được thêm vào danh sách đưa vào.',
+    loading: 'Đang tải danh sách bán thành phẩm',
+    loadFailed: 'Không tải được danh sách bán thành phẩm.',
+    emptyTitle: 'Không có bán thành phẩm có thể đưa vào',
+    emptyDayHint: (day: string): string =>
+      `Không có bán thành phẩm sản xuất ngày ${day}. Bỏ trống ngày sản xuất để xem tất cả.`,
+    truncated: 'Chỉ hiển thị tối đa 200 mục. Hãy thu hẹp theo ngày sản xuất.',
+    offline: 'Mất kết nối nên không mở được danh sách. Hãy quét nhãn hoặc mở lại khi đã kết nối.',
+    listMark: 'Chọn từ danh sách',
   },
   wip: {
     chip: (operationSeq: number | null, processName: string | null): string =>

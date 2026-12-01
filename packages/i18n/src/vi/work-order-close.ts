@@ -75,6 +75,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     consumptionChips: {
       CONSUMPTION_MISMATCH: 'Lệch tiêu hao',
       INPUT_UNCONFIRMED: 'Chưa xác nhận nạp',
+      WIP_INPUT_SHORTAGE: 'Thiếu nạp bán thành phẩm',
     },
     values: { missingItem: 'Không có tên hiển thị mặt hàng', unknown: '—' },
     loading: 'Đang tải danh sách lệnh sản xuất ứng viên đóng.',
@@ -367,7 +368,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       notFinalized: 'Chưa chốt cuối',
       finalized: 'Đã chốt cuối',
       notReconciled: 'Không đối chiếu',
-      scanProcess: 'Công đoạn có quét nạp',
+      scanProcess: 'Công đoạn quét nạp vật tư',
     },
     lead: 'Sau khi chốt cuối, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
     reconcileLead:
@@ -398,7 +399,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       SURPLUS: (qty: string): string => `Dư ${qty}`,
       SHORTAGE: (qty: string): string => `Thiếu ${qty}`,
       UOM_UNCONVERTIBLE: 'Không quy đổi được',
-      NOT_RECONCILED: 'Bán thành phẩm · không đối chiếu (theo quét nạp)',
+      NOT_RECONCILED: 'Bán thành phẩm · không đối chiếu (theo quét nạp vật tư)',
     },
     inputStates: {
       SCANNED: 'Đã quét',
@@ -534,7 +535,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       },
       inputConfirm: {
         title: 'Đăng ký xác nhận nạp liệu',
-        processValue: 'Có quét nạp',
+        processValue: 'Quét nạp vật tư',
         remaining: 'Còn lại',
         remainingValue: (qty: string): string => `${qty} · Không có quét nạp`,
         reasonHint:

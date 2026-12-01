@@ -197,6 +197,14 @@ export const productionResult = {
       lotCount: (count: number): string => `${String(count)}건`,
       /** 경고 한 줄(사용자 지시 2026-11-16 시안 문구 그대로). */
       irreversible: '마감 후에는 취소할 수 없습니다. ERP 실적은 전송 대기열에 등록됩니다.',
+      /**
+       * 반제품 대조 대상 W/O 에서 반제품 투입 합이 실적 합보다 적을 때(피처 018 FR-008d · 시안 ⑤). 알리기만 하고 마감은
+       * 막지 않는다 — 막는 곳은 최종 마감이다.
+       */
+      wipShortage: (shortage: string): string =>
+        `반제품 투입이 실적보다 ${shortage} 적습니다. 최종 마감 전에 투입하세요.`,
+      wipShortageDetail: (produced: string, input: string, operation: string): string =>
+        `실적 ${produced}, 반제품 투입 ${input} (앞 공정 ${operation}). 마감은 그대로 할 수 있습니다.`,
       needRemainder: '미달이라 잔량 처리(이월 또는 소멸)를 골라야 마감할 수 있습니다.',
       needReason: '미달이나 초과라 사유를 골라야 마감할 수 있습니다.',
       judgmentMissing:

@@ -9,7 +9,7 @@
  * - 말은 화면 용어집(C-13)을 따른다: 불출량, 투입량, 잔량, 과투입, 미투입, 투입 중, 투입 완료, 미전송,
  *   전송 완료, [투입 등록], [취소], [추가 투입].
  * - 품목 이름 뒤 조사는 화면이 `patterns/josa`로 붙여 넘긴다(인자 이름의 `WithObject`, `WithTopic`).
- * - 투입 스캔 사용 공정은 이 작업지시로 출고된 자재 LOT 만 받는다(피처 020 FR-021) — 거절 문구는 서버
+ * - 자재 투입 스캔 공정은 이 작업지시로 출고된 자재 LOT 만 받는다(피처 020 FR-021) — 거절 문구는 서버
  *   것을 그대로 옮긴다. 출고됐지만 아직 투입하지 않은 LOT 은 `issuedLots` 목록이 보인다.
  * - 판정 문구를 화면이 지어내지 않는다. 자재 상태와 오투입 판정은 서버가 하고 화면은 옮긴다.
  * - 머리줄 문구는 POP 공용(`popChrome.header`)이다.
@@ -66,6 +66,8 @@ export const materialInputScan = {
   /** 스캔 칸 — 자재 LOT과 금형을 **같은 칸**에서 받는다(스펙 §3). 대상은 안내 문구에 적는다(C-13). */
   scan: {
     label: '자재 LOT 번호 또는 금형 코드',
+    /** 「자재 투입 스캔」 끔 공정의 반제품 대조 대상 W/O — 반제품만 받는다(피처 018). */
+    wipLabel: '반제품 LOT 번호',
     /**
      * 스캔 한 번의 결과 한 줄(C-21). 대상은 품목 이름으로 말하고 LOT 번호를 다시 쓰지 않는다.
      * 오타 확인이 필요한 경우(못 찾음)만 읽은 코드를 담는다.
@@ -173,6 +175,8 @@ export const materialInputScan = {
     done: '투입을 마쳤으면 생산 작업으로 이동할 수 있습니다',
     /** 미전송 투입이 있을 때. 막힘이 아니라 곧 일어날 일이다. */
     sending: (item: string, qty: string): string => `${item} ${qty} 투입을 다음 스캔 때 전송합니다`,
+    /** 「자재 투입 스캔」 끔 공정의 반제품 대조 대상 W/O 에서 아직 투입이 없을 때(피처 018 · 시안 ①). */
+    wip: '앞 공정 반제품을 투입하세요',
   },
 
   /**
@@ -209,13 +213,54 @@ export const materialInputScan = {
    * 2026-11-25 — 대부분 전량, 나눠 넣을 때만 줄인다).
    */
   /**
-   * 투입 스캔을 쓰지 않는 공정(피처 017 FR-028 · screens/P-02-03 노트) — W/O 공정 줄 `materialInputManaged=false`.
-   * 단말 공정 배정 막힘(`canInputMaterial`)과 다른 축이다.
+   * 「자재 투입 스캔」을 끈 공정(피처 017 FR-028 · 018 FR-014 · screens/P-02-03 노트) — W/O 공정 줄
+   * `materialInputManaged=false`. 단말 공정 배정 막힘(`canInputMaterial`)과 다른 축이다.
    */
   inputScanOff: {
-    title: '이 공정은 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다.',
+    title: '이 공정은 자재 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다.',
     body: '자재 투입을 하지 않아도 됩니다. 출고된 자재는 최종 마감 때 출고 순서로 생산 LOT 에 이어집니다.',
     field: '스캔 안 함',
+    /** 반제품 대조 대상 W/O(피처 018 FR-004) — 스캔 칸은 열고 앞 공정 반제품만 받는다(시안 ①). */
+    wipOnlyTitle: '이 공정은 자재 투입 스캔을 쓰지 않습니다 — 앞 공정 반제품만 투입하세요.',
+    wipOnlyBody:
+      '자재는 최종 마감 때 출고 순서로 생산 LOT 에 이어집니다. 반제품은 투입해야 최종 마감됩니다.',
+    /** 자재 LOT 을 스캔했다(FR-015) — 서버 거절 문구와 같은 첫 문장, 뒤에 무엇을 읽었는지. */
+    materialRejected: (itemWithTopic: string): string =>
+      `이 공정은 자재 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다. ${itemWithTopic} 자재 LOT 입니다.`,
+  },
+  /**
+   * 「반제품 목록에서 고르기」(피처 018 FR-009a~c · 시안 ① 화면 가운데 큰 창 · ② 생산일 날짜 칸 하나). 라벨을 잃은
+   * 반제품을 같은 품목·바로 앞 공정 반제품 LOT 목록에서 고른다. 고른 줄은 스캔한 것과 같고 기록 길만 「목록」이다.
+   */
+  wipPick: {
+    open: '반제품 목록에서 고르기',
+    title: '반제품 목록에서 고르기',
+    /** 창 머리 한 줄 — 무엇의 목록인지. */
+    scope: (item: string, operation: string): string =>
+      `${item} 앞 공정 ${operation} 반제품 중 정상이고 남은 수량이 있는 LOT 입니다. W/O 와 생산계획은 가리지 않습니다.`,
+    producedOn: '생산일',
+    producedOnAll: '전체',
+    count: (count: number): string => `${String(count)}건`,
+    columns: {
+      lotNo: 'LOT 번호',
+      producedOn: '생산일',
+      workOrder: 'W/O (생산계획)',
+      remaining: '남은 수량',
+    },
+    /** 한 줄의 읽어 주는 이름(줄 단추). */
+    rowLabel: (lotNo: string, remainingWithUnit: string): string =>
+      `${lotNo} 고르기, 남은 수량 ${remainingWithUnit}`,
+    hint: '줄을 누르면 창이 닫히고 투입 목록에 그 LOT 이 담깁니다.',
+    loading: '반제품 목록을 불러오는 중입니다',
+    loadFailed: '반제품 목록을 불러오지 못했습니다.',
+    emptyTitle: '넣을 수 있는 반제품이 없습니다',
+    emptyDayHint: (day: string): string =>
+      `${day} 에 만든 반제품이 없습니다. 생산일을 비우면 전체를 봅니다.`,
+    truncated: '200건까지만 보입니다. 생산일로 좁히세요.',
+    /** 오프라인이면 창을 열지 않는다(목록은 서버에서 읽는다). */
+    offline: '연결이 끊겨 목록을 열 수 없습니다. 라벨을 스캔하거나 연결된 뒤 다시 여세요.',
+    /** 목록에서 고른 줄의 작은 칩(시안 가정) — 기록 길 「목록」을 현장에서도 알아보게. */
+    listMark: '목록에서 고름',
   },
   wip: {
     /** 목록 줄 칩 「반제품 · 공정 10 가공」. 공정을 모르면 「반제품」만. */
