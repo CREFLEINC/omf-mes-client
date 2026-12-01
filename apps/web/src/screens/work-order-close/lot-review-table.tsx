@@ -23,7 +23,7 @@ export interface LotReviewTableProps {
   material: WorkOrderFinalClosePreviewMaterial;
   /** 이 품목의 LOT 줄 — 나중에 나간 LOT 이 위(`lotsOfMaterial`). */
   lots: readonly IssuedLotRow[];
-  /** 투입 스캔 사용 공정 — 「투입」 칸을 둔다. */
+  /** 자재 투입 스캔 공정 — 「투입」 칸을 둔다(피처 018 FR-014 이름). */
   scanProcess: boolean;
   canWrite: boolean;
   onAction: (target: AdjustTarget) => void;
@@ -31,7 +31,7 @@ export interface LotReviewTableProps {
 
 /**
  * 품목 아래 LOT 표(020 시안 ② · 이야기 2-1) — 출고 · 현장 반납 · 창고 반납 · 폐기 · 남은 양 · 투입. 값은 서버
- * `IssuedLotRow` 그대로다. 「투입」 칸은 투입 스캔 사용 공정에만, 「확인 안 됨」(빨강)은 투입 확인이 필요한 LOT 에만.
+ * `IssuedLotRow` 그대로다. 「투입」 칸은 자재 투입 스캔 공정에만, 「확인 안 됨」(빨강)은 투입 확인이 필요한 LOT 에만.
  */
 export const LotReviewTable = ({
   material,

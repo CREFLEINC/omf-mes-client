@@ -103,7 +103,7 @@ let newDraftSequence = 0;
 
 /**
  * 새 공정 한 행. 불리언 기본값은 계약이 정한 값을 그대로 쓴다 — 화면이 다른 값을 정하지 않는다.
- * 「투입 스캔 사용」(`materialInputManaged`)은 켜진 채로 시작한다(피처 017 FR-025 · 계약 §7 default true).
+ * 「자재 투입 스캔」(`materialInputManaged`, 피처 018 FR-014 옛 이름 「투입 스캔 사용」)은 켜진 채로 시작한다(피처 017 FR-025 · 계약 §7 default true).
  */
 export const createOperationDraft = (): OperationDraft => {
   newDraftSequence += 1;

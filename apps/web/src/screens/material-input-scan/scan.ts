@@ -81,8 +81,18 @@ export interface WipLotInfo {
 /** LOT 유형 — 공정 반제품(마지막이 아닌 공정 산출, 피처 016). */
 const WIP_LOT_TYPE = 'WIP';
 
+/** 공정 반제품 LOT 인가(피처 016). 유형을 받지 못했으면 반제품이 아니다. */
+export const isWipLot = (lot: Pick<LotResponse, 'lotTypeCode'>): boolean =>
+  lot.lotTypeCode === WIP_LOT_TYPE;
+
+/**
+ * 투입 길(피처 018 FR-009c) — 「반제품 목록에서 고르기」로 고른 LOT 이면 `LIST`. 라벨 스캔·직접 입력은 칸이 없다
+ * (서버가 `SCAN` 으로 본다). 관리자 확인(`ADMIN_CONFIRM`)은 관리웹만 쓴다.
+ */
+export type InputPath = 'LIST';
+
 const wipInfoOf = (lot: LotResponse, now: Date): WipLotInfo | null =>
-  lot.lotTypeCode === WIP_LOT_TYPE
+  isWipLot(lot)
     ? {
         operationSeq: lot.producedOperation?.operationSeq ?? null,
         processName: lot.producedOperation?.processName ?? null,
@@ -115,6 +125,11 @@ export interface ScannedMaterial {
    * 단말에 남은 옛 「미전송」에는 칸이 없을 수 있다(`undefined` = 반제품 아님).
    */
   wip?: WipLotInfo | null;
+  /**
+   * 목록에서 고른 LOT 이면 `LIST`(피처 018 FR-009c) — 보낼 때·오프라인 대기열에서 다시 보낼 때 본문 `inputPathCode` 로
+   * 싣는다. 단말에 남은 「미전송」에 그대로 남는다. 없으면 스캔.
+   */
+  inputPath?: InputPath;
 }
 
 export const toScannedMaterial = (lot: LotResponse, now: Date = new Date()): ScannedMaterial => ({
@@ -178,6 +193,11 @@ export type ScanOutcome =
    * 상태 사유로 막히지만, 작업자가 할 일은 「검사」가 아니라 「입하」다. 그래서 생애를 먼저 본다.
    */
   | { kind: 'blocked-lifecycle'; code: string; lotNo: string; lifecycle: LotLifecycleBlock }
+  /**
+   * 「자재 투입 스캔」을 끈 공정(반제품 대조 대상 W/O)에서 읽은 자재 LOT 이다(피처 018 FR-015). **담지 않는다** — 서버가
+   * 400 으로 거절할 것을 조회 응답의 LOT 유형으로 미리 막고 서버와 같은 문구를 보인다. 집행은 서버다.
+   */
+  | { kind: 'material-scan-off'; code: string; lotNo: string; itemId: number }
   | { kind: 'ambiguous'; count: number }
   | { kind: 'not-found'; code: string };
 
@@ -204,6 +224,7 @@ export const applyScan = (draft: ScanDraft, outcome: ScanOutcome): ScanDraft => 
     case 'duplicate':
     case 'blocked-status':
     case 'blocked-lifecycle':
+    case 'material-scan-off':
     case 'ambiguous':
     case 'not-found':
       return draft;

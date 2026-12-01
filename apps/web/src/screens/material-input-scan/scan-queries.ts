@@ -5,11 +5,13 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import {
   hasMaterial,
+  isWipLot,
   lifecycleBlockOf,
   toScannedMaterial,
   toScannedMold,
   type ScanDraft,
   isInputAllowedStatus,
+  type InputPath,
   type ScanOutcome,
 } from './scan';
 
@@ -32,8 +34,21 @@ type LotItem = Parameters<typeof toScannedMaterial>[0];
  * ⭐ **중복을 먼저 본다.** 이미 담긴 줄을 다시 읽은 것이라면 작업자가 할 일은 「상태를 고쳐
  * 오라」가 아니라 「그 줄은 이미 있다」이다.
  */
-const toLotOutcome = (draft: ScanDraft, code: string, lot: LotItem): ScanOutcome => {
+const toLotOutcome = (
+  draft: ScanDraft,
+  code: string,
+  lot: LotItem,
+  options: ScanLookupOptions,
+): ScanOutcome => {
   if (hasMaterial(draft, lot.lotId)) return { kind: 'duplicate', code, lotNo: lot.lotNo };
+
+  /*
+   * 「자재 투입 스캔」 끔 공정(반제품 대조 대상)은 앞 공정 반제품만 받는다(피처 018 FR-015). 자재 LOT 은 상태보다 먼저
+   * 말한다 — 할 일이 「상태를 고쳐 오라」가 아니라 「이 공정에선 넣지 않는다」다.
+   */
+  if (options.materialScanOff === true && !isWipLot(lot)) {
+    return { kind: 'material-scan-off', code, lotNo: lot.lotNo, itemId: lot.itemId };
+  }
 
   /* 대기 · 폐기 LOT 은 상태보다 생애를 먼저 말한다 — 할 일이 「입하」다(005 US1-6). */
   const lifecycle = lifecycleBlockOf(lot);
@@ -44,7 +59,12 @@ const toLotOutcome = (draft: ScanDraft, code: string, lot: LotItem): ScanOutcome
     return { kind: 'blocked-status', code, lotNo: material.lotNo, statusCode: material.statusCode };
   }
 
-  return { kind: 'material', code, material };
+  return {
+    kind: 'material',
+    code,
+    material:
+      options.inputPath === undefined ? material : { ...material, inputPath: options.inputPath },
+  };
 };
 
 /**
@@ -69,14 +89,19 @@ const toLotOutcome = (draft: ScanDraft, code: string, lot: LotItem): ScanOutcome
  * 계약의 `example`은 값 목록이 아니다. 지어낸 값으로 좁히면 지그를 쓰는 공정에서 스캔이
  * **오류 없이 조용히** 실패한다.
  */
-const lookupScan = async (client: Client, draft: ScanDraft, code: string): Promise<ScanOutcome> => {
+const lookupScan = async (
+  client: Client,
+  draft: ScanDraft,
+  code: string,
+  options: ScanLookupOptions,
+): Promise<ScanOutcome> => {
   /* 1 — 정확 일치. 걸리면 그것이 그 LOT이므로 더 묻지 않는다. */
   const exact = await runRequest(() =>
     client.GET('/trace/lots', { params: { query: { lotNo: code } } }),
   );
 
   const exactLot = exact.items[0];
-  if (exactLot !== undefined) return toLotOutcome(draft, code, exactLot);
+  if (exactLot !== undefined) return toLotOutcome(draft, code, exactLot, options);
 
   /* 2 — 외부 식별자. 여기서만 여러 건이 나올 수 있다. */
   const lots = await runRequest(() =>
@@ -86,7 +111,7 @@ const lookupScan = async (client: Client, draft: ScanDraft, code: string): Promi
   if (lots.items.length > 1) return { kind: 'ambiguous', count: lots.items.length };
 
   const lot = lots.items[0];
-  if (lot !== undefined) return toLotOutcome(draft, code, lot);
+  if (lot !== undefined) return toLotOutcome(draft, code, lot, options);
 
   /* 3 — 금형. */
   const molds = await runRequest(() =>
@@ -102,7 +127,15 @@ const lookupScan = async (client: Client, draft: ScanDraft, code: string): Promi
     : { kind: 'mold', code, mold: toScannedMold(mold) };
 };
 
-export interface ScanLookupVariables {
+/** 스캔 한 번의 조건(피처 018). */
+export interface ScanLookupOptions {
+  /** 「자재 투입 스캔」 끔 공정 ∧ 반제품 대조 대상 — 자재 LOT 을 담지 않는다(FR-015). */
+  materialScanOff?: boolean;
+  /** 「반제품 목록에서 고르기」로 고른 LOT 이면 `LIST`(FR-009c). 고른 줄도 스캔과 같은 조회를 지난다. */
+  inputPath?: InputPath;
+}
+
+export interface ScanLookupVariables extends ScanLookupOptions {
   draft: ScanDraft;
   code: string;
 }
@@ -119,6 +152,7 @@ export const useScanLookup = (): ScanLookupResult => {
   const { client } = useApiClient();
 
   return useMutation({
-    mutationFn: ({ draft, code }: ScanLookupVariables) => lookupScan(client, draft, code),
+    mutationFn: ({ draft, code, ...options }: ScanLookupVariables) =>
+      lookupScan(client, draft, code, options),
   });
 };

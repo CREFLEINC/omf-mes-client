@@ -29,7 +29,7 @@ import { usePopWorkerEntry } from '../../patterns/pop-worker-entry';
 import { toApiError } from '../../patterns/request';
 import { useWorkerSession } from '../../patterns/worker-session';
 
-import { confirmBlockReason, isInputScanOff, remainingText } from './block-reason';
+import { confirmBlockReason, inputScanModeOf, remainingText } from './block-reason';
 import { useFourMChangeTypeLabels, useLotStatusLabels } from './lot-status-labels';
 import {
   MaterialList,
@@ -55,6 +55,7 @@ import {
   isShotCountExceeded,
   type ScanDraft,
   type ScannedMaterial,
+  type InputPath,
   type ScanOutcome,
   type WipLotInfo,
 } from './scan';
@@ -80,6 +81,7 @@ import {
   type PendingInput,
 } from './pending-input';
 import { SEND_TIMING } from './send-timing';
+import { WipPickDialog } from './wip-pick-dialog';
 import { useOpenWorkSession } from './session';
 import { isEmergencyTypeCode } from './work-order-type';
 import './uniform.css';
@@ -88,6 +90,10 @@ const t = messages.materialInputScan;
 
 /** 못 받은 값. 지어내지 않는다. */
 const DASH = '—';
+
+/** 앞 공정 「10 가공」(피처 018 — 반제품 목록 창 머리). */
+const wipSourceLabel = (source: { operationSeq: number; processName: string }): string =>
+  `${String(source.operationSeq)} ${source.processName}`.trim();
 
 const QTY_FORMAT = new Intl.NumberFormat('ko-KR');
 
@@ -145,6 +151,15 @@ const describeOutcome = (
         tone: 'error',
         text:
           outcome.lifecycle === 'WAITING' ? t.scan.outcomes.waitingLot : t.scan.outcomes.voidedLot,
+      };
+    /*
+     * 「자재 투입 스캔」 끔 공정에서 읽은 자재 LOT(피처 018 FR-015) — 담지 않고 서버와 같은 문구로 말한다. 다음 스캔이
+     * 반제품이면 그대로 받는다.
+     */
+    case 'material-scan-off':
+      return {
+        tone: 'error',
+        text: t.inputScanOff.materialRejected(josa(outcome.lotNo, '은/는')),
       };
     case 'ambiguous':
       return { tone: 'warning', text: t.scan.outcomes.ambiguous(outcome.count) };
@@ -246,6 +261,14 @@ export const MaterialInputScanScreen = () => {
     flag: 'canInputMaterial',
   });
   /*
+   * 투입 스캔 칸의 모양(피처 018 FR-004 · FR-015 · K-2). `wipOnly` 는 「자재 투입 스캔」 끔 공정의 반제품 대조 대상 W/O —
+   * 스캔 칸을 열고 앞 공정 반제품만 받는다. `off` 는 018 배포 전 W/O 라 지금처럼 통째 막는다.
+   */
+  const scanMode = inputScanModeOf(gate, workOrder);
+  const isWipOnly = scanMode === 'wipOnly';
+  /* 「반제품 목록에서 고르기」 창(피처 018 FR-009a). */
+  const [isWipPickOpen, setWipPickOpen] = useState(false);
+  /*
    * 열린 세션 — **투입을 매다는 값이지 여는 조건이 아니다**(스펙 §5-5). 계약이 nullable로
    * 두었으므로 없어도 투입은 선다. 화면에 세션 번호를 보이지 않는다(내부 번호, C-13).
    */
@@ -320,7 +343,11 @@ export const MaterialInputScanScreen = () => {
     setQtyDrafts((prev) => writeQty(prev, lotId, left !== null && left > 0 ? String(left) : ''));
   };
 
-  const handleScan = (code: string): void => {
+  /**
+   * 스캔 한 번. 「반제품 목록에서 고르기」로 고른 줄도 그 LOT 번호로 여기를 지난다(`inputPath` = `LIST`, 피처 018 FR-009c)
+   * — 상태 · 중복 · 남은 수량 처음 값 · 보내는 때가 라벨 스캔과 같다.
+   */
+  const handleScan = (code: string, inputPath?: InputPath): void => {
     /* 다음 스캔은 앞 LOT의 미전송을 닫는다 — 앞 LOT을 먼저 보낸다. */
     flushAuto();
     /*
@@ -328,7 +355,12 @@ export const MaterialInputScanScreen = () => {
      * 목록을 따로 들고 있으면 화면과 훅에 정본이 둘 생긴다.
      */
     scan.mutate(
-      { draft, code },
+      {
+        draft,
+        code,
+        materialScanOff: isWipOnly,
+        ...(inputPath === undefined ? {} : { inputPath }),
+      },
       {
         onSuccess: (outcome) => {
           /* 다음 LOT을 스캔하면 목록을 다시 정렬한다(C-21, PI-32). 금형이나 못 찾은 코드는 아니다. */
@@ -771,17 +803,17 @@ export const MaterialInputScanScreen = () => {
     hasPending: pendingMaterials.length > 0,
   });
   /*
-   * 투입 스캔을 쓰지 않는 공정(피처 017 FR-028) — 스캔 칸 · 키패드 · [투입 등록]을 막고 [생산 작업으로]를 연다.
-   * 단말 막힘이 있으면 그것을 먼저 보인다(`isInputScanOff` 가 단말이 열렸을 때만 참).
+   * 「자재 투입 스캔」 끔 공정의 018 배포 전 W/O(피처 017 FR-028 · 018 K-2) — 스캔 칸 · 키패드 · [투입 등록]을 막고
+   * [생산 작업으로]를 연다. 단말 막힘이 있으면 그것을 먼저 보인다(`inputScanModeOf` 가 단말이 열렸을 때만 끔으로 본다).
    */
-  const scanOff = isInputScanOff(gate, workOrder);
+  const scanOff = scanMode === 'off';
   /*
-   * 이 W/O 로 출고됐지만 아직 투입 안 한 LOT(피처 020 FR-022) — 투입 스캔 사용 공정 · 단말이 열렸을 때만 읽는다.
-   * 투입 기록이 늘면 다시 읽는다(아래 무효화).
+   * 이 W/O 로 출고됐지만 아직 투입 안 한 LOT(피처 020 FR-022) — 자재 투입 스캔 공정 · 단말이 열렸을 때만 읽는다. 끔 공정은
+   * 반제품 대조 대상이어도 읽지 않는다(피처 018 FR-015). 투입 기록이 늘면 다시 읽는다(아래 무효화).
    */
   const issuedLots = useIssuedLots(
     workOrderId,
-    gate.verdict === 'allowed' && !scanOff && workOrder?.materialInputManaged !== false,
+    gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false,
   );
   /*
    * LOT별 이 W/O에 기록된 투입량. 서버 기록 합에, 이 화면에서 큐에 담았지만 아직 그 합에 들지
@@ -987,13 +1019,20 @@ export const MaterialInputScanScreen = () => {
       };
     })(),
   });
-  const remaining = scanOff && blockReason === undefined ? t.inputScanOff.title : remainingRaw;
+  /* 끔 공정의 반제품 대조 대상 W/O 에서 아직 넣은 것이 없으면 「앞 공정 반제품을 투입하세요」(피처 018 · 시안 ①). */
+  const remaining =
+    scanOff && blockReason === undefined
+      ? t.inputScanOff.title
+      : isWipOnly && remainingRaw === t.remaining.scan
+        ? t.remaining.wip
+        : remainingRaw;
   /*
-   * 기록한 LOT이 있고 기록하지 않은 LOT이 없어야 다음 작업으로 간다(C-4, 사유는 「남은 일」). 투입 스캔을 쓰지
-   * 않는 공정은 기록할 것이 없으므로 기록 없이 간다(피처 017).
+   * 기록한 LOT이 있고 기록하지 않은 LOT이 없어야 다음 작업으로 간다(C-4, 사유는 「남은 일」). 「자재 투입 스캔」을 끈
+   * 공정은 자재 기록이 없으므로 기록 없이 간다(피처 017). 반제품 대조 대상 W/O 도 반제품을 아직 넣지 않았어도 연다 —
+   * 막는 곳은 최종 마감이다(피처 018 이야기 2 · 시안 ①).
    */
   const isNextBlocked =
-    workOrderId === null || blockReason !== undefined || (!hasRecorded && !scanOff);
+    workOrderId === null || blockReason !== undefined || (!hasRecorded && scanMode === 'on');
 
   const lastRejection = outbox.rejections.at(-1) ?? null;
   const rejection = lastRejection?.error ?? null;
@@ -1058,6 +1097,28 @@ export const MaterialInputScanScreen = () => {
 
     return left === null ? null : qtyWithUnit(String(left), pendingInput.material.uomId);
   })();
+
+  /*
+   * 「반제품 목록에서 고르기」(피처 018 FR-009a) — 앞 공정이 있는 W/O(`wipSourceOperation`)에서만, 단말이 열렸고 반제품을
+   * 받는 W/O(배포 전 끔 공정 아님)일 때. 오프라인이면 열지 않고 알린다(목록은 서버에서 읽는다).
+   */
+  const wipSource = workOrder?.wipSourceOperation ?? null;
+  const canPickWip =
+    workOrderId !== null && wipSource !== null && gate.verdict === 'allowed' && !scanOff;
+  const openWipPick = (): void => {
+    scan.reset();
+    if (isWorkerMissing) {
+      openWorkerDialog();
+
+      return;
+    }
+    if (!outbox.isOnline) {
+      puToast(t.wipPick.offline, 'warn');
+
+      return;
+    }
+    setWipPickOpen(true);
+  };
 
   return (
     /* 셸이 없는 화면이라 표제가 본문의 이름이 된다. */
@@ -1166,10 +1227,23 @@ export const MaterialInputScanScreen = () => {
               isLocked={isWorkerMissing || scanOff}
               lockedText={scanOff ? t.inputScanOff.field : undefined}
               onLockedPress={scanOff ? undefined : openWorkerDialog}
+              headAction={
+                canPickWip ? (
+                  <PuButton size="sm" icon="list" onClick={openWipPick}>
+                    {t.wipPick.open}
+                  </PuButton>
+                ) : undefined
+              }
             >
               {scanOff && (
                 <PuNote id={blockReason === undefined ? remainingId : undefined}>
                   <b>{t.inputScanOff.title}</b> <span>{t.inputScanOff.body}</span>
+                </PuNote>
+              )}
+              {/* 반제품 대조 대상 W/O 의 끔 공정 — 스캔 칸은 열고 앞 공정 반제품만 받는다(피처 018 FR-004 · 시안 ①). */}
+              {isWipOnly && (
+                <PuNote tone="warn">
+                  <b>{t.inputScanOff.wipOnlyTitle}</b> <span>{t.inputScanOff.wipOnlyBody}</span>
                 </PuNote>
               )}
               {/* 「밀리는 중」과 「멈춤」은 다르다 — 건수만으로는 그 차이가 보이지 않는다. */}
@@ -1320,7 +1394,7 @@ export const MaterialInputScanScreen = () => {
               isLoading={receipt.isPending && workOrderId !== null}
               hasWorkOrder={workOrderId !== null}
               isError={receipt.isError}
-              hideEmpty={scanOff}
+              hideEmpty={scanMode !== 'on'}
               describeItem={labels.describeItem}
               describeUom={labels.describeUom}
               pendingLotIds={armedLotIds}
@@ -1351,7 +1425,7 @@ export const MaterialInputScanScreen = () => {
                 setScanFocusRequest((prev) => prev + 1);
               }}
             />
-            {workOrderId !== null && !scanOff && gate.verdict === 'allowed' && (
+            {workOrderId !== null && scanMode === 'on' && gate.verdict === 'allowed' && (
               <IssuedLotsBlock
                 rows={issuedLots.data}
                 isError={issuedLots.isError}
@@ -1372,6 +1446,21 @@ export const MaterialInputScanScreen = () => {
       )}
 
       {workerEntry.dialog}
+      {isWipPickOpen && workOrderId !== null && wipSource !== null && (
+        <WipPickDialog
+          workOrderId={workOrderId}
+          itemLabel={workOrder?.itemCode ?? ''}
+          operationLabel={wipSourceLabel(wipSource)}
+          onClose={() => {
+            setWipPickOpen(false);
+          }}
+          onPick={(candidate) => {
+            setWipPickOpen(false);
+            /* 고른 줄은 라벨을 읽은 것과 같은 길로 담는다 — 기록 길만 「목록」(FR-009c). */
+            handleScan(candidate.lotNo, 'LIST');
+          }}
+        />
+      )}
     </main>
   );
 };

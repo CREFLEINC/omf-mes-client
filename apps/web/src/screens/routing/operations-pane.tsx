@@ -178,7 +178,7 @@ export const OperationsPane = ({
         row.materialInputManaged ? (
           <ManagedItemsSummary draft={row} />
         ) : (
-          /* 「투입 스캔 사용」이 꺼진 공정은 칩으로 한눈에(피처 017 · screens/W-06-01 노트). */
+          /* 「자재 투입 스캔」이 꺼진 공정은 칩으로 한눈에(피처 017 · 018 FR-014 · screens/W-06-01 노트). */
           <span className="routing-managed-with-chip">
             <ManagedItemsSummary draft={row} />
             <Chip variant="status" size="sm" status="idle">

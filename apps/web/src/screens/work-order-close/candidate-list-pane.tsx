@@ -6,6 +6,7 @@ import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { PageNav } from '../work-order/page-nav';
 import type { WorkOrderPageView } from '../work-order/pagination';
+import type { ConsumptionBlockCode } from './queries';
 
 const t = messages.workOrderClose.candidateList;
 
@@ -21,7 +22,7 @@ export interface WorkOrderCloseCandidateRow {
   /** 마감된 줄의 최종 마감 칩(피처 017) — 마감이 아니거나 모르면 없다. */
   finalizeChip?: 'FINALIZED' | 'NOT_FINALIZED';
   /** 최종 마감 전 줄의 소모 까닭 칩(피처 020 시안 ①) — 서버가 까닭을 실을 때만. 있으면 「최종 마감 전」 칩 대신. */
-  consumptionChip?: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED';
+  consumptionChip?: ConsumptionBlockCode;
 }
 
 export interface WorkOrderCloseCandidateListPaneProps {

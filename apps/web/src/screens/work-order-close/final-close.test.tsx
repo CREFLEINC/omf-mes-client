@@ -1,4 +1,4 @@
-import { messages } from '@omf-mes/i18n';
+import { messages, vi } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -492,9 +492,14 @@ const makeApi = (): Api => {
                 workOrderNo: 'SYN-WO-802',
                 consumptionBlockCode: 'INPUT_UNCONFIRMED',
               },
+              {
+                ...workOrder(803, 'CLOSED'),
+                workOrderNo: 'SYN-WO-803',
+                consumptionBlockCode: 'WIP_INPUT_SHORTAGE',
+              },
             ]
           : [closed ? workOrder(801, 'CLOSED') : workOrder(701, 'IN_PROGRESS')],
-        page: { page: 1, size: 50, total: mismatch ? 2 : 1 },
+        page: { page: 1, size: 50, total: mismatch ? 3 : 1 },
       });
     }
     if (/\/close-adjustments\/\d+:cancel$/.test(path) && request.method === 'POST') {
@@ -1121,6 +1126,9 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     render(api);
     const pane = await openNotFinalized(user);
     expect(await within(pane).findByText(f.chips.scanProcess)).toBeVisible();
+    /* 피처 018 FR-014 · Q24 — 칩 이름 「자재 투입 스캔 공정」(ko·vi). */
+    expect(f.chips.scanProcess).toBe('자재 투입 스캔 공정');
+    expect(vi.workOrderClose.finalClose.chips.scanProcess).toBe('Công đoạn quét nạp vật tư');
     const lots = within(pane).getByRole('table', { name: f.toggle.expand('SYN-A') });
     expect(within(lots).getByRole('columnheader', { name: f.lotColumns.input })).toBeVisible();
     expect(within(lots).getByText(f.inputStates.NONE)).toBeVisible();
@@ -1287,7 +1295,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(pane).getByText(/SYN-D — BOM 단위를 재고 단위로 바꿀 수 없습니다/)).toBeVisible();
   });
 
-  it('US5-3 「최종 마감 대기 · 소모 불일치」 보기 — consumptionMismatch=true 로 묻고 줄마다 까닭 칩', async () => {
+  it('US5-3·US2-6 「최종 마감 대기 · 소모 불일치」 보기 — consumptionMismatch=true 로 묻고 줄마다 까닭 칩(반제품 투입 부족 포함)', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     render(api);
@@ -1310,6 +1318,11 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(
       within(list).getByText(t.candidateList.consumptionChips.INPUT_UNCONFIRMED),
     ).toBeVisible();
+    /* 피처 018 US2-6·FR-005 — 반제품 투입 부족도 같은 보기에 칩으로. */
+    expect(
+      within(list).getByText(t.candidateList.consumptionChips.WIP_INPUT_SHORTAGE),
+    ).toBeVisible();
+    expect(t.candidateList.consumptionChips.WIP_INPUT_SHORTAGE).toBe('반제품 투입 부족');
     /* 상세는 마감 쪽(정정 · 최종 마감)으로 선다. */
     await user.click(within(list).getByRole('button', { name: 'SYN-WO-801 선택' }));
     expect(await screen.findByRole('region', { name: f.pane })).toBeVisible();

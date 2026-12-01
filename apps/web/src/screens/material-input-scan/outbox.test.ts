@@ -148,3 +148,36 @@ describe('appendToStoredOutbox — 화면을 떠날 때 저장된 큐에 덧붙�
     expect(sent).toHaveLength(1);
   });
 });
+
+/* 피처 018 FR-009c — 오프라인 대기열로 다시 보낼 때도 고른 길(목록)을 그대로 싣는다. */
+describe('useOutbox — 목록에서 고른 반제품 투입의 길', () => {
+  beforeEach(() => {
+    globalThis.localStorage.clear();
+  });
+
+  it('US5-3 저장된 큐를 다시 보낼 때 본문 inputPathCode LIST 가 그대로 나간다', async () => {
+    appendToStoredOutbox('SAMPLE-W-0001', { ...BODY, inputPathCode: 'LIST' });
+    const bodies: unknown[] = [];
+    const { result } = renderHookWithProviders(() => useOutbox(), {
+      fetch: createStubFetch([
+        {
+          match: (request: Request) =>
+            new URL(request.url).pathname === '/production/material-consumptions',
+          respond: async (request: Request) => {
+            bodies.push(await request.clone().json());
+
+            return jsonResponse(
+              { ...BODY, materialConsumptionId: 2, consumptionNo: 'SAMPLE-MC-2' },
+              { status: 201 },
+            );
+          },
+        },
+      ]),
+    });
+
+    await vi.waitFor(() => {
+      expect(result.current.pendingCount).toBe(0);
+    });
+    expect(bodies).toEqual([expect.objectContaining({ inputPathCode: 'LIST' })]);
+  });
+});

@@ -145,6 +145,15 @@ export const WorkOrderCloseAction = (props: WorkOrderCloseActionProps) => {
     (savedReason !== null && reasonList.some((item) => item.code === savedReason)
       ? savedReason
       : null);
+  /*
+   * 반제품 투입 부족 안내(피처 018 FR-008d · 시안 ⑤) — 대조 대상이고 부족이 0 보다 클 때만. 대상 아님 · 부족 없음 · 칸이
+   * 없는 응답(옛 서버)이면 안내 없이 지금 흐름이다. 마감 단추는 막지 않는다 — 막는 곳은 최종 마감이다.
+   */
+  const wipReconcile = workOrder?.wipReconcileResult ?? null;
+  const wipShortage =
+    wipReconcile !== null && wipReconcile.target && wipReconcile.shortageQty > 0
+      ? wipReconcile
+      : null;
   const needsDisposition = judgment === 'UNDER';
   const showKeyboard = keyboardOpen && needsDisposition && disposition === 'WRITE_OFF';
   const needsReason = judgment === 'UNDER' || judgment === 'OVER';
@@ -416,6 +425,24 @@ export const WorkOrderCloseAction = (props: WorkOrderCloseActionProps) => {
                   {judgment === null && (
                     <PuNote tone="bad" action={retryButton(() => void target.refetch())}>
                       {t.judgmentMissing}
+                    </PuNote>
+                  )}
+
+                  {/* 판정 바로 아래, 되돌릴 수 없음 안내와 따로(시안 ⑤ 시안 가정). 마감은 그대로 된다. */}
+                  {wipShortage !== null && (
+                    <PuNote tone="warn">
+                      <b>
+                        {t.wipShortage(
+                          `${formatQty(wipShortage.shortageQty)} ${wipShortage.uomCode}`.trim(),
+                        )}
+                      </b>{' '}
+                      <span>
+                        {t.wipShortageDetail(
+                          formatQty(wipShortage.producedQty),
+                          `${formatQty(wipShortage.wipInputQty)} ${wipShortage.uomCode}`.trim(),
+                          `${String(wipShortage.sourceOperation.operationSeq)} ${wipShortage.sourceOperation.processName}`.trim(),
+                        )}
+                      </span>
                     </PuNote>
                   )}
 

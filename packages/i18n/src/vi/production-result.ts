@@ -171,6 +171,10 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       openTitle: 'LOT chưa đóng',
       lotCount: (count: number): string => `${String(count)} mục`,
       irreversible: 'Sau khi đóng không thể hủy. Kết quả ERP sẽ được đưa vào hàng đợi gửi.',
+      wipShortage: (shortage: string): string =>
+        `Lượng nạp bán thành phẩm ít hơn kết quả ${shortage}. Hãy nạp trước khi chốt cuối.`,
+      wipShortageDetail: (produced: string, input: string, operation: string): string =>
+        `Kết quả ${produced}, nạp bán thành phẩm ${input} (công đoạn trước ${operation}). Vẫn đóng được như bình thường.`,
       needRemainder:
         'Vì thiếu nên phải chọn xử lý lượng còn lại (chuyển sang kỳ sau hoặc xóa bỏ) mới đóng được.',
       needReason: 'Vì thiếu hoặc vượt nên phải chọn lý do mới đóng được.',

@@ -144,6 +144,26 @@ describe('normalizeApiError', () => {
     );
   });
 
+  it('FR-002 반제품 남은 수량 초과 meta 의 옛 자동 연결·조정(피처 018)도 싣는다', () => {
+    const errors = [
+      {
+        scope: 'field',
+        field: 'inputQty',
+        code: 'WIP_QTY_EXCEEDED',
+        message: '남은 수량을 넘습니다',
+      },
+    ];
+
+    expect(
+      normalizeApiError(409, {
+        errors,
+        meta: { remainingQty: 12, producedQty: 60, chainedQty: 48, adjustedQty: 0 },
+      }),
+    ).toMatchObject({
+      wipQty: { remainingQty: 12, producedQty: 60, chainedQty: 48, adjustedQty: 0 },
+    });
+  });
+
   it('입하 받기 거부(005)는 rejectedLots 의 줄별 까닭을 함께 싣는다 — 다른 잠김에는 칸이 없다', () => {
     const result = normalizeApiError(409, {
       errors: [

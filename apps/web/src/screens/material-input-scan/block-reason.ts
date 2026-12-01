@@ -68,16 +68,39 @@ export const confirmBlockReason = ({
 };
 
 /**
- * 투입 스캔을 쓰지 않는 공정인가(피처 017 FR-028) — W/O 의 공정 줄 `materialInputManaged=false`.
+ * 「자재 투입 스캔」을 끈 공정인가(피처 017 FR-028 · 018 FR-014) — W/O 의 공정 줄 `materialInputManaged=false`.
  *
  * ⭐ **단말 게이팅과 다른 축이다.** 단말 공정 배정(`canInputMaterial`)은 「이 단말이 투입해도 되는가」이고 이것은
- * 「이 공정이 투입을 받는가」다. 둘 다면 단말 막힘을 먼저 보인다 — 그래서 단말이 열렸을 때만 참이다. 칸이 없는
+ * 「이 공정이 자재 투입을 받는가」다. 둘 다면 단말 막힘을 먼저 보인다 — 그래서 단말이 열렸을 때만 참이다. 칸이 없는
  * 응답(옛 서버)은 스캔을 쓰는 것으로 둔다. 집행은 서버의 400 `STATE_LOCKED` 다(계약 §4).
  */
 export const isInputScanOff = (
   gate: PopProcessGate,
   workOrder: { materialInputManaged?: boolean } | undefined,
 ): boolean => gate.verdict === 'allowed' && workOrder?.materialInputManaged === false;
+
+/**
+ * 투입 스캔 칸의 모양(피처 018 FR-004·FR-015·K-2).
+ *
+ * | 값 | 언제 | 화면 |
+ * | --- | --- | --- |
+ * | `on` | 「자재 투입 스캔」 켬 공정(또는 단말이 아직 열리지 않음) | 지금 그대로(020) |
+ * | `wipOnly` | 끔 공정 ∧ 반제품 대조 대상 W/O(`wipReconcile`) | 스캔 칸을 연다 — 앞 공정 반제품만 받고 자재 LOT 은 거절 |
+ * | `off` | 끔 공정 ∧ 018 배포 전 W/O | 지금처럼 통째 막힘(반제품도 최종 마감 때 옛 자동 연결) |
+ *
+ * ⛔ 대조 대상 판정의 나머지(연동 아님 · 앞 공정 있음)는 서버가 한다 — 화면은 `wipReconcile` 표시만 읽는다. 연동 W/O 가
+ * 반제품을 보내면 서버 문구(「배포 전 작업지시라 …」)를 그대로 옮긴다.
+ */
+export type InputScanMode = 'on' | 'wipOnly' | 'off';
+
+export const inputScanModeOf = (
+  gate: PopProcessGate,
+  workOrder: { materialInputManaged?: boolean; wipReconcile?: boolean } | undefined,
+): InputScanMode => {
+  if (!isInputScanOff(gate, workOrder)) return 'on';
+
+  return workOrder?.wipReconcile === true ? 'wipOnly' : 'off';
+};
 
 export interface RemainingInput {
   /** 잠금 사유(`confirmBlockReason`). 기록 안 한 자재의 사유는 아래 값으로 구체화한다. */

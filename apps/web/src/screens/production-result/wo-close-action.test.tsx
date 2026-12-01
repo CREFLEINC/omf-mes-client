@@ -646,3 +646,87 @@ describe('WorkOrderCloseAction — 단추를 막는 까닭', () => {
     expect(screen.queryByRole('button', { name: t.button })).toBeNull();
   });
 });
+
+/*
+ * 피처 018 FR-008d · 시안 ⑤ — 반제품 대조 대상 W/O 에서 반제품 투입이 실적보다 적으면 마감 창에 노란 안내. 막지 않는다.
+ * 창을 열 때 다시 읽는 단건 조회에 `withWipReconcile=true` 를 실어 받은 `wipReconcileResult` 로만 판단한다.
+ */
+describe('WorkOrderCloseAction — 반제품 투입 부족 안내(피처 018)', () => {
+  const wipResult = (overrides: Record<string, unknown> = {}) => ({
+    target: true,
+    sourceOperation: { operationSeq: 10, processCode: 'SYN-P10', processName: '가공' },
+    itemId: 1,
+    itemCode: 'SYN-A',
+    itemName: '합성 품목',
+    uomId: 1,
+    uomCode: 'EA',
+    producedQty: 75,
+    wipInputQty: 60,
+    shortageQty: 15,
+    ...overrides,
+  });
+
+  /** 단건 조회만 바꾸고 나머지(세션 · LOT · 사유 · 마감)는 기본 시나리오. */
+  const withDetail = (
+    writes: Recorded[],
+    extra: Record<string, unknown>,
+    urls: URL[] = [],
+  ): StubRoute[] => [
+    {
+      match: (request) => request.method === 'GET' && new URL(request.url).pathname === DETAIL,
+      respond: (request) => {
+        urls.push(new URL(request.url));
+        return jsonResponse({ ...detail('NORMAL'), ...extra }, { headers: { ETag: '"5"' } });
+      },
+    },
+    ...routes(writes, {}),
+  ];
+
+  it('Q33·US2-9 대상 W/O 에서 투입 60 · 실적 75 면 「반제품 투입이 실적보다 15 EA 적습니다」, 마감은 된다', async () => {
+    const writes: Recorded[] = [];
+    const urls: URL[] = [];
+    const user = userEvent.setup();
+    renderAction(withDetail(writes, { wipReconcileResult: wipResult() }, urls));
+
+    const dialog = await openDialog(user);
+    expect(await within(dialog).findByText(t.wipShortage('15 EA'))).toBeVisible();
+    expect(t.wipShortage('15')).toBe(
+      '반제품 투입이 실적보다 15 적습니다. 최종 마감 전에 투입하세요.',
+    );
+    expect(within(dialog).getByText(t.wipShortageDetail('75', '60 EA', '10 가공'))).toBeVisible();
+    expect(urls.at(-1)?.searchParams.get('withWipReconcile')).toBe('true');
+
+    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
+    await user.click(confirmOf(dialog));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({ path: CLOSE });
+  });
+
+  it('부족 0 · 대상 아님(배포 전 W/O) · 앞 공정 없음(null)이면 안내가 없다', async () => {
+    for (const result of [
+      wipResult({ wipInputQty: 75, shortageQty: 0 }),
+      wipResult({ target: false }),
+      null,
+    ]) {
+      const user = userEvent.setup();
+      const view = renderAction(withDetail([], { wipReconcileResult: result }));
+      const dialog = await openDialog(user);
+      await within(dialog).findByText(t.judgments.NORMAL);
+      expect(within(dialog).queryByText(/반제품 투입이 실적보다/)).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it('칸이 없는 응답(옛 서버)이면 안내 없이 지금 흐름 그대로 마감한다', async () => {
+    const writes: Recorded[] = [];
+    const user = userEvent.setup();
+    renderAction(withDetail(writes, {}));
+
+    const dialog = await openDialog(user);
+    await within(dialog).findByText(t.judgments.NORMAL);
+    expect(within(dialog).queryByText(/반제품 투입이 실적보다/)).toBeNull();
+    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
+    await user.click(confirmOf(dialog));
+    await waitFor(() => expect(writes).toHaveLength(1));
+  });
+});

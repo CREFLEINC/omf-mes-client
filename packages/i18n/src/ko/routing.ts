@@ -185,8 +185,11 @@ export const routing = {
   /** 공정 라인의 관리 플래그 7종. 표에서는 켜진 것의 이름만 이어 낸다. */
   operationFlags: {
     mesManaged: 'MES 관리',
-    /* 피처 017 D-6 — 끄면 POP 투입을 받지 않고 출고된 자재로 최종 마감 매칭(이름만 바꿈, API 칸 그대로). */
-    materialInputManaged: '투입 스캔 사용',
+    /*
+     * 피처 017 D-6 · 018 FR-014 — 끄면 POP 자재 LOT 투입을 받지 않고 출고된 자재로 최종 마감 매칭, 반제품은 늘 받는다
+     * (이름만 바꿈, API 칸 그대로).
+     */
+    materialInputManaged: '자재 투입 스캔',
     productionResultManaged: '실적 관리',
     inspectionManaged: '검사 관리',
     outputLotRequired: '산출 LOT 필수',
@@ -262,9 +265,9 @@ export const routing = {
     none: '없음',
     /** 관리 항목 요약 — 첫 항목 외 나머지 수(사용자 시안 · #231). */
     moreItems: (first: string, rest: number): string => `${first} 외 ${rest}개`,
-    /** 「투입 스캔 사용」이 꺼진 공정 줄의 칩(피처 017). */
-    inputScanOff: '투입 스캔 안 씀',
-    /** 생산 지시 › 공정 읽기 칸 「투입 스캔 사용」 값(피처 017). */
+    /** 「자재 투입 스캔」이 꺼진 공정 줄의 칩(피처 017 · 018 FR-014). */
+    inputScanOff: '자재 스캔 안 씀',
+    /** 생산 지시 › 공정 읽기 칸 「자재 투입 스캔」 값(피처 017 — 값은 그대로). */
     inputScanUsed: '사용',
     inputScanNotUsed: '스캔 안 함',
     inputScanWorkOrderNote:
@@ -319,7 +322,7 @@ export const routing = {
     processTypePlaceholder: '공정 유형을 선택하세요',
     /** 관리 항목 아래 도움말(피처 017 · screens/W-06-01 노트). */
     inputScanHelp:
-      '「투입 스캔 사용」은 새 공정에서 켜진 채로 시작합니다. 끄면 POP 투입을 받지 않고, 최종 마감 때 출고된 자재로 생산 LOT 을 잇습니다.',
+      '「자재 투입 스캔」은 새 공정에서 켜진 채로 시작합니다. 끄면 POP 에서 자재 LOT 투입을 받지 않고 최종 마감 때 출고 순서로 잇습니다. 앞 공정 반제품 투입은 늘 받습니다.',
     /*
      * 되돌리기 어려운 전이라 확인을 한 단계 둔다. 무엇이 일어나는지와
      * 그 뒤에 무엇을 할 수 있는지를 먼저 밝힌다.

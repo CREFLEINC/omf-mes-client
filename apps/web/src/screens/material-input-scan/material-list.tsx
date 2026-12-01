@@ -317,6 +317,8 @@ export const MaterialList = ({
                       {wip !== null && (
                         <PuChip>{t.wip.chip(wip.operationSeq, wip.processName)}</PuChip>
                       )}
+                      {/* 목록에서 고른 반제품(피처 018 FR-009c · 시안 가정) — 기록 길 「목록」을 현장에서도 알아보게. */}
+                      {material?.inputPath === 'LIST' && <PuChip>{t.wipPick.listMark}</PuChip>}
                       {/* 예외만 칩으로 보인다(C-21 정상은 숨김). */}
                       {receipt !== undefined && receipt.status !== 'matched' && (
                         <PuChip tone={RECEIPT_STATUS_TONE[receipt.status]}>

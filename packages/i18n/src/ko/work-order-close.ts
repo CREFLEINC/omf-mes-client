@@ -75,7 +75,12 @@ export const workOrderClose = {
     /** 마감된 줄의 최종 마감 칩(피처 017). */
     finalizeChips: { finalized: '최종 마감', notFinalized: '최종 마감 전' },
     /** 「최종 마감 대기 · 소모 불일치」 까닭 칩(피처 020 시안 ①) — 소모 불일치가 먼저. */
-    consumptionChips: { CONSUMPTION_MISMATCH: '소모 불일치', INPUT_UNCONFIRMED: '투입 확인 안 됨' },
+    consumptionChips: {
+      CONSUMPTION_MISMATCH: '소모 불일치',
+      INPUT_UNCONFIRMED: '투입 확인 안 됨',
+      /** 반제품 투입 합이 실적 합보다 적다(피처 018 FR-005 · 시안 ② 목록 칩). */
+      WIP_INPUT_SHORTAGE: '반제품 투입 부족',
+    },
     values: { missingItem: '품목 표시명 없음', unknown: '—' },
     loading: '마감 후보 작업지시 목록을 불러오는 중입니다.',
     empty: {
@@ -385,7 +390,8 @@ export const workOrderClose = {
       notFinalized: '최종 마감 전',
       finalized: '최종 마감됨',
       notReconciled: '대조 안 함',
-      scanProcess: '투입 스캔 사용 공정',
+      /** 피처 018 FR-014 — 칸 이름 「자재 투입 스캔」(옛 「투입 스캔 사용」). */
+      scanProcess: '자재 투입 스캔 공정',
     },
     /** 확인 대화 본문·대조 대상 아닌 W/O 의 첫 줄. */
     lead: '최종 마감하면 이 작업지시를 더 고칠 수 없고, 자재 LOT 과 생산 LOT 을 잇습니다. 되돌릴 수 없습니다.',
@@ -553,7 +559,7 @@ export const workOrderClose = {
       },
       inputConfirm: {
         title: '투입 확인 등록',
-        processValue: '투입 스캔 사용',
+        processValue: '자재 투입 스캔',
         remaining: '남은 양',
         remainingValue: (qty: string): string => `${qty} · 투입 스캔 없음`, // ui-check-ignore: C-13 승인 시안 문구(020 mockups ③)
         reasonHint:
