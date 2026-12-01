@@ -26,11 +26,13 @@ export const materialLotIssue = {
     label: '공급사·품목', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
     issue: '자재 관리 LOT 발행',
     columns: {
-      supplier: '공급사',
+      supplierCode: '공급사코드',
+      supplierName: '공급사명',
       itemCode: '품목코드',
       item: '품목',
-      baseUom: '기본 단위',
-      defaults: '기본 정보',
+      baseUom: '단위',
+      lotSize: 'LOT',
+      packageQty: 'LOT/소포장',
       waiting: '대기',
       unprinted: '라벨 미출력',
       lastIssued: '최근 발행',
@@ -187,6 +189,7 @@ export const materialLotIssue = {
     defaultUnpackaged: (qty: string) => `${qty} · 패키징 없음`, // ui-check-ignore: C-13 설계 확정 문구(specs 014 mockups/W0114-W0605)
     noDefault: '기본 단위 설정 없음',
     noConversion: '품목 단위 환산 없음',
+    noPackage: '패키징 없음',
     headDefault: (text: string) => `${text} (품목·BOM 정보)`, // ui-check-ignore: C-13 설계 확정 문구(specs 014 mockups/W0114-W0605)
     tabsLabel: '자재 관리 LOT 상태',
     tabs: {
