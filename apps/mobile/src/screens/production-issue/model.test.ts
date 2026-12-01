@@ -483,12 +483,17 @@ describe('M-01-16 오프라인', () => {
 });
 
 describe('M-01-16 화면 CSS(실제 앱 확인)', () => {
-  it('T-1 · T-2 수치 칸 숫자는 끊지 않고, 알림 시트 자재 머리는 줄바꿈해 넘치지 않는다', async () => {
+  it('T-1 · T-2 · R2-T-1 · R2-T-2 수치 칸 숫자는 끊지 않고, 알림 시트 자재 머리는 줄바꿈해 넘치지 않는다', async () => {
     const { readFileSync } = await import('node:fs');
     const { dirname, join } = await import('node:path');
     const { fileURLToPath } = await import('node:url');
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'screen.css'), 'utf8');
     expect(css).toMatch(/\.pissue__figure dd \{[^}]*white-space: nowrap/);
+    /* R2-T-1 머리(dt)는 줄바꿈 허용 · R2-T-2 셸 단추 nowrap 을 더 높은 특이도로 되돌린다. */
+    expect(css).toMatch(/\.pissue__figure dt \{[^}]*white-space: normal/);
+    expect(css).toMatch(
+      /\.mobile-shell button\.pissue-sheet__group-head,[^{]*\{[^}]*white-space: normal[^}]*text-align: left/,
+    );
     expect(css).toMatch(
       /\.pissue-sheet__group-name \{[^}]*min-width: 0[^}]*overflow-wrap: anywhere/,
     );

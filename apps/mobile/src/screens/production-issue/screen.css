@@ -99,21 +99,25 @@
 .pissue__figures {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-1, 4px);
+  gap: var(--space-2, 8px);
   margin: 0;
 }
 
 .pissue__figure {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   align-items: flex-end;
   min-width: 0;
 }
 
 .pissue__figure dt {
+  /* 머리는 줄바꿈 허용 — vi 「Dự kiến xuất」가 옆 칸과 겹쳤다(R2-T-1). 숫자(dd)만 끊지 않는다. */
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: end;
 }
 
 .pissue__figure dd {
@@ -228,6 +232,16 @@
 .pissue-sheet__group {
   display: flex;
   flex-direction: column;
+}
+
+/*
+ * 자재 머리는 단추라 셸의 `.mobile-shell button { white-space: nowrap }` 을 받아 한 줄로 넘쳤다(R2-T-2) — 더 높은
+ * 특이도로 줄바꿈을 되살린다.
+ */
+.mobile-shell button.pissue-sheet__group-head,
+.mobile-shell .pissue-sheet__group-head .pissue-sheet__group-name {
+  white-space: normal;
+  text-align: left;
 }
 
 .pissue-sheet__group-head {
