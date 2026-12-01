@@ -113,7 +113,6 @@ export const workOrder = {
       equipmentDoubleBooked: '설비 일정 겹침',
       moldStatus: '금형 사용 가능 상태',
       moldLife: '금형 수명',
-      workerQualification: '작업자 공정 자격',
     },
     /** 돌지 않은 검사를 「이상 없음」이라고 말하지 않는다 — 대상이 아니었다고 말한다 */
     checkState: { checked: '이상 없음', skipped: '해당 없음' },
@@ -145,7 +144,7 @@ export const workOrder = {
     /** 설비·금형(매핑·최근 사용)과 교대·작업자 후보 — 누르면 그 칸에 배정한다. */
     recommendation: {
       label: '추천',
-      sources: { DEFAULT: '기본', MAPPED: '매핑', RECENT: '최근', QUALIFIED: '자격' },
+      sources: { DEFAULT: '기본', MAPPED: '매핑', RECENT: '최근' },
       busy: '같은 시간대 배정 있음',
       outOfService: '비가동',
       /* 칩 안에 넣는 짧은 말 — 긴 문장은 접근 이름이 말한다. */

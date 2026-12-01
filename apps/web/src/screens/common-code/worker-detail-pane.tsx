@@ -15,8 +15,6 @@ export interface WorkerDetailPaneProps {
   businessUnits: LookupSource<LookupEntry>;
   plants: LookupSource<LookupEntry>;
   departments: LookupSource<LookupEntry>;
-  /** 제목 오른쪽 안내 알약(선택 목록이 잘렸거나 못 불러왔을 때). 없으면 null. */
-  headingNote?: ReactNode;
 }
 
 /** 라벨과 값 한 쌍. **폼 컨트롤이 아니다** — 잠긴 입력칸은 「언젠가 열린다」는 뜻이 된다. */
@@ -54,7 +52,6 @@ export const WorkerDetailPane = ({
   businessUnits,
   plants,
   departments,
-  headingNote = null,
 }: WorkerDetailPaneProps) => (
   <section className="pane" aria-label={t.panes.workerDetail}>
     {/*
@@ -66,7 +63,6 @@ export const WorkerDetailPane = ({
         <h3 className="pane-title">{t.panes.workerDetail}</h3>
         <InfoTip text={t.worker.readOnlyNotice} />
       </div>
-      {headingNote}
     </div>
 
     <div className="form-grid">

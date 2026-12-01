@@ -4,13 +4,12 @@ import { formatDateRange, formatTimeOfDay } from '../../patterns/date-display';
 
 type ResourceRecommendationSource = components['schemas']['ResourceRecommendationSource'];
 type ResourceRecommendations = components['schemas']['ResourceRecommendations'];
-type WorkerRecommendationSource = components['schemas']['WorkerRecommendationSource'];
 
 /** 칸 아래에 늘어놓는 후보 수 — 그 이상은 찾기 창에서 고른다. */
 const CHIP_LIMIT = 3;
 
 /** 칩의 근거 표식. 작업자의 설비·라인·공정 이력은 모두 「최근」 하나로 읽힌다. */
-export type RecommendationChipSource = ResourceRecommendationSource | 'QUALIFIED';
+export type RecommendationChipSource = ResourceRecommendationSource;
 
 export interface ResourceRecommendationChip {
   value: string;
@@ -30,9 +29,6 @@ export type ResourceRecommendationChips = Record<
   'plannedEquipmentId' | 'plannedMoldId' | 'plannedShiftId' | 'responsibleWorkerId',
   ResourceRecommendationChip[]
 >;
-
-const workerSource = (source: WorkerRecommendationSource): RecommendationChipSource =>
-  source === 'QUALIFIED' ? 'QUALIFIED' : 'RECENT';
 
 export interface RecommendationChipOptions {
   /**
@@ -85,7 +81,7 @@ export const toRecommendationChips = (
     value: String(item.workerId),
     code: workerChipText(workers, item),
     label: `${item.workerName} (${item.workerNo})`,
-    source: workerSource(item.source),
+    source: 'RECENT',
     productionLineId: null,
     warning: item.busy && !slotChanged ? 'workerBusy' : null,
   })),
