@@ -25,7 +25,7 @@ export const shellHome: Translated<typeof ko.shellHome> = {
     temporaryPutaway: 'Để tạm ở vị trí tạm khi chưa cất được vào vị trí',
     putawayHistory: 'Xem lại các lần cất hàng của tôi hoặc của thiết bị này theo ngày',
     stockTransfer: 'Chuyển tồn kho giữa các vị trí · Quét khi đến sau khi xuất',
-    materialPicking: 'Xuất kho vật tư · Bổ sung kho sản xuất',
+    materialPicking: 'Xuất kho vật tư, bổ sung kho sản xuất',
     physicalCount: 'Đếm và ghi nhận hàng thực tế tại vị trí',
     materialLocation: 'Tra cứu LOT · mặt hàng đang ở vị trí nào',
     shopfloorReceipt: 'Nhận vật tư vào kho sản xuất',

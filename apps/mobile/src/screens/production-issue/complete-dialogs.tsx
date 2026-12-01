@@ -135,7 +135,7 @@ export const UnpickedSheet = ({
                     qtyText(group.issued),
                     qtyText(group.excess),
                   )}
-                  {group.shortage > 0 ? ` · ${t.shortage(qtyText(group.shortage))}` : ''}
+                  {group.shortage > 0 ? `, ${t.shortage(qtyText(group.shortage))}` : ''}
                 </span>
               </span>
             </button>

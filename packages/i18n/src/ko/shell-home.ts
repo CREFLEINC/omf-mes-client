@@ -34,7 +34,7 @@ export const shellHome = {
     temporaryPutaway: '적치 위치에 못 넣을 때 임시 위치에 먼저 둠',
     putawayHistory: '내가 한 적치, 이 기기로 한 적치를 날짜별로 봄',
     stockTransfer: '위치 사이 재고 옮기기 · 반출 뒤 도착 스캔',
-    materialPicking: '자재창고 출고 · 생산창고 보충',
+    materialPicking: '자재창고 출고, 생산창고 보충',
     physicalCount: '위치의 실물을 세어 기록',
     materialLocation: 'LOT · 품목이 어느 위치에 있는지 조회',
     shopfloorReceipt: '생산창고로 들어온 자재 받기',

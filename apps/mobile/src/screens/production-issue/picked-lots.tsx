@@ -29,7 +29,7 @@ export const PickedLots = ({
             {lot.locations}
             {lot.outside ? (
               <>
-                {' · '}
+                {' '}
                 <Chip status="warning">{t.picked.outside}</Chip>
               </>
             ) : null}
@@ -63,7 +63,7 @@ export const RecommendedLots = ({
   lots.length === 0 ? null : (
     <section className="pissue__card" aria-label={t.recommended.heading}>
       <h2>
-        {t.recommended.heading} <span className="pissue__muted">{`· ${t.recommended.sub}`}</span>
+        {t.recommended.heading} <span className="pissue__muted">{`(${t.recommended.sub})`}</span>
       </h2>
       {lots.map((lot) => (
         <div key={lot.lotId} className="pissue__lot">

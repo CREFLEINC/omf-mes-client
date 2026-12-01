@@ -145,7 +145,7 @@ const OrderCard = ({
             <Chip>{t.unpicked}</Chip>
           )}
         </span>
-        {facts.length === 0 ? null : <span className="pissue__muted">{facts.join(' · ')}</span>}
+        {facts.length === 0 ? null : <span className="pissue__muted">{facts.join(', ')}</span>}
       </Card.Body>
     </Card>
   );

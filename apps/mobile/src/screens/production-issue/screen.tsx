@@ -213,7 +213,7 @@ export const ProductionIssueScreen = () => {
             setBanner({
               variant: 'warning',
               title: t.order.fifoWarn,
-              lines: [`${picked} · ${t.order.fifoAhead(ahead)}`],
+              lines: [`${picked}, ${t.order.fifoAhead(ahead)}`],
             });
             return;
           }
@@ -227,7 +227,7 @@ export const ProductionIssueScreen = () => {
           setBanner({
             variant: 'success',
             title: picked,
-            lines: notes.length === 0 ? [] : [notes.join(' · ')],
+            lines: notes.length === 0 ? [] : [notes.join(', ')],
           });
         },
         onError: (cause) => {
@@ -432,7 +432,7 @@ export const ProductionIssueScreen = () => {
             <span className="pissue__muted">
               {[data.pickingOrder.workOrderNo ?? null, warehouseName ?? null]
                 .filter((each): each is string => each !== null && each !== '')
-                .join(' · ')}
+                .join(', ')}
             </span>
           </section>
 

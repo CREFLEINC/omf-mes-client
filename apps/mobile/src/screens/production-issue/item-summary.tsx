@@ -29,7 +29,7 @@ export const ItemSummary = ({ rows }: { rows: ItemRow[] }) => (
           <tr key={row.itemId} aria-label={row.itemCode}>
             <td>
               <span className="pissue__code">{row.itemCode}</span>
-              <span className="pissue__muted">{`${row.itemName} · ${row.uomCode}`}</span>
+              <span className="pissue__muted">{`${row.itemName}, ${row.uomCode}`}</span>
             </td>
             <td>{qtyText(row.requested)}</td>
             <td>{qtyText(row.picked)}</td>

@@ -419,7 +419,7 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
 
     expect(await screen.findByText(t.list.deviceWarehouse('1라인 생산창고', 1))).toBeTruthy();
     const card = await screen.findByRole('button', { name: /PK-45/ });
-    expect(card).toHaveTextContent('WO-31 · 자재 2 · 출고 작업일 2026-12-02');
+    expect(card).toHaveTextContent('WO-31, 자재 2, 출고 작업일 2026-12-02');
     expect(within(card).getByText(t.list.unpicked)).toBeTruthy();
     const query = Object.fromEntries(listQueries.at(-1) ?? []);
     expect(query).toMatchObject({ wholeLot: 'true', statusCode: 'REGISTERED', warehouseId: '31' });
@@ -481,7 +481,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
 
     expect(screen.getByText(t.order.rule)).toBeTruthy();
     expect(summaryRow('RM-1020')).toEqual([
-      'RM-1020커버 플레이트 · EA',
+      'RM-1020커버 플레이트, EA',
       '150',
       '0',
       '150',
@@ -495,7 +495,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
 
     expect(await screen.findByText(t.order.pickedTitle('ML-A', '100 EA'))).toBeTruthy();
     expect(summaryRow('RM-1020')).toEqual([
-      'RM-1020커버 플레이트 · EA',
+      'RM-1020커버 플레이트, EA',
       '150',
       '100',
       '50',
@@ -525,12 +525,12 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
 
     expect(await screen.findByText(t.order.pickedTitle('ML-C', '80 EA'))).toBeTruthy();
     expect(
-      screen.getByText(`${t.order.pickedOutside} · ${t.order.pickedFull('커버 플레이트', '30')}`),
+      screen.getByText(`${t.order.pickedOutside}, ${t.order.pickedFull('커버 플레이트', '30')}`),
     ).toBeTruthy();
     const picked = screen.getByRole('region', { name: t.order.picked.heading });
     expect(within(picked).getByText(t.order.picked.outside)).toBeTruthy();
     expect(summaryRow('RM-1020')).toEqual([
-      'RM-1020커버 플레이트 · EA',
+      'RM-1020커버 플레이트, EA',
       '150',
       '180',
       '0',
@@ -601,7 +601,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
 
     expect(await screen.findByText(t.order.fifoWarn)).toBeTruthy();
     expect(
-      screen.getByText(`${t.order.pickedTitle('SP-2', '40 EA')} · ${t.order.fifoAhead('SP-1')}`),
+      screen.getByText(`${t.order.pickedTitle('SP-2', '40 EA')}, ${t.order.fifoAhead('SP-1')}`),
     ).toBeTruthy();
     expect(summaryRow('RM-2210')[2]).toBe('40');
     expect(tone.played).toBe(0);
@@ -828,7 +828,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
 
     const sheet = await screen.findByRole('dialog', { name: t.complete.title });
     expect(await within(sheet).findByText(t.complete.already)).toBeTruthy();
-    expect(within(sheet).getByText(/^2041 · /)).toBeTruthy();
+    expect(within(sheet).getByText(/^2041, /)).toBeTruthy();
     await user.click(within(sheet).getByRole('button', { name: t.complete.toList }));
     expect(await screen.findByRole('button', { name: /PK-45/ })).toBeTruthy();
   });

@@ -178,7 +178,7 @@ describe('M-01-16 자재 요약', () => {
       expect.objectContaining({
         lotId: 103,
         lotNo: 'ML-C',
-        locations: 'L1-05 · L2-02',
+        locations: 'L1-05, L2-02',
         qty: 80,
         outside: true,
       }),
