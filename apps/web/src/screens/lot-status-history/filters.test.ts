@@ -279,3 +279,33 @@ describe('withSelectedLot', () => {
     expect(current.toString()).toBe('mode=history&lot=404');
   });
 });
+
+/* 피처 018 FR-017 — 「남은 수량 있는 것만」은 끌 때만 주소에 적는다(켬이 기본). */
+describe('반제품 「남은 수량 있는 것만」 주소(피처 018)', () => {
+  it('US1-2 켬(기본)은 주소에 적지 않고, 반제품에서 끄면 wipRemaining=false, 다시 읽으면 끔', () => {
+    const on = toAppliedLotSearchParams(
+      new URLSearchParams(),
+      { ...EMPTY_LOT_FILTERS, lotType: 'WIP' },
+      1,
+    );
+    expect(on.has('wipRemaining')).toBe(false);
+    expect(readLotFilters(on).wipRemainingOnly).toBeUndefined();
+
+    const off = toAppliedLotSearchParams(
+      new URLSearchParams(),
+      { ...EMPTY_LOT_FILTERS, lotType: 'WIP', wipRemainingOnly: false },
+      1,
+    );
+    expect(off.get('wipRemaining')).toBe('false');
+    expect(readLotFilters(off).wipRemainingOnly).toBe(false);
+  });
+
+  it('US1-3 반제품이 아닌 유형이면 끈 값이 있어도 주소에 적지 않는다', () => {
+    const next = toAppliedLotSearchParams(
+      new URLSearchParams('wipRemaining=false'),
+      { ...EMPTY_LOT_FILTERS, lotType: 'MATERIAL', wipRemainingOnly: false },
+      1,
+    );
+    expect(next.has('wipRemaining')).toBe(false);
+  });
+});

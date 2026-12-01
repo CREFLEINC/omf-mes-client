@@ -916,6 +916,49 @@ describe('Lot Status 화면 shell', () => {
     expect(within(row).getByText('SAMPLE-LOT-Z')).toHaveAttribute('aria-current', 'true');
   });
 
+  /* 피처 018 FR-016·FR-017 — 반제품 줄의 수량 칸은 남은 수량, 「남은 수량 있는 것만」 기본 켬이 목록 · 요약에 같이 걸린다. */
+  it('US1-1·US1-2 반제품 줄의 보유 수량 칸은 남은 수량이고 목록 · 요약을 wipRemainingOnly=true 로 묻는다', async () => {
+    const rows = [
+      {
+        ...statusRow,
+        lotId: 402,
+        lotNo: 'SAMPLE-WIP-S2',
+        lotTypeCode: 'WIP',
+        onHandQty: undefined,
+        wipRemainingQty: 25,
+      },
+    ];
+    const { urls } = renderScreen('/quality/lot-status?lotType=WIP', 'ready', [
+      ...qualityRoutes(200, 200, rows, 1),
+    ]);
+    const table = await screen.findByRole('table', { name: 'LOT 현황' });
+    const row = await within(table).findByRole('row', { name: /SAMPLE-WIP-S2/ });
+
+    expect(within(row).getByText('25')).toBeVisible();
+    await waitFor(() => {
+      expect(lastRequest(urls, '/quality/lot-statuses')?.searchParams.get('wipRemainingOnly')).toBe(
+        'true',
+      );
+    });
+    expect(
+      lastRequest(urls, '/quality/lot-status-summary')?.searchParams.get('wipRemainingOnly'),
+    ).toBe('true');
+  });
+
+  it('US1-3·SC-006 반제품이 아닌 유형은 질의에 칸이 없고 줄 수량은 지금 그대로', async () => {
+    const { urls } = renderScreen('/quality/lot-status?lotType=SAMPLE_MATERIAL', 'ready', [
+      ...qualityRoutes(200, 200, [{ ...statusRow, onHandQty: 7, wipRemainingQty: 99 }], 1),
+    ]);
+    const table = await screen.findByRole('table', { name: 'LOT 현황' });
+    const row = await within(table).findByRole('row', { name: /SAMPLE-LOT-001/ });
+
+    expect(within(row).getByText('7')).toBeVisible();
+    expect(within(row).queryByText('99')).toBeNull();
+    expect(lastRequest(urls, '/quality/lot-statuses')?.searchParams.has('wipRemainingOnly')).toBe(
+      false,
+    );
+  });
+
   it('고른 LOT 줄을 다시 누르면 선택을 푼다', async () => {
     const rows = [{ ...statusRow, lotId: 401, lotNo: 'SAMPLE-LOT-Z' }];
     renderScreen('/quality/lot-status?lotType=SAMPLE_MATERIAL', 'ready', [

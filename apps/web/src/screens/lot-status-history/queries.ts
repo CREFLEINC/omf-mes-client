@@ -300,3 +300,29 @@ export const useLotTimeline = (lotId: number): UseQueryResult<LotTimelineResult>
     },
   });
 };
+
+export type WipHistoryRow = components['schemas']['WipHistoryRow'];
+export type WipHistoryListResponse = components['schemas']['WipHistoryListResponse'];
+
+/**
+ * 반제품 수량 이력(피처 018 FR-019 · 계약 §9) — 실적(+) · 투입(−, 길) · 옛 자동 연결(−) · 조정(부호 그대로), 최신이 위.
+ * 반제품 LOT 의 「수량 이력」 탭이 열려 있을 때만 읽는다. 조정을 등록하면 다시 읽는다.
+ */
+export const useWipHistory = (
+  lotId: number,
+  page: number,
+  size: number,
+): UseQueryResult<WipHistoryListResponse> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [...lotStatusKeys.wipHistory(lotId, page), size],
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/trace/lots/{lotId}/wip-history', {
+          params: { path: { lotId }, query: { page, size } },
+        }),
+      ),
+  });
+};

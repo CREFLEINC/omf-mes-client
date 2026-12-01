@@ -1,6 +1,13 @@
 import type { paths } from '@omf-mes/api-client';
 
-import { ALL_LOT_TYPES, toInboundLotRef, type HistoryFilters, type LotFilters } from './filters';
+import {
+  ALL_LOT_TYPES,
+  isWipRemainingOnly,
+  toInboundLotRef,
+  WIP_LOT_TYPE,
+  type HistoryFilters,
+  type LotFilters,
+} from './filters';
 import { toHistoryPeriodBounds, validateHistoryPeriod } from './period';
 
 /** 005 FR-035 — 입하 LOT 조건 둘(`inboundLotId` · `inboundLotNo`)이 들어 있다. */
@@ -52,6 +59,11 @@ export const toLotStatusSummaryQuery = (filters: LotFilters): LotStatusSummaryQu
   const inboundLotNo = (filters.inboundLotNo ?? '').trim();
   if (inboundLot !== null) query.inboundLotId = inboundLot.inboundLotId;
   if (inboundLotNo !== '') query.inboundLotNo = inboundLotNo;
+  /*
+   * 피처 018 FR-017 — 「남은 수량 있는 것만」은 LOT 유형 반제품일 때만 싣는다(켬 true · 끔 false). 다른 유형에 실으면 서버가
+   * 400 이고, 결과 집합도 배포 전과 같아야 한다(SC-006).
+   */
+  if (filters.lotType === WIP_LOT_TYPE) query.wipRemainingOnly = isWipRemainingOnly(filters);
 
   return query;
 };

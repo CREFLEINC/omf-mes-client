@@ -55,7 +55,14 @@ describe('toLotStatusRow', () => {
       /* FR-035 — 입하 LOT 칸(없으면 null). */
       inboundLotId: null,
       inboundLotNo: null,
+      /* 피처 018 — 반제품 남은 수량(반제품 줄만, 없으면 null). */
+      wipRemainingQty: null,
     });
+  });
+
+  it('US1-1 반제품 줄의 남은 수량(wipRemainingQty)을 서버 값 그대로 옮기고 0 을 없음으로 바꾸지 않는다', () => {
+    expect(toLotStatusRow({ ...MINIMAL_LOT_STATUS, wipRemainingQty: 40 }).wipRemainingQty).toBe(40);
+    expect(toLotStatusRow({ ...MINIMAL_LOT_STATUS, wipRemainingQty: 0 }).wipRemainingQty).toBe(0);
   });
 
   it('수량과 열린 보류 건수를 계산하지 않고 서버 값 그대로 보존한다', () => {

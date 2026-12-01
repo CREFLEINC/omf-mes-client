@@ -29,6 +29,8 @@ export interface LotStatusRow {
   /** 005 FR-035 — 자재 관리 LOT 의 입하 LOT. 입하 LOT 이 없는 LOT(생산 · 재생)은 null — 표는 빈칸. */
   inboundLotId: number | null;
   inboundLotNo: string | null;
+  /** 피처 018 FR-016 — 반제품 줄의 남은 수량(서버 셈). 반제품이 아니거나 칸이 없으면 null. */
+  wipRemainingQty: number | null;
 }
 
 export const toLotStatusRow = (value: LotQualityStatusResponse): LotStatusRow => ({
@@ -49,6 +51,7 @@ export const toLotStatusRow = (value: LotQualityStatusResponse): LotStatusRow =>
   latestReasonCode: value.latestReasonCode ?? null,
   inboundLotId: value.inboundLotId ?? null,
   inboundLotNo: value.inboundLotNo ?? null,
+  wipRemainingQty: value.wipRemainingQty ?? null,
 });
 
 const toIdentityKey = (value: number | null): string => (value === null ? '-' : String(value));
@@ -87,7 +90,33 @@ export interface LotWipView {
   operation: NonNullable<Lot['producedOperation']> | null;
   producedQty: number | null;
   remainingQty: number | null;
+  /**
+   * 피처 018 FR-019 — 수량 내역(서버 LOT 상세 그대로). 투입 합 · 길별 · 옛 자동 연결 · 조정(부호 그대로, 0 이하) · 생산일.
+   * 칸이 없는 응답(옛 서버)이면 `null` — 상자 대신 016 의 「남은 투입 가능」 한 줄로 보인다.
+   */
+  quantities: LotWipQuantities | null;
+  producedOn: string | null;
 }
+
+export interface LotWipQuantities {
+  inputQty: number;
+  byPath: { SCAN: number; LIST: number; ADMIN_CONFIRM: number; LEGACY: number };
+  chainedQty: number;
+  adjustedQty: number;
+}
+
+const toWipQuantities = (lot: Lot): LotWipQuantities | null =>
+  lot.wipInputQty === undefined ||
+  lot.wipInputByPath === undefined ||
+  lot.wipProducedQty === undefined ||
+  lot.wipProducedQty === null
+    ? null
+    : {
+        inputQty: lot.wipInputQty,
+        byPath: lot.wipInputByPath,
+        chainedQty: lot.wipChainedQty ?? 0,
+        adjustedQty: lot.wipAdjustedQty ?? 0,
+      };
 
 const toWipView = (lot: Lot): LotWipView | null =>
   lot.lotTypeCode === 'WIP'
@@ -95,6 +124,8 @@ const toWipView = (lot: Lot): LotWipView | null =>
         operation: lot.producedOperation ?? null,
         producedQty: lot.wipProducedQty ?? null,
         remainingQty: lot.wipRemainingQty ?? null,
+        quantities: toWipQuantities(lot),
+        producedOn: lot.producedOn ?? null,
       }
     : null;
 

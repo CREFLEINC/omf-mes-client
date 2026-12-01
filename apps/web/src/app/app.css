@@ -6265,7 +6265,12 @@ dialog.routing-history-dialog {
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
   background: var(--surface-container);
-  overflow: hidden;
+  /*
+   * `hidden` 이 아니라 `clip` — 상세 칸(`section.lot-status-pane`)은 grid 이고, `hidden` 이면 스크롤 상자로 쳐져 grid 자동 최소 높이가
+   * 0 이 된다. 칸보다 내용이 길면 이 행이 한 줄 높이(26px)로 눌려 기본 정보가 보이지 않았다(018 실제 앱 확인 L14 · 1440×1000 ·
+   * 1920×1080). `clip` 은 같이 잘라 보이되 스크롤 상자가 아니라 글 높이 그대로 두고 칸 전체가 스크롤한다.
+   */
+  overflow: clip;
 }
 
 .lot-detail-field {
@@ -47111,4 +47116,86 @@ dialog.replenishment-receive-dialog {
  */
 dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [class*='_areaWrap_'] {
   background: none !important;
+}
+
+/*
+ * W-03-01 반제품 수량 상자(피처 018 FR-019 · 시안 ③) — 기본 정보 아래. 실적 · 투입(길별 한 줄) · 옛 자동 연결 · 조정 · 남은,
+ * 오른쪽 위 [조정]. 숫자는 오른쪽 정렬.
+ */
+.lot-detail-wip-qty {
+  display: grid;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  max-width: 28rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+}
+
+.lot-detail-wip-qty-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 생산일 날짜 · [조정] 글은 줄 중간에서 끊지 않는다(018 실제 앱 확인 vi 1440). */
+.lot-detail-wip-qty-head > .field-note,
+.lot-detail-wip-qty-head > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.lot-detail-wip-qty-head h3 {
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.lot-detail-wip-qty-head > button {
+  margin-left: auto;
+}
+
+.lot-detail-wip-qty dl {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.lot-detail-wip-qty dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.lot-detail-wip-qty dl > div > dd {
+  margin: 0;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.lot-detail-wip-qty dl > div.is-sub > dd {
+  width: 100%;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  white-space: normal;
+}
+
+.lot-detail-wip-qty dl > div.is-total {
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--outline-variant);
+  font-weight: 700;
+}
+
+.lot-detail-wip-qty .field-note {
+  margin: 0;
+}
+
+.lot-detail-wip-adjust {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.lot-status-filter-wip-remaining {
+  display: flex;
+  align-items: center;
 }

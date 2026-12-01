@@ -138,3 +138,32 @@ describe('LOT 상세 보류 문서 요청', () => {
     },
   );
 });
+
+/* 피처 018 FR-017·FR-018 — 「남은 수량 있는 것만」은 반제품 유형에서만 질의에 싣는다(목록 · 요약 같은 모집단). */
+describe('LOT 상태 목록·요약 요청 — 반제품 남은 수량(피처 018)', () => {
+  const wip = (overrides: Partial<LotFilters> = {}): LotFilters => ({
+    ...EMPTY_LOT_FILTERS,
+    lotType: 'WIP',
+    ...overrides,
+  });
+
+  it('US1-2 반제품 유형은 기본 켬(wipRemainingOnly=true), 끄면 false — 목록 · 요약 모두', () => {
+    expect(toLotStatusSummaryQuery(wip())).toMatchObject({ wipRemainingOnly: true });
+    expect(toLotStatusListQuery(wip(), 1, 20)).toMatchObject({ wipRemainingOnly: true });
+    expect(toLotStatusSummaryQuery(wip({ wipRemainingOnly: false }))).toMatchObject({
+      wipRemainingOnly: false,
+    });
+    expect(toLotStatusListQuery(wip({ wipRemainingOnly: false }), 1, 20)).toMatchObject({
+      wipRemainingOnly: false,
+    });
+  });
+
+  it('US1-3·SC-006 유형 전체 · 자재 · 제품이면 칸을 싣지 않는다(끈 값이 남아 있어도)', () => {
+    for (const lotType of ['ALL', 'MATERIAL', 'PRODUCTION']) {
+      expect(
+        toLotStatusListQuery({ ...wip({ wipRemainingOnly: false }), lotType }, 1, 20),
+      ).not.toHaveProperty('wipRemainingOnly');
+      expect(toLotStatusSummaryQuery({ ...wip(), lotType })).not.toHaveProperty('wipRemainingOnly');
+    }
+  });
+});
