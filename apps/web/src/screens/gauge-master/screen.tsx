@@ -1,12 +1,12 @@
-import { AlertBanner, Breadcrumb, PageHeader, useToast } from '@crefle/web-ui';
+import { AlertBanner, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import type { LookupSource } from '../../patterns/lookup-display';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
-import { ScreenHeader } from '../../patterns/screen-header';
 import {
   CODE_GROUPS,
   defaultGaugeFilters,
@@ -16,9 +16,10 @@ import {
 } from './code-options';
 import { deactivateAvailability, disposeAvailability } from './asset-actions';
 import { CalibrationHistoryPane } from './calibration-history-pane';
+import { GaugeDetailPane } from './gauge-detail-pane';
 import { GaugeFormDialog } from './gauge-form-dialog';
-import { GaugeListPane } from './gauge-list-pane';
-import { GAUGE_FORM_FIELDS, validateGauge } from './gauge-validation';
+import { useGaugeListPane } from './gauge-list-pane';
+import { GAUGE_FORM_FIELDS, hasRequiredValues, validateGauge } from './gauge-validation';
 import { LoadErrorBanner } from './load-error-banner';
 import { RetireConfirmDialog } from './retire-confirm-dialog';
 import {
@@ -114,6 +115,8 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
   const toast = useToast();
   const [filters, setFilters] = useState<GaugeFilters>(defaultGaugeFilters);
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  /** 목록에서 고른 계측기 — 오른쪽 상세에 선다(#369). 수정 창과 따로 간다. */
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [values, setValues] = useState<GaugeFormValues>(() => emptyFormValues(''));
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   /** 확인 창이 떠 있는가. 두 조작이 같은 창을 쓰되 말은 각자 갖는다 */
@@ -141,6 +144,9 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
   const detail = useGaugeDetail(editingId);
   /* 이력도 창을 열 때만 읽는다 — 목록에는 이력을 그릴 자리가 없다. */
   const history = useCalibrationHistory(editingId);
+  /* 고른 계측기의 상세 · 이력 — 오른쪽 상세 상자 몫. 같은 계측기면 수정 창과 조회를 나눠 쓴다. */
+  const selectedDetail = useGaugeDetail(selectedId);
+  const selectedHistory = useCalibrationHistory(selectedId);
 
   const items = gauges.data?.items ?? NO_ITEMS;
   const listTruncated = gauges.data !== undefined && isTruncated(gauges.data.page, items.length);
@@ -319,6 +325,39 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
     write.write(values);
   };
 
+  const listPane = useGaugeListPane({
+    items,
+    /* 유형 목록을 기다리는 동안도 「불러오는 중」이다 — 조건이 그것을 기다린다. */
+    isLoading: gauges.isLoading || typeValues.isPending,
+    appliedFilters: filters,
+    onApplyFilters: setFilters,
+    plantOptions: selectableOptions(plantSource, filters.plantId),
+    plantSource,
+    statusOptions,
+    today,
+    typeOptions,
+    typeOptionsNote,
+    isTruncated: listTruncated,
+    onAdd: openCreate,
+    onEdit: openEdit,
+    selectedId,
+    onSelect: setSelectedId,
+    /*
+     * ⛔ **유형 목록을 못 받으면 «목록도» 못 낸다.** 그것이 조회 조건이라 없으면 조건
+     * 없이 나가고, 그러면 계측기가 아닌 설비가 이 화면에 선다. 조회를 열지 않는 대신
+     * **왜 못 여는지 말하고 다시 시도할 자리를 준다**(G-2 · G-23) — 말하지 않으면
+     * 스켈레톤이 영영 돌아 사용자가 기다리기만 한다.
+     */
+    loadError: typeValues.isError ? (
+      <LoadErrorBanner
+        error={toApiError(typeValues.error)}
+        onRetry={() => void typeValues.refetch()}
+      />
+    ) : gauges.isError ? (
+      <LoadErrorBanner error={toApiError(gauges.error)} onRetry={() => void gauges.refetch()} />
+    ) : null,
+  });
+
   const gauge = detail.data?.equipment ?? null;
   const deactivate = deactivateAvailability(gauge);
   const dispose = disposeAvailability(gauge, statusOptions);
@@ -331,16 +370,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
 
   return (
     <div className="screen">
-      <ScreenHeader
-        title={t.title}
-        breadcrumb={
-          <Breadcrumb
-            items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
-            aria-label={messages.common.shell.breadcrumb}
-          />
-        }
-      />
-
+      {/* 화면 제목 줄은 두지 않는다 — 조회 조건 · 목록 · 상세 통일 배치(공지 · 생산라인 관리와 같다 · #350). */}
       {optionsNote !== undefined && (
         <div className="banner-slot">
           <AlertBanner variant="warning">{optionsNote}</AlertBanner>
@@ -355,40 +385,50 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
         </div>
       )}
 
-      <GaugeListPane
-        items={items}
-        /* 유형 목록을 기다리는 동안도 「불러오는 중」이다 — 조건이 그것을 기다린다. */
-        isLoading={gauges.isLoading || typeValues.isPending}
-        appliedFilters={filters}
-        onApplyFilters={setFilters}
-        plantOptions={selectableOptions(plantSource, filters.plantId)}
-        plantSource={plantSource}
-        statusOptions={statusOptions}
-        today={today}
-        typeOptions={typeOptions}
-        typeOptionsNote={typeOptionsNote}
-        isTruncated={listTruncated}
-        onAdd={openCreate}
-        onEdit={openEdit}
-        /*
-         * ⛔ **유형 목록을 못 받으면 «목록도» 못 낸다.** 그것이 조회 조건이라 없으면 조건
-         * 없이 나가고, 그러면 계측기가 아닌 설비가 이 화면에 선다. 조회를 열지 않는 대신
-         * **왜 못 여는지 말하고 다시 시도할 자리를 준다**(G-2 · G-23) — 말하지 않으면
-         * 스켈레톤이 영영 돌아 사용자가 기다리기만 한다.
-         */
-        loadError={
-          typeValues.isError ? (
-            <LoadErrorBanner
-              error={toApiError(typeValues.error)}
-              onRetry={() => void typeValues.refetch()}
+      <ListDetailWorkspace
+        storageKey="omf-mes:gauge-master"
+        /* 목록 열이 여덟이라 목록 몫을 반으로 — 「수정」 칸은 오른쪽 끝에 붙어 늘 보인다(#369). */
+        initialRatio={0.5}
+        filter={{ label: messages.common.paneList.filter, content: listPane.filter }}
+        list={{
+          label: t.paneTitle,
+          title: t.paneTitle,
+          /* 건수는 서버가 센 전체다 — 불러오는 중 · 실패일 때는 셀 수 없으니 세우지 않는다. */
+          count: gauges.isError ? undefined : gauges.data?.page.total,
+          content: listPane.list,
+        }}
+        detail={{
+          label: t.detail.title,
+          className: 'gauge-master-detail-pane',
+          content: (
+            <GaugeDetailPane
+              hasSelection={selectedId !== null}
+              gauge={selectedDetail.data?.equipment ?? null}
+              isError={selectedDetail.isError}
+              loadError={
+                <LoadErrorBanner
+                  error={toApiError(selectedDetail.error)}
+                  onRetry={() => void selectedDetail.refetch()}
+                />
+              }
+              today={today}
+              typeOptions={typeOptions}
+              statusOptions={statusOptions}
+              cycleOptions={cycleOptions}
+              plantSource={plantSource}
+              uomSource={uomSource}
+              history={
+                <CalibrationHistoryPane
+                  items={selectedHistory.data?.items ?? NO_ITEMS}
+                  totalCount={selectedHistory.data?.totalCount ?? null}
+                  pageSize={CALIBRATION_PAGE_SIZE}
+                  isLoading={selectedHistory.isLoading}
+                  isError={selectedHistory.isError}
+                />
+              }
             />
-          ) : gauges.isError ? (
-            <LoadErrorBanner
-              error={toApiError(gauges.error)}
-              onRetry={() => void gauges.refetch()}
-            />
-          ) : null
-        }
+          ),
+        }}
       />
 
       {dialog !== null && (
@@ -425,6 +465,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
             ) : null
           }
           isSaving={write.isSaving}
+          canSave={hasRequiredValues(values, { isCreate })}
           deactivate={deactivate}
           dispose={dispose}
           onClose={closeDialog}

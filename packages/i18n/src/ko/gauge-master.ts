@@ -10,6 +10,14 @@ export const gaugeMaster = {
   breadcrumbRoot: '기준정보 관리',
   actions: {
     addGauge: '계측기 등록',
+    editRow: (name: string): string => `${name} 수정`,
+  },
+  /** 목록 | 상세 통일 배치(#350) — 줄을 누르면 오른쪽에 상세가 선다(omf-all-around#369). */
+  detail: {
+    title: '계측기 상세',
+    selectTitle: '계측기를 선택하세요.',
+    select: '선택한 계측기의 상세 정보가 표시됩니다.',
+    loadFailed: '계측기 상세를 불러오지 못했습니다.',
   },
   loading: {
     gauges: '계측기 목록을 불러오는 중',
@@ -110,6 +118,9 @@ export const gaugeMaster = {
     status: '운용상태',
     calibration: '검교정',
     isActive: '사용',
+    edit: '수정',
+    calibrationCycle: '검교정 주기',
+    precision: '정밀도',
   },
   values: {
     inactiveSuffix: ' (미사용)',

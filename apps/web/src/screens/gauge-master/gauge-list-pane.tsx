@@ -4,9 +4,10 @@ import {
   Checkbox,
   type Column,
   EmptyState,
+  Icon,
+  IconButton,
   SearchInput,
   SkeletonText,
-  Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -19,6 +20,7 @@ import {
   useFilterMore,
 } from '../../patterns/filter-more';
 import type { LookupSource } from '../../patterns/lookup-display';
+import { ManagedTable } from '../../patterns/managed-table';
 import { UsageChip } from '../../patterns/usage-chip';
 import { CalibrationBadge } from './calibration-badge';
 import { judgeCalibration } from './calibration-status';
@@ -45,6 +47,10 @@ export interface GaugeListPaneProps {
   isTruncated: boolean;
   onAdd: () => void;
   onEdit: (gauge: Equipment) => void;
+  /** 고른 계측기. 없으면 `null` */
+  selectedId: number | null;
+  /** 줄을 누르면 고른다 — 고른 줄을 다시 누르면 `null` 로 푼다 */
+  onSelect: (equipmentId: number | null) => void;
   loadError: ReactNode;
 }
 
@@ -87,7 +93,10 @@ const isOverdue = (gauge: Equipment, today: string): boolean => {
   return status === 'never' || status === 'expired';
 };
 
-export const GaugeListPane = ({
+/**
+ * 조회 조건과 목록 — 조회 상자 · 목록 상자에 따로 담도록 둘로 나눠 돌려준다(#350 통일 배치 · 툴 마스터와 같다).
+ */
+export const useGaugeListPane = ({
   items,
   isLoading,
   appliedFilters,
@@ -101,8 +110,10 @@ export const GaugeListPane = ({
   isTruncated,
   onAdd,
   onEdit,
+  selectedId,
+  onSelect,
   loadError,
-}: GaugeListPaneProps) => {
+}: GaugeListPaneProps): { filter: ReactNode; list: ReactNode } => {
   const more = useFilterMore();
   // 트리거 모델: 편집은 모아서 적용, 해제는 즉시.
   const [draft, setDraft] = useState<DraftFilters>(draftOf(appliedFilters));
@@ -182,33 +193,62 @@ export const GaugeListPane = ({
     {
       key: 'equipmentCode',
       header: t.fields.gaugeCode,
-      /* 코드가 곧 여는 손잡이다 — 줄마다 「수정」 단추를 세우면 표가 조작으로 덮인다. */
+      width: '120px',
+      /* 줄 아무 곳이나 눌러 고른다(#369 사용자 지시). 고른 줄 표시는 이 칸의 `data-selected` 로 건다. */
       render: (row) => (
-        <button type="button" className="link-cell" onClick={() => onEdit(row)}>
+        <span data-selected={row.equipmentId === selectedId ? 'true' : undefined}>
           {row.equipmentCode}
-        </button>
+        </span>
       ),
     },
-    { key: 'equipmentName', header: t.fields.gaugeName },
+    { key: 'equipmentName', header: t.fields.gaugeName, width: '160px' },
+    {
+      key: 'equipmentTypeCode',
+      header: t.fields.gaugeType,
+      width: '120px',
+      render: (row) => codeLabel(row.equipmentTypeCode, typeOptions),
+    },
     {
       key: 'calibration',
       header: t.fields.calibration,
+      width: '150px',
       render: (row) => <CalibrationBadge judgment={judgeCalibration(row, today)} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
+      width: '100px',
       render: (row) => codeLabel(row.statusCode, statusOptions),
     },
     {
       key: 'plantId',
       header: t.fields.plant,
+      width: '110px',
       render: (row) => lookupLabel(plantSource, String(row.plantId)),
     },
     {
       key: 'isActive',
       header: t.fields.isActive,
+      width: '80px',
+      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
+    },
+    {
+      key: 'edit',
+      header: t.fields.edit,
+      width: '70px',
+      align: 'center',
+      /* 수정은 줄 고르기와 따로 둔다(#369 사용자 지시) — 단추 누름은 줄 고르기로 번지지 않는다. */
+      render: (row) => (
+        <span className="gauge-master-edit-cell">
+          <IconButton
+            icon="edit"
+            size="sm"
+            aria-label={t.actions.editRow(row.equipmentCode)}
+            onClick={() => onEdit(row)}
+          />
+        </span>
+      ),
     },
   ];
 
@@ -240,31 +280,22 @@ export const GaugeListPane = ({
     }
 
     return (
-      <div className="wide-table gauge-master-table">
-        <Table
-          density="compact"
-          caption={<span className="gauge-master-table-caption">{t.paneTitle}</span>}
-          columns={columns}
-          rows={visible}
-          getRowId={(row) => String(row.equipmentId)}
-          empty={emptySlot}
-        />
-      </div>
+      <ManagedTable
+        storageKey="omf-mes:gauge-master:columns"
+        className="gauge-master-table"
+        caption={<span className="gauge-master-table-caption">{t.paneTitle}</span>}
+        columns={columns}
+        rows={visible}
+        getRowId={(row) => String(row.equipmentId)}
+        scrollX
+        onRowClick={(row) => onSelect(row.equipmentId === selectedId ? null : row.equipmentId)}
+        empty={emptySlot}
+      />
     );
   };
 
-  return (
-    <section className="pane gauge-master-pane" aria-label={t.paneTitle}>
-      {/*
-       * 등록은 조회 조건이 아니라 자료를 만드는 일이다 — 제목 줄 오른쪽에 두어 조회 줄을 세 칸과
-       * 조회 · 초기화 · 조건 더보기로 한 줄에 맞춘다(C-6, 형제 화면 툴 마스터와 같은 자리).
-       */}
-      <div className="pane-heading-row gauge-master-heading">
-        <h2 className="pane-title">{t.paneTitle}</h2>
-        <Button variant="outlined" onClick={onAdd}>
-          {t.actions.addGauge}
-        </Button>
-      </div>
+  const filter = (
+    <>
       <div className="filter-bar gauge-master-filter">
         <SearchInput
           label={t.filters.searchLabel}
@@ -296,6 +327,11 @@ export const GaugeListPane = ({
               </Button>
             )}
             <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
+            {/* 등록은 조회 조건이 아니라 자료를 만드는 일이다 — 구분선 너머에 따로(#350 · 툴 마스터와 같은 자리). */}
+            <span className="inspection-standard-filter-divider" aria-hidden />
+            <Button leadingIcon={<Icon name="add" size={18} />} onClick={onAdd}>
+              {t.actions.addGauge}
+            </Button>
           </div>
         </div>
       </div>
@@ -341,7 +377,11 @@ export const GaugeListPane = ({
         chips={hiddenChips}
         onRemove={(key) => onApplyFilters({ ...appliedFilters, [key]: false })}
       />
+    </>
+  );
 
+  const list = (
+    <>
       {/*
        * ⚠ **밀림 조건은 받아 온 것만 덮는다.** 서버가 목록을 잘랐는데 화면에서 거르면,
        * 잘려 나간 쪽의 밀린 계측기가 없는 것처럼 보인다 — 그 사실을 밝힌다.
@@ -351,6 +391,8 @@ export const GaugeListPane = ({
       )}
 
       {listSlot()}
-    </section>
+    </>
   );
+
+  return { filter, list };
 };

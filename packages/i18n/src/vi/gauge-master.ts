@@ -11,6 +11,13 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
   breadcrumbRoot: 'Quản lý dữ liệu gốc',
   actions: {
     addGauge: 'Đăng ký thiết bị đo',
+    editRow: (name: string): string => `Sửa ${name}`,
+  },
+  detail: {
+    title: 'Chi tiết thiết bị đo',
+    selectTitle: 'Hãy chọn thiết bị đo.',
+    select: 'Thông tin chi tiết của thiết bị đo đã chọn sẽ hiển thị tại đây.',
+    loadFailed: 'Không tải được chi tiết thiết bị đo.',
   },
   loading: {
     gauges: 'Đang tải danh sách thiết bị đo',
@@ -108,6 +115,9 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     status: 'Trạng thái vận hành',
     calibration: 'Hiệu chuẩn',
     isActive: 'Sử dụng',
+    edit: 'Sửa',
+    calibrationCycle: 'Chu kỳ hiệu chuẩn',
+    precision: 'Độ chính xác',
   },
   values: {
     inactiveSuffix: ' (ngừng dùng)',

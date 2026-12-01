@@ -9700,41 +9700,18 @@ dialog.routing-history-dialog {
   }
 }
 
-/* 계측기 마스터 — 조회 입력과 즉시 조건·액션을 분리해 목록의 시작선을 명확히 한다. */
-.gauge-master-pane,
-.gauge-master-table {
-  min-width: 0;
-}
-
-.gauge-master-pane {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-5);
-}
-
-.gauge-master-pane > .pane-title,
-.gauge-master-heading > .pane-title {
-  margin: 0;
-  color: var(--on-surface);
-  font: var(--type-title-lg);
-  letter-spacing: var(--type-title-lg-tracking);
-}
-
-/* 공용 `pane-heading-row` 의 아래 여백은 격자 간격이 대신한다 — 두 번 벌어지지 않게. */
-.pane-heading-row.gauge-master-heading {
-  align-items: center;
-  margin-bottom: 0;
-}
-
 /*
- * 조회 줄 — 세 칸과 조회 · 초기화 · 조건 더보기를 한 줄에(C-6). 단추 칸은 초기화가 서도 넉넉한
- * 폭으로 정해 둔다 — 초기화가 서고 질 때마다 세 칸의 폭이 흔들리지 않게.
+ * 계측기 마스터 — 조회 조건 · 목록 | 상세 통일 배치(#350 · omf-all-around#369).
+ * 조회 줄은 툴 마스터와 같은 틀: 검색 칸 · 선택칸 둘(176px) · 조회 · 초기화 · 조건 더보기 | 계측기 등록.
  */
 .filter-bar.gauge-master-filter {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(15rem, auto);
-  gap: var(--space-4);
+  grid-template-columns:
+    minmax(14rem, 1.6fr)
+    repeat(2, 176px)
+    minmax(15rem, auto);
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
   margin-bottom: 0;
 }
 
@@ -9749,11 +9726,14 @@ dialog.routing-history-dialog {
 
 .gauge-master-filter-actions .filter-actions {
   flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
-/* 「조건 더보기」에 접힌 체크칸 셋 — 조회 줄의 첫 칸 왼쪽 끝에 맞춘다. */
-.filter-bar.gauge-master-filter-more,
-.gauge-master-pane .filter-more-chips {
+/* 「조건 더보기」에 접힌 체크칸 셋 — 왼쪽부터 촘촘히. */
+.filter-bar.gauge-master-filter-more {
+  display: flex;
+  flex-wrap: wrap;
   margin-bottom: 0;
 }
 
@@ -9762,12 +9742,32 @@ dialog.routing-history-dialog {
   overflow-x: auto;
 }
 
-.wide-table.gauge-master-table table {
-  min-width: 58rem;
-}
-
 .gauge-master-table th {
   white-space: nowrap;
+}
+
+/* 줄을 눌러 고른다 — 손가락 모양 커서, 고른 줄은 공지 목록과 같은 파란 바탕 · 왼쪽 선. */
+.gauge-master-table tbody tr {
+  cursor: pointer;
+}
+
+.gauge-master-table tbody tr:has([data-selected='true']) > td,
+.gauge-master-table tbody tr:has([data-selected='true']):hover > td {
+  background: var(--semantic-info-container);
+}
+
+.gauge-master-table tbody tr:has([data-selected='true']) > td:first-child {
+  box-shadow: inset 3px 0 0 var(--semantic-info);
+}
+
+/* 목록이 가로로 굴러도 「수정」 칸은 오른쪽 끝에 붙어 늘 보인다(#369 — 목록에 따로 선 수정 단추). */
+.gauge-master-table td:last-child:has(.gauge-master-edit-cell),
+.gauge-master-table:has(tbody td:last-child .gauge-master-edit-cell) th:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: inset 1px 0 0 var(--outline-variant);
 }
 
 .gauge-master-table-caption {
@@ -9782,9 +9782,74 @@ dialog.routing-history-dialog {
   border: 0;
 }
 
+/* 계측기 상세 — 제목 옆 검교정 라벨, 요약 상자(공지 상세와 같은 모양), 아래 검교정 이력. */
+.gauge-master-detail {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.gauge-master-detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.gauge-master-detail-head > .pane-title {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-title-lg);
+  letter-spacing: var(--type-title-lg-tracking);
+}
+
+.gauge-master-detail-summary {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container);
+  overflow: hidden;
+}
+
+.gauge-master-detail-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+}
+
+.gauge-master-detail-row > div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-left: -1px;
+  padding: 0 var(--space-4);
+  border-left: 1px solid var(--outline-variant);
+  overflow-wrap: anywhere;
+}
+
+.gauge-master-detail-row dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-lg);
+}
+
+.gauge-master-detail-key dd {
+  font: var(--type-title-lg);
+  letter-spacing: var(--type-title-lg-tracking);
+}
+
 @media (max-width: 1100px) {
   .filter-bar.gauge-master-filter {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+
+  .gauge-master-detail-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

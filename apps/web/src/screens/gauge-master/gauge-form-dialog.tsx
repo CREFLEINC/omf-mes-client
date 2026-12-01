@@ -80,6 +80,8 @@ export interface GaugeFormDialogProps {
   /** 검교정 이력 자리. 등록에는 아직 이력이 없어 부르는 쪽이 `null` 을 준다 */
   history: ReactNode;
   isSaving: boolean;
+  /** 필수 칸이 모두 찼는가 — 아니면 「저장」을 잠근다(#369) */
+  canSave: boolean;
   /** 사용 중지를 지금 할 수 있는가. 못 하면 사유가 함께 온다 */
   deactivate: ActionAvailability;
   /** 폐기를 지금 할 수 있는가 */
@@ -119,6 +121,7 @@ export const GaugeFormDialog = ({
   calibrationDueDate,
   history,
   isSaving,
+  canSave,
   deactivate,
   dispose,
   onClose,
@@ -143,7 +146,7 @@ export const GaugeFormDialog = ({
           <Button variant="outlined" disabled={isSaving} onClick={onClose}>
             {messages.common.cancel}
           </Button>
-          <Button disabled={isSaving} onClick={onSave}>
+          <Button disabled={isSaving || !canSave} onClick={onSave}>
             {messages.common.save}
           </Button>
         </>

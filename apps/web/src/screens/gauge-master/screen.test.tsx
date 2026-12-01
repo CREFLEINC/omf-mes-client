@@ -153,11 +153,13 @@ const renderScreen = (options: RenderOptions = {}) => {
 };
 
 const listPane = () => screen.getByRole('region', { name: t.paneTitle });
+/** 조회 조건 상자 — 목록과 따로 선다(#350 통일 배치 · #369). 계측기 등록 단추도 여기 있다. */
+const filterPane = () => screen.getByRole('region', { name: messages.common.paneList.filter });
 
 /** 체크칸 셋은 「조건 더보기」 안에 접혀 있다(C-6) — 만지기 전에 편다. */
 const openMore = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(
-    within(listPane()).getByRole('button', { name: messages.common.filterMore.open }),
+    within(filterPane()).getByRole('button', { name: messages.common.filterMore.open }),
   );
 };
 
@@ -279,7 +281,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     });
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(listPane()).getByRole('combobox', { name: t.fields.plant }));
+    await user.click(within(filterPane()).getByRole('combobox', { name: t.fields.plant }));
 
     expect(await screen.findByRole('option', { name: '제1공장' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /제3공장/ })).not.toBeInTheDocument();
@@ -368,7 +370,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(listPane()).getByRole('combobox', { name: /계측기 유형/ }));
+    await user.click(within(filterPane()).getByRole('combobox', { name: /계측기 유형/ }));
 
     expect(screen.getByRole('option', { name: '캘리퍼스' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: '마이크로미터' })).toBeInTheDocument();
@@ -379,9 +381,9 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user, sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(listPane()).getByRole('combobox', { name: /계측기 유형/ }));
+    await user.click(within(filterPane()).getByRole('combobox', { name: /계측기 유형/ }));
     await user.click(screen.getByRole('option', { name: '캘리퍼스' }));
-    await user.click(within(listPane()).getByRole('button', { name: messages.common.search }));
+    await user.click(within(filterPane()).getByRole('button', { name: messages.common.search }));
 
     await waitFor(() => {
       expect(sent.some((url) => url.searchParams.get('equipmentTypeCode') === 'CALIPER')).toBe(
@@ -412,7 +414,9 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
 
     await screen.findByRole('cell', { name: 'GA-01' });
     await openMore(user);
-    await user.click(within(listPane()).getByRole('checkbox', { name: t.filters.includeDisposed }));
+    await user.click(
+      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
+    );
 
     await waitFor(() => {
       expect(sent.at(-1)?.searchParams.get('statusCode')).toBeNull();
@@ -429,21 +433,23 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
 
     await screen.findByRole('cell', { name: 'GA-01' });
     await openMore(user);
-    await user.click(within(listPane()).getByRole('checkbox', { name: t.filters.includeDisposed }));
+    await user.click(
+      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
+    );
 
     await waitFor(() => {
       expect(sent.at(-1)?.searchParams.get('statusCode')).toBeNull();
     });
 
-    await user.type(within(listPane()).getByLabelText(t.filters.searchLabel), '캘리퍼');
-    await user.click(within(listPane()).getByRole('button', { name: messages.common.search }));
+    await user.type(within(filterPane()).getByLabelText(t.filters.searchLabel), '캘리퍼');
+    await user.click(within(filterPane()).getByRole('button', { name: messages.common.search }));
 
     await waitFor(() => {
       expect(sent.at(-1)?.searchParams.get('q')).toBe('캘리퍼');
     });
     expect(sent.at(-1)?.searchParams.get('statusCode')).toBeNull();
     expect(
-      within(listPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
+      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
     ).toBeChecked();
   });
 
@@ -457,13 +463,13 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
 
     await screen.findByRole('cell', { name: 'GA-01' });
 
-    const box = within(listPane()).getByLabelText(t.filters.searchLabel);
+    const box = within(filterPane()).getByLabelText(t.filters.searchLabel);
     await user.type(box, '캘리퍼{Enter}');
     await waitFor(() => {
       expect(sent.at(-1)?.searchParams.get('q')).toBe('캘리퍼');
     });
 
-    await user.click(within(listPane()).getByRole('button', { name: messages.common.reset }));
+    await user.click(within(filterPane()).getByRole('button', { name: messages.common.reset }));
 
     await waitFor(() => {
       expect(box).toHaveValue('');
@@ -474,11 +480,11 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    expect(within(listPane()).queryByRole('button', { name: messages.common.reset })).toBeNull();
+    expect(within(filterPane()).queryByRole('button', { name: messages.common.reset })).toBeNull();
 
-    await user.type(within(listPane()).getByLabelText(t.filters.searchLabel), '게');
+    await user.type(within(filterPane()).getByLabelText(t.filters.searchLabel), '게');
 
-    expect(within(listPane()).getByRole('button', { name: messages.common.reset })).toBeVisible();
+    expect(within(filterPane()).getByRole('button', { name: messages.common.reset })).toBeVisible();
   });
 
   /*
@@ -492,11 +498,11 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
 
     await screen.findByRole('cell', { name: 'GA-01' });
 
-    const box = within(listPane()).getByLabelText(t.filters.searchLabel);
+    const box = within(filterPane()).getByLabelText(t.filters.searchLabel);
     await user.type(box, '게이지');
     expect(box).toHaveValue('게이지');
 
-    await user.click(within(listPane()).getByRole('button', { name: messages.common.reset }));
+    await user.click(within(filterPane()).getByRole('button', { name: messages.common.reset }));
 
     await waitFor(() => {
       expect(box).toHaveValue('');
@@ -507,7 +513,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user, sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.type(within(listPane()).getByLabelText(t.filters.searchLabel), '캘리퍼{Enter}');
+    await user.type(within(filterPane()).getByLabelText(t.filters.searchLabel), '캘리퍼{Enter}');
 
     await waitFor(() => {
       expect(sent.at(-1)?.searchParams.get('q')).toBe('캘리퍼');
@@ -520,7 +526,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
 
     await screen.findByRole('cell', { name: 'GA-01' });
     await openMore(user);
-    await user.click(within(listPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
+    await user.click(within(filterPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
 
     await waitFor(() => {
       expect(screen.queryByRole('cell', { name: 'GA-01' })).not.toBeInTheDocument();
@@ -535,7 +541,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
 
     await screen.findByRole('cell', { name: 'GA-01' });
     await openMore(user);
-    await user.click(within(listPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
+    await user.click(within(filterPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
 
     await waitFor(() => {
       expect(screen.queryByRole('cell', { name: 'GA-01' })).not.toBeInTheDocument();
@@ -555,7 +561,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(screen.queryByText(t.overdueOnLoadedOnly)).not.toBeInTheDocument();
 
     await openMore(user);
-    await user.click(within(listPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
+    await user.click(within(filterPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
 
     expect(await screen.findByText(t.overdueOnLoadedOnly)).toBeInTheDocument();
   });
@@ -565,7 +571,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
 
     await screen.findByRole('cell', { name: 'GA-01' });
     await openMore(user);
-    await user.click(within(listPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
+    await user.click(within(filterPane()).getByRole('checkbox', { name: t.filters.overdueOnly }));
 
     await waitFor(() => {
       expect(screen.queryByRole('cell', { name: 'GA-01' })).not.toBeInTheDocument();
@@ -592,7 +598,9 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user } = renderScreen({ respondGauges: () => jsonResponse(gaugesResponse([])) });
 
     await openMore(user);
-    await user.click(within(listPane()).getByRole('checkbox', { name: t.filters.includeDisposed }));
+    await user.click(
+      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
+    );
 
     expect(await screen.findByText(t.empty.noMatchTitle)).toBeInTheDocument();
   });
@@ -608,11 +616,11 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    expect(within(listPane()).queryByRole('checkbox')).toBeNull();
+    expect(within(filterPane()).queryByRole('checkbox')).toBeNull();
 
     await openMore(user);
 
-    expect(within(listPane()).getAllByRole('checkbox')).toHaveLength(3);
+    expect(within(filterPane()).getAllByRole('checkbox')).toHaveLength(3);
   });
 
   /* 칩은 접힌 칸에 걸린 조건만 알린다 — 보이는 칸(검색 · 공장 · 유형)의 값은 칸이 말한다(C-6). */
@@ -620,17 +628,19 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     const { user, sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.type(within(listPane()).getByLabelText(t.filters.searchLabel), '캘리퍼{Enter}');
+    await user.type(within(filterPane()).getByLabelText(t.filters.searchLabel), '캘리퍼{Enter}');
     await openMore(user);
-    await user.click(within(listPane()).getByRole('checkbox', { name: t.filters.includeDisposed }));
+    await user.click(
+      within(filterPane()).getByRole('checkbox', { name: t.filters.includeDisposed }),
+    );
 
     /* 펼쳐 있으면 칸에 값이 보이므로 칩을 세우지 않는다. */
     expect(
-      within(listPane()).queryByRole('button', { name: t.filters.chipRemoveIncludeDisposed }),
+      within(filterPane()).queryByRole('button', { name: t.filters.chipRemoveIncludeDisposed }),
     ).toBeNull();
 
     await user.click(
-      within(listPane()).getByRole('button', { name: messages.common.filterMore.close }),
+      within(filterPane()).getByRole('button', { name: messages.common.filterMore.close }),
     );
 
     /* 조건을 걸면 그것을 거둘 자리가 함께 선다 — 어디서 걸었는지 잊어도 되돌릴 수 있다. */
@@ -638,7 +648,7 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
       name: t.filters.chipRemoveIncludeDisposed,
     });
     /* 검색어는 보이는 칸이라 칩이 없다 — 칩은 하나뿐이다. */
-    expect(within(listPane()).getAllByRole('button', { name: /조건 제거$/ })).toHaveLength(1);
+    expect(within(filterPane()).getAllByRole('button', { name: /조건 제거$/ })).toHaveLength(1);
 
     await user.click(remove);
 
@@ -658,11 +668,66 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
   });
 });
 
+/*
+ * 목록 | 상세 통일 배치(#350 · omf-all-around#369) — 줄 아무 곳이나 눌러 고르면 오른쪽에 상세가 서고,
+ * 수정은 줄 끝 「수정」 단추가 따로 연다.
+ */
+describe('W-05-11 계측기 마스터 — 고르기·상세', () => {
+  const detailPane = () => screen.getByRole('region', { name: t.detail.title });
+
+  it('처음에는 상세 자리에 고르라는 안내만 선다', async () => {
+    renderScreen();
+
+    await screen.findByRole('cell', { name: 'GA-03' });
+
+    expect(within(detailPane()).getByText(t.detail.selectTitle)).toBeInTheDocument();
+  });
+
+  it('줄을 누르면 그 계측기의 상세가 서고, 다시 누르면 고르기를 푼다', async () => {
+    const { user } = renderScreen();
+
+    await user.click(within(await rowOf('GA-03')).getByText(gaugeValid.equipmentName));
+
+    expect(
+      await within(detailPane()).findByRole('heading', { name: t.detail.title }),
+    ).toBeInTheDocument();
+    expect(within(detailPane()).getByText('GA-03')).toBeInTheDocument();
+    expect(within(detailPane()).getByText(t.fields.calibrationDueDate)).toBeInTheDocument();
+    expect(within(detailPane()).getAllByText('2026-04-05').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(within(await rowOf('GA-03')).getByText(gaugeValid.equipmentName));
+
+    expect(within(detailPane()).getByText(t.detail.selectTitle)).toBeInTheDocument();
+  });
+
+  it('줄 끝 수정 단추는 줄을 고르지 않고 수정 창만 연다', async () => {
+    const { user } = renderScreen();
+
+    await user.click(await screen.findByRole('button', { name: t.actions.editRow('GA-03') }));
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(within(detailPane()).getByText(t.detail.selectTitle)).toBeInTheDocument();
+  });
+
+  it('등록 창은 필수 칸을 채우기 전까지 저장을 잠근다', async () => {
+    const { user } = renderScreen();
+
+    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
+
+    expect(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: messages.common.save,
+      }),
+    ).toBeDisabled();
+  });
+});
+
 describe('W-05-11 계측기 마스터 — 등록·수정', () => {
   const form = () => screen.getByRole('dialog');
 
   const openEdit = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
-    await user.click(await screen.findByRole('button', { name: code }));
+    await user.click(await screen.findByRole('button', { name: t.actions.editRow(code) }));
     return screen.findByRole('dialog');
   };
 
@@ -678,7 +743,7 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addGauge }));
+    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
 
     expect(within(form()).getByLabelText(/계측기번호/)).toHaveValue('');
   });
@@ -731,29 +796,27 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     expect(within(form()).getByLabelText(/검교정 주기 간격/)).toBeEnabled();
   });
 
-  it('검교정 대상인데 주기를 비우면 저장하지 않고 짝을 요구한다', async () => {
+  it('검교정 대상인데 주기를 비우면 저장을 잠근다', async () => {
     const { user, writes } = renderScreen();
 
     await openEdit(user, 'GA-01');
     await user.click(within(form()).getByRole('switch', { name: /검교정 대상/ }));
-    await user.click(within(form()).getByRole('button', { name: messages.common.save }));
 
-    expect(
-      await within(form()).findAllByText(messages.gaugeMaster.validation.cycleRequired),
-    ).toHaveLength(2);
+    expect(within(form()).getByRole('button', { name: messages.common.save })).toBeDisabled();
     expect(writes).toHaveLength(0);
   });
 
-  it('정밀도 값만 넣으면 단위를 요구한다', async () => {
+  /* 필수 칸이 비면 「저장」이 잠긴다(#369) — 정밀도는 한쪽을 채우면 다른 쪽이 필수다. */
+  it('정밀도 값만 넣으면 단위를 채울 때까지 저장을 잠근다', async () => {
     const { user, writes } = renderScreen();
 
     await openEdit(user, 'GA-01');
-    await user.type(within(form()).getByLabelText('정밀도'), '0.01');
-    await user.click(within(form()).getByRole('button', { name: messages.common.save }));
+    const save = within(form()).getByRole('button', { name: messages.common.save });
+    expect(save).toBeEnabled();
 
-    expect(
-      await within(form()).findByText(messages.gaugeMaster.validation.precisionUomRequired),
-    ).toBeInTheDocument();
+    await user.type(within(form()).getByLabelText('정밀도'), '0.01');
+
+    expect(save).toBeDisabled();
     expect(writes).toHaveLength(0);
   });
 
@@ -866,7 +929,7 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addGauge }));
+    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
 
     expect(within(form()).getByRole('combobox', { name: /공장/ })).toBeInTheDocument();
   });
@@ -973,24 +1036,41 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     });
   });
 
+  /* 빈 칸은 「저장」 잠금이 막는다(#369) — 형식 오류(주기 간격 0)로 칸 오류를 띄워 거두는지 잰다. */
   it('고치는 순간 그 칸의 오류를 거둔다', async () => {
     const { user } = renderScreen();
 
-    await openEdit(user, 'GA-01');
-    await user.clear(within(form()).getByLabelText(/계측기명/));
+    await openEdit(user, 'GA-03');
+    const interval = within(form()).getByLabelText(/검교정 주기 간격/);
+    await user.clear(interval);
+    await user.type(interval, '0');
     await user.click(within(form()).getByRole('button', { name: messages.common.save }));
 
     expect(
-      await within(form()).findByText(messages.gaugeMaster.validation.required),
+      await within(form()).findByText(messages.gaugeMaster.validation.intervalPositiveInteger),
     ).toBeInTheDocument();
 
-    await user.type(within(form()).getByLabelText(/계측기명/), '새 이름');
+    await user.type(interval, '6');
 
     await waitFor(() => {
       expect(
-        within(form()).queryByText(messages.gaugeMaster.validation.required),
+        within(form()).queryByText(messages.gaugeMaster.validation.intervalPositiveInteger),
       ).not.toBeInTheDocument();
     });
+  });
+
+  it('필수 칸을 비우면 저장을 잠그고, 다시 채우면 연다', async () => {
+    const { user } = renderScreen();
+
+    await openEdit(user, 'GA-01');
+    const save = within(form()).getByRole('button', { name: messages.common.save });
+    await user.clear(within(form()).getByLabelText(/계측기명/));
+
+    expect(save).toBeDisabled();
+
+    await user.type(within(form()).getByLabelText(/계측기명/), '새 이름');
+
+    expect(save).toBeEnabled();
   });
 
   /*
@@ -1084,7 +1164,7 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     const { user, writes } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addGauge }));
+    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
 
     await user.type(within(form()).getByLabelText(/계측기번호/), 'GA-77');
     await user.type(within(form()).getByLabelText(/계측기명/), '새 계측기');
@@ -1232,7 +1312,7 @@ describe('W-05-11 계측기 마스터 — 나가는 중인 쓰기', () => {
 
     renderWithProviders(<GaugeMasterScreen today={TODAY} />, { fetch: fetchStub });
 
-    await user.click(await screen.findByRole('button', { name: 'GA-03' }));
+    await user.click(await screen.findByRole('button', { name: t.actions.editRow('GA-03') }));
     const dialog = await screen.findByRole('dialog');
     await user.clear(within(dialog).getByLabelText(/계측기명/));
     await user.type(within(dialog).getByLabelText(/계측기명/), '새 이름');
@@ -1259,7 +1339,7 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
   const form = () => screen.getByRole('dialog');
 
   const openEdit = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
-    await user.click(await screen.findByRole('button', { name: code }));
+    await user.click(await screen.findByRole('button', { name: t.actions.editRow(code) }));
     return screen.findByRole('dialog');
   };
 
@@ -1403,7 +1483,7 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addGauge }));
+    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
 
     expect(
       within(form()).queryByRole('button', { name: t.retire.deactivateConfirm }),
@@ -1460,7 +1540,7 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
   const historyPane = () => within(form()).getByRole('region', { name: t.history.title });
 
   const openEdit = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
-    await user.click(await screen.findByRole('button', { name: code }));
+    await user.click(await screen.findByRole('button', { name: t.actions.editRow(code) }));
     return screen.findByRole('dialog');
   };
 
@@ -1611,7 +1691,7 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addGauge }));
+    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
 
     expect(within(form()).queryByRole('region', { name: t.history.title })).not.toBeInTheDocument();
   });
