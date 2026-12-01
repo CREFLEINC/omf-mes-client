@@ -6,6 +6,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import type { LookupSource } from '../../patterns/lookup-display';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
+import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/master-data-plant';
 import { toApiError } from '../../patterns/request';
 import {
   CODE_GROUPS,
@@ -113,10 +114,19 @@ const useRetireWrite = (
 export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps = {}) => {
   const { client } = useApiClient();
   const toast = useToast();
-  const [filters, setFilters] = useState<GaugeFilters>(defaultGaugeFilters);
+  const [requestedFilters, setFilters] = useState<GaugeFilters>(defaultGaugeFilters);
+  /*
+   * 공장은 사용자 데이터 범위(위 줄에서 고른 사업부의 공장)로 정해진다 — 툴 마스터와 같다(#369 사용자 지시).
+   * 고를 공장이 하나뿐이면 조회 칸 · 등록 칸을 두지 않고 그 공장으로 조회 · 등록한다.
+   */
+  const plant = useMasterDataPlant(requestedFilters.plantId);
+  const filters = { ...requestedFilters, plantId: plant.picked };
+  const plantFixed = plant.options !== null && plant.options.length === 0;
   const [dialog, setDialog] = useState<DialogState | null>(null);
   /** 목록에서 고른 계측기 — 오른쪽 상세에 선다(#369). 수정 창과 따로 간다. */
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  /* 사업부를 바꿔 조회 공장이 달라지면 다른 공장에서 고른 계측기를 푼다. */
+  useOnMasterDataPlantChange(plant, () => setSelectedId(null));
   const [values, setValues] = useState<GaugeFormValues>(() => emptyFormValues(''));
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   /** 확인 창이 떠 있는가. 두 조작이 같은 창을 쓰되 말은 각자 갖는다 */
@@ -136,14 +146,16 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
     [typeValues.data],
   );
 
-  const gauges = useGaugeList(filters, instrumentTypeCodes, typeValues.data !== undefined);
+  const gauges = useGaugeList(
+    { ...filters, plantId: plant.plantId },
+    instrumentTypeCodes,
+    typeValues.data !== undefined && !plant.isChecking,
+  );
   const cycleValues = useCodeValues(CODE_GROUPS.cycleType);
 
   /* 창을 열 때만 상세를 조회한다 — 목록 응답에는 잠금 토큰도 코드 편집 가부도 없다. */
   const editingId = dialog?.mode === 'edit' ? dialog.equipmentId : null;
   const detail = useGaugeDetail(editingId);
-  /* 이력도 창을 열 때만 읽는다 — 목록에는 이력을 그릴 자리가 없다. */
-  const history = useCalibrationHistory(editingId);
   /* 고른 계측기의 상세 · 이력 — 오른쪽 상세 상자 몫. 같은 계측기면 수정 창과 조회를 나눠 쓴다. */
   const selectedDetail = useGaugeDetail(selectedId);
   const selectedHistory = useCalibrationHistory(selectedId);
@@ -161,7 +173,8 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
     isError: uoms.isError,
     isLoading: uoms.isLoading,
   };
-  const plantOptions = selectableOptions(plantSource, values.plantId);
+  /* 등록 창의 공장 선택지 — 범위 공장이 여럿이면 그것만, 범위를 모르면 전체. */
+  const plantOptions = plant.options ?? selectableOptions(plantSource, values.plantId);
   const uomOptions = selectableOptions(uomSource, values.precisionUomId);
   const statusOptions = toCodeLabels(statusValues.data ?? NO_ITEMS);
   /*
@@ -237,20 +250,18 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
     },
   });
 
-  const deactivateWrite = useRetireWrite('deactivate', editingId, () => {
-    /* 창은 열어 둔다 — 중지된 계측기도 이름·주기는 계속 고칠 수 있다. */
-    void detail.refetch();
+  /* 사용 중지 · 폐기는 상세 상자에서 고른 계측기에 건다(#369 사용자 지시 — 수정 창에서 옮겼다). */
+  const deactivateWrite = useRetireWrite('deactivate', selectedId, () => {
+    /* 상세는 남겨 둔다 — 중지된 계측기도 상세에서 바뀐 상태를 확인한다. */
+    void selectedDetail.refetch();
     setRetiring(null);
     toast.show({ variant: 'success', description: messages.common.saved });
   });
 
-  const disposeWrite = useRetireWrite('dispose', editingId, () => {
-    /*
-     * ⛔ **창도 함께 닫는다.** 폐기된 자산은 편집이 풀리지 않으므로, 열린 폼을 남기면
-     * 사용자가 고칠 수 있다고 믿고 치다가 저장에서 거절당한다.
-     */
+  const disposeWrite = useRetireWrite('dispose', selectedId, () => {
+    /* 폐기된 계측기는 기본 목록(운용 중)에서 빠진다 — 고르기도 푼다. */
     setRetiring(null);
-    setDialog(null);
+    setSelectedId(null);
     toast.show({ variant: 'success', description: messages.common.saved });
   });
 
@@ -284,7 +295,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
   const openCreate = (): void => {
     resetEditing();
     setLocalErrors({});
-    setValues(emptyFormValues(filters.plantId));
+    setValues(emptyFormValues(plant.plantId));
     setDialog({ mode: 'create' });
   };
 
@@ -297,7 +308,6 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
 
   const closeDialog = (): void => {
     resetEditing();
-    setRetiring(null);
     setDialog(null);
   };
 
@@ -332,7 +342,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
     appliedFilters: filters,
     onApplyFilters: setFilters,
     plantOptions: selectableOptions(plantSource, filters.plantId),
-    plantSource,
+    plant,
     statusOptions,
     today,
     typeOptions,
@@ -358,7 +368,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
     ) : null,
   });
 
-  const gauge = detail.data?.equipment ?? null;
+  const gauge = selectedDetail.data?.equipment ?? null;
   const deactivate = deactivateAvailability(gauge);
   const dispose = disposeAvailability(gauge, statusOptions);
   const retireWriteInFlight = retiring === 'dispose' ? disposeWrite : deactivateWrite;
@@ -415,8 +425,18 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
               typeOptions={typeOptions}
               statusOptions={statusOptions}
               cycleOptions={cycleOptions}
-              plantSource={plantSource}
               uomSource={uomSource}
+              deactivate={deactivate}
+              dispose={dispose}
+              isRetiring={deactivateWrite.isSaving || disposeWrite.isSaving}
+              onDeactivate={() => {
+                resetIfIdle(deactivateWrite);
+                setRetiring('deactivate');
+              }}
+              onDispose={() => {
+                resetIfIdle(disposeWrite);
+                setRetiring('dispose');
+              }}
               history={
                 <CalibrationHistoryPane
                   items={selectedHistory.data?.items ?? NO_ITEMS}
@@ -445,7 +465,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
           }
           codeLockReason={codeLockReason}
           plantOptions={plantOptions}
-          plantSource={plantSource}
+          plantFixed={plantFixed}
           cycleOptions={cycleOptions}
           uomOptions={uomOptions}
           optionsNote={optionsNote}
@@ -453,31 +473,10 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
           statusOptions={statusOptions}
           lastCalibrationDate={detail.data?.equipment.lastCalibrationDate ?? null}
           calibrationDueDate={detail.data?.equipment.calibrationDueDate ?? null}
-          history={
-            dialog.mode === 'edit' ? (
-              <CalibrationHistoryPane
-                items={history.data?.items ?? NO_ITEMS}
-                totalCount={history.data?.totalCount ?? null}
-                pageSize={CALIBRATION_PAGE_SIZE}
-                isLoading={history.isLoading}
-                isError={history.isError}
-              />
-            ) : null
-          }
           isSaving={write.isSaving}
           canSave={hasRequiredValues(values, { isCreate })}
-          deactivate={deactivate}
-          dispose={dispose}
           onClose={closeDialog}
           onSave={save}
-          onDeactivate={() => {
-            resetIfIdle(deactivateWrite);
-            setRetiring('deactivate');
-          }}
-          onDispose={() => {
-            resetIfIdle(disposeWrite);
-            setRetiring('dispose');
-          }}
         />
       )}
 
@@ -487,8 +486,9 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
           iconClass={retiring === 'dispose' ? 'dialog-icon-delete' : 'dialog-icon-block'}
           target={{
             caption: retiring === 'dispose' ? t.retire.disposeCaption : t.retire.deactivateCaption,
-            name: gauge.equipmentName,
-            meta: gauge.equipmentCode,
+            /* 무엇이 이름이고 무엇이 번호인지 밝힌다(#369 사용자 지시). */
+            name: t.retire.targetName(gauge.equipmentName),
+            meta: t.retire.targetCode(gauge.equipmentCode),
           }}
           question={retiring === 'dispose' ? t.retire.disposeQuestion : t.retire.deactivateQuestion}
           impactNote={retiring === 'dispose' ? t.retire.disposeImpact : t.retire.deactivateImpact}
@@ -504,7 +504,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
           banner={
             <SaveErrorBanner
               error={retireWriteInFlight.error}
-              onReload={() => void detail.refetch()}
+              onReload={() => void selectedDetail.refetch()}
             />
           }
           onClose={() => setRetiring(null)}

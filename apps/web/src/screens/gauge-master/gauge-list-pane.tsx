@@ -5,12 +5,11 @@ import {
   type Column,
   EmptyState,
   Icon,
-  IconButton,
   SearchInput,
   SkeletonText,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 
 import {
   FilterMoreButton,
@@ -19,12 +18,12 @@ import {
   hasChangedFilters,
   useFilterMore,
 } from '../../patterns/filter-more';
-import type { LookupSource } from '../../patterns/lookup-display';
 import { ManagedTable } from '../../patterns/managed-table';
+import { type MasterDataPlant, plantSelectOf } from '../../patterns/master-data-plant';
 import { UsageChip } from '../../patterns/usage-chip';
 import { CalibrationBadge } from './calibration-badge';
 import { judgeCalibration } from './calibration-status';
-import { type CodeOption, codeLabel, defaultGaugeFilters, lookupLabel } from './code-options';
+import { type CodeOption, codeLabel, defaultGaugeFilters } from './code-options';
 import { SelectField } from './select-field';
 import type { Equipment, GaugeFilters } from './types';
 
@@ -34,8 +33,8 @@ export interface GaugeListPaneProps {
   appliedFilters: GaugeFilters;
   onApplyFilters: (next: GaugeFilters) => void;
   plantOptions: CodeOption[];
-  /** 공장 이름과 조회 상태 — 좁힌 선택지가 아니라 전체에서 찾는다 */
-  plantSource: LookupSource;
+  /** 사용자 데이터 범위의 공장 — 고를 공장이 하나뿐이면 칸을 감춘다 */
+  plant: MasterDataPlant;
   statusOptions: CodeOption[];
   /** 오늘. **인자로 받는다** — 화면이 시각을 읽으면 시험이 날짜에 흔들린다 */
   today: string;
@@ -102,7 +101,7 @@ export const useGaugeListPane = ({
   appliedFilters,
   onApplyFilters,
   plantOptions,
-  plantSource,
+  plant,
   statusOptions,
   today,
   typeOptions,
@@ -115,6 +114,7 @@ export const useGaugeListPane = ({
   loadError,
 }: GaugeListPaneProps): { filter: ReactNode; list: ReactNode } => {
   const more = useFilterMore();
+  const extraLabelId = useId();
   // 트리거 모델: 편집은 모아서 적용, 해제는 즉시.
   const [draft, setDraft] = useState<DraftFilters>(draftOf(appliedFilters));
   const { q: appliedQ, plantId: appliedPlantId, equipmentTypeCode: appliedType } = appliedFilters;
@@ -185,15 +185,22 @@ export const useGaugeListPane = ({
    * ⚠ **밀림 조건은 화면이 건다** — 「아직 안 함」과 「만료」를 함께 잡는 질의 조건이 계약에
    * 없고, 「만료」는 애초에 저장된 값이 아니라 화면이 오늘과 견줘 판정하는 것이다(스펙 §5-2).
    */
+  const plantSelect = plantSelectOf(plant, draft.plantId, [
+    { value: '', label: t.filters.plantAll },
+    ...plantOptions,
+  ]);
+
   const visible = appliedFilters.overdueOnly
     ? items.filter((gauge) => isOverdue(gauge, today))
     : items;
 
+  /* 모든 열은 가운데 정렬(#369 사용자 지시). 공장은 사용자 데이터 범위로 정해져 열로 두지 않는다. */
   const columns: Column<Equipment>[] = [
     {
       key: 'equipmentCode',
       header: t.fields.gaugeCode,
-      width: '120px',
+      width: '130px',
+      align: 'center',
       /* 줄 아무 곳이나 눌러 고른다(#369 사용자 지시). 고른 줄 표시는 이 칸의 `data-selected` 로 건다. */
       render: (row) => (
         <span data-selected={row.equipmentId === selectedId ? 'true' : undefined}>
@@ -201,30 +208,27 @@ export const useGaugeListPane = ({
         </span>
       ),
     },
-    { key: 'equipmentName', header: t.fields.gaugeName, width: '160px' },
+    { key: 'equipmentName', header: t.fields.gaugeName, width: '170px', align: 'center' },
     {
       key: 'equipmentTypeCode',
       header: t.fields.gaugeType,
       width: '120px',
+      align: 'center',
       render: (row) => codeLabel(row.equipmentTypeCode, typeOptions),
     },
     {
       key: 'calibration',
       header: t.fields.calibration,
       width: '150px',
+      align: 'center',
       render: (row) => <CalibrationBadge judgment={judgeCalibration(row, today)} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
       width: '100px',
+      align: 'center',
       render: (row) => codeLabel(row.statusCode, statusOptions),
-    },
-    {
-      key: 'plantId',
-      header: t.fields.plant,
-      width: '110px',
-      render: (row) => lookupLabel(plantSource, String(row.plantId)),
     },
     {
       key: 'isActive',
@@ -236,17 +240,23 @@ export const useGaugeListPane = ({
     {
       key: 'edit',
       header: t.fields.edit,
-      width: '70px',
+      width: '100px',
       align: 'center',
-      /* 수정은 줄 고르기와 따로 둔다(#369 사용자 지시) — 단추 누름은 줄 고르기로 번지지 않는다. */
+      /*
+       * 수정은 줄 고르기와 따로 둔다(#369 사용자 지시) — 단추 누름은 줄 고르기로 번지지 않는다.
+       * 모양은 다른 목록의 줄 단추(공통코드 관리 · 공정 관리)와 같게: 테두리 작은 단추 + 아이콘 + 글자.
+       */
       render: (row) => (
         <span className="gauge-master-edit-cell">
-          <IconButton
-            icon="edit"
+          <Button
+            variant="outlined"
             size="sm"
+            leadingIcon={<Icon name="edit" size={16} aria-hidden />}
             aria-label={t.actions.editRow(row.equipmentCode)}
             onClick={() => onEdit(row)}
-          />
+          >
+            {t.fields.edit}
+          </Button>
         </span>
       ),
     },
@@ -296,27 +306,32 @@ export const useGaugeListPane = ({
 
   const filter = (
     <>
+      {/* 차례: 공장 · 계측기 유형 · 계측기 검색, 단추 묶음은 줄 오른쪽 끝(#369 사용자 지시). */}
       <div className="filter-bar gauge-master-filter">
-        <SearchInput
-          label={t.filters.searchLabel}
-          placeholder={t.filters.searchPlaceholder}
-          value={draft.q}
-          onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
-          onSearch={(value) => applyDraft({ q: value })}
-          clearLabel={messages.common.clear}
-        />
-        <SelectField
-          label={t.fields.plant}
-          options={[{ value: '', label: t.filters.plantAll }, ...plantOptions]}
-          value={draft.plantId}
-          onChange={(value) => setDraft((prev) => ({ ...prev, plantId: value }))}
-        />
+        {/* 공장은 사용자 데이터 범위로 정해진다 — 고를 공장이 하나뿐이면 칸을 두지 않는다(툴 마스터와 같다). */}
+        {plantSelect !== null && (
+          <SelectField
+            label={t.fields.plant}
+            options={plantSelect.options}
+            value={plantSelect.value}
+            onChange={(value) => setDraft((prev) => ({ ...prev, plantId: value }))}
+          />
+        )}
         <SelectField
           label={t.fields.gaugeType}
           options={[{ value: '', label: t.filters.typeAll }, ...typeOptions]}
           value={draft.equipmentTypeCode}
           onChange={(value) => setDraft((prev) => ({ ...prev, equipmentTypeCode: value }))}
           note={typeOptionsNote}
+        />
+        <SearchInput
+          containerClassName="gauge-master-search"
+          label={t.filters.searchLabel}
+          placeholder={t.filters.searchPlaceholder}
+          value={draft.q}
+          onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
+          onSearch={(value) => applyDraft({ q: value })}
+          clearLabel={messages.common.clear}
         />
         <div className="field-cell field-cell-unlabeled gauge-master-filter-actions">
           <div className="filter-actions">
@@ -337,13 +352,17 @@ export const useGaugeListPane = ({
       </div>
 
       {/*
-       * **보이는 칸은 셋이다**(C-6) — 계측기 검색 · 공장 · 계측기 유형. 체크칸 셋은 「조건 더보기」에 접는다.
+       * 보이는 칸 — 공장(고를 것이 있을 때만) · 계측기 유형 · 계측기 검색. 체크칸 셋은 「조건 더보기」에 접는다.
        * `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다.
        */}
       <div id={more.id} hidden={!more.isOpen}>
         <div className="filter-bar gauge-master-filter-more">
-          {/* 해제 축이라 변경 즉시 적용한다. */}
-          <div className="check-group check-group-row">
+          {/* 해제 축이라 변경 즉시 적용한다. 체크칸 셋은 「추가 필터」 이름표로 묶는다(#369 · 툴 마스터와 같다). */}
+          <div className="field-cell gauge-master-extra">
+            <span id={extraLabelId} className="field-label">
+              {t.filters.extraLabel}
+            </span>
+          <div className="check-group check-group-row" role="group" aria-labelledby={extraLabelId}>
             <Checkbox
               checked={appliedFilters.overdueOnly}
               onChange={(event) =>
@@ -368,6 +387,7 @@ export const useGaugeListPane = ({
             >
               {t.filters.includeDisposed}
             </Checkbox>
+          </div>
           </div>
         </div>
       </div>

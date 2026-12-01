@@ -17,7 +17,6 @@ export const gaugeMaster = {
     title: '계측기 상세',
     selectTitle: '계측기를 선택하세요.',
     select: '선택한 계측기의 상세 정보가 표시됩니다.',
-    loadFailed: '계측기 상세를 불러오지 못했습니다.',
   },
   loading: {
     gauges: '계측기 목록을 불러오는 중',
@@ -40,7 +39,7 @@ export const gaugeMaster = {
   },
   filters: {
     searchLabel: '계측기 검색',
-    searchPlaceholder: '계측기번호 또는 계측기명',
+    searchPlaceholder: '계측기번호 또는 계측기명을 입력하세요',
     plantAll: '전체 공장',
     /**
      * ⭐ **뜻은 「이 그룹의 값 전부」다** — 「전체 설비」가 아니다(통지 `client#404`).
@@ -53,6 +52,8 @@ export const gaugeMaster = {
     chipRemoveIncludeInactive: '미사용 포함 조건 제거',
     chipRemoveIncludeDisposed: '폐기 포함 조건 제거',
     includeDisposed: '폐기 포함',
+    /** 「조건 더보기」 안 체크칸 셋의 이름표(#369 · 툴 마스터와 같다). */
+    extraLabel: '추가 필터',
   },
   form: {
     typePlaceholder: '계측기 유형을 고르세요',
@@ -68,7 +69,6 @@ export const gaugeMaster = {
   },
   /** ⭐ 감추지 않고 「왜 여기서 못 하는지」를 말한다(공유계약 G-2). */
   actionReasons: {
-    plantFixed: '공장은 등록할 때 정해지며 이 화면에서 옮길 수 없습니다.',
     statusOwnedElsewhere: '운용상태는 사용 중지·폐기 처리로 바뀝니다.',
     calibrationDateOwnedElsewhere: '검교정 일자는 검교정 이력 등록에서 정합니다.',
     alreadyInactive: '이미 사용 중지된 계측기입니다.',
@@ -101,6 +101,9 @@ export const gaugeMaster = {
     disposeNotReversible: '되돌릴 수 없습니다. 폐기한 뒤에는 다시 불러와도 편집이 풀리지 않습니다.',
     disposeConfirm: '폐기 처리',
     target: (label: string): string => `${label} 을(를) 처리합니다.`,
+    /** 확인 창 대상 상자 — 이름인지 번호인지 밝힌다(#369 사용자 지시). */
+    targetName: (name: string): string => `계측기명: ${name}`,
+    targetCode: (code: string): string => `계측기번호: ${code}`,
   },
   fields: {
     plant: '공장',
@@ -111,7 +114,8 @@ export const gaugeMaster = {
     precisionUom: '정밀도 단위',
     lastCalibrationDate: '최근 검교정일',
     calibrationDueDate: '차기 검교정 예정일',
-    notRecorded: '기록 없음',
+    /** 값이 없는 칸 — 빈칸 대신 「-」(#369 사용자 지시). */
+    notRecorded: '-',
     gaugeCode: '계측기번호',
     gaugeName: '계측기명',
     gaugeType: '계측기 유형',

@@ -17,7 +17,6 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     title: 'Chi tiết thiết bị đo',
     selectTitle: 'Hãy chọn thiết bị đo.',
     select: 'Thông tin chi tiết của thiết bị đo đã chọn sẽ hiển thị tại đây.',
-    loadFailed: 'Không tải được chi tiết thiết bị đo.',
   },
   loading: {
     gauges: 'Đang tải danh sách thiết bị đo',
@@ -41,7 +40,7 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
   },
   filters: {
     searchLabel: 'Tìm thiết bị đo',
-    searchPlaceholder: 'Mã thiết bị đo hoặc tên thiết bị đo',
+    searchPlaceholder: 'Nhập mã hoặc tên thiết bị đo',
     plantAll: 'Tất cả nhà máy',
     /** ⭐ 뜻은 「이 그룹의 값 전부」다 — 「전체 설비」가 아니라 계측기 계열 유형 전부다. */
     typeAll: 'Tất cả loại thiết bị đo',
@@ -51,6 +50,7 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     chipRemoveIncludeInactive: 'Bỏ điều kiện gồm cả mục ngừng dùng',
     chipRemoveIncludeDisposed: 'Bỏ điều kiện gồm cả mục đã thanh lý',
     includeDisposed: 'Gồm cả mục đã thanh lý',
+    extraLabel: 'Bộ lọc thêm',
   },
   form: {
     typePlaceholder: 'Hãy chọn loại thiết bị đo',
@@ -66,7 +66,6 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
   },
   /** ⭐ 감추지 않고 「왜 여기서 못 하는지」를 말한다. */
   actionReasons: {
-    plantFixed: 'Nhà máy được định khi đăng ký và không thể chuyển ở màn hình này.',
     statusOwnedElsewhere: 'Trạng thái vận hành thay đổi qua ngừng sử dụng · xử lý thanh lý.',
     calibrationDateOwnedElsewhere:
       'Ngày hiệu chuẩn được định ở màn hình đăng ký lịch sử hiệu chuẩn.',
@@ -98,6 +97,8 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
       'Không thể hoàn tác. Sau khi thanh lý thì tải lại cũng không mở được chỉnh sửa.',
     disposeConfirm: 'Xử lý thanh lý',
     target: (label: string): string => `Xử lý ${label}.`,
+    targetName: (name: string): string => `Tên thiết bị đo: ${name}`,
+    targetCode: (code: string): string => `Mã thiết bị đo: ${code}`,
   },
   fields: {
     plant: 'Nhà máy',
@@ -108,7 +109,7 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     precisionUom: 'Đơn vị độ chính xác',
     lastCalibrationDate: 'Ngày hiệu chuẩn gần nhất',
     calibrationDueDate: 'Ngày hiệu chuẩn dự kiến kế tiếp',
-    notRecorded: 'Không có ghi nhận',
+    notRecorded: '-',
     gaugeCode: 'Mã thiết bị đo',
     gaugeName: 'Tên thiết bị đo',
     gaugeType: 'Loại thiết bị đo',

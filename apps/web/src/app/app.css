@@ -9702,17 +9702,28 @@ dialog.routing-history-dialog {
 
 /*
  * 계측기 마스터 — 조회 조건 · 목록 | 상세 통일 배치(#350 · omf-all-around#369).
- * 조회 줄은 툴 마스터와 같은 틀: 검색 칸 · 선택칸 둘(176px) · 조회 · 초기화 · 조건 더보기 | 계측기 등록.
+ * 조회 줄: 공장(고를 것이 있을 때만) · 계측기 유형(176px) · 계측기 검색(흐린 문구 폭) · 단추 묶음은 오른쪽 끝.
  */
 .filter-bar.gauge-master-filter {
-  display: grid;
-  grid-template-columns:
-    minmax(14rem, 1.6fr)
-    repeat(2, 176px)
-    minmax(15rem, auto);
-  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--space-2) var(--space-3);
   margin-bottom: 0;
+}
+
+.gauge-master-filter > .field-cell:not(.gauge-master-filter-actions, .gauge-master-search) {
+  flex: 0 0 176px;
+}
+
+/* 흐린 문구 「계측기번호 또는 계측기명을 입력하세요」가 잘리지 않는 폭(품목 검색 칸과 같은 방식). */
+.filter-bar > .gauge-master-search {
+  flex: 0 0 19.5rem;
+  width: 19.5rem;
+}
+
+.gauge-master-filter > .gauge-master-filter-actions {
+  margin-left: auto;
 }
 
 .gauge-master-filter > *,
@@ -9730,11 +9741,19 @@ dialog.routing-history-dialog {
   gap: var(--space-2);
 }
 
-/* 「조건 더보기」에 접힌 체크칸 셋 — 왼쪽부터 촘촘히. */
+/* 「조건 더보기」에 접힌 체크칸 셋 — 「추가 필터」 이름표 아래 한 줄로(툴 마스터와 같다). */
 .filter-bar.gauge-master-filter-more {
   display: flex;
   flex-wrap: wrap;
+  margin-top: var(--space-3);
   margin-bottom: 0;
+}
+
+.gauge-master-extra > .check-group {
+  min-height: 2.5rem;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
 }
 
 .gauge-master-table {
@@ -9795,6 +9814,10 @@ dialog.routing-history-dialog {
   gap: var(--space-3);
 }
 
+.gauge-master-detail-head > .gauge-master-detail-actions {
+  margin: 0 0 0 auto;
+}
+
 .gauge-master-detail-head > .pane-title {
   margin: 0;
   color: var(--on-surface);
@@ -9843,10 +9866,6 @@ dialog.routing-history-dialog {
 }
 
 @media (max-width: 1100px) {
-  .filter-bar.gauge-master-filter {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-  }
-
   .gauge-master-detail-row {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));

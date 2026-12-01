@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { SessionProvider } from '../../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import {
   TODAY,
@@ -147,7 +148,12 @@ const renderScreen = (options: RenderOptions = {}) => {
   ]);
 
   const user = userEvent.setup();
-  const view = renderWithProviders(<GaugeMasterScreen today={TODAY} />, { fetch });
+  const view = renderWithProviders(
+    <SessionProvider>
+      <GaugeMasterScreen today={TODAY} />
+    </SessionProvider>,
+    { session: null, fetch },
+  );
 
   return { ...view, user, sent, codeValueSent, plantSent, calibrationSent, writes };
 };
@@ -246,10 +252,15 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(within(await rowOf('GA-12')).getByText('BLANK_NAME')).toBeInTheDocument();
   });
 
-  it('공장을 이름으로 보인다', async () => {
+  /* 공장은 목록에 두지 않는다 — 사용자의 데이터 접근 범위가 보일 것을 정한다(#369 사용자 지시). */
+  it('목록에 공장 칸을 두지 않는다', async () => {
     renderScreen();
 
-    expect(within(await rowOf('GA-01')).getByText('제1공장')).toBeInTheDocument();
+    await rowOf('GA-01');
+
+    expect(
+      within(listPane()).queryByRole('columnheader', { name: /공장/ }),
+    ).not.toBeInTheDocument();
   });
 
   /*
@@ -262,16 +273,6 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     await screen.findByRole('cell', { name: 'GA-01' });
 
     expect(plantSent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
-  });
-
-  it('문 닫은 공장의 이름도 목록에 그대로 보인다', async () => {
-    renderScreen({
-      respondPlants: () => jsonResponse(plantsResponse([...plantItems, closedPlant])),
-      respondGauges: () =>
-        jsonResponse(gaugesResponse([makeGauge(3011, 'GA-11', { plantId: 13 })])),
-    });
-
-    expect(within(await rowOf('GA-11')).getByText('제3공장')).toBeInTheDocument();
   });
 
   /* 좁힘은 «고를 목록» 한 자리에만 건다 — 이름 풀이와 고를 목록이 다른 규율을 쓴다. */
@@ -660,10 +661,8 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
   it('선택 목록 조회가 실패해도 목록은 선다', async () => {
     renderScreen({ respondPlants: () => jsonResponse({ message: '서버 오류' }, { status: 500 }) });
 
-    const row = await rowOf('GA-01');
+    await rowOf('GA-01');
 
-    expect(within(row).getByText(messages.common.reference.failed)).toBeInTheDocument();
-    expect(within(row).queryByText('11')).not.toBeInTheDocument();
     expect(screen.getByText(t.optionsLoadFailed)).toBeInTheDocument();
   });
 });
@@ -914,15 +913,14 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
   });
 
   /* 공장을 옮기는 것은 자산을 옮기는 일이다 — 계약도 수정 본문에 받지 않는다. */
-  it('수정에서 공장은 고를 수 없고 사유는 이름 옆 ⓘ 에 있다', async () => {
+  /* 수정 창에는 공장 칸을 두지 않는다 — 소속은 등록 때 정해지고 여기서 바뀌지 않는다(#369). */
+  it('수정 창에는 공장 칸이 없다', async () => {
     const { user } = renderScreen();
 
     await openEdit(user, 'GA-01');
 
     expect(within(form()).queryByRole('combobox', { name: /공장/ })).not.toBeInTheDocument();
-    expect(
-      within(form()).getByRole('button', { name: t.actionReasons.plantFixed }),
-    ).toBeInTheDocument();
+    expect(within(form()).queryByText(t.fields.plant)).not.toBeInTheDocument();
   });
 
   it('등록에서는 공장을 고른다', async () => {
@@ -1310,7 +1308,12 @@ describe('W-05-11 계측기 마스터 — 나가는 중인 쓰기', () => {
       throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
     };
 
-    renderWithProviders(<GaugeMasterScreen today={TODAY} />, { fetch: fetchStub });
+    renderWithProviders(
+      <SessionProvider>
+        <GaugeMasterScreen today={TODAY} />
+      </SessionProvider>,
+      { session: null, fetch: fetchStub },
+    );
 
     await user.click(await screen.findByRole('button', { name: t.actions.editRow('GA-03') }));
     const dialog = await screen.findByRole('dialog');
@@ -1336,11 +1339,11 @@ describe('W-05-11 계측기 마스터 — 나가는 중인 쓰기', () => {
 });
 
 describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
-  const form = () => screen.getByRole('dialog');
+  /* 두 처리는 상세 상자 오른쪽 위에 있다(#369 사용자 지시) — 줄을 골라 상세를 세운 뒤 누른다. */
+  const detailPane = () => screen.getByRole('region', { name: t.detail.title });
 
-  const openEdit = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
-    await user.click(await screen.findByRole('button', { name: t.actions.editRow(code) }));
-    return screen.findByRole('dialog');
+  const selectRow = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
+    await user.click(within(await rowOf(code)).getByText(code));
   };
 
   const confirmDialog = async (title: string) =>
@@ -1349,8 +1352,10 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
   it('사용 중지는 확인을 거쳐 나간다', async () => {
     const { user, writes } = renderScreen();
 
-    await openEdit(user, 'GA-03');
-    await user.click(within(form()).getByRole('button', { name: t.retire.deactivateConfirm }));
+    await selectRow(user, 'GA-03');
+    await user.click(
+      await within(detailPane()).findByRole('button', { name: t.retire.deactivateConfirm }),
+    );
 
     const confirm = await confirmDialog(t.retire.deactivateTitle);
     expect(within(confirm).getByText(t.retire.deactivateNotReversibleHere)).toBeInTheDocument();
@@ -1364,11 +1369,29 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     expect(new URL(onlyWrite(writes).url).pathname).toMatch(/:deactivate$/);
   });
 
+  /* 대상 상자가 이름인지 번호인지 밝힌다(#369 사용자 지시). */
+  it('확인 창은 대상의 계측기명과 계측기번호를 이름표와 함께 보인다', async () => {
+    const { user } = renderScreen();
+
+    await selectRow(user, 'GA-03');
+    await user.click(
+      await within(detailPane()).findByRole('button', { name: t.retire.disposeConfirm }),
+    );
+
+    const confirm = await confirmDialog(t.retire.disposeTitle);
+    expect(
+      within(confirm).getByText(t.retire.targetName(gaugeValid.equipmentName)),
+    ).toBeInTheDocument();
+    expect(within(confirm).getByText(t.retire.targetCode('GA-03'))).toBeInTheDocument();
+  });
+
   it('폐기는 확인을 거쳐 나가고 되돌릴 수 없다고 말한다', async () => {
     const { user, writes } = renderScreen();
 
-    await openEdit(user, 'GA-03');
-    await user.click(within(form()).getByRole('button', { name: t.retire.disposeConfirm }));
+    await selectRow(user, 'GA-03');
+    await user.click(
+      await within(detailPane()).findByRole('button', { name: t.retire.disposeConfirm }),
+    );
 
     const confirm = await confirmDialog(t.retire.disposeTitle);
     expect(within(confirm).getByText(t.retire.disposeNotReversible)).toBeInTheDocument();
@@ -1385,13 +1408,15 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
   it('두 확인 창이 서로 다른 말을 한다', async () => {
     const { user } = renderScreen();
 
-    await openEdit(user, 'GA-03');
-    await user.click(within(form()).getByRole('button', { name: t.retire.deactivateConfirm }));
+    await selectRow(user, 'GA-03');
+    await user.click(
+      await within(detailPane()).findByRole('button', { name: t.retire.deactivateConfirm }),
+    );
     const off = await confirmDialog(t.retire.deactivateTitle);
     expect(within(off).queryByText(t.retire.disposeNotReversible)).not.toBeInTheDocument();
 
     await user.click(within(off).getByRole('button', { name: messages.common.cancel }));
-    await user.click(within(form()).getByRole('button', { name: t.retire.disposeConfirm }));
+    await user.click(within(detailPane()).getByRole('button', { name: t.retire.disposeConfirm }));
 
     const dispose = await confirmDialog(t.retire.disposeTitle);
     expect(
@@ -1402,8 +1427,10 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
   it('잠금 토큰과 멱등 키를 실어 보낸다', async () => {
     const { user, writes } = renderScreen();
 
-    await openEdit(user, 'GA-03');
-    await user.click(within(form()).getByRole('button', { name: t.retire.disposeConfirm }));
+    await selectRow(user, 'GA-03');
+    await user.click(
+      await within(detailPane()).findByRole('button', { name: t.retire.disposeConfirm }),
+    );
     const confirm = await confirmDialog(t.retire.disposeTitle);
     await user.click(within(confirm).getByRole('button', { name: t.retire.disposeConfirm }));
 
@@ -1422,14 +1449,14 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
       respondDetail: () => jsonResponse(gaugeDetail(off), { headers: { ETag: '9' } }),
     });
 
-    await openEdit(user, 'GA-40');
+    await selectRow(user, 'GA-40');
 
     await waitFor(() => {
       expect(
-        within(form()).getByRole('button', { name: t.retire.deactivateConfirm }),
+        within(detailPane()).getByRole('button', { name: t.retire.deactivateConfirm }),
       ).toBeDisabled();
     });
-    expect(within(form()).queryByText(t.actionReasons.alreadyInactive)).toBeNull();
+    expect(within(detailPane()).queryByText(t.actionReasons.alreadyInactive)).toBeNull();
   });
 
   it('이미 폐기된 계측기는 폐기 버튼을 잠근다', async () => {
@@ -1439,12 +1466,14 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
       respondDetail: () => jsonResponse(gaugeDetail(gone), { headers: { ETag: '9' } }),
     });
 
-    await openEdit(user, 'GA-41');
+    await selectRow(user, 'GA-41');
 
     await waitFor(() => {
-      expect(within(form()).getByRole('button', { name: t.retire.disposeConfirm })).toBeDisabled();
+      expect(
+        within(detailPane()).getByRole('button', { name: t.retire.disposeConfirm }),
+      ).toBeDisabled();
     });
-    expect(within(form()).queryByText(t.actionReasons.alreadyDisposed)).toBeNull();
+    expect(within(detailPane()).queryByText(t.actionReasons.alreadyDisposed)).toBeNull();
   });
 
   /* 시드가 아직 없으면 값 목록이 빈다(설계 omf-mes#182) — 판정 없이 버튼을 열지 않는다. */
@@ -1453,71 +1482,92 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
       respondCodeValues: () => jsonResponse(codeValuesResponse([])),
     });
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
     await waitFor(() => {
-      expect(within(form()).getByRole('button', { name: t.retire.disposeConfirm })).toBeDisabled();
+      expect(
+        within(detailPane()).getByRole('button', { name: t.retire.disposeConfirm }),
+      ).toBeDisabled();
     });
-    expect(within(form()).queryByText(t.actionReasons.disposeUnavailable)).toBeNull();
+    expect(within(detailPane()).queryByText(t.actionReasons.disposeUnavailable)).toBeNull();
   });
 
   /*
    * ⛔ 상세를 못 읽으면 확인 창이 그릴 대상이 없다 — 열어 두면 **눌러도 아무 일도 일어나지
    * 않고**, 사용자는 잘못 눌렀다고 여기고 다시 누른다. 모르면 잠그고 그 사실을 말한다.
    */
-  it('상세를 못 읽으면 두 조작을 잠그고 사유를 밝힌다', async () => {
+  /*
+   * ⛔ 상세를 못 읽으면 확인 창이 그릴 대상이 없다 — 상세 자리에 실패 안내만 세우고
+   * 두 처리 단추는 내지 않는다.
+   */
+  it('상세를 못 읽으면 두 처리 단추를 내지 않는다', async () => {
     const { user } = renderScreen({
       respondDetail: () => jsonResponse({ message: '서버 오류' }, { status: 500 }),
     });
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
-    await waitFor(() => {
-      expect(within(form()).getByRole('button', { name: t.retire.disposeConfirm })).toBeDisabled();
-    });
-    expect(within(form()).getByRole('button', { name: t.retire.deactivateConfirm })).toBeDisabled();
-    expect(within(form()).getAllByText(t.actionReasons.targetUnknown)).toHaveLength(2);
+    expect(
+      await within(detailPane()).findByText(messages.httpError.description),
+    ).toBeInTheDocument();
+    expect(
+      within(detailPane()).queryByRole('button', { name: t.retire.deactivateConfirm }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(detailPane()).queryByRole('button', { name: t.retire.disposeConfirm }),
+    ).not.toBeInTheDocument();
   });
 
-  it('등록 창에는 사용 중지·폐기가 없다', async () => {
+  it('등록 · 수정 창에는 사용 중지·폐기가 없다', async () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
     await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
-
+    const create = await screen.findByRole('dialog');
     expect(
-      within(form()).queryByRole('button', { name: t.retire.deactivateConfirm }),
+      within(create).queryByRole('button', { name: t.retire.deactivateConfirm }),
+    ).not.toBeInTheDocument();
+    await user.click(within(create).getByRole('button', { name: messages.common.cancel }));
+
+    await user.click(screen.getByRole('button', { name: t.actions.editRow('GA-03') }));
+    const edit = await screen.findByRole('dialog');
+    expect(
+      within(edit).queryByRole('button', { name: t.retire.deactivateConfirm }),
     ).not.toBeInTheDocument();
     expect(
-      within(form()).queryByRole('button', { name: t.retire.disposeConfirm }),
+      within(edit).queryByRole('button', { name: t.retire.disposeConfirm }),
     ).not.toBeInTheDocument();
   });
 
   /* ⭐ 폐기된 자산은 편집이 풀리지 않는다 — 열린 폼을 남기면 고칠 수 있다고 믿는다. */
-  it('폐기가 끝나면 폼 창도 함께 닫는다', async () => {
+  /* ⭐ 폐기된 자산은 기본 목록에서 빠진다 — 고르기를 풀어 상세에 남기지 않는다. */
+  it('폐기가 끝나면 고르기를 푼다', async () => {
     const { user } = renderScreen();
 
-    await openEdit(user, 'GA-03');
-    await user.click(within(form()).getByRole('button', { name: t.retire.disposeConfirm }));
+    await selectRow(user, 'GA-03');
+    await user.click(
+      await within(detailPane()).findByRole('button', { name: t.retire.disposeConfirm }),
+    );
     const confirm = await confirmDialog(t.retire.disposeTitle);
     await user.click(within(confirm).getByRole('button', { name: t.retire.disposeConfirm }));
 
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
+    expect(await within(detailPane()).findByText(t.detail.selectTitle)).toBeInTheDocument();
   });
 
   /* 사용 중지는 다르다 — 중지된 계측기도 이름·주기는 계속 고칠 수 있다. */
-  it('사용 중지가 끝나도 폼 창은 남는다', async () => {
+  /* 사용 중지는 다르다 — 중지된 계측기도 계속 보고 고칠 수 있으니 상세가 남는다. */
+  it('사용 중지가 끝나도 상세는 남는다', async () => {
     const { user } = renderScreen();
 
-    await openEdit(user, 'GA-03');
-    await user.click(within(form()).getByRole('button', { name: t.retire.deactivateConfirm }));
+    await selectRow(user, 'GA-03');
+    await user.click(
+      await within(detailPane()).findByRole('button', { name: t.retire.deactivateConfirm }),
+    );
     const confirm = await confirmDialog(t.retire.deactivateTitle);
     await user.click(within(confirm).getByRole('button', { name: t.retire.deactivateConfirm }));
 
     expect(await screen.findByText(messages.common.saved)).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(within(detailPane()).getByRole('heading', { name: t.detail.title })).toBeInTheDocument();
   });
 
   it('실패하면 확인 창을 닫지 않고 이유를 보인다', async () => {
@@ -1525,8 +1575,10 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
       respondWrite: () => jsonResponse({ message: '서버 오류' }, { status: 500 }),
     });
 
-    await openEdit(user, 'GA-03');
-    await user.click(within(form()).getByRole('button', { name: t.retire.disposeConfirm }));
+    await selectRow(user, 'GA-03');
+    await user.click(
+      await within(detailPane()).findByRole('button', { name: t.retire.disposeConfirm }),
+    );
     const confirm = await confirmDialog(t.retire.disposeTitle);
     await user.click(within(confirm).getByRole('button', { name: t.retire.disposeConfirm }));
 
@@ -1536,12 +1588,12 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
 });
 
 describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
-  const form = () => screen.getByRole('dialog');
-  const historyPane = () => within(form()).getByRole('region', { name: t.history.title });
+  /* 이력은 수정 창이 아니라 상세 상자 아래에 선다(#369 사용자 지시). */
+  const detailPane = () => screen.getByRole('region', { name: t.detail.title });
+  const historyPane = () => within(detailPane()).getByRole('region', { name: t.history.title });
 
-  const openEdit = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
-    await user.click(await screen.findByRole('button', { name: t.actions.editRow(code) }));
-    return screen.findByRole('dialog');
+  const selectRow = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
+    await user.click(within(await rowOf(code)).getByText(code));
   };
 
   /*
@@ -1551,7 +1603,7 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
   it('고른 계측기로 좁혀 이력을 조회한다', async () => {
     const { user, calibrationSent } = renderScreen();
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
     await waitFor(() => {
       expect(calibrationSent).toHaveLength(1);
@@ -1559,7 +1611,7 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     expect(calibrationSent[0]?.searchParams.get('equipmentId')).toBe('3003');
   });
 
-  it('창을 열기 전에는 이력을 조회하지 않는다', async () => {
+  it('고르기 전에는 이력을 조회하지 않는다', async () => {
     const { calibrationSent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
@@ -1579,7 +1631,7 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
         ),
     });
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
     await waitFor(() => {
       expect(within(historyPane()).getAllByRole('row')).toHaveLength(3);
@@ -1593,7 +1645,7 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
   it('이력을 표로 보인다', async () => {
     const { user } = renderScreen();
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
     await waitFor(() => {
       expect(within(historyPane()).getByRole('cell', { name: '한빛교정원' })).toBeInTheDocument();
@@ -1605,7 +1657,7 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
   it('구분·결과의 값 목록이 없으면 코드를 그대로 보인다', async () => {
     const { user } = renderScreen();
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
     await waitFor(() => {
       expect(within(historyPane()).getAllByRole('cell', { name: 'REGULAR' }).length).toBe(2);
@@ -1616,7 +1668,7 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
   it('없는 값은 빈칸이 아니라 「기록 없음」이라 말한다', async () => {
     const { user } = renderScreen();
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
     await waitFor(() => {
       expect(
@@ -1629,10 +1681,12 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
   it('조작을 두지 않는다 — 읽기 전용 안내 문장도 두지 않는다(#360)', async () => {
     const { user } = renderScreen();
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
     await waitFor(() => {
-      expect(within(form()).getByRole('region', { name: t.history.title })).toBeInTheDocument();
+      expect(
+        within(detailPane()).getByRole('region', { name: t.history.title }),
+      ).toBeInTheDocument();
     });
     expect(
       within(historyPane()).queryByText(
@@ -1647,20 +1701,20 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
       respondCalibrations: () => jsonResponse(calibrationsResponse([])),
     });
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
     expect(await within(historyPane()).findByText(t.history.emptyTitle)).toBeInTheDocument();
   });
 
-  it('이력 조회가 실패해도 폼은 선다', async () => {
+  it('이력 조회가 실패해도 상세는 선다', async () => {
     const { user } = renderScreen({
       respondCalibrations: () => jsonResponse({ message: '서버 오류' }, { status: 500 }),
     });
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
     expect(await within(historyPane()).findByText(t.history.loadFailed)).toBeInTheDocument();
-    expect(within(form()).getByLabelText(/계측기명/)).toBeInTheDocument();
+    expect(within(detailPane()).getByText(t.fields.gaugeName)).toBeInTheDocument();
   });
 
   it('전체 건수를 알고 더 있으면 몇 건 중 몇 건인지 알린다', async () => {
@@ -1668,7 +1722,7 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
       respondCalibrations: () => jsonResponse(calibrationsResponse(calibrationItems, 42)),
     });
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
     expect(await within(historyPane()).findByText(t.history.truncated(2, 42))).toBeInTheDocument();
   });
@@ -1682,17 +1736,22 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
       respondCalibrations: () => jsonResponse(calibrationsResponse(full)),
     });
 
-    await openEdit(user, 'GA-03');
+    await selectRow(user, 'GA-03');
 
     expect(await within(historyPane()).findByText(t.history.mayHaveMore(20))).toBeInTheDocument();
   });
 
-  it('등록 창에는 이력 자리가 없다', async () => {
+  it('등록 · 수정 창에는 이력 자리가 없다', async () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
     await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
+    const create = await screen.findByRole('dialog');
+    expect(within(create).queryByRole('region', { name: t.history.title })).not.toBeInTheDocument();
+    await user.click(within(create).getByRole('button', { name: messages.common.cancel }));
 
-    expect(within(form()).queryByRole('region', { name: t.history.title })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t.actions.editRow('GA-03') }));
+    const edit = await screen.findByRole('dialog');
+    expect(within(edit).queryByRole('region', { name: t.history.title })).not.toBeInTheDocument();
   });
 });
