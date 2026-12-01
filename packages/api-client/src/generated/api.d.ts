@@ -58697,6 +58697,11 @@ export interface components {
        */
       issueWorkDate?: string | null;
       /**
+       * Format: date
+       * @description ⚠ 피처 021 FR-023 손 반영(서버 계약 추가 중) — 출고 완료일(공장 현지 날짜). 출고를 마치지 않았으면 null. 서버 계약이 나오면 생성 차이로 바꾼다.
+       */
+      issueCompletedDate?: string | null;
+      /**
        * Format: date-time
        * @description 대기 → 배포 시각. 즉시 배포도 기록한다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66
        */

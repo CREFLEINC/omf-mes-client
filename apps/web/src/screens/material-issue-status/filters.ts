@@ -4,8 +4,8 @@ import type { MaterialIssueDisplayStatus, MaterialIssueRequestListQuery } from '
 /** 조회 조건 — 모두 주소가 갖는다(새로고침 · 뒤로가기 · 공유가 같은 결과). */
 export interface StatusFilters {
   plant: string;
-  workFrom: string;
-  workTo: string;
+  /** FR-023 — 출고 예정일 하나(그날로 issueWorkDateFrom = To). 비우면 거르지 않는다. */
+  workDate: string;
   prodFrom: string;
   prodTo: string;
   q: string;
@@ -21,8 +21,7 @@ export type StatusView = 'list' | 'shortage';
 
 export const EMPTY_FILTERS: StatusFilters = {
   plant: '',
-  workFrom: '',
-  workTo: '',
+  workDate: '',
   prodFrom: '',
   prodTo: '',
   q: '',
@@ -35,8 +34,7 @@ export const EMPTY_FILTERS: StatusFilters = {
 
 const KEYS = {
   plant: 'plant',
-  workFrom: 'wfrom',
-  workTo: 'wto',
+  workDate: 'wdate',
   prodFrom: 'pfrom',
   prodTo: 'pto',
   q: 'q',
@@ -64,8 +62,8 @@ export const readSelectedId = (params: URLSearchParams): number | null => {
 
 export const readFilters = (params: URLSearchParams): StatusFilters => ({
   plant: readId(params.get(KEYS.plant)),
-  workFrom: readDate(params.get(KEYS.workFrom)),
-  workTo: readDate(params.get(KEYS.workTo)),
+  /* 옛 링크(wfrom · wto 범위)는 wfrom 을 그 날로 읽는다(FR-023). */
+  workDate: readDate(params.get(KEYS.workDate)) || readDate(params.get('wfrom')),
   prodFrom: readDate(params.get(KEYS.prodFrom)),
   prodTo: readDate(params.get(KEYS.prodTo)),
   q: params.get(KEYS.q)?.trim() ?? '',
@@ -90,15 +88,7 @@ export const toSearchParams = (
 ): URLSearchParams => {
   const params = new URLSearchParams();
   if (view === 'shortage') params.set('view', 'shortage');
-  for (const key of [
-    'plant',
-    'workFrom',
-    'workTo',
-    'prodFrom',
-    'prodTo',
-    'q',
-    'warehouse',
-  ] as const) {
+  for (const key of ['plant', 'workDate', 'prodFrom', 'prodTo', 'q', 'warehouse'] as const) {
     if (filters[key] !== '') params.set(KEYS[key], filters[key]);
   }
   for (const status of filters.statuses) params.append(KEYS.statuses, status);
@@ -117,8 +107,9 @@ export const toListQuery = (
   size: number,
 ): MaterialIssueRequestListQuery => ({
   ...(filters.plant === '' ? {} : { plantId: Number(filters.plant) }),
-  ...(filters.workFrom === '' ? {} : { issueWorkDateFrom: filters.workFrom }),
-  ...(filters.workTo === '' ? {} : { issueWorkDateTo: filters.workTo }),
+  ...(filters.workDate === ''
+    ? {}
+    : { issueWorkDateFrom: filters.workDate, issueWorkDateTo: filters.workDate }),
   ...(filters.prodFrom === '' ? {} : { productionDateFrom: filters.prodFrom }),
   ...(filters.prodTo === '' ? {} : { productionDateTo: filters.prodTo }),
   ...(filters.q === '' ? {} : { q: filters.q }),

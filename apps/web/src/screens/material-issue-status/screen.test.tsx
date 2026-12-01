@@ -66,7 +66,11 @@ const REQUESTS = [
   }),
   /* 「부족 N」 = 저장 부족 15 + 동적 부족 5(서버 S8e). */
   request(3, { shortageQtyTotal: 15, dynamicShortageQtyTotal: 5 }),
-  request(4, { displayStatus: 'DONE', closeReasonCode: 'WO_CANCELLED' }),
+  request(4, {
+    displayStatus: 'DONE',
+    closeReasonCode: 'WO_CANCELLED',
+    issueCompletedDate: '2026-11-21',
+  }),
   request(5, { releaseErrorText: '출발 생산 창고가 비활성입니다.' }),
 ];
 
@@ -474,6 +478,51 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     expect((await rowOf('SYN-MIR-02')).getByText('진행')).toBeInTheDocument();
     expect((await rowOf('SYN-MIR-04')).getByText('완료, W/O 취소')).toBeInTheDocument();
     expect((await rowOf('SYN-MIR-05')).getByText(t.releaseFailed)).toBeInTheDocument();
+  });
+
+  it('FR-023 목록 칸은 「출고 예정일」(옛 출고 작업일) · 「출고 완료일」 — 완료일이 없으면 빈칸', async () => {
+    setup();
+
+    const table = await listTable();
+    const headers = table.getAllByRole('columnheader').map((each) => each.textContent);
+    expect(headers).toContain(t.columns.issueWorkDate);
+    expect(t.columns.issueWorkDate).toBe('출고 예정일');
+    expect(headers.indexOf(t.columns.issueCompletedDate)).toBe(
+      headers.indexOf(t.columns.issueWorkDate) + 1,
+    );
+    expect(headers).not.toContain('출고 작업일');
+    expect((await rowOf('SYN-MIR-04')).getByText('11-21(토)')).toBeInTheDocument();
+    const cells = (await rowOf('SYN-MIR-01')).getAllByRole('cell');
+    expect(cells[headers.indexOf(t.columns.issueCompletedDate)]).toHaveTextContent(/^$/);
+  });
+
+  it('FR-023 조회 조건 「출고 예정일」 하나 — 고른 날을 issueWorkDateFrom · To 로 보낸다', async () => {
+    const { lists } = setup({ route: '/production/material-issue-status?wdate=2026-11-20' });
+
+    await listTable();
+    expect(screen.getByLabelText(t.filters.issueWorkDate)).toBeInTheDocument();
+    expect(screen.queryByLabelText('출고 작업 시작일')).toBeNull();
+    const last = lists.at(-1);
+    expect(last?.searchParams.get('issueWorkDateFrom')).toBe('2026-11-20');
+    expect(last?.searchParams.get('issueWorkDateTo')).toBe('2026-11-20');
+  });
+
+  it('FR-023 옛 링크(wfrom · wto)는 wfrom 을 그 날로 읽고, 비우면 거르지 않는다', async () => {
+    const { lists } = setup({
+      route: '/production/material-issue-status?wfrom=2026-11-19&wto=2026-11-25',
+    });
+
+    await listTable();
+    expect(lists.at(-1)?.searchParams.get('issueWorkDateFrom')).toBe('2026-11-19');
+    expect(lists.at(-1)?.searchParams.get('issueWorkDateTo')).toBe('2026-11-19');
+  });
+
+  it('FR-023 출고 예정일을 비우면 날짜로 거르지 않는다', async () => {
+    const { lists } = setup();
+
+    await listTable();
+    expect(lists.at(-1)?.searchParams.has('issueWorkDateFrom')).toBe(false);
+    expect(lists.at(-1)?.searchParams.has('issueWorkDateTo')).toBe(false);
   });
 
   it('US6-2 부족이 있는 요청에 「부족 N」을 보이고, 조건이 계약 조건으로 나간다', async () => {

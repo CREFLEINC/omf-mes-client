@@ -16,8 +16,8 @@ export const materialIssueStatus = {
   filters: {
     label: '조회 조건',
     plant: '공장',
-    issueWorkDateFrom: '출고 작업 시작일',
-    issueWorkDateTo: '출고 작업 종료일',
+    /** FR-023 — 범위 대신 날짜 하나(그날 출고 예정인 요청). */
+    issueWorkDate: '출고 예정일',
     productionDateFrom: '생산 시작일',
     productionDateTo: '생산 종료일',
     workOrder: 'W/O',
@@ -38,7 +38,9 @@ export const materialIssueStatus = {
     requestNo: '요청번호',
     workOrder: 'W/O',
     productionDate: '생산일',
-    issueWorkDate: '출고 작업일',
+    /** FR-023 — 목록 칸 이름만 「출고 예정일」(값은 출고 작업일 그대로). */
+    issueWorkDate: '출고 예정일',
+    issueCompletedDate: '출고 완료일',
     sourceWarehouse: '출발 생산 창고',
     destination: '입고지(생산 현장)',
     lineCount: '품목 수',

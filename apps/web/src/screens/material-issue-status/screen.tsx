@@ -3,6 +3,7 @@ import {
   Button,
   Checkbox,
   Chip,
+  DatePicker,
   EmptyState,
   Icon,
   PageHeader,
@@ -232,14 +233,13 @@ export const MaterialIssueStatusScreen = () => {
       aria-label={t.filters.label}
     >
       <div className="material-issue-status-filter-row">
-        <DateRangeFields
-          hideLabels
+        {/* FR-023 — 출고 예정일 하나(범위 아님). 비우면 날짜로 거르지 않는다. */}
+        <DatePicker
           clearable
-          startLabel={t.filters.issueWorkDateFrom}
-          endLabel={t.filters.issueWorkDateTo}
-          from={draft.workFrom}
-          to={draft.workTo}
-          onChange={(workFrom, workTo) => setDraft({ ...draft, workFrom, workTo })}
+          aria-label={t.filters.issueWorkDate}
+          placeholder={t.filters.issueWorkDate}
+          value={draft.workDate === '' ? null : draft.workDate}
+          onChange={(value) => setDraft({ ...draft, workDate: value ?? '' })}
         />
         <DateRangeFields
           hideLabels
@@ -349,6 +349,11 @@ export const MaterialIssueStatusScreen = () => {
       <td>{request.workOrderNo}</td>
       <td>{formatDay(request.productionDate)}</td>
       <td>{formatDay(request.issueWorkDate)}</td>
+      <td>
+        {request.issueCompletedDate === null || request.issueCompletedDate === undefined
+          ? ''
+          : formatDay(request.issueCompletedDate)}
+      </td>
       <td>{request.sourceWarehouseName ?? '—'}</td>
       <td>{request.destinationLabel}</td>
       <td>{String(request.lineCount)}</td>
@@ -398,6 +403,7 @@ export const MaterialIssueStatusScreen = () => {
               <th scope="col">{t.columns.workOrder}</th>
               <th scope="col">{t.columns.productionDate}</th>
               <th scope="col">{t.columns.issueWorkDate}</th>
+              <th scope="col">{t.columns.issueCompletedDate}</th>
               <th scope="col">{t.columns.sourceWarehouse}</th>
               <th scope="col">{t.columns.destination}</th>
               <th scope="col">{t.columns.lineCount}</th>
@@ -407,14 +413,14 @@ export const MaterialIssueStatusScreen = () => {
           </thead>
           {items.length === 0 ? (
             <tbody>
-              <ListEmptyRow colSpan={9} title={t.empty.title} description={t.empty.description} />
+              <ListEmptyRow colSpan={10} title={t.empty.title} description={t.empty.description} />
             </tbody>
           ) : null}
           {groups.map((group) => (
             <tbody key={group.key}>
               {filters.groupByPlan && (
                 <tr className="material-issue-status-group">
-                  <th scope="rowgroup" colSpan={9}>
+                  <th scope="rowgroup" colSpan={10}>
                     <strong>{group.title}</strong>{' '}
                     <span className="field-note">
                       {t.planGroup.meta(
