@@ -416,7 +416,7 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
           label: t.paneTitle,
           title: t.paneTitle,
           /* 건수는 서버가 센 전체다 — 불러오는 중 · 실패일 때는 셀 수 없으니 세우지 않는다. */
-          count: gauges.isError ? undefined : gauges.data?.page.total,
+          count: gauges.isError ? undefined : (listPane.visibleCount ?? gauges.data?.page.total),
           content: listPane.list,
         }}
         detail={{

@@ -18,7 +18,12 @@ import { type MasterDataPlant, plantSelectOf } from '../../patterns/master-data-
 import { UsageChip } from '../../patterns/usage-chip';
 import { CalibrationBadge } from './calibration-badge';
 import { judgeCalibration } from './calibration-status';
-import { type CodeOption, codeLabel, defaultGaugeFilters } from './code-options';
+import {
+  type CodeOption,
+  codeLabel,
+  defaultGaugeFilters,
+  DISPOSED_STATUS_CODE,
+} from './code-options';
 import { SelectField } from './select-field';
 import { StatusChip } from './status-chip';
 import type { Equipment, GaugeFilters, GaugeUsageFilter } from './types';
@@ -117,7 +122,13 @@ export const useGaugeListPane = ({
   selectedId,
   onSelect,
   loadError,
-}: GaugeListPaneProps): { toolbar: ReactNode; filter: ReactNode; list: ReactNode } => {
+}: GaugeListPaneProps): {
+  toolbar: ReactNode;
+  filter: ReactNode;
+  list: ReactNode;
+  /** 목록 제목 건수 — 화면이 거르는 조건(검교정 밀림 · 미사용)이 걸리면 보이는 줄 수, 아니면 `undefined` */
+  visibleCount: number | undefined;
+} => {
   // 트리거 모델: 편집은 모아서 적용, 「폐기 포함」 · 위 줄 라벨은 즉시.
   const [draft, setDraft] = useState<DraftFilters>(draftOf(appliedFilters));
   const { q: appliedQ, plantId: appliedPlantId, equipmentTypeCode: appliedType } = appliedFilters;
@@ -218,6 +229,7 @@ export const useGaugeListPane = ({
        * 수정은 줄 고르기와 따로 둔다(#369 사용자 지시) — 단추 누름은 줄 고르기로 번지지 않는다.
        * 모양 · 자리는 다른 목록의 「관리」 칸(공통코드 관리 · 불량코드)과 같게: 표와 함께 구르는 테두리 작은 단추.
        */
+      /* 폐기된 계측기는 서버가 수정을 막는다 — 창을 열어 헛걸음하지 않게 사유와 함께 잠근다. */
       render: (row) => (
         <span className="gauge-master-edit-cell">
           <Button
@@ -225,6 +237,10 @@ export const useGaugeListPane = ({
             size="sm"
             leadingIcon={<Icon name="edit" size={16} aria-hidden />}
             aria-label={t.actions.editRow(row.equipmentCode)}
+            disabled={row.statusCode === DISPOSED_STATUS_CODE}
+            title={
+              row.statusCode === DISPOSED_STATUS_CODE ? t.actionReasons.disposedNoEdit : undefined
+            }
             onClick={() => onEdit(row)}
           >
             {t.fields.edit}
@@ -412,5 +428,13 @@ export const useGaugeListPane = ({
     </>
   );
 
-  return { toolbar, filter, list };
+  /* 서버 건수는 화면이 거르기 전 수라, 화면이 거를 때는 보이는 줄 수로 센다(잘렸으면 위 안내가 따로 알린다). */
+  const isScreenFiltered = appliedFilters.overdueOnly || appliedFilters.usage === 'inactive';
+
+  return {
+    toolbar,
+    filter,
+    list,
+    visibleCount: isScreenFiltered && !isLoading ? visible.length : undefined,
+  };
 };

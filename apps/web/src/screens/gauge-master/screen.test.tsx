@@ -671,6 +671,36 @@ describe('W-05-11 계측기 마스터 — 목록', () => {
     expect(sent.at(-1)?.searchParams.get('includeInactive')).toBe('true');
   });
 
+  /* 미사용은 화면이 거른다 — 목록 제목 건수도 보이는 줄 수를 따른다(서버 전체 수를 적으면 어긋난다). */
+  it('미사용 라벨을 누르면 목록 제목 건수가 보이는 줄 수다', async () => {
+    const off = makeGauge(3050, 'GA-50', { isActive: false });
+    const { user } = renderScreen({
+      respondGauges: () => jsonResponse(gaugesResponse([...gaugeItems, off])),
+    });
+
+    await screen.findByRole('cell', { name: 'GA-01' });
+    await clickChip(user, t.filters.usageInactive);
+
+    await screen.findByRole('cell', { name: 'GA-50' });
+    expect(
+      within(screen.getByRole('region', { name: t.paneTitle })).getByText(
+        messages.common.paneList.count(1),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  /* 폐기된 계측기는 서버가 수정을 막는다 — 창을 열지 않게 단추를 사유와 함께 잠근다. */
+  it('폐기된 계측기의 수정 단추는 잠기고 사유가 붙는다', async () => {
+    const gone = makeGauge(3041, 'GA-41', { statusCode: 'DISPOSED' });
+    renderScreen({ respondGauges: () => jsonResponse(gaugesResponse([...gaugeItems, gone])) });
+
+    const button = await screen.findByRole('button', { name: t.actions.editRow('GA-41') });
+
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', t.actionReasons.disposedNoEdit);
+    expect(screen.getByRole('button', { name: t.actions.editRow('GA-01') })).toBeEnabled();
+  });
+
   it('목록이 잘린 채 미사용을 고르면 그 조건이 불러온 것만 덮는다고 알린다', async () => {
     const { user } = renderScreen({
       respondGauges: () => jsonResponse({ items: gaugeItems, page: pageOf(gaugeItems, 99) }),

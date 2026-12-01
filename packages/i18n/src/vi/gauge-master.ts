@@ -75,6 +75,7 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     /** ⛔ 모르면 잠근다 — 열어 두면 눌러도 아무 일도 일어나지 않는다. */
     targetUnknown: 'Chưa tải được thông tin thiết bị đo.',
     alreadyDisposed: 'Thiết bị đo này đã thanh lý.',
+    disposedNoEdit: 'Không thể sửa thiết bị đo đã thanh lý.',
     /** ⚠ 값 목록이 없으면 이미 폐기된 자산인지 판정할 수 없다 — 시드가 들어오면 저절로 풀린다. */
     disposeUnavailable:
       'Danh sách giá trị trạng thái tài sản chưa sẵn sàng nên chưa thể xử lý thanh lý.',
