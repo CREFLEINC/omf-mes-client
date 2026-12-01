@@ -11208,11 +11208,12 @@ dialog.routing-history-dialog {
 }
 
 /*
- * 고정 폭 합(--col-floor)에 품목명 칸 몫(12.5rem)을 더한다 — 계층 열 · 초과분 열이 서면 고정 폭 합이 48rem 을 넘어
- * 품목명 칸이 0 이 되고 LOT 줄의 번호가 잘렸다(사용자 보고 2026-11-27).
+ * 고정 폭 합(--col-floor)에 품목명 칸 몫(14rem)을 더한다 — 계층 열 · 초과분 열이 서면 고정 폭 합이 48rem 을 넘어
+ * 품목명 칸이 0 이 되고 LOT 줄의 번호가 잘렸다(사용자 보고 2026-11-27). 14rem 은 LOT 줄의 패키징 · 입하일 · 매칭 조정이
+ * (발주 수량 칸까지 합친 칸에) 다 들어가는 폭이다 — 12.5rem 에서는 입하일이 잘렸다(2026-12-01).
  */
 .wide-table.po-board-lines table {
-  min-width: max(48rem + var(--col-grow, 0px), var(--col-floor, 0px) + 12.5rem);
+  min-width: max(48rem + var(--col-grow, 0px), var(--col-floor, 0px) + 14rem);
 }
 
 /*
@@ -11997,58 +11998,90 @@ th:hover > .col-drag {
 }
 
 /*
- * LOT 줄의 합친 칸 — No. ~ 발주 수량 네 칸이 한 칸이다(line-table.tsx `useMergedLotCells`). 첫 칸이 오른쪽 맞춤(No.)이라
- * 글자 상자를 칸 폭으로 펴서 왼쪽부터 선다. 감춘 세 칸은 표 격자에서 자리를 차지하지 않는다.
+ * LOT 줄(사용자 결정 2026-12-01 · 정리안 B) — LOT 끝 번호는 품목코드 칸, 패키징 · 입하일 · 매칭 조정은 품목명 칸(발주 수량 칸까지
+ * 합친 칸 · line-table.tsx `useMergedLotCells`)에 줄마다 같은 자리로 선다. 감춘 칸은 표 격자에서 자리를 차지하지 않는다.
  */
-.po-board-lines tbody td[colspan] > .po-board-lot-main {
-  display: flex;
-  width: 100%;
-  text-align: start;
-}
-
 .po-board-lines tbody td[hidden] {
   display: none;
 }
 
-/* LOT 줄의 글자 — 번호는 저장된 그대로(C-16 예외) 고정폭, 근거는 보조색 한 줄(넘치면 말줄임). */
-.po-board-lot-main {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  max-width: 100%;
-}
-
+/* LOT 번호 — 저장된 그대로(C-16 예외) 고정폭. 줄이지 못한 번호 전체는 칸 폭에서 말줄임한다(커서를 두면 전체 · CutHint). */
 .po-board-lot-no {
-  flex: none;
+  display: block;
+  min-width: 0;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.8125rem;
   color: var(--on-surface);
 }
 
-.po-board-lot-main > .po-board-one-line,
+/* 글자는 칸의 것을 그대로 쓴다 — 색만 보조색. */
 .po-board-lot-meta {
-  font: var(--type-body-md);
   color: var(--on-surface-variant);
 }
 
-.po-board-lot-main > .po-board-one-line {
-  flex: 1 1 auto;
+/*
+ * 합친 칸의 내용 — **표 폭을 늘리지 않는다**(폭 0 에서 칸 폭만큼만 편다). 전에는 이 칸의 긴 글이 표를 창보다 넓혀 뒤쪽 칸
+ * (입하 수량 · 창고)이 화면 밖으로 밀렸다. 칸이 모자라면 입하일이 먼저 줄고, 그래도 넘치면 오른쪽 끝이 가려진다.
+ */
+.po-board-lot-detail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  text-align: start;
+  white-space: nowrap;
+}
+
+/* 줄마다 같은 자리 — 패키징(「봉지 10 × 5,000」) · 입하일(「입하 2026.11.30」)의 자리 폭. 글이 더 길면 그만큼 넓어진다. */
+.po-board-lot-pack {
+  flex: none;
+  min-width: 6.5rem;
+}
+
+.po-board-lot-date {
+  flex: 0 1 6.75rem;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * 「매칭 조정」 — 테두리 없는 글 단추(DS Button text · sm 과 같은 글자). 줄 높이를 라인 줄과 맞추려고 낮게 둔다 —
+ * 외곽선 단추(`.action-link-button` · 32px)는 LOT 줄을 라인 줄보다 높였다. 밑줄 글자 링크는 쓰지 않는다(사용자 지시 2026-11-25).
+ */
+.po-board-lot-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 1.5rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  color: var(--primary-text);
+  font: var(--type-label-sm);
+  letter-spacing: var(--type-label-sm-tracking);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.po-board-lot-link:hover {
+  background: var(--state-hover);
+}
+
+.po-board-lot-link:active {
+  background: var(--state-press);
+}
+
+.po-board-lot-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 /* 「PDA에서 적치」처럼 이 화면이 하지 않는 다음 일 — 단추 모양을 쓰지 않는다. */
 .po-board-lot-note {
-  font: var(--type-body-md);
-  color: var(--on-surface-variant);
-}
-
-/* 자재 관리 LOT 줄의 입하 LOT 칩 · 패키징 · 매칭 조정 안내 — 줄이지 않고 근거가 남는 폭을 쓴다 (005) */
-.po-board-lot-main > .po-board-lot-inbound {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: var(--space-2);
+  color: var(--on-surface-variant);
 }
 
 /* 발주 머리의 「진행」 — 묶음별 칩을 나란히(왼쪽 표 「진행」 칸은 칩 하나라 이 상자를 쓰지 않는다). */
@@ -12071,7 +12104,7 @@ th:hover > .col-drag {
   opacity: 0.5;
 }
 
-/* LOT 줄 위치 칸 — 위치 글과 적치 방식 칩(피처 009). 글이 먼저 줄어든다. */
+/* LOT 줄 창고 칸 — 위치 글과 적치 방식 칩(피처 009), 또는 다음 할 일 · 보류 사유, 「불량」 칩. 글이 먼저 줄어든다. */
 .po-board-lot-location {
   display: inline-flex;
   align-items: center;

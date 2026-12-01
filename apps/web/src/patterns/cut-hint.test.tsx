@@ -55,6 +55,23 @@ describe('CutHint — 잘린 글 힌트', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
+  it('always 면 글이 다 보여도 힌트를 띄운다 — 칸에 줄여 적은 값의 전체', () => {
+    render(
+      <CutHint className="box" text={FULL} always>
+        <span data-cut-text>줄인 값</span>
+      </CutHint>,
+    );
+    const text = screen.getByText('줄인 값');
+    setWidths(text, 240, 240);
+
+    fireEvent.mouseEnter(text.parentElement!);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    expect(screen.getByRole('tooltip')).toHaveTextContent(FULL);
+  });
+
   it('커서가 칸을 떠나면 힌트를 닫는다', () => {
     const { text, box } = renderHint();
     setWidths(text, 100, 240);

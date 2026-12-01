@@ -239,19 +239,10 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     evidence: {
       receiptNo: (inboundReceiptNo: string): string => `Số nhập hàng ${inboundReceiptNo}`,
       wholeQty: (qty: string, uom: string): string => `Tổng ${qty} ${uom}`,
-      requested: (requestNo: string, date: string): string => `Yêu cầu ${requestNo} · ${date}`,
-      accepted: (date: string): string => `Kiểm tra đạt ${date}`,
-      rejected: 'Kiểm tra không đạt · chỉ kho hàng lỗi',
-      skipped: 'Bỏ qua kiểm tra',
-      noInspection: 'Không kiểm tra',
-      posted: (goodsReceiptNo: string, date: string): string =>
-        `Nhập kho ${goodsReceiptNo} · ${date}`,
-      putawayDone: (date: string): string => `Xếp kho ${date}`,
-      separator: ' · ',
     },
+    shortNo: (tail: string): string => `…${tail}`,
     loading: 'Đang tải tiến độ nhập kho',
     loadFailed: 'Không tải được tiến độ nhập kho. Các dòng vẫn hiển thị như cũ.',
-    inboundLot: (inboundLotNo: string): string => `LOT nhập hàng ${inboundLotNo}`,
     package: (uom: string, count: string, qtyPerPackage: string): string =>
       `${uom} ${count} × ${qtyPerPackage}`,
     workRecordLink: 'Điều chỉnh khớp',
