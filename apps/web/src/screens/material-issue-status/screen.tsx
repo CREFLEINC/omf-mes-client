@@ -174,12 +174,8 @@ export const MaterialIssueStatusScreen = () => {
   };
 
   /* 초기화는 공장을 남긴다. 주소가 그대로여도(이미 처음 값) 조건 줄의 고친 값은 되돌린다. */
-  /* 정렬은 조건이 아니다 — 초기화해도 남긴다(FR-023a). */
-  const resetFilters: StatusFilters = {
-    ...EMPTY_FILTERS,
-    plant: filters.plant,
-    sort: filters.sort,
-  };
+  /* 초기화는 「출고 완료일」 정렬도 풀어 서버 기본 순서로 돌아간다(FR-023a · 사용자 결정 2026-12-01). */
+  const resetFilters: StatusFilters = { ...EMPTY_FILTERS, plant: filters.plant };
   /* FR-023a — 「출고 완료일」 열 제목: 내림차순 → 오름차순 → 기본. 정렬이 바뀌면 1쪽으로. */
   const sortCompleted = (): void => {
     go(view, { ...filters, sort: nextCompletedSort(filters.sort) });

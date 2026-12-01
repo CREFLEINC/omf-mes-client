@@ -567,6 +567,23 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     ).toHaveLength(1);
   });
 
+  it('FR-023a 초기화하면 정렬도 풀림 — 주소의 sort 를 지우고 서버 기본 순서로', async () => {
+    const { user, lists } = setup({ route: '/production/material-issue-status?sort=cd-desc' });
+    await listTable();
+    expect(lists.at(-1)?.searchParams.get('sort')).toBe('issueCompletedDate,desc');
+
+    await user.click(screen.getByRole('button', { name: t.filters.reset }));
+
+    await waitFor(() => expect(lists.at(-1)?.searchParams.has('sort')).toBe(false));
+    await waitFor(async () =>
+      expect(
+        (await listTable()).getByRole('columnheader', {
+          name: new RegExp(t.columns.issueCompletedDate),
+        }),
+      ).toHaveAttribute('aria-sort', 'none'),
+    );
+  });
+
   it('FR-023a 정렬은 주소(sort=cd-asc)에 남아 새로 열어도 유지되고, 정렬을 바꾸면 1쪽으로 간다', async () => {
     const { user, lists } = setup({
       route: '/production/material-issue-status?sort=cd-asc&page=2',
