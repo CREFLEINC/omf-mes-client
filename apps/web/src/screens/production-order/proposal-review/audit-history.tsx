@@ -11,6 +11,8 @@ import { AdjustableNativeTable } from '../process/adjustable-table';
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 const eventLabels: Record<string, string> = {
+  ERP_WORK_ORDER_LINKED: 'ERP W/O 연결',
+  PLAN_UNCONFIRMED: '생산계획 확정 취소',
   PLAN_DRAFT_REPLACED: '작성중 계획 대체',
   PLAN_DATE_USER_ON_HOLIDAY: '휴일 계획일 지정',
   FG_WAREHOUSE_OVERRIDDEN: '생산품 입고 창고 변경',
@@ -62,8 +64,8 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
             <>
               <AdjustableNativeTable
                 storageKey="proposal-audit-history"
-                labels={['처리 일시', '변경 내용', '계획번호', '처리자 ID']}
-                widths={[180, 200, 180, 100]}
+                labels={['처리 일시', '변경 내용', '계획번호', '사유', '처리자 ID']}
+                widths={[180, 200, 150, 200, 100]}
               >
                 <tbody>
                   {query.data.items.map((event) => {
@@ -74,6 +76,7 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
                         <td>{formatPlantDateTime(event.occurredAt) ?? event.occurredAt}</td>
                         <td>{eventLabels[String(after.eventCode)] ?? '계획 변경'}</td>
                         <td>{typeof detail.planNo === 'string' ? detail.planNo : '—'}</td>
+                        <td>{event.reason ?? '—'}</td>
                         <td>{event.performedBy ?? '시스템'}</td>
                       </tr>
                     );

@@ -31,6 +31,7 @@ interface Option {
 }
 export const MasterDetails = ({
   bomId,
+  manualBom = false,
   routingId,
   options,
   locked,
@@ -42,6 +43,7 @@ export const MasterDetails = ({
   quantity,
 }: {
   bomId: string;
+  manualBom?: boolean;
   routingId: string;
   options: Option[];
   locked: boolean;
@@ -71,12 +73,17 @@ export const MasterDetails = ({
         <div className="section-heading-row">
           <h2 className="section-title">BOM 구성</h2>
           <span className="field-note">
-            {locked ? '확정 계획 적용 개정' : 'ERP 기본 개정 자동 적용'}
+            {locked
+              ? '확정 계획 적용 개정'
+              : manualBom
+                ? '선택한 BOM 개정'
+                : 'ERP 기본 개정 자동 적용'}
           </span>
         </div>
         {Number(bomId) > 0 ? (
           <BomTable key={bomId} id={Number(bomId)} plantId={plantId} quantity={quantity} />
         ) : (
+          manualBom ? <p>사용할 BOM 개정을 선택하세요.</p> : (
           <MissingNotice
             title="ERP에서 받은 기본 BOM이 없습니다"
             action={
@@ -85,6 +92,7 @@ export const MasterDetails = ({
               </Link>
             }
           />
+          )
         )}
       </section>
       <section className="pane erp-wo-inline-revision" aria-label="Routing 상세 정보">

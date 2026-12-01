@@ -1,3 +1,7 @@
+import { displayErpOrderNo } from '../types';
+import { OrderPlanUnconfirm } from './order-plan-unconfirm';
+import { ProposalAuditHistory } from '../proposal-review/audit-history';
+import { InternalOrderLinkDialog } from '../internal-order-dialog';
 import { ReleaseMaterials, materialCheckOf, useReleaseMaterials } from './release-materials';
 import {
   isPastPlanningDate,
@@ -18,7 +22,7 @@ import { WorkOrderOverview } from './work-order-overview';
  *       T-W-C 4M 편집 영역은 위치 묶음을 펼치면(라인에 기본 위치가 없을 때) 1280×800에 들어가지 않아
  *       편집 영역 안에서만 스크롤하고 머리를 고정한다(높이가 모자랄 때 ②, 구성안 8장).
  */
-import { AlertBanner, Button, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
+import { AlertBanner, Button, Icon, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
 import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
 import { messages, named } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
@@ -32,6 +36,8 @@ import { useApiClient } from '../../../patterns/api-context';
 import { SaveErrorBanner } from '../../../patterns/master';
 import { josa } from '../../../patterns/josa';
 import { plantToday } from '../../../patterns/plant-time';
+import { PopoverButton } from '../../../patterns/popover-button';
+import { useProductionOrderDetail } from '../queries';
 import { ProcessPage, type ProcessStep } from '../../../patterns/process-page';
 import { type ProductionPlanDraftField } from '../../production-plan/editor-model';
 import { useProductionPlanEditorSession } from '../../production-plan/editor-session';
@@ -148,11 +154,32 @@ export const ProcessWorkspace = ({
   const fixedByPlan = confirmedPlans.length > 0;
   const routings = useRoutingReferenceQuery(order.itemId, !fixedByPlan);
   const planBom = confirmedPlans[0]?.bomId;
+  const savedInternalBom = order.isMesInternal
+    ? planFacts.find((entry) => entry.confirmedAt === null)?.bomId
+    : undefined;
   const planRouting = confirmedPlans[0]?.routingId ?? planFacts[0]?.routingId;
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [bomChoice, setBomChoice] = useState<string | null>(null);
   const [routingChoice, setRoutingChoice] = useState<string | null>(null);
   const bomItems = boms.data?.items ?? [];
   const routingItems = routings.data?.items ?? [];
-  const draftBomId = String(automaticBomId(bomItems) ?? '');
+  const validInternalBoms = order.isMesInternal
+    ? bomItems.filter((bom) => {
+        const today = plantToday();
+        return (
+          bom.statusCode === 'CONFIRMED' &&
+          bom.effectiveFrom <= today &&
+          (bom.effectiveTo === null || bom.effectiveTo >= today)
+        );
+      })
+    : [];
+  const draftBomId =
+    bomChoice ??
+    String(
+      savedInternalBom ??
+        automaticBomId(order.isMesInternal ? validInternalBoms : bomItems) ??
+        (validInternalBoms.length === 1 ? (validInternalBoms[0]?.bomId ?? '') : ''),
+    );
   const fallbackBom = planBom ?? (draftBomId === '' ? null : Number(draftBomId));
   const fallbackRouting = planRouting ?? automaticRoutingId(routingItems);
   const bomId = fallbackBom === undefined || fallbackBom === null ? '' : String(fallbackBom);
@@ -186,11 +213,25 @@ export const ProcessWorkspace = ({
     if (boms.isPending || boms.isError) return;
     editor.rows.forEach((row) => {
       if (row.confirmed || row.isPending) return;
-      if (row.draft.bomId !== draftBomId) change(row.key, 'bomId', draftBomId);
+      // MES 계획은 저장한 개정을 보존한다. 공통 기본값은 새 행에 쓰고, 명시적으로 변경한 개정만 저장 행에 적용한다.
+      if (
+        (!order.isMesInternal || bomChoice !== null || !row.draft.bomId) &&
+        row.draft.bomId !== draftBomId
+      )
+        change(row.key, 'bomId', draftBomId);
       if (routingId !== '' && row.draft.routingId !== routingId)
         change(row.key, 'routingId', routingId);
     });
-  }, [draftBomId, change, editor.rows, routingId, boms.isPending, boms.isError]);
+  }, [
+    draftBomId,
+    change,
+    editor.rows,
+    routingId,
+    boms.isPending,
+    boms.isError,
+    bomChoice,
+    order.isMesInternal,
+  ]);
   const rowName = (row: (typeof editor.rows)[number]) =>
     row.planNo ??
     `${row.draft.planDate} / ${formatQty(Number(row.draft.plannedQty) || 0)} ${uomLabelOf(order.uomId)}`;
@@ -358,11 +399,18 @@ export const ProcessWorkspace = ({
     unreleased.isPending ||
     allWorkOrders.isPending ||
     readiness === undefined;
+  const cancellation = useProductionOrderDetail(confirmedPlans.length > 0 ? order.productionOrderId : null);
+  const canUnconfirm =
+    confirmedPlans.length > 0 &&
+    cancellation.isSuccess && !cancellation.isFetching && cancellation.data.canUnconfirmPlans === true &&
+    !allWorkOrders.isPending && !allWorkOrders.isError &&
+    !(allWorkOrders.data ?? []).some((work) => work.releasedAt || !['PLANNED', 'CANCELLED'].includes(work.statusCode)) &&
+    !planDirty && !distributionDirty && !assignDirty && !lotDirty;
   const alreadyReleased =
     !loading &&
     plan.complete &&
     (unreleased.data?.length ?? 0) === 0 &&
-    (order.expandedWorkOrderCount ?? 0) > 0;
+    (order.liveWorkOrderCount ?? allWorkOrders.data?.filter((work) => work.statusCode !== 'CANCELLED').length ?? 0) > 0;
   useEffect(() => {
     if (step !== null || loading) return;
     /* 처음 한 번만 정한다(T-W-C 처음 여는 단계). 이후 이동은 사용자가 한다. */
@@ -653,7 +701,7 @@ export const ProcessWorkspace = ({
       }))}
       plantId={order.plantId ?? undefined}
       lines={readOnly ? toReleaseLines(allWorkOrders.data ?? [], {}, defaultLots) : releaseLines}
-      orderNo={order.productionOrderNo}
+      orderNo={displayErpOrderNo(order)}
       itemCode={item?.itemCode}
       itemName={item?.itemName}
       planDateOf={(planId) =>
@@ -678,7 +726,7 @@ export const ProcessWorkspace = ({
       case 'master':
         return (
           <MasterStep
-            orderNo={order.productionOrderNo}
+            orderNo={displayErpOrderNo(order)}
             itemLabel={item === undefined ? undefined : named(item.itemName, item.itemCode)}
             boms={{
               items: bomItems,
@@ -698,6 +746,8 @@ export const ProcessWorkspace = ({
             locked={step === 'done' || fixedByPlan}
             statusNameOf={codeNames.masterVersionStatus}
             onRoutingChange={setRoutingChoice}
+            bomOptions={order.isMesInternal ? validInternalBoms : undefined}
+            onBomChange={setBomChoice}
             plantId={order.plantId}
             quantity={order.orderQty}
           />
@@ -713,6 +763,9 @@ export const ProcessWorkspace = ({
                 editor.discard();
               }}
             />
+            <div className="section-heading-row production-order-plan-history">
+              <ProposalAuditHistory id={String(order.productionOrderId)} number={displayErpOrderNo(order)} />
+            </div>
             <PlanStep
               distributionCycleTimeSec={cycleTime}
               distributionCycleTimeUnavailable={Boolean(routingId) && cycleTime === undefined}
@@ -721,7 +774,7 @@ export const ProcessWorkspace = ({
               contextUnitLabelOf={uomLabelOf}
               hideEditorIdentity
               rowIdentityOf={() => ({
-                orderNo: order.productionOrderNo,
+                orderNo: displayErpOrderNo(order),
                 itemCode: item?.itemCode ?? '—',
                 itemName: item?.itemName ?? '—',
               })}
@@ -748,11 +801,11 @@ export const ProcessWorkspace = ({
               )}
               distributionDecimalScale={uoms.decimalScaleOf?.(order.uomId)}
               distributionIdentity={{
-                orderNo: order.productionOrderNo,
+                orderNo: displayErpOrderNo(order),
                 itemCode: item?.itemCode ?? '—',
                 itemName: item?.itemName ?? '—',
               }}
-              distributionOrderLabel={`${order.productionOrderNo} / ${item === undefined ? '' : named(item.itemName, item.itemCode)}`}
+              distributionOrderLabel={`${displayErpOrderNo(order)} / ${item === undefined ? '' : named(item.itemName, item.itemCode)}`}
               onDistributionDirtyChange={setDistributionDirty}
               onAppend={(drafts) =>
                 editor.addMany(drafts.map((draft) => ({ ...draft, bomId: draftBomId, routingId })))
@@ -793,7 +846,11 @@ export const ProcessWorkspace = ({
             erpStorage={step === 'done' ? undefined : order}
             itemLabel={item === undefined ? undefined : named(item.itemName, item.itemCode)}
             actionTargetId={assignActionTargetId}
-            workOrders={step === 'done' ? allWorkOrders.data : unreleased.data}
+            workOrders={
+              step === 'done'
+                ? allWorkOrders.data?.filter((work) => work.statusCode !== 'CANCELLED')
+                : unreleased.data
+            }
             blockedIds={step === 'done' ? new Set<number>() : blockedIds}
             plantId={order.plantId}
             planDateOf={(planId) =>
@@ -832,7 +889,7 @@ export const ProcessWorkspace = ({
             <ReleaseResult
               focusedWorkOrderId={releaseSelectedId}
               focusCleared={releaseCleared}
-              orderNo={order.productionOrderNo}
+              orderNo={displayErpOrderNo(order)}
               itemCode={item?.itemCode}
               itemName={item?.itemName}
               plans={planFacts}
@@ -982,7 +1039,7 @@ export const ProcessWorkspace = ({
             reasons={derived.reasons}
             detail={{
               orderQty: formatQty(order.orderQty),
-              plannedQty: formatQty(confirmedQty),
+              plannedQty: formatQty(confirmedQty + (order.draftPlanQty ?? 0)),
               uom: uomLabelOf(order.uomId),
             }}
           />
@@ -997,17 +1054,56 @@ export const ProcessWorkspace = ({
         />
       }
       headerActions={
-        canRerun && step !== 'done' ? (
-          <Button
-            variant="outlined"
-            onClick={() =>
-              void navigate(
-                `/production/production-orders/auto-plan-results?ids=${order.productionOrderId}`,
-              )
-            }
-          >
-            {tp.rerunAutoPlan}
-          </Button>
+        canUnconfirm || order.isMesInternal || (canRerun && step !== 'done') ? (
+          <div className="production-order-head-actions">
+            {canUnconfirm && (
+              <OrderPlanUnconfirm
+                orderId={order.productionOrderId}
+                onDone={async () => {
+                  await invalidateFlow(queryClient);
+                  await queryClient.invalidateQueries({ queryKey: ['production-order-proposal-audit', String(order.productionOrderId)] });
+                  setStep('plan');
+                  toast.show({ variant: 'success', description: '확정 취소했습니다. 작성중 계획을 다시 편성할 수 있습니다.' });
+                }}
+              />
+            )}
+            {order.isMesInternal ? (
+              <PopoverButton
+                className="production-order-more"
+                trigger={<>더보기 <Icon name="expand_more" size={16} aria-hidden /></>}
+              >
+                {(close) => (
+                  <Button variant="text" onClick={() => {
+                    close();
+                    setLinkOpen(true);
+                  }}>
+                    {order.erpOrderNo ? 'ERP W/O 연결 정보' : 'ERP W/O 연결'}
+                  </Button>
+                )}
+              </PopoverButton>
+            ) : canRerun && step !== 'done' ? (
+              <Button
+                variant="outlined"
+                onClick={() =>
+                  void navigate(
+                    `/production/production-orders/auto-plan-results?ids=${order.productionOrderId}`,
+                  )
+                }
+              >
+                {tp.rerunAutoPlan}
+              </Button>
+            ) : null}
+            {linkOpen && (
+              <InternalOrderLinkDialog
+                id={order.productionOrderId}
+                uomId={order.uomId}
+                item={item}
+                plannedQty={confirmedQty + (order.draftPlanQty ?? 0)}
+                current={order}
+                onClose={() => setLinkOpen(false)}
+              />
+            )}
+          </div>
         ) : undefined
       }
       stepNavigation={
@@ -1080,7 +1176,7 @@ export const ProcessWorkspace = ({
             {
               id: order.productionOrderNo,
               plantId: order.plantId,
-              label: `${order.productionOrderNo} / ${item ? named(item.itemName, item.itemCode) : ''}`,
+              label: `${displayErpOrderNo(order)} / ${item ? named(item.itemName, item.itemCode) : ''}`,
               unit: uomLabelOf(order.uomId),
               remaining: planQuantities(order.orderQty, order.confirmedPlanQty, editor.rows)
                 .remaining,
@@ -1112,7 +1208,7 @@ export const ProcessWorkspace = ({
         <PlanConfirmDialog
           groups={[
             {
-              orderNo: order.productionOrderNo,
+              orderNo: displayErpOrderNo(order),
               plans: unconfirmedRows.map((row) => ({
                 key: row.key,
                 planNo: row.planNo,

@@ -54,7 +54,9 @@ const mount = (locked = false) => {
 describe('BOM Routing 본문 상세', () => {
   it('팝업 없이 상세를 표시하고 Routing은 미리 확인한 뒤 적용한다', async () => {
     const change = mount();
-    await screen.findByText('ERP-SYN · 개정 2');
+    const bom = within(await screen.findByRole('group', { name: 'BOM 개정 요약' }));
+    expect(bom.getByText('ERP-SYN')).toBeVisible();
+    expect(bom.getByText('2', { exact: true })).toBeVisible();
     const routing = screen.getByRole('region', { name: 'Routing 상세 정보' });
     await within(routing).findByRole('cell', { name: '사출' });
     await userEvent.setup().click(within(routing).getByRole('combobox', { name: 'Routing 개정' }));

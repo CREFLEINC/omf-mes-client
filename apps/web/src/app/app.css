@@ -37035,15 +37035,59 @@ body:has(
   position: static;
 }
 
-.erp-wo-dense-metadata {
+.erp-wo-revision-summary {
+  background: var(--surface-container-low);
+  border: 1px solid var(--outline-variant);
+  border-radius: 6px;
+  padding: var(--space-3);
+}
+
+.erp-wo-revision-summary-status,
+.erp-wo-revision-summary dl,
+.erp-wo-revision-period {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-2) var(--space-4);
-  font: var(--type-body-sm);
+  gap: var(--space-2);
 }
-.erp-wo-dense-metadata > span {
+
+.erp-wo-revision-summary-status {
   color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  margin-bottom: var(--space-2);
+}
+
+.erp-wo-revision-summary-status [data-status='CONFIRMED'] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-radius: 4px;
+  padding: 2px var(--space-2);
+}
+
+.erp-wo-revision-summary dl {
+  margin: 0;
+  column-gap: var(--space-5);
+}
+
+.erp-wo-revision-summary dl > div {
+  min-width: 0;
+}
+
+.erp-wo-revision-summary dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  margin-bottom: var(--space-1);
+}
+
+.erp-wo-revision-summary dd {
+  margin: 0;
+  font: var(--type-title-sm);
+  overflow-wrap: anywhere;
+}
+
+.erp-wo-revision-period time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .erp-wo-dense-table-scroll {
   min-width: 0;
@@ -46654,4 +46698,137 @@ dialog[class*='_dialog_']:not(
 dialog.replenishment-receive-dialog {
   width: min(75rem, calc(100vw - var(--space-8)));
   max-width: min(75rem, calc(100vw - var(--space-8)));
+}
+
+.mes-order-number {
+  display: grid;
+  gap: 2px;
+}
+
+.mes-order-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: var(--space-3, 12px);
+}
+
+.mes-link-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 var(--space-4);
+  border: 1px solid var(--outline-variant);
+}
+
+.mes-link-overview > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  box-shadow: inset 0 -1px var(--outline-variant);
+}
+
+.mes-link-overview .mes-link-status {
+  grid-column: 1 / -1;
+}
+
+.mes-link-overview dt,
+.mes-link-overview dd {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.mes-link-overview dt {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+
+.mes-link-comparison {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.mes-link-comparison h3 {
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.mes-link-note {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  white-space: normal;
+}
+
+.mes-link-candidate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 520px) {
+  .mes-link-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mes-order-date {
+  font-variant-numeric: tabular-nums;
+}
+
+.mes-order-create-dialog .mes-order-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+}
+
+.mes-order-create-dialog .mes-order-fields > .field-cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mes-order-create-dialog button[aria-label='납기'] {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.mes-order-bom {
+  display: grid;
+  gap: var(--space-2);
+  width: min(100%, 20rem);
+}
+
+.mes-erp-link-dialog {
+  width: min(45rem, calc(100vw - 2rem));
+  max-width: 45rem;
+}
+
+.mes-erp-link-dialog .erp-wo-dense-table tr:has(input[type='radio']:checked) td {
+  background: var(--surface-container);
+}
+
+.mes-order-create-dialog .mes-order-fields > .field-cell > div {
+  width: 100%;
+  min-width: 0;
+  justify-self: stretch;
+}
+
+.production-order-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.production-order-plan-history {
+  justify-content: flex-end;
+}
+
+.production-order-more > .popover-trigger {
+  min-height: var(--control-height-md);
+  padding-inline: var(--space-3);
+}
+
+.production-order-more .popover-panel > button {
+  justify-content: flex-start;
+  white-space: nowrap;
 }

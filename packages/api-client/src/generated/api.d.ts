@@ -5031,6 +5031,8 @@ export interface paths {
            */
           itemTypeCode?: string[];
           /** @description Routing 보유 여부로 거른다. false 면 Routing 이 한 건도 없는 품목만 낸다 — W-06-01 §6 「Routing 미보유 품목 필터를 제공해 보강 등록을 돕는다」. 이것이 없으면 화면이 전 품목과 전 Routing 을 받아 스스로 대조해야 한다 */
+          /** @description MES 오더 등록용 생산 품목의 공장 */
+          productionPlantId?: number;
           hasRouting?: boolean;
           /** @description 가장 최근 Rev(routingVersion 이 가장 큰 개정)의 상태로 거른다 — 공정 경로 관리 품목 목록의 진행 상태 칩(omf-all-around#231). Routing 이 없는 품목은 어느 값에도 들지 않는다(그 품목은 hasRouting=false 로 거른다) */
           latestRoutingStatus?: 'DRAFT' | 'CONFIRMED' | 'OBSOLETE';
@@ -33536,6 +33538,7 @@ export interface paths {
            */
           autoPlanStatus?: 'NEEDS_REVIEW' | 'DONE';
           /** @description 작업지시 목록(W-02-01) 칩 판정으로 거른다 — 응답 worklistState 와 같은 식이다. 칩 건수는 같은 조건에 size=1 을 주고 page.total 로 센다. ⚠ 개발팀 선행(docs/계약-선행-수정항목.md P-142) */
+          linkTargetFor?: number;
           worklistState?:
             'BEFORE_PLAN' | 'ACTION_REQUIRED' | 'RELEASE_PENDING' | 'RELEASED' | 'CANCELLED';
           /** @description 계획 상태로 거른다 — 응답 planStatusCode 와 같은 식이다. UNPLANNED 미계획(확정 계획량 + 작성 수량 = 0) · PARTIAL 부분계획(잔량이 남음) · PLANNED 계획완료(잔량 0 이하 — 작성중만으로 채워도 포함). ⚠ 계획완료는 «배정 완료»다 — 확정 완료가 아니다. 확정됐는지는 confirmedPlanQty·draftPlanQty 와 worklistState 로 본다. 확정 계획량은 W/O 가 모두 취소된 확정 계획을 뺀다. 취소된 ERP W/O 는 어느 값에도 걸리지 않는다. */

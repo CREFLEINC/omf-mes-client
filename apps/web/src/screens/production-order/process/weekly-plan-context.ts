@@ -1,3 +1,4 @@
+import { displayErpOrderNo } from '../types';
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
@@ -71,7 +72,7 @@ export const useWeeklyPlanContext = (
             })
             .map((plan) => ({
               ...toProductionPlanFact(plan),
-              orderNo: order.productionOrderNo,
+              orderNo: displayErpOrderNo(order),
               itemCode: item.item.itemCode,
               itemName: item.item.itemName,
             }));

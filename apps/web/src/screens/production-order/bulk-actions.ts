@@ -25,6 +25,7 @@ export type BulkKind = 'release' | 'autoPlan';
 export interface BulkTarget {
   productionOrderId: number;
   productionOrderNo: string;
+  displayNumber?: string;
   /** 배포 확인 자재의 가용 수량을 셀 공장(omf-all-around#320). */
   plantId?: number | null;
 }
@@ -41,7 +42,7 @@ const outcomeOf = (
   items?: { done: number; total: number },
 ): BulkOutcome => ({
   id: String(target.productionOrderId),
-  label: target.productionOrderNo,
+  label: target.displayNumber ?? target.productionOrderNo,
   status,
   reason,
   ...(items === undefined ? {} : { items }),

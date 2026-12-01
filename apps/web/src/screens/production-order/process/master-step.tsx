@@ -1,3 +1,5 @@
+import { useId } from 'react';
+import { Select } from '../../../patterns/select';
 import { MasterDetails } from './master-details';
 import { AlertBanner, Button, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
@@ -23,6 +25,8 @@ export interface MasterStepProps {
   orderNo?: string;
   itemLabel?: string;
   bomId: string;
+  bomOptions?: readonly BomRevisionFact[];
+  onBomChange?: (value: string) => void;
   routingId: string;
   /** 확정된 계획이 있으면 그 계획의 개정을 읽기 전용으로 보인다. */
   locked: boolean;
@@ -40,6 +44,8 @@ export const MasterStep = ({
   boms,
   routings,
   bomId,
+  bomOptions,
+  onBomChange,
   routingId,
   locked,
   statusNameOf,
@@ -48,6 +54,7 @@ export const MasterStep = ({
   quantity,
   itemId,
 }: MasterStepProps) => {
+  const bomSelectId = useId();
   if (boms.isLoading || routings.isLoading) return <SkeletonText lines={3} />;
   if (boms.isError || routings.isError) {
     return (
@@ -75,8 +82,27 @@ export const MasterStep = ({
   const selectedRouting = routings.items.find((item) => String(item.routingId) === routingId);
   return (
     <section className="erp-wo-master-workspace" aria-label={t.heading}>
+      {bomOptions && !locked && (
+        <div className="field-cell mes-order-bom">
+          <label className="field-label" htmlFor={bomSelectId}>
+            BOM 개정
+          </label>
+          <Select
+            id={bomSelectId}
+            value={bomId || null}
+            placeholder="BOM 개정 선택"
+            options={bomOptions.map((bom) => ({
+              value: String(bom.bomId),
+              label: `${bom.bomCode} (개정 ${bom.bomVersion})`,
+            }))}
+            onChange={(value) => onBomChange?.(value)}
+            disabled={bomOptions.length === 0}
+          />
+        </div>
+      )}
       <MasterDetails
         bomId={bomId}
+        manualBom={bomOptions !== undefined}
         routingId={routingId}
         locked={locked}
         itemId={selectedRouting?.itemId}

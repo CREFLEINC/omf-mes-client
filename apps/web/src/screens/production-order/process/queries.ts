@@ -71,7 +71,9 @@ const useOrderWorkOrders = (
           }),
         ),
       );
-      return result.items.map((item) => toOrderWorkOrder(item as WorkOrder));
+      return result.items
+        .filter((item) => extra.released !== false || item.statusCode !== 'CANCELLED')
+        .map((item) => toOrderWorkOrder(item as WorkOrder));
     },
   });
 };

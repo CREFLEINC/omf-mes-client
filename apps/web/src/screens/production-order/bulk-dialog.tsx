@@ -119,7 +119,7 @@ export const WorklistBulkDialog = ({
                 <ul className="erp-wo-plain-list">
                   {notReady.map((entry) => (
                     <li key={entry.productionOrderId}>
-                      {entry.productionOrderNo}{' '}
+                      {entry.displayNumber ?? entry.productionOrderNo}{' '}
                       {entry.error ??
                         (entry.forecast?.firstBlocked === null || entry.forecast === null
                           ? t.outcomeReasons.noWorkOrders

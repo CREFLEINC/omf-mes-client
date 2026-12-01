@@ -17,9 +17,12 @@ export interface PageMeta {
 
 /** 목록 화면이 서버 응답에서 보존하는 생산 지시 사실. */
 export interface ProductionOrderFact {
+  canUnconfirmPlans?: boolean;
   productionOrderId: number;
   productionOrderNo: string;
   erpOrderNo: string | null;
+  isMesInternal?: boolean;
+  versionNo?: number;
   parentProductionOrderId: number | null;
   /** 계층 표시가 시작되기 전에도 안전하게 쓸 수 있는 깊이 값. */
   bomLevel: number;
@@ -47,6 +50,14 @@ export interface ProductionOrderFact {
   /** 배포 전 W/O 수와 취소되지 않은 W/O 수. 싣지 않는 서버면 null. */
   releasePendingWorkOrderCount: number | null;
   liveWorkOrderCount: number | null;
+}
+
+export function displayErpOrderNo(order: {
+  productionOrderNo: string;
+  isMesInternal?: boolean;
+  erpOrderNo?: string | null;
+}): string {
+  return order.isMesInternal ? order.erpOrderNo || '미연결' : order.productionOrderNo;
 }
 
 export interface ProductionOrderListResponse {

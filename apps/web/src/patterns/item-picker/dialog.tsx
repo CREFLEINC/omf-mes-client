@@ -83,6 +83,7 @@ export interface ItemPickerDialogProps {
    * (omf-all-around#43 · 긴급 W/O 발행). 기본 false — 다른 창의 후보는 좁히지 않는다.
    */
   hasRouting?: boolean;
+  productionPlantId?: number;
   /**
    * 표를 가운데로 세우고, 오른쪽 위 × 와 꼬리말 건수를 뺀 «정돈된» 모양으로 연다.
    *
@@ -133,6 +134,7 @@ export const ItemPickerDialog = ({
   showAvailability = true,
   confirmLabel,
   hasRouting = false,
+  productionPlantId,
   compact = false,
   emptyText,
   initialKeyword = '',
@@ -162,7 +164,15 @@ export const ItemPickerDialog = ({
           .filter((code) => !excludeItemTypeCodes.includes(code))
           .join(',')
       : itemTypeCode;
-  const search = useItemSearch(submitted, searchTypeCode, page, includeInactive, hasRouting, size);
+  const search = useItemSearch(
+    submitted,
+    searchTypeCode,
+    page,
+    includeInactive,
+    hasRouting,
+    size,
+    productionPlantId,
+  );
   const rows = search.data?.rows ?? [];
   const total = search.data?.total ?? 0;
   const availabilityOf = useItemAvailability(showAvailability ? rows.map((row) => row.itemId) : []);
@@ -186,7 +196,11 @@ export const ItemPickerDialog = ({
   const typeOptions = [
     { value: '', label: t.typeAll },
     ...(types.data ?? [])
-      .filter((option) => !excludeItemTypeCodes.includes(option.code))
+      .filter((option) =>
+        productionPlantId === undefined
+          ? !excludeItemTypeCodes.includes(option.code)
+          : ['FINISHED', 'SEMI_FINISHED'].includes(option.code),
+      )
       .map((option) => ({ value: option.code, label: option.codeName })),
   ];
 
