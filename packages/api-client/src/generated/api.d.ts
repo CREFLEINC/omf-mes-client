@@ -20325,6 +20325,8 @@ export interface paths {
           requiredAtTo?: string;
           /** @description 요청번호·W/O 번호 부분 검색(대소문자 무시). 근거: omf-all-around#232 */
           q?: string;
+          /** @description ⚠ 피처 021 FR-023a 손 반영(서버 계약 추가 중) — 정렬. issueCompletedDate,desc | issueCompletedDate,asc. 비우면 서버 기본 순서. 서버 계약이 나오면 생성 차이로 바꾼다. */
+          sort?: string;
           page?: number;
           size?: number;
           /** @description 표시 상태로 거른다 — 여럿은 쉼표로 이어 보낸다. WAITING 대기 · RELEASED 배포(집은 것·출고 없음) · IN_PROGRESS 진행 중 · DONE 완료(전기완료 또는 W/O 취소·마감으로 닫힘) · CANCELLED 취소 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */

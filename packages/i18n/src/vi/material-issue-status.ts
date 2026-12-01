@@ -43,6 +43,13 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     status: 'Trạng thái',
     shortage: 'Thiếu',
   },
+  sort: {
+    issueCompletedDate: {
+      toDesc: 'Sắp xếp ngày hoàn tất xuất kho giảm dần',
+      toAsc: 'Sắp xếp ngày hoàn tất xuất kho tăng dần',
+      toNone: 'Bỏ sắp xếp ngày hoàn tất xuất kho',
+    },
+  },
   status: {
     WAITING: 'Chờ',
     RELEASED: 'Đã phát hành',

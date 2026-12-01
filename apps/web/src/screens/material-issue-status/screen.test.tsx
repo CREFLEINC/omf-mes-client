@@ -484,7 +484,14 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     setup();
 
     const table = await listTable();
-    const headers = table.getAllByRole('columnheader').map((each) => each.textContent);
+    /* 「출고 완료일」 제목에는 정렬 표시(FR-023a)가 붙어 있어 앞글자로 찾는다. */
+    const headers = table
+      .getAllByRole('columnheader')
+      .map((each) =>
+        each.textContent?.startsWith(t.columns.issueCompletedDate)
+          ? t.columns.issueCompletedDate
+          : each.textContent,
+      );
     expect(headers).toContain(t.columns.issueWorkDate);
     expect(t.columns.issueWorkDate).toBe('출고 예정일');
     expect(headers.indexOf(t.columns.issueCompletedDate)).toBe(
@@ -523,6 +530,60 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     await listTable();
     expect(lists.at(-1)?.searchParams.has('issueWorkDateFrom')).toBe(false);
     expect(lists.at(-1)?.searchParams.has('issueWorkDateTo')).toBe(false);
+  });
+
+  it('FR-023a 「출고 완료일」 열 제목을 누르면 내림차순 → 오름차순 → 기본으로 돈다(aria-sort · 질의 sort)', async () => {
+    const { user, lists } = setup();
+    /* 조회가 바뀌면 표를 다시 그린다 — 매번 새로 찾는다. */
+    const header = async () =>
+      (await listTable()).getByRole('columnheader', {
+        name: new RegExp(t.columns.issueCompletedDate),
+      });
+    const sortButton = async (name: string) => (await listTable()).getByRole('button', { name });
+
+    expect(await header()).toHaveAttribute('aria-sort', 'none');
+    expect(lists.at(-1)?.searchParams.has('sort')).toBe(false);
+
+    await user.click(await sortButton(t.sort.issueCompletedDate.toDesc));
+    await waitFor(() =>
+      expect(lists.at(-1)?.searchParams.get('sort')).toBe('issueCompletedDate,desc'),
+    );
+    await waitFor(async () => expect(await header()).toHaveAttribute('aria-sort', 'descending'));
+
+    await user.click(await sortButton(t.sort.issueCompletedDate.toAsc));
+    await waitFor(() =>
+      expect(lists.at(-1)?.searchParams.get('sort')).toBe('issueCompletedDate,asc'),
+    );
+    await waitFor(async () => expect(await header()).toHaveAttribute('aria-sort', 'ascending'));
+
+    await user.click(await sortButton(t.sort.issueCompletedDate.toNone));
+    await waitFor(() => expect(lists.at(-1)?.searchParams.has('sort')).toBe(false));
+    await waitFor(async () => expect(await header()).toHaveAttribute('aria-sort', 'none'));
+    /* 다른 열은 정렬하지 않는다. */
+    expect(
+      (await listTable())
+        .getAllByRole('columnheader')
+        .filter((each) => each.hasAttribute('aria-sort')),
+    ).toHaveLength(1);
+  });
+
+  it('FR-023a 정렬은 주소(sort=cd-asc)에 남아 새로 열어도 유지되고, 정렬을 바꾸면 1쪽으로 간다', async () => {
+    const { user, lists } = setup({
+      route: '/production/material-issue-status?sort=cd-asc&page=2',
+    });
+    const table = await listTable();
+
+    expect(lists.at(-1)?.searchParams.get('sort')).toBe('issueCompletedDate,asc');
+    expect(lists.at(-1)?.searchParams.get('page')).toBe('2');
+    expect(
+      table.getByRole('columnheader', { name: new RegExp(t.columns.issueCompletedDate) }),
+    ).toHaveAttribute('aria-sort', 'ascending');
+
+    /* 키보드로도 — 단추라 Enter 로 바뀐다. */
+    (await listTable()).getByRole('button', { name: t.sort.issueCompletedDate.toNone }).focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(lists.at(-1)?.searchParams.has('sort')).toBe(false));
+    expect(lists.at(-1)?.searchParams.get('page')).toBe('1');
   });
 
   it('US6-2 부족이 있는 요청에 「부족 N」을 보이고, 조건이 계약 조건으로 나간다', async () => {

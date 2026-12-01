@@ -15,7 +15,21 @@ export interface StatusFilters {
   shortageOnly: boolean;
   failedOnly: boolean;
   groupByPlan: boolean;
+  /** FR-023a — 「출고 완료일」 정렬. 비우면 서버 기본 순서. */
+  sort: CompletedSort;
 }
+
+/** 주소 값 — cd-desc(내림차순) · cd-asc(오름차순) · ''(기본). */
+export type CompletedSort = '' | 'cd-desc' | 'cd-asc';
+
+/** 열 제목을 누를 때의 순환 — 내림차순 → 오름차순 → 기본. */
+export const nextCompletedSort = (sort: CompletedSort): CompletedSort =>
+  sort === '' ? 'cd-desc' : sort === 'cd-desc' ? 'cd-asc' : '';
+
+const SORT_QUERY: Record<Exclude<CompletedSort, ''>, string> = {
+  'cd-desc': 'issueCompletedDate,desc',
+  'cd-asc': 'issueCompletedDate,asc',
+};
 
 export type StatusView = 'list' | 'shortage';
 
@@ -30,6 +44,7 @@ export const EMPTY_FILTERS: StatusFilters = {
   shortageOnly: false,
   failedOnly: false,
   groupByPlan: false,
+  sort: '',
 };
 
 const KEYS = {
@@ -43,6 +58,7 @@ const KEYS = {
   shortageOnly: 'short',
   failedOnly: 'failed',
   groupByPlan: 'group',
+  sort: 'sort',
 } as const;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,6 +92,7 @@ export const readFilters = (params: URLSearchParams): StatusFilters => ({
   shortageOnly: params.get(KEYS.shortageOnly) === '1',
   failedOnly: params.get(KEYS.failedOnly) === '1',
   groupByPlan: params.get(KEYS.groupByPlan) === '1',
+  sort: (['cd-desc', 'cd-asc'] as const).find((value) => value === params.get(KEYS.sort)) ?? '',
 });
 
 /** 기본값은 주소에 적지 않는다. 고른 요청(`id`)과 쪽은 조건이 바뀌면 비운다. */
@@ -95,6 +112,7 @@ export const toSearchParams = (
   if (filters.shortageOnly) params.set(KEYS.shortageOnly, '1');
   if (filters.failedOnly) params.set(KEYS.failedOnly, '1');
   if (filters.groupByPlan) params.set(KEYS.groupByPlan, '1');
+  if (filters.sort !== '') params.set(KEYS.sort, filters.sort);
   if (page > 1) params.set('page', String(page));
   if (size !== 50) params.set('size', String(size));
   return params;
@@ -117,6 +135,7 @@ export const toListQuery = (
   ...(filters.statuses.length === 0 ? {} : { displayStatus: [...filters.statuses] }),
   ...(filters.shortageOnly ? { hasShortage: true } : {}),
   ...(filters.failedOnly ? { releaseFailed: true } : {}),
+  ...(filters.sort === '' ? {} : { sort: SORT_QUERY[filters.sort] }),
   page,
   size,
 });

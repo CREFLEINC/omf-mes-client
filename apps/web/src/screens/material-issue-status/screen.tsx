@@ -32,6 +32,7 @@ import { Select } from '../../patterns/select';
 import { DetailPanel } from './detail-panel';
 import {
   EMPTY_FILTERS,
+  nextCompletedSort,
   readFilters,
   readSelectedId,
   readView,
@@ -173,7 +174,16 @@ export const MaterialIssueStatusScreen = () => {
   };
 
   /* 초기화는 공장을 남긴다. 주소가 그대로여도(이미 처음 값) 조건 줄의 고친 값은 되돌린다. */
-  const resetFilters: StatusFilters = { ...EMPTY_FILTERS, plant: filters.plant };
+  /* 정렬은 조건이 아니다 — 초기화해도 남긴다(FR-023a). */
+  const resetFilters: StatusFilters = {
+    ...EMPTY_FILTERS,
+    plant: filters.plant,
+    sort: filters.sort,
+  };
+  /* FR-023a — 「출고 완료일」 열 제목: 내림차순 → 오름차순 → 기본. 정렬이 바뀌면 1쪽으로. */
+  const sortCompleted = (): void => {
+    go(view, { ...filters, sort: nextCompletedSort(filters.sort) });
+  };
   const reset = (): void => {
     setDraft(resetFilters);
     go(view, resetFilters);
@@ -403,7 +413,41 @@ export const MaterialIssueStatusScreen = () => {
               <th scope="col">{t.columns.workOrder}</th>
               <th scope="col">{t.columns.productionDate}</th>
               <th scope="col">{t.columns.issueWorkDate}</th>
-              <th scope="col">{t.columns.issueCompletedDate}</th>
+              <th
+                scope="col"
+                aria-sort={
+                  filters.sort === 'cd-desc'
+                    ? 'descending'
+                    : filters.sort === 'cd-asc'
+                      ? 'ascending'
+                      : 'none'
+                }
+              >
+                <button
+                  type="button"
+                  className="material-issue-status-sort"
+                  aria-label={
+                    filters.sort === ''
+                      ? t.sort.issueCompletedDate.toDesc
+                      : filters.sort === 'cd-desc'
+                        ? t.sort.issueCompletedDate.toAsc
+                        : t.sort.issueCompletedDate.toNone
+                  }
+                  onClick={sortCompleted}
+                >
+                  {t.columns.issueCompletedDate}
+                  <Icon
+                    name={
+                      filters.sort === 'cd-desc'
+                        ? 'arrow_downward'
+                        : filters.sort === 'cd-asc'
+                          ? 'arrow_upward'
+                          : 'unfold_more'
+                    }
+                    size={16}
+                  />
+                </button>
+              </th>
               <th scope="col">{t.columns.sourceWarehouse}</th>
               <th scope="col">{t.columns.destination}</th>
               <th scope="col">{t.columns.lineCount}</th>

@@ -14895,6 +14895,19 @@ dialog.layout-editor-dialog {
   font-family: var(--font-mono);
 }
 
+/* 피처 021 FR-023a — 「출고 완료일」 정렬 열 제목. 제목 글자 그대로에 정렬 표시만 붙인다. */
+.material-issue-status-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 /* 피처 021 T-6 — 품목코드는 줄에서 끊지 않는다(1440 에서 「V021-/M2」로 갈렸다). */
 .material-issue-status-lines .material-issue-status-code {
   white-space: nowrap;

@@ -47,6 +47,14 @@ export const materialIssueStatus = {
     status: '상태',
     shortage: '부족',
   },
+  /** FR-023a — 「출고 완료일」 열 제목 단추의 이름은 누르면 일어날 일이다(내림차순 → 오름차순 → 기본). */
+  sort: {
+    issueCompletedDate: {
+      toDesc: '출고 완료일 내림차순 정렬',
+      toAsc: '출고 완료일 오름차순 정렬',
+      toNone: '출고 완료일 정렬 해제',
+    },
+  },
   status: {
     WAITING: '대기',
     RELEASED: '배포',
