@@ -1,5 +1,6 @@
 import { AlertBanner, Button, SkeletonText, type Column } from '@crefle/web-ui';
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { messages } from '@omf-mes/i18n';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useColumnWidths } from '../../../patterns/column-resize';
 import { useApiClient } from '../../../patterns/api-context';
@@ -456,7 +457,7 @@ export const RoutingTable = ({
             '순서',
             '설비 필수',
             '금형 필수',
-            '자재 투입',
+            messages.routing.operationFlags.materialInputManaged,
             '실적 관리',
             '외주',
             '산출 LOT',

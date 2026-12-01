@@ -29,7 +29,7 @@ import { usePopWorkerEntry } from '../../patterns/pop-worker-entry';
 import { toApiError } from '../../patterns/request';
 import { useWorkerSession } from '../../patterns/worker-session';
 
-import { confirmBlockReason, remainingText } from './block-reason';
+import { confirmBlockReason, isInputScanOff, remainingText } from './block-reason';
 import { useFourMChangeTypeLabels, useLotStatusLabels } from './lot-status-labels';
 import {
   MaterialList,
@@ -38,7 +38,13 @@ import {
   type InputRecordView,
   type MaterialRow,
 } from './material-list';
-import { materialInputScanKeys, useReceiptLines, useRecordedConsumptions } from './queries';
+import { IssuedLotsBlock } from './issued-lots';
+import {
+  materialInputScanKeys,
+  useIssuedLots,
+  useReceiptLines,
+  useRecordedConsumptions,
+} from './queries';
 import { byTime, type ListOrder } from '../../patterns/pop-list-order';
 import { QtySection } from './qty-editor';
 import { describeRecordError } from './record-error';
@@ -62,7 +68,6 @@ import {
   writeQty,
   type QtyDrafts,
 } from './input-qty';
-import { toRecordedNote, type RecordedNote } from './mutations';
 import { toMaterialConsumption } from './post-request';
 import { readWorkOrderId } from './screen-params';
 import { appendToStoredOutbox, useOutbox } from './outbox';
@@ -255,8 +260,6 @@ export const MaterialInputScanScreen = () => {
   ]);
 
   const [qtyDrafts, setQtyDrafts] = useState<QtyDrafts>(EMPTY_QTY_DRAFTS);
-  /* 기록된 줄. **되돌릴 수 없다** — 빼거나 고칠 수 없고 닫을 때까지 남는다(§5-8 · B-3). */
-  const [notes, setNotes] = useState<readonly RecordedNote[]>([]);
   /*
    * 오프라인 폴백(스펙 §5-7 · 공유계약 C-1). **담는 것이 곧 성공이다** — 통신을 기다리지
    * 않고, 미전송 건수를 머리줄이 낸다(C-1 #2·#4).
@@ -602,24 +605,15 @@ export const MaterialInputScanScreen = () => {
     setScanFocusRequest((prev) => prev + 1);
   };
 
-  /*
-   * 서버가 받아 준 건의 「기록만 된 것」을 표시한다(§5-3) — 늦게 오지만 계보 추적에 필요하다.
-   * 이미 화면에서 치운 자재는 되살리지 않는다.
-   */
-  useEffect(() => {
-    setNotes(
-      outbox.accepted
-        .map(toRecordedNote)
-        .filter((note) => localRecords.some((one) => one.lotId === note.lotId)),
-    );
-  }, [outbox.accepted, localRecords]);
-
   /* 서버가 받아 준 기록이 늘면 이 W/O의 투입 기록을 다시 읽는다(LOT별 「투입」 합). */
   useEffect(() => {
     if (workOrderId === null || outbox.accepted.length === 0) return;
 
     void queryClient.invalidateQueries({
       queryKey: materialInputScanKeys.consumptions(workOrderId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: materialInputScanKeys.issuedLots(workOrderId),
     });
   }, [outbox.accepted.length, queryClient, workOrderId]);
 
@@ -776,6 +770,19 @@ export const MaterialInputScanScreen = () => {
     hasWorker: workerNo !== null,
     hasPending: pendingMaterials.length > 0,
   });
+  /*
+   * 투입 스캔을 쓰지 않는 공정(피처 017 FR-028) — 스캔 칸 · 키패드 · [투입 등록]을 막고 [생산 작업으로]를 연다.
+   * 단말 막힘이 있으면 그것을 먼저 보인다(`isInputScanOff` 가 단말이 열렸을 때만 참).
+   */
+  const scanOff = isInputScanOff(gate, workOrder);
+  /*
+   * 이 W/O 로 출고됐지만 아직 투입 안 한 LOT(피처 020 FR-022) — 투입 스캔 사용 공정 · 단말이 열렸을 때만 읽는다.
+   * 투입 기록이 늘면 다시 읽는다(아래 무효화).
+   */
+  const issuedLots = useIssuedLots(
+    workOrderId,
+    gate.verdict === 'allowed' && !scanOff && workOrder?.materialInputManaged !== false,
+  );
   /*
    * LOT별 이 W/O에 기록된 투입량. 서버 기록 합에, 이 화면에서 큐에 담았지만 아직 그 합에 들지
    * 않은 건(미전송, 다시 읽기 전)을 더한다. 서버가 받아 준 건은 다시 읽은 합에 그 기록 번호가 들어
@@ -959,7 +966,7 @@ export const MaterialInputScanScreen = () => {
     return line?.itemName ?? line?.itemCode ?? labels.describeItem(itemId);
   }
 
-  const remaining = remainingText({
+  const remainingRaw = remainingText({
     blockReason,
     hasWorkOrder: workOrderId !== null,
     /* 편집 영역에 연 LOT이 기록 전이면 그것부터 말한다. */
@@ -980,8 +987,13 @@ export const MaterialInputScanScreen = () => {
       };
     })(),
   });
-  /* 기록한 LOT이 있고 기록하지 않은 LOT이 없어야 다음 작업으로 간다(C-4, 사유는 「남은 일」). */
-  const isNextBlocked = workOrderId === null || blockReason !== undefined || !hasRecorded;
+  const remaining = scanOff && blockReason === undefined ? t.inputScanOff.title : remainingRaw;
+  /*
+   * 기록한 LOT이 있고 기록하지 않은 LOT이 없어야 다음 작업으로 간다(C-4, 사유는 「남은 일」). 투입 스캔을 쓰지
+   * 않는 공정은 기록할 것이 없으므로 기록 없이 간다(피처 017).
+   */
+  const isNextBlocked =
+    workOrderId === null || blockReason !== undefined || (!hasRecorded && !scanOff);
 
   const lastRejection = outbox.rejections.at(-1) ?? null;
   const rejection = lastRejection?.error ?? null;
@@ -998,7 +1010,8 @@ export const MaterialInputScanScreen = () => {
       ? { lotId: editingRow.lotId, lotNo: editingRow.lotNo }
       : null;
   const editingQty = editingRow === null ? '' : readQty(qtyDrafts, editingRow.lotId);
-  const canRecord = gate.verdict === 'allowed' && workerNo !== null && workOrderId !== null;
+  const canRecord =
+    gate.verdict === 'allowed' && workerNo !== null && workOrderId !== null && !scanOff;
   /* [투입 등록]이 이 화면의 유일한 저장이다(§5-8 건별 저장). 수량이 없거나 단말이 막혔으면 누르지 못한다. */
   const canSubmit = inputLot !== null && canRecord && validateQty(editingQty) === null;
   const editingUomId = editingMaterial?.uomId ?? editingRow?.receipt?.uomId;
@@ -1150,9 +1163,15 @@ export const MaterialInputScanScreen = () => {
               onScan={handleScan}
               outcome={outcomeView}
               focusRequest={scanFocusRequest}
-              isLocked={isWorkerMissing}
-              onLockedPress={openWorkerDialog}
+              isLocked={isWorkerMissing || scanOff}
+              lockedText={scanOff ? t.inputScanOff.field : undefined}
+              onLockedPress={scanOff ? undefined : openWorkerDialog}
             >
+              {scanOff && (
+                <PuNote id={blockReason === undefined ? remainingId : undefined}>
+                  <b>{t.inputScanOff.title}</b> <span>{t.inputScanOff.body}</span>
+                </PuNote>
+              )}
               {/* 「밀리는 중」과 「멈춤」은 다르다 — 건수만으로는 그 차이가 보이지 않는다. */}
               {outbox.isStalled && (
                 <PuNote
@@ -1301,9 +1320,9 @@ export const MaterialInputScanScreen = () => {
               isLoading={receipt.isPending && workOrderId !== null}
               hasWorkOrder={workOrderId !== null}
               isError={receipt.isError}
+              hideEmpty={scanOff}
               describeItem={labels.describeItem}
               describeUom={labels.describeUom}
-              notes={notes}
               pendingLotIds={armedLotIds}
               recordedQtyOf={recordedQtyOf}
               wipLeftOf={wipLeftOf}
@@ -1332,6 +1351,13 @@ export const MaterialInputScanScreen = () => {
                 setScanFocusRequest((prev) => prev + 1);
               }}
             />
+            {workOrderId !== null && !scanOff && gate.verdict === 'allowed' && (
+              <IssuedLotsBlock
+                rows={issuedLots.data}
+                isError={issuedLots.isError}
+                describeItem={labels.describeItem}
+              />
+            )}
           </PuSection>
 
           <QtySection lot={inputLot} qty={editingQty} uom={qtyUom} onQtyChange={changeQty} />
@@ -1339,7 +1365,7 @@ export const MaterialInputScanScreen = () => {
       </PuScreen>
 
       {/* 주 동작의 설명(읽어 주기용) — 작업 줄에는 안내 글을 두지 않는다(POP 통일 규칙 3). */}
-      {!isRemainingShown && (
+      {!isRemainingShown && !(scanOff && blockReason === undefined) && (
         <span id={remainingId} className="mi-visually-hidden">
           {remaining}
         </span>

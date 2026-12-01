@@ -1421,3 +1421,167 @@ describe('MaterialInputScanScreen — 공정이 여럿인 단말', () => {
     );
   });
 });
+
+/* 피처 017 FR-028 · screens/P-02-03 노트 — 투입 스캔을 쓰지 않는 공정. */
+describe('MaterialInputScanScreen — 투입 스캔 미사용 공정', () => {
+  const workOrderRoute = (materialInputManaged: boolean): StubRoute => ({
+    match: (request) => isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}`),
+    respond: () =>
+      jsonResponse({
+        workOrderId: WORK_ORDER_ID,
+        workOrderNo: 'SAMPLE-WO-0001',
+        workOrderTypeCode: 'NORMAL',
+        processId: PROCESS_ID,
+        processName: '합성 포장',
+        materialInputManaged,
+      }),
+  });
+
+  it('US6-4 W/O 공정이 투입 스캔을 쓰지 않으면 안내를 보이고 스캔 칸·[투입 등록]을 막고 [생산 작업으로]를 연다', async () => {
+    renderScreen([lotsRoute([lot()]), gateRoute(true), workOrderRoute(false)], GATED);
+
+    expect(await screen.findByText(t.inputScanOff.title)).toBeTruthy();
+    expect(screen.getByText(t.inputScanOff.body)).toBeTruthy();
+    expect(screen.getByLabelText(t.scan.label)).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toBeEnabled();
+  });
+
+  it('US6-4 O5 수령 자재가 없어도 「불출된 자재가 없습니다 / 자재 LOT을 스캔하면…」 빈 상태를 내지 않는다', async () => {
+    renderScreen([lotsRoute([]), gateRoute(true), workOrderRoute(false)], GATED);
+
+    expect(await screen.findByText(t.inputScanOff.title)).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByText(t.loading.receipt)).toBeNull();
+    });
+    expect(screen.queryByText(t.empty.receiptTitle)).toBeNull();
+    expect(screen.queryByText(t.empty.receiptHint)).toBeNull();
+  });
+
+  it('US6-4 투입 스캔을 쓰는 공정은 안내 없이 지금처럼 스캔을 받는다', async () => {
+    renderScreen([lotsRoute([lot()]), gateRoute(true), workOrderRoute(true)], GATED);
+
+    await within(screen.getByRole('group', { name: t.band.title })).findByText('합성 포장');
+    expect(screen.queryByText(t.inputScanOff.title)).toBeNull();
+    expect(screen.getByLabelText(t.scan.label)).toBeEnabled();
+  });
+
+  it('US6-4 단말 공정 배정이 막혔으면 그 막힘을 먼저 보이고 스캔 미사용 안내는 내지 않는다', async () => {
+    renderScreen([lotsRoute([lot()]), gateRoute(false), workOrderRoute(false)], GATED);
+
+    expect(
+      await screen.findByText(popGateDeniedText({ processName: '합성 포장' }, 'canInputMaterial')),
+    ).toBeTruthy();
+    expect(screen.queryByText(t.inputScanOff.title)).toBeNull();
+  });
+});
+
+/* 피처 020 FR-021 · FR-022 · 시안 ④ — 출고된 LOT 만 · 미투입 목록. */
+describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT', () => {
+  const ISSUED_PATH = `/production/work-orders/${String(WORK_ORDER_ID)}/issued-lots`;
+  const scanWorkOrder: StubRoute = {
+    match: (request) => isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}`),
+    respond: () =>
+      jsonResponse({
+        workOrderId: WORK_ORDER_ID,
+        workOrderNo: 'SAMPLE-WO-0001',
+        workOrderTypeCode: 'NORMAL',
+        processId: PROCESS_ID,
+        processName: '합성 조립',
+        materialInputManaged: true,
+      }),
+  };
+  const issuedRow = (extra: Record<string, unknown>) => ({
+    lotId: 1,
+    lotNo: 'SYN-A-LOT1',
+    itemId: 1,
+    itemCode: 'SYN-A',
+    itemName: '합성 자재 A',
+    uomId: 1,
+    uomCode: 'EA',
+    issuedQty: 120,
+    fieldReturnQty: 0,
+    warehouseReturnQty: 0,
+    returnedQty: 0,
+    scrappedQty: 0,
+    filledQty: 0,
+    remainingQty: 120,
+    inputState: 'SCANNED',
+    inputRequired: true,
+    lastIssuedAt: '2026-11-30T08:10:00+07:00',
+    ...extra,
+  });
+  const issuedRoute = (items: unknown[]): StubRoute => ({
+    match: (request) => isGet(request, ISSUED_PATH),
+    respond: () => jsonResponse({ items }),
+  });
+
+  it('US6-4 스캔 공정 W/O — 스캔 안 한 LOT 만 남은 양과 함께, 관리자 투입 확인·채움 LOT 은 「관리자 확인」 칩으로 남긴다', async () => {
+    renderScreen(
+      [
+        lotsRoute([lot()]),
+        gateRoute(true),
+        scanWorkOrder,
+        issuedRoute([
+          issuedRow({}),
+          issuedRow({ lotId: 2, lotNo: 'SYN-A-LOT2', remainingQty: 80, inputState: 'NONE' }),
+          issuedRow({
+            lotId: 3,
+            lotNo: 'SYN-B-LOT2',
+            itemCode: 'SYN-B',
+            itemName: '합성 자재 B',
+            remainingQty: 30,
+            inputState: 'CONFIRMED',
+          }),
+          issuedRow({ lotId: 4, lotNo: 'SYN-B-LOT3', remainingQty: 0, inputState: 'NONE' }),
+        ]),
+      ],
+      GATED,
+    );
+
+    const block = await screen.findByRole('region', { name: t.issuedLots.title });
+    expect(await within(block).findByText('SYN-A-LOT2')).toBeTruthy();
+    expect(within(block).getByText('남은 80 EA')).toBeTruthy();
+    expect(within(block).getByText('SYN-B-LOT2')).toBeTruthy();
+    expect(within(block).getByText(t.issuedLots.adminConfirmed)).toBeTruthy();
+    expect(within(block).queryByText('SYN-A-LOT1')).toBeNull();
+    expect(within(block).queryByText('SYN-B-LOT3')).toBeNull();
+    expect(within(block).getByText(t.issuedLots.note)).toBeTruthy();
+  });
+
+  it('US6-4 남은 LOT 이 없으면 「출고된 자재 LOT 을 모두 투입했습니다.」', async () => {
+    renderScreen(
+      [lotsRoute([lot()]), gateRoute(true), scanWorkOrder, issuedRoute([issuedRow({})])],
+      GATED,
+    );
+
+    expect(await screen.findByText(t.issuedLots.emptyTitle)).toBeTruthy();
+  });
+
+  it('US6-10 투입 스캔 미사용 공정은 미투입 목록을 묻지도 그리지도 않는다', async () => {
+    const { requests } = renderScreen(
+      [
+        lotsRoute([lot()]),
+        gateRoute(true),
+        {
+          ...scanWorkOrder,
+          respond: () =>
+            jsonResponse({
+              workOrderId: WORK_ORDER_ID,
+              workOrderNo: 'SAMPLE-WO-0001',
+              workOrderTypeCode: 'NORMAL',
+              processId: PROCESS_ID,
+              processName: '합성 포장',
+              materialInputManaged: false,
+            }),
+        },
+        issuedRoute([issuedRow({ inputState: 'NONE' })]),
+      ],
+      GATED,
+    );
+
+    expect(await screen.findByText(t.inputScanOff.title)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: t.issuedLots.title })).toBeNull();
+    expect(requests.some((request) => request.url.pathname === ISSUED_PATH)).toBe(false);
+  });
+});

@@ -1,0 +1,79 @@
+/* P-02-16 반납 처리(POP · 피처 020 · 시안 ⑤). 019 반납 입고(pmr-*)와 같은 짜임. */
+
+.pfr-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pfr-work-body,
+.pfr-choose .pu-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.pfr-work-body > *,
+.pfr-choose .pu-card-body > * {
+  flex: none;
+}
+
+.pfr-lots-head {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pu-text);
+}
+
+.pfr-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfr-list .pu-item {
+  inline-size: 100%;
+  text-align: start;
+}
+
+.pfr-returnable {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pfr-note,
+.pfr-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pu-text-3);
+}
+
+.pfr-mine-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfr-mine-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--pu-line);
+  border-radius: 8px;
+}
+
+.pfr-qty-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

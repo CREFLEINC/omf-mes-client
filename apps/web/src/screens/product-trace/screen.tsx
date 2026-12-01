@@ -12,6 +12,7 @@ import { messages, named } from '@omf-mes/i18n';
 
 import { TraceLotCell, iqcTone, shortDateTime } from '../../patterns/trace-tree/cells';
 import { TraceEndTable } from '../../patterns/trace-tree/end-table';
+import { hasNotFinalized } from '../../patterns/trace-tree/graph-rows';
 import { stageNameOf } from '../../patterns/trace-tree/tree-table';
 import { TraceSummaryCard } from '../../patterns/trace-tree/summary-card';
 import { TraceWorkspace, type TraceDetailContext } from '../../patterns/trace-tree/trace-workspace';
@@ -192,6 +193,7 @@ const EndRows = ({ tree, names, activeEnd, onLocate, partial }: TraceDetailConte
       onLocate={(row) => onLocate(rowIdOf(row), `L:${String(row.lot.lotId)}`)}
       emptyTitle={t.product.endEmpty}
       note={t.product.endNote}
+      blockedNote={hasNotFinalized(tree) ? t.end.notFinalizedBackward : null}
       partial={partial}
       widthKey="omf-mes:product-trace:end"
     />

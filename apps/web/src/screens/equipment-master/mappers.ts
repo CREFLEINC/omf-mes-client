@@ -89,7 +89,8 @@ export const toGroupUpdate = (
  */
 export const toGroupCreate = (values: GroupFormValues): EquipmentGroupCreate => ({
   ...toGroupUpdate(values, true),
-  groupCode: values.groupCode.trim(),
+  /* 비우면 칸을 빼고 보낸다 — 서버가 LINE-0001 모양으로 매긴다(서버 #1178). */
+  groupCode: values.groupCode.trim() === '' ? undefined : values.groupCode.trim(),
   plantId: Number(values.plantId),
 });
 
@@ -184,7 +185,8 @@ export const toEquipmentCreate = (
   plantId: number,
 ): EquipmentCreate => ({
   ...toEquipmentUpdate(values, carried, true),
-  equipmentCode: values.equipmentCode.trim(),
+  /* 비우면 칸을 빼고 보낸다 — 서버가 EQ-0001 모양으로 매긴다(서버 #1178). */
+  equipmentCode: values.equipmentCode.trim() === '' ? undefined : values.equipmentCode.trim(),
   plantId,
 });
 

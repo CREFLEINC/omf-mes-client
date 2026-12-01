@@ -158,15 +158,7 @@ describe('W-01-01 결과 드로어 저장', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    render(
-      <LotMatchField
-        lots={[lot(1), lot(2)]}
-        otherResults={[]}
-        uomCode="EA"
-        value={[2]}
-        onChange={onChange}
-      />,
-    );
+    render(<LotMatchField lots={[lot(1), lot(2)]} uomCode="EA" value={[2]} onChange={onChange} />);
 
     expect(screen.getAllByRole('checkbox')).toHaveLength(2);
     expect(screen.queryByRole('checkbox', { name: lot(9).lotNo })).toBeNull();

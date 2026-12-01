@@ -43,6 +43,10 @@ export interface PlanPaneProps {
   routingDisabledReason: string | null;
   /** null이면 기준코드를 편집할 수 있다. */
   codeLockReason: string | null;
+  /**
+   * 확정한 버전이 있는 기준 — 기준코드 · 품목을 바꿀 수 없다(사용자 지시 2026-11-30). 두 칸을 입력칸이 아니라 글자로 낸다.
+   */
+  identityLocked?: boolean;
   isDirty: boolean;
   /** 검사 유형 선택지 — OA 공장 계정은 PQC 가 검사표 기준이라 복사 · 수정 창에서 뺀다(#255). 지금 값은 늘 남긴다. */
   typeOptions?: SelectOption[];
@@ -91,6 +95,7 @@ export const PlanPane = ({
   autoRoutingId,
   routingDisabledReason,
   codeLockReason,
+  identityLocked = false,
   isDirty,
   typeOptions = INSPECTION_TYPE_OPTIONS,
   canSave = true,
@@ -152,7 +157,13 @@ export const PlanPane = ({
   }, [values.itemId, values.routingId, autoRoutingId, onChange, onRoutingRefresh]);
 
   /* 바꿀 수 없는 칸에는 필수 표시를 두지 않는다 — 고칠 수 없는 칸에 「꼭 채우라」는 뜻이 없다(사용자 지시 · #196). */
-  const isCodeLocked = codeLockReason !== null;
+  const isCodeLocked = codeLockReason !== null || identityLocked;
+  /*
+   * 고칠 수 없는 칸은 입력칸 모양 없이 글자로만 낸다 — 입력칸과 읽기 칸을 한눈에 가른다(사용자 지시 2026-11-30).
+   * 수정 창에서만 — 등록 창에는 잠긴 칸이 없다.
+   */
+  const codeAsText = mode === 'edit' && isCodeLocked;
+  const itemAsText = mode === 'edit' && identityLocked;
 
   return (
     <section
@@ -201,31 +212,39 @@ export const PlanPane = ({
             </div>
           )}
 
-          <div className="field-cell">
-            {/* 잠금 사유는 문장 대신 칸 이름 오른쪽 「변경 불가」 라벨 — 문장은 라벨 위 마우스 · 화면 읽기(사용자 지시 2026-11-24). */}
-            <CodeLockLabel reason={codeLockReason} reasonId={codeLockNoteId}>
-              <FieldLabel
-                htmlFor={codeId}
-                label={t.fields.inspectionPlanCode}
-                required={!isCodeLocked && mode !== 'create'}
-              />
-            </CodeLockLabel>
-            <TextField
-              id={codeId}
+          {codeAsText ? (
+            <ReadOnlyValue
+              label={t.fields.inspectionPlanCode}
               value={values.inspectionPlanCode}
-              onChange={(event) => onChange({ inspectionPlanCode: event.target.value })}
-              disabled={isCodeLocked}
-              /* 잠긴 칸은 자물쇠 표시 + 라벨 오른쪽 짧은 안내(사용자 시안 · #208 · 2026-11-04 라벨 옆으로). */
-              trailingIcon={isCodeLocked ? <Icon name="lock" size={18} aria-hidden /> : undefined}
-              aria-describedby={isCodeLocked ? codeLockNoteId : undefined}
-              /* 등록 · 복사는 비우면 서버가 자동 등록한다(omf-all-around#262). */
-              {...(mode === 'create' ? { placeholder: t.dialog.planCodePlaceholder } : {})}
-              {...(isCodeLocked || mode === 'create'
-                ? { error: fieldErrors.inspectionPlanCode }
-                : requiredText('inspectionPlanCode', values.inspectionPlanCode))}
-              aria-required={!isCodeLocked && mode !== 'create'}
+              description={codeLockReason ?? undefined}
             />
-          </div>
+          ) : (
+            <div className="field-cell">
+              {/* 잠금 사유는 문장 대신 칸 이름 오른쪽 「변경 불가」 라벨 — 문장은 라벨 위 마우스 · 화면 읽기(사용자 지시 2026-11-24). */}
+              <CodeLockLabel reason={codeLockReason} reasonId={codeLockNoteId}>
+                <FieldLabel
+                  htmlFor={codeId}
+                  label={t.fields.inspectionPlanCode}
+                  required={!isCodeLocked && mode !== 'create'}
+                />
+              </CodeLockLabel>
+              <TextField
+                id={codeId}
+                value={values.inspectionPlanCode}
+                onChange={(event) => onChange({ inspectionPlanCode: event.target.value })}
+                disabled={isCodeLocked}
+                /* 잠긴 칸은 자물쇠 표시 + 라벨 오른쪽 짧은 안내(사용자 시안 · #208 · 2026-11-04 라벨 옆으로). */
+                trailingIcon={isCodeLocked ? <Icon name="lock" size={18} aria-hidden /> : undefined}
+                aria-describedby={isCodeLocked ? codeLockNoteId : undefined}
+                /* 등록 · 복사는 비우면 서버가 자동 등록한다(omf-all-around#262). */
+                {...(mode === 'create' ? { placeholder: t.dialog.planCodePlaceholder } : {})}
+                {...(isCodeLocked || mode === 'create'
+                  ? { error: fieldErrors.inspectionPlanCode }
+                  : requiredText('inspectionPlanCode', values.inspectionPlanCode))}
+                aria-required={!isCodeLocked && mode !== 'create'}
+              />
+            </div>
+          )}
 
           <div className="field-cell">
             <FieldLabel htmlFor={nameId} label={t.fields.inspectionPlanName} required />
@@ -258,25 +277,29 @@ export const PlanPane = ({
          * 품목은 **칸에서 바로 검색해서 고른다**(사용자 지시 2026-11-04 — 품목 선택 창을 띄우지 않는다).
          * 검색어는 서버로 가 뒤쪽 품목도 찾는다. 조회 줄의 품목 조건과 같은 부품이다.
          */}
-        <div className="field-cell search-select-cell">
-          <FieldLabel htmlFor={itemId} label={t.fields.item} required />
-          <ItemSelect
-            id={itemId}
-            selectedOption={itemOption}
-            leadingOptions={[]}
-            value={values.itemId}
-            placeholder={t.values.pickItem}
-            onChange={(value) => onChange({ itemId: value })}
-            {...(onItemChange !== undefined ? { onItemChange } : {})}
-            invalid={fieldErrors.itemId !== undefined || isBlank(values.itemId)}
-            aria-describedby={fieldErrors.itemId === undefined ? undefined : itemErrorId}
-          />
-          {fieldErrors.itemId !== undefined && (
-            <span id={itemErrorId} className="field-error">
-              {fieldErrors.itemId}
-            </span>
-          )}
-        </div>
+        {itemAsText ? (
+          <ReadOnlyValue label={t.fields.item} value={itemOption?.label ?? t.values.empty} />
+        ) : (
+          <div className="field-cell search-select-cell">
+            <FieldLabel htmlFor={itemId} label={t.fields.item} required />
+            <ItemSelect
+              id={itemId}
+              selectedOption={itemOption}
+              leadingOptions={[]}
+              value={values.itemId}
+              placeholder={t.values.pickItem}
+              onChange={(value) => onChange({ itemId: value })}
+              {...(onItemChange !== undefined ? { onItemChange } : {})}
+              invalid={fieldErrors.itemId !== undefined || isBlank(values.itemId)}
+              aria-describedby={fieldErrors.itemId === undefined ? undefined : itemErrorId}
+            />
+            {fieldErrors.itemId !== undefined && (
+              <span id={itemErrorId} className="field-error">
+                {fieldErrors.itemId}
+              </span>
+            )}
+          </div>
+        )}
 
         {/*
          * 라우팅은 품목에 딸려 있다 — 품목을 고르기 전에는 칸 전체를 두지 않는다(안내 문구도 두지 않는다 · 사용자 지시 2026-11-05).
@@ -333,5 +356,38 @@ export const RoutingSummary = ({ revision }: { revision: RoutingRevision | undef
         {status.label}
       </Chip>
     </>
+  );
+};
+
+/** 고칠 수 없는 값 — 입력칸 모양 없이 이름 아래 글자로만(사용자 지시 2026-11-30). 까닭은 숨긴 설명으로 붙인다. */
+const ReadOnlyValue = ({
+  label,
+  value,
+  description,
+}: {
+  label: string;
+  value: string;
+  description?: string | undefined;
+}) => {
+  const labelId = useId();
+  const descriptionId = useId();
+  return (
+    <div className="field-cell inspection-standard-readonly-field">
+      <span className="field-label" id={labelId}>
+        {label}
+      </span>
+      <p
+        className="inspection-standard-readonly-value"
+        aria-labelledby={labelId}
+        aria-describedby={description === undefined ? undefined : descriptionId}
+      >
+        {value}
+      </p>
+      {description !== undefined && (
+        <span id={descriptionId} className="visually-hidden">
+          {description}
+        </span>
+      )}
+    </div>
   );
 };

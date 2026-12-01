@@ -54,6 +54,8 @@ describe('WorkOrderCloseFilterBar', () => {
       status: '마감 상태',
       judgment: '판정',
       closableStatuses: '진행 또는 중단',
+      notFinalized: '최종 마감 전',
+      consumptionMismatch: '최종 마감 대기 · 소모 불일치',
       all: '전체',
       search: '조회',
       reset: '초기화',

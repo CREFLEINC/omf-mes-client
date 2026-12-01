@@ -24,8 +24,6 @@ export const partsIqcInspection = {
     defects: '불량 유형',
   },
   today: '오늘 입고',
-  todayOn: '오늘 입고만 보기 ON — 누르면 끕니다',
-  todayOff: '오늘 들어온 검사 건만 봅니다',
 
   /** 검사 기준 조회 팝업(사용자 지시 2026-10-30). */
   plan: {
@@ -130,6 +128,8 @@ export const partsIqcInspection = {
     cell: (seq: number, n: number) => `항목 ${String(seq)} n${String(n)} 측정값`,
     state: { err: '규격 밖', empty: '미입력', wait: '덜 적음', done: '완료' },
     none: '검사 항목 없음',
+    /** 결과 입력 창 — 아직 고르지 않은 OK · NG 항목을 한 번에 OK 로(사용자 결정 2026-11-30). */
+    allOk: '전체 OK',
   },
 
   drawing: {

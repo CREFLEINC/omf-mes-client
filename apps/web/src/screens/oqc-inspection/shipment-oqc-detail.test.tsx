@@ -174,14 +174,21 @@ const openAddDrawer = async (user: ReturnType<typeof userEvent.setup>) => {
   return drawer;
 };
 
-/** 종합 판정 고르기 — IQC 결과 서랍과 같은 펼침 선택칸(omf-all-around#356). */
+/** 종합 판정 단추 — IQC 결과 입력 창과 같은 단추 셋(사용자 지시 2026-11-30 · 종전 펼침 선택칸 #356). */
+const overallButton = (
+  drawer: ReturnType<typeof within>,
+  code: 'ACCEPTED' | 'REJECTED' | 'HELD',
+): HTMLElement =>
+  within(drawer.getByRole('group', { name: iq.verdict.overall })).getByRole('button', {
+    name: iq.judgment[code] as string,
+  });
+
 const pickOverall = async (
   user: ReturnType<typeof userEvent.setup>,
   drawer: ReturnType<typeof within>,
   code: 'ACCEPTED' | 'REJECTED' | 'HELD',
 ) => {
-  await user.click(drawer.getByRole('combobox', { name: iq.verdict.overall }));
-  await user.click(await screen.findByRole('option', { name: iq.judgment[code] }));
+  await user.click(overallButton(drawer, code));
 };
 
 describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
@@ -282,7 +289,9 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     const drawer = await openAddDrawer(user);
     /* 필수 항목을 아직 안 재 자동 판정이 없다 — 종합 판정도 고를 수 없고 [저장]은 잠김(IQC 와 같다). */
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeDisabled();
-    expect(drawer.getByRole('combobox', { name: iq.verdict.overall })).toBeDisabled();
+    for (const code of ['ACCEPTED', 'REJECTED', 'HELD'] as const) {
+      expect(overallButton(drawer, code)).toBeDisabled();
+    }
     await user.type(
       await drawer.findByRole('textbox', { name: iq.visual.checkValueLabel('외관') }),
       '긁힘 없음',
@@ -414,9 +423,7 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
       within(drawer.getByRole('group', { name: '외관' })).getByRole('button', { name: iq.ok }),
     );
     /* 필수 항목을 다 판정하면 자동 판정이 종합 판정을 채운다(IQC 와 같다). */
-    expect(drawer.getByRole('combobox', { name: iq.verdict.overall })).toHaveTextContent(
-      iq.judgment.ACCEPTED as string,
-    );
+    expect(overallButton(drawer, 'ACCEPTED')).toHaveAttribute('aria-pressed', 'true');
     await user.click(drawer.getByRole('button', { name: s.drawer.save }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
@@ -474,16 +481,19 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     const { writes } = renderShipmentOqc({ withItems: true });
 
     const drawer = await openAddDrawer(user);
-    /* 머리 줄 — 기준서 번호 · 이름(IQC 와 같은 요약). */
+    /* 왼쪽 단 「검사 대상」 — 기준서 번호(IQC 결과 입력 창과 같다). 기준 이름(「모델」) 칸은 뺐다(2026-11-30). */
     expect(await drawer.findByText('IP-OQC-01')).toBeInTheDocument();
-    expect(drawer.getByText('출하 기준A')).toBeInTheDocument();
+    expect(drawer.getByRole('heading', { name: iq.target.heading })).toBeInTheDocument();
+    expect(drawer.queryByText('출하 기준A')).toBeNull();
     /* 검사 수량은 매칭한 피킹 LOT 수량의 합 — 읽기 전용. */
     const qty = drawer.getByRole('textbox', { name: iq.lot.inspectedQty });
     expect(qty).toHaveValue('30');
     expect(qty).toHaveAttribute('readonly');
     await user.click(drawer.getByRole('checkbox', { name: 'P2611-0001' }));
     expect(qty).toHaveValue('70');
-    expect(drawer.getByText(iq.verdict.pending)).toBeInTheDocument();
+    /* 자동 판정이 아직 없다 — 안내 글은 없고(사용자 지시 2026-11-30) 판정 단추가 잠겨 있다. */
+    expect(drawer.queryByText(iq.verdict.pending)).toBeNull();
+    expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
     /* 판정 변경 사유 칸은 없다 — 이 흐름 서버가 받지 않는다. */
     expect(drawer.queryByLabelText(iq.verdict.reason)).toBeNull();
 
@@ -491,18 +501,18 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     await user.click(
       within(drawer.getByRole('group', { name: '외관' })).getByRole('button', { name: iq.ng }),
     );
-    expect(drawer.getByRole('combobox', { name: iq.verdict.overall })).toHaveTextContent(
-      iq.judgment.REJECTED as string,
-    );
+    expect(overallButton(drawer, 'REJECTED')).toHaveAttribute('aria-pressed', 'true');
     await user.click(drawer.getByRole('button', { name: iq.footer.undo }));
-    expect(drawer.getByText(iq.verdict.pending)).toBeInTheDocument();
+    /* 자동 판정이 아직 없다 — 안내 글은 없고(사용자 지시 2026-11-30) 판정 단추가 잠겨 있다. */
+    expect(drawer.queryByText(iq.verdict.pending)).toBeNull();
+    expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
     await user.click(drawer.getByRole('button', { name: iq.footer.redo }));
-    expect(drawer.getByRole('combobox', { name: iq.verdict.overall })).toHaveTextContent(
-      iq.judgment.REJECTED as string,
-    );
+    expect(overallButton(drawer, 'REJECTED')).toHaveAttribute('aria-pressed', 'true');
     /* 비우기 — 판정은 비고 매칭한 LOT 은 남는다. */
     await user.click(drawer.getByRole('button', { name: iq.footer.clear }));
-    expect(drawer.getByText(iq.verdict.pending)).toBeInTheDocument();
+    /* 자동 판정이 아직 없다 — 안내 글은 없고(사용자 지시 2026-11-30) 판정 단추가 잠겨 있다. */
+    expect(drawer.queryByText(iq.verdict.pending)).toBeNull();
+    expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
     expect(drawer.getByRole('checkbox', { name: 'P2611-0001' })).toBeChecked();
 
     /* 입력 중 [취소] — 한 번 묻는다. */

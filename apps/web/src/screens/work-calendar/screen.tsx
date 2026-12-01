@@ -1,4 +1,4 @@
-import { AlertBanner, Breadcrumb, PageHeader, useToast } from '@crefle/web-ui';
+import { AlertBanner, Breadcrumb, useToast } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
@@ -8,7 +8,6 @@ import { usePlantsAndOaCodes } from '../../patterns/oa-access';
 import { useApiClient } from '../../patterns/api-context';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
-import { ScreenHeader } from '../../patterns/screen-header';
 import { useHubActionsTarget } from '../../patterns/hub-actions';
 import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
 import {
@@ -518,14 +517,13 @@ export const WorkCalendarScreen = ({
 
   return (
     <div className="screen">
-      <ScreenHeader
-        title={t.title}
-        breadcrumb={
-          <Breadcrumb
-            items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
-            aria-label={messages.common.shell.breadcrumb}
-          />
-        }
+      {/*
+       * 탐색 경로만 두고 큰 제목은 세우지 않는다 — 탭 묶음 밖 한 화면(2026-11-30 생산라인 관리 탭에서 옮김)이라 다른 단독
+       * 화면(작업계획 · 교대 관리)과 같은 머리다.
+       */}
+      <Breadcrumb
+        items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
+        aria-label={messages.common.shell.breadcrumb}
       />
 
       {listTruncated && (

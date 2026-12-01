@@ -11,6 +11,8 @@ export const common = {
   add: '추가',
   search: '조회',
   reset: '초기화',
+  /** 등록 창의 코드 칸 — 비워 두면 서버가 번호를 매긴다(서버 #1178 · 생산라인 · 설비 · Routing). */
+  codeAutoPlaceholder: '비우면 자동으로 매깁니다',
   confirm: '확인',
   close: '닫기',
   /*

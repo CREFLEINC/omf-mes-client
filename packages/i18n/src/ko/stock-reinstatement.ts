@@ -55,7 +55,7 @@ export const stockReinstatement = {
     concessionNote:
       '특채 재고입니다. 보류는 특채 적용 때 이미 닫혔고, 불량창고 재고만 고른 창고로 옮겨 정상·가용으로 등록합니다.',
     empty: '—',
-    noExpiry: '⚠ 없음',
+    noExpiry: '없음',
     remainingDays: (days: number): string => `잔여 ${String(days)}일`,
     expiredDays: (days: number): string => `${String(days)}일 경과`,
     holdingQty: (qty: number): string => `현재 보유 ${String(qty)}`,

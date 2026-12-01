@@ -12,7 +12,9 @@ const codeValues = {
   match: (request: Request) => request.url.includes('/mdm/code-values'),
   respond: () =>
     jsonResponse({
-      items: [{ codeValueId: 1, codeGroupId: 1, code: 'MATERIAL', codeName: '자재', isActive: true }],
+      items: [
+        { codeValueId: 1, codeGroupId: 1, code: 'MATERIAL', codeName: '자재', isActive: true },
+      ],
       page: { page: 1, size: 50, total: 1 },
     }),
 };
@@ -117,7 +119,14 @@ describe('MaterialLotUsage', () => {
               basis: 'LOT_GENEALOGY_ESTIMATE',
               workOrders: [{ workOrderId: 70, workOrderNo: 'WO-70' }],
               items: [
-                { lotId: 501, lotNo: 'P-501', itemId: 9, statusCode: 'NORMAL', workOrderId: 70, workOrderNo: 'WO-70' },
+                {
+                  lotId: 501,
+                  lotNo: 'P-501',
+                  itemId: 9,
+                  statusCode: 'NORMAL',
+                  workOrderId: 70,
+                  workOrderNo: 'WO-70',
+                },
               ],
             }),
         },
@@ -159,14 +168,25 @@ describe('MaterialLotUsage', () => {
               basis: 'LOT_GENEALOGY_ESTIMATE',
               workOrders: [{ workOrderId: 70, workOrderNo: 'WO-70' }],
               items: [
-                { lotId: 501, lotNo: 'P-501', itemId: 9, statusCode: 'NORMAL', workOrderId: 70, workOrderNo: 'WO-70' },
+                {
+                  lotId: 501,
+                  lotNo: 'P-501',
+                  itemId: 9,
+                  statusCode: 'NORMAL',
+                  workOrderId: 70,
+                  workOrderNo: 'WO-70',
+                },
               ],
             }),
         },
         {
           match: (request) => request.url.includes('/used-serials'),
           respond: () =>
-            jsonResponse({ basis: 'LOT_GENEALOGY_ESTIMATE', items: [], page: { page: 1, size: 50, total: 0 } }),
+            jsonResponse({
+              basis: 'LOT_GENEALOGY_ESTIMATE',
+              items: [],
+              page: { page: 1, size: 50, total: 0 },
+            }),
         },
       ]),
       session: null,
@@ -174,7 +194,12 @@ describe('MaterialLotUsage', () => {
 
     await userEvent.click(await screen.findByText('P-501'));
     expect(onOpenLot).toHaveBeenCalledWith(
-      expect.objectContaining({ lotId: 501, lotNo: 'P-501', workOrderId: 70, workOrderNo: 'WO-70' }),
+      expect.objectContaining({
+        lotId: 501,
+        lotNo: 'P-501',
+        workOrderId: 70,
+        workOrderNo: 'WO-70',
+      }),
     );
   });
 
@@ -183,17 +208,97 @@ describe('MaterialLotUsage', () => {
       fetch: createStubFetch([
         {
           match: (request) => request.url.includes('/affected-production-lots'),
-          respond: () => jsonResponse({ basis: 'LOT_GENEALOGY_ESTIMATE', workOrders: [], items: [] }),
+          respond: () =>
+            jsonResponse({ basis: 'LOT_GENEALOGY_ESTIMATE', workOrders: [], items: [] }),
         },
         {
           match: (request) => request.url.includes('/used-serials'),
           respond: () =>
-            jsonResponse({ basis: 'LOT_GENEALOGY_ESTIMATE', items: [], page: { page: 1, size: 50, total: 0 } }),
+            jsonResponse({
+              basis: 'LOT_GENEALOGY_ESTIMATE',
+              items: [],
+              page: { page: 1, size: 50, total: 0 },
+            }),
         },
       ]),
       session: null,
     });
 
     expect(await screen.findByText(t.usage.none)).toBeInTheDocument();
+  });
+});
+
+/* 피처 020 FR-023 · 시안 ⑥ — 최종 마감 전 W/O 의 투입 자재 · 시리얼은 보이지 않는다. */
+describe('최종 마감 전 W/O(피처 020)', () => {
+  const trace = messages.traceTree;
+
+  it('US7-1 생산 LOT 투입 자재 — traceBlockedCode NOT_FINALIZED 면 「최종 마감 전」 칩과 안내, 자재 표 없음', async () => {
+    renderWithProviders(<ProductionLotInputs lotId={501} />, {
+      fetch: createStubFetch([
+        codeValues,
+        {
+          match: (request) => request.url.includes('/trace/lots/501/input-materials'),
+          respond: () =>
+            jsonResponse({
+              basis: 'FINAL_CLOSE_ESTIMATE',
+              traceBlockedCode: 'NOT_FINALIZED',
+              items: [],
+            }),
+        },
+      ]),
+      session: null,
+    });
+
+    expect(await screen.findByText(trace.end.notFinalizedInputs)).toBeInTheDocument();
+    expect(screen.getByText(trace.tree.finalizeChips.notFinalized)).toBeInTheDocument();
+    expect(screen.queryByText(t.inputs.none)).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('US7-2 최종 마감 뒤(코드 없음)는 계보 자재를 그대로 보인다', async () => {
+    renderWithProviders(<ProductionLotInputs lotId={501} />, {
+      fetch: createStubFetch([
+        codeValues,
+        {
+          match: (request) => request.url.includes('/trace/lots/501/input-materials'),
+          respond: () =>
+            jsonResponse({
+              basis: 'FINAL_CLOSE_ESTIMATE',
+              items: [
+                { lotId: 77, lotNo: 'ML-77', itemId: 41, itemCode: 'F537', itemName: 'PCB ASSY' },
+              ],
+            }),
+        },
+      ]),
+      session: null,
+    });
+
+    expect(await screen.findByText('ML-77')).toBeInTheDocument();
+    expect(screen.queryByText(trace.end.notFinalizedInputs)).toBeNull();
+  });
+
+  it('US7-1 자재 LOT 사용 시리얼 — NOT_FINALIZED 면 「최종 마감 전 작업지시의 시리얼은 넣지 않았습니다」', async () => {
+    renderWithProviders(<MaterialLotUsage lotId={77} />, {
+      fetch: createStubFetch([
+        {
+          match: (request) => request.url.includes('/affected-production-lots'),
+          respond: () =>
+            jsonResponse({ basis: 'LOT_GENEALOGY_ESTIMATE', workOrders: [], items: [] }),
+        },
+        {
+          match: (request) => request.url.includes('/used-serials'),
+          respond: () =>
+            jsonResponse({
+              basis: 'FINAL_CLOSE_ESTIMATE',
+              traceBlockedCode: 'NOT_FINALIZED',
+              items: [],
+              page: { page: 1, size: 50, total: 0 },
+            }),
+        },
+      ]),
+      session: null,
+    });
+
+    expect(await screen.findByText(trace.end.notFinalizedSerials)).toBeInTheDocument();
   });
 });

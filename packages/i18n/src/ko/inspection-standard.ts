@@ -176,7 +176,7 @@ export const inspectionStandard = {
       lowerLimit: '하한값을 입력하세요',
       upperLimit: '상한값을 입력하세요',
       inspectionMethod: '검사 방법을 선택하세요',
-      defaultInspectionEquipment: '검사 장비를 선택하세요',
+      defaultInspectionEquipment: '검사 도구를 선택하세요',
       measurementCount: '측정 횟수를 입력하세요',
     },
     /* 창의 확인칸 이름 — 표의 짧은 라벨(필수 · 자동판정)과 따로 둔다(사용자 지시 · #196). */
@@ -532,7 +532,8 @@ export const inspectionStandard = {
     lowerLimit: '하한값',
     upperLimit: '상한값',
     inspectionMethod: '검사 방법',
-    defaultInspectionEquipment: '검사 장비',
+    /** 계측기(캘리퍼 · 마이크로미터 · 게이지)만 고른다 — 「장비」는 사출기 같은 설비로 읽혀 「도구」로(사용자 지시 2026-11-30). */
+    defaultInspectionEquipment: '검사 도구',
     requiredFlag: '필수',
     automaticJudgment: '자동판정',
   },

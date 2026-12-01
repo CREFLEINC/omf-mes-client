@@ -25,9 +25,9 @@ export interface BomComponentFormValues {
 }
 
 /** 화면이 소유한 입력칸 이름 — 서버 필드 오류를 인라인으로 낼지 고르는 기준이다. */
+/* 실사용 공정은 칸이 없다(투입 공정으로 합침 · 사용자 지시 2026-11-30) — 그 서버 오류는 배너로 간다. */
 export const BOM_COMPONENT_FORM_FIELDS: readonly string[] = [
   'routingOperationId',
-  'actualUseProcessId',
   'lotTraceRequired',
   'backflushAllowed',
 ];

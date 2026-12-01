@@ -183,7 +183,8 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     await user.click(await screen.findByRole('button', { name: t.results.add }));
     const drawer = await screen.findByRole('dialog', { name: t.drawer.addTitle(3) });
 
-    expect(within(drawer).getByText(t.drawer.alsoMatched('1, 2'))).toBeInTheDocument();
+    /* 「n회차에도 매칭됨」 줄은 뺐다(사용자 지시 2026-11-30) — 이미 매칭된 LOT 도 다시 고를 수 있다. */
+    expect(within(drawer).queryByText(/매칭됨/)).toBeNull();
     expect(within(drawer).getByRole('checkbox', { name: lot(2).lotNo })).not.toBeDisabled();
   });
 
@@ -250,7 +251,19 @@ describe('W-01-01 새 흐름 결과 목록', () => {
 
     expect(await within(history).findByText('2회차 수정 · 합격 → 불합격')).toBeInTheDocument();
     expect(within(history).getByText(t.history.events.RESULT_UPDATED ?? '')).toBeInTheDocument();
-    expect(within(history).getByText('2099-11-11 09:00')).toBeInTheDocument();
+    /* 일시는 목록과 같은 짧은 표기(사용자 결정 2026-11-30 시안 A). */
+    expect(within(history).getByText('99.11.11 09:00')).toBeInTheDocument();
+    /* 열 순서 — 일시 · 작업 유형 · 상세 내용 · 작업자. */
+    expect(
+      within(history)
+        .getAllByRole('columnheader')
+        .map((head) => head.textContent),
+    ).toEqual([
+      t.history.columns.when,
+      t.history.columns.what,
+      t.history.columns.detail,
+      t.history.columns.who,
+    ]);
   });
 
   it('US3-6 이력 유형은 공통코드 INSPECTION_REQUEST_EVENT_TYPE 값 그대로 — 열 값과 서버가 첫 줄로 싣는 REQUESTED(G2 L1) 모두 이름이 있다', () => {

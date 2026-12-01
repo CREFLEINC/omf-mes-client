@@ -32,6 +32,7 @@ const renderPane = (overrides: Partial<Parameters<typeof EquipmentListPane>[0]> 
       onEdit={onEdit}
       onOpenInspection={onOpenInspection}
       typeOptions={typeOptions}
+      lineOptions={[{ value: '101', label: '프레스라인 A' }]}
       loadError={null}
       {...overrides}
     />,
@@ -47,6 +48,36 @@ describe('EquipmentListPane', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'EQ-01' })).toBeInTheDocument();
     expect(screen.getByText('EQ-02 설비')).toBeInTheDocument();
+  });
+
+  /* 설비 탭은 생산라인을 고르지 않고 공장의 설비 전부를 보인다 — 어느 생산라인 것인지 열로 밝힌다. */
+  it('생산라인 열에 소속 생산라인 이름을 보이고 소속이 없으면 그 사실을 밝힌다', () => {
+    renderPane({
+      items: [
+        makeEquipment(3001, 'EQ-31', { productionLineId: 101 }),
+        makeEquipment(3002, 'EQ-32', { productionLineId: null }),
+      ],
+    });
+
+    expect(screen.getByRole('columnheader', { name: t.fields.line })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '프레스라인 A' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: t.equipmentForm.groupNone })).toBeInTheDocument();
+  });
+
+  it('생산라인 조건은 모아 두었다가 조회를 누르면 나간다', async () => {
+    const user = userEvent.setup();
+    const { onApplyFilters } = renderPane();
+
+    await user.click(screen.getByRole('combobox', { name: t.fields.line }));
+    await user.click(screen.getByRole('option', { name: '프레스라인 A' }));
+    expect(onApplyFilters).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: messages.common.search }));
+
+    expect(onApplyFilters).toHaveBeenCalledWith({
+      ...defaultEquipmentFilters,
+      productionLineId: '101',
+    });
   });
 
   it('코드 셀을 누르면 그 설비로 onEdit을 부른다', async () => {
@@ -92,11 +123,16 @@ describe('EquipmentListPane', () => {
     expect(screen.queryByText('ACTIVE')).toBeNull();
   });
 
-  it('검교정 대상 여부를 사람이 읽는 말로 보인다', () => {
+  /* 계측기 메뉴가 감춰져 있어 검교정 열 · 조건은 두지 않는다(사용자 결정 2026-11-30). */
+  it('검교정 열과 조건을 두지 않는다', async () => {
+    const user = userEvent.setup();
     renderPane();
 
-    expect(screen.getByText(t.values.calibrationYes)).toBeInTheDocument();
-    expect(screen.getByText(t.values.calibrationNo)).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: t.fields.calibrationRequired })).toBeNull();
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+    expect(
+      screen.queryByRole('checkbox', { name: t.equipmentFilters.calibrationRequiredOnly }),
+    ).toBeNull();
   });
 
   it('로딩 중에는 표 대신 스켈레톤을 낸다', () => {
@@ -166,8 +202,8 @@ describe('EquipmentListPane', () => {
 
   /* 해제 축이라 모아서 적용하지 않는다 — 누른 즉시 결과가 달라져야 한다. */
   it.each([
-    [t.equipmentFilters.calibrationRequiredOnly, 'calibrationRequired'],
     [messages.common.includeInactive, 'includeInactive'],
+    [t.equipmentFilters.includeDisposed, 'includeDisposed'],
   ] as const)('%s 는 누른 즉시 적용한다', async (label, field) => {
     const user = userEvent.setup();
     const { onApplyFilters } = renderPane();
@@ -178,7 +214,7 @@ describe('EquipmentListPane', () => {
     expect(onApplyFilters).toHaveBeenCalledWith({ ...defaultEquipmentFilters, [field]: true });
   });
 
-  it('체크칸 셋은 조건 더보기 안에 접혀 있다', async () => {
+  it('체크칸 둘은 조건 더보기 안에 접혀 있다', async () => {
     const user = userEvent.setup();
     renderPane();
 
@@ -186,7 +222,7 @@ describe('EquipmentListPane', () => {
 
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
 
-    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
   });
 
   /* 보이는 칸(검색 · 유형)의 값은 칸이 말한다 — 칩은 접힌 체크칸에 걸린 조건만 알린다(C-6). */
@@ -195,19 +231,20 @@ describe('EquipmentListPane', () => {
     const applied: EquipmentFilters = {
       q: 'EQ',
       equipmentTypeCode: 'PRESS',
-      calibrationRequired: true,
+      productionLineId: '',
+      calibrationRequired: false,
       includeInactive: true,
-      includeDisposed: false,
+      includeDisposed: true,
     };
     const { onApplyFilters } = renderPane({ appliedFilters: applied });
 
     expect(screen.getAllByRole('button', { name: /조건 제거$/ })).toHaveLength(2);
 
     await user.click(
-      screen.getByRole('button', { name: t.equipmentFilters.chipRemoveCalibration }),
+      screen.getByRole('button', { name: t.equipmentFilters.chipRemoveIncludeDisposed }),
     );
 
-    expect(onApplyFilters).toHaveBeenCalledWith({ ...applied, calibrationRequired: false });
+    expect(onApplyFilters).toHaveBeenCalledWith({ ...applied, includeDisposed: false });
   });
 
   it('초기화는 처음 값과 달라진 것이 있을 때만 보인다', async () => {

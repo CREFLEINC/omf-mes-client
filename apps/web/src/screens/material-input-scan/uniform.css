@@ -224,3 +224,79 @@
   min-height: 0;
   padding: 5px 16px;
 }
+
+/*
+ * 출고됐지만 아직 투입 안 한 LOT(피처 020 FR-022 · 시안 ④) — 투입 목록 아래 작은 목록. 넷째 줄로 서되 구획 높이의
+ * 35% 까지만 커지고 넘치면 LOT 줄이 안에서 구른다 — 1280×800 에서 투입 목록(둘째 줄)을 밀어내지 않는다(020 검증 O5).
+ */
+.mi-list-body.pu-card-body:has(> .mi-issued) {
+  grid-template-rows: auto minmax(0, 1fr) auto fit-content(35%);
+}
+
+.mi-issued {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  min-height: 0;
+  margin-top: 2px;
+  overflow: hidden;
+}
+
+.mi-issued-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mi-issued-list {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.mi-issued-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--pu-line);
+  border-radius: 8px;
+}
+
+.mi-issued-main {
+  display: grid;
+  min-width: 0;
+}
+
+.mi-issued-main small {
+  overflow: hidden;
+  color: var(--pu-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mi-issued-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.mi-issued-qty {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.mi-issued-note {
+  margin: 0;
+  color: var(--pu-text-3);
+  font-size: 11.5px;
+}

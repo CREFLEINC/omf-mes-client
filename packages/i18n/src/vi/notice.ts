@@ -49,7 +49,7 @@ export const notice: Translated<typeof ko.notice> = {
     COMPANY: 'Toàn công ty',
     WORK_ORDER: 'Lệnh sản xuất',
     BUSINESS_UNIT: 'Đơn vị kinh doanh',
-    EQUIPMENT_GROUP: 'Nhóm thiết bị',
+    EQUIPMENT_GROUP: 'Dây chuyền',
     WORK_SHIFT: 'Ca làm việc',
     /** ⚠ 선택칸 이름 **뒤**에 붙는 꼬리다 — 앞 공백까지가 이 값이다. */
     unsupportedSuffix: ' (đợt 1 chưa hỗ trợ)',

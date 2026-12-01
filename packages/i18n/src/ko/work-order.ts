@@ -186,7 +186,7 @@ export const workOrder = {
       pick: '선택',
     },
     materialInfo:
-      '생산 라인을 고르면 그 라인의 기본 위치로 채워집니다. 라인 기본 위치는 설비와 설비그룹 마스터에서 정합니다.',
+      '생산 라인을 고르면 그 라인의 기본 위치로 채워집니다. 라인 기본 위치는 생산라인 관리에서 정합니다.',
     empty: {
       notSelectedTitle: '자원을 배정할 작업지시를 선택하세요.',
       notSelectedDescription: '목록에서 작업지시를 선택하면 자원 배정 내용을 확인할 수 있습니다.',

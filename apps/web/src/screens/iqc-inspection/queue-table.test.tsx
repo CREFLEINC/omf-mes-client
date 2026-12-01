@@ -97,7 +97,11 @@ describe('QueueTable', () => {
       ],
     });
     const header = screen.getByRole('columnheader', { name: new RegExp(t.columns.requestedAt) });
-    const order = () => screen.getAllByText(/^TST-REQ-[AB]$/).map((cell) => cell.textContent);
+    /* 의뢰번호 칸은 없다 — 줄 순서는 여는 단추의 접근 이름에 든 의뢰번호로 읽는다. */
+    const order = () =>
+      screen
+        .getAllByRole('button', { name: /TST-REQ-[AB]/ })
+        .map((button) => /TST-REQ-[AB]/.exec(button.getAttribute('aria-label') ?? '')?.[0]);
 
     expect(header).toHaveAttribute('aria-sort', 'ascending');
     expect(order()).toEqual(['TST-REQ-A', 'TST-REQ-B']);
@@ -128,14 +132,26 @@ describe('QueueTable', () => {
     expect(within(table).getAllByText(ITEM_CODE).length).toBe(rows.length);
   });
 
-  /** 열에서 뺐다 — 화면에 남으면 그 자리를 도로 차지한다. */
-  it('의뢰번호를 열로 보인다(사용자 지시 2026-10-27 · #185)', () => {
+  /** 열에서 뺐다(사용자 지시 2026-11-30) — 화면에 남으면 그 자리를 도로 차지한다. */
+  it('의뢰번호를 열로 보이지 않는다', () => {
     renderTable();
 
     const table = screen.getByRole('table');
 
-    expect(within(table).getByText('IR-2026-0001')).toBeInTheDocument();
-    expect(within(table).getByText(t.columns.inspectionRequestNo)).toBeInTheDocument();
+    expect(within(table).queryByText('IR-2026-0001')).not.toBeInTheDocument();
+    expect(within(table).queryByText(t.columns.inspectionRequestNo)).not.toBeInTheDocument();
+  });
+
+  it('품목코드 · 품목명 · 공급사는 한 줄 말줄임 상자에 든다(사용자 지시 2026-11-30)', () => {
+    renderTable();
+
+    const table = screen.getByRole('table');
+
+    for (const text of [ITEM_CODE, ITEM_NAME]) {
+      const cell = within(table).getAllByText(text)[0];
+      expect(cell).toHaveAttribute('data-cut-text');
+      expect(cell?.closest('.iqc-queue-one-line')).not.toBeNull();
+    }
   });
 
   /**
@@ -211,11 +227,19 @@ describe('QueueTable', () => {
     ).toBeInTheDocument();
   });
 
-  it('의뢰 일시를 공장 시각(UTC+7)의 연·월·일 시·분으로 낸다 — 실행 환경 시간대와 무관하다', () => {
+  it('의뢰 일시를 공장 시각(UTC+7)의 「YY.MM.DD HH:mm」으로 낸다 — 실행 환경 시간대와 무관하다', () => {
     renderTable();
 
-    /* 픽스처 `2026-08-18T09:15:00+09:00` 은 공장 시각 07:15 다(omf-all-around#20). */
-    expect(screen.getByText('2026-08-18 07:15')).toBeInTheDocument();
+    /* 픽스처 `2026-08-18T09:15:00+09:00` 은 공장 시각 07:15 다(omf-all-around#20). 짧은 표기는 사용자 지시 2026-11-30. */
+    expect(screen.getByText('26.08.18 07:15')).toBeInTheDocument();
+  });
+
+  it('상태가 첫 칸, 의뢰 일시가 둘째 칸이다(사용자 지시 2026-11-30)', () => {
+    renderTable();
+
+    const heads = screen.getAllByRole('columnheader').map((head) => head.textContent ?? '');
+    expect(heads[0]).toContain(t.columns.statusCode);
+    expect(heads[1]).toContain(t.columns.requestedAt);
   });
 
   it('결과가 없으면 받은 빈 상태를 그 자리에 그린다', () => {

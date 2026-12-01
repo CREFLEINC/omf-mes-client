@@ -10,6 +10,7 @@ export const common: Translated<typeof ko.common> = {
   add: 'Thêm',
   search: 'Tìm',
   reset: 'Đặt lại',
+  codeAutoPlaceholder: 'Để trống thì tự đánh số',
   confirm: 'Xác nhận',
   close: 'Đóng',
   clear: 'Xóa',

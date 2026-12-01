@@ -1,6 +1,7 @@
 import { AlertBanner, Button, EmptyState, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
-import type { components } from '@omf-mes/api-client';
+import { createIdempotencyKey, type ApiError, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -10,11 +11,12 @@ import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/m
 import { useApiClient } from '../../patterns/api-context';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
-import { toApiError } from '../../patterns/request';
+import { runRequest, toApiError } from '../../patterns/request';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import {
   CODE_GROUPS,
   type CodeOption,
+  defaultEquipmentFilters,
   groupDeactivateImpact,
   lineLocationLabel,
   selectableOptions,
@@ -23,7 +25,9 @@ import {
 import { DeactivateConfirmDialog } from './deactivate-confirm-dialog';
 import { DiscardConfirmDialog } from './discard-confirm-dialog';
 import { EquipmentFormDialog } from './equipment-form-dialog';
-import { EquipmentListPane } from './equipment-list-pane';
+import { EquipmentPickDialog } from './equipment-pick-dialog';
+import { LineEquipmentPane } from './line-equipment-pane';
+import { useEquipmentListPane } from './equipment-list-pane';
 import { EQUIPMENT_FORM_FIELDS, validateEquipment } from './equipment-validation';
 import {
   LINE_LOCATION_WAREHOUSE_TYPES,
@@ -182,7 +186,8 @@ const ensureNumericOption = (
 export const EquipmentMasterScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
-  const { client } = useApiClient();
+  const { client, etags } = useApiClient();
+  const queryClient = useQueryClient();
 
   const plant = useMasterDataPlant(searchParams.get('plant') ?? '');
   const filters = useMemo<GroupFilters>(
@@ -194,17 +199,20 @@ export const EquipmentMasterScreen = () => {
     [searchParams, plant.picked],
   );
 
-  /* 화면 수준 뷰 — 기본은 자산이라 주소에 남기지 않는다. */
+  /* 화면 수준 뷰 — 기본은 생산라인이라 주소에 남기지 않는다. 설비는 생산라인과 따로 선다(사용자 결정 2026-11-30). */
+  const viewParam = searchParams.get('view');
   const activeView =
-    searchParams.get('view') === 'inspection-items' ? 'inspection-items' : 'assets';
+    viewParam === 'inspection-items' || viewParam === 'equipment' ? viewParam : 'assets';
   const tabParam = searchParams.get('tab');
-  const activeTab = tabParam === 'equipment' || tabParam === 'inspection' ? tabParam : 'group';
+  const activeTab = tabParam === 'inspection' || tabParam === 'equipment' ? tabParam : 'group';
 
   const equipmentFilters = useMemo<EquipmentFilters>(
     () => ({
       q: searchParams.get('eq') ?? '',
       equipmentTypeCode: searchParams.get('eqtype') ?? '',
-      calibrationRequired: searchParams.get('calib') === '1',
+      productionLineId: searchParams.get('eqline') ?? '',
+      /* 검교정 조건은 화면에서 감췄다 — 주소에 남은 값으로 몰래 거르지 않는다. */
+      calibrationRequired: false,
       includeInactive: searchParams.get('eqinactive') === '1',
       includeDisposed: searchParams.get('disposed') === '1',
     }),
@@ -236,10 +244,29 @@ export const EquipmentMasterScreen = () => {
   );
 
   const equipmentList = useEquipmentList(
-    selectedGroupId,
+    plant.plantId,
     equipmentFilters,
     equipmentTypeCodes,
     equipmentTypeValues.data !== undefined,
+    activeView === 'equipment' && !plant.isChecking,
+  );
+  /** 고른 생산라인에 속한 설비 — 생산라인 상세의 설비 탭. */
+  const lineMembers = useEquipmentList(
+    '',
+    { ...defaultEquipmentFilters, productionLineId: String(selectedGroupId ?? '') },
+    equipmentTypeCodes,
+    equipmentTypeValues.data !== undefined,
+    activeView === 'assets' && activeTab === 'equipment' && selectedGroupId !== null,
+  );
+  /** 설비 탭의 생산라인 — 조건 선택지와 표의 생산라인 열 이름. 설비 탭을 볼 때만 받는다. */
+  const plantLines = useGroupOptions(activeView === 'equipment' ? plant.plantId : '');
+  const plantLineOptions = useMemo<CodeOption[]>(
+    () =>
+      plantLines.groups.map((group) => ({
+        value: String(group.equipmentGroupId),
+        label: group.isActive ? group.groupName : `${group.groupName}${t.values.inactiveSuffix}`,
+      })),
+    [plantLines.groups],
   );
   /**
    * 자산 상태 값 목록. **비어 있어도 화면을 감추지 않는다** — 시드가 아직 없을 수 있고
@@ -784,10 +811,11 @@ export const EquipmentMasterScreen = () => {
     write.reset();
   };
 
-  /** 설비 창이 무엇을 다루는지. 닫혀 있으면 `null`. */
+  /** 설비 창이 무엇을 다루는지. 닫혀 있으면 `null`. `plantId` 는 등록할 · 고칠 설비의 공장이다. */
   const [equipmentDialog, setEquipmentDialog] = useState<{
     mode: 'create' | 'edit';
     equipmentId: number | null;
+    plantId: string;
   } | null>(null);
 
   /*
@@ -820,19 +848,32 @@ export const EquipmentMasterScreen = () => {
    * 설비의 소속 그룹 선택지. **순환 제외를 걸지 않는다** — 설비는 그룹의 상위가 될 수 없어
    * 순환이 생길 수 없다. 「소속 없음」을 첫 줄에 두는 이유는 소속이 비는 것이 정상 상태라서다.
    */
+  const equipmentLines = useGroupOptions(equipmentDialog?.plantId ?? '');
+  const equipmentLineSource = useMemo<LookupSource<LookupEntry>>(
+    () => ({
+      entries: equipmentLines.groups.map((group) => ({
+        value: String(group.equipmentGroupId),
+        label: parentOptionLabel(group),
+        isActive: group.isActive,
+      })),
+      isError: equipmentLines.isError,
+      isLoading: equipmentLines.isLoading,
+    }),
+    [equipmentLines.groups, equipmentLines.isError, equipmentLines.isLoading],
+  );
   const equipmentGroupOptions: CodeOption[] = useMemo(
     () => [
       { value: '', label: t.equipmentForm.groupNone },
       ...ensureNumericOption(
-        groupOptions.groups.map((group) => ({
+        equipmentLines.groups.map((group) => ({
           value: String(group.equipmentGroupId),
           label: parentOptionLabel(group),
         })),
         equipmentValues.productionLineId,
-        groupLookupSource,
+        equipmentLineSource,
       ),
     ],
-    [groupOptions.groups, groupLookupSource, equipmentValues.productionLineId],
+    [equipmentLines.groups, equipmentLineSource, equipmentValues.productionLineId],
   );
 
   const equipmentWrite = useMasterWrite<EquipmentFormValues, Equipment>({
@@ -840,7 +881,7 @@ export const EquipmentMasterScreen = () => {
       equipmentDialog?.mode === 'create'
         ? client.POST('/mdm/equipments', {
             params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
-            body: toEquipmentCreate(values, carried, detail.data?.equipmentGroup.plantId ?? 0),
+            body: toEquipmentCreate(values, carried, Number(equipmentDialog.plantId || 0)),
           })
         : client.PUT('/mdm/equipments/{equipmentId}', {
             params: {
@@ -1055,7 +1096,7 @@ export const EquipmentMasterScreen = () => {
 
   /* 사업부를 바꾸면 다른 공장의 그룹 선택을 푼다 — 고치던 값이 있으면 그대로 둔다. */
   useOnMasterDataPlantChange(plant, () => {
-    if (!isDirty) updateParams({ grp: null, plant: null });
+    if (!isDirty) updateParams({ grp: null, plant: null, eqline: null });
   });
 
   // 조회 조건은 화면 상태가 아니라 URL이 소유한다 — 새로고침·뒤로가기·공유가 같은 결과를 낸다.
@@ -1082,11 +1123,92 @@ export const EquipmentMasterScreen = () => {
     }
   };
 
+  /* 조건에 고른 생산라인이 있으면 그 생산라인에 둔다 — 비워 두면 「소속 없음」이다. */
   const openEquipmentCreate = () => {
     resetIfIdle(equipmentWrite);
     setEquipmentFieldErrors({});
-    setEquipmentValues(emptyEquipmentFormValues(String(selectedGroupId ?? '')));
-    setEquipmentDialog({ mode: 'create', equipmentId: null });
+    setEquipmentValues(emptyEquipmentFormValues(equipmentFilters.productionLineId));
+    setEquipmentDialog({ mode: 'create', equipmentId: null, plantId: plant.plantId });
+  };
+
+  /*
+   * 생산라인에 설비 담기 — 이미 등록된 설비를 골라 소속 생산라인만 바꾼다(사용자 결정 2026-11-30).
+   *
+   * ⭐ 담는 전용 경로가 계약에 없어 설비 수정(PUT)을 한 대씩 보낸다. 수정은 전체 교체라 상세를 받아
+   * 그 값 그대로에 소속만 바꿔 보내고, 잠금 토큰도 그 상세에서 온다. 중간에 막히면 거기서 멈추고
+   * 몇 대를 담았는지와 막힌 설비를 밝힌다 — 담긴 것은 되돌리지 않는다.
+   */
+  const [pick, setPick] = useState<{ q: string; selectedIds: string[] } | null>(null);
+  const [pickStop, setPickStop] = useState<{
+    done: number;
+    code: string;
+    error: ApiError;
+  } | null>(null);
+  const linePlantId = String(detail.data?.equipmentGroup.plantId ?? '');
+  const pickCandidates = useEquipmentList(
+    linePlantId,
+    { ...defaultEquipmentFilters, q: pick?.q ?? '' },
+    equipmentTypeCodes,
+    equipmentTypeValues.data !== undefined,
+    pick !== null && linePlantId !== '',
+  );
+  const pickItems = (pickCandidates.data?.items ?? []).filter(
+    (equipment) => equipment.productionLineId !== selectedGroupId,
+  );
+  const assignToLine = useMutation({
+    mutationFn: async ({ ids, lineId }: { ids: number[]; lineId: number }): Promise<number> => {
+      let done = 0;
+      for (const equipmentId of ids) {
+        let code = String(equipmentId);
+        try {
+          const found = await runRequest(() =>
+            client.GET('/mdm/equipments/{equipmentId}', { params: { path: { equipmentId } } }),
+          );
+          code = found.equipment.equipmentCode;
+          await runRequest(() =>
+            client.PUT('/mdm/equipments/{equipmentId}', {
+              params: {
+                path: { equipmentId },
+                header: {
+                  'Idempotency-Key': createIdempotencyKey(),
+                  'If-Match': etags.ifMatch(equipmentDetailPath(equipmentId)) ?? '',
+                },
+              },
+              body: toEquipmentUpdate(
+                { ...equipmentToFormValues(found.equipment), productionLineId: String(lineId) },
+                carriedFrom(found.equipment),
+                false,
+              ),
+            }),
+          );
+          done += 1;
+        } catch (cause) {
+          throw Object.assign(new Error('assign stopped'), { done, code, cause });
+        }
+      }
+      return done;
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: equipmentKeys.all });
+      void queryClient.invalidateQueries({ queryKey: groupKeys.all });
+    },
+    onSuccess: (done) => {
+      setPick(null);
+      setPickStop(null);
+      toast.show({ variant: 'success', description: t.lineEquipment.done(done) });
+    },
+    onError: (failure: Error & { done?: number; code?: string; cause?: unknown }) => {
+      setPickStop({
+        done: failure.done ?? 0,
+        code: failure.code ?? '',
+        error: toApiError(failure.cause ?? failure),
+      });
+      setPick((prev) => (prev === null ? prev : { ...prev, selectedIds: [] }));
+    },
+  });
+  const openPick = () => {
+    setPickStop(null);
+    setPick({ q: '', selectedIds: [] });
   };
 
   /** 창의 초기값은 목록 행에서 온다 — 상세는 잠금 토큰·코드 가부·계층을 확보하러 간다. */
@@ -1094,11 +1216,15 @@ export const EquipmentMasterScreen = () => {
     resetIfIdle(equipmentWrite);
     setEquipmentFieldErrors({});
     setEquipmentValues(equipmentToFormValues(equipment));
-    setEquipmentDialog({ mode: 'edit', equipmentId: equipment.equipmentId });
+    setEquipmentDialog({
+      mode: 'edit',
+      equipmentId: equipment.equipmentId,
+      plantId: String(equipment.plantId),
+    });
   };
 
   const handleSaveEquipment = () => {
-    const errors = validateEquipment(equipmentValues);
+    const errors = validateEquipment(equipmentValues, equipmentDialog?.mode ?? 'edit');
     setEquipmentFieldErrors(errors);
 
     // 화면에서 잡히는 오류는 서버로 보내지 않는다.
@@ -1111,7 +1237,7 @@ export const EquipmentMasterScreen = () => {
     updateParams({
       eq: next.q === '' ? null : next.q,
       eqtype: next.equipmentTypeCode === '' ? null : next.equipmentTypeCode,
-      calib: next.calibrationRequired ? '1' : null,
+      eqline: next.productionLineId === '' ? null : next.productionLineId,
       eqinactive: next.includeInactive ? '1' : null,
       disposed: next.includeDisposed ? '1' : null,
     });
@@ -1241,10 +1367,6 @@ export const EquipmentMasterScreen = () => {
       );
     }
 
-    const equipmentPage = equipmentList.data?.page;
-    const equipmentTruncated =
-      equipmentPage !== undefined && isTruncated(equipmentPage, equipmentItems.length);
-
     return (
       <div className="pane equipment-master-pane equipment-master-detail-pane">
         <h2 className="pane-title">{t.panes.groupDetail}</h2>
@@ -1260,6 +1382,28 @@ export const EquipmentMasterScreen = () => {
                 mode: 'edit',
                 isActive: detail.data.equipmentGroup.isActive,
               }),
+            },
+            {
+              value: 'equipment',
+              label: t.tabs.equipment,
+              content: (
+                <LineEquipmentPane
+                  items={lineMembers.data?.items ?? []}
+                  isLoading={lineMembers.isPending || equipmentTypeValues.isPending}
+                  loadError={
+                    lineMembers.isError ? (
+                      <LoadErrorBanner
+                        error={toApiError(lineMembers.error)}
+                        onRetry={() => void lineMembers.refetch()}
+                      />
+                    ) : null
+                  }
+                  typeOptions={equipmentTypeOptions}
+                  statusOptions={statusOptions}
+                  onPick={openPick}
+                  onEdit={openEquipmentEdit}
+                />
+              ),
             },
             {
               value: 'inspection',
@@ -1287,51 +1431,6 @@ export const EquipmentMasterScreen = () => {
                     ) : null
                   }
                 />
-              ),
-            },
-            {
-              value: 'equipment',
-              label: t.tabs.equipment,
-              content: (
-                <>
-                  {/* 잘렸다는 사실을 감추지 않는다 — 조건을 좁히는 것이 사용자가 할 수 있는 조치다. */}
-                  {equipmentTruncated && equipmentPage !== undefined && (
-                    <AlertBanner variant="warning">
-                      {t.equipmentListTruncated(equipmentItems.length, equipmentPage.total)}
-                    </AlertBanner>
-                  )}
-                  <EquipmentListPane
-                    items={equipmentItems}
-                    /* 유형 목록을 기다리는 동안도 「불러오는 중」이다 — 조건이 그것을 기다린다. */
-                    isLoading={equipmentList.isPending || equipmentTypeValues.isPending}
-                    appliedFilters={equipmentFilters}
-                    onApplyFilters={handleApplyEquipmentFilters}
-                    statusOptions={statusOptions}
-                    onAdd={openEquipmentCreate}
-                    onEdit={openEquipmentEdit}
-                    onOpenInspection={openEquipmentInspection}
-                    typeOptions={equipmentTypeOptions}
-                    /*
-                     * ⛔ **유형 목록을 못 받으면 «설비 목록도» 못 낸다.** 그것이 조회 조건이라
-                     * 없으면 조건 없이 나가고, 그러면 계측기가 이 목록에 섞인다. 조회를 열지
-                     * 않는 대신 **왜 못 여는지 말하고 다시 시도할 자리를 준다**(G-2 · G-23) —
-                     * 말하지 않으면 스켈레톤이 영영 돌아 사용자가 기다리기만 한다.
-                     */
-                    loadError={
-                      equipmentTypeValues.isError ? (
-                        <LoadErrorBanner
-                          error={toApiError(equipmentTypeValues.error)}
-                          onRetry={() => void equipmentTypeValues.refetch()}
-                        />
-                      ) : equipmentList.isError ? (
-                        <LoadErrorBanner
-                          error={toApiError(equipmentList.error)}
-                          onRetry={() => void equipmentList.refetch()}
-                        />
-                      ) : null
-                    }
-                  />
-                </>
               ),
             },
           ]}
@@ -1423,6 +1522,74 @@ export const EquipmentMasterScreen = () => {
     />
   );
 
+  const equipmentPage = equipmentList.data?.page;
+  const equipmentTruncated =
+    equipmentPage !== undefined && isTruncated(equipmentPage, equipmentItems.length);
+  const equipmentPane = useEquipmentListPane({
+    items: equipmentItems,
+    /* 유형 목록을 기다리는 동안도 「불러오는 중」이다 — 조건이 그것을 기다린다. */
+    isLoading: equipmentList.isPending || equipmentTypeValues.isPending,
+    appliedFilters: equipmentFilters,
+    onApplyFilters: handleApplyEquipmentFilters,
+    statusOptions,
+    onAdd: openEquipmentCreate,
+    onEdit: openEquipmentEdit,
+    onOpenInspection: openEquipmentInspection,
+    typeOptions: equipmentTypeOptions,
+    lineOptions: plantLineOptions,
+    /*
+     * ⛔ **유형 목록을 못 받으면 «설비 목록도» 못 낸다.** 그것이 조회 조건이라 없으면 조건 없이
+     * 나가고, 그러면 계측기가 이 목록에 섞인다. 조회를 열지 않는 대신 **왜 못 여는지 말하고
+     * 다시 시도할 자리를 준다**(G-2 · G-23).
+     */
+    loadError: equipmentTypeValues.isError ? (
+      <LoadErrorBanner
+        error={toApiError(equipmentTypeValues.error)}
+        onRetry={() => void equipmentTypeValues.refetch()}
+      />
+    ) : equipmentList.isError ? (
+      <LoadErrorBanner
+        error={toApiError(equipmentList.error)}
+        onRetry={() => void equipmentList.refetch()}
+      />
+    ) : null,
+  });
+
+  /**
+   * 설비 뷰 — 조회 조건 상자 + 목록 상자(#350). 생산라인을 고르지 않아도 공장의 설비를 보고 등록한다.
+   * 등록 · 수정은 창(`EquipmentFormDialog`)이 맡아 상세 상자는 두지 않는다(점검 항목 뷰와 같다).
+   */
+  const renderEquipmentView = () => (
+    <section className="list-detail-workspace" aria-label={t.views.equipment}>
+      <section
+        className="pane po-board-filter list-detail-filter"
+        aria-label={messages.common.paneList.filter}
+      >
+        {equipmentPane.filter}
+      </section>
+      <section
+        className="pane equipment-master-pane equipment-master-equipment-pane"
+        aria-label={t.panes.equipmentList}
+      >
+        <div className="po-board-list-head">
+          <h2 className="pane-title">{t.panes.equipmentList}</h2>
+          {equipmentList.data !== undefined && !equipmentList.isError && (
+            <span className="po-board-list-count" aria-live="polite">
+              {messages.common.paneList.count(equipmentList.data.page.total)}
+            </span>
+          )}
+        </div>
+        {/* 잘렸다는 사실을 감추지 않는다 — 조건을 좁히는 것이 사용자가 할 수 있는 조치다. */}
+        {equipmentTruncated && equipmentPage !== undefined && (
+          <AlertBanner variant="warning">
+            {t.equipmentListTruncated(equipmentItems.length, equipmentPage.total)}
+          </AlertBanner>
+        )}
+        {equipmentPane.list}
+      </section>
+    </section>
+  );
+
   /**
    * 점검 항목 마스터 뷰 — 조회 조건 상자 + 목록 상자(#350).
    *
@@ -1474,6 +1641,11 @@ export const EquipmentMasterScreen = () => {
             value: 'assets',
             label: t.views.assets,
             content: renderAssetsView(),
+          },
+          {
+            value: 'equipment',
+            label: t.views.equipment,
+            content: renderEquipmentView(),
           },
           {
             value: 'inspection-items',
@@ -1543,12 +1715,6 @@ export const EquipmentMasterScreen = () => {
            */
           hierarchy={equipmentDetail.data?.hierarchy ?? null}
           statusCode={equipmentDetail.data?.equipment.statusCode ?? null}
-          /* 주기는 이 화면이 소유하지 않는다 — 상세에서 받은 값을 그대로 보인다. */
-          calibrationCycleTypeCode={carried.calibrationCycleTypeCode}
-          calibrationCycleInterval={carried.calibrationCycleInterval}
-          cycleOptions={cycleOptions}
-          lastCalibrationDate={equipmentDetail.data?.equipment.lastCalibrationDate ?? null}
-          calibrationDueDate={equipmentDetail.data?.equipment.calibrationDueDate ?? null}
           isActive={equipmentDetail.data?.equipment.isActive ?? false}
           statusOptions={statusOptions}
           isSaving={equipmentWrite.isSaving}
@@ -1565,6 +1731,59 @@ export const EquipmentMasterScreen = () => {
             if (equipmentDetail.data !== undefined) {
               setDisposeTarget(equipmentDetail.data.equipment);
             }
+          }}
+        />
+      )}
+
+      {pick !== null && detail.data !== undefined && (
+        <EquipmentPickDialog
+          lineName={detail.data.equipmentGroup.groupName}
+          items={pickItems}
+          isLoading={pickCandidates.isPending || equipmentTypeValues.isPending}
+          loadError={
+            pickCandidates.isError ? (
+              <LoadErrorBanner
+                error={toApiError(pickCandidates.error)}
+                onRetry={() => void pickCandidates.refetch()}
+              />
+            ) : null
+          }
+          typeOptions={equipmentTypeOptions}
+          lineLabelOf={(lineId) => {
+            if (lineId === null || lineId === undefined) return t.equipmentForm.groupNone;
+            return (
+              groupOptions.groups.find((group) => group.equipmentGroupId === lineId)?.groupName ??
+              '—'
+            );
+          }}
+          onSearch={(q) => setPick((prev) => (prev === null ? prev : { ...prev, q }))}
+          selectedIds={pick.selectedIds}
+          onSelectionChange={(selectedIds) =>
+            setPick((prev) => (prev === null ? prev : { ...prev, selectedIds }))
+          }
+          banner={
+            pickStop === null ? null : (
+              <>
+                <AlertBanner variant="warning">
+                  {t.lineEquipment.stopped(pickStop.done, pickStop.code)}
+                </AlertBanner>
+                <SaveErrorBanner error={pickStop.error} />
+              </>
+            )
+          }
+          isSaving={assignToLine.isPending}
+          onRegister={() => {
+            if (selectedGroupId === null) return;
+            setPickStop(null);
+            assignToLine.mutate({
+              ids: pick.selectedIds.map(Number),
+              lineId: selectedGroupId,
+            });
+          }}
+          onClose={() => {
+            if (assignToLine.isPending) return;
+            setPick(null);
+            setPickStop(null);
           }}
         />
       )}

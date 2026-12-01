@@ -16,7 +16,7 @@ export const downtimeSummary = {
 
   filters: {
     plant: '공장',
-    equipmentGroup: '설비 그룹',
+    equipmentGroup: '생산라인',
     equipment: '설비',
     all: '전체',
     search: '조회',
@@ -140,7 +140,7 @@ export const downtimeSummary = {
      * 요약의 건수보다 많이 보일 수 있으므로, 그 사실을 창에서 밝힌다.
      */
     scopeMismatch:
-      '이 목록은 공장·설비 그룹 조건으로 좁혀지지 않습니다. 위 요약의 건수보다 많이 보일 수 있습니다.',
+      '이 목록은 공장이나 생산라인 조건으로 좁혀지지 않습니다. 위 요약의 건수보다 많이 보일 수 있습니다.',
   },
 
   download: {

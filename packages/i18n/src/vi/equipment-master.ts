@@ -6,9 +6,9 @@ import type { Translated } from './translated';
  * 저장처 이름(`productionLineId`)은 옮기지 않는다.
  */
 export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
-  title: 'Dữ liệu gốc thiết bị · nhóm thiết bị',
+  title: 'Quản lý dây chuyền sản xuất',
   actions: {
-    addGroup: 'Thêm nhóm',
+    addGroup: 'Thêm dây chuyền',
     addEquipment: 'Thêm thiết bị',
     disposeEquipment: 'Xử lý thanh lý',
     keepEditing: 'Tiếp tục sửa',
@@ -17,9 +17,9 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
   },
   actionReasons: {
     plantFixedAfterCreate:
-      'Sau khi đăng ký không đổi được nhà máy. Nếu là nhà máy khác, hãy đăng ký nhóm mới.',
+      'Sau khi đăng ký không đổi được nhà máy. Nếu là nhà máy khác, hãy đăng ký dây chuyền mới.',
     parentExcludesSelfAndDescendants:
-      'Không chọn được chính nó và nhóm con làm nhóm cha. Sẽ sinh ra vòng lặp.',
+      'Không chọn được chính nó và dây chuyền con làm dây chuyền cấp trên. Sẽ sinh ra vòng lặp.',
     calibrationCycleOwnedElsewhere:
       'Chu kỳ hiệu chuẩn được đặt ở dữ liệu gốc thiết bị đo. Ở đây chỉ xem được.',
     calibrationNeedsCycle:
@@ -30,13 +30,13 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     statusNotEditableHere:
       'Trạng thái vận hành chỉ đổi bằng thanh lý. Đây là trục khác với ngừng sử dụng.',
     codeLockUnknown: 'Chưa tải được thông tin thiết bị nên không đổi được mã.',
-    equipmentPlantFixed: 'Nhà máy của thiết bị theo nhà máy của nhóm trực thuộc.',
+    equipmentPlantFixed: 'Nhà máy của thiết bị theo nhà máy của dây chuyền trực thuộc.',
     deactivateNeedsCleanForm:
       'Còn thay đổi chưa lưu thì không dùng được ngừng sử dụng. Hãy lưu hoặc hủy trước.',
   },
   loading: {
-    groups: 'Đang tải nhóm thiết bị',
-    groupDetail: 'Đang tải thông tin nhóm thiết bị',
+    groups: 'Đang tải dây chuyền',
+    groupDetail: 'Đang tải thông tin dây chuyền',
     equipments: 'Đang tải danh sách thiết bị',
   },
   listTruncated: (shown: number, total: number): string =>
@@ -47,26 +47,28 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     'Danh sách lựa chọn chỉ hiển thị một phần. Không thấy giá trị cần tìm thì hãy báo người phụ trách.',
   optionsLoadFailed: 'Không tải được danh sách lựa chọn. Chỉ hiển thị giá trị đang lưu.',
   empty: {
-    groupNoneTitle: 'Chưa có nhóm thiết bị nào được đăng ký',
+    groupNoneTitle: 'Chưa có dây chuyền nào được đăng ký',
     groupNoneDescription:
-      'Phải đăng ký nhóm thiết bị trước thì mới đặt được thiết bị vào dưới nhóm.',
+      'Phải đăng ký dây chuyền trước thì mới đặt được thiết bị vào dưới dây chuyền.',
     groupNoMatchTitle: 'Không có kết quả khớp điều kiện',
     groupNoMatchDescription: 'Hãy bớt điều kiện hoặc đặt lại rồi tra cứu lại.',
-    groupNotSelected: 'Hãy chọn nhóm thiết bị ở bên trái trước',
-    equipmentNoneTitle: 'Nhóm này chưa có thiết bị nào được đăng ký',
-    equipmentNoneDescription: 'Đăng ký thiết bị thì thiết bị sẽ hiện dưới nhóm này.',
+    groupNotSelected: 'Hãy chọn dây chuyền ở bên trái trước',
+    equipmentNoneTitle: 'Chưa có thiết bị nào được đăng ký',
+    equipmentNoneDescription: 'Đăng ký thiết bị thì thiết bị sẽ hiện trong danh sách này.',
     equipmentNoMatchTitle: 'Không có thiết bị khớp điều kiện',
     equipmentNoMatchDescription: 'Hãy bớt điều kiện hoặc đặt lại rồi tra cứu lại.',
   },
   views: {
-    assets: 'Thiết bị · nhóm thiết bị',
+    assets: 'Dây chuyền',
+    equipment: 'Thiết bị',
   },
   panes: {
-    groupList: 'Danh sách nhóm thiết bị',
-    groupDetail: 'Chi tiết nhóm thiết bị',
+    groupList: 'Danh sách dây chuyền',
+    groupDetail: 'Chi tiết dây chuyền',
+    equipmentList: 'Danh sách thiết bị',
   },
   tabs: {
-    group: 'Thông tin nhóm',
+    group: 'Thông tin dây chuyền',
     equipment: 'Thiết bị',
     /** 부여(`gán`) 탭이다 — 마스터(`dữ liệu gốc`)는 화면 수준 탭이 따로 갖는다. */
     inspection: 'Gán hạng mục kiểm tra định kỳ',
@@ -85,38 +87,39 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     lockedReason: 'Không thể sửa thiết bị đã thanh lý.',
   },
   deactivate: {
-    title: 'Ngừng sử dụng nhóm thiết bị',
+    title: 'Ngừng sử dụng dây chuyền',
     equipmentTitle: 'Ngừng sử dụng thiết bị',
     caption: 'Đối tượng ngừng sử dụng',
-    question: 'Bạn có muốn ngừng sử dụng nhóm thiết bị này không?',
+    question: 'Bạn có muốn ngừng sử dụng dây chuyền này không?',
     equipmentQuestion: 'Bạn có muốn ngừng sử dụng thiết bị này không?',
     equipmentImpact:
       'Bản ghi thiết bị này để lại vẫn còn nguyên, chỉ khi chọn mới thì thiết bị mới không còn trong danh sách.',
-    membersNone: 'Nhóm này không có thiết bị trực thuộc.',
+    membersNone: 'Dây chuyền này không có thiết bị trực thuộc.',
     members: (count: number): string =>
-      `Nhóm này có ${count} thiết bị trực thuộc. Trực thuộc vẫn giữ nguyên, chỉ khi chọn mới thì nhóm này mới không còn trong danh sách.`,
+      `Dây chuyền này có ${count} thiết bị trực thuộc. Trực thuộc vẫn giữ nguyên, chỉ khi chọn mới thì dây chuyền này mới không còn trong danh sách.`,
     notReversibleHere:
       'Không xóa. Nhưng màn hình này không có cách bật lại, muốn hoàn tác thì phải nhờ người phụ trách.',
     confirm: 'Ngừng sử dụng',
   },
   form: {
-    createTitle: 'Đăng ký nhóm thiết bị',
-    editTitle: 'Thông tin nhóm thiết bị',
+    createTitle: 'Đăng ký dây chuyền',
+    editTitle: 'Thông tin dây chuyền',
     parentNone: 'Không có (cấp cao nhất)',
     locationNone: 'Không chỉ định',
     departmentNone: 'Không chỉ định',
     plantPlaceholder: 'Hãy chọn nhà máy',
-    codePlaceholder: 'Hãy nhập mã nhóm',
-    namePlaceholder: 'Hãy nhập tên nhóm',
-    typePlaceholder: 'Hãy chọn loại nhóm',
+    codePlaceholder: 'Hãy nhập mã dây chuyền',
+    namePlaceholder: 'Hãy nhập tên dây chuyền',
+    typePlaceholder: 'Hãy chọn',
     departmentHelp:
-      'Thông báo phát sinh từ W/O và thiết bị của dây chuyền này sẽ đi theo thiết lập thông báo của phòng ban này. Không kế thừa phòng ban của nhóm cấp trên.',
+      'Thông báo phát sinh từ W/O và thiết bị của dây chuyền này sẽ đi theo thiết lập thông báo của phòng ban này. Không kế thừa phòng ban của dây chuyền cấp trên.',
   },
   equipmentForm: {
     createTitle: 'Đăng ký thiết bị',
     editTitle: 'Sửa thiết bị',
-    groupNone: 'Không thuộc nhóm',
+    groupNone: 'Không thuộc dây chuyền',
     processNone: 'Không chỉ định',
+    lineLabel: 'Dây chuyền trực thuộc',
     codePlaceholder: 'Hãy nhập mã thiết bị',
     namePlaceholder: 'Hãy nhập tên thiết bị',
     typePlaceholder: 'Hãy chọn loại thiết bị',
@@ -124,8 +127,23 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
   validation: {
     required: 'Đây là mục bắt buộc nhập.',
     codeBlank: 'Không đặt được mã chỉ gồm khoảng trắng.',
-    parentCycle: 'Chọn nhóm này làm nhóm cha sẽ sinh ra vòng lặp. Hãy chọn nhóm khác.',
-    equipmentGroupRequired: 'Hãy chọn ở bên trái nhóm để đăng ký thiết bị trước.',
+    parentCycle:
+      'Chọn dây chuyền này làm dây chuyền cấp trên sẽ sinh ra vòng lặp. Hãy chọn dây chuyền khác.',
+    equipmentGroupRequired: 'Hãy chọn ở bên trái dây chuyền để đăng ký thiết bị trước.',
+  },
+  lineEquipment: {
+    pickAction: 'Chọn thiết bị',
+    pickTitle: 'Chọn thiết bị',
+    register: 'Đăng ký',
+    selectedCount: (count: number): string => `Đã chọn ${count}`,
+    currentLine: 'Dây chuyền hiện tại',
+    emptyTitle: 'Dây chuyền này chưa có thiết bị nào được đăng ký',
+    emptyDescription: 'Hãy đăng ký thiết bị vào dây chuyền này bằng Chọn thiết bị.',
+    pickEmptyTitle: 'Không có thiết bị để chọn',
+    pickEmptyDescription: 'Hãy đăng ký thiết bị ở tab Thiết bị trước.',
+    done: (count: number): string => `Đã đăng ký ${count} thiết bị vào dây chuyền này.`,
+    stopped: (done: number, code: string): string =>
+      `Đã đăng ký ${done} thiết bị và dừng ở ${code}. Hãy xem lý do bên dưới.`,
   },
   equipmentFilters: {
     searchLabel: 'Tìm thiết bị',
@@ -133,13 +151,14 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     chipRemoveIncludeDisposed: 'Bỏ điều kiện gồm cả mục đã thanh lý',
     searchPlaceholder: 'Mã thiết bị hoặc tên thiết bị',
     typeAll: 'Tất cả loại',
+    lineAll: 'Tất cả dây chuyền',
     calibrationRequiredOnly: 'Chỉ đối tượng hiệu chuẩn',
     chipRemoveCalibration: 'Bỏ điều kiện đối tượng hiệu chuẩn',
     chipRemoveIncludeInactive: 'Bỏ điều kiện gồm cả mục ngừng dùng',
   },
   filters: {
-    searchLabel: 'Tìm nhóm thiết bị',
-    searchPlaceholder: 'Mã nhóm hoặc tên nhóm',
+    searchLabel: 'Tìm dây chuyền',
+    searchPlaceholder: 'Mã hoặc tên',
     plantAll: 'Tất cả nhà máy',
   },
   fields: {
@@ -154,12 +173,13 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     equipmentCode: 'Mã thiết bị',
     equipmentName: 'Tên thiết bị',
     equipmentType: 'Loại thiết bị',
+    line: 'Dây chuyền',
     status: 'Trạng thái vận hành',
     calibrationRequired: 'Đối tượng hiệu chuẩn',
-    groupCode: 'Mã nhóm',
-    groupName: 'Tên nhóm',
-    groupType: 'Loại nhóm',
-    parentGroup: 'Nhóm cha',
+    groupCode: 'Mã dây chuyền',
+    groupName: 'Tên dây chuyền',
+    groupType: 'Loại dây chuyền',
+    parentGroup: 'Dây chuyền cấp trên',
     defaultFgLocation: 'Vị trí thành phẩm mặc định',
     defaultScrapLocation: 'Vị trí phế liệu mặc định',
     department: 'Phòng ban phụ trách',
@@ -178,20 +198,20 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     calibrationYes: 'Đối tượng',
     calibrationNo: 'Không phải đối tượng',
     calibrationCycle: (interval: number, unitLabel: string): string => `${interval} ${unitLabel}`,
-    noGroupAssigned: 'Không có nhóm trực thuộc',
+    noGroupAssigned: 'Không có dây chuyền trực thuộc',
   },
   groupTable: {
-    expand: 'Mở rộng nhóm con',
-    collapse: 'Thu gọn nhóm con',
+    expand: 'Mở rộng dây chuyền con',
+    collapse: 'Thu gọn dây chuyền con',
   },
   inspection: {
     paneTitle: 'Hạng mục kiểm tra định kỳ',
     description:
-      'Đây là hạng mục kiểm tra định kỳ mà thiết bị thuộc nhóm này thực hiện. Nếu gán riêng cho thiết bị thì bên đó thắng.',
+      'Đây là hạng mục kiểm tra định kỳ mà thiết bị thuộc dây chuyền này thực hiện. Nếu gán riêng cho thiết bị thì bên đó thắng.',
     loading: 'Đang tải hạng mục kiểm tra định kỳ',
     emptyTitle: 'Chưa gán hạng mục kiểm tra định kỳ nào',
     emptyDescription:
-      'Gán hạng mục kiểm tra định kỳ thì thiết bị của nhóm này sẽ thực hiện hạng mục đó.',
+      'Gán hạng mục kiểm tra định kỳ thì thiết bị của dây chuyền này sẽ thực hiện hạng mục đó.',
     editAction: 'Gán hạng mục kiểm tra định kỳ',
     dialogTitle: 'Gán hạng mục kiểm tra định kỳ',
     /** 부여 창 머리의 대상 상자 제목 — 아래에 이름 · 코드가 선다(#360). */
@@ -223,13 +243,14 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
       required: 'Mục bắt buộc.',
       intervalPositive: 'Khoảng chu kỳ phải là số nguyên từ 1 trở lên.',
     },
-    needsGroupReason: 'Chọn nhóm thì gán được hạng mục kiểm tra định kỳ.',
+    needsGroupReason: 'Chọn dây chuyền thì gán được hạng mục kiểm tra định kỳ.',
     resolution: {
       label: 'Căn cứ áp dụng',
       equipment: 'Đây là hạng mục gán trực tiếp cho thiết bị này.',
-      group: (groupLabel: string): string => `Áp dụng hạng mục của nhóm trực thuộc ${groupLabel}.`,
-      groupUnknown: 'Áp dụng hạng mục của nhóm trực thuộc.',
-      none: 'Thiết bị này không phải đối tượng kiểm tra định kỳ. Không có hạng mục nào được gán cho thiết bị hoặc nhóm trực thuộc.',
+      group: (groupLabel: string): string =>
+        `Áp dụng hạng mục của dây chuyền trực thuộc ${groupLabel}.`,
+      groupUnknown: 'Áp dụng hạng mục của dây chuyền trực thuộc.',
+      none: 'Thiết bị này không phải đối tượng kiểm tra định kỳ. Không có hạng mục nào được gán cho thiết bị hoặc dây chuyền trực thuộc.',
     },
     equipmentPaneTitle: 'Hạng mục kiểm tra định kỳ',
     equipmentDescription: 'Đây là hạng mục kiểm tra định kỳ mà thiết bị này thực hiện.',
@@ -238,14 +259,14 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
       `Gán hạng mục kiểm tra định kỳ của ${equipmentCode}`,
     equipmentDialogTitle: 'Gán hạng mục kiểm tra định kỳ của thiết bị',
     equipmentDialogLead:
-      'Hạng mục gán cho thiết bị này thắng hạng mục của nhóm trực thuộc. Xóa hết thì hạng mục của nhóm trực thuộc lại được áp dụng.',
+      'Hạng mục gán cho thiết bị này thắng hạng mục của dây chuyền trực thuộc. Xóa hết thì hạng mục của dây chuyền trực thuộc lại được áp dụng.',
   },
   inspectionItem: {
     tabLabel: 'Hạng mục kiểm tra định kỳ',
     paneTitle: 'Dữ liệu gốc hạng mục kiểm tra định kỳ',
     loading: 'Đang tải hạng mục kiểm tra định kỳ',
     emptyTitle: 'Không có hạng mục kiểm tra định kỳ nào được đăng ký',
-    emptyDescription: 'Tạo hạng mục kiểm tra định kỳ thì gán được cho thiết bị · nhóm thiết bị.',
+    emptyDescription: 'Tạo hạng mục kiểm tra định kỳ thì gán được cho thiết bị / dây chuyền.',
     noMatchTitle: 'Không có hạng mục kiểm tra định kỳ khớp điều kiện',
     noMatchDescription: 'Hãy bớt điều kiện hoặc đặt lại rồi xem lại.',
     addAction: 'Thêm hạng mục kiểm tra định kỳ',
@@ -283,9 +304,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     },
     measurementNote: 'Nếu cách đánh giá là «giá trị đo» thì cần cả đơn vị và giới hạn trên · dưới.',
     assignmentCount: (count: number): string =>
-      count === 0
-        ? 'Chưa được gán ở đâu cả.'
-        : `Đã được gán tại ${count} thiết bị · nhóm thiết bị.`,
+      count === 0 ? 'Chưa được gán ở đâu cả.' : `Đã được gán tại ${count} thiết bị / dây chuyền.`,
     inactiveNote: 'Tắt sử dụng thì không gán mới được. Những nơi đã gán vẫn giữ nguyên.',
     validation: {
       required: 'Mục bắt buộc.',

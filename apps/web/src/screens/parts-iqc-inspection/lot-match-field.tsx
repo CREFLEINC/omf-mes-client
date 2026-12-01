@@ -1,5 +1,5 @@
 import { Button, Checkbox } from '@crefle/web-ui';
-import type { InspectionLotForward, InspectionResultSummaryForward } from '@omf-mes/api-client';
+import type { InspectionLotForward } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import type { ReactNode } from 'react';
@@ -13,14 +13,11 @@ export interface LotMatchText {
   matchHeading: string;
   selectAll: string;
   selectNone: string;
-  alsoMatched: (seqNos: string) => string;
 }
 
 export interface LotMatchFieldProps {
   /** 이 입하 LOT 의 자재 관리 LOT 만(US3-7). */
   lots: readonly InspectionLotForward[];
-  /** 다른 결과의 매칭 — 「결과 n에도 매칭됨」(지금 고치는 결과는 뺀다). */
-  otherResults: readonly InspectionResultSummaryForward[];
   uomCode: string;
   value: readonly number[];
   disabled?: boolean;
@@ -52,12 +49,12 @@ export const LotNo = ({ lotNo }: { lotNo: string }) => {
 };
 
 /**
- * 결과 드로어의 「자재 관리 LOT 매칭」(screens/W-01-01.md) — 1개 이상 필수(FR-021 · 2026-11-12), 여러 결과에 같은 LOT 을 매칭해도
+ * 결과 입력 창의 「자재 관리 LOT 매칭」(screens/W-01-01.md) — 1개 이상 필수(FR-021 · 2026-11-12), 여러 결과에 같은 LOT 을 매칭해도
  * 된다(US3-3). [전부 선택]은 LOT 마다 매칭으로 저장한다(「전체」라는 따로 된 표시는 없다).
+ * 「n회차에도 매칭됨」 줄은 뺐다(사용자 지시 2026-11-30) — 어느 회차가 적용됐는지는 상세의 자재 관리 LOT 표가 보인다.
  */
 export const LotMatchField = ({
   lots,
-  otherResults,
   uomCode,
   value,
   text = t,
@@ -101,9 +98,6 @@ export const LotMatchField = ({
     </div>
     <ul className="iqc-inbound-match-list">
       {lots.map((lot) => {
-        const also = otherResults
-          .filter((result) => result.matchedLotIds.includes(lot.lotId))
-          .map((result) => String(result.seqNo));
         const checked = value.includes(lot.lotId);
 
         return (
@@ -128,9 +122,6 @@ export const LotMatchField = ({
               <span className="parts-iqc-muted">{formatPackage(lot.package)}</span>
             )}
             {renderExtra?.(lot)}
-            {also.length === 0 ? null : (
-              <span className="iqc-inbound-also">{text.alsoMatched(also.join(', '))}</span>
-            )}
           </li>
         );
       })}

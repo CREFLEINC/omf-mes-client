@@ -861,4 +861,15 @@ describe('제품 검사표 조회', () => {
     expect(screen.queryByRole('table', { name: t.list.caption })).not.toBeInTheDocument();
     expect(requests.some((r) => r.path.endsWith('/quality/inspection-sheets'))).toBe(false);
   });
+
+  it('US7-3 FR-023 최종 마감 전 W/O 의 검사표 4M — fourMTraceBlockedCode NOT_FINALIZED 면 「최종 마감 전이라 … 볼 수 없습니다」', async () => {
+    const { user } = setup(
+      ['W-03-13'],
+      sheet({ fourMChanges: [], fourMTraceBlockedCode: 'NOT_FINALIZED' }),
+    );
+    await open(user);
+    const fourM = screen.getByRole('table', { name: t.detail.fourM });
+    expect(await within(fourM).findByText(t.detail.fourMNotFinalized)).toBeInTheDocument();
+    expect(within(fourM).queryByText(t.detail.fourMNone)).toBeNull();
+  });
 });

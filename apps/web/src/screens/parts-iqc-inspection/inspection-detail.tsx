@@ -31,7 +31,9 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router';
 
+import { FitLine } from '../../patterns/fit-line';
 import { InfoTip } from '../../patterns/info-tip';
+import { formatQty } from '../../patterns/package-qty';
 import { InspectionGuideNotice } from '../../patterns/inspection-guide';
 import { SaveErrorBanner } from '../../patterns/master';
 import { Select } from '../../patterns/select';
@@ -83,6 +85,7 @@ import { splitRuleErrors } from './lot-judgment';
 import { iqcInboundKeys, useInboundFourM, useInboundInspection } from './inbound-queries';
 import { DrawingImages, PlanDialog } from './plan-dialog';
 import { SkippedNotice, SkippedOverview } from './skipped-overview';
+import { VerdictButtons } from './verdict-buttons';
 import { useUomLookup, withUom } from '../iqc-inspection/uom-lookup';
 import {
   checkRowCount,
@@ -132,6 +135,8 @@ type DefectCode = {
 
 const t = messages.partsIqcInspection;
 const tResult = messages.iqcInspection.result;
+/* 결과 입력 창 왼쪽 단의 칸 이름 — 뒤쪽 상세 요약 상자와 같은 말(품목코드 · 품목명 · 입하 LOT · 공급사). */
+const tFacts = messages.iqcInboundLot.detail.facts;
 /** 검사 기준 화면 — 기준이 없을 때 「검사기준 설정」이 이 주소로 그 화면의 「기준 추가」 창을 유형 · 품목을 채워 연다(`new` · `newItem`). */
 const STANDARD_PATH = '/master-data/inspection-standard';
 
@@ -168,6 +173,8 @@ export interface InspectionDetailProps {
   oa?: boolean;
   /** 자재 관리 LOT 을 스캔해 연 경우 — 그 LOT 을 고른 채로 결과 추가 창을 연다(#274). */
   scanOpen?: InboundDetailProps['scanOpen'];
+  /** 결과 추가 · 수정 창이 닫힌 뒤(저장 · 취소) — 화면이 LOT 스캔 칸으로 커서를 옮긴다(사용자 지시 2026-11-30). */
+  onResultClosed?: () => void;
 }
 
 /**
@@ -181,6 +188,7 @@ export const InspectionDetail = ({
   oa = false,
   inboundHead,
   scanOpen = null,
+  onResultClosed,
 }: InspectionDetailProps) => {
   const { session } = useSession();
   const navigate = useNavigate();
@@ -438,7 +446,8 @@ export const InspectionDetail = ({
         planName={plan.data?.inspectionPlanName ?? '-'}
         itemParts={items.partsOf(detail.data.itemId)}
         lotNo={inboundInspection.data?.inboundLotNo ?? detail.data.inspectionRequestNo}
-        qtyLabel={withUom(String(detail.data.targetQty), uoms.codeOf(detail.data.uomId))}
+        /* 결과 입력 창은 뒤쪽 상세와 같이 천 단위 쉼표로(「2,000 EA」). */
+        qtyLabel={withUom(formatQty(detail.data.targetQty), uoms.codeOf(detail.data.uomId))}
         inbound={
           inboundInspection.data === undefined
             ? inbound.data
@@ -471,12 +480,9 @@ export const InspectionDetail = ({
   /* 생략으로 닫힌 입하 LOT 의뢰도 결과를 받지 않는다 — 아래 공통 경로의 생략 요약으로 보낸다(omf-all-around#353). */
   if (inboundFlow && detail.data !== undefined && detail.data.statusCode !== 'SKIPPED') {
     const aql = version.data?.aqlValue;
-    const planText = [
-      aql == null ? null : t.target.conditionAql(aql),
-      plan.data?.inspectionPlanName ?? null,
-    ]
-      .filter((part): part is string => part !== null && part !== '')
-      .join(' · '); // ui-check-ignore: C-13 설계 확정 표기 「AQL 1.0 · 육안 검사」(screens/W-01-01.md)
+    /* 요약 상자의 「검사 기준」 — 기준서 코드를 보이고 AQL 조건은 그 뒤 흐린 글로(사용자 결정 2026-11-30 시안 B). */
+    const planText = plan.data?.inspectionPlanCode ?? '';
+    const planNote = aql == null ? null : t.target.conditionAql(aql);
 
     /* 기준 조회 창은 요약 칸 밖에 둔다 — 요약 칸의 한 줄 · 말줄임 모양이 창 안까지 번지지 않게. 회차는 마지막으로 기록한 검사 회차(없으면 「-」). */
     const latestSeqNo = (inboundInspection.data?.results ?? []).reduce<number | null>(
@@ -489,6 +495,7 @@ export const InspectionDetail = ({
           inspectionRequestId={inspectionRequestId}
           itemParts={items.partsOf(detail.data.itemId)}
           planText={planText === '' ? '-' : planText}
+          planNote={planNote}
           planAction={
             version.data === undefined || specs.data === undefined ? null : (
               <Button variant="outlined" size="sm" onClick={() => setInboundPlanOpen(true)}>
@@ -501,6 +508,7 @@ export const InspectionDetail = ({
           headActions={inboundHead?.headActions}
           headNote={inboundHead?.headNote}
           scanOpen={scanOpen}
+          onResultClosed={onResultClosed}
           onConfirmed={savePendingLevel}
         />
         {inboundPlanOpen && version.data !== undefined && specs.data !== undefined && (
@@ -714,6 +722,16 @@ export interface InspectionFormDrawer {
   reinspectionReasonCode: string | null;
   onCancel: () => void;
   onSaved: () => void;
+  /**
+   * 첨부 파일 표와 [파일 첨부] — 오른쪽 단 비고 아래에 놓는다(사용자 지시 2026-11-30 — 창을 나가지 않고 파일을 붙인다).
+   * 첨부는 결과가 아니라 검사 의뢰 · 자재 관리 LOT 에 붙으므로 결과 저장과 따로 바로 올라간다.
+   */
+  attachments?: ReactNode;
+  /**
+   * [판정 확정] — 결과를 저장한 뒤 이어서 판정 확정 확인 창을 연다(사용자 지시 2026-11-30). 확정 권한이 있을 때만 준다 —
+   * 없으면 단추를 그리지 않는다.
+   */
+  onSavedAndConfirm?: () => void;
 }
 
 interface FormProps {
@@ -899,9 +917,16 @@ const InspectionForm = (props: FormProps) => {
   const latestForm = useRef(form);
   latestForm.current = form;
   const [savingDraft, setSavingDraft] = useState(false);
+  /* 결과 입력 창에서 [판정 확정]으로 저장했는가 — 저장이 끝나면 닫기 대신 판정 확정 확인으로 잇는다. */
+  const confirmAfterSave = useRef(false);
+  const [savingToConfirm, setSavingToConfirm] = useState(false);
   const submit = useSubmitInspection((result) => {
     if (props.drawer != null) {
-      props.drawer.onSaved();
+      if (confirmAfterSave.current && props.drawer.onSavedAndConfirm !== undefined) {
+        props.drawer.onSavedAndConfirm();
+      } else {
+        props.drawer.onSaved();
+      }
       return;
     }
     if (result.statusCode !== 'DRAFT') {
@@ -1060,9 +1085,11 @@ const InspectionForm = (props: FormProps) => {
     defectsMissing ||
     (needsReason && reason.trim() === '') ||
     props.drawer?.ready === false;
-  const onSaveResult = () => {
+  const onSaveResult = (thenConfirm = false) => {
     if (drawerBlocked || inspectedQty === null || overall === null || props.drawer == null) return;
     if (!props.drawer.validate()) return;
+    confirmAfterSave.current = thenConfirm;
+    setSavingToConfirm(thenConfirm);
     const reasonCode = props.drawer.reinspectionReasonCode;
     submit.write({
       ...variablesOf(overall, inspectedQty),
@@ -1089,8 +1116,27 @@ const InspectionForm = (props: FormProps) => {
     setFourM(storedFourM);
   };
 
-  return (
-    <div className="parts-iqc-form">
+  /*
+   * 「전체 OK」(결과 입력 창 · 사용자 결정 2026-11-30 시안 C) — OK · NG 를 고르는 항목(기타 항목 · 자동 판정이 꺼진 치수) 가운데
+   * 아직 고르지 않은 것만 OK 로 채운다. 이미 고른 NG 는 건드리지 않는다. 한 번의 바꿈이라 [되돌리기] 한 번으로 돌아간다.
+   */
+  const pickable = [...dimensions.filter(isManualDimension), ...checkItems];
+  const unjudged = pickable.filter(
+    (item) => (form.checks[item.inspectionItemSpecId] ?? null) === null,
+  );
+  const judgeAllOk = (): void =>
+    change({
+      ...form,
+      checks: {
+        ...form.checks,
+        ...Object.fromEntries(
+          unjudged.map((item) => [item.inspectionItemSpecId, 'ACCEPTED' as const]),
+        ),
+      },
+    });
+
+  const workerAlert = (
+    <>
       {props.inspector === null && (
         <AlertBanner variant="warning">
           {/* 버튼은 문구와 같은 줄 오른쪽 끝(사용자 지시 2026-10-30) — DS `action` 자리는 문구 아래 줄이라 쓰지 않는다. 테두리는 둔다(버튼으로 보이게). */}
@@ -1104,6 +1150,10 @@ const InspectionForm = (props: FormProps) => {
           </div>
         </AlertBanner>
       )}
+    </>
+  );
+  const sideDialogs = (
+    <>
       {/* 경고 안에서 바로 사번을 잇는다(사용자 지시 2026-10-30) — OA 화면의 연결 창과 같다. 성공하면 세션을 다시 읽어 경고가 걷힌다. */}
       {planOpen && version !== null && (
         <PlanDialog
@@ -1120,6 +1170,388 @@ const InspectionForm = (props: FormProps) => {
       {connectOpen && props.appUserId !== null && (
         <WorkerConnectDialog appUserId={props.appUserId} onClose={() => setConnectOpen(false)} />
       )}
+    </>
+  );
+  /* 검사일시 · 검사 수량 — 본문 양식은 LOT 정보 상자 아래, 결과 입력 창은 오른쪽 단 맨 위에 둔다. */
+  const inspectedFields = (
+    <div className="parts-iqc-lot-inspected">
+      {/* 시각은 입고 화면과 같은 시·분 고르기(공용 패턴) — 글자 입력 대신 DS 모양으로(사용자 지시 2026-10-29). */}
+      <div className="field-cell date-time-field">
+        <FieldLabel htmlFor={inspectedAtId} label={t.lot.inspectedAt} required />
+        <div className="date-time-field-controls">
+          <DatePicker
+            id={inspectedAtId}
+            value={inspectedDate === '' ? null : inspectedDate}
+            onChange={(next) => changeInspectedAt(next, inspectedTime)}
+          />
+          {/* 서랍은 새 시각 칸(#360), 본문 양식은 종전 시각 칸 그대로(품질 화면은 팝업 · 서랍만 바꾼다). */}
+          {props.drawer != null ? (
+            <TimeField
+              labels={TIME_LABELS}
+              hour={inspectedTime.slice(0, 2)}
+              minute={inspectedTime.slice(3, 5)}
+              disabled={false}
+              invalid={false}
+              onChange={(hour, minute) => changeInspectedAt(inspectedDate, `${hour}:${minute}`)}
+            />
+          ) : (
+            <LegacyTimeField
+              labels={{ ...TIME_LABELS, placeholder: t.lot.panelTimePlaceholder }}
+              hour={inspectedTime.slice(0, 2)}
+              minute={inspectedTime.slice(3, 5)}
+              disabled={false}
+              invalid={false}
+              onChange={(hour, minute) => changeInspectedAt(inspectedDate, `${hour}:${minute}`)}
+            />
+          )}
+        </div>
+      </div>
+      {/* 검사 수량 — 이 회차에 실제로 검사한 수(사용자 지시 2026-10-30). 기본은 검사기준의 시료 수, 고칠 수 있다.
+                검사일시와 한 줄, 칸 이름은 위에(검사일시와 같은 모양 · 사용자 지시 2026-10-30). */}
+      <div className="field-cell parts-iqc-inspected-qty">
+        <FieldLabel htmlFor="parts-iqc-inspected-qty" label={t.lot.inspectedQty} required />
+        <TextField
+          id="parts-iqc-inspected-qty"
+          aria-required="true"
+          inputMode="numeric"
+          value={form.visualInspectedQty}
+          trailingIcon={<span>{t.visual.unit}</span>}
+          error={
+            form.visualInspectedQty !== '' && (inspectedQty === null || inspectedQty <= 0)
+              ? t.lot.invalidInspectedQty
+              : undefined
+          }
+          onChange={(event) => change({ ...form, visualInspectedQty: event.target.value })}
+        />
+      </div>
+    </div>
+  );
+  const measurementBlock = (
+    <>
+      {!noPlan && (
+        <MeasurementTable
+          /* 기준 변경 안내 — 서랍은 「검사 항목」 옆 ⓘ(#360), 본문 양식은 종전 안내 줄 그대로. */
+          headNote={
+            specs.length === 0 ? null : props.drawer != null ? (
+              <InfoTip text={t.dialog.planVersionNote} />
+            ) : (
+              <PlanNote text={t.dialog.planVersionNote} />
+            )
+          }
+          items={dimensions}
+          uomCodeOf={uoms.codeOf}
+          values={form.values}
+          versionAcceptance={versionAcceptance}
+          judgments={form.checks}
+          disabled={submit.isSaving}
+          onChange={(itemId, index, text) => change(withValue(form, itemId, index, text))}
+          onJudge={(itemId, judgment) =>
+            change({ ...form, checks: { ...form.checks, [itemId]: judgment } })
+          }
+          blockedNote={
+            manualUnjudged.length > 0
+              ? messages.iqcInspection.measurements.blockedIncomplete
+              : defectsMissing
+                ? t.visual.defectsRequired
+                : null
+          }
+          checkItems={checkItems}
+          {...(props.drawer == null || pickable.length === 0
+            ? {}
+            : { onJudgeAll: unjudged.length === 0 ? null : judgeAllOk })}
+          texts={form.texts}
+          onText={changeText}
+          {...(aqlPlan === null
+            ? {}
+            : {
+                defects: form.defects,
+                onDefects: (itemId: number, text: string) =>
+                  change({ ...form, defects: { ...form.defects, [itemId]: text } }),
+              })}
+        />
+      )}
+    </>
+  );
+  const noPlanBlock = (
+    <>
+      {/* 기준이 없을 때 안내 — 종합 판정 바로 위(omf-all-around#351 · 사용자 지시 2026-11-23). */}
+      {noPlan && (
+        <div className="parts-iqc-no-plan">
+          <PlanNote text={t.dialog.noPlan} />
+          {props.noPlanAction}
+        </div>
+      )}
+    </>
+  );
+  const reasonField = (
+    <>
+      {needsReason && (
+        <div className="field-cell parts-iqc-stretch">
+          {/* 사유를 받는 까닭은 칸 아래 대신 라벨 옆 ⓘ 로(관리웹 정리 시안 A) — 필수 표시는 이 화면 라벨 그대로. */}
+          <span className="info-label">
+            <FieldLabel htmlFor="parts-iqc-reason" label={t.verdict.reason} required />
+            <InfoTip text={t.verdict.reasonHint} />
+          </span>
+          <TextArea
+            id="parts-iqc-reason"
+            aria-required="true"
+            fullWidth
+            value={reason}
+            maxLength={500}
+            rows={2}
+            error={submit.fieldErrors.judgmentChangeReason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </div>
+      )}
+    </>
+  );
+  const fourMBlock = (
+    <>
+      {/* OA — 4M 변경 정보(번호 없이 검사 진행 안, 비고 위 · #247 사용자 지시 2026-11-10). 품목 검사 수준이 없으면 그 오른쪽 제 상자에서 지정한다(사용자 지시 · #252). */}
+      {props.oa !== null && props.oa.hasLot && (
+        <div className="parts-iqc-card-pair">
+          <section className="parts-iqc-card" aria-labelledby="parts-iqc-four-m">
+            <h3 id="parts-iqc-four-m" className="parts-iqc-sub-title">
+              {messages.iqcInspection.result.fourMChange.sectionTitle}
+            </h3>
+            <FourMChange draft={fourM} onChange={setFourM} disabled={submit.isSaving} />
+          </section>
+          <ItemLevelStep
+            itemId={props.oa.itemId}
+            item={props.oa.levelItem}
+            pending={props.oa.pendingLevel}
+            onPick={props.oa.onPickLevel}
+          />
+        </div>
+      )}
+    </>
+  );
+  const remarksBlock = (
+    <>
+      {/* 비고 — 4M 변경 정보(OA) 다음, 그 아래 기준서 도면 · 검사 안내(사용자 지시 · #252). */}
+      <div className="field-cell parts-iqc-stretch">
+        <h3 className="parts-iqc-sub-title">
+          <label htmlFor="parts-iqc-remarks">{t.visual.remarks}</label>
+        </h3>
+        <TextArea
+          id="parts-iqc-remarks"
+          fullWidth
+          placeholder={t.visual.remarksPlaceholder}
+          value={form.remarks}
+          rows={3}
+          maxLength={REMARKS_MAX}
+          showCount
+          onChange={(event) => change({ ...form, remarks: event.target.value })}
+        />
+      </div>
+    </>
+  );
+  const saveError = (
+    <SaveErrorBanner error={ruleErrors === null ? submit.error : ruleErrors.rest} />
+  );
+
+  /*
+   * 결과 입력 창(사용자 결정 2026-11-30 · 시안 C) — 가운데 넓은 창을 두 단으로 나눈다. 왼쪽은 읽는 곳(검사 대상 · 자재 관리 LOT
+   * 매칭 · 기준서 도면 · 검사 안내), 오른쪽은 적는 곳(검사일시 · 검사 수량 · 검사 항목 · 종합 판정 · 비고)이다.
+   * 종합 판정은 펼침 목록 대신 단추 셋으로 한 번에 누른다.
+   */
+  if (props.drawer != null) {
+    const seqLabel = messages.iqcInboundLot.results.seq(props.drawer.seqNo);
+    return (
+      <div className="parts-iqc-form iqc-result-form">
+        {workerAlert}
+        {sideDialogs}
+        <div className="iqc-result-panes">
+          <div className="iqc-result-ref">
+            <section className="iqc-result-sec" aria-labelledby="iqc-result-target">
+              <div className="iqc-result-sec-head">
+                <h3 id="iqc-result-target" className="parts-iqc-sub-title">
+                  {t.target.heading}
+                </h3>
+                <Chip size="sm" status="info">
+                  {seqLabel}
+                </Chip>
+              </div>
+              <dl className="iqc-result-kv">
+                <dt>{tFacts.itemCode}</dt>
+                <dd className="iqc-result-key">{props.itemParts?.code ?? '-'}</dd>
+                <dt>{tFacts.itemName}</dt>
+                {/* 품목명은 한 줄 — 길면 글자를 줄여 다 보인다(사용자 지시 2026-11-30). */}
+                <dd className="iqc-result-key">
+                  <FitLine text={props.itemParts?.name ?? '-'} />
+                </dd>
+                <dt>{tFacts.inboundLot}</dt>
+                <dd>{props.lotNo}</dd>
+                <dt>{tFacts.supplier}</dt>
+                <dd>{props.inbound?.supplierLabel ?? '-'}</dd>
+                <dt>{t.lot.qty}</dt>
+                <dd>{props.qtyLabel}</dd>
+                <dt>{t.lot.receivedAt}</dt>
+                <dd>{formatPlantDateTime(props.inbound?.receivedAt ?? null) ?? '-'}</dd>
+                <dt>{t.target.plan}</dt>
+                <dd className="parts-iqc-plan-cell">
+                  {props.planLabel}
+                  {!noPlan && (
+                    <Button variant="outlined" size="sm" onClick={() => setPlanOpen(true)}>
+                      {t.plan.open}
+                    </Button>
+                  )}
+                </dd>
+                {aqlPlan !== null && (
+                  <>
+                    <dt>{t.target.condition}</dt>
+                    <dd>
+                      {t.target.conditionAqlPlan(
+                        aqlPlan.aqlValue,
+                        messages.inspectionStandard.values.aqlLevels[
+                          aqlPlan.aqlInspectionLevelCode
+                        ] ?? aqlPlan.aqlInspectionLevelCode,
+                        aqlPlan.sampleSize,
+                        aqlPlan.acceptanceNumber,
+                        aqlPlan.rejectionNumber,
+                      )}
+                    </dd>
+                  </>
+                )}
+                {dimensions.length > 0 && (
+                  <>
+                    {aqlPlan === null && (
+                      <>
+                        <dt>{t.target.condition}</dt>
+                        <dd>
+                          {version?.aqlValue == null
+                            ? t.target.conditionNone
+                            : t.target.conditionAql(version.aqlValue)}
+                        </dd>
+                      </>
+                    )}
+                    <dt>{aqlPlan === null ? t.target.sample : t.target.sampleDimension}</dt>
+                    <dd>{t.target.sampleValue(maxN, versionAcceptance ?? 0)}</dd>
+                  </>
+                )}
+                {props.oa !== null && (
+                  <>
+                    <dt>{messages.iqcInspection.detail.fields.inspectionLevel}</dt>
+                    <dd>
+                      <ItemLevel
+                        key={props.oa.itemId}
+                        itemId={props.oa.itemId}
+                        item={props.oa.levelItem}
+                      />
+                    </dd>
+                  </>
+                )}
+                <dt>{t.target.inspector}</dt>
+                <dd>{props.inspector?.workerName ?? '-'}</dd>
+              </dl>
+            </section>
+            {props.drawer.matchField(changeMatch)}
+            <DrawingImages drawings={props.drawings} />
+            <InspectionGuideNotice inspectionRequestId={request.inspectionRequestId} />
+          </div>
+
+          <div className="iqc-result-input">
+            {inspectedFields}
+            {measurementBlock}
+            {noPlanBlock}
+            <section className="iqc-result-sec" aria-labelledby="parts-iqc-verdict">
+              <div className="iqc-result-verdict">
+                <h3 id="parts-iqc-verdict" className="parts-iqc-sub-title">
+                  {t.verdict.overall}
+                  <span className="required-mark" aria-hidden="true">
+                    {' *'}
+                  </span>
+                </h3>
+                <VerdictButtons
+                  label={t.verdict.overall}
+                  value={overall}
+                  disabled={(suggested === null && !noPlan) || submit.isSaving}
+                  onChange={setChosen}
+                />
+                {/* 자동 판정 결과 — 판정이 나왔을 때만 보인다. 「검사 항목 입력 후 … 확인하세요」 안내는 뺐다(사용자 지시 2026-11-30). */}
+                {suggested === null ? null : (
+                  <span className="iqc-result-auto">
+                    <span className="parts-iqc-auto-label">{t.verdict.suggested}</span>
+                    <Chip size="sm" status={suggested === 'REJECTED' ? 'error' : 'success'}>
+                      {t.judgment[suggested] ?? suggested}
+                    </Chip>
+                    <span className="parts-iqc-muted">{t.verdict.rejectedQty(rejectedQty)}</span>
+                  </span>
+                )}
+              </div>
+              {reasonField}
+            </section>
+            {fourMBlock}
+            {remarksBlock}
+            {props.drawer.attachments}
+            {saveError}
+          </div>
+        </div>
+
+        <div className="parts-iqc-footer parts-iqc-drawer-footer">
+          {(ruleErrors?.codes ?? []).map((code) => (
+            <p key={code} className="field-error" role="alert">
+              {messages.iqcInboundLot.drawer.ruleErrors[code]}
+            </p>
+          ))}
+          {/* 아래 줄 — 왼쪽 되돌리기 · 다시 실행, 오른쪽 비우기 · 저장(사용자 시안 2026-11-16 · omf-all-around#274). 매칭한 LOT 은 비우지 않는다. */}
+          <Button
+            variant="text"
+            leadingIcon={<Icon name="undo" />}
+            disabled={history.past.length === 0 || submit.isSaving}
+            onClick={() => step('undo')}
+          >
+            {t.footer.undo}
+          </Button>
+          <IconButton
+            className="parts-iqc-redo"
+            aria-label={t.footer.redo}
+            icon="redo"
+            disabled={history.future.length === 0 || submit.isSaving}
+            onClick={() => step('redo')}
+          />
+          <span className="parts-iqc-footer-gap" />
+          <Button variant="text" disabled={submit.isSaving} onClick={clearForm}>
+            {t.footer.clear}
+          </Button>
+          {/* 창에 X 가 없어 닫는 단추는 여기 하나(#274). */}
+          <Button variant="outlined" disabled={submit.isSaving} onClick={props.drawer.onCancel}>
+            {messages.iqcInboundLot.drawer.cancel}
+          </Button>
+          {/*
+           * [제출]은 결과만 저장한다. 확정 권한이 있으면 그 옆 [판정 확정]이 저장한 뒤 판정 확정 확인으로 잇는다(사용자 지시
+           * 2026-11-30) — 이때는 [판정 확정]이 주 단추이고 [제출]은 테두리 단추로 물러난다.
+           */}
+          <Button
+            variant={props.drawer.onSavedAndConfirm === undefined ? 'filled' : 'outlined'}
+            className="parts-iqc-submit"
+            loading={submit.isSaving && !savingToConfirm}
+            disabled={drawerBlocked}
+            onClick={() => onSaveResult(false)}
+          >
+            {messages.iqcInboundLot.drawer.save}
+          </Button>
+          {props.drawer.onSavedAndConfirm === undefined ? null : (
+            <Button
+              variant="filled"
+              className="iqc-result-confirm"
+              loading={submit.isSaving && savingToConfirm}
+              disabled={drawerBlocked}
+              onClick={() => onSaveResult(true)}
+            >
+              {messages.iqcInboundLot.confirm.open}
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="parts-iqc-form">
+      {workerAlert}
+      {sideDialogs}
 
       <section className="parts-iqc-block" aria-label={t.target.heading}>
         {/* 기본 정보 — OQC 상세의 기본 정보와 같은 짜임: 테두리 상자 안에 칸을 나란히, 칸 사이 세로선(사용자 시안 2026-10-29) */}
@@ -1203,8 +1635,6 @@ const InspectionForm = (props: FormProps) => {
             <dd>{props.inspector?.workerName ?? '-'}</dd>
           </div>
         </dl>
-        {/* 결과 추가 창 — 자재 관리 LOT 매칭은 LOT 정보 위(사용자 지시 2026-11-16 · omf-all-around#274). */}
-        {props.drawer?.matchField(changeMatch)}
         <div className="parts-iqc-lot-box" role="group" aria-labelledby="parts-iqc-lot">
           <h4 id="parts-iqc-lot">{t.lot.heading}</h4>
           {/* 받은 값(LOT · 공급업체 · 수량 · 입고) 두 줄, 구분선 아래에 적는 값(검사일시) — 사용자 시안 2026-10-29 */}
@@ -1226,111 +1656,13 @@ const InspectionForm = (props: FormProps) => {
               <dd>{formatPlantDateTime(props.inbound?.receivedAt ?? null) ?? '-'}</dd>
             </div>
           </dl>
-          <div className="parts-iqc-lot-inspected">
-            {/* 시각은 입고 화면과 같은 시·분 고르기(공용 패턴) — 글자 입력 대신 DS 모양으로(사용자 지시 2026-10-29). */}
-            <div className="field-cell date-time-field">
-              <FieldLabel htmlFor={inspectedAtId} label={t.lot.inspectedAt} required />
-              <div className="date-time-field-controls">
-                <DatePicker
-                  id={inspectedAtId}
-                  value={inspectedDate === '' ? null : inspectedDate}
-                  onChange={(next) => changeInspectedAt(next, inspectedTime)}
-                />
-                {/* 서랍은 새 시각 칸(#360), 본문 양식은 종전 시각 칸 그대로(품질 화면은 팝업 · 서랍만 바꾼다). */}
-                {props.drawer != null ? (
-                  <TimeField
-                    labels={TIME_LABELS}
-                    hour={inspectedTime.slice(0, 2)}
-                    minute={inspectedTime.slice(3, 5)}
-                    disabled={false}
-                    invalid={false}
-                    onChange={(hour, minute) =>
-                      changeInspectedAt(inspectedDate, `${hour}:${minute}`)
-                    }
-                  />
-                ) : (
-                  <LegacyTimeField
-                    labels={{ ...TIME_LABELS, placeholder: t.lot.panelTimePlaceholder }}
-                    hour={inspectedTime.slice(0, 2)}
-                    minute={inspectedTime.slice(3, 5)}
-                    disabled={false}
-                    invalid={false}
-                    onChange={(hour, minute) =>
-                      changeInspectedAt(inspectedDate, `${hour}:${minute}`)
-                    }
-                  />
-                )}
-              </div>
-            </div>
-            {/* 검사 수량 — 이 회차에 실제로 검사한 수(사용자 지시 2026-10-30). 기본은 검사기준의 시료 수, 고칠 수 있다.
-                검사일시와 한 줄, 칸 이름은 위에(검사일시와 같은 모양 · 사용자 지시 2026-10-30). */}
-            <div className="field-cell parts-iqc-inspected-qty">
-              <FieldLabel htmlFor="parts-iqc-inspected-qty" label={t.lot.inspectedQty} required />
-              <TextField
-                id="parts-iqc-inspected-qty"
-                aria-required="true"
-                inputMode="numeric"
-                value={form.visualInspectedQty}
-                trailingIcon={<span>{t.visual.unit}</span>}
-                error={
-                  form.visualInspectedQty !== '' && (inspectedQty === null || inspectedQty <= 0)
-                    ? t.lot.invalidInspectedQty
-                    : undefined
-                }
-                onChange={(event) => change({ ...form, visualInspectedQty: event.target.value })}
-              />
-            </div>
-          </div>
+          {inspectedFields}
         </div>
       </section>
 
-      {!noPlan && (
-        <MeasurementTable
-          /* 기준 변경 안내 — 서랍은 「검사 항목」 옆 ⓘ(#360), 본문 양식은 종전 안내 줄 그대로. */
-          headNote={
-            specs.length === 0 ? null : props.drawer != null ? (
-              <InfoTip text={t.dialog.planVersionNote} />
-            ) : (
-              <PlanNote text={t.dialog.planVersionNote} />
-            )
-          }
-          items={dimensions}
-          uomCodeOf={uoms.codeOf}
-          values={form.values}
-          versionAcceptance={versionAcceptance}
-          judgments={form.checks}
-          disabled={submit.isSaving}
-          onChange={(itemId, index, text) => change(withValue(form, itemId, index, text))}
-          onJudge={(itemId, judgment) =>
-            change({ ...form, checks: { ...form.checks, [itemId]: judgment } })
-          }
-          blockedNote={
-            manualUnjudged.length > 0
-              ? messages.iqcInspection.measurements.blockedIncomplete
-              : defectsMissing
-                ? t.visual.defectsRequired
-                : null
-          }
-          checkItems={checkItems}
-          texts={form.texts}
-          onText={changeText}
-          {...(aqlPlan === null
-            ? {}
-            : {
-                defects: form.defects,
-                onDefects: (itemId: number, text: string) =>
-                  change({ ...form, defects: { ...form.defects, [itemId]: text } }),
-              })}
-        />
-      )}
+      {measurementBlock}
 
-      {/* 기준이 없을 때 안내 — 종합 판정 바로 위(omf-all-around#351 · 사용자 지시 2026-11-23). */}
-      {noPlan && (
-        <div className="parts-iqc-no-plan">
-          <PlanNote text={t.dialog.noPlan} />
-          {props.noPlanAction}
-        </div>
-      )}
+      {noPlanBlock}
 
       {/* 종합 판정 — 검사 항목 아래(#247 · 사용자 지시 2026-11-10). 왼쪽 자동 판정 결과 상자 · 세로선 · 오른쪽 종합 판정 고르기(사용자 시안 2026-10-29) */}
       <section className="parts-iqc-card" aria-labelledby="parts-iqc-verdict">
@@ -1373,61 +1705,12 @@ const InspectionForm = (props: FormProps) => {
             />
           </div>
         </div>
-        {needsReason && (
-          <div className="field-cell parts-iqc-stretch">
-            {/* 사유를 받는 까닭은 칸 아래 대신 라벨 옆 ⓘ 로(관리웹 정리 시안 A) — 필수 표시는 이 화면 라벨 그대로. */}
-            <span className="info-label">
-              <FieldLabel htmlFor="parts-iqc-reason" label={t.verdict.reason} required />
-              <InfoTip text={t.verdict.reasonHint} />
-            </span>
-            <TextArea
-              id="parts-iqc-reason"
-              aria-required="true"
-              fullWidth
-              value={reason}
-              maxLength={500}
-              rows={2}
-              error={submit.fieldErrors.judgmentChangeReason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </div>
-        )}
+        {reasonField}
       </section>
 
-      {/* OA — 4M 변경 정보(번호 없이 검사 진행 안, 비고 위 · #247 사용자 지시 2026-11-10). 품목 검사 수준이 없으면 그 오른쪽 제 상자에서 지정한다(사용자 지시 · #252). */}
-      {props.oa !== null && props.oa.hasLot && (
-        <div className="parts-iqc-card-pair">
-          <section className="parts-iqc-card" aria-labelledby="parts-iqc-four-m">
-            <h3 id="parts-iqc-four-m" className="parts-iqc-sub-title">
-              {messages.iqcInspection.result.fourMChange.sectionTitle}
-            </h3>
-            <FourMChange draft={fourM} onChange={setFourM} disabled={submit.isSaving} />
-          </section>
-          <ItemLevelStep
-            itemId={props.oa.itemId}
-            item={props.oa.levelItem}
-            pending={props.oa.pendingLevel}
-            onPick={props.oa.onPickLevel}
-          />
-        </div>
-      )}
+      {fourMBlock}
 
-      {/* 비고 — 4M 변경 정보(OA) 다음, 그 아래 기준서 도면 · 검사 안내(사용자 지시 · #252). */}
-      <div className="field-cell parts-iqc-stretch">
-        <h3 className="parts-iqc-sub-title">
-          <label htmlFor="parts-iqc-remarks">{t.visual.remarks}</label>
-        </h3>
-        <TextArea
-          id="parts-iqc-remarks"
-          fullWidth
-          placeholder={t.visual.remarksPlaceholder}
-          value={form.remarks}
-          rows={3}
-          maxLength={REMARKS_MAX}
-          showCount
-          onChange={(event) => change({ ...form, remarks: event.target.value })}
-        />
-      </div>
+      {remarksBlock}
 
       <DrawingImages drawings={props.drawings} />
 
@@ -1501,97 +1784,54 @@ const InspectionForm = (props: FormProps) => {
             </Dialog>
           );
         })()}
-      <SaveErrorBanner error={ruleErrors === null ? submit.error : ruleErrors.rest} />
+      {saveError}
 
-      {props.drawer != null ? (
-        <div className="parts-iqc-footer parts-iqc-drawer-footer">
-          {(ruleErrors?.codes ?? []).map((code) => (
-            <p key={code} className="field-error" role="alert">
-              {messages.iqcInboundLot.drawer.ruleErrors[code]}
-            </p>
-          ))}
-          {/* 아래 줄 — 왼쪽 되돌리기 · 다시 실행, 오른쪽 비우기 · 저장(사용자 시안 2026-11-16 · omf-all-around#274). 매칭한 LOT 은 비우지 않는다. */}
-          <Button
-            variant="text"
-            leadingIcon={<Icon name="undo" />}
-            disabled={history.past.length === 0 || submit.isSaving}
-            onClick={() => step('undo')}
-          >
-            {t.footer.undo}
-          </Button>
-          <IconButton
-            className="parts-iqc-redo"
-            aria-label={t.footer.redo}
-            icon="redo"
-            disabled={history.future.length === 0 || submit.isSaving}
-            onClick={() => step('redo')}
-          />
-          <span className="parts-iqc-footer-gap" />
-          <Button variant="text" disabled={submit.isSaving} onClick={clearForm}>
-            {t.footer.clear}
-          </Button>
-          {/* 창에 X 가 없어 닫는 단추는 여기 하나(#274). */}
-          <Button variant="outlined" disabled={submit.isSaving} onClick={props.drawer.onCancel}>
-            {messages.iqcInboundLot.drawer.cancel}
-          </Button>
-          <Button
-            variant="filled"
-            className="parts-iqc-submit"
-            loading={submit.isSaving}
-            disabled={drawerBlocked}
-            onClick={onSaveResult}
-          >
-            {messages.iqcInboundLot.drawer.save}
-          </Button>
-        </div>
-      ) : (
-        /* 아래 줄은 레퍼런스 화면 그대로다 — 왼쪽 되돌리기 · 다시 실행, 오른쪽 비우기 · 제출(사용자 확인 2026-10-29) */
-        <div className="parts-iqc-footer">
-          <Button
-            variant="text"
-            leadingIcon={<Icon name="undo" />}
-            disabled={history.past.length === 0 || submit.isSaving}
-            onClick={() => step('undo')}
-          >
-            {t.footer.undo}
-          </Button>
-          <IconButton
-            className="parts-iqc-redo"
-            aria-label={t.footer.redo}
-            icon="redo"
-            disabled={history.future.length === 0 || submit.isSaving}
-            onClick={() => step('redo')}
-          />
-          <span className="parts-iqc-footer-gap" />
-          {/*
-           * 부분 입고 — OA 화면과 같이 자리만 두고 누를 수 없다(규칙 미정 · 스펙 §8 #2 · #247 사용자 지시 2026-11-10).
-           * 「업데이트 예정」은 단추 설명(마우스를 올리면 보이는 글)으로 둔다.
-           */}
-          <Button variant="outlined" disabled title={tResult.partialReceiptPending}>
-            {tResult.partialReceipt}
-          </Button>
-          <Button
-            variant="outlined"
-            loading={submit.isSaving && savingDraft}
-            disabled={draftBlocked}
-            onClick={onSaveDraft}
-          >
-            {tResult.save}
-          </Button>
-          <Button variant="text" disabled={submit.isSaving} onClick={clearForm}>
-            {t.footer.clear}
-          </Button>
-          <Button
-            variant="filled"
-            className="parts-iqc-submit"
-            loading={submit.isSaving && !savingDraft}
-            disabled={blocked || submit.isSaving}
-            onClick={() => setAsk(true)}
-          >
-            {submit.isSaving && !savingDraft ? t.footer.submitting : t.footer.submit}
-          </Button>
-        </div>
-      )}
+      {/* 아래 줄은 레퍼런스 화면 그대로다 — 왼쪽 되돌리기 · 다시 실행, 오른쪽 비우기 · 제출(사용자 확인 2026-10-29) */}
+      <div className="parts-iqc-footer">
+        <Button
+          variant="text"
+          leadingIcon={<Icon name="undo" />}
+          disabled={history.past.length === 0 || submit.isSaving}
+          onClick={() => step('undo')}
+        >
+          {t.footer.undo}
+        </Button>
+        <IconButton
+          className="parts-iqc-redo"
+          aria-label={t.footer.redo}
+          icon="redo"
+          disabled={history.future.length === 0 || submit.isSaving}
+          onClick={() => step('redo')}
+        />
+        <span className="parts-iqc-footer-gap" />
+        {/*
+         * 부분 입고 — OA 화면과 같이 자리만 두고 누를 수 없다(규칙 미정 · 스펙 §8 #2 · #247 사용자 지시 2026-11-10).
+         * 「업데이트 예정」은 단추 설명(마우스를 올리면 보이는 글)으로 둔다.
+         */}
+        <Button variant="outlined" disabled title={tResult.partialReceiptPending}>
+          {tResult.partialReceipt}
+        </Button>
+        <Button
+          variant="outlined"
+          loading={submit.isSaving && savingDraft}
+          disabled={draftBlocked}
+          onClick={onSaveDraft}
+        >
+          {tResult.save}
+        </Button>
+        <Button variant="text" disabled={submit.isSaving} onClick={clearForm}>
+          {t.footer.clear}
+        </Button>
+        <Button
+          variant="filled"
+          className="parts-iqc-submit"
+          loading={submit.isSaving && !savingDraft}
+          disabled={blocked || submit.isSaving}
+          onClick={() => setAsk(true)}
+        >
+          {submit.isSaving && !savingDraft ? t.footer.submitting : t.footer.submit}
+        </Button>
+      </div>
     </div>
   );
 };

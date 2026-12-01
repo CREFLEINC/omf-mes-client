@@ -1,8 +1,9 @@
+import { Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import { InspectionQtyLine, type InspectionQtyStatus } from '../../patterns/inspection-qty-line';
-import { Select } from '../../patterns/select';
+import { VerdictButtons } from '../parts-iqc-inspection/verdict-buttons';
 import { isKnownCode, type CodeOption } from '../pqc-inspection/code-options';
 import type { DispositionState } from '../pqc-inspection/disposition';
 import {
@@ -87,7 +88,7 @@ export interface PqcWebStepsProps {
   isLocked: boolean;
   /** 판정 단계 아래 — 검사기준이 없을 때의 「검사 내용」 입력(#135). */
   judgmentBelow?: ReactNode;
-  /** 검사 정보 상자 맨 위(결과 창 — 받은 값 · 검사일시 · omf-all-around#356). 수량 줄은 그 아래에 선다. */
+  /** 검사 정보 상자 맨 위 — 결과 입력 창은 받은 값을 왼쪽 단 「검사 대상」에 두므로 넘기지 않는다(2026-11-30). */
   infoTop?: ReactNode;
   /** 검사일시 칸 — 수량 칸과 한 줄에 세운다(사용자 지시 2026-11-24 · omf-all-around#356). */
   inspectedAtField?: ReactNode;
@@ -125,7 +126,6 @@ export const PqcWebSteps = ({
   infoTop,
   inspectedAtField,
 }: PqcWebStepsProps) => {
-  const overallLabelId = useId();
   const withUnit = (value: string): string => (uomCode === null ? value : `${value} ${uomCode}`);
   const errors = validateQuantities(draft);
   const totals = toTotals(draft, inspectedQty);
@@ -263,43 +263,26 @@ export const PqcWebSteps = ({
           footer={null}
         />
       )}
-      {/* 종합 판정 — IQC 와 같은 상자: 왼쪽 자동 판정 결과 · 세로선 · 오른쪽 종합 판정 고르기. */}
-      <section className="parts-iqc-card" aria-label={t.judgmentBox}>
-        <h3 className="parts-iqc-sub-title">{t.judgmentBox}</h3>
-        <div className="parts-iqc-verdict-line">
-          <div
-            className={`parts-iqc-auto-box${expected === REJECTED ? ' is-ng' : expected === ACCEPTED ? ' is-ok' : ''}`}
-          >
-            <span className="parts-iqc-auto-label">{t.autoResult}</span>
-            {isLocked || expectedText === null ? (
-              /* 확정된 회차는 다시 판정하지 않는다 — 안내 대신 「-」(OQC 와 같다). */
-              <span className="parts-iqc-muted">{isLocked ? '-' : t.autoResultHint}</span>
-            ) : (
-              <span className="parts-iqc-auto-value">
-                <strong>{expectedText}</strong>
-                {` ${tVerdict.rejectedQty(Number(formatMicro(toMicro(draft.rejected) ?? 0n)))}`}
-              </span>
-            )}
-          </div>
-          <div
-            className="parts-iqc-inline-field parts-iqc-overall"
-            data-judgment={judgment || undefined}
-          >
-            <span className="field-label" id={overallLabelId}>
-              {t.judgmentBox}
-              <span className="required-mark" aria-hidden="true">
-                {' *'}
-              </span>
+      {/*
+       * 종합 판정 — IQC 결과 입력 창과 같은 줄: 제목 · 판정 단추 · 자동 판정 결과 칩(사용자 지시 2026-11-30). 단추는 공통코드에서
+       * 읽은 목록 그대로 그린다 — 값이 늘면 칸이 늘 뿐 화면에 값을 못박지 않는다.
+       */}
+      <section className="iqc-result-sec parts-iqc-card" aria-label={t.judgmentBox}>
+        <div className="iqc-result-verdict" data-judgment={judgment || undefined}>
+          <h3 className="parts-iqc-sub-title">
+            {t.judgmentBox}
+            <span className="required-mark" aria-hidden="true">
+              {' *'}
             </span>
-            <Select
-              aria-labelledby={overallLabelId}
-              aria-required="true"
+          </h3>
+          {judgmentOptions.length === 0 ? (
+            <span className="parts-iqc-muted">{tResult.judgmentUnavailable}</span>
+          ) : (
+            <VerdictButtons
+              label={t.judgmentBox}
               options={judgmentOptions}
-              value={judgment}
-              placeholder={
-                judgmentOptions.length === 0 ? tResult.judgmentUnavailable : t.judgment.placeholder
-              }
-              disabled={isLocked || judgmentOptions.length === 0}
+              value={judgment === '' ? null : judgment}
+              disabled={isLocked}
               onChange={(code) => {
                 autoFilled.current = null;
                 onJudgmentChange(code);
@@ -307,7 +290,19 @@ export const PqcWebSteps = ({
                 if (code !== REJECTED) onDispositionChange(null);
               }}
             />
-          </div>
+          )}
+          {/* 자동 판정 결과 — 판정이 나왔을 때만 보인다(IQC 결과 입력 창과 같다 · 사용자 지시 2026-11-30). */}
+          {isLocked || expected === null || expectedText === null ? null : (
+            <span className="iqc-result-auto">
+              <span className="parts-iqc-auto-label">{t.autoResult}</span>
+              <Chip size="sm" status={expected === REJECTED ? 'error' : 'success'}>
+                {expectedText}
+              </Chip>
+              <span className="parts-iqc-muted">
+                {tVerdict.rejectedQty(Number(formatMicro(toMicro(draft.rejected) ?? 0n)))}
+              </span>
+            </span>
+          )}
         </div>
         {judgmentOptions.length > 0 && !isKnownCode(judgmentOptions, judgment) && (
           <p className="field-note">{tResult.judgmentUnknown(judgment)}</p>

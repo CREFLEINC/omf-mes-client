@@ -311,11 +311,17 @@ const CorrectionAttempt = ({
 export interface WorkOrderResultCorrectionWorkspaceProps {
   workOrderId: number | null;
   workOrderNo: string;
+  /**
+   * 최종 마감된 W/O 인가(피처 017 FR-012). 그러면 「정정」 단추를 두지 않고 목록 위에 까닭 한 줄을 둔다 — 서버도
+   * 정정·정정 상신을 400 `STATE_LOCKED` 로 거절한다.
+   */
+  finalized?: boolean;
 }
 
 export const WorkOrderResultCorrectionWorkspace = ({
   workOrderId,
   workOrderNo,
+  finalized = false,
 }: WorkOrderResultCorrectionWorkspaceProps) => {
   const results = useWorkOrderCloseProductionResults(workOrderId);
   const workers = useWorkOrderCloseWorkers();
@@ -433,6 +439,11 @@ export const WorkOrderResultCorrectionWorkspace = ({
           {!workers.isPending && hasUnknownWorker && (
             <AlertBanner variant="warning">{t.workersUnavailable}</AlertBanner>
           )}
+          {finalized && (
+            <AlertBanner variant="info" icon="lock">
+              {t.finalizedLocked}
+            </AlertBanner>
+          )}
           <div
             className="wide-table work-order-close-table production-result-correction-table"
             {...rowPickHandlers}
@@ -451,20 +462,22 @@ export const WorkOrderResultCorrectionWorkspace = ({
               }
             />
           </div>
-          <div className="work-order-close-actions">
-            <Button
-              disabled={selected === null}
-              onClick={() => {
-                if (selected === null) return;
-                setEditing(true);
-              }}
-            >
-              {t.actions.correct}
-            </Button>
-          </div>
+          {!finalized && (
+            <div className="work-order-close-actions">
+              <Button
+                disabled={selected === null}
+                onClick={() => {
+                  if (selected === null) return;
+                  setEditing(true);
+                }}
+              >
+                {t.actions.correct}
+              </Button>
+            </div>
+          )}
         </>
       )}
-      {editing && selected !== null && workOrderId !== null && (
+      {editing && !finalized && selected !== null && workOrderId !== null && (
         <CorrectionAttempt
           key={selected.productionResultId}
           workOrderId={workOrderId}

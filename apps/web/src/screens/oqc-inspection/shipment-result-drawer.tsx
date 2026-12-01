@@ -1,6 +1,7 @@
 import {
   AlertBanner,
   Button,
+  Chip,
   DatePicker,
   Dialog,
   Icon,
@@ -13,14 +14,14 @@ import type {
   InspectionResultSummaryForward,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useReducer, useRef, useState } from 'react';
+import { useEffect, useId, useReducer, useState } from 'react';
 
+import { FitLine } from '../../patterns/fit-line';
 import { InfoTip } from '../../patterns/info-tip';
 import { InspectionGuideNotice } from '../../patterns/inspection-guide';
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatQty } from '../../patterns/package-qty';
 import { plantNowLocal, PLANT_UTC_OFFSET, toPlantDateTimeParts } from '../../patterns/plant-time';
-import { Select } from '../../patterns/select';
 import { useSession } from '../../patterns/session';
 import { TimeField } from '../../patterns/time-field';
 import { FieldLabel } from '../iqc-inspection/field-label';
@@ -54,6 +55,7 @@ import { isManualDimension, MeasurementTable } from '../parts-iqc-inspection/mea
 import { DrawingImages, PlanDialog } from '../parts-iqc-inspection/plan-dialog';
 import { useDrawings, useInspectionPlan, usePlanVersion } from '../parts-iqc-inspection/queries';
 import { ReinspectionReasonField } from '../parts-iqc-inspection/reinspection-reason-field';
+import { VerdictButtons } from '../parts-iqc-inspection/verdict-buttons';
 import { SerialJudgments } from './serial-judgments';
 import { toSerialInputs, type SerialRow } from './serials';
 import { ruleCodeOf, type PickedLotView } from './shipment-oqc';
@@ -69,9 +71,6 @@ const s = messages.oqcInspection.shipment;
 const d = s.drawer;
 /** IQC 결과 서랍과 같은 칸 이름 · 판정 문구를 쓴다(omf-all-around#356 — 모양 · 동작을 IQC 와 같게). */
 const t = messages.partsIqcInspection;
-
-/** 닫힘 움직임 길이 — CSS `.iqc-inbound-drawer.is-closing` 과 같은 값(IQC 결과 서랍과 같다). */
-const CLOSE_MS = 240;
 
 /** 판정 셋 — 합격 · 불합격 · 보류(계약 `overallJudgmentCode`). POP 도 쓴다. */
 export const SHIPMENT_JUDGMENTS = ['ACCEPTED', 'REJECTED', 'HELD'] as const;
@@ -101,10 +100,11 @@ export interface ShipmentResultDrawerProps {
 }
 
 /**
- * W-04-03 결과 추가 · 수정 드로어 — IQC 결과 서랍(`parts-iqc-inspection/result-drawer.tsx` + `InspectionForm` 드로어 모드)과 같은
- * 모양 · 동작(omf-all-around#356 · 사용자 승인 설계): 제목 줄 · X 없이 오른쪽에서 열리고, 닫을 때 밀려 나가며, 입력 중이면 한 번 묻는다.
- * 순서 — 요약 줄 → 피킹 LOT 매칭(재검 사유) → 검사일시 · 검사 수량 → 검사 항목 → 종합 판정 → 시리얼별 검사 결과 → 도면 · 안내 →
- * [되돌리기][다시하기] … [비우기][취소][제출].
+ * W-04-03 결과 추가 · 수정 창 — IQC 결과 입력 창(`parts-iqc-inspection/result-drawer.tsx` + `InspectionForm` 드로어 모드)과 같은
+ * 모양 · 동작(omf-all-around#356 · 사용자 지시 2026-11-30 「같은 모양으로 맞춰」): 제목 줄 · X 없는 가운데 넓은 창(1200)을 두 단으로
+ * 나누고, 입력 중이면 닫을 때 한 번 묻는다. 왼쪽 단 — 검사 대상 → 피킹 LOT 매칭(재검 사유) → 기준서 도면 · 안내. 오른쪽 단 —
+ * 검사일시 · 검사 수량 → 검사 항목 → 종합 판정(단추 셋) → 시리얼별 검사 결과. 아래 줄 [되돌리기][다시하기] … [비우기][취소][제출].
+ * 이름(`ShipmentResultDrawer`)은 오른쪽 드로어였을 때 것 그대로다.
  *
  * 저장 값은 그대로다 — 매칭 · 판정 · 재검 사유 · 검사일시 · 측정치 · 시리얼. ⛔ 판정 변경 사유 · 비고는 싣지 않는다(이 흐름 서버가
  * 판정 변경 사유를 받지 않는다). 검사 수량은 서버가 매칭한 피킹 LOT 수량의 합으로 채우므로 읽기 전용으로 보인다.
@@ -123,29 +123,11 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
 
   const [dirty, setDirty] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [closing, setClosing] = useState(false);
-  const closeTimer = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
-    },
-    [],
-  );
-  /* 들어올 때와 반대로 오른쪽으로 밀려 나가며 닫는다 — 움직임을 줄인 환경은 곧바로 닫는다(IQC 와 같다). */
-  const closeAnimated = () => {
-    if (closing) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    if (reduced) {
-      onClose();
-      return;
-    }
-    setClosing(true);
-    closeTimer.current = window.setTimeout(onClose, CLOSE_MS);
-  };
+  /* 가운데 창이라 닫힘 움직임(오른쪽으로 밀려 나가기)은 두지 않는다(IQC 결과 입력 창과 같다 · 2026-11-30). */
   const requestClose = () => {
     if (save.isSaving) return;
     if (dirty) setAsking(true);
-    else closeAnimated();
+    else onClose();
   };
 
   const title = editing === null ? d.addTitle(seqNo) : d.editTitle(seqNo);
@@ -158,15 +140,10 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
     <>
       <Dialog
         open
-        placement="right"
         size="lg"
-        className={
-          closing
-            ? 'iqc-inbound-drawer oqc-shipment-drawer is-closing'
-            : 'iqc-inbound-drawer oqc-shipment-drawer'
-        }
+        className="iqc-result-dialog oqc-shipment-drawer"
         closeOnBackdropClick={false}
-        /* 제목 줄 · X 없이(IQC 결과 서랍과 같다) — 닫기는 아래 [취소] · Esc. 이름은 화면 읽기용으로만. */
+        /* 제목 줄 · X 없이(IQC 결과 입력 창과 같다) — 닫기는 아래 [취소] · Esc. 이름은 화면 읽기용으로만. */
         showCloseButton={false}
         aria-label={title}
         onClose={requestClose}
@@ -181,7 +158,6 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
             version={version.data ?? null}
             specs={[...(specs.data ?? [])].sort((a, b) => a.sequenceNo - b.sequenceNo)}
             planLabel={plan.data?.inspectionPlanCode ?? '-'}
-            planName={plan.data?.inspectionPlanName ?? '-'}
             drawings={drawings.data ?? []}
             measured={resultId === null ? [] : (measured.data ?? [])}
             save={save}
@@ -206,7 +182,7 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
               <Button
                 onClick={() => {
                   setAsking(false);
-                  closeAnimated();
+                  onClose();
                 }}
               >
                 {d.discardLeave}
@@ -225,7 +201,6 @@ interface FormProps extends ShipmentResultDrawerProps {
   version: PlanVersion | null;
   specs: ItemSpec[];
   planLabel: string;
-  planName: string;
   drawings: { attachmentId: number; blob: Blob }[];
   measured: readonly Measured[];
   save: ReturnType<typeof useSaveShipmentResult>;
@@ -247,7 +222,6 @@ const ShipmentResultForm = ({
   version,
   specs,
   planLabel,
-  planName,
   drawings,
   measured,
   save,
@@ -275,7 +249,7 @@ const ShipmentResultForm = ({
   const [planOpen, setPlanOpen] = useState(false);
   const inspectedAtId = useId();
   const inspectedQtyId = useId();
-  const overallId = useId();
+  const targetId = useId();
   const verdictId = useId();
 
   /* 검사 수량 — 서버가 매칭한 피킹 LOT 수량의 합으로 채운다(이 흐름은 수량을 받지 않는다). */
@@ -418,8 +392,24 @@ const ShipmentResultForm = ({
       ? null
       : save.error;
 
+  /* 「전체 OK」 — OK · NG 를 고르는 항목 가운데 아직 안 고른 것만 OK 로(IQC 결과 입력 창과 같다 · 2026-11-30). */
+  const pickable = [...dimensions.filter(isManualDimension), ...checkItems];
+  const unjudged = pickable.filter(
+    (item) => (form.checks[item.inspectionItemSpecId] ?? null) === null,
+  );
+  const judgeAllOk = (): void =>
+    change({
+      ...form,
+      checks: {
+        ...form.checks,
+        ...Object.fromEntries(
+          unjudged.map((item) => [item.inspectionItemSpecId, 'ACCEPTED' as const]),
+        ),
+      },
+    });
+
   return (
-    <div className="parts-iqc-form">
+    <div className="parts-iqc-form iqc-result-form">
       {planOpen && version !== null && (
         <PlanDialog
           planCode={planLabel}
@@ -433,89 +423,91 @@ const ShipmentResultForm = ({
         />
       )}
 
-      <section className="parts-iqc-block" aria-label={t.target.heading}>
-        <dl className="parts-iqc-facts">
-          {/* 품목은 품목코드 · 품목명 두 칸(품목 표기 분리 · #358). */}
-          <div className="parts-iqc-fact">
-            <dt className="field-label">{s.facts.itemCode}</dt>
-            <dd className="parts-iqc-fact-key">{itemParts?.code ?? '-'}</dd>
-          </div>
-          <div className="parts-iqc-fact">
-            <dt className="field-label">{s.facts.itemName}</dt>
-            <dd>{itemParts?.name ?? '-'}</dd>
-          </div>
-          <div className="parts-iqc-fact">
-            <dt className="field-label">{t.target.plan}</dt>
-            <dd className="parts-iqc-plan-cell">
-              {planLabel}
-              {!noPlan && (
-                <Button variant="outlined" size="sm" onClick={() => setPlanOpen(true)}>
-                  {t.plan.open}
-                </Button>
+      <div className="iqc-result-panes">
+        {/* 왼쪽 단 — 읽는 곳: 검사 대상 · 피킹 LOT 매칭 · 기준서 도면 · 검사 안내. */}
+        <div className="iqc-result-ref">
+          <section className="iqc-result-sec" aria-labelledby={targetId}>
+            <div className="iqc-result-sec-head">
+              <h3 id={targetId} className="parts-iqc-sub-title">
+                {t.target.heading}
+              </h3>
+              <Chip size="sm" status="info">
+                {s.results.seq(seqNo)}
+              </Chip>
+            </div>
+            <dl className="iqc-result-kv">
+              {/* 품목은 품목코드 · 품목명 두 칸(품목 표기 분리 · #358). */}
+              <dt>{s.facts.itemCode}</dt>
+              <dd className="iqc-result-key">{itemParts?.code ?? '-'}</dd>
+              <dt>{s.facts.itemName}</dt>
+              <dd className="iqc-result-key">
+                <FitLine text={itemParts?.name ?? '-'} />
+              </dd>
+              <dt>{t.target.plan}</dt>
+              <dd className="parts-iqc-plan-cell">
+                {planLabel}
+                {!noPlan && (
+                  <Button variant="outlined" size="sm" onClick={() => setPlanOpen(true)}>
+                    {t.plan.open}
+                  </Button>
+                )}
+              </dd>
+              {dimensions.length > 0 && (
+                <>
+                  <dt>{t.target.condition}</dt>
+                  <dd>
+                    {version?.aqlValue == null
+                      ? t.target.conditionNone
+                      : t.target.conditionAql(version.aqlValue)}
+                  </dd>
+                  <dt>{t.target.sample}</dt>
+                  <dd>{t.target.sampleValue(maxN, versionAcceptance ?? 0)}</dd>
+                </>
               )}
-            </dd>
-          </div>
-          <div className="parts-iqc-fact">
-            <dt className="field-label">{t.target.planName}</dt>
-            <dd>{planName}</dd>
-          </div>
-          {dimensions.length > 0 && (
-            <>
-              <div className="parts-iqc-fact">
-                <dt className="field-label">{t.target.condition}</dt>
-                <dd>
-                  {version?.aqlValue == null
-                    ? t.target.conditionNone
-                    : t.target.conditionAql(version.aqlValue)}
-                </dd>
-              </div>
-              <div className="parts-iqc-fact">
-                <dt className="field-label">{t.target.sample}</dt>
-                <dd>{t.target.sampleValue(maxN, versionAcceptance ?? 0)}</dd>
-              </div>
-            </>
-          )}
-          <div className="parts-iqc-fact">
-            <dt className="field-label">{t.target.inspector}</dt>
-            <dd>{inspector?.workerName ?? '-'}</dd>
-          </div>
-        </dl>
+              <dt>{t.target.inspector}</dt>
+              <dd>{inspector?.workerName ?? '-'}</dd>
+            </dl>
+          </section>
 
-        {/* 피킹 LOT 매칭 — IQC 의 자재 관리 LOT 매칭 자리(요약 줄 아래). 판정이 LOT 판정을 바꾸면 재검 사유가 선다. */}
-        <LotMatchField
-          lots={lots}
-          otherResults={results.filter((result) => result.inspectionResultId !== resultId)}
-          uomCode={uomCode}
-          value={matched}
-          error={matchError}
-          disabled={save.isSaving}
-          onChange={setMatched}
-          text={d}
-          renderExtra={(lot) => {
-            const view = views.find((each) => each.lot.lotId === lot.lotId);
-            return view === undefined ? null : <LotJudgmentChip code={view.judgmentCode} />;
-          }}
-        />
-        {needsReason && overall !== null ? (
-          <ReinspectionReasonField
-            overridden={overridden}
-            lotNoOf={lotNoOf}
-            judgmentCode={overall}
-            value={reason}
-            error={reasonError}
+          {/* 피킹 LOT 매칭 — IQC 의 자재 관리 LOT 매칭 자리. 판정이 LOT 판정을 바꾸면 재검 사유 칸이 나타난다. */}
+          <LotMatchField
+            lots={lots}
+            uomCode={uomCode}
+            value={matched}
+            error={matchError}
             disabled={save.isSaving}
-            onChange={setReason}
+            onChange={setMatched}
             text={d}
-            lotLabel={(lotNo) => lotNo}
+            renderExtra={(lot) => {
+              const view = views.find((each) => each.lot.lotId === lot.lotId);
+              return view === undefined ? null : <LotJudgmentChip code={view.judgmentCode} />;
+            }}
           />
-        ) : reasonError !== null ? (
-          /* 화면 셈은 덮지 않는다는데 서버가 사유를 요구했다 — 문구만 세운다(서버가 정본). */
-          <p className="field-error" role="alert">
-            {reasonError}
-          </p>
-        ) : null}
+          {needsReason && overall !== null ? (
+            <ReinspectionReasonField
+              overridden={overridden}
+              lotNoOf={lotNoOf}
+              judgmentCode={overall}
+              value={reason}
+              error={reasonError}
+              disabled={save.isSaving}
+              onChange={setReason}
+              text={d}
+              lotLabel={(lotNo) => lotNo}
+            />
+          ) : reasonError !== null ? (
+            /* 화면 셈은 덮지 않는다는데 서버가 사유를 요구했다 — 문구만 보인다(서버가 정본). */
+            <p className="field-error" role="alert">
+              {reasonError}
+            </p>
+          ) : null}
 
-        <div className="parts-iqc-lot-box oqc-shipment-inspected-box">
+          <DrawingImages drawings={drawings} />
+          <InspectionGuideNotice inspectionRequestId={inspectionRequestId} />
+        </div>
+
+        {/* 오른쪽 단 — 적는 곳: 검사일시 · 검사 수량 · 검사 항목 · 종합 판정 · 시리얼별 검사 결과. */}
+        <div className="iqc-result-input">
           <div className="parts-iqc-lot-inspected">
             <div className="field-cell date-time-field">
               <label className="field-label" htmlFor={inspectedAtId}>
@@ -553,101 +545,89 @@ const ShipmentResultForm = ({
               />
             </div>
           </div>
-        </div>
-      </section>
 
-      {!noPlan && (
-        <MeasurementTable
-          headNote={specs.length > 0 ? <InfoTip text={d.planVersionNote} /> : null}
-          items={dimensions}
-          uomCodeOf={uoms.codeOf}
-          values={form.values}
-          versionAcceptance={versionAcceptance}
-          judgments={form.checks}
-          disabled={save.isSaving}
-          onChange={(id, index, text) => change(withValue(form, id, index, text))}
-          onJudge={(id, judgment) =>
-            change({ ...form, checks: { ...form.checks, [id]: judgment } })
-          }
-          blockedNote={
-            manualUnjudged.length > 0 ? messages.iqcInspection.measurements.blockedIncomplete : null
-          }
-          checkItems={checkItems}
-          texts={form.texts}
-          onText={(item, text) =>
-            change({ ...form, texts: { ...form.texts, [item.inspectionItemSpecId]: text } })
-          }
-        />
-      )}
-
-      {noPlan && (
-        <div className="parts-iqc-no-plan">
-          <PlanNote text={d.noPlan} />
-        </div>
-      )}
-
-      {/* 종합 판정 — 왼쪽 자동 판정 결과 상자 · 오른쪽 종합 판정 고르기(IQC 와 같다). */}
-      <section className="parts-iqc-card" aria-labelledby={verdictId}>
-        <h3 id={verdictId} className="parts-iqc-sub-title">
-          {t.verdict.overall}
-        </h3>
-        <div className="parts-iqc-verdict-line">
-          <div
-            className={`parts-iqc-auto-box${suggested === 'REJECTED' ? ' is-ng' : suggested === 'ACCEPTED' ? ' is-ok' : ''}`}
-          >
-            <span className="parts-iqc-auto-label">{t.verdict.suggested}</span>
-            {suggested === null ? (
-              <span className="parts-iqc-muted">
-                {noPlan ? t.verdict.noPlan : t.verdict.pending}
-              </span>
-            ) : (
-              <span className="parts-iqc-auto-value">
-                <strong>{t.judgment[suggested] ?? suggested}</strong>
-                {` ${t.verdict.rejectedQty(rejectedQty)}`}
-              </span>
-            )}
-          </div>
-          <div className="parts-iqc-inline-field parts-iqc-overall">
-            <span className="field-label" id={overallId}>
-              {t.verdict.overall}
-              <span className="required-mark" aria-hidden="true">
-                {' *'}
-              </span>
-            </span>
-            {/* 필수 항목이 다 차 자동 판정이 나와야 고를 수 있다 — 기준이 없으면 바로 고른다(IQC 와 같다 · omf-all-around#356). */}
-            <Select
-              aria-labelledby={overallId}
-              value={overall}
-              disabled={save.isSaving || (suggested === null && !noPlan)}
-              options={SHIPMENT_JUDGMENTS.map((value) => ({
-                value,
-                label: t.judgment[value] ?? value,
-              }))}
-              onChange={(value) => setChosen(value)}
+          {!noPlan && (
+            <MeasurementTable
+              headNote={specs.length > 0 ? <InfoTip text={d.planVersionNote} /> : null}
+              items={dimensions}
+              uomCodeOf={uoms.codeOf}
+              values={form.values}
+              versionAcceptance={versionAcceptance}
+              judgments={form.checks}
+              disabled={save.isSaving}
+              onChange={(id, index, text) => change(withValue(form, id, index, text))}
+              onJudge={(id, judgment) =>
+                change({ ...form, checks: { ...form.checks, [id]: judgment } })
+              }
+              blockedNote={
+                manualUnjudged.length > 0
+                  ? messages.iqcInspection.measurements.blockedIncomplete
+                  : null
+              }
+              checkItems={checkItems}
+              {...(pickable.length === 0
+                ? {}
+                : { onJudgeAll: unjudged.length === 0 ? null : judgeAllOk })}
+              texts={form.texts}
+              onText={(item, text) =>
+                change({ ...form, texts: { ...form.texts, [item.inspectionItemSpecId]: text } })
+              }
             />
-          </div>
+          )}
+
+          {noPlan && (
+            <div className="parts-iqc-no-plan">
+              <PlanNote text={d.noPlan} />
+            </div>
+          )}
+
+          {/* 종합 판정 — 단추 셋으로 한 번에 고르고, 자동 판정 결과는 옆에 칩으로(IQC 결과 입력 창과 같다). */}
+          <section className="iqc-result-sec" aria-labelledby={verdictId}>
+            <div className="iqc-result-verdict">
+              <h3 id={verdictId} className="parts-iqc-sub-title">
+                {t.verdict.overall}
+                <span className="required-mark" aria-hidden="true">
+                  {' *'}
+                </span>
+              </h3>
+              {/* 필수 항목이 다 차 자동 판정이 나와야 고를 수 있다 — 기준이 없으면 바로 고른다(IQC 와 같다 · omf-all-around#356). */}
+              <VerdictButtons
+                label={t.verdict.overall}
+                value={overall}
+                disabled={save.isSaving || (suggested === null && !noPlan)}
+                onChange={setChosen}
+              />
+              {/* 자동 판정 결과 — 판정이 나왔을 때만 보인다(IQC 결과 입력 창과 같다 · 사용자 지시 2026-11-30). */}
+              {suggested === null ? null : (
+                <span className="iqc-result-auto">
+                  <span className="parts-iqc-auto-label">{t.verdict.suggested}</span>
+                  <Chip size="sm" status={suggested === 'REJECTED' ? 'error' : 'success'}>
+                    {t.judgment[suggested] ?? suggested}
+                  </Chip>
+                  <span className="parts-iqc-muted">{t.verdict.rejectedQty(rejectedQty)}</span>
+                </span>
+              )}
+            </div>
+          </section>
+
+          {/* 시리얼별 OK/NG — 출하 검사에만 있다. 고침(PUT)은 시리얼을 받지 않아 더할 때만. */}
+          {editing === null ? (
+            <SerialJudgments
+              inspectionRequestId={inspectionRequestId}
+              itemId={itemId}
+              rows={serialRows}
+              onChange={setSerialRows}
+              disabled={save.isSaving}
+            />
+          ) : null}
+
+          {bannerError === null ? null : ruleCode === 'CONFIRMED_BY_SHIPMENT_COMPLETION' ? (
+            <AlertBanner variant="error">{d.confirmedByShipment}</AlertBanner>
+          ) : (
+            <SaveErrorBanner error={bannerError} />
+          )}
         </div>
-      </section>
-
-      {/* 시리얼별 OK/NG — 출하 검사에만 있다. 고침(PUT)은 시리얼을 받지 않아 더할 때만. */}
-      {editing === null ? (
-        <SerialJudgments
-          inspectionRequestId={inspectionRequestId}
-          itemId={itemId}
-          rows={serialRows}
-          onChange={setSerialRows}
-          disabled={save.isSaving}
-        />
-      ) : null}
-
-      <DrawingImages drawings={drawings} />
-      <InspectionGuideNotice inspectionRequestId={inspectionRequestId} />
-
-      {bannerError === null ? null : ruleCode === 'CONFIRMED_BY_SHIPMENT_COMPLETION' ? (
-        <AlertBanner variant="error">{d.confirmedByShipment}</AlertBanner>
-      ) : (
-        <SaveErrorBanner error={bannerError} />
-      )}
+      </div>
 
       <div className="parts-iqc-footer parts-iqc-drawer-footer">
         <Button

@@ -1,15 +1,9 @@
-import { AlertBanner, Button, Dialog, Switch, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 
-import {
-  DISPOSED_STATUS_CODE,
-  type CodeOption,
-  codeNote,
-  cycleTypeLabel,
-  statusLabel,
-} from './code-options';
+import { DISPOSED_STATUS_CODE, type CodeOption, codeNote, statusLabel } from './code-options';
 import { InfoTip } from '../../patterns/info-tip';
 import { CodeLockTextField } from '../../patterns/master';
 import { FieldLabel } from './field-label';
@@ -35,13 +29,6 @@ export interface EquipmentFormDialogProps {
   hierarchy: EquipmentHierarchy | null;
   /** 읽기 전용 값들. 이 화면이 정하지 않는다 */
   statusCode: string | null;
-  /** 검교정 주기 — 계측기 마스터가 정한다. 둘 중 하나라도 없으면 주기가 없는 것이다 */
-  calibrationCycleTypeCode: string | null;
-  calibrationCycleInterval: number | null;
-  /** 주기 단위 이름 풀이표. 비어 있으면 코드가 그대로 보인다 */
-  cycleOptions: CodeOption[];
-  lastCalibrationDate: string | null;
-  calibrationDueDate: string | null;
   /** 사용 중인 설비인가. 이미 중지된 것에는 중지할 대상이 없다 */
   isActive: boolean;
   /** 자산 상태 선택지. **비어 있으면 폐기를 열 수 없다** — 이미 폐기됐는지 판정할 수 없다 */
@@ -121,11 +108,6 @@ export const EquipmentFormDialog = ({
   processOptions,
   hierarchy,
   statusCode,
-  calibrationCycleTypeCode,
-  calibrationCycleInterval,
-  cycleOptions,
-  lastCalibrationDate,
-  calibrationDueDate,
   isActive,
   statusOptions,
   isSaving,
@@ -135,15 +117,8 @@ export const EquipmentFormDialog = ({
   onDispose,
 }: EquipmentFormDialogProps) => {
   const hierarchyLabelId = useId();
-  const calibrationNoteId = useId();
   const lockedNoteId = useId();
   const isDisposed = statusCode === DISPOSED_STATUS_CODE;
-
-  /** 주기는 «둘 다» 있어야 성립한다 — 계약이 그렇게 짝을 묶었다. */
-  const hasCalibrationCycle =
-    calibrationCycleTypeCode !== null &&
-    calibrationCycleTypeCode !== '' &&
-    calibrationCycleInterval !== null;
 
   return (
     <Dialog
@@ -198,8 +173,13 @@ export const EquipmentFormDialog = ({
         <CodeLockTextField
           lockReason={codeLockReason}
           label={t.fields.equipmentCode}
-          placeholder={t.equipmentForm.codePlaceholder}
-          required
+          /* 등록에서는 비워 두면 서버가 매긴다(서버 #1178) — 필수 표시를 두지 않는다. */
+          placeholder={
+            mode === 'create'
+              ? messages.common.codeAutoPlaceholder
+              : t.equipmentForm.codePlaceholder
+          }
+          required={mode === 'edit'}
           value={values.equipmentCode}
           onChange={(event) => onChange({ equipmentCode: event.target.value })}
           error={fieldErrors.equipmentCode}
@@ -226,7 +206,7 @@ export const EquipmentFormDialog = ({
         />
 
         <SelectField
-          label={t.fields.parentGroup}
+          label={t.equipmentForm.lineLabel}
           options={groupOptions}
           value={values.productionLineId}
           onChange={(value) => onChange({ productionLineId: value })}
@@ -242,52 +222,10 @@ export const EquipmentFormDialog = ({
         />
 
         {/*
-         * ⭐ **켜는 것만 주기에 매단다.** 계약이 「참이면 주기 두 칸이 함께 필요하다」로 짝을
-         * 묶었는데 주기는 이 화면이 정하지 않는다(계측기 마스터 소유 · 설계 omf-mes#188) —
-         * 주기 없이 켜면 저장에서 거절당한다.
-         *
-         * ⛔ **끄는 것은 언제나 열어 둔다.** 이미 켜져 있는데 주기가 없는 자료가 서버에서 올 수
-         * 있고, 그때 토글까지 잠그면 **사용자가 그 어긋난 상태를 풀 수단이 없다.**
+         * 검교정 칸(대상 여부 · 주기 · 최근 검교정일 · 다음 예정일)은 감췄다 — 주기를 정하는
+         * 계측기 메뉴가 감춰져 있어 켤 수도 볼 것도 없다(사용자 결정 2026-11-30).
+         * 값은 저장 때 받은 그대로 되돌려 보낸다(`mappers.ts`).
          */}
-        <div className="field-cell">
-          {/* 켤 수 없는 사유는 토글 아래 문장 대신 이름 옆 ⓘ 로(사용자 지시 · #360). */}
-          <FieldLabel
-            htmlFor={calibrationNoteId}
-            label={t.fields.calibrationRequired}
-            info={
-              !values.calibrationRequired && !hasCalibrationCycle
-                ? t.actionReasons.calibrationNeedsCycle
-                : undefined
-            }
-          />
-          <Switch
-            id={calibrationNoteId}
-            checked={values.calibrationRequired}
-            disabled={!values.calibrationRequired && !hasCalibrationCycle}
-            onChange={(event) => onChange({ calibrationRequired: event.target.checked })}
-          />
-        </div>
-
-        {mode === 'edit' && (
-          /*
-           * ⭐ **계측기 마스터가 정한다 — 여기서는 본다.** `lastCalibrationDate` 와 같은 자리다
-           * (공유계약 B-13 · 설계 omf-mes#188). 잠긴 입력칸이 아니라 값 표기로 내는 이유는,
-           * 잠긴 입력칸이 「언젠가 여기서 고칠 수 있다」를 뜻하기 때문이다.
-           */
-          <ReadOnlyField
-            label={t.fields.calibrationCycle}
-            value={
-              hasCalibrationCycle
-                ? t.values.calibrationCycle(
-                    calibrationCycleInterval as number,
-                    cycleTypeLabel(calibrationCycleTypeCode as string, cycleOptions),
-                  )
-                : null
-            }
-            info={t.actionReasons.calibrationCycleOwnedElsewhere}
-          />
-        )}
-
         {mode === 'edit' && (
           <>
             <ReadOnlyField
@@ -295,12 +233,6 @@ export const EquipmentFormDialog = ({
               value={statusCode === null ? null : statusLabel(statusCode, statusOptions)}
               info={t.actionReasons.statusNotEditableHere}
             />
-            <ReadOnlyField
-              label={t.fields.lastCalibrationDate}
-              value={lastCalibrationDate}
-              info={t.actionReasons.calibrationDatesReadOnly}
-            />
-            <ReadOnlyField label={t.fields.calibrationDueDate} value={calibrationDueDate} />
 
             {/*
              * ⭐ **수명주기 액션을 한자리에 모은다.** 사용 중지와 폐기는 같은 축의 두 단계인데

@@ -2,7 +2,7 @@ import { messages } from '@omf-mes/i18n';
 
 import type { components } from '@omf-mes/api-client';
 
-import { locationOptionLabel, type LocationLabelSource } from '../../patterns/location-label';
+import { locationMarkerLabel, type LocationLabelSource } from '../../patterns/location-label';
 import {
   lookupDisplayLabel,
   type LookupSource,
@@ -107,6 +107,7 @@ export const defaultGroupFilters: GroupFilters = {
 export const defaultEquipmentFilters: EquipmentFilters = {
   q: '',
   equipmentTypeCode: '',
+  productionLineId: '',
   calibrationRequired: false,
   includeInactive: false,
   includeDisposed: false,
@@ -191,8 +192,13 @@ export const groupDeactivateImpact = (memberEquipmentCount: number): string =>
     ? messages.equipmentMaster.deactivate.membersNone
     : messages.equipmentMaster.deactivate.members(memberEquipmentCount);
 
-/** 라인 기본 위치 선택지 — 「[창고 코드 창고 이름] 코드 · 별칭」(별칭 없으면 「코드 · 이름」, #267). */
+/**
+ * 생산라인 기본 위치 선택지 — 「[창고] 위치 별칭」(사용자 지시 2026-11-30). 창고 이름이 없으면 창고 코드,
+ * 별칭이 없으면 위치 이름, 그것도 없으면 위치 코드를 쓴다.
+ */
 export const lineLocationLabel = (
   location: LocationLabelSource & { warehouseCode: string | null; warehouseName: string | null },
-): string =>
-  `[${location.warehouseCode ?? ''} ${location.warehouseName ?? ''}] ${locationOptionLabel(location)}`;
+): string => {
+  const warehouse = location.warehouseName?.trim() || location.warehouseCode?.trim() || '';
+  return `[${warehouse}] ${locationMarkerLabel(location)}`;
+};

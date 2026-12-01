@@ -28,6 +28,7 @@ export const routing: Translated<typeof ko.routing> = {
     operationsTitle: 'Cấu thành công đoạn',
     operationsCount: (count: number): string => `${count}`,
     revisionChip: (revision: string, status: string): string => `${revision} · ${status}`,
+    draftNotice: 'Rev đang soạn chưa được dùng cho lệnh sản xuất. Phải xác nhận thì mới áp dụng.',
   },
   actions: {
     viewDetailLabel: (revision: string): string => `Xem chi tiết ${revision}`,
@@ -170,7 +171,7 @@ export const routing: Translated<typeof ko.routing> = {
   /** 공정 라인의 관리 플래그 7종. 표에서는 켜진 것의 이름만 이어 낸다. */
   operationFlags: {
     mesManaged: 'Quản lý MES',
-    materialInputManaged: 'Quản lý đưa vật tư vào',
+    materialInputManaged: 'Dùng quét nạp liệu',
     productionResultManaged: 'Quản lý sản lượng',
     inspectionManaged: 'Quản lý kiểm tra',
     outputLotRequired: 'Bắt buộc LOT đầu ra',
@@ -243,6 +244,11 @@ export const routing: Translated<typeof ko.routing> = {
     inactive: 'Ngừng dùng',
     none: 'Không có',
     moreItems: (first: string, rest: number): string => `${first} và ${rest} mục khác`,
+    inputScanOff: 'Không quét nạp',
+    inputScanUsed: 'Có dùng',
+    inputScanNotUsed: 'Không quét',
+    inputScanWorkOrderNote:
+      'W/O theo giá trị dòng công đoạn tại thời điểm phát lệnh. Rev đã xác nhận không sửa được nên không đổi sau khi phát lệnh.',
     empty: '—',
     /** 표준 수율 표시 — 화면은 퍼센트(#231). */
     percent: (value: string): string => `${value}%`,
@@ -289,6 +295,8 @@ export const routing: Translated<typeof ko.routing> = {
     yieldRatePlaceholder: 'Hãy nhập tỷ lệ đạt tiêu chuẩn',
     processCodePlaceholder: 'Hãy nhập mã công đoạn',
     processTypePlaceholder: 'Hãy chọn loại công đoạn',
+    inputScanHelp:
+      'Công đoạn mới bật sẵn 「Dùng quét nạp liệu」. Nếu tắt, POP không nhận nạp liệu và khi chốt cuối, LOT sản xuất được nối với vật tư đã xuất kho.',
     /* 되돌리기 어려운 전이라 무엇이 일어나는지와 그 뒤에 무엇을 할 수 있는지를 먼저 밝힌다. */
     confirmTitle: 'Xác nhận Rev',
     confirmCaption: 'Đối tượng xác nhận',

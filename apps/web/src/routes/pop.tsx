@@ -6,6 +6,7 @@ import { ShippingUnitScreen } from '../screens/shipping-unit/screen';
 import { MaterialInputScanScreen } from '../screens/material-input-scan/screen';
 import { PopLocationLabelScreen } from '../screens/pop-location-label/screen';
 import { PopMaterialLotLabelScreen } from '../screens/pop-material-lot-label/screen';
+import { PopFieldReturnScreen } from '../screens/pop-field-return/screen';
 import { PopMaterialReturnScreen } from '../screens/pop-material-return/screen';
 import { PopMaterialDefectScreen } from '../screens/pop-material-defect/screen';
 import { PopOqcInspectionScreen } from '../screens/pop-oqc-inspection/screen';
@@ -168,6 +169,8 @@ export const popRoutes: RouteObject[] = [
    */
   { path: '/pop/work-start', element: <WorkStartScreen /> },
   { path: '/pop/rework-results', element: <ReworkResultRegisterScreen /> },
+  /* P-02-16 — 반납 처리(현장 반납 · 피처 020 · omf-all-around#370). 「반납 가능」 단말만(화면 안에서 홈으로 보냄). */
+  { path: '/pop/field-return', element: <PopFieldReturnScreen /> },
   /*
    * P-02-04 — 생산 실적·인식표·생산 LOT 출력·스캔 마감을 한 흐름으로 처리한다.
    *

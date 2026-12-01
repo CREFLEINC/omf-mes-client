@@ -55,7 +55,7 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     concessionNote:
       'Tồn kho đặc cách. Lệnh giữ đã được đóng khi áp dụng đặc cách — chỉ chuyển tồn kho ở kho lỗi sang kho đã chọn và đăng ký là bình thường · khả dụng.',
     empty: '—',
-    noExpiry: '⚠ Không có',
+    noExpiry: 'Không có',
     remainingDays: (days: number): string => `Còn lại ${String(days)} ngày`,
     expiredDays: (days: number): string => `Đã qua ${String(days)} ngày`,
     holdingQty: (qty: number): string => `Đang giữ ${String(qty)}`,

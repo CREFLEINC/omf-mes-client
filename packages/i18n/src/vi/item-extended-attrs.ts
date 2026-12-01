@@ -380,11 +380,11 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
       scrapRate: 'Tỷ lệ hao hụt',
       isMandatory: 'Bắt buộc',
       /** 「등록 공정 · 실사용 공정」을 한 칸에. 나란히 놓아야 비교된다 */
-      process: 'Công đoạn',
+      process: 'Công đoạn đưa vào',
       /** 켜진 확장 표시만 칩으로 */
       extensions: 'Chỉ báo mở rộng',
       edit: 'Sửa',
-      routingOperation: 'Công đoạn đăng ký',
+      routingOperation: 'Công đoạn đưa vào',
       actualUseProcess: 'Công đoạn dùng thực tế',
       lotTraceRequired: 'Bắt buộc truy vết LOT',
       backflushAllowed: 'Cho phép backflush',
@@ -405,7 +405,7 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
         `Rev ${String(version)} · ${String(position)}. ${name}`,
     },
     actions: {
-      editRow: (name: string): string => `Sửa cột mở rộng của ${name}`,
+      editRow: (name: string): string => `Thiết lập đưa vào của ${name}`,
     },
     actionReasons: {
       /* 「무엇이 막혔는지 + 어떻게 푸는지」 - 이 컨트롤의 이름으로 시작한다. */
@@ -417,7 +417,7 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
       detail: 'Đang tải thông tin thành phần',
     },
     dialog: {
-      title: 'Sửa cột mở rộng của thành phần',
+      title: 'Thiết lập đưa vào thành phần',
       /* 창에 원본 열이 없다는 사실을 밝힌다 - 서버가 막지 않으므로 화면이 지키는 자리다. */
       originNotice:
         'Cột gốc do hệ thống ngoài sở hữu nên không đổi được ở đây. Chỉ bốn mục dưới đây được lưu.',

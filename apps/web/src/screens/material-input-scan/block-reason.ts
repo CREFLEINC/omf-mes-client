@@ -67,6 +67,18 @@ export const confirmBlockReason = ({
   return undefined;
 };
 
+/**
+ * 투입 스캔을 쓰지 않는 공정인가(피처 017 FR-028) — W/O 의 공정 줄 `materialInputManaged=false`.
+ *
+ * ⭐ **단말 게이팅과 다른 축이다.** 단말 공정 배정(`canInputMaterial`)은 「이 단말이 투입해도 되는가」이고 이것은
+ * 「이 공정이 투입을 받는가」다. 둘 다면 단말 막힘을 먼저 보인다 — 그래서 단말이 열렸을 때만 참이다. 칸이 없는
+ * 응답(옛 서버)은 스캔을 쓰는 것으로 둔다. 집행은 서버의 400 `STATE_LOCKED` 다(계약 §4).
+ */
+export const isInputScanOff = (
+  gate: PopProcessGate,
+  workOrder: { materialInputManaged?: boolean } | undefined,
+): boolean => gate.verdict === 'allowed' && workOrder?.materialInputManaged === false;
+
 export interface RemainingInput {
   /** 잠금 사유(`confirmBlockReason`). 기록 안 한 자재의 사유는 아래 값으로 구체화한다. */
   blockReason: string | undefined;

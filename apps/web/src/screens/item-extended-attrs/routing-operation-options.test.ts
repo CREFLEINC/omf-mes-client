@@ -32,7 +32,7 @@ const operation = (overrides: Partial<RoutingOperation> = {}): RoutingOperation 
  */
 describe('toRoutingOperationOptions', () => {
   it('Rev가 없으면 선택지도 없다', () => {
-    expect(toRoutingOperationOptions([])).toEqual({ entries: [], incomplete: false });
+    expect(toRoutingOperationOptions([])).toMatchObject({ entries: [], incomplete: false });
   });
 
   it('Rev 하나의 공정을 위치 번호와 함께 낸다', () => {
@@ -126,5 +126,21 @@ describe('toRoutingOperationOptions', () => {
 
     expect(options.entries).toHaveLength(1);
     expect(options.incomplete).toBe(false);
+  });
+
+  /* 등록 공정을 고르면 실사용 공정을 그 줄의 공정으로 따라 채운다(사용자 지시 2026-11-30) — 그 재료다. */
+  it('공정 라인마다 그 줄의 공정을 짝지어 둔다', () => {
+    const options = toRoutingOperationOptions([
+      {
+        routingVersion: 2,
+        operations: [
+          operation({ routingOperationId: 8001, processId: 3001 }),
+          operation({ routingOperationId: 8002, processId: 3002 }),
+        ],
+      },
+    ]);
+
+    expect(options.processByOperation.get('8001')).toBe('3001');
+    expect(options.processByOperation.get('8002')).toBe('3002');
   });
 });

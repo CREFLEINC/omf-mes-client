@@ -10,6 +10,8 @@ export const erpSalesOrder = {
   fields: {
     salesOrderNo: '수주 번호',
     customer: '고객사',
+    customerCode: '고객사 코드',
+    customerName: '고객사명',
     orderDate: '수주일',
     status: '상태',
     progress: '진행 상태',

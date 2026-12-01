@@ -9,16 +9,14 @@ const t = messages.inspectionStandard.validation;
  * 버전 헤더 폼이 소유한 입력칸 이름. 서버가 준 필드 오류를 인라인으로 낼지
  * 배너로 올릴지 가르는 기준이며, 목록에 없는 필드명은 삼키지 않고 배너로 간다.
  */
+/* 적용 시작일 · 종료일은 칸이 없어(사용자 지시 2026-11-30) 서버 오류가 오면 배너로 간다 — 목록에서 뺐다. */
 export const VERSION_FORM_FIELDS = [
-  'effectiveFrom',
-  'effectiveTo',
   'samplingMethodCode',
   'samplingRatio',
   'samplingQty',
   'aqlValue',
   'aqlInspectionLevelCode',
   'acceptanceNumber',
-  'rejectionNumber',
   'guideText',
 ] as const satisfies readonly (keyof VersionFormValues)[];
 
@@ -30,37 +28,14 @@ const isBlank = (value: string): boolean => value === '';
  *
  * **`rejectionNumber > acceptanceNumber`를 검사하지 않는다** — 계약에 그 CHECK 가 없다.
  * 화면이 흉내 내면 서버와 다른 답을 낸다.
- *
- * 날짜는 `YYYY-MM-DD` 형식이라 문자열 비교가 곧 시간 순서 비교다.
  */
 export const validateVersionForm = (values: VersionFormValues): Record<string, string> => {
   const errors: Record<string, string> = {};
 
-  if (isBlank(values.effectiveFrom)) errors.effectiveFrom = t.required;
+  /* 적용 시작일 · 종료일은 화면이 받지 않는다(사용자 지시 2026-11-30) — 고칠 칸이 없는 값을 화면에서 막지 않는다. */
   if (isBlank(values.samplingMethodCode)) errors.samplingMethodCode = t.required;
 
-  /*
-   * 짝 제약이라 두 칸 모두에 낸다 — 한쪽만 표시하면 어느 쪽을 고쳐야 하는지 알 수 없다.
-   * 유효시작이 비어 있으면 비교할 기준이 없으므로 필수 오류만 남긴다.
-   */
-  if (
-    !isBlank(values.effectiveFrom) &&
-    !isBlank(values.effectiveTo) &&
-    values.effectiveTo < values.effectiveFrom
-  ) {
-    errors.effectiveFrom = t.effectiveRangeReversed;
-    errors.effectiveTo = t.effectiveRangeReversed;
-  }
-
-  // 계약 CHECK > 0 — 0은 「없음」이 아니라 위반이다.
-  if (!isBlank(values.rejectionNumber)) {
-    const rejection = Number(values.rejectionNumber);
-
-    if (!Number.isFinite(rejection) || rejection <= 0) {
-      errors.rejectionNumber = t.rejectionNumberInvalid;
-    }
-  }
-
+  /* 불합격 판정 불량 수는 「합격 허용 불량 수 + 1」로 정해진다(사용자 지시 2026-11-30) — 따로 검사하지 않는다. */
   // 계약 CHECK ≥ 0 — 불합격판정개수와 규칙이 다르다. 하나로 뭉뚱그리면 0이 잘못 막힌다.
   if (!isBlank(values.acceptanceNumber)) {
     const acceptance = Number(values.acceptanceNumber);

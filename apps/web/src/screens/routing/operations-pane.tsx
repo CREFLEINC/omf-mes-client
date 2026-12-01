@@ -1,5 +1,6 @@
 import {
   Button,
+  Chip,
   type Column,
   EmptyState,
   Icon,
@@ -173,7 +174,18 @@ export const OperationsPane = ({
     {
       key: 'managedItems',
       header: t.fields.managedItems,
-      render: (row) => <ManagedItemsSummary draft={row} />,
+      render: (row) =>
+        row.materialInputManaged ? (
+          <ManagedItemsSummary draft={row} />
+        ) : (
+          /* 「투입 스캔 사용」이 꺼진 공정은 칩으로 한눈에(피처 017 · screens/W-06-01 노트). */
+          <span className="routing-managed-with-chip">
+            <ManagedItemsSummary draft={row} />
+            <Chip variant="status" size="sm" status="idle">
+              {t.values.inputScanOff}
+            </Chip>
+          </span>
+        ),
     },
     {
       key: 'standardCycleTimeSec',

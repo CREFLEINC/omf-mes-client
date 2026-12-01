@@ -58,7 +58,6 @@ export const pqcInspectionRegister = {
     quantityBox: 'Số lượng kiểm tra',
     judgmentBox: 'Đánh giá tổng hợp',
     autoResult: 'Kết quả tự động đánh giá',
-    autoResultHint: 'Nhập số lượng · hạng mục kiểm tra rồi xem kết quả đánh giá.',
     noProductionResult: 'Không thể đánh giá vì chưa có kết quả sản xuất.',
     noStandardNote: 'Yêu cầu này chưa có tiêu chuẩn kiểm tra. Nhập nội dung kiểm tra nếu cần.',
     remarksPlaceholder: 'Nhập nội dung kiểm tra.',

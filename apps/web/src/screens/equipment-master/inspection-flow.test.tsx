@@ -441,7 +441,7 @@ describe('W-05-12 점검 항목 — 설비의 부여', () => {
       <SessionProvider>
         <EquipmentMasterScreen />
       </SessionProvider>,
-      { session: null, route: '/?grp=101&tab=equipment', fetch: createStubFetch(routes(options)) },
+      { session: null, route: '/?grp=101&view=equipment', fetch: createStubFetch(routes(options)) },
     );
 
   const openEquipmentDialog = async (

@@ -698,6 +698,8 @@ export interface InspectionSheet extends Required<InspectionSheetHeaderUpdate> {
     changeTypeCode?: string;
     remarks: string | null;
   }[];
+  /** 피처 020 contracts §7 — 최종 마감 전 W/O 면 `NOT_FINALIZED` 이고 `fourMChanges` 는 빈 목록. 아니면 키가 없다(생성본 `InspectionSheet` 와 같음 · T053). */
+  fourMTraceBlockedCode?: 'NOT_FINALIZED';
   writtenWorkerNo: string | null;
   writtenWorkerName: string | null;
   createdAt: string;

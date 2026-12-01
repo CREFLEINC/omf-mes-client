@@ -25,8 +25,11 @@ describe('VERSION_FORM_FIELDS — 서버 필드 오류 배선', () => {
    * 새고, 다른 이름을 넣으면 놓을 칸이 없는 오류를 인라인으로 분류해 화면에서 잃는다.
    * 타입 좁힘은 오타를, 이 집합 대조는 유효한 키의 누락·오삽입을 각각 문다.
    */
-  it('버전 폼의 모든 키를 한 번씩만 담는다', () => {
-    const formFields = Object.keys(emptyVersionFormValues()).sort();
+  /* 적용 시작일 · 종료일 · 불합격 판정 불량 수는 칸이 없어 빼고 센다(사용자 지시 2026-11-30) — 서버 오류는 배너로 간다. */
+  it('버전 폼의 입력칸 키를 한 번씩만 담는다', () => {
+    const formFields = Object.keys(emptyVersionFormValues())
+      .filter((key) => !['effectiveFrom', 'effectiveTo', 'rejectionNumber'].includes(key))
+      .sort();
     const knownFields = [...VERSION_FORM_FIELDS].sort();
 
     expect(new Set(VERSION_FORM_FIELDS).size).toBe(VERSION_FORM_FIELDS.length);
@@ -39,51 +42,27 @@ describe('validateVersionForm — 필수', () => {
     expect(validateVersionForm(values())).toEqual({});
   });
 
-  it('유효시작·샘플링 방법이 비면 각각 필수 오류를 낸다', () => {
-    const errors = validateVersionForm(values({ effectiveFrom: '', samplingMethodCode: '' }));
+  it('샘플링 방법이 비면 필수 오류를 낸다', () => {
+    const errors = validateVersionForm(values({ samplingMethodCode: '' }));
 
-    expect(errors.effectiveFrom).toBe('필수 입력 항목입니다.');
     expect(errors.samplingMethodCode).toBe('필수 입력 항목입니다.');
   });
 });
 
-describe('validateVersionForm — 유효기간', () => {
-  /* 「지정하지 않음」이 정상 값이다 — 계약이 널을 허용한다. */
-  it('유효종료가 비어 있으면 통과한다', () => {
-    expect(validateVersionForm(values({ effectiveTo: '' }))).toEqual({});
-  });
-
-  it('유효종료가 유효시작과 같으면 통과한다', () => {
-    expect(validateVersionForm(values({ effectiveTo: '2026-08-01' }))).toEqual({});
-  });
-
-  /* 짝 제약이라 두 칸 모두에 낸다 — 한쪽만 표시하면 어느 쪽을 고쳐야 하는지 알 수 없다. */
-  it('유효종료가 유효시작보다 앞서면 두 칸 모두에 오류를 낸다', () => {
-    const errors = validateVersionForm(values({ effectiveTo: '2026-07-31' }));
-
-    expect(errors.effectiveFrom).toBe('적용 종료일은 적용 시작일과 같거나 그 뒤여야 합니다.');
-    expect(errors.effectiveTo).toBe('적용 종료일은 적용 시작일과 같거나 그 뒤여야 합니다.');
-  });
-
-  it('유효시작이 비어 있으면 비교하지 않고 필수 오류만 남긴다', () => {
-    const errors = validateVersionForm(values({ effectiveFrom: '', effectiveTo: '2026-07-31' }));
-
-    expect(errors.effectiveFrom).toBe('필수 입력 항목입니다.');
-    expect(errors.effectiveTo).toBeUndefined();
+/* 적용 시작일 · 종료일은 화면이 받지 않는다(사용자 지시 2026-11-30) — 화면에서 막지 않는다. */
+describe('validateVersionForm — 적용 기간', () => {
+  it('적용 기간은 검사하지 않는다', () => {
+    expect(validateVersionForm(values({ effectiveFrom: '', effectiveTo: '2026-07-31' }))).toEqual(
+      {},
+    );
   });
 });
 
 describe('validateVersionForm — 판정 개수', () => {
   /* 계약 CHECK > 0 — 0 은 「없음」이 아니라 위반이다. */
-  it('불합격판정개수 0을 거부한다', () => {
-    expect(validateVersionForm(values({ rejectionNumber: '0' })).rejectionNumber).toBe(
-      '불합격 판정 불량 수는 0보다 큰 숫자여야 합니다.',
-    );
-  });
-
-  it('불합격판정개수 음수를 거부하고 양수를 통과시킨다', () => {
-    expect(validateVersionForm(values({ rejectionNumber: '-1' })).rejectionNumber).toBeDefined();
-    expect(validateVersionForm(values({ rejectionNumber: '1' })).rejectionNumber).toBeUndefined();
+  /* 불합격 판정 불량 수는 「합격 허용 불량 수 + 1」로 정해져 따로 검사하지 않는다(사용자 지시 2026-11-30). */
+  it('불합격 판정 불량 수는 검사하지 않는다', () => {
+    expect(validateVersionForm(values({ rejectionNumber: '0' })).rejectionNumber).toBeUndefined();
   });
 
   /* 계약 CHECK ≥ 0 — 불합격판정개수와 규칙이 다르다. */
@@ -98,7 +77,6 @@ describe('validateVersionForm — 판정 개수', () => {
   });
 
   it('숫자가 아닌 값을 거부한다', () => {
-    expect(validateVersionForm(values({ rejectionNumber: '한' })).rejectionNumber).toBeDefined();
     expect(validateVersionForm(values({ acceptanceNumber: '한' })).acceptanceNumber).toBeDefined();
   });
 });

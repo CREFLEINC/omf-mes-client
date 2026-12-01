@@ -6,6 +6,7 @@ import { InfoTip } from '../../patterns/info-tip';
 import { UsageChip } from '../../patterns/usage-chip';
 import { cycleText } from './inspection-assignment';
 import type { InspectionItemAssignment } from './types';
+import { useColumnWidths } from '../../patterns/column-resize';
 
 const t = messages.equipmentMaster.inspection;
 
@@ -62,6 +63,11 @@ export const InspectionItemsPane = ({
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];
+  /* 머리칸 오른쪽 끝을 끌어 열 폭을 바꾼다 — 표마다 브라우저에 남는다(사용자 지시 2026-11-30). */
+  const resizable = useColumnWidths(
+    'omf-mes:equipment-master:columns:inspection-assignments',
+    columns,
+  );
 
   const listSlot = (): ReactNode => {
     if (loadError !== null && loadError !== undefined) return loadError;
@@ -75,11 +81,14 @@ export const InspectionItemsPane = ({
     }
 
     return (
-      <div className="equipment-master-table equipment-master-inspection-table">
+      <div
+        className="equipment-master-table equipment-master-inspection-table"
+        style={resizable.style}
+      >
         <Table
           density="compact"
           caption={<span className="equipment-master-table-caption">{t.paneTitle}</span>}
-          columns={columns}
+          columns={resizable.columns}
           rows={assignments}
           getRowId={(row) => String(row.equipmentInspectionItemId)}
           empty={

@@ -219,11 +219,38 @@ export const traceTree = {
     supplierLotNote: (no: string): string => `공급사 LOT ${no}`,
     iqc: (name: string): string => `IQC ${name}`,
     shipped: '출하',
+    /** W/O 줄 최종 마감 칩(피처 017 · screens/W-02-13-W-02-14 노트). */
+    finalizeChips: { notFinalized: '최종 마감 전', finalized: '최종 마감' },
+    /** 최종 마감 전 W/O 아래 한 줄 — 그 아래를 펼치지 않는다(FR-005). */
+    blocked: {
+      BACKWARD:
+        '최종 마감 전이라 역추적할 수 없습니다 — 이 작업지시를 최종 마감하면 투입된 자재 LOT 이 이어집니다.',
+      FORWARD:
+        '최종 마감 전이라 추적할 수 없습니다 — 이 작업지시를 최종 마감하면 만들어진 생산 LOT 이 이어집니다.',
+      WIP: '최종 마감 전이라 역추적할 수 없습니다.',
+    },
+    /** 최종 마감 매칭 간선 — 그 생산 LOT 으로 덜어 낸 자재 양(FR-020). */
+    matched: (qty: string): string => `매칭 ${qty}`,
+    methods: {
+      FINAL_CLOSE_INPUT_ORDER: '투입 스캔 순서',
+      FINAL_CLOSE_ISSUE_ORDER: '출고 순서',
+      FINAL_CLOSE_WIP_CHAIN: '앞 공정 반제품',
+    },
+    /** 방식을 모르는 최종 마감 매칭(서버가 방식 칸을 싣지 않을 때). */
+    methodUnknown: '최종 마감 매칭',
+    estimated: (method: string): string => `${method} · 추정`, // ui-check-ignore: C-13 승인 시안 ④ 「투입 스캔 순서 · 추정」(017 screens/W-02-13-W-02-14)
   },
   end: {
     caption: (title: string): string => title,
     locateHint: '줄을 선택하면 계보에서 그 LOT 까지 펼칩니다',
     openRow: (lotNo: string): string => `${lotNo} 계보에서 찾기`,
+    /** 끝 표 아래 — 최종 마감 전 W/O 몫은 넣지 않는다(피처 017). */
+    notFinalizedForward: '최종 마감 전 작업지시의 생산 LOT 은 넣지 않습니다.',
+    notFinalizedBackward: '최종 마감 전 작업지시의 자재는 넣지 않습니다.',
+    /** LOT 현황 생산 LOT 투입 자재 · 자재 LOT 사용 시리얼(피처 020 FR-023 · 시안 ⑥). */
+    notFinalizedInputs:
+      '최종 마감 전이라 투입 자재를 볼 수 없습니다. 이 작업지시를 최종 마감하면 LOT 계보로 보입니다.',
+    notFinalizedSerials: '최종 마감 전 작업지시의 시리얼은 넣지 않았습니다 — 최종 마감 뒤에 보입니다.',
     forward: {
       lotNo: '제품 LOT, 품목',
       itemName: '품목명',
@@ -251,6 +278,8 @@ export const traceTree = {
       VOIDED: '폐기',
       /** 피처 016 — 다음 공정에 아직 투입되지 않은 반제품. */
       WIP_PENDING: '다음 공정 투입 전',
+      /** 계약 값 목록에만 있다(피처 017) — 서버 최종 줄 계산은 이 값을 내지 않는다. 엑셀 「추정(최종 마감)」과 같은 글. */
+      FINAL_CLOSE_ESTIMATE: '추정(최종 마감)',
     },
     /** 투입 전 반제품의 행선지 칸 「남은 40 EA」(시안 2판 ④). */
     wipRemaining: (qtyWithUnit: string): string => `남은 ${qtyWithUnit}`,

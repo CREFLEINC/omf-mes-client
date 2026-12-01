@@ -753,7 +753,7 @@ const RoutingWorkspace = () => {
   const handleSaveCreate = () => {
     if (createValues === null) return;
 
-    const errors = validateRoutingHeader(createValues);
+    const errors = validateRoutingHeader(createValues, 'create');
     setCreateFieldErrors(errors);
 
     // 화면에서 잡히는 오류는 서버로 보내지 않는다.

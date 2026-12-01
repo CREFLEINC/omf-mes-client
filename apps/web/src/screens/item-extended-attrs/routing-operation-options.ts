@@ -44,9 +44,15 @@ export interface RoutingOperationOptions {
    * 이 목록에는 쪽 나눔이 없어(계약) 「잘렸다」는 상태가 이 갈래로만 생긴다.
    */
   incomplete: boolean;
+  /** 공정 라인 한 줄 → 그 줄의 공정(`processId`). 등록 공정을 고르면 실사용 공정을 따라 채우는 데 쓴다. */
+  processByOperation: ReadonlyMap<string, string>;
 }
 
-const EMPTY_OPTIONS: RoutingOperationOptions = { entries: [], incomplete: false };
+const EMPTY_OPTIONS: RoutingOperationOptions = {
+  entries: [],
+  incomplete: false,
+  processByOperation: new Map(),
+};
 
 /**
  * Rev별 공정 목록을 선택지 한 벌로 편다.
@@ -61,6 +67,7 @@ export const toRoutingOperationOptions = (
   if (revisions.length === 0) return EMPTY_OPTIONS;
 
   const entries: LookupEntry[] = [];
+  const processByOperation = new Map<string, string>();
   let incomplete = false;
 
   for (const revision of revisions) {
@@ -70,6 +77,7 @@ export const toRoutingOperationOptions = (
     }
 
     revision.operations.forEach((operation, index) => {
+      processByOperation.set(String(operation.routingOperationId), String(operation.processId));
       entries.push({
         value: String(operation.routingOperationId),
         // 목록 내 위치(1부터)다. `operationSeq`를 그대로 내지 않는다.
@@ -84,5 +92,5 @@ export const toRoutingOperationOptions = (
     });
   }
 
-  return { entries, incomplete };
+  return { entries, incomplete, processByOperation };
 };

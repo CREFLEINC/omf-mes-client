@@ -9,6 +9,7 @@ import {
   type WorkOrderCloseUomReferenceSource,
 } from './candidate-references';
 import type { WorkOrderCloseFilterValues } from './filter-bar';
+import { toStatusQuery } from './final-close-model';
 import {
   canFilterByJudgment,
   DEFAULT_STATUS_FILTER,
@@ -140,8 +141,15 @@ export const toWorkOrderCloseCandidateFilters = (
     isValidProductionOrder &&
     isValidPage;
 
+  /* 「최종 마감 전」은 합성 보기다 — 상태는 마감, 최종 마감 조건은 false(피처 017). */
+  const statusQuery = toStatusQuery(state.appliedFilters.statusCode);
+
   return {
-    statusCode: canLoadCandidates ? state.appliedFilters.statusCode : null,
+    statusCode: canLoadCandidates ? statusQuery.statusCode : null,
+    ...(statusQuery.finalized === undefined ? {} : { finalized: statusQuery.finalized }),
+    ...(statusQuery.consumptionMismatch === undefined
+      ? {}
+      : { consumptionMismatch: statusQuery.consumptionMismatch }),
     completionJudgmentCode: canFilterByJudgment(state.appliedFilters.statusCode)
       ? optionalFilter(state.appliedFilters.judgmentCode)
       : null,
@@ -170,11 +178,27 @@ export const toWorkOrderCloseCandidateRows = (
     );
     const uom = resolveWorkOrderCloseUomReference(uomSource, candidate.uomId);
 
+    /*
+     * 마감된 줄만 최종 마감 칩(피처 017). 서버는 값 없는 키를 생략하므로 `finalizedAt` 이 없으면 최종 마감 전이다
+     * (실제 앱 확인 F2).
+     */
+    const finalized = candidate.finalizedAt !== undefined && candidate.finalizedAt !== null;
+
     return {
       workOrderId: candidate.workOrderId,
       workOrderNo: candidate.workOrderNo,
       itemLabel,
       statusLabel: statusLabel(candidate.statusCode),
+      ...(candidate.statusCode !== 'CLOSED'
+        ? {}
+        : { finalizeChip: finalized ? ('FINALIZED' as const) : ('NOT_FINALIZED' as const) }),
+      /* 소모 까닭 칩(피처 020 시안 ①) — 서버가 까닭을 실은 최종 마감 전 줄만. */
+      ...(candidate.statusCode !== 'CLOSED' ||
+      finalized ||
+      candidate.consumptionBlockCode === undefined ||
+      candidate.consumptionBlockCode === null
+        ? {}
+        : { consumptionChip: candidate.consumptionBlockCode }),
       quantityLabel: toWorkOrderCloseQuantityLabel(candidate.orderQty, uom),
       goodQtyLabel:
         candidate.progress === null

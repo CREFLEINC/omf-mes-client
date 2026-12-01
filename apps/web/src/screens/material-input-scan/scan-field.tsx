@@ -35,6 +35,8 @@ export interface ScanFieldProps {
    */
   isLocked?: boolean;
   onLockedPress?: () => void;
+  /** 잠긴 까닭이 칸 자체에 있을 때 칸에 보일 글(피처 017 「스캔 안 함」). 주면 [직접 입력]도 막는다. */
+  lockedText?: string;
   /** 칸 바로 아래 한 줄(담긴 미전송 투입 · 직접 입력 까닭 · 다 투입함 등). 스캔 결과가 있으면 그 아래. */
   children?: ReactNode;
 }
@@ -57,6 +59,7 @@ export const ScanField = ({
   focusRequest = 0,
   isLocked = false,
   onLockedPress,
+  lockedText,
   children,
 }: ScanFieldProps) => {
   const [value, setValue] = useState('');
@@ -111,7 +114,7 @@ export const ScanField = ({
         {t.scan.label}
       </label>
       <div className="pu-row">
-        <div className={puCx('pu-scan', isDone && 'is-done')}>
+        <div className={puCx('pu-scan', isDone && 'is-done', lockedText !== undefined && 'is-off')}>
           <PuIcon name="scan" />
           <input
             ref={inputRef}
@@ -119,6 +122,8 @@ export const ScanField = ({
             value={value}
             autoComplete="off"
             readOnly={isLocked}
+            disabled={lockedText !== undefined}
+            placeholder={lockedText}
             aria-describedby={problem === null ? undefined : outcomeId}
             onClick={isLocked ? onLockedPress : undefined}
             /*
@@ -131,10 +136,13 @@ export const ScanField = ({
               scanner.noteInput(event.target.value);
             }}
           />
-          <span className="ready">{isDone ? u.scan.done : u.scan.ready}</span>
+          {lockedText === undefined && (
+            <span className="ready">{isDone ? u.scan.done : u.scan.ready}</span>
+          )}
         </div>
         {/* 라벨이 상해 못 읽으면 번호를 넣는다 — 스캔한 것과 똑같이 처리한다. */}
         <PuButton
+          disabled={lockedText !== undefined}
           onClick={() => {
             if (isLocked) {
               onLockedPress?.();

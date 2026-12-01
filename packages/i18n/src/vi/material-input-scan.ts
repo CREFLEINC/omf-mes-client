@@ -87,7 +87,6 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       format: 'Vui lòng nhập số lượng đưa vào bằng chữ số.',
       notPositive: 'Số lượng đưa vào phải lớn hơn 0.',
     },
-    unlinkedIssue: 'Xuất kho chưa gán',
     keypadSubmit: 'Đăng ký đưa vào',
     summary: (todo: number, done: number): string =>
       `Cần đưa vào ${String(todo)}, đã xong ${String(done)}`,
@@ -124,6 +123,12 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     goToProductionResult: 'Sang công việc sản xuất',
     failed: 'Không đăng ký được việc đưa vào.',
   },
+  inputScanOff: {
+    title:
+      'Công đoạn này không dùng quét nạp liệu — vật tư đã xuất kho sẽ được ghép khi chốt cuối.',
+    body: 'Không cần nạp vật tư. Khi chốt cuối, vật tư đã xuất kho được nối với LOT sản xuất theo thứ tự xuất kho.',
+    field: 'Không quét',
+  },
   wip: {
     chip: (operationSeq: number | null, processName: string | null): string =>
       operationSeq === null
@@ -137,5 +142,16 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       `Đã đưa vào nhiều hơn số lượng còn lại (${remainingWithUnit}). Trong kết quả ${produced}, đã đưa vào ${consumed}.`,
     allInput: (item: string): string => `${item} — đã đưa vào hết số lượng bán thành phẩm còn lại.`,
     unknown: 'Không biết số lượng bán thành phẩm còn lại nên vui lòng tự nhập lượng đưa vào.',
+  },
+  issuedLots: {
+    title: 'LOT đã xuất cho lệnh này nhưng chưa đưa vào',
+    adminConfirmed: 'QL đã xác nhận',
+    item: (code: string, name: string): string => (name === '' ? code : `${code} ${name}`),
+    issuedAt: (at: string): string => `xuất ${at}`,
+    remaining: (qtyWithUnit: string): string => `còn ${qtyWithUnit}`,
+    note: 'Quét LOT trong danh sách để đưa vào. LOT không xuất cho lệnh này sẽ bị từ chối.',
+    emptyTitle: 'Đã đưa vào hết các LOT vật tư đã xuất.',
+    emptyHint: 'Không còn LOT nào.',
+    loadFailed: 'Không tải được LOT đã xuất.',
   },
 };

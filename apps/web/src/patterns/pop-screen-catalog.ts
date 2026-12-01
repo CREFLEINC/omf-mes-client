@@ -200,6 +200,20 @@ export const POP_SCREENS: readonly PopScreen[] = [
   },
   /* ⭐ 설계보다 앞선 화면이다(omf-all-around#108) — 화면 코드는 사용자 결정으로 부여했다. */
   { path: '/pop/material-defect', code: 'P-02-14', group: 'production', name: '자재 불량 등록' },
+  /*
+   * 피처 020(omf-all-around#370) — 반납 처리(현장 반납). 생산 묶음 하위 탭(재작업 실적 등록 · 자재 불량 등록 옆).
+   * 「반납 가능」(`can_return_material`) 단말에만 서버가 이 화면 코드를 준다. P-02-15 는 서버의 「제품 검사표 입력」이라
+   * P-02-16 을 쓴다(총괄 지시 2026-12-01). 작업 단계 줄·[화면 이동]에서 W/O 를 넘겨받는다. 이름은 단말 언어를 따른다.
+   */
+  {
+    path: '/pop/field-return',
+    code: 'P-02-16',
+    group: 'production',
+    get name(): string {
+      return messages.fieldReturn.title;
+    },
+    acceptsWorkOrderId: true,
+  },
   /* 작업지시를 주소로 받는다(`tool-usage/entry-context`) — 작업 단계 줄에서 고른 W/O 를 싣는다(#291). */
   {
     path: '/pop/tool-usage',

@@ -19,6 +19,7 @@ export interface ErpPurchaseOrderListPaneProps {
   /** 서버가 준 쪽 정보. */
   meta: PageNavMeta;
   selectedId: number | null;
+  supplierCodeOf: (id: number) => string;
   supplierNameOf: (id: number) => string;
   plantNameOf: (id: number) => string;
   /** ERP 발주 유형(공통코드 `ORDER_TYPE`) — 서버 #737 · P-67 */
@@ -45,6 +46,7 @@ export const ErpPurchaseOrderListPane = ({
   isLoading,
   meta,
   selectedId,
+  supplierCodeOf,
   supplierNameOf,
   plantNameOf,
   orderTypeNameOf,
@@ -59,9 +61,16 @@ export const ErpPurchaseOrderListPane = ({
 }: ErpPurchaseOrderListPaneProps) => {
   const columns: Column<PurchaseOrderListItem>[] = [
     { key: 'purchaseOrderNo', header: t.fields.purchaseOrderNo, width: '152px' },
+    /* 공급사 코드와 이름은 열을 나눈다(C-10 · 사용자 지시 2026-11-30). */
     {
       key: 'supplierId',
-      header: t.fields.supplier,
+      header: t.fields.supplierCode,
+      width: '104px',
+      render: (row) => <OneLine text={supplierCodeOf(row.supplierId)} />,
+    },
+    {
+      key: 'supplierName',
+      header: t.fields.supplierName,
       width: '168px',
       render: (row) => <OneLine text={supplierNameOf(row.supplierId)} />,
     },

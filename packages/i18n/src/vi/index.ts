@@ -104,6 +104,7 @@ import { popShipmentComplete } from './pop-shipment-complete';
 import { productLotSplit } from './product-lot-split';
 import { productLotSplitConfirm } from './product-lot-split-confirm';
 import { materialReturn } from './material-return';
+import { fieldReturn } from './field-return';
 import { popMaterialLotLabel } from './pop-material-lot-label';
 import { popChrome } from './pop-chrome';
 import { popUniform } from './pop-uniform';
@@ -273,6 +274,7 @@ export const vi: Translated<Messages> = {
   productLotSplit,
   productLotSplitConfirm,
   materialReturn,
+  fieldReturn,
   popMaterialLotLabel,
   popChrome,
   popUniform,

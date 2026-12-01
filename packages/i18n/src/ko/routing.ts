@@ -27,6 +27,8 @@ export const routing = {
     operationsTitle: '공정 구성',
     operationsCount: (count: number): string => `${count}개`,
     revisionChip: (revision: string, status: string): string => `${revision} · ${status}`,
+    /** 작성중 · 첫 등록에만 — 확정해야 작업지시가 이 Rev를 쓴다(사용자 지시 2026-11-30). */
+    draftNotice: '작성중인 Rev는 작업지시에 쓰이지 않습니다. 확정해야 적용됩니다.',
   },
   actions: {
     /** Rev 이력 표의 「상세」 칸 단추 — 누르면 설정 탭에서 그 Rev 를 연다(#231). */
@@ -183,7 +185,8 @@ export const routing = {
   /** 공정 라인의 관리 플래그 7종. 표에서는 켜진 것의 이름만 이어 낸다. */
   operationFlags: {
     mesManaged: 'MES 관리',
-    materialInputManaged: '자재 투입 관리',
+    /* 피처 017 D-6 — 끄면 POP 투입을 받지 않고 출고된 자재로 최종 마감 매칭(이름만 바꿈, API 칸 그대로). */
+    materialInputManaged: '투입 스캔 사용',
     productionResultManaged: '실적 관리',
     inspectionManaged: '검사 관리',
     outputLotRequired: '산출 LOT 필수',
@@ -259,6 +262,13 @@ export const routing = {
     none: '없음',
     /** 관리 항목 요약 — 첫 항목 외 나머지 수(사용자 시안 · #231). */
     moreItems: (first: string, rest: number): string => `${first} 외 ${rest}개`,
+    /** 「투입 스캔 사용」이 꺼진 공정 줄의 칩(피처 017). */
+    inputScanOff: '투입 스캔 안 씀',
+    /** 생산 지시 › 공정 읽기 칸 「투입 스캔 사용」 값(피처 017). */
+    inputScanUsed: '사용',
+    inputScanNotUsed: '스캔 안 함',
+    inputScanWorkOrderNote:
+      'W/O 는 배포 때 공정 줄 값을 따릅니다. 확정 Rev 는 고칠 수 없어 배포 뒤에 바뀌지 않습니다.',
     empty: '—',
     /** 표준 수율 표시 — 화면은 퍼센트(#231). */
     percent: (value: string): string => `${value}%`,
@@ -307,6 +317,9 @@ export const routing = {
     yieldRatePlaceholder: '표준 수율을 입력하세요',
     processCodePlaceholder: '공정코드를 입력하세요',
     processTypePlaceholder: '공정 유형을 선택하세요',
+    /** 관리 항목 아래 도움말(피처 017 · screens/W-06-01 노트). */
+    inputScanHelp:
+      '「투입 스캔 사용」은 새 공정에서 켜진 채로 시작합니다. 끄면 POP 투입을 받지 않고, 최종 마감 때 출고된 자재로 생산 LOT 을 잇습니다.',
     /*
      * 되돌리기 어려운 전이라 확인을 한 단계 둔다. 무엇이 일어나는지와
      * 그 뒤에 무엇을 할 수 있는지를 먼저 밝힌다.

@@ -27,7 +27,6 @@ export interface BomComponentFormDialogProps {
   routingOperationOptions: (selected: string) => SelectOption[];
   /** 이 품목에 공정 흐름이 하나도 없어 고를 수 없을 때의 사유 */
   routingOperationDisabledReason?: string;
-  processOptions: (selected: string) => SelectOption[];
   /** 서버가 준 필드 오류. 화면이 만드는 로컬 검증은 없다 */
   fieldErrors: Record<string, string>;
   /** 저장 실패 배너 슬롯. 창을 닫지 않고 이유를 보여야 다시 시도할 수 있다 */
@@ -63,7 +62,6 @@ export const BomComponentFormDialog = ({
   onChange,
   routingOperationOptions,
   routingOperationDisabledReason,
-  processOptions,
   fieldErrors,
   banner,
   isDirty,
@@ -87,7 +85,10 @@ export const BomComponentFormDialog = ({
 
     return (
       <div className="form-grid">
-        {/* 비우는 것이 정상 값이다 — 계약이 널을 허용한다. */}
+        {/*
+         * 투입 공정 하나 — 등록 공정 · 실사용 공정을 합쳤다(사용자 지시 2026-11-30). 실사용 공정은 고른 줄의 공정으로 저장된다.
+         * 비우는 것이 정상 값이다 — 계약이 널을 허용한다.
+         */}
         <SelectField
           label={t.fields.routingOperation}
           options={[
@@ -101,22 +102,6 @@ export const BomComponentFormDialog = ({
           error={fieldErrors.routingOperationId}
           /* 라벨이 「Rev 3 · 2. 조립」 형태로 길다 — 트리거 폭에 갇혀 잘리는 자리다. */
           wide
-        />
-
-        <SelectField
-          label={t.fields.actualUseProcess}
-          options={[
-            { value: '', label: t.values.unassigned },
-            ...processOptions(values.actualUseProcessId),
-          ]}
-          value={values.actualUseProcessId}
-          /*
-           * **오류 키는 계약 필드 이름 그대로다**(`BOM_COMPONENT_FORM_FIELDS`와 같은 집합).
-           * 한 글자만 달라도 `useMasterWrite`가 그 오류를 인라인으로 분류해 배너에서 빼는데
-           * 창은 없는 키를 읽어 아무것도 내지 않는다 — 서버가 거절한 이유가 화면에서 사라진다.
-           */
-          onChange={(value) => onChange({ actualUseProcessId: value })}
-          error={fieldErrors.actualUseProcessId}
         />
 
         <div className="field-cell">

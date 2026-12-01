@@ -412,6 +412,51 @@ main > * + * {
   border-right: 1px solid var(--outline-variant);
 }
 
+/*
+ * 검사 기준 기본 정보 · 버전 설정 수정 창(사용자 지시 2026-11-30) — 입력칸은 흰 바탕, 창 바탕은 한 단계 어둡게 해 입력칸이
+ * 창과 갈라져 보이게 한다. 고칠 수 없는 값은 입력칸 모양 없이 글자로만 낸다(`inspection-standard-readonly-value`).
+ */
+dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-edit-dialog) > div {
+  background: var(--surface-container-low);
+}
+
+dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-edit-dialog)
+  :is(
+    div:has(> input:not([type='checkbox'], :disabled)),
+    div:has(> textarea:not(:disabled)),
+    [aria-haspopup]:not([aria-disabled='true'], :disabled)
+  ) {
+  background-color: var(--app-field-surface);
+}
+
+/* 기본 정보 수정 창은 한 열로 세운다(사용자 지시 2026-11-30) — 칸마다 이름 아래 값이 한 줄씩. */
+.inspection-standard-plan-edit-dialog {
+  --dialog-max-lg: 36rem;
+}
+
+.inspection-standard-plan-edit-dialog .inspection-standard-plan-pane .form-grid.inspection-standard-plan-form-edit,
+.inspection-standard-plan-edit-dialog .inspection-standard-plan-head-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.inspection-standard-plan-edit-dialog .inspection-standard-plan-form-edit > * {
+  grid-column: 1 / -1;
+}
+
+.inspection-standard-plan-edit-dialog .inspection-standard-plan-skip {
+  min-height: 0;
+  padding-right: 0;
+  border-right: 0;
+}
+
+.inspection-standard-readonly-value {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+  overflow-wrap: anywhere;
+}
+
 /* 기준 상세 머리의 라우팅 — 코드 · 버전 글자 옆에 상태 칩. */
 .inspection-standard-plan-routing-fact {
   display: flex;
@@ -2575,6 +2620,17 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 /* 관리 항목 아코디언 — 「MES 관리 외 1개 ▾」를 누르면 칸 안에서 전체가 한 줄씩 펼쳐진다(#231). */
+/* 「투입 스캔 사용」을 끈 공정 — 관리 항목 옆에 칩(피처 017 · screens/W-06-01 노트). */
+.routing-managed-with-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.routing-input-scan-help {
+  margin: var(--space-2) 0 0;
+}
+
 .routing-managed-accordion {
   display: inline-grid;
   justify-items: center;
@@ -2615,7 +2671,6 @@ h2:has(> .inspection-standard-dialog-title) {
   color: var(--on-surface);
   font: var(--type-title-sm);
 }
-
 
 /* 공정 연결 창 — 제목 아래 품목코드, 연결이 없으면 빈 표 대신 안내 상자(사용자 시안 · #231). */
 .routing-dependency-subtitle {
@@ -2779,7 +2834,6 @@ dialog.routing-history-dialog {
 .routing-revision-rows tbody tr:hover > td {
   background: var(--state-hover-neutral);
 }
-
 
 /* 공정 추가 팝업 — 공정코드 · 공정명 · 공정 유형을 한 칸씩 위아래로(사용자 지시 · #231). */
 .form-grid.routing-process-create-form {
@@ -4624,6 +4678,232 @@ dialog.routing-history-dialog {
 .work-order-close-actions {
   display: flex;
   justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* 최종 마감 구역(피처 017 · screens/W-02-05 노트) — 제목 + 칩, 표, 안내 · 막힘 · 자동 날짜, 단추. */
+.work-order-final-close-pane {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.work-order-final-close-pane > .field-note {
+  margin: 0;
+}
+
+.work-order-final-close-item {
+  display: grid;
+  gap: 2px;
+}
+
+/*
+ * 최종 마감 자재 표 8칸 — 1440 폭 상세 칸(약 636px)에 한 줄로 든다(screens/W-02-05 노트 · 실제 앱 확인 F4). 공용
+ * `.wide-table` 하한(58rem)을 걷고, 머리글은 두 줄까지 접고, 자재명은 칸 안에서 접는다. 수량 칸은 한 줄 그대로 —
+ * 더 좁으면 `.work-order-close-table` 의 가로 스크롤이 맡는다.
+ */
+.wide-table.work-order-final-close-table table {
+  min-width: 0;
+}
+
+.wide-table.work-order-final-close-table :is(th, td) {
+  padding-inline: var(--space-2);
+}
+
+.wide-table.work-order-final-close-table th {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.wide-table.work-order-final-close-table td {
+  white-space: nowrap;
+}
+
+.wide-table.work-order-final-close-table td:first-child,
+.wide-table.work-order-final-close-table td:nth-child(2) {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.work-order-final-close-item .field-note {
+  min-width: 6rem;
+}
+
+.work-order-final-close-warn {
+  color: var(--semantic-warning);
+  font-weight: 700;
+}
+
+.work-order-final-close-notices > summary {
+  cursor: pointer;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--semantic-warning-container);
+  color: var(--on-semantic-warning-container);
+}
+
+.work-order-final-close-notices[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+.work-order-final-close-notices ul,
+.work-order-final-close-summary {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+/*
+ * 소모 대조표 · LOT 표 · 조정 기록(피처 020 · 시안 ②) — DS Table 은 줄 아래 펼침 줄을 두지 못해 원시 표로 그린다.
+ * 모양은 DS 표와 같은 줄 선 · 여백. 숫자 칸은 오른쪽, LOT 번호는 고정폭. 1440 폭 상세 칸(약 660px)에 8칸이 들게 수량
+ * 칸은 단위를 빼고(자재 칸에 「단위 EA」) 머리글은 두 줄까지 접는다.
+ */
+.work-order-final-close-table table,
+.work-order-final-close-lots {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body-sm);
+}
+
+.work-order-final-close-table :is(th, td),
+.work-order-final-close-lots :is(th, td) {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--outline-variant);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.work-order-final-close-table th,
+.work-order-final-close-lots th {
+  color: var(--on-surface-variant);
+  font-weight: 600;
+}
+
+.work-order-final-close-table .is-number,
+.work-order-final-close-lots .is-number {
+  text-align: end;
+}
+
+.work-order-final-close-table .is-mono,
+.work-order-final-close-lots .is-mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.work-order-final-close-item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.work-order-final-close-sub > td {
+  padding: 0 0 var(--space-2) var(--space-5);
+  background: var(--surface-container-low);
+}
+
+.work-order-final-close-lots th {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.work-order-final-close-acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.work-order-final-close-blockers {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.work-order-final-close-blockers p {
+  margin: 0;
+}
+
+.work-order-close-adjust-records {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.work-order-close-adjust-records-title {
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.work-order-close-adjust-records tr.is-cancelled > td {
+  color: var(--on-surface-variant);
+}
+
+.work-order-close-adjust-records tr.is-cancelled > td:not(:last-child) {
+  text-decoration: line-through;
+}
+
+.work-order-close-adjust-body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.work-order-close-adjust-lot {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.work-order-close-adjust-lot > :first-child {
+  flex: 1 1 auto;
+}
+
+.work-order-close-adjust-lot > button {
+  margin-top: 1.5rem;
+}
+
+.work-order-close-adjust-qty input {
+  text-align: end;
+}
+
+.work-order-final-close-dialog-body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.work-order-close-finalize-note {
+  margin: 0;
+  text-align: right;
+}
+
+/*
+ * 작업지시 목록 — 1440 폭 목록 칸(약 404px)에서 상태 칸(+ 최종 마감 칩)이 가로 스크롤 뒤에 숨지 않게(실제 앱 확인 O8).
+ * 공용 `.wide-table` 하한(58rem)을 걷고 칸 안 여백을 줄이며, 품목명은 칸 안에서 접는다. 상태 칩은 상태 아래 줄로.
+ * 뒤쪽 수량·달성률·판정 칸은 여전히 가로 스크롤 뒤일 수 있다(칸 순서는 그대로).
+ */
+.work-order-close-list-pane > .wide-table.work-order-close-table table {
+  min-width: 0;
+}
+
+.work-order-close-list-pane > .wide-table.work-order-close-table :is(th, td) {
+  padding-inline: var(--space-2);
+}
+
+.work-order-close-list-pane > .wide-table.work-order-close-table th {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.work-order-close-list-pane > .wide-table.work-order-close-table td {
+  white-space: nowrap;
+}
+
+.work-order-close-list-pane > .wide-table.work-order-close-table td:nth-child(3) {
+  min-width: 6rem;
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.work-order-close-status-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  white-space: nowrap;
 }
 
 .work-order-close-confirm-details {
@@ -11965,7 +12245,11 @@ dd > .bom-tree-code,
  */
 [class*='_shell_'] main .filter-bar div:has(> input:not([type='checkbox'], [type='radio'])),
 [class*='_shell_'] main .filter-bar [aria-haspopup],
-[class*='_shell_'] main .filter-bar input[type='checkbox']:not(:checked, :indeterminate) + [class*='_box'],
+[class*='_shell_']
+  main
+  .filter-bar
+  input[type='checkbox']:not(:checked, :indeterminate)
+  + [class*='_box'],
 [class*='_shell_'] main div:has(> input[type='search']) {
   background-color: var(--app-field-surface);
 }
@@ -20390,7 +20674,7 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
   vertical-align: middle;
 }
 
-/* 첫 칸(의뢰 일시)은 표 왼쪽 끝과 띄운다(#133). */
+/* 첫 칸(상태 · 2026-11-30 전에는 의뢰 일시)은 표 왼쪽 끝과 띄운다(#133). */
 .iqc-inspection-queue-rows th:first-child,
 .iqc-inspection-queue-rows td:first-child {
   padding-inline-start: var(--space-7);
@@ -20448,18 +20732,21 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
   background: none;
 }
 
-/* 품목 이름 · 코드는 자르지 않고 줄을 바꿔 모두 보인다(사용자 지시 2026-11-18 · omf-all-around#296). */
-.iqc-inspection-panes .iqc-inspection-queue-item-name,
-.iqc-inspection-panes .iqc-inspection-queue-item-code {
+/*
+ * 대기 목록의 칸 값은 모두 한 줄(사용자 지시 2026-11-30 — 줄을 바꿔 모두 보이던 #296 을 걷음). 넘치면 말줄임이고, 잘린 글은
+ * 커서를 두면 전체가 뜬다(`CutHint`). 감싼 상자가 block 이어야 칸 폭 안에서 잘린 것을 잰다.
+ */
+.iqc-queue-one-line {
+  display: block;
+  min-width: 0;
   max-width: 100%;
-  white-space: normal;
-  word-break: keep-all;
-  overflow-wrap: break-word;
 }
 
-/* 품목명은 두 줄까지, 넘치면 말줄임(#133). */
+.iqc-inspection-panes .iqc-inspection-queue-item-name,
+.iqc-inspection-panes .iqc-inspection-queue-item-code,
 .iqc-inspection-queue-supplier {
   display: block;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -20521,18 +20808,6 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
 }
 
 /* W-01-01 대기열 입하 LOT 행(005) */
-.iqc-inspection-panes .iqc-inbound-queue-two {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  line-height: 1.35;
-}
-
-.iqc-inspection-panes .iqc-inbound-queue-two > .iqc-inspection-lot {
-  font-weight: 600;
-}
-
 .iqc-inspection-panes .iqc-inbound-queue-sub {
   font: var(--type-body-sm);
   color: var(--on-surface-muted);
@@ -31623,7 +31898,7 @@ dialog.layout-editor-dialog .layout-editor-body {
   text-align: left;
 }
 
-/* IQC 목록의 입하 LOT · 상태 · 종합 판정은 가운데(omf-all-around#351) — 위 왼쪽 규칙보다 무겁게 표식 칸만 돌린다. */
+/* IQC 목록의 자재 LOT · 상태 · 종합 판정은 가운데(omf-all-around#351) — 위 왼쪽 규칙보다 무겁게 표식 칸만 돌린다. */
 .iqc-inspection-queue-rows.inspection-queue-table.cells-start
   table
   tr:not([class*='_emptyCell'])
@@ -31633,10 +31908,6 @@ dialog.layout-editor-dialog .layout-editor-body {
 
 .iqc-queue-center {
   display: contents;
-}
-
-.inspection-queue-table.cells-start .iqc-queue-center .iqc-inbound-queue-two {
-  align-items: center;
 }
 
 .inspection-queue-table.cells-start .iqc-queue-center .iqc-inspection-lot,
@@ -33569,6 +33840,539 @@ dialog.layout-editor-dialog .layout-editor-body {
   }
 }
 
+/*
+ * IQC 상세 요약 상자(사용자 결정 2026-11-30 · 시안 B 「핵심 먼저」) — 머리 줄(입하 LOT · 상태 · 종합 판정 · [기준 조회]),
+ * 품목 줄(품목코드 · 품목명 굵게, 공급사 · 검사 수량), 나머지 값의 줄 목록(이름 왼쪽 · 값 오른쪽). 입하 LOT 번호는 강조하지
+ * 않는다 — 다른 값과 같은 크기 · 굵기(사용자 지시). 줄 목록은 상자 폭이 넓으면 한 줄, 좁으면 두 열로 놓인다.
+ */
+.iqc-summary {
+  container-type: inline-size;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.iqc-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+}
+
+.iqc-summary-head > button {
+  flex: none;
+}
+
+.iqc-summary-kv {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  /* 값은 작은 본문 글자 · 보통 굵기 — 입하 LOT 번호 같은 식별 값도 강조하지 않는다(사용자 지시 2026-11-30). */
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
+}
+
+.iqc-summary-label,
+.iqc-summary-list dt {
+  flex: none;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  letter-spacing: var(--type-label-sm-tracking);
+}
+
+.iqc-summary-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-5);
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.iqc-summary-what {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  min-width: 0;
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+}
+
+.iqc-summary-what > strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * 줄 목록 — 칸은 12rem 아래로 줄지 않고 남는 폭을 고르게 나눈다. 좁은 상세 창에서는 두 열, 넓으면 한 줄로 놓이고
+ * 값은 꺾이지 않는다(일시 · 번호가 두 줄로 갈라지면 읽기 어렵다).
+ */
+.iqc-summary-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--outline-variant);
+}
+
+.iqc-summary-list > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.iqc-summary-list dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
+  white-space: nowrap;
+}
+
+/*
+ * IQC 결과 입력 창(사용자 결정 2026-11-30 · 시안 C) — 가운데 넓은 창(1200)을 두 단으로 나눈다. 왼쪽은 읽는 곳(검사 대상 ·
+ * 자재 관리 LOT 매칭 · 기준서 도면), 오른쪽은 적는 곳(검사일시 · 검사 수량 · 검사 항목 · 종합 판정 · 비고)이다.
+ * 창 바탕은 한 단계 어둡게, 왼쪽 단과 입력칸은 흰 바탕 — 적을 곳이 눈에 띈다. 상자 테두리는 표에만 남긴다.
+ * PQC · 출하 OQC 결과 창도 같은 창이다(사용자 지시 2026-11-30 「같은 모양으로 맞춰」).
+ */
+.iqc-result-dialog {
+  --dialog-max-lg: 75rem;
+}
+
+/*
+ * 창 전체를 작게(사용자 지시 2026-11-30 「font-size 와 gap 을 줄여서 compact 하게」) — 창 안에서만 간격 · 글자 · 칸 높이 토큰을
+ * 한 단계씩 줄인다. 디자인 시스템 부품(입력 칸 · 단추 · 칩)과 이 화면 규칙이 모두 이 토큰을 읽어 함께 줄어든다.
+ * 창 안에서 여는 다른 창(기준 조회 · 작업자 연결)은 아래에서 원래 값으로 되돌린다.
+ */
+.iqc-result-form {
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 20px;
+  --control-height-md: 34px;
+  --type-body-lg: 400 14px/20px var(--font-sans);
+  --type-body-sm: 400 13px/18px var(--font-sans);
+  --type-label-lg: 500 13px/18px var(--font-sans);
+  --type-title-sm: 500 14px/20px var(--font-sans);
+  font: var(--type-body-lg);
+}
+
+.iqc-result-form dialog {
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --control-height-md: 40px;
+  --type-body-lg: 400 16px/24px var(--font-sans);
+  --type-body-sm: 400 14px/20px var(--font-sans);
+  --type-label-lg: 500 14px/20px var(--font-sans);
+  --type-title-sm: 500 16px/24px var(--font-sans);
+  font: var(--type-body-lg);
+}
+
+/* 검사 대상의 품목명 — 한 줄 맞춤 글(`patterns/fit-line.tsx`)이 칸 폭 전체를 쓰게 한다(길면 글자를 줄여 다 보인다). */
+.iqc-result-kv > dd > :has(> .cut-hint-text) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+dialog.iqc-result-dialog > div {
+  background: var(--surface-container-low);
+  overflow: hidden;
+}
+
+/* 창 본문의 안쪽 여백을 걷고 두 단이 창 끝까지 닿게 한다 — 구름은 단마다 따로. */
+.iqc-result-dialog [class*='_body_'] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  color: var(--on-surface);
+}
+
+.iqc-result-dialog .iqc-result-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  max-height: var(--dialog-max-h, 100dvh);
+}
+
+.iqc-result-form > :is([role='alert'], [class*='_banner_']) {
+  margin: var(--space-4) var(--space-5) 0;
+}
+
+/* 불러오는 중 · 불러오지 못함 — 두 단 대신 안내만 나타날 때는 창 안쪽 여백을 되돌린다. */
+.iqc-result-dialog [class*='_body_'] > :not(.iqc-result-form) {
+  margin: var(--space-5);
+}
+
+.iqc-result-panes {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.iqc-result-ref,
+.iqc-result-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-5);
+  overflow-y: auto;
+}
+
+.iqc-result-ref {
+  border-right: 1px solid var(--outline-variant);
+  background: var(--surface);
+}
+
+/*
+ * 단 안의 구획은 줄어들지 않는다 — 내용이 단 높이를 넘으면 단이 구른다. 칸 묶음(`.field-cell`)은 최소 높이가 정해져 있어
+ * 그대로 두면 눌려서 아래 구획과 겹친다(첨부 파일 표를 넣으며 드러남 · 2026-11-30).
+ */
+:is(.iqc-result-ref, .iqc-result-input) > * {
+  flex: none;
+}
+
+/* 단 안의 구획 — 상자 대신 위쪽 가는 선으로 가른다(겹친 테두리 덜기). */
+.iqc-result-sec {
+  display: grid;
+  gap: var(--space-3);
+}
+
+:is(.iqc-result-ref, .iqc-result-input)
+  > *
+  + :is(
+    .iqc-result-sec,
+    .parts-iqc-card,
+    .field-cell,
+    .parts-iqc-card-pair,
+    .iqc-inbound-attachments
+  ) {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--outline-variant);
+}
+
+:is(.iqc-result-ref, .iqc-result-input) .parts-iqc-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+:is(.iqc-result-ref, .iqc-result-input) > * + .parts-iqc-card {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--outline-variant);
+}
+
+.iqc-result-sec-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 검사 대상 — 이름 왼쪽 · 값 오른쪽 줄 목록. */
+.iqc-result-kv {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.iqc-result-kv > dt {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  letter-spacing: var(--type-label-sm-tracking);
+  line-height: 1.375rem;
+}
+
+.iqc-result-kv > dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--on-surface);
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.iqc-result-kv > dd.iqc-result-key {
+  font-weight: 600;
+}
+
+/*
+ * 왼쪽 단은 좁다 — 선택 칸 옆 첫 줄에 LOT 번호, 둘째 줄에 수량 · 포장, 셋째 줄에 「결과 n에도 매칭됨」. 줄마다 낱개로
+ * 꺾여 선택 칸만 외따로 남지 않게 격자로 놓는다.
+ */
+.iqc-result-ref .iqc-inbound-match-list {
+  gap: var(--space-2);
+}
+
+.iqc-result-ref .iqc-inbound-match-list > li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+.iqc-result-ref .iqc-inbound-match-list > li > .iqc-inbound-lot-no {
+  grid-column: 2 / -1;
+  font-size: 0.8125rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.iqc-result-ref .iqc-inbound-match-list > li > span:not([class]) {
+  grid-column: 2;
+}
+
+.iqc-result-ref .iqc-inbound-match-list > li > .iqc-inbound-also {
+  grid-column: 2 / -1;
+}
+
+/* 매칭 머리 — 좁은 단에서 [전부 선택] · [전부 해제]가 제목 아래로 내려가도 왼쪽부터 놓인다. */
+.iqc-result-ref .iqc-inbound-match .parts-iqc-block-head {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+/* 검사일시 · 검사 수량 — 오른쪽 단 맨 위 한 줄, 칸은 글 폭만큼 왼쪽부터. LOT 정보 상자 안에 있을 때의 위 구분선은 걷는다. */
+.iqc-result-input > .parts-iqc-lot-inspected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* 비고 · 판정 변경 사유 — 단 폭 전체를 쓴다(칸 묶음 기본은 글 폭만큼 왼쪽에 붙는다). */
+.iqc-result-input .field-cell.parts-iqc-stretch {
+  align-self: stretch;
+  align-items: stretch;
+}
+
+/* 입력칸은 흰 바탕 — 조회 묶음(`filter-field-surface`)과 같은 바탕 값. */
+.iqc-result-input
+  :is(
+    div:has(> input:not([type='checkbox'], :disabled)),
+    div:has(> textarea:not(:disabled)),
+    [aria-haspopup]:not([aria-disabled='true'], :disabled)
+  ),
+.iqc-result-input .parts-iqc-cell:not(:disabled, .parts-iqc-cell-ng) {
+  background-color: var(--app-field-surface);
+}
+
+.iqc-result-input .parts-iqc-grid {
+  background: var(--app-field-surface);
+}
+
+/* 검사 항목 머리 — 제목 바로 뒤에 진행 수, 오른쪽 끝에 [전체 OK]. */
+.iqc-result-input .parts-iqc-block-head {
+  justify-content: flex-start;
+  gap: var(--space-2) var(--space-3);
+}
+
+.iqc-result-input .parts-iqc-block-head > button {
+  margin-left: auto;
+}
+
+/* 구획 제목은 두 단 모두 같은 크기(검사 대상 · 검사 항목 · 종합 판정 · 기준서 도면). */
+:is(.iqc-result-ref, .iqc-result-input) .parts-iqc-block-head :is(h3, h4) {
+  margin: 0;
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+}
+
+/* OK · NG — 스캔 뒤 바로 누르게 크게. */
+.iqc-result-input .parts-iqc-check-row {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+}
+
+.iqc-result-input .parts-iqc-check-row button {
+  min-width: 2.75rem;
+  min-height: 1.75rem;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.iqc-result-input .parts-iqc-grid th.parts-iqc-verdict-head {
+  width: 7.5rem;
+}
+
+/* 종합 판정 — 제목 · 단추 셋 · 자동 판정 결과를 한 줄에. */
+.iqc-result-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.iqc-result-auto {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.iqc-verdict-buttons {
+  display: inline-flex;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--app-field-surface);
+  overflow: hidden;
+}
+
+.iqc-verdict-buttons > button {
+  min-width: 5.5rem;
+  height: 2.25rem;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-left: 1px solid var(--outline-variant);
+  background: transparent;
+  color: var(--on-surface);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+  cursor: pointer;
+}
+
+.iqc-verdict-buttons > button:first-child {
+  border-left: 0;
+}
+
+.iqc-verdict-buttons > button:hover:not(:disabled, [aria-pressed='true']) {
+  background: var(--state-hover-neutral);
+}
+
+.iqc-verdict-buttons > button:focus-visible {
+  outline: 2px solid var(--semantic-info);
+  outline-offset: -2px;
+}
+
+.iqc-verdict-buttons > button:disabled {
+  color: var(--on-surface-muted);
+  cursor: default;
+}
+
+.iqc-verdict-buttons > button[data-judgment='ACCEPTED'][aria-pressed='true'] {
+  background: var(--semantic-success);
+  color: var(--on-primary);
+}
+
+.iqc-verdict-buttons > button[data-judgment='REJECTED'][aria-pressed='true'] {
+  background: var(--semantic-error);
+  color: var(--on-primary);
+}
+
+.iqc-verdict-buttons > button[data-judgment='HELD'][aria-pressed='true'] {
+  background: var(--semantic-warning-container);
+  color: var(--on-surface);
+  box-shadow: inset 0 0 0 2px var(--semantic-warning);
+}
+
+/* 셋 밖의 판정 값(PQC 공통코드가 늘 때) — 색 뜻이 없어 진한 채움으로만 고른 것을 알린다. */
+.iqc-verdict-buttons
+  > button[aria-pressed='true']:not(
+    [data-judgment='ACCEPTED'],
+    [data-judgment='REJECTED'],
+    [data-judgment='HELD']
+  ) {
+  background: var(--on-surface);
+  color: var(--surface);
+}
+
+/*
+ * PQC 결과 입력 창 — 검사 정보 상자(검사일시 · 합격 · 불합격 · 보류 수량)는 오른쪽 단 맨 위에 상자 없이 놓는다.
+ * 검사일시는 첫 줄, 수량 묶음은 그 아래 줄(단 폭이 한 줄에 다 넣기에는 좁다).
+ */
+.iqc-result-input > .parts-iqc-lot-box {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.iqc-result-input .pqc-web-inspected-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-6);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.iqc-result-input .pqc-web-inspected-row .iqc-inspection-qty-input [class*='_inputWrap'] {
+  background: var(--app-field-surface);
+}
+
+/* 아래 줄 — 두 단 아래 창 폭 전체, 늘 보인다. */
+.iqc-result-form > .parts-iqc-drawer-footer {
+  position: static;
+  flex: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--outline-variant);
+  border-radius: 0;
+  background: var(--surface);
+}
+
+.iqc-result-dialog .required-mark {
+  color: var(--semantic-error-text);
+}
+
+/*
+ * 아래 줄에 [제출] · [판정 확정]이 나란히 있을 때(사용자 지시 2026-11-30) — [판정 확정]이 주 단추라 넓게, [제출]은 글 폭만큼.
+ * [제출] 하나뿐이면(확정 권한 없음) 종전처럼 넓은 주 단추다.
+ */
+.iqc-result-form > .parts-iqc-drawer-footer > .parts-iqc-submit:not(:last-child) {
+  flex: 0 0 auto;
+  min-width: 5.5rem;
+}
+
+.iqc-result-form > .parts-iqc-drawer-footer > .iqc-result-confirm {
+  flex: 0 1 12rem;
+  min-width: 7rem;
+}
+
+/* 창 안 첨부 파일 표 — 제목 줄 오른쪽 [파일 첨부], 표는 오른쪽 단 폭 안에서. */
+.iqc-result-input .iqc-inbound-attachments {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* 좁은 창(1100 아래)에서는 한 단으로 접고 창 전체가 구른다. */
+@media (max-width: 1100px) {
+  .iqc-result-panes {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+
+  .iqc-result-ref,
+  .iqc-result-input {
+    overflow-y: visible;
+  }
+
+  .iqc-result-ref {
+    border-right: 0;
+    border-bottom: 1px solid var(--outline-variant);
+  }
+}
+
 /* 제목 줄을 뺀 창 — 맨 위 요약 줄 위에 여백(사용자 지시 2026-11-16 · #274). */
 .iqc-inbound-drawer .parts-iqc-form {
   padding-top: var(--space-5);
@@ -33792,10 +34596,19 @@ dialog.layout-editor-dialog .layout-editor-body {
   color: var(--on-surface-variant);
 }
 
-/* 변경 이력 — 오른쪽 덮개 520. */
+/*
+ * 작업 이력 탭(사용자 결정 2026-11-30 시안 A 「표 정리」) — 일시 · 작업 유형 · 상세 내용 · 작업자. 앞 두 열과 작업자 열은 정한 폭,
+ * 남는 폭은 상세 내용이 가진다. 칸 값은 한 줄 · 왼쪽 정렬이고, 상세 창이 좁으면 표가 옆으로 구른다(이 화면의 다른 표와 같다).
+ * 종전에는 네 열이 폭을 똑같이 나눠 좁은 폭에서 상세 내용이 6~7줄로 꺾이고 일시가 잘렸다.
+ */
+.iqc-history-scroll {
+  overflow-x: auto;
+}
+
 .iqc-inbound-history table {
-  /* 작업 이력 탭 — 표가 칸 폭을 다 쓰고, 칸은 왼쪽 정렬 한 줄(사용자 시안 2026-11-16 · omf-all-around#274). */
   width: 100%;
+  min-width: 42rem;
+  table-layout: fixed;
 }
 
 .iqc-inbound-history table th,
@@ -33803,9 +34616,32 @@ dialog.layout-editor-dialog .layout-editor-body {
   white-space: nowrap;
 }
 
-/* 상세 내용(둘째 칸)만 줄바꿈 — 일시는 맨 끝 칸이라 한 줄로 둔다(#274 순서 · omf-all-around#296). */
-.iqc-inbound-history td:nth-child(2) {
-  white-space: normal;
+/* 이 화면의 「모든 표 가운데」 규칙보다 무겁게 — 이력은 읽는 글이라 왼쪽에 붙인다. */
+.iqc-inspection-panes .iqc-inbound-history.iqc-inbound-history :is(thead th, td):not(dialog *) {
+  text-align: left;
+}
+
+.iqc-history-what {
+  font-weight: 500;
+}
+
+.iqc-history-detail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.iqc-history-detail > .iqc-history-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.iqc-history-total {
+  margin: var(--space-3) 0 0;
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
 }
 
 /* 품목 — 코드와 이름을 한 줄로(사용자 지시 2026-11-16 · #274). */
@@ -40327,12 +41163,6 @@ body:has(
   margin: 8mm;
 }
 
-/* IQC 확정 창의 경고 글 — 위 줄(검사 결과 · LOT 상태)과 같은 크기로 키운다(사용자 지시 2026-11-18 · omf-all-around#296). */
-.iqc-judgment-confirm > .iqc-inspection-action-note {
-  font: var(--type-body-lg);
-  letter-spacing: var(--type-body-lg-tracking);
-}
-
 /*
  * IQC 입하 LOT 검사 결과 상자의 첨부 파일(사용자 지시 2026-11-18 · omf-all-around#296) — 결과 표 아래 작은 제목과 표,
  * [파일 첨부] 창은 파일 상자 · LOT 고르기 상자를 위아래로.
@@ -42003,6 +42833,47 @@ body:has(
 }
 
 /*
+ * 품목 · 공급사 · 고객 선택 칸은 조회 줄에서 넓게 잡는다(사용자 지시 2026-11-30) — 고른 이름(코드 · 이름)이 176px 에
+ * 잘렸다. 표식(`data-reference-select`)은 `patterns/fit-select-value.ts` 가 단다. 넓혀도 넘치는 아주 긴 이름은 그
+ * 훅이 글자를 줄인다. 위 176px 규칙과 같은 자리를 겨누고 뒤에 두어 이긴다(선택자 무게를 한 칸 더 준다).
+ */
+:is(
+    .filter-bar,
+    .stock-reinstatement-filter,
+    .inspection-results-filter-detail,
+    .terminal-map-filter-field,
+    .po-board-quick,
+    .warehouse-location-filter-row,
+    .material-issue-status-filter-row,
+    .iwr-filter-row,
+    .replenishment-filter-row
+  )
+  :is(.field-cell, div):is(
+    :has(> * > [role='combobox'][data-reference-select]),
+    :has(> [role='combobox'][data-reference-select])
+  ) {
+  flex: 0 0 auto;
+  width: var(--reference-select-width);
+  max-width: 100%;
+}
+
+/*
+ * 고른 이름은 한 줄로 — 줄을 바꾸면 칸 높이가 늘어 조회 줄이 들쭉날쭉해진다. 넘치면 훅이 글자를 줄인다.
+ * 작업계획은 선택칸 글을 줄바꿈하게 둔 규칙(`.erp-wo-filter-bar [role='combobox'] > span`)이 있어 선택자 무게를 높인다.
+ */
+[data-reference-select][data-reference-select][role='combobox']
+  > [class*='_value_'][class*='_value_'] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root {
+  /* 품목 · 거래처 선택 칸의 조회 줄 폭 — 「코드 · 이름」이 보통 길이면 다 보인다. */
+  --reference-select-width: 24rem;
+}
+
+/*
  * 검사 기준 관리 조회 줄의 품목 칸은 위 176px 의 예외다(사용자 지시 2026-11-27) — 「품목명 (품목코드)」가 잘리지 않게 넓힌다.
  * 176px 에서 시작해 줄에 남는 폭만큼 30rem 까지 늘어난다. 처음부터 넓게 두면 좁은 창에서 조회 · 추가 단추가 아랫줄로 밀린다.
  * 30rem 이면 품목 마스터의 95%가 다 보인다. 그보다 긴 이름만 말줄임이고, 펼친 목록에서는 끝까지 보인다.
@@ -43052,6 +43923,8 @@ body:has(
 
 .trace-tree-table {
   overflow-x: auto;
+  /* 최종 마감 전 안내 줄이 표 폭을 재는 기준(피처 017 — `.trace-tree-blocked`). */
+  container-type: inline-size;
 }
 
 /*
@@ -43274,10 +44147,55 @@ body:has(
   min-width: 0;
 }
 
+/*
+ * 최종 마감 매칭 수량 · 방식(피처 017) — 수량 아래 작은 글로 「투입 스캔 순서 · 추정」. 수량 칸(104px)에서 말줄임하지
+ * 않고 띄어쓰기에서 접는다(실제 앱 확인 F4 — 「매칭 100 E/」, vi 「Ghép n EA」 사라짐).
+ */
+.trace-tree-table td:has(> .trace-tree-matched) {
+  white-space: normal;
+}
+
+.trace-tree-matched {
+  display: inline-grid;
+  justify-items: end;
+  max-width: 100%;
+  text-align: end;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.trace-tree-matched-qty {
+  white-space: normal;
+}
+
+.trace-tree-method {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+/*
+ * 최종 마감 전 W/O 아래 한 줄(피처 017) — 계보 칸 폭에 갇히지 않고 줄 전체 폭으로(실제 앱 확인 F4). 표는 고정 배치라
+ * 안내 폭이 칸 폭을 바꾸지 않고, 같은 줄의 다른 칸은 비어 있어 그 위로 이어 쓴다. 폭은 표 상자(`cqw`)에서 들여쓰기와
+ * 칸 여백을 뺀 만큼.
+ */
+.trace-tree-table td:has(> .trace-tree-blocked) {
+  overflow: visible;
+}
+
+.trace-tree-blocked .field-note {
+  flex: 0 0 auto;
+  width: calc(100cqw - min(var(--trace-depth, 0), 5) * 12px - 64px);
+  margin: 0;
+  white-space: normal;
+}
+
 .trace-tree-cell-head {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px var(--space-1);
   max-width: 100%;
   min-width: 0;
   white-space: nowrap;
@@ -44205,6 +45123,30 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
   > tr
   > :is(th, td):not([scope='rowgroup']) {
   text-align: center !important;
+}
+
+/*
+ * 구매 / 자재 · 생산 · 영업 / 출하 · 기준정보 · 시스템 관리 화면의 표 — 머리칸은 가운데, 본문칸은 왼쪽(사용자 지시 2026-11-30). 위 「모두 가운데」 규칙보다 뒤에 두고
+ * 무게를 높여 이긴다. 선택 체크칸 · 빈 목록 안내 줄(칸 하나뿐인 줄)은 가운데로 둔다.
+ */
+:is(
+    [data-nav-group='구매 / 자재 관리'],
+    [data-nav-group='생산 관리'],
+    [data-nav-group='영업 / 출하 관리'],
+    [data-nav-group='기준정보 관리'],
+    [data-nav-group='시스템 관리']
+  )[data-nav-group][data-nav-group][data-nav-group]
+  main
+  table:not(.pop-ui *)
+  > :is(tbody, tfoot)
+  > tr:not([class*='emptyCell'])
+  > td:not(
+    :only-child,
+    [scope='rowgroup'],
+    [class*='selectCell'],
+    :has(> input[type='checkbox'], > label > input[type='checkbox'])
+  ) {
+  text-align: left !important;
 }
 
 /* 정보 표시 팝업 공용 상자 · 표(patterns/info-facts.tsx · #360) */
@@ -45544,11 +46486,6 @@ main > .pane.notification-center-pane {
 .judgment-confirm .judgment-confirm-qty [data-tone='warning'] {
   color: var(--semantic-warning);
 }
-.iqc-judgment-confirm > .iqc-inspection-action-note.users-roles-dialog-note[data-tone] {
-  font: var(--type-body-lg);
-  letter-spacing: var(--type-body-lg-tracking);
-}
-
 /*
  * 정보 표시 상자 반응형(사용자 지시 · #360) — 칸은 글 길이만큼만 차지하고 왼쪽부터 채운다. 폭이 모자라면 다음 줄로 넘어가고,
  * 남는 폭을 나눠 늘리지 않는다(종전: 칸이 남는 폭을 나눠 가져 둘째 줄 칸이 화면 절반씩 늘어났다).
@@ -45643,6 +46580,50 @@ dialog[class*='dialog-icon-'] [class*='_header_'] > [class*='_title_'] {
   --dialog-title-icon: 'cancel';
 }
 
+/*
+ * 스캔 칸 — 영문 입력 상태가 아닐 때의 경고(사용자 지시 2026-11-30 · `patterns/scan-keyboard-warning.tsx`). 칸 바탕을 붉게 하고
+ * 칸 바로 아래에 경고 글을 띄운다. 띄워 놓는 까닭 — 줄 안에 넣으면 조회 줄 높이가 밀려 옆 칸 · 단추가 어긋난다.
+ */
+form.form-actions:has(> .scan-keyboard-warning) {
+  position: relative;
+}
+
+.scan-keyboard-warning {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--semantic-error);
+  border-radius: var(--radius-sm);
+  background: var(--semantic-error-container);
+  color: var(--on-semantic-error-container);
+  font: var(--type-label-lg);
+  letter-spacing: var(--type-label-lg-tracking);
+  white-space: nowrap;
+}
+
+.scan-field-warn div:has(> input),
+.filter-field-surface .scan-field-warn div:has(> input) {
+  border-color: var(--semantic-error);
+  background-color: var(--semantic-error-container);
+}
+
+/* LOT 스캔 결과 알림(찾지 못함 · 대기 의뢰 없음) — 스캔한 번호는 본문 아래 고정폭 흐린 글로. */
+.dialog-icon-not-found {
+  --dialog-title-icon: 'search_off';
+}
+
+.lot-scan-failed-no {
+  color: var(--on-surface-muted);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
 .dialog-icon-lock {
   --dialog-title-icon: 'lock';
 }
@@ -45682,16 +46663,27 @@ dialog[class*='dialog-icon-'] [class*='_header_'] > [class*='_title_'] {
   background: var(--semantic-error-container);
 }
 
-
 /*
  * 비어 있는 필수 선택칸 — 「2) 비어 있는 필수 칸」 규칙이 닿지 않는 두 짜임(#360).
  * - 이름 옆 ⓘ 를 붙이면 이름 줄이 `.info-label` 로 한 겹 감싸져 `> .field-label` 직계 조건에서 빠진다(작업 캘린더 › 적용 대상 지정 「대상」).
  * - PQC 결과 창 「종합 판정」은 `.field-cell` 이 아닌 한 줄 칸(`.parts-iqc-overall`)이라 같은 조건에서 빠진다 — 칸에 aria-required 를 준다.
  */
-dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head))
+dialog[class*='_dialog_']:not(
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog,
+    :has(.dash-detail-head)
+  )
   .field-cell:has(> .info-label > .field-label .required-mark)
   button[role='combobox'][aria-required='true']:not(:disabled):has(> [class*='_placeholder_']),
-dialog[class*='_dialog_']:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head))
+dialog[class*='_dialog_']:not(
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog,
+    :has(.dash-detail-head)
+  )
   .parts-iqc-overall
   button[role='combobox'][aria-required='true']:not(:disabled):has(> [class*='_placeholder_']) {
   background: var(--semantic-error-container);

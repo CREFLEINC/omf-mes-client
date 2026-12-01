@@ -63,7 +63,8 @@ export const useBomTreeList = (parentItemId: number, plantId: string) => {
 /** 모품목 목록의 조건 — 품목코드 · 품목명 검색어와 유형(제품 · 반제품). */
 export interface ParentItemQuery {
   q?: string;
-  itemTypeCode: string;
+  /** 품목 유형 — 여럿이면 함께 거른다(「전체」 = 제품 · 반제품). */
+  itemTypeCode: readonly string[];
   page?: number;
   /** 고른 쪽 크기(10 · 20 · 50 · #360) — 없으면 종전대로 50. */
   size?: number;
@@ -94,7 +95,7 @@ export const useParentItems = (query: ParentItemQuery, enabled = true) => {
           params: {
             query: {
               ...query,
-              itemTypeCode: [query.itemTypeCode],
+              itemTypeCode: [...query.itemTypeCode],
               includeInactive: true,
               size: query.size ?? PARENT_PAGE_SIZE,
             },

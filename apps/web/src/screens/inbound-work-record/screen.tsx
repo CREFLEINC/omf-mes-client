@@ -159,6 +159,7 @@ export const InboundWorkRecordScreen = () => {
           onChange={(nextFrom, nextTo) => update({ from: nextFrom, to: nextTo, open: null })}
         />
         <Select
+          fitValue
           aria-label={t.filters.supplier}
           value={supplierParam}
           options={[
