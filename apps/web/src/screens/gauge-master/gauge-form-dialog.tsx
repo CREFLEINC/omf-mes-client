@@ -156,6 +156,17 @@ export const GaugeFormDialog = ({
           error={fieldErrors.equipmentName}
         />
 
+        <SelectField
+          label={t.fields.gaugeType}
+          required
+          options={typeOptions}
+          value={values.equipmentTypeCode}
+          onChange={(value) => onChange({ equipmentTypeCode: value })}
+          error={fieldErrors.equipmentTypeCode}
+          placeholder={t.form.typePlaceholder}
+          note={typeOptionsNote}
+        />
+
         {/*
          * ⭐ **공장은 등록에서만 고른다** — 수정 본문이 받지 않는다. 공장은 사용자 데이터 범위로 정해져
          * 보일 필요가 없다(#369 사용자 지시) — 범위 공장이 여럿이거나 범위를 모를 때만 등록에서 고른다.
@@ -172,58 +183,8 @@ export const GaugeFormDialog = ({
             placeholder={t.form.plantPlaceholder}
           />
         )}
-
-        <SelectField
-          label={t.fields.gaugeType}
-          required
-          options={typeOptions}
-          value={values.equipmentTypeCode}
-          onChange={(value) => onChange({ equipmentTypeCode: value })}
-          error={fieldErrors.equipmentTypeCode}
-          placeholder={t.form.typePlaceholder}
-          note={typeOptionsNote}
-        />
-
-        {/*
-         * ⭐ **켜고 끄는 것을 언제나 열어 둔다.** 형제 화면은 주기를 편집할 수 없어 「주기 없이
-         * 켜면 저장에서 거절당한다」는 이유로 켜기를 잠그는데, 여기서는 켜는 즉시 주기 두 칸이
-         * 열리므로 잠글 이유가 없다 — 잠그면 이 화면에서 검교정을 시작할 수가 없다.
-         */}
-        <div className="field-cell">
-          <FieldLabel htmlFor={calibrationId} label={t.fields.calibrationRequired} />
-          <Switch
-            id={calibrationId}
-            checked={values.calibrationRequired}
-            onChange={(event) => onChange({ calibrationRequired: event.target.checked })}
-          />
-        </div>
-
-        {/*
-         * 주기 두 칸은 **짝**이다. 대상이 아니면 잠근다 — 감추지 않는다(G-2). 잠긴 까닭 문장은 걷었다(사용자 지시 · #360).
-         * 값은 지우지 않고 남겨 둔다: 다시 켜면 방금 적은 것이 그대로 있고,
-         * **비우는 자리는 보낼 때 하나다**(`toGaugeUpdate`).
-         */}
-        <SelectField
-          label={t.fields.calibrationCycleType}
-          required={values.calibrationRequired}
-          options={cycleOptions}
-          value={values.calibrationCycleTypeCode}
-          onChange={(value) => onChange({ calibrationCycleTypeCode: value })}
-          disabled={!values.calibrationRequired}
-          error={fieldErrors.calibrationCycleTypeCode}
-          placeholder={t.form.cyclePlaceholder}
-        />
-
-        <TextField
-          label={t.fields.calibrationCycleInterval}
-          placeholder={t.form.cycleIntervalPlaceholder}
-          required={values.calibrationRequired}
-          inputMode="numeric"
-          value={values.calibrationCycleInterval}
-          onChange={(event) => onChange({ calibrationCycleInterval: event.target.value })}
-          disabled={!values.calibrationRequired}
-          error={fieldErrors.calibrationCycleInterval}
-        />
+        {/* 공장 칸이 없으면 유형 오른쪽을 비워 둔다 — 정밀도 짝이 한 줄에 서게(#369 사용자 시안). */}
+        {!(mode === 'create' && !plantFixed) && <span className="gauge-form-spacer" aria-hidden />}
 
         {/* 정밀도도 짝이다 — 「0.01」만으로는 mm 인지 μm 인지 알 수 없다. 다만 필수는 아니다. */}
         {/* 한쪽을 채우면 다른 쪽이 필수가 된다 — 그때만 * 를 단다. */}
@@ -248,6 +209,47 @@ export const GaugeFormDialog = ({
           placeholder={t.form.uomPlaceholder}
         />
 
+        {/*
+         * 검교정 대상 상자(#369 사용자 시안) — 머리에 이름과 켜기 단추, 아래에 주기 간격 · 주기 단위.
+         * ⭐ **켜고 끄는 것을 언제나 열어 둔다.** 켜는 즉시 주기 두 칸이 열리므로 잠글 이유가 없다.
+         * 주기 두 칸은 **짝**이다. 대상이 아니면 잠근다 — 감추지 않는다(G-2). 값은 지우지 않고 남겨 두고,
+         * **비우는 자리는 보낼 때 하나다**(`toGaugeUpdate`).
+         */}
+        <section className="gauge-form-calibration" aria-labelledby={`${calibrationId}-title`}>
+          <div className="gauge-form-calibration-head">
+            <label id={`${calibrationId}-title`} htmlFor={calibrationId}>
+              {t.fields.calibrationRequired}
+            </label>
+            <Switch
+              id={calibrationId}
+              checked={values.calibrationRequired}
+              onChange={(event) => onChange({ calibrationRequired: event.target.checked })}
+            />
+          </div>
+          <div className="gauge-form-calibration-fields">
+            <TextField
+              label={t.fields.calibrationCycleInterval}
+              placeholder={t.form.cycleIntervalPlaceholder}
+              required={values.calibrationRequired}
+              inputMode="numeric"
+              value={values.calibrationCycleInterval}
+              onChange={(event) => onChange({ calibrationCycleInterval: event.target.value })}
+              disabled={!values.calibrationRequired}
+              error={fieldErrors.calibrationCycleInterval}
+            />
+            <SelectField
+              label={t.fields.calibrationCycleType}
+              required={values.calibrationRequired}
+              options={cycleOptions}
+              value={values.calibrationCycleTypeCode}
+              onChange={(value) => onChange({ calibrationCycleTypeCode: value })}
+              disabled={!values.calibrationRequired}
+              error={fieldErrors.calibrationCycleTypeCode}
+              placeholder={t.form.cyclePlaceholder}
+            />
+          </div>
+        </section>
+
         {mode === 'edit' && (
           <ReadOnlyField
             label={t.fields.status}
@@ -271,7 +273,6 @@ export const GaugeFormDialog = ({
         {mode === 'edit' && (
           <ReadOnlyField label={t.fields.calibrationDueDate} value={calibrationDueDate} />
         )}
-
       </div>
     </Dialog>
   );

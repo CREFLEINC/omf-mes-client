@@ -176,8 +176,12 @@ const pickAndSearch = async (
 const pickOverdue = (user: ReturnType<typeof userEvent.setup>) =>
   pickAndSearch(user, t.filters.calibrationLabel, t.filters.overdueOnly);
 
+/* 목록 줄만 짚는다 — 상세 표에도 같은 번호 칸이 선다(#369). */
 const rowOf = async (code: string) => {
-  const cell = await screen.findByRole('cell', { name: code });
+  const cell = await within(await screen.findByRole('region', { name: t.paneTitle })).findByRole(
+    'cell',
+    { name: code },
+  );
   return cell.closest('tr') as HTMLElement;
 };
 

@@ -9807,50 +9807,137 @@ dialog.routing-history-dialog {
   letter-spacing: var(--type-title-lg-tracking);
 }
 
-.gauge-master-detail-summary {
+.gauge-master-detail {
+  container: gauge-detail / inline-size;
+}
+
+/*
+ * 상세 정보 표 — 단말 관리 단말 정보 표(.terminal-map-info-table)와 같은 모양(#369 사용자 지시).
+ * 항목 | 값 | 항목 | 값 네 칸, 줄 높이 32px, 항목 칸은 연회색.
+ */
+.gauge-master-info-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  table-layout: fixed;
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
+}
+
+.gauge-master-info-table th,
+.gauge-master-info-table td {
+  height: 2rem;
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+  text-align: left;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gauge-master-info-table tr:last-child > th,
+.gauge-master-info-table tr:last-child > td {
+  border-bottom: 0;
+}
+
+.gauge-master-info-table th {
+  /* 가장 긴 항목(차기 검교정 예정일)이 잘리지 않는 폭. */
+  width: 9.5rem;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  letter-spacing: var(--type-label-lg-tracking);
+}
+
+.gauge-master-info-table td {
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+.gauge-master-info-table th + td,
+.gauge-master-info-table td + th {
+  border-left: 1px solid var(--outline-variant);
+}
+
+/* 계측기번호 — 이 표의 열쇠라 굵게. */
+.gauge-master-info-table .gauge-master-info-key {
+  font-weight: 700;
+}
+
+/* 상세 자리가 좁으면 항목 | 값 두 칸으로 접는다 — 한 짝이 한 줄(화면 크기에 맞게 · #369 사용자 지시). */
+@container gauge-detail (max-width: 42rem) {
+  .gauge-master-info-table,
+  .gauge-master-info-table tbody {
+    display: block;
+  }
+
+  .gauge-master-info-table tr {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+  }
+
+  .gauge-master-info-table th,
+  .gauge-master-info-table td {
+    display: flex;
+    align-items: center;
+  }
+
+  .gauge-master-info-table th {
+    justify-content: center;
+  }
+
+  .gauge-master-info-table td + th {
+    border-left: 0;
+  }
+
+  .gauge-master-info-table tr:last-child > :nth-child(-n + 2) {
+    border-bottom: 1px solid var(--outline-variant);
+  }
+}
+
+/*
+ * 계측기 등록 · 수정 창 본문(#369 사용자 시안) — 유형 오른쪽은 비우고, 검교정 대상은 연회색 상자 하나:
+ * 머리(이름 · 켜기 단추) / 구분선 / 주기 간격 · 주기 단위. 창 머리 · 바닥 · 단추는 손대지 않는다.
+ */
+.gauge-form-calibration {
+  grid-column: 1 / -1;
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-3) 0;
+  padding: var(--space-4);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
   background: var(--surface-container);
-  overflow: hidden;
 }
 
-.gauge-master-detail-row {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  margin: 0;
+.gauge-form-calibration-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
 }
 
-.gauge-master-detail-row > div {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: var(--space-1);
-  min-width: 0;
-  margin-left: -1px;
-  padding: 0 var(--space-4);
-  border-left: 1px solid var(--outline-variant);
-  overflow-wrap: anywhere;
-}
-
-.gauge-master-detail-row dd {
-  margin: 0;
+.gauge-form-calibration-head > label {
   color: var(--on-surface);
-  font: var(--type-body-lg);
+  font: var(--type-title-md);
+  letter-spacing: var(--type-title-md-tracking);
 }
 
-.gauge-master-detail-key dd {
-  font: var(--type-title-lg);
-  letter-spacing: var(--type-title-lg-tracking);
+.gauge-form-calibration-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
 }
 
-@media (max-width: 1100px) {
-  .gauge-master-detail-row {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 600px) {
+  .gauge-form-calibration-fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

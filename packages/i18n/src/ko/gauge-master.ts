@@ -68,7 +68,7 @@ export const gaugeMaster = {
     uomPlaceholder: '단위를 고르세요',
     codePlaceholder: '계측기번호를 입력하세요',
     namePlaceholder: '계측기명을 입력하세요',
-    cycleIntervalPlaceholder: '검교정 주기 간격을 입력하세요',
+    cycleIntervalPlaceholder: '주기 간격을 입력하세요',
     precisionValuePlaceholder: '정밀도를 입력하세요',
   },
   /** ⭐ 감추지 않고 「왜 여기서 못 하는지」를 말한다(공유계약 G-2). */
@@ -129,6 +129,8 @@ export const gaugeMaster = {
     edit: '수정',
     /** 목록 줄 단추 칸 머리 — 다른 목록과 같은 「관리」. */
     manage: '관리',
+    /** 목록 열 머리 — 「사용」보다 뜻이 분명하게(#369 사용자 지시). */
+    usageColumn: '사용유무',
     calibrationCycle: '검교정 주기',
     precision: '정밀도',
   },

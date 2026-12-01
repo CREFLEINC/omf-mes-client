@@ -6,6 +6,7 @@ import { type LookupSource, lookupDisplayLabel } from '../../patterns/lookup-dis
 import type { ActionAvailability } from './asset-actions';
 import { UsageChip } from '../../patterns/usage-chip';
 import { CalibrationBadge } from './calibration-badge';
+import { StatusChip } from './status-chip';
 import { judgeCalibration } from './calibration-status';
 import { type CodeOption, codeLabel } from './code-options';
 import type { Equipment } from './types';
@@ -118,59 +119,50 @@ export const GaugeDetailPane = ({
         </div>
       </div>
 
-      <div className="gauge-master-detail-summary">
-        {/* 첫 줄 — 검교정 대상 · 계측기번호 · 계측기명을 한 줄에(#369 사용자 지시). */}
-        <dl className="gauge-master-detail-row gauge-master-detail-key">
-          <div>
-            <dt className="field-label">{t.fields.calibrationRequired}</dt>
-            <dd>
+      {/*
+       * 상세 정보 표 — 항목 | 값 | 항목 | 값 네 칸(#369 사용자 지시 · 단말 관리 단말 정보 표와 같은 모양).
+       * 좁으면 항목 | 값 두 칸으로 접는다(화면 크기에 맞게 · 사용자 지시).
+       */}
+      <table className="gauge-master-info-table">
+        <tbody>
+          <tr>
+            <th scope="row">{t.fields.gaugeCode}</th>
+            <td className="gauge-master-info-key">{gauge.equipmentCode}</td>
+            <th scope="row">{t.fields.gaugeName}</th>
+            <td>{gauge.equipmentName}</td>
+          </tr>
+          <tr>
+            <th scope="row">{t.fields.calibrationRequired}</th>
+            <td>
               <CalibrationBadge judgment={judgeCalibration(gauge, today)} />
-            </dd>
-          </div>
-          <div>
-            <dt className="field-label">{t.fields.gaugeCode}</dt>
-            <dd>{gauge.equipmentCode}</dd>
-          </div>
-          <div>
-            <dt className="field-label">{t.fields.gaugeName}</dt>
-            <dd>{gauge.equipmentName}</dd>
-          </div>
-        </dl>
-        <dl className="gauge-master-detail-row">
-          <div>
-            <dt className="field-label">{t.fields.gaugeType}</dt>
-            <dd>{codeLabel(gauge.equipmentTypeCode, typeOptions)}</dd>
-          </div>
-          <div>
-            <dt className="field-label">{t.fields.status}</dt>
-            <dd>{codeLabel(gauge.statusCode, statusOptions)}</dd>
-          </div>
-          <div>
-            <dt className="field-label">{t.fields.isActive}</dt>
-            <dd>
+            </td>
+            <th scope="row">{t.fields.gaugeType}</th>
+            <td>{codeLabel(gauge.equipmentTypeCode, typeOptions)}</td>
+          </tr>
+          <tr>
+            <th scope="row">{t.fields.status}</th>
+            <td>
+              <StatusChip statusCode={gauge.statusCode} statusOptions={statusOptions} />
+            </td>
+            <th scope="row">{t.fields.isActive}</th>
+            <td>
               <UsageChip isActive={gauge.isActive} />
-            </dd>
-          </div>
-          <div>
-            <dt className="field-label">{t.fields.precision}</dt>
-            <dd>{orNotRecorded(precision)}</dd>
-          </div>
-        </dl>
-        <dl className="gauge-master-detail-row">
-          <div>
-            <dt className="field-label">{t.fields.calibrationCycle}</dt>
-            <dd>{orNotRecorded(cycle)}</dd>
-          </div>
-          <div>
-            <dt className="field-label">{t.fields.lastCalibrationDate}</dt>
-            <dd>{orNotRecorded(gauge.lastCalibrationDate)}</dd>
-          </div>
-          <div>
-            <dt className="field-label">{t.fields.calibrationDueDate}</dt>
-            <dd>{orNotRecorded(gauge.calibrationDueDate)}</dd>
-          </div>
-        </dl>
-      </div>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">{t.fields.precision}</th>
+            <td>{orNotRecorded(precision)}</td>
+            <th scope="row">{t.fields.calibrationCycle}</th>
+            <td>{orNotRecorded(cycle)}</td>
+          </tr>
+          <tr>
+            <th scope="row">{t.fields.lastCalibrationDate}</th>
+            <td>{orNotRecorded(gauge.lastCalibrationDate)}</td>
+            <th scope="row">{t.fields.calibrationDueDate}</th>
+            <td>{orNotRecorded(gauge.calibrationDueDate)}</td>
+          </tr>
+        </tbody>
+      </table>
 
       {history}
     </div>

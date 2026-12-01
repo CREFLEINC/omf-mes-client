@@ -19,6 +19,7 @@ import { CalibrationBadge } from './calibration-badge';
 import { judgeCalibration } from './calibration-status';
 import { type CodeOption, codeLabel, defaultGaugeFilters } from './code-options';
 import { SelectField } from './select-field';
+import { StatusChip } from './status-chip';
 import type { Equipment, GaugeFilters, GaugeUsageFilter } from './types';
 
 export interface GaugeListPaneProps {
@@ -205,11 +206,11 @@ export const useGaugeListPane = ({
       header: t.fields.status,
       width: '90px',
       align: 'center',
-      render: (row) => codeLabel(row.statusCode, statusOptions),
+      render: (row) => <StatusChip statusCode={row.statusCode} statusOptions={statusOptions} />,
     },
     {
       key: 'isActive',
-      header: t.fields.isActive,
+      header: t.fields.usageColumn,
       width: '70px',
       align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
@@ -305,7 +306,7 @@ export const useGaugeListPane = ({
           note={typeOptionsNote}
         />
         <SelectField
-            label={t.filters.calibrationLabel}
+          label={t.filters.calibrationLabel}
           options={[
             { value: '', label: t.filters.calibrationAll },
             { value: OVERDUE_VALUE, label: t.filters.overdueOnly },
@@ -316,7 +317,7 @@ export const useGaugeListPane = ({
           }
         />
         <SelectField
-            label={t.filters.usageLabel}
+          label={t.filters.usageLabel}
           options={[
             { value: 'active', label: t.filters.usageActive },
             { value: 'inactive', label: t.filters.usageInactive },
