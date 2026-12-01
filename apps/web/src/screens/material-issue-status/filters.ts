@@ -28,7 +28,10 @@ export type CompletedSort = '' | 'cd-desc' | 'cd-asc';
 export const nextCompletedSort = (sort: CompletedSort): CompletedSort =>
   sort === '' ? 'cd-desc' : sort === 'cd-desc' ? 'cd-asc' : '';
 
-const SORT_QUERY: Record<Exclude<CompletedSort, ''>, string> = {
+const SORT_QUERY: Record<
+  Exclude<CompletedSort, ''>,
+  NonNullable<MaterialIssueRequestListQuery['sort']>
+> = {
   'cd-desc': 'issueCompletedDate,desc',
   'cd-asc': 'issueCompletedDate,asc',
 };
