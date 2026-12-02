@@ -17,7 +17,6 @@ import { isStockableLocation } from '../../patterns/location-level';
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
-import { ConfirmDialog, type ReinstatementSummary } from './confirm-dialog';
 import {
   EMPTY_DRAFT,
   hasErrors,
@@ -40,7 +39,6 @@ import {
 import {
   expectedWarehouseType,
   isConcession,
-  lotLabelOf,
   remainingDays,
   remainingDecisionQty,
   type SelectOption,
@@ -176,7 +174,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   const resolvedItemId = selected?.itemId ?? nonconformance.data?.itemId ?? null;
   const lookups = useLookups();
   const lot = useLotDetail(lotId);
-  const lotLabel = lotLabelOf(lot.data?.lot.lotTypeCode, t.fields);
   const lotStatus = useLotStatus(lotId, resolvedItemId, selected?.lotNo ?? null);
   const itemType = useItemType(resolvedItemId);
   /* 특채는 보류를 고르지 않는다 — 적용이 보류를 이미 닫았다(#207). */
@@ -184,7 +181,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
 
   const [draft, setDraft] = useState<ReinstatementDraft>(EMPTY_DRAFT);
   const [errors, setErrors] = useState<DraftErrors>({});
-  const [confirming, setConfirming] = useState(false);
   const toast = useToast();
   const selectedWarehouse = lookups.data?.warehouses.find(
     (warehouse) => String(warehouse.warehouseId) === draft.toWarehouseId,
@@ -232,7 +228,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   useEffect(() => {
     setDraft(EMPTY_DRAFT);
     setErrors({});
-    setConfirming(false);
   }, [decisionId]);
   useEffect(() => {
     if (onlyHold !== undefined) {
@@ -252,7 +247,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   }, [draft.qty, heldQty]);
 
   const reinstate = useReinstate((result) => {
-    setConfirming(false);
     setDraft(EMPTY_DRAFT);
     setErrors({});
     toast.show({ variant: 'success', description: t.success(result.reinstatedQty) });
@@ -279,7 +273,8 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
       text: t.form,
     });
     setErrors(nextErrors);
-    if (!hasErrors(nextErrors)) setConfirming(true);
+    /* 확인 창을 한 번 더 띄우지 않고 바로 저장한다(사용자 지시 2026-12-02) — 주의 줄이 바뀌는 것을 이미 말한다. */
+    if (!hasErrors(nextErrors)) confirm();
   };
 
   const confirm = (): void => {
@@ -362,7 +357,11 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
         ].join(' · ');
   const holdOptions = (holds.data ?? []).map((hold) => ({
     value: String(hold.lotHoldId),
-    label: `${hold.reasonCode} · ${formatDateTime(hold.heldAt)}`,
+    /* 사유는 코드가 아니라 이름으로(사용자 지적 2026-12-02) — 이름을 못 찾으면 코드를 그대로 둔다. */
+    label: `${
+      lookups.data?.holdReasons.find((reason) => reason.value === hold.reasonCode)?.label ??
+      hold.reasonCode
+    } · ${formatDateTime(hold.heldAt)}`,
   }));
   const days = remainingDays(lot.data?.lot.expiryDate ?? null, new Date());
   const targetName =
@@ -370,26 +369,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
 
   const stockTarget =
     wantedType === undefined || wantedType === null ? targetName : t.warning.targetType[wantedType];
-
-  // 위치가 하나뿐이면 본문에 싣지 않아도 서버가 그 위치로 넣으므로, 확인 창에는 그 위치를 보여 준다.
-  const toLocation =
-    stockableLocationCount === 1
-      ? stockableLocations[0]
-      : stockableLocations.find((location) => String(location.locationId) === draft.toLocationId);
-  const summary: ReinstatementSummary = {
-    lotNo: selected?.lotNo ?? t.values.empty,
-    qty: Number(draft.qty),
-    uom,
-    fromWarehouse:
-      currentWarehouse === undefined
-        ? t.values.empty
-        : warehouseLabel(currentWarehouse.warehouseCode, currentWarehouse.warehouseName),
-    toWarehouse:
-      selectedWarehouse === undefined
-        ? t.values.empty
-        : warehouseLabel(selectedWarehouse.warehouseCode, selectedWarehouse.warehouseName),
-    toLocation: toLocation === undefined ? null : locationOptionLabel(toLocation),
-  };
 
   const body =
     decision.isPending && decisionId !== null ? (
@@ -522,6 +501,8 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
             <span className="stock-reinstatement-caution-line">{t.warning.noUndo}</span>
           </span>
         </p>
+        {/* 저장 실패는 이 창 안에서 알린다 — 확인 창을 없애 그 자리가 여기로 왔다. */}
+        <ReinstatementErrorBanner error={reinstate.error} />
       </>
     );
 
@@ -530,7 +511,7 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
       <Dialog
         className="dialog-icon-edit"
         size="lg"
-        open={decisionId !== null && !confirming}
+        open={decisionId !== null}
         onClose={close}
         title={
           <span className="info-label">
@@ -563,17 +544,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
       >
         {body}
       </Dialog>
-      <ConfirmDialog
-        open={decisionId !== null && confirming}
-        summary={summary}
-        lotLabel={lotLabel}
-        isSaving={reinstate.isSaving}
-        error={<ReinstatementErrorBanner error={reinstate.error} />}
-        onConfirm={confirm}
-        onClose={() => {
-          if (!reinstate.isSaving) setConfirming(false);
-        }}
-      />
     </>
   );
 };

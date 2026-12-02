@@ -40,8 +40,6 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     prevPage: 'Trước',
     nextPage: 'Sau',
     confirm: 'Xác nhận đăng ký lại',
-    submit: 'Chốt đăng ký lại',
-    keepEditing: 'Tiếp tục nhập',
     close: 'Đóng',
   },
   accessibility: {
@@ -107,13 +105,6 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
       days < 0
         ? `Hạn sử dụng đã qua ${String(Math.abs(days))} ngày. Hãy kiểm tra chính sách hạn sử dụng trước khi xuất hàng.`
         : `Còn lại ${String(days)} ngày. Nếu ngắn hơn hạn sử dụng còn lại tối thiểu của khách hàng thì không xuất hàng được.`,
-  },
-  confirm: {
-    title: 'Đăng ký lại tồn kho chứ?',
-    targetPlace: 'Vị trí đăng ký lại',
-    after: 'Sau khi đăng ký lại, có thể dùng làm tồn kho khả dụng tại vị trí đã chọn.',
-    irreversible:
-      'Sau khi xác nhận, không thể hoàn tác trên màn hình này. Muốn hạn chế sử dụng lại phải qua thủ tục phán định · tạm giữ.',
   },
   success: (qty: number): string => `Đã đăng ký lại ${String(qty)} tồn kho.`,
   empty: {

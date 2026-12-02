@@ -61,6 +61,13 @@ describe('ReinstatementDialog', () => {
     expect(screen.queryByText(t.form.noTargetWarehouse)).toBeNull();
   });
 
+  it('해제할 보류는 사유 코드 대신 이름으로 보인다', async () => {
+    renderDialog();
+
+    expect(await screen.findByText(/고객 반품 · /)).toBeInTheDocument();
+    expect(screen.queryByText(/CUSTOMER_RETURN/)).toBeNull();
+  });
+
   it('품목유형에 맞는 창고가 없으면 사유를 말하고 확인을 잠근다', async () => {
     /* 원자재는 자재창고로 간다 — 이 합성 기준정보에는 제품창고뿐이다. */
     renderDialog({ itemTypeCode: 'RAW_MATERIAL' });
@@ -69,7 +76,7 @@ describe('ReinstatementDialog', () => {
     expect(screen.getByRole('button', { name: t.actions.confirm })).toBeDisabled();
   });
 
-  it('확정 안내를 두고, 확인하면 재등록 POST 한 번을 보낸 뒤 알린다', async () => {
+  it('[재등록 확인]을 누르면 확인 창 없이 재등록 POST 한 번을 보낸 뒤 알린다', async () => {
     const { user, onDone } = renderDialog();
 
     expect(screen.queryByText('확정하면 취소할 수 없습니다.')).toBeNull();
@@ -82,8 +89,7 @@ describe('ReinstatementDialog', () => {
     await user.click(screen.getByRole('option', { name: '재검사 합격' }));
     await user.click(screen.getByRole('button', { name: t.actions.confirm }));
 
-    const confirm = await screen.findByRole('dialog', { name: t.confirm.title });
-    await user.click(within(confirm).getByRole('button', { name: t.actions.submit }));
+    /* 확인 창 없이 [재등록 확인] 한 번으로 저장한다(사용자 지시 2026-12-02). */
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     const posts = requestsSent().filter((request) => request.method === 'POST');

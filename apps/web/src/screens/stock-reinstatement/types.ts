@@ -64,19 +64,6 @@ export const displayItemName = (decision: DecisionView): string => decision.item
 export const isConcession = (decision: Pick<DecisionView, 'dispositionTypeCode'>): boolean =>
   decision.dispositionTypeCode === 'CONCESSION';
 
-/** LOT 칸의 이름 — 처분 유형이 아니라 LOT 자체의 종류로 정한다(#207). 모르면 그냥 「LOT」. */
-export const lotLabelOf = (
-  lotTypeCode: string | null | undefined,
-  text: { lot: string; materialLot: string; productionLot: string; anyLot: string },
-): string =>
-  lotTypeCode === 'PRODUCT'
-    ? text.lot
-    : lotTypeCode === 'MATERIAL'
-      ? text.materialLot
-      : lotTypeCode === 'PRODUCTION'
-        ? text.productionLot
-        : text.anyLot;
-
 export const remainingDecisionQty = (decision: DecisionView): number =>
   Math.max(0, decision.decisionQty - decision.followUpQty);
 

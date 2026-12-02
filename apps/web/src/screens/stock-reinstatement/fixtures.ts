@@ -235,6 +235,18 @@ export const reinstatementStub = (options: ReinstatementStubOptions = {}): StubF
       match: (request) => request.method === 'GET' && pathOf(request) === '/mdm/code-values',
       respond: (request) => {
         const group = new URL(request.url).searchParams.get('codeGroupCode');
+        if (group === 'LOT_HOLD_REASON') {
+          return jsonResponse(
+            page([
+              {
+                code: 'CUSTOMER_RETURN',
+                codeName: '고객 반품',
+                nameKo: '고객 반품',
+                isActive: true,
+              },
+            ]),
+          );
+        }
         if (group === 'LOT_HOLD_RELEASE_REASON') {
           return jsonResponse(
             page([

@@ -120,6 +120,8 @@ export const useOpenHolds = (lotId: number | null): UseQueryResult<LotHoldRespon
 export interface Lookups {
   warehouses: WarehouseResponse[];
   releaseReasons: SelectOption[];
+  /** 보류 사유 이름 — 「해제할 보류」 선택지에 코드 대신 이름을 쓴다. 끈 코드도 지난 보류에 남아 있어 모두 받는다. */
+  holdReasons: SelectOption[];
   reinstatementReasons: SelectOption[];
   uoms: SelectOption[];
 }
@@ -132,24 +134,32 @@ export const useLookups = (): UseQueryResult<Lookups> => {
   return useQuery({
     queryKey: [ROOT, 'lookups'],
     queryFn: async () => {
-      const [warehouses, releaseReasons, reinstatementReasons, uoms] = await Promise.all([
-        runRequest(() =>
-          client.GET('/mdm/warehouses', {
-            params: { query: { includeInactive: false, size: 200 } },
-          }),
-        ),
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: 'LOT_HOLD_RELEASE_REASON' } },
-          }),
-        ),
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: 'STOCK_REINSTATEMENT_REASON' } },
-          }),
-        ),
-        runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
-      ]);
+      const [warehouses, releaseReasons, reinstatementReasons, uoms, holdReasons] =
+        await Promise.all([
+          runRequest(() =>
+            client.GET('/mdm/warehouses', {
+              params: { query: { includeInactive: false, size: 200 } },
+            }),
+          ),
+          runRequest(() =>
+            client.GET('/mdm/code-values', {
+              params: { query: { codeGroupCode: 'LOT_HOLD_RELEASE_REASON' } },
+            }),
+          ),
+          runRequest(() =>
+            client.GET('/mdm/code-values', {
+              params: { query: { codeGroupCode: 'STOCK_REINSTATEMENT_REASON' } },
+            }),
+          ),
+          runRequest(() =>
+            client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+          ),
+          runRequest(() =>
+            client.GET('/mdm/code-values', {
+              params: { query: { codeGroupCode: 'LOT_HOLD_REASON' } },
+            }),
+          ),
+        ]);
       const codeOptions = (items: typeof releaseReasons.items): SelectOption[] =>
         items
           .filter((item) => item.isActive)
@@ -162,6 +172,10 @@ export const useLookups = (): UseQueryResult<Lookups> => {
         warehouses: warehouses.items,
         releaseReasons: codeOptions(releaseReasons.items),
         reinstatementReasons: codeOptions(reinstatementReasons.items),
+        holdReasons: holdReasons.items.map((item) => ({
+          value: item.code,
+          label: masterName(item, nameOf(item.codeName, item.code)),
+        })),
         uoms: uoms.items.map((uom) => ({ value: String(uom.uomId), label: uom.uomCode })),
       };
     },
