@@ -18030,6 +18030,13 @@ dialog.layout-editor-dialog {
   width: 6.5rem;
 }
 
+/* 값과 표식(유효기한 지남 등)을 한 줄에 — 줄 높이를 다른 줄과 같게(사용자 지시 2026-12-02). */
+.stock-status-info-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .stock-status-info-table th {
   width: 6.5rem;
   background: var(--surface-container);
@@ -18170,6 +18177,11 @@ dialog.layout-editor-dialog {
 }
 
 /* 거래 라인 표 — 수불 이력 표와 같은 목록 모양, 칸은 한 줄(넘치면 말줄임 · 사용자 지시 2026-12-02). */
+/* 위 수불 이력의 쪽 넘김 줄과 「거래 품목」 제목 사이를 띄운다(사용자 지시 2026-12-02). */
+.stock-status-line-table {
+  margin-top: var(--space-6);
+}
+
 .stock-status-line-table table > tbody > tr > td {
   overflow: hidden;
   text-overflow: ellipsis;

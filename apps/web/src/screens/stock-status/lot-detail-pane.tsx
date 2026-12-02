@@ -95,6 +95,8 @@ export interface LotDetailPaneProps {
   onRetryReferences: () => void;
   /** LOT 상태 이름(서버 코드 목록 LOT_STATUS · omf-all-around#360). 없으면 코드를 그대로 보인다. */
   codeNames?: StockCodeNames;
+  /** 목록 · 상세가 위아래로 놓였다 — 수량을 한 줄로 편다. */
+  isStacked?: boolean;
   /** 구획 맨 위 오른쪽의 일 단추 — 현황 관리의 [재등록] · [폐기 요청](omf-all-around#375). */
   actions?: ReactNode;
 }
@@ -120,6 +122,7 @@ export const LotDetailPane = ({
   partnerLookup,
   onRetryReferences,
   codeNames,
+  isStacked = false,
   actions,
 }: LotDetailPaneProps) => {
   const { lot } = detail;
@@ -147,7 +150,11 @@ export const LotDetailPane = ({
 
   const attributes: InfoItem[] = [
     { key: 'lotNo', label: t.fields.lot, value: lot.lotNo },
-    { key: 'lotTypeCode', label: t.detail.lotType, value: codeChip(lot.lotTypeCode) },
+    {
+      key: 'lotTypeCode',
+      label: t.detail.lotType,
+      value: codeChip(codeNames?.lotType(lot.lotTypeCode) ?? lot.lotTypeCode),
+    },
     {
       key: 'statusCode',
       label: t.detail.status,
@@ -165,7 +172,8 @@ export const LotDetailPane = ({
       key: 'expiryDate',
       label: t.detail.expiryDate,
       value: (
-        <span className="field-cell">
+        /* 날짜와 표식을 한 줄에 — 세로로 쌓이면 이 줄만 높아진다(사용자 지시 2026-12-02). */
+        <span className="stock-status-info-inline">
           <span>{orEmptyMark(lot.expiryDate)}</span>
           {/*
            * **코드값이 아니라 날짜로 판정되는 사실**이라 경고 변형을 쓴다(계획 결정 12의 예외).
@@ -199,7 +207,8 @@ export const LotDetailPane = ({
 
       {/* 유효기한 기준·수량 출처 안내문은 걷었다(사용자 지시 2026-11-18). */}
       <DetailBlock title={t.detail.quantities} divided>
-        <InfoTable label={t.detail.quantities} items={quantities} />
+        {/* 상하 배치면 칸이 넓어 수량 여섯을 한 줄에 둔다(사용자 지시 2026-12-02). 좌우 배치는 두 짝씩. */}
+        <InfoTable label={t.detail.quantities} items={quantities} inline={isStacked} />
       </DetailBlock>
 
       {/*

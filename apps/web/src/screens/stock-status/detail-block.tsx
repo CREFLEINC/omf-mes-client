@@ -1,5 +1,5 @@
 import { EmptyState, Icon } from '@crefle/web-ui';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 /**
  * 상세 칸의 한 구획 — 왼쪽 제목, 오른쪽 위 조작 단추. 단말 관리 상세 카드와 같은 틀이다(omf-all-around#375 · 사용자 지시 2026-12-02).
@@ -37,7 +37,40 @@ export interface InfoItem {
 }
 
 /** 항목 | 값 | 항목 | 값 네 칸 표 — 단말 관리 단말 정보 표와 같은 모양. `label` 은 보조기술이 묶음을 가르는 이름이다. */
-export const InfoTable = ({ label, items }: { label: string; items: InfoItem[] }) => {
+export const InfoTable = ({
+  label,
+  items,
+  inline = false,
+}: {
+  label: string;
+  items: InfoItem[];
+  /** 항목 | 값 짝을 모두 한 줄에 둔다(넓은 칸 · 짧은 값 전용). */
+  inline?: boolean;
+}) => {
+  if (inline) {
+    return (
+      <div role="group" aria-label={label}>
+        <table className="stock-status-info-table">
+          <colgroup>
+            {items.map((item) => (
+              <Fragment key={item.key}>
+                <col className="stock-status-info-label-col" />
+                <col />
+              </Fragment>
+            ))}
+          </colgroup>
+          <tbody>
+            <tr>
+              {items.map((item) => (
+                <InfoPair key={item.key} item={item} span={false} />
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
   const rows: InfoItem[][] = [];
   for (const item of items) {
     const last = rows.at(-1);

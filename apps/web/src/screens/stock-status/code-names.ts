@@ -9,6 +9,8 @@ const GROUPS = {
   quality: 'LOT_STATUS',
   inventory: 'INVENTORY_STATUS',
   ownership: 'OWNERSHIP_TYPE',
+  /** LOT 유형(자재 · 제품 등) — 상세에 영어 코드가 보이지 않게(사용자 지시 2026-12-02). */
+  lotType: 'LOT_TYPE',
 } as const;
 
 export type StockCodeKind = keyof typeof GROUPS;

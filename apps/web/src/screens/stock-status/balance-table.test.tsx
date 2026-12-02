@@ -536,7 +536,7 @@ describe('BalanceTable — 상태 배지', () => {
           ownershipTypeCode: 'SAMPLE_O_A',
         }),
       ],
-      codeNames: { quality: nameOf, inventory: nameOf, ownership: nameOf },
+      codeNames: { quality: nameOf, inventory: nameOf, ownership: nameOf, lotType: nameOf },
     });
 
     expect(within(table()).getByText('합성 품질 가')).toBeInTheDocument();

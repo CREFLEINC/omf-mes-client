@@ -70,7 +70,7 @@ const renderPane = () => {
       itemName="합성 원자재"
       locationName={null}
       uomLookup={{ entries: [], isError: false, isLoading: false }}
-      codeNames={{ quality: (c) => c, inventory: (c) => c, ownership: (c) => c }}
+      codeNames={{ quality: (c) => c, inventory: (c) => c, ownership: (c) => c, lotType: (c) => c }}
     />,
     {
       fetch: async (request) => {

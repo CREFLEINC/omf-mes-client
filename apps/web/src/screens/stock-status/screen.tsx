@@ -822,6 +822,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         row={selectedRow}
         detail={lotDetail.data}
         codeNames={codeNames}
+        isStacked={isStacked}
         /*
          * **유효기한 판정의 「오늘」도 기준 시각이다.** 목록 응답이 도착한 시각을 쓴다 —
          * 이 구획의 수량이 그 응답에서 왔고 머리글의 「기준 …」이 그 시각을 말한다.
