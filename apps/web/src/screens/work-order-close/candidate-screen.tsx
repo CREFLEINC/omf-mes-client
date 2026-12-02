@@ -324,7 +324,7 @@ export const WorkOrderCloseCandidateScreen = () => {
     });
   }, [state.selectedWorkOrderId]);
 
-  const filters = toWorkOrderCloseCandidateFilters(state);
+  const filters = toWorkOrderCloseCandidateFilters(state, -new Date().getTimezoneOffset());
   /* 「마감」과 「최종 마감 전」(피처 017) 보기는 마감된 W/O 를 본다 — 상세가 마감 결과 · 최종 마감 · 정정으로 선다. */
   const correctionMode = isClosedStatusView(state.appliedFilters.statusCode);
   const notFinalizedView = state.appliedFilters.statusCode === NOT_FINALIZED_STATUS_FILTER;
