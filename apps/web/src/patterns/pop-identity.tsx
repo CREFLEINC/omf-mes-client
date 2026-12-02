@@ -59,6 +59,11 @@ export interface PopIdentity {
    * 등록을 마치기 전에는 `null` — 없으면 그 쓰기를 부르지 않는다.
    */
   plantId?: number | null;
+  /**
+   * 이 단말에 지정된 창고(단말 관리의 「창고」 · 단말 상세가 답한 값). 재고 조회(P-06-02)가 처음 고를 창고로 쓴다.
+   * 비면 지정되지 않은 단말이다 — 그 단말에는 서버가 재고 조회 화면을 주지 않는다.
+   */
+  warehouseId?: number | null;
 }
 
 /** 단말에 붙은 설비. 이름·코드는 **표시용**이고 판정에 쓰는 것은 번호다. */
@@ -75,6 +80,7 @@ export const UNKNOWN_POP_IDENTITY: PopIdentity = {
   equipment: null,
   workerNo: null,
   plantId: null,
+  warehouseId: null,
 };
 
 /**

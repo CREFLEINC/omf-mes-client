@@ -26844,6 +26844,102 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/material-lots/{lotId}:divide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 대기 자재 관리 LOT 나누기
+     * @description 근거: P-01-01 · W-01-14 (사용자 2026-12-02). 미출력 LOT 하나를 포장 단위(lotQty — 조각 하나의 수량)로 나눈다. 원래 LOT 이 첫 조각이 되고(lotId 그대로 · lotNo 는 새 수량 접두사의 다음 일련) 나머지 조각은 새 LOT 이다: lotQty 조각들과, 남는 양이 있으면 그 양의 조각 하나. 새 조각은 원래 LOT 의 P/O 라인 · 공급사 LOT 번호 · 만든 방식을 물려받는다. 패키징이 있던 LOT 은 조각마다 같은 패키징당 수량으로 다시 센다(배수면 그 수 · 하나보다 작으면 1 × 수량 · 그 밖은 null)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description POP 단말에서는 필수(활성 작업자 사번 — 단말 공장). 웹(W-01-14)은 보내지 않는다 — 계정이 행위자다. */
+          'X-Worker-No'?: string;
+        };
+        path: {
+          /** @description 자재 관리 LOT */
+          lotId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['MaterialLotDivide'];
+        };
+      };
+      responses: {
+        /** @description 나눈 조각 전부 — 원래 LOT(첫 조각)이 맨 앞 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MaterialLotDivided'];
+          };
+        };
+        /** @description 검증 실패 — lotQty(RANGE): 0 이하 · 소수 6자리 초과 · LOT 수량 이상 · 조각이 200개를 넘음 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다. 단말은 POP 이고 작업자(X-Worker-No)·멱등 키가 있어야 하며 LOT 이 단말 공장의 것이어야 한다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — P-01-01 · W-01-14 중 하나가 필요하다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 LOT */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description ALREADY_PRINTED(한 번이라도 출력한 LOT) · STATE_LOCKED(대기 아님 — 입하·폐기, 또는 자재 관리 LOT 이 아님) · LOT_NO_CONFLICT(번호 충돌이 거듭됨 — 다시 부르면 풀린다) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/material-lots/{lotId}:revise': {
     parameters: {
       query?: never;
@@ -36037,6 +36133,12 @@ export interface paths {
       parameters: {
         query?: {
           productionOrderId?: number;
+          /** @description 계획의 공장(ERP W/O 의 공장)으로 거른다. 사용자 데이터 범위 밖 공장이면 빈 목록이다. 근거: 사용자 2026-12-02 · 서버 #1214 */
+          plantId?: number;
+          /** @description 계획 라인으로 거른다 — 라인 없는 계획은 빠진다 */
+          plannedLineId?: number;
+          /** @description 계획 교대로 거른다 — 교대 없는 계획은 빠진다. plannedLineId · planDateFrom · planDateTo 와 함께 주면 한 칸(라인·날·교대)의 계획이다 */
+          plannedShiftId?: number;
           /** @description 생산계획 상태로 거른다 — 작성중(DRAFT) · 확정(CONFIRMED). ⛔ 확정 뒤에는 수정·삭제가 막힌다(400 STATE_LOCKED) — :confirm 이 그 전이를 만든다. ⛔ 시스템 소유다 — 고객이 W-06-06 에서 이 값을 편집하면 안 된다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=PRODUCTION_PLAN_STATUS 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
           statusCode?: string;
           planDateFrom?: string;
@@ -63151,6 +63253,15 @@ export interface components {
       /** @description 이번에 만든 뒤에도 P/O 몫으로 더 만들 수 있는 LOT 수 */
       creatableRemaining: number;
     };
+    /** @description 대기 자재 관리 LOT 나누기(사용자 2026-12-02) */
+    MaterialLotDivide: {
+      /** @description 포장 단위 — 조각 하나의 수량(품목 기본 단위 · 소수 6자리까지). LOT 수량보다 작아야 하고, 조각은 한 번에 200개까지다 */
+      lotQty: number;
+    };
+    /** @description 나눈 결과 — 원래 LOT(첫 조각)이 맨 앞이고 그 뒤가 새 조각이다(포장 단위 조각 → 남는 양 조각). seq 는 이 응답 안의 차례 */
+    MaterialLotDivided: {
+      items: components['schemas']['MaterialLotTabRow'][];
+    };
     /** @description 출력 전 자재 관리 LOT 수정(피처 014 FR-016·017). 수량이 바뀌면 번호의 수량 자리가 바뀌므로 새 일련을 받는다 */
     MaterialLotRevise: {
       /** @description LOT 수량(품목 기본 단위) */
@@ -67330,7 +67441,8 @@ export interface components {
       | 'FG_WAREHOUSE_NOT_ALLOWED'
       | 'FG_LOCATION_OUTSIDE_WAREHOUSE'
       | 'PLAN_QTY_EXCEEDS_ORDER'
-      | 'EQUIPMENT_DOUBLE_BOOKED';
+      | 'EQUIPMENT_DOUBLE_BOOKED'
+      | 'LINE_SHIFT_OCCUPIED';
     ProductionPlanProposalReason: {
       code: components['schemas']['ProductionPlanProposalReasonCode'];
       /**
@@ -67384,7 +67496,8 @@ export interface components {
         | 'MOLD_LIFE_EXCEEDED'
         | 'EQUIPMENT_DOUBLE_BOOKED'
         | 'PLAN_DATE_HOLIDAY'
-        | 'PLAN_DATE_UNDETERMINED';
+        | 'PLAN_DATE_UNDETERMINED'
+        | 'LINE_SHIFT_OCCUPIED';
       /**
        * @description 대상 칸 — 확정 본문의 같은 단위·같은 이름 칸에 값을 채우면 풀린다. ERP W/O 단위 기준정보 문제처럼 칸이 없으면 키가 없다
        * @example productionLineId
@@ -67478,6 +67591,12 @@ export interface components {
        * @example 1001
        */
       plannedLineId: number | null;
+      /**
+       * Format: int64
+       * @description 계획 교대(사용자 2026-12-02 · 서버 #1212). EXISTING_DRAFT 는 라인을 정한 작성중 계획의 저장값, NEW 와 라인 없는 계획은 null. 제안은 교대를 대신 고르지 않는다 — 칸이 차 있으면 issues 에 LINE_SHIFT_OCCUPIED(field plannedShiftId). 확정 본문의 plans[].plannedShiftId 에 싣는다
+       * @example 1001
+       */
+      plannedShiftId: number | null;
       saved?: components['schemas']['ProductionPlanProposalSaved'];
       /** @description Routing 공정 순서(operationSeq)대로 공정마다 하나. 확정하면 공정마다 MES W/O 하나가 생긴다 */
       workOrders: components['schemas']['ProductionPlanProposalWorkOrder'][];
@@ -67988,6 +68107,12 @@ export interface components {
        * @example 1001
        */
       plannedLineId: number | null;
+      /**
+       * Format: int64
+       * @description 계획 교대(사용자 2026-12-02 · 서버 #1212). plannedLineId 가 있으면 필수(없으면 400 REQUIRED), null 인데 보내면 400 INVALID. 그 공장의 사용 중 교대여야 한다(작성중 계획에 저장된 교대를 그대로 두는 것은 사용 중지됐어도 받는다). 공정 W/O 가 교대를 고르지 않으면 이 교대를 따른다. 칸이 차 있으면 409 LINE_SHIFT_OCCUPIED
+       * @example 1001
+       */
+      plannedShiftId?: number | null;
       /** @description 입고 창고 수동 변경 — 없으면 생략·null(SL_CD 규칙 그대로). 입고 창고 수동 변경(계획 단위) — ERP 는 오더의 SL_CD 창고로 입고하고 MES 생산입고 송신은 창고를 싣지 않으므로, 바꾸면 MES 와 ERP 의 재고 위치가 달라진다. 사람이 그것을 알고 허용할 때만 쓴다. 바꾼 창고가 정해지면 그 계획의 모든 공정 W/O 의 defaultFgLocationId 는 그 창고 안의 위치여야 한다(SL_CD 창고 대신 — 아니면 400 FG_LOCATION_OUTSIDE_WAREHOUSE). 위치는 공정 W/O 마다 고르고, 재검증 plans[].fgWarehouse.arrivalLocationId 가 그 창고의 입고 위치(나뉜 창고는 적치 대기, 아니면 창고 전체 — 제안이 SL_CD 창고에 쓰는 규칙)를 기본값으로 준다. 받는 조건: ERP W/O 에 SL_CD 가 있고 MES 창고로 연결됐다 — SL_CD 가 없으면 400 field fgWarehouseOverride INVALID(바꿀 ERP 창고가 없다 — 완제품 위치를 그대로 고른다), SL_CD 연결이 실패했으면 400 field fgWarehouseOverride FG_OVERRIDE_LINK_FAILED(우회하지 않는다 — 창고 연결을 먼저 고친다). 창고는 이 공장의 사용 중인, 자재·생산·불량·외부 창고가 아닌 창고(ERP 입고 창고 연결과 같은 기준 — 아니면 400 field fgWarehouseOverride.warehouseId FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_NOT_ALLOWED)이고 SL_CD 창고와 같으면 400 INVALID(바꾼 것이 없다). 생산 라인을 바꿔도 그대로다 — 서버가 라인 기본 위치로 되돌리지 않는다. 재검증은 WARN FG_WAREHOUSE_DIFFERS_FROM_ERP 를 내고, 확정은 같은 트랜잭션에서 감사 기록(PRODUCTION_ORDER · FG_WAREHOUSE_OVERRIDDEN)을 남긴다. */
       fgWarehouseOverride?: {
         /**
@@ -68338,6 +68463,12 @@ export interface components {
        * @example 1001
        */
       plannedLineId: number | null;
+      /**
+       * Format: int64
+       * @description 계획 교대(사용자 2026-12-02 · 서버 #1212). plannedLineId 가 있으면 필수(없으면 400 REQUIRED), null 인데 보내면 400 INVALID. 칸이 차 있으면 errors 에 이 칸의 LINE_SHIFT_OCCUPIED
+       * @example 1001
+       */
+      plannedShiftId?: number | null;
       /** @description 입고 창고 수동 변경 — 없으면 생략·null(SL_CD 규칙 그대로). 입고 창고 수동 변경(계획 단위) — ERP 는 오더의 SL_CD 창고로 입고하고 MES 생산입고 송신은 창고를 싣지 않으므로, 바꾸면 MES 와 ERP 의 재고 위치가 달라진다. 사람이 그것을 알고 허용할 때만 쓴다. 바꾼 창고가 정해지면 그 계획의 모든 공정 W/O 의 defaultFgLocationId 는 그 창고 안의 위치여야 한다(SL_CD 창고 대신 — 아니면 400 FG_LOCATION_OUTSIDE_WAREHOUSE). 위치는 공정 W/O 마다 고르고, 재검증 plans[].fgWarehouse.arrivalLocationId 가 그 창고의 입고 위치(나뉜 창고는 적치 대기, 아니면 창고 전체 — 제안이 SL_CD 창고에 쓰는 규칙)를 기본값으로 준다. 받는 조건: ERP W/O 에 SL_CD 가 있고 MES 창고로 연결됐다 — SL_CD 가 없으면 400 field fgWarehouseOverride INVALID(바꿀 ERP 창고가 없다 — 완제품 위치를 그대로 고른다), SL_CD 연결이 실패했으면 400 field fgWarehouseOverride FG_OVERRIDE_LINK_FAILED(우회하지 않는다 — 창고 연결을 먼저 고친다). 창고는 이 공장의 사용 중인, 자재·생산·불량·외부 창고가 아닌 창고(ERP 입고 창고 연결과 같은 기준 — 아니면 400 field fgWarehouseOverride.warehouseId FG_WAREHOUSE_OTHER_PLANT·FG_WAREHOUSE_INACTIVE·FG_WAREHOUSE_NOT_ALLOWED)이고 SL_CD 창고와 같으면 400 INVALID(바꾼 것이 없다). 생산 라인을 바꿔도 그대로다 — 서버가 라인 기본 위치로 되돌리지 않는다. 재검증은 WARN FG_WAREHOUSE_DIFFERS_FROM_ERP 를 내고, 확정은 같은 트랜잭션에서 감사 기록(PRODUCTION_ORDER · FG_WAREHOUSE_OVERRIDDEN)을 남긴다. */
       fgWarehouseOverride?: {
         /**
@@ -68562,6 +68693,12 @@ export interface components {
        * @example 1001
        */
       plannedLineId: number | null;
+      /**
+       * Format: int64
+       * @description 계획 교대(사용자 2026-12-02 · 서버 #1212). 본문의 계획 교대 그대로(없으면 null)
+       * @example 1001
+       */
+      plannedShiftId: number | null;
       workOrders: components['schemas']['ProductionPlanProposalRevalidatedWorkOrder'][];
       /**
        * @description 본문의 splitFromPlanKey
@@ -68829,6 +68966,11 @@ export interface components {
        * @example 1001
        */
       productionOrderId: number;
+      /**
+       * @description 계획이 속한 ERP W/O 의 번호(MES) — 목록·단건·등록·수정·확정 응답에 모두 싣는다. 근거: 사용자 2026-12-02 · 서버 #1214
+       * @example 값
+       */
+      productionOrderNo: string;
       /** @example 값 */
       planNo: string;
       /**
@@ -70613,7 +70755,8 @@ export interface components {
         | 'ALREADY_CANCELLED'
         | 'NOT_SHORT'
         | 'STOCK_UNCONFIRMED'
-        | 'FINAL_CLOSE_BLOCKED';
+        | 'FINAL_CLOSE_BLOCKED'
+        | 'LINE_SHIFT_OCCUPIED';
       /** @example 값 */
       message: string;
       /**
@@ -70634,6 +70777,26 @@ export interface components {
         pendingCount?: number;
         /** @example 5 */
         availableQty?: number;
+        /** @description LINE_SHIFT_OCCUPIED — 겹친 칸을 고를 본문 칸(plannedShiftId · 계획 제안 확정은 plans[i].plannedShiftId) */
+        field?: string;
+        /** @description LINE_SHIFT_OCCUPIED — 겹친 칸의 생산 라인 */
+        productionLineId?: number;
+        /** @description LINE_SHIFT_OCCUPIED — 겹친 칸의 계획일 */
+        planDate?: string;
+        /** @description LINE_SHIFT_OCCUPIED — 겹친 칸의 교대 */
+        shiftId?: number;
+        /** @description LINE_SHIFT_OCCUPIED — 그 칸에 먼저 있는 계획 */
+        productionPlanId?: number;
+        /** @description LINE_SHIFT_OCCUPIED — 먼저 있는 계획의 번호 */
+        planNo?: string;
+        /** @description LINE_SHIFT_OCCUPIED — 먼저 있는 계획의 ERP W/O */
+        productionOrderId?: number;
+        /** @description LINE_SHIFT_OCCUPIED — 먼저 있는 계획의 ERP W/O 번호(MES) */
+        productionOrderNo?: string;
+        /** @description LINE_SHIFT_OCCUPIED — 먼저 있는 계획의 ERP W/O 번호(ERP). 없으면 키가 없다 */
+        erpOrderNo?: string;
+        /** @description LINE_SHIFT_OCCUPIED — 계획 제안 확정에서 같은 요청의 다른 계획과 칸이 겹쳤을 때 그 계획의 본문 칸. 이때는 먼저 있는 계획 칸이 없다 */
+        otherField?: string;
         /** @description FINAL_CLOSE_BLOCKED 일 때 막힘 사유 — 여럿이면 모두(피처 020 contracts §2 · 018 §5 — WIP_INPUT_SHORTAGE 반제품 투입 부족은 producedQty·wipInputQty·shortageQty) */
         reasons?: {
           /** @enum {string} */

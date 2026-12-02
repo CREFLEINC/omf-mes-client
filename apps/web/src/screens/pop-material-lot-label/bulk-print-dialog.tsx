@@ -20,6 +20,8 @@ export interface BulkPrintDialogProps {
   max: number;
   /** 이미 만든 미출력 수 — 넘으면 모자란 몫을 먼저 만든다. */
   existing: number;
+  /** [P/O] 탭에서 연 줄의 LOT 만 센다 — 최대를 넘었을 때 «이 발주 품목»으로 말한다. 없으면 공급사 · 품목 전체다. */
+  byLine?: boolean;
   unit: IssueUnit;
   onCancel: () => void;
   /** 장수 N — 미출력 차례 1~N 을 모은다(모자라면 서버가 만든다). 실패하면 던진다. */
@@ -44,6 +46,7 @@ export const parseBulkCount = (value: string): number | null => {
 export const BulkPrintDialog = ({
   max,
   existing,
+  byLine = false,
   unit,
   onCancel,
   onConfirm,
@@ -114,7 +117,7 @@ export const BulkPrintDialog = ({
           </PuField>
           {isOver ? (
             <PuNote tone="bad">
-              <b>{t.over(max)}</b> {t.overBody(count)}
+              <b>{t.over(max)}</b> {byLine ? t.overBodyLine(count) : t.overBody(count)}
             </PuNote>
           ) : count === null ? null : (
             <dl className="pu-kv mll-revise-kv">

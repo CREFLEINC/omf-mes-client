@@ -3,7 +3,8 @@ import { createProposalReadClient, type ProposalRevalidation } from '@omf-mes/ap
 import { jsonResponse } from '../../../test/api-harness';
 import { previewProposals } from './preview';
 import { proposalBody, applyRevalidation, createProposalSession } from './proposal-api';
-import type { ReviewProposal } from './model';
+import { proposalErrors, type ReviewProposal } from './model';
+import { ApiRequestError } from '../../../patterns/request';
 import type { LiveCatalog } from './live-data';
 const catalog: LiveCatalog = {
   values: new Map(),
@@ -11,6 +12,7 @@ const catalog: LiveCatalog = {
   equipment: new Map(),
   molds: new Map(),
   items: new Map(),
+  firstShifts: new Map(),
   plants: new Map(),
   uoms: new Map(),
   warehouses: [],
@@ -55,6 +57,7 @@ const validation = (value: ReviewProposal): ProposalRevalidation => ({
     remarks: null,
     splitFromPlanKey: null,
     plannedLineId: plan.plannedLineId,
+    plannedShiftId: plan.plannedShiftId ?? null,
     planDateCalendar: {
       date: plan.planDate,
       statusCode: 'WORKING',
@@ -96,6 +99,46 @@ const validation = (value: ReviewProposal): ProposalRevalidation => ({
     })),
   })),
 });
+describe('계획 교대(서버 #1212)', () => {
+  it('계획 교대는 계획 라인(첫 공정의 라인)과 함께만 싣는다', () => {
+    const value = row();
+    expect(value.plans[0]!.operations[0]!.resources.productionLineId).not.toBeNull();
+    value.plans[0]!.shiftId = 42;
+    expect(proposalBody(value).plans[0]).toMatchObject({ plannedShiftId: 42 });
+    value.plans[0]!.operations.forEach((op) => (op.resources.productionLineId = null));
+    expect(proposalBody(value).plans[0]).not.toHaveProperty('plannedShiftId');
+  });
+
+  it('라인이 있는데 교대가 없으면 확정 전에 막는다', () => {
+    const value = row();
+    value.plans[0]!.shiftId = null;
+    expect(proposalErrors(value)).toContain('교대를 선택하세요');
+  });
+
+  it('확정 409 LINE_SHIFT_OCCUPIED 는 meta 로 칸과 먼저 있는 계획을 알린다', () => {
+    const session = createProposalSession(
+      createProposalReadClient('http://localhost', async () => jsonResponse({})),
+      catalog,
+    );
+    const error = (meta: Record<string, unknown>) =>
+      session.error(
+        new ApiRequestError({
+          kind: 'http',
+          status: 409,
+          code: 'LINE_SHIFT_OCCUPIED',
+          message: '서버 문장',
+          lineShift: { field: 'plans[1].plannedShiftId', ...meta },
+        }),
+      );
+    expect(error({ planDate: '2026-12-03', productionOrderNo: 'PD-9', erpOrderNo: 'ERP-9' })).toBe(
+      '계획 2 / 교대: 2026-12-03 같은 생산 라인 · 교대에는 ERP-9 계획이 이미 있습니다. 날짜나 생산 라인, 교대를 바꾸세요.',
+    );
+    expect(error({ planDate: '2026-12-03', otherField: 'plans[0].plannedShiftId' })).toBe(
+      '계획 2 / 교대: 계획 1도 2026-12-03 같은 생산 라인 · 교대를 골랐습니다. 날짜나 생산 라인, 교대를 바꾸세요.',
+    );
+  });
+});
+
 describe('#277 proposal contract integration', () => {
   it('keeps saved identity/version and maps new and split keys within each ERP W/O', () => {
     const value = row();

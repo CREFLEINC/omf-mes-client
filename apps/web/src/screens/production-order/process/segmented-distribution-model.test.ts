@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { takenLineShifts } from './line-day-plans';
 import type { PlanShift } from './plan-shifts';
 import {
+  ALL_SHIFTS,
+  bottleneckCycle,
+  distributionCells,
+  segmentCycleQty,
   expandSegment,
   previewSegments,
   type DistributionSegment,
@@ -81,7 +85,6 @@ describe('ERP W/O별 다중 구간 분배', () => {
       plannedLineId: '2',
       plannedQty: '20.5',
     });
-    expect(result.totals.map((row) => row.unit)).toContain('KG');
   });
   it('ERP W/O별 구간 합계가 편성 대기를 넘으면 전체 미리보기를 거부한다', () =>
     expect(() =>
@@ -113,7 +116,6 @@ describe('ERP W/O별 다중 구간 분배', () => {
       expect(result.skipped).toEqual([
         { owner: 'A', date: '2026-11-02', lineId: '1', shiftId: '', by: 'ERP W/O A / 품목 A' },
       ]);
-      expect(result.warnings).toEqual([]);
     });
     it('다른 ERP W/O 계획이 있는 날도 건너뛰고, 다른 라인은 막지 않는다', () => {
       const taken = takenLineShifts([
@@ -293,6 +295,105 @@ describe('ERP W/O별 다중 구간 분배', () => {
       ]);
     });
   });
+  describe('주야간 모두 — 하루를 교대별 계획으로 나눈다(사용자 지시 2026-12-02)', () => {
+    const shift = (id: number, name: string, startTime: string, endTime: string): PlanShift => ({
+      id,
+      plantId: 1,
+      code: name,
+      name,
+      startTime,
+      endTime,
+      crossesMidnight: endTime < startTime,
+    });
+    /* 시작 시각이 늦은 교대를 먼저 받아도 날마다 주간 → 야간 순으로 채운다. */
+    const night = shift(37, '야간', '20:00:00', '07:00:00');
+    const day = shift(36, '주간', '07:00:00', '20:00:00');
+    const plant = { ...targets[0]!, pending: 2000, decimalScale: 0, shifts: [night, day] };
+    const working = (dates: string[]) =>
+      new Map([['1', dates.map((date) => ({ date, statusCode: 'WORKING', capacityQty: 1440 }))]]);
+    const order = (result: ReturnType<typeof previewSegments>) =>
+      result.drafts
+        .map((row) => [row.planDate, row.plannedShiftId, row.plannedQty])
+        .sort((a, b) => `${a[0]}${a[1]}`.localeCompare(`${b[0]}${b[1]}`));
+
+    it('표준 C/T 상한이면 날마다 주간, 야간 순으로 교대 시간 ÷ C/T 까지 채운다', () => {
+      const result = previewSegments(
+        [{ ...plant, bottleneckCycleTimeSec: 60 }],
+        [
+          segment({
+            shiftId: ALL_SHIFTS,
+            start: '2026-12-02',
+            end: '2026-12-04',
+            quantity: '2000',
+          }),
+        ],
+        [],
+        working(['2026-12-02', '2026-12-03', '2026-12-04']),
+      );
+      expect(order(result)).toEqual([
+        ['2026-12-02', '36', '780'],
+        ['2026-12-02', '37', '660'],
+        ['2026-12-03', '36', '560'],
+      ]);
+      expect(result.shortages).toEqual([]);
+    });
+    it('균등 분배는 교대 칸마다 똑같이 나누고 나머지는 앞 칸부터 준다', () => {
+      const result = previewSegments(
+        [plant],
+        [segment({ shiftId: ALL_SHIFTS, start: '2026-12-02', end: '2026-12-03', quantity: '10' })],
+        [],
+      );
+      expect(order(result)).toEqual([
+        ['2026-12-02', '36', '3'],
+        ['2026-12-02', '37', '3'],
+        ['2026-12-03', '36', '2'],
+        ['2026-12-03', '37', '2'],
+      ]);
+    });
+    it('다른 계획이 찬 교대 칸만 건너뛰고 같은 날 다른 교대는 채운다', () => {
+      const result = previewSegments(
+        [plant],
+        [segment({ shiftId: ALL_SHIFTS, start: '2026-12-02', end: '2026-12-02', quantity: '4' })],
+        [],
+        undefined,
+        undefined,
+        takenLineShifts([
+          { planDate: '2026-12-02', plannedLineId: '1', plannedShiftId: '37', by: 'PD-900' },
+        ]),
+      );
+      expect(order(result)).toEqual([['2026-12-02', '36', '4']]);
+      expect(result.skipped.map((row) => [row.date, row.shiftId, row.by])).toEqual([
+        ['2026-12-02', '37', 'PD-900'],
+      ]);
+    });
+    it('달력 칸은 교대마다 최대 수량, 다른 계획, 휴일을 보인다', () => {
+      const cells = distributionCells(
+        [{ ...plant, bottleneckCycleTimeSec: 60 }],
+        [segment({ shiftId: ALL_SHIFTS, start: '2026-12-05', end: '2026-12-06', quantity: '1' })],
+        [],
+        new Map([
+          [
+            '1',
+            [
+              { date: '2026-12-05', statusCode: 'WORKING', capacityQty: 1440 },
+              { date: '2026-12-06', statusCode: 'HOLIDAY', capacityQty: 0 },
+            ],
+          ],
+        ]),
+        takenLineShifts([
+          { planDate: '2026-12-05', plannedLineId: '1', plannedShiftId: '37', by: 'PD-900' },
+        ]),
+      );
+      expect(
+        cells.map((cell) => [cell.date, cell.shiftId, cell.capacity, cell.takenBy, cell.holiday]),
+      ).toEqual([
+        ['2026-12-05', '36', 780, undefined, false],
+        ['2026-12-05', '37', 660, 'PD-900', false],
+        ['2026-12-06', '36', 0, undefined, true],
+        ['2026-12-06', '37', 0, undefined, true],
+      ]);
+    });
+  });
   it('적용한 조건은 재실행으로 중복 추가하지 않는다', () =>
     expect(() => previewSegments(targets, [segment({ applied: true })], [])).toThrow(
       '새 분배 조건',
@@ -366,9 +467,93 @@ describe('표준 C/T 자동 분배 상한', () => {
     ]);
   });
 
-  it('기간 용량 초과 시 미배정량을 알려준다', () => {
-    expect(() => previewSegments(capped, [segment({ quantity: '13' })], [], calendar)).toThrow(
-      '1 EA를 배정할 수 없습니다',
+  it('기간 용량을 넘으면 넣은 만큼만 펴고 못 넣은 수량과 최대 수량 합을 남긴다', () => {
+    const result = previewSegments(capped, [segment({ quantity: '13' })], [], calendar);
+    expect(result.drafts.map((row) => [row.planDate, row.plannedQty])).toEqual([
+      ['2026-11-02', '6'],
+      ['2026-11-04', '6'],
+    ]);
+    expect(result.shortages).toEqual([{ owner: 'A', quantity: 1, capacity: 12 }]);
+  });
+});
+
+describe('표준 C/T 기준 수량 — 표준 C/T 동안 N개(사용자 결정 2026-12-02)', () => {
+  it('병목은 1개당 시간(표준 C/T ÷ 기준 수량)이 가장 긴 공정이고 기준 수량이 없으면 1이다', () => {
+    expect(
+      bottleneckCycle([
+        { standardCycleTimeSec: 60, standardCycleQty: 4 },
+        { standardCycleTimeSec: 20 },
+      ]),
+    ).toEqual({ seconds: 20, qty: 1 });
+    expect(
+      bottleneckCycle([
+        { standardCycleTimeSec: 60, standardCycleQty: 2 },
+        { standardCycleTimeSec: 20 },
+      ]),
+    ).toEqual({ seconds: 60, qty: 2 });
+    expect(
+      bottleneckCycle([{ standardCycleTimeSec: 60 }, { standardCycleTimeSec: null }]),
+    ).toBeNull();
+    expect(bottleneckCycle([{ standardCycleTimeSec: 60, standardCycleQty: 0 }])).toBeNull();
+    expect(bottleneckCycle([])).toBeNull();
+  });
+  it('교대 칸 최대 수량은 교대 시간 ÷ 표준 C/T × 기준 수량이다', () => {
+    const day: PlanShift = {
+      id: 36,
+      plantId: 1,
+      code: 'D',
+      name: '주간',
+      startTime: '07:00:00',
+      endTime: '20:00:00',
+      crossesMidnight: false,
+    };
+    const cells = distributionCells(
+      [
+        {
+          ...targets[0]!,
+          pending: 100_000,
+          decimalScale: 0,
+          bottleneckCycleTimeSec: 60,
+          cycleQty: 7,
+          shifts: [day],
+        },
+      ],
+      [segment({ shiftId: '36', start: '2026-12-02', end: '2026-12-02' })],
+      [],
+      new Map([['1', [{ date: '2026-12-02', statusCode: 'WORKING', capacityQty: 1440 }]]]),
     );
+    /* 46,800초 ÷ 60초 × 7 = 5,460. */
+    expect(cells.map((cell) => cell.capacity)).toEqual([5460]);
+  });
+  it('이번 분배에서 고친 기준 수량이 대상의 기준 수량보다 앞선다(캐비티 하나가 막힌 때)', () => {
+    const target = {
+      ...targets[0]!,
+      pending: 100_000,
+      decimalScale: 0,
+      bottleneckCycleTimeSec: 60,
+      cycleQty: 4,
+    };
+    const calendar = new Map([
+      ['1', [{ date: '2026-12-02', statusCode: 'WORKING', capacityQty: 1440 }]],
+    ]);
+    const capacity = (cycleQty?: string) =>
+      distributionCells(
+        [target],
+        [
+          segment({
+            start: '2026-12-02',
+            end: '2026-12-02',
+            ...(cycleQty === undefined ? {} : { cycleQty }),
+          }),
+        ],
+        [],
+        calendar,
+      )[0]?.capacity;
+    /* 교대를 모르면 하루 상한 1,440(기준 수량 1) × 기준 수량. */
+    expect(capacity()).toBe(5760);
+    expect(capacity('3')).toBe(4320);
+    expect(segmentCycleQty(target, { cycleQty: '' })).toBe(4);
+    expect(segmentCycleQty(target, { cycleQty: '0' })).toBeNull();
+    expect(segmentCycleQty(target, { cycleQty: 'x' })).toBeNull();
   });
 });

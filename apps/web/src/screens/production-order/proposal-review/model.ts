@@ -52,6 +52,11 @@ export interface ReviewPlan {
   routingId?: number;
   bomComponents?: { itemCode: string; itemName: string; quantity: number; uom: string }[];
   routing: string;
+  /**
+   * 계획 교대(사용자 2026-12-02 · 서버 #1212 · #1213). 계획 라인(첫 공정의 라인)이 있으면 필수다. 작성중 계획은 저장값,
+   * 새 제안은 그 공장의 첫 교대로 채운다 — 서버는 교대를 대신 고르지 않는다.
+   */
+  shiftId?: number | null;
   operations: ReviewOperation[];
   recalculationRequired?: boolean;
   reviewFields?: PlanReviewField[];
@@ -174,6 +179,8 @@ export const proposalErrors = (row: ReviewProposal): string[] => {
     if (!shiftPlanDate(plan.date, 0)) errors.push('계획일을 확인하세요');
     else if (isPastPlanningDate(plan.date)) errors.push(pastPlanningDateMessage());
     if (!plan.operations.length) errors.push('Routing 공정을 확인하세요');
+    if (plan.operations[0]?.resources.productionLineId && plan.shiftId == null)
+      errors.push('교대를 선택하세요');
     plan.operations.forEach((op) =>
       op.required
         .filter((field) => field !== 'defaultScrapLocationId')

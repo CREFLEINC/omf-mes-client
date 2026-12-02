@@ -70,6 +70,8 @@ export interface VerifiedTerminal {
   equipmentName: string | null;
   equipmentId: number | null;
   locationId: number | null;
+  /** 단말 관리의 「창고」. 옛 기록에는 없다 — 다시 검증하면 채워진다. */
+  warehouseId?: number | null;
 }
 
 /** 이 단말이 어느 공정에서 무엇을 할 수 있는가. 셸은 **전체 행**을 그대로 들고 있는다. */
@@ -294,6 +296,7 @@ const fetchTerminal = (client: Client, terminalId: number): Promise<VerifiedTerm
     equipmentCode: data.equipmentCode ?? null,
     equipmentName: data.equipmentName ?? null,
     locationId: data.locationId ?? null,
+    warehouseId: data.warehouseId ?? null,
   }));
 
 const fetchProcesses = (client: Client, terminalId: number): Promise<TerminalProcessRow[]> =>
@@ -365,7 +368,10 @@ export const PopRegistrationProvider = ({ children }: { children: ReactNode }) =
       try {
         await confirmRegistration(client, terminal.terminalId);
         // 같은 단말에 새 토큰 세대를 적용해도 이전 화면 정책을 재사용하지 않는다.
-        queryClient.removeQueries({ queryKey: popAccessKeys.terminal(terminal.terminalId), exact: true });
+        queryClient.removeQueries({
+          queryKey: popAccessKeys.terminal(terminal.terminalId),
+          exact: true,
+        });
         const processes = await fetchProcesses(client, terminal.terminalId);
 
         setRegistered(terminal);
@@ -592,6 +598,7 @@ export const PopRegistrationProvider = ({ children }: { children: ReactNode }) =
               : null,
           workerNo: session?.worker.workerNo ?? null,
           plantId: state.phase === 'ready' ? (state.terminal?.plantId ?? null) : null,
+          warehouseId: state.phase === 'ready' ? (state.terminal?.warehouseId ?? null) : null,
         }}
       >
         {children}

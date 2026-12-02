@@ -1,0 +1,269 @@
+/* P-06-02 재고 조회 — 시안 안 B(화면 전용 `psi-*`). 공통 모양은 `app/pop-uniform.css`. */
+
+.psi-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/*
+ * 두 칸 — 왼쪽 위 찾기 줄(창고 선택 + 스캔), 왼쪽 아래 [품목별 | 위치별] 표, 오른쪽은 위에서부터 전체 높이.
+ * 품목명이 끝까지 보이게 왼쪽을 900 으로 둔다(시안 B). 1100 아래는 반씩.
+ */
+.psi-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 900px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+}
+
+@media (max-width: 1100px) {
+  .psi-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.psi-cols > .psi-findbar {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.psi-cols > .psi-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.psi-cols > .psi-right {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* 찾기 줄 — 창고 선택 칸 | 스캔 칸 + [직접 입력]. 칸 이름은 위 단, 칸은 가운데 단, 못 찾음은 아래 단. */
+.psi-findbar {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
+  padding: 10px 12px 12px;
+  background: var(--pu-card);
+  border: 1px solid var(--pu-line-2);
+  border-radius: 12px;
+}
+
+.psi-findbar > .psi-wh,
+.psi-findbar > .psi-scan,
+.psi-findbar > .psi-scan > .pu-row {
+  display: contents;
+}
+
+.psi-findbar .pu-label {
+  grid-row: 1;
+  font-size: 15px;
+}
+
+.psi-wh > .pu-label {
+  grid-column: 1;
+}
+
+.psi-wh > .pop-select {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+}
+
+.psi-scan > .pu-label {
+  grid-column: 2 / -1;
+}
+
+.psi-scan .pu-scan {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.psi-scan .pu-scan input {
+  font-size: 18px;
+}
+
+.psi-scan .pu-row > .pu-btn {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.psi-findbar .pu-note {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+/* 왼쪽 머리 — [품목별 | 위치별] · 스캔 조건 칩 · 재고 0 포함. */
+.psi-left .pu-card-head {
+  gap: 12px;
+}
+
+.psi-left-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.psi-left-head > .pu-seg {
+  flex: 0 1 420px;
+}
+
+.psi-filter {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
+  min-height: 36px;
+  padding: 0 10px 0 12px;
+  border-radius: 999px;
+  background: var(--pu-card-2);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.psi-filter > .pu-ic {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.psi-zero {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--pu-text-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.psi-box {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--pu-line-2);
+  border-radius: 6px;
+  background: var(--pu-card);
+}
+
+.psi-box.is-on {
+  border-color: var(--pu-primary);
+  background: var(--pu-primary);
+  color: var(--pu-on-primary);
+}
+
+.psi-box > .pu-ic {
+  width: 16px;
+  height: 16px;
+}
+
+.psi-filter:focus-visible,
+.psi-zero:focus-visible,
+.psi-code:focus-visible {
+  outline: 2px solid var(--pu-primary);
+  outline-offset: 2px;
+}
+
+/* 오른쪽은 합계 줄 · 표 · 쪽 넘김 세 단이다(공통 split 은 두 단). */
+.psi-right > .pu-card-body.split:has(> .psi-sum) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+/* 표 — 바깥 칸이 남는 높이를 갖고 쪽 줄 수를 잰다. 이름 칸이 남는 폭을 갖고 한 줄로 줄인다. */
+.psi-left > .pu-card-body > .psi-table,
+.psi-left > .pu-card-body > .pu-empty,
+.psi-right > .pu-card-body > .psi-table,
+.psi-right > .pu-card-body > .pu-empty {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.psi-left > .pu-card-body > .pu-pager,
+.psi-right > .pu-card-body > .pu-pager {
+  margin-top: auto;
+}
+
+.psi-table {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.psi-table > .pu-table-wrap {
+  max-height: 100%;
+}
+
+.psi-table .pu-table td.psi-name {
+  max-width: 0;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.psi-table tbody tr.is-pick {
+  cursor: pointer;
+}
+
+.psi-table tbody tr.psi-idle td {
+  color: var(--pu-text-3);
+}
+
+.psi-code {
+  all: unset;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.psi-table td.psi-lot {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 오른쪽 머리 — 고른 품목(위치)의 코드와 이름, 그 아래 합계 한 줄. */
+.psi-right .pu-card-head h2 {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.psi-title-code {
+  font-weight: 400;
+  margin-right: 8px;
+}
+
+.psi-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  padding: 0 4px 4px;
+  font-size: 17px;
+  color: var(--pu-text-2);
+}
+
+.psi-sum b {
+  margin: 0 2px;
+  font-size: 20px;
+  color: var(--pu-text);
+}

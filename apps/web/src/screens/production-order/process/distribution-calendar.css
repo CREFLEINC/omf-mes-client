@@ -1,0 +1,468 @@
+/*
+ * 자동 분배 — 교대 달력 안(사용자 결정 2026-12-02 「C안」). 위에서부터 요약(분배 수량 / 미계획 수량 · 막대), 알림 하나,
+ * 조건 표, 교대 달력. 테두리는 표 상자 둘뿐이다(카드 안 카드 금지).
+ */
+.dist-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* 요약 — 품목은 굵게, 번호는 흐리게. 분배 수량은 크게, 넘치면 빨강. */
+.dist-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.dist-summary-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.dist-summary-order {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dist-summary-order > span {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+  white-space: pre;
+}
+.dist-summary-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+.dist-summary-item > span {
+  flex: none;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.dist-summary-item > strong {
+  font: var(--type-title-sm);
+  font-weight: 700;
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dist-summary-figures {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex: none;
+}
+.dist-summary-ratio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.dist-summary-ratio > span {
+  font: var(--type-label-sm);
+  color: var(--on-surface-variant);
+}
+.dist-summary-ratio > p {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dist-summary-ratio > p > strong {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 700;
+  color: var(--semantic-info);
+}
+.dist-summary-ratio > p > span {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}
+.dist-summary-ratio > p.is-over > strong {
+  color: var(--semantic-error);
+}
+.dist-summary-left {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  margin: 0;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dist-summary-left > strong {
+  font-size: 18px;
+}
+.dist-summary-left.is-over {
+  background: var(--semantic-error-container);
+  color: var(--semantic-error-text);
+}
+.dist-summary-bar {
+  display: flex;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--surface-container-high);
+}
+.dist-summary-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--semantic-info);
+}
+.dist-summary-bar > span.is-over {
+  background: var(--semantic-error);
+}
+
+.dist-orders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.dist-owner-over {
+  color: var(--semantic-error-text);
+  font-weight: 500;
+}
+
+/* 조건 표 — 줄 하나가 조건 하나. */
+.dist-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.dist-conditions-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 32px;
+}
+.dist-conditions-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.dist-condition-frame {
+  overflow-x: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+}
+.dist-condition-table {
+  width: 100%;
+  min-width: 66rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.dist-condition-table th,
+.dist-condition-table td {
+  box-sizing: border-box;
+}
+.dist-condition-table th {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dist-condition-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--outline-variant);
+  vertical-align: middle;
+  min-width: 0;
+}
+.dist-condition-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.dist-condition-table tr.is-applied td {
+  background: var(--surface-container-low);
+}
+.dist-condition-select {
+  width: 2.5rem;
+  text-align: center;
+}
+.dist-condition-line {
+  width: 13rem;
+}
+.dist-condition-period {
+  width: 14rem;
+}
+.dist-condition-shift {
+  width: 12.5rem;
+}
+.dist-condition-ct {
+  width: 5.5rem;
+  font: var(--type-body-sm);
+  white-space: nowrap;
+}
+.dist-condition-cycle-qty {
+  width: 9rem;
+}
+.dist-condition-qty {
+  width: 7rem;
+}
+.dist-condition-holiday {
+  width: 3.5rem;
+  text-align: center;
+}
+.dist-condition-remove {
+  width: 3.5rem;
+  text-align: center;
+}
+.dist-condition-table .dist-condition-shifts {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.dist-condition-cycle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+.dist-condition-cycle > :first-child {
+  flex: 0 0 4rem;
+  min-width: 0;
+}
+.dist-condition-cycle input {
+  text-align: right;
+}
+/* 고른 라인 이름은 한 줄 — 넘치면 말줄임(공용 규칙은 줄을 꺾어 줄 높이가 커진다). */
+.dist-condition-table .erp-wo-distribution-line-buttons [role='combobox'] {
+  white-space: nowrap;
+}
+.dist-condition-table .erp-wo-distribution-line-buttons [role='combobox'] > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dist-condition-muted {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  white-space: nowrap;
+}
+.dist-condition-table td input[inputmode='decimal'] {
+  text-align: right;
+}
+
+/* 교대 달력 — 줄은 라인의 교대, 칸은 날짜. */
+.dist-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.dist-calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 32px;
+}
+.dist-calendar-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-body-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dist-calendar-frame {
+  overflow-x: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+}
+.dist-calendar-table {
+  width: 100%;
+  min-width: 64rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.dist-calendar-line-col {
+  width: 9rem;
+}
+.dist-calendar-label-col {
+  width: 8rem;
+}
+.dist-calendar-table thead th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+  border-left: 1px solid var(--outline-variant);
+  background: var(--surface-container);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dist-calendar-table thead th:first-child {
+  border-left: 0;
+}
+.dist-calendar-table thead th.is-rest {
+  color: var(--semantic-error-text);
+}
+.dist-calendar-table tbody th,
+.dist-calendar-table tbody td {
+  height: 4.75rem;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+  border-left: 1px solid var(--outline-variant);
+  vertical-align: top;
+}
+.dist-calendar-table tbody th {
+  border-left: 0;
+  vertical-align: middle;
+  font: var(--type-body-sm);
+  font-weight: 500;
+  color: var(--on-surface);
+}
+.dist-calendar-table tbody th > small {
+  display: block;
+  font: var(--type-label-sm);
+  color: var(--on-surface-variant);
+}
+.dist-calendar-table th.dist-calendar-line {
+  border-left: 0;
+  border-right: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+  overflow-wrap: anywhere;
+}
+.dist-calendar-table tbody th[scope='row'] {
+  border-left: 0;
+}
+.dist-calendar-table td.is-outside {
+  background: var(--surface-container-low);
+}
+.dist-calendar-table td.is-holiday {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--surface-container-low) 0 6px,
+    var(--surface-container) 6px 12px
+  );
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  text-align: center;
+  vertical-align: middle;
+}
+.dist-calendar-table td.is-taken {
+  background: var(--surface-container-low);
+  vertical-align: middle;
+}
+.dist-cell-note {
+  display: block;
+  font: var(--type-label-sm);
+  color: var(--on-surface-variant);
+}
+.dist-cell-owner {
+  display: block;
+  overflow: hidden;
+  margin-top: 2px;
+  font: var(--type-label-sm);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dist-cell-qty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.dist-cell-qty > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dist-cell-qty input {
+  text-align: right;
+}
+.dist-cell-qty > strong {
+  flex: none;
+  font: var(--type-body-lg);
+  font-weight: 700;
+  color: var(--on-surface);
+}
+.dist-calendar-table td.is-empty .dist-cell-qty > strong {
+  color: var(--on-surface-muted);
+  font-weight: 500;
+}
+.dist-cell-capacity {
+  flex: none;
+  font: var(--type-label-sm);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.dist-cell-bar {
+  height: 6px;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--surface-container-high);
+}
+.dist-cell-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--semantic-info);
+}
+.dist-calendar-table td.is-over .dist-cell-bar > span {
+  background: var(--semantic-error);
+}
+.dist-calendar-table td.is-over .dist-cell-capacity {
+  color: var(--semantic-error-text);
+}
+.dist-calendar-table tfoot th,
+.dist-calendar-table tfoot td {
+  padding: var(--space-2) var(--space-3);
+  border-left: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+.dist-calendar-table tfoot th {
+  border-left: 0;
+}
+.dist-calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dist-calendar-legend > li {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  white-space: nowrap;
+}
+.dist-calendar-empty {
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px dashed var(--outline-variant);
+  border-radius: var(--radius-md);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  text-align: center;
+}

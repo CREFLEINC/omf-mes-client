@@ -16,6 +16,8 @@ export const putawayHistory: Translated<typeof ko.putawayHistory> = {
   nextDay: 'Ngày sau',
   count: (count: number) => `Cất hàng ${String(count)} bản ghi`,
   listLabel: 'Danh sách lịch sử cất hàng',
+  /** 위치 칸 — 서버가 만든 자리는 코드 대신 역할 이름. */
+  systemPlace: { PUTAWAY_STAGING: 'Chờ xếp kệ', WAREHOUSE_WHOLE: 'Toàn kho' },
   columns: { no: 'No', time: 'Giờ', item: 'Mặt hàng', location: 'Vị trí', qty: 'Số lượng' },
   open: (itemCode: string, locationCode: string) =>
     `Xem bản ghi cất hàng ${itemCode} ${locationCode}`,
