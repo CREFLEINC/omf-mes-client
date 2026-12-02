@@ -13,19 +13,18 @@ export const stockDirectRegistration = {
   },
   status: {
     PENDING: '결재 중',
-    APPROVED: '승인(반영 대기)',
     REJECTED: '반려',
     POSTED: '반영',
   },
   filters: {
     lotType: '종류',
     allLotTypes: '전체',
-    registrationNo: '등록번호',
-    registrationNoPlaceholder: '등록번호를 입력하세요',
+    registrationNo: '등록 번호',
+    registrationNoPlaceholder: '등록 번호를 입력하세요',
     item: '품목',
-    itemPlaceholder: '품목코드 · 품명을 입력하세요',
     place: '창고/위치',
-    placePlaceholder: '창고 · 위치 · 공정을 입력하세요',
+    placeAll: '전체',
+    placeWhole: (warehouseName: string): string => `${warehouseName} 전체`,
     lotNo: 'LOT 번호',
     lotNoPlaceholder: 'LOT 번호를 입력하세요',
     statusLabel: '상태',
@@ -93,7 +92,9 @@ export const stockDirectRegistration = {
     register: '직접 등록',
     submit: '등록 · 결재 상신', // ui-check-ignore: C-13 승인 시안 단추 이름 그대로(#376)
     resubmit: '고쳐서 다시 상신',
-    post: '반영',
+    decide: '결재',
+    view: '보기',
+    close: '닫기',
     cancel: '취소',
   },
   dialog: {
@@ -103,14 +104,26 @@ export const stockDirectRegistration = {
     discardBody: '입력한 내용이 저장되지 않았습니다. 창을 닫을까요?',
     discardConfirm: '닫기',
     keepEditing: '계속 입력',
-    postTitle: '재고에 반영할까요?',
-    postBody: (registrationNo: string): string =>
-      `${registrationNo} 등록 건을 재고에 반영합니다. 반영하면 LOT이 만들어지고 되돌릴 수 없습니다.`,
+  },
+  detail: {
+    title: '재고 직접 등록 정보',
+    package: '포장',
+    packageText: (count: string, uom: string, perPackage: string): string =>
+      perPackage === '' ? `${uom} ${count}` : `${uom} ${count} (포장당 ${perPackage})`,
+  },
+  decision: {
+    approve: '승인',
+    reject: '반려',
+    commentLabel: '결재 의견',
+    commentPlaceholder: '반려할 때는 사유를 입력하세요',
+    rejectCommentRequired: '반려 사유를 입력하세요',
+    approveNote: '승인하면 바로 재고에 반영되고 LOT이 만들어집니다. 되돌릴 수 없습니다',
   },
   toast: {
     created: '등록하고 결재를 상신했습니다',
     resubmitted: '고쳐서 다시 상신했습니다',
-    posted: (lotNo: string): string => `재고에 반영했습니다. LOT 번호 ${lotNo}`,
+    approved: '승인했습니다. 재고에 반영됐습니다',
+    rejected: '반려했습니다',
   },
   empty: {
     title: '처리 이력이 없습니다',

@@ -25,8 +25,8 @@ export const ITEM_TYPES_BY_LOT_TYPE: Record<LotTypeCode, readonly string[]> = {
   WIP: ['FINISHED', 'SEMI_FINISHED'],
 };
 
-/** 목록 상태 — 반영(POSTED)이 먼저, 아니면 가장 최근 결재 상태. */
-export type RowStatus = 'POSTED' | 'PENDING' | 'APPROVED' | 'REJECTED';
+/** 목록 상태 — 반영(POSTED)이 먼저, 아니면 가장 최근 결재 상태. 마지막 승인이 곧 반영이라 「승인」 상태는 없다. */
+export type RowStatus = 'POSTED' | 'PENDING' | 'REJECTED';
 
 export const rowStatusOf = (
   row: Pick<Registration, 'statusCode' | 'approvalStatusCode'>,
@@ -34,7 +34,6 @@ export const rowStatusOf = (
   if (row.statusCode === 'POSTED') return 'POSTED';
   switch (row.approvalStatusCode) {
     case 'PENDING':
-    case 'APPROVED':
     case 'REJECTED':
       return row.approvalStatusCode;
     default:

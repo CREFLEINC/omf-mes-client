@@ -1,5 +1,4 @@
 import { parseQtyInput } from '../../patterns/package-qty';
-import { PLANT_UTC_OFFSET, plantNowLocal, plantToday } from '../../patterns/plant-time';
 import type { LotTypeCode, Registration, RegistrationCreate } from './types';
 
 /** 비고 최대 글자 수(서버 계약). */
@@ -157,14 +156,3 @@ export const draftFromRow = (row: Registration): Draft => ({
   reasonCode: row.reasonCode,
   remarks: row.remarks ?? '',
 });
-
-/** 반영 본문 — 공장 날짜의 영업일과 공장 현지 발생 시각(재고조정 전기와 같은 규칙). */
-export const toPostBody = (
-  now: Date = new Date(),
-): { businessDate: string; occurredAt: string } => {
-  const local = plantNowLocal(now);
-  return {
-    businessDate: plantToday(now),
-    occurredAt: `${local.length === 16 ? `${local}:00` : local}${PLANT_UTC_OFFSET}`,
-  };
-};

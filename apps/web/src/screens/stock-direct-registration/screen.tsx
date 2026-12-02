@@ -3,7 +3,6 @@ import {
   Breadcrumb,
   Button,
   Chip,
-  Dialog,
   EmptyState,
   Icon,
   SkeletonText,
@@ -12,7 +11,6 @@ import {
   type ChipStatus,
   type Column,
 } from '@crefle/web-ui';
-import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -23,7 +21,8 @@ import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
-import { SaveErrorBanner } from '../../patterns/master';
+import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
+import { ItemSelect } from '../../patterns/item-select';
 import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { usePlantsAndOaCodes } from '../../patterns/oa-access';
 import { formatQty } from '../../patterns/package-qty';
@@ -32,16 +31,9 @@ import { formatPlantDateTime } from '../../patterns/plant-time';
 import { useFitToViewport } from '../../patterns/po-board';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { Select } from '../../patterns/select';
-import { serverReasonOf } from '../../patterns/server-reason';
-import { ErpFilterActions, ErpListTable } from '../erp-item/erp-data-parts';
-import { toPostBody } from './form';
-import {
-  useDetailFetcher,
-  useLookups,
-  usePostRegistration,
-  useRegistrations,
-  type ListQuery,
-} from './queries';
+import { ErpListTable } from '../erp-item/erp-data-parts';
+import { DetailDialog } from './detail-dialog';
+import { useLookups, usePlaceOptions, useRegistrations, type ListQuery } from './queries';
 import { RegisterDialog, type DialogMode } from './register-dialog';
 import { LOT_TYPES, isLotType, rowStatusOf, type Registration, type RowStatus } from './types';
 import './screen.css';
@@ -49,19 +41,31 @@ import './screen.css';
 const t = messages.stockDirectRegistration;
 const DEFAULT_SIZE: PageSize = 50;
 
-const ROW_STATUSES: readonly RowStatus[] = ['PENDING', 'APPROVED', 'REJECTED', 'POSTED'];
+const ROW_STATUSES: readonly RowStatus[] = ['PENDING', 'REJECTED', 'POSTED'];
 const isRowStatus = (value: string | null): value is RowStatus =>
   ROW_STATUSES.includes(value as RowStatus);
 
-/** 조회 상자의 글자 조건 — 주소에 그대로 싣는다(`no` · `item` · `place` · `lot`). */
+/**
+ * 조회 상자 조건 — 주소에 그대로 싣는다. `item` 은 품목 id, `place` 는 `w:<창고 id>` · `l:<위치 id>`(선택칸 값).
+ * 칸 차례는 종류 → LOT 번호 → 품목 → 창고/위치 → 등록 번호(사용자 지시 2026-12-02).
+ */
 interface TextFilters {
   type: string;
-  no: string;
+  lot: string;
   item: string;
   place: string;
-  lot: string;
+  no: string;
 }
-const EMPTY_FILTERS: TextFilters = { type: '', no: '', item: '', place: '', lot: '' };
+const EMPTY_FILTERS: TextFilters = { type: '', lot: '', item: '', place: '', no: '' };
+const FILTER_KEYS = ['type', 'lot', 'item', 'place', 'no'] as const;
+
+/** 「창고/위치」 칸 값 → 서버 조건. */
+const placeQuery = (value: string): { warehouseId: number } | { locationId: number } | null => {
+  const match = /^([wl]):(\d+)$/.exec(value);
+  if (match === null) return null;
+  const id = Number(match[2]);
+  return match[1] === 'w' ? { warehouseId: id } : { locationId: id };
+};
 
 /** 조회 상자 글자 칸 — 칸 폭을 흐린 안내 문구 길이에 맞춘다(잘리지 않게). */
 const FilterText = ({
@@ -91,7 +95,6 @@ const FilterText = ({
 
 const STATUS_TONE: Record<RowStatus, ChipStatus> = {
   PENDING: 'info',
-  APPROVED: 'success',
   REJECTED: 'error',
   POSTED: 'idle',
 };
@@ -111,24 +114,6 @@ export const placeOf = (row: Registration): string => {
   return parts.length === 0 ? '—' : parts.join(' / ');
 };
 
-/**
- * 반영 거부 — 결재가 끝나지 않았거나(APPROVAL_IN_PROGRESS · APPROVAL_REQUIRED) 하는 확정 사유는 서버 문구 그대로,
- * 경합(VERSION_CONFLICT)과 그 밖은 공용 배너가 말한다.
- */
-const PostErrorBanner = ({ error }: { error: ApiError | null }) => {
-  const reason =
-    error !== null && error.kind === 'conflict' && error.code !== 'VERSION_CONFLICT'
-      ? serverReasonOf(error)
-      : null;
-  return reason === null ? (
-    <SaveErrorBanner error={error} />
-  ) : (
-    <div className="banner-slot">
-      <AlertBanner variant="error">{reason}</AlertBanner>
-    </div>
-  );
-};
-
 export const StockDirectRegistrationScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = positiveInteger(searchParams.get('page')) ?? 1;
@@ -139,12 +124,15 @@ export const StockDirectRegistrationScreen = () => {
   const statusParam = searchParams.get('status');
   const statusCode = isRowStatus(statusParam) ? statusParam : null;
   const ascending = searchParams.get('sort') === 'asc';
+  const itemParam = positiveInteger(searchParams.get('item'));
+  const placeParam = searchParams.get('place') ?? '';
+  const place = placeQuery(placeParam);
   const applied: TextFilters = {
     type: lotTypeCode ?? '',
-    no: searchParams.get('no') ?? '',
-    item: searchParams.get('item') ?? '',
-    place: searchParams.get('place') ?? '',
     lot: searchParams.get('lot') ?? '',
+    item: itemParam === null ? '' : String(itemParam),
+    place: place === null ? '' : placeParam,
+    no: searchParams.get('no') ?? '',
   };
   const [draft, setDraft] = useState<TextFilters>(applied);
   const appliedKey = JSON.stringify(applied);
@@ -153,6 +141,9 @@ export const StockDirectRegistrationScreen = () => {
     setDraft(JSON.parse(appliedKey) as TextFilters);
   }, [appliedKey]);
   const filterId = useId();
+  const itemFilterId = useId();
+  const placeFilterId = useId();
+  const hubActionsTarget = useHubActionsTarget();
   const { splitRef, aboveRef } = useFitToViewport();
 
   const masterPlant = useMasterDataPlant();
@@ -167,8 +158,8 @@ export const StockDirectRegistrationScreen = () => {
       ...(lotTypeCode === null ? {} : { lotTypeCode }),
       ...(statusCode === null ? {} : { statusCode }),
       ...(applied.no === '' ? {} : { registrationNo: applied.no }),
-      ...(applied.item === '' ? {} : { item: applied.item }),
-      ...(applied.place === '' ? {} : { place: applied.place }),
+      ...(itemParam === null ? {} : { itemId: itemParam }),
+      ...(place ?? {}),
       ...(applied.lot === '' ? {} : { lotNo: applied.lot }),
       ...(ascending ? { sort: 'createdAt,asc' as const } : {}),
       ...(page === 1 ? {} : { page }),
@@ -179,16 +170,11 @@ export const StockDirectRegistrationScreen = () => {
   );
   const list = useRegistrations(query, !masterPlant.isChecking);
   const lookups = useLookups(plantId);
+  const placeOptions = usePlaceOptions(lookups.data?.warehouses);
   const toast = useToast();
 
   const [dialog, setDialog] = useState<DialogMode | null>(null);
-  const [postTarget, setPostTarget] = useState<Registration | null>(null);
-  const [postDetailError, setPostDetailError] = useState(false);
-  const fetchDetail = useDetailFetcher();
-  const post = usePostRegistration(postTarget?.stockDirectRegistrationId ?? null, (data) => {
-    setPostTarget(null);
-    toast.show({ variant: 'success', description: t.toast.posted(data.lotNo ?? '—') });
-  });
+  const [viewing, setViewing] = useState<Registration | null>(null);
 
   /** 주소를 새로 쓴다 — 조건이 바뀌면 1쪽부터. 정렬 · 상태 · 쪽 크기는 따로 주지 않으면 지금 값을 남긴다. */
   const setFilters = (
@@ -206,8 +192,7 @@ export const StockDirectRegistrationScreen = () => {
     const nextAscending = next.ascending ?? ascending;
     const nextPage = next.page ?? 1;
     const nextSize = next.size ?? size;
-    if (text.type !== '') params.set('type', text.type);
-    for (const key of ['no', 'item', 'place', 'lot'] as const) {
+    for (const key of FILTER_KEYS) {
       const value = text[key].trim();
       if (value !== '') params.set(key, value);
     }
@@ -223,25 +208,13 @@ export const StockDirectRegistrationScreen = () => {
     setFilters({ text: EMPTY_FILTERS });
   };
 
-  const confirmPost = async (): Promise<void> => {
-    if (postTarget === null) return;
-    setPostDetailError(false);
-    try {
-      /* 잠금 토큰(ETag)을 상세 경로에 새로 받는다 — 반영의 If-Match 가 그 값이다. */
-      await fetchDetail(postTarget.stockDirectRegistrationId);
-    } catch {
-      setPostDetailError(true);
-      return;
-    }
-    post.write(toPostBody());
-  };
-
   const columns: Column<Registration>[] = [
     { key: 'registrationNo', header: t.columns.registrationNo, width: '150px' },
     {
       key: 'lotType',
       header: t.columns.lotType,
       width: '110px',
+      align: 'center',
       render: (row) => (isLotType(row.lotTypeCode) ? t.lotTypes[row.lotTypeCode] : row.lotTypeCode),
     },
     { key: 'itemCode', header: t.columns.itemCode, width: '130px' },
@@ -250,10 +223,10 @@ export const StockDirectRegistrationScreen = () => {
       key: 'quantity',
       header: t.columns.quantity,
       width: '90px',
-      align: 'end',
+      align: 'center',
       render: (row) => formatQty(row.quantity),
     },
-    { key: 'uomCode', header: t.columns.uom, width: '70px' },
+    { key: 'uomCode', header: t.columns.uom, width: '70px', align: 'center' },
     { key: 'place', header: t.columns.place, width: '180px', render: placeOf },
     {
       key: 'reason',
@@ -264,7 +237,8 @@ export const StockDirectRegistrationScreen = () => {
     {
       key: 'status',
       header: t.columns.status,
-      width: '130px',
+      width: '110px',
+      align: 'center',
       render: (row) => {
         const status = rowStatusOf(row);
         return status === null ? (
@@ -293,32 +267,27 @@ export const StockDirectRegistrationScreen = () => {
     {
       key: 'actions',
       header: t.columns.actions,
-      width: '150px',
-      render: (row) => {
-        const status = rowStatusOf(row);
-        if (status === 'APPROVED') {
-          return (
-            <Button
-              size="sm"
-              onClick={() => {
-                post.reset();
-                setPostDetailError(false);
-                setPostTarget(row);
-              }}
-            >
-              {t.actions.post}
+      width: '190px',
+      align: 'center',
+      render: (row) => (
+        <div className="stock-direct-registration-row-actions">
+          {/* 지금 차례 결재자에게만 [결재] — 그 밖에는 정보만 보는 [보기]. 같은 창이 열린다(사용자 결정 2026-12-02). */}
+          {row.canDecide ? (
+            <Button size="sm" onClick={() => setViewing(row)}>
+              {t.actions.decide}
             </Button>
-          );
-        }
-        if (status === 'REJECTED') {
-          return (
+          ) : (
+            <Button size="sm" variant="outlined" onClick={() => setViewing(row)}>
+              {t.actions.view}
+            </Button>
+          )}
+          {rowStatusOf(row) === 'REJECTED' && (
             <Button size="sm" variant="outlined" onClick={() => setDialog({ kind: 'edit', row })}>
               {t.actions.resubmit}
             </Button>
-          );
-        }
-        return null;
-      },
+          )}
+        </div>
+      ),
     },
   ];
 
@@ -331,7 +300,7 @@ export const StockDirectRegistrationScreen = () => {
     counts === undefined ? undefined : ROW_STATUSES.reduce((sum, code) => sum + counts[code], 0);
   const chipLabel = (label: string, count: number | undefined): string =>
     count === undefined ? label : t.filters.statusChip(label, count);
-  const textField = (key: 'no' | 'item' | 'place' | 'lot', label: string, placeholder: string) => (
+  const textField = (key: 'no' | 'lot', label: string, placeholder: string) => (
     <FilterText
       label={label}
       placeholder={placeholder}
@@ -342,8 +311,36 @@ export const StockDirectRegistrationScreen = () => {
     />
   );
 
+  /* 상태 칩 — 탭 줄 오른쪽 끝(사용자 지시 2026-12-02). 누르면 그 상태만, 고른 칩을 다시 누르면 전체로. 건수는 상태 조건만 뺀 같은 조건이다. */
+  const statusChips = (
+    <div
+      className="stock-direct-registration-status"
+      role="group"
+      aria-label={t.filters.statusLabel}
+    >
+      <CountChip
+        tone="idle"
+        label={chipLabel(t.filters.statusAll, countTotal)}
+        selected={statusCode === null}
+        onSelect={() => setFilters({ status: null })}
+      />
+      {ROW_STATUSES.map((code) => (
+        <CountChip
+          key={code}
+          tone={STATUS_TONE[code]}
+          label={chipLabel(t.status[code], counts?.[code])}
+          selected={statusCode === code}
+          onSelect={() => setFilters({ status: statusCode === code ? null : code })}
+        />
+      ))}
+    </div>
+  );
+
   return (
     <>
+      {hubActionsTarget !== null && (
+        <HubActions target={hubActionsTarget}>{statusChips}</HubActions>
+      )}
       <ScreenHeader
         title={t.title}
         breadcrumb={
@@ -382,13 +379,52 @@ export const StockDirectRegistrationScreen = () => {
                 }}
               />
             </div>
-            {textField('no', t.filters.registrationNo, t.filters.registrationNoPlaceholder)}
-            {textField('item', t.filters.item, t.filters.itemPlaceholder)}
-            {textField('place', t.filters.place, t.filters.placePlaceholder)}
             {textField('lot', t.filters.lotNo, t.filters.lotNoPlaceholder)}
-            <ErpFilterActions onReset={reset} showReset={isChanged} />
+            <div className="field-cell">
+              <label className="field-label" htmlFor={itemFilterId}>
+                {t.filters.item}
+              </label>
+              <ItemSelect
+                id={itemFilterId}
+                includeInactive
+                plantId={plantId === null ? '' : String(plantId)}
+                leadingOptions={[{ value: '', label: t.filters.allLotTypes }]}
+                value={draft.item}
+                onChange={(value) => {
+                  setDraft((prev) => ({ ...prev, item: value }));
+                }}
+              />
+            </div>
+            <div className="field-cell">
+              <label className="field-label" htmlFor={placeFilterId}>
+                {t.filters.place}
+              </label>
+              <Select
+                id={placeFilterId}
+                searchable
+                value={draft.place}
+                options={[{ value: '', label: t.filters.placeAll }, ...(placeOptions.data ?? [])]}
+                onChange={(value) => {
+                  setDraft((prev) => ({ ...prev, place: value }));
+                }}
+              />
+            </div>
+            {textField('no', t.filters.registrationNo, t.filters.registrationNoPlaceholder)}
+            {/* 조회 · 초기화 | 직접 등록 — 줄 오른쪽 끝, 만드는 단추는 구분선으로 나눈다(사용자 지시 2026-12-02). */}
             <div className="filter-actions field-cell-unlabeled filter-actions-end">
-              <Button onClick={() => setDialog({ kind: 'create' })}>{t.actions.register}</Button>
+              <Button type="submit">{messages.common.search}</Button>
+              {isChanged && (
+                <Button variant="outlined" onClick={reset}>
+                  {messages.common.reset}
+                </Button>
+              )}
+              <span className="inspection-standard-filter-divider" aria-hidden />
+              <Button
+                leadingIcon={<Icon name="add" size={18} />}
+                onClick={() => setDialog({ kind: 'create' })}
+              >
+                {t.actions.register}
+              </Button>
             </div>
           </form>
         </section>
@@ -401,28 +437,8 @@ export const StockDirectRegistrationScreen = () => {
                   {messages.common.paneList.count(list.data.page.total)}
                 </span>
               )}
-              {/* 상태 칩 — 누르면 그 상태만, 고른 칩을 다시 누르면 전체로. 건수는 상태 조건만 뺀 같은 조건이다. */}
-              <div
-                className="stock-direct-registration-status"
-                role="group"
-                aria-label={t.filters.statusLabel}
-              >
-                <CountChip
-                  tone="idle"
-                  label={chipLabel(t.filters.statusAll, countTotal)}
-                  selected={statusCode === null}
-                  onSelect={() => setFilters({ status: null })}
-                />
-                {ROW_STATUSES.map((code) => (
-                  <CountChip
-                    key={code}
-                    tone={STATUS_TONE[code]}
-                    label={chipLabel(t.status[code], counts?.[code])}
-                    selected={statusCode === code}
-                    onSelect={() => setFilters({ status: statusCode === code ? null : code })}
-                  />
-                ))}
-              </div>
+              {/* 탭 묶음 밖(화면만 그린 시험 등)이면 탭 줄 자리가 없어 목록 머리 오른쪽에 둔다. */}
+              {hubActionsTarget === null && statusChips}
             </div>
             {list.isError ? (
               <AlertBanner variant="error">{t.loadError}</AlertBanner>
@@ -475,42 +491,20 @@ export const StockDirectRegistrationScreen = () => {
         />
       )}
 
-      {postTarget !== null && (
-        <Dialog
-          className="dialog-icon-check"
-          open
-          size="sm"
-          title={t.dialog.postTitle}
-          closeOnBackdropClick={false}
-          showCloseButton={false}
-          onClose={() => {
-            if (!post.isSaving) setPostTarget(null);
+      {viewing !== null && (
+        <DetailDialog
+          row={viewing}
+          place={placeOf(viewing)}
+          reasonName={lookups.data?.reasonNames.get(viewing.reasonCode) ?? viewing.reasonCode}
+          onClose={() => setViewing(null)}
+          onDecided={(decision) => {
+            setViewing(null);
+            toast.show({
+              variant: 'success',
+              description: decision === 'approve' ? t.toast.approved : t.toast.rejected,
+            });
           }}
-          footer={
-            <>
-              <Button
-                variant="outlined"
-                disabled={post.isSaving}
-                onClick={() => setPostTarget(null)}
-              >
-                {t.actions.cancel}
-              </Button>
-              <Button
-                loading={post.isSaving}
-                disabled={post.isSaving}
-                onClick={() => {
-                  void confirmPost();
-                }}
-              >
-                {t.actions.post}
-              </Button>
-            </>
-          }
-        >
-          {postDetailError && <AlertBanner variant="error">{t.detailLoadError}</AlertBanner>}
-          <PostErrorBanner error={post.error} />
-          <p>{t.dialog.postBody(postTarget.registrationNo)}</p>
-        </Dialog>
+        />
       )}
     </>
   );

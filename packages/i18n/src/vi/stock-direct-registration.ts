@@ -16,7 +16,6 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
   },
   status: {
     PENDING: 'Đang phê duyệt',
-    APPROVED: 'Đã duyệt (chờ ghi sổ)',
     REJECTED: 'Bị từ chối',
     POSTED: 'Đã ghi sổ',
   },
@@ -26,9 +25,9 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     registrationNo: 'Số đăng ký',
     registrationNoPlaceholder: 'Nhập số đăng ký',
     item: 'Mặt hàng',
-    itemPlaceholder: 'Nhập mã · tên mặt hàng',
     place: 'Kho/Vị trí',
-    placePlaceholder: 'Nhập kho · vị trí · công đoạn',
+    placeAll: 'Tất cả',
+    placeWhole: (warehouseName: string): string => `${warehouseName} (toàn kho)`,
     lotNo: 'Số LOT',
     lotNoPlaceholder: 'Nhập số LOT',
     statusLabel: 'Trạng thái',
@@ -96,7 +95,9 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     register: 'Đăng ký trực tiếp',
     submit: 'Đăng ký · Gửi phê duyệt',
     resubmit: 'Sửa và gửi lại',
-    post: 'Ghi sổ',
+    decide: 'Phê duyệt',
+    view: 'Xem',
+    close: 'Đóng',
     cancel: 'Hủy',
   },
   dialog: {
@@ -106,14 +107,26 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     discardBody: 'Nội dung đã nhập chưa được lưu. Đóng cửa sổ?',
     discardConfirm: 'Đóng',
     keepEditing: 'Tiếp tục nhập',
-    postTitle: 'Ghi sổ vào tồn kho?',
-    postBody: (registrationNo: string): string =>
-      `Ghi sổ đăng ký ${registrationNo} vào tồn kho. Khi ghi sổ, LOT sẽ được tạo và không thể hoàn tác.`,
+  },
+  detail: {
+    title: 'Thông tin đăng ký tồn kho trực tiếp',
+    package: 'Đóng gói',
+    packageText: (count: string, uom: string, perPackage: string): string =>
+      perPackage === '' ? `${uom} ${count}` : `${uom} ${count} (mỗi gói ${perPackage})`,
+  },
+  decision: {
+    approve: 'Phê duyệt',
+    reject: 'Từ chối',
+    commentLabel: 'Ý kiến phê duyệt',
+    commentPlaceholder: 'Khi từ chối, hãy nhập lý do',
+    rejectCommentRequired: 'Hãy nhập lý do từ chối',
+    approveNote: 'Khi phê duyệt, tồn kho được ghi sổ ngay và LOT được tạo. Không thể hoàn tác',
   },
   toast: {
     created: 'Đã đăng ký và gửi phê duyệt',
     resubmitted: 'Đã sửa và gửi lại',
-    posted: (lotNo: string): string => `Đã ghi sổ vào tồn kho. Số LOT ${lotNo}`,
+    approved: 'Đã phê duyệt. Đã ghi sổ vào tồn kho',
+    rejected: 'Đã từ chối',
   },
   empty: {
     title: 'Chưa có lịch sử xử lý',

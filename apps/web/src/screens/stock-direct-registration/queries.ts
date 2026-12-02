@@ -1,4 +1,5 @@
 import type { components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -26,8 +27,9 @@ export interface ListQuery {
   lotTypeCode?: LotTypeCode;
   statusCode?: RowStatus;
   registrationNo?: string;
-  item?: string;
-  place?: string;
+  itemId?: number;
+  warehouseId?: number;
+  locationId?: number;
   lotNo?: string;
   sort?: 'createdAt,asc';
   page?: number;
@@ -40,12 +42,13 @@ export const registrationKeys = {
   detail: (id: number) => [ROOT, 'detail', id] as const,
   lookups: (plantId: number | null) => [ROOT, 'lookups', plantId] as const,
   locations: (warehouseId: number | null) => [ROOT, 'locations', warehouseId] as const,
+  placeOptions: (warehouseIds: readonly number[]) => [ROOT, 'place-options', warehouseIds] as const,
   assignedLocations: (itemId: number | null) => [ROOT, 'assigned-locations', itemId] as const,
   item: (itemId: number | null) => [ROOT, 'item', itemId] as const,
   targetOperations: (itemId: number | null) => [ROOT, 'target-operations', itemId] as const,
 };
 
-/** 쓰기 잠금 토큰(ETag)이 앉는 상세 경로 — 다시 상신 · 반영이 같은 경로를 쓴다. */
+/** 쓰기 잠금 토큰(ETag)이 앉는 상세 경로 — 다시 상신이 쓴다. */
 export const detailPathOf = (id: number): string =>
   `/inventory/stock-direct-registrations/${String(id)}`;
 
@@ -67,7 +70,7 @@ export const useRegistrations = (
 };
 
 /**
- * 다시 상신 · 반영 직전에 상세를 늘 새로 부른다 — 목적은 값이 아니라 `ETag`(잠금 토큰)다(재고조정과 같은 규칙).
+ * 다시 상신 직전에 상세를 늘 새로 부른다 — 목적은 값이 아니라 `ETag`(잠금 토큰)다(재고조정과 같은 규칙).
  */
 export const useDetailFetcher = (): ((id: number) => Promise<Registration>) => {
   const { client } = useApiClient();
@@ -142,32 +145,6 @@ export const useUpdateRegistration = (
     etagPath: id === null ? null : detailPathOf(id),
     invalidateKeys: [registrationKeys.all],
     knownFields: FORM_FIELDS,
-    onSuccess,
-  });
-};
-
-export const usePostRegistration = (
-  id: number | null,
-  onSuccess: (data: Registration) => void,
-): MasterWriteResult<{ businessDate: string; occurredAt: string }> => {
-  const { client } = useApiClient();
-  return useMasterWrite<{ businessDate: string; occurredAt: string }, Registration>({
-    request: (body, headers) => {
-      if (id === null) throw new Error('반영할 등록 건이 없으면 반영하지 않습니다.');
-      return client.POST('/inventory/stock-direct-registrations/{stockDirectRegistrationId}:post', {
-        params: {
-          path: { stockDirectRegistrationId: id },
-          header: {
-            'Idempotency-Key': headers['Idempotency-Key'],
-            'If-Match': headers['If-Match'] ?? '',
-          },
-        },
-        body,
-      });
-    },
-    etagPath: id === null ? null : detailPathOf(id),
-    invalidateKeys: [registrationKeys.all],
-    knownFields: [],
     onSuccess,
   });
 };
@@ -330,5 +307,49 @@ export const useTargetOperations = (
         .sort((left, right) => left.operationSeq - right.operationSeq)
         .slice(1);
     },
+  });
+};
+
+/**
+ * 조회 상자 「창고/위치」 선택지 — 창고마다 「창고 전체」와 그 창고의 위치(사용 중지 포함 · 지난 이력을 찾는 조건)를 묶는다.
+ * 값은 `w:<창고 id>` · `l:<위치 id>`. 위치는 창고를 주어야 받으므로 창고마다 한 번씩 부른다(창고 수는 공장당 수십 개 안쪽).
+ */
+export const usePlaceOptions = (
+  warehouses: readonly Warehouse[] | undefined,
+): UseQueryResult<{ label: string; options: SelectOption[] }[]> => {
+  const { client } = useApiClient();
+  const ids = (warehouses ?? []).map((warehouse) => warehouse.warehouseId);
+  return useQuery({
+    queryKey: registrationKeys.placeOptions(ids),
+    enabled: warehouses !== undefined,
+    queryFn: async () =>
+      Promise.all(
+        (warehouses ?? []).map(async (warehouse) => {
+          const data = await runRequest(() =>
+            client.GET('/mdm/locations', {
+              params: {
+                query: { warehouseId: warehouse.warehouseId, includeInactive: true, size: 200 },
+              },
+            }),
+          );
+          const name = warehouse.warehouseName;
+          return {
+            label: name,
+            options: [
+              {
+                value: `w:${String(warehouse.warehouseId)}`,
+                label: messages.stockDirectRegistration.filters.placeWhole(name),
+              },
+              ...data.items
+                /* 「창고 전체」 시스템 위치는 위 「창고 전체」 선택지와 겹친다. */
+                .filter((location) => location.systemRoleCode !== 'WAREHOUSE_WHOLE')
+                .map((location) => ({
+                  value: `l:${String(location.locationId)}`,
+                  label: `${name} / ${location.locationCode}`,
+                })),
+            ],
+          };
+        }),
+      ),
   });
 };

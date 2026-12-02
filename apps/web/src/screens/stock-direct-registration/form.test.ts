@@ -1,14 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
-import {
-  EMPTY_DRAFT,
-  qtyPerPackageOf,
-  toBody,
-  toPostBody,
-  validateDraft,
-  type Draft,
-} from './form';
+import { EMPTY_DRAFT, qtyPerPackageOf, toBody, validateDraft, type Draft } from './form';
 import { defaultLocationOf } from './queries';
 import { rowStatusOf, type Location } from './types';
 
@@ -37,9 +30,8 @@ describe('rowStatusOf — 목록 상태', () => {
     expect(rowStatusOf({ statusCode: 'REGISTERED', approvalStatusCode: 'PENDING' })).toBe(
       'PENDING',
     );
-    expect(rowStatusOf({ statusCode: 'REGISTERED', approvalStatusCode: 'APPROVED' })).toBe(
-      'APPROVED',
-    );
+    /* 마지막 승인이 곧 반영이라 「승인됐는데 반영 전」은 상태가 아니다. */
+    expect(rowStatusOf({ statusCode: 'REGISTERED', approvalStatusCode: 'APPROVED' })).toBeNull();
     expect(rowStatusOf({ statusCode: 'REGISTERED', approvalStatusCode: 'REJECTED' })).toBe(
       'REJECTED',
     );
@@ -125,14 +117,6 @@ describe('toBody — 등록 본문', () => {
       targetRoutingOperationId: 7702,
       manufacturedOn: '2026-12-02',
       reasonCode: 'OPENING_STOCK',
-    });
-  });
-
-  it('반영 본문은 공장 날짜 영업일과 공장 시각(+07:00)이다', () => {
-    /* 2026-12-01T18:30Z = 공장(호찌민) 12-02 01:30 */
-    expect(toPostBody(new Date('2026-12-01T18:30:00Z'))).toEqual({
-      businessDate: '2026-12-02',
-      occurredAt: '2026-12-02T01:30:00+07:00',
     });
   });
 });

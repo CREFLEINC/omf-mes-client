@@ -34,6 +34,7 @@ const baseRow = {
   reasonCode: 'OPENING_STOCK',
   createdAt: '2026-12-01T02:00:00Z',
   createdByName: '합성 등록자',
+  canDecide: false,
 };
 
 export const registrationRows: Registration[] = [
@@ -68,7 +69,10 @@ export const registrationRows: Registration[] = [
     locationId: 602,
     locationCode: 'RM-A-01',
     statusCode: 'REGISTERED',
+    approvalRequestId: 802,
     approvalStatusCode: 'PENDING',
+    /* 보는 사람이 지금 차례 결재자다 — [결재]가 선다. */
+    canDecide: true,
   },
   {
     ...baseRow,
@@ -82,8 +86,9 @@ export const registrationRows: Registration[] = [
     targetRoutingOperationId: 7702,
     targetOperationSeq: 20,
     targetProcessName: '합성 조립',
-    statusCode: 'REGISTERED',
+    statusCode: 'POSTED',
     approvalStatusCode: 'APPROVED',
+    lotNo: 'LOT-SYN-0003',
   },
   {
     ...baseRow,
@@ -163,7 +168,8 @@ export interface StubOptions {
   rows?: Registration[];
   /** 등록 POST 응답 — 기본 201. */
   createResponse?: () => Response;
-  postResponse?: () => Response;
+  /** 결재 승인 응답 — 기본 200. 반영 못 한 승인(400)을 시험한다. */
+  approveResponse?: () => Response;
 }
 
 /** 이 화면이 부르는 모든 조회 · 쓰기를 받는 스텁. 보낸 요청은 `requestsSent()` 로 본다. */
@@ -190,13 +196,16 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
       if (path === '/inventory/stock-direct-registrations') {
         return jsonResponse({
           ...page(rows),
-          statusCounts: { PENDING: 1, APPROVED: 1, REJECTED: 1, POSTED: 1 },
+          statusCounts: { PENDING: 1, REJECTED: 1, POSTED: 2 },
         });
       }
       const detail = /^\/inventory\/stock-direct-registrations\/(\d+)$/.exec(path);
       if (detail !== null) {
         const row = rows.find((each) => each.stockDirectRegistrationId === Number(detail[1]));
         return jsonResponse(row, { headers: { ETag: '"7"' } });
+      }
+      if (/^\/app\/approval-requests\/\d+$/.test(path)) {
+        return jsonResponse({ approvalRequestId: 802 }, { headers: { ETag: '"3"' } });
       }
       if (path === '/mdm/warehouses') {
         return jsonResponse(
@@ -298,14 +307,11 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
     if (request.method === 'PUT' && /^\/inventory\/stock-direct-registrations\/\d+$/.test(path)) {
       return jsonResponse({ ...rows[3], approvalStatusCode: 'PENDING' });
     }
-    if (
-      request.method === 'POST' &&
-      /^\/inventory\/stock-direct-registrations\/\d+:post$/.test(path)
-    ) {
-      return (
-        options.postResponse?.() ??
-        jsonResponse({ ...rows[2], statusCode: 'POSTED', lotNo: 'LOT-SYN-0003' })
-      );
+    if (request.method === 'POST' && /^\/app\/approval-requests\/\d+:approve$/.test(path)) {
+      return options.approveResponse?.() ?? jsonResponse({ request: { approvalRequestId: 802 } });
+    }
+    if (request.method === 'POST' && /^\/app\/approval-requests\/\d+:reject$/.test(path)) {
+      return jsonResponse({ request: { approvalRequestId: 802 } });
     }
     throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
   };
