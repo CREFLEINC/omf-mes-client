@@ -83,6 +83,12 @@ export interface DistributionSegment {
    * 3개만 나오는 때를 계획 단에서 바로잡는다(사용자 결정 2026-12-02 「A, B」의 B). 저장하지 않는다.
    */
   cycleQty?: string;
+  /**
+   * 이번 분배에서만 쓰는 금형 교체 · 퍼징 시간(분) — 비우면 기본값(품목·BOM 정보 › 설비·금형의 그 라인 값). 0 이면 빼지
+   * 않는다(사용자 2026-12-02 「이거 조정 가능해야하고 분배할 때, 확인도 가능해야지」). 저장하지 않는다.
+   */
+  moldChangeMinutes?: string;
+  purgeMinutes?: string;
 }
 export interface OwnedDraft extends ScheduledDraft {
   owner: string;
@@ -107,6 +113,8 @@ export interface CapacityShortage {
 export interface CellChangeover {
   purge: boolean;
   moldChange: boolean;
+  /** 그 칸 가동 시간에서 뺀 시간(초) — 칸에 「퍼징 30분」처럼 보인다. */
+  seconds: number;
 }
 /** 교대 달력의 한 칸 — 라인 · 날 · 교대. */
 export interface DistributionCell {
@@ -391,6 +399,42 @@ export const segmentCycle = (
   return { seconds: base.seconds, qty: segmentCycleQty(base.qty, segment) ?? base.qty };
 };
 
+/** 조건 줄에서 고친 전환 시간(분)이 맞는가 — 비우거나 0~1440 정수(품목 설비 · 금형 연결과 같은 범위). */
+export const changeoverMinutesValid = (text: string | undefined): boolean => {
+  const value = text?.trim() ?? '';
+  return value === '' || (/^\d+$/.test(value) && Number(value) <= 1440);
+};
+
+const overrideSeconds = (text: string | undefined, base: number | null): number | null => {
+  const value = text?.trim() ?? '';
+  return value === '' || !changeoverMinutesValid(value) ? base : Number(value) * 60;
+};
+
+/**
+ * 조건이 쓰는 라인 전환 정보 — 조건 줄에서 이번 분배만 고친 금형 교체 · 퍼징 시간을 분배할 품목에 덮는다. 설비 · 금형 연결이
+ * 없는 품목도 고친 값이 있으면 그 값으로 뺀다(기본 금형은 모름).
+ */
+export const segmentLineContext = (
+  target: Pick<DistributionTarget, 'itemId'>,
+  segment: Pick<DistributionSegment, 'moldChangeMinutes' | 'purgeMinutes'>,
+  context: LineContext | undefined,
+): LineContext | undefined => {
+  const touched = [segment.moldChangeMinutes, segment.purgeMinutes].some(
+    (text) => (text?.trim() ?? '') !== '' && changeoverMinutesValid(text),
+  );
+  if (target.itemId === undefined || !touched) return context;
+  const own = context?.changeovers.get(target.itemId);
+  const changeovers = new Map(context?.changeovers ?? []);
+  changeovers.set(target.itemId, {
+    moldId: own?.moldId ?? null,
+    cavityCount: own?.cavityCount ?? null,
+    activeCavityCount: own?.activeCavityCount ?? null,
+    moldChangeSeconds: overrideSeconds(segment.moldChangeMinutes, own?.moldChangeSeconds ?? null),
+    purgeSeconds: overrideSeconds(segment.purgeMinutes, own?.purgeSeconds ?? null),
+  });
+  return { changeovers, lastPlanBefore: context?.lastPlanBefore ?? null };
+};
+
 /* ── 라인의 시간 순 점유(생산 전환 판정) ─────────────────────────────────────────── */
 
 interface Occupant {
@@ -469,7 +513,7 @@ const changeoverAt = (
   if (!purge && !moldChange) return undefined;
   const seconds =
     (purge ? (own.purgeSeconds ?? 0) : 0) + (moldChange ? (own.moldChangeSeconds ?? 0) : 0);
-  return { change: { purge, moldChange }, seconds };
+  return { change: { purge, moldChange, seconds }, seconds };
 };
 
 interface Slot {
@@ -605,7 +649,7 @@ const cellsOf = (
     if (segment.applied) continue;
     const target = targets.find((item) => item.id === segment.owner);
     if (!segmentReady(target, segment)) continue;
-    const lineContext = context?.lines?.get(segment.id);
+    const lineContext = segmentLineContext(target!, segment, context?.lines?.get(segment.id));
     const cycle = segmentCycle(target!, segment, lineContext);
     let slots: Slot[];
     try {
@@ -732,10 +776,17 @@ export const previewSegments = (
     const calendar = calendarBySegment?.get(segment.id);
     if (segment.mode === 'equal' && target.cycleTimeUnavailable)
       throw new Error(`${target.label}: Routing의 표준 C/T를 조회한 뒤 다시 분배하세요.`);
-    const lineContext = context?.lines?.get(segment.id);
+    const lineContext = segmentLineContext(target, segment, context?.lines?.get(segment.id));
     const cycle = segmentCycle(target, segment, lineContext);
     const limited = segment.mode === 'equal' && cycle !== null;
     if (limited) {
+      if (
+        !changeoverMinutesValid(segment.moldChangeMinutes) ||
+        !changeoverMinutesValid(segment.purgeMinutes)
+      )
+        throw new Error(
+          `${target.label}: 금형 교체와 퍼징 시간은 0~1440 사이의 정수(분)로 입력해 주세요.`,
+        );
       const cavity =
         target.itemId === undefined
           ? undefined

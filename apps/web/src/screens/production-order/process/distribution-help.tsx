@@ -49,9 +49,16 @@ export const DistributionHelp = ({ onClose }: { onClose: () => void }) => (
       <section aria-labelledby="distribution-help-capacity">
         <h3 id="distribution-help-capacity">최대 생산 가능 수량</h3>
         <p>
-          Routing의 모든 공정에 표준 C/T가 있으면 교대 가동 시간을 병목 공정의 표준 C/T로 나눈 값이
-          칸의 최대 수량입니다. 앞 날짜의 주간부터 최대 수량까지 채우고 남은 수량은 다음 교대로
-          넘깁니다. 표준 C/T가 없으면 교대 칸마다 똑같이 나누고 나머지는 앞 칸부터 배정합니다.
+          Routing의 모든 공정에 표준 C/T가 있으면 교대 가동 시간(휴식 제외)에서 생산 전환 시간을
+          빼고 병목 공정의 표준 C/T로 나눈 뒤 기준 수량을 곱한 값이 칸의 최대 수량입니다. 앞 날짜의
+          주간부터 최대 수량까지 채우고 남은 수량은 다음 교대로 넘깁니다. 표준 C/T가 없으면 교대
+          칸마다 똑같이 나누고 나머지는 앞 칸부터 배정합니다.
+        </p>
+        <p>
+          같은 라인의 앞 칸과 품목이 다르면 퍼징 시간을, 금형이 다르면 금형 교체 시간을 그 칸에서
+          빼고 칸에 뺀 시간을 표시합니다. 두 시간의 기본값은{' '}
+          {'품목·BOM 정보의 설비·금형 탭' /* ui-check-ignore: C-13 메뉴와 탭 이름 그대로 */}에서
+          정하고, 분배 조건에서 이번 분배만 고칠 수 있습니다. 0으로 두면 빼지 않습니다.
         </p>
       </section>
       <section aria-labelledby="distribution-help-rules">

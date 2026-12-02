@@ -39777,8 +39777,9 @@ body:has(
   display: contents;
 }
 .erp-wo-distribution-dialog {
-  width: min(72rem, calc(100vw - 2rem));
-  max-width: 72rem;
+  /* 조건 표에 금형 교체 · 퍼징 칸이 더해져(2026-12-02) 넓힘 — 표 80.5rem + 여백. */
+  width: min(84rem, calc(100vw - 2rem));
+  max-width: 84rem;
 }
 .erp-wo-distribution-dialog .erp-wo-distribution-settings {
   min-width: 0;
