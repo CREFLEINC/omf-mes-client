@@ -1147,3 +1147,44 @@
     text-align: center;
   }
 }
+
+/* [수정] 창 [나누기] 탭(안 C, 사용자 2026-12-02) — 포장 단위 칸 아래 나눈 뒤 모습을 크게 한 줄로. */
+.mll-batch > .pu-seg {
+  margin-bottom: 4px;
+}
+
+.mll-divide-hint {
+  margin: -6px 0 0;
+  font-size: 14px;
+}
+
+.mll-divide-after {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mll-divide-plan {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--pu-line-2);
+  border-radius: 10px;
+  background: var(--pu-card-2);
+}
+
+.mll-divide-piece {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--pu-text);
+  white-space: nowrap;
+}
+
+.mll-divide-sum {
+  margin-left: auto;
+  font-size: 16px;
+  color: var(--pu-text-2);
+  white-space: nowrap;
+}

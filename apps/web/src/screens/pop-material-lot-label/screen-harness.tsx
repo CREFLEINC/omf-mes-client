@@ -140,7 +140,10 @@ export interface PairShare {
   creatable: number;
   lotQty: number;
   package: MaterialPackage | null;
-  /** 품목 기본값 상태 — `NO_DEFAULT` · `NO_CONVERSION` 이면 만들지 않는다. */
+  /**
+   * 품목 기본값 상태 — `NO_DEFAULT` · `NO_CONVERSION` 이어도 서버는 P/O 줄마다 남은 양 전체를 패키징 없는 LOT 하나로
+   * 만든다(서버 #1204). 시험은 `creatable` · `lotQty` · `package` 를 그에 맞게 준다.
+   */
   status?: 'OK' | 'NO_DEFAULT' | 'NO_CONVERSION';
   /** 만든 LOT 이 채우는 P/O 라인. */
   po?: { purchaseOrderLineId: number; purchaseOrderNo: string; lineNo: number };
@@ -190,6 +193,8 @@ export interface HarnessOptions {
   lotsFail?: { status: number; body?: unknown };
   /** 출력 전 수정을 이 상태 · 코드로 거절한다(409 ALREADY_PRINTED 등). */
   reviseFail?: { status: number; code: string };
+  /** `POST …:divide` 를 이 상태 · 코드로 거절한다(서버 #1206). */
+  divideFail?: { status: number; code: string };
   /** 탭 목록 응답을 이 약속이 풀릴 때까지 붙잡는다 — 「조회 · 생성 중」을 잰다. */
   lotsGate?: Promise<void>;
   /** 단위 목록 — 없으면 `UOMS`(G2 L17: 코드와 이름이 다른 단위를 흉내 낸다). */
@@ -312,7 +317,7 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
         baseUomCode: each.uomCode,
       },
       unprintedCount: unprintedOf(each).length,
-      creatableCount: status === 'OK' ? share.creatable : 0,
+      creatableCount: share.creatable,
       defaultsStatus: status,
       lotDefaults:
         status === 'OK'
@@ -346,7 +351,7 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
   const createShare = (each: WaitingMaterialLotGroup, upTo: number): number => {
     const share = shareOf(each);
 
-    if ((share.status ?? 'OK') !== 'OK' || upTo <= 0) return 0;
+    if (upTo <= 0) return 0;
 
     const count = Math.min(upTo, share.creatable);
 
@@ -403,14 +408,13 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
   const lineCounts = (po: HarnessPo, line: HarnessPoLine) => {
     const each = groupOfLine(po, line);
     const mine = (each?.lots ?? []).filter((item) => lineIdOf(item) === line.purchaseOrderLineId);
-    const status = each === undefined ? 'OK' : (shareOf(each).status ?? 'OK');
     /* 라인 단위가 품목 기본 단위와 다르면 만들지 않는다(서버 #1181). */
     const sameUnit = line.uomCode === undefined || line.uomCode === (each?.uomCode ?? 'EA');
 
     return {
       unprintedCount: mine.filter((item) => tabOf(item) === 'UNPRINTED').length,
       printedCount: mine.filter((item) => tabOf(item) === 'PRINTED').length,
-      creatableCount: status === 'OK' && sameUnit ? line.creatable : 0,
+      creatableCount: sameUnit ? line.creatable : 0,
     };
   };
   const findLine = (lineId: number): { po: HarnessPo; line: HarnessPoLine } | undefined => {
@@ -431,7 +435,7 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
   ): number => {
     const share = shareOf(each);
 
-    if ((share.status ?? 'OK') !== 'OK' || upTo <= 0) return 0;
+    if (upTo <= 0) return 0;
 
     const count = Math.min(upTo, lineCounts(po, line).creatableCount);
 
@@ -795,7 +799,7 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
           const createdNow = createShare(each, pageNo * size - existing);
           const share = shareOf(each);
           const status = share.status ?? 'OK';
-          const remaining = status === 'OK' ? share.creatable : 0;
+          const remaining = share.creatable;
 
           generation = {
             status:
@@ -818,6 +822,69 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
             .map((item, index) => toRow(each, item, (pageNo - 1) * size + index + 1)),
           page: { page: pageNo, size, total: rows.length + remaining },
           generation,
+        });
+      },
+    },
+    {
+      /* 서버 #1206 흉내 — 원래 LOT 이 첫 조각(번호는 새 수량 접두사), 나머지는 새 LOT 이고 P/O 라인을 물려받는다. */
+      match: (request) =>
+        /^\/logistics\/material-lots\/\d+:divide$/u.test(path(request)) &&
+        request.method === 'POST',
+      respond: async (request) => {
+        const entry = await record(request);
+        const lotId = Number(/material-lots\/(\d+):divide$/u.exec(path(request))?.[1]);
+        const body = entry.body as { lotQty: number };
+        const fail = (status: number, code: string) =>
+          jsonResponse({ errors: [{ scope: 'screen', code, message: code }] }, { status });
+
+        if (options.divideFail !== undefined) {
+          return fail(options.divideFail.status, options.divideFail.code);
+        }
+
+        const each = groups.find((candidate) =>
+          candidate.lots.some((item) => item.lotId === lotId),
+        );
+        const found = findLot(lotId);
+
+        if (each === undefined || found === undefined) return fail(404, 'NOT_FOUND');
+        if (found.lastLabelIssue !== null) return fail(409, 'ALREADY_PRINTED');
+        if (found.lifecycleStatusCode !== 'WAITING') return fail(409, 'STATE_LOCKED');
+        if (body.lotQty <= 0 || body.lotQty >= found.lotQty) return fail(400, 'RANGE');
+
+        const full = Math.floor(found.lotQty / body.lotQty);
+        const rest = found.lotQty - full * body.lotQty;
+        const qtys = [
+          ...Array.from({ length: full }, () => body.lotQty),
+          ...(rest > 0 ? [rest] : []),
+        ];
+        const meta = metaOf(found);
+        const numbered = (qty: number, serial: number): string => {
+          const parts = found.lotNo.split('|');
+
+          return [parts[0], String(qty), parts[2], parts[3], String(8000 + serial)].join('|');
+        };
+        const pieces = qtys.map((qty, index) => {
+          if (index === 0) {
+            found.lotNo = numbered(qty, index);
+            found.lotQty = qty;
+
+            return found;
+          }
+          nextLotId += 1;
+          const made = lot(nextLotId, {
+            lotNo: numbered(qty, index),
+            lotQty: qty,
+            package: null,
+            createdAt: found.createdAt,
+          });
+          each.lots.push(made);
+          metas.set(made.lotId, { ...meta });
+
+          return made;
+        });
+
+        return jsonResponse({
+          items: pieces.map((item, index) => toRow(each, item, index + 1)),
         });
       },
     },

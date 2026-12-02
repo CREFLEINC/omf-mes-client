@@ -448,15 +448,21 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
     expect(within(tabs).getByRole('tab', { name: `${tp.tabs.UNPRINTED}3` })).toBeInTheDocument();
   });
 
-  it('연 줄의 LOT 칸에는 [자재 관리 LOT 생성]이 없다 — 기본값이 없어 자동으로 만들 수 없는 줄은 품목 전체를 보이고 단추를 둔다', async () => {
+  it('기본값이 없는 줄도 그 줄의 LOT 만 본다 — 남은 양 전체가 LOT 하나로 오고 나누라는 안내가 보인다(서버 #1204)', async () => {
     const user = userEvent.setup();
     const base = withPos();
     const { sent } = renderLabelScreen({
       ...base,
       shares: {
         ...base.shares,
-        '8201:8603': { creatable: 0, lotQty: 50, package: null, status: 'NO_DEFAULT' },
+        '8201:8603': { creatable: 1, lotQty: 100, package: null, status: 'NO_DEFAULT' },
       },
+      purchaseOrders: base.purchaseOrders?.map((po) => ({
+        ...po,
+        lines: po.lines.map((line) =>
+          line.purchaseOrderLineId === 7102 ? { ...line, creatable: 1 } : line,
+        ),
+      })),
     });
 
     await openPo(user);
@@ -464,19 +470,20 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
     await unprintedLots(3);
     expect(screen.queryByRole('button', { name: t.work.create })).toBeNull();
 
-    /* 기본값이 없는 품목 — 그 줄의 LOT 은 수동뿐이라 줄로 거르면 하나도 보이지 않는다. */
     const lines = screen.getByRole('group', { name: tpo.linesTitle('SYN-PO-07') });
     const noDefault = within(lines).getByText('SYN-ITEM-03').closest('tr') as HTMLElement;
     await user.click(noDefault.querySelector('td:nth-child(3)') as HTMLElement);
     await screen.findByRole('heading', { name: /SYN-ITEM-03/u });
 
-    expect(await screen.findByRole('button', { name: t.work.create })).toBeEnabled();
-    expect(await screen.findByText(tp.notes.NO_DEFAULT)).toBeInTheDocument();
+    expect(await screen.findByText(tp.notes.wholeLot.NO_DEFAULT)).toBeInTheDocument();
+    expect(screen.getByText(tp.notes.divideHint)).toBeInTheDocument();
+    await unprintedLots(1);
+    expect(screen.queryByRole('button', { name: t.work.create })).toBeNull();
     const asked = sentTo(sent, '/logistics/material-lots').filter(
       (each) => each.search.get('itemId') === '8603',
     );
     expect(asked).not.toHaveLength(0);
-    expect(asked.every((each) => !each.search.has('purchaseOrderLineId'))).toBe(true);
+    expect(asked.every((each) => each.search.get('purchaseOrderLineId') === '7102')).toBe(true);
   });
 
   it('연 줄에 찍을 LOT 이 없으면 「미출력 자재 관리 LOT 이 없습니다」만 보인다 — 입하 예정 안내 · 수동 생성 안내는 없다', async () => {
@@ -613,5 +620,106 @@ describe('P/O 없이 들어온 자재 — 공급사 → 품목 → 수동 생성
         name: tc.suppliers,
       }),
     ).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('[수정] 창 [나누기] 탭 — 포장 단위로 LOT 나누기(안 C · 서버 #1206)', () => {
+  /** SYN-ITEM-03 은 기본값이 없어 P/O 남은 양 100 이 LOT 하나로 온다(서버 #1204). */
+  const wholeLot = (over: Partial<HarnessOptions> = {}): HarnessOptions => {
+    const base = withPos();
+
+    return {
+      ...base,
+      shares: {
+        ...base.shares,
+        '8201:8603': {
+          creatable: 1,
+          lotQty: 100,
+          package: null,
+          status: 'NO_DEFAULT',
+          po: { purchaseOrderLineId: 7102, purchaseOrderNo: 'SYN-PO-07', lineNo: 2 },
+        },
+      },
+      purchaseOrders: base.purchaseOrders?.map((po) => ({
+        ...po,
+        lines: po.lines.map((line) =>
+          line.purchaseOrderLineId === 7102 ? { ...line, creatable: 1 } : line,
+        ),
+      })),
+      ...over,
+    };
+  };
+
+  const openDivide = async (user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> => {
+    await openPo(user);
+    const row = (await lineBox('SYN-ITEM-03', 1)).closest('tr') as HTMLElement;
+    await user.click(row.querySelector('td:nth-child(3)') as HTMLElement);
+    const lots = await screen.findByRole('group', { name: tp.tabs.UNPRINTED });
+    await waitFor(() => expect(within(lots).getAllByRole('checkbox')).toHaveLength(1));
+    await user.click(within(lots).getByRole('button', { name: tp.revise.action }));
+    const dialog = await screen.findByRole('dialog', { name: tp.revise.title });
+    await user.click(within(dialog).getByRole('tab', { name: tp.revise.modes.divide }));
+
+    return dialog;
+  };
+
+  it('안내 줄이 [수정]의 [나누기]를 가리킨다', async () => {
+    const user = userEvent.setup();
+    renderLabelScreen(wholeLot());
+
+    await openPo(user);
+    const row = (await lineBox('SYN-ITEM-03', 1)).closest('tr') as HTMLElement;
+    await user.click(row.querySelector('td:nth-child(3)') as HTMLElement);
+    expect(await screen.findByText(tp.notes.divideHint)).toBeInTheDocument();
+  });
+
+  it('30 을 넣으면 「30 EA × 3개 · 10 EA × 1개」를 보이고, 나누면 그 줄의 미출력이 4장이 된다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(wholeLot());
+    const dialog = await openDivide(user);
+
+    expect(within(dialog).getByRole('button', { name: tp.revise.divide.saveIdle })).toBeDisabled();
+    await user.type(within(dialog).getByRole('textbox', { name: tp.revise.divide.unit }), '30');
+    expect(within(dialog).getByText(tp.revise.divide.pieces('30 EA', 3))).toBeInTheDocument();
+    expect(within(dialog).getByText(tp.revise.divide.pieces('10 EA', 1))).toBeInTheDocument();
+    expect(within(dialog).getByText(tp.revise.divide.sum(4, '100 EA'))).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: tp.revise.divide.save(4) }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: tp.revise.title })).toBeNull());
+
+    const asked = sent.filter((each) => each.path.endsWith(':divide'));
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.body).toEqual({ lotQty: 30 });
+    expect(asked[0]?.headers.get('Idempotency-Key')).not.toBeNull();
+    expect(asked[0]?.headers.get('X-Worker-No')).not.toBeNull();
+    expect(await screen.findByText(tp.revise.divide.saved(4))).toBeInTheDocument();
+    const lots = await screen.findByRole('group', { name: tp.tabs.UNPRINTED });
+    await waitFor(() => expect(within(lots).getAllByRole('checkbox')).toHaveLength(4));
+    /* 나눈 뒤에는 「LOT 하나로 만들었습니다」 안내를 걷는다 — 서버 상태는 그대로 NO_DEFAULT 다. */
+    expect(screen.queryByText(tp.notes.wholeLot.NO_DEFAULT)).toBeNull();
+    expect(await lineBox('SYN-ITEM-03', 4)).toBeInTheDocument();
+  });
+
+  it('LOT 수량 이상이면 막는다 — 까닭을 보이고 단추는 꺼진다', async () => {
+    const user = userEvent.setup();
+    renderLabelScreen(wholeLot());
+    const dialog = await openDivide(user);
+
+    await user.type(within(dialog).getByRole('textbox', { name: tp.revise.divide.unit }), '100');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      tp.revise.divide.problems.range('100 EA'),
+    );
+    expect(within(dialog).getByRole('button', { name: tp.revise.divide.saveIdle })).toBeDisabled();
+  });
+
+  it('이미 출력한 LOT 이면(409) 창을 닫고 알린다', async () => {
+    const user = userEvent.setup();
+    renderLabelScreen(wholeLot({ divideFail: { status: 409, code: 'ALREADY_PRINTED' } }));
+    const dialog = await openDivide(user);
+
+    await user.type(within(dialog).getByRole('textbox', { name: tp.revise.divide.unit }), '50');
+    await user.click(within(dialog).getByRole('button', { name: tp.revise.divide.save(2) }));
+    expect(await screen.findByText(tp.revise.alreadyPrinted)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: tp.revise.title })).toBeNull();
   });
 });

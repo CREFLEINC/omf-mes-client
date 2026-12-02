@@ -47,8 +47,8 @@ export const pairDefaultLine = (
  * 만들 몫이 없다 — 이미 만든 미출력만 센다.
  */
 export const pairUnprintedOf = (
-  pair: Pick<MaterialLotPair, 'unprintedCount' | 'creatableCount' | 'defaultsStatus'>,
-): number => pair.unprintedCount + (pair.defaultsStatus === 'OK' ? pair.creatableCount : 0);
+  pair: Pick<MaterialLotPair, 'unprintedCount' | 'creatableCount'>,
+): number => pair.unprintedCount + pair.creatableCount;
 
 /** 공급사 칸 한 줄의 「미출력 N」 — 서버가 합을 준다(만들지 않음). */
 export const supplierUnprintedOf = (

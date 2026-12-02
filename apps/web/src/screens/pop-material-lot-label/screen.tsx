@@ -877,16 +877,13 @@ export const PopMaterialLotLabelScreen = () => {
         ? lineUnprintedOf(scopedLine)
         : pickedRow === null
           ? 0
-          : pickedRow.unprintedCount +
-            (pickedRow.defaultsStatus === 'OK' ? pickedRow.creatableCount : 0);
+          : pickedRow.unprintedCount + pickedRow.creatableCount;
   const bulkNotYet =
     tab === 'UNPRINTED' && lotsData !== undefined
       ? creatableRemainingOf(generation)
       : scopedLine !== null
         ? scopedLine.creatableCount
-        : pickedRow === null || pickedRow.defaultsStatus !== 'OK'
-          ? 0
-          : pickedRow.creatableCount;
+        : (pickedRow?.creatableCount ?? 0);
 
   /**
    * 미출력 차례 1~N 을 모은다 — 서버 쪽(최대 200)을 이어 받으면 모자란 몫은 서버가 만든다(US4-1c). 모은 LOT 은
@@ -1297,16 +1294,20 @@ export const PopMaterialLotLabelScreen = () => {
   const renderGenerationNotice = () => {
     if (tab !== 'UNPRINTED' || generation === null) return null;
 
-    if (generation.status === 'NO_DEFAULT') {
+    /*
+     * 기본값 · 환산이 없으면 서버가 P/O 줄마다 남은 양 전체를 LOT 하나로 만든다(#1204) — 포장 단위로 나누게 한다.
+     * 서버는 나눈 뒤에도 같은 상태를 주므로, 연 줄에서는 LOT 이 하나일 때만 알린다(나눈 뒤에는 걷는다).
+     */
+    if (
+      (generation.status === 'NO_DEFAULT' || generation.status === 'NO_CONVERSION') &&
+      tableLots.length > 0 &&
+      (scopedLine === null || tableLots.length === 1)
+    ) {
       return (
         <PuNote tone="warn">
-          <b>{tp.notes.NO_DEFAULT}</b> {tp.notes.noDefaultHint}
+          <b>{tp.notes.wholeLot[generation.status]}</b> {tp.notes.divideHint}
         </PuNote>
       );
-    }
-
-    if (generation.status === 'NO_CONVERSION' && tableLots.length > 0) {
-      return <PuNote tone="bad">{tp.notes.NO_CONVERSION}</PuNote>;
     }
 
     return null;
@@ -1727,6 +1728,11 @@ export const PopMaterialLotLabelScreen = () => {
             setDialog(null);
             refreshLots();
             puToast(tp.revise.saved(lotNo));
+          }}
+          onDivided={(count) => {
+            setDialog(null);
+            refreshLots();
+            puToast(tp.revise.divide.saved(count));
           }}
           onRejected={(reason) => {
             setDialog(null);

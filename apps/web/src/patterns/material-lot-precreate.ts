@@ -378,22 +378,23 @@ export const isMissingRoute = (error: unknown): boolean =>
   error instanceof ApiRequestError && error.httpStatus === 404;
 
 /**
- * 발주 품목 한 줄의 「미출력」 — 이미 만든 것 + 아직 만들 수 있는 몫. 기본값 · 환산이 없거나 라인 단위가 품목
- * 기본 단위와 다르면 서버가 몫을 0 으로 준다.
+ * 발주 품목 한 줄의 「미출력」 — 이미 만든 것 + 아직 만들 수 있는 몫. 기본값 · 환산이 없으면 서버가 줄마다 LOT
+ * 하나로 센다(#1204). 라인 단위가 품목 기본 단위와 다르면 몫을 0 으로 준다.
  */
 export const lineUnprintedOf = (line: MaterialLotPurchaseOrderLine): number =>
-  line.unprintedCount + (line.defaultsStatus === 'OK' ? line.creatableCount : 0);
+  line.unprintedCount + line.creatableCount;
 
 /** 라인 단위가 품목 기본 단위와 다르다 — 서버가 이 라인의 LOT 을 만들지 않는다(`creatableCount` 0). */
 export const isLineUnitMismatch = (line: MaterialLotPurchaseOrderLine): boolean =>
   line.uomCode !== line.item.baseUomCode;
 
 /**
- * 서버가 이 라인 몫 LOT 을 자동으로 만들 수 있다 — 품목 기본값 · 환산이 있고 라인 단위가 품목 기본 단위다.
- * 만들 수 없는 라인의 LOT 은 [자재 관리 LOT 생성]으로 만든 수동 LOT 뿐이라, 라인으로 거르면 하나도 보이지 않는다.
+ * 서버가 이 라인 몫 LOT 을 자동으로 만들 수 있다 — 라인 단위가 품목 기본 단위다. 기본값 · 환산이 없어도 남은 양
+ * 전체를 LOT 하나로 만든다(#1204, 사람이 나눈다). 만들 수 없는 라인의 LOT 은 [자재 관리 LOT 생성]으로 만든 수동
+ * LOT 뿐이라, 라인으로 거르면 하나도 보이지 않는다.
  */
 export const isLineAutoCreatable = (line: MaterialLotPurchaseOrderLine): boolean =>
-  line.defaultsStatus === 'OK' && !isLineUnitMismatch(line);
+  !isLineUnitMismatch(line);
 
 export interface LookupResult {
   lot: MaterialLotTabRow;

@@ -272,8 +272,13 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     loadingHint: 'Chỉ tạo số LOT cần cho trang này theo lượng P/O chưa nhập còn lại',
     loadingOther: 'Đang tra cứu LOT quản lý vật tư',
     notes: {
-      NO_DEFAULT: 'Chưa cài đặt đơn vị mặc định. Hãy tạo trực tiếp.',
-      noDefaultHint: 'LOT tạo bằng [Tạo LOT quản lý vật tư] vẫn hiện ở tab này và in được.',
+      wholeLot: {
+        NO_DEFAULT:
+          'Chưa cài đặt đơn vị mặc định nên đã tạo một LOT cho toàn bộ lượng còn lại của P/O.',
+        NO_CONVERSION:
+          'Chưa có quy đổi đơn vị mặt hàng nên đã tạo một LOT cho toàn bộ lượng còn lại của P/O.',
+      },
+      divideHint: 'Hãy vào [Sửa] → [Chia] và nhập đơn vị đóng gói để chia.',
       NO_OPEN_PO: 'Không có kế hoạch nhập hàng. Hãy liên hệ quản trị viên',
       noOpenPoHint: 'Nhà cung cấp và mặt hàng này không có P/O ERP chưa nhập',
       NO_CONVERSION:
@@ -337,6 +342,26 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
       stateLocked: 'LOT đã nhập hoặc đã hủy nên không sửa được. Đã tải lại danh sách.',
       conflict: 'Số LOT bị trùng nên chưa lưu được. Hãy lưu lại.',
       failed: 'Không sửa được.',
+      modes: { label: 'Cách sửa', revise: 'Sửa số lượng', divide: 'Chia' },
+      divide: {
+        unit: 'Đơn vị đóng gói',
+        unitHint: '(số lượng của một LOT)',
+        after: 'Sau khi chia',
+        pieces: (qty: string, count: number) => `${qty} × ${count}`,
+        sum: (count: number, total: string) => `Tổng ${count} LOT, ${total}`,
+        problems: {
+          range: (max: string) => `Hãy nhập lớn hơn 0 và nhỏ hơn ${max}`,
+          decimals: 'Chỉ nhập tối đa 6 chữ số thập phân',
+          integer: 'Đơn vị này chỉ nhận số nguyên',
+          tooMany: 'Mỗi lần chỉ chia được tối đa 200 LOT',
+        },
+        note: 'LOT gốc trở thành LOT đầu tiên và được cấp số mới',
+        save: (count: number) => `Chia thành ${count} LOT`,
+        saveIdle: 'Chia',
+        saved: (count: number) => `Đã chia thành ${count} LOT`,
+        conflict: 'Trùng số LOT nên không chia được. Hãy bấm lại.',
+        failed: 'Không chia được.',
+      },
     },
     bulk: {
       action: 'In hàng loạt',

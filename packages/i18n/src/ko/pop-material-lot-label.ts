@@ -329,8 +329,12 @@ export const popMaterialLotLabel = {
     loadingHint: '미입고 P/O 남은 양만큼 이 쪽에 필요한 LOT 만 만듭니다',
     loadingOther: '자재 관리 LOT 을 조회하고 있습니다',
     notes: {
-      NO_DEFAULT: '기본 단위 설정이 안되어있습니다. 직접 생성해 주세요.',
-      noDefaultHint: '[자재 관리 LOT 생성]으로 만든 LOT 은 이 탭에 그대로 보이고 찍을 수 있습니다.',
+      /** 기본값 · 환산이 없으면 서버가 P/O 줄마다 남은 양 전체를 LOT 하나로 만든다(서버 #1204, 사용자 2026-12-02). */
+      wholeLot: {
+        NO_DEFAULT: '기본 단위 설정이 없어 P/O 남은 양을 LOT 하나로 만들었습니다.',
+        NO_CONVERSION: '품목 단위 환산이 없어 P/O 남은 양을 LOT 하나로 만들었습니다.',
+      },
+      divideHint: '[수정]의 [나누기]에서 포장 단위를 넣어 나누세요.',
       NO_OPEN_PO: '입하 예정 계획이 없습니다. 관리자에게 문의하세요',
       noOpenPoHint: '이 공급사와 품목에 미입고 ERP P/O 가 없습니다',
       NO_CONVERSION: '품목 단위 환산이 없어 LOT 을 만들 수 없습니다. 관리자에게 문의하세요',
@@ -396,6 +400,27 @@ export const popMaterialLotLabel = {
       stateLocked: '입하됐거나 폐기한 LOT 이라 고칠 수 없습니다. 목록을 다시 불러왔습니다.',
       conflict: 'LOT 번호가 겹쳐 저장하지 못했습니다. 다시 저장하세요.',
       failed: '수정하지 못했습니다.',
+      /** 창 위 탭 — 안 C(사용자 2026-12-02). 나누기는 서버 #1206. */
+      modes: { label: '수정 방식', revise: '수량 수정', divide: '나누기' },
+      divide: {
+        unit: '포장 단위',
+        unitHint: '(LOT 하나의 수량)',
+        after: '나눈 뒤',
+        pieces: (qty: string, count: number) => `${qty} × ${count}개`,
+        sum: (count: number, total: string) => `모두 ${count}개, 합계 ${total}`,
+        problems: {
+          range: (max: string) => `0보다 크고 ${max}보다 작게 넣으세요`,
+          decimals: '소수는 6자리까지 넣을 수 있습니다',
+          integer: '이 단위는 정수만 넣을 수 있습니다',
+          tooMany: '한 번에 200개까지 나눌 수 있습니다',
+        },
+        note: '원래 LOT 이 첫 번째 LOT 이 되고, 번호는 새로 매겨집니다',
+        save: (count: number) => `${count}개로 나누기`,
+        saveIdle: '나누기',
+        saved: (count: number) => `${count}개로 나눴습니다`,
+        conflict: 'LOT 번호가 겹쳐 나누지 못했습니다. 다시 누르세요.',
+        failed: '나누지 못했습니다.',
+      },
     },
     /** [일괄 출력] 창(FR-015 · 시안 P0101 ④). */
     bulk: {
