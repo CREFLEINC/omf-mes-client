@@ -35,6 +35,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
   },
   rowDetail: {
+    info: 'Thông tin tồn kho',
     summary: 'Dòng đã chọn',
     lots: 'LOT của dòng này',
     noLots: 'Dòng này không có tồn kho theo LOT',
@@ -43,6 +44,8 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     decisionType: 'Quyết định',
     decisionQty: 'Số lượng quyết định',
     noSelectionTitle: 'Chưa chọn dòng nào',
+    noSelectionDescription:
+      'Chọn một dòng trong danh sách để xem LOT, quyết định chờ xử lý và tái nhập · yêu cầu hủy.',
   },
   pick: {
     reinstateTitle: 'Chọn quyết định để đăng ký lại',
@@ -139,6 +142,8 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     beyondLastTitle: 'Trang này không có kết quả',
     noResultTitle: 'Không có tồn kho nào khớp điều kiện',
     noSelectionTitle: 'Chưa chọn LOT nào',
+    noSelectionDescription:
+      'Chọn một LOT trong danh sách để xem thông tin và tái nhập · yêu cầu hủy.',
   },
   values: {
     empty: '—',
@@ -154,6 +159,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   detail: {
     attributes: (lotNo: string): string => `LOT ${lotNo}`,
     quantities: 'Số lượng hiện tại',
+    info: 'Thông tin LOT',
     onHandQty: 'Hiện có',
     reservedQty: 'Đã đặt trước',
     pickedQty: 'Đã lấy hàng',

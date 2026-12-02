@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { formatTransactionAt } from './as-of';
+import { DetailBlock, InfoTable, type InfoItem } from './detail-block';
 import type { StockCodeNames } from './code-names';
 import { classifyExpiry } from './expiry';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
@@ -34,26 +35,6 @@ const codeChip = (code: string): ReactNode => (
   <Chip variant="status" size="sm">
     {code}
   </Chip>
-);
-
-interface SummaryItem {
-  key: string;
-  label: string;
-  value: ReactNode;
-}
-
-/** 이름·값 짝을 한 덩어리로 낸다. 폼이 아니라 **값 표기**다(배치 규범 3). */
-const SummaryList = ({ label, items }: { label: string; items: SummaryItem[] }) => (
-  <div role="group" aria-label={label}>
-    <dl className="filter-bar">
-      {items.map((item) => (
-        <div className="field-cell" key={item.key}>
-          <dt className="field-label">{item.label}</dt>
-          <dd>{item.value}</dd>
-        </div>
-      ))}
-    </dl>
-  </div>
 );
 
 const buildIdentifierColumns = (
@@ -146,7 +127,7 @@ export const LotDetailPane = ({
   /** 잔액 줄의 단위. 다섯 수량이 모두 이 단위로 세어진다. */
   const rowUom = describeReference(toReference(uomLookup, row.uomId));
 
-  const quantities: SummaryItem[] = [
+  const quantities: InfoItem[] = [
     { key: 'onHandQty', label: t.detail.onHandQty, value: row.onHandQty },
     { key: 'reservedQty', label: t.detail.reservedQty, value: row.reservedQty },
     { key: 'pickedQty', label: t.detail.pickedQty, value: row.pickedQty },
@@ -163,7 +144,7 @@ export const LotDetailPane = ({
     { key: 'uom', label: t.detail.uom, value: rowUom },
   ];
 
-  const attributes: SummaryItem[] = [
+  const attributes: InfoItem[] = [
     { key: 'lotNo', label: t.fields.lot, value: lot.lotNo },
     { key: 'lotTypeCode', label: t.detail.lotType, value: codeChip(lot.lotTypeCode) },
     {
@@ -200,7 +181,7 @@ export const LotDetailPane = ({
       /* 초기 수량은 LOT의 단위로 센다 — 잔액 줄의 단위와 같다는 보장이 계약에 없다. */
       value: `${String(lot.initialQty)} ${describeReference(toReference(uomLookup, lot.uomId))}`,
     },
-    { key: 'remarks', label: t.detail.remarks, value: orEmptyMark(lot.remarks) },
+    { key: 'remarks', label: t.detail.remarks, value: orEmptyMark(lot.remarks), wide: true },
   ];
 
   /* 이 구획이 이름을 내는 참조 둘 중 **하나라도** 실패하면 안내와 복구 수단을 낸다. */
@@ -208,31 +189,36 @@ export const LotDetailPane = ({
 
   return (
     <>
-      {actions}
-      <SummaryList label={t.detail.attributes(lot.lotNo)} items={attributes} />
+      <DetailBlock title={t.detail.info} actions={actions}>
+        <InfoTable label={t.detail.attributes(lot.lotNo)} items={attributes} />
+      </DetailBlock>
 
       {/* 유효기한 기준·수량 출처 안내문은 걷었다(사용자 지시 2026-11-18). */}
-      <SummaryList label={t.detail.quantities} items={quantities} />
+      <DetailBlock title={t.detail.quantities}>
+        <InfoTable label={t.detail.quantities} items={quantities} />
+      </DetailBlock>
 
       {/*
        * **빈 상태를 만드는 자리는 하나다** — 표를 늘 그리고 `empty` 슬롯이 0건을 맡는다.
-       * 바깥에서 `length === 0`을 먼저 가르면 그 슬롯이 도달 불가한 죽은 가지가 되고,
-       * 같은 문구가 두 형태로 두 번 적힌다. 바로 아래 보류 표와 같은 형태로 맞춘다 —
-       * 이웃한 두 표가 빈 상태를 다르게 처리하면 다음 사람이 어느 쪽을 따를지 알 수 없다.
+       * 바로 아래 보류 표와 같은 형태로 맞춘다.
        */}
-      <div className="wide-table">
-        <Table
-          density="compact"
-          caption={t.detail.externalIdentifiers}
-          columns={buildIdentifierColumns(partnerLookup)}
-          rows={detail.externalIdentifiers}
-          /* **이 문자열은 화면에 나오지 않는다** — React key로만 쓰인다(#44). */
-          getRowId={(identifier) => String(identifier.lotExternalIdentifierId)}
-          empty={<EmptyState size="sm" title={t.detail.noExternalIdentifiers} />}
-        />
+      <div className="stock-status-detail-block">
+        <div className="wide-table">
+          <Table
+            density="compact"
+            caption={t.detail.externalIdentifiers}
+            columns={buildIdentifierColumns(partnerLookup)}
+            rows={detail.externalIdentifiers}
+            /* **이 문자열은 화면에 나오지 않는다** — React key로만 쓰인다(#44). */
+            getRowId={(identifier) => String(identifier.lotExternalIdentifierId)}
+            empty={<EmptyState size="sm" title={t.detail.noExternalIdentifiers} />}
+          />
+        </div>
       </div>
 
-      <LotHoldTable holds={detail.holds} uomLookup={uomLookup} />
+      <div className="stock-status-detail-block">
+        <LotHoldTable holds={detail.holds} uomLookup={uomLookup} />
+      </div>
 
       {hasReferenceError && (
         <div className="field-cell">

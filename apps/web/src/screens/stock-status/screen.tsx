@@ -26,6 +26,7 @@ import { formatAsOf } from './as-of';
 import { BalanceFilterBar } from './balance-filter-bar';
 import { BalanceTable, balanceRowKey } from './balance-table';
 import { useStockCodeNames } from './code-names';
+import { PickEmpty } from './detail-block';
 import {
   defaultBusinessPeriod,
   resolveBusinessPeriod,
@@ -721,7 +722,12 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   const detailPane = (): ReactNode => {
     if (view !== 'lot') {
       if (pickedRow === null || pickedTarget === null || scope === undefined) {
-        return <EmptyState size="sm" title={t.rowDetail.noSelectionTitle} />;
+        return (
+          <PickEmpty
+            title={t.rowDetail.noSelectionTitle}
+            description={t.rowDetail.noSelectionDescription}
+          />
+        );
       }
       const { code, name } = splitCodeName(
         describeReference(toReference(itemNames.get(pickedRow.itemId) ?? items, pickedRow.itemId)),
@@ -748,7 +754,9 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
     }
 
     if (selectedLotId === null) {
-      return <EmptyState size="sm" title={t.empty.noSelectionTitle} />;
+      return (
+        <PickEmpty title={t.empty.noSelectionTitle} description={t.empty.noSelectionDescription} />
+      );
     }
 
     if (lotDetail.isError) {

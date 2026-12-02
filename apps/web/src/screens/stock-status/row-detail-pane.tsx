@@ -1,9 +1,9 @@
 import { Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import type { StockCodeNames } from './code-names';
+import { DetailBlock, InfoTable } from './detail-block';
 import {
   LotDispositionActions,
   usePendingDecisions,
@@ -14,20 +14,6 @@ import { useBalanceList } from './queries';
 import type { BalanceView } from './types';
 
 const t = messages.stockStatus;
-
-/** 이름·값 짝 — LOT 상세의 요약과 같은 모양이다. */
-const Summary = ({ label, items }: { label: string; items: [string, ReactNode][] }) => (
-  <div role="group" aria-label={label}>
-    <dl className="filter-bar">
-      {items.map(([name, value]) => (
-        <div className="field-cell" key={name}>
-          <dt className="field-label">{name}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  </div>
-);
 
 export interface RowDetailPaneProps {
   row: BalanceView;
@@ -131,49 +117,59 @@ export const RowDetailPane = ({
 
   return (
     <>
-      <LotDispositionActions target={{ warehouseId, itemId: row.itemId }} scope={scope} />
-      <Summary
-        label={t.rowDetail.summary}
-        items={[
-          [t.table.itemCode, itemCode],
-          [t.table.itemName, itemName],
-          ...(locationName === null
-            ? []
-            : [[t.table.location, locationName] as [string, ReactNode]]),
-          [t.detail.onHandQty, row.onHandQty],
-          [t.detail.availableQty, row.availableQty],
-          [t.detail.blockedQty, row.blockedQty],
-          [t.detail.uom, uom],
-        ]}
-      />
+      <DetailBlock
+        title={t.rowDetail.info}
+        actions={
+          <LotDispositionActions target={{ warehouseId, itemId: row.itemId }} scope={scope} />
+        }
+      >
+        <InfoTable
+          label={t.rowDetail.summary}
+          items={[
+            { key: 'itemCode', label: t.table.itemCode, value: itemCode },
+            { key: 'itemName', label: t.table.itemName, value: itemName },
+            ...(locationName === null
+              ? []
+              : [{ key: 'location', label: t.table.location, value: locationName, wide: true }]),
+            { key: 'onHand', label: t.detail.onHandQty, value: row.onHandQty },
+            { key: 'available', label: t.detail.availableQty, value: row.availableQty },
+            { key: 'blocked', label: t.detail.blockedQty, value: row.blockedQty },
+            { key: 'uom', label: t.detail.uom, value: uom },
+          ]}
+        />
+      </DetailBlock>
 
-      <div className="stock-status-row-detail-table">
+      <DetailBlock title={t.rowDetail.lots}>
         {lots.isPending ? (
           <div role="status" aria-label={t.rowDetail.lots}>
             <SkeletonText lines={2} />
           </div>
         ) : (
+          <div className="stock-status-row-detail-table">
+            <Table
+              density="compact"
+              aria-label={t.rowDetail.lots}
+              columns={lotColumns}
+              rows={lots.data?.items ?? []}
+              getRowId={(lot) => String(lot.lotId ?? 'none')}
+              empty={<EmptyState size="sm" title={t.rowDetail.noLots} />}
+            />
+          </div>
+        )}
+      </DetailBlock>
+
+      <DetailBlock title={t.rowDetail.pending}>
+        <div className="stock-status-row-detail-table">
           <Table
             density="compact"
-            caption={t.rowDetail.lots}
-            columns={lotColumns}
-            rows={lots.data?.items ?? []}
-            getRowId={(lot) => String(lot.lotId ?? 'none')}
-            empty={<EmptyState size="sm" title={t.rowDetail.noLots} />}
+            aria-label={t.rowDetail.pending}
+            columns={decisionColumns}
+            rows={pending.data ?? []}
+            getRowId={(d) => String(d.dispositionDecisionId)}
+            empty={<EmptyState size="sm" title={t.rowDetail.noPending} />}
           />
-        )}
-      </div>
-
-      <div className="stock-status-row-detail-table">
-        <Table
-          density="compact"
-          caption={t.rowDetail.pending}
-          columns={decisionColumns}
-          rows={pending.data ?? []}
-          getRowId={(d) => String(d.dispositionDecisionId)}
-          empty={<EmptyState size="sm" title={t.rowDetail.noPending} />}
-        />
-      </div>
+        </div>
+      </DetailBlock>
     </>
   );
 };

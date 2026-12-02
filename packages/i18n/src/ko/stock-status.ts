@@ -54,6 +54,7 @@ export const stockStatus = {
   /** 품목별 · 위치별에서 고른 줄에 처리 대기 판정이 여럿일 때 고르는 창(omf-all-around#375). */
   /** 품목별 · 위치별에서 고른 줄의 상세(omf-all-around#375). */
   rowDetail: {
+    info: '재고 정보',
     summary: '고른 줄',
     lots: '이 줄의 LOT',
     noLots: '이 줄에 LOT 재고가 없습니다',
@@ -62,6 +63,8 @@ export const stockStatus = {
     decisionType: '판정',
     decisionQty: '판정 수량',
     noSelectionTitle: '고른 줄이 없습니다',
+    noSelectionDescription:
+      '목록에서 줄을 고르면 LOT·처리 대기 판정과 재등록·폐기 요청을 볼 수 있습니다.',
   },
   pick: {
     reinstateTitle: '재등록할 판정 고르기',
@@ -192,6 +195,7 @@ export const stockStatus = {
     noResultTitle: '조건에 맞는 재고가 없습니다',
     /* 목록이 계속 보이는 자리라 「무엇을 하면 채워지는가」만 말한다. */
     noSelectionTitle: '고른 LOT이 없습니다',
+    noSelectionDescription: '목록에서 LOT을 고르면 정보와 재등록·폐기 요청을 볼 수 있습니다.',
   },
   values: {
     /** 값이 없는 칸. 빈 칸으로 두면 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
@@ -238,6 +242,8 @@ export const stockStatus = {
      * 초기 수량만 갖는다.
      */
     quantities: '지금 수량',
+    /** 상세 칸 첫 구획 제목. */
+    info: 'LOT 정보',
     onHandQty: '보유',
     reservedQty: '예약',
     pickedQty: '피킹',
