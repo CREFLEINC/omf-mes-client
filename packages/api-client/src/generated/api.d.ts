@@ -16233,6 +16233,8 @@ export interface paths {
           adjustedAtFrom?: string;
           /** @description 전기일 종료 */
           adjustedAtTo?: string;
+          /** @description 그 품목 유형의 라인이 하나라도 있는 건만 — 값 여럿을 쉼표로 이어 보낸다. 범위는 DB 에 적지 않고 담긴 품목으로 가른다 — 자재와 제품이 섞인 건은 두 범위 모두에 나온다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#375 */
+          itemTypeCode?: string[];
           page?: number;
           size?: number;
         };
@@ -16461,6 +16463,8 @@ export interface paths {
         content: {
           'application/json': {
             items: components['schemas']['InventoryAdjustmentLineUpsert'][];
+            /** @description 자재 / 제품 재고 관리의 범위 — 라인 품목이 모두 이 유형이어야 한다. 아니면 400 INVALID(items[n].itemId). 비우면 검사하지 않는다. 근거: omf-all-around#375 */
+            itemTypeCode?: string[];
           };
         };
       };
@@ -16733,6 +16737,16 @@ export interface paths {
           expiryDateTo?: string;
           /** @description heldLotCount 가 0 보다 큰 줄만. 근거: W-01-07 §3 필터 */
           heldOnly?: boolean;
+          /**
+           * @description 품목 유형으로 거른다 — 값 여럿을 쉼표로 이어 보낸다. LOT 유무와 관계없이 품목 마스터의 품목 유형으로 가른다. 자재 재고 관리는 원자재(RAW_MATERIAL)·부자재(SUBSIDIARY_MATERIAL), 제품 재고 관리는 제품(FINISHED)·상품(MERCHANDISE)을 보내고 반제품은 어느 쪽에도 보내지 않는다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#375
+           * @example [
+           *       "RAW_MATERIAL",
+           *       "SUBSIDIARY_MATERIAL"
+           *     ]
+           */
+          itemTypeCode?: string[];
+          /** @description 처리가 남은 처분 판정이 있는 LOT 의 줄만(「처리 대기만」). 처리 대기 = 정상·특채는 재등록 잔량(정상: 판정 수량 · 특채: 특채 승인 수량 − 재등록한 수량)이 남은 것, 폐기는 살아 있는 폐기 요청이 없고 전기된 폐기 출고가 판정 수량에 못 미친 것. GET /quality/disposition-decisions 의 actionPending 과 같은 판정이다. LOT 이 없는 줄은 빠진다. 근거: omf-all-around#375 */
+          actionPendingOnly?: boolean;
           /** @description MES 구분 — 신재(NEW) · 재생재(RECYCLED). ⛔ 시스템 소유다 — 고객이 W-06-06 에서 이 값을 편집하면 안 된다. `(item_code, mes_category_code)` 복합 유일 인덱스가 이 값에 걸려 있어 같은 품목코드의 신재·재생재를 두 행으로 가른다(M-01-12 §5-B). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=MES_CATEGORY 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
           mesCategoryCode?: string;
           /** @description 오늘부터 이 일수 안에 유효기간이 도래하는 LOT 만 — W-04-08 「유효기간 임박」 필터다. ⚠ 유효기한이 없는 LOT 은 이 필터로 판정할 수 없어 결과에서 빠지고, 응답이 그 건수를 함께 낸다(공유계약 L-8 · W-04-08 §5-3) */
@@ -16826,6 +16840,8 @@ export interface paths {
           statusCode?: string;
           /** @description 진행 중인 실사만. 근거: M-01-11 §5-6 */
           inProgressOnly?: boolean;
+          /** @description 그 품목 유형의 라인이 하나라도 있는 건만 — 값 여럿을 쉼표로 이어 보낸다. 범위는 DB 에 적지 않고 담긴 품목으로 가른다 — 자재와 제품이 섞인 건은 두 범위 모두에 나온다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#375 */
+          itemTypeCode?: string[];
           page?: number;
           size?: number;
         };
@@ -18267,6 +18283,10 @@ export interface paths {
           issuedAtTo?: string;
           /** @description 출고 유형 값 = `PRODUCTION`·`SUPPLIER_RETURN`·`OTHER`·`SHIPMENT`. 값 목록은 `GET /mdm/code-values?codeGroupCode=ISSUE_TYPE` 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. ⭐ 고객이 늘린다 — 위 값은 초기 시드다(공유계약 G-31). */
           issueTypeCode?: string;
+          /** @description 원천 문서 유형으로 거른다 — 처분 판정에서 온 폐기 출고는 `DISPOSITION_DECISION`. 비우면 거르지 않는다. 근거: omf-all-around#375 */
+          sourceDocumentTypeCode?: string;
+          /** @description 그 품목 유형의 라인이 하나라도 있는 전표만 — 값 여럿을 쉼표로 이어 보낸다. 자재 재고 관리 · 제품 재고 관리의 폐기 처리 이력이 쓴다. 비우면 거르지 않는다. 근거: omf-all-around#375 */
+          itemTypeCode?: string[];
           sourceWarehouseId?: number;
           /** @description 물류 전표의 진행 상태로 거른다 — 등록(REGISTERED) · 전기완료(POSTED) · 취소요청(CANCEL_REQUESTED) · 취소완료(CANCELLED). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOGISTICS_DOCUMENT_STATUS 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
           statusCode?: string;
@@ -18380,7 +18400,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 저장 충돌 또는 code=STATE_LOCKED — 원천이 통째 지시서(wholeLot)인 피킹 지시면 출고 완료(:complete)로만 출고한다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+        /** @description 저장 충돌 또는 code=STATE_LOCKED — 원천이 통째 지시서(wholeLot)인 피킹 지시면 출고 완료(:complete)로만 출고한다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 · code=DISPOSAL_ALREADY_REQUESTED — 원천이 처분 판정(DISPOSITION_DECISION)이고 그 판정에 살아 있는 폐기 요청이 이미 있다(결재 반려된 등록 전표는 빼고 · omf-all-around#375) */
         409: {
           headers: {
             [name: string]: unknown;
@@ -26570,7 +26590,7 @@ export interface paths {
     };
     /**
      * 자재 관리 LOT P/O 라인 목록(POP 발주 품목 표)
-     * @description 근거: P-01-01 · W-01-14 (사용자 2026-11-30). 그 P/O 의 남은 라인 전부(취소·다 받은 라인 제외, 헤더가 마감·취소면 빈 목록) — 쪽 나눔 없음, 라인 번호 순. 미출력·출력됨은 그 라인 몫 자동 LOT(대기)의 라벨 발행 기록 없음·있음. creatableCount 는 (공장·공급사·품목) 몫 계산에서 그 라인에 떨어지는 LOT 수 — 받은 양에 아직 들어가지 않은 자동 LOT 은 자기 라인부터 덮고, 넘는 양만 발주일 순으로 다음 라인을 덮는다. 계산만 하고 만들지 않는다
+     * @description 근거: P-01-01 · W-01-14 (사용자 2026-11-30). 그 P/O 의 남은 라인 전부(취소·다 받은 라인 제외, 헤더가 마감·취소면 빈 목록) — 쪽 나눔 없음, 라인 번호 순. 미출력·출력됨은 그 라인 몫 자동 LOT(대기)의 라벨 발행 기록 없음·있음. creatableCount 는 그 라인에 더 만들 LOT 수 — 라인마다 따로 센다: 그 라인의 남은 양에서 그 라인 몫 자동 LOT(받은 양에 아직 들어가지 않은 것)을 뺀 양을 기본 크기로 나눈 수이고, 나머지 LOT 은 남은 만큼만(올리지 않는다). 다른 라인의 LOT 은 보지 않는다(사용자 2026-12-02). 계산만 하고 만들지 않는다
      */
     get: {
       parameters: {
@@ -26652,7 +26672,7 @@ export interface paths {
     };
     /**
      * 자재 관리 LOT 탭 목록(오른쪽) — 미출력은 P/O 몫을 만들면서
-     * @description 근거: P-01-01 · W-01-14 (피처 014 FR-001~004·008·012~014). tab=UNPRINTED 일 때만 만든다 — (공장·공급사·품목) 잠금 안에서 P/O 몫(라인 남은 양 − 받은 양에 아직 들어가지 않은 자동 LOT, 발주일 순)을 계산해 이 쪽까지 모자란 만큼(page×size − 이미 있는 미출력)만 만든다. total(UNPRINTED) = 이미 있는 미출력 + 아직 만들 수 있는 수. 정렬: UNPRINTED 만든 차례(lot_id 오름차순) · PRINTED 마지막 발행 최근 순 · RECEIVED 받은 시각 최근 순 · VOIDED 폐기 시각 최근 순(기간 제한 없음). purchaseOrderLineId 를 주면 그 라인 몫 자동 LOT 만 보이고 만든다 — 몫 계산·잠금은 여전히 (공장·공급사·품목) 전체다(받은 양에 아직 들어가지 않은 자동 LOT 은 자기 라인부터 덮는다).
+     * @description 근거: P-01-01 · W-01-14 (피처 014 FR-001~004·008·012~014). tab=UNPRINTED 일 때만 만든다 — (공장·공급사·품목) 잠금 안에서 P/O 라인마다 몫(그 라인의 남은 양 − 그 라인 몫 자동 LOT 중 받은 양에 아직 들어가지 않은 합)을 발주일 순으로 계산해 이 쪽까지 모자란 만큼(page×size − 이미 있는 미출력)만 만든다. 라인마다 기본 크기 LOT 과 나머지 LOT 하나이고 나머지는 남은 만큼만이다(올리지 않는다 — 라인의 LOT 합 = 남은 양 · 사용자 2026-12-02). 나머지 LOT 의 패키징은 패키징 크기의 배수면 그 수, 패키징 하나보다 작으면 1 × 나머지, 그 밖은 없다(null). 품목 LOT 기본값이 없거나 환산이 없으면(generation.status NO_DEFAULT·NO_CONVERSION) 라인마다 만들 양 전체를 패키징 없는 LOT 하나로 만든다. total(UNPRINTED) = 이미 있는 미출력 + 아직 만들 수 있는 수. 정렬: UNPRINTED 만든 차례(lot_id 오름차순) · PRINTED 마지막 발행 최근 순 · RECEIVED 받은 시각 최근 순 · VOIDED 폐기 시각 최근 순(기간 제한 없음). purchaseOrderLineId 를 주면 그 라인 몫 자동 LOT 만 보이고 만든다 — 잠금은 여전히 (공장·공급사·품목)이다.
      */
     get: {
       parameters: {
@@ -26868,6 +26888,102 @@ export interface paths {
           };
         };
         /** @description 검증 실패 — qty ≤ 0(RANGE) · qty ≠ count × qtyPerPackage(INVALID) · 없는 패키징 단위(INVALID) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다. 단말은 POP 이고 작업자(X-Worker-No)·멱등 키가 있어야 하며 LOT 이 단말 공장의 것이어야 한다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — P-01-01 · W-01-14 중 하나가 필요하다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 LOT */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description ALREADY_PRINTED(한 번이라도 출력한 LOT) · STATE_LOCKED(대기 아님 — 입하·폐기, 또는 자재 관리 LOT 이 아님) · LOT_NO_CONFLICT(번호 충돌이 거듭됨 — 다시 부르면 풀린다) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/material-lots/{lotId}:divide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 대기 자재 관리 LOT 나누기
+     * @description 근거: P-01-01 · W-01-14 (사용자 2026-12-02). 미출력(대기 · 자재 관리 LOT 라벨 발행 기록 없음) LOT 하나를 포장 단위(lotQty — 조각 하나의 수량)로 나눈다 — 품목 LOT 기본값이 없어 P/O 라인 전체로 만든 LOT(MaterialLotGeneration.status NO_DEFAULT·NO_CONVERSION)을 사람이 나누는 길이고, 자동·수동 모두 받는다. 원래 LOT 이 첫 조각이 되고(lotId 그대로 · lotNo 는 새 수량 접두사의 다음 일련) 나머지 조각은 새 LOT 이다: lotQty 조각들과, 남는 양이 있으면 그 양의 조각 하나. 조각 합 = 원래 수량이라 P/O 라인의 만들 양은 바뀌지 않는다. 새 조각은 원래 LOT 의 P/O 라인(purchaseOrderLine)·공급사 LOT 번호·만든 방식을 물려받아 입하 마감이 그 P/O 라인부터 채운다. 패키징이 있던 LOT 은 조각마다 같은 패키징당 수량으로 다시 센다(배수면 그 수 · 패키징 하나보다 작으면 1 × 수량 · 그 밖은 null). 넣은 포장 단위는 품목 기준정보에 저장하지 않는다. 나눈 사실은 감사(audit_event MATERIAL_LOT_DIVIDED — 옛 번호·수량, 조각 번호들)에 남는다
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description POP 단말에서는 필수(활성 작업자 사번 — 단말 공장). 웹(W-01-14)은 보내지 않는다 — 계정이 행위자다. */
+          'X-Worker-No'?: string;
+        };
+        path: {
+          /** @description 자재 관리 LOT */
+          lotId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['MaterialLotDivide'];
+        };
+      };
+      responses: {
+        /** @description 나눈 조각 전부 — 원래 LOT(첫 조각)이 맨 앞 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MaterialLotDivided'];
+          };
+        };
+        /** @description 검증 실패 — lotQty(RANGE): 0 이하 · 소수 6자리 초과 · LOT 수량 이상 · 조각이 200개를 넘음 */
         400: {
           headers: {
             [name: string]: unknown;
@@ -27453,7 +27569,7 @@ export interface paths {
     put?: never;
     /**
      * 입하 마감
-     * @description 피처 005 §3 · R-5a · R-22. 입하 중(RECEIVING)이고 자재 관리 LOT 이 1개 이상일 때만 — 그 밖 409 STATE_LOCKED. 부분 입하 사유 없음. 효과(한 트랜잭션, 날짜 자동 마감과 같은 코어): 같은 공장·공급사·품목의 미마감 P/O 라인(P/O 가 CLOSED·CANCELLED 아님·라인 미취소·기본 단위)을 발주일·P/O 번호·라인 번호 순으로 1차 잔량 → 2차 초과 허용치까지 자동 배정(라인당 한 행, 나머지는 「P/O 없음」)·라인 received_qty 증가, RECEIVED·received_closed_at·closed_automatically=false, 검사 필요 품목이면 IQC 요청(target_type_code=INBOUND_LOT · 대상 = 자재 관리 LOT 전부 · target_qty = 합)과 IQC 인계 알림, 검사 불필요 품목은 기본 생략이면 생략 기록(SKIPPED) 요청만, 이벤트 RECEIPT_CLOSED{auto:false, 배정 결과}. 응답의 배정 결과는 작업자 화면에 띄우지 않아도 된다. 근거: M-01-01 · M-01-03
+     * @description 피처 005 §3 · R-5a · R-22. 입하 중(RECEIVING)이고 자재 관리 LOT 이 1개 이상일 때만 — 그 밖 409 STATE_LOCKED. 부분 입하 사유 없음. 효과(한 트랜잭션, 날짜 자동 마감과 같은 코어): 같은 공장·공급사·품목의 미마감 P/O 라인(P/O 가 CLOSED·CANCELLED 아님·라인 미취소·기본 단위)에 자동 배정한다 — 먼저 자재 관리 LOT 을 만들 때 정한 P/O 라인(MaterialLotTabRow.purchaseOrderLine)을 그 라인 잔량까지 채우고(사용자 2026-12-01 — P/O 를 골라 라벨을 뽑았으면 그 P/O 로 입고된다), 남은 양(P/O 라인이 없는 수동·공급사 라벨 LOT · 라인 잔량을 넘는 양 · 마감·취소된 라인 몫)은 발주일·P/O 번호·라인 번호 순으로 1차 잔량 → 2차 초과 허용치까지 채운다(라인당 한 행, 나머지는 「P/O 없음」)·라인 received_qty 증가, RECEIVED·received_closed_at·closed_automatically=false, 검사 필요 품목이면 IQC 요청(target_type_code=INBOUND_LOT · 대상 = 자재 관리 LOT 전부 · target_qty = 합)과 IQC 인계 알림, 검사 불필요 품목은 기본 생략이면 생략 기록(SKIPPED) 요청만, 이벤트 RECEIPT_CLOSED{auto:false, 배정 결과}. 응답의 배정 결과는 작업자 화면에 띄우지 않아도 된다. 근거: M-01-01 · M-01-03
      */
     post: {
       parameters: {
@@ -30640,8 +30756,6 @@ export interface paths {
      *     인쇄하지 않는다 — 이 호출은 기록만 만든다. 이미지는 별도로 받아 프린터로 보내고 결과를 따로 보고한다. 프린터가 죽어도 기록은 남는다.
      *
      *     서버 구현 기준: IDENTIFICATION_TAG는 항상 422 STATE_LOCKED다. DELIVERY_LABEL은 대상이 SHIPPING_UNIT이어야 하고 마감(CLOSED)된 출하 단위에만 발행된다 — 다른 대상 유형은 422 INVALID, 안 닫힌 단위는 422 STATE_LOCKED다. MATERIAL_LOT_LABEL은 품질 상태가 검사 대기·정상인 자재 LOT에 발행되고, 생애가 폐기(VOIDED)인 자재 관리 LOT은 422 STATE_LOCKED다 — 미리 만든 대기(WAITING) 자재 관리 LOT은 입하 전에 라벨을 찍으므로 발행된다(피처 005). 패키징이 있는 LOT은 렌디션 QTY 줄 뒤에 「봉지 10 × 100」 꼴(패키징 단위 이름 · 패키징 수 × 패키징당 수량)을 덧붙인다 — 없으면 지금 출력 그대로다. 피처 013(omf-all-around#303): 생산 LOT 라벨 단말 권한 — W/O 공정 단말(can_print_label) 규칙에 더해, 제품 분리 가족 LOT(원래·자식)은 라벨 공정이 하나라도 있는 단말(POP P-04-08)도 낸다. 재발행 사유 LOT_SPLIT 은 서버(분리)만 쓰므로 요청이 보내면 422 INVALID 다.
-     *
-     *     서버 구현 기준: IDENTIFICATION_TAG는 항상 422 STATE_LOCKED다. DELIVERY_LABEL은 SHIP-UNIT-01로 대상이 SHIPPING_UNIT이 되어 마감(CLOSED)된 출하 단위에 발행된다 — 다른 대상 유형은 422 INVALID, 안 닫힌 단위는 422 STATE_LOCKED다. 종전의 「DELIVERY_LABEL은 항상 422」는 대상이 출하 LOT 배분이던 때의 설명이다.
      */
     post: operations['createDocumentIssues'];
     delete?: never;
@@ -30743,8 +30857,6 @@ export interface paths {
     /**
      * 프린터 목록 · 상태
      * @description 이 단말이 쓸 수 있는 프린터와 그 상태. 화면 머리에 상시 보인다 — 인쇄가 안 될 때 사용자가 가장 먼저 보는 곳이다.
-     *
-     *     서버 구현 기준: 실제 상태 수집 경로가 없어 statusCode를 OFFLINE으로 고정 반환한다. 연결 상태 판정에 사용하지 않는다.
      */
     get: operations['listPrinters'];
     put?: never;
@@ -41088,7 +41200,7 @@ export interface paths {
      */
     get: {
       parameters: {
-        query: {
+        query?: {
           workOrderId?: number;
           lotId?: number;
           /** @description 그 검사 결과에 붙은 불량만. 주면 기간(detectedFrom·detectedTo)이 필요 없다. 서버 선행 · 장부 P-42 · omf-all-around#106 */
@@ -41103,9 +41215,9 @@ export interface paths {
            *
            *     서버 구현 기준: inspectionResultId 없이 조회하면 detectedFrom·detectedTo가 모두 필요하고 빠지면 400 REQUIRED다. 조건부라서 required로 선언하지 못한다(통보 074).
            */
-          detectedFrom: string;
+          detectedFrom?: string;
           /** @description 서버 구현 기준: inspectionResultId 없이 조회하면 detectedFrom·detectedTo가 모두 필요하고 빠지면 400 REQUIRED다. 조건부라서 required로 선언하지 못한다(통보 074). */
-          detectedTo: string;
+          detectedTo?: string;
           /** @description 1 부터 */
           page?: number;
           /** @description 기본 50 */
@@ -41308,6 +41420,16 @@ export interface paths {
           reinstatable?: boolean;
           /** @description 후속 처리가 남은 결정만. ⭐ W-04-10(폐기 요청)·W-04-11(재고 재등록)의 진입 목록이 이 오퍼레이션이다 — 처리한 건이 계속 남으면 같은 건을 두 번 처리한다. P-04-03(재작업 실적)은 진입이 02 W/O 목록이고 이 값을 상세의 「미처리 수량」으로 쓴다(P-04-03 §3 ④·§6). 근거: W-04-07 §5-5(부분 처분이 정상) */
           followUpPending?: boolean;
+          /**
+           * @description 품목 유형으로 거른다 — 값 여럿을 쉼표로 이어 보낸다. 판정 부적합의 품목으로 가른다(재고 현황의 자재 · 제품 범위와 같은 축). 비우면 거르지 않는다. 근거: omf-all-around#375
+           * @example [
+           *       "RAW_MATERIAL",
+           *       "SUBSIDIARY_MATERIAL"
+           *     ]
+           */
+          itemTypeCode?: string[];
+          /** @description 처리가 남은 결정만 — 재고 현황 「처리 대기만」과 같은 판정이다. 정상·특채: 재등록 잔량 > 0(한도는 정상이면 판정 수량, 특채면 적용된 특채의 승인 수량). 폐기: 살아 있는 폐기 요청(등록·전기완료·취소요청 상태의 폐기 출고 — 결재가 반려된 등록 전표는 빼고)이 없고 전기된 폐기 출고가 판정 수량에 못 미친다. 그 밖의 처분은 대상이 아니다. ⛔ reinstatable·followUpPending 의 뜻은 바꾸지 않는다. 근거: omf-all-around#375 결정 2026-12-02 */
+          actionPending?: boolean;
           /** @description 1 부터 */
           page?: number;
           /** @description 기본 50 */
@@ -45178,7 +45300,7 @@ export interface paths {
     put?: never;
     /**
      * 재고 재등록 확정
-     * @description 판정이 끝난 반품품을 판매 가능 재고로 되돌린다. 반출·도착·보류 해제·Lot Status 전이를 한 트랜잭션으로 처리한다 — 이 화면의 「재등록 확정」은 한 번의 확정이고 중간 상태를 남기지 않는다(공유계약 B-8 규칙 1 · B-8-1). ⭐ 이 경로에서만 반영 목적의 Hold → 정상 전이가 허용된다 — 「Release 로 할 것인가」를 정하는 것은 W-03-02·W-04-03 이고 이 경로는 그 결정을 재고에 반영할 뿐이다(공유계약 B-13). ⛔ 창고 간 이동의 2단계 스캔(POST /logistics/stock-transfers → :arrive)을 쓰지 않는다 — 재등록은 이동 중 구간이 없는 한 번의 행위라 그 형태가 맞지 않는다. 근거: W-04-11 §0 · §5-3 · §5-6 ⭐ 처분이 특채(CONCESSION)여도 받는다 — 특채 LOT 의 불량창고 재고를 정상 창고로 옮기며 정상·가용으로 등록한다. 특채는 보류를 고르지 않고(lotHoldId·releaseReasonCode 비움) 보류 해제·LOT 전이를 하지 않으며(LOT 은 적용 때 이미 정상), 한도는 판정 수량이 아니라 특채 승인 수량이다. 근거: omf-all-around#207
+     * @description 판정이 끝난 반품품을 판매 가능 재고로 되돌린다. 반출·도착·보류 해제·Lot Status 전이를 한 트랜잭션으로 처리한다 — 이 화면의 「재등록 확정」은 한 번의 확정이고 중간 상태를 남기지 않는다(공유계약 B-8 규칙 1 · B-8-1). ⭐ 이 경로에서만 반영 목적의 Hold → 정상 전이가 허용된다 — 「Release 로 할 것인가」를 정하는 것은 W-03-02·W-04-03 이고 이 경로는 그 결정을 재고에 반영할 뿐이다(공유계약 B-13). ⛔ 창고 간 이동의 2단계 스캔(POST /logistics/stock-transfers → :arrive)을 쓰지 않는다 — 재등록은 이동 중 구간이 없는 한 번의 행위라 그 형태가 맞지 않는다. 근거: W-04-11 §0 · §5-3 · §5-6 ⭐ 처분이 특채(CONCESSION)여도 받는다 — 특채 LOT 의 불량창고 재고를 정상 창고로 옮기며 정상·가용으로 등록한다. 특채는 보류를 고르지 않고(lotHoldId·releaseReasonCode 비움) 보류 해제·LOT 전이를 하지 않으며(LOT 은 적용 때 이미 정상), 한도는 판정 수량이 아니라 특채 승인 수량이다. 근거: omf-all-around#207 ⭐ 도착 창고는 LOT 품목 유형에 맞아야 한다 — 원자재·부자재는 자재창고(MATERIAL), 제품은 제품창고(PRODUCT), 상품·반제품은 제한 없음(PDA 적치 창고 허용 규칙과 같다). 맞지 않으면 400 INVALID(toWarehouseId). 근거: omf-all-around#375
      */
     post: {
       parameters: {
@@ -45719,8 +45841,6 @@ export interface paths {
            *     서버 구현 기준: hasUnassignedPackedBox=true가 아니면 필수이고, 빠지면 400 REQUIRED다. 조건부라서 required로 선언하지 못한다(통보 219).
            *
            *     서버 구현 기준: shippedAt을 출하 창고가 속한 공장의 로컬 날짜로 비교한다(통보 219).
-           *
-           *     서버 구현 기준: hasUnassignedPackedBox=true가 아니면 필수이고, 빠지면 400 REQUIRED다. 조건부라서 required로 선언하지 못한다(통보 219·P-24).
            */
           shipDateFrom?: string;
           /** @description 서버 구현 기준: 끝 날짜를 포함하며 다음 날 공장 자정 미만으로 비교한다(통보 219). */
@@ -48162,7 +48282,7 @@ export interface paths {
     put?: never;
     /**
      * 고장 보고 등록
-     * @description 설비고장 현장보고 화면이 부른다. 사진은 이 요청에 싣지 않으며 현재 첨부 API도 미구현이므로 사진 첨부를 제공하지 않는다. 오프라인 큐에서 올라올 수 있어 멱등키가 필수다.
+     * @description 설비고장 현장보고 화면이 부른다. 사진은 이 요청에 싣지 않는다 — 만들어진 건에 따로 붙인다. 오프라인 큐에서 올라올 수 있어 멱등키가 필수다.
      */
     post: {
       parameters: {
@@ -49054,7 +49174,7 @@ export interface paths {
     put?: never;
     /**
      * 보전 실적 등록
-     * @description 지시에서 이어받거나 고장에서 바로 등록한다. 지시가 없어도 성립한다. 서버 v0.1.2는 closed=true·resetCounter=true를 항상 422 INVALID로 거부하므로 마감하지 않고 누계를 초기화하지 않는 실적만 등록한다(통보 113·114).
+     * @description 지시에서 이어받거나 고장에서 바로 등록한다. 지시가 없어도 성립한다. 서버는 closed=true·resetCounter=true를 항상 422 INVALID로 거부하므로 마감하지 않고 누계를 초기화하지 않는 실적만 등록한다(통보 113·114).
      */
     post: {
       parameters: {
@@ -49194,8 +49314,6 @@ export interface paths {
      * @description 마감 전까지 고칠 수 있다.
      *
      *     서버는 closed=true를 항상 422 INVALID로 거부한다(통보 113).
-     *
-     *     서버 v0.1.2는 closed=true를 항상 422 INVALID로 거부한다(통보 113).
      */
     put: {
       parameters: {
@@ -50969,9 +51087,9 @@ export interface components {
       statusCode?: string;
       /**
        * Format: password
-       * @description 관리자가 직접 정하는 초기 비밀번호. 보내면 그 값이 계정의 비밀번호가 되고 첫 로그인 강제 변경이 걸리지 않는다(Session.mustChangePassword=false). 생략하면 서버가 임시 비밀번호를 만들어 응답 temporaryPassword로 한 번만 내려주고 강제 변경을 건다. 최소 길이 8만 검사하며 조합 규칙은 없다 — PasswordChangeRequest.newPassword와 같은 기준이다.
+       * @description 관리자가 직접 정하는 초기 비밀번호. 보내면 그 값이 계정의 비밀번호가 되고 첫 로그인 강제 변경이 걸리지 않는다(Session.mustChangePassword=false). 생략하거나 null이면 서버가 임시 비밀번호를 만들어 응답 temporaryPassword로 한 번만 내려주고 강제 변경을 건다. 최소 길이 8만 검사하며 조합 규칙은 없다 — PasswordChangeRequest.newPassword와 같은 기준이다.
        */
-      password?: string;
+      password?: string | null;
     };
     /** @description 사용자 수정 요청. loginId 는 항상 잠김(NOT_COUNTABLE)이라 요청에 포함하지 않는다. isActive 는 별도 액션(:deactivate / :activate)으로만 바꾼다. 낙관적 잠금은 공유계약 B-1. 근거: W-CO-02 §5-2 ⛔ **loginId 는 이 본문에 없다 — 한 번 만들면 고치지 않는다**(사용자 결정 2026-09-01 · W-CO-02 §8-5 해소). B-4 의 「참조 건수 0 일 때만 코드 수정」 규칙을 loginId 에는 적용할 수 없다 — 작성자 기록류에 흩어져 있고 FK 를 의도적으로 걸지 않아 **참조를 셀 수 없기 때문**이다. 셀 수 없는 조건은 규칙이 될 수 없다. 바꿔야 하면 새 계정을 만든다. ⚠ roleCode 는 참조를 셀 수 있어 기존 B-4 규칙을 그대로 쓴다. */
     AppUserUpdate: {
@@ -58122,6 +58240,8 @@ export interface components {
        * @example true
        */
       sendToErp?: boolean;
+      /** @description 자재 / 제품 재고 관리의 범위 — 라인 품목이 모두 이 유형이어야 한다. 아니면 400 INVALID(lines[n].itemId · 이 메뉴에서 다루지 않는 품목입니다). 비우면 검사하지 않는다. 근거: omf-all-around#375 */
+      itemTypeCode?: string[];
       /** @description 최소 1행 */
       lines: components['schemas']['InventoryAdjustmentLineUpsert'][];
     };
@@ -58476,6 +58596,8 @@ export interface components {
        * @example false
        */
       blindCount?: boolean;
+      /** @description 자재 / 제품 재고 관리의 범위 — 이 품목 유형의 재고만 담는다. 범위를 주었는데 담을 재고가 없으면 400(이 창고에는 담을 재고가 없습니다). 비우면 창고 전체(지금과 같다). 근거: omf-all-around#375 */
+      itemTypeCode?: string[];
     };
     InventoryCountDetailResponse: {
       inventoryCount: components['schemas']['InventoryCount'];
@@ -59454,7 +59576,7 @@ export interface components {
       /** @description 전이 «후» 상태. LOT 상태. 값 목록은 GET /mdm/code-values?codeGroupCode=LOT_STATUS 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
       toStatusCode: string;
       /**
-       * @description 원본 설계 원본 설계 전이 9종 — 도식스펙03 §1.3 · W-03-01 §5-1 표. 서버 구현 기준 C17·C18·C19·C20을 더해 응답은 13종이다. 서버 구현 기준 C17·C18·C19·C20을 더해 응답은 13종이다
+       * @description 원본 설계 전이 9종 — 도식스펙03 §1.3 · W-03-01 §5-1 표. 서버 구현 기준 C17·C18·C19·C20을 더해 응답은 13종이다
        *
        *     서버 구현 기준 추가값: C17·C18·C19=처분 전이, C20=재고 재등록 후 정상 전이(통보 089·218). C31=입하 등록 해제로 정상 → 검사 대기(피처 005). C29=IQC 판정 확정 취소로 정상·불량 → 검사 대기(피처 005).
        * @example C7
@@ -59479,7 +59601,7 @@ export interface components {
       /** @example 값 */
       reason?: string | null;
       /**
-       * @description A-10 다형 참조 판별자 — 값이 «대상 리소스 이름»이고 짝 id 가 그 리소스의 식별자다. ⭐ 대응표는 «설계»가 정한다(A-10 규칙 1 · 2026-09-03 사용자 결정). 이 전이를 일으킨 것 — 검사 결과(INSPECTION_RESULT) · LOT 보류/해제(LOT_HOLD) · 부적합(NONCONFORMANCE). ⭐ 기존 기존 전이 9종에서 도출했다(W-03-01 §5-1 표) — C4「합격」·C6「불합격」·C14「합격판정개수 초과」·C15「전수 재검 양품」은 검사 결과가, C5·C10「의심자재등록」은 보류가, C7·C8「재판정」은 검사 결과가, C9「클레임·리콜」은 부적합이 일으킨다.
+       * @description A-10 다형 참조 판별자 — 값이 «대상 리소스 이름»이고 짝 id 가 그 리소스의 식별자다. ⭐ 대응표는 «설계»가 정한다(A-10 규칙 1 · 2026-09-03 사용자 결정). 이 전이를 일으킨 것 — 검사 결과(INSPECTION_RESULT) · LOT 보류/해제(LOT_HOLD) · 부적합(NONCONFORMANCE). ⭐ 기존 전이 9종에서 도출했다(W-03-01 §5-1 표) — C4「합격」·C6「불합격」·C14「합격판정개수 초과」·C15「전수 재검 양품」은 검사 결과가, C5·C10「의심자재등록」은 보류가, C7·C8「재판정」은 검사 결과가, C9「클레임·리콜」은 부적합이 일으킨다.
        *
        *     서버 구현 기준 추가값: DISPOSITION_DECISION=C17~C19의 원천, STOCK_TRANSFER=C20의 원천(통보 089·218 및 구현 코드 대조).
        * @example INSPECTION_RESULT
@@ -62961,7 +63083,7 @@ export interface components {
       item: components['schemas']['MaterialLotPairItem'];
       /** @description 이미 만든 미출력 LOT 수(대기 · 자재 관리 LOT 라벨 발행 기록 없음 · 수동 포함) */
       unprintedCount: number;
-      /** @description P/O 몫으로 아직 만들 수 있는 LOT 수 — 계산만 하고 만들지 않는다(기본값 없음·환산 없음이면 0) */
+      /** @description P/O 몫으로 아직 만들 수 있는 LOT 수 — 계산만 하고 만들지 않는다. 기본값 없음·환산 없음이면 만들 양이 남은 P/O 라인마다 1(사용자 2026-12-02) */
       creatableCount: number;
       /**
        * @description 품목 LOT 기본값 상태 — NO_DEFAULT 보관 단위·기본크기 없음, NO_CONVERSION 보관 단위 → 기본 단위 환산 없음
@@ -62999,7 +63121,7 @@ export interface components {
        * @enum {string}
        */
       creationModeCode: 'AUTO' | 'MANUAL';
-      /** @description 만들 때 채운 P/O 라인(AUTO 만). 입하 마감 배정은 이것과 따로 발주일 순이다 */
+      /** @description 만들 때 채운 P/O 라인(AUTO 만). 입하 마감이 이 라인을 잔량까지 먼저 채우고, 넘는 양만 발주일 순으로 배정한다(사용자 2026-12-01) */
       purchaseOrderLine: {
         /** Format: int64 */
         purchaseOrderLineId: number;
@@ -63020,7 +63142,7 @@ export interface components {
     /** @description 미출력 탭 조회가 만든 결과(피처 014). P/O 감량으로 넘쳐도 따로 알리지 않는다(FR-009) */
     MaterialLotGeneration: {
       /**
-       * @description NO_DEFAULT 「기본 단위 설정이 안되어있습니다. 직접 생성해 주세요.」 · NO_CONVERSION 「품목 단위 환산이 없어 LOT 을 만들 수 없습니다. 관리자에게 문의하세요」 · NO_OPEN_PO(기본값은 있고 미출력·만들 수 있는 몫이 모두 0) 「입하 예정 계획이 없습니다. 관리자에게 문의하세요」. NO_* 여도 수동으로 만든 미출력 LOT 은 목록에 나온다
+       * @description NO_DEFAULT(품목에 보관 단위·기본크기 없음) · NO_CONVERSION(보관 단위 → 기본 단위 환산 없음) — 둘 다 LOT 크기를 몰라 P/O 라인마다 그 라인의 만들 양 전체를 패키징 없는 LOT 하나로 만든다(AUTO · P/O 라인을 기억한다 · 사용자 2026-12-02). 화면은 사람이 포장 단위를 넣어 그 LOT 을 나누게 한다. NO_OPEN_PO(기본값은 있고 미출력·만들 수 있는 몫이 모두 0) 「입하 예정 계획이 없습니다. 관리자에게 문의하세요」. NO_* 여도 수동으로 만든 미출력 LOT 은 목록에 나온다
        * @enum {string}
        */
       status: 'OK' | 'NO_DEFAULT' | 'NO_CONVERSION' | 'NO_OPEN_PO';
@@ -63043,6 +63165,15 @@ export interface components {
         count: number;
         qtyPerPackage: number;
       } | null;
+    };
+    /** @description 대기 자재 관리 LOT 나누기(사용자 2026-12-02) */
+    MaterialLotDivide: {
+      /** @description 포장 단위 — 조각 하나의 수량(품목 기본 단위 · 소수 6자리까지). LOT 수량보다 작아야 하고, 조각은 한 번에 200개까지다 */
+      lotQty: number;
+    };
+    /** @description 나눈 결과 — 원래 LOT(첫 조각)이 맨 앞이고 그 뒤가 새 조각이다(포장 단위 조각 → 남는 양 조각). seq 는 이 응답 안의 차례 */
+    MaterialLotDivided: {
+      items: components['schemas']['MaterialLotTabRow'][];
     };
     /** @description 추적 LOT 머리 — 목록 줄·계보 항목이 함께 쓴다(피처 015 자재 기준 생산 추적·제품 기준 역추적 · omf-all-around#355) */
     TraceTreeLot: {
@@ -63471,7 +63602,7 @@ export interface components {
       unprintedCount: number;
       /** @description 이 라인 몫 자동 LOT 중 대기 · 라벨 발행 기록 있음 */
       printedCount: number;
-      /** @description 이 라인 몫으로 아직 만들 수 있는 LOT 수 — 계산만 한다(기본값 없음·환산 없음·단위 다름이면 0) */
+      /** @description 이 라인 몫으로 아직 만들 수 있는 LOT 수 — 계산만 한다. 기본값 없음·환산 없음이면 만들 양이 남았을 때 1(라인 전체가 LOT 하나 · 사용자 2026-12-02), 단위 다름이면 0 */
       creatableCount: number;
       /**
        * @description 품목 LOT 기본값 상태 — NO_DEFAULT 보관 단위·기본크기 없음, NO_CONVERSION 보관 단위 → 기본 단위 환산 없음
@@ -63550,7 +63681,7 @@ export interface components {
       /** @example 생산 창고 W/O 출고 지시서는 LOT 스캔으로 집으세요. */
       message: string;
       /**
-       * @description STATE_LOCKED — 통째 지시서에 지금 오퍼레이션(:pick · POST /logistics/goods-issues)을 썼거나, 통째 지시서가 아니거나(새 오퍼레이션), 완료·취소·닫힌 지시서다. 재로드로 풀리지 않는다. :pick-lot — ITEM_NOT_REQUIRED 이 지시서에 필요한 자재가 아니다 · NO_REMAINING_NEED 그 자재의 집을 양(요청 − 집은 합)이 없다 · NOT_IN_WAREHOUSE 이 생산 창고의 LOT 이 아니다 · LOT_NOT_PICKABLE 피킹할 수 없는 LOT(meta.reasonCode = HELD 보류 · DEFECTIVE 불량 · PENDING 대기 · SCRAPPED 폐기 · NO_STOCK 재고 없음) · LOT_PICKED_ELSEWHERE 다른 열린 지시서가 집은 LOT(meta.pickingOrderNo = 그 피킹 지시 번호). :unpick-lot — LOT_NOT_PICKED 이 지시서가 집은 LOT 이 아니다. 화면 문구는 code 로 만든다. 출고 완료 — ALREADY_COMPLETED 이미 출고 완료(meta.completedByName·completedAt) · COMPLETION_CHANGED 확인 창 뒤 목록이 바뀜(preview 에 새 미리보기) · PICKING_INCOMPLETE 피킹을 시작했는데 다 집지 않은 자재(blockers) · LOT_HELD 집은 LOT 에 보류(blockers) · STATE_LOCKED 출고할 LOT 이 없음.
+       * @description STATE_LOCKED — 통째 지시서에 지금 오퍼레이션(:pick · POST /logistics/goods-issues)을 썼거나, 통째 지시서가 아니거나(새 오퍼레이션), 완료·취소·닫힌 지시서다. 재로드로 풀리지 않는다. :pick-lot — ITEM_NOT_REQUIRED 이 지시서에 필요한 자재가 아니다 · NO_REMAINING_NEED 그 자재의 집을 양(요청 − 집은 합)이 없다 · NOT_IN_WAREHOUSE 이 생산 창고의 LOT 이 아니다 · LOT_NOT_PICKABLE 피킹할 수 없는 LOT(meta.reasonCode = HELD 보류 · DEFECTIVE 불량 · PENDING 대기 · SCRAPPED 폐기 · NO_STOCK 재고 없음) · LOT_PICKED_ELSEWHERE 다른 열린 지시서가 집은 LOT(meta.pickingOrderNo = 그 피킹 지시 번호). :unpick-lot — LOT_NOT_PICKED 이 지시서가 집은 LOT 이 아니다. 화면 문구는 code 로 만든다. 출고 완료 — ALREADY_COMPLETED 이미 출고 완료(meta.completedByName·completedAt) · COMPLETION_CHANGED 확인 창 뒤 목록이 바뀜(preview 에 새 미리보기) · PICKING_INCOMPLETE 피킹을 시작했는데 다 집지 않은 자재(blockers) · LOT_HELD 집은 LOT 에 보류(blockers) · STATE_LOCKED 출고할 LOT 이 없음. POST /logistics/goods-issues(원천 DISPOSITION_DECISION) — DISPOSAL_ALREADY_REQUESTED 같은 처분 판정에 살아 있는 폐기 요청(등록·전기완료·취소요청, 결재 반려된 등록 전표 제외)이 이미 있다 · omf-all-around#375.
        * @enum {string}
        */
       code?:
@@ -63564,7 +63695,8 @@ export interface components {
         | 'ALREADY_COMPLETED'
         | 'COMPLETION_CHANGED'
         | 'PICKING_INCOMPLETE'
-        | 'LOT_HELD';
+        | 'LOT_HELD'
+        | 'DISPOSAL_ALREADY_REQUESTED';
       /** @description code 의 자리값 — LOT_NOT_PICKABLE: reasonCode · LOT_PICKED_ELSEWHERE: pickingOrderNo. */
       meta?: {
         /** @example HELD */
@@ -71617,6 +71749,13 @@ export interface components {
       newNonconformanceNo?: string | null;
       /** @description 판정 저장 응답의 선별만 — 새 입하 LOT 에 불합격으로 확정된 IQC 검사 번호(원래 검사와 연결, 옮긴 LOT 에만 매칭된 결과를 복사). 근거: 피처 005 §10 · FR-041 · R-14b · omf-all-around#254 */
       newInspectionRequestNo?: string | null;
+      /**
+       * Format: double
+       * @description 재등록 잔량 — 정상 · 특채만 싣는다(그 밖의 처분은 키 생략). 한도(정상: 판정 수량 · 특채: 적용된 특채의 승인 수량) − 이 결정으로 재등록한 수량 합. 재등록 입력의 최대 수량이다. 근거: omf-all-around#375
+       */
+      reinstateRemainingQty?: number;
+      /** @description 이 결정에 살아 있는 폐기 요청이 있는가 — 등록·전기완료·취소요청 상태의 폐기 출고(결재가 반려된 등록 전표는 빼고). 참이면 같은 결정의 새 폐기 요청은 409 DISPOSAL_ALREADY_REQUESTED 다. 근거: omf-all-around#375 */
+      disposalRequested?: boolean;
     };
     /** @description W-03-10 ② 「남은 수량」 구획. 목록(items)과 같은 모집단이라 한 응답에 함께 담는다 — 요약 전용 경로를 두지 않는다(공유계약 L-1). 근거: W-03-10 §3 · §9-1 · omf-mes#253 */
     DispositionRemainingSummary: {
@@ -76647,19 +76786,19 @@ export interface components {
        */
       outsourceVendorName?: string | null;
       /**
-       * @description 툴 누계 리셋 여부. 서버 v0.1.2의 신규 등록·수정에서는 false로 고정되며, 기존 데이터와 원본 계약 호환을 위해 응답 필드를 유지한다(통보 114).
+       * @description 툴 누계 리셋 여부. 서버의 신규 등록·수정에서는 false로 고정되며, 기존 데이터와 원본 계약 호환을 위해 응답 필드를 유지한다(통보 114).
        * @example false
        */
       resetCounter?: boolean;
       /**
        * Format: int64
-       * @description 리셋 직전 누계 스냅샷. 서버 v0.1.2의 신규 등록·수정에서는 null로 고정되며 기존 데이터 조회용 필드로 유지한다(통보 114).
+       * @description 리셋 직전 누계 스냅샷. 서버의 신규 등록·수정에서는 null로 고정되며 기존 데이터 조회용 필드로 유지한다(통보 114).
        * @example null
        */
       readonly shotCountBeforeReset?: number | null;
       /**
        * Format: int64
-       * @description 리셋 후 시작값. 서버 v0.1.2의 신규 등록·수정에서는 null로 고정되며 기존 데이터 조회용 필드로 유지한다(통보 114).
+       * @description 리셋 후 시작값. 서버의 신규 등록·수정에서는 null로 고정되며 기존 데이터 조회용 필드로 유지한다(통보 114).
        * @example null
        */
       shotCountAfterReset?: number | null;
@@ -76667,8 +76806,6 @@ export interface components {
        * @description 지시를 마감했는지
        *
        *     서버의 신규 등록·수정에서는 false로 고정된다(통보 113).
-       *
-       *     서버 v0.1.2의 신규 등록·수정에서는 false로 고정된다(통보 113).
        * @example false
        */
       closed?: boolean;
@@ -76728,18 +76865,18 @@ export interface components {
        */
       outsourceVendorName?: string | null;
       /**
-       * @description 서버 v0.1.2 구현 기준: true는 예방보전 시행일 기준이 확정되지 않아 항상 422 INVALID다. false 또는 생략만 사용한다(통보 114).
+       * @description 서버 구현 기준: true는 예방보전 시행일 기준이 확정되지 않아 항상 422 INVALID다. false 또는 생략만 사용한다(통보 114).
        * @example false
        */
       resetCounter?: boolean;
       /**
        * Format: int64
-       * @description 서버 v0.1.2 구현 기준: 누계 리셋을 지원하지 않으므로 null 또는 생략만 허용한다(통보 114).
+       * @description 서버 구현 기준: 누계 리셋을 지원하지 않으므로 null 또는 생략만 허용한다(통보 114).
        * @example null
        */
       shotCountAfterReset?: number | null;
       /**
-       * @description 서버 v0.1.2 구현 기준: true는 결과코드별 완료 의미가 확정되지 않아 항상 422 INVALID다. false 또는 생략만 사용한다(통보 113).
+       * @description 서버 구현 기준: true는 결과코드별 완료 의미가 확정되지 않아 항상 422 INVALID다. false 또는 생략만 사용한다(통보 113).
        * @example false
        */
       closed?: boolean;
@@ -76756,7 +76893,7 @@ export interface components {
       /** @example 씰 교체 후 시운전 정상 */
       resultNote?: string;
       /**
-       * @description 서버 v0.1.2 구현 기준: true는 항상 422 INVALID다. 마감 전 수정만 지원한다(통보 113).
+       * @description 서버 구현 기준: true는 항상 422 INVALID다. 마감 전 수정만 지원한다(통보 113).
        * @example false
        */
       closed?: boolean;

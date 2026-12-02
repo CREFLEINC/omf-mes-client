@@ -57,6 +57,7 @@ import {
 import { SearchPane } from './search-pane';
 import { ShipmentList } from './shipment-list';
 import { toLotLineSource, toReturnLineSources, type ShipmentRow } from './types';
+import { ProductStockShortcut } from '../../patterns/product-stock-shortcut';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
@@ -235,6 +236,7 @@ export const ReturnReceiptScreen = () => {
 
   return (
     <>
+      <ProductStockShortcut />
       <ScreenHeader
         title={t.title}
         breadcrumb={

@@ -86,3 +86,14 @@ export const remainingDays = (expiryDate: string | null, now: Date): number | nu
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.ceil((expiry.getTime() - today.getTime()) / 86_400_000);
 };
+
+/**
+ * 품목유형에 맞는 대상 창고 유형(omf-all-around#375) — 원자재 · 부자재는 자재창고, 제품은 제품창고, 그 밖(상품 · 반제품)은
+ * 불량창고만 아니면 어디든(`null`). 서버 재등록 검사 · PDA 적치와 같은 규칙이다.
+ */
+export const expectedWarehouseType = (itemTypeCode: string): 'MATERIAL' | 'PRODUCT' | null =>
+  itemTypeCode === 'RAW_MATERIAL' || itemTypeCode === 'SUBSIDIARY_MATERIAL'
+    ? 'MATERIAL'
+    : itemTypeCode === 'FINISHED'
+      ? 'PRODUCT'
+      : null;

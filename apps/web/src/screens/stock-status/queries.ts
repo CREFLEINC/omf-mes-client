@@ -62,6 +62,8 @@ export type BalanceListQuery = GroupByQuery &
     page?: number;
     /** 기본(50)이면 싣지 않는다 — 서버 기본값이 50이다(쪽 크기 선택 · #360). */
     size?: number;
+    /** 메뉴 범위의 품목유형 — 자재 / 제품 재고 관리가 늘 싣는다(omf-all-around#375 · `patterns/stock-scope.ts`). */
+    itemTypeCode?: string[];
   };
 
 /**
@@ -72,6 +74,8 @@ export type BalanceListQuery = GroupByQuery &
  * 다음 사람이 「어딘가 무효화하는 코드가 있다」고 읽는다.
  */
 export const balanceKeys = {
+  /** 재등록 · 폐기 요청을 저장하면 이 묶음을 다시 부른다(omf-all-around#375). */
+  all: ['inventory-balances'] as const,
   list: (query: BalanceListQuery | null) => ['inventory-balances', 'list', query] as const,
 };
 

@@ -236,6 +236,15 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
 const openScreen = (options: StubOptions = {}, route = '/') =>
   renderWithProviders(<ProductDisposalRequestScreen />, { fetch: buildFetch(options), route });
 
+/** 처리 이력이 본문이고, 요청은 목록 위 [폐기 요청]이 여는 창에서 한다(omf-all-around#375). */
+const openRequestDialog = async (options: StubOptions = {}) => {
+  const user = userEvent.setup();
+  openScreen(options);
+  await user.click(await screen.findByRole('button', { name: t.request.open }));
+
+  return user;
+};
+
 /**
  * 폐기 사유를 고른다.
  *
@@ -269,7 +278,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
    * 그 문구는 *값이 잘못됐다*는 뜻이라 사용자에게 정반대로 읽혔다(G-9).
    */
   it('대상 표의 품목을 품목코드 · 품목명 두 칸으로 낸다', async () => {
-    openScreen();
+    await openRequestDialog();
 
     expect(await screen.findByText('합성 완제품 가')).toBeInTheDocument();
     expect(screen.getByText('FG-501')).toBeInTheDocument();
@@ -279,8 +288,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
 
   /** ⭐ 처분 사유를 요청 사유의 기본값으로 인용한다(§5-5) — 승인자가 판정 근거를 바로 본다. */
   it('대상을 고르면 처분 사유가 요청 사유에 채워진다', async () => {
-    const user = userEvent.setup();
-    openScreen();
+    const user = await openRequestDialog();
 
     const row = await screen.findByRole('checkbox', { name: 'FG-0288 선택' });
     await user.click(row);
@@ -297,10 +305,12 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
    * 그것을 부르지 않아도 통과한다.
    */
   it('승인 요청을 누르면 전표를 만들고 사유를 실어 상신한다', async () => {
-    const user = userEvent.setup();
     const creates: Request[] = [];
     const submits: Request[] = [];
-    openScreen({ onCreate: (r) => creates.push(r), onSubmit: (r) => submits.push(r) });
+    const user = await openRequestDialog({
+      onCreate: (r) => creates.push(r),
+      onSubmit: (r) => submits.push(r),
+    });
 
     await user.click(await screen.findByRole('checkbox', { name: 'FG-0288 선택' }));
     await user.click(await screen.findByRole('checkbox', { name: t.issue.selfDisposal }));
@@ -329,9 +339,8 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
    * 견준다.**
    */
   it('상신이 실패한 뒤 다시 눌러도 전표를 두 벌 만들지 않는다', async () => {
-    const user = userEvent.setup();
     const creates: Request[] = [];
-    openScreen({
+    const user = await openRequestDialog({
       onCreate: (r) => creates.push(r),
       submitStatus: 504,
     });
@@ -359,8 +368,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
    * **배너에서도 빠진다.** 저장소가 같은 함정을 문장으로 못박아 둔 자리다.
    */
   it('필드 범위 오류를 칸 옆에 낸다', async () => {
-    const user = userEvent.setup();
-    openScreen({
+    const user = await openRequestDialog({
       createStatus: 400,
       createError: {
         errors: [
@@ -404,8 +412,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
    * 무엇을 더 고쳐야 하는지 모른다.
    */
   it('오류가 난 칸을 고치면 그 오류가 사라진다', async () => {
-    const user = userEvent.setup();
-    openScreen({
+    const user = await openRequestDialog({
       createStatus: 400,
       createError: {
         errors: [
@@ -428,8 +435,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
 
   /** ⛔ 칸이 없는 자리의 오류는 «배너»로 올라와야 한다 — 인라인 몫으로 빼면 사라진다. */
   it('칸이 없는 자리의 오류는 배너로 낸다', async () => {
-    const user = userEvent.setup();
-    openScreen({
+    const user = await openRequestDialog({
       createStatus: 400,
       createError: {
         errors: [
@@ -457,8 +463,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
    * 첫 줄을 집으면 조용히 틀린 선반에서 빠진다. **막힌다**가 아니라 **왜 막혔는가**를 잡는다.
    */
   it('LOT 이 여러 위치에 나뉘어 있으면 그 사유로 요청을 막는다', async () => {
-    const user = userEvent.setup();
-    openScreen({
+    const user = await openRequestDialog({
       balances: [
         {
           groupBy: 'LOCATION',
@@ -503,9 +508,9 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     expect(screen.getByRole('button', { name: t.request.submit })).toBeDisabled();
   });
 
-  /** §3 — 탭 둘이 서고, 주소가 가리키는 탭이 선다. */
-  it('처리 이력 탭을 주소로 열 수 있다', async () => {
-    openScreen({}, '/?tab=history');
+  /** 처리 이력이 본문이다 — 탭 없이 화면에 들어오면 바로 선다(omf-all-around#375). */
+  it('처리 이력이 본문으로 선다', async () => {
+    openScreen();
 
     expect(
       await screen.findByRole('heading', { name: titled(t.panes.history) }),
@@ -516,18 +521,25 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     expect(screen.queryByText(t.history.mixedNotice)).toBeNull();
   });
 
-  /**
-   * ⭐ **활성 탭의 내용만 담는다** — 숨은 탭의 표가 접근성 트리에 남으면 이름으로 집는 조작과
-   * 시험이 숨은 글자를 잡는다.
-   */
-  it('요청 탭에서는 이력 구획이 접근성 트리에 없다', async () => {
+  /** 요청 창은 [폐기 요청]을 누를 때만 선다 — 열기 전에는 폐기 대상 목록이 없다. */
+  it('창을 열기 전에는 폐기 대상 목록이 없다', async () => {
     openScreen();
 
-    await screen.findByRole('heading', { name: titled(t.panes.targets) });
+    await screen.findByRole('heading', { name: titled(t.panes.history) });
 
     expect(
-      screen.queryByRole('heading', { name: titled(t.panes.history) }),
+      screen.queryByRole('heading', { name: titled(t.panes.targets) }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.request.open })).toBeInTheDocument();
+  });
+
+  /** 확정하면 되돌릴 수 없다는 안내를 확인 단추 왼쪽에 둔다(명세 4장). */
+  it('요청 창에 취소할 수 없다는 안내를 둔다', async () => {
+    await openRequestDialog();
+
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByText(t.request.irreversibleNote)).toBeInTheDocument();
   });
 
   /**
@@ -536,21 +548,25 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
    * 전기는 «고른 전표»에 거는 조작인데, 요청을 올리면 초안이 비어 걸 대상이 남지 않는다.
    * 사용자는 승인 뒤 다시 와서 「처리 이력」에서 고른다(§5-4).
    */
-  it('요청 탭에는 기타출고 처리 버튼을 두지 않는다', async () => {
-    openScreen();
+  it('요청 창에는 기타출고 처리 버튼을 두지 않는다', async () => {
+    await openRequestDialog();
 
     await screen.findByRole('heading', { name: titled(t.panes.targets) });
 
-    expect(screen.queryByRole('button', { name: t.issue.submit })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog')).queryByRole('button', { name: t.issue.submit }),
+    ).not.toBeInTheDocument();
   });
 
   /** ⛔ 승인·반려는 이 화면에 없다(J-10) — 어디서 하는지를 결재선 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */
   it('승인·반려 버튼을 두지 않고 결재함을 가리킨다', async () => {
-    openScreen();
+    await openRequestDialog();
 
     await screen.findByRole('heading', { name: titled(t.panes.targets) });
 
-    expect(screen.getByRole('button', { name: t.approvalWhere })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog')).getByRole('button', { name: t.approvalWhere }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '승인' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '반려' })).not.toBeInTheDocument();
   });
@@ -560,7 +576,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
    * 철회 경로가 없다는 사실을 늘 적어 두지 않는다(관리웹 정리 시안 A — 철회는 확인 창이 말한다).
    */
   it('폐기 계정을 묻지 않고, 개발 사정 문장도 두지 않는다', async () => {
-    openScreen();
+    await openRequestDialog();
 
     await screen.findByRole('heading', { name: titled(t.panes.targets) });
 
@@ -570,25 +586,24 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     /* 칸 아래 늘 서던 안내는 라벨 옆 ⓘ 로 읽힌다. */
     expect(screen.getByRole('button', { name: t.request.reasonHelp })).toBeInTheDocument();
     expect(screen.queryByText(t.request.reasonHelp)).toBeNull();
-    expect(screen.getByRole('button', { name: t.issue.unlockNote })).toBeInTheDocument();
   });
 
   /** §5-2 — 판정이 선행이라는 사실은 「폐기 대상」 제목 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */
   it('판정 없이 폐기할 수 없다는 사실을 적는다', async () => {
-    openScreen();
+    await openRequestDialog();
 
-    const pane = await screen.findByRole('region', { name: t.panes.targets });
+    const dialog = await screen.findByRole('dialog');
 
     expect(
-      within(pane).getByRole('button', { name: t.targets.judgmentRequired }),
+      within(dialog).getByRole('button', { name: t.targets.judgmentRequired }),
     ).toBeInTheDocument();
-    expect(within(pane).queryByText(t.targets.judgmentRequired)).toBeNull();
+    expect(within(dialog).queryByText(t.targets.judgmentRequired)).toBeNull();
   });
 });
 
 describe('W-04-10 — 「기타출고 처리」', () => {
   const openHistory = (over: StubOptions = {}) =>
-    openScreen({ historyRows: [DETAIL.goodsIssue], ...over }, '/?tab=history');
+    openScreen({ historyRows: [DETAIL.goodsIssue], ...over });
 
   /** ⛔ 고르지 않았으면 걸 대상이 없다 — 무엇을 골라야 하는지 말한다. */
   it('전표를 고르기 전에는 사유를 말하고 잠근다', async () => {
@@ -709,38 +724,6 @@ describe('W-04-10 — 「기타출고 처리」', () => {
     expect(await screen.findByText(t.issue.notSubmitted)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.issue.submit })).toBeDisabled();
     expect(posts).toHaveLength(0);
-  });
-
-  /**
-   * ⛔ **전기 중에는 다른 탭으로 건너가지 못한다.**
-   *
-   * 탭이 바뀌면 보내는 자리가 화면에서 사라져 **도착한 되먹임이 설 곳을 잃는다.**
-   * 보고 있는 탭은 잠그지 않는다 — 자기 자신을 누르는 것은 아무 일도 하지 않는다.
-   */
-  it('전기 중에는 요청 탭으로 건너가지 못한다', async () => {
-    const user = userEvent.setup();
-    const posts: Request[] = [];
-    /* 응답을 붙들어 「보내는 중」을 유지한다. */
-    openHistory({ onPost: (r) => posts.push(r), holdPost: true });
-
-    await user.click(await screen.findByRole('checkbox', { name: '행 선택' }));
-
-    const button = screen.getByRole('button', { name: t.issue.submit });
-
-    await waitFor(() => expect(button).toBeEnabled());
-    await user.click(button);
-
-    /*
-     * ⭐ **속성이 아니라 «동작»을 단언한다.** DS 가 잠긴 탭을 어떤 속성으로 내는지는 그쪽
-     * 사정이고, 화면이 지켜야 하는 것은 「눌러도 안 넘어간다」다.
-     */
-    await waitFor(() => expect(posts).toHaveLength(1));
-    await user.click(screen.getByRole('tab', { name: t.tabs.request }));
-
-    expect(screen.getByRole('heading', { name: titled(t.panes.history) })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', { name: titled(t.panes.targets) }),
-    ).not.toBeInTheDocument();
   });
 
   /** ⚠ 목록에 자재 폐기 전표가 섞여 온다 — 남의 화면 업무를 여기서 끝내지 않는다. */

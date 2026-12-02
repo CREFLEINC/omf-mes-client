@@ -1,6 +1,8 @@
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Link } from 'react-router';
+
+import { STOCK_SCOPE_PATHS, StockScopeContext, type StockScope } from '../../patterns/stock-scope';
 
 import type { CountSummaryView, ResultView } from './types';
 
@@ -17,8 +19,11 @@ const t = messages.stocktaking;
  * **내부 번호를 주소에 싣는 것은 표시가 아니다**(#44). 계약이 실사 차이를 내부 번호로 받으므로
  * 업무 번호(`inventoryCountNo`)로는 조회 경로를 만들 수 없다 — 사람이 읽는 자리에는 넣지 않는다.
  */
-export const stockAdjustEntryPath = (inventoryCountId: number): string =>
-  `/logistics/stock-adjust?count=${String(inventoryCountId)}`;
+export const stockAdjustEntryPath = (
+  inventoryCountId: number,
+  /** 메뉴 범위 — 제품 재고 관리의 실사는 제품 재고 관리의 재고조정으로 보낸다(omf-all-around#375). */
+  scope: StockScope | null = null,
+): string => `${STOCK_SCOPE_PATHS[scope ?? 'material'].adjust}?count=${String(inventoryCountId)}`;
 
 export interface ResultPaneProps {
   result: ResultView;
@@ -154,6 +159,7 @@ const toLayout = (result: ResultView): ResultLayout => {
  */
 export const ResultPane = ({ result }: ResultPaneProps): ReactNode => {
   const layout = toLayout(result);
+  const scope = useContext(StockScopeContext);
 
   return (
     /* 사용자가 부르지 않은 시점에 나타나는 내용이라 살아 있는 영역으로 알린다. */
@@ -180,7 +186,7 @@ export const ResultPane = ({ result }: ResultPaneProps): ReactNode => {
         <div className="field-cell">
           <Link
             className="action-link-button"
-            to={stockAdjustEntryPath(layout.adjustmentEntry.inventoryCountId)}
+            to={stockAdjustEntryPath(layout.adjustmentEntry.inventoryCountId, scope)}
           >
             {t.actions.adjustment}
           </Link>

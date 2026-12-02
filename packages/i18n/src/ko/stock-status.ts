@@ -45,9 +45,35 @@ export const stockStatus = {
     inventoryStatus: '재고 상태',
     ownership: '소유 구분',
     includeZero: '잔액 0 포함',
+    /** 처분 판정은 끝났지만 재등록 · 폐기 요청을 다 하지 않은 LOT 만(omf-all-around#375). */
+    pendingOnly: '처리 대기만',
     /** 005 FR-035 — 입하 LOT 번호 정확 일치. 창고 대신 이것만으로도 조회된다. */
     inboundLotNo: '입하 LOT 번호',
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
+  },
+  /** 품목별 · 위치별에서 고른 줄에 처리 대기 판정이 여럿일 때 고르는 창(omf-all-around#375). */
+  /** 품목별 · 위치별에서 고른 줄의 상세(omf-all-around#375). */
+  rowDetail: {
+    info: '재고 정보',
+    summary: '고른 줄',
+    lots: '이 줄의 LOT',
+    noLots: '이 줄에 LOT 재고가 없습니다',
+    pending: '처리 대기 판정',
+    noPending: '처리 대기 판정이 없습니다',
+    decisionType: '판정',
+    decisionQty: '판정 수량',
+    noSelectionTitle: '고른 줄이 없습니다',
+    noSelectionDescription:
+      '목록에서 줄을 고르면 LOT·처리 대기 판정과 재등록·폐기 요청을 볼 수 있습니다.',
+  },
+  pick: {
+    reinstateTitle: '재등록할 판정 고르기',
+    disposalTitle: '폐기 요청할 판정 고르기',
+    close: '닫기',
+    next: '다음',
+    option: (lotNo: string, typeName: string, qty: number): string =>
+      `${lotNo} · ${typeName} · ${qty.toLocaleString('ko-KR')}`,
+    types: { NORMAL: '정상', CONCESSION: '특채', SCRAP: '폐기' },
   },
   actions: {
     prevPage: '이전',
@@ -55,6 +81,11 @@ export const stockStatus = {
     goFirstPage: '첫 쪽으로',
     /** 같은 조회를 다시 한다. 조건·보기·정렬·쪽·선택을 하나도 바꾸지 않는다. 통합 대시보드의 「갱신」과 같은 말(#360). */
     refresh: '갱신',
+    /** 반품·클레임 탭 막대 오른쪽 바로가기(omf-all-around#375) — 제품 현황 관리를 「처리 대기만」으로 연다. */
+    returnsShortcut: '재등록·폐기 요청 → 제품 재고 관리',
+    /** LOT 상세의 처분 후속 처리(omf-all-around#375). */
+    reinstate: '재등록',
+    requestDisposal: '폐기 요청',
     select: '선택',
     /*
      * 접근 이름에 **LOT 이름**을 넣는다 — 「선택」이 행마다 되풀이되면 어느 줄인지 알 수 없다.
@@ -76,8 +107,7 @@ export const stockStatus = {
      * **문구에 적은 대상과 「다시 시도」가 다시 부르는 대상이 같아야 한다.** 다르면 눌러도
      * 한쪽은 실패인 채로 남는데 문구는 둘 다 고쳐질 것처럼 말한다.
      */
-    filterReferencesFailed:
-      '창고·위치·품목·LOT 이름을 불러오지 못했습니다.',
+    filterReferencesFailed: '창고·위치·품목·LOT 이름을 불러오지 못했습니다.',
     listReferencesFailed: '단위·소유처 이름을 불러오지 못했습니다.',
     /*
      * **성능이 아니라 가능·불가능의 문제다.** 계약이 영업일 범위를 필수로 두어 기간 없이
@@ -130,6 +160,7 @@ export const stockStatus = {
     chipInventoryStatus: (value: string): string => `재고 상태: ${value}`,
     chipOwnership: (value: string): string => `소유 구분: ${value}`,
     chipIncludeZero: '잔액 0 포함',
+    chipPendingOnly: '처리 대기만',
     chipRemoveWarehouse: '창고 조건 제거',
     chipRemoveItem: '품목 조건 제거',
     chipRemoveLot: 'LOT 조건 제거',
@@ -138,6 +169,7 @@ export const stockStatus = {
     chipRemoveInventoryStatus: '재고 상태 조건 제거',
     chipRemoveOwnership: '소유 구분 조건 제거',
     chipRemoveIncludeZero: '잔액 0 포함 해제',
+    chipRemovePendingOnly: '처리 대기만 해제',
     chipInboundLotNo: (value: string): string => `입하 LOT 번호: ${value}`,
     chipRemoveInboundLotNo: '입하 LOT 번호 조건 제거',
     /** 행의 입하 LOT 을 눌러 건 거르기 — 「입하 LOT {번호}」(screens/W-01-07.md). */
@@ -163,6 +195,7 @@ export const stockStatus = {
     noResultTitle: '조건에 맞는 재고가 없습니다',
     /* 목록이 계속 보이는 자리라 「무엇을 하면 채워지는가」만 말한다. */
     noSelectionTitle: '고른 LOT이 없습니다',
+    noSelectionDescription: '목록에서 LOT을 고르면 정보와 재등록·폐기 요청을 볼 수 있습니다.',
   },
   values: {
     /** 값이 없는 칸. 빈 칸으로 두면 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
@@ -209,6 +242,8 @@ export const stockStatus = {
      * 초기 수량만 갖는다.
      */
     quantities: '지금 수량',
+    /** 상세 칸 첫 구획 제목. */
+    info: 'LOT 정보',
     onHandQty: '보유',
     reservedQty: '예약',
     pickedQty: '피킹',
@@ -315,8 +350,7 @@ export const stockStatus = {
       otherWarehouseLocation: '(다른 창고의 위치)',
       emptyTitle: '이 거래에 라인이 없습니다',
       /** 문구가 적은 대상과 「다시 시도」가 다시 부르는 대상이 같아야 한다. */
-      referencesFailed:
-        '품목·LOT·창고·위치·단위 이름을 불러오지 못했습니다.',
+      referencesFailed: '품목·LOT·창고·위치·단위 이름을 불러오지 못했습니다.',
     },
   },
   /** 조회 시점 스냅샷임을 밝힌다 — 집계는 언제나 이미 과거다. 표기는 통합 대시보드의 「마지막 갱신」과 같다(#360). */
