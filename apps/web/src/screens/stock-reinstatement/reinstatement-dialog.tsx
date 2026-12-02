@@ -12,6 +12,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
 import { InfoTip } from '../../patterns/info-tip';
+import { LockedValue } from '../../patterns/locked-value';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { isStockableLocation } from '../../patterns/location-level';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -348,6 +349,7 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   const sourceLocation = sourceLocations.data?.find(
     (location) => location.locationId === lotStatus.data?.locationId,
   );
+  const sourceId = useId();
   const sourceText =
     currentWarehouse === undefined
       ? t.values.empty
@@ -381,9 +383,8 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
       <>
         {relatedReadError && <AlertBanner variant="error">{t.empty.relatedLoadError}</AlertBanner>}
         <div className="form-grid stock-reinstatement-form">
-          <div className="field-cell">
-            <TextField label={t.fields.sourceLocation} value={sourceText} readOnly fullWidth />
-          </div>
+          {/* 고칠 수 없는 칸 — 잠긴 칸 모양(사용자 지시 2026-12-02 · 폐기 요청 창과 같다). */}
+          <LockedValue id={sourceId} label={t.fields.sourceLocation} value={sourceText} />
           <SelectField
             label={t.fields.targetWarehouse}
             placeholder={t.form.placeholders.targetWarehouse}

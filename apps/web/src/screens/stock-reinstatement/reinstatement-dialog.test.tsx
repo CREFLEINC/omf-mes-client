@@ -30,12 +30,13 @@ describe('ReinstatementDialog', () => {
   });
 
   /* 서버는 그 LOT 의 보류 재고(불량창고)에서 꺼내 이동할 창고로 옮긴다(사용자 지시 2026-12-02). */
-  it('출발 위치에 그 LOT 의 보류 재고 창고를 읽기 전용으로 보인다', async () => {
+  it('출발 위치에 그 LOT 의 보류 재고 창고를 잠긴 칸으로 보인다', async () => {
     renderDialog();
 
     const source = await screen.findByLabelText(t.fields.sourceLocation);
-    await waitFor(() => expect((source as HTMLInputElement).value).toContain('WH-DEFECT'));
-    expect(source).toHaveAttribute('readonly');
+    await waitFor(() => expect(source).toHaveTextContent('WH-DEFECT'));
+    /* 입력칸이 아니라 잠긴 값 칸이다 — 고칠 수 없다. */
+    expect(source.tagName).not.toBe('INPUT');
   });
 
   /* 칸 아래 설명 문구는 두지 않고, 흐린 문구로 무엇을 넣을지 알린다(사용자 지시 2026-12-02). */

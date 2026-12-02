@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
 import { InfoLabel } from '../../patterns/info-tip';
-import { LockedFieldIcon } from '../../patterns/master/code-lock-label';
+import { LockedValue } from '../../patterns/locked-value';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { Select } from '../../patterns/select';
 import { ISSUE_TYPE_OTHER } from './codes';
@@ -33,19 +33,6 @@ export interface RequestPaneProps {
   fieldErrors: Record<string, string>;
   onChange: (patch: Partial<DisposalDraft>) => void;
 }
-
-/** 잠긴 칸 — 근무조 편집 창의 공장 칸과 같은 모양(`readonly-value locked-value` + 자물쇠). */
-const LockedValue = ({ id, label, value }: { id: string; label: string; value: string }) => (
-  <div className="field-cell">
-    <span className="field-label">
-      <span id={id}>{label}</span>
-    </span>
-    <p className="readonly-value locked-value" aria-labelledby={id}>
-      <span className="locked-value-text">{value}</span>
-      <LockedFieldIcon />
-    </p>
-  </div>
-);
 
 /**
  * ② 폐기 요청 — **여기서 전표 본문이 다 채워진다.**
