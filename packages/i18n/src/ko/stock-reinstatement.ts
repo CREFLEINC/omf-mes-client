@@ -21,8 +21,6 @@ export const stockReinstatement = {
     /** omf-all-around#207 — LOT 칸 이름은 LOT 종류로 고른다(처분 유형과 무관). */
     materialLot: '자재 LOT',
     productionLot: '생산 LOT',
-    /** 목록 머리 — 제품·자재 LOT 이 함께 나온다(처분 유형과 LOT 종류는 따로 움직인다). */
-    anyLot: 'LOT',
     itemCode: '품목코드',
     itemName: '품목명',
     qty: '수량',

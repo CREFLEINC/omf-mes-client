@@ -23,7 +23,6 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     lot: 'LOT thành phẩm',
     materialLot: 'LOT vật tư',
     productionLot: 'LOT sản xuất',
-    anyLot: 'LOT',
     itemCode: 'Mã mặt hàng',
     itemName: 'Tên mặt hàng',
     qty: 'Số lượng',
