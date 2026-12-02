@@ -125,6 +125,41 @@ export const lineShiftOccupiedMessage = (
   return `${head} 날짜나 생산 라인, 교대를 바꾸세요.`;
 };
 
+/** 다른 계획이 찬 칸과 그 칸의 품목 — 라인의 하루 → 교대 → (ERP W/O 번호 · 품목). */
+export interface TakenLineSlots {
+  taken: Map<string, Map<string, string>>;
+  /** 자동 분배가 생산 전환(앞 칸과 품목이 같은가)을 볼 때 쓴다. */
+  items: Map<string, Map<string, number>>;
+}
+
+const fetchTakenLineSlots = async (
+  client: ApiClient['client'],
+  plantIds: readonly number[],
+  from: string,
+  to: string,
+  excludedOrderIds: readonly number[],
+): Promise<TakenLineSlots> => {
+  const taken = new Map<string, Map<string, string>>();
+  const items = new Map<string, Map<string, number>>();
+  for (const plantId of new Set(plantIds)) {
+    const plans = await fetchOtherOrderPlans(client, plantId, from, to, excludedOrderIds);
+    for (const plan of plans) {
+      const slot = {
+        planDate: plan.planDate,
+        plannedLineId: plan.plannedLineId === null ? '' : String(plan.plannedLineId),
+        plannedShiftId: plan.plannedShiftId === null ? WHOLE_DAY : String(plan.plannedShiftId),
+      };
+      takeLineShift(taken, { ...slot, by: plan.orderNo });
+      if (!slot.plannedLineId) continue;
+      const key = lineDayKey(slot.planDate, slot.plannedLineId);
+      const day = items.get(key) ?? new Map<string, number>();
+      if (!day.has(slot.plannedShiftId)) day.set(slot.plannedShiftId, plan.itemId);
+      items.set(key, day);
+    }
+  }
+  return { taken, items };
+};
+
 /** 다른 ERP W/O 계획이 차지한 칸. 공장이 여럿이면 공장마다 받아 합친다. */
 export const fetchTakenLineShifts = async (
   client: ApiClient['client'],
@@ -132,19 +167,38 @@ export const fetchTakenLineShifts = async (
   from: string,
   to: string,
   excludedOrderIds: readonly number[],
-): Promise<Map<string, Map<string, string>>> => {
-  const taken = new Map<string, Map<string, string>>();
-  for (const plantId of new Set(plantIds)) {
-    const plans = await fetchOtherOrderPlans(client, plantId, from, to, excludedOrderIds);
-    for (const plan of plans)
-      takeLineShift(taken, {
-        planDate: plan.planDate,
-        plannedLineId: plan.plannedLineId === null ? '' : String(plan.plannedLineId),
-        plannedShiftId: plan.plannedShiftId === null ? WHOLE_DAY : String(plan.plannedShiftId),
-        by: plan.orderNo,
-      });
-  }
-  return taken;
+): Promise<Map<string, Map<string, string>>> =>
+  (await fetchTakenLineSlots(client, plantIds, from, to, excludedOrderIds)).taken;
+
+const takenQueryKey = (
+  plantIds: readonly number[],
+  from: string,
+  to: string,
+  excludedOrderIds: readonly number[],
+) => [
+  'production-plans',
+  'line-shifts',
+  [...new Set(plantIds)].sort((a, b) => a - b),
+  from,
+  to,
+  [...excludedOrderIds].sort((a, b) => a - b),
+];
+
+/** 다른 계획이 찬 칸과 그 품목 — 자동 분배가 쓴다. `useTakenLineShifts` 와 같은 조회를 나눠 쓴다. */
+export const useTakenLineSlots = (
+  plantIds: readonly number[],
+  from: string,
+  to: string,
+  excludedOrderIds: readonly number[],
+  enabled = true,
+) => {
+  const { client } = useApiClient();
+  const plants = [...new Set(plantIds)].sort((a, b) => a - b);
+  return useQuery({
+    queryKey: takenQueryKey(plantIds, from, to, excludedOrderIds),
+    enabled: enabled && plants.length > 0 && from !== '' && to !== '' && from <= to,
+    queryFn: () => fetchTakenLineSlots(client, plants, from, to, excludedOrderIds),
+  });
 };
 
 /** 기간 안 다른 ERP W/O 계획이 차지한 칸. 기간이나 공장을 모르면 묻지 않는다. */
@@ -157,11 +211,11 @@ export const useTakenLineShifts = (
 ) => {
   const { client } = useApiClient();
   const plants = [...new Set(plantIds)].sort((a, b) => a - b);
-  const excluded = [...excludedOrderIds].sort((a, b) => a - b);
   return useQuery({
-    queryKey: ['production-plans', 'line-shifts', plants, from, to, excluded],
+    queryKey: takenQueryKey(plantIds, from, to, excludedOrderIds),
     enabled: enabled && plants.length > 0 && from !== '' && to !== '' && from <= to,
-    queryFn: () => fetchTakenLineShifts(client, plants, from, to, excluded),
+    queryFn: () => fetchTakenLineSlots(client, plants, from, to, excludedOrderIds),
+    select: (data) => data.taken,
   });
 };
 

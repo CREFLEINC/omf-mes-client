@@ -13,6 +13,8 @@ export interface PlanShift {
   startTime: string;
   endTime: string;
   crossesMidnight: boolean;
+  /** 휴식(점심 · 휴식 · 야식) — 교대 시작에 가까운 것부터(서버 #1215). */
+  breaks?: readonly { breakName: string; startTime: string; endTime: string }[];
 }
 
 const NO_SHIFTS: readonly PlanShift[] = [];
@@ -33,6 +35,7 @@ export const usePlanShifts = () => {
       startTime: shift.startTime,
       endTime: shift.endTime,
       crossesMidnight: shift.crossesMidnight,
+      breaks: shift.breaks ?? [],
     }));
   const shiftsOf = (plantId: number | null | undefined): readonly PlanShift[] | undefined =>
     !query.isSuccess || plantId == null
@@ -64,7 +67,16 @@ const seconds = (time: string): number => {
 };
 
 /** 교대 길이(초). 자정을 넘으면 다음 날 끝까지 센다. */
-export const shiftSeconds = (shift: PlanShift): number => {
+export const shiftSeconds = (
+  shift: Pick<PlanShift, 'startTime' | 'endTime' | 'crossesMidnight'>,
+): number => {
   const span = seconds(shift.endTime) - seconds(shift.startTime);
   return shift.crossesMidnight || span <= 0 ? span + 86_400 : span;
 };
+
+/** 휴식 합(초) — 자정을 넘는 휴식(23:30~00:30)은 다음 날 끝까지 센다. */
+export const breakSeconds = (shift: Pick<PlanShift, 'breaks'>): number =>
+  (shift.breaks ?? []).reduce((sum, item) => {
+    const span = seconds(item.endTime) - seconds(item.startTime);
+    return sum + (span <= 0 ? span + 86_400 : span);
+  }, 0);

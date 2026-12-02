@@ -407,6 +407,20 @@
   color: var(--on-surface-variant);
   white-space: nowrap;
 }
+/* 그 칸에서 뺀 생산 전환 — 앞 칸과 품목 · 금형이 달라 가동 시간이 줄었다. */
+.dist-cell-tag {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: var(--space-1);
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .dist-cell-bar {
   height: 6px;
   margin-top: var(--space-2);

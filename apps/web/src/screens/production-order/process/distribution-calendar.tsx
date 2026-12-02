@@ -206,6 +206,14 @@ export const DistributionCalendar = ({
                         <div className="dist-cell-bar" aria-hidden="true">
                           <span style={{ width: `${ratio}%` }} />
                         </div>
+                        {cell.changeover && (
+                          <span className="dist-cell-tag">
+                            {[
+                              ...(cell.changeover.moldChange ? ['금형 교체'] : []),
+                              ...(cell.changeover.purge ? ['퍼징'] : []),
+                            ].join(', ')}
+                          </span>
+                        )}
                         {entry?.ownerLabel && (
                           <span className="dist-cell-owner">{entry.ownerLabel}</span>
                         )}
