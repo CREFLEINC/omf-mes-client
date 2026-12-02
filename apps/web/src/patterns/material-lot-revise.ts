@@ -1,6 +1,7 @@
 import type {
   ApiClient,
   ApiError,
+  MaterialLotDivided,
   MaterialLotRevise,
   MaterialLotTabRow,
   MaterialPackage,
@@ -124,3 +125,72 @@ export const reviseRejectionOf = (error: ApiError): ReviseRejection => {
 
   return 'other';
 };
+
+/* ── 나누기(서버 #1205 · #1206, 사용자 2026-12-02) ── */
+
+/** 한 번에 만들 수 있는 조각 수 — 서버 `POST …:divide` 가 넘으면 400 RANGE. */
+export const MAX_DIVIDE_PIECES = 200;
+
+/** 나눈 뒤 모습 — `unit` 짜리 `full` 개와, 남는 양이 있으면 `rest` 짜리 하나. */
+export interface DividePlan {
+  unit: number;
+  full: number;
+  rest: number;
+  pieces: number;
+}
+
+/** 나누기 칸이 막히는 까닭 — 창이 자기 문구로 옮긴다. */
+export type DivideProblem = 'empty' | 'range' | 'decimals' | 'integer' | 'tooMany';
+
+export type DivideCheck = { ok: true; plan: DividePlan } | { ok: false; problem: DivideProblem };
+
+/** 서버는 소수 6자리까지 받는다 — 셈도 백만 배 정수로 해서 0.1 + 0.2 같은 어긋남을 피한다. */
+const SCALE = 1_000_000;
+
+/**
+ * 넣은 포장 단위(조각 하나의 수량)로 LOT 을 나눈 모습을 센다. 서버와 같은 규칙 — 0 보다 크고 LOT 수량보다 작고, 소수 6자리
+ * 까지, 조각은 200개까지. 정수 단위(EA 등)면 소수를 받지 않는다.
+ */
+export const planDivide = (lotQty: number, text: string, integerOnly: boolean): DivideCheck => {
+  const trimmed = text.trim();
+
+  if (trimmed === '') return { ok: false, problem: 'empty' };
+
+  const unit = Number(trimmed);
+
+  if (!Number.isFinite(unit) || unit <= 0 || unit >= lotQty) return { ok: false, problem: 'range' };
+  if ((trimmed.split('.')[1] ?? '').length > 6) return { ok: false, problem: 'decimals' };
+  if (integerOnly && !Number.isInteger(unit)) return { ok: false, problem: 'integer' };
+
+  const total = Math.round(lotQty * SCALE);
+  const each = Math.round(unit * SCALE);
+  const full = Math.floor(total / each);
+  const rest = (total - full * each) / SCALE;
+  const pieces = full + (rest > 0 ? 1 : 0);
+
+  if (pieces > MAX_DIVIDE_PIECES) return { ok: false, problem: 'tooMany' };
+
+  return { ok: true, plan: { unit, full, rest, pieces } };
+};
+
+/** `POST /logistics/material-lots/{lotId}:divide` — 나눈 조각 전부(원래 LOT 이 맨 앞). 헤더는 [수정]과 같다. */
+export const divideMaterialLot = async (
+  client: Client,
+  lotId: number,
+  lotQty: number,
+  headers: { idempotencyKey: string; workerNo?: string | null },
+): Promise<MaterialLotDivided> =>
+  runRequest(() =>
+    client.POST('/logistics/material-lots/{lotId}:divide', {
+      params: {
+        path: { lotId },
+        header: {
+          'Idempotency-Key': headers.idempotencyKey,
+          ...(headers.workerNo === undefined || headers.workerNo === null
+            ? {}
+            : { 'X-Worker-No': headers.workerNo }),
+        },
+      },
+      body: { lotQty },
+    }),
+  );

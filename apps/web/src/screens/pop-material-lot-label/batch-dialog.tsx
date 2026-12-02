@@ -6,6 +6,7 @@ import { useId, useState } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import {
   checkBatch,
+  editByPackageCount,
   isIntegerUom,
   prefillBatch,
   toBatchBody,
@@ -54,11 +55,15 @@ export interface BatchDialogProps {
  */
 type KeypadTarget = 'count' | 'per' | 'lotQty' | 'lotCount';
 
-/** 처음 키패드가 잡을 칸 — 비어 있는 첫 숫자 칸(포장이 꺼져 있으면 포장 칸은 건너뛴다). */
+/**
+ * 처음 키패드가 잡을 칸 — 비어 있는 첫 숫자 칸. 포장은 선택이라, 포장당 수가 채워진 품목(보관 단위 환산)만
+ * 포장 수부터 잡는다.
+ */
 const firstEmptyTarget = (draft: BatchDraft): KeypadTarget => {
-  if (draft.packageOn && draft.packageCount === '') return 'count';
-  if (draft.packageOn && draft.qtyPerPackage === '') return 'per';
-  if (!draft.packageOn && draft.lotQty === '') return 'lotQty';
+  if (draft.qtyPerPackage !== '' && draft.packageCount === '' && draft.lotQty === '')
+    return 'count';
+  if (draft.packageCount !== '' && draft.qtyPerPackage === '') return 'per';
+  if (draft.packageCount === '' && draft.lotQty === '') return 'lotQty';
   return 'lotCount';
 };
 
@@ -120,7 +125,7 @@ const BatchForm = ({
   const { client } = useApiClient();
   const idBase = useId();
   const fieldId = (name: string): string => `${idBase}-${name}`;
-  const [draft, setDraft] = useState<BatchDraft>(prefill.draft);
+  const [draft, setDraft] = useState<BatchDraft>(() => editByPackageCount(prefill.draft, {}));
   /* 창 하나에 키 하나 — 통신이 끊긴 뒤 다시 눌러도 묶음이 둘 생기지 않는다. */
   const [idempotencyKey] = useState(createIdempotencyKey);
   const [isSaving, setSaving] = useState(false);
@@ -138,8 +143,9 @@ const BatchForm = ({
       : draft.lotQty;
   const packageUom = uoms.find((row) => row.uomId === draft.packageUomId);
   const packageUomCode = packageUom?.uomCode ?? '';
+  /* 포장 켜고 끄기 단추는 없다 — 포장 수를 넣었는가로 정한다(사용자 2026-12-01, `editByPackageCount`). */
   const update = (patch: Partial<BatchDraft>): void => {
-    setDraft((previous) => ({ ...previous, ...patch }));
+    setDraft((previous) => editByPackageCount(previous, patch));
     setError(null);
   };
 
@@ -150,8 +156,7 @@ const BatchForm = ({
   const [target, setTarget] = useState<KeypadTarget>(() => firstEmptyTarget(prefill.draft));
   /* 공급사 LOT 번호 칸을 누르면 숫자 키패드 자리에 글자판을 세운다(사용자 지시 2026-11-19). */
   const [textTarget, setTextTarget] = useState(false);
-  const activeTarget: KeypadTarget =
-    !draft.packageOn && (target === 'count' || target === 'per') ? 'lotQty' : target;
+  const activeTarget: KeypadTarget = target;
   const targetValue: Record<KeypadTarget, string> = {
     count: draft.packageCount,
     per: draft.qtyPerPackage,
@@ -212,13 +217,15 @@ const BatchForm = ({
           : t.errors.lotQtyAmount
       : null;
   const packageError = draft.packageOn
-    ? draft.packageCount !== '' && errors.packageCount !== undefined
+    ? errors.packageCount !== undefined
       ? t.errors.packageCount
       : draft.qtyPerPackage !== '' && errors.qtyPerPackage !== undefined
         ? isCountUom
           ? t.errors.qtyPerPackage
           : t.errors.qtyPerPackageAmount
-        : null
+        : errors.packageUom !== undefined
+          ? t.errors.packageUom
+          : null
     : null;
   const pkgText =
     check.package === null
@@ -315,92 +322,67 @@ const BatchForm = ({
             {t.source[prefill.source]}
           </span>
 
+          {/* 포장은 선택 — [포장 넣기 | 포장 없음] 단추 없이 칸을 늘 보인다. 포장 수를 비우면 포장 없이 만든다(사용자 2026-12-01). */}
           <section className="mll-batch-package" aria-label={t.package}>
-            <div className="mll-batch-package-top">
-              <span className="pu-label">
-                {t.package} <span className="opt">{t.optional}</span>
-              </span>
-              <div className="mll-switch" role="group" aria-label={t.package}>
-                <button
-                  type="button"
-                  aria-pressed={draft.packageOn}
-                  onClick={() => {
-                    update({ packageOn: true, lotQtyEdited: false });
+            <span className="pu-label">
+              {t.package} <span className="opt">{t.optional}</span>
+            </span>
+            <div className="mll-batch-grid">
+              <PuField label={t.packageUom}>
+                {/* 단위 목록이 길어 공통 고르기 창으로 연다 — 펼침 목록은 창 뒤로 깔려 잘렸다(사용자 지적 2026-11-19). */}
+                <PopSelect
+                  aria-label={t.packageUom}
+                  placeholder={t.packageUomPlaceholder}
+                  value={draft.packageUomId === null ? null : String(draft.packageUomId)}
+                  options={uoms
+                    .filter((row) => row.uomCode !== uomCode)
+                    /* 패키징 단위는 이름(「봉지」)으로 — 이름이 비면 코드(G2 L17). */
+                    .map((row) => ({
+                      value: String(row.uomId),
+                      label: row.uomName.trim() === '' ? row.uomCode : row.uomName,
+                    }))}
+                  onChange={(value) => {
+                    update({ packageUomId: Number(value) });
                   }}
-                >
-                  {t.packageOn}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={!draft.packageOn}
-                  onClick={() => {
-                    update({ packageOn: false, lotQtyEdited: true, lotQty: shownLotQty });
+                />
+              </PuField>
+              <PuField label={t.packageCount} htmlFor={fieldId('count')}>
+                <PuInput
+                  id={fieldId('count')}
+                  target={activeTarget === 'count'}
+                  onFocus={() => {
+                    setTarget('count');
+                    setTextTarget(false);
                   }}
-                >
-                  {t.packageOff}
-                </button>
-              </div>
-            </div>
-            {/* 「포장 없음」이면 포장 칸을 보이지 않는다(사용자 지시 2026-11-19). */}
-            {draft.packageOn ? (
-              <div className="mll-batch-grid">
-                <PuField label={t.packageUom} required>
-                  {/* 단위 목록이 길어 공통 고르기 창으로 연다 — 펼침 목록은 창 뒤로 깔려 잘렸다(사용자 지적 2026-11-19). */}
-                  <PopSelect
-                    aria-label={t.packageUom}
-                    placeholder={t.packageUomPlaceholder}
-                    value={draft.packageUomId === null ? null : String(draft.packageUomId)}
-                    options={uoms
-                      .filter((row) => row.uomCode !== uomCode)
-                      /* 패키징 단위는 이름(「봉지」)으로 — 이름이 비면 코드(G2 L17). */
-                      .map((row) => ({
-                        value: String(row.uomId),
-                        label: row.uomName.trim() === '' ? row.uomCode : row.uomName,
-                      }))}
-                    onChange={(value) => {
-                      update({ packageUomId: Number(value) });
-                    }}
-                  />
-                </PuField>
-                <PuField label={t.packageCount} required htmlFor={fieldId('count')}>
+                  inputMode="numeric"
+                  numeric
+                  value={draft.packageCount}
+                  onChange={(event) => {
+                    update({ packageCount: event.target.value, lotQtyEdited: false });
+                  }}
+                />
+              </PuField>
+              <PuField label={perLabel} htmlFor={fieldId('per')}>
+                <div className="pu-row">
                   <PuInput
-                    id={fieldId('count')}
-                    target={activeTarget === 'count'}
+                    id={fieldId('per')}
+                    target={activeTarget === 'per'}
                     onFocus={() => {
-                      setTarget('count');
+                      setTarget('per');
                       setTextTarget(false);
                     }}
-                    inputMode="numeric"
+                    inputMode="decimal"
                     numeric
-                    need={draft.packageCount === ''}
-                    value={draft.packageCount}
+                    need={draft.packageOn && draft.qtyPerPackage === ''}
+                    value={draft.qtyPerPackage}
                     onChange={(event) => {
-                      update({ packageCount: event.target.value, lotQtyEdited: false });
+                      update({ qtyPerPackage: event.target.value, lotQtyEdited: false });
                     }}
                   />
-                </PuField>
-                <PuField label={perLabel} required htmlFor={fieldId('per')}>
-                  <div className="pu-row">
-                    <PuInput
-                      id={fieldId('per')}
-                      target={activeTarget === 'per'}
-                      onFocus={() => {
-                        setTarget('per');
-                        setTextTarget(false);
-                      }}
-                      inputMode="decimal"
-                      numeric
-                      need={draft.qtyPerPackage === ''}
-                      value={draft.qtyPerPackage}
-                      onChange={(event) => {
-                        update({ qtyPerPackage: event.target.value, lotQtyEdited: false });
-                      }}
-                    />
-                    <PuUnit>{uomCode}</PuUnit>
-                  </div>
-                </PuField>
-              </div>
-            ) : null}
+                  <PuUnit>{uomCode}</PuUnit>
+                </div>
+              </PuField>
+            </div>
             {packageError === null ? null : (
               <p className="mll-batch-calc" data-ok="false" role="alert">
                 {packageError}

@@ -1,4 +1,5 @@
 import { messages } from '@omf-mes/i18n';
+import type { ReactNode } from 'react';
 
 import { PuActionBar, PuButton, PuNote } from '../../patterns/pop-uniform';
 import type { IssueFailure } from './failure';
@@ -17,6 +18,8 @@ export type BarState =
       unprinted: number;
       /** N장마다 멈추고 이어서(`issue-unit`). `null` 은 전체. */
       unit: IssueUnit;
+      /** 발주 품목을 체크해 찍는다 — 체크한 품목 수. 없으면 LOT 을 체크해 찍는다. */
+      lines?: number;
       /** 사번이 없거나 공장을 모르면 막는다 — 까닭은 맨 위 띠와 머리줄이 말한다. */
       isBlocked: boolean;
     }
@@ -62,6 +65,8 @@ export type BarState =
 
 export interface IssueBarProps {
   state: BarState;
+  /** 발행 단위 고르기 — 발행 대기일 때만 [폐기] 왼쪽에 둔다(안 B, 사용자 2026-12-01). */
+  unitPicker?: ReactNode;
   onIssue: () => void;
   /** 고른 입하 대기 LOT 폐기 확인 창을 연다. */
   onVoid: () => void;
@@ -78,6 +83,7 @@ export interface IssueBarProps {
  */
 export const IssueBar = ({
   state,
+  unitPicker,
   onIssue,
   onVoid,
   onStop,
@@ -146,9 +152,22 @@ export const IssueBar = ({
   }
 
   const hasSelection = state.count > 0;
+  /** 발행 단위보다 많이 골랐으면 N장마다 멈춘다 — 단추가 함께 말한다. */
+  const each = state.unit !== null && state.unprinted > state.unit ? state.unit : null;
+  const issueLabel =
+    state.unprinted === 0
+      ? t.issueIdle
+      : state.lines === undefined
+        ? each === null
+          ? t.issue(state.unprinted)
+          : t.issueEach(state.unprinted, each)
+        : each === null
+          ? t.issueLines(state.lines, state.unprinted)
+          : t.issueLinesEach(state.lines, state.unprinted, each);
 
   return (
     <PuActionBar label={t.label}>
+      {unitPicker === undefined ? null : <div className="mll-bar-unit">{unitPicker}</div>}
       <PuButton
         variant="danger"
         icon="trash"
@@ -163,11 +182,7 @@ export const IssueBar = ({
         disabled={state.unprinted === 0 || state.isBlocked}
         onClick={onIssue}
       >
-        {state.unprinted === 0
-          ? t.issueIdle
-          : state.unit !== null && state.unprinted > state.unit
-            ? t.issueEach(state.unprinted, state.unit)
-            : t.issue(state.unprinted)}
+        {issueLabel}
       </PuButton>
     </PuActionBar>
   );
