@@ -655,7 +655,7 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
       ['2026-12-03', '37', 1740, undefined],
     ]);
   });
-  it('라인에 앞 계획이 없으면 첫 칸에서 금형 교체와 퍼징을 빼고, 이어 채운 칸은 빼지 않는다', () => {
+  it('라인에 앞 계획이 없으면 첫 칸도 금형 교체와 퍼징을 빼지 않는다(사용자 2026-12-02)', () => {
     const result = previewSegments(
       [plant],
       [{ ...row, quantity: '3000' }],
@@ -664,6 +664,28 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
       undefined,
       undefined,
       context(),
+    );
+    /* 전환 없음 — 42,000초 ÷ 60 × 3 = 2,100, 남은 900 은 야간. */
+    expect(
+      result.drafts.map((draft) => [draft.planDate, draft.plannedShiftId, draft.plannedQty]),
+    ).toEqual([
+      ['2026-12-02', '36', '2100'],
+      ['2026-12-02', '37', '900'],
+    ]);
+    expect(result.cells.slice(0, 2).map((cell) => [cell.capacity, cell.changeover])).toEqual([
+      [2100, undefined],
+      [1740, undefined],
+    ]);
+  });
+  it('기간 직전 계획이 다른 품목이면 첫 칸에서 금형 교체와 퍼징을 빼고, 이어 채운 칸은 빼지 않는다', () => {
+    const result = previewSegments(
+      [plant],
+      [{ ...row, quantity: '3000' }],
+      [],
+      calendar(['2026-12-02', '2026-12-03']),
+      undefined,
+      undefined,
+      context({ planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 }),
     );
     /* (42,000 − 1,800 − 900)초 ÷ 60 × 3 = 1,965. 다음 칸은 같은 품목이 이어진다. */
     expect(
@@ -712,7 +734,7 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
         [],
         calendar(['2026-12-02']),
         undefined,
-        context(),
+        context({ planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 }),
       )[0];
     /* 기본 금형 교체 30분 · 퍼징 15분 → 금형 교체만 40분으로: (42,000 − 2,400 − 900) ÷ 60 × 3 = 1,935. */
     expect(cellOf({ moldChangeMinutes: '40' })).toMatchObject({
@@ -732,12 +754,15 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
         calendar(['2026-12-02']),
         undefined,
         undefined,
-        context(),
+        context({ planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 }),
       ),
     ).toThrow('금형 교체와 퍼징 시간은 0~1440 사이의 정수(분)로 입력해 주세요.');
   });
   it('설비 · 금형 연결이 없는 품목도 조건 줄에 적은 퍼징 시간을 뺀다', () => {
-    const empty = { changeovers: new Map(), lastPlanBefore: null };
+    const empty = {
+      changeovers: new Map(),
+      lastPlanBefore: { planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 },
+    };
     const cells = distributionCells(
       [plant],
       [{ ...row, purgeMinutes: '20' }],

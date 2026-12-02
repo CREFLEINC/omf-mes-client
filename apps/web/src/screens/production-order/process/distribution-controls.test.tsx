@@ -377,7 +377,7 @@ describe('자동 분배 — 교대 달력(C안)', () => {
   });
 
   it('금형 교체 · 퍼징 시간을 조건 줄에 보이고 이번 분배에서만 고친다(사용자 2026-12-02)', async () => {
-    /* 그 라인에서 품목 7 의 전환 시간 — 금형 교체 30분 · 퍼징 15분, 앞 계획 없음. */
+    /* 그 라인에서 품목 7 의 전환 시간 — 금형 교체 30분 · 퍼징 15분, 기간 직전 계획은 다른 품목 · 다른 금형. */
     const withChangeover = async (request: Request) => {
       const data = (await (await calendar()(request)).json()) as { items: object[] };
       return jsonResponse({
@@ -393,7 +393,12 @@ describe('자동 분배 — 교대 달력(C안)', () => {
               purgeSeconds: 900,
             },
           ],
-          lastPlanBefore: null,
+          lastPlanBefore: {
+            planDate: shiftPlanDate(today, -1),
+            shiftId: 42,
+            itemId: 8,
+            moldId: 5,
+          },
         })),
       });
     };

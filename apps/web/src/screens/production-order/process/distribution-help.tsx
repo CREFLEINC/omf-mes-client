@@ -58,7 +58,8 @@ export const DistributionHelp = ({ onClose }: { onClose: () => void }) => (
           같은 라인의 앞 칸과 품목이 다르면 퍼징 시간을, 금형이 다르면 금형 교체 시간을 그 칸에서
           빼고 칸에 뺀 시간을 표시합니다. 두 시간의 기본값은{' '}
           {'품목·BOM 정보의 설비·금형 탭' /* ui-check-ignore: C-13 메뉴와 탭 이름 그대로 */}에서
-          정하고, 분배 조건에서 이번 분배만 고칠 수 있습니다. 0으로 두면 빼지 않습니다.
+          정하고, 분배 조건에서 이번 분배만 고칠 수 있습니다. 0으로 두면 빼지 않습니다. 라인에 앞
+          계획이 없으면 빼지 않습니다.
         </p>
       </section>
       <section aria-labelledby="distribution-help-rules">

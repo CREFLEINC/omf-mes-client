@@ -109,7 +109,7 @@ export interface CapacityShortage {
   /** 그 조건이 쓸 수 있던 최대 수량 합. */
   capacity: number;
 }
-/** 칸에서 뺀 생산 전환 — 앞 칸과 품목이 다르면 퍼징, 기본 금형이 다르면 금형 교체(앞 칸이 없으면 둘 다). */
+/** 칸에서 뺀 생산 전환 — 앞 칸과 품목이 다르면 퍼징, 기본 금형이 다르면 금형 교체(앞 계획이 없으면 빼지 않는다). */
 export interface CellChangeover {
   purge: boolean;
   moldChange: boolean;
@@ -479,9 +479,9 @@ class LineTimeline {
 }
 
 /**
- * 칸의 생산 전환 — 앞 점유(없으면 기간 직전 계획)와 품목이 다르면 퍼징, 기본 금형이 다르면 금형 교체. 앞 계획이 아예 없으면
- * 금형을 새로 거는 것으로 보고 둘 다 뺀다(사용자 2026-12-02 「서버 머지 되어서 새로 실행했어」로 진행 — 제안한 기본안).
- * 품목을 모르면(품목 번호 없음 · 전환 정보 없음) 빼지 않는다.
+ * 칸의 생산 전환 — 앞 점유(없으면 기간 직전 계획)와 품목이 다르면 퍼징, 기본 금형이 다르면 금형 교체. 라인에 앞 계획이
+ * 아예 없으면 전환을 알 수 없으니 빼지 않는다(사용자 2026-12-02 「라인의 첫 계획도 금형 교체와 퍼징을 둘 다 빼는 거 기본 동작을
+ * 바꿔」 — 전에는 둘 다 뺐다). 품목을 모르면(품목 번호 없음 · 전환 정보 없음) 빼지 않는다.
  */
 const changeoverAt = (
   itemId: number | undefined,
@@ -503,13 +503,14 @@ const changeoverAt = (
       : occupant.itemId === undefined
         ? undefined
         : context.changeovers.get(occupant.itemId)?.moldId;
-  const prevMold = prev === undefined ? undefined : moldOf(prev);
+  if (prev === undefined) return undefined;
+  const prevMold = moldOf(prev);
   /* 등록된 시간이 없으면(0 · 미등록) 뺄 것도 표시할 것도 없다. */
-  const purge = (own.purgeSeconds ?? 0) > 0 && (prev === undefined || prev.itemId !== itemId);
+  const purge = (own.purgeSeconds ?? 0) > 0 && prev.itemId !== itemId;
   const moldChange =
     (own.moldChangeSeconds ?? 0) > 0 &&
-    (prev === undefined ||
-      (prev.itemId !== itemId && (prevMold === undefined || prevMold !== own.moldId)));
+    prev.itemId !== itemId &&
+    (prevMold === undefined || prevMold !== own.moldId);
   if (!purge && !moldChange) return undefined;
   const seconds =
     (purge ? (own.purgeSeconds ?? 0) : 0) + (moldChange ? (own.moldChangeSeconds ?? 0) : 0);
