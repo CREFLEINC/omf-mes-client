@@ -48,6 +48,7 @@ export interface NewProductionPlanDefaults {
   bomId: string;
   routingId: string;
   plannedLineId?: string;
+  plannedShiftId?: string;
 }
 
 export type ProductionPlanRowCommand =
@@ -66,6 +67,7 @@ export const draftFromProductionPlan = (plan: ProductionPlanFact): ProductionPla
   bomId: String(plan.bomId),
   routingId: String(plan.routingId),
   plannedLineId: plan.plannedLineId === null ? '' : String(plan.plannedLineId),
+  plannedShiftId: plan.plannedShiftId === null ? '' : String(plan.plannedShiftId),
   remarks: plan.remarks ?? '',
 });
 
@@ -75,6 +77,7 @@ const baselineFromProductionPlan = (plan: ProductionPlanFact): ProductionPlanUpd
   bomId: plan.bomId,
   routingId: plan.routingId,
   plannedLineId: plan.plannedLineId,
+  plannedShiftId: plan.plannedShiftId,
   remarks: plan.remarks,
 });
 
@@ -149,6 +152,7 @@ export const appendProductionPlanRow = (
       bomId: defaults.bomId,
       routingId: defaults.routingId,
       plannedLineId: defaults.plannedLineId ?? '',
+      plannedShiftId: defaults.plannedShiftId ?? '',
       remarks: '',
     },
     baseline: null,

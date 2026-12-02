@@ -26,6 +26,7 @@ const DRAFT_FIELDS: readonly ProductionPlanDraftField[] = [
   'bomId',
   'routingId',
   'plannedLineId',
+  'plannedShiftId',
   'remarks',
 ];
 

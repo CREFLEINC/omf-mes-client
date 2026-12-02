@@ -42,6 +42,7 @@ export const toProductionPlanFact = (plan: ProductionPlan): ProductionPlanFact =
   bomId: plan.bomId,
   routingId: plan.routingId,
   plannedLineId: plan.plannedLineId ?? null,
+  plannedShiftId: plan.plannedShiftId ?? null,
   statusCode: plan.statusCode,
   confirmedAt: plan.confirmedAt ?? null,
   remarks: plan.remarks ?? null,

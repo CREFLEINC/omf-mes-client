@@ -57,6 +57,7 @@ describe('생산계획 날짜 제한', () => {
         bomId: '1',
         routingId: '1',
         plannedLineId: '1',
+        plannedShiftId: '41',
         remarks: '',
       }).planDate,
     ).toEqual(expect.objectContaining({ message: expect.stringContaining('계획일이 지났습니다') }));

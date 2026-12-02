@@ -77,6 +77,7 @@ describe('toProductionPlanFact', () => {
       toProductionPlanFact({
         ...productionPlan(202),
         plannedLineId: 7001,
+        plannedShiftId: 41,
         confirmedAt: '2026-08-22T09:15:00+09:00',
         confirmedBy: 8101,
         remarks: 'Synthetic plan remark',
@@ -92,6 +93,7 @@ describe('toProductionPlanFact', () => {
       bomId: 9001,
       routingId: 9101,
       plannedLineId: 7001,
+      plannedShiftId: 41,
       statusCode: 'DRAFT',
       planDateSourceCode: 'SYSTEM',
       planDateCalendar: productionPlan(202).planDateCalendar,

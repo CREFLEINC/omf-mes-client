@@ -55,6 +55,7 @@ it('균등 분배는 휴일만 제외하고 수량을 보존하며 직접 일일
     start: '2026-11-09',
     end: '2026-11-11',
     lineId: '1',
+    shiftId: '',
     mode: 'equal' as const,
     quantity: '10',
     daily: { '2026-11-10': '4' },

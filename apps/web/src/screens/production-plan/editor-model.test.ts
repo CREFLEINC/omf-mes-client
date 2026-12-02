@@ -15,6 +15,7 @@ const validDraft = (overrides: Partial<ProductionPlanDraft> = {}): ProductionPla
   bomId: '9001',
   routingId: '9101',
   plannedLineId: '',
+  plannedShiftId: '',
   remarks: '',
   ...overrides,
 });
@@ -25,6 +26,7 @@ const baseline = {
   bomId: 9001,
   routingId: 9101,
   plannedLineId: 9201,
+  plannedShiftId: 9401,
   remarks: '기존 비고',
 };
 
@@ -37,6 +39,7 @@ describe('production-plan editor model', () => {
         bomId: '\t',
         routingId: '',
         plannedLineId: '',
+        plannedShiftId: '',
         remarks: ' ',
       }),
     ).toEqual({
@@ -53,7 +56,12 @@ describe('production-plan editor model', () => {
     ['non-positive quantity', { plannedQty: '0' }, { plannedQty: 'INVALID_QUANTITY' }],
     ['invalid BOM ID', { bomId: '0' }, { bomId: 'INVALID_SELECTION' }],
     ['invalid routing ID', { routingId: '9007199254740992' }, { routingId: 'INVALID_SELECTION' }],
-    ['invalid optional line ID', { plannedLineId: '-1' }, { plannedLineId: 'INVALID_SELECTION' }],
+    [
+      'invalid optional line ID',
+      { plannedLineId: '-1', plannedShiftId: '9401' },
+      { plannedLineId: 'INVALID_SELECTION' },
+    ],
+    ['invalid shift ID', { plannedShiftId: '0' }, { plannedShiftId: 'INVALID_SELECTION' }],
   ])('rejects %s', (_name, draft, errors) => {
     expect(validateProductionPlanDraft(validDraft(draft))).toEqual(errors);
   });
@@ -67,6 +75,7 @@ describe('production-plan editor model', () => {
           bomId: '9001',
           routingId: '9101',
           plannedLineId: '9201',
+          plannedShiftId: '9401',
           remarks: ' Preserve this text ',
         }),
         { productionOrderId: 8001, uomId: 8002 },
@@ -81,6 +90,7 @@ describe('production-plan editor model', () => {
         bomId: 9001,
         routingId: 9101,
         plannedLineId: 9201,
+        plannedShiftId: 9401,
         remarks: ' Preserve this text ',
       },
     });
@@ -120,26 +130,59 @@ describe('production-plan editor model', () => {
       ),
     ).toEqual({
       ok: true,
-      body: { planDate: '2026-08-23', plannedLineId: null, remarks: null },
+      body: { planDate: '2026-08-23', plannedLineId: null, plannedShiftId: null, remarks: null },
     });
   });
 
   it('distinguishes unchanged optional values from new values in a partial update', () => {
     expect(
       buildProductionPlanUpdate(
-        validDraft({ plannedLineId: '9201', remarks: '기존 비고' }),
+        validDraft({ plannedLineId: '9201', plannedShiftId: '9401', remarks: '기존 비고' }),
         baseline,
       ),
     ).toEqual({ ok: true, body: {} });
     expect(
       buildProductionPlanUpdate(
-        validDraft({ plannedLineId: '9301', remarks: '새 비고' }),
+        validDraft({ plannedLineId: '9301', plannedShiftId: '9401', remarks: '새 비고' }),
         baseline,
       ),
     ).toEqual({
       ok: true,
       body: { plannedLineId: 9301, remarks: '새 비고' },
     });
+  });
+
+  it('생산 라인을 고르면 교대가 필수이고, 교대는 등록 · 수정 본문에 실린다(사용자 결정 2026-12-02)', () => {
+    expect(validateProductionPlanDraft(validDraft({ plannedLineId: '9201' }))).toEqual({
+      plannedShiftId: 'REQUIRED',
+    });
+    expect(validateProductionPlanDraft(validDraft())).toEqual({});
+    expect(
+      buildProductionPlanCreate(validDraft({ plannedLineId: '9201', plannedShiftId: '9401' }), {
+        productionOrderId: 1,
+        uomId: 2,
+      }),
+    ).toMatchObject({ ok: true, body: { plannedLineId: 9201, plannedShiftId: 9401 } });
+    expect(
+      buildProductionPlanUpdate(
+        validDraft({ plannedLineId: '9201', plannedShiftId: '9402', remarks: '기존 비고' }),
+        baseline,
+      ),
+    ).toEqual({ ok: true, body: { plannedShiftId: 9402 } });
+  });
+
+  it('교대는 라인과 함께만 보낸다 — 라인을 비우면 교대도 비운다(서버 #1207)', () => {
+    const created = buildProductionPlanCreate(validDraft({ plannedShiftId: '9401' }), {
+      productionOrderId: 1,
+      uomId: 2,
+    });
+    expect(created.ok && 'plannedShiftId' in created.body).toBe(false);
+    expect(
+      buildProductionPlanUpdate(
+        validDraft({ plannedLineId: '', plannedShiftId: '9401', remarks: '기존 비고' }),
+        baseline,
+      ),
+    ).toEqual({ ok: true, body: { plannedLineId: null, plannedShiftId: null } });
   });
 
   it('does not build a partial update when the full editable draft is invalid', () => {
@@ -216,6 +259,7 @@ it('자동 날짜 출처를 생성·날짜 수정 본문에 싣고 날짜 외 �
       planDate: '2026-08-23',
       planDateSourceCode: 'USER',
       plannedLineId: '9201',
+      plannedShiftId: '9401',
       remarks: '기존 비고',
     }),
     baseline,
@@ -229,6 +273,7 @@ it('자동 날짜 출처를 생성·날짜 수정 본문에 싣고 날짜 외 �
       plannedQty: '13',
       planDateSourceCode: 'SYSTEM',
       plannedLineId: '9201',
+      plannedShiftId: '9401',
       remarks: '기존 비고',
     }),
     baseline,

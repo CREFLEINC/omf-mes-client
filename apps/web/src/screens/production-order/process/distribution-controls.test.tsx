@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithProviders } from '../../../test/api-harness';
+import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
 import { plantToday } from '../../../patterns/plant-time';
 import { DistributionControls } from './distribution-controls';
 import type { DistributionTarget } from './segmented-distribution-model';
@@ -16,6 +16,72 @@ const orders: DistributionTarget[] = [
     lines: [{ id: 31, name: '라인 1', code: 'L1' }],
   },
 ];
+/**
+ * 공장 1 의 교대(주간 41 · 야간 42)와 다른 ERP W/O 계획(라인 · 날 · 교대 겹침 검사)을 답하고, 나머지(근무일)는 `fallback` 에
+ * 넘긴다. `plans` 는 ERP W/O 900 의 계획이다 — 번호는 「PD-900」으로 보인다.
+ */
+const SHIFTS = [
+  {
+    shiftId: 41,
+    plantId: 1,
+    shiftCode: 'D',
+    shiftName: '주간',
+    startTime: '08:00:00',
+    endTime: '20:00:00',
+    crossesMidnight: false,
+    isActive: true,
+  },
+  {
+    shiftId: 42,
+    plantId: 1,
+    shiftCode: 'N',
+    shiftName: '야간',
+    startTime: '20:00:00',
+    endTime: '08:00:00',
+    crossesMidnight: true,
+    isActive: true,
+  },
+];
+const withOtherPlans =
+  (
+    fallback: (request: Request) => Promise<Response>,
+    plans: { planDate: string; plannedLineId: number; plannedShiftId: number | null }[] = [],
+  ) =>
+  async (request: Request) => {
+    const url = new URL(request.url);
+    const page = (items: unknown[]) =>
+      jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+    if (request.method !== 'GET') return fallback(request);
+    if (url.pathname === '/mdm/shifts') return page(SHIFTS);
+    if (url.pathname === '/planning/production-plans')
+      return page(
+        plans.map((plan, index) => ({
+          ...plan,
+          productionPlanId: 9000 + index,
+          productionOrderId: 900,
+          planNo: `PP-${9000 + index}`,
+          plannedQty: 10,
+          uomId: 1,
+          bomId: 1,
+          routingId: 1,
+          statusCode: 'DRAFT',
+          confirmedAt: null,
+          remarks: null,
+        })),
+      );
+    if (url.pathname === '/planning/production-orders/900')
+      return jsonResponse({
+        productionOrderId: 900,
+        productionOrderNo: 'PD-900',
+        plantId: 1,
+        itemId: 1,
+        statusCode: 'RECEIVED',
+      });
+    if (url.pathname === '/mdm/items/1')
+      return jsonResponse({ item: { itemCode: 'ITEM-1', itemName: '다른 품목' } });
+    if (url.pathname === '/production/work-orders') return page([]);
+    throw new Error(url.pathname);
+  };
 const configure = async () => {
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: '자동 분배' }));
@@ -135,10 +201,12 @@ describe('분배 조건과 미리보기 적용', () => {
   });
   it('조건과 결과 목록은 페이지로 나누되 적용 수량은 모든 페이지를 포함한다', async () => {
     const apply = vi.fn();
+    /* 한 라인의 하루에는 계획 하나 — 대상마다 라인을 달리 둔다. */
     const targets = Array.from({ length: 6 }, (_, i) => ({
       ...orders[0]!,
       id: `P${i}`,
       label: `ERP W/O ${i + 1}`,
+      lines: [{ id: 40 + i, name: `라인 ${i + 1}`, code: `L${i + 1}` }],
     }));
     renderWithProviders(
       <DistributionControls orders={targets} existing={[]} disabled={false} onApply={apply} />,
@@ -206,23 +274,32 @@ describe('분배 조건과 미리보기 적용', () => {
     await user.click(screen.getByRole('button', { name: '자동 분배' }));
     expect(screen.getByRole('button', { name: '분배 미리보기' })).toBeDisabled();
   });
-  it('기존 계획과 겹치면 확인하기 전 적용하지 않는다', async () => {
+  it('이 화면의 계획이 있는 날은 건너뛰고 건너뛴 날을 결과에 알린다(사용자 지시 2026-12-02)', async () => {
     const apply = vi.fn();
     renderWithProviders(
       <DistributionControls
         orders={orders}
-        existing={[{ owner: 'A', planDate: plantToday(), plannedLineId: '31', plannedQty: '1' }]}
+        existing={[
+          {
+            owner: 'A',
+            planDate: plantToday(),
+            plannedLineId: '31',
+            plannedShiftId: '',
+            plannedQty: '1',
+          },
+        ]}
         disabled={false}
         onApply={apply}
       />,
     );
     const user = await configure();
-    expect(screen.getByRole('button', { name: '분배안 적용' })).toBeDisabled();
-    await user.click(
-      screen.getByRole('checkbox', { name: '중복 분배 조건과 기존 편성 내용을 확인했습니다.' }),
-    );
+    const result = screen.getByRole('region', { name: '분배 미리보기 결과' });
+    expect(within(result).getByText('계획 있는 날 제외 1일')).toBeVisible();
+    expect(within(result).getByText(`${plantToday()} ERP W/O A / 품목 A`)).toBeVisible();
     await user.click(screen.getByRole('button', { name: '분배안 적용' }));
     expect(apply).toHaveBeenCalledTimes(1);
+    const drafts = apply.mock.calls[0]![0] as { planDate: string }[];
+    expect(drafts.map((row) => row.planDate)).not.toContain(plantToday());
   });
   it('미리보기 뒤 대상 수량이 바뀌면 기존 결과를 적용하지 않는다', async () => {
     const apply = vi.fn();
@@ -357,10 +434,11 @@ it('분배 수량이 0인 휴일 행은 숨기고 제외 안내와 합계를 보
       onApply={onApply}
     />,
     {
-      fetch: (request) =>
+      fetch: withOtherPlans((request) =>
         planningDaysResponse(request, (date) =>
           [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay()) ? 'HOLIDAY' : 'WORKING',
         ),
+      ),
     },
   );
   const user = await configure();
@@ -437,4 +515,34 @@ it('ERP W/O의 여러 조건을 같은 화면에서 편집하고 분배 수량�
   await user.click(screen.getByRole('row', { name: 'ERP W/O B 분배 조건' }));
   expect(screen.getByText('이 ERP W/O에 분배 조건이 없습니다.')).toBeVisible();
   expect(screen.getByRole('button', { name: '분배 조건 추가' })).toBeDisabled();
+});
+
+it('다른 ERP W/O 계획이 있는 라인의 하루는 건너뛰고 그 번호를 알린다(사용자 지시 2026-12-02)', async () => {
+  const { planningDaysResponse } = await import('../../../test/planning-day-fixture');
+  const onApply = vi.fn();
+  renderWithProviders(
+    <DistributionControls
+      orders={[{ ...orders[0]!, plantId: 1 }]}
+      orderIds={[101]}
+      existing={[]}
+      disabled={false}
+      onApply={onApply}
+    />,
+    {
+      fetch: withOtherPlans(
+        (request) => planningDaysResponse(request, () => 'WORKING'),
+        [
+          { planDate: plantToday(), plannedLineId: 31, plannedShiftId: 41 },
+          { planDate: plantToday(), plannedLineId: 31, plannedShiftId: 42 },
+        ],
+      ),
+    },
+  );
+  const user = await configure();
+  const result = await screen.findByRole('region', { name: '분배 미리보기 결과' });
+  /* 주간(첫 교대)으로 분배한다 — 그날 주간이 찬 것만 건너뛴다. */
+  expect(within(result).getByText(`${plantToday()} 주간 PD-900`)).toBeVisible();
+  await user.click(screen.getByRole('button', { name: '분배안 적용' }));
+  const drafts = onApply.mock.calls[0]![0] as { planDate: string }[];
+  expect(drafts.map((row) => row.planDate)).not.toContain(plantToday());
 });
