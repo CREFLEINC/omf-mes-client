@@ -194,16 +194,13 @@ describe('StockDirectRegistrationScreen', () => {
     ).toEqual(expect.arrayContaining([expect.stringContaining('FINISHED')]));
   });
 
-  it('필수 칸을 비우고 누르면 칸마다 알리고 요청을 보내지 않는다', async () => {
+  it('필수 칸이 비어 있으면 [등록 · 결재 상신]이 꺼져 있고 요청을 보내지 않는다', async () => {
     const user = renderScreen();
     const dialog = await openCreate(user);
 
-    await user.click(within(dialog).getByRole('button', { name: t.actions.submit }));
-
-    expect(within(dialog).getByText(t.errors.lotType)).toBeInTheDocument();
-    expect(within(dialog).getByText(t.errors.item)).toBeInTheDocument();
-    expect(within(dialog).getByText(t.errors.quantity)).toBeInTheDocument();
-    expect(within(dialog).getByText(t.errors.reason)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: t.actions.submit })).toBeDisabled();
+    await pick(user, t.fields.lotType, t.lotTypes.MATERIAL);
+    expect(within(dialog).getByRole('button', { name: t.actions.submit })).toBeDisabled();
     expect(requestsSent().some((request) => request.method === 'POST')).toBe(false);
   });
 

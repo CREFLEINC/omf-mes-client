@@ -43,7 +43,6 @@ export type DraftField =
   | 'quantity'
   | 'packageUomId'
   | 'packageCount'
-  | 'manufacturedOn'
   | 'reasonCode'
   | 'remarks';
 
@@ -59,7 +58,6 @@ export interface ErrorText {
   quantity: string;
   packageUom: string;
   packageCount: string;
-  manufacturedOn: string;
   reason: string;
   remarks: (max: number) => string;
 }
@@ -84,8 +82,6 @@ export const validateDraft = (
   draft: Draft,
   plantId: number | null,
   text: ErrorText,
-  /** 공장 오늘(YYYY-MM-DD) — 제조일 · 생산일은 이 날을 넘을 수 없다(서버도 막는다). */
-  today?: string,
 ): DraftErrors => {
   const errors: DraftErrors = {};
   if (draft.lotTypeCode === '') errors.lotTypeCode = text.lotType;
@@ -108,12 +104,26 @@ export const validateDraft = (
       errors.packageCount = text.packageCount;
     }
   }
-  if (today !== undefined && draft.manufacturedOn !== '' && draft.manufacturedOn > today) {
-    errors.manufacturedOn = text.manufacturedOn;
-  }
   if (draft.reasonCode === '') errors.reasonCode = text.reason;
   if (draft.remarks.trim().length > REMARKS_MAX) errors.remarks = text.remarks(REMARKS_MAX);
   return errors;
+};
+
+/**
+ * 필수 칸(*)이 다 찼는지 — [등록 · 결재 상신]은 이때만 켠다(사용자 지시 2026-12-02). 값의 옳고 그름(수량 0 · 포장 수 형식
+ * 등)은 누를 때 `validateDraft` 가 칸 아래에 알린다.
+ */
+export const requiredFilled = (draft: Draft, plantId: number | null): boolean => {
+  if (
+    draft.lotTypeCode === '' ||
+    draft.itemId === '' ||
+    draft.quantity.trim() === '' ||
+    draft.reasonCode === ''
+  ) {
+    return false;
+  }
+  if (draft.lotTypeCode === 'WIP') return plantId !== null && draft.targetRoutingOperationId !== '';
+  return draft.warehouseId !== '' && draft.locationId !== '';
 };
 
 export const hasErrors = (errors: DraftErrors): boolean => Object.keys(errors).length > 0;

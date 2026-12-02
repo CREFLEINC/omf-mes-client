@@ -15,6 +15,7 @@ import {
   draftFromRow,
   hasErrors,
   qtyPerPackageOf,
+  requiredFilled,
   REMARKS_MAX,
   toBody,
   validateDraft,
@@ -268,7 +269,7 @@ export const RegisterDialog = ({
   };
 
   const submit = async (): Promise<void> => {
-    const nextErrors = validateDraft(draft, plantId, t.errors, plantToday());
+    const nextErrors = validateDraft(draft, plantId, t.errors);
     setErrors(nextErrors);
     if (hasErrors(nextErrors)) return;
     const body = toBody(draft, plantId);
@@ -330,7 +331,7 @@ export const RegisterDialog = ({
             </Button>
             <Button
               loading={write.isSaving}
-              disabled={write.isSaving}
+              disabled={write.isSaving || !requiredFilled(draft, plantId)}
               onClick={() => {
                 void submit();
               }}
@@ -484,10 +485,7 @@ export const RegisterDialog = ({
             )}
           </Field>
           {draft.lotTypeCode !== '' && (
-            <Field
-              label={isMaterial ? t.fields.manufacturedOn : t.fields.producedOn}
-              error={errorOf('manufacturedOn')}
-            >
+            <Field label={isMaterial ? t.fields.manufacturedOn : t.fields.producedOn}>
               {({ id }) => (
                 <DatePicker
                   id={id}

@@ -1,7 +1,14 @@
 import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY_DRAFT, qtyPerPackageOf, toBody, validateDraft, type Draft } from './form';
+import {
+  EMPTY_DRAFT,
+  qtyPerPackageOf,
+  requiredFilled,
+  toBody,
+  validateDraft,
+  type Draft,
+} from './form';
 import { defaultLocationOf } from './queries';
 import { rowStatusOf, type Location } from './types';
 
@@ -132,18 +139,26 @@ describe('defaultLocationOf — 창고 기본 위치', () => {
     ).toBe(3);
   });
 
-  it('제조일 · 생산일이 공장 오늘을 넘으면 막는다', () => {
-    const draft = {
+  it('필수 칸이 다 차야 상신할 수 있다(자재는 창고 · 위치, 반제품은 공정)', () => {
+    const material = {
       ...EMPTY_DRAFT,
       lotTypeCode: 'MATERIAL' as const,
-      manufacturedOn: '2026-12-03',
+      itemId: '1',
+      quantity: '5',
+      reasonCode: 'OTHER',
+      warehouseId: '3',
+      locationId: '',
     };
-    expect(validateDraft(draft, 1, t.errors, '2026-12-02').manufacturedOn).toBe(
-      t.errors.manufacturedOn,
-    );
-    expect(
-      validateDraft({ ...draft, manufacturedOn: '2026-12-02' }, 1, t.errors, '2026-12-02')
-        .manufacturedOn,
-    ).toBeUndefined();
+    expect(requiredFilled(EMPTY_DRAFT, 1)).toBe(false);
+    expect(requiredFilled(material, 1)).toBe(false);
+    expect(requiredFilled({ ...material, locationId: '31' }, 1)).toBe(true);
+    const wip = {
+      ...material,
+      lotTypeCode: 'WIP' as const,
+      warehouseId: '',
+      targetRoutingOperationId: '',
+    };
+    expect(requiredFilled(wip, 1)).toBe(false);
+    expect(requiredFilled({ ...wip, targetRoutingOperationId: '77' }, 1)).toBe(true);
   });
 });

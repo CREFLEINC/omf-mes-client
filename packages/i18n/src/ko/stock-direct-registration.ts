@@ -83,7 +83,6 @@ export const stockDirectRegistration = {
     quantity: '0보다 큰 수량을 입력하세요',
     packageUom: '포장 단위를 선택하세요',
     packageCount: '1 이상의 정수로 포장 수를 입력하세요',
-    manufacturedOn: '오늘 또는 이전 날짜를 선택하세요',
     reason: '사유를 선택하세요',
     remarks: (max: number): string => `비고는 ${String(max)}자까지 입력할 수 있습니다`,
   },
