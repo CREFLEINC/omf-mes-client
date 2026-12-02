@@ -60,7 +60,8 @@ describe('조건 줄(FR-004·FR-013·FR-024)', () => {
     expect(partner).toHaveAttribute('aria-haspopup', 'listbox');
     await userEvent.click(partner);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    /* 자재 LOT 칸도 검색 칸이라 선택 칸 안 검색 칸을 이름으로 고른다. 펼침은 한 박자 늦게 그려져 기다린다. */
+    expect(await screen.findByRole('searchbox', { name: '검색' })).toBeInTheDocument();
   });
 
   it('US3-5 기간 처음 값은 최근 30일이고, 상대 없이 [찾기]는 막고 알린다', async () => {
