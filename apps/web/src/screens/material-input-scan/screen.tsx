@@ -713,6 +713,11 @@ export const MaterialInputScanScreen = () => {
   const goToProductionResult = (): void => {
     if (workOrderId === null) return;
 
+    /* 넘치는 반제품 투입이 남아 있으면 옮기지 않는다 — 단추도 잠겨 있다(두 겹). */
+    if (pendingInput !== null) {
+      const qty = Number(readQty(qtyDrafts, pendingInput.material.lotId));
+      if (blockOverWipLeft(pendingInput.material, qty)) return;
+    }
     /* 창의 투입을 먼저 큐에 넣고, 그 갱신이 반영된 뒤에 옮긴다(PI-26). */
     flushAuto();
     setLeavingToProduction(true);
@@ -1092,7 +1097,34 @@ export const MaterialInputScanScreen = () => {
   const canRecord =
     gate.verdict === 'allowed' && workerNo !== null && workOrderId !== null && !scanOff;
   /* [투입 등록]이 이 화면의 유일한 저장이다(§5-8 건별 저장). 수량이 없거나 단말이 막혔으면 누르지 못한다. */
-  const canSubmit = inputLot !== null && canRecord && validateQty(editingQty) === null;
+  const qtyWithUnit = (qty: string, uomId: number): string => {
+    const unit = labels.describeUom(uomId);
+
+    return unit === '' ? qty : `${qty} ${unit}`;
+  };
+  /*
+   * 반제품은 남은 투입 가능 수량을 넘기면 서버가 거부한다 — 칸 아래에 알리고 [투입 등록] · [생산 작업으로]를 잠근다
+   * (omf-all-around#376 실검증 — 경고만 뜨고 다음 화면으로 넘어갔다).
+   */
+  const wipOverText = (lotId: number, qty: string, material: ScannedMaterial | undefined) => {
+    const wip = material?.wip ?? null;
+    if (material === undefined || wip === null || validateQty(qty) !== null) return undefined;
+    const left = wipLeftOf(lotId, wip);
+    if (left === null || Number(qty) <= left) return undefined;
+    return t.scanned.qtyProblems.overWipLeft(qtyWithUnit(String(left), material.uomId));
+  };
+  const editingOver =
+    inputLot === null ? undefined : wipOverText(inputLot.lotId, editingQty, editingMaterial);
+  const pendingOver =
+    pendingInput === null
+      ? undefined
+      : wipOverText(
+          pendingInput.material.lotId,
+          readQty(qtyDrafts, pendingInput.material.lotId),
+          pendingInput.material,
+        );
+  const canSubmit =
+    inputLot !== null && canRecord && validateQty(editingQty) === null && editingOver === undefined;
   const editingUomId = editingMaterial?.uomId ?? editingRow?.receipt?.uomId;
   /* 단위는 늘 보인다: 고른 자재 → 작업지시 단위. */
   const qtyUom =
@@ -1124,11 +1156,6 @@ export const MaterialInputScanScreen = () => {
       : null;
   const isRemainingShown = blockNote !== null && blockNote === remaining;
   const loadError = receipt.isError ? toApiError(receipt.error) : null;
-  const qtyWithUnit = (qty: string, uomId: number): string => {
-    const unit = labels.describeUom(uomId);
-
-    return unit === '' ? qty : `${qty} ${unit}`;
-  };
   /* 「미전송」인 공정 반제품에 채운 남은 전량(단위 포함). 반제품이 아니면 `null`. */
   const pendingWipFilled = ((): string | null => {
     const wip = pendingInput?.material.wip ?? null;
@@ -1200,7 +1227,7 @@ export const MaterialInputScanScreen = () => {
             {/* 기록한 LOT이 있고 기록하지 않은 LOT이 없어야 다음 작업으로 간다(C-4). */}
             <PuButton
               variant="primary"
-              disabled={isNextBlocked}
+              disabled={isNextBlocked || pendingOver !== undefined}
               aria-describedby={remainingId}
               onClick={goToProductionResult}
             >
@@ -1482,7 +1509,13 @@ export const MaterialInputScanScreen = () => {
             )}
           </PuSection>
 
-          <QtySection lot={inputLot} qty={editingQty} uom={qtyUom} onQtyChange={changeQty} />
+          <QtySection
+            lot={inputLot}
+            qty={editingQty}
+            uom={qtyUom}
+            onQtyChange={changeQty}
+            extraError={editingOver}
+          />
         </PuCols>
       </PuScreen>
 

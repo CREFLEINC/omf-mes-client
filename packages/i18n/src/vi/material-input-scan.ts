@@ -89,6 +89,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       empty: 'Vui lòng nhập số lượng đưa vào.',
       format: 'Vui lòng nhập số lượng đưa vào bằng chữ số.',
       notPositive: 'Số lượng đưa vào phải lớn hơn 0.',
+      overWipLeft: (left: string): string => `Hãy nhập tối đa ${left}.`,
     },
     keypadSubmit: 'Đăng ký đưa vào',
     summary: (todo: number, done: number): string =>

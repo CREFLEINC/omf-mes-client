@@ -1834,13 +1834,16 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     expect(screen.queryByText(/40 EA 투입$/)).toBeNull();
   });
 
-  it('남은 투입 가능 수량보다 많이 넣으면 보내지 않고 경고한다(omf-all-around#376 10번)', async () => {
+  it('남은 투입 가능 수량보다 많이 넣으면 칸 아래 알리고 단추를 잠가 보내지도 넘어가지도 않는다(omf-all-around#376 10번)', async () => {
     const user = userEvent.setup();
     const sent = renderScreen([wipLot()], okRoute([consumption(7351)]), [noRecords]);
 
     await prepare(user, [[WIP_LOT_NO, '50']]);
 
-    expect(await screen.findByText(t.scan.outcomes.overWipLeft('40 EA'))).toBeTruthy();
+    expect(await screen.findByText(t.scanned.qtyProblems.overWipLeft('40 EA'))).toBeTruthy();
+    /* 막는 동작 — [투입 등록] · [생산 작업으로] 모두 잠기고 화면이 넘어가지 않는다. */
+    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toBeDisabled();
     expect(sent).toHaveLength(0);
   });
 

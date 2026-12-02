@@ -145,6 +145,8 @@ export const materialInputScan = {
       empty: '투입량을 입력해 주세요.',
       format: '투입량은 숫자로 입력해 주세요.',
       notPositive: '투입량은 0보다 커야 합니다.',
+      /** 반제품 남은 투입 가능 수량 초과 — 칸 아래 한 줄이라 짧게(키패드와 겹치지 않게). */
+      overWipLeft: (left: string): string => `${left} 이하로 입력해 주세요.`,
     },
     /** 고른 LOT 한 건을 기록한다(건별 저장, 스펙 §5-8). 아래 작업 줄 버튼이다. */
     keypadSubmit: '투입 등록',
