@@ -253,7 +253,7 @@ export const DetailDialog = ({
       </span>
     }
     size="lg"
-    className="dialog-icon-view work-order-progress-detail-dialog"
+    className="work-order-progress-detail-dialog"
     showCloseButton={false}
     footer={
       <>
