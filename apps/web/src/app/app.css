@@ -45407,7 +45407,8 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
 
 /*
  * 구매 / 자재 · 생산 · 영업 / 출하 · 기준정보 · 시스템 관리 화면의 표 — 머리칸은 가운데, 본문칸은 왼쪽(사용자 지시 2026-11-30). 위 「모두 가운데」 규칙보다 뒤에 두고
- * 무게를 높여 이긴다. 선택 체크칸 · 빈 목록 안내 줄(칸 하나뿐인 줄)은 가운데로 둔다.
+ * 무게를 높여 이긴다. 선택 체크칸 · 빈 목록 안내 줄(칸 하나뿐인 줄)은 가운데로 둔다. 날짜 고르기 달력(DS 팝업
+ * `role=dialog aria-modal`)의 날짜 칸은 빼 둔다 — 왼쪽으로 쏠려 오늘 · 고른 날 동그라미가 숫자와 어긋났다(omf-all-around#376).
  */
 :is(
     [data-nav-group='구매 / 자재 관리'],
@@ -45417,7 +45418,7 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
     [data-nav-group='시스템 관리']
   )[data-nav-group][data-nav-group][data-nav-group]
   main
-  table:not(.pop-ui *)
+  table:not(.pop-ui *, [role='dialog'][aria-modal='true'] *)
   > :is(tbody, tfoot)
   > tr:not([class*='emptyCell'])
   > td:not(

@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 
 import { ListOrderSeg, type ListOrder } from '../../patterns/pop-list-order';
 import { PuButton, PuDialog, PuEmpty, PuNote } from '../../patterns/pop-uniform';
+import { noWorkOrder } from '../../patterns/wip-candidate-work-order';
 import { useWipCandidates, type WipCandidate, type WipCandidateSort } from './queries';
 
 const t = messages.materialInputScan.wipPick;
@@ -44,20 +45,24 @@ export const WipPickDialog = ({
   const [order, setOrder] = useState<ListOrder>('newest');
   const [producedOn, setProducedOn] = useState<string | null>(null);
   const listId = useId();
+  /* 한 번 고르면 다른 [선택]을 막는다 — 부르는 쪽이 창을 닫기 전에 두 번 눌러 두 번 담기지 않게. */
+  const [isPicked, setIsPicked] = useState(false);
   const candidates = useWipCandidates(workOrderId, SORT_OF[order], producedOn, true);
   const items = candidates.data?.items ?? [];
 
   return (
-    <PuDialog title={t.title} wide onClose={onClose}>
+    <PuDialog title={t.title} wide closeInHead onClose={onClose}>
       <div className="mi-wip-pick">
         <p className="mi-wip-pick-scope">{t.scope(itemLabel, operationLabel)}</p>
+        {/* 정렬 → 생산일 → 건수(오른쪽) 한 줄(사용자 지시 2026-12-02). 정렬은 POP 공용 단추 그대로. */}
         <div className="mi-wip-pick-ctl">
           <ListOrderSeg value={order} onChange={setOrder} />
           <span className="mi-wip-pick-day">
             <span>{t.producedOn}</span>
             <DatePicker
               clearable
-              size="lg"
+              /* 옆 [최신순 | 오래된순](40px)과 같은 높이(사용자 지시 2026-12-02). */
+              size="md"
               aria-label={t.producedOn}
               placeholder={t.producedOnAll}
               value={producedOn}
@@ -107,18 +112,21 @@ export const WipPickDialog = ({
 
                 return (
                   <li key={item.lotId}>
+                    {/* 줄 전체가 고르기 단추(사용자 지시 2026-12-02 — 따로 [선택]을 두지 않는다). */}
                     <button
                       type="button"
                       className="pu-item mi-wip-pick-row"
+                      disabled={isPicked}
                       aria-label={t.rowLabel(item.lotNo, remaining)}
                       onClick={() => {
+                        setIsPicked(true);
                         onPick(item);
                       }}
                     >
                       <b className="mi-wip-pick-lot">{item.lotNo}</b>
                       <span>{item.producedOn}</span>
                       <span className="mi-wip-pick-wo">
-                        <b>{item.workOrderNo}</b>
+                        <b>{noWorkOrder(item.workOrderNo)}</b>
                         {item.productionPlanNo !== undefined && (
                           <small>{item.productionPlanNo}</small>
                         )}
@@ -130,7 +138,6 @@ export const WipPickDialog = ({
               })}
             </ul>
             {candidates.data.truncated && <PuNote>{t.truncated}</PuNote>}
-            <p className="pu-dialog-text mi-wip-pick-hint">{t.hint}</p>
           </>
         )}
       </div>

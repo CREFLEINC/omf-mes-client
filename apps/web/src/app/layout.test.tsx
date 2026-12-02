@@ -318,7 +318,7 @@ describe('AppLayout', () => {
     expect(within(sidebar).queryByRole('link', { name: '구매발주 조회 (ERP)' })).toBeNull();
     const rows: [string, string][] = [
       ['입고 관리', '/logistics/inbound-schedule'],
-      ['재고 관리', '/logistics/stock-status'],
+      ['자재 재고 관리', '/logistics/stock-status'],
       ['출고 관리', '/production/material-issue-requests'],
       ['물류 전표 조회·취소', '/logistics/document-progress'],
     ];
@@ -379,11 +379,11 @@ describe('AppLayout', () => {
    * **W-01-11과 갈리는 자리다** — 그 화면은 맥락 없는 진입이 요구사항 위반이라 메뉴에 두지
    * 않았는데, 재고조정은 직접 등록이 정상 경로라 탭으로 바로 연다.
    */
-  it('재고 관리 탭 막대가 재고 현황·상태 조회 → 재고실사 → 재고조정 차례다', () => {
+  it('재고 관리 탭 막대가 재고 현황·상태 조회 → 재고실사 → 재고조정 → 재고 직접 등록 차례다', () => {
     renderLayout('본문 내용', { route: '/logistics/stock-adjust' });
 
     const sidebar = navSidebar();
-    const tabs = screen.getByRole('navigation', { name: '재고 관리' });
+    const tabs = screen.getByRole('navigation', { name: '자재 재고 관리' });
 
     expect(within(tabs).getByRole('link', { name: '재고 현황·상태 조회' })).toHaveAttribute(
       'href',
@@ -393,10 +393,11 @@ describe('AppLayout', () => {
       'href',
       '/logistics/stock-adjust',
     );
-    expect(hubTabHrefs('재고 관리')).toEqual([
+    expect(hubTabHrefs('자재 재고 관리')).toEqual([
       '/logistics/stock-status',
       '/logistics/stocktaking',
       '/logistics/stock-adjust',
+      '/logistics/stock-direct-registration',
     ]);
     expect(within(sidebar).queryByRole('link', { name: '재고실사·조정' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: '재고실사·조정' })).toBeNull();
@@ -1024,7 +1025,12 @@ describe('AppLayout', () => {
     const HUBS: Record<string, string[]> = {
       '툴·금형': ['/equipment/tool-master', '/equipment/shot-conversion'],
       '창고·위치': ['/master-data/warehouse-location', '/master-data/warehouse-layout'],
-      '재고 관리': ['/logistics/stock-status', '/logistics/stocktaking', '/logistics/stock-adjust'],
+      '자재 재고 관리': [
+        '/logistics/stock-status',
+        '/logistics/stocktaking',
+        '/logistics/stock-adjust',
+        '/logistics/stock-direct-registration',
+      ],
       '출고 관리': [
         '/production/material-issue-requests',
         '/production/material-issue-status',
@@ -1493,13 +1499,13 @@ describe('AppLayout — 화면 검색', () => {
   it('접힌 묶음 안에서 맞아도 보인다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
 
-    expect(within(navSidebar()).queryByRole('link', { name: '재고 관리' })).toBeNull();
+    expect(within(navSidebar()).queryByRole('link', { name: '자재 재고 관리' })).toBeNull();
 
     await user.type(searchBox(), '실사');
 
     /* 탭 이름으로 걸렸으므로 묶음 이름을 앞에 단 탭 한 줄로 선다(`nav-filter.ts`). */
     expect(
-      within(navSidebar()).getByRole('link', { name: '재고 관리 › 재고실사' }),
+      within(navSidebar()).getByRole('link', { name: '자재 재고 관리 › 재고실사' }),
     ).toHaveAttribute('href', '/logistics/stocktaking');
   });
 
@@ -1560,7 +1566,7 @@ describe('AppLayout — 화면 검색', () => {
 
     /* 기준정보 관리는 내가 열어 둔 채로, 구매 / 자재 관리는 닫힌 채로 돌아와야 한다. */
     expect(within(navSidebar()).getByRole('link', { name: '창고·위치' })).toBeInTheDocument();
-    expect(within(navSidebar()).queryByRole('link', { name: '재고 관리' })).toBeNull();
+    expect(within(navSidebar()).queryByRole('link', { name: '자재 재고 관리' })).toBeNull();
   });
 
   /** 대소문자를 고른다 — 라벨에 `IQC`·`P/O` 처럼 영문이 섞여 있어 고르지 않으면 못 찾는다. */
@@ -1586,7 +1592,7 @@ describe('AppLayout — 현재 묶음', () => {
     renderLayout('본문 내용', { expandGroups: false, route: '/logistics/stocktaking' });
 
     expect(groupToggle('구매 / 자재 관리')).toHaveAttribute('aria-expanded', 'true');
-    expect(within(navSidebar()).getByRole('link', { name: '재고 관리' })).toBeInTheDocument();
+    expect(within(navSidebar()).getByRole('link', { name: '자재 재고 관리' })).toBeInTheDocument();
   });
 
   /** 다른 묶음은 여전히 접혀 있다 — 하나가 열리는 것이 전부 열리는 것이 되면 소용이 없다. */
@@ -1609,7 +1615,7 @@ describe('AppLayout — 현재 묶음', () => {
     await user.click(groupToggle('구매 / 자재 관리'));
 
     expect(groupToggle('구매 / 자재 관리')).toHaveAttribute('aria-expanded', 'false');
-    expect(within(navSidebar()).queryByRole('link', { name: '재고 관리' })).toBeNull();
+    expect(within(navSidebar()).queryByRole('link', { name: '자재 재고 관리' })).toBeNull();
   });
 });
 
@@ -1695,7 +1701,7 @@ describe('AppLayout — 레일', () => {
   it('펼친 사이드바의 묶음 항목은 `nav-child` 로 서고, 레일에는 그 항목이 없다', async () => {
     const { user } = renderLayout('본문 내용');
 
-    const link = within(navSidebar()).getByRole('link', { name: '재고 관리' });
+    const link = within(navSidebar()).getByRole('link', { name: '자재 재고 관리' });
     expect(link).toHaveClass('nav-child');
     /* 섹션 밖 맨 위 항목은 묶음 아래가 아니다 — 아이콘을 그대로 둔다. */
     expect(within(navSidebar()).getByRole('link', { name: '통합 대시보드' })).not.toHaveClass(
@@ -1704,7 +1710,7 @@ describe('AppLayout — 레일', () => {
 
     await collapseRail(user);
 
-    expect(within(navSidebar()).queryByRole('link', { name: '재고 관리' })).toBeNull();
+    expect(within(navSidebar()).queryByRole('link', { name: '자재 재고 관리' })).toBeNull();
   });
 });
 
@@ -1994,7 +2000,7 @@ describe('셸 — 기능 권한으로 사이드바 거르기', () => {
   it('탭 막대에는 볼 수 있는 탭만 선다', async () => {
     await renderWithPermissions(['W-01-04', 'W-01-12'], { route: '/logistics/stocktaking' });
 
-    expect(hubTabHrefsOf('재고 관리')).toEqual([
+    expect(hubTabHrefsOf('자재 재고 관리')).toEqual([
       '/logistics/stocktaking',
       '/logistics/stock-adjust',
     ]);
@@ -2103,7 +2109,7 @@ describe('AppLayout — 탭 막대', () => {
     renderLayout('본문 내용', { expandGroups: false, route: '/logistics/stocktaking' });
 
     expect(groupToggle('구매 / 자재 관리')).toHaveAttribute('aria-expanded', 'true');
-    expect(within(navSidebar()).getByRole('link', { name: '재고 관리' })).toHaveAttribute(
+    expect(within(navSidebar()).getByRole('link', { name: '자재 재고 관리' })).toHaveAttribute(
       'aria-current',
       'page',
     );

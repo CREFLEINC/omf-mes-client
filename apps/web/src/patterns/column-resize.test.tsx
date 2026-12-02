@@ -23,11 +23,13 @@ const STORAGE_KEY = 'test:columns';
 const Harness = ({
   columns = COLUMNS,
   split,
+  fitContent = false,
 }: {
   columns?: Column<Row>[];
-  split?: 'is-side' | 'is-stacked';
+  split?: 'is-side' | 'is-stacked' | 'erp-data-list-only-split';
+  fitContent?: boolean;
 }) => {
-  const resizable = useColumnWidths(STORAGE_KEY, columns);
+  const resizable = useColumnWidths(STORAGE_KEY, columns, { fitContent });
 
   const box = (
     <div data-testid="box" style={resizable.style}>
@@ -164,6 +166,34 @@ describe('useColumnWidths', () => {
     drag('코드', 120, 1000);
 
     expect(renderedColWidths()).toEqual(['480px', undefined, '88px']);
+  });
+
+  it('옆으로 넘기는 표(fitContent)도 상하 배치 한도(#186)는 그대로다', () => {
+    render(<Harness split="is-stacked" fitContent />);
+    const table = screen.getByRole('table');
+    Object.defineProperty(table.parentElement, 'clientWidth', { configurable: true, value: 400 });
+    vi.spyOn(table, 'getBoundingClientRect').mockReturnValue({ width: 500 } as DOMRect);
+    vi.spyOn(
+      screen.getByRole('columnheader', { name: '수량' }),
+      'getBoundingClientRect',
+    ).mockReturnValue({ width: 88 } as DOMRect);
+
+    drag('코드', 120, 300);
+
+    /* 내용 폭(jsdom 은 끌기 시작 폭 120 으로 잰다)과 칸 한도 가운데 넓은 쪽 — 끈 만큼(420px)은 아니다. */
+    expect(renderedColWidths()[0]).not.toBe('420px');
+  });
+
+  it('목록만 있는 구획(옆 칸 없음)은 표가 칸보다 넓어도 열을 넓힌다(omf-all-around#376)', () => {
+    render(<Harness split="erp-data-list-only-split" />);
+    const table = screen.getByRole('table');
+    /* 상자 400px, 표 1750px — 칸 한도로 묶으면 넓힐 수 없던 상태다. */
+    Object.defineProperty(table.parentElement, 'clientWidth', { configurable: true, value: 400 });
+    vi.spyOn(table, 'getBoundingClientRect').mockReturnValue({ width: 1750 } as DOMRect);
+
+    drag('코드', 120, 100);
+
+    expect(renderedColWidths()[0]).toBe('220px');
   });
 
   it('너무 좁게는 줄지 않는다', () => {

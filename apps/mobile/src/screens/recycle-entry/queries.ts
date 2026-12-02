@@ -14,12 +14,7 @@ export interface WarehouseRow {
   warehouseName: string;
 }
 
-/**
- * 품목코드로 찾은 행들.
- *
- * 계약에 구분으로 거르는 질의가 없어 서버가 갈라 주지 못한다. 한 코드에 신재와 재생재가
- * 함께 오므로 부르는 쪽이 응답의 구분으로 가른다.
- */
+/** 품목코드로 찾은 행들 — 서버 찾기는 부분 일치라 같은 코드는 부르는 쪽이 고른다(`itemOfCode`). */
 export const useItemsByCode = (code: string | null): UseQueryResult<ItemRow[]> => {
   const { client } = useApiClient();
 
@@ -39,7 +34,6 @@ export const useItemsByCode = (code: string | null): UseQueryResult<ItemRow[]> =
         itemId: item.itemId,
         itemCode: item.itemCode,
         itemName: item.itemName,
-        mesCategoryCode: item.mesCategoryCode,
         baseUomId: item.baseUomId,
       }));
     },

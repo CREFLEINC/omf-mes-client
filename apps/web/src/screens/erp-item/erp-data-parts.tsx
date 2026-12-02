@@ -111,7 +111,8 @@ export const ErpListTable = <T,>({
               },
         );
   const ordered = useColumnOrder(`${storageKey}:order`, picked);
-  const resizable = useColumnWidths(storageKey, ordered);
+  /* 옆으로 넘기는 표는 열을 그 내용 폭까지 넓힌다 — `ManagedTable` 과 같다(omf-all-around#376). */
+  const resizable = useColumnWidths(storageKey, ordered, { fitContent: scrollX });
   const fit = useFitColumns(resizable.columns, { scrollX });
 
   return (

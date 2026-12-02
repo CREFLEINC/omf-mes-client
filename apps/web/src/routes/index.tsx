@@ -91,6 +91,7 @@ import { ShipmentProcessingScreen } from '../screens/shipment-processing/screen'
 import { ShipmentRequestCreateScreen } from '../screens/shipment-request-create/screen';
 import { ShipmentScheduleScreen } from '../screens/shipment-schedule/screen';
 import { StockAdjustScreen } from '../screens/stock-adjust/screen';
+import { StockDirectRegistrationScreen } from '../screens/stock-direct-registration/screen';
 import { StockStatusScreen } from '../screens/stock-status/screen';
 import { StocktakingScreen } from '../screens/stocktaking/screen';
 import { StockReinstatementScreen } from '../screens/stock-reinstatement/screen';
@@ -296,6 +297,8 @@ export const appRouter = createBrowserRouter([
        * 정상 경로라는 것이고(착수 이슈 §6), 링크가 이 주소를 가리키는지는 `index.test.tsx`가 잇는다.
        */
       { path: 'logistics/stock-adjust', element: <StockAdjustScreen /> },
+      /* W-01-17 재고 직접 등록 — 재고 관리 묶음의 마지막 탭(omf-all-around#376). */
+      { path: 'logistics/stock-direct-registration', element: <StockDirectRegistrationScreen /> },
       /*
        * W-01-05 — 같은 규칙(사이드바 섹션)이고 차례도 업무 순서다: 예정 → 초과 분리 →
        * 입고 처리 → 재고 확인 → 실사 → **반품**. 되돌려 보내는 것은 앞의 다섯이 남긴

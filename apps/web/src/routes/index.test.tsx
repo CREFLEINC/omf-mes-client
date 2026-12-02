@@ -794,8 +794,8 @@ describe('appRouter — 재고조정의 진입 경로', () => {
    * **C46** — 메뉴에 항목이 있다. 주소와 글자를 **둘 다** 센다: 주소만 보면 이름이 다른 메뉴가
    * 같은 화면을 열어도 통과하고, 글자만 보면 이름만 같고 다른 곳으로 가는 메뉴가 통과한다.
    */
-  it('사이드바의 재고 관리 묶음에서 이 화면 탭으로 닿는다', async () => {
-    expect(await hubTabLinks('재고 관리')).toContainEqual({
+  it('사이드바의 자재 재고 관리 묶음에서 이 화면 탭으로 닿는다', async () => {
+    expect(await hubTabLinks('자재 재고 관리')).toContainEqual({
       name: '재고조정',
       href: '/logistics/stock-adjust',
     });
@@ -1118,7 +1118,8 @@ describe('appRouter — Lot Status 현황·변경이력 조회의 진입 경로'
   it('그 주소로 들어가면 LOT 조회의 첫 상태가 선다', async () => {
     renderRoutedApp('/quality/lot-status', lotStatusRoutes());
 
-    expect(await screen.findByText('등록된 LOT 유형이 없습니다.')).toBeVisible();
+    /* 조회 줄 안내문은 걷었다(#1822) — 첫 상태는 LOT 조회 조건 줄이 서는 것으로 본다. */
+    expect(await screen.findByRole('region', { name: 'LOT 조회 조건' })).toBeVisible();
     expect(hubTab('LOT 상태', 'LOT 현황')).toHaveAttribute('aria-current', 'page');
     /* 현재 상태 단추는 탭 막대 오른쪽, 배치 단추를 접은 「⋯」 왼쪽이다(사용자 2026-10-30 · 시안 A). */
     const hubActions = document.getElementById('hub-actions');

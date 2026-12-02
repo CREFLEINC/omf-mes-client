@@ -2,6 +2,10 @@ import type { paths as InternalOrderPaths } from './generated/mes-internal-order
 import type { components, paths } from './generated/api';
 import type { paths as MaterialPaths } from './generated/release-materials';
 import type { paths as PlanningPaths } from './generated/planning-calendar';
+import type {
+  components as StockDirectRegistrationComponents,
+  paths as StockDirectRegistrationPaths,
+} from './generated/stock-direct-registration';
 
 /** P-7/P-10 선행 계약: 공식 설계 사본이 갱신될 때 동등성을 대조하고 제거한다. */
 export type TerminalRegistrationStatusCode = 'UNREGISTERED' | 'REGISTERED';
@@ -1304,4 +1308,11 @@ export type ApiPaths = Omit<paths, keyof ForwardPaths | keyof PlanningPaths | ke
   Omit<ForwardPaths, keyof MaterialPaths> &
   Omit<PlanningPaths, keyof MaterialPaths> &
   MaterialPaths &
-  InternalOrderPaths;
+  InternalOrderPaths &
+  StockDirectRegistrationPaths;
+
+/** 재고 직접 등록(omf-all-around#376) — 서버 계약에서 뽑은 타입(`generated/stock-direct-registration.d.ts`). */
+type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];
+export type StockDirectRegistration = StockDirectRegistrationSchemas['StockDirectRegistration'];
+export type StockDirectRegistrationCreate = StockDirectRegistrationSchemas['StockDirectRegistrationCreate'];
+export type DirectRegistrationLot = StockDirectRegistrationSchemas['DirectRegistrationLot'];

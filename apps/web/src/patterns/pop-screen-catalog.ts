@@ -155,6 +155,17 @@ export const POP_SCREENS: readonly PopScreen[] = [
       return messages.popStockInquiry.title;
     },
   },
+  /*
+   * omf-all-around#376 — 재고 직접 등록으로 만든 LOT 의 라벨 발행·재인쇄. 재고 조회 바로 뒤. 이름은 단말 언어를 따른다.
+   */
+  {
+    path: '/pop/direct-lot-label',
+    code: 'P-06-03',
+    group: 'warehouse',
+    get name(): string {
+      return messages.popDirectLotLabel.title;
+    },
+  },
   {
     path: '/pop/work-start',
     code: 'P-02-01',
