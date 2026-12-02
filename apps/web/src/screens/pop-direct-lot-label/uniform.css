@@ -141,7 +141,30 @@
     width: 300px;
   }
 
+  /* LOT 번호는 두 줄로 접어 폭을 줄이고, 그 폭을 품목명 · 위치에 넘긴다. */
   .pdl-lotno {
     font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+
+  .pdl-table .pu-table td.pdl-lotcol {
+    max-width: none;
+  }
+
+  /* 번호 글꼴의 17자 폭 = 두 줄(34자 번호). */
+  .pdl-table .pdl-lotno {
+    width: 17.5ch;
+  }
+
+  /* 품목명 · 위치는 「BUSH…」「자…」로 잘리지 않게 두 줄까지 접고, 칸 폭도 글자 몇 자는 지킨다(사용자 지시 2026-12-02). */
+  .pdl-one {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
   }
 }

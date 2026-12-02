@@ -488,11 +488,11 @@ const DirectLotTable = ({
             <th>{t.table.itemName}</th>
             <th className="fit mid">{t.table.qty}</th>
             <th>{t.table.place}</th>
-            <th className="fit">{t.table.postedAt}</th>
+            <th className="fit mid">{t.table.postedAt}</th>
             {isPrinted ? (
               <>
-                <th className="num fit">{t.table.issueCount}</th>
-                <th className="fit">{t.table.lastIssuedAt}</th>
+                <th className="fit mid">{t.table.issueCount}</th>
+                <th className="fit mid">{t.table.lastIssuedAt}</th>
               </>
             ) : null}
           </tr>
@@ -547,15 +547,15 @@ const DirectLotTable = ({
                 <td title={lot.place ?? ''}>
                   <span className="pdl-one">{lot.place ?? '—'}</span>
                 </td>
-                <td className="fit">{shortAt(lot.postedAt)}</td>
+                <td className="fit mid">{shortAt(lot.postedAt)}</td>
                 {isPrinted ? (
                   <>
-                    <td className="num fit">
+                    <td className="fit mid">
                       {lot.labelIssue === null
                         ? '—'
                         : t.table.issueCountValue(lot.labelIssue.issueCount)}
                     </td>
-                    <td className="fit">
+                    <td className="fit mid">
                       {lot.labelIssue === null ? '—' : shortAt(lot.labelIssue.lastIssuedAt)}
                     </td>
                   </>
