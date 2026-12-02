@@ -4860,9 +4860,18 @@ dialog.routing-history-dialog {
   text-align: end;
 }
 
+/*
+ * 칸을 대화 폭에 묶는다 — 기본(auto) 최소 폭이면 공백 없는 긴 LOT 번호 줄이 칸을 대화 밖으로 밀어,
+ * 경고 상자까지 잘리고 가로 스크롤이 생긴다. 긴 번호는 줄을 넘긴다.
+ */
 .work-order-final-close-dialog-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+}
+
+.work-order-final-close-summary > li {
+  overflow-wrap: anywhere;
 }
 
 .work-order-close-finalize-note {
