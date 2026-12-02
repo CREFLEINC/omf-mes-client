@@ -34,6 +34,10 @@ const BASE_BALANCE: BalanceView = {
   warehouseId: 9101,
   locationId: null,
   itemId: 9301,
+  itemCode: 'SAMPLE-ITEM-01',
+  itemName: '합성 품목 가',
+  locationCode: null,
+  locationName: null,
   lotId: null,
   lotNo: null,
   qualityStatusCode: 'SAMPLE_Q_A',
@@ -67,7 +71,7 @@ export const balance = (overrides: Partial<BalanceView> = {}): BalanceView => ({
  *
  * - 9301 — **LOT·위치·소유처가 전부 `null`**(품목별 보기의 정상 형태). 보류 LOT 수가 0이다
  * - 9302 — **보유가 음수**이고 소유처가 **있다**. 보류 LOT 수가 2다.
- *   품목 번호가 **참조 목록에 없다** — 「알 수 없음」 갈래를 값으로 만든다
+ *   품목 번호가 **참조 목록에 없다** — 표는 응답의 품목코드 · 품목명을 그리므로 그래도 이름이 보인다(#379)
  * - 9303 — **보유가 0**이고 `heldLotCount` **필드 자체가 없다**(`null`).
  *   `lastTransactionAt`이 `null`이다
  *
@@ -77,6 +81,8 @@ export const itemViewFixtures: BalanceView[] = [
   balance(),
   balance({
     itemId: 9302,
+    itemCode: 'SAMPLE-ITEM-02',
+    itemName: '합성 품목 나',
     qualityStatusCode: 'SAMPLE_Q_B',
     ownerPartnerId: 9601,
     onHandQty: -4,
@@ -86,6 +92,8 @@ export const itemViewFixtures: BalanceView[] = [
   }),
   balance({
     itemId: 9303,
+    itemCode: 'SAMPLE-ITEM-03',
+    itemName: '합성 품목 다',
     onHandQty: 0,
     reservedQty: 0,
     pickedQty: 0,
@@ -116,6 +124,8 @@ export const lotViewFixtures: BalanceView[] = [
   balance({
     groupBy: 'LOT',
     itemId: 9302,
+    itemCode: 'SAMPLE-ITEM-02',
+    itemName: '합성 품목 나',
     lotId: 9403,
     onHandQty: 8,
     availableQty: 8,
@@ -128,14 +138,23 @@ export const lotViewFixtures: BalanceView[] = [
  * 위치별 보기의 잔액 세 줄. **같은 위치의 줄 둘과 다른 위치의 줄 하나**다.
  *
  * - 9201 — 품목 9301·9302가 함께 있는 위치
- * - 9202 — 품목 9301만 있는 위치. 위치 번호가 **참조 목록에 없다**
+ * - 9202 — 품목 9301만 있는 위치. 위치 번호가 **참조 목록에 없다** — 표는 응답의 위치코드 · 위치명을 그린다(#379)
  */
 export const locationViewFixtures: BalanceView[] = [
-  balance({ groupBy: 'LOCATION', locationId: 9201 }),
   balance({
     groupBy: 'LOCATION',
     locationId: 9201,
+    locationCode: 'SAMPLE-LOC-01',
+    locationName: '합성 위치 가',
+  }),
+  balance({
+    groupBy: 'LOCATION',
+    locationId: 9201,
+    locationCode: 'SAMPLE-LOC-01',
+    locationName: '합성 위치 가',
     itemId: 9302,
+    itemCode: 'SAMPLE-ITEM-02',
+    itemName: '합성 품목 나',
     onHandQty: 12,
     availableQty: 12,
     blockedQty: 0,
@@ -143,6 +162,8 @@ export const locationViewFixtures: BalanceView[] = [
   balance({
     groupBy: 'LOCATION',
     locationId: 9202,
+    locationCode: 'SAMPLE-LOC-02',
+    locationName: '합성 위치 나',
     onHandQty: 40,
     availableQty: 40,
     blockedQty: 0,

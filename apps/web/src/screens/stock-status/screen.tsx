@@ -381,18 +381,17 @@ export const StockStatusScreen = () => {
   const draftLocations = useLocationOptions(draftWarehouseId);
   const items = useItemOptions();
   /*
-   * 표에 선 품목의 이름은 **번호마다 상세로 푼다.** 선택칸 목록은 한 쪽만 받아, 품목이 많은
-   * 곳에서는 표의 품목 열이 전부 「알 수 없음」이 된다(PICK-ISSUE-01 D2). 잔액 줄과 수불 라인의
-   * 번호를 함께 모아 한 번만 부른다 — 같은 품목이 두 표에 서도 요청은 하나다.
+   * 수불 라인 · 품목 조건 칩의 품목 이름은 **번호마다 상세로 푼다.** 선택칸 목록은 한 쪽만 받아, 품목이 많은
+   * 곳에서는 「알 수 없음」이 된다(PICK-ISSUE-01 D2). 잔액 표의 품목 칸은 응답의 품목코드 · 품목명을 그대로
+   * 그려 여기서 부르지 않는다(omf-all-around#379).
    */
   const shownItemIds = useMemo(
     () => [
-      ...rows.map((row) => row.itemId),
       ...(transactionDetail.data?.lines ?? []).map((line) => line.itemId),
       /* 품목 조건 칩도 — 선택칸은 쪽으로 받아 고른 품목이 첫 쪽 목록에 없을 수 있다. */
       ...(itemId === null ? [] : [itemId]),
     ],
-    [rows, transactionDetail.data, itemId],
+    [transactionDetail.data, itemId],
   );
   const itemNames = useItemNames(shownItemIds);
   /*
@@ -649,9 +648,6 @@ export const StockStatusScreen = () => {
         onFilterInboundLot={(ref) => {
           apply(view, { ...filters, inboundLot: toInboundLotParam(ref) }, sortKey);
         }}
-        itemLookup={items}
-        itemNames={itemNames}
-        locationLookup={locations}
         uomLookup={uoms}
         partnerLookup={partners}
         onRetryReferences={retryListReferences}

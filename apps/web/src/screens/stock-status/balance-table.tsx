@@ -11,7 +11,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
-import { splitCodeName } from '../../patterns/split-code-name';
+import { locationOptionLabel } from '../../patterns/location-label';
 import { formatTransactionAt } from './as-of';
 import type { StockCodeNames } from './code-names';
 import type { InboundLotRef } from './filters';
@@ -85,14 +85,6 @@ const WIDTH = {
 
 export interface BalanceColumnDeps {
   view: ViewAxis;
-  itemLookup: ReferenceSource;
-  /**
-   * 표에 선 품목의 이름 — 번호마다 상세로 푼 것(`useItemNames`). 선택칸 목록은 한 쪽만 받아
-   * 품목이 많은 곳에서는 정상 값이 「알 수 없음」이 된다(PICK-ISSUE-01 D2). 여기 없는 번호만
-   * 목록으로 푼다.
-   */
-  itemNames: ReadonlyMap<number, ReferenceSource>;
-  locationLookup: ReferenceSource;
   uomLookup: ReferenceSource;
   partnerLookup: ReferenceSource;
   /**
@@ -125,6 +117,23 @@ const codeChip = (code: string | null, nameOf?: (code: string) => string): React
     </Chip>
   );
 
+/** 품목 표기 「코드 · 이름」 — 응답의 값으로 만든다(omf-all-around#379). 조건 줄 선택칸과 같은 모양이다. */
+const itemLabelOf = (row: BalanceView): string =>
+  row.itemCode === null
+    ? t.values.empty
+    : row.itemName === null || row.itemName.trim() === ''
+      ? row.itemCode
+      : `${row.itemCode} · ${row.itemName}`;
+
+/**
+ * 위치 표기 — 응답의 위치코드 · 위치명으로 조건 줄 선택칸과 같은 모양(`locationOptionLabel`)을 만든다(omf-all-around#379).
+ * 위치 무관 줄(품목별 · LOT별, 합쳐진 줄)은 비어 오므로 대시로 둔다 — 「(LOT 무관)」 같은 고유 표기를 만들지 않는다.
+ */
+const locationLabelOf = (row: BalanceView): string =>
+  row.locationId === null || row.locationCode === null
+    ? t.values.empty
+    : locationOptionLabel({ locationCode: row.locationCode, locationName: row.locationName });
+
 /** 수량은 우측 정렬한다 — 자릿수가 맞아야 크기를 눈으로 견줄 수 있다. */
 const QTY_ALIGN = 'end' as const;
 
@@ -136,9 +145,6 @@ const QTY_ALIGN = 'end' as const;
  */
 export const buildBalanceColumns = ({
   view,
-  itemLookup,
-  itemNames,
-  locationLookup,
   uomLookup,
   partnerLookup,
   codeNames,
@@ -150,11 +156,10 @@ export const buildBalanceColumns = ({
    * **번호를 문자열로 바꾸는 자리가 없다**(#44). 이름으로 풀 수 없는 세 갈래(미도착·목록에
    * 없음·실패)는 전부 문구로 갈리며, 어느 갈래에도 원시 번호가 담기지 않는다.
    */
-  const itemCodeNameOf = (row: BalanceView): { code: string; name: string } =>
-    splitCodeName(
-      describeReference(toReference(itemNames.get(row.itemId) ?? itemLookup, row.itemId)),
-      t.values.empty,
-    );
+  const itemCodeNameOf = (row: BalanceView): { code: string; name: string } => ({
+    code: row.itemCode ?? t.values.empty,
+    name: row.itemName === null || row.itemName.trim() === '' ? t.values.empty : row.itemName,
+  });
 
   const itemColumn: Column<BalanceView> = {
     /*
@@ -223,10 +228,7 @@ export const buildBalanceColumns = ({
      * 위치별 보기에서는 계약이 늘 채워 준다. 비는 것은 정상 형태가 아니므로
      * 「(LOT 무관)」 같은 고유 표기를 만들지 않고 대시로 둔다 — 뜻을 지어내지 않는다.
      */
-    render: (row) =>
-      row.locationId === null
-        ? t.values.empty
-        : describeReference(toReference(locationLookup, row.locationId)),
+    render: (row) => locationLabelOf(row),
   };
 
   /**
@@ -420,14 +422,11 @@ export const BalanceTable = ({
   onToggleSelect,
   onFilterInboundLot,
   onRetryReferences,
-  itemLookup,
-  itemNames,
-  locationLookup,
   uomLookup,
   partnerLookup,
   codeNames,
 }: BalanceTableProps) => {
-  const lookups = { itemLookup, itemNames, locationLookup, uomLookup, partnerLookup };
+  const lookups = { uomLookup, partnerLookup };
   const columns = buildBalanceColumns({
     view,
     ...lookups,
@@ -497,10 +496,8 @@ export const BalanceTable = ({
     if (first === undefined) return null;
 
     return groupAxis === 'item'
-      ? t.groupHeader.item(
-          describeReference(toReference(itemNames.get(first.itemId) ?? itemLookup, first.itemId)),
-        )
-      : t.groupHeader.location(describeReference(toReference(locationLookup, first.locationId)));
+      ? t.groupHeader.item(itemLabelOf(first))
+      : t.groupHeader.location(locationLabelOf(first));
   };
 
   /*

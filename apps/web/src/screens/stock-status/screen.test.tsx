@@ -462,17 +462,10 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
 
 describe('StockStatusScreen — 품목 이름', () => {
   /*
-   * 선택칸 목록은 한 쪽(계약 기본 50건)만 받는다. 품목이 많은 고객사에서는 표에 선 품목이 그
-   * 쪽에 없어 품목 열이 전부 「알 수 없음」이 됐다 — 정상 값이 잘못된 값으로 읽힌다
-   * (PICK-ISSUE-01 D2 실기: 위치별 보기에서 A5C1M50101 이 알 수 없음으로 섰다).
+   * 표의 품목코드 · 품목명은 **응답의 값**이다(omf-all-around#379). 예전에는 선택칸 목록이 한 쪽뿐이라
+   * 표에 선 품목을 번호마다 상세(`/mdm/items/{id}`)로 불러 풀었다(PICK-ISSUE-01 D2) — 이제 부르지 않는다.
    */
-  it('선택칸 목록에 없는 품목도 표에서는 이름으로 선다', async () => {
-    const beyondFirstPage = {
-      itemId: 9302,
-      itemCode: 'A5C1M50101',
-      itemName: 'PI SENSOR-SG2A241',
-      isActive: true,
-    };
+  it('표의 품목 이름은 응답 값이라 품목 상세를 부르지 않는다', async () => {
     const { requests } = renderScreen(
       [
         balanceRoute(),
@@ -480,7 +473,7 @@ describe('StockStatusScreen — 품목 이름', () => {
         lookupRoute(LOCATIONS_PATH, locationFixtures),
         /* 선택칸 목록은 첫 쪽뿐이고 그 안에 9302 가 없다 — 실기와 같은 형상이다. */
         truncatedLookupRoute(ITEMS_PATH, itemFixtures),
-        itemDetailRoute([...itemFixtures, beyondFirstPage]),
+        itemDetailRoute(itemFixtures),
         lookupRoute(LOTS_PATH, lotFixtures),
         lookupRoute(UOMS_PATH, uomFixtures),
         lookupRoute(PARTNERS_PATH, partnerFixtures),
@@ -488,22 +481,20 @@ describe('StockStatusScreen — 품목 이름', () => {
       WITH_WAREHOUSE,
     );
 
-    expect(await screen.findByText('PI SENSOR-SG2A241')).toBeInTheDocument();
-    /* 표에 선 번호만, 그것도 번호마다 한 번씩 부른다 — 줄마다 부르지도 목록을 훑지도 않는다. */
-    const detailRequests = requests.filter((each) => /^\/mdm\/items\/\d+$/.test(each.url.pathname));
-    const askedIds = new Set(detailRequests.map((each) => each.url.pathname));
-
-    expect(askedIds.size).toBe(3);
-    expect(detailRequests).toHaveLength(askedIds.size);
+    expect(await screen.findByText('합성 품목 나')).toBeInTheDocument();
+    expect(screen.getByText('SAMPLE-ITEM-02')).toBeInTheDocument();
+    expect(requests.filter((each) => /^\/mdm\/items\/\d+$/.test(each.url.pathname))).toHaveLength(
+      0,
+    );
   });
 
-  /* 없는 품목은 「알 수 없음」이다 — 못 받은 것과 갈라야 뜻이 뒤집히지 않는다(#47). */
-  it('상세에도 없는 품목은 알 수 없음으로 남는다', async () => {
+  /* 선택칸 목록 · 상세 어디에도 없는 품목도 응답 값으로 선다 — 「알 수 없음」이 생기지 않는다. */
+  it('참조 목록에 없는 품목도 「알 수 없음」이 아니다', async () => {
     renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
 
     await screen.findByText(ITEM_NAME);
 
-    expect(screen.getAllByText(t.values.unknown).length).toBeGreaterThan(0);
+    expect(balanceTable()).not.toHaveTextContent(t.values.unknown);
   });
 });
 
@@ -1156,13 +1147,12 @@ describe('StockStatusScreen — 참조 값의 네 갈래', () => {
     expect(await screen.findAllByText(ITEM_NAME)).not.toHaveLength(0);
   });
 
-  it('참조 목록에 없는 번호는 「알 수 없음」이다', async () => {
-    renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
+  /* 표의 품목 · LOT · 위치는 응답 값이라(omf-all-around#379) 목록에 없는 번호(9302 · 9202)도 이름으로 선다. */
+  it('참조 목록에 없는 번호도 응답 값으로 보이고 「알 수 없음」이 아니다', async () => {
+    renderScreen([balanceRoute(), ...lookupRoutes()], `${WITH_WAREHOUSE}&view=location`);
 
-    await screen.findAllByText(ITEM_NAME);
-
-    // 9302 품목이 참조 목록에 없다.
-    expect(balanceTable()).toHaveTextContent(t.values.unknown);
+    expect(await screen.findAllByText('SAMPLE-LOC-02 · 합성 위치 나')).not.toHaveLength(0);
+    expect(balanceTable()).not.toHaveTextContent(t.values.unknown);
   });
 
   /*

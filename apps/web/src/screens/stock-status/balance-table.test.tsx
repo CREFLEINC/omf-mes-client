@@ -35,17 +35,11 @@ const source = (values: [number, string][], overrides: Partial<ReferenceSource> 
     ...overrides,
   }) satisfies ReferenceSource;
 
-/* 9302(품목) · 9202(위치)는 일부러 빼 둔다 — 「목록에 없음」 갈래를 만든다. LOT 칸은 응답의 `lotNo`를 그린다(#379). */
-const ITEMS = source([[9301, 'SAMPLE-ITEM-01 · 합성 품목 가']]);
-const LOCATIONS = source([[9201, 'SAMPLE-LOC-01 · 합성 위치 가']]);
+/* 품목 · LOT · 위치 칸은 응답의 값을 그린다(omf-all-around#379) — 참조로 푸는 것은 단위 · 소유처뿐이다. */
 const UOMS = source([[9501, 'SAMPLE-EA']]);
 const PARTNERS = source([[9601, 'SAMPLE-PTR-01 · 합성 거래처 가']]);
 
 const LOOKUPS = {
-  itemLookup: ITEMS,
-  /* 표에 선 품목은 번호마다 상세로 푼다. 비워 두면 목록(ITEMS)으로 푸는 예전 길을 그대로 잰다. */
-  itemNames: new Map<number, ReferenceSource>(),
-  locationLookup: LOCATIONS,
   uomLookup: UOMS,
   partnerLookup: PARTNERS,
 };
@@ -285,8 +279,10 @@ describe('BalanceTable — 1단 그룹 헤더', () => {
     expect(
       screen.getByText(t.groupHeader.item('SAMPLE-ITEM-01 · 합성 품목 가')),
     ).toBeInTheDocument();
-    /* 9302는 참조 목록에 없다 — 그래도 번호가 아니라 「알 수 없음」으로 묶인다. */
-    expect(screen.getByText(t.groupHeader.item(t.values.unknown))).toBeInTheDocument();
+    /* 9302도 응답의 품목코드 · 품목명으로 묶인다(#379). */
+    expect(
+      screen.getByText(t.groupHeader.item('SAMPLE-ITEM-02 · 합성 품목 나')),
+    ).toBeInTheDocument();
     expect(screen.getAllByText(/^품목: /)).toHaveLength(2);
   });
 
@@ -307,24 +303,65 @@ describe('BalanceTable — 1단 그룹 헤더', () => {
   });
 });
 
-describe('BalanceTable — 참조 값 표기', () => {
-  it('참조가 오면 이름으로 보인다', () => {
+describe('BalanceTable — 응답 값 표기(omf-all-around#379)', () => {
+  it('품목별 — 품목코드 · 품목명 칸이 응답의 값이다', () => {
     renderTable({ view: 'item' });
 
     /* 품목코드 · 품목명 두 칸으로 나눠 보인다(사용자 지시 2026-11-24). */
-    expect(within(table()).getAllByText('SAMPLE-ITEM-01')).not.toHaveLength(0);
-    expect(within(table()).getAllByText('합성 품목 가')).not.toHaveLength(0);
+    for (const text of ['SAMPLE-ITEM-01', '합성 품목 가', 'SAMPLE-ITEM-02', '합성 품목 나']) {
+      expect(within(table()).getAllByText(text)).not.toHaveLength(0);
+    }
+    expect(table()).not.toHaveTextContent(t.values.unknown);
   });
 
-  /*
-   * **#44 — 이름으로 풀 수 없어도 내부 번호를 내지 않는다.**
-   * 「이름이 보인다」를 선행으로 짝지어, 아무것도 안 그려도 통과하는 단언이 되지 않게 한다.
-   */
+  it('LOT별 — 품목 칸과 LOT 칸이 응답의 값이다', () => {
+    renderTable({ view: 'lot', rows: lotViewFixtures });
+
+    expect(within(table()).getAllByText('SAMPLE-ITEM-02')).not.toHaveLength(0);
+    expect(within(table()).getByText('SAMPLE-LOT-0001')).toBeInTheDocument();
+    expect(within(table()).getByText('SAMPLE-LOT-0002')).toBeInTheDocument();
+  });
+
+  it('위치별 — 위치 칸이 응답의 위치코드 · 위치명이다', () => {
+    renderTable({ view: 'location', rows: locationViewFixtures });
+
+    expect(within(table()).getAllByText('SAMPLE-LOC-02 · 합성 위치 나')).not.toHaveLength(0);
+    expect(table()).not.toHaveTextContent(t.values.unknown);
+  });
+
+  /* 위치명이 비어 오거나 코드와 같으면 코드만 — 조건 줄 선택칸과 같은 모양이다(`locationOptionLabel`). */
+  it('위치명이 비어 오면 위치코드만 보인다', () => {
+    renderTable({
+      view: 'location',
+      rows: [
+        balance({
+          groupBy: 'LOCATION',
+          locationId: 9201,
+          locationCode: 'LOC-X',
+          locationName: null,
+        }),
+      ],
+    });
+
+    expect(within(table()).getAllByText('LOC-X')).not.toHaveLength(0);
+  });
+
+  /* 위치가 접혀 비어 오는 줄 — 지금처럼 대시이고 「알 수 없음」이 아니다. */
+  it('위치가 비어 오는 줄의 위치 칸은 대시다', () => {
+    renderTable({
+      view: 'location',
+      rows: [balance({ groupBy: 'LOCATION', locationId: null, locationCode: null })],
+    });
+
+    expect(within(table()).getAllByText(t.values.empty)).not.toHaveLength(0);
+    expect(table()).not.toHaveTextContent(t.values.unknown);
+  });
+
+  /* **#44 — 이름으로 풀 수 없어도 내부 번호를 내지 않는다.** */
   it('참조를 못 푸는 상태에서도 표에 내부 번호가 보이지 않는다', () => {
     renderTable({
       view: 'lot',
       rows: lotViewFixtures,
-      itemLookup: source([], { isError: true }),
       uomLookup: source([], { isError: true }),
       partnerLookup: source([], { isError: true }),
     });
@@ -340,79 +377,11 @@ describe('BalanceTable — 참조 값 표기', () => {
   });
 
   /* **#47** — 미도착과 「목록에 없음」을 같은 표기로 뭉개면 정상 값이 잘못된 값으로 읽힌다. */
-  it('참조가 아직 오지 않았으면 「알 수 없음」이 아니라 로딩 표기다', () => {
-    renderTable({
-      view: 'item',
-      itemLookup: source([], { isLoading: true }),
-      uomLookup: source([], { isLoading: true }),
-    });
+  it('단위 참조가 아직 오지 않았으면 「알 수 없음」이 아니라 로딩 표기다', () => {
+    renderTable({ view: 'item', uomLookup: source([], { isLoading: true }) });
 
     expect(table()).toHaveTextContent(t.values.referenceLoading);
     expect(table()).not.toHaveTextContent(t.values.unknown);
-  });
-
-  it('참조 목록에 없는 번호는 알 수 없음이다', () => {
-    renderTable({ view: 'item' });
-
-    // 9302는 참조 목록에 없다.
-    expect(table()).toHaveTextContent(t.values.unknown);
-  });
-
-  /*
-   * 선택칸 목록은 한 쪽(계약 기본 50건)만 받는다. 품목이 많은 고객사에서는 표에 선 품목이 그
-   * 쪽에 없어 정상 값이 전부 「알 수 없음」이 됐다(PICK-ISSUE-01 D2 실기 — 위치별 보기의 품목
-   * 열). 번호마다 상세로 푼 이름이 있으면 그것을 쓴다.
-   */
-  it('선택칸 목록에 없어도 번호마다 푼 이름이 있으면 그 이름이 선다', () => {
-    renderTable({
-      view: 'item',
-      itemLookup: source([]),
-      itemNames: new Map<number, ReferenceSource>([
-        [9301, source([[9301, 'A5C1M50101 · PI SENSOR-SG2A241']])],
-        [9302, source([[9302, 'B7D2N60202 · 합성 품목 나']])],
-        [9303, source([[9303, 'C9E3P70303 · 합성 품목 다']])],
-      ]),
-    });
-
-    /* 품목코드 · 품목명 두 칸으로 나눠 보인다(사용자 지시 2026-11-24). */
-    expect(screen.getByText('A5C1M50101')).toBeInTheDocument();
-    expect(screen.getByText('PI SENSOR-SG2A241')).toBeInTheDocument();
-    expect(screen.getByText('B7D2N60202')).toBeInTheDocument();
-    expect(screen.getByText('합성 품목 나')).toBeInTheDocument();
-    expect(table()).not.toHaveTextContent(t.values.unknown);
-  });
-
-  /* 번호마다 따로 판정한다 — 하나가 실패해도 다른 줄의 이름은 그대로 선다. */
-  it('한 품목을 못 풀어도 다른 줄의 이름은 남는다', () => {
-    renderTable({
-      view: 'item',
-      itemLookup: source([]),
-      itemNames: new Map<number, ReferenceSource>([
-        [9301, source([[9301, 'A5C1M50101 · PI SENSOR-SG2A241']])],
-        [9302, source([], { isError: true })],
-      ]),
-    });
-
-    expect(screen.getByText('PI SENSOR-SG2A241')).toBeInTheDocument();
-    expect(table()).toHaveTextContent(t.values.referenceFailed);
-  });
-
-  /*
-   * **미사용 표식은 선택지에만 붙인다.** 표 칸에는 붙이지 않는다 —
-   * `ReferenceState`가 사용 여부를 나르지 않고, 표는 그 값의 이름만 말하면 된다.
-   */
-  it('표 칸에 미사용 표식을 붙이지 않는다', () => {
-    renderTable({
-      view: 'item',
-      itemLookup: {
-        entries: [{ value: '9301', label: 'SAMPLE-ITEM-01 · 합성 품목 가', isActive: false }],
-        isError: false,
-        isLoading: false,
-      },
-    });
-
-    expect(within(table()).getAllByText('합성 품목 가')).not.toHaveLength(0);
-    expect(table()).not.toHaveTextContent(t.values.inactiveSuffix.trim());
   });
 
   /* 단위·소유처 이름은 이 구획에서만 보인다 — 복구 수단도 이 구획이 소유한다. */
@@ -427,13 +396,6 @@ describe('BalanceTable — 참조 값 표기', () => {
     await user.click(screen.getByRole('button', { name: messages.common.retry }));
 
     expect(onRetryReferences).toHaveBeenCalledTimes(1);
-  });
-
-  /* 조건 줄이 소유하는 참조가 실패해도 이 구획은 자기 사유를 내지 않는다. */
-  it('품목 참조만 실패하면 이 구획의 사유는 나오지 않는다', () => {
-    renderTable({ view: 'item', itemLookup: source([], { isError: true }) });
-
-    expect(screen.queryByText(t.reasons.listReferencesFailed)).not.toBeInTheDocument();
   });
 });
 
