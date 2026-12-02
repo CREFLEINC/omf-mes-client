@@ -51,6 +51,16 @@ export const InfoTable = ({ label, items }: { label: string; items: InfoItem[] }
   return (
     <div role="group" aria-label={label}>
       <table className="stock-status-info-table">
+        {/*
+         * 열 폭을 못 박는다 — 고정 배치는 첫 줄로 폭을 정해, 첫 줄이 한 줄을 다 쓰면(품목코드) 오른쪽 항목 칸이
+         * 왼쪽보다 넓어졌다(사용자 지시 2026-12-02). 항목 칸 둘은 같은 폭, 값 칸 둘이 나머지를 반씩.
+         */}
+        <colgroup>
+          <col className="stock-status-info-label-col" />
+          <col />
+          <col className="stock-status-info-label-col" />
+          <col />
+        </colgroup>
         <tbody>
           {rows.map((row) => (
             <tr key={row.map((item) => item.key).join('-')}>

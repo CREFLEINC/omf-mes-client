@@ -17953,6 +17953,8 @@ dialog.layout-editor-dialog {
 }
 
 .stock-status-detail-block.is-divided {
+  /* 선이 위 표의 아래 테두리에 붙지 않게 띄운다(사용자 지시 2026-12-02). */
+  margin-top: var(--space-4);
   border-top: 1px solid var(--outline-variant);
 }
 
@@ -18019,6 +18021,10 @@ dialog.layout-editor-dialog {
 .stock-status-info-table tr:last-child > th,
 .stock-status-info-table tr:last-child > td {
   border-bottom: 0;
+}
+
+.stock-status-info-label-col {
+  width: 6.5rem;
 }
 
 .stock-status-info-table th {
