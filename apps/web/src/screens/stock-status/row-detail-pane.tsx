@@ -9,7 +9,7 @@ import {
   usePendingDecisions,
   type PendingDecision,
 } from './lot-disposition-actions';
-import { describeReference, toReference, useLotOptions, type ReferenceSource } from './lookups';
+import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { useBalanceList } from './queries';
 import type { BalanceView } from './types';
 
@@ -49,7 +49,6 @@ export const RowDetailPane = ({
     ...(row.locationId === null ? {} : { locationId: row.locationId }),
     itemTypeCode: [...STOCK_SCOPE_ITEM_TYPES[scope]],
   });
-  const lotNames = useLotOptions(row.itemId, true);
   const pending = usePendingDecisions({ warehouseId, itemId: row.itemId }, scope);
   const uom = describeReference(toReference(uomLookup, row.uomId));
 
@@ -59,7 +58,8 @@ export const RowDetailPane = ({
       header: t.table.lot,
       width: '200px',
       render: (lot) =>
-        lot.lotId === null ? t.values.noLot : describeReference(toReference(lotNames, lot.lotId)),
+        /* 응답의 LOT 번호를 그대로 쓴다(omf-all-around#379). */
+        lot.lotId === null ? t.values.noLot : (lot.lotNo ?? t.values.unknown),
     },
     {
       key: 'onHand',

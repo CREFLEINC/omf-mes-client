@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
-import { splitCodeName } from '../../patterns/split-code-name';
+import { locationOptionLabel } from '../../patterns/location-label';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { usePageHub } from '../../patterns/page-hub';
 import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
@@ -726,23 +726,24 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           />
         );
       }
-      const { code, name } = splitCodeName(
-        describeReference(toReference(itemNames.get(pickedRow.itemId) ?? items, pickedRow.itemId)),
-        t.values.empty,
-      );
-
+      /* 품목 · 위치는 표와 같이 응답의 값을 쓴다(omf-all-around#379). 위치가 응답에 비어 오면 위치 목록으로 푼다. */
       return (
         <RowDetailPane
           key={balanceRowKey(pickedRow)}
           row={pickedRow}
           warehouseId={pickedTarget.warehouseId}
           scope={scope}
-          itemCode={code}
-          itemName={name}
+          itemCode={pickedRow.itemCode ?? t.values.empty}
+          itemName={pickedRow.itemName ?? t.values.empty}
           locationName={
             pickedRow.locationId === null
               ? null
-              : describeReference(toReference(locations, pickedRow.locationId))
+              : pickedRow.locationCode === null
+                ? describeReference(toReference(locations, pickedRow.locationId))
+                : locationOptionLabel({
+                    locationCode: pickedRow.locationCode,
+                    locationName: pickedRow.locationName,
+                  })
           }
           uomLookup={uoms}
           codeNames={codeNames}

@@ -22,6 +22,7 @@ const renderPane = () => {
               groupBy: 'LOT',
               itemId: row.itemId,
               lotId: 9401,
+              lotNo: 'LOT-ROW-1',
               warehouseId: 9101,
               ownershipTypeCode: 'OWNED',
               qualityStatusCode: 'DEFECTIVE',
@@ -43,10 +44,6 @@ const renderPane = () => {
           },
           expiryUnknownCount: 0,
         }),
-    },
-    {
-      match: (r) => new URL(r.url).pathname === '/trace/lots',
-      respond: () => jsonResponse(page([{ lotId: 9401, lotNo: 'LOT-ROW-1', itemId: row.itemId }])),
     },
     {
       match: (r) => new URL(r.url).pathname === '/quality/disposition-decisions',
