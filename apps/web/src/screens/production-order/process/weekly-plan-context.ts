@@ -25,7 +25,8 @@ export const fetchOtherOrderPlans = async (
   const plans = await fetchAllPages((page, size) =>
     runRequest(() =>
       client.GET('/planning/production-plans', {
-        params: { query: { planDateFrom: from, planDateTo: to, page, size } },
+        /* 공장으로 먼저 거른다(서버 #1214). 아래 ERP W/O 공장 비교는 그대로 둔다. */
+        params: { query: { plantId, planDateFrom: from, planDateTo: to, page, size } },
       }),
     ),
   );

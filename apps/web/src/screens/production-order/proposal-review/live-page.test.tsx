@@ -77,6 +77,7 @@ const proposal: PlanProposal = {
       routingCode: 'RT-A',
       routingVersion: 1,
       plannedLineId: null,
+      plannedShiftId: null,
       issues: [],
       workOrders: [
         {
