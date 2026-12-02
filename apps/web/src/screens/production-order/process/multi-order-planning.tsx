@@ -495,6 +495,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
         plannedLineId: row.draft.plannedLineId,
         plannedShiftId: row.draft.plannedShiftId,
         by: owner ? displayErpOrderNo(owner.order) : '',
+        label: row.planNo ?? `${row.draft.planDate} / ${row.draft.plannedQty}`,
         editable: !row.confirmed,
       };
     }),
@@ -1318,6 +1319,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               plannedLineId: row.draft.plannedLineId,
               plannedShiftId: row.draft.plannedShiftId,
               orderNo: displayErpOrderNo(entry.order),
+              targetId: entry.order.productionOrderNo,
+              label: row.planNo ?? `${row.draft.planDate} / ${row.draft.plannedQty}`,
             })),
           )}
           orderIds={entries.map((entry) => entry.order.productionOrderId)}
