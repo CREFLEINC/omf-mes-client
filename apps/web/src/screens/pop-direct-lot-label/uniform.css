@@ -60,6 +60,20 @@
   margin-left: 8px;
 }
 
+/*
+ * 재인쇄 사유 — 4칸 고정이면 긴 사유(「재구성으로 수량 변경」)가 칸 밖으로 넘쳤다(사용자 지시 2026-12-02 「화면에 따라 적절히 배치」).
+ * 칸마다 글자 폭에서 시작해 남는 폭을 한 줄의 칸들이 나눠 갖는다 — 다 들어가면 한 줄, 좁으면 다음 줄로 내려간다.
+ */
+.pdl-reasons .pu-tiles {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.pdl-reasons .pu-tiles > .pu-tile {
+  flex: 1 1 auto;
+  min-width: min(100%, max-content);
+}
+
 /* 표: 바깥 칸(`pdl-table`)이 남는 높이를 갖고 쪽 건수를 잰다. */
 .pdl-table {
   overflow: hidden;
