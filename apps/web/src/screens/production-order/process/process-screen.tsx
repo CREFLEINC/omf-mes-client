@@ -66,7 +66,7 @@ import { deletePlan, runPlanStep } from './plan-runner';
 import { PlanStep } from './plan-step';
 import { lineShiftTakenMessage, usePlanSlotConflicts } from './line-day-plans';
 import { usePlanShifts } from './plan-shifts';
-import { bottleneckCycleTime } from './segmented-distribution-model';
+import { bottleneckCycle } from './segmented-distribution-model';
 import {
   canEnter,
   firstOpenStep,
@@ -190,9 +190,7 @@ export const ProcessWorkspace = ({
     routingChoice ??
     (fallbackRouting === undefined || fallbackRouting === null ? '' : String(fallbackRouting));
   const operations = useRoutingOperations(routingId === '' ? null : Number(routingId));
-  const cycleTime =
-    operations.data &&
-    bottleneckCycleTime(operations.data.items.map((operation) => operation.standardCycleTimeSec));
+  const cycleTime = operations.data && bottleneckCycle(operations.data.items);
   const master = judgeMaster(
     {
       loading: boms.isPending || routings.isPending,
@@ -818,7 +816,7 @@ export const ProcessWorkspace = ({
                       by,
                     )} 날짜나 생산 라인, 교대를 바꾸세요.`;
               }}
-              distributionCycleTimeSec={cycleTime}
+              distributionCycle={cycleTime}
               distributionCycleTimeUnavailable={Boolean(routingId) && cycleTime === undefined}
               cycleTimeFor={(row) => (row.draft.routingId === routingId ? cycleTime : undefined)}
               currentOrderIds={[order.productionOrderId]}
