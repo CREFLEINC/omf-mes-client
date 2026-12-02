@@ -328,7 +328,7 @@ const EquipmentDetailDialog = ({ item, onClose }: EquipmentDetailDialogProps) =>
         )
       }
       size="lg"
-      className="dialog-icon-view dash-detail-dialog"
+      className="dash-detail-dialog"
     >
       {item !== null && (
         <div className="dash-detail">
@@ -682,7 +682,7 @@ const AllEquipmentDialog = ({
     }
     title={t.allTitle(formatFigure(items.length))}
     size="lg"
-    className="dialog-icon-view dash-eq-all-dialog"
+    className="dash-eq-all-dialog"
   >
     {/* 열 때만 그린다 — 닫힌 창이 120대 타일을 미리 들고 있지 않게. */}
     {open && (
@@ -764,7 +764,7 @@ const StoppedMoreDialog = ({
     }
     /* 열 폭을 넉넉히(사용자 지시 2026-10-19) — 한 단계 큰 창. */
     size="lg"
-    className="dialog-icon-view dash-stopped-more-dialog"
+    className="dash-stopped-more-dialog"
   >
     {statusCode !== null && (
       <div className="dash-more-list">

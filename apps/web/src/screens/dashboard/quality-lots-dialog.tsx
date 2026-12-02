@@ -169,7 +169,7 @@ export const QualityLotsDialog = ({
         )
       }
       size="md"
-      className="dialog-icon-view dash-lots-dialog"
+      className="dash-lots-dialog"
     >
       {status !== null && body}
     </Dialog>
@@ -212,7 +212,7 @@ export const RepeatedItemsDialog = ({
       </span>
     }
     size="md"
-    className="dialog-icon-view dash-lots-dialog"
+    className="dash-lots-dialog"
   >
     {open &&
       (rows.length === 0 ? (

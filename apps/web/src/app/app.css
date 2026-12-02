@@ -46794,15 +46794,6 @@ dialog[class*='dialog-icon-'] [class*='_header_'] > [class*='_title_'] {
   gap: var(--space-2);
 }
 
-/* 제목 아래 부제목 줄이 붙은 팝업(대시보드 상세 등) — 아이콘은 두 줄 가운데가 아니라 제목 첫 줄에 맞춘다(omf-all-around#378). */
-dialog[class*='dialog-icon-'] [class*='_header_'] > [class*='_title_']:has(> .dash-detail-head) {
-  align-items: flex-start;
-}
-
-dialog[class*='dialog-icon-'] [class*='_header_'] > [class*='_title_']:has(> .dash-detail-head)::before {
-  margin-top: 4px;
-}
-
 .dialog-icon-block {
   --dialog-title-icon: 'block';
 }
