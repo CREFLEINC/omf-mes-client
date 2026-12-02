@@ -1,5 +1,6 @@
 import { AppShell, Icon, IconButton, Topbar } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
@@ -59,6 +60,21 @@ const ShellTopbar = () => {
    * 보이지 않으면 도달하지 못한 사실을 알 방법이 사라진다. 0 이면 감춘다.
    */
   const { pending, rejected } = useOutbox();
+  /*
+   * 새로고침(사용자 지시 2026-12-02) — 지금 화면이 보고 있는 목록을 서버에서 다시 받는다. 다른 기기가 바꾼 것을 보려고
+   * 화면을 나갔다 들어오던 일을 아이콘 하나로. 받는 동안 아이콘이 돈다. 적던 것(전송 대기 · 입력 칸)은 건드리지 않는다.
+   */
+  const queryClient = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async (): Promise<void> => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await queryClient.invalidateQueries({ refetchType: 'active' });
+    } finally {
+      setRefreshing(false);
+    }
+  };
   /*
    * 설정은 작업 목록에서만 연다 - 사번 칩 오른쪽 아이콘이다(사용자 지시 2026-11-23, 홈 맨 아래
    * 단추에서 옮김). 작업 화면에 두면 적던 것을 두고 기기 설정으로 빠지는 길이 생긴다.
@@ -123,6 +139,20 @@ const ShellTopbar = () => {
             <strong>{shell.brand}</strong>
           ) : (
             <h1 className="mobile-shell__title">{title}</h1>
+          )}
+          {compact ? null : (
+            <IconButton
+              className={
+                refreshing
+                  ? 'mobile-shell__refresh mobile-shell__refresh--busy'
+                  : 'mobile-shell__refresh'
+              }
+              icon="refresh"
+              size="lg"
+              aria-label={shell.refresh}
+              aria-busy={refreshing || undefined}
+              onClick={() => void refresh()}
+            />
           )}
           {/* 글자만으로는 멀리서 안 읽힌다. 점의 색이 먼저, 글자가 확인이다. */}
           <span

@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -29,15 +30,17 @@ describe('베트남어 셸', () => {
     const { AppLayout } = await import('./layout');
 
     const { container } = render(
-      <MemoryRouter>
-        <OutboxProvider send={async () => ({ ok: true })}>
-          <WorkerSessionProvider>
-            <AppLayout>
-              <p>noi dung</p>
-            </AppLayout>
-          </WorkerSessionProvider>
-        </OutboxProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <OutboxProvider send={async () => ({ ok: true })}>
+            <WorkerSessionProvider>
+              <AppLayout>
+                <p>noi dung</p>
+              </AppLayout>
+            </WorkerSessionProvider>
+          </OutboxProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     const offenders: string[] = [];

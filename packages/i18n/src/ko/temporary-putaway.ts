@@ -20,8 +20,8 @@ export const temporaryPutaway = {
   /** 지시는 앞 화면이 들고 온다. 이 화면이 따로 찾지 않는다. */
   noTask: {
     title: '적치 지시를 가지고 오세요',
-    description: '적치·입고 완료 화면에서 지시를 고른 뒤에 오세요.',
-    action: '적치·입고 완료로 가기',
+    description: '적치 화면에서 지시를 고른 뒤에 오세요.',
+    action: '적치로 가기',
   },
   task: {
     legend: '대상 지시',

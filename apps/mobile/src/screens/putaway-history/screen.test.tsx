@@ -211,7 +211,20 @@ const render = (
     { fetch, queryClient },
   );
 
-const listOf = () => screen.getByRole('list', { name: t.listLabel });
+const listOf = () => screen.getByRole('table', { name: t.listLabel });
+
+/** 표의 몸 줄(머리 줄 빼고). */
+const bodyRows = () => within(listOf()).getAllByRole('row').slice(1);
+
+/** 품목코드 · 위치로 그 줄을 눌러 시트를 연다. */
+const openSheet = async (
+  user: ReturnType<typeof userEvent.setup>,
+  itemCode: string,
+  location: string,
+) => {
+  await user.click(await screen.findByRole('button', { name: t.open(itemCode, location) }));
+  return screen.findByRole('dialog', { name: t.sheet.title });
+};
 
 beforeEach(() => {
   store.clear();
@@ -226,21 +239,38 @@ afterEach(() => {
 });
 
 describe('적치 기록 화면', () => {
-  it('US1-1 기본은 「내 기록」 오늘이고 줄마다 LOT · 위치 · 품목 · 경로 · 방식 · 번호 · 시각 · 작업자가 보인다', async () => {
+  it('US1-1 기본은 「내 기록」 오늘이고 한 줄 표에 No · 시각 · 품목코드 · 위치 · 수량, 누르면 시트에 나머지가 보인다', async () => {
     const { state, fetch } = backend();
+    const user = userEvent.setup();
     render(fetch);
 
-    const row = await screen.findByText('V9-X|10|261118|V9-S1|0002', { exact: false });
-    const item = row.closest('li');
-    expect(item).not.toBeNull();
-    const card = within(item as HTMLElement);
+    await screen.findByRole('table', { name: t.listLabel });
+    const [row] = bodyRows();
+    const cells = within(row as HTMLElement).getAllByRole('cell');
+    /* 품목코드 · 위치는 FitName 이 줄바꿈 없는 붙임표(U+2011)로 바꿔 그린다. */
+    expect(cells.map((cell) => cell.textContent?.replaceAll('\u2011', '-'))).toEqual([
+      '1',
+      '21:39',
+      'V9-X',
+      'V9-R2',
+      '10EA',
+    ]);
+    expect(
+      within(listOf())
+        .getAllByRole('columnheader')
+        .map((each) => each.textContent),
+    ).toEqual([t.columns.no, t.columns.time, t.columns.item, t.columns.location, t.columns.qty]);
+    /* 줄에는 LOT 번호 · 품목명 · 전표 번호를 두지 않는다. */
+    expect(row).not.toHaveTextContent('V9-X|10|261118|V9-S1|0002');
+    expect(row).not.toHaveTextContent('GR-20261118-0002');
 
-    expect(card.getByText('V9-R2')).toBeInTheDocument();
-    expect(card.getByText('V9-X V9 적치자재 X')).toBeInTheDocument();
-    expect(card.getByText('V9 창고 A › Z01 구역 › R2 랙')).toBeInTheDocument();
-    expect(card.getByText(t.mode.UNDESIGNATED)).toBeInTheDocument();
-    expect(card.getByText('GR-20261118-0002, 21:39, 90901 V9 적치 작업자')).toBeInTheDocument();
-    expect(item).toHaveTextContent('10 EA');
+    const sheet = within(await openSheet(user, 'V9-X', 'V9-R2'));
+    expect(sheet.getByText('V9 적치자재 X')).toBeInTheDocument();
+    expect(sheet.getByText('V9-X|10|261118|V9-S1|0002')).toBeInTheDocument();
+    expect(sheet.getByText('V9 창고 A › Z01 구역 › R2 랙')).toBeInTheDocument();
+    expect(sheet.getByText(t.mode.UNDESIGNATED)).toBeInTheDocument();
+    expect(sheet.getByText('GR-20261118-0002')).toBeInTheDocument();
+    expect(sheet.getByText('90901 V9 적치 작업자')).toBeInTheDocument();
 
     expect(state.seen[0]).toEqual({
       scope: 'WORKER',
@@ -249,52 +279,38 @@ describe('적치 기록 화면', () => {
       workerNo: KIM.workerNo,
     });
     expect(screen.getByRole('tab', { name: t.tabs.mine })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(t.dateLabel('2026-11-18', t.weekdays[3]!, true))).toBeInTheDocument();
-    expect(screen.getByText(t.basis.mine(KIM.workerNo, KIM.workerName, 1))).toBeInTheDocument();
+    expect(screen.getByText('11월 18일 (수) 오늘')).toBeInTheDocument();
+    expect(screen.getByText(t.count(1))).toBeInTheDocument();
   });
 
   it('US1-3 「이 단말」 탭은 scope=TERMINAL 로 다시 불러 다른 작업자의 적치도 보인다', async () => {
     const { state, fetch } = backend();
     const user = userEvent.setup();
     render(fetch);
-    await screen.findByText('GR-20261118-0002', { exact: false });
+    await screen.findByRole('table', { name: t.listLabel });
 
     await user.click(screen.getByRole('tab', { name: t.tabs.terminal }));
 
-    expect(await screen.findByText('GR-20261118-0006', { exact: false })).toBeInTheDocument();
+    expect(await screen.findByText(t.count(2))).toBeInTheDocument();
+    expect(bodyRows()).toHaveLength(2);
     const terminal = state.seen.find((each) => each.scope === 'TERMINAL');
     expect(terminal).toMatchObject({ businessDate: '2026-11-18', workerNo: null });
-    /* 기기 코드는 줄이 아니라 기기 등록에서 읽는다(T032) — 토큰이 없는 시험이라 코드 없이. */
-    expect(screen.getByText(t.basis.terminal(null, 2))).toBeInTheDocument();
   });
 
-  it('US1-4 기록이 없는 날은 빈 상태 문구와 함께 기준과 날짜가 보인다', async () => {
+  it('US1-4 기록이 없는 날은 빈 상태 문구와 날짜가 보인다', async () => {
     const { fetch } = backend({ rows: () => [] });
     render(fetch);
 
     expect(await screen.findByText(t.empty.title)).toBeInTheDocument();
-    expect(screen.getByText(t.empty.mine)).toBeInTheDocument();
-    expect(screen.getByText(t.basis.mine(KIM.workerNo, KIM.workerName, 0))).toBeInTheDocument();
-    expect(screen.getByText(t.dateLabel('2026-11-18', t.weekdays[3]!, true))).toBeInTheDocument();
-  });
-
-  it('US1-4 빈 날에도 이 기기 코드를 보인다', async () => {
-    token.value = tokenFor(9001);
-    const { fetch } = backend({ rows: () => [] });
-    const user = userEvent.setup();
-    render(fetch);
-    await screen.findByText(t.empty.title);
-
-    await user.click(screen.getByRole('tab', { name: t.tabs.terminal }));
-
-    expect(await screen.findByText(t.basis.terminal('V11-MOB1', 0))).toBeInTheDocument();
+    expect(screen.getByText('11월 18일 (수) 오늘')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
   it('FR-006 ‹ 로 6일 전까지 가고 거기서 막히며, › 는 오늘에서 막힌다', async () => {
     const { state, fetch } = backend();
     const user = userEvent.setup();
     render(fetch);
-    await screen.findByText('GR-20261118-0002', { exact: false });
+    await screen.findByRole('table', { name: t.listLabel });
 
     const prev = screen.getByRole('button', { name: t.prevDay });
     const next = screen.getByRole('button', { name: t.nextDay });
@@ -309,7 +325,7 @@ describe('적치 기록 화면', () => {
     });
     expect(prev).toBeDisabled();
     expect(next).toBeEnabled();
-    expect(screen.getByText(t.dateLabel('2026-11-12', t.weekdays[4]!, false))).toBeInTheDocument();
+    expect(screen.getByText('11월 12일 (목)')).toBeInTheDocument();
     expect(state.seen.some((each) => each.businessDate === '2026-11-11')).toBe(false);
 
     await user.click(next);
@@ -330,13 +346,13 @@ describe('적치 기록 화면', () => {
     const user = userEvent.setup();
     render(fetch);
 
-    await screen.findByText('GR-20261118-0001', { exact: false });
-    expect(within(listOf()).getAllByRole('listitem')).toHaveLength(50);
+    await screen.findByText(t.count(60));
+    expect(bodyRows()).toHaveLength(50);
 
     await user.click(screen.getByRole('button', { name: t.more(50, 60) }));
 
     await waitFor(() => {
-      expect(within(listOf()).getAllByRole('listitem')).toHaveLength(60);
+      expect(bodyRows()).toHaveLength(60);
     });
     expect(state.seen.at(-1)).toMatchObject({ page: '2', scope: 'WORKER' });
     expect(screen.queryByRole('button', { name: /더 보기/ })).toBeNull();
@@ -346,7 +362,7 @@ describe('적치 기록 화면', () => {
     const { state, fetch } = backend();
     const queryClient = createTestQueryClient();
     const first = render(fetch, queryClient);
-    await screen.findByText('GR-20261118-0002', { exact: false });
+    await screen.findByRole('table', { name: t.listLabel });
     first.unmount();
 
     state.down = true;
@@ -354,7 +370,7 @@ describe('적치 기록 화면', () => {
 
     expect(await screen.findByText(t.offline.title)).toBeInTheDocument();
     expect(screen.getByText(t.offline.loadedAt('21:44'))).toBeInTheDocument();
-    expect(screen.getByText('GR-20261118-0002', { exact: false })).toBeInTheDocument();
+    expect(bodyRows()).toHaveLength(1);
   });
 
   it('Edge 처음부터 연결이 끊겨 있으면 「연결되면 불러옵니다」', async () => {
@@ -378,12 +394,16 @@ describe('적치 기록 화면', () => {
     });
     const user = userEvent.setup();
     render(fetch);
-    await screen.findByText('GR-20261118-0002', { exact: false });
+    await screen.findByRole('table', { name: t.listLabel });
 
     await user.click(screen.getByRole('button', { name: '교대' }));
 
-    expect(await screen.findByText('GR-20261118-0006', { exact: false })).toBeInTheDocument();
-    expect(screen.queryByText('GR-20261118-0002', { exact: false })).toBeNull();
+    await waitFor(() => {
+      expect(within(bodyRows()[0] as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent(
+        '20:05',
+      );
+    });
+    expect(bodyRows()).toHaveLength(1);
     expect(state.seen.at(-1)).toMatchObject({ scope: 'WORKER', workerNo: LEE.workerNo });
   });
 
@@ -391,28 +411,29 @@ describe('적치 기록 화면', () => {
     const { state, fetch } = backend();
     const user = userEvent.setup();
     render(fetch);
-    await screen.findByText('GR-20261118-0002', { exact: false });
+    await screen.findByRole('table', { name: t.listLabel });
     await user.click(screen.getByRole('tab', { name: t.tabs.terminal }));
-    await screen.findByText('GR-20261118-0006', { exact: false });
+    await screen.findByText(t.count(2));
     const asked = state.seen.length;
 
     await user.click(screen.getByRole('button', { name: '교대' }));
 
-    expect(screen.getByText('GR-20261118-0006', { exact: false })).toBeInTheDocument();
+    expect(bodyRows()).toHaveLength(2);
     expect(state.seen.slice(asked).filter((each) => each.scope === 'TERMINAL')).toHaveLength(0);
   });
 
-  it('FR-016 줄은 읽기 전용이다 — 줄 안에 단추 · 링크가 없고 눌러도 아무 데도 가지 않는다', async () => {
+  it('FR-016 줄은 고칠 길이 없다 — 누르면 시트만 열리고 다른 화면으로 가지 않는다', async () => {
     const { fetch } = backend();
     const user = userEvent.setup();
     render(fetch);
-    const text = await screen.findByText('GR-20261118-0002', { exact: false });
-    const item = text.closest('li') as HTMLElement;
+    await screen.findByRole('table', { name: t.listLabel });
+    const row = bodyRows()[0] as HTMLElement;
 
-    expect(within(item).queryAllByRole('button')).toHaveLength(0);
-    expect(within(item).queryAllByRole('link')).toHaveLength(0);
+    expect(within(row).getAllByRole('button')).toHaveLength(1);
+    expect(within(row).queryAllByRole('link')).toHaveLength(0);
 
-    await user.click(item);
+    await user.click(within(row).getAllByRole('cell')[3] as HTMLElement);
+    expect(await screen.findByRole('dialog', { name: t.sheet.title })).toBeInTheDocument();
     expect(screen.queryByTestId('where')).toBeNull();
   });
 
@@ -456,9 +477,23 @@ describe('적치 기록 화면', () => {
     });
     render(fetch);
 
+    const user = userEvent.setup();
+    await screen.findByRole('table', { name: t.listLabel });
     const chipOf = async (documentNo: string, chip: string) => {
-      const text = await screen.findByText(documentNo, { exact: false });
-      expect(within(text.closest('li') as HTMLElement).getByText(chip)).toBeInTheDocument();
+      const index = Number(documentNo.split('-').at(-1)) - 1;
+      const row = bodyRows()[index] as HTMLElement;
+      await user.click(within(row).getByRole('button'));
+      const sheet = within(await screen.findByRole('dialog', { name: t.sheet.title }));
+      expect(sheet.getByText(documentNo)).toBeInTheDocument();
+      expect(sheet.getByText(chip)).toBeInTheDocument();
+      await user.click(
+        within(screen.getByRole('dialog', { name: t.sheet.title })).getByRole('button', {
+          name: messages.common.close,
+        }),
+      );
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
     };
 
     await chipOf('D-1', t.mode.DESIGNATED);
@@ -472,7 +507,7 @@ describe('적치 기록 화면', () => {
     expect(t.mode.TASK(t.source.MATERIAL_RETURN)).toBe('지시 적치(반납)');
   });
 
-  it('US3-2 · US3-3 입고 취소된 줄은 남아 흐리게 「입고 취소됨」, 취소 요청 중 · 불량은 칩으로 보인다', async () => {
+  it('US3-2 · US3-3 입고 취소된 줄은 흐리게, 취소 요청 중 · 불량은 경고 바탕 — 시트에 그 칩이 보인다', async () => {
     const { fetch } = backend({
       rows: () => [
         record({ recordId: 1, documentNo: 'GR-C', receiptStatusCode: 'CANCELLED' }),
@@ -481,25 +516,20 @@ describe('적치 기록 화면', () => {
         record({ recordId: 4, documentNo: 'GR-N', qualityStatusCode: null }),
       ],
     });
+    const user = userEvent.setup();
     render(fetch);
+    await screen.findByRole('table', { name: t.listLabel });
 
-    const itemOf = async (documentNo: string) =>
-      (await screen.findByText(`${documentNo},`, { exact: false })).closest('li') as HTMLElement;
+    const [cancelled, requested, defective, plain] = bodyRows() as HTMLElement[];
+    expect(cancelled).toHaveAttribute('data-state', 'cancelled');
+    expect(requested).toHaveAttribute('data-state', 'requested');
+    expect(defective).toHaveAttribute('data-state', 'defective');
+    expect(plain).not.toHaveAttribute('data-state');
 
-    const cancelled = await itemOf('GR-C');
-    expect(within(cancelled).getByText(t.cancelled)).toBeInTheDocument();
-    expect(cancelled).toHaveClass('putaway-history__row--cancelled');
-
-    const requested = await itemOf('GR-R');
-    expect(within(requested).getByText(t.cancelRequested)).toBeInTheDocument();
-    expect(requested).not.toHaveClass('putaway-history__row--cancelled');
-
-    const defective = await itemOf('GR-D');
-    expect(within(defective).getByText(t.defective)).toBeInTheDocument();
-
-    const plain = await itemOf('GR-N');
-    expect(within(plain).queryByText(t.defective)).toBeNull();
-    expect(within(plain).queryByText(t.cancelled)).toBeNull();
+    await user.click(within(cancelled as HTMLElement).getByRole('button'));
+    const sheet = within(await screen.findByRole('dialog', { name: t.sheet.title }));
+    expect(sheet.getByText(t.cancelled)).toBeInTheDocument();
+    expect(sheet.queryByText(t.defective)).toBeNull();
   });
 
   it('FR-014 · H12 전송 대기 적치가 있으면 건수와 전송 대기 화면 입구를 보인다', async () => {
@@ -557,7 +587,7 @@ describe('적치 기록 화면', () => {
     const user = userEvent.setup();
     render(fetch);
     expect(await screen.findByText(t.queued.title(1))).toBeInTheDocument();
-    await screen.findByText('GR-20261118-0002', { exact: false });
+    await screen.findByRole('table', { name: t.listLabel });
 
     state.sendable = true;
     await user.click(screen.getByRole('button', { name: '지금 보내기' }));
@@ -565,8 +595,9 @@ describe('적치 기록 화면', () => {
     await waitFor(() => {
       expect(screen.queryByText(t.queued.title(1))).toBeNull();
     });
-    expect(await screen.findByText('PT-90', { exact: false })).toBeInTheDocument();
-    expect(within(listOf()).getAllByRole('listitem')).toHaveLength(2);
+    await waitFor(() => {
+      expect(bodyRows()).toHaveLength(2);
+    });
   });
 
   it('Edge-연결 끊김 불러온 적 없으면 건수를 보이지 않는다', async () => {
@@ -575,23 +606,22 @@ describe('적치 기록 화면', () => {
     render(fetch);
 
     expect(await screen.findByText(t.offline.none)).toBeInTheDocument();
-    expect(screen.getByText(t.basis.mine(KIM.workerNo, KIM.workerName, null))).toBeInTheDocument();
     expect(screen.queryByText(/0건/)).toBeNull();
   });
 
   it('FR-014 전송 대기가 없으면 안내를 세우지 않는다', async () => {
     const { fetch } = backend();
     render(fetch);
-    await screen.findByText('GR-20261118-0002', { exact: false });
+    await screen.findByRole('table', { name: t.listLabel });
 
     expect(screen.queryByText(/전송 대기/)).toBeNull();
   });
 
-  it('US2-4 아래 단추로 적치 · 입고 완료 화면으로 간다', async () => {
+  it('US2-4 아래 단추로 적치 화면으로 간다', async () => {
     const { fetch } = backend();
     const user = userEvent.setup();
     render(fetch);
-    await screen.findByText('GR-20261118-0002', { exact: false });
+    await screen.findByRole('table', { name: t.listLabel });
 
     await user.click(screen.getByRole('button', { name: t.back(messages.putaway.title) }));
 

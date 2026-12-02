@@ -36,6 +36,11 @@ export interface DockedNumberPadProps {
   allowDecimal?: boolean;
   max?: number;
   maxLength?: number;
+  /**
+   * 칸에 미리 채워 둔 값이 있으면 판을 연 뒤 첫 숫자 키가 그 값을 덮어쓴다(사용자 지시 2026-12-02 · 생산창고 입고). 채워 둔
+   * 값을 고치려는 사람이 지우기 키를 여러 번 누르지 않게. 지우기 키는 평소처럼 한 글자씩 지운다.
+   */
+  replaceOnFirstKey?: boolean;
 }
 
 export const DockedNumberPad = ({
@@ -48,8 +53,25 @@ export const DockedNumberPad = ({
   allowDecimal,
   max,
   maxLength,
+  replaceOnFirstKey = false,
 }: DockedNumberPadProps) => {
   const padRef = useRef<HTMLDivElement | null>(null);
+  /* 이 칸에서 아직 키를 누르지 않았나 — 칸을 옮기면 다시 처음이다. */
+  const fresh = useRef(true);
+  useEffect(() => {
+    fresh.current = true;
+  }, [fieldId]);
+
+  const change = (next: string): void => {
+    if (replaceOnFirstKey && fresh.current && value !== '' && next.startsWith(value)) {
+      const typed = next.slice(value.length);
+      fresh.current = false;
+      onChange(typed === '.' ? '0.' : typed);
+      return;
+    }
+    fresh.current = false;
+    onChange(next);
+  };
 
   /*
    * 잰 높이를 알린다. 눈금 하나로 못 박으면 머리줄이 두 줄로 접힌 화면에서 모자라 칸이 덮인다.
@@ -160,7 +182,7 @@ export const DockedNumberPad = ({
         )}
         <NumberPad
           value={value}
-          onChange={onChange}
+          onChange={change}
           onConfirm={onClose}
           allowDecimal={allowDecimal}
           max={max}

@@ -22,6 +22,8 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     destinationOffline: 'Không xác nhận được vị trí đến. Hãy kiểm tra kết nối.',
     destinationUnknown:
       'Không xác nhận được vị trí đến. Không phải do kết nối, hãy báo người phụ trách.',
+    columns: { no: 'No', order: 'Số lệnh', type: 'Loại' },
+    open: (no: string) => `Mở lệnh lấy hàng ${no}`,
   },
   lines: {
     legend: 'Dòng lấy hàng',
@@ -42,6 +44,22 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     heldReasonLoading: 'Đang xác nhận lý do tạm giữ',
     heldReasonFailed: 'Không xác nhận được lý do tạm giữ',
     done: 'Lấy hàng xong',
+    columns: { no: 'No', item: 'Mặt hàng', pack: 'Gói nhỏ', qty: 'Số lượng' },
+    open: (item: string) => `Lấy hàng ${item}`,
+    progressOf: (done: string, needed: string) => `${done}/${needed}`,
+  },
+  card: {
+    label: 'Dòng đang lấy hàng',
+    minus: 'Giảm một',
+    plus: 'Tăng một',
+    conversion: (base: string, per: string, count: string) => `= ${base} (${per} × ${count})`,
+  },
+  pickDone: {
+    sent: (item: string, qty: string) => `Đã lấy ${item} ${qty}`,
+    queued: (item: string, qty: string) => `Đã lưu việc lấy ${item} ${qty} vào hàng chờ gửi`,
+    rejected: (item: string) => `Không gửi được việc lấy ${item}`,
+    withBase: (packages: string, base: string) => `${packages} (${base})`,
+    close: 'Đóng thông báo',
   },
   scan: {
     legend: 'Quét LOT',
@@ -49,7 +67,8 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     placeholder: 'Hãy quét nhãn LOT',
     manualLabel: 'Nhập tay',
     manualSubmit: 'Đưa vào',
-    mismatch: (expected: string) => `Đây không phải LOT của dòng này. Hãy quét ${expected}.`,
+    mismatch: (expected: string) => `Đây không phải LOT của dòng này (${expected})`,
+    notInOrder: 'Đây không phải LOT của lệnh này',
     matched: 'Đúng LOT của dòng này',
   },
   lot: {

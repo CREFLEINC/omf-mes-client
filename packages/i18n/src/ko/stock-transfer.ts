@@ -20,10 +20,25 @@ export const stockTransfer = {
     loading: '도착이 남은 이동을 찾는 중입니다',
     loadFailed: '도착이 남은 이동을 확인하지 못했습니다. 연결을 확인하세요.',
     none: '도착이 남은 이동이 없습니다',
-    item: (no: string, count: number) => `${no} · ${String(count)}라인`,
+    item: (no: string, count: number) => `${no} (${String(count)}건)`,
     resume: '이어서 하기',
     /** 다른 단말이 반출한 것은 오프라인에서 오지 않는다. 없다고 단정하면 안 된다. */
     offline: '연결이 없어 다른 기기에서 반출한 이동은 보이지 않습니다.',
+  },
+  /**
+   * 보내기 · 받기 탭(사용자 결정 2026-12-02, 시안 A). 받기 탭 이름표에 남은 건수는 적지 않는다. 스캔 칸은 탭 위 하나 —
+   * 위치 라벨이면 도착 위치, 자재 LOT 라벨이면 반출 목록에 담는다.
+   */
+  tabs: { label: '재고 이동', send: '보내기', receive: '받기' },
+  scan: {
+    label: '위치 또는 자재 LOT 라벨 스캔',
+    prompt: '도착 위치 라벨이나 반출할 자재 LOT 라벨을 스캔하세요',
+    manualLabel: '직접 입력',
+    manualSubmit: '넣기',
+    checking: '라벨을 확인하는 중입니다',
+    /** 위치도 자재 LOT 도 아닌 값. 본문은 읽은 값. */
+    unknown: '등록되지 않은 라벨입니다',
+    close: '알림 닫기',
   },
   type: {
     legend: '이동 유형',
@@ -42,18 +57,19 @@ export const stockTransfer = {
     manualSubmit: '넣기',
     loading: 'LOT을 불러오는 중입니다',
     notFound: (code: string) => `${code} LOT을 찾지 못했습니다`,
-    loadFailed: 'LOT을 확인할 수 없습니다. 연결을 확인하세요.',
+    loadFailed: '자재 LOT을 확인하지 못했습니다. 연결 상태를 확인해 주세요.',
     already: '이미 추가한 LOT입니다',
     /** 재고가 없는 LOT을 옮기면 반출 수량이 재고를 넘어 서버가 되돌린다. */
-    noStock: '이 LOT은 옮길 재고가 없습니다',
+    noStock: '옮길 재고가 없는 자재입니다',
     /*
      * 재고가 없는 것과 사업장을 못 정한 것을 가른다. 앞의 것은 셈이 틀린 것이고 뒤의 것은
      * 창고 마스터가 덜 선 것이라, 현장이 할 일이 서로 다르다.
      */
     unknownBusinessUnit: '이 위치의 사업장을 확인할 수 없습니다',
-    unknownBusinessUnitWhy: '재고는 있습니다. 창고 정보가 서야 옮길 수 있으니 관리자에게 알리세요.',
+    unknownBusinessUnitWhy:
+      '재고는 있지만 창고 정보가 부족해 옮길 수 없습니다. 관리자에게 알려 주세요.',
     /** 이동 헤더는 출발 창고를 하나만 받는다. 섞으면 없는 자리에서 빼는 것이 된다. */
-    mixedWarehouse: '서로 다른 창고의 LOT을 한 번에 옮길 수 없습니다. 창고별로 나누세요.',
+    mixedWarehouse: '서로 다른 창고의 자재는 한 번에 옮길 수 없습니다',
     /* 대리키를 보이면 실물 라벨과 대조할 수 없다. 라벨에는 품목 코드와 LOT 번호가 찍혀 있다. */
     name: (item: string, lotNo: string) => (item === '' ? lotNo : `${item} · ${lotNo}`),
     onHand: (qty: string, unit: string) => `재고 ${[qty, unit].join(' ').trim()}`,
@@ -70,8 +86,8 @@ export const stockTransfer = {
   },
   /** 결정 14 — 보류는 막지 않고 알린다. 막으면 현장이 물건을 못 옮긴다. */
   hold: {
-    title: (numbers: string) => `${numbers} 은(는) 보류 중인 LOT입니다`,
-    description: '옮길 수는 있습니다. 보류 사유는 품질에서 풉니다.',
+    title: (count: number) => `보류 중인 자재가 ${String(count)}건 있습니다`,
+    description: '옮길 수는 있습니다. 보류는 품질 담당이 해제합니다.',
   },
   to: {
     /*
@@ -87,12 +103,20 @@ export const stockTransfer = {
     manualLabel: '직접 입력',
     manualSubmit: '넣기',
     loading: '위치를 불러오는 중입니다',
-    notFound: (code: string) => `${code} 위치를 찾지 못했습니다`,
+    /** 어느 창고에도 없는 코드 — 위치 코드는 모든 창고를 통틀어 찾는다(사용자 지적 2026-12-02). */
+    notFound: (code: string) => `${code} 위치는 등록되어 있지 않습니다`,
+    /** 이어서 하기(도착) — 이동의 도착 창고가 아닌 창고의 위치를 스캔했다. */
+    otherWarehouse: (warehouse: string) => `${warehouse}의 위치가 아닙니다`,
     picked: (code: string) => `도착 위치 ${code}`,
+    /** 보내기 탭의 도착 칸 — 위치 라벨을 스캔하면 창고 · 위치가 선다(사용자 결정 2026-12-02, 시안 A). */
+    cardLabel: '도착',
+    unset: '도착 미정',
+    set: '도착 위치를 정했습니다',
     /** 같은 창고 안 이동은 이 슬라이스에 없다. 계약에 적을 자리가 없다. */
-    sameWarehouse: '같은 창고 안의 위치 이동은 아직 이 화면에서 할 수 없습니다.',
+    sameWarehouse: '같은 창고 안의 위치 이동은 아직 이 화면에서 할 수 없습니다',
   },
-  submitShip: '반출 기록',
+  /** 바닥 단추 — 담은 자재 수를 함께(시안 A 「반출 (3건)」). */
+  submitShip: (count: number) => (count === 0 ? '반출' : `반출 (${String(count)}건)`),
   submitArrive: '이동 완료',
   noWorker: '사번을 먼저 확인하세요',
   noLine: '반출할 LOT을 스캔하고 수량을 적으세요',
@@ -103,8 +127,7 @@ export const stockTransfer = {
     description: '기록되지 않았습니다. 다시 시도하세요.',
   },
   shipped: {
-    title: '반출을 기록했습니다',
-    description: '도착 위치에 놓은 뒤 도착 스캔으로 이동을 끝냅니다.',
+    title: '반출했습니다',
   },
   sent: {
     title: '이동을 마쳤습니다',
@@ -124,15 +147,15 @@ export const stockTransfer = {
    * 줄인지) · 담지 않음 빨강. 거절 까닭은 `from` 의 문구를 그대로 쓴다.
    */
   result: {
-    added: '담음',
-    duplicate: '이미 담은 LOT입니다',
-    duplicateRow: (no: number) => `반출 LOT No ${String(no)}에 있습니다`,
-    rejected: '담지 않음',
+    /** 담은 결과 알림(문장 · ✕ 닫기, 사용자 지시 2026-12-02). 자재 LOT 번호는 적지 않는다. */
+    added: (itemCode: string, qty: string) => `${itemCode} ${qty} 반출 목록에 담았습니다`,
+    duplicate: (no: number) => `이미 담은 자재입니다 (No ${String(no)})`,
   },
-  /** 반출 LOT 표 — 줄마다 수량 칸(재고 전량으로 채워 둔다, 사용자 결정 2026-11-20). */
+  /** 담은 자재 표 — No · 품목 · 수량, 한 줄(시안 A). 수량은 재고 전량으로 채워 둔다(사용자 결정 2026-11-20). */
   tally: {
-    title: '반출 LOT',
-    total: (count: number) => `${String(count)}개`,
+    title: '담은 자재',
+    total: (count: number) => `${String(count)}건`,
+    columns: { no: 'No', item: '품목', qty: '수량' },
     open: (itemCode: string, lotNo: string) => `${itemCode} ${lotNo} 열기`,
   },
   /** 반출 LOT 시트 — 이름표 칸과 [목록에서 빼기]. */

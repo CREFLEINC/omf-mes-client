@@ -32,6 +32,10 @@ export const materialPicking = {
      */
     destinationOffline: '도착 위치를 확인할 수 없습니다. 연결을 확인하세요.',
     destinationUnknown: '도착 위치를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알리세요.',
+    /** 지시 목록 표(사용자 결정 2026-12-02 시안 B) — No · 지시 번호 · 유형 한 줄. */
+    columns: { no: 'No', order: '지시 번호', type: '유형' },
+    /** 줄을 누르면 그 지시를 연다 — 낭독 이름. */
+    open: (no: string) => `${no} 피킹 지시 열기`,
   },
   lines: {
     legend: '피킹 라인',
@@ -62,6 +66,31 @@ export const materialPicking = {
     heldReasonLoading: '보류 사유를 확인하는 중입니다',
     heldReasonFailed: '보류 사유를 확인하지 못했습니다',
     done: '피킹 완료',
+    /**
+     * 라인 표(사용자 결정 2026-12-02 시안 B) — No · 품목(코드 · 이름 한 줄) · 소포장(한 것/해야 할 것) · 수량. 소포장이 없는
+     * 품목은 소포장 칸에 기본 단위로 한 것/해야 할 것을 적는다.
+     */
+    columns: { no: 'No', item: '품목', pack: '소포장', qty: '수량' },
+    /** 줄의 품목 칸을 누르면 그 줄을 지금 줄로 — 낭독 이름. */
+    open: (item: string) => `${item} 피킹`,
+    progressOf: (done: string, needed: string) => `${done}/${needed}`,
+  },
+  /** 지금 줄 카드 — 품목코드 · 위치, − 수량 + , 환산 「= 100 KG (25 KG × 4)」(시안 B). */
+  card: {
+    label: '지금 피킹하는 라인',
+    minus: '수량 하나 빼기',
+    plus: '수량 하나 더하기',
+    conversion: (base: string, per: string, count: string) => `= ${base} (${per} × ${count})`,
+  },
+  /**
+   * 피킹 결과 알림(사용자 지시 2026-12-02) — 문장 한 줄과 ✕. 「RM1001-00012 8 BAG (200 KG) 피킹했습니다」.
+   */
+  pickDone: {
+    sent: (item: string, qty: string) => `${item} ${qty} 피킹했습니다`,
+    queued: (item: string, qty: string) => `${item} ${qty} 피킹을 전송 대기에 저장했습니다`,
+    rejected: (item: string) => `${item} 피킹을 전송하지 못했습니다`,
+    withBase: (packages: string, base: string) => `${packages} (${base})`,
+    close: '알림 닫기',
   },
   scan: {
     legend: 'LOT 스캔',
@@ -70,7 +99,9 @@ export const materialPicking = {
     manualLabel: '직접 입력',
     manualSubmit: '넣기',
     /** 계획과 다른 LOT 을 집으면 서버도 막는다. 눌러 보고 알게 두지 않는다. */
-    mismatch: (expected: string) => `이 라인의 LOT 이 아닙니다. ${expected} 을(를) 스캔하세요.`,
+    mismatch: (expected: string) => `이 라인의 LOT이 아닙니다 (${expected})`,
+    /** 지시의 어느 줄에도 없는 LOT 라벨. */
+    notInOrder: '이 지시의 LOT이 아닙니다',
     matched: '라인의 LOT 과 같습니다',
   },
   /**

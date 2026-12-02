@@ -35,7 +35,11 @@ const screenSources = (): { path: string; source: string }[] => {
  *
  * 입하 등록은 라벨 스캔만 받는다(사용자 지시 2026-11-20 「직접 입력 단추 없애」).
  */
-const EXEMPT = ['equipment-failure', 'equipment-inspection', 'inbound-receipt'];
+/*
+ * 적치(putaway)는 키보드(직접 입력) 단추를 걷었다(사용자 지시 2026-12-02 「가상키보드 버튼 제거해」) — 자재 LOT · 위치 모두
+ * 라벨 스캔으로만 받는다.
+ */
+const EXEMPT = ['equipment-failure', 'equipment-inspection', 'inbound-receipt', 'putaway'];
 
 /**
  * 손으로 넣는 길은 스캔 칸 그 자리에서 연다.

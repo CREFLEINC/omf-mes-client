@@ -86,6 +86,31 @@ export const useLocationByCode = (
 };
 
 /**
+ * 스캔한 위치 코드 — 창고를 가리지 않고 찾는다. 위치 코드는 창고 위치 코드로 시작하고 모든 창고를 통틀어 유일하다
+ * (서버 #292 · `GET /mdm/locations` 계약). 창고를 먼저 고르게 하면 이름이 같은 창고(예 「제품 창고 (영업)」 둘)를 잘못
+ * 골랐을 때 있는 위치도 「찾지 못했습니다」가 된다(사용자 지적 2026-12-02 · 재고 이동). 찾은 위치가 창고를 알려 준다.
+ */
+export const useLocationByCodeAnywhere = (code: string | null): UseQueryResult<Location | null> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: locationKeys.byCode(null, code),
+    enabled: code !== null,
+    queryFn: async () => {
+      if (code === null) {
+        throw new Error('스캔하기 전에는 위치를 조회하지 않습니다.');
+      }
+
+      const data = await runRequest(() =>
+        client.GET('/mdm/locations', { params: { query: { locationCode: code } } }),
+      );
+
+      return data.items.find((location) => location.locationCode === code) ?? null;
+    },
+  });
+};
+
+/**
  * 위치 한 건.
  *
  * 창고를 모르는 자리를 가리킬 때 쓴다 - 출발 창고 목록으로는 다른 창고의 자리를 찾을 수 없다.

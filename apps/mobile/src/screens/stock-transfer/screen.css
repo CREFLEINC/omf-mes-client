@@ -64,16 +64,7 @@
   width: 112px;
 }
 
-/* 표 머리 줄은 낭독기에만 — 화면에서는 노이즈다(사용자 지시 2026-11-20). */
-.transfer-tally__table thead {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
+/* 표 머리 줄 — 담은 자재 표는 시안 A 대로 보인다(사용자 결정 2026-12-02). 도착할 LOT · 남은 이동 표에는 머리 줄이 없다. */
 .transfer-tally__table thead th {
   height: 28px;
   padding: 0 var(--space-1, 4px);
@@ -236,6 +227,69 @@
   color: var(--semantic-error-text);
   font: var(--type-label-sm);
   white-space: normal;
+}
+
+/* 담은 자재 표의 품목 — 품목코드 옆에 품목명, 한 줄(넘치면 말줄임). */
+.transfer-tally__table .transfer-tally__open--line {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  white-space: nowrap;
+}
+
+.transfer-tally__open--line > .transfer-tally__code {
+  flex: none;
+}
+
+.transfer-tally__open--line > .transfer-tally__name {
+  flex: 1 1 auto;
+}
+
+/* ── 보내기 탭(사용자 결정 2026-12-02, 시안 A) — 이동 유형 한 줄, 도착 칸, 담은 자재 표. ── */
+.stock-transfer__tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  padding-top: var(--space-3, 12px);
+}
+
+.stock-transfer__types {
+  display: flex;
+  gap: var(--space-5, 20px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.stock-transfer__dest-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.stock-transfer__dest-label {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+.stock-transfer__dest-warehouse {
+  font: var(--type-title-sm);
+  font-weight: 700;
+}
+
+.stock-transfer__dest-location {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-family: var(--font-mono);
+}
+
+.stock-transfer__dest-unset {
+  color: var(--on-surface-muted);
+  font: var(--type-title-sm);
 }
 
 /* ── 보낼 곳 한 줄 — 유형 · 창고 · 위치, 오른쪽 [바꾸기](사용자 지시 2026-11-20). ── */

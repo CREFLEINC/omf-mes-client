@@ -1,7 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
 
-import { FitName } from '../../patterns/fit-name';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { qtyProblemOf, type DraftLine } from './transfer';
 
@@ -30,8 +29,8 @@ export interface TransferTallyProps {
 }
 
 /**
- * 반출 LOT 표(사용자 지시 2026-11-20, 입하 등록 「이번 입하」 표와 같은 모양) — No · 품목코드 · LOT 끝 / 품목명 ·
- * 수량 칸. 수량은 재고 전량으로 채워 두고 덜 옮길 때만 고친다(사용자 결정 2026-11-20). 칸을 누르면 화면 숫자판.
+ * 담은 자재 표(사용자 결정 2026-12-02, 시안 A) — 머리 줄(No · 품목 · 수량)과 한 줄 행. 품목 칸은 품목코드 옆에 품목명(넘치면
+ * 말줄임). 수량은 재고 전량으로 채워 두고 덜 옮길 때만 고친다(사용자 결정 2026-11-20). 칸을 누르면 화면 숫자판.
  * 품목 칸을 누르면 그 LOT 시트(전체 번호 · 재고 · [목록에서 빼기]).
  */
 export const TransferTally = ({
@@ -70,6 +69,17 @@ export const TransferTally = ({
             <col />
             <col className="transfer-tally__col-qty" />
           </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" className="transfer-tally__no">
+                {t.tally.columns.no}
+              </th>
+              <th scope="col">{t.tally.columns.item}</th>
+              <th scope="col" className="transfer-tally__num">
+                {t.tally.columns.qty}
+              </th>
+            </tr>
+          </thead>
           <tbody>
             {lines.map((line, index) => {
               const item = itemOf(line);
@@ -85,23 +95,14 @@ export const TransferTally = ({
                   <td className="transfer-tally__item">
                     <button
                       type="button"
-                      className="transfer-tally__open"
+                      className="transfer-tally__open transfer-tally__open--line"
                       aria-label={t.tally.open(item.itemCode, line.lotNo)}
                       onClick={() => {
                         onOpen(line.lotId);
                       }}
                     >
-                      <span className="transfer-tally__code">
-                        {item.itemCode}
-                        <span className="transfer-tally__lot">{lotTailOf(line.lotNo)}</span>
-                      </span>
-                      <FitName
-                        className="transfer-tally__name"
-                        text={item.itemName}
-                        min={7}
-                        lines={1}
-                        whole
-                      />
+                      <span className="transfer-tally__code">{item.itemCode}</span>
+                      <span className="transfer-tally__name">{item.itemName}</span>
                     </button>
                     {problem === null ? null : (
                       <p className="transfer-tally__problem" role="alert">
