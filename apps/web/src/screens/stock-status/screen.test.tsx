@@ -2973,18 +2973,18 @@ describe('StockStatusScreen — 고르는 중인 창고의 위치 선택지', ()
   });
 });
 
-/* 목록 위 품질 상태 · 재고 상태 칩(사용자 지시 2026-12-02) — 누르면 그 상태로 바로 조회한다. */
-describe('StockStatusScreen — 목록 위 상태 칩', () => {
+/* 탭 줄 오른쪽 품질 상태 칩(사용자 지시 2026-12-02) — 누르면 그 품질 상태로 바로 조회한다. */
+describe('StockStatusScreen — 품질 상태 칩', () => {
   const codeValuesRoute = (): StubRoute => ({
     match: (request) =>
       request.method === 'GET' && new URL(request.url).pathname === '/mdm/code-values',
     respond: (request) => {
       const group = new URL(request.url).searchParams.get('codeGroupCode');
       const items =
-        group === 'INVENTORY_STATUS'
+        group === 'LOT_STATUS'
           ? [
-              { code: 'AVAILABLE', codeName: '가용', displayOrder: 1, isActive: true },
-              { code: 'ON_HOLD', codeName: '보류', displayOrder: 2, isActive: true },
+              { code: 'NORMAL', codeName: '정상', displayOrder: 1, isActive: true },
+              { code: 'DEFECTIVE', codeName: '불량', displayOrder: 2, isActive: true },
               { code: 'OLD_CODE', codeName: '옛 코드', displayOrder: 3, isActive: false },
             ]
           : [];
@@ -2993,25 +2993,29 @@ describe('StockStatusScreen — 목록 위 상태 칩', () => {
     },
   });
 
-  it('쓰는 코드만 칩이 되고, 누르면 그 재고 상태로 조회한다', async () => {
+  it('쓰는 코드만 칩이 되고, 누르면 그 품질 상태로 조회한다 — 재고 상태 칩은 두지 않는다', async () => {
     const { user } = renderScreen(
       [balanceRoute(), codeValuesRoute(), ...lookupRoutes()],
       WITH_WAREHOUSE,
     );
 
     await screen.findAllByText(ITEM_NAME);
-    const group = await screen.findByRole('group', { name: t.fields.inventoryStatus });
+    const group = await screen.findByRole('group', { name: t.fields.qualityStatus });
 
-    expect(within(group).queryByRole('button', { name: '옛 코드' })).toBeNull();
+    expect(screen.queryByRole('group', { name: t.fields.inventoryStatus })).toBeNull();
+    expect(
+      within(group).queryByRole('button', { name: t.filters.qualityChipOn('옛 코드') }),
+    ).toBeNull();
 
-    await user.click(await within(group).findByRole('button', { name: '가용' }));
+    await user.click(
+      await within(group).findByRole('button', { name: t.filters.qualityChipOn('정상') }),
+    );
 
     await waitFor(() => {
-      expect(currentLocation()).toContain('is=AVAILABLE');
+      expect(currentLocation()).toContain('qs=NORMAL');
     });
-    expect(within(group).getByRole('button', { name: '가용' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(
+      within(group).getByRole('button', { name: t.filters.qualityChipOff('정상') }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 });

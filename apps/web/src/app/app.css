@@ -17952,6 +17952,10 @@ dialog.layout-editor-dialog {
   padding-top: var(--space-4);
 }
 
+.stock-status-detail-block.is-divided {
+  border-top: 1px solid var(--outline-variant);
+}
+
 .stock-status-detail-head {
   display: flex;
   flex-wrap: wrap;
@@ -18051,15 +18055,28 @@ dialog.layout-editor-dialog {
 }
 
 /*
- * 재고 현황 조회 조건 — 칸 폭을 고르게(사용자 지시 2026-12-02). 선택칸은 전 화면 조회 줄과 같은 176px(품목 찾기 칸도 같은 폭),
- * 입하 LOT 번호 검색칸은 자리 표시 글(IL-YYYYMMDD-NNNN)이 다 들어가는 13rem.
+ * 재고 현황 조회 조건 — 칸 폭을 고르게(사용자 지시 2026-12-02). 선택칸은 전 화면 조회 줄과 같은 176px 이 기본이고,
+ * 고른 값(창고 「S230 · 자재창고」 · 품목 「코드 · 이름」 등)이 더 길면 잘리지 않게 그 글만큼 넓어진다.
+ * 입하 LOT 번호 검색칸은 자리 표시 글(IL-YYYYMMDD-NNNN)이 다 들어가는 폭.
  */
 .stock-status-search .filter-bar > .field-cell.filter-field-md:has([role='combobox']),
 .stock-status-filter-more .filter-bar > .field-cell.wide-select {
+  /* 전 화면 규칙이 칸 폭을 이 값(가장 긴 선택지)으로 건다 — 고른 값 폭으로 바꾼다. */
+  --reference-select-width: max-content;
   flex: 0 0 auto;
-  width: 176px;
-  min-width: 0;
-  max-width: 176px;
+  width: max-content;
+  min-width: 176px;
+  max-width: none;
+}
+
+/* 선택 상자는 가장 긴 선택지 폭(`--reference-select-width`) 대신 고른 값 폭을 따른다 — 「전체」인데 넓지 않게. */
+.stock-status-search .field-cell [data-reference-select] {
+  width: 100%;
+}
+
+.stock-status-search .field-cell:has([role='combobox']) > :not(.field-label) {
+  --reference-select-width: 100%;
+  width: 100%;
 }
 
 .stock-status-search .filter-bar > .field-cell.filter-field-md:has(input[type='search']) {
@@ -18088,13 +18105,15 @@ dialog.layout-editor-dialog {
   text-overflow: ellipsis;
 }
 
-.wide-table.stock-status-balance-table td > span {
+/* 품목명 글만 칸 폭으로 말줄임 — 상태 칩(같은 span)은 글 폭 그대로 둔다(칸을 꽉 채우지 않게). */
+.wide-table.stock-status-balance-table td > span[title] {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.stock-status-item-code {
+.stock-status-item-code,
+.link-cell.stock-status-item-code {
   font-weight: 700;
 }
 
@@ -18105,31 +18124,6 @@ dialog.layout-editor-dialog {
   gap: var(--space-1);
   max-width: 100%;
   white-space: nowrap;
-}
-
-/* 목록 위 품질 상태 · 재고 상태 칩 — 묶음 이름 + 칩, 좁으면 줄을 바꾼다. */
-.stock-status-status-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  margin-bottom: var(--space-2);
-}
-
-.stock-status-status-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.stock-status-status-label {
-  color: var(--on-surface-variant);
-  font: var(--type-label-md);
-}
-
-.stock-status-status-group .count-chip-error {
-  background: var(--semantic-error-container);
-  color: var(--on-semantic-error-container);
 }
 
 /* LOT 상세의 외부 식별자 · 보류 표 — 상세 칸 폭에 맞춘다(넓은 표 하한으로 칸 밖으로 넘치지 않게). */

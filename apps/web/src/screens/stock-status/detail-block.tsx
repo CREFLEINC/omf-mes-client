@@ -7,13 +7,19 @@ import type { ReactNode } from 'react';
 export const DetailBlock = ({
   title,
   actions,
+  divided = false,
   children,
 }: {
   title: string;
   actions?: ReactNode;
+  /** 앞 구획과 가는 선으로 가른다(재고 정보 | LOT별 재고 · 사용자 지시 2026-12-02). */
+  divided?: boolean;
   children: ReactNode;
 }) => (
-  <section className="stock-status-detail-block" aria-label={title}>
+  <section
+    className={divided ? 'stock-status-detail-block is-divided' : 'stock-status-detail-block'}
+    aria-label={title}
+  >
     <div className="stock-status-detail-head">
       <h3 className="stock-status-detail-title">{title}</h3>
       {actions}

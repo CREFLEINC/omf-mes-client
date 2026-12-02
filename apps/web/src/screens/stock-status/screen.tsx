@@ -93,7 +93,7 @@ import {
   type TransactionListQuery,
 } from './queries';
 import { defaultSortKey, nextSortKey, readSortKey, toSortQuery, type SortKey } from './sort';
-import { StatusChips } from './status-chips';
+import { QualityStatusChips } from './status-chips';
 import { TransactionLineTable } from './transaction-line-table';
 import { TransactionPane } from './transaction-pane';
 import type { BalanceView, SelectOption, TransactionView } from './types';
@@ -869,6 +869,20 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   const headerActions = (
     <>
       {/*
+       * 품질 상태 칩 — 탭 줄 오른쪽, 기준 시각 앞(사용자 지시 2026-12-02 · 검사 조회 · 판정의 상태 칩 자리).
+       * 누르면 그 품질 상태로 바로 조회한다. 조회 전에는 걸 대상이 없어 세우지 않는다.
+       */}
+      {listQuery !== null && (
+        <QualityStatusChips
+          codes={codeList.quality}
+          nameOf={codeNames.quality}
+          selected={filters.qualityStatus}
+          onChange={(qualityStatus) => {
+            apply(view, { ...filters, qualityStatus }, sortKey);
+          }}
+        />
+      )}
+      {/*
        * 조회 시점 스냅샷임을 밝힌다 — 이 화면은 자동으로 갱신되지 않는다.
        * 조회하기 전에는 가리킬 시각이 없어 내지 않는다.
        *
@@ -1098,18 +1112,6 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
             <PaneListHead
               title={t.panes.list}
               collapse={{ ...listCollapse, count: list.data?.page.total }}
-            />
-          )}
-          {/* 품질 상태 · 재고 상태 칩 — 누르면 바로 그 상태로 조회한다(사용자 지시 2026-12-02). 조회 전에는 걸 대상이 없다. */}
-          {listQuery !== null && (
-            <StatusChips
-              codes={codeList}
-              codeNames={codeNames}
-              qualityStatus={filters.qualityStatus}
-              inventoryStatus={filters.inventoryStatus}
-              onChange={(next) => {
-                apply(view, { ...filters, ...next }, sortKey);
-              }}
             />
           )}
           <Tabs aria-label={t.views.label} items={tabItems} value={view} onChange={changeView} />

@@ -135,25 +135,30 @@ export const RowDetailPane = ({
       >
         <InfoTable
           label={t.rowDetail.summary}
+          /*
+           * 품목코드 · 품목명 · 위치는 한 줄씩(긴 품목명이 두 줄로 꺾이지 않게), 수량은 보유 · 단위 / 가용 · 보류로
+           * 짝짓는다(사용자 지시 2026-12-02).
+           */
           items={[
             {
               key: 'itemCode',
               label: t.table.itemCode,
               value: <strong className="stock-status-item-code">{itemCode}</strong>,
+              wide: true,
             },
-            { key: 'itemName', label: t.table.itemName, value: itemName },
+            { key: 'itemName', label: t.table.itemName, value: itemName, wide: true },
             ...(locationName === null
               ? []
               : [{ key: 'location', label: t.table.location, value: locationName, wide: true }]),
             { key: 'onHand', label: t.detail.onHandQty, value: row.onHandQty },
+            { key: 'uom', label: t.detail.uom, value: uom },
             { key: 'available', label: t.detail.availableQty, value: row.availableQty },
             { key: 'blocked', label: t.detail.blockedQty, value: row.blockedQty },
-            { key: 'uom', label: t.detail.uom, value: uom },
           ]}
         />
       </DetailBlock>
 
-      <DetailBlock title={t.rowDetail.lots}>
+      <DetailBlock title={t.rowDetail.lots} divided>
         {lots.isPending ? (
           <div role="status" aria-label={t.rowDetail.lots}>
             <SkeletonText lines={2} />
