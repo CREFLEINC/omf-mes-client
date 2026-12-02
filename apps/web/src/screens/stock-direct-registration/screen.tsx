@@ -284,7 +284,7 @@ export const StockDirectRegistrationScreen = () => {
                 columns={columns}
                 rows={rows}
                 getRowId={(row) => String(row.stockDirectRegistrationId)}
-                caption={t.panes.list}
+                caption={<span className="visually-hidden">{t.panes.list}</span>}
                 scrollX
                 empty={empty}
               />
