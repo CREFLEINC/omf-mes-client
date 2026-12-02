@@ -18207,6 +18207,12 @@ dialog.layout-editor-dialog {
   min-height: var(--disposal-request-control-height, 40px);
 }
 
+/* 폐기 요청 창 아래줄 — 닫기 왼쪽의 되돌릴 수 없음 주의, 글 길이만큼(사용자 지시 2026-12-02). */
+.disposal-request-no-undo {
+  width: fit-content;
+  margin: 0;
+}
+
 /* 폐기 업체가 없을 때 — 체크와 안내를 한 줄에, 안내는 글 길이만큼만(사용자 지시 2026-12-02). */
 .disposal-request-form > .disposal-request-self.is-locked {
   flex-direction: row;

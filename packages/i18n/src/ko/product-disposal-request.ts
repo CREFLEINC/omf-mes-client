@@ -71,6 +71,8 @@ export const productDisposalRequest = {
     reasonHelp: '기존 처분 사유가 자동으로 입력됩니다. 필요한 경우 수정해 주세요.',
     reasonRequired: '사유를 입력하세요',
     reasonTooLong: '사유가 너무 깁니다. 500자까지 입력하세요',
+    /** 요청 뒤에는 되돌릴 수 없다는 주의(사용자 지시 2026-12-02). */
+    noUndo: '승인 요청시 취소가 불가합니다.',
     qtyLabel: '수량',
     routeLabel: '결재선',
     routeChecking: '결재선 확인 중',

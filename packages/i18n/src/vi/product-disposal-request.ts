@@ -42,6 +42,7 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     reasonHelp: 'Lý do xử lý hiện có được tự động điền. Hãy sửa nếu cần.',
     reasonRequired: 'Hãy nhập lý do',
     reasonTooLong: 'Lý do quá dài. Hãy nhập tối đa 500 ký tự',
+    noUndo: 'Sau khi gửi yêu cầu phê duyệt thì không thể hủy.',
     qtyLabel: 'Số lượng',
     routeLabel: 'Luồng phê duyệt',
     routeChecking: 'Đang kiểm tra luồng phê duyệt',

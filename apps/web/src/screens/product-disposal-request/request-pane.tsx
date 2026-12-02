@@ -91,13 +91,8 @@ export const RequestPane = ({
       <div className="form-grid disposal-request-form">
         {/* 고칠 수 없는 칸은 회색 값 칸 + 자물쇠(잠긴 칸 시안 · 사용자 지시 2026-12-02). */}
         <LockedValue id={qtyId} label={t.request.qtyLabel} value={qtyText} />
-        {/* ⛔ 승인·반려는 여기 없다(J-10) — 어디서 하는지를 결재선 옆 ⓘ 로 둔다. 고칠 수 없는 칸이라 잠긴 칸 모양(사용자 지시 2026-12-02). */}
-        <LockedValue
-          id={routeId}
-          label={t.request.routeLabel}
-          value={routeText}
-          info={t.approvalWhere}
-        />
+        {/* 결재선 옆 ⓘ(결재함 안내)는 걷었다(사용자 지시 2026-12-02). 고칠 수 없는 칸이라 잠긴 칸 모양. */}
+        <LockedValue id={routeId} label={t.request.routeLabel} value={routeText} />
         {/*
          * ⛔ **출고 유형은 고르는 값이 아니다** — 기타출고 고정이다(§4-B). 선택칸을 두면
          * 사용자가 «출하»를 고를 수 있고, 그러면 폐기가 출하로 나간다. 조회는 **이름을 얻는

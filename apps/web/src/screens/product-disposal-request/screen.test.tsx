@@ -575,15 +575,15 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     ).not.toBeInTheDocument();
   });
 
-  /** ⛔ 승인·반려는 이 화면에 없다(J-10) — 어디서 하는지를 결재선 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */
-  it('승인·반려 버튼을 두지 않고 결재함을 가리킨다', async () => {
+  /** ⛔ 승인·반려는 이 화면에 없다(J-10). 요청 창의 결재선 옆 ⓘ 안내는 걷었다(사용자 지시 2026-12-02). */
+  it('승인·반려 버튼을 두지 않고, 요청 창에는 결재함 안내를 두지 않는다', async () => {
     await openRequestDialog();
 
     await screen.findByRole('heading', { name: titled(t.panes.targets) });
 
     expect(
-      within(screen.getByRole('dialog')).getByRole('button', { name: t.approvalWhere }),
-    ).toBeInTheDocument();
+      within(screen.getByRole('dialog')).queryByRole('button', { name: t.approvalWhere }),
+    ).toBeNull();
     expect(screen.queryByRole('button', { name: '승인' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '반려' })).not.toBeInTheDocument();
   });

@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Dialog, useToast } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, Icon, useToast } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useState } from 'react';
@@ -201,6 +201,15 @@ export const DisposalRequestDialog = ({
         closeOnBackdropClick={false}
         footer={
           <>
+            {/* 요청하면 되돌릴 수 없다는 주의 — 닫기 왼쪽에 글 길이만큼(사용자 지시 2026-12-02). */}
+            <p
+              className="iqc-inspection-action-note disposal-request-no-undo"
+              data-tone="warning"
+              role="note"
+            >
+              <Icon name="warning" size={16} aria-hidden />
+              {t.request.noUndo}
+            </p>
             <Button variant="outlined" disabled={write.isSaving} onClick={close}>
               {t.request.close}
             </Button>
