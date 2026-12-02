@@ -722,13 +722,14 @@ export const LayoutEditorDialog = ({
         </Dialog>
       )}
 
-      {/* 저장하지 않은 변경을 버리고 닫을지 — 버리면 서버 배치는 그대로다(FR-008). */}
+      {/* 저장하지 않은 변경을 버리고 닫을지 — 버리면 서버 배치는 그대로다(FR-008). 문구는 관리웹 공통 저장 안 한 변경 창(#378). */}
       {confirmingDiscard && (
         <Dialog
           className="dialog-icon-undo"
           open
           size="sm"
-          title={t.editor.discardTitle}
+          showCloseButton={false}
+          title={messages.common.unsavedLeave.title}
           onClose={() => {
             setConfirmingDiscard(false);
           }}
@@ -740,7 +741,7 @@ export const LayoutEditorDialog = ({
                   setConfirmingDiscard(false);
                 }}
               >
-                {t.editor.keepEditing}
+                {messages.common.unsavedLeave.keep}
               </Button>
               <Button
                 onClick={() => {
@@ -748,12 +749,12 @@ export const LayoutEditorDialog = ({
                   onClose();
                 }}
               >
-                {t.editor.discard}
+                {messages.common.unsavedLeave.confirm}
               </Button>
             </>
           }
         >
-          <p className="dialog-lead">{t.editor.discardBody}</p>
+          <p className="dialog-lead">{messages.common.unsavedLeave.body}</p>
         </Dialog>
       )}
     </>

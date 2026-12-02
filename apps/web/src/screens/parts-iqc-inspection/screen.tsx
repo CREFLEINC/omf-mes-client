@@ -157,7 +157,7 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
     setSearchParams(next);
   };
 
-  /* 입력이 있는 채로 다른 의뢰를 고르거나 닫으면 한 번 묻는다 — OA 화면의 「저장하지 않고 이동」과 같다. */
+  /* 입력이 있는 채로 다른 의뢰를 고르거나 닫으면 한 번 묻는다 — OA 화면과 같은 공통 확인 창(#378). */
   const [dirty, setDirty] = useState(false);
   /* 제출 뒤 · 결과 입력 창이 닫힌 뒤 LOT 스캔 칸으로 커서를 옮기는 신호(사용자 지시 2026-10-30 · 2026-11-30). */
   const [scanFocus, setScanFocus] = useState(0);

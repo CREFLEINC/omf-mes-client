@@ -6,10 +6,7 @@ import { useApiClient } from '../../../patterns/api-context';
 import { runRequest, toApiError } from '../../../patterns/request';
 import { apiErrorText } from '../release-runner';
 
-export function OrderPlanUnconfirm({
-  orderId,
-  onDone,
-}: {
+export function OrderPlanUnconfirm({ orderId, onDone }: {
   orderId: number;
   onDone: () => Promise<void>;
 }) {
@@ -18,13 +15,10 @@ export function OrderPlanUnconfirm({
   const [reason, setReason] = useState('');
   const [key, setKey] = useState(() => crypto.randomUUID());
   const cancel = useMutation({
-    mutationFn: () =>
-      runRequest(() =>
-        client.POST('/planning/production-orders/{productionOrderId}:unconfirm-plans', {
-          params: { path: { productionOrderId: orderId }, header: { 'Idempotency-Key': key } },
-          body: { reason: reason.trim() },
-        }),
-      ),
+    mutationFn: () => runRequest(() => client.POST('/planning/production-orders/{productionOrderId}:unconfirm-plans', {
+      params: { path: { productionOrderId: orderId }, header: { 'Idempotency-Key': key } },
+      body: { reason: reason.trim() },
+    })),
     onSuccess: async () => {
       await onDone();
       setOpen(false);
@@ -35,50 +29,28 @@ export function OrderPlanUnconfirm({
   };
   return (
     <>
-      <Button
-        variant="outlined"
-        onClick={() => {
-          setReason('');
-          setKey(crypto.randomUUID());
-          cancel.reset();
-          setOpen(true);
-        }}
-      >
+      <Button variant="outlined" onClick={() => {
+        setReason('');
+        setKey(crypto.randomUUID());
+        cancel.reset();
+        setOpen(true);
+      }}>
         확정 취소
       </Button>
       {open && (
-        <Dialog
-          className="dialog-icon-cancel"
-          open
-          title="생산계획 확정 취소"
-          onClose={close}
-          footer={
-            <>
-              <Button variant="outlined" onClick={close} disabled={cancel.isPending}>
-                닫기
-              </Button>
-              <Button disabled={!reason.trim() || cancel.isPending} onClick={() => cancel.mutate()}>
-                확정 취소
-              </Button>
-            </>
-          }
-        >
+        <Dialog className="dialog-icon-cancel" open title="생산계획 확정 취소" onClose={close} footer={
+          <>
+            <Button variant="outlined" onClick={close} disabled={cancel.isPending}>닫기</Button>
+            <Button disabled={!reason.trim() || cancel.isPending} onClick={() => cancel.mutate()}>확정 취소</Button>
+          </>
+        }>
           <p>이 오더의 확정 계획 전체를 작성중으로 돌리고 미배포 작업지시를 취소합니다.</p>
-          <TextField
-            label="취소 사유"
-            value={reason}
-            required
-            maxLength={500}
-            fullWidth
-            disabled={cancel.isPending}
-            onChange={(event) => {
+          <TextField label="취소 사유" value={reason} required maxLength={500} fullWidth
+            disabled={cancel.isPending} onChange={(event) => {
               setReason(event.target.value);
               setKey(crypto.randomUUID());
-            }}
-          />
-          {cancel.error && (
-            <AlertBanner variant="error" title={apiErrorText(toApiError(cancel.error))} />
-          )}
+            }} />
+          {cancel.error && <AlertBanner variant="error" title={apiErrorText(toApiError(cancel.error))} />}
         </Dialog>
       )}
     </>

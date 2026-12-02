@@ -214,7 +214,7 @@ const acceptedField = () => screen.getByLabelText(t.result.fields.accepted);
 
 /**
  * 상세에서 다른 의뢰로 옮긴다 — 목록과 상세를 갈아 끼우므로(omf-all-around#136) 「← 목록」으로 돌아가(저장하지 않은
- * 입력이 있으면 「저장하지 않고 이동」) 그 줄을 연다. 옮긴 뒤 지켜야 할 규칙(R2 · R3)은 종전과 같다.
+ * 입력이 있으면 「저장하지 않고 나가기」) 그 줄을 연다. 옮긴 뒤 지켜야 할 규칙(R2 · R3)은 종전과 같다.
  */
 const switchTo = async (user: ReturnType<typeof userEvent.setup>, inspectionRequestNo: string) => {
   await user.click(
@@ -727,7 +727,7 @@ describe('OqcInspectionScreen — 목록 ↔ 상세(#136)', () => {
     window.localStorage.removeItem('omf-mes:oqc-inspection:split:collapsed');
   });
 
-  it('저장하지 않은 수량이 있으면 묻고, 「계속 작성」이면 입력이 그대로 남는다', async () => {
+  it('저장하지 않은 수량이 있으면 묻고, 「계속 편집」이면 입력이 그대로 남는다', async () => {
     const user = userEvent.setup();
 
     renderScreen({ route: `/?ir=${String(waitingRequest.inspectionRequestId)}` });
@@ -747,7 +747,7 @@ describe('OqcInspectionScreen — 목록 ↔ 상세(#136)', () => {
     expect(acceptedField()).toHaveValue('480');
   });
 
-  it('「저장하지 않고 이동」이면 상세가 닫히고 아무것도 저장하지 않는다', async () => {
+  it('「저장하지 않고 나가기」면 상세가 닫히고 아무것도 저장하지 않는다', async () => {
     const user = userEvent.setup();
     const { saves } = renderScreen({ route: `/?ir=${String(waitingRequest.inspectionRequestId)}` });
 

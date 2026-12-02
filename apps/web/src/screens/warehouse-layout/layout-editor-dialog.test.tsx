@@ -720,7 +720,7 @@ const pressEscape = (dialog: HTMLElement): void => {
 };
 
 const discardDialog = (): HTMLElement | null =>
-  screen.queryByRole('dialog', { name: t.editor.discardTitle });
+  screen.queryByRole('dialog', { name: messages.common.unsavedLeave.title });
 
 describe('W-CO-08 편집 창 — 열기 · 찍기 · 저장 (US1)', () => {
   it('US1-1 ⭐ [수정]을 누르면 화면 크기 편집 창에 위치 목록 · 도면 · 지금 표식이 그대로 보인다', async () => {
@@ -879,10 +879,14 @@ describe('W-CO-08 편집 창 — 닫기 보호 · 충돌 (US3)', () => {
 
     for (const [way, close] of ways) {
       await close();
-      const confirm = await screen.findByRole('dialog', { name: t.editor.discardTitle });
-      expect(within(confirm).getByText(t.editor.discardBody), way).toBeInTheDocument();
+      const confirm = await screen.findByRole('dialog', {
+        name: messages.common.unsavedLeave.title,
+      });
+      expect(within(confirm).getByText(messages.common.unsavedLeave.body), way).toBeInTheDocument();
 
-      await user.click(within(confirm).getByRole('button', { name: t.editor.keepEditing }));
+      await user.click(
+        within(confirm).getByRole('button', { name: messages.common.unsavedLeave.keep }),
+      );
       await waitFor(() => {
         expect(discardDialog(), way).toBeNull();
       });
@@ -900,10 +904,9 @@ describe('W-CO-08 편집 창 — 닫기 보호 · 충돌 (US3)', () => {
     await makeChange(user);
     pressEscape(editorDialog());
     await user.click(
-      within(await screen.findByRole('dialog', { name: t.editor.discardTitle })).getByRole(
-        'button',
-        { name: t.editor.discard },
-      ),
+      within(
+        await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title }),
+      ).getByRole('button', { name: messages.common.unsavedLeave.confirm }),
     );
 
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -922,10 +925,9 @@ describe('W-CO-08 편집 창 — 닫기 보호 · 충돌 (US3)', () => {
     await user.click(within(dialog).getByRole('button', { name: t.map.remove }));
     await user.click(within(dialog).getByRole('button', { name: t.editor.cancel }));
     await user.click(
-      within(await screen.findByRole('dialog', { name: t.editor.discardTitle })).getByRole(
-        'button',
-        { name: t.editor.discard },
-      ),
+      within(
+        await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title }),
+      ).getByRole('button', { name: messages.common.unsavedLeave.confirm }),
     );
 
     await waitFor(() => {

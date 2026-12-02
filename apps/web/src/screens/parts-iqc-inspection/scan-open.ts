@@ -19,7 +19,7 @@ export const useScanOpen = (selectedId: number | null) => {
     previousId.current = selectedId;
     if (moved && scanOpen !== null && scanOpen.requestId !== selectedId) setScanOpen(null);
   }, [scanOpen, selectedId]);
-  /* 떠날지 묻는 창에서 「계속 작성」 — 고른 의뢰는 그대로이므로 스캔한 다른 의뢰 열기를 여기서 거둔다. */
+  /* 떠날지 묻는 창에서 「계속 편집」 — 고른 의뢰는 그대로이므로 스캔한 다른 의뢰 열기를 여기서 거둔다. */
   const stay = useCallback(
     () =>
       setScanOpen((current) =>

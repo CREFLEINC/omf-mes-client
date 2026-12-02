@@ -5,7 +5,6 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { itemOptionLabel } from '../../patterns/item-select';
 import { LeaveGuardProvider } from '../../patterns/leave-guard';
-import { DiscardDialog } from '../routing/leave-guard';
 import { PageNav } from '../../patterns/page-nav';
 import { toApiError } from '../../patterns/request';
 import { usePageHub } from '../../patterns/page-hub';
@@ -30,6 +29,7 @@ import {
   useFilterMore,
   type HiddenFilterChip,
 } from '../../patterns/filter-more';
+import { DiscardDialog } from '../routing/leave-guard';
 import { LotScan } from '../inspection-documents/lot-scan';
 import { plantTodayRange } from '../parts-iqc-inspection/today';
 import {

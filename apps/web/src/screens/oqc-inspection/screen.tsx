@@ -6,7 +6,6 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { InspectionGuideNotice } from '../../patterns/inspection-guide';
 import { useOaAccess } from '../../patterns/oa-access';
 import { LeaveGuardProvider } from '../../patterns/leave-guard';
-import { DiscardDialog } from '../routing/leave-guard';
 import { PageNav } from '../../patterns/page-nav';
 import { toApiError } from '../../patterns/request';
 import { usePageHub } from '../../patterns/page-hub';
@@ -25,6 +24,7 @@ import {
   SplitOrientationToggle,
   useSplitOrientation,
 } from '../../patterns/split-orientation';
+import { DiscardDialog } from '../routing/leave-guard';
 import { DispositionDecisionScreen } from '../disposition-decision/screen';
 import { CODE_GROUPS, labelOfCode, toCodeOptions } from './code-options';
 import { OqcKindSelect, readKind, withKind } from './kind';
@@ -394,7 +394,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
   ) => {
     const fits =
       checkScannedSerial(scan, { inspectionRequestId, itemId: scan.itemId, rows: [] }) === null;
-    /* 시리얼 초안은 옮겨 갈 때 싣는다 — 「계속 작성」을 고르면 지금 의뢰의 초안이 그대로 남아야 한다. */
+    /* 시리얼 초안은 옮겨 갈 때 싣는다 — 「계속 편집」을 고르면 지금 의뢰의 초안이 그대로 남아야 한다. */
     moveTo(inspectionRequestId, () => {
       setSerialDraft({ inspectionRequestId, rows: fits ? [toSerialRow(scan)] : [] });
     });
@@ -1233,8 +1233,8 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
       </div>
 
       {/*
-       * 저장하지 않고 떠날지 묻는 팝업 — 한 줄 설명, [계속 작성](테두리) [저장하지 않고 이동](채움).
-       * × 는 두지 않는다. Esc·바깥 누름은 «계속 작성»과 같다 — 입력은 그대로 남는다(IQC #133 과 같다).
+       * 저장하지 않고 떠날지 묻는 팝업 — 관리웹 공통 문구(#378), [계속 편집](테두리) [저장하지 않고 나가기](채움).
+       * × 는 두지 않는다. Esc·바깥 누름은 «계속 편집»과 같다 — 입력은 그대로 남는다(IQC #133 과 같다).
        */}
       {leaveTo !== null && (
         <DiscardDialog

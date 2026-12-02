@@ -93,6 +93,7 @@ export const CloseDialog = ({ open, detail, close, onClose }: CloseDialogProps) 
           </span>
           <Select
             id={reasonId}
+            aria-required
             placeholder={tc.reasonPlaceholder}
             value={reason === '' ? null : reason}
             invalid={tried && reason === ''}

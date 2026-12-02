@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { OTHER_SLICE_KEY, roundShares, toDonutSlices } from './defect-types-panel';
+import { expectFooterCloseOnly } from './expect-footer-close';
 import { quality, qualityBlock } from './quality.fixture';
 import { toNiceRateTicks } from './viz';
 import {
@@ -78,6 +79,7 @@ describe('품질 탭', () => {
     await user.click(screen.getByRole('button', { name: new RegExp(t.repeatedItemsLine) }));
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveTextContent(t.ncRepeatedCount('7'));
+    expectFooterCloseOnly(dialog);
     expect(dialog).toHaveTextContent(t.ncRepeatedTopOf('1', '7'));
     const list = within(dialog).getByRole('list', { name: t.lots.listLabel(t.repeatedItemsLine) });
     expect(list).toHaveTextContent(`GH64-10210A하우징3건${t.lastOpenedOn('2026-11-08')}`);

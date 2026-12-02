@@ -616,7 +616,11 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
                 setDateDraft(value);
               }}
             />
-            <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone="info">
+            <p
+              className="iqc-inspection-action-note users-roles-dialog-note"
+              data-tone="info"
+              role="status"
+            >
               <Icon name="info" size={16} aria-hidden />
               {dateEffect(dateDraft, today, request.displayStatus)}
             </p>

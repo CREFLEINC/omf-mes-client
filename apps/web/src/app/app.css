@@ -23828,7 +23828,6 @@ main:has(> .oqc-inspection-panes) {
   color: var(--on-surface-muted);
 }
 
-/* 주의 — 작은 노란 상자(아이콘 + 두 줄). 창 전체를 덮지 않는다. */
 /* 보류 해제 확인 창의 주의 줄 — 두 문장이라 두 줄로 접힐 수 있어 아이콘을 첫 줄에 맞춘다. */
 .iqc-inspection-action-note.lot-release-confirm-caution {
   align-items: flex-start;
@@ -34687,7 +34686,6 @@ dialog.iqc-result-dialog > div {
   gap: var(--space-1);
 }
 
-/* 확정 취소 창(C4). */
 /* 판정 수정 막힘 창 — 막힌 까닭마다 회색 상자 하나(까닭 · 아래 LOT 번호), 다른 확인 팝업의 대상 상자와 같은 모양(omf-all-around#378). */
 .iqc-inbound-confirm-lines {
   display: grid;
@@ -47021,9 +47019,12 @@ form.form-actions:has(> .scan-keyboard-warning) {
 /*
  * 서랍(오른쪽·왼쪽 창) 안에서 여는 팝업 — DS 의 서랍 패널 규칙(한쪽만 둥근 모서리)이 후손 선택자라
  * 안쪽 팝업 패널에도 걸려 오른쪽 모서리가 각지게 보였다. 가운데 팝업은 네 모서리를 되돌린다(omf-all-around#378).
+ * 좁은 화면(768px 이하)은 DS 가 팝업을 전체 화면·모서리 0 으로 바꾸므로 건드리지 않고, POP 화면도 뺀다.
  */
-dialog dialog:not([class*='_right_'], [class*='_left_']) > [class*='_panel_'] {
-  border-radius: var(--radius-lg);
+@media (width > 768px) {
+  dialog:not(.pop-ui *) dialog:not([class*='_right_'], [class*='_left_']) > [class*='_panel_'] {
+    border-radius: var(--radius-lg);
+  }
 }
 
 /* 작업 세션 강제 종료 창 — 상자 · 안내 줄 · 사유 칸 사이 빈 공간을 본문 간격(gap) 하나로만(사용자 지시 · #360). */
