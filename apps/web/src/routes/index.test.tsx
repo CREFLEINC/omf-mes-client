@@ -794,8 +794,8 @@ describe('appRouter — 재고조정의 진입 경로', () => {
    * **C46** — 메뉴에 항목이 있다. 주소와 글자를 **둘 다** 센다: 주소만 보면 이름이 다른 메뉴가
    * 같은 화면을 열어도 통과하고, 글자만 보면 이름만 같고 다른 곳으로 가는 메뉴가 통과한다.
    */
-  it('사이드바의 재고 관리 묶음에서 이 화면 탭으로 닿는다', async () => {
-    expect(await hubTabLinks('재고 관리')).toContainEqual({
+  it('사이드바의 자재 재고 관리 묶음에서 이 화면 탭으로 닿는다', async () => {
+    expect(await hubTabLinks('자재 재고 관리')).toContainEqual({
       name: '재고조정',
       href: '/logistics/stock-adjust',
     });

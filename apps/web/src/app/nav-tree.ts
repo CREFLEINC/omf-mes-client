@@ -193,8 +193,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         to: '/logistics/stock-status',
         icon: 'inventory',
-        label: '재고 관리',
-        labelVi: 'Quản lý tồn kho',
+        label: '자재 재고 관리',
+        labelVi: 'Quản lý tồn kho vật tư',
         tabs: [
           {
             to: '/logistics/stock-status',
