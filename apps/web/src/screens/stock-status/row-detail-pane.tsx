@@ -142,6 +142,8 @@ export const RowDetailPane = ({
            * 품목코드 · 품목명 · 위치는 한 줄씩(긴 품목명이 두 줄로 꺾이지 않게), 수량은 보유 · 단위 / 가용 · 보류로
            * 짝짓는다. 상하 배치는 칸이 넓어 품목코드 · 품목명을 한 줄에 둔다(사용자 지시 2026-12-02).
            */
+          /* 상하 배치는 수량 넷(보유 · 단위 · 가용 · 보류)을 한 줄에 둔다(사용자 지시 2026-12-02). */
+          pairsPerRow={isStacked ? 4 : 2}
           items={[
             {
               key: 'itemCode',
@@ -153,7 +155,7 @@ export const RowDetailPane = ({
             ...(locationName === null
               ? []
               : [{ key: 'location', label: t.table.location, value: locationName, wide: true }]),
-            { key: 'onHand', label: t.detail.onHandQty, value: row.onHandQty },
+            { key: 'onHand', label: t.detail.onHandQty, value: row.onHandQty, breakBefore: true },
             { key: 'uom', label: t.detail.uom, value: uom },
             { key: 'available', label: t.detail.availableQty, value: row.availableQty },
             { key: 'blocked', label: t.detail.blockedQty, value: row.blockedQty },
