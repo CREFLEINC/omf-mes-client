@@ -34,6 +34,16 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     inboundLotNo: 'Số LOT nhập hàng',
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
   },
+  rowDetail: {
+    summary: 'Dòng đã chọn',
+    lots: 'LOT của dòng này',
+    noLots: 'Dòng này không có tồn kho theo LOT',
+    pending: 'Quyết định chờ xử lý',
+    noPending: 'Không có quyết định chờ xử lý',
+    decisionType: 'Quyết định',
+    decisionQty: 'Số lượng quyết định',
+    noSelectionTitle: 'Chưa chọn dòng nào',
+  },
   pick: {
     reinstateTitle: 'Chọn quyết định để đăng ký lại',
     disposalTitle: 'Chọn quyết định để yêu cầu hủy',

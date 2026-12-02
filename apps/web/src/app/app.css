@@ -17949,16 +17949,11 @@ dialog.layout-editor-dialog {
   gap: 8px;
 }
 
-/* 보기 탭 줄 — 품목별 · 위치별이면 오른쪽 끝에 [재등록] · [폐기 요청](omf-all-around#375). */
-.stock-status-view-row {
-  position: relative;
-}
-
-/* 보기 탭이 표까지 감싸므로 흐름에 두지 않고 탭 줄 높이에 맞춰 오른쪽 위에 띄운다. */
-.stock-status-view-row > .stock-status-lot-actions {
-  position: absolute;
-  top: 4px;
-  right: 0;
+/* 품목별 · 위치별 줄 상세의 표 — 상세 칸 폭에 맞춘다(열이 적어 가로로 넘기지 않는다 · omf-all-around#375). */
+.stock-status-row-detail-table table {
+  table-layout: auto;
+  width: 100%;
+  min-width: 0;
 }
 
 button.stock-status-refresh-button {

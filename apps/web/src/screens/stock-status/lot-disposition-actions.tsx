@@ -25,7 +25,7 @@ export const lotPendingKeys = {
     ['stock-status-lot-pending', target, scope] as const,
 };
 
-interface PendingDecision {
+export interface PendingDecision {
   dispositionDecisionId: number;
   dispositionTypeCode: string;
   lotId: number | null;
@@ -37,7 +37,7 @@ interface PendingDecision {
  * 처리 대기 판정 — 서버의 `actionPending` 이 「처리 대기만」과 같은 식으로 가른다(omf-all-around#375). 정상 · 특채는
  * 재등록 잔량이 남은 것, 폐기는 살아 있는 폐기 요청이 없는 것이다. 화면이 수량을 다시 셈하지 않는다.
  */
-const usePendingDecisions = (target: DispositionTarget, scope: StockScope) => {
+export const usePendingDecisions = (target: DispositionTarget, scope: StockScope) => {
   const { client } = useApiClient();
 
   return useQuery({

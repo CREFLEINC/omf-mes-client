@@ -52,6 +52,17 @@ export const stockStatus = {
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
   },
   /** 품목별 · 위치별에서 고른 줄에 처리 대기 판정이 여럿일 때 고르는 창(omf-all-around#375). */
+  /** 품목별 · 위치별에서 고른 줄의 상세(omf-all-around#375). */
+  rowDetail: {
+    summary: '고른 줄',
+    lots: '이 줄의 LOT',
+    noLots: '이 줄에 LOT 재고가 없습니다',
+    pending: '처리 대기 판정',
+    noPending: '처리 대기 판정이 없습니다',
+    decisionType: '판정',
+    decisionQty: '판정 수량',
+    noSelectionTitle: '고른 줄이 없습니다',
+  },
   pick: {
     reinstateTitle: '재등록할 판정 고르기',
     disposalTitle: '폐기 요청할 판정 고르기',

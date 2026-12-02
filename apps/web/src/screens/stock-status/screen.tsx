@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
+import { splitCodeName } from '../../patterns/split-code-name';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { usePageHub } from '../../patterns/page-hub';
 import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
@@ -73,6 +74,7 @@ import {
 } from './lookups';
 import { LotDetailPane } from './lot-detail-pane';
 import { LotDispositionActions } from './lot-disposition-actions';
+import { RowDetailPane } from './row-detail-pane';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import {
@@ -717,6 +719,34 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
    * 실패한 것은 고른 LOT 한 벌뿐이다.
    */
   const detailPane = (): ReactNode => {
+    if (view !== 'lot') {
+      if (pickedRow === null || pickedTarget === null || scope === undefined) {
+        return <EmptyState size="sm" title={t.rowDetail.noSelectionTitle} />;
+      }
+      const { code, name } = splitCodeName(
+        describeReference(toReference(itemNames.get(pickedRow.itemId) ?? items, pickedRow.itemId)),
+        t.values.empty,
+      );
+
+      return (
+        <RowDetailPane
+          key={balanceRowKey(pickedRow)}
+          row={pickedRow}
+          warehouseId={pickedTarget.warehouseId}
+          scope={scope}
+          itemCode={code}
+          itemName={name}
+          locationName={
+            pickedRow.locationId === null
+              ? null
+              : describeReference(toReference(locations, pickedRow.locationId))
+          }
+          uomLookup={uoms}
+          codeNames={codeNames}
+        />
+      );
+    }
+
     if (selectedLotId === null) {
       return <EmptyState size="sm" title={t.empty.noSelectionTitle} />;
     }
@@ -874,7 +904,11 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
     </>
   );
 
-  const hasLotDetail = view === 'lot' && !list.isError;
+  /*
+   * 품목별 · 위치별도 메뉴 범위가 있으면 LOT별처럼 오른쪽 상세 칸을 둔다(omf-all-around#375 · 사용자 지시 2026-12-02) —
+   * 고른 줄의 LOT 과 처리 대기 판정, [재등록] · [폐기 요청]. 범위 없이 연 화면은 종전처럼 LOT별에만 둔다.
+   */
+  const hasLotDetail = (view === 'lot' || scope !== undefined) && !list.isError;
 
   /*
    * **셋째 구획 — 고른 LOT을 골랐을 때만 낸다.** 이력은 「이 LOT이 언제 얼마나
@@ -1039,13 +1073,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
             }}
           />
 
-          <div className="stock-status-view-row">
-            <Tabs aria-label={t.views.label} items={tabItems} value={view} onChange={changeView} />
-            {/* 품목별 · 위치별 — 고른 줄의 처리 대기 판정으로 재등록 · 폐기 요청(LOT별은 LOT 상세 맨 위에 선다). */}
-            {scope !== undefined && view !== 'lot' && (
-              <LotDispositionActions target={pickedTarget} scope={scope} />
-            )}
-          </div>
+          <Tabs aria-label={t.views.label} items={tabItems} value={view} onChange={changeView} />
         </section>
         {hasLotDetail && (
           <PaneSplitter
