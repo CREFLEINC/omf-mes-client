@@ -30,9 +30,8 @@ export type BalanceGroupBy = InventoryBalanceResponse['groupBy'];
  * 키가 없는 경우와 `null`인 경우를 화면이 갈라 다루면 같은 「받지 못했다」가 두 갈래로 흩어지고,
  * 대시·고유 표기 판정이 자리마다 달라진다.
  *
- * **이름 필드가 하나도 없다** — 전부 내부 번호다. 그래서 이 화면의 참조가 여섯이다
- * (창고·위치·품목·LOT·단위·소유처). 계약 개선(응답에 `lotNo`·`itemCode`·`locationCode` 포함)을
- * 이슈에 요청해 두었으며, 반영되면 참조 셋이 통째로 사라진다.
+ * **LOT 번호(`lotNo`)만 이름으로 옮긴다**(omf-all-around#379) — 나머지는 내부 번호이고 이름은 참조로 푼다
+ * (창고·위치·품목·단위·소유처). 응답에는 `itemCode`·`locationCode` 등도 오지만 이 화면은 아직 참조로 푼다.
  */
 export interface BalanceView {
   groupBy: BalanceGroupBy;
@@ -49,6 +48,11 @@ export interface BalanceView {
    * 정상이므로 「알 수 없음」이 아니라 「(LOT 무관)」으로 적는다.
    */
   lotId: number | null;
+  /**
+   * 응답이 주는 LOT 번호 — `groupBy`가 `LOT`일 때 채워지고, LOT 구분 없이 합쳐진 줄에서는 비어 온다.
+   * LOT 칸은 이 값을 바로 그린다(omf-all-around#379 — 품목의 LOT 목록으로 번호를 찾지 않는다).
+   */
+  lotNo: string | null;
   qualityStatusCode: string | null;
   inventoryStatusCode: string | null;
   ownershipTypeCode: string;
@@ -87,6 +91,7 @@ export const toBalanceView = (data: InventoryBalanceResponse): BalanceView => ({
   locationId: data.locationId ?? null,
   itemId: data.itemId,
   lotId: data.lotId ?? null,
+  lotNo: data.lotNo ?? null,
   qualityStatusCode: data.qualityStatusCode ?? null,
   inventoryStatusCode: data.inventoryStatusCode ?? null,
   ownershipTypeCode: data.ownershipTypeCode,

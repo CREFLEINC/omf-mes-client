@@ -92,7 +92,6 @@ export interface BalanceColumnDeps {
    * 목록으로 푼다.
    */
   itemNames: ReadonlyMap<number, ReferenceSource>;
-  lotLookup: ReferenceSource;
   locationLookup: ReferenceSource;
   uomLookup: ReferenceSource;
   partnerLookup: ReferenceSource;
@@ -139,7 +138,6 @@ export const buildBalanceColumns = ({
   view,
   itemLookup,
   itemNames,
-  lotLookup,
   locationLookup,
   uomLookup,
   partnerLookup,
@@ -190,7 +188,8 @@ export const buildBalanceColumns = ({
       if (row.lotId === null) return t.values.noLot;
 
       const lotId = row.lotId;
-      const name = describeReference(toReference(lotLookup, lotId));
+      /* 응답의 LOT 번호를 그대로 쓴다(omf-all-around#379). 번호가 비어 오면 「알 수 없음」 — 이름을 지어내지 않는다. */
+      const name = row.lotNo ?? t.values.unknown;
       const isSelected = lotId === selectedLotId;
 
       /*
@@ -423,13 +422,12 @@ export const BalanceTable = ({
   onRetryReferences,
   itemLookup,
   itemNames,
-  lotLookup,
   locationLookup,
   uomLookup,
   partnerLookup,
   codeNames,
 }: BalanceTableProps) => {
-  const lookups = { itemLookup, itemNames, lotLookup, locationLookup, uomLookup, partnerLookup };
+  const lookups = { itemLookup, itemNames, locationLookup, uomLookup, partnerLookup };
   const columns = buildBalanceColumns({
     view,
     ...lookups,

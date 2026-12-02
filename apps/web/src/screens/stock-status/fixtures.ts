@@ -35,6 +35,7 @@ const BASE_BALANCE: BalanceView = {
   locationId: null,
   itemId: 9301,
   lotId: null,
+  lotNo: null,
   qualityStatusCode: 'SAMPLE_Q_A',
   inventoryStatusCode: 'SAMPLE_I_A',
   ownershipTypeCode: 'SAMPLE_OWN_A',
@@ -100,11 +101,18 @@ export const itemViewFixtures: BalanceView[] = [
  * 그룹 헤더가 둘 나오는지(셋이 아니라) 판정하는 값이다.
  *
  * - 9401·9402 — 품목 9301에 딸린 두 LOT
- * - 9403 — 품목 9302의 LOT. LOT 번호가 **참조 목록에 없다**
+ * - 9403 — 품목 9302의 LOT. 응답에 LOT 번호(`lotNo`)가 **비어 왔다**
  */
 export const lotViewFixtures: BalanceView[] = [
-  balance({ groupBy: 'LOT', lotId: 9401 }),
-  balance({ groupBy: 'LOT', lotId: 9402, onHandQty: 30, availableQty: 30, blockedQty: 0 }),
+  balance({ groupBy: 'LOT', lotId: 9401, lotNo: 'SAMPLE-LOT-0001' }),
+  balance({
+    groupBy: 'LOT',
+    lotId: 9402,
+    lotNo: 'SAMPLE-LOT-0002',
+    onHandQty: 30,
+    availableQty: 30,
+    blockedQty: 0,
+  }),
   balance({
     groupBy: 'LOT',
     itemId: 9302,

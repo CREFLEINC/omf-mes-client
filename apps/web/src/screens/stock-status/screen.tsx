@@ -69,6 +69,7 @@ import {
   useUomOptions,
   useWarehouseOptions,
   type LookupResult,
+  type ReferenceSource,
 } from './lookups';
 import { LotDetailPane } from './lot-detail-pane';
 import { PageNav } from './page-nav';
@@ -85,13 +86,7 @@ import { defaultSortKey, nextSortKey, readSortKey, toSortQuery, type SortKey } f
 import { TransactionLineTable } from './transaction-line-table';
 import { TransactionPane } from './transaction-pane';
 import type { BalanceView, SelectOption, TransactionView } from './types';
-import {
-  readViewAxis,
-  resolveViewAxis,
-  toGroupByQuery,
-  VIEW_AXES,
-  type ViewAxis,
-} from './view-axis';
+import { readViewAxis, toGroupByQuery, VIEW_AXES, type ViewAxis } from './view-axis';
 
 const t = messages.stockStatus;
 
@@ -227,17 +222,16 @@ export const StockStatusScreen = () => {
   const itemId = toLookupId(filters.item);
 
   /*
-   * **보기를 조건보다 뒤에 읽는다.** LOT별 보기가 품목에 매달리므로(계획 결정 11) 어느 보기를
-   * 열 수 있는지는 조건이 정한다 — 품목이 없으면 `view=lot`을 품목별로 읽는다.
-   * 파생이라 effect가 필요 없다: `itemId`도 같은 주소에서 나온 값이라 같은 렌더에서 정해진다.
+   * LOT별 보기는 품목 없이도 연다(omf-all-around#379) — 잔액 응답이 LOT 번호(`lotNo`)를 주므로
+   * 품목으로 LOT 이름을 풀 범위를 정할 필요가 없다.
    */
-  const view = resolveViewAxis(readViewParam(searchParams), itemId !== null);
+  const view = readViewAxis(readViewParam(searchParams));
   const sortKey = readSortKey(readSortParam(searchParams), view);
   const page = readPage(searchParams);
   const pageSize = readPageSize(searchParams);
 
   /*
-   * **고른 LOT도 읽는 자리에서 뜻을 판정한다**(`resolveFilters`·`resolveViewAxis`와 같은 갈래).
+   * **고른 LOT도 읽는 자리에서 뜻을 판정한다**(`resolveFilters`와 같은 갈래).
    * 가리킬 줄이 있으려면 **둘 다** 있어야 한다.
    *
    * - **LOT별 보기여야 한다.** 다른 보기의 줄은 LOT을 가리키지 않는다 — 그러지 않으면
@@ -371,14 +365,6 @@ export const StockStatusScreen = () => {
    */
   const asOf = formatAsOf(list.data === undefined ? null : list.dataUpdatedAt);
 
-  /*
-   * **LOT별 보기는 품목을 고른 뒤에만 연다**(계획 결정 11). 품목이 LOT 이름을 풀 범위를 정한다 —
-   * 열어 두면 표의 LOT 칸이 거의 전부 「알 수 없음」이 되어 정상 값이 잘못된 값으로 보인다(#47).
-   *
-   * 위치 선택칸이 창고에 매달리는 것(결정 5)과 **같은 갈래의 규칙**이다.
-   */
-  const canUseLotView = itemId !== null;
-
   const warehouses = useWarehouseOptions();
   /* 매달림은 `enabled`로만 표현한다 — 화면이 조건을 다시 계산하면 두 곳이 어긋난다. */
   const locations = useLocationOptions(warehouseId);
@@ -412,10 +398,28 @@ export const StockStatusScreen = () => {
   /*
    * **LOT 이름을 내는 자리가 있으면 부른다.** 「쓰지 않으면 부르지 않는다」의 뒷면이며,
    * 한쪽만 지키면 부르지 않는 참조의 이름을 「알 수 없음」으로 확정 표시하게 된다.
-   * 자리는 둘이다 — LOT별 보기의 LOT 열, 그리고 **보기와 무관한 LOT 조건 칩**.
+   * 자리는 둘이다 — LOT별 보기의 수불 이력 라인 LOT 칸, 그리고 **보기와 무관한 LOT 조건 칩**.
+   * 잔액 표의 LOT 칸은 응답의 `lotNo`를 바로 그려 이 목록을 쓰지 않는다(omf-all-around#379).
    */
   const isLotNameShown = view === 'lot' || filters.lot !== '';
   const lots = useLotOptions(itemId, isLotNameShown);
+  /*
+   * 수불 이력 라인의 LOT 이름 — 품목 LOT 목록에 **LOT별 목록 줄의 번호(`lotNo`)를 더한다**. 품목 없이 연
+   * LOT별 보기(omf-all-around#379)에서는 품목 LOT 목록을 부르지 않으므로, 고른 LOT의 이력 라인이
+   * 「알 수 없음」이 되지 않게 목록 줄이 아는 번호로 채운다.
+   */
+  const lineLots: ReferenceSource = {
+    entries: [
+      ...lots.entries,
+      ...rows.flatMap((row) =>
+        row.lotId === null || row.lotNo === null
+          ? []
+          : [{ value: String(row.lotId), label: row.lotNo, isActive: true }],
+      ),
+    ],
+    isError: lots.isError,
+    isLoading: lots.isLoading,
+  };
   const uoms = useUomOptions();
   const partners = usePartnerOptions();
 
@@ -647,7 +651,6 @@ export const StockStatusScreen = () => {
         }}
         itemLookup={items}
         itemNames={itemNames}
-        lotLookup={lots}
         locationLookup={locations}
         uomLookup={uoms}
         partnerLookup={partners}
@@ -672,8 +675,6 @@ export const StockStatusScreen = () => {
   const tabItems: TabItem[] = VIEW_AXES.map((axis) => ({
     value: axis,
     label: t.views[axis],
-    /* LOT별만 잠긴다. 사유는 탭 아래 안내가 밝힌다 — 잠긴 탭은 포커스를 받지 못한다. */
-    disabled: axis === 'lot' && !canUseLotView,
     content: axis === view ? balancePane : null,
   }));
 
@@ -773,7 +774,7 @@ export const StockStatusScreen = () => {
         scopeWarehouseId={scopeWarehouseId}
         itemLookup={items}
         itemNames={itemNames}
-        lotLookup={lots}
+        lotLookup={lineLots}
         warehouseLookup={warehouses}
         locationLookup={locations}
         uomLookup={uoms}

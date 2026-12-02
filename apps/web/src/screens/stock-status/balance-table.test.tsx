@@ -35,12 +35,8 @@ const source = (values: [number, string][], overrides: Partial<ReferenceSource> 
     ...overrides,
   }) satisfies ReferenceSource;
 
-/* 9302(품목) · 9403(LOT) · 9202(위치)는 일부러 빼 둔다 — 「목록에 없음」 갈래를 만든다. */
+/* 9302(품목) · 9202(위치)는 일부러 빼 둔다 — 「목록에 없음」 갈래를 만든다. LOT 칸은 응답의 `lotNo`를 그린다(#379). */
 const ITEMS = source([[9301, 'SAMPLE-ITEM-01 · 합성 품목 가']]);
-const LOTS = source([
-  [9401, 'SAMPLE-LOT-0001'],
-  [9402, 'SAMPLE-LOT-0002'],
-]);
 const LOCATIONS = source([[9201, 'SAMPLE-LOC-01 · 합성 위치 가']]);
 const UOMS = source([[9501, 'SAMPLE-EA']]);
 const PARTNERS = source([[9601, 'SAMPLE-PTR-01 · 합성 거래처 가']]);
@@ -49,7 +45,6 @@ const LOOKUPS = {
   itemLookup: ITEMS,
   /* 표에 선 품목은 번호마다 상세로 푼다. 비워 두면 목록(ITEMS)으로 푸는 예전 길을 그대로 잰다. */
   itemNames: new Map<number, ReferenceSource>(),
-  lotLookup: LOTS,
   locationLookup: LOCATIONS,
   uomLookup: UOMS,
   partnerLookup: PARTNERS,
@@ -330,7 +325,6 @@ describe('BalanceTable — 참조 값 표기', () => {
       view: 'lot',
       rows: lotViewFixtures,
       itemLookup: source([], { isError: true }),
-      lotLookup: source([], { isError: true }),
       uomLookup: source([], { isError: true }),
       partnerLookup: source([], { isError: true }),
     });

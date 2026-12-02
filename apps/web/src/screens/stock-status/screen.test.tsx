@@ -836,29 +836,28 @@ describe('StockStatusScreen — 보기 전환', () => {
     expect(lastQuery(requests, BALANCES_PATH)?.get('sort')).toBe('locationCode');
   });
 
-  /*
-   * **LOT별 보기는 품목을 고른 뒤에만 연다**(계획 결정 11). LOT을 번호 여러 개로 조회할
-   * 수단이 없어 품목이 이름을 풀 범위를 정한다 — 열어 두면 표가 「알 수 없음」으로 덮인다.
-   */
-  /* 「품목을 고르면 LOT별로 볼 수 있습니다.」 안내는 걷었다(사용자 지시 · #360) — 탭만 잠긴다. */
-  it('품목이 없으면 LOT별 탭이 잠긴다', async () => {
+  /* LOT별 보기는 품목 없이도 연다 — 잔액 응답이 LOT 번호(`lotNo`)를 준다(omf-all-around#379). */
+  it('품목이 없어도 LOT별 탭이 열려 있다', async () => {
     renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
 
     await screen.findAllByText(ITEM_NAME);
 
-    /* 디자인 시스템 `Tabs`는 `aria-disabled`로 잠근다(실측) — 탭 로빙에서 건너뛴다. */
-    expect(screen.getByRole('tab', { name: t.views.lot })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('tab', { name: t.views.lot })).not.toHaveAttribute('aria-disabled');
   });
 
-  it('잠긴 LOT별 탭을 눌러도 보기가 바뀌지 않는다', async () => {
+  it('품목 없이 LOT별 탭을 누르면 LOT별로 조회한다', async () => {
     const { requests, user } = renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
 
     await screen.findAllByText(ITEM_NAME);
 
     await user.click(screen.getByRole('tab', { name: t.views.lot }));
 
-    expect(currentLocation()).not.toContain('view=lot');
-    expect(lastQuery(requests, BALANCES_PATH)?.has('groupBy')).toBe(false);
+    await waitFor(() => {
+      expect(currentLocation()).toContain('view=lot');
+    });
+    await waitFor(() => {
+      expect(lastQuery(requests, BALANCES_PATH)?.get('groupBy')).toBe('LOT');
+    });
   });
 
   it('품목을 고르면 LOT별 탭이 열린다', async () => {
@@ -1309,45 +1308,30 @@ describe('StockStatusScreen — 매달린 참조', () => {
   });
 
   /*
-   * **품목 없이 LOT별 보기에 서 있는 상태를 만들지 않는다**(계획 결정 11).
-   *
-   * 「LOT 참조를 부르지 않는다」만 단언하면 **항상-참에 가깝다** — 부르지 않은 채로
-   * LOT 묶음 조회만 나가면 표의 LOT 칸이 전부 「알 수 없음」이 되는데, 그것이 바로
-   * 결정 11이 막으려던 #47 금지 표기다. 그래서 **표시 결과를 짝으로** 단언한다.
+   * **품목 없이 LOT별 주소로 들어와도 LOT별로 연다**(omf-all-around#379). LOT 칸은 응답의 `lotNo`를 그대로
+   * 그리므로 품목 LOT 목록을 부르지 않는다. 표시 결과를 짝으로 단언한다 — 번호가 보이고, LOT 무관 줄은 「LOT 무관」이 아니다.
    */
-  it('품목 없이 LOT별 주소로 들어오면 품목별로 읽고 LOT 참조를 부르지 않는다', async () => {
+  it('품목 없이 LOT별 주소로 들어오면 LOT별로 열리고 LOT 칸에 응답의 LOT 번호가 보인다', async () => {
     const { requests } = renderScreen(
       [balanceRoute(), ...lookupRoutes()],
       `${WITH_WAREHOUSE}&view=lot`,
     );
 
-    await screen.findAllByText(ITEM_NAME);
+    expect(await screen.findByText('SAMPLE-LOT-0001')).toBeInTheDocument();
+    expect(screen.getByText('SAMPLE-LOT-0002')).toBeInTheDocument();
 
+    expect(screen.getByRole('tab', { name: t.views.lot })).toHaveAttribute('aria-selected', 'true');
+    expect(lastQuery(requests, BALANCES_PATH)?.get('groupBy')).toBe('LOT');
     expect(requestsTo(requests, LOTS_PATH)).toHaveLength(0);
-
-    // 짝 단언 ① — 보기가 품목별로 읽힌다. LOT 묶음 조회 자체가 나가지 않는다.
-    expect(screen.getByRole('tab', { name: t.views.item })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(lastQuery(requests, BALANCES_PATH)?.has('groupBy')).toBe(false);
-
-    // 짝 단언 ② — 이름이 보이고, 「값이 잘못됐다」를 뜻하는 표기가 표를 덮지 않는다.
-    expect(within(balanceTable()).getAllByText(ITEM_NAME)).not.toHaveLength(0);
-    expect(within(balanceTable()).queryByText(t.values.noLot)).not.toBeInTheDocument();
   });
 
-  /*
-   * **마우스만으로 닿는 경로다**(주소 편집이 필요 없다) — LOT별 보기에서 품목 칸을 「전체」로 돌려
-   * 조회하면 품목이 사라진다. 이때도 같은 규칙이 적용돼 품목별로 되읽혀야 한다.
-   */
-  it('LOT별 보기에서 품목을 풀고 조회하면 품목별로 되읽힌다', async () => {
+  /* 품목 칸을 「전체」로 돌려 조회해도 보기는 그대로다 — 예전처럼 품목별로 되읽지 않는다. */
+  it('LOT별 보기에서 품목을 풀고 조회해도 LOT별 그대로다', async () => {
     const { requests, user } = renderScreen(
       [balanceRoute(), ...lookupRoutes()],
       `${WITH_WAREHOUSE}&item=9301&view=lot`,
     );
 
-    // 선행 단언 — 품목이 있는 동안에는 LOT 이름이 실제로 풀린다.
     expect(await screen.findByText('SAMPLE-LOT-0001')).toBeInTheDocument();
 
     await clearItemAndSearch(user);
@@ -1356,32 +1340,13 @@ describe('StockStatusScreen — 매달린 참조', () => {
       expect(currentLocation()).not.toContain('item=');
     });
 
-    // **못 푸는 LOT 이름이 표를 덮을 자리 자체가 사라진다** — 열이 없어진다.
-    await waitFor(() => {
-      expect(headerNames()).not.toContain(t.table.lot);
-    });
-
-    expect(lastQuery(requests, BALANCES_PATH)?.has('groupBy')).toBe(false);
-    expect(screen.getByRole('tab', { name: t.views.item })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(screen.queryByText('SAMPLE-LOT-0001')).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: t.views.lot })).toHaveAttribute('aria-disabled', 'true');
+    expect(currentLocation()).toContain('view=lot');
+    expect(lastQuery(requests, BALANCES_PATH)?.get('groupBy')).toBe('LOT');
+    expect(await screen.findByText('SAMPLE-LOT-0001')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: t.views.lot })).toHaveAttribute('aria-selected', 'true');
   });
 });
 
-/**
- * **부모 조건이 빠지면 종속 조건도 함께 뜻을 잃는다.**
- *
- * 이 화면은 두 종속 관계를 이미 선언해 두었다 — LOT은 품목에, 위치는 창고에 매달린다
- * (조건 줄의 안내 문구가 그렇게 말하고 `enabled`가 그렇게 부른다). 그런데 **조건 값 자체**는
- * 부모가 빠져도 남아, 요청에 계속 실리면서 칩은 「알 수 없음」으로 보였다.
- *
- * 이 저장소에서 「알 수 없음」은 뜻이 확정된 낱말이다 — 「이름 목록은 왔는데 그 안에 없다,
- * 즉 **값이 잘못됐다**」. 정상적으로 걸려 있고 결과를 좁히고 있는 조건에 그 표를 붙이면
- * 사용자는 결과가 좁아진 이유를 알 수 없고 걸린 값을 잘못된 것으로 읽는다(#47과 같은 갈래).
- */
 describe('StockStatusScreen — 부모가 빠진 종속 조건', () => {
   /** 리뷰 실측 경로 (a) — 마우스만으로 닿는다. */
   it('품목을 풀고 조회하면 LOT 조건이 요청에서도 칩에서도 사라진다', async () => {
