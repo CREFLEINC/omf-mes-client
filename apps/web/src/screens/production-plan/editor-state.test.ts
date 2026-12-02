@@ -9,6 +9,7 @@ import {
   prepareProductionPlanRow,
   reconcileProductionPlanRows,
   removeProductionPlanRow,
+  savedCycleOf,
   setProductionPlanRowErrors,
   settleProductionPlanRow,
 } from './editor-state';
@@ -195,5 +196,20 @@ describe('production plan editor state', () => {
       isPending: false,
       isDirty: false,
     });
+  });
+});
+
+describe('저장된 줄의 서버 표준 C/T · 기준 수량(서버 #1221)', () => {
+  it('라인 · Routing 을 고치기 전까지 서버 값을 쓰고, 고치면 버린다', () => {
+    const row = existingRow(plan(101, { standardCycle: { seconds: 60, qty: 3 } }));
+    expect(savedCycleOf(row)).toEqual({ seconds: 60, qty: 3 });
+    const qtyOnly = changeProductionPlanRow([row], 'plan-101', 'plannedQty', '75')[0]!;
+    expect(savedCycleOf(qtyOnly)).toEqual({ seconds: 60, qty: 3 });
+    const moved = changeProductionPlanRow([row], 'plan-101', 'plannedLineId', '9002')[0]!;
+    expect(savedCycleOf(moved)).toBeUndefined();
+  });
+
+  it('서버가 싣지 않은 줄 · 새 줄은 값이 없다', () => {
+    expect(savedCycleOf(existingRow())).toBeUndefined();
   });
 });

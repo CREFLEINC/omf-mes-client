@@ -24,7 +24,10 @@ import type {
   ProductionPlanDraftErrors,
   ProductionPlanDraftField,
 } from '../../production-plan/editor-model';
-import type { ProductionPlanEditorStateRow } from '../../production-plan/editor-state';
+import {
+  savedCycleOf,
+  type ProductionPlanEditorStateRow,
+} from '../../production-plan/editor-state';
 import { formatQty } from './process-model';
 import { planWeek, shiftPlanDate } from './plan-view-model';
 import { useLineSource } from './reference-sources';
@@ -423,7 +426,7 @@ export const PlanStep = ({
             key: 'standardCycleTime',
             header: '표준 C/T',
             render: (row: ProductionPlanEditorStateRow) => {
-              const cycle = cycleTimeFor(row);
+              const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
               return cycle === undefined ? '—' : cycleTimeLabel(cycle);
             },
           },
@@ -431,7 +434,7 @@ export const PlanStep = ({
             key: 'cycleTime',
             header: '예상 소요시간',
             render: (row: ProductionPlanEditorStateRow) => {
-              const cycle = cycleTimeFor(row);
+              const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
               return cycle === undefined
                 ? '—'
                 : durationLabel(
