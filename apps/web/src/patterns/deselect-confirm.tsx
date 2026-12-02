@@ -17,6 +17,7 @@ export const DeselectConfirmDialog = ({
   onClose: () => void;
 }) => (
   <Dialog
+    className="dialog-icon-warning"
     open
     size="sm"
     title={t.title}

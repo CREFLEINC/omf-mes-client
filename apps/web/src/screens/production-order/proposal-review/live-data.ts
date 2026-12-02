@@ -17,6 +17,7 @@ const reasonNames: Record<string, string> = {
   ROUTING_DEFAULT_REQUIRED: '기본 Routing 지정 필요',
   ROUTING_OPERATION_REQUIRED: 'Routing 공정 등록 필요',
   ORDER_CANCELLED: '취소된 ERP W/O',
+  LINE_SHIFT_OCCUPIED: '같은 날짜 · 생산 라인 · 교대에 다른 계획 있음',
   DRAFT_PLAN_EXCEEDS_ORDER: '작성중 계획 수량 검토 필요',
   WORK_ORDER_LINE_REQUIRED: '생산 라인 지정 필요',
   WORK_ORDER_LOCATION_REQUIRED: '기본 위치 확인 필요',
@@ -74,6 +75,23 @@ export async function loadCatalog(client: Client, proposals: PlanProposal[]) {
         items.set(id, { code: data.item.itemCode, name: data.item.itemName });
       } catch {
         items.set(id, { code: String(id), name: '품목명 조회 실패' });
+      }
+    }),
+  );
+  /* 공장의 첫 교대(사용 중 · 시작 시각이 가장 이른 것) — 새 제안의 계획 교대 기본값이다(서버는 교대를 대신 고르지 않는다 · #1213). */
+  const firstShifts = new Map<number, number>();
+  await Promise.all(
+    [...new Set(proposals.map((row) => row.plantId))].map(async (plantId) => {
+      try {
+        const data = await runRequest(() =>
+          client.GET('/mdm/shifts', { params: { query: { plantId, size: 200 } } }),
+        );
+        const first = data.items
+          .filter((shift) => shift.isActive)
+          .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.shiftId - b.shiftId)[0];
+        if (first) firstShifts.set(plantId, first.shiftId);
+      } catch {
+        /* 교대를 모르면 기본값 없이 둔다 — 화면이 교대를 고르게 한다. */
       }
     }),
   );
@@ -145,6 +163,7 @@ export async function loadCatalog(client: Client, proposals: PlanProposal[]) {
     equipment,
     molds,
     items,
+    firstShifts,
     plants: new Map(plants.items.map((item) => [item.plantId, item.plantName])),
     uoms: new Map(uoms.items.map((item) => [item.uomId, item.uomCode])),
     warehouses,
@@ -207,6 +226,11 @@ export function toLiveProposal(row: PlanProposal, catalog: LiveCatalog): ReviewP
       bomId: plan.bomId,
       routing: `${plan.routingCode} (Rev ${plan.routingVersion})`,
       routingId: plan.routingId,
+      shiftId:
+        plan.plannedShiftId ??
+        (plan.workOrders[0]?.productionLineId == null
+          ? null
+          : (catalog.firstShifts.get(row.plantId) ?? null)),
       operations: plan.workOrders.map((op) => ({
         key: String(op.routingOperationId),
         routingOperationId: op.routingOperationId,

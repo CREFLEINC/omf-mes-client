@@ -43,6 +43,8 @@ import { usersRoles } from './users-roles';
 import { inboundSchedule } from './inbound-schedule';
 import { stockStatus } from './stock-status';
 import { goodsIssueQr } from './goods-issue-qr';
+import { popDirectLotLabel } from './pop-direct-lot-label';
+import { stockDirectRegistration } from './stock-direct-registration';
 import { goodsReceipt } from './goods-receipt';
 import { stocktaking } from './stocktaking';
 import { supplierReturn } from './supplier-return';
@@ -143,6 +145,7 @@ import { taskFlow } from './task-flow';
 import { shellNav } from './shell-nav';
 import { workerAssignment } from './worker-assignment';
 import { popLocationLabel } from './pop-location-label';
+import { popStockInquiry } from './pop-stock-inquiry';
 import { inspectionDocuments } from './inspection-documents';
 import { inspectionHistory } from './inspection-history';
 import { fourMInputs } from './four-m-inputs';
@@ -208,6 +211,8 @@ export const ko = {
   inboundSchedule,
   stockStatus,
   goodsIssueQr,
+  popDirectLotLabel,
+  stockDirectRegistration,
   goodsReceipt,
   stocktaking,
   supplierReturn,
@@ -305,6 +310,7 @@ export const ko = {
   shellNav,
   workerAssignment,
   popLocationLabel,
+  popStockInquiry,
   inspectionDocuments,
   inspectionHistory,
   fourMInputs,

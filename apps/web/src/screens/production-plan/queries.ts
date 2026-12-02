@@ -47,6 +47,14 @@ export const toProductionPlanFact = (plan: ProductionPlan): ProductionPlanFact =
   confirmedAt: plan.confirmedAt ?? null,
   remarks: plan.remarks ?? null,
   versionNo: plan.versionNo ?? null,
+  ...(plan.standardCycleTimeSec !== undefined
+    ? {
+        standardCycle:
+          plan.standardCycleTimeSec === null
+            ? null
+            : { seconds: plan.standardCycleTimeSec, qty: plan.standardCycleQty ?? 1 },
+      }
+    : {}),
 });
 
 const toListResponse = (response: {

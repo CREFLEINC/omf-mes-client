@@ -1227,6 +1227,7 @@ export const ProposalReview = ({
       </main>
       {draftDialog && selected && (
         <Dialog
+          className="dialog-icon-edit"
           open
           title="작성중 계획 처리"
           onClose={() => !pending && setDraftDialog(false)}
@@ -1296,6 +1297,7 @@ export const ProposalReview = ({
       )}
       {draftChoice && selected && (
         <Dialog
+          className="dialog-icon-edit"
           open
           title={draftChoice === 'CONTINUE' ? '작성중 계획 이어서 검토' : '작성중 계획 대체'}
           onClose={() => !pending && setDraftChoice(null)}
@@ -1329,6 +1331,7 @@ export const ProposalReview = ({
       )}
       {dialog === 'reload' && selected && (
         <Dialog
+          className="dialog-icon-refresh"
           open
           title="최신 제안으로 다시 검토"
           onClose={() => setDialog(null)}
@@ -1371,6 +1374,7 @@ export const ProposalReview = ({
       </ActionBar>
       {(dialog === 'close' || dialog === 'confirm') && (
         <Dialog
+          className={dialog === 'close' ? 'dialog-icon-cancel' : 'dialog-icon-check'}
           open
           title={dialog === 'close' ? '제안을 닫으시겠습니까?' : '선택 제안 확정'}
           onClose={() => !pending && setDialog(null)}

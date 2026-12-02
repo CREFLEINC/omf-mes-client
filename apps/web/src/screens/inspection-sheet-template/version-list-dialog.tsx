@@ -62,6 +62,7 @@ export const TemplateVersionListDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-history"
       open
       size="lg"
       closeOnBackdropClick={false}

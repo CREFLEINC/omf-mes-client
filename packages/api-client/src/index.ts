@@ -12,14 +12,19 @@ export {
   type ConflictWarehouse,
   type ConflictCause,
   type ErrorItem,
+  type LineShiftOccupied,
   type RejectedLot,
   type WipQtyExceeded,
+  LINE_SHIFT_OCCUPIED_CODE,
   STATE_LOCKED_CODE,
 } from './errors';
 export type { components, paths } from './generated/api';
 export { GOODS_RECEIPT_INBOUND_LOT_RECEIVING_CODE, isInboundLotInspection } from './schemas-005';
 export type * from './schemas-005';
 export type {
+  DirectRegistrationLot,
+  StockDirectRegistration,
+  StockDirectRegistrationCreate,
   FourMChangeForward,
   InspectionResultConfirmForward,
   InspectionResultCreateForward,

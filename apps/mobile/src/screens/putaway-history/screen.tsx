@@ -15,8 +15,10 @@ import { toApiError } from '../../patterns/request';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
+import type { Location } from '../../patterns/locations';
 import {
   putawayRecordKeys,
+  useLocationMasters,
   usePutawayRecords,
   type PutawayRecord,
   type PutawayRecordScope,
@@ -67,16 +69,30 @@ const qtyText = (qty: string): string => {
 };
 
 /**
+ * 위치 칸 — 맨 아래 위치 하나만(사용자 지시 2026-12-02). 별칭이 있으면 별칭만, 없으면 코드의 마지막 마디만
+ * (`K7QX-Z01-R001-L01-C01` → `C01`). 서버가 만든 자리(적치 대기 · 창고 전체)는 역할 이름. 전체 코드와 경로는 시트에 있다.
+ */
+const placeOf = (record: PutawayRecord, master: Location | undefined): string => {
+  const alias = master?.aliasName?.trim();
+  if (alias) return alias;
+  if (master?.systemRoleCode) return t.systemPlace[master.systemRoleCode];
+
+  return record.location.locationCode.split('-').at(-1) || record.location.locationCode;
+};
+
+/**
  * 적치 한 줄 — No · 시각 · 품목코드 · 위치 · 수량(시안 A · 사용자 결정 2026-12-02). 품목코드 · 위치는 줄여서라도 한 줄.
  * 줄을 누르면 시트로 나머지(품목명 · LOT · 경로 · 방식 · 전표 번호 · 작업자)를 본다 — 고치는 길은 없다(FR-016).
  */
 const RecordRow = ({
   no,
   record,
+  place,
   onOpen,
 }: {
   no: number;
   record: PutawayRecord;
+  place: string;
   onOpen: () => void;
 }) => (
   /* 줄 어디를 눌러도 시트가 열린다 — 키보드 · 낭독기는 품목 칸의 단추로. */
@@ -97,12 +113,7 @@ const RecordRow = ({
       </button>
     </td>
     <td className="putaway-history__place">
-      <FitName
-        className="putaway-history__code"
-        text={record.location.locationCode}
-        min={9}
-        lines={1}
-      />
+      <FitName className="putaway-history__code" text={place} min={9} lines={1} />
     </td>
     <td className="putaway-history__num">
       {qtyText(record.qty)}
@@ -200,6 +211,7 @@ export const PutawayHistoryScreen = () => {
 
   const unreachable = records.isError && toApiError(records.error).kind === 'network';
   const list = records.data;
+  const masters = useLocationMasters(list?.items.map((each) => each.location.locationId) ?? []);
   /* 불러온 목록이 없으면(끊김 · 실패 · 불러오는 중) 「0건」이라고 하지 않는다. */
   const count = list?.total ?? null;
 
@@ -297,6 +309,7 @@ export const PutawayHistoryScreen = () => {
                     key={`${record.recordType}-${String(record.recordId)}`}
                     no={index + 1}
                     record={record}
+                    place={placeOf(record, masters.get(record.location.locationId))}
                     onOpen={() => {
                       setOpened(record);
                     }}

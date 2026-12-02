@@ -87,6 +87,7 @@ export const ChangeDetailDialog = ({ row, onClose }: ChangeDetailDialogProps) =>
 
   return (
     <Dialog
+      className="dialog-icon-compare"
       open
       onClose={onClose}
       title={t.diff.title}

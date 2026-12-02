@@ -61,6 +61,7 @@ export const CancelConfirmDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-cancel"
       open
       size="md"
       showCloseButton={false}
@@ -162,6 +163,7 @@ export const CancelBlockedDialog = ({
   onClose: () => void;
 }) => (
   <Dialog
+    className="dialog-icon-block"
     open
     size="md"
     showCloseButton={false}
@@ -170,19 +172,24 @@ export const CancelBlockedDialog = ({
     onClose={onClose}
     footer={<Button onClick={onClose}>{t.blockedOk}</Button>}
   >
-    <ul className="iqc-inbound-confirm-lines">
-      {blockers.map((blocker) => {
-        const text = t.blockers[blocker.code] ?? blocker.code;
-        const detail = blockerDetailOf(blocker, text);
+    <div className="dialog-stack">
+      <ul className="iqc-inbound-confirm-lines">
+        {blockers.map((blocker) => {
+          const text = t.blockers[blocker.code] ?? blocker.code;
+          const detail = blockerDetailOf(blocker, text);
 
-        return (
-          <li key={`${blocker.code}-${blocker.message}`}>
-            <strong>{text}</strong>
-            {detail === null ? null : <span className="parts-iqc-muted"> {detail}</span>}
-          </li>
-        );
-      })}
-    </ul>
-    <p className="dialog-text">{t.blockedTail}</p>
+          return (
+            <li key={`${blocker.code}-${blocker.message}`}>
+              <strong>{text}</strong>
+              {detail === null ? null : <span className="parts-iqc-muted"> {detail}</span>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone="info">
+        <Icon name="info" size={16} aria-hidden />
+        {t.blockedTail}
+      </p>
+    </div>
   </Dialog>
 );

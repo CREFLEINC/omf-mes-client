@@ -34,6 +34,13 @@ export type MaterialLotTab = QueryOf<'/logistics/material-lots'>['tab'];
 export type MaterialLotGeneration = Schemas['MaterialLotGeneration'];
 export type MaterialLotGenerationStatus = MaterialLotGeneration['status'];
 export type MaterialLotRevise = Schemas['MaterialLotRevise'];
+/** 대기 자재 관리 LOT 나누기(서버 #1206) — 조각 하나의 수량과, 나눈 조각 전부(원래 LOT 이 맨 앞). */
+export type MaterialLotDivide = Schemas['MaterialLotDivide'];
+export type MaterialLotDivided = Schemas['MaterialLotDivided'];
+/** POP P-01-01 왼쪽 표 한 줄 — 남은 P/O(공급사 포함). 세 수는 남은 라인 값의 합이다(서버 #1181). */
+export type MaterialLotPurchaseOrder = Schemas['MaterialLotPurchaseOrder'];
+/** 고른 P/O 의 남은 라인 한 줄 — 수량 셋은 라인 단위(`uomCode`)다(서버 #1181). */
+export type MaterialLotPurchaseOrderLine = Schemas['MaterialLotPurchaseOrderLine'];
 
 /* ── 입하 LOT(계약 §2 · §3) ── */
 

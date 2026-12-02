@@ -431,8 +431,11 @@ export const VersionDrawings = ({
             </>
           }
         >
-          <p>{t.drawingRemoveBody}</p>
-          <p className="field-note">{t.drawingRemoveNote}</p>
+          {/* 보조 문장은 팝업 폭 한 줄로(칸 설명용 폭 제한을 풀어 두 줄로 접히지 않게 · omf-all-around#378). */}
+          <div className="dialog-stack">
+            <p>{t.drawingRemoveBody}</p>
+            <p className="field-note">{t.drawingRemoveNote}</p>
+          </div>
         </Dialog>
       )}
     </>

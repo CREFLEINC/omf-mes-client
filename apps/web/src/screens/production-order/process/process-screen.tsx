@@ -64,9 +64,9 @@ import { DiscardDialog, LeaveGuard } from './leave-guard';
 import { PlanConfirmDialog } from './plan-confirm-dialog';
 import { deletePlan, runPlanStep } from './plan-runner';
 import { PlanStep } from './plan-step';
-import { lineShiftTakenMessage, usePlanSlotConflicts } from './line-day-plans';
+import { lineShiftTakenMessage, slotHolderText, usePlanSlotConflicts } from './line-day-plans';
 import { usePlanShifts } from './plan-shifts';
-import { bottleneckCycleTime } from './segmented-distribution-model';
+import { bottleneckCycle, cycleOperationsOf } from './segmented-distribution-model';
 import {
   canEnter,
   firstOpenStep,
@@ -190,9 +190,7 @@ export const ProcessWorkspace = ({
     routingChoice ??
     (fallbackRouting === undefined || fallbackRouting === null ? '' : String(fallbackRouting));
   const operations = useRoutingOperations(routingId === '' ? null : Number(routingId));
-  const cycleTime =
-    operations.data &&
-    bottleneckCycleTime(operations.data.items.map((operation) => operation.standardCycleTimeSec));
+  const cycleTime = operations.data && bottleneckCycle(operations.data.items);
   const master = judgeMaster(
     {
       loading: boms.isPending || routings.isPending,
@@ -267,6 +265,7 @@ export const ProcessWorkspace = ({
       plannedLineId: row.draft.plannedLineId,
       plannedShiftId: row.draft.plannedShiftId,
       by: displayErpOrderNo(order),
+      label: rowName(row),
       editable: !row.confirmed,
     })),
     order.plantId == null ? [] : [order.plantId],
@@ -303,7 +302,7 @@ export const ProcessWorkspace = ({
           : {
               plan: rowName(slotTakenRow),
               where: slotWhere(slotTakenRow),
-              by: slots.conflicts.get(slotTakenRow.key)!,
+              holder: slotHolderText(slots.conflicts.get(slotTakenRow.key)!),
             },
       slotCheck: slots.failed ? 'failed' : slots.checking ? 'checking' : null,
       /* 확정 계획량(서버 값) + 작성중 줄. W/O 가 모두 취소된 확정 계획은 세지 않는다(#250). */
@@ -818,7 +817,11 @@ export const ProcessWorkspace = ({
                       by,
                     )} 날짜나 생산 라인, 교대를 바꾸세요.`;
               }}
-              distributionCycleTimeSec={cycleTime}
+              distributionCycle={cycleTime}
+              distributionCycleOperations={
+                operations.data ? cycleOperationsOf(operations.data.items) : undefined
+              }
+              distributionItemId={order.itemId}
               distributionCycleTimeUnavailable={Boolean(routingId) && cycleTime === undefined}
               cycleTimeFor={(row) => (row.draft.routingId === routingId ? cycleTime : undefined)}
               currentOrderIds={[order.productionOrderId]}
@@ -1258,6 +1261,8 @@ export const ProcessWorkspace = ({
             plannedLineId: row.draft.plannedLineId,
             plannedShiftId: row.draft.plannedShiftId,
             orderNo: displayErpOrderNo(order),
+            targetId: order.productionOrderNo,
+            label: rowName(row),
           }))}
           orderIds={[order.productionOrderId]}
           onClose={() => setAddOpen(false)}

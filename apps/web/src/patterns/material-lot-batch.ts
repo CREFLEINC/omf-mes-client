@@ -252,6 +252,33 @@ export const checkBatch = (draft: BatchDraft, integerOnly: boolean): BatchCheck 
   };
 };
 
+/**
+ * 포장 켜고 끄기 단추가 없는 창(POP P-01-01 생성 · 수정, 사용자 2026-12-01 「어차피 선택」) — 포장 칸은 늘 보이고,
+ * **포장 수를 넣었으면 포장을 넣은 것**으로 본다. 포장 수가 비면 포장 없이 보낸다(단위 · 포장당 수 칸에 값이 남아 있어도).
+ * 포장 수를 비우는 순간에는 곱으로 보이던 수량을 그대로 남긴다 — 칸의 값이 사라지지 않게(옛 [포장 없음]과 같다).
+ */
+export const editByPackageCount = (
+  previous: BatchDraft,
+  patch: Partial<BatchDraft>,
+): BatchDraft => {
+  const next = { ...previous, ...patch };
+  const packageOn = next.packageCount.trim() !== '';
+  const wasCounted = previous.packageCount.trim() !== '';
+
+  if (wasCounted && !packageOn && !previous.lotQtyEdited) {
+    const product = checkBatch({ ...previous, packageOn: true }, false).product;
+
+    return {
+      ...next,
+      packageOn,
+      lotQtyEdited: true,
+      lotQty: product === null ? next.lotQty : String(product),
+    };
+  }
+
+  return { ...next, packageOn };
+};
+
 /** 발행 본문(계약 §1). 검사를 통과한 값만 받는다. */
 export const toBatchBody = (
   check: BatchCheck,

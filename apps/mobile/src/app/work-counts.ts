@@ -21,6 +21,7 @@ export const workCountKeys = {
   counts: ['terminal-work-counts'] as const,
   terminal: (terminalId: number | null) =>
     ['terminal-work-counts', 'terminal', terminalId] as const,
+  warehouses: ['terminal-work-counts', 'warehouses'] as const,
 };
 
 /**
@@ -46,15 +47,25 @@ export const useWorkCounts = (): TerminalWorkCounts | undefined => {
   return query.isError ? undefined : query.data;
 };
 
+/** 이 단말의 창고 — 이름 · 코드 · 유형. 코드 · 유형은 창고 마스터를 읽기 전에는 비어 있다. */
+export interface TerminalWarehouse {
+  name: string;
+  code?: string;
+  typeCode?: string;
+}
+
 /**
- * 수의 기준 — 이 단말의 창고 이름, 창고가 없으면 `null`(공장 전체). 모르면 `undefined` 라 표시하지 않는다.
- * 병합 전 서버는 단말 응답에 창고 칸을 싣지 않는다 — 그때는 창고 지정이 없는 것이라 공장 전체다.
+ * 이 단말의 창고, 창고가 없으면 `null`(공장 전체). 모르면 `undefined`.
+ *
+ * 단말 응답은 창고 번호와 이름만 싣는다 — 코드(홈의 기준 줄, 사용자 지시 2026-12-02)와 유형(생산창고 출고 메뉴를 자재
+ * 창고 단말에서 감춤)은 창고 목록에서 읽는다. 병합 전 서버는 단말 응답에 창고 칸을 싣지 않는다 — 그때는 창고 지정이
+ * 없는 것이라 공장 전체다.
  */
-export const useCountBasis = (enabled: boolean): string | null | undefined => {
+export const useTerminalWarehouse = (enabled = true): TerminalWarehouse | null | undefined => {
   const { client } = useApiClient();
   const token = currentDeviceToken();
   const terminalId = token === null ? null : readTerminalIdFromToken(token);
-  const query = useQuery({
+  const terminal = useQuery({
     queryKey: workCountKeys.terminal(terminalId),
     enabled: enabled && terminalId !== null,
     queryFn: () =>
@@ -64,12 +75,38 @@ export const useCountBasis = (enabled: boolean): string | null | undefined => {
         }),
       ),
   });
+  const forward = terminal.isError
+    ? undefined
+    : (terminal.data as TerminalWarehouseForward | undefined);
+  const warehouseId = forward?.warehouseId ?? null;
+  /*
+   * 창고 상세(`GET /mdm/warehouses/{id}`)는 기기 토큰에 열려 있지 않다(서버 terminal-read-policy) — 목록에서 찾는다.
+   * 목록은 단말 공장의 창고만 준다.
+   */
+  const warehouses = useQuery({
+    queryKey: workCountKeys.warehouses,
+    enabled: enabled && warehouseId !== null,
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/mdm/warehouses', { params: { query: { size: 200 } } }),
+      );
 
-  if (query.data === undefined || query.isError) return undefined;
-  const { warehouseName } = query.data as TerminalWarehouseForward;
-  return warehouseName === undefined || warehouseName === null || warehouseName.trim() === ''
-    ? null
-    : warehouseName;
+      return data.items;
+    },
+  });
+
+  if (forward === undefined) return undefined;
+  const name = forward.warehouseName;
+  if (name === undefined || name === null || name.trim() === '') return null;
+
+  const detail = warehouses.isError
+    ? undefined
+    : warehouses.data?.find((each) => each.warehouseId === warehouseId);
+
+  return detail === undefined
+    ? { name }
+    : { name, code: detail.warehouseCode, typeCode: detail.warehouseTypeCode };
 };
 
 /** 한 작업 화면의 남은 수. 셀 수 없는 화면이거나 수를 모르면 `undefined`. */

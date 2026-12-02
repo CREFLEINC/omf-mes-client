@@ -265,7 +265,7 @@ export const stockAdjust = {
     confirmRegister: '전표 등록',
     confirmSubmit: '결재에 올립니다',
     confirmPost: '전기',
-    confirmDiscard: '초안을 버립니다',
+    confirmDiscard: '버리기',
     /** 처리 이력 탭의 쪽 이동과 고르기. **번호가 아니라 전표번호로 가리킨다**(`omf-mes#44`) */
     prevPage: '이전 쪽',
     nextPage: '다음 쪽',

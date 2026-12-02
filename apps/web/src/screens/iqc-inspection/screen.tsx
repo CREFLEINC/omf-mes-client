@@ -2,7 +2,6 @@ import {
   Breadcrumb,
   Button,
   Checkbox,
-  Dialog,
   EmptyState,
   Icon,
   PageHeader,
@@ -40,7 +39,7 @@ import { JudgmentFilter } from '../oqc-inspection/judgment-filter';
 import { InspectionDetail } from '../parts-iqc-inspection/inspection-detail';
 import { useScanOpen } from '../parts-iqc-inspection/scan-open';
 import { plantTodayRange } from '../parts-iqc-inspection/today';
-import { LeaveGuard } from '../routing/leave-guard';
+import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
 import {
   LIST_PAGE_SIZES,
   PAGE_SIZE,
@@ -383,48 +382,19 @@ const IqcInspectionScreenBody = () => {
       </div>
 
       {/* 고친 것이 있는 채로 다른 화면으로 가거나 새로 고치면 묻는다. 의뢰를 바꾸는 이동은 아래 창이 묻는다. */}
-      <LeaveGuard
-        when={dirty}
-        discardTitle={parts.dialog.title}
-        discardBody={parts.dialog.discardConfirm}
-        showCloseButton={false}
-      />
+      <LeaveGuard when={dirty} />
       {leaveTo !== null && (
-        <Dialog
-          open
-          size="sm"
-          showCloseButton={false}
-          title={parts.dialog.title}
-          onClose={() => {
+        <DiscardDialog
+          onStay={() => {
             setLeaveTo(null);
             stay();
           }}
-          footer={
-            <>
-              <Button
-                variant="text"
-                onClick={() => {
-                  setLeaveTo(null);
-                  stay();
-                }}
-              >
-                {messages.common.cancel}
-              </Button>
-              <Button
-                variant="filled"
-                onClick={() => {
-                  setDirty(false);
-                  openRequest(leaveTo.to);
-                  setLeaveTo(null);
-                }}
-              >
-                {messages.common.confirm}
-              </Button>
-            </>
-          }
-        >
-          <p>{parts.dialog.discardConfirm}</p>
-        </Dialog>
+          onLeave={() => {
+            setDirty(false);
+            openRequest(leaveTo.to);
+            setLeaveTo(null);
+          }}
+        />
       )}
     </>
   );

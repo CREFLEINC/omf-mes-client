@@ -17,7 +17,7 @@ import { useItemsByCode, useWarehouses } from './queries';
 import {
   canSubmit,
   qtyProblem,
-  recycledRowOf,
+  itemOfCode,
   toOutboxDraft,
   type RecycleDraft,
   type RecycleEntry,
@@ -85,11 +85,7 @@ export const RecycleEntryScreen = () => {
   const locations = useLocations(draft.warehouseId);
   const uoms = useUomCodes(true);
 
-  /*
-   * 품목코드 하나에 행이 둘 온다. 첫 행을 잡으면 신재로 재고가 늘고 되돌릴 자리가 없어,
-   * 구분으로 가른 뒤에만 고른 것으로 친다.
-   */
-  const item = rows.data === undefined ? null : recycledRowOf(rows.data);
+  const item = rows.data === undefined ? null : itemOfCode(rows.data, searching ?? '');
   const missing = rows.data !== undefined && item === null;
 
   const ready = loaded && canSubmit(draft, item, worker !== null);
@@ -235,8 +231,8 @@ export const RecycleEntryScreen = () => {
         {rows.isError ? <AlertBanner variant="error" title={t.item.loadFailed} /> : null}
         {/* 이 화면은 품목을 만들지 않는다. 없으면 어디서 만드는지 알린다. */}
         {missing ? (
-          <AlertBanner variant="warning" title={t.item.notRecycled(searching ?? draft.itemCode)}>
-            {t.item.notRecycledWhy}
+          <AlertBanner variant="warning" title={t.item.notFound(searching ?? draft.itemCode)}>
+            {t.item.notFoundWhy}
           </AlertBanner>
         ) : null}
 

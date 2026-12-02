@@ -25,6 +25,8 @@ export interface QtySectionProps {
   /** 칸 옆과 제목 줄 오른쪽 단위 — 넣는 자재 → 고른 자재 → 작업지시 단위. 모르면 빈 문자열. */
   uom: string;
   onQtyChange: (lotId: number, value: string) => void;
+  /** 화면이 따로 아는 수량 문제(반제품 남은 투입 가능 수량 초과 등). 칸 아래 같은 자리에 낸다. */
+  extraError?: string;
 }
 
 /**
@@ -34,12 +36,12 @@ export interface QtySectionProps {
  * 미리 채워지고(PI-05) 작업자가 고칠 수 있다(「미전송」이면 고친 양을 보낸다, PI-26). 소수점 키는 두지
  * 않는다(사용자 지시 2026-09-19, omf-all-around#35). 기록은 아래 작업 줄 [투입 등록]이 한다.
  */
-export const QtySection = ({ lot, qty, uom, onQtyChange }: QtySectionProps) => {
+export const QtySection = ({ lot, qty, uom, onQtyChange, extraError }: QtySectionProps) => {
   const titleId = useId();
   const errorId = useId();
   const isOn = lot !== null;
   const value = isOn ? qty : '';
-  const error = isOn ? qtyError(value) : undefined;
+  const error = isOn ? (qtyError(value) ?? extraError) : undefined;
 
   return (
     <PuSection
@@ -76,14 +78,15 @@ export const QtySection = ({ lot, qty, uom, onQtyChange }: QtySectionProps) => {
           />
           <PuUnit>{uom === '' ? '—' : uom}</PuUnit>
         </div>
-        {error !== undefined && (
-          <p id={errorId} className="mi-qty-err">
-            {error}
-          </p>
-        )}
       </div>
       <PuKeypad
-        targetLabel={isOn ? t.qty.title : null}
+        /*
+         * 수량 문제는 키패드 위 칸 이름 자리에 같은 모양(붉은 굵은 글씨)으로 낸다 — 칸 아래 줄은 키패드와 겹쳤다
+         * (omf-all-around#376 실검증).
+         */
+        targetLabel={
+          !isOn ? null : error === undefined ? t.qty.title : <span id={errorId}>{error}</span>
+        }
         decimal={false}
         disabled={!isOn}
         onKey={(key) => {

@@ -698,6 +698,7 @@ export const TemplateEditor = ({
 
       {confirming && template !== null && (
         <Dialog
+          className="dialog-icon-check"
           open
           onClose={() => setConfirming(false)}
           title={t.confirmDialog.title}
@@ -723,6 +724,13 @@ export const TemplateEditor = ({
 
       {transition !== null && template !== null && (
         <Dialog
+          className={
+            transition === 'discard'
+              ? 'dialog-icon-delete'
+              : transition === 'reactivate'
+                ? 'dialog-icon-restart'
+                : 'dialog-icon-block'
+          }
           open
           onClose={closeTransition}
           title={transitionText.title}

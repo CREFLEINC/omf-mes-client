@@ -77,6 +77,7 @@ export const IntervalDialog = ({
   onClose,
 }: IntervalDialogProps) => (
   <Dialog
+    className="dialog-icon-schedule"
     open={kind !== null}
     onClose={onClose}
     title={kind === 'overlapping' ? t.intervals.overlappingTitle : t.intervals.openTitle}

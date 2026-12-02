@@ -140,7 +140,10 @@ export interface PairShare {
   creatable: number;
   lotQty: number;
   package: MaterialPackage | null;
-  /** 품목 기본값 상태 — `NO_DEFAULT` · `NO_CONVERSION` 이면 만들지 않는다. */
+  /**
+   * 품목 기본값 상태 — `NO_DEFAULT` · `NO_CONVERSION` 이어도 서버는 P/O 줄마다 남은 양 전체를 패키징 없는 LOT 하나로
+   * 만든다(서버 #1204). 시험은 `creatable` · `lotQty` · `package` 를 그에 맞게 준다.
+   */
   status?: 'OK' | 'NO_DEFAULT' | 'NO_CONVERSION';
   /** 만든 LOT 이 채우는 P/O 라인. */
   po?: { purchaseOrderLineId: number; purchaseOrderNo: string; lineNo: number };
@@ -154,14 +157,44 @@ interface LotMeta {
   voidedAt: string | null;
 }
 
+/** 발주 품목 한 줄(서버 #1181) — 품목은 같은 공급사의 묶음(`groups`) 하나를 가리킨다. */
+export interface HarnessPoLine {
+  purchaseOrderLineId: number;
+  lineNo: number;
+  itemId: number;
+  orderedQty: number;
+  receivedQty: number;
+  /** 이 라인 몫으로 아직 만들 수 있는 LOT 수 — 미출력 탭이 만들 때마다 준다. */
+  creatable: number;
+  /** 라인 단위 — 비우면 품목 기본 단위. 기본 단위와 다르면 서버처럼 만들 몫을 0 으로 준다. */
+  uomCode?: string;
+}
+
+/** 남은 P/O 하나(서버 #1181). */
+export interface HarnessPo {
+  purchaseOrderId: number;
+  purchaseOrderNo: string;
+  supplierId: number;
+  orderDate: string;
+  expectedReceiptDate: string | null;
+  lines: HarnessPoLine[];
+}
+
 export interface HarnessOptions {
   groups?: WaitingMaterialLotGroup[];
+  /**
+   * 공급사 → P/O → 발주 품목(사용자 지시 2026-11-30). 없으면 P/O 경로가 404 다 — 이 경로가 없는 옛 서버처럼
+   * 화면은 옛 품목 표로 머문다.
+   */
+  purchaseOrders?: HarnessPo[];
   /** 피처 014 — 공급사·품목(`supplierId:itemId`)마다의 P/O 몫. */
   shares?: Record<string, PairShare>;
   /** 미출력 탭 조회를 이 상태로 실패시킨다(409 LOT_NO_CONFLICT 등). */
   lotsFail?: { status: number; body?: unknown };
   /** 출력 전 수정을 이 상태 · 코드로 거절한다(409 ALREADY_PRINTED 등). */
   reviseFail?: { status: number; code: string };
+  /** `POST …:divide` 를 이 상태 · 코드로 거절한다(서버 #1206). */
+  divideFail?: { status: number; code: string };
   /** 탭 목록 응답을 이 약속이 풀릴 때까지 붙잡는다 — 「조회 · 생성 중」을 잰다. */
   lotsGate?: Promise<void>;
   /** 단위 목록 — 없으면 `UOMS`(G2 L17: 코드와 이름이 다른 단위를 흉내 낸다). */
@@ -284,7 +317,7 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
         baseUomCode: each.uomCode,
       },
       unprintedCount: unprintedOf(each).length,
-      creatableCount: status === 'OK' ? share.creatable : 0,
+      creatableCount: share.creatable,
       defaultsStatus: status,
       lotDefaults:
         status === 'OK'
@@ -318,7 +351,7 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
   const createShare = (each: WaitingMaterialLotGroup, upTo: number): number => {
     const share = shareOf(each);
 
-    if ((share.status ?? 'OK') !== 'OK' || upTo <= 0) return 0;
+    if (upTo <= 0) return 0;
 
     const count = Math.min(upTo, share.creatable);
 
@@ -366,6 +399,75 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
         );
   };
 
+  /* ── 공급사 → P/O → 발주 품목 흉내(서버 #1181 · #1182) ── */
+  const purchaseOrders = structuredClone(options.purchaseOrders);
+  const lineIdOf = (item: MaterialLotSummary): number | null =>
+    metaOf(item).purchaseOrderLine?.purchaseOrderLineId ?? null;
+  const groupOfLine = (po: HarnessPo, line: HarnessPoLine): WaitingMaterialLotGroup | undefined =>
+    groups.find((each) => each.supplierId === po.supplierId && each.itemId === line.itemId);
+  const lineCounts = (po: HarnessPo, line: HarnessPoLine) => {
+    const each = groupOfLine(po, line);
+    const mine = (each?.lots ?? []).filter((item) => lineIdOf(item) === line.purchaseOrderLineId);
+    /* 라인 단위가 품목 기본 단위와 다르면 만들지 않는다(서버 #1181). */
+    const sameUnit = line.uomCode === undefined || line.uomCode === (each?.uomCode ?? 'EA');
+
+    return {
+      unprintedCount: mine.filter((item) => tabOf(item) === 'UNPRINTED').length,
+      printedCount: mine.filter((item) => tabOf(item) === 'PRINTED').length,
+      creatableCount: sameUnit ? line.creatable : 0,
+    };
+  };
+  const findLine = (lineId: number): { po: HarnessPo; line: HarnessPoLine } | undefined => {
+    for (const po of purchaseOrders ?? []) {
+      const line = po.lines.find((each) => each.purchaseOrderLineId === lineId);
+
+      if (line !== undefined) return { po, line };
+    }
+
+    return undefined;
+  };
+  /** 그 라인 몫에서만 `upTo` 개까지 만든다(서버 #1182). */
+  const createLineShare = (
+    each: WaitingMaterialLotGroup,
+    po: HarnessPo,
+    line: HarnessPoLine,
+    upTo: number,
+  ): number => {
+    const share = shareOf(each);
+
+    if (upTo <= 0) return 0;
+
+    const count = Math.min(upTo, lineCounts(po, line).creatableCount);
+
+    for (let index = 0; index < count; index += 1) {
+      nextLotId += 1;
+      autoSerial += 1;
+      const made = lot(nextLotId, {
+        lotNo: `${each.itemCode}|${String(share.lotQty)}|261130|${each.supplierCode}|${String(
+          9000 + autoSerial,
+        )}`,
+        lotQty: share.lotQty,
+        package: share.package,
+        createdAt: '2026-11-30T04:00:00Z',
+      });
+      each.lots.push(made);
+      metas.set(made.lotId, {
+        creationModeCode: 'AUTO',
+        purchaseOrderLine: {
+          purchaseOrderLineId: line.purchaseOrderLineId,
+          purchaseOrderNo: po.purchaseOrderNo,
+          lineNo: line.lineNo,
+        },
+        receivedAt: null,
+        voidedAt: null,
+      });
+    }
+    line.creatable -= count;
+
+    return count;
+  };
+  const missingRoute = () => jsonResponse({ message: '없는 경로' }, { status: 404 });
+
   const record = async (request: Request): Promise<Sent> => {
     const url = new URL(request.url);
     const entry: Sent = {
@@ -386,6 +488,105 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
   const path = (request: Request): string => new URL(request.url).pathname;
 
   const fetch = createStubFetch([
+    {
+      match: (request) => path(request) === '/logistics/material-lot-purchase-orders',
+      respond: (request) => {
+        void record(request);
+        if (purchaseOrders === undefined) return missingRoute();
+        const url = new URL(request.url);
+        const supplierParam = url.searchParams.get('supplierId');
+        const q = (url.searchParams.get('q') ?? '').toLocaleLowerCase('en-US');
+        const pageNo = Number(url.searchParams.get('page') ?? '1');
+        const size = Number(url.searchParams.get('size') ?? '50');
+        const rows = purchaseOrders
+          .filter((po) => supplierParam === null || String(po.supplierId) === supplierParam)
+          .filter(
+            (po) =>
+              q === '' ||
+              po.purchaseOrderNo.toLocaleLowerCase('en-US').includes(q) ||
+              po.lines.some((line) =>
+                [groupOfLine(po, line)?.itemCode ?? '', groupOfLine(po, line)?.itemName ?? '']
+                  .join(' ')
+                  .toLocaleLowerCase('en-US')
+                  .includes(q),
+              ),
+          )
+          .map((po) => {
+            const sums = po.lines.map((line) => lineCounts(po, line));
+            const owner = groups.find((each) => each.supplierId === po.supplierId);
+
+            return {
+              purchaseOrderId: po.purchaseOrderId,
+              supplier: {
+                supplierId: po.supplierId,
+                code: owner?.supplierCode ?? `SYN-P-${String(po.supplierId)}`,
+                name: owner?.supplierName ?? '합성 공급사',
+              },
+              purchaseOrderNo: po.purchaseOrderNo,
+              erpPurchaseOrderNo: null,
+              orderDate: po.orderDate,
+              expectedReceiptDate: po.expectedReceiptDate,
+              lineCount: po.lines.length,
+              unprintedCount: sums.reduce((sum, each) => sum + each.unprintedCount, 0),
+              creatableCount: sums.reduce((sum, each) => sum + each.creatableCount, 0),
+              printedCount: sums.reduce((sum, each) => sum + each.printedCount, 0),
+            };
+          });
+
+        return jsonResponse({
+          items: rows.slice((pageNo - 1) * size, pageNo * size),
+          page: { page: pageNo, size, total: rows.length },
+        });
+      },
+    },
+    {
+      match: (request) => path(request) === '/logistics/material-lot-purchase-order-lines',
+      respond: (request) => {
+        void record(request);
+        if (purchaseOrders === undefined) return missingRoute();
+        const purchaseOrderId = Number(new URL(request.url).searchParams.get('purchaseOrderId'));
+        const po = purchaseOrders.find((each) => each.purchaseOrderId === purchaseOrderId);
+
+        /* 그 공장에 없는 P/O(서버 #1181). */
+        if (po === undefined) {
+          return jsonResponse(
+            {
+              errors: [
+                { scope: 'screen', code: 'NOT_FOUND', message: '이 공장에 없는 P/O 입니다' },
+              ],
+            },
+            { status: 404 },
+          );
+        }
+
+        return jsonResponse({
+          items: po.lines.map((line) => {
+            const each = groupOfLine(po, line);
+            const pair = each === undefined ? null : pairOf(each);
+
+            return {
+              purchaseOrderLineId: line.purchaseOrderLineId,
+              lineNo: line.lineNo,
+              item: pair?.item ?? {
+                itemId: line.itemId,
+                code: `SYN-ITEM-${String(line.itemId)}`,
+                name: '합성 품목',
+                baseUomCode: 'EA',
+              },
+              uomCode: line.uomCode ?? pair?.item.baseUomCode ?? 'EA',
+              orderedQty: line.orderedQty,
+              receivedQty: line.receivedQty,
+              remainingQty: line.orderedQty - line.receivedQty,
+              ...lineCounts(po, line),
+              defaultsStatus: pair?.defaultsStatus ?? 'OK',
+              lotDefaults: pair?.lotDefaults ?? null,
+              inspectionRequired: pair?.inspectionRequired ?? false,
+              lastIssuedAt: pair?.lastIssuedAt ?? null,
+            };
+          }),
+        });
+      },
+    },
     {
       match: (request) => path(request) === '/logistics/material-lot-pairs',
       respond: (request) => {
@@ -526,6 +727,71 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
           });
         }
 
+        const lineParam = url.searchParams.get('purchaseOrderLineId');
+
+        if (lineParam !== null) {
+          const found = findLine(Number(lineParam));
+
+          /* 그 공장 · 공급사 · 품목의 라인이 아니다(서버 #1182). */
+          if (
+            found === undefined ||
+            found.po.supplierId !== each.supplierId ||
+            found.line.itemId !== each.itemId
+          ) {
+            return jsonResponse(
+              {
+                errors: [
+                  {
+                    scope: 'field',
+                    field: 'purchaseOrderLineId',
+                    code: 'INVALID',
+                    message: 'P/O 라인을 확인해 주세요',
+                  },
+                ],
+              },
+              { status: 400 },
+            );
+          }
+
+          let createdNow = 0;
+
+          if (tab === 'UNPRINTED') {
+            const existing = unprintedOf(each).filter(
+              (item) => lineIdOf(item) === found.line.purchaseOrderLineId,
+            ).length;
+
+            createdNow = createLineShare(each, found.po, found.line, pageNo * size - existing);
+          }
+
+          const rows = tabRows(each, tab).filter(
+            (item) => lineIdOf(item) === found.line.purchaseOrderLineId,
+          );
+          const remaining =
+            tab === 'UNPRINTED' ? lineCounts(found.po, found.line).creatableCount : 0;
+          /* 서버처럼 — 기본값 · 환산이 없으면 그 상태, 미출력도 만들 몫도 없으면 NO_OPEN_PO 다. */
+          const lineStatus = shareOf(each).status ?? 'OK';
+
+          return jsonResponse({
+            items: rows
+              .slice((pageNo - 1) * size, pageNo * size)
+              .map((item, index) => toRow(each, item, (pageNo - 1) * size + index + 1)),
+            page: { page: pageNo, size, total: rows.length + remaining },
+            generation:
+              tab === 'UNPRINTED'
+                ? {
+                    status:
+                      lineStatus !== 'OK'
+                        ? lineStatus
+                        : rows.length + remaining === 0
+                          ? 'NO_OPEN_PO'
+                          : 'OK',
+                    createdNow,
+                    creatableRemaining: remaining,
+                  }
+                : null,
+          });
+        }
+
         let generation = null;
 
         if (tab === 'UNPRINTED') {
@@ -533,7 +799,7 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
           const createdNow = createShare(each, pageNo * size - existing);
           const share = shareOf(each);
           const status = share.status ?? 'OK';
-          const remaining = status === 'OK' ? share.creatable : 0;
+          const remaining = share.creatable;
 
           generation = {
             status:
@@ -556,6 +822,69 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
             .map((item, index) => toRow(each, item, (pageNo - 1) * size + index + 1)),
           page: { page: pageNo, size, total: rows.length + remaining },
           generation,
+        });
+      },
+    },
+    {
+      /* 서버 #1206 흉내 — 원래 LOT 이 첫 조각(번호는 새 수량 접두사), 나머지는 새 LOT 이고 P/O 라인을 물려받는다. */
+      match: (request) =>
+        /^\/logistics\/material-lots\/\d+:divide$/u.test(path(request)) &&
+        request.method === 'POST',
+      respond: async (request) => {
+        const entry = await record(request);
+        const lotId = Number(/material-lots\/(\d+):divide$/u.exec(path(request))?.[1]);
+        const body = entry.body as { lotQty: number };
+        const fail = (status: number, code: string) =>
+          jsonResponse({ errors: [{ scope: 'screen', code, message: code }] }, { status });
+
+        if (options.divideFail !== undefined) {
+          return fail(options.divideFail.status, options.divideFail.code);
+        }
+
+        const each = groups.find((candidate) =>
+          candidate.lots.some((item) => item.lotId === lotId),
+        );
+        const found = findLot(lotId);
+
+        if (each === undefined || found === undefined) return fail(404, 'NOT_FOUND');
+        if (found.lastLabelIssue !== null) return fail(409, 'ALREADY_PRINTED');
+        if (found.lifecycleStatusCode !== 'WAITING') return fail(409, 'STATE_LOCKED');
+        if (body.lotQty <= 0 || body.lotQty >= found.lotQty) return fail(400, 'RANGE');
+
+        const full = Math.floor(found.lotQty / body.lotQty);
+        const rest = found.lotQty - full * body.lotQty;
+        const qtys = [
+          ...Array.from({ length: full }, () => body.lotQty),
+          ...(rest > 0 ? [rest] : []),
+        ];
+        const meta = metaOf(found);
+        const numbered = (qty: number, serial: number): string => {
+          const parts = found.lotNo.split('|');
+
+          return [parts[0], String(qty), parts[2], parts[3], String(8000 + serial)].join('|');
+        };
+        const pieces = qtys.map((qty, index) => {
+          if (index === 0) {
+            found.lotNo = numbered(qty, index);
+            found.lotQty = qty;
+
+            return found;
+          }
+          nextLotId += 1;
+          const made = lot(nextLotId, {
+            lotNo: numbered(qty, index),
+            lotQty: qty,
+            package: null,
+            createdAt: found.createdAt,
+          });
+          each.lots.push(made);
+          metas.set(made.lotId, { ...meta });
+
+          return made;
+        });
+
+        return jsonResponse({
+          items: pieces.map((item, index) => toRow(each, item, index + 1)),
         });
       },
     },

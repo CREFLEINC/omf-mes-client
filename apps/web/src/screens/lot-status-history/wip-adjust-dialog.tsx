@@ -126,6 +126,7 @@ export const WipAdjustDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-edit"
       open
       size="md"
       title={t.title}

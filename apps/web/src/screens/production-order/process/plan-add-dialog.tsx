@@ -16,6 +16,7 @@ import {
   lineShiftTakenMessage,
   takenLineShifts,
   useTakenLineShifts,
+  type SlotHolder,
 } from './line-day-plans';
 import { firstShiftId, shiftOptions, usePlanShifts } from './plan-shifts';
 import { shiftPlanDate } from './plan-view-model';
@@ -30,12 +31,18 @@ export interface PlanAddTarget {
   defaults: NewProductionPlanDefaults;
   lines: readonly PlanLine[];
 }
-/** 화면이 편집 중인 계획(저장 전 행 포함) — 라인의 하루가 비었는지 볼 때 쓴다. `orderNo` 는 안내에 적는 번호. */
+/**
+ * 화면이 편집 중인 계획(저장 전 행 포함) — 라인의 하루가 비었는지 볼 때 쓴다. `orderNo` 는 안내에 적는 번호.
+ * `targetId`(그 계획의 ERP W/O — `PlanAddTarget.id`)가 고른 ERP W/O 와 같으면 안내에 자기 번호 대신 `label`(계획 번호 ·
+ * 「2026-12-10 / 400 EA」)을 적는다.
+ */
 export interface PlanAddExisting {
   planDate: string;
   plannedLineId: string;
   plannedShiftId: string;
   orderNo: string;
+  targetId?: string;
+  label?: string;
 }
 const NO_EXISTING: readonly PlanAddExisting[] = [];
 const NO_ORDER_IDS: readonly number[] = [];
@@ -151,12 +158,30 @@ export const PlanAddDialog = ({
     orderIds,
     slotReady,
   );
-  const takenBy = slotReady
-    ? (lineShiftTakenBy(here, draft.planDate, draft.plannedLineId, draft.plannedShiftId) ??
-      (taken.data === undefined
-        ? undefined
-        : lineShiftTakenBy(taken.data, draft.planDate, draft.plannedLineId, draft.plannedShiftId)))
+  /* 이 화면의 계획이 차지했으면 그 줄을, 같은 ERP W/O 면 그 줄 이름까지 안내에 적는다. */
+  const hereRow = slotReady
+    ? existing.find(
+        (row) =>
+          lineShiftTakenBy(
+            takenLineShifts([{ ...row, by: row.orderNo }]),
+            draft.planDate,
+            draft.plannedLineId,
+            draft.plannedShiftId,
+          ) !== undefined,
+      )
     : undefined;
+  const otherBy =
+    slotReady && hereRow === undefined && taken.data !== undefined
+      ? lineShiftTakenBy(taken.data, draft.planDate, draft.plannedLineId, draft.plannedShiftId)
+      : undefined;
+  const takenBy: SlotHolder | undefined =
+    hereRow !== undefined
+      ? hereRow.targetId === id && hereRow.label !== undefined
+        ? { by: hereRow.orderNo, plan: hereRow.label }
+        : { by: hereRow.orderNo }
+      : otherBy === undefined
+        ? undefined
+        : { by: otherBy };
   /* 공장을 모르면 서버에 묻지 못한다 — 화면의 계획만 견준다. */
   const slotUnknown = slotReady && takenBy === undefined && !!target?.plantId && !taken.isSuccess;
   const lineName = target?.lines.find((line) => String(line.id) === draft.plannedLineId)?.name;
@@ -177,7 +202,7 @@ export const PlanAddDialog = ({
     <Dialog
       open
       title="수동 분배"
-      className="erp-wo-plan-add-dialog"
+      className="dialog-icon-add erp-wo-plan-add-dialog"
       closeOnBackdropClick={false}
       showCloseButton={false}
       onClose={onClose}

@@ -24,13 +24,16 @@ import type {
   ProductionPlanDraftErrors,
   ProductionPlanDraftField,
 } from '../../production-plan/editor-model';
-import type { ProductionPlanEditorStateRow } from '../../production-plan/editor-state';
+import {
+  savedCycleOf,
+  type ProductionPlanEditorStateRow,
+} from '../../production-plan/editor-state';
 import { formatQty } from './process-model';
 import { planWeek, shiftPlanDate } from './plan-view-model';
 import { useLineSource } from './reference-sources';
 import { DistributionControls } from './distribution-controls';
 import { firstShiftId, shiftOptions, usePlanShifts } from './plan-shifts';
-import type { ScheduledDraft } from './segmented-distribution-model';
+import type { CycleOperation, ScheduledDraft, StandardCycle } from './segmented-distribution-model';
 
 const t = messages.erpWorkOrderFlow.process.plan;
 const ui = t.workspace;
@@ -51,7 +54,7 @@ export interface PlanOrderGroup {
   onAdd: () => void;
 }
 export interface PlanStepProps {
-  cycleTimeFor?: (row: ProductionPlanEditorStateRow) => number | null | undefined;
+  cycleTimeFor?: (row: ProductionPlanEditorStateRow) => StandardCycle | null | undefined;
   pastConfirmedPlanIds?: readonly number[];
   planningTools?: ReactNode;
   currentOrderIds?: readonly number[];
@@ -94,7 +97,12 @@ export interface PlanStepProps {
   distributionStartDate?: string;
   distributionLines?: readonly PlanLine[];
   distributionDecimalScale?: number;
-  distributionCycleTimeSec?: number | null;
+  /** 병목 공정의 표준 C/T 와 기준 수량. 받는 중이면 `undefined`, 정해지지 않았으면 `null`. */
+  distributionCycle?: StandardCycle | null;
+  /** Routing 공정마다 표준 C/T 와 금형 필요 여부 — 자동 분배가 라인 기본 금형의 사용 캐비티로 기준 수량을 정한다. */
+  distributionCycleOperations?: readonly CycleOperation[];
+  /** 분배할 품목 — 생산 전환 판정과 라인 기본 금형을 물을 때 쓴다. */
+  distributionItemId?: number;
   distributionCycleTimeUnavailable?: boolean;
   onDistributionDirtyChange?: (dirty: boolean) => void;
   onSplit?: (row: ProductionPlanEditorStateRow, parts: PlanSplitPart[]) => void;
@@ -144,7 +152,9 @@ export const PlanStep = ({
   distributionStartDate,
   distributionLines,
   distributionDecimalScale,
-  distributionCycleTimeSec,
+  distributionCycle,
+  distributionCycleOperations,
+  distributionItemId,
   distributionCycleTimeUnavailable,
   onDistributionDirtyChange,
   onSplit,
@@ -416,7 +426,7 @@ export const PlanStep = ({
             key: 'standardCycleTime',
             header: '표준 C/T',
             render: (row: ProductionPlanEditorStateRow) => {
-              const cycle = cycleTimeFor(row);
+              const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
               return cycle === undefined ? '—' : cycleTimeLabel(cycle);
             },
           },
@@ -424,10 +434,14 @@ export const PlanStep = ({
             key: 'cycleTime',
             header: '예상 소요시간',
             render: (row: ProductionPlanEditorStateRow) => {
-              const cycle = cycleTimeFor(row);
+              const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
               return cycle === undefined
                 ? '—'
-                : durationLabel(cycle === null ? null : cycle * Number(row.draft.plannedQty));
+                : durationLabel(
+                    cycle === null
+                      ? null
+                      : (cycle.seconds * Number(row.draft.plannedQty)) / cycle.qty,
+                  );
             },
           },
         ]
@@ -523,8 +537,8 @@ export const PlanStep = ({
           }
           context={
             hideTotals &&
-            distributionCycleTimeSec !== undefined && (
-              <CycleTimeSummary seconds={distributionCycleTimeSec} unit={uomLabel} />
+            distributionCycle !== undefined && (
+              <CycleTimeSummary cycle={distributionCycle} unit={uomLabel} />
             )
           }
           disabled={disabled}
@@ -546,7 +560,15 @@ export const PlanStep = ({
                     label: distributionOrderLabel ?? '현재 ERP W/O',
                     unit: uomLabel,
                     decimalScale: distributionDecimalScale,
-                    bottleneckCycleTimeSec: distributionCycleTimeSec,
+                    bottleneckCycleTimeSec:
+                      distributionCycle === undefined
+                        ? undefined
+                        : (distributionCycle?.seconds ?? null),
+                    cycleQty: distributionCycle?.qty,
+                    ...(distributionCycleOperations
+                      ? { cycleOperations: distributionCycleOperations }
+                      : {}),
+                    ...(distributionItemId === undefined ? {} : { itemId: distributionItemId }),
                     cycleTimeUnavailable: distributionCycleTimeUnavailable,
                     pending: Math.max(0, remaining ?? orderQty - total),
                     lines: distributionLines ?? lines,

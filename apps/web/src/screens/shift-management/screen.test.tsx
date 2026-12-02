@@ -267,6 +267,50 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
     expect(writes[0]?.headers.get('If-Match')).toBe('5');
   });
 
+  it('휴식 — 칸을 다 채워야 [저장]이 켜지고 휴식을 통째로 HH:MM:SS 로 보낸다(서버 #1215)', async () => {
+    const { user, writes } = setup();
+    expect((await table()).getAllByText(t.values.noBreak).length).toBeGreaterThan(0);
+    await user.click((await table()).getByRole('button', { name: t.editRow('합성 주간') }));
+    const dialog = within(await screen.findByRole('dialog', { name: td.editTitle }));
+    await waitFor(() =>
+      expect(dialog.getByLabelText(td.name, { exact: false })).toHaveValue('합성 주간'),
+    );
+    expect(dialog.getByText(td.breakEmpty)).toBeVisible();
+    await user.click(dialog.getByRole('button', { name: td.breakAdd }));
+    expect(dialog.getByRole('button', { name: td.save })).toBeDisabled();
+    await user.type(dialog.getByRole('textbox', { name: td.breakName(1) }), '점심');
+    for (const [edge, value] of [
+      ['start', '12:00'],
+      ['end', '13:00'],
+    ] as const) {
+      const [hour, minute] = value.split(':');
+      await user.click(
+        screen.getByRole('button', {
+          name: tf.open(edge === 'start' ? td.breakStart(1) : td.breakEnd(1)),
+        }),
+      );
+      await user.click(
+        within(
+          screen.getByRole('listbox', {
+            name: edge === 'start' ? td.breakStartHour(1) : td.breakEndHour(1),
+          }),
+        ).getByRole('option', { name: hour }),
+      );
+      await user.click(
+        within(
+          screen.getByRole('listbox', {
+            name: edge === 'start' ? td.breakStartMinute(1) : td.breakEndMinute(1),
+          }),
+        ).getByRole('option', { name: minute }),
+      );
+    }
+    await user.click(dialog.getByRole('button', { name: td.save }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect((writes[0]?.body as { breaks: unknown }).breaks).toEqual([
+      { breakName: '점심', startTime: '12:00:00', endTime: '13:00:00' },
+    ]);
+  });
+
   it('작업·실적에 쓰인 교대는 코드 칸을 잠그고 코드를 보내지 않는다', async () => {
     const { user, writes } = setup({ referenceCount: 3 });
     await user.click((await table()).getByRole('button', { name: t.editRow('합성 야간') }));

@@ -47,6 +47,29 @@ export interface ConflictWarehouse {
 }
 
 /**
+ * 생산계획 한 칸(라인 · 계획일 · 교대)에 살아 있는 다른 계획이 있다는 409 `LINE_SHIFT_OCCUPIED` 의 `meta`
+ * (사용자 2026-12-02 · 서버 #1210 · #1212). 서버 문장은 사람이 읽는 글이라 화면은 이것으로 안내한다.
+ * 계획 제안 확정에서 같은 요청의 다른 계획과 겹쳤으면 `otherField` 만 있고 먼저 있는 계획 칸은 없다.
+ */
+export interface LineShiftOccupied {
+  /** 겹친 칸을 고를 본문 칸 — `plannedShiftId` · 계획 제안 확정은 `plans[i].plannedShiftId`. */
+  field: string;
+  productionLineId?: number;
+  planDate?: string;
+  shiftId?: number;
+  productionPlanId?: number;
+  planNo?: string;
+  productionOrderId?: number;
+  /** 먼저 있는 계획의 ERP W/O 번호(MES). */
+  productionOrderNo?: string;
+  /** 먼저 있는 계획의 ERP W/O 번호(ERP). 없으면 키가 없다. */
+  erpOrderNo?: string;
+  otherField?: string;
+}
+
+export const LINE_SHIFT_OCCUPIED_CODE = 'LINE_SHIFT_OCCUPIED';
+
+/**
  * 다시 불러도 안 풀리는 잠김. 봉투를 이 코드로 가른다.
  *
  * 읽는 쪽도 같은 값을 봐야 한다 - 따로 적으면 한쪽만 바뀌었을 때 갈래와 표시가 어긋난다.
@@ -133,6 +156,11 @@ export type ApiError =
       currentLotStatusCode?: string;
       /** 충돌 원인 없이 온 409 의 거절 값(`conflict` 의 `detail` 과 같다). */
       detail?: string;
+      /**
+       * 생산계획 한 칸 겹침(409 `LINE_SHIFT_OCCUPIED`)의 칸과 먼저 있는 계획. 그 응답에만 있다 — 버리면 화면이
+       * 서버 문장만 보이고 어느 칸을 고칠지 짚지 못한다. 다시 불러도 안 풀려 `conflict` 갈래로 접지 않는다.
+       */
+      lineShift?: LineShiftOccupied;
     }
   | { kind: 'network' };
 
@@ -227,6 +255,27 @@ const toConflictBlocker = (value: unknown): ConflictBlocker[] => {
   ];
 };
 
+const optionalNumber = <K extends string>(record: Record<string, unknown>, key: K) =>
+  typeof record[key] === 'number' ? ({ [key]: record[key] } as Record<K, number>) : {};
+const optionalString = <K extends string>(record: Record<string, unknown>, key: K) =>
+  typeof record[key] === 'string' ? ({ [key]: record[key] } as Record<K, string>) : {};
+
+const toLineShiftOccupied = (meta: unknown): LineShiftOccupied | undefined => {
+  if (!isRecord(meta) || typeof meta.field !== 'string') return undefined;
+  return {
+    field: meta.field,
+    ...optionalNumber(meta, 'productionLineId'),
+    ...optionalString(meta, 'planDate'),
+    ...optionalNumber(meta, 'shiftId'),
+    ...optionalNumber(meta, 'productionPlanId'),
+    ...optionalString(meta, 'planNo'),
+    ...optionalNumber(meta, 'productionOrderId'),
+    ...optionalString(meta, 'productionOrderNo'),
+    ...optionalString(meta, 'erpOrderNo'),
+    ...optionalString(meta, 'otherField'),
+  };
+};
+
 const toConflictWarehouse = (value: unknown): ConflictWarehouse[] => {
   if (
     !isRecord(value) ||
@@ -257,6 +306,26 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
     body.currentLotStatusCode.trim() !== ''
       ? body.currentLotStatusCode
       : undefined;
+
+  /*
+   * ⭐ **한 칸 겹침(409 `LINE_SHIFT_OCCUPIED`)은 충돌 원인보다 먼저 가른다.** 서버가 이 응답에도 `conflictCause: 'user'` 를
+   *    싣는데(계약에는 없는 칸 · 2026-12-02 실서버 확인), conflict 로 접으면 화면이 「다른 사용자가 먼저 저장했습니다 ·
+   *    최신 불러오기」를 안내한다. 그 칸은 다시 불러도 비지 않는다 — 날짜 · 라인 · 교대를 바꿔야 풀린다. 그래서 칸과 먼저 있는
+   *    계획(meta)을 남긴 http 갈래로 둔다. meta 가 없으면 이 가름을 건너뛰고 아래 판정을 따른다.
+   */
+  const lineShift =
+    status === 409 && code === LINE_SHIFT_OCCUPIED_CODE && isRecord(body)
+      ? toLineShiftOccupied(body.meta)
+      : undefined;
+  if (lineShift !== undefined && isRecord(body)) {
+    return {
+      kind: 'http',
+      status,
+      code: LINE_SHIFT_OCCUPIED_CODE,
+      message: typeof body.message === 'string' ? body.message : '',
+      lineShift,
+    };
+  }
 
   if (status === 409 && isRecord(body) && isConflictCause(body.conflictCause)) {
     return {

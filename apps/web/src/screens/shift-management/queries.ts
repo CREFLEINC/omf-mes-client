@@ -5,6 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
+import { BREAK_FIELDS } from './break-rows';
 
 export type Shift = components['schemas']['Shift'];
 type ShiftCreate = components['schemas']['ShiftCreate'];
@@ -107,7 +108,13 @@ export const useShiftDetail = (shiftId: number | null): UseQueryResult<ShiftDeta
 export type ShiftSave =
   { mode: 'create'; body: ShiftCreate } | { mode: 'update'; shiftId: number; body: ShiftUpdate };
 
-export const SHIFT_FORM_FIELDS = ['shiftCode', 'shiftName', 'startTime', 'endTime'] as const;
+export const SHIFT_FORM_FIELDS = [
+  'shiftCode',
+  'shiftName',
+  'startTime',
+  'endTime',
+  ...BREAK_FIELDS,
+] as const;
 
 /** 교대 추가 · 수정. 수정은 상세의 ETag 로 잠근다(409 저장 충돌). */
 export const useSaveShift = (

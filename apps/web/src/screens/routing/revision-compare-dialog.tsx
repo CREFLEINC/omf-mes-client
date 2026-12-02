@@ -240,6 +240,7 @@ export const RevisionCompareDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-compare"
       open
       size="lg"
       closeOnBackdropClick={false}

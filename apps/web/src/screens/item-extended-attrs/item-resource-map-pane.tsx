@@ -95,6 +95,37 @@ export const ItemResourceMapPane = ({
     { key: 'equipment', header: t.fields.equipment, render: equipmentLabel },
     { key: 'mold', header: t.fields.mold, render: moldLabel },
     {
+      /* 금형 캐비티(서버 #1219) — 줄여 쓰면 「4 중 3」. 계획의 기준 수량이 사용 캐비티를 쓴다. */
+      key: 'cavity',
+      header: t.fields.cavity,
+      width: '72px',
+      align: 'center',
+      render: (row) =>
+        row.moldCavityCount == null
+          ? shared.values.empty
+          : row.moldActiveCavityCount != null && row.moldActiveCavityCount < row.moldCavityCount
+            ? t.values.cavityOf(row.moldCavityCount, row.moldActiveCavityCount)
+            : String(row.moldCavityCount),
+    },
+    {
+      key: 'moldChangeMinutes',
+      header: t.fields.moldChange,
+      width: '88px',
+      align: 'end',
+      render: (row) =>
+        row.moldChangeMinutes == null
+          ? shared.values.empty
+          : t.values.minutes(row.moldChangeMinutes),
+    },
+    {
+      key: 'purgeMinutes',
+      header: t.fields.purge,
+      width: '72px',
+      align: 'end',
+      render: (row) =>
+        row.purgeMinutes == null ? shared.values.empty : t.values.minutes(row.purgeMinutes),
+    },
+    {
       key: 'priorityNo',
       header: t.fields.priorityNo,
       width: '88px',

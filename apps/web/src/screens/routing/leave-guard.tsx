@@ -3,16 +3,17 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, type ReactNode } from 'react';
 import { useBlocker } from 'react-router';
 
-const t = messages.routing.discard;
+/* 관리웹의 저장 안 한 변경 창은 한 모양이다(#378 · 사용자 관리 창과 같은 문구 · `messages.common.unsavedLeave`). */
+const t = messages.common.unsavedLeave;
 
 export interface DiscardDialogProps {
   /** 무엇이 사라지는지. 편집 중인 대상에 따라 화면이 고른다 */
   body?: ReactNode;
-  /** 제목 — 주지 않으면 라우팅 화면 문구 */
+  /** 제목 — 주지 않으면 공통 「저장되지 않은 변경 사항」 */
   title?: string;
-  /** 오른쪽 위 닫기(×) — 주지 않으면 둔다 */
+  /** 오른쪽 위 닫기(×) — 주지 않으면 두지 않는다(#378) */
   showCloseButton?: boolean;
-  /** 단추 글 · 창 크기 — 주지 않으면 라우팅 화면 그대로. 다른 화면이 사용자 관리 창과 맞출 때 준다(#358). */
+  /** 단추 글 · 창 크기 — 주지 않으면 공통 창 그대로(#378). */
   stayLabel?: string;
   leaveLabel?: string;
   size?: 'sm' | 'md';
@@ -24,17 +25,18 @@ export interface DiscardDialogProps {
 export const DiscardDialog = ({
   body = t.body,
   title = t.title,
-  showCloseButton,
-  stayLabel = t.stay,
+  showCloseButton = false,
+  stayLabel = t.keep,
   leaveLabel = t.confirm,
-  size,
+  size = 'sm',
   onStay,
   onLeave,
 }: DiscardDialogProps) => (
   <Dialog
+    className="dialog-icon-undo"
     open
     title={title}
-    {...(size === undefined ? {} : { size })}
+    size={size}
     showCloseButton={showCloseButton}
     onClose={onStay}
     footer={

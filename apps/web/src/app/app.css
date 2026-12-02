@@ -14076,18 +14076,6 @@ a.erp-send-chips:focus-visible {
   margin: 0;
 }
 
-/* 버튼 줄 — Dialog footer(구분선·큰 여백) 대신 본문 마지막 줄, 오른쪽 정렬. */
-.users-roles-worker-dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-  /* 단추 위 구분선(사용자 시안 2026-11-20 · #333). */
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--outline-variant);
-}
-
 .users-roles-worker-dialog-question {
   font: var(--type-title-sm);
   letter-spacing: var(--type-title-sm-tracking);
@@ -23953,17 +23941,9 @@ main:has(> .oqc-inspection-panes) {
   color: var(--on-surface-muted);
 }
 
-/* 주의 — 작은 노란 상자(아이콘 + 두 줄). 창 전체를 덮지 않는다. */
-.lot-release-confirm-caution {
-  display: flex;
+/* 보류 해제 확인 창의 주의 줄 — 두 문장이라 두 줄로 접힐 수 있어 아이콘을 첫 줄에 맞춘다. */
+.iqc-inspection-action-note.lot-release-confirm-caution {
   align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--semantic-warning-container);
-  color: var(--semantic-warning);
-  font: var(--type-body-sm);
-  letter-spacing: var(--type-body-sm-tracking);
 }
 
 /* 해제할 보류 표 — 머리줄과 모든 열을 가운데로(사용자 지시 · DS 열별 정렬보다 앞선다). */
@@ -24744,9 +24724,9 @@ main:has(> .oqc-inspection-panes) {
   margin-bottom: var(--space-3);
 }
 
+/* 팝업 본문 문장 — 글자 크기는 팝업 본문 기본(기준 확인창과 같은 크기)을 따른다(omf-all-around#378). */
 .dialog-text {
   margin: 0;
-  font: var(--type-body-sm);
 }
 
 /* 배치 클래스 제안(C-19 조회 조건 칸 폭): 좁음, 보통, 넓음. 칸 폭은 값에 따라 바뀌지 않는다. */
@@ -34819,13 +34799,32 @@ dialog.iqc-result-dialog > div {
   gap: var(--space-1);
 }
 
-/* 확정 취소 창(C4). */
+/* 판정 수정 막힘 창 — 막힌 까닭마다 회색 상자 하나(까닭 · 아래 LOT 번호), 다른 확인 팝업의 대상 상자와 같은 모양(omf-all-around#378). */
 .iqc-inbound-confirm-lines {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.iqc-inbound-confirm-lines > li {
+  display: grid;
   gap: var(--space-1);
-  margin: 0 0 var(--space-3);
-  padding-inline-start: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-container);
+  overflow-wrap: anywhere;
+}
+
+.iqc-inbound-confirm-lines > li > strong {
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+}
+
+.iqc-inbound-confirm-lines > li > .parts-iqc-muted {
+  font: var(--type-body-md);
+  color: var(--on-surface-variant);
 }
 
 /* 확정 취소 확인 창 — 대상 · 변경 사항 상자 · 안내 · 사유(사용자 시안 2026-11-17 · omf-all-around#286). */
@@ -44699,6 +44698,48 @@ body:has(
   gap: var(--space-3);
 }
 
+/* 휴식 줄(서버 #1215) — 이름 · 시작 · 종료 · 삭제. 자동 분배가 교대 가동 시간에서 뺀다. */
+.shift-management-breaks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.shift-management-breaks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.shift-management-break-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shift-management-break-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+}
+.shift-management-break-fields > * {
+  min-width: 0;
+}
+.shift-management-break-fields .time-picker {
+  width: 100%;
+}
+.shift-management-break-error {
+  margin: var(--space-1) 0 0;
+  color: var(--semantic-error-text);
+  font: var(--type-label-sm);
+}
+.shift-management-muted {
+  color: var(--on-surface-variant);
+}
+
 /* 위 줄 오른쪽 사용 유무 라벨 — 단말 관리 위 줄과 같은 자리. */
 .shift-management-top-actions {
   display: flex;
@@ -45479,7 +45520,8 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
 
 /*
  * 구매 / 자재 · 생산 · 영업 / 출하 · 기준정보 · 시스템 관리 화면의 표 — 머리칸은 가운데, 본문칸은 왼쪽(사용자 지시 2026-11-30). 위 「모두 가운데」 규칙보다 뒤에 두고
- * 무게를 높여 이긴다. 선택 체크칸 · 빈 목록 안내 줄(칸 하나뿐인 줄)은 가운데로 둔다.
+ * 무게를 높여 이긴다. 선택 체크칸 · 빈 목록 안내 줄(칸 하나뿐인 줄)은 가운데로 둔다. 날짜 고르기 달력(DS 팝업
+ * `role=dialog aria-modal`)의 날짜 칸은 빼 둔다 — 왼쪽으로 쏠려 오늘 · 고른 날 동그라미가 숫자와 어긋났다(omf-all-around#376).
  */
 :is(
     [data-nav-group='구매 / 자재 관리'],
@@ -45489,7 +45531,7 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
     [data-nav-group='시스템 관리']
   )[data-nav-group][data-nav-group][data-nav-group]
   main
-  table:not(.pop-ui *)
+  table:not(.pop-ui *, [role='dialog'][aria-modal='true'] *)
   > :is(tbody, tfoot)
   > tr:not([class*='emptyCell'])
   > td:not(
@@ -47012,6 +47054,133 @@ form.form-actions:has(> .scan-keyboard-warning) {
 
 .dialog-icon-unlock {
   --dialog-title-icon: 'lock_open';
+}
+
+.dialog-icon-link {
+  --dialog-title-icon: 'link';
+}
+
+.dialog-icon-event {
+  --dialog-title-icon: 'event_busy';
+}
+
+.dialog-icon-warning {
+  --dialog-title-icon: 'warning';
+}
+
+.dialog-icon-info {
+  --dialog-title-icon: 'info';
+}
+
+.dialog-icon-view {
+  --dialog-title-icon: 'visibility';
+}
+
+.dialog-icon-search {
+  --dialog-title-icon: 'search';
+}
+
+.dialog-icon-history {
+  --dialog-title-icon: 'history';
+}
+
+.dialog-icon-compare {
+  --dialog-title-icon: 'compare_arrows';
+}
+
+.dialog-icon-download {
+  --dialog-title-icon: 'download';
+}
+
+.dialog-icon-help {
+  --dialog-title-icon: 'help';
+}
+
+.dialog-icon-badge {
+  --dialog-title-icon: 'badge';
+}
+
+.dialog-icon-schedule {
+  --dialog-title-icon: 'schedule';
+}
+
+.dialog-icon-auto {
+  --dialog-title-icon: 'auto_mode';
+}
+
+.dialog-icon-calendar {
+  --dialog-title-icon: 'calendar_month';
+}
+
+.dialog-icon-split {
+  --dialog-title-icon: 'call_split';
+}
+
+.dialog-icon-key {
+  --dialog-title-icon: 'key';
+}
+
+.dialog-icon-settings {
+  --dialog-title-icon: 'settings';
+}
+
+/* 팝업 본문 — 문장 · 입력칸 · 안내 줄을 같은 간격으로 쌓는다(omf-all-around#378). */
+.dialog-stack {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.dialog-stack > p,
+.dialog-stack > .iqc-inspection-action-note.users-roles-dialog-note[data-tone] {
+  max-width: none;
+  margin: 0;
+}
+
+/* 출고 예정분 · 재고 없는 품목 팝업의 표 — 화면의 다른 표와 같은 머리 띠 · 줄 구분(omf-all-around#378). */
+.material-issue-request-conflict {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body-md);
+  color: var(--on-surface);
+}
+
+.material-issue-request-conflict th {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  text-align: center;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.material-issue-request-conflict td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+  vertical-align: middle;
+}
+
+.material-issue-request-conflict td:nth-child(n + 4):nth-child(-n + 6) {
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* 팝업 안 입력 칸은 팝업 폭에 맞춘다 — 이름은 칸 위. */
+.dialog-stack > .field-cell {
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+/*
+ * 서랍(오른쪽·왼쪽 창) 안에서 여는 팝업 — DS 의 서랍 패널 규칙(한쪽만 둥근 모서리)이 후손 선택자라
+ * 안쪽 팝업 패널에도 걸려 오른쪽 모서리가 각지게 보였다. 가운데 팝업은 네 모서리를 되돌린다(omf-all-around#378).
+ * 좁은 화면(768px 이하)은 DS 가 팝업을 전체 화면·모서리 0 으로 바꾸므로 건드리지 않고, POP 화면도 뺀다.
+ */
+@media (width > 768px) {
+  dialog:not(.pop-ui *) dialog:not([class*='_right_'], [class*='_left_']) > [class*='_panel_'] {
+    border-radius: var(--radius-lg);
+  }
 }
 
 /* 작업 세션 강제 종료 창 — 상자 · 안내 줄 · 사유 칸 사이 빈 공간을 본문 간격(gap) 하나로만(사용자 지시 · #360). */

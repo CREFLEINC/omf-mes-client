@@ -405,6 +405,7 @@ export const RequestView = ({
       {loadNote !== null && <p className="field-note">{loadNote}</p>}
 
       <Dialog
+        className="dialog-icon-check"
         open={created !== null}
         onClose={() => setCreated(null)}
         title={tr.result.title}

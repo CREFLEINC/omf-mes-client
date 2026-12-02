@@ -116,12 +116,8 @@ export const iqcInspection = {
   /** 우측 창 — 고른 의뢰의 상세(스펙 §4-A 여섯 항목). */
   detail: {
     backToList: '← 목록',
-    leaveUnsaved: '변경사항을 저장하지 않았습니다',
-    leaveUnsavedNote: '저장하지 않고 이동하면 입력한 내용이 사라집니다.',
     /** 검사 이력 접는 줄 오른쪽 끝의 건수(#133). */
     historyCount: (count: number): string => `${String(count)}건`,
-    keepEditing: '계속 작성',
-    leaveAnyway: '저장하지 않고 이동',
     heading: '대상',
     /** 상세 카드 첫 구획의 제목 — 참고 정보(읽기 전용)임을 입력 구획과 가른다. */
     sectionTitle: '검사 기본 정보',

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { expectFooterCloseOnly } from './expect-footer-close';
 import { ItemGroupDefectsDialog, ItemGroupPanel } from './item-group-panel';
 import { FilterQueryContext } from './period';
 
@@ -133,6 +134,7 @@ describe('제품군별 생산 현황(omf-all-around#251)', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(t.dialogSub('7.5%', '30'));
+    expectFooterCloseOnly(dialog);
     const adt = await within(dialog).findByRole('region', { name: 'ADT 그룹' });
     expect(adt).toHaveTextContent('찍힘15 EA');
     /* 상위 5 아래 한 줄 — 기타 유형 · 유형 미입력(0 인 쪽은 뺀다). 반복 문구 「불량 유형 상위 5」는 없다. */

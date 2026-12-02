@@ -85,6 +85,7 @@ export const PlanDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-view"
       open
       size="lg"
       title={t.plan.title}

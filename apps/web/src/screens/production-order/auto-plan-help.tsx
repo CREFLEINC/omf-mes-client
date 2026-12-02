@@ -2,6 +2,7 @@ import { Button, Dialog } from '@crefle/web-ui';
 
 export const AutoPlanHelp = ({ onClose }: { onClose: () => void }) => (
   <Dialog
+    className="dialog-icon-help"
     open
     size="lg"
     title="생산계획 자동 전개 도움말"

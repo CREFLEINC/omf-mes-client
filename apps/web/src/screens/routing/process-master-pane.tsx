@@ -364,8 +364,6 @@ export const ProcessMasterPane = () => {
         when={isDirty}
         watchedParams={PROCESS_EDIT_TARGET_PARAMS}
         bypassRef={savedMoveRef}
-        discardBody={t.discard.bodyProcess}
-        showCloseButton={false}
       />
       {/* 사용 여부 라벨은 탭 줄 오른쪽(#231). 목록만 남아 좌우·상하 배치 「⋯」는 걷었다(#360). */}
       <ProcessActiveChips filters={filters} onApplyFilters={applyFilters} />
@@ -921,7 +919,7 @@ const ProcessCreateDialog = ({ typeOptions, onClose, onCreated }: ProcessCreateD
 
   return (
     <>
-      <LeaveGuard when={isDirty} discardBody={t.discard.bodyProcess} showCloseButton={false} />
+      <LeaveGuard when={isDirty} />
       <Dialog
         className="dialog-icon-add"
         open

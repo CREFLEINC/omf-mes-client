@@ -25,10 +25,6 @@ export const pqcInspectionRegister = {
     /** 상세는 목록과 나뉜 한 화면이다(#135 · IQC #133 과 같다) — 경로 셋째 단계와 돌아가기. */
     sectionTitle: '검사 기본 정보',
     backToList: '← 목록',
-    leaveUnsaved: '변경사항을 저장하지 않았습니다',
-    leaveUnsavedNote: '저장하지 않고 이동하면 입력한 내용이 사라집니다.',
-    keepEditing: '계속 작성',
-    leaveAnyway: '저장하지 않고 이동',
   },
 
   /** 목록 조건 줄(#135) — IQC 판정 화면(#133)과 같은 말. */

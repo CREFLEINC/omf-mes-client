@@ -93,16 +93,6 @@ export const routing: Translated<typeof ko.routing> = {
     operationsSaveBlockedByInvalid:
       'Việc lưu công đoạn không thực hiện được khi còn công đoạn chưa nhập xong. Hãy sửa công đoạn đó trong bảng.',
   },
-  discard: {
-    title: 'Có thay đổi chưa lưu',
-    body: 'Nếu chuyển đi bây giờ, thông tin Routing và công đoạn đã sửa ở Rev này sẽ mất vì chưa lưu. Muốn giữ lại, hãy bấm «Tiếp tục sửa» rồi lưu.',
-    bodyCreating:
-      'Nếu chuyển đi bây giờ, nội dung đăng ký Rev đầu tiên đã nhập sẽ mất vì chưa lưu. Muốn giữ lại, hãy bấm «Tiếp tục sửa» rồi đăng ký.',
-    bodyProcess:
-      'Nếu chuyển đi bây giờ, thông tin công đoạn đã nhập sẽ không được lưu và bị mất. Để giữ lại, hãy bấm «Tiếp tục chỉnh sửa» rồi lưu.',
-    stay: 'Tiếp tục sửa',
-    confirm: 'Chuyển mà không lưu',
-  },
   filters: {
     searchLabel: 'Tìm mặt hàng',
     all: 'Tất cả',
@@ -364,12 +354,6 @@ export const routing: Translated<typeof ko.routing> = {
         `Quan hệ này đã có (${from} → ${to}). Hãy xóa một dòng.`,
       cycle: (path: string): string =>
         `Quan hệ trước sau bị vòng lặp (${path}). Hãy xóa một dòng trong đó hoặc đổi chiều.`,
-    },
-    discard: {
-      title: 'Có quan hệ trước sau chưa lưu',
-      body: 'Nếu đóng, các thay đổi quan hệ trước sau trong cửa sổ này sẽ mất.',
-      stay: 'Tiếp tục sửa',
-      confirm: 'Đóng không lưu',
     },
   },
 };

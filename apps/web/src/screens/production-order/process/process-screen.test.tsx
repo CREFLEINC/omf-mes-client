@@ -970,7 +970,7 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       expect(screen.getByRole('row', { name: /^SYN-WO-9002 / })).toHaveAttribute('data-selected'),
     );
     expect(screen.getByRole('row', { name: /^SYN-WO-9001 / })).not.toHaveAttribute('data-selected');
-    expect(screen.queryByRole('dialog', { name: tp.assign.discard.title })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: messages.common.unsavedLeave.title })).toBeNull();
   });
 
   it('배포 확인에서 고른 작업지시를 다시 누르면 풀리고, 목록에서 다시 고른다(아래 바에 작업지시 이동 단추 없음)', async () => {
@@ -1182,13 +1182,13 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await user.type(qty, '250');
 
     await user.click(actionBar());
-    const stepDialog = await screen.findByRole('dialog', { name: tp.assign.discard.title });
-    await user.click(within(stepDialog).getByRole('button', { name: messages.common.cancel }));
+    const stepDialog = await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title });
+    await user.click(within(stepDialog).getByRole('button', { name: messages.common.unsavedLeave.keep }));
     await currentStep(tp.steps.plan);
 
     await user.click(screen.getByRole('button', { name: tp.back }));
-    const leaveDialog = await screen.findByRole('dialog', { name: tp.assign.discard.title });
-    await user.click(within(leaveDialog).getByRole('button', { name: tp.assign.discard.confirm }));
+    const leaveDialog = await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title });
+    await user.click(within(leaveDialog).getByRole('button', { name: messages.common.unsavedLeave.confirm }));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(WORKLIST));
   });
 

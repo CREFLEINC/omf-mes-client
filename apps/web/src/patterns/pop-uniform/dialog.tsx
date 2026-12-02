@@ -29,6 +29,7 @@ export const PuDialog = ({
   closeLabel,
   ariaLabel,
   keyboard,
+  closeInHead = false,
 }: {
   /** 비우면 머리줄 없이 본문만 — 읽어 주는 이름은 `ariaLabel`. */
   title?: ReactNode;
@@ -51,6 +52,11 @@ export const PuDialog = ({
    * ⚠ 판은 창(`role="dialog"`) 안에 그린다(자리만 화면 아래) — 화면 낭독 · 초점이 창 안에 머문다.
    */
   keyboard?: ReactNode;
+  /**
+   * [닫기]를 제목 줄 오른쪽에 두고 아래 단추 줄을 없앤다 — 줄마다 [선택]이 있는 고르기 창(omf-all-around#376).
+   * `footer` 와 함께 쓰지 않는다.
+   */
+  closeInHead?: boolean;
 }) => {
   const titleId = useId();
   const hasTitle = title !== undefined && title !== null;
@@ -99,12 +105,19 @@ export const PuDialog = ({
         {hasTitle && (
           <div className="pu-dialog-head">
             <h3 id={titleId}>{title}</h3>
+            {closeInHead && (
+              <PuButton className="pu-dialog-head-close" onClick={onClose}>
+                {closeLabel ?? t.dialog.close}
+              </PuButton>
+            )}
           </div>
         )}
         <div className="pu-dialog-body">{children}</div>
-        <div className="pu-dialog-foot">
-          {footer ?? <PuButton onClick={onClose}>{closeLabel ?? t.dialog.close}</PuButton>}
-        </div>
+        {!(closeInHead && hasTitle) && (
+          <div className="pu-dialog-foot">
+            {footer ?? <PuButton onClick={onClose}>{closeLabel ?? t.dialog.close}</PuButton>}
+          </div>
+        )}
         {showKeyboard && (
           /* 판의 빈 곳 · 꺼진 키를 눌러도 칸에서 초점이 빠지지 않게 한다 — 스캐너 · 실물 자판이 계속 그 칸에 친다. */
           <div

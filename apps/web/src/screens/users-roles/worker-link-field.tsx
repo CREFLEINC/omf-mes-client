@@ -124,6 +124,7 @@ export const WorkerLinkField = ({ appUserId, departmentLabel }: WorkerLinkFieldP
   const queryClient = useQueryClient();
   const toast = useToast();
   const inputId = useId();
+  const formId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pickMode, setPickMode] = useState<PickMode | null>(null);
   const [workerNo, setWorkerNo] = useState('');
@@ -324,19 +325,41 @@ export const WorkerLinkField = ({ appUserId, departmentLabel }: WorkerLinkFieldP
       )}
 
       {/*
-       * 연결·변경 모달 — X 없음, 닫기는 [취소](처리 중이 아니면 Esc 도). 버튼 줄은 footer 대신 본문 마지막 줄에 둔다
-       * (footer 의 구분선·여백이 무거웠다 · 담당자 지시 2026-10-16). form 안이라 Enter 제출은 그대로다.
+       * 연결·변경 모달 — X 없음, 닫기는 [취소](처리 중이 아니면 Esc 도). 단추는 다른 팝업과 같이 Dialog footer 에 둔다
+       * (팝업 통일 · omf-all-around#378). 제출 단추는 `form` 속성으로 본문 form 에 묶여 Enter 제출은 그대로다.
        */}
       <Dialog
+        className={pickMode === 'change' ? 'dialog-icon-edit' : 'dialog-icon-link'}
         open={pickMode !== null}
         onClose={closePick}
         size="md"
         title={pickMode === 'change' ? t.change : t.connect}
         closeOnBackdropClick={false}
         showCloseButton={false}
+        footer={
+          pickMode !== null && (
+            <>
+              <Button type="button" variant="outlined" disabled={isBusy} onClick={closePick}>
+                {messages.common.cancel}
+              </Button>
+              <Button
+                type="submit"
+                form={formId}
+                loading={isBusy}
+                disabled={isBusy || workerNo.trim() === ''}
+              >
+                {pickMode === 'change' ? t.submitChange : t.submitConnectDialog}
+              </Button>
+            </>
+          )
+        }
       >
         {pickMode !== null && (
-          <form className="users-roles-worker-dialog" onSubmit={(event) => void submit(event)}>
+          <form
+            id={formId}
+            className="users-roles-worker-dialog"
+            onSubmit={(event) => void submit(event)}
+          >
             {write.error !== null && <SaveErrorBanner error={write.error} />}
             {pickMode === 'change' && (
               <WorkerBlock
@@ -379,20 +402,6 @@ export const WorkerLinkField = ({ appUserId, departmentLabel }: WorkerLinkFieldP
               />
               {/* 연결 · 변경 창 모두 시안대로 보조 문구 없이(사용자 시안 2026-11-20 · #333). */}
             </div>
-            <div className="users-roles-worker-dialog-actions">
-              <Button
-                type="button"
-                variant="outlined"
-                className="app-button-neutral"
-                disabled={isBusy}
-                onClick={closePick}
-              >
-                {messages.common.cancel}
-              </Button>
-              <Button type="submit" loading={isBusy} disabled={isBusy || workerNo.trim() === ''}>
-                {pickMode === 'change' ? t.submitChange : t.submitConnectDialog}
-              </Button>
-            </div>
           </form>
         )}
       </Dialog>
@@ -407,6 +416,30 @@ export const WorkerLinkField = ({ appUserId, departmentLabel }: WorkerLinkFieldP
         title={t.unlinkConfirmTitle}
         closeOnBackdropClick={false}
         showCloseButton={false}
+        footer={
+          isUnlinkOpen && (
+            <>
+              <Button
+                variant="outlined"
+                disabled={write.isSaving}
+                onClick={() => {
+                  setIsUnlinkOpen(false);
+                }}
+              >
+                {messages.common.cancel}
+              </Button>
+              <Button
+                loading={write.isSaving}
+                disabled={write.isSaving}
+                onClick={() => {
+                  write.write(null);
+                }}
+              >
+                {t.unlink}
+              </Button>
+            </>
+          )
+        }
       >
         {isUnlinkOpen && (
           <div className="users-roles-worker-dialog">
@@ -424,27 +457,6 @@ export const WorkerLinkField = ({ appUserId, departmentLabel }: WorkerLinkFieldP
               <Icon name="warning" size={16} aria-hidden />
               {t.unlinkImpact}
             </p>
-            <div className="users-roles-worker-dialog-actions">
-              <Button
-                variant="outlined"
-                className="app-button-neutral"
-                disabled={write.isSaving}
-                onClick={() => {
-                  setIsUnlinkOpen(false);
-                }}
-              >
-                {messages.common.cancel}
-              </Button>
-              <Button
-                loading={write.isSaving}
-                disabled={write.isSaving}
-                onClick={() => {
-                  write.write(null);
-                }}
-              >
-                {t.unlink}
-              </Button>
-            </div>
           </div>
         )}
       </Dialog>

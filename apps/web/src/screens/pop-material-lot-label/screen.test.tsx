@@ -497,16 +497,17 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
     await waitFor(() => expect(screen.queryByText(tp.loading)).toBeNull());
   });
 
-  it('US1-4 SC-005 기본값이 없으면 알림을 보이고 [자재 관리 LOT 생성]은 켜져 있다 — 수동 LOT 은 그대로 선다', async () => {
+  it('US1-4 SC-005 기본값이 없으면 남은 양 전체를 LOT 하나로 받고 나누라고 안내한다(서버 #1204) — [자재 관리 LOT 생성]도 켜져 있다', async () => {
     const user = userEvent.setup();
     renderLabelScreen({
-      shares: { '8201:8601': { creatable: 0, lotQty: 0, package: null, status: 'NO_DEFAULT' } },
+      shares: { '8201:8601': { creatable: 1, lotQty: 1000, package: null, status: 'NO_DEFAULT' } },
     });
 
     await pickPair(user);
-    expect(await screen.findByText(tp.notes.NO_DEFAULT)).toBeInTheDocument();
+    expect(await screen.findByText(tp.notes.wholeLot.NO_DEFAULT)).toBeInTheDocument();
+    expect(screen.getByText(tp.notes.divideHint)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.work.create })).toBeEnabled();
-    await waitFor(() => expect(checkboxes()).toHaveLength(2));
+    await waitFor(() => expect(checkboxes()).toHaveLength(3));
   });
 
   it('US1-5 SC-005 기본값은 있고 미입고 P/O · 미출력이 없으면 「입하 예정 계획이 없습니다…」 — 빈 표만 남지 않는다', async () => {
@@ -518,14 +519,17 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
     expect(screen.queryByRole('group', { name: tp.tabs.UNPRINTED })).toBeNull();
   });
 
-  it('US1-5 경계-환산 환산이 없으면 「품목 단위 환산이 없어 LOT 을 만들 수 없습니다…」', async () => {
+  it('US1-5 경계-환산 환산이 없어도 남은 양 전체를 LOT 하나로 받고 나누라고 안내한다(서버 #1204)', async () => {
     const user = userEvent.setup();
     renderLabelScreen({
-      shares: { '8202:8602': { creatable: 0, lotQty: 0, package: null, status: 'NO_CONVERSION' } },
+      shares: {
+        '8202:8602': { creatable: 1, lotQty: 500, package: null, status: 'NO_CONVERSION' },
+      },
     });
 
     await pickPair(user, 'SYN-ITEM-02');
-    expect(await screen.findByText(tp.notes.NO_CONVERSION)).toBeInTheDocument();
+    expect(await screen.findByText(tp.notes.wholeLot.NO_CONVERSION)).toBeInTheDocument();
+    expect(screen.getByText(tp.notes.divideHint)).toBeInTheDocument();
   });
 
   it('US2-4 409 LOT_NO_CONFLICT 면 다시 불러오라고 말한다', async () => {
@@ -561,7 +565,7 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
     const koP = ko.popMaterialLotLabel.precreate;
 
     expect(viP.loading).not.toBe(koP.loading);
-    expect(viP.notes.NO_DEFAULT).not.toBe(koP.notes.NO_DEFAULT);
+    expect(viP.notes.wholeLot.NO_DEFAULT).not.toBe(koP.notes.wholeLot.NO_DEFAULT);
     expect(viP.notes.NO_OPEN_PO.length).toBeGreaterThan(0);
   });
 });
@@ -831,13 +835,25 @@ describe('고르기와 작업 줄', () => {
     expect(screen.getByRole('button', { name: t.bar.issueIdle })).toBeDisabled();
   });
 
-  it('US4-1 ⛔ 「입하 대기 전체 선택」 · 정렬 고르기는 없다(시안 확인 거리 2)', async () => {
+  it('[전체 선택] · [선택 해제]는 단추 하나 — 이 쪽의 입하 대기 LOT 을 모두 고르고 [선택 해제]로 바뀐다(사용자 2026-12-01)', async () => {
     const user = userEvent.setup();
     renderLabelScreen();
 
     await pickPair(user);
     await waitFor(() => expect(checkboxes()).toHaveLength(2));
+    expect(screen.queryByRole('button', { name: t.bar.clear })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: t.bar.selectAll }));
+    expect(checkboxes().every((box) => box.getAttribute('aria-checked') === 'true')).toBe(true);
+    expect(screen.getByRole('button', { name: t.bar.issue(2) })).toBeEnabled();
     expect(screen.queryByRole('button', { name: t.bar.selectAll })).toBeNull();
+
+    /* 하나만 풀어도 단추는 [선택 해제] — 남은 것을 한 번에 푼다. */
+    await user.click(checkboxes()[0] as HTMLElement);
+    await user.click(screen.getByRole('button', { name: t.bar.clear }));
+    expect(checkboxes().every((box) => box.getAttribute('aria-checked') === 'false')).toBe(true);
+    expect(screen.getByRole('button', { name: t.bar.selectAll })).toBeEnabled();
+    /* 정렬 고르기는 여전히 없다(시안 확인 거리 2). */
     expect(screen.queryByRole('tab', { name: /최신순/u })).toBeNull();
   });
 
@@ -1118,6 +1134,29 @@ describe('FR-016 · FR-017 [수정] — 출력 전 수량 · 포장 고치기', 
 
     expect(within(dialog).getByRole('alert')).toHaveTextContent('≠');
     expect(within(dialog).getByRole('button', { name: tp.revise.save })).toBeDisabled();
+  });
+
+  it('포장 수를 비우면 포장 없이 저장한다 — 재고량은 곱으로 보이던 값 그대로(사용자 2026-12-01)', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(ROLL_SHARE);
+
+    await pickPair(user);
+    await waitFor(() => expect(checkboxes()).toHaveLength(5));
+    const autoRow = bodyRows(tp.tabs.UNPRINTED)[2] as HTMLElement;
+    await user.click(within(autoRow).getByRole('button', { name: tp.revise.action }));
+    const dialog = await screen.findByRole('dialog', { name: tp.revise.title });
+
+    await user.clear(within(dialog).getByRole('textbox', { name: tp.revise.packageCount }));
+    expect(within(dialog).getByRole('textbox', { name: tp.revise.qty })).toHaveValue('100');
+    /* 포장당 수 칸은 그대로 보인다 — 포장 수가 비면 보내지 않을 뿐. */
+    expect(within(dialog).getByRole('textbox', { name: tp.revise.qtyPerPackage })).toHaveValue(
+      '10',
+    );
+
+    await user.click(within(dialog).getByRole('button', { name: tp.revise.save }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: tp.revise.title })).toBeNull());
+    const [revise] = sent.filter((entry) => entry.path.endsWith(':revise'));
+    expect(revise?.body).toEqual({ qty: 100, package: null });
   });
 
   it('US3-3 출력됨 · 입하된 · 폐기 탭에는 [수정]이 없다', async () => {

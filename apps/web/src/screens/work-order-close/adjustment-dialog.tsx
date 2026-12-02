@@ -232,7 +232,7 @@ export const AdjustmentDialog = ({
       <Dialog
         open
         size="md"
-        className="work-order-close-adjust-dialog"
+        className="dialog-icon-edit work-order-close-adjust-dialog"
         title={titleOf(target)}
         closeOnBackdropClick={false}
         onClose={() => {

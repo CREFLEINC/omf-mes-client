@@ -22,6 +22,8 @@ describe('설비·금형 매핑 창의 값', () => {
       isDefault: false,
       priorityNo: '100',
       remarks: '',
+      moldChangeMinutes: '',
+      purgeMinutes: '',
     });
   });
 
@@ -33,6 +35,8 @@ describe('설비·금형 매핑 창의 값', () => {
       isDefault: true,
       priorityNo: '10',
       remarks: '합성 비고',
+      moldChangeMinutes: '30',
+      purgeMinutes: '15',
     });
     expect(toItemResourceMapFormValues(itemCommon!)).toMatchObject({
       processId: '',
@@ -67,6 +71,8 @@ describe('요청 본문', () => {
       isDefault: false,
       priorityNo: 100,
       remarks: null,
+      moldChangeMinutes: null,
+      purgeMinutes: null,
     });
   });
 
@@ -85,6 +91,8 @@ describe('요청 본문', () => {
       isDefault: true,
       priorityNo: 10,
       remarks: '합성 비고',
+      moldChangeMinutes: 30,
+      purgeMinutes: 15,
     });
   });
 
@@ -92,7 +100,16 @@ describe('요청 본문', () => {
     const body = toItemResourceMapUpdate(toItemResourceMapFormValues(withAll!));
 
     expect(Object.keys(body).sort()).toEqual(
-      ['equipmentId', 'isDefault', 'moldId', 'priorityNo', 'processId', 'remarks'].sort(),
+      [
+        'equipmentId',
+        'isDefault',
+        'moldChangeMinutes',
+        'moldId',
+        'priorityNo',
+        'processId',
+        'purgeMinutes',
+        'remarks',
+      ].sort(),
     );
   });
 });

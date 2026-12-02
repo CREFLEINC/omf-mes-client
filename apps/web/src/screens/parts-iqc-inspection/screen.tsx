@@ -2,7 +2,6 @@ import {
   Breadcrumb,
   Button,
   Checkbox,
-  Dialog,
   EmptyState,
   Icon,
   PageHeader,
@@ -55,7 +54,7 @@ import { QueueTable } from '../iqc-inspection/queue-table';
 import { useItemNames, useLotNumbers, useLotSuppliers } from '../iqc-inspection/reference-lookup';
 import { withDraft, withJudgmentFilter, withStatus } from '../oqc-inspection/filters';
 import { JudgmentFilter } from '../oqc-inspection/judgment-filter';
-import { LeaveGuard } from '../routing/leave-guard';
+import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
 import { InspectionDetail } from './inspection-detail';
 import { usePartsQueue } from './queries';
 import { useScanOpen } from './scan-open';
@@ -158,7 +157,7 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
     setSearchParams(next);
   };
 
-  /* 입력이 있는 채로 다른 의뢰를 고르거나 닫으면 한 번 묻는다 — OA 화면의 「저장하지 않고 이동」과 같다. */
+  /* 입력이 있는 채로 다른 의뢰를 고르거나 닫으면 한 번 묻는다 — OA 화면과 같은 공통 확인 창(#378). */
   const [dirty, setDirty] = useState(false);
   /* 제출 뒤 · 결과 입력 창이 닫힌 뒤 LOT 스캔 칸으로 커서를 옮기는 신호(사용자 지시 2026-10-30 · 2026-11-30). */
   const [scanFocus, setScanFocus] = useState(0);
@@ -396,48 +395,19 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
       </div>
 
       {/* 고친 것이 있는 채로 다른 화면으로 가거나 새로 고치면 묻는다(#247 · 사용자 지시 2026-11-10). 의뢰를 바꾸는 이동은 아래 창이 묻는다. */}
-      <LeaveGuard
-        when={dirty}
-        discardTitle={t.dialog.title}
-        discardBody={t.dialog.discardConfirm}
-        showCloseButton={false}
-      />
+      <LeaveGuard when={dirty} />
       {leaveTo !== null && (
-        <Dialog
-          open
-          size="sm"
-          showCloseButton={false}
-          title={t.dialog.title}
-          onClose={() => {
+        <DiscardDialog
+          onStay={() => {
             setLeaveTo(null);
             stay();
           }}
-          footer={
-            <>
-              <Button
-                variant="text"
-                onClick={() => {
-                  setLeaveTo(null);
-                  stay();
-                }}
-              >
-                {messages.common.cancel}
-              </Button>
-              <Button
-                variant="filled"
-                onClick={() => {
-                  setDirty(false);
-                  openRequest(leaveTo.to);
-                  setLeaveTo(null);
-                }}
-              >
-                {messages.common.confirm}
-              </Button>
-            </>
-          }
-        >
-          <p>{t.dialog.discardConfirm}</p>
-        </Dialog>
+          onLeave={() => {
+            setDirty(false);
+            openRequest(leaveTo.to);
+            setLeaveTo(null);
+          }}
+        />
       )}
     </>
   );

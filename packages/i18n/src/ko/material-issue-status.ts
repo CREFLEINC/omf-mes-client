@@ -223,7 +223,7 @@ export const materialIssueStatus = {
     released:
       '배포된 요청입니다. 취소하면 피킹 지시도 닫히고 출고 예정이 풀립니다. 되돌릴 수 없습니다.',
     waiting: '취소하면 출고 예정이 풀립니다. 되돌릴 수 없습니다.',
-    reason: '취소 사유 (선택)',
+    reason: '취소 사유',
     reasonPlaceholder: '예: 계획 변경',
     close: '닫기',
     submit: '요청 취소',

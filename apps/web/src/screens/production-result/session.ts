@@ -127,6 +127,8 @@ const isRunning = (session: WorkSession): boolean => session.statusCode === RUNN
 /**
  * 받은 목록에서 **닫을 세션 하나**를 고른다.
  *
+ * ⚠ **실적 저장에 싣는 세션이다.** 자동 종료가 닫을 세션은 `pickSessionToEnd`(옆 단말 것도 — #381).
+ *
  * ⛔ **이 단말의 세션만 고른다.** 한 작업지시를 여러 단말이 나눠 돌 수 있고(계약이 막지 않는다 —
  *    유일성은 `uq(workOrderId, sessionNo)` 뿐이다), 단말로 좁히지 않으면 **옆 단말이 지금
  *    돌리고 있는 구간을 끊는다.** 되돌릴 수 없고, 내 세션은 열린 채 남아 W/O 마감도 여전히
@@ -156,8 +158,41 @@ export const pickOwnOpenSession = (
   );
 };
 
+/**
+ * 마지막 LOT 마감 뒤 **자동 종료로 닫을 세션 하나.** 이 단말의 진행 중 세션이 먼저고, 없으면 **다른 단말이 연**
+ * 그 작업지시의 진행 중 세션이다(omf-all-around#381).
+ *
+ * ⭐ **왜 옆 단말 세션도 닫는가.** 단말 분리(피처 017)에서는 「작업 시작」 단말(세션을 연다)과 「실적·완료」
+ *    단말(마지막 LOT 을 마감한다)이 다르다. 이 단말 세션만 고르면 시작 단말의 세션이 영영 남아 W/O 마감이
+ *    `409 OPEN_SESSION_EXISTS` 로 막히고, 시작 단말에는 그 세션을 끝낼 길이 없다.
+ *
+ * ⚠ **이 함수는 자동 종료에만 쓴다.** 자동 종료는 그 작업지시에 생산할 LOT 이 «더 없을 때만» 돈다
+ *   (`judgeSessionEnd` 의 `hasLot`) — 옆 단말 세션이 이어 생산할 구간이 없으므로 끊어도 잃는 작업이 없다.
+ *   실적 저장에 싣는 세션은 여전히 `pickOwnOpenSession` 이다.
+ *
+ * ⛔ **중단(`STOPPED`)은 옆 단말 것도 닫지 않는다** — 작업자가 일부러 걸어 둔 상태다(`isRunning`).
+ */
+export const pickSessionToEnd = (
+  items: readonly WorkSession[],
+  terminalId: number,
+): WorkSession | null => {
+  const own = pickOwnOpenSession(items, terminalId);
+  if (own !== null) return own;
+
+  const running = items.filter((session) => isOpen(session) && isRunning(session));
+
+  return (
+    [...running].sort(
+      (left, right) => Date.parse(right.startedAt) - Date.parse(left.startedAt),
+    )[0] ?? null
+  );
+};
+
 interface OpenSessionAnswer {
+  /** 이 단말의 진행 중 세션 — 실적 저장에 싣는다. */
   session: WorkSession | null;
+  /** 자동 종료로 닫을 세션 — 이 단말 것이 먼저, 없으면 옆 단말 것(`pickSessionToEnd`). */
+  endTarget: WorkSession | null;
   /** 열린 세션이 단말·상태와 상관없이 하나도 없다. */
   isAbsent: boolean;
 }
@@ -180,9 +215,11 @@ export const fetchOpenSession = async (
 
   return {
     session: pickOwnOpenSession(data.items, terminalId),
+    endTarget: pickSessionToEnd(data.items, terminalId),
     /*
-     * 열린 세션이 단말·상태와 상관없이 하나도 없을 때만 «없다»다. 옆 단말의 세션이 열려 있으면 종전처럼
-     * 「못 닫았다」로 말한다 — 관리웹 W/O 마감이 그 세션에 막히므로 작업자가 알아야 한다.
+     * 열린 세션이 단말·상태와 상관없이 하나도 없을 때만 «없다»다. 옆 단말의 진행 중 세션은 `endTarget` 으로
+     * 닫는다(#381). 중단 세션만 남았으면 닫을 것이 없어 「못 닫았다」로 말한다 — 관리웹 W/O 마감이 그 세션에
+     * 막히므로 작업자가 알아야 한다.
      */
     isAbsent: !data.items.some(isOpen),
   };
@@ -190,6 +227,8 @@ export const fetchOpenSession = async (
 
 export interface OpenWorkSession {
   session: WorkSession | null;
+  /** 자동 종료로 닫을 세션(옆 단말 것일 수 있다 — `pickSessionToEnd`). */
+  endTarget: WorkSession | null;
   /** 조회가 성공했고 닫을 세션이 없다고 확인됐다(`EndDecision.isSessionAbsent`). */
   isAbsent: boolean;
   /** 아직 답을 기다리는 중인가. 실패로 끝났으면 «기다리는 중»이 아니다. */
@@ -227,6 +266,7 @@ export const useOpenWorkSession = (
 
   return {
     session: query.data?.session ?? null,
+    endTarget: query.data?.endTarget ?? null,
     isAbsent: query.isSuccess && query.data.isAbsent,
     /*
      * 조회 중이거나 다시 읽는 중이면 아직 답이 아니다. 실패로 «끝난» 것은 답이다 — 「없다」다.

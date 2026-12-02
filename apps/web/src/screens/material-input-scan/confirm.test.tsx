@@ -1752,7 +1752,9 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     await user.type(screen.getByLabelText(t.scan.label), `${WIP_LOT_NO}{Enter}`);
     const field = await screen.findByLabelText(t.scanned.qtyLabel(WIP_LOT_NO));
     expect(field).toHaveProperty('value', '40');
-    expect(await screen.findByText(t.wip.filled('SAMPLE-ITEM-7251', '40 EA'))).toBeTruthy();
+    /* 「남은 전량을 채웠습니다」 안내 문장은 없다(사용자 지시 2026-12-02) — 품목 · 수량만. */
+    expect(await screen.findByText('SAMPLE-ITEM-7251 40 EA')).toBeTruthy();
+    expect(screen.queryByText(/투입량에 채웠습니다/)).toBeNull();
     /* 자재의 「미전송」과 같이 [취소]가 서고 아직 보내지 않는다(조작 수 같음). */
     expect(screen.getByRole('button', { name: t.scanned.undoMaterial(WIP_LOT_NO) })).toBeTruthy();
     expect(sent).toHaveLength(0);
@@ -1805,6 +1807,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
 
   it('US2-5 남은 수량을 넘겨 서버가 409 WIP_QTY_EXCEEDED 로 거절하면 남은·실적·이미 투입을 말한다', async () => {
     const user = userEvent.setup();
+    /* 화면이 본 남은 수량(40) 안이지만 그 사이 다른 단말이 넣어 서버의 남은 수량이 30이 된 경우. */
     renderScreen(
       [wipLot()],
       rejectRoute(409, {
@@ -1813,22 +1816,53 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
             scope: 'field',
             field: 'inputQty',
             code: 'WIP_QTY_EXCEEDED',
-            message: '남은 수량을 넘습니다 (남은 40)',
+            message: '남은 수량을 넘습니다 (남은 30)',
           },
         ],
-        meta: { remainingQty: 40, producedQty: 100 },
+        meta: { remainingQty: 30, producedQty: 100 },
       }),
       [noRecords],
     );
 
-    await prepare(user, [[WIP_LOT_NO, '50']]);
+    await prepare(user, [[WIP_LOT_NO, '40']]);
 
     expect(await screen.findByText(t.confirm.failed)).toBeTruthy();
     expect(
       screen.getByText(
-        '남은 수량(40 EA)보다 많이 넣었습니다. 실적 100 중 60 은 이미 투입했습니다.',
+        '남은 수량(30 EA)보다 많이 넣었습니다. 실적 100 중 70 은 이미 투입했습니다.',
       ),
     ).toBeTruthy();
+    /* 서버가 거부한 투입에는 「투입」 성공 알림이 뜨지 않는다(omf-all-around#376 10번). */
+    expect(screen.queryByText(/40 EA 투입$/)).toBeNull();
+  });
+
+  it('남은 투입 가능 수량보다 많이 넣으면 칸 아래 알리고 단추를 잠가 보내지도 넘어가지도 않는다(omf-all-around#376 10번)', async () => {
+    const user = userEvent.setup();
+    const sent = renderScreen([wipLot()], okRoute([consumption(7351)]), [noRecords]);
+
+    await prepare(user, [[WIP_LOT_NO, '50']]);
+
+    expect(await screen.findByText(t.scanned.qtyProblems.overWipLeft('40 EA'))).toBeTruthy();
+    /* 막는 동작 — [투입 등록] · [생산 작업으로] 모두 잠기고 화면이 넘어가지 않는다. */
+    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.confirm.goToProductionResult })).toBeDisabled();
+    expect(sent).toHaveLength(0);
+  });
+
+  it('미전송 반제품을 남은 수량보다 많게 고친 채 다른 LOT 을 스캔하면 그 스캔을 받지 않고 보내지도 않는다(PR #1857 리뷰)', async () => {
+    const user = userEvent.setup();
+    const sent = renderScreen([wipLot(), lot()], okRoute([consumption(7351), consumption(7301)]), [
+      noRecords,
+    ]);
+
+    await prepareWithoutRecord(user, WIP_LOT_NO, '50');
+    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
+
+    /* 앞 반제품 줄에 남아 수량을 고치게 하고, 새 LOT 은 담지 않는다 — 앞 건이 덮여 확인 없이 나가지 않게. */
+    expect(await screen.findAllByText(t.scan.outcomes.overWipLeft('40 EA'))).not.toHaveLength(0);
+    expect(screen.queryByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toBeNull();
+    expect(screen.getByLabelText(t.scanned.qtyLabel(WIP_LOT_NO))).toHaveProperty('value', '50');
+    expect(sent).toHaveLength(0);
   });
 
   it('US2-3 화면은 유형으로 막지 않고 앞 공정이 아니라는 서버 400 문구를 그대로 보인다', async () => {

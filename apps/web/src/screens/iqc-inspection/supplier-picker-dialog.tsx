@@ -113,6 +113,7 @@ export const SupplierPickerDialog = ({ onClose, onConfirm }: SupplierPickerDialo
 
   return (
     <Dialog
+      className="dialog-icon-search"
       open
       size="lg"
       closeOnBackdropClick={false}

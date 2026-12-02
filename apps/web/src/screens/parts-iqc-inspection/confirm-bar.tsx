@@ -234,6 +234,7 @@ export const ConfirmActions = ({
 
       {error === null ? null : (
         <Dialog
+          className="dialog-icon-warning"
           open
           size="sm"
           title={t.errorTitle}

@@ -92,10 +92,6 @@ export const warehouseLayout: Translated<typeof ko.warehouseLayout> = {
     open: 'Sửa',
     title: 'Sửa sơ đồ bố trí',
     cancel: 'Hủy',
-    discardTitle: 'Bỏ thay đổi và đóng?',
-    discardBody: 'Các thay đổi điểm đánh dấu chưa lưu sẽ mất.',
-    keepEditing: 'Tiếp tục sửa',
-    discard: 'Bỏ và đóng',
     legacyMarkers: (count: number): string =>
       `${String(count)} điểm đánh dấu tầng·ô sẽ bị bỏ khi lưu.`,
     drawingBoard: 'Đang vẽ bố trí',

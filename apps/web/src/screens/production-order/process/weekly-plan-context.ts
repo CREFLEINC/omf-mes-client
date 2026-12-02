@@ -8,6 +8,8 @@ import { toProductionPlanFact } from '../../production-plan/queries';
 import type { ProductionPlanFact } from '../../production-plan/types';
 export interface WeeklyContextPlan extends ProductionPlanFact {
   orderNo: string;
+  /** 그 계획 ERP W/O 의 품목 — 자동 분배가 앞 칸과 품목이 같은지(생산 전환) 볼 때 쓴다. */
+  itemId: number;
   itemCode: string;
   itemName: string;
 }
@@ -25,7 +27,8 @@ export const fetchOtherOrderPlans = async (
   const plans = await fetchAllPages((page, size) =>
     runRequest(() =>
       client.GET('/planning/production-plans', {
-        params: { query: { planDateFrom: from, planDateTo: to, page, size } },
+        /* 공장으로 먼저 거른다(서버 #1214). 아래 ERP W/O 공장 비교는 그대로 둔다. */
+        params: { query: { plantId, planDateFrom: from, planDateTo: to, page, size } },
       }),
     ),
   );
@@ -69,6 +72,7 @@ export const fetchOtherOrderPlans = async (
         .map((plan) => ({
           ...toProductionPlanFact(plan),
           orderNo: displayErpOrderNo(order),
+          itemId: order.itemId,
           itemCode: item.item.itemCode,
           itemName: item.item.itemName,
         }));

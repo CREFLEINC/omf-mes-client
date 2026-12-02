@@ -152,6 +152,10 @@ export const popMaterialLotLabel = {
     issue: (count: number) => `라벨 ${count}장 발행`,
     /** 발행 단위보다 많이 골랐다 — N장마다 멈춘다는 것을 단추가 함께 말한다(#295 · 사용자 지시 2026-11-19). */
     issueEach: (count: number, unit: number) => `라벨 ${count}장 발행 (${unit}장씩)`,
+    /** 발주 품목을 체크해 찍는다 — LOT 을 체크했을 때와 단추 이름으로 구별한다(안 B, 사용자 2026-12-01). */
+    issueLines: (lines: number, count: number) => `품목 ${lines}건 라벨 ${count}장 발행`,
+    issueLinesEach: (lines: number, count: number, unit: number) =>
+      `품목 ${lines}건 라벨 ${count}장 발행 (${unit}장씩)`,
     unitNote: (unit: number) =>
       `${unit}장마다 멈춥니다. 라벨을 붙인 뒤 [다음 ${unit}장 발행]으로 이어 가세요`,
     issueIdle: '라벨 발행',
@@ -245,8 +249,6 @@ export const popMaterialLotLabel = {
     defaultsFailed: '품목 기본값을 불러오지 못했습니다 — 값을 직접 넣으세요.',
     package: '포장',
     optional: '(선택)',
-    packageOn: '포장 넣기',
-    packageOff: '포장 없음',
     packageUom: '포장 단위',
     packageUomPlaceholder: '고르세요',
     packageCount: '포장 수',
@@ -327,8 +329,12 @@ export const popMaterialLotLabel = {
     loadingHint: '미입고 P/O 남은 양만큼 이 쪽에 필요한 LOT 만 만듭니다',
     loadingOther: '자재 관리 LOT 을 조회하고 있습니다',
     notes: {
-      NO_DEFAULT: '기본 단위 설정이 안되어있습니다. 직접 생성해 주세요.',
-      noDefaultHint: '[자재 관리 LOT 생성]으로 만든 LOT 은 이 탭에 그대로 보이고 찍을 수 있습니다.',
+      /** 기본값 · 환산이 없으면 서버가 P/O 줄마다 남은 양 전체를 LOT 하나로 만든다(서버 #1204, 사용자 2026-12-02). */
+      wholeLot: {
+        NO_DEFAULT: '기본 단위 설정이 없어 P/O 남은 양을 LOT 하나로 만들었습니다.',
+        NO_CONVERSION: '품목 단위 환산이 없어 P/O 남은 양을 LOT 하나로 만들었습니다.',
+      },
+      divideHint: '[수정]의 [나누기]에서 포장 단위를 넣어 나누세요.',
       NO_OPEN_PO: '입하 예정 계획이 없습니다. 관리자에게 문의하세요',
       noOpenPoHint: '이 공급사와 품목에 미입고 ERP P/O 가 없습니다',
       NO_CONVERSION: '품목 단위 환산이 없어 LOT 을 만들 수 없습니다. 관리자에게 문의하세요',
@@ -376,8 +382,6 @@ export const popMaterialLotLabel = {
       qty: '재고량',
       package: '포장',
       optional: '(선택)',
-      packageOn: '포장 넣기',
-      packageOff: '포장 없음',
       packageUom: '포장 단위',
       packageCount: '포장 수',
       qtyPerPackage: '포장당 수',
@@ -396,6 +400,27 @@ export const popMaterialLotLabel = {
       stateLocked: '입하됐거나 폐기한 LOT 이라 고칠 수 없습니다. 목록을 다시 불러왔습니다.',
       conflict: 'LOT 번호가 겹쳐 저장하지 못했습니다. 다시 저장하세요.',
       failed: '수정하지 못했습니다.',
+      /** 창 위 탭 — 안 C(사용자 2026-12-02). 나누기는 서버 #1206. */
+      modes: { label: '수정 방식', revise: '수량 수정', divide: '나누기' },
+      divide: {
+        unit: '포장 단위',
+        unitHint: '(LOT 하나의 수량)',
+        after: '나눈 뒤',
+        pieces: (qty: string, count: number) => `${qty} × ${count}개`,
+        sum: (count: number, total: string) => `모두 ${count}개, 합계 ${total}`,
+        problems: {
+          range: (max: string) => `0보다 크고 ${max}보다 작게 넣으세요`,
+          decimals: '소수는 6자리까지 넣을 수 있습니다',
+          integer: '이 단위는 정수만 넣을 수 있습니다',
+          tooMany: '한 번에 200개까지 나눌 수 있습니다',
+        },
+        note: '원래 LOT 이 첫 번째 LOT 이 되고, 번호는 새로 매겨집니다',
+        save: (count: number) => `${count}개로 나누기`,
+        saveIdle: '나누기',
+        saved: (count: number) => `${count}개로 나눴습니다`,
+        conflict: 'LOT 번호가 겹쳐 나누지 못했습니다. 다시 누르세요.',
+        failed: '나누지 못했습니다.',
+      },
     },
     /** [일괄 출력] 창(FR-015 · 시안 P0101 ④). */
     bulk: {
@@ -409,6 +434,9 @@ export const popMaterialLotLabel = {
       over: (max: number) => `최대 ${max}장까지 찍을 수 있습니다`,
       overBody: (count: number) =>
         `넣은 장수(${count})가 이 공급사와 품목의 미출력 LOT 수보다 많아 찍지 않습니다.`,
+      /** [P/O] 탭에서 연 줄의 LOT 만 셀 때(사용자 2026-12-01). */
+      overBodyLine: (count: number) =>
+        `넣은 장수(${count})가 이 발주 품목의 미출력 LOT 수보다 많아 찍지 않습니다.`,
       range: '찍을 LOT',
       rangeValue: (count: number) => `차례 1 ~ ${count} · ${count}장`, // ui-check-ignore: C-13 설계 확정 문구(specs 014 mockups/P0101)
       create: '먼저 만들기',
@@ -456,6 +484,48 @@ export const popMaterialLotLabel = {
       iqcRequired: '검사',
       /** 품목 표 미출력 칸의 빨간 칩 — 자동으로 만들 수 없는 까닭. */
       miss: { NO_DEFAULT: '기본값 없음', NO_CONVERSION: '환산 없음' },
+    },
+    /** 공급사 → P/O → 발주 품목 체크 → 출력(사용자 지시 2026-11-30). */
+    po: {
+      title: 'P/O',
+      empty: '발행할 P/O가 없습니다. 발주가 등록되면 나타납니다.',
+      noMatch: '찾는 P/O가 없습니다.',
+      /** 왼쪽 칸 머리 탭 [P/O | 공급사]의 읽는 이름. */
+      viewLabel: '왼쪽 목록',
+      findResult: (q: string, count: number) => `「${q}」 찾은 P/O ${count}건`,
+      /** P/O 가 없을 때 — 공급사 칸에서 품목을 골라 [자재 관리 LOT 생성]으로 만든다(사용자 지시 2026-12-01). */
+      noPoHint: 'P/O 없이 들어온 자재는 공급사에서 품목을 골라 만듭니다',
+      toSuppliers: '공급사에서 찾기',
+      pickPo: 'P/O를 고르세요. 고르면 발주 품목이 열립니다.',
+      columns: {
+        supplier: '공급사',
+        poNo: '발주번호',
+        orderDate: '발주일',
+        dueDate: '납기',
+        lines: '품목',
+        unprinted: '미출력',
+      },
+      lines: '발주 품목',
+      linesTitle: (poNo: string) => `${poNo} 발주 품목`,
+      /** 발주 품목을 체크해 찍은 결과 — 오른쪽 칸 제목. */
+      resultTitle: (poNo: string) => `${poNo} 라벨 발행 결과`,
+      lineColumns: {
+        check: '선택',
+        itemCode: '품목코드',
+        itemName: '품목명',
+        ordered: '발주',
+        remaining: '남음',
+        unprinted: '미출력',
+        printed: '출력됨',
+        iqc: 'IQC',
+      },
+      lineName: (itemCode: string, unprinted: number) => `${itemCode} 미출력 ${unprinted}장`,
+      emptyLines: '이 P/O에 남은 품목이 없습니다.',
+      /** 미출력 칸의 빨간 칩 — 라인 단위가 품목 기본 단위와 달라 자동으로 만들 수 없다. */
+      unitMismatch: '단위 다름',
+      selectAll: '전체 선택',
+      collecting: '체크한 품목의 LOT을 모으고 있습니다',
+      collectFailed: 'LOT을 모으지 못했습니다. 다시 시도해 주세요',
     },
   },
   /** 라벨 미리 보기(발행 · 다시 인쇄). */

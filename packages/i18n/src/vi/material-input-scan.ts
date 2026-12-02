@@ -56,6 +56,8 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       failed: 'Không tra cứu được. Vui lòng quét lại.',
       offline: 'Mất kết nối nên không tra cứu được vật tư. Vui lòng quét lại khi có kết nối.',
       recorded: (item: string, qty: string): string => `Đưa vào ${item} ${qty}`,
+      overWipLeft: (left: string): string =>
+        `Không thể đưa vào nhiều hơn số lượng còn có thể đưa vào (${left}). Hãy sửa số lượng.`,
       undone: (item: string): string => `Đã hủy lượt đưa vào chưa gửi của ${item}.`,
       allInput: (item: string): string => `${item} đã đưa vào hết lượng cấp phát.`,
       leftoversSent: (count: number): string =>
@@ -87,6 +89,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       empty: 'Vui lòng nhập số lượng đưa vào.',
       format: 'Vui lòng nhập số lượng đưa vào bằng chữ số.',
       notPositive: 'Số lượng đưa vào phải lớn hơn 0.',
+      overWipLeft: (left: string): string => `Hãy nhập tối đa ${left}.`,
     },
     keypadSubmit: 'Đăng ký đưa vào',
     summary: (todo: number, done: number): string =>
@@ -139,9 +142,9 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   },
   wipPick: {
     open: 'Chọn từ danh sách bán thành phẩm',
-    title: 'Chọn từ danh sách bán thành phẩm',
+    title: 'Chọn LOT bán thành phẩm để đưa vào',
     scope: (item: string, operation: string): string =>
-      `LOT bán thành phẩm ${item} của công đoạn trước ${operation}, trạng thái bình thường và còn số lượng. Không phân biệt W/O và kế hoạch sản xuất.`,
+      `Mặt hàng ${item} · Công đoạn trước ${operation}`,
     producedOn: 'Ngày sản xuất',
     producedOnAll: 'Tất cả',
     count: (count: number): string => `${String(count)} mục`,
@@ -149,11 +152,10 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       lotNo: 'Số LOT',
       producedOn: 'Ngày sản xuất',
       workOrder: 'W/O (kế hoạch SX)',
-      remaining: 'Số lượng còn lại',
+      remaining: 'Số lượng có thể đưa vào',
     },
     rowLabel: (lotNo: string, remainingWithUnit: string): string =>
-      `Chọn ${lotNo}, còn lại ${remainingWithUnit}`,
-    hint: 'Nhấn vào dòng thì cửa sổ đóng và LOT đó được thêm vào danh sách đưa vào.',
+      `Chọn ${lotNo}, có thể đưa vào ${remainingWithUnit}`,
     loading: 'Đang tải danh sách bán thành phẩm',
     loadFailed: 'Không tải được danh sách bán thành phẩm.',
     emptyTitle: 'Không có bán thành phẩm có thể đưa vào',
@@ -170,8 +172,6 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
         : `Bán thành phẩm · CĐ ${String(operationSeq)}${processName === null || processName === '' ? '' : ` ${processName}`}`,
     basis: (produced: string, consumed: string, remainingWithUnit: string): string =>
       `Kết quả ${produced} · Đã đưa vào ${consumed} · Số lượng còn lại ${remainingWithUnit}`,
-    filled: (item: string, qtyWithUnit: string): string =>
-      `${item} — Đã điền toàn bộ số lượng còn lại ${qtyWithUnit} của bán thành phẩm. Chỉ giảm khi đưa vào từng phần.`,
     exceeded: (remainingWithUnit: string, produced: string, consumed: string): string =>
       `Đã đưa vào nhiều hơn số lượng còn lại (${remainingWithUnit}). Trong kết quả ${produced}, đã đưa vào ${consumed}.`,
     allInput: (item: string): string => `${item} — đã đưa vào hết số lượng bán thành phẩm còn lại.`,
