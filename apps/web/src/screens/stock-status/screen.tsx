@@ -23,7 +23,7 @@ import {
 } from '../../patterns/split-orientation';
 import { formatAsOf } from './as-of';
 import { BalanceFilterBar } from './balance-filter-bar';
-import { BalanceTable } from './balance-table';
+import { BalanceTable, balanceRowKey } from './balance-table';
 import { useStockCodeNames } from './code-names';
 import {
   defaultBusinessPeriod,
@@ -299,6 +299,18 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
 
   const list = useBalanceList(listQuery);
   const rows = list.data?.items ?? EMPTY_ROWS;
+
+  /*
+   * 품목별 · 위치별에서 고른 줄(omf-all-around#375) — [재등록] · [폐기 요청]이 그 줄의 창고 · 품목으로 처리 대기 판정을
+   * 찾는다. 주소에 두지 않는다(화면 안의 잠깐 고름). 지금 목록에 없는 줄이면 고르지 않은 것으로 본다.
+   */
+  const [pickedRowKey, setPickedRowKey] = useState<string | null>(null);
+  const pickedRow =
+    view === 'lot' ? null : (rows.find((row) => balanceRowKey(row) === pickedRowKey) ?? null);
+  const pickedTarget =
+    pickedRow === null || (pickedRow.warehouseId ?? warehouseId) === null
+      ? null
+      : { warehouseId: (pickedRow.warehouseId ?? warehouseId) as number, itemId: pickedRow.itemId };
   const pageView = toPageView(list.data?.page ?? { page, size: 0, total: 0 }, rows.length);
 
   /**
@@ -652,6 +664,15 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           apply(view, filters, sortKey);
         }}
         onToggleSelect={toggleSelectLot}
+        {...(scope === undefined
+          ? {}
+          : {
+              pickedRowKey: pickedRow === null ? null : pickedRowKey,
+              onPickRow: (row: BalanceView) => {
+                const key = balanceRowKey(row);
+                setPickedRowKey((current) => (current === key ? null : key));
+              },
+            })}
         /* 005 FR-035 — 행의 입하 LOT 번호를 누르면 그 입하 LOT 으로 거른다. 다른 조건 · 보기 · 정렬은 그대로다. */
         onFilterInboundLot={(ref) => {
           apply(view, { ...filters, inboundLot: toInboundLotParam(ref) }, sortKey);
@@ -745,7 +766,10 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         /* 처리 대기 판정이 있으면 재등록 · 폐기 요청 창을 연다(omf-all-around#375 · 명세 4장). */
         actions={
           scope === undefined ? undefined : (
-            <LotDispositionActions lotId={selectedLotId} scope={scope} />
+            <LotDispositionActions
+              target={selectedLotId === null ? null : { lotId: selectedLotId }}
+              scope={scope}
+            />
           )
         }
       />
@@ -1015,7 +1039,13 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
             }}
           />
 
-          <Tabs aria-label={t.views.label} items={tabItems} value={view} onChange={changeView} />
+          <div className="stock-status-view-row">
+            <Tabs aria-label={t.views.label} items={tabItems} value={view} onChange={changeView} />
+            {/* 품목별 · 위치별 — 고른 줄의 처리 대기 판정으로 재등록 · 폐기 요청(LOT별은 LOT 상세 맨 위에 선다). */}
+            {scope !== undefined && view !== 'lot' && (
+              <LotDispositionActions target={pickedTarget} scope={scope} />
+            )}
+          </div>
         </section>
         {hasLotDetail && (
           <PaneSplitter

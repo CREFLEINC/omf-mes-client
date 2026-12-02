@@ -51,6 +51,16 @@ export const stockStatus = {
     inboundLotNo: '입하 LOT 번호',
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
   },
+  /** 품목별 · 위치별에서 고른 줄에 처리 대기 판정이 여럿일 때 고르는 창(omf-all-around#375). */
+  pick: {
+    reinstateTitle: '재등록할 판정 고르기',
+    disposalTitle: '폐기 요청할 판정 고르기',
+    close: '닫기',
+    next: '다음',
+    option: (lotNo: string, typeName: string, qty: number): string =>
+      `${lotNo} · ${typeName} · ${qty.toLocaleString('ko-KR')}`,
+    types: { NORMAL: '정상', CONCESSION: '특채', SCRAP: '폐기' },
+  },
   actions: {
     prevPage: '이전',
     nextPage: '다음',

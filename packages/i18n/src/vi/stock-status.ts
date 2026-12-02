@@ -34,6 +34,15 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     inboundLotNo: 'Số LOT nhập hàng',
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
   },
+  pick: {
+    reinstateTitle: 'Chọn quyết định để đăng ký lại',
+    disposalTitle: 'Chọn quyết định để yêu cầu hủy',
+    close: 'Đóng',
+    next: 'Tiếp',
+    option: (lotNo: string, typeName: string, qty: number): string =>
+      `${lotNo} · ${typeName} · ${qty.toLocaleString('vi-VN')}`,
+    types: { NORMAL: 'Bình thường', CONCESSION: 'Chấp nhận đặc biệt', SCRAP: 'Hủy' },
+  },
   actions: {
     prevPage: 'Trước',
     nextPage: 'Sau',
