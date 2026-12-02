@@ -424,22 +424,6 @@ export const DistributionControls = ({
       }),
     ),
   ];
-  /* 생산 전환 시간 — 분배할 품목이 그 라인에서 쓰는 값(서버 #1216). 등록되지 않았으면 보이지 않는다. */
-  const changeoverTexts = [
-    ...new Set(
-      ready.flatMap((row) => {
-        const target = targetOf(row.owner);
-        const own =
-          target?.itemId === undefined
-            ? undefined
-            : lineContexts.get(row.id)?.changeovers.get(target.itemId);
-        return [
-          ...(own?.moldChangeSeconds ? [`금형 교체 ${durationText(own.moldChangeSeconds)}`] : []),
-          ...(own?.purgeSeconds ? [`퍼징 ${durationText(own.purgeSeconds)}`] : []),
-        ];
-      }),
-    ),
-  ];
   const legend = [
     ...[...legendShifts.values()]
       .sort((a, b) => a.startTime.localeCompare(b.startTime))
@@ -448,7 +432,6 @@ export const DistributionControls = ({
         return `${shift.name} ${shiftTime(shift)} 가동 ${durationText(shiftSeconds(shift) - rest)}${rest > 0 ? ` (휴식 ${durationText(rest)})` : ''}`;
       }),
     ...cycleTexts,
-    ...changeoverTexts,
     ...(undetermined > 0 ? [`작업 캘린더 미설정 ${undetermined}일`] : []),
   ];
 
@@ -494,8 +477,20 @@ export const DistributionControls = ({
         ? undefined
         : lineContexts.get(row.id)?.changeovers.get(target.itemId);
     const base = baseCycle(target, own?.activeCavityCount);
+    const line = lineContexts.get(row.id);
+    const minutes = (seconds: number | null | undefined) =>
+      seconds === null || seconds === undefined ? null : seconds / 60;
     return {
       base,
+      /* 그 라인의 생산 전환 기본 시간 — 품목 설비 · 금형 연결 값(서버 #1216). 라인 정보를 받은 뒤에만. */
+      ...(line
+        ? {
+            changeover: {
+              moldChangeMinutes: minutes(own?.moldChangeSeconds),
+              purgeMinutes: minutes(own?.purgeSeconds),
+            },
+          }
+        : {}),
       ...(own?.cavityCount != null &&
       own.activeCavityCount != null &&
       cycleFromMold(target, own.activeCavityCount)

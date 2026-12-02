@@ -5,6 +5,7 @@
 import { formatQty } from './process-model';
 import type {
   CapacityShortage,
+  CellChangeover,
   DistributionSegment,
   DistributionTarget,
 } from './segmented-distribution-model';
@@ -78,6 +79,10 @@ export const shortageMessage = (
 };
 
 /** 교대 길이 — 「13시간」 「11시간 40분」. */
+/** 칸에서 뺀 생산 전환 — 「퍼징 15분」, 「금형 교체 30분」, 둘 다면 「금형 교체, 퍼징 45분」. */
+export const changeoverTag = (change: CellChangeover): string =>
+  `${change.purge && change.moldChange ? '금형 교체, 퍼징' : change.purge ? '퍼징' : '금형 교체'} ${durationText(change.seconds)}`;
+
 export const durationText = (seconds: number): string => {
   const minutes = Math.round(seconds / 60);
   const hours = Math.floor(minutes / 60);
