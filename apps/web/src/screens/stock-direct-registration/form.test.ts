@@ -131,4 +131,19 @@ describe('defaultLocationOf — 창고 기본 위치', () => {
       defaultLocationOf([loc(1, 'PUTAWAY_STAGING'), loc(3, 'WAREHOUSE_WHOLE')])?.locationId,
     ).toBe(3);
   });
+
+  it('제조일 · 생산일이 공장 오늘을 넘으면 막는다', () => {
+    const draft = {
+      ...EMPTY_DRAFT,
+      lotTypeCode: 'MATERIAL' as const,
+      manufacturedOn: '2026-12-03',
+    };
+    expect(validateDraft(draft, 1, t.errors, '2026-12-02').manufacturedOn).toBe(
+      t.errors.manufacturedOn,
+    );
+    expect(
+      validateDraft({ ...draft, manufacturedOn: '2026-12-02' }, 1, t.errors, '2026-12-02')
+        .manufacturedOn,
+    ).toBeUndefined();
+  });
 });

@@ -268,7 +268,7 @@ export const RegisterDialog = ({
   };
 
   const submit = async (): Promise<void> => {
-    const nextErrors = validateDraft(draft, plantId, t.errors);
+    const nextErrors = validateDraft(draft, plantId, t.errors, plantToday());
     setErrors(nextErrors);
     if (hasErrors(nextErrors)) return;
     const body = toBody(draft, plantId);
@@ -484,7 +484,10 @@ export const RegisterDialog = ({
             )}
           </Field>
           {draft.lotTypeCode !== '' && (
-            <Field label={isMaterial ? t.fields.manufacturedOn : t.fields.producedOn}>
+            <Field
+              label={isMaterial ? t.fields.manufacturedOn : t.fields.producedOn}
+              error={errorOf('manufacturedOn')}
+            >
               {({ id }) => (
                 <DatePicker
                   id={id}

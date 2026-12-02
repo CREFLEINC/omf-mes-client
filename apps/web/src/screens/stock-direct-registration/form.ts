@@ -43,6 +43,7 @@ export type DraftField =
   | 'quantity'
   | 'packageUomId'
   | 'packageCount'
+  | 'manufacturedOn'
   | 'reasonCode'
   | 'remarks';
 
@@ -58,6 +59,7 @@ export interface ErrorText {
   quantity: string;
   packageUom: string;
   packageCount: string;
+  manufacturedOn: string;
   reason: string;
   remarks: (max: number) => string;
 }
@@ -82,6 +84,8 @@ export const validateDraft = (
   draft: Draft,
   plantId: number | null,
   text: ErrorText,
+  /** 공장 오늘(YYYY-MM-DD) — 제조일 · 생산일은 이 날을 넘을 수 없다(서버도 막는다). */
+  today?: string,
 ): DraftErrors => {
   const errors: DraftErrors = {};
   if (draft.lotTypeCode === '') errors.lotTypeCode = text.lotType;
@@ -103,6 +107,9 @@ export const validateDraft = (
     if (count === null || !Number.isInteger(count) || count < 1) {
       errors.packageCount = text.packageCount;
     }
+  }
+  if (today !== undefined && draft.manufacturedOn !== '' && draft.manufacturedOn > today) {
+    errors.manufacturedOn = text.manufacturedOn;
   }
   if (draft.reasonCode === '') errors.reasonCode = text.reason;
   if (draft.remarks.trim().length > REMARKS_MAX) errors.remarks = text.remarks(REMARKS_MAX);

@@ -164,7 +164,14 @@ export const PopDirectLotLabelScreen = () => {
   const allOn = rows.length > 0 && rows.every((lot) => selected.has(lot.lotId));
 
   const tableFitRef = useRef<HTMLDivElement>(null);
-  const pageSize = useFitTableRows(tableFitRef, { fallback: 5 });
+  /*
+   * 탭 · 정렬 · 찾기 · 인쇄 중 안내가 바뀌면 진동 막기 천장을 푼다(pager `resetKey`, T054) — 인쇄 중 안내가 잠깐 자리를
+   * 차지해 줄 수가 줄었다가, 안내가 사라진 뒤에도 그 줄 수에 묶여 아래가 비던 것을 막는다.
+   */
+  const pageSize = useFitTableRows(tableFitRef, {
+    fallback: 5,
+    resetKey: `${tab}|${order}|${query}|${String(printing.isRunning)}`,
+  });
   const page = useClientPage(rows, pageSize);
 
   const chooseTab = (next: LabelState): void => {
