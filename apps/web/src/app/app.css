@@ -18169,6 +18169,14 @@ dialog.layout-editor-dialog {
   transform: translateY(-50%);
 }
 
+/* LOT별 아래 구획 탭(LOT 정보 · 수불 이력) — 탭 안의 수불 이력은 바깥 구획 상자를 그대로 쓰고 한 겹 더 두르지 않는다. */
+.stock-status-detail-tabs .pane {
+  border: none;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
 /* 폐기 요청 창 — 재등록 창과 같은 두 칸 배치(사용자 지시 2026-12-02). 자체 폐기는 옆 거래처 입력칸과 같은 줄 높이에. */
 .disposal-request-form > .disposal-request-self {
   align-self: end;

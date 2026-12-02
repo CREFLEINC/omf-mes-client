@@ -18,6 +18,11 @@
 export const stockStatus = {
   title: '재고 현황·상태 조회',
   breadcrumbRoot: '구매 / 자재 관리',
+  /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
+  detailTabs: {
+    info: 'LOT 정보',
+    history: '수불 이력',
+  },
   panes: {
     search: '조회 조건',
     list: '재고 잔액 목록',

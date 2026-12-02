@@ -322,6 +322,13 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
    * 찾는다. 주소에 두지 않는다(화면 안의 잠깐 고름). 지금 목록에 없는 줄이면 고르지 않은 것으로 본다.
    */
   const [pickedRowKey, setPickedRowKey] = useState<string | null>(null);
+  /* LOT별 아래 구획의 탭 — LOT 정보 · 수불 이력(사용자 지시 2026-12-02). 고른 LOT 이 바뀌어도 보던 탭을 둔다. */
+  /* 주소가 이력 기간 · 고른 거래를 담고 있으면(공유 · 새로고침) 수불 이력 탭으로 연다. */
+  const [detailTab, setDetailTab] = useState<'info' | 'history'>(() =>
+    searchParams.has(SELECTION_KEYS.historyFrom) || searchParams.has(SELECTION_KEYS.transaction)
+      ? 'history'
+      : 'info',
+  );
   const pickedRow =
     view === 'lot' ? null : (rows.find((row) => balanceRowKey(row) === pickedRowKey) ?? null);
   const pickedTarget =
@@ -1174,16 +1181,38 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
          * **목록이 실패하면 내지 않는다** — 상세의 수량 다섯이 목록의 줄에서 오므로 낼 것이 없고,
          * 배너가 이미 사유와 「다시 시도」를 냈다. 반대 방향(상세 실패)은 위 목록을 가리지 않는다.
          */}
+        {/* LOT 정보와 수불 이력은 위아래로 늘어놓지 않고 탭으로 나눈다(사용자 지시 2026-12-02 · LOT별만). */}
         {hasLotDetail && (
           <div
             className="list-detail-detail is-bare"
             role="region"
             aria-label={`${t.panes.detail} · ${t.panes.history}`}
           >
-            <section className="pane" aria-label={t.panes.detail}>
-              {detailPane()}
+            <section className="pane stock-status-detail-tabs" aria-label={t.panes.detail}>
+              <Tabs
+                aria-label={`${t.detailTabs.info} · ${t.detailTabs.history}`}
+                items={[
+                  {
+                    value: 'info',
+                    label: t.detailTabs.info,
+                    content: detailTab === 'info' ? detailPane() : null,
+                  },
+                  {
+                    value: 'history',
+                    label: t.detailTabs.history,
+                    content:
+                      detailTab === 'history'
+                        ? /* 고른 LOT 이 없으면 LOT 정보 탭과 같은 「고르세요」를 낸다. */
+                          (historySection ?? detailPane())
+                        : null,
+                  },
+                ]}
+                value={detailTab}
+                onChange={(next) => {
+                  setDetailTab(next === 'history' ? 'history' : 'info');
+                }}
+              />
             </section>
-            {historySection}
           </div>
         )}
       </div>

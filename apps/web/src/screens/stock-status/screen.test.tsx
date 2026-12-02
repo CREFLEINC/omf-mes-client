@@ -2220,10 +2220,13 @@ describe('StockStatusScreen — 이력 기간의 수명', () => {
    * 빼면 400이다 — 성능이 아니라 가능·불가능의 문제다.
    */
   it('기간이 없으면 이력을 부르지 않고 「아직 조회하지 않았다」를 낸다', async () => {
-    const { requests } = renderScreen(
+    const { requests, user } = renderScreen(
       [balanceRoute(), lotDetailRoute(heldLotDetail(TODAY)), ...historyRoutes(), ...lookupRoutes()],
       `${LOT_VIEW}&sel=9401`,
     );
+
+    /* 주소에 이력 기간이 없으면 LOT 정보 탭으로 열린다 — 수불 이력 탭을 누른다(사용자 지시 2026-12-02). */
+    await user.click(await screen.findByRole('tab', { name: t.detailTabs.history }));
 
     await screen.findByText(t.history.empty.notQueriedTitle);
 
@@ -2586,8 +2589,8 @@ describe('StockStatusScreen — 이력의 빈 상태와 실패', () => {
     });
 
     expect(historyPane()).toContainElement(retry);
-    /* 위 두 구획이 여전히 그려져 있다. */
-    expect(screen.getByRole('group', { name: t.detail.quantities })).toBeInTheDocument();
+    /* LOT 정보 탭과 잔액 목록은 그대로 쓸 수 있다(LOT 정보는 옆 탭 · 사용자 지시 2026-12-02). */
+    expect(screen.getByRole('tab', { name: t.detailTabs.info })).toBeEnabled();
     expect(
       within(within(listPane()).getByRole('table')).getAllByText('SAMPLE-LOT-0001').length,
     ).toBeGreaterThan(0);
@@ -2805,6 +2808,8 @@ describe('StockStatusScreen — 이력과 다른 구획의 관계', () => {
       [balanceRoute(), lotDetailRoute(heldLotDetail(TODAY)), ...historyRoutes(), ...lookupRoutes()],
       `${LOT_VIEW}&sel=9401`,
     );
+
+    await user.click(await screen.findByRole('tab', { name: t.detailTabs.history }));
 
     await screen.findByText(t.history.empty.notQueriedTitle);
 
