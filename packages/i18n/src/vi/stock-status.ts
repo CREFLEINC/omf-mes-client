@@ -45,9 +45,8 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     noPending: 'Không có quyết định chờ xử lý',
     decisionType: 'Quyết định',
     decisionQty: 'Số lượng quyết định',
-    noSelectionTitle: 'Chưa chọn dòng nào',
-    noSelectionDescription:
-      'Chọn một dòng trong danh sách để xem LOT, quyết định chờ xử lý và tái nhập · yêu cầu hủy.',
+    noSelectionTitle: 'Chưa chọn tồn kho nào',
+    noSelectionDescription: 'Chọn một tồn kho trong danh sách để xem thông tin chi tiết.',
   },
   pick: {
     reinstateTitle: 'Chọn quyết định để đăng ký lại',

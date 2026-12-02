@@ -283,13 +283,11 @@ describe('BalanceTable — 1단 그룹 헤더', () => {
     expect(screen.getAllByText('SAMPLE-ITEM-01').length).toBeGreaterThan(0);
   });
 
-  it('위치별은 위치로 묶는다', () => {
+  /* 위치별도 LOT별처럼 머리 줄 없이 줄마다 위치를 보인다(사용자 지시 2026-12-02). */
+  it('위치별은 위치 머리 줄이 없다', () => {
     renderTable({ view: 'location', rows: locationViewFixtures });
 
-    expect(
-      screen.getByText(t.groupHeader.location('SAMPLE-LOC-01 · 합성 위치 가')),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText(/^위치: /)).toHaveLength(2);
+    expect(screen.queryAllByText(/^위치: /)).toHaveLength(0);
   });
 
   /* **중첩 그룹을 만들지 않는다**(이슈 #21 §4 미결 4 — 다단 위치 트리 없음). */

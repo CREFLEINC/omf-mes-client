@@ -64,9 +64,8 @@ export const stockStatus = {
     noPending: '처리 대기 판정이 없습니다',
     decisionType: '판정',
     decisionQty: '판정 수량',
-    noSelectionTitle: '고른 줄이 없습니다',
-    noSelectionDescription:
-      '목록에서 줄을 고르면 LOT·처리 대기 판정과 재등록·폐기 요청을 볼 수 있습니다.',
+    noSelectionTitle: '선택한 재고가 없습니다',
+    noSelectionDescription: '목록에서 재고를 선택하면 상세 정보를 확인할 수 있습니다.',
   },
   pick: {
     reinstateTitle: '재등록할 판정 고르기',

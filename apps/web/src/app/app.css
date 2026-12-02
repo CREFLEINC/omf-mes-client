@@ -42603,6 +42603,18 @@ body:has(
  * 탭 줄 오른쪽 — 송신 · 수신 칩 다음에 배치 「⋯」(단말 관리와 같은 순서). 칩은 건수를 받은 뒤에야 꽂혀 늦게 붙으므로
  * 차례를 CSS 로 정한다.
  */
+/*
+ * 자재 현황 관리 — 탭 줄 오른쪽은 「마지막 갱신 · 갱신 → 품질 상태 칩 → 배치 ⋯」 차례(사용자 지시 2026-12-02). 배치 단추는
+ * 따로 꽂혀 붙는 순서가 그때그때 달라 CSS 로 정한다.
+ */
+.hub-actions:has(> .stock-status-refresh-button) > .inspection-hub-counts {
+  order: 1;
+}
+
+.hub-actions:has(> .stock-status-refresh-button) > .more-menu {
+  order: 2;
+}
+
 .hub-actions:has(> .erp-send-chips) > .more-menu,
 .hub-actions:has(> .erp-link-state) > .more-menu {
   order: 2;

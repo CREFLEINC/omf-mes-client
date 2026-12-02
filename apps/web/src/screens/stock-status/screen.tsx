@@ -740,6 +740,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         <RowDetailPane
           key={balanceRowKey(pickedRow)}
           row={pickedRow}
+          isStacked={isStacked}
           warehouseId={pickedTarget.warehouseId}
           scope={scope}
           itemCode={pickedRow.itemCode ?? t.values.empty}
@@ -877,21 +878,6 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   const headerActions = (
     <>
       {/*
-       * 품질 상태 칩 — 탭 줄 오른쪽, 기준 시각 앞(사용자 지시 2026-12-02 · 검사 조회 · 판정의 상태 칩 자리).
-       * 누르면 그 품질 상태로 바로 조회한다. 조회 전에는 걸 대상이 없어 세우지 않는다.
-       */}
-      {listQuery !== null && (
-        <QualityStatusChips
-          codes={codeList.quality}
-          counts={qualityCounts}
-          nameOf={codeNames.quality}
-          selected={filters.qualityStatus}
-          onChange={(qualityStatus) => {
-            apply(view, { ...filters, qualityStatus }, sortKey);
-          }}
-        />
-      )}
-      {/*
        * 조회 시점 스냅샷임을 밝힌다 — 이 화면은 자동으로 갱신되지 않는다.
        * 조회하기 전에는 가리킬 시각이 없어 내지 않는다.
        *
@@ -937,6 +923,21 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
       >
         {t.actions.refresh}
       </Button>
+      {/*
+       * 품질 상태 칩 — 탭 줄 오른쪽, 「갱신」 뒤 · 배치 단추(⋯) 앞(사용자 지시 2026-12-02 「갱신 → 라벨 → 배치」 순).
+       * 누르면 그 품질 상태로 바로 조회한다. 조회 전에는 걸 대상이 없어 세우지 않는다.
+       */}
+      {listQuery !== null && (
+        <QualityStatusChips
+          codes={codeList.quality}
+          counts={qualityCounts}
+          nameOf={codeNames.quality}
+          selected={filters.qualityStatus}
+          onChange={(qualityStatus) => {
+            apply(view, { ...filters, qualityStatus }, sortKey);
+          }}
+        />
+      )}
     </>
   );
 

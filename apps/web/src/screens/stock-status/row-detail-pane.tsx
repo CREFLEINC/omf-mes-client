@@ -18,6 +18,8 @@ const t = messages.stockStatus;
 
 export interface RowDetailPaneProps {
   row: BalanceView;
+  /** 상하 배치면 상세 칸이 넓어 품목코드 · 품목명을 한 줄에 둔다(사용자 지시 2026-12-02). */
+  isStacked?: boolean;
   warehouseId: number;
   scope: StockScope;
   itemCode: string;
@@ -35,6 +37,7 @@ export interface RowDetailPaneProps {
  */
 export const RowDetailPane = ({
   row,
+  isStacked = false,
   warehouseId,
   scope,
   itemCode,
@@ -137,16 +140,16 @@ export const RowDetailPane = ({
           label={t.rowDetail.summary}
           /*
            * 품목코드 · 품목명 · 위치는 한 줄씩(긴 품목명이 두 줄로 꺾이지 않게), 수량은 보유 · 단위 / 가용 · 보류로
-           * 짝짓는다(사용자 지시 2026-12-02).
+           * 짝짓는다. 상하 배치는 칸이 넓어 품목코드 · 품목명을 한 줄에 둔다(사용자 지시 2026-12-02).
            */
           items={[
             {
               key: 'itemCode',
               label: t.table.itemCode,
               value: <strong className="stock-status-item-code">{itemCode}</strong>,
-              wide: true,
+              wide: !isStacked,
             },
-            { key: 'itemName', label: t.table.itemName, value: itemName, wide: true },
+            { key: 'itemName', label: t.table.itemName, value: itemName, wide: !isStacked },
             ...(locationName === null
               ? []
               : [{ key: 'location', label: t.table.location, value: locationName, wide: true }]),

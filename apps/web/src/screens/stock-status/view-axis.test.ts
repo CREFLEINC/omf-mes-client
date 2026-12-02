@@ -73,10 +73,10 @@ describe('groupAxisOf — 1단 그룹 헤더의 축', () => {
     expect(groupAxisOf('item')).toBeNull();
   });
 
-  /* LOT별은 줄마다 품목코드 · 품목명이 있어 묶지 않는다(사용자 지시 2026-12-02). */
-  it('LOT별은 묶지 않고, 위치별은 위치로 묶는다', () => {
+  /* LOT별 · 위치별은 줄마다 품목 · 위치 칸이 있어 묶지 않는다(사용자 지시 2026-12-02). */
+  it('LOT별 · 위치별도 묶지 않는다', () => {
     expect(groupAxisOf('lot')).toBeNull();
-    expect(groupAxisOf('location')).toBe('location');
+    expect(groupAxisOf('location')).toBeNull();
   });
 
   /*
