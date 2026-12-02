@@ -49,7 +49,7 @@ describe('분배 기간 선택', () => {
       '2099-01-03 ~ 2099-01-09',
     );
   });
-  it('두 날짜를 선택해야 반영하고 이전 날짜를 누르면 시작일을 다시 지정한다', async () => {
+  it('두 날짜를 선택해야 반영하고 시작일보다 앞 날짜를 누르면 그 날짜부터 시작일까지로 정한다(사용자 지시 2026-12-02)', async () => {
     const change = vi.fn();
     const user = userEvent.setup();
     renderWithProviders(
@@ -64,9 +64,11 @@ describe('분배 기간 선택', () => {
     await user.click(screen.getByRole('button', { name: '2099-01-15' }));
     expect(change).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: '2099-01-12' }));
-    expect(change).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: '2099-01-18' }));
-    expect(change).toHaveBeenCalledExactlyOnceWith(['2099-01-12', '2099-01-18']);
+    expect(change).toHaveBeenCalledExactlyOnceWith(['2099-01-12', '2099-01-15']);
     expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '분배 기간' }));
+    await user.click(screen.getByRole('button', { name: '2099-01-12' }));
+    await user.click(screen.getByRole('button', { name: '2099-01-18' }));
+    expect(change).toHaveBeenLastCalledWith(['2099-01-12', '2099-01-18']);
   });
 });

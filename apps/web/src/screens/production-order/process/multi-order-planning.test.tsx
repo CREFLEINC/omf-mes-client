@@ -248,30 +248,32 @@ const distribute = async (targets: Record<string, string> = {}) => {
       (row) =>
         targets[row.querySelector('.erp-wo-distribution-owner-number')?.textContent ?? ''] !== '0',
     );
+  /* 한 라인의 하루에는 계획 하나 — A 는 첫날 하루, B 는 둘째 · 셋째 날로 기간을 나눈다. */
+  const pickPeriod = async (n: number, from: string, to: string) => {
+    await user.click(screen.getByRole('button', { name: `조건 ${n} 분배 기간` }));
+    for (const date of [from, to]) {
+      while (!screen.queryByRole('button', { name: date }))
+        await user.click(screen.getByRole('button', { name: '다음 달' }));
+      await user.click(screen.getByRole('button', { name: date }));
+    }
+  };
+  const nextDay = (date: string, days: number) => {
+    const next = new Date(`${date}T12:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + days);
+    return next.toISOString().slice(0, 10);
+  };
   for (const [index, button] of conditionButtons.entries()) {
     await user.click(button);
-    const group = screen.getByRole('group', { name: `분배 조건 ${index + 1}` });
-    const total = Number(
-      (within(group).getByRole('textbox', { name: `조건 ${index + 1} 수량` }) as HTMLInputElement)
-        .value,
-    );
-    await user.click(
-      within(group).getByRole('combobox', { name: `조건 ${index + 1} 생산 라인 선택` }),
-    );
+    const n = index + 1;
+    await user.click(screen.getByRole('combobox', { name: `조건 ${n} 생산 라인 선택` }));
     await user.click(await screen.findByRole('option', { name: /^라인 1/ }));
-    await user.click(within(group).getByRole('combobox', { name: `조건 ${index + 1} 분배 방식` }));
-    await user.click(screen.getByRole('option', { name: '날짜별 직접 입력' }));
-    const inputs = within(group).getAllByRole('textbox', {
-      name: new RegExp(`조건 ${index + 1} [0-9]{4}-`),
-    });
-    for (const [day, input] of inputs.entries()) {
-      /* 한 라인의 하루에는 계획 하나 — A 는 첫날, B 는 둘째 · 셋째 날. */
-      const qty = index === 0 ? (day === 0 ? total : 0) : day === 1 || day === 2 ? total / 2 : 0;
-      await user.clear(input);
-      await user.type(input, String(qty));
-    }
+    const first = screen
+      .getByRole('button', { name: `조건 ${n} 분배 기간` })
+      .textContent!.slice(0, 10);
+    if (index === 0) await pickPeriod(n, first, first);
+    else await pickPeriod(n, nextDay(first, 1), nextDay(first, 2));
   }
-  await user.click(screen.getByRole('button', { name: '분배 미리보기' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: '분배안 적용' })).toBeEnabled());
   expect(screen.queryByRole('button', { name: '계획 저장' })).toBeNull();
   await user.click(screen.getByRole('button', { name: '분배안 적용' }));
 
