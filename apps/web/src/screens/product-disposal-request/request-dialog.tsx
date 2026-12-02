@@ -267,6 +267,7 @@ export const DisposalRequestDialog = ({
           qtyText={qtyText}
           partners={partners.data ?? []}
           isPartnersError={partners.isError}
+          hasNoPartner={partners.isSuccess && partners.data.length === 0}
           issueTypes={issueTypes}
           issueReasons={issueReasons}
           fieldErrors={write.fieldErrors}

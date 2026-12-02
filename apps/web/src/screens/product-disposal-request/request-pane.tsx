@@ -19,6 +19,8 @@ export interface RequestPaneProps {
   qtyText: string;
   partners: readonly DisposalPartner[];
   isPartnersError: boolean;
+  /** 폐기 거래처를 다 읽었는데 하나도 없다 — 거래처 칸을 빼고 자체 폐기만 둔다. */
+  hasNoPartner: boolean;
   issueTypes: LookupSource;
   issueReasons: LookupSource;
   /**
@@ -55,6 +57,7 @@ export const RequestPane = ({
   qtyText,
   partners,
   isPartnersError,
+  hasNoPartner,
   issueTypes,
   issueReasons,
   fieldErrors,
@@ -138,31 +141,33 @@ export const RequestPane = ({
             </span>
           )}
         </div>
-        <div className="field-cell">
-          <span className="field-label">
-            <label htmlFor={partnerId}>{t.issue.partnerLabel}</label>
-            {/* 자체 폐기가 아니면 거래처를 골라야 요청된다 — 그때만 필수 표시. */}
-            {!draft.isSelfDisposal && (
-              <span className="required-mark" aria-hidden="true">
-                {' *'}
-              </span>
-            )}
-          </span>
-          <Select
-            id={partnerId}
-            options={partners.map((partner) => ({
-              value: String(partner.partnerId),
-              label: partner.label,
-            }))}
-            value={draft.partnerId === '' ? null : draft.partnerId}
-            placeholder={t.issue.partnerPlaceholder}
-            /* 고를 거래처가 없으면 열리지 않게 잠근다 — 자체 폐기로만 요청한다(사용자 지시 2026-12-02). */
-            disabled={draft.isSelfDisposal || partners.length === 0}
-            invalid={partnerError !== undefined}
-            onChange={(value) => onChange({ partnerId: value })}
-          />
-          {partnerError !== undefined && <span className="field-error">{partnerError}</span>}
-        </div>
+        {/* 고를 폐기 거래처가 없으면 칸을 빼고 자체 폐기만 보인다(사용자 지시 2026-12-02). */}
+        {!hasNoPartner && (
+          <div className="field-cell">
+            <span className="field-label">
+              <label htmlFor={partnerId}>{t.issue.partnerLabel}</label>
+              {/* 자체 폐기가 아니면 거래처를 골라야 요청된다 — 그때만 필수 표시. */}
+              {!draft.isSelfDisposal && (
+                <span className="required-mark" aria-hidden="true">
+                  {' *'}
+                </span>
+              )}
+            </span>
+            <Select
+              id={partnerId}
+              options={partners.map((partner) => ({
+                value: String(partner.partnerId),
+                label: partner.label,
+              }))}
+              value={draft.partnerId === '' ? null : draft.partnerId}
+              placeholder={t.issue.partnerPlaceholder}
+              disabled={draft.isSelfDisposal}
+              invalid={partnerError !== undefined}
+              onChange={(value) => onChange({ partnerId: value })}
+            />
+            {partnerError !== undefined && <span className="field-error">{partnerError}</span>}
+          </div>
+        )}
         <div className="field-cell disposal-request-self">
           <Checkbox
             /*

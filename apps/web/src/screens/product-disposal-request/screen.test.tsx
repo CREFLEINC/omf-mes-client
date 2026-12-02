@@ -538,12 +538,15 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     expect(screen.getByRole('button', { name: t.request.open })).toBeInTheDocument();
   });
 
-  /* 고를 거래처가 없으면 거래처 칸이 열리지 않는다(사용자 지시 2026-12-02) — 자체 폐기로만 요청한다. */
-  it('폐기 거래처가 없으면 거래처 칸을 잠근다', async () => {
+  /* 고를 거래처가 없으면 거래처 칸을 빼고 자체 폐기만 둔다(사용자 지시 2026-12-02). */
+  it('폐기 거래처가 없으면 거래처 칸 없이 자체 폐기만 보인다', async () => {
     await openRequestDialog({ noPartners: true });
 
     const dialog = await screen.findByRole('dialog');
-    await waitFor(() => expect(within(dialog).getByLabelText(t.issue.partnerLabel)).toBeDisabled());
+    expect(
+      await within(dialog).findByRole('checkbox', { name: t.issue.selfDisposal }),
+    ).toBeVisible();
+    await waitFor(() => expect(within(dialog).queryByLabelText(t.issue.partnerLabel)).toBeNull());
   });
 
   /** 재등록 창과 맞춰 확인 단추 옆 「확정하면 취소할 수 없습니다.」를 두지 않는다(사용자 지시 2026-12-02). */
