@@ -1,11 +1,13 @@
 import type { components } from '@omf-mes/api-client';
 import {
   useInfiniteQuery,
+  useQueries,
   type InfiniteData,
   type UseInfiniteQueryResult,
 } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { locationKeys, type Location } from '../../patterns/locations';
 import { runRequest } from '../../patterns/request';
 
 export type PutawayRecord = components['schemas']['PutawayRecord'];
@@ -91,4 +93,34 @@ export const usePutawayRecords = (
     },
     select: toList,
   });
+};
+
+/**
+ * 목록에 나온 위치들의 마스터 — 별칭을 읽는다. 적치 기록 응답은 위치 코드와 경로만 싣는다(별칭 없음). 같은 위치는 한 번만
+ * 묻고(`locationKeys.byId` 를 다른 화면과 함께 쓴다), 못 읽은 위치는 빠진다 — 줄은 코드로 선다.
+ */
+export const useLocationMasters = (locationIds: readonly number[]): Map<number, Location> => {
+  const { client } = useApiClient();
+  const unique = [...new Set(locationIds)];
+  const results = useQueries({
+    queries: unique.map((locationId) => ({
+      queryKey: locationKeys.byId(locationId),
+      staleTime: 10 * 60_000,
+      queryFn: async () => {
+        const data = await runRequest(() =>
+          client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
+        );
+
+        return data.location;
+      },
+    })),
+  });
+
+  const found = new Map<number, Location>();
+  results.forEach((result, index) => {
+    const id = unique[index];
+    if (id !== undefined && result.data !== undefined) found.set(id, result.data);
+  });
+
+  return found;
 };

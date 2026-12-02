@@ -26,6 +26,8 @@ export const putawayHistory = {
    * 한 줄 표(시안 A · 사용자 결정 2026-12-02) — No · 시각 · 품목코드 · 위치 · 수량. 품목명 · LOT · 경로 · 방식 · 전표 번호 ·
    * 작업자는 줄을 누르면 올라오는 시트에서 본다.
    */
+  /** 위치 칸 — 서버가 만든 자리는 코드 대신 역할 이름. */
+  systemPlace: { PUTAWAY_STAGING: '적치 대기', WAREHOUSE_WHOLE: '창고 전체' },
   columns: { no: 'No', time: '시각', item: '품목', location: '위치', qty: '수량' },
   open: (itemCode: string, locationCode: string) => `${itemCode} ${locationCode} 적치 기록 보기`,
   sheet: {
