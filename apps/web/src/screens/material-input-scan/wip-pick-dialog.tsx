@@ -54,13 +54,15 @@ export const WipPickDialog = ({
     <PuDialog title={t.title} wide closeInHead onClose={onClose}>
       <div className="mi-wip-pick">
         <p className="mi-wip-pick-scope">{t.scope(itemLabel, operationLabel)}</p>
-        {/* 생산일 → 정렬 → 건수(오른쪽) 한 줄(사용자 지시 2026-12-02). 정렬은 POP 공용 단추 그대로. */}
+        {/* 정렬 → 생산일 → 건수(오른쪽) 한 줄(사용자 지시 2026-12-02). 정렬은 POP 공용 단추 그대로. */}
         <div className="mi-wip-pick-ctl">
+          <ListOrderSeg value={order} onChange={setOrder} />
           <span className="mi-wip-pick-day">
             <span>{t.producedOn}</span>
             <DatePicker
               clearable
-              size="lg"
+              /* 옆 [최신순 | 오래된순](40px)과 같은 높이(사용자 지시 2026-12-02). */
+              size="md"
               aria-label={t.producedOn}
               placeholder={t.producedOnAll}
               value={producedOn}
@@ -69,7 +71,6 @@ export const WipPickDialog = ({
               }}
             />
           </span>
-          <ListOrderSeg value={order} onChange={setOrder} />
           {candidates.data !== undefined && (
             <span className="mi-wip-pick-count" aria-live="polite">
               {t.count(items.length)}
@@ -104,26 +105,17 @@ export const WipPickDialog = ({
               <span>{t.columns.producedOn}</span>
               <span>{t.columns.workOrder}</span>
               <span className="n">{t.columns.remaining}</span>
-              <span className="c">{t.columns.select}</span>
             </div>
             <ul className="mi-wip-pick-rows" id={listId} aria-label={t.title}>
               {items.map((item) => {
                 const remaining = `${QTY_FORMAT.format(item.remainingQty)} ${item.uomCode}`;
 
                 return (
-                  <li key={item.lotId} className="pu-item mi-wip-pick-row">
-                    <b className="mi-wip-pick-lot">{item.lotNo}</b>
-                    <span>{item.producedOn}</span>
-                    <span className="mi-wip-pick-wo">
-                      <b>{noWorkOrder(item.workOrderNo)}</b>
-                      {item.productionPlanNo !== undefined && (
-                        <small>{item.productionPlanNo}</small>
-                      )}
-                    </span>
-                    <b className="n">{remaining}</b>
-                    <PuButton
-                      variant="primary"
-                      className="mi-wip-pick-select"
+                  <li key={item.lotId}>
+                    {/* 줄 전체가 고르기 단추(사용자 지시 2026-12-02 — 따로 [선택]을 두지 않는다). */}
+                    <button
+                      type="button"
+                      className="pu-item mi-wip-pick-row"
                       disabled={isPicked}
                       aria-label={t.rowLabel(item.lotNo, remaining)}
                       onClick={() => {
@@ -131,8 +123,16 @@ export const WipPickDialog = ({
                         onPick(item);
                       }}
                     >
-                      {t.columns.select}
-                    </PuButton>
+                      <b className="mi-wip-pick-lot">{item.lotNo}</b>
+                      <span>{item.producedOn}</span>
+                      <span className="mi-wip-pick-wo">
+                        <b>{noWorkOrder(item.workOrderNo)}</b>
+                        {item.productionPlanNo !== undefined && (
+                          <small>{item.productionPlanNo}</small>
+                        )}
+                      </span>
+                      <b className="n">{remaining}</b>
+                    </button>
                   </li>
                 );
               })}

@@ -357,14 +357,13 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
       t.wipPick.rowLabel(WIP_S2, '40 EA'),
       t.wipPick.rowLabel('SAMPLE-WIP-S3', '30 EA'),
     ]);
-    /* 줄 = LOT 번호 | 생산일 | W/O(생산계획) | 투입 가능 수량 | [선택](사용자 지시 2026-12-02). */
+    /* 줄 = LOT 번호 | 생산일 | W/O(생산계획) | 투입 가능 수량, 줄 전체가 고르기(사용자 지시 2026-12-02). */
     const firstRow = rows[0]?.closest('li') as HTMLElement;
     expect(within(firstRow).getByText(WIP_S2)).toBeTruthy();
     expect(within(firstRow).getByText('2026-11-29')).toBeTruthy();
     expect(within(firstRow).getByText('SAMPLE-WO-P10')).toBeTruthy();
     expect(within(firstRow).getByText('SAMPLE-PP-1')).toBeTruthy();
     expect(within(firstRow).getByText('40 EA')).toBeTruthy();
-    expect(rows[0]).toHaveTextContent(t.wipPick.columns.select);
     /* [닫기]는 제목 줄 오른쪽, 아래 단추 줄 · 선택 안내문은 없다. */
     expect(dialog.querySelector('.pu-dialog-head .pu-dialog-head-close')).not.toBeNull();
     expect(dialog.querySelector('.pu-dialog-foot')).toBeNull();

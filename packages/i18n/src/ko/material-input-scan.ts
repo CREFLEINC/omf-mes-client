@@ -251,9 +251,8 @@ export const materialInputScan = {
       workOrder: 'W/O (생산계획)',
       /** 서버의 반제품 남은 수량 = 이 LOT 에 넣을 수 있는 최대 투입량(투입량 칸 경고와 같은 값). */
       remaining: '투입 가능 수량',
-      select: '선택',
     },
-    /** 줄 [선택]의 읽어 주는 이름. */
+    /** 한 줄(고르기 단추)의 읽어 주는 이름. */
     rowLabel: (lotNo: string, remainingWithUnit: string): string =>
       `${lotNo} 선택, 투입 가능 수량 ${remainingWithUnit}`,
     loading: '반제품 목록을 불러오는 중입니다',

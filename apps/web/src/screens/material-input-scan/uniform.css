@@ -358,8 +358,8 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
 .mi-wip-pick-head,
 .mi-wip-pick-row.pu-item {
   display: grid;
-  /* LOT 번호 | 생산일 | W/O(생산계획) | 투입 가능 수량 | [선택] — 긴 LOT 번호는 줄을 바꿔 다 보인다. */
-  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  /* LOT 번호 | 생산일 | W/O(생산계획) | 투입 가능 수량 — 줄 전체가 고르기. 긴 LOT 번호는 줄을 바꿔 다 보인다. */
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
   align-items: center;
   gap: 12px;
 }
@@ -389,17 +389,6 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
   min-height: 64px;
   padding-top: 8px;
   padding-bottom: 8px;
-}
-
-/* 손가락으로 누르기 쉬운 [선택] — 머리 줄 「선택」 칸과 같은 폭. */
-.mi-wip-pick-select.pu-btn,
-.mi-wip-pick-head .c {
-  min-width: 96px;
-  text-align: center;
-}
-
-.mi-wip-pick-select.pu-btn {
-  min-height: 48px;
 }
 
 .mi-wip-pick-lot {

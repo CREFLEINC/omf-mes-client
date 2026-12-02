@@ -153,7 +153,6 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       producedOn: 'Ngày sản xuất',
       workOrder: 'W/O (kế hoạch SX)',
       remaining: 'Số lượng có thể đưa vào',
-      select: 'Chọn',
     },
     rowLabel: (lotNo: string, remainingWithUnit: string): string =>
       `Chọn ${lotNo}, có thể đưa vào ${remainingWithUnit}`,
