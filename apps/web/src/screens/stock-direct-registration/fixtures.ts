@@ -210,6 +210,16 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
           ]),
         );
       }
+      if (path === '/mdm/locations' && query.has('itemId')) {
+        /* 품목 지정 위치 — 합성 완제품만 RM-A-01 하나에 지정돼 있다. */
+        return jsonResponse(
+          page(
+            query.get('itemId') === '9201'
+              ? [location(602, 'RM-A-01', { locationLevelCode: 'CELL' })]
+              : [],
+          ),
+        );
+      }
       if (path === '/mdm/locations') {
         return jsonResponse(
           page([

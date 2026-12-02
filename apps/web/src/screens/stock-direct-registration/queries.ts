@@ -33,6 +33,7 @@ export const registrationKeys = {
   detail: (id: number) => [ROOT, 'detail', id] as const,
   lookups: (plantId: number | null) => [ROOT, 'lookups', plantId] as const,
   locations: (warehouseId: number | null) => [ROOT, 'locations', warehouseId] as const,
+  assignedLocations: (itemId: number | null) => [ROOT, 'assigned-locations', itemId] as const,
   item: (itemId: number | null) => [ROOT, 'item', itemId] as const,
   targetOperations: (itemId: number | null) => [ROOT, 'target-operations', itemId] as const,
 };
@@ -236,6 +237,30 @@ export const useLocations = (warehouseId: number | null): UseQueryResult<Locatio
       return data.items.filter(
         (location) => location.isActive && location.warehouseId === warehouseId,
       );
+    },
+  });
+};
+
+/**
+ * 품목 지정 위치 — 기준정보 위치의 지정 품목(`GET /mdm/locations?itemId`, omf-all-around#376). 사용 중인 위치만.
+ * 반제품은 창고를 받지 않아 부르지 않는다.
+ */
+export const useAssignedLocations = (
+  itemId: number | null,
+  enabled: boolean,
+): UseQueryResult<Location[]> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: registrationKeys.assignedLocations(itemId),
+    enabled: enabled && itemId !== null,
+    queryFn: async () => {
+      if (itemId === null) throw new Error('품목을 고르기 전에는 지정 위치를 조회하지 않습니다.');
+      const data = await runRequest(() =>
+        client.GET('/mdm/locations', {
+          params: { query: { itemId, includeInactive: false, size: 50 } },
+        }),
+      );
+      return data.items.filter((location) => location.isActive);
     },
   });
 };

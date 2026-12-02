@@ -26,6 +26,7 @@ import {
   useCreateRegistration,
   useDetailFetcher,
   useItem,
+  useAssignedLocations,
   useLocations,
   useLookups,
   useTargetOperations,
@@ -160,6 +161,7 @@ export const RegisterDialog = ({
   const isWip = draft.lotTypeCode === 'WIP';
   const isMaterial = draft.lotTypeCode === 'MATERIAL';
   const locations = useLocations(isWip ? null : warehouseId);
+  const assigned = useAssignedLocations(itemId, !isWip);
   const operations = useTargetOperations(itemId, isWip);
   const fetchDetail = useDetailFetcher();
 
@@ -168,12 +170,33 @@ export const RegisterDialog = ({
   const update = useUpdateRegistration(editing?.stockDirectRegistrationId ?? null, finish);
   const write = editing === null ? create : update;
 
-  /* 품목 기본값 — 수량(품목 LOT 기본 크기) · 자재는 포장(품목 기본 포장), 날짜는 오늘(공장 날짜). */
-  if (itemId !== null && itemFilled !== draft.itemId && !lotDefault.isPending) {
+  /*
+   * 품목 기본값 — 수량(품목 LOT 기본 크기) · 자재는 포장(품목 기본 포장), 날짜는 오늘(공장 날짜).
+   * 창고 · 위치(자재 · 생산)는 품목 지정 위치가 이 공장 창고에 하나뿐이면 그 위치, 없거나 둘 이상이면 비운다(명세 5장).
+   */
+  if (
+    itemId !== null &&
+    itemFilled !== draft.itemId &&
+    !lotDefault.isPending &&
+    (isWip || !assigned.isPending)
+  ) {
     const found = lotDefault.data ?? null;
+    const inPlant = (assigned.data ?? []).filter((location) =>
+      (lookups.data?.warehouses ?? []).some(
+        (warehouse) => warehouse.warehouseId === location.warehouseId,
+      ),
+    );
+    const place = !isWip && inPlant.length === 1 ? inPlant[0] : undefined;
     setItemFilled(draft.itemId);
+    if (!isWip) setLocationFilled(place === undefined ? '' : String(place.warehouseId));
     setDraft((current) => ({
       ...current,
+      ...(isWip
+        ? {}
+        : {
+            warehouseId: place === undefined ? '' : String(place.warehouseId),
+            locationId: place === undefined ? '' : String(place.locationId),
+          }),
       quantity: found === null ? '' : String(found.lotQty),
       packageUomId:
         current.lotTypeCode === 'MATERIAL' && found?.package != null

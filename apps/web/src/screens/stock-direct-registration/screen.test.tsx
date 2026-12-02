@@ -186,6 +186,19 @@ describe('StockDirectRegistrationScreen', () => {
     expect(body).not.toHaveProperty('targetRoutingOperationId');
   });
 
+  it('품목 지정 위치가 하나면 창고 · 위치를 그 위치로 채운다(명세 5장)', async () => {
+    const user = renderScreen();
+    const dialog = await openCreate(user);
+
+    await pick(user, t.fields.lotType, t.lotTypes.PRODUCTION);
+    await pick(user, t.fields.item, /FG-SYN-01/);
+
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText(t.fields.location)).toHaveTextContent(/RM-A-01/);
+    });
+    expect(within(dialog).getByLabelText(t.fields.warehouse)).toHaveTextContent(/WH-RM/);
+  });
+
   it('반려 줄 — 저장된 값으로 열고, 상세의 ETag 를 If-Match 에 실어 PUT 한다', async () => {
     const user = renderScreen();
     await user.click(
