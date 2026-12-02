@@ -42,6 +42,17 @@ export const stockStatus = {
     lot: 'LOT별',
     location: '위치별',
   },
+  /** 조회 조건 칸 이름 — 고르는 칸은 「선택」, 입력해 찾는 칸은 「검색」을 붙인다(사용자 지시 2026-12-02). */
+  filterLabels: {
+    warehouse: '창고 선택',
+    item: '품목 선택',
+    inboundLotNo: '입하 LOT 번호 검색',
+    location: '위치 선택',
+    lot: 'LOT 번호 선택',
+    qualityStatus: '품질 상태 선택',
+    inventoryStatus: '재고 상태 선택',
+    ownership: '소유 구분 선택',
+  },
   fields: {
     warehouse: '창고',
     item: '품목',

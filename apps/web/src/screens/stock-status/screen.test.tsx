@@ -329,7 +329,7 @@ const renderScreen = (
  * 품목 칸을 「전체」로 돌려 조회한다 — 마우스만으로 품목 조건을 푸는 길. 품목은 조건 줄에 보이는 칸이라 칩이 없다(C-6).
  */
 const clearItemAndSearch = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-  await user.click(screen.getByLabelText(t.fields.item));
+  await user.click(screen.getByLabelText(t.filterLabels.item));
   await user.click(await screen.findByRole('option', { name: t.filters.all }));
   await user.click(screen.getByRole('button', { name: messages.common.search }));
 };
@@ -598,7 +598,7 @@ describe('StockStatusScreen — 창고를 고른 뒤', () => {
 
     await screen.findByText(ITEM_NAME);
 
-    await user.click(screen.getByLabelText(t.fields.item));
+    await user.click(screen.getByLabelText(t.filterLabels.item));
     await user.click(await screen.findByRole('option', { name: ITEM_LABEL }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -622,7 +622,7 @@ describe('StockStatusScreen — 창고를 고른 뒤', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByLabelText(t.fields.item));
+    await user.click(screen.getByLabelText(t.filterLabels.item));
     await user.click(await screen.findByRole('option', { name: ITEM_LABEL }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -1362,7 +1362,7 @@ describe('StockStatusScreen — 부모가 빠진 종속 조건', () => {
     expect(screen.queryByText(/^위치: /)).not.toBeInTheDocument();
 
     // 짝 단언 — 창고를 고르고 조회하면 위치 조건은 이미 뜻을 잃어 되살아나지 않는다.
-    await user.click(screen.getByLabelText(t.fields.warehouse));
+    await user.click(screen.getByLabelText(t.filterLabels.warehouse));
     await user.click(await screen.findByRole('option', { name: WAREHOUSE_LABEL }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -1392,7 +1392,7 @@ describe('StockStatusScreen — 부모가 빠진 종속 조건', () => {
       expect(screen.queryByText(/^LOT: /)).not.toBeInTheDocument();
     });
 
-    await user.click(screen.getByLabelText(t.fields.item));
+    await user.click(screen.getByLabelText(t.filterLabels.item));
     await user.click(await screen.findByRole('option', { name: ITEM_LABEL }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -1464,7 +1464,7 @@ describe('StockStatusScreen — 참조 선택지의 한계', () => {
 
     expect(balanceTable()).not.toHaveTextContent(t.values.inactiveSuffix.trim());
 
-    await user.click(screen.getByLabelText(t.fields.item));
+    await user.click(screen.getByLabelText(t.filterLabels.item));
 
     expect(
       await screen.findByRole('option', {
@@ -1487,7 +1487,7 @@ describe('StockStatusScreen — 코드 선택지', () => {
 
     await user.click(
       within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
-        t.fields.qualityStatus,
+        t.filterLabels.qualityStatus,
       ),
     );
 
@@ -1508,7 +1508,7 @@ describe('StockStatusScreen — 코드 선택지', () => {
 
     await user.click(
       within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
-        t.fields.qualityStatus,
+        t.filterLabels.qualityStatus,
       ),
     );
 
@@ -1529,16 +1529,16 @@ describe('StockStatusScreen — 조건 초안의 수명', () => {
       WITH_WAREHOUSE,
     );
 
-    await screen.findByLabelText(t.fields.item);
+    await screen.findByLabelText(t.filterLabels.item);
 
-    await user.click(screen.getByLabelText(t.fields.item));
+    await user.click(screen.getByLabelText(t.filterLabels.item));
     await user.click(await screen.findByRole('option', { name: ITEM_LABEL }));
 
     release();
 
     await screen.findAllByText(ITEM_NAME);
 
-    expect(screen.getByLabelText(t.fields.item)).toHaveTextContent(ITEM_LABEL);
+    expect(screen.getByLabelText(t.filterLabels.item)).toHaveTextContent(ITEM_LABEL);
     // 아직 조회하지 않았으므로 주소는 그대로다.
     expect(currentLocation()).toBe(`${ROUTE}${WITH_WAREHOUSE}`);
   });
@@ -1556,7 +1556,7 @@ describe('StockStatusScreen — 조건 초안의 수명', () => {
     await user.click(screen.getByRole('button', { name: '주소 이동' }));
 
     await waitFor(() => {
-      expect(screen.getByLabelText(t.fields.item)).toHaveTextContent(ITEM_LABEL);
+      expect(screen.getByLabelText(t.filterLabels.item)).toHaveTextContent(ITEM_LABEL);
     });
   });
 });
@@ -1579,7 +1579,7 @@ describe('StockStatusScreen — 기준 시각과 새로고침', () => {
     // 조건 줄을 건드려 화면을 여러 번 다시 그린다.
     await user.click(
       within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
-        t.fields.qualityStatus,
+        t.filterLabels.qualityStatus,
       ),
     );
     await user.keyboard('{Escape}');
@@ -1707,13 +1707,13 @@ describe('StockStatusScreen — 기준 시각과 새로고침', () => {
     // 화면을 여러 번 다시 그려도 재조회가 일어나지 않는다.
     await user.click(
       within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
-        t.fields.qualityStatus,
+        t.filterLabels.qualityStatus,
       ),
     );
     await user.keyboard('{Escape}');
     await user.click(
       within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
-        t.fields.inventoryStatus,
+        t.filterLabels.inventoryStatus,
       ),
     );
     await user.keyboard('{Escape}');
@@ -1809,7 +1809,7 @@ describe('StockStatusScreen — LOT 고르기', () => {
 
     await user.click(
       within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
-        t.fields.qualityStatus,
+        t.filterLabels.qualityStatus,
       ),
     );
     await user.keyboard('{Escape}');
@@ -2955,13 +2955,13 @@ describe('StockStatusScreen — 고르는 중인 창고의 위치 선택지', ()
   it('창고만 고르면 조회 없이 그 창고의 위치 선택지가 채워진다', async () => {
     const { requests, user } = renderScreen([balanceRoute(), ...lookupRoutes()]);
 
-    await user.click(await screen.findByLabelText(t.fields.warehouse));
+    await user.click(await screen.findByLabelText(t.filterLabels.warehouse));
     await user.click(await screen.findByRole('option', { name: /SAMPLE-WH-01/ }));
 
     await waitFor(() => {
       expect(lastQuery(requests, LOCATIONS_PATH)?.get('warehouseId')).toBe('9101');
     });
-    await user.click(screen.getByLabelText(t.fields.location));
+    await user.click(screen.getByLabelText(t.filterLabels.location));
 
     expect(
       await screen.findByRole('option', { name: 'SAMPLE-LOC-01 · 합성 위치 가' }),

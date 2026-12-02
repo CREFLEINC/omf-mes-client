@@ -27,6 +27,16 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     lot: 'Theo LOT',
     location: 'Theo vị trí',
   },
+  filterLabels: {
+    warehouse: 'Chọn kho',
+    item: 'Chọn mặt hàng',
+    inboundLotNo: 'Tìm số LOT nhập',
+    location: 'Chọn vị trí',
+    lot: 'Chọn số LOT',
+    qualityStatus: 'Chọn trạng thái chất lượng',
+    inventoryStatus: 'Chọn trạng thái tồn kho',
+    ownership: 'Chọn loại sở hữu',
+  },
   fields: {
     warehouse: 'Kho',
     item: 'Mặt hàng',

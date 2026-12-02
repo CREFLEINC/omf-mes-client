@@ -92,7 +92,7 @@ describe('BalanceFilterBar — 창고가 조회를 연다', () => {
   it('창고를 고르면 조회가 열린다', async () => {
     const { user } = renderBar();
 
-    await user.click(screen.getByLabelText(t.fields.warehouse));
+    await user.click(screen.getByLabelText(t.filterLabels.warehouse));
     await user.click(screen.getByRole('option', { name: WAREHOUSES[0]?.label ?? '' }));
 
     expect(screen.getByRole('button', { name: messages.common.search })).toBeEnabled();
@@ -101,7 +101,7 @@ describe('BalanceFilterBar — 창고가 조회를 연다', () => {
   it('창고를 고르고 조회하면 그 조건을 상위에 넘긴다', async () => {
     const { onSearch, user } = renderBar();
 
-    await user.click(screen.getByLabelText(t.fields.warehouse));
+    await user.click(screen.getByLabelText(t.filterLabels.warehouse));
     await user.click(screen.getByRole('option', { name: WAREHOUSES[0]?.label ?? '' }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -124,7 +124,7 @@ describe('BalanceFilterBar — 고르는 중인 창고가 위치 선택지를 �
     const onWarehouseChange = vi.fn();
     const { onSearch, user } = renderBar({ onWarehouseChange });
 
-    await user.click(screen.getByLabelText(t.fields.warehouse));
+    await user.click(screen.getByLabelText(t.filterLabels.warehouse));
     await user.click(screen.getByRole('option', { name: WAREHOUSES[0]?.label ?? '' }));
 
     expect(onWarehouseChange).toHaveBeenCalledWith('9101');
@@ -134,10 +134,10 @@ describe('BalanceFilterBar — 고르는 중인 창고가 위치 선택지를 �
   it('창고를 고른 뒤 조회 전에 위치를 고를 수 있다', async () => {
     const { onSearch, user } = renderBar();
 
-    await user.click(screen.getByLabelText(t.fields.warehouse));
+    await user.click(screen.getByLabelText(t.filterLabels.warehouse));
     await user.click(screen.getByRole('option', { name: WAREHOUSES[0]?.label ?? '' }));
     await openMore(user);
-    await user.click(screen.getByLabelText(t.fields.location));
+    await user.click(screen.getByLabelText(t.filterLabels.location));
     await user.click(screen.getByRole('option', { name: LOCATIONS[0]?.label ?? '' }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -152,7 +152,7 @@ describe('BalanceFilterBar — 고르는 중인 창고가 위치 선택지를 �
     });
     await openMore(user);
 
-    await user.click(screen.getByLabelText(t.fields.warehouse));
+    await user.click(screen.getByLabelText(t.filterLabels.warehouse));
     await user.click(screen.getByRole('option', { name: WAREHOUSES[1]?.label ?? '' }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -171,27 +171,31 @@ describe('BalanceFilterBar — 조건 초안의 수명', () => {
   it('같은 값의 새 객체가 다시 내려와도 고르던 값이 남는다', async () => {
     const { rerender, user } = renderBar();
 
-    await user.click(screen.getByLabelText(t.fields.warehouse));
+    await user.click(screen.getByLabelText(t.filterLabels.warehouse));
     await user.click(screen.getByRole('option', { name: WAREHOUSES[0]?.label ?? '' }));
 
     // 조회 응답이 도착해 부모가 다시 그린다 — 내용은 같고 참조만 새 객체다.
     rerender(<BalanceFilterBar {...baseProps({ appliedFilters: { ...EMPTY_FILTERS } })} />);
 
-    expect(screen.getByLabelText(t.fields.warehouse)).toHaveTextContent(WAREHOUSES[0]?.label ?? '');
+    expect(screen.getByLabelText(t.filterLabels.warehouse)).toHaveTextContent(
+      WAREHOUSES[0]?.label ?? '',
+    );
   });
 
   /* 짝이 되는 방향 — 값이 실제로 달라지면(뒤로가기·초기화) 조건 줄도 그 값으로 되돌아간다. */
   it('값이 실제로 바뀌면 조건 줄이 따라간다', async () => {
     const { rerender, user } = renderBar();
 
-    await user.click(screen.getByLabelText(t.fields.warehouse));
+    await user.click(screen.getByLabelText(t.filterLabels.warehouse));
     await user.click(screen.getByRole('option', { name: WAREHOUSES[0]?.label ?? '' }));
 
     rerender(
       <BalanceFilterBar {...baseProps({ appliedFilters: filters({ warehouse: '9102' }) })} />,
     );
 
-    expect(screen.getByLabelText(t.fields.warehouse)).toHaveTextContent(WAREHOUSES[1]?.label ?? '');
+    expect(screen.getByLabelText(t.filterLabels.warehouse)).toHaveTextContent(
+      WAREHOUSES[1]?.label ?? '',
+    );
   });
 
   /* 잔액 0 포함도 같은 규칙을 따른다 — 참·거짓이라 되돌림 의존성에서 빠뜨리기 쉽다. */
@@ -219,18 +223,18 @@ describe('BalanceFilterBar — 조건 더보기', () => {
       'false',
     );
     expect(screen.queryByRole('checkbox', { name: t.fields.includeZero })).toBeNull();
-    expect(screen.getByRole('searchbox', { name: t.fields.inboundLotNo })).toBeVisible();
-    expect(screen.getByLabelText(t.fields.warehouse)).toBeVisible();
-    expect(screen.getByLabelText(t.fields.item)).toBeVisible();
+    expect(screen.getByRole('searchbox', { name: t.filterLabels.inboundLotNo })).toBeVisible();
+    expect(screen.getByLabelText(t.filterLabels.warehouse)).toBeVisible();
+    expect(screen.getByLabelText(t.filterLabels.item)).toBeVisible();
 
     await openMore(user);
 
     for (const label of [
-      t.fields.location,
-      t.fields.lot,
-      t.fields.qualityStatus,
-      t.fields.inventoryStatus,
-      t.fields.ownership,
+      t.filterLabels.location,
+      t.filterLabels.lot,
+      t.filterLabels.qualityStatus,
+      t.filterLabels.inventoryStatus,
+      t.filterLabels.ownership,
       t.fields.includeZero,
       t.fields.pendingOnly,
     ]) {
@@ -324,7 +328,7 @@ describe('BalanceFilterBar — 초기화', () => {
 
     expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
 
-    await user.click(screen.getByLabelText(t.fields.warehouse));
+    await user.click(screen.getByLabelText(t.filterLabels.warehouse));
     await user.click(screen.getByRole('option', { name: WAREHOUSES[0]?.label ?? '' }));
 
     expect(screen.getByRole('button', { name: messages.common.reset })).toBeInTheDocument();
@@ -341,7 +345,7 @@ describe('BalanceFilterBar — 선택지의 한계 안내', () => {
 
     await openMore(user);
 
-    expect(screen.getByLabelText(t.fields.location)).toBeEnabled();
+    expect(screen.getByLabelText(t.filterLabels.location)).toBeEnabled();
   });
 });
 
@@ -360,7 +364,7 @@ describe('BalanceFilterBar — 선택칸 최소 폭 (규범 3-2)', () => {
   it('조회 줄의 창고 · 품목은 C-19 보통 폭을 쓴다', () => {
     renderBar();
 
-    for (const label of [t.fields.warehouse, t.fields.item]) {
+    for (const label of [t.filterLabels.warehouse, t.filterLabels.item]) {
       const cell = cellOf(label);
 
       expect(cell).toHaveClass('filter-field-md');
@@ -372,7 +376,7 @@ describe('BalanceFilterBar — 선택칸 최소 폭 (규범 3-2)', () => {
   it('「조건 더보기」의 「코드 · 이름」과 긴 식별자를 고르는 둘은 넓은 갈래를 쓴다', () => {
     renderBar();
 
-    for (const label of [t.fields.location, t.fields.lot]) {
+    for (const label of [t.filterLabels.location, t.filterLabels.lot]) {
       const cell = cellOf(label);
 
       expect(cell).toHaveClass('wide-select');
@@ -388,7 +392,11 @@ describe('BalanceFilterBar — 선택칸 최소 폭 (규범 3-2)', () => {
   it('코드값만 고르는 셋은 규범 3-2의 기본 폭을 쓴다', () => {
     renderBar();
 
-    for (const label of [t.fields.qualityStatus, t.fields.inventoryStatus, t.fields.ownership]) {
+    for (const label of [
+      t.filterLabels.qualityStatus,
+      t.filterLabels.inventoryStatus,
+      t.filterLabels.ownership,
+    ]) {
       const cell = cellOf(label);
 
       expect(cell).toHaveClass('wide-select');

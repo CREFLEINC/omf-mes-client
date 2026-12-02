@@ -236,7 +236,7 @@ export const BalanceFilterBar = ({
         <SelectField
           fixedWidth
           required
-          label={t.fields.warehouse}
+          label={t.filterLabels.warehouse}
           options={withAll(warehouseOptions)}
           value={filters.warehouse}
           /*
@@ -267,7 +267,7 @@ export const BalanceFilterBar = ({
         />
         <ItemSelectField
           fixedWidth
-          label={t.fields.item}
+          label={t.filterLabels.item}
           leadingOptions={withAll([])}
           value={filters.item}
           onChange={(value) => {
@@ -278,7 +278,7 @@ export const BalanceFilterBar = ({
         {/* 005 FR-035 — 입하 LOT 번호(정확 일치). Enter 로 조회한다. */}
         <div className="field-cell filter-field-md">
           <SearchInput
-            label={t.fields.inboundLotNo}
+            label={t.filterLabels.inboundLotNo}
             placeholder={t.fields.inboundLotNoPlaceholder}
             value={filters.inboundLotNo}
             clearLabel={messages.common.clear}
@@ -323,7 +323,7 @@ export const BalanceFilterBar = ({
         <div className="filter-bar">
           <SelectField
             optionWidth="codeName"
-            label={t.fields.location}
+            label={t.filterLabels.location}
             options={withAll(locationOptions)}
             value={filters.location}
             onChange={(value) => {
@@ -332,7 +332,7 @@ export const BalanceFilterBar = ({
           />
           <SelectField
             optionWidth="codeName"
-            label={t.fields.lot}
+            label={t.filterLabels.lot}
             options={withAll(lotOptions)}
             value={filters.lot}
             onChange={(value) => {
@@ -342,7 +342,7 @@ export const BalanceFilterBar = ({
 
           <SelectField
             optionWidth="code"
-            label={t.fields.qualityStatus}
+            label={t.filterLabels.qualityStatus}
             options={codeOptions(qualityStatusOptions, codeNames?.quality)}
             value={filters.qualityStatus}
             onChange={(value) => {
@@ -351,7 +351,7 @@ export const BalanceFilterBar = ({
           />
           <SelectField
             optionWidth="code"
-            label={t.fields.inventoryStatus}
+            label={t.filterLabels.inventoryStatus}
             options={codeOptions(inventoryStatusOptions, codeNames?.inventory)}
             value={filters.inventoryStatus}
             onChange={(value) => {
@@ -360,7 +360,7 @@ export const BalanceFilterBar = ({
           />
           <SelectField
             optionWidth="code"
-            label={t.fields.ownership}
+            label={t.filterLabels.ownership}
             options={codeOptions(ownershipOptions, codeNames?.ownership)}
             value={filters.ownership}
             onChange={(value) => {
