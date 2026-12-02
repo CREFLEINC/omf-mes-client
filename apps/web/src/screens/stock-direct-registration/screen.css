@@ -69,3 +69,8 @@
 .stock-direct-registration-approve > .iqc-inspection-action-note {
   margin: 0 auto 0 0;
 }
+
+/* 연결 창 — 안내 줄과 선택칸 이름 사이를 띄운다(omf-all-around#383). */
+.stock-direct-registration-link-note {
+  margin-bottom: var(--space-3);
+}

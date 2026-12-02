@@ -269,7 +269,8 @@ export const StockDirectRegistrationScreen = () => {
     {
       key: 'actions',
       header: t.columns.actions,
-      width: '190px',
+      /* [정보 조회] + [작업지시 연결] 이 한 줄에 들어가는 폭(omf-all-around#383). */
+      width: '220px',
       align: 'center',
       render: (row) => (
         <div className="stock-direct-registration-row-actions">
