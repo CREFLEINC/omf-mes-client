@@ -239,10 +239,9 @@ export const materialInputScan = {
    */
   wipPick: {
     open: '반제품 목록에서 고르기',
-    title: '반제품 목록에서 고르기',
-    /** 창 머리 한 줄 — 무엇의 목록인지. */
-    scope: (item: string, operation: string): string =>
-      `${item} 앞 공정 ${operation} 반제품 중 정상이고 남은 수량이 있는 LOT 입니다. W/O 와 생산계획은 가리지 않습니다.`,
+    title: '투입할 반제품 LOT 선택',
+    /** 창 머리 한 줄 요약 — 품목 · 이전 공정(사용자 지시 2026-12-02). */
+    scope: (item: string, operation: string): string => `품목 ${item} · 이전 공정 ${operation}`,
     producedOn: '생산일',
     producedOnAll: '전체',
     count: (count: number): string => `${String(count)}건`,
@@ -250,12 +249,13 @@ export const materialInputScan = {
       lotNo: 'LOT 번호',
       producedOn: '생산일',
       workOrder: 'W/O (생산계획)',
-      remaining: '남은 수량',
+      /** 서버의 반제품 남은 수량 = 이 LOT 에 넣을 수 있는 최대 투입량(투입량 칸 경고와 같은 값). */
+      remaining: '투입 가능 수량',
+      select: '선택',
     },
-    /** 한 줄의 읽어 주는 이름(줄 단추). */
+    /** 줄 [선택]의 읽어 주는 이름. */
     rowLabel: (lotNo: string, remainingWithUnit: string): string =>
-      `${lotNo} 고르기, 남은 수량 ${remainingWithUnit}`,
-    hint: '줄을 누르면 창이 닫히고 투입 목록에 그 LOT 이 담깁니다.',
+      `${lotNo} 선택, 투입 가능 수량 ${remainingWithUnit}`,
     loading: '반제품 목록을 불러오는 중입니다',
     loadFailed: '반제품 목록을 불러오지 못했습니다.',
     emptyTitle: '넣을 수 있는 반제품이 없습니다',

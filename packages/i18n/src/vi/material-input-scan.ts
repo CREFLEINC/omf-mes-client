@@ -142,9 +142,9 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   },
   wipPick: {
     open: 'Chọn từ danh sách bán thành phẩm',
-    title: 'Chọn từ danh sách bán thành phẩm',
+    title: 'Chọn LOT bán thành phẩm để đưa vào',
     scope: (item: string, operation: string): string =>
-      `LOT bán thành phẩm ${item} của công đoạn trước ${operation}, trạng thái bình thường và còn số lượng. Không phân biệt W/O và kế hoạch sản xuất.`,
+      `Mặt hàng ${item} · Công đoạn trước ${operation}`,
     producedOn: 'Ngày sản xuất',
     producedOnAll: 'Tất cả',
     count: (count: number): string => `${String(count)} mục`,
@@ -152,11 +152,11 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       lotNo: 'Số LOT',
       producedOn: 'Ngày sản xuất',
       workOrder: 'W/O (kế hoạch SX)',
-      remaining: 'Số lượng còn lại',
+      remaining: 'Số lượng có thể đưa vào',
+      select: 'Chọn',
     },
     rowLabel: (lotNo: string, remainingWithUnit: string): string =>
-      `Chọn ${lotNo}, còn lại ${remainingWithUnit}`,
-    hint: 'Nhấn vào dòng thì cửa sổ đóng và LOT đó được thêm vào danh sách đưa vào.',
+      `Chọn ${lotNo}, có thể đưa vào ${remainingWithUnit}`,
     loading: 'Đang tải danh sách bán thành phẩm',
     loadFailed: 'Không tải được danh sách bán thành phẩm.',
     emptyTitle: 'Không có bán thành phẩm có thể đưa vào',

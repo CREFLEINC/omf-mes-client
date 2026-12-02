@@ -1491,6 +1491,12 @@ textarea.pu-input {
   font-size: 18px;
 }
 
+/* 제목 줄 오른쪽 [닫기](`closeInHead`) — 누르기 쉬운 크기, 제목과 띄운다. */
+.pu-dialog-head-close.pu-btn {
+  margin-left: auto;
+  min-width: 96px;
+}
+
 .pu-dialog-body {
   padding: 8px 20px 16px;
   overflow: auto;
