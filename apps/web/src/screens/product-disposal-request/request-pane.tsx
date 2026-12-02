@@ -1,4 +1,4 @@
-import { AlertBanner, Checkbox, Icon, TextArea, TextField } from '@crefle/web-ui';
+import { AlertBanner, Checkbox, Icon, TextArea } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
@@ -91,11 +91,13 @@ export const RequestPane = ({
       <div className="form-grid disposal-request-form">
         {/* 고칠 수 없는 칸은 회색 값 칸 + 자물쇠(잠긴 칸 시안 · 사용자 지시 2026-12-02). */}
         <LockedValue id={qtyId} label={t.request.qtyLabel} value={qtyText} />
-        <div className="field-cell">
-          {/* ⛔ 승인·반려는 여기 없다(J-10) — 어디서 하는지를 결재선 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */}
-          <InfoLabel htmlFor={routeId} label={t.request.routeLabel} info={t.approvalWhere} />
-          <TextField id={routeId} value={routeText} readOnly fullWidth />
-        </div>
+        {/* ⛔ 승인·반려는 여기 없다(J-10) — 어디서 하는지를 결재선 옆 ⓘ 로 둔다. 고칠 수 없는 칸이라 잠긴 칸 모양(사용자 지시 2026-12-02). */}
+        <LockedValue
+          id={routeId}
+          label={t.request.routeLabel}
+          value={routeText}
+          info={t.approvalWhere}
+        />
         {/*
          * ⛔ **출고 유형은 고르는 값이 아니다** — 기타출고 고정이다(§4-B). 선택칸을 두면
          * 사용자가 «출하»를 고를 수 있고, 그러면 폐기가 출하로 나간다. 조회는 **이름을 얻는
