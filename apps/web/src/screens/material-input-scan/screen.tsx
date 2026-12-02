@@ -496,12 +496,15 @@ export const MaterialInputScanScreen = () => {
     if (gate.verdict !== 'allowed') return;
 
     const lotId = item.material.lotId;
+    const body = toPendingBody(item);
+    /* 넘치는 반제품 투입은 「미전송」으로 남겨 수량을 고치게 한다. */
+    if (body !== null && blockOverWipLeft(item.material, body.inputQty)) return;
     removePendingInput(item.id);
     setPendingInput(null);
-    const body = toPendingBody(item);
     if (body === null) return;
 
     outbox.enqueue(item.workerNo, body);
+    awaitingToast.current.push({ lotId });
     setLocalRecords((prev) => [
       ...prev,
       { lotId, qty: body.inputQty, uomId: body.uomId, occurredAt: body.occurredAt },
@@ -509,13 +512,47 @@ export const MaterialInputScanScreen = () => {
     setQtyDrafts((prev) => dropQty(prev, lotId));
     disarm(lotId);
     scan.reset();
-    const unit = labels.describeUom(body.uomId);
-    puToast(
-      t.scan.outcomes.recorded(
-        itemNameOf(lotId, item.material.itemId),
-        unit === '' ? String(body.inputQty) : `${String(body.inputQty)} ${unit}`,
-      ),
-    );
+  };
+
+  /*
+   * 「투입」 성공 알림은 서버가 받아 준 건에만 낸다(omf-all-around#376 10번 — 거부될 투입에 성공 알림과 오류가 함께 떴다).
+   * 이 화면에서 큐에 담은 건(LOT)을 들고 있다가, 받아 준 기록이 오면 그 건의 알림을 낸다.
+   * 끊긴 동안 담은 건은 연결돼 서버가 받아 줄 때 알린다 — 그 사이는 머리줄 미전송 건수가 말한다(C-1 #4).
+   */
+  const awaitingToast = useRef<{ lotId: number }[]>([]);
+  const handledAccepted = useRef(0);
+  useEffect(() => {
+    /* 결과를 비웠으면(clearResults) 처음부터 센다. */
+    if (outbox.accepted.length < handledAccepted.current) handledAccepted.current = 0;
+    const fresh = outbox.accepted.slice(handledAccepted.current);
+    handledAccepted.current = outbox.accepted.length;
+    for (const recordedOne of fresh) {
+      /* 같은 LOT 은 담은 차례대로 받는다(큐가 순서대로 보낸다) — LOT 으로 맞춘다. */
+      const index = awaitingToast.current.findIndex((one) => one.lotId === recordedOne.lotId);
+      if (index < 0) continue;
+      awaitingToast.current.splice(index, 1);
+      const unit = labels.describeUom(recordedOne.uomId);
+      puToast(
+        t.scan.outcomes.recorded(
+          itemNameOf(recordedOne.lotId, recordedOne.itemId),
+          unit === '' ? String(recordedOne.inputQty) : `${String(recordedOne.inputQty)} ${unit}`,
+        ),
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 받아 준 기록이 늘 때만 본다
+  }, [outbox.accepted]);
+
+  /**
+   * 반제품은 남은 투입 가능 수량을 넘겨 보내지 않는다 — 서버가 거부할 투입이다. 경고를 내고 수량 칸은 그대로 둔다.
+   * 자재는 과투입을 기록으로 남기는 업무라 막지 않는다.
+   */
+  const blockOverWipLeft = (material: ScannedMaterial, inputQty: number): boolean => {
+    const wip = material.wip ?? null;
+    if (wip === null) return false;
+    const left = wipLeftOf(material.lotId, wip);
+    if (left === null || inputQty <= left) return false;
+    puToast(t.scan.outcomes.overWipLeft(qtyWithUnit(String(left), material.uomId)), 'bad');
+    return true;
   };
 
   /* 스캔 결과는 늦게 온다. 그때의 최신 값(불출량, 투입량, 기록 전 LOT)으로 판단한다. */
@@ -603,6 +640,8 @@ export const MaterialInputScanScreen = () => {
      * 「미전송」인 LOT을 [투입 등록]으로 보내면 그 「미전송」은 여기서 끝난다. 저장소에 남기면 화면을 떠날
      * 때나 다시 열 때 같은 투입이 한 번 더 나간다.
      */
+    if (blockOverWipLeft(material, body.inputQty)) return;
+
     if (pendingInput !== null && pendingInput.material.lotId === lotId) {
       removePendingInput(pendingInput.id);
       setPendingInput(null);
@@ -613,6 +652,7 @@ export const MaterialInputScanScreen = () => {
      * 기다리지 않는다」). 서버에 닿지 않은 사실은 **머리줄의 미전송 건수**가 말한다(C-1 #4).
      */
     outbox.enqueue(workerNo, body);
+    awaitingToast.current.push({ lotId });
     setLocalRecords((prev) => [
       ...prev,
       { lotId, qty: body.inputQty, uomId: body.uomId, occurredAt: body.occurredAt },
@@ -623,15 +663,8 @@ export const MaterialInputScanScreen = () => {
      */
     setQtyDrafts((prev) => dropQty(prev, lotId));
     disarm(lotId);
-    /* 결과 한 줄은 방금 한 일(C-21). 앞 스캔 결과를 대신한다. */
+    /* 결과 한 줄(「투입」)은 서버가 받아 준 뒤에 낸다 — 아래 `awaitingToast`. 앞 스캔 결과는 지운다. */
     scan.reset();
-    const unit = labels.describeUom(body.uomId);
-    puToast(
-      t.scan.outcomes.recorded(
-        itemNameOf(lotId, material.itemId),
-        unit === '' ? String(body.inputQty) : `${String(body.inputQty)} ${unit}`,
-      ),
-    );
     /* 기록하지 않은 다음 LOT을 연다. 없으면 그대로 둔다. */
     const next = pendingMaterials.find((candidate) => candidate.lotId !== lotId);
     if (next !== undefined) setSelectedLotId(next.lotId);

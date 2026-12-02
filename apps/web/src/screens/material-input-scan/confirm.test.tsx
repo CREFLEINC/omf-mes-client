@@ -1805,6 +1805,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
 
   it('US2-5 남은 수량을 넘겨 서버가 409 WIP_QTY_EXCEEDED 로 거절하면 남은·실적·이미 투입을 말한다', async () => {
     const user = userEvent.setup();
+    /* 화면이 본 남은 수량(40) 안이지만 그 사이 다른 단말이 넣어 서버의 남은 수량이 30이 된 경우. */
     renderScreen(
       [wipLot()],
       rejectRoute(409, {
@@ -1813,22 +1814,34 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
             scope: 'field',
             field: 'inputQty',
             code: 'WIP_QTY_EXCEEDED',
-            message: '남은 수량을 넘습니다 (남은 40)',
+            message: '남은 수량을 넘습니다 (남은 30)',
           },
         ],
-        meta: { remainingQty: 40, producedQty: 100 },
+        meta: { remainingQty: 30, producedQty: 100 },
       }),
       [noRecords],
     );
 
-    await prepare(user, [[WIP_LOT_NO, '50']]);
+    await prepare(user, [[WIP_LOT_NO, '40']]);
 
     expect(await screen.findByText(t.confirm.failed)).toBeTruthy();
     expect(
       screen.getByText(
-        '남은 수량(40 EA)보다 많이 넣었습니다. 실적 100 중 60 은 이미 투입했습니다.',
+        '남은 수량(30 EA)보다 많이 넣었습니다. 실적 100 중 70 은 이미 투입했습니다.',
       ),
     ).toBeTruthy();
+    /* 서버가 거부한 투입에는 「투입」 성공 알림이 뜨지 않는다(omf-all-around#376 10번). */
+    expect(screen.queryByText(/40 EA 투입$/)).toBeNull();
+  });
+
+  it('남은 투입 가능 수량보다 많이 넣으면 보내지 않고 경고한다(omf-all-around#376 10번)', async () => {
+    const user = userEvent.setup();
+    const sent = renderScreen([wipLot()], okRoute([consumption(7351)]), [noRecords]);
+
+    await prepare(user, [[WIP_LOT_NO, '50']]);
+
+    expect(await screen.findByText(t.scan.outcomes.overWipLeft('40 EA'))).toBeTruthy();
+    expect(sent).toHaveLength(0);
   });
 
   it('US2-3 화면은 유형으로 막지 않고 앞 공정이 아니라는 서버 400 문구를 그대로 보인다', async () => {

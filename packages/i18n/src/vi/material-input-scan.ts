@@ -56,6 +56,8 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       failed: 'Không tra cứu được. Vui lòng quét lại.',
       offline: 'Mất kết nối nên không tra cứu được vật tư. Vui lòng quét lại khi có kết nối.',
       recorded: (item: string, qty: string): string => `Đưa vào ${item} ${qty}`,
+      overWipLeft: (left: string): string =>
+        `Không thể đưa vào nhiều hơn số lượng còn có thể đưa vào (${left}). Hãy sửa số lượng.`,
       undone: (item: string): string => `Đã hủy lượt đưa vào chưa gửi của ${item}.`,
       allInput: (item: string): string => `${item} đã đưa vào hết lượng cấp phát.`,
       leftoversSent: (count: number): string =>

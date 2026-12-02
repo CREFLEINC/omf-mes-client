@@ -97,6 +97,9 @@ export const materialInputScan = {
       offline: '연결이 끊겨 자재를 조회할 수 없습니다. 연결된 뒤 다시 스캔해 주세요.',
       /** 투입을 보낸 뒤 결과 한 줄(다음 동작에서 보냈든 [투입 등록]이든). */
       recorded: (item: string, qty: string): string => `${item} ${qty} 투입`,
+      /** 반제품 — 남은 투입 가능 수량보다 많이 넣으려 할 때. 보내지 않는다(서버도 거부한다 · omf-all-around#376 10번). */
+      overWipLeft: (left: string): string =>
+        `남은 투입 가능 수량(${left})보다 많이 투입할 수 없습니다. 수량을 고쳐 주세요.`,
       /** 미전송 투입의 [취소] 뒤. 아무것도 보내지 않았다. */
       undone: (item: string): string => `${item} 미전송 투입을 취소했습니다.`,
       /** 다 투입한 LOT(스캔 칸 아래 한 줄, [추가 투입]과 함께). 정보만이다(PI-28). */
