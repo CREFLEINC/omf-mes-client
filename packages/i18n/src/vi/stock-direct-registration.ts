@@ -47,7 +47,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     lotNo: 'Số LOT',
     createdBy: 'Người đăng ký',
     createdAt: 'Thời điểm đăng ký',
-    actions: 'Xử lý',
+    actions: 'Quản lý',
   },
   fields: {
     lotType: 'Loại LOT',

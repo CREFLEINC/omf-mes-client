@@ -323,7 +323,7 @@ describe('StockDirectRegistrationScreen', () => {
       within(await rowOf('SDR-SYN-0002')).getByRole('button', { name: t.actions.decide }),
     );
     const popup = await screen.findByRole('dialog', { name: t.detail.decideTitle });
-    expect(within(popup).getByDisplayValue('SDR-SYN-0002')).toBeInTheDocument();
+    expect(within(popup).getByText('SDR-SYN-0002')).toBeInTheDocument();
     expect(within(popup).getByText(t.decision.approveNote)).toBeInTheDocument();
 
     await user.click(within(popup).getByRole('button', { name: t.decision.approve }));
@@ -338,14 +338,16 @@ describe('StockDirectRegistrationScreen', () => {
     expect(posts[0]?.headers.get('Idempotency-Key')).toMatch(/[0-9a-f-]{36}/);
   });
 
-  it('결재 — 반려는 의견이 있어야 나가고, 의견을 실어 반려한다', async () => {
+  it('결재 — [반려]는 의견을 적어야 켜지고, 의견을 실어 반려한다', async () => {
     const user = renderScreen();
     await user.click(
       within(await rowOf('SDR-SYN-0002')).getByRole('button', { name: t.actions.decide }),
     );
     const popup = await screen.findByRole('dialog', { name: t.detail.decideTitle });
-    await user.click(within(popup).getByRole('button', { name: t.decision.reject }));
-    expect(within(popup).getByText(t.decision.rejectCommentRequired)).toBeInTheDocument();
+    expect(within(popup).getByRole('button', { name: t.decision.reject })).toBeDisabled();
+    await user.type(within(popup).getByLabelText(t.decision.commentLabel), '   ');
+    expect(within(popup).getByRole('button', { name: t.decision.reject })).toBeDisabled();
+    await user.clear(within(popup).getByLabelText(t.decision.commentLabel));
     expect(requestsSent().filter((request) => request.method === 'POST')).toHaveLength(0);
 
     await user.type(within(popup).getByLabelText(t.decision.commentLabel), '수량 근거 없음');
@@ -386,7 +388,7 @@ describe('StockDirectRegistrationScreen', () => {
       within(await rowOf('SDR-SYN-0001')).getByRole('button', { name: t.actions.view }),
     );
     const popup = await screen.findByRole('dialog', { name: t.detail.title });
-    expect(within(popup).getByDisplayValue('LOT-SYN-0001')).toBeInTheDocument();
+    expect(within(popup).getByText('LOT-SYN-0001')).toBeInTheDocument();
     expect(within(popup).queryByRole('button', { name: t.decision.approve })).toBeNull();
     expect(within(popup).queryByRole('button', { name: t.decision.reject })).toBeNull();
   });

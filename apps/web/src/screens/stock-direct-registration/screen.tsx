@@ -34,7 +34,14 @@ import { ErpListTable } from '../erp-item/erp-data-parts';
 import { DetailDialog } from './detail-dialog';
 import { useLookups, usePlaceOptions, useRegistrations, type ListQuery } from './queries';
 import { RegisterDialog, type DialogMode } from './register-dialog';
-import { LOT_TYPES, isLotType, rowStatusOf, type Registration, type RowStatus } from './types';
+import {
+  LOT_TYPES,
+  isLotType,
+  rowStatusOf,
+  STATUS_TONE,
+  type Registration,
+  type RowStatus,
+} from './types';
 import './screen.css';
 
 const t = messages.stockDirectRegistration;
@@ -90,12 +97,6 @@ const FilterText = ({
       onChange={(event) => onChange(event.target.value)}
     />
   );
-};
-
-const STATUS_TONE: Record<RowStatus, ChipStatus> = {
-  PENDING: 'info',
-  REJECTED: 'error',
-  POSTED: 'idle',
 };
 
 const positiveInteger = (value: string | null): number | null => {

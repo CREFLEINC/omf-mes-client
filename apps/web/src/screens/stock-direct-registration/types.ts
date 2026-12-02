@@ -1,3 +1,4 @@
+import type { ChipStatus } from '@crefle/web-ui';
 import type {
   StockDirectRegistration,
   StockDirectRegistrationCreate,
@@ -45,3 +46,10 @@ export interface SelectOption {
   value: string;
   label: string;
 }
+
+/** 상태 표식 색 — 목록과 정보 · 결재 창이 같이 쓴다. */
+export const STATUS_TONE: Record<RowStatus, ChipStatus> = {
+  PENDING: 'info',
+  REJECTED: 'error',
+  POSTED: 'idle',
+};

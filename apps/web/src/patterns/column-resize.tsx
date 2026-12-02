@@ -198,8 +198,12 @@ const ColumnResizer = ({
         (split.classList.contains('is-side') ||
           (split.classList.contains('inspection-split') &&
             !split.classList.contains('is-stacked')));
+      /*
+       * 옆으로 넘기는 표(`fitContent` — `scrollX` 표)는 칸 폭이 아니라 그 열 내용 폭까지 넓힌다. 구획 틀 안이라고 「표가 칸을
+       * 넘지 않는 데까지」로 묶으면, 이미 칸보다 넓은 표는 어느 열도 넓히지 못했다(omf-all-around#376 「너비 조정이 안 된다」).
+       */
       const widest =
-        split === null
+        split === null || fitContent
           ? Infinity
           : isSide
             ? Math.max(SIDE_COLUMN_MAX, drawn)

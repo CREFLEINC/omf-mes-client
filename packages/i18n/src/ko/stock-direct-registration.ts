@@ -44,7 +44,7 @@ export const stockDirectRegistration = {
     lotNo: 'LOT 번호',
     createdBy: '등록자',
     createdAt: '등록 시각',
-    actions: '처리',
+    actions: '관리',
   },
   fields: {
     lotType: 'LOT 종류',
@@ -115,7 +115,7 @@ export const stockDirectRegistration = {
     approve: '승인',
     reject: '반려',
     commentLabel: '결재 의견',
-    commentPlaceholder: '반려할 때는 사유를 입력하세요',
+    commentPlaceholder: '반려 시엔 사유를 입력하세요',
     rejectCommentRequired: '반려 사유를 입력하세요',
     approveNote: '승인하면 바로 재고에 반영되고 LOT이 만들어집니다. 되돌릴 수 없습니다',
   },
