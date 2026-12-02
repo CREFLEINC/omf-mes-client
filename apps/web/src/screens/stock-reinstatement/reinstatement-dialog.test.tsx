@@ -29,6 +29,21 @@ describe('ReinstatementDialog', () => {
     expect(screen.queryByRole('option', { name: /WH-DEFECT/ })).not.toBeInTheDocument();
   });
 
+  /* 서버는 그 LOT 의 보류 재고(불량창고)에서 꺼내 이동할 창고로 옮긴다(사용자 지시 2026-12-02). */
+  it('출발 위치에 그 LOT 의 보류 재고 창고를 읽기 전용으로 보인다', async () => {
+    renderDialog();
+
+    const source = await screen.findByLabelText(t.fields.sourceLocation);
+    await waitFor(() => expect((source as HTMLInputElement).value).toContain('WH-DEFECT'));
+    expect(source).toHaveAttribute('readonly');
+  });
+
+  it('열린 보류가 없으면 「해제할 보류」 칸에 안내를 낸다', async () => {
+    renderDialog({ noOpenHolds: true });
+
+    expect(await screen.findByText(t.form.noReleasableHold)).toBeInTheDocument();
+  });
+
   it('품목유형에 맞는 창고가 없으면 사유를 말하고 확인을 잠근다', async () => {
     /* 원자재는 자재창고로 간다 — 이 합성 기준정보에는 제품창고뿐이다. */
     renderDialog({ itemTypeCode: 'RAW_MATERIAL' });

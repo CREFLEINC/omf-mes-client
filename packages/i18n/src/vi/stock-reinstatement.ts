@@ -14,7 +14,10 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
   },
   fields: {
     sourceWarehouse: 'Kho hiện tại',
-    targetWarehouse: 'Kho đích',
+    /** 재고를 옮겨 갈 창고 — 서버 toWarehouseId(사용자 지시 2026-12-02 「이동할 창고」). */
+    targetWarehouse: 'Kho chuyển đến',
+    /** 재등록 창의 출발 위치 — 그 LOT 의 보류 재고가 있는 창고 · 위치(읽기 전용). */
+    sourceLocation: 'Vị trí xuất phát',
     targetLocation: 'Vị trí đích',
     completedOnly: 'Chỉ đã đánh giá xong',
     lot: 'LOT thành phẩm',
@@ -82,6 +85,8 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     optionalReasonEmpty:
       'Chưa có lý do đăng ký lại nào được đăng ký. Đây là mục tùy chọn nên không chặn việc chốt.',
     selectPlaceholder: 'Hãy chọn',
+    /** 열린 보류가 없을 때 「해제할 보류」 칸 안내(사용자 지시 2026-12-02). */
+    noReleasableHold: 'Không có số lượng tạm giữ cần giải phóng.',
     noStockableLocation: 'Kho này không có vị trí nào để tồn kho. Hãy chọn kho khác.',
     noTargetWarehouse:
       'Không có kho nào để chuyển mặt hàng này. Hãy đăng ký kho trước trong quản lý kho.',

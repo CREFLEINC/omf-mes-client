@@ -192,6 +192,8 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
    * 그래서 창고를 고르면 위치를 먼저 읽고, 수를 알기 전에는 확정을 막는다.
    */
   const locations = useLocations(selectedWarehouse?.warehouseId ?? null);
+  /* 출발 위치 — 서버는 그 LOT 의 보류 재고(불량창고 잔액)에서 꺼낸다. 위치 이름을 붙이려고 그 창고의 위치를 읽는다. */
+  const sourceLocations = useLocations(lotStatus.data?.warehouseId ?? null);
   const stockableLocations = (locations.data ?? []).filter(isStockableLocation);
   const stockableLocationCount =
     selectedWarehouse === undefined || locations.data === undefined
@@ -327,6 +329,16 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
     value: String(location.locationId),
     label: locationOptionLabel(location),
   }));
+  const sourceLocation = sourceLocations.data?.find(
+    (location) => location.locationId === lotStatus.data?.locationId,
+  );
+  const sourceText =
+    currentWarehouse === undefined
+      ? t.values.empty
+      : [
+          warehouseLabel(currentWarehouse.warehouseCode, currentWarehouse.warehouseName),
+          ...(sourceLocation === undefined ? [] : [locationOptionLabel(sourceLocation)]),
+        ].join(' · ');
   const holdOptions = (holds.data ?? []).map((hold) => ({
     value: String(hold.lotHoldId),
     label: `${hold.reasonCode} · ${formatDateTime(hold.heldAt)}`,
@@ -366,6 +378,9 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
       <>
         {relatedReadError && <AlertBanner variant="error">{t.empty.relatedLoadError}</AlertBanner>}
         <div className="form-grid stock-reinstatement-form">
+          <div className="field-cell">
+            <TextField label={t.fields.sourceLocation} value={sourceText} readOnly fullWidth />
+          </div>
           <SelectField
             label={t.fields.targetWarehouse}
             required
@@ -404,6 +419,10 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
               required
               value={draft.lotHoldId}
               options={holdOptions}
+              /* 해제할 보류가 없으면 고를 것이 없다고 알린다(사용자 지시 2026-12-02). */
+              note={
+                holds.isSuccess && holdOptions.length === 0 ? t.form.noReleasableHold : undefined
+              }
               error={errors.lotHoldId ?? reinstate.fieldErrors.lotHoldId}
               onChange={(value) => setDraft((current) => ({ ...current, lotHoldId: value }))}
             />

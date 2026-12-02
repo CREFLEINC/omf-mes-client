@@ -11,7 +11,10 @@ export const stockReinstatement = {
   },
   fields: {
     sourceWarehouse: '현재 창고',
-    targetWarehouse: '대상 창고',
+    /** 재고를 옮겨 갈 창고 — 서버 toWarehouseId(사용자 지시 2026-12-02 「이동할 창고」). */
+    targetWarehouse: '이동할 창고',
+    /** 재등록 창의 출발 위치 — 그 LOT 의 보류 재고가 있는 창고 · 위치(읽기 전용). */
+    sourceLocation: '출발 위치',
     targetLocation: '대상 위치',
     completedOnly: '판정 완료만',
     lot: '제품 LOT',
@@ -81,6 +84,8 @@ export const stockReinstatement = {
     releaseReasonUnavailable: '해제 사유 목록을 불러오지 못해 확정할 수 없습니다.',
     optionalReasonEmpty: '등록된 재등록 사유가 없습니다. 선택 항목이므로 확정을 막지 않습니다.',
     selectPlaceholder: '선택하세요',
+    /** 열린 보류가 없을 때 「해제할 보류」 칸 안내(사용자 지시 2026-12-02). */
+    noReleasableHold: '해제할 보류 수량이 없습니다.',
     noStockableLocation: '이 창고에는 재고를 둘 수 있는 위치가 없습니다. 다른 창고를 선택하세요.',
     /** omf-all-around#375 — 품목유형에 맞는 창고(자재 → 자재창고 · 제품 → 제품창고)가 하나도 없다. */
     noTargetWarehouse:
