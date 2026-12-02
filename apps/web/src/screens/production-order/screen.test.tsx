@@ -235,10 +235,6 @@ const render = (
           path="/production/production-orders"
           element={<ProductionOrderScreen multiSelect={multiSelect} />}
         />
-        <Route
-          path="/production/production-orders/auto-plan-results"
-          element={<div>제안 검토 경로</div>}
-        />
         <Route path="/production/production-orders/:id" element={<div />} />
       </Routes>
       <Location />
@@ -284,24 +280,6 @@ describe('작업지시 목록 작업함', () => {
     expect(screen.getByRole('columnheader', { name: '계획 시작일' })).toBeVisible();
     expect(within(row).getByText('2026-10-20', { exact: true })).toBeVisible();
     expect(within(row).getByText('2026-10-31', { exact: true })).toBeVisible();
-  });
-  it('선택 대상 없이도 자동 전개 도움말을 읽고 닫으며 실행 요청은 보내지 않는다', async () => {
-    const user = userEvent.setup();
-    const { requests } = render({ orders: [REVIEW] });
-    await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    expect(screen.getByRole('button', { name: t.bulk.autoPlan })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: '생산계획 자동 전개 도움말' }));
-    const dialog = screen.getByRole('dialog', { name: '생산계획 자동 전개 도움말' });
-    expect(
-      within(dialog).getByRole('heading', { name: '준비할 ERP 데이터와 MES 기준정보' }),
-    ).toBeVisible();
-    expect(within(dialog).getByText(/기본 BOM 개정이 정확히 1개/)).toBeVisible();
-    expect(within(dialog).getByText(/저장된 미확정 계획 전부/)).toBeVisible();
-    expect(
-      requests.some((request) => request.method === 'POST' && request.url.includes('auto-plan')),
-    ).toBe(false);
-    await user.click(within(dialog).getAllByRole('button', { name: '닫기' }).at(-1)!);
-    expect(screen.queryByRole('dialog', { name: '생산계획 자동 전개 도움말' })).toBeNull();
   });
 
   it('기본 조건은 「전체」이고 사유를 첫 칩과 「외 N」으로 목록에 보인다(C-17)', async () => {
@@ -721,32 +699,6 @@ describe('작업지시 목록 작업함', () => {
     expect(release).toHaveAccessibleDescription(t.bulk.selected(0));
   });
 
-  it('자동 전개는 즉시 처리 없이 선택한 ERP W/O의 제안 검토로 이동한다', async () => {
-    const user = userEvent.setup();
-    const { requests } = render({ orders: [REVIEW] });
-    const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    await user.click(within(row).getByRole('checkbox'));
-    await user.click(screen.getByRole('button', { name: t.bulk.autoPlan }));
-    await waitFor(() =>
-      expect(screen.getByTestId('location')).toHaveTextContent('/auto-plan-results?ids=701'),
-    );
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(requests.some((request) => request.method === 'POST')).toBe(false);
-  });
-  it('복수 ERP W/O도 저장 요청 없이 선택 ID로 제안 화면에 이동한다', async () => {
-    const user = userEvent.setup();
-    const { requests } = render(
-      { orders: [REVIEW, DONE_BLOCKED] },
-      '/production/production-orders?state=ALL',
-    );
-    for (const no of ['SYN-PO-701', 'SYN-PO-702']) {
-      const row = await screen.findByRole('link', { name: t.list.openRow(no) });
-      await user.click(within(row).getByRole('checkbox'));
-    }
-    await user.click(screen.getByRole('button', { name: t.bulk.autoPlan }));
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('ids=701,702'));
-    expect(requests.some((request) => request.method === 'POST')).toBe(false);
-  });
   it('일괄 배포는 실행과 같은 판정으로 예고하고, 일부 처리를 따로 세며, 처리 상태 칸은 결과가 아니라 실제 상태를 보인다(C-16, C-18)', async () => {
     const user = userEvent.setup();
     render({ orders: [DONE_BLOCKED, DONE_READY] }, '/production/production-orders?state=ALL');

@@ -1,4 +1,4 @@
-import { ReviewHelp } from '../proposal-review/review-help';
+import { ReviewHelp } from './review-help';
 import './release-review.css';
 import './release-materials.css';
 import type { MaterialComponents } from '@omf-mes/api-client';

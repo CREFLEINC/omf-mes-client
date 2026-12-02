@@ -267,9 +267,11 @@ const distribute = async (targets: Record<string, string> = {}) => {
     const n = index + 1;
     await user.click(screen.getByRole('combobox', { name: `조건 ${n} 생산 라인 선택` }));
     await user.click(await screen.findByRole('option', { name: /^라인 1/ }));
-    const first = screen
+    /* 분배 기간 단추는 YY.MM.DD 로 보인다(사용자 지시 2026-12-02) — 달력 날짜 단추 이름(yyyy-MM-dd)으로 바꾼다. */
+    const shown = screen
       .getByRole('button', { name: `조건 ${n} 분배 기간` })
-      .textContent!.slice(0, 10);
+      .textContent!.slice(0, 8);
+    const first = `20${shown.slice(0, 2)}-${shown.slice(3, 5)}-${shown.slice(6, 8)}`;
     if (index === 0) await pickPeriod(n, first, first);
     else await pickPeriod(n, nextDay(first, 1), nextDay(first, 2));
   }
@@ -470,9 +472,8 @@ describe('복수 ERP W/O 편성 저장 연결', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '계획 확정 후 4M 배정' })).toBeEnabled(),
     );
+    // 확인 창 없이 바로 확정한다(사용자 지시 2026-12-02).
     await user.click(screen.getByRole('button', { name: '계획 확정 후 4M 배정' }));
-    const buttons = screen.getAllByRole('button', { name: '계획 확정' });
-    await user.click(buttons.at(-1)!);
     expect(await screen.findByText('실행 단계 assign')).toBeVisible();
     const executionList = screen.getByRole('complementary', { name: 'ERP W/O 목록' });
     expect(within(within(executionList).getByRole('table')).getAllByRole('button')).toHaveLength(2);

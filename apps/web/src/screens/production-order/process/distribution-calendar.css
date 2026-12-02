@@ -40,10 +40,12 @@
   min-width: 0;
   margin: 0;
 }
+/* 품목코드는 품목명과 같은 크기 · 굵기(사용자 지시 2026-12-02). */
 .dist-summary-item > span {
   flex: none;
-  font: var(--type-body-sm);
-  color: var(--on-surface-variant);
+  font: var(--type-title-sm);
+  font-weight: 700;
+  color: var(--on-surface);
 }
 .dist-summary-item > strong {
   font: var(--type-title-sm);
@@ -110,21 +112,6 @@
   background: var(--semantic-error-container);
   color: var(--semantic-error-text);
 }
-.dist-summary-bar {
-  display: flex;
-  height: 12px;
-  overflow: hidden;
-  border-radius: 6px;
-  background: var(--surface-container-high);
-}
-.dist-summary-bar > span {
-  display: block;
-  height: 100%;
-  background: var(--semantic-info);
-}
-.dist-summary-bar > span.is-over {
-  background: var(--semantic-error);
-}
 
 .dist-orders {
   display: flex;
@@ -154,6 +141,34 @@
   align-items: center;
   gap: var(--space-3);
 }
+/* 생산 라인 추가 — 조건 표 아래 점선 줄 전체가 단추(사용자 결정 2026-12-02 「A」). */
+.dist-condition-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 1px dashed var(--outline);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary);
+  font: var(--type-label-lg);
+  cursor: pointer;
+}
+.dist-condition-add:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--surface-container-low);
+}
+.dist-condition-add:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.dist-condition-add:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
 .dist-condition-frame {
   overflow-x: auto;
   border: 1px solid var(--outline-variant);
@@ -178,7 +193,7 @@
   white-space: nowrap;
 }
 .dist-condition-table td {
-  padding: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--outline-variant);
   vertical-align: middle;
   min-width: 0;
@@ -311,7 +326,7 @@
   width: 8rem;
 }
 .dist-calendar-table thead th {
-  padding: var(--space-2) var(--space-3);
+  padding: 6px var(--space-3);
   border-bottom: 1px solid var(--outline-variant);
   border-left: 1px solid var(--outline-variant);
   background: var(--surface-container);
@@ -325,13 +340,13 @@
 .dist-calendar-table thead th.is-rest {
   color: var(--semantic-error-text);
 }
+/* 칸은 입력(32px) + 막대 한 줄 높이로 줄인다(사용자 지시 2026-12-02 「미리보기 표 높이도 컴팩트하게」). */
 .dist-calendar-table tbody th,
 .dist-calendar-table tbody td {
-  height: 4.75rem;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--outline-variant);
   border-left: 1px solid var(--outline-variant);
-  vertical-align: top;
+  vertical-align: middle;
 }
 .dist-calendar-table tbody th {
   border-left: 0;
@@ -357,25 +372,37 @@
 .dist-calendar-table td.is-outside {
   background: var(--surface-container-low);
 }
+/* 휴일 칸 — 빗금 · 입력 없음, 쓸 수 없는 칸으로 보인다(사용자 지시 2026-12-02). */
 .dist-calendar-table td.is-holiday {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--surface-container-low) 0 6px,
-    var(--surface-container) 6px 12px
-  );
+  background:
+    repeating-linear-gradient(135deg, transparent 0 7px, var(--outline-variant) 7px 8px),
+    var(--surface-container-low);
+  vertical-align: middle;
+}
+/* 화면 공용 표 규칙이 칸 글자를 왼쪽으로 붙이므로(!important) 안쪽 글자에서 가운데로 둔다. */
+.dist-cell-holiday {
+  display: block;
   color: var(--on-surface-variant);
   font: var(--type-body-sm);
   text-align: center;
-  vertical-align: middle;
 }
+/*
+ * 다른 계획이 찬 칸 — 지금 분배하는 칸(흰 바탕 · 입력칸 · 막대)과 한눈에 갈리게: 진한 회색 바탕 · 왼쪽 띠 · 흐린 글자 ·
+ * 입력 없음(사용자 지시 2026-12-02 「지금 계획하는 것과는 시각적으로 확실히 분리」).
+ */
 .dist-calendar-table td.is-taken {
-  background: var(--surface-container-low);
+  background: var(--surface-container-high);
+  box-shadow: inset 4px 0 0 var(--outline);
   vertical-align: middle;
 }
-.dist-cell-note {
+.dist-cell-taken-item {
   display: block;
-  font: var(--type-label-sm);
+  overflow: hidden;
+  font: var(--type-label-lg);
+  font-weight: 600;
   color: var(--on-surface-variant);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .dist-cell-owner {
   display: block;
@@ -419,7 +446,7 @@
 .dist-cell-tag {
   display: inline-block;
   max-width: 100%;
-  margin-top: var(--space-1);
+  margin-top: 2px;
   padding: 0 var(--space-2);
   overflow: hidden;
   border-radius: var(--radius-full);
@@ -430,10 +457,10 @@
   white-space: nowrap;
 }
 .dist-cell-bar {
-  height: 6px;
-  margin-top: var(--space-2);
+  height: 3px;
+  margin-top: 3px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--surface-container-high);
 }
 .dist-cell-bar > span {
@@ -449,7 +476,7 @@
 }
 .dist-calendar-table tfoot th,
 .dist-calendar-table tfoot td {
-  padding: var(--space-2) var(--space-3);
+  padding: 6px var(--space-3);
   border-left: 1px solid var(--outline-variant);
   background: var(--surface-container-low);
   font: var(--type-body-sm);
@@ -459,25 +486,6 @@
 }
 .dist-calendar-table tfoot th {
   border-left: 0;
-}
-.dist-calendar-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dist-calendar-legend > li {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--surface-container);
-  color: var(--on-surface-variant);
-  font: var(--type-label-sm);
-  white-space: nowrap;
 }
 .dist-calendar-empty {
   margin: 0;

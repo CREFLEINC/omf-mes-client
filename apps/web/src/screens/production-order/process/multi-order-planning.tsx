@@ -10,7 +10,6 @@ import { useProductionOrderCodeNames } from '../code-names';
 import { useAllOrderWorkOrders, useUnreleasedWorkOrders, useWorkOrderReadiness } from './queries';
 import { judgeAssign } from './process-model';
 import { useRoutingOperations } from '../../routing/queries';
-import { PlanConfirmDialog } from './plan-confirm-dialog';
 import { PlanAddDialog } from './plan-add-dialog';
 import { planQuantities } from './plan-quantities';
 import { formatQty } from './process-model';
@@ -470,7 +469,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
   }, []);
   const [requested, setRequested] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState(false);
   const [hasConflict, setHasConflict] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
 
@@ -663,7 +661,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
       setResults(output);
       setBusy(false);
       running.current = false;
-      setConfirm(false);
     }
     if (doConfirm && !failed) {
       setRequested({});
@@ -1285,7 +1282,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                     distributionDirty ||
                     slotBlocked
                   }
-                  onClick={() => setConfirm(true)}
+                  /* 확인 창 없이 바로 확정한다 — 계획 확정 취소로 되돌릴 수 있다(사용자 지시 2026-12-02). */
+                  onClick={() => void save(true)}
                 >
                   계획 확정 후 4M 배정
                 </Button>
@@ -1344,26 +1342,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
             setFocus(number);
             setAddOpen(false);
           }}
-        />
-      )}
-      {confirm && (
-        <PlanConfirmDialog
-          groups={entries.map((entry) => ({
-            id: entry.order.productionOrderId,
-            orderNo: displayErpOrderNo(entry.order),
-            plans: entry.editor.rows
-              .filter((row) => !row.confirmed)
-              .map((row) => ({
-                key: row.key,
-                planNo: row.planNo,
-                planDate: row.draft.planDate,
-                quantity: `${row.draft.plannedQty} ${entry.unit}`,
-              })),
-            operations: entry.operations,
-          }))}
-          running={busy}
-          onCancel={() => setConfirm(false)}
-          onConfirm={() => void save(true)}
         />
       )}
     </div>

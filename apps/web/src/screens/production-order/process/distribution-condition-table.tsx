@@ -60,7 +60,7 @@ const CycleQtyCell = ({
   return (
     <div className="dist-condition-cycle">
       <TextField
-        size="md"
+        size="sm"
         inputMode="decimal"
         aria-label={`조건 ${n} 기준 수량`}
         className={segmentCycleQty(base, row) === null ? 'erp-wo-required-empty' : undefined}
@@ -236,7 +236,7 @@ export const DistributionConditionTable = ({
                     <span className="dist-condition-muted">하루 전체</span>
                   ) : (
                     <Select
-                      size="md"
+                      size="sm"
                       aria-label={`조건 ${n} 교대`}
                       placeholder="교대 선택"
                       options={shiftChoices(shifts)}
@@ -291,7 +291,7 @@ export const DistributionConditionTable = ({
                 ))}
                 <td className={row.quantity.trim() === '' ? 'erp-wo-required-empty' : undefined}>
                   <TextField
-                    size="md"
+                    size="sm"
                     aria-label={`조건 ${n} 수량`}
                     placeholder={ph.distributionQty}
                     value={row.quantity}
@@ -314,7 +314,7 @@ export const DistributionConditionTable = ({
                 <td className="dist-condition-remove">
                   <IconButton
                     icon="delete"
-                    size="md"
+                    size="sm"
                     aria-label={`조건 ${n} 삭제`}
                     disabled={disabled}
                     onClick={() => onRemove(row.id)}

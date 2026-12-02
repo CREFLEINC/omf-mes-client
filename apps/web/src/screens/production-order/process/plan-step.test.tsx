@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { messages } from '@omf-mes/i18n';
-import { renderWithProviders } from '../../../test/api-harness';
+import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
 import {
   appendProductionPlanRow,
   changeProductionPlanRow,
@@ -94,6 +94,80 @@ describe('생산계획 보기와 선택 편집', () => {
     expect(screen.getByText('ERP W/O B')).toBeVisible();
     /* 단위는 생산량 칸 안에 붙는다. */
     expect(document.querySelector('.erp-wo-unit-suffix')).toHaveTextContent('KG');
+  });
+
+  it('주간 편성은 생산 라인마다 교대를 위 · 아래 줄로 나누고, 품목은 제목 아래 · 칸에는 수량만 둔다(사용자 지시 2026-12-02)', async () => {
+    const shift = (shiftId: number, shiftName: string, startTime: string, endTime: string) => ({
+      shiftId,
+      plantId: 7,
+      shiftCode: shiftName,
+      shiftName,
+      startTime,
+      endTime,
+      crossesMidnight: startTime > endTime,
+      isActive: true,
+    });
+    const fetch = vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      if (url.pathname === '/mdm/shifts')
+        return jsonResponse({
+          items: [
+            shift(42, 'NIGHT', '20:00:00', '07:00:00'),
+            shift(41, 'DAY', '07:00:00', '20:00:00'),
+          ],
+          page: { page: 1, size: 200, total: 2 },
+        });
+      return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
+    });
+    const rows = [
+      ...initialRows().map((row) => ({
+        ...row,
+        draft: { ...row.draft, plannedShiftId: '41' },
+      })),
+      ...initialRows().map((row) => ({
+        ...row,
+        key: 'night',
+        displayNo: 2,
+        draft: { ...row.draft, plannedShiftId: '42', plannedQty: '100' },
+      })),
+    ];
+    renderWithProviders(
+      <PlanStep
+        rows={rows}
+        orderQty={300}
+        confirmedQty={0}
+        uomLabel="EA"
+        plantId={7}
+        lines={[{ id: 31, code: 'LN-31', name: '라인 A' }]}
+        boardItem={{ code: 'ITEM-9', name: '케이스 하판' }}
+        rowIdentityOf={() => ({ orderNo: 'PD-1', itemCode: 'ITEM-9', itemName: '케이스 하판' })}
+        statusNameOf={(value) => value}
+        disabled={false}
+        failures={[]}
+        onAdd={() => {}}
+        onChange={() => {}}
+        onRemove={() => {}}
+      />,
+      { fetch },
+    );
+    expect(document.querySelector('.erp-wo-week-item')).toHaveTextContent(/ITEM-9\s*케이스 하판/);
+    const table = document.querySelector('.erp-wo-week-table') as HTMLElement;
+    expect(within(table).getByRole('rowheader', { name: '라인 A (LN-31)' })).toHaveAttribute(
+      'rowspan',
+      '2',
+    );
+    /* 교대 줄은 시작 시각 순 — DAY 위, NIGHT 아래. */
+    const shiftHeads = await within(table).findAllByRole('rowheader', { name: /DAY|NIGHT/ });
+    expect(shiftHeads.map((th) => th.textContent)).toEqual(['DAY07:00~20:00', 'NIGHT20:00~07:00']);
+    const [dayRow, nightRow] = within(table)
+      .getAllByRole('row')
+      .filter((tr) => tr.querySelector('.erp-wo-week-shift'));
+    expect(
+      within(dayRow!).getByRole('button', { name: t.workspace.selectPlan(t.newRow(1)) }),
+    ).toHaveTextContent(/^200 EA$/);
+    expect(
+      within(nightRow!).getByRole('button', { name: t.workspace.selectPlan(t.newRow(2)) }),
+    ).toHaveTextContent(/^100 EA$/);
   });
 
   it('고른 계획을 다시 누르면 편집이 풀리고 첫 계획을 다시 고르지 않는다 — 보던 주는 그대로', async () => {

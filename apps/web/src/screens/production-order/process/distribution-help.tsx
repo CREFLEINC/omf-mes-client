@@ -67,7 +67,8 @@ export const DistributionHelp = ({ onClose }: { onClose: () => void }) => (
         <ul>
           <li>
             <strong>기간은 시작일과 종료일을 모두 포함합니다.</strong> 휴일은 빗금 칸으로 보이며
-            분배하지 않습니다. 휴일 포함을 켜면 휴일에도 분배합니다.
+            분배하지 않습니다. 작업 캘린더가 정해지지 않은 날은 일요일을 휴일로 봅니다. 휴일 포함을
+            켜면 휴일에도 분배합니다.
           </li>
           <li>
             <strong>계획이 있는 칸은 건너뜁니다.</strong> 다른 ERP W/O 계획이나 이 화면의 계획이

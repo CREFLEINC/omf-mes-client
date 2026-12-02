@@ -198,8 +198,6 @@ export const erpWorkOrderFlow = {
     selectionActions: '선택한 ERP W/O 처리',
     selected: (count: number): string => `선택한 ERP W/O ${count}건`,
     selectionHelp: '선택한 ERP W/O를 대상으로 처리합니다.',
-    autoPlanHelp:
-      '기본 기준으로 계획을 생성하거나 기존 계획을 확정합니다. 실행 전 처리 내용을 확인하세요.',
     releaseHelp: '4M 배정을 마친 작업지시를 현장에 배포합니다.',
     itemName: 'W/O',
     reasons: {
@@ -279,7 +277,6 @@ export const erpWorkOrderFlow = {
       dueDate: '납기일',
       erpNo: 'ERP 원번호',
     },
-    rerunAutoPlan: '생산계획 자동 전개 다시 실행',
     /** 팝업(계획 분할 · 자동 분배 · 설비 선택) 칸 안 흐린 안내(사용자 지시 2026-11-26). */
     placeholders: {
       splitCount: '분할 후 계획 건수를 입력하세요',
@@ -426,25 +423,6 @@ export const erpWorkOrderFlow = {
         `계획 수량 합계 ${planned} / ${ordered} ${uom}`,
     },
     /** 계획 확정 확인 팝업(확인 팝업 시안 · #360). */
-    planConfirm: {
-      title: '생산계획을 확정할까요?',
-      order: 'ERP W/O',
-      plan: '생산계획',
-      newPlan: '신규 계획',
-      planDate: '계획일',
-      plannedQty: '계획 수량',
-      operation: '공정',
-      operationUnknown: '공정 정보 확인 필요',
-      /** 「확정하면 **작업지시 N건**이 생성됩니다.」 — 가운데만 굵게. */
-      effectBefore: '확정하면 ',
-      workOrders: (count: number): string => `작업지시 ${String(count)}건`,
-      effectAfter: '이 생성됩니다.',
-      effectUnknown:
-        '확정하면 작업지시가 생성됩니다. 공정 정보를 확인해야 생성 건수를 알 수 있습니다.',
-      partial: 'ERP W/O와 계획별로 처리하므로 일부만 완료될 수 있습니다.',
-      irreversible: '확정된 생산계획은 수정할 수 없습니다.',
-      confirm: '계획 확정',
-    },
     pickers: {
       line: '생산 라인 선택',
       equipment: '설비 선택',

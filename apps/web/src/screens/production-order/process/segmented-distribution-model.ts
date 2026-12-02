@@ -148,6 +148,14 @@ export interface CalendarDay {
 }
 export type CalendarDays = ReadonlyMap<string, readonly CalendarDay[]>;
 
+/**
+ * 쉬는 날 — 작업 캘린더가 휴일로 본 날. 캘린더가 정해지지 않은 날(UNDETERMINED)은 일요일을 휴일로 본다(달력 머리의 빨간 날과
+ * 같게 — 사용자 지시 2026-12-02 「휴일에 값 입력을 막고 빗금으로 비활성화」).
+ */
+export const isRestDay = (date: string, day: CalendarDay | undefined) =>
+  day?.statusCode === 'HOLIDAY' ||
+  (day?.statusCode === 'UNDETERMINED' && new Date(`${date}T00:00:00Z`).getUTCDay() === 0);
+
 /** 그 라인에서 한 품목의 기본 금형과 생산 전환 시간(서버 #1218 · #1222). */
 export interface LineChangeover {
   moldId: number | null;
@@ -552,7 +560,7 @@ const slotsOf = (
         shiftId,
         order: orderOf(shiftId),
         takenBy: lineShiftTakenBy(occupied, date, segment.lineId, shiftId),
-        holiday: !segment.includeHolidays && day?.statusCode === 'HOLIDAY',
+        holiday: !segment.includeHolidays && isRestDay(date, day),
         availableSeconds:
           day === undefined
             ? undefined
@@ -903,7 +911,10 @@ export const previewSegments = (
         timeline.add(segment.lineId, { date: slot.date, order: slot.order, itemId: target.itemId });
       const holidayIncluded =
         segment.includeHolidays &&
-        calendar?.some((day) => day.date === slot.date && day.statusCode === 'HOLIDAY');
+        isRestDay(
+          slot.date,
+          calendar?.find((day) => day.date === slot.date),
+        );
       generated.set(key, {
         owner: target.id,
         date: slot.date,

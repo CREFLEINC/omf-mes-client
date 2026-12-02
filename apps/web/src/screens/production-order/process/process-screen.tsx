@@ -1,6 +1,6 @@
 import { displayErpOrderNo } from '../types';
 import { OrderPlanUnconfirm } from './order-plan-unconfirm';
-import { ProposalAuditHistory } from '../proposal-review/audit-history';
+import { ProposalAuditHistory } from './plan-audit-history';
 import { InternalOrderLinkDialog } from '../internal-order-dialog';
 import { ReleaseMaterials, materialCheckOf, useReleaseMaterials } from './release-materials';
 import {
@@ -61,7 +61,6 @@ import { AssignStep } from './assign-step';
 import { automaticBomId, automaticRoutingId, MasterStep } from './master-step';
 import { readableFinding } from './finding-text';
 import { DiscardDialog, LeaveGuard } from './leave-guard';
-import { PlanConfirmDialog } from './plan-confirm-dialog';
 import { deletePlan, runPlanStep } from './plan-runner';
 import { PlanStep } from './plan-step';
 import { lineShiftTakenMessage, slotHolderText, usePlanSlotConflicts } from './line-day-plans';
@@ -317,7 +316,6 @@ export const ProcessWorkspace = ({
   );
   const planDirty = unconfirmedRows.some((row) => row.productionPlanId === null || row.isDirty);
   const [planBusy, setPlanBusy] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const planLines = (lines.data?.items ?? []).map((line) => ({
     id: line.productionLineId,
@@ -525,7 +523,6 @@ export const ProcessWorkspace = ({
       result.failures.forEach((failure) => editor.setErrors(failure.key, failure.errors));
       await invalidateFlow(queryClient);
       setPlanBusy(false);
-      setConfirmOpen(false);
       if (result.failures.length > 0) {
         const conflict = result.failures.find((failure) => failure.error?.kind === 'conflict');
         if (conflict?.error !== undefined && conflict.error !== null) {
@@ -802,10 +799,13 @@ export const ProcessWorkspace = ({
                 editor.discard();
               }}
             />
-            <div className="section-heading-row production-order-plan-history">
-              <ProposalAuditHistory id={String(order.productionOrderId)} number={displayErpOrderNo(order)} />
-            </div>
             <PlanStep
+              progressAction={
+                <ProposalAuditHistory
+                  id={String(order.productionOrderId)}
+                  number={displayErpOrderNo(order)}
+                />
+              }
               slotConflictOf={(row) => {
                 const by = slots.conflicts.get(row.key);
                 return by === undefined
@@ -827,6 +827,7 @@ export const ProcessWorkspace = ({
               currentOrderIds={[order.productionOrderId]}
               contextUnitLabelOf={uomLabelOf}
               hideEditorIdentity
+              boardItem={{ code: item?.itemCode ?? '—', name: item?.itemName ?? '—' }}
               rowIdentityOf={() => ({
                 orderNo: displayErpOrderNo(order),
                 itemCode: item?.itemCode ?? '—',
@@ -1043,7 +1044,8 @@ export const ProcessWorkspace = ({
             loading={planBusy}
             disabled={!plan.canConfirm || planBusy || distributionDirty}
             aria-describedby={plan.canConfirm && !distributionDirty ? undefined : remainingId}
-            onClick={() => setConfirmOpen(true)}
+            /* 확인 창 없이 바로 확정한다 — 확정한 계획은 계획 확정 취소로 되돌릴 수 있다(사용자 지시 2026-12-02). */
+            onClick={() => void savePlans(true)}
           >
             {tp.plan.confirm}
           </Button>
@@ -1069,10 +1071,6 @@ export const ProcessWorkspace = ({
   })();
 
   const dirtyPlans = step === 'plan' && planDirty;
-  /* 자동 계획을 다시 돌릴 일은 계획 전이거나 자동 계획이 확인 필요로 끝난 건이다. W/O에서 막힌 건은 4M 배정에서 고친다. */
-  const canRerun =
-    order.statusCode !== 'CANCELLED' &&
-    (order.autoPlan === null || order.autoPlan.status === 'NEEDS_REVIEW');
 
   return (
     <ProcessPage
@@ -1108,7 +1106,8 @@ export const ProcessWorkspace = ({
         />
       }
       headerActions={
-        canUnconfirm || order.isMesInternal || (canRerun && step !== 'done') ? (
+        /* 「생산계획 자동 전개 다시 실행」은 없앴다 — 자동 전개 제안 화면을 지웠다(사용자 지시 2026-12-02). */
+        canUnconfirm || order.isMesInternal ? (
           <div className="production-order-head-actions">
             {canUnconfirm && (
               <OrderPlanUnconfirm
@@ -1135,17 +1134,6 @@ export const ProcessWorkspace = ({
                   </Button>
                 )}
               </PopoverButton>
-            ) : canRerun && step !== 'done' ? (
-              <Button
-                variant="outlined"
-                onClick={() =>
-                  void navigate(
-                    `/production/production-orders/auto-plan-results?ids=${order.productionOrderId}`,
-                  )
-                }
-              >
-                {tp.rerunAutoPlan}
-              </Button>
             ) : null}
             {linkOpen && (
               <InternalOrderLinkDialog
@@ -1270,27 +1258,6 @@ export const ProcessWorkspace = ({
             editor.add(draft);
             setAddOpen(false);
           }}
-        />
-      )}
-      {confirmOpen && (
-        <PlanConfirmDialog
-          groups={[
-            {
-              orderNo: displayErpOrderNo(order),
-              plans: unconfirmedRows.map((row) => ({
-                key: row.key,
-                planNo: row.planNo,
-                planDate: row.draft.planDate,
-                quantity: `${formatQty(Number(row.draft.plannedQty) || 0)} ${uomLabelOf(order.uomId)}`,
-              })),
-              operations: (operations.data?.items ?? []).map(
-                (operation) => operation.operationName,
-              ),
-            },
-          ]}
-          running={planBusy}
-          onCancel={() => setConfirmOpen(false)}
-          onConfirm={() => void savePlans(true)}
         />
       )}
     </ProcessPage>

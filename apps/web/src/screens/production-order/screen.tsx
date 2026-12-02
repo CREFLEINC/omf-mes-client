@@ -1,7 +1,5 @@
 import { displayErpOrderNo } from './types';
 import { CreateInternalOrderDialog } from './internal-order-dialog';
-import { AutoPlanHelp } from './auto-plan-help';
-import { AUTO_PLAN_RESULT_PATH } from './auto-plan-result-page';
 /**
  * W-02-01 작업지시 목록 작업함
  * 유형: T-W-C 처리형 (작업함: ProductionOrderScreen, 처리 화면: ProductionOrderProcessScreen)
@@ -128,7 +126,6 @@ export const ProductionOrderScreen = ({
   const [checked, setChecked] = useState<string[]>([]);
   const [dialog, setDialog] = useState<{ kind: BulkKind; targets: BulkTarget[] } | null>(null);
   const [createInternalOpen, setCreateInternalOpen] = useState(false);
-  const [autoPlanHelpOpen, setAutoPlanHelpOpen] = useState(false);
   const [resultFilter, setResultFilter] = useState<BulkResultFilter>(null);
   /* 실행 당시의 행. 결과로 목록을 좁힐 때 다음 조회에서 빠진 건도 보이게 한다(C-18). */
   const [runRows, setRunRows] = useState<WorklistRow[]>([]);
@@ -443,35 +440,6 @@ export const ProductionOrderScreen = ({
               </Button>
             </div>
             <div className="erp-wo-action-choice">
-              <div className="erp-wo-auto-plan-help-actions">
-                <Button
-                  variant="outlined"
-                  title={t.bulk.autoPlanHelp}
-                  disabled={bulkReason !== null}
-                  aria-describedby={bulkReason === null ? undefined : bulkReasonId}
-                  onClick={() => {
-                    setChecked([]);
-                    rememberWorklistSearch(searchParams);
-                    void navigate(
-                      `${AUTO_PLAN_RESULT_PATH}?ids=${targets.map((target) => target.productionOrderId).join(',')}`,
-                    );
-                  }}
-                >
-                  {t.bulk.autoPlan}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="text"
-                  className="erp-wo-distribution-help-trigger"
-                  aria-label="생산계획 자동 전개 도움말"
-                  aria-haspopup="dialog"
-                  onClick={() => setAutoPlanHelpOpen(true)}
-                >
-                  ?
-                </Button>
-              </div>
-            </div>
-            <div className="erp-wo-action-choice">
               <Button
                 variant="outlined"
                 title={t.bulk.releaseHelp}
@@ -604,7 +572,6 @@ export const ProductionOrderScreen = ({
           </>
         )}
       </section>
-      {autoPlanHelpOpen && <AutoPlanHelp onClose={() => setAutoPlanHelpOpen(false)} />}
       {dialog !== null && (
         <WorklistBulkDialog
           kind={dialog.kind}
@@ -617,10 +584,7 @@ export const ProductionOrderScreen = ({
             setRunRows(checkedRows);
             setResultFilter(null);
             rememberWorklistSearch(searchParams);
-            void bulk.start(kind, chosen, materials).then(() => {
-              setChecked([]);
-              if (kind === 'autoPlan') void navigate(AUTO_PLAN_RESULT_PATH);
-            });
+            void bulk.start(kind, chosen, materials).then(() => setChecked([]));
           }}
         />
       )}

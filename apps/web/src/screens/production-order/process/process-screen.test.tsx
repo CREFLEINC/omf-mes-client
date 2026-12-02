@@ -73,6 +73,13 @@ interface World {
   routingDraft?: boolean;
   /** 이 경로를 403으로 거절한다 */
   forbidden?: string;
+  /** 공정이 설비 · 금형을 요구한다(W/O 에 배정이 없어도). */
+  equipmentRequired?: boolean;
+  moldRequired?: boolean;
+  /** `/mdm/equipments` 목록 — 라인에 설정된 설비. */
+  equipments?: { equipmentId: number; equipmentCode: string; equipmentName: string; productionLineId: number }[];
+  /** `/mdm/molds` 목록. */
+  molds?: { moldId: number; moldCode: string; moldName: string }[];
 }
 
 const world = (overrides: Partial<World> = {}): World => ({
@@ -174,6 +181,8 @@ interface Call {
 /** 처리 화면이 부르는 API의 합성 서버. 쓰기는 상태를 바꾸고, 계획 쓰기는 If-Match를 판과 맞춰 본다. */
 const serve = (state: World) => {
   const writes: Call[] = [];
+  /** W/O 저장 몸체 — 4M 기본 설비 · 금형 일괄 적용 시험이 본다. */
+  const workOrderPuts: { path: string; body: Record<string, unknown> }[] = [];
   const fetch = async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     if (url.pathname === '/planning/working-days:resolve') return planningDaysResponse(request);
@@ -250,14 +259,29 @@ const serve = (state: World) => {
             routingOperationId: 1,
             operationSeq: 10,
             operationName: '조립',
-            ...(state.workOrders.some((entry) => entry.equipment !== undefined)
+            ...(state.equipmentRequired ||
+            state.workOrders.some((entry) => entry.equipment !== undefined)
               ? { equipmentRequired: true }
               : {}),
+            ...(state.moldRequired ? { moldRequired: true } : {}),
           },
         ]),
       );
     }
     if (at === '/mdm/production-lines') return jsonResponse(page([LINE]));
+    if (at === '/mdm/equipments' && state.equipments)
+      return jsonResponse(
+        page(
+          state.equipments.map((item) => ({
+            ...item,
+            plantId: 1,
+            equipmentTypeCode: 'MACHINE',
+            statusCode: 'IN_SERVICE',
+            isActive: true,
+          })),
+        ),
+      );
+    if (at === '/mdm/molds' && state.molds) return jsonResponse(page(state.molds));
     /* 공장 1 의 교대 — 계획은 라인을 고르면 교대도 고른다(사용자 결정 2026-12-02). */
     if (at === '/mdm/shifts')
       return jsonResponse(
@@ -323,7 +347,10 @@ const serve = (state: World) => {
         state.released.push(workOrder.workOrderId);
         return jsonResponse(workOrderBody(workOrder, state));
       }
-      if (method === 'PUT') workOrder.located = true;
+      if (method === 'PUT') {
+        workOrder.located = true;
+        workOrderPuts.push({ path: at, body: (await request.clone().json()) as Record<string, unknown> });
+      }
       return jsonResponse(workOrderBody(workOrder, state), { headers: { ETag: '1' } });
     }
     if (at === '/mdm/items/7101') {
@@ -344,7 +371,7 @@ const serve = (state: World) => {
     if (method === 'GET') return jsonResponse(page([]));
     throw new Error(`unexpected request: ${method} ${request.url}`);
   };
-  return { fetch, writes };
+  return { fetch, writes, workOrderPuts };
 };
 
 const LocationProbe = () => {
@@ -505,8 +532,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       if (!confirmed) {
         await currentStep(tp.steps.plan);
         await user.click(screen.getByRole('button', { name: tp.plan.confirm }));
-        const dialog = await screen.findByRole('dialog', { name: tp.planConfirm.title });
-        await user.click(within(dialog).getByRole('button', { name: tp.planConfirm.confirm }));
         await currentStep(tp.steps.assign);
         expect(state.plans[0]?.bomId).toBe(12);
       } else {
@@ -528,8 +553,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     renderAt(`${WORKLIST}/${ORDER_NO}`, state);
     await currentStep(tp.steps.plan);
     await user.click(screen.getByRole('button', { name: tp.plan.confirm }));
-    const dialog = await screen.findByRole('dialog', { name: tp.planConfirm.title });
-    await user.click(within(dialog).getByRole('button', { name: tp.planConfirm.confirm }));
     await currentStep(tp.steps.assign);
     expect(state.plans[0]?.bomId).toBe(11);
   });
@@ -806,14 +829,14 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(screen.getByRole('button', { name: '수동 분배' })).toBeDisabled();
     expect(server.writes).toHaveLength(0);
   });
-  it('전개 확정은 불러온 판으로 보내고, 확정하면 4M 배정 단계로 넘어간다', async () => {
+  it('전개 확정은 불러온 판으로 보내고, 확인 창 없이 확정하면 4M 배정 단계로 넘어간다', async () => {
     const user = userEvent.setup();
     const server = renderAt(`${WORKLIST}/${ORDER_NO}`, world({ plans: [{ ...DRAFT_PLAN }] }));
     await currentStep(tp.steps.plan);
 
     await user.click(screen.getByRole('button', { name: tp.plan.confirm }));
-    const dialog = await screen.findByRole('dialog', { name: tp.planConfirm.title });
-    await user.click(within(dialog).getByRole('button', { name: tp.planConfirm.confirm }));
+    // 「생산계획을 확정할까요?」 창은 없다 — 계획 확정 취소가 생겨서(사용자 지시 2026-12-02).
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     await currentStep(tp.steps.assign);
     expect(server.writes).toContainEqual({
@@ -830,8 +853,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await currentStep(tp.steps.plan);
 
     await user.click(screen.getByRole('button', { name: tp.plan.confirm }));
-    const dialog = await screen.findByRole('dialog', { name: tp.planConfirm.title });
-    await user.click(within(dialog).getByRole('button', { name: tp.planConfirm.confirm }));
 
     expect(await screen.findByText(messages.conflict.user)).toBeVisible();
     expect(state.plans[0]?.confirmedAt).toBeUndefined();
@@ -943,6 +964,75 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await user.click(screen.getByRole('button', { name: tp.assign.actions.save }));
     expect(await within(grid).findAllByText('배정 시간 중복 1건')).toHaveLength(2);
     expect(server.writes.filter((write) => /\/work-orders\/900[12]$/.test(write.path))).toEqual([]);
+  });
+
+  it('4M 배정은 생산 라인에 설정된 설비를 기본으로 고른다 — 여러 대면 설비 코드 순 첫 번째(사용자 결정 2026-12-02)', async () => {
+    const user = userEvent.setup();
+    const server = renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      world({
+        autoPlan: { status: 'DONE', reasons: [] },
+        plans: [{ ...CONFIRMED_PLAN }],
+        workOrders: [{ workOrderId: 9001, productionLineId: 31, located: false }],
+        equipmentRequired: true,
+        equipments: [
+          { equipmentId: 61, equipmentCode: 'EQ-B', equipmentName: 'B호기', productionLineId: 31 },
+          { equipmentId: 62, equipmentCode: 'EQ-A', equipmentName: 'A호기', productionLineId: 31 },
+        ],
+      }),
+    );
+    await currentStep(tp.steps.assign);
+    await screen.findByRole('row', { name: /^SYN-WO-9001 / });
+    /* 줄은 라인 기본값을 채우며 다시 그려진다 — 매번 새로 찾는다. */
+    await waitFor(
+      () =>
+        expect(
+          within(screen.getByRole('row', { name: /^SYN-WO-9001 / })).getByRole('combobox', {
+            name: tp.assign.fields.plannedEquipmentId,
+          }),
+        ).toHaveTextContent('A호기'),
+      { timeout: 4000 },
+    );
+    /* 채운 설비는 저장 전 변경이다 — [배정 저장]으로 저장한다(저장 전에는 서버에 쓰지 않는다). */
+    expect(screen.getByRole('row', { name: /^SYN-WO-9001 / })).toHaveAttribute('data-dirty');
+    expect(server.workOrderPuts).toEqual([]);
+  });
+
+  it('금형 일괄 적용은 고른 생산 라인의 금형이 필요한 W/O 에 금형을 넣고 저장은 배정 저장이 한다(사용자 지시 2026-12-02)', async () => {
+    const user = userEvent.setup();
+    const server = renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      world({
+        autoPlan: { status: 'DONE', reasons: [] },
+        plans: [{ ...CONFIRMED_PLAN }],
+        workOrders: [
+          { workOrderId: 9001, productionLineId: 31, located: false },
+          { workOrderId: 9002, productionLineId: 31, located: false },
+        ],
+        moldRequired: true,
+        molds: [{ moldId: 81, moldCode: 'MD-1', moldName: '금형1' }],
+      }),
+    );
+    await currentStep(tp.steps.assign);
+    await screen.findByRole('row', { name: /^SYN-WO-9002 / });
+    await user.click(screen.getByRole('button', { name: '금형 일괄 적용' }));
+    const dialog = await screen.findByRole('dialog', { name: '금형 라인 일괄 적용' });
+    // 라인이 하나면 미리 골라 둔다.
+    expect(within(dialog).getByRole('combobox', { name: '금형을 넣을 생산 라인' })).toHaveTextContent(
+      '합성 라인 (SYN-LN) · W/O 2건',
+    );
+    await user.click(within(dialog).getByRole('combobox', { name: '넣을 금형' }));
+    await user.click(await screen.findByRole('option', { name: '금형1 (MD-1)' }));
+    await user.click(within(dialog).getByRole('button', { name: '적용' }));
+    expect(
+      await screen.findByText(
+        '합성 라인 (SYN-LN) W/O 2건에 금형을 넣었습니다(금형1 (MD-1)). [배정 저장]으로 저장하세요.',
+      ),
+    ).toBeVisible();
+    expect(server.workOrderPuts).toEqual([]);
+    await user.click(screen.getByRole('button', { name: tp.assign.actions.save }));
+    await waitFor(() => expect(server.workOrderPuts).toHaveLength(2));
+    expect(server.workOrderPuts.map((put) => put.body.plannedMoldId)).toEqual([81, 81]);
   });
 
   it('4M 배정에서 줄을 누르면 그 줄이 고른 줄이 되고, 확인 창 없이 다른 줄로 옮긴다', async () => {

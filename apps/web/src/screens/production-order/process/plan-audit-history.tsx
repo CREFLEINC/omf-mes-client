@@ -7,7 +7,7 @@ import { runRequest } from '../../../patterns/request';
 import { formatPlantDateTime } from '../../../patterns/plant-time';
 import { PageNav } from '../../../patterns/page-nav';
 import { pageSizesWith } from '../../../patterns/page-nav/page-size-param';
-import { AdjustableNativeTable } from '../process/adjustable-table';
+import { AdjustableNativeTable } from './adjustable-table';
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 const eventLabels: Record<string, string> = {

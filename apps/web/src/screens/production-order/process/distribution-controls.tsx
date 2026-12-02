@@ -9,7 +9,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
 import { formatQty } from './process-model';
-import { cycleTimeText } from './cycle-time-summary';
 import {
   useDistributionCalendar,
   type DistributionCalendarTarget,
@@ -25,31 +24,19 @@ import {
   type CalendarEntry,
   type CalendarLine,
 } from './distribution-calendar';
-import { WHOLE_DAY, useTakenLineSlots, type TakenLineShifts } from './line-day-plans';
-import {
-  breakSeconds,
-  firstShiftId,
-  shiftSeconds,
-  usePlanShifts,
-  type PlanShift,
-} from './plan-shifts';
+import { WHOLE_DAY, lineDayKey, useTakenLineSlots, type TakenLineShifts } from './line-day-plans';
+import { firstShiftId, usePlanShifts, type PlanShift } from './plan-shifts';
 import { plantToday } from '../../../patterns/plant-time';
+import { shortenDatesIn } from '../../../patterns/date-display';
 import { recommendedPlanDate } from './manual-plan-defaults';
 import { shiftPlanDate } from './plan-view-model';
-import {
-  durationText,
-  limitLabel,
-  overLimits,
-  segmentQuantity,
-  shortageMessage,
-} from './distribution-summary';
+import { limitLabel, overLimits, segmentQuantity, shortageMessage } from './distribution-summary';
 import {
   ALL_SHIFTS,
   baseCycle,
   cycleFromMold,
   distributionCells,
   previewSegments,
-  segmentCycle,
   segmentDates,
   segmentReady,
   segmentShifts,
@@ -196,6 +183,7 @@ export const DistributionControls = ({
   );
   const taken: TakenLineShifts = takenQuery.data?.taken ?? NO_TAKEN;
   const takenItems = takenQuery.data?.items;
+  const takenCodes = takenQuery.data?.codes;
   /*
    * 가동 시간(교대별 · 휴식 뺀 값) · 그 라인 기본 금형과 전환 시간 · 직전 계획 — 조건(라인 · 기간)마다. 다른 계획의 품목도 함께
    * 물어 앞 칸과 금형이 같은지 본다. 표준 C/T 는 교대별 값을 받으려고 보낼 뿐, 최대 수량은 화면이 (가동 − 전환) × 기준 수량 ÷
@@ -394,6 +382,26 @@ export const DistributionControls = ({
   const cellMap = new Map(
     cells.map((cell) => [cellKey(cell.date, cell.lineId, cell.shiftId), cell]),
   );
+  /*
+   * 다른 계획이 찬 칸의 품목코드(사용자 지시 2026-12-02 「다른 날짜에 다른 w/o 가 분배된경우 품목코드도 함께 표시」) — 다른
+   * ERP W/O 계획은 조회한 품목, 이 화면이 이미 가진 계획은 그 ERP W/O 의 품목.
+   */
+  const takenItemCodes = new Map<string, string>();
+  for (const cell of cells) {
+    if (cell.takenBy === undefined) continue;
+    const day = takenCodes?.get(lineDayKey(cell.date, cell.lineId));
+    const own = existing.find(
+      (row) =>
+        row.planDate === cell.date &&
+        row.plannedLineId === cell.lineId &&
+        (row.plannedShiftId === cell.shiftId || row.plannedShiftId === WHOLE_DAY),
+    );
+    const code =
+      day?.get(cell.shiftId) ??
+      day?.get(WHOLE_DAY) ??
+      (own === undefined ? undefined : targetOf(own.owner)?.itemCode);
+    if (code) takenItemCodes.set(cellKey(cell.date, cell.lineId, cell.shiftId), code);
+  }
   const entries = new Map<string, CalendarEntry>();
   for (const row of edited) {
     const order = orders.find((item) => item.id === row.owner);
@@ -404,36 +412,6 @@ export const DistributionControls = ({
       ...(!isSingle && order ? { ownerLabel: order.orderNo ?? order.label } : {}),
     });
   }
-  const legendShifts = new Map<number, PlanShift>();
-  for (const row of ready)
-    for (const shift of segmentShifts(targetOf(row.owner)!, row.shiftId))
-      if (shift) legendShifts.set(shift.id, shift);
-  const undetermined = new Set(
-    [...calendarBySegment.values()]
-      .flat()
-      .filter((day) => day.statusCode === 'UNDETERMINED')
-      .map((day) => day.date),
-  ).size;
-  /* 조건마다 쓰는 표준 C/T — 그 라인 기본 금형의 사용 캐비티, 이번 분배에서 고친 기준 수량을 반영(겹치면 하나만). */
-  const cycleTexts = [
-    ...new Set(
-      ready.flatMap((row) => {
-        const target = targetOf(row.owner);
-        const cycle = target ? segmentCycle(target, row, lineContexts.get(row.id)) : null;
-        return target && cycle ? [`표준 C/T ${cycleTimeText(cycle, target.unit)}`] : [];
-      }),
-    ),
-  ];
-  const legend = [
-    ...[...legendShifts.values()]
-      .sort((a, b) => a.startTime.localeCompare(b.startTime))
-      .map((shift) => {
-        const rest = breakSeconds(shift);
-        return `${shift.name} ${shiftTime(shift)} 가동 ${durationText(shiftSeconds(shift) - rest)}${rest > 0 ? ` (휴식 ${durationText(rest)})` : ''}`;
-      }),
-    ...cycleTexts,
-    ...(undetermined > 0 ? [`작업 캘린더 미설정 ${undetermined}일`] : []),
-  ];
 
   /* 알림은 한 자리에 하나 — 적용 실패 → 한도 초과 → 칸 수량 → 최대 수량 부족 → 조건 오류 순. */
   const alert: { title: string; detail?: string } | null = message
@@ -543,13 +521,12 @@ export const DistributionControls = ({
       const placed = placedOf(singleOrder.id);
       const left = Number((singleOrder.pending - placed).toFixed(6));
       const over = left < 0;
-      const base = Math.max(placed, singleOrder.pending) || 1;
       return (
         <section className="dist-summary" aria-label="분배 수량">
           <div className="dist-summary-head">
             <div className="dist-summary-order">
               <span>{singleOrder.orderNo ?? singleOrder.label}</span>
-              {/* 품목코드를 품목명 앞에(사용자 지시 2026-12-02). 코드는 굵게 하지 않는다. */}
+              {/* 품목코드를 품목명 앞에, 품목명과 같은 크기 · 굵기로(사용자 지시 2026-12-02). */}
               <p className="dist-summary-item">
                 {singleOrder.itemCode && <span>{singleOrder.itemCode}</span>}
                 {singleOrder.itemName && <strong>{singleOrder.itemName}</strong>}
@@ -574,14 +551,7 @@ export const DistributionControls = ({
               </p>
             </div>
           </div>
-          <div
-            className="dist-summary-bar"
-            role="img"
-            aria-label={`분배 수량 ${formatQty(placed)} ${singleOrder.unit}, ${limitLabel(singleOrder)} ${formatQty(singleOrder.pending)} ${singleOrder.unit}`}
-          >
-            <span style={{ width: `${(Math.min(placed, singleOrder.pending) / base) * 100}%` }} />
-            {over && <span className="is-over" style={{ width: `${(-left / base) * 100}%` }} />}
-          </div>
+          {/* 분배 수량 / 미계획 수량 진행바는 두지 않는다(사용자 지시 2026-12-02) — 숫자로 본다. */}
         </section>
       );
     })();
@@ -731,8 +701,8 @@ export const DistributionControls = ({
             )}
 
             {alert && (
-              <AlertBanner variant="error" title={alert.title}>
-                {alert.detail}
+              <AlertBanner variant="error" title={shortenDatesIn(alert.title)}>
+                {alert.detail === undefined ? undefined : shortenDatesIn(alert.detail)}
               </AlertBanner>
             )}
 
@@ -795,7 +765,7 @@ export const DistributionControls = ({
                         <span className="field-label">공통 휴일 편성</span>
                         <Select
                           aria-label="공통 휴일 편성"
-                          size="md"
+                          size="sm"
                           value={commonHoliday}
                           disabled={disabled || !selected.length}
                           options={[
@@ -809,6 +779,7 @@ export const DistributionControls = ({
                       <div className="erp-wo-common-conditions-actions">
                         <Button
                           variant="outlined"
+                          size="sm"
                           onClick={() => {
                             setCommonOpen(false);
                             setCommonPeriodChanged(false);
@@ -819,6 +790,7 @@ export const DistributionControls = ({
                           취소
                         </Button>
                         <Button
+                          size="sm"
                           disabled={
                             disabled ||
                             !selected.length ||
@@ -890,7 +862,6 @@ export const DistributionControls = ({
                       ? '분배 조건'
                       : `${focusedOrder.orderNo ?? focusedOrder.label} 분배 조건`}
                   </h3>
-                  {/* 생산 라인 추가는 표 오른쪽 위(사용자 지시 2026-12-02). */}
                   <div className="dist-conditions-actions">
                     {canBulkEdit && (
                       <label className="erp-wo-checkbox">
@@ -914,23 +885,6 @@ export const DistributionControls = ({
                         전체 선택
                       </label>
                     )}
-                    <Button
-                      variant="outlined"
-                      size="sm"
-                      leadingIcon={<Icon name="add" size={18} />}
-                      disabled={disabled || focusedOrder.pending <= 0}
-                      onClick={() => {
-                        const created = createRow(
-                          focusedOrder.id,
-                          String(Math.max(0, focusedOrder.pending - allocatedOf(focusedOrder.id))),
-                        );
-                        setRows((current) => [...current, created]);
-                        setDirty(true);
-                        setOverrides({});
-                      }}
-                    >
-                      생산 라인 추가
-                    </Button>
                   </div>
                 </div>
                 {visibleRows.length > 0 ? (
@@ -965,6 +919,24 @@ export const DistributionControls = ({
                 ) : (
                   <p className="field-note">이 ERP W/O에 분배 조건이 없습니다.</p>
                 )}
+                {/* 생산 라인 추가는 표 아래 점선 줄 전체(사용자 결정 2026-12-02 「A」) — 새 줄이 생길 자리에서 누른다. */}
+                <button
+                  type="button"
+                  className="dist-condition-add"
+                  disabled={disabled || focusedOrder.pending <= 0}
+                  onClick={() => {
+                    const created = createRow(
+                      focusedOrder.id,
+                      String(Math.max(0, focusedOrder.pending - allocatedOf(focusedOrder.id))),
+                    );
+                    setRows((current) => [...current, created]);
+                    setDirty(true);
+                    setOverrides({});
+                  }}
+                >
+                  <Icon name="add" size={18} />
+                  생산 라인 추가
+                </button>
               </section>
             )}
 
@@ -974,10 +946,10 @@ export const DistributionControls = ({
                 dates={calendarDates}
                 lines={calendarLines}
                 cells={cellMap}
+                takenItemCodes={takenItemCodes}
                 entries={entries}
                 unit={focusedOrder?.unit ?? ''}
                 disabled={disabled}
-                legend={legend}
                 onChange={(key, value) => {
                   setOverrides((current) => ({ ...current, [key]: value }));
                   setMessage('');
@@ -987,7 +959,7 @@ export const DistributionControls = ({
               <p className="dist-calendar-empty" role="status">
                 {dataPending
                   ? '가동 시간과 기존 계획을 확인하는 중입니다.'
-                  : '조건을 모두 입력하면 교대별 분배가 나타납니다.'}
+                  : '조건을 모두 입력하면 미리보기가 나타납니다.'}
               </p>
             )}
             <p id={`${id}-apply-note`} className="visually-hidden">
