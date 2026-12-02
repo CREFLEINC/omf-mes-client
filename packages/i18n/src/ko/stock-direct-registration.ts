@@ -20,6 +20,18 @@ export const stockDirectRegistration = {
   filters: {
     lotType: '종류',
     allLotTypes: '전체',
+    registrationNo: '등록번호',
+    registrationNoPlaceholder: '등록번호를 입력하세요',
+    item: '품목',
+    itemPlaceholder: '품목코드 · 품명을 입력하세요',
+    place: '창고/위치',
+    placePlaceholder: '창고 · 위치 · 공정을 입력하세요',
+    lotNo: 'LOT 번호',
+    lotNoPlaceholder: 'LOT 번호를 입력하세요',
+    statusLabel: '상태',
+    statusAll: '전체',
+    statusChip: (label: string, count: number): string =>
+      `${label} ${count.toLocaleString('ko-KR')}`,
   },
   columns: {
     registrationNo: '등록번호',

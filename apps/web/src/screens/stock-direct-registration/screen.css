@@ -1,0 +1,7 @@
+/* 재고 직접 등록(W-01-17 · omf-all-around#376) — 처리 이력 머리 오른쪽 끝 상태 칩. */
+.stock-direct-registration-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}

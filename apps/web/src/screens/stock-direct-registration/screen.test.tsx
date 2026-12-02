@@ -79,10 +79,80 @@ describe('StockDirectRegistrationScreen', () => {
     );
   });
 
+  it('조회 상자 — 등록번호 · 품목 · 창고/위치 · LOT 번호로 찾고, [직접 등록]도 조회 상자 안에 있다', async () => {
+    const user = renderScreen();
+    await rowOf('SDR-SYN-0001');
+    const filter = screen.getByRole('region', { name: t.panes.filter });
+    expect(within(filter).getByRole('button', { name: t.actions.register })).toBeInTheDocument();
+
+    await user.type(within(filter).getByLabelText(t.filters.registrationNo), 'SDR-SYN');
+    await user.type(within(filter).getByLabelText(t.filters.item), 'RM-SYN');
+    await user.type(within(filter).getByLabelText(t.filters.place), 'RM-A');
+    await user.type(within(filter).getByLabelText(t.filters.lotNo), 'LOT-SYN');
+    await user.click(within(filter).getByRole('button', { name: messages.common.search }));
+
+    await waitFor(() => {
+      const last = requestsSent()
+        .filter(
+          (request) => new URL(request.url).pathname === '/inventory/stock-direct-registrations',
+        )
+        .at(-1);
+      const params = new URL(last?.url ?? 'http://api.test').searchParams;
+      expect(params.get('registrationNo')).toBe('SDR-SYN');
+      expect(params.get('item')).toBe('RM-SYN');
+      expect(params.get('place')).toBe('RM-A');
+      expect(params.get('lotNo')).toBe('LOT-SYN');
+    });
+    /* 조건이 바뀌었으니 [초기화]가 보인다. */
+    expect(within(filter).getByRole('button', { name: messages.common.reset })).toBeInTheDocument();
+  });
+
+  it('상태 칩 — 건수를 보이고 누르면 그 상태만, 다시 누르면 전체', async () => {
+    const user = renderScreen();
+    await rowOf('SDR-SYN-0001');
+    const chips = screen.getByRole('group', { name: t.filters.statusLabel });
+    const rejected = within(chips).getByRole('button', {
+      name: t.filters.statusChip(t.status.REJECTED, 1),
+    });
+    await user.click(rejected);
+    const lastStatus = (): string | null =>
+      new URL(
+        requestsSent()
+          .filter(
+            (request) => new URL(request.url).pathname === '/inventory/stock-direct-registrations',
+          )
+          .at(-1)?.url ?? 'http://api.test',
+      ).searchParams.get('statusCode');
+    await waitFor(() => expect(lastStatus()).toBe('REJECTED'));
+    expect(rejected).toHaveAttribute('aria-pressed', 'true');
+    await user.click(rejected);
+    await waitFor(() => expect(lastStatus()).toBeNull());
+  });
+
+  it('등록 시각 — 머리를 누르면 오름차순, 다시 누르면 내림차순(기본)', async () => {
+    const user = renderScreen();
+    await rowOf('SDR-SYN-0001');
+    const lastSort = (): string | null =>
+      new URL(
+        requestsSent()
+          .filter(
+            (request) => new URL(request.url).pathname === '/inventory/stock-direct-registrations',
+          )
+          .at(-1)?.url ?? 'http://api.test',
+      ).searchParams.get('sort');
+    expect(lastSort()).toBeNull();
+    await user.click(screen.getByRole('button', { name: new RegExp(t.columns.createdAt) }));
+    await waitFor(() => expect(lastSort()).toBe('createdAt,asc'));
+    await rowOf('SDR-SYN-0001');
+    await user.click(screen.getByRole('button', { name: new RegExp(t.columns.createdAt) }));
+    await waitFor(() => expect(lastSort()).toBeNull());
+  });
+
   it('LOT 종류에 따라 칸이 바뀐다 — 자재는 창고 · 위치 · 포장, 반제품은 공장 · 투입할 공정', async () => {
     const user = renderScreen();
     const dialog = await openCreate(user);
-    expect(within(dialog).getByText(t.notes.quality)).toBeInTheDocument();
+    /* 안내는 늘 펼쳐 두지 않고 「LOT 종류」 옆 ⓘ 에 마우스를 올리면 뜬다. */
+    expect(within(dialog).getByRole('button', { name: t.notes.quality })).toBeInTheDocument();
 
     await pick(user, t.fields.lotType, t.lotTypes.MATERIAL);
     expect(within(dialog).getByLabelText(t.fields.warehouse)).toBeInTheDocument();

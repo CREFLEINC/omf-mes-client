@@ -187,7 +187,12 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
             )
           : jsonResponse(page([]));
       }
-      if (path === '/inventory/stock-direct-registrations') return jsonResponse(page(rows));
+      if (path === '/inventory/stock-direct-registrations') {
+        return jsonResponse({
+          ...page(rows),
+          statusCounts: { PENDING: 1, APPROVED: 1, REJECTED: 1, POSTED: 1 },
+        });
+      }
       const detail = /^\/inventory\/stock-direct-registrations\/(\d+)$/.exec(path);
       if (detail !== null) {
         const row = rows.find((each) => each.stockDirectRegistrationId === Number(detail[1]));

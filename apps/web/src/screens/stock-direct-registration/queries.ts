@@ -12,6 +12,7 @@ import type {
   Registration,
   RegistrationCreate,
   RoutingOperation,
+  RowStatus,
   SelectOption,
   Warehouse,
 } from './types';
@@ -23,6 +24,12 @@ const ROOT = 'stock-direct-registration';
 export interface ListQuery {
   plantId?: number;
   lotTypeCode?: LotTypeCode;
+  statusCode?: RowStatus;
+  registrationNo?: string;
+  item?: string;
+  place?: string;
+  lotNo?: string;
+  sort?: 'createdAt,asc';
   page?: number;
   size: number;
 }
@@ -45,7 +52,11 @@ export const detailPathOf = (id: number): string =>
 export const useRegistrations = (
   query: ListQuery,
   enabled: boolean,
-): UseQueryResult<{ items: Registration[]; page: PageMeta }> => {
+): UseQueryResult<{
+  items: Registration[];
+  page: PageMeta;
+  statusCounts: Record<RowStatus, number>;
+}> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: registrationKeys.list(query),

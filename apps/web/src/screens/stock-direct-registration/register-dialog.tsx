@@ -1,7 +1,8 @@
-import { AlertBanner, Button, DatePicker, Dialog, Icon, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, DatePicker, Dialog, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState, type ReactNode } from 'react';
 
+import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
 import { useItemLotDefault } from '../../patterns/material-lot-batch';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -48,11 +49,13 @@ interface FieldProps {
   label: string;
   required?: boolean;
   error?: string;
+  /** 칸 이름 옆 ⓘ — 마우스를 올리거나 초점을 주면 뜨는 안내. */
+  info?: string;
   children: (props: { id: string; invalid: boolean; describedBy?: string }) => ReactNode;
 }
 
 /** 칸 이름(필수면 빨간 *) · 입력 · 오류 한 묶음. */
-const Field = ({ label, required = false, error, children }: FieldProps) => {
+const Field = ({ label, required = false, error, info, children }: FieldProps) => {
   const id = useId();
   const errorId = `${id}-error`;
   return (
@@ -64,6 +67,7 @@ const Field = ({ label, required = false, error, children }: FieldProps) => {
             {' *'}
           </span>
         )}
+        {info !== undefined && <InfoTip text={info} />}
       </span>
       {children({
         id,
@@ -86,17 +90,19 @@ const SelectField = ({
   value,
   options,
   disabled,
+  info,
   onChange,
 }: {
   label: string;
   required?: boolean;
   error?: string;
+  info?: string;
   value: string;
   options: SelectOption[];
   disabled?: boolean;
   onChange: (value: string) => void;
 }) => (
-  <Field label={label} required={required} error={error}>
+  <Field label={label} required={required} error={error} {...(info === undefined ? {} : { info })}>
     {({ id, invalid, describedBy }) => (
       <Select
         id={id}
@@ -337,6 +343,7 @@ export const RegisterDialog = ({
           <SelectField
             label={t.fields.lotType}
             required
+            info={t.notes.quality}
             value={draft.lotTypeCode}
             options={lotTypeOptions}
             error={errorOf('lotTypeCode')}
@@ -541,10 +548,6 @@ export const RegisterDialog = ({
             )}
           </Field>
         </div>
-        <p className="iqc-inspection-action-note" data-tone="info">
-          <Icon name="info" size={14} aria-hidden />
-          {t.notes.quality}
-        </p>
       </Dialog>
       {confirmingClose && (
         <Dialog

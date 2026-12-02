@@ -23,6 +23,18 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
   filters: {
     lotType: 'Loại',
     allLotTypes: 'Tất cả',
+    registrationNo: 'Số đăng ký',
+    registrationNoPlaceholder: 'Nhập số đăng ký',
+    item: 'Mặt hàng',
+    itemPlaceholder: 'Nhập mã · tên mặt hàng',
+    place: 'Kho/Vị trí',
+    placePlaceholder: 'Nhập kho · vị trí · công đoạn',
+    lotNo: 'Số LOT',
+    lotNoPlaceholder: 'Nhập số LOT',
+    statusLabel: 'Trạng thái',
+    statusAll: 'Tất cả',
+    statusChip: (label: string, count: number): string =>
+      `${label} ${count.toLocaleString('vi-VN')}`,
   },
   columns: {
     registrationNo: 'Số đăng ký',
