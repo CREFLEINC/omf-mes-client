@@ -216,7 +216,7 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     const calendarRegion = screen.getByRole('region', { name: '미리보기' });
     expect(within(calendarRegion).getByRole('table')).toBeVisible();
     const summary = screen.getByRole('region', { name: '분배 수량' });
-    expect(summary).toHaveTextContent('분배 수량 / 미계획 수량');
+    expect(summary).toHaveTextContent('분배 수량 / 남은 수량');
     expect(summary).toHaveTextContent('3 / 3 EA');
     expect(summary).toHaveTextContent('미분배 0 EA');
     expect(applyButton()).toBeEnabled();
@@ -401,6 +401,119 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     expect(screen.getByRole('region', { name: '분배 수량' })).toHaveTextContent('미분배 2 EA');
   });
 
+  /** 편성 화면 흉내 — 처음 계획(`initial`)과 적용한 칸을 고칠 수 있는 줄(draftKey)로 들고, 판에서 오늘 야간 칸을 지울 수 있다. */
+  const BoardWith = ({ initial = [] }: { initial?: ExistingDraft[] }) => {
+    const [plans, setPlans] = useState<ExistingDraft[]>(initial);
+    const [seq, setSeq] = useState(0);
+    const planned = plans.reduce((total, row) => total + Number(row.plannedQty), 0);
+    return (
+      <>
+        <DistributionControls
+          orders={[
+            { ...planted, pending: Math.max(0, 30 - planned), bottleneckCycleTimeSec: 3600 },
+          ]}
+          existing={plans}
+          disabled={false}
+          onApply={(drafts, replace) => {
+            setPlans((current) => [
+              ...current
+                .filter((row) => !replace.remove.some((item) => item.key === row.draftKey))
+                .map((row) => {
+                  const update = replace.update.find((item) => item.key === row.draftKey);
+                  return update ? { ...row, plannedQty: update.plannedQty } : row;
+                }),
+              ...drafts.map((row, index) => ({ ...row, draftKey: `n${seq + index}` })),
+            ]);
+            setSeq((current) => current + drafts.length);
+          }}
+        />
+        <output aria-label="편성">
+          {plans
+            .map((row) => `${row.planDate}/${row.plannedShiftId}/${row.plannedQty}`)
+            .sort()
+            .join(',')}
+        </output>
+        <button
+          type="button"
+          onClick={() =>
+            setPlans((current) =>
+              current.filter((row) => !(row.planDate === today && row.plannedShiftId === '42')),
+            )
+          }
+        >
+          편성 표에서 지우기
+        </button>
+      </>
+    );
+  };
+  const cellOf = (date: string, shift: string) =>
+    screen.getByRole('textbox', { name: `${date} 라인 1 ${shift} 분배 수량` });
+
+  it('적용한 칸 하나를 판에서 지운 뒤 다시 열면 조건 수량과 미리보기가 판과 같다(사용자 지시 2026-12-03)', async () => {
+    renderWithProviders(<BoardWith />, { fetch: server() });
+    const user = await open();
+    await chooseLine(user);
+    await waitFor(() => expect(cellOf(today, '주간')).toHaveValue('12'));
+    await user.click(applyButton());
+    expect(screen.getByRole('status', { name: '편성' })).toHaveTextContent(
+      `${today}/41/12,${today}/42/12,${tomorrow}/41/6`,
+    );
+
+    await user.click(screen.getByRole('button', { name: '편성 표에서 지우기' }));
+    await user.click(screen.getByRole('button', { name: '자동 분배' }));
+    /* 조건 수량은 판에 남은 12 + 6, 지운 칸은 비어 있다 — 미리보기 합과 같다. */
+    await waitFor(() => expect(cellOf(today, '주간')).toHaveValue('12'));
+    expect(screen.getByRole('textbox', { name: '조건 1 수량' })).toHaveValue('18');
+    expect(cellOf(today, '야간')).toHaveValue('');
+    expect(cellOf(tomorrow, '주간')).toHaveValue('6');
+    const summary = screen.getByRole('region', { name: '분배 수량' });
+    expect(summary).toHaveTextContent(/18\s*\/\s*30 EA/);
+    expect(summary).toHaveTextContent('미분배 12 EA');
+    /* 그대로 다시 적용해도 판은 바뀌지 않는다. */
+    await waitFor(() => expect(applyButton()).toBeEnabled());
+    await user.click(applyButton());
+    expect(screen.getByRole('status', { name: '편성' })).toHaveTextContent(
+      `${today}/41/12,${tomorrow}/41/6`,
+    );
+  });
+
+  it('편성 수정으로 되돌린 계획만 있을 때 열면 그 계획이 조건과 미리보기에 보인다(사용자 지시 2026-12-03)', async () => {
+    renderWithProviders(
+      <BoardWith
+        initial={[
+          {
+            owner: planted.id,
+            planDate: today,
+            plannedLineId: '31',
+            plannedShiftId: '41',
+            plannedQty: '5',
+            draftKey: 's1',
+          },
+          {
+            owner: planted.id,
+            planDate: tomorrow,
+            plannedLineId: '31',
+            plannedShiftId: '42',
+            plannedQty: '7',
+            draftKey: 's2',
+          },
+        ]}
+      />,
+      { fetch: server() },
+    );
+    await open();
+    /* 라인 1 · 오늘 ~ 내일 · 주야간 모두 · 12 — 칸은 판 그대로. */
+    expect(
+      await screen.findByRole('combobox', { name: '조건 1 생산 라인 선택' }),
+    ).toHaveTextContent('라인 1');
+    expect(screen.getByRole('textbox', { name: '조건 1 수량' })).toHaveValue('12');
+    await waitFor(() => expect(cellOf(today, '주간')).toHaveValue('5'));
+    expect(cellOf(today, '야간')).toHaveValue('');
+    expect(cellOf(tomorrow, '주간')).toHaveValue('');
+    expect(cellOf(tomorrow, '야간')).toHaveValue('7');
+    expect(screen.getByRole('region', { name: '분배 수량' })).toHaveTextContent('미분배 18 EA');
+  });
+
   it('표준 C/T 동안 기준 수량만큼 만들면 칸 최대 수량도 그만큼 늘어난다(사용자 결정 2026-12-02)', async () => {
     renderWithProviders(
       <DistributionControls
@@ -550,13 +663,11 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     await user.click(screen.getByRole('button', { name: '생산 라인 추가' }));
     await chooseLine(user, 2, '라인 2');
     await setQuantity(user, 2, '2');
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      '분배 수량이 미계획 수량보다 2 EA 많습니다.',
-    );
+    expect(screen.getByRole('alert')).toHaveTextContent('분배 수량이 남은 수량보다 2 EA 많습니다.');
     expect(screen.getByRole('alert')).toHaveTextContent('라인 1 3 EA + 라인 2 2 EA = 5 EA');
     expect(screen.getByRole('region', { name: '분배 수량' })).toHaveTextContent('초과 2 EA');
     expect(applyButton()).toBeDisabled();
-    expect(applyButton()).toHaveAccessibleDescription('분배 수량이 미계획 수량보다 2 EA 많습니다.');
+    expect(applyButton()).toHaveAccessibleDescription('분배 수량이 남은 수량보다 2 EA 많습니다.');
   });
 
   it('칸에서 수량을 고치면 그 값으로 적용하고 미계획 수량을 넘으면 막는다', async () => {
@@ -570,9 +681,7 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     expect(first).toHaveValue('1');
     await user.clear(first);
     await user.type(first, '2');
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      '분배 수량이 미계획 수량보다 1 EA 많습니다.',
-    );
+    expect(screen.getByRole('alert')).toHaveTextContent('분배 수량이 남은 수량보다 1 EA 많습니다.');
     expect(applyButton()).toBeDisabled();
     await user.clear(first);
     await user.type(first, '0');
@@ -661,6 +770,29 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     expect(
       within(calendarRegion).getByRole('textbox', { name: `${tomorrow} 라인 1 주간 분배 수량` }),
     ).toHaveValue('1');
+  });
+
+  it('분배 수량이 0 인 조건은 수량 칸을 빨갛게 짚고, 알림의 [균등 분배]로 남은 수량을 고르게 나눈다(사용자 지시 2026-12-03)', async () => {
+    renderWithProviders(
+      <DistributionControls orders={[twoLines]} existing={[]} disabled={false} onApply={vi.fn()} />,
+    );
+    const user = await open();
+    await chooseLine(user);
+    await user.click(screen.getByRole('button', { name: '생산 라인 추가' }));
+    await chooseLine(user, 2, '라인 2');
+    const second = screen.getByRole('textbox', { name: '조건 2 수량' });
+    expect(second).toHaveValue('0');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('분배 수량은 0보다 커야 합니다.');
+    expect(second.closest('td')).toHaveClass('erp-wo-invalid-qty');
+    expect(screen.getByRole('textbox', { name: '조건 1 수량' }).closest('td')).not.toHaveClass(
+      'erp-wo-invalid-qty',
+    );
+    /* 조건 1 이 남은 수량 3 을 다 쓰고 있어 두 줄에 고르게 다시 나눈다 — 2 · 1. */
+    await user.click(within(alert).getByRole('button', { name: '균등 분배' }));
+    expect(screen.getByRole('textbox', { name: '조건 1 수량' })).toHaveValue('2');
+    expect(screen.getByRole('textbox', { name: '조건 2 수량' })).toHaveValue('1');
+    expect(screen.queryByText('분배 수량은 0보다 커야 합니다.', { exact: false })).toBeNull();
   });
 
   it('적용하면 계획을 한 번만 추가하고, 그 계획을 저장한 뒤 다시 열면 적용할 조건이 없다', async () => {

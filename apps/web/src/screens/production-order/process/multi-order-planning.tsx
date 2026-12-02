@@ -104,6 +104,13 @@ interface Controller {
   onRoutingChange: (value: string) => void;
 }
 
+/*
+ * 수량 낱말 — 남은 수량은 생산계획 위 수량 칸과 같고, 편성 완료 · 편성 중 수량은 나란한 두 열이라 목록 열 이름으로 가른다
+ * (생산계획 위 칸은 둘 다 「편성 수량」, 사용자 지시 2026-12-03).
+ */
+const ui = messages.erpWorkOrderFlow.process.plan.workspace;
+const qtyNames = messages.erpWorkOrderFlow.list.columns;
+
 const ErpWorkOrderList = ({
   entries,
   selected,
@@ -605,7 +612,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
       return;
     }
     if (doConfirm && !fullyAllocated) {
-      setResults(['ERP W/O 전량을 편성한 뒤 확정하세요.']);
+      setResults(['ERP W/O 전량을 편성한 뒤 편성을 완료하세요.']);
       return;
     }
     const invalid = entries.flatMap((entry) =>
@@ -834,9 +841,9 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                         'ERP W/O 수량',
                         entries.reduce((sum, entry) => sum + entry.order.orderQty, 0),
                       ],
-                      ['확정 계획량', entries.reduce((sum, entry) => sum + confirmedOf(entry), 0)],
-                      ['미확정 계획량', entries.reduce((sum, entry) => sum + draftOf(entry), 0)],
-                      ['미계획 수량', entries.reduce((sum, entry) => sum + getRemaining(entry), 0)],
+                      [qtyNames.confirmedPlanQty, entries.reduce((sum, entry) => sum + confirmedOf(entry), 0)],
+                      [qtyNames.draftPlanQty, entries.reduce((sum, entry) => sum + draftOf(entry), 0)],
+                      [ui.remainingQty, entries.reduce((sum, entry) => sum + getRemaining(entry), 0)],
                     ].map(([label, value]) => (
                       <div key={String(label)}>
                         <dt>{label}</dt>
@@ -942,8 +949,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   '품목 코드',
                   '품목명',
                   'ERP W/O 수량',
-                  '확정 계획량',
-                  '미확정 계획량',
+                  qtyNames.confirmedPlanQty,
+                  qtyNames.draftPlanQty,
                   '미계획 수량',
                   '이번 계획 수량',
                 ]}
@@ -1057,8 +1064,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   <dl className="erp-wo-plan-totals erp-wo-plan-group-totals">
                     {[
                       ['ERP W/O 수량', entry.order.orderQty],
-                      ['확정 계획량', confirmedOf(entry)],
-                      ['미확정 계획량', draftOf(entry)],
+                      [qtyNames.confirmedPlanQty, confirmedOf(entry)],
+                      [qtyNames.draftPlanQty, draftOf(entry)],
                       ['미계획 수량', getRemaining(entry)],
                     ].map(([label, value]) => (
                       <div key={String(label)}>
@@ -1255,7 +1262,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                               : !confirmInputComplete && editable
                                 ? '계획일, 생산 라인, 생산량, 개정을 확인하세요.'
                                 : enough && !editable
-                                  ? '확정된 계획의 4M 배정을 진행하세요.'
+                                  ? '편성을 마친 계획의 4M 배정을 진행하세요.'
                                   : '편성 내용을 확인하세요.'
           }
           leading={

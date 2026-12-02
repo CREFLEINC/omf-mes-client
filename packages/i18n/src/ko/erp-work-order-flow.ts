@@ -35,7 +35,8 @@ const steps = {
 /** 생산계획 단계의 버튼 이름. 사유 칩 도움말이 같은 이름으로 가리킨다. */
 const planButtons = {
   add: '수동 분배',
-  confirm: '계획 확정 후 4M 배정',
+  /* 「계획 확정」 대신 「편성 완료」(사용자 지시 2026-12-03). */
+  confirm: '편성 완료 후 4M 배정',
 } as const;
 
 /** 사유 칩 이름. 무엇을 해야 하는지로 짓는다. */
@@ -44,11 +45,11 @@ const reasons = {
   ROUTING_MISSING: '공정(Routing) 등록 필요',
   ROUTING_AMBIGUOUS: '기본 공정(Routing) 지정 필요',
   LINE_UNKNOWN: '생산 라인 지정 필요',
-  PLAN_NOT_CONFIRMED: '생산계획 확정 필요',
+  PLAN_NOT_CONFIRMED: '생산계획 편성 완료 필요',
   QTY_REMAINING: '남은 수량 계획 필요',
   AUTO_PLAN_RERUN_NEEDED: '생산계획 자동 전개 다시 실행 필요',
   /** 목록 판정(worklistReasons)의 작성중 계획. 자동 계획 사유 PLAN_NOT_CONFIRMED 와 같은 일이다. */
-  DRAFT_PLAN_PENDING: '생산계획 확정 필요',
+  DRAFT_PLAN_PENDING: '생산계획 편성 완료 필요',
   /** 목록 판정(worklistReasons)의 확정 계획량 부족. 자동 계획 사유 QTY_REMAINING 과 같은 일이다. */
   PLAN_QTY_REMAINING: '남은 수량 계획 필요',
   NO_LIVE_WORK_ORDER: '계획 추가 필요',
@@ -79,7 +80,7 @@ const pendingWorkOrders = (count: number | undefined): string =>
 const qtyRemainingHelp = ({ orderQty, plannedQty, uom = '' }: ReasonDetail): string =>
   orderQty !== undefined && plannedQty !== undefined
     ? `주문 ${`${orderQty} ${uom}`.trim()} 중 ${`${plannedQty} ${uom}`.trim()}만 계획되었습니다. ${steps.plan} 단계에서 남은 수량을 계획해야 합니다.`
-    : `확정한 계획 수량이 주문 수량보다 적습니다. ${steps.plan} 단계에서 남은 수량을 계획해야 합니다.`;
+    : `편성을 마친 수량이 주문 수량보다 적습니다. ${steps.plan} 단계에서 남은 수량을 계획해야 합니다.`;
 
 export const erpWorkOrderFlow = {
   title: SCREEN_NAME,
@@ -118,15 +119,15 @@ export const erpWorkOrderFlow = {
       // ui-check-ignore: C-13 메뉴 경로 「품목·BOM 정보 › 설비·금형」을 그대로 쓴다
       `생산계획에 생산 라인이 정해지지 않았습니다. ${steps.plan} 단계에서 생산 라인을 고르거나, 기준정보 관리 › 품목·BOM 정보 › 설비·금형 탭에서 라인에 속한 설비를 자동 배정 지정(★)한 뒤 생산계획 자동 전개를 다시 실행해야 합니다.`,
     PLAN_NOT_CONFIRMED: (): string =>
-      `작성 중인 생산계획이 있습니다. ${steps.plan} 단계에서 계획을 확정해야 합니다.`,
+      `작성 중인 생산계획이 있습니다. ${steps.plan} 단계에서 편성을 완료해야 합니다.`,
     QTY_REMAINING: (detail: ReasonDetail): string => qtyRemainingHelp(detail),
     AUTO_PLAN_RERUN_NEEDED: (): string =>
       '기준정보가 갖춰졌거나 생산계획 자동 전개가 실패했습니다. 처리 화면 오른쪽 위 [생산계획 자동 전개 다시 실행]을 눌러야 합니다.',
     DRAFT_PLAN_PENDING: (): string =>
-      `작성 중인 생산계획이 있습니다. ${steps.plan} 단계에서 계획을 확정해야 합니다.`,
+      `작성 중인 생산계획이 있습니다. ${steps.plan} 단계에서 편성을 완료해야 합니다.`,
     PLAN_QTY_REMAINING: (detail: ReasonDetail): string => qtyRemainingHelp(detail),
     NO_LIVE_WORK_ORDER: (): string =>
-      `확정한 계획의 W/O가 없거나 모두 취소되었습니다. ${steps.plan} 단계에서 [${planButtons.add}]로 필요한 수량을 다시 계획하고 [${planButtons.confirm}]을 눌러야 합니다.`,
+      `편성을 마친 계획의 W/O가 없거나 모두 취소되었습니다. ${steps.plan} 단계에서 [${planButtons.add}]로 필요한 수량을 다시 계획하고 [${planButtons.confirm}]을 눌러야 합니다.`,
     WORK_ORDER_LINE_MISSING: ({ workOrderCount }: ReasonDetail): string =>
       `${pendingWorkOrders(workOrderCount)}에 생산 라인이 없습니다. ${steps.assign} 단계에서 생산 라인을 지정해야 합니다.`,
     WORK_ORDER_LOCATION_MISSING: ({ workOrderCount }: ReasonDetail): string =>
@@ -142,8 +143,11 @@ export const erpWorkOrderFlow = {
     state: '처리 상태',
     q: '번호 검색',
     qPlaceholder: 'ERP W/O 번호를 입력하세요',
-    dueFrom: '납기 시작일',
-    dueTo: '납기 종료일',
+    /* 계획 시작일 기간 — ERP 데이터 조회의 같은 조건과 같은 이름(사용자 지시 2026-12-02 「납기가 아니라 계획 시작일」). */
+    plannedFrom: '계획 시작일(부터)',
+    plannedTo: '계획 시작일(까지)',
+    /** 폭을 고정한 날짜 칸의 흐린 글자. */
+    datePlaceholder: '날짜 선택',
     plant: '공장',
     allPlants: '전체',
     /** 「조건 더보기」에 접힌 공장 조건의 칩(C-6). */
@@ -155,8 +159,6 @@ export const erpWorkOrderFlow = {
 
   list: {
     pane: 'ERP W/O 목록',
-    /** 계획 시작일 정렬. */
-    order: { label: '정렬', newest: '최신순', oldest: '오래된순' },
     caption: SCREEN_NAME,
     columns: {
       orderNo: 'ERP W/O 번호',
@@ -166,9 +168,10 @@ export const erpWorkOrderFlow = {
       orderQty: 'ERP W/O 수량',
       plannedStartDate: '계획 시작일',
       dueDate: '납기일',
-      confirmedPlanQty: '확정 계획량',
-      draftPlanQty: '미확정 계획량',
-      remainingQty: '미계획 수량',
+      /* 목록 수량 열 — 생산계획 위 수량 칸과 같은 낱말(사용자 지시 2026-12-03). */
+      confirmedPlanQty: '편성 완료 수량',
+      draftPlanQty: '편성 중 수량',
+      remainingQty: '남은 수량',
       pendingWorkOrders: '배포 전 W/O',
       status: '처리 상태',
       reasons: '필요한 조치',
@@ -332,25 +335,27 @@ export const erpWorkOrderFlow = {
       planRoutingMissing: (plan: string): string =>
         `${plan}에 쓸 Routing이 정해지지 않아 저장할 수 없습니다. BOM 및 Routing 단계를 확인하세요`,
       saveFailed: '계획을 저장하지 못했습니다. 오류를 확인하세요',
-      qtyShort: (qty: string): string => `계획 수량이 ${qty} 부족합니다. 계획을 추가하세요`,
-      qtyOver: (qty: string): string => `계획 수량이 ${qty} 많습니다. 수량을 줄이세요`,
+      qtyShort: (qty: string): string => `남은 수량이 ${qty} 있습니다. 계획을 추가하세요`,
+      qtyOver: (qty: string): string => `목표 수량보다 ${qty} 많습니다. 수량을 줄이세요`,
       canProceed: (stepWithJosa: string): string => `${stepWithJosa} 진행할 수 있습니다`,
       checking: '배포 가능 여부를 확인하는 중입니다',
       saveChanges: (workOrderNo: string): string => `${workOrderNo}의 변경을 저장하세요`,
-      noWorkOrders: '확정한 계획에 W/O가 없습니다. 생산계획을 확인하세요',
+      noWorkOrders: '편성을 마친 계획에 W/O가 없습니다. 생산계획을 확인하세요',
       unassigned: (count: number): string => `W/O ${String(count)}건 미배정.`,
       pickUnassigned: '목록에서 배정 미완 W/O를 고르세요',
       choose: (operation: string, fieldWithJosa: string): string =>
         `${operation} 공정의 ${fieldWithJosa} 고르세요`,
       resolve: (findingWithJosa: string): string => `${findingWithJosa} 해결하세요`,
       releaseFinal: '배포 후에는 수정할 수 없습니다',
-      enterLot: (workOrderNo: string): string =>
-        `${workOrderNo}의 품목 기본 LOT 크기 설정이 필요합니다`,
+      /* 작업지시 번호가 아니라 고칠 곳(품목)을 말한다 — 옆 [품목 정보 열기]로 연다(사용자 결정 2026-12-03). */
+      enterLot: (itemCode: string): string =>
+        itemCode ? `품목 ${itemCode}의 기본 LOT 크기가 없습니다` : '품목 기본 LOT 크기가 없습니다',
       remainingOrders: (count: number): string => `남은 ERP W/O ${String(count)}건`,
     },
     links: {
       bom: 'BOM 조회 열기',
       routing: 'Routing 화면 열기',
+      item: '품목 정보 열기',
     },
     master: {
       orderNo: 'ERP W/O',
@@ -363,8 +368,9 @@ export const erpWorkOrderFlow = {
       routing: 'Routing',
       placeholder: '개정을 고르세요',
       selectPrompt: 'ERP W/O를 선택하세요.',
-      revision: (code: string, version: number, status: string): string =>
-        `${code} Rev ${String(version)} (${status})`,
+      /* 개정 이름에 상태(「(확정)」)는 붙이지 않는다 — 고를 수 있는 개정은 쓸 수 있는 것뿐이다(사용자 지시 2026-12-03). */
+      revision: (code: string, version: number, _status?: string): string =>
+        `${code} Rev ${String(version)}`,
       effective: (from: string, to: string): string => `유효기간 ${from} ~ ${to}`,
       periodOpen: '종료일 없음',
       autoSelected: '기본 개정',
@@ -387,17 +393,24 @@ export const erpWorkOrderFlow = {
         today: '오늘',
         gridHeading: '계획 목록',
         editor: '선택 계획 편집',
-        /* 생산계획 위 수량 칸 — ERP W/O 수량을 「계획 수량」으로(사용자 지시 2026-12-02). */
-        orderQty: '계획 수량',
-        confirmedQty: '확정 계획량',
-        draftQty: '미확정 계획량',
-        plannedQty: '계획량',
-        remainingQty: '미계획 수량',
+        /*
+         * 생산계획 위 수량 칸 — 「목표 수량(ERP W/O 수량) · 편성 중 / 편성 완료 수량 · 남은 수량」(사용자 지시 2026-12-03
+         * 「직관적이고 사용자 친화적인 용어로」, 「계획 확정 → 편성 완료」).
+         */
+        orderQty: '목표 수량',
+        /* 편성 중 · 편성 완료 모두 「편성 수량」 — 상태는 칸 앞 점 색으로 본다(사용자 지시 2026-12-03). */
+        confirmedQty: '편성 수량',
+        draftQty: '편성 수량',
+        plannedQty: '편성 수량',
+        remainingQty: '남은 수량',
         excessQty: '초과 수량',
-        unconfirmed: '미확정',
+        unconfirmed: '편성 중',
+        /** 확정한 계획의 상태 칩. */
+        confirmedState: '편성 완료',
         unassigned: '생산 라인 미지정',
         selectPrompt: '편성 표에서 계획을 선택하세요',
-        unsavedSummary: '편집 중인 수량을 포함합니다. 하단에서 계획을 저장하거나 확정하세요.',
+        unsavedSummary:
+          '편집 중인 수량을 포함합니다. 하단에서 계획을 저장하거나 편성을 완료하세요.',
         previousWeek: '이전 주',
         nextWeek: '다음 주',
         previousMonth: '이전 달',
@@ -432,7 +445,7 @@ export const erpWorkOrderFlow = {
       failedTitle: '계획을 저장하지 못했습니다',
       empty: '등록된 생산계획이 없습니다',
       total: (planned: string, ordered: string, uom: string): string =>
-        `계획 수량 합계 ${planned} / ${ordered} ${uom}`,
+        `편성 수량 합계 ${planned} / ${ordered} ${uom}`,
     },
     /** 계획 확정 확인 팝업(확인 팝업 시안 · #360). */
     pickers: {
@@ -460,9 +473,7 @@ export const erpWorkOrderFlow = {
       /** 작업지시마다 한 줄인 배정 표의 제목과 건수(시안 B · 2026-11-27). */
       gridHeading: '작업지시 4M 배정',
       gridCount: (total: number, pending: number): string =>
-        pending > 0
-          ? `${String(total)}건 · 배정 필요 ${String(pending)}건`
-          : `${String(total)}건`,
+        pending > 0 ? `${String(total)}건 · 배정 필요 ${String(pending)}건` : `${String(total)}건`,
       columns: {
         workOrderNo: 'W/O 번호',
         operation: '공정',

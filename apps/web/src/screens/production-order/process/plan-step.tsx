@@ -11,7 +11,15 @@ import { planQuantities } from './plan-quantities';
 import { PlanCreationTools } from './plan-creation-tools';
 import type { PlanSplitPart } from '../../production-plan/quantity-split';
 import { PlanSplitDialog } from './plan-split-dialog';
-import { AlertBanner, Button, Chip, DatePicker, TextField, type Column } from '@crefle/web-ui';
+import {
+  AlertBanner,
+  Button,
+  Chip,
+  DatePicker,
+  Icon,
+  TextField,
+  type Column,
+} from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -44,6 +52,8 @@ import {
   type BoardUnit,
 } from './board-period';
 import { MonthPlanBoard } from './month-plan-board';
+import { PlanSlotEditor, type PlanSlot } from './plan-slot-editor';
+import { WHOLE_DAY, lineDayKey, lineShiftTakenBy, useTakenLineSlots } from './line-day-plans';
 import { formatShortDate } from '../../../patterns/date-display';
 import { firstShiftId, shiftHoursText, shiftOptions, usePlanShifts } from './plan-shifts';
 import {
@@ -110,6 +120,20 @@ export interface PlanStepProps {
   progressAction?: ReactNode;
   hideBoardTotal?: boolean;
   hideTools?: boolean;
+  /**
+   * 확정한 계획의 동작 — 확정 취소(사용자 지시 2026-12-03). 확정을 마쳐 더 편성할 수량이 없으면 분배 단추(수동 · 자동 분배)
+   * 대신 이것만 둔다(null 이면 그 자리를 비운다). `confirmedActionBeside` 면 분배 단추를 두고 그 앞에 둔다 — 확정 계획이
+   * 있어도 W/O 취소 · ERP 수량 변경으로 미계획 수량이 남은 경우(#250). 확정 계획이 없으면 주지 않는다.
+   */
+  confirmedAction?: ReactNode;
+  confirmedActionBeside?: boolean;
+  /**
+   * 판의 빈 칸을 눌러 계획을 바로 넣는다(사용자 결정 2026-12-03 「수동 분배 C안」). 주면 달력 판은 쓸 수 있는 생산 라인을
+   * 계획이 없어도 줄로 보이고, 빈 칸에 [+]를 둔다. 달력 보기에서는 [수동 분배] 단추 대신 안내 글이다.
+   */
+  onAddAt?: (slot: { planDate: string; lineId: string; shiftId: string; qty: string }) => void;
+  /** 빈 칸에서 넣을 수 없는 까닭(기본 BOM · Routing 확인 필요) — 입력 창이 보이고 [추가]를 막는다. */
+  addBlockedReason?: string;
   addRequest?: number;
   onSelectedKeyChange?: (key: string) => void;
   orderNameOf?: (row: ProductionPlanEditorStateRow) => string;
@@ -218,6 +242,10 @@ export const PlanStep = ({
   progressAction,
   hideBoardTotal = hideTotals,
   hideTools = false,
+  confirmedAction,
+  confirmedActionBeside = false,
+  onAddAt,
+  addBlockedReason,
   addRequest = 0,
   onSelectedKeyChange,
   viewMode,
@@ -327,6 +355,9 @@ export const PlanStep = ({
   }, [rows, selectAdded]);
 
   const unitOf = (row: ProductionPlanEditorStateRow) => rowUomLabelOf?.(row) ?? uomLabel;
+  /* 확정한 계획은 「편성 완료」, 그 밖의 상태(종료 등)는 서버 이름 그대로(사용자 지시 2026-12-03 「계획 확정 → 편성 완료」). */
+  const stateNameOf = (code: string) =>
+    code === 'CONFIRMED' ? ui.confirmedState : statusNameOf(code);
   const nameOf = (row: ProductionPlanEditorStateRow) => row.planNo ?? t.newRow(row.displayNo);
   /** 라인 표기 — 기본은 「이름 (코드)」, 선택 계획 편집의 선택칸은 이름만(사용자 지시 2026-12-02). */
   const lineName = (value: string, withCode = true) => {
@@ -369,12 +400,24 @@ export const PlanStep = ({
   const contextPlan = contextRows.find((plan) => plan.productionPlanId === contextSelection);
   const contextUnit = (plan: WeeklyContextPlan) =>
     contextUnitLabelOf?.(plan.uomId) || `단위 ${plan.uomId}`;
+  /* 빈 칸에서 넣을 수 있으면 쓸 수 있는 생산 라인을 계획이 없어도 줄로 둔다 — 넣을 자리가 보여야 한다(C안). */
+  const addLines = onAddAt ? (distributionLines ?? lines) : [];
   const groups = [
     ...new Set([
+      ...addLines.map((line) => String(line.id)),
       ...rows.map((row) => row.draft.plannedLineId),
       ...contextRows.map((row) => (row.plannedLineId === null ? '' : String(row.plannedLineId))),
     ]),
   ];
+  const [slotPick, setSlotPick] = useState<{ slot: PlanSlot; anchor: HTMLElement } | null>(null);
+  /* 보이는 기간에 다른 ERP W/O 계획이 찬 칸 — 빈 칸 [+] 대신 회색 칩(수동 입력 C안). 자동 분배와 같은 조회를 나눠 쓴다. */
+  const boardTaken = useTakenLineSlots(
+    plantId != null ? [plantId] : [],
+    week[0] ?? '',
+    week.at(-1) ?? '',
+    currentOrderIds,
+    onAddAt !== undefined,
+  );
 
   /*
    * 주간 편성 줄은 생산 라인 × 교대 — 라인마다 공장의 교대를 위(시작 시각 이른 교대) · 아래로 나눈다(사용자 지시 2026-12-02 「주/야
@@ -600,7 +643,7 @@ export const PlanStep = ({
       width: '6rem',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.confirmed ? 'success' : 'idle'}>
-          {row.confirmed ? statusNameOf(row.statusCode) : unconfirmedLabel}
+          {row.confirmed ? stateNameOf(row.statusCode) : unconfirmedLabel}
         </Chip>
       ),
     },
@@ -623,6 +666,32 @@ export const PlanStep = ({
       .filter((row) => row.draft.planDate === date)
       .reduce((acc, row) => acc + (Number(row.draft.plannedQty) || 0), 0);
   const outsideWeek = rows.filter((row) => !week.includes(row.draft.planDate));
+  /*
+   * 다른 주(달)의 계획은 주마다 묶어 「12월 2주 · 780 EA」 하나로(사용자 지시 2026-12-03 「주 단위로 합산」). 누르면 그 주의 첫
+   * 계획을 고르고 그 주로 간다. 단위가 섞이면 수량은 적지 않는다. 계획일이 비면 「계획일 미정」.
+   */
+  const outsideGroups = [
+    ...outsideWeek
+      .reduce((map, row) => {
+        const monday = row.draft.planDate ? (planWeek(row.draft.planDate)[0] ?? '') : '';
+        map.set(monday, [...(map.get(monday) ?? []), row]);
+        return map;
+      }, new Map<string, ProductionPlanEditorStateRow[]>())
+      .entries(),
+  ]
+    .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)))
+    .map(([monday, groupRows]) => {
+      const units = [...new Set(groupRows.map(unitOf))];
+      const sum = Number(
+        groupRows.reduce((acc, row) => acc + (Number(row.draft.plannedQty) || 0), 0).toFixed(6),
+      );
+      const name = monday === '' ? '계획일 미정' : weekLabel(monday);
+      return {
+        key: monday || 'none',
+        rows: groupRows,
+        label: units.length === 1 ? `${name} · ${formatQty(sum)} ${units[0]}` : name,
+      };
+    });
   /* 주 ↔ 월 · 앞뒤 · 오늘 — 고른 계획 대신 이 날이 든 기간을 본다. */
   const showPeriod = (date: string, unit: BoardUnit = boardUnit) => {
     setAnchor(date);
@@ -667,6 +736,69 @@ export const PlanStep = ({
       {compactQty(plan.plannedQty)}
     </button>
   );
+  /*
+   * 빈 칸의 [+] — 이 칸(라인 · 날 · 교대)에 계획을 바로 넣는다(사용자 결정 2026-12-03 「수동 분배 C안」). 남은 수량이 있고 지나지
+   * 않은 근무일의 빈 칸에만. 다른 ERP W/O 계획이 찬 칸인지는 입력 창이 서버에 묻는다(전체 편성 보기를 켜지 않아도).
+   */
+  const shiftNameOf = (group: string, shiftId: string) =>
+    shiftRowsOf(group).find((shiftRow) => shiftRow.id === shiftId)?.label ??
+    planShifts.shiftName(shiftId);
+  const slotAddButton = (group: string, date: string, shiftId: string, shiftName: string) => {
+    if (
+      onAddAt === undefined ||
+      group === '' ||
+      shiftId === '' ||
+      isPastPlanningDate(date) ||
+      restDayOf(group, date) ||
+      cellRowsOf(group, date, shiftId).length > 0 ||
+      cellContextOf(group, date, shiftId).length > 0
+    )
+      return null;
+    /*
+     * 다른 ERP W/O 계획이 찬 칸은 [+] 대신 회색 칩(그 ERP W/O 번호 · 생산량) — 누른 뒤에야 막히지 않게(사용자 결정 2026-12-03
+     * 「수동 입력 C안」). 전체 편성 보기를 켜면 그 계획 카드가 대신 보인다.
+     */
+    const takenBy = boardTaken.data
+      ? lineShiftTakenBy(boardTaken.data.taken, date, group, shiftId)
+      : undefined;
+    if (takenBy !== undefined) {
+      const qtyDay = boardTaken.data?.quantities.get(lineDayKey(date, group));
+      const qty = qtyDay?.get(shiftId) ?? qtyDay?.get(WHOLE_DAY);
+      return (
+        <span className="erp-wo-slot-taken">
+          <span>{takenBy}</span>
+          {qty !== undefined && <b>{formatQty(qty)}</b>}
+        </span>
+      );
+    }
+    if (disabled || remaining <= 0) return null;
+    const picked =
+      slotPick?.slot.planDate === date &&
+      slotPick.slot.lineId === group &&
+      slotPick.slot.shiftId === shiftId;
+    const name = lineName(group, false);
+    return (
+      <button
+        type="button"
+        className="erp-wo-slot-add"
+        data-picked={picked || undefined}
+        aria-expanded={picked}
+        aria-label={`${dotDate(date)} ${name} ${shiftName} 계획 추가`}
+        onClick={(event) =>
+          setSlotPick(
+            picked
+              ? null
+              : {
+                  anchor: event.currentTarget,
+                  slot: { planDate: date, lineId: group, lineName: name, shiftId, shiftName },
+                },
+          )
+        }
+      >
+        <Icon name="add" size={16} aria-hidden />
+      </button>
+    );
+  };
   const editDisabled = disabled || selected?.confirmed === true;
   /* 고칠 수 없는 계획(다른 ERP W/O · 확정)에는 「편집」이라고 쓰지 않는다. */
   const editorTitle = contextPlan || selected?.confirmed ? '생산계획 상세' : ui.editor;
@@ -765,11 +897,17 @@ export const PlanStep = ({
             }
             disabled={disabled}
             addDisabled={addDisabled || (!hideTotals && remaining <= 0)}
+            hideAdd={onAddAt !== undefined && view === 'week'}
             onAdd={() => {
               beforeAdded.current = new Set(rows.map((row) => row.key));
               onAdd();
               setSelectAdded(true);
             }}
+            {...(confirmedAction === undefined
+              ? {}
+              : confirmedActionBeside
+                ? { leadingActions: confirmedAction }
+                : { replaceActions: confirmedAction })}
           >
             {planningTools ??
               (onAppend && (
@@ -799,10 +937,17 @@ export const PlanStep = ({
                     },
                   ]}
                   orderIds={currentOrderIds}
+                  /*
+                   * 고칠 수 있는 계획(편성 중 · 지나지 않은 날 — 저장 여부와 상관없이)은 자동 분배 창이 지금 분배로 보인다
+                   * (사용자 지시 2026-12-03 「편성 수정 뒤 자동 분배에 지금 분배가 보이지 않음」). 다시 적용해 빠지는 저장된
+                   * 계획은 판의 [삭제]처럼 서버에서 지운다.
+                   */
                   existing={rows.map((row) => ({
                     ...row.draft,
                     owner: 'single',
-                    ...(row.productionPlanId === null && !row.confirmed && !row.isPending
+                    ...(!row.confirmed &&
+                    !row.isPending &&
+                    !isPastPlanningDate(row.draft.planDate, today)
                       ? { draftKey: row.key }
                       : {}),
                   }))}
@@ -831,7 +976,7 @@ export const PlanStep = ({
           variant="warning"
           title={
             pastDraft.confirmed
-              ? '확정된 미배포 계획의 계획일이 지났습니다. 계획 담당자에게 일정 변경을 요청하세요.'
+              ? '편성을 마친 미배포 계획의 계획일이 지났습니다. 계획 담당자에게 일정 변경을 요청하세요.'
               : pastPlanningDateMessage()
           }
           action={
@@ -1077,7 +1222,7 @@ export const PlanStep = ({
                   dates={week}
                   today={today}
                   groups={groups}
-                  lineName={(group) => lineName(group)}
+                  lineName={(group) => lineName(group, false)}
                   shiftRowsOf={shiftRowsOf}
                   restDayOf={restDayOf}
                   restHeaderOf={restHeaderOf}
@@ -1089,6 +1234,7 @@ export const PlanStep = ({
                     <>
                       {cellRowsOf(group, date, shiftId).map(monthChip)}
                       {cellContextOf(group, date, shiftId).map(monthContextChip)}
+                      {slotAddButton(group, date, shiftId, shiftNameOf(group, shiftId))}
                     </>
                   )}
                   totals={
@@ -1142,13 +1288,14 @@ export const PlanStep = ({
                     {groups.map((group) => {
                       const shiftRows = shiftRowsOf(group);
                       /*
-                       * 그 라인의 교대 칸이 모두 빈 휴일은 세로로 합쳐 「휴일」을 한 번만 보인다(사용자 지시 2026-12-02). 계획이 하나라도
+                       * 그 라인의 교대 칸이 모두 빈 휴일은 세로로 합쳐 「휴일」을 한 번만 보인다(사용자 지시 2026-12-02). 지난 날의 빈
+                       * 칸도 빗금이고 같은 방식으로 합친다(사용자 지시 2026-12-03 「지난 날짜에 편성이 없는 칸은 해칭」). 계획이 하나라도
                        * 있으면 칸을 나눠 그 계획을 보인다.
                        */
                       const mergedHolidays = new Set(
                         week.filter(
                           (date) =>
-                            restDayOf(group, date) &&
+                            (restDayOf(group, date) || isPastPlanningDate(date, today)) &&
                             shiftRows.every(
                               (shiftRow) =>
                                 cellRowsOf(group, date, shiftRow.id).length === 0 &&
@@ -1166,7 +1313,10 @@ export const PlanStep = ({
                                   rowSpan={shiftRows.length}
                                   className="erp-wo-week-line-name"
                                 >
-                                  <span title={lineName(group)}>{lineName(group)}</span>
+                                  {/* 생산 라인 칸은 이름만(사용자 지시 2026-12-03). */}
+                                  <span title={lineName(group, false)}>
+                                    {lineName(group, false)}
+                                  </span>
                                 </th>
                               )}
                               <th scope="row" className="erp-wo-week-shift">
@@ -1178,29 +1328,46 @@ export const PlanStep = ({
                                     <td
                                       key={date}
                                       rowSpan={shiftRows.length}
-                                      className={['erp-wo-holiday-day', dayClass(date) ?? '']
+                                      className={[
+                                        restDayOf(group, date)
+                                          ? 'erp-wo-holiday-day'
+                                          : 'erp-wo-past-day',
+                                        dayClass(date) ?? '',
+                                      ]
                                         .join(' ')
                                         .trim()}
                                     >
-                                      <span className="erp-wo-holiday-day-label">휴일</span>
+                                      {restDayOf(group, date) && (
+                                        <span className="erp-wo-holiday-day-label">휴일</span>
+                                      )}
                                     </td>
                                   ) : null;
                                 const cellRows = cellRowsOf(group, date, shiftRow.id);
                                 const cellContext = cellContextOf(group, date, shiftRow.id);
                                 const rest = restDayOf(group, date);
+                                const pastEmpty =
+                                  !rest &&
+                                  isPastPlanningDate(date, today) &&
+                                  cellRows.length === 0 &&
+                                  cellContext.length === 0;
                                 return (
                                   <td
                                     key={date}
                                     className={
-                                      [rest ? 'erp-wo-holiday-day' : '', dayClass(date) ?? '']
-                                        .join(' ')
-                                        .trim() || undefined
+                                      [
+                                        rest ? 'erp-wo-holiday-day' : '',
+                                        pastEmpty ? 'erp-wo-past-day' : '',
+                                        dayClass(date) ?? '',
+                                      ]
+                                        .filter(Boolean)
+                                        .join(' ') || undefined
                                     }
                                   >
                                     {/* 빈 휴일 칸에만 「휴일」 — 계획이 있으면 빗금만(칸 높이를 지킨다). */}
                                     {rest && cellRows.length === 0 && cellContext.length === 0 && (
                                       <span className="erp-wo-holiday-day-label">휴일</span>
                                     )}
+                                    {slotAddButton(group, date, shiftRow.id, shiftRow.label)}
                                     {cellRows.map((row) => (
                                       <WeeklyPlanCard
                                         key={row.key}
@@ -1315,24 +1482,26 @@ export const PlanStep = ({
                   </AdjustableNativeTable>
                 </div>
               )}
-              {rows.length === 0 && contextRows.length === 0 && !context.isFetching && (
-                <MissingNotice title={t.empty} />
-              )}
+              {rows.length === 0 &&
+                contextRows.length === 0 &&
+                groups.length === 0 &&
+                !context.isFetching && <MissingNotice title={t.empty} />}
               {outsideWeek.length > 0 && (
                 <div className="erp-wo-plan-outside">
                   <span>{boardUnit === 'month' ? ui.outsideMonth : ui.outsideWeek}</span>
-                  {outsideWeek.map((row) => (
+                  {outsideGroups.map((group) => (
                     <Button
-                      key={row.key}
+                      key={group.key}
                       size="sm"
                       variant="text"
                       onClick={() => {
-                        choose(row);
-                        setAnchor(row.draft.planDate);
+                        const first = group.rows[0];
+                        if (!first) return;
+                        choose(first);
+                        setAnchor(first.draft.planDate || null);
                       }}
                     >
-                      {row.planNo ??
-                        `${row.draft.planDate} / ${formatQty(Number(row.draft.plannedQty) || 0)} ${unitOf(row)}`}
+                      {group.label}
                     </Button>
                   ))}
                 </div>
@@ -1365,13 +1534,13 @@ export const PlanStep = ({
                   variant="status"
                   status={contextPlan.confirmedAt ? 'success' : 'idle'}
                 >
-                  {contextPlan.confirmedAt ? statusNameOf(contextPlan.statusCode) : ui.unconfirmed}
+                  {contextPlan.confirmedAt ? stateNameOf(contextPlan.statusCode) : ui.unconfirmed}
                 </Chip>
               </span>
             ) : (
               selected !== undefined && (
                 <Chip size="sm" variant="status" status={selected.confirmed ? 'success' : 'idle'}>
-                  {selected.confirmed ? statusNameOf(selected.statusCode) : unconfirmedLabel}
+                  {selected.confirmed ? stateNameOf(selected.statusCode) : unconfirmedLabel}
                 </Chip>
               )
             )}
@@ -1649,6 +1818,32 @@ export const PlanStep = ({
           )}
         </section>
       </AdjustableLayout>
+      {slotPick !== null && onAddAt && (
+        <PlanSlotEditor
+          key={`${slotPick.slot.planDate}-${slotPick.slot.lineId}-${slotPick.slot.shiftId}`}
+          anchor={slotPick.anchor}
+          slot={slotPick.slot}
+          plantId={plantId}
+          remaining={remaining}
+          unit={uomLabel}
+          decimalScale={distributionDecimalScale}
+          cycle={distributionCycle}
+          blockedReason={addBlockedReason}
+          orderIds={currentOrderIds}
+          onClose={() => setSlotPick(null)}
+          onAdd={(qty) => {
+            beforeAdded.current = new Set(rows.map((row) => row.key));
+            onAddAt({
+              planDate: slotPick.slot.planDate,
+              lineId: slotPick.slot.lineId,
+              shiftId: slotPick.slot.shiftId,
+              qty,
+            });
+            setSlotPick(null);
+            setSelectAdded(true);
+          }}
+        />
+      )}
     </section>
   );
 };

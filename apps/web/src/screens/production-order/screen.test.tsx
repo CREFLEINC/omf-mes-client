@@ -351,7 +351,7 @@ describe('작업지시 목록 작업함', () => {
       const user = userEvent.setup();
       const { requests } = render(
         { orders: [REVIEW, order(731, 'SYN-PO-731', null, 0, state)] },
-        '/production/production-orders?q=SYN&dueFrom=2026-10-01&dueTo=2026-10-31',
+        '/production/production-orders?q=SYN&plannedFrom=2026-10-01&plannedTo=2026-10-31',
       );
       const select = screen.getByLabelText(t.filters.state);
       await user.click(select);
@@ -383,8 +383,8 @@ describe('작업지시 목록 작업함', () => {
       for (const request of counts) {
         const query = new URL(request.url).searchParams;
         expect(query.get('q')).toBe('SYN');
-        expect(query.get('dueDateFrom')).toBe('2026-10-01');
-        expect(query.get('dueDateTo')).toBe('2026-10-31');
+        expect(query.get('plannedStartDateFrom')).toBe('2026-10-01');
+        expect(query.get('plannedStartDateTo')).toBe('2026-10-31');
       }
 
       /* 고른 상태는 선택 칸에 남고, [초기화]로 전체로 돌아간다. */
@@ -400,7 +400,7 @@ describe('작업지시 목록 작업함', () => {
     },
   );
 
-  it('정렬은 토글 단추라 누를 때마다 오래된순 ↔ 최신순이 주소와 조회에 실리고, 처음은 오래된순이다', async () => {
+  it('정렬은 「계획 시작일」 열 머리를 눌러 오래된순 ↔ 최신순으로 바꾸고, 처음은 오래된순이다(사용자 지시 2026-12-02)', async () => {
     const user = userEvent.setup();
     const { requests } = render({ orders: [REVIEW] });
     const sorts = () =>
@@ -411,25 +411,24 @@ describe('작업지시 목록 작업함', () => {
         .map((query) => query.get('sort'));
 
     await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    /* 선택 칸이 아니다 — 펼칠 목록 없이 단추 하나다. */
-    expect(screen.queryByRole('combobox', { name: t.list.order.label })).toBeNull();
-    const order = screen.getByRole('button', {
-      name: `${t.list.order.label}: ${t.list.order.oldest}`,
-    });
-    expect(order).toHaveTextContent(t.list.order.oldest);
+    /* 따로 둔 정렬 단추는 없다. */
+    expect(screen.queryByRole('button', { name: /오래된순|최신순/ })).toBeNull();
+    const header = screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate });
+    expect(header).toHaveAttribute('aria-sort', 'ascending');
     expect(sorts().at(-1)).toBe('plannedStartDate,asc');
 
-    await user.click(order);
-
+    await user.click(within(header).getByRole('button'));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('order=newest'));
     await waitFor(() => expect(sorts().at(-1)).toBe('plannedStartDate,desc'));
     expect(
-      screen.getByRole('button', { name: `${t.list.order.label}: ${t.list.order.newest}` }),
-    ).toHaveTextContent(t.list.order.newest);
+      screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate }),
+    ).toHaveAttribute('aria-sort', 'descending');
 
-    /* 다시 누르면 오래된순으로 돌아온다 — 기본값이라 주소에서 빠진다. */
+    /* 다시 누르면 오래된순으로 돌아온다 — 기본값이라 주소에서 빠진다(정렬을 끄는 차례는 없다). */
     await user.click(
-      screen.getByRole('button', { name: `${t.list.order.label}: ${t.list.order.newest}` }),
+      within(screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate })).getByRole(
+        'button',
+      ),
     );
     await waitFor(() =>
       expect(screen.getByTestId('location')).not.toHaveTextContent('order=newest'),
@@ -521,17 +520,17 @@ describe('작업지시 목록 작업함', () => {
     [
       'NO_LIVE_WORK_ORDER',
       '계획 추가 필요',
-      '확정한 계획의 W/O가 없거나 모두 취소되었습니다. 생산계획 단계에서 [수동 분배]로 필요한 수량을 다시 계획하고 [계획 확정 후 4M 배정]을 눌러야 합니다.',
+      '편성을 마친 계획의 W/O가 없거나 모두 취소되었습니다. 생산계획 단계에서 [수동 분배]로 필요한 수량을 다시 계획하고 [편성 완료 후 4M 배정]을 눌러야 합니다.',
     ],
     [
       'DRAFT_PLAN_PENDING',
-      '생산계획 확정 필요',
-      '작성 중인 생산계획이 있습니다. 생산계획 단계에서 계획을 확정해야 합니다.',
+      '생산계획 편성 완료 필요',
+      '작성 중인 생산계획이 있습니다. 생산계획 단계에서 편성을 완료해야 합니다.',
     ],
     [
       'PLAN_QTY_REMAINING',
       '남은 수량 계획 필요',
-      '확정한 계획 수량이 주문 수량보다 적습니다. 생산계획 단계에서 남은 수량을 계획해야 합니다.',
+      '편성을 마친 수량이 주문 수량보다 적습니다. 생산계획 단계에서 남은 수량을 계획해야 합니다.',
     ],
     ['NEW_CODE', '조치 필요(NEW_CODE)', '처리 화면을 열어 남은 일을 확인해야 합니다.'],
   ])(
@@ -683,7 +682,15 @@ describe('작업지시 목록 작업함', () => {
     expect(screen.queryByText(t.bulk.selected(0))).not.toBeInTheDocument();
     for (const name of [t.bulk.plan, t.bulk.autoPlan, t.bulk.release])
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: new RegExp(t.list.order.label) })).toBeVisible();
+    /* 고르기 줄 자체가 없다 — 정렬은 표의 「계획 시작일」 머리에서 한다. */
+    expect(screen.queryByRole('region', { name: t.bulk.selectionActions })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate }),
+    ).toHaveAttribute('aria-sort', 'ascending');
+    /* 계획 시작일이 맨 앞 열이다(사용자 지시 2026-12-02). */
+    expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent(
+      t.list.columns.plannedStartDate,
+    );
     await user.click(within(row).getByText('SYN-PO-701'));
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/production/production-orders/SYN-PO-701',
@@ -929,7 +936,7 @@ describe('사유 칩 도움말', () => {
       '주문 1,000 EA 중 600 EA만 계획되었습니다. 생산계획 단계에서 남은 수량을 계획해야 합니다.',
     );
     expect(reasonHelpText([{ code: 'QTY_REMAINING' }])).toBe(
-      '확정한 계획 수량이 주문 수량보다 적습니다. 생산계획 단계에서 남은 수량을 계획해야 합니다.',
+      '편성을 마친 수량이 주문 수량보다 적습니다. 생산계획 단계에서 남은 수량을 계획해야 합니다.',
     );
   });
 

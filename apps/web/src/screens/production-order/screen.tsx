@@ -50,11 +50,11 @@ const t = messages.erpWorkOrderFlow;
 
 const NO_SCOPES: readonly DataScope[] = [];
 
-/** 조회 조건 칸(번호, 납기, 품목, 고른 공장)에 값이 있는가. 처리 상태와 정해진 공장은 조건으로 치지 않는다. */
+/** 조회 조건 칸(번호, 계획 시작일, 품목, 고른 공장)에 값이 있는가. 처리 상태와 정해진 공장은 조건으로 치지 않는다. */
 const hasSearchConditions = (filters: WorklistFilters): boolean =>
   filters.q !== '' ||
-  filters.dueFrom !== '' ||
-  filters.dueTo !== '' ||
+  filters.plannedFrom !== '' ||
+  filters.plannedTo !== '' ||
   filters.item !== '' ||
   filters.plant !== '';
 
@@ -197,7 +197,22 @@ export const ProductionOrderScreen = ({
       fact.remainingQty !== undefined,
   );
 
+  /* 계획 시작일이 맨 앞 열이다(사용자 지시 2026-12-02) — 정렬도 이 열 머리에서 한다. */
   const columns: Column<WorklistRow>[] = [
+    {
+      key: 'plannedStartDate',
+      header: t.list.columns.plannedStartDate,
+      /* 정렬은 이 열 머리를 눌러 바꾼다(사용자 지시 2026-12-02) — 오래된순 ↔ 최신순, 서버가 줄 세운다. */
+      sortable: true,
+      render: (row) =>
+        row.fact.plannedStartDate ? (
+          <time className="nowrap-cell mes-order-date" dateTime={row.fact.plannedStartDate}>
+            {row.fact.plannedStartDate}
+          </time>
+        ) : (
+          '—'
+        ),
+    },
     {
       key: 'orderNo',
       header: t.list.columns.orderNo,
@@ -241,18 +256,6 @@ export const ProductionOrderScreen = ({
         ),
       }),
     ),
-    {
-      key: 'plannedStartDate',
-      header: t.list.columns.plannedStartDate,
-      render: (row) =>
-        row.fact.plannedStartDate ? (
-          <time className="nowrap-cell mes-order-date" dateTime={row.fact.plannedStartDate}>
-            {row.fact.plannedStartDate}
-          </time>
-        ) : (
-          '—'
-        ),
-    },
     {
       key: 'dueDate',
       header: t.list.columns.dueDate,
@@ -319,7 +322,7 @@ export const ProductionOrderScreen = ({
        * 탐색 경로만 두고 큰 제목은 세우지 않는다(사용자 지시 2026-11-27 「작업계획 타이틀 제거」 · 「크럼블은 놔둬야지」).
        * `PageHeader` 는 제목이 필수라 쓰지 않고 경로를 그대로 둔다 — 머리 안에서도 경로는 블록 하나라 모양이 같다.
        */}
-      <div className="section-heading-row">
+      <div className="section-heading-row production-order-heading">
       <Breadcrumb
         items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
         aria-label={messages.common.shell.breadcrumb}
@@ -389,38 +392,18 @@ export const ProductionOrderScreen = ({
           }}
         />
       )}
-      <section className="erp-wo-selection-toolbar" aria-label={t.bulk.selectionActions}>
-        <div className="erp-wo-selection-lead">
-          {multiSelect && (
+      {/*
+       * 계획 시작일 정렬 단추는 걷었다 — 표의 「계획 시작일」 머리를 눌러 바꾼다(사용자 지시 2026-12-02). 여러 건 고르기를
+       * 숨기면 이 줄은 비므로 그리지 않는다.
+       */}
+      {multiSelect && (
+        <section className="erp-wo-selection-toolbar" aria-label={t.bulk.selectionActions}>
+          <div className="erp-wo-selection-lead">
             <div className="erp-wo-selection-info" id={bulkReasonId}>
               <strong>{t.bulk.selected(checkedRows.length)}</strong>
               {bulk.isRunning && <p>{bulkReason}</p>}
             </div>
-          )}
-          {/*
-           * 계획 시작일 정렬 — 누를 때마다 오래된순 ↔ 최신순, 보이는 글자가 지금 차례다(사용자 지시 2026-11-27
-           * 「토글 형태로」). 알림센터 정렬 단추와 같은 모양이다. 누르면 바로 걸리고 첫 쪽부터 다시 받는다.
-           */}
-          <Button
-            variant="outlined"
-            size="sm"
-            className="erp-wo-list-order-button"
-            aria-label={`${t.list.order.label}: ${
-              filters.order === 'newest' ? t.list.order.newest : t.list.order.oldest
-            }`}
-            leadingIcon={<Icon name="swap_vert" size={16} />}
-            onClick={() =>
-              apply({
-                ...filters,
-                order: filters.order === 'newest' ? 'oldest' : 'newest',
-                page: 1,
-              })
-            }
-          >
-            {filters.order === 'newest' ? t.list.order.newest : t.list.order.oldest}
-          </Button>
-        </div>
-        {multiSelect && (
+          </div>
           <div className="erp-wo-bulk-actions">
             <div className="erp-wo-action-choice">
               <Button
@@ -452,8 +435,8 @@ export const ProductionOrderScreen = ({
               </Button>
             </div>
           </div>
-        )}
-      </section>
+        </section>
+      )}
       <section className="pane erp-wo-list-pane" aria-label={t.list.pane}>
         {showingResultRows && (
           <div className="section-heading-row erp-wo-result-scope">
@@ -508,6 +491,21 @@ export const ProductionOrderScreen = ({
               )}
               rows={rows}
               getRowId={(row) => String(row.fact.productionOrderId)}
+              /*
+               * 계획 시작일 머리 — 누를 때마다 오래된순 ↔ 최신순(표의 「정렬 해제」는 처음 차례인 오래된순으로 돌린다).
+               * 누르면 바로 걸리고 첫 쪽부터 다시 받는다.
+               */
+              sort={{
+                key: 'plannedStartDate',
+                direction: filters.order === 'newest' ? 'descending' : 'ascending',
+              }}
+              onSortChange={(next) =>
+                apply({
+                  ...filters,
+                  order: next?.direction === 'descending' ? 'newest' : 'oldest',
+                  page: 1,
+                })
+              }
               rowLabel={(row) => t.list.openRow(displayErpOrderNo(row.fact))}
               rowRole="link"
               onActivate={(row) => {

@@ -168,7 +168,8 @@ export const TerminalConnections = ({
               {c.openTerminals}
             </Link>
           )}
-          <Button size="sm" variant="outlined" onClick={refresh}>
+          {/* 테두리 없이 글자만(사용자 지시 2026-12-03). */}
+          <Button size="sm" variant="text" onClick={refresh}>
             단말기 다시 조회
           </Button>
         </span>

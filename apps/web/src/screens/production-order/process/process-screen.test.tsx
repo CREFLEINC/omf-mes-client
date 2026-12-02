@@ -523,11 +523,12 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       if (confirmed) {
         await currentStep(tp.steps.assign);
         await user.click(screen.getByRole('tab', { name: tp.steps.master }));
-        await screen.findByText(/확정 계획 적용 개정/);
+        await screen.findByText(/편성 완료 계획 적용 개정/);
         expect(screen.queryByRole('combobox', { name: 'BOM 개정' })).toBeNull();
-        const bomSummary = within(await screen.findByRole('group', { name: 'BOM 개정 요약' }));
-        expect(bomSummary.getByText('SYN-BOM')).toBeVisible();
-        expect(bomSummary.getByText('1', { exact: true })).toBeVisible();
+        /* BOM 카드는 코드 · 개정 줄 없이 제목 옆 기준 수량만(사용자 지시 2026-12-03) — 적용 개정은 아래 bomId 로 본다. */
+        const bomCard = within(await screen.findByRole('region', { name: 'BOM 상세 정보' }));
+        expect(await bomCard.findByText('기준 수량', { exact: false })).toBeVisible();
+        expect(bomCard.queryByRole('group', { name: 'BOM 개정 요약' })).toBeNull();
       }
       if (!confirmed) {
         await currentStep(tp.steps.plan);
@@ -561,27 +562,49 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     { confirmed: true, allowed: true, visible: true },
     { confirmed: true, allowed: false, visible: false },
     { confirmed: false, allowed: true, visible: false },
-  ])('오더 상단의 확정 취소와 더보기 ($confirmed, $allowed)', async ({ confirmed, allowed, visible }) => {
-    const user = userEvent.setup();
-    renderAt(`${WORKLIST}/${ORDER_NO}`, world({
-      isMesInternal: true,
-      erpOrderNo: null,
-      canUnconfirmPlans: allowed,
-      plans: [confirmed ? CONFIRMED_PLAN : DRAFT_PLAN],
-    }));
-    const more = await screen.findByRole('button', { name: '더보기' });
-    const actions = within(more.closest('.process-page-head-actions') as HTMLElement);
-    if (visible) {
-      await user.click(await actions.findByRole('button', { name: '확정 취소' }));
-      const dialog = await screen.findByRole('dialog', { name: '생산계획 확정 취소' });
-      await user.click(within(dialog).getByText('닫기', { exact: true }));
-    } else {
-      expect(actions.queryByRole('button', { name: '확정 취소' })).not.toBeInTheDocument();
-    }
-    expect(screen.queryByRole('button', { name: /^ERP W\/O 연결$/ })).not.toBeInTheDocument();
-    await user.click(more);
-    expect(actions.getByRole('button', { name: /^ERP W\/O 연결$/ })).toBeVisible();
-  });
+  ])(
+    '편성 수정(확정 취소)은 생산계획 단계의 분배 단추 자리에, 머리에는 더보기만 ($confirmed, $allowed)(사용자 지시 2026-12-03)',
+    async ({ confirmed, allowed, visible }) => {
+      const user = userEvent.setup();
+      renderAt(
+        `${WORKLIST}/${ORDER_NO}`,
+        world({
+          isMesInternal: true,
+          erpOrderNo: null,
+          canUnconfirmPlans: allowed,
+          plans: [confirmed ? CONFIRMED_PLAN : DRAFT_PLAN],
+        }),
+      );
+      const more = await screen.findByRole('button', { name: '더보기' });
+      const head = within(more.closest('.process-page-head-actions') as HTMLElement);
+      expect(head.queryByRole('button', { name: '편성 수정' })).not.toBeInTheDocument();
+      await user.click(await screen.findByRole('tab', { name: tp.steps.plan }));
+      await currentStep(tp.steps.plan);
+      const tools = within(await screen.findByRole('region', { name: '계획 편성 도구' }));
+      if (visible) {
+        /* 편성을 마친 뒤에는 수동 · 자동 분배 대신 편성 수정. */
+        expect(tools.queryByRole('button', { name: tp.plan.add })).not.toBeInTheDocument();
+        expect(tools.queryByRole('button', { name: '자동 분배' })).not.toBeInTheDocument();
+        await user.click(await tools.findByRole('button', { name: '편성 수정' }));
+        /* 사유 입력 없이 확인만(사용자 지시 2026-12-03). */
+        const dialog = await screen.findByRole('dialog', { name: '편성 수정' });
+        expect(within(dialog).getByText(/수정하시겠습니까\?/)).toBeVisible();
+        await user.click(within(dialog).getByRole('button', { name: '취소' }));
+      } else {
+        expect(tools.queryByRole('button', { name: '편성 수정' })).not.toBeInTheDocument();
+        /* 확정 전에는 분배 단추가 그대로, 확정했지만 취소할 수 없으면 분배 단추도 없다. */
+        if (confirmed)
+          expect(tools.queryByRole('button', { name: tp.plan.add })).not.toBeInTheDocument();
+        /* 달력 보기에서는 [수동 분배] 단추도 「빈 칸을 눌러 추가」 안내도 없다(사용자 지시 2026-12-03). */ else {
+          expect(tools.queryByRole('button', { name: tp.plan.add })).not.toBeInTheDocument();
+          expect(tools.queryByText('빈 칸을 눌러 추가')).not.toBeInTheDocument();
+        }
+      }
+      expect(screen.queryByRole('button', { name: /^ERP W\/O 연결$/ })).not.toBeInTheDocument();
+      await user.click(more);
+      expect(head.getByRole('button', { name: /^ERP W\/O 연결$/ })).toBeVisible();
+    },
+  );
 
   it.each([[null, '미연결'], ['ERP-701', 'ERP-701']] as const)(
     '직접 등록한 계획은 내부 번호를 숨기고 ERP 연결 상태 %s를 표시한다',
@@ -701,21 +724,22 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     /* 판 아래 합계 줄은 없앴다 — 위 수량 칸으로 본다(사용자 지시 2026-12-02). */
     expect(document.querySelector('.erp-wo-plan-total')).toBeNull();
     expect(document.querySelector('.erp-wo-plan-summary')).toHaveTextContent(
-      /확정 계획량\s*200 EA.*미계획 수량\s*100 EA/,
+      /편성 수량\s*200 EA.*남은 수량\s*100 EA/,
     );
 
-    await user.click(screen.getByRole('button', { name: tp.plan.add }));
-    await user.click(
-      within(screen.getByRole('dialog', { name: '수동 분배' })).getByRole('button', {
-        name: '추가',
-      }),
-    );
+    /* 판의 빈 칸을 누르면 그 칸이 입력 칸이 된다(수동 입력 C안) — 처음 수량은 남은 수량. */
+    await user.click((await screen.findAllByRole('button', { name: /계획 추가$/ }))[0]!);
+    const editor = within(screen.getByRole('form', { name: '계획 추가' }));
+    expect(editor.getByRole('textbox', { name: /생산량 \(EA\)$/ })).toHaveValue('100');
+    expect(document.querySelector('.erp-wo-slot-tip')).toHaveTextContent('남은 100');
+    await waitFor(() => expect(editor.getByRole('button', { name: '추가' })).toBeEnabled());
+    await user.click(editor.getByRole('button', { name: '추가' }));
     const qty = await screen.findByRole('textbox', {
       name: (name) => name.startsWith('신규 계획') && name.includes(tp.plan.columns.plannedQty),
     });
     expect(qty).toHaveValue('100');
     expect(document.querySelector('.erp-wo-plan-summary')).toHaveTextContent(
-      /계획량\s*300 EA.*미계획 수량\s*0 EA/,
+      /편성 수량\s*300 EA.*남은 수량\s*0 EA/,
     );
     /* 작성중 50 이면 확정 200 + 50 이라 50 이 모자란다(취소된 100 을 세면 다 찬 것으로 보였다). */
     await user.clear(qty);
@@ -735,10 +759,13 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     const server = renderAt(`${WORKLIST}/${ORDER_NO}`, state);
     await currentStep(tp.steps.plan);
 
-    await user.click(screen.getByRole('button', { name: tp.plan.add }));
-    const dialog = screen.getByRole('dialog', { name: '수동 분배' });
-    expect(within(dialog).getByText('ERP 기본 BOM 확인 필요')).toBeVisible();
-    expect(within(dialog).getByRole('button', { name: '추가' })).toBeDisabled();
+    /* 판의 빈 칸을 눌러도 기본 BOM 이 없으면 까닭을 알리고 넣지 않는다(C안). */
+    await user.click((await screen.findAllByRole('button', { name: /계획 추가$/ }))[0]!);
+    const editor = screen.getByRole('form', { name: '계획 추가' });
+    expect(document.querySelector('.erp-wo-slot-tip')).toHaveTextContent('ERP 기본 BOM 확인 필요');
+    expect(within(editor).getByRole('button', { name: '추가' })).toBeDisabled();
+    /* Enter 를 눌러도 넣지 않는다. */
+    await user.keyboard('{Enter}');
     expect(server.writes).toEqual([]);
     expect(state.plans).toHaveLength(1);
   });
@@ -813,22 +840,40 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     ).toBeVisible();
   });
 
-  it('단건 수동 분배도 팝업에서 검토한 뒤 미저장 계획으로 추가한다', async () => {
+  it('달력 판의 빈 칸을 눌러 그 칸에 미저장 계획을 넣고, 목록 보기에서는 수동 분배 창을 쓴다(사용자 결정 2026-12-03 C안)', async () => {
     const user = userEvent.setup();
     const server = renderAt(`${WORKLIST}/${ORDER_NO}`, world());
     await currentStep(tp.steps.master);
     await user.click(screen.getByRole('tab', { name: tp.steps.plan }));
     await currentStep(tp.steps.plan);
+    /* 계획이 없어도 쓸 수 있는 생산 라인이 줄로 보이고, [수동 분배] 단추 · 안내 글은 없다(사용자 지시 2026-12-03). */
+    expect(screen.queryByRole('button', { name: '수동 분배' })).toBeNull();
+    expect(screen.queryByText('빈 칸을 눌러 추가')).toBeNull();
+    /* 목록 보기에서는 수동 분배 창을 그대로 쓴다. */
+    await user.click(screen.getByRole('button', { name: tp.plan.workspace.grid }));
     await user.click(screen.getByRole('button', { name: '수동 분배' }));
-    const dialog = screen.getByRole('dialog', { name: '수동 분배' });
     expect(
-      within(dialog).getByRole('combobox', { name: '계획을 추가할 ERP W/O' }),
+      within(screen.getByRole('dialog', { name: '수동 분배' })).getByRole('combobox', {
+        name: '계획을 추가할 ERP W/O',
+      }),
     ).toHaveTextContent(ORDER_NO);
-    await user.click(within(dialog).getByRole('button', { name: '추가' }));
-    expect(screen.getByRole('region', { name: '선택 계획 편집' })).not.toHaveTextContent(
-      '신규 계획',
-    );
-    expect(screen.getByRole('button', { name: '수동 분배' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: '취소' }));
+    await user.click(screen.getByRole('button', { name: tp.plan.workspace.week }));
+
+    /* Esc 는 넣지 않고 닫는다. */
+    await user.click(screen.getByRole('button', { name: '10.02 합성 라인 주간 계획 추가' }));
+    expect(screen.getByRole('textbox', { name: '10.02 합성 라인 주간 생산량 (EA)' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('form', { name: '계획 추가' })).toBeNull();
+    /* 다시 눌러 Enter 로 넣는다. */
+    await user.click(screen.getByRole('button', { name: '10.02 합성 라인 주간 계획 추가' }));
+    const editor = screen.getByRole('form', { name: '계획 추가' });
+    await waitFor(() => expect(within(editor).getByRole('button', { name: '추가' })).toBeEnabled());
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('form', { name: '계획 추가' })).toBeNull();
+    /* 넣은 계획이 그 칸에 보이고 편집 창이 그 계획을 고른다. 남은 수량이 없어 빈 칸 [+]는 사라진다. */
+    expect(screen.getByRole('region', { name: '선택 계획 편집' })).toHaveTextContent('2026-10-02');
+    expect(screen.queryAllByRole('button', { name: /계획 추가$/ })).toHaveLength(0);
     expect(server.writes).toHaveLength(0);
   });
   it('전개 확정은 불러온 판으로 보내고, 확인 창 없이 확정하면 4M 배정 단계로 넘어간다', async () => {
@@ -1230,7 +1275,9 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await user.click(screen.getByRole('tab', { name: /생산계획/ }));
     expect(await screen.findByRole('region', { name: tp.plan.heading })).toBeVisible();
     expect(screen.queryByRole('button', { name: tp.plan.confirm })).toBeNull();
-    expect(screen.getByRole('button', { name: '수동 분배' })).toBeDisabled();
+    /* 편성을 마친 계획에는 분배 단추가 없다 — 배포한 W/O 가 있어 편성 수정도 없다(사용자 지시 2026-12-03). */
+    expect(screen.queryByRole('button', { name: '수동 분배' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '편성 수정' })).toBeNull();
     await user.click(screen.getByRole('tab', { name: /4M 배정/ }));
     expect(
       await screen.findByRole('heading', {

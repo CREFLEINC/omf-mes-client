@@ -6,8 +6,8 @@ import { formatQty } from './process-model';
  * 생산 라인별 편성 — 월 보기(사용자 결정 2026-12-02 「A안 — 한 줄 달력, 요일은 표시하지 않음」).
  *
  * 주 보기와 같은 줄(생산 라인 × 교대)에 1일 ~ 말일 칸을 한 줄로 늘어놓는다. 칸이 좁아(약 30px) 칸에는 수량만(`renderCell`
- * 이 그린다), 머리는 주 띠(「1주 12.01 ~ 12.06」)와 날짜 숫자 두 줄, 주가 바뀌는 월요일 앞은 굵은 선. 쉬는 날은 빗금이고
- * 라인의 교대 칸이 모두 비면 세로로 합친다(주 보기와 같다). 표 아래 일 합계 · 주 합계. 판보다 넓으면 가로로 넘기고 생산
+ * 이 그린다), 머리는 주 띠(「1주 12.01 ~ 12.06」)와 날짜 숫자 두 줄, 주가 바뀌는 월요일 앞은 굵은 선. 쉬는 날과 지난 날의
+ * 빈 칸은 빗금이고 라인의 교대 칸이 모두 비면 세로로 합친다(주 보기와 같다). 표 아래 일 합계 · 주 합계. 판보다 넓으면 가로로 넘기고 생산
  * 라인 · 교대 열은 붙어 있다.
  */
 export interface MonthBoardShiftRow {
@@ -127,10 +127,11 @@ export const MonthPlanBoard = ({
         </thead>
         {groups.map((group) => {
           const shiftRows = shiftRowsOf(group);
+          /* 지난 날의 빈 칸도 휴일처럼 빗금 · 세로로 합친다(사용자 지시 2026-12-03). */
           const merged = new Set(
             dates.filter(
               (date) =>
-                restDayOf(group, date) &&
+                (restDayOf(group, date) || date < today) &&
                 shiftRows.every((shiftRow) => emptyOf(group, date, shiftRow.id)),
             ),
           );
@@ -156,15 +157,25 @@ export const MonthPlanBoard = ({
                         <td
                           key={date}
                           rowSpan={shiftRows.length}
-                          className={dayClass(date, index, 'is-holiday')}
+                          className={dayClass(
+                            date,
+                            index,
+                            restDayOf(group, date) ? 'is-holiday' : 'is-past',
+                          )}
                         >
-                          <span className="visually-hidden">휴일</span>
+                          {restDayOf(group, date) && <span className="visually-hidden">휴일</span>}
                         </td>
                       ) : null;
+                    const rest = restDayOf(group, date);
                     return (
                       <td
                         key={date}
-                        className={dayClass(date, index, restDayOf(group, date) && 'is-holiday')}
+                        className={dayClass(
+                          date,
+                          index,
+                          rest && 'is-holiday',
+                          !rest && date < today && emptyOf(group, date, shiftRow.id) && 'is-past',
+                        )}
                       >
                         {renderCell(group, date, shiftRow.id)}
                       </td>

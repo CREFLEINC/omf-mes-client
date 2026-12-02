@@ -951,7 +951,7 @@ const EditorSession = ({
         ),
     );
     const moldCell = selectCell('plannedMoldId', t.fields.plannedMoldId, moldSource);
-    const recommend = (field: 'plannedEquipmentId' | 'plannedMoldId', label: string) => (
+    const recommend = (field: 'plannedMoldId', label: string) => (
       <RecommendationLinks
         label={label}
         chips={chips[field]}
@@ -999,10 +999,8 @@ const EditorSession = ({
             {equipmentCell === null ? (
               <span className="erp-wo-assign-none">—</span>
             ) : (
-              <div className="erp-wo-assign-cell">
-                {equipmentCell}
-                {recommend('plannedEquipmentId', t.fields.plannedEquipmentId)}
-              </div>
+              /* 설비 칸에는 추천 단추를 두지 않는다(사용자 지시 2026-12-03). */
+              <div className="erp-wo-assign-cell">{equipmentCell}</div>
             )}
           </td>
           <td>

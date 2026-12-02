@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { messages } from '@omf-mes/i18n';
@@ -55,6 +55,8 @@ describe('생산계획 보기와 선택 편집', () => {
     expect(screen.getByRole('button', { name: t.workspace.selectPlan(t.newRow(1)) })).toBeVisible();
     await user.click(screen.getByRole('button', { name: t.workspace.nextWeek }));
     expect(screen.getByText(t.workspace.outsideWeek)).toBeVisible();
+    /* 다른 주의 계획은 주마다 묶어 수량을 더한다(사용자 지시 2026-12-03). */
+    expect(screen.getByRole('button', { name: '11월 1주 · 250 EA' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: t.workspace.grid }));
     expect(screen.getByRole('textbox', { name: inputName })).toHaveValue('250');
     /* 교대 선택지(GET /mdm/shifts)는 읽기만 한다 — 저장 요청은 없다. */
@@ -156,7 +158,8 @@ describe('생산계획 보기와 선택 편집', () => {
       /품목코드\s*ITEM-9\s*품목명\s*케이스 하판/,
     );
     const table = document.querySelector('.erp-wo-week-table') as HTMLElement;
-    expect(within(table).getByRole('rowheader', { name: '라인 A (LN-31)' })).toHaveAttribute(
+    /* 생산 라인 칸은 이름만(사용자 지시 2026-12-03). */
+    expect(within(table).getByRole('rowheader', { name: '라인 A' })).toHaveAttribute(
       'rowspan',
       '2',
     );
@@ -194,6 +197,107 @@ describe('생산계획 보기와 선택 편집', () => {
     expect(dayRow!.querySelector('.erp-wo-week-row-total')).toHaveTextContent('200');
     expect(nightRow!.querySelector('.erp-wo-week-row-total')).toHaveTextContent('100');
     expect(within(totals).getAllByRole('cell').at(-1)).toHaveTextContent('300 EA');
+  });
+
+  it('다른 ERP W/O 계획이 찬 칸은 [+] 대신 회색 칩, 빈 칸을 누르면 그 칸이 입력 칸이 된다(사용자 결정 2026-12-03 「수동 입력 C안」)', async () => {
+    const user = userEvent.setup();
+    const onAddAt = vi.fn();
+    const shift = (shiftId: number, shiftName: string, startTime: string, endTime: string) => ({
+      shiftId,
+      plantId: 7,
+      shiftCode: shiftName,
+      shiftName,
+      startTime,
+      endTime,
+      crossesMidnight: startTime > endTime,
+      isActive: true,
+    });
+    const page = (items: unknown[]) =>
+      jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+    const fetch = vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      if (url.pathname === '/mdm/shifts')
+        return page([
+          shift(41, 'DAY', '07:00:00', '20:00:00'),
+          shift(42, 'NIGHT', '20:00:00', '07:00:00'),
+        ]);
+      if (url.pathname === '/planning/working-days:resolve') return planningDaysResponse(request);
+      /* 11-03 라인 A 주간에 다른 ERP W/O(PD-900) 계획 120. */
+      if (url.pathname === '/planning/production-plans')
+        return page([
+          {
+            productionPlanId: 9000,
+            productionOrderId: 900,
+            planNo: 'PP-9000',
+            planDate: '2026-11-03',
+            plannedLineId: 31,
+            plannedShiftId: 41,
+            plannedQty: 120,
+            uomId: 1,
+            bomId: 1,
+            routingId: 1,
+            statusCode: 'DRAFT',
+            confirmedAt: null,
+            remarks: null,
+          },
+        ]);
+      if (url.pathname === '/planning/production-orders/900')
+        return jsonResponse({
+          productionOrderId: 900,
+          productionOrderNo: 'PD-900',
+          plantId: 7,
+          itemId: 1,
+          statusCode: 'RECEIVED',
+        });
+      if (url.pathname === '/mdm/items/1')
+        return jsonResponse({ item: { itemCode: 'ITEM-1', itemName: '다른 품목' } });
+      return page([]);
+    });
+    renderWithProviders(
+      <PlanStep
+        rows={initialRows()}
+        orderQty={300}
+        confirmedQty={0}
+        uomLabel="EA"
+        plantId={7}
+        currentOrderIds={[42]}
+        lines={[{ id: 31, code: 'LN-31', name: '라인 A' }]}
+        statusNameOf={(value) => value}
+        disabled={false}
+        failures={[]}
+        onAdd={() => {}}
+        onAddAt={onAddAt}
+        onChange={() => {}}
+        onRemove={() => {}}
+      />,
+      { fetch },
+    );
+    const table = document.querySelector('.erp-wo-week-table') as HTMLElement;
+    /* 찬 칸에는 [+] 가 없고 그 ERP W/O 번호 · 생산량 칩이 보인다. 같은 날 야간은 비어 있어 [+]. */
+    await waitFor(() =>
+      expect(table.querySelector('.erp-wo-slot-taken')).toHaveTextContent('PD-900120'),
+    );
+    expect(screen.queryByRole('button', { name: '11.03 라인 A DAY 계획 추가' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: '11.03 라인 A NIGHT 계획 추가' }));
+    /* 창 없이 그 칸이 입력 칸 — 처음 수량은 남은 수량, 말풍선에 남은 수량. */
+    const input = screen.getByRole('textbox', { name: '11.03 라인 A NIGHT 생산량 (EA)' });
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('100');
+    expect(document.querySelector('.erp-wo-slot-tip')).toHaveTextContent('남은 100');
+    /* 남은 수량보다 많으면 빨강 · 추가를 막는다. */
+    await user.clear(input);
+    await user.type(input, '150');
+    expect(screen.getByRole('form', { name: '계획 추가' })).toHaveAttribute('data-tone', 'error');
+    expect(document.querySelector('.erp-wo-slot-tip')).toHaveTextContent('남은 100보다 많습니다');
+    expect(screen.getByRole('button', { name: '추가' })).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, '80{Enter}');
+    expect(onAddAt).toHaveBeenCalledWith({
+      planDate: '2026-11-03',
+      lineId: '31',
+      shiftId: '42',
+      qty: '80',
+    });
   });
 
   it('월 보기는 라인 × 교대 줄에 1일 ~ 말일, 칸에는 수량만 · 요일 없이(사용자 결정 2026-12-02 「A안」)', async () => {
@@ -238,15 +342,24 @@ describe('생산계획 보기와 선택 편집', () => {
     expect(within(editor).queryByRole('textbox', { name: inputName })).toBeNull();
     /* 표 아래 주 합계 — 11-02 가 든 주에 200 EA. */
     expect(table.querySelector('.erp-wo-month-week-totals')).toHaveTextContent('200 EA');
+    /* 오늘(11-01)부터는 지난 날이 아니라 빗금이 없다. */
+    expect(table.querySelectorAll('td.is-past')).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: t.workspace.previousMonth }));
     expect(document.querySelector('.erp-wo-week-range')).toHaveTextContent('2026년 10월');
     expect(screen.getByText(t.workspace.outsideMonth)).toBeVisible();
+    /* 지난 날의 빈 칸은 빗금(사용자 지시 2026-12-03) — 10월은 31일 모두 지난 날(작업 캘린더를 모르면 휴일은 없다). */
+    const october = document.querySelector('.erp-wo-month-table') as HTMLElement;
+    expect(october.querySelectorAll('tbody td.is-past')).toHaveLength(31);
     /* 주로 돌아가면 그 달 첫 주(오늘이 그 달이 아니면). */
     await user.click(screen.getByRole('button', { name: t.workspace.unitWeek }));
     expect(document.querySelector('.erp-wo-week-range')).toHaveTextContent(
       /10월 1주\s*09\.28 ~ 10\.04/,
     );
+    /* 주 보기도 지난 날의 빈 칸은 빗금 — 「휴일」 같은 글자 없이. */
+    const pastDays = document.querySelectorAll('.erp-wo-week-table td.erp-wo-past-day');
+    expect(pastDays).toHaveLength(7);
+    pastDays.forEach((cell) => expect(cell).toHaveTextContent(''));
   });
 
   it('고른 계획을 다시 누르면 편집이 풀리고 첫 계획을 다시 고르지 않는다 — 보던 주는 그대로', async () => {

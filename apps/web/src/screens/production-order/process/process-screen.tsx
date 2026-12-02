@@ -395,10 +395,17 @@ export const ProcessWorkspace = ({
     unreleased.data === undefined
       ? undefined
       : toReleaseLines(unreleased.data, lotSizeTexts, defaultLots);
-  const missingLot =
-    releaseLines?.find((line) => line.lotSize === null)?.workOrder.workOrderNo ?? null;
+  const missingLotLine = releaseLines?.find((line) => line.lotSize === null);
+  const missingLot = missingLotLine?.workOrder.workOrderNo ?? null;
+  /* 안내는 고칠 곳인 품목을 말하고 [품목 정보 열기]로 그 품목을 연다(사용자 결정 2026-12-03). */
+  const missingLotItemId = missingLotLine?.workOrder.itemId ?? null;
+  const missingLotItem = useItemCodeNames(missingLotItemId === null ? [] : [missingLotItemId]).get(
+    missingLotItemId ?? -1,
+  );
   const releaseGuidance = judgeRelease(
-    releaseLines === undefined || releaseLines.length === 0 ? null : missingLot,
+    releaseLines === undefined || releaseLines.length === 0 || missingLot === null
+      ? null
+      : (missingLotItem?.itemCode ?? ''),
   );
 
   const lotDirty = Object.entries(lotSizeTexts).some(
@@ -443,6 +450,27 @@ export const ProcessWorkspace = ({
     !allWorkOrders.isPending && !allWorkOrders.isError &&
     !(allWorkOrders.data ?? []).some((work) => work.releasedAt || !['PLANNED', 'CANCELLED'].includes(work.statusCode)) &&
     !planDirty && !distributionDirty && !assignDirty && !lotDirty;
+  /*
+   * 확정한 뒤에는 생산계획 단계의 수동 · 자동 분배 단추 자리에 확정 취소를 둔다(사용자 지시 2026-12-03). 취소할 수 없는 상태
+   * (배포 · 진행한 W/O, 편집 중 등)면 그 자리를 비운다. 확정 계획이 있어도 미계획 수량이 남았으면(W/O 취소 · ERP 수량 변경,
+   * #250) 분배 단추를 두고 그 앞에 둔다.
+   */
+  const unconfirmAction = canUnconfirm ? (
+    <OrderPlanUnconfirm
+      orderId={order.productionOrderId}
+      onDone={async () => {
+        await invalidateFlow(queryClient);
+        await queryClient.invalidateQueries({
+          queryKey: ['production-order-proposal-audit', String(order.productionOrderId)],
+        });
+        setStep('plan');
+        toast.show({
+          variant: 'success',
+          description: '편성 수정으로 되돌렸습니다. 계획을 다시 고칠 수 있습니다.',
+        });
+      }}
+    />
+  ) : null;
   const alreadyReleased =
     !loading &&
     plan.complete &&
@@ -657,6 +685,20 @@ export const ProcessWorkspace = ({
       <Link className="action-link-button" to="/system/erp-data/boms">
         {tp.links.bom}
       </Link>
+    ) : step === 'release' && missingLot !== null && missingLotItemId !== null ? (
+      /* 품목 화면(기준정보 › 품목 정보)의 그 품목 — 새 탭으로 열어 이 화면의 배포 확인을 잃지 않는다. */
+      <Link
+        className="action-link-button"
+        to={`/master-data/item-extended-attrs?${new URLSearchParams({
+          ...(missingLotItem?.itemCode ? { q: missingLotItem.itemCode } : {}),
+          type: 'all',
+          item: String(missingLotItemId),
+        }).toString()}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {tp.links.item}
+      </Link>
     ) : undefined;
 
   /*
@@ -743,9 +785,10 @@ export const ProcessWorkspace = ({
       planDateOf={(planId) =>
         planFacts.find((entry) => entry.productionPlanId === planId)?.planDate ?? null
       }
+      /* 배포 확인 상세의 생산 라인은 이름만(사용자 지시 2026-12-03). */
       lineNameOf={(lineId) => {
         const line = planLines.find((entry) => entry.id === lineId);
-        return line === undefined ? tp.plan.workspace.unassigned : named(line.name, line.code);
+        return line === undefined ? tp.plan.workspace.unassigned : line.name;
       }}
       uomLabelOf={uomLabelOf}
       failures={readOnly ? [] : failures}
@@ -800,6 +843,35 @@ export const ProcessWorkspace = ({
               }}
             />
             <PlanStep
+              confirmedAction={confirmedPlans.length > 0 ? unconfirmAction : undefined}
+              /*
+               * 수동 분배 C안(사용자 결정 2026-12-03) — 달력 판의 빈 칸을 눌러 그 칸에 계획을 넣는다. 날 · 라인 · 교대는 칸이
+               * 정하므로 계획일 출처는 사람이 고른 날(USER)이다. 목록 보기에서는 [수동 분배] 창을 그대로 쓴다.
+               */
+              onAddAt={(slot) =>
+                editor.add({
+                  ...manualPlanDefaults(
+                    order,
+                    editor.rows,
+                    planLines,
+                    { bomId: draftBomId, routingId },
+                    plantToday(),
+                  ),
+                  planDate: slot.planDate,
+                  plannedLineId: slot.lineId,
+                  plannedShiftId: slot.shiftId,
+                  plannedQty: slot.qty,
+                  planDateSourceCode: 'USER',
+                })
+              }
+              addBlockedReason={
+                !draftBomId ? 'ERP 기본 BOM 확인 필요' : !routingId ? 'Routing 확인 필요' : undefined
+              }
+              confirmedActionBeside={
+                /* 확정만 있고 미계획 수량이 없으면 분배 단추 자리를 확정 취소로 바꾼다(계획일이 지난 것과는 상관없다). */
+                editor.rows.some((row) => !row.confirmed) ||
+                planQuantities(order.orderQty, order.confirmedPlanQty, editor.rows).remaining > 0
+              }
               progressAction={
                 <ProposalAuditHistory
                   id={String(order.productionOrderId)}
@@ -1107,19 +1179,9 @@ export const ProcessWorkspace = ({
       }
       headerActions={
         /* 「생산계획 자동 전개 다시 실행」은 없앴다 — 자동 전개 제안 화면을 지웠다(사용자 지시 2026-12-02). */
-        canUnconfirm || order.isMesInternal ? (
+        /* 확정 취소는 머리에서 뺐다 — 생산계획 단계의 분배 단추 자리에 있다(사용자 지시 2026-12-03). */
+        order.isMesInternal ? (
           <div className="production-order-head-actions">
-            {canUnconfirm && (
-              <OrderPlanUnconfirm
-                orderId={order.productionOrderId}
-                onDone={async () => {
-                  await invalidateFlow(queryClient);
-                  await queryClient.invalidateQueries({ queryKey: ['production-order-proposal-audit', String(order.productionOrderId)] });
-                  setStep('plan');
-                  toast.show({ variant: 'success', description: '확정 취소했습니다. 작성중 계획을 다시 편성할 수 있습니다.' });
-                }}
-              />
-            )}
             {order.isMesInternal ? (
               <PopoverButton
                 className="production-order-more"

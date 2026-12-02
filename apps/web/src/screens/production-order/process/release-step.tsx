@@ -36,7 +36,10 @@ import {
 
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
+import { CutHint } from '../../../patterns/cut-hint';
 import { useRoutingOperations } from '../../routing/queries';
+import { useWorkOrderMold } from '../../work-order/people-tool-queries';
+import { useWorkOrderEquipment } from '../../work-order/resource-queries';
 import { toWorkOrderFact, workOrderKeys, type WorkOrderFact } from '../../work-order/queries';
 import { evaluateWorkOrderReleaseDraft } from '../../work-order-release/release-draft';
 import type { ReleaseAttempt } from '../release-runner';
@@ -562,7 +565,36 @@ const AssignCheckRowLoaded = ({
 interface ListRow {
   line: ReleaseLine;
   checks: Partial<Record<CheckKey, SectionCheck>>;
+  /** 작업지시 상세 — 설비 · 금형 칸. 받기 전이면 없다. */
+  fact: WorkOrderFact | undefined;
+  /** 상세를 받지 못했다(설비 · 금형 칸에 「확인 필요」). */
+  factFailed: boolean;
 }
+
+/** 표 칸의 자원 이름 — 이름만, 잘리면 힌트로 전체(사용자 지시 2026-12-03 「설비, 금형 컬럼 추가」). */
+const ResourceNameCell = ({ text }: { text: string }) => (
+  <CutHint className="cut-hint-text" text={text}>
+    <span className="release-check-resource" data-cut-text="">
+      {text}
+    </span>
+  </CutHint>
+);
+const resourceText = (
+  id: number | null | undefined,
+  name: string | undefined,
+  state: { isPending: boolean; isError: boolean },
+) =>
+  id == null
+    ? '—'
+    : (name ?? (state.isError ? `ID ${id}` : state.isPending ? '조회 중' : `ID ${id}`));
+const EquipmentNameCell = ({ id }: { id: number | null | undefined }) => {
+  const equipment = useWorkOrderEquipment(id ?? null);
+  return <ResourceNameCell text={resourceText(id, equipment.data?.equipmentName, equipment)} />;
+};
+const MoldNameCell = ({ id }: { id: number | null | undefined }) => {
+  const mold = useWorkOrderMold(id ?? null);
+  return <ResourceNameCell text={resourceText(id, mold.data?.moldName, mold)} />;
+};
 
 /**
  * 배포 확인 단계(마지막 확인 단계) — 좌우 고정 배치(B안, 2026-11-27).
@@ -672,18 +704,34 @@ export const ReleaseStep = ({
       terminal: terminalCheckOf(directory, workOrder),
     };
   };
-  const rows: ListRow[] = lines.map((line, index) => ({ line, checks: checksOf(line, index) }));
+  const rows: ListRow[] = lines.map((line, index) => ({
+    line,
+    checks: checksOf(line, index),
+    fact: facts[index]?.data,
+    factFailed: facts[index]?.isError === true,
+  }));
   const attention = rows.filter((row) => needsCheck(Object.values(row.checks))).length;
   const shownChecks = CHECK_KEYS.filter((key) => rows.some((row) => row.checks[key] !== undefined));
   const hasBlocks = failures.some((failure) => failure.links.length > 0);
+  /*
+   * 작업지시 번호 열은 두지 않는다 — 고른 작업지시의 번호는 오른쪽 상세 제목에 있다. 대신 설비 · 금형 열(사용자 지시
+   * 2026-12-03). 줄 이름(화면 낭독기)은 번호 그대로다.
+   */
+  const resourceCell = (kind: 'equipment' | 'mold') => (row: ListRow) =>
+    !withFacts ? (
+      '—'
+    ) : row.fact === undefined ? (
+      row.factFailed ? (
+        '확인 필요'
+      ) : (
+        '조회 중'
+      )
+    ) : kind === 'equipment' ? (
+      <EquipmentNameCell id={row.fact.plannedEquipmentId} />
+    ) : (
+      <MoldNameCell id={row.fact.plannedMoldId} />
+    );
   const columns: Column<ListRow>[] = [
-    {
-      key: 'workOrder',
-      header: '작업지시 번호',
-      width: '168px',
-      /* 번호는 보통 글자(사용자 지시 · #360) — 줄 고르기는 줄 자체가 맡는다. 줄바꿈 · 말줄임 없이. */
-      render: ({ line }) => <span className="nowrap-cell">{line.workOrder.workOrderNo}</span>,
-    },
     {
       key: 'process',
       header: '공정',
@@ -703,6 +751,8 @@ export const ReleaseStep = ({
         </span>
       ),
     },
+    { key: 'equipment', header: '설비', render: resourceCell('equipment') },
+    { key: 'mold', header: '금형', render: resourceCell('mold') },
     ...shownChecks.map((key): Column<ListRow> => ({
       key,
       header: c.columns[key],

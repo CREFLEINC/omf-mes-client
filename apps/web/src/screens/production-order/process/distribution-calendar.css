@@ -190,11 +190,14 @@
   background: var(--surface-container);
   font: var(--type-body-sm);
   font-weight: 700;
+  text-align: center;
   white-space: nowrap;
 }
+/* 값은 모두 가운데(사용자 지시 2026-12-03 「분배 조건 목록 값 가운데 정렬」) — 입력 · 선택 칸은 칸을 채우고 글자를 가운데에. */
 .dist-condition-table td {
   padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--outline-variant);
+  text-align: center;
   vertical-align: middle;
   min-width: 0;
 }
@@ -204,9 +207,12 @@
 .dist-condition-table tr.is-applied td {
   background: var(--surface-container-low);
 }
+/*
+ * 열 폭은 내용에 맞춘 비율(사용자 지시 2026-12-03 「컬럼들 가로폭 조정」) — 「주야간 모두」만 드는 교대는 줄이고, 캐비티 안내가
+ * 붙는 기준 수량 · 분배 수량은 넓힌다. 창이 더 넓으면 같은 비율로 늘어난다.
+ */
 .dist-condition-select {
   width: 2.5rem;
-  text-align: center;
 }
 .dist-condition-line {
   width: 12rem;
@@ -218,15 +224,15 @@
   width: 11rem;
 }
 .dist-condition-ct {
-  width: 5.5rem;
+  width: 6rem;
   font: var(--type-body-sm);
   white-space: nowrap;
 }
 .dist-condition-cycle-qty {
-  width: 9rem;
+  width: 11.5rem;
 }
 .dist-condition-qty {
-  width: 7rem;
+  width: 10rem;
 }
 /* 금형 교체 · 퍼징 (분) — 칸 3자리 + 고쳤을 때 「기본 30」. 단위는 머리글에 둔다. */
 .dist-condition-changeover {
@@ -236,12 +242,10 @@
   flex-basis: 3.25rem;
 }
 .dist-condition-holiday {
-  width: 3.5rem;
-  text-align: center;
+  width: 4.5rem;
 }
 .dist-condition-remove {
-  width: 3.5rem;
-  text-align: center;
+  width: 4rem;
 }
 .dist-condition-table .dist-condition-shifts {
   display: flex;
@@ -252,6 +256,7 @@
 .dist-condition-cycle {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-1);
   min-width: 0;
   font: var(--type-body-sm);
@@ -263,7 +268,7 @@
   min-width: 0;
 }
 .dist-condition-cycle input {
-  text-align: right;
+  text-align: center;
 }
 /* 고른 라인 이름은 한 줄 — 넘치면 말줄임(공용 규칙은 줄을 꺾어 줄 높이가 커진다). */
 .dist-condition-table .erp-wo-distribution-line-buttons [role='combobox'] {
@@ -282,7 +287,18 @@
 }
 .dist-condition-table td input[inputmode='decimal'],
 .dist-condition-table td input[inputmode='numeric'] {
-  text-align: right;
+  text-align: center;
+}
+/* 교대 선택 칸은 열을 채우고, 생산 라인 · 분배 기간 · 교대 칸의 글자는 가운데(화살표 · 달력 아이콘은 오른쪽 그대로). */
+.dist-condition-table td > [class*='_root_'] {
+  display: block;
+  width: 100%;
+}
+.dist-condition-table [role='combobox'] > [class*='_value_'],
+.dist-condition-table .erp-wo-period-trigger > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
 }
 
 /* 교대 달력 — 줄은 라인의 교대, 칸은 날짜. */

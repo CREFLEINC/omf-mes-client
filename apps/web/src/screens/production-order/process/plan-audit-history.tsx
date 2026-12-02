@@ -12,7 +12,7 @@ const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 const eventLabels: Record<string, string> = {
   ERP_WORK_ORDER_LINKED: 'ERP W/O 연결',
-  PLAN_UNCONFIRMED: '생산계획 확정 취소',
+  PLAN_UNCONFIRMED: '생산계획 편성 수정',
   PLAN_DRAFT_REPLACED: '작성중 계획 대체',
   PLAN_DATE_USER_ON_HOLIDAY: '휴일 계획일 지정',
   FG_WAREHOUSE_OVERRIDDEN: '생산품 입고 창고 변경',

@@ -17,15 +17,15 @@ const qty = (value: number, unit: string) =>
 export const segmentQuantity = (segment: DistributionSegment): number =>
   Number(segment.quantity) || 0;
 
-/** 분배 한도의 이름 — 다건 화면에서 이번 계획 수량을 줄였으면 「이번 계획 수량」, 아니면 「미계획 수량」. */
+/** 분배 한도의 이름 — 다건 화면에서 이번 계획 수량을 줄였으면 「이번 계획 수량」, 아니면 「남은 수량」(사용자 지시 2026-12-03). */
 export const limitLabel = (target: DistributionTarget): string =>
   target.availableQty !== undefined && target.pending < target.availableQty
     ? '이번 계획 수량'
-    : '미계획 수량';
+    : '남은 수량';
 
 export interface OverLimit {
   owner: string;
-  /** 「분배 수량이 미계획 수량보다 500 EA 많습니다.」 */
+  /** 「분배 수량이 남은 수량보다 500 EA 많습니다.」 */
   title: string;
   /** 「production-line-1 2,000 EA + production-line-2 500 EA = 2,500 EA」 */
   detail: string;

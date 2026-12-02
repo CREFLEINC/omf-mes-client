@@ -55,9 +55,10 @@
   text-overflow: ellipsis;
 }
 
+/* 목록에 설비 · 금형 열이 있어(사용자 지시 2026-12-03) 왼쪽을 넓힌다. */
 .release-check-panes {
   display: grid;
-  grid-template-columns: minmax(30rem, 38rem) minmax(0, 1fr);
+  grid-template-columns: minmax(32rem, 40rem) minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
   min-width: 0;
@@ -85,7 +86,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.release-check-operation {
+.release-check-operation,
+.release-check-resource {
   display: block;
   white-space: nowrap;
   overflow: hidden;

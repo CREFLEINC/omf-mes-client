@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
@@ -52,21 +52,21 @@ const mount = (locked = false) => {
   return change;
 };
 describe('BOM Routing 본문 상세', () => {
-  it('팝업 없이 상세를 표시하고 Routing은 미리 확인한 뒤 적용한다', async () => {
+  it('팝업 없이 상세를 표시하고, Routing 개정은 고르면 공정을 확인한 뒤 바로 적용한다(사용자 지시 2026-12-03)', async () => {
     const change = mount();
-    const bom = within(await screen.findByRole('group', { name: 'BOM 개정 요약' }));
-    expect(bom.getByText('ERP-SYN')).toBeVisible();
-    expect(bom.getByText('2', { exact: true })).toBeVisible();
+    /* BOM 카드는 코드 · 개정 줄 없이 제목 옆 기준 수량만. */
+    const bomCard = within(screen.getByRole('region', { name: 'BOM 상세 정보' }));
+    expect(await bomCard.findByText('기준 수량', { exact: false })).toBeVisible();
+    expect(bomCard.queryByText('ERP-SYN')).toBeNull();
+    expect(bomCard.queryByRole('group', { name: 'BOM 개정 요약' })).toBeNull();
     const routing = screen.getByRole('region', { name: 'Routing 상세 정보' });
     await within(routing).findByRole('cell', { name: '사출' });
+    expect(within(routing).queryByRole('button', { name: '이 작업 순서 적용' })).toBeNull();
+    expect(change).not.toHaveBeenCalled();
     await userEvent.setup().click(within(routing).getByRole('combobox', { name: 'Routing 개정' }));
     await userEvent.setup().click(await screen.findByRole('option', { name: /R2 개정 2/ }));
     await within(routing).findByRole('cell', { name: '검사' });
-    expect(change).not.toHaveBeenCalled();
-    await userEvent
-      .setup()
-      .click(within(routing).getByRole('button', { name: '이 작업 순서 적용' }));
-    expect(change).toHaveBeenCalledExactlyOnceWith('22');
+    await waitFor(() => expect(change).toHaveBeenCalledExactlyOnceWith('22'));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
   it('Routing이 없으면 선택 칸 없이 없는 것과 등록 화면 단추만 보인다', async () => {

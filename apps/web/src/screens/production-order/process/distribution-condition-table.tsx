@@ -139,6 +139,7 @@ export const DistributionConditionTable = ({
   allSelected = false,
   someSelected = false,
   onSelectAll,
+  invalidQtyIds,
   disabled,
   onSelect,
   onChange,
@@ -157,6 +158,8 @@ export const DistributionConditionTable = ({
   allSelected?: boolean;
   someSelected?: boolean;
   onSelectAll?: (checked: boolean) => void;
+  /** 분배 수량이 0 인 조건 — 수량 칸을 빨간 테두리로 짚는다(사용자 지시 2026-12-03). */
+  invalidQtyIds?: ReadonlySet<string>;
   disabled: boolean;
   onSelect: (rowId: string, checked: boolean) => void;
   onChange: (rowId: string, patch: Partial<DistributionSegment>) => void;
@@ -309,10 +312,19 @@ export const DistributionConditionTable = ({
                       ))}
                   </td>
                 ))}
-                <td className={row.quantity.trim() === '' ? 'erp-wo-required-empty' : undefined}>
+                <td
+                  className={
+                    row.quantity.trim() === ''
+                      ? 'erp-wo-required-empty'
+                      : invalidQtyIds?.has(row.id)
+                        ? 'erp-wo-invalid-qty'
+                        : undefined
+                  }
+                >
                   <TextField
                     size="sm"
                     aria-label={`조건 ${n} 수량`}
+                    aria-invalid={invalidQtyIds?.has(row.id) || undefined}
                     placeholder={ph.distributionQty}
                     value={row.quantity}
                     inputMode="decimal"
