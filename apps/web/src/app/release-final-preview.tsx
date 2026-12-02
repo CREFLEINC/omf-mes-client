@@ -29,6 +29,7 @@ if (import.meta.env.DEV) {
     bomId: 2,
     routingId: 3,
     plannedLineId: 1,
+    plannedShiftId: 1,
     statusCode: 'CONFIRMED',
     confirmedAt: '2026-11-06T00:00:00Z',
     remarks: null,

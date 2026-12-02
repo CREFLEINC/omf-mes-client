@@ -1,0 +1,158 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
+import { planningDaysResponse } from '../../../test/planning-day-fixture';
+import { PlanAddDialog, type PlanAddExisting, type PlanAddTarget } from './plan-add-dialog';
+
+const target: PlanAddTarget = {
+  id: 'A',
+  plantId: 1,
+  label: 'PD-101 / 시험 품목',
+  remaining: 10,
+  unit: 'EA',
+  decimalScale: 0,
+  lines: [{ id: 31, code: 'L1', name: '라인 1' }],
+  defaults: {
+    planDate: '2099-01-05',
+    plannedQty: '5',
+    bomId: '11',
+    routingId: '21',
+    plannedLineId: '31',
+  },
+};
+
+/** 다른 ERP W/O(900, 「PD-900」)의 계획을 답하고, 근무일 판정은 받침에 넘긴다. */
+const server =
+  (plans: { planDate: string; plannedLineId: number; plannedShiftId: number | null }[]) =>
+  async (request: Request) => {
+    const url = new URL(request.url);
+    const page = (items: unknown[]) =>
+      jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+    if (request.method !== 'GET') return planningDaysResponse(request, () => 'WORKING');
+    if (url.pathname === '/mdm/shifts')
+      return page([
+        {
+          shiftId: 41,
+          plantId: 1,
+          shiftCode: 'D',
+          shiftName: '주간',
+          startTime: '08:00:00',
+          endTime: '20:00:00',
+          crossesMidnight: false,
+          isActive: true,
+        },
+        {
+          shiftId: 42,
+          plantId: 1,
+          shiftCode: 'N',
+          shiftName: '야간',
+          startTime: '20:00:00',
+          endTime: '08:00:00',
+          crossesMidnight: true,
+          isActive: true,
+        },
+      ]);
+    if (url.pathname === '/planning/production-plans')
+      return page(
+        plans
+          .filter(
+            (plan) =>
+              plan.planDate >= (url.searchParams.get('planDateFrom') ?? '') &&
+              plan.planDate <= (url.searchParams.get('planDateTo') ?? ''),
+          )
+          .map((plan, index) => ({
+            ...plan,
+            productionPlanId: 9000 + index,
+            productionOrderId: 900,
+            planNo: `PP-${9000 + index}`,
+            plannedQty: 10,
+            uomId: 1,
+            bomId: 1,
+            routingId: 1,
+            statusCode: 'CONFIRMED',
+            confirmedAt: null,
+            remarks: null,
+          })),
+      );
+    if (url.pathname === '/planning/production-orders/900')
+      return jsonResponse({
+        productionOrderId: 900,
+        productionOrderNo: 'PD-900',
+        plantId: 1,
+        itemId: 1,
+        statusCode: 'RECEIVED',
+      });
+    if (url.pathname === '/mdm/items/1')
+      return jsonResponse({ item: { itemCode: 'ITEM-9', itemName: '다른 품목' } });
+    if (url.pathname === '/production/work-orders') return page([]);
+    throw new Error(url.pathname);
+  };
+
+const open = (
+  plans: { planDate: string; plannedLineId: number; plannedShiftId: number | null }[],
+  existing: readonly PlanAddExisting[] = [],
+) => {
+  const onAdd = vi.fn();
+  renderWithProviders(
+    <PlanAddDialog
+      targets={[target]}
+      existing={existing}
+      orderIds={[101]}
+      onClose={() => {}}
+      onAdd={onAdd}
+    />,
+    { fetch: server(plans) },
+  );
+  return { onAdd, dialog: screen.getByRole('dialog', { name: '수동 분배' }) };
+};
+
+describe('수동 분배 — 한 라인 · 한 날 · 한 교대에는 계획 하나(사용자 지시 2026-12-02)', () => {
+  it('다른 ERP W/O 계획이 있는 날짜 · 라인 · 교대면 까닭을 알리고 [추가]를 잠근다', async () => {
+    const { dialog } = open([{ planDate: '2099-01-05', plannedLineId: 31, plannedShiftId: 41 }]);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      '2099-01-05 라인 1 주간에는 PD-900 계획이 이미 있습니다. 다른 날짜나 생산 라인, 교대를 고르세요.',
+    );
+    expect(within(dialog).getByRole('button', { name: '추가' })).toBeDisabled();
+  });
+
+  it('교대가 빈 옛 계획은 그날 모든 교대를 막는다', async () => {
+    const { dialog } = open([{ planDate: '2099-01-05', plannedLineId: 31, plannedShiftId: null }]);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'PD-900 계획이 이미 있습니다',
+    );
+    expect(within(dialog).getByRole('button', { name: '추가' })).toBeDisabled();
+  });
+
+  it('다른 라인 · 다른 교대의 계획은 막지 않고, 교대는 첫 교대(주간)로 채운다', async () => {
+    const user = userEvent.setup();
+    const { dialog, onAdd } = open([
+      { planDate: '2099-01-05', plannedLineId: 32, plannedShiftId: 41 },
+      { planDate: '2099-01-05', plannedLineId: 31, plannedShiftId: 42 },
+    ]);
+    const add = within(dialog).getByRole('button', { name: '추가' });
+    await waitFor(() => expect(add).toBeEnabled());
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+    await user.click(add);
+    expect(onAdd).toHaveBeenCalledWith(
+      'A',
+      expect.objectContaining({ planDate: '2099-01-05', plannedShiftId: '41' }),
+    );
+  });
+
+  it('처음 채우는 날이 이 화면의 계획과 겹치면 다음 빈 날로 옮긴다', async () => {
+    const user = userEvent.setup();
+    const { dialog, onAdd } = open(
+      [],
+      [
+        { planDate: '2099-01-05', plannedLineId: '31', plannedShiftId: '41', orderNo: 'PD-101' },
+        { planDate: '2099-01-06', plannedLineId: '31', plannedShiftId: '', orderNo: 'PD-101' },
+      ],
+    );
+    const add = within(dialog).getByRole('button', { name: '추가' });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    expect(onAdd).toHaveBeenCalledWith('A', expect.objectContaining({ planDate: '2099-01-07' }));
+  });
+});

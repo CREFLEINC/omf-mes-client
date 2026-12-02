@@ -140,6 +140,8 @@ export const ProposalPlanningWorkspace = ({
       bomId: String(p.bomId ?? ''),
       routingId: String(p.routingId ?? ''),
       plannedLineId: String(p.operations[0]?.resources.productionLineId?.id ?? ''),
+      /* 제안의 교대는 서버가 정한다(계약 요청 2026-12-02) — 제안 검토는 교대 칸을 두지 않는다. */
+      plannedShiftId: '',
       remarks: '',
       ...(p.planDateSourceCode ? { planDateSourceCode: p.planDateSourceCode } : {}),
     },

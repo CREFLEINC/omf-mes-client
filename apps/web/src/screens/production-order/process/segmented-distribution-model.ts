@@ -1,3 +1,11 @@
+import {
+  WHOLE_DAY,
+  lineShiftTakenBy,
+  takeLineShift,
+  takenLineShifts,
+  type TakenLineShifts,
+} from './line-day-plans';
+import { shiftSeconds, type PlanShift } from './plan-shifts';
 import { shiftPlanDate } from './plan-view-model';
 import type { PlanLine } from './plan-step';
 
@@ -5,6 +13,8 @@ export interface ScheduledDraft {
   planDateSourceCode?: 'SYSTEM' | 'USER';
   planDate: string;
   plannedLineId: string;
+  /** 교대. 빈 값은 교대를 모르는 계획(그날 모든 교대를 차지)이다. */
+  plannedShiftId: string;
   plannedQty: string;
 }
 
@@ -24,6 +34,11 @@ export interface DistributionTarget {
   bottleneckCycleTimeSec?: number | null;
   cycleTimeUnavailable?: boolean;
   lines: readonly PlanLine[];
+  /**
+   * 그 공장의 활성 교대(시작 시각 순). 주면 조건마다 교대를 하나 골라야 한다(사용자 결정 2026-12-02). 모르면(공장 미상 ·
+   * 받는 중) 주지 않는다 — 교대 없이 하루 전체로 본다.
+   */
+  shifts?: readonly PlanShift[];
 }
 export interface DistributionSegment {
   id: string;
@@ -31,6 +46,8 @@ export interface DistributionSegment {
   start: string;
   end: string;
   lineId: string;
+  /** 교대 — 조건마다 하나(사용자 결정 2026-12-02). */
+  shiftId: string;
   mode: 'equal' | 'daily';
   quantity: string;
   daily: Record<string, string>;
@@ -40,8 +57,17 @@ export interface DistributionSegment {
 export interface OwnedDraft extends ScheduledDraft {
   owner: string;
 }
+/** 균등 배분이 건너뛴 날 — 그 라인 · 교대에 이미 계획이 있었다(`by` 는 그 계획의 ERP W/O). */
+export interface SkippedLineDay {
+  owner: string;
+  date: string;
+  lineId: string;
+  shiftId: string;
+  by: string;
+}
 export interface SegmentPreview {
   drafts: OwnedDraft[];
+  skipped: SkippedLineDay[];
   orders: { id: string; label: string; unit: string; added: number; pending: number }[];
   totals: {
     date: string;
@@ -106,7 +132,9 @@ export const expandSegment = (
     (date) => segment.mode === 'daily' || !excludedDates.has(date),
   );
   if (dates.length === 0)
-    throw new Error('기간 안에 편성 가능한 날짜가 없습니다. 분배 기간을 변경하세요.');
+    throw new Error(
+      '기간 안에 편성 가능한 날짜가 없습니다(휴일과 이미 계획이 있는 날 제외). 분배 기간이나 생산 라인을 바꾸세요.',
+    );
   if (segment.mode === 'daily')
     return dates.map((date) => ({
       date,
@@ -130,6 +158,11 @@ export const expandSegment = (
   }));
 };
 
+/**
+ * 분배 조건을 날짜 · 라인 · 교대별 계획으로 편다. 한 라인 · 한 날 · 한 교대에는 계획을 하나만 둔다(`line-day-plans.ts`) —
+ * `taken`(다른 ERP W/O 계획) · `existing`(이 화면의 계획) · 앞 조건이 만든 계획이 차지한 날은 균등 배분이 건너뛰고,
+ * 일별 직접 입력이 그날에 수량을 넣으면 거부한다.
+ */
 export const previewSegments = (
   targets: readonly DistributionTarget[],
   segments: readonly DistributionSegment[],
@@ -139,14 +172,31 @@ export const previewSegments = (
     readonly { date: string; statusCode: string; capacityQty?: number }[]
   >,
   minDate?: string,
+  taken: TakenLineShifts = new Map(),
 ): SegmentPreview => {
-  const result: SegmentPreview = { drafts: [], orders: [], totals: [], warnings: [] };
+  const result: SegmentPreview = { drafts: [], skipped: [], orders: [], totals: [], warnings: [] };
   const lookup = new Map(targets.map((target) => [target.id, target]));
+  const ownerName = (owner: string) => {
+    const target = lookup.get(owner);
+    return target?.orderNo ?? target?.label ?? owner;
+  };
+  /* 계획이 찬 라인 · 날 · 교대 → 그 계획의 ERP W/O. 조건을 하나 펼 때마다 새로 만든 계획이 더해진다. */
+  const occupied = takenLineShifts(
+    existing.map((row) => ({ ...row, by: ownerName(row.owner) })),
+    taken,
+  );
   const active = segments.filter((segment) => !segment.applied);
   if (!active.length) throw new Error('새 분배 조건을 추가하거나 적용 전 조건을 입력하세요.');
   const generated = new Map<
     string,
-    { owner: string; date: string; lineId: string; quantity: number; source?: 'SYSTEM' | 'USER' }
+    {
+      owner: string;
+      date: string;
+      lineId: string;
+      shiftId: string;
+      quantity: number;
+      source?: 'SYSTEM' | 'USER';
+    }
   >();
   const allocated = new Map<string, number>();
   for (const [index, segment] of active.entries()) {
@@ -156,6 +206,14 @@ export const previewSegments = (
     if (!target) throw new Error(`조건 ${index + 1}: ERP W/O를 선택하세요.`);
     if (!target.lines.some((line) => String(line.id) === segment.lineId))
       throw new Error(`${target.label}: 생산 라인을 선택하세요.`);
+    if (target.shifts?.length === 0)
+      throw new Error(
+        `${target.label}: 공장에 교대가 없습니다. 기준정보 관리의 교대 관리에서 교대를 먼저 등록하세요.`,
+      );
+    const shift = target.shifts?.find((item) => String(item.id) === segment.shiftId);
+    if (target.shifts !== undefined && shift === undefined)
+      throw new Error(`${target.label}: 교대를 선택하세요.`);
+    const shiftId = shift === undefined ? WHOLE_DAY : segment.shiftId;
     if (
       target.decimalScale !== undefined &&
       (!Number.isInteger(target.decimalScale) || target.decimalScale < 0 || target.decimalScale > 6)
@@ -167,19 +225,36 @@ export const previewSegments = (
     const limited = segment.mode === 'equal' && target.bottleneckCycleTimeSec != null;
     if (limited && !calendar?.length)
       throw new Error(`${target.label}: 가동 시간 조회가 필요합니다.`);
+    const takenBy = (date: string) => lineShiftTakenBy(occupied, date, segment.lineId, shiftId);
     let pieces: ReturnType<typeof expandSegment>;
     try {
+      const dates = segmentDates(segment.start, segment.end);
+      if (segment.mode === 'daily') {
+        const clash = dates.find(
+          (date) => takenBy(date) !== undefined && amount(segment.daily[date] || '0') > 0,
+        );
+        if (clash)
+          throw new Error(
+            `${clash}에는 이 생산 라인${shift ? ` ${shift.name}` : ''}에 ${takenBy(clash)} 계획이 이미 있습니다. 그날 수량을 0으로 두거나 생산 라인이나 교대를 바꾸세요.`,
+          );
+      } else
+        for (const date of dates) {
+          const by = takenBy(date);
+          if (by !== undefined)
+            result.skipped.push({ owner: target.id, date, lineId: segment.lineId, shiftId, by });
+        }
       pieces = expandSegment(
         segment,
         target.decimalScale,
-        new Set(
-          segment.includeHolidays
+        new Set([
+          ...(segment.includeHolidays
             ? []
             : (calendarBySegment
                 ?.get(segment.id)
                 ?.filter((day) => day.statusCode === 'HOLIDAY')
-                .map((day) => day.date) ?? []),
-        ),
+                .map((day) => day.date) ?? [])),
+          ...dates.filter((date) => takenBy(date) !== undefined),
+        ]),
       );
     } catch (error) {
       throw new Error(
@@ -193,20 +268,19 @@ export const previewSegments = (
         const capacity = capacityByDate.get(date);
         if (capacity === undefined)
           throw new Error(`${target.label} / ${date}: 최대 수량을 확인할 수 없습니다.`);
-        const key = JSON.stringify([target.id, date, segment.lineId]);
-        const alreadyPlanned = existing.reduce(
-          (sum, row) =>
-            row.owner === target.id && row.planDate === date && row.plannedLineId === segment.lineId
-              ? add(sum, amount(row.plannedQty))
-              : sum,
-          0,
-        );
-        const headroom = Math.max(
-          0,
-          Math.min(Number.MAX_SAFE_INTEGER, Math.round(capacity * SCALE)) -
-            alreadyPlanned -
-            (generated.get(key)?.quantity ?? 0),
-        );
+        /*
+         * 계획이 있는 날은 이미 건너뛰었으니 그날 상한을 통째로 쓴다. 교대를 고르면 그 교대 시간만큼만 만든다
+         * (가동하지 않는 날 — 상한 0 — 은 그대로 0).
+         */
+        const limit =
+          shift === undefined || capacity === 0
+            ? capacity
+            : Math.floor(
+                (shiftSeconds(shift) / target.bottleneckCycleTimeSec!) *
+                  10 ** (target.decimalScale ?? 6),
+              ) /
+              10 ** (target.decimalScale ?? 6);
+        const headroom = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.round(limit * SCALE)));
         const quantity = Math.min(remaining, headroom);
         remaining -= quantity;
         return { date, quantity: String(quantity / SCALE) };
@@ -235,22 +309,23 @@ export const previewSegments = (
     for (const piece of pieces) {
       const qty = amount(piece.quantity);
       if (!qty) continue;
-      const key = JSON.stringify([target.id, piece.date, segment.lineId]);
-      const row = generated.get(key);
-      if (row)
-        result.warnings.push(
-          `${target.label} / ${piece.date}: 같은 날짜와 라인의 분배 조건을 합산합니다.`,
-        );
+      const key = JSON.stringify([target.id, piece.date, segment.lineId, shiftId]);
+      takeLineShift(occupied, {
+        planDate: piece.date,
+        plannedLineId: segment.lineId,
+        plannedShiftId: shiftId,
+        by: ownerName(target.id),
+      });
       generated.set(key, {
         owner: target.id,
         date: piece.date,
         lineId: segment.lineId,
-        quantity: add(row?.quantity ?? 0, qty),
+        shiftId,
+        quantity: qty,
         ...(calendarBySegment
           ? {
               source:
                 segment.mode === 'daily' ||
-                row?.source === 'USER' ||
                 (segment.includeHolidays &&
                   calendarBySegment
                     ?.get(segment.id)
@@ -273,21 +348,13 @@ export const previewSegments = (
       added: number;
     }
   >();
-  const occupied = new Set(
-    existing
-      .filter((row) => amount(row.plannedQty) > 0)
-      .map((row) => JSON.stringify([row.owner, row.planDate, row.plannedLineId])),
-  );
-  for (const [key, row] of generated) {
+  for (const row of generated.values()) {
     const target = lookup.get(row.owner)!;
-    if (occupied.has(key))
-      result.warnings.push(
-        `${target.label} / ${row.date}: 같은 라인의 기존 계획을 보존하고 추가 계획을 만듭니다.`,
-      );
     result.drafts.push({
       owner: row.owner,
       planDate: row.date,
       plannedLineId: row.lineId,
+      plannedShiftId: row.shiftId,
       plannedQty: String(row.quantity / SCALE),
       ...(row.source ? { planDateSourceCode: row.source } : {}),
     });
@@ -324,7 +391,8 @@ export const previewSegments = (
     (a, b) =>
       a.owner.localeCompare(b.owner) ||
       a.planDate.localeCompare(b.planDate) ||
-      a.plannedLineId.localeCompare(b.plannedLineId),
+      a.plannedLineId.localeCompare(b.plannedLineId) ||
+      a.plannedShiftId.localeCompare(b.plannedShiftId),
   );
   result.warnings = [...new Set(result.warnings)];
   return result;

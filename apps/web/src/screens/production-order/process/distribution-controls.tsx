@@ -17,6 +17,8 @@ import { PageNav } from '../../../patterns/page-nav';
 import { Select } from '../../../patterns/select';
 import { DistributionHelp } from './distribution-help';
 import { DistributionLinePicker } from './distribution-line-picker';
+import { fetchTakenLineShifts, type TakenLineShifts } from './line-day-plans';
+import { firstShiftId, shiftOptions, usePlanShifts } from './plan-shifts';
 import { plantToday } from '../../../patterns/plant-time';
 import { recommendedPlanDate } from './manual-plan-defaults';
 import { shiftPlanDate } from './plan-view-model';
@@ -40,6 +42,11 @@ interface CalendarNote {
 
 export interface DistributionControlsProps {
   orders: readonly DistributionTarget[];
+  /**
+   * 화면이 편집 중인 ERP W/O 의 번호. 그 계획은 `existing` 으로 보므로, 라인의 하루가 비었는지 서버에 물을 때 뺀다
+   * (`line-day-plans.ts`).
+   */
+  orderIds?: readonly number[];
   existing: readonly OwnedDraft[];
   disabled: boolean;
   onApply: (drafts: OwnedDraft[]) => void;
@@ -112,8 +119,11 @@ const calendarSummary = ({
 /** 팝업 칸 안 흐린 안내(사용자 지시 2026-11-26). */
 const ph = messages.erpWorkOrderFlow.process.placeholders;
 
+const NO_ORDER_IDS: readonly number[] = [];
+
 export const DistributionControls = ({
   orders,
+  orderIds = NO_ORDER_IDS,
   existing,
   disabled,
   onApply,
@@ -121,10 +131,19 @@ export const DistributionControls = ({
 }: DistributionControlsProps) => {
   const id = useId();
   const { client } = useApiClient();
+  /* 조건마다 교대 하나(사용자 결정 2026-12-02) — 대상 공장의 활성 교대. 모르면(공장 미상 · 받는 중) 교대 칸을 두지 않는다. */
+  const planShifts = usePlanShifts();
+  const shiftsOfOwner = (owner: string) =>
+    planShifts.shiftsOf(orders.find((order) => order.id === owner)?.plantId);
+  const shiftTargets = orders.map((order) => {
+    const shifts = planShifts.shiftsOf(order.plantId);
+    return shifts === undefined ? order : { ...order, shifts };
+  });
   const [calendarBusy, setCalendarBusy] = useState(false);
   const [calendarNotes, setCalendarNotes] = useState<CalendarNote[]>([]);
   const [resultQuantities, setResultQuantities] = useState<Record<string, string>>({});
-  const resultKey = (row: OwnedDraft) => `${row.owner}:${row.planDate}:${row.plannedLineId}`;
+  const resultKey = (row: OwnedDraft) =>
+    `${row.owner}:${row.planDate}:${row.plannedLineId}:${row.plannedShiftId}`;
   const [holidayLabels, setHolidayLabels] = useState(new Map<string, string>());
   const latestSignature = useRef('');
   const sequence = useRef(0);
@@ -145,9 +164,11 @@ export const DistributionControls = ({
   const [selected, setSelected] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState('');
-  const [preview, setPreview] = useState<{ signature: string; result: SegmentPreview } | null>(
-    null,
-  );
+  const [preview, setPreview] = useState<{
+    signature: string;
+    result: SegmentPreview;
+    taken: TakenLineShifts;
+  } | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [commonOpen, setCommonOpen] = useState(false);
   const [commonStart, setCommonStart] = useState(plantToday());
@@ -176,6 +197,7 @@ export const DistributionControls = ({
         : lines.length === 1
           ? String(lines[0]!.id)
           : '',
+      shiftId: firstShiftId(planShifts.shiftsOf(target?.plantId)),
       mode: 'equal',
       includeHolidays: false,
       quantity,
@@ -266,13 +288,14 @@ export const DistributionControls = ({
     try {
       const grouped = new Map<string, DistributionSegment>();
       for (const row of previewRows) {
-        const key = `${row.owner}:${row.plannedLineId}`;
+        const key = `${row.owner}:${row.plannedLineId}:${row.plannedShiftId}`;
         const group = grouped.get(key) ?? {
           id: key,
           owner: row.owner,
           start: row.planDate,
           end: row.planDate,
           lineId: row.plannedLineId,
+          shiftId: row.plannedShiftId,
           mode: 'daily',
           quantity: '0',
           daily: {},
@@ -283,13 +306,14 @@ export const DistributionControls = ({
         grouped.set(key, group);
       }
       reviewResult = previewSegments(
-        orders,
+        shiftTargets,
         [...grouped.values()].filter((group) =>
           Object.values(group.daily).some((qty) => Number(qty) !== 0),
         ),
         existing,
         undefined,
         plantToday(),
+        preview.taken,
       );
       if (
         reviewResult.orders.some(
@@ -493,6 +517,8 @@ export const DistributionControls = ({
                         (!row.start ||
                           !row.end ||
                           !row.lineId ||
+                          /* 교대를 아는 공장이면 교대도 필수(사용자 결정 2026-12-02). */
+                          ((shiftsOfOwner(row.owner)?.length ?? 0) > 0 && !row.shiftId) ||
                           (row.mode === 'daily'
                             ? dateRange(row).some((date) => (row.daily[date] ?? '').trim() === '')
                             : row.quantity.trim() === '')),
@@ -519,6 +545,17 @@ export const DistributionControls = ({
                           : [];
                       });
                       const calendar = await resolvePlanningDays(client, targets);
+                      /* 한 라인 · 한 날 · 한 교대에는 계획 하나 — 다른 ERP W/O 계획이 찬 칸을 미리 받는다(line-day-plans.ts). */
+                      const taken = await fetchTakenLineShifts(
+                        client,
+                        targets.map((target) => target.plantId),
+                        active.map((row) => row.start).sort()[0]!,
+                        active
+                          .map((row) => row.end)
+                          .sort()
+                          .at(-1)!,
+                        orderIds,
+                      );
                       if (
                         latestSignature.current !== requestedSignature ||
                         previewEpoch.current !== epoch
@@ -558,7 +595,7 @@ export const DistributionControls = ({
                         for (const day of holidays) {
                           /* 결과 표 휴일 행 아래 줄 — 「정기 휴무 · 분배 포함」(시안 · #360). */
                           holidayDisplay.set(
-                            `${row.owner}:${day.date}:${row.lineId}`,
+                            `${row.owner}:${day.date}:${row.lineId}:${shiftsOfOwner(row.owner) === undefined ? '' : row.shiftId}`,
                             `${planningDayMessage(day)?.match(/\((.+)\)$/)?.[1] ?? '휴일'} · 분배 포함`,
                           );
                         }
@@ -579,18 +616,31 @@ export const DistributionControls = ({
                           });
                       }
                       const result = previewSegments(
-                        orders,
+                        shiftTargets,
                         rows,
                         existing,
                         bySegment,
                         plantToday(),
+                        taken,
                       );
+                      for (const owner of new Set(result.skipped.map((day) => day.owner))) {
+                        const days = result.skipped.filter((day) => day.owner === owner);
+                        notes.push({
+                          owner,
+                          summary: `계획 있는 날 제외 ${days.length}일`,
+                          dates: days.map((day) =>
+                            [day.date, planShifts.shiftName(day.shiftId), day.by]
+                              .filter(Boolean)
+                              .join(' '),
+                          ),
+                        });
+                      }
                       setCalendarNotes([
                         ...new Map(notes.map((note) => [JSON.stringify(note), note])).values(),
                       ]);
                       setHolidayLabels(holidayDisplay);
                       setResultQuantities({});
-                      setPreview({ signature, result });
+                      setPreview({ signature, result, taken });
                       setAcknowledged(false);
                       setResultPage(1);
                       setEditingResultKey(null);
@@ -1072,6 +1122,27 @@ export const DistributionControls = ({
                                 onChange={(lineId) => change(row.id, { lineId })}
                               />
                             </div>
+                            {shiftsOfOwner(row.owner) !== undefined && (
+                              <div
+                                className={`field-cell erp-wo-segment-shift${row.shiftId ? '' : ' erp-wo-required-empty'}`}
+                              >
+                                <span className="field-label">
+                                  교대
+                                  <span className="required-mark" aria-hidden="true">
+                                    {' *'}
+                                  </span>
+                                </span>
+                                <Select
+                                  size="md"
+                                  aria-label={`조건 ${index + 1} 교대`}
+                                  placeholder="교대 선택"
+                                  options={shiftOptions(shiftsOfOwner(row.owner))}
+                                  value={row.shiftId === '' ? null : row.shiftId}
+                                  disabled={disabled}
+                                  onChange={(shiftId) => change(row.id, { shiftId })}
+                                />
+                              </div>
+                            )}
                             <div className="field-cell erp-wo-segment-mode no-optional-mark">
                               <span className="field-label">분배 방식</span>
                               <Select
@@ -1354,6 +1425,7 @@ export const DistributionControls = ({
                         <tr>
                           <th>날짜</th>
                           <th>생산 라인</th>
+                          <th>교대</th>
                           <th className="erp-wo-result-quantity">기존 수량</th>
                           <th className="erp-wo-result-quantity erp-wo-result-added">추가 수량</th>
                           <th className="erp-wo-result-quantity">적용 후 합계</th>
@@ -1368,7 +1440,7 @@ export const DistributionControls = ({
                           <tbody key={owner} aria-label={order?.orderNo ?? order?.label ?? owner}>
                             {!isSingle && (
                               <tr className="erp-wo-result-order">
-                                <td colSpan={5}>
+                                <td colSpan={6}>
                                   <div className="erp-wo-result-order-header">
                                     <div>
                                       <strong>{order?.orderNo ?? order?.label ?? owner}</strong>
@@ -1420,6 +1492,7 @@ export const DistributionControls = ({
                                       )?.name
                                     }
                                   </td>
+                                  <td>{planShifts.shiftName(row.plannedShiftId)}</td>
                                   <td className="erp-wo-result-quantity">
                                     {formatQty(existingQty)} {unit}
                                   </td>
@@ -1428,7 +1501,7 @@ export const DistributionControls = ({
                                       <TextField
                                         size="md"
                                         inputMode="decimal"
-                                        aria-label={`${row.owner} ${row.planDate} ${row.plannedLineId} 생산량`}
+                                        aria-label={`${row.owner} ${row.planDate} ${row.plannedLineId}${row.plannedShiftId ? ` ${planShifts.shiftName(row.plannedShiftId)}` : ''} 생산량`}
                                         placeholder={ph.plannedQty}
                                         value={row.plannedQty}
                                         onFocus={() => setEditingResultKey(key)}
@@ -1456,7 +1529,7 @@ export const DistributionControls = ({
                             })}
                             {!isSingle && notes.length > 0 && (
                               <tr className="erp-wo-result-order-notes">
-                                <td colSpan={5}>
+                                <td colSpan={6}>
                                   {notes.map((note) => (
                                     <div
                                       className="erp-wo-calendar-result-dates"

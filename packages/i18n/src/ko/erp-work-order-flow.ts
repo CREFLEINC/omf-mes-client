@@ -319,6 +319,14 @@ export const erpWorkOrderFlow = {
         `${plan}의 ${fieldWithJosa} 입력하세요`,
       chooseLine: (plan: string): string => `${plan}의 라인을 고르세요`,
       /**
+       * 한 라인 · 한 날 · 한 교대에는 계획 하나(사용자 지시 2026-12-02). `where` 는 「2026-12-03 라인 1 주간」, `by` 는 그 칸을
+       * 차지한 계획의 ERP W/O 번호다.
+       */
+      slotTaken: (plan: string, where: string, by: string): string =>
+        `${plan}: ${where}에는 ${by} 계획이 이미 있습니다. 날짜나 생산 라인, 교대를 바꾸세요`,
+      slotChecking: '같은 라인과 교대의 다른 계획을 확인하는 중입니다',
+      slotCheckFailed: '같은 라인과 교대의 다른 계획을 확인하지 못했습니다. 다시 불러오세요',
+      /**
        * 작성중 계획은 품목의 지금 ERP 기본 BOM 만 쓸 수 있다(서버 `BOM_NOT_DEFAULT`). BOM·Routing 은 계획 편집 영역에
        * 칸이 없어, 비면 칸 오류 대신 이 문장으로 막힌 까닭을 알린다(omf-all-around#249).
        */
@@ -398,6 +406,7 @@ export const erpWorkOrderFlow = {
         planDate: '계획일',
         plannedQty: '생산량',
         line: '생산 라인',
+        shift: '교대',
         status: '상태',
         remarks: '비고',
         actions: '행 동작',

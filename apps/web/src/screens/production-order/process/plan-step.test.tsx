@@ -56,7 +56,8 @@ describe('생산계획 보기와 선택 편집', () => {
     expect(screen.getByText(t.workspace.outsideWeek)).toBeVisible();
     await user.click(screen.getByRole('button', { name: t.workspace.grid }));
     expect(screen.getByRole('textbox', { name: inputName })).toHaveValue('250');
-    expect(fetch).not.toHaveBeenCalled();
+    /* 교대 선택지(GET /mdm/shifts)는 읽기만 한다 — 저장 요청은 없다. */
+    expect(fetch.mock.calls.every(([request]) => (request as Request).method === 'GET')).toBe(true);
   });
 
   it('복수 ERP W/O는 계획별 단위와 소속을 표시하고 단일 ERP W/O 합계를 표시하지 않는다', async () => {

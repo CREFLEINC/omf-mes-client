@@ -19,7 +19,7 @@ import { AdjustableLayout } from './adjustable-layout';
 import { AdjustableTable, AdjustableNativeTable } from './adjustable-table';
 import { plantToday } from '../../../patterns/plant-time';
 import { josa } from '../../../patterns/josa';
-import { PagedSelect } from '../../../patterns/select';
+import { PagedSelect, Select } from '../../../patterns/select';
 import type {
   ProductionPlanDraftErrors,
   ProductionPlanDraftField,
@@ -29,6 +29,7 @@ import { formatQty } from './process-model';
 import { planWeek, shiftPlanDate } from './plan-view-model';
 import { useLineSource } from './reference-sources';
 import { DistributionControls } from './distribution-controls';
+import { firstShiftId, shiftOptions, usePlanShifts } from './plan-shifts';
 import type { ScheduledDraft } from './segmented-distribution-model';
 
 const t = messages.erpWorkOrderFlow.process.plan;
@@ -99,6 +100,11 @@ export interface PlanStepProps {
   onSplit?: (row: ProductionPlanEditorStateRow, parts: PlanSplitPart[]) => void;
   onChange: (key: string, field: ProductionPlanDraftField, value: string) => void;
   onRemove: (row: ProductionPlanEditorStateRow) => void;
+  /**
+   * 그 줄의 날짜 · 라인 · 교대가 다른 계획과 겹치면 안내 문장(사용자 지시 2026-12-02 「선택 계획 편집에서도 막아」).
+   * 교대 칸 아래 보인다. 저장 · 확정 잠금은 부르는 쪽(하단 바)이 한다.
+   */
+  slotConflictOf?: (row: ProductionPlanEditorStateRow) => string | undefined;
 }
 
 const errorText = (errors: ProductionPlanDraftErrors, field: ProductionPlanDraftField) => {
@@ -156,6 +162,7 @@ export const PlanStep = ({
   rowDecimalScaleOf,
   onChange,
   onRemove,
+  slotConflictOf,
 }: PlanStepProps) => {
   const [localView, setView] = useState('week');
   const boardRef = useRef<HTMLElement>(null);
@@ -217,7 +224,10 @@ export const PlanStep = ({
   const layoutToolsId = layoutToolsTargetId ?? `${editorId}-layout-tools`;
   const lineSource = useLineSource(plantId);
   const lineSelectId = useId();
+  const shiftSelectId = useId();
   const displayLines = useProductionLineReferenceQuery(plantId);
+  /* 교대(사용자 결정 2026-12-02) — 라인을 고르면 필수. 한 라인 · 한 날 · 한 교대에는 계획 하나(line-day-plans.ts). */
+  const planShifts = usePlanShifts();
   function revealEditor() {
     const editor = document.getElementById(editorId);
     const board = editor?.closest('.erp-wo-plan-layout')?.querySelector('.erp-wo-plan-board');
@@ -432,6 +442,13 @@ export const PlanStep = ({
       ),
     },
     {
+      key: 'shift',
+      header: t.columns.shift,
+      render: (row) => (
+        <span className="nowrap-cell">{planShifts.shiftName(row.draft.plannedShiftId)}</span>
+      ),
+    },
+    {
       key: 'status',
       header: t.columns.status,
       width: '6rem',
@@ -537,6 +554,7 @@ export const PlanStep = ({
                     lineId: rows.at(-1)?.draft.plannedLineId,
                   },
                 ]}
+                orderIds={currentOrderIds}
                 existing={rows.map((row) => ({ ...row.draft, owner: 'single' }))}
                 disabled={disabled}
                 onDirtyChange={onDistributionDirtyChange}
@@ -830,6 +848,7 @@ export const PlanStep = ({
                                   orderNo={rowIdentityOf?.(row).orderNo ?? orderNameOf?.(row)}
                                   itemCode={rowIdentityOf?.(row).itemCode}
                                   itemName={rowIdentityOf?.(row).itemName}
+                                  shift={planShifts.shiftName(row.draft.plannedShiftId)}
                                   quantity={`${formatQty(Number(row.draft.plannedQty) || 0)} ${unitOf(row)}`}
                                   status={
                                     row.confirmed ? statusNameOf(row.statusCode) : unconfirmedLabel
@@ -856,6 +875,9 @@ export const PlanStep = ({
                                   orderNo={plan.orderNo}
                                   itemCode={plan.itemCode}
                                   itemName={plan.itemName}
+                                  shift={planShifts.shiftName(
+                                    plan.plannedShiftId === null ? '' : String(plan.plannedShiftId),
+                                  )}
                                   quantity={`${formatQty(plan.plannedQty)} ${contextUnit(plan)}`}
                                   status={
                                     plan.confirmedAt
@@ -948,6 +970,12 @@ export const PlanStep = ({
                       contextPlan.plannedLineId === null ? '' : String(contextPlan.plannedLineId),
                     ),
                   ],
+                  [
+                    t.columns.shift,
+                    planShifts.shiftName(
+                      contextPlan.plannedShiftId === null ? '' : String(contextPlan.plannedShiftId),
+                    ),
+                  ],
                   ['생산량', `${formatQty(contextPlan.plannedQty)} ${contextUnit(contextPlan)}`],
                 ].map(([label, value]) => (
                   <div key={label}>
@@ -994,6 +1022,7 @@ export const PlanStep = ({
                         `${formatQty(Number(selected.draft.plannedQty) || 0)} ${unitOf(selected)}`,
                       ],
                       [t.columns.line, lineName(selected.draft.plannedLineId)],
+                      [t.columns.shift, planShifts.shiftName(selected.draft.plannedShiftId)],
                     ].map(([label, value]) => (
                       <div key={label}>
                         <dt>{label}</dt>
@@ -1106,8 +1135,47 @@ export const PlanStep = ({
                         }
                         disabled={editDisabled || lineSource === null}
                         invalid={errorText(selected.errors, 'plannedLineId') !== undefined}
-                        onChange={(value) => onChange(selected.key, 'plannedLineId', value)}
+                        onChange={(value) => {
+                          onChange(selected.key, 'plannedLineId', value);
+                          /* 라인을 비우면 교대도 비우고, 라인을 처음 고르면 첫 교대를 채운다. */
+                          if (value === '') onChange(selected.key, 'plannedShiftId', '');
+                          else if (selected.draft.plannedShiftId === '') {
+                            const first = firstShiftId(planShifts.shiftsOf(plantOf(selected)));
+                            if (first !== '') onChange(selected.key, 'plannedShiftId', first);
+                          }
+                        }}
                       />
+                    </div>
+                    <div className="field-cell">
+                      <label className="field-label" htmlFor={shiftSelectId}>
+                        {t.columns.shift}
+                        {selected.draft.plannedLineId !== '' && (
+                          <span className="required-mark" aria-hidden="true">
+                            {' *'}
+                          </span>
+                        )}
+                      </label>
+                      <Select
+                        id={shiftSelectId}
+                        size="md"
+                        aria-label={t.fieldLabel(nameOf(selected), t.columns.shift)}
+                        placeholder={`${josa(t.columns.shift, '을/를')} 선택하세요`}
+                        options={shiftOptions(planShifts.shiftsOf(plantOf(selected)))}
+                        value={
+                          selected.draft.plannedShiftId === '' ? null : selected.draft.plannedShiftId
+                        }
+                        disabled={editDisabled || selected.draft.plannedLineId === ''}
+                        invalid={
+                          errorText(selected.errors, 'plannedShiftId') !== undefined ||
+                          slotConflictOf?.(selected) !== undefined
+                        }
+                        onChange={(value) => onChange(selected.key, 'plannedShiftId', value)}
+                      />
+                      {slotConflictOf?.(selected) !== undefined && (
+                        <p className="erp-wo-planning-day-notice is-taken" role="alert">
+                          {slotConflictOf(selected)}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </>

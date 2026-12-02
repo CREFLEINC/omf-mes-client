@@ -39909,6 +39909,17 @@ body:has(
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* 카드의 교대 — 수량 앞 작은 글자(사용자 결정 2026-12-02 · 한 라인 · 한 날 · 한 교대에 계획 하나). */
+.erp-wo-week-plan .erp-wo-week-card-shift {
+  font: var(--type-label-sm);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+/* 수동 분배의 교대 칸 — 「NIGHT 20:00~07:00」이 한 줄에 들어가게 줄 하나를 쓴다. */
+.erp-wo-plan-add-form .erp-wo-plan-add-fields > .erp-wo-plan-add-shift {
+  grid-column: 1 / -1;
+  max-width: 18rem;
+}
 .erp-wo-week-day-navigation {
   display: flex;
   align-items: center;
@@ -40159,6 +40170,11 @@ body:has(
 .erp-wo-planning-day-notice.is-holiday {
   background: var(--semantic-warning-container);
   color: var(--on-semantic-warning-container, var(--on-surface));
+}
+/* 고른 날짜 · 라인에 계획이 이미 있음 — 수동 분배 [추가]가 잠긴 까닭(line-day-plans.ts). */
+.erp-wo-planning-day-notice.is-taken {
+  background: var(--semantic-error-container);
+  color: var(--on-semantic-error-container, var(--on-surface));
 }
 .erp-wo-week-table td.erp-wo-holiday-day {
   background: var(--surface-container-high);

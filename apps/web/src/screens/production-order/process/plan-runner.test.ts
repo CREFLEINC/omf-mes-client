@@ -37,6 +37,7 @@ const baseRow = (
     bomId: 11,
     routingId: 21,
     plannedLineId: null,
+    plannedShiftId: null,
     remarks: null,
   },
   draft: {
@@ -45,6 +46,7 @@ const baseRow = (
     bomId: '11',
     routingId: '21',
     plannedLineId: '2',
+    plannedShiftId: '41',
     remarks: '',
   },
   errors: {},
@@ -176,6 +178,7 @@ describe('생산계획 단계 저장과 전개 확정(T-W-C 중간 단계의 확
         bomId: '11',
         routingId: '21',
         plannedLineId: '2',
+        plannedShiftId: '41',
         remarks: '',
       },
     });

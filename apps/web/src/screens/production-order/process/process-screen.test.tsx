@@ -31,6 +31,7 @@ interface Plan {
   productionPlanId: number;
   planNo: string;
   plannedLineId?: number;
+  plannedShiftId?: number;
   plannedQty: number;
   bomId?: number;
   confirmedAt?: string;
@@ -257,6 +258,22 @@ const serve = (state: World) => {
       );
     }
     if (at === '/mdm/production-lines') return jsonResponse(page([LINE]));
+    /* 공장 1 의 교대 — 계획은 라인을 고르면 교대도 고른다(사용자 결정 2026-12-02). */
+    if (at === '/mdm/shifts')
+      return jsonResponse(
+        page([
+          {
+            shiftId: 41,
+            plantId: 1,
+            shiftCode: 'D',
+            shiftName: '주간',
+            startTime: '08:00:00',
+            endTime: '20:00:00',
+            crossesMidnight: false,
+            isActive: true,
+          },
+        ]),
+      );
     if (at === '/planning/production-plans' && method === 'GET') {
       return jsonResponse(page(state.plans.map(planBody)));
     }
@@ -392,6 +409,7 @@ const DRAFT_PLAN: Plan = {
   productionPlanId: 501,
   planNo: 'PP-501',
   plannedLineId: 31,
+  plannedShiftId: 41,
   plannedQty: 300,
   versionNo: 2,
 };

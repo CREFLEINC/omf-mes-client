@@ -27,6 +27,7 @@ const plan = (
   bomId: 7001,
   routingId: 8001,
   plannedLineId: 9001,
+  plannedShiftId: 9401,
   statusCode: 'DRAFT',
   confirmedAt: null,
   remarks: '기준 비고',
@@ -45,8 +46,10 @@ describe('production plan editor state', () => {
       bomId: '7001',
       routingId: '8001',
       plannedLineId: '',
+      plannedShiftId: '9401',
       remarks: '',
     });
+    expect(draftFromProductionPlan(plan(102, { plannedShiftId: null })).plannedShiftId).toBe('');
   });
 
   it('preserves dirty and new drafts on refetch but accepts a newly confirmed server fact', () => {

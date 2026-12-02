@@ -119,6 +119,20 @@ const mount = (initialPlans: Record<string, unknown>[] = []) => {
     const page = (items: unknown[]) =>
       jsonResponse({ items, page: { page: 1, size: 100, total: items.length } });
     if (url.pathname.endsWith('/components')) return jsonResponse({ items: [] });
+    /* 공장 1 의 교대 — 계획은 라인을 고르면 교대도 고른다(사용자 결정 2026-12-02). */
+    if (url.pathname === '/mdm/shifts')
+      return page([
+        {
+          shiftId: 41,
+          plantId: 1,
+          shiftCode: 'D',
+          shiftName: '주간',
+          startTime: '08:00:00',
+          endTime: '20:00:00',
+          crossesMidnight: false,
+          isActive: true,
+        },
+      ]);
     if (/\/boms\/\d+$/.test(url.pathname))
       return jsonResponse({ bom: { ...fixtures.boms.data.items[0], baseQty: 1, baseUomId: 1 } });
     if (/\/routings\/\d+$/.test(url.pathname))
@@ -251,7 +265,8 @@ const distribute = async (targets: Record<string, string> = {}) => {
       name: new RegExp(`조건 ${index + 1} [0-9]{4}-`),
     });
     for (const [day, input] of inputs.entries()) {
-      const qty = index === 0 ? (day === 0 ? total : 0) : day < 2 ? total / 2 : 0;
+      /* 한 라인의 하루에는 계획 하나 — A 는 첫날, B 는 둘째 · 셋째 날. */
+      const qty = index === 0 ? (day === 0 ? total : 0) : day === 1 || day === 2 ? total / 2 : 0;
       await user.clear(input);
       await user.type(input, String(qty));
     }

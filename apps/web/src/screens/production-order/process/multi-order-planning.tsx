@@ -61,6 +61,8 @@ import { worklistPath } from '../worklist-filters';
 import type { ProductionOrderFact } from '../types';
 import { automaticBomId, automaticRoutingId } from './master-step';
 import { PlanStep, type PlanLine } from './plan-step';
+import { lineShiftTakenMessage, usePlanSlotConflicts } from './line-day-plans';
+import { usePlanShifts } from './plan-shifts';
 import { deletePlan, runPlanStep } from './plan-runner';
 import { manualPlanDefaults } from './manual-plan-defaults';
 import { bottleneckCycleTime } from './segmented-distribution-model';
@@ -482,6 +484,49 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
   );
   const ownerOf = (key: string) => controllers[key.split('::')[0] ?? ''];
   const originalKey = (key: string) => key.slice(key.indexOf('::') + 2);
+  /*
+   * 한 라인 · 한 날 · 한 교대에는 계획 하나 — 선택 계획 편집에서도 막는다(사용자 지시 2026-12-02). 편성 중인 ERP W/O 들의 계획과
+   * 같은 공장의 다른 ERP W/O 계획을 견준다(line-day-plans.ts).
+   */
+  const planShifts = usePlanShifts();
+  const slots = usePlanSlotConflicts(
+    combined.map((row) => {
+      const owner = ownerOf(row.key);
+      return {
+        key: row.key,
+        planDate: row.draft.planDate,
+        plannedLineId: row.draft.plannedLineId,
+        plannedShiftId: row.draft.plannedShiftId,
+        by: owner ? displayErpOrderNo(owner.order) : '',
+        editable: !row.confirmed,
+      };
+    }),
+    entries.flatMap((entry) => (entry.order.plantId == null ? [] : [entry.order.plantId])),
+    entries.map((entry) => entry.order.productionOrderId),
+  );
+  const slotMessage = (row: (typeof combined)[number]) => {
+    const by = slots.conflicts.get(row.key);
+    if (by === undefined) return undefined;
+    const owner = ownerOf(row.key);
+    const lineName =
+      owner?.lines.find((line) => String(line.id) === row.draft.plannedLineId)?.name ?? '';
+    return `${lineShiftTakenMessage(
+      row.draft.planDate,
+      lineName,
+      planShifts.shiftName(row.draft.plannedShiftId),
+      by,
+    )} 날짜나 생산 라인, 교대를 바꾸세요.`;
+  };
+  const slotTakenRow = combined.find((row) => slots.conflicts.has(row.key));
+  const slotBlocked = slotTakenRow !== undefined || slots.checking || slots.failed;
+  const slotGuidance =
+    slotTakenRow !== undefined
+      ? `${ownerOf(slotTakenRow.key) ? `${displayErpOrderNo(ownerOf(slotTakenRow.key)!.order)} / ` : ''}${slotMessage(slotTakenRow)}`
+      : slots.failed
+        ? messages.erpWorkOrderFlow.process.remaining.slotCheckFailed
+        : slots.checking
+          ? messages.erpWorkOrderFlow.process.remaining.slotChecking
+          : null;
   const dirty = combined.some((row) => row.isDirty);
   const editable = combined.some((row) => !row.confirmed);
   const roundQty = (value: number) => Number(value.toFixed(6));
@@ -547,6 +592,10 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
     }
     if (doConfirm && !confirmInputComplete) {
       setResults(['계획일, 생산 라인, 생산량, 개정을 확인하세요.']);
+      return;
+    }
+    if (slotGuidance !== null) {
+      setResults([slotGuidance]);
       return;
     }
     if (doConfirm && !fullyAllocated) {
@@ -831,6 +880,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   startDate: entry.defaults.planDate,
                   lineId: entry.defaults.plannedLineId,
                 }))}
+                orderIds={entries.map((entry) => entry.order.productionOrderId)}
                 existing={entries.flatMap((entry) =>
                   entry.editor.rows.map((row) => ({
                     ...row.draft,
@@ -945,6 +995,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
         {stage === 'plan' && target && (
           <div className="erp-wo-multi-plan-week">
             <PlanStep
+              slotConflictOf={slotMessage}
               cycleTimeFor={(row) => {
                 const owner = ownerOf(row.key);
                 return owner?.routingId === row.draft.routingId
@@ -1165,7 +1216,9 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                     ? '개정을 확인한 후 생산계획으로 이동하세요.'
                     : distributionDirty
                       ? '분배 미리보기를 적용하거나 조건 변경을 취소하세요.'
-                      : !validTargets
+                      : slotGuidance !== null
+                        ? slotGuidance
+                        : !validTargets
                         ? '이번 계획 수량은 계획 가능한 수량과 단위의 소수 자릿수에 맞게 입력하세요.'
                         : !fullyAllocated && editable
                           ? 'ERP W/O별 미계획 수량을 모두 편성하세요.'
@@ -1186,7 +1239,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               {stage === 'plan' && dirty ? (
                 <Button
                   variant="outlined"
-                  disabled={busy || !dirty || !allReady}
+                  disabled={busy || !dirty || !allReady || slotTakenRow !== undefined}
+                  aria-describedby={slotTakenRow === undefined ? undefined : remainingId}
                   onClick={() => void save(false)}
                 >
                   계획 저장
@@ -1216,7 +1270,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                     !allReady ||
                     !fullyAllocated ||
                     !confirmInputComplete ||
-                    distributionDirty
+                    distributionDirty ||
+                    slotBlocked
                   }
                   onClick={() => setConfirm(true)}
                 >
@@ -1258,6 +1313,15 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
             defaults: entry.defaults,
             lines: entry.lines,
           }))}
+          existing={entries.flatMap((entry) =>
+            entry.editor.rows.map((row) => ({
+              planDate: row.draft.planDate,
+              plannedLineId: row.draft.plannedLineId,
+              plannedShiftId: row.draft.plannedShiftId,
+              orderNo: displayErpOrderNo(entry.order),
+            })),
+          )}
+          orderIds={entries.map((entry) => entry.order.productionOrderId)}
           onClose={() => setAddOpen(false)}
           onAdd={(number, draft) => {
             const entry = controllers[number];

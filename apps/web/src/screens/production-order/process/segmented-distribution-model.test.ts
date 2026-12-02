@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { takenLineShifts } from './line-day-plans';
+import type { PlanShift } from './plan-shifts';
 import {
   expandSegment,
   previewSegments,
@@ -30,6 +32,7 @@ const segment = (patch: Partial<DistributionSegment> = {}): DistributionSegment 
   start: '2026-11-02',
   end: '2026-11-04',
   lineId: '1',
+  shiftId: '',
   mode: 'equal',
   quantity: '10',
   daily: {},
@@ -84,23 +87,211 @@ describe('ERP W/O별 다중 구간 분배', () => {
     expect(() =>
       previewSegments(
         targets,
-        [segment({ quantity: '100' }), segment({ id: '2', quantity: '21' })],
+        [segment({ quantity: '100' }), segment({ id: '2', lineId: '2', quantity: '21' })],
         [],
       ),
     ).toThrow('초과'));
-  it('동일 ERP W/O·날짜·라인은 한 행으로 합산하고 기존 편성과 중복되는 셀을 알린다', () => {
-    const result = previewSegments(
-      targets,
-      [
-        segment({ end: '2026-11-02', quantity: '10' }),
-        segment({ id: '2', end: '2026-11-02', quantity: '20' }),
-      ],
-      [{ owner: 'A', planDate: '2026-11-02', plannedLineId: '1', plannedQty: '5' }],
-    );
-    expect(result.drafts).toHaveLength(1);
-    expect(result.drafts[0]?.plannedQty).toBe('30');
-    expect(result.warnings.length).toBeGreaterThan(0);
-    expect(result.totals[0]).toMatchObject({ existing: 5, added: 30 });
+  describe('한 라인의 하루에는 계획 하나(사용자 지시 2026-12-02)', () => {
+    it('이 화면의 계획이 있는 날은 균등 배분이 건너뛰고 건너뛴 날을 알린다', () => {
+      const result = previewSegments(
+        targets,
+        [segment()],
+        [
+          {
+            owner: 'A',
+            planDate: '2026-11-02',
+            plannedLineId: '1',
+            plannedShiftId: '',
+            plannedQty: '5',
+          },
+        ],
+      );
+      expect(result.drafts.map((row) => [row.planDate, row.plannedQty])).toEqual([
+        ['2026-11-03', '5'],
+        ['2026-11-04', '5'],
+      ]);
+      expect(result.skipped).toEqual([
+        { owner: 'A', date: '2026-11-02', lineId: '1', shiftId: '', by: 'ERP W/O A / 품목 A' },
+      ]);
+      expect(result.warnings).toEqual([]);
+    });
+    it('다른 ERP W/O 계획이 있는 날도 건너뛰고, 다른 라인은 막지 않는다', () => {
+      const taken = takenLineShifts([
+        { planDate: '2026-11-03', plannedLineId: '1', plannedShiftId: '', by: 'PD-OTHER' },
+        { planDate: '2026-11-02', plannedLineId: '2', plannedShiftId: '', by: 'PD-LINE2' },
+      ]);
+      const result = previewSegments(targets, [segment()], [], undefined, undefined, taken);
+      expect(result.drafts.map((row) => row.planDate)).toEqual(['2026-11-02', '2026-11-04']);
+      expect(result.skipped.map((day) => [day.date, day.by])).toEqual([['2026-11-03', 'PD-OTHER']]);
+    });
+    it('라인을 정하지 않은 계획은 자리를 차지하지 않는다', () => {
+      const result = previewSegments(
+        targets,
+        [segment()],
+        [
+          {
+            owner: 'A',
+            planDate: '2026-11-02',
+            plannedLineId: '',
+            plannedShiftId: '',
+            plannedQty: '5',
+          },
+        ],
+      );
+      expect(result.drafts.map((row) => row.planDate)).toEqual([
+        '2026-11-02',
+        '2026-11-03',
+        '2026-11-04',
+      ]);
+    });
+    it('분배 조건끼리 같은 라인이면 뒤 조건은 남은 날로 가고, 남은 날이 없으면 거부한다', () => {
+      const result = previewSegments(
+        targets,
+        [
+          segment({ end: '2026-11-03', lineId: '2', quantity: '20' }),
+          segment({ id: '2', owner: 'B', lineId: '2', quantity: '20.5' }),
+        ],
+        [],
+      );
+      expect(result.drafts.map((row) => [row.owner, row.planDate])).toEqual([
+        ['A', '2026-11-02'],
+        ['A', '2026-11-03'],
+        ['B', '2026-11-04'],
+      ]);
+      expect(() =>
+        previewSegments(
+          targets,
+          [segment({ quantity: '30' }), segment({ id: '2', start: '2026-11-03', quantity: '1' })],
+          [],
+        ),
+      ).toThrow('편성 가능한 날짜가 없습니다');
+    });
+    it('일별 직접 입력이 계획 있는 날에 수량을 넣으면 거부하고, 0이면 받는다', () => {
+      const existing = [
+        {
+          owner: 'A',
+          planDate: '2026-11-03',
+          plannedLineId: '1',
+          plannedShiftId: '',
+          plannedQty: '5',
+        },
+      ];
+      const daily = (qty: string) =>
+        segment({
+          mode: 'daily',
+          daily: { '2026-11-02': '1', '2026-11-03': qty, '2026-11-04': '2' },
+        });
+      expect(() => previewSegments(targets, [daily('1')], existing)).toThrow(
+        '2026-11-03에는 이 생산 라인에 ERP W/O A / 품목 A 계획이 이미 있습니다',
+      );
+      expect(
+        previewSegments(targets, [daily('0')], existing).drafts.map((row) => row.planDate),
+      ).toEqual(['2026-11-02', '2026-11-04']);
+    });
+  });
+  describe('교대 단위 — 한 라인 · 한 날 · 한 교대에 계획 하나(사용자 결정 2026-12-02)', () => {
+    const shift = (id: number, name: string, startTime: string, endTime: string): PlanShift => ({
+      id,
+      plantId: 1,
+      code: name,
+      name,
+      startTime,
+      endTime,
+      crossesMidnight: endTime < startTime,
+    });
+    const day = shift(41, '주간', '08:00:00', '20:00:00');
+    const night = shift(42, '야간', '20:00:00', '08:00:00');
+    const shifted = targets.map((target) => ({ ...target, shifts: [day, night] }));
+    it('같은 교대가 찬 날과 교대가 빈 옛 계획의 날은 건너뛰고, 다른 교대의 계획은 막지 않는다', () => {
+      const result = previewSegments(
+        shifted,
+        [segment({ shiftId: '41', end: '2026-11-05', quantity: '4' })],
+        [
+          {
+            owner: 'A',
+            planDate: '2026-11-02',
+            plannedLineId: '1',
+            plannedShiftId: '42',
+            plannedQty: '1',
+          },
+          {
+            owner: 'A',
+            planDate: '2026-11-03',
+            plannedLineId: '1',
+            plannedShiftId: '41',
+            plannedQty: '1',
+          },
+        ],
+        undefined,
+        undefined,
+        takenLineShifts([
+          { planDate: '2026-11-04', plannedLineId: '1', plannedShiftId: '', by: 'PD-OLD' },
+        ]),
+      );
+      expect(
+        result.drafts.map((row) => [row.planDate, row.plannedShiftId, row.plannedQty]),
+      ).toEqual([
+        ['2026-11-02', '41', '2'],
+        ['2026-11-05', '41', '2'],
+      ]);
+      expect(result.skipped.map((skipped) => [skipped.date, skipped.by])).toEqual([
+        ['2026-11-03', 'ERP W/O A / 품목 A'],
+        ['2026-11-04', 'PD-OLD'],
+      ]);
+    });
+    it('같은 날 같은 라인이라도 주간 · 야간 조건은 둘 다 만든다', () => {
+      const result = previewSegments(
+        shifted,
+        [
+          segment({ shiftId: '41', end: '2026-11-02', quantity: '3' }),
+          segment({ id: '2', shiftId: '42', end: '2026-11-02', quantity: '2' }),
+        ],
+        [],
+      );
+      expect(result.drafts.map((row) => [row.planDate, row.plannedShiftId])).toEqual([
+        ['2026-11-02', '41'],
+        ['2026-11-02', '42'],
+      ]);
+    });
+    it('교대를 고르지 않았거나 공장에 교대가 없으면 거부한다', () => {
+      expect(() => previewSegments(shifted, [segment()], [])).toThrow('교대를 선택하세요');
+      expect(() =>
+        previewSegments(
+          targets.map((target) => ({ ...target, shifts: [] })),
+          [segment()],
+          [],
+        ),
+      ).toThrow('공장에 교대가 없습니다');
+    });
+    it('표준 C/T 상한은 그 교대 시간만큼이다', () => {
+      const hour = shift(43, '1시간', '08:00:00', '09:00:00');
+      const result = previewSegments(
+        [
+          {
+            ...targets[0]!,
+            pending: 450,
+            bottleneckCycleTimeSec: 12,
+            decimalScale: 0,
+            shifts: [hour],
+          },
+        ],
+        [segment({ shiftId: '43', end: '2026-11-03', quantity: '450' })],
+        [],
+        new Map([
+          [
+            '1',
+            [
+              { date: '2026-11-02', statusCode: 'WORKING', capacityQty: 7200 },
+              { date: '2026-11-03', statusCode: 'WORKING', capacityQty: 7200 },
+            ],
+          ],
+        ]),
+      );
+      expect(result.drafts.map((row) => [row.planDate, row.plannedQty])).toEqual([
+        ['2026-11-02', '300'],
+        ['2026-11-03', '150'],
+      ]);
+    });
   });
   it('적용한 조건은 재실행으로 중복 추가하지 않는다', () =>
     expect(() => previewSegments(targets, [segment({ applied: true })], [])).toThrow(
@@ -138,15 +329,6 @@ describe('ERP W/O별 다중 구간 분배', () => {
     ]);
     expect(() => expandSegment(segment({ quantity: '1.5' }), 0)).toThrow('소수 0자리');
   });
-  it('새 분배 조건끼리 겹치는 셀은 합산하고 확인 메시지를 제공한다', () => {
-    const result = previewSegments(
-      targets,
-      [segment({ end: '2026-11-02' }), segment({ id: '2', end: '2026-11-02' })],
-      [],
-    );
-    expect(result.drafts).toHaveLength(1);
-    expect(result.warnings.join('')).toContain('합산');
-  });
 });
 
 describe('표준 C/T 자동 분배 상한', () => {
@@ -158,20 +340,29 @@ describe('표준 C/T 자동 분배 상한', () => {
         { date: '2026-11-02', statusCode: 'WORKING', capacityQty: 6 },
         { date: '2026-11-03', statusCode: 'HOLIDAY', capacityQty: 6 },
         { date: '2026-11-04', statusCode: 'WORKING', capacityQty: 6 },
+        { date: '2026-11-05', statusCode: 'WORKING', capacityQty: 6 },
       ],
     ],
   ]);
 
-  it('기존 편성량을 상한에서 빼고 휴일을 건너 다음 근무일로 이월한다', () => {
+  it('계획이 있는 날과 휴일을 건너 다음 근무일로 이월한다', () => {
     const result = previewSegments(
       capped,
-      [segment()],
-      [{ owner: 'A', planDate: '2026-11-02', plannedLineId: '1', plannedQty: '2' }],
+      [segment({ end: '2026-11-05' })],
+      [
+        {
+          owner: 'A',
+          planDate: '2026-11-02',
+          plannedLineId: '1',
+          plannedShiftId: '',
+          plannedQty: '2',
+        },
+      ],
       calendar,
     );
     expect(result.drafts.map((row) => [row.planDate, row.plannedQty])).toEqual([
-      ['2026-11-02', '4'],
       ['2026-11-04', '6'],
+      ['2026-11-05', '4'],
     ]);
   });
 

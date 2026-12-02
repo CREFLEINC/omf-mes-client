@@ -13,6 +13,8 @@ export interface ProductionPlanDraft {
   bomId: string;
   routingId: string;
   plannedLineId: string;
+  /** 교대. 생산 라인을 고르면 필수다(사용자 결정 2026-12-02) — 한 라인 · 한 날 · 한 교대에는 계획 하나. */
+  plannedShiftId: string;
   remarks: string;
 }
 
@@ -38,6 +40,7 @@ export interface ProductionPlanUpdateBaseline {
   bomId: number;
   routingId: number;
   plannedLineId: number | null;
+  plannedShiftId: number | null;
   remarks: string | null;
 }
 
@@ -119,6 +122,12 @@ export const validateProductionPlanDraft = (
     errors.plannedLineId = 'INVALID_SELECTION';
   }
 
+  if (isBlank(draft.plannedShiftId)) {
+    if (!isBlank(draft.plannedLineId)) errors.plannedShiftId = 'REQUIRED';
+  } else if (toPositiveSelectionId(draft.plannedShiftId.trim()) === null) {
+    errors.plannedShiftId = 'INVALID_SELECTION';
+  }
+
   return errors;
 };
 
@@ -133,6 +142,7 @@ export const buildProductionPlanCreate = (
   assertPositiveSafeInteger(context.uomId, 'uomId');
 
   const plannedLineId = draft.plannedLineId.trim();
+  const plannedShiftId = draft.plannedShiftId.trim();
   const remarks = draft.remarks;
 
   return {
@@ -146,6 +156,10 @@ export const buildProductionPlanCreate = (
       bomId: Number(draft.bomId.trim()),
       routingId: Number(draft.routingId.trim()),
       ...(plannedLineId === '' ? {} : { plannedLineId: Number(plannedLineId) }),
+      // 교대는 라인과 함께만 보낸다 — 라인 없이 보내면 서버가 400 INVALID(서버 #1207).
+      ...(plannedLineId === '' || plannedShiftId === ''
+        ? {}
+        : { plannedShiftId: Number(plannedShiftId) }),
       ...(isBlank(remarks) ? {} : { remarks }),
     },
   };
@@ -164,6 +178,11 @@ export const buildProductionPlanUpdate = (
     bomId: Number(draft.bomId.trim()),
     routingId: Number(draft.routingId.trim()),
     plannedLineId: draft.plannedLineId.trim() === '' ? null : Number(draft.plannedLineId.trim()),
+    // 라인을 비우면 교대도 비운다(서버 #1207 과 같은 규칙).
+    plannedShiftId:
+      draft.plannedLineId.trim() === '' || draft.plannedShiftId.trim() === ''
+        ? null
+        : Number(draft.plannedShiftId.trim()),
     remarks: isBlank(draft.remarks) ? null : draft.remarks,
   };
   const body: ProductionPlanUpdate = {};
@@ -176,6 +195,7 @@ export const buildProductionPlanUpdate = (
   if (next.bomId !== baseline.bomId) body.bomId = next.bomId;
   if (next.routingId !== baseline.routingId) body.routingId = next.routingId;
   if (next.plannedLineId !== baseline.plannedLineId) body.plannedLineId = next.plannedLineId;
+  if (next.plannedShiftId !== baseline.plannedShiftId) body.plannedShiftId = next.plannedShiftId;
   if (next.remarks !== baseline.remarks) body.remarks = next.remarks;
 
   return { ok: true, body };
