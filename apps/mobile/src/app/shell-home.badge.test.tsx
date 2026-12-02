@@ -40,6 +40,8 @@ interface Setup {
   signedIn?: boolean;
   path?: string;
   warehouseName?: string | null;
+  /** 단말 창고의 마스터 — 주면 단말 응답에 창고 번호 3001 이 실리고 창고 상세가 이 코드 · 유형을 답한다. */
+  warehouse?: { code: string; typeCode: string };
 }
 
 const SignIn = () => {
@@ -83,6 +85,20 @@ const setup = (options: Setup = {}) => {
         isActive: true,
         versionNo: 1,
         ...(options.warehouseName === undefined ? {} : { warehouseName: options.warehouseName }),
+        ...(options.warehouse === undefined ? {} : { warehouseId: 3001 }),
+      });
+    }
+    if (pathname === '/mdm/warehouses/3001' && options.warehouse !== undefined) {
+      return jsonResponse({
+        warehouse: {
+          warehouseId: 3001,
+          plantId: 1,
+          businessUnitId: 1,
+          warehouseCode: options.warehouse.code,
+          warehouseName: options.warehouseName,
+          warehouseTypeCode: options.warehouse.typeCode,
+        },
+        editability: {},
       });
     }
     throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
@@ -244,6 +260,46 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     const areas = screen.getByRole('heading', { name: t.areas.label });
 
     expect(basis.compareDocumentPosition(areas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('창고 이름 뒤 괄호에 창고 코드를 붙여 오른쪽에 적는다(사용자 지시 2026-12-02)', async () => {
+    token.value = tokenFor(9001);
+    setup({ warehouseName: '합성 자재창고 A', warehouse: { code: 'S110', typeCode: 'MATERIAL' } });
+
+    const basis = await screen.findByText('합성 자재창고 A (S110)');
+    expect(basis.closest('.shell-home__basis')).not.toBeNull();
+  });
+
+  it('자재 창고에 연결된 기기에는 생산창고 출고가 목록에 없다(사용자 지시 2026-12-02)', async () => {
+    token.value = tokenFor(9001);
+    const { paths } = setup({
+      path: '/screens/warehouse',
+      warehouseName: '합성 자재창고 A',
+      warehouse: { code: 'S110', typeCode: 'MATERIAL' },
+    });
+
+    await screen.findByRole('link', { name: new RegExp(messages.materialPicking.title) });
+    await waitFor(() => {
+      expect(paths).toContain('/mdm/warehouses/3001');
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('link', { name: new RegExp(messages.productionIssue.title) }),
+      ).toBeNull();
+    });
+  });
+
+  it('생산 창고에 연결된 기기에는 생산창고 출고가 목록에 있다', async () => {
+    token.value = tokenFor(9001);
+    setup({
+      path: '/screens/warehouse',
+      warehouseName: '합성 생산창고',
+      warehouse: { code: 'S210', typeCode: 'PRODUCTION' },
+    });
+
+    expect(
+      await screen.findByRole('link', { name: new RegExp(messages.productionIssue.title) }),
+    ).toBeInTheDocument();
   });
 
   it('US3-8 창고가 없는 기기는 「공장 전체 기준」이다', async () => {

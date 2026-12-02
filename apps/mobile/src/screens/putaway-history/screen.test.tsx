@@ -86,6 +86,8 @@ interface Seen {
 }
 
 interface BackendOptions {
+  /** 위치 마스터의 별칭 — 주지 않으면 위치 마스터를 읽지 못한다(줄은 코드의 마지막 마디). */
+  aliasName?: string | null;
   /** 기준 · 날짜 · 쪽마다 돌려줄 줄. 주지 않으면 「내 기록」은 한 줄, 「이 단말」은 두 줄. */
   rows?: (seen: Seen) => Row[];
   total?: (seen: Seen) => number;
@@ -136,6 +138,31 @@ const backend = (options: BackendOptions = {}) => {
           isActive: true,
           versionNo: 1,
         }),
+    },
+    {
+      match: (request) => new URL(request.url).pathname === '/mdm/locations/4',
+      respond: () => {
+        if (options.aliasName === undefined) {
+          return jsonResponse({ message: '' }, { status: 404 });
+        }
+
+        return jsonResponse({
+          location: {
+            locationId: 4,
+            warehouseId: 1,
+            parentLocationId: 3,
+            locationCode: 'V9-R2',
+            locationName: 'R2 랙',
+            isActive: true,
+            aliasName: options.aliasName,
+            locationLevelCode: 'RACK',
+            isLeaf: true,
+            systemRoleCode: null,
+            hasItemRestriction: false,
+            itemRestricted: false,
+          },
+        });
+      },
     },
     /* 셸이 큐를 읽자마자 보내 본다. 닿지 않게 두어야 대기 건이 남는다. */
     {
@@ -252,7 +279,7 @@ describe('적치 기록 화면', () => {
       '1',
       '21:39',
       'V9-X',
-      'V9-R2',
+      'R2',
       '10EA',
     ]);
     expect(
@@ -281,6 +308,19 @@ describe('적치 기록 화면', () => {
     expect(screen.getByRole('tab', { name: t.tabs.mine })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('11월 18일 (수) 오늘')).toBeInTheDocument();
     expect(screen.getByText(t.count(1))).toBeInTheDocument();
+  });
+
+  it('위치 칸은 맨 아래 위치 하나 — 별칭이 있으면 별칭만(사용자 지시 2026-12-02)', async () => {
+    const { fetch } = backend({ aliasName: '자재 랙 2' });
+    render(fetch);
+
+    await screen.findByRole('table', { name: t.listLabel });
+    const [row] = bodyRows();
+    const place = within(row as HTMLElement).getAllByRole('cell')[3];
+    await waitFor(() => {
+      expect(place).toHaveTextContent('자재 랙 2');
+    });
+    expect(place).not.toHaveTextContent('R2');
   });
 
   it('US1-3 「이 단말」 탭은 scope=TERMINAL 로 다시 불러 다른 작업자의 적치도 보인다', async () => {

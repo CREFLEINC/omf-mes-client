@@ -5,8 +5,14 @@ import { Link, Navigate, useParams } from 'react-router';
 import { useOutbox } from '../patterns/outbox';
 import { useScreenTitle } from '../patterns/screen-title';
 import { useResumableTasks } from '../patterns/task-draft';
-import { areaOf, homeAreas, type HomeScreen } from './home-menu';
-import { countOf, sumOf, useCountBasis, useWorkCounts } from './work-counts';
+import { areaOf, homeAreas, visibleScreens, type HomeScreen } from './home-menu';
+import {
+  countOf,
+  sumOf,
+  useTerminalWarehouse,
+  useWorkCounts,
+  type TerminalWarehouse,
+} from './work-counts';
 import './shell-home.css';
 
 const t = messages.shellHome;
@@ -43,17 +49,28 @@ const ScreenRow = ({ screen, count }: { screen: HomeScreen; count: number | unde
 );
 
 /**
- * 수의 기준 한 줄 — 창고 아이콘과 이 기기의 창고 이름만(「이 기기: … 기준」 글자는 뺐다, 사용자 지시
- * 2026-11-23). 창고가 없는 기기는 「공장 전체」. 수를 모르면 나타나지 않는다.
+ * 수의 기준 한 줄 — 창고 아이콘과 이 기기의 창고 이름, 그 뒤 괄호에 창고 코드(사용자 지시 2026-12-02), 오른쪽 정렬.
+ * 「이 기기: … 기준」 글자는 뺐다(사용자 지시 2026-11-23). 창고가 없는 기기는 「공장 전체」. 수를 모르면 나타나지 않는다.
  */
-const CountBasis = ({ counts }: { counts: ReturnType<typeof useWorkCounts> }) => {
-  const basis = useCountBasis(counts !== undefined);
-  if (counts === undefined || basis === undefined) return null;
+const CountBasis = ({
+  counts,
+  warehouse,
+}: {
+  counts: ReturnType<typeof useWorkCounts>;
+  warehouse: TerminalWarehouse | null | undefined;
+}) => {
+  if (counts === undefined || warehouse === undefined) return null;
 
   return (
     <p className="shell-home__basis">
       <Icon name="warehouse" size={20} />
-      <span>{basis ?? t.workCount.basisPlant}</span>
+      <span>
+        {warehouse === null
+          ? t.workCount.basisPlant
+          : warehouse.code === undefined
+            ? warehouse.name
+            : `${warehouse.name} (${warehouse.code})`}
+      </span>
     </p>
   );
 };
@@ -77,6 +94,7 @@ export const ShellHome = () => {
   const resumable = useResumableTasks();
   const { pending, rejected } = useOutbox();
   const counts = useWorkCounts();
+  const warehouse = useTerminalWarehouse();
 
   return (
     <nav aria-label={t.label} className="shell-home">
@@ -146,14 +164,15 @@ export const ShellHome = () => {
       )}
 
       {/* 수의 기준(이 기기의 창고)은 업무 바로 위다 - 업무 행의 남은 작업 수를 읽기 전에 본다(사용자 지시 2026-11-23). */}
-      <CountBasis counts={counts} />
+      <CountBasis counts={counts} warehouse={warehouse} />
 
       <section className="shell-home__group">
         <h2>{t.areas.label}</h2>
         <ul className="shell-home__areas">
           {homeAreas.map((area) => {
+            const screens = visibleScreens(area, warehouse?.typeCode);
             /* 남은 일이 있으면 「작업 N개」 자리에 「남은 작업 [합]」(확정 2026-10-28). 0·실패면 지금처럼. */
-            const left = sumOf(area.screens, counts);
+            const left = sumOf(screens, counts);
             const hasLeft = left !== undefined && left > 0;
 
             return (
@@ -174,9 +193,7 @@ export const ShellHome = () => {
                       <CountBadge count={left} />
                     </span>
                   ) : (
-                    <span className="shell-home__area-count">
-                      {t.areas.count(area.screens.length)}
-                    </span>
+                    <span className="shell-home__area-count">{t.areas.count(screens.length)}</span>
                   )}
                   <Icon name="chevron_right" size={24} className="shell-home__chevron" />
                 </Link>
@@ -202,6 +219,7 @@ export const ShellHome = () => {
 export const HomeAreaScreen = () => {
   const area = areaOf(useParams().area);
   const counts = useWorkCounts();
+  const warehouse = useTerminalWarehouse();
   useScreenTitle(area?.label ?? t.label);
 
   /* 없는 업무 주소는 첫 화면으로 돌린다. 빈 목록을 세우면 어디로 가야 할지 모른다. */
@@ -217,7 +235,7 @@ export const HomeAreaScreen = () => {
   return (
     <nav aria-label={area.label} className="shell-home">
       <ul className="shell-home__rows">
-        {area.screens.map((screen) => (
+        {visibleScreens(area, warehouse?.typeCode).map((screen) => (
           <li key={screen.to}>
             <ScreenRow screen={screen} count={countOf(screen, counts)} />
           </li>
