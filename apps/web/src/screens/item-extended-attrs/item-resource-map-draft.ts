@@ -23,6 +23,10 @@ export interface ItemResourceMapFormValues {
   /** 입력 도중의 빈 값을 표현하려고 문자열로 든다 */
   priorityNo: string;
   remarks: string;
+  /** 금형 교체 시간(분) — 비우면 미등록. 자동 분배가 앞 칸과 기본 금형이 다를 때 뺀다(서버 #1216). */
+  moldChangeMinutes: string;
+  /** 퍼징 시간(분) — 비우면 미등록. 자동 분배가 앞 칸과 품목이 다를 때 뺀다(서버 #1216). */
+  purgeMinutes: string;
 }
 
 /** 서버 기본값과 같게 둔다 — 다르면 창에서 비워 둔 것과 서버가 채운 값이 어긋난다. */
@@ -35,6 +39,8 @@ export const ITEM_RESOURCE_MAP_FORM_FIELDS = [
   'moldId',
   'priorityNo',
   'remarks',
+  'moldChangeMinutes',
+  'purgeMinutes',
 ] as const;
 
 const idText = (value: number | null): string => (value === null ? '' : String(value));
@@ -46,6 +52,8 @@ export const createItemResourceMapFormValues = (): ItemResourceMapFormValues => 
   isDefault: false,
   priorityNo: DEFAULT_PRIORITY_NO,
   remarks: '',
+  moldChangeMinutes: '',
+  purgeMinutes: '',
 });
 
 export const toItemResourceMapFormValues = (row: ItemResourceMap): ItemResourceMapFormValues => ({
@@ -55,12 +63,17 @@ export const toItemResourceMapFormValues = (row: ItemResourceMap): ItemResourceM
   isDefault: row.isDefault,
   priorityNo: String(row.priorityNo),
   remarks: row.remarks ?? '',
+  moldChangeMinutes: row.moldChangeMinutes == null ? '' : String(row.moldChangeMinutes),
+  purgeMinutes: row.purgeMinutes == null ? '' : String(row.purgeMinutes),
 });
 
 const textToId = (value: string): number | null => (value === '' ? null : Number(value));
 
 const textToOptionalText = (value: string): string | null =>
   value.trim() === '' ? null : value.trim();
+
+const textToMinutes = (value: string): number | null =>
+  value.trim() === '' ? null : Number(value.trim());
 
 /**
  * 등록 본문. **키를 하나씩 열거해 만든다** — 조회 응답을 스프레드하면 이름 칸과 식별자가
@@ -79,6 +92,8 @@ export const toItemResourceMapCreate = (
   isDefault: values.isDefault,
   priorityNo: Number(values.priorityNo),
   remarks: textToOptionalText(values.remarks),
+  moldChangeMinutes: textToMinutes(values.moldChangeMinutes),
+  purgeMinutes: textToMinutes(values.purgeMinutes),
 });
 
 /**
@@ -96,6 +111,8 @@ export const toItemResourceMapUpdate = (
   isDefault: values.isDefault,
   priorityNo: Number(values.priorityNo),
   remarks: textToOptionalText(values.remarks),
+  moldChangeMinutes: textToMinutes(values.moldChangeMinutes),
+  purgeMinutes: textToMinutes(values.purgeMinutes),
 });
 
 /**
@@ -124,4 +141,6 @@ export const isSameItemResourceMapValues = (
   a.moldId === b.moldId &&
   a.isDefault === b.isDefault &&
   a.priorityNo === b.priorityNo &&
-  a.remarks === b.remarks;
+  a.remarks === b.remarks &&
+  a.moldChangeMinutes === b.moldChangeMinutes &&
+  a.purgeMinutes === b.purgeMinutes;
