@@ -794,8 +794,8 @@ describe('appRouter — 재고조정의 진입 경로', () => {
    * **C46** — 메뉴에 항목이 있다. 주소와 글자를 **둘 다** 센다: 주소만 보면 이름이 다른 메뉴가
    * 같은 화면을 열어도 통과하고, 글자만 보면 이름만 같고 다른 곳으로 가는 메뉴가 통과한다.
    */
-  it('사이드바의 재고 관리 묶음에서 이 화면 탭으로 닿는다', async () => {
-    expect(await hubTabLinks('재고 관리')).toContainEqual({
+  it('사이드바의 자재 재고 관리 묶음에서 이 화면 탭으로 닿는다', async () => {
+    expect(await hubTabLinks('자재 재고 관리')).toContainEqual({
       name: '재고조정',
       href: '/logistics/stock-adjust',
     });
@@ -1275,8 +1275,10 @@ describe('appRouter — 부적합 처분 관리의 진입 경로', () => {
 });
 
 describe('appRouter — 재고 재등록의 진입 경로', () => {
-  it('출하 반품·재고 갈래의 정식 route가 등록돼 있다', () => {
+  /* 탭은 없앴고 옛 주소는 제품 현황 관리 「처리 대기만」으로 넘긴다(omf-all-around#375) — 북마크가 끊기지 않는다. */
+  it('옛 재등록 주소가 남아 제품 현황 관리로 넘긴다', () => {
     expect(routedPaths()).toContain('/shipment/stock-reinstatements');
+    expect(routedPaths()).toContain('/shipment/product-stock-status');
   });
 });
 

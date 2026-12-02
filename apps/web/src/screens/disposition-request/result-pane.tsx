@@ -151,7 +151,8 @@ export const ResultPane = ({
           reason={followUp.reinstate.reason}
           to={
             followUp.reinstate.reason === undefined
-              ? `/shipment/stock-reinstatements?decision=${String(decisions.rows.find((row) => row.dispositionTypeCode === 'NORMAL')?.dispositionDecisionId ?? '')}`
+              ? /* 재등록은 제품 재고 관리 › 제품 현황 관리로 옮겼다 — 처리 대기 LOT 을 거른 채 연다(omf-all-around#375). */
+                '/shipment/product-stock-status?pending=true'
               : undefined
           }
         />

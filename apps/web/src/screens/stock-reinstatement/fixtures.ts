@@ -96,6 +96,8 @@ export interface ReinstatementStubOptions {
   dispositionTypeCode?: string;
   /** LOT 종류 — 기본 제품. 처분 유형과 따로 움직인다(제품 + 특채 · 자재 + 정상). */
   lotTypeCode?: string;
+  /** 품목유형 — 기본 제품(FINISHED). 재등록 대상 창고 유형을 정한다(omf-all-around#375). */
+  itemTypeCode?: string;
 }
 
 export const reinstatementStub = (options: ReinstatementStubOptions = {}): StubFetch => {
@@ -198,6 +200,19 @@ export const reinstatementStub = (options: ReinstatementStubOptions = {}): StubF
             },
           ]),
         ),
+    },
+    {
+      match: (request) => request.method === 'GET' && /^\/mdm\/items\/\d+$/.test(pathOf(request)),
+      respond: () =>
+        jsonResponse({
+          item: {
+            itemId: 8101,
+            itemCode: 'FG-SYNTH-01',
+            itemName: '합성 완제품',
+            itemTypeCode: options.itemTypeCode ?? 'FINISHED',
+            isActive: true,
+          },
+        }),
     },
     {
       match: (request) => request.method === 'GET' && pathOf(request) === '/mdm/warehouses',

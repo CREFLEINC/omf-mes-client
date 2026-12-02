@@ -118,6 +118,7 @@ export const BalanceFilterBar = ({
     inventoryStatus: appliedInventoryStatus,
     ownership: appliedOwnership,
     includeZero: appliedIncludeZero,
+    pendingOnly: appliedPendingOnly,
     inboundLotNo: appliedInboundLotNo,
     inboundLot: appliedInboundLot,
   } = appliedFilters;
@@ -132,6 +133,7 @@ export const BalanceFilterBar = ({
       inventoryStatus: appliedInventoryStatus,
       ownership: appliedOwnership,
       includeZero: appliedIncludeZero,
+      pendingOnly: appliedPendingOnly,
       inboundLotNo: appliedInboundLotNo,
       inboundLot: appliedInboundLot,
     });
@@ -144,6 +146,7 @@ export const BalanceFilterBar = ({
     appliedInventoryStatus,
     appliedOwnership,
     appliedIncludeZero,
+    appliedPendingOnly,
     appliedInboundLotNo,
     appliedInboundLot,
   ]);
@@ -359,6 +362,16 @@ export const BalanceFilterBar = ({
               }}
             >
               {t.fields.includeZero}
+            </Checkbox>
+          </div>
+          <div className="field-cell field-cell-unlabeled">
+            <Checkbox
+              checked={filters.pendingOnly}
+              onChange={(event) => {
+                setFilters((prev) => ({ ...prev, pendingOnly: event.target.checked }));
+              }}
+            >
+              {t.fields.pendingOnly}
             </Checkbox>
           </div>
         </div>

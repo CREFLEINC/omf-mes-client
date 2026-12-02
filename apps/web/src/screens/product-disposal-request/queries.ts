@@ -7,6 +7,7 @@ import { runRequest } from '../../patterns/request';
 import {
   DISPOSAL_DISPOSITION_TYPE,
   DISPOSAL_PARTNER_ROLE,
+  SOURCE_DOCUMENT_TYPE_CODE,
   ISSUE_TYPE_OTHER,
   ROUTE_LOOKUP_APPROVAL_TYPE,
 } from './codes';
@@ -34,11 +35,13 @@ const PAGE_SIZE = 50;
 
 export const disposalRequestKeys = {
   all: ['product-disposal-request'] as const,
-  targets: (page: number) => ['product-disposal-request', 'targets', page] as const,
+  targets: (page: number, itemTypeCodes: readonly string[] | undefined, lotId: number | null) =>
+    ['product-disposal-request', 'targets', page, itemTypeCodes, lotId] as const,
   partners: () => ['product-disposal-request', 'partners'] as const,
   route: () => ['product-disposal-request', 'route'] as const,
   placement: (lotId: number) => ['product-disposal-request', 'placement', lotId] as const,
-  history: (page: number) => ['product-disposal-request', 'history', page] as const,
+  history: (page: number, itemTypeCodes: readonly string[] | undefined) =>
+    ['product-disposal-request', 'history', page, itemTypeCodes] as const,
   approval: (id: number) => ['product-disposal-request', 'approval', id] as const,
   detail: (id: number) => ['product-disposal-request', 'detail', id] as const,
 };
@@ -66,18 +69,32 @@ export interface TargetListResult {
  * 는 「무엇으로 판정됐는가」다. 앞의 것만 걸면 재작업·정상 판정까지 폐기 목록에 오고, 뒤의 것만
  * 걸면 **이미 폐기한 건이 계속 남아 같은 건을 두 번 처리한다**(계약 주석이 지목한 사고다).
  */
-export const useDisposalTargets = (page: number): UseQueryResult<TargetListResult> => {
+/*
+ * ⭐ **처리 대기(`actionPending`)로 좁힌다**(omf-all-around#375) — `followUpPending` 은 폐기 요청을 올려 둔(아직 출고 전) 판정도
+ * 남겨 같은 판정을 두 번 요청할 수 있었다. 처리 대기는 살아 있는 폐기 요청이 있으면 빠지고, 결재가 반려되면 돌아온다.
+ * 메뉴 범위의 품목유형(`itemTypeCode`)도 함께 건다 — 자재 / 제품 재고 관리의 폐기 처리가 같은 화면을 쓴다.
+ */
+export const useDisposalTargets = (
+  page: number,
+  itemTypeCodes: readonly string[] | undefined,
+  /** 현황 관리에서 고른 LOT — 있으면 그 LOT 의 판정만 묻는다. */
+  lotId: number | null,
+  enabled: boolean,
+): UseQueryResult<TargetListResult> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: disposalRequestKeys.targets(page),
+    queryKey: disposalRequestKeys.targets(page, itemTypeCodes, lotId),
+    enabled,
     queryFn: async () => {
       const data = await runRequest(() =>
         client.GET('/quality/disposition-decisions', {
           params: {
             query: {
               dispositionTypeCode: DISPOSAL_DISPOSITION_TYPE,
-              followUpPending: true,
+              actionPending: true,
+              ...(itemTypeCodes === undefined ? {} : { itemTypeCode: [...itemTypeCodes] }),
+              ...(lotId === null ? {} : { lotId }),
               page,
               size: PAGE_SIZE,
             },
@@ -236,25 +253,34 @@ export interface IssueHistoryResult {
 }
 
 /**
- * 「처리 이력」 탭 — **이 화면이 올린 폐기 출고들.**
+ * 「처리 이력」 — **처분 판정에서 올린 폐기 출고들.**
  *
- * ⛔ **원천 문서 유형으로 좁히지 못한다.** 목록 질의에 그 축이 없다(`5b3d773` 실측 — 상세와
- * 생성 본문에는 있는데 조회 조건에는 없다). 그래서 **기타출고 전체**가 온다: 자재 폐기
- * (`W-01-06`)가 만든 전표도 같은 유형이라 함께 섞인다.
+ * ⭐ **원천 문서 유형과 메뉴 범위로 좁힌다**(omf-all-around#375) — 목록 질의에 그 두 축이 생겼다. 그래서 자재 폐기
+ * (`W-01-06`)가 만든 기타출고가 더 섞이지 않고, 자재 / 제품 재고 관리의 폐기 처리가 제 범위의 품목이 담긴 전표만 본다.
  *
  * ⚠ **화면이 응답을 거르지 않는다**(L-11) — 쪽 단위 목록을 화면에서 거르면 「이 쪽에서 걸러낸
- * 것」이 되고 총 건수와 어긋난다. 대신 **원천을 열로 보이고 섞인다는 사실을 적는다**(A-11).
- * 좁히는 축이 계약에 생기면 그때 질의로 옮긴다.
+ * 것」이 되고 총 건수와 어긋난다. 좁히는 일은 질의가 한다.
  */
-export const useIssueHistory = (page: number): UseQueryResult<IssueHistoryResult> => {
+export const useIssueHistory = (
+  page: number,
+  itemTypeCodes: readonly string[] | undefined,
+): UseQueryResult<IssueHistoryResult> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: disposalRequestKeys.history(page),
+    queryKey: disposalRequestKeys.history(page, itemTypeCodes),
     queryFn: async () => {
       const data = await runRequest(() =>
         client.GET('/logistics/goods-issues', {
-          params: { query: { issueTypeCode: ISSUE_TYPE_OTHER, page, size: PAGE_SIZE } },
+          params: {
+            query: {
+              issueTypeCode: ISSUE_TYPE_OTHER,
+              sourceDocumentTypeCode: SOURCE_DOCUMENT_TYPE_CODE,
+              ...(itemTypeCodes === undefined ? {} : { itemTypeCode: [...itemTypeCodes] }),
+              page,
+              size: PAGE_SIZE,
+            },
+          },
         }),
       );
 

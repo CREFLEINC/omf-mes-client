@@ -113,6 +113,8 @@ export interface LotDetailPaneProps {
   onRetryReferences: () => void;
   /** LOT 상태 이름(서버 코드 목록 LOT_STATUS · omf-all-around#360). 없으면 코드를 그대로 보인다. */
   codeNames?: StockCodeNames;
+  /** 구획 맨 위 오른쪽의 일 단추 — 현황 관리의 [재등록] · [폐기 요청](omf-all-around#375). */
+  actions?: ReactNode;
 }
 
 /**
@@ -136,6 +138,7 @@ export const LotDetailPane = ({
   partnerLookup,
   onRetryReferences,
   codeNames,
+  actions,
 }: LotDetailPaneProps) => {
   const { lot } = detail;
   const expiry = classifyExpiry(lot.expiryDate, today);
@@ -205,6 +208,7 @@ export const LotDetailPane = ({
 
   return (
     <>
+      {actions}
       <SummaryList label={t.detail.attributes(lot.lotNo)} items={attributes} />
 
       {/* 유효기한 기준·수량 출처 안내문은 걷었다(사용자 지시 2026-11-18). */}

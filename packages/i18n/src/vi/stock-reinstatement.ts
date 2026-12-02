@@ -39,6 +39,7 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     confirm: 'Xác nhận đăng ký lại',
     submit: 'Chốt đăng ký lại',
     keepEditing: 'Tiếp tục nhập',
+    close: 'Đóng',
   },
   accessibility: {
     candidateLoading: 'Đang tải danh sách chờ đăng ký lại',
@@ -82,11 +83,14 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
       'Chưa có lý do đăng ký lại nào được đăng ký. Đây là mục tùy chọn nên không chặn việc chốt.',
     selectPlaceholder: 'Hãy chọn',
     noStockableLocation: 'Kho này không có vị trí nào để tồn kho. Hãy chọn kho khác.',
+    noTargetWarehouse:
+      'Không có kho nào để chuyển mặt hàng này. Hãy đăng ký kho trước trong quản lý kho.',
   },
   warning: {
     title: 'Đăng ký lại xong thì LOT này sẽ xuất hàng được',
     transition: 'Lot Status: Hold → Release',
-    stock: (qty: number): string => `Tồn kho: kho hàng lỗi → kho thành phẩm ${String(qty)}`,
+    stock: (target: string, qty: number): string =>
+      `Tồn kho: kho hàng lỗi → ${target} ${String(qty)}`,
     concessionTitle: 'Đăng ký lại xong thì tồn kho đặc cách này được dùng như tồn kho khác',
     concessionStock: (qty: number): string =>
       `Tồn kho: kho hàng lỗi → kho đã chọn ${String(qty)} (bình thường · khả dụng)`,
@@ -104,6 +108,7 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
       'Sau khi xác nhận, không thể hoàn tác trên màn hình này. Muốn hạn chế sử dụng lại phải qua thủ tục phán định · tạm giữ.',
   },
   success: (qty: number): string => `Đã đăng ký lại ${String(qty)} tồn kho.`,
+  irreversibleNote: 'Sau khi xác nhận thì không thể hủy.',
   empty: {
     title: 'Không có mục nào chờ đăng ký lại',
     description:
