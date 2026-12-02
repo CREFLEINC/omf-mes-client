@@ -662,7 +662,8 @@ export const ProductionFlowScreen = () => {
   const [sessionPhase, setSessionPhase] = useState<SessionPhase>('idle');
 
   const sessionEnd = useWorkSessionEnd({
-    workSessionId: openSession.session?.workSessionId ?? null,
+    /* 옆 단말이 연 세션일 수 있다 — 단말 분리(017)에서 시작 단말이 연 세션을 실적 단말이 닫는다(#381). */
+    workSessionId: openSession.endTarget?.workSessionId ?? null,
     workerNo: entry.workerNo ?? '',
     onSuccess: () => {
       setSessionPhase('ended');
@@ -714,7 +715,7 @@ export const ProductionFlowScreen = () => {
       isFetching: currentLot.isFetching,
       hasLot: currentLot.data !== null,
       gate: gates.complete,
-      hasSession: openSession.session !== null,
+      hasSession: openSession.endTarget !== null,
       isSessionAbsent: openSession.isAbsent,
       isSessionPending: openSession.isPending,
       hasWorkerNo: entry.workerNo !== null,
@@ -759,7 +760,7 @@ export const ProductionFlowScreen = () => {
   }, [
     currentLot.isFetching,
     currentLot.data,
-    openSession.session,
+    openSession.endTarget,
     openSession.isPending,
     gates.complete,
   ]);
@@ -802,7 +803,7 @@ export const ProductionFlowScreen = () => {
     setSessionPhase('ending');
 
     const body = sessionEndBodyRef.current;
-    if (body !== null && openSession.session !== null && entry.workerNo !== null) {
+    if (body !== null && openSession.endTarget !== null && entry.workerNo !== null) {
       sessionEnd.write(body);
       return;
     }
