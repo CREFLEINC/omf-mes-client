@@ -368,6 +368,10 @@ export const itemResourceMapFixtures: ItemResourceMap[] = [
     isActive: true,
     remarks: '합성 비고',
     versionNo: 3,
+    moldChangeMinutes: 30,
+    purgeMinutes: 15,
+    moldCavityCount: 4,
+    moldActiveCavityCount: 3,
   },
   {
     itemResourceMapId: 6002,
@@ -388,6 +392,8 @@ export const itemResourceMapFixtures: ItemResourceMap[] = [
     isActive: true,
     remarks: null,
     versionNo: 1,
+    moldChangeMinutes: null,
+    purgeMinutes: null,
   },
   {
     itemResourceMapId: 6003,
@@ -408,5 +414,7 @@ export const itemResourceMapFixtures: ItemResourceMap[] = [
     isActive: false,
     remarks: null,
     versionNo: 5,
+    moldChangeMinutes: null,
+    purgeMinutes: null,
   },
 ];

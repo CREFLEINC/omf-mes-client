@@ -474,6 +474,14 @@ export interface ItemResourceMap {
   remarks: string | null;
   /** 수정의 If-Match 값 — 목록 행마다 실린다. */
   versionNo: number;
+  /** 금형 교체 시간(분) — null 은 미등록. 자동 분배가 앞 칸과 기본 금형이 다를 때 뺀다(서버 #1216). */
+  moldChangeMinutes: number | null;
+  /** 퍼징 시간(분) — null 은 미등록. 앞 칸과 품목이 다를 때 뺀다(서버 #1216). */
+  purgeMinutes: number | null;
+  /** 금형 캐비티 수(표시용) — 금형 없는 연결은 null(서버 #1219). */
+  moldCavityCount?: number | null;
+  /** 금형 사용 캐비티 수(표시용) — 금형 없는 연결은 null(서버 #1219). */
+  moldActiveCavityCount?: number | null;
 }
 
 export interface ItemResourceMapListQuery {

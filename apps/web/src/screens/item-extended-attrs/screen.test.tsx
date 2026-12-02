@@ -2498,6 +2498,8 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑', () => {
       isDefault: false,
       priorityNo: 100,
       remarks: null,
+      moldChangeMinutes: null,
+      purgeMinutes: null,
     });
     expect(post.headers.get('Idempotency-Key')).toMatch(UUID);
     expect(post.headers.has('If-Match')).toBe(false);
@@ -2574,6 +2576,8 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑', () => {
       isDefault: true,
       priorityNo: 10,
       remarks: null,
+      moldChangeMinutes: 30,
+      purgeMinutes: 15,
     });
   });
 

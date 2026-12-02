@@ -16,6 +16,7 @@ import {
   segmentShifts,
   type DistributionSegment,
   type DistributionTarget,
+  type StandardCycle,
 } from './segmented-distribution-model';
 
 const ph = messages.erpWorkOrderFlow.process.placeholders;
@@ -38,40 +39,61 @@ const shiftChoices = (shifts: readonly PlanShift[]) => [
 const CycleQtyCell = ({
   n,
   row,
-  target,
+  unit,
+  info,
   disabled,
   onChange,
 }: {
   n: number;
   row: DistributionSegment;
-  target: DistributionTarget;
+  unit: string;
+  info: CycleInfo;
   disabled: boolean;
   onChange: (rowId: string, patch: Partial<DistributionSegment>) => void;
 }) => {
-  const base = target.cycleQty ?? 1;
+  const base = info.base?.qty ?? 1;
   const changed = row.cycleQty !== undefined && Number(row.cycleQty) !== base;
+  /* 기준 수량이 금형에서 왔으면 「캐비티 4 중 3」(줄이지 않았으면 「캐비티 4」)을 참고로 둔다. */
+  const cavity = info.cavity;
   return (
     <div className="dist-condition-cycle">
       <TextField
         size="md"
         inputMode="decimal"
         aria-label={`조건 ${n} 기준 수량`}
-        className={segmentCycleQty(target, row) === null ? 'erp-wo-required-empty' : undefined}
+        className={segmentCycleQty(base, row) === null ? 'erp-wo-required-empty' : undefined}
         value={row.cycleQty ?? String(base)}
         disabled={disabled}
         onChange={(event) => onChange(row.id, { cycleQty: event.target.value })}
       />
-      <span>{target.unit}</span>
-      {changed && <span className="dist-condition-muted">기본 {formatQty(base)}</span>}
+      <span>{unit}</span>
+      {changed ? (
+        <span className="dist-condition-muted">기본 {formatQty(base)}</span>
+      ) : (
+        cavity && (
+          <span className="dist-condition-muted">
+            {cavity.active < cavity.count
+              ? `캐비티 ${cavity.count} 중 ${cavity.active}`
+              : `캐비티 ${cavity.count}`}
+          </span>
+        )
+      )}
     </div>
   );
 };
+
+/** 조건의 기본 표준 C/T(그 라인 기본 금형 반영)와, 기준 수량이 금형에서 왔으면 캐비티 수. */
+export interface CycleInfo {
+  base: StandardCycle | null;
+  cavity?: { count: number; active: number };
+}
 
 export const DistributionConditionTable = ({
   rows,
   numberOf,
   targetOf,
   shiftsOf,
+  cycleOf,
   selectable,
   selected,
   disabled,
@@ -84,6 +106,8 @@ export const DistributionConditionTable = ({
   numberOf: (row: DistributionSegment) => number;
   targetOf: (owner: string) => DistributionTarget | undefined;
   shiftsOf: (owner: string) => readonly PlanShift[] | undefined;
+  /** 조건(라인)의 기본 표준 C/T 와 캐비티 — 라인 기본 금형을 받기 전에는 공정 기준값. */
+  cycleOf: (row: DistributionSegment) => CycleInfo;
   selectable: boolean;
   selected: readonly string[];
   disabled: boolean;
@@ -131,7 +155,8 @@ export const DistributionConditionTable = ({
             const shifts = shiftsOf(row.owner);
             const chosen =
               shifts === undefined || segmentShifts({ shifts }, row.shiftId).length > 0;
-            const cycleTime = target?.bottleneckCycleTimeSec;
+            const info = cycleOf(row);
+            const cycleTime = info.base?.seconds;
             return (
               <tr key={row.id} className={row.applied ? 'is-applied' : undefined}>
                 {selectable && (
@@ -195,7 +220,8 @@ export const DistributionConditionTable = ({
                     <CycleQtyCell
                       n={n}
                       row={row}
-                      target={target}
+                      unit={target.unit}
+                      info={info}
                       disabled={disabled}
                       onChange={onChange}
                     />

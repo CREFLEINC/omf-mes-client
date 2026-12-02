@@ -64,6 +64,20 @@ const recordingFetch = (route: StubRoute): { fetch: StubFetch; urls: URL[] } => 
 };
 
 describe('toProductionPlanFact', () => {
+  it('서버 표준 C/T 와 기준 수량을 함께 옮긴다 — C/T 미설정은 null(서버 #1221)', () => {
+    expect(
+      toProductionPlanFact({
+        ...productionPlan(101),
+        standardCycleTimeSec: 60,
+        standardCycleQty: 3,
+      }).standardCycle,
+    ).toEqual({ seconds: 60, qty: 3 });
+    expect(
+      toProductionPlanFact({ ...productionPlan(101), standardCycleTimeSec: null }).standardCycle,
+    ).toBeNull();
+    expect(toProductionPlanFact(productionPlan(101))).not.toHaveProperty('standardCycle');
+  });
+
   it('생략된 선택 필드는 공개 fact에서 모두 null로 통일한다', () => {
     expect(toProductionPlanFact(productionPlan(101))).toMatchObject({
       plannedLineId: null,

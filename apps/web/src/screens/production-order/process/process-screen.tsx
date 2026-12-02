@@ -66,7 +66,7 @@ import { deletePlan, runPlanStep } from './plan-runner';
 import { PlanStep } from './plan-step';
 import { lineShiftTakenMessage, slotHolderText, usePlanSlotConflicts } from './line-day-plans';
 import { usePlanShifts } from './plan-shifts';
-import { bottleneckCycle } from './segmented-distribution-model';
+import { bottleneckCycle, cycleOperationsOf } from './segmented-distribution-model';
 import {
   canEnter,
   firstOpenStep,
@@ -818,6 +818,10 @@ export const ProcessWorkspace = ({
                     )} 날짜나 생산 라인, 교대를 바꾸세요.`;
               }}
               distributionCycle={cycleTime}
+              distributionCycleOperations={
+                operations.data ? cycleOperationsOf(operations.data.items) : undefined
+              }
+              distributionItemId={order.itemId}
               distributionCycleTimeUnavailable={Boolean(routingId) && cycleTime === undefined}
               cycleTimeFor={(row) => (row.draft.routingId === routingId ? cycleTime : undefined)}
               currentOrderIds={[order.productionOrderId]}

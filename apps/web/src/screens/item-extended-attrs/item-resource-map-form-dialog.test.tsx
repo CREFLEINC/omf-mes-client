@@ -276,3 +276,24 @@ describe('ItemResourceMapFormDialog — 저장', () => {
     expect(screen.getByText('이 공장의 설비가 아닙니다.')).toBeInTheDocument();
   });
 });
+
+describe('ItemResourceMapFormDialog — 생산 전환 시간(서버 #1216)', () => {
+  it('금형 교체 · 퍼징 시간은 0~1440 정수(분)만 받고, 지금 값을 보인다', async () => {
+    const row = itemResourceMapFixtures[0]!;
+    const { user, onSave } = renderDialog({ row, initialValues: toItemResourceMapFormValues(row) });
+    const moldChange = screen.getByLabelText('금형 교체 시간(분)');
+    expect(moldChange).toHaveValue(30);
+    expect(screen.getByLabelText('퍼징 시간(분)')).toHaveValue(15);
+    await user.clear(moldChange);
+    await user.type(moldChange, '1500');
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText('0~1440 사이의 정수(분)로 입력하세요.')).toBeVisible();
+    await user.clear(moldChange);
+    await user.type(moldChange, '45');
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ moldChangeMinutes: '45', purgeMinutes: '15' }),
+    );
+  });
+});

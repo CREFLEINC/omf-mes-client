@@ -95,6 +95,9 @@ export const toolMaster = {
     availableShotCount: '사용 가능 타수',
     shotUsageRatio: '초과율',
     cavityCount: '캐비티 수',
+    /** 한쪽이 막혀 줄여 쓰는 캐비티(서버 #1219) — 계획의 기준 수량이 쓴다. */
+    activeCavityCount: '사용 캐비티 수',
+    activeCavityReason: '사용 캐비티를 줄인 까닭',
     guaranteedShotCount: '적정타수',
     currentShotCount: '누계 타발수',
     pmTriggerType: '예방보전 판정 기준',
@@ -119,6 +122,8 @@ export const toolMaster = {
     codePlaceholder: '툴코드를 입력하세요',
     namePlaceholder: '툴명을 입력하세요',
     cavityCountPlaceholder: '캐비티 수를 입력하세요',
+    activeCavityCountPlaceholder: '비우면 캐비티 전부 사용',
+    activeCavityReasonPlaceholder: '예: 4번 캐비티 막힘',
     guaranteedShotCountPlaceholder: '적정타수를 입력하세요',
     guaranteedShotCountInfo: '비워 두면 타발수 기준 예방보전 도래를 계산하지 않습니다.',
     pmTriggerTypePlaceholder: '예방보전 판정 기준을 고르세요',
@@ -185,6 +190,7 @@ export const toolMaster = {
     required: '필수 항목입니다.',
     codeBlank: '공백만으로는 툴코드를 만들 수 없습니다.',
     cavityPositiveInteger: '캐비티 수는 1 이상의 정수로 입력하세요.',
+    activeCavityRange: '사용 캐비티 수는 1 이상, 캐비티 수 이하의 정수로 입력하세요.',
     /** ⛔ 0 을 받지 않는다 — 적정타수 0 은 「없음」이 아니라 「이미 다 썼다」로 셈된다. */
     guaranteedPositiveInteger: '적정타수는 1 이상의 정수로 입력하세요. 없으면 비워 두세요.',
     cycleRequired: '판정 기준에 날짜를 넣었으면 주기 간격과 단위를 함께 입력하세요.',

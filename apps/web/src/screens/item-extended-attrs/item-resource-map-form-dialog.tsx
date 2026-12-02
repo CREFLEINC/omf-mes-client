@@ -64,6 +64,8 @@ export const ItemResourceMapFormDialog = ({
   const moldId = useId();
   const priorityId = useId();
   const remarksId = useId();
+  const moldChangeId = useId();
+  const purgeId = useId();
   /** 칸에 보이는 「코드 · 이름」. 창에서 고르면 바뀐다 */
   const [labels, setLabels] = useState({
     equipment: codeName(row?.equipmentCode ?? null, row?.equipmentName ?? null),
@@ -195,6 +197,37 @@ export const ItemResourceMapFormDialog = ({
             onChange={(event) => change({ priorityNo: event.target.value })}
             error={shownErrors.priorityNo}
             aria-required
+          />
+        </div>
+
+        {/* 생산 전환 시간(서버 #1216) — 자동 분배가 앞 칸과 금형 · 품목이 다를 때 그 교대 가동 시간에서 뺀다. */}
+        <div className="field-cell">
+          <FieldLabel htmlFor={moldChangeId} label={t.fields.moldChangeMinutes} />
+          <TextField
+            id={moldChangeId}
+            type="number"
+            min={0}
+            max={1440}
+            step={1}
+            placeholder={t.placeholders.minutes}
+            value={values.moldChangeMinutes}
+            onChange={(event) => change({ moldChangeMinutes: event.target.value })}
+            error={shownErrors.moldChangeMinutes}
+          />
+        </div>
+
+        <div className="field-cell">
+          <FieldLabel htmlFor={purgeId} label={t.fields.purgeMinutes} />
+          <TextField
+            id={purgeId}
+            type="number"
+            min={0}
+            max={1440}
+            step={1}
+            placeholder={t.placeholders.minutes}
+            value={values.purgeMinutes}
+            onChange={(event) => change({ purgeMinutes: event.target.value })}
+            error={shownErrors.purgeMinutes}
           />
         </div>
 

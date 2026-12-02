@@ -10,20 +10,29 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
 import { formatQty } from './process-model';
 import { cycleTimeText } from './cycle-time-summary';
-import { usePlanningDays, planningDayKey, type PlanningDay } from './planning-working-days';
+import {
+  useDistributionCalendar,
+  type DistributionCalendarTarget,
+} from './distribution-calendar-query';
 import { DistributionPeriodPicker } from './distribution-period-picker';
 import { Select } from '../../../patterns/select';
 import { DistributionHelp } from './distribution-help';
 import { DistributionLinePicker } from './distribution-line-picker';
-import { DistributionConditionTable } from './distribution-condition-table';
+import { DistributionConditionTable, type CycleInfo } from './distribution-condition-table';
 import {
   DistributionCalendar,
   cellKey,
   type CalendarEntry,
   type CalendarLine,
 } from './distribution-calendar';
-import { WHOLE_DAY, useTakenLineShifts } from './line-day-plans';
-import { firstShiftId, shiftSeconds, usePlanShifts, type PlanShift } from './plan-shifts';
+import { WHOLE_DAY, useTakenLineSlots, type TakenLineShifts } from './line-day-plans';
+import {
+  breakSeconds,
+  firstShiftId,
+  shiftSeconds,
+  usePlanShifts,
+  type PlanShift,
+} from './plan-shifts';
 import { plantToday } from '../../../patterns/plant-time';
 import { recommendedPlanDate } from './manual-plan-defaults';
 import { shiftPlanDate } from './plan-view-model';
@@ -36,15 +45,20 @@ import {
 } from './distribution-summary';
 import {
   ALL_SHIFTS,
+  baseCycle,
+  cycleFromMold,
   distributionCells,
   previewSegments,
+  segmentCycle,
   segmentDates,
-  segmentCycleQty,
   segmentReady,
   segmentShifts,
+  type CalendarDay,
   type DistributionSegment,
   type DistributionTarget,
+  type LineContext,
   type OwnedDraft,
+  type PreviewContext,
   type SegmentPreview,
 } from './segmented-distribution-model';
 import './distribution-calendar.css';
@@ -62,10 +76,7 @@ export interface DistributionControlsProps {
   onDirtyChange?: (dirty: boolean) => void;
 }
 
-const capacityFor = (order: DistributionTarget) =>
-  order.bottleneckCycleTimeSec == null
-    ? undefined
-    : { cycleTimeSec: order.bottleneckCycleTimeSec, decimalScale: order.decimalScale ?? 0 };
+const NO_TAKEN: TakenLineShifts = new Map();
 
 const resultKey = (
   row: Pick<OwnedDraft, 'owner' | 'planDate' | 'plannedLineId' | 'plannedShiftId'>,
@@ -174,54 +185,67 @@ export const DistributionControls = ({
   const ready = active.filter((row) => segmentReady(targetOf(row.owner), row));
   const allReady = active.length > 0 && ready.length === active.length;
 
-  /* 가동 시간 · 최대 수량(표준 C/T 가 있으면) — 조건의 공장 · 라인 · 기간마다. */
-  const dayTargets = ready.flatMap((row) => {
-    const order = orders.find((item) => item.id === row.owner);
-    return order?.plantId
-      ? [
-          {
-            plantId: order.plantId,
-            productionLineId: Number(row.lineId),
-            from: row.start,
-            to: row.end,
-            capacity: capacityFor(order),
-          },
-        ]
-      : [];
-  });
-  const workingDays = usePlanningDays(open ? dayTargets : []);
-  const calendarBySegment = new Map<string, PlanningDay[]>();
-  for (const row of ready) {
-    const order = orders.find((item) => item.id === row.owner);
-    if (!order?.plantId || !workingDays.data) continue;
-    const days = segmentDates(row.start, row.end).map((date) =>
-      workingDays.data.get(
-        planningDayKey(order.plantId!, Number(row.lineId), date, capacityFor(order)),
-      ),
-    );
-    if (days.every((day) => day !== undefined))
-      calendarBySegment.set(row.id, days as PlanningDay[]);
-  }
-  /* 한 라인 · 한 날 · 한 교대에는 계획 하나 — 다른 ERP W/O 계획이 찬 칸(line-day-plans.ts). */
+  /* 한 라인 · 한 날 · 한 교대에는 계획 하나 — 다른 ERP W/O 계획이 찬 칸과 그 품목(line-day-plans.ts). */
   const readyDates = ready.flatMap((row) => [row.start, row.end]).sort();
-  const takenQuery = useTakenLineShifts(
+  const takenQuery = useTakenLineSlots(
     orders.flatMap((order) => (order.plantId ? [order.plantId] : [])),
     readyDates[0] ?? '',
     readyDates.at(-1) ?? '',
     orderIds,
     open && ready.length > 0,
   );
+  const taken: TakenLineShifts = takenQuery.data?.taken ?? NO_TAKEN;
+  const takenItems = takenQuery.data?.items;
+  /*
+   * 가동 시간(교대별 · 휴식 뺀 값) · 그 라인 기본 금형과 전환 시간 · 직전 계획 — 조건(라인 · 기간)마다. 다른 계획의 품목도 함께
+   * 물어 앞 칸과 금형이 같은지 본다. 표준 C/T 는 교대별 값을 받으려고 보낼 뿐, 최대 수량은 화면이 (가동 − 전환) × 기준 수량 ÷
+   * C/T 로 센다 — 기준 수량을 고쳐도 다시 묻지 않는다.
+   */
+  const calendarTargets: DistributionCalendarTarget[] = ready.flatMap((row) => {
+    const order = targetOf(row.owner);
+    if (!order?.plantId) return [];
+    const base = baseCycle(order, 1);
+    const others = new Set<number>();
+    for (const [key, day] of takenItems ?? [])
+      if (key.endsWith(`|${row.lineId}`)) for (const itemId of day.values()) others.add(itemId);
+    const itemIds =
+      order.itemId === undefined
+        ? []
+        : [order.itemId, ...[...others].filter((id) => id !== order.itemId)].slice(0, 20);
+    return [
+      {
+        key: row.id,
+        plantId: order.plantId,
+        productionLineId: Number(row.lineId),
+        from: row.start,
+        to: row.end,
+        ...(base === null
+          ? {}
+          : { capacity: { cycleTimeSec: base.seconds, decimalScale: order.decimalScale ?? 0 } }),
+        ...(itemIds.length ? { itemIds } : {}),
+      },
+    ];
+  });
   const plantsKnown = ready.every((row) => !!orders.find((item) => item.id === row.owner)?.plantId);
+  const calendarQuery = useDistributionCalendar(
+    open && (!plantsKnown || takenQuery.isSuccess) ? calendarTargets : [],
+  );
+  const calendarBySegment = new Map<string, CalendarDay[]>();
+  const lineContexts = new Map<string, LineContext>();
+  for (const [key, value] of calendarQuery.data ?? []) {
+    calendarBySegment.set(key, value.days);
+    if (value.line) lineContexts.set(key, value.line);
+  }
+  const context: PreviewContext = {
+    lines: lineContexts,
+    ...(takenItems ? { takenItems } : {}),
+  };
   const dataPending =
     ready.length > 0 &&
-    ((plantsKnown && workingDays.isPending) || (plantsKnown && takenQuery.isPending));
-  const dataFailed = workingDays.isError || takenQuery.isError;
-  const taken = takenQuery.data ?? new Map();
+    plantsKnown &&
+    (takenQuery.isPending || (calendarTargets.length > 0 && calendarQuery.isPending));
+  const dataFailed = calendarQuery.isError || takenQuery.isError;
 
-  const cells =
-    ready.length > 0 && !dataPending
-      ? distributionCells(shiftTargets, rows, existing, calendarBySegment, taken)
-      : [];
   const overs = overLimits(orders, rows);
   let preview: SegmentPreview | undefined;
   let previewError = '';
@@ -234,11 +258,19 @@ export const DistributionControls = ({
         calendarBySegment,
         plantToday(),
         taken,
+        context,
       );
     } catch (error) {
       previewError = error instanceof Error ? error.message : '분배 조건을 확인하세요.';
     }
   }
+
+  /* 달력 칸 — 분배 결과가 있으면 채운 뒤의 판정(채운 칸 다음 칸은 전환을 빼지 않는다), 없으면 지금 계획만으로. */
+  const cells =
+    preview?.cells ??
+    (ready.length > 0 && !dataPending
+      ? distributionCells(shiftTargets, rows, existing, calendarBySegment, taken, context)
+      : []);
 
   /* 칸 — 분배 결과 + (단건이면) 비어 있지만 넣을 수 있는 칸. 고친 수량을 덧씌운다. */
   const candidates: OwnedDraft[] = preview ? [...preview.drafts] : [];
@@ -382,27 +414,41 @@ export const DistributionControls = ({
       .filter((day) => day.statusCode === 'UNDETERMINED')
       .map((day) => day.date),
   ).size;
-  /* 조건마다 쓰는 표준 C/T — 이번 분배에서 기준 수량을 고친 조건은 그 값으로(겹치면 하나만). */
+  /* 조건마다 쓰는 표준 C/T — 그 라인 기본 금형의 사용 캐비티, 이번 분배에서 고친 기준 수량을 반영(겹치면 하나만). */
   const cycleTexts = [
     ...new Set(
       ready.flatMap((row) => {
         const target = targetOf(row.owner);
-        const qty = target ? segmentCycleQty(target, row) : null;
-        return target?.bottleneckCycleTimeSec != null && qty !== null
-          ? [
-              `표준 C/T ${cycleTimeText({ seconds: target.bottleneckCycleTimeSec, qty }, target.unit)}`,
-            ]
-          : [];
+        const cycle = target ? segmentCycle(target, row, lineContexts.get(row.id)) : null;
+        return target && cycle ? [`표준 C/T ${cycleTimeText(cycle, target.unit)}`] : [];
+      }),
+    ),
+  ];
+  /* 생산 전환 시간 — 분배할 품목이 그 라인에서 쓰는 값(서버 #1216). 등록되지 않았으면 보이지 않는다. */
+  const changeoverTexts = [
+    ...new Set(
+      ready.flatMap((row) => {
+        const target = targetOf(row.owner);
+        const own =
+          target?.itemId === undefined
+            ? undefined
+            : lineContexts.get(row.id)?.changeovers.get(target.itemId);
+        return [
+          ...(own?.moldChangeSeconds ? [`금형 교체 ${durationText(own.moldChangeSeconds)}`] : []),
+          ...(own?.purgeSeconds ? [`퍼징 ${durationText(own.purgeSeconds)}`] : []),
+        ];
       }),
     ),
   ];
   const legend = [
     ...[...legendShifts.values()]
       .sort((a, b) => a.startTime.localeCompare(b.startTime))
-      .map(
-        (shift) => `${shift.name} ${shiftTime(shift)} 가동 ${durationText(shiftSeconds(shift))}`,
-      ),
+      .map((shift) => {
+        const rest = breakSeconds(shift);
+        return `${shift.name} ${shiftTime(shift)} 가동 ${durationText(shiftSeconds(shift) - rest)}${rest > 0 ? ` (휴식 ${durationText(rest)})` : ''}`;
+      }),
     ...cycleTexts,
+    ...changeoverTexts,
     ...(undetermined > 0 ? [`작업 캘린더 미설정 ${undetermined}일`] : []),
   ];
 
@@ -439,6 +485,24 @@ export const DistributionControls = ({
               ? '분배할 수량이 없습니다.'
               : '';
 
+  /** 조건의 기본 표준 C/T — 그 라인 기본 금형의 사용 캐비티로 기준 수량을 정한다(서버 #1222). */
+  const cycleInfoOf = (row: DistributionSegment): CycleInfo => {
+    const target = targetOf(row.owner);
+    if (!target) return { base: null };
+    const own =
+      target.itemId === undefined
+        ? undefined
+        : lineContexts.get(row.id)?.changeovers.get(target.itemId);
+    const base = baseCycle(target, own?.activeCavityCount);
+    return {
+      base,
+      ...(own?.cavityCount != null &&
+      own.activeCavityCount != null &&
+      cycleFromMold(target, own.activeCavityCount)
+        ? { cavity: { count: own.cavityCount, active: own.activeCavityCount } }
+        : {}),
+    };
+  };
   const allocatedOf = (owner: string) =>
     sum(rows.filter((row) => row.owner === owner && !row.applied).map(segmentQuantity));
   const placedOf = (owner: string) =>
@@ -880,6 +944,7 @@ export const DistributionControls = ({
                     numberOf={ordinal}
                     targetOf={targetOf}
                     shiftsOf={shiftsOfOwner}
+                    cycleOf={cycleInfoOf}
                     selectable={canBulkEdit}
                     selected={selected}
                     disabled={disabled}

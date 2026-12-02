@@ -34,6 +34,8 @@ describe('toMoldView', () => {
       moldName: '합성 금형 가',
       toolTypeCode: 'SYN-TYPE',
       cavityCount: 1,
+      activeCavityCount: 1,
+      activeCavityReason: null,
       currentShotCount: 5000,
       statusCode: 'IN_SERVICE',
       isActive: true,
