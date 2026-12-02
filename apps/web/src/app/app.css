@@ -38434,6 +38434,10 @@ body:has(
   margin: 0;
   line-height: 1.6;
 }
+/* 한 구획 안 문단이 둘이면 사이를 띄운다(최대 생산 가능 수량 — 계산 · 생산 전환). */
+.erp-wo-distribution-help p + p {
+  margin-top: var(--space-2);
+}
 .erp-wo-distribution-help h3 {
   margin: 0 0 var(--space-3);
   font: var(--type-title-sm);

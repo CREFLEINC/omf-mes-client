@@ -178,8 +178,8 @@ export const DistributionConditionTable = ({
             </th>
             <th className="dist-condition-ct">표준 C/T</th>
             <th className="dist-condition-cycle-qty">기준 수량</th>
-            <th className="dist-condition-changeover">금형 교체(분)</th>
-            <th className="dist-condition-changeover">퍼징(분)</th>
+            <th className="dist-condition-changeover">금형 교체 (분)</th>
+            <th className="dist-condition-changeover">퍼징 (분)</th>
             <th className="dist-condition-qty">
               분배 수량{unit ? ` (${unit})` : ''}
               <span className="required-mark"> *</span>

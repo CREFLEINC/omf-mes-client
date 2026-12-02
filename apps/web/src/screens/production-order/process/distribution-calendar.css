@@ -213,7 +213,7 @@
 .dist-condition-qty {
   width: 7rem;
 }
-/* 금형 교체 · 퍼징(분) — 칸 3자리 + 「분」 + 고쳤을 때 「기본 30」. */
+/* 금형 교체 · 퍼징 (분) — 칸 3자리 + 고쳤을 때 「기본 30」. 단위는 머리글에 둔다. */
 .dist-condition-changeover {
   width: 7.5rem;
 }

@@ -627,7 +627,7 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     expect(within(dialog).getByRole('heading', { name: '교대' })).toBeVisible();
     expect(within(dialog).getByRole('heading', { name: '최대 생산 가능 수량' })).toBeVisible();
     expect(dialog).toHaveTextContent(
-      '두 시간의 기본값은 품목·BOM 정보의 설비·금형 탭에서 정하고, 분배 조건에서 이번 분배만 고칠 수 있습니다.',
+      '라인에 앞 계획이 없거나 시간을 0으로 두면 빼지 않습니다. 기본값은 품목·BOM 정보의 설비·금형 탭에서 정하고, 분배 조건에서 이번 분배만 고칠 수 있습니다.',
     );
     expect(screen.getByRole('button', { name: '자동 분배' })).toHaveAttribute(
       'aria-expanded',
