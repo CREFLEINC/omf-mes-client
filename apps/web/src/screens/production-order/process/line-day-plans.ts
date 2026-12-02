@@ -79,14 +79,31 @@ export const lineShiftTakenBy = (
   return day.get(shiftId) ?? day.get(WHOLE_DAY);
 };
 
+/**
+ * 칸을 차지한 쪽. 다른 ERP W/O 의 계획이면 그 번호(`by`)만, 같은 ERP W/O 의 다른 줄이면 그 줄 이름(`plan` — 계획 번호나
+ * 「2026-12-10 / 400 EA」)도 둔다 — 자기 ERP W/O 번호를 「PD… 계획이 이미 있습니다」로 적으면 남의 계획처럼 읽힌다(2026-12-02 실서버).
+ */
+export interface SlotHolder {
+  by: string;
+  plan?: string;
+}
+
+/** 안내에 적는 차지한 쪽 — 「PD… 계획」 · 「같은 ERP W/O의 다른 계획(PP-…)」. 문자열이면 ERP W/O 번호다. */
+export const slotHolderText = (holder: SlotHolder | string): string =>
+  typeof holder === 'string'
+    ? `${holder} 계획`
+    : holder.plan !== undefined
+      ? `같은 ERP W/O의 다른 계획(${holder.plan})`
+      : `${holder.by} 계획`;
+
 /** 찬 칸 안내 — 「2026-12-03 라인 1 주간에는 PD… 계획이 이미 있습니다.」 */
 export const lineShiftTakenMessage = (
   planDate: string,
   lineName: string,
   shiftName: string,
-  by: string,
+  holder: SlotHolder | string,
 ): string =>
-  `${[planDate, lineName, shiftName].filter(Boolean).join(' ')}에는 ${by} 계획이 이미 있습니다.`;
+  `${[planDate, lineName, shiftName].filter(Boolean).join(' ')}에는 ${slotHolderText(holder)}이 이미 있습니다.`;
 
 /**
  * 서버가 막은 칸(409 `LINE_SHIFT_OCCUPIED` · 서버 #1210 · #1212) 안내 — 「2026-12-03 같은 생산 라인 · 교대에는 PD… 계획이
@@ -148,29 +165,49 @@ export const useTakenLineShifts = (
   });
 };
 
-/** 편집 중인 계획 한 줄 — `editable` 이 아닌 줄(확정 계획)은 자리만 차지하고 따지지 않는다. */
+/**
+ * 편집 중인 계획 한 줄 — `editable` 이 아닌 줄(확정 계획)은 자리만 차지하고 따지지 않는다. `label` 은 같은 ERP W/O 의
+ * 다른 줄과 겹칠 때 그 줄을 가리키는 이름이다(계획 번호, 저장 전이면 「2026-12-10 / 400 EA」).
+ */
 export interface SlotRow extends LineShiftPlan {
   key: string;
   editable: boolean;
+  label?: string;
 }
 
-/** 다른 계획과 겹치는 편집 줄 → 그 칸을 차지한 계획의 ERP W/O 번호. 편집 줄끼리 겹치면 둘 다 알린다. */
+/**
+ * 다른 계획과 겹치는 편집 줄 → 그 칸을 차지한 쪽. 편집 줄끼리 겹치면 둘 다 알린다. 같은 ERP W/O 의 줄끼리 겹치면
+ * 차지한 줄의 이름을 함께 둔다(`SlotHolder.plan`).
+ */
 export const slotConflicts = (
   rows: readonly SlotRow[],
   others: TakenLineShifts,
-): Map<string, string> => {
-  const conflicts = new Map<string, string>();
+): Map<string, SlotHolder> => {
+  const conflicts = new Map<string, SlotHolder>();
   for (const row of rows) {
     if (!row.editable) continue;
-    const by =
-      lineShiftTakenBy(others, row.planDate, row.plannedLineId, row.plannedShiftId) ??
-      lineShiftTakenBy(
-        takenLineShifts(rows.filter((peer) => peer.key !== row.key)),
-        row.planDate,
-        row.plannedLineId,
-        row.plannedShiftId,
-      );
-    if (by !== undefined) conflicts.set(row.key, by);
+    const by = lineShiftTakenBy(others, row.planDate, row.plannedLineId, row.plannedShiftId);
+    if (by !== undefined) {
+      conflicts.set(row.key, { by });
+      continue;
+    }
+    const peer = rows.find(
+      (candidate) =>
+        candidate.key !== row.key &&
+        lineShiftTakenBy(
+          takenLineShifts([candidate]),
+          row.planDate,
+          row.plannedLineId,
+          row.plannedShiftId,
+        ) !== undefined,
+    );
+    if (peer === undefined) continue;
+    conflicts.set(
+      row.key,
+      peer.by === row.by && peer.label !== undefined
+        ? { by: peer.by, plan: peer.label }
+        : { by: peer.by },
+    );
   }
   return conflicts;
 };

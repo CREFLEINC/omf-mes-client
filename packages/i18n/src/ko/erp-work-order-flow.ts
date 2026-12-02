@@ -319,11 +319,11 @@ export const erpWorkOrderFlow = {
         `${plan}의 ${fieldWithJosa} 입력하세요`,
       chooseLine: (plan: string): string => `${plan}의 라인을 고르세요`,
       /**
-       * 한 라인 · 한 날 · 한 교대에는 계획 하나(사용자 지시 2026-12-02). `where` 는 「2026-12-03 라인 1 주간」, `by` 는 그 칸을
-       * 차지한 계획의 ERP W/O 번호다.
+       * 한 라인 · 한 날 · 한 교대에는 계획 하나(사용자 지시 2026-12-02). `where` 는 「2026-12-03 라인 1 주간」, `holder` 는 그 칸을
+       * 차지한 쪽 — 「PD… 계획」, 같은 ERP W/O 의 다른 줄이면 「같은 ERP W/O의 다른 계획(PP-…)」.
        */
-      slotTaken: (plan: string, where: string, by: string): string =>
-        `${plan}: ${where}에는 ${by} 계획이 이미 있습니다. 날짜나 생산 라인, 교대를 바꾸세요`,
+      slotTaken: (plan: string, where: string, holder: string): string =>
+        `${plan}: ${where}에는 ${holder}이 이미 있습니다. 날짜나 생산 라인, 교대를 바꾸세요`,
       slotChecking: '같은 라인과 교대의 다른 계획을 확인하는 중입니다',
       slotCheckFailed: '같은 라인과 교대의 다른 계획을 확인하지 못했습니다. 다시 불러오세요',
       /**

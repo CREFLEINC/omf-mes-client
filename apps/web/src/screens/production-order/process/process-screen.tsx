@@ -64,7 +64,7 @@ import { DiscardDialog, LeaveGuard } from './leave-guard';
 import { PlanConfirmDialog } from './plan-confirm-dialog';
 import { deletePlan, runPlanStep } from './plan-runner';
 import { PlanStep } from './plan-step';
-import { lineShiftTakenMessage, usePlanSlotConflicts } from './line-day-plans';
+import { lineShiftTakenMessage, slotHolderText, usePlanSlotConflicts } from './line-day-plans';
 import { usePlanShifts } from './plan-shifts';
 import { bottleneckCycle } from './segmented-distribution-model';
 import {
@@ -265,6 +265,7 @@ export const ProcessWorkspace = ({
       plannedLineId: row.draft.plannedLineId,
       plannedShiftId: row.draft.plannedShiftId,
       by: displayErpOrderNo(order),
+      label: rowName(row),
       editable: !row.confirmed,
     })),
     order.plantId == null ? [] : [order.plantId],
@@ -301,7 +302,7 @@ export const ProcessWorkspace = ({
           : {
               plan: rowName(slotTakenRow),
               where: slotWhere(slotTakenRow),
-              by: slots.conflicts.get(slotTakenRow.key)!,
+              holder: slotHolderText(slots.conflicts.get(slotTakenRow.key)!),
             },
       slotCheck: slots.failed ? 'failed' : slots.checking ? 'checking' : null,
       /* 확정 계획량(서버 값) + 작성중 줄. W/O 가 모두 취소된 확정 계획은 세지 않는다(#250). */
@@ -1256,6 +1257,8 @@ export const ProcessWorkspace = ({
             plannedLineId: row.draft.plannedLineId,
             plannedShiftId: row.draft.plannedShiftId,
             orderNo: displayErpOrderNo(order),
+            targetId: order.productionOrderNo,
+            label: rowName(row),
           }))}
           orderIds={[order.productionOrderId]}
           onClose={() => setAddOpen(false)}
