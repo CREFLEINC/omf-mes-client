@@ -11,8 +11,8 @@ export const stockReinstatement = {
   },
   fields: {
     sourceWarehouse: '현재 창고',
-    /** 재고를 옮겨 갈 창고 — 서버 toWarehouseId(사용자 지시 2026-12-02 「이동할 창고」). */
-    targetWarehouse: '이동할 창고',
+    /** 재고를 옮겨 갈 창고 — 서버 toWarehouseId(사용자 지시 2026-12-02 「이동 위치」). */
+    targetWarehouse: '이동 위치',
     /** 재등록 창의 출발 위치 — 그 LOT 의 보류 재고가 있는 창고 · 위치(읽기 전용). */
     sourceLocation: '출발 위치',
     targetLocation: '대상 위치',
@@ -62,9 +62,6 @@ export const stockReinstatement = {
     noExpiry: '없음',
     remainingDays: (days: number): string => `잔여 ${String(days)}일`,
     expiredDays: (days: number): string => `${String(days)}일 경과`,
-    holdingQty: (qty: number): string => `현재 보유 ${String(qty)}`,
-    partial: (qty: number): string => `${String(qty)}가 불량창고에 남습니다.`,
-    full: '현재 보유 수량 전부를 재등록합니다.',
     page: (start: number, end: number, total: number): string =>
       `${String(start)}–${String(end)} / 전체 ${String(total)}건`,
   },
@@ -82,25 +79,34 @@ export const stockReinstatement = {
     qtyExceeded: (qty: number): string => `현재 보유 ${String(qty)}를 넘을 수 없습니다.`,
     releaseReasonRequired: '해제 사유를 선택하세요.',
     releaseReasonUnavailable: '해제 사유 목록을 불러오지 못해 확정할 수 없습니다.',
-    optionalReasonEmpty: '등록된 재등록 사유가 없습니다. 선택 항목이므로 확정을 막지 않습니다.',
     selectPlaceholder: '선택하세요',
-    /** 열린 보류가 없을 때 「해제할 보류」 칸 안내(사용자 지시 2026-12-02). */
-    noReleasableHold: '해제할 보류 수량이 없습니다.',
+    /** 칸마다 흐린 문구(사용자 지시 2026-12-02). */
+    placeholders: {
+      targetWarehouse: '이동 위치를 선택하세요',
+      targetLocation: '대상 위치를 선택하세요',
+      hold: '해제할 보류를 선택하세요',
+      qty: '수량을 입력하세요',
+      releaseReason: '해제 사유를 선택하세요',
+      reason: '재등록 사유를 선택하세요',
+      remarks: '비고를 입력하세요',
+    },
     noStockableLocation: '이 창고에는 재고를 둘 수 있는 위치가 없습니다. 다른 창고를 선택하세요.',
     /** omf-all-around#375 — 품목유형에 맞는 창고(자재 → 자재창고 · 제품 → 제품창고)가 하나도 없다. */
     noTargetWarehouse:
       '이 품목을 옮길 수 있는 창고가 없습니다. 창고 관리에서 창고를 먼저 등록하세요.',
   },
   warning: {
-    title: '재등록하면 이 LOT이 출하 가능해집니다',
-    transition: 'Lot Status: Hold → Release',
-    /** 대상 창고는 품목유형에 따라 다르다(omf-all-around#375) — 고르기 전에는 「대상 창고」. */
-    stock: (target: string, qty: number): string => `재고: 불량창고 → ${target} ${String(qty)}`,
+    /** 주의 줄 문구(사용자 지시 2026-12-02). */
+    title: '재등록하면 LOT의 보류가 해제됩니다',
+    /** 옮겨 갈 곳은 품목유형의 창고 종류로 말한다(omf-all-around#375) — 모르면 「이동 위치」. */
+    stock: (target: string, qty: number, uom: string): string =>
+      `선택한 수량 ${String(qty)} ${uom}을 불량창고에서 ${target}로 이동합니다.`,
+    targetType: { MATERIAL: '자재창고', PRODUCT: '제품창고' },
     /** omf-all-around#207 — 특채는 LOT 이 이미 정상이라 상태 전이 줄이 없다. */
     concessionTitle: '재등록하면 이 특채 재고를 다른 재고와 똑같이 쓸 수 있습니다',
     concessionStock: (qty: number): string =>
       `재고: 불량창고 → 고른 창고 ${String(qty)} (정상·가용)`,
-    noUndo: '되돌리기 버튼은 없습니다. 다시 막으려면 판정·보류 절차를 거쳐야 합니다.',
+    noUndo: '다시 보류하려면 판정·보류 절차를 거쳐야 합니다.',
     shelfLife: (days: number): string =>
       days < 0
         ? `유효기간이 ${String(Math.abs(days))}일 지났습니다. 출하 전에 유효기간 정책을 확인하세요.`
@@ -116,8 +122,6 @@ export const stockReinstatement = {
       '확정 후에는 이 화면에서 되돌릴 수 없습니다. 사용을 다시 제한하려면 판정·보류 절차를 거쳐야 합니다.',
   },
   success: (qty: number): string => `${String(qty)} 재고를 재등록했습니다.`,
-  /** 입력 창 단추 왼쪽의 경고 안내(omf-all-around#375). */
-  irreversibleNote: '확정하면 취소할 수 없습니다.',
   empty: {
     title: '재등록 대기 건이 없습니다',
     description: '정상 판정 또는 재작업 완료 후속 처리가 남은 건만 표시됩니다.',
