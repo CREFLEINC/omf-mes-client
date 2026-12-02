@@ -22,7 +22,7 @@ describe('DiscardConfirmDialog — 초안 파기 확인', () => {
   it('무엇을 잃는지 밝힌다', () => {
     renderDialog();
 
-    expect(within(dialog()).getByText(messages.common.discardChangesConfirm)).toBeInTheDocument();
+    expect(within(dialog()).getByText(messages.common.unsavedLeave.body)).toBeInTheDocument();
   });
 
   /*
@@ -33,7 +33,7 @@ describe('DiscardConfirmDialog — 초안 파기 확인', () => {
     renderDialog();
 
     /* 짝 방향 — 창이 실제로 그려졌다. */
-    expect(within(dialog()).getByText(messages.common.discardChangesConfirm)).toBeInTheDocument();
+    expect(within(dialog()).getByText(messages.common.unsavedLeave.body)).toBeInTheDocument();
     expect(within(dialog()).queryAllByRole('combobox')).toHaveLength(0);
     expect(within(dialog()).queryAllByRole('textbox')).toHaveLength(0);
     expect(within(dialog()).queryAllByRole('checkbox')).toHaveLength(0);
@@ -56,10 +56,10 @@ describe('DiscardConfirmDialog — 초안 파기 확인', () => {
   it('두 버튼이 무엇을 하는지 이름으로 밝힌다', async () => {
     const { onConfirm, onClose, user } = renderDialog();
 
-    await user.click(screen.getByRole('button', { name: t.actions.discardDraft }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.confirm }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole('button', { name: t.actions.keepEditing }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.keep }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -56,7 +56,6 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
   dialog: {
     standaloneTitle: 'Tạo trực tiếp lệnh xuất hàng',
     submit: 'Tạo lệnh xuất hàng',
-    discardTitle: 'Bỏ các giá trị đã nhập?',
     requestedShipDate: 'Ngày yêu cầu xuất hàng',
     lines: 'Mặt hàng xuất',
     addLine: 'Thêm mặt hàng',

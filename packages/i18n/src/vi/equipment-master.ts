@@ -11,8 +11,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     addGroup: 'Thêm dây chuyền',
     addEquipment: 'Thêm thiết bị',
     disposeEquipment: 'Xử lý thanh lý',
-    keepEditing: 'Tiếp tục sửa',
-    discardChanges: 'Bỏ thay đổi',
     register: 'Đăng ký',
   },
   actionReasons: {
@@ -74,7 +72,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     inspection: 'Gán hạng mục kiểm tra định kỳ',
   },
   dialog: {
-    discardTitle: 'Bỏ nội dung đã nhập?',
   },
   dispose: {
     title: 'Thanh lý thiết bị',

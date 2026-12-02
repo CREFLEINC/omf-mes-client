@@ -806,20 +806,21 @@ describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', (
     );
     await user.click(dialog.getByRole('button', { name: t.actions.cancel }));
 
-    const confirm = within(await screen.findByRole('dialog', { name: t.dialog.discardTitle }));
+    const confirm = within(
+      await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title }),
+    );
 
-    /* 되묻기의 [취소]는 입력을 그대로 둔다. */
-    await user.click(confirm.getByRole('button', { name: t.actions.cancel }));
+    /* 되묻기의 [계속 편집]은 입력을 그대로 둔다. */
+    await user.click(confirm.getByRole('button', { name: messages.common.unsavedLeave.keep }));
     expect(
       dialog.getByRole('combobox', { name: new RegExp(t.fields.customer, 'u') }),
     ).toHaveTextContent('합성 고객 가');
 
     await user.click(dialog.getByRole('button', { name: t.actions.cancel }));
     await user.click(
-      within(await screen.findByRole('dialog', { name: t.dialog.discardTitle })).getByRole(
-        'button',
-        { name: t.actions.discard },
-      ),
+      within(
+        await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title }),
+      ).getByRole('button', { name: messages.common.unsavedLeave.confirm }),
     );
     expect(screen.queryByRole('dialog', { name: t.dialog.standaloneTitle })).toBeNull();
   });

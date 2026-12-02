@@ -25,16 +25,22 @@ describe('DiscardConfirmDialog', () => {
   it('무엇이 일어나는지 먼저 밝힌다', () => {
     renderDialog();
 
-    expect(screen.getByRole('dialog', { name: t.dialog.discardTitle })).toBeInTheDocument();
-    expect(screen.getByText(messages.common.discardChangesConfirm)).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: messages.common.unsavedLeave.title }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(messages.common.unsavedLeave.body)).toBeInTheDocument();
   });
 
   /* 「확인/취소」로 두면 무엇을 누르는지 창을 다시 읽어야 한다. */
   it('버튼 문구가 곧 그 버튼이 하는 일이다', () => {
     renderDialog();
 
-    expect(screen.getByRole('button', { name: t.actions.keepEditing })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.actions.discardChanges })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: messages.common.unsavedLeave.keep }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: messages.common.unsavedLeave.confirm }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: messages.common.confirm })).toBeNull();
   });
 
@@ -42,11 +48,11 @@ describe('DiscardConfirmDialog', () => {
     const user = userEvent.setup();
     const { onConfirm, onClose } = renderDialog();
 
-    await user.click(screen.getByRole('button', { name: t.actions.discardChanges }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.confirm }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: t.actions.keepEditing }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.keep }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

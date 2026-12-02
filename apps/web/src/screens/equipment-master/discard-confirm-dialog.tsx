@@ -1,7 +1,7 @@
 import { Button, Dialog } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-const t = messages.equipmentMaster;
+const leave = messages.common.unsavedLeave;
 
 export interface DiscardConfirmDialogProps {
   onConfirm: () => void;
@@ -29,17 +29,19 @@ export const DiscardConfirmDialog = ({ onConfirm, onClose }: DiscardConfirmDialo
     open
     onClose={onClose}
     size="sm"
-    title={t.dialog.discardTitle}
+    /* 관리웹 공통 저장 안 한 변경 창 — 제목 · 본문 · 단추 · ↶ 아이콘, 닫기(X) 없음(omf-all-around#378). */
+    title={leave.title}
+    showCloseButton={false}
     footer={
       <>
         {/* 문구가 「확인/취소」가 아니다 — 무엇을 누르는지 창을 다시 읽지 않아도 알아야 한다. */}
         <Button variant="outlined" onClick={onClose}>
-          {t.actions.keepEditing}
+          {leave.keep}
         </Button>
-        <Button onClick={onConfirm}>{t.actions.discardChanges}</Button>
+        <Button onClick={onConfirm}>{leave.confirm}</Button>
       </>
     }
   >
-    <p>{messages.common.discardChangesConfirm}</p>
+    <p>{leave.body}</p>
   </Dialog>
 );

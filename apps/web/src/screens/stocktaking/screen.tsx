@@ -1682,7 +1682,7 @@ export const StocktakingScreen = () => {
 
       {/*
        * **초안이 둘인데 창은 하나다**(계획 결정 15). 무엇을 버리는지는 `discardTarget`이
-       * 알고, 문구는 공통(`messages.common.discardChangesConfirm`)이라 어느 초안이든 뜻이 같다.
+       * 알고, 문구는 공통(`messages.common.unsavedLeave` · #378)이라 어느 초안이든 뜻이 같다.
        */}
       {discardTarget !== null && (
         <DiscardConfirmDialog

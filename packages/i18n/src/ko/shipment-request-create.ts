@@ -64,7 +64,6 @@ export const shipmentRequestCreate = {
     /** 단추를 누르면 곧바로 출하작업지시가 만들어진다(편성 단계 없음) — 제목 · 단추 · 알림을 「생성」으로 맞춘다(#360). */
     standaloneTitle: '출하작업지시 직접 생성',
     submit: '출하작업지시 생성',
-    discardTitle: '입력한 값을 버릴까요?',
     requestedShipDate: '출하 요청일',
     lines: '출하 품목',
     addLine: '품목 추가',
