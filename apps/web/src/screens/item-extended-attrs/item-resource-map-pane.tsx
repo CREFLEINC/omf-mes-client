@@ -98,7 +98,7 @@ export const ItemResourceMapPane = ({
       /* 금형 캐비티(서버 #1219) — 줄여 쓰면 「4 중 3」. 계획의 기준 수량이 사용 캐비티를 쓴다. */
       key: 'cavity',
       header: t.fields.cavity,
-      width: '88px',
+      width: '72px',
       align: 'center',
       render: (row) =>
         row.moldCavityCount == null
@@ -110,7 +110,7 @@ export const ItemResourceMapPane = ({
     {
       key: 'moldChangeMinutes',
       header: t.fields.moldChange,
-      width: '96px',
+      width: '88px',
       align: 'end',
       render: (row) =>
         row.moldChangeMinutes == null
@@ -120,7 +120,7 @@ export const ItemResourceMapPane = ({
     {
       key: 'purgeMinutes',
       header: t.fields.purge,
-      width: '88px',
+      width: '72px',
       align: 'end',
       render: (row) =>
         row.purgeMinutes == null ? shared.values.empty : t.values.minutes(row.purgeMinutes),
