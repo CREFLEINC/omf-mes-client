@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
 import { InfoLabel } from '../../patterns/info-tip';
+import { LockedFieldIcon } from '../../patterns/master/code-lock-label';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { Select } from '../../patterns/select';
 import { ISSUE_TYPE_OTHER } from './codes';
@@ -32,6 +33,19 @@ export interface RequestPaneProps {
   fieldErrors: Record<string, string>;
   onChange: (patch: Partial<DisposalDraft>) => void;
 }
+
+/** 잠긴 칸 — 근무조 편집 창의 공장 칸과 같은 모양(`readonly-value locked-value` + 자물쇠). */
+const LockedValue = ({ id, label, value }: { id: string; label: string; value: string }) => (
+  <div className="field-cell">
+    <span className="field-label">
+      <span id={id}>{label}</span>
+    </span>
+    <p className="readonly-value locked-value" aria-labelledby={id}>
+      <span className="locked-value-text">{value}</span>
+      <LockedFieldIcon />
+    </p>
+  </div>
+);
 
 /**
  * ② 폐기 요청 — **여기서 전표 본문이 다 채워진다.**
@@ -69,6 +83,8 @@ export const RequestPane = ({
   const reasonCodeErrorId = `${reasonId}-error`;
   const requestReasonId = useId();
   const routeId = useId();
+  const qtyId = useId();
+  const typeId = useId();
 
   /* 칸 아래 설명은 두지 않는다(사용자 지시 2026-12-02) — 거래처를 못 읽었을 때만 오류로 알린다. */
   const partnerError = isPartnersError ? t.issue.partnerFailed : undefined;
@@ -86,9 +102,8 @@ export const RequestPane = ({
   return (
     <section aria-label={t.panes.request}>
       <div className="form-grid disposal-request-form">
-        <div className="field-cell">
-          <TextField label={t.request.qtyLabel} value={qtyText} readOnly fullWidth />
-        </div>
+        {/* 고칠 수 없는 칸은 회색 값 칸 + 자물쇠(잠긴 칸 시안 · 사용자 지시 2026-12-02). */}
+        <LockedValue id={qtyId} label={t.request.qtyLabel} value={qtyText} />
         <div className="field-cell">
           {/* ⛔ 승인·반려는 여기 없다(J-10) — 어디서 하는지를 결재선 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */}
           <InfoLabel htmlFor={routeId} label={t.request.routeLabel} info={t.approvalWhere} />
@@ -99,14 +114,11 @@ export const RequestPane = ({
          * 사용자가 «출하»를 고를 수 있고, 그러면 폐기가 출하로 나간다. 조회는 **이름을 얻는
          * 데만** 쓴다(통지 `#675` §5) — 코드를 그대로 보이면 사용자가 못 읽는다.
          */}
-        <div className="field-cell">
-          <TextField
-            label={t.issue.typeLabel}
-            value={lookupDisplayLabel(issueTypes, ISSUE_TYPE_OTHER)}
-            readOnly
-            fullWidth
-          />
-        </div>
+        <LockedValue
+          id={typeId}
+          label={t.issue.typeLabel}
+          value={lookupDisplayLabel(issueTypes, ISSUE_TYPE_OTHER)}
+        />
         <div className="field-cell">
           <span className="field-label">
             <label id={reasonId} htmlFor={reasonSelectId}>
