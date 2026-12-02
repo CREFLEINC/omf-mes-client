@@ -414,7 +414,7 @@ export const LayoutEditorDialog = ({
       <Dialog
         open
         size="lg"
-        className="layout-editor-dialog"
+        className="dialog-icon-edit layout-editor-dialog"
         title={t.editor.title}
         closeOnBackdropClick={false}
         showCloseButton={!busy}

@@ -18,10 +18,6 @@ export const pqcInspectionRegister = {
     nothingSelected: 'Hãy chọn yêu cầu cần kiểm tra ở danh sách bên trái.',
     sectionTitle: 'Thông tin kiểm tra',
     backToList: '← Danh sách',
-    leaveUnsaved: 'Chưa lưu thay đổi',
-    leaveUnsavedNote: 'Nếu rời đi mà không lưu, nội dung đã nhập sẽ bị mất.',
-    keepEditing: 'Tiếp tục nhập',
-    leaveAnyway: 'Rời đi không lưu',
   },
 
   filters: {

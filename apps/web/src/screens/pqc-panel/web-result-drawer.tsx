@@ -50,6 +50,8 @@ import { PqcWebSteps } from './web-steps';
 type InspectionResultCreate = components['schemas']['InspectionResultCreate'];
 
 const t = messages.pqcInspectionRegister.web;
+/* 저장 안 한 입력을 두고 닫을 때의 확인 — 관리웹 공통 창과 같은 문구(omf-all-around#378). */
+const leave = messages.common.unsavedLeave;
 const tPqc = messages.pqcInspection;
 const tIqc = messages.partsIqcInspection;
 const td = messages.iqcInboundLot.drawer;
@@ -507,16 +509,17 @@ export const PqcWebResultDrawer = ({
       </Dialog>
       {asking && (
         <Dialog
+          className="dialog-icon-undo"
           open
           size="sm"
           showCloseButton={false}
           closeOnBackdropClick={false}
-          title={title}
+          title={leave.title}
           onClose={() => setAsking(false)}
           footer={
             <>
               <Button variant="outlined" onClick={() => setAsking(false)}>
-                {td.discardStay}
+                {leave.keep}
               </Button>
               <Button
                 onClick={() => {
@@ -524,12 +527,12 @@ export const PqcWebResultDrawer = ({
                   onClose();
                 }}
               >
-                {td.discardLeave}
+                {leave.confirm}
               </Button>
             </>
           }
         >
-          <p className="dialog-text">{td.discardBody}</p>
+          <p className="dialog-text">{leave.body}</p>
         </Dialog>
       )}
     </>

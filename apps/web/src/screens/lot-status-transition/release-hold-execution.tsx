@@ -328,14 +328,21 @@ export const ReleaseHoldExecution = (props: ReleaseHoldExecutionProps) => {
             />
           </div>
         </section>
-        {/* 되돌릴 수 없는 사정만 작은 주의 상자(사용자 지시 — 종전 확인 창의 주의 두 줄). */}
-        <div className="lot-release-confirm-caution" role="note" aria-label={t.impact.cautionTitle}>
-          <Icon name="warning" size={18} />
-          <div>
-            <p>{t.impact.reHold}</p>
-            <p>{t.impact.shipped}</p>
-          </div>
-        </div>
+        {/*
+         * 되돌릴 수 없는 사정만 주의 줄로(사용자 지시 — 종전 확인 창의 주의 두 줄). 모양은 다른 팝업의 주의 안내 줄과
+         * 같다(omf-all-around#378).
+         */}
+        <p
+          className="iqc-inspection-action-note users-roles-dialog-note lot-release-confirm-caution"
+          data-tone="warning"
+          role="note"
+          aria-label={t.impact.cautionTitle}
+        >
+          <Icon name="warning" size={16} aria-hidden />
+          <span>
+            {t.impact.reHold} {t.impact.shipped}
+          </span>
+        </p>
       </div>
     </Dialog>
   );

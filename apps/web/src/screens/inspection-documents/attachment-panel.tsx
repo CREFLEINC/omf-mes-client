@@ -636,6 +636,7 @@ export const AttachmentPanel = ({
         </div>
       )}
       <Dialog
+        className="dialog-icon-view"
         open={preview !== null}
         onClose={closePreview}
         size="lg"
@@ -644,7 +645,7 @@ export const AttachmentPanel = ({
         showCloseButton={false}
         footer={
           <>
-            <Button variant="text" size="md" onClick={closePreview}>
+            <Button variant="outlined" size="md" onClick={closePreview}>
               {t.previewClose}
             </Button>
             <Button

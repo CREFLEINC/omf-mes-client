@@ -2,6 +2,7 @@ import { Button, Dialog } from '@crefle/web-ui';
 
 export const DistributionHelp = ({ onClose }: { onClose: () => void }) => (
   <Dialog
+    className="dialog-icon-help"
     open
     size="lg"
     title="자동 분배 도움말"

@@ -395,11 +395,16 @@ export const ArrivalView = ({
         {bulk.error !== null && <SaveErrorBanner error={bulk.error} />}
       </Dialog>
       <Dialog
+        className="dialog-icon-check"
         open={bulkStep === 'result'}
         onClose={() => setBulkStep(null)}
         title={t.bulkResult.title}
         size="sm"
-        footer={<Button onClick={() => setBulkStep(null)}>{t.bulkResult.close}</Button>}
+        footer={
+          <Button variant="outlined" onClick={() => setBulkStep(null)}>
+            {t.bulkResult.close}
+          </Button>
+        }
       >
         <div className="replenishment-result">
           {receivedCount > 0 && (

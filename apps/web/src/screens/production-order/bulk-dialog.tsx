@@ -69,6 +69,7 @@ export const WorklistBulkDialog = ({
 
   return (
     <Dialog
+      className={kind === 'release' ? 'dialog-icon-send' : 'dialog-icon-auto'}
       open
       title={copy.title}
       closeOnBackdropClick={false}

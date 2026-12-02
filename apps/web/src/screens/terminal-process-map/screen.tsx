@@ -971,7 +971,7 @@ export const TerminalProcessMapScreen = () => {
         open={formMode === 'edit'}
         size="lg"
         title={t.terminal.edit}
-        className="terminal-map-form-dialog"
+        className="dialog-icon-edit terminal-map-form-dialog"
         closeOnBackdropClick={false}
         /* 닫기는 [취소] 하나(사용자 지시 2026-11-20 · #333). */
         showCloseButton={false}

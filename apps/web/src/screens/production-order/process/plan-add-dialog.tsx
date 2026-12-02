@@ -177,7 +177,7 @@ export const PlanAddDialog = ({
     <Dialog
       open
       title="수동 분배"
-      className="erp-wo-plan-add-dialog"
+      className="dialog-icon-add erp-wo-plan-add-dialog"
       closeOnBackdropClick={false}
       showCloseButton={false}
       onClose={onClose}

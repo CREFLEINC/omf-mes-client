@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LeaveGuard } from './leave-guard';
 
-const t = messages.routing.discard;
+const t = messages.common.unsavedLeave;
 
 const renderGuarded = () => {
   const router = createMemoryRouter(
@@ -34,7 +34,7 @@ describe('LeaveGuard', () => {
 
     await user.click(screen.getByRole('link', { name: '다른 화면' }));
     const dialog = await screen.findByRole('dialog', { name: t.title });
-    await user.click(within(dialog).getByRole('button', { name: t.stay }));
+    await user.click(within(dialog).getByRole('button', { name: t.keep }));
     expect(router.state.location.pathname).toBe('/master-data/routings');
 
     await user.click(screen.getByRole('link', { name: '다른 화면' }));

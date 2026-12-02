@@ -103,6 +103,7 @@ export const ProposalWarehouseField = ({
       )}
       {candidate && (
         <Dialog
+          className="dialog-icon-edit"
           open
           title="생산품 입고 창고 변경"
           onClose={() => setCandidate(null)}

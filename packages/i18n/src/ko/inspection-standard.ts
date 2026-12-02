@@ -455,12 +455,6 @@ export const inspectionStandard = {
     versionDetail: '버전 정보를 불러오는 중',
     items: '검사 항목을 불러오는 중',
   },
-  /* 임시 저장하지 않고 떠날 때 확인 창(사용자 시안 · #227) — 단추는 라우팅 화면과 같다. */
-  discard: {
-    title: '저장하지 않은 변경 사항',
-    bodyLead: '저장하지 않은 변경 사항이 있습니다.',
-    bodyLoss: '이동하면 변경 사항이 사라집니다.',
-  },
   optionsTruncated: '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
   optionsLoadFailed: '선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.',
   empty: {

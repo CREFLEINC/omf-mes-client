@@ -68,6 +68,8 @@ type MeasurementInput = components['schemas']['InspectionMeasurementInput'];
 type Measured = components['schemas']['InspectionMeasurement'];
 
 const s = messages.oqcInspection.shipment;
+/* 저장 안 한 입력을 두고 닫을 때의 확인 — 관리웹 공통 창과 같은 문구(omf-all-around#378). */
+const leave = messages.common.unsavedLeave;
 const d = s.drawer;
 /** IQC 결과 서랍과 같은 칸 이름 · 판정 문구를 쓴다(omf-all-around#356 — 모양 · 동작을 IQC 와 같게). */
 const t = messages.partsIqcInspection;
@@ -168,16 +170,17 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
       </Dialog>
       {asking && (
         <Dialog
+          className="dialog-icon-undo"
           open
           size="sm"
           showCloseButton={false}
           closeOnBackdropClick={false}
-          title={title}
+          title={leave.title}
           onClose={() => setAsking(false)}
           footer={
             <>
               <Button variant="outlined" onClick={() => setAsking(false)}>
-                {d.discardStay}
+                {leave.keep}
               </Button>
               <Button
                 onClick={() => {
@@ -185,12 +188,12 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
                   onClose();
                 }}
               >
-                {d.discardLeave}
+                {leave.confirm}
               </Button>
             </>
           }
         >
-          <p className="dialog-text">{d.discardBody}</p>
+          <p className="dialog-text">{leave.body}</p>
         </Dialog>
       )}
     </>

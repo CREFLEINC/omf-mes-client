@@ -82,6 +82,7 @@ export const PlanPickerDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-search"
       open
       size="lg"
       closeOnBackdropClick={false}

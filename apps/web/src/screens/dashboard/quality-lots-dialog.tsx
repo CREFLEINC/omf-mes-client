@@ -138,6 +138,13 @@ export const QualityLotsDialog = ({
     <Dialog
       open={status !== null}
       onClose={onClose}
+      /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
+      showCloseButton={false}
+      footer={
+        <Button variant="outlined" onClick={onClose}>
+          {messages.common.close}
+        </Button>
+      }
       title={
         meta === null ? undefined : (
           <span className="dash-detail-head">
@@ -162,7 +169,7 @@ export const QualityLotsDialog = ({
         )
       }
       size="md"
-      className="dash-lots-dialog"
+      className="dialog-icon-view dash-lots-dialog"
     >
       {status !== null && body}
     </Dialog>
@@ -188,6 +195,13 @@ export const RepeatedItemsDialog = ({
   <Dialog
     open={open}
     onClose={onClose}
+    /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
+    showCloseButton={false}
+    footer={
+      <Button variant="outlined" onClick={onClose}>
+        {messages.common.close}
+      </Button>
+    }
     title={
       <span className="dash-detail-head">
         <span className="dash-detail-head-row">
@@ -198,7 +212,7 @@ export const RepeatedItemsDialog = ({
       </span>
     }
     size="md"
-    className="dash-lots-dialog"
+    className="dialog-icon-view dash-lots-dialog"
   >
     {open &&
       (rows.length === 0 ? (

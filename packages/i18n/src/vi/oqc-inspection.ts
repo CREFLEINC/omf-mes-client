@@ -60,10 +60,6 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
   detail: {
     paneLabel: 'Đối tượng đánh giá',
     backToList: '← Danh sách',
-    leaveUnsaved: 'Chưa lưu thay đổi',
-    leaveUnsavedNote: 'Nếu rời đi mà không lưu, nội dung đã nhập sẽ bị mất.',
-    keepEditing: 'Tiếp tục soạn',
-    leaveAnyway: 'Rời đi không lưu',
     sectionTitle: 'Thông tin kiểm tra cơ bản',
     historyCount: (count: number): string => `${String(count)} mục`,
     historyTitle: 'Lịch sử xử lý kiểm tra',
@@ -403,9 +399,6 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
       confirmedByShipment:
         'Phán định đã được xác nhận khi hoàn tất xuất hàng nên không thể ghi kết quả.',
       saveFailed: 'Không lưu được kết quả.',
-      discardBody: 'Nội dung đã nhập sẽ mất. Đóng lại?',
-      discardStay: 'Tiếp tục nhập',
-      discardLeave: 'Đóng',
       planVersionNote:
         'Tiêu chuẩn kiểm tra đã thay đổi được áp dụng từ các phiếu kiểm tra xuất hàng phát hành mới. Các phiếu đã phát hành áp dụng tiêu chuẩn tại thời điểm phát hành.',
       noPlan: 'Không có tiêu chuẩn kiểm tra được áp dụng. Chỉ nhập phán định tổng hợp.',

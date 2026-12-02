@@ -24,11 +24,16 @@ export interface RunLogDialogProps {
  */
 export const RunLogDialog = ({ warehouseName, runs, onClose }: RunLogDialogProps) => (
   <Dialog
+    className="dialog-icon-history"
     open
     onClose={onClose}
     title={tl.title(warehouseName)}
     size="lg"
-    footer={<Button onClick={onClose}>{tl.close}</Button>}
+    footer={
+      <Button variant="outlined" onClick={onClose}>
+        {tl.close}
+      </Button>
+    }
   >
     <div className="replenishment-detail">
       {runs.length === 0 ? <EmptyState size="sm" title={tl.empty} /> : null}

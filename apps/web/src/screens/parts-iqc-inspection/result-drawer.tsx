@@ -15,6 +15,8 @@ import { overriddenLotsOf } from './lot-judgment';
 import { ReinspectionReasonField } from './reinspection-reason-field';
 
 const t = messages.iqcInboundLot.drawer;
+/* 저장 안 한 입력을 두고 닫을 때의 확인 — 관리웹 공통 창과 같은 문구(omf-all-around#378). */
+const leave = messages.common.unsavedLeave;
 
 export interface ResultDrawerProps {
   inspection: InboundInspection;
@@ -186,17 +188,17 @@ export const ResultDrawer = ({
       </Dialog>
       {asking && (
         <Dialog
-          className={editing === null ? 'dialog-icon-add' : 'dialog-icon-edit'}
+          className="dialog-icon-undo"
           open
           size="sm"
           showCloseButton={false}
           closeOnBackdropClick={false}
-          title={editing === null ? t.addTitle(seqNo) : t.editTitle(seqNo)}
+          title={leave.title}
           onClose={() => setAsking(false)}
           footer={
             <>
               <Button variant="outlined" onClick={() => setAsking(false)}>
-                {t.discardStay}
+                {leave.keep}
               </Button>
               <Button
                 onClick={() => {
@@ -204,12 +206,12 @@ export const ResultDrawer = ({
                   onClose();
                 }}
               >
-                {t.discardLeave}
+                {leave.confirm}
               </Button>
             </>
           }
         >
-          <p className="dialog-text">{t.discardBody}</p>
+          <p className="dialog-text">{leave.body}</p>
         </Dialog>
       )}
     </>

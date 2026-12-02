@@ -684,9 +684,6 @@ export const InspectionDetail = ({
       />
       {pendingTab !== null && (
         <DiscardDialog
-          title={t.dialog.title}
-          body={t.dialog.discardConfirm}
-          showCloseButton={false}
           onStay={() => setPendingTab(null)}
           onLeave={() => {
             changeDirty(false);

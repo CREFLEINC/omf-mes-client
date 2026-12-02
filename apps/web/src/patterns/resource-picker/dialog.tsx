@@ -83,6 +83,7 @@ export const ResourcePickerDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-search"
       open
       size="lg"
       closeOnBackdropClick={false}

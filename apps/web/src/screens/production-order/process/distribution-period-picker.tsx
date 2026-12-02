@@ -61,7 +61,7 @@ export const DistributionPeriodPicker = ({
           open
           size="sm"
           title={label}
-          className="erp-wo-period-calendar"
+          className="dialog-icon-calendar erp-wo-period-calendar"
           onClose={() => setOpen(false)}
           showCloseButton={false}
           footer={

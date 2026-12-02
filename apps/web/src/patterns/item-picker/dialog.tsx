@@ -271,6 +271,7 @@ export const ItemPickerDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-search"
       open
       /*
        * ⭐ **넓은 프리셋으로 연다.** 결과 표가 다섯 열(선택·코드·이름·유형·가용)이라 기본 폭에서는

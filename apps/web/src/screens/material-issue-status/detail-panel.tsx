@@ -4,6 +4,7 @@ import {
   Chip,
   DatePicker,
   Dialog,
+  Icon,
   Skeleton,
   TextField,
   useToast,
@@ -587,7 +588,7 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
           open={dialog === 'date'}
           onClose={() => setDialog(null)}
           title={t.dateDialog.title}
-          size="sm"
+          size="md"
           footer={
             <>
               <Button variant="outlined" onClick={() => setDialog(null)}>
@@ -603,27 +604,31 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
             </>
           }
         >
-          <p className="dialog-text">
-            {t.dateDialog.current(request.issueRequestNo, formatDay(request.issueWorkDate))}
-          </p>
-          <DatePicker
-            aria-label={t.dateDialog.field}
-            value={dateDraft}
-            onChange={(value) => {
-              update.reset();
-              setDateDraft(value);
-            }}
-          />
-          <AlertBanner variant="info">
-            {dateEffect(dateDraft, today, request.displayStatus)}
-          </AlertBanner>
+          <div className="dialog-stack">
+            <p className="dialog-text">
+              {t.dateDialog.current(request.issueRequestNo, formatDay(request.issueWorkDate))}
+            </p>
+            <DatePicker
+              aria-label={t.dateDialog.field}
+              value={dateDraft}
+              onChange={(value) => {
+                update.reset();
+                setDateDraft(value);
+              }}
+            />
+            <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone="info">
+              <Icon name="info" size={16} aria-hidden />
+              {dateEffect(dateDraft, today, request.displayStatus)}
+            </p>
+          </div>
         </Dialog>
 
         <Dialog
+          className="dialog-icon-event"
           open={dialog === 'holiday'}
           onClose={() => setDialog('date')}
           title={t.holidayDialog.title}
-          size="sm"
+          size="md"
           footer={
             <>
               <Button
@@ -641,8 +646,13 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
             </>
           }
         >
-          <p className="dialog-text">{t.holidayDialog.body(formatDay(dateDraft))}</p>
-          <p className="dialog-text">{t.holidayDialog.note}</p>
+          <div className="dialog-stack">
+            <p className="dialog-text">{t.holidayDialog.body(formatDay(dateDraft))}</p>
+            <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone="info">
+              <Icon name="info" size={16} aria-hidden />
+              {t.holidayDialog.note}
+            </p>
+          </div>
         </Dialog>
 
         <Dialog
@@ -650,7 +660,7 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
           open={dialog === 'cancel'}
           onClose={() => setDialog(null)}
           title={t.cancelDialog.title(request.issueRequestNo)}
-          size="sm"
+          size="md"
           footer={
             <>
               <Button variant="outlined" onClick={() => setDialog(null)}>
@@ -670,18 +680,21 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
             </>
           }
         >
-          <p className="dialog-text">
-            {request.displayStatus === 'RELEASED'
-              ? t.cancelDialog.released
-              : t.cancelDialog.waiting}
-          </p>
-          {cancel.error !== null && <SaveErrorBanner error={cancel.error} />}
-          <TextField
-            label={t.cancelDialog.reason}
-            placeholder={t.cancelDialog.reasonPlaceholder}
-            value={cancelReason}
-            onChange={(event) => setCancelReason(event.target.value)}
-          />
+          <div className="dialog-stack">
+            <p className="dialog-text">
+              {request.displayStatus === 'RELEASED'
+                ? t.cancelDialog.released
+                : t.cancelDialog.waiting}
+            </p>
+            {cancel.error !== null && <SaveErrorBanner error={cancel.error} />}
+            <TextField
+              label={t.cancelDialog.reason}
+              placeholder={t.cancelDialog.reasonPlaceholder}
+              value={cancelReason}
+              fullWidth
+              onChange={(event) => setCancelReason(event.target.value)}
+            />
+          </div>
         </Dialog>
       </div>
     );

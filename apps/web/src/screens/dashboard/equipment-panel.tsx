@@ -309,6 +309,13 @@ const EquipmentDetailDialog = ({ item, onClose }: EquipmentDetailDialogProps) =>
     <Dialog
       open={item !== null}
       onClose={onClose}
+      /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
+      showCloseButton={false}
+      footer={
+        <Button variant="outlined" onClick={onClose}>
+          {messages.common.close}
+        </Button>
+      }
       title={
         item === null ? undefined : (
           <span className="dash-detail-head">
@@ -321,7 +328,7 @@ const EquipmentDetailDialog = ({ item, onClose }: EquipmentDetailDialogProps) =>
         )
       }
       size="lg"
-      className="dash-detail-dialog"
+      className="dialog-icon-view dash-detail-dialog"
     >
       {item !== null && (
         <div className="dash-detail">
@@ -666,9 +673,16 @@ const AllEquipmentDialog = ({
   <Dialog
     open={open}
     onClose={onClose}
+    /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
+    showCloseButton={false}
+    footer={
+      <Button variant="outlined" onClick={onClose}>
+        {messages.common.close}
+      </Button>
+    }
     title={t.allTitle(formatFigure(items.length))}
     size="lg"
-    className="dash-eq-all-dialog"
+    className="dialog-icon-view dash-eq-all-dialog"
   >
     {/* 열 때만 그린다 — 닫힌 창이 120대 타일을 미리 들고 있지 않게. */}
     {open && (
@@ -727,6 +741,13 @@ const StoppedMoreDialog = ({
   <Dialog
     open={statusCode !== null && items.length > 0}
     onClose={onClose}
+    /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
+    showCloseButton={false}
+    footer={
+      <Button variant="outlined" onClick={onClose}>
+        {messages.common.close}
+      </Button>
+    }
     title={
       statusCode === null ? undefined : (
         <span className="dash-detail-head">
@@ -743,7 +764,7 @@ const StoppedMoreDialog = ({
     }
     /* 열 폭을 넉넉히(사용자 지시 2026-10-19) — 한 단계 큰 창. */
     size="lg"
-    className="dash-stopped-more-dialog"
+    className="dialog-icon-view dash-stopped-more-dialog"
   >
     {statusCode !== null && (
       <div className="dash-more-list">

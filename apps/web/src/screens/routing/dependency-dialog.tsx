@@ -30,6 +30,7 @@ import { centerColumns } from './table-align';
 const t = messages.routing;
 const ROW_FIELDS = ['.predecessorOperationId', '.successorOperationId', '.dependencyTypeCode'];
 const td = messages.routing.dependencies;
+const leave = messages.common.unsavedLeave;
 
 type DependencyList = components['schemas']['RoutingOperationDependencyListResponse'];
 
@@ -421,23 +422,25 @@ export const DependencyDialog = ({
       </Dialog>
 
       {isDiscardOpen && (
+        /* 관리웹 공통 저장 안 한 변경 창 모양 · 문구(#378) — 바깥 누르기로 닫히지 않는 것은 종전 그대로. */
         <Dialog
           className="dialog-icon-undo"
           open
           size="sm"
           closeOnBackdropClick={false}
+          showCloseButton={false}
           onClose={() => setIsDiscardOpen(false)}
-          title={td.discard.title}
+          title={leave.title}
           footer={
             <>
               <Button variant="outlined" onClick={() => setIsDiscardOpen(false)}>
-                {td.discard.stay}
+                {leave.keep}
               </Button>
-              <Button onClick={onClose}>{td.discard.confirm}</Button>
+              <Button onClick={onClose}>{leave.confirm}</Button>
             </>
           }
         >
-          <p>{td.discard.body}</p>
+          <p>{leave.body}</p>
         </Dialog>
       )}
     </>

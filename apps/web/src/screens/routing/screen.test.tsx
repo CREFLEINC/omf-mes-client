@@ -1986,7 +1986,7 @@ describe('RoutingScreen — 공정 선후행 설정', () => {
     await user.click(await within(dialog).findByRole('button', { name: '연결 추가' }));
     await user.click(within(dialog).getByRole('button', { name: '취소' }));
 
-    const confirm = await screen.findByRole('dialog', { name: '저장하지 않은 선후행이 있습니다' });
+    const confirm = await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' });
     await user.click(within(confirm).getByRole('button', { name: '계속 편집' }));
     expect(
       within(dialog).getByRole('combobox', { name: '1번째 줄 선행 공정' }),
@@ -1994,9 +1994,10 @@ describe('RoutingScreen — 공정 선후행 설정', () => {
 
     await user.click(within(dialog).getByRole('button', { name: '취소' }));
     await user.click(
-      within(
-        await screen.findByRole('dialog', { name: '저장하지 않은 선후행이 있습니다' }),
-      ).getByRole('button', { name: '저장하지 않고 닫기' }),
+      within(await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' })).getByRole(
+        'button',
+        { name: '저장하지 않고 나가기' },
+      ),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -2262,7 +2263,7 @@ describe('RoutingScreen — 선후행이 걸린 공정 삭제와 서버 거부',
 });
 
 describe('RoutingScreen — 저장하지 않고 옮기기', () => {
-  const discard = messages.routing.discard;
+  const discard = messages.common.unsavedLeave;
 
   it('저장하지 않은 편집이 있으면 다른 Rev 로 옮기기 전에 묻고, 계속 편집하면 그대로 둔다', async () => {
     const { user, router } = renderScreen(
@@ -2280,7 +2281,7 @@ describe('RoutingScreen — 저장하지 않고 옮기기', () => {
 
     const dialog = await screen.findByRole('dialog', { name: discard.title });
     expect(within(dialog).getByText(discard.body)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: discard.stay }));
+    await user.click(within(dialog).getByRole('button', { name: discard.keep }));
 
     expect(screen.queryByRole('dialog', { name: discard.title })).toBeNull();
     expect(screen.getByLabelText('Routing 코드')).toHaveValue('STANDARD-X');
@@ -2320,7 +2321,7 @@ describe('RoutingScreen — 저장하지 않고 옮기기', () => {
     });
 
     const dialog = await screen.findByRole('dialog', { name: discard.title });
-    await user.click(within(dialog).getByRole('button', { name: discard.stay }));
+    await user.click(within(dialog).getByRole('button', { name: discard.keep }));
     expect(router.state.location.search).toContain('rev=7003');
     expect(screen.getByLabelText('Routing 코드')).toHaveValue('STANDARD-X');
   });
@@ -2335,12 +2336,7 @@ describe('RoutingScreen — 저장하지 않고 옮기기', () => {
     await user.type(await screen.findByLabelText('Routing 코드'), 'LEFTOVER');
     await user.click(screen.getByRole('button', { name: 'ITM-002' }));
     const dialog = await screen.findByRole('dialog', { name: discard.title });
-    expect(
-      within(dialog).getByText(
-        '지금 옮기면 입력한 첫 Rev 등록 내용이 저장되지 않고 사라집니다. 남기려면 「계속 편집」을 누른 뒤 등록하세요.',
-      ),
-    ).toBeInTheDocument();
-    expect(within(dialog).queryByText(discard.body)).toBeNull();
+    expect(within(dialog).getByText(discard.body)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: discard.confirm }));
 
     expect(screen.queryByDisplayValue('LEFTOVER')).toBeNull();
@@ -2365,7 +2361,7 @@ describe('RoutingScreen — 저장하지 않고 옮기기', () => {
     await user.type(await screen.findByLabelText('Routing 코드'), '-X');
     await user.click(screen.getByRole('button', { name: 'ITM-001' }));
     const asked = await screen.findByRole('dialog', { name: discard.title });
-    await user.click(within(asked).getByRole('button', { name: discard.stay }));
+    await user.click(within(asked).getByRole('button', { name: discard.keep }));
     expect(screen.queryByRole('dialog', { name: discard.title })).toBeNull();
     expect(router.state.location.search).toContain('item=5001');
 

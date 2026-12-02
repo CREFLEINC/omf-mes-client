@@ -220,7 +220,7 @@ const switchTo = async (user: ReturnType<typeof userEvent.setup>, inspectionRequ
   await user.click(
     await screen.findByRole('button', { name: t.queue.openRow(inspectionRequestNo) }),
   );
-  const leave = screen.queryByRole('button', { name: t.detail.leaveAnyway });
+  const leave = screen.queryByRole('button', { name: messages.common.unsavedLeave.confirm });
   if (leave !== null) await user.click(leave);
 };
 
@@ -737,9 +737,11 @@ describe('OqcInspectionScreen — 목록 ↔ 상세(#136)', () => {
     await user.type(acceptedField(), '480');
     await reselectWaiting(user);
 
-    expect(screen.getByRole('dialog', { name: t.detail.leaveUnsaved })).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: messages.common.unsavedLeave.title }),
+    ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: t.detail.keepEditing }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.keep }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(acceptedField()).toHaveValue('480');
@@ -753,7 +755,7 @@ describe('OqcInspectionScreen — 목록 ↔ 상세(#136)', () => {
     await user.clear(acceptedField());
     await user.type(acceptedField(), '480');
     await reselectWaiting(user);
-    await user.click(screen.getByRole('button', { name: t.detail.leaveAnyway }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.confirm }));
 
     await waitFor(() =>
       expect(screen.queryByLabelText(t.result.fields.accepted)).not.toBeInTheDocument(),
@@ -775,8 +777,10 @@ describe('OqcInspectionScreen — 목록 ↔ 상세(#136)', () => {
       }),
     );
 
-    expect(screen.getByRole('dialog', { name: t.detail.leaveUnsaved })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t.detail.keepEditing }));
+    expect(
+      screen.getByRole('dialog', { name: messages.common.unsavedLeave.title }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.keep }));
     expect(acceptedField()).toHaveValue('480');
   });
 

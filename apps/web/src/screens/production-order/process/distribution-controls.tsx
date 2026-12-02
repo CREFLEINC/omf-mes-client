@@ -427,7 +427,7 @@ export const DistributionControls = ({
           open
           size="lg"
           title="자동 분배"
-          className="erp-wo-distribution-dialog"
+          className="dialog-icon-auto erp-wo-distribution-dialog"
           closeOnBackdropClick={false}
           showCloseButton={false}
           /*

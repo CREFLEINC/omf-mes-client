@@ -514,6 +514,7 @@ export const PrecheckGate = ({
       </div>
 
       <Dialog
+        className="dialog-icon-warning"
         open={confirming !== null}
         onClose={() => {
           setConfirming(null);

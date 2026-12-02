@@ -336,7 +336,7 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
           open={dialog === 'cancel'}
           onClose={() => setDialog(null)}
           title={t.cancelDialog.title(request.no)}
-          size="sm"
+          size="md"
           footer={
             <>
               <Button variant="outlined" onClick={() => setDialog(null)}>

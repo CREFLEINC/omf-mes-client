@@ -100,10 +100,14 @@ export const TokenDialog = ({ token, terminalCode, onClose }: TokenDialogProps) 
     onClose={onClose}
     title={t.token.title}
     /* 단말 추가 · 수정 팝업과 같은 모양(머리 띠 · 흰 본문 · 바닥 띠 · 사용자 지시 2026-11-24). */
-    className="terminal-map-form-dialog terminal-map-token-dialog"
+    className="dialog-icon-key terminal-map-form-dialog terminal-map-token-dialog"
     showCloseButton={false}
     closeOnBackdropClick={false}
-    footer={<Button onClick={onClose}>{t.token.close}</Button>}
+    footer={
+      <Button variant="outlined" onClick={onClose}>
+        {t.token.close}
+      </Button>
+    }
   >
     {token !== null && <TokenPanel token={token} terminalCode={terminalCode} />}
   </Dialog>

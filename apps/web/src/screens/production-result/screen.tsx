@@ -2643,6 +2643,7 @@ export const ProductionFlowScreen = () => {
       )}
 
       <Dialog
+        className="dialog-icon-print"
         open={isTagReissueOpen}
         onClose={() => setIsTagReissueOpen(false)}
         title={t.flow.tag.reissueReason}

@@ -1,13 +1,4 @@
-import {
-  Breadcrumb,
-  Button,
-  Checkbox,
-  Dialog,
-  EmptyState,
-  Icon,
-  PageHeader,
-  Tabs,
-} from '@crefle/web-ui';
+import { Breadcrumb, Button, Checkbox, EmptyState, Icon, PageHeader, Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -15,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { InspectionGuideNotice } from '../../patterns/inspection-guide';
 import { useOaAccess } from '../../patterns/oa-access';
 import { LeaveGuardProvider } from '../../patterns/leave-guard';
+import { DiscardDialog } from '../routing/leave-guard';
 import { PageNav } from '../../patterns/page-nav';
 import { toApiError } from '../../patterns/request';
 import { usePageHub } from '../../patterns/page-hub';
@@ -1245,35 +1237,12 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
        * × 는 두지 않는다. Esc·바깥 누름은 «계속 작성»과 같다 — 입력은 그대로 남는다(IQC #133 과 같다).
        */}
       {leaveTo !== null && (
-        <Dialog
-          open
-          onClose={() => setLeaveTo(null)}
-          showCloseButton={false}
-          title={t.detail.leaveUnsaved}
-          footer={
-            <>
-              <Button
-                variant="outlined"
-                className="app-button-neutral"
-                onClick={() => setLeaveTo(null)}
-              >
-                {t.detail.keepEditing}
-              </Button>
-              <Button
-                variant="filled"
-                onClick={() =>
-                  leaveTo.href === undefined
-                    ? go(leaveTo.to, leaveTo.apply)
-                    : void navigate(leaveTo.href)
-                }
-              >
-                {t.detail.leaveAnyway}
-              </Button>
-            </>
+        <DiscardDialog
+          onStay={() => setLeaveTo(null)}
+          onLeave={() =>
+            leaveTo.href === undefined ? go(leaveTo.to, leaveTo.apply) : void navigate(leaveTo.href)
           }
-        >
-          <p>{t.detail.leaveUnsavedNote}</p>
-        </Dialog>
+        />
       )}
     </>
   );
