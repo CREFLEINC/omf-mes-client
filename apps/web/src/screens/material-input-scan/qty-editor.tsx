@@ -78,14 +78,15 @@ export const QtySection = ({ lot, qty, uom, onQtyChange, extraError }: QtySectio
           />
           <PuUnit>{uom === '' ? '—' : uom}</PuUnit>
         </div>
-        {error !== undefined && (
-          <p id={errorId} className="mi-qty-err">
-            {error}
-          </p>
-        )}
       </div>
       <PuKeypad
-        targetLabel={isOn ? t.qty.title : null}
+        /*
+         * 수량 문제는 키패드 위 칸 이름 자리에 같은 모양(붉은 굵은 글씨)으로 낸다 — 칸 아래 줄은 키패드와 겹쳤다
+         * (omf-all-around#376 실검증).
+         */
+        targetLabel={
+          !isOn ? null : error === undefined ? t.qty.title : <span id={errorId}>{error}</span>
+        }
         decimal={false}
         disabled={!isOn}
         onKey={(key) => {

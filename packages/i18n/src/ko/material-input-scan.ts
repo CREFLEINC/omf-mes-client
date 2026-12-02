@@ -276,9 +276,6 @@ export const materialInputScan = {
     /** 목록 줄 근거 「실적 100 · 투입 60 · 남은 수량 40 EA」(투입 = 실적 − 남은). */
     basis: (produced: string, consumed: string, remainingWithUnit: string): string =>
       `실적 ${produced} · 투입 ${consumed} · 남은 수량 ${remainingWithUnit}`, // ui-check-ignore: C-13 승인 시안 2판 표기 「실적 100 · 투입 60 · 남은 수량 40 EA」(016 screens/P-02-03)
-    /** 스캔 칸 아래 한 줄 — 남은 전량을 투입량에 채웠다. */
-    filled: (item: string, qtyWithUnit: string): string =>
-      `${item} — 반제품 남은 전량 ${qtyWithUnit} 를 투입량에 채웠습니다. 나눠 넣을 때만 줄이세요.`,
     /** 409 `WIP_QTY_EXCEEDED` — 서버 meta 의 수량으로 말한다(이미 투입 = 실적 − 남은). */
     exceeded: (remainingWithUnit: string, produced: string, consumed: string): string =>
       `남은 수량(${remainingWithUnit})보다 많이 넣었습니다. 실적 ${produced} 중 ${consumed} 은 이미 투입했습니다.`,

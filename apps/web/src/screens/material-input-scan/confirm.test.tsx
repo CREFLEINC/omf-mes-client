@@ -1752,7 +1752,9 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     await user.type(screen.getByLabelText(t.scan.label), `${WIP_LOT_NO}{Enter}`);
     const field = await screen.findByLabelText(t.scanned.qtyLabel(WIP_LOT_NO));
     expect(field).toHaveProperty('value', '40');
-    expect(await screen.findByText(t.wip.filled('SAMPLE-ITEM-7251', '40 EA'))).toBeTruthy();
+    /* 「남은 전량을 채웠습니다」 안내 문장은 없다(사용자 지시 2026-12-02) — 품목 · 수량만. */
+    expect(await screen.findByText('SAMPLE-ITEM-7251 40 EA')).toBeTruthy();
+    expect(screen.queryByText(/투입량에 채웠습니다/)).toBeNull();
     /* 자재의 「미전송」과 같이 [취소]가 서고 아직 보내지 않는다(조작 수 같음). */
     expect(screen.getByRole('button', { name: t.scanned.undoMaterial(WIP_LOT_NO) })).toBeTruthy();
     expect(sent).toHaveLength(0);

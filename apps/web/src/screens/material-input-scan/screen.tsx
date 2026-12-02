@@ -1407,8 +1407,16 @@ export const MaterialInputScanScreen = () => {
                       <span>{t.scanned.pendingHint}</span>
                     </>
                   ) : (
-                    /* 공정 반제품 — 남은 전량을 채웠다는 한 줄(시안 2판 ①). 줄이면 나눠 넣는다. */
-                    t.wip.filled(editingName, pendingWipFilled)
+                    /*
+                     * 공정 반제품 — 「남은 전량을 채웠습니다 …」 안내 문장은 뺀다(사용자 지시 2026-12-02). 넣을 품목 · 수량과
+                     * [취소]만 둔다 — [취소]가 없으면 잘못 고른 반제품이 [생산 작업으로]에서 그대로 보내진다.
+                     */
+                    <b>
+                      {t.scanned.pendingItem(
+                        editingName,
+                        qtyWithUnit(editingQty, pendingInput.material.uomId),
+                      )}
+                    </b>
                   )}
                 </PuNote>
               ) : isEditingPending && editingRow !== null ? (
