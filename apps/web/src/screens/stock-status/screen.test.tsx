@@ -1494,7 +1494,11 @@ describe('StockStatusScreen — 코드 선택지', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByLabelText(t.fields.qualityStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.fields.qualityStatus,
+      ),
+    );
 
     expect(screen.getByRole('option', { name: 'SAMPLE_Q_A' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'SAMPLE_Q_B' })).toBeInTheDocument();
@@ -1511,7 +1515,11 @@ describe('StockStatusScreen — 코드 선택지', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByLabelText(t.fields.qualityStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.fields.qualityStatus,
+      ),
+    );
 
     expect(screen.getByRole('option', { name: 'SAMPLE_Q_Z' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: t.filters.all })).toBeInTheDocument();
@@ -1578,7 +1586,11 @@ describe('StockStatusScreen — 기준 시각과 새로고침', () => {
     expect(first).toMatch(/^마지막 갱신 \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
 
     // 조건 줄을 건드려 화면을 여러 번 다시 그린다.
-    await user.click(screen.getByLabelText(t.fields.qualityStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.fields.qualityStatus,
+      ),
+    );
     await user.keyboard('{Escape}');
 
     expect(screen.getByTestId('as-of').textContent).toBe(first);
@@ -1701,9 +1713,17 @@ describe('StockStatusScreen — 기준 시각과 새로고침', () => {
     const before = requestsTo(requests, BALANCES_PATH).length;
 
     // 화면을 여러 번 다시 그려도 재조회가 일어나지 않는다.
-    await user.click(screen.getByLabelText(t.fields.qualityStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.fields.qualityStatus,
+      ),
+    );
     await user.keyboard('{Escape}');
-    await user.click(screen.getByLabelText(t.fields.inventoryStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.fields.inventoryStatus,
+      ),
+    );
     await user.keyboard('{Escape}');
 
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(before);
@@ -1795,7 +1815,11 @@ describe('StockStatusScreen — LOT 고르기', () => {
       expect(requestsTo(requests, LOT_DETAIL_PATH)).toHaveLength(1);
     });
 
-    await user.click(screen.getByLabelText(t.fields.qualityStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.fields.qualityStatus,
+      ),
+    );
     await user.keyboard('{Escape}');
 
     expect(requestsTo(requests, LOT_DETAIL_PATH)).toHaveLength(1);
@@ -2946,5 +2970,48 @@ describe('StockStatusScreen — 고르는 중인 창고의 위치 선택지', ()
       await screen.findByRole('option', { name: 'SAMPLE-LOC-01 · 합성 위치 가' }),
     ).toBeInTheDocument();
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(0);
+  });
+});
+
+/* 목록 위 품질 상태 · 재고 상태 칩(사용자 지시 2026-12-02) — 누르면 그 상태로 바로 조회한다. */
+describe('StockStatusScreen — 목록 위 상태 칩', () => {
+  const codeValuesRoute = (): StubRoute => ({
+    match: (request) =>
+      request.method === 'GET' && new URL(request.url).pathname === '/mdm/code-values',
+    respond: (request) => {
+      const group = new URL(request.url).searchParams.get('codeGroupCode');
+      const items =
+        group === 'INVENTORY_STATUS'
+          ? [
+              { code: 'AVAILABLE', codeName: '가용', displayOrder: 1, isActive: true },
+              { code: 'ON_HOLD', codeName: '보류', displayOrder: 2, isActive: true },
+              { code: 'OLD_CODE', codeName: '옛 코드', displayOrder: 3, isActive: false },
+            ]
+          : [];
+
+      return jsonResponse({ items, page: { page: 1, size: 100, total: items.length } });
+    },
+  });
+
+  it('쓰는 코드만 칩이 되고, 누르면 그 재고 상태로 조회한다', async () => {
+    const { user } = renderScreen(
+      [balanceRoute(), codeValuesRoute(), ...lookupRoutes()],
+      WITH_WAREHOUSE,
+    );
+
+    await screen.findAllByText(ITEM_NAME);
+    const group = await screen.findByRole('group', { name: t.fields.inventoryStatus });
+
+    expect(within(group).queryByRole('button', { name: '옛 코드' })).toBeNull();
+
+    await user.click(await within(group).findByRole('button', { name: '가용' }));
+
+    await waitFor(() => {
+      expect(currentLocation()).toContain('is=AVAILABLE');
+    });
+    expect(within(group).getByRole('button', { name: '가용' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 });

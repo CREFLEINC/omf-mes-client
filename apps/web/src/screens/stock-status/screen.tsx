@@ -30,7 +30,7 @@ import {
 import { formatAsOf } from './as-of';
 import { BalanceFilterBar } from './balance-filter-bar';
 import { BalanceTable, balanceRowKey } from './balance-table';
-import { useStockCodeNames } from './code-names';
+import { useStockCodeList, useStockCodeNames } from './code-names';
 import { PickEmpty } from './detail-block';
 import {
   defaultBusinessPeriod,
@@ -93,6 +93,7 @@ import {
   type TransactionListQuery,
 } from './queries';
 import { defaultSortKey, nextSortKey, readSortKey, toSortQuery, type SortKey } from './sort';
+import { StatusChips } from './status-chips';
 import { TransactionLineTable } from './transaction-line-table';
 import { TransactionPane } from './transaction-pane';
 import type { BalanceView, SelectOption, TransactionView } from './types';
@@ -151,6 +152,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   const hubActionsTarget = useHubActionsTarget();
   /* 품질 상태 · 재고 상태 · 소유 구분은 서버 코드 목록의 이름으로 보인다(omf-all-around#360). */
   const codeNames = useStockCodeNames();
+  const codeList = useStockCodeList();
   /*
    * LOT별 보기의 목록 | 상세 — 다른 목록 · 상세 화면과 같은 공용 분할(가운데 폭 막대 · 상하 배치의 높이 막대 ·
    * 「⋯」 좌우/상하 배치 · 목록 접기 · #360). 다른 두 보기는 상세가 없어 종전처럼 목록 한 칸이다.
@@ -1096,6 +1098,18 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
             <PaneListHead
               title={t.panes.list}
               collapse={{ ...listCollapse, count: list.data?.page.total }}
+            />
+          )}
+          {/* 품질 상태 · 재고 상태 칩 — 누르면 바로 그 상태로 조회한다(사용자 지시 2026-12-02). 조회 전에는 걸 대상이 없다. */}
+          {listQuery !== null && (
+            <StatusChips
+              codes={codeList}
+              codeNames={codeNames}
+              qualityStatus={filters.qualityStatus}
+              inventoryStatus={filters.inventoryStatus}
+              onChange={(next) => {
+                apply(view, { ...filters, ...next }, sortKey);
+              }}
             />
           )}
           <Tabs aria-label={t.views.label} items={tabItems} value={view} onChange={changeView} />

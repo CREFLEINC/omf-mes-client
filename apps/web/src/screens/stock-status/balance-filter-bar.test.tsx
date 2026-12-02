@@ -64,7 +64,10 @@ const renderBar = (overrides: Partial<BalanceFilterBarProps> = {}) => {
 
 /** 「조건 더보기」를 편다 — 접힌 칸을 쓰는 시험은 먼저 편다. */
 const openMore = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-  await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+  /* 걸린 조건이 있으면 「조건 더보기 2개」처럼 수가 붙는다 — 앞머리로 찾는다. */
+  await user.click(
+    screen.getByRole('button', { name: new RegExp(`^${messages.common.filterMore.open}`) }),
+  );
 };
 
 describe('BalanceFilterBar — 창고가 조회를 연다', () => {
@@ -205,11 +208,10 @@ describe('BalanceFilterBar — 조건 초안의 수명', () => {
 });
 
 /*
- * C-6 — 보이는 칸은 창고 · 품목 둘이다(C-19 보통 폭 셋과 단추 셋은 1280 에서 한 줄에 들지 않는다). 나머지는 「조건 더보기」에
- * 접혀 있다.
+ * 보이는 칸은 창고 · 품목 · 입하 LOT 번호 셋이다(사용자 지시 2026-12-02 시안). 나머지는 「조건 더보기」에 접혀 있다.
  */
 describe('BalanceFilterBar — 조건 더보기', () => {
-  it('입하 LOT 번호 · 위치 · LOT · 코드 셋 · 잔액 0 포함은 접혀 있고, 펼치면 보인다', async () => {
+  it('위치 · LOT 번호 · 코드 셋 · 확인칸 둘은 접혀 있고, 펼치면 보인다', async () => {
     const { user } = renderBar();
 
     expect(screen.getByRole('button', { name: messages.common.filterMore.open })).toHaveAttribute(
@@ -217,13 +219,12 @@ describe('BalanceFilterBar — 조건 더보기', () => {
       'false',
     );
     expect(screen.queryByRole('checkbox', { name: t.fields.includeZero })).toBeNull();
-    expect(screen.queryByRole('searchbox', { name: t.fields.inboundLotNo })).toBeNull();
+    expect(screen.getByRole('searchbox', { name: t.fields.inboundLotNo })).toBeVisible();
     expect(screen.getByLabelText(t.fields.warehouse)).toBeVisible();
     expect(screen.getByLabelText(t.fields.item)).toBeVisible();
 
     await openMore(user);
 
-    expect(screen.getByRole('searchbox', { name: t.fields.inboundLotNo })).toBeVisible();
     for (const label of [
       t.fields.location,
       t.fields.lot,
@@ -231,6 +232,7 @@ describe('BalanceFilterBar — 조건 더보기', () => {
       t.fields.inventoryStatus,
       t.fields.ownership,
       t.fields.includeZero,
+      t.fields.pendingOnly,
     ]) {
       expect(screen.getByLabelText(label)).toBeVisible();
     }
@@ -249,7 +251,8 @@ describe('BalanceFilterBar — 조건 칩', () => {
       }),
     });
 
-    expect(screen.getByText(t.filters.chipInboundLotNo('IL-20261110-0001'))).toBeInTheDocument();
+    /* 입하 LOT 번호 칸은 늘 보이므로 칩으로 겹쳐 적지 않는다(사용자 지시 2026-12-02). */
+    expect(screen.queryByText(t.filters.chipInboundLotNo('IL-20261110-0001'))).toBeNull();
 
     expect(screen.getByText('위치: 합성 위치 가')).toBeInTheDocument();
     expect(screen.getByText('LOT: SAMPLE-LOT-0001')).toBeInTheDocument();
@@ -414,5 +417,32 @@ describe('BalanceFilterBar — 참조 실패 복구', () => {
 
     expect(screen.queryByText(t.reasons.filterReferencesFailed)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: messages.common.retry })).not.toBeInTheDocument();
+  });
+});
+
+describe('BalanceFilterBar — 조건 더보기 단추의 조건 수', () => {
+  it('접힌 칸에 걸린 조건 수를 단추에 붙인다', () => {
+    renderBar({
+      appliedFilters: filters({
+        warehouse: '9101',
+        location: '9201',
+        qualityStatus: 'Q',
+        includeZero: true,
+      }),
+    });
+
+    expect(
+      screen.getByRole('button', {
+        name: messages.common.filterMore.withCount(messages.common.filterMore.open, 3),
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('걸린 조건이 없으면 종전 글자 그대로다', () => {
+    renderBar({ appliedFilters: filters({ warehouse: '9101' }) });
+
+    expect(
+      screen.getByRole('button', { name: messages.common.filterMore.open }),
+    ).toBeInTheDocument();
   });
 });

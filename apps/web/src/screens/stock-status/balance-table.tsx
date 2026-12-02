@@ -1,6 +1,7 @@
 import {
   Button,
   Chip,
+  type ChipStatus,
   type Column,
   EmptyState,
   SkeletonText,
@@ -16,6 +17,7 @@ import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { formatTransactionAt } from './as-of';
+import { inventoryTone, qualityTone } from './code-tone';
 import type { StockCodeNames } from './code-names';
 import type { InboundLotRef } from './filters';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
@@ -73,7 +75,8 @@ const t = messages.stockStatus;
  */
 const WIDTH = {
   axis: '200px',
-  itemCode: '120px',
+  /* 굵은 품목코드(13자 안팎)가 잘리지 않는 폭(사용자 지시 2026-12-02). */
+  itemCode: '152px',
   itemName: '160px',
   lot: '144px',
   onHandQty: '120px',
@@ -121,11 +124,15 @@ const orEmptyMark = (value: string | null): ReactNode => value ?? t.values.empty
  * 것이고, 나중에 값이 확정됐을 때 화면이 이미 틀린 뜻을 말하고 있게 된다.
  * 글자는 서버 코드 목록의 이름(사용자 지시 2026-11-27 · omf-all-around#360) — 이름이 없으면 서버가 준 코드 그대로.
  */
-const codeChip = (code: string | null, nameOf?: (code: string) => string): ReactNode =>
+const codeChip = (
+  code: string | null,
+  nameOf?: (code: string) => string,
+  toneOf?: (code: string) => ChipStatus,
+): ReactNode =>
   code === null || code === '' ? (
     t.values.empty
   ) : (
-    <Chip variant="status" size="sm">
+    <Chip variant="status" size="sm" status={toneOf?.(code)}>
       {nameOf === undefined ? code : nameOf(code)}
     </Chip>
   );
@@ -147,8 +154,8 @@ const locationLabelOf = (row: BalanceView): string =>
     ? t.values.empty
     : locationOptionLabel({ locationCode: row.locationCode, locationName: row.locationName });
 
-/** 수량은 우측 정렬한다 — 자릿수가 맞아야 크기를 눈으로 견줄 수 있다. */
-const QTY_ALIGN = 'end' as const;
+/** 수량 · 단위 · 상태 · 소유 칸은 가운데 정렬한다(사용자 지시 2026-12-02). */
+const QTY_ALIGN = 'center' as const;
 
 /**
  * 보기마다의 열 구성. **부품 밖으로 내보내 열 폭 합과 정렬 가능한 열을 값으로 검사한다.**
@@ -187,7 +194,9 @@ export const buildBalanceColumns = ({
     width: WIDTH.itemCode,
     render: (row) => {
       const code = itemCodeNameOf(row).code;
-      if (view === 'lot' || onPickRow === undefined) return code;
+      /* 품목코드는 굵게 — 다른 목록과 같다(사용자 지시 2026-12-02). */
+      if (view === 'lot' || onPickRow === undefined)
+        return <strong className="stock-status-item-code">{code}</strong>;
 
       /* 품목별 · 위치별 줄 고르기 — LOT 칸과 같은 손잡이(줄 아무 곳이나 누르면 이 단추로 넘어온다). */
       const isPicked = balanceRowKey(row) === pickedRowKey;
@@ -195,7 +204,7 @@ export const buildBalanceColumns = ({
       return (
         <button
           type="button"
-          className={`link-cell ${ROW_PICK_CLASS}`}
+          className={`link-cell stock-status-item-code ${ROW_PICK_CLASS}`}
           aria-current={isPicked ? 'true' : undefined}
           aria-label={isPicked ? t.actions.deselectRow(code) : t.actions.selectRow(code)}
           onClick={() => {
@@ -213,7 +222,11 @@ export const buildBalanceColumns = ({
     key: 'itemName',
     header: t.table.itemName,
     width: WIDTH.itemName,
-    render: (row) => itemCodeNameOf(row).name,
+    /* 목록은 한 줄 — 넘치면 말줄임하고 전체 이름은 마우스를 올리면 보인다(사용자 지시 2026-12-02). */
+    render: (row) => {
+      const { name } = itemCodeNameOf(row);
+      return <span title={name}>{name}</span>;
+    },
   };
 
   const lotColumn: Column<BalanceView> = {
@@ -311,7 +324,7 @@ export const buildBalanceColumns = ({
       width: WIDTH.onHandQty,
       align: QTY_ALIGN,
       render: (row) => (
-        <div className="field-cell">
+        <div className="stock-status-cell-inline">
           <span>{row.onHandQty}</span>
           {/*
            * **오류로 부르지 않는다.** 음수를 허용하는 품목인지 알 수 있는 필드가 계약에 없어
@@ -342,7 +355,7 @@ export const buildBalanceColumns = ({
       width: WIDTH.blocked,
       align: QTY_ALIGN,
       render: (row) => (
-        <div className="field-cell">
+        <div className="stock-status-cell-inline">
           <span>{row.blockedQty}</span>
           {/*
            * 계약이 「화면이 보류를 따로 세지 않게 한다」며 내려준 값이다 — 세지 말고 그대로 쓴다.
@@ -361,26 +374,30 @@ export const buildBalanceColumns = ({
       key: 'uom',
       header: t.table.uom,
       width: WIDTH.uom,
+      align: QTY_ALIGN,
       render: (row) => describeReference(toReference(uomLookup, row.uomId)),
     },
     {
       key: 'qualityStatusCode',
       header: t.table.qualityStatus,
       width: WIDTH.code,
-      render: (row) => codeChip(row.qualityStatusCode, codeNames?.quality),
+      align: QTY_ALIGN,
+      render: (row) => codeChip(row.qualityStatusCode, codeNames?.quality, qualityTone),
     },
     {
       key: 'inventoryStatusCode',
       header: t.table.inventoryStatus,
       width: WIDTH.code,
-      render: (row) => codeChip(row.inventoryStatusCode, codeNames?.inventory),
+      align: QTY_ALIGN,
+      render: (row) => codeChip(row.inventoryStatusCode, codeNames?.inventory, inventoryTone),
     },
     {
       key: 'ownership',
       header: t.table.ownership,
       width: WIDTH.ownership,
+      align: QTY_ALIGN,
       render: (row) => (
-        <div className="field-cell">
+        <div className="stock-status-cell-inline">
           {/*
            * **`null`이 확정된 뜻을 갖는 둘째 자리다**(계획 결정 10) — 계약이 소유처를
            * 「소유가 자사가 아닐 때의 거래처」로 두어 비는 것이 곧 자사 소유다.

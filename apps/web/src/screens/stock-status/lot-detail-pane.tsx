@@ -1,10 +1,11 @@
-import { Button, Chip, type Column, EmptyState, Table } from '@crefle/web-ui';
+import { Button, Chip, type ChipStatus, type Column, EmptyState, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { formatTransactionAt } from './as-of';
 import { DetailBlock, InfoTable, type InfoItem } from './detail-block';
 import type { StockCodeNames } from './code-names';
+import { qualityTone } from './code-tone';
 import { classifyExpiry } from './expiry';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { LotHoldTable } from './lot-hold-table';
@@ -31,8 +32,8 @@ const orEmptyMark = (value: string | null): ReactNode => value ?? t.values.empty
  * 값 목록이 확정되지 않은 코드의 배지. **중립 변형 하나로만 쓴다**(계획 결정 12) —
  * 값 집합을 모르는 채 색을 가르면 뜻을 지어내는 것이다.
  */
-const codeChip = (code: string): ReactNode => (
-  <Chip variant="status" size="sm">
+const codeChip = (code: string, status?: ChipStatus): ReactNode => (
+  <Chip variant="status" size="sm" status={status}>
     {code}
   </Chip>
 );
@@ -150,7 +151,10 @@ export const LotDetailPane = ({
     {
       key: 'statusCode',
       label: t.detail.status,
-      value: codeChip(codeNames?.quality(lot.statusCode) ?? lot.statusCode),
+      value: codeChip(
+        codeNames?.quality(lot.statusCode) ?? lot.statusCode,
+        qualityTone(lot.statusCode),
+      ),
     },
     {
       key: 'manufacturedAt',

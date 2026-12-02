@@ -28,6 +28,7 @@ export const common: Translated<typeof ko.common> = {
   filterMore: {
     open: 'Thêm điều kiện',
     close: 'Thu gọn điều kiện',
+    withCount: (label: string, count: number): string => `${label} (${String(count)})`,
     remove: (label: string): string => `Bỏ điều kiện ${label}`,
   },
   discardChangesConfirm: 'Nội dung đã nhập chưa được lưu. Bỏ thay đổi?',

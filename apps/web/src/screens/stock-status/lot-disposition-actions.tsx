@@ -1,4 +1,4 @@
-import { Button, Dialog, Radio, RadioGroup } from '@crefle/web-ui';
+import { Button, Dialog, Icon, Radio, RadioGroup } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -180,6 +180,7 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
     <div className="stock-status-lot-actions">
       <Button
         size="sm"
+        leadingIcon={<Icon name="undo" size={18} />}
         disabled={reinstatable.length === 0}
         onClick={() => {
           start('reinstate', reinstatable);
@@ -190,6 +191,7 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
       <Button
         size="sm"
         variant="outlined"
+        leadingIcon={<Icon name="delete" size={18} />}
         disabled={scrap.length === 0}
         onClick={() => {
           start('disposal', scrap);

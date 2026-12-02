@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import type { StockCodeNames } from './code-names';
+import { qualityTone } from './code-tone';
 import { DetailBlock, InfoTable } from './detail-block';
 import {
   LotDispositionActions,
@@ -55,8 +56,9 @@ export const RowDetailPane = ({
   const lotColumns: Column<BalanceView>[] = [
     {
       key: 'lot',
-      header: t.table.lot,
+      header: t.rowDetail.lotNo,
       width: '200px',
+      align: 'center',
       render: (lot) =>
         /* 응답의 LOT 번호를 그대로 쓴다(omf-all-around#379). */
         lot.lotId === null ? t.values.noLot : (lot.lotNo ?? t.values.unknown),
@@ -65,32 +67,33 @@ export const RowDetailPane = ({
       key: 'onHand',
       header: t.table.onHandQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (lot) => lot.onHandQty,
     },
     {
       key: 'available',
       header: t.table.availableQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (lot) => lot.availableQty,
     },
     {
       key: 'blocked',
       header: t.table.blockedQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (lot) => lot.blockedQty,
     },
     {
       key: 'quality',
       header: t.table.qualityStatus,
       width: '120px',
+      align: 'center',
       render: (lot) =>
         lot.qualityStatusCode === null ? (
           t.values.empty
         ) : (
-          <Chip variant="status" size="sm">
+          <Chip variant="status" size="sm" status={qualityTone(lot.qualityStatusCode)}>
             {codeNames.quality(lot.qualityStatusCode)}
           </Chip>
         ),
@@ -98,11 +101,18 @@ export const RowDetailPane = ({
   ];
 
   const decisionColumns: Column<PendingDecision>[] = [
-    { key: 'lot', header: t.table.lot, width: '200px', render: (d) => d.lotNo ?? t.values.noLot },
+    {
+      key: 'lot',
+      header: t.rowDetail.lotNo,
+      width: '200px',
+      align: 'center',
+      render: (d) => d.lotNo ?? t.values.noLot,
+    },
     {
       key: 'type',
       header: t.rowDetail.decisionType,
       width: '120px',
+      align: 'center',
       render: (d) =>
         t.pick.types[d.dispositionTypeCode as keyof typeof t.pick.types] ?? d.dispositionTypeCode,
     },
@@ -110,7 +120,7 @@ export const RowDetailPane = ({
       key: 'qty',
       header: t.rowDetail.decisionQty,
       width: '120px',
-      align: 'end',
+      align: 'center',
       render: (d) => d.decisionQty,
     },
   ];
@@ -126,7 +136,11 @@ export const RowDetailPane = ({
         <InfoTable
           label={t.rowDetail.summary}
           items={[
-            { key: 'itemCode', label: t.table.itemCode, value: itemCode },
+            {
+              key: 'itemCode',
+              label: t.table.itemCode,
+              value: <strong className="stock-status-item-code">{itemCode}</strong>,
+            },
             { key: 'itemName', label: t.table.itemName, value: itemName },
             ...(locationName === null
               ? []

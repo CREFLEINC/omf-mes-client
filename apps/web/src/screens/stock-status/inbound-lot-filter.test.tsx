@@ -170,13 +170,9 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     const request = lastRequest(balanceRequests);
     expect(request.searchParams.get('inboundLotNo')).toBe(IL_NO);
     expect(request.searchParams.has('warehouseId')).toBe(false);
-    /* 펼쳐 둔 동안은 칸이 값을 보여 칩이 없고, 접으면 칩이 걸린 번호를 알린다(C-6). */
+    /* 입하 LOT 번호 칸은 조회 첫 줄에 늘 보인다(사용자 지시 2026-12-02) — 칸이 값을 보이므로 칩으로 겹쳐 적지 않는다. */
     expect(screen.getByRole('searchbox', { name: t.fields.inboundLotNo })).toHaveValue(IL_NO);
     expect(screen.queryByText(t.filters.chipInboundLotNo(IL_NO))).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
-
-    expect(screen.getByText(t.filters.chipInboundLotNo(IL_NO))).toBeInTheDocument();
   });
 
   it('FR-035 주소에 입하 LOT 조건만 있어도 조회된다 — 범위 안내 없음', async () => {

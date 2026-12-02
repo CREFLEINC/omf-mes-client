@@ -40,14 +40,14 @@ export const stockStatus = {
   fields: {
     warehouse: '창고',
     item: '품목',
-    lot: 'LOT',
+    lot: 'LOT 번호',
     location: '위치',
     qualityStatus: '품질 상태',
     inventoryStatus: '재고 상태',
     ownership: '소유 구분',
-    includeZero: '잔액 0 포함',
+    includeZero: '재고 수량 0 포함',
     /** 처분 판정은 끝났지만 재등록 · 폐기 요청을 다 하지 않은 LOT 만(omf-all-around#375). */
-    pendingOnly: '처리 대기만',
+    pendingOnly: '판정 후 처리 대기만 보기',
     /** 005 FR-035 — 입하 LOT 번호 정확 일치. 창고 대신 이것만으로도 조회된다. */
     inboundLotNo: '입하 LOT 번호',
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
@@ -57,7 +57,8 @@ export const stockStatus = {
   rowDetail: {
     info: '재고 정보',
     summary: '고른 줄',
-    lots: '이 줄의 LOT',
+    lots: 'LOT별 재고',
+    lotNo: 'LOT 번호',
     noLots: '이 줄에 LOT 재고가 없습니다',
     pending: '처리 대기 판정',
     noPending: '처리 대기 판정이 없습니다',
