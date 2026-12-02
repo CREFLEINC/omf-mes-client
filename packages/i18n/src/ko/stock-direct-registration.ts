@@ -89,15 +89,15 @@ export const stockDirectRegistration = {
   actions: {
     register: '직접 등록',
     submit: '등록 · 결재 상신', // ui-check-ignore: C-13 승인 시안 단추 이름 그대로(#376)
-    resubmit: '고쳐서 다시 상신',
+    resubmit: '재상신',
     decide: '결재',
-    view: '보기',
+    view: '정보 조회',
     close: '닫기',
     cancel: '취소',
   },
   dialog: {
     createTitle: '재고 직접 등록',
-    editTitle: '고쳐서 다시 상신',
+    editTitle: '재상신',
     discardTitle: '입력한 내용이 사라집니다',
     discardBody: '입력한 내용이 저장되지 않았습니다. 창을 닫을까요?',
     discardConfirm: '닫기',
@@ -107,6 +107,7 @@ export const stockDirectRegistration = {
     title: '재고 직접 등록 정보',
     decideTitle: '재고 직접 등록 결재',
     package: '포장',
+    rejectReason: '반려 사유',
     packageText: (count: string, uom: string, perPackage: string): string =>
       perPackage === '' ? `${uom} ${count}` : `${uom} ${count} (포장당 ${perPackage})`,
   },
@@ -120,7 +121,7 @@ export const stockDirectRegistration = {
   },
   toast: {
     created: '등록하고 결재를 상신했습니다',
-    resubmitted: '고쳐서 다시 상신했습니다',
+    resubmitted: '재상신했습니다',
     approved: '승인했습니다. 재고에 반영됐습니다',
     rejected: '반려했습니다',
   },

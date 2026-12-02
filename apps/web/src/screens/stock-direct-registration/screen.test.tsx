@@ -35,7 +35,7 @@ const rowOf = async (registrationNo: string): Promise<HTMLElement> => {
 };
 
 const pick = async (user: User, label: string, option: RegExp | string): Promise<void> => {
-  const dialog = screen.getByRole('dialog', { name: /재고 직접 등록|고쳐서 다시 상신/ });
+  const dialog = screen.getByRole('dialog', { name: /재고 직접 등록|재상신/ });
   await user.click(within(dialog).getByLabelText(label));
   await user.click(await screen.findByRole('option', { name: option }));
 };
@@ -323,7 +323,7 @@ describe('StockDirectRegistrationScreen', () => {
       within(await rowOf('SDR-SYN-0002')).getByRole('button', { name: t.actions.decide }),
     );
     const popup = await screen.findByRole('dialog', { name: t.detail.decideTitle });
-    expect(within(popup).getByText('SDR-SYN-0002')).toBeInTheDocument();
+    expect(within(popup).getByDisplayValue('SDR-SYN-0002')).toBeInTheDocument();
     expect(within(popup).getByText(t.decision.approveNote)).toBeInTheDocument();
 
     await user.click(within(popup).getByRole('button', { name: t.decision.approve }));
@@ -386,7 +386,7 @@ describe('StockDirectRegistrationScreen', () => {
       within(await rowOf('SDR-SYN-0001')).getByRole('button', { name: t.actions.view }),
     );
     const popup = await screen.findByRole('dialog', { name: t.detail.title });
-    expect(within(popup).getByText('LOT-SYN-0001')).toBeInTheDocument();
+    expect(within(popup).getByDisplayValue('LOT-SYN-0001')).toBeInTheDocument();
     expect(within(popup).queryByRole('button', { name: t.decision.approve })).toBeNull();
     expect(within(popup).queryByRole('button', { name: t.decision.reject })).toBeNull();
   });

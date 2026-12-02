@@ -56,3 +56,14 @@
 .dialog-icon-info {
   --dialog-title-icon: 'info';
 }
+
+/* 결재 창 — [승인]은 결재 의견 칸 오른쪽 아래. */
+.stock-direct-registration-approve {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 정보 · 결재 창의 읽기 칸 — 창이 열리며 첫 칸에 초점이 가도 빨간 초점 테두리를 세우지 않는다(오류처럼 보였다). */
+.stock-direct-registration-read [class*='_inputWrap_']:focus-within:has(> input[readonly]) {
+  box-shadow: 0 0 0 1px var(--outline) inset;
+}

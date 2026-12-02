@@ -1,10 +1,10 @@
 import { AlertBanner, Button, Dialog, Icon, TextField } from '@crefle/web-ui';
 import type { ApiError, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { InfoCodeName, InfoFacts } from '../../patterns/info-facts';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { formatQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -38,6 +38,29 @@ const DecisionErrorBanner = ({ error }: { error: ApiError | null }) => {
   );
 };
 
+/** 읽기 전용 칸 — 「직접 등록」 창의 칸(이름 위, 값 칸 아래)과 같은 모양. 값이 없으면 「—」. */
+const ReadField = ({
+  label,
+  value,
+  full = false,
+}: {
+  label: string;
+  value: string | null;
+  full?: boolean;
+}) => {
+  const id = useId();
+  const text = value === null || value === '' ? '—' : value;
+  return (
+    <div className={full ? 'field-cell form-grid-full' : 'field-cell'}>
+      <label className="field-label" htmlFor={id}>
+        {label}
+      </label>
+      {/* 읽기 칸은 Tab 에서 뺀다. 긴 값은 마우스를 올리면 다 보인다. */}
+      <TextField id={id} value={text} title={text} tabIndex={-1} readOnly fullWidth />
+    </div>
+  );
+};
+
 export interface DetailDialogProps {
   row: Registration;
   place: string;
@@ -61,6 +84,19 @@ export const DetailDialog = ({ row, place, reasonName, onClose, onDecided }: Det
   const requestId = row.approvalRequestId ?? null;
   const canDecide = row.canDecide && requestId !== null;
   const status = rowStatusOf(row);
+  /* 반려된 건은 결재 요청에서 반려한 차례의 의견을 읽어 「반려 사유」로 보인다(사용자 지시 2026-12-02). */
+  const rejection = useQuery({
+    queryKey: [...APPROVAL_INBOX_KEY, requestId, 'detail'],
+    enabled: status === 'REJECTED' && requestId !== null,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/app/approval-requests/{approvalRequestId}', {
+          params: { path: { approvalRequestId: requestId ?? 0 } },
+        }),
+      ),
+  });
+  const rejectReason =
+    rejection.data?.steps.find((step) => step.decisionCode === 'REJECTED')?.decisionComment ?? null;
 
   const writeOptions = {
     etagPath: requestId === null ? null : approvalPath(requestId),
@@ -128,23 +164,12 @@ export const DetailDialog = ({ row, place, reasonName, onClose, onDecided }: Det
   };
 
   const lotType = isLotType(row.lotTypeCode) ? t.lotTypes[row.lotTypeCode] : row.lotTypeCode;
-  const packageText =
-    row.packageCount === null || row.packageCount === undefined
-      ? null
-      : t.detail.packageText(
-          formatQty(row.packageCount),
-          row.packageUomCode ?? '',
-          row.qtyPerPackage === null || row.qtyPerPackage === undefined
-            ? ''
-            : formatQty(row.qtyPerPackage),
-        );
-
   return (
     <Dialog
       /* 다른 확인 · 정보 창과 같은 틀(#360) — 제목 앞 아이콘, 바깥 클릭 · X 로 닫지 않고 바닥 단추로만 닫는다. */
       className={canDecide ? 'dialog-icon-check' : 'dialog-icon-info'}
       open
-      size="md"
+      size="lg"
       title={canDecide ? t.detail.decideTitle : t.detail.title}
       closeOnBackdropClick={false}
       showCloseButton={false}
@@ -163,7 +188,7 @@ export const DetailDialog = ({ row, place, reasonName, onClose, onDecided }: Det
               <Button variant="outlined" disabled={isSaving} onClick={onClose}>
                 {t.actions.close}
               </Button>
-              {/* 되돌리기 쪽(반려)이 왼쪽, 흔한 길(승인)이 오른쪽 — 결재함과 같은 차례. */}
+              {/* [승인]은 결재 의견 칸 아래로 옮겼다 — 바닥 줄은 [닫기] · [반려]. */}
               <Button
                 variant="outlined"
                 loading={reject.isSaving}
@@ -171,13 +196,6 @@ export const DetailDialog = ({ row, place, reasonName, onClose, onDecided }: Det
                 onClick={() => void decide('reject')}
               >
                 {t.decision.reject}
-              </Button>
-              <Button
-                loading={approve.isSaving}
-                disabled={isSaving}
-                onClick={() => void decide('approve')}
-              >
-                {t.decision.approve}
               </Button>
             </span>
           </div>
@@ -190,68 +208,96 @@ export const DetailDialog = ({ row, place, reasonName, onClose, onDecided }: Det
     >
       {loadError && <AlertBanner variant="error">{t.detailLoadError}</AlertBanner>}
       <DecisionErrorBanner error={active.error} />
-      <InfoFacts
-        rows={[
-          [
-            { label: t.columns.registrationNo, value: row.registrationNo, isKey: true },
-            {
-              label: t.columns.status,
-              value: status === null ? null : t.status[status],
-              isKey: true,
-            },
-          ],
-          [
-            { label: t.columns.lotType, value: lotType },
-            { label: t.columns.quantity, value: `${formatQty(row.quantity)} ${row.uomCode}` },
-            {
-              label: row.lotTypeCode === 'MATERIAL' ? t.fields.manufacturedOn : t.fields.producedOn,
-              value: row.manufacturedOn ?? null,
-            },
-            { label: t.detail.package, value: packageText },
-          ],
-          [
-            {
-              label: t.fields.item,
-              value: <InfoCodeName code={row.itemCode} name={row.itemName} />,
-              title: `${row.itemCode} ${row.itemName}`,
-            },
-          ],
-          [{ label: t.columns.place, value: place }],
-          [
-            { label: t.columns.reason, value: reasonName },
-            { label: t.fields.remarks, value: row.remarks ?? null },
-          ],
-          [
-            { label: t.columns.lotNo, value: row.lotNo ?? null },
-            { label: t.columns.createdBy, value: row.createdByName ?? null },
-            {
-              label: t.columns.createdAt,
-              value: formatPlantDateTime(row.createdAt) ?? row.createdAt,
-            },
-          ],
-        ]}
-      />
-      {canDecide && (
-        <>
-          <div className="field-cell">
-            <label className="field-label" htmlFor={commentId}>
-              {t.decision.commentLabel}
-            </label>
-            <TextField
-              id={commentId}
-              fullWidth
-              value={comment}
-              disabled={isSaving}
-              placeholder={t.decision.commentPlaceholder}
-              error={commentError}
-              onChange={(event) => {
-                setComment(event.target.value);
-                if (commentError !== undefined) setCommentError(undefined);
-              }}
+      {/* 「직접 등록」 창과 같은 칸 배치 · 모양(사용자 지시 2026-12-02) — 값은 읽기만 한다. */}
+      <div className="form-grid stock-direct-registration-read">
+        <ReadField label={t.columns.registrationNo} value={row.registrationNo} />
+        <ReadField label={t.columns.status} value={status === null ? null : t.status[status]} />
+        {status === 'REJECTED' && (
+          <ReadField label={t.detail.rejectReason} value={rejectReason} full />
+        )}
+        <ReadField label={t.fields.lotType} value={lotType} />
+        <ReadField label={t.fields.item} value={`${row.itemCode} · ${row.itemName}`} />
+        {row.lotTypeCode === 'WIP' ? (
+          <ReadField label={t.fields.targetOperation} value={place} full />
+        ) : (
+          <>
+            <ReadField
+              label={t.fields.warehouse}
+              value={
+                row.warehouseCode === null || row.warehouseCode === undefined
+                  ? null
+                  : `${row.warehouseCode} · ${row.warehouseName ?? ''}` // ui-check-ignore: C-13 창고 「코드 · 이름」 앱 공통 표기
+              }
             />
-          </div>
-        </>
-      )}
+            <ReadField label={t.fields.location} value={row.locationCode ?? null} />
+          </>
+        )}
+        <ReadField label={t.fields.quantity} value={`${formatQty(row.quantity)} ${row.uomCode}`} />
+        <ReadField
+          label={row.lotTypeCode === 'MATERIAL' ? t.fields.manufacturedOn : t.fields.producedOn}
+          value={row.manufacturedOn ?? null}
+        />
+        {row.lotTypeCode === 'MATERIAL' && (
+          <>
+            <ReadField label={t.fields.packageUom} value={row.packageUomCode ?? null} />
+            <ReadField
+              label={t.fields.packageCount}
+              value={
+                row.packageCount === null || row.packageCount === undefined
+                  ? null
+                  : formatQty(row.packageCount)
+              }
+            />
+            <ReadField
+              label={t.fields.qtyPerPackage}
+              value={
+                row.qtyPerPackage === null || row.qtyPerPackage === undefined
+                  ? null
+                  : `${formatQty(row.qtyPerPackage)} ${row.uomCode}`
+              }
+            />
+          </>
+        )}
+        <ReadField label={t.fields.reason} value={reasonName} />
+        <ReadField label={t.fields.remarks} value={row.remarks ?? null} full />
+        <ReadField label={t.columns.lotNo} value={row.lotNo ?? null} />
+        <ReadField label={t.columns.createdBy} value={row.createdByName ?? null} />
+        <ReadField
+          label={t.columns.createdAt}
+          value={formatPlantDateTime(row.createdAt) ?? row.createdAt}
+        />
+        {canDecide && (
+          <>
+            <div className="field-cell form-grid-full">
+              <label className="field-label" htmlFor={commentId}>
+                {t.decision.commentLabel}
+              </label>
+              <TextField
+                id={commentId}
+                fullWidth
+                value={comment}
+                disabled={isSaving}
+                placeholder={t.decision.commentPlaceholder}
+                error={commentError}
+                onChange={(event) => {
+                  setComment(event.target.value);
+                  if (commentError !== undefined) setCommentError(undefined);
+                }}
+              />
+            </div>
+            {/* [승인]은 결재 의견 오른쪽 아래(사용자 지시 2026-12-02). */}
+            <div className="stock-direct-registration-approve form-grid-full">
+              <Button
+                loading={approve.isSaving}
+                disabled={isSaving}
+                onClick={() => void decide('approve')}
+              >
+                {t.decision.approve}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
     </Dialog>
   );
 };

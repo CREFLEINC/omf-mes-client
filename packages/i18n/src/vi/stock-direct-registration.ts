@@ -92,15 +92,15 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
   actions: {
     register: 'Đăng ký trực tiếp',
     submit: 'Đăng ký · Gửi phê duyệt',
-    resubmit: 'Sửa và gửi lại',
+    resubmit: 'Gửi lại',
     decide: 'Phê duyệt',
-    view: 'Xem',
+    view: 'Xem thông tin',
     close: 'Đóng',
     cancel: 'Hủy',
   },
   dialog: {
     createTitle: 'Đăng ký tồn kho trực tiếp',
-    editTitle: 'Sửa và gửi lại',
+    editTitle: 'Gửi lại',
     discardTitle: 'Nội dung đã nhập sẽ bị mất',
     discardBody: 'Nội dung đã nhập chưa được lưu. Đóng cửa sổ?',
     discardConfirm: 'Đóng',
@@ -110,6 +110,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     title: 'Thông tin đăng ký tồn kho trực tiếp',
     decideTitle: 'Phê duyệt đăng ký tồn kho trực tiếp',
     package: 'Đóng gói',
+    rejectReason: 'Lý do từ chối',
     packageText: (count: string, uom: string, perPackage: string): string =>
       perPackage === '' ? `${uom} ${count}` : `${uom} ${count} (mỗi gói ${perPackage})`,
   },
@@ -123,7 +124,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
   },
   toast: {
     created: 'Đã đăng ký và gửi phê duyệt',
-    resubmitted: 'Đã sửa và gửi lại',
+    resubmitted: 'Đã gửi lại',
     approved: 'Đã phê duyệt. Đã ghi sổ vào tồn kho',
     rejected: 'Đã từ chối',
   },

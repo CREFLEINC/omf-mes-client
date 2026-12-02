@@ -257,7 +257,7 @@ export const StockDirectRegistrationScreen = () => {
       align: 'center',
       render: (row) => (
         <div className="stock-direct-registration-row-actions">
-          {/* 지금 차례 결재자에게만 [결재] — 그 밖에는 정보만 보는 [보기]. 같은 창이 열린다(사용자 결정 2026-12-02). */}
+          {/* 지금 차례 결재자에게만 [결재] — 그 밖에는 정보만 보는 [정보 조회]. 같은 창이 열린다(사용자 결정 2026-12-02). */}
           {row.canDecide ? (
             <Button size="sm" onClick={() => setViewing(row)}>
               {t.actions.decide}
@@ -268,7 +268,7 @@ export const StockDirectRegistrationScreen = () => {
             </Button>
           )}
           {rowStatusOf(row) === 'REJECTED' && (
-            <Button size="sm" variant="outlined" onClick={() => setDialog({ kind: 'edit', row })}>
+            <Button size="sm" onClick={() => setDialog({ kind: 'edit', row })}>
               {t.actions.resubmit}
             </Button>
           )}
