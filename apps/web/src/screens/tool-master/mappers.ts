@@ -13,6 +13,18 @@ const textToOptionalNumber = (value: string): number | null =>
 const numberToText = (value: number | null | undefined): string =>
   value === null || value === undefined ? '' : String(value);
 
+const activeCavityOf = (
+  values: ToolFormValues,
+): Pick<MoldUpdate, 'activeCavityCount' | 'activeCavityReason'> => {
+  const cavity = Number(values.cavityCount);
+  const active = values.activeCavityCount.trim() === '' ? cavity : Number(values.activeCavityCount);
+  const reduced = active < cavity;
+  return {
+    activeCavityCount: active,
+    activeCavityReason: reduced ? values.activeCavityReason.trim() || null : null,
+  };
+};
+
 /** 상세에서 받은 툴을 폼 값으로. */
 export const formValuesFrom = (tool: Mold): ToolFormValues => ({
   moldCode: tool.moldCode,
@@ -20,6 +32,12 @@ export const formValuesFrom = (tool: Mold): ToolFormValues => ({
   toolTypeCode: tool.toolTypeCode,
   plantId: String(tool.plantId),
   cavityCount: String(tool.cavityCount),
+  /* 줄이지 않았으면(= 캐비티 수) 빈 칸 — 「전부 사용」. */
+  activeCavityCount:
+    tool.activeCavityCount === undefined || tool.activeCavityCount === tool.cavityCount
+      ? ''
+      : String(tool.activeCavityCount),
+  activeCavityReason: tool.activeCavityReason ?? '',
   guaranteedShotCount: numberToText(tool.guaranteedShotCount),
   pmTriggerTypeCode: tool.pmTriggerTypeCode ?? PM_TRIGGER.none,
   pmCycleInterval: numberToText(tool.pmCycleInterval),
@@ -41,6 +59,8 @@ export const emptyFormValues = (plantId: string): ToolFormValues => ({
   toolTypeCode: '',
   plantId,
   cavityCount: '1',
+  activeCavityCount: '',
+  activeCavityReason: '',
   guaranteedShotCount: '',
   pmTriggerTypeCode: PM_TRIGGER.none,
   pmCycleInterval: '',
@@ -68,6 +88,11 @@ export const toToolUpdate = (values: ToolFormValues, codeEditable: boolean): Mol
     moldName: values.moldName.trim(),
     toolTypeCode: values.toolTypeCode,
     cavityCount: Number(values.cavityCount),
+    /*
+     * 사용 캐비티 — 빈 칸이면 캐비티 수와 같은 값을 보내 「전부 사용」으로 저장한다(수정에서 생략하면 옛 값이 남는다).
+     * 줄였을 때만 까닭을 싣고, 전부 쓰면 까닭을 비운다(서버 #1219).
+     */
+    ...activeCavityOf(values),
     guaranteedShotCount: textToOptionalNumber(values.guaranteedShotCount),
     pmTriggerTypeCode: values.pmTriggerTypeCode,
     pmCycleInterval: onDateAxis ? textToOptionalNumber(values.pmCycleInterval) : null,

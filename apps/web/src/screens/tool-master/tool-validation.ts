@@ -19,6 +19,8 @@ export const TOOL_FORM_FIELDS: readonly string[] = [
   'toolTypeCode',
   'plantId',
   'cavityCount',
+  'activeCavityCount',
+  'activeCavityReason',
   'guaranteedShotCount',
   'pmTriggerTypeCode',
   'pmCycleInterval',
@@ -75,6 +77,17 @@ export const validateTool = (
     errors.cavityCount = t.required;
   } else if (!isPositiveInteger(cavity)) {
     errors.cavityCount = t.cavityPositiveInteger;
+  }
+
+  /* 사용 캐비티 — 비우면 전부 사용. 적혀 있으면 1 이상이고 캐비티 수를 넘지 않는다(서버 #1219). */
+  const active = values.activeCavityCount.trim();
+
+  if (
+    active !== '' &&
+    (!isPositiveInteger(active) ||
+      (errors.cavityCount === undefined && Number(active) > Number(cavity)))
+  ) {
+    errors.activeCavityCount = t.activeCavityRange;
   }
 
   /* 비어 있는 것은 허용한다 — 적혀 있으면 셀 수 있는 수여야 한다. */

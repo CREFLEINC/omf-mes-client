@@ -84,6 +84,8 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     availableShotCount: 'Số nhát dập khả dụng',
     shotUsageRatio: 'Tỷ lệ vượt',
     cavityCount: 'Số khoang khuôn',
+    activeCavityCount: 'Số cavity sử dụng',
+    activeCavityReason: 'Lý do giảm cavity sử dụng',
     guaranteedShotCount: 'Số nhát dập đảm bảo',
     currentShotCount: 'Số nhát dập lũy kế',
     pmTriggerType: 'Tiêu chí đánh giá bảo trì phòng ngừa',
@@ -108,6 +110,8 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     codePlaceholder: 'Hãy nhập mã công cụ',
     namePlaceholder: 'Hãy nhập tên công cụ',
     cavityCountPlaceholder: 'Hãy nhập số khoang khuôn',
+    activeCavityCountPlaceholder: 'Để trống nếu dùng toàn bộ cavity',
+    activeCavityReasonPlaceholder: 'VD: Cavity số 4 bị tắc',
     guaranteedShotCountPlaceholder: 'Hãy nhập số nhát dập đảm bảo',
     guaranteedShotCountInfo:
       'Nếu để trống, hệ thống sẽ không tính hạn bảo trì phòng ngừa theo số lần dập.',
@@ -163,6 +167,7 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     required: 'Mục bắt buộc.',
     codeBlank: 'Không thể tạo mã công cụ chỉ bằng khoảng trắng.',
     cavityPositiveInteger: 'Hãy nhập số khoang khuôn là số nguyên từ 1 trở lên.',
+    activeCavityRange: 'Số cavity sử dụng phải là số nguyên từ 1 đến số cavity.',
     guaranteedPositiveInteger:
       'Hãy nhập số nhát dập đảm bảo là số nguyên từ 1 trở lên. Không có thì để trống.',
     cycleRequired: 'Đã đưa ngày vào tiêu chí đánh giá thì hãy nhập cả khoảng chu kỳ và đơn vị.',
