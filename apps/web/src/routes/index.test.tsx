@@ -1276,8 +1276,10 @@ describe('appRouter — 부적합 처분 관리의 진입 경로', () => {
 });
 
 describe('appRouter — 재고 재등록의 진입 경로', () => {
-  it('출하 반품·재고 갈래의 정식 route가 등록돼 있다', () => {
+  /* 탭은 없앴고 옛 주소는 제품 현황 관리 「처리 대기만」으로 넘긴다(omf-all-around#375) — 북마크가 끊기지 않는다. */
+  it('옛 재등록 주소가 남아 제품 현황 관리로 넘긴다', () => {
     expect(routedPaths()).toContain('/shipment/stock-reinstatements');
+    expect(routedPaths()).toContain('/shipment/product-stock-status');
   });
 });
 

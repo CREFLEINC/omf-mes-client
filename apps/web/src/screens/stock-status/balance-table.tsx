@@ -105,7 +105,17 @@ export interface BalanceColumnDeps {
   onToggleSelect: (lotId: number) => void;
   /** 005 FR-035 — 행의 입하 LOT 번호를 눌러 그 입하 LOT 으로 거른다. 없으면 번호를 글로만 보인다. */
   onFilterInboundLot?: (ref: InboundLotRef) => void;
+  /**
+   * 품목별 · 위치별 보기에서 고른 줄(`balanceRowKey`). 그 줄의 처리 대기 판정으로 [재등록] · [폐기 요청]을
+   * 연다(omf-all-around#375). 없으면 두 보기의 줄은 고르지 않는다.
+   */
+  pickedRowKey?: string | null;
+  onPickRow?: (row: BalanceView) => void;
 }
+
+/** 품목별 · 위치별 줄의 식별 — 같은 품목이 위치마다 따로 선다. */
+export const balanceRowKey = (row: BalanceView): string =>
+  `${String(row.itemId)}:${row.locationId === null ? '' : String(row.locationId)}`;
 
 /** 값이 없는 칸은 비워 두지 않는다 — 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
 const orEmptyMark = (value: string | null): ReactNode => value ?? t.values.empty;
@@ -147,6 +157,8 @@ export const buildBalanceColumns = ({
   selectedLotId,
   onToggleSelect,
   onFilterInboundLot,
+  pickedRowKey = null,
+  onPickRow,
 }: BalanceColumnDeps): Column<BalanceView>[] => {
   /*
    * **번호를 문자열로 바꾸는 자리가 없다**(#44). 이름으로 풀 수 없는 세 갈래(미도착·목록에
@@ -167,7 +179,27 @@ export const buildBalanceColumns = ({
     key: 'itemCode',
     header: t.table.itemCode,
     width: WIDTH.itemCode,
-    render: (row) => itemCodeNameOf(row).code,
+    render: (row) => {
+      const code = itemCodeNameOf(row).code;
+      if (view === 'lot' || onPickRow === undefined) return code;
+
+      /* 품목별 · 위치별 줄 고르기 — LOT 칸과 같은 손잡이(줄 아무 곳이나 누르면 이 단추로 넘어온다). */
+      const isPicked = balanceRowKey(row) === pickedRowKey;
+
+      return (
+        <button
+          type="button"
+          className={`link-cell ${ROW_PICK_CLASS}`}
+          aria-current={isPicked ? 'true' : undefined}
+          aria-label={isPicked ? t.actions.deselectRow(code) : t.actions.selectRow(code)}
+          onClick={() => {
+            onPickRow(row);
+          }}
+        >
+          {code}
+        </button>
+      );
+    },
   };
 
   /** 품목명 칸 — 품목코드와 나눠 둔다(사용자 지시 2026-11-24). 정렬 열거값이 없어 정렬하지 않는다. */
@@ -428,6 +460,8 @@ export const BalanceTable = ({
   uomLookup,
   partnerLookup,
   codeNames,
+  pickedRowKey,
+  onPickRow,
 }: BalanceTableProps) => {
   const lookups = { itemLookup, itemNames, lotLookup, locationLookup, uomLookup, partnerLookup };
   const columns = buildBalanceColumns({
@@ -437,6 +471,7 @@ export const BalanceTable = ({
     selectedLotId,
     onToggleSelect,
     ...(onFilterInboundLot === undefined ? {} : { onFilterInboundLot }),
+    ...(onPickRow === undefined ? {} : { onPickRow, pickedRowKey: pickedRowKey ?? null }),
   });
   const groupAxis = groupAxisOf(view);
 

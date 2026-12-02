@@ -13,6 +13,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
+import { splitCodeName } from '../../patterns/split-code-name';
+import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { usePageHub } from '../../patterns/page-hub';
 import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
 import {
@@ -22,8 +24,9 @@ import {
 } from '../../patterns/split-orientation';
 import { formatAsOf } from './as-of';
 import { BalanceFilterBar } from './balance-filter-bar';
-import { BalanceTable } from './balance-table';
+import { BalanceTable, balanceRowKey } from './balance-table';
 import { useStockCodeNames } from './code-names';
+import { PickEmpty } from './detail-block';
 import {
   defaultBusinessPeriod,
   resolveBusinessPeriod,
@@ -71,6 +74,8 @@ import {
   type LookupResult,
 } from './lookups';
 import { LotDetailPane } from './lot-detail-pane';
+import { LotDispositionActions } from './lot-disposition-actions';
+import { RowDetailPane } from './row-detail-pane';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import {
@@ -132,7 +137,15 @@ const toLookupId = (value: string): number | null => (value === '' ? null : Numb
  * | 정렬 | 표가 현재 쪽 안에서 정렬한다 | **서버가 전체를 정렬**하고 정렬 변경이 쪽을 되돌린다 |
  * | 참조 | 넷을 조건 없이 늘 부른다 | **둘이 조건에 매달린다**(위치←창고, LOT←품목+보기) |
  */
-export const StockStatusScreen = () => {
+export interface StockStatusScreenProps {
+  /**
+   * 메뉴 범위 — 자재 재고 관리 · 제품 재고 관리가 같은 화면을 범위만 달리해 연다(omf-all-around#375).
+   * 없으면 범위로 거르지 않고 재등록 · 폐기 요청 단추도 세우지 않는다(종전 화면과 같다).
+   */
+  scope?: StockScope;
+}
+
+export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const hub = usePageHub();
   const hubActionsTarget = useHubActionsTarget();
@@ -284,10 +297,23 @@ export const StockStatusScreen = () => {
           ...scopeQuery,
           ...(page > 1 ? { page } : {}),
           ...(pageSize === PAGE_SIZE ? {} : { size: pageSize }),
+          ...(scope === undefined ? {} : { itemTypeCode: [...STOCK_SCOPE_ITEM_TYPES[scope]] }),
         };
 
   const list = useBalanceList(listQuery);
   const rows = list.data?.items ?? EMPTY_ROWS;
+
+  /*
+   * 품목별 · 위치별에서 고른 줄(omf-all-around#375) — [재등록] · [폐기 요청]이 그 줄의 창고 · 품목으로 처리 대기 판정을
+   * 찾는다. 주소에 두지 않는다(화면 안의 잠깐 고름). 지금 목록에 없는 줄이면 고르지 않은 것으로 본다.
+   */
+  const [pickedRowKey, setPickedRowKey] = useState<string | null>(null);
+  const pickedRow =
+    view === 'lot' ? null : (rows.find((row) => balanceRowKey(row) === pickedRowKey) ?? null);
+  const pickedTarget =
+    pickedRow === null || (pickedRow.warehouseId ?? warehouseId) === null
+      ? null
+      : { warehouseId: (pickedRow.warehouseId ?? warehouseId) as number, itemId: pickedRow.itemId };
   const pageView = toPageView(list.data?.page ?? { page, size: 0, total: 0 }, rows.length);
 
   /**
@@ -641,6 +667,15 @@ export const StockStatusScreen = () => {
           apply(view, filters, sortKey);
         }}
         onToggleSelect={toggleSelectLot}
+        {...(scope === undefined
+          ? {}
+          : {
+              pickedRowKey: pickedRow === null ? null : pickedRowKey,
+              onPickRow: (row: BalanceView) => {
+                const key = balanceRowKey(row);
+                setPickedRowKey((current) => (current === key ? null : key));
+              },
+            })}
         /* 005 FR-035 — 행의 입하 LOT 번호를 누르면 그 입하 LOT 으로 거른다. 다른 조건 · 보기 · 정렬은 그대로다. */
         onFilterInboundLot={(ref) => {
           apply(view, { ...filters, inboundLot: toInboundLotParam(ref) }, sortKey);
@@ -685,8 +720,43 @@ export const StockStatusScreen = () => {
    * 실패한 것은 고른 LOT 한 벌뿐이다.
    */
   const detailPane = (): ReactNode => {
+    if (view !== 'lot') {
+      if (pickedRow === null || pickedTarget === null || scope === undefined) {
+        return (
+          <PickEmpty
+            title={t.rowDetail.noSelectionTitle}
+            description={t.rowDetail.noSelectionDescription}
+          />
+        );
+      }
+      const { code, name } = splitCodeName(
+        describeReference(toReference(itemNames.get(pickedRow.itemId) ?? items, pickedRow.itemId)),
+        t.values.empty,
+      );
+
+      return (
+        <RowDetailPane
+          key={balanceRowKey(pickedRow)}
+          row={pickedRow}
+          warehouseId={pickedTarget.warehouseId}
+          scope={scope}
+          itemCode={code}
+          itemName={name}
+          locationName={
+            pickedRow.locationId === null
+              ? null
+              : describeReference(toReference(locations, pickedRow.locationId))
+          }
+          uomLookup={uoms}
+          codeNames={codeNames}
+        />
+      );
+    }
+
     if (selectedLotId === null) {
-      return <EmptyState size="sm" title={t.empty.noSelectionTitle} />;
+      return (
+        <PickEmpty title={t.empty.noSelectionTitle} description={t.empty.noSelectionDescription} />
+      );
     }
 
     if (lotDetail.isError) {
@@ -731,6 +801,15 @@ export const StockStatusScreen = () => {
         partnerLookup={partners}
         /* 이 구획이 이름을 내는 참조는 목록 구획과 같은 둘이다(위 표) — 같은 둘을 다시 부른다. */
         onRetryReferences={retryListReferences}
+        /* 처리 대기 판정이 있으면 재등록 · 폐기 요청 창을 연다(omf-all-around#375 · 명세 4장). */
+        actions={
+          scope === undefined ? undefined : (
+            <LotDispositionActions
+              target={selectedLotId === null ? null : { lotId: selectedLotId }}
+              scope={scope}
+            />
+          )
+        }
       />
     );
   };
@@ -833,7 +912,11 @@ export const StockStatusScreen = () => {
     </>
   );
 
-  const hasLotDetail = view === 'lot' && !list.isError;
+  /*
+   * 품목별 · 위치별도 메뉴 범위가 있으면 LOT별처럼 오른쪽 상세 칸을 둔다(omf-all-around#375 · 사용자 지시 2026-12-02) —
+   * 고른 줄의 LOT 과 처리 대기 판정, [재등록] · [폐기 요청]. 범위 없이 연 화면은 종전처럼 LOT별에만 둔다.
+   */
+  const hasLotDetail = (view === 'lot' || scope !== undefined) && !list.isError;
 
   /*
    * **셋째 구획 — 고른 LOT을 골랐을 때만 낸다.** 이력은 「이 LOT이 언제 얼마나
@@ -983,7 +1066,11 @@ export const StockStatusScreen = () => {
               apply(view, nextFilters, sortKey);
             }}
             onRemoveFilter={(key) => {
-              apply(view, { ...filters, [key]: key === 'includeZero' ? false : '' }, sortKey);
+              apply(
+                view,
+                { ...filters, [key]: typeof filters[key] === 'boolean' ? false : '' },
+                sortKey,
+              );
             }}
             /*
              * **초기화는 정렬도 없앤다**(수명 표 3행 — 검증 1회차 F2 정정).

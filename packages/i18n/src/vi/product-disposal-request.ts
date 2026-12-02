@@ -6,14 +6,9 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
   title: 'Yêu cầu hủy thành phẩm',
   breadcrumbRoot: 'Quản lý bán hàng / xuất hàng',
   approvalWhere: 'Việc phê duyệt làm ở hộp phê duyệt.',
-  tabs: {
-    request: 'Yêu cầu hủy',
-    history: 'Lịch sử xử lý',
-  },
   panes: {
     targets: 'Đối tượng hủy',
     request: 'Yêu cầu hủy',
-    issue: 'Sau khi duyệt — xuất kho khác',
     history: 'Lịch sử xử lý',
   },
   targets: {
@@ -56,10 +51,14 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     routeFailed: 'Không kiểm tra được luồng phê duyệt',
     submit: 'Yêu cầu phê duyệt',
     submitted: 'Đã tiếp nhận yêu cầu hủy. Việc phê duyệt sẽ chạy theo luồng phê duyệt.',
+    open: 'Yêu cầu hủy',
+    close: 'Đóng',
+    irreversibleNote: 'Sau khi xác nhận thì không thể hủy.',
+    notPending:
+      'LOT này không có quyết định nào để yêu cầu hủy. Nếu đã yêu cầu, hãy xem ở lịch sử xử lý của tab xử lý hủy.',
   },
   issue: {
     typeLabel: 'Loại xuất kho',
-    typeFixed: 'Cố định là xuất kho khác',
     selfDisposal: 'Tự hủy (không có đơn vị bên ngoài)',
     partnerLabel: 'Đối tác hủy',
     partnerPlaceholder: 'Hãy chọn đối tác hủy',
@@ -68,9 +67,6 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     partnerFailed: 'Không tải được đối tác hủy',
     reasonLabel: 'Lý do xuất kho',
     submit: 'Xử lý xuất kho khác',
-    destinationLabel: 'Nơi đến',
-    destinationSelf: 'Tự hủy (không có đơn vị bên ngoài)',
-    destinationUnset: 'Vẫn chưa xác định',
     pickRow: 'Chọn phiếu thì mới xuất kho được.',
     notSubmitted: 'Đây là phiếu vẫn chưa trình duyệt. Hãy gửi yêu cầu phê duyệt trước.',
     notOurs: 'Đây không phải phiếu do màn hình này tạo. Hãy xử lý ở màn hình yêu cầu hủy vật tư.',
@@ -134,6 +130,7 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
   errors: {
     submitTokenMissing:
       'Phiếu hủy đã được tạo nhưng không trình duyệt được. Đừng tạo lại, hãy kiểm tra phiếu này ở hộp phê duyệt.',
+    alreadyRequested: 'Quyết định này đã được yêu cầu hủy. Hãy xem tiến độ ở hộp phê duyệt.',
   },
   confirm: {
     title: 'Yêu cầu hủy',

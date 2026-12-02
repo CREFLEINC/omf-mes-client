@@ -17930,6 +17930,119 @@ dialog.layout-editor-dialog {
 }
 
 /* 재고 현황의 「갱신」 — 통합 대시보드 「갱신」과 같은 모서리 · 테두리 · 기본 글자색(#360). 높이는 탭 줄에 맞춘 sm 그대로. */
+/* 현황 관리 LOT 상세 맨 위 오른쪽의 [재등록] · [폐기 요청](omf-all-around#375). */
+.stock-status-lot-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/*
+ * 재고 현황 상세 칸 — 단말 관리 상세 카드와 같은 틀(omf-all-around#375 · 사용자 지시 2026-12-02).
+ * 구획마다 왼쪽 제목 · 오른쪽 위 단추, 구획 사이는 가는 선. 표 제목(caption)도 구획 제목처럼 왼쪽에 세운다.
+ */
+.stock-status-detail-block {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* 구획 사이는 여백만 둔다 — 가르는 선은 두지 않는다(사용자 지시 2026-12-02). */
+.stock-status-detail-block + .stock-status-detail-block {
+  padding-top: var(--space-4);
+}
+
+.stock-status-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.stock-status-detail-title {
+  margin: 0;
+  font: var(--type-title-md);
+  letter-spacing: var(--type-title-md-tracking);
+}
+
+/* 표 제목도 구획 제목과 같은 크기 · 자리(제목 줄과 같은 16px). */
+.list-detail-detail .stock-status-detail-block table > caption {
+  caption-side: top;
+  padding: 0 0 var(--space-3);
+  color: var(--on-surface);
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+.stock-status-detail-head > .stock-status-lot-actions {
+  margin-left: auto;
+}
+
+/* 항목 | 값 | 항목 | 값 — 단말 관리 단말 정보 표와 같은 모양. */
+.stock-status-info-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  table-layout: fixed;
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
+}
+
+.stock-status-info-table th,
+.stock-status-info-table td {
+  height: 2rem;
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+  text-align: left;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stock-status-info-table tr:last-child > th,
+.stock-status-info-table tr:last-child > td {
+  border-bottom: 0;
+}
+
+.stock-status-info-table th {
+  width: 6.5rem;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  letter-spacing: var(--type-label-lg-tracking);
+}
+
+.stock-status-info-table td {
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+.stock-status-info-table th + td,
+.stock-status-info-table td + th {
+  border-left: 1px solid var(--outline-variant);
+}
+
+/* LOT 상세의 외부 식별자 · 보류 표 — 상세 칸 폭에 맞춘다(넓은 표 하한으로 칸 밖으로 넘치지 않게). */
+.list-detail-detail .stock-status-detail-block .wide-table table {
+  table-layout: auto;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 품목별 · 위치별 줄 상세의 표 — 상세 칸 폭에 맞춘다(열이 적어 가로로 넘기지 않는다 · omf-all-around#375). */
+.stock-status-row-detail-table table {
+  table-layout: auto;
+  width: 100%;
+  min-width: 0;
+}
+
 button.stock-status-refresh-button {
   border-radius: var(--radius-sm);
   box-shadow: inset 0 0 0 1px var(--outline);

@@ -38,6 +38,7 @@ export const stockReinstatement = {
     confirm: '재등록 확인',
     submit: '재등록 확정',
     keepEditing: '계속 입력',
+    close: '닫기',
   },
   accessibility: {
     candidateLoading: '재등록 대기 목록 불러오는 중',
@@ -81,11 +82,15 @@ export const stockReinstatement = {
     optionalReasonEmpty: '등록된 재등록 사유가 없습니다. 선택 항목이므로 확정을 막지 않습니다.',
     selectPlaceholder: '선택하세요',
     noStockableLocation: '이 창고에는 재고를 둘 수 있는 위치가 없습니다. 다른 창고를 선택하세요.',
+    /** omf-all-around#375 — 품목유형에 맞는 창고(자재 → 자재창고 · 제품 → 제품창고)가 하나도 없다. */
+    noTargetWarehouse:
+      '이 품목을 옮길 수 있는 창고가 없습니다. 창고 관리에서 창고를 먼저 등록하세요.',
   },
   warning: {
     title: '재등록하면 이 LOT이 출하 가능해집니다',
     transition: 'Lot Status: Hold → Release',
-    stock: (qty: number): string => `재고: 불량창고 → 완제품창고 ${String(qty)}`,
+    /** 대상 창고는 품목유형에 따라 다르다(omf-all-around#375) — 고르기 전에는 「대상 창고」. */
+    stock: (target: string, qty: number): string => `재고: 불량창고 → ${target} ${String(qty)}`,
     /** omf-all-around#207 — 특채는 LOT 이 이미 정상이라 상태 전이 줄이 없다. */
     concessionTitle: '재등록하면 이 특채 재고를 다른 재고와 똑같이 쓸 수 있습니다',
     concessionStock: (qty: number): string =>
@@ -106,6 +111,8 @@ export const stockReinstatement = {
       '확정 후에는 이 화면에서 되돌릴 수 없습니다. 사용을 다시 제한하려면 판정·보류 절차를 거쳐야 합니다.',
   },
   success: (qty: number): string => `${String(qty)} 재고를 재등록했습니다.`,
+  /** 입력 창 단추 왼쪽의 경고 안내(omf-all-around#375). */
+  irreversibleNote: '확정하면 취소할 수 없습니다.',
   empty: {
     title: '재등록 대기 건이 없습니다',
     description: '정상 판정 또는 재작업 완료 후속 처리가 남은 건만 표시됩니다.',

@@ -20,15 +20,9 @@ export const productDisposalRequest = {
    * ⓘ 로 둔다(관리웹 정리 시안 A — 화면 머리의 설명 띠는 걷었다).
    */
   approvalWhere: '결재는 결재함에서 합니다.',
-  /** §3 — 탭 둘. **차례가 곧 업무 차례다**: 요청을 올리고, 올라간 요청을 나중에 본다. */
-  tabs: {
-    request: '폐기 요청',
-    history: '처리 이력',
-  },
   panes: {
     targets: '폐기 대상',
     request: '폐기 요청',
-    issue: '승인 후 — 기타출고',
     history: '처리 이력',
   },
   targets: {
@@ -91,10 +85,16 @@ export const productDisposalRequest = {
      * 결재선이 돈다」는 뜻이니 화면이 그렇게 말한다.
      */
     submitted: '폐기 요청을 접수했습니다. 결재선을 따라 승인이 진행됩니다.',
+    /** omf-all-around#375 — 폐기 처리 탭 목록 위 단추 · 요청 창. */
+    open: '폐기 요청',
+    close: '닫기',
+    irreversibleNote: '확정하면 취소할 수 없습니다.',
+    /** 현황 관리에서 고른 LOT 의 판정이 처리 대기 폐기 판정에 없다 — 이미 요청했거나 메뉴 범위 밖이다. */
+    notPending:
+      '이 LOT은 폐기 요청할 판정이 없습니다. 이미 요청했다면 폐기 처리 탭의 처리 이력에서 확인하세요.',
   },
   issue: {
     typeLabel: '출고 유형',
-    typeFixed: '기타출고 고정',
     /**
      * ⭐ DR-013 — 회계 계정은 안 적되 **「누가 가져갔나」는 적는다.** 자체 폐기면 도착지 짝을
      * 통째로 비운다 — 나가서 없어지는 물건에는 도착지가 없다. 체크하면 거래처 칸이 잠기고 비는 것이
@@ -109,10 +109,6 @@ export const productDisposalRequest = {
     partnerFailed: '폐기 거래처를 불러오지 못했습니다',
     reasonLabel: '출고 사유',
     submit: '기타출고 처리',
-    destinationLabel: '도착지',
-    /** ⭐ 요청 작성 때 정해진 것을 «읽기 전용»으로 되비춘다 — 여기서 다시 묻지 않는다. */
-    destinationSelf: '자체 폐기 (외부 업체 없음)',
-    destinationUnset: '아직 정하지 않았습니다',
     /** ⛔ 전기는 «고른 전표»에 거는 조작이다 — 무엇에 걸지 정해야 열린다. */
     pickRow: '전표를 고르면 출고할 수 있습니다.',
     /**
@@ -227,6 +223,8 @@ export const productDisposalRequest = {
      */
     submitTokenMissing:
       '폐기 전표는 만들어졌지만 상신하지 못했습니다. 다시 만들지 말고 결재함에서 이 전표를 확인하세요.',
+    /** 409 DISPOSAL_ALREADY_REQUESTED(omf-all-around#375) — 같은 판정은 다시 요청할 수 없다. */
+    alreadyRequested: '이 판정은 이미 폐기 요청했습니다. 결재함에서 진행 상황을 확인하세요.',
   },
   confirm: {
     title: '폐기 요청',
