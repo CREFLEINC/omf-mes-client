@@ -206,8 +206,18 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   const locationsLoading = selectedWarehouse !== undefined && locations.isPending;
   const noStockableLocationError =
     stockableLocationCount === 0 ? t.form.noStockableLocation : undefined;
+  /*
+   * 넣을 수 있는 수량은 보유와 판정 잔량 중 작은 쪽 — 서버는 판정 수량을 넘는 재등록을 400 으로 막는다
+   * (assertWithinDecision). 보유만 보면 기본값(보유 전부)이 판정보다 커 확정이 늘 실패한다.
+   */
+  const remainingQty = selected === null ? null : remainingDecisionQty(selected);
+  const onHandQty = lotStatus.data?.onHandQty ?? null;
   const maxQty =
-    lotStatus.data?.onHandQty ?? (selected === null ? null : remainingDecisionQty(selected));
+    onHandQty === null
+      ? remainingQty
+      : remainingQty === null
+        ? onHandQty
+        : Math.min(onHandQty, remainingQty);
   const onlyHold = holds.data?.length === 1 ? holds.data[0] : undefined;
   const relatedReadError =
     lookups.isError ||
@@ -233,9 +243,9 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   }, [onlyHold]);
   /*
    * 보유 수량을 읽은 «뒤»에 채운다 — 판정 수량으로 먼저 채우면 일부 특채(판정 수량 = 나눈 뒤 남은 수량 전체)에서
-   * 보유보다 큰 값이 남는다(#207).
+   * 보유보다 큰 값이 남는다(#207). 채우는 값은 보유와 판정 잔량 중 작은 쪽(maxQty)이다.
    */
-  const heldQty = lotStatus.data?.onHandQty ?? null;
+  const heldQty = lotStatus.data === undefined ? null : maxQty;
   useEffect(() => {
     if (heldQty !== null && draft.qty === '')
       setDraft((current) => ({ ...current, qty: String(heldQty) }));

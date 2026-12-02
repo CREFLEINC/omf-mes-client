@@ -39,7 +39,7 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
   },
   request: {
     reasonLabel: 'Lý do',
-    reasonHelp: 'Đã chép sẵn lý do của quyết định xử lý. Nếu lý do hủy khác thì hãy sửa lại.',
+    reasonHelp: 'Lý do xử lý hiện có được tự động điền. Hãy sửa nếu cần.',
     reasonRequired: 'Hãy nhập lý do',
     reasonTooLong: 'Lý do quá dài. Hãy nhập tối đa 500 ký tự',
     qtyLabel: 'Số lượng',
@@ -53,7 +53,6 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     submitted: 'Đã tiếp nhận yêu cầu hủy. Việc phê duyệt sẽ chạy theo luồng phê duyệt.',
     open: 'Yêu cầu hủy',
     close: 'Đóng',
-    irreversibleNote: 'Sau khi xác nhận thì không thể hủy.',
     notPending:
       'LOT này không có quyết định nào để yêu cầu hủy. Nếu đã yêu cầu, hãy xem ở lịch sử xử lý của tab xử lý hủy.',
   },
@@ -62,10 +61,9 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     selfDisposal: 'Tự hủy (không có đơn vị bên ngoài)',
     partnerLabel: 'Đối tác hủy',
     partnerPlaceholder: 'Hãy chọn đối tác hủy',
-    partnerEmpty: 'Không có đối tác nào được gắn vai trò hủy',
-    partnerPending: 'Các lựa chọn chưa sẵn sàng. Vẫn xuất kho được bằng hình thức tự hủy.',
     partnerFailed: 'Không tải được đối tác hủy',
     reasonLabel: 'Lý do xuất kho',
+    reasonPlaceholder: 'Chọn lý do xuất kho',
     submit: 'Xử lý xuất kho khác',
     pickRow: 'Chọn phiếu thì mới xuất kho được.',
     notSubmitted: 'Đây là phiếu vẫn chưa trình duyệt. Hãy gửi yêu cầu phê duyệt trước.',

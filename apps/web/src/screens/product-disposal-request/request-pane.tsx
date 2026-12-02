@@ -1,8 +1,8 @@
-import { AlertBanner, Checkbox, TextArea } from '@crefle/web-ui';
+import { AlertBanner, Checkbox, TextArea, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
-import { InfoLabel, InfoTip } from '../../patterns/info-tip';
+import { InfoLabel } from '../../patterns/info-tip';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { Select } from '../../patterns/select';
 import { ISSUE_TYPE_OTHER } from './codes';
@@ -12,29 +12,12 @@ import type { DisposalPartner } from './types';
 
 const t = messages.productDisposalRequest;
 
-const RouteLine = ({ route }: { route: RouteState }) => {
-  const r = t.request;
-
-  switch (route.kind) {
-    case 'pending':
-      return <span className="field-note">{r.routeChecking}</span>;
-    case 'found':
-      return <span className="field-note">{r.routeFound}</span>;
-    case 'missing':
-      return <AlertBanner variant="error">{r.routeMissing}</AlertBanner>;
-    /* ⛔ 「없다」와 「물어보지 못했다」를 갈라 적는다 — 같은 말로 적으면 없는 문제를 찾으러 간다. */
-    case 'failed':
-      return <AlertBanner variant="error">{r.routeFailed}</AlertBanner>;
-  }
-};
-
 export interface RequestPaneProps {
   draft: DisposalDraft;
   showError: boolean;
   route: RouteState;
   qtyText: string;
   partners: readonly DisposalPartner[];
-  isPartnersPending: boolean;
   isPartnersError: boolean;
   issueTypes: LookupSource;
   issueReasons: LookupSource;
@@ -71,7 +54,6 @@ export const RequestPane = ({
   route,
   qtyText,
   partners,
-  isPartnersPending,
   isPartnersError,
   issueTypes,
   issueReasons,
@@ -79,71 +61,50 @@ export const RequestPane = ({
   onChange,
 }: RequestPaneProps) => {
   const partnerId = useId();
-  const partnerNoteId = `${partnerId}-note`;
   const reasonId = useId();
   const reasonSelectId = `${reasonId}-select`;
   const reasonCodeErrorId = `${reasonId}-error`;
   const requestReasonId = useId();
+  const routeId = useId();
 
-  const partnerNote = isPartnersError
-    ? t.issue.partnerFailed
-    : partners.length === 0 && !isPartnersPending
-      ? t.issue.partnerPending
-      : undefined;
+  /* 칸 아래 설명은 두지 않는다(사용자 지시 2026-12-02) — 거래처를 못 읽었을 때만 오류로 알린다. */
+  const partnerError = isPartnersError ? t.issue.partnerFailed : undefined;
+  const routeText =
+    route.kind === 'pending'
+      ? t.request.routeChecking
+      : route.kind === 'found'
+        ? t.request.routeFound
+        : '';
 
+  /*
+   * 재등록 입력 창과 같은 두 칸 입력 배치(사용자 지시 2026-12-02 「다른 팝업과 통일」) — 창 안에 또 한 겹의
+   * 상자 · 제목을 두지 않고, 읽기 전용 값도 입력칸 모양으로 둔다.
+   */
   return (
-    <section className="pane" aria-label={t.panes.request}>
-      <h2>{t.panes.request}</h2>
-
-      {/* 처분 사유를 옮겨 둔 기본값이라는 안내는 라벨 옆 ⓘ — DS 라벨은 글자만 받아 같은 `id` 로 잇는다. */}
-      <InfoLabel
-        htmlFor={requestReasonId}
-        label={t.request.reasonLabel}
-        info={t.request.reasonHelp}
-        required
-      />
-      <TextArea
-        id={requestReasonId}
-        value={draft.reason}
-        required
-        fullWidth
-        rows={3}
-        maxLength={REASON_MAX}
-        /* ⭐ 화면의 판정과 서버가 준 사유를 «함께» 본다 — 서버 것이 뒤에 와도 사라지지 않는다. */
-        error={(showError ? reasonError(draft.reason) : undefined) ?? fieldErrors.reason}
-        onChange={(event) => onChange({ reason: event.target.value })}
-      />
-
-      <dl className="filter-bar">
+    <section aria-label={t.panes.request}>
+      <div className="form-grid disposal-request-form">
         <div className="field-cell">
-          <dt className="field-label">{t.request.qtyLabel}</dt>
-          <dd>{qtyText}</dd>
+          <TextField label={t.request.qtyLabel} value={qtyText} readOnly fullWidth />
         </div>
         <div className="field-cell">
           {/* ⛔ 승인·반려는 여기 없다(J-10) — 어디서 하는지를 결재선 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */}
-          <dt className="field-label">
-            <span className="info-label">
-              {t.request.routeLabel}
-              <InfoTip text={t.approvalWhere} />
-            </span>
-          </dt>
-          <dd>
-            <RouteLine route={route} />
-          </dd>
+          <InfoLabel htmlFor={routeId} label={t.request.routeLabel} info={t.approvalWhere} />
+          <TextField id={routeId} value={routeText} readOnly fullWidth />
         </div>
-      </dl>
-
-      <div className="filter-bar">
         {/*
          * ⛔ **출고 유형은 고르는 값이 아니다** — 기타출고 고정이다(§4-B). 선택칸을 두면
          * 사용자가 «출하»를 고를 수 있고, 그러면 폐기가 출하로 나간다. 조회는 **이름을 얻는
          * 데만** 쓴다(통지 `#675` §5) — 코드를 그대로 보이면 사용자가 못 읽는다.
          */}
-        <dl className="field-cell">
-          <dt className="field-label">{t.issue.typeLabel}</dt>
-          <dd>{lookupDisplayLabel(issueTypes, ISSUE_TYPE_OTHER)}</dd>
-        </dl>
-        <div className="field-cell wide-select">
+        <div className="field-cell">
+          <TextField
+            label={t.issue.typeLabel}
+            value={lookupDisplayLabel(issueTypes, ISSUE_TYPE_OTHER)}
+            readOnly
+            fullWidth
+          />
+        </div>
+        <div className="field-cell">
           <span className="field-label">
             <label id={reasonId} htmlFor={reasonSelectId}>
               {t.issue.reasonLabel}
@@ -159,15 +120,11 @@ export const RequestPane = ({
               label: entry.label,
             }))}
             value={draft.issueReasonCode === '' ? null : draft.issueReasonCode}
-            placeholder={t.issue.reasonLabel}
+            placeholder={t.issue.reasonPlaceholder}
             /*
-             * ⛔ **오류를 칸에 «잇는다».** 잇지 않으면 화면에는 보이는데 소리로 읽는 사람은
-             * 그 칸에 무엇이 잘못됐는지 듣지 못한다 — 이번에 고친 「어디에도 안 보인다」가
-             * 그 사람에게는 그대로 남는다.
-             *
              * ⚠ **DS `Select` 는 `aria-describedby` 를 받지 않는다**(받는 것은 `invalid` 와
              * `aria-labelledby` 뿐이다 · 실측). 그래서 오류 상태는 `invalid` 로 알리고, 글은
-             * **라벨에 이어** 이름으로 함께 읽히게 한다 — 그 자리가 DS 가 내주는 유일한 길이다.
+             * **라벨에 이어** 이름으로 함께 읽히게 한다.
              */
             invalid={fieldErrors.reasonCode !== undefined}
             aria-labelledby={
@@ -181,52 +138,70 @@ export const RequestPane = ({
             </span>
           )}
         </div>
-      </div>
-
-      <div className="check-group">
-        <Checkbox
-          /*
-           * ⛔ **이름을 `aria-label` 로 «못박는다».** 자식 글만 두면 실기 브라우저에서 접근성
-           * 이름이 「on」으로 잡힌다(실측 — 표의 체크박스는 `aria-label` 이 있어 멀쩡했다).
-           * jsdom 의 이름 계산은 자식 글을 집어 시험은 통과하므로, 시험만 믿으면 못 잡는다.
-           */
-          aria-label={t.issue.selfDisposal}
-          checked={draft.isSelfDisposal}
-          /* ⭐ 체크하면 거래처 값을 «함께» 비운다 — 남겨 두면 도착지 짝이 어긋난다. */
-          onChange={(event) => onChange({ isSelfDisposal: event.target.checked, partnerId: '' })}
-        >
-          {t.issue.selfDisposal}
-        </Checkbox>
-      </div>
-
-      <div className="field-cell wide-select">
-        <span className="field-label">
-          <label htmlFor={partnerId}>{t.issue.partnerLabel}</label>
-          {/* 자체 폐기가 아니면 거래처를 골라야 요청된다 — 그때만 필수 표시. */}
-          {!draft.isSelfDisposal && (
-            <span className="required-mark" aria-hidden="true">
-              {' *'}
-            </span>
-          )}
-        </span>
-        <Select
-          id={partnerId}
-          options={partners.map((partner) => ({
-            value: String(partner.partnerId),
-            label: partner.label,
-          }))}
-          value={draft.partnerId === '' ? null : draft.partnerId}
-          placeholder={partners.length === 0 ? t.issue.partnerEmpty : t.issue.partnerPlaceholder}
-          disabled={draft.isSelfDisposal}
-          aria-describedby={partnerNote === undefined ? undefined : partnerNoteId}
-          onChange={(value) => onChange({ partnerId: value })}
-        />
-        {partnerNote !== undefined && (
-          <span id={partnerNoteId} className="field-note">
-            {partnerNote}
+        <div className="field-cell">
+          <span className="field-label">
+            <label htmlFor={partnerId}>{t.issue.partnerLabel}</label>
+            {/* 자체 폐기가 아니면 거래처를 골라야 요청된다 — 그때만 필수 표시. */}
+            {!draft.isSelfDisposal && (
+              <span className="required-mark" aria-hidden="true">
+                {' *'}
+              </span>
+            )}
           </span>
-        )}
+          <Select
+            id={partnerId}
+            options={partners.map((partner) => ({
+              value: String(partner.partnerId),
+              label: partner.label,
+            }))}
+            value={draft.partnerId === '' ? null : draft.partnerId}
+            placeholder={t.issue.partnerPlaceholder}
+            disabled={draft.isSelfDisposal}
+            invalid={partnerError !== undefined}
+            onChange={(value) => onChange({ partnerId: value })}
+          />
+          {partnerError !== undefined && <span className="field-error">{partnerError}</span>}
+        </div>
+        <div className="field-cell disposal-request-self">
+          <Checkbox
+            /*
+             * ⛔ **이름을 `aria-label` 로 «못박는다».** 자식 글만 두면 실기 브라우저에서 접근성
+             * 이름이 「on」으로 잡힌다(실측).
+             */
+            aria-label={t.issue.selfDisposal}
+            checked={draft.isSelfDisposal}
+            /* ⭐ 체크하면 거래처 값을 «함께» 비운다 — 남겨 두면 도착지 짝이 어긋난다. */
+            onChange={(event) => onChange({ isSelfDisposal: event.target.checked, partnerId: '' })}
+          >
+            {t.issue.selfDisposal}
+          </Checkbox>
+        </div>
+        {/* 처분 사유를 옮겨 둔 기본값이라는 안내는 라벨 옆 ⓘ — DS 라벨은 글자만 받아 같은 `id` 로 잇는다. */}
+        <div className="field-cell form-grid-full">
+          <InfoLabel
+            htmlFor={requestReasonId}
+            label={t.request.reasonLabel}
+            info={t.request.reasonHelp}
+            required
+          />
+          <TextArea
+            id={requestReasonId}
+            value={draft.reason}
+            required
+            fullWidth
+            rows={3}
+            maxLength={REASON_MAX}
+            /* ⭐ 화면의 판정과 서버가 준 사유를 «함께» 본다 — 서버 것이 뒤에 와도 사라지지 않는다. */
+            error={(showError ? reasonError(draft.reason) : undefined) ?? fieldErrors.reason}
+            onChange={(event) => onChange({ reason: event.target.value })}
+          />
+        </div>
       </div>
+      {(route.kind === 'missing' || route.kind === 'failed') && (
+        <AlertBanner variant="error">
+          {route.kind === 'missing' ? t.request.routeMissing : t.request.routeFailed}
+        </AlertBanner>
+      )}
     </section>
   );
 };

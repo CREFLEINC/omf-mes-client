@@ -18169,6 +18169,23 @@ dialog.layout-editor-dialog {
   transform: translateY(-50%);
 }
 
+/* 폐기 요청 창 — 재등록 창과 같은 두 칸 배치(사용자 지시 2026-12-02). 자체 폐기는 옆 거래처 입력칸과 같은 줄 높이에. */
+.disposal-request-form > .disposal-request-self {
+  align-self: end;
+}
+
+.disposal-request-form > .disposal-request-self > * {
+  display: flex;
+  align-items: center;
+  min-height: var(--disposal-request-control-height, 40px);
+}
+
+/* 사유 ⓘ 안내는 한 줄로(사용자 지시 2026-12-02). */
+.disposal-request-form .info-tip-anchor > [role='tooltip'] {
+  max-width: none;
+  white-space: nowrap;
+}
+
 /* 재등록 창의 주의 줄 — 제목 아래 바뀌는 것을 한 줄씩(공통 주의 줄 모양 · omf-all-around#378). */
 .iqc-inspection-action-note.users-roles-dialog-note.stock-reinstatement-caution[data-tone] {
   align-items: flex-start;

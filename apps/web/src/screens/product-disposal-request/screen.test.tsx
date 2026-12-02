@@ -533,13 +533,13 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     expect(screen.getByRole('button', { name: t.request.open })).toBeInTheDocument();
   });
 
-  /** 확정하면 되돌릴 수 없다는 안내를 확인 단추 왼쪽에 둔다(명세 4장). */
-  it('요청 창에 취소할 수 없다는 안내를 둔다', async () => {
+  /** 재등록 창과 맞춰 확인 단추 옆 「확정하면 취소할 수 없습니다.」를 두지 않는다(사용자 지시 2026-12-02). */
+  it('요청 창에 취소 불가 안내 줄을 두지 않는다', async () => {
     await openRequestDialog();
 
     const dialog = await screen.findByRole('dialog');
 
-    expect(within(dialog).getByText(t.request.irreversibleNote)).toBeInTheDocument();
+    expect(within(dialog).queryByText('확정하면 취소할 수 없습니다.')).toBeNull();
   });
 
   /**
