@@ -129,7 +129,7 @@ export const stockStatus = {
     balances: '재고 잔액을 불러오는 중',
     lotDetail: 'LOT 상세를 불러오는 중',
     history: '수불 이력을 불러오는 중',
-    transactionLines: '거래 라인을 불러오는 중',
+    transactionLines: '거래 품목을 불러오는 중',
   },
   /** 잔액 표의 머리글. 열 구성과 폭의 근거는 screens/stock-status/balance-table.tsx에 있다. */
   table: {
@@ -349,18 +349,19 @@ export const stockStatus = {
      */
     reversal: '역처리',
     /* 접근 이름에 **거래 번호**를 넣는다 — 「보기」가 줄마다 되풀이되면 어느 거래인지 모른다. */
-    showLinesRow: (transactionNo: string): string => `${transactionNo} 라인 보기`,
-    hideLinesRow: (transactionNo: string): string => `${transactionNo} 라인 닫기`,
+    showLinesRow: (transactionNo: string): string => `${transactionNo} 품목 보기`,
+    hideLinesRow: (transactionNo: string): string => `${transactionNo} 품목 닫기`,
     empty: {
       /* 기간을 채우기 전에는 요청이 나가지 않는다 — 그것을 「없습니다」로 말하지 않는다. */
       notQueriedTitle: '아직 조회하지 않았습니다',
       beyondLastTitle: '이 쪽에는 이력이 없습니다',
       noResultTitle: '이 기간에 움직인 기록이 없습니다',
       noSelectionTitle: '고른 거래가 없습니다',
-      noSelectionDescription: '수불 이력에서 거래 줄을 누르면 그 거래의 라인을 볼 수 있습니다.',
+      noSelectionDescription: '수불 이력에서 거래 줄을 누르면 그 거래의 품목을 볼 수 있습니다.',
     },
     lines: {
-      title: '거래 라인',
+      /** 고른 거래에서 움직인 품목 줄 — 「라인」은 전표 용어라 「거래 품목」으로(사용자 지적 2026-12-02). */
+      title: '거래 품목',
       itemCode: '품목코드',
       itemName: '품목명',
       lot: 'LOT',
@@ -376,7 +377,7 @@ export const stockStatus = {
        * 뜻이 되어 정반대로 읽히므로(#47), 풀 수 없는 이유를 그대로 적는다.
        */
       otherWarehouseLocation: '(다른 창고의 위치)',
-      emptyTitle: '이 거래에 라인이 없습니다',
+      emptyTitle: '이 거래에 품목이 없습니다',
       /** 문구가 적은 대상과 「다시 시도」가 다시 부르는 대상이 같아야 한다. */
       referencesFailed: '품목·LOT·창고·위치·단위 이름을 불러오지 못했습니다.',
     },

@@ -212,7 +212,15 @@ export const TransactionLineTable = ({
       <div className="wide-table stock-status-history-table stock-status-line-table">
         <Table
           density="compact"
-          caption={t.history.lines.title}
+          /* 제목 옆에 몇 건인지(다른 목록 제목 줄과 같은 「N건」 · 사용자 지시 2026-12-02). */
+          caption={
+            <>
+              {t.history.lines.title}{' '}
+              <span className="po-board-list-count">
+                {messages.common.paneList.count(lines.length)}
+              </span>
+            </>
+          }
           columns={buildLineColumns(deps)}
           rows={lines}
           /* **이 문자열은 화면에 나오지 않는다** — React key로만 쓰인다(#44). */

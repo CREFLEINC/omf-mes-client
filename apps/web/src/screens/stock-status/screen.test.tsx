@@ -2391,7 +2391,7 @@ describe('StockStatusScreen — 이력 쪽과 고른 거래', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     await user.click(
       screen.getByRole('button', { name: t.history.hideLinesRow('SAMPLE-IT-0001') }),
@@ -2420,7 +2420,7 @@ describe('StockStatusScreen — 이력 쪽과 고른 거래', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     await user.click(within(historyPane()).getByRole('button', { name: t.actions.nextPage }));
 
@@ -2443,7 +2443,7 @@ describe('StockStatusScreen — 이력 쪽과 고른 거래', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     await user.clear(screen.getByLabelText(t.history.periodTo));
     await user.type(screen.getByLabelText(t.history.periodTo), '2026-08-20');
@@ -2783,7 +2783,7 @@ describe('StockStatusScreen — 이력과 다른 구획의 관계', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     const historyBefore = historyRequests(requests).length;
     const lineBefore = transactionDetailRequests(requests).length;
@@ -2834,7 +2834,7 @@ describe('StockStatusScreen — 이력과 다른 구획의 관계', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     await user.click(screen.getByRole('tab', { name: t.views.item }));
 
@@ -2904,7 +2904,7 @@ describe('StockStatusScreen — 이력과 다른 구획의 관계', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     expect(requests.every((request) => request.method === 'GET')).toBe(true);
   });
