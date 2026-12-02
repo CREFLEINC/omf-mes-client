@@ -126,4 +126,15 @@ describe('POP 화면 이름표', () => {
     expect(returnScreen?.name).toBe(messages.materialReturn.title);
     expect(returnScreen?.name).toBe('반납 입고');
   });
+
+  /* omf-all-around#376 — 직접 등록 LOT 라벨(P-06-02)은 창고 묶음, 창고 적재 위치 라벨(P-06-01) 바로 뒤. */
+  it('직접 등록 LOT 라벨(P-06-02)은 창고 묶음 P-06-01 바로 뒤이고 이름이 머리줄 제목과 같다', () => {
+    const codes = POP_SCREENS.map((screen) => screen.code);
+    const direct = POP_SCREENS.find((screen) => screen.code === 'P-06-02');
+
+    expect(direct).toMatchObject({ path: '/pop/direct-lot-label', group: 'warehouse' });
+    expect(direct?.countKey).toBeUndefined();
+    expect(codes.indexOf('P-06-02')).toBe(codes.indexOf('P-06-01') + 1);
+    expect(direct?.name).toBe(messages.popDirectLotLabel.title);
+  });
 });

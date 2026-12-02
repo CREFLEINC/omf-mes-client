@@ -144,6 +144,17 @@ export const POP_SCREENS: readonly PopScreen[] = [
     group: 'warehouse',
     name: '창고 적재 위치 라벨',
   },
+  /*
+   * omf-all-around#376 — 재고 직접 등록으로 만든 LOT 의 라벨 발행·재인쇄. 창고 적재 위치 라벨 바로 뒤. 이름은 단말 언어를 따른다.
+   */
+  {
+    path: '/pop/direct-lot-label',
+    code: 'P-06-02',
+    group: 'warehouse',
+    get name(): string {
+      return messages.popDirectLotLabel.title;
+    },
+  },
   {
     path: '/pop/work-start',
     code: 'P-02-01',

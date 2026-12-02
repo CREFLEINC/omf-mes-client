@@ -1,0 +1,135 @@
+/* P-06-02 직접 등록 LOT 라벨 — 분할 LOT 라벨(P-01-02 `goods-issue-qr/uniform.css`)과 같은 모양(화면 전용 `pdl-*`).
+ * 공통 모양은 `app/pop-uniform.css`. */
+
+.pdl-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* ── 위 구획: 스캔 칸 ── */
+.pdl-top > .pu-card-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.pdl-scan {
+  flex: 1;
+  min-width: 0;
+}
+
+.pdl-scan .pu-help {
+  margin: 0;
+}
+
+/* ── 아래 구획: 탭 머리 + 표 + 쪽 넘김 ── */
+.pdl-list .pu-card-head > .pu-seg {
+  flex: none;
+  width: 380px;
+}
+
+.pdl-list > .pu-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pdl-list > .pu-card-body > * {
+  flex: none;
+}
+
+.pdl-list > .pu-card-body > .pdl-table,
+.pdl-list > .pu-card-body > .pu-empty {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.pdl-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.pdl-reasons .pu-label .aside {
+  margin-left: 8px;
+}
+
+/* 표: 바깥 칸(`pdl-table`)이 남는 높이를 갖고 쪽 건수를 잰다. */
+.pdl-table {
+  overflow: hidden;
+}
+
+.pdl-table > .pu-table-wrap {
+  max-height: 100%;
+}
+
+.pdl-table tbody tr {
+  cursor: pointer;
+}
+
+.pdl-table .pu-table td.pdl-lotcol {
+  max-width: 340px;
+}
+
+.pdl-lotno {
+  display: block;
+  font-weight: 700;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdl-one {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdl-table .pdl-box.pdl-box {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--pu-line);
+  border-radius: 6px;
+  background: var(--pu-field);
+  color: var(--pu-on-primary);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.pdl-table .pdl-box.pdl-box[aria-checked='true'] {
+  background: var(--pu-primary);
+  border-color: var(--pu-primary);
+}
+
+.pdl-box .pu-ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+
+/* 1024 단말: 보기 바꿈을 좁히고 LOT 번호 글자를 줄인다. */
+@media (max-width: 1100px) {
+  .pdl-list .pu-card-head > .pu-seg {
+    width: 300px;
+  }
+
+  .pdl-lotno {
+    font-size: 12px;
+  }
+}

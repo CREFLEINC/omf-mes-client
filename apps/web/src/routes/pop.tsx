@@ -5,6 +5,7 @@ import { GoodsIssueQrScreen } from '../screens/goods-issue-qr/screen';
 import { ShippingUnitScreen } from '../screens/shipping-unit/screen';
 import { MaterialInputScanScreen } from '../screens/material-input-scan/screen';
 import { PopLocationLabelScreen } from '../screens/pop-location-label/screen';
+import { PopDirectLotLabelScreen } from '../screens/pop-direct-lot-label/screen';
 import { PopMaterialLotLabelScreen } from '../screens/pop-material-lot-label/screen';
 import { PopFieldReturnScreen } from '../screens/pop-field-return/screen';
 import { PopMaterialReturnScreen } from '../screens/pop-material-return/screen';
@@ -242,6 +243,11 @@ export const popRoutes: RouteObject[] = [
    * 자리를 이미 갖고 있고, 이쪽은 프린터가 붙은 단말에서 찍는 자리다.
    */
   { path: '/pop/location-label', element: <PopLocationLabelScreen /> },
+  /*
+   * P-06-02 — 직접 등록 LOT 라벨(omf-all-around#376). 재고 직접 등록이 만든 LOT 의 라벨을 찍고, 사유와 함께 재인쇄한다.
+   * 자재는 자재 LOT 라벨, 생산·반제품은 생산 LOT 라벨이다(서버 `documentTypeCode`). 진입에 질의 문자열이 없다.
+   */
+  { path: '/pop/direct-lot-label', element: <PopDirectLotLabelScreen /> },
   /*
    * P-04-06 — OQC 출하검사 판정(omf-all-around#109 · 설계보다 앞선 화면, 서버 장부 P-80).
    * 관리웹 W-04-03 과 같은 판정을 현장 단말에서 낸다. 화면 코드도 사용자 결정으로 부여했다.

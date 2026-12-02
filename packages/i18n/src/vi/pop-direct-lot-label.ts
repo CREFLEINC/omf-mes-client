@@ -4,4 +4,74 @@ import type { Translated } from './translated';
 /** P-06-02 Nhãn LOT đăng ký trực tiếp (omf-all-around#376). */
 export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
   title: 'Nhãn LOT đăng ký trực tiếp',
+
+  tabs: {
+    label: 'Chế độ xem',
+    unprinted: 'Chưa in',
+    printed: 'Đã in',
+  },
+  search: {
+    label: 'Số LOT',
+    filtered: (query: string) => `Kết quả tìm theo 「${query}」.`,
+    clearFilter: 'Xóa hết',
+    notDirect:
+      'Đây không phải LOT đăng ký tồn kho trực tiếp. LOT tạo từ nhập hàng hoặc sản xuất hãy in ở màn hình gốc.',
+    lookupFailed: 'Không tìm được LOT. Hãy kiểm tra kết nối rồi quét lại.',
+  },
+  lotType: {
+    MATERIAL: 'Vật tư',
+    PRODUCTION: 'Sản xuất',
+    WIP: 'Bán thành phẩm',
+  },
+  table: {
+    label: 'LOT đăng ký trực tiếp',
+    select: 'Chọn',
+    lotNo: 'Số LOT',
+    lotType: 'Loại',
+    item: 'Mặt hàng',
+    qty: 'Số lượng',
+    place: 'Vị trí',
+    postedAt: 'Thời điểm phản ánh',
+    issueCount: 'Số lần in',
+    lastIssuedAt: 'Lần phát hành gần nhất',
+    issueCountValue: (count: number) => `${String(count)} lần`,
+    choose: (lotNo: string) => `Chọn ${lotNo}`,
+  },
+  empty: {
+    unprintedTitle: 'Không có LOT đăng ký trực tiếp nào cần in nhãn.',
+    unprintedBody: 'Khi đăng ký tồn kho trực tiếp được phản ánh, LOT sẽ hiện ở đây.',
+    printedTitle: 'Không có LOT đăng ký trực tiếp nào đã in nhãn.',
+    printedBody: 'Phát hành nhãn ở mục Chưa in thì LOT sẽ hiện ở đây.',
+    searchTitle: (tab: string) => `Không có LOT cần tìm trong 「${tab}」.`,
+    searchNone: 'Hãy kiểm tra lại số.',
+    loadFailedTitle: 'Không tải được danh sách LOT đăng ký trực tiếp.',
+    loadFailedBody: 'Hãy kiểm tra kết nối rồi tải lại. Ở trạng thái này không thể phát hành nhãn.',
+    retry: 'Tải lại',
+  },
+  reasons: {
+    label: 'Lý do in lại',
+    title: 'Chọn lý do in lại',
+    need: 'Hãy chọn lý do',
+    needFailed: (count: number) => `Hãy chọn lý do in lại cho ${String(count)} LOT in lỗi`,
+    confirm: (count: number) => `Phát hành ${String(count)} tờ`,
+  },
+  bar: {
+    label: 'Thao tác',
+    selectAll: (count: number) => `Chọn tất cả (${String(count)})`,
+    clearSelection: 'Bỏ chọn',
+    print: (count: number) => `Phát hành ${String(count)} nhãn`,
+    printNone: 'Phát hành nhãn',
+    reprint: 'In lại',
+    running: (done: number, total: number) => `Đang in nhãn ${String(done)} / ${String(total)}`,
+  },
+  result: {
+    printed: (count: number) => `Đã phát hành ${String(count)} nhãn. Hãy dán lên hàng.`,
+    reprinted: 'Đã in lại nhãn. Hãy gỡ nhãn cũ và dán nhãn mới.',
+    partial: (total: number, printed: number, failed: number) =>
+      `Trong ${String(total)} tờ: in được ${String(printed)}, in lỗi ${String(failed)}. Hãy kiểm tra kết nối máy in và giấy. LOT in lỗi vẫn ở mục 「Chưa in」, hãy chọn lý do rồi phát hành lại.`,
+    notSent: (count: number) => ` ${String(count)} tờ chưa gửi vẫn còn nguyên.`,
+    forbidden: 'Thiết bị này không có quyền phát hành nhãn. Hãy báo quản trị viên.',
+    issueFailed: (count: number, reason: string) =>
+      `Không phát hành được ${String(count)} tờ${reason === '' ? '' : ` (${reason})`}.`,
+  },
 };
