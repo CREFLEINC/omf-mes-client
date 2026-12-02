@@ -88,17 +88,28 @@ const setup = (options: Setup = {}) => {
         ...(options.warehouse === undefined ? {} : { warehouseId: 3001 }),
       });
     }
-    if (pathname === '/mdm/warehouses/3001' && options.warehouse !== undefined) {
+    /* 기기 토큰은 창고 상세를 읽지 못한다(서버 terminal-read-policy) — 목록만 답한다. */
+    if (pathname === '/mdm/warehouses' && options.warehouse !== undefined) {
       return jsonResponse({
-        warehouse: {
-          warehouseId: 3001,
-          plantId: 1,
-          businessUnitId: 1,
-          warehouseCode: options.warehouse.code,
-          warehouseName: options.warehouseName,
-          warehouseTypeCode: options.warehouse.typeCode,
-        },
-        editability: {},
+        items: [
+          {
+            warehouseId: 3002,
+            plantId: 1,
+            businessUnitId: 1,
+            warehouseCode: 'S999',
+            warehouseName: '다른 창고',
+            warehouseTypeCode: 'PRODUCTION',
+          },
+          {
+            warehouseId: 3001,
+            plantId: 1,
+            businessUnitId: 1,
+            warehouseCode: options.warehouse.code,
+            warehouseName: options.warehouseName,
+            warehouseTypeCode: options.warehouse.typeCode,
+          },
+        ],
+        page: { page: 1, size: 200, total: 2 },
       });
     }
     throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
@@ -280,7 +291,7 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
 
     await screen.findByRole('link', { name: new RegExp(messages.materialPicking.title) });
     await waitFor(() => {
-      expect(paths).toContain('/mdm/warehouses/3001');
+      expect(paths).toContain('/mdm/warehouses');
     });
     await waitFor(() => {
       expect(
@@ -300,6 +311,18 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     expect(
       await screen.findByRole('link', { name: new RegExp(messages.productionIssue.title) }),
     ).toBeInTheDocument();
+  });
+
+  it('남은 작업 수를 못 받아도 창고 줄은 보인다(사용자 결정 2026-12-02)', async () => {
+    token.value = tokenFor(9001);
+    setup({
+      counts: 'fail',
+      warehouseName: '합성 자재창고 A',
+      warehouse: { code: 'S110', typeCode: 'MATERIAL' },
+    });
+
+    expect(await screen.findByText('합성 자재창고 A (S110)')).toBeInTheDocument();
+    expect(screen.queryByText(t.workCount.left)).toBeNull();
   });
 
   it('US3-8 창고가 없는 기기는 「공장 전체 기준」이다', async () => {

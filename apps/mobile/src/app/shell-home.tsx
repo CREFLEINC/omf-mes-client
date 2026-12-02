@@ -50,16 +50,11 @@ const ScreenRow = ({ screen, count }: { screen: HomeScreen; count: number | unde
 
 /**
  * 수의 기준 한 줄 — 창고 아이콘과 이 기기의 창고 이름, 그 뒤 괄호에 창고 코드(사용자 지시 2026-12-02), 오른쪽 정렬.
- * 「이 기기: … 기준」 글자는 뺐다(사용자 지시 2026-11-23). 창고가 없는 기기는 「공장 전체」. 수를 모르면 나타나지 않는다.
+ * 「이 기기: … 기준」 글자는 뺐다(사용자 지시 2026-11-23). 창고가 없는 기기는 「공장 전체」. 남은 작업 수를 못 받아도
+ * 나타난다(사용자 결정 2026-12-02) — 이 기기가 어느 창고인지는 수와 따로 쓸모가 있다. 단말 응답을 못 받으면 없다.
  */
-const CountBasis = ({
-  counts,
-  warehouse,
-}: {
-  counts: ReturnType<typeof useWorkCounts>;
-  warehouse: TerminalWarehouse | null | undefined;
-}) => {
-  if (counts === undefined || warehouse === undefined) return null;
+const CountBasis = ({ warehouse }: { warehouse: TerminalWarehouse | null | undefined }) => {
+  if (warehouse === undefined) return null;
 
   return (
     <p className="shell-home__basis">
@@ -164,7 +159,7 @@ export const ShellHome = () => {
       )}
 
       {/* 수의 기준(이 기기의 창고)은 업무 바로 위다 - 업무 행의 남은 작업 수를 읽기 전에 본다(사용자 지시 2026-11-23). */}
-      <CountBasis counts={counts} warehouse={warehouse} />
+      <CountBasis warehouse={warehouse} />
 
       <section className="shell-home__group">
         <h2>{t.areas.label}</h2>
