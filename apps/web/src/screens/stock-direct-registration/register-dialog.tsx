@@ -42,6 +42,7 @@ import {
 } from './types';
 
 const t = messages.stockDirectRegistration;
+const ALL_ITEM_TYPES = [...new Set(Object.values(ITEM_TYPES_BY_LOT_TYPE).flat())];
 
 const toId = (value: string): number | null => (/^\d+$/.test(value) ? Number(value) : null);
 
@@ -51,15 +52,17 @@ interface FieldProps {
   error?: string;
   /** 칸 이름 옆 ⓘ — 마우스를 올리거나 초점을 주면 뜨는 안내. */
   info?: string;
+  /** 칸 묶음에 더할 클래스(예: 줄 전체 `form-grid-full`). */
+  className?: string;
   children: (props: { id: string; invalid: boolean; describedBy?: string }) => ReactNode;
 }
 
 /** 칸 이름(필수면 빨간 *) · 입력 · 오류 한 묶음. */
-const Field = ({ label, required = false, error, info, children }: FieldProps) => {
+const Field = ({ label, required = false, error, info, className, children }: FieldProps) => {
   const id = useId();
   const errorId = `${id}-error`;
   return (
-    <div className="field-cell">
+    <div className={className === undefined ? 'field-cell' : `field-cell ${className}`}>
       <span className="field-label">
         <label htmlFor={id}>{label}</label>
         {required && (
@@ -349,14 +352,20 @@ export const RegisterDialog = ({
             error={errorOf('lotTypeCode')}
             onChange={(value) => {
               if (!isLotType(value) || value === draft.lotTypeCode) return;
-              /* 종류가 바뀌면 고를 수 있는 품목 · 칸이 달라진다 — 품목부터 다시 고른다. */
+              /*
+               * 종류가 바뀌면 칸이 달라진다 — 기본값을 다시 채운다. 먼저 고른 품목은 새 종류가 받는 품목이면 두고,
+               * 아니면 비운다(품목을 먼저 고를 수 있다 · 사용자 지시 2026-12-02).
+               */
+              const keepsItem =
+                item.data !== undefined &&
+                ITEM_TYPES_BY_LOT_TYPE[value].includes(item.data.itemTypeCode);
               setItemFilled(null);
               setOperationFilled(null);
               setLocationFilled(null);
               edit(
                 {
                   lotTypeCode: value,
-                  itemId: '',
+                  itemId: keepsItem ? draft.itemId : '',
                   warehouseId: '',
                   locationId: '',
                   targetRoutingOperationId: '',
@@ -374,15 +383,15 @@ export const RegisterDialog = ({
               <ItemSelect
                 id={id}
                 value={draft.itemId === '' ? null : draft.itemId}
-                placeholder={
-                  draft.lotTypeCode === '' ? t.notes.pickItemFirst : t.placeholders.select
-                }
-                disabled={draft.lotTypeCode === ''}
+                placeholder={t.placeholders.select}
                 invalid={invalid}
                 aria-required
                 aria-describedby={describedBy}
+                /* 종류를 고르기 전에는 세 종류가 받는 품목 전부에서 고른다. */
                 itemTypeCodes={
-                  draft.lotTypeCode === '' ? undefined : ITEM_TYPES_BY_LOT_TYPE[draft.lotTypeCode]
+                  draft.lotTypeCode === ''
+                    ? ALL_ITEM_TYPES
+                    : ITEM_TYPES_BY_LOT_TYPE[draft.lotTypeCode]
                 }
                 plantId={plantId === null ? '' : String(plantId)}
                 onChange={(value) => {
@@ -533,7 +542,8 @@ export const RegisterDialog = ({
             error={errorOf('reasonCode')}
             onChange={(value) => edit({ reasonCode: value })}
           />
-          <Field label={t.fields.remarks} error={errorOf('remarks')}>
+          {/* 비고는 줄 전체 너비(사용자 지시 2026-12-02). */}
+          <Field label={t.fields.remarks} error={errorOf('remarks')} className="form-grid-full">
             {({ id, invalid, describedBy }) => (
               <TextField
                 id={id}

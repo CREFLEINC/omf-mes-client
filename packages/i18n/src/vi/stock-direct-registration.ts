@@ -31,7 +31,6 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     lotNo: 'Tìm số LOT',
     lotNoPlaceholder: 'Nhập số LOT',
     statusLabel: 'Trạng thái',
-    statusAll: 'Tất cả',
     statusChip: (label: string, count: number): string =>
       `${label} ${count.toLocaleString('vi-VN')}`,
   },
@@ -75,7 +74,6 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
   },
   notes: {
     quality: 'Trạng thái chất lượng: Bình thường · Số LOT do máy chủ cấp khi ghi sổ',
-    pickItemFirst: 'Hãy chọn vật tư trước',
     noTargetOperation: 'Không tìm thấy công đoạn đưa vào trong quy trình của vật tư này',
   },
   errors: {

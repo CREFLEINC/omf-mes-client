@@ -15,7 +15,6 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { CountChip } from '../../patterns/count-chip';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   FIT_PLACEHOLDER_CLASS,
@@ -297,8 +296,6 @@ export const StockDirectRegistrationScreen = () => {
   const empty = <EmptyState size="sm" title={t.empty.title} description={t.empty.description} />;
 
   const counts = list.data?.statusCounts;
-  const countTotal =
-    counts === undefined ? undefined : ROW_STATUSES.reduce((sum, code) => sum + counts[code], 0);
   const chipLabel = (label: string, count: number | undefined): string =>
     count === undefined ? label : t.filters.statusChip(label, count);
   const textField = (key: 'no' | 'lot', label: string, placeholder: string) => (
@@ -313,27 +310,29 @@ export const StockDirectRegistrationScreen = () => {
   );
 
   /* 상태 칩 — 탭 줄 오른쪽 끝(사용자 지시 2026-12-02). 누르면 그 상태만, 고른 칩을 다시 누르면 전체로. 건수는 상태 조건만 뺀 같은 조건이다. */
+  /*
+   * 탭 줄 오른쪽 상태 칩 — 다른 탭 줄 칩(검사 조회 판정 칩 · #185)과 같은 작은 거르기 칩(사용자 지시 2026-12-02).
+   * 누르면 그 상태만, 다시 누르면 전체. 0건 칩은 고른 때가 아니면 세우지 않는다(#358).
+   */
   const statusChips = (
-    <div
-      className="stock-direct-registration-status"
-      role="group"
-      aria-label={t.filters.statusLabel}
-    >
-      <CountChip
-        tone="idle"
-        label={chipLabel(t.filters.statusAll, countTotal)}
-        selected={statusCode === null}
-        onSelect={() => setFilters({ status: null })}
-      />
-      {ROW_STATUSES.map((code) => (
-        <CountChip
-          key={code}
-          tone={STATUS_TONE[code]}
-          label={chipLabel(t.status[code], counts?.[code])}
-          selected={statusCode === code}
-          onSelect={() => setFilters({ status: statusCode === code ? null : code })}
-        />
-      ))}
+    <div className="inspection-hub-counts" role="group" aria-label={t.filters.statusLabel}>
+      {ROW_STATUSES.map((code) => {
+        const isActive = statusCode === code;
+        const count = counts?.[code];
+        if (count === 0 && !isActive) return null;
+        return (
+          <Chip
+            key={code}
+            variant="filter"
+            size="sm"
+            selected={isActive}
+            aria-pressed={isActive}
+            onSelectedChange={() => setFilters({ status: isActive ? null : code })}
+          >
+            {chipLabel(t.status[code], count)}
+          </Chip>
+        );
+      })}
     </div>
   );
 

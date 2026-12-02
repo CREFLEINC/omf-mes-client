@@ -28,7 +28,6 @@ export const stockDirectRegistration = {
     lotNo: 'LOT 번호 검색',
     lotNoPlaceholder: 'LOT 번호를 입력하세요',
     statusLabel: '상태',
-    statusAll: '전체',
     statusChip: (label: string, count: number): string =>
       `${label} ${count.toLocaleString('ko-KR')}`,
   },
@@ -72,7 +71,6 @@ export const stockDirectRegistration = {
   },
   notes: {
     quality: '품질 상태: 정상 · LOT 번호는 반영 때 서버가 매깁니다', // ui-check-ignore: C-13 승인 시안 문구 그대로(#376)
-    pickItemFirst: '품목을 먼저 선택하세요',
     noTargetOperation: '이 품목의 공정에서 투입할 공정을 찾지 못했습니다',
   },
   errors: {
