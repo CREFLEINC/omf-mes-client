@@ -65,7 +65,12 @@ import { lineShiftTakenMessage, usePlanSlotConflicts } from './line-day-plans';
 import { usePlanShifts } from './plan-shifts';
 import { deletePlan, runPlanStep } from './plan-runner';
 import { manualPlanDefaults } from './manual-plan-defaults';
-import { bottleneckCycle, type StandardCycle } from './segmented-distribution-model';
+import {
+  bottleneckCycle,
+  cycleOperationsOf,
+  type CycleOperation,
+  type StandardCycle,
+} from './segmented-distribution-model';
 import { DistributionControls } from './distribution-controls';
 
 import { LeaveGuard, DiscardDialog } from './leave-guard';
@@ -90,6 +95,8 @@ interface Controller {
   operations: string[];
   /** 병목 공정의 표준 C/T 와 기준 수량. 받는 중이면 `undefined`. */
   bottleneckCycle?: StandardCycle | null;
+  /** 공정마다 표준 C/T 와 금형 필요 여부 — 자동 분배가 라인 기본 금형의 사용 캐비티로 기준 수량을 정한다. */
+  cycleOperations?: CycleOperation[];
   bomId: string;
   routingId: string;
   locked: boolean;
@@ -373,6 +380,9 @@ const ReadyOrderSession = ({
       operations: operationNames,
       bottleneckCycle:
         operations.data === undefined ? undefined : bottleneckCycle(operations.data.items),
+      ...(operations.data === undefined
+        ? {}
+        : { cycleOperations: cycleOperationsOf(operations.data.items) }),
       bomId,
       routingId,
       locked,
@@ -495,6 +505,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
         plannedLineId: row.draft.plannedLineId,
         plannedShiftId: row.draft.plannedShiftId,
         by: owner ? displayErpOrderNo(owner.order) : '',
+        label: row.planNo ?? `${row.draft.planDate} / ${row.draft.plannedQty}`,
         editable: !row.confirmed,
       };
     }),
@@ -870,6 +881,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                       ? undefined
                       : (entry.bottleneckCycle?.seconds ?? null),
                   cycleQty: entry.bottleneckCycle?.qty,
+                  ...(entry.cycleOperations ? { cycleOperations: entry.cycleOperations } : {}),
+                  itemId: entry.order.itemId,
                   cycleTimeUnavailable:
                     Boolean(entry.routingId) && entry.bottleneckCycle === undefined,
                   pending: toSchedule(entry),
@@ -1318,6 +1331,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               plannedLineId: row.draft.plannedLineId,
               plannedShiftId: row.draft.plannedShiftId,
               orderNo: displayErpOrderNo(entry.order),
+              targetId: entry.order.productionOrderNo,
+              label: row.planNo ?? `${row.draft.planDate} / ${row.draft.plannedQty}`,
             })),
           )}
           orderIds={entries.map((entry) => entry.order.productionOrderId)}

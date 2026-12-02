@@ -141,6 +141,32 @@ describe('수동 분배 — 한 라인 · 한 날 · 한 교대에는 계획 하
     );
   });
 
+  it('같은 ERP W/O 의 다른 계획이 차지한 칸을 고르면 자기 번호 대신 그 계획을 적는다', async () => {
+    const user = userEvent.setup();
+    const { dialog } = open(
+      [],
+      [
+        {
+          planDate: '2099-01-05',
+          plannedLineId: '31',
+          plannedShiftId: '41',
+          orderNo: 'PD-101',
+          targetId: 'A',
+          label: 'PP-1',
+        },
+      ],
+    );
+    const add = within(dialog).getByRole('button', { name: '추가' });
+    // 처음 날짜는 빈 다음 날(01-06)로 옮겨 열린다 — 사람이 그 찬 날(01-05)을 다시 고른다.
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(within(dialog).getByRole('button', { name: '추가할 계획일' }));
+    await user.click(await screen.findByRole('gridcell', { name: '5' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      '2099-01-05 라인 1 주간에는 같은 ERP W/O의 다른 계획(PP-1)이 이미 있습니다. 다른 날짜나 생산 라인, 교대를 고르세요.',
+    );
+    expect(add).toBeDisabled();
+  });
+
   it('처음 채우는 날이 이 화면의 계획과 겹치면 다음 빈 날로 옮긴다', async () => {
     const user = userEvent.setup();
     const { dialog, onAdd } = open(

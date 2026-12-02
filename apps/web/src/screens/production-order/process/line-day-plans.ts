@@ -79,14 +79,31 @@ export const lineShiftTakenBy = (
   return day.get(shiftId) ?? day.get(WHOLE_DAY);
 };
 
+/**
+ * 칸을 차지한 쪽. 다른 ERP W/O 의 계획이면 그 번호(`by`)만, 같은 ERP W/O 의 다른 줄이면 그 줄 이름(`plan` — 계획 번호나
+ * 「2026-12-10 / 400 EA」)도 둔다 — 자기 ERP W/O 번호를 「PD… 계획이 이미 있습니다」로 적으면 남의 계획처럼 읽힌다(2026-12-02 실서버).
+ */
+export interface SlotHolder {
+  by: string;
+  plan?: string;
+}
+
+/** 안내에 적는 차지한 쪽 — 「PD… 계획」 · 「같은 ERP W/O의 다른 계획(PP-…)」. 문자열이면 ERP W/O 번호다. */
+export const slotHolderText = (holder: SlotHolder | string): string =>
+  typeof holder === 'string'
+    ? `${holder} 계획`
+    : holder.plan !== undefined
+      ? `같은 ERP W/O의 다른 계획(${holder.plan})`
+      : `${holder.by} 계획`;
+
 /** 찬 칸 안내 — 「2026-12-03 라인 1 주간에는 PD… 계획이 이미 있습니다.」 */
 export const lineShiftTakenMessage = (
   planDate: string,
   lineName: string,
   shiftName: string,
-  by: string,
+  holder: SlotHolder | string,
 ): string =>
-  `${[planDate, lineName, shiftName].filter(Boolean).join(' ')}에는 ${by} 계획이 이미 있습니다.`;
+  `${[planDate, lineName, shiftName].filter(Boolean).join(' ')}에는 ${slotHolderText(holder)}이 이미 있습니다.`;
 
 /**
  * 서버가 막은 칸(409 `LINE_SHIFT_OCCUPIED` · 서버 #1210 · #1212) 안내 — 「2026-12-03 같은 생산 라인 · 교대에는 PD… 계획이
@@ -108,6 +125,41 @@ export const lineShiftOccupiedMessage = (
   return `${head} 날짜나 생산 라인, 교대를 바꾸세요.`;
 };
 
+/** 다른 계획이 찬 칸과 그 칸의 품목 — 라인의 하루 → 교대 → (ERP W/O 번호 · 품목). */
+export interface TakenLineSlots {
+  taken: Map<string, Map<string, string>>;
+  /** 자동 분배가 생산 전환(앞 칸과 품목이 같은가)을 볼 때 쓴다. */
+  items: Map<string, Map<string, number>>;
+}
+
+const fetchTakenLineSlots = async (
+  client: ApiClient['client'],
+  plantIds: readonly number[],
+  from: string,
+  to: string,
+  excludedOrderIds: readonly number[],
+): Promise<TakenLineSlots> => {
+  const taken = new Map<string, Map<string, string>>();
+  const items = new Map<string, Map<string, number>>();
+  for (const plantId of new Set(plantIds)) {
+    const plans = await fetchOtherOrderPlans(client, plantId, from, to, excludedOrderIds);
+    for (const plan of plans) {
+      const slot = {
+        planDate: plan.planDate,
+        plannedLineId: plan.plannedLineId === null ? '' : String(plan.plannedLineId),
+        plannedShiftId: plan.plannedShiftId === null ? WHOLE_DAY : String(plan.plannedShiftId),
+      };
+      takeLineShift(taken, { ...slot, by: plan.orderNo });
+      if (!slot.plannedLineId) continue;
+      const key = lineDayKey(slot.planDate, slot.plannedLineId);
+      const day = items.get(key) ?? new Map<string, number>();
+      if (!day.has(slot.plannedShiftId)) day.set(slot.plannedShiftId, plan.itemId);
+      items.set(key, day);
+    }
+  }
+  return { taken, items };
+};
+
 /** 다른 ERP W/O 계획이 차지한 칸. 공장이 여럿이면 공장마다 받아 합친다. */
 export const fetchTakenLineShifts = async (
   client: ApiClient['client'],
@@ -115,19 +167,38 @@ export const fetchTakenLineShifts = async (
   from: string,
   to: string,
   excludedOrderIds: readonly number[],
-): Promise<Map<string, Map<string, string>>> => {
-  const taken = new Map<string, Map<string, string>>();
-  for (const plantId of new Set(plantIds)) {
-    const plans = await fetchOtherOrderPlans(client, plantId, from, to, excludedOrderIds);
-    for (const plan of plans)
-      takeLineShift(taken, {
-        planDate: plan.planDate,
-        plannedLineId: plan.plannedLineId === null ? '' : String(plan.plannedLineId),
-        plannedShiftId: plan.plannedShiftId === null ? WHOLE_DAY : String(plan.plannedShiftId),
-        by: plan.orderNo,
-      });
-  }
-  return taken;
+): Promise<Map<string, Map<string, string>>> =>
+  (await fetchTakenLineSlots(client, plantIds, from, to, excludedOrderIds)).taken;
+
+const takenQueryKey = (
+  plantIds: readonly number[],
+  from: string,
+  to: string,
+  excludedOrderIds: readonly number[],
+) => [
+  'production-plans',
+  'line-shifts',
+  [...new Set(plantIds)].sort((a, b) => a - b),
+  from,
+  to,
+  [...excludedOrderIds].sort((a, b) => a - b),
+];
+
+/** 다른 계획이 찬 칸과 그 품목 — 자동 분배가 쓴다. `useTakenLineShifts` 와 같은 조회를 나눠 쓴다. */
+export const useTakenLineSlots = (
+  plantIds: readonly number[],
+  from: string,
+  to: string,
+  excludedOrderIds: readonly number[],
+  enabled = true,
+) => {
+  const { client } = useApiClient();
+  const plants = [...new Set(plantIds)].sort((a, b) => a - b);
+  return useQuery({
+    queryKey: takenQueryKey(plantIds, from, to, excludedOrderIds),
+    enabled: enabled && plants.length > 0 && from !== '' && to !== '' && from <= to,
+    queryFn: () => fetchTakenLineSlots(client, plants, from, to, excludedOrderIds),
+  });
 };
 
 /** 기간 안 다른 ERP W/O 계획이 차지한 칸. 기간이나 공장을 모르면 묻지 않는다. */
@@ -140,37 +211,57 @@ export const useTakenLineShifts = (
 ) => {
   const { client } = useApiClient();
   const plants = [...new Set(plantIds)].sort((a, b) => a - b);
-  const excluded = [...excludedOrderIds].sort((a, b) => a - b);
   return useQuery({
-    queryKey: ['production-plans', 'line-shifts', plants, from, to, excluded],
+    queryKey: takenQueryKey(plantIds, from, to, excludedOrderIds),
     enabled: enabled && plants.length > 0 && from !== '' && to !== '' && from <= to,
-    queryFn: () => fetchTakenLineShifts(client, plants, from, to, excluded),
+    queryFn: () => fetchTakenLineSlots(client, plants, from, to, excludedOrderIds),
+    select: (data) => data.taken,
   });
 };
 
-/** 편집 중인 계획 한 줄 — `editable` 이 아닌 줄(확정 계획)은 자리만 차지하고 따지지 않는다. */
+/**
+ * 편집 중인 계획 한 줄 — `editable` 이 아닌 줄(확정 계획)은 자리만 차지하고 따지지 않는다. `label` 은 같은 ERP W/O 의
+ * 다른 줄과 겹칠 때 그 줄을 가리키는 이름이다(계획 번호, 저장 전이면 「2026-12-10 / 400 EA」).
+ */
 export interface SlotRow extends LineShiftPlan {
   key: string;
   editable: boolean;
+  label?: string;
 }
 
-/** 다른 계획과 겹치는 편집 줄 → 그 칸을 차지한 계획의 ERP W/O 번호. 편집 줄끼리 겹치면 둘 다 알린다. */
+/**
+ * 다른 계획과 겹치는 편집 줄 → 그 칸을 차지한 쪽. 편집 줄끼리 겹치면 둘 다 알린다. 같은 ERP W/O 의 줄끼리 겹치면
+ * 차지한 줄의 이름을 함께 둔다(`SlotHolder.plan`).
+ */
 export const slotConflicts = (
   rows: readonly SlotRow[],
   others: TakenLineShifts,
-): Map<string, string> => {
-  const conflicts = new Map<string, string>();
+): Map<string, SlotHolder> => {
+  const conflicts = new Map<string, SlotHolder>();
   for (const row of rows) {
     if (!row.editable) continue;
-    const by =
-      lineShiftTakenBy(others, row.planDate, row.plannedLineId, row.plannedShiftId) ??
-      lineShiftTakenBy(
-        takenLineShifts(rows.filter((peer) => peer.key !== row.key)),
-        row.planDate,
-        row.plannedLineId,
-        row.plannedShiftId,
-      );
-    if (by !== undefined) conflicts.set(row.key, by);
+    const by = lineShiftTakenBy(others, row.planDate, row.plannedLineId, row.plannedShiftId);
+    if (by !== undefined) {
+      conflicts.set(row.key, { by });
+      continue;
+    }
+    const peer = rows.find(
+      (candidate) =>
+        candidate.key !== row.key &&
+        lineShiftTakenBy(
+          takenLineShifts([candidate]),
+          row.planDate,
+          row.plannedLineId,
+          row.plannedShiftId,
+        ) !== undefined,
+    );
+    if (peer === undefined) continue;
+    conflicts.set(
+      row.key,
+      peer.by === row.by && peer.label !== undefined
+        ? { by: peer.by, plan: peer.label }
+        : { by: peer.by },
+    );
   }
   return conflicts;
 };

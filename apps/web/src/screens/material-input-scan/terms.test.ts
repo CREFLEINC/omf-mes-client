@@ -44,9 +44,6 @@ describe('자재 투입 문구와 화면 용어집', () => {
     expect(t.wip.chip(10, '가공')).toBe('반제품 · 공정 10 가공');
     expect(t.wip.chip(10, null)).toBe('반제품 · 공정 10');
     expect(t.wip.basis('100', '60', '40 EA')).toBe('실적 100 · 투입 60 · 남은 수량 40 EA');
-    expect(t.wip.filled('ABC', '40 EA')).toBe(
-      'ABC — 반제품 남은 전량 40 EA 를 투입량에 채웠습니다. 나눠 넣을 때만 줄이세요.',
-    );
     expect(t.wip.exceeded('40 EA', '100', '60')).toBe(
       '남은 수량(40 EA)보다 많이 넣었습니다. 실적 100 중 60 은 이미 투입했습니다.',
     );

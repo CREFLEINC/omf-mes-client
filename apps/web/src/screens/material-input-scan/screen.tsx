@@ -349,8 +349,11 @@ export const MaterialInputScanScreen = () => {
    * — 상태 · 중복 · 남은 수량 처음 값 · 보내는 때가 라벨 스캔과 같다.
    */
   const handleScan = (code: string, inputPath?: InputPath): void => {
-    /* 다음 스캔은 앞 LOT의 미전송을 닫는다 — 앞 LOT을 먼저 보낸다. */
-    flushAuto();
+    /*
+     * 다음 스캔은 앞 LOT의 미전송을 닫는다 — 앞 LOT을 먼저 보낸다. 넘치는 반제품 투입이라 못 보냈으면 이 스캔은 받지 않는다
+     * — 받으면 새 미전송이 앞 건을 덮어 앞 건이 저장소에만 남았다가 확인 없이 처음 값으로 나갔다(PR #1857 리뷰).
+     */
+    if (!flushAuto()) return;
     /*
      * **후보 목록을 그 순간의 값으로 넘긴다.** 중복 판정이 조회 쪽에서 일어나는데, 훅이
      * 목록을 따로 들고 있으면 화면과 훅에 정본이 둘 생긴다.
@@ -491,17 +494,21 @@ export const MaterialInputScanScreen = () => {
    * 「미전송」 한 건을 보낸다(기존 기록 호출, outbox). 저장소에서 먼저 지워 두 번 보내지 않는다.
    * 수량이 쓸 수 없는 값이거나 지금 기록할 수 없으면 보내지 않고 그 LOT은 직접 입력(기록 전)으로 남는다.
    */
-  const sendPending = (item: PendingInput): void => {
+  /** 넘치는 반제품 투입이라 보내지 못했으면 `false` — 그 밖(보냄 · 기록할 수 없어 미전송으로 둠)은 `true`. */
+  const sendPending = (item: PendingInput): boolean => {
     /* 지금 기록할 수 없으면(단말 판정) 「미전송」으로 둔다. 하단 바가 사유를 말한다. */
-    if (gate.verdict !== 'allowed') return;
+    if (gate.verdict !== 'allowed') return true;
 
     const lotId = item.material.lotId;
+    const body = toPendingBody(item);
+    /* 넘치는 반제품 투입은 「미전송」으로 남겨 수량을 고치게 한다. */
+    if (body !== null && blockOverWipLeft(item.material, body.inputQty)) return false;
     removePendingInput(item.id);
     setPendingInput(null);
-    const body = toPendingBody(item);
-    if (body === null) return;
+    if (body === null) return true;
 
     outbox.enqueue(item.workerNo, body);
+    awaitingToast.current.push({ lotId });
     setLocalRecords((prev) => [
       ...prev,
       { lotId, qty: body.inputQty, uomId: body.uomId, occurredAt: body.occurredAt },
@@ -509,24 +516,62 @@ export const MaterialInputScanScreen = () => {
     setQtyDrafts((prev) => dropQty(prev, lotId));
     disarm(lotId);
     scan.reset();
-    const unit = labels.describeUom(body.uomId);
-    puToast(
-      t.scan.outcomes.recorded(
-        itemNameOf(lotId, item.material.itemId),
-        unit === '' ? String(body.inputQty) : `${String(body.inputQty)} ${unit}`,
-      ),
-    );
+    return true;
+  };
+
+  /*
+   * 「투입」 성공 알림은 서버가 받아 준 건에만 낸다(omf-all-around#376 10번 — 거부될 투입에 성공 알림과 오류가 함께 떴다).
+   * 이 화면에서 큐에 담은 건(LOT)을 들고 있다가, 받아 준 기록이 오면 그 건의 알림을 낸다.
+   * 끊긴 동안 담은 건은 연결돼 서버가 받아 줄 때 알린다 — 그 사이는 머리줄 미전송 건수가 말한다(C-1 #4).
+   */
+  const awaitingToast = useRef<{ lotId: number }[]>([]);
+  const handledAccepted = useRef(0);
+  useEffect(() => {
+    /* 결과를 비웠으면(clearResults) 처음부터 센다. */
+    if (outbox.accepted.length < handledAccepted.current) handledAccepted.current = 0;
+    const fresh = outbox.accepted.slice(handledAccepted.current);
+    handledAccepted.current = outbox.accepted.length;
+    for (const recordedOne of fresh) {
+      /* 같은 LOT 은 담은 차례대로 받는다(큐가 순서대로 보낸다) — LOT 으로 맞춘다. */
+      const index = awaitingToast.current.findIndex((one) => one.lotId === recordedOne.lotId);
+      if (index < 0) continue;
+      awaitingToast.current.splice(index, 1);
+      const unit = labels.describeUom(recordedOne.uomId);
+      puToast(
+        t.scan.outcomes.recorded(
+          itemNameOf(recordedOne.lotId, recordedOne.itemId),
+          unit === '' ? String(recordedOne.inputQty) : `${String(recordedOne.inputQty)} ${unit}`,
+        ),
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 받아 준 기록이 늘 때만 본다
+  }, [outbox.accepted]);
+
+  /**
+   * 반제품은 남은 투입 가능 수량을 넘겨 보내지 않는다 — 서버가 거부할 투입이다. 경고를 내고 수량 칸은 그대로 둔다.
+   * 자재는 과투입을 기록으로 남기는 업무라 막지 않는다.
+   */
+  const blockOverWipLeft = (material: ScannedMaterial, inputQty: number): boolean => {
+    const wip = material.wip ?? null;
+    if (wip === null) return false;
+    const left = wipLeftOf(material.lotId, wip);
+    if (left === null || inputQty <= left) return false;
+    puToast(t.scan.outcomes.overWipLeft(qtyWithUnit(String(left), material.uomId)), 'bad');
+    return true;
   };
 
   /* 스캔 결과는 늦게 온다. 그때의 최신 값(불출량, 투입량, 기록 전 LOT)으로 판단한다. */
   const live = useRef({ beginInput, armedLotIds });
   live.current = { beginInput, armedLotIds };
 
-  /** 「미전송」을 지금 보낸다(다음 동작). 없으면 아무것도 하지 않는다. 고친 수량으로 보낸다. */
-  const flushAuto = (): void => {
-    if (pendingInput === null) return;
+  /**
+   * 「미전송」을 지금 보낸다(다음 동작). 없으면 아무것도 하지 않는다. 고친 수량으로 보낸다.
+   * 넘치는 반제품 투입이라 보내지 못했으면 `false` — 부른 쪽은 다음 동작(스캔 · 다른 줄 고르기)을 멈춘다.
+   */
+  const flushAuto = (): boolean => {
+    if (pendingInput === null) return true;
 
-    sendPending({ ...pendingInput, qty: readQty(qtyDrafts, pendingInput.material.lotId) });
+    return sendPending({ ...pendingInput, qty: readQty(qtyDrafts, pendingInput.material.lotId) });
   };
 
   /** [취소]: 「미전송」을 보내지 않고 버린다(저장소에서 지움). 그 LOT의 스캔도 거둔다. */
@@ -603,6 +648,8 @@ export const MaterialInputScanScreen = () => {
      * 「미전송」인 LOT을 [투입 등록]으로 보내면 그 「미전송」은 여기서 끝난다. 저장소에 남기면 화면을 떠날
      * 때나 다시 열 때 같은 투입이 한 번 더 나간다.
      */
+    if (blockOverWipLeft(material, body.inputQty)) return;
+
     if (pendingInput !== null && pendingInput.material.lotId === lotId) {
       removePendingInput(pendingInput.id);
       setPendingInput(null);
@@ -613,6 +660,7 @@ export const MaterialInputScanScreen = () => {
      * 기다리지 않는다」). 서버에 닿지 않은 사실은 **머리줄의 미전송 건수**가 말한다(C-1 #4).
      */
     outbox.enqueue(workerNo, body);
+    awaitingToast.current.push({ lotId });
     setLocalRecords((prev) => [
       ...prev,
       { lotId, qty: body.inputQty, uomId: body.uomId, occurredAt: body.occurredAt },
@@ -623,15 +671,8 @@ export const MaterialInputScanScreen = () => {
      */
     setQtyDrafts((prev) => dropQty(prev, lotId));
     disarm(lotId);
-    /* 결과 한 줄은 방금 한 일(C-21). 앞 스캔 결과를 대신한다. */
+    /* 결과 한 줄(「투입」)은 서버가 받아 준 뒤에 낸다 — 아래 `awaitingToast`. 앞 스캔 결과는 지운다. */
     scan.reset();
-    const unit = labels.describeUom(body.uomId);
-    puToast(
-      t.scan.outcomes.recorded(
-        itemNameOf(lotId, material.itemId),
-        unit === '' ? String(body.inputQty) : `${String(body.inputQty)} ${unit}`,
-      ),
-    );
     /* 기록하지 않은 다음 LOT을 연다. 없으면 그대로 둔다. */
     const next = pendingMaterials.find((candidate) => candidate.lotId !== lotId);
     if (next !== undefined) setSelectedLotId(next.lotId);
@@ -680,6 +721,11 @@ export const MaterialInputScanScreen = () => {
   const goToProductionResult = (): void => {
     if (workOrderId === null) return;
 
+    /* 넘치는 반제품 투입이 남아 있으면 옮기지 않는다 — 단추도 잠겨 있다(두 겹). */
+    if (pendingInput !== null) {
+      const qty = Number(readQty(qtyDrafts, pendingInput.material.lotId));
+      if (blockOverWipLeft(pendingInput.material, qty)) return;
+    }
     /* 창의 투입을 먼저 큐에 넣고, 그 갱신이 반영된 뒤에 옮긴다(PI-26). */
     flushAuto();
     setLeavingToProduction(true);
@@ -1059,7 +1105,34 @@ export const MaterialInputScanScreen = () => {
   const canRecord =
     gate.verdict === 'allowed' && workerNo !== null && workOrderId !== null && !scanOff;
   /* [투입 등록]이 이 화면의 유일한 저장이다(§5-8 건별 저장). 수량이 없거나 단말이 막혔으면 누르지 못한다. */
-  const canSubmit = inputLot !== null && canRecord && validateQty(editingQty) === null;
+  const qtyWithUnit = (qty: string, uomId: number): string => {
+    const unit = labels.describeUom(uomId);
+
+    return unit === '' ? qty : `${qty} ${unit}`;
+  };
+  /*
+   * 반제품은 남은 투입 가능 수량을 넘기면 서버가 거부한다 — 칸 아래에 알리고 [투입 등록] · [생산 작업으로]를 잠근다
+   * (omf-all-around#376 실검증 — 경고만 뜨고 다음 화면으로 넘어갔다).
+   */
+  const wipOverText = (lotId: number, qty: string, material: ScannedMaterial | undefined) => {
+    const wip = material?.wip ?? null;
+    if (material === undefined || wip === null || validateQty(qty) !== null) return undefined;
+    const left = wipLeftOf(lotId, wip);
+    if (left === null || Number(qty) <= left) return undefined;
+    return t.scanned.qtyProblems.overWipLeft(qtyWithUnit(String(left), material.uomId));
+  };
+  const editingOver =
+    inputLot === null ? undefined : wipOverText(inputLot.lotId, editingQty, editingMaterial);
+  const pendingOver =
+    pendingInput === null
+      ? undefined
+      : wipOverText(
+          pendingInput.material.lotId,
+          readQty(qtyDrafts, pendingInput.material.lotId),
+          pendingInput.material,
+        );
+  const canSubmit =
+    inputLot !== null && canRecord && validateQty(editingQty) === null && editingOver === undefined;
   const editingUomId = editingMaterial?.uomId ?? editingRow?.receipt?.uomId;
   /* 단위는 늘 보인다: 고른 자재 → 작업지시 단위. */
   const qtyUom =
@@ -1091,11 +1164,6 @@ export const MaterialInputScanScreen = () => {
       : null;
   const isRemainingShown = blockNote !== null && blockNote === remaining;
   const loadError = receipt.isError ? toApiError(receipt.error) : null;
-  const qtyWithUnit = (qty: string, uomId: number): string => {
-    const unit = labels.describeUom(uomId);
-
-    return unit === '' ? qty : `${qty} ${unit}`;
-  };
   /* 「미전송」인 공정 반제품에 채운 남은 전량(단위 포함). 반제품이 아니면 `null`. */
   const pendingWipFilled = ((): string | null => {
     const wip = pendingInput?.material.wip ?? null;
@@ -1167,7 +1235,7 @@ export const MaterialInputScanScreen = () => {
             {/* 기록한 LOT이 있고 기록하지 않은 LOT이 없어야 다음 작업으로 간다(C-4). */}
             <PuButton
               variant="primary"
-              disabled={isNextBlocked}
+              disabled={isNextBlocked || pendingOver !== undefined}
               aria-describedby={remainingId}
               onClick={goToProductionResult}
             >
@@ -1347,8 +1415,16 @@ export const MaterialInputScanScreen = () => {
                       <span>{t.scanned.pendingHint}</span>
                     </>
                   ) : (
-                    /* 공정 반제품 — 남은 전량을 채웠다는 한 줄(시안 2판 ①). 줄이면 나눠 넣는다. */
-                    t.wip.filled(editingName, pendingWipFilled)
+                    /*
+                     * 공정 반제품 — 「남은 전량을 채웠습니다 …」 안내 문장은 뺀다(사용자 지시 2026-12-02). 넣을 품목 · 수량과
+                     * [취소]만 둔다 — [취소]가 없으면 잘못 고른 반제품이 [생산 작업으로]에서 그대로 보내진다.
+                     */
+                    <b>
+                      {t.scanned.pendingItem(
+                        editingName,
+                        qtyWithUnit(editingQty, pendingInput.material.uomId),
+                      )}
+                    </b>
                   )}
                 </PuNote>
               ) : isEditingPending && editingRow !== null ? (
@@ -1431,7 +1507,7 @@ export const MaterialInputScanScreen = () => {
                   return;
                 }
                 /* 다른 줄을 고르면 미전송을 닫는다 — 창의 투입을 먼저 보낸다(PI-26). */
-                if (lotId !== autoLotId) flushAuto();
+                if (lotId !== autoLotId && !flushAuto()) return;
                 setSelectedLotId(lotId);
                 /*
                  * 줄만 누르면 보이기만 한다. 더 넣으려면 LOT 라벨을 다시 스캔한다(PI-29, 입력은 스캔에서만
@@ -1449,7 +1525,13 @@ export const MaterialInputScanScreen = () => {
             )}
           </PuSection>
 
-          <QtySection lot={inputLot} qty={editingQty} uom={qtyUom} onQtyChange={changeQty} />
+          <QtySection
+            lot={inputLot}
+            qty={editingQty}
+            uom={qtyUom}
+            onQtyChange={changeQty}
+            extraError={editingOver}
+          />
         </PuCols>
       </PuScreen>
 

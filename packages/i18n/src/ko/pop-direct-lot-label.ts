@@ -1,0 +1,76 @@
+/** POP 창고 › 직접 등록 LOT 라벨(P-06-03 · omf-all-around#376). */
+export const popDirectLotLabel = {
+  title: '직접 등록 LOT 라벨',
+
+  /** 발행 대기(라벨 안 찍음 · 인쇄 실패) / 재발행(찍음) — 사용자 지시 2026-12-02 「미출력 · 출력됨」에서 정정. */
+  tabs: {
+    label: '보기',
+    unprinted: '발행 대기',
+    printed: '재발행',
+  },
+  search: {
+    label: 'LOT 번호',
+    filtered: (query: string) => `「${query}」(으)로 찾은 결과입니다.`,
+    clearFilter: '전체 삭제',
+    notDirect: '재고 직접 등록 LOT이 아닙니다. 입하·생산으로 만든 LOT은 원래 화면에서 발행하세요.',
+    lookupFailed: 'LOT을 찾지 못했습니다. 연결을 확인한 뒤 다시 스캔하세요.',
+  },
+  lotType: {
+    MATERIAL: '자재',
+    PRODUCTION: '생산',
+    WIP: '반제품',
+  },
+  table: {
+    label: '직접 등록 LOT',
+    select: '선택',
+    lotNo: 'LOT 번호',
+    lotType: '종류',
+    itemCode: '품목 코드',
+    itemName: '품목명',
+    qty: '수량',
+    place: '위치',
+    postedAt: '반영 시각',
+    issueCount: '출력 횟수',
+    lastIssuedAt: '최근 발행',
+    issueCountValue: (count: number) => `${String(count)}회`,
+    choose: (lotNo: string) => `${lotNo} 고르기`,
+  },
+  empty: {
+    unprintedTitle: '라벨을 발행할 직접 등록 LOT이 없습니다.',
+    unprintedBody: '재고 직접 등록이 반영되면 여기에 나옵니다.',
+    printedTitle: '라벨을 출력한 직접 등록 LOT이 없습니다.',
+    printedBody: '발행 대기에서 라벨을 발행하면 여기에 나옵니다.',
+    searchTitle: (tab: string) => `찾는 LOT이 「${tab}」에 없습니다.`,
+    searchNone: '번호를 확인하세요.',
+    loadFailedTitle: '직접 등록 LOT 목록을 불러오지 못했습니다.',
+    loadFailedBody: '연결을 확인한 뒤 다시 불러오세요. 이 상태에서는 라벨을 발행할 수 없습니다.',
+    retry: '다시 불러오기',
+  },
+  reasons: {
+    label: '재인쇄 사유',
+    title: '재인쇄 사유 선택',
+    need: '사유를 선택하세요',
+    needFailed: (count: number) =>
+      `인쇄가 실패한 LOT ${String(count)}건의 재인쇄 사유를 선택하세요`,
+    confirm: (count: number) => `${String(count)}장 발행`,
+  },
+  bar: {
+    label: '작업',
+    selectAll: (count: number) => `전체 선택 (${String(count)}건)`,
+    clearSelection: '선택 해제',
+    print: (count: number) => `라벨 ${String(count)}장 발행`,
+    printNone: '라벨 발행',
+    reprint: '재인쇄',
+    running: (done: number, total: number) => `라벨 인쇄 중 ${String(done)} / ${String(total)}`,
+  },
+  result: {
+    printed: (count: number) => `라벨 ${String(count)}장을 발행했습니다. 제품에 부착하세요.`,
+    reprinted: '라벨을 재인쇄했습니다. 기존 라벨을 제거하고 새 라벨을 부착하세요.',
+    partial: (total: number, printed: number, failed: number) =>
+      `${String(total)}장 중 ${String(printed)}장 인쇄, ${String(failed)}장 인쇄 실패. 프린터 연결과 용지를 확인하세요. 실패한 것은 「발행 대기」에 남아 있으니 사유를 선택해 다시 발행하세요.`,
+    notSent: (count: number) => ` 보내지 않은 ${String(count)}장은 그대로 남아 있습니다.`,
+    forbidden: '이 단말에는 라벨 발행 권한이 없습니다. 관리자에게 알리세요.',
+    issueFailed: (count: number, reason: string) =>
+      `${String(count)}장은 발행하지 못했습니다${reason === '' ? '' : ` (${reason})`}.`,
+  },
+} as const;

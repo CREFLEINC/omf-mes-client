@@ -432,7 +432,14 @@ export interface components {
       targets: components['schemas']['PlanningWorkingDayTarget'][];
     };
     PlanningWorkingDayTarget: {
-      capacity?: { cycleTimeSec: number; decimalScale: number };
+      capacity?: {
+        cycleTimeSec: number;
+        decimalScale: number;
+        /** @description 기준 수량 — 표준 C/T 동안 만드는 수량(기본 1). 최대 수량 = 가동 초 × cycleQty ÷ cycleTimeSec(서버 #1222) */
+        cycleQty?: number;
+      };
+      /** @description 품목 전환 시간을 물을 품목(1~20, 중복 없음) — 응답 changeovers 가 같은 순서. productionLineId · capacity 와 함께만(서버 #1218) */
+      itemIds?: number[];
       /**
        * Format: int64
        * @example 1
@@ -481,7 +488,42 @@ export interface components {
         to: string;
         /** @description from 부터 to 까지 하루도 빠짐없이 날짜 순 */
         days: components['schemas']['PlanningCalendarDay'][];
+        /** @description itemIds 를 보낸 묶음만 — itemIds 와 같은 순서 · 같은 수(서버 #1218) */
+        changeovers?: components['schemas']['PlanningItemChangeover'][];
+        /** @description capacity 와 productionLineId 를 보낸 묶음만 — from 직전 그 라인의 살아 있는 마지막 계획. 없으면 null(서버 #1218) */
+        lastPlanBefore?: components['schemas']['PlanningLastPlan'] | null;
       }[];
+    };
+    /** @description 계획일 한 교대의 가동 시간과 최대 수량(서버 #1217) */
+    PlanningShiftCapacity: {
+      shiftId: number;
+      /** @description 교대 시간 − 휴식. 부분 가동일은 그날 가동 시각과 겹친 만큼. 휴일 · 판정 불가도 교대 시간 그대로 */
+      availableSeconds: number;
+      /** @description availableSeconds × cycleQty ÷ C/T(decimalScale 버림) — 전환 시간은 빼지 않은 값. 앞 칸과 품목 · 금형이 다를 때 빼는 것은 화면 몫 */
+      capacityQty: number;
+    };
+    /** @description 그 라인에서 그 품목의 기본 금형과 생산 전환 시간 — 연결이 없으면 moldId 와 두 시간이 null(서버 #1218 · #1222) */
+    PlanningItemChangeover: {
+      itemId: number;
+      /** @description 기본 금형 — 앞 칸 품목의 moldId 와 다르면 금형 교체 시간을 뺀다 */
+      moldId: number | null;
+      /** @description 기본 금형의 캐비티 수(표시용) — 금형이 없으면 null */
+      cavityCount: number | null;
+      /** @description 기본 금형의 사용 캐비티 수 — 자동 분배 기준 수량의 기본값. 금형이 없으면 null(기준 수량 1) */
+      activeCavityCount: number | null;
+      /** @description 금형 교체 시간(초) */
+      moldChangeSeconds: number | null;
+      /** @description 퍼징 시간(초) — 앞 칸과 품목이 다를 때만 뺀다 */
+      purgeSeconds: number | null;
+    };
+    /** @description from 직전 그 라인의 살아 있는 마지막 계획(서버 #1218) */
+    PlanningLastPlan: {
+      planDate: string;
+      /** @description 교대 칸 전의 옛 계획은 null 일 수 있다 */
+      shiftId: number | null;
+      itemId: number;
+      /** @description 그 품목의 그 라인 기본 금형 */
+      moldId: number | null;
     };
     /**
      * @description 하루의 근무일 판정 — 생산계획의 날짜 판단이 모두 이 한 벌을 쓴다. 판정 순서:
@@ -494,6 +536,8 @@ export interface components {
     PlanningCalendarDay: {
       /** @description C/T를 요청한 경우 활성 교대 가동 시간 기준 최대 수량. 활성 교대 미설정 시 24시간. */
       capacityQty?: number;
+      /** @description C/T 를 요청한 경우만 — 공장의 사용 중 교대마다 그 계획일의 가동 시간과 최대 수량. 교대 시작 시각 순(서버 #1217) */
+      shifts?: components['schemas']['PlanningShiftCapacity'][];
       /**
        * Format: date
        * @description 공장 현지 날짜
@@ -590,6 +634,8 @@ export interface components {
     ProductionPlan: {
       expectedDurationSec?: number | null;
       standardCycleTimeSec?: number | null;
+      /** @description 기준 수량 — 표준 C/T 동안 만드는 수량(1 이상). 금형이 필요한 공정은 확정이 배정할 기본 금형의 사용 캐비티 수, 그 밖은 1. 계획 행은 병목 공정의 값(서버 #1221) */
+      standardCycleQty?: number;
       cycleTimeSource?: 'ROUTING_OPERATION' | 'UNSET';
       /**
        * @description 계획일을 누가 정했나 — SYSTEM 은 시스템이 만든 날짜(자동 분배·분할 순차 생성·제안 계획일 보정), USER 는 사람이 직접 고른 날짜. SYSTEM 날짜는 그 날이 뒤에 휴일이 되면 재검토 대상이고(planDateReviewRequired · 제안 basis.calendar), USER 날짜는 휴일이어도 경고만 한다. 출처는 계획일을 바꿀 때만 바뀐다. 이 칸이 생기기 전 계획은 USER

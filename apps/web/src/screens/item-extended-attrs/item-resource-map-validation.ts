@@ -43,6 +43,13 @@ export const validateItemResourceMap = (
     errors.priorityNo = t.priorityNoInvalid;
   }
 
+  /* 계약 0~1440 정수(분) — 비우면 미등록. */
+  for (const field of ['moldChangeMinutes', 'purgeMinutes'] as const) {
+    const text = values[field].trim();
+    if (text !== '' && (!/^\d+$/.test(text) || Number(text) > 1440))
+      errors[field] = t.minutesInvalid;
+  }
+
   if (errors.equipmentId === undefined) {
     const key = resourceMapKeyOf(values);
     const isDuplicate = rows.some(

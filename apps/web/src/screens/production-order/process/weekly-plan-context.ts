@@ -8,6 +8,8 @@ import { toProductionPlanFact } from '../../production-plan/queries';
 import type { ProductionPlanFact } from '../../production-plan/types';
 export interface WeeklyContextPlan extends ProductionPlanFact {
   orderNo: string;
+  /** 그 계획 ERP W/O 의 품목 — 자동 분배가 앞 칸과 품목이 같은지(생산 전환) 볼 때 쓴다. */
+  itemId: number;
   itemCode: string;
   itemName: string;
 }
@@ -70,6 +72,7 @@ export const fetchOtherOrderPlans = async (
         .map((plan) => ({
           ...toProductionPlanFact(plan),
           orderNo: displayErpOrderNo(order),
+          itemId: order.itemId,
           itemCode: item.item.itemCode,
           itemName: item.item.itemName,
         }));

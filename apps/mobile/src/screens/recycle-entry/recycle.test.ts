@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { Location } from '../../patterns/locations';
 import {
-  RECYCLED,
   canSubmit,
   qtyProblem,
-  recycledRowOf,
+  itemOfCode,
   toOutboxDraft,
   type ItemRow,
   type RecycleDraft,
@@ -17,7 +16,6 @@ const item = (overrides: Partial<ItemRow> = {}): ItemRow => ({
   itemId: 31,
   itemCode: 'ABC-123',
   itemName: '원자재',
-  mesCategoryCode: RECYCLED,
   baseUomId: 9,
   ...overrides,
 });
@@ -33,24 +31,16 @@ const draft = (overrides: Partial<RecycleDraft> = {}): RecycleDraft => ({
   ...overrides,
 });
 
-describe('같은 품목코드로 온 행 가르기', () => {
-  /*
-   * 품목코드 하나에 행이 둘 온다. 한 건으로 가정하고 첫 행을 잡으면 신재로 재고가 늘고,
-   * 그 수량은 되돌릴 자리가 없다.
-   */
-  it('신재가 먼저 와도 재생재 행을 고른다', () => {
-    const rows = [item({ itemId: 30, mesCategoryCode: 'NEW' }), item({ itemId: 31 })];
+describe('품목코드로 찾은 품목 (omf-all-around#376)', () => {
+  /* 서버 찾기는 부분 일치다 — 코드가 같은 행만 고른다. MES 구분(재생재)으로 거르지 않는다. */
+  it('코드가 같은 행을 고른다 — 앞에 비슷한 코드가 와도', () => {
+    const rows = [item({ itemId: 30, itemCode: 'ABC-1234' }), item({ itemId: 31 })];
 
-    expect(recycledRowOf(rows)?.itemId).toBe(31);
+    expect(itemOfCode(rows, 'abc-123 ')?.itemId).toBe(31);
   });
 
-  it('재생재 행이 없으면 고르지 않는다', () => {
-    expect(recycledRowOf([item({ itemId: 30, mesCategoryCode: 'NEW' })])).toBeNull();
-  });
-
-  /* 구분이 비어 있는 행을 재생재로 보면 신재로 재고가 는다. */
-  it('구분이 없는 행을 재생재로 보지 않는다', () => {
-    expect(recycledRowOf([item({ mesCategoryCode: undefined })])).toBeNull();
+  it('같은 코드가 없으면 고르지 않는다', () => {
+    expect(itemOfCode([item({ itemCode: 'ABC-1234' })], 'ABC-123')).toBeNull();
   });
 });
 

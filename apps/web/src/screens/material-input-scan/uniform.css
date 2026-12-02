@@ -21,8 +21,12 @@
 }
 
 /* 왼쪽 구획: 스캔 칸 · 상태 줄(내용 높이) / 목록(남는 높이) / 요약 · 쪽 넘김 */
+/*
+ * 목록 줄은 적어도 고른 LOT 한 장이 다 보이는 높이 — 반제품 카드(세 줄)가 아래 「출고됐지만 투입 안 한 LOT」 구획에 밀려
+ * 잘렸다(omf-all-around#376 실검증). 모자라면 아래 구획이 줄어든다.
+ */
 .mi-list-body.pu-card-body {
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
   align-content: stretch;
   gap: 8px;
   padding-bottom: 8px;
@@ -43,7 +47,7 @@
 .mi-list-area {
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  min-height: min-content;
   overflow: hidden;
 }
 
@@ -56,10 +60,10 @@
   flex: 1 1 auto;
 }
 
-/* 한 쪽 건수를 재는 칸 — 남는 높이를 다 갖는다 */
+/* 한 쪽 건수를 재는 칸 — 남는 높이를 다 갖는다. 지금 쪽의 줄(적어도 한 장)보다 작아지지 않는다. */
 .mi-list-area > .mi-rows {
   flex: 1 1 0;
-  min-height: 0;
+  min-height: min-content;
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -197,12 +201,6 @@
   align-content: start;
 }
 
-.mi-qty-err {
-  margin: 0;
-  font-size: 13px;
-  color: var(--pu-bad);
-}
-
 /* 주 동작 설명(읽어 주기용) — 화면에는 보이지 않는다. */
 .mi-visually-hidden {
   position: absolute;
@@ -230,7 +228,7 @@
  * 35% 까지만 커지고 넘치면 LOT 줄이 안에서 구른다 — 1280×800 에서 투입 목록(둘째 줄)을 밀어내지 않는다(020 검증 O5).
  */
 .mi-list-body.pu-card-body:has(> .mi-issued) {
-  grid-template-rows: auto minmax(0, 1fr) auto fit-content(35%);
+  grid-template-rows: auto minmax(min-content, 1fr) auto fit-content(35%);
 }
 
 .mi-issued {
@@ -360,7 +358,8 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
 .mi-wip-pick-head,
 .mi-wip-pick-row.pu-item {
   display: grid;
-  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  /* LOT 번호 | 생산일 | W/O(생산계획) | 투입 가능 수량 — 줄 전체가 고르기. 긴 LOT 번호는 줄을 바꿔 다 보인다. */
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
   align-items: center;
   gap: 12px;
 }
@@ -387,7 +386,9 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
 }
 
 .mi-wip-pick-row.pu-item {
-  min-height: 56px;
+  min-height: 64px;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
 .mi-wip-pick-lot {
@@ -410,6 +411,22 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
   color: var(--pu-text-2);
 }
 
-.mi-wip-pick-hint {
-  margin: 0;
+/* 아래 구획이 줄어들면 「모두 투입했습니다」 빈 안내도 잘리지 않고 넘겨 본다(omf-all-around#376 실검증). */
+.mi-issued > .pu-empty {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/*
+ * 투입량 구획 — 칸 줄이 0 으로 눌려 키패드 머리(칸 이름 · 경고)가 칸 위에 겹쳤다(omf-all-around#376 실검증).
+ * 칸 줄은 제 높이를 갖고, 남는 높이는 아래로 간다.
+ */
+.mi-qty-body.pu-card-body.split {
+  grid-template-rows: auto auto;
+  /* 칸 바로 아래 키패드(생산 작업 입력 구획과 같다) — 키 사이를 벌리면 경고 위가 비어 보였다(사용자 지시 2026-12-02). */
+  align-content: start;
+  gap: 4px;
+  /* 키패드 맨 아래 줄이 구획 밖으로 11px 밀렸다(1280×800 · 1024×768 실측) — 위아래 여백을 줄인다. */
+  padding-top: 4px;
+  padding-bottom: 8px;
 }

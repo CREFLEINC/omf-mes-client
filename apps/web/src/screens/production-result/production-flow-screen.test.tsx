@@ -1867,8 +1867,48 @@ describe('ProductionFlowScreen · 작업 세션 자동 종료', () => {
   it('세션을 못 찾아 못 닫았으면 재시도 단추가 뜬다', async () => {
     const writes: Request[] = [];
     const state = { completed: false };
-    /* 이 단말(10)의 세션이 아니다 — 남의 구간이라 닫을 대상이 없다. */
+    /* 옆 단말(99) 세션이 «중단» 중이다 — 작업자가 일부러 걸어 둔 상태라 닫을 대상이 없다(#381 뒤에도). */
     const otherTerminalSession: StubRoute = {
+      match: (request) =>
+        request.method === 'GET' && pathOf(request) === '/production/work-sessions',
+      respond: () =>
+        jsonResponse({
+          items: [
+            {
+              workSessionId: WORK_SESSION_ID,
+              workOrderId: WORK_ORDER_ID,
+              sessionNo: 1,
+              terminalId: 99,
+              startedAt: '2026-09-16T09:00:00+09:00',
+              statusCode: 'STOPPED',
+            },
+          ],
+          page: { page: 1, size: 20, total: 1 },
+        }),
+    };
+    const user = userEvent.setup();
+    renderScreen(writes, [
+      otherTerminalSession,
+      completeDrains(state, writes),
+      lotsDrainedAfterComplete(state),
+    ]);
+
+    await completeCurrentLot(user);
+
+    expect(await screen.findByText(t.flow.session.failed)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: t.flow.session.retry })).toBeInTheDocument();
+    /* 중단 세션은 닫지 않는다 — 요청 자체가 나가지 않았다. */
+    expect(writes.some((request) => pathOf(request).endsWith(':end'))).toBe(false);
+  });
+
+  /*
+   * 단말 분리(피처 017): 「작업 시작」 단말(99)이 세션을 열고 이 단말(10)이 마지막 LOT 을 마감한다. 이 단말
+   * 세션만 찾으면 시작 단말 세션이 남아 W/O 마감이 막힌다 — 옆 단말의 진행 중 세션을 닫는다(omf-all-around#381).
+   */
+  it('다른 단말이 연 진행 중 세션도 마지막 LOT 마감 뒤 닫는다 (#381)', async () => {
+    const writes: Request[] = [];
+    const state = { completed: false };
+    const startTerminalSession: StubRoute = {
       match: (request) =>
         request.method === 'GET' && pathOf(request) === '/production/work-sessions',
       respond: () =>
@@ -1886,19 +1926,35 @@ describe('ProductionFlowScreen · 작업 세션 자동 종료', () => {
           page: { page: 1, size: 20, total: 1 },
         }),
     };
+    const endRoute: StubRoute = {
+      match: (request) => request.method === 'POST' && pathOf(request) === END_PATH,
+      respond: (request) => {
+        writes.push(request.clone());
+        return jsonResponse({
+          workSessionId: WORK_SESSION_ID,
+          workOrderId: WORK_ORDER_ID,
+          sessionNo: 1,
+          terminalId: 99,
+          startedAt: '2026-09-16T09:00:00+09:00',
+          endedAt: '2026-09-16T10:00:00+09:00',
+          statusCode: 'ENDED',
+        });
+      },
+    };
     const user = userEvent.setup();
     renderScreen(writes, [
-      otherTerminalSession,
+      startTerminalSession,
+      endRoute,
       completeDrains(state, writes),
       lotsDrainedAfterComplete(state),
     ]);
 
     await completeCurrentLot(user);
 
-    expect(await screen.findByText(t.flow.session.failed)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: t.flow.session.retry })).toBeInTheDocument();
-    /* 남의 세션을 닫지 않는다 — 요청 자체가 나가지 않았다. */
-    expect(writes.some((request) => pathOf(request).endsWith(':end'))).toBe(false);
+    await waitFor(() => {
+      expect(writes.some((request) => pathOf(request) === END_PATH)).toBe(true);
+    });
+    expect(screen.queryByText(t.flow.session.failed)).not.toBeInTheDocument();
   });
 
   /* 작업 시작 없이 들어와 열린 세션이 아예 없으면 닫을 것이 없다 — 경고하지 않는다(사용자 지시 2026-11-16). */

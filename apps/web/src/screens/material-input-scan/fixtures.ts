@@ -118,6 +118,8 @@ const BASE_MOLD: MoldResponse = {
   moldName: '합성 금형 가',
   toolTypeCode: 'MOLD',
   cavityCount: 4,
+  activeCavityCount: 4,
+  activeCavityReason: null,
   currentShotCount: 12450,
   guaranteedShotCount: 50000,
   availableShotCount: 37550,

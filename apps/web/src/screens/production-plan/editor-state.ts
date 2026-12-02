@@ -39,6 +39,8 @@ export interface ProductionPlanEditorStateRow extends ProductionPlanEditorRow {
    */
   versionNo: number | null;
   isDirty: boolean;
+  /** 저장된 줄의 서버 표준 C/T · 기준 수량(서버 #1221). 라인 · Routing 을 고치기 전까지 예상 소요시간이 쓴다. */
+  savedCycle?: { seconds: number; qty: number } | null;
 }
 
 export interface NewProductionPlanDefaults {
@@ -97,7 +99,23 @@ const rowFromProductionPlan = (
   baseline: baselineFromProductionPlan(plan),
   versionNo: plan.versionNo,
   errors: {},
+  ...(plan.standardCycle !== undefined ? { savedCycle: plan.standardCycle } : {}),
 });
+
+/**
+ * 저장된 줄의 서버 표준 C/T · 기준 수량(서버 #1221 — 금형 공정은 기본 금형의 사용 캐비티 수).
+ * 라인이나 Routing 을 고치면 서버 값이 맞지 않으므로 `undefined` — 화면이 받은 Routing 값으로 돌아간다.
+ */
+export const savedCycleOf = (
+  row: ProductionPlanEditorStateRow,
+): { seconds: number; qty: number } | null | undefined => {
+  if (row.savedCycle === undefined || row.baseline === null) return undefined;
+  const { routingId, plannedLineId } = row.baseline;
+  return row.draft.routingId === String(routingId) &&
+    row.draft.plannedLineId === (plannedLineId === null ? '' : String(plannedLineId))
+    ? row.savedCycle
+    : undefined;
+};
 
 export const reconcileProductionPlanRows = (
   current: ProductionPlanEditorStateRow[],

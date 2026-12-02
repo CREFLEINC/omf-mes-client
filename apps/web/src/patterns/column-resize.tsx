@@ -201,8 +201,13 @@ const ColumnResizer = ({
         (split.classList.contains('is-side') ||
           (split.classList.contains('inspection-split') &&
             !split.classList.contains('is-stacked')));
+      /*
+       * 목록 하나만 있는 구획(`erp-data-list-only-split` — 옆 칸이 없다)은 구획이 없는 화면과 같다 — 표가 옆으로 넘어가므로
+       * 「표가 칸을 넘지 않는 데까지」로 묶지 않는다. 묶으면 이미 칸보다 넓은 표는 어느 열도 넓히지 못했다
+       * (omf-all-around#376 「너비 조정이 안 된다」). 좌우 · 상하 배치 구획의 한도(#186)는 그대로다.
+       */
       const widest =
-        split === null
+        split === null || split.classList.contains('erp-data-list-only-split')
           ? Infinity
           : isSide || freeGrow
             ? Math.max(SIDE_COLUMN_MAX, drawn)

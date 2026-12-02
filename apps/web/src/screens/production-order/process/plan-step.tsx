@@ -24,13 +24,16 @@ import type {
   ProductionPlanDraftErrors,
   ProductionPlanDraftField,
 } from '../../production-plan/editor-model';
-import type { ProductionPlanEditorStateRow } from '../../production-plan/editor-state';
+import {
+  savedCycleOf,
+  type ProductionPlanEditorStateRow,
+} from '../../production-plan/editor-state';
 import { formatQty } from './process-model';
 import { planWeek, shiftPlanDate } from './plan-view-model';
 import { useLineSource } from './reference-sources';
 import { DistributionControls } from './distribution-controls';
 import { firstShiftId, shiftOptions, usePlanShifts } from './plan-shifts';
-import type { ScheduledDraft, StandardCycle } from './segmented-distribution-model';
+import type { CycleOperation, ScheduledDraft, StandardCycle } from './segmented-distribution-model';
 
 const t = messages.erpWorkOrderFlow.process.plan;
 const ui = t.workspace;
@@ -96,6 +99,10 @@ export interface PlanStepProps {
   distributionDecimalScale?: number;
   /** 병목 공정의 표준 C/T 와 기준 수량. 받는 중이면 `undefined`, 정해지지 않았으면 `null`. */
   distributionCycle?: StandardCycle | null;
+  /** Routing 공정마다 표준 C/T 와 금형 필요 여부 — 자동 분배가 라인 기본 금형의 사용 캐비티로 기준 수량을 정한다. */
+  distributionCycleOperations?: readonly CycleOperation[];
+  /** 분배할 품목 — 생산 전환 판정과 라인 기본 금형을 물을 때 쓴다. */
+  distributionItemId?: number;
   distributionCycleTimeUnavailable?: boolean;
   onDistributionDirtyChange?: (dirty: boolean) => void;
   onSplit?: (row: ProductionPlanEditorStateRow, parts: PlanSplitPart[]) => void;
@@ -146,6 +153,8 @@ export const PlanStep = ({
   distributionLines,
   distributionDecimalScale,
   distributionCycle,
+  distributionCycleOperations,
+  distributionItemId,
   distributionCycleTimeUnavailable,
   onDistributionDirtyChange,
   onSplit,
@@ -417,7 +426,7 @@ export const PlanStep = ({
             key: 'standardCycleTime',
             header: '표준 C/T',
             render: (row: ProductionPlanEditorStateRow) => {
-              const cycle = cycleTimeFor(row);
+              const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
               return cycle === undefined ? '—' : cycleTimeLabel(cycle);
             },
           },
@@ -425,7 +434,7 @@ export const PlanStep = ({
             key: 'cycleTime',
             header: '예상 소요시간',
             render: (row: ProductionPlanEditorStateRow) => {
-              const cycle = cycleTimeFor(row);
+              const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
               return cycle === undefined
                 ? '—'
                 : durationLabel(
@@ -556,6 +565,10 @@ export const PlanStep = ({
                         ? undefined
                         : (distributionCycle?.seconds ?? null),
                     cycleQty: distributionCycle?.qty,
+                    ...(distributionCycleOperations
+                      ? { cycleOperations: distributionCycleOperations }
+                      : {}),
+                    ...(distributionItemId === undefined ? {} : { itemId: distributionItemId }),
                     cycleTimeUnavailable: distributionCycleTimeUnavailable,
                     pending: Math.max(0, remaining ?? orderQty - total),
                     lines: distributionLines ?? lines,

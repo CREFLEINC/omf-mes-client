@@ -20,6 +20,8 @@ describe('formValuesFrom', () => {
       toolTypeCode: 'MOLD',
       plantId: '11',
       cavityCount: '1',
+      activeCavityCount: '',
+      activeCavityReason: '',
       guaranteedShotCount: '300000',
       pmTriggerTypeCode: 'DATE',
       pmCycleInterval: '6',
@@ -137,5 +139,43 @@ describe('toToolCreate', () => {
   /* 등록에는 잠긴 코드가 없다 — 아직 아무도 그 코드를 참조하지 않는다. */
   it('등록은 코드를 언제나 싣는다', () => {
     expect(toToolCreate(values()).moldCode).toBe('TL-01');
+  });
+});
+
+describe('사용 캐비티(서버 #1219)', () => {
+  it('줄여 쓰면 그 수와 까닭을, 비우면 캐비티 수와 같은 값을 보내고 까닭은 비운다', () => {
+    const base = {
+      ...emptyFormValues('11'),
+      moldCode: 'TL-01',
+      moldName: '금형',
+      toolTypeCode: 'MOLD',
+      cavityCount: '4',
+    };
+    expect(
+      toToolUpdate({ ...base, activeCavityCount: '3', activeCavityReason: ' 4번 막힘 ' }, true),
+    ).toMatchObject({
+      activeCavityCount: 3,
+      activeCavityReason: '4번 막힘',
+    });
+    expect(
+      toToolUpdate({ ...base, activeCavityCount: '', activeCavityReason: '남은 글' }, true),
+    ).toMatchObject({
+      activeCavityCount: 4,
+      activeCavityReason: null,
+    });
+  });
+  it('줄여 쓴 금형만 폼에 수를 채우고, 전부 쓰면 빈 칸이다', () => {
+    expect(
+      formValuesFrom(
+        makeTool(1, 'TL-1', { cavityCount: 4, activeCavityCount: 3, activeCavityReason: '막힘' }),
+      ),
+    ).toMatchObject({
+      activeCavityCount: '3',
+      activeCavityReason: '막힘',
+    });
+    expect(
+      formValuesFrom(makeTool(1, 'TL-1', { cavityCount: 4, activeCavityCount: 4 }))
+        .activeCavityCount,
+    ).toBe('');
   });
 });

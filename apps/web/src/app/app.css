@@ -44952,6 +44952,48 @@ body:has(
   gap: var(--space-3);
 }
 
+/* 휴식 줄(서버 #1215) — 이름 · 시작 · 종료 · 삭제. 자동 분배가 교대 가동 시간에서 뺀다. */
+.shift-management-breaks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.shift-management-breaks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.shift-management-break-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shift-management-break-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+}
+.shift-management-break-fields > * {
+  min-width: 0;
+}
+.shift-management-break-fields .time-picker {
+  width: 100%;
+}
+.shift-management-break-error {
+  margin: var(--space-1) 0 0;
+  color: var(--semantic-error-text);
+  font: var(--type-label-sm);
+}
+.shift-management-muted {
+  color: var(--on-surface-variant);
+}
+
 /* 위 줄 오른쪽 사용 유무 라벨 — 단말 관리 위 줄과 같은 자리. */
 .shift-management-top-actions {
   display: flex;
@@ -45732,7 +45774,8 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
 
 /*
  * 구매 / 자재 · 생산 · 영업 / 출하 · 기준정보 · 시스템 관리 화면의 표 — 머리칸은 가운데, 본문칸은 왼쪽(사용자 지시 2026-11-30). 위 「모두 가운데」 규칙보다 뒤에 두고
- * 무게를 높여 이긴다. 선택 체크칸 · 빈 목록 안내 줄(칸 하나뿐인 줄)은 가운데로 둔다.
+ * 무게를 높여 이긴다. 선택 체크칸 · 빈 목록 안내 줄(칸 하나뿐인 줄)은 가운데로 둔다. 날짜 고르기 달력(DS 팝업
+ * `role=dialog aria-modal`)의 날짜 칸은 빼 둔다 — 왼쪽으로 쏠려 오늘 · 고른 날 동그라미가 숫자와 어긋났다(omf-all-around#376).
  */
 :is(
     [data-nav-group='구매 / 자재 관리'],
@@ -45742,7 +45785,7 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
     [data-nav-group='시스템 관리']
   )[data-nav-group][data-nav-group][data-nav-group]
   main
-  table:not(.pop-ui *)
+  table:not(.pop-ui *, [role='dialog'][aria-modal='true'] *)
   > :is(tbody, tfoot)
   > tr:not([class*='emptyCell'])
   > td:not(

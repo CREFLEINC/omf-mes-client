@@ -70,6 +70,8 @@ export const makeMold = (overrides: Partial<Mold> = {}): Mold => ({
   moldName: '샘플 금형',
   toolTypeCode: 'SAMPLE',
   cavityCount: 4,
+  activeCavityCount: 4,
+  activeCavityReason: null,
   currentShotCount: 128_400,
   guaranteedShotCount: 500_000,
   availableShotCount: 371_600,

@@ -898,7 +898,7 @@ describe('W-05-13 툴 마스터 — 등록·수정 창', () => {
 
     await openCreate(user);
 
-    expect(screen.getByRole('textbox', { name: /캐비티 수/ })).toHaveValue('1');
+    expect(screen.getByRole('textbox', { name: /^캐비티 수/ })).toHaveValue('1');
   });
 
   /*
@@ -958,7 +958,7 @@ describe('W-05-13 툴 마스터 — 등록·수정 창', () => {
 
     await openEditOf(user, 'TL-01');
 
-    expect(screen.getByRole('textbox', { name: /캐비티 수/ })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /^캐비티 수/ })).toBeInTheDocument();
     expect(screen.queryByText('금형에만 적용됩니다.')).toBeNull();
   });
 

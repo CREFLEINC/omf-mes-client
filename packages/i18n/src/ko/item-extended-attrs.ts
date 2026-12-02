@@ -276,16 +276,27 @@ export const itemExtendedAttrs = {
       isActive: '사용 유무',
       remarks: '비고',
       actions: '작업',
+      /** 생산 전환 시간(서버 #1216) — 자동 분배가 앞 칸과 금형 · 품목이 다를 때 뺀다. */
+      moldChangeMinutes: '금형 교체 시간(분)',
+      purgeMinutes: '퍼징 시간(분)',
+      moldChange: '금형 교체',
+      purge: '퍼징',
+      /** 금형 캐비티(서버 #1219). */
+      cavity: '캐비티',
     },
     /** 칸 안 흐린 안내(사용자 지시 2026-11-26 「흐린 문구 추가」). */
     placeholders: {
       priorityNo: '추천 순서를 입력하세요',
       remarks: '비고를 입력하세요',
+      minutes: '분 단위로 입력하세요',
     },
     values: {
       /* 공정을 비운 줄. 빈 칸으로 두면 빠뜨린 것으로 읽힌다. */
       allProcesses: '전체 공정',
       isDefault: '★',
+      minutes: (minutes: number): string => `${minutes}분`,
+      /** 줄여 쓰는 캐비티 — 「4 중 3」. */
+      cavityOf: (count: number, active: number): string => `${count} 중 ${active}`,
     },
     actions: {
       add: '추가',
@@ -315,6 +326,8 @@ export const itemExtendedAttrs = {
       equipmentOrMold: '설비나 금형 중 하나는 골라야 합니다.',
       /* 계약 priority_no >= 0 */
       priorityNoInvalid: '0 이상의 정수로 입력하세요.',
+      /* 계약 0~1440 정수(분) */
+      minutesInvalid: '0~1440 사이의 정수(분)로 입력하세요.',
       /* 계약 uq_item_resource_map — 사용 중지한 줄도 이 키에 든다. */
       duplicate: '같은 공정·설비·금형 줄이 이미 있습니다.',
     },

@@ -17,6 +17,7 @@ export const PLACEHOLDER_APPROVAL_TYPE_CODES = [
   'GOODS_ISSUE_CANCEL',
   'SHIPMENT_CANCEL',
   'PRODUCTION_RESULT_CORRECT',
+  'STOCK_DIRECT_REGISTRATION',
 ] as const;
 
 /** 요청 상태 값 목록 — 같은 사정이다. 계약이 「값 목록은 공통코드 소관」이라고 적었다. */
