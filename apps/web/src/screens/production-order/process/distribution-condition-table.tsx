@@ -23,14 +23,14 @@ import {
 
 const ph = messages.erpWorkOrderFlow.process.placeholders;
 
-/** 교대 선택지 — 교대가 둘 이상이면 맨 앞에 「주야간 모두」, 나머지는 시작 시각 순 「주간 07:00~20:00」. */
-const shiftChoices = (shifts: readonly PlanShift[]) => [
+/** 교대 선택지 — 교대가 둘 이상이면 맨 앞에 「주야간 모두」, 나머지는 시작 시각 순 이름만(시간은 미리보기 제목 옆에 한 번). */
+export const shiftChoices = (shifts: readonly PlanShift[]) => [
   ...(shifts.length > 1 ? [{ value: ALL_SHIFTS, label: '주야간 모두' }] : []),
   ...[...shifts]
     .sort((a, b) => a.startTime.localeCompare(b.startTime))
     .map((shift) => ({
       value: String(shift.id),
-      label: `${shift.name} ${shift.startTime.slice(0, 5)}~${shift.endTime.slice(0, 5)}`,
+      label: shift.name,
     })),
 ];
 
@@ -136,6 +136,9 @@ export const DistributionConditionTable = ({
   cycleOf,
   selectable,
   selected,
+  allSelected = false,
+  someSelected = false,
+  onSelectAll,
   disabled,
   onSelect,
   onChange,
@@ -150,6 +153,10 @@ export const DistributionConditionTable = ({
   cycleOf: (row: DistributionSegment) => CycleInfo;
   selectable: boolean;
   selected: readonly string[];
+  /** 표 머리의 전체 선택(사용자 지시 2026-12-02 「전체선택을 표 헤더로」) — 모든 조건이 골라졌나 · 일부만 골라졌나. */
+  allSelected?: boolean;
+  someSelected?: boolean;
+  onSelectAll?: (checked: boolean) => void;
   disabled: boolean;
   onSelect: (rowId: string, checked: boolean) => void;
   onChange: (rowId: string, patch: Partial<DistributionSegment>) => void;
@@ -164,7 +171,20 @@ export const DistributionConditionTable = ({
           <tr>
             {selectable && (
               <th className="dist-condition-select">
-                <span className="visually-hidden">선택</span>
+                {onSelectAll ? (
+                  <input
+                    type="checkbox"
+                    aria-label="분배 조건 전체 선택"
+                    checked={allSelected}
+                    disabled={disabled || rows.length === 0}
+                    ref={(input) => {
+                      if (input) input.indeterminate = someSelected && !allSelected;
+                    }}
+                    onChange={(event) => onSelectAll(event.target.checked)}
+                  />
+                ) : (
+                  <span className="visually-hidden">선택</span>
+                )}
               </th>
             )}
             <th className="dist-condition-line">

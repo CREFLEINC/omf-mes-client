@@ -132,6 +132,8 @@ export interface TakenLineSlots {
   items: Map<string, Map<string, number>>;
   /** 칸을 차지한 계획의 품목코드 — 자동 분배 달력이 「다른 W/O 가 찬 칸」에 보인다(사용자 지시 2026-12-02). */
   codes: Map<string, Map<string, string>>;
+  /** 칸을 차지한 계획의 생산량 — 자동 분배 달력이 품목코드와 함께 보인다(사용자 지시 2026-12-02). */
+  quantities: Map<string, Map<string, number>>;
 }
 
 const fetchTakenLineSlots = async (
@@ -144,6 +146,7 @@ const fetchTakenLineSlots = async (
   const taken = new Map<string, Map<string, string>>();
   const items = new Map<string, Map<string, number>>();
   const codes = new Map<string, Map<string, string>>();
+  const quantities = new Map<string, Map<string, number>>();
   for (const plantId of new Set(plantIds)) {
     const plans = await fetchOtherOrderPlans(client, plantId, from, to, excludedOrderIds);
     for (const plan of plans) {
@@ -161,9 +164,12 @@ const fetchTakenLineSlots = async (
       const codeDay = codes.get(key) ?? new Map<string, string>();
       if (!codeDay.has(slot.plannedShiftId)) codeDay.set(slot.plannedShiftId, plan.itemCode);
       codes.set(key, codeDay);
+      const qtyDay = quantities.get(key) ?? new Map<string, number>();
+      qtyDay.set(slot.plannedShiftId, (qtyDay.get(slot.plannedShiftId) ?? 0) + plan.plannedQty);
+      quantities.set(key, qtyDay);
     }
   }
-  return { taken, items, codes };
+  return { taken, items, codes, quantities };
 };
 
 /** 다른 ERP W/O 계획이 차지한 칸. 공장이 여럿이면 공장마다 받아 합친다. */

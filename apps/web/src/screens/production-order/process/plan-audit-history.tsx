@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertBanner, Button, Dialog } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
 import { createProposalReadClient } from '@omf-mes/api-client';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
@@ -38,7 +38,13 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
   });
   return (
     <>
-      <Button variant="outlined" onClick={() => setOpen(true)}>
+      {/* 외곽선 없는 글자 단추 + 이력 아이콘(사용자 지시 2026-12-02). */}
+      <Button
+        variant="text"
+        size="sm"
+        leadingIcon={<Icon name="history" size={16} />}
+        onClick={() => setOpen(true)}
+      >
         변경 이력
       </Button>
       {open && (

@@ -72,8 +72,11 @@ export const shortageMessage = (
   const target = targets.find((item) => item.id === shortage.owner);
   const unit = target?.unit ?? '';
   const prefix = targets.length > 1 && target ? `${target.orderNo ?? target.label} ` : '';
+  /* 어느 생산 라인에서 모자랐는지 — 「생산 라인 L1의 기간 안 …」(사용자 지시 2026-12-02). 라인을 모르면 뺀다. */
+  const lineName = target?.lines.find((line) => String(line.id) === shortage.lineId)?.name;
+  const where = lineName ? `생산 라인 ${lineName}의 ` : '';
   return {
-    title: `${prefix}기간 안 최대 생산 가능 수량이 ${qty(shortage.capacity, unit)}라 ${qty(shortage.quantity, unit)}를 분배하지 못했습니다.`,
+    title: `${prefix}${where}기간 안 최대 생산 가능 수량이 ${qty(shortage.capacity, unit)}라 ${qty(shortage.quantity, unit)}를 분배하지 못했습니다.`,
     detail: '분배 기간을 늘리거나 생산 라인을 추가해 주세요.',
   };
 };

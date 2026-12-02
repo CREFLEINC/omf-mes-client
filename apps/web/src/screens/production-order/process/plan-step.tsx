@@ -32,8 +32,15 @@ import { formatQty } from './process-model';
 import { planWeek, shiftPlanDate } from './plan-view-model';
 import { useLineSource } from './reference-sources';
 import { DistributionControls } from './distribution-controls';
-import { firstShiftId, shiftOptions, usePlanShifts } from './plan-shifts';
-import type { CycleOperation, ScheduledDraft, StandardCycle } from './segmented-distribution-model';
+import { useObservedWidth } from './observed-width';
+import { formatShortDate } from '../../../patterns/date-display';
+import { firstShiftId, shiftHoursText, shiftOptions, usePlanShifts } from './plan-shifts';
+import {
+  isRestDay,
+  type CycleOperation,
+  type ScheduledDraft,
+  type StandardCycle,
+} from './segmented-distribution-model';
 
 const t = messages.erpWorkOrderFlow.process.plan;
 const ui = t.workspace;
@@ -132,10 +139,33 @@ const errorText = (errors: ProductionPlanDraftErrors, field: ProductionPlanDraft
 };
 
 /** T-W-C: 조회·편집 보기만 바꾸며 저장·확정은 기존 편집 세션과 하단 바를 그대로 쓴다. */
-/** 주간 편성 기본 열 폭(px) — 보이는 날 수도 이 폭으로 센다. */
+/** 생산계획 상세 — 고칠 수 없는 계획(확정 · 다른 ERP W/O)의 값을 이름 · 값 두 열 표로(사용자 지시 2026-12-02). */
+const PlanFactsTable = ({
+  label,
+  rows,
+}: {
+  label: string;
+  rows: readonly (readonly [string, string])[];
+}) => (
+  <table className="erp-wo-plan-facts-table" aria-label={label}>
+    <tbody>
+      {rows.map(([name, value]) => (
+        <tr key={name}>
+          <th scope="row">{name}</th>
+          <td>{value || '—'}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+);
+
+/**
+ * 주간 편성 기본 열 폭(px) — 보이는 날 수는 날짜 칸을 가장 좁게(수량 카드 「1,000 EA」가 들어가는 92px) 잡아 세고, 남는 폭은
+ * 열마다 나눠 판을 채운다.
+ */
 const WEEK_LINE_COL = 136;
 const WEEK_SHIFT_COL = 88;
-const WEEK_DAY_COL = 104;
+const WEEK_DAY_COL = 92;
 
 export const PlanStep = ({
   cycleTimeFor,
@@ -189,16 +219,10 @@ export const PlanStep = ({
   slotConflictOf,
 }: PlanStepProps) => {
   const [localView, setView] = useState('week');
-  const boardRef = useRef<HTMLElement>(null);
-  const [boardWidth, setBoardWidth] = useState(0);
-  useEffect(() => {
-    if (!boardRef.current || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver((entries) => {
-      if (entries[0]) setBoardWidth(entries[0].contentRect.width);
-    });
-    observer.observe(boardRef.current);
-    return () => observer.disconnect();
-  }, []);
+  /* 편성 판 폭 — 보이는 날 수를 센다. 판이 새로 그려져도 다시 잰다. */
+  const board = useObservedWidth<HTMLElement>();
+  const boardRef = board.element;
+  const boardWidth = board.width;
 
   useEffect(() => {
     const layout = boardRef.current?.closest<HTMLElement>('.erp-wo-plan-layout');
@@ -308,8 +332,9 @@ export const PlanStep = ({
           : ui.unassigned;
   };
   /*
-   * 주간 편성에 보이는 날 — 그 주 월요일부터 표 폭에 들어가는 만큼(사용자 지시 2026-12-02 「날짜를 최대한 많이」). 날짜 칸
-   * 104px · 생산 라인 136px · 교대 88px 기본 폭으로 센다. 재기 전(시험 환경 포함)에는 7일, 아무리 좁아도 3일.
+   * 주간 편성에 보이는 날 — 그 주 월요일부터 표 폭에 들어가는 만큼(사용자 지시 2026-12-02 「날짜를 최대한 많이」 · 「가로로
+   * 표시 가능한 만큼 여유 있게 더」). 날짜 칸 92px · 생산 라인 136px · 교대 88px 으로 세고, 남는 폭은 표가 열마다 나눠 채운다.
+   * 재기 전(시험 환경 포함)에는 7일, 아무리 좁아도 3일.
    */
   const dayCount =
     boardWidth > 0
@@ -427,18 +452,34 @@ export const PlanStep = ({
       ? workingDays.data?.get(planningDayKey(id, group ? Number(group) : null, date))
       : undefined;
   };
+  /*
+   * 쉬는 날 — 자동 분배와 같은 판정(캘린더 휴일, 캘린더가 정해지지 않았으면 일요일). 주간 편성에서 빗금으로 보인다(사용자
+   * 지시 2026-12-02 「휴일에 해칭 표시」).
+   */
+  /* 주간 편성 한 칸(라인 · 날 · 교대)의 이 화면 계획과 다른 ERP W/O 계획. */
+  const cellRowsOf = (group: string, date: string, shiftId: string) =>
+    rows.filter(
+      (row) =>
+        row.draft.plannedLineId === group &&
+        row.draft.planDate === date &&
+        row.draft.plannedShiftId === shiftId,
+    );
+  const cellContextOf = (group: string, date: string, shiftId: string) =>
+    contextRows.filter(
+      (plan) =>
+        (plan.plannedLineId === null ? '' : String(plan.plannedLineId)) === group &&
+        plan.planDate === date &&
+        (plan.plannedShiftId === null ? '' : String(plan.plannedShiftId)) === shiftId,
+    );
+  const restDayOf = (group: string, date: string) => {
+    const day = dayOfGroup(group, date);
+    return isRestDay(date, day === undefined ? undefined : { date, statusCode: day.statusCode });
+  };
 
   const quantities = planQuantities(orderQty, confirmedQty, rows);
   const total = quantities.confirmed + quantities.draft;
   const draftQty = quantities.draft;
   const remaining = quantities.remaining;
-  /* 막대에서 차지하는 폭 — 계획 합계가 ERP W/O 수량을 넘으면 합계를 전체로 본다. */
-  const share = (qty: number | null | undefined) => {
-    const whole = Math.max(orderQty, total);
-    return whole > 0 ? `${String(((qty ?? 0) / whole) * 100)}%` : '0%';
-  };
-  const displayQty = (qty: number | null | undefined) =>
-    qty == null ? '—' : `${formatQty(qty)} ${uomLabel}`;
   const choose = (row: ProductionPlanEditorStateRow) => {
     setContextSelection(null);
     setClearedWeekOf(null);
@@ -468,20 +509,31 @@ export const PlanStep = ({
           },
         ]
       : []),
+    /*
+     * 목록 열 순서 — 계획일 · 생산 라인 · 교대 · 생산량 · 예상 소요시간 · 표준 C/T · 기준 수량 · 상태. 계획번호 열은 두지 않고,
+     * 계획일은 YY.MM.DD, 생산 라인은 이름만, 소요시간 값에는 「예상」을 붙이지 않는다(사용자 지시 2026-12-02).
+     */
     {
-      key: 'planNo',
-      header: t.columns.planNo,
+      key: 'planDate',
+      header: t.columns.planDate,
+      width: '6rem',
+      render: (row) => formatShortDate(row.draft.planDate),
+    },
+    {
+      key: 'line',
+      header: t.columns.line,
       render: (row) => (
-        <span className="erp-wo-complete-value" title={row.planNo ?? undefined}>
-          {row.planNo}
+        <span className="erp-wo-complete-value" title={lineName(row.draft.plannedLineId, false)}>
+          {lineName(row.draft.plannedLineId, false)}
         </span>
       ),
     },
     {
-      key: 'planDate',
-      header: t.columns.planDate,
-      width: '7rem',
-      render: (row) => row.draft.planDate,
+      key: 'shift',
+      header: t.columns.shift,
+      render: (row) => (
+        <span className="nowrap-cell">{planShifts.shiftName(row.draft.plannedShiftId)}</span>
+      ),
     },
     {
       key: 'plannedQty',
@@ -492,6 +544,21 @@ export const PlanStep = ({
     },
     ...(cycleTimeFor
       ? [
+          {
+            key: 'cycleTime',
+            header: '예상 소요시간',
+            align: 'end' as const,
+            render: (row: ProductionPlanEditorStateRow) => {
+              const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
+              return cycle === undefined
+                ? '—'
+                : durationLabel(
+                    cycle === null
+                      ? null
+                      : (cycle.seconds * Number(row.draft.plannedQty)) / cycle.qty,
+                  );
+            },
+          },
           /* 표준 C/T 는 「N초」만, 기준 수량은 열을 따로(사용자 지시 2026-12-02). */
           {
             key: 'standardCycleTime',
@@ -515,38 +582,8 @@ export const PlanStep = ({
               return cycle == null ? '—' : `${formatQty(cycle.qty)} ${unitOf(row)}`;
             },
           },
-          {
-            key: 'cycleTime',
-            header: '예상 소요시간',
-            render: (row: ProductionPlanEditorStateRow) => {
-              const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
-              return cycle === undefined
-                ? '—'
-                : durationLabel(
-                    cycle === null
-                      ? null
-                      : (cycle.seconds * Number(row.draft.plannedQty)) / cycle.qty,
-                  );
-            },
-          },
         ]
       : []),
-    {
-      key: 'line',
-      header: t.columns.line,
-      render: (row) => (
-        <span className="erp-wo-complete-value" title={lineName(row.draft.plannedLineId)}>
-          {lineName(row.draft.plannedLineId)}
-        </span>
-      ),
-    },
-    {
-      key: 'shift',
-      header: t.columns.shift,
-      render: (row) => (
-        <span className="nowrap-cell">{planShifts.shiftName(row.draft.plannedShiftId)}</span>
-      ),
-    },
     {
       key: 'status',
       header: t.columns.status,
@@ -559,12 +596,14 @@ export const PlanStep = ({
     },
   ];
 
-  /* 오늘 열은 옅게 칠하고 주말(토 · 일) 열은 흐리게 한다(시안 A). */
+  /*
+   * 오늘 열만 옅게 칠한다. 주말이라고 칠하지 않는다 — 휴일이 아닌 토요일은 평일과 같은 흰 바탕, 쉬는 날은 칸 빗금으로 본다
+   * (사용자 지시 2026-12-02).
+   */
   const today = plantToday();
   /* 요일 번호 — 월요일 0 · 일요일 6(`ui.weekdays` 순서). */
   const weekdayOf = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const dayClass = (date: string): string | undefined =>
-    date === today ? 'is-today' : weekdayOf(date) >= 5 ? 'is-weekend' : undefined;
+  const dayClass = (date: string): string | undefined => (date === today ? 'is-today' : undefined);
   const outsideWeek = rows.filter((row) => !week.includes(row.draft.planDate));
   const editDisabled = disabled || selected?.confirmed === true;
   /* 고칠 수 없는 계획(다른 ERP W/O · 확정)에는 「편집」이라고 쓰지 않는다. */
@@ -578,29 +617,53 @@ export const PlanStep = ({
           (!row.confirmed ||
             (row.productionPlanId !== null && pastConfirmedPlanIds.includes(row.productionPlanId))),
       );
+  /*
+   * 보기 · 배치 전환 — 수량 칸이 있으면 그 줄 오른쪽, 없으면 편성 도구 줄 왼쪽, 편성 도구도 없으면(여러 ERP W/O 편성) 배치
+   * 바로 위. 한 곳에만 그린다(배치 단추가 그 자리 id 로 붙는다).
+   */
+  const viewSwitch = !viewMode ? (
+    <PlanViewSwitch value={view} onChange={setView} layoutToolsId={layoutToolsId} />
+  ) : undefined;
+  const viewInSummary = !hideTotals && !hideTools;
+  const weekShiftHours = shiftHoursText(planShifts.shiftsOf(plantId));
+  const dayTotalUnit = !hideTotals
+    ? uomLabel
+    : !hideBoardTotal && rows[0]
+      ? unitOf(rows[0])
+      : undefined;
   return (
     <section className="erp-wo-plan-workspace" aria-label={t.heading}>
-      {!hideTotals && (
-        /*
-         * 수량 넷을 막대 하나로 보인다(시안 A · 사용자 결정 2026-11-27) — 확정 · 미확정이 ERP W/O 수량을 얼마나 채웠는지가
-         * 먼저 보이고, 남은 미계획 수량은 경고 색이다. 변경 이력은 같은 줄 오른쪽 끝(사용자 지시 2026-12-02).
-         */
-        <div className="erp-wo-plan-progress-row">
-          <div className="erp-wo-plan-progress">
-            <div className="erp-wo-plan-progress-track" aria-hidden="true">
-              <span data-kind="confirmed" style={{ width: share(quantities.confirmed) }} />
-              <span data-kind="draft" style={{ width: share(draftQty) }} />
-            </div>
-            <dl className="erp-wo-plan-progress-legend">
+      {/*
+       * 편성 머리 줄 하나(사용자 지시 2026-12-02) — 편성 판 위에는 수량 칸(한 줄로 펼침)과 오른쪽 끝 변경 이력 · 보기 · 배치
+       * 전환, 편집 카드 위에는 수동 · 자동 분배. 두 칸이 아래 카드 열과 폭을 맞춰 카드 바로 위에 붙는다. 수량 칸이나 편성 도구가
+       * 없는 화면(여러 ERP W/O 편성)은 예전처럼 줄마다 따로(`display: contents`).
+       */}
+      {/* 변경 이력은 편성 머리 줄 한 줄 위 오른쪽 끝(사용자 지시 2026-12-02). */}
+      {!hideTotals && progressAction && (
+        <div className="erp-wo-plan-history-row">{progressAction}</div>
+      )}
+      <div className={`erp-wo-plan-toolbar${viewInSummary ? ' is-merged' : ''}`}>
+        {!hideTotals && (
+          /*
+           * 계획 수량 칸 셋 — 진행 막대 대신 숫자를 크게(사용자 지시 2026-12-02 「프로그레스바 제거, 시인성 · 가독성」). 기준인
+           * 계획 수량(ERP W/O 수량)을 맨 앞에, 계획량 · 미계획 순. 확정은 계획 전체를 한 번에 하므로 확정 계획량과 미확정
+           * 계획량이 함께 있지 않다 — 칸 하나에 지금 상태 이름(확정 · 미확정)으로 둔다(사용자 지시 2026-12-02 「지표 줄여」).
+           * 미계획이 남으면 그 칸을 노란 바탕으로, 넘치면 넘친 수량을 빨간 숫자로(문장 경고는 아래 줄 한 곳에만). 변경 이력은
+           * 같은 줄 오른쪽 끝.
+           */
+          <div className="erp-wo-plan-progress-row">
+            <dl className="erp-wo-plan-progress erp-wo-plan-summary" aria-label="계획 수량">
               {(
                 [
-                  ['confirmed', ui.confirmedQty, quantities.confirmed],
-                  ['draft', ui.draftQty, draftQty],
-                  /* 넘치면 「미계획 0」 대신 넘친 수량을 숫자로 보인다 — 문장 경고는 아래 줄 한 곳에만 둔다. */
+                  ['order', ui.orderQty, orderQty],
+                  quantities.confirmed > 0 && draftQty > 0
+                    ? (['planned', ui.plannedQty, total] as const)
+                    : quantities.confirmed > 0
+                      ? (['confirmed', ui.confirmedQty, quantities.confirmed] as const)
+                      : (['draft', ui.draftQty, draftQty] as const),
                   quantities.excess > 0
                     ? (['excess', ui.excessQty, quantities.excess] as const)
                     : (['remaining', ui.remainingQty, remaining] as const),
-                  ['order', ui.orderQty, orderQty],
                 ] as const
               ).map(([kind, label, qty]) => (
                 <div
@@ -610,71 +673,97 @@ export const PlanStep = ({
                   data-error={kind === 'excess' ? 'true' : undefined}
                 >
                   <dt>{label}</dt>
-                  <dd>{displayQty(qty)}</dd>
+                  <dd>
+                    <strong>{qty == null ? '—' : formatQty(qty)}</strong>
+                    {/* 공백은 읽을 때만(「300 EA」) — 칸 안 간격은 CSS gap. */}
+                    {qty != null && uomLabel && (
+                      <>
+                        {' '}
+                        <span>{uomLabel}</span>
+                      </>
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>
+            {/* 보기 · 배치 전환은 수량 칸과 같은 줄 오른쪽 끝(사용자 지시 2026-12-02). */}
+            {viewInSummary && viewSwitch && (
+              <div className="erp-wo-plan-progress-view">{viewSwitch}</div>
+            )}
           </div>
-          {progressAction && <div className="erp-wo-plan-progress-action">{progressAction}</div>}
-        </div>
-      )}
-      {!hideTools && (
-        <PlanCreationTools
-          viewControl={
-            !viewMode ? (
-              <PlanViewSwitch value={view} onChange={setView} layoutToolsId={layoutToolsId} />
-            ) : undefined
-          }
-          context={
-            hideTotals &&
-            distributionCycle !== undefined && (
-              <CycleTimeSummary cycle={distributionCycle} unit={uomLabel} />
-            )
-          }
-          disabled={disabled}
-          addDisabled={addDisabled || (!hideTotals && remaining <= 0)}
-          onAdd={() => {
-            beforeAdded.current = new Set(rows.map((row) => row.key));
-            onAdd();
-            setSelectAdded(true);
-          }}
-        >
-          {planningTools ??
-            (onAppend && (
-              <DistributionControls
-                orders={[
-                  {
-                    id: 'single',
-                    ...distributionIdentity,
-                    ...(plantId !== null ? { plantId } : {}),
-                    label: distributionOrderLabel ?? '현재 ERP W/O',
-                    unit: uomLabel,
-                    decimalScale: distributionDecimalScale,
-                    bottleneckCycleTimeSec:
-                      distributionCycle === undefined
-                        ? undefined
-                        : (distributionCycle?.seconds ?? null),
-                    cycleQty: distributionCycle?.qty,
-                    ...(distributionCycleOperations
-                      ? { cycleOperations: distributionCycleOperations }
+        )}
+        {!hideTools && (
+          <PlanCreationTools
+            viewControl={viewInSummary ? undefined : viewSwitch}
+            context={
+              hideTotals &&
+              distributionCycle !== undefined && (
+                <CycleTimeSummary cycle={distributionCycle} unit={uomLabel} />
+              )
+            }
+            disabled={disabled}
+            addDisabled={addDisabled || (!hideTotals && remaining <= 0)}
+            onAdd={() => {
+              beforeAdded.current = new Set(rows.map((row) => row.key));
+              onAdd();
+              setSelectAdded(true);
+            }}
+          >
+            {planningTools ??
+              (onAppend && (
+                <DistributionControls
+                  orders={[
+                    {
+                      id: 'single',
+                      ...distributionIdentity,
+                      ...(plantId !== null ? { plantId } : {}),
+                      label: distributionOrderLabel ?? '현재 ERP W/O',
+                      unit: uomLabel,
+                      decimalScale: distributionDecimalScale,
+                      bottleneckCycleTimeSec:
+                        distributionCycle === undefined
+                          ? undefined
+                          : (distributionCycle?.seconds ?? null),
+                      cycleQty: distributionCycle?.qty,
+                      ...(distributionCycleOperations
+                        ? { cycleOperations: distributionCycleOperations }
+                        : {}),
+                      ...(distributionItemId === undefined ? {} : { itemId: distributionItemId }),
+                      cycleTimeUnavailable: distributionCycleTimeUnavailable,
+                      pending: Math.max(0, remaining ?? orderQty - total),
+                      lines: distributionLines ?? lines,
+                      startDate: distributionStartDate,
+                      lineId: rows.at(-1)?.draft.plannedLineId,
+                    },
+                  ]}
+                  orderIds={currentOrderIds}
+                  existing={rows.map((row) => ({
+                    ...row.draft,
+                    owner: 'single',
+                    ...(row.productionPlanId === null && !row.confirmed && !row.isPending
+                      ? { draftKey: row.key }
                       : {}),
-                    ...(distributionItemId === undefined ? {} : { itemId: distributionItemId }),
-                    cycleTimeUnavailable: distributionCycleTimeUnavailable,
-                    pending: Math.max(0, remaining ?? orderQty - total),
-                    lines: distributionLines ?? lines,
-                    startDate: distributionStartDate,
-                    lineId: rows.at(-1)?.draft.plannedLineId,
-                  },
-                ]}
-                orderIds={currentOrderIds}
-                existing={rows.map((row) => ({ ...row.draft, owner: 'single' }))}
-                disabled={disabled}
-                onDirtyChange={onDistributionDirtyChange}
-                onApply={(drafts) => onAppend(drafts)}
-              />
-            ))}
-        </PlanCreationTools>
-      )}
+                  }))}
+                  disabled={disabled}
+                  onDirtyChange={onDistributionDirtyChange}
+                  onApply={(drafts, replace) => {
+                    /* 다시 적용 — 지난 분배로 넣은 저장 전 줄을 고치거나 뺀다(사용자 지시 2026-12-02). */
+                    for (const item of replace.remove) {
+                      const row = rows.find((candidate) => candidate.key === item.key);
+                      if (row) onRemove(row);
+                    }
+                    for (const item of replace.update) {
+                      onChange(item.key, 'plannedQty', item.plannedQty);
+                      if (item.planDateSourceCode)
+                        onChange(item.key, 'planDateSourceCode', item.planDateSourceCode);
+                    }
+                    if (drafts.length) onAppend(drafts);
+                  }}
+                />
+              ))}
+          </PlanCreationTools>
+        )}
+      </div>
       {pastDraft && (
         <AlertBanner
           variant="warning"
@@ -699,9 +788,7 @@ export const PlanStep = ({
           </ul>
         </AlertBanner>
       )}
-      {hideTools && !viewMode && (
-        <PlanViewSwitch value={view} onChange={setView} layoutToolsId={layoutToolsId} />
-      )}
+      {hideTools && viewSwitch}
       <AdjustableLayout
         storageKey="omf-mes:work-planning:plan-layout"
         label="생산계획"
@@ -711,7 +798,7 @@ export const PlanStep = ({
       >
         <section
           className="pane erp-wo-plan-board"
-          ref={boardRef}
+          ref={board.ref}
           aria-label={view === 'week' ? ui.week : ui.grid}
         >
           {/* 주간 편성은 제목 오른쪽에 보는 주를 두고, 같은 줄 끝에 주 넘김 단추를 둔다(사용자 지시 2026-11-27). */}
@@ -766,11 +853,33 @@ export const PlanStep = ({
           ) : (
             <h2 className="section-title erp-wo-plan-board-title">{ui.gridHeading}</h2>
           )}
-          {view === 'week' && boardItem && (
-            <p className="erp-wo-week-item">
-              <span>{boardItem.code}</span>
-              <span>{boardItem.name}</span>
-            </p>
+          {/*
+           * 제목 아래 줄 — 품목코드 · 품목명을 이름표와 함께 굵게(사용자 지시 2026-12-02 「강조 · 명시적으로」), 오른쪽 끝에
+           * 전체 편성 범례(켰을 때만). 범례가 따로 한 줄을 차지하지 않는다.
+           */}
+          {view === 'week' && (boardItem || showAll || weekShiftHours) && (
+            <div className="erp-wo-week-subhead">
+              {boardItem && (
+                <dl className="erp-wo-week-item">
+                  <div>
+                    <dt>품목코드</dt>
+                    <dd>{boardItem.code}</dd>
+                  </div>
+                  <div>
+                    <dt>품목명</dt>
+                    <dd>{boardItem.name}</dd>
+                  </div>
+                </dl>
+              )}
+              {/* 교대 시간은 표 줄마다 두지 않고 여기 한 번(사용자 지시 2026-12-02). */}
+              {weekShiftHours && <span className="erp-wo-week-shifts">{weekShiftHours}</span>}
+              {showAll && (
+                <div className="erp-wo-week-legend" aria-label="편성 범례">
+                  <span>현재 편성</span>
+                  <span className="is-other">다른 W/O</span>
+                </div>
+              )}
+            </div>
           )}
           {view === 'grid' ? (
             planGroups ? (
@@ -873,41 +982,60 @@ export const PlanStep = ({
                   현재 편성은 계속 편집할 수 있습니다.
                 </AlertBanner>
               )}
-              <div
-                className="erp-wo-week-legend"
-                aria-label="편성 범례"
-                data-visible={showAll}
-                aria-hidden={!showAll}
-              >
-                <span>현재 편성</span>
-                <span className="is-other">다른 ERP W/O</span>
-              </div>
               <div ref={weekScrollRef} className="erp-wo-week-scroll">
                 <AdjustableNativeTable
                   storageKey="omf-mes:work-planning:week-columns:v7"
                   className="erp-wo-week-table"
-                  /*
-                   * 날짜 칸은 수량 카드 하나(「1,000 EA」)가 들어가는 104px — 창을 꽉 채우지 않는다(사용자 지시 2026-12-02 「날짜
-                   * 한 칸 컬럼도 컴팩트하게」). 더 넓게 보려면 열 경계를 끈다.
-                   */
-                  fill={false}
+                  /* 날짜 수는 판 폭에 맞춰 세고(`dayCount`), 남는 폭은 열마다 나눠 판을 채운다. */
                   widths={[WEEK_LINE_COL, WEEK_SHIFT_COL, ...week.map(() => WEEK_DAY_COL)]}
                   labels={[
                     t.columns.line,
                     t.columns.shift,
+                    /* 날짜와 요일은 한 줄 「12-02 수」 — 오늘은 열 색으로만 본다(사용자 지시 2026-12-02). */
+                    /*
+                     * 쉬는 날은 머리 날짜를 빨간 글자로 — 자동 분배 미리보기와 같다(사용자 지시 2026-12-02). 보이는 라인 중 하나라도
+                     * 쉬면 빨강, 라인이 없으면 일요일만.
+                     */
                     ...week.map((date) => (
-                      <span key={date} className={dayClass(date)}>
-                        {date.slice(5)}
-                        <span>
-                          {ui.weekdays[weekdayOf(date)]}
-                          {date === today ? ' (오늘)' : ''}
-                        </span>
+                      <span
+                        key={date}
+                        className={
+                          [
+                            dayClass(date),
+                            (
+                              groups.length
+                                ? groups.some((group) => restDayOf(group, date))
+                                : weekdayOf(date) === 6
+                            )
+                              ? 'is-rest'
+                              : undefined,
+                          ]
+                            .filter(Boolean)
+                            .join(' ') || undefined
+                        }
+                      >
+                        {`${date.slice(5)} ${ui.weekdays[weekdayOf(date)] ?? ''}`}
                       </span>
                     )),
                   ]}
                 >
                   {groups.map((group) => {
                     const shiftRows = shiftRowsOf(group);
+                    /*
+                     * 그 라인의 교대 칸이 모두 빈 휴일은 세로로 합쳐 「휴일」을 한 번만 보인다(사용자 지시 2026-12-02). 계획이 하나라도
+                     * 있으면 칸을 나눠 그 계획을 보인다.
+                     */
+                    const mergedHolidays = new Set(
+                      week.filter(
+                        (date) =>
+                          restDayOf(group, date) &&
+                          shiftRows.every(
+                            (shiftRow) =>
+                              cellRowsOf(group, date, shiftRow.id).length === 0 &&
+                              cellContextOf(group, date, shiftRow.id).length === 0,
+                          ),
+                      ),
+                    );
                     return (
                       <tbody key={group} className="erp-wo-week-line">
                         {shiftRows.map((shiftRow, index) => (
@@ -923,33 +1051,37 @@ export const PlanStep = ({
                             )}
                             <th scope="row" className="erp-wo-week-shift">
                               <span>{shiftRow.label}</span>
-                              {shiftRow.time && <small>{shiftRow.time}</small>}
                             </th>
-                            {week.map((date) => (
-                              <td
-                                key={date}
-                                className={
-                                  [
-                                    dayOfGroup(group, date)?.statusCode === 'HOLIDAY'
-                                      ? 'erp-wo-holiday-day'
-                                      : '',
-                                    dayClass(date) ?? '',
-                                  ]
-                                    .join(' ')
-                                    .trim() || undefined
-                                }
-                              >
-                                {dayOfGroup(group, date)?.statusCode === 'HOLIDAY' && (
-                                  <span className="erp-wo-holiday-day-label">휴일</span>
-                                )}
-                                {rows
-                                  .filter(
-                                    (row) =>
-                                      row.draft.plannedLineId === group &&
-                                      row.draft.planDate === date &&
-                                      row.draft.plannedShiftId === shiftRow.id,
-                                  )
-                                  .map((row) => (
+                            {week.map((date) => {
+                              if (mergedHolidays.has(date))
+                                return index === 0 ? (
+                                  <td
+                                    key={date}
+                                    rowSpan={shiftRows.length}
+                                    className={['erp-wo-holiday-day', dayClass(date) ?? '']
+                                      .join(' ')
+                                      .trim()}
+                                  >
+                                    <span className="erp-wo-holiday-day-label">휴일</span>
+                                  </td>
+                                ) : null;
+                              const cellRows = cellRowsOf(group, date, shiftRow.id);
+                              const cellContext = cellContextOf(group, date, shiftRow.id);
+                              const rest = restDayOf(group, date);
+                              return (
+                                <td
+                                  key={date}
+                                  className={
+                                    [rest ? 'erp-wo-holiday-day' : '', dayClass(date) ?? '']
+                                      .join(' ')
+                                      .trim() || undefined
+                                  }
+                                >
+                                  {/* 빈 휴일 칸에만 「휴일」 — 계획이 있으면 빗금만(칸 높이를 지킨다). */}
+                                  {rest && cellRows.length === 0 && cellContext.length === 0 && (
+                                    <span className="erp-wo-holiday-day-label">휴일</span>
+                                  )}
+                                  {cellRows.map((row) => (
                                     <WeeklyPlanCard
                                       key={row.key}
                                       planNo={nameOf(row)}
@@ -957,7 +1089,8 @@ export const PlanStep = ({
                                       itemCode={rowIdentityOf?.(row).itemCode}
                                       itemName={rowIdentityOf?.(row).itemName}
                                       showItem={!boardItem}
-                                      quantity={`${formatQty(Number(row.draft.plannedQty) || 0)} ${unitOf(row)}`}
+                                      quantity={formatQty(Number(row.draft.plannedQty) || 0)}
+                                      unit={unitOf(row)}
                                       confirmed={row.confirmed}
                                       selected={!contextPlan && selected?.key === row.key}
                                       label={ui.selectPlan(nameOf(row))}
@@ -965,18 +1098,7 @@ export const PlanStep = ({
                                       onSelect={() => toggle(row)}
                                     />
                                   ))}
-                                {contextRows
-                                  .filter(
-                                    (plan) =>
-                                      (plan.plannedLineId === null
-                                        ? ''
-                                        : String(plan.plannedLineId)) === group &&
-                                      plan.planDate === date &&
-                                      (plan.plannedShiftId === null
-                                        ? ''
-                                        : String(plan.plannedShiftId)) === shiftRow.id,
-                                  )
-                                  .map((plan) => (
+                                  {cellContext.map((plan) => (
                                     <WeeklyPlanCard
                                       key={`context-${plan.productionPlanId}`}
                                       planNo={plan.planNo}
@@ -984,7 +1106,8 @@ export const PlanStep = ({
                                       itemCode={plan.itemCode}
                                       itemName={plan.itemName}
                                       showItem={!boardItem}
-                                      quantity={`${formatQty(plan.plannedQty)} ${contextUnit(plan)}`}
+                                      quantity={formatQty(plan.plannedQty)}
+                                      unit={contextUnit(plan)}
                                       confirmed={!!plan.confirmedAt}
                                       other
                                       selected={
@@ -1004,13 +1127,44 @@ export const PlanStep = ({
                                       }}
                                     />
                                   ))}
-                              </td>
-                            ))}
+                                </td>
+                              );
+                            })}
                           </tr>
                         ))}
                       </tbody>
                     );
                   })}
+                  {/*
+                   * 일 합계 — 이 화면 계획의 날짜별 생산량 합(사용자 지시 2026-12-02 「일자별 합계 수량을 표에」). 단위가 하나일 때만.
+                   */}
+                  {dayTotalUnit !== undefined && groups.length > 0 && (
+                    <tfoot>
+                      <tr>
+                        <th scope="row" colSpan={2}>
+                          일 합계
+                        </th>
+                        {week.map((date) => {
+                          const sum = rows
+                            .filter((row) => row.draft.planDate === date)
+                            .reduce((acc, row) => acc + (Number(row.draft.plannedQty) || 0), 0);
+                          return (
+                            <td
+                              key={date}
+                              className={dayClass(date)}
+                              data-empty={sum === 0 || undefined}
+                            >
+                              <span className="erp-wo-week-total">
+                                {sum === 0
+                                  ? '—'
+                                  : `${formatQty(Number(sum.toFixed(6)))} ${dayTotalUnit}`}
+                              </span>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    </tfoot>
+                  )}
                 </AdjustableNativeTable>
               </div>
               {rows.length === 0 && contextRows.length === 0 && !context.isFetching && (
@@ -1037,25 +1191,27 @@ export const PlanStep = ({
               )}
             </>
           )}
-          {!hideBoardTotal && (
+          {/* 판 아래 합계는 수량 칸 줄이 없는 화면(여러 ERP W/O 편성)에서만 — 한 ERP W/O 는 위 수량 칸과 표의 일 합계로 본다. */}
+          {hideTotals && !hideBoardTotal && (
             <p className="erp-wo-plan-total">
               {t.total(formatQty(total), formatQty(orderQty), uomLabel)}
             </p>
           )}
         </section>
-        <section className="pane erp-wo-plan-editor" id={editorId} aria-label={editorTitle}>
+        {/*
+         * 상세(고칠 수 없는 계획)는 제목 줄을 주간 편성 판 제목 줄과 같은 높이로 두고 바로 아래에 표를 붙여, 표 윗선이 판의 제목
+         * 구분선과 같은 높이에 온다(사용자 지시 2026-12-02). 계획번호는 표 첫 줄, 「다른 ERP W/O」 · 상태 칩은 제목 줄 오른쪽.
+         */}
+        <section
+          className={`pane erp-wo-plan-editor${contextPlan || selected?.confirmed ? ' is-detail' : ''}`}
+          id={editorId}
+          aria-label={editorTitle}
+        >
           <div className="erp-wo-plan-editor-heading">
             <h2 className="section-title">{editorTitle}</h2>
-            {!contextPlan && selected !== undefined && (
-              <Chip size="sm" variant="status" status={selected.confirmed ? 'success' : 'idle'}>
-                {selected.confirmed ? statusNameOf(selected.statusCode) : unconfirmedLabel}
-              </Chip>
-            )}
-          </div>
-          {contextPlan ? (
-            <>
-              <div className="erp-wo-plan-editor-title">
-                <span>{contextPlan.planNo}</span>
+            {contextPlan ? (
+              <span className="erp-wo-plan-editor-badges">
+                <span className="field-note">다른 W/O</span>
                 <Chip
                   size="sm"
                   variant="status"
@@ -1063,18 +1219,30 @@ export const PlanStep = ({
                 >
                   {contextPlan.confirmedAt ? statusNameOf(contextPlan.statusCode) : ui.unconfirmed}
                 </Chip>
-                <span className="field-note">다른 ERP W/O</span>
-              </div>
-              <dl className="erp-wo-context-plan-facts">
-                {[
+              </span>
+            ) : (
+              selected !== undefined && (
+                <Chip size="sm" variant="status" status={selected.confirmed ? 'success' : 'idle'}>
+                  {selected.confirmed ? statusNameOf(selected.statusCode) : unconfirmedLabel}
+                </Chip>
+              )
+            )}
+          </div>
+          {contextPlan ? (
+            <>
+              <PlanFactsTable
+                label={`${contextPlan.planNo} 상세`}
+                rows={[
+                  [t.columns.planNo, contextPlan.planNo],
                   ['ERP W/O', contextPlan.orderNo],
                   ['품목 코드', contextPlan.itemCode],
                   ['품목명', contextPlan.itemName],
-                  ['계획일', contextPlan.planDate],
+                  [t.columns.planDate, formatShortDate(contextPlan.planDate)],
                   [
-                    '생산 라인',
+                    t.columns.line,
                     lineName(
                       contextPlan.plannedLineId === null ? '' : String(contextPlan.plannedLineId),
+                      false,
                     ),
                   ],
                   [
@@ -1083,14 +1251,12 @@ export const PlanStep = ({
                       contextPlan.plannedShiftId === null ? '' : String(contextPlan.plannedShiftId),
                     ),
                   ],
-                  ['생산량', `${formatQty(contextPlan.plannedQty)} ${contextUnit(contextPlan)}`],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
+                  [
+                    t.columns.plannedQty,
+                    `${formatQty(contextPlan.plannedQty)} ${contextUnit(contextPlan)}`,
+                  ],
+                ]}
+              />
             </>
           ) : selected === undefined ? (
             <p className="erp-wo-pick-prompt">{ui.selectPrompt}</p>
@@ -1118,26 +1284,22 @@ export const PlanStep = ({
                 )
               )}
               {selected.confirmed ? (
-                /* 확정 계획은 고칠 수 없어 입력 칸 대신 값 목록으로 보인다(사용자 결정 2026-11-27). */
-                <>
-                  <dl className="erp-wo-plan-facts">
-                    {[
-                      ...(selected.planNo ? [[t.columns.planNo, selected.planNo]] : []),
-                      [t.columns.planDate, selected.draft.planDate],
-                      [
-                        t.columns.plannedQty,
-                        `${formatQty(Number(selected.draft.plannedQty) || 0)} ${unitOf(selected)}`,
-                      ],
-                      [t.columns.line, lineName(selected.draft.plannedLineId)],
-                      [t.columns.shift, planShifts.shiftName(selected.draft.plannedShiftId)],
-                    ].map(([label, value]) => (
-                      <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </>
+                /* 확정 계획은 고칠 수 없어 입력 칸 대신 값을 표로 보인다(사용자 지시 2026-12-02 「확정 내용은 표로」). */
+                <PlanFactsTable
+                  label={`${selected.planNo ?? nameOf(selected)} 상세`}
+                  rows={[
+                    ...(selected.planNo
+                      ? ([[t.columns.planNo, selected.planNo]] as [string, string][])
+                      : []),
+                    [t.columns.planDate, formatShortDate(selected.draft.planDate)],
+                    [t.columns.line, lineName(selected.draft.plannedLineId, false)],
+                    [t.columns.shift, planShifts.shiftName(selected.draft.plannedShiftId)],
+                    [
+                      t.columns.plannedQty,
+                      `${formatQty(Number(selected.draft.plannedQty) || 0)} ${unitOf(selected)}`,
+                    ],
+                  ]}
+                />
               ) : (
                 <>
                   {selected.planNo && (

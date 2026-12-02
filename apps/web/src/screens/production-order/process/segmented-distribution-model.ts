@@ -104,6 +104,8 @@ export interface SkippedLineDay {
 /** 표준 C/T 상한으로 다 넣지 못한 수량 — 기간 안 교대 칸의 최대 수량을 다 썼다. */
 export interface CapacityShortage {
   owner: string;
+  /** 모자란 조건의 생산 라인 — 안내에 라인 이름을 적는다(사용자 지시 2026-12-02). */
+  lineId: string;
   /** 넣지 못한 수량. */
   quantity: number;
   /** 그 조건이 쓸 수 있던 최대 수량 합. */
@@ -870,6 +872,7 @@ export const previewSegments = (
           if (remaining > 0)
             result.shortages.push({
               owner: target.id,
+              lineId: segment.lineId,
               quantity: remaining / SCALE,
               capacity: capacityTotal / SCALE,
             });

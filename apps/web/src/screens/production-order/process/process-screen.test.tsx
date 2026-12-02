@@ -698,8 +698,10 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       }),
     );
     await currentStep(tp.steps.plan);
-    expect(document.querySelector('.erp-wo-plan-total')).toHaveTextContent(
-      /^계획 수량 합계 200 \/ 300/,
+    /* 판 아래 합계 줄은 없앴다 — 위 수량 칸으로 본다(사용자 지시 2026-12-02). */
+    expect(document.querySelector('.erp-wo-plan-total')).toBeNull();
+    expect(document.querySelector('.erp-wo-plan-summary')).toHaveTextContent(
+      /확정 계획량\s*200 EA.*미계획 수량\s*100 EA/,
     );
 
     await user.click(screen.getByRole('button', { name: tp.plan.add }));
@@ -712,8 +714,8 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       name: (name) => name.startsWith('신규 계획') && name.includes(tp.plan.columns.plannedQty),
     });
     expect(qty).toHaveValue('100');
-    expect(document.querySelector('.erp-wo-plan-total')).toHaveTextContent(
-      /^계획 수량 합계 300 \/ 300/,
+    expect(document.querySelector('.erp-wo-plan-summary')).toHaveTextContent(
+      /계획량\s*300 EA.*미계획 수량\s*0 EA/,
     );
     /* 작성중 50 이면 확정 200 + 50 이라 50 이 모자란다(취소된 100 을 세면 다 찬 것으로 보였다). */
     await user.clear(qty);

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { messages } from '@omf-mes/i18n';
 import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
+import { planningDaysResponse } from '../../../test/planning-day-fixture';
 import {
   appendProductionPlanRow,
   changeProductionPlanRow,
@@ -117,6 +118,7 @@ describe('생산계획 보기와 선택 편집', () => {
           ],
           page: { page: 1, size: 200, total: 2 },
         });
+      if (url.pathname === '/planning/working-days:resolve') return planningDaysResponse(request);
       return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
     });
     const rows = [
@@ -150,7 +152,9 @@ describe('생산계획 보기와 선택 편집', () => {
       />,
       { fetch },
     );
-    expect(document.querySelector('.erp-wo-week-item')).toHaveTextContent(/ITEM-9\s*케이스 하판/);
+    expect(document.querySelector('.erp-wo-week-item')).toHaveTextContent(
+      /품목코드\s*ITEM-9\s*품목명\s*케이스 하판/,
+    );
     const table = document.querySelector('.erp-wo-week-table') as HTMLElement;
     expect(within(table).getByRole('rowheader', { name: '라인 A (LN-31)' })).toHaveAttribute(
       'rowspan',
@@ -158,7 +162,11 @@ describe('생산계획 보기와 선택 편집', () => {
     );
     /* 교대 줄은 시작 시각 순 — DAY 위, NIGHT 아래. */
     const shiftHeads = await within(table).findAllByRole('rowheader', { name: /DAY|NIGHT/ });
-    expect(shiftHeads.map((th) => th.textContent)).toEqual(['DAY07:00~20:00', 'NIGHT20:00~07:00']);
+    /* 교대 칸에는 이름만, 시간은 품목 줄에 한 번(사용자 지시 2026-12-02). */
+    expect(shiftHeads.map((th) => th.textContent)).toEqual(['DAY', 'NIGHT']);
+    expect(document.querySelector('.erp-wo-week-shifts')).toHaveTextContent(
+      'DAY 07:00~20:00 · NIGHT 20:00~07:00',
+    );
     const [dayRow, nightRow] = within(table)
       .getAllByRole('row')
       .filter((tr) => tr.querySelector('.erp-wo-week-shift'));
@@ -168,6 +176,19 @@ describe('생산계획 보기와 선택 편집', () => {
     expect(
       within(nightRow!).getByRole('button', { name: t.workspace.selectPlan(t.newRow(2)) }),
     ).toHaveTextContent(/^100 EA$/);
+    /* 작업 캘린더 미설정 · 빈 일요일(11-08)은 교대 줄을 합친 칸 하나에 「휴일」 한 번(사용자 지시 2026-12-02). */
+    const holiday = await within(table).findByText('휴일');
+    expect(within(table).getAllByText('휴일')).toHaveLength(1);
+    expect(holiday.closest('td')).toHaveAttribute('rowspan', '2');
+    /* 쉬는 날 머리 날짜만 빨간 글자(사용자 지시 2026-12-02). */
+    const head = table.querySelector('thead') as HTMLElement;
+    expect(within(head).getByText('11-08 일')).toHaveClass('is-rest');
+    expect(within(head).getByText('11-02 월')).not.toHaveClass('is-rest');
+    /* 표 맨 아래 일 합계 — 11-02 는 주간 200 + 야간 100(사용자 지시 2026-12-02). 판 아래 합계 줄은 없다. */
+    const totals = table.querySelector('tfoot') as HTMLElement;
+    expect(within(totals).getByRole('rowheader', { name: '일 합계' })).toBeVisible();
+    expect(within(totals).getAllByRole('cell')[0]).toHaveTextContent('300 EA');
+    expect(document.querySelector('.erp-wo-plan-total')).toBeNull();
   });
 
   it('고른 계획을 다시 누르면 편집이 풀리고 첫 계획을 다시 고르지 않는다 — 보던 주는 그대로', async () => {

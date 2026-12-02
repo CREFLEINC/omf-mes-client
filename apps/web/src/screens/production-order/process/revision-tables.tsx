@@ -16,7 +16,7 @@ import {
   useMaterialAvailability,
   type AvailabilityRequest,
 } from './material-availability';
-import { useRoutingDetail, useRoutingOperations } from '../../routing/queries';
+import { useRoutingOperations } from '../../routing/queries';
 import {
   useProcessOptions,
   useRoutingOperationOptions,
@@ -34,14 +34,13 @@ const revisionStatus: Record<string, string> = {
   OBSOLETE: '폐기',
 };
 
+/** 개정 요약 — 상태 · 코드 · 개정 · 기준 수량. 유효기간은 보이지 않는다(사용자 지시 2026-12-02). */
 function RevisionSummary({
   kind,
   code,
   version,
   status,
   isDefault,
-  from,
-  to,
   baseQuantity,
 }: {
   kind: 'BOM' | 'Routing';
@@ -49,8 +48,6 @@ function RevisionSummary({
   version: number;
   status?: string | null;
   isDefault?: boolean | null;
-  from?: string | null;
-  to?: string | null;
   baseQuantity?: string;
 }) {
   return (
@@ -69,14 +66,6 @@ function RevisionSummary({
         <div>
           <dt>개정</dt>
           <dd>{version}</dd>
-        </div>
-        <div>
-          <dt>유효기간</dt>
-          <dd className="erp-wo-revision-period">
-            {from ? <time dateTime={from}>{from}</time> : '시작일 미설정'}
-            <span aria-hidden="true">{from ? '~' : '/'}</span>
-            {to ? <time dateTime={to}>{to}</time> : '종료일 없음'}
-          </dd>
         </div>
         {baseQuantity !== undefined && (
           <div>
@@ -304,8 +293,6 @@ export const BomTable = ({
         version={bom.bomVersion}
         status={bom.statusCode}
         isDefault={bom.isDefault}
-        from={bom.effectiveFrom}
-        to={bom.effectiveTo}
         baseQuantity={`${bom.baseQty} ${unit(bom.baseUomId)}`.trim()}
       />
       {withAvailability && rows.length > 0 && <AvailabilityError availability={availability} />}
@@ -394,7 +381,6 @@ export const RoutingTable = ({
   hideHeading?: boolean;
 }) => {
   const { client } = useApiClient();
-  const header = useRoutingDetail(id);
   const operations = useRoutingOperations(id);
   const rows = [...(operations.data?.items ?? [])].sort((a, b) => a.operationSeq - b.operationSeq);
   const paging = useDisplayPage(rows.length);
@@ -429,25 +415,7 @@ export const RoutingTable = ({
   if (!operations.data) return <SkeletonText lines={4} />;
   return (
     <>
-      {header.isError && (
-        <AlertBanner
-          variant="error"
-          action={<Button onClick={() => void header.refetch()}>다시 조회</Button>}
-        >
-          Routing 개정 정보를 불러오지 못했습니다.
-        </AlertBanner>
-      )}
-      {header.data?.routing && (
-        <RevisionSummary
-          kind="Routing"
-          code={header.data.routing.routingCode}
-          version={header.data.routing.routingVersion}
-          status={header.data.routing.statusCode}
-          isDefault={header.data.routing.isDefault}
-          from={header.data.routing.effectiveFrom}
-          to={header.data.routing.effectiveTo}
-        />
-      )}
+      {/* Routing 기본 정보(상태 · 코드 · 개정 · 유효기간) 상자는 두지 않는다 — 위 선택 칸이 같은 값을 보인다(사용자 지시 2026-12-02). */}
       {rows.length ? (
         <Grid
           label="Routing 공정"

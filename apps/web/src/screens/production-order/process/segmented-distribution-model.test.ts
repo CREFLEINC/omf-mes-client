@@ -520,7 +520,7 @@ describe('표준 C/T 자동 분배 상한', () => {
       ['2026-11-02', '6'],
       ['2026-11-04', '6'],
     ]);
-    expect(result.shortages).toEqual([{ owner: 'A', quantity: 1, capacity: 12 }]);
+    expect(result.shortages).toEqual([{ owner: 'A', lineId: '1', quantity: 1, capacity: 12 }]);
   });
 });
 

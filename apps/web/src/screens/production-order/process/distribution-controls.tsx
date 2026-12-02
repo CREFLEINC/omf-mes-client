@@ -17,7 +17,11 @@ import { DistributionPeriodPicker } from './distribution-period-picker';
 import { Select } from '../../../patterns/select';
 import { DistributionHelp } from './distribution-help';
 import { DistributionLinePicker } from './distribution-line-picker';
-import { DistributionConditionTable, type CycleInfo } from './distribution-condition-table';
+import {
+  DistributionConditionTable,
+  shiftChoices,
+  type CycleInfo,
+} from './distribution-condition-table';
 import {
   DistributionCalendar,
   cellKey,
@@ -50,6 +54,26 @@ import {
 } from './segmented-distribution-model';
 import './distribution-calendar.css';
 
+/** 화면이 가진 계획 하나. */
+export interface ExistingDraft extends OwnedDraft {
+  /**
+   * 저장 전 · 확정 전 줄의 행 열쇠. 지난 분배안 적용이 넣은 칸의 줄이면, 다시 열 때 그 분배의 몫으로 보이고 다시 적용하면
+   * 이 줄을 고친다. 저장된 줄에는 주지 않는다(서버 삭제 없이 바꿀 수 없다).
+   */
+  draftKey?: string;
+}
+
+/** 다시 적용할 때 지난 분배로 넣은 줄을 고치는 법 — 같은 칸은 수량만 바꾸고, 이번 분배에 없는 칸은 뺀다. */
+export interface DistributionReplace {
+  update: {
+    key: string;
+    owner: string;
+    plannedQty: string;
+    planDateSourceCode?: 'SYSTEM' | 'USER';
+  }[];
+  remove: { key: string; owner: string }[];
+}
+
 export interface DistributionControlsProps {
   orders: readonly DistributionTarget[];
   /**
@@ -57,11 +81,14 @@ export interface DistributionControlsProps {
    * (`line-day-plans.ts`).
    */
   orderIds?: readonly number[];
-  existing: readonly OwnedDraft[];
+  existing: readonly ExistingDraft[];
   disabled: boolean;
-  onApply: (drafts: OwnedDraft[]) => void;
+  /** `drafts` 는 새로 넣을 칸만. 지난 분배를 다시 적용하면 `replace` 로 그 줄을 고치거나 뺀다. */
+  onApply: (drafts: OwnedDraft[], replace: DistributionReplace) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
+
+const NO_REPLACE: DistributionReplace = { update: [], remove: [] };
 
 const NO_TAKEN: TakenLineShifts = new Map();
 
@@ -77,14 +104,44 @@ const sum = (values: readonly number[]) => Number(values.reduce((a, b) => a + b,
 const NO_ORDER_IDS: readonly number[] = [];
 
 export const DistributionControls = ({
-  orders,
+  orders: givenOrders,
   orderIds = NO_ORDER_IDS,
-  existing,
+  existing: givenExisting,
   disabled,
   onApply,
   onDirtyChange,
 }: DistributionControlsProps) => {
   const id = useId();
+  /*
+   * 분배안 적용 뒤 다시 열면 지난 분배를 그대로 보인다(사용자 지시 2026-12-02). 지난 적용이 넣은 칸(열쇠 → 수량)에 아직 저장 전
+   * 줄이 남아 있으면, 그 줄은 「이미 있는 계획」이 아니라 이 분배의 몫으로 보고 수량을 미계획 수량에 되돌린다 — 같은 조건 · 같은
+   * 칸 수량으로 미리보기를 다시 세고, 다시 적용하면 그 줄을 고친다.
+   */
+  const [lastApplied, setLastApplied] = useState<Record<string, string>>({});
+  const reopened = givenExisting.filter(
+    (row) => row.draftKey !== undefined && lastApplied[resultKey(row)] !== undefined,
+  );
+  const existing = reopened.length
+    ? givenExisting.filter((row) => !reopened.includes(row))
+    : givenExisting;
+  const orders = reopened.length
+    ? givenOrders.map((order) => {
+        const back = sum(
+          reopened
+            .filter((row) => row.owner === order.id)
+            .map((row) => Number(row.plannedQty) || 0),
+        );
+        return back === 0
+          ? order
+          : {
+              ...order,
+              pending: Number((order.pending + back).toFixed(6)),
+              ...(order.availableQty === undefined
+                ? {}
+                : { availableQty: Number((order.availableQty + back).toFixed(6)) }),
+            };
+      })
+    : givenOrders;
   const planShifts = usePlanShifts();
   const shiftsOfOwner = (owner: string) =>
     planShifts.shiftsOf(orders.find((order) => order.id === owner)?.plantId);
@@ -100,18 +157,21 @@ export const DistributionControls = ({
   const [activeOwner, setActiveOwner] = useState('');
   const [rows, setRows] = useState<DistributionSegment[]>([]);
   const baseline = useRef<DistributionSegment[]>([]);
+  /* 조건 초기화가 돌아갈 칸 수량 · 지난 적용 때의 칸 수량(다시 열 때 편성 표에서 고친 값만 덧씌운다). */
+  const baselineOverrides = useRef<Record<string, string>>({});
+  const appliedOverrides = useRef<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState('');
   /* 칸에서 고친 수량 — 열쇠는 ERP W/O · 날 · 라인 · 교대. 조건을 바꾸면 비운다(칸이 달라진다). */
   const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [commonOpen, setCommonOpen] = useState(false);
   const [commonStart, setCommonStart] = useState(plantToday());
   const [commonEnd, setCommonEnd] = useState(shiftPlanDate(plantToday(), 6));
   const [commonLine, setCommonLine] = useState('');
   const [commonPeriodChanged, setCommonPeriodChanged] = useState(false);
   const [commonHoliday, setCommonHoliday] = useState('');
-  const [commonStatus, setCommonStatus] = useState('');
+  /* 일괄 변경의 교대(사용자 지시 2026-12-02) — 빈 값은 「변경하지 않음」. */
+  const [commonShift, setCommonShift] = useState('');
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
@@ -184,6 +244,7 @@ export const DistributionControls = ({
   const taken: TakenLineShifts = takenQuery.data?.taken ?? NO_TAKEN;
   const takenItems = takenQuery.data?.items;
   const takenCodes = takenQuery.data?.codes;
+  const takenQuantities = takenQuery.data?.quantities;
   /*
    * 가동 시간(교대별 · 휴식 뺀 값) · 그 라인 기본 금형과 전환 시간 · 직전 계획 — 조건(라인 · 기간)마다. 다른 계획의 품목도 함께
    * 물어 앞 칸과 금형이 같은지 본다. 표준 C/T 는 교대별 값을 받으려고 보낼 뿐, 최대 수량은 화면이 (가동 − 전환) × 기준 수량 ÷
@@ -341,7 +402,8 @@ export const DistributionControls = ({
       }
     }
   }
-  const shortage = preview?.shortages[0];
+  /* 최대 수량이 모자란 조건 — 라인마다 한 문장씩 이어 한 알림에(사용자 지시 2026-12-02 「어느 생산 라인인지」). */
+  const shortages = preview?.shortages ?? [];
 
   /* 교대 달력 — 조건이 쓰는 라인마다 쓰는 교대 줄. */
   const calendarLines: CalendarLine[] = [];
@@ -383,13 +445,16 @@ export const DistributionControls = ({
     cells.map((cell) => [cellKey(cell.date, cell.lineId, cell.shiftId), cell]),
   );
   /*
-   * 다른 계획이 찬 칸의 품목코드(사용자 지시 2026-12-02 「다른 날짜에 다른 w/o 가 분배된경우 품목코드도 함께 표시」) — 다른
-   * ERP W/O 계획은 조회한 품목, 이 화면이 이미 가진 계획은 그 ERP W/O 의 품목.
+   * 다른 계획이 찬 칸의 품목코드 · 생산량(사용자 지시 2026-12-02 「품목 코드와 계획 수량만」) — 다른 ERP W/O 계획은 조회한
+   * 값, 이 화면이 이미 가진 계획은 그 ERP W/O 의 품목과 그 계획의 생산량.
    */
   const takenItemCodes = new Map<string, string>();
+  const takenItemQuantities = new Map<string, number>();
   for (const cell of cells) {
     if (cell.takenBy === undefined) continue;
-    const day = takenCodes?.get(lineDayKey(cell.date, cell.lineId));
+    const key = lineDayKey(cell.date, cell.lineId);
+    const day = takenCodes?.get(key);
+    const qtyDay = takenQuantities?.get(key);
     const own = existing.find(
       (row) =>
         row.planDate === cell.date &&
@@ -400,7 +465,13 @@ export const DistributionControls = ({
       day?.get(cell.shiftId) ??
       day?.get(WHOLE_DAY) ??
       (own === undefined ? undefined : targetOf(own.owner)?.itemCode);
-    if (code) takenItemCodes.set(cellKey(cell.date, cell.lineId, cell.shiftId), code);
+    const qty =
+      qtyDay?.get(cell.shiftId) ??
+      qtyDay?.get(WHOLE_DAY) ??
+      (own === undefined ? undefined : Number(own.plannedQty) || undefined);
+    const at = cellKey(cell.date, cell.lineId, cell.shiftId);
+    if (code) takenItemCodes.set(at, code);
+    if (qty !== undefined) takenItemQuantities.set(at, qty);
   }
   const entries = new Map<string, CalendarEntry>();
   for (const row of edited) {
@@ -425,13 +496,18 @@ export const DistributionControls = ({
           }
       : resultError
         ? { title: resultError }
-        : shortage
-          ? shortageMessage(orders, shortage)
-          : previewError
-            ? { title: previewError }
-            : dataFailed
-              ? { title: '가동 시간과 기존 계획을 조회하지 못했습니다. 다시 열어 주세요.' }
-              : null;
+        : shortages.length === 1
+          ? shortageMessage(orders, shortages[0]!)
+          : shortages.length > 1
+            ? {
+                title: shortages.map((item) => shortageMessage(orders, item).title).join(' '),
+                detail: shortageMessage(orders, shortages[0]!).detail,
+              }
+            : previewError
+              ? { title: previewError }
+              : dataFailed
+                ? { title: '가동 시간과 기존 계획을 조회하지 못했습니다. 다시 열어 주세요.' }
+                : null;
   const applyBlock = disabled
     ? '편집할 수 없는 상태입니다.'
     : !active.length
@@ -498,6 +574,33 @@ export const DistributionControls = ({
         .map((order) => createRow(order.id, String(order.pending)));
       setRows(initial);
       baseline.current = initial;
+      baselineOverrides.current = {};
+    } else if (!open && Object.keys(lastApplied).length) {
+      if (!reopened.length) {
+        /*
+         * 지난 분배로 넣은 줄이 편성 표에 남지 않았다. 저장됐으면 조건을 「반영됨」으로 두고(다시 세면 두 번 넣는다), 모두
+         * 지워졌으면 같은 조건으로 새로 센다.
+         */
+        const saved = givenExisting.some(
+          (row) => row.draftKey === undefined && lastApplied[resultKey(row)] !== undefined,
+        );
+        const next = saved ? rows.map((row) => ({ ...row, applied: true })) : rows;
+        setRows(next);
+        baseline.current = next;
+        baselineOverrides.current = {};
+        setOverrides({});
+        setLastApplied({});
+      } else {
+        /* 편성 표에서 그 뒤 고친 수량 · 지운 칸을 칸 수량에 덧씌워 지금 편성과 같게 보인다. */
+        const onBoard = new Map(reopened.map((row) => [resultKey(row), row.plannedQty]));
+        const synced = { ...appliedOverrides.current };
+        for (const [slot, qty] of Object.entries(lastApplied)) {
+          const now = onBoard.get(slot) ?? '';
+          if (now !== qty) synced[slot] = now;
+        }
+        setOverrides(synced);
+        baselineOverrides.current = synced;
+      }
     }
     setOpen(!open);
   };
@@ -599,7 +702,7 @@ export const DistributionControls = ({
                 disabled={disabled || !dirty}
                 onClick={() => {
                   setRows(baseline.current);
-                  setOverrides({});
+                  setOverrides(baselineOverrides.current);
                   setMessage('');
                   setDirty(false);
                 }}
@@ -615,12 +718,47 @@ export const DistributionControls = ({
                   try {
                     if (finalDrafts.some((row) => row.planDate < plantToday()))
                       throw new Error('계획일이 지났습니다. 분배 기간을 다시 확인하세요.');
-                    onApply(finalDrafts);
-                    const applied = rows.map((row) => ({ ...row, applied: true }));
-                    setRows(applied);
-                    baseline.current = applied;
+                    /*
+                     * 지난 분배로 넣은 줄이 남은 칸은 그 줄을 고치고(수량), 이번에 없는 칸의 줄은 뺀다 — 새 칸만 더한다. 조건 · 칸
+                     * 수량은 그대로 두어 다시 열면 이 분배가 보인다(사용자 지시 2026-12-02).
+                     */
+                    const slots = new Map(reopened.map((row) => [resultKey(row), row]));
+                    const kept = new Set(finalDrafts.map(resultKey));
+                    const replace: DistributionReplace = reopened.length
+                      ? {
+                          update: finalDrafts.flatMap((row) => {
+                            const was = slots.get(resultKey(row));
+                            return was?.draftKey === undefined
+                              ? []
+                              : [
+                                  {
+                                    key: was.draftKey,
+                                    owner: row.owner,
+                                    plannedQty: row.plannedQty,
+                                    ...(row.planDateSourceCode
+                                      ? { planDateSourceCode: row.planDateSourceCode }
+                                      : {}),
+                                  },
+                                ];
+                          }),
+                          remove: reopened
+                            .filter((row) => !kept.has(resultKey(row)))
+                            .map((row) => ({ key: row.draftKey!, owner: row.owner })),
+                        }
+                      : NO_REPLACE;
+                    onApply(
+                      finalDrafts.filter((row) => !slots.has(resultKey(row))),
+                      replace,
+                    );
+                    setLastApplied(
+                      Object.fromEntries(
+                        finalDrafts.map((row) => [resultKey(row), row.plannedQty]),
+                      ),
+                    );
+                    appliedOverrides.current = overrides;
+                    baselineOverrides.current = overrides;
+                    baseline.current = rows;
                     setDirty(false);
-                    setOverrides({});
                     setMessage('');
                     setSelected([]);
                     setOpen(false);
@@ -706,24 +844,16 @@ export const DistributionControls = ({
               </AlertBanner>
             )}
 
-            {canBulkEdit && (
-              <section className="erp-wo-common-conditions" aria-label="선택 조건 공통 입력">
+            {/*
+             * 일괄 적용 옵션 — 조건을 둘 이상 고르면 [일괄 변경] 단추 없이 바로 나타난다(사용자 지시 2026-12-02). [취소]는 입력한
+             * 값을 비우고 선택도 풀어 닫는다.
+             */}
+            {canBulkEdit && selected.length >= 2 && (
+              <section className="erp-wo-common-conditions" aria-label="일괄 적용 옵션">
                 <div className="erp-wo-common-conditions-header">
-                  <span>선택한 조건 {selected.length}건</span>
-                  {!(commonOpen && selected.length > 0) && (
-                    <Button
-                      variant="outlined"
-                      size="sm"
-                      aria-expanded={false}
-                      aria-controls={`${id}-common-fields`}
-                      disabled={disabled || selected.length === 0}
-                      onClick={() => setCommonOpen(true)}
-                    >
-                      일괄 변경
-                    </Button>
-                  )}
+                  <span>일괄 적용 옵션</span>
                 </div>
-                {commonOpen && selected.length > 0 && (
+                {
                   <>
                     <div className="erp-wo-distribution-fields" id={`${id}-common-fields`}>
                       <div className="field-cell erp-wo-distribution-period">
@@ -762,6 +892,22 @@ export const DistributionControls = ({
                         />
                       </div>
                       <div className="field-cell">
+                        <span className="field-label">공통 교대</span>
+                        <Select
+                          aria-label="공통 교대"
+                          size="sm"
+                          value={commonShift}
+                          disabled={disabled || !selected.length}
+                          options={[
+                            { value: '', label: '변경하지 않음' },
+                            ...shiftChoices(
+                              shiftsOfOwner(selectedOrders[0]?.id ?? focusedOrder?.id ?? '') ?? [],
+                            ),
+                          ]}
+                          onChange={setCommonShift}
+                        />
+                      </div>
+                      <div className="field-cell">
                         <span className="field-label">공통 휴일 편성</span>
                         <Select
                           aria-label="공통 휴일 편성"
@@ -781,10 +927,11 @@ export const DistributionControls = ({
                           variant="outlined"
                           size="sm"
                           onClick={() => {
-                            setCommonOpen(false);
+                            setSelected([]);
                             setCommonPeriodChanged(false);
                             setCommonLine('');
                             setCommonHoliday('');
+                            setCommonShift('');
                           }}
                         >
                           취소
@@ -794,7 +941,7 @@ export const DistributionControls = ({
                           disabled={
                             disabled ||
                             !selected.length ||
-                            (!commonPeriodChanged && !commonLine && !commonHoliday)
+                            (!commonPeriodChanged && !commonLine && !commonHoliday && !commonShift)
                           }
                           onClick={() => {
                             try {
@@ -821,6 +968,7 @@ export const DistributionControls = ({
                                           ? { includeHolidays: commonHoliday === 'yes' }
                                           : {}),
                                         ...(commonLine ? { lineId: commonLine } : {}),
+                                        ...(commonShift ? { shiftId: commonShift } : {}),
                                         applied: false,
                                       }
                                     : row,
@@ -829,10 +977,11 @@ export const DistributionControls = ({
                               setDirty(true);
                               setOverrides({});
                               setMessage('');
-                              setCommonStatus(`선택 ${selected.length}건에 적용했습니다.`);
+                              /* 적용 결과 안내 문구는 두지 않는다 — 표의 값이 바로 바뀐다(사용자 지시 2026-12-02). */
                               setCommonPeriodChanged(false);
                               setCommonLine('');
                               setCommonHoliday('');
+                              setCommonShift('');
                             } catch (error) {
                               setMessage(
                                 error instanceof Error ? error.message : '공통 조건을 확인하세요.',
@@ -844,13 +993,8 @@ export const DistributionControls = ({
                         </Button>
                       </div>
                     </div>
-                    {commonStatus && (
-                      <p className="field-note" role="status">
-                        {commonStatus}
-                      </p>
-                    )}
                   </>
-                )}
+                }
               </section>
             )}
 
@@ -862,30 +1006,6 @@ export const DistributionControls = ({
                       ? '분배 조건'
                       : `${focusedOrder.orderNo ?? focusedOrder.label} 분배 조건`}
                   </h3>
-                  <div className="dist-conditions-actions">
-                    {canBulkEdit && (
-                      <label className="erp-wo-checkbox">
-                        <input
-                          type="checkbox"
-                          aria-label="분배 조건 전체 선택"
-                          checked={
-                            rows.length > 0 && rows.every((row) => selected.includes(row.id))
-                          }
-                          disabled={disabled || !rows.length}
-                          ref={(input) => {
-                            if (input)
-                              input.indeterminate =
-                                rows.some((row) => selected.includes(row.id)) &&
-                                !rows.every((row) => selected.includes(row.id));
-                          }}
-                          onChange={(event) =>
-                            setSelected(event.target.checked ? rows.map((row) => row.id) : [])
-                          }
-                        />
-                        전체 선택
-                      </label>
-                    )}
-                  </div>
                 </div>
                 {visibleRows.length > 0 ? (
                   <DistributionConditionTable
@@ -896,6 +1016,9 @@ export const DistributionControls = ({
                     cycleOf={cycleInfoOf}
                     selectable={canBulkEdit}
                     selected={selected}
+                    allSelected={rows.length > 0 && rows.every((row) => selected.includes(row.id))}
+                    someSelected={rows.some((row) => selected.includes(row.id))}
+                    onSelectAll={(checked) => setSelected(checked ? rows.map((row) => row.id) : [])}
                     disabled={disabled}
                     onSelect={(rowId, checked) =>
                       setSelected((current) =>
@@ -947,6 +1070,7 @@ export const DistributionControls = ({
                 lines={calendarLines}
                 cells={cellMap}
                 takenItemCodes={takenItemCodes}
+                takenItemQuantities={takenItemQuantities}
                 entries={entries}
                 unit={focusedOrder?.unit ?? ''}
                 disabled={disabled}

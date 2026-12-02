@@ -376,14 +376,17 @@ export const erpWorkOrderFlow = {
       saveDraft: '계획 저장',
       workspace: {
         views: '생산계획 보기',
-        grid: '계획 목록',
-        week: '주간 편성',
+        /* 보기 전환 단추 이름(사용자 지시 2026-12-02 「주간 편성 → 달력, 계획 목록 → 목록」). */
+        grid: '목록',
+        week: '달력',
         weekHeading: '생산 라인별 주간 편성',
         gridHeading: '계획 목록',
         editor: '선택 계획 편집',
-        orderQty: 'ERP W/O 수량',
+        /* 생산계획 위 수량 칸 — ERP W/O 수량을 「계획 수량」으로(사용자 지시 2026-12-02). */
+        orderQty: '계획 수량',
         confirmedQty: '확정 계획량',
         draftQty: '미확정 계획량',
+        plannedQty: '계획량',
         remainingQty: '미계획 수량',
         excessQty: '초과 수량',
         unconfirmed: '미확정',

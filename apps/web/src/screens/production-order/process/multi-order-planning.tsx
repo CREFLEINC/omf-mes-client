@@ -896,18 +896,33 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   entry.editor.rows.map((row) => ({
                     ...row.draft,
                     owner: entry.order.productionOrderNo,
+                    ...(row.productionPlanId === null && !row.confirmed && !row.isPending
+                      ? { draftKey: row.key }
+                      : {}),
                   })),
                 )}
                 disabled={busy || !allReady || !validTargets}
                 onDirtyChange={setDistributionDirty}
-                onApply={(drafts) => {
-                  entries.forEach((entry) =>
-                    entry.editor.addMany(
-                      drafts
-                        .filter((row) => row.owner === entry.order.productionOrderNo)
-                        .map((row) => ({ ...entry.defaults, ...row })),
-                    ),
-                  );
+                onApply={(drafts, replace) => {
+                  entries.forEach((entry) => {
+                    const owner = entry.order.productionOrderNo;
+                    /* 다시 적용 — 지난 분배로 넣은 저장 전 줄을 고치거나 뺀다(사용자 지시 2026-12-02). */
+                    for (const item of replace.remove)
+                      if (item.owner === owner) entry.editor.remove(item.key);
+                    for (const item of replace.update) {
+                      if (item.owner !== owner) continue;
+                      entry.editor.change(item.key, 'plannedQty', item.plannedQty);
+                      if (item.planDateSourceCode)
+                        entry.editor.change(
+                          item.key,
+                          'planDateSourceCode',
+                          item.planDateSourceCode,
+                        );
+                    }
+                    const added = drafts.filter((row) => row.owner === owner);
+                    if (added.length)
+                      entry.editor.addMany(added.map((row) => ({ ...entry.defaults, ...row })));
+                  });
                   setPlanView('week');
                 }}
               />

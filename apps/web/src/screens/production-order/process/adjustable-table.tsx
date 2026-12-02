@@ -30,18 +30,12 @@ export const AdjustableNativeTable = ({
   labels,
   widths,
   className,
-  fill = true,
   children,
 }: {
   storageKey: string;
   labels: ReactNode[];
   widths: number[];
   className?: string;
-  /**
-   * 남는 폭을 열마다 나눠 상자를 꽉 채운다(기본). false 면 정한 열 폭 그대로 두고 남는 폭은 비운다 — 주간 편성처럼 칸을 좁게
-   * 쓰는 표(사용자 지시 2026-12-02 「날짜 한 칸 컬럼도 컴팩트하게」). 넘치면 어느 쪽이든 표 안에서 가로로 구른다.
-   */
-  fill?: boolean;
   children: ReactNode;
 }) => {
   const resized = useColumnWidths(
@@ -53,26 +47,17 @@ export const AdjustableNativeTable = ({
     })),
   );
   const fit = useFitColumns(resized.columns, { scrollX: true });
-  const columns = fill ? fit.columns : resized.columns;
-  const total = columns.reduce((sum, col) => sum + (Number.parseFloat(col.width ?? '') || 0), 0);
   return (
     <div ref={fit.ref} className="erp-wo-adjustable-table" style={resized.style}>
-      <table
-        className={className}
-        style={
-          fill
-            ? { width: '100%', minWidth: 'var(--col-floor)' }
-            : { width: `${total}px`, minWidth: 0 }
-        }
-      >
+      <table className={className} style={{ width: '100%', minWidth: 'var(--col-floor)' }}>
         <colgroup>
-          {columns.map((col) => (
+          {fit.columns.map((col) => (
             <col key={col.key} style={{ width: col.width }} />
           ))}
         </colgroup>
         <thead>
           <tr>
-            {columns.map((col) => (
+            {fit.columns.map((col) => (
               <th key={col.key} scope="col">
                 {col.header}
               </th>
