@@ -55,9 +55,13 @@ const orEmptyMark = (value: string | null): ReactNode => value ?? t.values.empty
  * 값 목록이 확정되지 않은 코드의 배지. **중립 변형 하나로만 쓴다**(계획 결정 12) —
  * 거래 유형·원천 전표 유형·상태 셋 다 값 집합이 아직 없다(omf-mes#64).
  */
-const codeChip = (code: string): ReactNode => (
+/*
+ * 거래 유형 · 원천 전표 · 상태는 서버가 코드로만 준다(공통코드 그룹이 없다 · 계약 G-2 · A-10) — 화면이 한국어 이름으로 바꾼다
+ * (사용자 지시 2026-12-02). 모르는 코드는 그대로 보인다.
+ */
+const codeChip = (code: string, names: Readonly<Record<string, string>>): ReactNode => (
   <Chip variant="status" size="sm">
-    {code}
+    {names[code] ?? code}
   </Chip>
 );
 
@@ -140,21 +144,21 @@ export const buildTransactionColumns = ({
     header: t.history.table.transactionType,
     width: WIDTH.transactionType,
     align: 'center',
-    render: (row) => codeChip(row.transactionTypeCode),
+    render: (row) => codeChip(row.transactionTypeCode, t.history.codeNames.transactionType),
   },
   {
     key: 'sourceDocumentTypeCode',
     header: t.history.table.sourceDocumentType,
     width: WIDTH.sourceDocumentType,
     align: 'center',
-    render: (row) => codeChip(row.sourceDocumentTypeCode),
+    render: (row) => codeChip(row.sourceDocumentTypeCode, t.history.codeNames.sourceDocumentType),
   },
   {
     key: 'statusCode',
     header: t.history.table.status,
     width: WIDTH.status,
     align: 'center',
-    render: (row) => codeChip(row.statusCode),
+    render: (row) => codeChip(row.statusCode, t.history.codeNames.status),
   },
   {
     key: 'occurredAt',

@@ -208,6 +208,24 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     },
   },
   history: {
+    codeNames: {
+      transactionType: {
+        GOODS_RECEIPT: 'Nhập kho',
+        GOODS_ISSUE: 'Xuất kho',
+        INVENTORY_ADJUSTMENT: 'Điều chỉnh tồn kho',
+        STOCK_TRANSFER: 'Chuyển kho',
+        RECYCLE_ENTRY: 'Tái chế',
+        LOT_SPLIT: 'Tách LOT',
+      } as Readonly<Record<string, string>>,
+      sourceDocumentType: {
+        GOODS_RECEIPT: 'Phiếu nhập kho',
+        GOODS_ISSUE: 'Phiếu xuất kho',
+        INVENTORY_ADJUSTMENT: 'Phiếu điều chỉnh',
+        STOCK_TRANSFER: 'Phiếu chuyển kho',
+        RECYCLE_ENTRY: 'Phiếu tái chế',
+      } as Readonly<Record<string, string>>,
+      status: { POSTED: 'Đã ghi sổ', CANCELLED: 'Đã hủy' } as Readonly<Record<string, string>>,
+    },
     periodFrom: 'Ngày làm việc bắt đầu',
     periodTo: 'Ngày làm việc kết thúc',
     table: {

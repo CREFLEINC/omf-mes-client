@@ -136,12 +136,14 @@ describe('TransactionPane — 열 구성', () => {
    * **원천 전표의 번호를 내지 않는다**(#44 · C56). 유형 코드만 낸다 — 번호를 이름으로 풀
    * 참조가 이 화면에 없어 내면 내부 번호가 그대로 화면에 선다.
    */
-  it('원천 전표 유형 코드는 내고 그 번호는 내지 않는다', () => {
+  /* 코드는 한국어 이름으로 낸다(사용자 지시 2026-12-02). */
+  it('원천 전표 유형은 이름으로 내고 그 번호는 내지 않는다', () => {
     renderPane();
 
     const body = table().textContent ?? '';
 
-    expect(body).toContain('GOODS_RECEIPT');
+    expect(body).toContain(t.history.codeNames.sourceDocumentType.GOODS_RECEIPT ?? '');
+    expect(body).not.toContain('GOODS_RECEIPT');
     /* 픽스처의 번호 대역(9900대)이 표 어디에도 나오지 않는다. */
     expect(body).not.toContain('9901');
     expect(body).not.toContain('9902');

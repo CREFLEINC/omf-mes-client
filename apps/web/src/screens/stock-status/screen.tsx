@@ -1188,31 +1188,38 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
             role="region"
             aria-label={`${t.panes.detail} · ${t.panes.history}`}
           >
-            <section className="pane stock-status-detail-tabs" aria-label={t.panes.detail}>
-              <Tabs
-                aria-label={`${t.detailTabs.info} · ${t.detailTabs.history}`}
-                items={[
-                  {
-                    value: 'info',
-                    label: t.detailTabs.info,
-                    content: detailTab === 'info' ? detailPane() : null,
-                  },
-                  {
-                    value: 'history',
-                    label: t.detailTabs.history,
-                    content:
-                      detailTab === 'history'
-                        ? /* 고른 LOT 이 없으면 LOT 정보 탭과 같은 「고르세요」를 낸다. */
-                          (historySection ?? detailPane())
-                        : null,
-                  },
-                ]}
-                value={detailTab}
-                onChange={(next) => {
-                  setDetailTab(next === 'history' ? 'history' : 'info');
-                }}
-              />
-            </section>
+            {/* 고른 LOT 이 없으면 탭을 세우지 않고 「선택한 재고가 없습니다」만 낸다(사용자 지시 2026-12-02). */}
+            {selectedLotId === null ? (
+              <section className="pane" aria-label={t.panes.detail}>
+                {detailPane()}
+              </section>
+            ) : (
+              <section className="pane stock-status-detail-tabs" aria-label={t.panes.detail}>
+                <Tabs
+                  aria-label={`${t.detailTabs.info} · ${t.detailTabs.history}`}
+                  items={[
+                    {
+                      value: 'info',
+                      label: t.detailTabs.info,
+                      content: detailTab === 'info' ? detailPane() : null,
+                    },
+                    {
+                      value: 'history',
+                      label: t.detailTabs.history,
+                      content:
+                        detailTab === 'history'
+                          ? /* 고른 LOT 이 없으면 LOT 정보 탭과 같은 「고르세요」를 낸다. */
+                            (historySection ?? detailPane())
+                          : null,
+                    },
+                  ]}
+                  value={detailTab}
+                  onChange={(next) => {
+                    setDetailTab(next === 'history' ? 'history' : 'info');
+                  }}
+                />
+              </section>
+            )}
           </div>
         )}
       </div>

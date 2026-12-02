@@ -107,18 +107,21 @@ export const buildLineColumns = ({
       key: 'item',
       header: t.history.lines.itemCode,
       width: WIDTH.itemCode,
+      align: 'center',
       render: (line) => itemCodeNameOf(line).code,
     },
     {
       key: 'itemName',
       header: t.history.lines.itemName,
       width: WIDTH.itemName,
+      align: 'center',
       render: (line) => itemCodeNameOf(line).name,
     },
     {
       key: 'lot',
       header: t.history.lines.lot,
       width: WIDTH.lot,
+      align: 'center',
       /*
        * **`null`이 확정된 뜻을 갖는 자리다**(계획 결정 10) — LOT을 관리하지 않는 품목의
        * 라인은 비는 것이 정상이라 「(LOT 무관)」으로 적는다. 잔액 표와 같은 표기다.
@@ -132,8 +135,7 @@ export const buildLineColumns = ({
       key: 'qty',
       header: t.history.lines.qty,
       width: WIDTH.qty,
-      /* 수량은 우측 정렬한다 — 자릿수가 맞아야 크기를 눈으로 견줄 수 있다. */
-      align: 'end',
+      align: 'center',
       /* 서버가 준 값을 그대로 그린다. 부호를 바꾸거나 절댓값을 취하지 않는다. */
       render: (line) => line.qty,
     },
@@ -141,6 +143,7 @@ export const buildLineColumns = ({
       key: 'uom',
       header: t.history.lines.uom,
       width: WIDTH.uom,
+      align: 'center',
       render: (line) => describeReference(toReference(uomLookup, line.uomId)),
     },
     /*
@@ -151,24 +154,28 @@ export const buildLineColumns = ({
       key: 'fromWarehouse',
       header: t.history.lines.fromWarehouse,
       width: WIDTH.place,
+      align: 'center',
       render: (line) => warehouseName(line.fromWarehouseId),
     },
     {
       key: 'fromLocation',
       header: t.history.lines.fromLocation,
       width: WIDTH.place,
+      align: 'center',
       render: (line) => placeName(line.fromLocationId, line.fromWarehouseId),
     },
     {
       key: 'toWarehouse',
       header: t.history.lines.toWarehouse,
       width: WIDTH.place,
+      align: 'center',
       render: (line) => warehouseName(line.toWarehouseId),
     },
     {
       key: 'toLocation',
       header: t.history.lines.toLocation,
       width: WIDTH.place,
+      align: 'center',
       render: (line) => placeName(line.toLocationId, line.toWarehouseId),
     },
   ];
@@ -201,7 +208,8 @@ export const TransactionLineTable = ({
 
   return (
     <>
-      <div className="wide-table">
+      {/* 위 수불 이력 표와 같은 목록 모양 — 제목 왼쪽 · 칸 가운데 · 한 줄(사용자 지시 2026-12-02). */}
+      <div className="wide-table stock-status-history-table stock-status-line-table">
         <Table
           density="compact"
           caption={t.history.lines.title}

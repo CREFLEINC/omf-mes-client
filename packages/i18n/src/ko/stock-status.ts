@@ -313,6 +313,25 @@ export const stockStatus = {
    * 확정되지 않아 자리표시가 비고, 「조회해야 선택지가 생긴다」는 순환이 된다.
    */
   history: {
+    /** 거래 유형 · 원천 전표 · 상태의 이름 — 서버가 코드로만 준다(사용자 지시 2026-12-02). */
+    codeNames: {
+      transactionType: {
+        GOODS_RECEIPT: '입고',
+        GOODS_ISSUE: '출고',
+        INVENTORY_ADJUSTMENT: '재고조정',
+        STOCK_TRANSFER: '재고이동',
+        RECYCLE_ENTRY: '재생재',
+        LOT_SPLIT: 'LOT 분할',
+      } as Readonly<Record<string, string>>,
+      sourceDocumentType: {
+        GOODS_RECEIPT: '입고 전표',
+        GOODS_ISSUE: '출고 전표',
+        INVENTORY_ADJUSTMENT: '재고조정 전표',
+        STOCK_TRANSFER: '재고이동 전표',
+        RECYCLE_ENTRY: '재생재 전표',
+      } as Readonly<Record<string, string>>,
+      status: { POSTED: '전기 완료', CANCELLED: '취소' } as Readonly<Record<string, string>>,
+    },
     periodFrom: '영업일 시작',
     periodTo: '영업일 종료',
     table: {

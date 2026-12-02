@@ -18169,6 +18169,13 @@ dialog.layout-editor-dialog {
   transform: translateY(-50%);
 }
 
+/* 거래 라인 표 — 수불 이력 표와 같은 목록 모양, 칸은 한 줄(넘치면 말줄임 · 사용자 지시 2026-12-02). */
+.stock-status-line-table table > tbody > tr > td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* LOT별 아래 구획 탭(LOT 정보 · 수불 이력) — 탭 안의 수불 이력은 바깥 구획 상자를 그대로 쓰고 한 겹 더 두르지 않는다. */
 .stock-status-detail-tabs .pane {
   border: none;
