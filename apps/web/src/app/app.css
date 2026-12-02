@@ -42609,6 +42609,9 @@ body:has(
  */
 .hub-actions:has(> .stock-status-refresh-button) > .inspection-hub-counts {
   order: 1;
+  /* [갱신]과 품질 상태 칩 사이 세로 구분선(사용자 지시 2026-12-02). */
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--outline-variant);
 }
 
 .hub-actions:has(> .stock-status-refresh-button) > .more-menu {
