@@ -1,4 +1,4 @@
-import { Button, Dialog, Radio, RadioGroup } from '@crefle/web-ui';
+import { Button, Dialog, Icon, Radio, RadioGroup } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -178,25 +178,39 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
 
   return (
     <div className="stock-status-lot-actions">
-      <Button
-        size="sm"
-        disabled={reinstatable.length === 0}
-        onClick={() => {
-          start('reinstate', reinstatable);
-        }}
-      >
-        {t.actions.reinstate}
-      </Button>
-      <Button
-        size="sm"
-        variant="outlined"
-        disabled={scrap.length === 0}
-        onClick={() => {
-          start('disposal', scrap);
-        }}
-      >
-        {t.actions.requestDisposal}
-      </Button>
+      {/*
+       * 할 수 없는 일의 단추는 세우지 않는다 — 처리 대기 판정이 없으면 단추 대신 안내 한 줄(사용자 지시 2026-12-02).
+       * 판정을 읽는 동안에는 아무것도 내지 않는다(「없습니다」로 깜빡이지 않게).
+       */}
+      {reinstatable.length > 0 && (
+        <Button
+          size="sm"
+          leadingIcon={<Icon name="undo" size={18} />}
+          onClick={() => {
+            start('reinstate', reinstatable);
+          }}
+        >
+          {t.actions.reinstate}
+        </Button>
+      )}
+      {scrap.length > 0 && (
+        <Button
+          size="sm"
+          variant="outlined"
+          leadingIcon={<Icon name="delete" size={18} />}
+          onClick={() => {
+            start('disposal', scrap);
+          }}
+        >
+          {t.actions.requestDisposal}
+        </Button>
+      )}
+      {target !== null && pending.isSuccess && reinstatable.length === 0 && scrap.length === 0 && (
+        <p className="iqc-inspection-action-note" data-tone="info" role="status">
+          <Icon name="info" size={16} aria-hidden />
+          {t.actions.noDisposition}
+        </p>
+      )}
       {picking !== null && (
         <PickDialog
           action={picking}

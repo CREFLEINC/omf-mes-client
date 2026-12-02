@@ -86,6 +86,8 @@ interface StubOptions {
   createError?: unknown;
   /** 전기 응답을 붙들어 「보내는 중」을 유지한다. */
   holdPost?: boolean;
+  /** 폐기 거래처가 하나도 없다 — 거래처 칸이 잠기는지 본다. */
+  noPartners?: boolean;
 }
 
 /** 전기 응답을 «끝나지 않게» 붙든다 — 「보내는 중」 상태를 재려면 응답이 오면 안 된다. */
@@ -148,7 +150,10 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
       match: (r) => r.url.includes('/mdm/partners'),
       respond: () =>
         jsonResponse({
-          items: [{ partnerId: 303, partnerCode: 'P-303', partnerName: '한빛폐기물' }],
+          items:
+            options.noPartners === true
+              ? []
+              : [{ partnerId: 303, partnerCode: 'P-303', partnerName: '한빛폐기물' }],
           page,
         }),
     },
@@ -533,13 +538,25 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     expect(screen.getByRole('button', { name: t.request.open })).toBeInTheDocument();
   });
 
-  /** 확정하면 되돌릴 수 없다는 안내를 확인 단추 왼쪽에 둔다(명세 4장). */
-  it('요청 창에 취소할 수 없다는 안내를 둔다', async () => {
+  /* 고를 거래처가 없으면 거래처 칸을 빼고 자체 폐기만 둔다(사용자 지시 2026-12-02). */
+  it('폐기 거래처가 없으면 거래처 칸 없이 자체 폐기가 켜져 고정되고 안내가 보인다', async () => {
+    await openRequestDialog({ noPartners: true });
+
+    const dialog = await screen.findByRole('dialog');
+    const self = await within(dialog).findByRole('checkbox', { name: t.issue.selfDisposal });
+    await waitFor(() => expect(self).toBeChecked());
+    expect(self).toBeDisabled();
+    expect(within(dialog).getByText(t.issue.noPartnerNote)).toBeVisible();
+    await waitFor(() => expect(within(dialog).queryByLabelText(t.issue.partnerLabel)).toBeNull());
+  });
+
+  /** 재등록 창과 맞춰 확인 단추 옆 「확정하면 취소할 수 없습니다.」를 두지 않는다(사용자 지시 2026-12-02). */
+  it('요청 창에 취소 불가 안내 줄을 두지 않는다', async () => {
     await openRequestDialog();
 
     const dialog = await screen.findByRole('dialog');
 
-    expect(within(dialog).getByText(t.request.irreversibleNote)).toBeInTheDocument();
+    expect(within(dialog).queryByText('확정하면 취소할 수 없습니다.')).toBeNull();
   });
 
   /**
@@ -558,15 +575,15 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     ).not.toBeInTheDocument();
   });
 
-  /** ⛔ 승인·반려는 이 화면에 없다(J-10) — 어디서 하는지를 결재선 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */
-  it('승인·반려 버튼을 두지 않고 결재함을 가리킨다', async () => {
+  /** ⛔ 승인·반려는 이 화면에 없다(J-10). 요청 창의 결재선 옆 ⓘ 안내는 걷었다(사용자 지시 2026-12-02). */
+  it('승인·반려 버튼을 두지 않고, 요청 창에는 결재함 안내를 두지 않는다', async () => {
     await openRequestDialog();
 
     await screen.findByRole('heading', { name: titled(t.panes.targets) });
 
     expect(
-      within(screen.getByRole('dialog')).getByRole('button', { name: t.approvalWhere }),
-    ).toBeInTheDocument();
+      within(screen.getByRole('dialog')).queryByRole('button', { name: t.approvalWhere }),
+    ).toBeNull();
     expect(screen.queryByRole('button', { name: '승인' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '반려' })).not.toBeInTheDocument();
   });

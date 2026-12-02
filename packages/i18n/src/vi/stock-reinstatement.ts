@@ -14,13 +14,15 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
   },
   fields: {
     sourceWarehouse: 'Kho hiện tại',
-    targetWarehouse: 'Kho đích',
+    /** 재고를 옮겨 갈 창고 — 서버 toWarehouseId(사용자 지시 2026-12-02 「이동 위치」). */
+    targetWarehouse: 'Vị trí chuyển đến',
+    /** 재등록 창의 출발 위치 — 그 LOT 의 보류 재고가 있는 창고 · 위치(읽기 전용). */
+    sourceLocation: 'Vị trí xuất phát',
     targetLocation: 'Vị trí đích',
     completedOnly: 'Chỉ đã đánh giá xong',
     lot: 'LOT thành phẩm',
     materialLot: 'LOT vật tư',
     productionLot: 'LOT sản xuất',
-    anyLot: 'LOT',
     itemCode: 'Mã mặt hàng',
     itemName: 'Tên mặt hàng',
     qty: 'Số lượng',
@@ -37,8 +39,6 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     prevPage: 'Trước',
     nextPage: 'Sau',
     confirm: 'Xác nhận đăng ký lại',
-    submit: 'Chốt đăng ký lại',
-    keepEditing: 'Tiếp tục nhập',
     close: 'Đóng',
   },
   accessibility: {
@@ -59,9 +59,6 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     noExpiry: 'Không có',
     remainingDays: (days: number): string => `Còn lại ${String(days)} ngày`,
     expiredDays: (days: number): string => `Đã qua ${String(days)} ngày`,
-    holdingQty: (qty: number): string => `Đang giữ ${String(qty)}`,
-    partial: (qty: number): string => `${String(qty)} sẽ ở lại kho hàng lỗi.`,
-    full: 'Đăng ký lại toàn bộ số lượng đang giữ.',
     page: (start: number, end: number, total: number): string =>
       `${String(start)}–${String(end)} / Tổng ${String(total)} mục`,
   },
@@ -79,36 +76,36 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     qtyExceeded: (qty: number): string => `Không được vượt quá ${String(qty)} đang giữ.`,
     releaseReasonRequired: 'Hãy chọn lý do gỡ.',
     releaseReasonUnavailable: 'Phải tải xong giá trị gốc của lý do gỡ mới chốt được.',
-    optionalReasonEmpty:
-      'Chưa có lý do đăng ký lại nào được đăng ký. Đây là mục tùy chọn nên không chặn việc chốt.',
     selectPlaceholder: 'Hãy chọn',
+    /** Chữ mờ từng ô. */
+    placeholders: {
+      targetWarehouse: 'Chọn vị trí chuyển đến',
+      targetLocation: 'Chọn vị trí đích',
+      hold: 'Chọn tạm giữ cần giải phóng',
+      qty: 'Nhập số lượng',
+      releaseReason: 'Chọn lý do giải phóng',
+      reason: 'Chọn lý do tái nhập',
+      remarks: 'Nhập ghi chú',
+    },
     noStockableLocation: 'Kho này không có vị trí nào để tồn kho. Hãy chọn kho khác.',
     noTargetWarehouse:
       'Không có kho nào để chuyển mặt hàng này. Hãy đăng ký kho trước trong quản lý kho.',
   },
   warning: {
-    title: 'Đăng ký lại xong thì LOT này sẽ xuất hàng được',
-    transition: 'Lot Status: Hold → Release',
-    stock: (target: string, qty: number): string =>
-      `Tồn kho: kho hàng lỗi → ${target} ${String(qty)}`,
+    title: 'Đăng ký lại thì LOT sẽ được giải phóng tạm giữ',
+    stock: (target: string, qty: number, uom: string): string =>
+      `Chuyển số lượng đã chọn ${String(qty)} ${uom} từ kho hàng lỗi sang ${target}.`,
+    targetType: { MATERIAL: 'Kho vật tư', PRODUCT: 'Kho thành phẩm' },
     concessionTitle: 'Đăng ký lại xong thì tồn kho đặc cách này được dùng như tồn kho khác',
     concessionStock: (qty: number): string =>
       `Tồn kho: kho hàng lỗi → kho đã chọn ${String(qty)} (bình thường · khả dụng)`,
-    noUndo: 'Không có nút hoàn tác. Muốn chặn lại thì phải làm lại thủ tục đánh giá và tạm giữ.',
+    noUndo: 'Muốn tạm giữ lại thì phải làm lại thủ tục đánh giá và tạm giữ.',
     shelfLife: (days: number): string =>
       days < 0
         ? `Hạn sử dụng đã qua ${String(Math.abs(days))} ngày. Hãy kiểm tra chính sách hạn sử dụng trước khi xuất hàng.`
         : `Còn lại ${String(days)} ngày. Nếu ngắn hơn hạn sử dụng còn lại tối thiểu của khách hàng thì không xuất hàng được.`,
   },
-  confirm: {
-    title: 'Đăng ký lại tồn kho chứ?',
-    targetPlace: 'Vị trí đăng ký lại',
-    after: 'Sau khi đăng ký lại, có thể dùng làm tồn kho khả dụng tại vị trí đã chọn.',
-    irreversible:
-      'Sau khi xác nhận, không thể hoàn tác trên màn hình này. Muốn hạn chế sử dụng lại phải qua thủ tục phán định · tạm giữ.',
-  },
   success: (qty: number): string => `Đã đăng ký lại ${String(qty)} tồn kho.`,
-  irreversibleNote: 'Sau khi xác nhận thì không thể hủy.',
   empty: {
     title: 'Không có mục nào chờ đăng ký lại',
     description:

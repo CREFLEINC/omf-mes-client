@@ -3,13 +3,14 @@ import { messages } from '@omf-mes/i18n';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import type { StockCodeNames } from './code-names';
+import { qualityTone } from './code-tone';
 import { DetailBlock, InfoTable } from './detail-block';
 import {
   LotDispositionActions,
   usePendingDecisions,
   type PendingDecision,
 } from './lot-disposition-actions';
-import { describeReference, toReference, useLotOptions, type ReferenceSource } from './lookups';
+import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { useBalanceList } from './queries';
 import type { BalanceView } from './types';
 
@@ -17,6 +18,8 @@ const t = messages.stockStatus;
 
 export interface RowDetailPaneProps {
   row: BalanceView;
+  /** 상하 배치면 상세 칸이 넓어 품목코드 · 품목명을 한 줄에 둔다(사용자 지시 2026-12-02). */
+  isStacked?: boolean;
   warehouseId: number;
   scope: StockScope;
   itemCode: string;
@@ -34,6 +37,7 @@ export interface RowDetailPaneProps {
  */
 export const RowDetailPane = ({
   row,
+  isStacked = false,
   warehouseId,
   scope,
   itemCode,
@@ -49,48 +53,50 @@ export const RowDetailPane = ({
     ...(row.locationId === null ? {} : { locationId: row.locationId }),
     itemTypeCode: [...STOCK_SCOPE_ITEM_TYPES[scope]],
   });
-  const lotNames = useLotOptions(row.itemId, true);
   const pending = usePendingDecisions({ warehouseId, itemId: row.itemId }, scope);
   const uom = describeReference(toReference(uomLookup, row.uomId));
 
   const lotColumns: Column<BalanceView>[] = [
     {
       key: 'lot',
-      header: t.table.lot,
+      header: t.rowDetail.lotNo,
       width: '200px',
+      align: 'center',
       render: (lot) =>
-        lot.lotId === null ? t.values.noLot : describeReference(toReference(lotNames, lot.lotId)),
+        /* 응답의 LOT 번호를 그대로 쓴다(omf-all-around#379). */
+        lot.lotId === null ? t.values.noLot : (lot.lotNo ?? t.values.unknown),
     },
     {
       key: 'onHand',
       header: t.table.onHandQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (lot) => lot.onHandQty,
     },
     {
       key: 'available',
       header: t.table.availableQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (lot) => lot.availableQty,
     },
     {
       key: 'blocked',
       header: t.table.blockedQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (lot) => lot.blockedQty,
     },
     {
       key: 'quality',
       header: t.table.qualityStatus,
       width: '120px',
+      align: 'center',
       render: (lot) =>
         lot.qualityStatusCode === null ? (
           t.values.empty
         ) : (
-          <Chip variant="status" size="sm">
+          <Chip variant="status" size="sm" status={qualityTone(lot.qualityStatusCode)}>
             {codeNames.quality(lot.qualityStatusCode)}
           </Chip>
         ),
@@ -98,11 +104,18 @@ export const RowDetailPane = ({
   ];
 
   const decisionColumns: Column<PendingDecision>[] = [
-    { key: 'lot', header: t.table.lot, width: '200px', render: (d) => d.lotNo ?? t.values.noLot },
+    {
+      key: 'lot',
+      header: t.rowDetail.lotNo,
+      width: '200px',
+      align: 'center',
+      render: (d) => d.lotNo ?? t.values.noLot,
+    },
     {
       key: 'type',
       header: t.rowDetail.decisionType,
       width: '120px',
+      align: 'center',
       render: (d) =>
         t.pick.types[d.dispositionTypeCode as keyof typeof t.pick.types] ?? d.dispositionTypeCode,
     },
@@ -110,7 +123,7 @@ export const RowDetailPane = ({
       key: 'qty',
       header: t.rowDetail.decisionQty,
       width: '120px',
-      align: 'end',
+      align: 'center',
       render: (d) => d.decisionQty,
     },
   ];
@@ -125,21 +138,32 @@ export const RowDetailPane = ({
       >
         <InfoTable
           label={t.rowDetail.summary}
+          /*
+           * 품목코드 · 품목명 · 위치는 한 줄씩(긴 품목명이 두 줄로 꺾이지 않게), 수량은 보유 · 단위 / 가용 · 보류로
+           * 짝짓는다. 상하 배치는 칸이 넓어 품목코드 · 품목명을 한 줄에 둔다(사용자 지시 2026-12-02).
+           */
+          /* 상하 배치는 수량 넷(보유 · 단위 · 가용 · 보류)을 한 줄에 둔다(사용자 지시 2026-12-02). */
+          pairsPerRow={isStacked ? 4 : 2}
           items={[
-            { key: 'itemCode', label: t.table.itemCode, value: itemCode },
-            { key: 'itemName', label: t.table.itemName, value: itemName },
+            {
+              key: 'itemCode',
+              label: t.table.itemCode,
+              value: <strong className="stock-status-item-code">{itemCode}</strong>,
+              wide: !isStacked,
+            },
+            { key: 'itemName', label: t.table.itemName, value: itemName, wide: !isStacked },
             ...(locationName === null
               ? []
               : [{ key: 'location', label: t.table.location, value: locationName, wide: true }]),
-            { key: 'onHand', label: t.detail.onHandQty, value: row.onHandQty },
+            { key: 'onHand', label: t.detail.onHandQty, value: row.onHandQty, breakBefore: true },
+            { key: 'uom', label: t.detail.uom, value: uom },
             { key: 'available', label: t.detail.availableQty, value: row.availableQty },
             { key: 'blocked', label: t.detail.blockedQty, value: row.blockedQty },
-            { key: 'uom', label: t.detail.uom, value: uom },
           ]}
         />
       </DetailBlock>
 
-      <DetailBlock title={t.rowDetail.lots}>
+      <DetailBlock title={t.rowDetail.lots} divided>
         {lots.isPending ? (
           <div role="status" aria-label={t.rowDetail.lots}>
             <SkeletonText lines={2} />
@@ -158,7 +182,7 @@ export const RowDetailPane = ({
         )}
       </DetailBlock>
 
-      <DetailBlock title={t.rowDetail.pending}>
+      <DetailBlock title={t.rowDetail.pending} divided>
         <div className="stock-status-row-detail-table">
           <Table
             density="compact"

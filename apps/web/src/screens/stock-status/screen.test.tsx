@@ -329,7 +329,7 @@ const renderScreen = (
  * 품목 칸을 「전체」로 돌려 조회한다 — 마우스만으로 품목 조건을 푸는 길. 품목은 조건 줄에 보이는 칸이라 칩이 없다(C-6).
  */
 const clearItemAndSearch = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-  await user.click(screen.getByLabelText(t.fields.item));
+  await user.click(screen.getByLabelText(t.filterLabels.item));
   await user.click(await screen.findByRole('option', { name: t.filters.all }));
   await user.click(screen.getByRole('button', { name: messages.common.search }));
 };
@@ -385,7 +385,7 @@ const balanceTable = (): HTMLElement => screen.getByRole('table');
 const headerNames = (): string[] =>
   within(balanceTable())
     .getAllByRole('columnheader')
-    .map((cell) => cell.textContent ?? '');
+    .map((cell) => (cell.textContent ?? '').replace('drag_indicator', ''));
 
 /**
  * 지금 정렬 표시가 켜져 있는 머리글. **`aria-sort`로 본다** — 주소의 `sort` 키만 보면
@@ -399,7 +399,7 @@ const sortedHeaderNames = (): string[] =>
 
       return direction !== null && direction !== 'none';
     })
-    .map((cell) => cell.textContent ?? '');
+    .map((cell) => (cell.textContent ?? '').replace('drag_indicator', ''));
 
 describe('StockStatusScreen — 창고를 고르기 전', () => {
   /*
@@ -462,17 +462,10 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
 
 describe('StockStatusScreen — 품목 이름', () => {
   /*
-   * 선택칸 목록은 한 쪽(계약 기본 50건)만 받는다. 품목이 많은 고객사에서는 표에 선 품목이 그
-   * 쪽에 없어 품목 열이 전부 「알 수 없음」이 됐다 — 정상 값이 잘못된 값으로 읽힌다
-   * (PICK-ISSUE-01 D2 실기: 위치별 보기에서 A5C1M50101 이 알 수 없음으로 섰다).
+   * 표의 품목코드 · 품목명은 **응답의 값**이다(omf-all-around#379). 예전에는 선택칸 목록이 한 쪽뿐이라
+   * 표에 선 품목을 번호마다 상세(`/mdm/items/{id}`)로 불러 풀었다(PICK-ISSUE-01 D2) — 이제 부르지 않는다.
    */
-  it('선택칸 목록에 없는 품목도 표에서는 이름으로 선다', async () => {
-    const beyondFirstPage = {
-      itemId: 9302,
-      itemCode: 'A5C1M50101',
-      itemName: 'PI SENSOR-SG2A241',
-      isActive: true,
-    };
+  it('표의 품목 이름은 응답 값이라 품목 상세를 부르지 않는다', async () => {
     const { requests } = renderScreen(
       [
         balanceRoute(),
@@ -480,7 +473,7 @@ describe('StockStatusScreen — 품목 이름', () => {
         lookupRoute(LOCATIONS_PATH, locationFixtures),
         /* 선택칸 목록은 첫 쪽뿐이고 그 안에 9302 가 없다 — 실기와 같은 형상이다. */
         truncatedLookupRoute(ITEMS_PATH, itemFixtures),
-        itemDetailRoute([...itemFixtures, beyondFirstPage]),
+        itemDetailRoute(itemFixtures),
         lookupRoute(LOTS_PATH, lotFixtures),
         lookupRoute(UOMS_PATH, uomFixtures),
         lookupRoute(PARTNERS_PATH, partnerFixtures),
@@ -488,22 +481,20 @@ describe('StockStatusScreen — 품목 이름', () => {
       WITH_WAREHOUSE,
     );
 
-    expect(await screen.findByText('PI SENSOR-SG2A241')).toBeInTheDocument();
-    /* 표에 선 번호만, 그것도 번호마다 한 번씩 부른다 — 줄마다 부르지도 목록을 훑지도 않는다. */
-    const detailRequests = requests.filter((each) => /^\/mdm\/items\/\d+$/.test(each.url.pathname));
-    const askedIds = new Set(detailRequests.map((each) => each.url.pathname));
-
-    expect(askedIds.size).toBe(3);
-    expect(detailRequests).toHaveLength(askedIds.size);
+    expect(await screen.findByText('합성 품목 나')).toBeInTheDocument();
+    expect(screen.getByText('SAMPLE-ITEM-02')).toBeInTheDocument();
+    expect(requests.filter((each) => /^\/mdm\/items\/\d+$/.test(each.url.pathname))).toHaveLength(
+      0,
+    );
   });
 
-  /* 없는 품목은 「알 수 없음」이다 — 못 받은 것과 갈라야 뜻이 뒤집히지 않는다(#47). */
-  it('상세에도 없는 품목은 알 수 없음으로 남는다', async () => {
+  /* 선택칸 목록 · 상세 어디에도 없는 품목도 응답 값으로 선다 — 「알 수 없음」이 생기지 않는다. */
+  it('참조 목록에 없는 품목도 「알 수 없음」이 아니다', async () => {
     renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
 
     await screen.findByText(ITEM_NAME);
 
-    expect(screen.getAllByText(t.values.unknown).length).toBeGreaterThan(0);
+    expect(balanceTable()).not.toHaveTextContent(t.values.unknown);
   });
 });
 
@@ -607,7 +598,7 @@ describe('StockStatusScreen — 창고를 고른 뒤', () => {
 
     await screen.findByText(ITEM_NAME);
 
-    await user.click(screen.getByLabelText(t.fields.item));
+    await user.click(screen.getByLabelText(t.filterLabels.item));
     await user.click(await screen.findByRole('option', { name: ITEM_LABEL }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -631,7 +622,7 @@ describe('StockStatusScreen — 창고를 고른 뒤', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByLabelText(t.fields.item));
+    await user.click(screen.getByLabelText(t.filterLabels.item));
     await user.click(await screen.findByRole('option', { name: ITEM_LABEL }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -833,32 +824,31 @@ describe('StockStatusScreen — 보기 전환', () => {
     });
 
     expect(currentLocation()).toContain('sort=locationCode');
-    expect(lastQuery(requests, BALANCES_PATH)?.get('sort')).toBe('locationCode');
+    expect(lastQuery(requests, BALANCES_PATH)?.get('sort')).toBe('locationCode,asc');
   });
 
-  /*
-   * **LOT별 보기는 품목을 고른 뒤에만 연다**(계획 결정 11). LOT을 번호 여러 개로 조회할
-   * 수단이 없어 품목이 이름을 풀 범위를 정한다 — 열어 두면 표가 「알 수 없음」으로 덮인다.
-   */
-  /* 「품목을 고르면 LOT별로 볼 수 있습니다.」 안내는 걷었다(사용자 지시 · #360) — 탭만 잠긴다. */
-  it('품목이 없으면 LOT별 탭이 잠긴다', async () => {
+  /* LOT별 보기는 품목 없이도 연다 — 잔액 응답이 LOT 번호(`lotNo`)를 준다(omf-all-around#379). */
+  it('품목이 없어도 LOT별 탭이 열려 있다', async () => {
     renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
 
     await screen.findAllByText(ITEM_NAME);
 
-    /* 디자인 시스템 `Tabs`는 `aria-disabled`로 잠근다(실측) — 탭 로빙에서 건너뛴다. */
-    expect(screen.getByRole('tab', { name: t.views.lot })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('tab', { name: t.views.lot })).not.toHaveAttribute('aria-disabled');
   });
 
-  it('잠긴 LOT별 탭을 눌러도 보기가 바뀌지 않는다', async () => {
+  it('품목 없이 LOT별 탭을 누르면 LOT별로 조회한다', async () => {
     const { requests, user } = renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
 
     await screen.findAllByText(ITEM_NAME);
 
     await user.click(screen.getByRole('tab', { name: t.views.lot }));
 
-    expect(currentLocation()).not.toContain('view=lot');
-    expect(lastQuery(requests, BALANCES_PATH)?.has('groupBy')).toBe(false);
+    await waitFor(() => {
+      expect(currentLocation()).toContain('view=lot');
+    });
+    await waitFor(() => {
+      expect(lastQuery(requests, BALANCES_PATH)?.get('groupBy')).toBe('LOT');
+    });
   });
 
   it('품목을 고르면 LOT별 탭이 열린다', async () => {
@@ -880,11 +870,8 @@ describe('StockStatusScreen — 보기 전환', () => {
 });
 
 describe('StockStatusScreen — 정렬', () => {
-  /*
-   * **서버 정렬이다** — 계약이 전체 결과를 정렬해 쪽을 다시 나눠 준다.
-   * 방향을 받는 파라미터가 계약에 없으므로 방향을 뜻하는 키를 만들지 않는다.
-   */
-  it('머리글을 누르면 열만 실리고 방향 키가 실리지 않는다', async () => {
+  /* **서버 정렬이다** — 열과 방향을 함께 싣는다(`sort=열,asc|desc` · omf-all-around#379). */
+  it('머리글을 누르면 열과 오름차순이 실린다', async () => {
     const { requests, user } = renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
 
     await screen.findAllByText(ITEM_NAME);
@@ -892,16 +879,8 @@ describe('StockStatusScreen — 정렬', () => {
     await user.click(screen.getByRole('button', { name: t.table.onHandQty }));
 
     await waitFor(() => {
-      expect(currentLocation()).toContain('sort=onHandQty');
+      expect(lastQuery(requests, BALANCES_PATH)?.get('sort')).toBe('onHandQty,asc');
     });
-
-    const query = lastQuery(requests, BALANCES_PATH);
-
-    expect(query?.get('sort')).toBe('onHandQty');
-
-    for (const key of ['direction', 'order', 'sortDirection', 'desc', 'asc']) {
-      expect(query?.has(key)).toBe(false);
-    }
   });
 
   /* **W-01-09와 반대다** — 서버 정렬이라 전체 순서가 바뀌어 3쪽의 뜻이 달라진다. */
@@ -922,14 +901,11 @@ describe('StockStatusScreen — 정렬', () => {
     expect(currentLocation()).not.toContain('page=');
   });
 
-  /*
-   * 사이클이 **「없음 → 이 열로 정렬 → 해제」 두 상태**다.
-   * 계약이 방향을 받지 않아 내림차순을 표기해도 서버가 그렇게 정렬해 주지 않는다.
-   */
-  it('같은 머리글을 다시 누르면 정렬이 풀리고 내림차순으로 들어가지 않는다', async () => {
+  /* 사이클은 표 그대로 「없음 → 오름 → 내림 → 없음」이다(사용자 지시 2026-12-02 · 오름/내림차순). */
+  it('같은 머리글을 다시 누르면 내림차순, 한 번 더 누르면 해제된다', async () => {
     const { requests, user } = renderScreen(
       [balanceRoute(), ...lookupRoutes()],
-      `${WITH_WAREHOUSE}&sort=onHandQty`,
+      `${WITH_WAREHOUSE}&sort=onHandQty%2Casc`,
     );
 
     await screen.findAllByText(ITEM_NAME);
@@ -937,9 +913,14 @@ describe('StockStatusScreen — 정렬', () => {
     await user.click(screen.getByRole('button', { name: t.table.onHandQty }));
 
     await waitFor(() => {
-      expect(currentLocation()).not.toContain('sort=');
+      expect(lastQuery(requests, BALANCES_PATH)?.get('sort')).toBe('onHandQty,desc');
     });
 
+    await user.click(screen.getByRole('button', { name: t.table.onHandQty }));
+
+    await waitFor(() => {
+      expect(currentLocation()).not.toContain('sort=');
+    });
     expect(lastQuery(requests, BALANCES_PATH)?.has('sort')).toBe(false);
   });
 
@@ -1157,13 +1138,12 @@ describe('StockStatusScreen — 참조 값의 네 갈래', () => {
     expect(await screen.findAllByText(ITEM_NAME)).not.toHaveLength(0);
   });
 
-  it('참조 목록에 없는 번호는 「알 수 없음」이다', async () => {
-    renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
+  /* 표의 품목 · LOT · 위치는 응답 값이라(omf-all-around#379) 목록에 없는 번호(9302 · 9202)도 이름으로 선다. */
+  it('참조 목록에 없는 번호도 응답 값으로 보이고 「알 수 없음」이 아니다', async () => {
+    renderScreen([balanceRoute(), ...lookupRoutes()], `${WITH_WAREHOUSE}&view=location`);
 
-    await screen.findAllByText(ITEM_NAME);
-
-    // 9302 품목이 참조 목록에 없다.
-    expect(balanceTable()).toHaveTextContent(t.values.unknown);
+    expect(await screen.findAllByText('SAMPLE-LOC-02 · 합성 위치 나')).not.toHaveLength(0);
+    expect(balanceTable()).not.toHaveTextContent(t.values.unknown);
   });
 
   /*
@@ -1309,45 +1289,30 @@ describe('StockStatusScreen — 매달린 참조', () => {
   });
 
   /*
-   * **품목 없이 LOT별 보기에 서 있는 상태를 만들지 않는다**(계획 결정 11).
-   *
-   * 「LOT 참조를 부르지 않는다」만 단언하면 **항상-참에 가깝다** — 부르지 않은 채로
-   * LOT 묶음 조회만 나가면 표의 LOT 칸이 전부 「알 수 없음」이 되는데, 그것이 바로
-   * 결정 11이 막으려던 #47 금지 표기다. 그래서 **표시 결과를 짝으로** 단언한다.
+   * **품목 없이 LOT별 주소로 들어와도 LOT별로 연다**(omf-all-around#379). LOT 칸은 응답의 `lotNo`를 그대로
+   * 그리므로 품목 LOT 목록을 부르지 않는다. 표시 결과를 짝으로 단언한다 — 번호가 보이고, LOT 무관 줄은 「LOT 무관」이 아니다.
    */
-  it('품목 없이 LOT별 주소로 들어오면 품목별로 읽고 LOT 참조를 부르지 않는다', async () => {
+  it('품목 없이 LOT별 주소로 들어오면 LOT별로 열리고 LOT 칸에 응답의 LOT 번호가 보인다', async () => {
     const { requests } = renderScreen(
       [balanceRoute(), ...lookupRoutes()],
       `${WITH_WAREHOUSE}&view=lot`,
     );
 
-    await screen.findAllByText(ITEM_NAME);
+    expect(await screen.findByText('SAMPLE-LOT-0001')).toBeInTheDocument();
+    expect(screen.getByText('SAMPLE-LOT-0002')).toBeInTheDocument();
 
+    expect(screen.getByRole('tab', { name: t.views.lot })).toHaveAttribute('aria-selected', 'true');
+    expect(lastQuery(requests, BALANCES_PATH)?.get('groupBy')).toBe('LOT');
     expect(requestsTo(requests, LOTS_PATH)).toHaveLength(0);
-
-    // 짝 단언 ① — 보기가 품목별로 읽힌다. LOT 묶음 조회 자체가 나가지 않는다.
-    expect(screen.getByRole('tab', { name: t.views.item })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(lastQuery(requests, BALANCES_PATH)?.has('groupBy')).toBe(false);
-
-    // 짝 단언 ② — 이름이 보이고, 「값이 잘못됐다」를 뜻하는 표기가 표를 덮지 않는다.
-    expect(within(balanceTable()).getAllByText(ITEM_NAME)).not.toHaveLength(0);
-    expect(within(balanceTable()).queryByText(t.values.noLot)).not.toBeInTheDocument();
   });
 
-  /*
-   * **마우스만으로 닿는 경로다**(주소 편집이 필요 없다) — LOT별 보기에서 품목 칸을 「전체」로 돌려
-   * 조회하면 품목이 사라진다. 이때도 같은 규칙이 적용돼 품목별로 되읽혀야 한다.
-   */
-  it('LOT별 보기에서 품목을 풀고 조회하면 품목별로 되읽힌다', async () => {
+  /* 품목 칸을 「전체」로 돌려 조회해도 보기는 그대로다 — 예전처럼 품목별로 되읽지 않는다. */
+  it('LOT별 보기에서 품목을 풀고 조회해도 LOT별 그대로다', async () => {
     const { requests, user } = renderScreen(
       [balanceRoute(), ...lookupRoutes()],
       `${WITH_WAREHOUSE}&item=9301&view=lot`,
     );
 
-    // 선행 단언 — 품목이 있는 동안에는 LOT 이름이 실제로 풀린다.
     expect(await screen.findByText('SAMPLE-LOT-0001')).toBeInTheDocument();
 
     await clearItemAndSearch(user);
@@ -1356,32 +1321,13 @@ describe('StockStatusScreen — 매달린 참조', () => {
       expect(currentLocation()).not.toContain('item=');
     });
 
-    // **못 푸는 LOT 이름이 표를 덮을 자리 자체가 사라진다** — 열이 없어진다.
-    await waitFor(() => {
-      expect(headerNames()).not.toContain(t.table.lot);
-    });
-
-    expect(lastQuery(requests, BALANCES_PATH)?.has('groupBy')).toBe(false);
-    expect(screen.getByRole('tab', { name: t.views.item })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(screen.queryByText('SAMPLE-LOT-0001')).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: t.views.lot })).toHaveAttribute('aria-disabled', 'true');
+    expect(currentLocation()).toContain('view=lot');
+    expect(lastQuery(requests, BALANCES_PATH)?.get('groupBy')).toBe('LOT');
+    expect(await screen.findByText('SAMPLE-LOT-0001')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: t.views.lot })).toHaveAttribute('aria-selected', 'true');
   });
 });
 
-/**
- * **부모 조건이 빠지면 종속 조건도 함께 뜻을 잃는다.**
- *
- * 이 화면은 두 종속 관계를 이미 선언해 두었다 — LOT은 품목에, 위치는 창고에 매달린다
- * (조건 줄의 안내 문구가 그렇게 말하고 `enabled`가 그렇게 부른다). 그런데 **조건 값 자체**는
- * 부모가 빠져도 남아, 요청에 계속 실리면서 칩은 「알 수 없음」으로 보였다.
- *
- * 이 저장소에서 「알 수 없음」은 뜻이 확정된 낱말이다 — 「이름 목록은 왔는데 그 안에 없다,
- * 즉 **값이 잘못됐다**」. 정상적으로 걸려 있고 결과를 좁히고 있는 조건에 그 표를 붙이면
- * 사용자는 결과가 좁아진 이유를 알 수 없고 걸린 값을 잘못된 것으로 읽는다(#47과 같은 갈래).
- */
 describe('StockStatusScreen — 부모가 빠진 종속 조건', () => {
   /** 리뷰 실측 경로 (a) — 마우스만으로 닿는다. */
   it('품목을 풀고 조회하면 LOT 조건이 요청에서도 칩에서도 사라진다', async () => {
@@ -1416,7 +1362,7 @@ describe('StockStatusScreen — 부모가 빠진 종속 조건', () => {
     expect(screen.queryByText(/^위치: /)).not.toBeInTheDocument();
 
     // 짝 단언 — 창고를 고르고 조회하면 위치 조건은 이미 뜻을 잃어 되살아나지 않는다.
-    await user.click(screen.getByLabelText(t.fields.warehouse));
+    await user.click(screen.getByLabelText(t.filterLabels.warehouse));
     await user.click(await screen.findByRole('option', { name: WAREHOUSE_LABEL }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -1446,7 +1392,7 @@ describe('StockStatusScreen — 부모가 빠진 종속 조건', () => {
       expect(screen.queryByText(/^LOT: /)).not.toBeInTheDocument();
     });
 
-    await user.click(screen.getByLabelText(t.fields.item));
+    await user.click(screen.getByLabelText(t.filterLabels.item));
     await user.click(await screen.findByRole('option', { name: ITEM_LABEL }));
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
@@ -1518,7 +1464,7 @@ describe('StockStatusScreen — 참조 선택지의 한계', () => {
 
     expect(balanceTable()).not.toHaveTextContent(t.values.inactiveSuffix.trim());
 
-    await user.click(screen.getByLabelText(t.fields.item));
+    await user.click(screen.getByLabelText(t.filterLabels.item));
 
     expect(
       await screen.findByRole('option', {
@@ -1539,7 +1485,11 @@ describe('StockStatusScreen — 코드 선택지', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByLabelText(t.fields.qualityStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.filterLabels.qualityStatus,
+      ),
+    );
 
     expect(screen.getByRole('option', { name: 'SAMPLE_Q_A' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'SAMPLE_Q_B' })).toBeInTheDocument();
@@ -1556,7 +1506,11 @@ describe('StockStatusScreen — 코드 선택지', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByLabelText(t.fields.qualityStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.filterLabels.qualityStatus,
+      ),
+    );
 
     expect(screen.getByRole('option', { name: 'SAMPLE_Q_Z' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: t.filters.all })).toBeInTheDocument();
@@ -1575,16 +1529,16 @@ describe('StockStatusScreen — 조건 초안의 수명', () => {
       WITH_WAREHOUSE,
     );
 
-    await screen.findByLabelText(t.fields.item);
+    await screen.findByLabelText(t.filterLabels.item);
 
-    await user.click(screen.getByLabelText(t.fields.item));
+    await user.click(screen.getByLabelText(t.filterLabels.item));
     await user.click(await screen.findByRole('option', { name: ITEM_LABEL }));
 
     release();
 
     await screen.findAllByText(ITEM_NAME);
 
-    expect(screen.getByLabelText(t.fields.item)).toHaveTextContent(ITEM_LABEL);
+    expect(screen.getByLabelText(t.filterLabels.item)).toHaveTextContent(ITEM_LABEL);
     // 아직 조회하지 않았으므로 주소는 그대로다.
     expect(currentLocation()).toBe(`${ROUTE}${WITH_WAREHOUSE}`);
   });
@@ -1602,7 +1556,7 @@ describe('StockStatusScreen — 조건 초안의 수명', () => {
     await user.click(screen.getByRole('button', { name: '주소 이동' }));
 
     await waitFor(() => {
-      expect(screen.getByLabelText(t.fields.item)).toHaveTextContent(ITEM_LABEL);
+      expect(screen.getByLabelText(t.filterLabels.item)).toHaveTextContent(ITEM_LABEL);
     });
   });
 });
@@ -1623,7 +1577,11 @@ describe('StockStatusScreen — 기준 시각과 새로고침', () => {
     expect(first).toMatch(/^마지막 갱신 \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
 
     // 조건 줄을 건드려 화면을 여러 번 다시 그린다.
-    await user.click(screen.getByLabelText(t.fields.qualityStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.filterLabels.qualityStatus,
+      ),
+    );
     await user.keyboard('{Escape}');
 
     expect(screen.getByTestId('as-of').textContent).toBe(first);
@@ -1677,7 +1635,8 @@ describe('StockStatusScreen — 기준 시각과 새로고침', () => {
 
     expect(query?.get('warehouseId')).toBe('9101');
     expect(query?.get('itemId')).toBe('9301');
-    expect(query?.get('sort')).toBe('onHandQty');
+    /* 방향 없는 옛 주소는 오름차순으로 읽어 방향을 실어 보낸다. */
+    expect(query?.get('sort')).toBe('onHandQty,asc');
     expect(query?.get('page')).toBe('2');
   });
 
@@ -1746,9 +1705,17 @@ describe('StockStatusScreen — 기준 시각과 새로고침', () => {
     const before = requestsTo(requests, BALANCES_PATH).length;
 
     // 화면을 여러 번 다시 그려도 재조회가 일어나지 않는다.
-    await user.click(screen.getByLabelText(t.fields.qualityStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.filterLabels.qualityStatus,
+      ),
+    );
     await user.keyboard('{Escape}');
-    await user.click(screen.getByLabelText(t.fields.inventoryStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.filterLabels.inventoryStatus,
+      ),
+    );
     await user.keyboard('{Escape}');
 
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(before);
@@ -1840,7 +1807,11 @@ describe('StockStatusScreen — LOT 고르기', () => {
       expect(requestsTo(requests, LOT_DETAIL_PATH)).toHaveLength(1);
     });
 
-    await user.click(screen.getByLabelText(t.fields.qualityStatus));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByLabelText(
+        t.filterLabels.qualityStatus,
+      ),
+    );
     await user.keyboard('{Escape}');
 
     expect(requestsTo(requests, LOT_DETAIL_PATH)).toHaveLength(1);
@@ -2249,10 +2220,13 @@ describe('StockStatusScreen — 이력 기간의 수명', () => {
    * 빼면 400이다 — 성능이 아니라 가능·불가능의 문제다.
    */
   it('기간이 없으면 이력을 부르지 않고 「아직 조회하지 않았다」를 낸다', async () => {
-    const { requests } = renderScreen(
+    const { requests, user } = renderScreen(
       [balanceRoute(), lotDetailRoute(heldLotDetail(TODAY)), ...historyRoutes(), ...lookupRoutes()],
       `${LOT_VIEW}&sel=9401`,
     );
+
+    /* 주소에 이력 기간이 없으면 LOT 정보 탭으로 열린다 — 수불 이력 탭을 누른다(사용자 지시 2026-12-02). */
+    await user.click(await screen.findByRole('tab', { name: t.detailTabs.history }));
 
     await screen.findByText(t.history.empty.notQueriedTitle);
 
@@ -2417,7 +2391,7 @@ describe('StockStatusScreen — 이력 쪽과 고른 거래', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     await user.click(
       screen.getByRole('button', { name: t.history.hideLinesRow('SAMPLE-IT-0001') }),
@@ -2446,7 +2420,7 @@ describe('StockStatusScreen — 이력 쪽과 고른 거래', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     await user.click(within(historyPane()).getByRole('button', { name: t.actions.nextPage }));
 
@@ -2469,7 +2443,7 @@ describe('StockStatusScreen — 이력 쪽과 고른 거래', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     await user.clear(screen.getByLabelText(t.history.periodTo));
     await user.type(screen.getByLabelText(t.history.periodTo), '2026-08-20');
@@ -2563,7 +2537,7 @@ describe('StockStatusScreen — 이력의 빈 상태와 실패', () => {
 
     /* 선행 단언 — 내야 하는 것은 실제로 그려져 있다(아무것도 안 그려도 통과하지 않게 한다). */
     expect(body).toContain('SAMPLE-IT-0001');
-    expect(body).toContain('GOODS_RECEIPT');
+    expect(body).toContain(t.history.codeNames.sourceDocumentType.GOODS_RECEIPT ?? '');
 
     for (const leaked of ['9021', '9022', '9001', '9901', '9902']) {
       expect(body).not.toContain(leaked);
@@ -2615,8 +2589,8 @@ describe('StockStatusScreen — 이력의 빈 상태와 실패', () => {
     });
 
     expect(historyPane()).toContainElement(retry);
-    /* 위 두 구획이 여전히 그려져 있다. */
-    expect(screen.getByRole('group', { name: t.detail.quantities })).toBeInTheDocument();
+    /* LOT 정보 탭과 잔액 목록은 그대로 쓸 수 있다(LOT 정보는 옆 탭 · 사용자 지시 2026-12-02). */
+    expect(screen.getByRole('tab', { name: t.detailTabs.info })).toBeEnabled();
     expect(
       within(within(listPane()).getByRole('table')).getAllByText('SAMPLE-LOT-0001').length,
     ).toBeGreaterThan(0);
@@ -2809,7 +2783,7 @@ describe('StockStatusScreen — 이력과 다른 구획의 관계', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     const historyBefore = historyRequests(requests).length;
     const lineBefore = transactionDetailRequests(requests).length;
@@ -2835,6 +2809,8 @@ describe('StockStatusScreen — 이력과 다른 구획의 관계', () => {
       `${LOT_VIEW}&sel=9401`,
     );
 
+    await user.click(await screen.findByRole('tab', { name: t.detailTabs.history }));
+
     await screen.findByText(t.history.empty.notQueriedTitle);
 
     await user.click(screen.getByRole('button', { name: t.actions.refresh }));
@@ -2858,7 +2834,7 @@ describe('StockStatusScreen — 이력과 다른 구획의 관계', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     await user.click(screen.getByRole('tab', { name: t.views.item }));
 
@@ -2881,7 +2857,11 @@ describe('StockStatusScreen — 이력과 다른 구획의 관계', () => {
 
     await screen.findByRole('region', { name: t.panes.history });
 
-    await user.click(within(listPane()).getByRole('button', { name: messages.common.search }));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByRole('button', {
+        name: messages.common.search,
+      }),
+    );
 
     await waitFor(() => {
       expect(currentLocation()).not.toContain('sel=');
@@ -2924,7 +2904,7 @@ describe('StockStatusScreen — 이력과 다른 구획의 관계', () => {
 
     await openFirstTransaction(user);
 
-    await screen.findByRole('table', { name: t.history.lines.title });
+    await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
     expect(requests.every((request) => request.method === 'GET')).toBe(true);
   });
@@ -2975,17 +2955,68 @@ describe('StockStatusScreen — 고르는 중인 창고의 위치 선택지', ()
   it('창고만 고르면 조회 없이 그 창고의 위치 선택지가 채워진다', async () => {
     const { requests, user } = renderScreen([balanceRoute(), ...lookupRoutes()]);
 
-    await user.click(await screen.findByLabelText(t.fields.warehouse));
+    await user.click(await screen.findByLabelText(t.filterLabels.warehouse));
     await user.click(await screen.findByRole('option', { name: /SAMPLE-WH-01/ }));
 
     await waitFor(() => {
       expect(lastQuery(requests, LOCATIONS_PATH)?.get('warehouseId')).toBe('9101');
     });
-    await user.click(screen.getByLabelText(t.fields.location));
+    await user.click(screen.getByLabelText(t.filterLabels.location));
 
     expect(
       await screen.findByRole('option', { name: 'SAMPLE-LOC-01 · 합성 위치 가' }),
     ).toBeInTheDocument();
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(0);
+  });
+});
+
+/* 탭 줄 오른쪽 품질 상태 칩(사용자 지시 2026-12-02) — 누르면 그 품질 상태로 바로 조회한다. */
+describe('StockStatusScreen — 품질 상태 칩', () => {
+  const codeValuesRoute = (): StubRoute => ({
+    match: (request) =>
+      request.method === 'GET' && new URL(request.url).pathname === '/mdm/code-values',
+    respond: (request) => {
+      const group = new URL(request.url).searchParams.get('codeGroupCode');
+      const items =
+        group === 'LOT_STATUS'
+          ? [
+              { code: 'NORMAL', codeName: '정상', displayOrder: 1, isActive: true },
+              { code: 'DEFECTIVE', codeName: '불량', displayOrder: 2, isActive: true },
+              { code: 'OLD_CODE', codeName: '옛 코드', displayOrder: 3, isActive: false },
+            ]
+          : [];
+
+      return jsonResponse({ items, page: { page: 1, size: 100, total: items.length } });
+    },
+  });
+
+  it('쓰는 코드만 칩이 되고, 누르면 그 품질 상태로 조회한다 — 재고 상태 칩은 두지 않는다', async () => {
+    const { user } = renderScreen(
+      [balanceRoute(), codeValuesRoute(), ...lookupRoutes()],
+      WITH_WAREHOUSE,
+    );
+
+    await screen.findAllByText(ITEM_NAME);
+    const group = await screen.findByRole('group', { name: t.fields.qualityStatus });
+
+    expect(screen.queryByRole('group', { name: t.fields.inventoryStatus })).toBeNull();
+    /* 칩마다 건수가 붙는다 — 품질 상태만 빼고 같은 조건으로 한 줄만 받아 센다. */
+    expect(
+      await within(group).findByRole('button', { name: t.filters.qualityChipOn('정상') }),
+    ).toHaveTextContent(/^정상 \d+$/);
+    expect(
+      within(group).queryByRole('button', { name: t.filters.qualityChipOn('옛 코드') }),
+    ).toBeNull();
+
+    await user.click(
+      await within(group).findByRole('button', { name: t.filters.qualityChipOn('정상') }),
+    );
+
+    await waitFor(() => {
+      expect(currentLocation()).toContain('qs=NORMAL');
+    });
+    expect(
+      within(group).getByRole('button', { name: t.filters.qualityChipOff('정상') }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 });

@@ -98,6 +98,8 @@ export interface ReinstatementStubOptions {
   lotTypeCode?: string;
   /** 품목유형 — 기본 제품(FINISHED). 재등록 대상 창고 유형을 정한다(omf-all-around#375). */
   itemTypeCode?: string;
+  /** 열린 보류가 없는 LOT — 「해제할 보류」 칸 안내를 본다. */
+  noOpenHolds?: boolean;
 }
 
 export const reinstatementStub = (options: ReinstatementStubOptions = {}): StubFetch => {
@@ -185,20 +187,24 @@ export const reinstatementStub = (options: ReinstatementStubOptions = {}): StubF
       match: (request) => request.method === 'GET' && pathOf(request) === '/quality/lot-holds',
       respond: () =>
         jsonResponse(
-          page([
-            {
-              lotHoldId: 71001,
-              lotId: 6101,
-              lotNo: 'LOT-SYNTH-6101',
-              itemId: 8101,
-              holdQty: 200,
-              uomId: 7101,
-              reasonCode: 'CUSTOMER_RETURN',
-              statusCode: 'HELD',
-              heldAt: '2026-09-02T08:30:00+09:00',
-              lotStatusCode: 'DEFECTIVE',
-            },
-          ]),
+          page(
+            options.noOpenHolds === true
+              ? []
+              : [
+                  {
+                    lotHoldId: 71001,
+                    lotId: 6101,
+                    lotNo: 'LOT-SYNTH-6101',
+                    itemId: 8101,
+                    holdQty: 200,
+                    uomId: 7101,
+                    reasonCode: 'CUSTOMER_RETURN',
+                    statusCode: 'HELD',
+                    heldAt: '2026-09-02T08:30:00+09:00',
+                    lotStatusCode: 'DEFECTIVE',
+                  },
+                ],
+          ),
         ),
     },
     {
@@ -229,6 +235,18 @@ export const reinstatementStub = (options: ReinstatementStubOptions = {}): StubF
       match: (request) => request.method === 'GET' && pathOf(request) === '/mdm/code-values',
       respond: (request) => {
         const group = new URL(request.url).searchParams.get('codeGroupCode');
+        if (group === 'LOT_HOLD_REASON') {
+          return jsonResponse(
+            page([
+              {
+                code: 'CUSTOMER_RETURN',
+                codeName: '고객 반품',
+                nameKo: '고객 반품',
+                isActive: true,
+              },
+            ]),
+          );
+        }
         if (group === 'LOT_HOLD_RELEASE_REASON') {
           return jsonResponse(
             page([

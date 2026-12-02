@@ -123,7 +123,7 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     const { balanceRequests, user } = renderScreen('');
 
     await openMore(user);
-    const field = await screen.findByRole('searchbox', { name: t.fields.inboundLotNo });
+    const field = await screen.findByRole('searchbox', { name: t.filterLabels.inboundLotNo });
     await user.type(field, `${IL_NO}{Enter}`);
 
     await waitFor(() =>
@@ -136,7 +136,7 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
 
     await openMore(user);
     const field = (await screen.findByRole('searchbox', {
-      name: t.fields.inboundLotNo,
+      name: t.filterLabels.inboundLotNo,
     })) as HTMLInputElement;
     /* 화면 상태가 따라오기 전에 Enter 가 닿은 셈 — 칸의 글자만 바뀌어 있다. */
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, IL_NO);
@@ -158,7 +158,7 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     const { balanceRequests, user } = renderScreen('');
 
     await openMore(user);
-    await user.type(screen.getByRole('searchbox', { name: t.fields.inboundLotNo }), IL_NO);
+    await user.type(screen.getByRole('searchbox', { name: t.filterLabels.inboundLotNo }), IL_NO);
 
     /* 범위 안내(창고 필수)가 사라지고 조회가 풀린다. */
     expect(screen.queryByText(t.reasons.warehouseRequired)).toBeNull();
@@ -170,13 +170,9 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     const request = lastRequest(balanceRequests);
     expect(request.searchParams.get('inboundLotNo')).toBe(IL_NO);
     expect(request.searchParams.has('warehouseId')).toBe(false);
-    /* 펼쳐 둔 동안은 칸이 값을 보여 칩이 없고, 접으면 칩이 걸린 번호를 알린다(C-6). */
-    expect(screen.getByRole('searchbox', { name: t.fields.inboundLotNo })).toHaveValue(IL_NO);
+    /* 입하 LOT 번호 칸은 조회 첫 줄에 늘 보인다(사용자 지시 2026-12-02) — 칸이 값을 보이므로 칩으로 겹쳐 적지 않는다. */
+    expect(screen.getByRole('searchbox', { name: t.filterLabels.inboundLotNo })).toHaveValue(IL_NO);
     expect(screen.queryByText(t.filters.chipInboundLotNo(IL_NO))).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
-
-    expect(screen.getByText(t.filters.chipInboundLotNo(IL_NO))).toBeInTheDocument();
   });
 
   it('FR-035 주소에 입하 LOT 조건만 있어도 조회된다 — 범위 안내 없음', async () => {

@@ -245,7 +245,11 @@ const isNotFound = (error: unknown): boolean => {
 };
 
 /** 이름을 아직 풀지 못한 번호의 자리. 참조 하나가 매 렌더 새로 만들어지지 않게 나눠 쓴다. */
-const LOADING_REFERENCE: ReferenceSource = { entries: EMPTY_ENTRIES, isError: false, isLoading: true };
+const LOADING_REFERENCE: ReferenceSource = {
+  entries: EMPTY_ENTRIES,
+  isError: false,
+  isLoading: true,
+};
 
 /**
  * 표에 선 품목의 이름 — **번호마다 상세로 푼다.**
@@ -300,14 +304,11 @@ export const useItemNames = (itemIds: readonly number[]): ReadonlyMap<number, Re
 };
 
 /**
- * LOT — 조건 줄의 LOT 선택칸과 LOT별 보기의 LOT 칸이 함께 쓴다.
+ * LOT — 조건 줄의 LOT 선택칸 · LOT 조건 칩 · 수불 이력 라인의 LOT 칸이 함께 쓴다.
+ * 잔액 표의 LOT 칸은 응답의 `lotNo`를 바로 그려 이 목록을 쓰지 않는다(omf-all-around#379).
  *
- * **품목을 고르고 LOT별 보기일 때만 부른다**(계획 결정 11). 잔액 응답에 `lotNo`가 없고
- * `/trace/lots`에는 **번호 여러 개로 한 번에 조회하는 수단이 없다**(실측) — 품목이
- * 범위를 정하지 않으면 표의 LOT 칸이 거의 전부 「알 수 없음」이 되어, 정상 값이
- * 잘못된 값으로 보인다(#47이 금지한 표기).
- *
- * 위치가 창고에 매달리는 것과 **같은 갈래의 규칙**이다.
+ * **품목을 골랐을 때만 부른다.** `/trace/lots`에는 **번호 여러 개로 한 번에 조회하는 수단이 없어**(실측)
+ * 품목이 범위를 정한다 — 위치가 창고에 매달리는 것과 **같은 갈래의 규칙**이다.
  */
 export const useLotOptions = (itemId: number | null, enabled: boolean): LookupResult => {
   const { client } = useApiClient();

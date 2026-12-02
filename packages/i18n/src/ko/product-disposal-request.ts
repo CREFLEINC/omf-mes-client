@@ -68,9 +68,11 @@ export const productDisposalRequest = {
      * 겸하므로(승인 요청에 업무 값이 사유 하나뿐이다) 인용해 두면 **승인자가 판정 근거를 바로
      * 본다.** ⚠ 편집은 허용한다 — 판정 사유와 폐기 사유가 다를 수 있다.
      */
-    reasonHelp: '처분 사유를 옮겨 두었습니다. 폐기 사유가 다르면 고쳐 쓰세요.',
+    reasonHelp: '기존 처분 사유가 자동으로 입력됩니다. 필요한 경우 수정해 주세요.',
     reasonRequired: '사유를 입력하세요',
     reasonTooLong: '사유가 너무 깁니다. 500자까지 입력하세요',
+    /** 요청 뒤에는 되돌릴 수 없다는 주의(사용자 지시 2026-12-02). */
+    noUndo: '승인 요청시 취소가 불가합니다.',
     qtyLabel: '수량',
     routeLabel: '결재선',
     routeChecking: '결재선 확인 중',
@@ -88,7 +90,6 @@ export const productDisposalRequest = {
     /** omf-all-around#375 — 폐기 처리 탭 목록 위 단추 · 요청 창. */
     open: '폐기 요청',
     close: '닫기',
-    irreversibleNote: '확정하면 취소할 수 없습니다.',
     /** 현황 관리에서 고른 LOT 의 판정이 처리 대기 폐기 판정에 없다 — 이미 요청했거나 메뉴 범위 밖이다. */
     notPending:
       '이 LOT은 폐기 요청할 판정이 없습니다. 이미 요청했다면 폐기 처리 탭의 처리 이력에서 확인하세요.',
@@ -101,13 +102,14 @@ export const productDisposalRequest = {
      * 눈에 보여 그 설명을 칸 아래에 두지 않는다(관리웹 정리 시안 A).
      */
     selfDisposal: '자체 폐기(외부 업체 없음)',
+    /** 폐기 업체가 하나도 없을 때 — 자체 폐기가 켜져 고정된 까닭(사용자 지시 2026-12-02). */
+    noPartnerNote: '등록된 폐기 업체가 없어 자체 폐기로 요청합니다.',
     partnerLabel: '폐기 거래처',
     partnerPlaceholder: '폐기 거래처를 선택하세요',
-    partnerEmpty: '폐기 역할이 붙은 거래처가 없습니다',
-    /** §6 — 역할 목록이 비어도 **자체 폐기로는 출고할 수 있다.** 막다른 길로 두지 않는다. */
-    partnerPending: '등록된 거래처가 없습니다. 자체 폐기로는 출고할 수 있습니다.',
     partnerFailed: '폐기 거래처를 불러오지 못했습니다',
     reasonLabel: '출고 사유',
+    /** 흐린 문구(사용자 지시 2026-12-02). */
+    reasonPlaceholder: '출고 사유를 선택하세요',
     submit: '기타출고 처리',
     /** ⛔ 전기는 «고른 전표»에 거는 조작이다 — 무엇에 걸지 정해야 열린다. */
     pickRow: '전표를 고르면 출고할 수 있습니다.',

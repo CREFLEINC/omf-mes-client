@@ -16754,12 +16754,29 @@ export interface paths {
           /** @description 정렬. 지정된 열만 받는다. ⭐ earliestExpiryDate 오름차순이 FEFO 권장 순서다(M-04-01 §5-1). ⚠ earliestExpiryDate·manufacturedAt 은 groupBy=LOT 일 때만 뜻이 있다 — 접힌 줄에는 유효기한이 여럿이다. ⚠ 유효기한이 없는 LOT 은 항상 맨 뒤에 따로 모은다 — 섞지 않는다(공유계약 L-10 · M-04-01 §5-2) */
           sort?:
             | 'itemCode'
+            | 'itemCode,asc'
+            | 'itemCode,desc'
             | 'lotNo'
+            | 'lotNo,asc'
+            | 'lotNo,desc'
             | 'locationCode'
+            | 'locationCode,asc'
+            | 'locationCode,desc'
             | 'onHandQty'
+            | 'onHandQty,asc'
+            | 'onHandQty,desc'
             | 'availableQty'
+            | 'availableQty,asc'
+            | 'availableQty,desc'
             | 'earliestExpiryDate'
-            | 'manufacturedAt';
+            | 'earliestExpiryDate,asc'
+            | 'earliestExpiryDate,desc'
+            | 'manufacturedAt'
+            | 'manufacturedAt,asc'
+            | 'manufacturedAt,desc'
+            | 'lastTransactionAt'
+            | 'lastTransactionAt,asc'
+            | 'lastTransactionAt,desc';
           page?: number;
           size?: number;
         };
@@ -17795,6 +17812,14 @@ export interface paths {
             | 'INVENTORY_ADJUSTMENT'
             | 'STOCK_TRANSFER'
             | 'RECYCLE_ENTRY';
+          /** @description 정렬 — 영업일 · 발생 일시, `,asc` · `,desc` 로 방향을 정한다. 열만 주거나 없으면 내림차순(최신 먼저)이다. 같은 값끼리는 거래 id 가 같은 방향으로 뒤를 잇는다(쪽 넘김에서 행이 겹치거나 빠지지 않게 · omf-all-around#379). */
+          sort?:
+            | 'businessDate'
+            | 'businessDate,asc'
+            | 'businessDate,desc'
+            | 'occurredAt'
+            | 'occurredAt,asc'
+            | 'occurredAt,desc';
           page?: number;
           size?: number;
         };

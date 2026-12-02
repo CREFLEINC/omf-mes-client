@@ -48,31 +48,28 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     expect(query.get('itemTypeCode')).toBe('FINISHED,MERCHANDISE');
   });
 
-  it('처리 대기 판정이 없으면 두 단추 다 잠긴다', async () => {
+  /* 할 수 없는 일의 단추는 세우지 않고 안내만 낸다(사용자 지시 2026-12-02). */
+  it('처리 대기 판정이 없으면 두 단추 대신 안내를 낸다', async () => {
     renderActions([]);
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: t.actions.reinstate })).toBeDisabled(),
-    );
-    expect(screen.getByRole('button', { name: t.actions.requestDisposal })).toBeDisabled();
+    expect(await screen.findByText(t.actions.noDisposition)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.actions.reinstate })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.actions.requestDisposal })).toBeNull();
   });
 
-  it('정상 · 특채 판정이면 [재등록]만 켜진다', async () => {
+  it('정상 · 특채 판정이면 [재등록]만 보인다', async () => {
     renderActions([{ dispositionDecisionId: 3101, dispositionTypeCode: 'CONCESSION' }]);
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: t.actions.reinstate })).toBeEnabled(),
-    );
-    expect(screen.getByRole('button', { name: t.actions.requestDisposal })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: t.actions.reinstate })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: t.actions.requestDisposal })).toBeNull();
+    expect(screen.queryByText(t.actions.noDisposition)).toBeNull();
   });
 
-  it('폐기 판정이면 [폐기 요청]만 켜진다', async () => {
+  it('폐기 판정이면 [폐기 요청]만 보인다', async () => {
     renderActions([{ dispositionDecisionId: 3102, dispositionTypeCode: 'SCRAP' }]);
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: t.actions.requestDisposal })).toBeEnabled(),
-    );
-    expect(screen.getByRole('button', { name: t.actions.reinstate })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: t.actions.requestDisposal })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: t.actions.reinstate })).toBeNull();
   });
 
   it('고른 줄(창고 · 품목)이면 그 창고 · 품목의 판정을 묻는다', async () => {
@@ -85,11 +82,11 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     expect(query.has('lotId')).toBe(false);
   });
 
-  it('고른 줄이 없으면 묻지 않고 두 단추를 잠근다', async () => {
+  it('고른 줄이 없으면 묻지 않고 단추도 안내도 내지 않는다', async () => {
     const sent = renderActions([], null);
 
-    expect(screen.getByRole('button', { name: t.actions.reinstate })).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.actions.requestDisposal })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: t.actions.reinstate })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.actions.requestDisposal })).toBeNull();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(sent).toHaveLength(0);
   });
@@ -114,8 +111,7 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
       { warehouseId: 13, itemId: 2401 },
     );
 
-    const button = screen.getByRole('button', { name: t.actions.requestDisposal });
-    await waitFor(() => expect(button).toBeEnabled());
+    const button = await screen.findByRole('button', { name: t.actions.requestDisposal });
     await user.click(button);
 
     const dialog = await screen.findByRole('dialog', { name: t.pick.disposalTitle });

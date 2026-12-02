@@ -1,10 +1,11 @@
-import { Button, Chip, type Column, EmptyState, Table } from '@crefle/web-ui';
+import { Button, Chip, type ChipStatus, type Column, EmptyState, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { formatTransactionAt } from './as-of';
 import { DetailBlock, InfoTable, type InfoItem } from './detail-block';
 import type { StockCodeNames } from './code-names';
+import { qualityTone } from './code-tone';
 import { classifyExpiry } from './expiry';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { LotHoldTable } from './lot-hold-table';
@@ -31,8 +32,8 @@ const orEmptyMark = (value: string | null): ReactNode => value ?? t.values.empty
  * 값 목록이 확정되지 않은 코드의 배지. **중립 변형 하나로만 쓴다**(계획 결정 12) —
  * 값 집합을 모르는 채 색을 가르면 뜻을 지어내는 것이다.
  */
-const codeChip = (code: string): ReactNode => (
-  <Chip variant="status" size="sm">
+const codeChip = (code: string, status?: ChipStatus): ReactNode => (
+  <Chip variant="status" size="sm" status={status}>
     {code}
   </Chip>
 );
@@ -94,6 +95,8 @@ export interface LotDetailPaneProps {
   onRetryReferences: () => void;
   /** LOT 상태 이름(서버 코드 목록 LOT_STATUS · omf-all-around#360). 없으면 코드를 그대로 보인다. */
   codeNames?: StockCodeNames;
+  /** 목록 · 상세가 위아래로 놓였다 — 수량을 한 줄로 편다. */
+  isStacked?: boolean;
   /** 구획 맨 위 오른쪽의 일 단추 — 현황 관리의 [재등록] · [폐기 요청](omf-all-around#375). */
   actions?: ReactNode;
 }
@@ -119,6 +122,7 @@ export const LotDetailPane = ({
   partnerLookup,
   onRetryReferences,
   codeNames,
+  isStacked = false,
   actions,
 }: LotDetailPaneProps) => {
   const { lot } = detail;
@@ -146,11 +150,18 @@ export const LotDetailPane = ({
 
   const attributes: InfoItem[] = [
     { key: 'lotNo', label: t.fields.lot, value: lot.lotNo },
-    { key: 'lotTypeCode', label: t.detail.lotType, value: codeChip(lot.lotTypeCode) },
+    {
+      key: 'lotTypeCode',
+      label: t.detail.lotType,
+      value: codeChip(codeNames?.lotType(lot.lotTypeCode) ?? lot.lotTypeCode),
+    },
     {
       key: 'statusCode',
       label: t.detail.status,
-      value: codeChip(codeNames?.quality(lot.statusCode) ?? lot.statusCode),
+      value: codeChip(
+        codeNames?.quality(lot.statusCode) ?? lot.statusCode,
+        qualityTone(lot.statusCode),
+      ),
     },
     {
       key: 'manufacturedAt',
@@ -161,7 +172,8 @@ export const LotDetailPane = ({
       key: 'expiryDate',
       label: t.detail.expiryDate,
       value: (
-        <span className="field-cell">
+        /* 날짜와 표식을 한 줄에 — 세로로 쌓이면 이 줄만 높아진다(사용자 지시 2026-12-02). */
+        <span className="stock-status-info-inline">
           <span>{orEmptyMark(lot.expiryDate)}</span>
           {/*
            * **코드값이 아니라 날짜로 판정되는 사실**이라 경고 변형을 쓴다(계획 결정 12의 예외).
@@ -194,15 +206,16 @@ export const LotDetailPane = ({
       </DetailBlock>
 
       {/* 유효기한 기준·수량 출처 안내문은 걷었다(사용자 지시 2026-11-18). */}
-      <DetailBlock title={t.detail.quantities}>
-        <InfoTable label={t.detail.quantities} items={quantities} />
+      <DetailBlock title={t.detail.quantities} divided>
+        {/* 상하 배치면 칸이 넓어 수량 여섯을 한 줄에 둔다(사용자 지시 2026-12-02). 좌우 배치는 두 짝씩. */}
+        <InfoTable label={t.detail.quantities} items={quantities} inline={isStacked} />
       </DetailBlock>
 
       {/*
        * **빈 상태를 만드는 자리는 하나다** — 표를 늘 그리고 `empty` 슬롯이 0건을 맡는다.
        * 바로 아래 보류 표와 같은 형태로 맞춘다.
        */}
-      <div className="stock-status-detail-block">
+      <div className="stock-status-detail-block is-divided">
         <div className="wide-table">
           <Table
             density="compact"
@@ -216,7 +229,7 @@ export const LotDetailPane = ({
         </div>
       </div>
 
-      <div className="stock-status-detail-block">
+      <div className="stock-status-detail-block is-divided">
         <LotHoldTable holds={detail.holds} uomLookup={uomLookup} />
       </div>
 

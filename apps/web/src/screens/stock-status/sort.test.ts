@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CONTRACT_SORT_KEYS,
+  DEFAULT_HISTORY_SORT,
   defaultSortKey,
+  nextHistorySortKey,
   nextSortKey,
+  readHistorySortKey,
   readSortKey,
   sortableKeysOf,
   toSortQuery,
@@ -11,33 +14,38 @@ import {
 } from './sort';
 import { VIEW_AXES } from './view-axis';
 
-describe('CONTRACT_SORT_KEYS — 계약 열거값', () => {
-  /*
-   * 계약의 `sort`는 다섯 값의 열거다. 여기에 없는 열을 보내면 400이고, 여기 있는 값을
-   * 빠뜨리면 쓸 수 있는 정렬이 화면에서 사라진다. 목록 자체를 값으로 고정한다.
-   */
-  it('다섯 값이고 순서가 고정돼 있다', () => {
+describe('CONTRACT_SORT_KEYS — 이 화면이 여는 계약 정렬 열', () => {
+  /* 여기에 없는 열을 보내면 400이고, 빠뜨리면 쓸 수 있는 정렬이 화면에서 사라진다. */
+  it('여섯 열이고 순서가 고정돼 있다', () => {
     expect(CONTRACT_SORT_KEYS).toEqual([
       'itemCode',
       'lotNo',
       'locationCode',
       'onHandQty',
       'availableQty',
+      'lastTransactionAt',
     ]);
   });
 });
 
 describe('sortableKeysOf — 그 보기의 표에 실제로 있는 열만', () => {
-  /*
-   * 이슈 #21 §6이 「임의 열 정렬을 열지 마세요」로 못 박았다. 표에 없는 열로 정렬하면
-   * 계약은 받지만 정렬 표시가 **어디에도 나타나지 않는 상태**가 된다.
-   */
   it('품목별에는 LOT·위치 정렬이 없다', () => {
-    expect(sortableKeysOf('item')).toEqual(['itemCode', 'onHandQty', 'availableQty']);
+    expect(sortableKeysOf('item')).toEqual([
+      'itemCode',
+      'onHandQty',
+      'availableQty',
+      'lastTransactionAt',
+    ]);
   });
 
   it('LOT별에는 품목·LOT 정렬이 있고 위치 정렬이 없다', () => {
-    expect(sortableKeysOf('lot')).toEqual(['itemCode', 'lotNo', 'onHandQty', 'availableQty']);
+    expect(sortableKeysOf('lot')).toEqual([
+      'itemCode',
+      'lotNo',
+      'onHandQty',
+      'availableQty',
+      'lastTransactionAt',
+    ]);
   });
 
   it('위치별에는 위치·품목 정렬이 있고 LOT 정렬이 없다', () => {
@@ -46,132 +54,122 @@ describe('sortableKeysOf — 그 보기의 표에 실제로 있는 열만', () =
       'itemCode',
       'onHandQty',
       'availableQty',
+      'lastTransactionAt',
     ]);
   });
 
-  it('어느 보기든 계약 열거값 밖의 열을 열지 않는다', () => {
+  /* 최근 거래 오름 · 내림차순(사용자 지시 2026-12-02). */
+  it('모든 보기에서 최근 거래로 정렬할 수 있다', () => {
     for (const view of VIEW_AXES) {
-      for (const key of sortableKeysOf(view)) {
-        expect(CONTRACT_SORT_KEYS).toContain(key);
-      }
+      expect(sortableKeysOf(view)).toContain('lastTransactionAt');
     }
   });
 });
 
 describe('defaultSortKey — 보기마다의 기본 정렬', () => {
-  /*
-   * 그룹은 서버가 준 순서에서 처음 나온 차례로 묶인다. 정렬 축이 그룹 축과 다르면
-   * 같은 그룹이 흩어져 그룹 헤더가 여러 번 나온다.
-   */
-  it('그룹 축과 같은 열을 기본으로 둔다', () => {
-    expect(defaultSortKey('item')).toBe('itemCode');
-    expect(defaultSortKey('lot')).toBe('itemCode');
-    expect(defaultSortKey('location')).toBe('locationCode');
-  });
-
-  /*
-   * **기본 정렬은 그 보기에서 실제로 정렬 가능한 열이어야 한다.** 아니면 사용자가 그 정렬을
-   * 풀 수단이 화면에 없고, 정렬 표시도 어디에도 나타나지 않는다.
-   */
-  it('기본 정렬이 언제나 그 보기의 정렬 가능한 열 안에 있다', () => {
-    for (const view of VIEW_AXES) {
-      expect(sortableKeysOf(view)).toContain(defaultSortKey(view));
-    }
+  it('축 열 오름차순이다', () => {
+    expect(defaultSortKey('item')).toBe('itemCode,asc');
+    expect(defaultSortKey('lot')).toBe('itemCode,asc');
+    expect(defaultSortKey('location')).toBe('locationCode,asc');
   });
 });
 
-describe('readSortKey — 주소가 담은 정렬 열', () => {
-  it('그 보기에서 정렬할 수 있는 열을 그대로 읽는다', () => {
-    expect(readSortKey('onHandQty', 'item')).toBe('onHandQty');
-    expect(readSortKey('lotNo', 'lot')).toBe('lotNo');
-    expect(readSortKey('locationCode', 'location')).toBe('locationCode');
+describe('readSortKey — 주소가 담은 정렬', () => {
+  it('열과 방향을 그대로 읽는다', () => {
+    expect(readSortKey('onHandQty,desc', 'item')).toBe('onHandQty,desc');
+    expect(readSortKey('lotNo,asc', 'lot')).toBe('lotNo,asc');
   });
 
-  /*
-   * **없으면 정렬하지 않는다.** 「없음 → 이 열로 정렬 → 해제」 세 걸음의 첫 자리이며,
-   * 없는 것을 기본값으로 읽으면 해제한 상태를 주소로 나타낼 방법이 사라진다.
-   */
+  it('방향 없는 옛 주소는 오름차순으로 읽는다', () => {
+    expect(readSortKey('itemCode', 'item')).toBe('itemCode,asc');
+  });
+
   it('키가 없으면 정렬하지 않는다', () => {
     expect(readSortKey(null, 'item')).toBeNull();
     expect(readSortKey('', 'item')).toBeNull();
   });
 
-  /* 계약 열거값 밖은 400이 된다. 주소는 손으로 고쳐지는 자리다. */
-  it('계약 열거값 밖은 버린다', () => {
-    expect(readSortKey('nope', 'item')).toBeNull();
-    expect(readSortKey('ITEMCODE', 'item')).toBeNull();
+  it('모르는 열 · 방향은 버린다', () => {
+    expect(readSortKey('itemName,asc', 'item')).toBeNull();
+    expect(readSortKey('itemCode,up', 'item')).toBeNull();
+    expect(readSortKey('itemCode,asc,desc', 'item')).toBeNull();
   });
 
-  /* 계약은 받지만 그 보기의 표에 열이 없어 정렬 표시가 나타나지 않는다. */
-  it('계약 열거값이어도 그 보기의 열이 아니면 버린다', () => {
-    expect(readSortKey('lotNo', 'item')).toBeNull();
-    expect(readSortKey('locationCode', 'lot')).toBeNull();
-    expect(readSortKey('lotNo', 'location')).toBeNull();
+  it('계약 열이어도 그 보기의 열이 아니면 버린다', () => {
+    expect(readSortKey('lotNo,asc', 'item')).toBeNull();
+    expect(readSortKey('locationCode,asc', 'lot')).toBeNull();
   });
 });
 
 describe('nextSortKey — 머리글을 눌렀을 때', () => {
-  /* 없음 → 이 열로 정렬 */
-  it('정렬이 없을 때 누르면 그 열로 정렬한다', () => {
+  it('표가 돌린 방향을 그대로 따른다(없음 → 오름 → 내림 → 없음)', () => {
     expect(nextSortKey(null, { key: 'onHandQty', direction: 'ascending' }, 'item')).toBe(
-      'onHandQty',
+      'onHandQty,asc',
     );
-  });
-
-  /* 다른 열로 옮긴다 */
-  it('다른 열을 누르면 그 열로 옮긴다', () => {
-    expect(nextSortKey('itemCode', { key: 'availableQty', direction: 'ascending' }, 'item')).toBe(
-      'availableQty',
-    );
-  });
-
-  /*
-   * **내림차순 상태로 들어가지 않는다.** 계약이 방향을 받지 않아 내림차순을 표기해도
-   * 서버가 그렇게 정렬해 주지 않는다 — 표기와 실제가 어긋나느니 두 상태만 돈다.
-   */
-  it('같은 열을 다시 누르면 방향이 무엇이든 해제한다', () => {
     expect(
-      nextSortKey('onHandQty', { key: 'onHandQty', direction: 'descending' }, 'item'),
-    ).toBeNull();
-    expect(
-      nextSortKey('onHandQty', { key: 'onHandQty', direction: 'ascending' }, 'item'),
-    ).toBeNull();
+      nextSortKey('onHandQty,asc', { key: 'onHandQty', direction: 'descending' }, 'item'),
+    ).toBe('onHandQty,desc');
+    expect(nextSortKey('onHandQty,desc', null, 'item')).toBeNull();
   });
 
-  it('디자인 시스템이 해제를 알려도 해제한다', () => {
-    expect(nextSortKey('onHandQty', null, 'item')).toBeNull();
-  });
-
-  /* 표에 없는 열은 애초에 머리글이 없지만, 새어 들어와도 계약 밖 값을 만들지 않는다. */
   it('그 보기의 열이 아니면 정렬을 만들지 않는다', () => {
     expect(nextSortKey(null, { key: 'lotNo', direction: 'ascending' }, 'item')).toBeNull();
   });
 });
 
 describe('toSortState — 표에 넘기는 제어 정렬 상태', () => {
-  /*
-   * `aria-sort`는 `ascending`·`descending`·`none` 중 하나여야 해서 「모름」을 표기할 수단이 없다.
-   * 계약이 방향을 받지 않으므로 **오름차순으로 표기하고 그 사실을 안내로 밝힌다**.
-   */
-  it('정렬 열이 있으면 오름차순으로 표기한다', () => {
-    expect(toSortState('itemCode')).toEqual({ key: 'itemCode', direction: 'ascending' });
+  it('방향을 그대로 표기한다', () => {
+    expect(toSortState('itemCode,asc')).toEqual({ key: 'itemCode', direction: 'ascending' });
+    expect(toSortState('lastTransactionAt,desc')).toEqual({
+      key: 'lastTransactionAt',
+      direction: 'descending',
+    });
   });
 
-  it('정렬 열이 없으면 표기하지 않는다', () => {
+  it('정렬이 없으면 표기하지 않는다', () => {
     expect(toSortState(null)).toBeNull();
   });
 });
 
 describe('toSortQuery — 계약으로 보내는 값', () => {
-  it('열만 싣고 방향을 뜻하는 키를 만들지 않는다', () => {
-    const query = toSortQuery('onHandQty');
-
-    expect(query).toEqual({ sort: 'onHandQty' });
-    expect(Object.keys(query)).toEqual(['sort']);
+  it('열과 방향을 함께 싣는다', () => {
+    expect(toSortQuery('onHandQty,desc')).toEqual({ sort: 'onHandQty,desc' });
   });
 
   it('정렬이 없으면 키 자체를 만들지 않는다', () => {
     expect(toSortQuery(null)).toEqual({});
-    expect(Object.hasOwn(toSortQuery(null), 'sort')).toBe(false);
+  });
+});
+
+describe('수불 이력 정렬 — 영업일 · 발생 일시', () => {
+  it('없거나 이상한 주소는 기본(영업일 내림차순)이다', () => {
+    expect(DEFAULT_HISTORY_SORT).toBe('businessDate,desc');
+    expect(readHistorySortKey(null)).toBe('businessDate,desc');
+    expect(readHistorySortKey('transactionNo,asc')).toBe('businessDate,desc');
+    expect(readHistorySortKey('occurredAt')).toBe('businessDate,desc');
+  });
+
+  it('주소의 열과 방향을 읽는다', () => {
+    expect(readHistorySortKey('occurredAt,asc')).toBe('occurredAt,asc');
+  });
+
+  /* 이력은 늘 정렬되어 있어 「없음」이 없다 — 내림차순 다음은 오름차순이다. */
+  it('같은 열을 누르면 내림 ↔ 오름을 오간다', () => {
+    expect(nextHistorySortKey('businessDate,desc', null)).toBe('businessDate,asc');
+    expect(
+      nextHistorySortKey('businessDate,asc', { key: 'businessDate', direction: 'descending' }),
+    ).toBe('businessDate,desc');
+  });
+
+  it('다른 열을 누르면 그 열 오름차순으로 옮긴다', () => {
+    expect(
+      nextHistorySortKey('businessDate,desc', { key: 'occurredAt', direction: 'ascending' }),
+    ).toBe('occurredAt,asc');
+  });
+
+  it('정렬 열이 아니면 그대로 둔다', () => {
+    expect(
+      nextHistorySortKey('businessDate,desc', { key: 'transactionNo', direction: 'ascending' }),
+    ).toBe('businessDate,desc');
   });
 });

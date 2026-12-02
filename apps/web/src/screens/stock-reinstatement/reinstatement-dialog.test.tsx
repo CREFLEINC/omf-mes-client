@@ -29,6 +29,46 @@ describe('ReinstatementDialog', () => {
     expect(screen.queryByRole('option', { name: /WH-DEFECT/ })).not.toBeInTheDocument();
   });
 
+  /* 서버는 그 LOT 의 보류 재고(불량창고)에서 꺼내 이동할 창고로 옮긴다(사용자 지시 2026-12-02). */
+  it('출발 위치에 그 LOT 의 보류 재고 창고를 잠긴 칸으로 보인다', async () => {
+    renderDialog();
+
+    const source = await screen.findByLabelText(t.fields.sourceLocation);
+    await waitFor(() => expect(source).toHaveTextContent('WH-DEFECT'));
+    /* 입력칸이 아니라 잠긴 값 칸이다 — 고칠 수 없다. */
+    expect(source.tagName).not.toBe('INPUT');
+  });
+
+  /* 칸 아래 설명 문구는 두지 않고, 흐린 문구로 무엇을 넣을지 알린다(사용자 지시 2026-12-02). */
+  it('칸마다 흐린 문구가 「OO을 선택하세요」이고, 보유 · 사유 없음 설명은 내지 않는다', async () => {
+    renderDialog({ emptyOptionalReasons: true });
+
+    expect(await screen.findByText(t.form.placeholders.targetWarehouse)).toBeInTheDocument();
+    expect(screen.getByText(t.form.placeholders.hold)).toBeInTheDocument();
+    expect(screen.getByText(t.form.placeholders.releaseReason)).toBeInTheDocument();
+    expect(screen.getByText(t.form.placeholders.reason)).toBeInTheDocument();
+    expect(screen.queryByText(/현재 보유/)).toBeNull();
+    expect(screen.queryByText(/등록된 재등록 사유가 없습니다/)).toBeNull();
+  });
+
+  it('해제할 보류가 없으면 이동 위치를 내놓지 않는다', async () => {
+    const { user } = renderDialog({ noOpenHolds: true });
+
+    await waitFor(() =>
+      expect(requestsSent().some((r) => r.url.includes('/quality/lot-holds'))).toBe(true),
+    );
+    await user.click(await screen.findByLabelText(t.fields.targetWarehouse));
+    expect(screen.queryByRole('option', { name: /WH-FG/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(t.form.noTargetWarehouse)).toBeNull();
+  });
+
+  it('해제할 보류는 사유 코드 대신 이름으로 보인다', async () => {
+    renderDialog();
+
+    expect(await screen.findByText(/고객 반품 · /)).toBeInTheDocument();
+    expect(screen.queryByText(/CUSTOMER_RETURN/)).toBeNull();
+  });
+
   it('품목유형에 맞는 창고가 없으면 사유를 말하고 확인을 잠근다', async () => {
     /* 원자재는 자재창고로 간다 — 이 합성 기준정보에는 제품창고뿐이다. */
     renderDialog({ itemTypeCode: 'RAW_MATERIAL' });
@@ -37,10 +77,10 @@ describe('ReinstatementDialog', () => {
     expect(screen.getByRole('button', { name: t.actions.confirm })).toBeDisabled();
   });
 
-  it('확정 안내를 두고, 확인하면 재등록 POST 한 번을 보낸 뒤 알린다', async () => {
+  it('[재등록 확인]을 누르면 확인 창 없이 재등록 POST 한 번을 보낸 뒤 알린다', async () => {
     const { user, onDone } = renderDialog();
 
-    expect(await screen.findByText(t.irreversibleNote)).toBeInTheDocument();
+    expect(screen.queryByText('확정하면 취소할 수 없습니다.')).toBeNull();
 
     await user.click(await screen.findByLabelText(t.fields.targetWarehouse));
     await user.click(await screen.findByRole('option', { name: /WH-FG/ }));
@@ -50,8 +90,7 @@ describe('ReinstatementDialog', () => {
     await user.click(screen.getByRole('option', { name: '재검사 합격' }));
     await user.click(screen.getByRole('button', { name: t.actions.confirm }));
 
-    const confirm = await screen.findByRole('dialog', { name: t.confirm.title });
-    await user.click(within(confirm).getByRole('button', { name: t.actions.submit }));
+    /* 확인 창 없이 [재등록 확인] 한 번으로 저장한다(사용자 지시 2026-12-02). */
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     const posts = requestsSent().filter((request) => request.method === 'POST');

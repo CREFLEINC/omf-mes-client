@@ -92,6 +92,16 @@ export const DisposalRequestDialog = ({
     setIsReasonTouched(false);
   }, [open, decisionId]);
 
+  /*
+   * 고를 폐기 업체가 없으면 자체 폐기밖에 없다 — 체크를 켠 채로 둔다(사용자 지시 2026-12-02).
+   * 창을 열 때 비운 초안 뒤에도 다시 켜지도록 체크 값까지 지켜본다.
+   */
+  const hasNoPartner = partners.isSuccess && partners.data.length === 0;
+  useEffect(() => {
+    if (!open || !hasNoPartner || draft.isSelfDisposal) return;
+    setDraft((current) => ({ ...current, isSelfDisposal: true, partnerId: '' }));
+  }, [open, hasNoPartner, draft.isSelfDisposal]);
+
   const targets = useMemo(
     () => rows.filter((row) => selected.includes(row.dispositionDecisionId)),
     [rows, selected],
@@ -191,19 +201,28 @@ export const DisposalRequestDialog = ({
         closeOnBackdropClick={false}
         footer={
           <>
-            <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone="warning">
+            {/* 요청하면 되돌릴 수 없다는 주의 — 닫기 왼쪽에 글 길이만큼(사용자 지시 2026-12-02). */}
+            <p
+              className="iqc-inspection-action-note disposal-request-no-undo"
+              data-tone="warning"
+              role="note"
+            >
               <Icon name="warning" size={16} aria-hidden />
-              {t.request.irreversibleNote}
+              {t.request.noUndo}
             </p>
             <Button variant="outlined" disabled={write.isSaving} onClick={close}>
               {t.request.close}
             </Button>
             <Button
               disabled={submitLock !== undefined}
-              /* ⭐ 되돌릴 수 없는 쓰기라 «누르기 전»에 한 겹을 둔다 — 창이 무엇이 나가는지 보인다. */
+              /*
+               * 대상 목록에서 고를 때는 «누르기 전»에 한 겹을 둔다 — 무엇이 나가는지 보인다. 현황 관리에서 판정 하나로
+               * 연 창은 대상이 이미 정해져 있어 확인 창 없이 바로 올린다(사용자 지시 2026-12-02).
+               */
               onClick={() => {
                 setShowError(true);
-                setIsConfirming(true);
+                if (decisionId === null) setIsConfirming(true);
+                else submitRequest();
               }}
             >
               {t.request.submit}
@@ -255,7 +274,10 @@ export const DisposalRequestDialog = ({
         ) : (
           fixedTargetMissing && <AlertBanner variant="info">{t.request.notPending}</AlertBanner>
         )}
-        <p className="field-note">{t.targets.selected(targets.length, qtyText)}</p>
+        {/* 고른 건수 · 합계는 대상 목록을 고를 때만(사용자 지시 2026-12-02 — 판정 하나로 열면 두지 않는다). */}
+        {decisionId === null && (
+          <p className="field-note">{t.targets.selected(targets.length, qtyText)}</p>
+        )}
 
         <RequestPane
           draft={draft}
@@ -263,8 +285,8 @@ export const DisposalRequestDialog = ({
           route={route}
           qtyText={qtyText}
           partners={partners.data ?? []}
-          isPartnersPending={partners.isPending}
           isPartnersError={partners.isError}
+          hasNoPartner={hasNoPartner}
           issueTypes={issueTypes}
           issueReasons={issueReasons}
           fieldErrors={write.fieldErrors}
@@ -290,22 +312,23 @@ export const DisposalRequestDialog = ({
         ) : (
           <SaveErrorBanner error={write.error} onReload={() => void list.refetch()} />
         )}
-        {submitLock !== undefined && (
+        {/*
+         * 「OO을 고르세요」 같은 채울 칸 안내는 두지 않는다(사용자 지시 2026-12-02) — [승인 요청]이 잠겨 있고 칸의 필수
+         * 표시가 할 일을 말한다. 칸을 다 채워도 막히는 사정(재고 위치)만 알리고, 다시 부를 수 있으면 그 길을 낸다.
+         */}
+        {requestLockReason(gate) === undefined && placement.kind === 'blocked' && (
           <div className="banner-slot">
-            {/* ⭐ 다시 부를 수 있는 막힘이면 «그 길»을 낸다 — 없으면 영원히 막힌다. */}
             <AlertBanner
-              variant={
-                placement.kind === 'blocked' && placement.isRetryable === true ? 'error' : 'info'
-              }
+              variant={placement.isRetryable === true ? 'error' : 'info'}
               action={
-                placement.kind === 'blocked' && placement.isRetryable === true ? (
+                placement.isRetryable === true ? (
                   <Button variant="outlined" size="sm" onClick={placements.refetch}>
                     {messages.common.retry}
                   </Button>
                 ) : undefined
               }
             >
-              {submitLock}
+              {placement.reason}
             </AlertBanner>
           </div>
         )}
