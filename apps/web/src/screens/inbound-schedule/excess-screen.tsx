@@ -512,6 +512,7 @@ export const InboundExcessScreen = () => {
   const linkDialog =
     asking && selectedExcess !== null && selectedCandidate !== null ? (
       <Dialog
+        className="dialog-icon-link"
         open
         size="md"
         closeOnBackdropClick={false}

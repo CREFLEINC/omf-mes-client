@@ -65,6 +65,7 @@ export const JudgmentConfirmDialog = ({
   onConfirm,
 }: JudgmentConfirmDialogProps) => (
   <Dialog
+    className="dialog-icon-check"
     open
     size="lg"
     closeOnBackdropClick={false}

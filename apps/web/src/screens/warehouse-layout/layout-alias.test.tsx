@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -129,7 +130,7 @@ describe('W-CO-08 편집 창 — 별칭 고치기 (#267 FR-007a)', () => {
     /* ⛔ 배치 변경이 아니다 — 저장 단추는 꺼진 채, 닫을 때 묻지 않는다. */
     expect(screen.getByRole('button', { name: t.map.save })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: t.editor.cancel }));
-    expect(screen.queryByRole('dialog', { name: t.editor.discardTitle })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: messages.common.unsavedLeave.title })).toBeNull();
     expect(onClose).toHaveBeenCalledOnce();
   });
 

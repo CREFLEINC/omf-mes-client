@@ -2378,9 +2378,10 @@ export const UsersRolesScreen = () => {
       />
       {pendingLeave !== null && (
         <Dialog
+          /* 관리웹 공통 저장 안 한 변경 창과 같은 ↶ 아이콘(#378) — 사용자 · 역할 탭이 같은 창이다. */
+          className="dialog-icon-undo"
           open
           size="sm"
-          /* 아이콘 없이 제목만(사용자 시안 2026-11-20 · #333) — 사용자 · 역할 탭이 같은 창이다. */
           title={t.discard.title}
           onClose={() => {
             setPendingLeave(null);

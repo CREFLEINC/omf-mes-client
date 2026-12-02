@@ -35,6 +35,7 @@ export const WorkerConnectDialog = ({ appUserId, onClose }: WorkerConnectDialogP
   const queryClient = useQueryClient();
   const toast = useToast();
   const inputId = useId();
+  const formId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [workerNo, setWorkerNo] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
@@ -108,14 +109,35 @@ export const WorkerConnectDialog = ({ appUserId, onClose }: WorkerConnectDialogP
 
   return (
     <Dialog
+      className="dialog-icon-link"
       open
       onClose={close}
       size="sm"
       title={t.connect}
       closeOnBackdropClick={false}
       showCloseButton={false}
+      /* 단추는 다른 팝업과 같이 footer 에(omf-all-around#378) — 제출 단추는 `form` 속성으로 본문 form 에 묶는다. */
+      footer={
+        <>
+          <Button type="button" variant="outlined" disabled={isBusy} onClick={close}>
+            {messages.common.cancel}
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            loading={isBusy}
+            disabled={isBusy || workerNo.trim() === ''}
+          >
+            {t.submitConnect}
+          </Button>
+        </>
+      }
     >
-      <form className="users-roles-worker-dialog" onSubmit={(event) => void submit(event)}>
+      <form
+        id={formId}
+        className="users-roles-worker-dialog"
+        onSubmit={(event) => void submit(event)}
+      >
         {write.error !== null && <SaveErrorBanner error={write.error} />}
         <div className="users-roles-worker-dialog-field">
           <FieldLabel htmlFor={inputId} label={t.inputLabel} required />
@@ -136,20 +158,6 @@ export const WorkerConnectDialog = ({ appUserId, onClose }: WorkerConnectDialogP
             disabled={isBusy}
             error={inputError}
           />
-        </div>
-        <div className="users-roles-worker-dialog-actions">
-          <Button
-            type="button"
-            variant="outlined"
-            className="app-button-neutral"
-            disabled={isBusy}
-            onClick={close}
-          >
-            {messages.common.cancel}
-          </Button>
-          <Button type="submit" loading={isBusy} disabled={isBusy || workerNo.trim() === ''}>
-            {t.submitConnect}
-          </Button>
         </div>
       </form>
     </Dialog>

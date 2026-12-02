@@ -110,6 +110,7 @@ export const TemporaryPasswordDialog = ({ issued, onClose }: TemporaryPasswordDi
 
   return (
     <Dialog
+      className="dialog-icon-password"
       open
       onClose={onClose}
       size="sm"
@@ -117,7 +118,11 @@ export const TemporaryPasswordDialog = ({ issued, onClose }: TemporaryPasswordDi
       closeOnBackdropClick={false}
       /* 오른쪽 위 X 를 두지 않는다(사용자 지시 2026-09-18) — 바닥 「닫기」와 Esc 로 닫는다. */
       showCloseButton={false}
-      footer={<Button onClick={onClose}>{messages.common.close}</Button>}
+      footer={
+        <Button variant="outlined" onClick={onClose}>
+          {messages.common.close}
+        </Button>
+      }
     >
       <div className="temp-password-body">
         <AlertBanner variant="warning">{t.temporaryPasswordLead}</AlertBanner>

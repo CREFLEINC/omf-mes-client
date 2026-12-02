@@ -27,6 +27,7 @@ export const StockUnconfirmedConfirm = ({
   onConfirm,
 }: StockUnconfirmedConfirmProps): JSX.Element => (
   <Dialog
+    className="dialog-icon-warning"
     open
     size="sm"
     role="alertdialog"

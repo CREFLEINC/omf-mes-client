@@ -290,6 +290,7 @@ export const EquipmentFailureScreen = () => {
        * 다시 확인해야 하고, 그 사이 무엇을 누른 것인지 사용자가 헷갈린다.
        */}
       <Dialog
+        className="dialog-icon-check"
         open={pending !== null}
         onClose={closePending}
         title={

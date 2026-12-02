@@ -299,7 +299,7 @@ export const TerminalCreateWizard = ({
       open={open}
       size="lg"
       title={t.terminal.create}
-      className="terminal-map-form-dialog terminal-map-wizard"
+      className="dialog-icon-add terminal-map-form-dialog terminal-map-wizard"
       closeOnBackdropClick={false}
       /* 닫기는 [취소] · [완료](사용자 지시 2026-11-20 · #333). */
       showCloseButton={false}

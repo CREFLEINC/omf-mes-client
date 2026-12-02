@@ -253,6 +253,7 @@ export const SplitLotsDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-split"
       open
       size="lg"
       title={t.title}

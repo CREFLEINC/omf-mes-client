@@ -519,15 +519,19 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     const again = await openAddDrawer(user, pane);
     await user.type(again.getByRole('textbox', { name: web.quantity.rejected }), '1');
     await user.click(again.getByRole('button', { name: td.cancel }));
-    expect(await screen.findByText(td.discardBody)).toBeInTheDocument();
+    expect(await screen.findByText(messages.common.unsavedLeave.body)).toBeInTheDocument();
 
     /* 묻는 창의 [취소] — 결과 창 바닥의 [취소]와 이름이 같아 묻는 창 안에서 찾는다. */
-    const ask = screen.getByText(td.discardBody).closest('dialog') as HTMLElement;
-    await user.click(within(ask).getByRole('button', { name: td.discardStay }));
+    const ask = screen
+      .getByText(messages.common.unsavedLeave.body)
+      .closest('dialog') as HTMLElement;
+    await user.click(within(ask).getByRole('button', { name: messages.common.unsavedLeave.keep }));
     expect(again.getByRole('textbox', { name: web.quantity.rejected })).toHaveValue('1');
 
     await user.click(again.getByRole('button', { name: td.cancel }));
-    await user.click(await screen.findByRole('button', { name: td.discardLeave }));
+    await user.click(
+      await screen.findByRole('button', { name: messages.common.unsavedLeave.confirm }),
+    );
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: td.addTitle(1) })).not.toBeInTheDocument(),
     );

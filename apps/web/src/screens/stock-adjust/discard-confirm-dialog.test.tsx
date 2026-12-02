@@ -40,7 +40,7 @@ describe('DiscardConfirmDialog — 무엇을 잃는가', () => {
    *
    * 닫는 것은 화면 몫이다 — 창이 스스로 닫으면 화면이 버리기를 끝내기 전에 사라진다.
    */
-  it('초안을 버립니다는 확정만 올리고 스스로 닫지 않는다', async () => {
+  it('버리기는 확정만 올리고 스스로 닫지 않는다', async () => {
     const { onConfirm, onClose, user } = renderDialog();
 
     await user.click(screen.getByRole('button', { name: t.actions.confirmDiscard }));

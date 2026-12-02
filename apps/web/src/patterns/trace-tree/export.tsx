@@ -165,6 +165,7 @@ export const TraceExportButton = ({
       )}
       {confirming && (
         <Dialog
+          className="dialog-icon-download"
           open
           size="sm"
           title={t.exporting.title}
@@ -184,6 +185,7 @@ export const TraceExportButton = ({
       )}
       {failure !== null && (
         <Dialog
+          className="dialog-icon-download"
           open
           size="sm"
           title={t.exporting.title}

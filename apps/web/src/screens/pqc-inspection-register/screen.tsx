@@ -1,13 +1,4 @@
-import {
-  Breadcrumb,
-  Button,
-  Checkbox,
-  Dialog,
-  EmptyState,
-  Icon,
-  PageHeader,
-  Tabs,
-} from '@crefle/web-ui';
+import { Breadcrumb, Button, Checkbox, EmptyState, Icon, PageHeader, Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -38,6 +29,7 @@ import {
   useFilterMore,
   type HiddenFilterChip,
 } from '../../patterns/filter-more';
+import { DiscardDialog } from '../routing/leave-guard';
 import { LotScan } from '../inspection-documents/lot-scan';
 import { plantTodayRange } from '../parts-iqc-inspection/today';
 import {
@@ -472,33 +464,12 @@ export const PqcInspectionRegisterScreen = () => {
       </div>
 
       {leaveTo !== null && (
-        <Dialog
-          open
-          onClose={() => setLeaveTo(null)}
-          showCloseButton={false}
-          title={t.detail.leaveUnsaved}
-          footer={
-            <>
-              <Button
-                variant="outlined"
-                className="app-button-neutral"
-                onClick={() => setLeaveTo(null)}
-              >
-                {t.detail.keepEditing}
-              </Button>
-              <Button
-                variant="filled"
-                onClick={() =>
-                  leaveTo.href === undefined ? openRequest(leaveTo.to) : void navigate(leaveTo.href)
-                }
-              >
-                {t.detail.leaveAnyway}
-              </Button>
-            </>
+        <DiscardDialog
+          onStay={() => setLeaveTo(null)}
+          onLeave={() =>
+            leaveTo.href === undefined ? openRequest(leaveTo.to) : void navigate(leaveTo.href)
           }
-        >
-          <p>{t.detail.leaveUnsavedNote}</p>
-        </Dialog>
+        />
       )}
     </>
   );

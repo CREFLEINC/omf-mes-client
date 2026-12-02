@@ -237,7 +237,7 @@ export const PlanSplitDialog = ({
     <Dialog
       open
       title="계획 분할"
-      className="erp-wo-plan-split-dialog"
+      className="dialog-icon-split erp-wo-plan-split-dialog"
       closeOnBackdropClick={false}
       onClose={onClose}
       footer={

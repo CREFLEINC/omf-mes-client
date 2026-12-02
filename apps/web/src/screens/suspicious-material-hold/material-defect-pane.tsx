@@ -510,6 +510,7 @@ const DefectRecordDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-add"
       open
       closeOnBackdropClick={false}
       showCloseButton={false}

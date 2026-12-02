@@ -491,11 +491,6 @@ export const erpWorkOrderFlow = {
       editorLabel: (workOrderNo: string): string => `${workOrderNo} 4M 배정`,
       editorTitle: (workOrderNo: string, operation: string): string =>
         `${workOrderNo} ${operation}`,
-      discard: {
-        title: '변경 저장 안 함',
-        body: '저장하지 않은 변경이 있습니다. 저장하지 않고 이동하면 변경이 사라집니다.',
-        confirm: '저장 안 하고 이동',
-      },
       groups: {
         equipmentAndMold: '설비와 금형',
         workerAndShift: '작업자와 교대',

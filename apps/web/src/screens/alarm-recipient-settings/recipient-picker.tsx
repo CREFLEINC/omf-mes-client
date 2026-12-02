@@ -216,6 +216,7 @@ export const RecipientPicker = ({
 
   return (
     <Dialog
+      className="dialog-icon-search"
       open={open}
       onClose={onClose}
       title={t.picker.title}

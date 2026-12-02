@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 
 import { toEquipmentView } from './equipment';
+import { expectFooterCloseOnly } from './expect-footer-close';
 import {
   EquipmentBoard,
   STOPPED_GROUP_SHOWN,
@@ -150,7 +151,7 @@ describe('EquipmentBoard', () => {
     expect(within(legend).getByText(t.status.RUNNING).closest('li')).toHaveTextContent('0');
   });
 
-  it('상세 — 머리는 코드 + 상태 배지 · 라인 · 설비 종류, 본문은 요약 띠 4칸 + 묶음(현재 작업 · 표준 대비 · 시간 · 정지 사유 · 불량 유형)이고 X 로 닫힌다', async () => {
+  it('상세 — 머리는 코드 + 상태 배지 · 라인 · 설비 종류, 본문은 요약 띠 4칸 + 묶음(현재 작업 · 표준 대비 · 시간 · 정지 사유 · 불량 유형)이고 아래 [닫기]로 닫힌다', async () => {
     const user = userEvent.setup();
     render(<EquipmentBoard view={view} isLoading={false} isFailed={false} />);
 
@@ -179,11 +180,11 @@ describe('EquipmentBoard', () => {
     for (const label of [t.standardCycleTime, t.workOrder, t.item]) {
       expect(within(dialog).getByText(label)).toBeInTheDocument();
     }
-    /* 닫기 단추는 오른쪽 위 X 하나뿐 — 하단 「닫기」 · 빈 바닥줄은 없다. */
-    expect(within(dialog).getAllByRole('button', { name: messages.common.close })).toHaveLength(1);
+    /* 오른쪽 위 X 는 없고 아래 단추 줄의 [닫기] 하나뿐(#378). */
+    const close = expectFooterCloseOnly(dialog);
 
-    /* ESC 는 브라우저의 <dialog> cancel 로 오는데 jsdom 에는 없다 — 같은 길(onClose)로 가는 X 로 잰다. ESC 는 브라우저에서 확인. */
-    await user.click(within(dialog).getByRole('button', { name: messages.common.close }));
+    /* ESC 는 브라우저의 <dialog> cancel 로 오는데 jsdom 에는 없다 — 같은 길(onClose)로 가는 [닫기]로 잰다. ESC 는 브라우저에서 확인. */
+    await user.click(close);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -391,6 +392,7 @@ describe('StoppedPanel', () => {
       name: new RegExp(`^${t.stoppedGroupCaption(t.status.STOPPED)}`),
     });
     expect(dialog).toHaveTextContent(t.stoppedMoreCount('4'));
+    expectFooterCloseOnly(dialog);
     const moreRows = within(dialog).getAllByRole('button', { name: /상세 보기/ });
     /* 미리 보인 S-5 는 빠지고 나머지 S-4 · S-3 · S-2 · S-1 만 — 목록 줄, 상태 배지는 되풀이하지 않는다. */
     expect(moreRows.map((row) => row.textContent)).toEqual([
@@ -472,6 +474,7 @@ describe('EquipmentBoard — 8대 표시 · 전체 보기', () => {
 
     await user.click(screen.getByRole('button', { name: t.showAll }));
     const dialog = screen.getByRole('dialog', { name: t.allTitle('20') });
+    expectFooterCloseOnly(dialog);
     const tiles = within(dialog).getAllByRole('button', { name: /상세 보기/ });
     expect(tiles).toHaveLength(20);
 

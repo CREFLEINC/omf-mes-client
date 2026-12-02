@@ -702,7 +702,7 @@ export const RevisionDetailButton = ({
           <Dialog
             open
             size="lg"
-            className={kind === 'BOM' ? 'bom-detail-dialog' : undefined}
+            className={kind === 'BOM' ? 'dialog-icon-view bom-detail-dialog' : 'dialog-icon-view'}
             title={`${kind} 상세`}
             showCloseButton={false}
             onClose={() => setOpen(false)}
