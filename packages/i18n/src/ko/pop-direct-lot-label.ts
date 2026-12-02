@@ -2,11 +2,11 @@
 export const popDirectLotLabel = {
   title: '직접 등록 LOT 라벨',
 
-  /** 미출력(라벨 안 찍음 · 인쇄 실패) / 출력됨(찍음). */
+  /** 발행 대기(라벨 안 찍음 · 인쇄 실패) / 재발행(찍음) — 사용자 지시 2026-12-02 「미출력 · 출력됨」에서 정정. */
   tabs: {
     label: '보기',
-    unprinted: '미출력',
-    printed: '출력됨',
+    unprinted: '발행 대기',
+    printed: '재발행',
   },
   search: {
     label: 'LOT 번호',
@@ -25,7 +25,8 @@ export const popDirectLotLabel = {
     select: '선택',
     lotNo: 'LOT 번호',
     lotType: '종류',
-    item: '품목',
+    itemCode: '품목 코드',
+    itemName: '품목명',
     qty: '수량',
     place: '위치',
     postedAt: '반영 시각',
@@ -38,7 +39,7 @@ export const popDirectLotLabel = {
     unprintedTitle: '라벨을 발행할 직접 등록 LOT이 없습니다.',
     unprintedBody: '재고 직접 등록이 반영되면 여기에 나옵니다.',
     printedTitle: '라벨을 출력한 직접 등록 LOT이 없습니다.',
-    printedBody: '미출력에서 라벨을 발행하면 여기에 나옵니다.',
+    printedBody: '발행 대기에서 라벨을 발행하면 여기에 나옵니다.',
     searchTitle: (tab: string) => `찾는 LOT이 「${tab}」에 없습니다.`,
     searchNone: '번호를 확인하세요.',
     loadFailedTitle: '직접 등록 LOT 목록을 불러오지 못했습니다.',
@@ -66,7 +67,7 @@ export const popDirectLotLabel = {
     printed: (count: number) => `라벨 ${String(count)}장을 발행했습니다. 제품에 부착하세요.`,
     reprinted: '라벨을 재인쇄했습니다. 기존 라벨을 제거하고 새 라벨을 부착하세요.',
     partial: (total: number, printed: number, failed: number) =>
-      `${String(total)}장 중 ${String(printed)}장 인쇄, ${String(failed)}장 인쇄 실패. 프린터 연결과 용지를 확인하세요. 실패한 것은 「미출력」에 남아 있으니 사유를 선택해 다시 발행하세요.`,
+      `${String(total)}장 중 ${String(printed)}장 인쇄, ${String(failed)}장 인쇄 실패. 프린터 연결과 용지를 확인하세요. 실패한 것은 「발행 대기」에 남아 있으니 사유를 선택해 다시 발행하세요.`,
     notSent: (count: number) => ` 보내지 않은 ${String(count)}장은 그대로 남아 있습니다.`,
     forbidden: '이 단말에는 라벨 발행 권한이 없습니다. 관리자에게 알리세요.',
     issueFailed: (count: number, reason: string) =>

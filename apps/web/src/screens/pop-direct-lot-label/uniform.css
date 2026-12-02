@@ -51,10 +51,8 @@
   min-height: 0;
 }
 
+/* 목록 아래 줄 — 왼쪽 [최신순 | 오래된순], 오른쪽 쪽 넘김(공용 `.lo-foot`). */
 .pdl-foot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
   gap: 12px;
 }
 

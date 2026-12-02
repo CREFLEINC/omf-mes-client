@@ -7,8 +7,8 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
 
   tabs: {
     label: 'Chế độ xem',
-    unprinted: 'Chưa in',
-    printed: 'Đã in',
+    unprinted: 'Chờ phát hành',
+    printed: 'Phát hành lại',
   },
   search: {
     label: 'Số LOT',
@@ -28,7 +28,8 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
     select: 'Chọn',
     lotNo: 'Số LOT',
     lotType: 'Loại',
-    item: 'Mặt hàng',
+    itemCode: 'Mã mặt hàng',
+    itemName: 'Tên mặt hàng',
     qty: 'Số lượng',
     place: 'Vị trí',
     postedAt: 'Thời điểm phản ánh',
@@ -41,7 +42,7 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
     unprintedTitle: 'Không có LOT đăng ký trực tiếp nào cần in nhãn.',
     unprintedBody: 'Khi đăng ký tồn kho trực tiếp được phản ánh, LOT sẽ hiện ở đây.',
     printedTitle: 'Không có LOT đăng ký trực tiếp nào đã in nhãn.',
-    printedBody: 'Phát hành nhãn ở mục Chưa in thì LOT sẽ hiện ở đây.',
+    printedBody: 'Phát hành nhãn ở mục Chờ phát hành thì LOT sẽ hiện ở đây.',
     searchTitle: (tab: string) => `Không có LOT cần tìm trong 「${tab}」.`,
     searchNone: 'Hãy kiểm tra lại số.',
     loadFailedTitle: 'Không tải được danh sách LOT đăng ký trực tiếp.',
@@ -68,7 +69,7 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
     printed: (count: number) => `Đã phát hành ${String(count)} nhãn. Hãy dán lên hàng.`,
     reprinted: 'Đã in lại nhãn. Hãy gỡ nhãn cũ và dán nhãn mới.',
     partial: (total: number, printed: number, failed: number) =>
-      `Trong ${String(total)} tờ: in được ${String(printed)}, in lỗi ${String(failed)}. Hãy kiểm tra kết nối máy in và giấy. LOT in lỗi vẫn ở mục 「Chưa in」, hãy chọn lý do rồi phát hành lại.`,
+      `Trong ${String(total)} tờ: in được ${String(printed)}, in lỗi ${String(failed)}. Hãy kiểm tra kết nối máy in và giấy. LOT in lỗi vẫn ở mục 「Chờ phát hành」, hãy chọn lý do rồi phát hành lại.`,
     notSent: (count: number) => ` ${String(count)} tờ chưa gửi vẫn còn nguyên.`,
     forbidden: 'Thiết bị này không có quyền phát hành nhãn. Hãy báo quản trị viên.',
     issueFailed: (count: number, reason: string) =>

@@ -5,6 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { formatBaseQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
+import { ListOrderFoot, sortByTime, type ListOrder } from '../../patterns/pop-list-order';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import {
   PuActionBar,
@@ -51,6 +52,10 @@ import { useDirectLabelPrint, type DirectPrintResult } from './direct-print';
 import './uniform.css';
 
 const t = messages.popDirectLotLabel;
+
+/** 탭의 처음 정렬 — 종전 서버 차례(발행 대기 = 반영 오래된 순, 재발행 = 최근 발행 순). */
+const defaultOrderOf = (state: LabelState): ListOrder =>
+  state === 'UNPRINTED' ? 'oldest' : 'newest';
 
 /** 공장 시각 `MM-DD HH:mm`. */
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
@@ -110,6 +115,7 @@ export const PopDirectLotLabelScreen = () => {
   const printing = useDirectLabelPrint(workerNo);
 
   const [tab, setTab] = useState<LabelState>('UNPRINTED');
+  const [order, setOrder] = useState<ListOrder>(() => defaultOrderOf('UNPRINTED'));
   const [query, setQuery] = useState('');
   const [scanError, setScanError] = useState<string | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
@@ -133,9 +139,20 @@ export const PopDirectLotLabelScreen = () => {
   const unprintedCount = unprinted.data?.unprintedCount ?? null;
   const isPrintedTab = tab === 'PRINTED';
 
-  /* 표 차례는 서버가 준 그대로 — 미출력은 반영 오래된 순, 출력됨은 최근 발행 순. */
+  /*
+   * 표 차례 — 왼쪽 아래 [최신순 | 오래된순](사용자 지시 2026-12-02). 처음 값은 종전 서버 차례 그대로다: 발행 대기는 반영
+   * 오래된 순, 재발행은 최근 발행 순. 발행 대기는 반영 시각, 재발행은 최근 발행 시각으로 견준다.
+   */
   const all = useMemo(() => current.data?.items ?? [], [current.data]);
-  const rows = useMemo(() => all.filter((lot) => matchesDirectLot(lot, query)), [all, query]);
+  const rows = useMemo(
+    () =>
+      sortByTime(
+        all.filter((lot) => matchesDirectLot(lot, query)),
+        order,
+        (lot) => (isPrintedTab ? (lot.labelIssue?.lastIssuedAt ?? lot.postedAt) : lot.postedAt),
+      ),
+    [all, query, order, isPrintedTab],
+  );
   const lotById = useMemo(() => new Map(all.map((lot) => [lot.lotId, lot] as const)), [all]);
   /* 찍는 차례도 서버 차례(미출력 = 오래된 순)를 따른다. */
   const chosen = all.filter((lot) => selected.has(lot.lotId));
@@ -152,6 +169,7 @@ export const PopDirectLotLabelScreen = () => {
 
   const chooseTab = (next: LabelState): void => {
     setTab(next);
+    setOrder(defaultOrderOf(next));
     setSelected(new Set());
     setScanError(null);
     setQuery('');
@@ -402,7 +420,15 @@ export const PopDirectLotLabelScreen = () => {
               </PuNote>
             )}
             {list}
-            <div className="pdl-foot">
+            <ListOrderFoot
+              className="pdl-foot"
+              order={order}
+              showOrder={rows.length > 0}
+              onOrder={(next) => {
+                setOrder(next);
+                page.setPage(1);
+              }}
+            >
               <PuPager
                 label={t.table.label}
                 total={page.total}
@@ -410,7 +436,7 @@ export const PopDirectLotLabelScreen = () => {
                 pages={page.pages}
                 onPage={page.setPage}
               />
-            </div>
+            </ListOrderFoot>
           </PuSection>
         </PuStack>
       </PuScreen>
@@ -456,9 +482,11 @@ const DirectLotTable = ({
           <tr>
             <th className="fit mid">{t.table.select}</th>
             <th className="fit">{t.table.lotNo}</th>
-            <th className="fit">{t.table.lotType}</th>
-            <th>{t.table.item}</th>
-            <th className="num fit">{t.table.qty}</th>
+            {/* 종류 · 수량은 가운데, 품목은 코드 · 품목명 두 칸(사용자 지시 2026-12-02). */}
+            <th className="fit mid">{t.table.lotType}</th>
+            <th className="fit">{t.table.itemCode}</th>
+            <th>{t.table.itemName}</th>
+            <th className="fit mid">{t.table.qty}</th>
             <th>{t.table.place}</th>
             <th className="fit">{t.table.postedAt}</th>
             {isPrinted ? (
@@ -506,15 +534,16 @@ const DirectLotTable = ({
                     {lot.lotNo}
                   </span>
                 </td>
-                <td className="fit">
+                <td className="fit mid">
                   <PuChip>{t.lotType[lot.lotTypeCode]}</PuChip>
                 </td>
-                <td title={`${lot.item.itemCode} ${lot.item.itemName}`}>
-                  <span className="pdl-one">
-                    <b>{lot.item.itemCode}</b> {lot.item.itemName}
-                  </span>
+                <td className="fit">
+                  <b className="pu-mono">{lot.item.itemCode}</b>
                 </td>
-                <td className="num fit">{formatBaseQty(lot.qty, lot.uomCode)}</td>
+                <td title={lot.item.itemName}>
+                  <span className="pdl-one">{lot.item.itemName}</span>
+                </td>
+                <td className="fit mid">{formatBaseQty(lot.qty, lot.uomCode)}</td>
                 <td title={lot.place ?? ''}>
                   <span className="pdl-one">{lot.place ?? '—'}</span>
                 </td>
