@@ -12,12 +12,12 @@
  * | 자동 분배 · 일별 직접 입력 | 찬 날에 수량을 넣으면 미리보기를 거부한다 |
  * | 수동 분배 | 찬 날짜 · 라인 · 교대면 [추가]를 잠근다(`PlanAddDialog`) |
  * | 선택 계획 편집 | 찬 칸으로 옮기면 교대 칸 아래 까닭을 보이고 저장 · 확정을 잠근다(`usePlanSlotConflicts`) |
- * | 서버 | 같은 규칙으로 409 — 화면이 놓친 것(동시 저장 등)을 막는다(서버 요청 2026-12-02) |
+ * | 서버 | 같은 규칙으로 409 `LINE_SHIFT_OCCUPIED` — 화면이 놓친 것(동시 저장 등)을 막는다(서버 #1210). 화면은 meta 로 교대 칸에 안내한다 |
  *
  * 견주는 계획은 둘이다 — 화면이 편집 중인 ERP W/O 의 계획(저장 전 행 포함)과 같은 공장의 다른 ERP W/O 계획(서버).
  */
 import { useQuery } from '@tanstack/react-query';
-import type { ApiClient } from '@omf-mes/api-client';
+import type { ApiClient, LineShiftOccupied } from '@omf-mes/api-client';
 
 import { useApiClient } from '../../../patterns/api-context';
 import { fetchOtherOrderPlans } from './weekly-plan-context';
@@ -87,6 +87,26 @@ export const lineShiftTakenMessage = (
   by: string,
 ): string =>
   `${[planDate, lineName, shiftName].filter(Boolean).join(' ')}에는 ${by} 계획이 이미 있습니다.`;
+
+/**
+ * 서버가 막은 칸(409 `LINE_SHIFT_OCCUPIED` · 서버 #1210 · #1212) 안내 — 「2026-12-03 같은 생산 라인 · 교대에는 PD… 계획이
+ * 이미 있습니다. 날짜나 생산 라인, 교대를 바꾸세요.」 서버 문장 대신 meta 로 만든다. 계획 제안 확정에서 같은 요청의 다른
+ * 계획과 겹쳤으면 먼저 있는 계획이 없어 `otherPlan`(「계획 2」)을 적는다.
+ */
+export const lineShiftOccupiedMessage = (
+  occupied: LineShiftOccupied,
+  otherPlan?: string,
+): string => {
+  const by = occupied.erpOrderNo ?? occupied.productionOrderNo ?? occupied.planNo;
+  const where = [occupied.planDate, '같은 생산 라인 · 교대'].filter(Boolean).join(' ');
+  const head =
+    by !== undefined
+      ? `${where}에는 ${by} 계획이 이미 있습니다.`
+      : otherPlan !== undefined
+        ? `${otherPlan}도 ${where}를 골랐습니다.`
+        : `${where}에는 다른 계획이 이미 있습니다.`;
+  return `${head} 날짜나 생산 라인, 교대를 바꾸세요.`;
+};
 
 /** 다른 ERP W/O 계획이 차지한 칸. 공장이 여럿이면 공장마다 받아 합친다. */
 export const fetchTakenLineShifts = async (

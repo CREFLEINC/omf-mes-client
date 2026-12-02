@@ -84,6 +84,8 @@ export const previewProposals: ReviewProposal[] = [0, 1, 2, 3].map((index) => ({
         { itemCode: 'MAT-02', itemName: '구성 자재 B', quantity: 0.25, uom: 'KG' },
       ],
       routing: 'RT-A (Rev 1)',
+      /* 계획 교대(서버 #1212). 라인이 빈 계획도 라인을 고르면 이 교대로 보낸다. */
+      shiftId: 41,
       routingOptions: [
         {
           value: option(101, 'RT-A', '기본 공정 (Rev 1)'),

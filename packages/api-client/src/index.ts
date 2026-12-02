@@ -12,8 +12,10 @@ export {
   type ConflictWarehouse,
   type ConflictCause,
   type ErrorItem,
+  type LineShiftOccupied,
   type RejectedLot,
   type WipQtyExceeded,
+  LINE_SHIFT_OCCUPIED_CODE,
   STATE_LOCKED_CODE,
 } from './errors';
 export type { components, paths } from './generated/api';

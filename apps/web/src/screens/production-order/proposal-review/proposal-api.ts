@@ -4,11 +4,13 @@ import {
   type ProposalRevalidateBody,
   type ProposalRevalidation,
   type ProposalConfirmation,
+  type LineShiftOccupied,
 } from '@omf-mes/api-client';
 import { runRequest, ApiRequestError } from '../../../patterns/request';
 import { PLANT_UTC_OFFSET, formatPlantDateTime } from '../../../patterns/plant-time';
 import { apiErrorText } from '../release-runner';
 import type { ReviewProposal } from './model';
+import { lineShiftOccupiedMessage } from '../process/line-day-plans';
 import { type LiveCatalog, toLiveProposal } from './live-data';
 
 type Client = ReturnType<typeof createProposalReadClient>;
@@ -53,6 +55,10 @@ export function proposalBody(row: ReviewProposal): ProposalRevalidateBody {
       bomId: plan.bomId ?? 0,
       routingId: plan.routingId ?? 0,
       plannedLineId: plan.operations[0]?.resources.productionLineId?.id ?? null,
+      /* 계획 교대는 계획 라인과 함께만 싣는다 — 라인 없이 실으면 400 INVALID(서버 #1212). */
+      ...(plan.operations[0]?.resources.productionLineId
+        ? { plannedShiftId: plan.shiftId ?? null }
+        : {}),
       ...(plan.fgWarehouseOverride ? { fgWarehouseOverride: plan.fgWarehouseOverride } : {}),
       ...(plan.remarks ? { remarks: plan.remarks } : {}),
       workOrders: plan.operations.map((op) => ({
@@ -81,6 +87,7 @@ const fieldLabel = (field: string | undefined) => {
     plannedStartAt: '계획 시작',
     plannedEndAt: '계획 종료',
     productionLineId: '생산 라인',
+    plannedShiftId: '교대',
     defaultFgLocationId: '생산품 입고 창고',
     plannedEquipmentId: '설비',
     plannedMoldId: '금형',
@@ -100,6 +107,19 @@ const fieldLabel = (field: string | undefined) => {
 };
 export const validationMessage = (error: { field?: string; message: string }) =>
   [fieldLabel(error.field), error.message].filter(Boolean).join(': ');
+/** 확정 409 `LINE_SHIFT_OCCUPIED` — 「계획 2 / 교대: … 계획이 이미 있습니다.」 같은 요청의 다른 계획과 겹치면 그 계획을 적는다. */
+const lineShiftText = (occupied: LineShiftOccupied) =>
+  [
+    fieldLabel(occupied.field),
+    lineShiftOccupiedMessage(
+      occupied,
+      occupied.otherField === undefined
+        ? undefined
+        : fieldLabel(occupied.otherField).split(' / ')[0],
+    ),
+  ]
+    .filter(Boolean)
+    .join(': ');
 export function applyRevalidation(
   row: ReviewProposal,
   result: ProposalRevalidation,
@@ -327,10 +347,14 @@ export function createProposalSession(client: Client, catalog: LiveCatalog) {
     error: (error: unknown) =>
       error instanceof ApiRequestError && error.apiError.kind === 'validation'
         ? error.apiError.errors.map(validationMessage).join('\n')
-        : error instanceof ApiRequestError
-          ? apiErrorText(error.apiError)
-          : error instanceof Error
-            ? error.message
-            : '요청 결과를 확인하지 못했습니다.',
+        : error instanceof ApiRequestError &&
+            error.apiError.kind === 'http' &&
+            error.apiError.lineShift !== undefined
+          ? lineShiftText(error.apiError.lineShift)
+          : error instanceof ApiRequestError
+            ? apiErrorText(error.apiError)
+            : error instanceof Error
+              ? error.message
+              : '요청 결과를 확인하지 못했습니다.',
   };
 }

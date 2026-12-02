@@ -164,6 +164,50 @@ describe('normalizeApiError', () => {
     });
   });
 
+  it('생산계획 한 칸 겹침(409 LINE_SHIFT_OCCUPIED)은 meta 의 칸과 먼저 있는 계획을 싣는다 — 다른 409 에는 칸이 없다', () => {
+    const meta = {
+      field: 'plannedShiftId',
+      productionLineId: 31,
+      planDate: '2026-12-03',
+      shiftId: 41,
+      productionPlanId: 900,
+      planNo: 'PP-900',
+      productionOrderId: 77,
+      productionOrderNo: 'PD-900',
+      erpOrderNo: 'ERP-900',
+    };
+    expect(
+      normalizeApiError(409, {
+        code: 'LINE_SHIFT_OCCUPIED',
+        message: '이미 계획이 있습니다',
+        meta,
+      }),
+    ).toEqual({
+      kind: 'http',
+      status: 409,
+      code: 'LINE_SHIFT_OCCUPIED',
+      message: '이미 계획이 있습니다',
+      lineShift: meta,
+    });
+    // 계획 제안 확정에서 같은 요청의 다른 계획과 겹치면 otherField 만 있다.
+    expect(
+      normalizeApiError(409, {
+        code: 'LINE_SHIFT_OCCUPIED',
+        message: '겹칩니다',
+        meta: {
+          field: 'plans[1].plannedShiftId',
+          otherField: 'plans[0].plannedShiftId',
+          shiftId: '41',
+        },
+      }),
+    ).toMatchObject({
+      lineShift: { field: 'plans[1].plannedShiftId', otherField: 'plans[0].plannedShiftId' },
+    });
+    expect(
+      normalizeApiError(409, { code: 'VERSION_CONFLICT', message: '판이 다릅니다', meta }),
+    ).not.toHaveProperty('lineShift');
+  });
+
   it('입하 받기 거부(005)는 rejectedLots 의 줄별 까닭을 함께 싣는다 — 다른 잠김에는 칸이 없다', () => {
     const result = normalizeApiError(409, {
       errors: [
