@@ -116,7 +116,7 @@ describe('work-order close candidate screen state', () => {
     const checkingSnapshot = structuredClone(checking);
     let state = createWorkOrderCloseCandidateScreenState(checking);
     expect(state).toEqual(expectedState('CHECKING'));
-    expect(toWorkOrderCloseCandidateFilters(state).statusCode).toBeNull();
+    expect(toWorkOrderCloseCandidateFilters(state, 420).statusCode).toBeNull();
     state = synchronize(state, 'READY');
     state = reduceWorkOrderCloseCandidateScreen(state, {
       type: 'SEARCH',
@@ -190,22 +190,47 @@ describe('work-order close candidate projections', () => {
   it('projects valid filters and preserves blank optional fields as null', () => {
     const state = { ...readyState(), appliedFilters: { ...searchedFilters }, page: 3 };
     const snapshot = structuredClone(state);
-    expect(toWorkOrderCloseCandidateFilters(state)).toEqual({
+    expect(toWorkOrderCloseCandidateFilters(state, 420)).toEqual({
       statusCode: 'IN_PROGRESS',
       completionJudgmentCode: null,
       productionOrderId: 501,
-      plannedStartFrom: '2026-08-23',
-      plannedStartTo: '2026-08-24',
+      plannedStartFrom: '2026-08-23T00:00:00+07:00',
+      plannedStartTo: '2026-08-25T00:00:00+07:00',
       page: 3,
       size: 50,
     });
     expect(
-      toWorkOrderCloseCandidateFilters({
-        ...state,
-        appliedFilters: { ...emptyFilters, statusCode: 'IN_PROGRESS,SUSPENDED' },
-      }),
+      toWorkOrderCloseCandidateFilters(
+        {
+          ...state,
+          appliedFilters: { ...emptyFilters, statusCode: 'IN_PROGRESS,SUSPENDED' },
+        },
+        420,
+      ),
     ).toMatchObject({ productionOrderId: null, plannedStartFrom: null, plannedStartTo: null });
     expect(state).toEqual(snapshot);
+  });
+  it('sends planned-start dates as date-time bounds with a half-open end (server rejects bare dates)', () => {
+    const at = (from: string, to: string, offset: number) =>
+      toWorkOrderCloseCandidateFilters(
+        {
+          ...readyState(),
+          appliedFilters: { ...searchedFilters, plannedStartFrom: from, plannedStartTo: to },
+        },
+        offset,
+      );
+    expect(at('2026-12-02', '2026-12-02', 420)).toMatchObject({
+      plannedStartFrom: '2026-12-02T00:00:00+07:00',
+      plannedStartTo: '2026-12-03T00:00:00+07:00',
+    });
+    expect(at('2026-12-31', '2026-12-31', 540)).toMatchObject({
+      plannedStartFrom: '2026-12-31T00:00:00+09:00',
+      plannedStartTo: '2027-01-01T00:00:00+09:00',
+    });
+    expect(at('2026-02-28', '', -330)).toMatchObject({
+      plannedStartFrom: '2026-02-28T00:00:00-05:30',
+      plannedStartTo: null,
+    });
   });
   it.each([
     ['blocked lookup', { initializationKind: 'UNAVAILABLE' }],
@@ -216,7 +241,7 @@ describe('work-order close candidate projections', () => {
     ['fractional page', { page: 1.5 }],
   ] as const)('fails closed for %s', (_name, overrides) => {
     const state = { ...readyState(), ...overrides } as WorkOrderCloseCandidateScreenState;
-    expect(toWorkOrderCloseCandidateFilters(state).statusCode).toBeNull();
+    expect(toWorkOrderCloseCandidateFilters(state, 420).statusCode).toBeNull();
   });
 
   it('preserves candidate order and renders every reference state without raw IDs or mutation', () => {
@@ -327,9 +352,11 @@ describe('work-order close candidate projections', () => {
     });
 
     expect(
-      toWorkOrderCloseCandidateFilters(state('IN_PROGRESS,SUSPENDED')).completionJudgmentCode,
+      toWorkOrderCloseCandidateFilters(state('IN_PROGRESS,SUSPENDED'), 420).completionJudgmentCode,
     ).toBe('UNDER');
-    expect(toWorkOrderCloseCandidateFilters(state('CLOSED')).completionJudgmentCode).toBeNull();
+    expect(
+      toWorkOrderCloseCandidateFilters(state('CLOSED'), 420).completionJudgmentCode,
+    ).toBeNull();
   });
 
   it('US4-5 F2 마감 줄 — finalizedAt 키가 없으면(서버가 값 없는 키를 생략) 「최종 마감 전」 칩, 값이 있으면 「최종 마감」', () => {
