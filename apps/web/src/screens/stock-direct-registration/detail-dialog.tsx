@@ -12,7 +12,15 @@ import { formatPlantDateTime } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
 import { registrationKeys } from './queries';
-import { isLotType, rowStatusOf, STATUS_TONE, type Registration } from './types';
+import {
+  isErpMessageStatus,
+  isLotType,
+  linkKindOf,
+  rowStatusOf,
+  STATUS_TONE,
+  type LinkKind,
+  type Registration,
+} from './types';
 
 const t = messages.stockDirectRegistration;
 
@@ -48,13 +56,22 @@ export interface DetailDialogProps {
   onClose: () => void;
   /** 결재를 마쳤다 — 부른 쪽이 결과를 알린다. */
   onDecided: (decision: Decision) => void;
+  /** [발주 연결] · [작업지시 연결]을 눌렀다 — 부른 쪽이 연결 창을 연다(omf-all-around#383). */
+  onLink: (kind: LinkKind) => void;
 }
 
 /**
  * 등록 건 보기 — 누구나 정보를 보고, **지금 차례 결재자(`canDecide`)에게만** [반려] · [승인]이 선다(사용자 결정 2026-12-02).
  * 결재함과 같은 승인 · 반려 경로를 쓴다 — 마지막 승인이면 서버가 같은 트랜잭션에서 LOT · 재고를 만든다.
  */
-export const DetailDialog = ({ row, place, reasonName, onClose, onDecided }: DetailDialogProps) => {
+export const DetailDialog = ({
+  row,
+  place,
+  reasonName,
+  onClose,
+  onDecided,
+  onLink,
+}: DetailDialogProps) => {
   const { client } = useApiClient();
   const commentId = useId();
   const [comment, setComment] = useState('');
@@ -173,6 +190,32 @@ export const DetailDialog = ({ row, place, reasonName, onClose, onDecided }: Det
             ? ''
             : formatQty(row.qtyPerPackage),
         );
+  const linkKind = linkKindOf(row);
+  /* 이은 등록은 무엇에 언제 이었고 ERP 로 어디까지 갔는지 보인다(omf-all-around#383). */
+  const linkedRow =
+    row.linkedAt === null || row.linkedAt === undefined
+      ? null
+      : [
+          row.lotTypeCode === 'MATERIAL'
+            ? {
+                label: t.detail.linkedPurchaseOrder,
+                value:
+                  row.erpPurchaseOrderNo === null || row.erpPurchaseOrderNo === undefined
+                    ? null
+                    : t.detail.purchaseOrderLine(
+                        row.erpPurchaseOrderNo,
+                        String(row.purchaseOrderLineNo ?? ''),
+                      ),
+              }
+            : { label: t.detail.linkedProductionOrder, value: row.erpOrderNo ?? null },
+          { label: t.detail.linkedAt, value: formatPlantDateTime(row.linkedAt) ?? row.linkedAt },
+          {
+            label: t.detail.erpStatus,
+            value: isErpMessageStatus(row.erpMessageStatusCode)
+              ? t.erpStatus[row.erpMessageStatusCode]
+              : (row.erpMessageStatusCode ?? null),
+          },
+        ];
 
   return (
     <Dialog
@@ -192,9 +235,19 @@ export const DetailDialog = ({ row, place, reasonName, onClose, onDecided }: Det
             {t.actions.close}
           </Button>
         ) : (
-          <Button variant="outlined" onClick={onClose}>
-            {t.actions.close}
-          </Button>
+          <>
+            <Button variant="outlined" onClick={onClose}>
+              {t.actions.close}
+            </Button>
+            {/* 반영된 자재 · 생산 등록을 아직 잇지 않았으면 연결 단추(omf-all-around#383). */}
+            {linkKind !== null && (
+              <Button onClick={() => onLink(linkKind)}>
+                {linkKind === 'purchaseOrder'
+                  ? t.actions.linkPurchaseOrder
+                  : t.actions.linkProductionOrder}
+              </Button>
+            )}
+          </>
         )
       }
     >
@@ -248,6 +301,7 @@ export const DetailDialog = ({ row, place, reasonName, onClose, onDecided }: Det
               value: formatPlantDateTime(row.createdAt) ?? row.createdAt,
             },
           ],
+          ...(linkedRow === null ? [] : [linkedRow]),
         ]}
       />
       {canDecide && (

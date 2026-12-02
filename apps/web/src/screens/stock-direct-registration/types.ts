@@ -53,3 +53,23 @@ export const STATUS_TONE: Record<RowStatus, ChipStatus> = {
   REJECTED: 'error',
   POSTED: 'idle',
 };
+
+/** 반영 뒤 ERP 문서 연결(omf-all-around#383) — 자재는 [발주 연결], 생산은 [작업지시 연결]. 반제품은 잇지 않는다. */
+export type LinkKind = 'purchaseOrder' | 'productionOrder';
+
+/** 지금 이을 수 있는 연결 — 반영(POSTED)됐고 아직 잇지 않은 자재 · 생산 등록만. 아니면 null. */
+export const linkKindOf = (
+  row: Pick<Registration, 'statusCode' | 'lotTypeCode' | 'linkedAt'>,
+): LinkKind | null => {
+  if (row.statusCode !== 'POSTED') return null;
+  if (row.linkedAt !== null && row.linkedAt !== undefined) return null;
+  if (row.lotTypeCode === 'MATERIAL') return 'purchaseOrder';
+  if (row.lotTypeCode === 'PRODUCTION') return 'productionOrder';
+  return null;
+};
+
+/** 연결이 적재한 ERP 메시지 상태. */
+export const ERP_MESSAGE_STATUSES = ['PENDING', 'PROCESSING', 'DONE', 'FAILED'] as const;
+export type ErpMessageStatus = (typeof ERP_MESSAGE_STATUSES)[number];
+export const isErpMessageStatus = (value: string | null | undefined): value is ErpMessageStatus =>
+  ERP_MESSAGE_STATUSES.includes(value as ErpMessageStatus);

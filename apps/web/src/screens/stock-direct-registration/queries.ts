@@ -1,12 +1,15 @@
-import type { components } from '@omf-mes/api-client';
+import type { ErrorItem, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { masterName } from '../../patterns/master-name';
+import { formatQty } from '../../patterns/package-qty';
 import { runRequest } from '../../patterns/request';
 import type {
+  LinkKind,
   Location,
   LotTypeCode,
   PageMeta,
@@ -19,6 +22,8 @@ import type {
 } from './types';
 
 type Item = components['schemas']['Item'];
+type PurchaseOrderLine = components['schemas']['PurchaseOrderLineListItem'];
+type ProductionOrder = components['schemas']['ProductionOrder'];
 
 const ROOT = 'stock-direct-registration';
 
@@ -46,6 +51,8 @@ export const registrationKeys = {
   assignedLocations: (itemId: number | null) => [ROOT, 'assigned-locations', itemId] as const,
   item: (itemId: number | null) => [ROOT, 'item', itemId] as const,
   targetOperations: (itemId: number | null) => [ROOT, 'target-operations', itemId] as const,
+  linkCandidates: (kind: LinkKind, plantId: number, itemId: number) =>
+    [ROOT, 'link-candidates', kind, plantId, itemId] as const,
 };
 
 /** 쓰기 잠금 토큰(ETag)이 앉는 상세 경로 — 다시 상신이 쓴다. */
@@ -351,5 +358,123 @@ export const usePlaceOptions = (
           };
         }),
       ),
+  });
+};
+
+/** [발주 연결] · [작업지시 연결] 후보 한 줄(omf-all-around#383). */
+export interface LinkCandidate {
+  id: number;
+  label: string;
+}
+
+const purchaseOrderLabel = (line: PurchaseOrderLine): string =>
+  messages.stockDirectRegistration.link.purchaseOrderOption(
+    line.erpPurchaseOrderNo ?? '',
+    String(line.lineNo),
+    formatQty(line.remainingQty),
+    line.uomCode,
+  );
+
+const productionOrderLabel = (order: ProductionOrder, uomCode: string): string =>
+  messages.stockDirectRegistration.link.productionOrderOption(
+    order.erpOrderNo ?? '',
+    `${formatQty(order.orderQty)} ${uomCode}`,
+    order.plannedStartDate ?? order.dueDate ?? null,
+  );
+
+/**
+ * 연결 후보 — 등록의 공장 · 품목으로 찾는다(omf-all-around#383).
+ * - 발주: 남은 P/O 라인 중 ERP 발주번호가 있는 것.
+ * - 작업지시: ERP W/O 번호 · 공정번호가 있고 취소가 아닌 것.
+ * 둘 다 서버가 단위가 다르면 받지 않으므로 등록과 같은 단위만 남긴다.
+ */
+export const useLinkCandidates = (
+  kind: LinkKind,
+  row: Pick<Registration, 'plantId' | 'itemId' | 'uomId' | 'uomCode'>,
+): UseQueryResult<LinkCandidate[]> => {
+  const { client } = useApiClient();
+  const { plantId, itemId, uomId, uomCode } = row;
+  return useQuery({
+    queryKey: registrationKeys.linkCandidates(kind, plantId, itemId),
+    queryFn: async () => {
+      if (kind === 'purchaseOrder') {
+        const lines = await fetchAllPages((page, size) =>
+          runRequest(() =>
+            client.GET('/logistics/purchase-order-lines', {
+              params: { query: { itemId, plantId, openOnly: true, page, size } },
+            }),
+          ),
+        );
+        return lines.items
+          .filter((line) => line.erpPurchaseOrderNo !== null && line.uomId === uomId)
+          .map((line) => ({ id: line.purchaseOrderLineId, label: purchaseOrderLabel(line) }));
+      }
+      const orders = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/planning/production-orders', {
+            params: { query: { itemId, plantId, page, size } },
+          }),
+        ),
+      );
+      return orders.items
+        .filter(
+          (order) =>
+            (order.erpOrderNo ?? '') !== '' &&
+            (order.erpOperationNo ?? '').trim() !== '' &&
+            order.statusCode !== 'CANCELLED' &&
+            order.uomId === uomId,
+        )
+        .map((order) => ({
+          id: order.productionOrderId,
+          label: productionOrderLabel(order, uomCode),
+        }));
+    },
+  });
+};
+
+type LinkBody = { purchaseOrderLineId: number } | { productionOrderId: number };
+
+/** 연결 칸 이름 — 서버가 이 이름으로 칸 오류를 준다. */
+export const LINK_FIELD: Record<LinkKind, 'purchaseOrderLineId' | 'productionOrderId'> = {
+  purchaseOrder: 'purchaseOrderLineId',
+  productionOrder: 'productionOrderId',
+};
+
+/**
+ * [발주 연결] · [작업지시 연결] — 다시 상신과 같이 상세의 `ETag` 를 If-Match 에 싣는다.
+ * 받은 수량 · ERP 송신이 따라붙는 되돌릴 수 없는 쓰기라 멱등 키는 적용될 때까지 지킨다(고른 대상이 바뀌면 새 키).
+ */
+export const useLinkRegistration = (
+  kind: LinkKind,
+  id: number,
+  restateFieldError: (item: ErrorItem) => string | undefined,
+  onSuccess: (data: Registration) => void,
+): MasterWriteResult<LinkBody> => {
+  const { client } = useApiClient();
+  return useMasterWrite<LinkBody, Registration>({
+    request: (body, headers) => {
+      const params = {
+        path: { stockDirectRegistrationId: id },
+        header: {
+          'Idempotency-Key': headers['Idempotency-Key'],
+          'If-Match': headers['If-Match'] ?? '',
+        },
+      };
+      return 'purchaseOrderLineId' in body
+        ? client.POST(
+            '/inventory/stock-direct-registrations/{stockDirectRegistrationId}:link-purchase-order',
+            { params, body },
+          )
+        : client.POST(
+            '/inventory/stock-direct-registrations/{stockDirectRegistrationId}:link-production-order',
+            { params, body },
+          );
+    },
+    etagPath: detailPathOf(id),
+    invalidateKeys: [registrationKeys.all],
+    knownFields: [LINK_FIELD[kind]],
+    restateFieldError,
+    keyLifetime: 'until-applied',
+    onSuccess,
   });
 };
