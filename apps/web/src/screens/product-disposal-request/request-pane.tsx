@@ -156,7 +156,8 @@ export const RequestPane = ({
             }))}
             value={draft.partnerId === '' ? null : draft.partnerId}
             placeholder={t.issue.partnerPlaceholder}
-            disabled={draft.isSelfDisposal}
+            /* 고를 거래처가 없으면 열리지 않게 잠근다 — 자체 폐기로만 요청한다(사용자 지시 2026-12-02). */
+            disabled={draft.isSelfDisposal || partners.length === 0}
             invalid={partnerError !== undefined}
             onChange={(value) => onChange({ partnerId: value })}
           />

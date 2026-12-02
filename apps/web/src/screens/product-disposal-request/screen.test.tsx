@@ -86,6 +86,8 @@ interface StubOptions {
   createError?: unknown;
   /** 전기 응답을 붙들어 「보내는 중」을 유지한다. */
   holdPost?: boolean;
+  /** 폐기 거래처가 하나도 없다 — 거래처 칸이 잠기는지 본다. */
+  noPartners?: boolean;
 }
 
 /** 전기 응답을 «끝나지 않게» 붙든다 — 「보내는 중」 상태를 재려면 응답이 오면 안 된다. */
@@ -148,7 +150,10 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
       match: (r) => r.url.includes('/mdm/partners'),
       respond: () =>
         jsonResponse({
-          items: [{ partnerId: 303, partnerCode: 'P-303', partnerName: '한빛폐기물' }],
+          items:
+            options.noPartners === true
+              ? []
+              : [{ partnerId: 303, partnerCode: 'P-303', partnerName: '한빛폐기물' }],
           page,
         }),
     },
@@ -531,6 +536,14 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
       screen.queryByRole('heading', { name: titled(t.panes.targets) }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.request.open })).toBeInTheDocument();
+  });
+
+  /* 고를 거래처가 없으면 거래처 칸이 열리지 않는다(사용자 지시 2026-12-02) — 자체 폐기로만 요청한다. */
+  it('폐기 거래처가 없으면 거래처 칸을 잠근다', async () => {
+    await openRequestDialog({ noPartners: true });
+
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByLabelText(t.issue.partnerLabel)).toBeDisabled());
   });
 
   /** 재등록 창과 맞춰 확인 단추 옆 「확정하면 취소할 수 없습니다.」를 두지 않는다(사용자 지시 2026-12-02). */
