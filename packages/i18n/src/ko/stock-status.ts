@@ -317,16 +317,12 @@ export const stockStatus = {
       status: '상태',
       /** 단말에서 행위가 일어난 시각이다. 서버가 받은 시각과 벌어질 수 있다. */
       occurredAt: '발생일시',
-      /** 고르면 그 거래의 라인이 아래에 열린다. 「상세」가 아니라 무엇이 열리는지 적는다. */
-      select: '라인',
     },
     /*
      * 취소가 행을 지우지 않고 **역처리 행을 더한다**(계약). 그 사실만 표식으로 밝히고
      * 대상 거래의 번호는 내지 않는다 — 이름을 풀 참조가 이 화면에 없다.
      */
     reversal: '역처리',
-    showLines: '보기',
-    hideLines: '닫기',
     /* 접근 이름에 **거래 번호**를 넣는다 — 「보기」가 줄마다 되풀이되면 어느 거래인지 모른다. */
     showLinesRow: (transactionNo: string): string => `${transactionNo} 라인 보기`,
     hideLinesRow: (transactionNo: string): string => `${transactionNo} 라인 닫기`,
@@ -336,6 +332,7 @@ export const stockStatus = {
       beyondLastTitle: '이 쪽에는 이력이 없습니다',
       noResultTitle: '이 기간에 움직인 기록이 없습니다',
       noSelectionTitle: '고른 거래가 없습니다',
+      noSelectionDescription: '수불 이력에서 거래 줄을 누르면 그 거래의 라인을 볼 수 있습니다.',
     },
     lines: {
       title: '거래 라인',

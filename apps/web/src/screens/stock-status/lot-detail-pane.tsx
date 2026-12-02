@@ -198,7 +198,7 @@ export const LotDetailPane = ({
       </DetailBlock>
 
       {/* 유효기한 기준·수량 출처 안내문은 걷었다(사용자 지시 2026-11-18). */}
-      <DetailBlock title={t.detail.quantities}>
+      <DetailBlock title={t.detail.quantities} divided>
         <InfoTable label={t.detail.quantities} items={quantities} />
       </DetailBlock>
 
@@ -206,7 +206,7 @@ export const LotDetailPane = ({
        * **빈 상태를 만드는 자리는 하나다** — 표를 늘 그리고 `empty` 슬롯이 0건을 맡는다.
        * 바로 아래 보류 표와 같은 형태로 맞춘다.
        */}
-      <div className="stock-status-detail-block">
+      <div className="stock-status-detail-block is-divided">
         <div className="wide-table">
           <Table
             density="compact"
@@ -220,7 +220,7 @@ export const LotDetailPane = ({
         </div>
       </div>
 
-      <div className="stock-status-detail-block">
+      <div className="stock-status-detail-block is-divided">
         <LotHoldTable holds={detail.holds} uomLookup={uomLookup} />
       </div>
 

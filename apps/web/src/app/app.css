@@ -17973,6 +17973,7 @@ dialog.layout-editor-dialog {
 }
 
 /* 표 제목도 구획 제목과 같은 크기 · 자리(제목 줄과 같은 16px). */
+.list-detail-detail .stock-status-history-table table > caption,
 .list-detail-detail .stock-status-detail-block table > caption {
   caption-side: top;
   padding: 0 0 var(--space-3);
@@ -18130,6 +18131,28 @@ dialog.layout-editor-dialog {
   gap: var(--space-1);
   max-width: 100%;
   white-space: nowrap;
+}
+
+/* 수불 이력 영업일 기간 — 위 조회 조건과 같은 상자, [조회]는 오른쪽 끝(사용자 지시 2026-12-02). */
+.stock-status-history-search {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+}
+
+.stock-status-history-search > .filter-bar {
+  margin-bottom: 0;
+}
+
+/* 수불 이력 표의 제목(표 이름)은 왼쪽 — 상세 칸의 다른 표 제목과 같다. */
+.stock-status-history-table table > caption {
+  caption-side: top;
+  padding: 0 0 var(--space-3);
+  color: var(--on-surface);
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: left;
 }
 
 /* LOT 상세의 외부 식별자 · 보류 표 — 상세 칸 폭에 맞춘다(넓은 표 하한으로 칸 밖으로 넘치지 않게). */
@@ -45618,15 +45641,16 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
 }
 
 /*
- * 재고 현황 · 상태 조회 — 가운데로 둔 열(수량 · 단위 · 상태 · 소유, 상세의 LOT별 재고 · 처리 대기 판정)은 본문칸도 가운데
+ * 재고 현황 · 상태 조회 — 가운데로 둔 열(수량 · 단위 · 상태 · 소유, 상세의 LOT별 재고 · 처리 대기 판정, 수불 이력)은 본문칸도 가운데
  * (사용자 지시 2026-12-02). 위 「본문칸 왼쪽」 규칙보다 무거워야 이긴다.
  */
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
-  :is(.stock-status-balance-table, .stock-status-row-detail-table):is(
-    .stock-status-balance-table,
-    .stock-status-row-detail-table
-  )
+  :is(
+      .stock-status-balance-table,
+      .stock-status-row-detail-table,
+      .stock-status-history-table
+    ):is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table)
   table
   > tbody
   > tr

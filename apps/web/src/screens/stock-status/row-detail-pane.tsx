@@ -177,7 +177,7 @@ export const RowDetailPane = ({
         )}
       </DetailBlock>
 
-      <DetailBlock title={t.rowDetail.pending}>
+      <DetailBlock title={t.rowDetail.pending} divided>
         <div className="stock-status-row-detail-table">
           <Table
             density="compact"

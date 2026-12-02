@@ -70,13 +70,13 @@ export type GroupAxis = 'item' | 'location';
  * 없음이라 중첩 그룹을 만들 자리가 구조적으로 없다.
  *
  * 품목별에 그룹이 없는 이유: 행 하나가 곧 품목이라 묶으면 그룹마다 행이 하나씩 남는다.
+ * LOT별도 묶지 않는다 — 줄마다 품목코드 · 품목명 칸이 있어 품목 머리 줄이 같은 글을 되풀이한다(사용자 지시 2026-12-02).
  */
 export const groupAxisOf = (view: ViewAxis): GroupAxis | null => {
   switch (view) {
     case 'item':
-      return null;
     case 'lot':
-      return 'item';
+      return null;
     case 'location':
       return 'location';
   }

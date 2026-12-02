@@ -94,7 +94,6 @@ describe('TransactionPane — 열 구성', () => {
       t.history.table.sourceDocumentType,
       t.history.table.status,
       t.history.table.occurredAt,
-      t.history.table.select,
     ]);
     /* 선행 단언과 짝을 이룬다 — 머리글이 실제로 그려진 뒤에 「없다」를 본다. */
     expect(headerNames()).not.toContain(t.history.lines.qty);
@@ -417,5 +416,25 @@ describe('TransactionPane — 빈 상태 세 갈래', () => {
 
     expect(screen.getByRole('status', { name: t.loading.history })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+});
+
+/* 「선택」 열을 걷고 줄 아무 곳이나 눌러 라인을 연다(사용자 지시 2026-12-02). */
+describe('TransactionPane — 줄 누르기', () => {
+  it('번호가 아닌 칸을 눌러도 그 거래의 라인을 연다', async () => {
+    const { onToggleSelect, user } = renderPane();
+    const firstRow = screen
+      .getByRole('button', {
+        name: t.history.showLinesRow('SAMPLE-IT-0001'),
+      })
+      .closest('tr');
+
+    if (firstRow === null) throw new Error('거래 줄이 없습니다.');
+    const [businessDateCell] = within(firstRow).getAllByRole('cell');
+    if (businessDateCell === undefined) throw new Error('영업일 칸이 없습니다.');
+
+    await user.click(businessDateCell);
+
+    expect(onToggleSelect).toHaveBeenCalledWith(transactionFixtures[0]);
   });
 });

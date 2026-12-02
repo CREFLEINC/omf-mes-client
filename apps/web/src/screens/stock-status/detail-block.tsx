@@ -12,7 +12,7 @@ export const DetailBlock = ({
 }: {
   title: string;
   actions?: ReactNode;
-  /** 앞 구획과 가는 선으로 가른다(재고 정보 | LOT별 재고 · 사용자 지시 2026-12-02). */
+  /** 앞 구획과 가는 선으로 가른다(상세 칸의 둘째 구획부터 · 사용자 지시 2026-12-02). */
   divided?: boolean;
   children: ReactNode;
 }) => (

@@ -275,17 +275,12 @@ describe('BalanceTable — 1단 그룹 헤더', () => {
   });
 
   /* 같은 품목의 줄 둘과 다른 품목의 줄 하나 — 그룹은 셋이 아니라 둘이어야 한다. */
-  it('LOT별은 품목으로 묶고 그룹 수가 품목 수와 같다', () => {
+  /* 줄마다 품목코드 · 품목명 칸이 있어 품목 머리 줄을 두지 않는다(사용자 지시 2026-12-02). */
+  it('LOT별은 품목 머리 줄 없이 줄마다 품목을 보인다', () => {
     renderTable({ view: 'lot', rows: lotViewFixtures });
 
-    expect(
-      screen.getByText(t.groupHeader.item('SAMPLE-ITEM-01 · 합성 품목 가')),
-    ).toBeInTheDocument();
-    /* 9302도 응답의 품목코드 · 품목명으로 묶인다(#379). */
-    expect(
-      screen.getByText(t.groupHeader.item('SAMPLE-ITEM-02 · 합성 품목 나')),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText(/^품목: /)).toHaveLength(2);
+    expect(screen.queryAllByText(/^품목: /)).toHaveLength(0);
+    expect(screen.getAllByText('SAMPLE-ITEM-01').length).toBeGreaterThan(0);
   });
 
   it('위치별은 위치로 묶는다', () => {

@@ -16,6 +16,7 @@ import { LIST_PAGE_SIZES, type ListPageSize } from './filters';
 import { LoadErrorBanner } from './load-error-banner';
 import { PageNav } from './page-nav';
 import type { PageView } from './pagination';
+import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { toTransactionRowKey, type TransactionRef, type TransactionView } from './types';
 
 const t = messages.stockStatus;
@@ -38,12 +39,12 @@ const t = messages.stockStatus;
  */
 const WIDTH = {
   businessDate: '120px',
-  transactionNo: '200px',
+  /* 「선택」 열을 걷은 만큼 번호 칸이 갖는다 — 번호 + 「역처리」 칩, 표 하한(928px)도 지킨다. */
+  transactionNo: '220px',
   transactionType: '140px',
   sourceDocumentType: '160px',
   status: '120px',
   occurredAt: '168px',
-  select: '88px',
 } as const;
 
 /** 값이 없는 칸은 비워 두지 않는다 — 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
@@ -82,6 +83,7 @@ export const buildTransactionColumns = ({
     key: 'businessDate',
     header: t.history.table.businessDate,
     width: WIDTH.businessDate,
+    align: 'center',
     /* 계약이 준 `YYYY-MM-DD` 그대로다 — 식별자의 일부라 줄여 적지 않는다. */
     render: (row) => row.businessDate,
   },
@@ -89,76 +91,75 @@ export const buildTransactionColumns = ({
     key: 'transactionNo',
     header: t.history.table.transactionNo,
     width: WIDTH.transactionNo,
-    render: (row) => (
-      <div className="field-cell">
-        <span>{row.transactionNo}</span>
-        {/*
-         * **취소는 행을 지우지 않고 역처리 행을 더한다**(계약). 표식이 없으면 사용자가
-         * 같은 수량이 두 번 움직인 것으로 읽는다. **대상 거래의 번호는 내지 않는다**(#44).
-         */}
-        {row.isReversal && (
-          <Chip variant="status" status="warning" size="sm">
-            {t.history.reversal}
-          </Chip>
-        )}
-      </div>
-    ),
-  },
-  {
-    key: 'transactionTypeCode',
-    header: t.history.table.transactionType,
-    width: WIDTH.transactionType,
-    render: (row) => codeChip(row.transactionTypeCode),
-  },
-  {
-    key: 'sourceDocumentTypeCode',
-    header: t.history.table.sourceDocumentType,
-    width: WIDTH.sourceDocumentType,
-    render: (row) => codeChip(row.sourceDocumentTypeCode),
-  },
-  {
-    key: 'statusCode',
-    header: t.history.table.status,
-    width: WIDTH.status,
-    render: (row) => codeChip(row.statusCode),
-  },
-  {
-    key: 'occurredAt',
-    header: t.history.table.occurredAt,
-    width: WIDTH.occurredAt,
-    render: (row) => orEmptyMark(formatTransactionAt(row.occurredAt)),
-  },
-  {
-    key: 'select',
-    header: t.history.table.select,
-    width: WIDTH.select,
+    align: 'center',
+    /*
+     * 거래 번호가 곧 라인을 여는 손잡이다(사용자 지시 2026-12-02 · 종전 「선택」 열의 [라인 보기] 단추). 줄 아무 곳이나
+     * 누르면 표 상자의 `rowPickHandlers` 가 이 단추로 넘긴다 — 재고 잔액 목록의 LOT 칸과 같다. 고른 거래를 다시 누르면 닫는다.
+     * **영업일과 번호가 둘 다 같아야 같은 거래다** — 계약이 영업일을 식별자의 일부로 둔다.
+     */
     render: (row) => {
-      /*
-       * **영업일과 번호가 둘 다 같아야 같은 거래다** — 계약이 영업일을 식별자의 일부로 둔다.
-       * 번호만 견주면 다른 영업일의 같은 번호가 열린 것으로 보인다.
-       */
       const isSelected =
         selected !== null &&
         selected.transactionId === row.inventoryTransactionId &&
         selected.businessDate === row.businessDate;
 
       return (
-        <Button
-          variant="outlined"
-          size="sm"
-          aria-label={
-            isSelected
-              ? t.history.hideLinesRow(row.transactionNo)
-              : t.history.showLinesRow(row.transactionNo)
-          }
-          onClick={() => {
-            onToggleSelect(row);
-          }}
-        >
-          {isSelected ? t.history.hideLines : t.history.showLines}
-        </Button>
+        <div className="stock-status-cell-inline">
+          <button
+            type="button"
+            className={`link-cell ${ROW_PICK_CLASS}`}
+            aria-current={isSelected ? 'true' : undefined}
+            aria-label={
+              isSelected
+                ? t.history.hideLinesRow(row.transactionNo)
+                : t.history.showLinesRow(row.transactionNo)
+            }
+            onClick={() => {
+              onToggleSelect(row);
+            }}
+          >
+            {row.transactionNo}
+          </button>
+          {/*
+           * **취소는 행을 지우지 않고 역처리 행을 더한다**(계약). 표식이 없으면 사용자가
+           * 같은 수량이 두 번 움직인 것으로 읽는다. **대상 거래의 번호는 내지 않는다**(#44).
+           */}
+          {row.isReversal && (
+            <Chip variant="status" status="warning" size="sm">
+              {t.history.reversal}
+            </Chip>
+          )}
+        </div>
       );
     },
+  },
+  {
+    key: 'transactionTypeCode',
+    header: t.history.table.transactionType,
+    width: WIDTH.transactionType,
+    align: 'center',
+    render: (row) => codeChip(row.transactionTypeCode),
+  },
+  {
+    key: 'sourceDocumentTypeCode',
+    header: t.history.table.sourceDocumentType,
+    width: WIDTH.sourceDocumentType,
+    align: 'center',
+    render: (row) => codeChip(row.sourceDocumentTypeCode),
+  },
+  {
+    key: 'statusCode',
+    header: t.history.table.status,
+    width: WIDTH.status,
+    align: 'center',
+    render: (row) => codeChip(row.statusCode),
+  },
+  {
+    key: 'occurredAt',
+    header: t.history.table.occurredAt,
+    width: WIDTH.occurredAt,
+    align: 'center',
+    render: (row) => orEmptyMark(formatTransactionAt(row.occurredAt)),
   },
 ];
 
@@ -290,49 +291,52 @@ export const TransactionPane = ({
 
   return (
     <>
-      <div className="filter-bar">
-        {/*
-         * 네이티브 날짜 입력이다 — 달력이 브라우저의 것이라 구획이 잘라 낼 펼침 목록이 없다.
-         * 이 구획에 `Select`를 두지 않는 것과 함께 #45가 걸릴 자리를 없앤다.
-         */}
-        <TextField
-          type="date"
-          label={t.history.periodFrom}
-          required
-          value={period.from}
-          onChange={(event) => {
-            setPeriod((prev) => ({ ...prev, from: event.target.value }));
-          }}
-        />
-        <TextField
-          type="date"
-          label={t.history.periodTo}
-          required
-          value={period.to}
-          onChange={(event) => {
-            setPeriod((prev) => ({ ...prev, to: event.target.value }));
-          }}
-        />
+      {/* 영업일 기간은 조회 조건 상자 — 위 재고 조회 조건과 같은 모양, [조회]는 오른쪽 끝(사용자 지시 2026-12-02). */}
+      <div className="stock-status-history-search filter-field-surface">
+        <div className="filter-bar">
+          {/*
+           * 네이티브 날짜 입력이다 — 달력이 브라우저의 것이라 구획이 잘라 낼 펼침 목록이 없다.
+           * 이 구획에 `Select`를 두지 않는 것과 함께 #45가 걸릴 자리를 없앤다.
+           */}
+          <TextField
+            type="date"
+            label={t.history.periodFrom}
+            required
+            value={period.from}
+            onChange={(event) => {
+              setPeriod((prev) => ({ ...prev, from: event.target.value }));
+            }}
+          />
+          <TextField
+            type="date"
+            label={t.history.periodTo}
+            required
+            value={period.to}
+            onChange={(event) => {
+              setPeriod((prev) => ({ ...prev, to: event.target.value }));
+            }}
+          />
 
-        {/*
-         * 비활성 사유는 감추지 않고 항상 보이는 DOM 텍스트로 렌더해 `aria-describedby`로 잇는다 —
-         * 비활성 컨트롤은 포커스를 받지 못해 툴팁만으로는 키보드·보조기술 사용자가 닿을 수 없다.
-         */}
-        <div className="field-cell field-cell-unlabeled">
-          <div className="filter-actions">
-            <Button
-              disabled={searchReason !== null}
-              aria-describedby={searchReason === null ? undefined : reasonId}
-              onClick={search}
-            >
-              {messages.common.search}
-            </Button>
+          {/*
+           * 비활성 사유는 감추지 않고 항상 보이는 DOM 텍스트로 렌더해 `aria-describedby`로 잇는다 —
+           * 비활성 컨트롤은 포커스를 받지 못해 툴팁만으로는 키보드·보조기술 사용자가 닿을 수 없다.
+           */}
+          <div className="field-cell field-cell-unlabeled filter-actions-end">
+            <div className="filter-actions">
+              <Button
+                disabled={searchReason !== null}
+                aria-describedby={searchReason === null ? undefined : reasonId}
+                onClick={search}
+              >
+                {messages.common.search}
+              </Button>
+            </div>
+            {searchReason !== null && (
+              <span id={reasonId} className="field-note">
+                {searchReason}
+              </span>
+            )}
           </div>
-          {searchReason !== null && (
-            <span id={reasonId} className="field-note">
-              {searchReason}
-            </span>
-          )}
         </div>
       </div>
 
@@ -351,7 +355,7 @@ export const TransactionPane = ({
         </div>
       ) : (
         <>
-          <div className="wide-table">
+          <div className="wide-table stock-status-history-table" {...rowPickHandlers}>
             <Table
               density="compact"
               caption={t.panes.history}

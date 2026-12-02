@@ -211,11 +211,8 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       sourceDocumentType: 'Phiếu gốc',
       status: 'Trạng thái',
       occurredAt: 'Thời điểm phát sinh',
-      select: 'Dòng',
     },
     reversal: 'Xử lý đảo',
-    showLines: 'Xem',
-    hideLines: 'Đóng',
     showLinesRow: (transactionNo: string): string => `Xem các dòng của ${transactionNo}`,
     hideLinesRow: (transactionNo: string): string => `Đóng các dòng của ${transactionNo}`,
     empty: {
@@ -223,6 +220,8 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       beyondLastTitle: 'Trang này không có lịch sử',
       noResultTitle: 'Không có ghi nhận biến động nào trong khoảng này',
       noSelectionTitle: 'Chưa chọn giao dịch nào',
+      noSelectionDescription:
+        'Bấm vào một dòng giao dịch trong lịch sử nhập xuất để xem các dòng của giao dịch đó.',
     },
     lines: {
       title: 'Dòng giao dịch',

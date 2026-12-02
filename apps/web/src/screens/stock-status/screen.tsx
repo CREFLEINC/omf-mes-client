@@ -830,7 +830,13 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
    */
   const transactionLinePane = (scopeWarehouseId: number): ReactNode => {
     if (selectedTransaction === null) {
-      return <EmptyState size="sm" title={t.history.empty.noSelectionTitle} />;
+      /* 고르기 전 안내 — 다른 상세 칸과 같은 아이콘 + 제목 + 보조 문구(사용자 지시 2026-12-02). */
+      return (
+        <PickEmpty
+          title={t.history.empty.noSelectionTitle}
+          description={t.history.empty.noSelectionDescription}
+        />
+      );
     }
 
     if (transactionDetail.isError) {
