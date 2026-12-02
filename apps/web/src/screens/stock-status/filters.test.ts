@@ -190,11 +190,11 @@ describe('toSearchParams — 조건을 주소로', () => {
   });
 
   it('기본이 아닌 보기·쪽·정렬은 적는다', () => {
-    const next = toSearchParams('location', filters({ warehouse: '9101' }), 'onHandQty', 3);
+    const next = toSearchParams('location', filters({ warehouse: '9101' }), 'onHandQty,desc', 3);
 
     expect(next.get('view')).toBe('location');
     expect(next.get('page')).toBe('3');
-    expect(next.get('sort')).toBe('onHandQty');
+    expect(next.get('sort')).toBe('onHandQty,desc');
   });
 
   it('잔액 0 포함은 켜졌을 때만 적는다', () => {
@@ -212,7 +212,12 @@ describe('toSearchParams — 조건을 주소로', () => {
    * 고르는 쪽만 결과에 덧붙인다.
    */
   it('선택과 이력에 딸린 키를 만들지 않는다', () => {
-    const next = toSearchParams('lot', filters({ warehouse: '9101', item: '9301' }), 'lotNo', 2);
+    const next = toSearchParams(
+      'lot',
+      filters({ warehouse: '9101', item: '9301' }),
+      'lotNo,asc',
+      2,
+    );
 
     for (const key of ['sel', 'hfrom', 'hto', 'tx']) {
       expect(next.has(key)).toBe(false);
@@ -440,7 +445,12 @@ describe('toSearchParams — 고르는 쪽의 키를 만들지 않는다', () =>
    * 새 결과에 없을 수 있고, 이력 기간·쪽·고른 거래는 그 LOT에 매달린 값이다.
    */
   it('sel·hfrom·hto·hpage·tx가 결과에 없다', () => {
-    const next = toSearchParams('lot', filters({ warehouse: '9101', item: '9301' }), 'itemCode', 3);
+    const next = toSearchParams(
+      'lot',
+      filters({ warehouse: '9101', item: '9301' }),
+      'itemCode,asc',
+      3,
+    );
 
     for (const key of Object.values(SELECTION_KEYS)) {
       expect(next.has(key)).toBe(false);

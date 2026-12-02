@@ -93,7 +93,18 @@ import {
   type BalanceListQuery,
   type TransactionListQuery,
 } from './queries';
-import { defaultSortKey, nextSortKey, readSortKey, toSortQuery, type SortKey } from './sort';
+import {
+  DEFAULT_HISTORY_SORT,
+  defaultSortKey,
+  nextHistorySortKey,
+  nextSortKey,
+  readHistorySortKey,
+  readSortKey,
+  toSortQuery,
+  toSortState,
+  type HistorySortKey,
+  type SortKey,
+} from './sort';
 import { QualityStatusChips } from './status-chips';
 import { TransactionLineTable } from './transaction-line-table';
 import { TransactionPane } from './transaction-pane';
@@ -340,6 +351,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   const historyPeriod = readHistoryPeriod(searchParams);
   const historyPage = readHistoryPage(searchParams);
   const historyPageSize = readHistoryPageSize(searchParams);
+  const historySort = readHistorySortKey(searchParams.get(SELECTION_KEYS.historySort));
   const resolvedPeriod = resolveBusinessPeriod(historyPeriod);
 
   /**
@@ -360,6 +372,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           lotId: historyScope.lotId,
           ...(historyPage > 1 ? { page: historyPage } : {}),
           ...(historyPageSize === PAGE_SIZE ? {} : { size: historyPageSize }),
+          ...(historySort === DEFAULT_HISTORY_SORT ? {} : { sort: historySort }),
         };
 
   const history = useTransactionList(historyQuery);
@@ -534,7 +547,12 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
    *
    * **잔액 쪽 조건은 하나도 건드리지 않는다.** 이력은 고른 LOT에 대한 다른 질문이다.
    */
-  const applyHistory = (period: BusinessPeriod, nextPage = 1, nextSize = historyPageSize): void => {
+  const applyHistory = (
+    period: BusinessPeriod,
+    nextPage = 1,
+    nextSize = historyPageSize,
+    nextSort: HistorySortKey = historySort,
+  ): void => {
     if (selectedLotId === null) return;
 
     const next = toSearchParams(view, filters, sortKey, page, pageSize);
@@ -545,6 +563,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
 
     if (nextPage > 1) next.set(SELECTION_KEYS.historyPage, String(nextPage));
     if (nextSize !== PAGE_SIZE) next.set(SELECTION_KEYS.historySize, String(nextSize));
+    if (nextSort !== DEFAULT_HISTORY_SORT) next.set(SELECTION_KEYS.historySort, nextSort);
 
     setSearchParams(next);
   };
@@ -988,6 +1007,11 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           }}
           onChangePageSize={(nextSize) => {
             applyHistory(historyPeriod, 1, nextSize);
+          }}
+          /* 영업일 · 발생 일시 머리글 — 정렬이 바뀌면 첫 쪽으로(잔액 목록과 같은 규칙 · omf-all-around#379). */
+          sort={toSortState(historySort)}
+          onSortChange={(next) => {
+            applyHistory(historyPeriod, 1, historyPageSize, nextHistorySortKey(historySort, next));
           }}
         />
 

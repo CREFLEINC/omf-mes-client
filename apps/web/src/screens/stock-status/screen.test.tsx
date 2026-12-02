@@ -824,7 +824,7 @@ describe('StockStatusScreen — 보기 전환', () => {
     });
 
     expect(currentLocation()).toContain('sort=locationCode');
-    expect(lastQuery(requests, BALANCES_PATH)?.get('sort')).toBe('locationCode');
+    expect(lastQuery(requests, BALANCES_PATH)?.get('sort')).toBe('locationCode,asc');
   });
 
   /* LOT별 보기는 품목 없이도 연다 — 잔액 응답이 LOT 번호(`lotNo`)를 준다(omf-all-around#379). */
@@ -870,11 +870,8 @@ describe('StockStatusScreen — 보기 전환', () => {
 });
 
 describe('StockStatusScreen — 정렬', () => {
-  /*
-   * **서버 정렬이다** — 계약이 전체 결과를 정렬해 쪽을 다시 나눠 준다.
-   * 방향을 받는 파라미터가 계약에 없으므로 방향을 뜻하는 키를 만들지 않는다.
-   */
-  it('머리글을 누르면 열만 실리고 방향 키가 실리지 않는다', async () => {
+  /* **서버 정렬이다** — 열과 방향을 함께 싣는다(`sort=열,asc|desc` · omf-all-around#379). */
+  it('머리글을 누르면 열과 오름차순이 실린다', async () => {
     const { requests, user } = renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);
 
     await screen.findAllByText(ITEM_NAME);
@@ -882,16 +879,8 @@ describe('StockStatusScreen — 정렬', () => {
     await user.click(screen.getByRole('button', { name: t.table.onHandQty }));
 
     await waitFor(() => {
-      expect(currentLocation()).toContain('sort=onHandQty');
+      expect(lastQuery(requests, BALANCES_PATH)?.get('sort')).toBe('onHandQty,asc');
     });
-
-    const query = lastQuery(requests, BALANCES_PATH);
-
-    expect(query?.get('sort')).toBe('onHandQty');
-
-    for (const key of ['direction', 'order', 'sortDirection', 'desc', 'asc']) {
-      expect(query?.has(key)).toBe(false);
-    }
   });
 
   /* **W-01-09와 반대다** — 서버 정렬이라 전체 순서가 바뀌어 3쪽의 뜻이 달라진다. */
@@ -912,14 +901,11 @@ describe('StockStatusScreen — 정렬', () => {
     expect(currentLocation()).not.toContain('page=');
   });
 
-  /*
-   * 사이클이 **「없음 → 이 열로 정렬 → 해제」 두 상태**다.
-   * 계약이 방향을 받지 않아 내림차순을 표기해도 서버가 그렇게 정렬해 주지 않는다.
-   */
-  it('같은 머리글을 다시 누르면 정렬이 풀리고 내림차순으로 들어가지 않는다', async () => {
+  /* 사이클은 표 그대로 「없음 → 오름 → 내림 → 없음」이다(사용자 지시 2026-12-02 · 오름/내림차순). */
+  it('같은 머리글을 다시 누르면 내림차순, 한 번 더 누르면 해제된다', async () => {
     const { requests, user } = renderScreen(
       [balanceRoute(), ...lookupRoutes()],
-      `${WITH_WAREHOUSE}&sort=onHandQty`,
+      `${WITH_WAREHOUSE}&sort=onHandQty%2Casc`,
     );
 
     await screen.findAllByText(ITEM_NAME);
@@ -927,9 +913,14 @@ describe('StockStatusScreen — 정렬', () => {
     await user.click(screen.getByRole('button', { name: t.table.onHandQty }));
 
     await waitFor(() => {
-      expect(currentLocation()).not.toContain('sort=');
+      expect(lastQuery(requests, BALANCES_PATH)?.get('sort')).toBe('onHandQty,desc');
     });
 
+    await user.click(screen.getByRole('button', { name: t.table.onHandQty }));
+
+    await waitFor(() => {
+      expect(currentLocation()).not.toContain('sort=');
+    });
     expect(lastQuery(requests, BALANCES_PATH)?.has('sort')).toBe(false);
   });
 
@@ -1644,7 +1635,8 @@ describe('StockStatusScreen — 기준 시각과 새로고침', () => {
 
     expect(query?.get('warehouseId')).toBe('9101');
     expect(query?.get('itemId')).toBe('9301');
-    expect(query?.get('sort')).toBe('onHandQty');
+    /* 방향 없는 옛 주소는 오름차순으로 읽어 방향을 실어 보낸다. */
+    expect(query?.get('sort')).toBe('onHandQty,asc');
     expect(query?.get('page')).toBe('2');
   });
 

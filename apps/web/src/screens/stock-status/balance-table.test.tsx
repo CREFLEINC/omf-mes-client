@@ -176,17 +176,18 @@ describe('BalanceTable — 정렬 가능한 열', () => {
    * 이슈 #21 §6이 「임의 열 정렬을 열지 마세요」로 못 박았다. 계약 열거값 밖의 열에
    * 정렬을 열면 눌렀을 때 400이 돌아온다.
    */
-  it('품목별에서는 품목·보유·가용에만 정렬 버튼이 붙는다', () => {
+  it('품목별에서는 품목·보유·가용·최근 거래에만 정렬 버튼이 붙는다', () => {
     renderTable({ view: 'item' });
 
     expect(sortableHeaderNames()).toEqual([
       t.table.itemCode,
       t.table.onHandQty,
       t.table.availableQty,
+      t.table.lastTransactionAt,
     ]);
   });
 
-  it('LOT별에서는 품목·LOT·보유·가용에만 붙는다', () => {
+  it('LOT별에서는 품목·LOT·보유·가용·최근 거래에만 붙는다', () => {
     renderTable({ view: 'lot', rows: lotViewFixtures });
 
     expect(sortableHeaderNames()).toEqual([
@@ -194,10 +195,11 @@ describe('BalanceTable — 정렬 가능한 열', () => {
       t.table.lot,
       t.table.onHandQty,
       t.table.availableQty,
+      t.table.lastTransactionAt,
     ]);
   });
 
-  it('위치별에서는 위치·품목·보유·가용에만 붙는다', () => {
+  it('위치별에서는 위치·품목·보유·가용·최근 거래에만 붙는다', () => {
     renderTable({ view: 'location', rows: locationViewFixtures });
 
     expect(sortableHeaderNames()).toEqual([
@@ -205,11 +207,12 @@ describe('BalanceTable — 정렬 가능한 열', () => {
       t.table.itemCode,
       t.table.onHandQty,
       t.table.availableQty,
+      t.table.lastTransactionAt,
     ]);
   });
 
   /* 선행 단언 — 정렬되지 않는 열이 실제로 표에 있어야 위 단언이 뜻을 갖는다. */
-  it('단위·상태·소유·최근 거래 열은 표에 있으나 정렬되지 않는다', () => {
+  it('단위·상태·소유 열은 표에 있으나 정렬되지 않는다', () => {
     renderTable({ view: 'item' });
 
     const notSortable = [
@@ -217,7 +220,6 @@ describe('BalanceTable — 정렬 가능한 열', () => {
       t.table.qualityStatus,
       t.table.inventoryStatus,
       t.table.ownership,
-      t.table.lastTransactionAt,
     ];
 
     for (const name of notSortable) {
@@ -226,18 +228,18 @@ describe('BalanceTable — 정렬 가능한 열', () => {
     }
   });
 
-  /*
-   * 계약이 방향을 받지 않아 「모름」을 표기할 수단이 없다. 오름차순으로 적고 그 사실을
-   * 표 아래 안내가 밝힌다.
-   */
-  it('정렬 중인 열이 오름차순으로 표기된다', () => {
-    renderTable({ view: 'item', sortKey: 'onHandQty' });
+  /* 방향을 서버에 실어 보내므로 표기가 곧 실제 순서다(omf-all-around#379). */
+  it.each([
+    ['onHandQty,asc', 'ascending'],
+    ['onHandQty,desc', 'descending'],
+  ] as const)('정렬 %s 이 머리글에 %s 로 표기된다', (sortKey, ariaSort) => {
+    renderTable({ view: 'item', sortKey });
 
     const header = within(table())
       .getAllByRole('columnheader')
       .find((cell) => nameOf(cell) === t.table.onHandQty);
 
-    expect(header).toHaveAttribute('aria-sort', 'ascending');
+    expect(header).toHaveAttribute('aria-sort', ariaSort);
   });
 
   it('머리글을 누르면 다음 상태를 상위에 알린다', async () => {
@@ -254,14 +256,14 @@ describe('BalanceTable — 정렬 가능한 열', () => {
    * 「보유 기준 오름차순 정렬됨」으로 읽게 된다. **표시 계층에서만** 가른다.
    */
   it('조회하지 않은 표는 정렬 표시를 내지 않는다', () => {
-    renderTable({ view: 'item', rows: [], hasQuery: false, sortKey: 'onHandQty' });
+    renderTable({ view: 'item', rows: [], hasQuery: false, sortKey: 'onHandQty,asc' });
 
     expect(sortedHeaderNames()).toEqual([]);
   });
 
   /* 짝 방향 — 같은 정렬 열이라도 조회한 표에서는 실제로 표시된다. */
   it('조회한 표는 같은 정렬을 표시한다', () => {
-    renderTable({ view: 'item', rows: [], hasQuery: true, sortKey: 'onHandQty' });
+    renderTable({ view: 'item', rows: [], hasQuery: true, sortKey: 'onHandQty,asc' });
 
     expect(sortedHeaderNames()).toEqual([t.table.onHandQty]);
   });

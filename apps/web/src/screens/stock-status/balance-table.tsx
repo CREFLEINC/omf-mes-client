@@ -154,7 +154,7 @@ const locationLabelOf = (row: BalanceView): string =>
     ? t.values.empty
     : locationOptionLabel({ locationCode: row.locationCode, locationName: row.locationName });
 
-/** 수량 · 단위 · 상태 · 소유 칸은 가운데 정렬한다(사용자 지시 2026-12-02). */
+/** 목록 칸은 모두 가운데 정렬한다(사용자 지시 2026-12-02 「목록도 중앙 정렬」).  */
 const QTY_ALIGN = 'center' as const;
 
 /**
@@ -192,6 +192,7 @@ export const buildBalanceColumns = ({
     key: 'itemCode',
     header: t.table.itemCode,
     width: WIDTH.itemCode,
+    align: QTY_ALIGN,
     render: (row) => {
       const code = itemCodeNameOf(row).code;
       /* 품목코드는 굵게 — 다른 목록과 같다(사용자 지시 2026-12-02). */
@@ -222,6 +223,7 @@ export const buildBalanceColumns = ({
     key: 'itemName',
     header: t.table.itemName,
     width: WIDTH.itemName,
+    align: QTY_ALIGN,
     /* 목록은 한 줄 — 넘치면 말줄임하고 전체 이름은 마우스를 올리면 보인다(사용자 지시 2026-12-02). */
     render: (row) => {
       const { name } = itemCodeNameOf(row);
@@ -233,6 +235,7 @@ export const buildBalanceColumns = ({
     key: 'lotNo',
     header: t.table.lot,
     width: WIDTH.lot,
+    align: QTY_ALIGN,
     /*
      * **`null`이 확정된 뜻을 갖는 자리다**(계획 결정 10) — `toReference`에 그냥 넘기면
      * 「알 수 없음」이 되어 *값이 잘못됐다*는 뜻으로 뒤집힌다. 넘기기 전에 갈라낸다.
@@ -272,6 +275,7 @@ export const buildBalanceColumns = ({
     key: 'locationCode',
     header: t.table.location,
     width: WIDTH.axis,
+    align: QTY_ALIGN,
     /*
      * 위치별 보기에서는 계약이 늘 채워 준다. 비는 것은 정상 형태가 아니므로
      * 「(LOT 무관)」 같은 고유 표기를 만들지 않고 대시로 둔다 — 뜻을 지어내지 않는다.
@@ -288,6 +292,7 @@ export const buildBalanceColumns = ({
     key: 'inboundLot',
     header: t.table.inboundLot,
     width: WIDTH.inboundLot,
+    align: QTY_ALIGN,
     render: (row) => {
       const { inboundLotId, inboundLotNo } = row;
 
@@ -415,6 +420,7 @@ export const buildBalanceColumns = ({
       key: 'lastTransactionAt',
       header: t.table.lastTransactionAt,
       width: WIDTH.lastTransactionAt,
+      align: QTY_ALIGN,
       render: (row) => orEmptyMark(formatTransactionAt(row.lastTransactionAt)),
     },
   ];

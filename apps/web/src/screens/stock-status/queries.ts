@@ -5,7 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import type { BusinessPeriodQuery } from './business-period';
 import type { BalanceFilterQuery } from './filters';
-import type { SortQuery } from './sort';
+import type { HistorySortKey, SortQuery } from './sort';
 import {
   toBalanceView,
   toLotDetailView,
@@ -208,6 +208,8 @@ export const useLotDetail = (lotId: number | null): UseQueryResult<LotDetailView
  */
 export type TransactionListQuery = BusinessPeriodQuery & {
   lotId: number;
+  /** 기본(영업일 내림차순)이면 싣지 않는다 — 서버 기본값과 같다(omf-all-around#379). */
+  sort?: HistorySortKey;
   /** 첫 쪽이면 싣지 않는다 — 서버 기본값이 1이다. */
   page?: number;
   /** 기본(50)이면 싣지 않는다 — 서버 기본값이 50이다(쪽 크기 선택 · #360). */

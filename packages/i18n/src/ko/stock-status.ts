@@ -87,6 +87,8 @@ export const stockStatus = {
     /** LOT 상세의 처분 후속 처리(omf-all-around#375). */
     reinstate: '재등록',
     requestDisposal: '폐기 요청',
+    /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
+    noDisposition: '재등록·폐기 요청할 판정이 없습니다',
     select: '선택',
     /*
      * 접근 이름에 **LOT 이름**을 넣는다 — 「선택」이 행마다 되풀이되면 어느 줄인지 알 수 없다.
@@ -195,7 +197,7 @@ export const stockStatus = {
      * 나가지 않는데, 그때 결과 없음을 내면 사용자가 자료가 없는 줄 알고 조건을 더 넓힌다 —
      * 무엇을 해도 결과가 같다. 사유는 조건 줄의 잠긴 버튼이 이미 밝힌다.
      */
-    notQueriedTitle: '아직 조회하지 않았습니다',
+    notQueriedTitle: '창고를 선택하여 재고를 확인해 주세요',
     beyondLastTitle: '이 쪽에는 결과가 없습니다',
     noResultTitle: '조건에 맞는 재고가 없습니다',
     /* 목록이 계속 보이는 자리라 「무엇을 하면 채워지는가」만 말한다. */

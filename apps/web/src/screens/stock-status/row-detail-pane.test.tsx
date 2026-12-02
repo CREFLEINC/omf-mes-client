@@ -83,7 +83,7 @@ const renderPane = () => {
 };
 
 describe('RowDetailPane — 품목별 · 위치별 줄 상세(omf-all-around#375)', () => {
-  it('고른 줄의 LOT 과 처리 대기 판정을 보이고, 폐기 판정이면 [폐기 요청]을 켠다', async () => {
+  it('고른 줄의 LOT 과 처리 대기 판정을 보이고, 폐기 판정이면 [폐기 요청]만 보인다', async () => {
     const sent = renderPane();
 
     const lots = await screen.findByRole('table', { name: t.rowDetail.lots });
@@ -91,7 +91,7 @@ describe('RowDetailPane — 품목별 · 위치별 줄 상세(omf-all-around#375
     const pending = screen.getByRole('table', { name: t.rowDetail.pending });
     expect(await within(pending).findByText(t.pick.types.SCRAP)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: t.actions.requestDisposal })).toBeEnabled();
-    expect(screen.getByRole('button', { name: t.actions.reinstate })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: t.actions.reinstate })).toBeNull();
 
     const balance = sent.find((r) => new URL(r.url).pathname === '/inventory/balances');
     const query = new URL(balance?.url ?? 'http://api.test').searchParams;

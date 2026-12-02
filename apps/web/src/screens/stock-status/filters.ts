@@ -102,6 +102,8 @@ export const SELECTION_KEYS = {
   historyTo: 'hto',
   historyPage: 'hpage',
   historySize: 'hsize',
+  /** 이력 정렬 — 기본(영업일 내림차순)이면 적지 않는다(omf-all-around#379). */
+  historySort: 'hsort',
   transaction: 'tx',
 } as const;
 

@@ -65,6 +65,8 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     returnsShortcut: 'Đăng ký lại · yêu cầu hủy → quản lý tồn kho thành phẩm',
     reinstate: 'Đăng ký lại',
     requestDisposal: 'Yêu cầu hủy',
+    /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
+    noDisposition: 'Không có quyết định cần tái nhập · yêu cầu hủy',
     select: 'Chọn',
     selectRow: (lotName: string): string => `Chọn ${lotName}`,
     deselectRow: (lotName: string): string => `Bỏ chọn ${lotName}`,
@@ -143,7 +145,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     totalOnly: (total: number): string => `Tổng ${String(total)} dòng`,
   },
   empty: {
-    notQueriedTitle: 'Chưa tra cứu',
+    notQueriedTitle: 'Hãy chọn kho để xem tồn kho',
     beyondLastTitle: 'Trang này không có kết quả',
     noResultTitle: 'Không có tồn kho nào khớp điều kiện',
     noSelectionTitle: 'Chưa chọn LOT nào',

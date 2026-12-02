@@ -468,18 +468,30 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
         {days !== null && days < 180 && (
           <AlertBanner variant="warning">{t.warning.shelfLife(days)}</AlertBanner>
         )}
-        <AlertBanner
-          variant="warning"
-          title={concession ? t.warning.concessionTitle : t.warning.title}
+        {/*
+         * 확정하면 바뀌는 것은 주의 줄로 — 다른 팝업의 주의 안내 줄과 같은 모양(관리웹 팝업 모양 통일 omf-all-around#378 ·
+         * 보류 해제 창과 같다). 큰 주의 상자를 두지 않는다.
+         */}
+        <p
+          className="iqc-inspection-action-note users-roles-dialog-note stock-reinstatement-caution"
+          data-tone="warning"
+          role="note"
+          aria-label={concession ? t.warning.concessionTitle : t.warning.title}
         >
-          {!concession && <p>{t.warning.transition}</p>}
-          <p>
-            {concession
-              ? t.warning.concessionStock(Number(draft.qty) || 0)
-              : t.warning.stock(targetName, Number(draft.qty) || 0)}
-          </p>
-          <p>{t.warning.noUndo}</p>
-        </AlertBanner>
+          <Icon name="warning" size={16} aria-hidden />
+          <span>
+            <strong>{concession ? t.warning.concessionTitle : t.warning.title}</strong>
+            {!concession && (
+              <span className="stock-reinstatement-caution-line">{t.warning.transition}</span>
+            )}
+            <span className="stock-reinstatement-caution-line">
+              {concession
+                ? t.warning.concessionStock(Number(draft.qty) || 0)
+                : t.warning.stock(targetName, Number(draft.qty) || 0)}
+            </span>
+            <span className="stock-reinstatement-caution-line">{t.warning.noUndo}</span>
+          </span>
+        </p>
       </>
     );
 

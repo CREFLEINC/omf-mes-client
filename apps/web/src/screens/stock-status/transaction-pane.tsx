@@ -4,6 +4,7 @@ import {
   type Column,
   EmptyState,
   SkeletonText,
+  type SortState,
   Table,
   TextField,
 } from '@crefle/web-ui';
@@ -84,6 +85,7 @@ export const buildTransactionColumns = ({
     header: t.history.table.businessDate,
     width: WIDTH.businessDate,
     align: 'center',
+    sortable: true,
     /* 계약이 준 `YYYY-MM-DD` 그대로다 — 식별자의 일부라 줄여 적지 않는다. */
     render: (row) => row.businessDate,
   },
@@ -159,6 +161,7 @@ export const buildTransactionColumns = ({
     header: t.history.table.occurredAt,
     width: WIDTH.occurredAt,
     align: 'center',
+    sortable: true,
     render: (row) => orEmptyMark(formatTransactionAt(row.occurredAt)),
   },
 ];
@@ -186,6 +189,9 @@ export interface TransactionPaneProps extends TransactionColumnDeps {
   onChangePage: (page: number) => void;
   /** 쪽 크기(10 · 20 · 50건)를 고른다 — 첫 쪽부터 다시 받는다(품질 목록과 같다 · #360). */
   onChangePageSize?: (size: ListPageSize) => void;
+  /** 영업일 · 발생 일시 머리글 정렬(서버 정렬 · omf-all-around#379). 없으면 머리글을 누를 수 없다. */
+  sort?: SortState | null;
+  onSortChange?: (next: SortState | null) => void;
 }
 
 /**
@@ -222,6 +228,8 @@ export const TransactionPane = ({
   onToggleSelect,
   onChangePage,
   onChangePageSize,
+  sort,
+  onSortChange,
 }: TransactionPaneProps) => {
   const reasonId = useId();
 
@@ -368,6 +376,9 @@ export const TransactionPane = ({
                * **이 문자열은 화면에 나오지 않는다**(#44).
                */
               getRowId={toTransactionRowKey}
+              {...(onSortChange === undefined
+                ? {}
+                : { sort: hasQuery ? (sort ?? null) : null, onSortChange })}
               empty={emptySlot()}
             />
           </div>
