@@ -1,0 +1,298 @@
+import type { components } from '@omf-mes/api-client';
+import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+
+import { useApiClient } from '../../patterns/api-context';
+import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
+import { masterName } from '../../patterns/master-name';
+import { runRequest } from '../../patterns/request';
+import type {
+  Location,
+  LotTypeCode,
+  PageMeta,
+  Registration,
+  RegistrationCreate,
+  RoutingOperation,
+  SelectOption,
+  Warehouse,
+} from './types';
+
+type Item = components['schemas']['Item'];
+
+const ROOT = 'stock-direct-registration';
+
+export interface ListQuery {
+  plantId?: number;
+  lotTypeCode?: LotTypeCode;
+  page?: number;
+  size: number;
+}
+
+export const registrationKeys = {
+  all: [ROOT] as const,
+  list: (query: ListQuery) => [ROOT, 'list', query] as const,
+  detail: (id: number) => [ROOT, 'detail', id] as const,
+  lookups: (plantId: number | null) => [ROOT, 'lookups', plantId] as const,
+  locations: (warehouseId: number | null) => [ROOT, 'locations', warehouseId] as const,
+  item: (itemId: number | null) => [ROOT, 'item', itemId] as const,
+  targetOperations: (itemId: number | null) => [ROOT, 'target-operations', itemId] as const,
+};
+
+/** 쓰기 잠금 토큰(ETag)이 앉는 상세 경로 — 다시 상신 · 반영이 같은 경로를 쓴다. */
+export const detailPathOf = (id: number): string =>
+  `/inventory/stock-direct-registrations/${String(id)}`;
+
+export const useRegistrations = (
+  query: ListQuery,
+  enabled: boolean,
+): UseQueryResult<{ items: Registration[]; page: PageMeta }> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: registrationKeys.list(query),
+    enabled,
+    queryFn: () =>
+      runRequest(() => client.GET('/inventory/stock-direct-registrations', { params: { query } })),
+  });
+};
+
+/**
+ * 다시 상신 · 반영 직전에 상세를 늘 새로 부른다 — 목적은 값이 아니라 `ETag`(잠금 토큰)다(재고조정과 같은 규칙).
+ */
+export const useDetailFetcher = (): ((id: number) => Promise<Registration>) => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  return (id) =>
+    queryClient.fetchQuery({
+      queryKey: registrationKeys.detail(id),
+      staleTime: 0,
+      queryFn: () =>
+        runRequest(() =>
+          client.GET('/inventory/stock-direct-registrations/{stockDirectRegistrationId}', {
+            params: { path: { stockDirectRegistrationId: id } },
+          }),
+        ),
+    });
+};
+
+/** 서버가 준 필드 오류를 칸 아래에 그리는 이름들. */
+const FORM_FIELDS = [
+  'lotTypeCode',
+  'itemId',
+  'quantity',
+  'warehouseId',
+  'locationId',
+  'plantId',
+  'targetRoutingOperationId',
+  'manufacturedOn',
+  'packageUomId',
+  'packageCount',
+  'qtyPerPackage',
+  'reasonCode',
+  'remarks',
+];
+
+export const useCreateRegistration = (
+  onSuccess: (data: Registration) => void,
+): MasterWriteResult<RegistrationCreate> => {
+  const { client } = useApiClient();
+  return useMasterWrite<RegistrationCreate, Registration>({
+    request: (body, headers) =>
+      client.POST('/inventory/stock-direct-registrations', {
+        params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
+        body,
+      }),
+    etagPath: null,
+    invalidateKeys: [registrationKeys.all],
+    knownFields: FORM_FIELDS,
+    onSuccess,
+  });
+};
+
+export const useUpdateRegistration = (
+  id: number | null,
+  onSuccess: (data: Registration) => void,
+): MasterWriteResult<RegistrationCreate> => {
+  const { client } = useApiClient();
+  return useMasterWrite<RegistrationCreate, Registration>({
+    request: (body, headers) => {
+      /* 없는 번호를 0으로 메우지 않는다 — 남의 등록 건을 고치는 요청이 나갈 수 있다. */
+      if (id === null) throw new Error('고칠 등록 건이 없으면 다시 상신하지 않습니다.');
+      return client.PUT('/inventory/stock-direct-registrations/{stockDirectRegistrationId}', {
+        params: {
+          path: { stockDirectRegistrationId: id },
+          header: {
+            'Idempotency-Key': headers['Idempotency-Key'],
+            'If-Match': headers['If-Match'] ?? '',
+          },
+        },
+        body,
+      });
+    },
+    etagPath: id === null ? null : detailPathOf(id),
+    invalidateKeys: [registrationKeys.all],
+    knownFields: FORM_FIELDS,
+    onSuccess,
+  });
+};
+
+export const usePostRegistration = (
+  id: number | null,
+  onSuccess: (data: Registration) => void,
+): MasterWriteResult<{ businessDate: string; occurredAt: string }> => {
+  const { client } = useApiClient();
+  return useMasterWrite<{ businessDate: string; occurredAt: string }, Registration>({
+    request: (body, headers) => {
+      if (id === null) throw new Error('반영할 등록 건이 없으면 반영하지 않습니다.');
+      return client.POST('/inventory/stock-direct-registrations/{stockDirectRegistrationId}:post', {
+        params: {
+          path: { stockDirectRegistrationId: id },
+          header: {
+            'Idempotency-Key': headers['Idempotency-Key'],
+            'If-Match': headers['If-Match'] ?? '',
+          },
+        },
+        body,
+      });
+    },
+    etagPath: id === null ? null : detailPathOf(id),
+    invalidateKeys: [registrationKeys.all],
+    knownFields: [],
+    onSuccess,
+  });
+};
+
+export interface Lookups {
+  warehouses: Warehouse[];
+  /** 고를 수 있는 사유(사용 중인 것만). */
+  reasonOptions: SelectOption[];
+  /** 목록에서 사유 코드를 이름으로 — 사용 안 함 사유도 포함. */
+  reasonNames: ReadonlyMap<string, string>;
+  uoms: { uomId: number; uomCode: string; uomName: string }[];
+}
+
+export const useLookups = (plantId: number | null): UseQueryResult<Lookups> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: registrationKeys.lookups(plantId),
+    queryFn: async () => {
+      const [warehouses, reasons, uoms] = await Promise.all([
+        runRequest(() =>
+          client.GET('/mdm/warehouses', {
+            params: {
+              query: {
+                ...(plantId === null ? {} : { plantId }),
+                isDefect: false,
+                includeInactive: false,
+                size: 200,
+              },
+            },
+          }),
+        ),
+        runRequest(() =>
+          client.GET('/mdm/code-values', {
+            params: {
+              query: {
+                codeGroupCode: 'STOCK_DIRECT_REGISTRATION_REASON',
+                includeInactive: true,
+                size: 100,
+              },
+            },
+          }),
+        ),
+        runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+      ]);
+      const labelOf = (item: (typeof reasons.items)[number]): string =>
+        masterName(item, item.codeName.trim() === '' ? item.code : item.codeName);
+      return {
+        warehouses: warehouses.items.filter(
+          (warehouse) => warehouse.isActive && !warehouse.isDefect,
+        ),
+        reasonOptions: reasons.items
+          .filter((item) => item.isActive)
+          .map((item) => ({ value: item.code, label: labelOf(item) })),
+        reasonNames: new Map(reasons.items.map((item) => [item.code, labelOf(item)])),
+        uoms: uoms.items.map((uom) => ({
+          uomId: uom.uomId,
+          uomCode: uom.uomCode,
+          uomName: uom.uomName,
+        })),
+      };
+    },
+  });
+};
+
+/** 고른 창고의 사용 중인 위치 전부(적치 대기 · 창고 전체 포함 — 기본값이 그 위치다). */
+export const useLocations = (warehouseId: number | null): UseQueryResult<Location[]> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: registrationKeys.locations(warehouseId),
+    enabled: warehouseId !== null,
+    queryFn: async () => {
+      if (warehouseId === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
+      const data = await runRequest(() =>
+        client.GET('/mdm/locations', {
+          params: { query: { warehouseId, includeInactive: false, size: 200 } },
+        }),
+      );
+      return data.items.filter(
+        (location) => location.isActive && location.warehouseId === warehouseId,
+      );
+    },
+  });
+};
+
+/**
+ * 창고를 고르면 넣을 위치 — 생산지시 도착 위치와 같은 규칙(`production-order/process/arrival-location.ts`):
+ * 사람이 만든 위치가 있으면 「적치 대기」, 없으면 「창고 전체」.
+ */
+export const defaultLocationOf = (locations: readonly Location[]): Location | undefined => {
+  const divided = locations.some((location) => location.systemRoleCode === null);
+  const role = divided ? 'PUTAWAY_STAGING' : 'WAREHOUSE_WHOLE';
+  return locations.find((location) => location.systemRoleCode === role);
+};
+
+export const useItem = (itemId: number | null): UseQueryResult<Item> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: registrationKeys.item(itemId),
+    enabled: itemId !== null,
+    queryFn: async () => {
+      if (itemId === null) throw new Error('품목을 고르기 전에는 조회하지 않습니다.');
+      const data = await runRequest(() =>
+        client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
+      );
+      return data.item;
+    },
+  });
+};
+
+/**
+ * 반제품의 투입할 공정 — 품목의 쓸 수 있는 Routing(기본 개정이 있으면 그것, 없으면 최신)의 공정 중 첫 공정을 뺀 것.
+ * 쓸 수 있는 개정이 없으면 빈 목록.
+ */
+export const useTargetOperations = (
+  itemId: number | null,
+  enabled: boolean,
+): UseQueryResult<RoutingOperation[]> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: registrationKeys.targetOperations(itemId),
+    enabled: enabled && itemId !== null,
+    queryFn: async () => {
+      if (itemId === null) throw new Error('품목을 고르기 전에는 공정을 조회하지 않습니다.');
+      const routings = await runRequest(() =>
+        client.GET('/planning/routings', { params: { query: { itemId, usableOnly: true } } }),
+      );
+      const routing =
+        routings.items.find((candidate) => candidate.isDefault === true) ?? routings.items[0];
+      if (routing === undefined) return [];
+      const operations = await runRequest(() =>
+        client.GET('/planning/routings/{routingId}/operations', {
+          params: { path: { routingId: routing.routingId } },
+        }),
+      );
+      return [...operations.items]
+        .sort((left, right) => left.operationSeq - right.operationSeq)
+        .slice(1);
+    },
+  });
+};

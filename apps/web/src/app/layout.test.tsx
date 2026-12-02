@@ -379,7 +379,7 @@ describe('AppLayout', () => {
    * **W-01-11과 갈리는 자리다** — 그 화면은 맥락 없는 진입이 요구사항 위반이라 메뉴에 두지
    * 않았는데, 재고조정은 직접 등록이 정상 경로라 탭으로 바로 연다.
    */
-  it('재고 관리 탭 막대가 재고 현황·상태 조회 → 재고실사 → 재고조정 차례다', () => {
+  it('재고 관리 탭 막대가 재고 현황·상태 조회 → 재고실사 → 재고조정 → 재고 직접 등록 차례다', () => {
     renderLayout('본문 내용', { route: '/logistics/stock-adjust' });
 
     const sidebar = navSidebar();
@@ -397,6 +397,7 @@ describe('AppLayout', () => {
       '/logistics/stock-status',
       '/logistics/stocktaking',
       '/logistics/stock-adjust',
+      '/logistics/stock-direct-registration',
     ]);
     expect(within(sidebar).queryByRole('link', { name: '재고실사·조정' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: '재고실사·조정' })).toBeNull();
@@ -1024,7 +1025,12 @@ describe('AppLayout', () => {
     const HUBS: Record<string, string[]> = {
       '툴·금형': ['/equipment/tool-master', '/equipment/shot-conversion'],
       '창고·위치': ['/master-data/warehouse-location', '/master-data/warehouse-layout'],
-      '재고 관리': ['/logistics/stock-status', '/logistics/stocktaking', '/logistics/stock-adjust'],
+      '재고 관리': [
+        '/logistics/stock-status',
+        '/logistics/stocktaking',
+        '/logistics/stock-adjust',
+        '/logistics/stock-direct-registration',
+      ],
       '출고 관리': [
         '/production/material-issue-requests',
         '/production/material-issue-status',

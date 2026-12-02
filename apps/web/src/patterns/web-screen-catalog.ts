@@ -154,6 +154,8 @@ export const WEB_SCREENS: readonly WebScreen[] = [
   },
   { path: '/logistics/stocktaking', code: 'W-01-04', name: '재고실사' },
   { path: '/logistics/stock-adjust', code: 'W-01-12', name: '재고조정' },
+  /* omf-all-around#376 — 재고 관리 탭 묶음의 마지막 탭(권한 W-01-17). */
+  { path: '/logistics/stock-direct-registration', code: 'W-01-17', name: '재고 직접 등록' },
   { path: '/logistics/supplier-return', code: 'W-01-05', name: '공급사 반품 처리' },
   { path: '/logistics/disposal-issue', code: 'W-01-06', name: '폐기 요청·기타출고' },
   { path: '/logistics/document-progress', code: 'W-01-13', name: '물류 문서 진행현황·취소' },
