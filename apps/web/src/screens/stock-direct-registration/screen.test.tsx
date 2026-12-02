@@ -48,7 +48,7 @@ const openCreate = async (user: User): Promise<HTMLElement> => {
 describe('StockDirectRegistrationScreen', () => {
   afterEach(() => globalThis.localStorage.clear());
 
-  it('처리 이력 — 공장으로 조회하고 상태를 반영 · 결재 중 · 반려로 보인다', async () => {
+  it('처리 이력 — 공장으로 조회하고 상태를 반영 · 결재 대기 · 반려로 보인다', async () => {
     renderScreen();
 
     expect(within(await rowOf('SDR-SYN-0001')).getByText(t.status.POSTED)).toBeInTheDocument();
@@ -84,9 +84,7 @@ describe('StockDirectRegistrationScreen', () => {
     const user = renderScreen();
     await rowOf('SDR-SYN-0001');
     const filter = screen.getByRole('region', { name: t.panes.filter });
-    const labels = Array.from(filter.querySelectorAll('label')).map(
-      (label) => label.textContent,
-    );
+    const labels = Array.from(filter.querySelectorAll('label')).map((label) => label.textContent);
     expect(labels).toEqual([
       t.filters.lotType,
       t.filters.lotNo,
@@ -327,7 +325,7 @@ describe('StockDirectRegistrationScreen', () => {
     await user.click(
       within(await rowOf('SDR-SYN-0002')).getByRole('button', { name: t.actions.decide }),
     );
-    const popup = await screen.findByRole('dialog', { name: t.detail.title });
+    const popup = await screen.findByRole('dialog', { name: t.detail.decideTitle });
     expect(within(popup).getByText('SDR-SYN-0002')).toBeInTheDocument();
     expect(within(popup).getByText(t.decision.approveNote)).toBeInTheDocument();
 
@@ -348,7 +346,7 @@ describe('StockDirectRegistrationScreen', () => {
     await user.click(
       within(await rowOf('SDR-SYN-0002')).getByRole('button', { name: t.actions.decide }),
     );
-    const popup = await screen.findByRole('dialog', { name: t.detail.title });
+    const popup = await screen.findByRole('dialog', { name: t.detail.decideTitle });
     await user.click(within(popup).getByRole('button', { name: t.decision.reject }));
     expect(within(popup).getByText(t.decision.rejectCommentRequired)).toBeInTheDocument();
     expect(requestsSent().filter((request) => request.method === 'POST')).toHaveLength(0);
@@ -378,11 +376,11 @@ describe('StockDirectRegistrationScreen', () => {
     await user.click(
       within(await rowOf('SDR-SYN-0002')).getByRole('button', { name: t.actions.decide }),
     );
-    const popup = await screen.findByRole('dialog', { name: t.detail.title });
+    const popup = await screen.findByRole('dialog', { name: t.detail.decideTitle });
     await user.click(within(popup).getByRole('button', { name: t.decision.approve }));
 
     expect(await within(popup).findByText(reason)).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: t.detail.title })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: t.detail.decideTitle })).toBeInTheDocument();
   });
 
   it('보기 — 결재 차례가 아니면 정보만 보이고 승인 · 반려 단추가 없다', async () => {

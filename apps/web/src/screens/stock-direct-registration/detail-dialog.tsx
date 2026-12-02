@@ -141,36 +141,46 @@ export const DetailDialog = ({ row, place, reasonName, onClose, onDecided }: Det
 
   return (
     <Dialog
+      /* 다른 확인 · 정보 창과 같은 틀(#360) — 제목 앞 아이콘, 바깥 클릭 · X 로 닫지 않고 바닥 단추로만 닫는다. */
+      className={canDecide ? 'dialog-icon-check' : 'dialog-icon-info'}
       open
       size="md"
-      title={t.detail.title}
+      title={canDecide ? t.detail.decideTitle : t.detail.title}
       closeOnBackdropClick={false}
+      showCloseButton={false}
       onClose={() => {
         if (!isSaving) onClose();
       }}
       footer={
         canDecide ? (
-          <>
-            <Button variant="outlined" disabled={isSaving} onClick={onClose}>
-              {t.actions.close}
-            </Button>
-            {/* 되돌리기 쪽(반려)이 왼쪽, 흔한 길(승인)이 오른쪽 — 결재함과 같은 차례. */}
-            <Button
-              variant="outlined"
-              loading={reject.isSaving}
-              disabled={isSaving}
-              onClick={() => void decide('reject')}
-            >
-              {t.decision.reject}
-            </Button>
-            <Button
-              loading={approve.isSaving}
-              disabled={isSaving}
-              onClick={() => void decide('approve')}
-            >
-              {t.decision.approve}
-            </Button>
-          </>
+          /* 되돌릴 수 없다는 한 줄은 단추 줄 왼쪽 끝, 단추는 오른쪽 — 재고조정 반영 확인 창과 같다(#360). */
+          <div className="confirm-foot">
+            <p className="iqc-inspection-action-note" data-tone="warning">
+              <Icon name="warning" size={14} aria-hidden />
+              {t.decision.approveNote}
+            </p>
+            <span className="confirm-foot-actions">
+              <Button variant="outlined" disabled={isSaving} onClick={onClose}>
+                {t.actions.close}
+              </Button>
+              {/* 되돌리기 쪽(반려)이 왼쪽, 흔한 길(승인)이 오른쪽 — 결재함과 같은 차례. */}
+              <Button
+                variant="outlined"
+                loading={reject.isSaving}
+                disabled={isSaving}
+                onClick={() => void decide('reject')}
+              >
+                {t.decision.reject}
+              </Button>
+              <Button
+                loading={approve.isSaving}
+                disabled={isSaving}
+                onClick={() => void decide('approve')}
+              >
+                {t.decision.approve}
+              </Button>
+            </span>
+          </div>
         ) : (
           <Button variant="outlined" onClick={onClose}>
             {t.actions.close}
@@ -240,10 +250,6 @@ export const DetailDialog = ({ row, place, reasonName, onClose, onDecided }: Det
               }}
             />
           </div>
-          <p className="iqc-inspection-action-note" data-tone="info">
-            <Icon name="info" size={16} aria-hidden />
-            {t.decision.approveNote}
-          </p>
         </>
       )}
     </Dialog>

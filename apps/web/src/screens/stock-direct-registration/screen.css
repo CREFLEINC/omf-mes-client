@@ -12,3 +12,55 @@
   gap: var(--space-1);
   justify-content: center;
 }
+
+/*
+ * 처리 이력 — 종류 · 수량 · 단위 · 상태 · 처리 열만 본문칸도 가운데(사용자 지시 2026-12-02). 구매 / 자재 화면의 「본문칸 왼쪽」
+ * 공용 규칙(app.css)보다 무거워야 이긴다 — 계측기 마스터 예외와 같은 짜임.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .stock-direct-registration-list.stock-direct-registration-list.stock-direct-registration-list.stock-direct-registration-list
+  table
+  > tbody
+  > tr
+  > td[data-align='center'] {
+  text-align: center !important;
+}
+
+/*
+ * 조회 칸 폭(사용자 지시 2026-12-02) — 다섯 칸과 [조회] | [직접 등록]이 넓은 창(1600)에서 한 줄에 들게. 품목 칸은 조회 줄의
+ * 「품목 넓게」 공용 규칙(app.css `--reference-select-width`)보다 무거워야 이긴다. 고른 이름이 길면 칸이 글자를 줄인다.
+ */
+.stock-direct-registration-filter.stock-direct-registration-filter
+  .field-cell.sdr-filter-type.sdr-filter-type {
+  flex: 0 0 auto;
+  width: 8rem;
+}
+
+.stock-direct-registration-filter.stock-direct-registration-filter
+  .field-cell.sdr-filter-item.sdr-filter-item {
+  flex: 0 0 auto;
+  width: 14rem;
+}
+
+.stock-direct-registration-filter.stock-direct-registration-filter
+  .field-cell.sdr-filter-place.sdr-filter-place {
+  flex: 0 0 auto;
+  width: 12rem;
+}
+
+.stock-direct-registration-filter
+  :is(.sdr-filter-type, .sdr-filter-item, .sdr-filter-place)
+  > :not(label),
+.stock-direct-registration-filter
+  :is(.sdr-filter-type, .sdr-filter-item, .sdr-filter-place)
+  > *
+  > button {
+  width: 100%;
+  min-width: 0;
+}
+
+/* 등록 정보 보기 창의 제목 아이콘 — 공용 `dialog-icon-*` 짜임(app.css)에 「정보」 글자만 더한다. */
+.dialog-icon-info {
+  --dialog-title-icon: 'info';
+}

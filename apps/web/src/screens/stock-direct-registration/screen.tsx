@@ -250,20 +250,7 @@ export const StockDirectRegistrationScreen = () => {
         );
       },
     },
-    { key: 'lotNo', header: t.columns.lotNo, width: '170px', render: (row) => row.lotNo ?? '—' },
-    {
-      key: 'createdBy',
-      header: t.columns.createdBy,
-      width: '100px',
-      render: (row) => row.createdByName ?? '—',
-    },
-    {
-      key: 'createdAt',
-      header: t.columns.createdAt,
-      width: '140px',
-      sortable: true,
-      render: (row) => formatPlantDateTime(row.createdAt) ?? row.createdAt,
-    },
+    /* 처리는 상태 바로 뒤 — 표가 넓어 가로로 밀려도 상태와 [보기] · [결재]가 한눈에 보이게(사용자 지시 2026-12-02). */
     {
       key: 'actions',
       header: t.columns.actions,
@@ -288,6 +275,20 @@ export const StockDirectRegistrationScreen = () => {
           )}
         </div>
       ),
+    },
+    { key: 'lotNo', header: t.columns.lotNo, width: '170px', render: (row) => row.lotNo ?? '—' },
+    {
+      key: 'createdBy',
+      header: t.columns.createdBy,
+      width: '100px',
+      render: (row) => row.createdByName ?? '—',
+    },
+    {
+      key: 'createdAt',
+      header: t.columns.createdAt,
+      width: '140px',
+      sortable: true,
+      render: (row) => formatPlantDateTime(row.createdAt) ?? row.createdAt,
     },
   ];
 
@@ -357,13 +358,13 @@ export const StockDirectRegistrationScreen = () => {
           aria-label={t.panes.filter}
         >
           <form
-            className="filter-bar erp-data-filter-row"
+            className="filter-bar erp-data-filter-row stock-direct-registration-filter"
             onSubmit={(event) => {
               event.preventDefault();
               setFilters({ text: draft });
             }}
           >
-            <div className="field-cell">
+            <div className="field-cell sdr-filter-type">
               <label className="field-label" htmlFor={filterId}>
                 {t.filters.lotType}
               </label>
@@ -380,7 +381,7 @@ export const StockDirectRegistrationScreen = () => {
               />
             </div>
             {textField('lot', t.filters.lotNo, t.filters.lotNoPlaceholder)}
-            <div className="field-cell">
+            <div className="field-cell sdr-filter-item">
               <label className="field-label" htmlFor={itemFilterId}>
                 {t.filters.item}
               </label>
@@ -395,7 +396,7 @@ export const StockDirectRegistrationScreen = () => {
                 }}
               />
             </div>
-            <div className="field-cell">
+            <div className="field-cell sdr-filter-place">
               <label className="field-label" htmlFor={placeFilterId}>
                 {t.filters.place}
               </label>
@@ -450,8 +451,8 @@ export const StockDirectRegistrationScreen = () => {
               <>
                 <ErpListTable
                   label={t.panes.list}
-                  storageKey="omf-mes:stock-direct-registration:columns"
-                  className="erp-data-list-static"
+                  storageKey="omf-mes:stock-direct-registration:columns:v2"
+                  className="erp-data-list-static stock-direct-registration-list"
                   scrollX
                   columns={columns}
                   rows={rows}
