@@ -20,6 +20,9 @@ export type { components, paths } from './generated/api';
 export { GOODS_RECEIPT_INBOUND_LOT_RECEIVING_CODE, isInboundLotInspection } from './schemas-005';
 export type * from './schemas-005';
 export type {
+  DirectRegistrationLot,
+  StockDirectRegistration,
+  StockDirectRegistrationCreate,
   FourMChangeForward,
   InspectionResultConfirmForward,
   InspectionResultCreateForward,

@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 
 import { ListOrderSeg, type ListOrder } from '../../patterns/pop-list-order';
 import { PuButton, PuDialog, PuEmpty, PuNote } from '../../patterns/pop-uniform';
+import { noWorkOrder } from '../../patterns/wip-candidate-work-order';
 import { useWipCandidates, type WipCandidate, type WipCandidateSort } from './queries';
 
 const t = messages.materialInputScan.wipPick;
@@ -118,7 +119,7 @@ export const WipPickDialog = ({
                       <b className="mi-wip-pick-lot">{item.lotNo}</b>
                       <span>{item.producedOn}</span>
                       <span className="mi-wip-pick-wo">
-                        <b>{item.workOrderNo}</b>
+                        <b>{noWorkOrder(item.workOrderNo)}</b>
                         {item.productionPlanNo !== undefined && (
                           <small>{item.productionPlanNo}</small>
                         )}
