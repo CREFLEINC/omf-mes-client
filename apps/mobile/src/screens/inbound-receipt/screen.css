@@ -70,10 +70,20 @@
   gap: var(--space-2, 8px);
 }
 
+/* 탭 안 — 날짜 · 건수 줄과 표. 탭 줄 바로 아래에 붙인다(사용자 결정 2026-11-30, 시안 A). */
+.receive-tally__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  padding-top: var(--space-1, 4px);
+}
+
 .receive-tally__head {
   display: flex;
   align-items: center;
   gap: var(--space-2, 8px);
+  /* [전체 마감]이 없는 입하 마감 탭에서도 줄 높이를 같게 — 탭을 바꿔도 표가 오르내리지 않는다. */
+  min-height: 32px;
 }
 
 .receive-tally__title {
@@ -264,14 +274,6 @@
   white-space: nowrap;
 }
 
-.receive-tally__closed {
-  padding: 0 6px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-container-high);
-  color: var(--on-surface-variant);
-  font: var(--type-label-sm);
-}
-
 /*
  * 방금 찍은 라벨이 들어간 줄 — 초록 바탕 + 왼쪽 6px 선. 3px 은 옅어 한눈에 안 들어왔다 · 줄을 둘러싼
  * 테두리는 지나쳤다(사용자 지시 2026-11-20). 이미 찍은 라벨이면 같은 모양을 회색으로.
@@ -290,11 +292,6 @@
 
 .receive-tally__table tr[data-duplicate='true'] > td:first-child {
   box-shadow: inset 6px 0 0 var(--on-surface-muted);
-}
-
-/* 마감된 품목 — 흐리게. 눌러 LOT 은 볼 수 있다. */
-.receive-tally__table tr[data-closed='true'] > td {
-  color: var(--on-surface-muted);
 }
 
 /* ── 품목 시트 안 — 그 품목의 자재 관리 LOT(patterns/lot-table.css). ── */
@@ -346,8 +343,6 @@
   font-family: var(--font-mono);
   font-weight: 700;
 }
-
-
 
 .item-lots__table {
   border: 1px solid var(--outline-variant);
