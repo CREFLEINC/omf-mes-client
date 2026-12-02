@@ -419,11 +419,12 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
 
 /*
  * 투입량 구획 — 칸 줄이 0 으로 눌려 키패드 머리(칸 이름 · 경고)가 칸 위에 겹쳤다(omf-all-around#376 실검증).
- * 칸 줄은 제 높이를 갖고, 남는 높이는 둘 사이로 간다.
+ * 칸 줄은 제 높이를 갖고, 남는 높이는 아래로 간다.
  */
 .mi-qty-body.pu-card-body.split {
   grid-template-rows: auto auto;
-  align-content: space-between;
+  /* 칸 바로 아래 키패드(생산 작업 입력 구획과 같다) — 키 사이를 벌리면 경고 위가 비어 보였다(사용자 지시 2026-12-02). */
+  align-content: start;
   gap: 4px;
   /* 키패드 맨 아래 줄이 구획 밖으로 11px 밀렸다(1280×800 · 1024×768 실측) — 위아래 여백을 줄인다. */
   padding-top: 4px;
