@@ -156,8 +156,8 @@ export type ScanLine =
       /** 이 스캔 때 날짜가 바뀌어 자동 마감된 입하가 있다. */
       autoClosed: boolean;
     }
-  /** 입하 표에 이미 있는 라벨 — 서버에 보내지 않는다. `row` 는 표의 행 번호. */
-  | { kind: 'duplicate'; id: string; lotNo: string; row: number }
+  /** 입하 표에 이미 있는 라벨 — 서버에 보내지 않는다. `inboundLotId` 는 그 라벨이 든 줄(입하 LOT). */
+  | { kind: 'duplicate'; id: string; lotNo: string; inboundLotId: number }
   | { kind: 'offline'; id: string; lotNo: string }
   /** `body` 는 제목에 없는 사실(들어가 있는 입하 LOT · 서버 문구)만 — 없으면 null. */
   | { kind: 'reject'; id: string; lotNo: string; reason: string; body: string | null }
@@ -280,13 +280,42 @@ export const tallyOf = (
 export const receivedLotsOf = (detail: InboundLotDetail): InboundLotDetail['lots'] =>
   detail.lots.filter((lot) => lot.lifecycleStatusCode !== 'WAITING');
 
-/** 이 라벨이 이번 입하 표 몇 번 줄에 있는가 — 없으면 null. */
-export const tallyRowOfLot = (groups: readonly TallyGroup[], lotNo: string): number | null => {
+/** 이 라벨이 이번 입하 표의 어느 줄(입하 LOT)에 있는가 — 없으면 null. 행 번호는 탭마다 달라 번호로 짚지 않는다. */
+export const tallyLotIdOf = (groups: readonly TallyGroup[], lotNo: string): number | null => {
   for (const group of groups) {
     for (const row of group.rows) {
-      if (receivedLotsOf(row.detail).some((lot) => lot.lotNo === lotNo)) return row.no;
+      if (receivedLotsOf(row.detail).some((lot) => lot.lotNo === lotNo)) {
+        return row.detail.inboundLotId;
+      }
     }
   }
 
   return null;
+};
+
+/** 입하 표의 탭 — 마감 전(`open`)과 마감한 것(`done`). */
+export type TallyTab = 'open' | 'done';
+
+/**
+ * 입하 표를 탭 둘로 가른다(사용자 결정 2026-11-30, 시안 A) — 입하 중인 품목과 마감한 품목. 공급사 묶음과 차례는
+ * 그대로이고, 줄이 없는 묶음은 빠진다. 행 번호는 탭마다 1부터 다시 매긴다.
+ */
+export const tallyTabsOf = (groups: readonly TallyGroup[]): Record<TallyTab, TallyGroup[]> => {
+  const pick = (receiving: boolean): TallyGroup[] => {
+    let no = 0;
+
+    return groups.flatMap((group) => {
+      const rows = group.rows
+        .filter((row) => isReceiving(row.detail) === receiving)
+        .map((row) => {
+          no += 1;
+
+          return { no, detail: row.detail };
+        });
+
+      return rows.length === 0 ? [] : [{ ...group, rows }];
+    });
+  };
+
+  return { open: pick(true), done: pick(false) };
 };

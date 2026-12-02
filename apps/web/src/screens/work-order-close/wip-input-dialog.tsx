@@ -155,6 +155,7 @@ export const WipInputDialog = ({
 
     return (
       <Dialog
+        className="dialog-icon-check"
         open
         size="sm"
         role="alertdialog"
@@ -194,7 +195,7 @@ export const WipInputDialog = ({
     <Dialog
       open
       size="lg"
-      className={`work-order-close-adjust-dialog work-order-close-wip-dialog${tried ? ' is-tried' : ''}`}
+      className={`dialog-icon-edit work-order-close-adjust-dialog work-order-close-wip-dialog${tried ? ' is-tried' : ''}`}
       title={d.title}
       closeOnBackdropClick={false}
       onClose={() => {

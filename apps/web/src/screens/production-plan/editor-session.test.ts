@@ -14,6 +14,7 @@ const productionPlan = (productionPlanId: number, productionOrderId = 701, plann
   bomId: 8201,
   routingId: 8301,
   plannedLineId: null,
+  plannedShiftId: null,
   statusCode: 'DRAFT',
   confirmedAt: null,
   remarks: null,
@@ -281,7 +282,9 @@ describe('계획 분할과 일괄 추가', () => {
   it('분할은 총수량·개정·날짜·라인·비고를 유지하고 저장 전 두 행을 수정할 수 있다', async () => {
     const fetch: StubFetch = async () =>
       jsonResponse({
-        items: [{ ...productionPlan(501), plannedLineId: 31, remarks: '유지할 비고' }],
+        items: [
+          { ...productionPlan(501), plannedLineId: 31, plannedShiftId: 41, remarks: '유지할 비고' },
+        ],
         page: { page: 1, size: 100, total: 1 },
       });
     const { result } = renderHookWithProviders(() => useProductionPlanEditorSession(701), {

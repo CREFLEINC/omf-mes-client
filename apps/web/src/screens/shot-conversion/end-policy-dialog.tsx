@@ -41,6 +41,7 @@ export const EndPolicyDialog = ({
   onConfirm,
 }: EndPolicyDialogProps) => (
   <Dialog
+    className="dialog-icon-settings"
     open
     onClose={onClose}
     closeOnBackdropClick={false}

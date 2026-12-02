@@ -88,6 +88,7 @@ import { pendingCode } from './pending-code';
 import { physicalCount } from './physical-count';
 import { poChangeReview } from './po-change-review';
 import { popLocationLabel } from './pop-location-label';
+import { popStockInquiry } from './pop-stock-inquiry';
 import { inspectionDocuments } from './inspection-documents';
 import { inspectionHistory } from './inspection-history';
 import { fourMInputs } from './four-m-inputs';
@@ -261,6 +262,7 @@ export const vi: Translated<Messages> = {
   physicalCount,
   poChangeReview,
   popLocationLabel,
+  popStockInquiry,
   inspectionDocuments,
   inspectionHistory,
   fourMInputs,

@@ -140,6 +140,8 @@ export const ProposalPlanningWorkspace = ({
       bomId: String(p.bomId ?? ''),
       routingId: String(p.routingId ?? ''),
       plannedLineId: String(p.operations[0]?.resources.productionLineId?.id ?? ''),
+      /* 계획 교대(서버 #1212 · #1213) — 라인이 있으면 필수, 공정이 교대를 고르지 않으면 W/O 가 이 교대를 따른다. */
+      plannedShiftId: p.operations[0]?.resources.productionLineId ? String(p.shiftId ?? '') : '',
       remarks: '',
       ...(p.planDateSourceCode ? { planDateSourceCode: p.planDateSourceCode } : {}),
     },
@@ -148,6 +150,7 @@ export const ProposalPlanningWorkspace = ({
   const changeLine = (p: ReviewPlan, value: ReferenceRow | null) =>
     edit(p.key, (current) => ({
       ...current,
+      ...(value === null ? { shiftId: null } : {}),
       recalculationRequired: true,
       operations: current.operations.map((op) => ({
         ...op,
@@ -464,6 +467,7 @@ export const ProposalPlanningWorkspace = ({
                         planDateSourceCode: 'USER' as const,
                         date: draft.planDate,
                         quantity: draft.plannedQty,
+                        shiftId: line && draft.plannedShiftId ? Number(draft.plannedShiftId) : null,
                         recalculationRequired: true,
                         operations: original.operations.map((op) => ({
                           ...structuredClone(op),
@@ -531,7 +535,13 @@ export const ProposalPlanningWorkspace = ({
                   if (field === 'plannedLineId') {
                     const line = lines.find((candidate) => String(candidate.id) === value);
                     changeLine(p, line ?? null);
-                  } else
+                  } else if (field === 'plannedShiftId')
+                    edit(key, (current) => ({
+                      ...current,
+                      shiftId: value === '' ? null : Number(value),
+                      recalculationRequired: true,
+                    }));
+                  else
                     edit(key, (current) => ({
                       ...current,
                       ...(field === 'planDate'

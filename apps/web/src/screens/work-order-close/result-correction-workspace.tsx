@@ -81,6 +81,7 @@ const CorrectionDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-edit"
       open
       onClose={onClose}
       size="md"
@@ -173,6 +174,7 @@ const ApprovalDialog = ({
   onSubmit,
 }: ApprovalDialogProps) => (
   <Dialog
+    className="dialog-icon-send"
     open
     onClose={onClose}
     size="sm"

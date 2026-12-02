@@ -104,6 +104,7 @@ export const CodeFormPane = ({
 
   return (
     <Dialog
+      className="dialog-icon-edit"
       open
       size="md"
       title={title}

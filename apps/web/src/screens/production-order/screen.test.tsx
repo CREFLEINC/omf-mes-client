@@ -220,16 +220,21 @@ const renderInSession = (
     ...options,
   });
 
+/** 일괄 동작 시험은 여러 건 고르기를 켜서 그린다 — 화면 기본은 숨김(사용자 지시 2026-12-02). */
 const render = (
   options: Options,
   route = '/production/production-orders',
   scopes: Session['scopes'] = [],
+  multiSelect = true,
 ) => {
   const harness = stub(options);
   renderInSession(
     <>
       <Routes>
-        <Route path="/production/production-orders" element={<ProductionOrderScreen />} />
+        <Route
+          path="/production/production-orders"
+          element={<ProductionOrderScreen multiSelect={multiSelect} />}
+        />
         <Route
           path="/production/production-orders/auto-plan-results"
           element={<div>제안 검토 경로</div>}
@@ -691,6 +696,22 @@ describe('작업지시 목록 작업함', () => {
     );
   });
 
+  it('기본은 여러 건 고르기를 숨긴다 — 체크박스와 일괄 단추 없이 행을 눌러 한 건씩 연다(사용자 지시 2026-12-02)', async () => {
+    const user = userEvent.setup();
+    render({ orders: [REVIEW] }, undefined, undefined, false);
+
+    const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByText(t.bulk.selected(0))).not.toBeInTheDocument();
+    for (const name of [t.bulk.plan, t.bulk.autoPlan, t.bulk.release])
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: new RegExp(t.list.order.label) })).toBeVisible();
+    await user.click(within(row).getByText('SYN-PO-701'));
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/production/production-orders/SYN-PO-701',
+    );
+  });
+
   it('일괄 동작은 체크 전에는 잠기고 사유를 잇는다(C-4)', async () => {
     render({ orders: [REVIEW] });
 
@@ -916,7 +937,7 @@ describe('작업지시 목록 작업함', () => {
           <button type="button" onClick={() => setShown((value) => !value)}>
             화면 전환
           </button>
-          {shown && <ProductionOrderScreen />}
+          {shown && <ProductionOrderScreen multiSelect />}
         </>
       );
     };

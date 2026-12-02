@@ -209,7 +209,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     released:
       'Yêu cầu đã phát hành. Hủy sẽ đóng cả chỉ thị lấy hàng và giải phóng dự kiến xuất. Không thể hoàn tác.',
     waiting: 'Hủy sẽ giải phóng dự kiến xuất. Không thể hoàn tác.',
-    reason: 'Lý do hủy (không bắt buộc)',
+    reason: 'Lý do hủy',
     reasonPlaceholder: 'Ví dụ: đổi kế hoạch',
     close: 'Đóng',
     submit: 'Hủy yêu cầu',

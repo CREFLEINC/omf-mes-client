@@ -342,7 +342,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 권한 없음 — P-06-02 가 필요하다 */
+        /** @description 권한 없음 — P-06-03 이 필요하다 */
         403: {
           headers: {
             [name: string]: unknown;

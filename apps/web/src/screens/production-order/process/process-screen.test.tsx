@@ -31,6 +31,7 @@ interface Plan {
   productionPlanId: number;
   planNo: string;
   plannedLineId?: number;
+  plannedShiftId?: number;
   plannedQty: number;
   bomId?: number;
   confirmedAt?: string;
@@ -257,6 +258,22 @@ const serve = (state: World) => {
       );
     }
     if (at === '/mdm/production-lines') return jsonResponse(page([LINE]));
+    /* 공장 1 의 교대 — 계획은 라인을 고르면 교대도 고른다(사용자 결정 2026-12-02). */
+    if (at === '/mdm/shifts')
+      return jsonResponse(
+        page([
+          {
+            shiftId: 41,
+            plantId: 1,
+            shiftCode: 'D',
+            shiftName: '주간',
+            startTime: '08:00:00',
+            endTime: '20:00:00',
+            crossesMidnight: false,
+            isActive: true,
+          },
+        ]),
+      );
     if (at === '/planning/production-plans' && method === 'GET') {
       return jsonResponse(page(state.plans.map(planBody)));
     }
@@ -392,6 +409,7 @@ const DRAFT_PLAN: Plan = {
   productionPlanId: 501,
   planNo: 'PP-501',
   plannedLineId: 31,
+  plannedShiftId: 41,
   plannedQty: 300,
   versionNo: 2,
 };
@@ -952,7 +970,7 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       expect(screen.getByRole('row', { name: /^SYN-WO-9002 / })).toHaveAttribute('data-selected'),
     );
     expect(screen.getByRole('row', { name: /^SYN-WO-9001 / })).not.toHaveAttribute('data-selected');
-    expect(screen.queryByRole('dialog', { name: tp.assign.discard.title })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: messages.common.unsavedLeave.title })).toBeNull();
   });
 
   it('배포 확인에서 고른 작업지시를 다시 누르면 풀리고, 목록에서 다시 고른다(아래 바에 작업지시 이동 단추 없음)', async () => {
@@ -1164,13 +1182,13 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await user.type(qty, '250');
 
     await user.click(actionBar());
-    const stepDialog = await screen.findByRole('dialog', { name: tp.assign.discard.title });
-    await user.click(within(stepDialog).getByRole('button', { name: messages.common.cancel }));
+    const stepDialog = await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title });
+    await user.click(within(stepDialog).getByRole('button', { name: messages.common.unsavedLeave.keep }));
     await currentStep(tp.steps.plan);
 
     await user.click(screen.getByRole('button', { name: tp.back }));
-    const leaveDialog = await screen.findByRole('dialog', { name: tp.assign.discard.title });
-    await user.click(within(leaveDialog).getByRole('button', { name: tp.assign.discard.confirm }));
+    const leaveDialog = await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title });
+    await user.click(within(leaveDialog).getByRole('button', { name: messages.common.unsavedLeave.confirm }));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(WORKLIST));
   });
 

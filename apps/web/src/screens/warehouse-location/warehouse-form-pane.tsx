@@ -271,7 +271,7 @@ export const WarehouseFormPane = ({
       </div>
 
       <Dialog
-        className="location-dialog"
+        className="dialog-icon-warning location-dialog"
         open={pendingFlag !== null}
         onClose={() => setPendingFlag(null)}
         size="sm"

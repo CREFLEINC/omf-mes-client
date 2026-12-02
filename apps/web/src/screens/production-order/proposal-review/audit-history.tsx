@@ -43,6 +43,7 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
       </Button>
       {open && (
         <Dialog
+          className="dialog-icon-history"
           open
           title={`${number} 변경 이력`}
           onClose={() => setOpen(false)}

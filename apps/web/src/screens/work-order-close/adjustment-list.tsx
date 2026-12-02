@@ -169,6 +169,7 @@ const CancelRecordDialog = ({
   const kind = r.kinds[record.kind];
   return (
     <Dialog
+      className="dialog-icon-cancel"
       open
       size="sm"
       role="alertdialog"

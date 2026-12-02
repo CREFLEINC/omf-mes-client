@@ -128,6 +128,7 @@ export const ResultDetailDialog = ({
      * 수량 카드, 불량 내역, 부적합 처리를 펴 두고 나머지(기준 버전 · LOT · 공정 · 검사자 · 측정 결과 · 처리 이력 탭)는 접어 둔다.
      */
     <Dialog
+      className="dialog-icon-view"
       open
       size="lg"
       title={t.title}

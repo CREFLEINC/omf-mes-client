@@ -96,7 +96,7 @@ const toResultView = (results: readonly DirectPrintResult[], isReprint: boolean)
 };
 
 /**
- * `P-06-02` 직접 등록 LOT 라벨 (POP) — omf-all-around#376. 분할 LOT 라벨(P-01-02)과 같은 모양이다.
+ * `P-06-03` 직접 등록 LOT 라벨 (POP) — omf-all-around#376. 분할 LOT 라벨(P-01-02)과 같은 모양이다.
  *
  * ```
  * ┌ 위 구획: LOT 번호 스캔 [직접 입력]                                                    ┐

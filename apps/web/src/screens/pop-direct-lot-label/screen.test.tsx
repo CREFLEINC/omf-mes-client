@@ -10,7 +10,7 @@ import { FAILED_ISSUE, PRINTED_ISSUE, directLot } from './direct-fixtures';
 import type { DirectRegistrationLot } from './direct-lots';
 import { PopDirectLotLabelScreen } from './screen';
 
-/* P-06-02 직접 등록 LOT 라벨(omf-all-around#376). 합성값만 쓴다. */
+/* P-06-03 직접 등록 LOT 라벨(omf-all-around#376). 합성값만 쓴다. */
 
 const t = messages.popDirectLotLabel;
 const PLANT_ID = 7701;
@@ -184,7 +184,7 @@ const unprintedTab = () => screen.getByRole('tab', { name: new RegExp(t.tabs.unp
 const issues = (sent: Sent[]) =>
   sent.filter((each) => each.path === '/app/document-issues').map((each) => each.body);
 
-describe('P-06-02 직접 등록 LOT 라벨', () => {
+describe('P-06-03 직접 등록 LOT 라벨', () => {
   it('미출력 LOT 을 서버 차례대로 건수와 함께 보이고, 종류·위치를 보인다', async () => {
     const { sent } = render();
 

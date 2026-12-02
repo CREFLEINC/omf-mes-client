@@ -135,7 +135,9 @@ export const PickerDialog = ({ source, onClose, onPick, wrapValue = false }: Pic
     <Dialog
       open
       size="lg"
-      className={source.wide === true ? 'reference-picker-wide' : undefined}
+      className={
+        source.wide === true ? 'dialog-icon-search reference-picker-wide' : 'dialog-icon-search'
+      }
       title={source.title}
       closeOnBackdropClick={false}
       onClose={onClose}

@@ -315,6 +315,7 @@ const LinkLotsDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-link"
       open
       size="md"
       showCloseButton={false}
@@ -458,6 +459,7 @@ export const InboundAttachDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-upload"
       open
       size="md"
       showCloseButton={false}

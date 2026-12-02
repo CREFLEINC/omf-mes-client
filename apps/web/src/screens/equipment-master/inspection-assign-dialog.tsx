@@ -95,6 +95,7 @@ export const InspectionAssignDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-edit"
       open
       onClose={onClose}
       title={title}

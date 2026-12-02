@@ -181,6 +181,7 @@ export const TemplateVersionCompareDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-compare"
       open
       size="lg"
       showCloseButton={false}

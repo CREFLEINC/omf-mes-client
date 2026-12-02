@@ -129,7 +129,7 @@ export const BomComponentFormDialog = ({
       onClose={onClose}
       size="md"
       /* 머리 · 바닥은 판의 회색 띠, 내용만 흰 바탕 — 머리와 내용을 가른다(app.css `.bom-component-dialog`). */
-      className="bom-component-dialog"
+      className="dialog-icon-edit bom-component-dialog"
       title={
         <span className="bom-component-dialog__title">
           <span>{t.dialog.title}</span>

@@ -131,6 +131,7 @@ export const FourMChange = ({ draft, onChange, disabled }: FourMChangeProps) => 
        * 풀린다(#197).
        */}
       <Dialog
+        className="dialog-icon-view"
         open={isOpen && draft.checked}
         onClose={cancel}
         size="md"

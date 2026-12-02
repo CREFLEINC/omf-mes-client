@@ -7,7 +7,7 @@ import type { MaterialLotLabelLot } from '../../patterns/material-lot-label-prin
 import { runRequest } from '../../patterns/request';
 
 /**
- * P-06-02 직접 등록 LOT 라벨 — 목록과 그 판정(omf-all-around#376).
+ * P-06-03 직접 등록 LOT 라벨 — 목록과 그 판정(omf-all-around#376).
  *
  * ⭐ 재고 직접 등록이 만든 LOT 과 그 라벨 발행 요약은 서버가 준다(`GET /inventory/stock-direct-registration-lots`).
  *    미출력 판정·건수도 서버 것이다 — 화면이 다시 세지 않는다. 자재는 자재 LOT 라벨, 생산·반제품은 생산 LOT 라벨

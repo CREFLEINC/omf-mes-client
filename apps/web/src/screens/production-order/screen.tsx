@@ -77,10 +77,17 @@ export interface WorklistRow {
 export interface ProductionOrderScreenProps {
   /** 권한 안내가 가리킬 메뉴 경로(「시스템 관리 › 사용자·역할·권한」). 라우트가 사이드바 이름으로 넘긴다. */
   permissionMenuPath?: string | null;
+  /**
+   * 여러 건 고르기. 기본은 숨김이다(사용자 지시 2026-12-02 「제조오더 목록에서 여러 건 체크박스로 선택하지 못하도록
+   * 막기(숨김 처리)」). 숨기면 체크박스 열과 고른 건에 거는 일괄 단추(생산계획 편성 · 자동 전개 · 일괄 배포)가 함께 사라지고,
+   * 행을 눌러 한 건씩 처리한다. 되살릴 때는 라우트가 `true` 를 넘긴다.
+   */
+  multiSelect?: boolean;
 }
 
 export const ProductionOrderScreen = ({
   permissionMenuPath = null,
+  multiSelect = false,
 }: ProductionOrderScreenProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -387,10 +394,12 @@ export const ProductionOrderScreen = ({
       )}
       <section className="erp-wo-selection-toolbar" aria-label={t.bulk.selectionActions}>
         <div className="erp-wo-selection-lead">
-          <div className="erp-wo-selection-info" id={bulkReasonId}>
-            <strong>{t.bulk.selected(checkedRows.length)}</strong>
-            {bulk.isRunning && <p>{bulkReason}</p>}
-          </div>
+          {multiSelect && (
+            <div className="erp-wo-selection-info" id={bulkReasonId}>
+              <strong>{t.bulk.selected(checkedRows.length)}</strong>
+              {bulk.isRunning && <p>{bulkReason}</p>}
+            </div>
+          )}
           {/*
            * 계획 시작일 정렬 — 누를 때마다 오래된순 ↔ 최신순, 보이는 글자가 지금 차례다(사용자 지시 2026-11-27
            * 「토글 형태로」). 알림센터 정렬 단추와 같은 모양이다. 누르면 바로 걸리고 첫 쪽부터 다시 받는다.
@@ -414,66 +423,68 @@ export const ProductionOrderScreen = ({
             {filters.order === 'newest' ? t.list.order.newest : t.list.order.oldest}
           </Button>
         </div>
-        <div className="erp-wo-bulk-actions">
-          <div className="erp-wo-action-choice">
-            <Button
-              aria-describedby={bulkReasonId}
-              disabled={bulkReason !== null}
-              onClick={() => {
-                const first = checkedRows[0];
-                if (!first) return;
-                rememberWorklistSearch(searchParams);
-                const params = new URLSearchParams({
-                  orders: checkedRows.map((row) => row.fact.productionOrderNo).join(','),
-                });
-                void navigate(`${processPath(first.fact.productionOrderNo)}?${params}`);
-              }}
-            >
-              {t.bulk.plan}
-            </Button>
-          </div>
-          <div className="erp-wo-action-choice">
-            <div className="erp-wo-auto-plan-help-actions">
+        {multiSelect && (
+          <div className="erp-wo-bulk-actions">
+            <div className="erp-wo-action-choice">
               <Button
-                variant="outlined"
-                title={t.bulk.autoPlanHelp}
+                aria-describedby={bulkReasonId}
                 disabled={bulkReason !== null}
-                aria-describedby={bulkReason === null ? undefined : bulkReasonId}
                 onClick={() => {
-                  setChecked([]);
+                  const first = checkedRows[0];
+                  if (!first) return;
                   rememberWorklistSearch(searchParams);
-                  void navigate(
-                    `${AUTO_PLAN_RESULT_PATH}?ids=${targets.map((target) => target.productionOrderId).join(',')}`,
-                  );
+                  const params = new URLSearchParams({
+                    orders: checkedRows.map((row) => row.fact.productionOrderNo).join(','),
+                  });
+                  void navigate(`${processPath(first.fact.productionOrderNo)}?${params}`);
                 }}
               >
-                {t.bulk.autoPlan}
+                {t.bulk.plan}
               </Button>
+            </div>
+            <div className="erp-wo-action-choice">
+              <div className="erp-wo-auto-plan-help-actions">
+                <Button
+                  variant="outlined"
+                  title={t.bulk.autoPlanHelp}
+                  disabled={bulkReason !== null}
+                  aria-describedby={bulkReason === null ? undefined : bulkReasonId}
+                  onClick={() => {
+                    setChecked([]);
+                    rememberWorklistSearch(searchParams);
+                    void navigate(
+                      `${AUTO_PLAN_RESULT_PATH}?ids=${targets.map((target) => target.productionOrderId).join(',')}`,
+                    );
+                  }}
+                >
+                  {t.bulk.autoPlan}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="text"
+                  className="erp-wo-distribution-help-trigger"
+                  aria-label="생산계획 자동 전개 도움말"
+                  aria-haspopup="dialog"
+                  onClick={() => setAutoPlanHelpOpen(true)}
+                >
+                  ?
+                </Button>
+              </div>
+            </div>
+            <div className="erp-wo-action-choice">
               <Button
-                size="sm"
-                variant="text"
-                className="erp-wo-distribution-help-trigger"
-                aria-label="생산계획 자동 전개 도움말"
-                aria-haspopup="dialog"
-                onClick={() => setAutoPlanHelpOpen(true)}
+                variant="outlined"
+                title={t.bulk.releaseHelp}
+                disabled={bulkReason !== null}
+                loading={bulk.isRunning}
+                aria-describedby={bulkReason === null ? undefined : bulkReasonId}
+                onClick={() => setDialog({ kind: 'release', targets })}
               >
-                ?
+                {t.bulk.release}
               </Button>
             </div>
           </div>
-          <div className="erp-wo-action-choice">
-            <Button
-              variant="outlined"
-              title={t.bulk.releaseHelp}
-              disabled={bulkReason !== null}
-              loading={bulk.isRunning}
-              aria-describedby={bulkReason === null ? undefined : bulkReasonId}
-              onClick={() => setDialog({ kind: 'release', targets })}
-            >
-              {t.bulk.release}
-            </Button>
-          </div>
-        </div>
+        )}
       </section>
       <section className="pane erp-wo-list-pane" aria-label={t.list.pane}>
         {showingResultRows && (
@@ -531,13 +542,17 @@ export const ProductionOrderScreen = ({
               getRowId={(row) => String(row.fact.productionOrderId)}
               rowLabel={(row) => t.list.openRow(displayErpOrderNo(row.fact))}
               rowRole="link"
-              checkLabel={(row) => t.list.checkRow(displayErpOrderNo(row.fact))}
               onActivate={(row) => {
                 rememberWorklistSearch(searchParams);
                 void navigate(processPath(row.fact.productionOrderNo));
               }}
-              checkedIds={checked}
-              onCheckedChange={setChecked}
+              {...(multiSelect
+                ? {
+                    checkLabel: (row: WorklistRow) => t.list.checkRow(displayErpOrderNo(row.fact)),
+                    checkedIds: checked,
+                    onCheckedChange: setChecked,
+                  }
+                : {})}
               empty={
                 hasSearchConditions(filters) ? (
                   /* 조회 조건 때문에 비었으면 조건을 지우는 길을 둔다. 고른 처리 상태와 쪽 크기는 그대로다. */

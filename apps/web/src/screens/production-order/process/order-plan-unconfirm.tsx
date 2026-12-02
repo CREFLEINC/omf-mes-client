@@ -38,7 +38,7 @@ export function OrderPlanUnconfirm({ orderId, onDone }: {
         확정 취소
       </Button>
       {open && (
-        <Dialog open title="생산계획 확정 취소" onClose={close} footer={
+        <Dialog className="dialog-icon-cancel" open title="생산계획 확정 취소" onClose={close} footer={
           <>
             <Button variant="outlined" onClick={close} disabled={cancel.isPending}>닫기</Button>
             <Button disabled={!reason.trim() || cancel.isPending} onClick={() => cancel.mutate()}>확정 취소</Button>

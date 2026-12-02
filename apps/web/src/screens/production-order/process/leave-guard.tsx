@@ -3,7 +3,8 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect } from 'react';
 import { useBlocker } from 'react-router';
 
-const t = messages.erpWorkOrderFlow.process.assign.discard;
+/* 관리웹 공통 저장 안 한 변경 창 문구(#378). */
+const t = messages.common.unsavedLeave;
 
 export interface DiscardDialogProps {
   onCancel: () => void;
@@ -22,7 +23,7 @@ export const DiscardDialog = ({ onCancel, onConfirm }: DiscardDialogProps) => (
     footer={
       <>
         <Button variant="outlined" onClick={onCancel}>
-          {messages.common.cancel}
+          {t.keep}
         </Button>
         <Button onClick={onConfirm}>{t.confirm}</Button>
       </>

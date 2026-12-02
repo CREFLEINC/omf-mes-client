@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { expectFooterCloseOnly } from './expect-footer-close';
 import { FilterQueryContext } from './period';
 import { QualityOverviewTab } from './quality-panels';
 import { quality } from './quality.fixture';
@@ -74,6 +75,7 @@ describe('현재 현황 LOT 목록 창', () => {
 
     await user.click(screen.getByRole('button', { name: new RegExp(t.receiptHold) }));
     const dialog = await screen.findByRole('dialog');
+    expectFooterCloseOnly(dialog);
     await waitFor(() => expect(within(dialog).getAllByRole('listitem')).toHaveLength(2));
 
     const url = new URL((fetch.mock.calls[0]![0] as Request).url);

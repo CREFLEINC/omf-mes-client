@@ -152,7 +152,7 @@ export const RevisionHistoryDialog = ({
       open
       size="lg"
       /* 변경 내용이 길어 창을 화면 폭에 맞춰 넓힌다(사용자 지시 · #231). */
-      className="routing-history-dialog"
+      className="dialog-icon-history routing-history-dialog"
       closeOnBackdropClick={false}
       showCloseButton={false}
       title={

@@ -1,4 +1,4 @@
-/* P-06-02 직접 등록 LOT 라벨 — 분할 LOT 라벨(P-01-02 `goods-issue-qr/uniform.css`)과 같은 모양(화면 전용 `pdl-*`).
+/* P-06-03 직접 등록 LOT 라벨 — 분할 LOT 라벨(P-01-02 `goods-issue-qr/uniform.css`)과 같은 모양(화면 전용 `pdl-*`).
  * 공통 모양은 `app/pop-uniform.css`. */
 
 .pdl-title {

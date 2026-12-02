@@ -74,6 +74,7 @@ export const WorkerNoDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-badge"
       open={open}
       onClose={onCancel}
       title={title}

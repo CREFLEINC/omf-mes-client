@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { itemLotDefaultOf, prefillBatch, type ItemLotDefault } from './material-lot-batch';
+import {
+  checkBatch,
+  editByPackageCount,
+  itemLotDefaultOf,
+  prefillBatch,
+  type BatchDraft,
+  type ItemLotDefault,
+} from './material-lot-batch';
 
 /**
  * 수동 [만들기] 창의 처음 값 순서(피처 014 FR-019 · plan D-6) — 품목 기본값(패키징 포함) → 품목 보관 단위 →
@@ -88,5 +95,47 @@ describe('FR-019 itemLotDefaultOf — 품목 마스터에서 LOT 하나의 기�
       package: { uomId: 42, count: 10, qtyPerPackage: 10 },
     });
     expect(itemLotDefaultOf(roll, null)).toBeNull();
+  });
+});
+
+describe('editByPackageCount — 포장 켜고 끄기 단추 없는 창(POP, 사용자 2026-12-01)', () => {
+  const base: BatchDraft = {
+    packageOn: false,
+    packageUomId: 8402,
+    packageCount: '',
+    qtyPerPackage: '100',
+    lotQty: '',
+    lotQtyEdited: false,
+    supplierLotNo: '',
+    lotCount: '1',
+  };
+
+  it('포장 수가 비면 포장 없이 — 단위 · 포장당 수가 남아 있어도 보내지 않는다', () => {
+    const draft = editByPackageCount(base, { lotQty: '250', lotQtyEdited: true });
+
+    expect(draft.packageOn).toBe(false);
+    const check = checkBatch(draft, true);
+    expect(check.ok).toBe(true);
+    expect(check.package).toBeNull();
+    expect(check.lotQty).toBe(250);
+  });
+
+  it('포장 수를 넣으면 포장을 넣은 것 — 수량은 곱을 따라간다', () => {
+    const draft = editByPackageCount(base, { packageCount: '3', lotQtyEdited: false });
+
+    expect(draft.packageOn).toBe(true);
+    const check = checkBatch(draft, true);
+    expect(check.package).toEqual({ uomId: 8402, count: 3, qtyPerPackage: 100 });
+    expect(check.lotQty).toBe(300);
+  });
+
+  it('포장 수를 비우면 곱으로 보이던 수량을 남긴다', () => {
+    const counted = editByPackageCount(base, { packageCount: '3', lotQtyEdited: false });
+    const cleared = editByPackageCount(counted, { packageCount: '' });
+
+    expect(cleared.packageOn).toBe(false);
+    expect(cleared.lotQty).toBe('300');
+    expect(cleared.lotQtyEdited).toBe(true);
+    expect(checkBatch(cleared, true).package).toBeNull();
   });
 });

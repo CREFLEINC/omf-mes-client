@@ -197,9 +197,6 @@ export const iqcInboundLot = {
     cancel: '취소',
     /** 사용자 지시 2026-11-16 · #274 — 「저장」에서 정정. */
     save: '제출',
-    discardBody: '입력한 내용이 사라집니다. 닫을까요?',
-    discardStay: '취소',
-    discardLeave: '닫기',
     /** 사용자 지시 2026-11-24 · omf-all-around#356 — 종합 판정 미리 보기 없이 이 문장만. */
     added: '검사 결과를 제출하였습니다.',
     updated: (seqNo: number) => `${seqNo}회차 검사 결과를 고쳤습니다.`,

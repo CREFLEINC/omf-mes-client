@@ -709,7 +709,6 @@ const RoutingWorkspace = () => {
     next.set('rev', String(autoRevisionId));
     setSearchParams(next, { replace: true });
   }, [autoRevisionId, createValues, searchParams, setSearchParams]);
-  const discardBody = createValues === null ? t.discard.body : t.discard.bodyCreating;
   const hasUnsavedChanges =
     isHeaderDirty ||
     isOperationsDirty ||
@@ -1219,11 +1218,9 @@ const RoutingWorkspace = () => {
         when={hasUnsavedChanges}
         watchedParams={EDIT_TARGET_PARAMS}
         bypassRef={confirmedMoveRef}
-        discardBody={discardBody}
       />
       {pendingMove !== null && (
         <DiscardDialog
-          body={discardBody}
           onStay={() => setPendingMove(null)}
           onLeave={() => {
             const move = pendingMove;

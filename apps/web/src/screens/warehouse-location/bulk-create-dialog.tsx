@@ -198,7 +198,9 @@ export const BulkCreateDialog = ({
 
   const footer =
     state.status === 'done' ? (
-      <Button onClick={close}>{messages.common.close}</Button>
+      <Button variant="outlined" onClick={close}>
+        {messages.common.close}
+      </Button>
     ) : (
       <>
         <Button variant="outlined" disabled={running} onClick={close}>

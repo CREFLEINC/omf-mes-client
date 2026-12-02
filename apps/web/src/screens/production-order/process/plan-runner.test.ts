@@ -37,6 +37,7 @@ const baseRow = (
     bomId: 11,
     routingId: 21,
     plannedLineId: null,
+    plannedShiftId: null,
     remarks: null,
   },
   draft: {
@@ -45,6 +46,7 @@ const baseRow = (
     bomId: '11',
     routingId: '21',
     plannedLineId: '2',
+    plannedShiftId: '41',
     remarks: '',
   },
   errors: {},
@@ -119,6 +121,63 @@ describe('생산계획 단계 저장과 전개 확정(T-W-C 중간 단계의 확
     ]);
   });
 
+  it('한 칸에 다른 계획이 있다는 409(LINE_SHIFT_OCCUPIED)는 교대 칸에 붙이고 다시 불러오기로 돌리지 않는다(서버 #1210)', async () => {
+    // 실서버처럼 계약에 없는 conflictCause 도 함께 온다(2026-12-02 확인) — 그래도 다시 불러오기로 돌리지 않는다.
+    const occupied = {
+      code: 'LINE_SHIFT_OCCUPIED',
+      conflictCause: 'user',
+      message: '서버 문장',
+      meta: {
+        field: 'plannedShiftId',
+        productionLineId: 2,
+        planDate: '2026-10-21',
+        shiftId: 41,
+        productionPlanId: 900,
+        planNo: 'PP-900',
+        productionOrderId: 77,
+        productionOrderNo: 'PD-900',
+      },
+    };
+    const text =
+      '2026-10-21 같은 생산 라인 · 교대에는 PD-900 계획이 이미 있습니다. 날짜나 생산 라인, 교대를 바꾸세요.';
+    const client = (failOn: 'PUT' | 'confirm') =>
+      createApiClient({
+        baseUrl: 'http://api.test',
+        fetch: async (request) => {
+          const url = new URL(request.url);
+          const confirming = url.pathname.endsWith(':confirm');
+          if (
+            (failOn === 'PUT' && request.method === 'PUT') ||
+            (failOn === 'confirm' && confirming)
+          )
+            return jsonResponse(occupied, { status: 409 });
+          return jsonResponse(plan(501, confirming ? 'CONFIRMED' : 'DRAFT', 4));
+        },
+      }).client;
+
+    const saved = await runPlanStep(
+      client('PUT'),
+      [baseRow({ isDirty: true })],
+      { productionOrderId: 701, uomId: 1 },
+      true,
+    );
+    expect(saved.failures).toEqual([
+      expect.objectContaining({ errors: { plannedShiftId: { message: text } }, message: text }),
+    ]);
+    expect(saved.failures[0]?.error?.kind).toBe('http');
+
+    const confirmed = await runPlanStep(
+      client('confirm'),
+      [baseRow({ isDirty: true })],
+      { productionOrderId: 701, uomId: 1 },
+      true,
+    );
+    expect(confirmed.confirmed).toBe(0);
+    expect(confirmed.failures).toEqual([
+      expect.objectContaining({ errors: { plannedShiftId: { message: text } }, message: text }),
+    ]);
+  });
+
   it('고치지 않은 줄의 확정도 불러온 판으로 보내 바뀐 계획을 확정하지 않는다', async () => {
     const { client } = stubServer(5);
 
@@ -176,6 +235,7 @@ describe('생산계획 단계 저장과 전개 확정(T-W-C 중간 단계의 확
         bomId: '11',
         routingId: '21',
         plannedLineId: '2',
+        plannedShiftId: '41',
         remarks: '',
       },
     });

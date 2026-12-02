@@ -1,6 +1,6 @@
 import { AlertBanner, Button, Dialog, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { SaveErrorBanner, type MasterWriteResult } from '../../patterns/master';
 import { Select } from '../../patterns/select';
@@ -23,6 +23,7 @@ export const CloseDialog = ({ open, detail, close, onClose }: CloseDialogProps) 
   const [reason, setReason] = useState('');
   const [remark, setRemark] = useState('');
   const [tried, setTried] = useState(false);
+  const reasonId = useId();
   const reasons = useCloseReasons();
   const { request, lines } = detail;
   /* 마감하면 줄의 미출고분이 닫힌다 — 미리 보이는 양은 지금 상태를 마감했다고 보고 센다. */
@@ -44,7 +45,7 @@ export const CloseDialog = ({ open, detail, close, onClose }: CloseDialogProps) 
       open={open}
       onClose={onClose}
       title={tc.title}
-      size="sm"
+      size="md"
       footer={
         <>
           <Button variant="outlined" onClick={onClose}>
@@ -57,7 +58,7 @@ export const CloseDialog = ({ open, detail, close, onClose }: CloseDialogProps) 
       }
     >
       {/* 확인 팝업 시안(#360) — 대상 상자 · 줄별 남은 양 · 질문 · 안내 줄. 사유 · 메모 칸은 그 아래 그대로. */}
-      <div className="users-roles-worker-dialog">
+      <div className="dialog-stack">
         <div className="users-roles-worker-block">
           <span className="users-roles-worker-block-caption">{tc.caption}</span>
           <strong>{request.no}</strong>
@@ -81,27 +82,38 @@ export const CloseDialog = ({ open, detail, close, onClose }: CloseDialogProps) 
           <Icon name="info" size={16} aria-hidden />
           {tc.body}
         </p>
+        {close.error !== null && <SaveErrorBanner error={close.error} />}
+        {/* 사유 · 메모 칸 — 다른 입력 팝업과 같이 이름(필수는 빨간 *) 위, 칸은 팝업 폭에 맞춘다(omf-all-around#378). */}
+        <div className="field-cell">
+          <span className="field-label">
+            <label htmlFor={reasonId}>{tc.reason}</label>
+            <span className="required-mark" aria-hidden="true">
+              {' *'}
+            </span>
+          </span>
+          <Select
+            id={reasonId}
+            aria-required
+            placeholder={tc.reasonPlaceholder}
+            value={reason === '' ? null : reason}
+            invalid={tried && reason === ''}
+            options={reasons.data?.options ?? []}
+            onChange={(value) => {
+              close.reset();
+              setReason(value);
+            }}
+          />
+        </div>
+        {tried && reason === '' && <AlertBanner variant="error">{tc.reasonRequired}</AlertBanner>}
+        <TextField
+          label={tc.remark}
+          placeholder={tc.remarkPlaceholder}
+          value={remark}
+          maxLength={500}
+          fullWidth
+          onChange={(event) => setRemark(event.target.value)}
+        />
       </div>
-      {close.error !== null && <SaveErrorBanner error={close.error} />}
-      <Select
-        aria-label={tc.reason}
-        placeholder={tc.reasonPlaceholder}
-        value={reason === '' ? null : reason}
-        invalid={tried && reason === ''}
-        options={reasons.data?.options ?? []}
-        onChange={(value) => {
-          close.reset();
-          setReason(value);
-        }}
-      />
-      {tried && reason === '' && <AlertBanner variant="error">{tc.reasonRequired}</AlertBanner>}
-      <TextField
-        label={tc.remark}
-        placeholder={tc.remarkPlaceholder}
-        value={remark}
-        maxLength={500}
-        onChange={(event) => setRemark(event.target.value)}
-      />
     </Dialog>
   );
 };

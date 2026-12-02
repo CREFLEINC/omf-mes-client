@@ -11,6 +11,7 @@ import {
   type ProductionPlanEditorStateRow,
 } from '../../production-plan/editor-state';
 import { toProductionPlanFact } from '../../production-plan/queries';
+import { lineShiftOccupiedMessage } from './line-day-plans';
 import type { ProductionPlanFact } from '../../production-plan/types';
 import { apiErrorText } from '../release-runner';
 
@@ -26,6 +27,7 @@ const DRAFT_FIELDS: readonly ProductionPlanDraftField[] = [
   'bomId',
   'routingId',
   'plannedLineId',
+  'plannedShiftId',
   'remarks',
 ];
 
@@ -53,6 +55,12 @@ const fieldErrors = (
       const field = DRAFT_FIELDS.find((name) => name === item.field);
       if (field !== undefined) errors[field] = { message: item.message };
     }
+  }
+  /* 한 칸(라인 · 날 · 교대)에 다른 계획이 있다는 409 — 다시 불러도 안 풀린다. 교대 칸에 붙인다(서버 #1210). */
+  if (error.kind === 'http' && error.lineShift !== undefined) {
+    const message = lineShiftOccupiedMessage(error.lineShift);
+    errors.plannedShiftId = { message };
+    return { errors, message, error };
   }
   return { errors, message: apiErrorText(error), error };
 };
@@ -156,8 +164,14 @@ export const runPlanStep = async (
       const row =
         rows.find((item) => item.productionPlanId === id) ??
         result.saved.find((item) => item.plan.productionPlanId === id);
-      const { message, error } = fieldErrors(cause);
-      result.failures.push({ key: row?.key ?? String(id), errors: {}, message, error });
+      const { errors, message, error } = fieldErrors(cause);
+      result.failures.push({
+        key: row?.key ?? String(id),
+        /* 확정의 칸 오류는 한 칸 겹침만 붙인다 — 다른 확정 거절은 줄 전체의 일이다. */
+        errors: error.kind === 'http' && error.lineShift !== undefined ? errors : {},
+        message,
+        error,
+      });
     }
   }
   return result;

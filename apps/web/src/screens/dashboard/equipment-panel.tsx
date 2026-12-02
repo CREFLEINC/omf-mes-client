@@ -309,6 +309,13 @@ const EquipmentDetailDialog = ({ item, onClose }: EquipmentDetailDialogProps) =>
     <Dialog
       open={item !== null}
       onClose={onClose}
+      /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
+      showCloseButton={false}
+      footer={
+        <Button variant="outlined" onClick={onClose}>
+          {messages.common.close}
+        </Button>
+      }
       title={
         item === null ? undefined : (
           <span className="dash-detail-head">
@@ -666,6 +673,13 @@ const AllEquipmentDialog = ({
   <Dialog
     open={open}
     onClose={onClose}
+    /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
+    showCloseButton={false}
+    footer={
+      <Button variant="outlined" onClick={onClose}>
+        {messages.common.close}
+      </Button>
+    }
     title={t.allTitle(formatFigure(items.length))}
     size="lg"
     className="dash-eq-all-dialog"
@@ -727,6 +741,13 @@ const StoppedMoreDialog = ({
   <Dialog
     open={statusCode !== null && items.length > 0}
     onClose={onClose}
+    /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
+    showCloseButton={false}
+    footer={
+      <Button variant="outlined" onClick={onClose}>
+        {messages.common.close}
+      </Button>
+    }
     title={
       statusCode === null ? undefined : (
         <span className="dash-detail-head">

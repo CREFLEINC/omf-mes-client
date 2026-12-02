@@ -310,6 +310,7 @@ export const EquipmentAssignmentPicker = ({
   ];
   return (
     <Dialog
+      className="dialog-icon-search"
       open
       size="lg"
       title="설비 선택"

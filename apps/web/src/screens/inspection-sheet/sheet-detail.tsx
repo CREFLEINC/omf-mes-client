@@ -679,6 +679,7 @@ export const SheetDetail = ({
       )}
       {openedStep !== null && (
         <Dialog
+          className="dialog-icon-view"
           open
           size="lg"
           /* 오른쪽 위 닫기(X)는 두지 않는다 — 꼬리 [닫기] 하나(사용자 지시 2026-11-02 · 검사 결과 상세와 같다). */

@@ -6,6 +6,7 @@ import {
   isRetryableEndFailure,
   judgeSessionEnd,
   pickOwnOpenSession,
+  pickSessionToEnd,
   type EndDecision,
 } from './session';
 
@@ -207,6 +208,52 @@ describe('pickOwnOpenSession', () => {
   });
 });
 
+describe('pickSessionToEnd (#381)', () => {
+  const session = (over: Partial<Parameters<typeof pickSessionToEnd>[0][number]>) => ({
+    workSessionId: 1,
+    workOrderId: 701,
+    sessionNo: 1,
+    terminalId: 10,
+    startedAt: '2026-11-16T09:00:00+09:00',
+    statusCode: 'RUNNING',
+    ...over,
+  });
+
+  it('이 단말 세션이 있으면 그것을 고른다 — 옆 단말 것이 더 늦어도', () => {
+    const picked = pickSessionToEnd(
+      [
+        session({ workSessionId: 1, terminalId: 10 }),
+        session({ workSessionId: 2, terminalId: 99, startedAt: '2026-11-16T10:00:00+09:00' }),
+      ],
+      10,
+    );
+    expect(picked?.workSessionId).toBe(1);
+  });
+
+  it('이 단말 세션이 없으면 옆 단말의 진행 중 세션을 고른다 — 가장 늦게 시작한 것', () => {
+    const picked = pickSessionToEnd(
+      [
+        session({ workSessionId: 2, terminalId: 99 }),
+        session({ workSessionId: 3, terminalId: 98, startedAt: '2026-11-16T10:00:00+09:00' }),
+      ],
+      10,
+    );
+    expect(picked?.workSessionId).toBe(3);
+  });
+
+  it('옆 단말 세션도 중단 중이거나 닫혔으면 고르지 않는다', () => {
+    expect(
+      pickSessionToEnd(
+        [
+          session({ terminalId: 99, statusCode: 'STOPPED' }),
+          session({ terminalId: 98, endedAt: '2026-11-16T10:00:00+09:00' }),
+        ],
+        10,
+      ),
+    ).toBeNull();
+  });
+});
+
 describe('buildSessionEnd', () => {
   /*
    * ⛔ **`stopReasonCode` 를 싣지 않는다** — 계약이 「비우기로 정했다」로 못박은 칸이다
@@ -285,18 +332,20 @@ describe('fetchOpenSession', () => {
   it('열린 세션이 하나도 없을 때만 «없다»다', async () => {
     expect(await fetchOpenSession(clientWith([]).client, 701, 10)).toEqual({
       session: null,
+      endTarget: null,
       isAbsent: true,
     });
   });
 
-  it('옆 단말 세션이 열려 있으면 «없다»가 아니다', async () => {
+  it('옆 단말 세션이 열려 있으면 «없다»가 아니고, 진행 중이면 자동 종료 대상이다 (#381)', async () => {
     const answer = await fetchOpenSession(clientWith([row(99, 'RUNNING')]).client, 701, 10);
-    expect(answer).toEqual({ session: null, isAbsent: false });
+    expect(answer).toMatchObject({ session: null, isAbsent: false });
+    expect(answer.endTarget?.workSessionId).toBe(990);
   });
 
   it('이 단말 세션이 중단 중이면 닫지 않고 «없다»도 아니다', async () => {
     const answer = await fetchOpenSession(clientWith([row(10, 'STOPPED')]).client, 701, 10);
-    expect(answer).toEqual({ session: null, isAbsent: false });
+    expect(answer).toEqual({ session: null, endTarget: null, isAbsent: false });
   });
 
   it('조회가 실패하면 답을 주지 않는다(던진다)', async () => {

@@ -6,6 +6,7 @@ import { ShippingUnitScreen } from '../screens/shipping-unit/screen';
 import { MaterialInputScanScreen } from '../screens/material-input-scan/screen';
 import { PopLocationLabelScreen } from '../screens/pop-location-label/screen';
 import { PopDirectLotLabelScreen } from '../screens/pop-direct-lot-label/screen';
+import { PopStockInquiryScreen } from '../screens/pop-stock-inquiry/screen';
 import { PopMaterialLotLabelScreen } from '../screens/pop-material-lot-label/screen';
 import { PopFieldReturnScreen } from '../screens/pop-field-return/screen';
 import { PopMaterialReturnScreen } from '../screens/pop-material-return/screen';
@@ -244,7 +245,15 @@ export const popRoutes: RouteObject[] = [
    */
   { path: '/pop/location-label', element: <PopLocationLabelScreen /> },
   /*
-   * P-06-02 — 직접 등록 LOT 라벨(omf-all-around#376). 재고 직접 등록이 만든 LOT 의 라벨을 찍고, 사유와 함께 재인쇄한다.
+   * P-06-02 — 재고 조회(사용자 결정 2026-12-02 · 시안 안 B). 창고 POP 단말에서 창고 재고를 품목별 · 위치별로 본다.
+   * 조회만 한다. P-06-01 처럼 설계보다 앞선 화면이고 화면 코드도 같은 번호 체계로 이었다. 서버는 창고가 지정된
+   * POP 단말에만 이 화면을 준다.
+   *
+   * ⚠ **진입에 질의 문자열이 없다** — 단말 창고로 시작한다.
+   */
+  { path: '/pop/stock', element: <PopStockInquiryScreen /> },
+  /*
+   * P-06-03 — 직접 등록 LOT 라벨(omf-all-around#376). 재고 직접 등록이 만든 LOT 의 라벨을 찍고, 사유와 함께 재인쇄한다.
    * 자재는 자재 LOT 라벨, 생산·반제품은 생산 LOT 라벨이다(서버 `documentTypeCode`). 진입에 질의 문자열이 없다.
    */
   { path: '/pop/direct-lot-label', element: <PopDirectLotLabelScreen /> },

@@ -64,7 +64,9 @@ import { DiscardDialog, LeaveGuard } from './leave-guard';
 import { PlanConfirmDialog } from './plan-confirm-dialog';
 import { deletePlan, runPlanStep } from './plan-runner';
 import { PlanStep } from './plan-step';
-import { bottleneckCycleTime } from './segmented-distribution-model';
+import { lineShiftTakenMessage, slotHolderText, usePlanSlotConflicts } from './line-day-plans';
+import { usePlanShifts } from './plan-shifts';
+import { bottleneckCycle } from './segmented-distribution-model';
 import {
   canEnter,
   firstOpenStep,
@@ -97,6 +99,7 @@ const PLAN_FIELD_NAMES: Partial<Record<ProductionPlanDraftField, string>> = {
   planDate: tp.plan.columns.planDate,
   plannedQty: tp.plan.columns.plannedQty,
   plannedLineId: tp.plan.columns.line,
+  plannedShiftId: tp.plan.columns.shift,
   bomId: tp.master.bom,
   routingId: tp.master.routing,
 };
@@ -187,9 +190,7 @@ export const ProcessWorkspace = ({
     routingChoice ??
     (fallbackRouting === undefined || fallbackRouting === null ? '' : String(fallbackRouting));
   const operations = useRoutingOperations(routingId === '' ? null : Number(routingId));
-  const cycleTime =
-    operations.data &&
-    bottleneckCycleTime(operations.data.items.map((operation) => operation.standardCycleTimeSec));
+  const cycleTime = operations.data && bottleneckCycle(operations.data.items);
   const master = judgeMaster(
     {
       loading: boms.isPending || routings.isPending,
@@ -252,6 +253,35 @@ export const ProcessWorkspace = ({
           };
     })
     .find((entry) => entry !== null);
+  /*
+   * 한 라인 · 한 날 · 한 교대에는 계획 하나 — 선택 계획 편집에서도 막는다(사용자 지시 2026-12-02). 이 ERP W/O 의 계획(저장 전
+   * 줄 포함)과 같은 공장의 다른 ERP W/O 계획을 견준다(line-day-plans.ts).
+   */
+  const planShifts = usePlanShifts();
+  const slots = usePlanSlotConflicts(
+    editor.rows.map((row) => ({
+      key: row.key,
+      planDate: row.draft.planDate,
+      plannedLineId: row.draft.plannedLineId,
+      plannedShiftId: row.draft.plannedShiftId,
+      by: displayErpOrderNo(order),
+      label: rowName(row),
+      editable: !row.confirmed,
+    })),
+    order.plantId == null ? [] : [order.plantId],
+    [order.productionOrderId],
+  );
+  const slotLineName = (lineId: string) =>
+    lines.data?.items.find((line) => String(line.productionLineId) === lineId)?.lineName ?? '';
+  const slotWhere = (row: (typeof editor.rows)[number]) =>
+    [
+      row.draft.planDate,
+      slotLineName(row.draft.plannedLineId),
+      planShifts.shiftName(row.draft.plannedShiftId),
+    ]
+      .filter(Boolean)
+      .join(' ');
+  const slotTakenRow = unconfirmedRows.find((row) => slots.conflicts.has(row.key));
   const [planFailures, setPlanFailures] = useState<string[]>([]);
   /* 불러온 뒤 서버 계획이 바뀌어 저장이 409로 돌아온 경우. 덮어쓰지 않고 다시 불러오기를 안내한다. */
   const [planConflict, setPlanConflict] = useState<ApiError | null>(null);
@@ -266,6 +296,15 @@ export const ProcessWorkspace = ({
         const row = unconfirmedRows.find((entry) => entry.draft.plannedLineId === '');
         return row === undefined ? null : rowName(row);
       })(),
+      slotTaken:
+        slotTakenRow === undefined
+          ? null
+          : {
+              plan: rowName(slotTakenRow),
+              where: slotWhere(slotTakenRow),
+              holder: slotHolderText(slots.conflicts.get(slotTakenRow.key)!),
+            },
+      slotCheck: slots.failed ? 'failed' : slots.checking ? 'checking' : null,
       /* 확정 계획량(서버 값) + 작성중 줄. W/O 가 모두 취소된 확정 계획은 세지 않는다(#250). */
       totalQty:
         confirmedQty +
@@ -767,7 +806,18 @@ export const ProcessWorkspace = ({
               <ProposalAuditHistory id={String(order.productionOrderId)} number={displayErpOrderNo(order)} />
             </div>
             <PlanStep
-              distributionCycleTimeSec={cycleTime}
+              slotConflictOf={(row) => {
+                const by = slots.conflicts.get(row.key);
+                return by === undefined
+                  ? undefined
+                  : `${lineShiftTakenMessage(
+                      row.draft.planDate,
+                      slotLineName(row.draft.plannedLineId),
+                      planShifts.shiftName(row.draft.plannedShiftId),
+                      by,
+                    )} 날짜나 생산 라인, 교대를 바꾸세요.`;
+              }}
+              distributionCycle={cycleTime}
               distributionCycleTimeUnavailable={Boolean(routingId) && cycleTime === undefined}
               cycleTimeFor={(row) => (row.draft.routingId === routingId ? cycleTime : undefined)}
               currentOrderIds={[order.productionOrderId]}
@@ -1145,7 +1195,12 @@ export const ProcessWorkspace = ({
             step === 'done' ? (
               releaseNavigation
             ) : dirtyPlans ? (
-              <Button variant="outlined" disabled={planBusy} onClick={() => void savePlans(false)}>
+              <Button
+                variant="outlined"
+                disabled={planBusy || slots.conflicts.size > 0}
+                aria-describedby={slots.conflicts.size > 0 ? remainingId : undefined}
+                onClick={() => void savePlans(false)}
+              >
                 {tp.plan.saveDraft}
               </Button>
             ) : step === 'assign' ? (
@@ -1197,6 +1252,15 @@ export const ProcessWorkspace = ({
               ),
             },
           ]}
+          existing={editor.rows.map((row) => ({
+            planDate: row.draft.planDate,
+            plannedLineId: row.draft.plannedLineId,
+            plannedShiftId: row.draft.plannedShiftId,
+            orderNo: displayErpOrderNo(order),
+            targetId: order.productionOrderNo,
+            label: rowName(row),
+          }))}
+          orderIds={[order.productionOrderId]}
           onClose={() => setAddOpen(false)}
           onAdd={(_, draft) => {
             editor.add(draft);

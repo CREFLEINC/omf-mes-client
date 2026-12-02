@@ -47,8 +47,8 @@ export const pairDefaultLine = (
  * 만들 몫이 없다 — 이미 만든 미출력만 센다.
  */
 export const pairUnprintedOf = (
-  pair: Pick<MaterialLotPair, 'unprintedCount' | 'creatableCount' | 'defaultsStatus'>,
-): number => pair.unprintedCount + (pair.defaultsStatus === 'OK' ? pair.creatableCount : 0);
+  pair: Pick<MaterialLotPair, 'unprintedCount' | 'creatableCount'>,
+): number => pair.unprintedCount + pair.creatableCount;
 
 /** 공급사 칸 한 줄의 「미출력 N」 — 서버가 합을 준다(만들지 않음). */
 export const supplierUnprintedOf = (
@@ -63,7 +63,7 @@ const NAME_FONT_MIN = 10;
  * 품목명 — 칸에 넘치면 글자를 0.5px 씩 줄여 말줄임 없이 한 줄에 담는다. 가장 작게(10px)도 넘치는
  * 아주 긴 이름만 말줄임 + title 로 남는다. 칸 폭이 바뀌면(화면 크기) 다시 잰다.
  */
-const FitItemName = ({ name }: { name: string }) => {
+export const FitItemName = ({ name }: { name: string }) => {
   const ref = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
@@ -95,7 +95,7 @@ const FitItemName = ({ name }: { name: string }) => {
 };
 
 /** 최근 발행 — 「11-23」(공장 날짜). */
-const shortWhen = (value: string): string =>
+export const shortWhen = (value: string): string =>
   toPlantDateTimeParts(value)?.date.slice(5) ?? t.pairs.none;
 
 export interface SupplierListProps {

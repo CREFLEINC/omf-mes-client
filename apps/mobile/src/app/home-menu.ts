@@ -5,6 +5,9 @@ type TerminalWorkCountKey = keyof components['schemas']['TerminalWorkCounts'];
 
 const t = messages.shellHome;
 
+/** 창고 유형 — 자재 창고(`WAREHOUSE_TYPE`). */
+const MATERIAL_WAREHOUSE = 'MATERIAL';
+
 export interface HomeScreen {
   to: string;
   label: string;
@@ -16,6 +19,8 @@ export interface HomeScreen {
   countKey?: TerminalWorkCountKey;
   /** 목록에 걸지 않고 다른 화면에서만 들어오는 화면의 앞 화면 주소. 앱바의 ← 가 그 화면으로 간다. */
   parent?: string;
+  /** 이 유형의 창고(`WAREHOUSE_TYPE`)에 연결된 단말에서는 목록에 걸지 않는다. 주소로는 열린다. */
+  hiddenAtWarehouseTypes?: readonly string[];
 }
 
 export interface HomeArea {
@@ -109,10 +114,12 @@ export const homeAreas: HomeArea[] = [
       /*
        * M-01-16 생산창고 출고(021) — 「자재 출고·피킹」 바로 다음. 생산 창고 W/O 출고 지시서(LOT 통째)는 이 화면에만 보인다.
        * 남은 지시서 수는 `productionIssue`(서버 추가 가정). 권한 M-01-16 은 서버가 지킨다(PDA 홈은 권한으로 타일을 거르지 않는다).
+       * 자재 창고에 연결된 단말에는 걸지 않는다 — 생산 창고에서 하는 일이다(사용자 지시 2026-12-02).
        */
       {
         to: '/production-issue',
         countKey: 'productionIssue',
+        hiddenAtWarehouseTypes: [MATERIAL_WAREHOUSE],
         label: messages.productionIssue.title,
         icon: 'conveyor_belt',
         description: messages.productionIssue.menuDescription,
@@ -244,6 +251,19 @@ export const parentScreenOf = (path: string): HomeScreen | undefined => {
 
   return parent === undefined ? undefined : screenOf(parent);
 };
+
+/**
+ * 이 단말의 목록에 거는 작업들 — 단말 창고의 유형으로 감출 화면을 뺀다. 유형을 모르면(창고 없음 · 아직 못 읽음) 다 건다.
+ */
+export const visibleScreens = (
+  area: HomeArea,
+  warehouseTypeCode: string | undefined,
+): HomeScreen[] =>
+  warehouseTypeCode === undefined
+    ? area.screens
+    : area.screens.filter(
+        (screen) => !(screen.hiddenAtWarehouseTypes ?? []).includes(warehouseTypeCode),
+      );
 
 export const areaOf = (id: string | undefined): HomeArea | undefined =>
   homeAreas.find((area) => area.id === id);

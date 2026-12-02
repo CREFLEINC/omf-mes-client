@@ -1,5 +1,6 @@
 import { displayErpOrderNo } from '../types';
 import { useQuery } from '@tanstack/react-query';
+import type { ApiClient } from '@omf-mes/api-client';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import { fetchAllPages } from '../../../patterns/fetch-all-pages';
@@ -10,6 +11,73 @@ export interface WeeklyContextPlan extends ProductionPlanFact {
   itemCode: string;
   itemName: string;
 }
+/**
+ * 한 공장의 다른 ERP W/O 계획(기간 안 · 취소 빼고). 주간 편성의 「전체 편성 보기」와 분배의 라인 · 날짜 겹침 검사가 함께 쓴다.
+ * `excluded` 는 화면이 편집 중인 ERP W/O 다 — 그 계획은 화면의 편집 행으로 본다.
+ */
+export const fetchOtherOrderPlans = async (
+  client: ApiClient['client'],
+  plantId: number,
+  from: string,
+  to: string,
+  excluded: readonly number[],
+): Promise<WeeklyContextPlan[]> => {
+  const plans = await fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/planning/production-plans', {
+        /* 공장으로 먼저 거른다(서버 #1214). 아래 ERP W/O 공장 비교는 그대로 둔다. */
+        params: { query: { plantId, planDateFrom: from, planDateTo: to, page, size } },
+      }),
+    ),
+  );
+  if (plans.truncated) throw new Error('전체 편성 목록을 모두 조회하지 못했습니다.');
+  const candidates = plans.items.filter(
+    (plan) =>
+      !excluded.includes(plan.productionOrderId) && plan.planDate >= from && plan.planDate <= to,
+  );
+  const groups = await Promise.all(
+    [...new Set(candidates.map((plan) => plan.productionOrderId))].map(async (id) => {
+      const order = await runRequest(() =>
+        client.GET('/planning/production-orders/{productionOrderId}', {
+          params: { path: { productionOrderId: id } },
+        }),
+      );
+      if (order.plantId !== plantId || order.statusCode === 'CANCELLED') return [];
+      const [item, workOrders] = await Promise.all([
+        runRequest(() =>
+          client.GET('/mdm/items/{itemId}', { params: { path: { itemId: order.itemId } } }),
+        ),
+        fetchAllPages((page, size) =>
+          runRequest(() =>
+            client.GET('/production/work-orders', {
+              params: { query: { productionOrderId: id, page, size } },
+            }),
+          ),
+        ),
+      ]);
+      if (workOrders.truncated) throw new Error('작업지시 취소 상태를 모두 확인하지 못했습니다.');
+      return candidates
+        .filter((plan) => plan.productionOrderId === id)
+        .filter((plan) => {
+          const work = workOrders.items.filter(
+            (work) => work.productionPlanId === plan.productionPlanId,
+          );
+          return (
+            plan.statusCode !== 'CANCELLED' &&
+            !(work.length > 0 && work.every((work) => work.statusCode === 'CANCELLED'))
+          );
+        })
+        .map((plan) => ({
+          ...toProductionPlanFact(plan),
+          orderNo: displayErpOrderNo(order),
+          itemCode: item.item.itemCode,
+          itemName: item.item.itemName,
+        }));
+    }),
+  );
+  return groups.flat();
+};
+
 export const useWeeklyPlanContext = (
   plantId: number | null,
   from: string,
@@ -22,63 +90,6 @@ export const useWeeklyPlanContext = (
   return useQuery({
     queryKey: ['production-plans', 'weekly-context', plantId, from, to, excluded],
     enabled: enabled && plantId !== null,
-    queryFn: async (): Promise<WeeklyContextPlan[]> => {
-      const plans = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/planning/production-plans', {
-            params: { query: { planDateFrom: from, planDateTo: to, page, size } },
-          }),
-        ),
-      );
-      if (plans.truncated) throw new Error('전체 편성 목록을 모두 조회하지 못했습니다.');
-      const candidates = plans.items.filter(
-        (plan) =>
-          !excluded.includes(plan.productionOrderId) &&
-          plan.planDate >= from &&
-          plan.planDate <= to,
-      );
-      const groups = await Promise.all(
-        [...new Set(candidates.map((plan) => plan.productionOrderId))].map(async (id) => {
-          const order = await runRequest(() =>
-            client.GET('/planning/production-orders/{productionOrderId}', {
-              params: { path: { productionOrderId: id } },
-            }),
-          );
-          if (order.plantId !== plantId || order.statusCode === 'CANCELLED') return [];
-          const [item, workOrders] = await Promise.all([
-            runRequest(() =>
-              client.GET('/mdm/items/{itemId}', { params: { path: { itemId: order.itemId } } }),
-            ),
-            fetchAllPages((page, size) =>
-              runRequest(() =>
-                client.GET('/production/work-orders', {
-                  params: { query: { productionOrderId: id, page, size } },
-                }),
-              ),
-            ),
-          ]);
-          if (workOrders.truncated)
-            throw new Error('작업지시 취소 상태를 모두 확인하지 못했습니다.');
-          return candidates
-            .filter((plan) => plan.productionOrderId === id)
-            .filter((plan) => {
-              const work = workOrders.items.filter(
-                (work) => work.productionPlanId === plan.productionPlanId,
-              );
-              return (
-                plan.statusCode !== 'CANCELLED' &&
-                !(work.length > 0 && work.every((work) => work.statusCode === 'CANCELLED'))
-              );
-            })
-            .map((plan) => ({
-              ...toProductionPlanFact(plan),
-              orderNo: displayErpOrderNo(order),
-              itemCode: item.item.itemCode,
-              itemName: item.item.itemName,
-            }));
-        }),
-      );
-      return groups.flat();
-    },
+    queryFn: () => fetchOtherOrderPlans(client, plantId!, from, to, excluded),
   });
 };

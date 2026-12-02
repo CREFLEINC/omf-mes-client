@@ -145,11 +145,22 @@ export const POP_SCREENS: readonly PopScreen[] = [
     name: '창고 적재 위치 라벨',
   },
   /*
-   * omf-all-around#376 — 재고 직접 등록으로 만든 LOT 의 라벨 발행·재인쇄. 창고 적재 위치 라벨 바로 뒤. 이름은 단말 언어를 따른다.
+   * 재고 조회(사용자 결정 2026-12-02) — 창고가 지정된 POP 단말에만 서버가 이 화면 코드를 준다. 이름은 단말 언어를 따른다.
+   */
+  {
+    path: '/pop/stock',
+    code: 'P-06-02',
+    group: 'warehouse',
+    get name(): string {
+      return messages.popStockInquiry.title;
+    },
+  },
+  /*
+   * omf-all-around#376 — 재고 직접 등록으로 만든 LOT 의 라벨 발행·재인쇄. 재고 조회 바로 뒤. 이름은 단말 언어를 따른다.
    */
   {
     path: '/pop/direct-lot-label',
-    code: 'P-06-02',
+    code: 'P-06-03',
     group: 'warehouse',
     get name(): string {
       return messages.popDirectLotLabel.title;

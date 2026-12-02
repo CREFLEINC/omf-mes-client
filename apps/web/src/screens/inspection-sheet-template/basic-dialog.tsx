@@ -223,6 +223,7 @@ export const TemplateBasicDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-edit"
       open
       size="md"
       closeOnBackdropClick={false}

@@ -78,11 +78,12 @@ export function CreateInternalOrderDialog({
   if (plants.length === 0) {
     return (
       <Dialog
+        className="dialog-icon-add"
         open
         title="생산 오더 등록"
         showCloseButton={false}
         onClose={onClose}
-        footer={<Button onClick={onClose}>닫기</Button>}
+        footer={<Button variant="outlined" onClick={onClose}>닫기</Button>}
       >
         <AlertBanner variant="warning" title={plantUnavailableMessage} />
       </Dialog>
@@ -116,7 +117,7 @@ export function CreateInternalOrderDialog({
     <Dialog
       open
       title="생산 오더 등록"
-      className="erp-wo-plan-add-dialog mes-order-create-dialog"
+      className="dialog-icon-add erp-wo-plan-add-dialog mes-order-create-dialog"
       showCloseButton={false}
       closeOnBackdropClick={false}
       onClose={onClose}
@@ -318,7 +319,7 @@ export function InternalOrderLinkDialog({
     <Dialog
       open
       title={review.data?.erpOrderNo ? 'ERP W/O 연결 정보' : 'ERP W/O 연결'}
-      className="mes-erp-link-dialog"
+      className="dialog-icon-link mes-erp-link-dialog"
       showCloseButton={false}
       closeOnBackdropClick={false}
       onClose={onClose}

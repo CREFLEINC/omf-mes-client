@@ -103,6 +103,7 @@ export const PlannedStockDialog = ({
 
   return (
     <Dialog
+      className="dialog-icon-warning"
       open
       onClose={onFix}
       title={title}
@@ -120,50 +121,52 @@ export const PlannedStockDialog = ({
         </>
       }
     >
-      <p className="dialog-text">{body}</p>
-      <table className="material-issue-request-conflict" aria-label={t.override.tableLabel}>
-        <thead>
-          <tr>
-            <th scope="col">{t.override.columns.itemCode}</th>
-            <th scope="col">{t.override.columns.itemName}</th>
-            <th scope="col">{t.override.columns.warehouse}</th>
-            <th scope="col">{t.override.columns.requested}</th>
-            <th scope="col">{t.override.columns.free}</th>
-            <th scope="col">{t.override.columns.take}</th>
-            <th scope="col">{t.override.columns.affected}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {conflict.details.map((detail) => (
-            <tr key={`${String(detail.itemId)}-${String(detail.sourceWarehouseId ?? 0)}`}>
-              <td>{codeNameOf(detail.itemId).code}</td>
-              <td>{codeNameOf(detail.itemId).name}</td>
-              <td>
-                {detail.noStockedWarehouse === true
-                  ? t.override.noStockedRow
-                  : detail.sourceWarehouseId === null || detail.sourceWarehouseId === undefined
-                    ? t.values.empty
-                    : warehouseLabel(detail.sourceWarehouseId)}
-              </td>
-              <td>{detail.requestedQty.toLocaleString('ko-KR')}</td>
-              <td>{detail.freeQty.toLocaleString('ko-KR')}</td>
-              <td>{detail.takeFromPlannedQty.toLocaleString('ko-KR')}</td>
-              <td>
-                {/* 늦은 출고 작업일부터 가져간다(계약 §1) — 서버가 준 차례 그대로. */}
-                {(detail.affectedRequests ?? [])
-                  .map((request) =>
-                    t.override.affected(
-                      request.issueRequestNo ?? t.values.empty,
-                      request.workOrderNo ?? t.values.empty,
-                      request.issueWorkDate?.slice(5) ?? t.values.empty,
-                    ),
-                  )
-                  .join(', ') || t.values.empty}
-              </td>
+      <div className="dialog-stack">
+        <p className="dialog-text">{body}</p>
+        <table className="material-issue-request-conflict" aria-label={t.override.tableLabel}>
+          <thead>
+            <tr>
+              <th scope="col">{t.override.columns.itemCode}</th>
+              <th scope="col">{t.override.columns.itemName}</th>
+              <th scope="col">{t.override.columns.warehouse}</th>
+              <th scope="col">{t.override.columns.requested}</th>
+              <th scope="col">{t.override.columns.free}</th>
+              <th scope="col">{t.override.columns.take}</th>
+              <th scope="col">{t.override.columns.affected}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {conflict.details.map((detail) => (
+              <tr key={`${String(detail.itemId)}-${String(detail.sourceWarehouseId ?? 0)}`}>
+                <td>{codeNameOf(detail.itemId).code}</td>
+                <td>{codeNameOf(detail.itemId).name}</td>
+                <td>
+                  {detail.noStockedWarehouse === true
+                    ? t.override.noStockedRow
+                    : detail.sourceWarehouseId === null || detail.sourceWarehouseId === undefined
+                      ? t.values.empty
+                      : warehouseLabel(detail.sourceWarehouseId)}
+                </td>
+                <td>{detail.requestedQty.toLocaleString('ko-KR')}</td>
+                <td>{detail.freeQty.toLocaleString('ko-KR')}</td>
+                <td>{detail.takeFromPlannedQty.toLocaleString('ko-KR')}</td>
+                <td>
+                  {/* 늦은 출고 작업일부터 가져간다(계약 §1) — 서버가 준 차례 그대로. */}
+                  {(detail.affectedRequests ?? [])
+                    .map((request) =>
+                      t.override.affected(
+                        request.issueRequestNo ?? t.values.empty,
+                        request.workOrderNo ?? t.values.empty,
+                        request.issueWorkDate?.slice(5) ?? t.values.empty,
+                      ),
+                    )
+                    .join(', ') || t.values.empty}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Dialog>
   );
 };

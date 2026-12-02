@@ -217,6 +217,13 @@ export const ItemGroupDefectsDialog = ({
     <Dialog
       open={open}
       onClose={onClose}
+      /* X 대신 아래 [닫기](팝업 통일 · omf-all-around#378). */
+      showCloseButton={false}
+      footer={
+        <Button variant="outlined" onClick={onClose}>
+          {messages.common.close}
+        </Button>
+      }
       title={
         <span className="dash-detail-head">
           <span className="dash-detail-head-row">{t.dialogTitle}</span>

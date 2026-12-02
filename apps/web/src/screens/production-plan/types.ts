@@ -17,6 +17,8 @@ export interface ProductionPlanFact {
   bomId: number;
   routingId: number;
   plannedLineId: number | null;
+  /** 계획 교대(서버 #1207). 라인 없는 계획 · 사용 중 교대가 없는 공장의 옛 라인 계획은 null. */
+  plannedShiftId: number | null;
   statusCode: string;
   confirmedAt: string | null;
   remarks: string | null;

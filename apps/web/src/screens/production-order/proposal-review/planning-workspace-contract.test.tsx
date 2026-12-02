@@ -46,6 +46,7 @@ vi.mock('../process/plan-step', () => ({
               planDate: '2026-11-19',
               planDateSourceCode: 'SYSTEM',
               plannedLineId: '1',
+              plannedShiftId: '41',
               bomId: '1',
               routingId: '101',
               remarks: '',

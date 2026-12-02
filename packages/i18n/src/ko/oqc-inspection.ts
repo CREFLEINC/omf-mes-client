@@ -118,10 +118,6 @@ export const oqcInspection = {
     heading: '대상 정보',
     /** 상세 맨 위 — 목록으로 돌아간다. 저장하지 않은 입력이 있으면 한 번 묻는다(IQC #133 과 같다 · #136). */
     backToList: '← 목록',
-    leaveUnsaved: '변경사항을 저장하지 않았습니다',
-    leaveUnsavedNote: '저장하지 않고 이동하면 입력한 내용이 사라집니다.',
-    keepEditing: '계속 작성',
-    leaveAnyway: '저장하지 않고 이동',
     /** 쪽 머리 경로의 마지막 마디 — 상세(판정)를 열었을 때(#136). */
     sectionTitle: '검사 기본 정보',
     /** 검사 이력 접는 줄 오른쪽 끝의 건수(#136). */
@@ -562,9 +558,6 @@ export const oqcInspection = {
       /** 409 CONFIRMED_BY_SHIPMENT_COMPLETION — 그 사이 출하 완료로 확정됐다. */
       confirmedByShipment: '출하 완료로 판정이 확정되어 결과를 기록할 수 없습니다.',
       saveFailed: '결과를 저장하지 못했습니다.',
-      discardBody: '입력한 내용이 사라집니다. 닫을까요?',
-      discardStay: '취소',
-      discardLeave: '닫기',
       /** IQC 결과 서랍과 같은 안내 — 출하 검사에 맞춘 문장(omf-all-around#356). */
       planVersionNote:
         '변경한 검사 기준은 새로 발행되는 출하 검사 건부터 적용됩니다. 이미 발행된 건에는 발행 당시의 기준이 적용됩니다.',

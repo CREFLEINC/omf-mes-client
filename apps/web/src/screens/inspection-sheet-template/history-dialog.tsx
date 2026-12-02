@@ -153,6 +153,7 @@ export const TemplateHistoryDialog = ({ events, onClose }: TemplateHistoryDialog
 
   return (
     <Dialog
+      className="dialog-icon-history"
       open
       size="lg"
       closeOnBackdropClick={false}
