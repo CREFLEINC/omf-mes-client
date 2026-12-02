@@ -1,6 +1,6 @@
 import { AlertBanner, Button, DatePicker, Dialog, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
@@ -179,6 +179,13 @@ export const RegisterDialog = ({
   const create = useCreateRegistration(finish);
   const update = useUpdateRegistration(editing?.stockDirectRegistrationId ?? null, finish);
   const write = editing === null ? create : update;
+  /*
+   * 재상신은 잠금 토큰(ETag)을 먼저 받는다 — 그동안에도 단추를 잠가 두 번 누름이 PUT 을 두 번 내지 않게, [닫기]로 창만
+   * 닫히고 상신은 나가지 않게 한다(PR #1857 리뷰). 같은 순간의 두 번째 누름은 ref 로 막는다.
+   */
+  const [preparing, setPreparing] = useState(false);
+  const preparingRef = useRef(false);
+  const isBusy = write.isSaving || preparing;
 
   /*
    * 품목 기본값 — 수량(품목 LOT 기본 크기) · 자재는 포장(품목 기본 포장), 날짜는 오늘(공장 날짜).
@@ -263,12 +270,13 @@ export const RegisterDialog = ({
   };
 
   const requestClose = (): void => {
-    if (write.isSaving) return;
+    if (isBusy) return;
     if (touched) setConfirmingClose(true);
     else onClose();
   };
 
   const submit = async (): Promise<void> => {
+    if (preparingRef.current) return;
     const nextErrors = validateDraft(draft, plantId, t.errors);
     setErrors(nextErrors);
     if (hasErrors(nextErrors)) return;
@@ -278,12 +286,17 @@ export const RegisterDialog = ({
       return;
     }
     setDetailError(false);
+    preparingRef.current = true;
+    setPreparing(true);
     try {
       /* 잠금 토큰(ETag)을 상세 경로에 새로 받는다 — 다시 상신의 If-Match 가 그 값이다. */
       await fetchDetail(editing.stockDirectRegistrationId);
     } catch {
       setDetailError(true);
       return;
+    } finally {
+      preparingRef.current = false;
+      setPreparing(false);
     }
     update.write(body);
   };
@@ -326,12 +339,12 @@ export const RegisterDialog = ({
         onClose={requestClose}
         footer={
           <>
-            <Button variant="outlined" disabled={write.isSaving} onClick={requestClose}>
+            <Button variant="outlined" disabled={isBusy} onClick={requestClose}>
               {t.actions.cancel}
             </Button>
             <Button
-              loading={write.isSaving}
-              disabled={write.isSaving || !requiredFilled(draft, plantId)}
+              loading={isBusy}
+              disabled={isBusy || !requiredFilled(draft, plantId)}
               onClick={() => {
                 void submit();
               }}
@@ -442,7 +455,12 @@ export const RegisterDialog = ({
 
           {isWip && (
             <>
-              <Field label={t.fields.plant} required error={errorOf('plantId')}>
+              {/* 공장을 모르면(조회 공장 「전체」) 단추가 꺼진 이유를 칸 아래에 바로 보인다(PR #1857 리뷰). */}
+              <Field
+                label={t.fields.plant}
+                required
+                error={errorOf('plantId') ?? (plantId === null ? t.errors.plant : undefined)}
+              >
                 {({ id, describedBy }) => (
                   <TextField
                     id={id}

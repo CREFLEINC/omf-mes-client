@@ -349,8 +349,11 @@ export const MaterialInputScanScreen = () => {
    * — 상태 · 중복 · 남은 수량 처음 값 · 보내는 때가 라벨 스캔과 같다.
    */
   const handleScan = (code: string, inputPath?: InputPath): void => {
-    /* 다음 스캔은 앞 LOT의 미전송을 닫는다 — 앞 LOT을 먼저 보낸다. */
-    flushAuto();
+    /*
+     * 다음 스캔은 앞 LOT의 미전송을 닫는다 — 앞 LOT을 먼저 보낸다. 넘치는 반제품 투입이라 못 보냈으면 이 스캔은 받지 않는다
+     * — 받으면 새 미전송이 앞 건을 덮어 앞 건이 저장소에만 남았다가 확인 없이 처음 값으로 나갔다(PR #1857 리뷰).
+     */
+    if (!flushAuto()) return;
     /*
      * **후보 목록을 그 순간의 값으로 넘긴다.** 중복 판정이 조회 쪽에서 일어나는데, 훅이
      * 목록을 따로 들고 있으면 화면과 훅에 정본이 둘 생긴다.
@@ -491,17 +494,18 @@ export const MaterialInputScanScreen = () => {
    * 「미전송」 한 건을 보낸다(기존 기록 호출, outbox). 저장소에서 먼저 지워 두 번 보내지 않는다.
    * 수량이 쓸 수 없는 값이거나 지금 기록할 수 없으면 보내지 않고 그 LOT은 직접 입력(기록 전)으로 남는다.
    */
-  const sendPending = (item: PendingInput): void => {
+  /** 넘치는 반제품 투입이라 보내지 못했으면 `false` — 그 밖(보냄 · 기록할 수 없어 미전송으로 둠)은 `true`. */
+  const sendPending = (item: PendingInput): boolean => {
     /* 지금 기록할 수 없으면(단말 판정) 「미전송」으로 둔다. 하단 바가 사유를 말한다. */
-    if (gate.verdict !== 'allowed') return;
+    if (gate.verdict !== 'allowed') return true;
 
     const lotId = item.material.lotId;
     const body = toPendingBody(item);
     /* 넘치는 반제품 투입은 「미전송」으로 남겨 수량을 고치게 한다. */
-    if (body !== null && blockOverWipLeft(item.material, body.inputQty)) return;
+    if (body !== null && blockOverWipLeft(item.material, body.inputQty)) return false;
     removePendingInput(item.id);
     setPendingInput(null);
-    if (body === null) return;
+    if (body === null) return true;
 
     outbox.enqueue(item.workerNo, body);
     awaitingToast.current.push({ lotId });
@@ -512,6 +516,7 @@ export const MaterialInputScanScreen = () => {
     setQtyDrafts((prev) => dropQty(prev, lotId));
     disarm(lotId);
     scan.reset();
+    return true;
   };
 
   /*
@@ -559,11 +564,14 @@ export const MaterialInputScanScreen = () => {
   const live = useRef({ beginInput, armedLotIds });
   live.current = { beginInput, armedLotIds };
 
-  /** 「미전송」을 지금 보낸다(다음 동작). 없으면 아무것도 하지 않는다. 고친 수량으로 보낸다. */
-  const flushAuto = (): void => {
-    if (pendingInput === null) return;
+  /**
+   * 「미전송」을 지금 보낸다(다음 동작). 없으면 아무것도 하지 않는다. 고친 수량으로 보낸다.
+   * 넘치는 반제품 투입이라 보내지 못했으면 `false` — 부른 쪽은 다음 동작(스캔 · 다른 줄 고르기)을 멈춘다.
+   */
+  const flushAuto = (): boolean => {
+    if (pendingInput === null) return true;
 
-    sendPending({ ...pendingInput, qty: readQty(qtyDrafts, pendingInput.material.lotId) });
+    return sendPending({ ...pendingInput, qty: readQty(qtyDrafts, pendingInput.material.lotId) });
   };
 
   /** [취소]: 「미전송」을 보내지 않고 버린다(저장소에서 지움). 그 LOT의 스캔도 거둔다. */
@@ -1499,7 +1507,7 @@ export const MaterialInputScanScreen = () => {
                   return;
                 }
                 /* 다른 줄을 고르면 미전송을 닫는다 — 창의 투입을 먼저 보낸다(PI-26). */
-                if (lotId !== autoLotId) flushAuto();
+                if (lotId !== autoLotId && !flushAuto()) return;
                 setSelectedLotId(lotId);
                 /*
                  * 줄만 누르면 보이기만 한다. 더 넣으려면 LOT 라벨을 다시 스캔한다(PI-29, 입력은 스캔에서만

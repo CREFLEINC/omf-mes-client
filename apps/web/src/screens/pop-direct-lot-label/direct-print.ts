@@ -197,8 +197,12 @@ const printOne = async (
 
   try {
     await reportMaterialLotLabelPrint(client, issue.documentIssueLogId, failureReason, workerNo);
-  } catch {
-    // 결과 보고만 실패했다 — 종이가 나왔으면 「나오지 않았다」고 말하지 않는다.
+  } catch (error) {
+    // 결과 보고만 실패했다 — 종이가 나왔으면 「나오지 않았다」고 말하지 않는다. 실패는 남겨 둔다(빈 catch 금지).
+    console.warn(
+      `[pop-direct-lot-label] 발행 ${String(issue.documentIssueLogId)} 의 인쇄 결과 보고에 실패했습니다`,
+      error,
+    );
   }
 
   return failureReason === null

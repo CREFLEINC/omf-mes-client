@@ -310,10 +310,9 @@ export const StockDirectRegistrationScreen = () => {
     />
   );
 
-  /* 상태 칩 — 탭 줄 오른쪽 끝(사용자 지시 2026-12-02). 누르면 그 상태만, 고른 칩을 다시 누르면 전체로. 건수는 상태 조건만 뺀 같은 조건이다. */
   /*
    * 탭 줄 오른쪽 상태 칩 — 다른 탭 줄 칩(검사 조회 판정 칩 · #185)과 같은 작은 거르기 칩(사용자 지시 2026-12-02).
-   * 누르면 그 상태만, 다시 누르면 전체. 0건 칩은 고른 때가 아니면 세우지 않는다(#358).
+   * 누르면 그 상태만, 다시 누르면 전체. 건수는 상태 조건만 뺀 같은 조건이고, 0건 칩은 고른 때가 아니면 세우지 않는다(#358).
    */
   const statusChips = (
     <div className="inspection-hub-counts" role="group" aria-label={t.filters.statusLabel}>
@@ -479,8 +478,14 @@ export const StockDirectRegistrationScreen = () => {
       {dialog !== null && (
         <RegisterDialog
           mode={dialog}
-          plantId={plantId}
-          plantName={plantName}
+          /* 재상신은 그 등록의 공장으로 — 조회 공장이 「전체」여도 반제품 등록을 고쳐 보낼 수 있다(PR #1857 리뷰). */
+          plantId={dialog.kind === 'edit' ? dialog.row.plantId : plantId}
+          plantName={
+            dialog.kind === 'edit'
+              ? (plantsLookup.data?.plants.find((plant) => plant.plantId === dialog.row.plantId)
+                  ?.plantName ?? '—')
+              : plantName
+          }
           onClose={() => setDialog(null)}
           onDone={() => {
             toast.show({

@@ -80,6 +80,18 @@ describe('validateDraft — 필수 칸', () => {
     );
   });
 
+  it('수량이 포장 수로 나누어떨어지지 않으면 막는다 — 소수 6자리로 딱 맞으면 받는다', () => {
+    expect(validateDraft({ ...material, quantity: '10', packageCount: '3' }, 1, t.errors)).toEqual({
+      packageCount: t.errors.packageIndivisible,
+    });
+    expect(validateDraft({ ...material, quantity: '10', packageCount: '4' }, 1, t.errors)).toEqual(
+      {},
+    );
+    expect(validateDraft({ ...material, quantity: '0.3', packageCount: '3' }, 1, t.errors)).toEqual(
+      {},
+    );
+  });
+
   it('비고는 500자까지', () => {
     expect(validateDraft({ ...material, remarks: 'a'.repeat(501) }, 1, t.errors)).toEqual({
       remarks: t.errors.remarks(500),

@@ -395,7 +395,9 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
       expect(candidateRequests(urls).at(-1)?.searchParams.get('producedOn')).toBe('2026-11-29');
     });
     await waitFor(() => {
-      expect(within(dialog).getAllByRole('button', { name: /선택, 투입 가능 수량/ })).toHaveLength(1);
+      expect(within(dialog).getAllByRole('button', { name: /선택, 투입 가능 수량/ })).toHaveLength(
+        1,
+      );
     });
   });
 

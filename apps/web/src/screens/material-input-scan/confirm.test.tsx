@@ -1849,6 +1849,22 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     expect(sent).toHaveLength(0);
   });
 
+  it('미전송 반제품을 남은 수량보다 많게 고친 채 다른 LOT 을 스캔하면 그 스캔을 받지 않고 보내지도 않는다(PR #1857 리뷰)', async () => {
+    const user = userEvent.setup();
+    const sent = renderScreen([wipLot(), lot()], okRoute([consumption(7351), consumption(7301)]), [
+      noRecords,
+    ]);
+
+    await prepareWithoutRecord(user, WIP_LOT_NO, '50');
+    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
+
+    /* 앞 반제품 줄에 남아 수량을 고치게 하고, 새 LOT 은 담지 않는다 — 앞 건이 덮여 확인 없이 나가지 않게. */
+    expect(await screen.findAllByText(t.scan.outcomes.overWipLeft('40 EA'))).not.toHaveLength(0);
+    expect(screen.queryByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toBeNull();
+    expect(screen.getByLabelText(t.scanned.qtyLabel(WIP_LOT_NO))).toHaveProperty('value', '50');
+    expect(sent).toHaveLength(0);
+  });
+
   it('US2-3 화면은 유형으로 막지 않고 앞 공정이 아니라는 서버 400 문구를 그대로 보인다', async () => {
     const user = userEvent.setup();
     const sent = renderScreen(

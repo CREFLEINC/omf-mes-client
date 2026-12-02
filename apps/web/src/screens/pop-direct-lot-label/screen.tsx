@@ -144,14 +144,17 @@ export const PopDirectLotLabelScreen = () => {
    * 오래된 순, 재발행은 최근 발행 순. 발행 대기는 반영 시각, 재발행은 최근 발행 시각으로 견준다.
    */
   const all = useMemo(() => current.data?.items ?? [], [current.data]);
-  const rows = useMemo(
+  /* 거르기 전의 표 차례 — 스캔으로 고른 줄의 쪽을 찾을 때도 이 차례를 쓴다(찾기 글을 비우면 표가 이 차례다). */
+  const ordered = useMemo(
     () =>
-      sortByTime(
-        all.filter((lot) => matchesDirectLot(lot, query)),
-        order,
-        (lot) => (isPrintedTab ? (lot.labelIssue?.lastIssuedAt ?? lot.postedAt) : lot.postedAt),
+      sortByTime(all, order, (lot) =>
+        isPrintedTab ? (lot.labelIssue?.lastIssuedAt ?? lot.postedAt) : lot.postedAt,
       ),
-    [all, query, order, isPrintedTab],
+    [all, order, isPrintedTab],
+  );
+  const rows = useMemo(
+    () => ordered.filter((lot) => matchesDirectLot(lot, query)),
+    [ordered, query],
   );
   const lotById = useMemo(() => new Map(all.map((lot) => [lot.lotId, lot] as const)), [all]);
   /* 찍는 차례도 서버 차례(미출력 = 오래된 순)를 따른다. */
@@ -218,7 +221,8 @@ export const PopDirectLotLabelScreen = () => {
       );
       setQuery('');
       setScanError(null);
-      page.showIndex(all.indexOf(inView));
+      /* 서버 차례가 아니라 표 차례로 — [최신순]으로 바꾼 뒤 스캔해도 고른 줄이 있는 쪽을 보인다(PR #1857 리뷰). */
+      page.showIndex(ordered.indexOf(inView));
       return;
     }
 
@@ -238,8 +242,9 @@ export const PopDirectLotLabelScreen = () => {
       return;
     }
 
-    /* 다른 보기에 있거나 아직 목록에 없다 — 그 보기로 옮겨 번호로 거른 뒤 고른다. */
+    /* 다른 보기에 있거나 아직 목록에 없다 — 그 보기로 옮겨 번호로 거른 뒤 고른다. 차례는 탭을 눌러 옮길 때와 같다. */
     setTab(found.state);
+    setOrder(defaultOrderOf(found.state));
     setSelected(new Set([found.lot.lotId]));
     setScanError(null);
     setQuery(found.lot.lotNo);

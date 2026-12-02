@@ -86,6 +86,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     quantity: 'Hãy nhập số lượng lớn hơn 0',
     packageUom: 'Hãy chọn đơn vị đóng gói',
     packageCount: 'Hãy nhập số gói là số nguyên từ 1 trở lên',
+    packageIndivisible: 'Số lượng không chia hết cho số gói',
     reason: 'Hãy chọn lý do',
     remarks: (max: number): string => `Ghi chú tối đa ${String(max)} ký tự`,
   },
