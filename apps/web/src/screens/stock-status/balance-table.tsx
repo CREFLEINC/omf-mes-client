@@ -491,7 +491,10 @@ export const BalanceTable = ({
   });
   /* 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다(다른 목록과 같다 · 사용자 지시 2026-12-02). */
   const ordered = useColumnOrder('omf-mes:stock-status:columns:balances:order', columns);
-  const resizable = useColumnWidths('omf-mes:stock-status:columns:balances', ordered);
+  /* 열이 많아 표가 칸보다 넓다 — 상하 배치(좁은 창)에서도 열을 넓힐 수 있게 연다(사용자 지시 2026-12-02 「품목명 너비 조정」). */
+  const resizable = useColumnWidths('omf-mes:stock-status:columns:balances', ordered, {
+    freeGrow: true,
+  });
   const fit = useFitColumns(resizable.columns, { scrollX: true });
   const groupAxis = groupAxisOf(view);
 

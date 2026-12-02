@@ -154,6 +154,7 @@ export const stockStatus = {
     /** 탭 줄 오른쪽 품질 상태 칩의 접근명(사용자 지시 2026-12-02). */
     qualityChipOn: (label: string): string => `${label}만 보기`,
     qualityChipOff: (label: string): string => `${label} 거르기 해제`,
+    qualityChipCount: (label: string, count: number): string => `${label} ${String(count)}`,
     all: '전체',
     lookupTruncated: '선택지가 앞쪽 일부만 보입니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
     lookupFailed: '선택지를 불러오지 못했습니다.',

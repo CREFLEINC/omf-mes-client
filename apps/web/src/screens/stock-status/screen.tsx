@@ -86,6 +86,7 @@ import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import {
   useBalanceList,
+  useQualityStatusCounts,
   useLotDetail,
   useTransactionDetail,
   useTransactionList,
@@ -302,6 +303,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         };
 
   const list = useBalanceList(listQuery);
+  const qualityCounts = useQualityStatusCounts(listQuery, codeList.quality);
   const rows = list.data?.items ?? EMPTY_ROWS;
 
   /*
@@ -875,6 +877,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
       {listQuery !== null && (
         <QualityStatusChips
           codes={codeList.quality}
+          counts={qualityCounts}
           nameOf={codeNames.quality}
           selected={filters.qualityStatus}
           onChange={(qualityStatus) => {

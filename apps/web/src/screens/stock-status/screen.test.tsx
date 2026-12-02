@@ -3003,6 +3003,10 @@ describe('StockStatusScreen — 품질 상태 칩', () => {
     const group = await screen.findByRole('group', { name: t.fields.qualityStatus });
 
     expect(screen.queryByRole('group', { name: t.fields.inventoryStatus })).toBeNull();
+    /* 칩마다 건수가 붙는다 — 품질 상태만 빼고 같은 조건으로 한 줄만 받아 센다. */
+    expect(
+      await within(group).findByRole('button', { name: t.filters.qualityChipOn('정상') }),
+    ).toHaveTextContent(/^정상 \d+$/);
     expect(
       within(group).queryByRole('button', { name: t.filters.qualityChipOn('옛 코드') }),
     ).toBeNull();

@@ -109,6 +109,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     /** 탭 줄 오른쪽 품질 상태 칩의 접근명(사용자 지시 2026-12-02). */
     qualityChipOn: (label: string): string => `Chỉ xem ${label}`,
     qualityChipOff: (label: string): string => `Bỏ lọc ${label}`,
+    qualityChipCount: (label: string, count: number): string => `${label} ${String(count)}`,
     all: 'Tất cả',
     lookupTruncated:
       'Danh sách chọn chỉ hiện một phần đầu. Nếu không thấy giá trị cần tìm, hãy báo người phụ trách.',
