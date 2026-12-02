@@ -307,6 +307,26 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
       ? body.currentLotStatusCode
       : undefined;
 
+  /*
+   * ⭐ **한 칸 겹침(409 `LINE_SHIFT_OCCUPIED`)은 충돌 원인보다 먼저 가른다.** 서버가 이 응답에도 `conflictCause: 'user'` 를
+   *    싣는데(계약에는 없는 칸 · 2026-12-02 실서버 확인), conflict 로 접으면 화면이 「다른 사용자가 먼저 저장했습니다 ·
+   *    최신 불러오기」를 안내한다. 그 칸은 다시 불러도 비지 않는다 — 날짜 · 라인 · 교대를 바꿔야 풀린다. 그래서 칸과 먼저 있는
+   *    계획(meta)을 남긴 http 갈래로 둔다. meta 가 없으면 이 가름을 건너뛰고 아래 판정을 따른다.
+   */
+  const lineShift =
+    status === 409 && code === LINE_SHIFT_OCCUPIED_CODE && isRecord(body)
+      ? toLineShiftOccupied(body.meta)
+      : undefined;
+  if (lineShift !== undefined && isRecord(body)) {
+    return {
+      kind: 'http',
+      status,
+      code: LINE_SHIFT_OCCUPIED_CODE,
+      message: typeof body.message === 'string' ? body.message : '',
+      lineShift,
+    };
+  }
+
   if (status === 409 && isRecord(body) && isConflictCause(body.conflictCause)) {
     return {
       kind: 'conflict',
@@ -403,11 +423,6 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
     }
   }
 
-  const lineShift =
-    status === 409 && code === LINE_SHIFT_OCCUPIED_CODE && isRecord(body)
-      ? toLineShiftOccupied(body.meta)
-      : undefined;
-
   // 계약 형태가 아니어도 서버가 message를 줬다면 그것이 사용자에게 남은 유일한 단서다.
   if (isRecord(body) && typeof body.message === 'string') {
     return {
@@ -417,7 +432,6 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
       message: body.message,
       ...(currentLotStatusCode === undefined ? {} : { currentLotStatusCode }),
       ...(status === 409 && detail !== undefined ? { detail } : {}),
-      ...(lineShift === undefined ? {} : { lineShift }),
     };
   }
 
@@ -426,6 +440,5 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
     status,
     ...(code === undefined ? {} : { code }),
     ...(currentLotStatusCode === undefined ? {} : { currentLotStatusCode }),
-    ...(lineShift === undefined ? {} : { lineShift }),
   };
 };
