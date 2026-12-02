@@ -1,4 +1,4 @@
-import { AlertBanner, Checkbox, TextArea, TextField } from '@crefle/web-ui';
+import { AlertBanner, Checkbox, Icon, TextArea, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
@@ -176,12 +176,20 @@ export const RequestPane = ({
              */
             aria-label={t.issue.selfDisposal}
             checked={draft.isSelfDisposal}
+            /* 폐기 업체가 없으면 자체 폐기로 고정한다 — 풀면 요청할 길이 없다. */
+            disabled={hasNoPartner}
             /* ⭐ 체크하면 거래처 값을 «함께» 비운다 — 남겨 두면 도착지 짝이 어긋난다. */
             onChange={(event) => onChange({ isSelfDisposal: event.target.checked, partnerId: '' })}
           >
             {t.issue.selfDisposal}
           </Checkbox>
         </div>
+        {hasNoPartner && (
+          <p className="iqc-inspection-action-note form-grid-full" data-tone="info" role="status">
+            <Icon name="info" size={16} aria-hidden />
+            {t.issue.noPartnerNote}
+          </p>
+        )}
         {/* 처분 사유를 옮겨 둔 기본값이라는 안내는 라벨 옆 ⓘ — DS 라벨은 글자만 받아 같은 `id` 로 잇는다. */}
         <div className="field-cell form-grid-full">
           <InfoLabel

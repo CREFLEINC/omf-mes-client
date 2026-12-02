@@ -539,13 +539,14 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
   });
 
   /* 고를 거래처가 없으면 거래처 칸을 빼고 자체 폐기만 둔다(사용자 지시 2026-12-02). */
-  it('폐기 거래처가 없으면 거래처 칸 없이 자체 폐기만 보인다', async () => {
+  it('폐기 거래처가 없으면 거래처 칸 없이 자체 폐기가 켜져 고정되고 안내가 보인다', async () => {
     await openRequestDialog({ noPartners: true });
 
     const dialog = await screen.findByRole('dialog');
-    expect(
-      await within(dialog).findByRole('checkbox', { name: t.issue.selfDisposal }),
-    ).toBeVisible();
+    const self = await within(dialog).findByRole('checkbox', { name: t.issue.selfDisposal });
+    await waitFor(() => expect(self).toBeChecked());
+    expect(self).toBeDisabled();
+    expect(within(dialog).getByText(t.issue.noPartnerNote)).toBeVisible();
     await waitFor(() => expect(within(dialog).queryByLabelText(t.issue.partnerLabel)).toBeNull());
   });
 

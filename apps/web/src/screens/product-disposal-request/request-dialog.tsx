@@ -92,6 +92,16 @@ export const DisposalRequestDialog = ({
     setIsReasonTouched(false);
   }, [open, decisionId]);
 
+  /*
+   * 고를 폐기 업체가 없으면 자체 폐기밖에 없다 — 체크를 켠 채로 둔다(사용자 지시 2026-12-02).
+   * 창을 열 때 비운 초안 뒤에도 다시 켜지도록 체크 값까지 지켜본다.
+   */
+  const hasNoPartner = partners.isSuccess && partners.data.length === 0;
+  useEffect(() => {
+    if (!open || !hasNoPartner || draft.isSelfDisposal) return;
+    setDraft((current) => ({ ...current, isSelfDisposal: true, partnerId: '' }));
+  }, [open, hasNoPartner, draft.isSelfDisposal]);
+
   const targets = useMemo(
     () => rows.filter((row) => selected.includes(row.dispositionDecisionId)),
     [rows, selected],
@@ -267,7 +277,7 @@ export const DisposalRequestDialog = ({
           qtyText={qtyText}
           partners={partners.data ?? []}
           isPartnersError={partners.isError}
-          hasNoPartner={partners.isSuccess && partners.data.length === 0}
+          hasNoPartner={hasNoPartner}
           issueTypes={issueTypes}
           issueReasons={issueReasons}
           fieldErrors={write.fieldErrors}

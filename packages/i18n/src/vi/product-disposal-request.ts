@@ -59,6 +59,7 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
   issue: {
     typeLabel: 'Loại xuất kho',
     selfDisposal: 'Tự hủy (không có đơn vị bên ngoài)',
+    noPartnerNote: 'Chưa có đơn vị hủy nào được đăng ký nên sẽ yêu cầu tự hủy.',
     partnerLabel: 'Đối tác hủy',
     partnerPlaceholder: 'Hãy chọn đối tác hủy',
     partnerFailed: 'Không tải được đối tác hủy',

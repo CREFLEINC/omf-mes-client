@@ -100,6 +100,8 @@ export const productDisposalRequest = {
      * 눈에 보여 그 설명을 칸 아래에 두지 않는다(관리웹 정리 시안 A).
      */
     selfDisposal: '자체 폐기(외부 업체 없음)',
+    /** 폐기 업체가 하나도 없을 때 — 자체 폐기가 켜져 고정된 까닭(사용자 지시 2026-12-02). */
+    noPartnerNote: '등록된 폐기 업체가 없어 자체 폐기로 요청합니다.',
     partnerLabel: '폐기 거래처',
     partnerPlaceholder: '폐기 거래처를 선택하세요',
     partnerFailed: '폐기 거래처를 불러오지 못했습니다',
