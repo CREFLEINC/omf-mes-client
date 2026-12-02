@@ -182,13 +182,71 @@ describe('생산계획 보기와 선택 편집', () => {
     expect(holiday.closest('td')).toHaveAttribute('rowspan', '2');
     /* 쉬는 날 머리 날짜만 빨간 글자(사용자 지시 2026-12-02). */
     const head = table.querySelector('thead') as HTMLElement;
-    expect(within(head).getByText('11-08 일')).toHaveClass('is-rest');
-    expect(within(head).getByText('11-02 월')).not.toHaveClass('is-rest');
+    expect(within(head).getByText('11.08 일')).toHaveClass('is-rest');
+    expect(within(head).getByText('11.02 월')).not.toHaveClass('is-rest');
     /* 표 맨 아래 일 합계 — 11-02 는 주간 200 + 야간 100(사용자 지시 2026-12-02). 판 아래 합계 줄은 없다. */
     const totals = table.querySelector('tfoot') as HTMLElement;
     expect(within(totals).getByRole('rowheader', { name: '일 합계' })).toBeVisible();
     expect(within(totals).getAllByRole('cell')[0]).toHaveTextContent('300 EA');
     expect(document.querySelector('.erp-wo-plan-total')).toBeNull();
+    /* 주 합계 열 — 줄마다 그 주 합, 표 아래 칸은 그 주 전체(사용자 결정 2026-12-02). */
+    expect(within(head).getByText(t.workspace.weekTotal)).toBeVisible();
+    expect(dayRow!.querySelector('.erp-wo-week-row-total')).toHaveTextContent('200');
+    expect(nightRow!.querySelector('.erp-wo-week-row-total')).toHaveTextContent('100');
+    expect(within(totals).getAllByRole('cell').at(-1)).toHaveTextContent('300 EA');
+  });
+
+  it('월 보기는 라인 × 교대 줄에 1일 ~ 말일, 칸에는 수량만 · 요일 없이(사용자 결정 2026-12-02 「A안」)', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <PlanStep
+        rows={initialRows()}
+        orderQty={300}
+        confirmedQty={0}
+        uomLabel="EA"
+        plantId={null}
+        lines={[{ id: 31, code: 'LN-31', name: '라인 A' }]}
+        statusNameOf={(value) => value}
+        disabled={false}
+        failures={[]}
+        onAdd={() => {}}
+        onChange={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    const editor = screen.getByRole('region', { name: t.workspace.editor });
+    const inputName = t.fieldLabel(t.newRow(1), t.columns.plannedQty);
+    await user.click(screen.getByRole('button', { name: t.workspace.unitMonth }));
+    expect(document.querySelector('.erp-wo-week-range')).toHaveTextContent(
+      /2026년 11월\s*11\.01 ~ 11\.30/,
+    );
+    const table = document.querySelector('.erp-wo-month-table') as HTMLElement;
+    const days = table.querySelectorAll('.erp-wo-month-days > th');
+    expect(days).toHaveLength(30);
+    /* 날짜 머리는 숫자만 — 요일을 쓰지 않는다. */
+    expect(days[1]).toHaveTextContent(/^2$/);
+    expect(within(table).getByRole('columnheader', { name: '11월 2일' })).toBeVisible();
+    /* 주 띠 — 11-02 가 든 주는 11월 1주. */
+    expect(table.querySelector('.erp-wo-month-weeks')).toHaveTextContent('1주');
+    const chip = within(table).getByRole('button', {
+      name: `${t.workspace.selectPlan(t.newRow(1))}, 200 EA`,
+    });
+    expect(chip).toHaveTextContent(/^200$/);
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    /* 칩을 다시 누르면 편집이 풀린다 — 주 보기와 같다. */
+    await user.click(chip);
+    expect(within(editor).queryByRole('textbox', { name: inputName })).toBeNull();
+    /* 표 아래 주 합계 — 11-02 가 든 주에 200 EA. */
+    expect(table.querySelector('.erp-wo-month-week-totals')).toHaveTextContent('200 EA');
+
+    await user.click(screen.getByRole('button', { name: t.workspace.previousMonth }));
+    expect(document.querySelector('.erp-wo-week-range')).toHaveTextContent('2026년 10월');
+    expect(screen.getByText(t.workspace.outsideMonth)).toBeVisible();
+    /* 주로 돌아가면 그 달 첫 주(오늘이 그 달이 아니면). */
+    await user.click(screen.getByRole('button', { name: t.workspace.unitWeek }));
+    expect(document.querySelector('.erp-wo-week-range')).toHaveTextContent(
+      /10월 1주\s*09\.28 ~ 10\.04/,
+    );
   });
 
   it('고른 계획을 다시 누르면 편집이 풀리고 첫 계획을 다시 고르지 않는다 — 보던 주는 그대로', async () => {
@@ -213,7 +271,7 @@ describe('생산계획 보기와 선택 편집', () => {
     const inputName = t.fieldLabel(t.newRow(1), t.columns.plannedQty);
     expect(within(editor).getByRole('textbox', { name: inputName })).toBeVisible();
     expect(document.querySelector('.erp-wo-week-range')).toHaveTextContent(
-      /2026-11-02.*2026-11-08/,
+      /11월 1주\s*11\.02 ~ 11\.08/,
     );
 
     const card = screen.getByRole('button', { name: t.workspace.selectPlan(t.newRow(1)) });
@@ -222,7 +280,7 @@ describe('생산계획 보기와 선택 편집', () => {
     expect(within(editor).queryByRole('textbox', { name: inputName })).toBeNull();
     /* 푼 뒤에도 보던 주에 머문다. */
     expect(document.querySelector('.erp-wo-week-range')).toHaveTextContent(
-      /2026-11-02.*2026-11-08/,
+      /11월 1주\s*11\.02 ~ 11\.08/,
     );
 
     await user.click(card);

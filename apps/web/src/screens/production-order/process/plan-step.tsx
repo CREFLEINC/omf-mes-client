@@ -33,6 +33,17 @@ import { planWeek, shiftPlanDate } from './plan-view-model';
 import { useLineSource } from './reference-sources';
 import { DistributionControls } from './distribution-controls';
 import { useObservedWidth } from './observed-width';
+import { Segmented } from '../../../patterns/segmented';
+import {
+  compactQty,
+  dotDate,
+  monthLabel,
+  planMonth,
+  shiftPlanMonth,
+  weekLabel,
+  type BoardUnit,
+} from './board-period';
+import { MonthPlanBoard } from './month-plan-board';
 import { formatShortDate } from '../../../patterns/date-display';
 import { firstShiftId, shiftHoursText, shiftOptions, usePlanShifts } from './plan-shifts';
 import {
@@ -160,12 +171,13 @@ const PlanFactsTable = ({
 );
 
 /**
- * 주간 편성 기본 열 폭(px) — 보이는 날 수는 날짜 칸을 가장 좁게(수량 카드 「1,000 EA」가 들어가는 92px) 잡아 세고, 남는 폭은
- * 열마다 나눠 판을 채운다.
+ * 주 보기 기본 열 폭(px) — 날짜 칸은 수량 카드 「1,000 EA」가 들어가는 92px 부터, 남는 폭은 열마다 나눠 판을 채운다. 주
+ * 합계 열은 96px.
  */
 const WEEK_LINE_COL = 136;
 const WEEK_SHIFT_COL = 88;
 const WEEK_DAY_COL = 92;
+const WEEK_TOTAL_COL = 96;
 
 export const PlanStep = ({
   cycleTimeFor,
@@ -219,10 +231,9 @@ export const PlanStep = ({
   slotConflictOf,
 }: PlanStepProps) => {
   const [localView, setView] = useState('week');
-  /* 편성 판 폭 — 보이는 날 수를 센다. 판이 새로 그려져도 다시 잰다. */
+  /* 편성 판 — 편집 창을 화면 안에 두려고 위치를 잰다. 판이 새로 그려져도 다시 붙는다. */
   const board = useObservedWidth<HTMLElement>();
   const boardRef = board.element;
-  const boardWidth = board.width;
 
   useEffect(() => {
     const layout = boardRef.current?.closest<HTMLElement>('.erp-wo-plan-layout');
@@ -267,6 +278,8 @@ export const PlanStep = ({
   const beforeAdded = useRef<ReadonlySet<string> | null>(null);
   const previousAddRequest = useRef(addRequest);
   const [anchor, setAnchor] = useState<string | null>(null);
+  /* 보는 단위 — 주(기본) · 월(사용자 결정 2026-12-02). */
+  const [boardUnit, setBoardUnit] = useState<BoardUnit>('week');
   const editorId = useId();
   const layoutToolsId = layoutToolsTargetId ?? `${editorId}-layout-tools`;
   const lineSource = useLineSource(plantId);
@@ -332,24 +345,12 @@ export const PlanStep = ({
           : ui.unassigned;
   };
   /*
-   * 주간 편성에 보이는 날 — 그 주 월요일부터 표 폭에 들어가는 만큼(사용자 지시 2026-12-02 「날짜를 최대한 많이」 · 「가로로
-   * 표시 가능한 만큼 여유 있게 더」). 날짜 칸 92px · 생산 라인 136px · 교대 88px 으로 세고, 남는 폭은 표가 열마다 나눠 채운다.
-   * 재기 전(시험 환경 포함)에는 7일, 아무리 좁아도 3일.
+   * 보는 날 — 주는 월~일 7일 고정(날짜 칸은 판 폭에 맞춰 넓어진다), 월은 1일~말일(사용자 결정 2026-12-02 「주 · 월 단위, 월은
+   * A안」). 판 폭만큼 날 수를 늘리던 것은 그만둔다.
    */
-  const dayCount =
-    boardWidth > 0
-      ? Math.min(
-          42,
-          Math.max(3, Math.floor((boardWidth - WEEK_LINE_COL - WEEK_SHIFT_COL - 2) / WEEK_DAY_COL)),
-        )
-      : 7;
-  const weekStart = planWeek(
-    anchor ?? (selected?.draft.planDate || clearedWeekOf || plantToday()),
-  )[0];
-  const week =
-    weekStart === undefined
-      ? []
-      : Array.from({ length: dayCount }, (_, index) => shiftPlanDate(weekStart, index));
+  const baseDate = anchor ?? (selected?.draft.planDate || clearedWeekOf || plantToday());
+  const week = boardUnit === 'month' ? planMonth(baseDate) : planWeek(baseDate);
+  const weekStart = week[0];
   const weekEnd = week.at(-1);
 
   const context = useWeeklyPlanContext(
@@ -418,7 +419,7 @@ export const PlanStep = ({
     const observer = new ResizeObserver(update);
     observer.observe(first);
     return () => observer.disconnect();
-  }, [view]);
+  }, [view, boardUnit]);
 
   const plantOf = (row: ProductionPlanEditorStateRow) => rowPlantIdOf?.(row) ?? plantId;
   const plantOfGroup = (group: string) => {
@@ -495,6 +496,15 @@ export const PlanStep = ({
   const toggle = (row: ProductionPlanEditorStateRow) => {
     if (!contextPlan && row.key === selected?.key) unpick();
     else choose(row);
+  };
+  /* 다른 ERP W/O 계획 — 눌러 상세를 보고, 다시 누르면 푼다(주 · 월 보기 공통). */
+  const pickContext = (plan: WeeklyContextPlan) => {
+    if (contextPlan?.productionPlanId === plan.productionPlanId) {
+      unpick();
+      return;
+    }
+    setContextSelection(plan.productionPlanId);
+    requestAnimationFrame(revealEditor);
   };
   const columns: Column<ProductionPlanEditorStateRow>[] = [
     ...(orderNameOf && !planGroups
@@ -604,7 +614,59 @@ export const PlanStep = ({
   /* 요일 번호 — 월요일 0 · 일요일 6(`ui.weekdays` 순서). */
   const weekdayOf = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
   const dayClass = (date: string): string | undefined => (date === today ? 'is-today' : undefined);
+  /* 머리 날짜를 빨갛게 — 보이는 라인 중 하나라도 쉬면, 라인이 없으면 일요일만(자동 분배 미리보기와 같다). */
+  const restHeaderOf = (date: string) =>
+    groups.length ? groups.some((group) => restDayOf(group, date)) : weekdayOf(date) === 6;
+  /* 이 화면 계획의 그날 생산량 합 — 일 합계 · 주 합계. */
+  const dayTotalOf = (date: string) =>
+    rows
+      .filter((row) => row.draft.planDate === date)
+      .reduce((acc, row) => acc + (Number(row.draft.plannedQty) || 0), 0);
   const outsideWeek = rows.filter((row) => !week.includes(row.draft.planDate));
+  /* 주 ↔ 월 · 앞뒤 · 오늘 — 고른 계획 대신 이 날이 든 기간을 본다. */
+  const showPeriod = (date: string, unit: BoardUnit = boardUnit) => {
+    setAnchor(date);
+    setBoardUnit(unit);
+    setContextSelection(null);
+  };
+  const shiftPeriod = (delta: number) =>
+    showPeriod(
+      boardUnit === 'month'
+        ? shiftPlanMonth(weekStart ?? today, delta)
+        : shiftPlanDate(weekStart ?? today, delta * 7),
+    );
+  /* 월 보기 칸 — 좁아서 수량만(「1.2k」), 정확한 값은 접근 이름 · 편집 창(사용자 결정 2026-12-02 「A안」). */
+  const monthChip = (row: ProductionPlanEditorStateRow) => {
+    const qty = Number(row.draft.plannedQty) || 0;
+    return (
+      <button
+        key={row.key}
+        type="button"
+        className="erp-wo-month-chip"
+        data-confirmed={row.confirmed}
+        aria-pressed={!contextPlan && selected?.key === row.key}
+        aria-controls={editorId}
+        aria-label={`${ui.selectPlan(nameOf(row))}, ${formatQty(qty)} ${unitOf(row)}`}
+        onClick={() => toggle(row)}
+      >
+        {compactQty(qty)}
+      </button>
+    );
+  };
+  const monthContextChip = (plan: WeeklyContextPlan) => (
+    <button
+      key={`context-${plan.productionPlanId}`}
+      type="button"
+      className="erp-wo-month-chip is-other"
+      data-confirmed={!!plan.confirmedAt}
+      aria-pressed={contextPlan?.productionPlanId === plan.productionPlanId}
+      aria-controls={editorId}
+      aria-label={`${plan.planNo} 상세 확인, ${formatQty(plan.plannedQty)} ${contextUnit(plan)}`}
+      onClick={() => pickContext(plan)}
+    >
+      {compactQty(plan.plannedQty)}
+    </button>
+  );
   const editDisabled = disabled || selected?.confirmed === true;
   /* 고칠 수 없는 계획(다른 ERP W/O · 확정)에는 「편집」이라고 쓰지 않는다. */
   const editorTitle = contextPlan || selected?.confirmed ? '생산계획 상세' : ui.editor;
@@ -805,12 +867,21 @@ export const PlanStep = ({
           {view === 'week' ? (
             <div className="erp-wo-week-heading">
               <h2 className="section-title erp-wo-plan-board-title">{ui.weekHeading}</h2>
-              {/* 보는 주 — 시작일과 끝일을 굵게 쓰고 「~」로 잇는다(사용자 지시 2026-11-27). */}
+              {/*
+               * 보는 기간 — 주는 「12월 1주 11.30 ~ 12.06」(목요일이 든 달의 몇째 주), 월은 「2026년 12월 12.01 ~ 12.31」(사용자
+               * 결정 2026-12-02).
+               */}
               <span className="erp-wo-week-range">
-                <strong>{week[0]}</strong>
-                <span aria-hidden="true">~</span>
-                <span className="visually-hidden">부터</span>
-                <strong>{week.at(-1)}</strong>
+                <strong>
+                  {boardUnit === 'month'
+                    ? monthLabel(weekStart ?? today)
+                    : weekLabel(weekStart ?? today)}
+                </strong>
+                {weekStart && weekEnd && (
+                  <span className="erp-wo-week-dates">
+                    {dotDate(weekStart)} ~ {dotDate(weekEnd)}
+                  </span>
+                )}
               </span>
               <div className="erp-wo-week-actions">
                 <Button
@@ -825,26 +896,45 @@ export const PlanStep = ({
                 >
                   전체 편성 보기
                 </Button>
-
+                {/*
+                 * 주 ↔ 월 — 주에서 월로는 그 주 목요일이 든 달, 월에서 주로는 오늘이 그 달이면 이번 주, 아니면 그 달 첫 주.
+                 */}
+                <div className="erp-wo-board-unit">
+                  <Segmented
+                    label={ui.boardUnits}
+                    options={[
+                      { value: 'week', label: ui.unitWeek },
+                      { value: 'month', label: ui.unitMonth },
+                    ]}
+                    value={boardUnit}
+                    onChange={(unit: BoardUnit) =>
+                      showPeriod(
+                        unit === 'month'
+                          ? shiftPlanDate(weekStart ?? today, 3)
+                          : week.includes(today)
+                            ? today
+                            : (weekStart ?? today),
+                        unit,
+                      )
+                    }
+                  />
+                </div>
+                <Button size="sm" variant="outlined" onClick={() => showPeriod(today)}>
+                  {ui.today}
+                </Button>
                 <Button
                   size="sm"
                   variant="outlined"
-                  aria-label={ui.previousWeek}
-                  onClick={() => {
-                    setAnchor(shiftPlanDate(week[0] ?? plantToday(), -7));
-                    setContextSelection(null);
-                  }}
+                  aria-label={boardUnit === 'month' ? ui.previousMonth : ui.previousWeek}
+                  onClick={() => shiftPeriod(-1)}
                 >
                   ‹
                 </Button>
                 <Button
                   size="sm"
                   variant="outlined"
-                  aria-label={ui.nextWeek}
-                  onClick={() => {
-                    setAnchor(shiftPlanDate(week[0] ?? plantToday(), 7));
-                    setContextSelection(null);
-                  }}
+                  aria-label={boardUnit === 'month' ? ui.nextMonth : ui.nextWeek}
+                  onClick={() => shiftPeriod(1)}
                 >
                   ›
                 </Button>
@@ -982,197 +1072,255 @@ export const PlanStep = ({
                   현재 편성은 계속 편집할 수 있습니다.
                 </AlertBanner>
               )}
-              <div ref={weekScrollRef} className="erp-wo-week-scroll">
-                <AdjustableNativeTable
-                  storageKey="omf-mes:work-planning:week-columns:v7"
-                  className="erp-wo-week-table"
-                  /* 날짜 수는 판 폭에 맞춰 세고(`dayCount`), 남는 폭은 열마다 나눠 판을 채운다. */
-                  widths={[WEEK_LINE_COL, WEEK_SHIFT_COL, ...week.map(() => WEEK_DAY_COL)]}
-                  labels={[
-                    t.columns.line,
-                    t.columns.shift,
-                    /* 날짜와 요일은 한 줄 「12-02 수」 — 오늘은 열 색으로만 본다(사용자 지시 2026-12-02). */
-                    /*
-                     * 쉬는 날은 머리 날짜를 빨간 글자로 — 자동 분배 미리보기와 같다(사용자 지시 2026-12-02). 보이는 라인 중 하나라도
-                     * 쉬면 빨강, 라인이 없으면 일요일만.
-                     */
-                    ...week.map((date) => (
-                      <span
-                        key={date}
-                        className={
-                          [
-                            dayClass(date),
-                            (
-                              groups.length
-                                ? groups.some((group) => restDayOf(group, date))
-                                : weekdayOf(date) === 6
-                            )
-                              ? 'is-rest'
-                              : undefined,
-                          ]
-                            .filter(Boolean)
-                            .join(' ') || undefined
-                        }
-                      >
-                        {`${date.slice(5)} ${ui.weekdays[weekdayOf(date)] ?? ''}`}
-                      </span>
-                    )),
-                  ]}
-                >
-                  {groups.map((group) => {
-                    const shiftRows = shiftRowsOf(group);
-                    /*
-                     * 그 라인의 교대 칸이 모두 빈 휴일은 세로로 합쳐 「휴일」을 한 번만 보인다(사용자 지시 2026-12-02). 계획이 하나라도
-                     * 있으면 칸을 나눠 그 계획을 보인다.
-                     */
-                    const mergedHolidays = new Set(
-                      week.filter(
-                        (date) =>
-                          restDayOf(group, date) &&
-                          shiftRows.every(
-                            (shiftRow) =>
-                              cellRowsOf(group, date, shiftRow.id).length === 0 &&
-                              cellContextOf(group, date, shiftRow.id).length === 0,
-                          ),
-                      ),
-                    );
-                    return (
-                      <tbody key={group} className="erp-wo-week-line">
-                        {shiftRows.map((shiftRow, index) => (
-                          <tr key={shiftRow.id}>
-                            {index === 0 && (
-                              <th
-                                scope="rowgroup"
-                                rowSpan={shiftRows.length}
-                                className="erp-wo-week-line-name"
-                              >
-                                <span title={lineName(group)}>{lineName(group)}</span>
+              {boardUnit === 'month' ? (
+                <MonthPlanBoard
+                  dates={week}
+                  today={today}
+                  groups={groups}
+                  lineName={(group) => lineName(group)}
+                  shiftRowsOf={shiftRowsOf}
+                  restDayOf={restDayOf}
+                  restHeaderOf={restHeaderOf}
+                  emptyOf={(group, date, shiftId) =>
+                    cellRowsOf(group, date, shiftId).length === 0 &&
+                    cellContextOf(group, date, shiftId).length === 0
+                  }
+                  renderCell={(group, date, shiftId) => (
+                    <>
+                      {cellRowsOf(group, date, shiftId).map(monthChip)}
+                      {cellContextOf(group, date, shiftId).map(monthContextChip)}
+                    </>
+                  )}
+                  totals={
+                    dayTotalUnit === undefined
+                      ? undefined
+                      : { dayOf: dayTotalOf, unit: dayTotalUnit }
+                  }
+                  lineLabel={t.columns.line}
+                  shiftLabel={t.columns.shift}
+                />
+              ) : (
+                <div ref={weekScrollRef} className="erp-wo-week-scroll">
+                  <AdjustableNativeTable
+                    storageKey="omf-mes:work-planning:week-columns:v8"
+                    className="erp-wo-week-table"
+                    /* 월~일 7일, 남는 폭은 열마다 나눠 판을 채운다. 단위가 하나면 오른쪽에 주 합계 열. */
+                    widths={[
+                      WEEK_LINE_COL,
+                      WEEK_SHIFT_COL,
+                      ...week.map(() => WEEK_DAY_COL),
+                      ...(dayTotalUnit === undefined ? [] : [WEEK_TOTAL_COL]),
+                    ]}
+                    labels={[
+                      t.columns.line,
+                      t.columns.shift,
+                      /*
+                       * 날짜와 요일은 한 줄 「12.02 수」(자동 분배 미리보기와 같은 점 표기) — 오늘은 열 색으로, 쉬는 날은 빨간
+                       * 글자로 본다(사용자 지시 2026-12-02).
+                       */
+                      ...week.map((date) => (
+                        <span
+                          key={date}
+                          className={
+                            [dayClass(date), restHeaderOf(date) ? 'is-rest' : undefined]
+                              .filter(Boolean)
+                              .join(' ') || undefined
+                          }
+                        >
+                          {`${dotDate(date)} ${ui.weekdays[weekdayOf(date)] ?? ''}`}
+                        </span>
+                      )),
+                      ...(dayTotalUnit === undefined
+                        ? []
+                        : [
+                            <span key="week-total" className="erp-wo-week-total-head">
+                              {ui.weekTotal}
+                            </span>,
+                          ]),
+                    ]}
+                  >
+                    {groups.map((group) => {
+                      const shiftRows = shiftRowsOf(group);
+                      /*
+                       * 그 라인의 교대 칸이 모두 빈 휴일은 세로로 합쳐 「휴일」을 한 번만 보인다(사용자 지시 2026-12-02). 계획이 하나라도
+                       * 있으면 칸을 나눠 그 계획을 보인다.
+                       */
+                      const mergedHolidays = new Set(
+                        week.filter(
+                          (date) =>
+                            restDayOf(group, date) &&
+                            shiftRows.every(
+                              (shiftRow) =>
+                                cellRowsOf(group, date, shiftRow.id).length === 0 &&
+                                cellContextOf(group, date, shiftRow.id).length === 0,
+                            ),
+                        ),
+                      );
+                      return (
+                        <tbody key={group} className="erp-wo-week-line">
+                          {shiftRows.map((shiftRow, index) => (
+                            <tr key={shiftRow.id}>
+                              {index === 0 && (
+                                <th
+                                  scope="rowgroup"
+                                  rowSpan={shiftRows.length}
+                                  className="erp-wo-week-line-name"
+                                >
+                                  <span title={lineName(group)}>{lineName(group)}</span>
+                                </th>
+                              )}
+                              <th scope="row" className="erp-wo-week-shift">
+                                <span>{shiftRow.label}</span>
                               </th>
-                            )}
-                            <th scope="row" className="erp-wo-week-shift">
-                              <span>{shiftRow.label}</span>
-                            </th>
-                            {week.map((date) => {
-                              if (mergedHolidays.has(date))
-                                return index === 0 ? (
+                              {week.map((date) => {
+                                if (mergedHolidays.has(date))
+                                  return index === 0 ? (
+                                    <td
+                                      key={date}
+                                      rowSpan={shiftRows.length}
+                                      className={['erp-wo-holiday-day', dayClass(date) ?? '']
+                                        .join(' ')
+                                        .trim()}
+                                    >
+                                      <span className="erp-wo-holiday-day-label">휴일</span>
+                                    </td>
+                                  ) : null;
+                                const cellRows = cellRowsOf(group, date, shiftRow.id);
+                                const cellContext = cellContextOf(group, date, shiftRow.id);
+                                const rest = restDayOf(group, date);
+                                return (
                                   <td
                                     key={date}
-                                    rowSpan={shiftRows.length}
-                                    className={['erp-wo-holiday-day', dayClass(date) ?? '']
-                                      .join(' ')
-                                      .trim()}
+                                    className={
+                                      [rest ? 'erp-wo-holiday-day' : '', dayClass(date) ?? '']
+                                        .join(' ')
+                                        .trim() || undefined
+                                    }
                                   >
-                                    <span className="erp-wo-holiday-day-label">휴일</span>
-                                  </td>
-                                ) : null;
-                              const cellRows = cellRowsOf(group, date, shiftRow.id);
-                              const cellContext = cellContextOf(group, date, shiftRow.id);
-                              const rest = restDayOf(group, date);
-                              return (
-                                <td
-                                  key={date}
-                                  className={
-                                    [rest ? 'erp-wo-holiday-day' : '', dayClass(date) ?? '']
-                                      .join(' ')
-                                      .trim() || undefined
-                                  }
-                                >
-                                  {/* 빈 휴일 칸에만 「휴일」 — 계획이 있으면 빗금만(칸 높이를 지킨다). */}
-                                  {rest && cellRows.length === 0 && cellContext.length === 0 && (
-                                    <span className="erp-wo-holiday-day-label">휴일</span>
-                                  )}
-                                  {cellRows.map((row) => (
-                                    <WeeklyPlanCard
-                                      key={row.key}
-                                      planNo={nameOf(row)}
-                                      orderNo={rowIdentityOf?.(row).orderNo ?? orderNameOf?.(row)}
-                                      itemCode={rowIdentityOf?.(row).itemCode}
-                                      itemName={rowIdentityOf?.(row).itemName}
-                                      showItem={!boardItem}
-                                      quantity={formatQty(Number(row.draft.plannedQty) || 0)}
-                                      unit={unitOf(row)}
-                                      confirmed={row.confirmed}
-                                      selected={!contextPlan && selected?.key === row.key}
-                                      label={ui.selectPlan(nameOf(row))}
-                                      controls={editorId}
-                                      onSelect={() => toggle(row)}
-                                    />
-                                  ))}
-                                  {cellContext.map((plan) => (
-                                    <WeeklyPlanCard
-                                      key={`context-${plan.productionPlanId}`}
-                                      planNo={plan.planNo}
-                                      orderNo={plan.orderNo}
-                                      itemCode={plan.itemCode}
-                                      itemName={plan.itemName}
-                                      showItem={!boardItem}
-                                      quantity={formatQty(plan.plannedQty)}
-                                      unit={contextUnit(plan)}
-                                      confirmed={!!plan.confirmedAt}
-                                      other
-                                      selected={
-                                        contextPlan?.productionPlanId === plan.productionPlanId
-                                      }
-                                      label={`${plan.planNo} 상세 확인`}
-                                      controls={editorId}
-                                      onSelect={() => {
-                                        if (
+                                    {/* 빈 휴일 칸에만 「휴일」 — 계획이 있으면 빗금만(칸 높이를 지킨다). */}
+                                    {rest && cellRows.length === 0 && cellContext.length === 0 && (
+                                      <span className="erp-wo-holiday-day-label">휴일</span>
+                                    )}
+                                    {cellRows.map((row) => (
+                                      <WeeklyPlanCard
+                                        key={row.key}
+                                        planNo={nameOf(row)}
+                                        orderNo={rowIdentityOf?.(row).orderNo ?? orderNameOf?.(row)}
+                                        itemCode={rowIdentityOf?.(row).itemCode}
+                                        itemName={rowIdentityOf?.(row).itemName}
+                                        showItem={!boardItem}
+                                        quantity={formatQty(Number(row.draft.plannedQty) || 0)}
+                                        unit={unitOf(row)}
+                                        confirmed={row.confirmed}
+                                        selected={!contextPlan && selected?.key === row.key}
+                                        label={ui.selectPlan(nameOf(row))}
+                                        controls={editorId}
+                                        onSelect={() => toggle(row)}
+                                      />
+                                    ))}
+                                    {cellContext.map((plan) => (
+                                      <WeeklyPlanCard
+                                        key={`context-${plan.productionPlanId}`}
+                                        planNo={plan.planNo}
+                                        orderNo={plan.orderNo}
+                                        itemCode={plan.itemCode}
+                                        itemName={plan.itemName}
+                                        showItem={!boardItem}
+                                        quantity={formatQty(plan.plannedQty)}
+                                        unit={contextUnit(plan)}
+                                        confirmed={!!plan.confirmedAt}
+                                        other
+                                        selected={
                                           contextPlan?.productionPlanId === plan.productionPlanId
-                                        ) {
-                                          unpick();
-                                          return;
                                         }
-                                        setContextSelection(plan.productionPlanId);
-                                        requestAnimationFrame(revealEditor);
-                                      }}
-                                    />
-                                  ))}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        ))}
-                      </tbody>
-                    );
-                  })}
-                  {/*
-                   * 일 합계 — 이 화면 계획의 날짜별 생산량 합(사용자 지시 2026-12-02 「일자별 합계 수량을 표에」). 단위가 하나일 때만.
-                   */}
-                  {dayTotalUnit !== undefined && groups.length > 0 && (
-                    <tfoot>
-                      <tr>
-                        <th scope="row" colSpan={2}>
-                          일 합계
-                        </th>
-                        {week.map((date) => {
-                          const sum = rows
-                            .filter((row) => row.draft.planDate === date)
-                            .reduce((acc, row) => acc + (Number(row.draft.plannedQty) || 0), 0);
-                          return (
-                            <td
-                              key={date}
-                              className={dayClass(date)}
-                              data-empty={sum === 0 || undefined}
-                            >
-                              <span className="erp-wo-week-total">
-                                {sum === 0
-                                  ? '—'
-                                  : `${formatQty(Number(sum.toFixed(6)))} ${dayTotalUnit}`}
-                              </span>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    </tfoot>
-                  )}
-                </AdjustableNativeTable>
-              </div>
+                                        label={`${plan.planNo} 상세 확인`}
+                                        controls={editorId}
+                                        onSelect={() => pickContext(plan)}
+                                      />
+                                    ))}
+                                  </td>
+                                );
+                              })}
+                              {/* 주 합계 — 이 줄(라인 · 교대)의 이 화면 계획 합(사용자 결정 2026-12-02). */}
+                              {dayTotalUnit !== undefined &&
+                                (() => {
+                                  const sum = Number(
+                                    week
+                                      .flatMap((date) => cellRowsOf(group, date, shiftRow.id))
+                                      .reduce(
+                                        (acc, row) => acc + (Number(row.draft.plannedQty) || 0),
+                                        0,
+                                      )
+                                      .toFixed(6),
+                                  );
+                                  return (
+                                    <td
+                                      className="erp-wo-week-row-total"
+                                      data-empty={sum === 0 || undefined}
+                                    >
+                                      <span className="erp-wo-week-total">
+                                        {sum === 0 ? '—' : formatQty(sum)}
+                                      </span>
+                                    </td>
+                                  );
+                                })()}
+                            </tr>
+                          ))}
+                        </tbody>
+                      );
+                    })}
+                    {/*
+                     * 일 합계 — 이 화면 계획의 날짜별 생산량 합(사용자 지시 2026-12-02 「일자별 합계 수량을 표에」). 단위가 하나일 때만.
+                     */}
+                    {dayTotalUnit !== undefined && groups.length > 0 && (
+                      <tfoot>
+                        <tr>
+                          <th scope="row" colSpan={2}>
+                            일 합계
+                          </th>
+                          {week.map((date) => {
+                            const sum = dayTotalOf(date);
+                            return (
+                              <td
+                                key={date}
+                                className={dayClass(date)}
+                                data-empty={sum === 0 || undefined}
+                              >
+                                <span className="erp-wo-week-total">
+                                  {sum === 0
+                                    ? '—'
+                                    : `${formatQty(Number(sum.toFixed(6)))} ${dayTotalUnit}`}
+                                </span>
+                              </td>
+                            );
+                          })}
+                          {(() => {
+                            const sum = Number(
+                              week.reduce((acc, date) => acc + dayTotalOf(date), 0).toFixed(6),
+                            );
+                            return (
+                              <td
+                                className="erp-wo-week-row-total"
+                                data-empty={sum === 0 || undefined}
+                              >
+                                <span className="erp-wo-week-total">
+                                  {sum === 0 ? '—' : `${formatQty(sum)} ${dayTotalUnit}`}
+                                </span>
+                              </td>
+                            );
+                          })()}
+                        </tr>
+                      </tfoot>
+                    )}
+                  </AdjustableNativeTable>
+                </div>
+              )}
               {rows.length === 0 && contextRows.length === 0 && !context.isFetching && (
                 <MissingNotice title={t.empty} />
               )}
               {outsideWeek.length > 0 && (
                 <div className="erp-wo-plan-outside">
-                  <span>{ui.outsideWeek}</span>
+                  <span>{boardUnit === 'month' ? ui.outsideMonth : ui.outsideWeek}</span>
                   {outsideWeek.map((row) => (
                     <Button
                       key={row.key}

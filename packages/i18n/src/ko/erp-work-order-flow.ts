@@ -379,7 +379,12 @@ export const erpWorkOrderFlow = {
         /* 보기 전환 단추 이름(사용자 지시 2026-12-02 「주간 편성 → 달력, 계획 목록 → 목록」). */
         grid: '목록',
         week: '달력',
-        weekHeading: '생산 라인별 주간 편성',
+        /* 판 제목 — 주 · 월 보기가 함께 쓴다(사용자 결정 2026-12-02 「주 · 월 단위」). */
+        weekHeading: '생산 라인별 편성',
+        boardUnits: '보기 단위',
+        unitWeek: '주',
+        unitMonth: '월',
+        today: '오늘',
         gridHeading: '계획 목록',
         editor: '선택 계획 편집',
         /* 생산계획 위 수량 칸 — ERP W/O 수량을 「계획 수량」으로(사용자 지시 2026-12-02). */
@@ -395,8 +400,12 @@ export const erpWorkOrderFlow = {
         unsavedSummary: '편집 중인 수량을 포함합니다. 하단에서 계획을 저장하거나 확정하세요.',
         previousWeek: '이전 주',
         nextWeek: '다음 주',
+        previousMonth: '이전 달',
+        nextMonth: '다음 달',
         weekdays: ['월', '화', '수', '목', '금', '토', '일'],
         outsideWeek: '다른 주의 계획',
+        outsideMonth: '다른 달의 계획',
+        weekTotal: '주 합계',
         selectPlan: (name: string): string => `${name} 선택`,
       },
       newRow: (displayNo: number): string => `신규 계획 ${String(displayNo)}`,

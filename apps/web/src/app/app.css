@@ -40231,7 +40231,7 @@ body:has(
   max-width: 18rem;
 }
 
-.erp-wo-plan-workspace .erp-wo-week-actions button[aria-pressed='true'] {
+.erp-wo-plan-workspace .erp-wo-week-actions > button[aria-pressed='true'] {
   background: var(--planning-current);
   border-color: var(--planning-accent);
   color: var(--planning-accent);
@@ -47198,13 +47198,13 @@ main > .pane.notification-center-pane {
  * 「등록된 생산계획이 없습니다」 자리는 생산 라인 셋이 있는 것만큼 높이를 지킨다(사용자 지시 2026-12-02) — 달력은 라인 셋 ×
  * 교대 둘(줄 37px), 목록은 줄 셋. 안내는 가운데.
  */
-.erp-wo-plan-board .erp-wo-week-scroll + .erp-wo-missing-notice,
+.erp-wo-plan-board :is(.erp-wo-week-scroll, .erp-wo-month-scroll) + .erp-wo-missing-notice,
 .erp-wo-plan-board .erp-wo-adjustable-table .erp-wo-missing-notice {
   box-sizing: border-box;
   align-content: center;
   justify-items: center;
 }
-.erp-wo-plan-board .erp-wo-week-scroll + .erp-wo-missing-notice {
+.erp-wo-plan-board :is(.erp-wo-week-scroll, .erp-wo-month-scroll) + .erp-wo-missing-notice {
   min-height: calc(3 * 2 * 37px);
 }
 .erp-wo-plan-board .erp-wo-adjustable-table .erp-wo-missing-notice {
@@ -47214,25 +47214,25 @@ main > .pane.notification-center-pane {
  * 보기 · 배치 전환 단추는 덜 눈에 띄게(사용자 지시 2026-12-02) — 공용 붙임 단추의 검은 채움 대신 연한 회색 바탕 · 굵은 글자,
  * 테두리도 옅게. 고른 칸은 바탕과 굵기로만 안다.
  */
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools) .segmented {
+:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented {
   border-color: var(--outline-variant);
 }
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools) .segmented-option {
+:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented-option {
   min-height: 28px;
   padding: 0 var(--space-2);
   color: var(--on-surface-variant);
   font: var(--type-label-sm);
 }
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools) .segmented-option + .segmented-option {
+:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented-option + .segmented-option {
   border-left-color: var(--outline-variant);
 }
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools) .segmented-option.is-selected,
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools) .segmented-option.is-selected:hover {
+:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented-option.is-selected,
+:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented-option.is-selected:hover {
   background: var(--surface-container-high);
   color: var(--on-surface);
   font-weight: 700;
 }
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools) .segmented-option [class*='_icon_'] {
+:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented-option [class*='_icon_'] {
   font-size: 16px !important;
 }
 /* 좌우 배치에서 주간 편성 판도 줄 높이를 채워 선택 계획 편집 카드와 높이가 같다(사용자 지시 2026-12-02). */
@@ -48209,4 +48209,243 @@ dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [
 .lot-status-filter-wip-remaining {
   display: flex;
   align-items: center;
+}
+
+/*
+ * 생산 라인별 편성 — 주 · 월 보기(사용자 결정 2026-12-02 「주 7일 고정 · 월은 A안, 요일은 표시하지 않음」).
+ * 머리: 보는 기간 이름(「12월 1주」 · 「2026년 12월」) 옆에 날짜 범위를 보통 굵기로.
+ */
+.erp-wo-week-range > .erp-wo-week-dates {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+.erp-wo-board-unit {
+  display: inline-flex;
+}
+/* 주 합계 열 — 날짜 칸과 진한 2px 선으로 가르고 연한 바탕 · 굵은 숫자 오른쪽 맞춤. */
+.erp-wo-plan-workspace .erp-wo-week-table thead th:has(> .erp-wo-week-total-head),
+.erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-week-row-total {
+  border-left: 2px solid var(--outline);
+}
+.erp-wo-week-total-head {
+  display: block;
+  text-align: center;
+}
+.erp-wo-plan-workspace .erp-wo-week-table tbody td.erp-wo-week-row-total {
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+.erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-week-row-total[data-empty] {
+  color: var(--on-surface-muted);
+  font-weight: 500;
+}
+
+/*
+ * 월 보기 — 주 보기와 같은 생산 라인 · 교대 열(가로로 넘겨도 붙음) 옆에 1일 ~ 말일. 머리는 주 띠 · 날짜 숫자 두 줄(요일 없음),
+ * 주가 바뀌는 월요일 앞은 굵은 선, 칸에는 수량만 든 작은 칩(미확정 파랑 · 확정 초록 테두리, 다른 W/O 점선 · 옅게). 쉬는 날은
+ * 주 보기와 같은 빗금, 표 아래 일 합계 · 주 합계.
+ */
+.erp-wo-month-scroll {
+  overflow-x: auto;
+}
+.erp-wo-month-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: 2px solid var(--outline);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+.erp-wo-month-table th,
+.erp-wo-month-table td {
+  padding: 0;
+  border: 1px solid var(--outline-variant);
+}
+.erp-wo-month-head {
+  display: block;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.erp-wo-month-table thead th {
+  height: 26px;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-weight: 500;
+  vertical-align: middle;
+}
+.erp-wo-month-weeks > th {
+  padding: 0 var(--space-1);
+}
+.erp-wo-month-week-name {
+  color: var(--on-surface);
+  font-weight: 700;
+}
+.erp-wo-month-week-range {
+  margin-left: 6px;
+}
+.erp-wo-month-days > th,
+.erp-wo-month-table thead :is(.erp-wo-month-line-head, .erp-wo-month-shift-head) {
+  border-bottom: 2px solid var(--outline);
+}
+.erp-wo-month-table thead th.is-today {
+  background: var(--semantic-info-container);
+  color: var(--on-semantic-info-container);
+  font-weight: 700;
+}
+.erp-wo-month-table thead th.is-rest {
+  color: var(--semantic-error-text);
+}
+.erp-wo-month-table tbody th {
+  padding: 0 var(--space-2);
+  background: var(--surface);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  vertical-align: middle;
+}
+.erp-wo-month-table tbody th.erp-wo-month-shift {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-weight: 500;
+}
+.erp-wo-month-line-name > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 생산 라인 · 교대 열은 가로로 넘겨도 붙는다 — 교대 열 오른쪽 진한 선은 붙은 칸에서도 보이게 그림자로. */
+.erp-wo-month-table :is(.erp-wo-month-line-head, .erp-wo-month-line-name),
+.erp-wo-month-table tfoot th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.erp-wo-month-table :is(.erp-wo-month-shift-head, .erp-wo-month-shift) {
+  position: sticky;
+  left: 136px;
+  z-index: 1;
+}
+.erp-wo-month-table :is(.erp-wo-month-shift-head, .erp-wo-month-shift),
+.erp-wo-month-table tfoot th {
+  box-shadow: inset -2px 0 0 var(--outline);
+}
+.erp-wo-month-table tbody td {
+  height: 24px;
+  padding: 3px 2px;
+  background: var(--surface);
+  vertical-align: middle;
+}
+.erp-wo-month-table td.is-today {
+  background: var(--semantic-info-container);
+}
+.erp-wo-month-table tbody td.is-holiday {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 5px, var(--outline-variant) 5px 6px),
+    var(--surface-container-low);
+}
+.erp-wo-month-table .is-week-start {
+  border-left: 2px solid var(--outline);
+}
+/* 같은 라인의 교대 사이 선은 없고 칩 간격 2px, 라인 사이는 진한 2px 선(주 보기와 같다). */
+.erp-wo-month-line > tr:not(:last-child) > :is(td, th.erp-wo-month-shift) {
+  border-bottom: none;
+  padding-bottom: 1px;
+}
+.erp-wo-month-line > tr + tr > :is(td, th.erp-wo-month-shift) {
+  border-top: none;
+  padding-top: 1px;
+}
+.erp-wo-month-line + .erp-wo-month-line > tr:first-child > * {
+  border-top: 2px solid var(--outline);
+}
+.erp-wo-month-chip {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--semantic-info);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--on-surface);
+  font: var(--type-label-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.erp-wo-month-chip + .erp-wo-month-chip {
+  margin-top: 2px;
+}
+.erp-wo-month-chip[data-confirmed='true'] {
+  border-color: var(--semantic-success);
+}
+.erp-wo-month-chip.is-other {
+  border-style: dashed;
+  border-color: var(--outline-variant);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-weight: 500;
+  opacity: 0.55;
+}
+.erp-wo-month-chip[aria-pressed='true'] {
+  border-color: var(--on-surface);
+  box-shadow: 0 0 0 1px var(--on-surface);
+  opacity: 1;
+}
+.erp-wo-month-chip.is-other[aria-pressed='true'] {
+  opacity: 0.85;
+}
+.erp-wo-month-chip:focus-visible {
+  outline: 2px solid var(--semantic-info);
+  outline-offset: 1px;
+}
+.erp-wo-month-table tfoot :is(th, td) {
+  height: 26px;
+  padding: 0 3px;
+  border-top: 2px solid var(--outline);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font: var(--type-label-sm);
+  font-weight: 700;
+  vertical-align: middle;
+}
+.erp-wo-month-table tfoot .erp-wo-month-week-totals > :is(th, td) {
+  border-top: 1px solid var(--outline-variant);
+}
+.erp-wo-month-table tfoot td.is-today {
+  background: var(--semantic-info-container);
+}
+.erp-wo-month-total {
+  display: block;
+  overflow: hidden;
+  text-align: right;
+  white-space: nowrap;
+}
+/* 일 합계는 칸(26px~)에 세 자리 · 「1.2k」가 다 들어가게 여백 1px · 11px. */
+.erp-wo-month-table tfoot tr:first-child td {
+  padding: 0 1px;
+}
+.erp-wo-month-table tfoot tr:first-child .erp-wo-month-total {
+  font-size: 11px;
+  letter-spacing: -0.2px;
+}
+.erp-wo-month-week-totals .erp-wo-month-total {
+  text-align: center;
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.erp-wo-month-week-totals td[data-empty] .erp-wo-month-total {
+  color: var(--on-surface-muted);
+  font-weight: 500;
 }
