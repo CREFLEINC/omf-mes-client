@@ -18207,6 +18207,20 @@ dialog.layout-editor-dialog {
   min-height: var(--disposal-request-control-height, 40px);
 }
 
+/* 폐기 업체가 없을 때 — 체크와 안내를 한 줄에, 안내는 글 길이만큼만(사용자 지시 2026-12-02). */
+.disposal-request-form > .disposal-request-self.is-locked {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-4);
+}
+
+.disposal-request-form > .disposal-request-self.is-locked > .iqc-inspection-action-note {
+  min-height: 0;
+  width: fit-content;
+  margin: 0;
+}
+
 /* 사유 ⓘ 안내는 한 줄로(사용자 지시 2026-12-02). */
 .disposal-request-form .info-tip-anchor > [role='tooltip'] {
   max-width: none;

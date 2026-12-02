@@ -168,7 +168,14 @@ export const RequestPane = ({
             {partnerError !== undefined && <span className="field-error">{partnerError}</span>}
           </div>
         )}
-        <div className="field-cell disposal-request-self">
+        {/* 폐기 업체가 없으면 거래처 칸이 빠진 자리까지 쓰고, 안내를 체크 오른쪽에 둔다(사용자 지시 2026-12-02). */}
+        <div
+          className={
+            hasNoPartner
+              ? 'field-cell disposal-request-self form-grid-full is-locked'
+              : 'field-cell disposal-request-self'
+          }
+        >
           <Checkbox
             /*
              * ⛔ **이름을 `aria-label` 로 «못박는다».** 자식 글만 두면 실기 브라우저에서 접근성
@@ -183,13 +190,13 @@ export const RequestPane = ({
           >
             {t.issue.selfDisposal}
           </Checkbox>
+          {hasNoPartner && (
+            <p className="iqc-inspection-action-note" data-tone="info" role="status">
+              <Icon name="info" size={16} aria-hidden />
+              {t.issue.noPartnerNote}
+            </p>
+          )}
         </div>
-        {hasNoPartner && (
-          <p className="iqc-inspection-action-note form-grid-full" data-tone="info" role="status">
-            <Icon name="info" size={16} aria-hidden />
-            {t.issue.noPartnerNote}
-          </p>
-        )}
         {/* 처분 사유를 옮겨 둔 기본값이라는 안내는 라벨 옆 ⓘ — DS 라벨은 글자만 받아 같은 `id` 로 잇는다. */}
         <div className="field-cell form-grid-full">
           <InfoLabel
