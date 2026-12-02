@@ -11,6 +11,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   title: 'Tra cứu tồn kho · trạng thái',
   breadcrumbRoot: 'Quản lý mua hàng / vật tư',
   panes: {
+    search: 'Điều kiện tra cứu',
     list: 'Danh sách số dư tồn kho',
     detail: 'Chi tiết LOT',
     history: 'Lịch sử xuất nhập',

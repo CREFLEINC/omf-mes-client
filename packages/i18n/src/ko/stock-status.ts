@@ -19,6 +19,7 @@ export const stockStatus = {
   title: '재고 현황·상태 조회',
   breadcrumbRoot: '구매 / 자재 관리',
   panes: {
+    search: '조회 조건',
     list: '재고 잔액 목록',
     /*
      * **드로어도 창도 아닌 「아래 구획」이다**(계획 결정 2). 디자인 시스템에 드로어가 없고,

@@ -73,16 +73,18 @@ const renderTable = (overrides: Partial<BalanceTableProps> = {}) => {
 
 const table = (): HTMLElement => screen.getByRole('table');
 
-const headerNames = (): string[] =>
-  within(table())
-    .getAllByRole('columnheader')
-    .map((cell) => cell.textContent ?? '');
+/* 머리글마다 열 순서 손잡이(아이콘 글자 `drag_indicator`)가 붙는다 — 이름만 견준다. */
+const nameOf = (cell: HTMLElement): string =>
+  (cell.textContent ?? '').replace('drag_indicator', '');
 
+const headerNames = (): string[] => within(table()).getAllByRole('columnheader').map(nameOf);
+
+/* 정렬할 수 있는 머리글은 `aria-sort` 를 갖는다(정렬 전이면 `none`). 열 순서 손잡이도 단추라 단추 유무로는 가를 수 없다. */
 const sortableHeaderNames = (): string[] =>
   within(table())
     .getAllByRole('columnheader')
-    .filter((cell) => within(cell).queryByRole('button') !== null)
-    .map((cell) => cell.textContent ?? '');
+    .filter((cell) => cell.hasAttribute('aria-sort'))
+    .map(nameOf);
 
 /**
  * 지금 **정렬 표시가 켜져 있는** 머리글. 「정렬할 수 있다」(위)와 다르다 —
@@ -96,7 +98,7 @@ const sortedHeaderNames = (): string[] =>
 
       return direction !== null && direction !== 'none';
     })
-    .map((cell) => cell.textContent ?? '');
+    .map(nameOf);
 
 const SELECTION = { selectedLotId: null, onToggleSelect: (): void => undefined };
 
@@ -233,7 +235,7 @@ describe('BalanceTable — 정렬 가능한 열', () => {
 
     const header = within(table())
       .getAllByRole('columnheader')
-      .find((cell) => cell.textContent === t.table.onHandQty);
+      .find((cell) => nameOf(cell) === t.table.onHandQty);
 
     expect(header).toHaveAttribute('aria-sort', 'ascending');
   });
@@ -411,11 +413,15 @@ describe('BalanceTable — null이 뜻을 갖는 자리', () => {
     expect(within(table()).queryByText(t.values.unknown)).not.toBeInTheDocument();
   });
 
-  /* 계약이 「소유가 자사가 아닐 때의 거래처」로 두었다 — 비는 것이 곧 자사 소유다. */
-  it('소유처가 없는 줄은 「(자사 소유)」다', () => {
+  /*
+   * 계약이 「소유가 자사가 아닐 때의 거래처」로 두었다 — 비는 것이 곧 자사 소유다.
+   * 자사 소유는 소유 구분 라벨 하나만 — 「(자사 소유)」 글자를 겹쳐 내지 않는다(사용자 지시 2026-12-02).
+   */
+  it('소유처가 없는 줄은 소유 구분 라벨만 보인다', () => {
     renderTable({ view: 'item', rows: [balance({ ownerPartnerId: null })] });
 
-    expect(within(table()).getByText(t.values.ownedBySelf)).toBeInTheDocument();
+    expect(within(table()).getByText('SAMPLE_OWN_A')).toBeInTheDocument();
+    expect(within(table()).queryByText(t.values.ownedBySelf)).not.toBeInTheDocument();
     expect(within(table()).queryByText(t.values.empty)).not.toBeInTheDocument();
   });
 

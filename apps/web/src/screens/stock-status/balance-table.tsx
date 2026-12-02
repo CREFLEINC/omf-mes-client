@@ -11,6 +11,9 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
+import { useColumnOrder } from '../../patterns/column-grip-order';
+import { useFitColumns } from '../../patterns/column-fit';
+import { useColumnWidths } from '../../patterns/column-resize';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { formatTransactionAt } from './as-of';
 import type { StockCodeNames } from './code-names';
@@ -383,11 +386,10 @@ export const buildBalanceColumns = ({
            * 「소유가 자사가 아닐 때의 거래처」로 두어 비는 것이 곧 자사 소유다.
            * 대시로 두면 자료 누락으로 읽힌다.
            */}
-          <span>
-            {row.ownerPartnerId === null
-              ? t.values.ownedBySelf
-              : describeReference(toReference(partnerLookup, row.ownerPartnerId))}
-          </span>
+          {/* 자사 소유는 라벨 하나만 — 「(자사 소유)」 글자와 겹쳐 보이지 않게(사용자 지시 2026-12-02). */}
+          {row.ownerPartnerId !== null && (
+            <span>{describeReference(toReference(partnerLookup, row.ownerPartnerId))}</span>
+          )}
           {codeChip(row.ownershipTypeCode, codeNames?.ownership)}
         </div>
       ),
@@ -470,6 +472,10 @@ export const BalanceTable = ({
     ...(onFilterInboundLot === undefined ? {} : { onFilterInboundLot }),
     ...(onPickRow === undefined ? {} : { onPickRow, pickedRowKey: pickedRowKey ?? null }),
   });
+  /* 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다(다른 목록과 같다 · 사용자 지시 2026-12-02). */
+  const ordered = useColumnOrder('omf-mes:stock-status:columns:balances:order', columns);
+  const resizable = useColumnWidths('omf-mes:stock-status:columns:balances', ordered);
+  const fit = useFitColumns(resizable.columns, { scrollX: true });
   const groupAxis = groupAxisOf(view);
 
   if (isLoading) {
@@ -548,10 +554,15 @@ export const BalanceTable = ({
        * 스크롤 상자는 디자인 시스템 `Table`이 이미 갖고 있어 우리가 만들지 않는다.
        */}
       {/* 줄 아무 곳이나 누르면 그 LOT 의 상세를 연다(LOT별 보기 · 사용자 지시 2026-11-26). */}
-      <div className="wide-table" {...rowPickHandlers}>
+      <div
+        ref={fit.ref}
+        className="wide-table stock-status-balance-table"
+        style={resizable.style}
+        {...rowPickHandlers}
+      >
         <Table
           density="compact"
-          columns={columns}
+          columns={fit.columns}
           rows={rows}
           /*
            * `inventoryBalanceId`가 묶인 줄에는 없어 행을 가르는 축 전부를 이어 키를 만든다.

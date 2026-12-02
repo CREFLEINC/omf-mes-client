@@ -385,7 +385,7 @@ const balanceTable = (): HTMLElement => screen.getByRole('table');
 const headerNames = (): string[] =>
   within(balanceTable())
     .getAllByRole('columnheader')
-    .map((cell) => cell.textContent ?? '');
+    .map((cell) => (cell.textContent ?? '').replace('drag_indicator', ''));
 
 /**
  * 지금 정렬 표시가 켜져 있는 머리글. **`aria-sort`로 본다** — 주소의 `sort` 키만 보면
@@ -399,7 +399,7 @@ const sortedHeaderNames = (): string[] =>
 
       return direction !== null && direction !== 'none';
     })
-    .map((cell) => cell.textContent ?? '');
+    .map((cell) => (cell.textContent ?? '').replace('drag_indicator', ''));
 
 describe('StockStatusScreen — 창고를 고르기 전', () => {
   /*
@@ -2836,7 +2836,11 @@ describe('StockStatusScreen — 이력과 다른 구획의 관계', () => {
 
     await screen.findByRole('region', { name: t.panes.history });
 
-    await user.click(within(listPane()).getByRole('button', { name: messages.common.search }));
+    await user.click(
+      within(screen.getByRole('region', { name: t.panes.search })).getByRole('button', {
+        name: messages.common.search,
+      }),
+    );
 
     await waitFor(() => {
       expect(currentLocation()).not.toContain('sel=');

@@ -16,7 +16,12 @@ import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { usePageHub } from '../../patterns/page-hub';
-import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
+import {
+  PaneListHead,
+  PaneSplitter,
+  useFitToViewport,
+  usePaneSplit,
+} from '../../patterns/po-board';
 import {
   PaneHeightSplitter,
   SplitOrientationToggle,
@@ -151,7 +156,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
    * 「⋯」 좌우/상하 배치 · 목록 접기 · #360). 다른 두 보기는 상세가 없어 종전처럼 목록 한 칸이다.
    * 감싸는 상자와 목록 상자는 보기와 상관없이 같은 자리에 둔다 — 보기를 바꿔도 조회 조건 줄이 다시 그려지지 않는다.
    */
-  const { splitRef } = useFitToViewport();
+  const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:stock-status:split', 0.5);
   const layout = useSplitOrientation('omf-mes:stock-status:split-orientation');
   const isStacked = layout.orientation === 'column';
@@ -1006,6 +1011,72 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       )}
 
+      {/* 조회 조건은 목록 위 별도 상자 — 수입검사 · 단말 관리와 같은 조회 묶음(filter-field-surface · 사용자 지시 2026-12-02). */}
+      <section
+        ref={aboveRef}
+        className="pane stock-status-search filter-field-surface"
+        aria-label={t.panes.search}
+      >
+        {/* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
+        <BalanceFilterBar
+          appliedFilters={filters}
+          warehouseOptions={toSelectOptions(warehouses)}
+          lotOptions={toSelectOptions(lots)}
+          locationOptions={toSelectOptions(draftLocations)}
+          qualityStatusOptions={toCodeOptions(
+            PLACEHOLDER_QUALITY_STATUS_CODES,
+            rows,
+            (row) => row.qualityStatusCode,
+            filters.qualityStatus,
+          )}
+          inventoryStatusOptions={toCodeOptions(
+            PLACEHOLDER_INVENTORY_STATUS_CODES,
+            rows,
+            (row) => row.inventoryStatusCode,
+            filters.inventoryStatus,
+          )}
+          ownershipOptions={toCodeOptions(
+            PLACEHOLDER_OWNERSHIP_TYPE_CODES,
+            rows,
+            (row) => row.ownershipTypeCode,
+            filters.ownership,
+          )}
+          chipNames={{
+            warehouse: describeReference(toReference(warehouses, warehouseId)),
+            item: describeReference(
+              toReference(itemId === null ? items : (itemNames.get(itemId) ?? items), itemId),
+            ),
+            lot: describeReference(toReference(lots, toLookupId(filters.lot))),
+            location: describeReference(toReference(locations, toLookupId(filters.location))),
+            qualityStatus: codeNames.quality(filters.qualityStatus),
+            inventoryStatus: codeNames.inventory(filters.inventoryStatus),
+            ownership: codeNames.ownership(filters.ownership),
+          }}
+          codeNames={codeNames}
+          /* 「창고를 고르면 채워집니다」 안내는 걷었다(사용자 지시 2026-11-18). */
+          onWarehouseChange={setDraftWarehouse}
+          referencesFailed={filterReferences.some((reference) => reference.isError)}
+          onRetryReferences={retryFilterReferences}
+          onSearch={(nextFilters) => {
+            apply(view, nextFilters, sortKey);
+          }}
+          onRemoveFilter={(key) => {
+            apply(
+              view,
+              { ...filters, [key]: typeof filters[key] === 'boolean' ? false : '' },
+              sortKey,
+            );
+          }}
+          /*
+           * **초기화는 정렬도 없앤다**(수명 표 3행 — 검증 1회차 F2 정정).
+           * 첫 진입과 같은 상태로 되돌린다: 주소에 `sort`가 없는 것이 곧 「정렬 없음」이다.
+           */
+          onReset={() => {
+            apply(view, EMPTY_FILTERS, null);
+          }}
+        />
+      </section>
+
       <div
         ref={splitRef}
         className={
@@ -1020,65 +1091,13 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           className={hasLotDetail ? 'pane list-detail-list' : 'pane'}
           aria-label={t.panes.list}
         >
-          {/* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
-          <BalanceFilterBar
-            appliedFilters={filters}
-            warehouseOptions={toSelectOptions(warehouses)}
-            lotOptions={toSelectOptions(lots)}
-            locationOptions={toSelectOptions(draftLocations)}
-            qualityStatusOptions={toCodeOptions(
-              PLACEHOLDER_QUALITY_STATUS_CODES,
-              rows,
-              (row) => row.qualityStatusCode,
-              filters.qualityStatus,
-            )}
-            inventoryStatusOptions={toCodeOptions(
-              PLACEHOLDER_INVENTORY_STATUS_CODES,
-              rows,
-              (row) => row.inventoryStatusCode,
-              filters.inventoryStatus,
-            )}
-            ownershipOptions={toCodeOptions(
-              PLACEHOLDER_OWNERSHIP_TYPE_CODES,
-              rows,
-              (row) => row.ownershipTypeCode,
-              filters.ownership,
-            )}
-            chipNames={{
-              warehouse: describeReference(toReference(warehouses, warehouseId)),
-              item: describeReference(
-                toReference(itemId === null ? items : (itemNames.get(itemId) ?? items), itemId),
-              ),
-              lot: describeReference(toReference(lots, toLookupId(filters.lot))),
-              location: describeReference(toReference(locations, toLookupId(filters.location))),
-              qualityStatus: codeNames.quality(filters.qualityStatus),
-              inventoryStatus: codeNames.inventory(filters.inventoryStatus),
-              ownership: codeNames.ownership(filters.ownership),
-            }}
-            codeNames={codeNames}
-            /* 「창고를 고르면 채워집니다」 안내는 걷었다(사용자 지시 2026-11-18). */
-            onWarehouseChange={setDraftWarehouse}
-            referencesFailed={filterReferences.some((reference) => reference.isError)}
-            onRetryReferences={retryFilterReferences}
-            onSearch={(nextFilters) => {
-              apply(view, nextFilters, sortKey);
-            }}
-            onRemoveFilter={(key) => {
-              apply(
-                view,
-                { ...filters, [key]: typeof filters[key] === 'boolean' ? false : '' },
-                sortKey,
-              );
-            }}
-            /*
-             * **초기화는 정렬도 없앤다**(수명 표 3행 — 검증 1회차 F2 정정).
-             * 첫 진입과 같은 상태로 되돌린다: 주소에 `sort`가 없는 것이 곧 「정렬 없음」이다.
-             */
-            onReset={() => {
-              apply(view, EMPTY_FILTERS, null);
-            }}
-          />
-
+          {/* 목록 제목 줄 — 다른 목록 · 상세 화면과 같은 「목록 N건 … [목록 접기]」(사용자 지시 2026-12-02). */}
+          {hasLotDetail && (
+            <PaneListHead
+              title={t.panes.list}
+              collapse={{ ...listCollapse, count: list.data?.page.total }}
+            />
+          )}
           <Tabs aria-label={t.views.label} items={tabItems} value={view} onChange={changeView} />
         </section>
         {hasLotDetail && (
@@ -1086,7 +1105,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
             label={messages.common.inspectionHub.splitter}
             ratio={split.ratio}
             onChange={split.commit}
-            collapse={listCollapse}
+            collapse={{ ...listCollapse, count: list.data?.page.total }}
           />
         )}
         {hasLotDetail && isStacked && (
