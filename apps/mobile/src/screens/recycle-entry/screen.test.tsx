@@ -42,7 +42,6 @@ const itemRow = (overrides: Record<string, unknown> = {}) => ({
   itemCode: CODE,
   itemName: '원자재',
   fifoPolicyCode: 'FIFO',
-  mesCategoryCode: 'RECYCLED',
   baseUomId: 9,
   isActive: true,
   ...overrides,
@@ -59,7 +58,7 @@ const routes = (options: Options = {}): StubRoute[] => [
     match: (req) => new URL(req.url).pathname === '/mdm/items',
     respond: () =>
       jsonResponse({
-        items: options.items ?? [itemRow({ itemId: 30, mesCategoryCode: 'NEW' }), itemRow()],
+        items: options.items ?? [itemRow({ itemId: 30, itemCode: 'ABC-1234' }), itemRow()],
         page,
       }),
   },
@@ -172,10 +171,8 @@ const byCode: StubRoute = {
 };
 
 describe('재생재 등록 화면', () => {
-  /*
-   * 품목코드 하나에 행이 둘 온다. 신재를 잡으면 신재로 재고가 늘고 되돌릴 자리가 없다.
-   */
-  it('같은 코드로 온 신재와 재생재 중 재생재를 고른다', async () => {
+  /* 서버 찾기는 부분 일치다 — 비슷한 코드가 먼저 와도 코드가 같은 품목을 고른다(omf-all-around#376). */
+  it('찾은 행 중 코드가 같은 품목을 고른다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount([entryRoute(seen)]);
@@ -196,13 +193,13 @@ describe('재생재 등록 화면', () => {
   });
 
   /* 이 화면은 품목을 만들지 않는다. 없으면 어디서 만드는지 알린다. */
-  it('재생재 품목 행이 없으면 등록할 수 없다고 말한다', async () => {
+  it('코드가 같은 품목이 없으면 등록할 수 없다고 말한다', async () => {
     const user = userEvent.setup();
-    mount([], { items: [itemRow({ itemId: 30, mesCategoryCode: 'NEW' })] });
+    mount([], { items: [itemRow({ itemId: 30, itemCode: 'ABC-1234' })] });
     await findItem(user);
 
-    expect(await screen.findByText(/등록되지 않은 재생재 품목입니다 — 읽은 값 /)).toBeTruthy();
-    expect(screen.getByText('관리웹에서 재생재 품목을 먼저 등록해야 합니다.')).toBeTruthy();
+    expect(await screen.findByText(/등록되지 않은 품목입니다 — 읽은 값 /)).toBeTruthy();
+    expect(screen.getByText('품목코드를 다시 확인하세요.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '재생재 등록' })).toBeNull();
   });
 
@@ -367,7 +364,7 @@ describe('재생재 등록 화면', () => {
     /* 제목은 창이 닫혀도 DOM 에 남는다. 닿을 수 있는 단추로 열렸는지를 잰다. */
     expect(await screen.findByRole('button', { name: '그대로 두기' })).toBeTruthy();
     expect(
-      screen.queryByText(`등록되지 않은 재생재 품목입니다 — 읽은 값 ${OTHER_CODE}`),
+      screen.queryByText(`등록되지 않은 품목입니다 — 읽은 값 ${OTHER_CODE}`),
     ).toBeNull();
   });
 
@@ -382,7 +379,7 @@ describe('재생재 등록 화면', () => {
     await user.click(await screen.findByRole('button', { name: '새로 읽은 값으로' }));
 
     expect(
-      await screen.findByText(`등록되지 않은 재생재 품목입니다 — 읽은 값 ${OTHER_CODE}`),
+      await screen.findByText(`등록되지 않은 품목입니다 — 읽은 값 ${OTHER_CODE}`),
     ).toBeTruthy();
   });
 
