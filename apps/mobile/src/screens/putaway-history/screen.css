@@ -16,7 +16,7 @@
   padding-top: var(--space-3, 12px);
 }
 
-/* 날짜 ‹ › — 가운데 날짜와 기준 · 건수, 양옆에 하루씩 옮기는 단추. */
+/* 날짜 ‹ › — 가운데 날짜, 양옆에 하루씩 옮기는 단추(시안 A · 사용자 결정 2026-12-02). */
 .putaway-history__date {
   display: flex;
   align-items: center;
@@ -25,62 +25,162 @@
 }
 
 .putaway-history__day {
-  display: flex;
   flex: 1 1 0;
-  flex-direction: column;
-  align-items: center;
   min-width: 0;
+  font: var(--type-title-sm);
   text-align: center;
 }
 
-.putaway-history__sub {
-  color: var(--on-surface-muted, inherit);
-  overflow-wrap: anywhere;
-}
-
-.putaway-history__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2, 8px);
+.putaway-history__count {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  font: var(--type-title-sm);
 }
 
-/* 한 건이 한 장. 누르는 카드가 아니라 테두리 없이 바탕만 올린다(읽기 전용). */
-.putaway-history__row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-2, 8px) var(--space-3, 12px);
-  border-radius: var(--radius-md);
+/*
+ * 한 줄 표 — No · 시각 · 품목코드 · 위치 · 수량. 입하 등록 표(receive-tally)와 같은 상자 · 줄 모양이고, 이 표는 머리 줄을
+ * 보인다(시안 A).
+ */
+.putaway-history__box {
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
-/* 입고가 취소된 줄은 남기되 흐리게 — 「입고 취소됨」 칩이 까닭을 말한다. */
-.putaway-history__row--cancelled {
+.putaway-history__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--type-body-sm);
+}
+
+.putaway-history__col-no {
+  width: calc(var(--row-no-digits, 2) * 1ch + 8px);
+}
+
+.putaway-history__col-time {
+  width: 44px;
+}
+
+.putaway-history__col-place {
+  width: 34%;
+}
+
+.putaway-history__col-qty {
+  width: 76px;
+}
+
+.putaway-history__table thead th {
+  height: 28px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.putaway-history__table td {
+  height: 40px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--surface-container-high);
+  white-space: nowrap;
+}
+
+.putaway-history__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.putaway-history__table .putaway-history__no {
+  color: var(--on-surface-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.putaway-history__time {
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 품목 칸의 단추 — 셸의 단추 규칙보다 앞서게 표 클래스를 겹친다. 줄 전체도 누르면 시트가 열린다. */
+.putaway-history__table td.putaway-history__item {
+  padding: 0;
+}
+
+.putaway-history__table .putaway-history__open {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-1, 4px);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.putaway-history__row {
+  cursor: pointer;
+}
+
+.putaway-history__code {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.putaway-history__table .putaway-history__num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.putaway-history__table td.putaway-history__num {
+  padding-inline-end: var(--space-3, 12px);
+}
+
+.putaway-history__num small {
+  margin-inline-start: 2px;
+  color: var(--on-surface-muted);
+  font-size: 10px;
+}
+
+/* 줄의 예외 — 입고 취소됨은 흐리게, 취소 요청 중 · 불량은 옅은 경고 바탕(까닭은 시트의 칩). */
+.putaway-history__row[data-state='cancelled'] > td {
+  color: var(--on-surface-muted);
   opacity: 0.62;
 }
 
-/* 라벨과 대조하는 값이라 자리가 흔들리지 않게 고정폭으로, 긴 LOT 번호는 아무 데서나 접는다. */
-.putaway-history__route {
+.putaway-history__row[data-state='requested'] > td,
+.putaway-history__row[data-state='defective'] > td {
+  background: var(--semantic-warning-container);
+}
+
+.putaway-history__more {
+  width: 100%;
+}
+
+/* 시트 — 이름표 칸(patterns/item-sheet.css). 경로는 위치 코드 아래 작게, LOT 번호는 아무 데서나 접는다. */
+.putaway-history__facts {
+  padding: var(--space-4, 16px);
+}
+
+.putaway-history__lot {
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.putaway-history__item {
-  font-weight: 700;
-  overflow-wrap: anywhere;
+.putaway-history__path {
+  display: block;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
 }
 
 .putaway-history__chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1, 4px);
-  padding-block: 2px;
-}
-
-.putaway-history__more {
-  width: 100%;
 }

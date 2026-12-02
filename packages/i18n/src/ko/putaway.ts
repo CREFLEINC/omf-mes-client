@@ -1,11 +1,11 @@
 /**
- * M-01-05 적치·입고 완료 — 받아 둔 자재를 제자리에 두고 그 사실을 남긴다.
+ * M-01-05 적치(화면 이름 「적치·입고 완료」에서 바꿈, 사용자 지시 2026-12-02) — 받아 둔 자재를 제자리에 두고 그 사실을 남긴다.
  *
  * 지시가 둬도 되는 위치(품목을 보관 품목으로 걸어 둔 위치)를 싣는다. 있으면 그 중 아무 데나 받고,
  * 다른 곳에 두면 다음 사람이 찾지 못한다. 비면 이 창고 어디든 두되 어디에 두었는지는 반드시 남긴다.
  */
 export const putaway = {
-  title: '적치·입고 완료',
+  title: '적치',
   /** 전송 실패한 기록 목록에서 이 기록이 무엇인지 알리는 이름. */
   record: '적치 완료',
   worker: {
@@ -62,12 +62,12 @@ export const putaway = {
     label: '자재 LOT 스캔',
     manual: '직접 입력',
     manualSubmit: '입력한 LOT 으로',
-    /** 위치 라벨 같은 다른 라벨이거나, 등록되지 않은 LOT. 목록은 그대로 둔다. */
-    notLot: 'LOT 라벨이 아니거나 등록되지 않은 LOT 입니다',
-    none: '이 LOT 의 적치 지시가 없습니다',
-    noneHint: '지시를 이미 끝냈거나 다른 기기에서 먼저 적치했습니다',
+    /** 위치 라벨 같은 다른 라벨이거나, 등록되지 않은 LOT. 목록은 그대로 둔다. 본문은 읽은 값. */
+    notLot: '등록되지 않은 자재 LOT 라벨입니다',
+    none: '이 자재의 적치 지시가 없습니다',
+    noneHint: '이미 적치했거나 다른 기기에서 먼저 적치했습니다',
     /** 같은 LOT 을 나눠 입고하면 지시가 여럿이다 - 그 지시만 남기고 고르게 한다. */
-    many: (count: string) => `이 LOT 의 적치 지시 ${count}건 — 하나를 고르세요`,
+    many: (count: string) => `이 자재의 적치 지시가 ${count}건 있습니다`,
     showAll: '전체 지시 보기',
     /** LOT 으로 연 지시의 LOT 판정 - 목록에서 이미 읽었다. */
     fromList: '목록에서 스캔한 LOT 입니다',
@@ -161,7 +161,18 @@ export const putaway = {
   /** 단말 보관소가 거절한 경우. 적은 것이 어디에도 없으므로 기록되지 않았다고 말한다. */
   saveFailed: {
     title: '적치를 저장하지 못했습니다',
-    description: '기록되지 않았습니다. 다시 시도하세요.',
+    description: '위치를 다시 스캔해 주세요.',
+  },
+  /**
+   * 방금 적치한 결과 알림(사용자 지시 2026-12-02) — 위치를 제목 문장에, 품목코드 · 수량을 본문에. 자재 LOT 번호 · 입고 번호 ·
+   * 창고는 적지 않는다. 오른쪽 ✕ 로 닫는다.
+   */
+  result: {
+    sent: (location: string) => `${location}에 적치했습니다`,
+    queued: (location: string) => `${location} 적치를 전송 대기에 저장했습니다`,
+    rejected: (location: string) => `${location}에 적치하지 못했습니다`,
+    item: (itemCode: string, qty: string) => `${itemCode} ${qty}`,
+    close: '알림 닫기',
   },
   noWorker: '사번을 먼저 확인하세요',
   /** 목록 머리 줄 오른쪽 — 지난 적치는 「적치 기록」(M-01-14)에서 본다(피처 011). */
@@ -177,8 +188,8 @@ export const putaway = {
      */
     count: (lots: string) => `${lots}건`,
     lotsLegend: '적치 대기 자재 목록',
-    lotsLoading: '적치 대기 LOT 을 불러오는 중입니다',
-    lotsLoadFailed: '적치 대기 LOT 을 확인할 수 없습니다. 연결을 확인하세요.',
+    lotsLoading: '적치 대기 자재를 불러오는 중입니다',
+    lotsLoadFailed: '적치 대기 자재를 불러오지 못했습니다. 연결 상태를 확인해 주세요.',
     tasksLegend: '적치 지시',
     /** 두 목록이 모두 비었을 때. */
     none: '적치할 LOT 과 적치 지시가 없습니다',
@@ -208,20 +219,20 @@ export const putaway = {
     defective: '불량',
     normal: '정상',
     lotScanPrompt: '자재 LOT 라벨을 스캔하면 그 LOT 을 엽니다',
-    finding: 'LOT 을 확인하는 중입니다',
-    findFailed: 'LOT 을 확인할 수 없습니다. 연결을 확인하세요.',
-    /** 적치 대기가 아닌 LOT 을 스캔했을 때 — 서버 이유 코드마다(FR-011). */
+    finding: '자재 LOT을 확인하는 중입니다',
+    findFailed: '자재 LOT을 확인하지 못했습니다. 연결 상태를 확인해 주세요.',
+    /** 적치 대기가 아닌 LOT 을 스캔했을 때 — 서버 이유 코드마다(FR-011). 문장으로(사용자 지시 2026-12-02). */
     reason: {
-      RECEIVING: '입하 마감 전',
-      INSPECTION: 'IQC 판정 전(보류)',
-      ALREADY_PUT_AWAY: '이미 적치됨',
-      HAS_TASK: '적치 지시가 있는 LOT 입니다',
-      DISPOSED: '처분됨',
-      OTHER_PLANT: '다른 공장 LOT',
-      NOT_INBOUND: '구매 입하 LOT 이 아닙니다',
+      RECEIVING: '아직 입하 마감 전인 자재입니다',
+      INSPECTION: 'IQC 판정을 기다리는 자재입니다',
+      ALREADY_PUT_AWAY: '이미 적치된 자재입니다',
+      HAS_TASK: '적치 지시가 있는 자재입니다',
+      DISPOSED: '처분된 자재입니다',
+      OTHER_PLANT: '다른 공장의 자재입니다',
+      NOT_INBOUND: '구매 입하된 자재가 아닙니다',
     },
-    /** 이미 적치된 자리 — 위치 코드 · 창고. */
-    putAwayAt: (code: string, warehouse: string) => `${code}, ${warehouse}`,
+    /** 이미 적치된 자리 — 위치 코드 · 창고(사용자 지시 2026-12-02 「문구 수정」). */
+    putAwayAt: (code: string, warehouse: string) => `${warehouse} ${code}에 있습니다`,
     /** 적치 방식(공통코드 GOODS_RECEIPT_PUTAWAY_MODE). */
     mode: {
       DESIGNATED: '지정 위치',
@@ -234,6 +245,8 @@ export const putaway = {
     lotLabel: '자재 LOT',
     statusLabel: '판정',
     change: '다른 LOT 고르기',
+    /** 작업 카드 오른쪽 ⋮ — 자주 쓰지 않는 임시 적치 · 다른 LOT 고르기를 모은다(사용자 결정 2026-12-02, 시안 A). */
+    more: '더보기',
     /** 지정 위치 목록 — 창고별. */
     /**
      * 지정 위치 나무(사용자 지시 2026-11-23) — 창고 › 구역 › 랙 › 위치. 「지정 위치 — 공장 안 모든 창고」 머리 글은
@@ -255,14 +268,14 @@ export const putaway = {
     designatedNone: '지정 위치 없음',
     wholeWarehouse: '창고 전체 — 위치를 나누지 않은 창고',
     checking: '위치를 확인하는 중입니다',
-    checkFailed: '위치를 확인할 수 없습니다. 연결을 확인하세요.',
+    checkFailed: '위치를 확인하지 못했습니다. 연결 상태를 확인해 주세요.',
     /** 판정 문구 — 판정 코드로 꺼낸다(베트남어 때문에 서버 메시지를 그대로 쓰지 않는다). */
     verdict: {
       DESIGNATED: '지정 위치입니다',
-      UNDESIGNATED: '지정된 위치가 아닙니다. 정말 적치합니까?',
-      NOT_FOUND: '찾을 수 없는 위치',
-      INACTIVE: '찾을 수 없는 위치',
-      OTHER_PLANT: '다른 공장 위치',
+      UNDESIGNATED: '지정 위치가 아닙니다. 이 위치에 적치할까요?',
+      NOT_FOUND: '등록되지 않은 위치입니다',
+      INACTIVE: '사용하지 않는 위치입니다',
+      OTHER_PLANT: '다른 공장의 위치입니다',
       STAGING: '적치 대기 위치에는 둘 수 없습니다',
       NOT_LEAF: '구역이나 랙이 아니라 맨 아래 위치를 스캔하세요',
       DEFECT_LOT_NEEDS_DEFECT_WAREHOUSE: '불량 LOT 은 불량창고에만 둘 수 있습니다',
@@ -271,13 +284,15 @@ export const putaway = {
     },
     /** 미지정 위치 확인 — 적치하면 보관 품목에 더해진다(FR-017a). */
     addsDesignation: (itemCode: string) =>
-      `적치하면 이 위치의 보관 품목에 ${itemCode} 가 더해집니다`,
-    notYetRecorded: '아직 기록하지 않았습니다.',
-    notRecorded: '기록하지 않았습니다',
+      `적치하면 이 위치가 ${itemCode}의 지정 위치로 추가됩니다`,
+    notYetRecorded: '아직 적치하지 않았습니다.',
+    notRecorded: '적치하지 않았습니다',
     rescan: '다시 스캔',
-    confirmUndesignated: '미지정 위치 적치',
+    /** 미지정 위치 확인 창의 두 단추(사용자 지시 2026-12-02) — 다시 스캔은 위 스캔 칸이 늘 받으므로 「취소」. */
+    confirmUndesignated: '이 위치에 적치',
+    cancelUndesignated: '취소',
     /** 단추 없이 기록한다는 것을 단추 자리에서 말한다. */
-    auto: '지정 위치를 스캔하면 바로 기록합니다',
+    auto: '지정 위치를 스캔하면 바로 적치됩니다',
     /** 방금 기록한 것 — LOT → 위치 수량. */
     row: (lotNo: string, code: string, qty: string) => `${lotNo} → ${code} ${qty}`,
     receipt: (receiptNo: string, warehouse: string) => `입고 ${receiptNo}, ${warehouse}`,

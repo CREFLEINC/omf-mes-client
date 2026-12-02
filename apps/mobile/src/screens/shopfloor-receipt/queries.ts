@@ -4,7 +4,6 @@ import { useApiClient } from '../../patterns/api-context';
 import { findLot } from '../../patterns/lots';
 import { runRequest } from '../../patterns/request';
 import { parseScannedCode } from './qr-payload';
-import type { HopperStock } from './hopper';
 import type { GoodsIssue, GoodsIssueLine } from './receipt';
 
 type Client = ReturnType<typeof useApiClient>['client'];
@@ -339,43 +338,4 @@ export const useAlreadyReceived = (goodsIssueId: number | null): ReceivedCheck =
   }
 
   return query.data === undefined ? 'unknown' : query.data ? 'received' : 'clear';
-};
-
-/** 조회하는 쪽과 다시 받게 하는 쪽이 이 열쇠를 함께 쓴다. 따로 적으면 조용히 어긋난다. */
-export const hopperStockKey = (locationId: number | null) =>
-  ['shopfloor-hopper-stock', locationId] as const;
-
-/**
- * 이 호퍼에 장부가 말하는 잔량.
- *
- * 조정은 증감량을 받으므로 잰 값에서 이것을 빼야 한다. 장부를 모른 채 잰 값만 보내면 화면이
- * 무엇을 빼야 할지 알 수 없다.
- */
-export const useHopperStock = (locationId: number | null): UseQueryResult<HopperStock[]> => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: hopperStockKey(locationId),
-    enabled: locationId !== null,
-    queryFn: async () => {
-      if (locationId === null) {
-        throw new Error('호퍼를 고르기 전에는 잔량을 조회하지 않습니다.');
-      }
-
-      const data = await runRequest(() =>
-        client.GET('/inventory/balances', {
-          params: { query: { locationId, groupBy: 'LOT' } },
-        }),
-      );
-
-      return data.items.map((each) => ({
-        itemId: each.itemId,
-        lotId: each.lotId,
-        /* 같은 품목이 여러 LOT 으로 남으면 줄을 가르는 것이 이 번호뿐이다. */
-        lotNo: each.lotNo,
-        onHandQty: each.onHandQty,
-        uomId: each.uomId,
-      }));
-    },
-  });
 };

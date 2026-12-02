@@ -14,29 +14,42 @@ export const putawayHistory = {
   },
   /** 일요일부터. 날짜 옆 괄호에 선다. */
   weekdays: ['일', '월', '화', '수', '목', '금', '토'],
+  /** 날짜 줄 — 「12월 2일 (화) 오늘」(시안 A · 사용자 결정 2026-12-02). `date` 는 `YYYY-MM-DD`. */
   dateLabel: (date: string, weekday: string, today: boolean) =>
-    today ? `오늘, ${date} (${weekday})` : `${date} (${weekday})`,
+    `${String(Number(date.slice(5, 7)))}월 ${String(Number(date.slice(8, 10)))}일 (${weekday})${today ? ' 오늘' : ''}`,
   prevDay: '이전 날',
   nextDay: '다음 날',
-  /** 날짜 아래 — 지금 무엇을 기준으로 보는지와 건수. 불러온 목록이 없으면(끊김 · 실패) 건수를 빼 null. */
-  basis: {
-    mine: (workerNo: string, workerName: string, count: number | null) =>
-      `${workerNo} ${workerName}, 기기 무관${count === null ? '' : `, ${String(count)}건`}`,
-    terminal: (terminalCode: string | null, count: number | null) =>
-      `${terminalCode === null ? '이 기기' : `이 기기 ${terminalCode}`}, 작업자 무관${count === null ? '' : `, ${String(count)}건`}`,
-  },
+  /** 표 위 제목 — 그 날 적치 건수(불러온 목록이 있을 때만). */
+  count: (count: number) => `적치 ${String(count)}건`,
   listLabel: '적치 기록 목록',
+  /**
+   * 한 줄 표(시안 A · 사용자 결정 2026-12-02) — No · 시각 · 품목코드 · 위치 · 수량. 품목명 · LOT · 경로 · 방식 · 전표 번호 ·
+   * 작업자는 줄을 누르면 올라오는 시트에서 본다.
+   */
+  columns: { no: 'No', time: '시각', item: '품목', location: '위치', qty: '수량' },
+  open: (itemCode: string, locationCode: string) => `${itemCode} ${locationCode} 적치 기록 보기`,
+  sheet: {
+    title: '적치 기록',
+    itemCode: '품목코드',
+    itemName: '품목명',
+    lot: '자재 LOT',
+    location: '위치',
+    qty: '수량',
+    mode: '적치 방식',
+    status: '상태',
+    documentNo: '전표 번호',
+    time: '시각',
+    worker: '작업자',
+  },
   loading: '적치 기록을 불러오는 중입니다',
-  loadFailed: '적치 기록을 확인할 수 없습니다. 연결을 확인하세요.',
+  loadFailed: '적치 기록을 불러오지 못했습니다. 연결 상태를 확인해 주세요.',
   more: (loaded: number, total: number) => `더 보기 (${String(loaded)} / ${String(total)})`,
   empty: {
     title: '이 날 적치한 기록이 없습니다',
-    mine: '날짜를 바꾸거나 「이 기기」를 보세요.',
-    terminal: '날짜를 바꿔 보세요.',
   },
   /** 서버에 아직 없는 적치 — 목록에 넣지 않고 건수와 입구만. */
   queued: {
-    title: (count: number) => `전송 대기 ${String(count)}건 — 보내지면 여기에 나옵니다`,
+    title: (count: number) => `전송 대기 ${String(count)}건은 전송되면 이 목록에 나타납니다`,
     action: '전송 대기 보기',
   },
   offline: {
@@ -44,8 +57,6 @@ export const putawayHistory = {
     loadedAt: (time: string) => `${time} 에 불러온 목록입니다. 연결되면 새로 불러옵니다.`,
     none: '연결되면 불러옵니다.',
   },
-  /** 줄 아래 — 전표(지시) 번호, 시각, 작업자. */
-  meta: (documentNo: string, time: string, worker: string) => `${documentNo}, ${time}, ${worker}`,
   /** 적치 방식. 지시 적치는 지시가 어디서 생겼는지를 괄호로. */
   mode: {
     DESIGNATED: '지정 위치',

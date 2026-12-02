@@ -277,15 +277,12 @@ describe('작업 목록', () => {
     await user.click(screen.getByRole('link', { name: /^창고/ }));
 
     const list = screen.getByRole('navigation', { name: '창고' });
-    expect(within(list).getByRole('link', { name: /적치·입고 완료/ })).toHaveAttribute(
-      'href',
-      '/putaway',
-    );
+    expect(within(list).getByRole('link', { name: /^적치$/ })).toHaveAttribute('href', '/putaway');
     expect(within(list).getAllByRole('link')).toHaveLength(9);
   });
 
-  /* 피처 019 — 반납 입고(M-01-15)가 적치·입고 완료 바로 아래, 그 다음이 적치 기록이다(시안 ④). */
-  it('FR-003 · D-6 · US2-1 창고 업무에 「반납 입고」 · 「적치 기록」이 적치·입고 완료 다음에 차례로 나타난다', async () => {
+  /* 피처 019 — 반납 입고(M-01-15)가 적치 바로 아래, 그 다음이 적치 기록이다(시안 ④). */
+  it('FR-003 · D-6 · US2-1 창고 업무에 「반납 입고」 · 「적치 기록」이 적치 다음에 차례로 나타난다', async () => {
     const user = userEvent.setup();
     render(
       <Shell>
@@ -323,7 +320,7 @@ describe('작업 목록', () => {
     );
   });
 
-  /* 적치·입고 완료에서 LOT 을 들고만 들어온다 — 목록에서 열면 안내뿐이었다(사용자 지시 2026-11-23). */
+  /* 적치에서 LOT 을 들고만 들어온다 — 목록에서 열면 안내뿐이었다(사용자 지시 2026-11-23). */
   it('임시 위치 적재는 창고 업무에 없고 라우트는 남는다', () => {
     render(
       <Shell path="/screens/warehouse">

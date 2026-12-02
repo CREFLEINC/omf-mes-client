@@ -168,6 +168,15 @@ const routes = (options: Options = {}): StubRoute[] => [
     },
   },
   {
+    /* 확인 표 · 알림이 수량 뒤에 단위를 적는다. */
+    match: (req) => new URL(req.url).pathname === '/mdm/uoms',
+    respond: () =>
+      jsonResponse({
+        items: [{ uomId: 9, uomCode: 'EA', uomName: '개', isActive: true }],
+        page: { ...page, total: 1 },
+      }),
+  },
+  {
     match: (req) => new URL(req.url).pathname === '/mdm/equipments',
     respond: () =>
       jsonResponse({
@@ -421,7 +430,32 @@ const scan = (code: string) => {
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
 };
 
-const receivedField = () => screen.findByLabelText(/RM-1001 · FLOT-2026-01000 수령 수량/);
+/**
+ * 받은 수량 칸 — 표의 줄을 눌러야 아래에 선다(B안 · 사용자 결정 2026-12-02). 이미 서 있으면 그대로 쓴다.
+ */
+const receivedField = async (): Promise<HTMLElement> => {
+  const open = screen.queryByLabelText(/RM-1001 · FLOT-2026-01000 수령 수량/);
+  if (open !== null) return open;
+
+  const row = await screen.findByRole('button', { name: /RM-1001 · FLOT-2026-01000 수량 고치기/ });
+  row.click();
+
+  return screen.findByLabelText(/RM-1001 · FLOT-2026-01000 수령 수량/);
+};
+
+/** 표의 줄을 라벨 스캔으로 확인한다 — 전표가 열린 뒤 같은 LOT 라벨을 읽는다. */
+const confirmByLabel = async (lotNo = 'FLOT-2026-01000') => {
+  await screen.findByRole('button', { name: new RegExp(`${lotNo} 수량 고치기`) });
+  scan(lotNo);
+  await screen.findByText(/확인했습니다$/);
+};
+
+/** 받은 수량 칸은 출고 수량으로 채워져 있다(사용자 지시 2026-12-02) — 비우고 적는다. */
+const typeReceived = async (user: ReturnType<typeof userEvent.setup>, value: string) => {
+  const field = await receivedField();
+  await user.clear(field);
+  await user.type(field, value);
+};
 
 beforeEach(() => {
   held.failWrite = null;
@@ -565,7 +599,7 @@ describe('생산창고 입고 화면', () => {
 
     scan(ISSUE_NO);
 
-    expect(await screen.findByText(`${ISSUE_NO} · 1라인`)).toBeTruthy();
+    expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
     expect(await receivedField()).toBeTruthy();
   });
 
@@ -587,7 +621,7 @@ describe('생산창고 입고 화면', () => {
     });
 
     scan(ISSUE_NO);
-    await receivedField();
+    await screen.findByRole('region', { name: ISSUE_NO });
 
     expect(screen.queryByRole('button', { name: '7' })).toBeNull();
   });
@@ -606,79 +640,6 @@ describe('생산창고 입고 화면', () => {
     await user.click(await receivedField());
 
     expect(container.querySelector('.docked-pad-open')).not.toBeNull();
-  });
-
-  /*
-   * 이 화면에는 적는 묶음이 둘이다 - 전표에서 온 투입 라인과 눈으로 재는 호퍼 잔량. 이전·다음이
-   * 묶음을 넘어가면 전표 수량을 적던 사람이 호퍼 잔량 칸에 이어 적게 되고, 적힌 값이 어느
-   * 장부로 가는지가 갈린다.
-   */
-  it('이전·다음은 투입 라인과 호퍼 사이를 넘어가지 않는다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
-    scan(ISSUE_NO);
-
-    /* 호퍼 줄이 선 뒤에 잰다 - 줄이 없으면 넘어갈 곳도 없어 넘어가는지가 드러나지 않는다. */
-    await user.click(await screen.findByRole('combobox', { name: '설비' }));
-    await user.click(await screen.findByRole('option', { name: /EQ-01/ }));
-    await screen.findByRole('textbox', { name: /LOT-B 실측 잔량/ });
-
-    await user.click(await receivedField());
-    expect(await screen.findByRole('button', { name: '앞 라인' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '다음 라인' })).toBeDisabled();
-
-    await user.click(await screen.findByRole('textbox', { name: /LOT-A 실측 잔량/ }));
-    expect(await screen.findByRole('button', { name: '앞 호퍼' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: '앞 라인' })).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: '다음 호퍼' }));
-    expect(await screen.findByText(/LOT-B 실측 잔량/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: '다음 호퍼' })).toBeDisabled();
-  });
-
-  /*
-   * 옮긴 자리에 커서가 없으면 어디에 적히는지 화면이 말하지 않는다. 숫자판을 누르면 값은
-   * 들어가는데 테두리는 앞 호퍼에 남아 있어, 잘못 적고도 모른다.
-   *
-   * 투입 라인이 아니라 호퍼로 잰다 - 전표에 출고 라인이 하나뿐이라 다음 라인은 잠겨 있다.
-   */
-  it('다음 호퍼로 옮기면 포커스도 그 칸으로 간다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
-    scan(ISSUE_NO);
-
-    await user.click(await screen.findByRole('combobox', { name: '설비' }));
-    await user.click(await screen.findByRole('option', { name: /EQ-01/ }));
-
-    const first = await screen.findByRole('textbox', { name: /LOT-A 실측 잔량/ });
-    const second = screen.getByRole('textbox', { name: /LOT-B 실측 잔량/ });
-    await user.click(first);
-
-    await user.click(screen.getByRole('button', { name: '다음 호퍼' }));
-
-    await waitFor(() => {
-      expect(document.activeElement).toBe(second);
-    });
-  });
-
-  /*
-   * 자재가 라인에 들어오는 이 시점에 사람이 눈으로 잰다. 여기서 적지 않으면 호퍼에 무엇이
-   * 얼마나 남았는지가 어디에도 남지 않는다.
-   */
-  it('설비를 고르면 그 호퍼의 전산 잔량을 보인다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
-    scan(ISSUE_NO);
-    await receivedField();
-
-    await user.click(await screen.findByRole('combobox', { name: '설비' }));
-    await user.click(await screen.findByRole('option', { name: /EQ-01/ }));
-
-    expect(await screen.findByText(/HOP-01/)).toBeTruthy();
-    expect(await screen.findByText('전산 잔량 120')).toBeTruthy();
   });
 
   /*
@@ -704,214 +665,6 @@ describe('생산창고 입고 화면', () => {
     expect(await screen.findByText(/물류 전표 조회·취소/)).toBeTruthy();
     /* #76 표기 통일(피처 003) — W-02-10 화면 이름이 「추가 출고 요청」이다. */
     expect(await screen.findByText(/추가 출고 요청/)).toBeTruthy();
-  });
-
-  /*
-   * 호퍼가 지정되지 않은 설비는 잴 자리가 없다. 목록에 세워 두면 골라 본 뒤에야 알게 되고,
-   * 작업자는 자기가 잘못 골랐는지 설비가 잘못 등록됐는지 가리지 못한다.
-   */
-  it('호퍼가 지정되지 않은 설비는 고를 것에 서지 않는다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
-    scan(ISSUE_NO);
-    await receivedField();
-
-    await user.click(await screen.findByRole('combobox', { name: '설비' }));
-
-    expect(await screen.findByRole('option', { name: /EQ-01/ })).toBeTruthy();
-    expect(screen.queryByRole('option', { name: /EQ-02/ })).toBeNull();
-  });
-
-  /*
-   * 같은 품목이 여러 LOT 으로 남는 것은 호퍼에서 보통이다. 품목 코드만 적으면 줄이 서로
-   * 구별되지 않아 어느 줄에 적는지 알 수 없다.
-   */
-  /*
-   * 품목을 못 받으면 그 자리에 대리키가 들어가 있었다. 호퍼 줄은 전표에 없는 품목도 서므로
-   * 이 화면에서 특히 잘 드러난다 - 사람이 읽을 수 없는 숫자가 품목 코드인 척한다.
-   */
-  it('호퍼 줄의 품목을 못 받으면 대리키를 보이지 않는다', async () => {
-    const user = userEvent.setup();
-    mount({
-      extra: [
-        {
-          match: (req) => /^\/mdm\/items\/\d+$/.test(new URL(req.url).pathname),
-          respond: () => {
-            throw new TypeError('Failed to fetch');
-          },
-        },
-      ],
-    });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
-    scan(ISSUE_NO);
-
-    /* 품목을 막았으므로 줄 이름으로 기다릴 수 없다 - 설비 고르는 자리가 설 때까지 기다린다. */
-    await user.click(await screen.findByRole('combobox', { name: '설비' }));
-    await user.click(await screen.findByRole('option', { name: /EQ-01/ }));
-
-    const shown = await screen.findAllByText('연결되면 표시됩니다');
-
-    expect(shown.length).toBeGreaterThan(0);
-    expect(screen.queryByText('100')).toBeNull();
-  });
-
-  it('호퍼 줄마다 LOT 번호를 함께 보인다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
-    scan(ISSUE_NO);
-    await receivedField();
-
-    await user.click(await screen.findByRole('combobox', { name: '설비' }));
-    await user.click(await screen.findByRole('option', { name: /EQ-01/ }));
-
-    expect(await screen.findByLabelText('RM-1001 · LOT-A 실측 잔량')).toBeTruthy();
-    expect(await screen.findByLabelText('RM-1001 · LOT-B 실측 잔량')).toBeTruthy();
-
-    /*
-     * 읽어 주는 이름만으로는 눈으로 훑는 사람이 어느 줄인지 알 수 없다. 값만 세워도 34자리
-     * 숫자가 무엇인지 알 수 없어, 무엇을 보고 있는지 함께 적는다.
-     */
-    expect(await screen.findByText('LOT-A')).toBeTruthy();
-    expect(await screen.findByText('LOT-B')).toBeTruthy();
-
-    /* 라인 수령 한 줄과 호퍼 두 줄. 세 줄 모두 같은 꼴로 선다. */
-    expect((await screen.findAllByText('RM-1001')).length).toBe(3);
-    expect((await screen.findAllByText('품목')).length).toBe(3);
-    expect((await screen.findAllByText('LOT')).length).toBe(3);
-  });
-
-  /*
-   * 기록이 서버에 닿으면 전산 잔량이 그만큼 움직인다. 화면이 앞 값을 들고 있으면 곧바로 다시 잰
-   * 사람이 이미 반영된 차이를 또 보낸다 - 100 을 99 로 고친 뒤 다시 99 를 적으면 98 이 된다.
-   */
-  it('호퍼 잔량을 기록하면 그 호퍼의 전산 잔량을 다시 받는다', async () => {
-    const user = userEvent.setup();
-    let asked = 0;
-    mount({
-      extra: [
-        {
-          match: (req) => new URL(req.url).pathname === '/inventory/balances',
-          respond: () => {
-            asked += 1;
-
-            return jsonResponse({
-              items: [
-                {
-                  groupBy: 'LOT',
-                  itemId: 100,
-                  lotId: 4,
-                  lotNo: 'LOT-A',
-                  onHandQty: 120,
-                  reservedQty: 0,
-                  pickedQty: 0,
-                  blockedQty: 0,
-                  availableQty: 120,
-                  uomId: 9,
-                  ownershipTypeCode: 'OWN',
-                },
-              ],
-              page,
-            });
-          },
-        },
-        {
-          match: (req) =>
-            new URL(req.url).pathname === '/inventory/adjustments' && req.method === 'POST',
-          respond: () => jsonResponse({ inventoryAdjustmentId: 1 }, { status: 201 }),
-        },
-      ],
-    });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
-    scan(ISSUE_NO);
-    await receivedField();
-
-    await user.click(await screen.findByRole('combobox', { name: '설비' }));
-    await user.click(await screen.findByRole('option', { name: /EQ-01/ }));
-    await user.type(await screen.findByLabelText('RM-1001 · LOT-A 실측 잔량'), '100');
-
-    const before = asked;
-
-    await user.click(screen.getByRole('button', { name: '호퍼 잔량 기록' }));
-    expect(await screen.findByText('호퍼 잔량을 기록했습니다')).toBeTruthy();
-
-    await waitFor(() => {
-      expect(asked).toBeGreaterThan(before);
-    });
-  });
-
-  /*
-   * 잰 값을 품목으로 묶으면 한 칸에 적은 것이 같은 품목의 나머지 줄로 번지고, 줄마다 전산 잔량이
-   * 달라 서로 다른 차이가 만들어진다 - 실기에서 레진 한 칸에 120 을 적으니 일곱 줄이 차고
-   * 차이 합계가 +95 로 섰다. 사람이 뜻한 것은 -625 였다.
-   */
-  it('한 LOT 에 적은 값이 같은 품목의 다른 LOT 으로 번지지 않는다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
-    scan(ISSUE_NO);
-    await receivedField();
-
-    await user.click(await screen.findByRole('combobox', { name: '설비' }));
-    await user.click(await screen.findByRole('option', { name: /EQ-01/ }));
-
-    await user.type(await screen.findByLabelText('RM-1001 · LOT-A 실측 잔량'), '100');
-
-    expect((screen.getByLabelText('RM-1001 · LOT-B 실측 잔량') as HTMLInputElement).value).toBe('');
-    expect(await screen.findByText('차이 -20')).toBeTruthy();
-    expect(screen.queryByText('차이 70')).toBeNull();
-  });
-
-  /*
-   * 사람이 넣는 것은 잰 값이고 뺀 값이 아니다. 차이를 사람에게 계산시키면 부호를 뒤집어 적는
-   * 순간 재고가 반대로 움직인다.
-   */
-  it('잰 값에서 전산 잔량을 빼 증감량으로 보낸다', async () => {
-    const user = userEvent.setup();
-    const seen: Request[] = [];
-    mount({
-      extra: [
-        {
-          match: (req) =>
-            new URL(req.url).pathname === '/inventory/adjustments' && req.method === 'POST',
-          respond: (req) => {
-            seen.push(req.clone());
-            return jsonResponse({ inventoryAdjustmentId: 1 }, { status: 201 });
-          },
-        },
-      ],
-    });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
-    scan(ISSUE_NO);
-    await receivedField();
-
-    await user.click(await screen.findByRole('combobox', { name: '설비' }));
-    await user.click(await screen.findByRole('option', { name: /EQ-01/ }));
-    await user.type(await screen.findByLabelText('RM-1001 · LOT-A 실측 잔량'), '100');
-
-    expect(await screen.findByText('차이 -20')).toBeTruthy();
-
-    await user.click(screen.getByRole('button', { name: '호퍼 잔량 기록' }));
-
-    await waitFor(() => {
-      expect(seen).toHaveLength(1);
-    });
-
-    const body = (await seen[0]!.json()) as {
-      reasonCode: string;
-      lines: { locationId: number; itemId: number; lotId: number; adjustmentQty: number }[];
-    };
-
-    expect(body.reasonCode).toBe('HOPPER_MEASUREMENT');
-    /* 적은 줄만 간다. 적지 않은 LOT 이 함께 실리면 전산 잔량이 그만큼 틀어진다. */
-    expect(body.lines).toHaveLength(1);
-    expect(body.lines[0]).toMatchObject({
-      locationId: 55,
-      itemId: 100,
-      lotId: 4,
-      adjustmentQty: -20,
-    });
   });
 
   /* 어디로 들어온 것인가. 없으면 받은 자리가 전표에만 남는다. */
@@ -946,6 +699,58 @@ describe('생산창고 입고 화면', () => {
    * 장갑을 끼고 한 손으로 조작한다. 단말 키보드는 키가 촘촘하고, 올라오면 라인 목록과 확정
    * 단추를 덮는다(설계 §7 · 공유계약 G-6).
    */
+  it('받은 수량은 출고 수량으로 채워져 있고, 줄마다 라벨을 스캔해 확인하면 확정할 수 있다', async () => {
+    mount();
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+
+    scan(ISSUE_NO);
+
+    /* 출고번호로 열면 아직 확인한 줄이 없다 — 확정은 닫혀 있다. */
+    expect(await screen.findByText('확인 0/1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
+
+    await confirmByLabel();
+
+    expect(screen.getByText('RM-1001 500 EA 확인했습니다')).toBeTruthy();
+    expect(screen.getByText('확인 1/1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '입고 확정' })).toBeEnabled();
+    expect(((await receivedField()) as HTMLInputElement).value).toBe('500');
+    /* 호퍼 잔량 구획은 이 화면에 두지 않는다(사용자 지시 2026-12-02). */
+    expect(screen.queryByText('호퍼 잔량')).toBeNull();
+  });
+
+  it('이미 확인한 라벨을 또 스캔하면 다시 세지 않고 알린다 — 알림은 ✕ 로 닫는다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    scan(ISSUE_NO);
+    await confirmByLabel();
+
+    scan('FLOT-2026-01000');
+
+    expect(await screen.findByText('RM-1001 이미 확인했습니다')).toBeTruthy();
+    expect(screen.getByText('확인 1/1')).toBeTruthy();
+    /* 같은 전표의 라벨이라 바꿀지 묻지 않는다. */
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: '알림 닫기' }));
+    expect(screen.queryByText('RM-1001 이미 확인했습니다')).toBeNull();
+  });
+
+  it('채워 둔 수량을 숫자판으로 고치면 첫 키가 덮어쓴다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    scan(ISSUE_NO);
+
+    await user.click(await receivedField());
+    await user.click(await screen.findByRole('button', { name: '4' }));
+    await user.click(screen.getByRole('button', { name: '8' }));
+    await user.click(screen.getByRole('button', { name: '0' }));
+
+    expect(((await receivedField()) as HTMLInputElement).value).toBe('480');
+  });
+
   it('수령 수량을 숫자판으로 넣는다', async () => {
     const user = userEvent.setup();
     mount();
@@ -969,7 +774,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '501');
+    await typeReceived(user, '501');
 
     expect(await screen.findByText(/출고 수량 500 보다 많이 받을 수 없습니다/)).toBeTruthy();
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
@@ -982,7 +787,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '480');
+    await typeReceived(user, '480');
 
     expect(await screen.findByText('차이 20 부족')).toBeTruthy();
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
@@ -1005,7 +810,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '480');
+    await typeReceived(user, '480');
 
     /* 모자란 사실은 고를 사유가 있든 없든 보인다. 숨기면 그냥 덜 받은 것이 된다. */
     expect(await screen.findByText('차이 20 부족')).toBeTruthy();
@@ -1026,7 +831,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '480');
+    await typeReceived(user, '480');
 
     expect(await screen.findByText('차이 20 부족')).toBeTruthy();
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
@@ -1039,7 +844,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '501');
+    await typeReceived(user, '501');
 
     expect(await screen.findByText(/출고 수량 500 보다 많이 받을 수 없습니다/)).toBeTruthy();
     expect(screen.queryByText(/부족/)).toBeNull();
@@ -1052,7 +857,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '500');
+    await typeReceived(user, '500');
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '입고 확정' })).not.toBeDisabled();
@@ -1087,7 +892,7 @@ describe('생산창고 입고 화면', () => {
 
     expect(await screen.findByText('이미 받은 전표인지 확인하지 못했습니다')).toBeTruthy();
 
-    await user.type(await receivedField(), '500');
+    await typeReceived(user, '500');
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '입고 확정' })).not.toBeDisabled();
@@ -1100,7 +905,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '500');
+    await typeReceived(user, '500');
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '입고 확정' })).not.toBeDisabled();
@@ -1111,23 +916,39 @@ describe('생산창고 입고 화면', () => {
   it('작업지시 출고의 도착 위치가 없으면 위치 없이 받은 수량을 등록한다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
-    mount({ seen, extra: [{
-      match: (req) => /\/logistics\/material-issue-requests\/\d+$/.test(new URL(req.url).pathname),
-      respond: () => jsonResponse({
-        materialIssueRequest: { materialIssueRequestId: 200, workOrderId: 700, workOrderNo: 'WO-700', destinationLocationId: null },
-        lines: [],
-      }),
-    }] });
+    mount({
+      seen,
+      extra: [
+        {
+          match: (req) =>
+            /\/logistics\/material-issue-requests\/\d+$/.test(new URL(req.url).pathname),
+          respond: () =>
+            jsonResponse({
+              materialIssueRequest: {
+                materialIssueRequestId: 200,
+                workOrderId: 700,
+                workOrderNo: 'WO-700',
+                destinationLocationId: null,
+              },
+              lines: [],
+            }),
+        },
+      ],
+    });
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
     scan(ISSUE_NO);
     expect(await screen.findByText('작업지시 자재 수령')).toBeInTheDocument();
     expect(screen.getByText(/WO-700/)).toBeInTheDocument();
-    await user.type(await receivedField(), '500');
+    await typeReceived(user, '500');
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
     expect(await screen.findByText('입고를 기록했습니다')).toBeInTheDocument();
     expect(seen).toHaveLength(1);
     const body = await seen[0]!.json();
-    expect(body).toMatchObject({ goodsIssueId: 500, workOrderId: 700, lines: [{ receivedQty: 500 }] });
+    expect(body).toMatchObject({
+      goodsIssueId: 500,
+      workOrderId: 700,
+      lines: [{ receivedQty: 500 }],
+    });
     expect(body).not.toHaveProperty('destinationLocationId');
   });
 
@@ -1138,7 +959,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '500');
+    await typeReceived(user, '500');
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
     expect(await screen.findByText('입고를 기록했습니다')).toBeTruthy();
@@ -1171,7 +992,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '500');
+    await typeReceived(user, '500');
 
     const button = screen.getByRole('button', { name: '입고 확정' });
     button.click();
@@ -1192,7 +1013,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '500');
+    await typeReceived(user, '500');
 
     held.failWrite = 'outbox';
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
@@ -1206,7 +1027,7 @@ describe('생산창고 입고 화면', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '500');
+    await typeReceived(user, '500');
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
     expect(await screen.findByText('입고를 전송하지 못했습니다')).toBeTruthy();
@@ -1219,7 +1040,7 @@ describe('생산창고 입고 화면', () => {
     mount();
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
     scan(ISSUE_NO);
-    await screen.findByText(`${ISSUE_NO} · 1라인`);
+    await screen.findByRole('region', { name: ISSUE_NO });
 
     scan(OTHER_ISSUE_NO);
 
@@ -1233,7 +1054,7 @@ describe('생산창고 입고 화면', () => {
     mount();
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
     scan(ISSUE_NO);
-    await screen.findByText(`${ISSUE_NO} · 1라인`);
+    await screen.findByRole('region', { name: ISSUE_NO });
     scan(OTHER_ISSUE_NO);
 
     await user.click(await screen.findByRole('button', { name: '새로 읽은 값으로' }));
@@ -1242,61 +1063,10 @@ describe('생산창고 입고 화면', () => {
       await screen.findByText(`${OTHER_ISSUE_NO} 에 맞는 자재 LOT 도 출고 전표도 찾지 못했습니다`),
     ).toBeTruthy();
   });
-
-  /*
-   * 전표를 바꿨는데 앞 전표를 보며 고른 설비와 잰 값이 남으면, 그 값이 다른 전표의 작업으로
-   * 이어진다. 수령 수량은 전표가 바뀌면 다시 만들어지는데 호퍼 쪽만 남는다.
-   */
-  it('새 전표를 받으면 고른 설비와 잰 값이 비워진다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
-    scan(ISSUE_NO);
-    await receivedField();
-
-    await user.click(await screen.findByRole('combobox', { name: '설비' }));
-    await user.click(await screen.findByRole('option', { name: /EQ-01/ }));
-    await screen.findByText(/HOP-01/);
-
-    scan(SECOND_ISSUE_NO);
-    await user.click(await screen.findByRole('button', { name: '새로 읽은 값으로' }));
-
-    await screen.findByText(`${SECOND_ISSUE_NO} · 1라인`);
-    /* 전표가 바뀌었는데 앞 전표를 보며 고른 설비가 남아 있으면 그 호퍼가 계속 보인다. */
-    expect(screen.queryByText(/HOP-01/)).toBeNull();
-  });
   /*
    * 호퍼 결과 배너도 전표에 딸린 값이다. 남으면 새 전표 화면에 앞 전표의 기록 결과가 떠 있어,
    * 이번 것도 이미 적은 줄로 읽힌다.
    */
-  it('새 전표를 받으면 앞 전표의 호퍼 결과가 남지 않는다', async () => {
-    const user = userEvent.setup();
-    mount({
-      extra: [
-        {
-          match: (req: Request) =>
-            new URL(req.url).pathname === '/inventory/adjustments' && req.method === 'POST',
-          respond: () => jsonResponse({ inventoryAdjustmentId: 1 }, { status: 201 }),
-        },
-      ],
-    });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
-    scan(ISSUE_NO);
-    await receivedField();
-
-    await user.click(await screen.findByRole('combobox', { name: '설비' }));
-    await user.click(await screen.findByRole('option', { name: /EQ-01/ }));
-    await user.type(await screen.findByLabelText('RM-1001 · LOT-A 실측 잔량'), '100');
-    await user.click(screen.getByRole('button', { name: '호퍼 잔량 기록' }));
-
-    expect(await screen.findByText('호퍼 잔량을 기록했습니다')).toBeTruthy();
-
-    scan(SECOND_ISSUE_NO);
-    await user.click(await screen.findByRole('button', { name: '새로 읽은 값으로' }));
-    await screen.findByText(`${SECOND_ISSUE_NO} · 1라인`);
-
-    expect(screen.queryByText('호퍼 잔량을 기록했습니다')).toBeNull();
-  });
 });
 
 /*
@@ -1375,7 +1145,7 @@ describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
-    await user.type(await receivedField(), '500');
+    await typeReceived(user, '500');
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '입고 확정' })).not.toBeDisabled();
     });
@@ -1472,12 +1242,11 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
     scan(SPLIT_LOT_NO);
 
-    expect(await screen.findByText(`${ISSUE_NO} · 1라인`)).toBeTruthy();
-    expect(
-      screen.getByText('스캔한 자재 LOT 이 든 출고 전표입니다. 그 라인을 표시했습니다.'),
-    ).toBeTruthy();
-    expect(screen.getByText('스캔한 LOT')).toBeTruthy();
-    expect(screen.getByText(`분할 · 원래 LOT ${ORIGINAL_LOT_NO}`)).toBeTruthy();
+    expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
+    /* 전표를 연 분할 LOT 라벨이 가리키는 줄은 곧바로 확인이다(B안) — 안내 문장 대신 확인 수 · 알림. */
+    expect(await screen.findByText('확인 1/1')).toBeTruthy();
+    expect(await screen.findByText(/확인했습니다$/)).toBeTruthy();
+    expect(screen.queryByText(/그 라인을 표시했습니다/u)).toBeNull();
     /* LOT 축으로 «받을 출고만» 묻고, 출고번호(q) 축은 부르지 않는다. */
     const asked = issueQueries.map((query) => new URLSearchParams(query));
     expect(
@@ -1487,8 +1256,9 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
       ),
     ).toBe(true);
     expect(asked.some((query) => query.has('q'))).toBe(false);
-    /* 입고 본문의 라인 LOT 은 출고 라인 그대로 — 분할 LOT 이 실린다. */
-    expect(await receivedField()).toBeTruthy();
+    /* 줄을 누르면 원래 LOT 을 함께 보인다. 입고 본문의 라인 LOT 은 출고 라인 그대로 — 분할 LOT 이 실린다. */
+    (await screen.findByRole('button', { name: /수량 고치기/ })).click();
+    expect(await screen.findByText(`원래 LOT ${ORIGINAL_LOT_NO}에서 분할`)).toBeTruthy();
   });
 
   it('Q13 · US3-2 전량 출고한 원래 LOT 라벨도 같은 길로 열린다 — 분할 표시는 없다', async () => {
@@ -1502,9 +1272,11 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
     scan(ORIGINAL_LOT_NO);
 
-    expect(await screen.findByText(`${ISSUE_NO} · 1라인`)).toBeTruthy();
-    expect(screen.getByText('스캔한 LOT')).toBeTruthy();
-    expect(screen.queryByText(/분할 · 원래 LOT/u)).toBeNull();
+    expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
+    expect(await screen.findByText('확인 1/1')).toBeTruthy();
+    (await screen.findByRole('button', { name: /수량 고치기/ })).click();
+    await screen.findByText(/^출고 수량/);
+    expect(screen.queryByText(/에서 분할$/u)).toBeNull();
   });
 
   it('LOT 은 있으나 받을 출고가 없으면 0건이라고 말하고 출고번호로 넘어가지 않는다', async () => {
@@ -1563,7 +1335,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
 
     await user.click(cards[1] as HTMLElement);
 
-    expect(await screen.findByText(`${SECOND_ISSUE_NO} · 2라인`)).toBeTruthy();
+    expect(await screen.findByRole('region', { name: SECOND_ISSUE_NO })).toBeTruthy();
     expect(screen.queryByText('이 LOT 으로 받을 출고가 2건입니다')).toBeNull();
   });
 
@@ -1573,7 +1345,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
     scan(`OMF-GIL|17|${ISSUE_NO}|1`);
 
-    expect(await screen.findByText(`${ISSUE_NO} · 1라인`)).toBeTruthy();
+    expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
     expect(issueQueries.some((query) => query.includes('goodsIssueLineId=17'))).toBe(true);
     expect(screen.queryByText('스캔한 LOT')).toBeNull();
   });

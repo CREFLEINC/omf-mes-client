@@ -1,4 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -89,13 +90,15 @@ const Shell = ({
   path?: string;
   send?: OutboxTransport;
 }) => (
-  <MemoryRouter initialEntries={[path]}>
-    <OutboxProvider send={send}>
-      <WorkerSessionProvider>
-        <AppLayout>{children}</AppLayout>
-      </WorkerSessionProvider>
-    </OutboxProvider>
-  </MemoryRouter>
+  <QueryClientProvider client={new QueryClient()}>
+    <MemoryRouter initialEntries={[path]}>
+      <OutboxProvider send={send}>
+        <WorkerSessionProvider>
+          <AppLayout>{children}</AppLayout>
+        </WorkerSessionProvider>
+      </OutboxProvider>
+    </MemoryRouter>
+  </QueryClientProvider>
 );
 
 const renderLayout = (children: string) => {
@@ -313,6 +316,23 @@ describe('AppLayout', () => {
   });
 
   /* 단계가 깊은 화면에서 뒤로가기 키를 여러 번 누르지 않고 작업 목록으로 돌아간다. */
+  it('작업 화면 앱바에 새로고침 아이콘이 있고, 한 줄 앱바(사번 확인)에는 없다', () => {
+    const { unmount } = render(<Shell>본문 자리</Shell>);
+    expect(screen.getByRole('button', { name: '새로고침' })).toBeInTheDocument();
+    unmount();
+
+    const CompactScreen = () => {
+      useScreenTitle('사번 확인', { compact: true });
+      return null;
+    };
+    render(
+      <Shell path="/">
+        <CompactScreen />
+      </Shell>,
+    );
+    expect(screen.queryByRole('button', { name: '새로고침' })).toBeNull();
+  });
+
   it('작업 화면에서 홈 단추를 누르면 작업 목록으로 간다', async () => {
     const user = userEvent.setup();
     render(
@@ -374,8 +394,8 @@ describe('AppLayout', () => {
     expect(await screen.findByText('업무 작업 목록 화면')).toBeInTheDocument();
   });
 
-  /* 임시 위치 적재는 목록에 없고 적치·입고 완료에서만 들어온다 — ← 도 그 화면으로(사용자 지시 2026-11-23). */
-  it('목록에 없는 임시 위치 적재의 ← 는 적치·입고 완료로 간다', async () => {
+  /* 임시 위치 적재는 목록에 없고 적치에서만 들어온다 — ← 도 그 화면으로(사용자 지시 2026-11-23). */
+  it('목록에 없는 임시 위치 적재의 ← 는 적치로 간다', async () => {
     const user = userEvent.setup();
     render(
       <Shell path="/temporary-putaway">
@@ -386,7 +406,7 @@ describe('AppLayout', () => {
       </Shell>,
     );
 
-    await user.click(screen.getByRole('button', { name: '적치·입고 완료 화면' }));
+    await user.click(screen.getByRole('button', { name: '적치 화면' }));
 
     expect(await screen.findByText('적치 화면')).toBeInTheDocument();
   });

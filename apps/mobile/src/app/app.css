@@ -148,8 +148,26 @@ body {
  * 작업 목록으로 가는 단추. 제목 앞에 둔다 - 안드로이드 앱바의 «위로» 자리와 같아 손이 먼저 간다.
  */
 .mobile-shell__home,
-.mobile-shell__back {
+.mobile-shell__back,
+.mobile-shell__refresh {
   flex: 0 0 auto;
+}
+
+/* 새로고침 — 받는 동안 아이콘이 돈다(사용자 지시 2026-12-02). */
+.mobile-shell__refresh--busy span {
+  animation: mobile-shell-spin 0.8s linear infinite;
+}
+
+@keyframes mobile-shell-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-shell__refresh--busy span {
+    animation: none;
+  }
 }
 
 /* 연결 상태. 점의 색을 먼저 보고 글자로 확인한다. */

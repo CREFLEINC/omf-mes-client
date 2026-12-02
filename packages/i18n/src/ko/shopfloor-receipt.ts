@@ -3,8 +3,8 @@
  *
  * 수령 전표는 출고 전표 하나에 하나다. 같은 출고를 두 번 받으면 뒤엣것이 되돌아온다.
  *
- * 호퍼 잔량 실측은 이 슬라이스에 없다. 장부 잔량과의 차이로 적어야 하는 별개의 쓰기라
- * 따로 세운다.
+ * 호퍼 잔량 실측은 이 화면에 두지 않는다(사용자 지시 2026-12-02) — 생산 현장에서는 PDA 를 쓰지 않고, 수령과
+ * 상관없는 재고 조정이라 여기 있을 까닭이 없었다.
  */
 export const shopfloorReceipt = {
   title: '생산창고 입고',
@@ -34,23 +34,17 @@ export const shopfloorReceipt = {
      * 008(omf-all-around#289) — 출고 QR 은 더 발행하지 않는다. 부분 출고분은 분할 LOT 라벨, 전량 출고분은 원래
      * 자재 LOT 라벨을 읽어 그 LOT 의 입고 안 된 출고를 연다. 이미 붙은 출고 QR · 손으로 친 출고번호도 받는다.
      */
-    legend: '라벨·출고번호 스캔',
     scanLabel: '자재 LOT 라벨 또는 출고번호',
     scanPlaceholder: '자재 LOT 라벨을 스캔하세요',
-    scanHint: '이미 붙어 있는 출고 QR 도 읽습니다. 출고번호는 [직접 입력]으로 넣습니다.',
     manualLabel: '직접 입력',
     manualSubmit: '넣기',
     loading: '출고 전표를 불러오는 중입니다',
     notFound: (code: string) => `${code} 에 맞는 자재 LOT 도 출고 전표도 찾지 못했습니다`,
-    /** LOT 라벨로 연 전표 — 스캔한 LOT 이 든 줄을 표시한다. */
-    foundByLot: '스캔한 자재 LOT 이 든 출고 전표입니다. 그 라인을 표시했습니다.',
-    scannedLot: '스캔한 LOT',
     /** 부분 출고로 생긴 분할 LOT 줄 — 어디서 떼어 냈는지. */
-    splitFrom: (lotNo: string) => `분할 · 원래 LOT ${lotNo}`,
+    splitFrom: (lotNo: string) => `원래 LOT ${lotNo}에서 분할`,
     /** LOT 은 있으나 받을 출고가 없다(이미 받았거나 출고 전). 원래 상자 라벨을 댄 경우가 흔하다. */
     noneTitle: '이 LOT 으로 받을 출고가 없습니다',
-    noneDescription:
-      '이미 받았거나 아직 출고 전입니다. 부분 출고한 봉지라면 그 봉지에 붙은 분할 LOT 라벨(번호 끝 -S1 등)을 스캔하세요.',
+    noneDescription: '이미 받았거나 아직 출고 전인 자재입니다.',
     /** 같은 LOT 의 입고 안 된 출고가 여럿 — 화면이 고르지 않고 사람이 고른다(오래된 순). */
     pick: {
       title: (count: number) => `이 LOT 으로 받을 출고가 ${String(count)}건입니다`,
@@ -63,7 +57,6 @@ export const shopfloorReceipt = {
     },
     /** 세 번을 물어 도착 위치와 작업지시를 얻는다. 하나라도 끊기면 전표를 열 수 없다. */
     loadFailed: '출고 전표를 열지 못했습니다. 연결을 확인하세요.',
-    summary: (no: string, count: number) => `${no} · ${String(count)}라인`,
     /*
      * QR 을 잘못 댄 사람이 알아야 할 것은 무엇을 잘못 댔고 어떻게 하면 되는지다. 계약의
      * 출고 원천 셋 중 생산 투입만 이 화면의 몫이고 나머지 둘은 반품과 폐기다. 앞서 이 자리에
@@ -107,6 +100,21 @@ export const shopfloorReceipt = {
     title: '이 출고 전표의 입고가 전송 대기 중입니다',
     description: '연결되면 보냅니다. 그때까지 다시 받지 않습니다.',
   },
+  /**
+   * B안 확인 표(사용자 결정 2026-12-02) — 전표를 연 뒤 라벨을 하나씩 스캔해 줄마다 확인한다. 줄을 누르면 수량을 고친다.
+   * 확인(스캔)했거나 손으로 고친 줄이 모두 차야 [입고 확정]이 열린다.
+   */
+  check: {
+    legend: '받을 자재 확인',
+    progress: (done: number, total: number) => `확인 ${String(done)}/${String(total)}`,
+    columns: { no: 'No', item: '품목', qty: '수량', check: '확인' },
+    done: '확인함',
+    pending: '확인 전',
+    open: (item: string) => `${item} 수량 고치기`,
+    confirmed: (itemCode: string, qty: string) => `${itemCode} ${qty} 확인했습니다`,
+    again: (itemCode: string) => `${itemCode} 이미 확인했습니다`,
+    close: '알림 닫기',
+  },
   lines: {
     legend: '라인 수령',
     /** 무엇의 수량인지 적는다. 「출고」만 세우면 수량인지 전표인지 갈리지 않는다. */
@@ -144,48 +152,6 @@ export const shopfloorReceipt = {
     overIssuedGuide:
       // ui-check-ignore: C-13 메뉴 이름 「물류 전표 조회·취소」 그대로
       '도착한 실물이 출고 수량보다 많으면 출고 전표를 먼저 정정해야 합니다. 관리웹 물류 전표 조회·취소에서 해당 전표의 취소를 요청하거나, 초과분은 추가 출고 요청으로 출고 전표를 새로 발행합니다.',
-  },
-  /*
-   * 실사에서 나오는 값이 아니라 자재가 라인에 들어오는 이 시점에 사람이 눈으로 잰다. 여기서
-   * 적지 않으면 호퍼에 무엇이 얼마나 남았는지가 어디에도 남지 않는다.
-   */
-  hopper: {
-    legend: '호퍼 잔량',
-    equipmentLabel: '설비',
-    equipmentPlaceholder: '설비를 고르세요',
-    loading: '설비를 불러오는 중입니다',
-    loadFailed: '설비를 확인할 수 없습니다. 연결을 확인하세요.',
-    /** 고를 것이 없으면 빈 목록만 남아, 고르는 법을 모르는 것과 구별되지 않는다. */
-    noHopperEquipment: '호퍼가 지정된 설비가 없습니다. 관리자에게 알리세요.',
-    /** 설비가 위치를 직접 가리킨다. 고르면 그 자리가 정해진다. */
-    at: (code: string) => `호퍼 ${code}`,
-    stockLoading: '호퍼에 있는 것을 불러오는 중입니다',
-    stockFailed: '호퍼 잔량을 확인할 수 없습니다. 연결을 확인하세요.',
-    empty: '이 호퍼에 전산 잔량이 없습니다',
-    /* 같은 품목이 여러 LOT 으로 남는다. 품목 코드만 적으면 어느 줄에 적는지 알 수 없다. */
-    name: (item: string, lotNo: string) => (lotNo === '' ? item : `${item} · ${lotNo}`),
-    /** 사람이 잰 값과 견주라고 세우는 값. 전산에 적혀 있는 수량이다. */
-    onHand: (qty: string) => `전산 잔량 ${qty}`,
-    /* 화면에 보이는 칸 이름. 무엇을 재는 칸인지는 바로 위에 품목과 LOT 으로 서 있다. */
-    measured: '실측 잔량',
-    /** 읽어 주는 이름. 칸이 여럿이라 어느 줄의 것인지 이름만으로 갈려야 한다. */
-    measuredLabel: (name: string) => `${name} 실측 잔량`,
-    /* 호퍼를 차례로 잰다. 투입 라인과는 다른 일이라 그쪽으로 넘어가지 않는다. */
-    previousHopper: '앞 호퍼',
-    nextHopper: '다음 호퍼',
-    /** 부호를 사람이 적게 하면 뒤집어 적는 순간 재고가 반대로 움직인다. 화면이 뺀다. */
-    difference: (qty: string) => `차이 ${qty}`,
-    problem: {
-      notNumber: '숫자만 입력할 수 있습니다',
-      negative: '0보다 작을 수 없습니다',
-    },
-    /** 지어낸 값을 실으면 누른 뒤에야 실패를 안다. */
-    noReason: '호퍼 실측 사유가 등록돼 있지 않아 기록할 수 없습니다. 관리자에게 문의하세요.',
-    submit: '호퍼 잔량 기록',
-    sent: '호퍼 잔량을 기록했습니다',
-    queued: '호퍼 잔량을 전송 대기에 넣었습니다',
-    rejected: '호퍼 잔량을 전송하지 못했습니다',
-    saveFailed: '호퍼 잔량을 저장하지 못했습니다. 기록되지 않았습니다.',
   },
   submit: '입고 확정',
   noWorker: '사번을 먼저 확인하세요',

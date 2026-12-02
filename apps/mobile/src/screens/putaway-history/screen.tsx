@@ -1,4 +1,4 @@
-import { AlertBanner, Chip, EmptyState, IconButton, Tabs } from '@crefle/web-ui';
+import { AlertBanner, Chip, Dialog, EmptyState, IconButton, Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -7,19 +7,21 @@ import { Link, useNavigate } from 'react-router';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
+import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useOutbox } from '../../patterns/outbox';
 import { plantClock, plantToday } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
+import { rowNumberStyle } from '../../patterns/row-number';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
 import {
   putawayRecordKeys,
   usePutawayRecords,
-  useTerminalCode,
   type PutawayRecord,
   type PutawayRecordScope,
 } from './queries';
+import '../../patterns/item-sheet.css';
 import './screen.css';
 
 const t = messages.putawayHistory;
@@ -47,44 +49,111 @@ const modeOf = (record: PutawayRecord): string => {
   }
 };
 
+/** 줄의 예외 — 입고 취소됨은 흐리게, 취소 요청 중 · 불량은 옅은 경고 바탕. 까닭은 시트의 칩이 말한다. */
+const stateOf = (record: PutawayRecord): 'cancelled' | 'requested' | 'defective' | undefined =>
+  record.receiptStatusCode === 'CANCELLED'
+    ? 'cancelled'
+    : record.receiptStatusCode === 'CANCEL_REQUESTED'
+      ? 'requested'
+      : record.qualityStatusCode === 'DEFECTIVE'
+        ? 'defective'
+        : undefined;
+
+/** 수량 — 숫자와 작은 단위. 서버는 글자로 준다. */
+const qtyText = (qty: string): string => {
+  const value = Number(qty);
+
+  return Number.isFinite(value) ? value.toLocaleString('en-US') : qty;
+};
+
 /**
- * 적치 한 줄 — 「LOT → 위치 수량」, 품목, 위치 경로, 칩, 번호 · 시각 · 작업자(시안 M-01-14).
- *
- * 읽기 전용이다(FR-016). 누를 곳을 두지 않는다 - 취소 · 수정은 관리웹의 일이다.
+ * 적치 한 줄 — No · 시각 · 품목코드 · 위치 · 수량(시안 A · 사용자 결정 2026-12-02). 품목코드 · 위치는 줄여서라도 한 줄.
+ * 줄을 누르면 시트로 나머지(품목명 · LOT · 경로 · 방식 · 전표 번호 · 작업자)를 본다 — 고치는 길은 없다(FR-016).
  */
-const RecordRow = ({ record }: { record: PutawayRecord }) => {
+const RecordRow = ({
+  no,
+  record,
+  onOpen,
+}: {
+  no: number;
+  record: PutawayRecord;
+  onOpen: () => void;
+}) => (
+  /* 줄 어디를 눌러도 시트가 열린다 — 키보드 · 낭독기는 품목 칸의 단추로. */
+  <tr className="putaway-history__row" data-state={stateOf(record)} onClick={onOpen}>
+    <td className="putaway-history__no">{no}</td>
+    <td className="putaway-history__time">{plantClock(record.recordedAt)}</td>
+    <td className="putaway-history__item">
+      <button
+        type="button"
+        className="putaway-history__open"
+        aria-label={t.open(record.item.itemCode, record.location.locationCode)}
+        onClick={(event) => {
+          event.stopPropagation();
+          onOpen();
+        }}
+      >
+        <FitName className="putaway-history__code" text={record.item.itemCode} min={9} lines={1} />
+      </button>
+    </td>
+    <td className="putaway-history__place">
+      <FitName
+        className="putaway-history__code"
+        text={record.location.locationCode}
+        min={9}
+        lines={1}
+      />
+    </td>
+    <td className="putaway-history__num">
+      {qtyText(record.qty)}
+      <small>{record.uomCode}</small>
+    </td>
+  </tr>
+);
+
+/** 줄을 누르면 올라오는 시트 — 이름표 칸으로 나머지 사실을 본다. */
+const RecordSheet = ({ record, onClose }: { record: PutawayRecord; onClose: () => void }) => {
+  const s = t.sheet;
   const cancelled = record.receiptStatusCode === 'CANCELLED';
+  const requested = record.receiptStatusCode === 'CANCEL_REQUESTED';
+  const defective = record.qualityStatusCode === 'DEFECTIVE';
 
   return (
-    <li
-      className={
-        cancelled ? 'putaway-history__row putaway-history__row--cancelled' : 'putaway-history__row'
-      }
-    >
-      <p className="putaway-history__route">
-        {record.lot.lotNo} → <strong>{record.location.locationCode}</strong>{' '}
-        {`${record.qty} ${record.uomCode}`}
-      </p>
-      <p className="putaway-history__item">{`${record.item.itemCode} ${record.item.itemName}`}</p>
-      <p className="putaway-history__sub">{record.location.path}</p>
-      <span className="putaway-history__chips">
-        <Chip>{modeOf(record)}</Chip>
-        {record.qualityStatusCode === 'DEFECTIVE' ? (
-          <Chip status="error">{t.defective}</Chip>
+    <Dialog open onClose={onClose} title={s.title} size="sm" className="item-sheet">
+      <dl className="sheet-facts putaway-history__facts">
+        <dt>{s.itemCode}</dt>
+        <dd className="sheet-facts__code">{record.item.itemCode}</dd>
+        <dt>{s.itemName}</dt>
+        <dd>{record.item.itemName}</dd>
+        <dt>{s.lot}</dt>
+        <dd className="putaway-history__lot">{record.lot.lotNo}</dd>
+        <dt>{s.location}</dt>
+        <dd>
+          <span className="sheet-facts__code">{record.location.locationCode}</span>
+          <span className="putaway-history__path">{record.location.path}</span>
+        </dd>
+        <dt>{s.qty}</dt>
+        <dd>{`${qtyText(record.qty)} ${record.uomCode}`}</dd>
+        <dt>{s.mode}</dt>
+        <dd>{modeOf(record)}</dd>
+        {cancelled || requested || defective ? (
+          <>
+            <dt>{s.status}</dt>
+            <dd className="putaway-history__chips">
+              {defective ? <Chip status="warning">{t.defective}</Chip> : null}
+              {cancelled ? <Chip status="warning">{t.cancelled}</Chip> : null}
+              {requested ? <Chip status="warning">{t.cancelRequested}</Chip> : null}
+            </dd>
+          </>
         ) : null}
-        {cancelled ? <Chip status="warning">{t.cancelled}</Chip> : null}
-        {record.receiptStatusCode === 'CANCEL_REQUESTED' ? (
-          <Chip status="warning">{t.cancelRequested}</Chip>
-        ) : null}
-      </span>
-      <p className="putaway-history__sub">
-        {t.meta(
-          record.documentNo,
-          plantClock(record.recordedAt),
-          `${record.worker.workerNo} ${record.worker.workerName}`,
-        )}
-      </p>
-    </li>
+        <dt>{s.documentNo}</dt>
+        <dd>{record.documentNo}</dd>
+        <dt>{s.time}</dt>
+        <dd>{plantClock(record.recordedAt)}</dd>
+        <dt>{s.worker}</dt>
+        <dd>{`${record.worker.workerNo} ${record.worker.workerName}`}</dd>
+      </dl>
+    </Dialog>
   );
 };
 
@@ -105,10 +174,11 @@ export const PutawayHistoryScreen = () => {
 
   const [scope, setScope] = useState<PutawayRecordScope>('WORKER');
   const [back, setBack] = useState(0);
+  /* 시트로 연 줄. 기준 · 날짜를 바꾸면 닫는다. */
+  const [opened, setOpened] = useState<PutawayRecord | null>(null);
 
   const today = plantToday();
   const day = shiftDay(today, back);
-  const terminalCode = useTerminalCode();
   const records = usePutawayRecords(scope, worker?.workerNo ?? null, day.date);
 
   /* 이 화면에서 적치로 담긴 것 — 적치 · 입고 완료와 임시 위치 적재 둘 다(FR-009 범위). */
@@ -133,13 +203,6 @@ export const PutawayHistoryScreen = () => {
   /* 불러온 목록이 없으면(끊김 · 실패 · 불러오는 중) 「0건」이라고 하지 않는다. */
   const count = list?.total ?? null;
 
-  const basis =
-    scope === 'WORKER'
-      ? worker === null
-        ? null
-        : t.basis.mine(worker.workerNo, worker.workerName, count)
-      : t.basis.terminal(terminalCode, count);
-
   const body: ReactNode = (
     <div className="putaway-history__body">
       <div className="putaway-history__date">
@@ -148,18 +211,23 @@ export const PutawayHistoryScreen = () => {
           size="lg"
           aria-label={t.prevDay}
           disabled={back >= OLDEST_DAY}
-          onClick={() => setBack((value) => Math.min(OLDEST_DAY, value + 1))}
+          onClick={() => {
+            setOpened(null);
+            setBack((value) => Math.min(OLDEST_DAY, value + 1));
+          }}
         />
-        <div className="putaway-history__day">
-          <strong>{t.dateLabel(day.date, t.weekdays[day.weekday] ?? '', back === 0)}</strong>
-          {basis === null ? null : <span className="putaway-history__sub">{basis}</span>}
-        </div>
+        <strong className="putaway-history__day">
+          {t.dateLabel(day.date, t.weekdays[day.weekday] ?? '', back === 0)}
+        </strong>
         <IconButton
           icon="chevron_right"
           size="lg"
           aria-label={t.nextDay}
           disabled={back === 0}
-          onClick={() => setBack((value) => Math.max(0, value - 1))}
+          onClick={() => {
+            setOpened(null);
+            setBack((value) => Math.max(0, value - 1));
+          }}
         />
       </div>
 
@@ -192,19 +260,51 @@ export const PutawayHistoryScreen = () => {
 
       {list === undefined ? null : list.items.length === 0 ? (
         records.isSuccess ? (
-          <EmptyState
-            size="sm"
-            title={t.empty.title}
-            description={scope === 'WORKER' ? t.empty.mine : t.empty.terminal}
-          />
+          <EmptyState size="sm" title={t.empty.title} />
         ) : null
       ) : (
         <>
-          <ul className="putaway-history__list" aria-label={t.listLabel}>
-            {list.items.map((record) => (
-              <RecordRow key={`${record.recordType}-${String(record.recordId)}`} record={record} />
-            ))}
-          </ul>
+          {count === null ? null : <h2 className="putaway-history__count">{t.count(count)}</h2>}
+          <div className="putaway-history__box">
+            <table
+              className="putaway-history__table"
+              aria-label={t.listLabel}
+              style={rowNumberStyle(list.items.length)}
+            >
+              <colgroup>
+                <col className="putaway-history__col-no" />
+                <col className="putaway-history__col-time" />
+                <col />
+                <col className="putaway-history__col-place" />
+                <col className="putaway-history__col-qty" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col" className="putaway-history__no">
+                    {t.columns.no}
+                  </th>
+                  <th scope="col">{t.columns.time}</th>
+                  <th scope="col">{t.columns.item}</th>
+                  <th scope="col">{t.columns.location}</th>
+                  <th scope="col" className="putaway-history__num">
+                    {t.columns.qty}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.items.map((record, index) => (
+                  <RecordRow
+                    key={`${record.recordType}-${String(record.recordId)}`}
+                    no={index + 1}
+                    record={record}
+                    onOpen={() => {
+                      setOpened(record);
+                    }}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
           {records.hasNextPage ? (
             <Button
               variant="outlined"
@@ -226,7 +326,10 @@ export const PutawayHistoryScreen = () => {
       <Tabs
         aria-label={t.tabsLabel}
         value={scope}
-        onChange={(value) => setScope(value === 'TERMINAL' ? 'TERMINAL' : 'WORKER')}
+        onChange={(value) => {
+          setOpened(null);
+          setScope(value === 'TERMINAL' ? 'TERMINAL' : 'WORKER');
+        }}
         items={[
           { value: 'WORKER', label: t.tabs.mine, content: scope === 'WORKER' ? body : null },
           {
@@ -236,6 +339,15 @@ export const PutawayHistoryScreen = () => {
           },
         ]}
       />
+
+      {opened === null ? null : (
+        <RecordSheet
+          record={opened}
+          onClose={() => {
+            setOpened(null);
+          }}
+        />
+      )}
 
       <BottomActionBar
         secondary={{

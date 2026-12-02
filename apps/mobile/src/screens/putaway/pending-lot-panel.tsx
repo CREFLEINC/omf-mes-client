@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
+import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -28,6 +28,7 @@ import {
   type PutawayDirectResult,
 } from './direct';
 import { DesignatedTree } from './designated-tree';
+import { LotMenu } from './lot-menu';
 import { useCheckLocation, useTerminalWarehouse, useWarehouseFacts } from './queries';
 
 const t = messages.putaway;
@@ -40,6 +41,8 @@ export type DirectOutcome = 'queued' | 'sent' | 'rejected';
 export interface DirectRecorded {
   key: string;
   lotNo: string;
+  /** 알림에 보이는 품목코드(사용자 지시 2026-12-02). */
+  itemCode: string;
   locationCode: string;
   qty: string;
   outcome: DirectOutcome;
@@ -130,6 +133,8 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
       : null;
   const [check, setCheck] = useState<Check | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  /* 작업 카드 ⋮ 메뉴 — 임시 적치 · 다른 LOT 고르기(사용자 결정 2026-12-02). */
+  const [menuOpen, setMenuOpen] = useState(false);
   /* 앞선 판정이 늦게 돌아와 뒤 스캔의 결과를 덮지 않게 한다. */
   const checkSeq = useRef(0);
   /* 같은 틱에 두 번 기록하지 않는다 - 멱등키가 다른 두 건이 담기면 서버가 흡수하지 못한다. */
@@ -151,9 +156,12 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
     setSaveFailed(false);
   };
 
-  /* 막힌 판정을 보고 있으면 뒤로가기는 판정을 걷는다. 아니면 LOT 을 닫는다. */
-  useBackStep(check !== null, rescan);
-  useBackStep(check === null, onClose);
+  /* 메뉴가 떠 있으면 뒤로가기는 메뉴를 닫는다. 막힌 판정을 보고 있으면 판정을 걷는다. 아니면 LOT 을 닫는다. */
+  useBackStep(menuOpen, () => {
+    setMenuOpen(false);
+  });
+  useBackStep(!menuOpen && check !== null, rescan);
+  useBackStep(!menuOpen && check === null, onClose);
 
   const record = async (target: LocationCheck, confirmUndesignated: boolean) => {
     if (target.locationId === undefined || inFlight.current) {
@@ -194,6 +202,7 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
       onRecorded({
         key: entry.idempotencyKey,
         lotNo: lot.lotNo,
+        itemCode: lot.itemCode,
         locationCode: target.locationCode,
         qty,
         outcome,
@@ -256,18 +265,8 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
     },
   });
 
-  /* 판정이 서 있으면 스캔 칸을 접는다 — 다음에 읽는 라벨이 위치 칸으로 들어가지 않게, [다시 스캔]으로만 연다. */
-  const scanOpen = check === null || check.kind === 'checking' || check.kind === 'failed';
-
-  const manualButton = (
-    <IconButton
-      className="putaway__zone-button"
-      icon={locationField.manual ? 'keyboard_return' : 'keyboard'}
-      size="lg"
-      aria-label={locationField.manual ? t.location.manualSubmit : t.location.manual}
-      onClick={locationField.manual ? locationField.submitManual : locationField.openManual}
-    />
-  );
+  /* 판정 알림은 오른쪽 ✕ 로 닫는다 — 닫으면 판정을 걷고 다시 스캔을 기다린다(사용자 지시 2026-12-02). */
+  const dismissCheck = { onDismiss: rescan, dismissLabel: t.result.close };
 
   const where = (target: LocationCheck) => (
     <>
@@ -280,49 +279,79 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
 
   return (
     <>
-      <TaskHeader
-        fields={[
-          { label: t.tasks.itemLabel, value: lot.itemCode, strong: true },
-          { label: t.tasks.itemNameLabel, value: lot.itemName, caption: true },
-          {
-            label: d.statusLabel,
-            value: lot.lotStatusCode === 'DEFECTIVE' ? d.defective : d.normal,
-          },
-          { label: d.qtyLabel, value: qty },
-          ...(lot.inboundLotNo === undefined
-            ? []
-            : [{ label: d.inboundLotLabel, value: lot.inboundLotNo, code: true }]),
-          { label: d.lotLabel, value: lot.lotNo, code: true },
-        ]}
-        step={{ index: 2, total: 2 }}
-        action={{ icon: 'list', label: d.change, onClick: onClose }}
+      {/*
+       * 스캔 칸은 목록 화면과 같은 맨 위 자리에 고정한다(사용자 지시 2026-12-02) — LOT 을 스캔해 이 화면이 열려도 칸이 아래로
+       * 옮겨 가지 않고, 판정이 서 있어도 접지 않는다. 판정을 보는 중에 다른 위치를 스캔하면 그 위치로 다시 판정한다.
+       */}
+      <ScanZone
+        field={locationField}
+        label={required(t.location.scanLabel)}
+        prompt={t.location.scanPlaceholder}
+        standby
       />
-
-      <section className="putaway__section">
-        <h2 className="putaway__step-title">
-          <span className="putaway__step-badge" aria-hidden="true">
-            2
-          </span>
-          {t.location.legend}
-        </h2>
-
-        {scanOpen ? (
-          <ScanZone
-            field={locationField}
-            label={required(t.location.scanLabel)}
-            prompt={t.location.scanPlaceholder}
-            tools={manualButton}
+      <div className="putaway__task-wrap">
+        <TaskHeader
+          fields={[
+            { label: t.tasks.itemLabel, value: lot.itemCode, strong: true },
+            { label: t.tasks.itemNameLabel, value: lot.itemName, caption: true },
+            {
+              label: d.statusLabel,
+              value: lot.lotStatusCode === 'DEFECTIVE' ? d.defective : d.normal,
+            },
+            { label: d.qtyLabel, value: qty },
+            ...(lot.inboundLotNo === undefined
+              ? []
+              : [{ label: d.inboundLotLabel, value: lot.inboundLotNo, code: true }]),
+            { label: d.lotLabel, value: lot.lotNo, code: true },
+          ]}
+          step={{ index: 2, total: 2 }}
+          action={{
+            icon: 'more_vert',
+            label: d.more,
+            onClick: () => {
+              setMenuOpen((open) => !open);
+            },
+          }}
+        />
+        {menuOpen ? (
+          <LotMenu
+            label={d.more}
+            onClose={() => {
+              setMenuOpen(false);
+            }}
+            items={[
+              {
+                /* 위치를 못 정하면 창고만 골라 임시 적치한다(M-01-07 LOT 모드, FR-020). */
+                icon: 'move_to_inbox',
+                label: messages.temporaryPutaway.lot.open,
+                onSelect: () => {
+                  void navigate('/temporary-putaway', { state: { pendingLot: found } });
+                },
+              },
+              { icon: 'list', label: d.change, onSelect: onClose },
+            ]}
           />
         ) : null}
+      </div>
+
+      <section className="putaway__section" aria-label={t.location.legend}>
         {check?.kind === 'checking' ? <p role="status">{d.checking}</p> : null}
         {check?.kind === 'failed' ? (
-          <FailureBanner variant="error" title={failureText(check.error, d.checkFailed)} />
+          <FailureBanner
+            variant="error"
+            title={failureText(check.error, d.checkFailed)}
+            {...dismissCheck}
+          />
         ) : null}
 
         {/* 그 사이 LOT 이 적치 대기가 아니게 됐다(다른 단말이 먼저 적치 등) — 목록으로 돌아가 다시 고른다. */}
         {check?.kind === 'reason' ? (
-          <AlertBanner className="putaway__verdict" variant="error" title={lot.lotNo}>
-            <span className="putaway__verdict-line">{reasonTextOf(check.reasonCode)}</span>
+          <AlertBanner
+            className="putaway__verdict"
+            variant="error"
+            title={reasonTextOf(check.reasonCode) ?? check.reasonCode}
+            {...dismissCheck}
+          >
             <span className="putaway__verdict-line">{d.notRecorded}</span>
           </AlertBanner>
         ) : null}
@@ -339,6 +368,7 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
             className="putaway__verdict"
             variant="warning"
             title={d.verdict.UNDESIGNATED}
+            {...dismissCheck}
           >
             {where(verdict)}
             {/*
@@ -348,7 +378,6 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
             {verdict.designationAddable ? (
               <span className="putaway__verdict-line">{d.addsDesignation(lot.itemCode)}</span>
             ) : null}
-            <span className="putaway__verdict-line">{d.notYetRecorded}</span>
           </AlertBanner>
         ) : null}
 
@@ -362,6 +391,7 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
                 ? wrongWarehouseText(expectedType)
                 : (verdictTextOf(verdict.verdictCode) ?? verdict.message)
             }
+            {...dismissCheck}
           >
             {where(verdict)}
             <span className="putaway__verdict-line">{d.notRecorded}</span>
@@ -369,7 +399,14 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
         ) : null}
 
         {saveFailed ? (
-          <AlertBanner variant="error" title={t.saveFailed.title}>
+          <AlertBanner
+            variant="error"
+            title={t.saveFailed.title}
+            onDismiss={() => {
+              setSaveFailed(false);
+            }}
+            dismissLabel={t.result.close}
+          >
             {t.saveFailed.description}
           </AlertBanner>
         ) : null}
@@ -395,16 +432,18 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
         ) : null}
       </section>
 
+      {/*
+       * 미지정 위치는 [이 위치에 적치] · [취소]. 막힌 판정은 바닥 단추 없이 ✕ 로 닫거나 다른 위치를 스캔한다 — 스캔 칸이 늘
+       * 맨 위에 있어 따로 [다시 스캔]을 두지 않는다(사용자 지시 2026-12-02).
+       */}
       {kind === 'confirm' && verdict !== null ? (
         <BottomActionBar
           primary={{
             label: d.confirmUndesignated,
             onClick: () => void record(verdict, true),
           }}
-          secondary={{ label: d.rescan, onClick: rescan }}
+          secondary={{ label: d.cancelUndesignated, onClick: rescan }}
         />
-      ) : check !== null && check.kind !== 'checking' && check.kind !== 'failed' ? (
-        <BottomActionBar primary={{ label: d.rescan, onClick: rescan }} />
       ) : (
         <BottomActionBar
           prompt={
@@ -413,13 +452,6 @@ export const PendingLotPanel = ({ found, workerNo, onClose, onRecorded }: Pendin
               <span>{d.auto}</span>
             </p>
           }
-          /* 위치를 못 정하면 창고만 골라 임시 적치한다(M-01-07 LOT 모드, FR-020). */
-          secondary={{
-            label: messages.temporaryPutaway.lot.open,
-            onClick: () => {
-              void navigate('/temporary-putaway', { state: { pendingLot: found } });
-            },
-          }}
         />
       )}
     </>

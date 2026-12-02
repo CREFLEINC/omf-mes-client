@@ -1,15 +1,14 @@
-import { AlertBanner, Icon, IconButton, Radio, Select, TextField } from '@crefle/web-ui';
+import { AlertBanner, Icon, IconButton, Radio, Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
-import { FitName } from '../../patterns/fit-name';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 import { Link } from 'react-router';
 
+import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
-import { Card } from '../../patterns/card';
-import { useLocationByCode } from '../../patterns/locations';
+import { useLocationByCodeAnywhere } from '../../patterns/locations';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
 import { uomLabelOf, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
@@ -67,6 +66,15 @@ export const StockTransferScreen = () => {
   const online = useOnlineStatus();
 
   const [type, setType] = useState<TransferType>(NORMAL);
+  /** 보내기 · 받기 탭(사용자 결정 2026-12-02, 시안 A). */
+  const [tab, setTab] = useState<'send' | 'receive'>('send');
+  /**
+   * 스캔 칸 하나가 두 라벨을 받는다 — 방금 읽은 값을 먼저 위치 코드로 묻고, 위치가 아니면 자재 LOT 으로 묻는다. 위치 코드는
+   * 창고 위치 코드로 시작하고 모든 창고를 통틀어 유일하다(서버 #292).
+   */
+  const [probeCode, setProbeCode] = useState<string | null>(null);
+  /** 방금 도착 위치가 정해졌다 — 알림 한 줄(✕ 로 닫는다). */
+  const [destNotice, setDestNotice] = useState(false);
   const [toWarehouseId, setToWarehouseId] = useState<number | null>(null);
   const [scannedLocation, setScannedLocation] = useState<string | null>(null);
   const [scannedLot, setScannedLot] = useState<string | null>(null);
@@ -105,7 +113,13 @@ export const StockTransferScreen = () => {
 
   const warehouses = useWarehouses();
   const unfinished = useUnfinishedTransfers();
-  const destination = useLocationByCode(toWarehouseId, scannedLocation);
+  /*
+   * 위치는 창고를 가리지 않고 코드로 찾는다(사용자 지적 2026-12-02 「분명 location 이 존재하는데 위치를 찾지 못했습니다」) —
+   * 고른 창고 안에서만 찾으면 이름이 같은 창고를 잘못 고른 것만으로 있는 위치가 없다고 나왔다. 보낼 때는 찾은 위치가 도착
+   * 창고를 정하고, 이어서 하기(도착)는 이동의 도착 창고 위치인지 본다.
+   */
+  const destination = useLocationByCodeAnywhere(scannedLocation);
+  const probe = useLocationByCodeAnywhere(probeCode);
   const foundLot = useScannedLot(scannedLot);
   const balances = useLotBalances(foundLot.data?.lotId ?? null);
   const itemLabels = useItemLabels(lines.map((line) => line.itemId));
@@ -114,7 +128,21 @@ export const StockTransferScreen = () => {
   const arriveLots = useLotsById(shipped?.lines.map((line) => line.lotId) ?? []);
 
   const toWarehouse = (warehouses.data ?? []).find((each) => each.warehouseId === toWarehouseId);
-  const toLocation = destination.data ?? null;
+  const scannedPlace = destination.data ?? null;
+  /* 이어서 하기 — 이동의 도착 창고가 아닌 위치는 받지 않는다. */
+  const wrongArrival =
+    shipped !== null &&
+    scannedPlace !== null &&
+    scannedPlace.warehouseId !== shipped.transfer.toWarehouseId;
+  const toLocation = wrongArrival ? null : scannedPlace;
+
+  /* 보낼 때 — 스캔한 위치의 창고가 도착 창고다. 고른 창고와 다르면 라벨이 이긴다. */
+  useEffect(() => {
+    if (shipped === null && scannedPlace !== null && scannedPlace.warehouseId !== toWarehouseId) {
+      setToWarehouseId(scannedPlace.warehouseId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 새 위치를 찾았을 때만 돈다
+  }, [scannedPlace?.locationId]);
   const held = heldLines(lines);
 
   /*
@@ -226,8 +254,25 @@ export const StockTransferScreen = () => {
     }
   }, [notFound]);
 
-  const lotField = useScanField({
+  /* 읽은 값이 위치면 도착 위치로, 아니면(또는 위치를 묻지 못했으면) 자재 LOT 으로 묻는다. */
+  useEffect(() => {
+    if (probeCode === null || (!probe.isSuccess && !probe.isError)) {
+      return;
+    }
+
+    if (probe.isSuccess && probe.data !== null) {
+      setScannedLocation(probeCode);
+      setDestNotice(true);
+      signal('confirm');
+    } else {
+      setScannedLot(probeCode);
+    }
+    setProbeCode(null);
+  }, [probeCode, probe.isSuccess, probe.isError, probe.data]);
+
+  const sendField = useScanField({
     onScan: (value) => {
+      setTab('send');
       setViewLotId(null);
       setAddedLotId(null);
       setDuplicateLotId(null);
@@ -235,7 +280,9 @@ export const StockTransferScreen = () => {
       setUnknownBusinessUnit(false);
       setLifecycleNotice(null);
       setShipNotice(false);
-      setScannedLot(value.trim());
+      setDestNotice(false);
+      setScannedLot(null);
+      setProbeCode(value.trim());
     },
   });
 
@@ -282,23 +329,11 @@ export const StockTransferScreen = () => {
   const keypadAt = lines.findIndex((line) => line.lotId === keypadFor);
   const keypad = keypadAt === -1 ? null : { at: keypadAt, line: lines[keypadAt] as DraftLine };
 
-  /*
-   * 다음에 할 일 하나. 차례는 계약이 정한다 - 반출 스캔이 곧 이동 문서를 만드는 행위라 그
-   * 본문에 도착 위치가 필수다. 그래서 적을 것이 먼저고 보낼 곳이 그다음이다.
-   */
-  /* 사번이 없다는 말은 앱바 아래 알림이 한다(사용자 지시 2026-10-21) - 여기서 되풀이하지 않는다. */
-  const nextStep =
-    worker === null
-      ? null
-      : lines.length === 0
-        ? t.noLine
-        : toLocation === null
-          ? t.noDestination
-          : null;
-
   const restart = () => {
     setLines([]);
     setScannedLot(null);
+    setProbeCode(null);
+    setDestNotice(false);
     setScannedLocation(null);
     setShipped(null);
     setOutcome(null);
@@ -380,6 +415,9 @@ export const StockTransferScreen = () => {
       void unfinished.refetch();
       setOutcome(null);
       setLines([]);
+      setAddedLotId(null);
+      setDuplicateLotId(null);
+      setDestNotice(false);
       setShipNotice(true);
     } finally {
       inFlight.current = false;
@@ -449,137 +487,145 @@ export const StockTransferScreen = () => {
   const viewed = lines.find((line) => line.lotId === viewLotId) ?? null;
   const added = lines.find((line) => line.lotId === addedLotId) ?? null;
   const duplicateAt = lines.findIndex((line) => line.lotId === duplicateLotId);
-  /* 보낼 곳을 정하면 맨 위 한 줄로 접는다 — [바꾸기]는 위치를 비워 다시 펼친다(사용자 지시 2026-11-20). */
-  const destinationSet = shipped === null && toLocation !== null && toWarehouse !== undefined;
-  /* 바닥 합계 — 단위가 하나일 때만 수량을 더한다(개수와 무게를 더하지 않는다). */
-  const units = new Set(lines.map((line) => line.uomId));
-  const total = lines.reduce((sum, line) => sum + (Number(line.qty) || 0), 0);
-  const totalText =
-    units.size === 1 ? `${total.toLocaleString('ko-KR')} ${uomOf(lines[0]?.uomId)}` : null;
 
-  /* 방금 찍은 결과 칸 — 담음 초록 · 이미 담음 회색 · 담지 않음 빨강(사용자 지시 2026-11-20). */
-  const rejectOf = (): { title: string; body: string | null } | null => {
+  /* 담지 못한 까닭 — 위치도 자재 LOT 도 아닌 값 · 대기 · 폐기 · 재고 없음 · 사업장 모름. */
+  const rejectOf = (): { title: string; body: string | null; clear: () => void } | null => {
     if (foundLot.isError) {
       return {
         title: failureText(foundLot.error, t.from.loadFailed) ?? t.from.loadFailed,
         body: null,
+        clear: () => setScannedLot(null),
       };
     }
     if (notFound && scannedLot !== null) {
-      return { title: t.from.notFound(scannedLot), body: null };
+      return { title: t.scan.unknown, body: scannedLot, clear: () => setScannedLot(null) };
     }
     if (lifecycleNotice !== null) {
-      return { title: lifecycleNotice, body: null };
+      return { title: lifecycleNotice, body: null, clear: () => setLifecycleNotice(null) };
     }
     if (noStock) {
-      return { title: t.from.noStock, body: null };
+      return { title: t.from.noStock, body: null, clear: () => setNoStock(false) };
     }
     if (unknownBusinessUnit) {
-      return { title: t.from.unknownBusinessUnit, body: t.from.unknownBusinessUnitWhy };
+      return {
+        title: t.from.unknownBusinessUnit,
+        body: t.from.unknownBusinessUnitWhy,
+        clear: () => setUnknownBusinessUnit(false),
+      };
     }
 
     return null;
   };
   const reject = rejectOf();
 
-  const result =
-    scannedLot !== null && foundLot.isPending ? (
-      <p role="status">{t.from.loading}</p>
+  /*
+   * 스캔 칸 바로 아래 알림 한 자리(사용자 지시 2026-12-02) — 문장으로, 오른쪽 ✕ 로 닫는다. 담음 · 이미 담음 · 담지 않음 ·
+   * 도착 위치 · 반출 결과 가운데 마지막 하나만. 자재 LOT 번호는 적지 않는다.
+   */
+  const notice =
+    probeCode !== null || (scannedLot !== null && foundLot.isPending) ? (
+      <p role="status">{t.scan.checking}</p>
     ) : reject !== null ? (
-      <section className="last-scan" data-kind="reject" aria-label={t.result.rejected}>
-        <p className="last-scan__bar">
-          <Icon name="block" size={22} />
-          <span>{t.result.rejected}</span>
-        </p>
-        <div className="last-scan__body" role="alert">
-          <p className="last-scan__why">{reject.title}</p>
-          {reject.body === null ? null : <p className="last-scan__sub">{reject.body}</p>}
-        </div>
-      </section>
+      <AlertBanner
+        variant="error"
+        title={reject.title}
+        onDismiss={reject.clear}
+        dismissLabel={t.scan.close}
+      >
+        {reject.body}
+      </AlertBanner>
     ) : duplicateAt >= 0 ? (
-      <section className="last-scan" data-kind="duplicate" aria-label={t.result.duplicate}>
-        <p className="last-scan__bar">
-          <Icon name="info" size={22} />
-          <span>{t.result.duplicate}</span>
-        </p>
-        <div className="last-scan__body">
-          <p className="last-scan__why">{t.result.duplicateRow(duplicateAt + 1)}</p>
-          <p className="last-scan__lot">{lines[duplicateAt]?.lotNo}</p>
-        </div>
-      </section>
-    ) : added === null ? null : (
-      <section className="last-scan" data-kind="ok" aria-label={t.result.added}>
-        <p className="last-scan__bar">
-          <Icon name="check_circle" size={22} />
-          <span>{t.result.added}</span>
-        </p>
-        <div className="last-scan__body">
-          <p className="last-scan__code">{itemOf(added).itemCode}</p>
-          <p className="last-scan__name">
-            <FitName text={itemOf(added).itemName} min={13} />
-          </p>
-          <p className="last-scan__qty">
-            {String(added.onHandQty)}
-            <small>{uomOf(added.uomId)}</small>
-          </p>
-          <p className="last-scan__lot">{added.lotNo}</p>
-          <p className="last-scan__note">
-            {t.from.onHand(String(added.onHandQty), uomOf(added.uomId))}
-          </p>
-        </div>
-      </section>
-    );
+      <AlertBanner
+        variant="info"
+        title={t.result.duplicate(duplicateAt + 1)}
+        onDismiss={() => setDuplicateLotId(null)}
+        dismissLabel={t.scan.close}
+      />
+    ) : added !== null ? (
+      <AlertBanner
+        variant="success"
+        title={t.result.added(itemOf(added).itemCode, `${added.qty} ${uomOf(added.uomId)}`.trim())}
+        onDismiss={() => setAddedLotId(null)}
+        dismissLabel={t.scan.close}
+      />
+    ) : destNotice && toLocation !== null ? (
+      <AlertBanner
+        variant="success"
+        title={t.to.set}
+        onDismiss={() => setDestNotice(false)}
+        dismissLabel={t.scan.close}
+      />
+    ) : shipNotice ? (
+      <AlertBanner
+        variant="success"
+        title={t.shipped.title}
+        onDismiss={() => setShipNotice(false)}
+        dismissLabel={t.scan.close}
+      />
+    ) : null;
+
+  /* 손으로 넣는 길 — 스캔 칸 하나에 하나(공유계약 D-3). */
+  const manualTool = (field: typeof sendField, label: string, submit: string) => (
+    <IconButton
+      icon={field.manual ? 'keyboard_return' : 'keyboard'}
+      size="lg"
+      aria-label={field.manual ? submit : label}
+      onClick={field.manual ? field.submitManual : field.openManual}
+    />
+  );
 
   /*
    * 도착(이어서 하기) — 무엇을 옮기는 중인지(도착할 LOT 표)를 보이고 놓은 자리만 찍는다(사용자 지시 2026-11-20).
-   * LOT 을 하나씩 다시 찍지는 않는다 — 계약상 도착은 위치 하나와 반출한 라인 전체다.
+   * LOT 을 하나씩 다시 찍지는 않는다 — 계약상 도착은 위치 하나와 반출한 라인 전체다. 스캔 칸은 보내기와 같은 맨 위 자리.
    */
   if (shipped !== null) {
-    const arriveTotal = shipped.lines.reduce((sum, line) => sum + line.shippedQty, 0);
-    const arriveUnits = new Set(shipped.lines.map((line) => line.uomId));
-
     return (
-      <div className="stock-transfer">
-        <section className="stock-transfer__dest" aria-label={shipped.transfer.stockTransferNo}>
-          <span className="stock-transfer__dest-place">
-            <strong className="stock-transfer__dest-no">{shipped.transfer.stockTransferNo}</strong>
-            <span>
-              {t.arrive.route(
-                warehouseNameOf(shipped.transfer.fromWarehouseId) ?? '',
-                warehouseNameOf(shipped.transfer.toWarehouseId) ?? '',
-              )}
-            </span>
-          </span>
-        </section>
-
+      <div className="stock-transfer with-bottom-action-bar">
         <ScanZone
           field={locationField}
           label={t.to.arrivedScanLabel}
           prompt={t.to.scanPlaceholder}
-          standby={toLocation !== null}
           error={
             scannedLocation !== null && destination.data === null
               ? t.to.notFound(scannedLocation)
-              : undefined
+              : wrongArrival
+                ? t.to.otherWarehouse(warehouseNameOf(shipped.transfer.toWarehouseId) ?? '')
+                : undefined
           }
-          tools={
-            <IconButton
-              icon={locationField.manual ? 'keyboard_return' : 'keyboard'}
-              size="lg"
-              aria-label={locationField.manual ? t.to.manualSubmit : t.to.manualLabel}
-              onClick={locationField.manual ? locationField.submitManual : locationField.openManual}
-            />
-          }
+          tools={manualTool(locationField, t.to.manualLabel, t.to.manualSubmit)}
+          standby
         />
         {scannedLocation !== null && destination.isPending ? (
           <p role="status">{t.to.loading}</p>
         ) : null}
-        {toLocation === null ? null : (
-          <p className="stock-transfer__picked">
-            <Icon name="check_circle" size={20} />
-            {t.to.picked(toLocation.locationCode)}
-          </p>
-        )}
+        {saveFailed ? (
+          <AlertBanner
+            variant="error"
+            title={t.saveFailed.title}
+            onDismiss={() => setSaveFailed(false)}
+            dismissLabel={t.scan.close}
+          >
+            {t.saveFailed.description}
+          </AlertBanner>
+        ) : null}
+
+        <section
+          className="stock-transfer__dest-card"
+          aria-label={shipped.transfer.stockTransferNo}
+        >
+          <span className="stock-transfer__dest-label">{shipped.transfer.stockTransferNo}</span>
+          <span className="stock-transfer__dest-warehouse">
+            {t.arrive.route(
+              warehouseNameOf(shipped.transfer.fromWarehouseId) ?? '',
+              warehouseNameOf(shipped.transfer.toWarehouseId) ?? '',
+            )}
+          </span>
+          {toLocation === null ? null : (
+            <span className="stock-transfer__dest-location">
+              {t.to.picked(toLocation.locationCode)}
+            </span>
+          )}
+        </section>
 
         <ArriveLots
           lines={shipped.lines}
@@ -591,314 +637,241 @@ export const StockTransferScreen = () => {
           uomOf={uomOf}
         />
 
-        <section className="stock-transfer__bar">
-          {saveFailed ? (
-            <AlertBanner variant="error" title={t.saveFailed.title}>
-              {t.saveFailed.description}
-            </AlertBanner>
-          ) : null}
-          {toLocation === null ? <p className="stock-transfer__note">{t.noDestination}</p> : null}
-          <div className="stock-transfer__bar-row">
-            <p className="stock-transfer__sum">
-              <strong>{t.summary.count(shipped.lines.length)}</strong>
-              {arriveUnits.size === 1 ? (
-                <span>{`${arriveTotal.toLocaleString('ko-KR')} ${uomOf(shipped.lines[0]?.uomId)}`}</span>
-              ) : null}
-            </p>
-            <Button
-              className="stock-transfer__wide"
-              variant="filled"
-              size="2xl"
-              disabled={!arriveReady}
-              onClick={() => void arrive()}
-            >
-              {t.submitArrive}
-            </Button>
-          </div>
-        </section>
+        <BottomActionBar
+          primary={{
+            label: t.submitArrive,
+            disabled: !arriveReady,
+            onClick: () => void arrive(),
+          }}
+        />
       </div>
     );
   }
 
-  return (
-    <div className={keypad === null ? 'stock-transfer' : 'stock-transfer docked-pad-open'}>
-      {shipNotice ? (
-        <AlertBanner variant="success" title={t.shipped.title}>
-          {t.shipped.description}
-        </AlertBanner>
-      ) : null}
-      <section className="stock-transfer__section" aria-label={t.unfinished.legend}>
-        <h2 className="transfer-tally__title">{t.unfinished.legend}</h2>
-        {unfinished.isPending ? <p role="status">{t.unfinished.loading}</p> : null}
-        {unfinished.isError ? (
-          <FailureBanner
-            variant="warning"
-            title={failureText(unfinished.error, t.unfinished.loadFailed)}
-          />
-        ) : null}
-        {/* 다른 단말이 반출한 것은 오프라인에서 오지 않는다. 없다고 단정하면 안 된다. */}
-        {!online ? <p className="stock-transfer__note">{t.unfinished.offline}</p> : null}
-        {unfinished.isSuccess && unfinished.data.length === 0 ? (
-          <p className="stock-transfer__note">{t.unfinished.none}</p>
-        ) : null}
-        {/* 카드 대신 한 줄씩 — 이동 번호 · 라인 수 · 출발 → 도착, 오른쪽 [이어서 하기](사용자 지시 2026-11-20). */}
-        {(unfinished.data ?? []).length === 0 ? null : (
-          <div className="transfer-tally__box">
-            <table
-              className="transfer-tally__table"
-              style={rowNumberStyle((unfinished.data ?? []).length)}
-            >
-              <colgroup>
-                <col className="transfer-tally__col-no" />
-                <col />
-                <col className="stock-transfer__col-resume" />
-              </colgroup>
-              <tbody>
-                {(unfinished.data ?? []).map((each, index) => (
-                  <tr key={each.transfer.stockTransferId}>
-                    <td className="transfer-tally__no">{index + 1}</td>
-                    <td className="transfer-tally__item transfer-tally__item--static">
-                      <span className="transfer-tally__code">
-                        {t.unfinished.item(each.transfer.stockTransferNo, each.lines.length)}
-                      </span>
-                      <span className="transfer-tally__name">
-                        {t.arrive.route(
-                          warehouseNameOf(each.transfer.fromWarehouseId) ?? '',
-                          warehouseNameOf(each.transfer.toWarehouseId) ?? '',
-                        )}
-                      </span>
-                    </td>
-                    <td className="stock-transfer__resume">
-                      <Button
-                        variant="outlined"
-                        size="sm"
-                        onClick={() => {
-                          setShipNotice(false);
-                          setShipped(each);
-                          setToWarehouseId(each.transfer.toWarehouseId);
-                          setScannedLocation(null);
-                        }}
-                      >
-                        {t.unfinished.resume}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+  const sendPanel = (
+    <div className="stock-transfer__tab">
+      <fieldset className="stock-transfer__types" aria-label={t.type.legend}>
+        {TYPES.map((each) => (
+          <Radio
+            key={each.value}
+            name="transfer-type"
+            value={each.value}
+            checked={type === each.value}
+            onChange={() => {
+              setType(each.value);
+            }}
+          >
+            {each.label}
+          </Radio>
+        ))}
+      </fieldset>
+
+      {/* 도착 칸 — 위치 라벨을 스캔하면 창고 · 위치가 선다. 다른 위치를 스캔하면 바뀐다. */}
+      <section className="stock-transfer__dest-card" aria-label={t.to.legend}>
+        <span className="stock-transfer__dest-label">{t.to.cardLabel}</span>
+        {toLocation !== null && toWarehouse !== undefined ? (
+          <>
+            <span className="stock-transfer__dest-warehouse">
+              {`${toWarehouse.warehouseCode} ${toWarehouse.warehouseName}`}
+            </span>
+            <span className="stock-transfer__dest-location">{toLocation.locationCode}</span>
+          </>
+        ) : (
+          <span className="stock-transfer__dest-unset">{t.to.unset}</span>
         )}
       </section>
 
-      {destinationSet ? (
-        <section className="stock-transfer__dest" aria-label={t.to.legend}>
-          <span className="stock-transfer__dest-type">
-            {TYPES.find((each) => each.value === type)?.label}
-          </span>
-          <span className="stock-transfer__dest-place">
-            <strong>{toWarehouse.warehouseName}</strong>
-            <span>{t.to.picked(toLocation.locationCode)}</span>
-          </span>
-          <Button
-            variant="outlined"
-            size="sm"
-            onClick={() => {
-              setScannedLocation(null);
-            }}
-          >
-            {t.destination.change}
-          </Button>
-        </section>
-      ) : (
-        <>
-          <section className="stock-transfer__section">
-            <h2>{t.type.legend}</h2>
-            {TYPES.map((each) => (
-              <Radio
-                key={each.value}
-                name="transfer-type"
-                value={each.value}
-                checked={type === each.value}
-                onChange={() => {
-                  setType(each.value);
-                }}
-              >
-                {each.label}
-              </Radio>
-            ))}
-          </section>
-
-          <section className="stock-transfer__section">
-            <h2>{t.to.legend}</h2>
-            <label htmlFor="transfer-to-warehouse">{t.to.warehouseLabel}</label>
-            <Select
-              id="transfer-to-warehouse"
-              placeholder={t.to.warehousePlaceholder}
-              size="xl"
-              value={toWarehouseId === null ? null : String(toWarehouseId)}
-              onChange={(value) => {
-                setToWarehouseId(Number(value));
-                setScannedLocation(null);
-              }}
-              options={(warehouses.data ?? []).map((each) => ({
-                value: String(each.warehouseId),
-                label: each.warehouseName,
-              }))}
-            />
-            <TextField
-              ref={locationField.ref}
-              label={t.to.scanLabel}
-              placeholder={t.to.scanPlaceholder}
-              size="xl"
-              fullWidth
-            />
-            {/*
-             * 스캔 칸 하나로 받는다. 스캐너를 기다리는 동안에는 키보드를 열지 않고, 직접
-             * 입력을 누르면 그 칸이 열린다. 치는 도중 스캔이 오면 스캔값이 이긴다.
-             */}
-            {locationField.manual ? (
-              <Button variant="outlined" size="xl" onClick={locationField.submitManual}>
-                {t.to.manualSubmit}
-              </Button>
-            ) : (
-              <Button variant="text" size="xl" onClick={locationField.openManual}>
-                {t.to.manualLabel}
-              </Button>
-            )}
-            {scannedLocation !== null && destination.isPending ? (
-              <p role="status">{t.to.loading}</p>
-            ) : null}
-            {scannedLocation !== null && destination.data === null ? (
-              <AlertBanner variant="error" title={t.to.notFound(scannedLocation)} />
-            ) : null}
-            {toLocation !== null ? <p>{t.to.picked(toLocation.locationCode)}</p> : null}
-          </section>
-        </>
-      )}
       {/* 이동 헤더가 창고 간만 받는다. 같은 창고 안은 적을 자리가 없다. */}
       {sameWarehouse ? <AlertBanner variant="error" title={t.to.sameWarehouse} /> : null}
       {/* 헤더는 출발 창고를 하나만 받는다. 섞으면 없는 자리에서 빼는 것이 된다. */}
       {mixed ? <AlertBanner variant="error" title={t.from.mixedWarehouse} /> : null}
+      {/* 결정 14 — 보류는 막지 않고 알린다. 막으면 현장이 물건을 못 옮긴다. */}
+      {held.length > 0 ? (
+        <AlertBanner variant="warning" title={t.hold.title(held.length)}>
+          {t.hold.description}
+        </AlertBanner>
+      ) : null}
 
-      <>
-        <ScanZone
-          field={lotField}
-          label={t.from.scanLabel}
-          prompt={t.from.scanPlaceholder}
-          standby
-          /* 스캐너가 못 읽는 라벨이 있다. 손으로 넣는 길은 구역 아래 아이콘(공유계약 D-3). */
-          tools={
-            <IconButton
-              icon={lotField.manual ? 'keyboard_return' : 'keyboard'}
-              size="lg"
-              aria-label={lotField.manual ? t.from.manualSubmit : t.from.manualLabel}
-              onClick={lotField.manual ? lotField.submitManual : lotField.openManual}
-            />
-          }
+      {lines.length === 0 ? null : (
+        <TransferTally
+          lines={lines}
+          itemOf={itemOf}
+          uomOf={uomOf}
+          nameOf={nameOf}
+          currentLotId={addedLotId}
+          duplicateLotId={duplicateLotId}
+          focusKey={scanKey}
+          onQty={setQty}
+          onKeypad={setKeypadFor}
+          onOpen={setViewLotId}
         />
+      )}
+    </div>
+  );
 
-        <div className="stock-transfer__status">{result}</div>
-
-        {/* 결정 14 — 보류는 막지 않고 알린다. 막으면 현장이 물건을 못 옮긴다. */}
-        {held.length > 0 ? (
-          <AlertBanner
-            variant="warning"
-            title={t.hold.title(held.map((each) => each.lotNo).join(' · '))}
+  const receivePanel = (
+    <section className="stock-transfer__tab" aria-label={t.unfinished.legend}>
+      {unfinished.isPending ? <p role="status">{t.unfinished.loading}</p> : null}
+      {unfinished.isError ? (
+        <FailureBanner
+          variant="warning"
+          title={failureText(unfinished.error, t.unfinished.loadFailed)}
+        />
+      ) : null}
+      {/* 다른 단말이 반출한 것은 오프라인에서 오지 않는다. 없다고 단정하면 안 된다. */}
+      {!online ? <p className="stock-transfer__note">{t.unfinished.offline}</p> : null}
+      {unfinished.isSuccess && unfinished.data.length === 0 ? (
+        <p className="stock-transfer__note">{t.unfinished.none}</p>
+      ) : null}
+      {/* 한 줄씩 — 이동 번호 · 라인 수 · 출발 → 도착, 오른쪽 [이어서 하기](사용자 지시 2026-11-20). */}
+      {(unfinished.data ?? []).length === 0 ? null : (
+        <div className="transfer-tally__box">
+          <table
+            className="transfer-tally__table"
+            style={rowNumberStyle((unfinished.data ?? []).length)}
           >
-            {t.hold.description}
-          </AlertBanner>
-        ) : null}
+            <colgroup>
+              <col className="transfer-tally__col-no" />
+              <col />
+              <col className="stock-transfer__col-resume" />
+            </colgroup>
+            <tbody>
+              {(unfinished.data ?? []).map((each, index) => (
+                <tr key={each.transfer.stockTransferId}>
+                  <td className="transfer-tally__no">{index + 1}</td>
+                  <td className="transfer-tally__item transfer-tally__item--static">
+                    <span className="transfer-tally__code">
+                      {t.unfinished.item(each.transfer.stockTransferNo, each.lines.length)}
+                    </span>
+                    <span className="transfer-tally__name">
+                      {t.arrive.route(
+                        warehouseNameOf(each.transfer.fromWarehouseId) ?? '',
+                        warehouseNameOf(each.transfer.toWarehouseId) ?? '',
+                      )}
+                    </span>
+                  </td>
+                  <td className="stock-transfer__resume">
+                    <Button
+                      variant="outlined"
+                      size="sm"
+                      onClick={() => {
+                        setShipNotice(false);
+                        setShipped(each);
+                        setToWarehouseId(each.transfer.toWarehouseId);
+                        setScannedLocation(null);
+                      }}
+                    >
+                      {t.unfinished.resume}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
 
-        {lines.length === 0 ? null : (
-          <TransferTally
-            lines={lines}
-            itemOf={itemOf}
-            uomOf={uomOf}
-            nameOf={nameOf}
-            currentLotId={addedLotId}
-            duplicateLotId={duplicateLotId}
-            focusKey={scanKey}
-            onQty={setQty}
-            onKeypad={setKeypadFor}
-            onOpen={setViewLotId}
-          />
-        )}
+  return (
+    <div
+      className={
+        keypad === null
+          ? 'stock-transfer with-bottom-action-bar'
+          : 'stock-transfer with-bottom-action-bar docked-pad-open'
+      }
+    >
+      {/* 스캔 칸은 맨 위 하나 — 위치 라벨이면 도착 위치, 자재 LOT 라벨이면 반출 목록에 담는다(시안 A). */}
+      <ScanZone
+        field={sendField}
+        label={t.scan.label}
+        prompt={t.scan.prompt}
+        tools={manualTool(sendField, t.scan.manualLabel, t.scan.manualSubmit)}
+        standby
+      />
+      <div className="stock-transfer__status">{notice}</div>
+      {saveFailed ? (
+        <AlertBanner
+          variant="error"
+          title={t.saveFailed.title}
+          onDismiss={() => setSaveFailed(false)}
+          dismissLabel={t.scan.close}
+        >
+          {t.saveFailed.description}
+        </AlertBanner>
+      ) : null}
 
-        <section className="stock-transfer__bar">
-          {saveFailed ? (
-            <AlertBanner variant="error" title={t.saveFailed.title}>
-              {t.saveFailed.description}
-            </AlertBanner>
-          ) : null}
-          {/*
-              지금 할 일 하나만 말한다. 남은 것을 모두 늘어놓으면 무엇부터 해야 하는지가 도리어
-              묻힌다 - 스캐너를 든 손은 한쪽뿐이다.
-            */}
-          {nextStep === null ? null : <p className="stock-transfer__note">{nextStep}</p>}
-          <div className="stock-transfer__bar-row">
-            {lines.length === 0 ? null : (
-              <p className="stock-transfer__sum">
-                <strong>{t.summary.count(lines.length)}</strong>
-                {totalText === null ? null : <span>{totalText}</span>}
-              </p>
-            )}
-            <Button
-              className="stock-transfer__wide"
-              variant="filled"
-              size="2xl"
-              disabled={!shipReady}
-              onClick={() => void ship()}
-            >
-              {t.submitShip}
-            </Button>
-          </div>
-        </section>
+      {/* 받기 탭 이름표에 남은 건수는 적지 않는다(탭 이름표 건수 금지, 사용자 지시 2026-11-23). */}
+      <Tabs
+        aria-label={t.tabs.label}
+        value={tab}
+        onChange={(value) => {
+          setTab(value === 'receive' ? 'receive' : 'send');
+        }}
+        items={[
+          { value: 'send', label: t.tabs.send, content: tab === 'send' ? sendPanel : null },
+          {
+            value: 'receive',
+            label: t.tabs.receive,
+            content: tab === 'receive' ? receivePanel : null,
+          },
+        ]}
+      />
 
-        {viewed === null ? null : (
-          <TransferSheet
-            line={viewed}
-            item={itemOf(viewed)}
-            fromWarehouse={warehouseNameOf(viewed.warehouseId)}
-            uom={uomOf(viewed.uomId)}
-            onRemove={() => {
-              setLines((current) => current.filter((each) => each.lotId !== viewed.lotId));
-              setViewLotId(null);
-              setAddedLotId(null);
-              setDuplicateLotId(null);
-            }}
-            onDismiss={() => {
-              setViewLotId(null);
-            }}
-          />
-        )}
+      {tab === 'send' ? (
+        <BottomActionBar
+          primary={{
+            label: t.submitShip(lines.length),
+            disabled: !shipReady,
+            onClick: () => void ship(),
+          }}
+        />
+      ) : null}
 
-        {keypad === null ? null : (
-          <DockedNumberPad
-            head={nameOf(keypad.line)}
-            fieldId={qtyFieldId(keypad.line.lotId)}
-            value={keypad.line.qty}
-            onChange={(value) => {
-              setQty(keypad.line.lotId, value);
-            }}
-            onClose={() => {
-              setKeypadFor(null);
-            }}
-            move={{
-              canPrevious: keypad.at > 0,
-              canNext: keypad.at < lines.length - 1,
-              onPrevious: () => {
-                setKeypadFor(lines[keypad.at - 1]?.lotId ?? null);
-              },
-              onNext: () => {
-                setKeypadFor(lines[keypad.at + 1]?.lotId ?? null);
-              },
-              previousLabel: t.from.previousLine,
-              nextLabel: t.from.nextLine,
-            }}
-            allowDecimal
-          />
-        )}
-      </>
+      {viewed === null ? null : (
+        <TransferSheet
+          line={viewed}
+          item={itemOf(viewed)}
+          fromWarehouse={warehouseNameOf(viewed.warehouseId)}
+          uom={uomOf(viewed.uomId)}
+          onRemove={() => {
+            setLines((current) => current.filter((each) => each.lotId !== viewed.lotId));
+            setViewLotId(null);
+            setAddedLotId(null);
+            setDuplicateLotId(null);
+          }}
+          onDismiss={() => {
+            setViewLotId(null);
+          }}
+        />
+      )}
+
+      {keypad === null ? null : (
+        <DockedNumberPad
+          head={nameOf(keypad.line)}
+          fieldId={qtyFieldId(keypad.line.lotId)}
+          value={keypad.line.qty}
+          onChange={(value) => {
+            setQty(keypad.line.lotId, value);
+          }}
+          onClose={() => {
+            setKeypadFor(null);
+          }}
+          move={{
+            canPrevious: keypad.at > 0,
+            canNext: keypad.at < lines.length - 1,
+            onPrevious: () => {
+              setKeypadFor(lines[keypad.at - 1]?.lotId ?? null);
+            },
+            onNext: () => {
+              setKeypadFor(lines[keypad.at + 1]?.lotId ?? null);
+            },
+            previousLabel: t.from.previousLine,
+            nextLabel: t.from.nextLine,
+          }}
+          allowDecimal
+        />
+      )}
     </div>
   );
 };

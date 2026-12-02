@@ -3,7 +3,7 @@ import type { Translated } from './translated';
 
 /** M-01-05 적치·입고 완료. 지시가 둬도 되는 위치 중 아무 데나 받는다. */
 export const putaway: Translated<typeof ko.putaway> = {
-  title: 'Cất hàng và hoàn tất nhập kho',
+  title: 'Cất hàng',
   record: 'Xong cất hàng',
   worker: {
     loading: 'Đang xác nhận mã nhân viên',
@@ -114,7 +114,14 @@ export const putaway: Translated<typeof ko.putaway> = {
   },
   saveFailed: {
     title: 'Không lưu được cất hàng',
-    description: 'Chưa được ghi nhận. Hãy thử lại.',
+    description: 'Hãy quét lại vị trí.',
+  },
+  result: {
+    sent: (location: string) => `Đã cất hàng vào ${location}`,
+    queued: (location: string) => `Đã lưu việc cất vào ${location} vào hàng chờ gửi`,
+    rejected: (location: string) => `Không cất được vào ${location}`,
+    item: (itemCode: string, qty: string) => `${itemCode} ${qty}`,
+    close: 'Đóng thông báo',
   },
   noWorker: 'Hãy xác nhận mã nhân viên trước',
   historyLink: 'Lịch sử cất hàng',
@@ -145,13 +152,13 @@ export const putaway: Translated<typeof ko.putaway> = {
     reason: {
       RECEIVING: 'Chưa đóng nhập hàng',
       INSPECTION: 'Chưa có kết quả IQC (giữ lại)',
-      ALREADY_PUT_AWAY: 'Đã cất hàng',
+      ALREADY_PUT_AWAY: 'Vật tư này đã được cất',
       HAS_TASK: 'LOT đã có lệnh cất hàng',
       DISPOSED: 'Đã xử lý',
       OTHER_PLANT: 'LOT của nhà máy khác',
       NOT_INBOUND: 'Không phải LOT nhập mua hàng',
     },
-    putAwayAt: (code: string, warehouse: string) => `${code}, ${warehouse}`,
+    putAwayAt: (code: string, warehouse: string) => `Đang ở ${code}, ${warehouse}`,
     mode: {
       DESIGNATED: 'Vị trí chỉ định',
       UNDESIGNATED: 'Vị trí không chỉ định',
@@ -162,6 +169,7 @@ export const putaway: Translated<typeof ko.putaway> = {
     lotLabel: 'LOT vật tư',
     statusLabel: 'Phán định',
     change: 'Chọn LOT khác',
+    more: 'Thêm',
     wrongWarehouse: {
       MATERIAL: 'Vật tư chỉ được cất vào kho vật tư',
       PRODUCT: 'Thành phẩm chỉ được cất vào kho thành phẩm',
@@ -190,8 +198,9 @@ export const putaway: Translated<typeof ko.putaway> = {
     notYetRecorded: 'Chưa ghi nhận.',
     notRecorded: 'Chưa ghi nhận',
     rescan: 'Quét lại',
-    confirmUndesignated: 'Cất vào vị trí không chỉ định',
-    auto: 'Quét vị trí chỉ định là ghi nhận ngay',
+    confirmUndesignated: 'Cất vào vị trí này',
+    cancelUndesignated: 'Hủy',
+    auto: 'Quét vị trí chỉ định là cất hàng ngay',
     row: (lotNo: string, code: string, qty: string) => `${lotNo} → ${code} ${qty}`,
     receipt: (receiptNo: string, warehouse: string) => `Nhập kho ${receiptNo}, ${warehouse}`,
     rejectedHint: 'LOT vẫn còn trong danh sách chờ cất. Hãy cất lại vào vị trí khác.',

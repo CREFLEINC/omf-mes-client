@@ -1,4 +1,4 @@
-import { AlertBanner, Chip, Icon, IconButton, Select } from '@crefle/web-ui';
+import { AlertBanner, Chip, Icon, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -35,7 +35,6 @@ import {
   errorCodesOf,
   groupPendingLots,
   rejectionTextOf,
-  modeTextOf,
   reasonTextOf,
   type PendingLot,
   type PendingLotGroup,
@@ -70,6 +69,8 @@ type Outcome = 'queued' | 'sent' | 'rejected';
 interface Registered {
   key: string;
   lotNo: string;
+  /** 알림에 보이는 품목코드(사용자 지시 2026-12-02 — 자재 LOT 번호 대신). */
+  itemCode: string;
   locationCode: string;
   qty: string;
   outcome: Outcome;
@@ -456,6 +457,7 @@ export const PutawayScreen = () => {
     const row = {
       key: entry.idempotencyKey,
       lotNo: lotNo.data ?? '',
+      itemCode: itemLabels.get(task.itemId)?.itemCode ?? '',
       locationCode: location.locationCode,
       qty: `${String(task.taskQty)} ${uomOf(task.uomId)}`,
     };
@@ -579,17 +581,6 @@ export const PutawayScreen = () => {
           ? t.locked.lot
           : undefined;
 
-  /* 스캐너가 못 읽는 라벨이 있다. 손으로 넣는 길을 늘 연다(공유계약 D-3). */
-  const manualButton = (field: typeof locationField, open: string, submitLabel: string) => (
-    <IconButton
-      className="putaway__zone-button"
-      icon={field.manual ? 'keyboard_return' : 'keyboard'}
-      size="lg"
-      aria-label={field.manual ? submitLabel : open}
-      onClick={field.manual ? field.submitManual : field.openManual}
-    />
-  );
-
   /*
    * 서버가 거절한 것만 화면에 모은다 — 서버에 없으므로 「적치 기록」(M-01-14)이 대신 보이지 못한다. 받거나 담긴 것은
    * 이 화면에 쌓지 않는다(피처 011): 직전 1건은 위 결과 띠가, 지난 기록은 「적치 기록」이 서버 이력으로 보인다.
@@ -621,6 +612,14 @@ export const PutawayScreen = () => {
     </li>
   );
 
+  /* 스캔 결과 알림은 오른쪽 ✕ 로 닫는다(사용자 지시 2026-12-02). */
+  const dismissLookup = {
+    onDismiss: () => {
+      setLookup(null);
+    },
+    dismissLabel: t.result.close,
+  };
+
   return (
     <div className="putaway with-bottom-action-bar">
       {pendingLot !== null && worker !== null ? (
@@ -633,6 +632,18 @@ export const PutawayScreen = () => {
         />
       ) : task === null ? (
         <section className="putaway__section">
+          {/*
+           * 스캔 칸은 맨 위에 고정한다(사용자 지시 2026-12-02) — 결과 · 알림이 생겨도 칸이 밀려 내려가지 않는다. LOT 을 연 화면도
+           * 같은 자리에 위치 스캔 칸을 둔다. 손으로 치는 키보드 단추는 두지 않는다(사용자 지시 2026-12-02).
+           */}
+          {workerId.data === null || workerId.data === undefined ? null : (
+            <ScanZone
+              field={listLotField}
+              label={t.lotScan.label}
+              prompt={d.lotScanPrompt}
+              standby
+            />
+          )}
           {workerId.isPending && worker !== null ? <p role="status">{t.worker.loading}</p> : null}
           {workerId.isError ? (
             <FailureBanner
@@ -656,11 +667,12 @@ export const PutawayScreen = () => {
             앞서 받은 0건이 남아 있어도 지금 조회가 실패했으면 없다고 말하지 않는다(#1198 실기 -
             등록 만료 옆에 「받은 적치 지시가 없습니다」가 떴다). 빈 목록 안내는 성공일 때만.
           */}
-          {/*
-           * 방금 기록한 것(omf-all-around#272). LOT 으로 연 지시는 단추 없이 기록되고 목록으로 돌아오므로,
-           * 무엇을 어디에 두었는지 여기서 말한다. 다음 스캔까지 둔다.
-           */}
           {lastRecorded === null ? null : (
+            /*
+             * 방금 적치한 것(사용자 지시 2026-12-02) — 「위치에 적치했습니다」 문장과 품목코드 · 수량. 자재 LOT 번호 · 입고
+             * 번호 · 창고는 적지 않는다. 오른쪽 ✕ 로 닫고, 다음 스캔이 덮는다. 창고 보충 지시가 덜 옮겼거나 닫은 까닭(004)만
+             * 한 줄 더한다.
+             */
             <AlertBanner
               variant={
                 lastRecorded.outcome === 'rejected'
@@ -671,71 +683,61 @@ export const PutawayScreen = () => {
               }
               title={
                 lastRecorded.outcome === 'rejected'
-                  ? t.rejected.title
+                  ? t.result.rejected(lastRecorded.locationCode)
                   : lastRecorded.outcome === 'queued'
-                    ? t.queued.title
-                    : t.sent.title
+                    ? t.result.queued(lastRecorded.locationCode)
+                    : t.result.sent(lastRecorded.locationCode)
               }
+              onDismiss={() => {
+                setLastRecorded(null);
+              }}
+              dismissLabel={t.result.close}
             >
               <span className="putaway__verdict-line">
-                {t.done.row(lastRecorded.lotNo, lastRecorded.locationCode, lastRecorded.qty)}
+                {t.result.item(lastRecorded.itemCode, lastRecorded.qty)}
               </span>
               {lastRecorded.reason === undefined || lastRecorded.reason === null ? null : (
                 <span className="putaway__verdict-line">{lastRecorded.reason}</span>
               )}
-              {/*
-               * 지시 없는 적치는 입고 번호 · 창고, 창고 보충 지시는 덜 옮겼거나 닫은 까닭(004). 보충 지시의 까닭은
-               * 「적치됨」 줄이 말했는데 그 목록을 지워(피처 011) 이 띠가 함께 말한다.
-               */}
-              {lastRecorded.note === null ? null : (
+              {lastRecorded.note === null || lastRecorded.mode !== undefined ? null : (
                 <span className="putaway__verdict-line">{lastRecorded.note}</span>
               )}
             </AlertBanner>
           )}
-
-          {/* 지시를 고르는 첫 길 - 손에 든 자재의 LOT 라벨을 읽으면 그 지시가 열린다. */}
-          {workerId.data === null || workerId.data === undefined ? null : (
-            <ScanZone
-              field={listLotField}
-              label={t.lotScan.label}
-              prompt={d.lotScanPrompt}
-              tools={manualButton(listLotField, t.lotScan.manual, t.lotScan.manualSubmit)}
-            />
-          )}
           {lookup?.kind === 'finding' ? <p role="status">{d.finding}</p> : null}
           {lookup?.kind === 'failed' ? (
-            <AlertBanner variant="error" title={lookup.code}>
-              {d.findFailed}
+            <AlertBanner variant="error" title={d.findFailed} {...dismissLookup}>
+              <span className="putaway__verdict-line putaway__scanned">{lookup.code}</span>
             </AlertBanner>
           ) : null}
           {/* 적치 대기가 아닌 LOT(FR-011) — 지금은 모두 「적치 지시가 없습니다」 한 가지였다(시안 ⑦). */}
           {lookup?.kind === 'reason' ? (
+            /* 이미 적치됐으면 어디에 있는지만 — 자재 LOT 번호 · 적치 방식은 적지 않는다(사용자 지시 2026-12-02). */
             <AlertBanner
               className="putaway__verdict"
               variant="error"
               title={reasonTextOf(lookup.reasonCode) ?? lookup.reasonCode}
+              {...dismissLookup}
             >
-              <span className="putaway__verdict-line putaway__scanned">{lookup.code}</span>
               {lookup.putAway === undefined ? null : (
                 <span className="putaway__verdict-line">
-                  {[
-                    d.putAwayAt(lookup.putAway.locationCode, lookup.putAway.warehouseName),
-                    modeTextOf(lookup.putAway.putawayModeCode),
-                  ]
-                    .filter((each) => each !== null)
-                    .join(', ')}
+                  {d.putAwayAt(lookup.putAway.locationCode, lookup.putAway.warehouseName)}
                 </span>
               )}
             </AlertBanner>
           ) : null}
           {lookup?.kind === 'notLot' ? (
-            <AlertBanner variant="error" title={lookup.code}>
-              {t.lotScan.notLot}
+            <AlertBanner variant="error" title={t.lotScan.notLot} {...dismissLookup}>
+              <span className="putaway__verdict-line putaway__scanned">{lookup.code}</span>
             </AlertBanner>
           ) : null}
           {lookup?.kind === 'none' ? (
-            <AlertBanner className="putaway__verdict" variant="error" title={lookup.code}>
-              <span className="putaway__verdict-line">{t.lotScan.none}</span>
+            <AlertBanner
+              className="putaway__verdict"
+              variant="error"
+              title={t.lotScan.none}
+              {...dismissLookup}
+            >
               <span className="putaway__verdict-line">{t.lotScan.noneHint}</span>
             </AlertBanner>
           ) : null}
@@ -967,7 +969,7 @@ export const PutawayScreen = () => {
                         ? t.location.notFound(scanned)
                         : undefined
                     }
-                    tools={manualButton(locationField, t.location.manual, t.location.manualSubmit)}
+                    standby
                   />
                   {byCode.isError ? (
                     <FailureBanner
@@ -1097,7 +1099,7 @@ export const PutawayScreen = () => {
                   field={lotField}
                   label={required(t.lot.scanLabel)}
                   prompt={t.lot.scanPlaceholder}
-                  tools={manualButton(lotField, t.lot.manual, t.lot.manualSubmit)}
+                  standby
                 />
               )}
 
@@ -1155,14 +1157,6 @@ export const PutawayScreen = () => {
           </AlertBanner>
         </section>
       )}
-
-      {/*
-       * 떠 있는 직접 입력 단추(오른쪽 아래)가 마지막 내용을 가리지 않게 그 높이만큼 비운다 — 목록에는 바닥 바가 없어
-       * 단추가 화면 바닥에 뜬다(실제 앱 확인 2026-11-18 · 「전송 실패한 기록 보기」가 가려졌다).
-       */}
-      {task === null && pendingLot === null ? (
-        <div className="putaway__tools-clearance" aria-hidden="true" />
-      ) : null}
 
       {/*
        * 목록에는 단추가 없다 - 건마다 기록되고, 화면을 닫는 것은 위 ← · 홈 아이콘이다. 화면만 닫던

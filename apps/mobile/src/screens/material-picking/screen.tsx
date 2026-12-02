@@ -1,4 +1,4 @@
-import { AlertBanner, Chip, Radio, RadioGroup, Select, TextField } from '@crefle/web-ui';
+import { AlertBanner, IconButton, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 
 import { useAdvanceTo } from '../../patterns/advance-to';
 import { Button } from '../../patterns/button';
-import { Card } from '../../patterns/card';
+import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useBackStep } from '../../patterns/back-step';
 import { LOT_HOLD_REASON, displayNameOf, useCodeValues } from '../../patterns/code-values';
@@ -17,7 +17,6 @@ import { uomLabelOf, useUomCodes } from '../../patterns/masters';
 import {
   BASE_UNIT,
   checkEntry,
-  conversionText,
   enteredText,
   formatPackQty,
   packageUnitOf,
@@ -28,6 +27,8 @@ import {
 } from '../../patterns/package-qty';
 import { useOutbox } from '../../patterns/outbox';
 import { referenceLabel } from '../../patterns/reference';
+import { rowNumberStyle } from '../../patterns/row-number';
+import { ScanZone } from '../../patterns/scan-zone';
 import { toApiError } from '../../patterns/request';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
@@ -42,6 +43,7 @@ import {
   goodsIssueNoOf,
   splitLinesOf,
 } from './issued-record';
+import { useLinePackages } from './line-packages';
 import { PickingOrderList } from './order-list';
 import {
   ISSUE_TYPE,
@@ -161,6 +163,8 @@ export const MaterialPickingScreen = () => {
   >([]);
   /* 피킹 한 건의 결과. 거부를 조용히 넘기면 왜 안 집혔는지 알 수 없다. */
   const [pickOutcome, setPickOutcome] = useState<Outcome | null>(null);
+  /** 결과 알림의 대상 — 「RM1001-00012 8 BAG (200 KG) 피킹했습니다」(사용자 결정 2026-12-02 시안 B). */
+  const [pickedLabel, setPickedLabel] = useState<{ item: string; qty: string } | null>(null);
   const [issueTypeCode, setIssueTypeCode] = useState<string | null>(null);
   /*
    * 보내는 동안 단추를 잠근다. 장갑 낀 손이 한 번 더 누르면 멱등키가 다른 두 건이 담기고,
@@ -206,7 +210,6 @@ export const MaterialPickingScreen = () => {
     };
   }, []);
 
-  const scanSection = useRef<HTMLElement | null>(null);
   const qtySection = useRef<HTMLElement | null>(null);
 
   const orders = usePickingOrders();
@@ -281,7 +284,9 @@ export const MaterialPickingScreen = () => {
     line !== null && scanned !== null && isScannedLotOf(line, scanned) && lifecycleNotice === null;
   const packageUnit = lotMatched ? packageUnitOf(foundLot?.package) : null;
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
-  const uoms = useUomCodes(foundLot !== null);
+  const uoms = useUomCodes(foundLot !== null || lines.length > 0);
+  /* 라인 표의 소포장 칸 — 라인마다 LOT 의 패키징(시안 B). */
+  const linePackages = useLinePackages(lines);
   const baseUom = uomLabelOf(uoms.data, line?.uomId);
   /* 피킹 위치(라인의 출발 창고 · 위치) 재고만 센다(G2 M-a). */
   const lotStock = useLotStock(
@@ -341,7 +346,27 @@ export const MaterialPickingScreen = () => {
 
   const scanField = useScanField({
     onScan: (value) => {
-      setScanned(value.trim());
+      const code = value.trim();
+      /*
+       * 스캔한 LOT 이 든 줄을 지금 줄로 연다(사용자 결정 2026-12-02 시안 B) — 줄을 먼저 고르지 않아도 된다. 이미 고른 줄의
+       * LOT 이면 그대로 둔다. 어느 줄에도 없으면 고른 줄을 그대로 두고 맞지 않다고 알린다.
+       */
+      const current = lines.find((each) => each.pickingLineId === lineId);
+      const target =
+        current !== undefined && isScannedLotOf(current, code)
+          ? current
+          : lines.find(
+              (each) => isScannedLotOf(each, code) && lineProblemOf(each, queued) === null,
+            );
+      if (target !== undefined && target.pickingLineId !== lineId) {
+        setLineId(target.pickingLineId);
+        setQty('');
+        setEntryUnit(BASE_UNIT);
+      }
+      setPickOutcome(null);
+      setPickedLabel(null);
+      setPickLog(null);
+      setScanned(code);
       /* 같은 라벨을 다시 스캔한 것도 한 회차다. 값만 보면 두 번째 스캔이 조용히 지나간다. */
       setScanSeq((seq) => seq + 1);
     },
@@ -353,8 +378,9 @@ export const MaterialPickingScreen = () => {
    */
   const scanMissed =
     scanned !== null &&
-    line !== null &&
-    (!isScannedLotOf(line, scanned) || lifecycleNotice !== null);
+    (line === null
+      ? orderId !== null && lines.length > 0
+      : !isScannedLotOf(line, scanned) || lifecycleNotice !== null);
 
   useEffect(() => {
     if (scanMissed) {
@@ -362,13 +388,21 @@ export const MaterialPickingScreen = () => {
     }
   }, [scanMissed, scanSeq]);
 
-  /* 세로 화면이라 채운 구획이 자리를 차지한 채 남으면 다음에 할 일이 접힌 자리에 있다. */
-  useAdvanceTo(lineId !== null, scanSection);
+  /*
+   * 소포장이 있는 LOT 은 소포장 단위로 연다(사용자 결정 2026-12-02 시안 B 「− 4 BAG +」) — 기본 단위는 단위 단추로 바꾼다.
+   * 넣던 값이 있으면 건드리지 않는다.
+   */
+  useEffect(() => {
+    if (lotMatched && packageUnit !== null && qty === '') {
+      setEntryUnit(PACKAGE_UNIT);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- LOT 이 맞았을 때만 돈다
+  }, [lotMatched, packageUnit?.qtyPerPackage, scanSeq]);
   /*
    * 수량 구획은 꼬리를 맞춘다. 이 구획의 끝에 이 라인 피킹 단추가 있고, 화면 바닥에는
    * 출고 확정 바가 붙어 있다 — 머리를 맞추면 숫자판 높이만큼 밀려 단추가 그 바 아래로
    * 들어가고, 단추 한가운데를 눌러도 바가 받는다(PICK-ISSUE-01 D3). 비워 둘 높이는
-   * `.picking-out__entry` 의 `scroll-margin-block-end` 가 정한다.
+   * `.pick-card` 의 `scroll-margin-block-end` 가 정한다.
    */
   useAdvanceTo(scanned !== null, qtySection, 'end');
 
@@ -399,6 +433,7 @@ export const MaterialPickingScreen = () => {
 
   const chooseLine = (next: PickingLine) => {
     setPickOutcome(null);
+    setPickedLabel(null);
     setPickLog(null);
     setLineId(next.pickingLineId);
     setScanned(null);
@@ -415,6 +450,7 @@ export const MaterialPickingScreen = () => {
     setIssueNo(null);
     setSplitLines([]);
     setPickOutcome(null);
+    setPickedLabel(null);
     setIssueTypeCode(null);
     setEntryUnit(BASE_UNIT);
     setSessionPicks(new Map());
@@ -461,6 +497,19 @@ export const MaterialPickingScreen = () => {
 
       /* 서버가 집은 양을 더해 내려준다. 화면이 그 셈을 따로 하지 않는다. */
       await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
+
+      /* 결과 알림의 대상 — 소포장으로 넣었으면 「8 BAG (200 KG)」, 아니면 「200 KG」. */
+      const baseText = t.pack.qty(formatPackQty(Number(sendQty)), baseUom);
+      setPickedLabel({
+        item: line.itemCode ?? '',
+        qty:
+          byPackage && packageUnit !== null
+            ? t.pickDone.withBase(
+                `${formatPackQty(Number(qty.trim()))} ${packageUnit.unitName}`,
+                baseText,
+              )
+            : baseText,
+      });
 
       if (
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
@@ -672,25 +721,24 @@ export const MaterialPickingScreen = () => {
           </AlertBanner>
         ) : null}
         {outcome === 'rejected' || issuedSummary.length === 0 ? null : (
-          <Card bordered>
-            <Card.Body className="card-body picking-out__issued">
-              <span className="picking-out__line-note">{t.pack.issuedLabel}</span>
-              {issuedSummary.map((each) => (
-                <div key={each.pickingLineId} className="picking-out__issued-line">
+          /* 카드 안 카드를 걷고 한 구획으로(사용자 결정 2026-12-02 시안 B). */
+          <section className="picking-out__issued" aria-label={t.pack.issuedLabel}>
+            <span className="picking-out__line-note">{t.pack.issuedLabel}</span>
+            {issuedSummary.map((each) => (
+              <div key={each.pickingLineId} className="picking-out__issued-line">
+                <p className="picking-out__issued-row">
+                  <span>{each.label}</span>
+                  <strong>{each.qty}</strong>
+                </p>
+                {each.left === null ? null : (
                   <p className="picking-out__issued-row">
-                    <span>{each.label}</span>
-                    <strong>{each.qty}</strong>
+                    <span>{t.pack.lotLeft}</span>
+                    <strong>{each.left}</strong>
                   </p>
-                  {each.left === null ? null : (
-                    <p className="picking-out__issued-row">
-                      <span>{t.pack.lotLeft}</span>
-                      <strong>{each.left}</strong>
-                    </p>
-                  )}
-                </div>
-              ))}
-            </Card.Body>
-          </Card>
+                )}
+              </div>
+            ))}
+          </section>
         )}
         <Button variant="filled" size="2xl" className="picking-out__wide" onClick={restart}>
           {t.another}
@@ -759,75 +807,171 @@ export const MaterialPickingScreen = () => {
       : t.qty.problem[trouble];
   };
 
-  return (
-    <div className={padOpen ? 'picking-out docked-pad-open' : 'picking-out'}>
-      <section className="picking-out__section">
-        <h2>{t.orders.legend}</h2>
-        <Card bordered>
-          <Card.Header>{detail.data?.order.pickingOrderNo ?? ''}</Card.Header>
-          <Card.Body className="card-body">
-            <p>
-              {t.orders.type(
-                displayNameOf(pickingTypes.data ?? [], detail.data?.order.pickingTypeCode ?? ''),
-              )}
-            </p>
-            {/* 집은 것을 어디로 가져가는가. 말하지 않으면 그 자리가 사람의 기억에만 남는다. */}
-            {destination.isPending && request.data?.destinationLocationId != null ? (
-              <p role="status">{t.orders.destinationLoading}</p>
-            ) : null}
-            {request.isError || destination.isError ? (
-              <p className="picking-out__note">
-                {failureText(
-                  /* 둘 중 하나라도 닿지 못했으면 연결 문제로 말한다 - 그쪽이 사람이 풀 수 있다. */
-                  [request.error, destination.error].find(
-                    (error) => error !== null && toApiError(error).kind === 'network',
-                  ) ??
-                    request.error ??
-                    destination.error,
-                  t.orders.destinationOffline,
-                  { other: t.orders.destinationUnknown },
-                )}
-              </p>
-            ) : null}
-            {request.data?.destinationLocationId === null ? <p>{t.orders.directIssue}</p> : null}
-            {destination.data === undefined ? null : (
-              <p>
-                {t.orders.destination(
-                  `${destination.data.locationCode} ${destination.data.locationName}`,
-                )}
-              </p>
-            )}
-          </Card.Body>
-        </Card>
-        {/* 진입 자리에서 말한다. 아래에서만 말하면 다 집어 놓고 마지막에 막힌 것을 안다. */}
-        {order !== null && !isOpenOrder(order) ? (
-          <AlertBanner variant="error" title={t.orders.closed} />
-        ) : null}
-        <Button
-          variant="text"
-          size="xl"
-          onClick={() => {
-            setOrderId(null);
-            setLineId(null);
-          }}
-        >
-          {t.orders.change}
-        </Button>
-      </section>
+  /* 지금 줄을 집을 차례인가 — 그때는 바닥 단추가 [피킹 기록], 아니면 [출고 확정]이다(시안 B). */
+  const picking = line !== null && problem === null && matched;
+  const unitText = byPackage && packageUnit !== null ? packageUnit.unitName : baseUom;
+  const stepLimit =
+    line === null
+      ? 0
+      : byPackage && packageUnit !== null
+        ? wholePackagesOf(remainingQtyOf(line, queued), packageUnit)
+        : remainingQtyOf(line, queued);
+  const stepQty = (delta: number) => {
+    const now = Number(qty.trim());
+    const next = Math.min(stepLimit, Math.max(0, (Number.isFinite(now) ? now : 0) + delta));
+    setQty(next === 0 ? '' : formatPackQty(next));
+  };
+  const cardFacts =
+    line === null
+      ? []
+      : [
+          line.expiryDate !== null && line.expiryDate !== undefined
+            ? t.lines.expiry(line.expiryDate)
+            : line.manufacturedAt === null || line.manufacturedAt === undefined
+              ? ''
+              : t.lines.manufactured(line.manufacturedAt.slice(0, 10)),
+          line.pickSequenceRank === null || line.pickSequenceRank === undefined
+            ? ''
+            : t.lines.rank(line.pickSequenceRank),
+        ].filter((fact) => fact !== '');
+  const heldLines = lines.filter((each) => lineProblemOf(each, queued) === 'held');
+  const queuedLines = lines.filter((each) => queuedQtyOf(each, queued) > 0);
+  const noOf = (each: PickingLine): number =>
+    lines.findIndex((one) => one.pickingLineId === each.pickingLineId) + 1;
 
-      {pickOutcome === null ? null : (
+  /*
+   * 맨 위 결과 · 알림 자리 — 늘 하나다(사용자 지시 2026-12-02). 스캔이 맞지 않으면 그 사실, 피킹 결과는 문장 한 줄과 ✕.
+   */
+  const scanNotice =
+    scanned === null
+      ? null
+      : line === null
+        ? lines.length > 0
+          ? t.scan.notInOrder
+          : null
+        : lifecycleNotice !== null
+          ? lifecycleNotice
+          : !isScannedLotOf(line, scanned)
+            ? t.scan.mismatch(line.lotNo ?? '')
+            : null;
+
+  return (
+    <div
+      className={
+        padOpen
+          ? 'picking-out with-bottom-action-bar docked-pad-open'
+          : 'picking-out with-bottom-action-bar'
+      }
+    >
+      {/*
+       * 스캔 칸은 맨 위에 고정한다(사용자 결정 2026-12-02 시안 B). LOT 라벨을 스캔하면 그 LOT 의 줄이 지금 줄이 된다.
+       * 스캐너가 못 읽는 라벨은 칸 아래 아이콘으로 손 입력을 연다(공유계약 D-3).
+       */}
+      <ScanZone
+        field={scanField}
+        label={required(t.scan.label)}
+        prompt={t.scan.placeholder}
+        tools={
+          <IconButton
+            icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
+            size="lg"
+            aria-label={scanField.manual ? t.scan.manualSubmit : t.scan.manualLabel}
+            onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
+          />
+        }
+        standby
+      />
+
+      {scanNotice !== null ? (
+        <AlertBanner
+          variant="error"
+          title={scanNotice}
+          onDismiss={() => {
+            setScanned(null);
+          }}
+          dismissLabel={t.pickDone.close}
+        />
+      ) : pickOutcome === null || pickedLabel === null ? null : (
         <AlertBanner
           variant={
             pickOutcome === 'sent' ? 'success' : pickOutcome === 'queued' ? 'warning' : 'error'
           }
-          title={t.pickOutcome[pickOutcome].title}
+          title={
+            pickOutcome === 'sent'
+              ? t.pickDone.sent(pickedLabel.item, pickedLabel.qty)
+              : pickOutcome === 'queued'
+                ? t.pickDone.queued(pickedLabel.item, pickedLabel.qty)
+                : t.pickDone.rejected(pickedLabel.item)
+          }
+          onDismiss={() => {
+            setPickOutcome(null);
+            setPickedLabel(null);
+            setPickLog(null);
+          }}
+          dismissLabel={t.pickDone.close}
         >
-          {t.pickOutcome[pickOutcome].description}
+          {/* 거부된 피킹은 아래 「전송 실패한 건」 알림이 기록으로 가는 길을 낸다 — 같은 길을 두 번 두지 않는다. */}
+          {pickOutcome === 'rejected' ? t.pickOutcome.rejected.description : pickLog}
         </AlertBanner>
       )}
-      {pickOutcome === 'rejected' || pickLog === null ? null : (
-        <p className="picking-out__note">{pickLog}</p>
-      )}
+      {line !== null && matched && isOutOfSequence(line, lines, queued) ? (
+        <AlertBanner variant="warning" title={t.outOfSequence} />
+      ) : null}
+
+      {/* 지시 한 줄 — 번호 · 유형 · 도착. 오른쪽 목록 아이콘이 다른 지시로 간다. 카드 안 카드는 걷었다. */}
+      <section className="pick-order" aria-label={t.orders.legend}>
+        <div className="pick-order__main">
+          <strong className="pick-order__no">{detail.data?.order.pickingOrderNo ?? ''}</strong>
+          <span className="pick-order__fact">
+            {t.orders.type(
+              displayNameOf(pickingTypes.data ?? [], detail.data?.order.pickingTypeCode ?? ''),
+            )}
+          </span>
+          {/* 집은 것을 어디로 가져가는가. 말하지 않으면 그 자리가 사람의 기억에만 남는다. */}
+          {destination.isPending && request.data?.destinationLocationId != null ? (
+            <span className="pick-order__fact" role="status">
+              {t.orders.destinationLoading}
+            </span>
+          ) : null}
+          {request.data?.destinationLocationId === null ? (
+            <span className="pick-order__fact">{t.orders.directIssue}</span>
+          ) : null}
+          {destination.data === undefined ? null : (
+            <span className="pick-order__fact">
+              {t.orders.destination(
+                `${destination.data.locationCode} ${destination.data.locationName}`,
+              )}
+            </span>
+          )}
+        </div>
+        <IconButton
+          icon="list"
+          size="lg"
+          aria-label={t.orders.change}
+          onClick={() => {
+            setOrderId(null);
+            setLineId(null);
+          }}
+        />
+      </section>
+      {request.isError || destination.isError ? (
+        <p className="picking-out__note">
+          {failureText(
+            /* 둘 중 하나라도 닿지 못했으면 연결 문제로 말한다 - 그쪽이 사람이 풀 수 있다. */
+            [request.error, destination.error].find(
+              (error) => error !== null && toApiError(error).kind === 'network',
+            ) ??
+              request.error ??
+              destination.error,
+            t.orders.destinationOffline,
+            { other: t.orders.destinationUnknown },
+          )}
+        </p>
+      ) : null}
+      {/* 진입 자리에서 말한다. 아래에서만 말하면 다 집어 놓고 마지막에 막힌 것을 안다. */}
+      {order !== null && !isOpenOrder(order) ? (
+        <AlertBanner variant="error" title={t.orders.closed} />
+      ) : null}
 
       {returned.length === 0 ? null : (
         <AlertBanner variant="error" title={t.returned.title(String(returned.length))}>
@@ -836,14 +980,17 @@ export const MaterialPickingScreen = () => {
         </AlertBanner>
       )}
 
-      <section className="picking-out__section">
+      <section className="picking-out__section" aria-label={t.lines.legend}>
         {/*
          * 보류 라인은 집을 수 없어 셈의 분자가 될 수 없다. 분모에만 넣어 두면 남은 수가 영영
          * 줄지 않아, 다 집고도 아직 할 일이 남은 것처럼 읽힌다. 몇이 잠겨 있는지 함께 적는다.
          */}
-        <h2>
-          {`${t.lines.legend} ${t.lines.progress(done, lines.length)}`}
-          {held === 0 ? '' : ` · ${t.lines.heldCount(String(held))}`}
+        <h2 className="picking-out__title">
+          {t.lines.legend}
+          <span className="picking-out__count">{t.lines.progress(done, lines.length)}</span>
+          {held === 0 ? null : (
+            <span className="picking-out__count">{t.lines.heldCount(String(held))}</span>
+          )}
         </h2>
         {detail.isPending ? <p role="status">{t.lines.loading}</p> : null}
         {detail.isError ? (
@@ -854,161 +1001,140 @@ export const MaterialPickingScreen = () => {
         ) : null}
 
         {/*
-         * 셋 중 하나를 고르는 일이다. 줄마다 단추를 세우면 무엇이 고르는 자리이고 무엇이
-         * 골라진 것인지 생김새로 갈리지 않는다.
+         * 라인 표(사용자 결정 2026-12-02 시안 B) — No · 품목(코드 굵게 · 이름 말줄임) · 소포장(한 것/해야 할 것) · 수량, 한 줄.
+         * 끝난 줄은 초록, 지금 줄은 파란 왼쪽 띠. 줄의 품목 칸을 누르면 그 줄이 지금 줄이 된다 — 보류 · 끝난 줄은 누르지 못한다.
          */}
-        <RadioGroup
-          className="picking-out__lines"
-          name="picking-line"
-          aria-label={t.lines.legend}
-          value={lineId === null ? undefined : String(lineId)}
-          onChange={(value) => {
-            const picked = lines.find((each) => String(each.pickingLineId) === value);
+        {lines.length === 0 ? null : (
+          <div className="pick-table__box">
+            <table className="pick-table" style={rowNumberStyle(lines.length)}>
+              <colgroup>
+                <col className="pick-table__col-no" />
+                <col />
+                <col className="pick-table__col-pack" />
+                <col className="pick-table__col-qty" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col" className="pick-table__no">
+                    {t.lines.columns.no}
+                  </th>
+                  <th scope="col">{t.lines.columns.item}</th>
+                  <th scope="col" className="pick-table__num">
+                    {t.lines.columns.pack}
+                  </th>
+                  <th scope="col" className="pick-table__num">
+                    {t.lines.columns.qty}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((each, index) => {
+                  const trouble = lineProblemOf(each, queued);
+                  const unit = linePackages.get(each.pickingLineId) ?? null;
+                  const uom = uomLabelOf(uoms.data, each.uomId);
+                  const picked = pickedQtyOf(each, queued);
 
-            if (picked !== undefined) {
-              chooseLine(picked);
-            }
-          }}
-        >
-          {lines.map((each) => {
-            const trouble = lineProblemOf(each, queued);
-            const place = [
-              each.locationCode === undefined ? '' : t.lines.at(each.locationCode),
-              /* 유효기한이 없는 품목의 선출 근거는 제조일이다. 비워 두면 왜 이 줄이 먼저인지 알 수 없다. */
-              each.expiryDate !== null && each.expiryDate !== undefined
-                ? t.lines.expiry(each.expiryDate)
-                : each.manufacturedAt === null || each.manufacturedAt === undefined
-                  ? ''
-                  : t.lines.manufactured(each.manufacturedAt.slice(0, 10)),
-            ].filter((part) => part !== '');
+                  return (
+                    <tr
+                      key={each.pickingLineId}
+                      data-done={trouble === 'done'}
+                      data-held={trouble === 'held'}
+                      data-current={each.pickingLineId === lineId}
+                    >
+                      <td className="pick-table__no">{index + 1}</td>
+                      <td className="pick-table__item">
+                        <button
+                          type="button"
+                          className="pick-table__open"
+                          aria-label={t.lines.open(lineItemLabel(each))}
+                          aria-pressed={each.pickingLineId === lineId}
+                          disabled={trouble !== null}
+                          onClick={() => {
+                            chooseLine(each);
+                          }}
+                        >
+                          <span className="pick-table__code">{each.itemCode ?? ''}</span>
+                          <span className="pick-table__name">{each.itemName ?? ''}</span>
+                        </button>
+                      </td>
+                      <td className="pick-table__num">
+                        <span>
+                          {unit === null
+                            ? t.lines.progressOf(
+                                formatPackQty(picked),
+                                formatPackQty(each.plannedQty),
+                              )
+                            : t.lines.progressOf(
+                                formatPackQty(wholePackagesOf(picked, unit)),
+                                formatPackQty(Math.ceil(each.plannedQty / unit.qtyPerPackage)),
+                              )}
+                        </span>
+                        <small>{unit === null ? uom : unit.unitName}</small>
+                      </td>
+                      <td className="pick-table__num">
+                        <span>{formatPackQty(each.plannedQty)}</span>
+                        <small>{uom}</small>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-            return (
-              <Radio
-                key={each.pickingLineId}
-                value={String(each.pickingLineId)}
-                /* 보류 라인은 비활성으로 두고 사유를 함께 보인다. 서버가 표시해 내려준 값이다. */
-                disabled={trouble !== null}
-                /*
-                 * 이미 고른 라인을 다시 누르면 고른 값이 바뀌지 않아 change 가 나지 않는다.
-                 * 되돌아온 뒤 같은 줄을 다시 집는 길이 그 누름이라 눌림으로도 잇는다.
-                 */
-                onClick={() => {
-                  chooseLine(each);
-                }}
-              >
-                <span className="picking-out__line">
-                  <span className="picking-out__line-head">
-                    <strong>{lineItemLabel(each)}</strong>
-                    {each.pickSequenceRank === null ||
-                    each.pickSequenceRank === undefined ? null : (
-                      <span className="picking-out__line-rank">
-                        {t.lines.rank(each.pickSequenceRank)}
-                      </span>
-                    )}
-                  </span>
-                  <span className="picking-out__line-qty">
-                    {t.lines.planned(
-                      formatPackQty(each.plannedQty),
-                      formatPackQty(pickedQtyOf(each, queued)),
-                    )}
-                  </span>
-                  {queuedQtyOf(each, queued) === 0 ? null : (
-                    <span className="picking-out__line-note">
-                      {t.lines.queued(formatPackQty(queuedQtyOf(each, queued)))}
-                    </span>
-                  )}
-                  {each.lotNo === null || each.lotNo === undefined ? null : (
-                    <span className="picking-out__line-lot">{each.lotNo}</span>
-                  )}
-                  {place.length === 0 ? null : (
-                    <span className="picking-out__line-note">{place.join(' · ')}</span>
-                  )}
-                  {trouble === 'held' ? (
-                    <span className="picking-out__line-state">
-                      {`${t.lines.held}${
-                        each.holdReasonCode === null || each.holdReasonCode === undefined
-                          ? ''
-                          : ` · ${heldReasonTextOf(each.holdReasonCode)}`
-                      }`}
-                    </span>
-                  ) : null}
-                  {trouble === 'done' ? (
-                    <span className="picking-out__line-state">{t.lines.done}</span>
-                  ) : null}
-                </span>
-              </Radio>
-            );
-          })}
-        </RadioGroup>
+        {/* 한 줄 표에 담지 못한 사실 — 보류 사유와 전송 대기 중인 양. 행 번호로 줄을 가리킨다. */}
+        {heldLines.length === 0 && queuedLines.length === 0 ? null : (
+          <ul className="pick-notes">
+            {heldLines.map((each) => (
+              <li key={`held-${String(each.pickingLineId)}`}>
+                <span className="pick-notes__no">{noOf(each)}</span>
+                <span className="pick-notes__state">{t.lines.held}</span>
+                {each.holdReasonCode === null || each.holdReasonCode === undefined ? null : (
+                  <span>{heldReasonTextOf(each.holdReasonCode)}</span>
+                )}
+              </li>
+            ))}
+            {queuedLines.map((each) => (
+              <li key={`queued-${String(each.pickingLineId)}`}>
+                <span className="pick-notes__no">{noOf(each)}</span>
+                <span>{t.lines.queued(formatPackQty(queuedQtyOf(each, queued)))}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
+      {/*
+       * 지금 줄 카드(시안 B) — 품목코드 · 위치, LOT 이 맞으면 − 수량 + 와 환산 「= 100 KG (25 KG × 4)」. 수량 칸을 누르면
+       * 숫자판이 선다(누른 칸에만). LOT 이 맞기 전에는 스캔할 LOT 번호만 보인다.
+       */}
       {line === null || problem !== null ? null : (
-        <>
-          <section className="picking-out__section" ref={scanSection}>
-            <h2>{t.scan.legend}</h2>
-            <TextField
-              ref={scanField.ref}
-              label={required(t.scan.label)}
-              placeholder={t.scan.placeholder}
-              size="xl"
-              fullWidth
-            />
-            {/* 스캐너가 못 읽는 라벨이 있다. 스캔 칸 자체를 열어 손으로 넣는다(공유계약 D-3). */}
-            <Button
-              className="picking-out__wide"
-              variant={scanField.manual ? 'outlined' : 'text'}
-              size="xl"
-              onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
-            >
-              {scanField.manual ? t.scan.manualSubmit : t.scan.manualLabel}
-            </Button>
-
-            {/* 대기 · 폐기 LOT 은 번호보다 그 사실을 먼저 말한다(US1-6). */}
-            {scanned === null ? null : lifecycleNotice !== null ? (
-              <AlertBanner variant="error" title={lifecycleNotice} />
-            ) : matched ? (
-              <div className="picking-out__chips">
-                <Chip status="success">{t.scan.matched}</Chip>
-                {packageUnit === null ? null : (
-                  <Chip status="info">
-                    {t.pack.chip(
-                      packageUnit.unitName,
-                      formatPackQty(packageUnit.qtyPerPackage),
-                      baseUom,
-                    )}
-                  </Chip>
-                )}
-              </div>
-            ) : (
-              <AlertBanner variant="error" title={t.scan.mismatch(line.lotNo ?? '')} />
-            )}
-
-            {isOutOfSequence(line, lines, queued) ? (
-              <AlertBanner variant="warning" title={t.outOfSequence} />
-            ) : null}
-          </section>
-
+        <section className="pick-card" aria-label={t.card.label} ref={qtySection}>
+          <p className="pick-card__head">
+            <strong>{line.itemCode ?? lineItemLabel(line)}</strong>
+            {line.locationCode === undefined ? null : <span>{line.locationCode}</span>}
+          </p>
           {/*
-            수량 입력의 활성 조건은 LOT 확정이다(설계 §5-8). 라인을 고르자마자 함께 세우면
-            차례가 사라지고, 세로 화면에서 숫자판이 라인 목록을 덮은 채 남는다.
-
-            찍었어도 라인의 LOT 과 다르면 확정이 아니다 - 그 값으로는 집을 수 없다.
-          */}
-          {!matched ? null : (
-            <section className="picking-out__section picking-out__entry" ref={qtySection}>
-              {stockNow === null ? null : (
-                <p className="picking-out__stock">
-                  <span>{t.pack.stockLabel}</span>
-                  <strong>{qtyText(stockNow, baseUom, packageUnit)}</strong>
-                </p>
-              )}
+           * 이 줄을 먼저 집는 까닭 — 유효기한(없으면 제조일)과 선출 순위. 한 줄 표에는 자리가 없어 지금 줄 카드에만 둔다.
+           */}
+          {cardFacts.length === 0 ? null : (
+            <p className="pick-card__facts">
+              {cardFacts.map((fact) => (
+                <span key={fact}>{fact}</span>
+              ))}
+            </p>
+          )}
+          {!matched ? (
+            <p className="pick-card__lot">{line.lotNo ?? ''}</p>
+          ) : (
+            <>
               {/*
-               * 패키징이 있는 LOT 만 단위를 고른다(US6-3). 늘 기본 단위로 열린다(US6-4). 단위를 바꾸면
-               * 넣던 값을 비운다 — 3 EA 가 3봉지로 읽히면 100 배가 나간다.
+               * 소포장이 있는 LOT 만 단위를 고른다(US6-3). 소포장 단위로 열린다(시안 B). 단위를 바꾸면 넣던 값을 비운다 —
+               * 3 EA 가 3봉지로 읽히면 100 배가 나간다.
                */}
               {packageUnit === null ? null : (
-                <div className="picking-out__unit" role="group" aria-label={t.pack.unitLegend}>
-                  <span className="picking-out__line-note">{t.pack.unitLegend}</span>
+                <div className="pick-card__unit" role="group" aria-label={t.pack.unitLegend}>
                   {(
                     [
                       [BASE_UNIT, baseUom],
@@ -1025,7 +1151,7 @@ export const MaterialPickingScreen = () => {
                     <Button
                       key={unit}
                       variant={entryUnit === unit ? 'filled' : 'outlined'}
-                      size="xl"
+                      size="lg"
                       aria-pressed={entryUnit === unit}
                       onClick={() => {
                         if (entryUnit !== unit) {
@@ -1039,60 +1165,85 @@ export const MaterialPickingScreen = () => {
                   ))}
                 </div>
               )}
-              {/*
-               * 장갑을 끼고 한 손으로 조작한다. 운영체제 키보드는 작은 키가 촘촘하고, 올라오면
-               * 라인 목록과 확정 단추를 덮는다(설계 §7-1 · 공유계약 G-6).
-               */}
-              <TextField
-                id={QTY_FIELD_ID}
-                label={required(t.qty.label)}
-                size="xl"
-                fullWidth
-                inputMode="none"
-                value={qty}
-                onChange={(event) => {
-                  setQty(event.target.value);
-                }}
-                onFocus={() => {
-                  setKeypadOpen(true);
-                }}
-                error={qtyMessage()}
-              />
-              {/* 확정 전에 환산을 보인다 — 「3봉지 = 300 EA」(US6-1). */}
+              <div className="pick-card__stepper">
+                <IconButton
+                  icon="remove"
+                  size="xl"
+                  aria-label={t.card.minus}
+                  disabled={busy || Number(qty.trim() || '0') <= 0}
+                  onClick={() => {
+                    stepQty(-1);
+                  }}
+                />
+                <label className="pick-card__value">
+                  {/*
+                   * 장갑을 끼고 한 손으로 조작한다. 운영체제 키보드는 작은 키가 촘촘하고, 올라오면
+                   * 라인 표와 확정 단추를 덮는다(설계 §7-1 · 공유계약 G-6).
+                   */}
+                  <input
+                    id={QTY_FIELD_ID}
+                    className="pick-card__input"
+                    aria-label={required(t.qty.label)}
+                    aria-invalid={qtyMessage() === undefined ? undefined : true}
+                    aria-describedby={
+                      qtyMessage() === undefined ? undefined : `${QTY_FIELD_ID}-error`
+                    }
+                    inputMode="none"
+                    autoComplete="off"
+                    placeholder="0"
+                    value={qty}
+                    onChange={(event) => {
+                      setQty(event.target.value);
+                    }}
+                    onFocus={() => {
+                      setKeypadOpen(true);
+                    }}
+                  />
+                  <span className="pick-card__unit-name">{unitText}</span>
+                </label>
+                <IconButton
+                  icon="add"
+                  size="xl"
+                  aria-label={t.card.plus}
+                  disabled={busy || Number(qty.trim() || '0') >= stepLimit}
+                  onClick={() => {
+                    stepQty(1);
+                  }}
+                />
+              </div>
+              {qtyMessage() === undefined ? null : (
+                <p id={`${QTY_FIELD_ID}-error`} className="pick-card__error" role="alert">
+                  {qtyMessage()}
+                </p>
+              )}
+              {/* 확정 전에 환산을 보인다 — 「= 100 KG (25 KG × 4)」(US6-1). */}
               {byPackage && packageUnit !== null && entry !== null && entry.problem === null ? (
-                <p className="picking-out__conversion">
-                  {conversionText(Number(qty.trim()), packageUnit, baseUom)}
+                <p className="pick-card__conversion">
+                  {t.card.conversion(
+                    t.pack.qty(formatPackQty(entry.baseQty), baseUom),
+                    t.pack.qty(formatPackQty(packageUnit.qtyPerPackage), baseUom),
+                    formatPackQty(Number(qty.trim())),
+                  )}
                 </p>
               ) : null}
+              {stockNow === null ? null : (
+                <p className="picking-out__stock">
+                  <span>{t.pack.stockLabel}</span>
+                  <strong>{qtyText(stockNow, baseUom, packageUnit)}</strong>
+                </p>
+              )}
               {stockNow !== null && entry !== null && entry.problem === null ? (
                 <p className="picking-out__note">
                   {t.pack.after(qtyText(stockNow - entry.baseQty, baseUom, packageUnit))}
                 </p>
               ) : null}
-              {pickSaveFailed ? <AlertBanner variant="error" title={t.saveFailed} /> : null}
-              <Button
-                variant="filled"
-                size="2xl"
-                className="picking-out__wide"
-                /* 막힌 사유는 수량 칸의 오류 글이다 — 그 글을 잇는다. */
-                aria-describedby={qtyMessage() === undefined ? undefined : `${QTY_FIELD_ID}-error`}
-                disabled={
-                  busy ||
-                  !loaded ||
-                  (byPackage && entry?.problem !== null) ||
-                  !canPick(line, scanned, sendQty, worker !== null, queued)
-                }
-                onClick={() => void pick()}
-              >
-                {t.pick}
-              </Button>
-            </section>
+            </>
           )}
-        </>
+          {pickSaveFailed ? <AlertBanner variant="error" title={t.saveFailed} /> : null}
+        </section>
       )}
 
       <section className="picking-out__section">
-        <p className="picking-out__note">{t.partialNote}</p>
         {issueTypes.isError ? <AlertBanner variant="error" title={t.issueTypeLoadFailed} /> : null}
         {issueTypes.isSuccess && issueTypes.data.length === 0 ? (
           <AlertBanner variant="warning" title={t.noIssueType} />
@@ -1115,7 +1266,6 @@ export const MaterialPickingScreen = () => {
             />
           </div>
         )}
-        {defaultIssueType !== null ? null : <p className="picking-out__note">{t.issueTypeNote}</p>}
         {saveFailed ? <AlertBanner variant="error" title={t.saveFailed} /> : null}
         {/*
          * 이 화면이 지금 보내는 중이면 큐에 잠깐 실린 그 출고다 — 「이미 전송 대기 중」이라 하지 않는다(G2 5차 · 요청은 한 번).
@@ -1137,37 +1287,55 @@ export const MaterialPickingScreen = () => {
         ) : null}
       </section>
 
-      {/* 라인이 쌓이면 확정 단추가 접힌 자리로 밀린다(설계 §3 액션 72). */}
-      <div className="action-bar">
-        <Button
-          variant="filled"
-          size="2xl"
-          className="picking-out__wide"
-          disabled={
-            busy ||
-            !loaded ||
-            !canConfirmIssue(order, lines, worker !== null, queued, queuedIssues, alreadyIssued) ||
-            issueTypeCode === null
-          }
-          onClick={() => void confirm()}
-        >
-          {t.submit}
-        </Button>
-      </div>
+      {/*
+       * 바닥 단추는 하나다(시안 B) — 지금 줄의 LOT 이 맞으면 [피킹 기록], 아니면 [출고 확정]. 둘을 함께 세우면 어느 것이
+       * 지금 할 일인지 갈리지 않는다.
+       */}
+      {picking ? (
+        <BottomActionBar
+          primary={{
+            label: t.pick,
+            busy,
+            disabled:
+              busy ||
+              !loaded ||
+              (byPackage && entry?.problem !== null) ||
+              !canPick(line, scanned, sendQty, worker !== null, queued),
+            onClick: () => void pick(),
+          }}
+        />
+      ) : (
+        <BottomActionBar
+          primary={{
+            label: t.submit,
+            busy,
+            disabled:
+              busy ||
+              !loaded ||
+              !canConfirmIssue(
+                order,
+                lines,
+                worker !== null,
+                queued,
+                queuedIssues,
+                alreadyIssued,
+              ) ||
+              issueTypeCode === null,
+            onClick: () => void confirm(),
+          }}
+        />
+      )}
 
       {!padOpen ? null : (
         <DockedNumberPad
           head={t.qty.label}
+          fieldId={QTY_FIELD_ID}
           value={qty}
           onChange={setQty}
           onClose={() => {
             setKeypadOpen(false);
           }}
-          max={
-            byPackage && packageUnit !== null
-              ? wholePackagesOf(remainingQtyOf(line, queued), packageUnit)
-              : remainingQtyOf(line, queued)
-          }
+          max={stepLimit}
           allowDecimal={!byPackage}
         />
       )}

@@ -161,7 +161,7 @@ export const materialReturn = {
     sendFailedTitle: '보내지 못함',
     doneLocated: '반납 입고 · 적치 끝',
     doneStaged: '반납 입고 끝 · 적치 대기',
-    doneStagedHint: '나중에 「적치·입고 완료」에서 위치에 놓으세요.',
+    doneStagedHint: '나중에 「적치」에서 위치에 놓으세요.',
     /** 사람 위치 없는 생산창고(창고 전체)로 받아 적치 지시가 없을 때 — 적치 안내 없이 받은 창고만. */
     doneWhole: '반납 입고 끝',
     stagingOf: (warehouse: string) => `${warehouse} 적치 대기`,

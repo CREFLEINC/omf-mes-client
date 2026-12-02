@@ -11,27 +11,35 @@ export const putawayHistory: Translated<typeof ko.putawayHistory> = {
   },
   weekdays: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
   dateLabel: (date: string, weekday: string, today: boolean) =>
-    today ? `Hôm nay, ${date} (${weekday})` : `${date} (${weekday})`,
+    `${String(Number(date.slice(8, 10)))}/${String(Number(date.slice(5, 7)))} (${weekday})${today ? ' hôm nay' : ''}`,
   prevDay: 'Ngày trước',
   nextDay: 'Ngày sau',
-  basis: {
-    mine: (workerNo: string, workerName: string, count: number | null) =>
-      `${workerNo} ${workerName}, mọi thiết bị${count === null ? '' : `, ${String(count)} bản ghi`}`,
-    terminal: (terminalCode: string | null, count: number | null) =>
-      `${terminalCode === null ? 'Thiết bị này' : `Thiết bị ${terminalCode}`}, mọi công nhân${count === null ? '' : `, ${String(count)} bản ghi`}`,
-  },
+  count: (count: number) => `Cất hàng ${String(count)} bản ghi`,
   listLabel: 'Danh sách lịch sử cất hàng',
+  columns: { no: 'No', time: 'Giờ', item: 'Mặt hàng', location: 'Vị trí', qty: 'Số lượng' },
+  open: (itemCode: string, locationCode: string) =>
+    `Xem bản ghi cất hàng ${itemCode} ${locationCode}`,
+  sheet: {
+    title: 'Bản ghi cất hàng',
+    itemCode: 'Mã vật tư',
+    itemName: 'Tên vật tư',
+    lot: 'LOT vật tư',
+    location: 'Vị trí',
+    qty: 'Số lượng',
+    mode: 'Cách cất',
+    status: 'Trạng thái',
+    documentNo: 'Số chứng từ',
+    time: 'Giờ',
+    worker: 'Công nhân',
+  },
   loading: 'Đang tải lịch sử cất hàng',
   loadFailed: 'Không tải được lịch sử cất hàng. Hãy kiểm tra kết nối.',
   more: (loaded: number, total: number) => `Xem thêm (${String(loaded)} / ${String(total)})`,
   empty: {
     title: 'Không có bản ghi cất hàng trong ngày này',
-    mine: 'Hãy đổi ngày hoặc xem «Thiết bị này».',
-    terminal: 'Hãy đổi ngày.',
   },
   queued: {
-    title: (count: number) =>
-      `Đang chờ gửi ${String(count)} bản ghi — sẽ hiện ở đây sau khi gửi xong`,
+    title: (count: number) => `${String(count)} bản ghi chờ gửi sẽ hiện ở đây sau khi gửi xong`,
     action: 'Xem bản ghi chờ gửi',
   },
   offline: {
@@ -39,7 +47,6 @@ export const putawayHistory: Translated<typeof ko.putawayHistory> = {
     loadedAt: (time: string) => `Danh sách tải lúc ${time}. Sẽ tải lại khi có kết nối.`,
     none: 'Sẽ tải khi có kết nối.',
   },
-  meta: (documentNo: string, time: string, worker: string) => `${documentNo}, ${time}, ${worker}`,
   mode: {
     DESIGNATED: 'Vị trí chỉ định',
     UNDESIGNATED: 'Vị trí không chỉ định',

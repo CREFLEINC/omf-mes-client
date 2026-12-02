@@ -133,3 +133,203 @@
   font-size: 18px;
   line-height: 26px;
 }
+
+/* ── B안(사용자 결정 2026-12-02) — 출고 전표 카드 · 확인 표 · 누른 줄의 수량 칸 ── */
+
+.shopfloor-receipt__issue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.shopfloor-receipt__issue p {
+  margin: 0;
+}
+
+.shopfloor-receipt__issue-no {
+  display: flex;
+  gap: var(--space-2, 8px);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+
+.shopfloor-receipt__issue-main {
+  font: var(--type-title-sm);
+  font-weight: 700;
+}
+
+.shopfloor-receipt__check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.shopfloor-receipt__check-title {
+  margin: 0;
+  font: var(--type-title-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.shopfloor-receipt__box {
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.shopfloor-receipt__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--type-body-sm);
+}
+
+/* 행 번호 칸 — 가장 큰 번호의 자릿수만큼(patterns/row-number.ts). */
+.shopfloor-receipt__col-no {
+  width: calc(var(--row-no-digits, 2) * 1ch + 8px);
+}
+
+.shopfloor-receipt__col-qty {
+  width: 88px;
+}
+
+.shopfloor-receipt__col-check {
+  width: 48px;
+}
+
+.shopfloor-receipt__table thead th {
+  height: 28px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.shopfloor-receipt__table td {
+  height: 48px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--surface-container-high);
+  white-space: nowrap;
+}
+
+.shopfloor-receipt__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.shopfloor-receipt__table .shopfloor-receipt__no {
+  color: var(--on-surface-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.shopfloor-receipt__table .shopfloor-receipt__num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.shopfloor-receipt__num small {
+  margin-inline-start: 2px;
+  color: var(--on-surface-muted);
+  font-size: 10px;
+}
+
+/* 받은 수량이 출고와 다르거나 잘못 적힌 줄 — 그 수량만 오류 색으로. */
+.shopfloor-receipt__table .shopfloor-receipt__num--short {
+  color: var(--semantic-error-text, var(--semantic-error));
+  font-weight: 700;
+}
+
+.shopfloor-receipt__table .shopfloor-receipt__mark {
+  text-align: center;
+  color: var(--on-surface-muted);
+}
+
+.shopfloor-receipt__table tr[data-done='true'] .shopfloor-receipt__mark {
+  color: var(--semantic-success);
+}
+
+/* 품목 칸 전체가 누르는 자리 — 코드 굵게, 이름은 작게 한 줄. */
+.shopfloor-receipt__table td.shopfloor-receipt__item {
+  overflow: hidden;
+}
+
+.shopfloor-receipt__table .shopfloor-receipt__open {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.shopfloor-receipt__code {
+  flex: none;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.shopfloor-receipt__name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 방금 확인한 줄 — 초록 바탕 + 왼쪽 6px 선(입하 등록 · 재고 이동 표와 같은 모양). */
+.shopfloor-receipt__table tr[data-current='true'] > td {
+  background: var(--semantic-success-container);
+}
+
+.shopfloor-receipt__table tr[data-current='true'] > td:first-child {
+  box-shadow: inset 6px 0 0 var(--semantic-success);
+}
+
+/* 수량을 고치려고 누른 줄. */
+.shopfloor-receipt__table tr[data-selected='true'] > td {
+  background: var(--surface-container-high);
+}
+
+.shopfloor-receipt__edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.shopfloor-receipt__edit p {
+  margin: 0;
+}
+
+.shopfloor-receipt__edit-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+
+.shopfloor-receipt__edit-head span {
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -5,83 +5,19 @@
 .picking-out {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5, 20px);
+  /* 한 화면에 들도록 구획 사이를 12px 로(사용자 결정 2026-12-02 시안 B). */
+  gap: var(--space-3, 12px);
   padding: var(--space-4, 16px);
-  padding-bottom: 88px;
 }
 
-/*
- * 수량 구획의 꼬리를 화면에 들일 때 「출고 확정」 바 높이만큼 비워 둔다. 비우지 않으면 구획
- * 끝의 「이 라인 피킹」이 그 바 아래로 들어가고, 단추 한가운데를 눌러도 바가 받아 아무 일도
- * 일어나지 않는다(PICK-ISSUE-01 D3 — 실기에서 두 번 무반응).
- */
-.picking-out__entry {
-  scroll-margin-block-end: 88px;
+.picking-out > * {
+  flex: none;
 }
 
 .picking-out__section {
   display: flex;
   flex-direction: column;
   gap: var(--space-3, 12px);
-}
-
-/*
- * 라인 목록. 줄마다 고르는 표시를 왼쪽에 두고 내용은 그 오른쪽에 쌓는다. 내용이 여러 줄이라
- * 가운데 정렬로 두면 표시가 글 덩이 한가운데로 내려가 어느 줄의 것인지 흐려진다.
- */
-.picking-out__lines > label {
-  align-items: flex-start;
-  gap: var(--space-3, 12px);
-  padding-block: var(--space-2, 8px);
-}
-
-.picking-out__lines > label + label {
-  border-top: 1px solid var(--outline-variant);
-}
-
-/* 한 라인에 다섯 줄이 들어간다. 폭이 모자라 줄바꿈을 허용하고 왼쪽으로 붙인다. */
-.picking-out__line {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1, 4px);
-  align-items: flex-start;
-  min-width: 0;
-  text-align: start;
-}
-
-/* 품목과 선출 순위는 한 줄에 마주 세운다. 순위는 어느 것을 먼저 집을지 가르는 값이다. */
-.picking-out__line-head {
-  display: flex;
-  gap: var(--space-2, 8px);
-  align-items: baseline;
-  align-self: stretch;
-  justify-content: space-between;
-}
-
-.picking-out__line-rank {
-  flex: none;
-  color: var(--on-surface-muted);
-}
-
-.picking-out__line-qty {
-  font-variant-numeric: tabular-nums;
-}
-
-/* LOT 번호는 한 줄에 안 들어갈 수 있다. `|` 뒤에서 먼저 접히고, 칸이 줄보다 길 때만 칸 안에서 접힌다. */
-.picking-out__line-lot {
-  align-self: stretch;
-  font-family: var(--font-mono, monospace);
-  overflow-wrap: anywhere;
-  color: var(--on-surface-muted);
-}
-
-.picking-out__line-note {
-  color: var(--on-surface-muted);
-}
-
-/* 집을 수 없는 줄인 이유. 흐린 글씨에 묻히면 왜 못 고르는지 알 수 없다. */
-.picking-out__line-state {
-  color: var(--semantic-error-text);
 }
 
 .picking-out__note {
@@ -100,13 +36,6 @@
   gap: var(--space-1, 4px);
 }
 
-/* 005 패키징 입력(M-01-08 US6) — 확인 칩 옆의 패키징 칩, LOT 재고, 입력 단위, 환산, 출고 결과. */
-.picking-out__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2, 8px);
-}
-
 .picking-out__stock,
 .picking-out__issued-row {
   display: flex;
@@ -120,24 +49,6 @@
 
 .picking-out__stock > span {
   color: var(--on-surface-muted);
-}
-
-/* 단위 단추는 한 덩이로 — 좁으면 단추가 다음 줄로 내려간다. */
-.picking-out__unit {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2, 8px);
-  align-items: center;
-}
-
-.picking-out__unit > .picking-out__line-note {
-  flex-basis: 100%;
-}
-
-.picking-out__conversion {
-  margin: 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 .picking-out__issued {
@@ -195,4 +106,318 @@
   display: block;
   margin-top: var(--space-2, 8px);
   font-weight: 500;
+}
+
+/* ── 시안 B(사용자 결정 2026-12-02) — 지시 한 줄, 라인 표, 지금 줄 카드. ── */
+.picking-out__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+  margin: 0;
+}
+
+.picking-out__count {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 지시 한 줄 — 번호 · 유형 · 도착을 한 덩이로, 오른쪽 목록 아이콘이 다른 지시로 간다. */
+.pick-order {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+.pick-order__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3, 12px);
+  min-width: 0;
+}
+
+.pick-order__no {
+  font: var(--type-title-sm);
+}
+
+.pick-order__fact {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+/* 한 줄 표 — 입하 등록 표와 같은 틀(테두리 · radius-lg · 흰 바탕), 머리줄은 보인다. */
+.pick-table__box {
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.pick-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--type-body-sm);
+}
+
+.pick-table__col-no {
+  width: calc(var(--row-no-digits, 2) * 1ch + 16px);
+}
+
+.pick-table__col-pack {
+  width: 76px;
+}
+
+.pick-table__col-qty {
+  width: 72px;
+}
+
+.pick-table__col-type {
+  width: 112px;
+}
+
+.pick-table thead th {
+  height: 28px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.pick-table td {
+  height: 44px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--surface-container-high);
+  white-space: nowrap;
+}
+
+.pick-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pick-table .pick-table__no {
+  color: var(--on-surface-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-table .pick-table__num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-table__num small {
+  margin-inline-start: 2px;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+.pick-table td.pick-table__item {
+  overflow: hidden;
+}
+
+/* 품목 칸 전체가 누르는 곳 — 코드 굵게, 이름은 남는 폭에서 말줄임(한 줄). */
+.pick-table__open {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pick-table__open:disabled {
+  cursor: default;
+}
+
+.pick-table__code {
+  flex: none;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.pick-table__name {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-table td.pick-table__type {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+
+.pick-table__type {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 끝난 줄은 초록 바탕 · 왼쪽 띠, 지금 줄은 파란 바탕 · 왼쪽 띠, 보류 줄은 흐리게. */
+.pick-table tr[data-done='true'] > td {
+  background: var(--semantic-success-container);
+}
+
+.pick-table tr[data-done='true'] > td:first-child {
+  box-shadow: inset 6px 0 0 var(--semantic-success);
+}
+
+.pick-table tr[data-current='true'] > td {
+  background: var(--semantic-info-container);
+}
+
+.pick-table tr[data-current='true'] > td:first-child {
+  box-shadow: inset 6px 0 0 var(--semantic-info);
+}
+
+.pick-table tr[data-held='true'] > td {
+  color: var(--on-surface-muted);
+}
+
+/* 표에 담지 못한 사실(보류 사유 · 전송 대기) — 행 번호로 줄을 가리킨다. */
+.pick-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-sm);
+}
+
+.pick-notes > li {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: baseline;
+}
+
+.pick-notes__no {
+  min-width: 2ch;
+  color: var(--on-surface-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-notes__state {
+  font-weight: 700;
+}
+
+/* 지금 줄 카드 — 흰 바탕 한 장(카드 안 카드 없음). */
+.pick-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  /* 숫자판이 서면 카드 꼬리를 그 위로 들인다(PICK-ISSUE-01 D3). */
+  scroll-margin-block-end: 88px;
+}
+
+.pick-card p {
+  margin: 0;
+}
+
+.pick-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+
+.pick-card__head > strong {
+  font-family: var(--font-mono);
+}
+
+.pick-card__head > span {
+  color: var(--on-surface-variant);
+  font-family: var(--font-mono);
+}
+
+.pick-card__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3, 12px);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+
+.pick-card__lot {
+  color: var(--on-surface-muted);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.pick-card__unit {
+  display: flex;
+  gap: var(--space-2, 8px);
+}
+
+.pick-card__unit > * {
+  flex: 1 1 0;
+}
+
+.pick-card__stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+
+.pick-card__value {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1, 4px);
+  min-width: 0;
+}
+
+.pick-card__input {
+  width: 4ch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--outline-variant);
+  background: transparent;
+  color: var(--on-surface);
+  font: var(--type-display-sm, 700 36px/1.1 sans-serif);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.pick-card__input:focus-visible {
+  border-bottom-color: var(--primary);
+  outline: none;
+}
+
+.pick-card__unit-name {
+  color: var(--on-surface-variant);
+  font: var(--type-title-sm);
+}
+
+.pick-card__conversion {
+  color: var(--on-surface-variant);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-card__error {
+  color: var(--semantic-error-text);
+  font: var(--type-body-sm);
+  text-align: center;
 }
