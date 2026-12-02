@@ -5,6 +5,7 @@ import { GoodsIssueQrScreen } from '../screens/goods-issue-qr/screen';
 import { ShippingUnitScreen } from '../screens/shipping-unit/screen';
 import { MaterialInputScanScreen } from '../screens/material-input-scan/screen';
 import { PopLocationLabelScreen } from '../screens/pop-location-label/screen';
+import { PopStockInquiryScreen } from '../screens/pop-stock-inquiry/screen';
 import { PopMaterialLotLabelScreen } from '../screens/pop-material-lot-label/screen';
 import { PopFieldReturnScreen } from '../screens/pop-field-return/screen';
 import { PopMaterialReturnScreen } from '../screens/pop-material-return/screen';
@@ -242,6 +243,14 @@ export const popRoutes: RouteObject[] = [
    * 자리를 이미 갖고 있고, 이쪽은 프린터가 붙은 단말에서 찍는 자리다.
    */
   { path: '/pop/location-label', element: <PopLocationLabelScreen /> },
+  /*
+   * P-06-02 — 재고 조회(사용자 결정 2026-12-02 · 시안 안 B). 창고 POP 단말에서 창고 재고를 품목별 · 위치별로 본다.
+   * 조회만 한다. P-06-01 처럼 설계보다 앞선 화면이고 화면 코드도 같은 번호 체계로 이었다. 서버는 창고가 지정된
+   * POP 단말에만 이 화면을 준다.
+   *
+   * ⚠ **진입에 질의 문자열이 없다** — 단말 창고로 시작한다.
+   */
+  { path: '/pop/stock', element: <PopStockInquiryScreen /> },
   /*
    * P-04-06 — OQC 출하검사 판정(omf-all-around#109 · 설계보다 앞선 화면, 서버 장부 P-80).
    * 관리웹 W-04-03 과 같은 판정을 현장 단말에서 낸다. 화면 코드도 사용자 결정으로 부여했다.
