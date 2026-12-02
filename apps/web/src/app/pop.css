@@ -4712,6 +4712,17 @@
   padding-inline: 12px;
 }
 
+/* 글자 없는 톱니 단추 — 글자 단추용 아이콘 오른쪽 여백(6px)을 걷어 가운데에 둔다(omf-all-around#376 · 왼쪽으로 치우쳤다). */
+.pop-nav-top .pop-nav-top__settings-button .pop-nav-icon {
+  margin-inline-end: 0;
+}
+
+/* 톱니 단추는 높이와 같은 폭의 동그라미 — 좁은 화면(1024)에서 옆 여백이 줄어 타원이 되던 것도 막는다. */
+.pop-nav-top .pop-nav-top__settings-button {
+  aspect-ratio: 1;
+  padding-inline: 0;
+}
+
 .pop-nav-top__settings-menu {
   position: absolute;
   inset-block-start: calc(100% + var(--space-2));
