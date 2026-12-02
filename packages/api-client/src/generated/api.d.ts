@@ -55009,6 +55009,10 @@ export interface components {
        * @example 102.5
        */
       shotUsageRatio?: number | null;
+      /** @description 사용 캐비티 수 — 한쪽이 막혀 줄여 쓰는 수. 줄이지 않았으면 cavityCount 와 같다. 계획의 기준 수량이 이 값을 쓴다(사용자 2026-12-02 · 서버 #1219) */
+      activeCavityCount: number;
+      /** @description 사용 캐비티를 줄인 까닭 */
+      activeCavityReason: string | null;
     };
     MoldCreate: {
       /**
@@ -55052,6 +55056,10 @@ export interface components {
        * @example MONTH
        */
       pmCycleUnitCode?: string | null;
+      /** @description 사용 캐비티 수(1 이상) — cavityCount 보다 크면 400(activeCavityCount RANGE). cavityCount 와 같은 값은 「전부 사용」. 등록에서 생략하면 전부 사용, 수정에서 생략하면 유지(서버 #1219) */
+      activeCavityCount?: number;
+      /** @description 사용 캐비티를 줄인 까닭(200자 안). 수정에서 생략하면 유지, null 이면 비움 */
+      activeCavityReason?: string | null;
     };
     /** @description moldCode 는 상세 조회의 editability 가 허락할 때만 보낸다 — 참조가 0이어도 라벨이 발행됐으면 잠긴다. currentShotCount 는 받지 않는다 — 실적이 정한다. 근거: W-05-13 §5-2·§5-4 · 공유계약 B-4·B-13 */
     MoldUpdate: {
@@ -55091,6 +55099,10 @@ export interface components {
        * @example MONTH
        */
       pmCycleUnitCode?: string | null;
+      /** @description 사용 캐비티 수(1 이상) — cavityCount 보다 크면 400(activeCavityCount RANGE). cavityCount 와 같은 값은 「전부 사용」. 등록에서 생략하면 전부 사용, 수정에서 생략하면 유지(서버 #1219) */
+      activeCavityCount?: number;
+      /** @description 사용 캐비티를 줄인 까닭(200자 안). 수정에서 생략하면 유지, null 이면 비움 */
+      activeCavityReason?: string | null;
     };
     MoldDetailResponse: {
       mold: components['schemas']['Mold'];
@@ -55638,6 +55650,17 @@ export interface components {
       crossesMidnight: boolean;
       /** @example true */
       isActive: boolean;
+      /** @description 휴식(점심 · 휴식 · 야식 등) — 교대 시작에 가까운 것부터. 없으면 빈 배열. 자동 분배의 교대별 최대 수량이 이 시간을 뺀다(사용자 2026-12-02 · 서버 #1215) */
+      breaks: components['schemas']['ShiftBreak'][];
+    };
+    /** @description 교대 휴식 — mdm.shift_break. 교대 시간 안이고 휴식끼리 겹치지 않는다(맞닿는 것은 된다). 자정을 넘는 교대는 교대 시작 기준으로 본다(서버 #1215) */
+    ShiftBreak: {
+      /** @example 점심 */
+      breakName: string;
+      /** @description 공장 현지 시각 HH:MM:SS */
+      startTime: string;
+      /** @description 공장 현지 시각 HH:MM:SS — 시작과 같으면 400 INVALID */
+      endTime: string;
     };
     /** @description 교대 등록. 근거: omf-all-around#318 */
     ShiftCreate: {
@@ -55661,6 +55684,8 @@ export interface components {
        * @example 20:00:00
        */
       endTime: string;
+      /** @description 생략하면 휴식 없음. 최대 10개(서버 #1215) */
+      breaks?: components['schemas']['ShiftBreak'][];
     };
     /** @description shiftCode 는 참조가 0일 때만 보낼 수 있다 — 상세 조회의 editability 가 가부와 사유를 함께 내린다. 근거: 공유계약 B-4 */
     ShiftUpdate: {
@@ -55678,6 +55703,8 @@ export interface components {
        * @example 20:00:00
        */
       endTime: string;
+      /** @description 생략하면 지금 휴식을 그대로 둔다. 보내면 통째로 바꾼다([] 는 모두 지운다). 최대 10개(서버 #1215) */
+      breaks?: components['schemas']['ShiftBreak'][];
     };
     ShiftDetailResponse: {
       shift: components['schemas']['Shift'];
@@ -55755,6 +55782,14 @@ export interface components {
       remarks?: string | null;
       /** @description 수정의 If-Match 값 — 행마다 수정하므로 목록에서 바로 쓴다 */
       versionNo: number;
+      /** @description 금형 교체 시간(분) — null 은 미등록. 자동 분배가 앞 칸과 기본 금형이 다를 때 그 교대 가동 시간에서 뺀다(서버 #1216) */
+      moldChangeMinutes: number | null;
+      /** @description 퍼징 시간(분) — null 은 미등록. 자동 분배가 앞 칸과 품목이 다를 때 뺀다(교대 시작마다 빼지 않는다 · 서버 #1216) */
+      purgeMinutes: number | null;
+      /** @description 금형 캐비티 수(표시용) — 금형 없는 연결은 null(서버 #1219) */
+      moldCavityCount?: number | null;
+      /** @description 금형 사용 캐비티 수(표시용) — 금형 없는 연결은 null. 계획의 기준 수량이 기본 연결의 이 값을 쓴다(서버 #1219) */
+      moldActiveCavityCount?: number | null;
     };
     /** @description 설비·금형 중 하나는 있어야 한다(400 equipmentId REQUIRED). 설비·금형은 그 공장의 것이어야 한다(400 INVALID). 같은 조합이 있으면 400 UNIQUE_VIOLATION. isDefault=true 면 같은 품목·공정의 기존 기본을 내린다. 근거: 서버 선행 · 장부 P-61 · W-06-05 「설비·금형」 탭 */
     ItemResourceMapCreate: {
@@ -55789,6 +55824,10 @@ export interface components {
       priorityNo?: number;
       /** @description 비고 */
       remarks?: string | null;
+      /** @description 금형 교체 시간(분), 0~1440 — null 은 미등록(서버 #1216) */
+      moldChangeMinutes?: number | null;
+      /** @description 퍼징 시간(분), 0~1440 — null 은 미등록(서버 #1216) */
+      purgeMinutes?: number | null;
     };
     /** @description 생략 = 유지, null = 비움. 공장·품목은 바꾸지 않는다. 사용 중지는 isActive=false. 근거: 서버 선행 · 장부 P-61 · W-06-05 「설비·금형」 탭 */
     ItemResourceMapUpdate: {
@@ -55812,6 +55851,10 @@ export interface components {
       isActive?: boolean;
       /** @description 비고 */
       remarks?: string | null;
+      /** @description 금형 교체 시간(분), 0~1440 — 생략 = 유지, null = 비움(서버 #1216) */
+      moldChangeMinutes?: number | null;
+      /** @description 퍼징 시간(분), 0~1440 — 생략 = 유지, null = 비움(서버 #1216) */
+      purgeMinutes?: number | null;
     };
     /** @description 패키징 — lotQty = count × qtyPerPackage. 근거: 피처 005 자재 LOT 재구성 · omf-all-around#254 · W-06-25 */
     MaterialPackage: {
@@ -67630,6 +67673,8 @@ export interface components {
     PlanningCalendarDay: {
       /** @description C/T를 요청한 경우 활성 교대 가동 시간의 합집합 기준 최대 수량. 활성 교대 미설정 공장은 기존 24시간을 사용한다. 휴일 포함 여부는 계획 화면에서 선택한다. */
       capacityQty?: number;
+      /** @description C/T 를 요청한 경우만 — 공장의 사용 중 교대마다 그 계획일의 가동 시간과 최대 수량. 교대 시작 시각 순(서버 #1217) */
+      shifts?: components['schemas']['PlanningShiftCapacity'][];
       /**
        * Format: date
        * @description 공장 현지 날짜
@@ -67701,7 +67746,11 @@ export interface components {
       capacity?: {
         cycleTimeSec: number;
         decimalScale: number;
+        /** @description 기준 수량 — 표준 C/T 동안 만드는 수량(기본 1). 최대 수량 = 가동 초 × cycleQty ÷ cycleTimeSec(서버 #1222) */
+        cycleQty?: number;
       };
+      /** @description 품목 전환 시간을 물을 품목(1~20, 중복 없음) — 응답 changeovers 가 같은 순서. productionLineId · capacity 와 함께만(서버 #1218) */
+      itemIds?: number[];
       /**
        * Format: int64
        * @example 1
@@ -67827,7 +67876,42 @@ export interface components {
         to: string;
         /** @description from 부터 to 까지 하루도 빠짐없이 날짜 순 */
         days: components['schemas']['PlanningCalendarDay'][];
+        /** @description itemIds 를 보낸 묶음만 — itemIds 와 같은 순서 · 같은 수(서버 #1218) */
+        changeovers?: components['schemas']['PlanningItemChangeover'][];
+        /** @description capacity 와 productionLineId 를 보낸 묶음만 — from 직전 그 라인의 살아 있는 마지막 계획. 없으면 null(서버 #1218) */
+        lastPlanBefore?: components['schemas']['PlanningLastPlan'] | null;
       }[];
+    };
+    /** @description 계획일 한 교대의 가동 시간과 최대 수량(서버 #1217) */
+    PlanningShiftCapacity: {
+      shiftId: number;
+      /** @description 교대 시간 − 휴식. 부분 가동일은 그날 가동 시각과 겹친 만큼. 휴일 · 판정 불가도 교대 시간 그대로 */
+      availableSeconds: number;
+      /** @description availableSeconds × cycleQty ÷ C/T(decimalScale 버림) — 전환 시간은 빼지 않은 값. 앞 칸과 품목 · 금형이 다를 때 빼는 것은 화면 몫 */
+      capacityQty: number;
+    };
+    /** @description 그 라인에서 그 품목의 기본 금형과 생산 전환 시간 — 연결이 없으면 moldId 와 두 시간이 null(서버 #1218 · #1222) */
+    PlanningItemChangeover: {
+      itemId: number;
+      /** @description 기본 금형 — 앞 칸 품목의 moldId 와 다르면 금형 교체 시간을 뺀다 */
+      moldId: number | null;
+      /** @description 기본 금형의 캐비티 수(표시용) — 금형이 없으면 null */
+      cavityCount: number | null;
+      /** @description 기본 금형의 사용 캐비티 수 — 자동 분배 기준 수량의 기본값. 금형이 없으면 null(기준 수량 1) */
+      activeCavityCount: number | null;
+      /** @description 금형 교체 시간(초) */
+      moldChangeSeconds: number | null;
+      /** @description 퍼징 시간(초) — 앞 칸과 품목이 다를 때만 뺀다 */
+      purgeSeconds: number | null;
+    };
+    /** @description from 직전 그 라인의 살아 있는 마지막 계획(서버 #1218) */
+    PlanningLastPlan: {
+      planDate: string;
+      /** @description 교대 칸 전의 옛 계획은 null 일 수 있다 */
+      shiftId: number | null;
+      itemId: number;
+      /** @description 그 품목의 그 라인 기본 금형 */
+      moldId: number | null;
     };
     /** @description 제안 계획일 보정 경위. 시스템이 정한 계획일이 휴일(HOLIDAY)이면 다음 날부터 31일 안에서 휴일이 아닌 첫날로 옮긴다 — UNDETERMINED 는 건너뛰지 않는다(그 날로 옮기고 planDateCalendar 가 판정 불가를 보인다). 원래 날짜가 판정 불가면 보정하지 않는다. 사용자가 고른 날짜는 보정하지 않는다. */
     ProductionPlanDateAdjustment: {
@@ -68809,6 +68893,8 @@ export interface components {
       /** @description 표준 C/T로 계산한 예상 소요시간(초). 계획 행은 병목 공정 기준. */
       expectedDurationSec?: number | null;
       standardCycleTimeSec?: number | null;
+      /** @description 기준 수량 — 표준 C/T 동안 만드는 수량(1 이상). 금형이 필요한 공정은 확정이 배정할 기본 금형의 사용 캐비티 수, 그 밖은 1. 계획 행은 병목 공정의 값(서버 #1221) */
+      standardCycleQty?: number;
       /** @enum {string} */
       cycleTimeSource?: 'ROUTING_OPERATION' | 'UNSET';
       /**

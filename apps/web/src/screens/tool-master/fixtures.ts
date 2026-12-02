@@ -65,6 +65,8 @@ export const makeTool = (
   moldName: `${moldCode} 툴`,
   toolTypeCode: 'MOLD',
   cavityCount: 1,
+  activeCavityCount: 1,
+  activeCavityReason: null,
   currentShotCount: 0,
   statusCode: 'IN_SERVICE',
   isActive: true,
