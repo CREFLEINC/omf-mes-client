@@ -173,7 +173,7 @@ describe('US1-3 품목 기본값이 없으면', () => {
     expect(field(dialog, tb.qtyPerPackageAmount).value).toBe('');
     expect(field(dialog, tb.lotQtyAmount).value).toBe('');
 
-    await user.click(within(dialog).getByRole('button', { name: tb.packageOff }));
+    /* 포장은 선택 — [포장 없음] 단추 없이 포장 수를 비워 두면 포장 없이 만든다(사용자 2026-12-01). */
     await user.type(field(dialog, tb.lotQtyAmount), '1');
     await user.type(field(dialog, tb.lotCount), '5');
     await user.click(within(dialog).getByRole('button', { name: tb.submit(5) }));
@@ -189,14 +189,16 @@ describe('US1-3 품목 기본값이 없으면', () => {
     });
   });
 
-  it('품목 기본값도 품목 기본 보관 단위도 없으면 「직접 입력」으로 패키징 없이 시작한다', async () => {
+  it('품목 기본값도 품목 기본 보관 단위도 없으면 「직접 입력」으로 시작한다 — 포장 칸은 비어 있고 [포장 넣기 · 포장 없음] 단추는 없다', async () => {
     const user = userEvent.setup();
     renderLabelScreen({ ...RESIN, items: [{ itemId: 8602, baseUomId: 8404 }] });
 
     const dialog = await openBatch(user);
 
     expect(within(dialog).getByText(tb.source.none)).toBeInTheDocument();
-    expect(within(dialog).queryByRole('textbox', { name: tb.packageCount })).toBeNull();
+    expect(field(dialog, tb.packageCount).value).toBe('');
+    expect(within(dialog).queryByRole('button', { name: '포장 없음' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: '포장 넣기' })).toBeNull();
   });
 
   it('품목 환산이 있으면 패키징당 수량도 채운다(재고 수량은 빈칸)', async () => {

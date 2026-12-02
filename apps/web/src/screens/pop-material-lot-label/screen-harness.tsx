@@ -749,12 +749,14 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
             );
           }
 
+          let createdNow = 0;
+
           if (tab === 'UNPRINTED') {
             const existing = unprintedOf(each).filter(
               (item) => lineIdOf(item) === found.line.purchaseOrderLineId,
             ).length;
 
-            createLineShare(each, found.po, found.line, pageNo * size - existing);
+            createdNow = createLineShare(each, found.po, found.line, pageNo * size - existing);
           }
 
           const rows = tabRows(each, tab).filter(
@@ -762,6 +764,8 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
           );
           const remaining =
             tab === 'UNPRINTED' ? lineCounts(found.po, found.line).creatableCount : 0;
+          /* 서버처럼 — 기본값 · 환산이 없으면 그 상태, 미출력도 만들 몫도 없으면 NO_OPEN_PO 다. */
+          const lineStatus = shareOf(each).status ?? 'OK';
 
           return jsonResponse({
             items: rows
@@ -770,7 +774,16 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
             page: { page: pageNo, size, total: rows.length + remaining },
             generation:
               tab === 'UNPRINTED'
-                ? { status: 'OK', createdNow: 0, creatableRemaining: remaining }
+                ? {
+                    status:
+                      lineStatus !== 'OK'
+                        ? lineStatus
+                        : rows.length + remaining === 0
+                          ? 'NO_OPEN_PO'
+                          : 'OK',
+                    createdNow,
+                    creatableRemaining: remaining,
+                  }
                 : null,
           });
         }

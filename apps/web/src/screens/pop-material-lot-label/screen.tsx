@@ -16,6 +16,7 @@ import {
   TAB_ORDER,
   creatableRemainingOf,
   fetchMaterialLots,
+  isLineAutoCreatable,
   isMaterialLotNoText,
   isMissingRoute,
   lineUnprintedOf,
@@ -58,7 +59,7 @@ import { retryCommands, summarize } from './batch-view';
 import { PRINT_FAILURE_REASON_CODE } from './codes';
 import { IssueBar, IssueStatusNote, type BarState } from './issue-bar';
 import { ISSUE_UNITS, rememberIssueUnit, storedIssueUnit, type IssueUnit } from './issue-unit';
-import { LabelTable } from './label-table';
+import { LabelTable, isSelectableIn } from './label-table';
 import { useBatchIssue, voidMaterialLots, type IssueCommand } from './mutations';
 import { PoLineTable, PoTable, isLineCheckable, shortDate } from './po-tables';
 import { PreviewDialog } from './preview-dialog';
@@ -147,7 +148,8 @@ const keyOfRef = (ref: PairRef): string => pairKeyOf(ref.supplierId, ref.itemId)
  * │ 총 18건 ‹ 1/1 ›    ││ 총 3건 ‹ 1/1 ›                    ││ 표 · 아직 만들지 않은 37건 포함    총 45건 ‹ 1/6 › │
  * └─────────────────┘└─────────────────────────────────┘└──────────────────────────────────────────────┘
  * 작업 줄: 발행 단위 [10장 ▾] [입하 대기 N개 폐기] [라벨 N장 발행]  (출력됨 · 입하된 탭: [N장 재인쇄] + 사유)
- * [P/O] 탭도 같은 세 칸이다 — P/O 표 · 발주 품목(체크) · 연 품목의 LOT 탭(안 B, 사용자 2026-12-01).
+ * [P/O] 탭도 같은 세 칸이다 — P/O 표 · 발주 품목(체크) · 연 줄의 LOT 탭(안 B, 사용자 2026-12-01). 연 줄의 LOT 만
+ * 보이고 [자재 관리 LOT 생성]은 없다 — P/O 에 없는 라벨은 [공급사] 탭에서 만든다.
  * ```
  *
  * ⭐ 세 칸은 #1751 짜임 그대로(폭 280 · 640 · 나머지, 1100px 이하 220 · 260, 공급사 칸 접기 56). 공급사 칸
@@ -189,7 +191,7 @@ export const PopMaterialLotLabelScreen = () => {
   /*
    * ── P/O → 발주 품목 체크 → 출력(사용자 지시 2026-11-30 · 안 B 세 칸 2026-12-01) ──
    * [공급사] 탭과 같은 세 칸: 왼쪽 P/O 표(공급사 · 발주번호 · 발주일 · 납기 · 품목 · 미출력), 가운데 고른 P/O 의
-   * 발주 품목(체크 · [전체 선택]), 오른쪽 품목 줄을 눌러 연 그 품목의 LOT 탭 넷(`picked` · `openedLineId`).
+   * 발주 품목(체크 · [전체 선택]), 오른쪽 품목 줄을 눌러 연 그 줄의 LOT 탭 넷(`picked` · `openedLineId`).
    * 두 표에 체크 칸이 함께 보이므로 한 표에서 고르면 다른 표의 체크는 풀린다 — 아래 [라벨 발행]은 체크한 쪽을 찍는다.
    * P/O 경로가 없는 옛 서버면(404) 옛 세 칸(공급사 칸 → 품목 표)이다(`poRouteMissing`).
    * 왼쪽 칸 머리 탭 [P/O | 공급사]로 옛 세 칸을 고를 수도 있다 — P/O 없이 들어온 자재를 수동으로 만드는 길(`leftView`).
@@ -269,6 +271,12 @@ export const PopMaterialLotLabelScreen = () => {
     isPoFlow && picked !== null
       ? (lineRows.find((line) => line.purchaseOrderLineId === openedLineId) ?? null)
       : null;
+  /**
+   * 연 줄의 LOT 만 본다(사용자 2026-12-01) — 줄의 미출력 수 · LOT 표 · 발행 장수 · [일괄 출력]이 같은 범위를 센다.
+   * 서버는 그 줄 몫 자동 LOT 만 준다(수동 LOT 은 빠진다). 그래서 자동으로 만들 수 없는 줄(기본값 · 환산 없음,
+   * 단위 다름)은 거르지 않고 공급사 · 품목 전체를 보이며 [자재 관리 LOT 생성]을 둔다 — 그 줄의 LOT 은 수동뿐이다.
+   */
+  const scopedLine = openedLine !== null && isLineAutoCreatable(openedLine) ? openedLine : null;
   /** [라벨 발행]이 발주 품목을 찍는가 — 품목을 체크했거나, 아직 LOT 탭을 열지 않았다. 아니면 체크한 LOT 을 찍는다. */
   const issueByLine =
     isPoFlow && pickedPo !== null && (checkedLineRows.length > 0 || picked === null);
@@ -290,7 +298,12 @@ export const PopMaterialLotLabelScreen = () => {
   const target: LotsTarget | null =
     picked === null || plantId === null
       ? null
-      : { plantId, supplierId: picked.ref.supplierId, itemId: picked.ref.itemId };
+      : {
+          plantId,
+          supplierId: picked.ref.supplierId,
+          itemId: picked.ref.itemId,
+          ...(scopedLine === null ? {} : { purchaseOrderLineId: scopedLine.purchaseOrderLineId }),
+        };
   /*
    * 스캔한 LOT 은 그 탭 표 맨 위에 한 줄 더 붙는다(FR-021) — 그동안은 한 쪽을 한 줄 작게 받아 칸을 넘지 않게 한다(T059).
    * 고정 줄은 스캔 직후 그 탭 · 첫 보기에서만 — 탭이나 쪽을 바꾸면 풀린다(chooseTab · 쪽 넘김).
@@ -480,8 +493,9 @@ export const PopMaterialLotLabelScreen = () => {
         };
 
   /**
-   * 발주 품목 줄을 누르면 오른쪽 칸에 그 품목의 LOT 탭 넷(재인쇄 · 폐기 · 수동 생성)을 연다. 발주 품목 표는 그대로
-   * 남아 다른 줄을 누르면 오른쪽만 바뀐다. 연 줄을 다시 누르면 닫는다(목록 공통 · #358).
+   * 발주 품목 줄을 누르면 오른쪽 칸에 그 줄의 LOT 탭 넷(재인쇄 · 폐기 · 수정)을 연다 — 그 줄의 LOT 만 보인다
+   * (`scopedLine`). 발주 품목 표는 그대로 남아 다른 줄을 누르면 오른쪽만 바뀐다. 연 줄을 다시 누르면 닫는다
+   * (목록 공통 · #358).
    */
   const openLine = (line: MaterialLotPurchaseOrderLine): void => {
     const ref = lineRefOf(line);
@@ -615,13 +629,19 @@ export const PopMaterialLotLabelScreen = () => {
         code: ref.supplierCode,
         name: ref.supplierName,
       });
-      /* 같은 공급사의 P/O 를 보고 있으면 그 P/O 의 같은 품목 줄을 연 줄로 표시한다. */
+      /*
+       * 같은 공급사의 P/O 를 보고 있고 찾은 LOT 이 그 P/O 줄 몫이면 그 줄을 연 줄로 표시한다. 줄을 열면 그 줄의
+       * LOT 만 보이므로(`scopedLine`), 다른 P/O 몫 · 수동 LOT 은 줄을 열지 않고 공급사 · 품목 전체로 보인다.
+       */
       const keepPo = pickedPo?.supplier.supplierId === ref.supplierId;
+      const lotLineId = found.lot.purchaseOrderLine?.purchaseOrderLineId ?? null;
       if (!keepPo) setPickedPo(null);
       setCheckedLines(new Set());
       setOpenedLineId(
-        keepPo
-          ? (lineRows.find((line) => line.item.itemId === ref.itemId)?.purchaseOrderLineId ?? null)
+        keepPo &&
+          lotLineId !== null &&
+          lineRows.some((line) => line.purchaseOrderLineId === lotLineId)
+          ? lotLineId
           : null,
       );
       setPicked({ ref, row });
@@ -848,21 +868,25 @@ export const PopMaterialLotLabelScreen = () => {
 
   /*
    * 일괄 출력(FR-015) — 넣을 수 있는 최대는 미출력 탭 총 건수(아직 만들지 않은 몫 포함). 미출력 탭을 받았으면 그
-   * 응답, 아니면 품목 표 줄의 미출력(만든 것 + 아직 만들지 않은 몫).
+   * 응답, 아니면 연 줄(`scopedLine`) 또는 품목 표 줄의 미출력(만든 것 + 아직 만들지 않은 몫).
    */
   const bulkMax =
     tab === 'UNPRINTED' && lotsData !== undefined
       ? lotsData.total
-      : pickedRow === null
-        ? 0
-        : pickedRow.unprintedCount +
-          (pickedRow.defaultsStatus === 'OK' ? pickedRow.creatableCount : 0);
+      : scopedLine !== null
+        ? lineUnprintedOf(scopedLine)
+        : pickedRow === null
+          ? 0
+          : pickedRow.unprintedCount +
+            (pickedRow.defaultsStatus === 'OK' ? pickedRow.creatableCount : 0);
   const bulkNotYet =
     tab === 'UNPRINTED' && lotsData !== undefined
       ? creatableRemainingOf(generation)
-      : pickedRow === null || pickedRow.defaultsStatus !== 'OK'
-        ? 0
-        : pickedRow.creatableCount;
+      : scopedLine !== null
+        ? scopedLine.creatableCount
+        : pickedRow === null || pickedRow.defaultsStatus !== 'OK'
+          ? 0
+          : pickedRow.creatableCount;
 
   /**
    * 미출력 차례 1~N 을 모은다 — 서버 쪽(최대 200)을 이어 받으면 모자란 몫은 서버가 만든다(US4-1c). 모은 LOT 은
@@ -1182,27 +1206,17 @@ export const PopMaterialLotLabelScreen = () => {
           {hasStatusNote || unit === null || checkedLineTotal <= unit ? null : (
             <PuNote>{t.bar.unitNote(unit)}</PuNote>
           )}
+          {/* [전체 선택] · [선택 해제]는 단추 하나 — 체크한 줄이 있으면 해제, 없으면 전체 선택(사용자 2026-12-01). */}
           <div className="mll-units">
             <PuButton
               size="sm"
-              disabled={
-                isFrozen ||
-                collecting ||
-                checkableLines.length === 0 ||
-                checkedLineRows.length === checkableLines.length
-              }
-              onClick={selectAllLines}
-            >
-              {tpo.selectAll}
-            </PuButton>
-            <PuButton
-              size="sm"
-              disabled={isFrozen || collecting || checkedLineRows.length === 0}
+              disabled={isFrozen || collecting || checkableLines.length === 0}
               onClick={() => {
-                setCheckedLines(new Set());
+                if (checkedLineRows.length > 0) setCheckedLines(new Set());
+                else selectAllLines();
               }}
             >
-              {t.bar.clear}
+              {checkedLineRows.length > 0 ? t.bar.clear : tpo.selectAll}
             </PuButton>
           </div>
           {poLines.isError ? (
@@ -1247,9 +1261,11 @@ export const PopMaterialLotLabelScreen = () => {
   const unprintedCount =
     tab === 'UNPRINTED' && lotsData !== undefined
       ? lotsData.total
-      : pickedRow === null
-        ? null
-        : pairUnprintedOf(pickedRow);
+      : scopedLine !== null
+        ? lineUnprintedOf(scopedLine)
+        : pickedRow === null
+          ? null
+          : pairUnprintedOf(pickedRow);
 
   const tabs = (
     <div className="mll-tabs">
@@ -1297,7 +1313,11 @@ export const PopMaterialLotLabelScreen = () => {
   };
 
   const renderEmpty = () => {
-    if (tab === 'UNPRINTED' && generation !== null) {
+    /*
+     * 연 줄의 LOT 만 볼 때는 «찍을 것이 없다»만 말한다 — 서버는 미출력도 만들 몫도 없으면 NO_OPEN_PO 로 답하지만,
+     * 그 줄의 P/O 는 바로 위에 보이고 이 칸에는 [자재 관리 LOT 생성]도 없다(P/O 에 없는 라벨은 [공급사] 탭).
+     */
+    if (tab === 'UNPRINTED' && generation !== null && scopedLine === null) {
       if (generation.status === 'NO_OPEN_PO') {
         return (
           <PuEmpty icon="info" title={tp.notes.NO_OPEN_PO} hint={tp.notes.noOpenPoHint}>
@@ -1321,6 +1341,12 @@ export const PopMaterialLotLabelScreen = () => {
   const remaining = creatableRemainingOf(generation);
   const lotTotal = lotsData?.total ?? 0;
   const tableShown = snapshot?.lots ?? tableLots;
+  /* [전체 선택]이 고르는 범위 — 이 쪽에 보이는 고를 수 있는 LOT. 쪽을 넘는 장수는 [일괄 출력]으로 찍는다. */
+  const pageSelectable = tableLots.filter((each) => isSelectableIn(tab, each));
+  const selectPageLots = (): void => {
+    setCheckedLines(new Set());
+    setChecked(new Set(pageSelectable.map((each) => each.lotId)));
+  };
   const isLoadingLots = target !== null && (lots.isPending || lots.isFetching) && !isShowingResults;
 
   /*
@@ -1490,21 +1516,35 @@ export const PopMaterialLotLabelScreen = () => {
         ) : null}
         {tab === 'UNPRINTED' ? (
           <div className="mll-units">
-            <PuButton size="sm" disabled={isFrozen || checked.size === 0} onClick={clearSelection}>
-              {t.bar.clear}
-            </PuButton>
-            {/* 「자재 관리 LOT 생성」은 선택 단추 오른쪽, 같은 높이(사용자 지시 2026-11-23, #1758). */}
+            {/* [전체 선택] · [선택 해제]는 단추 하나 — 고른 LOT 이 있으면 해제, 없으면 이 쪽 전체 선택(사용자 2026-12-01). */}
             <PuButton
               size="sm"
-              icon="plus"
-              disabled={isLocked || isShowingResults || workerNo === null}
-              aria-describedby={workerNo === null ? createNoteId : undefined}
+              disabled={isFrozen || (checked.size === 0 && pageSelectable.length === 0)}
               onClick={() => {
-                setDialog({ kind: 'batch' });
+                if (checked.size > 0) clearSelection();
+                else selectPageLots();
               }}
             >
-              {t.work.create}
+              {checked.size > 0 ? t.bar.clear : t.bar.selectAll}
             </PuButton>
+            {/*
+             * 「자재 관리 LOT 생성」은 선택 단추 오른쪽, 같은 높이(사용자 지시 2026-11-23, #1758).
+             * 연 줄의 LOT 만 볼 때는 두지 않는다(사용자 2026-12-01) — 수동 LOT 은 P/O 남은 양 계산 밖이라 라벨이
+             * 남고, 만든 LOT 이 이 표에 보이지도 않는다. 수량이 다르면 [수정], P/O 에 없는 라벨은 [공급사] 탭에서 만든다.
+             */}
+            {scopedLine === null ? (
+              <PuButton
+                size="sm"
+                icon="plus"
+                disabled={isLocked || isShowingResults || workerNo === null}
+                aria-describedby={workerNo === null ? createNoteId : undefined}
+                onClick={() => {
+                  setDialog({ kind: 'batch' });
+                }}
+              >
+                {t.work.create}
+              </PuButton>
+            ) : null}
           </div>
         ) : null}
         {tableShown.length === 0 && !isLoadingLots && !lots.isError ? (
@@ -1668,6 +1708,7 @@ export const PopMaterialLotLabelScreen = () => {
         <BulkPrintDialog
           max={bulkMax}
           existing={Math.max(0, bulkMax - bulkNotYet)}
+          byLine={scopedLine !== null}
           unit={unit}
           onCancel={() => {
             setDialog(null);

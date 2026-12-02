@@ -47,6 +47,7 @@ export const materialLotKeys = {
     ['material-lot-precreate', 'suppliers', plantId, q, page, size] as const,
   pairs: (plantId: number, supplierId: number | null, q: string, page: number, size: number) =>
     ['material-lot-precreate', 'pairs', plantId, supplierId, q, page, size] as const,
+  /** P/O 라인으로 거른 목록은 다른 목록이다 — 같은 공급사 · 품목이어도 라인마다 따로 든다(`null` 은 거르지 않음). */
   lots: (
     plantId: number,
     supplierId: number,
@@ -54,7 +55,19 @@ export const materialLotKeys = {
     tab: MaterialLotTab,
     page: number,
     size: number,
-  ) => ['material-lot-precreate', 'lots', plantId, supplierId, itemId, tab, page, size] as const,
+    purchaseOrderLineId: number | null = null,
+  ) =>
+    [
+      'material-lot-precreate',
+      'lots',
+      plantId,
+      supplierId,
+      itemId,
+      tab,
+      page,
+      size,
+      purchaseOrderLineId,
+    ] as const,
   purchaseOrders: (plantId: number, q: string, page: number, size: number) =>
     ['material-lot-precreate', 'purchase-orders', plantId, q, page, size] as const,
   purchaseOrderLines: (plantId: number, purchaseOrderId: number) =>
@@ -248,7 +261,15 @@ export const useMaterialLots = (
     queryKey:
       target === null
         ? [...materialLotKeys.all, 'lots', 'none']
-        : materialLotKeys.lots(target.plantId, target.supplierId, target.itemId, tab, page, size),
+        : materialLotKeys.lots(
+            target.plantId,
+            target.supplierId,
+            target.itemId,
+            tab,
+            page,
+            size,
+            target.purchaseOrderLineId ?? null,
+          ),
     enabled: target !== null,
     /* 409 LOT_NO_CONFLICT 는 다시 부르면 풀린다 — 화면이 [다시 불러오기]로 맡는다(저절로 거듭 만들지 않는다). */
     retry: false,
@@ -366,6 +387,13 @@ export const lineUnprintedOf = (line: MaterialLotPurchaseOrderLine): number =>
 /** 라인 단위가 품목 기본 단위와 다르다 — 서버가 이 라인의 LOT 을 만들지 않는다(`creatableCount` 0). */
 export const isLineUnitMismatch = (line: MaterialLotPurchaseOrderLine): boolean =>
   line.uomCode !== line.item.baseUomCode;
+
+/**
+ * 서버가 이 라인 몫 LOT 을 자동으로 만들 수 있다 — 품목 기본값 · 환산이 있고 라인 단위가 품목 기본 단위다.
+ * 만들 수 없는 라인의 LOT 은 [자재 관리 LOT 생성]으로 만든 수동 LOT 뿐이라, 라인으로 거르면 하나도 보이지 않는다.
+ */
+export const isLineAutoCreatable = (line: MaterialLotPurchaseOrderLine): boolean =>
+  line.defaultsStatus === 'OK' && !isLineUnitMismatch(line);
 
 export interface LookupResult {
   lot: MaterialLotTabRow;

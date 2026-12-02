@@ -201,8 +201,6 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     defaultsFailed: 'Không tải được giá trị mặc định của mặt hàng — hãy nhập tay.',
     package: 'Đóng gói',
     optional: '(tùy chọn)',
-    packageOn: 'Có đóng gói',
-    packageOff: 'Không đóng gói',
     packageUom: 'Đơn vị đóng gói',
     packageUomPlaceholder: 'Hãy chọn',
     packageCount: 'Số kiện đóng gói',
@@ -321,8 +319,6 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
       qty: 'Số lượng tồn',
       package: 'Đóng gói',
       optional: '(tùy chọn)',
-      packageOn: 'Có đóng gói',
-      packageOff: 'Không đóng gói',
       packageUom: 'Đơn vị đóng gói',
       packageCount: 'Số kiện',
       qtyPerPackage: 'Số lượng mỗi kiện',
@@ -353,6 +349,8 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
       over: (max: number) => `Chỉ in được tối đa ${max} nhãn`,
       overBody: (count: number) =>
         `Số nhãn đã nhập (${count}) nhiều hơn số LOT chưa in của nhà cung cấp và mặt hàng này nên không in.`,
+      overBodyLine: (count: number) =>
+        `Số nhãn đã nhập (${count}) nhiều hơn số LOT chưa in của mặt hàng đặt này nên không in.`,
       range: 'LOT sẽ in',
       rangeValue: (count: number) => `Thứ tự 1 ~ ${count} · ${count} nhãn`,
       create: 'Tạo trước',

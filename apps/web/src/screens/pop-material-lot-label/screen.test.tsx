@@ -831,13 +831,25 @@ describe('고르기와 작업 줄', () => {
     expect(screen.getByRole('button', { name: t.bar.issueIdle })).toBeDisabled();
   });
 
-  it('US4-1 ⛔ 「입하 대기 전체 선택」 · 정렬 고르기는 없다(시안 확인 거리 2)', async () => {
+  it('[전체 선택] · [선택 해제]는 단추 하나 — 이 쪽의 입하 대기 LOT 을 모두 고르고 [선택 해제]로 바뀐다(사용자 2026-12-01)', async () => {
     const user = userEvent.setup();
     renderLabelScreen();
 
     await pickPair(user);
     await waitFor(() => expect(checkboxes()).toHaveLength(2));
+    expect(screen.queryByRole('button', { name: t.bar.clear })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: t.bar.selectAll }));
+    expect(checkboxes().every((box) => box.getAttribute('aria-checked') === 'true')).toBe(true);
+    expect(screen.getByRole('button', { name: t.bar.issue(2) })).toBeEnabled();
     expect(screen.queryByRole('button', { name: t.bar.selectAll })).toBeNull();
+
+    /* 하나만 풀어도 단추는 [선택 해제] — 남은 것을 한 번에 푼다. */
+    await user.click(checkboxes()[0] as HTMLElement);
+    await user.click(screen.getByRole('button', { name: t.bar.clear }));
+    expect(checkboxes().every((box) => box.getAttribute('aria-checked') === 'false')).toBe(true);
+    expect(screen.getByRole('button', { name: t.bar.selectAll })).toBeEnabled();
+    /* 정렬 고르기는 여전히 없다(시안 확인 거리 2). */
     expect(screen.queryByRole('tab', { name: /최신순/u })).toBeNull();
   });
 
@@ -1118,6 +1130,29 @@ describe('FR-016 · FR-017 [수정] — 출력 전 수량 · 포장 고치기', 
 
     expect(within(dialog).getByRole('alert')).toHaveTextContent('≠');
     expect(within(dialog).getByRole('button', { name: tp.revise.save })).toBeDisabled();
+  });
+
+  it('포장 수를 비우면 포장 없이 저장한다 — 재고량은 곱으로 보이던 값 그대로(사용자 2026-12-01)', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(ROLL_SHARE);
+
+    await pickPair(user);
+    await waitFor(() => expect(checkboxes()).toHaveLength(5));
+    const autoRow = bodyRows(tp.tabs.UNPRINTED)[2] as HTMLElement;
+    await user.click(within(autoRow).getByRole('button', { name: tp.revise.action }));
+    const dialog = await screen.findByRole('dialog', { name: tp.revise.title });
+
+    await user.clear(within(dialog).getByRole('textbox', { name: tp.revise.packageCount }));
+    expect(within(dialog).getByRole('textbox', { name: tp.revise.qty })).toHaveValue('100');
+    /* 포장당 수 칸은 그대로 보인다 — 포장 수가 비면 보내지 않을 뿐. */
+    expect(within(dialog).getByRole('textbox', { name: tp.revise.qtyPerPackage })).toHaveValue(
+      '10',
+    );
+
+    await user.click(within(dialog).getByRole('button', { name: tp.revise.save }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: tp.revise.title })).toBeNull());
+    const [revise] = sent.filter((entry) => entry.path.endsWith(':revise'));
+    expect(revise?.body).toEqual({ qty: 100, package: null });
   });
 
   it('US3-3 출력됨 · 입하된 · 폐기 탭에는 [수정]이 없다', async () => {

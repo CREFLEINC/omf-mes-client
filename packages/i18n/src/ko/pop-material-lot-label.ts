@@ -249,8 +249,6 @@ export const popMaterialLotLabel = {
     defaultsFailed: '품목 기본값을 불러오지 못했습니다 — 값을 직접 넣으세요.',
     package: '포장',
     optional: '(선택)',
-    packageOn: '포장 넣기',
-    packageOff: '포장 없음',
     packageUom: '포장 단위',
     packageUomPlaceholder: '고르세요',
     packageCount: '포장 수',
@@ -380,8 +378,6 @@ export const popMaterialLotLabel = {
       qty: '재고량',
       package: '포장',
       optional: '(선택)',
-      packageOn: '포장 넣기',
-      packageOff: '포장 없음',
       packageUom: '포장 단위',
       packageCount: '포장 수',
       qtyPerPackage: '포장당 수',
@@ -413,6 +409,9 @@ export const popMaterialLotLabel = {
       over: (max: number) => `최대 ${max}장까지 찍을 수 있습니다`,
       overBody: (count: number) =>
         `넣은 장수(${count})가 이 공급사와 품목의 미출력 LOT 수보다 많아 찍지 않습니다.`,
+      /** [P/O] 탭에서 연 줄의 LOT 만 셀 때(사용자 2026-12-01). */
+      overBodyLine: (count: number) =>
+        `넣은 장수(${count})가 이 발주 품목의 미출력 LOT 수보다 많아 찍지 않습니다.`,
       range: '찍을 LOT',
       rangeValue: (count: number) => `차례 1 ~ ${count} · ${count}장`, // ui-check-ignore: C-13 설계 확정 문구(specs 014 mockups/P0101)
       create: '먼저 만들기',

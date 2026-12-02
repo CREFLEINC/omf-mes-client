@@ -105,7 +105,7 @@ export interface PoLineTableProps {
   openedId: number | null;
   isLocked: boolean;
   onToggle: (purchaseOrderLineId: number) => void;
-  /** 줄을 누르면 오른쪽 칸에 그 품목의 LOT 탭 넷을 연다(재인쇄 · 폐기 · 수동 생성). 연 줄을 다시 누르면 닫는다. */
+  /** 줄을 누르면 오른쪽 칸에 그 줄의 LOT 탭 넷을 연다(재인쇄 · 폐기 · 수정). 연 줄을 다시 누르면 닫는다. */
   onOpen: (line: MaterialLotPurchaseOrderLine) => void;
   /** 표의 이름 — 「PO2611005 발주 품목」. */
   label: string;
@@ -120,7 +120,7 @@ export const isLineCheckable = (line: MaterialLotPurchaseOrderLine): boolean =>
  * 가운데 칸 — **고른 P/O 의 발주 품목**(사용자 지시 2026-11-30 · 안 B 세 칸 2026-12-01). 체크한 품목의 미출력
  * 라벨을 한꺼번에 발행한다. 선택 · 품목코드 · 품목명 · 미출력 네 칸 — 발주 · 남음 · 납기 · IQC 는 LOT 칸 머리 아래
  * 줄에, 출력됨은 LOT 의 [출력됨] 탭에 있다.
- * ⭐ 체크 칸만 고르기다. 줄의 나머지를 누르면 오른쪽 칸에 그 품목의 LOT 탭이 열린다(연 줄은 빨간 막대) — 둘을 섞지 않는다.
+ * ⭐ 체크 칸만 고르기다. 줄의 나머지를 누르면 오른쪽 칸에 그 줄의 LOT 탭이 열린다(연 줄은 빨간 막대) — 둘을 섞지 않는다.
  * 기본값 · 환산이 없으면 미출력 칸에 빨간 칩(품목 표와 같은 말), 라인 단위가 품목 기본 단위와 달라 만들 수 없으면
  * 「단위 다름」 칩.
  */

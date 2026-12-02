@@ -3,7 +3,12 @@ import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { isIntegerUom, useUomOptions, type BatchDraft } from '../../patterns/material-lot-batch';
+import {
+  editByPackageCount,
+  isIntegerUom,
+  useUomOptions,
+  type BatchDraft,
+} from '../../patterns/material-lot-batch';
 import {
   checkRevise,
   lotNoAfterRevise,
@@ -95,11 +100,12 @@ export const ReviseDialog = ({
   const nextLotNo = lotNoAfterRevise(lot.lotNo, check.lotQty);
   const renumbers = nextLotNo !== null && nextLotNo !== lot.lotNo;
 
+  /* 포장 켜고 끄기 단추는 없다 — 포장 수를 넣었는가로 정한다(사용자 2026-12-01, `editByPackageCount`). */
   const update = (patch: Partial<BatchDraft>): void => {
-    setDraft((previous) => ({ ...previous, ...patch }));
+    setDraft((previous) => editByPackageCount(previous, patch));
     setError(null);
   };
-  const activeTarget: Target = !draft.packageOn && target !== 'qty' ? 'qty' : target;
+  const activeTarget: Target = target;
   const values: Record<Target, string> = {
     qty: shownQty,
     count: draft.packageCount,
@@ -200,84 +206,62 @@ export const ReviseDialog = ({
             </div>
           </PuField>
 
+          {/* 포장은 선택 — [포장 넣기 | 포장 없음] 단추 없이 칸을 늘 보인다. 포장 수를 비우면 포장 없이 저장한다(사용자 2026-12-01). */}
           <section className="mll-batch-package" aria-label={t.package}>
-            <div className="mll-batch-package-top">
-              <span className="pu-label">
-                {t.package} <span className="opt">{t.optional}</span>
-              </span>
-              <div className="mll-switch" role="group" aria-label={t.package}>
-                <button
-                  type="button"
-                  aria-pressed={draft.packageOn}
-                  onClick={() => {
-                    update({ packageOn: true, lotQtyEdited: false });
+            <span className="pu-label">
+              {t.package} <span className="opt">{t.optional}</span>
+            </span>
+            <div className="mll-batch-grid">
+              <PuField label={t.packageUom}>
+                <PopSelect
+                  aria-label={t.packageUom}
+                  value={draft.packageUomId === null ? null : String(draft.packageUomId)}
+                  options={(uoms.data ?? [])
+                    .filter((row) => row.uomCode !== uomCode)
+                    .map((row) => ({
+                      value: String(row.uomId),
+                      label: row.uomName.trim() === '' ? row.uomCode : row.uomName,
+                    }))}
+                  onChange={(value) => {
+                    update({ packageUomId: Number(value) });
                   }}
-                >
-                  {t.packageOn}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={!draft.packageOn}
-                  onClick={() => {
-                    update({ packageOn: false, lotQtyEdited: true, lotQty: shownQty });
+                />
+              </PuField>
+              <PuField label={t.packageCount} htmlFor={fieldId('count')}>
+                <PuInput
+                  id={fieldId('count')}
+                  target={activeTarget === 'count'}
+                  onFocus={() => {
+                    setTarget('count');
                   }}
-                >
-                  {t.packageOff}
-                </button>
-              </div>
-            </div>
-            {draft.packageOn ? (
-              <div className="mll-batch-grid">
-                <PuField label={t.packageUom} required>
-                  <PopSelect
-                    aria-label={t.packageUom}
-                    value={draft.packageUomId === null ? null : String(draft.packageUomId)}
-                    options={(uoms.data ?? [])
-                      .filter((row) => row.uomCode !== uomCode)
-                      .map((row) => ({
-                        value: String(row.uomId),
-                        label: row.uomName.trim() === '' ? row.uomCode : row.uomName,
-                      }))}
-                    onChange={(value) => {
-                      update({ packageUomId: Number(value) });
-                    }}
-                  />
-                </PuField>
-                <PuField label={t.packageCount} required htmlFor={fieldId('count')}>
+                  inputMode="numeric"
+                  numeric
+                  value={draft.packageCount}
+                  onChange={(event) => {
+                    update({ packageCount: event.target.value, lotQtyEdited: false });
+                  }}
+                />
+              </PuField>
+              <PuField label={t.qtyPerPackage} htmlFor={fieldId('per')}>
+                <div className="pu-row">
                   <PuInput
-                    id={fieldId('count')}
-                    target={activeTarget === 'count'}
+                    id={fieldId('per')}
+                    target={activeTarget === 'per'}
                     onFocus={() => {
-                      setTarget('count');
+                      setTarget('per');
                     }}
-                    inputMode="numeric"
+                    inputMode="decimal"
                     numeric
-                    value={draft.packageCount}
+                    need={draft.packageOn && draft.qtyPerPackage === ''}
+                    value={draft.qtyPerPackage}
                     onChange={(event) => {
-                      update({ packageCount: event.target.value, lotQtyEdited: false });
+                      update({ qtyPerPackage: event.target.value, lotQtyEdited: false });
                     }}
                   />
-                </PuField>
-                <PuField label={t.qtyPerPackage} required htmlFor={fieldId('per')}>
-                  <div className="pu-row">
-                    <PuInput
-                      id={fieldId('per')}
-                      target={activeTarget === 'per'}
-                      onFocus={() => {
-                        setTarget('per');
-                      }}
-                      inputMode="decimal"
-                      numeric
-                      value={draft.qtyPerPackage}
-                      onChange={(event) => {
-                        update({ qtyPerPackage: event.target.value, lotQtyEdited: false });
-                      }}
-                    />
-                    <PuUnit>{uomCode}</PuUnit>
-                  </div>
-                </PuField>
-              </div>
-            ) : null}
+                  <PuUnit>{uomCode}</PuUnit>
+                </div>
+              </PuField>
+            </div>
           </section>
 
           {isMismatch && calcText !== null && check.lotQty !== null ? (

@@ -102,6 +102,10 @@ const poButton = async (poNo: string): Promise<HTMLElement> =>
 const lineBox = async (itemCode: string, unprinted: number): Promise<HTMLElement> =>
   screen.findByRole('checkbox', { name: tpo.lineName(itemCode, unprinted) });
 
+/** 가운데 발주 품목 칸 — 줄을 열면 오른쪽 LOT 칸에도 [전체 선택]이 있어 칸 안에서 찾는다. */
+const linesPane = (poNo = 'SYN-PO-07'): HTMLElement =>
+  screen.getByRole('region', { name: tpo.linesTitle(poNo) });
+
 const openPo = async (user: ReturnType<typeof userEvent.setup>, poNo = 'SYN-PO-07') => {
   await user.click(await poButton(poNo));
   await screen.findByRole('heading', { name: tpo.linesTitle(poNo) });
@@ -153,7 +157,7 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     expect(screen.getByText(tpo.pickPo)).toBeInTheDocument();
   });
 
-  it('P/O 를 고르면 발주 품목 표 — [전체 선택]이 찍을 품목만 체크하고 작업 줄이 「품목 N건 라벨 N장 발행」으로 켜진다', async () => {
+  it('P/O 를 고르면 발주 품목 표 — [전체 선택]이 찍을 품목만 체크하고 작업 줄이 「품목 N건 라벨 N장 발행」으로 켜진다 — 같은 단추가 [선택 해제]로 바뀐다', async () => {
     const user = userEvent.setup();
     renderLabelScreen(withPos());
 
@@ -167,13 +171,17 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     expect(first).toHaveAttribute('aria-checked', 'true');
     expect(second).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('button', { name: t.bar.issueLines(2, 5) })).toBeEnabled();
-    expect(screen.getByRole('button', { name: tpo.selectAll })).toBeDisabled();
+    /* [전체 선택] · [선택 해제]는 단추 하나 — 체크한 줄이 있으면 [선택 해제](사용자 2026-12-01). */
+    expect(screen.queryByRole('button', { name: tpo.selectAll })).toBeNull();
 
     await user.click(first);
     expect(screen.getByRole('button', { name: t.bar.issueLines(1, 2) })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: tpo.selectAll })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: t.bar.clear }));
     expect(screen.getByRole('button', { name: t.bar.issueIdle })).toBeDisabled();
+    expect(screen.getByRole('button', { name: tpo.selectAll })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: t.bar.clear })).toBeNull();
   });
 
   it('발행을 누르면 체크한 라인마다 그 라인 몫만 받아 미리 보기를 연다', async () => {
@@ -199,7 +207,7 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     const box = await lineBox('SYN-ITEM-01', 3);
     await user.click(box.closest('tr')?.querySelector('td:nth-child(3)') as HTMLElement);
     await screen.findByRole('tablist', { name: tp.tabsLabel });
-    await user.click(screen.getByRole('button', { name: tpo.selectAll }));
+    await user.click(within(linesPane()).getByRole('button', { name: tpo.selectAll }));
     await user.click(screen.getByRole('button', { name: t.bar.issueLines(2, 5) }));
     const dialog = await screen.findByRole('dialog', { name: t.preview.title });
     await user.click(within(dialog).getByRole('button', { name: t.preview.print(5) }));
@@ -215,7 +223,7 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     expect(await screen.findByRole('tablist', { name: tp.tabsLabel })).toBeInTheDocument();
   });
 
-  it('줄을 누르면 오른쪽 칸에 그 품목의 LOT 탭이 열리고 발주 품목 표는 남는다 — 연 줄을 다시 누르면 닫힌다', async () => {
+  it('줄을 누르면 오른쪽 칸에 그 줄의 LOT 탭이 열리고 발주 품목 표는 남는다 — 연 줄을 다시 누르면 닫힌다', async () => {
     const user = userEvent.setup();
     renderLabelScreen(withPos());
 
@@ -275,7 +283,7 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     const orders = base.purchaseOrders ?? [];
     const first = orders[0];
     if (first === undefined) throw new Error('P/O 없음');
-    renderLabelScreen({
+    const { sent } = renderLabelScreen({
       ...base,
       purchaseOrders: [
         {
@@ -319,9 +327,16 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     await screen.findByRole('heading', { name: /SYN-ITEM-03/u });
     expect(screen.getByText(tpo.lineColumns.ordered).parentElement).toHaveTextContent('100 BOX');
     expect(screen.getByText(tpo.lineColumns.remaining).parentElement).toHaveTextContent('100 BOX');
+    /* 단위가 다른 줄은 서버가 자동으로 만들지 못한다 — 줄로 거르지 않고 [자재 관리 LOT 생성]을 둔다. */
+    expect(await screen.findByRole('button', { name: t.work.create })).toBeInTheDocument();
+    const otherAsked = sentTo(sent, '/logistics/material-lots').filter(
+      (each) => each.search.get('itemId') === '8603',
+    );
+    expect(otherAsked).not.toHaveLength(0);
+    expect(otherAsked.every((each) => !each.search.has('purchaseOrderLineId'))).toBe(true);
 
     /* [전체 선택]은 찍을 수 있는 줄만 — 3장. */
-    await user.click(screen.getByRole('button', { name: tpo.selectAll }));
+    await user.click(within(linesPane()).getByRole('button', { name: tpo.selectAll }));
     expect(screen.getByRole('button', { name: t.bar.issueLines(1, 3) })).toBeEnabled();
   });
 
@@ -376,6 +391,171 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     expect(screen.queryByRole('group', { name: tpo.title })).toBeNull();
     /* 옛 서버에는 P/O 가 없으니 왼쪽 칸 탭도 없다. */
     expect(screen.queryByRole('tablist', { name: tpo.viewLabel })).toBeNull();
+  });
+});
+
+/**
+ * [P/O] 탭에서 줄을 열면 그 줄의 LOT 만 본다(사용자 지시 2026-12-01). 줄의 미출력 수 · LOT 표 · [일괄 출력]이 같은
+ * 범위를 세고, [자재 관리 LOT 생성]은 두지 않는다 — 수동 LOT 은 P/O 남은 양 계산 밖이고 줄로 거른 표에 보이지 않는다.
+ * 자동으로 만들 수 없는 줄(기본값 없음 · 단위 다름)은 지금처럼 공급사 · 품목 전체와 단추를 둔다.
+ */
+describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
+  const openLineOf = async (
+    user: ReturnType<typeof userEvent.setup>,
+    itemCode: string,
+    unprinted: number,
+  ): Promise<HTMLElement> => {
+    const row = (await lineBox(itemCode, unprinted)).closest('tr') as HTMLElement;
+    await user.click(row.querySelector('td:nth-child(3)') as HTMLElement);
+
+    return row;
+  };
+
+  const unprintedLots = async (count: number): Promise<HTMLElement> => {
+    const lots = await screen.findByRole('group', { name: tp.tabs.UNPRINTED });
+    await waitFor(() => expect(within(lots).getAllByRole('checkbox')).toHaveLength(count));
+
+    return lots;
+  };
+
+  it('조회에 그 P/O 라인을 넘긴다 — 같은 품목의 수동 LOT 은 섞이지 않고, 탭의 수는 줄의 미출력과 같다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(withPos());
+
+    await openPo(user);
+    await openLineOf(user, 'SYN-ITEM-01', 3);
+
+    /* 품목 가에는 수동으로 만든 미출력 LOT 이 둘 더 있다(9001 · 9002, 번호 날짜 261111) — 이 줄 몫이 아니다. */
+    const lots = await unprintedLots(3);
+    expect(within(lots).getAllByText(tp.mode.AUTO)).toHaveLength(3);
+    expect(within(lots).queryByText(tp.mode.MANUAL)).toBeNull();
+    expect(lots).not.toHaveTextContent('|261111|');
+    const tabs = screen.getByRole('tablist', { name: tp.tabsLabel });
+    expect(within(tabs).getByRole('tab', { name: `${tp.tabs.UNPRINTED}3` })).toBeInTheDocument();
+
+    const asked = sentTo(sent, '/logistics/material-lots');
+    expect(asked).not.toHaveLength(0);
+    expect(asked.every((each) => each.search.get('purchaseOrderLineId') === '7101')).toBe(true);
+
+    /* 다른 탭도 그 줄만 받고, 미출력 탭을 떠나도 탭의 수는 그 줄의 미출력이다. */
+    await user.click(within(tabs).getByRole('tab', { name: tp.tabs.PRINTED }));
+    await waitFor(() =>
+      expect(sentTo(sent, '/logistics/material-lots').at(-1)?.search.get('tab')).toBe('PRINTED'),
+    );
+    expect(sentTo(sent, '/logistics/material-lots').at(-1)?.search.get('purchaseOrderLineId')).toBe(
+      '7101',
+    );
+    expect(within(tabs).getByRole('tab', { name: `${tp.tabs.UNPRINTED}3` })).toBeInTheDocument();
+  });
+
+  it('연 줄의 LOT 칸에는 [자재 관리 LOT 생성]이 없다 — 기본값이 없어 자동으로 만들 수 없는 줄은 품목 전체를 보이고 단추를 둔다', async () => {
+    const user = userEvent.setup();
+    const base = withPos();
+    const { sent } = renderLabelScreen({
+      ...base,
+      shares: {
+        ...base.shares,
+        '8201:8603': { creatable: 0, lotQty: 50, package: null, status: 'NO_DEFAULT' },
+      },
+    });
+
+    await openPo(user);
+    await openLineOf(user, 'SYN-ITEM-01', 3);
+    await unprintedLots(3);
+    expect(screen.queryByRole('button', { name: t.work.create })).toBeNull();
+
+    /* 기본값이 없는 품목 — 그 줄의 LOT 은 수동뿐이라 줄로 거르면 하나도 보이지 않는다. */
+    const lines = screen.getByRole('group', { name: tpo.linesTitle('SYN-PO-07') });
+    const noDefault = within(lines).getByText('SYN-ITEM-03').closest('tr') as HTMLElement;
+    await user.click(noDefault.querySelector('td:nth-child(3)') as HTMLElement);
+    await screen.findByRole('heading', { name: /SYN-ITEM-03/u });
+
+    expect(await screen.findByRole('button', { name: t.work.create })).toBeEnabled();
+    expect(await screen.findByText(tp.notes.NO_DEFAULT)).toBeInTheDocument();
+    const asked = sentTo(sent, '/logistics/material-lots').filter(
+      (each) => each.search.get('itemId') === '8603',
+    );
+    expect(asked).not.toHaveLength(0);
+    expect(asked.every((each) => !each.search.has('purchaseOrderLineId'))).toBe(true);
+  });
+
+  it('연 줄에 찍을 LOT 이 없으면 「미출력 자재 관리 LOT 이 없습니다」만 보인다 — 입하 예정 안내 · 수동 생성 안내는 없다', async () => {
+    const user = userEvent.setup();
+    renderLabelScreen(withPos());
+
+    /* SYN-PO-08 의 줄은 만들 몫도 미출력도 없다 — 서버는 이때 NO_OPEN_PO 로 답한다. */
+    await openPo(user, 'SYN-PO-08');
+    const lines = screen.getByRole('group', { name: tpo.linesTitle('SYN-PO-08') });
+    const done = (await within(lines).findByText('SYN-ITEM-01')).closest('tr') as HTMLElement;
+    await user.click(done.querySelector('td:nth-child(3)') as HTMLElement);
+
+    expect(await screen.findByText(tp.empty.UNPRINTED)).toBeInTheDocument();
+    expect(screen.queryByText(tp.notes.NO_OPEN_PO)).toBeNull();
+    expect(screen.queryByText(tp.notes.manualHint)).toBeNull();
+    expect(screen.queryByRole('button', { name: t.work.create })).toBeNull();
+  });
+
+  it('[일괄 출력]도 연 줄의 장수만 센다 — 최대는 그 줄의 미출력이고, 모을 때 그 P/O 라인으로 받는다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(withPos());
+
+    await openPo(user);
+    await openLineOf(user, 'SYN-ITEM-01', 3);
+    await unprintedLots(3);
+
+    await user.click(screen.getByRole('button', { name: tp.bulk.action }));
+    const dialog = await screen.findByRole('dialog', { name: tp.bulk.title });
+    const field = within(dialog).getByRole('textbox', { name: tp.bulk.count });
+
+    /* 품목 가의 미출력은 수동 2장을 더해 5장이지만 이 줄은 3장이다 — 4장은 넘는다. */
+    await user.clear(field);
+    await user.type(field, '4');
+    expect(within(dialog).getByText(tp.bulk.over(3))).toBeInTheDocument();
+    expect(within(dialog).getByText(tp.bulk.overBodyLine(4))).toBeInTheDocument();
+
+    await user.clear(field);
+    await user.type(field, '2');
+    const before = sentTo(sent, '/logistics/material-lots').length;
+    await user.click(within(dialog).getByRole('button', { name: tp.bulk.submit(2) }));
+
+    expect(await screen.findByRole('button', { name: t.preview.print(2) })).toBeInTheDocument();
+    const collected = sentTo(sent, '/logistics/material-lots').slice(before);
+    expect(collected).not.toHaveLength(0);
+    expect(collected.every((each) => each.search.get('purchaseOrderLineId') === '7101')).toBe(true);
+  });
+
+  it('번호 스캔 — 찾은 LOT 이 고른 P/O 의 줄 몫이면 그 줄을 열고, 수동 LOT 이면 줄을 열지 않고 품목 전체를 보인다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(withPos());
+
+    await openPo(user);
+    /* 줄을 한 번 열어 그 줄 몫 LOT 을 만들어 둔다(미출력 조회가 만든다 — 번호는 흉내 서버가 9001 부터 매긴다). */
+    const first = await openLineOf(user, 'SYN-ITEM-01', 3);
+    await unprintedLots(3);
+    await openLineOf(user, 'SYN-ITEM-03', 2);
+    await screen.findByRole('heading', { name: /SYN-ITEM-03/u });
+    expect(first).not.toHaveAttribute('aria-current');
+
+    const field = screen.getByRole('textbox', { name: tp.scanLabel });
+    await user.type(field, 'SYN-ITEM-01|100|261130|SYN-P-01|9002{Enter}');
+    await waitFor(() => expect(first).toHaveAttribute('aria-current', 'true'));
+    await waitFor(() =>
+      expect(
+        sentTo(sent, '/logistics/material-lots').at(-1)?.search.get('purchaseOrderLineId'),
+      ).toBe('7101'),
+    );
+    expect(screen.queryByRole('button', { name: t.work.create })).toBeNull();
+
+    /* 수동으로 만든 LOT(9001)은 어느 줄 몫도 아니다 — 줄을 열지 않고 공급사 · 품목 전체로 보인다. */
+    await user.clear(field);
+    await user.type(field, `${lot(9001).lotNo}{Enter}`);
+    await waitFor(() => expect(first).not.toHaveAttribute('aria-current'));
+    await waitFor(() =>
+      expect(
+        sentTo(sent, '/logistics/material-lots').at(-1)?.search.has('purchaseOrderLineId'),
+      ).toBe(false),
+    );
+    expect(await screen.findByRole('button', { name: t.work.create })).toBeInTheDocument();
   });
 });
 
