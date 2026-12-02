@@ -74,9 +74,5 @@ export const shiftSeconds = (
   return shift.crossesMidnight || span <= 0 ? span + 86_400 : span;
 };
 
-/** 휴식 합(초) — 자정을 넘는 휴식(23:30~00:30)은 다음 날 끝까지 센다. */
-export const breakSeconds = (shift: Pick<PlanShift, 'breaks'>): number =>
-  (shift.breaks ?? []).reduce((sum, item) => {
-    const span = seconds(item.endTime) - seconds(item.startTime);
-    return sum + (span <= 0 ? span + 86_400 : span);
-  }, 0);
+/** 휴식 합(초) — 교대 관리와 같은 계산. */
+export { breakSeconds } from '../../shift-management/shift-time';

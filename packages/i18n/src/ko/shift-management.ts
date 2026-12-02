@@ -32,12 +32,17 @@ export const shiftManagement = {
     name: '교대명',
     start: '시작 시간',
     end: '종료 시간',
+    breaks: '휴식',
     status: '사용 유무',
     actions: '관리',
   },
   values: {
     /** 자정을 넘겨 다음 날 끝나는 교대의 종료 시간. */
     nextDayEnd: (time: string) => `다음 날 ${time}`,
+    /** 휴식 합 — 「1시간 20분」. */
+    breakTotal: (hours: number, minutes: number) =>
+      [hours ? `${hours}시간` : '', minutes ? `${minutes}분` : ''].filter(Boolean).join(' '),
+    noBreak: '없음',
   },
   edit: '수정',
   editRow: (name: string) => `${name} 교대 수정`,
@@ -71,6 +76,21 @@ export const shiftManagement = {
     cancel: '취소',
     save: '저장',
     loading: '교대 정보를 불러오는 중입니다.',
+    /** 휴식(서버 #1215, 사용자 2026-12-02 「점심시간, 휴식시간 … 고려 필요」) — 자동 분배가 교대 가동 시간에서 뺀다. */
+    breaks: '휴식',
+    breakAdd: '휴식 추가',
+    breakEmpty: '등록된 휴식이 없습니다.',
+    breakName: (n: number) => `휴식 ${n} 이름`,
+    breakNamePlaceholder: '예: 점심',
+    breakStart: (n: number) => `휴식 ${n} 시작 시간`,
+    breakEnd: (n: number) => `휴식 ${n} 종료 시간`,
+    breakStartHour: (n: number) => `휴식 ${n} 시작 시간(시)`,
+    breakStartMinute: (n: number) => `휴식 ${n} 시작 시간(분)`,
+    breakEndHour: (n: number) => `휴식 ${n} 종료 시간(시)`,
+    breakEndMinute: (n: number) => `휴식 ${n} 종료 시간(분)`,
+    breakStartPlaceholder: '시작',
+    breakEndPlaceholder: '종료',
+    breakRemove: (n: number) => `휴식 ${n} 삭제`,
   },
   deactivateDialog: {
     /* 제목은 짧은 이름 — 교대명은 본문 대상 상자에(#360). */

@@ -6,6 +6,7 @@ import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { CodeLockTextField, LockedFieldIcon, SaveErrorBanner } from '../../patterns/master';
 import { Select } from '../../patterns/select';
 import { TimeField, type TimeFieldLabels } from '../../patterns/time-field';
+import { BreakRows, type BreakDraft } from './break-rows';
 import { useSaveShift, useShiftDetail, type Shift } from './queries';
 
 const t = messages.shiftManagement;
@@ -17,9 +18,14 @@ interface Draft {
   /** 시각 선택칸 값 `HH:MM` — 보낼 때 초를 붙인다(계약 `HH:MM:SS`). */
   startTime: string;
   endTime: string;
+  /** 휴식(서버 #1215) — 자동 분배가 교대 가동 시간에서 뺀다. */
+  breaks: BreakDraft[];
 }
 
-type DraftField = keyof Draft;
+type DraftField = Exclude<keyof Draft, 'breaks'>;
+
+let breakSequence = 0;
+const nextBreakKey = () => `break-${String(++breakSequence)}`;
 
 const START_LABELS: TimeFieldLabels = {
   field: td.start,
@@ -44,6 +50,12 @@ const draftOf = (shift: Shift): Draft => ({
   shiftName: shift.shiftName,
   startTime: shift.startTime.slice(0, 5),
   endTime: shift.endTime.slice(0, 5),
+  breaks: (shift.breaks ?? []).map((item) => ({
+    key: nextBreakKey(),
+    breakName: item.breakName,
+    startTime: item.startTime.slice(0, 5),
+    endTime: item.endTime.slice(0, 5),
+  })),
 });
 
 const withSeconds = (value: string): string => `${value}:00`;
@@ -101,6 +113,7 @@ export const EditDialog = ({
           shiftName: '',
           startTime: '',
           endTime: '',
+          breaks: [],
         }
       : draftOf(shift),
   );
@@ -141,7 +154,10 @@ export const EditDialog = ({
     startTime: draft.startTime === '',
     endTime: draft.endTime === '',
   };
-  const complete = !Object.values(missing).some(Boolean);
+  const breaksComplete = draft.breaks.every(
+    (item) => item.breakName.trim() !== '' && item.startTime !== '' && item.endTime !== '',
+  );
+  const complete = !Object.values(missing).some(Boolean) && breaksComplete;
 
   const update = (patch: Partial<Draft>) => {
     for (const field of Object.keys(patch)) save.clearFieldError(field);
@@ -152,6 +168,12 @@ export const EditDialog = ({
   const submit = () => {
     if (!complete || codeTaken) return;
     const times = { startTime: withSeconds(draft.startTime), endTime: withSeconds(draft.endTime) };
+    /* 휴식은 늘 통째로 보낸다 — 수정에서 보내면 지금 휴식을 바꾸고, 빈 목록이면 모두 지운다(서버 #1215). */
+    const breaks = draft.breaks.map((item) => ({
+      breakName: item.breakName.trim(),
+      startTime: withSeconds(item.startTime),
+      endTime: withSeconds(item.endTime),
+    }));
     if (shift === null) {
       save.write({
         mode: 'create',
@@ -160,6 +182,7 @@ export const EditDialog = ({
           shiftCode: draft.shiftCode.trim(),
           shiftName: draft.shiftName.trim(),
           ...times,
+          breaks,
         },
       });
       return;
@@ -172,6 +195,7 @@ export const EditDialog = ({
         ...(codeLocked ? {} : { shiftCode: draft.shiftCode.trim() }),
         shiftName: draft.shiftName.trim(),
         ...times,
+        breaks,
       },
     });
   };
@@ -298,6 +322,35 @@ export const EditDialog = ({
             )}
           </Field>
         </div>
+        <BreakRows
+          rows={draft.breaks}
+          fieldErrors={save.fieldErrors}
+          onAdd={() =>
+            setDraft((current) => ({
+              ...current,
+              breaks: [
+                ...current.breaks,
+                { key: nextBreakKey(), breakName: '', startTime: '', endTime: '' },
+              ],
+            }))
+          }
+          onChange={(key, patch) => {
+            save.reset();
+            setDraft((current) => ({
+              ...current,
+              breaks: current.breaks.map((item) =>
+                item.key === key ? { ...item, ...patch } : item,
+              ),
+            }));
+          }}
+          onRemove={(key) => {
+            save.reset();
+            setDraft((current) => ({
+              ...current,
+              breaks: current.breaks.filter((item) => item.key !== key),
+            }));
+          }}
+        />
       </div>
     );
   };
