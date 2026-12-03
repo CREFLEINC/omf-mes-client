@@ -128,6 +128,8 @@ export const lookupKeys = {
   lots: (itemId: number | null) => ['stock-status-lookups', 'lots', itemId] as const,
   uoms: ['stock-status-lookups', 'uoms'] as const,
   partners: ['stock-status-lookups', 'partners'] as const,
+  /** 불량창고만 끝까지 — 재등록 단추를 세울지 가른다(omf-all-around#397). */
+  defectWarehouses: ['stock-status-lookups', 'defect-warehouses'] as const,
 };
 
 /**

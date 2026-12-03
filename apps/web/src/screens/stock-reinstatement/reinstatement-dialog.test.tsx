@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { renderWithProviders } from '../../test/api-harness';
+import { jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { reinstatementStub, requestsSent } from './fixtures';
 import { ReinstatementDialog } from './reinstatement-dialog';
 
@@ -75,6 +75,32 @@ describe('ReinstatementDialog', () => {
 
     expect(await screen.findByText(t.form.noTargetWarehouse)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.actions.confirm })).toBeDisabled();
+  });
+
+  it('불량창고에 재고가 없어 막히면(409 INVALID_STATE) 「먼저 저장」이 아니라 그 사유를 말한다(omf-all-around#397)', async () => {
+    const { user, onDone } = renderDialog({
+      postResponse: () =>
+        jsonResponse(
+          {
+            code: 'INVALID_STATE',
+            conflictCause: 'user',
+            message: '이 LOT 의 재고가 불량창고에 없습니다.',
+          },
+          { status: 409 },
+        ),
+    });
+
+    await user.click(await screen.findByLabelText(t.fields.targetWarehouse));
+    await user.click(await screen.findByRole('option', { name: /WH-FG/ }));
+    await user.click(await screen.findByLabelText(t.fields.targetLocation));
+    await user.click(await screen.findByRole('option', { name: /FG-A-01/ }));
+    await user.click(screen.getByLabelText(t.fields.releaseReason));
+    await user.click(screen.getByRole('option', { name: '재검사 합격' }));
+    await user.click(screen.getByRole('button', { name: t.actions.confirm }));
+
+    expect(await screen.findByText(t.conflict.invalidState)).toBeInTheDocument();
+    expect(screen.queryByText(/먼저 (저장|수정)/)).toBeNull();
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('[재등록 확인]을 누르면 확인 창 없이 재등록 POST 한 번을 보낸 뒤 알린다', async () => {
