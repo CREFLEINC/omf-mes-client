@@ -324,6 +324,12 @@ export const useIssueHistory = (
  * ⛔ **번호가 없으면 부르지 않는다** — 상신하지 않은 전표다. 「결재가 없다」와 「못 물었다」를
  * 가르려면 조회를 아예 열지 않아야 한다.
  */
+/**
+ * 결재 상태는 결재함(다른 화면)에서 바뀐다 — 앱 기본(30초)만큼 묵혀 두면 결재함에서 승인하고 바로 돌아왔을 때 「승인 대기」로
+ * 남아 [기타출고 처리]가 서지 않는다(omf-all-around#395 실검증). 화면이나 팝업을 열 때마다 새로 읽는다.
+ */
+const APPROVAL_STALE_TIME = 0;
+
 export const useApprovalDetail = (
   approvalRequestId: number | null,
 ): UseQueryResult<ApprovalRequestDetail> => {
@@ -332,6 +338,7 @@ export const useApprovalDetail = (
   return useQuery({
     queryKey: disposalRequestKeys.approval(approvalRequestId ?? 0),
     enabled: approvalRequestId !== null,
+    staleTime: APPROVAL_STALE_TIME,
     queryFn: () =>
       runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
@@ -394,6 +401,7 @@ export const useApprovalStatuses = (
   const results = useQueries({
     queries: ids.map((id) => ({
       queryKey: disposalRequestKeys.approval(id),
+      staleTime: APPROVAL_STALE_TIME,
       queryFn: () =>
         runRequest(() =>
           client.GET('/app/approval-requests/{approvalRequestId}', {
