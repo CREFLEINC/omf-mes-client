@@ -786,7 +786,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         kind: 'lot',
         warehouseId,
         lotId: selectedLotId,
-        label: t.adjust.target.lot(selectedRow.lotNo ?? t.values.unknown),
+        label: selectedRow.lotNo ?? t.values.unknown,
       };
     }
     if (pickedRow === null || pickedTarget === null) return null;
@@ -795,7 +795,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         kind: 'location',
         warehouseId: pickedTarget.warehouseId,
         locationId: pickedRow.locationId,
-        label: t.adjust.target.location(locationLabelOf(pickedRow, locations)),
+        label: locationLabelOf(pickedRow, locations),
         pin: { itemId: pickedRow.itemId, lotId: pickedRow.lotId },
       };
     }
@@ -804,7 +804,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
       kind: 'item',
       warehouseId,
       itemId: pickedRow.itemId,
-      label: t.adjust.target.item(pickedRow.itemCode ?? t.values.unknown),
+      label: pickedRow.itemCode ?? t.values.unknown,
     };
   };
 

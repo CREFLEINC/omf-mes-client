@@ -58,7 +58,20 @@ export const HeaderForm = ({
   isLocked = false,
   onChange,
 }: HeaderFormProps) => (
-  <div className="form-grid">
+  /* ERP 송신을 앞에, 조정 사유를 뒤에(사용자 지시 2026-12-03). */
+  <div className="form-grid stock-adjust-header-form">
+    <div className="field-cell">
+      <Switch
+        label={t.fields.sendToErp}
+        checked={values.sendToErp}
+        disabled={isLocked}
+        onChange={(event) => {
+          onChange({ sendToErp: event.target.checked });
+        }}
+      />
+      {/* 보내는 방식 안내는 걷었다(사용자 지시 2026-11-18). */}
+    </div>
+
     <SelectField
       label={t.fields.reasonCode}
       required
@@ -72,17 +85,5 @@ export const HeaderForm = ({
         onChange({ reasonCode: value });
       }}
     />
-
-    <div className="field-cell">
-      <Switch
-        label={t.fields.sendToErp}
-        checked={values.sendToErp}
-        disabled={isLocked}
-        onChange={(event) => {
-          onChange({ sendToErp: event.target.checked });
-        }}
-      />
-      {/* 보내는 방식 안내는 걷었다(사용자 지시 2026-11-18). */}
-    </div>
   </div>
 );

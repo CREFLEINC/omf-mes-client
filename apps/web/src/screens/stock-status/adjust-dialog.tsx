@@ -19,7 +19,10 @@ import { useColumnWidths } from '../../patterns/column-resize';
 import { describeLoadError } from '../../patterns/load-error-banner';
 import { SaveErrorBanner } from '../../patterns/master';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
+import { InfoTip } from '../../patterns/info-tip';
 import { HeaderForm } from '../stock-adjust/header-form';
+
+import { InfoTable } from './detail-block';
 import { useCountVarianceLines } from '../stock-adjust/queries';
 import { useAdjustReasonLookup } from '../stock-adjust/reason-options';
 import { SelectField } from '../stock-adjust/select-field';
@@ -44,7 +47,7 @@ import {
   type AdjustRow,
   type RowCheck,
 } from './adjust-rows';
-import { useItemNames } from './lookups';
+import { useItemNames, useUomOptions } from './lookups';
 
 const t = messages.stockStatus.adjust;
 const EMPTY = messages.stockStatus.values.empty;
@@ -318,6 +321,14 @@ export const AdjustDialog = ({
     if (!write.isSaving) onClose();
   };
 
+  /* 수량에는 단위를 붙인다(사용자 지시 2026-12-03) — 단위를 아직 모르면 숫자만. */
+  const uoms = useUomOptions();
+  const withUom = (text: string, uomId: number): string => {
+    const uom = uoms.entries.find((entry) => entry.value === String(uomId))?.label;
+
+    return text === EMPTY || uom === undefined ? text : `${text} ${uom}`;
+  };
+
   const columns: Column<AdjustRow>[] = [
     /* 품목은 코드 · 이름 두 열(사용자 지시 2026-12-03). */
     {
@@ -329,8 +340,11 @@ export const AdjustDialog = ({
     {
       key: 'itemName',
       header: t.table.itemName,
-      width: '180px',
-      render: (row) => (row.itemName === '' ? EMPTY : row.itemName),
+      width: '260px',
+      /* 이름은 줄바꿈 없이 다 보인다(사용자 지시 2026-12-03) — 넘치면 표가 옆으로 밀린다. */
+      render: (row) => (
+        <span className="stock-adjust-nowrap">{row.itemName === '' ? EMPTY : row.itemName}</span>
+      ),
     },
     ...(target.kind === 'location'
       ? []
@@ -355,25 +369,31 @@ export const AdjustDialog = ({
       header: t.table.onHand,
       width: '90px',
       align: 'end',
-      render: (row) => qtyText(row.onHand),
+      render: (row) => withUom(qtyText(row.onHand), row.uomId),
     },
     {
       key: 'reserved',
       header: t.table.reserved,
       width: '80px',
       align: 'end',
-      render: (row) => row.reserved,
+      render: (row) => withUom(String(row.reserved), row.uomId),
     },
     {
       key: 'blocked',
       header: t.table.blocked,
       width: '80px',
       align: 'end',
-      render: (row) => row.blocked,
+      render: (row) => withUom(String(row.blocked), row.uomId),
     },
     {
       key: 'qty',
-      header: t.table.qty,
+      /* 입력 요령은 머리의 ⓘ 에 마우스를 올리면 뜬다(사용자 지시 2026-12-03). */
+      header: (
+        <span className="info-label">
+          {t.table.qty}
+          <InfoTip text={t.guide} />
+        </span>
+      ),
       width: '240px',
       render: (row, index) => {
         const check = checks[index];
@@ -393,7 +413,15 @@ export const AdjustDialog = ({
         };
 
         return (
-          <div className="stock-adjust-qty-cell" data-pinned={isPinned ? 'true' : undefined}>
+          <div
+            className="stock-adjust-qty-cell"
+            data-pinned={isPinned ? 'true' : undefined}
+            data-required-empty={
+              summary.includedCount === 0 && !isQtyLocked && qtyTextOf(row).trim() === ''
+                ? 'true'
+                : undefined
+            }
+          >
             <span className="stock-adjust-qty-input">
               {/* ui-check-ignore: C-4 잠긴 까닭은 실사 줄 · 갈린 재고 줄 모두 입력칸이 같이 잠겨 보인다 */}
               <IconButton
@@ -441,7 +469,7 @@ export const AdjustDialog = ({
       header: t.table.after,
       width: '100px',
       align: 'end',
-      render: (_row, index) => qtyText(checks[index]?.after ?? null),
+      render: (row, index) => withUom(qtyText(checks[index]?.after ?? null), row.uomId),
     },
   ];
   const ordered = useColumnOrder('omf-mes:stock-status:columns:adjust-dialog:order', columns);
@@ -559,8 +587,17 @@ export const AdjustDialog = ({
          * 위치(위치별에서 연 창) · 실사만 남긴다.
          */}
         <div className="stock-adjust-context">
-          {(target.kind === 'location' || target.kind === 'count') && <span>{target.label}</span>}
-          {warehouseName !== null && <span>{t.target.warehouse(warehouseName)}</span>}
+          <InfoTable
+            label={t.target.label}
+            items={[
+              { key: 'warehouse', label: t.target.warehouse, value: warehouseName ?? EMPTY },
+              ...(target.kind === 'location'
+                ? [{ key: 'location', label: t.target.location, value: target.label }]
+                : target.kind === 'count'
+                  ? [{ key: 'count', label: t.target.count, value: target.label }]
+                  : []),
+            ]}
+          />
         </div>
         {hasOpenCount && (
           <p className="iqc-inspection-action-note stock-adjust-open-count" data-tone="warning">
@@ -612,10 +649,6 @@ export const AdjustDialog = ({
             {t.truncated}
           </p>
         )}
-        <p className="iqc-inspection-action-note stock-adjust-guide" data-tone="info">
-          <Icon name="info" size={16} aria-hidden />
-          {t.guide}
-        </p>
         {rowsBody()}
         <SaveErrorBanner error={write.error} />
       </Dialog>

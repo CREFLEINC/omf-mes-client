@@ -212,7 +212,7 @@ export const ResultPane = ({ result }: ResultPaneProps): ReactNode => {
             kind: 'count',
             warehouseId: layout.adjustmentEntry.warehouseId,
             inventoryCountId: layout.adjustmentEntry.inventoryCountId,
-            label: messages.stockStatus.adjust.target.count(layout.adjustmentEntry.countNo),
+            label: layout.adjustmentEntry.countNo,
           }}
           filterQuery={{}}
           scope={scope ?? 'material'}

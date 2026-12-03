@@ -4132,9 +4132,8 @@ describe('StocktakingScreen — 조정 등록', () => {
       name: new RegExp(messages.stockStatus.adjust.title),
     });
 
-    expect(
-      within(dialog).getByText(messages.stockStatus.adjust.target.count('IC-2026-900011')),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText(messages.stockStatus.adjust.target.count)).toBeInTheDocument();
+    expect(within(dialog).getByText('IC-2026-900011')).toBeInTheDocument();
     expect(currentLocation()).toBe(before);
   });
 

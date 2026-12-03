@@ -47803,20 +47803,11 @@ dialog.stock-adjust-dialog {
 }
 
 .stock-adjust-context {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-2);
-  color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  margin: 0 0 var(--space-3);
 }
 
 .stock-adjust-open-count {
   margin-bottom: var(--space-3);
-}
-
-.stock-adjust-guide {
-  margin: var(--space-2) 0;
 }
 
 .stock-adjust-dialog-table tbody tr:has([data-pinned='true']) > td {
@@ -47869,4 +47860,47 @@ dialog.stock-adjust-dialog {
 
 .stock-adjust-qty-input input {
   text-align: center;
+}
+
+/* ERP 송신 · 조정 사유 한 줄 — 사유 선택칸은 정한 폭(사용자 지시 2026-12-03), 스위치는 선택칸 높이에 맞춘다. */
+.stock-adjust-header-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-6);
+  margin-bottom: var(--space-3);
+}
+
+.stock-adjust-header-form > .field-cell:first-child {
+  justify-content: center;
+  min-height: 40px;
+}
+
+.stock-adjust-header-form > .field-cell:last-child {
+  width: 20rem;
+}
+
+.stock-adjust-nowrap {
+  white-space: nowrap;
+}
+
+/* 조정 수량 — 아직 아무 줄에도 넣지 않았으면 빈 칸을 필수 칸처럼 붉은 바탕으로(사용자 지시 2026-12-03). */
+.stock-adjust-qty-cell[data-required-empty='true'] [class*='_inputWrap_'] {
+  background: var(--semantic-error-container);
+}
+
+/* 조정 이력 목록 · 조정 줄 표도 본문 가운데(사용자 지시 2026-12-03). */
+:is([data-nav-group])[data-nav-group][data-nav-group][data-nav-group]
+  .stock-adjust-history
+  :is(.wide-table, .stock-status-row-detail-table)
+  table
+  > tbody
+  > tr
+  > td:nth-child(n):nth-child(n):nth-child(n) {
+  text-align: center !important;
+}
+
+/* 「조정 수량」 머리의 ⓘ 말풍선 — 머리 글자 칸이 넘침을 잘라(말줄임) 말풍선이 가려졌다. 이 칸만 풀어 둔다. */
+.stock-adjust-dialog-table th .col-head-label:has(.info-tip-anchor) {
+  overflow: visible;
 }
