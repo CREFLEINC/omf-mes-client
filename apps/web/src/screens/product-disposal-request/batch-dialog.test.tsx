@@ -9,7 +9,8 @@ import {
   renderWithProviders,
   type StubFetch,
 } from '../../test/api-harness';
-import { ProductDisposalRequestScreen } from './screen';
+import { DisposalBatchDialog } from './batch-dialog';
+import { DisposalRequestDialog } from './request-dialog';
 
 /**
  * 화면 단위 시험.
@@ -65,7 +66,7 @@ const DETAIL = {
     sourceDocumentId: 7001,
     sourceWarehouseId: 11,
     issuedAt: '2026-09-09T10:00:00+09:00',
-    statusCode: 'DRAFT',
+    statusCode: 'REGISTERED',
     approvalRequestId: 5001,
   },
   lines: [],
@@ -88,6 +89,12 @@ interface StubOptions {
   holdPost?: boolean;
   /** 폐기 거래처가 하나도 없다 — 거래처 칸이 잠기는지 본다. */
   noPartners?: boolean;
+  /** 처리 대기 판정 목록. 없으면 `DECISION` 하나. */
+  decisions?: unknown[];
+  /** 결재 요청 상태 — 없으면 승인 완료. `fail` 이면 읽기 실패. */
+  approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'fail';
+  /** 전표 생성을 앞 N 번만 실패시킨다(나머지는 성공) — 판정마다 전표의 일부 실패를 본다. */
+  failCreateFirst?: number;
 }
 
 /** 전기 응답을 «끝나지 않게» 붙든다 — 「보내는 중」 상태를 재려면 응답이 오면 안 된다. */
@@ -97,13 +104,15 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
   const routes = createStubFetch([
     {
       match: (r) => r.url.includes('/quality/disposition-decisions'),
-      respond: () => jsonResponse({ items: [DECISION], page }),
+      respond: () => jsonResponse({ items: options.decisions ?? [DECISION], page }),
     },
     {
       match: (r) => r.url.includes('/inventory/balances'),
-      respond: () =>
+      respond: (r) =>
         jsonResponse({
-          items: options.balances ?? [
+          items: (options.balances as { lotId?: number }[] | undefined)?.filter(
+            (one) => String(one.lotId) === (new URL(r.url).searchParams.get('lotId') ?? String(one.lotId)),
+          ) ?? [
             {
               groupBy: 'LOCATION',
               itemId: 501,
@@ -178,6 +187,13 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
         if (options.createStatus !== undefined) {
           return jsonResponse(options.createError, { status: options.createStatus });
         }
+        if (options.failCreateFirst !== undefined && options.failCreateFirst > 0) {
+          options.failCreateFirst -= 1;
+          return jsonResponse(
+            { errors: [{ scope: 'screen', code: 'BAD', message: '전표를 만들 수 없습니다' }] },
+            { status: 400 },
+          );
+        }
 
         return jsonResponse(
           {
@@ -189,13 +205,36 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
               sourceDocumentId: 7001,
               sourceWarehouseId: 11,
               issuedAt: '2026-09-09T10:00:00+09:00',
-              statusCode: 'DRAFT',
+              statusCode: 'REGISTERED',
             },
             lines: [],
           },
           { status: 201, headers: { ETag: 'W/"7"' } },
         );
       },
+    },
+    {
+      match: (r) => r.url.includes('/app/approval-requests/'),
+      respond: () =>
+        options.approvalStatus === 'fail'
+          ? jsonResponse({}, { status: 500 })
+          : jsonResponse({
+              request: {
+                approvalRequestId: 5001,
+                approvalRequestNo: 'AR-5001',
+                approvalTypeCode: 'GOODS_ISSUE_DISPOSAL',
+                requestedBy: 1,
+                requestedByName: '요청자',
+                requestedAt: '2026-09-09T10:00:00+09:00',
+                statusCode: options.approvalStatus ?? 'APPROVED',
+                reason: '폐기',
+                target: { targetTypeCode: 'GOODS_ISSUE', targetId: 4001 },
+                currentStepNo: null,
+                totalStepNo: 1,
+                isMyTurn: false,
+              },
+              steps: [],
+            }),
     },
     {
       match: (r) => r.url.includes(':request-approval'),
@@ -220,7 +259,26 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
     {
       /* 상세 — **잠금 토큰이 여기 앉는다.** ETag 가 없으면 전기가 서지 않는다. */
       match: (r) => /\/logistics\/goods-issues\/\d+$/.test(new URL(r.url).pathname),
-      respond: () => jsonResponse(DETAIL, { headers: { ETag: 'W/"9"' } }),
+      respond: () =>
+        jsonResponse(
+          {
+            ...DETAIL,
+            lines: [
+              {
+                goodsIssueLineId: 1,
+                goodsIssueId: 4001,
+                lineNo: 1,
+                itemId: 501,
+                lotId: 9001,
+                lotNo: 'FG-0288',
+                issueQty: 40,
+                uomId: 3,
+                sourceLocationId: 77,
+              },
+            ],
+          },
+          { headers: { ETag: 'W/"9"' } },
+        ),
     },
     {
       match: (r) => r.url.includes('/logistics/goods-issues'),
@@ -239,9 +297,28 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
 };
 
 const openScreen = (options: StubOptions = {}, route = '/') =>
-  renderWithProviders(<ProductDisposalRequestScreen />, { fetch: buildFetch(options), route });
+  renderWithProviders(
+    <DisposalBatchDialog scope="product" onClose={() => undefined} onChanged={() => undefined} />,
+    { fetch: buildFetch(options), route },
+  );
 
-/** 처리 이력이 본문이고, 요청은 목록 위 [폐기 요청]이 여는 창에서 한다(omf-all-around#375). */
+/** 현황 관리 [폐기 요청]처럼 판정 하나로 연 요청 창 — 전표 하나 · 상신 하나(종전 그대로). */
+const openSingleDialog = (options: StubOptions = {}) => {
+  const user = userEvent.setup();
+  renderWithProviders(
+    <DisposalRequestDialog
+      open
+      decisionId={7001}
+      lotId={9001}
+      onClose={() => undefined}
+      onDone={() => undefined}
+    />,
+    { fetch: buildFetch(options) },
+  );
+  return user;
+};
+
+/** [일괄 폐기] 팝업의 처리 이력이 본문이고, 요청은 머리 줄 [폐기 요청]이 여는 창에서 한다(omf-all-around#395). */
 const openRequestDialog = async (options: StubOptions = {}) => {
   const user = userEvent.setup();
   openScreen(options);
@@ -269,13 +346,13 @@ const pickReason = async (user: ReturnType<typeof userEvent.setup>): Promise<voi
 const submitRequest = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(screen.getByRole('button', { name: t.request.submit }));
 
-  /* ⚠ 창의 확인 버튼과 화면 버튼이 같은 문구다 — 창 «안»에서 집는다. */
-  const dialog = await screen.findByRole('dialog');
+  /* ⚠ 창의 확인 버튼과 화면 버튼이 같은 문구다 — 확인 창 «안»에서 집는다. */
+  const dialog = await screen.findByRole('dialog', { name: t.confirm.title });
 
   await user.click(within(dialog).getByRole('button', { name: t.confirm.submit }));
 };
 
-describe('W-04-10 제품 폐기 요청 — 화면', () => {
+describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
   /**
    * **품목 이름은 번호마다 상세로 푼다**(omf-all-around#37).
    *
@@ -336,14 +413,10 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
   });
 
   /**
-   * ⛔ **재시도가 폐기 전표를 «두 벌» 만들면 안 된다.**
-   *
-   * ⚠ **이 시험이 화면을 «눌러» 재현해야 한다.** 훅 시험은 얼린 본문 상수를 두 번 넘겨서
-   * 화면이 매번 새로 만드는 경로를 지나지 않는다 — 실제로 그 틈에 결함이 있었다(시각이
-   * 본문에 실려 멱등 지문이 매 클릭 달라졌다). 「키가 같다」가 아니라 **키를 이름으로 잡아
-   * 견준다.**
+   * ⛔ **전표는 만들어졌는데 상신만 실패하면 그 판정을 다시 «요청»하지 않는다**(omf-all-around#395 · 명세 5-2).
+   * 다시 요청하면 서버가 「이미 요청했습니다」로 거절한다 — 그 전표에 [다시 상신]하라고 전표 번호와 함께 말한다.
    */
-  it('상신이 실패한 뒤 다시 눌러도 전표를 두 벌 만들지 않는다', async () => {
+  it('상신만 실패하면 전표 번호와 다시 상신 안내를 보이고 다시 요청 단추를 두지 않는다', async () => {
     const creates: Request[] = [];
     const user = await openRequestDialog({
       onCreate: (r) => creates.push(r),
@@ -353,17 +426,109 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'FG-0288 선택' }));
     await user.click(await screen.findByRole('checkbox', { name: t.issue.selfDisposal }));
     await pickReason(user);
-
     await submitRequest(user);
-    await waitFor(() => expect(creates).toHaveLength(1));
 
+    expect(await screen.findByText(t.batch.summary(0, 1))).toBeInTheDocument();
+    expect(
+      screen.getByText(`FG-0288 — ${t.batch.submitFailed('GI-2026-000401')}`),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.batch.retryFailed })).toBeNull();
+    expect(creates).toHaveLength(1);
+  });
+
+  /** ⛔ 여러 판정을 전표 하나로 묶으면 둘째 판정부터 연결이 빠진다(명세 5-2) — 판정마다 전표 · 상신이 하나씩. */
+  it('여러 판정을 고르면 판정마다 전표를 만들고 하나씩 상신한다', async () => {
+    const creates: Request[] = [];
+    const submits: Request[] = [];
+    const second = {
+      ...DECISION,
+      dispositionDecisionId: 7002,
+      lotId: 9002,
+      lotNo: 'FG-0289',
+      decisionQty: 10,
+    };
+    const user = await openRequestDialog({
+      onCreate: (r) => creates.push(r),
+      onSubmit: (r) => submits.push(r),
+      decisions: [DECISION, second],
+      balances: [
+        {
+          groupBy: 'LOCATION',
+          itemId: 501,
+          lotId: 9001,
+          warehouseId: 11,
+          locationId: 77,
+          ownershipTypeCode: 'OWNED',
+          onHandQty: 40,
+          reservedQty: 0,
+          pickedQty: 0,
+          blockedQty: 0,
+          availableQty: 40,
+          uomId: 3,
+        },
+        {
+          groupBy: 'LOCATION',
+          itemId: 501,
+          lotId: 9002,
+          warehouseId: 11,
+          locationId: 78,
+          ownershipTypeCode: 'OWNED',
+          onHandQty: 10,
+          reservedQty: 0,
+          pickedQty: 0,
+          blockedQty: 0,
+          availableQty: 10,
+          uomId: 3,
+        },
+      ],
+    });
+
+    await user.click(await screen.findByRole('checkbox', { name: 'FG-0288 선택' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'FG-0289 선택' }));
+    await user.click(await screen.findByRole('checkbox', { name: t.issue.selfDisposal }));
+    await pickReason(user);
     await submitRequest(user);
+
+    await waitFor(() => expect(submits).toHaveLength(2));
+    const bodies = (await Promise.all(creates.map((r) => r.json()))) as Record<string, unknown>[];
+
+    expect(bodies.map((body) => body.sourceDocumentId)).toEqual([7001, 7002]);
+    expect(bodies.map((body) => body.lines)).toEqual([
+      [{ itemId: 501, lotId: 9001, issueQty: 40, uomId: 3, sourceLocationId: 77 }],
+      [{ itemId: 501, lotId: 9002, issueQty: 10, uomId: 3, sourceLocationId: 78 }],
+    ]);
+    expect(creates[0]?.headers.get('Idempotency-Key')).not.toBe(
+      creates[1]?.headers.get('Idempotency-Key'),
+    );
+  });
+
+  /**
+   * 일부만 실패하면 「N건 요청 · 실패 M건」과 실패한 판정을 보이고, 실패한 것만 다시 보낸다. 다시 보낼 때 그 판정의
+   * 키와 시각이 같아야 앞 요청이 실제로 적용됐었어도 전표가 두 벌 생기지 않는다.
+   */
+  it('전표를 못 만든 판정만 다시 요청하고, 같은 키 · 같은 본문으로 보낸다', async () => {
+    const creates: Request[] = [];
+    const user = await openRequestDialog({
+      onCreate: (r) => creates.push(r),
+      failCreateFirst: 1,
+    });
+
+    await user.click(await screen.findByRole('checkbox', { name: 'FG-0288 선택' }));
+    await user.click(await screen.findByRole('checkbox', { name: t.issue.selfDisposal }));
+    await pickReason(user);
+    await submitRequest(user);
+
+    expect(await screen.findByText(t.batch.summary(0, 1))).toBeInTheDocument();
+    expect(screen.getByText('FG-0288 — 전표를 만들 수 없습니다')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: t.batch.retryFailed }));
     await waitFor(() => expect(creates).toHaveLength(2));
 
-    const first = creates[0]?.headers.get('Idempotency-Key');
-
-    expect(first).toBeTruthy();
-    expect(creates[1]?.headers.get('Idempotency-Key')).toBe(first);
+    expect(creates[1]?.headers.get('Idempotency-Key')).toBe(
+      creates[0]?.headers.get('Idempotency-Key'),
+    );
+    const [first, again] = (await Promise.all(creates.map((r) => r.json()))) as unknown[];
+    expect(again).toEqual(first);
   });
 
   /**
@@ -373,7 +538,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
    * **배너에서도 빠진다.** 저장소가 같은 함정을 문장으로 못박아 둔 자리다.
    */
   it('필드 범위 오류를 칸 옆에 낸다', async () => {
-    const user = await openRequestDialog({
+    const user = openSingleDialog({
       createStatus: 400,
       createError: {
         errors: [
@@ -387,10 +552,10 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
       },
     });
 
-    await user.click(await screen.findByRole('checkbox', { name: 'FG-0288 선택' }));
     await user.click(await screen.findByRole('checkbox', { name: t.issue.selfDisposal }));
     await pickReason(user);
-    await submitRequest(user);
+    /* 판정 하나로 연 창은 확인 창 없이 바로 보낸다(종전 그대로). */
+    await user.click(await screen.findByRole('button', { name: t.request.submit }));
 
     /*
      * ⛔ **「보인다」로 끝내지 않는다.** 배너로 떨어져도 화면 어딘가에는 보이므로 그 단언은
@@ -417,7 +582,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
    * 무엇을 더 고쳐야 하는지 모른다.
    */
   it('오류가 난 칸을 고치면 그 오류가 사라진다', async () => {
-    const user = await openRequestDialog({
+    const user = openSingleDialog({
       createStatus: 400,
       createError: {
         errors: [
@@ -426,10 +591,10 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
       },
     });
 
-    await user.click(await screen.findByRole('checkbox', { name: 'FG-0288 선택' }));
     await user.click(await screen.findByRole('checkbox', { name: t.issue.selfDisposal }));
     await pickReason(user);
-    await submitRequest(user);
+    /* 판정 하나로 연 창은 확인 창 없이 바로 보낸다(종전 그대로). */
+    await user.click(await screen.findByRole('button', { name: t.request.submit }));
 
     expect(await screen.findByText('사유가 너무 짧습니다')).toBeInTheDocument();
 
@@ -440,7 +605,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
 
   /** ⛔ 칸이 없는 자리의 오류는 «배너»로 올라와야 한다 — 인라인 몫으로 빼면 사라진다. */
   it('칸이 없는 자리의 오류는 배너로 낸다', async () => {
-    const user = await openRequestDialog({
+    const user = openSingleDialog({
       createStatus: 400,
       createError: {
         errors: [
@@ -454,10 +619,10 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
       },
     });
 
-    await user.click(await screen.findByRole('checkbox', { name: 'FG-0288 선택' }));
     await user.click(await screen.findByRole('checkbox', { name: t.issue.selfDisposal }));
     await pickReason(user);
-    await submitRequest(user);
+    /* 판정 하나로 연 창은 확인 창 없이 바로 보낸다(종전 그대로). */
+    await user.click(await screen.findByRole('button', { name: t.request.submit }));
 
     expect(await screen.findByText('원천 문서 유형이 올바르지 않습니다')).toBeInTheDocument();
   });
@@ -522,7 +687,6 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     ).toBeInTheDocument();
     /* 목록 위에 늘 서던 띠는 제목 옆 ⓘ 로 읽힌다(관리웹 정리 시안 A). */
     expect(screen.getByRole('button', { name: t.history.mixedNotice })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.approvalWhere })).toBeInTheDocument();
     expect(screen.queryByText(t.history.mixedNotice)).toBeNull();
   });
 
@@ -542,7 +706,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
   it('폐기 거래처가 없으면 거래처 칸 없이 자체 폐기가 켜져 고정되고 안내가 보인다', async () => {
     await openRequestDialog({ noPartners: true });
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog', { name: t.panes.request });
     const self = await within(dialog).findByRole('checkbox', { name: t.issue.selfDisposal });
     await waitFor(() => expect(self).toBeChecked());
     expect(self).toBeDisabled();
@@ -554,7 +718,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
   it('요청 창에 취소 불가 안내 줄을 두지 않는다', async () => {
     await openRequestDialog();
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog', { name: t.panes.request });
 
     expect(within(dialog).queryByText('확정하면 취소할 수 없습니다.')).toBeNull();
   });
@@ -571,7 +735,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     await screen.findByRole('heading', { name: titled(t.panes.targets) });
 
     expect(
-      within(screen.getByRole('dialog')).queryByRole('button', { name: t.issue.submit }),
+      within(screen.getByRole('dialog', { name: t.panes.request })).queryByRole('button', { name: t.issue.submit }),
     ).not.toBeInTheDocument();
   });
 
@@ -582,7 +746,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
     await screen.findByRole('heading', { name: titled(t.panes.targets) });
 
     expect(
-      within(screen.getByRole('dialog')).queryByRole('button', { name: t.approvalWhere }),
+      within(screen.getByRole('dialog', { name: t.panes.request })).queryByRole('button', { name: t.approvalWhere }),
     ).toBeNull();
     expect(screen.queryByRole('button', { name: '승인' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '반려' })).not.toBeInTheDocument();
@@ -609,7 +773,7 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
   it('판정 없이 폐기할 수 없다는 사실을 적는다', async () => {
     await openRequestDialog();
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog', { name: t.panes.request });
 
     expect(
       within(dialog).getByRole('button', { name: t.targets.judgmentRequired }),
@@ -618,160 +782,197 @@ describe('W-04-10 제품 폐기 요청 — 화면', () => {
   });
 });
 
-describe('W-04-10 — 「기타출고 처리」', () => {
+describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)', () => {
   const openHistory = (over: StubOptions = {}) =>
     openScreen({ historyRows: [DETAIL.goodsIssue], ...over });
+  const pickRow = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('checkbox', { name: '행 선택' }));
+  };
+  const confirmPost = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: t.issue.submit }));
+    const dialog = await screen.findByRole('dialog', { name: t.postConfirm.title });
+    await within(dialog).findByText(/FG-0288 · 40/);
+    await user.click(within(dialog).getByRole('button', { name: t.postConfirm.submit }));
+  };
 
-  /** ⛔ 고르지 않았으면 걸 대상이 없다 — 무엇을 골라야 하는지 말한다. */
-  it('전표를 고르기 전에는 사유를 말하고 잠근다', async () => {
+  it('전표를 고르기 전에는 고르라는 안내만 내고 출고 단추가 없다', async () => {
     openHistory();
 
-    expect(await screen.findByText(t.issue.pickRow)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.issue.submit })).toBeDisabled();
+    expect(await screen.findByText(t.tab.pickRow)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.issue.submit })).toBeNull();
   });
 
-  /**
-   * ⛔ **버튼이 실제로 요청을 보내야 한다.**
-   *
-   * ⚠ 한때 이 버튼에 `onClick` 이 없어 **눌러도 아무 일이 없었다.** 「열려 있다」만 단언하면
-   * 그 공백을 덮는다 — **나가는 요청을 이름으로 잡는다.**
-   */
-  it('전표를 고르고 누르면 전기 요청이 나간다', async () => {
+  it('결재 칸에 전표마다의 결재 상태를 보인다', async () => {
+    openHistory({ approvalStatus: 'PENDING' });
+
+    expect(await screen.findByText(t.state.waiting)).toBeInTheDocument();
+    expect(screen.getByText(t.state.notPosted)).toBeInTheDocument();
+  });
+
+  /** ⛔ 전표 전체가 되돌릴 수 없게 나간다 — 확인 창에 전표의 모든 LOT · 수량을 보이고 [출고]를 눌러야 나간다(명세 4-1). */
+  it('승인 완료면 확인 창을 거쳐 전기 요청이 나간다', async () => {
     const user = userEvent.setup();
     const posts: Request[] = [];
     openHistory({ onPost: (r) => posts.push(r) });
 
-    await user.click(await screen.findByRole('checkbox', { name: '행 선택' }));
+    await pickRow(user);
+    await user.click(await screen.findByRole('button', { name: t.issue.submit }));
+    const dialog = await screen.findByRole('dialog', { name: t.postConfirm.title });
+    expect(within(dialog).getByText(t.postConfirm.irreversible)).toBeInTheDocument();
+    expect(posts).toHaveLength(0);
 
-    const button = screen.getByRole('button', { name: t.issue.submit });
-
-    await waitFor(() => expect(button).toBeEnabled());
-    await user.click(button);
-
+    await user.click(within(dialog).getByRole('button', { name: t.postConfirm.submit }));
     await waitFor(() => expect(posts).toHaveLength(1));
 
     const body = (await posts[0]?.json()) as Record<string, unknown>;
-
-    /* 계약의 `PostRequest` 는 **두 값뿐**이다 — 더 실으면 서버가 모르는 필드가 나간다. */
     expect(Object.keys(body).sort()).toEqual(['businessDate', 'occurredAt']);
-    /* ⛔ 잠금 토큰은 «상세»에서 온다 — 없으면 요청이 나가면 안 된다. */
     expect(posts[0]?.headers.get('If-Match')).toBe('W/"9"');
   });
 
-  /**
-   * ⛔ **전기 재시도가 «두 번째 전기»가 되면 안 된다.**
-   *
-   * 상신 쪽에서 겪은 것과 **같은 형태**다 — 누를 때마다 찍는 시각이 지문에 실리면 키가
-   * 매번 새로 난다. 화면을 «눌러» 재현하고 키를 이름으로 잡아 견준다.
-   */
+  it('확인 창에서 취소하면 전기 요청이 나가지 않는다', async () => {
+    const user = userEvent.setup();
+    const posts: Request[] = [];
+    openHistory({ onPost: (r) => posts.push(r) });
+
+    await pickRow(user);
+    await user.click(await screen.findByRole('button', { name: t.issue.submit }));
+    const dialog = await screen.findByRole('dialog', { name: t.postConfirm.title });
+    await user.click(within(dialog).getByRole('button', { name: t.postConfirm.cancel }));
+
+    expect(screen.queryByRole('dialog', { name: t.postConfirm.title })).toBeNull();
+    expect(posts).toHaveLength(0);
+  });
+
   it('전기가 실패한 뒤 다시 눌러도 같은 멱등 키로 나간다', async () => {
     const user = userEvent.setup();
     const posts: Request[] = [];
     openHistory({ onPost: (r) => posts.push(r), postStatus: 504 });
 
-    await user.click(await screen.findByRole('checkbox', { name: '행 선택' }));
-
-    const button = screen.getByRole('button', { name: t.issue.submit });
-
-    await waitFor(() => expect(button).toBeEnabled());
-
-    await user.click(button);
+    await pickRow(user);
+    await confirmPost(user);
     await waitFor(() => expect(posts).toHaveLength(1));
-
-    await user.click(button);
+    await confirmPost(user);
     await waitFor(() => expect(posts).toHaveLength(2));
 
     const first = posts[0]?.headers.get('Idempotency-Key');
-
     expect(first).toBeTruthy();
     expect(posts[1]?.headers.get('Idempotency-Key')).toBe(first);
   });
 
-  /**
-   * ⛔ **다른 전표의 전기가 앞 전표의 키를 물려받으면 안 된다.**
-   *
-   * 시각만 빼고 지문을 비우면 훅이 키를 그대로 붙든다 — 서버가 재생으로 접으면 **두 번째
-   * 전표는 전기되지 않은 채 됐다고 보인다.** 식별자가 지문에 있어야 갈린다.
-   */
-  it('고른 전표를 바꾸면 멱등 키가 새로 난다', async () => {
+  it('서버가 출고를 거절하면 그 사유를 배너로 낸다', async () => {
     const user = userEvent.setup();
-    const posts: Request[] = [];
-    const other = { ...DETAIL.goodsIssue, goodsIssueId: 4002, goodsIssueNo: 'GI-2026-000402' };
-    openHistory({
-      onPost: (r) => posts.push(r),
-      postStatus: 504,
-      historyRows: [DETAIL.goodsIssue, other],
-    });
+    openHistory({ postStatus: 400 });
 
-    const rows = await screen.findAllByRole('checkbox', { name: '행 선택' });
-    const button = screen.getByRole('button', { name: t.issue.submit });
+    await pickRow(user);
+    await confirmPost(user);
 
-    await user.click(rows[0]!);
-    await waitFor(() => expect(button).toBeEnabled());
-    await user.click(button);
-    await waitFor(() => expect(posts).toHaveLength(1));
-
-    await user.click(rows[1]!);
-    await waitFor(() => expect(posts).toHaveLength(1));
-    await user.click(button);
-    await waitFor(() => expect(posts).toHaveLength(2));
-
-    expect(posts[1]?.headers.get('Idempotency-Key')).not.toBe(
-      posts[0]?.headers.get('Idempotency-Key'),
-    );
+    expect(await screen.findByText('승인 전입니다')).toBeInTheDocument();
   });
 
-  /**
-   * ⛔ **상신하지 않은 전표를 전기할 수 없다.**
-   *
-   * 도달 경로가 실제로 있다 — 이 화면 자신의 「전표는 만들어졌는데 상신 실패」 갈래가 상신
-   * 없는 초안을 이력에 남긴다. 막지 않으면 화면이 「상신하지 않은 전표입니다」를 띄운 바로
-   * 그 자리에서 전기가 나간다.
-   */
-  it('상신하지 않은 전표는 사유를 말하고 잠근다', async () => {
+  it('승인 대기면 출고 단추 대신 안내 한 줄을 낸다', async () => {
     const user = userEvent.setup();
-    const posts: Request[] = [];
-    openHistory({
-      onPost: (r) => posts.push(r),
-      historyRows: [{ ...DETAIL.goodsIssue, approvalRequestId: null }],
-    });
+    openHistory({ approvalStatus: 'PENDING' });
 
-    await user.click(await screen.findByRole('checkbox', { name: '행 선택' }));
+    await pickRow(user);
 
-    expect(await screen.findByText(t.issue.notSubmitted)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.issue.submit })).toBeDisabled();
-    expect(posts).toHaveLength(0);
+    expect(await screen.findByText(t.stateNote.waiting)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.issue.submit })).toBeNull();
   });
 
-  /** ⚠ 목록에 자재 폐기 전표가 섞여 온다 — 남의 화면 업무를 여기서 끝내지 않는다. */
-  it('자재 폐기 전표는 사유를 말하고 잠근다', async () => {
+  it('반려면 출고 단추 대신 새로 요청하라는 안내를 낸다', async () => {
+    const user = userEvent.setup();
+    openHistory({ approvalStatus: 'REJECTED' });
+
+    await pickRow(user);
+
+    expect(await screen.findByText(t.stateNote.rejected)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.issue.submit })).toBeNull();
+  });
+
+  it('출고가 끝난 전표는 단추가 없다', async () => {
+    const user = userEvent.setup();
+    openHistory({ historyRows: [{ ...DETAIL.goodsIssue, statusCode: 'POSTED' }] });
+
+    await pickRow(user);
+
+    expect(await screen.findByText(t.stateNote.posted)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.issue.submit })).toBeNull();
+  });
+
+  it('결재 상태를 못 읽으면 단추를 세우지 않고 다시 시도를 준다', async () => {
+    const user = userEvent.setup();
+    openHistory({ approvalStatus: 'fail' });
+
+    await pickRow(user);
+
+    expect(await screen.findByText(t.stateNote.failed)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: messages.common.retry })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.issue.submit })).toBeNull();
+  });
+
+  it('처분 판정에서 온 전표가 아니면 단추를 세우지 않는다', async () => {
     const user = userEvent.setup();
     openHistory({
       historyRows: [{ ...DETAIL.goodsIssue, sourceDocumentTypeCode: 'GOODS_RECEIPT' }],
     });
 
-    await user.click(await screen.findByRole('checkbox', { name: '행 선택' }));
+    await pickRow(user);
 
-    expect(await screen.findByText(t.issue.notOurs)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.issue.submit })).toBeDisabled();
+    expect(await screen.findByText(t.stateNote.other)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.issue.submit })).toBeNull();
   });
 
-  /**
-   * ⛔ **승인 전이라는 판정을 화면이 흉내 내지 않는다**(J-8 · 통지 #674).
-   *
-   * 버튼은 열려 있고, 막는 것은 서버다. 그 문구를 배너로 낸다.
-   */
-  it('승인 전이면 서버의 400 을 배너로 낸다', async () => {
+  /** 상신 안 된 전표는 같은 전표로 상신한다 — 새 전표를 만들지 않고, 잠금 토큰은 그 전표 상세의 것(명세 5-2). */
+  it('상신 안 된 전표는 다시 상신으로 같은 전표에 사유를 실어 상신한다', async () => {
     const user = userEvent.setup();
-    openHistory({ postStatus: 400 });
+    const submits: Request[] = [];
+    const creates: Request[] = [];
+    openHistory({
+      onSubmit: (r) => submits.push(r),
+      onCreate: (r) => creates.push(r),
+      historyRows: [{ ...DETAIL.goodsIssue, approvalRequestId: null }],
+    });
 
-    await user.click(await screen.findByRole('checkbox', { name: '행 선택' }));
+    await pickRow(user);
+    expect(await screen.findByText(t.stateNote.notSubmitted)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.issue.submit })).toBeNull();
 
-    const button = screen.getByRole('button', { name: t.issue.submit });
+    await user.click(await screen.findByRole('button', { name: t.resubmit.open }));
+    const dialog = await screen.findByRole('dialog', { name: t.resubmit.title });
+    await user.click(within(dialog).getByRole('button', { name: t.resubmit.submit }));
+    expect(await within(dialog).findByText(t.request.reasonRequired)).toBeInTheDocument();
+    expect(submits).toHaveLength(0);
 
-    await waitFor(() => expect(button).toBeEnabled());
-    await user.click(button);
+    await user.type(within(dialog).getByRole('textbox'), '상신 다시');
+    await user.click(within(dialog).getByRole('button', { name: t.resubmit.submit }));
 
-    expect(await screen.findByText('승인 전입니다')).toBeInTheDocument();
+    await waitFor(() => expect(submits).toHaveLength(1));
+    expect(submits[0]?.url).toContain('/logistics/goods-issues/4001:request-approval');
+    expect(submits[0]?.headers.get('If-Match')).toBe('W/"9"');
+    expect(await submits[0]?.json()).toEqual({ reason: '상신 다시' });
+    expect(creates).toHaveLength(0);
+  });
+
+  it('처리 이력을 전표 번호 · 출고 기간으로 찾는다', async () => {
+    const user = userEvent.setup();
+    const lists: string[] = [];
+    const fetch = buildFetch({ historyRows: [DETAIL.goodsIssue] });
+    renderWithProviders(
+      <DisposalBatchDialog scope="product" onClose={() => undefined} onChanged={() => undefined} />,
+      {
+        fetch: (request) => {
+          if (request.method === 'GET' && new URL(request.url).pathname.endsWith('/goods-issues')) {
+            lists.push(request.url);
+          }
+          return fetch(request);
+        },
+      },
+    );
+
+    await user.type(await screen.findByLabelText(t.search.q), '0401');
+    await user.click(screen.getByRole('button', { name: t.search.submit }));
+
+    await waitFor(() => expect(lists.some((url) => url.includes('q=0401'))).toBe(true));
+    expect(lists.at(-1)).toContain('page=1');
   });
 });

@@ -22,6 +22,8 @@ export const stockStatus = {
   detailTabs: {
     info: 'LOT 정보',
     history: '수불 이력',
+    /* 그 줄의 폐기 전표 · 결재 진행 · [기타출고 처리](omf-all-around#395). */
+    disposal: '폐기',
   },
   panes: {
     search: '조회 조건',
@@ -103,6 +105,8 @@ export const stockStatus = {
     /** LOT 상세의 처분 후속 처리(omf-all-around#375). */
     reinstate: '재등록',
     requestDisposal: '폐기 요청',
+    /* 조회 조건 [조건 더보기] 오른쪽 — 메뉴 범위 전체 폐기 요청 · 처리 이력 팝업(omf-all-around#395). */
+    batchDisposal: '일괄 폐기',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
     noDisposition: '재등록·폐기 요청할 판정이 없습니다',
     select: '선택',

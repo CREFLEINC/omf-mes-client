@@ -6,7 +6,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
 import { useIssueReasonCodes, useIssueTypeCodes, useItemNames, useUomLookup } from './lookups';
-import { useDisposalRequestMutation } from './mutations';
+import {
+  useDisposalBatchRequest,
+  useDisposalRequestMutation,
+  type DisposalBatchItem,
+  type DisposalBatchOutcome,
+} from './mutations';
 import { resolvePlacements } from './placement';
 import {
   useApprovalRoute,
@@ -33,13 +38,34 @@ const t = messages.productDisposalRequest;
 const isAlreadyRequested = (error: ApiError | null): boolean =>
   error !== null && error.kind === 'conflict' && error.code === 'DISPOSAL_ALREADY_REQUESTED';
 
+/** 여러 판정 요청의 실패 한 줄 — 서버 사유를 짧게(전체 배너 대신 판정마다). */
+const failureText = (outcome: DisposalBatchOutcome): string => {
+  if (outcome.kind === 'done') return '';
+  if (outcome.kind === 'submitFailed') return t.batch.submitFailed(outcome.goodsIssueNo);
+  const { error } = outcome;
+  if (isAlreadyRequested(error)) return t.errors.alreadyRequested;
+  switch (error.kind) {
+    case 'conflict':
+      return messages.conflict[error.cause];
+    case 'validation':
+    case 'stateLocked':
+      return error.errors.map((item) => item.message).join(' ') || t.batch.createFailed;
+    case 'http':
+      return error.message === undefined || error.message === ''
+        ? t.batch.createFailed
+        : error.message;
+    case 'network':
+      return messages.httpError.offline;
+  }
+};
+
 export interface DisposalRequestDialogProps {
   open: boolean;
   /** 메뉴 범위의 품목유형 — 처리 대기 폐기 판정을 이 범위로 좁힌다. */
   itemTypeCodes?: readonly string[];
   /**
    * 현황 관리의 [폐기 요청]이 고른 LOT 의 판정 — 있으면 그 판정 하나로 연다(대상 목록을 보이지 않는다).
-   * 없으면 폐기 처리 탭의 [폐기 요청]이다 — 처리 대기 폐기 판정 목록에서 고른다.
+   * 없으면 [일괄 폐기] 팝업의 [폐기 요청]이다 — 처리 대기 폐기 판정 목록에서 고르고, 판정마다 전표를 만든다(omf-all-around#395).
    */
   decisionId?: number | null;
   /** 그 판정의 LOT — 대상 조회를 이 LOT 으로 좁혀, 판정이 목록 첫 쪽 밖에 있어도 찾는다. */
@@ -47,12 +73,14 @@ export interface DisposalRequestDialogProps {
   onClose: () => void;
   /** 요청이 올라간 뒤 — 부른 화면이 목록을 다시 부른다. */
   onDone: () => void;
+  /** 여러 판정 요청이 일부만 됐을 때 — 창은 열어 두고 부르는 쪽이 이력 · 잔액을 다시 부른다. */
+  onChanged?: () => void;
 }
 
 /**
  * 폐기 요청 창(omf-all-around#375) — 반품·클레임 「제품 폐기 요청」 탭의 ① 폐기 대상 · ② 요청 입력을 그대로 옮겼다.
  * [승인 요청] 뒤 확인 창이 한 번 더 묻는 흐름, 전표 생성 + 상신의 두 호출, 판정 수량 전량 요청도 그대로다.
- * 승인 뒤 기타출고는 폐기 처리 탭의 처리 이력에서 한다.
+ * 승인 뒤 기타출고는 현황 관리 「폐기」 탭 또는 [일괄 폐기] 팝업에서 한다(omf-all-around#395).
  */
 export const DisposalRequestDialog = ({
   open,
@@ -61,6 +89,7 @@ export const DisposalRequestDialog = ({
   lotId = null,
   onClose,
   onDone,
+  onChanged,
 }: DisposalRequestDialogProps) => {
   const toast = useToast();
   const [selected, setSelected] = useState<number[]>([]);
@@ -146,12 +175,21 @@ export const DisposalRequestDialog = ({
     },
   });
 
+  /*
+   * 대상 목록에서 고른 요청(decisionId 없이 연 창 · [일괄 폐기])은 판정마다 전표를 따로 만들어 차례로 상신한다
+   * (omf-all-around#395 · 명세 5-2). 전표 하나에 여러 판정을 담으면 둘째 판정부터 연결이 빠진다.
+   */
+  const isBatch = decisionId === null;
+  const batch = useDisposalBatchRequest();
+  const batchFailures = (batch.outcomes ?? []).filter((outcome) => outcome.kind !== 'done');
+  const batchDone = (batch.outcomes ?? []).length - batchFailures.length;
+
   /* 이미 요청된 판정이면 대상 목록을 다시 부른다 — 처리 대기에서 빠져 있다. */
   useEffect(() => {
     if (isAlreadyRequested(write.error)) void list.refetch();
   }, [write.error]);
 
-  const gate = { targets, draft, route, isSaving: write.isSaving };
+  const gate = { targets, draft, route, isSaving: write.isSaving || batch.isRunning };
   /*
    * ⛔ **본문이 못 만들어지는 사유를 «전부» 여기서 낸다.** 하나라도 빠지면 버튼이 열린 채
    * 눌러도 아무 일이 없다 — 사용자는 화면이 고장 났다고 읽는다.
@@ -178,11 +216,52 @@ export const DisposalRequestDialog = ({
     /* 게이트가 열려 있어도 본문이 없으면 멈춘다 — 반쪽짜리 전표를 만들지 않는다. */
     if (issue === null || approval === null) return;
 
-    write.write({ issue, approval });
+    if (!isBatch) {
+      write.write({ issue, approval });
+      return;
+    }
+
+    /* 판정마다 본문 하나 — 줄 · 출발 자리는 그 판정의 LOT 것만. 본문을 하나라도 못 만들면 아무것도 보내지 않는다. */
+    const items: DisposalBatchItem[] = [];
+    for (const target of targets) {
+      const seat = resolvePlacements([target], placements.entriesOf);
+      const one =
+        seat.kind === 'resolved'
+          ? toGoodsIssueCreate({ ...gate, isSaving: false, targets: [target], placement: seat })
+          : null;
+      if (one === null) return;
+      items.push({
+        decisionId: target.dispositionDecisionId,
+        label: target.lotNo ?? target.nonconformanceNo ?? String(target.dispositionDecisionId),
+        payload: { issue: one, approval },
+      });
+    }
+
+    void batch.run(items).then((results) => {
+      void list.refetch();
+      const failed = results.filter((outcome) => outcome.kind !== 'done');
+      if (failed.length === 0) {
+        setSelected([]);
+        setDraft(EMPTY_DRAFT);
+        setShowError(false);
+        setIsReasonTouched(false);
+        batch.reset();
+        toast.show({ variant: 'success', description: t.batch.allDone(results.length) });
+        onDone();
+        return;
+      }
+      /* 전표를 못 만든 판정만 고른 채로 둔다 — [실패한 것만 다시 요청]이 그것만 보낸다. */
+      setSelected(
+        failed
+          .filter((outcome) => outcome.kind === 'createFailed')
+          .map((outcome) => outcome.decisionId),
+      );
+      onChanged?.();
+    });
   };
 
   const close = (): void => {
-    if (write.isSaving) return;
+    if (write.isSaving || batch.isRunning) return;
     write.reset();
     onClose();
   };
@@ -210,7 +289,7 @@ export const DisposalRequestDialog = ({
               <Icon name="warning" size={16} aria-hidden />
               {t.request.noUndo}
             </p>
-            <Button variant="outlined" disabled={write.isSaving} onClick={close}>
+            <Button variant="outlined" disabled={write.isSaving || batch.isRunning} onClick={close}>
               {t.request.close}
             </Button>
             <Button
@@ -305,6 +384,35 @@ export const DisposalRequestDialog = ({
           }}
         />
 
+        {batch.outcomes !== null && batchFailures.length > 0 && (
+          <div className="banner-slot">
+            <AlertBanner
+              variant="error"
+              title={t.batch.summary(batchDone, batchFailures.length)}
+              action={
+                batchFailures.some((outcome) => outcome.kind === 'createFailed') &&
+                submitLock === undefined ? (
+                  <Button variant="outlined" size="sm" onClick={submitRequest}>
+                    {t.batch.retryFailed}
+                  </Button>
+                ) : undefined
+              }
+            >
+              <p>{t.batch.failedTitle}</p>
+              <ul>
+                {batchFailures.map((outcome) => (
+                  <li key={outcome.decisionId}>{`${outcome.label} — ${failureText(outcome)}`}</li>
+                ))}
+              </ul>
+            </AlertBanner>
+          </div>
+        )}
+        {batch.isRunning && (
+          <p className="iqc-inspection-action-note" data-tone="info" role="status">
+            <Icon name="info" size={16} aria-hidden />
+            {t.batch.running}
+          </p>
+        )}
         {isAlreadyRequested(write.error) ? (
           <div className="banner-slot">
             <AlertBanner variant="error">{t.errors.alreadyRequested}</AlertBanner>

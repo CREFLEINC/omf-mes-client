@@ -11,6 +11,7 @@ import {
   ISSUE_TYPE_OTHER,
   ROUTE_LOOKUP_APPROVAL_TYPE,
 } from './codes';
+import type { ApprovalStatusQuery } from './issue-state';
 import type { PlacementEntry } from './placement';
 import {
   toDisposalPartner,
@@ -24,6 +25,7 @@ import {
 type PageMeta = components['schemas']['PageMeta'];
 type ApprovalRequestDetail = components['schemas']['ApprovalRequestDetail'];
 type GoodsIssueDetailResponse = components['schemas']['GoodsIssueDetailResponse'];
+export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
 
 /**
  * 이 화면의 읽기. 쓰기는 `mutations.ts`가 갖는다.
@@ -40,8 +42,17 @@ export const disposalRequestKeys = {
   partners: () => ['product-disposal-request', 'partners'] as const,
   route: () => ['product-disposal-request', 'route'] as const,
   placement: (lotId: number) => ['product-disposal-request', 'placement', lotId] as const,
-  history: (page: number, itemTypeCodes: readonly string[] | undefined) =>
-    ['product-disposal-request', 'history', page, itemTypeCodes] as const,
+  history: (
+    page: number,
+    itemTypeCodes: readonly string[] | undefined,
+    search: IssueHistorySearch = EMPTY_HISTORY_SEARCH,
+  ) => ['product-disposal-request', 'history', page, itemTypeCodes, search] as const,
+  /* 「폐기」 탭 — LOT 하나에 담긴 폐기 전표(omf-all-around#395). */
+  lotIssues: (lotId: number, itemTypeCodes: readonly string[] | undefined) =>
+    ['product-disposal-request', 'lot-issues', lotId, itemTypeCodes] as const,
+  /* 「폐기」 탭(품목별 · 위치별) — 창고 · 품목의 폐기 판정(처리 상태 무관)이 가리키는 LOT. */
+  scrapLots: (warehouseId: number, itemId: number, itemTypeCodes: readonly string[] | undefined) =>
+    ['product-disposal-request', 'scrap-lots', warehouseId, itemId, itemTypeCodes] as const,
   approval: (id: number) => ['product-disposal-request', 'approval', id] as const,
   detail: (id: number) => ['product-disposal-request', 'detail', id] as const,
 };
@@ -247,6 +258,15 @@ export const useIssueDetail = (
   });
 };
 
+/** 처리 이력 검색 — 전표 번호(포함) · 출고 기간(날짜). 빈 값은 조건이 아니다. */
+export interface IssueHistorySearch {
+  q: string;
+  from: string;
+  to: string;
+}
+
+export const EMPTY_HISTORY_SEARCH: IssueHistorySearch = { q: '', from: '', to: '' };
+
 export interface IssueHistoryResult {
   items: IssueRow[];
   page: PageMeta;
@@ -264,11 +284,13 @@ export interface IssueHistoryResult {
 export const useIssueHistory = (
   page: number,
   itemTypeCodes: readonly string[] | undefined,
+  search: IssueHistorySearch = EMPTY_HISTORY_SEARCH,
 ): UseQueryResult<IssueHistoryResult> => {
   const { client } = useApiClient();
+  const q = search.q.trim();
 
   return useQuery({
-    queryKey: disposalRequestKeys.history(page, itemTypeCodes),
+    queryKey: disposalRequestKeys.history(page, itemTypeCodes, search),
     queryFn: async () => {
       const data = await runRequest(() =>
         client.GET('/logistics/goods-issues', {
@@ -277,6 +299,10 @@ export const useIssueHistory = (
               issueTypeCode: ISSUE_TYPE_OTHER,
               sourceDocumentTypeCode: SOURCE_DOCUMENT_TYPE_CODE,
               ...(itemTypeCodes === undefined ? {} : { itemTypeCode: [...itemTypeCodes] }),
+              /* 전표 번호 · 출고 기간 검색(omf-all-around#395) — 기간은 날짜(YYYY-MM-DD)로만 받는다. */
+              ...(q === '' ? {} : { q }),
+              ...(search.from === '' ? {} : { issuedAtFrom: search.from }),
+              ...(search.to === '' ? {} : { issuedAtTo: search.to }),
               page,
               size: PAGE_SIZE,
             },
@@ -353,4 +379,189 @@ export const useApprovalRoute = (): RouteState => {
   const [route] = query.data?.items ?? [];
   /* ⚠ 단계 수는 목록 응답에 없다 — 「몇 단계인가」를 지어내지 않고 «있다»까지만 말한다. */
   return route === undefined ? { kind: 'missing' } : { kind: 'found' };
+};
+
+/**
+ * 보이는 전표마다의 결재 상태(omf-all-around#395 · 명세 6장) — 출고 목록에는 결재 요청 번호만 있다.
+ * 결재 진행 구획과 같은 키를 써서 고른 전표의 결재 진행이 다시 부르지 않는다.
+ */
+export const useApprovalStatuses = (
+  approvalRequestIds: readonly number[],
+): { statusOf: (id: number) => ApprovalStatusQuery; refetch: () => void } => {
+  const { client } = useApiClient();
+  const ids = [...new Set(approvalRequestIds)];
+
+  const results = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: disposalRequestKeys.approval(id),
+      queryFn: () =>
+        runRequest(() =>
+          client.GET('/app/approval-requests/{approvalRequestId}', {
+            params: { path: { approvalRequestId: id } },
+          }),
+        ),
+    })),
+  });
+
+  const byId = new Map<number, ApprovalStatusQuery>();
+  ids.forEach((id, index) => {
+    const result = results[index];
+    byId.set(
+      id,
+      result === undefined || result.isPending
+        ? { kind: 'pending' }
+        : result.isError || result.data === undefined
+          ? { kind: 'failed' }
+          : { kind: 'loaded', statusCode: result.data.request.statusCode },
+    );
+  });
+
+  return {
+    statusOf: (id) => byId.get(id) ?? { kind: 'pending' },
+    refetch: () => {
+      for (const result of results) if (result.isError) void result.refetch();
+    },
+  };
+};
+
+/**
+ * 보이는 전표마다의 줄 — 「폐기」 탭의 LOT · 위치 · 수량 칸. 전기 잠금 토큰을 앉히는 상세 경로와 같은 키다.
+ */
+export const useIssueLines = (
+  goodsIssueIds: readonly number[],
+): { linesOf: (id: number) => GoodsIssueLine[] | null; isError: boolean } => {
+  const { client } = useApiClient();
+
+  const results = useQueries({
+    queries: goodsIssueIds.map((id) => ({
+      queryKey: disposalRequestKeys.detail(id),
+      queryFn: () =>
+        runRequest(() =>
+          client.GET('/logistics/goods-issues/{goodsIssueId}', {
+            params: { path: { goodsIssueId: id } },
+          }),
+        ),
+    })),
+  });
+
+  const byId = new Map<number, GoodsIssueLine[] | null>();
+  goodsIssueIds.forEach((id, index) => {
+    byId.set(id, results[index]?.data?.lines ?? null);
+  });
+
+  return {
+    linesOf: (id) => byId.get(id) ?? null,
+    isError: results.some((result) => result.isError),
+  };
+};
+
+/** 전표 여럿을 하나로 합친다 — 같은 전표는 한 줄, 서버와 같은 순서(출고일 최신 → 전표 식별자 큰 것). */
+export const mergeIssues = (lists: readonly (readonly IssueRow[])[]): IssueRow[] => {
+  const byId = new Map<number, IssueRow>();
+  for (const list of lists) for (const row of list) byId.set(row.goodsIssueId, row);
+
+  return [...byId.values()].sort((a, b) =>
+    a.issuedAt === b.issuedAt
+      ? b.goodsIssueId - a.goodsIssueId
+      : a.issuedAt < b.issuedAt
+        ? 1
+        : -1,
+  );
+};
+
+export interface LotIssuesResult {
+  rows: IssueRow[];
+  isPending: boolean;
+  isError: boolean;
+  refetch: () => void;
+}
+
+/**
+ * LOT 들이 줄에 담긴 폐기 전표(omf-all-around#395 · 명세 4장) — 출고 목록의 LOT 조건은 전표 상태를 거르지 않아 반려 ·
+ * 출고 완료도 나온다. LOT 마다 따로 부르고 전표 식별자로 합친다.
+ */
+export const useLotIssues = (
+  lotIds: readonly number[],
+  itemTypeCodes: readonly string[] | undefined,
+): LotIssuesResult => {
+  const { client } = useApiClient();
+
+  const results = useQueries({
+    queries: lotIds.map((lotId) => ({
+      queryKey: disposalRequestKeys.lotIssues(lotId, itemTypeCodes),
+      queryFn: async (): Promise<IssueRow[]> => {
+        const data = await fetchAllPages((page, size) =>
+          runRequest(() =>
+            client.GET('/logistics/goods-issues', {
+              params: {
+                query: {
+                  issueTypeCode: ISSUE_TYPE_OTHER,
+                  sourceDocumentTypeCode: SOURCE_DOCUMENT_TYPE_CODE,
+                  ...(itemTypeCodes === undefined ? {} : { itemTypeCode: [...itemTypeCodes] }),
+                  lotId,
+                  page,
+                  size,
+                },
+              },
+            }),
+          ),
+        );
+
+        return data.items.map(toIssueRow);
+      },
+    })),
+  });
+
+  return {
+    rows: mergeIssues(results.map((result) => result.data ?? [])),
+    isPending: results.some((result) => result.isPending),
+    isError: results.some((result) => result.isError),
+    refetch: () => {
+      for (const result of results) void result.refetch();
+    },
+  };
+};
+
+/**
+ * 창고 · 품목의 폐기 판정이 가리키는 LOT(처리 상태 무관 · 명세 4장) — 품목별 · 위치별 「폐기」 탭이 이 LOT 으로 전표를 찾는다.
+ * 판정 목록의 창고 조건은 보유 0 이 된 잔액 줄도 보므로 전량 출고한 LOT 도 남는다(명세 6장).
+ */
+export const useScrapDecisionLots = (
+  target: { warehouseId: number; itemId: number } | null,
+  itemTypeCodes: readonly string[] | undefined,
+): UseQueryResult<number[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: disposalRequestKeys.scrapLots(
+      target?.warehouseId ?? 0,
+      target?.itemId ?? 0,
+      itemTypeCodes,
+    ),
+    enabled: target !== null,
+    queryFn: async () => {
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/disposition-decisions', {
+            params: {
+              query: {
+                warehouseId: target?.warehouseId ?? 0,
+                itemId: target?.itemId ?? 0,
+                dispositionTypeCode: DISPOSAL_DISPOSITION_TYPE,
+                ...(itemTypeCodes === undefined ? {} : { itemTypeCode: [...itemTypeCodes] }),
+                page,
+                size,
+              },
+            },
+          }),
+        ),
+      );
+
+      return [
+        ...new Set(
+          data.items.map((item) => item.lotId).filter((id): id is number => typeof id === 'number'),
+        ),
+      ];
+    },
+  });
 };

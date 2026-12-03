@@ -18216,6 +18216,42 @@ dialog.layout-editor-dialog {
   min-height: var(--disposal-request-control-height, 40px);
 }
 
+/*
+ * [일괄 폐기] 팝업(omf-all-around#395) — 처리 이력 | 결재 진행 두 칸이 들어가게 DS 「lg」보다 넓게, 화면이 좁으면 화면 폭까지만.
+ * 머리 줄 오른쪽에 [폐기 요청].
+ */
+dialog.disposal-batch-dialog {
+  width: min(75rem, calc(100vw - var(--space-8)));
+  max-width: min(75rem, calc(100vw - var(--space-8)));
+}
+
+.disposal-batch-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.disposal-history-search {
+  margin-bottom: var(--space-3);
+}
+
+/* 현황 관리 상세 박스 「폐기」 탭 — 안내 · 표 · 결재 진행을 위아래로(omf-all-around#395). */
+.stock-status-disposal-tab {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.stock-status-disposal-tab > .iqc-inspection-action-note {
+  width: fit-content;
+  margin: 0;
+}
+
+/* [기타출고 처리] 확인 창의 전표 줄 목록. */
+.disposal-post-lines {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
 /* 폐기 요청 창 아래줄 — 닫기 왼쪽의 되돌릴 수 없음 주의, 글 길이만큼(사용자 지시 2026-12-02). */
 .disposal-request-no-undo {
   width: fit-content;
