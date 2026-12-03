@@ -26,6 +26,7 @@ import {
   useEffectivePolicy,
   useItemLookup,
   useOperationPolicy,
+  usePlantBusinessUnitId,
   usePlantLookup,
   useProcessLookup,
   useRatioPolicies,
@@ -356,13 +357,24 @@ export const ShotConversionScreen = () => {
    * 축을 하나도 고르지 않아도 물어본다: 그때는 **전체 범위 정책이 있는가**를 묻는 것이고
    * 그것도 사용자가 알고 싶어 하는 답이다.
    */
-  const effective = useEffectivePolicy(
-    { itemId: toNumberOrNull(preview.itemId), processId: toNumberOrNull(preview.processId) },
-    true,
-  );
-
   const selectedTool =
     tools.data?.items.find((mold) => String(mold.moldId) === preview.toolId) ?? null;
+
+  /*
+   * 공장 · 사업장 축은 고른 툴의 공장(과 그 사업장)으로 묻는다 — 서버는 질의에 없는 축을 «지정한»
+   * 정책을 맞추지 않아, 빼면 공장 범위 비율이 있어도 「적용 정책 없음」이 됐다(omf-all-around#398).
+   */
+  const toolPlantId = selectedTool?.plantId ?? null;
+  const toolBusinessUnitId = usePlantBusinessUnitId(toolPlantId);
+  const effective = useEffectivePolicy(
+    {
+      itemId: toNumberOrNull(preview.itemId),
+      processId: toNumberOrNull(preview.processId),
+      plantId: toolPlantId,
+      businessUnitId: toolBusinessUnitId,
+    },
+    true,
+  );
 
   const enabledRows = enabledPolicies.data?.items ?? NO_POLICIES;
   const enabled = enabledState(enabledRows);
