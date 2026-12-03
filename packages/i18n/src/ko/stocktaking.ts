@@ -412,6 +412,10 @@ export const stocktaking = {
     openNoWarehouse: '실사를 열 수 있는 창고가 없습니다 — 모든 창고에 진행 중 실사가 있습니다.',
     subTabs: { detail: '실사 상세', uncounted: '미실사 위치', input: '실사 입력' },
     listFilterLabel: '실사 목록 조회 조건',
+    inProgressChip: '진행',
+    locationPickerLabel: '실사 위치',
+    locationOption: (location: string, remaining: number): string =>
+      `${location} · 미실사 ${String(remaining)}건`,
     savedToast: '실사 수량을 저장했습니다.',
     noWarehouseTitle: '창고를 고르면 실사 이력이 보입니다',
     noCountsTitle: '이 창고의 실사가 없습니다',

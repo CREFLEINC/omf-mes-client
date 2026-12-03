@@ -18084,6 +18084,20 @@ dialog.layout-editor-dialog {
   margin-bottom: 0;
 }
 
+/* 「실사 이력」 작은 탭 — 안의 넓은 표가 탭 상자를 넓히지 않고 표 안에서 가로로 넘기게(상세 칸 밖으로 밀려 잘리던 것). */
+.stock-status-count-subtabs,
+.stock-status-count-subtabs > *,
+.stock-status-count-subtabs [role='tabpanel'] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 구획은 격자라 자동 열이 표의 최소 폭만큼 커진다 — 열을 칸 폭으로 묶는다. */
+.stock-status-count-subtabs.stock-status-detail-block,
+.stock-status-count-subtabs .stock-status-detail-block {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /*
  * 재고 잔액 표 — 열 폭을 끌어 바꾸면 그 폭을 그대로 따른다(다른 목록과 같다 · 사용자 지시 2026-12-02). 자동 배치는 정한 폭을
  * 무시하고 내용에 맞춰 다시 나눈다. 표 폭은 열 폭 합(`--col-floor`)이고, 칸이 더 넓으면 칸을 채운다.

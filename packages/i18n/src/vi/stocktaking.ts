@@ -202,6 +202,10 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     openNoWarehouse: 'Không có kho nào có thể mở kiểm kê — tất cả kho đều có kiểm kê đang tiến hành.',
     subTabs: { detail: 'Chi tiết kiểm kê', uncounted: 'Vị trí chưa kiểm', input: 'Nhập kiểm kê' },
     listFilterLabel: 'Điều kiện tra cứu danh sách kiểm kê',
+    inProgressChip: 'Đang tiến hành',
+    locationPickerLabel: 'Vị trí kiểm kê',
+    locationOption: (location: string, remaining: number): string =>
+      `${location} · chưa kiểm ${String(remaining)}`,
     savedToast: 'Đã lưu số lượng kiểm kê.',
     noWarehouseTitle: 'Chọn kho để xem lịch sử kiểm kê',
     noCountsTitle: 'Kho này chưa có kiểm kê',

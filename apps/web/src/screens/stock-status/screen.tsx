@@ -1337,6 +1337,7 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
         target={countTarget}
         targetTitle={countTargetTitle()}
         pickedLocationId={pickedCountLocation}
+        rowLocationId={(view === 'lot' ? selectedRow : pickedRow)?.locationId ?? null}
         locationLookup={locations}
         knownLotNames={knownLotNames}
         guard={guardDrafts}

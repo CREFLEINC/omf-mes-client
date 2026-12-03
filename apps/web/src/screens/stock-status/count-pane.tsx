@@ -1,6 +1,5 @@
 import {
   Button,
-  Checkbox,
   Chip,
   type Column,
   EmptyState,
@@ -20,6 +19,7 @@ import { hasChangedFilters } from '../../patterns/filter-more';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 import { SaveErrorBanner } from '../../patterns/master';
+import { Select } from '../../patterns/select';
 import { SelectableTable } from '../../patterns/selectable-table';
 import type { StockScope } from '../../patterns/stock-scope';
 import { CloseConfirmDialog } from '../stocktaking/close-confirm-dialog';
@@ -77,6 +77,10 @@ interface CountListFilters {
 
 const EMPTY_LIST_FILTERS: CountListFilters = { from: '', to: '', inProgressOnly: false };
 
+/** 조건 상자의 값(기간)만 — 「진행」은 목록 제목 줄의 칩이라 [초기화] 대상이 아니다. */
+const EMPTY_DATE_FILTERS = { from: '', to: '' };
+const toDateFilters = ({ from, to }: CountListFilters) => ({ from, to });
+
 /** 「실사 이력」 안의 작은 탭(사용자 지시 2026-12-03). */
 export type CountSubTab = 'detail' | 'uncounted' | 'input';
 
@@ -90,6 +94,8 @@ export interface CountPaneProps {
   targetTitle: string | null;
   /** 미실사 위치 목록에서 고른 위치(③을 그 위치로 연다). */
   pickedLocationId: number | null;
+  /** 왼쪽에서 고른 줄의 위치 — 실사 입력의 위치 고르기에 지금 값으로 보인다. */
+  rowLocationId: number | null;
   locationLookup: ReferenceSource;
   /** 잔액 목록이 아는 LOT 번호 — LOT 목록이 한 쪽을 넘을 때도 이름을 푼다. */
   knownLotNames: ReadonlyMap<number, string>;
@@ -116,6 +122,7 @@ export const CountPane = ({
   target,
   targetTitle,
   pickedLocationId,
+  rowLocationId,
   locationLookup,
   knownLotNames,
   guard,
@@ -216,6 +223,13 @@ export const CountPane = ({
   }, [countId]);
 
   const uncounted = useUncountedLines(state.isActive ? countId : null, uncountedPage);
+  /* 위치마다 남은 미실사 줄 수 — 실사 입력의 위치 고르기 선택지에 붙인다(지금 읽은 한 쪽 안에서 센다). */
+  const uncountedByLocation = new Map<number, number>();
+
+  for (const line of uncounted.data?.items ?? []) {
+    uncountedByLocation.set(line.locationId, (uncountedByLocation.get(line.locationId) ?? 0) + 1);
+  }
+
   const uncountedLocationIds = [
     ...new Set((uncounted.data?.items ?? []).map((line) => line.locationId)),
   ];
@@ -282,8 +296,23 @@ export const CountPane = ({
   };
 
   /* ---------- ① ---------- */
+  /* 「진행」 칩의 건수 — 지금 조회 기간 안의 진행 중 실사 수(품질 상태 칩이 조건 안의 건수를 보이는 것과 같다). */
+  const inProgressTotal = useWarehouseCounts(
+    warehouseId === null
+      ? null
+      : {
+          warehouseId,
+          ...(listFilters.from === '' ? {} : { plannedDateFrom: listFilters.from }),
+          ...(listFilters.to === '' ? {} : { plannedDateTo: listFilters.to }),
+          inProgressOnly: true,
+          size: 1,
+        },
+  ).data?.page.total;
+  const listTitle = `${ts.listTitle}${list.data === undefined ? '' : ` ${t.detail.countValue(list.data.page.total)}`}`;
+
+  /* 조건 상자 → 목록 제목(「진행」 칩) → 표 — 현황 관리 본 화면의 조건 줄 → 목록 제목 → 표와 같은 차례(사용자 지시 2026-12-03). */
   const listBlock = (
-    <DetailBlock title={`${ts.listTitle}${list.data === undefined ? '' : ` ${t.detail.countValue(list.data.page.total)}`}`}>
+    <section className="stock-status-detail-block" aria-label={listTitle}>
       {/* 조회 조건 — 다른 조회 줄과 같은 상자 · 차례([조회] → [초기화], 초기화는 조건이 바뀌었을 때만 · 사용자 지시 2026-12-03). */}
       <section
         className="stock-status-count-filter filter-field-surface"
@@ -301,18 +330,6 @@ export const CountPane = ({
               setDraftFilters((prev) => ({ ...prev, from, to }));
             }}
           />
-          <div className="field-cell field-cell-unlabeled">
-            <div className="check-group">
-              <Checkbox
-                checked={draftFilters.inProgressOnly}
-                onChange={(event) => {
-                  setDraftFilters((prev) => ({ ...prev, inProgressOnly: event.target.checked }));
-                }}
-              >
-                {t.fields.inProgressOnly}
-              </Checkbox>
-            </div>
-          </div>
           <div className="field-cell field-cell-unlabeled filter-actions-end">
             <div className="filter-actions">
               <Button
@@ -323,12 +340,12 @@ export const CountPane = ({
               >
                 {messages.common.search}
               </Button>
-              {hasChangedFilters(EMPTY_LIST_FILTERS, draftFilters, listFilters) && (
+              {hasChangedFilters(EMPTY_DATE_FILTERS, toDateFilters(draftFilters), toDateFilters(listFilters)) && (
                 <Button
                   variant="outlined"
                   onClick={() => {
-                    setDraftFilters(EMPTY_LIST_FILTERS);
-                    setListFilters(EMPTY_LIST_FILTERS);
+                    setDraftFilters((prev) => ({ ...prev, ...EMPTY_DATE_FILTERS }));
+                    setListFilters((prev) => ({ ...prev, ...EMPTY_DATE_FILTERS }));
                     setListPage(1);
                   }}
                 >
@@ -339,6 +356,33 @@ export const CountPane = ({
           </div>
         </div>
       </section>
+
+      <div className="stock-status-detail-head">
+        <h3 className="stock-status-detail-title">{listTitle}</h3>
+        {/* 「진행」 칩 — 누르면 진행 중 실사만 바로 다시 조회한다(현황 관리 품질 상태 칩과 같은 모양 · 동작). */}
+        <div className="inspection-hub-counts" role="group" aria-label={ts.listTitle}>
+          <Chip
+            variant="filter"
+            size="sm"
+            selected={listFilters.inProgressOnly}
+            aria-pressed={listFilters.inProgressOnly}
+            aria-label={
+              listFilters.inProgressOnly
+                ? messages.stockStatus.filters.qualityChipOff(ts.inProgressChip)
+                : messages.stockStatus.filters.qualityChipOn(ts.inProgressChip)
+            }
+            onSelectedChange={(next) => {
+              setDraftFilters((prev) => ({ ...prev, inProgressOnly: next }));
+              setListFilters((prev) => ({ ...prev, inProgressOnly: next }));
+              setListPage(1);
+            }}
+          >
+            {inProgressTotal === undefined
+              ? ts.inProgressChip
+              : messages.stockStatus.filters.qualityChipCount(ts.inProgressChip, inProgressTotal)}
+          </Chip>
+        </div>
+      </div>
 
       {list.isError ? (
         <LoadErrorBanner
@@ -389,7 +433,7 @@ export const CountPane = ({
           />
         </>
       )}
-    </DetailBlock>
+    </section>
   );
 
   /* ---------- ② ---------- */
@@ -613,15 +657,60 @@ export const CountPane = ({
   const inputBlock = (): ReactNode => {
     if (countId === null || detail === undefined) return null;
 
+    /*
+     * 위 위치 고르기 — 미실사 위치(남은 줄 수와 함께) 중 하나를 고르면 그 위치의 줄을 연다(미실사 위치 탭에서 누른 것과 같다).
+     * 왼쪽 줄에서 열었으면 그 줄의 위치가 목록에 있을 때 그 위치를 지금 값으로 보인다(사용자 지시 2026-12-03).
+     */
+    const pickerOptions = uncountedLocationIds.map((locationId) => ({
+      value: String(locationId),
+      label: ts.locationOption(locationLabelOf(locationId), uncountedByLocation.get(locationId) ?? 0),
+    }));
+    const currentLocationId = pickedLocationId ?? rowLocationId;
+    const pickerValue =
+      currentLocationId !== null && uncountedLocationIds.includes(currentLocationId)
+        ? String(currentLocationId)
+        : null;
+    const locationPicker = state.isActive && (
+      <div className="filter-bar">
+        <div className="field-cell">
+          <label className="field-label" htmlFor={`${reasonIdRoot}-loc`}>
+            {ts.locationPickerLabel}
+          </label>
+          <Select
+            id={`${reasonIdRoot}-loc`}
+            searchable
+            /* 위치 이름 · 남은 건수가 잘리지 않게 고른 값 폭에 맞춘다. */
+            fitValue
+            options={pickerOptions}
+            value={pickerValue}
+            placeholder={messages.screenPatterns.referencePicker.select(ts.locationPickerLabel)}
+            disabled={isWorking || uncounted.isPending}
+            onChange={(value) => {
+              const locationId = Number(value);
+
+              if (!Number.isInteger(locationId) || locationId === currentLocationId) return;
+
+              guard(() => {
+                onPickLocation(locationId);
+              });
+            }}
+          />
+        </div>
+      </div>
+    );
+
     const saveReasonId = `${reasonIdRoot}-save`;
     const isReadOnly = !state.isActive;
     const title = targetTitle === null ? ts.inputTitle : ts.inputTitleOf(targetTitle);
 
     if (target === null) {
       return (
-        <DetailBlock title={ts.inputTitle}>
-          <PickEmpty title={ts.pickRowTitle} description={ts.pickRowDescription} />
-        </DetailBlock>
+        <>
+          {locationPicker}
+          <DetailBlock title={ts.inputTitle}>
+            <PickEmpty title={ts.pickRowTitle} description={ts.pickRowDescription} />
+          </DetailBlock>
+        </>
       );
     }
 
@@ -643,6 +732,8 @@ export const CountPane = ({
       target.kind === 'location' && target.focus !== null && focusIds.size === 0;
 
     return (
+      <>
+        {locationPicker}
       <DetailBlock
         title={title}
         actions={
@@ -757,6 +848,7 @@ export const CountPane = ({
           </div>
         )}
       </DetailBlock>
+      </>
     );
   };
 
@@ -769,6 +861,8 @@ export const CountPane = ({
       {listBlock}
       {/* 실사 상세 · 미실사 위치 · 실사 입력은 작은 탭으로 나눈다(사용자 지시 2026-12-03). */}
       {(countId !== null || state.isNotFound) && (
+        /* 위 목록 쪽 넘기기와 줄로 갈라 두고, 탭 막대는 다른 탭과 같은 공용 Tabs 밑줄을 쓴다(사용자 지시 2026-12-03). */
+        <div className="stock-status-detail-block is-divided stock-status-count-subtabs">
         <Tabs
           aria-label={`${ts.subTabs.detail} · ${ts.subTabs.uncounted} · ${ts.subTabs.input}`}
           items={[
@@ -808,6 +902,7 @@ export const CountPane = ({
             else onChangeSubTab(nextTab);
           }}
         />
+        </div>
       )}
 
       {isCloseConfirmVisible && detail !== undefined && (
