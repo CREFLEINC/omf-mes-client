@@ -20,6 +20,7 @@ import {
   type GoodsIssueLine,
 } from '../product-disposal-request/queries';
 import { formatDateTime, type IssueRow } from '../product-disposal-request/types';
+import { DetailBlock } from './detail-block';
 
 const t = messages.productDisposalRequest;
 
@@ -67,10 +68,20 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   const targets = useDisposalTargets(1, itemTypeCodes, null, true);
   const canRequest = targets.isError || (targets.data?.items.length ?? 0) > 0;
 
-  const total = issues.rows.length;
+  /* 출고 일시 정렬 — 이 탭은 전표를 모두 받아 화면이 쪽을 나누므로 화면에서 정렬해도 쪽을 넘겨 이어진다(사용자 지시). */
+  const [issuedAtOrder, setIssuedAtOrder] = useState<'desc' | 'asc'>('desc');
+  const sorted = useMemo(() => {
+    const at = (row: IssueRow) => (row.issuedAt === null ? '' : row.issuedAt);
+    const sign = issuedAtOrder === 'asc' ? 1 : -1;
+    return [...issues.rows].sort(
+      (a, b) => sign * (at(a).localeCompare(at(b)) || a.goodsIssueId - b.goodsIssueId),
+    );
+  }, [issues.rows, issuedAtOrder]);
+
+  const total = sorted.length;
   const lastPage = Math.max(1, Math.ceil(total / TAB_PAGE_SIZE));
   const current = Math.min(page, lastPage);
-  const visible = issues.rows.slice((current - 1) * TAB_PAGE_SIZE, current * TAB_PAGE_SIZE);
+  const visible = sorted.slice((current - 1) * TAB_PAGE_SIZE, current * TAB_PAGE_SIZE);
 
   const approvals = useApprovalStatuses(
     visible.map((row) => row.approvalRequestId).filter((id): id is number => id !== null),
@@ -98,13 +109,21 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   };
 
   const columns: Column<IssueRow>[] = [
-    { key: 'no', header: t.tab.fields.no, width: '170px', render: (row) => row.goodsIssueNo },
+    /* LOT 번호만 왼쪽, 나머지는 가운데(사용자 지시 · omf-all-around#395). */
+    {
+      key: 'no',
+      header: t.tab.fields.no,
+      width: '170px',
+      align: 'center',
+      render: (row) => row.goodsIssueNo,
+    },
     ...(target.kind === 'row'
       ? [
           {
             key: 'lot',
             header: t.tab.fields.lot,
             width: '160px',
+            align: 'start' as const,
             render: (row: IssueRow) => joined(row, (line) => line.lotNo),
           },
         ]
@@ -115,6 +134,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
             key: 'location',
             header: t.tab.fields.location,
             width: '140px',
+            align: 'center' as const,
             render: (row: IssueRow) => joined(row, (line) => locationNameOf(line.sourceLocationId)),
           },
         ]
@@ -123,6 +143,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       key: 'qty',
       header: t.tab.fields.qty,
       width: '96px',
+      align: 'center',
       render: (row) =>
         joined(
           row,
@@ -133,6 +154,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       key: 'approval',
       header: t.tab.fields.approval,
       width: '96px',
+      align: 'center',
       render: (row) =>
         approvalLabelOf(
           issueStateOf(
@@ -141,10 +163,19 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
           ),
         ),
     },
-    { key: 'issue', header: t.tab.fields.issue, width: '96px', render: issueLabelOf },
+    {
+      key: 'issue',
+      header: t.tab.fields.issue,
+      width: '96px',
+      align: 'center',
+      render: issueLabelOf,
+    },
     {
       key: 'issuedAt',
       header: t.tab.fields.issuedAt,
+      width: '160px',
+      align: 'center',
+      sortable: true,
       render: (row) => formatDateTime(row.issuedAt),
     },
   ];
@@ -187,31 +218,54 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
         </div>
       ) : (
         <>
-          <IssueTable
-            storageKey={`omf-mes:stock-status:columns:disposal:${target.kind === 'lot' ? 'lot' : target.isLocationView ? 'location' : 'item'}`}
-            label={messages.stockStatus.detailTabs.disposal}
-            columns={columns}
-            rows={visible}
-            selectedIds={selectedIds}
-            onSelect={setSelectedIds}
-            emptyTitle={t.tab.empty}
-          />
-          {total > TAB_PAGE_SIZE && (
-            <PageNav
-              meta={{ page: current, size: TAB_PAGE_SIZE, total }}
-              onChangePage={(next) => {
-                setPage(next);
-                setSelectedIds([]);
-              }}
-            />
-          )}
+          {/* 「재고 정보」 탭과 같은 틀 — 구획 제목 · 표 · 가는 선으로 가른 결재 진행(사용자 지시 — 디자인 통일). */}
+          <DetailBlock title={t.search.listTitle}>
+            <div className="stock-status-row-detail-table">
+              <IssueTable
+                storageKey={`omf-mes:stock-status:columns:disposal:${target.kind === 'lot' ? 'lot' : target.isLocationView ? 'location' : 'item'}`}
+                label={messages.stockStatus.detailTabs.disposal}
+                columns={columns}
+                rows={visible}
+                selectedIds={selectedIds}
+                onSelect={setSelectedIds}
+                emptyTitle={t.tab.empty}
+                sort={{
+                  key: 'issuedAt',
+                  direction: issuedAtOrder === 'asc' ? 'ascending' : 'descending',
+                }}
+                onSortChange={(next) => {
+                  setIssuedAtOrder(
+                    next === null
+                      ? issuedAtOrder === 'asc'
+                        ? 'desc'
+                        : 'asc'
+                      : next.direction === 'ascending'
+                        ? 'asc'
+                        : 'desc',
+                  );
+                  setPage(1);
+                }}
+              />
+            </div>
+            {total > TAB_PAGE_SIZE && (
+              <PageNav
+                meta={{ page: current, size: TAB_PAGE_SIZE, total }}
+                onChangePage={(next) => {
+                  setPage(next);
+                  setSelectedIds([]);
+                }}
+              />
+            )}
+          </DetailBlock>
           {total > 0 && (
-            <IssueSelectionPanel
-              issues={selected}
-              approvalOf={approvalOf}
-              onChanged={onChanged}
-              {...(canRequest ? { onRequest: () => setIsRequesting(true) } : {})}
-            />
+            <section className="stock-status-detail-block is-divided" aria-label={t.approval.title}>
+              <IssueSelectionPanel
+                issues={selected}
+                approvalOf={approvalOf}
+                onChanged={onChanged}
+                {...(canRequest ? { onRequest: () => setIsRequesting(true) } : {})}
+              />
+            </section>
           )}
         </>
       )}

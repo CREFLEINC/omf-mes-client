@@ -18250,6 +18250,9 @@ dialog.disposal-batch-dialog {
 
 .disposal-approval-head > h3 {
   margin: 0;
+  /* 현황 관리 상세 칸의 구획 제목과 같은 크기(사용자 지시 — 디자인 통일). */
+  font: var(--type-title-md);
+  letter-spacing: var(--type-title-md-tracking);
 }
 
 .disposal-approval-head > .iqc-inspection-action-note {
@@ -18355,8 +18358,18 @@ dialog.disposal-batch-dialog .po-board-split.inspection-split.is-stacked > .list
   gap: var(--space-3);
 }
 
-.stock-status-disposal-tab > .wide-table {
+.stock-status-disposal-tab .wide-table {
   overflow-x: auto;
+}
+
+/* 구획 안의 표도 칸 폭을 넘지 않게(구획 격자 열을 칸 폭으로 묶는다). */
+.stock-status-disposal-tab > .stock-status-detail-block {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 「폐기」 탭 표 — 줄은 한 줄(출고 일시가 두 줄로 꺾이지 않게 · 사용자 지시). */
+.stock-status-disposal-tab .disposal-issue-table :is(td, th) {
+  white-space: nowrap;
 }
 
 .stock-status-disposal-tab > .iqc-inspection-action-note {
@@ -45986,13 +45999,23 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
  * 재고 현황 · 상태 조회 — 가운데로 둔 열(수량 · 단위 · 상태 · 소유, 상세의 LOT별 재고 · 처리 대기 판정, 수불 이력)은 본문칸도 가운데
  * (사용자 지시 2026-12-02). 위 「본문칸 왼쪽」 규칙보다 무거워야 이긴다.
  */
-[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+/*
+ * ⚠ 「본문칸 왼쪽」 규칙이 :has() · :not() 인자만큼 무거워 이 규칙을 이기고 있었다(가운데로 둔 열이 왼쪽에 섰다 ·
+ * omf-all-around#395 실검증). 속성 하나를 더 얹어 확실히 이긴다. 「폐기」 탭 표도 같다.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
   :is(
       .stock-status-balance-table,
       .stock-status-row-detail-table,
-      .stock-status-history-table
-    ):is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table)
+      .stock-status-history-table,
+      .disposal-issue-table
+    ):is(
+      .stock-status-balance-table,
+      .stock-status-row-detail-table,
+      .stock-status-history-table,
+      .disposal-issue-table
+    )
   table
   > tbody
   > tr
