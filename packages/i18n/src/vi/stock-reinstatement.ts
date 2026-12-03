@@ -88,6 +88,8 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
       remarks: 'Nhập ghi chú',
     },
     noStockableLocation: 'Kho này không có vị trí nào để tồn kho. Hãy chọn kho khác.',
+    targetHiddenNotDefect:
+      'Tồn kho của LOT này không ở kho hàng lỗi nên không hiển thị kho chuyển đến. Chỉ có thể đăng ký lại tồn kho đang ở kho hàng lỗi.',
     noTargetWarehouse:
       'Không có kho nào để chuyển mặt hàng này. Hãy đăng ký kho trước trong quản lý kho.',
   },
@@ -122,6 +124,7 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     already: 'Đánh giá này đã được đăng ký lại rồi. Danh sách chờ đã được tải lại.',
     released: 'Mục tạm giữ đã được gỡ trước ở đường khác. Hãy kiểm tra lại danh sách chờ.',
     notEligible: 'Đánh giá hiện tại không đăng ký lại được. Hãy kiểm tra lại danh sách chờ.',
-    invalidState: 'Không thể đăng ký lại với trạng thái tồn kho hiện tại. Hãy kiểm tra trạng thái của LOT này và tồn kho ở kho hàng lỗi.',
+    invalidState:
+      'Không thể đăng ký lại với trạng thái tồn kho hiện tại. Hãy kiểm tra trạng thái của LOT này và tồn kho ở kho hàng lỗi.',
   },
 };
