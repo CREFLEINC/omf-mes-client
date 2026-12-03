@@ -22665,7 +22665,7 @@ export interface paths {
           warehouseId?: number;
           /** @description 현재 단계(하위 사슬에서 가장 멀리 간 단계)로 거른다 — 여럿을 쉼표로 */
           currentStageCode?: (
-            'RECEIVED' | 'CONSUMED' | 'PRODUCED' | 'PRODUCTION_RECEIVED' | 'PACKED' | 'SHIPPED'
+            'RECEIVED' | 'CONSUMED' | 'PRODUCED' | 'PRODUCTION_RECEIVED' | 'SHIPPED'
           )[];
           page?: number;
           size?: number;
@@ -22703,11 +22703,6 @@ export interface paths {
                     productionReceived: {
                       lotCount: number;
                     };
-                    /** @description 포장 확정(PACKED) 취급 단위만 */
-                    packed: {
-                      lotCount: number;
-                      handlingUnitCount: number;
-                    };
                     shipped: {
                       lotCount: number;
                       shipmentCount: number;
@@ -22721,7 +22716,6 @@ export interface paths {
                     | 'CONSUMED'
                     | 'PRODUCED'
                     | 'PRODUCTION_RECEIVED'
-                    | 'PACKED'
                     | 'SHIPPED';
                   /** @description 추정 이음이 있을 때만 값 — 이어진 생산 LOT 이 하나라도 W/O 단위 추정이면 WORK_ORDER_ESTIMATE, 아니면 LOT_GENEALOGY_ESTIMATE. 이어진 생산 LOT 이 없으면(투입 없음·투입만) null. 장부 P-119 */
                   basis: components['schemas']['LotFlowBasis'] | null;
@@ -22733,7 +22727,6 @@ export interface paths {
                 CONSUMED: number;
                 PRODUCED: number;
                 PRODUCTION_RECEIVED: number;
-                PACKED: number;
                 SHIPPED: number;
               };
             };
@@ -22810,7 +22803,7 @@ export interface paths {
           /** @description 그 고객사로 출하된 LOT */
           customerId?: number;
           /** @description 현재 단계(하위 사슬에서 가장 멀리 간 단계)로 거른다 — 여럿을 쉼표로 */
-          currentStageCode?: ('PRODUCED' | 'PRODUCTION_RECEIVED' | 'PACKED' | 'SHIPPED')[];
+          currentStageCode?: ('PRODUCED' | 'PRODUCTION_RECEIVED' | 'SHIPPED')[];
           page?: number;
           size?: number;
         };
@@ -22847,10 +22840,6 @@ export interface paths {
                     count: number;
                     qty: number;
                   };
-                  packed: {
-                    handlingUnitCount: number;
-                    qty: number;
-                  };
                   shipped: {
                     shipmentCount: number;
                     qty: number;
@@ -22862,14 +22851,13 @@ export interface paths {
                   };
                 };
                 /** @enum {string} */
-                currentStageCode: 'PRODUCED' | 'PRODUCTION_RECEIVED' | 'PACKED' | 'SHIPPED';
+                currentStageCode: 'PRODUCED' | 'PRODUCTION_RECEIVED' | 'SHIPPED';
               })[];
               page: components['schemas']['PageMeta'];
               /** @description 단계별 LOT 수 — 필터 전체를 세되 currentStageCode 조건만 빼고 센다(조건 칩 건수) */
               stageCounts: {
                 PRODUCED: number;
                 PRODUCTION_RECEIVED: number;
-                PACKED: number;
                 SHIPPED: number;
               };
             };
@@ -56118,7 +56106,7 @@ export interface components {
       receipts: components['schemas']['LotFlowReceipt'][];
       receivedQty: number;
     };
-    /** @description 출하(취소 제외) — 출하·취급 단위마다 한 줄. 포장 없이 LOT 을 직접 배분했으면 handlingUnitNo 가 null */
+    /** @description 출하(취소 제외) — 출하마다 한 줄 */
     LotFlowShipment: {
       /** Format: int64 */
       shipmentId: number;
@@ -62522,7 +62510,6 @@ export interface components {
         | 'SPLIT_LOT'
         | 'WORK_ORDER'
         | 'PRODUCTION_LOT'
-        | 'PACKAGE'
         | 'SHIPMENT'
         | 'STOCK'
         | 'SERIAL'
@@ -62629,7 +62616,6 @@ export interface components {
         | 'SPLIT'
         | 'CONSUMED'
         | 'PRODUCED'
-        | 'PACKED'
         | 'SHIPPED'
         | 'STOCKED'
         | 'PRODUCED_BY'
@@ -73879,12 +73865,6 @@ export interface components {
        * @example true
        */
       oqcPassed: boolean;
-      /**
-       * Format: double
-       * @description 이미 포장에 담긴 수량. 배분 잔여 = allocatedQty − packedQty 를 서버가 파생한다(L-2) ⛔ 없으면 화면이 잔여를 계산할 수 없다 — 항상 내린다(P-04-01 §5-6).
-       * @example 120
-       */
-      packedQty: number;
       /**
        * @description 출하 관리 코드(피처 010 FR-020) — 출하 상세에서만 싣는다(조회만)
        * @example BOX-0001

@@ -192,7 +192,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       WORK_ORDER: 'W/O',
       PRODUCTION_LOT: 'LOT sản xuất',
       SEMI_LOT: 'LOT bán thành phẩm',
-      PACKAGE: 'Đóng gói',
       SHIPMENT: 'Xuất hàng',
       STOCK: 'Tồn kho',
       SERIAL: 'Sê-ri',
