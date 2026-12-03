@@ -18,6 +18,7 @@ import { DisposalRequestDialog } from '../product-disposal-request/request-dialo
 import { useUomLookup } from '../product-disposal-request/lookups';
 import {
   useApprovalStatuses,
+  useDecisionsRequested,
   useIssueLines,
   useLotIssues,
   useScrapDecisionLots,
@@ -191,7 +192,13 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   const selected = issues.rows.filter((row) => selectedIds.includes(row.goodsIssueId));
   const approvalOf = (row: IssueRow) =>
     row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId);
-  const isCheckable = (row: IssueRow) => isActionableIssue(issueStateOf(row, approvalOf(row)));
+  /* 반려 전표는 그 판정을 이미 다시 요청했는지 읽어 가른다 — 다시 요청했으면 정보만 본다. */
+  const rejectedDecisionIds = visible
+    .filter((row) => issueStateOf(row, approvalOf(row)) === 'rejected')
+    .map((row) => row.sourceDocumentId);
+  const decisions = useDecisionsRequested(rejectedDecisionIds);
+  const isCheckable = (row: IssueRow) =>
+    isActionableIssue(issueStateOf(row, approvalOf(row)), decisions.requestedOf(row.sourceDocumentId));
 
   return (
     <div className="stock-status-disposal-tab">
@@ -297,6 +304,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
           onClose={() => setReRequest(null)}
           onDone={() => {
             setReRequest(null);
+            decisions.refetch();
             issues.refetch();
             onChanged();
           }}

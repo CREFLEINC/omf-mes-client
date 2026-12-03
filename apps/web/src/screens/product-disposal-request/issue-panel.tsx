@@ -28,7 +28,7 @@ import { useUomLookup } from './lookups';
 import { useDisposalPostMutation, useDisposalResubmitMutation } from './mutations';
 import {
   useApprovalDetail,
-  useDisposalTargets,
+  useDecisionsRequested,
   useIssueDetail,
   type GoodsIssueLine,
 } from './queries';
@@ -308,22 +308,22 @@ export const IssuePanel = ({ issue, onChanged, onRequest }: IssuePanelProps) => 
   });
 
   /*
-   * 반려 전표 — 원천 판정이 아직 처리 대기면 [폐기 요청], 이미 다시 요청했으면(대기에서 빠짐) 그렇다고 알린다.
+   * 반려 전표 — 원천 판정에 살아 있는 폐기 요청이 없으면 [폐기 요청], 이미 다시 요청했으면 그렇다고 알린다.
    * 판정 · LOT 은 전표 상세에서 읽는다(목록 응답에는 원천 번호가 없다).
    */
   const reTarget: ReRequestTarget | null =
     detail.data === undefined || detail.data.lines[0] === undefined
       ? null
       : { decisionId: detail.data.goodsIssue.sourceDocumentId, lotId: detail.data.lines[0].lotId };
-  const pendingOfLot = useDisposalTargets(
-    1,
-    undefined,
-    reTarget?.lotId ?? null,
-    /* 결재가 걸린 출고 전 전표만 — 반려인지는 결재를 읽은 뒤 가른다. */
+  /* 결재가 걸린 출고 전 전표만 묻는다 — 반려인지는 결재를 읽은 뒤 가른다. */
+  const decision = useDecisionsRequested(
     reTarget !== null &&
       (issue?.approvalRequestId ?? null) !== null &&
-      issue?.statusCode !== ISSUE_STATUS_POSTED,
+      issue?.statusCode !== ISSUE_STATUS_POSTED
+      ? [reTarget.decisionId]
+      : [],
   );
+  const reRequested = reTarget === null ? null : decision.requestedOf(reTarget.decisionId);
 
   if (issue === null) return <PickIssueEmpty />;
 
@@ -336,14 +336,8 @@ export const IssuePanel = ({ issue, onChanged, onRequest }: IssuePanelProps) => 
           ? { kind: 'failed' }
           : { kind: 'loaded', statusCode: approval.data.request.statusCode };
   const state = issueStateOf(issue, approvalQuery);
-  const reRequestable =
-    reTarget !== null &&
-    (pendingOfLot.data?.items.some(
-      (target) => target.dispositionDecisionId === reTarget.decisionId,
-    ) ??
-      false);
-  const alreadyReRequested =
-    state === 'rejected' && pendingOfLot.data !== undefined && !reRequestable;
+  const reRequestable = reTarget !== null && reRequested === false;
+  const alreadyReRequested = state === 'rejected' && reRequested === true;
   const isBusy = post.isSaving || resubmit.isSaving;
   const stateNote =
     alreadyReRequested

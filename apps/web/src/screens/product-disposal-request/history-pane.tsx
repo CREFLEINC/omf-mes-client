@@ -22,7 +22,12 @@ import {
   type ApprovalStatusQuery,
   type IssueState,
 } from './issue-state';
-import { EMPTY_HISTORY_SEARCH, type IssueHistorySearch, type IssueHistoryView } from './queries';
+import {
+  EMPTY_HISTORY_SEARCH,
+  useDecisionsRequested,
+  type IssueHistorySearch,
+  type IssueHistoryView,
+} from './queries';
 import { IssueTable } from './issue-table';
 import { formatDateTime, isProductDisposal, type IssueRow } from './types';
 
@@ -204,6 +209,12 @@ export const HistoryPane = ({
   ];
 
   const selected = rows.filter((row) => selectedIds.includes(row.goodsIssueId));
+  /* 반려 전표는 그 판정을 이미 다시 요청했는지 읽어 가른다 — 다시 요청했으면 정보만 본다. */
+  const decisions = useDecisionsRequested(
+    rows
+      .filter((row) => issueStateOf(row, approvalOf(row)) === 'rejected')
+      .map((row) => row.sourceDocumentId),
+  );
 
   const body =
     error !== null && error !== undefined ? (
@@ -224,7 +235,12 @@ export const HistoryPane = ({
           columns={columns}
           rows={rows}
           selectedIds={selectedIds}
-          isCheckable={(row) => isActionableIssue(issueStateOf(row, approvalOf(row)))}
+          isCheckable={(row) =>
+            isActionableIssue(
+              issueStateOf(row, approvalOf(row)),
+              decisions.requestedOf(row.sourceDocumentId),
+            )
+          }
           onSelect={onSelect}
           emptyTitle={t.history.emptyTitle}
           sort={{

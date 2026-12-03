@@ -282,6 +282,42 @@ export interface IssueHistoryResult {
 }
 
 /**
+ * 판정마다 「살아 있는 폐기 요청이 있는가」(`disposalRequested`) — 반려 전표를 다시 요청할 수 있는지 가른다(omf-all-around#395).
+ * 참이면 같은 판정으로 이미 다시 요청한 것이다(반려된 전표는 빼고 센다 · 계약). 못 읽었거나 읽는 중이면 `null`.
+ */
+export const useDecisionsRequested = (
+  decisionIds: readonly number[],
+): { requestedOf: (id: number) => boolean | null; refetch: () => void } => {
+  const { client } = useApiClient();
+  const ids = [...new Set(decisionIds)];
+
+  const results = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ['product-disposal-request', 'decision', id] as const,
+      queryFn: () =>
+        runRequest(() =>
+          client.GET('/quality/disposition-decisions/{dispositionDecisionId}', {
+            params: { path: { dispositionDecisionId: id } },
+          }),
+        ),
+    })),
+  });
+
+  const byId = new Map<number, boolean | null>();
+  ids.forEach((id, index) => {
+    const data = results[index]?.data;
+    byId.set(id, data === undefined ? null : data.disposalRequested === true);
+  });
+
+  return {
+    requestedOf: (id) => byId.get(id) ?? null,
+    refetch: () => {
+      for (const result of results) void result.refetch();
+    },
+  };
+};
+
+/**
  * 「처리 이력」 — **처분 판정에서 올린 폐기 출고들.**
  *
  * ⭐ **원천 문서 유형과 메뉴 범위로 좁힌다**(omf-all-around#375) — 목록 질의에 그 두 축이 생겼다. 그래서 자재 폐기

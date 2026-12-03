@@ -26,9 +26,12 @@ export type ApprovalStatusQuery =
   | { kind: 'failed' }
   | { kind: 'loaded'; statusCode: string };
 
-/** 체크할 수 있는 전표 — 기타출고(승인 · 출고 전) 또는 폐기 요청(반려)을 할 수 있는 것(사용자 지시 · omf-all-around#395). */
-export const isActionableIssue = (state: IssueState): boolean =>
-  state === 'approved' || state === 'rejected';
+/**
+ * 체크할 수 있는 전표 — 기타출고(승인 · 출고 전) 또는 폐기 요청(반려, 같은 판정으로 아직 다시 요청하지 않음)을 할 수 있는 것
+ * (사용자 지시 · omf-all-around#395). `reRequested` 는 그 판정에 살아 있는 폐기 요청이 있는가 — 모르면 `null`(체크 안 함).
+ */
+export const isActionableIssue = (state: IssueState, reRequested: boolean | null): boolean =>
+  state === 'approved' || (state === 'rejected' && reRequested === false);
 
 export const issueStateOf = (row: IssueRow, approval: ApprovalStatusQuery | null): IssueState => {
   if (row.statusCode === ISSUE_STATUS_POSTED) return 'posted';
