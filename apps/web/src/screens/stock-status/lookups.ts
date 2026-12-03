@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -136,16 +137,21 @@ export const lookupKeys = {
  * **이 화면의 필수 조건이라 늘 부른다.** 고르기 전에는 조회 자체가 나가지 않으므로
  * 이 목록이 오지 않으면 사용자가 화면에서 할 수 있는 일이 아무것도 없다.
  */
-export const useWarehouseOptions = (): LookupResult => {
+const useWarehouseQuery = (enabled = true) => {
   const { client } = useApiClient();
 
-  const query = useQuery({
+  return useQuery({
     queryKey: lookupKeys.warehouses,
+    enabled,
     queryFn: () =>
       runRequest(() =>
         client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
       ),
   });
+};
+
+export const useWarehouseOptions = (): LookupResult => {
+  const query = useWarehouseQuery();
 
   const data = query.data;
 
@@ -163,6 +169,18 @@ export const useWarehouseOptions = (): LookupResult => {
       void query.refetch();
     },
   };
+};
+
+/** 불량창고 id — 창고 선택칸과 같은 조회를 나눠 쓴다. 오기 전에는 `undefined`. */
+export const useDefectWarehouseIds = (enabled: boolean): Set<number> | undefined => {
+  const { data } = useWarehouseQuery(enabled);
+  return useMemo(
+    () =>
+      data === undefined
+        ? undefined
+        : new Set(data.items.filter((item) => item.isDefect).map((item) => item.warehouseId)),
+    [data],
+  );
 };
 
 /**

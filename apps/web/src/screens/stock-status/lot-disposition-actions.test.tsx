@@ -18,14 +18,20 @@ vi.mock('../stock-reinstatement/reinstatement-dialog', () => ({
 }));
 
 /** 그 LOT 의 처리 대기 판정만 주고, 무엇을 물었는지 남긴다. */
+const DEFECT_WAREHOUSE = 91;
+const FG_WAREHOUSE = 92;
+
 const renderActions = (
   decisions: {
     dispositionDecisionId: number;
     dispositionTypeCode: string;
+    lotId?: number;
     lotNo?: string;
     decisionQty?: number;
   }[],
   target: DispositionTarget = { lotId: 6101 },
+  /** 판정 LOT 재고가 있는 창고(LOT 별 잔액) — 재등록은 불량창고 재고만 되돌린다(omf-all-around#397). */
+  stockWarehouseId: number = DEFECT_WAREHOUSE,
 ) => {
   const sent: Request[] = [];
   const stub = createStubFetch([
@@ -33,6 +39,38 @@ const renderActions = (
       match: (request) => new URL(request.url).pathname === '/quality/disposition-decisions',
       respond: () =>
         jsonResponse({ items: decisions, page: { page: 1, size: 50, total: decisions.length } }),
+    },
+    {
+      match: (request) => new URL(request.url).pathname === '/mdm/warehouses',
+      respond: () =>
+        jsonResponse({
+          items: [
+            {
+              warehouseId: DEFECT_WAREHOUSE,
+              warehouseCode: 'WH-DEF',
+              warehouseName: '불량',
+              isDefect: true,
+              isActive: true,
+            },
+            {
+              warehouseId: FG_WAREHOUSE,
+              warehouseCode: 'WH-FG',
+              warehouseName: '제품',
+              isDefect: false,
+              isActive: true,
+            },
+          ],
+          page: { page: 1, size: 100, total: 2 },
+        }),
+    },
+    {
+      match: (request) => new URL(request.url).pathname === '/inventory/balances',
+      respond: () =>
+        jsonResponse({
+          summary: {},
+          items: [{ warehouseId: stockWarehouseId, lotId: 6101, onHandQty: 10 }],
+          page: { page: 1, size: 100, total: 1 },
+        }),
     },
   ]);
   const { queryClient } = renderWithProviders(
@@ -129,6 +167,26 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     const dialog = await screen.findByRole('dialog', { name: t.pick.disposalTitle });
     expect(within(dialog).getByRole('radio', { name: /LOT-A/ })).toBeChecked();
     expect(within(dialog).getByRole('radio', { name: /LOT-B/ })).toBeInTheDocument();
+  });
+
+  /* 재등록은 불량창고 재고만 되돌린다 — 못 하는 단추는 세우지 않고 안내만(사용자 지시 2026-12-03 · omf-all-around#397). */
+  it('판정 LOT 재고가 불량창고에 있으면 [재등록]을 세운다', async () => {
+    renderActions([{ dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 }]);
+
+    expect(await screen.findByRole('button', { name: t.actions.reinstate })).toBeEnabled();
+    expect(screen.queryByText(t.actions.notInDefectWarehouse)).toBeNull();
+  });
+
+  it('판정 LOT 재고가 불량창고에 없으면 [재등록] 대신 안내만 낸다', async () => {
+    renderActions(
+      [{ dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 }],
+      { lotId: 6101 },
+      FG_WAREHOUSE,
+    );
+
+    expect(await screen.findByText(t.actions.notInDefectWarehouse)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.actions.reinstate })).toBeNull();
+    expect(screen.queryByText(t.actions.noDisposition)).toBeNull();
   });
 
   /* 재등록은 수불을 남긴다 — 수불 이력이 새로고침 전까지 낡아 있지 않게 한다(omf-all-around#388). */

@@ -1,6 +1,6 @@
 import { Button, Dialog, Icon, Radio, RadioGroup } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -8,6 +8,7 @@ import { runRequest } from '../../patterns/request';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
 import { ReinstatementDialog } from '../stock-reinstatement/reinstatement-dialog';
+import { useDefectWarehouseIds } from './lookups';
 import { balanceKeys, lotKeys, transactionKeys } from './queries';
 
 const t = messages.stockStatus;
@@ -66,6 +67,41 @@ export const usePendingDecisions = (target: DispositionTarget, scope: StockScope
       }));
     },
   });
+};
+
+/**
+ * 판정 LOT 가운데 불량창고에 재고가 있는 것 — 재등록은 불량창고 재고만 되돌린다(서버 409 INVALID_STATE).
+ * 다 오기 전에는 `undefined`(단추도 안내도 내지 않는다). 재등록 · 폐기 저장 뒤 `balanceKeys.all` 로 함께 다시 읽는다.
+ */
+const NO_LOTS = new Set<number>();
+
+const useLotsWithDefectStock = (lotIds: number[]): Set<number> | undefined => {
+  const { client } = useApiClient();
+  const defectWarehouseIds = useDefectWarehouseIds(lotIds.length > 0);
+  const balances = useQueries({
+    queries: lotIds.map((lotId) => ({
+      queryKey: [...balanceKeys.all, 'lot-locations', lotId] as const,
+      queryFn: () =>
+        runRequest(() =>
+          client.GET('/inventory/balances', {
+            params: { query: { lotId, groupBy: 'LOCATION', size: 100 } },
+          }),
+        ),
+    })),
+  });
+
+  if (lotIds.length === 0) return NO_LOTS;
+  if (defectWarehouseIds === undefined || balances.some((result) => result.data === undefined)) {
+    return undefined;
+  }
+  return new Set(
+    lotIds.filter((_, index) =>
+      (balances[index]?.data?.items ?? []).some(
+        (row) =>
+          row.warehouseId != null && defectWarehouseIds.has(row.warehouseId) && row.onHandQty > 0,
+      ),
+    ),
+  );
 };
 
 const isReinstatable = (decision: PendingDecision): boolean =>
@@ -153,8 +189,29 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
   const [disposal, setDisposal] = useState<PendingDecision | null>(null);
 
   const decisions = target === null ? [] : (pending.data ?? []);
-  const reinstatable = decisions.filter(isReinstatable);
+  const reinstatableDecisions = decisions.filter(isReinstatable);
   const scrap = decisions.filter(isScrap);
+  /*
+   * 재고가 불량창고에 없는 LOT 의 판정은 재등록 단추를 세우지 않고 안내만 낸다(사용자 지시 2026-12-03 ·
+   * omf-all-around#397). LOT 이 없는 판정은 가를 수 없어 그대로 둔다.
+   */
+  const lotsWithDefectStock = useLotsWithDefectStock([
+    ...new Set(
+      reinstatableDecisions.flatMap((decision) =>
+        decision.lotId === null ? [] : [decision.lotId],
+      ),
+    ),
+  ]);
+  const reinstatable =
+    lotsWithDefectStock === undefined
+      ? []
+      : reinstatableDecisions.filter(
+          (decision) => decision.lotId === null || lotsWithDefectStock.has(decision.lotId),
+        );
+  const notInDefectWarehouse =
+    lotsWithDefectStock !== undefined &&
+    reinstatableDecisions.length > 0 &&
+    reinstatable.length === 0;
 
   const refresh = (): void => {
     void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
@@ -207,12 +264,21 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
           {t.actions.requestDisposal}
         </Button>
       )}
-      {target !== null && pending.isSuccess && reinstatable.length === 0 && scrap.length === 0 && (
+      {notInDefectWarehouse && (
         <p className="iqc-inspection-action-note" data-tone="info" role="status">
           <Icon name="info" size={16} aria-hidden />
-          {t.actions.noDisposition}
+          {t.actions.notInDefectWarehouse}
         </p>
       )}
+      {target !== null &&
+        pending.isSuccess &&
+        reinstatableDecisions.length === 0 &&
+        scrap.length === 0 && (
+          <p className="iqc-inspection-action-note" data-tone="info" role="status">
+            <Icon name="info" size={16} aria-hidden />
+            {t.actions.noDisposition}
+          </p>
+        )}
       {picking !== null && (
         <PickDialog
           action={picking}
