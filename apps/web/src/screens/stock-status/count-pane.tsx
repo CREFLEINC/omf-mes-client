@@ -12,7 +12,6 @@ import {
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { DateRangeFields } from '../../patterns/date-range-fields';
@@ -34,7 +33,6 @@ import {
 } from '../stocktaking/code-options';
 import { useItemNames, useLotLookup } from '../stocktaking/lookups';
 import { useInventoryCountClose } from '../stocktaking/queries';
-import { stockAdjustEntryPath } from '../stocktaking/result-pane';
 import type { CountView } from '../stocktaking/types';
 import { CountInputTable, type InputGroupAxis } from './count-input-table';
 import { editedLocationIds, inputBlockReason, toInputRows, type CountLine } from './count-lines';
@@ -127,6 +125,8 @@ export interface CountPaneProps {
   onSelectCount: (inventoryCountId: number) => void;
   /** 고른 실사를 다시 눌러 푼다(사용자 지시 2026-12-03). */
   onDeselectCount: () => void;
+  /** [재고 조정] — 현황 관리의 재고조정 창을 이 실사(차이 있는 줄)로 연다(omf-all-around#394). */
+  onAdjustCount: (count: { inventoryCountId: number; warehouseId: number; countNo: string }) => void;
   onPickLocation: (locationId: number) => void;
 }
 
@@ -154,10 +154,10 @@ export const CountPane = ({
   onChangeSubTab,
   onSelectCount,
   onDeselectCount,
+  onAdjustCount,
   onPickLocation,
 }: CountPaneProps) => {
   const toast = useToast();
-  const navigate = useNavigate();
   const reasonIdRoot = useId();
   const statusNames = useCountStatusNames();
   const codeLists = useStocktakingCodeLists();
@@ -558,7 +558,11 @@ export const CountPane = ({
                 disabled={!canAdjust || isWorking}
                 onClick={() => {
                   guard(() => {
-                    void navigate(stockAdjustEntryPath(detail.count.inventoryCountId, scope));
+                    onAdjustCount({
+                      inventoryCountId: detail.count.inventoryCountId,
+                      warehouseId: detail.count.warehouseId,
+                      countNo: detail.count.inventoryCountNo,
+                    });
                   });
                 }}
               >

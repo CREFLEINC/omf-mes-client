@@ -94,7 +94,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     closedNo: 'Số kiểm kê',
     closedStatus: 'Trạng thái sau khi chốt',
     adjustmentNote: (varianceCount: number): string =>
-      `Còn ${String(varianceCount)} chênh lệch. Hãy xử lý tiếp ở điều chỉnh tồn kho.`,
+      `Còn ${String(varianceCount)} chênh lệch. Hãy xử lý tiếp bằng [Đăng ký điều chỉnh].`,
   },
   loading: {
     counts: 'Đang tải danh sách kiểm kê',

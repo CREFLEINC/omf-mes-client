@@ -44,16 +44,7 @@ import {
   notificationFixtures,
   notificationListBody,
 } from '../screens/notification-center/fixtures';
-import {
-  countFixtures as adjustCountFixtures,
-  itemFixtures as adjustItemFixtures,
-  locationFixtures as adjustLocationFixtures,
-  lotFixtures as adjustLotFixtures,
-  uomFixtures as adjustUomFixtures,
-  warehouseFixtures as adjustWarehouseFixtures,
-} from '../screens/stock-adjust/fixtures';
 import { countDetailBody } from '../screens/stocktaking/fixtures';
-import { stockAdjustEntryPath } from '../screens/stocktaking/result-pane';
 import {
   createStubFetch,
   jsonResponse,
@@ -252,16 +243,6 @@ const productionOrderRoutes = (): StubRoute[] => [
   lookupRoute('/production/work-orders', []),
   lookupRoute('/mdm/code-values', []),
   lookupRoute('/mdm/uoms', []),
-];
-
-/** W-01-12가 첫 진입에 부르는 것들 — 실사 목록과 이름 풀이 다섯. */
-const stockAdjustRoutes = (): StubRoute[] => [
-  lookupRoute('/inventory/counts', adjustCountFixtures),
-  lookupRoute('/mdm/warehouses', adjustWarehouseFixtures),
-  lookupRoute('/mdm/locations', adjustLocationFixtures),
-  lookupRoute('/mdm/items', adjustItemFixtures),
-  lookupRoute('/mdm/uoms', adjustUomFixtures),
-  lookupRoute('/trace/lots', adjustLotFixtures),
 ];
 
 /** 옛 적치 규칙 주소가 넘겨 주는 창고·Location 화면이 첫 진입에 부르는 이름 풀이. */
@@ -758,6 +739,7 @@ describe('appRouter', () => {
    * 비슷하면 손으로 고칠 때 서로의 화면이 열린다.
    */
   it('재고조정이 자재창고 앞머리로 등록돼 있다', () => {
+    /* 화면은 없앴고(omf-all-around#394) 옛 주소만 현황 관리로 넘기는 줄로 남는다. */
     expect(routedPaths()).toContain('/logistics/stock-adjust');
     expect(routedPaths()).not.toContain('/inventory/adjustments');
     expect(routedPaths()).not.toContain('/logistics/stock-status/adjust');
@@ -827,80 +809,40 @@ describe('appRouter — 옛 적치 규칙 주소', () => {
 });
 
 /**
- * **W-01-12는 진입 경로가 둘인 첫 화면이다** — 사이드바 항목(D-19)과 재고실사 마감 결과의
- * 링크(D-18). 직접 등록이 다른 화면을 거치지 않고 들어오는 정상 경로라서 메뉴에도 둔다
- * (원천이 셋 — 착수 이슈 §6).
- *
- * 이 describe가 두 경로를 양쪽에서 잰다 — 메뉴에 있고, 링크가 가리키는 주소가 실재한다.
+ * 재고조정 탭을 없앴다(omf-all-around#394) — 조정은 현황 관리의 [재고조정] · 재고실사의 [조정 등록]에서 한다.
+ * 메뉴에 탭이 없고, 옛 주소(북마크 · 옛 실사 링크)는 그 메뉴의 현황 관리 · 재고실사로 넘어간다.
  */
-describe('appRouter — 재고조정의 진입 경로', () => {
-  /*
-   * **C46** — 메뉴에 항목이 있다. 주소와 글자를 **둘 다** 센다: 주소만 보면 이름이 다른 메뉴가
-   * 같은 화면을 열어도 통과하고, 글자만 보면 이름만 같고 다른 곳으로 가는 메뉴가 통과한다.
-   */
-  it('사이드바의 자재 재고 관리 묶음에서 이 화면 탭으로 닿는다', async () => {
-    expect(await hubTabLinks('자재 재고 관리')).toContainEqual({
-      name: '재고조정',
-      href: '/logistics/stock-adjust',
-    });
+describe('appRouter — 없앤 재고조정 탭', () => {
+  it('자재 재고 관리 묶음에 재고조정 탭이 없다', async () => {
+    const links = await hubTabLinks('자재 재고 관리');
+
+    /* 짝 양성 — 묶음 탭은 실제로 읽혔다. */
+    expect(links).toContainEqual({ name: '자재 현황 관리', href: '/logistics/stock-status' });
+    expect(links.map((link) => link.href)).not.toContain('/logistics/stock-adjust');
   });
 
-  /*
-   * **사이드바 대조와 같은 형태의 이음매다.** 재고실사의 마감 결과 링크와 라우트 표는 서로 다른
-   * 파일에 있고 서로를 참조하지 않는다 — 한쪽만 고치면 죽은 링크가 남는데, 그 슬라이스의 시험은
-   * `href` 글자만 보고 이 화면의 시험은 라우트를 거치지 않아 **어느 쪽도 그 어긋남을 보지 못한다.**
-   */
-  it('재고실사 마감 결과 링크가 가리키는 주소가 라우트 표에 있다', () => {
-    const [pathname] = stockAdjustEntryPath(9001).split('?');
+  it('옛 주소로 들어가면 자재 현황 관리로 넘어간다', async () => {
+    renderRoutedApp('/logistics/stock-adjust', warehouseLocationRoutes());
 
-    expect(routedPaths()).toContain(pathname);
-  });
-
-  /*
-   * **C46·C47** — 그 링크의 주소로 들어가면 화면이 **그 실사의 맥락으로** 선다.
-   *
-   * 주소를 손으로 적지 않고 **링크가 만드는 값을 그대로 태운다** — 질의 열쇠(`count`)가 받는
-   * 쪽이 읽는 이름과 어긋나면 여기서 맥락 없는 화면이 서고 이 시험이 운다.
-   */
-  it('그 주소로 들어가면 대상 실사가 실린 화면이 선다', async () => {
-    renderWithProviders(<RoutedApp />, {
-      session: SYNTHETIC_SESSION,
-      fetch: createStubFetch(stockAdjustRoutes()),
-      route: stockAdjustEntryPath(9101),
-    });
-
-    expect(
-      await screen.findByRole('radio', { name: messages.stockAdjust.source.count }),
-    ).toBeChecked();
-    /* 목록이 도착해야 고른 실사가 이름으로 선다 — 번호만 실린 주소가 이름으로 풀리는 자리다. */
     await waitFor(() => {
-      expect(screen.getByLabelText(messages.stockAdjust.source.countField)).toHaveTextContent(
-        'SAMPLE-IC-9101 · 2026-08-17',
-      );
+      expect(currentLocation()).toBe('/logistics/stock-status');
     });
   });
 
-  /*
-   * **짝 음성** — 위 시험이 「무엇이든 그리기만 하면 통과」가 되지 않게, 맥락을 뺀 같은 주소가
-   * 실제로 **직접 등록** 갈래를 세우는 것을 함께 잰다(원천이 셋 · 실사 참조 공란이 정상).
-   * 사이드바로 들어오는 길이 바로 이 갈래다.
-   */
-  it('맥락 없이 그 주소로 들어가면 직접 등록 갈래로 선다', async () => {
-    renderWithProviders(<RoutedApp />, {
-      session: SYNTHETIC_SESSION,
-      fetch: createStubFetch(stockAdjustRoutes()),
-      route: '/logistics/stock-adjust',
-    });
+  it('옛 제품 주소는 제품 현황 관리로 넘어간다', async () => {
+    renderRoutedApp('/shipment/product-stock-adjust', warehouseLocationRoutes());
 
-    expect(
-      await screen.findByRole('radio', { name: messages.stockAdjust.source.direct }),
-    ).toBeChecked();
-    /*
-     * **앞 맥락이 새지 않았다**(전례가 가진 반대 축 — 리뷰 R-6②). 갈래만 재면 「고른 실사는
-     * 그대로인데 라디오만 직접 등록」인 상태를 통과시킨다 — 그 상태가 곧 화면과 주소가 다른
-     * 말을 하는 자리다.
-     */
-    expect(screen.queryByText('SAMPLE-IC-9101 · 2026-08-17')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(currentLocation()).toBe('/shipment/product-stock-status');
+    });
+  });
+
+  it('실사 번호를 단 옛 조정 링크는 그 실사를 고른 재고실사로 넘어간다', async () => {
+    renderRoutedApp('/logistics/stock-adjust?count=9101', warehouseLocationRoutes());
+
+    await waitFor(() => {
+      expect(currentLocation()).toBe('/logistics/stocktaking?ct=9101');
+    });
   });
 });
 

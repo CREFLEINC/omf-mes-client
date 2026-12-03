@@ -224,6 +224,8 @@ export type ResultView =
   | {
       kind: 'closed';
       inventoryCountId: number;
+      /** 실사 창고 — [조정 등록]이 여는 재고조정 창이 이 창고로 고정된다(omf-all-around#394). */
+      warehouseId: number;
       countNo: string;
       statusCode: string;
       summary: CountSummaryView;

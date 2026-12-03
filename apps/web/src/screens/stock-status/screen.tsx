@@ -1,4 +1,5 @@
 import {
+  AlertBanner,
   Breadcrumb,
   Button,
   Chip,
@@ -36,6 +37,9 @@ import {
   SplitOrientationToggle,
   useSplitOrientation,
 } from '../../patterns/split-orientation';
+import { AdjustDialog, type AdjustDoneNotice, type AdjustTarget } from './adjust-dialog';
+import { AdjustHistoryPane, type AdjustHistoryScope } from './adjust-history-pane';
+import type { AdjustBalanceQuery } from './adjust-queries';
 import { formatAsOf } from './as-of';
 import { BalanceFilterBar } from './balance-filter-bar';
 import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
@@ -155,6 +159,9 @@ const countCellText = (status: CountCellStatus): ReactNode => {
       return countCellBadge('info', tc.cell.partial(status.counted, status.total));
   }
 };
+
+/** 상세 박스 탭 — 정보 · (LOT별만) 수불 이력 · 조정 이력(omf-all-around#394 · 재고조정 권한이 있을 때만). */
+type DetailTab = 'info' | 'history' | 'adjust';
 
 /** 참조가 매 렌더 새로 만들어지면 이 값을 의존성에 둔 계산이 멈추지 않는다. */
 const EMPTY_ROWS: BalanceView[] = [];
@@ -402,7 +409,7 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
   const [pickedRowKey, setPickedRowKey] = useState<string | null>(null);
   /* LOT별 아래 구획의 탭 — LOT 정보 · 수불 이력(사용자 지시 2026-12-02). 고른 LOT 이 바뀌어도 보던 탭을 둔다. */
   /* 주소가 이력 기간 · 고른 거래를 담고 있으면(공유 · 새로고침) 수불 이력 탭으로 연다. */
-  const [detailTab, setDetailTab] = useState<'info' | 'history'>(() =>
+  const [detailTab, setDetailTab] = useState<DetailTab>(() =>
     searchParams.has(SELECTION_KEYS.historyFrom) || searchParams.has(SELECTION_KEYS.transaction)
       ? 'history'
       : 'info',
@@ -486,6 +493,18 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
 
     return next;
   };
+
+  /*
+   * 재고조정(omf-all-around#394) — 재고조정 탭을 없애고 여기서 조정한다. 권한 설정에서도 재고조정 화면을 뺐다(사용자 결정
+   * 2026-12-03) — 이 화면을 볼 수 있으면 [재고조정] · 조정 이력 탭도 쓴다. 메뉴 범위가 없으면 세우지 않는다.
+   */
+  const canAdjust = scope !== undefined;
+  const [adjustTarget, setAdjustTarget] = useState<AdjustTarget | null>(null);
+  const [adjustNotice, setAdjustNotice] = useState<AdjustDoneNotice | null>(null);
+  const [adjustFocus, setAdjustFocus] = useState<{
+    inventoryAdjustmentId: number;
+    inventoryAdjustmentNo: string;
+  } | null>(null);
 
   /*
    * **이력의 기간·쪽·고른 거래도 읽는 자리에서 판정한다**(`selectedLotId`와 같은 갈래).
@@ -956,6 +975,108 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
     </>
   );
 
+  /*
+   * 창의 줄에도 위 조회 조건을 그대로 적용한다(명세 결정 「창에 위 조회 조건 적용」) — 품목 선택 · 조건 더보기의
+   * 위치 · LOT · 상태 · 0 재고 포함. 창고는 대상이 정하고, 입하 LOT · 처리 대기만은 조정 범위와 무관해 싣지 않는다.
+   */
+  const adjustFilterQuery: AdjustBalanceQuery = {
+    ...(filterQuery.itemId === undefined ? {} : { itemId: filterQuery.itemId }),
+    ...(filterQuery.lotId === undefined ? {} : { lotId: filterQuery.lotId }),
+    ...(filterQuery.locationId === undefined ? {} : { locationId: filterQuery.locationId }),
+    ...(filterQuery.qualityStatusCode === undefined
+      ? {}
+      : { qualityStatusCode: filterQuery.qualityStatusCode }),
+    ...(filterQuery.inventoryStatusCode === undefined
+      ? {}
+      : { inventoryStatusCode: filterQuery.inventoryStatusCode }),
+    ...(filterQuery.ownershipTypeCode === undefined
+      ? {}
+      : { ownershipTypeCode: filterQuery.ownershipTypeCode }),
+    ...(filterQuery.includeZero === undefined ? {} : { includeZero: filterQuery.includeZero }),
+  };
+
+  /* 창을 여는 대상(명세 3-1) — 위치별은 고른 위치, 품목별은 고른 품목, LOT별은 고른 LOT. */
+  const adjustTargetOf = (): AdjustTarget | null => {
+    if (view === 'lot') {
+      if (selectedLotId === null || selectedRow === null) return null;
+
+      return {
+        kind: 'lot',
+        warehouseId,
+        lotId: selectedLotId,
+        label: selectedRow.lotNo ?? t.values.unknown,
+      };
+    }
+    if (pickedRow === null || pickedTarget === null) return null;
+    if (view === 'location' && pickedRow.locationId !== null) {
+      return {
+        kind: 'location',
+        warehouseId: pickedTarget.warehouseId,
+        locationId: pickedRow.locationId,
+        label: locationLabelOf(pickedRow, locations),
+        pin: { itemId: pickedRow.itemId, lotId: pickedRow.lotId },
+      };
+    }
+
+    return {
+      kind: 'item',
+      warehouseId,
+      itemId: pickedRow.itemId,
+      label: pickedRow.itemCode ?? t.values.unknown,
+    };
+  };
+
+  /*
+   * 조정 이력의 검색 범위(명세 3-1 표 · 결정 「위치별 조정 이력 범위」) — 위치별은 그 위치 전체, 품목별 · LOT별은
+   * 그 품목 / LOT(창고를 골랐으면 그 창고).
+   */
+  const adjustHistoryScope: AdjustHistoryScope | null =
+    view === 'lot'
+      ? selectedLotId === null
+        ? null
+        : { lotId: selectedLotId, ...(warehouseId === null ? {} : { warehouseId }) }
+      : pickedRow === null
+        ? null
+        : view === 'location' && pickedRow.locationId !== null
+          ? { locationId: pickedRow.locationId }
+          : { itemId: pickedRow.itemId, ...(warehouseId === null ? {} : { warehouseId }) };
+  const adjustHistoryKey = adjustHistoryScope === null ? '' : JSON.stringify(adjustHistoryScope);
+
+  /* 다른 재고를 고르면 「전표번호로 열기」를 푼다 — 그 전표는 앞 재고에서 이어 온 것이다. */
+  useEffect(() => {
+    setAdjustFocus(null);
+  }, [adjustHistoryKey]);
+
+  /* 블라인드 실사 동안은 장부 수량을 보이는 재고조정 창을 줄에서 열지 않는다(명세 2장 · 수불 이력과 같은 규칙). */
+  const adjustButton =
+    canAdjust && !hideQuantities && adjustTargetOf() !== null ? (
+      <Button
+        size="sm"
+        variant="outlined"
+        leadingIcon={<Icon name="edit" size={18} />}
+        onClick={() => {
+          setAdjustNotice(null);
+          setAdjustTarget(adjustTargetOf());
+        }}
+      >
+        {t.adjust.open}
+      </Button>
+    ) : null;
+
+  const adjustHistorySection =
+    adjustHistoryScope === null || scope === undefined ? null : (
+      <AdjustHistoryPane
+        key={adjustHistoryKey}
+        scope={adjustHistoryScope}
+        itemTypeCode={[...STOCK_SCOPE_ITEM_TYPES[scope]]}
+        focus={adjustFocus}
+        onClearFocus={() => {
+          setAdjustFocus(null);
+        }}
+        adjustAction={adjustButton}
+      />
+    );
+
   const tabItems: TabItem[] = VIEW_AXES.map((axis) => ({
     value: axis,
     label: t.views[axis],
@@ -1051,10 +1172,12 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
         /* 처리 대기 판정이 있으면 재등록 · 폐기 요청 창을 연다(omf-all-around#375 · 명세 4장). */
         actions={
           scope === undefined ? undefined : (
-            <LotDispositionActions
-              target={selectedLotId === null ? null : { lotId: selectedLotId }}
-              scope={scope}
-            />
+            <div className="stock-status-detail-actions">
+              <LotDispositionActions
+                target={selectedLotId === null ? null : { lotId: selectedLotId }}
+                scope={scope}
+              />
+            </div>
           )
         }
       />
@@ -1307,7 +1430,7 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
     }
 
     const leave = (): void => {
-      setDetailTab(next === 'history' ? 'history' : 'info');
+      setDetailTab(next === 'history' ? 'history' : next === 'adjust' ? 'adjust' : 'info');
       if (!isCountTab) return;
       setSearchParams((prev) => {
         const params = new URLSearchParams(prev);
@@ -1351,6 +1474,14 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
         subTab={countSubTab}
         onChangeSubTab={setCountSubTab}
         isStacked={isStacked}
+        onAdjustCount={({ inventoryCountId, warehouseId: countWarehouseId, countNo }) => {
+          setAdjustTarget({
+            kind: 'count',
+            warehouseId: countWarehouseId,
+            inventoryCountId,
+            label: countNo,
+          });
+        }}
         onSelectCount={selectCount}
         onDeselectCount={() => {
           /* 고른 실사 풀기 — `ct`만 뗀다. 왼쪽 「실사」 칸은 그 창고의 가장 최근 진행 중 실사로 돌아간다. */
@@ -1370,8 +1501,9 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
     );
 
   /*
-   * 상세 탭 — LOT별 「LOT 정보 | 수불 이력 | 실사 이력」, 품목별 · 위치별 「재고 정보 | 실사 이력」(명세 1-2).
-   * 실사 탭이 없으면(메뉴 범위 없음) 종전대로 LOT별에서 LOT을 골랐을 때만 「LOT 정보 | 수불 이력」을 세운다.
+   * 상세 탭 — LOT별 「LOT 정보 | 수불 이력 | 조정 이력 | 실사 이력」, 품목별 · 위치별 「재고 정보 | 조정 이력 | 실사 이력」
+   * (명세 1-2 · omf-all-around#393 · #394). 메뉴 범위가 없으면 종전대로 LOT별에서 LOT을 골랐을 때만 「LOT 정보 | 수불 이력」.
+   * 블라인드 실사 동안 수량을 담은 수불 이력 · 조정 이력은 탭째 내지 않는다(명세 2장 · 사용자 지시 2026-12-03).
    */
   const showDetailTabs = canCount || selectedLotId !== null;
   /* 실사 탭이 있으면 정보 탭들은 고른 줄이 있을 때만 선다(사용자 지시 2026-12-03). */
@@ -1381,12 +1513,11 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
       ? [
           {
             value: 'info',
-            label: view === 'lot' ? t.detailTabs.info : t.rowDetail.info,
+            label: view === 'lot' ? t.detailTabs.info : t.detailTabs.stockInfo,
             content: !isCountTab && detailTab === 'info' ? detailPane() : null,
           },
         ]
       : []),
-    /* 블라인드 실사 동안 수불 이력은 수량을 담고 있어 탭째 내지 않는다(명세 2장 · 사용자 지시 2026-12-03). */
     ...(view === 'lot' && showInfoTabs && !hideQuantities
       ? [
           {
@@ -1400,6 +1531,15 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
           },
         ]
       : []),
+    ...(canAdjust && showInfoTabs && !hideQuantities
+      ? [
+          {
+            value: 'adjust',
+            label: t.detailTabs.adjustHistory,
+            content: !isCountTab && detailTab === 'adjust' ? adjustHistorySection : null,
+          },
+        ]
+      : []),
     ...(canCount
       ? [
           {
@@ -1410,11 +1550,13 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
         ]
       : []),
   ];
+  const hasDetailTabs = showDetailTabs;
+  /* 보기에 없는 탭(품목별의 수불 이력, 블라인드 중 이력 등)을 가리키면 정보 탭으로 연다. */
   const detailTabValue = isCountTab
     ? COUNT_TAB
-    : (view !== 'lot' || hideQuantities) && detailTab === 'history'
-      ? 'info'
-      : detailTab;
+    : detailTabItems.some((item) => item.value === detailTab)
+      ? detailTab
+      : 'info';
 
   return (
     <>
@@ -1446,6 +1588,59 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
           error={list.error}
           onRetry={() => {
             void list.refetch();
+          }}
+        />
+      )}
+
+      {/* 재고조정 창의 결과 — 전표번호와 [조정 이력에서 보기](명세 3-5 · 4-1 「전표번호로 열기」). */}
+      {adjustNotice !== null && (
+        <div className="banner-slot">
+          <AlertBanner
+            variant={adjustNotice.tone}
+            dismissLabel={messages.common.close}
+            onDismiss={() => {
+              setAdjustNotice(null);
+            }}
+            action={
+              hasDetailTabs ? (
+                <Button
+                  size="sm"
+                  variant="outlined"
+                  onClick={() => {
+                    setAdjustFocus({
+                      inventoryAdjustmentId: adjustNotice.inventoryAdjustmentId,
+                      inventoryAdjustmentNo: adjustNotice.inventoryAdjustmentNo,
+                    });
+                    changeDetailTab('adjust');
+                    setAdjustNotice(null);
+                  }}
+                >
+                  {t.adjust.done.openHistory}
+                </Button>
+              ) : undefined
+            }
+          >
+            {adjustNotice.message}
+          </AlertBanner>
+        </div>
+      )}
+      {adjustTarget !== null && scope !== undefined && (
+        <AdjustDialog
+          target={adjustTarget}
+          filterQuery={adjustFilterQuery}
+          scope={scope}
+          onClose={() => {
+            setAdjustTarget(null);
+          }}
+          onDone={(notice) => {
+            setAdjustTarget(null);
+            /* 성공은 오른쪽 아래 짧은 알림만, 이어서 할 일이 남은 경고만 위 배너로(사용자 지시 2026-12-03). */
+            if (notice.tone === 'success') {
+              setAdjustNotice(null);
+              toast.show({ variant: 'success', description: notice.message });
+              return;
+            }
+            setAdjustNotice(notice);
           }}
         />
       )}
