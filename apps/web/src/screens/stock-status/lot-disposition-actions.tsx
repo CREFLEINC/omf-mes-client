@@ -1,14 +1,14 @@
 import { Button, Dialog, Icon, Radio, RadioGroup } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
 import { ReinstatementDialog } from '../stock-reinstatement/reinstatement-dialog';
-import { useDefectWarehouseIds } from './lookups';
 import { balanceKeys, lotKeys, transactionKeys } from './queries';
 
 const t = messages.stockStatus;
@@ -69,37 +69,69 @@ export const usePendingDecisions = (target: DispositionTarget, scope: StockScope
   });
 };
 
-/**
- * 판정 LOT 가운데 불량창고에 재고가 있는 것 — 재등록은 불량창고 재고만 되돌린다(서버 409 INVALID_STATE).
- * 다 오기 전에는 `undefined`(단추도 안내도 내지 않는다). 재등록 · 폐기 저장 뒤 `balanceKeys.all` 로 함께 다시 읽는다.
- */
 const NO_LOTS = new Set<number>();
 
-const useLotsWithDefectStock = (lotIds: number[]): Set<number> | undefined => {
+/**
+ * 판정 LOT 가운데 불량창고에 재고가 있는 것 — 재등록은 불량창고 재고만 되돌린다(서버 409 INVALID_STATE · omf-all-around#397).
+ * LOT 상세면 그 LOT, 품목 · 위치별 줄이면 그 품목 잔액을 **한 번** 읽는다(판정 LOT 수만큼 부르지 않는다).
+ * - `undefined`: 아직 오는 중 — 단추도 안내도 내지 않는다
+ * - `null`: 못 읽었거나 잘렸다 — 가르지 않고 예전처럼 단추를 세워 서버 판정(409 문구)에 맡긴다
+ * 재등록 · 폐기 저장 뒤 `balanceKeys.all` 로 함께 다시 읽는다.
+ */
+const useLotsWithDefectStock = (
+  target: DispositionTarget,
+  enabled: boolean,
+): Set<number> | null | undefined => {
   const { client } = useApiClient();
-  const defectWarehouseIds = useDefectWarehouseIds(lotIds.length > 0);
-  const balances = useQueries({
-    queries: lotIds.map((lotId) => ({
-      queryKey: [...balanceKeys.all, 'lot-locations', lotId] as const,
-      queryFn: () =>
+  const scope =
+    target === null
+      ? null
+      : 'lotId' in target
+        ? { lotId: target.lotId }
+        : { itemId: target.itemId };
+  /* 창고 선택칸 목록은 한 쪽(50건)만 받아 불량창고가 잘릴 수 있다 — 불량창고만 끝까지 따로 받는다. */
+  const warehouses = useQuery({
+    queryKey: ['stock-status-defect-warehouses'] as const,
+    enabled,
+    queryFn: () =>
+      fetchAllPages((page, size) =>
         runRequest(() =>
-          client.GET('/inventory/balances', {
-            params: { query: { lotId, groupBy: 'LOCATION', size: 100 } },
+          client.GET('/mdm/warehouses', {
+            params: { query: { isDefect: true, includeInactive: true, page, size } },
           }),
         ),
-    })),
+      ),
+  });
+  const balances = useQuery({
+    queryKey: [...balanceKeys.all, 'defect-stock', scope] as const,
+    enabled: enabled && scope !== null,
+    queryFn: () => {
+      if (scope === null) throw new Error('범위가 없으면 잔액을 묻지 않습니다.');
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/inventory/balances', {
+            params: { query: { ...scope, groupBy: 'LOCATION', page, size } },
+          }),
+        ),
+      );
+    },
   });
 
-  if (lotIds.length === 0) return NO_LOTS;
-  if (defectWarehouseIds === undefined || balances.some((result) => result.data === undefined)) {
-    return undefined;
-  }
+  if (!enabled) return NO_LOTS;
+  if (warehouses.isError || balances.isError) return null;
+  if (warehouses.data === undefined || balances.data === undefined) return undefined;
+  if (warehouses.data.truncated || balances.data.truncated) return null;
+  const defect = new Set(
+    warehouses.data.items.filter((item) => item.isDefect).map((item) => item.warehouseId),
+  );
   return new Set(
-    lotIds.filter((_, index) =>
-      (balances[index]?.data?.items ?? []).some(
-        (row) =>
-          row.warehouseId != null && defectWarehouseIds.has(row.warehouseId) && row.onHandQty > 0,
-      ),
+    balances.data.items.flatMap((row) =>
+      row.lotId != null &&
+      row.warehouseId != null &&
+      defect.has(row.warehouseId) &&
+      row.onHandQty > 0
+        ? [row.lotId]
+        : [],
     ),
   );
 };
@@ -195,21 +227,26 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
    * 재고가 불량창고에 없는 LOT 의 판정은 재등록 단추를 세우지 않고 안내만 낸다(사용자 지시 2026-12-03 ·
    * omf-all-around#397). LOT 이 없는 판정은 가를 수 없어 그대로 둔다.
    */
-  const lotsWithDefectStock = useLotsWithDefectStock([
-    ...new Set(
-      reinstatableDecisions.flatMap((decision) =>
-        decision.lotId === null ? [] : [decision.lotId],
-      ),
-    ),
-  ]);
+  const lotsWithDefectStock = useLotsWithDefectStock(
+    target,
+    reinstatableDecisions.some((decision) => decision.lotId !== null),
+  );
+  /*
+   * 재고가 불량창고에 없는 LOT 의 판정은 고르는 창에도 넣지 않는다 — 골라도 저장이 늘 409 다(의도).
+   * 못 읽었으면(`null`) 가르지 않는다.
+   */
   const reinstatable =
     lotsWithDefectStock === undefined
       ? []
-      : reinstatableDecisions.filter(
-          (decision) => decision.lotId === null || lotsWithDefectStock.has(decision.lotId),
-        );
+      : lotsWithDefectStock === null
+        ? reinstatableDecisions
+        : reinstatableDecisions.filter(
+            (decision) => decision.lotId === null || lotsWithDefectStock.has(decision.lotId),
+          );
+  /* 저장 직후 판정 목록을 다시 받는 동안에는 내지 않는다 — 잔액이 먼저 와 잠깐 깜빡이지 않게. */
   const notInDefectWarehouse =
-    lotsWithDefectStock !== undefined &&
+    lotsWithDefectStock instanceof Set &&
+    !pending.isFetching &&
     reinstatableDecisions.length > 0 &&
     reinstatable.length === 0;
 

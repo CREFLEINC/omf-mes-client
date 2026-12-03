@@ -21,6 +21,12 @@ vi.mock('../stock-reinstatement/reinstatement-dialog', () => ({
 const DEFECT_WAREHOUSE = 91;
 const FG_WAREHOUSE = 92;
 
+interface StockRow {
+  lotId: number;
+  warehouseId: number;
+  onHandQty?: number;
+}
+
 const renderActions = (
   decisions: {
     dispositionDecisionId: number;
@@ -30,8 +36,8 @@ const renderActions = (
     decisionQty?: number;
   }[],
   target: DispositionTarget = { lotId: 6101 },
-  /** 판정 LOT 재고가 있는 창고(LOT 별 잔액) — 재등록은 불량창고 재고만 되돌린다(omf-all-around#397). */
-  stockWarehouseId: number = DEFECT_WAREHOUSE,
+  /** LOT 잔액(창고별) — 재등록은 불량창고 재고만 되돌린다(omf-all-around#397). `'error'` 면 500. */
+  stock: StockRow[] | 'error' = [{ lotId: 6101, warehouseId: DEFECT_WAREHOUSE }],
 ) => {
   const sent: Request[] = [];
   const stub = createStubFetch([
@@ -44,33 +50,25 @@ const renderActions = (
       match: (request) => new URL(request.url).pathname === '/mdm/warehouses',
       respond: () =>
         jsonResponse({
-          items: [
-            {
-              warehouseId: DEFECT_WAREHOUSE,
-              warehouseCode: 'WH-DEF',
-              warehouseName: '불량',
-              isDefect: true,
-              isActive: true,
-            },
-            {
-              warehouseId: FG_WAREHOUSE,
-              warehouseCode: 'WH-FG',
-              warehouseName: '제품',
-              isDefect: false,
-              isActive: true,
-            },
-          ],
-          page: { page: 1, size: 100, total: 2 },
+          items: [{ warehouseId: DEFECT_WAREHOUSE, warehouseCode: 'WH-DEF', isDefect: true }],
+          page: { page: 1, size: 200, total: 1 },
         }),
     },
     {
       match: (request) => new URL(request.url).pathname === '/inventory/balances',
-      respond: () =>
-        jsonResponse({
+      respond: (request) => {
+        if (stock === 'error') return jsonResponse({ errors: [] }, { status: 500 });
+        const query = new URL(request.url).searchParams;
+        const lotId = query.get('lotId');
+        const rows = stock
+          .filter((row) => lotId === null || String(row.lotId) === lotId)
+          .map((row) => ({ ...row, onHandQty: row.onHandQty ?? 10 }));
+        return jsonResponse({
           summary: {},
-          items: [{ warehouseId: stockWarehouseId, lotId: 6101, onHandQty: 10 }],
-          page: { page: 1, size: 100, total: 1 },
-        }),
+          items: rows,
+          page: { page: 1, size: 200, total: rows.length },
+        });
+      },
     },
   ]);
   const { queryClient } = renderWithProviders(
@@ -181,12 +179,70 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     renderActions(
       [{ dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 }],
       { lotId: 6101 },
-      FG_WAREHOUSE,
+      [{ lotId: 6101, warehouseId: FG_WAREHOUSE }],
     );
 
     expect(await screen.findByText(t.actions.notInDefectWarehouse)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.actions.reinstate })).toBeNull();
     expect(screen.queryByText(t.actions.noDisposition)).toBeNull();
+  });
+
+  it('잔액을 못 읽으면 가르지 않고 [재등록]을 세운다(판정은 서버에 맡긴다)', async () => {
+    renderActions(
+      [{ dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 }],
+      { lotId: 6101 },
+      'error',
+    );
+
+    expect(await screen.findByRole('button', { name: t.actions.reinstate })).toBeEnabled();
+    expect(screen.queryByText(t.actions.notInDefectWarehouse)).toBeNull();
+  });
+
+  it('LOT 이 없는 판정은 잔액을 묻지 않고 [재등록]을 세운다', async () => {
+    const sent = renderActions([{ dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL' }]);
+
+    expect(await screen.findByRole('button', { name: t.actions.reinstate })).toBeEnabled();
+    expect(sent.some((request) => request.url.includes('/inventory/balances'))).toBe(false);
+  });
+
+  it('불량창고 재고가 없어도 폐기 판정의 [폐기 요청]은 그대로 두고 안내를 함께 낸다', async () => {
+    renderActions(
+      [
+        { dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 },
+        { dispositionDecisionId: 3102, dispositionTypeCode: 'SCRAP', lotId: 6101 },
+      ],
+      { lotId: 6101 },
+      [{ lotId: 6101, warehouseId: FG_WAREHOUSE }],
+    );
+
+    expect(await screen.findByText(t.actions.notInDefectWarehouse)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.actions.requestDisposal })).toBeEnabled();
+  });
+
+  it('고른 줄(창고 · 품목)이면 품목 잔액을 한 번 읽고, 불량창고 재고가 있는 LOT 의 판정만 고른다', async () => {
+    const user = userEvent.setup();
+    const sent = renderActions(
+      [
+        { dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101, lotNo: 'LOT-A' },
+        { dispositionDecisionId: 3103, dispositionTypeCode: 'NORMAL', lotId: 6102, lotNo: 'LOT-B' },
+      ],
+      { warehouseId: 13, itemId: 2401 },
+      [
+        { lotId: 6101, warehouseId: DEFECT_WAREHOUSE },
+        { lotId: 6102, warehouseId: FG_WAREHOUSE },
+      ],
+    );
+
+    await user.click(await screen.findByRole('button', { name: t.actions.reinstate }));
+
+    /* 고를 판정이 LOT-A 하나뿐이라 고르는 창 없이 바로 연다. */
+    expect(screen.queryByRole('dialog', { name: t.pick.reinstateTitle })).toBeNull();
+    expect(screen.getByRole('button', { name: '합성 재등록 저장' })).toBeInTheDocument();
+    const balanceReads = sent.filter((request) => request.url.includes('/inventory/balances'));
+    expect(balanceReads).toHaveLength(1);
+    const query = new URL(balanceReads[0]?.url ?? 'http://api.test').searchParams;
+    expect(query.get('itemId')).toBe('2401');
+    expect(query.has('lotId')).toBe(false);
   });
 
   /* 재등록은 수불을 남긴다 — 수불 이력이 새로고침 전까지 낡아 있지 않게 한다(omf-all-around#388). */
