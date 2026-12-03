@@ -15,6 +15,7 @@ import { IssueSelectionPanel } from '../product-disposal-request/issue-selection
 import { isActionableIssue, issueStateOf } from '../product-disposal-request/issue-state';
 import { IssueTable } from '../product-disposal-request/issue-table';
 import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
+import { LotDispositionActions } from './lot-disposition-actions';
 import { useUomLookup } from '../product-disposal-request/lookups';
 import {
   useApprovalStatuses,
@@ -240,11 +241,21 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
               <span className="po-board-list-count">
                 {messages.common.paneList.count(total)}
               </span>
-              <p className="iqc-inspection-action-note disposal-check-guide" data-tone="info" role="note">
-                <Icon name="info" size={16} aria-hidden />
-                {t.tab.checkGuide}
-              </p>
+              {/* 처리 대기 폐기 판정이 있으면 [폐기 요청] — 정보 탭에서 옮겨 왔다(사용자 지시). */}
+              <LotDispositionActions
+                target={
+                  target.kind === 'lot'
+                    ? { lotId: target.lotId }
+                    : { warehouseId: target.warehouseId, itemId: target.itemId }
+                }
+                scope={scope}
+                only="disposal"
+              />
             </div>
+            <p className="iqc-inspection-action-note disposal-check-guide" data-tone="info" role="note">
+              <Icon name="info" size={16} aria-hidden />
+              {t.tab.checkGuide}
+            </p>
             <div className="stock-status-row-detail-table">
               <IssueTable
                 storageKey={`omf-mes:stock-status:columns:disposal:${target.kind === 'lot' ? 'lot' : target.isLocationView ? 'location' : 'item'}`}

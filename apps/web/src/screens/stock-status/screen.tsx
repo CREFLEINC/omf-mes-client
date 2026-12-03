@@ -876,9 +876,11 @@ export const StockStatusScreen = ({
         /* 처리 대기 판정이 있으면 재등록 · 폐기 요청 창을 연다(omf-all-around#375 · 명세 4장). */
         actions={
           scope === undefined ? undefined : (
+            /* [폐기 요청]은 「폐기 전표 관리」 탭에 둔다 — 여기는 [재등록]만(사용자 지시). */
             <LotDispositionActions
               target={selectedLotId === null ? null : { lotId: selectedLotId }}
               scope={scope}
+              only="reinstate"
             />
           )
         }

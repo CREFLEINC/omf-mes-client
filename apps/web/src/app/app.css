@@ -18388,8 +18388,8 @@ dialog.disposal-batch-dialog .po-board-split.inspection-split.is-stacked > .list
   justify-self: start;
 }
 
-/* 탭에서는 제목 줄 오른쪽 끝(재고 정보 탭의 안내와 같은 자리). */
-.disposal-tab-list-head > .disposal-check-guide {
+/* 탭의 [폐기 요청]은 제목 줄 오른쪽 끝(재고 정보 탭의 단추와 같은 자리). */
+.disposal-tab-list-head > .stock-status-lot-actions {
   margin-left: auto;
 }
 

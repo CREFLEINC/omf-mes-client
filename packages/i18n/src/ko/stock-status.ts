@@ -23,7 +23,7 @@ export const stockStatus = {
     info: 'LOT 정보',
     history: '수불 이력',
     /* 그 줄의 폐기 전표 · 결재 진행 · [기타출고 처리](omf-all-around#395). */
-    disposal: '폐기 전표',
+    disposal: '폐기 전표 관리',
   },
   panes: {
     search: '조회 조건',
@@ -109,6 +109,7 @@ export const stockStatus = {
     batchDisposal: '일괄 폐기',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
     noDisposition: '재등록·폐기 요청할 판정이 없습니다',
+    noReinstate: '재등록할 판정이 없습니다',
     select: '선택',
     /*
      * 접근 이름에 **LOT 이름**을 넣는다 — 「선택」이 행마다 되풀이되면 어느 줄인지 알 수 없다.

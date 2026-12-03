@@ -137,6 +137,11 @@ const PickDialog = ({ action, decisions, onClose, onPick }: PickDialogProps) => 
 export interface LotDispositionActionsProps {
   target: DispositionTarget;
   scope: StockScope;
+  /**
+   * 한쪽 단추만 — 정보 탭은 [재등록]만, 「폐기 전표 관리」 탭은 [폐기 요청]만 세운다(사용자 지시 · omf-all-around#395).
+   * 「폐기 전표 관리」 탭은 판정이 없을 때 안내 한 줄도 내지 않는다(할 수 없는 단추를 세우지 않는다).
+   */
+  only?: Action;
 }
 
 /**
@@ -145,7 +150,7 @@ export interface LotDispositionActionsProps {
  * 정상 · 특채면 [재등록], 폐기면 [폐기 요청]. 판정이 여럿이면 고르는 창을 먼저 연다. 누르면 반품·클레임에서 쓰던 입력
  * 창이 그대로 열리고, 저장하면 잔액 목록 · LOT 상세 · 이 판정 목록을 다시 부른다.
  */
-export const LotDispositionActions = ({ target, scope }: LotDispositionActionsProps) => {
+export const LotDispositionActions = ({ target, scope, only }: LotDispositionActionsProps) => {
   const queryClient = useQueryClient();
   const pending = usePendingDecisions(target, scope);
   const [picking, setPicking] = useState<Action | null>(null);
@@ -153,8 +158,8 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
   const [disposal, setDisposal] = useState<PendingDecision | null>(null);
 
   const decisions = target === null ? [] : (pending.data ?? []);
-  const reinstatable = decisions.filter(isReinstatable);
-  const scrap = decisions.filter(isScrap);
+  const reinstatable = only === 'disposal' ? [] : decisions.filter(isReinstatable);
+  const scrap = only === 'reinstate' ? [] : decisions.filter(isScrap);
 
   const refresh = (): void => {
     void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
@@ -205,12 +210,16 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
           {t.actions.requestDisposal}
         </Button>
       )}
-      {target !== null && pending.isSuccess && reinstatable.length === 0 && scrap.length === 0 && (
-        <p className="iqc-inspection-action-note" data-tone="info" role="status">
-          <Icon name="info" size={16} aria-hidden />
-          {t.actions.noDisposition}
-        </p>
-      )}
+      {only !== 'disposal' &&
+        target !== null &&
+        pending.isSuccess &&
+        reinstatable.length === 0 &&
+        scrap.length === 0 && (
+          <p className="iqc-inspection-action-note" data-tone="info" role="status">
+            <Icon name="info" size={16} aria-hidden />
+            {only === 'reinstate' ? t.actions.noReinstate : t.actions.noDisposition}
+          </p>
+        )}
       {picking !== null && (
         <PickDialog
           action={picking}

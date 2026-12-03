@@ -14,7 +14,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   detailTabs: {
     info: 'Thông tin LOT',
     history: 'Lịch sử nhập xuất',
-    disposal: 'Phiếu hủy',
+    disposal: 'Quản lý phiếu hủy',
   },
   panes: {
     search: 'Điều kiện tra cứu',
@@ -84,6 +84,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     batchDisposal: 'Hủy hàng loạt',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
     noDisposition: 'Không có quyết định cần tái nhập · yêu cầu hủy',
+    noReinstate: 'Không có quyết định cần tái nhập',
     select: 'Chọn',
     selectRow: (lotName: string): string => `Chọn ${lotName}`,
     deselectRow: (lotName: string): string => `Bỏ chọn ${lotName}`,
