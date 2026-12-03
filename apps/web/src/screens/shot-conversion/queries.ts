@@ -178,14 +178,13 @@ export const useBusinessUnitLookup = (): LookupResult =>
  * ⚠ **비운 축은 「지정 없음」으로 친다**(계약) — 안 보내는 것과 비워 보내는 것이 같다.
  */
 export const useEffectivePolicy = (
-  scope: { itemId: number | null; processId: number | null; plantId: number | null },
+  scope: { itemId: number | null; processId: number | null },
   enabled: boolean,
 ): UseQueryResult<OperationPolicyEffective> => {
   const { client } = useApiClient();
   const query = {
     ...(scope.itemId === null ? {} : { itemId: scope.itemId }),
     ...(scope.processId === null ? {} : { processId: scope.processId }),
-    ...(scope.plantId === null ? {} : { plantId: scope.plantId }),
   };
 
   return useQuery({
