@@ -94,7 +94,7 @@ import { ShipmentScheduleScreen } from '../screens/shipment-schedule/screen';
 import { StockAdjustScreen } from '../screens/stock-adjust/screen';
 import { StockDirectRegistrationScreen } from '../screens/stock-direct-registration/screen';
 import { StockStatusScreen } from '../screens/stock-status/screen';
-import { StocktakingScreen } from '../screens/stocktaking/screen';
+import { StocktakingRedirect } from '../screens/stock-status/stocktaking-redirect';
 import { SuspiciousMaterialHoldScreen } from '../screens/suspicious-material-hold/screen';
 import { SupplierReturnScreen } from '../screens/supplier-return/screen';
 import { UsersRolesScreen } from '../screens/users-roles/screen';
@@ -274,21 +274,10 @@ export const appRouter = createBrowserRouter([
        */
       { path: 'logistics/stock-status', element: <StockStatusScreen scope="material" /> },
       /*
-       * W-01-04 — 같은 규칙(사이드바 섹션)이고 차례도 업무 순서다: 재고를 확인한 뒤
-       * (재고 현황·상태 조회) 장부와 실물을 맞춘다(재고실사).
-       *
-       * **네 PR이 함께 여는 자리다.** 개시·결과 등록·마감이 다 서기 전에는 이 줄을 두지
-       * 않았다 — 마감할 수 없는 「재고실사」 화면을 노출하면 마감 없는 전표가 쌓인다
-       * (정책 §5.2 — 접근 불가능한 경계).
+       * 옛 재고실사(W-01-04) 주소 — 재고실사는 현황 관리 안으로 합쳤다(omf-all-around#393). 북마크 · 알림 링크가
+       * 끊기지 않게 현황 관리의 위치별 · 「실사 이력」으로 넘긴다(`ct`가 있으면 그 실사를 고른 채로).
        */
-      {
-        path: 'logistics/stocktaking',
-        element: (
-          <StockScopeContext.Provider value="material">
-            <StocktakingScreen />
-          </StockScopeContext.Provider>
-        ),
-      },
+      { path: 'logistics/stocktaking', element: <StocktakingRedirect scope="material" /> },
       /*
        * W-01-12 — 같은 규칙(사이드바 섹션)이고 차례도 업무 순서다: 재고를 확인하고
        * (재고 현황) 장부와 실물을 맞춘 뒤(재고실사) **어긋난 것을 고친다**(재고조정).
@@ -480,14 +469,7 @@ export const appRouter = createBrowserRouter([
        * 아래 `shipment/product-disposal-request` 다(옛 「제품 폐기 요청」 주소를 그대로 쓴다).
        */
       { path: 'shipment/product-stock-status', element: <StockStatusScreen scope="product" /> },
-      {
-        path: 'shipment/product-stocktaking',
-        element: (
-          <StockScopeContext.Provider value="product">
-            <StocktakingScreen />
-          </StockScopeContext.Provider>
-        ),
-      },
+      { path: 'shipment/product-stocktaking', element: <StocktakingRedirect scope="product" /> },
       {
         path: 'shipment/product-stock-adjust',
         element: (

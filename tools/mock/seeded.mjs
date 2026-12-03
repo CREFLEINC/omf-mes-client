@@ -565,7 +565,6 @@ const APP_PERMISSIONS = [
   { code: 'P-01-02', name: '출고 QR 발행', groupCode: '01' },
   { code: 'W-01-01', name: 'IQC 수입검사·판정', groupCode: '01' },
   { code: 'W-01-03', name: '초과 입하 분리', groupCode: '01' },
-  { code: 'W-01-04', name: '재고실사', groupCode: '01' },
   { code: 'W-01-05', name: '공급사 반품 처리', groupCode: '01' },
   { code: 'W-01-06', name: '폐기 요청·기타출고', groupCode: '01' },
   { code: 'W-01-07', name: '재고 현황·상태 조회(위치별 분포 포함)', groupCode: '01' },

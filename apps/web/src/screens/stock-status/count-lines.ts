@@ -1,0 +1,323 @@
+import type { ApiClient, components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
+
+import { runRequest } from '../../patterns/request';
+import {
+  parseCountedQty,
+  parseVarianceReason,
+  type LineDrafts,
+  type QtyParse,
+  type ReasonParse,
+} from '../stocktaking/line-draft';
+import {
+  LOCATION_LINE_PAGE_SIZE,
+  toBusinessDate,
+  toOccurredAt,
+} from '../stocktaking/line-replace-request';
+import { toCountLineView, type CountLineView } from '../stocktaking/types';
+import { isReasonRequired, isVarianceStale } from '../stocktaking/variance-rule';
+
+/**
+ * 현황 관리 안의 재고실사(omf-all-around#393) — 실사 줄을 읽고, 입력을 겹치고, 위치 단위로 보낼 본문을 만든다.
+ *
+ * 화면 부품 없이 값만 다룬다. 재고실사 탭(`screens/stocktaking`)의 입력 검사 · 본문 조립 규칙을 그대로 쓰되,
+ * 두 가지가 다르다(명세 2장).
+ *
+ * - **위치의 줄을 전부 보내지 않아도 된다.** LOT마다 넣고 위치 단위로 저장한다 — 손대지 않은 미실사 줄은 보내지
+ *   않아 미실사로 남고, 이미 센 줄은 저장된 값 그대로 다시 보낸다(서버는 보내지 않은 줄을 미실사로 되돌린다).
+ * - **입력칸은 저장된 값을 보인다.** 고치지 않은 줄은 서버 값이 곧 화면 값이다.
+ */
+
+const t = messages.stocktaking;
+
+type Client = ApiClient['client'];
+type InventoryCountLineReplace = components['schemas']['InventoryCountLineReplace'];
+type InventoryCountLineUpsert = components['schemas']['InventoryCountLineUpsert'];
+
+/** 실사 줄 + 저장된 실사 시각. 다시 보낼 때 손대지 않은 줄의 시각을 바꾸지 않으려고 함께 든다. */
+export interface CountLine extends CountLineView {
+  countedAt: string | null;
+}
+
+/** 실사 줄을 무엇으로 좁혀 읽는가 — 위치 하나 · 품목 하나(서버 조건 그대로). */
+export type CountLineFilter = { locationId: number } | { itemId: number };
+
+/** 한 조건의 실사 줄 전부. `isComplete`가 거짓이면 쪽을 끝까지 읽지 못했다(저장을 막는다). */
+export interface CountLineSet {
+  items: CountLine[];
+  total: number;
+  isComplete: boolean;
+}
+
+/**
+ * 조건에 걸린 실사 줄을 **쪽 끝까지** 읽는다. 서버는 한 쪽에 200줄까지 준다(명세 2장 확인함).
+ * 한 쪽이라도 비어 오면 거기서 멈추고 `isComplete`로 알린다 — 무한히 돌지 않는다.
+ */
+export const fetchAllCountLines = async (
+  client: Client,
+  inventoryCountId: number,
+  filter: CountLineFilter,
+): Promise<CountLineSet> => {
+  const items: CountLine[] = [];
+  let total = 0;
+  let page = 1;
+
+  for (;;) {
+    const data = await runRequest(() =>
+      client.GET('/inventory/counts/{inventoryCountId}/lines', {
+        params: {
+          path: { inventoryCountId },
+          query: { ...filter, page, size: LOCATION_LINE_PAGE_SIZE },
+        },
+      }),
+    );
+
+    total = data.page.total;
+    items.push(
+      ...data.items.map((line) => ({
+        ...toCountLineView(line),
+        countedAt: line.counted ? line.countedAt : null,
+      })),
+    );
+
+    if (items.length >= total || data.items.length === 0) break;
+
+    page += 1;
+  }
+
+  return { items, total, isComplete: items.length >= total };
+};
+
+/** 입력칸에 보일 실물 수량 — 고친 값, 없으면 저장된 값. 미실사면 빈칸. */
+export const qtyTextOf = (drafts: LineDrafts, line: CountLine): string =>
+  drafts[line.inventoryCountLineId]?.countedQty ?? (line.counted ? String(line.countedQty) : '');
+
+/** 선택칸에 보일 차이 사유 — 고친 값, 없으면 저장된 값. */
+export const reasonCodeOf = (drafts: LineDrafts, line: CountLine): string =>
+  drafts[line.inventoryCountLineId]?.varianceReason ?? line.varianceReasonCode ?? '';
+
+/**
+ * 이 줄을 **이 화면에서 고쳤고 아직 저장하지 않았는가.** 저장된 값과 같으면 고치지 않은 것으로 본다 —
+ * 같은 값을 다시 친 것까지 「입력 중」으로 세면 저장할 것이 없는데 버리기 확인이 뜬다.
+ */
+export const isLineEdited = (drafts: LineDrafts, line: CountLine): boolean => {
+  const entry = drafts[line.inventoryCountLineId];
+
+  if (entry === undefined) return false;
+
+  const qty = parseCountedQty(entry.countedQty);
+  const sameQty = line.counted
+    ? qty.kind === 'qty' && qty.value === line.countedQty
+    : qty.kind === 'empty';
+  const sameReason = entry.varianceReason.trim() === (line.varianceReasonCode ?? '');
+
+  return !(sameQty && sameReason);
+};
+
+/** 고친 줄이 하나라도 있는가 — 다른 줄 · 실사 · 창고 · 탭 · 보기로 옮길 때 버리기 확인을 띄운다. */
+export const hasEditedLine = (drafts: LineDrafts, lines: readonly CountLine[]): boolean =>
+  lines.some((line) => isLineEdited(drafts, line));
+
+/** ③ 실사 입력 표의 한 줄 — 표가 그리는 값과 보낼 값이 같은 재료에서 나온다. */
+export interface CountInputRow {
+  line: CountLine;
+  qtyText: string;
+  qty: QtyParse;
+  reasonCode: string;
+  reason: ReasonParse;
+  isReasonRequired: boolean;
+  isVarianceStale: boolean;
+  isEdited: boolean;
+  /** 취소되지 않은 차이 조정이 걸려 있어 고칠 수 없다(명세 10-2). */
+  isLocked: boolean;
+}
+
+export interface InputRowsInput {
+  lines: readonly CountLine[];
+  drafts: LineDrafts;
+  isBlind: boolean;
+  lockedLineIds: ReadonlySet<number>;
+}
+
+export const toInputRows = ({
+  lines,
+  drafts,
+  isBlind,
+  lockedLineIds,
+}: InputRowsInput): CountInputRow[] =>
+  lines.map((line) => {
+    const qtyText = qtyTextOf(drafts, line);
+    const reasonCode = reasonCodeOf(drafts, line);
+    const qty = parseCountedQty(qtyText);
+
+    return {
+      line,
+      qtyText,
+      qty,
+      reasonCode,
+      reason: parseVarianceReason(reasonCode),
+      isReasonRequired: isReasonRequired({ isBlind, systemQty: line.systemQty, qty }),
+      isVarianceStale: isVarianceStale({ savedQty: line.countedQty, counted: line.counted, qty }),
+      isEdited: isLineEdited(drafts, line),
+      isLocked: lockedLineIds.has(line.inventoryCountLineId),
+    };
+  });
+
+/**
+ * 보이는 입력 줄을 저장할 수 없는 이유. 저장할 수 있으면 `null`.
+ * **고친 줄만 본다** — 손대지 않은 미실사 줄은 미실사로 남는 것이 정상이다(명세 1-3).
+ */
+export const inputBlockReason = (
+  rows: readonly CountInputRow[],
+  isReasonListPending: boolean,
+): string | null => {
+  const edited = rows.filter((row) => row.isEdited);
+
+  if (edited.length === 0) return t.actionReasons.saveNothingEdited;
+
+  const invalidQty = edited.filter((row) => row.qty.kind === 'invalid').length;
+
+  if (invalidQty > 0) return t.actionReasons.saveInvalidQty(invalidQty);
+
+  const needsReason = edited.filter(
+    (row) => row.isReasonRequired && row.reason.kind !== 'code',
+  ).length;
+
+  if (needsReason > 0) {
+    return isReasonListPending
+      ? t.actionReasons.saveReasonListPending
+      : t.actionReasons.saveNeedsReason(needsReason);
+  }
+
+  if (edited.some((row) => row.reason.kind === 'invalid')) return t.actionReasons.saveInvalidReason;
+
+  return null;
+};
+
+/** 고친 줄이 있는 위치들 — 품목별 · LOT별은 여러 위치에 걸칠 수 있다(위치마다 차례로 저장한다). */
+export const editedLocationIds = (rows: readonly CountInputRow[]): number[] => [
+  ...new Set(rows.filter((row) => row.isEdited).map((row) => row.line.locationId)),
+];
+
+export type LocationSavePlan =
+  | { kind: 'ready'; body: InventoryCountLineReplace; savedLineIds: number[] }
+  | { kind: 'blocked'; reason: string };
+
+export interface LocationSaveInput {
+  locationId: number;
+  /** 그 위치의 실사 줄 **전부**(저장 직전에 다시 읽은 것). */
+  set: CountLineSet;
+  drafts: LineDrafts;
+  isBlind: boolean;
+  now: Date;
+}
+
+/**
+ * 위치 하나의 저장 본문. 서버는 위치 하나의 줄 전체를 바꾸고 보내지 않은 줄을 미실사로 되돌린다(명세 2장) —
+ * 그래서 그 위치의 줄을 **전부 다시 읽은 위에** 화면에서 고친 줄만 덮는다.
+ *
+ * - 고친 줄: 실물 수량이 비면 보내지 않는다(미실사로 돌아간다). 숫자가 아니거나 사유가 빠지면 막는다.
+ * - 고치지 않은 센 줄: 저장된 수량 · 사유 · 시각 그대로 다시 보낸다.
+ * - 고치지 않은 미실사 줄: 보내지 않는다.
+ * - 쪽을 끝까지 못 읽었으면 막는다 — 못 읽은 줄이 미실사로 되돌아간다.
+ */
+export const planLocationSave = ({
+  locationId,
+  set,
+  drafts,
+  isBlind,
+  now,
+}: LocationSaveInput): LocationSavePlan => {
+  if (!set.isComplete) return { kind: 'blocked', reason: t.actionReasons.saveTruncated };
+
+  const countedAt = toOccurredAt(now);
+  const lines: InventoryCountLineUpsert[] = [];
+  const savedLineIds: number[] = [];
+
+  for (const line of set.items) {
+    if (!isLineEdited(drafts, line)) {
+      if (line.counted) {
+        lines.push({
+          inventoryCountLineId: line.inventoryCountLineId,
+          locationId: line.locationId,
+          itemId: line.itemId,
+          lotId: line.lotId,
+          countedQty: line.countedQty,
+          uomId: line.uomId,
+          countedAt: line.countedAt ?? countedAt,
+          ...(line.varianceReasonCode === null
+            ? {}
+            : { varianceReasonCode: line.varianceReasonCode }),
+        });
+      }
+
+      continue;
+    }
+
+    savedLineIds.push(line.inventoryCountLineId);
+
+    const qty = parseCountedQty(qtyTextOf(drafts, line));
+    const reason = parseVarianceReason(reasonCodeOf(drafts, line));
+
+    if (qty.kind === 'empty') continue;
+    if (qty.kind === 'invalid') {
+      return { kind: 'blocked', reason: t.actionReasons.saveInvalidQty(1) };
+    }
+    if (reason.kind === 'invalid') return { kind: 'blocked', reason: t.actionReasons.saveInvalidReason };
+    if (
+      isReasonRequired({ isBlind, systemQty: line.systemQty, qty }) &&
+      reason.kind !== 'code'
+    ) {
+      return { kind: 'blocked', reason: t.actionReasons.saveNeedsReason(1) };
+    }
+
+    lines.push({
+      inventoryCountLineId: line.inventoryCountLineId,
+      locationId: line.locationId,
+      itemId: line.itemId,
+      lotId: line.lotId,
+      countedQty: qty.value,
+      uomId: line.uomId,
+      countedAt,
+      ...(reason.kind === 'code' ? { varianceReasonCode: reason.value } : {}),
+    });
+  }
+
+  return {
+    kind: 'ready',
+    body: {
+      locationId,
+      businessDate: toBusinessDate(now),
+      occurredAt: toOccurredAt(now),
+      lines,
+    },
+    savedLineIds,
+  };
+};
+
+/** 왼쪽 목록 「실사」 칸의 값(명세 1-1). */
+export type CountCellStatus =
+  | { kind: 'none' }
+  | { kind: 'editing' }
+  | { kind: 'done' }
+  | { kind: 'uncounted' }
+  | { kind: 'partial'; counted: number; total: number };
+
+/**
+ * 행에 걸린 실사 줄로 「실사」 칸을 정한다. 줄이 없으면 개시 뒤 들어온 재고다(부록 B — 「—」).
+ * 고친 줄이 있으면 「입력 중」, 줄이 여럿이면 저장된 줄 수(「3/22」), 아니면 미실사 · 완료.
+ */
+export const countCellStatus = (
+  lines: readonly CountLine[],
+  drafts: LineDrafts,
+): CountCellStatus => {
+  if (lines.length === 0) return { kind: 'none' };
+  if (hasEditedLine(drafts, lines)) return { kind: 'editing' };
+
+  const counted = lines.filter((line) => line.counted).length;
+
+  if (counted === lines.length) return { kind: 'done' };
+  if (counted === 0) return { kind: 'uncounted' };
+
+  return { kind: 'partial', counted, total: lines.length };
+};

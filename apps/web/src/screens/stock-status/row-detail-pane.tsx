@@ -28,6 +28,8 @@ export interface RowDetailPaneProps {
   locationName: string | null;
   uomLookup: ReferenceSource;
   codeNames: StockCodeNames;
+  /** 블라인드 실사를 고른 동안 수량을 가린다(omf-all-around#393 · 명세 2장). */
+  hideQuantities?: boolean;
 }
 
 /**
@@ -45,7 +47,10 @@ export const RowDetailPane = ({
   locationName,
   uomLookup,
   codeNames,
+  hideQuantities = false,
 }: RowDetailPaneProps) => {
+  const qty = (value: number): string | number =>
+    hideQuantities ? messages.stocktaking.inStatus.blindMark : value;
   const lots = useBalanceList({
     groupBy: 'LOT',
     warehouseId,
@@ -155,10 +160,10 @@ export const RowDetailPane = ({
             ...(locationName === null
               ? []
               : [{ key: 'location', label: t.table.location, value: locationName, wide: true }]),
-            { key: 'onHand', label: t.detail.onHandQty, value: row.onHandQty, breakBefore: true },
+            { key: 'onHand', label: t.detail.onHandQty, value: qty(row.onHandQty), breakBefore: true },
             { key: 'uom', label: t.detail.uom, value: uom },
-            { key: 'available', label: t.detail.availableQty, value: row.availableQty },
-            { key: 'blocked', label: t.detail.blockedQty, value: row.blockedQty },
+            { key: 'available', label: t.detail.availableQty, value: qty(row.availableQty) },
+            { key: 'blocked', label: t.detail.blockedQty, value: qty(row.blockedQty) },
           ]}
         />
       </DetailBlock>
@@ -173,7 +178,13 @@ export const RowDetailPane = ({
             <Table
               density="compact"
               aria-label={t.rowDetail.lots}
-              columns={lotColumns}
+              columns={
+                hideQuantities
+                  ? lotColumns.filter(
+                      (column) => !['onHand', 'available', 'blocked'].includes(column.key),
+                    )
+                  : lotColumns
+              }
               rows={lots.data?.items ?? []}
               getRowId={(lot) => String(lot.lotId ?? 'none')}
               empty={<EmptyState size="sm" title={t.rowDetail.noLots} />}

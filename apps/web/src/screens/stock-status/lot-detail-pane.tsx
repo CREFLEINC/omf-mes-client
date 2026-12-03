@@ -1,4 +1,4 @@
-import { Button, Chip, type ChipStatus, type Column, EmptyState, Table } from '@crefle/web-ui';
+import { Button, Chip, type ChipStatus, type Column, EmptyState, Icon, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -99,6 +99,8 @@ export interface LotDetailPaneProps {
   isStacked?: boolean;
   /** 구획 맨 위 오른쪽의 일 단추 — 현황 관리의 [재등록] · [폐기 요청](omf-all-around#375). */
   actions?: ReactNode;
+  /** 블라인드 실사를 고른 동안 수량을 가린다(omf-all-around#393 · 명세 2장). */
+  hideQuantities?: boolean;
 }
 
 /**
@@ -124,6 +126,7 @@ export const LotDetailPane = ({
   codeNames,
   isStacked = false,
   actions,
+  hideQuantities = false,
 }: LotDetailPaneProps) => {
   const { lot } = detail;
   const expiry = classifyExpiry(lot.expiryDate, today);
@@ -191,7 +194,9 @@ export const LotDetailPane = ({
       key: 'initialQty',
       label: t.detail.initialQty,
       /* 초기 수량은 LOT의 단위로 센다 — 잔액 줄의 단위와 같다는 보장이 계약에 없다. */
-      value: `${String(lot.initialQty)} ${describeReference(toReference(uomLookup, lot.uomId))}`,
+      value: hideQuantities
+        ? messages.stocktaking.inStatus.blindMark
+        : `${String(lot.initialQty)} ${describeReference(toReference(uomLookup, lot.uomId))}`,
     },
     { key: 'remarks', label: t.detail.remarks, value: orEmptyMark(lot.remarks), wide: true },
   ];
@@ -208,7 +213,14 @@ export const LotDetailPane = ({
       {/* 유효기한 기준·수량 출처 안내문은 걷었다(사용자 지시 2026-11-18). */}
       <DetailBlock title={t.detail.quantities} divided>
         {/* 상하 배치면 칸이 넓어 수량 여섯을 한 줄에 둔다(사용자 지시 2026-12-02). 좌우 배치는 두 짝씩. */}
-        <InfoTable label={t.detail.quantities} items={quantities} inline={isStacked} />
+        {hideQuantities ? (
+          <p className="iqc-inspection-action-note" data-tone="info" role="status">
+            <Icon name="info" size={16} aria-hidden />
+            {messages.stocktaking.inStatus.blindHidden}
+          </p>
+        ) : (
+          <InfoTable label={t.detail.quantities} items={quantities} inline={isStacked} />
+        )}
       </DetailBlock>
 
       {/*
@@ -229,9 +241,11 @@ export const LotDetailPane = ({
         </div>
       </div>
 
-      <div className="stock-status-detail-block is-divided">
-        <LotHoldTable holds={detail.holds} uomLookup={uomLookup} />
-      </div>
+      {!hideQuantities && (
+        <div className="stock-status-detail-block is-divided">
+          <LotHoldTable holds={detail.holds} uomLookup={uomLookup} />
+        </div>
+      )}
 
       {hasReferenceError && (
         <div className="field-cell">

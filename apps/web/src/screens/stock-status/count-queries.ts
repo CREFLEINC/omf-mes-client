@@ -1,0 +1,337 @@
+import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useState } from 'react';
+
+import { useApiClient } from '../../patterns/api-context';
+import { masterName } from '../../patterns/master-name';
+import { runRequest, toApiError } from '../../patterns/request';
+import { useStockScopeItemTypes } from '../../patterns/stock-scope';
+import type { LineDrafts } from '../stocktaking/line-draft';
+import { LOCATION_LINE_PAGE_SIZE } from '../stocktaking/line-replace-request';
+import { countKeys } from '../stocktaking/queries';
+import { toCountLineView, toCountView, type CountListResult, type PageMeta } from '../stocktaking/types';
+import {
+  fetchAllCountLines,
+  planLocationSave,
+  type CountLine,
+  type CountLineFilter,
+  type CountLineSet,
+} from './count-lines';
+
+/**
+ * 현황 관리 안의 재고실사 조회 · 저장(omf-all-around#393). 계약은 재고실사 탭과 같은 오퍼레이션만 쓴다.
+ *
+ * 줄 조회 키는 모두 `countKeys.linesOf(실사)` 아래에 둔다 — 저장 · 마감이 그 앞머리를 무효화하면
+ * 「실사」 칸 · ③ 입력 · 미실사 위치 목록이 한꺼번에 다시 읽힌다.
+ */
+
+/** 실사 목록 조회 조건(① 실사 목록 · 진행 중 배지). 창고는 현황 관리 조건의 창고다. */
+export interface WarehouseCountQuery {
+  warehouseId: number;
+  plannedDateFrom?: string;
+  plannedDateTo?: string;
+  inProgressOnly?: true;
+  page?: number;
+  size?: number;
+}
+
+/** 창고의 실사 목록. 메뉴 범위(자재 · 제품)의 품목 유형으로 거른다 — 재고실사 탭과 같다. */
+export const useWarehouseCounts = (
+  query: WarehouseCountQuery | null,
+): UseQueryResult<CountListResult> => {
+  const { client } = useApiClient();
+  const itemTypeCode = useStockScopeItemTypes();
+  const scoped =
+    query === null ? null : itemTypeCode === undefined ? query : { ...query, itemTypeCode };
+
+  return useQuery({
+    queryKey: countKeys.list(scoped ?? { warehouseId: 0 }),
+    enabled: scoped !== null,
+    queryFn: async () => {
+      if (scoped === null) throw new Error('창고를 고르기 전에는 실사 목록을 조회하지 않습니다.');
+
+      const data = await runRequest(() =>
+        client.GET('/inventory/counts', { params: { query: scoped } }),
+      );
+
+      return { items: data.items.map(toCountView), page: data.page };
+    },
+  });
+};
+
+const lineSetKey = (inventoryCountId: number | null, filter: CountLineFilter | null) =>
+  [...countKeys.linesOf(inventoryCountId), 'all', filter] as const;
+
+/** 한 조건(위치 · 품목)의 실사 줄 전부 — ③ 실사 입력이 쓴다. */
+export const useCountLineSet = (
+  inventoryCountId: number | null,
+  filter: CountLineFilter | null,
+): UseQueryResult<CountLineSet> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: lineSetKey(inventoryCountId, filter),
+    enabled: inventoryCountId !== null && filter !== null,
+    queryFn: () => {
+      if (inventoryCountId === null || filter === null) {
+        throw new Error('실사와 대상을 고르기 전에는 줄을 조회하지 않습니다.');
+      }
+
+      return fetchAllCountLines(client, inventoryCountId, filter);
+    },
+  });
+};
+
+/**
+ * 여러 조건의 실사 줄 — 왼쪽 목록 「실사」 칸이 **지금 쪽에 보이는 행만** 부른다(명세 1-1).
+ * 같은 조건은 ③과 캐시를 함께 쓴다.
+ */
+export const useCountLineSets = (
+  inventoryCountId: number | null,
+  filters: readonly CountLineFilter[],
+): ReadonlyMap<string, CountLine[]> => {
+  const { client } = useApiClient();
+  const results = useQueries({
+    queries: filters.map((filter) => ({
+      queryKey: lineSetKey(inventoryCountId, filter),
+      enabled: inventoryCountId !== null,
+      queryFn: () => {
+        if (inventoryCountId === null) throw new Error('실사를 고르기 전에는 줄을 조회하지 않습니다.');
+
+        return fetchAllCountLines(client, inventoryCountId, filter);
+      },
+    })),
+  });
+
+  const byFilter = new Map<string, CountLine[]>();
+
+  filters.forEach((filter, index) => {
+    const data = results[index]?.data;
+
+    if (data !== undefined) byFilter.set(countFilterKey(filter), data.items);
+  });
+
+  return byFilter;
+};
+
+export const countFilterKey = (filter: CountLineFilter): string =>
+  'locationId' in filter ? `loc:${String(filter.locationId)}` : `item:${String(filter.itemId)}`;
+
+export interface UncountedPage {
+  items: CountLine[];
+  page: PageMeta;
+}
+
+/** 미실사 줄 한 쪽(200줄) — ② 미실사 위치 목록. 창고 크기와 상관없이 한 번에 한 쪽만 읽는다(명세 10-1). */
+export const useUncountedLines = (
+  inventoryCountId: number | null,
+  page: number,
+): UseQueryResult<UncountedPage> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [...countKeys.linesOf(inventoryCountId), 'uncounted', page] as const,
+    enabled: inventoryCountId !== null,
+    queryFn: async () => {
+      if (inventoryCountId === null) throw new Error('실사를 고르기 전에는 줄을 조회하지 않습니다.');
+
+      const data = await runRequest(() =>
+        client.GET('/inventory/counts/{inventoryCountId}/lines', {
+          params: {
+            path: { inventoryCountId },
+            query: { uncountedOnly: true, page, size: LOCATION_LINE_PAGE_SIZE },
+          },
+        }),
+      );
+
+      return {
+        items: data.items.map((line) => ({ ...toCountLineView(line), countedAt: null })),
+        page: data.page,
+      };
+    },
+  });
+};
+
+/** 조정 목록 한 쪽 크기 — 실사 하나에 걸린 조정은 많지 않다. */
+const ADJUSTMENT_PAGE_SIZE = 100;
+/** 취소된 조정은 줄을 잠그지 않는다(명세 10-2). */
+const CANCELLED = 'CANCELLED';
+
+/**
+ * 차이 조정이 걸린 실사 줄 — 취소되지 않은 조정의 줄이 가리키는 실사 줄 번호(명세 10-2).
+ * 서버도 그 줄을 바꾸거나 빼고 보내면 거절한다 — 화면은 입력을 미리 잠근다.
+ */
+export const useLockedCountLineIds = (
+  inventoryCountId: number | null,
+): UseQueryResult<ReadonlySet<number>> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: ['inventory-counts', 'adjusted-lines', inventoryCountId] as const,
+    enabled: inventoryCountId !== null,
+    queryFn: async () => {
+      if (inventoryCountId === null) throw new Error('실사를 고르기 전에는 조정을 조회하지 않습니다.');
+
+      const adjustmentIds: number[] = [];
+
+      for (let page = 1; ; page += 1) {
+        const data = await runRequest(() =>
+          client.GET('/inventory/adjustments', {
+            params: { query: { inventoryCountId, page, size: ADJUSTMENT_PAGE_SIZE } },
+          }),
+        );
+
+        for (const adjustment of data.items) {
+          if (adjustment.statusCode !== CANCELLED) {
+            adjustmentIds.push(adjustment.inventoryAdjustmentId);
+          }
+        }
+
+        if (data.items.length === 0 || page * ADJUSTMENT_PAGE_SIZE >= data.page.total) break;
+      }
+
+      const lineLists = await Promise.all(
+        adjustmentIds.map((inventoryAdjustmentId) =>
+          runRequest(() =>
+            client.GET('/inventory/adjustments/{inventoryAdjustmentId}/lines', {
+              params: { path: { inventoryAdjustmentId } },
+            }),
+          ),
+        ),
+      );
+
+      const locked = new Set<number>();
+
+      for (const list of lineLists) {
+        for (const line of list.items) {
+          if (typeof line.inventoryCountLineId === 'number') locked.add(line.inventoryCountLineId);
+        }
+      }
+
+      return locked;
+    },
+  });
+};
+
+const COUNT_STATUS_GROUP = 'INVENTORY_COUNT_STATUS';
+
+/** 실사 상태 이름(계획 · 진행중 · 완료) — 서버 코드 목록의 이름을 그대로 보인다. 없으면 코드. */
+export const useCountStatusNames = (): ReadonlyMap<string, string> => {
+  const { client } = useApiClient();
+  const query = useQuery({
+    queryKey: ['stocktaking-lookups', 'code-values', COUNT_STATUS_GROUP],
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/mdm/code-values', {
+          params: { query: { codeGroupCode: COUNT_STATUS_GROUP, includeInactive: true, size: 100 } },
+        }),
+      );
+
+      return new Map(data.items.map((item) => [item.code, masterName(item, item.codeName)]));
+    },
+  });
+
+  return query.data ?? NO_NAMES;
+};
+
+const NO_NAMES: ReadonlyMap<string, string> = new Map();
+
+/** 위치 하나의 저장 결과. 실패면 이유(화면 판정) 또는 서버 오류를 든다. */
+export interface LocationSaveResult {
+  locationId: number;
+  ok: boolean;
+  reason?: string;
+  error?: ApiError;
+}
+
+export interface CountSaveInput {
+  locationIds: readonly number[];
+  drafts: LineDrafts;
+  isBlind: boolean;
+}
+
+export interface CountSaveOutcome {
+  results: LocationSaveResult[];
+  /** 저장된 위치의 고친 줄 — 이 줄들의 입력만 거둔다(못 한 위치는 남긴다). */
+  savedLineIds: number[];
+}
+
+export interface CountLocationSave {
+  save: (input: CountSaveInput) => Promise<CountSaveOutcome>;
+  isSaving: boolean;
+}
+
+/**
+ * 위치마다 차례로 저장한다(명세 2장 — 여러 위치 중 일부 실패).
+ *
+ * 1. 저장 직전에 그 위치의 줄을 **쪽 끝까지 다시 읽고**, 고친 줄만 덮어 위치 전체를 보낸다.
+ * 2. 낙관적 잠금 토큰은 실사 상세의 것을 쓴다(재고실사 탭의 저장과 같다 — 있으면 실어 보낸다).
+ *    저장 응답에는 토큰이 없어, **둘째 위치부터는 보내기 전에 상세를 다시 읽어** 새 토큰을 받는다.
+ * 3. 한 위치가 실패해도 다음 위치를 이어서 보낸다 — 성공한 위치는 그대로 두고 결과를 위치마다 돌려준다.
+ */
+export const useCountLocationSave = (inventoryCountId: number | null): CountLocationSave => {
+  const { client, etags } = useApiClient();
+  const queryClient = useQueryClient();
+  const [isSaving, setSaving] = useState(false);
+
+  const save = async ({ locationIds, drafts, isBlind }: CountSaveInput): Promise<CountSaveOutcome> => {
+    if (inventoryCountId === null) return { results: [], savedLineIds: [] };
+
+    const detailPath = `/inventory/counts/${String(inventoryCountId)}`;
+    const results: LocationSaveResult[] = [];
+    const savedLineIds: number[] = [];
+
+    setSaving(true);
+
+    try {
+      for (const [index, locationId] of locationIds.entries()) {
+        try {
+          const set = await fetchAllCountLines(client, inventoryCountId, { locationId });
+          const plan = planLocationSave({ locationId, set, drafts, isBlind, now: new Date() });
+
+          if (plan.kind === 'blocked') {
+            results.push({ locationId, ok: false, reason: plan.reason });
+            continue;
+          }
+
+          if (index > 0) {
+            await runRequest(() =>
+              client.GET('/inventory/counts/{inventoryCountId}', {
+                params: { path: { inventoryCountId } },
+              }),
+            );
+          }
+
+          const ifMatch = etags.ifMatch(detailPath);
+
+          await runRequest(() =>
+            client.PUT('/inventory/counts/{inventoryCountId}/lines', {
+              params: {
+                path: { inventoryCountId },
+                header: {
+                  'Idempotency-Key': createIdempotencyKey(),
+                  ...(ifMatch === undefined ? {} : { 'If-Match': ifMatch }),
+                },
+              },
+              body: plan.body,
+            }),
+          );
+
+          results.push({ locationId, ok: true });
+          savedLineIds.push(...plan.savedLineIds);
+        } catch (cause) {
+          results.push({ locationId, ok: false, error: toApiError(cause) });
+        }
+      }
+    } finally {
+      setSaving(false);
+      void queryClient.invalidateQueries({ queryKey: countKeys.detail(inventoryCountId) });
+      void queryClient.invalidateQueries({ queryKey: countKeys.linesOf(inventoryCountId) });
+      void queryClient.invalidateQueries({ queryKey: countKeys.lists });
+    }
+
+    return { results, savedLineIds };
+  };
+
+  return { save, isSaving };
+};

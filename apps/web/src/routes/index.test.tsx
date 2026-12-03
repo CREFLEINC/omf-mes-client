@@ -52,6 +52,7 @@ import {
   uomFixtures as adjustUomFixtures,
   warehouseFixtures as adjustWarehouseFixtures,
 } from '../screens/stock-adjust/fixtures';
+import { countDetailBody } from '../screens/stocktaking/fixtures';
 import { stockAdjustEntryPath } from '../screens/stocktaking/result-pane';
 import {
   createStubFetch,
@@ -630,12 +631,55 @@ describe('appRouter', () => {
   });
 
   /*
-   * W-01-04도 계약 경로(`/inventory/**`)가 아니라 **섹션**을 따른다. 화면 슬라이스 폴더
-   * 이름(`stocktaking`)과 주소의 마지막 조각을 같게 두어 둘을 맞춰 보기 쉽게 한다.
+   * 재고실사는 현황 관리 안으로 합쳤다(omf-all-around#393). 옛 주소는 북마크 · 알림 링크가 끊기지 않게 라우트에 남아
+   * 현황 관리의 위치별 · 「실사 이력」으로 옮겨 준다.
    */
-  it('재고실사가 자재창고 앞머리로 등록돼 있다', () => {
+  it('옛 재고실사 주소가 자재창고 앞머리로 남아 있다', () => {
     expect(routedPaths()).toContain('/logistics/stocktaking');
+    expect(routedPaths()).toContain('/shipment/product-stocktaking');
     expect(routedPaths()).not.toContain('/inventory/stocktaking');
+  });
+
+  const renderOldStocktaking = (path: string, route: string, stubs: StubRoute[] = []): void => {
+    const oldRoute = (appRouter.routes[0]?.children ?? []).find(
+      (entry) => entry.path === path.slice(1),
+    );
+    const OldAddress = () =>
+      useRoutes([
+        { path, element: oldRoute?.element },
+        { path: '/logistics/stock-status', element: <LocationProbe /> },
+        { path: '/shipment/product-stock-status', element: <LocationProbe /> },
+      ]);
+
+    renderWithProviders(<OldAddress />, {
+      fetch: createStubFetch(stubs),
+      route,
+      session: SYNTHETIC_SESSION,
+    });
+  };
+
+  it('옛 재고실사 주소로 들어오면 현황 관리의 위치별 · 실사 이력으로 옮긴다', async () => {
+    renderOldStocktaking('/logistics/stocktaking', '/logistics/stocktaking?wh=12&prog=1');
+
+    await waitFor(() => {
+      expect(currentLocation()).toBe('/logistics/stock-status?wh=12&view=location&dtab=count');
+    });
+  });
+
+  it('옛 주소에 실사 번호가 있으면 그 실사의 창고로 고른 채 옮긴다', async () => {
+    renderOldStocktaking('/shipment/product-stocktaking', '/shipment/product-stocktaking?ct=7', [
+      {
+        match: (request) => new URL(request.url).pathname.endsWith('/inventory/counts/7'),
+        respond: () =>
+          jsonResponse(countDetailBody({ inventoryCountId: 7, warehouseId: 10 })),
+      },
+    ]);
+
+    await waitFor(() => {
+      expect(currentLocation()).toBe(
+        '/shipment/product-stock-status?wh=10&view=location&dtab=count&ct=7',
+      );
+    });
   });
 
   /*

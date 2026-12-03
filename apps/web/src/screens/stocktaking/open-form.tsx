@@ -26,6 +26,8 @@ export interface OpenFormProps {
   onChangeWarehouse: (value: string) => void;
   onChangePlannedDate: (value: string) => void;
   onChangeBlindCount: (checked: boolean) => void;
+  /** 창고를 고정한다 — 현황 관리의 [실사 개시]는 조회 조건의 창고로만 연다(omf-all-around#393). */
+  isWarehouseFixed?: boolean;
 }
 
 /**
@@ -61,6 +63,7 @@ export const OpenForm = ({
   onChangeWarehouse,
   onChangePlannedDate,
   onChangeBlindCount,
+  isWarehouseFixed = false,
 }: OpenFormProps) => {
   const plannedDateId = useId();
   const plannedDateErrorId = `${plannedDateId}-error`;
@@ -98,7 +101,7 @@ export const OpenForm = ({
           note={warehouseNote}
           error={fieldErrors[OPEN_FIELD_NAMES.warehouse]}
           placeholder={messages.screenPatterns.referencePicker.select(t.fields.warehouse)}
-          disabled={isLocked}
+          disabled={isLocked || isWarehouseFixed}
           onChange={onChangeWarehouse}
         />
 

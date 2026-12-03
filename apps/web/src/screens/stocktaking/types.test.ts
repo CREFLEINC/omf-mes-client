@@ -58,6 +58,8 @@ describe('toCountSummaryView', () => {
       countedCount: 25,
       uncountedCount: 15,
       varianceCount: 6,
+      closable: false,
+      closeBlockedReasonCode: 'COUNT_REMAINING',
     });
   });
 
@@ -66,7 +68,14 @@ describe('toCountSummaryView', () => {
       summaryResponse({ plannedCount: 0, countedCount: 0, uncountedCount: 0, varianceCount: 0 }),
     );
 
-    expect(view).toEqual({ plannedCount: 0, countedCount: 0, uncountedCount: 0, varianceCount: 0 });
+    expect(view).toEqual({
+      plannedCount: 0,
+      countedCount: 0,
+      uncountedCount: 0,
+      varianceCount: 0,
+      closable: false,
+      closeBlockedReasonCode: 'COUNT_REMAINING',
+    });
   });
 });
 

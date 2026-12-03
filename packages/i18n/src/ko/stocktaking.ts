@@ -129,6 +129,7 @@ export const stocktaking = {
     saveNeedsReason: (remaining: number): string =>
       `장부와 수량이 달라 차이 사유를 골라야 하는 줄이 ${String(remaining)}줄 있습니다.`,
     saveInvalidReason: '차이 사유를 다시 골라야 하는 줄이 있습니다.',
+    saveNothingEdited: '고친 실물 수량이 없습니다.',
     /*
      * 아래는 **마감**이 막히는 사유. 차례가 뜻을 정한다 —
      * 이미 마감했다 → 요약을 못 읽었다 → 미실사가 남았다 → 차이가 남았다.
@@ -387,5 +388,81 @@ export const stocktaking = {
      * 블라인드에서는 열 자체가 없으므로 이 표기가 서는 자리는 계약과 런타임이 어긋난 때뿐이다.
      */
     qtyNotProvided: '내려오지 않음',
+  },
+  /**
+   * 현황 관리 안의 재고실사(omf-all-around#393) — 재고실사 탭을 없애고 현황 관리 오른쪽 「실사 이력」 탭에서 실사를 한다.
+   */
+  inStatus: {
+    tab: '실사 이력',
+    inProgressBadge: '진행 중',
+    column: '실사',
+    listTitle: '실사 목록',
+    detailTitle: '실사 상세',
+    inputTitle: '실사 입력',
+    inputTitleOf: (target: string): string => `실사 입력 · ${target}`,
+    inputNote: '장부 수량은 실사 개시 시점 기준',
+    saveCounted: '실사 수량 저장',
+    adjustVariance: '차이 조정',
+    qtyPlaceholder: '수량을 입력하세요',
+    openedToast: (countNo: string): string => `${countNo} 실사를 개시했습니다.`,
+    closedToast: '실사를 마감했습니다.',
+    notFoundTitle: '고른 실사를 찾을 수 없습니다',
+    notFoundDescription: '지워졌거나 주소의 번호가 잘못됐습니다.',
+    savedToast: '실사 수량을 저장했습니다.',
+    noWarehouseTitle: '창고를 고르면 실사 이력이 보입니다',
+    noCountsTitle: '이 창고의 실사가 없습니다',
+    noCountsDescription: '위쪽 [실사 개시]로 시작합니다.',
+    noSelectionTitle: '실사를 고르면 상세가 보입니다',
+    pickRowTitle: '왼쪽 목록에서 줄을 고르면 실사 입력이 보입니다',
+    pickRowDescription: '미실사 위치 목록에서 위치를 골라도 됩니다.',
+    closeReasons: {
+      COUNT_REMAINING: (remaining: number): string =>
+        `마감할 수 없음 — 실사하지 않은 줄 ${String(remaining)}건`,
+      VARIANCE_UNADJUSTED:
+        '마감할 수 없음 — 조정 안 된 차이가 남아 있습니다. 실사 상세의 [차이 조정]에서 반영하세요.',
+      ALREADY_CLOSED: '마감한 실사입니다.',
+      STATE_LOCKED: '마감할 수 없음 — 실사가 잠겨 있습니다.',
+      unknown: '마감할 수 없음 — 서버가 마감을 막았습니다. 갱신 뒤 다시 확인하세요.',
+    },
+    adjustNotNeeded: '조정할 차이가 없습니다.',
+    uncountedTitle: '미실사 위치',
+    uncountedNone: '실사하지 않은 위치가 없습니다',
+    uncountedOpen: (location: string): string => `${location} 실사 입력 열기`,
+    uncountedMore: '다음 미실사 줄',
+    uncountedPrev: '앞 미실사 줄',
+    columns: {
+      itemLot: '품목 / LOT',
+      locationLot: '위치 / LOT',
+      location: '위치',
+      systemQty: '장부',
+      countedQty: '실물 수량',
+      variance: '차이',
+      reason: '차이 사유',
+    },
+    groupSystem: (qty: number): string => `장부 ${String(qty)}`,
+    groupCounted: (qty: number): string => `실물 ${String(qty)}`,
+    groupVariance: '차이',
+    countedQtyLabel: (target: string): string => `${target} 실물 수량`,
+    reasonLabel: (target: string): string => `${target} 차이 사유`,
+    lockedNote: '차이 조정이 등록돼 고칠 수 없습니다',
+    lockedFailed: '차이 조정 목록을 불러오지 못해 조정이 걸린 줄을 미리 잠그지 못했습니다.',
+    moreLots: (count: number): string => `외 LOT ${String(count)}개`,
+    arrivedAfterOpen: '실사 개시 뒤 들어온 재고는 이번 실사에 없습니다.',
+    noLinesAtLocation: '이 위치에는 실사할 줄이 없습니다 — 실사 개시 때 재고가 없던 위치입니다.',
+    closedReadOnly: '마감한 실사의 결과입니다. 고칠 수 없습니다.',
+    saveResultTitle: '위치별 저장 결과',
+    savedAt: (location: string): string => `${location} 저장됨`,
+    failedAt: (location: string): string => `${location} 저장 못 함`,
+    retryFailed: '못 한 위치 다시 저장',
+    blindHidden: '블라인드 실사 중이라 수량을 가립니다.',
+    blindHistory: '블라인드 실사 중에는 수불 이력을 보이지 않습니다.',
+    blindMark: '가림',
+    cell: {
+      none: '—',
+      editing: '입력 중',
+      done: '완료',
+      uncounted: '미실사',
+      partial: (counted: number, total: number): string => `${String(counted)}/${String(total)}`,
+    },
   },
 } as const;

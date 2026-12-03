@@ -1,19 +1,29 @@
 import {
   Breadcrumb,
   Button,
+  Chip,
   EmptyState,
   Icon,
   PageHeader,
   SkeletonText,
   Tabs,
+  useToast,
   type TabItem,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
+import { useDeselectConfirm } from '../../patterns/deselect-confirm';
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
-import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
+import {
+  STOCK_SCOPE_ITEM_TYPES,
+  StockScopeContext,
+  type StockScope,
+} from '../../patterns/stock-scope';
+import { DiscardConfirmDialog } from '../stocktaking/discard-confirm-dialog';
+import { hasAnyLineDraftValue } from '../stocktaking/line-draft';
 import { usePageHub } from '../../patterns/page-hub';
 import {
   PaneListHead,
@@ -30,6 +40,10 @@ import { formatAsOf } from './as-of';
 import { BalanceFilterBar } from './balance-filter-bar';
 import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
 import { useStockCodeList, useStockCodeNames } from './code-names';
+import { countCellStatus, type CountCellStatus, type CountLineFilter } from './count-lines';
+import { CountOpenDialog } from './count-open-dialog';
+import { CountPane, type CountTarget } from './count-pane';
+import { countFilterKey, useCountLineSets } from './count-queries';
 import { PickEmpty } from './detail-block';
 import {
   defaultBusinessPeriod,
@@ -43,6 +57,8 @@ import {
   toCodeOptions,
 } from './code-options';
 import {
+  COUNT_KEYS,
+  COUNT_TAB,
   EMPTY_FILTERS,
   LIST_PAGE_SIZES,
   PAGE_SIZE,
@@ -52,6 +68,7 @@ import {
   readHistoryPeriod,
   readPage,
   readPageSize,
+  readCountId,
   readSelectedLotId,
   readSelectedTransaction,
   resolveFilters,
@@ -109,8 +126,30 @@ import { TransactionLineTable } from './transaction-line-table';
 import { TransactionPane } from './transaction-pane';
 import type { BalanceView, SelectOption, TransactionView } from './types';
 import { readViewAxis, toGroupByQuery, VIEW_AXES, type ViewAxis } from './view-axis';
+import { useStockCount } from './use-stock-count';
 
 const t = messages.stockStatus;
+const tc = messages.stocktaking.inStatus;
+
+/** 「실사」 칸 글자(명세 1-1). 「입력 중」은 저장하지 않은 줄이 있다는 표시라 눈에 띄게 칩으로 둔다. */
+const countCellText = (status: CountCellStatus): ReactNode => {
+  switch (status.kind) {
+    case 'none':
+      return tc.cell.none;
+    case 'editing':
+      return (
+        <Chip variant="status" status="warning" size="sm">
+          {tc.cell.editing}
+        </Chip>
+      );
+    case 'done':
+      return tc.cell.done;
+    case 'uncounted':
+      return tc.cell.uncounted;
+    case 'partial':
+      return tc.cell.partial(status.counted, status.total);
+  }
+};
 
 /** 참조가 매 렌더 새로 만들어지면 이 값을 의존성에 둔 계산이 멈추지 않는다. */
 const EMPTY_ROWS: BalanceView[] = [];
@@ -200,6 +239,31 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
    * | 9 | 이력 기간 변경·조회 | 유지 | 유지 | 유지 | 유지 | 유지 | 바뀐다 | **첫 쪽** | **비운다** | (적용됨) |
    * | 10 | 거래 고르기·해제 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 넣고 뺀다 | 유지 |
    * | 11 | **이력 쪽 이동** | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 옮긴 쪽 | **비운다** | 유지 |
+   * | 12 | 상세 탭 바꾸기(실사 이력 포함) | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 |
+   * | 13 | ① 실사 고르기 · 미실사 위치 고르기 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 |
+   * | 14 | 실사 개시 성공 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 |
+   *
+   * **실사 키 `ct`·`dtab`의 수명**(omf-all-around#393 — 현황 관리 안의 재고실사). 위 표의 조작마다 두 키와 실사 입력이
+   * 어떻게 되는가. `toSearchParams`는 이 둘도 만들지 않고, 주소를 다시 짓는 자리(`apply` · LOT 고르기 · 이력 조회)가
+   * 지금 주소에서 옮겨 싣는다(`carryCountKeys`). 실사 입력(초안)은 주소에 없고, 대상이 바뀌는 조작 전에 버리기 확인을 받는다.
+   *
+   * | # | 조작 | `ct`(고른 실사) | `dtab`(실사 이력 탭) | 실사 입력 |
+   * | :-: | --- | :-: | :-: | :-: |
+   * | 1 | 보기 전환 | 유지 | 유지 | **확인 뒤 비운다** |
+   * | 2 | 조건 변경·조회 | **창고가 바뀌면 비운다** · 같으면 유지 | 유지 | 확인 뒤 비운다 |
+   * | 3 | 초기화 | **비운다** | **비운다** | 확인 뒤 비운다 |
+   * | 4·5 | 정렬 · 쪽 이동 | 유지 | 유지 | 확인 뒤 비운다 |
+   * | 6 | LOT 고르기·해제 · 품목별 · 위치별 줄 고르기 | 유지 | 유지 | 확인 뒤 비운다 |
+   * | 7 | 갱신 결과에 고른 LOT 없음 | 유지 | 유지 | 유지 |
+   * | 8 | 새로고침 | 유지 | 유지 | 유지 |
+   * | 9~11 | 이력 기간 · 거래 · 이력 쪽 | 유지 | 유지 | 유지 |
+   * | 12 | 상세 탭 바꾸기 | 유지 | **넣고 뺀다** | 실사 이력에서 나갈 때 확인 뒤 비운다 |
+   * | 13 | ① 실사 고르기 | **바뀐다** | 유지 | 확인 뒤 비운다(실사가 바뀌면 비운다) |
+   * | 14 | 실사 개시 성공 | **새 실사로** | **실사 이력으로** | 비운다 |
+   * | 15 | 옛 재고실사 주소로 들어옴 | 그 실사(있을 때) | 실사 이력 | — |
+   *
+   * `ct`가 없으면 그 창고의 **진행 중 실사 중 가장 최근 것**을 고른 것으로 본다 — 기본값이라 주소에 적지 않는다.
+   * 없는 번호(404)는 주소에서 지우지 않고 「찾을 수 없습니다」를 낸다 — 지우면 기본 실사로 바뀌어 안내가 사라진다.
    *
    * **왜 이렇게 정했는가**
    *
@@ -232,7 +296,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
    * 2. 7행은 **고른 식별자에 묶인 effect 한 곳**이 한다. 클릭 핸들러에 두면
    *    뒤로가기·앞으로가기·주소 직접 편집이 통째로 샌다.
    *
-   * **비우는 자리는 이 열한 줄뿐이고, 열두째가 생기면 이 표에 행을 먼저 더한다.**
+   * **비우는 자리는 이 표의 줄뿐이고, 새 조작이 생기면 이 표에 행을 먼저 더한다.**
    */
   /*
    * **주소가 바뀔 때만 새 참조를 만든다.** 렌더마다 새 객체를 만들면 내용이 같아도 참조가 달라,
@@ -343,6 +407,56 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   const selectedRow = rows.find((row) => row.lotId === selectedLotId) ?? null;
 
   const lotDetail = useLotDetail(selectedLotId);
+
+  /*
+   * 현황 관리 안의 재고실사(omf-all-around#393). 재고실사 권한(W-01-04)은 폐지했다 — 현황 관리를 열 수 있으면
+   * [실사 개시] · 「실사 이력」 탭 · 「실사」 칸도 쓴다(현황 관리 권한 W-01-07이 함께 다스린다). 메뉴 범위가 없는 화면
+   * (범위 없이 그린 단위 시험)에서는 서지 않는다.
+   */
+  const canCount = scope !== undefined;
+  const count = useStockCount({
+    enabled: canCount,
+    warehouseId,
+    urlCountId: readCountId(searchParams),
+  });
+  const isCountTab = canCount && searchParams.get(COUNT_KEYS.tab) === COUNT_TAB;
+  /* 블라인드 실사를 고른 동안 수량을 가린다(명세 2장). */
+  const hideQuantities = canCount && count.isBlind;
+  /* 미실사 위치 목록에서 고른 위치 — ③을 그 위치로 연다. 왼쪽 줄 · 보기 · 실사 · 창고가 바뀌면 푼다. */
+  const [pickedCountLocation, setPickedCountLocation] = useState<number | null>(null);
+  const [isOpenDialogVisible, setOpenDialogVisible] = useState(false);
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  useEffect(() => {
+    setPickedCountLocation(null);
+  }, [view, pickedRowKey, selectedLotId, count.selectedCountId, warehouseId]);
+
+  /*
+   * 저장하지 않은 실사 입력이 있으면 대상이 바뀌는 조작 전에 버릴지 묻는다(부록 A — 줄 · 실사 · 창고 · 탭 · 보기).
+   * 버리면 입력을 비우고 조작을 이어 간다. 입력이 없으면 곧바로 한다.
+   */
+  const discardConfirm = useDeselectConfirm((props) => <DiscardConfirmDialog {...props} />);
+  const guardDrafts = (action: () => void): void => {
+    discardConfirm.request(hasAnyLineDraftValue(count.drafts), () => {
+      count.clearDrafts();
+      action();
+    });
+  };
+
+  /** 다시 지은 주소에 실사 키를 옮겨 싣는다(실사 키 수명 표). */
+  const carryCountKeys = (
+    next: URLSearchParams,
+    { keepCount, keepTab }: { keepCount: boolean; keepTab: boolean },
+  ): URLSearchParams => {
+    const countParam = searchParams.get(COUNT_KEYS.count);
+    const tabParam = searchParams.get(COUNT_KEYS.tab);
+
+    if (keepCount && countParam !== null) next.set(COUNT_KEYS.count, countParam);
+    if (keepTab && tabParam !== null) next.set(COUNT_KEYS.tab, tabParam);
+
+    return next;
+  };
 
   /*
    * **이력의 기간·쪽·고른 거래도 읽는 자리에서 판정한다**(`selectedLotId`와 같은 갈래).
@@ -488,8 +602,16 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
     nextSort: SortKey | null,
     nextPage = 1,
     nextSize = pageSize,
+    isReset = false,
   ): void => {
-    setSearchParams(toSearchParams(nextView, nextFilters, nextSort, nextPage, nextSize));
+    const next = carryCountKeys(
+      toSearchParams(nextView, nextFilters, nextSort, nextPage, nextSize),
+      { keepCount: !isReset && nextFilters.warehouse === filters.warehouse, keepTab: !isReset },
+    );
+
+    guardDrafts(() => {
+      setSearchParams(next);
+    });
   };
 
   /**
@@ -523,7 +645,10 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
    * 고를 때 첫 쪽으로 튀면 사용자가 3쪽에서 고른 LOT의 상세를 보는 동안 목록은 1쪽이 된다.
    */
   const toggleSelectLot = (lotId: number): void => {
-    const next = toSearchParams(view, filters, sortKey, page, pageSize);
+    const next = carryCountKeys(toSearchParams(view, filters, sortKey, page, pageSize), {
+      keepCount: true,
+      keepTab: true,
+    });
 
     if (lotId !== selectedLotId) {
       next.set(SELECTION_KEYS.lot, String(lotId));
@@ -541,7 +666,9 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
       next.set(SELECTION_KEYS.historyTo, period.to);
     }
 
-    setSearchParams(next);
+    guardDrafts(() => {
+      setSearchParams(next);
+    });
   };
 
   /**
@@ -561,7 +688,10 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   ): void => {
     if (selectedLotId === null) return;
 
-    const next = toSearchParams(view, filters, sortKey, page, pageSize);
+    const next = carryCountKeys(toSearchParams(view, filters, sortKey, page, pageSize), {
+      keepCount: true,
+      keepTab: true,
+    });
 
     next.set(SELECTION_KEYS.lot, String(selectedLotId));
     next.set(SELECTION_KEYS.historyFrom, period.from);
@@ -688,6 +818,44 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
    * 배너가 사유와 「다시 시도」를 이미 내고 있다. 조건 줄과 보기 탭은 남긴다 —
    * 조건을 고칠 수단까지 사라지면 안 된다.
    */
+  /*
+   * 「실사」 칸 — 진행 중 실사를 골랐을 때만, **지금 쪽에 보이는 행만** 계산한다(명세 1-1 · 10-1).
+   * 위치별은 쪽에 나온 위치마다, 품목별 · LOT별은 쪽에 나온 품목마다 실사 줄을 읽는다. 창고 전체를 읽지 않는다.
+   */
+  const showCountColumn = canCount && count.isActive;
+  const countLineFilters: CountLineFilter[] = !showCountColumn
+    ? []
+    : view === 'location'
+      ? [...new Set(rows.flatMap((row) => (row.locationId === null ? [] : [row.locationId])))].map(
+          (locationId) => ({ locationId }),
+        )
+      : [...new Set(rows.map((row) => row.itemId))].map((rowItemId) => ({ itemId: rowItemId }));
+  const countLineSets = useCountLineSets(
+    showCountColumn ? count.selectedCountId : null,
+    countLineFilters,
+  );
+  const countCell = (row: BalanceView): ReactNode => {
+    const lines =
+      view === 'location'
+        ? row.locationId === null
+          ? []
+          : countLineSets.get(countFilterKey({ locationId: row.locationId }))
+        : countLineSets.get(countFilterKey({ itemId: row.itemId }));
+
+    if (lines === undefined) return null;
+
+    /* 위치별은 그 행(위치 · 품목 · LOT)의 줄 하나, LOT별은 그 LOT의 줄(위치가 여럿이면 모두), 품목별은 그 품목 전부(명세 1-2). */
+    const rowLines = lines.filter((line) =>
+      view === 'location'
+        ? line.itemId === row.itemId && line.lotId === row.lotId
+        : view === 'lot'
+          ? line.lotId === row.lotId
+          : true,
+    );
+
+    return countCellText(countCellStatus(rowLines, count.drafts));
+  };
+
   const balancePane = list.isError ? null : (
     <>
       <BalanceTable
@@ -711,9 +879,13 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
               pickedRowKey: pickedRow === null ? null : pickedRowKey,
               onPickRow: (row: BalanceView) => {
                 const key = balanceRowKey(row);
-                setPickedRowKey((current) => (current === key ? null : key));
+                guardDrafts(() => {
+                  setPickedRowKey((current) => (current === key ? null : key));
+                });
               },
             })}
+        {...(showCountColumn ? { countCell } : {})}
+        hideQuantities={hideQuantities}
         /* 005 FR-035 — 행의 입하 LOT 번호를 누르면 그 입하 LOT 으로 거른다. 다른 조건 · 보기 · 정렬은 그대로다. */
         onFilterInboundLot={(ref) => {
           apply(view, { ...filters, inboundLot: toInboundLotParam(ref) }, sortKey);
@@ -776,6 +948,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           }
           uomLookup={uoms}
           codeNames={codeNames}
+          hideQuantities={hideQuantities}
         />
       );
     }
@@ -829,6 +1002,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         partnerLookup={partners}
         /* 이 구획이 이름을 내는 참조는 목록 구획과 같은 둘이다(위 표) — 같은 둘을 다시 부른다. */
         onRetryReferences={retryListReferences}
+        hideQuantities={hideQuantities}
         /* 처리 대기 판정이 있으면 재등록 · 폐기 요청 창을 연다(omf-all-around#375 · 명세 4장). */
         actions={
           scope === undefined ? undefined : (
@@ -939,6 +1113,8 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           /* 이력도 같은 이유로 함께 부른다 — 기간이 없으면 부를 것이 없다. */
           if (historyQuery !== null) void history.refetch();
           if (selectedTransaction !== null) void transactionDetail.refetch();
+          /* 실사 이력 탭 · 「실사」 칸도 함께 다시 읽는다(부록 A — 화면 위 [갱신]). */
+          if (canCount) void queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
         }}
       >
         {t.actions.refresh}
@@ -966,6 +1142,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
    * 고른 줄의 LOT 과 처리 대기 판정, [재등록] · [폐기 요청]. 범위 없이 연 화면은 종전처럼 LOT별에만 둔다.
    */
   const hasLotDetail = (view === 'lot' || scope !== undefined) && !list.isError;
+
 
   /*
    * **셋째 구획 — 고른 LOT을 골랐을 때만 낸다.** 이력은 「이 LOT이 언제 얼마나
@@ -1024,8 +1201,169 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
       </section>
     );
 
+  /* ---------- 실사 이력 탭(omf-all-around#393) ---------- */
+  /** ③이 보일 대상 — 미실사 위치 목록에서 고른 위치가 먼저, 없으면 왼쪽에서 고른 줄(보기마다 다르다 · 명세 1-2). */
+  const countTarget: CountTarget | null =
+    pickedCountLocation !== null
+      ? { kind: 'location', locationId: pickedCountLocation, focus: null }
+      : view === 'lot'
+        ? selectedRow === null
+          ? null
+          : { kind: 'lot', itemId: selectedRow.itemId, lotId: selectedRow.lotId }
+        : pickedRow === null
+          ? null
+          : view === 'item'
+            ? { kind: 'item', itemId: pickedRow.itemId }
+            : pickedRow.locationId === null
+              ? null
+              : {
+                  kind: 'location',
+                  locationId: pickedRow.locationId,
+                  focus: { itemId: pickedRow.itemId, lotId: pickedRow.lotId },
+                };
+  const countTargetTitle = (): string | null => {
+    if (countTarget === null) return null;
+
+    switch (countTarget.kind) {
+      case 'location':
+        return countTarget.focus !== null && pickedRow?.locationCode != null
+          ? pickedRow.locationCode
+          : describeReference(toReference(locations, countTarget.locationId));
+      case 'item':
+        return pickedRow?.itemCode ?? null;
+      case 'lot':
+        return selectedRow?.lotNo ?? null;
+    }
+  };
+  const knownLotNames = new Map(
+    rows.flatMap((row) =>
+      row.lotId === null || row.lotNo == null ? [] : [[row.lotId, row.lotNo] as const],
+    ),
+  );
+  const warehouseLabel =
+    warehouseId === null ? '' : describeReference(toReference(warehouses, warehouseId));
+
+  /** 상세 탭 바꾸기(수명 표 12행) — 실사 이력은 주소(`dtab`)에, 나머지는 화면 안에 든다. */
+  const changeDetailTab = (next: string): void => {
+    if (next === COUNT_TAB) {
+      setSearchParams((prev) => {
+        const params = new URLSearchParams(prev);
+
+        params.set(COUNT_KEYS.tab, COUNT_TAB);
+
+        return params;
+      });
+
+      return;
+    }
+
+    const leave = (): void => {
+      setDetailTab(next === 'history' ? 'history' : 'info');
+      if (!isCountTab) return;
+      setSearchParams((prev) => {
+        const params = new URLSearchParams(prev);
+
+        params.delete(COUNT_KEYS.tab);
+
+        return params;
+      });
+    };
+
+    if (isCountTab) guardDrafts(leave);
+    else leave();
+  };
+
+  /** ① 실사 고르기(수명 표 13행) — `ct`만 바꾼다. */
+  const selectCount = (inventoryCountId: number): void => {
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+
+      params.set(COUNT_KEYS.count, String(inventoryCountId));
+      params.set(COUNT_KEYS.tab, COUNT_TAB);
+
+      return params;
+    });
+  };
+
+  const countPane = (): ReactNode =>
+    scope === undefined ? null : (
+      <CountPane
+        scope={scope}
+        warehouseId={warehouseId}
+        warehouseLabel={warehouseLabel}
+        state={count}
+        target={countTarget}
+        targetTitle={countTargetTitle()}
+        pickedLocationId={pickedCountLocation}
+        locationLookup={locations}
+        knownLotNames={knownLotNames}
+        guard={guardDrafts}
+        onSelectCount={selectCount}
+        onPickLocation={setPickedCountLocation}
+      />
+    );
+
+  /* 블라인드 실사 동안 수불 이력은 수량을 담고 있어 내지 않는다(명세 2장). */
+  const blindHistoryNote = (
+    <p className="iqc-inspection-action-note" data-tone="info" role="status">
+      <Icon name="info" size={16} aria-hidden />
+      {tc.blindHistory}
+    </p>
+  );
+
+  /*
+   * 상세 탭 — LOT별 「LOT 정보 | 수불 이력 | 실사 이력」, 품목별 · 위치별 「재고 정보 | 실사 이력」(명세 1-2).
+   * 실사 탭이 없으면(메뉴 범위 없음) 종전대로 LOT별에서 LOT을 골랐을 때만 「LOT 정보 | 수불 이력」을 세운다.
+   */
+  const showDetailTabs = canCount || selectedLotId !== null;
+  const detailTabItems: TabItem[] = [
+    {
+      value: 'info',
+      label: view === 'lot' ? t.detailTabs.info : t.rowDetail.info,
+      content: !isCountTab && detailTab === 'info' ? detailPane() : null,
+    },
+    ...(view === 'lot'
+      ? [
+          {
+            value: 'history',
+            label: t.detailTabs.history,
+            content:
+              !isCountTab && detailTab === 'history'
+                ? hideQuantities && historySection !== null
+                  ? blindHistoryNote
+                  : /* 고른 LOT 이 없으면 LOT 정보 탭과 같은 「고르세요」를 낸다. */
+                    (historySection ?? detailPane())
+                : null,
+          },
+        ]
+      : []),
+    ...(canCount
+      ? [
+          {
+            value: COUNT_TAB,
+            label: tc.tab,
+            ...(count.hasInProgress
+              ? {
+                  badge: (
+                    <Chip variant="status" status="info" size="sm">
+                      {tc.inProgressBadge}
+                    </Chip>
+                  ),
+                }
+              : {}),
+            content: isCountTab ? countPane() : null,
+          },
+        ]
+      : []),
+  ];
+  const detailTabValue = isCountTab
+    ? COUNT_TAB
+    : view !== 'lot' && detailTab === 'history'
+      ? 'info'
+      : detailTab;
+
   return (
-    <>
+    <StockScopeContext.Provider value={scope ?? null}>
       {/*
        * 탭 묶음(재고 관리) 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않고(사용자 지시
        * 2026-11-18 · `patterns/page-hub.tsx`), 기준 시각과 새로고침은 탭 막대 오른쪽 자리로 옮긴다.
@@ -1123,8 +1461,23 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
            * 첫 진입과 같은 상태로 되돌린다: 주소에 `sort`가 없는 것이 곧 「정렬 없음」이다.
            */
           onReset={() => {
-            apply(view, EMPTY_FILTERS, null);
+            apply(view, EMPTY_FILTERS, null, 1, pageSize, true);
           }}
+          /* [실사 개시] — 재고실사 권한이 있을 때만, 창고를 조회한 뒤에 켜진다(명세 1-1). */
+          extraActions={
+            canCount ? (
+              <Button
+                disabled={warehouseId === null}
+                onClick={() => {
+                  guardDrafts(() => {
+                    setOpenDialogVisible(true);
+                  });
+                }}
+              >
+                {messages.stocktaking.actions.open}
+              </Button>
+            ) : undefined
+          }
         />
       </section>
 
@@ -1182,35 +1535,18 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
             role="region"
             aria-label={`${t.panes.detail} · ${t.panes.history}`}
           >
-            {/* 고른 LOT 이 없으면 탭을 세우지 않고 「선택한 재고가 없습니다」만 낸다(사용자 지시 2026-12-02). */}
-            {selectedLotId === null ? (
+            {/* 고른 LOT 이 없으면 탭을 세우지 않고 「선택한 재고가 없습니다」만 낸다(사용자 지시 2026-12-02). 실사 탭이 있으면 늘 세운다. */}
+            {!showDetailTabs ? (
               <section className="pane" aria-label={t.panes.detail}>
                 {detailPane()}
               </section>
             ) : (
               <section className="pane stock-status-detail-tabs" aria-label={t.panes.detail}>
                 <Tabs
-                  aria-label={`${t.detailTabs.info} · ${t.detailTabs.history}`}
-                  items={[
-                    {
-                      value: 'info',
-                      label: t.detailTabs.info,
-                      content: detailTab === 'info' ? detailPane() : null,
-                    },
-                    {
-                      value: 'history',
-                      label: t.detailTabs.history,
-                      content:
-                        detailTab === 'history'
-                          ? /* 고른 LOT 이 없으면 LOT 정보 탭과 같은 「고르세요」를 낸다. */
-                            (historySection ?? detailPane())
-                          : null,
-                    },
-                  ]}
-                  value={detailTab}
-                  onChange={(next) => {
-                    setDetailTab(next === 'history' ? 'history' : 'info');
-                  }}
+                  aria-label={detailTabItems.map((item) => String(item.label)).join(' · ')}
+                  items={detailTabItems}
+                  value={detailTabValue}
+                  onChange={changeDetailTab}
                 />
               </section>
             )}
@@ -1220,6 +1556,23 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
 
       {/* LOT별 보기면 위 상세 칸 안에 선다. */}
       {!hasLotDetail && historySection}
-    </>
+
+      {isOpenDialogVisible && warehouseId !== null && (
+        <CountOpenDialog
+          warehouseId={warehouseId}
+          warehouseLabel={warehouseLabel}
+          onOpened={(inventoryCountId, inventoryCountNo) => {
+            setOpenDialogVisible(false);
+            count.clearDrafts();
+            selectCount(inventoryCountId);
+            toast.show({ variant: 'success', description: tc.openedToast(inventoryCountNo) });
+          }}
+          onClose={() => {
+            setOpenDialogVisible(false);
+          }}
+        />
+      )}
+      {discardConfirm.dialog}
+    </StockScopeContext.Provider>
   );
 };

@@ -238,6 +238,27 @@ export const readPageSize = (params: URLSearchParams): ListPageSize =>
   LIST_PAGE_SIZES.find((size) => String(size) === params.get(SIZE_KEY)) ?? PAGE_SIZE;
 
 /**
+ * 현황 관리 안의 재고실사 키(omf-all-around#393) — 고른 실사(`ct`)와 열린 상세 탭(`dtab=count`).
+ *
+ * `SELECTION_KEYS`와 따로 둔다 — 그쪽은 「고른 LOT이 사라지면 함께 뗀다」(수명 표 7행)는 묶음이라, 실사 키가 섞이면
+ * LOT 하나가 사라질 때 보던 실사까지 풀린다. `toSearchParams`는 이 둘도 만들지 않는다 — 화면이 옮겨 싣는다.
+ * 옛 재고실사 주소(`/logistics/stocktaking?ct=…`)도 같은 이름을 썼다 — 넘겨받을 때 그대로 읽힌다.
+ */
+export const COUNT_KEYS = {
+  count: 'ct',
+  tab: 'dtab',
+} as const;
+
+/** `dtab`의 값 — 「실사 이력」 탭. 다른 탭은 주소에 적지 않는다(처음 열리는 탭은 재고 정보). */
+export const COUNT_TAB = 'count';
+
+export const readCountId = (params: URLSearchParams): number | null => {
+  const raw = readNumberFilter(params.get(COUNT_KEYS.count) ?? '');
+
+  return raw === '' ? null : Number(raw);
+};
+
+/**
  * 고른 LOT의 번호. **잔액 요청에 실리지 않는다** — LOT 상세 경로의 조각으로만 쓴다.
  *
  * 주소에 두는 이유는 새로고침·뒤로가기·공유가 같은 LOT을 열어야 하기 때문이다.
