@@ -133,7 +133,9 @@ export const RowDetailPane = ({
       <DetailBlock
         title={t.rowDetail.info}
         actions={
-          <LotDispositionActions target={{ warehouseId, itemId: row.itemId }} scope={scope} />
+          <div className="stock-status-detail-actions">
+            <LotDispositionActions target={{ warehouseId, itemId: row.itemId }} scope={scope} />
+          </div>
         }
       >
         <InfoTable

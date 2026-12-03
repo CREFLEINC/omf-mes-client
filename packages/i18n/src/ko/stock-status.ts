@@ -22,6 +22,9 @@ export const stockStatus = {
   detailTabs: {
     info: 'LOT 정보',
     history: '수불 이력',
+    /* 품목별 · 위치별 첫 탭과 조정 이력 탭(omf-all-around#394). */
+    stockInfo: '재고 정보',
+    adjustHistory: '조정 관리',
   },
   panes: {
     search: '조회 조건',
@@ -147,7 +150,7 @@ export const stockStatus = {
   table: {
     itemCode: '품목코드',
     itemName: '품목명',
-    lot: 'LOT',
+    lot: 'LOT 번호',
     location: '위치',
     onHandQty: '보유',
     availableQty: '가용',
@@ -376,7 +379,7 @@ export const stockStatus = {
       title: '거래 품목',
       itemCode: '품목코드',
       itemName: '품목명',
-      lot: 'LOT',
+      lot: 'LOT 번호',
       qty: '수량',
       uom: '단위',
       fromWarehouse: '출발 창고',
@@ -395,5 +398,142 @@ export const stockStatus = {
     },
   },
   /** 조회 시점 스냅샷임을 밝힌다 — 집계는 언제나 이미 과거다. 표기는 통합 대시보드의 「마지막 갱신」과 같다(#360). */
+  /*
+   * 재고조정 창 · 조정 이력 탭(omf-all-around#394) — 재고조정 탭을 없애고 현황 관리에서 조정한다.
+   * 단추 이름은 [재고조정] · [승인 없이 반영] · [조정 상신] · [재고 전기](승인 없이 반영은 사용자 개선 지시 2026-12-03).
+   */
+  adjust: {
+    /** 조정 관리 탭의 단추 — 전표를 새로 만든다는 뜻을 이름에 담는다(사용자 지시 2026-12-03). */
+    open: '조정 전표 등록',
+    title: '재고조정',
+    target: {
+      label: '조정 대상',
+      location: '위치',
+      warehouse: '창고',
+      count: '실사 번호',
+    },
+    countInProgress: '실사 진행 중',
+    warehouse: '창고',
+    warehousePlaceholder: '창고를 선택하세요',
+    warehouseFirst: '창고를 선택하면 조정할 재고가 보입니다.',
+    noWarehouse: '이 재고가 있는 창고가 없습니다.',
+    table: {
+      label: '조정할 재고',
+      itemCode: '품목코드',
+      itemName: '품목명',
+      location: '위치',
+      lot: 'LOT 번호',
+      onHand: '현재 보유',
+      reserved: '예약',
+      picked: '피킹',
+      blocked: '보류',
+      qty: '조정 수량',
+      after: '조정 후 예상',
+    },
+    qtyLabel: (target: string): string => `${target} 조정 수량`,
+    decrease: (target: string): string => `${target} 조정 수량 1 줄이기`,
+    increase: (target: string): string => `${target} 조정 수량 1 늘리기`,
+    truncated:
+      '줄이 많아 200줄만 보입니다 — 위 조회 조건(품목 · 조건 더보기의 위치 · LOT)으로 좁히세요.',
+    noRows: '조정할 재고가 없습니다',
+    errors: {
+      notNumber: '숫자를 입력하세요.',
+      reasonRequired: '조정 사유를 선택하세요.',
+      belowProtected: '예약 · 피킹 · 보류된 수량보다 적게 남길 수 없습니다.',
+      negativeWithProtected: '예약 · 피킹 · 보류된 수량이 있어 음수 재고로 갈 수 없습니다.',
+      negativeNotAllowed: '이 품목은 음수 재고를 허용하지 않습니다.',
+      ambiguous: '상태가 둘 이상인 재고는 조정할 수 없습니다.',
+      noRoute: '결재선이 없어 상신할 수 없습니다. [승인 없이 반영]을 쓰세요.',
+    },
+    summary: (count: number): string => `조정 대상 ${count.toLocaleString('ko-KR')}건`,
+    fixCount: (count: number): string => `고칠 줄 ${count.toLocaleString('ko-KR')}건`,
+    cancel: '취소',
+    postWithoutApproval: '승인 없이 반영',
+    submit: '조정 상신',
+    post: '재고 전기',
+    confirm: {
+      submitTitle: '조정 상신',
+      submitQuestion: '조정 전표를 결재에 올립니다. 재고 수량은 별도로 반영해야 합니다.',
+      reason: '상신 사유',
+      reasonPlaceholder: '상신 사유를 입력하세요',
+      reasonRequired: '상신 사유를 입력하세요.',
+      postTitle: '승인 없이 반영',
+      postQuestion: '결재 없이 재고 수량을 반영합니다. 반영 후에는 되돌릴 수 없습니다.',
+      postExistingQuestion:
+        '이 전표를 결재 없이 재고 수량에 반영합니다. 반영 후에는 되돌릴 수 없습니다.',
+      postApprovedTitle: '재고 전기',
+      postApprovedQuestion: '승인된 조정을 재고 수량에 반영합니다. 반영 후에는 되돌릴 수 없습니다.',
+      resubmitQuestion: '이 전표를 결재에 올립니다. 재고 수량은 별도로 반영해야 합니다.',
+      businessDate: '영업일',
+      occurredAt: '발생 일시',
+      back: '취소',
+      confirmSubmit: '상신',
+      confirmPost: '반영',
+    },
+    done: {
+      /* 성공은 오른쪽 아래 짧은 알림으로만(사용자 지시 2026-12-03). */
+      submitted: '결재에 올렸습니다.',
+      posted: '재고에 반영되었습니다.',
+      submitFailed: (no: string): string =>
+        `전표 ${no} — 등록했지만 상신하지 못했습니다. 조정 이력에서 이어서 하세요.`,
+      postFailed: (no: string): string =>
+        `전표 ${no} — 등록했지만 전기하지 못했습니다. 조정 이력에서 이어서 하세요.`,
+      openHistory: '조정 이력에서 보기',
+    },
+  },
+  adjustHistory: {
+    pendingOnly: '재고 미반영만 보기',
+    /* 라벨 건수는 숫자만(사용자 지시 2026-12-03 — 다른 화면 필터 라벨과 같게). */
+    pendingOnlyCount: (count: number): string =>
+      `재고 미반영만 보기 ${count.toLocaleString('ko-KR')}`,
+    listTitle: '조정 목록',
+    listCount: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
+    table: {
+      label: '조정 전표',
+      no: '조정 전표번호',
+      reason: '조정 사유',
+      approval: '결재 상태',
+      posted: '재고 반영 일시',
+    },
+    notPosted: '재고 미반영',
+    approval: {
+      postedWithoutApproval: '결재 없이 반영',
+      notSubmitted: '미상신',
+      loading: '읽는 중',
+      unknown: '알 수 없음',
+      PENDING: '결재 중',
+      APPROVED: '승인 완료',
+      REJECTED: '반려',
+    } as Readonly<Record<string, string>>,
+    empty: '이 재고에 걸린 조정 전표가 없습니다',
+    emptyPending: '재고 미반영 조정 전표가 없습니다',
+    pickTitle: '고른 전표가 없습니다',
+    pickDescription: '목록에서 전표를 누르면 결재와 조정 품목을 볼 수 있습니다.',
+    focusOnly: (no: string): string => `${no}만 보는 중`,
+    clearFocus: '해제',
+    detail: {
+      info: '조정 전표 상세',
+      no: '전표번호',
+      reason: '조정 사유',
+      posted: '재고 반영 일시',
+      approval: '결재 상태',
+      approvalNo: '결재 번호',
+      approver: '결재자',
+      rejectComment: '반려 의견',
+      lines: '조정 품목',
+    },
+    lines: {
+      itemCode: '품목코드',
+      itemName: '품목명',
+      location: '위치',
+      lot: 'LOT 번호',
+      qty: '조정 수량',
+      uom: '단위',
+      matched: '고른 재고 줄',
+    },
+    waiting: '승인 대기중입니다.',
+    /** 지금 결재할 차례인 사람에게만 — 그 결재 건을 결재함에서 바로 연다(사용자 지시 2026-12-03). */
+    openInbox: '결재함 이동',
+  },
   asOf: (at: string): string => `마지막 갱신 ${at}`,
 } as const;

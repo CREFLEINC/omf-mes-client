@@ -216,7 +216,7 @@ export const stocktaking = {
      * 그 문구는 도착 화면이 생겨 참이 아니게 됐고, 남기면 다음 사본이 잠긴 버튼을 되살린다.
      */
     adjustmentNote: (varianceCount: number): string =>
-      `차이 ${String(varianceCount)}건이 남아 있습니다. 재고조정에서 이어서 처리하세요.`,
+      `차이 ${String(varianceCount)}건이 남아 있습니다. [조정 등록]으로 이어서 처리하세요.`,
   },
   loading: {
     counts: '실사 목록을 불러오는 중',

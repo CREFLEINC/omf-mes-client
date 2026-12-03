@@ -436,7 +436,9 @@ dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-ed
   --dialog-max-lg: 36rem;
 }
 
-.inspection-standard-plan-edit-dialog .inspection-standard-plan-pane .form-grid.inspection-standard-plan-form-edit,
+.inspection-standard-plan-edit-dialog
+  .inspection-standard-plan-pane
+  .form-grid.inspection-standard-plan-form-edit,
 .inspection-standard-plan-edit-dialog .inspection-standard-plan-head-row {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -46104,11 +46106,11 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
  */
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
-  :is(
-      .stock-status-balance-table,
-      .stock-status-row-detail-table,
-      .stock-status-history-table
-    ):is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table)
+  :is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table):is(
+    .stock-status-balance-table,
+    .stock-status-row-detail-table,
+    .stock-status-history-table
+  )
   table
   > tbody
   > tr
@@ -48525,7 +48527,9 @@ dialog.replenishment-receive-dialog {
  * [반제품 투입 확인]의 사유 칸(피처 018 · 실제 앱 확인) — 팝업 공통 규칙은 비어 있는 필수 칸을 처음부터 분홍으로 칠한다.
  * 이 창은 [다음]을 한 번 누른 뒤(`.is-tried`)에만 오류색을 보인다 — 그 전에는 손대지 않은 칸이다.
  */
-dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [class*='_areaWrap_'] {
+dialog.work-order-close-wip-dialog:not(.is-tried)
+  .work-order-close-wip-reason
+  [class*='_areaWrap_'] {
   background: none !important;
 }
 
@@ -48609,6 +48613,266 @@ dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [
 .lot-status-filter-wip-remaining {
   display: flex;
   align-items: center;
+}
+
+/* 재고조정 창 · 조정 이력(omf-all-around#394) — 현황 관리 상세에서 조정한다. */
+.stock-status-detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+dialog.stock-adjust-dialog {
+  width: min(80rem, calc(100vw - var(--space-8)));
+  max-width: min(80rem, calc(100vw - var(--space-8)));
+}
+
+/* 창고 · 위치 표는 글 길이만큼만(사용자 지시 2026-12-03). */
+.stock-adjust-context {
+  margin: 0 0 var(--space-3);
+}
+
+.stock-adjust-context .stock-status-info-table {
+  width: auto;
+  min-width: 24rem;
+  max-width: 100%;
+}
+
+.stock-adjust-dialog-table tbody tr:has([data-pinned='true']) > td {
+  background: var(--semantic-info-container);
+}
+
+.stock-adjust-dialog-table tbody tr:has([data-pinned='true']) > td:first-child {
+  box-shadow: inset 3px 0 0 var(--semantic-info);
+}
+
+/* 조정 목록 제목 줄 오른쪽 끝 — 「재고 미반영만 보기」 라벨 · [재고조정](사용자 지시 2026-12-03). */
+.stock-adjust-list-head > .stock-adjust-list-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* 라벨 | [재고조정] 사이 세로 구분선 — 라벨이 있을 때만(사용자 지시 2026-12-03). */
+.stock-adjust-list-divider {
+  align-self: stretch;
+  width: 1px;
+  margin: var(--space-1) var(--space-1);
+  background: var(--outline-variant);
+}
+
+.stock-adjust-history tbody tr:has([data-matched='true']) > td {
+  background: var(--state-hover-neutral);
+}
+
+.stock-adjust-confirm-no {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+/*
+ * 재고조정 창의 표는 머리 · 본문 모두 가운데(사용자 지시 2026-12-03) — 관리웹 메뉴 표의 「본문 왼쪽」 공용 규칙보다
+ * 무게를 높여 이 창 표에만 건다.
+ */
+:is([data-nav-group])[data-nav-group][data-nav-group][data-nav-group]
+  dialog.stock-adjust-dialog
+  .stock-adjust-dialog-table
+  table
+  > tbody
+  > tr
+  > td:nth-child(n):nth-child(n):nth-child(n) {
+  text-align: center !important;
+}
+
+/* 조정 수량 칸 — [−] 입력칸 [+] 한 줄, 숫자도 가운데. */
+.stock-adjust-qty-input {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.stock-adjust-qty-input input {
+  text-align: center;
+}
+
+/*
+ * 창고 표 · 실사 진행 중 · 조정 사유 · ERP 송신 한 줄(사용자 지시 2026-12-03). 사유 칸은 이름을 선택칸 왼쪽에 둔다 —
+ * 오류 글은 선택칸 아래 칸에.
+ */
+.stock-adjust-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  margin-bottom: var(--space-3);
+}
+
+.stock-adjust-top-row > .stock-adjust-context {
+  margin: 0;
+}
+
+.stock-adjust-header-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.stock-adjust-header-form > .field-cell:first-child {
+  display: grid;
+  grid-template-columns: auto 13rem;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+
+.stock-adjust-header-form > .field-cell:first-child > :not(:first-child, :nth-child(2)) {
+  grid-column: 2;
+}
+
+.stock-adjust-nowrap {
+  white-space: nowrap;
+}
+
+/* 조정 수량 — 아직 아무 줄에도 넣지 않았으면 빈 칸을 필수 칸처럼 붉은 바탕으로(사용자 지시 2026-12-03). */
+.stock-adjust-qty-cell[data-required-empty='true'] [class*='_inputWrap_'] {
+  background: var(--semantic-error-container);
+}
+
+/* 조정 이력 목록 · 조정 줄 표도 본문 가운데(사용자 지시 2026-12-03). */
+:is([data-nav-group])[data-nav-group][data-nav-group][data-nav-group]
+  .stock-adjust-history
+  :is(.wide-table, .stock-status-row-detail-table)
+  table
+  > tbody
+  > tr
+  > td:nth-child(n):nth-child(n):nth-child(n) {
+  text-align: center !important;
+}
+
+/*
+ * 재고 현황 화면의 표는 본문칸 모두 가운데(사용자 지시 2026-12-03) — 잔액 목록 · 상세 표 · 수불 이력. 위 「가운데로 둔
+ * 열만」 규칙을 표 전체로 넓힌다. 조정 이력의 「조정 사유」만 왼쪽(아래 규칙).
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  :is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table):is(
+    .stock-status-balance-table,
+    .stock-status-row-detail-table,
+    .stock-status-history-table
+  )
+  table
+  > tbody
+  > tr
+  > td:nth-child(n):nth-child(n):nth-child(n) {
+  text-align: center !important;
+}
+
+/* 조정 줄 표 — 칸 글자가 두 줄로 꺾이지 않게(사용자 지시 2026-12-03). 넘치면 상자 안에서 옆으로 민다. */
+.stock-adjust-history .stock-status-row-detail-table {
+  overflow-x: auto;
+}
+
+.stock-adjust-history .stock-status-row-detail-table td {
+  white-space: nowrap;
+}
+
+/* 조정 이력 목록의 「조정 사유」만 왼쪽(사용자 지시 2026-12-03) — 위 「가운데」 규칙보다 무겁게. */
+:is([data-nav-group])[data-nav-group][data-nav-group][data-nav-group]
+  .stock-adjust-history
+  .wide-table
+  table
+  > tbody
+  > tr
+  > td:not([data-align]):nth-child(n):nth-child(n):nth-child(n) {
+  text-align: left !important;
+}
+
+/* 목록 아래 선과 선 아래 첫 표 사이 여백(사용자 지시 2026-12-03). */
+.stock-adjust-history > .stock-status-detail-block.is-divided {
+  padding-top: var(--space-4);
+}
+
+/* 이 창의 펼침 목록 — 사유 이름이 말줄임으로 잘리지 않게 글 길이만큼 넓힌다(사용자 지시 2026-12-03). */
+dialog.stock-adjust-dialog [class*='_listbox_'] {
+  width: max-content !important;
+  max-width: none !important;
+}
+
+/* 조정 이력 「조정 목록 N건」 — 건수는 제목 옆에 작게. */
+.stock-adjust-list-head {
+  margin-bottom: var(--space-2);
+}
+
+/* 실사 진행 중(없으면 창고 표) | 조정 사유 사이 세로 구분선(사용자 지시 2026-12-03). */
+.stock-adjust-top-row > .stock-adjust-header-form {
+  padding-left: var(--space-6);
+  border-left: 1px solid var(--outline-variant);
+}
+
+/* 조정 상세 표 — 「재고 반영 일시」 같은 긴 항목 이름이 말줄임으로 잘리지 않게 항목 칸을 넓힌다(사용자 지시 2026-12-03). */
+.stock-adjust-history .stock-status-info-label-col,
+.stock-adjust-history .stock-status-info-table th {
+  width: 8.5rem;
+}
+
+/* [승인 없이 반영] 확인 창 — 문구 위 빈 칸을 없앤다(사용자 지시 2026-12-03). */
+.stock-adjust-confirm-question {
+  margin-top: 0;
+}
+
+/*
+ * 발생 일시 — 날짜 · 시간을 한 칸 안에 세로 줄로 나눠 둔다(261125 팝업 시안 「시간 입력」 · 사용자 지시 2026-12-03).
+ * 두 입력의 테두리를 걷고 바깥 상자 하나에 테두리를 준다.
+ */
+/* 창(md) 안에 두 칸이 다 들어가게 — 발생 일시 칸을 더 넓게 나누고, 칸은 제 몫을 넘지 않는다. */
+.stock-adjust-post-form {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+}
+
+.stock-adjust-post-form > .field-cell,
+.stock-adjust-post-form .date-time-field {
+  min-width: 0;
+}
+
+.stock-adjust-post-form .date-time-field-controls {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 40px;
+  box-sizing: border-box;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.stock-adjust-post-form .date-time-field-controls:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.stock-adjust-post-form .date-time-field-controls > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.stock-adjust-post-form .date-time-field-controls > :first-child button,
+.stock-adjust-post-form .date-time-field-controls .time-picker-trigger {
+  height: 38px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.stock-adjust-post-form .date-time-field-controls > .date-time-field-time {
+  flex: 0 0 6.5rem;
+  border-left: 1px solid var(--outline-variant);
 }
 
 /*
