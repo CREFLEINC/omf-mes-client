@@ -29,7 +29,7 @@ export interface OpenFormProps {
   /** 창고 라벨 옆 ⓘ 문장 — 현황 관리의 [실사 개시](omf-all-around#393). */
   warehouseInfo?: string;
   /**
-   * 칸 배치 — 현황 관리의 [실사 개시]는 1줄 블라인드 실사 · 실사 유형, 2줄 창고 · 계획일이다(사용자 지시 2026-12-03).
+   * 칸 배치 — 현황 관리의 [실사 개시]는 맨 위 한 줄 블라인드 실사 확인칸, 그 아래 실사 유형 · 창고 · 계획일이다(사용자 지시 2026-12-03).
    * 주지 않으면 종전 차례(실사 유형 · 창고 · 계획일 · 블라인드)다.
    */
   isBlindFirst?: boolean;
@@ -158,6 +158,23 @@ export const OpenForm = ({
 
   return (
     <>
+      {/*
+       * 블라인드 먼저(현황 관리의 실사 개시 창) — 확인칸은 칸 격자 밖 한 줄로 위에 둔다. 격자 반 칸을 홀로 차지해 옆이 비던 것을
+       * 없앤다(재고조정 창의 켜고 끄는 선택처럼 짧은 한 줄 · 사용자 지시 2026-12-03).
+       */}
+      {isBlindFirst && (
+        <div className="check-group stocktaking-open-blind-row">
+          <Checkbox
+            checked={draft.blindCount}
+            disabled={isLocked}
+            onChange={(event) => {
+              onChangeBlindCount(event.target.checked);
+            }}
+          >
+            {t.fields.blindCount}
+          </Checkbox>
+        </div>
+      )}
       <div className="form-grid">
         {/*
          * 칸 차례가 버튼 사유의 차례와 같다(`openBlockReason`) — 무엇을 세는가 → 어디를
@@ -166,7 +183,6 @@ export const OpenForm = ({
          */}
         {isBlindFirst ? (
           <>
-            {blindField}
             {countTypeField}
             {warehouseField}
             {plannedDateField}

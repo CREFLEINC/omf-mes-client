@@ -119,7 +119,8 @@ export const CountOpenDialog = ({
     <>
       {!isDiscardVisible && (
         <Dialog
-          className="dialog-icon-add"
+          /* 제목 앞 그림은 여는 단추와 같다 — 재고조정 · 일괄 폐기 창과 같은 규칙(사용자 지시 2026-12-03). */
+          className="dialog-icon-count-open stock-status-count-open-dialog"
           open
           size="md"
           closeOnBackdropClick={false}

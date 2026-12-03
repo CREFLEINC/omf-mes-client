@@ -48473,6 +48473,26 @@ dialog[class*='dialog-icon-'] [class*='_header_'] > [class*='_title_'] {
   --dialog-title-icon: 'edit';
 }
 
+/* 실사 개시 — 여는 단추 [실사 개시]의 클립보드 · 체크와 같은 그림(omf-all-around#393 · 사용자 지시 2026-12-03). */
+.dialog-icon-count-open {
+  --dialog-title-icon: 'assignment_turned_in';
+}
+
+/*
+ * 실사 개시 창 — 이름 옆 ⓘ 가 붙은 필수 창고 칸도 고르기 전에는 다른 필수 칸(실사 유형 · 계획일)과 같은 연한 빨간 바탕
+ * (재고조정 창의 필수 칸과 같다 · 사용자 지시 2026-12-03). 공용 규칙은 이름 바로 안의 * 만 보아 ⓘ 라벨을 놓친다.
+ */
+dialog.stock-status-count-open-dialog
+  .field-cell:has(> .info-label .required-mark)
+  button[role='combobox']:not(:disabled):has(> [class*='_placeholder_']) {
+  background: var(--semantic-error-container);
+}
+
+/* 블라인드 실사 확인칸 — 칸 격자 위 한 줄, 왼쪽 맞춤. */
+.stocktaking-open-blind-row {
+  margin-bottom: var(--space-3);
+}
+
 .dialog-icon-send {
   --dialog-title-icon: 'send';
 }
