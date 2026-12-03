@@ -93,6 +93,7 @@ export const createdShipmentRequestFixture: ShipmentRequestResponse = {
   lines: [
     {
       shipmentRequestLineId: 9001,
+      unpickedLots: [],
       lineNo: 1,
       salesOrderLineId: 8601,
       itemId: 8301,

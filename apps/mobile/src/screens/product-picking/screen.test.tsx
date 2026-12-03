@@ -79,6 +79,7 @@ const line = (overrides: Partial<ShipmentRequestLine> = {}): ShipmentRequestLine
   lots: [pickedLot()],
   /* 피처 012 — 줄 출고 창고. 옛 줄(창고 미지정)과 같다. */
   warehouse: null,
+  unpickedLots: [],
   ...overrides,
 });
 
@@ -1371,5 +1372,118 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     expect(screen.getByText('사업부 미지정')).toBeTruthy();
     expect(within(await lineRow()).getByText('창고 미지정')).toBeTruthy();
     expect(screen.queryByText(/이 기기에서 피킹하지 않습니다/)).toBeNull();
+  });
+});
+
+describe('M-04-01 제품 피킹 — 피킹 빼기(omf-all-around#403)', () => {
+  const wrong = pickedLot({ shipmentRequestLotId: 504, lotId: 4, lotNo: 'P2611-0004', pickedQty: 30 });
+
+  it('[빼기]는 「잘못 스캔」이 골라진 확인 창 뒤 :unpick 을 사유와 함께 부르고 뺀 LOT 을 이력으로 보인다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    let current = [request({ lines: [line({ pickedQty: 110, lots: [pickedLot({ pickedQty: 80 }), wrong] })] })];
+    const record = {
+      shipmentRequestLotId: 504,
+      lotId: 4,
+      lotNo: 'P2611-0004',
+      pickedQty: 30,
+      uomId: 9,
+      managementCode: null,
+      pickedAt: '2026-11-18T01:00:00Z',
+      unpickedAt: '2026-11-18T07:22:00Z',
+      worker: { workerId: 1, workerNo: '900028', workerName: '김철수' },
+      reasonCode: 'WRONG_SCAN' as const,
+      reasonText: null,
+    };
+    const after = line({ pickedQty: 80, lots: [pickedLot({ pickedQty: 80 })], unpickedLots: [record] });
+    mount([
+      liveList(() => current),
+      capture(
+        '/logistics/shipment-request-lots/504:unpick',
+        'POST',
+        () => {
+          current = [request({ lines: [after] })];
+          return jsonResponse({ unpickedLot: record, line: after });
+        },
+        seen,
+      ),
+    ]);
+    await openRequest(user);
+    await openLine(user);
+    await user.click(await screen.findByRole('button', { name: 'P2611-0004 빼기' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'P2611-0004 을 피킹에서 뺄까요?' });
+    expect(within(dialog).getByText('피킹에서 30 EA 가 빠집니다(라인 1 피킹 110 → 80)')).toBeTruthy();
+    expect(within(dialog).getByText('라인 1 이 20 EA 를 다시 받습니다')).toBeTruthy();
+    expect((within(dialog).getByRole('radio', { name: '잘못 스캔' }) as HTMLInputElement).checked).toBe(true);
+    expect(seen).toHaveLength(0);
+
+    await user.click(within(dialog).getByRole('button', { name: '빼기' }));
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    expect(await seen[0]!.json()).toEqual({ reasonCode: 'WRONG_SCAN', reasonText: null });
+    expect(seen[0]?.headers.get('X-Worker-No')).toBe('900028');
+    expect(await screen.findByText('P2611-0004 을 피킹에서 뺐습니다')).toBeTruthy();
+    expect(screen.getByText('라인 1 이 20 EA 를 더 받습니다. 다른 LOT 을 스캔하세요')).toBeTruthy();
+    const lots = await openLine(user);
+    expect(await within(lots).findByText('피킹 뺌')).toBeTruthy();
+    expect(within(lots).getByText(/잘못 스캔, 김철수/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'P2611-0004 빼기' })).toBeNull();
+  });
+
+  it('기타는 글을 적어야 [빼기]가 풀리고 그 글을 싣는다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount([
+      liveList(() => [request({ lines: [line({ lots: [wrong] })] })]),
+      capture('/logistics/shipment-request-lots/504:unpick', 'POST', () => conflict('LOT_NOT_UNPICKABLE'), seen),
+    ]);
+    await openRequest(user);
+    await openLine(user);
+    await user.click(await screen.findByRole('button', { name: 'P2611-0004 빼기' }));
+    const dialog = await screen.findByRole('dialog', { name: 'P2611-0004 을 피킹에서 뺄까요?' });
+
+    await user.click(within(dialog).getByRole('radio', { name: '기타' }));
+    expect((within(dialog).getByRole('button', { name: '빼기' }) as HTMLButtonElement).disabled).toBe(true);
+    await user.type(within(dialog).getByRole('textbox'), '고객 요청');
+    await user.click(within(dialog).getByRole('button', { name: '빼기' }));
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    expect(await seen[0]!.json()).toEqual({ reasonCode: 'OTHER', reasonText: '고객 요청' });
+  });
+
+  it('불합격 LOT 에는 [빼기]가 없고 [교체]만 있다', async () => {
+    const user = userEvent.setup();
+    mount([
+      liveList(() => [request({ lines: [line({ lots: [{ ...wrong, oqcLotStatus: 'REJECTED' }] })] })]),
+    ]);
+    await openRequest(user);
+    await openLine(user);
+
+    expect(await screen.findByRole('button', { name: 'P2611-0004 교체' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'P2611-0004 빼기' })).toBeNull();
+  });
+
+  it('서버가 거절하면 「빼지 않았습니다」와 서버 문구를 보인다', async () => {
+    const user = userEvent.setup();
+    mount([
+      liveList(() => [request({ lines: [line({ lots: [wrong] })] })]),
+      {
+        match: (req) => new URL(req.url).pathname.endsWith(':unpick'),
+        respond: () => conflict('LOT_NOT_UNPICKABLE', '출하가 완료된 LOT 은 뺄 수 없습니다.'),
+      },
+    ]);
+    await openRequest(user);
+    await openLine(user);
+    await user.click(await screen.findByRole('button', { name: 'P2611-0004 빼기' }));
+    const dialog = await screen.findByRole('dialog', { name: 'P2611-0004 을 피킹에서 뺄까요?' });
+    await user.click(within(dialog).getByRole('button', { name: '빼기' }));
+
+    expect(await screen.findByText('빼지 않았습니다')).toBeTruthy();
+    expect(screen.getByText('출하가 완료된 LOT 은 뺄 수 없습니다.')).toBeTruthy();
   });
 });

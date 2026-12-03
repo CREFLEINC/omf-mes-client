@@ -22,6 +22,7 @@ import { LineSheet } from './line-sheet';
 import { LineTally } from './line-tally';
 import type { CodeFieldState } from './lot-row';
 import { PickResult, type PickNotice } from './pick-result';
+import { UnpickDialog } from './unpick-dialog';
 import {
   activeLots,
   codeProblem,
@@ -32,9 +33,11 @@ import {
   partiesText,
   pickRejectionOf,
   replaceEffect,
+  unpickRefusalOf,
   type ShipmentRequest,
   type ShipmentRequestLine,
   type ShipmentRequestLot,
+  type UnpickReasonCode,
 } from './picking';
 import {
   LocalPickRejection,
@@ -43,6 +46,7 @@ import {
   useReplaceLot,
   useSaveManagementCode,
   useTodayRequests,
+  useUnpickLot,
 } from './queries';
 import './screen.css';
 
@@ -102,6 +106,10 @@ export const ProductPickingScreen = () => {
     lot: ShipmentRequestLot;
     line: ShipmentRequestLine;
   } | null>(null);
+  const [unpickTarget, setUnpickTarget] = useState<{
+    lot: ShipmentRequestLot;
+    line: ShipmentRequestLine;
+  } | null>(null);
   const [codeTarget, setCodeTarget] = useState<CodeTarget | null>(null);
   const [codeFailedLotId, setCodeFailedLotId] = useState<number | null>(null);
   /*
@@ -117,6 +125,7 @@ export const ProductPickingScreen = () => {
   const requests = useTodayRequests(today);
   const pick = usePickLot();
   const replace = useReplaceLot();
+  const unpick = useUnpickLot();
   const saveCode = useSaveManagementCode();
 
   const target: ShipmentRequest | null =
@@ -285,6 +294,35 @@ export const ProductPickingScreen = () => {
           lotNo: lot.lotNo,
           notRejected: isNotRejected(toApiError(error)),
         });
+      });
+  };
+
+  const confirmUnpick = async (reasonCode: UnpickReasonCode, reasonText: string) => {
+    if (unpickTarget === null || target === null || worker === null) {
+      return;
+    }
+
+    const { lot } = unpickTarget;
+    const ring = `unpick:${String(lot.shipmentRequestLotId)}`;
+    setUnpickTarget(null);
+
+    await unpick
+      .mutateAsync({
+        shipmentRequestId: target.shipmentRequestId,
+        lot,
+        reasonCode,
+        reasonText,
+        workerNo: worker.workerNo,
+        idempotencyKey: keys.take(ring),
+      })
+      .then((result) => {
+        keys.settle(ring);
+        announce({ kind: 'unpicked', lotNo: lot.lotNo, result });
+      })
+      .catch((error: unknown) => {
+        keys.settle(ring, error);
+        playErrorTone();
+        announce({ kind: 'unpickRefused', lotNo: lot.lotNo, ...unpickRefusalOf(toApiError(error)) });
       });
   };
 
@@ -545,7 +583,7 @@ export const ProductPickingScreen = () => {
         {t.request.change}
       </Button>
 
-      {viewedLine === null || replaceTarget !== null ? null : (
+      {viewedLine === null || replaceTarget !== null || unpickTarget !== null ? null : (
         <LineSheet
           line={viewedLine}
           item={itemOf(viewedLine)}
@@ -554,6 +592,9 @@ export const ProductPickingScreen = () => {
           otherQtyOf={(lot) => otherQtyByLot.get(lot.shipmentRequestLotId)}
           onReplace={(lot) => {
             setReplaceTarget({ lot, line: viewedLine });
+          }}
+          onUnpick={(lot) => {
+            setUnpickTarget({ lot, line: viewedLine });
           }}
           onCodeEdit={(lot) => {
             setCodeFailedLotId(null);
@@ -616,6 +657,17 @@ export const ProductPickingScreen = () => {
             );
           })()}
         </ConfirmDialog>
+      )}
+      {unpickTarget === null ? null : (
+        <UnpickDialog
+          lot={unpickTarget.lot}
+          line={unpickTarget.line}
+          uom={uomOf(unpickTarget.lot.uomId)}
+          onCancel={() => {
+            setUnpickTarget(null);
+          }}
+          onProceed={(reasonCode, reasonText) => void confirmUnpick(reasonCode, reasonText)}
+        />
       )}
     </div>
   );

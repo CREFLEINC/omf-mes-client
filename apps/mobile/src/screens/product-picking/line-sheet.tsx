@@ -2,11 +2,12 @@ import { Dialog } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { Words } from '../../patterns/words';
-import { LotRow, ReplacedRow, type CodeFieldState } from './lot-row';
+import { LotRow, ReplacedRow, UnpickedRow, type CodeFieldState } from './lot-row';
 import {
   activeLots,
   lineTiles,
   replacedLots,
+  unpickedLotsOf,
   warehouseTagOf,
   type ShipmentRequestLine,
   type ShipmentRequestLot,
@@ -21,6 +22,7 @@ interface LineSheetProps {
   uomOf: (uomId: number) => string;
   codeStateOf: (lot: ShipmentRequestLot) => CodeFieldState;
   onReplace: (lot: ShipmentRequestLot) => void;
+  onUnpick: (lot: ShipmentRequestLot) => void;
   onCodeEdit: (lot: ShipmentRequestLot) => void;
   onCodeDraft: (lot: ShipmentRequestLot, value: string) => void;
   onCodeCancel: () => void;
@@ -32,8 +34,8 @@ interface LineSheetProps {
 
 /**
  * 피킹 라인 시트 — 표의 라인 줄을 누르면 아래에서 올라온다(사용자 지시 2026-11-20, 입하 등록 「입하 품목」 시트와 같은
- * 모양). 이름표 칸(품목코드 · 품목명 · 피킹 · 출하검사 · 고객 요구) 아래 그 라인의 LOT. 교체 · 출하 관리 코드처럼 드문
- * 일은 여기에만 둔다.
+ * 모양). 이름표 칸(품목코드 · 품목명 · 피킹 · 출하검사 · 고객 요구) 아래 그 라인의 LOT. 교체 · 빼기 · 출하 관리 코드처럼
+ * 드문 일은 여기에만 둔다.
  */
 export const LineSheet = ({
   line,
@@ -41,6 +43,7 @@ export const LineSheet = ({
   uomOf,
   codeStateOf,
   onReplace,
+  onUnpick,
   onCodeEdit,
   onCodeDraft,
   onCodeCancel,
@@ -52,6 +55,7 @@ export const LineSheet = ({
   const uom = uomOf(line.uomId);
   const live = activeLots(line);
   const gone = replacedLots(line);
+  const unpicked = unpickedLotsOf(line);
   const requirement = line.customerLotRequirement?.trim() ?? '';
 
   return (
@@ -90,7 +94,7 @@ export const LineSheet = ({
           )}
         </dl>
 
-        {live.length === 0 && gone.length === 0 ? (
+        {live.length === 0 && gone.length === 0 && unpicked.length === 0 ? (
           <p className="picking__note">{t.line.noLots}</p>
         ) : (
           <ul className="picking-sheet__lots">
@@ -103,6 +107,9 @@ export const LineSheet = ({
                 code={codeStateOf(lot)}
                 onReplace={() => {
                   onReplace(lot);
+                }}
+                onUnpick={() => {
+                  onUnpick(lot);
                 }}
                 onCodeEdit={() => {
                   onCodeEdit(lot);
@@ -118,6 +125,9 @@ export const LineSheet = ({
             ))}
             {gone.map((lot) => (
               <ReplacedRow key={lot.shipmentRequestLotId} lot={lot} uom={uomOf(lot.uomId)} />
+            ))}
+            {unpicked.map((lot) => (
+              <UnpickedRow key={lot.shipmentRequestLotId} lot={lot} uom={uomOf(lot.uomId)} />
             ))}
           </ul>
         )}

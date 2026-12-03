@@ -11,6 +11,10 @@ export interface ConfirmDialogProps {
   children?: ReactNode;
   cancelLabel: string;
   proceedLabel: string;
+  /** 진행 단추를 잠근다 — 확인 창 안에서 더 받을 값이 비었을 때(피킹 빼기의 기타 사유 등). */
+  proceedDisabled?: boolean;
+  /** 잠근 까닭을 보이는 요소의 id — 잠긴 채움 단추는 까닭을 가리켜야 한다(C-4). */
+  proceedDescribedBy?: string;
   /** 돌아가기 · 바깥 누르기 · 뒤로가기가 모두 여기로 온다. */
   onCancel: () => void;
   onProceed: () => void;
@@ -29,6 +33,8 @@ export const ConfirmDialog = ({
   children,
   cancelLabel,
   proceedLabel,
+  proceedDisabled = false,
+  proceedDescribedBy,
   onCancel,
   onProceed,
 }: ConfirmDialogProps) => (
@@ -46,7 +52,14 @@ export const ConfirmDialog = ({
         <Button variant="outlined" size="lg" className="confirm-dialog__action" onClick={onCancel}>
           {cancelLabel}
         </Button>
-        <Button variant="filled" size="lg" className="confirm-dialog__action" onClick={onProceed}>
+        <Button
+          variant="filled"
+          size="lg"
+          className="confirm-dialog__action"
+          disabled={proceedDisabled}
+          aria-describedby={proceedDescribedBy}
+          onClick={onProceed}
+        >
           {proceedLabel}
         </Button>
       </>

@@ -258,6 +258,22 @@ export const shipmentSchedule = {
       next: '다음 피킹 LOT',
     },
     noReplacements: '교체한 LOT 이 없습니다.',
+    unpicks: '피킹에서 뺀 LOT',
+    unpickColumns: {
+      at: '뺀 시각',
+      worker: '작업자',
+      line: '라인',
+      lot: 'LOT, 수량',
+      reason: '사유',
+      managementCode: '출하 관리 코드',
+    },
+    unpickReasons: {
+      WRONG_SCAN: '잘못 스캔',
+      FIFO_VIOLATION: '선입선출 어김',
+      CUSTOMER_LOT_MISMATCH: '고객 지정 LOT 아님',
+      OTHER: '기타',
+    },
+    noUnpicks: '피킹에서 뺀 LOT 이 없습니다.',
   },
   /**
    * 피처 012 — 사업부 · 줄 출고 창고 · ERP 송신 칩 · 「출하」 칸(시안 W0402-After v2). 출하 내역(W-04-12)에서 하던

@@ -4,6 +4,7 @@ import { toShipmentRequestCandidate, toShipmentRequestLineCandidate } from './ty
 
 const line = (overrides: Partial<Parameters<typeof toShipmentRequestLineCandidate>[0]> = {}) => ({
   shipmentRequestLineId: 701,
+  unpickedLots: [],
   lineNo: 1,
   itemId: 910001,
   /* 피처 010 시안 보완 — 품목·단위·수주 라인 표시 칸. 이 시험은 읽지 않는다. */

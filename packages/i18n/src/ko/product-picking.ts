@@ -98,6 +98,11 @@ export const productPicking = {
       nonconformanceNo === null
         ? `불량, ${worker} ${at}`
         : `불량, 부적합 ${nonconformanceNo}, ${worker} ${at}`,
+    /** 피킹 빼기(omf-all-around#403) — 불합격이 아닌 피킹 LOT 에 선다. */
+    unpick: '빼기',
+    unpicked: '피킹 뺌',
+    unpickedDetail: (reason: string, worker: string, at: string) =>
+      worker === '' ? `${reason}, ${at}` : `${reason}, ${worker} ${at}`,
   },
   /** LOT OQC 판정 6종(FR-007). 보류는 막기만 하고 [교체]가 없다. */
   oqc: {
@@ -181,6 +186,32 @@ export const productPicking = {
       '교체 전에 이 LOT 의 재검 합격이 들어와 교체할 필요가 없습니다. LOT 은 피킹된 채 남습니다',
     failed: '교체하지 못했습니다. 연결을 확인하고 다시 누르세요',
   },
+  /** 피킹 빼기(omf-all-around#403) — 예약만 풀고 LOT 상태는 그대로다. 사유는 「잘못 스캔」이 미리 골라져 있다. */
+  unpick: {
+    confirmTitle: (lotNo: string) => `${lotNo} 을 피킹에서 뺄까요?`,
+    effectPicked: (qty: string, uom: string, lineNo: number, before: string, after: string) =>
+      `피킹에서 ${qty} ${uom} 가 빠집니다(라인 ${String(lineNo)} 피킹 ${before} → ${after})`,
+    effectStock: 'LOT 상태는 그대로이고 재고로 돌아갑니다',
+    effectReceive: (lineNo: number, qty: string, uom: string) =>
+      `라인 ${String(lineNo)} 이 ${qty} ${uom} 를 다시 받습니다`,
+    reasonLabel: '빼는 사유',
+    reasons: {
+      WRONG_SCAN: '잘못 스캔',
+      FIFO_VIOLATION: '선입선출 어김',
+      CUSTOMER_LOT_MISMATCH: '고객 지정 LOT 아님',
+      OTHER: '기타',
+    },
+    otherLabel: '기타 사유, 200자 이하',
+    otherRequired: '기타 사유를 적으세요',
+    tooLong: '200자까지 넣을 수 있습니다',
+    cancel: '취소',
+    proceed: '빼기',
+    done: (lotNo: string) => `${lotNo} 을 피킹에서 뺐습니다`,
+    receiveMore: (lineNo: number, qty: string, uom: string) =>
+      `라인 ${String(lineNo)} 이 ${qty} ${uom} 를 더 받습니다. 다른 LOT 을 스캔하세요`,
+    refused: '빼지 않았습니다',
+    failed: '빼지 못했습니다. 연결을 확인하고 다시 누르세요',
+  },
   /** 출하 관리 코드(FR-020) — LOT 마다 하나, 선택, 100자 이하, 중복·형식 검사 없음. */
   code: {
     label: '출하 관리 코드(선택)',
@@ -206,6 +237,8 @@ export const productPicking = {
     rejected: '피킹 안 됨',
     replaced: '교체됨',
     replaceRefused: '교체 안 됨',
+    unpicked: '피킹 뺌',
+    unpickRefused: '빼지 않음',
   },
   /** 피킹 라인 표 — 라인 한 줄씩, 줄을 누르면 그 라인 시트. */
   tally: {
