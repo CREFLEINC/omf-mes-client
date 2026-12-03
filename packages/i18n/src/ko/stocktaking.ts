@@ -401,7 +401,7 @@ export const stocktaking = {
     inputTitleOf: (target: string): string => `실사 입력 · ${target}`,
     inputNote: '장부 수량은 실사 개시 시점 기준',
     saveCounted: '실사 수량 저장',
-    adjustVariance: '차이 조정',
+    adjustVariance: '재고 조정',
     qtyPlaceholder: '수량을 입력하세요',
     openedToast: (countNo: string): string => `${countNo} 실사를 개시했습니다.`,
     closedToast: '실사를 마감했습니다.',
@@ -432,7 +432,7 @@ export const stocktaking = {
       COUNT_REMAINING: (remaining: number): string =>
         `실사하지 않은 항목 ${String(remaining)}건이 존재하여 마감할 수 없습니다.`,
       VARIANCE_UNADJUSTED:
-        '마감할 수 없음 — 조정 안 된 차이가 남아 있습니다. [차이 조정]에서 반영하세요.',
+        '마감할 수 없음 — 조정 안 된 차이가 남아 있습니다. [재고 조정]에서 반영하세요.',
       ALREADY_CLOSED: '마감한 실사입니다.',
       STATE_LOCKED: '마감할 수 없음 — 실사가 잠겨 있습니다.',
       unknown: '마감할 수 없음 — 서버가 마감을 막았습니다. 갱신 뒤 다시 확인하세요.',
@@ -453,8 +453,8 @@ export const stocktaking = {
     groupVariance: '차이',
     countedQtyLabel: (target: string): string => `${target} 실물 수량`,
     reasonLabel: (target: string): string => `${target} 차이 사유`,
-    lockedNote: '차이 조정이 등록돼 고칠 수 없습니다',
-    lockedFailed: '차이 조정 목록을 불러오지 못해 조정이 걸린 줄을 미리 잠그지 못했습니다.',
+    lockedNote: '재고 조정이 등록돼 고칠 수 없습니다',
+    lockedFailed: '재고 조정 목록을 불러오지 못해 조정이 걸린 줄을 미리 잠그지 못했습니다.',
     moreLots: (count: number): string => `외 LOT ${String(count)}개`,
     arrivedAfterOpen: '실사 개시 뒤 들어온 재고는 이번 실사에 없습니다.',
     noLinesAtLocation: '이 위치에는 실사할 줄이 없습니다 — 실사 개시 때 재고가 없던 위치입니다.',

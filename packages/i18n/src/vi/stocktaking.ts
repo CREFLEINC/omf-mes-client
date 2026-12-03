@@ -191,7 +191,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     inputTitleOf: (target: string): string => `Nhập kiểm kê · ${target}`,
     inputNote: 'Số lượng sổ sách tính tại thời điểm mở kiểm kê',
     saveCounted: 'Lưu số lượng kiểm kê',
-    adjustVariance: 'Điều chỉnh chênh lệch',
+    adjustVariance: 'Điều chỉnh tồn kho',
     qtyPlaceholder: 'Hãy nhập số lượng',
     openedToast: (countNo: string): string => `Đã mở kiểm kê ${countNo}.`,
     closedToast: 'Đã chốt kiểm kê.',
@@ -222,7 +222,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
       COUNT_REMAINING: (remaining: number): string =>
         `Còn ${String(remaining)} mục chưa kiểm kê nên không thể chốt.`,
       VARIANCE_UNADJUSTED:
-        'Không thể chốt — còn chênh lệch chưa điều chỉnh. Hãy xử lý ở [Điều chỉnh chênh lệch].',
+        'Không thể chốt — còn chênh lệch chưa điều chỉnh. Hãy xử lý ở [Điều chỉnh tồn kho].',
       ALREADY_CLOSED: 'Kiểm kê đã chốt.',
       STATE_LOCKED: 'Không thể chốt — kiểm kê đang bị khóa.',
       unknown: 'Không thể chốt — máy chủ đã chặn. Hãy làm mới rồi kiểm tra lại.',
