@@ -42,6 +42,11 @@ export interface ListDetailWorkspaceProps {
    * 그대로 두어(내리지 않는다) 적어 둔 조회 값 · 스크롤이 탭을 오가도 남는다. 주지 않으면 늘 보인다.
    */
   visible?: boolean;
+  /**
+   * `false` 면 칩 · 「⋯」을 탭 줄로 보내지 않고 조회 조건 위 오른쪽 줄에 세운다 — 팝업 안 목록 | 상세처럼 뒤 화면의 탭 줄에
+   * 끼면 안 될 때(omf-all-around#395). 주지 않으면 종전과 같다.
+   */
+  hubActions?: boolean;
 }
 
 /**
@@ -59,11 +64,13 @@ export const ListDetailWorkspace = ({
   list,
   detail,
   visible = true,
+  hubActions = true,
 }: ListDetailWorkspaceProps) => {
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit(`${storageKey}:split`, initialRatio);
   const layout = useSplitOrientation(orientationKey ?? `${storageKey}:split-orientation`);
-  const hubTarget = useHubActionsTarget();
+  const foundHubTarget = useHubActionsTarget();
+  const hubTarget = hubActions ? foundHubTarget : null;
   const rootRef = useRef<HTMLDivElement>(null);
   /*
    * 처음 그릴 때는 탭 줄 자리를 아직 못 찾아 「⋯」 · 칩이 조회 상자 위에 잠깐 섰다가 탭 줄로 옮겨 간다 — 목록 | 상세가
@@ -99,7 +106,12 @@ export const ListDetailWorkspace = ({
   };
   const isStacked = layout.orientation === 'column';
   const toggle = (
-    <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} inline />
+    <SplitOrientationToggle
+      orientation={layout.orientation}
+      onChange={layout.change}
+      inline
+      {...(hubActions ? {} : { hub: false })}
+    />
   );
 
   return (

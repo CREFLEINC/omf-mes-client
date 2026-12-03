@@ -18327,6 +18327,8 @@ export interface paths {
           awaitingShopfloorReceiptOnly?: boolean;
           /** @description 출고번호 검색. ⛔ 발행된 출고 QR 은 라인을 가리키므로 이 축으로는 풀리지 않는다 — goodsIssueLineId 를 쓴다(P-01-02 §5-2) */
           q?: string;
+          /** @description 출고일시 정렬 — desc 최신순 · asc 오래된순. 같은 시각은 goodsIssueId 가 같은 방향으로 가른다. 없으면 지금처럼 최신순. 근거: omf-all-around#395(일괄 폐기 처리 이력) */
+          sort?: "issuedAt,desc" | "issuedAt,asc";
           page?: number;
           size?: number;
         };

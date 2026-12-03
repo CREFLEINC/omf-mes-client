@@ -147,10 +147,10 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
   },
   search: {
     label: 'Tìm lịch sử xử lý',
-    q: 'Số phiếu',
+    q: 'Tìm số phiếu',
     qPlaceholder: 'Hãy nhập số phiếu',
-    from: 'Ngày xuất từ',
-    to: 'Ngày xuất đến',
+    from: 'Chọn ngày xuất từ',
+    to: 'Chọn ngày xuất đến',
     submit: 'Tra cứu',
     reset: 'Đặt lại',
   },

@@ -46,7 +46,8 @@ export const disposalRequestKeys = {
     page: number,
     itemTypeCodes: readonly string[] | undefined,
     search: IssueHistorySearch = EMPTY_HISTORY_SEARCH,
-  ) => ['product-disposal-request', 'history', page, itemTypeCodes, search] as const,
+    view: IssueHistoryView = DEFAULT_HISTORY_VIEW,
+  ) => ['product-disposal-request', 'history', page, itemTypeCodes, search, view] as const,
   /* 「폐기」 탭 — LOT 하나에 담긴 폐기 전표(omf-all-around#395). */
   lotIssues: (lotId: number, itemTypeCodes: readonly string[] | undefined) =>
     ['product-disposal-request', 'lot-issues', lotId, itemTypeCodes] as const,
@@ -267,6 +268,14 @@ export interface IssueHistorySearch {
 
 export const EMPTY_HISTORY_SEARCH: IssueHistorySearch = { q: '', from: '', to: '' };
 
+/** 처리 이력 한 쪽의 건수와 출고일시 정렬(omf-all-around#395) — 서버가 정렬해 쪽을 넘겨도 순서가 이어진다. */
+export interface IssueHistoryView {
+  size: number;
+  issuedAtOrder: 'desc' | 'asc';
+}
+
+export const DEFAULT_HISTORY_VIEW: IssueHistoryView = { size: PAGE_SIZE, issuedAtOrder: 'desc' };
+
 export interface IssueHistoryResult {
   items: IssueRow[];
   page: PageMeta;
@@ -285,12 +294,13 @@ export const useIssueHistory = (
   page: number,
   itemTypeCodes: readonly string[] | undefined,
   search: IssueHistorySearch = EMPTY_HISTORY_SEARCH,
+  view: IssueHistoryView = DEFAULT_HISTORY_VIEW,
 ): UseQueryResult<IssueHistoryResult> => {
   const { client } = useApiClient();
   const q = search.q.trim();
 
   return useQuery({
-    queryKey: disposalRequestKeys.history(page, itemTypeCodes, search),
+    queryKey: disposalRequestKeys.history(page, itemTypeCodes, search, view),
     queryFn: async () => {
       const data = await runRequest(() =>
         client.GET('/logistics/goods-issues', {
@@ -303,8 +313,9 @@ export const useIssueHistory = (
               ...(q === '' ? {} : { q }),
               ...(search.from === '' ? {} : { issuedAtFrom: search.from }),
               ...(search.to === '' ? {} : { issuedAtTo: search.to }),
+              sort: `issuedAt,${view.issuedAtOrder}` as const,
               page,
-              size: PAGE_SIZE,
+              size: view.size,
             },
           },
         }),

@@ -245,10 +245,10 @@ export const productDisposalRequest = {
   /** 처리 이력 검색 — 전표 번호 · 출고 기간(omf-all-around#395). */
   search: {
     label: '처리 이력 검색',
-    q: '전표 번호',
+    q: '전표 번호 검색',
     qPlaceholder: '전표 번호를 입력하세요',
-    from: '출고 시작일',
-    to: '출고 종료일',
+    from: '출고 시작일 선택',
+    to: '출고 종료일 선택',
     submit: '조회',
     reset: '초기화',
   },

@@ -1035,4 +1035,60 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     await waitFor(() => expect(lists.some((url) => url.includes('q=0401'))).toBe(true));
     expect(lists.at(-1)).toContain('page=1');
   });
+
+  /* 출고일시 정렬 · 한 쪽 건수는 서버가 정한다 — 쪽을 넘겨도 순서가 이어진다(사용자 지시). */
+  it('출고일시 머리를 누르면 오래된 순으로, 쪽 크기를 10건으로 바꾸면 10건씩 다시 묻는다', async () => {
+    const user = userEvent.setup();
+    const lists: string[] = [];
+    const fetch = buildFetch({ historyRows: [DETAIL.goodsIssue] });
+    renderWithProviders(
+      <DisposalBatchDialog scope="product" onClose={() => undefined} onChanged={() => undefined} />,
+      {
+        fetch: (request) => {
+          if (request.method === 'GET' && new URL(request.url).pathname.endsWith('/goods-issues')) {
+            lists.push(decodeURIComponent(request.url));
+          }
+          return fetch(request);
+        },
+      },
+    );
+
+    await screen.findByRole('table', { name: t.panes.history });
+    expect(lists.at(-1)).toContain('sort=issuedAt,desc');
+    expect(lists.at(-1)).toContain('size=50');
+
+    await user.click(
+      within(screen.getByRole('columnheader', { name: new RegExp(t.history.fields.issuedAt) })).getByRole(
+        'button',
+      ),
+    );
+    await waitFor(() => expect(lists.at(-1)).toContain('sort=issuedAt,asc'));
+
+    await user.click(screen.getByRole('combobox', { name: messages.screenPatterns.pageNav.pageSize }));
+    await user.click(
+      await screen.findByRole('option', { name: messages.screenPatterns.pageNav.pageSizeOption(10) }),
+    );
+    await waitFor(() => expect(lists.at(-1)).toContain('size=10'));
+    expect(lists.at(-1)).toContain('sort=issuedAt,asc');
+  });
+
+  /* 팝업 안 「⋯」(배치)는 뒤 화면 탭 줄로 가지 않는다 — 뒤 화면에 「⋯」이 하나 더 생기던 결함(사용자 지시). */
+  it('배치 「⋯」은 탭 줄이 있어도 팝업 안에 선다', async () => {
+    const hub = document.createElement('div');
+    hub.id = 'hub-actions';
+    document.body.append(hub);
+    try {
+      renderWithProviders(
+        <DisposalBatchDialog scope="product" onClose={() => undefined} onChanged={() => undefined} />,
+        { fetch: buildFetch({ historyRows: [DETAIL.goodsIssue] }) },
+      );
+
+      const dialog = await screen.findByRole('dialog', { name: t.batch.title });
+      await screen.findByRole('table', { name: t.panes.history });
+      expect(hub.childElementCount).toBe(0);
+      expect(dialog.querySelector('.list-detail-toolbar button')).not.toBeNull();
+    } finally {
+      hub.remove();
+    }
+  });
 });

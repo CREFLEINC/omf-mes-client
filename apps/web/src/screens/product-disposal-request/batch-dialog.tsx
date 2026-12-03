@@ -6,11 +6,13 @@ import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-sc
 import { HistoryPane } from './history-pane';
 import { useIssueReasonCodes } from './lookups';
 import {
+  DEFAULT_HISTORY_VIEW,
   EMPTY_HISTORY_SEARCH,
   useApprovalStatuses,
   useDisposalTargets,
   useIssueHistory,
   type IssueHistorySearch,
+  type IssueHistoryView,
 } from './queries';
 import { DisposalRequestDialog } from './request-dialog';
 
@@ -34,10 +36,11 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
   const [isRequesting, setIsRequesting] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState<IssueHistorySearch>(EMPTY_HISTORY_SEARCH);
+  const [view, setView] = useState<IssueHistoryView>(DEFAULT_HISTORY_VIEW);
   const [selectedIssueIds, setSelectedIssueIds] = useState<number[]>([]);
   const issueReasons = useIssueReasonCodes();
 
-  const history = useIssueHistory(page, itemTypeCodes, search);
+  const history = useIssueHistory(page, itemTypeCodes, search, view);
   /*
    * 처리를 기다리는 폐기 판정 — 없으면 [폐기 요청]을 세우지 않는다(빈 요청 창을 띄우지 않는다 · 사용자 지시).
    * 요청 창의 첫 쪽과 같은 조회라 창을 열 때 다시 묻지 않는다. 다른 화면(결재 반려 · 처분 판정)에서 늘 수 있어 열 때 새로 읽는다.
@@ -84,24 +87,30 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
           </Button>
         }
       >
-        {canRequest && (
-          <div className="disposal-batch-head">
-            <Button
-              size="sm"
-              leadingIcon={<Icon name="delete_sweep" size={18} />}
-              onClick={() => setIsRequesting(true)}
-            >
-              {t.request.open}
-            </Button>
-          </div>
-        )}
         <HistoryPane
           rows={rows}
-          page={history.data?.page ?? { page, size: 50, total: 0 }}
+          page={history.data?.page ?? { page, size: view.size, total: 0 }}
           onChangePage={(next) => {
             setPage(next);
             setSelectedIssueIds([]);
           }}
+          view={view}
+          onChangeView={(next) => {
+            setView(next);
+            setPage(1);
+            setSelectedIssueIds([]);
+          }}
+          toolbar={
+            canRequest ? (
+              <Button
+                size="sm"
+                leadingIcon={<Icon name="delete_sweep" size={18} />}
+                onClick={() => setIsRequesting(true)}
+              >
+                {t.request.open}
+              </Button>
+            ) : undefined
+          }
           search={search}
           onSearch={(next) => {
             setSearch(next);

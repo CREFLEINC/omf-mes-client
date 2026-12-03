@@ -18218,17 +18218,25 @@ dialog.layout-editor-dialog {
 
 /*
  * [일괄 폐기] 팝업(omf-all-around#395) — 처리 이력 | 결재 진행 두 칸이 들어가게 DS 「lg」보다 넓게, 화면이 좁으면 화면 폭까지만.
- * 머리 줄 오른쪽에 [폐기 요청].
+ * 화면 폭을 따라 넓어진다(양옆 여백만 남긴다 · 사용자 지시). 위 줄 오른쪽에 [폐기 요청] · 「⋯」(배치).
  */
 dialog.disposal-batch-dialog {
-  width: min(75rem, calc(100vw - var(--space-8)));
-  max-width: min(75rem, calc(100vw - var(--space-8)));
+  width: min(120rem, calc(100vw - var(--space-8)));
+  max-width: min(120rem, calc(100vw - var(--space-8)));
 }
 
-.disposal-batch-head {
-  display: flex;
-  justify-content: flex-end;
+dialog.disposal-batch-dialog .list-detail-toolbar {
   margin-bottom: var(--space-3);
+}
+
+/* 처리 이력 표 — 공용 최소 폭(58rem)이 목록 칸보다 넓어 사유 칸이 잘렸다. 열 폭 합만큼만 둔다. */
+dialog.disposal-batch-dialog .wide-table table {
+  min-width: 0;
+}
+
+/* 전표 번호 검색 칸 — 흐린 문구(「전표 번호를 입력하세요」)가 다 보이는 만큼만(사용자 지시). */
+dialog.disposal-batch-dialog .filter-bar > .field-cell.disposal-history-q {
+  width: 12.5rem;
 }
 
 /*
@@ -18238,6 +18246,19 @@ dialog.disposal-batch-dialog {
 dialog.disposal-batch-dialog .po-board-split.po-board-split.po-board-split.po-board-split.list-detail-split {
   height: max(16rem, calc(100dvh - var(--split-top, 20rem) - 8rem));
   min-height: 16rem;
+}
+
+/*
+ * 「⋯」에서 상하 배치를 고르면 — 팝업 높이로는 두 상자를 다 담지 못한다. 목록은 끌어 정한 높이(없으면 28rem 까지)를 두고
+ * 팝업 본문이 구른다.
+ */
+dialog.disposal-batch-dialog
+  .po-board-split.po-board-split.po-board-split.po-board-split.list-detail-split.is-stacked {
+  height: auto;
+}
+
+dialog.disposal-batch-dialog .po-board-split.inspection-split.is-stacked > .list-detail-list {
+  height: var(--stacked-list-height, min(28rem, 60dvh));
 }
 
 /* 좁은 창(위아래로 쌓임) — 팝업 높이로는 두 상자를 다 담지 못한다. 상자마다 제 높이를 두고 팝업 본문이 구른다. */
@@ -25046,7 +25067,7 @@ main:has(> .oqc-inspection-panes) {
 }
 
 .filter-field-md {
-  width: 240px;
+  width: 12.5rem;
 }
 
 .filter-field-lg {
@@ -44787,7 +44808,7 @@ body:has(
 /* 공장 고르기(계정 범위 공장이 둘 이상일 때) — 화면 머리 단추 줄, 고른 공장 이름이 읽히는 폭. */
 .trace-tree-plant {
   display: inline-block;
-  width: 240px;
+  width: 12.5rem;
 }
 
 .trace-tree-plant > * {

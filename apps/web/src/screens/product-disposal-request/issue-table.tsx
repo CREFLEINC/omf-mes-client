@@ -1,4 +1,4 @@
-import { type Column, EmptyState, Table } from '@crefle/web-ui';
+import { type Column, EmptyState, type SortState, Table } from '@crefle/web-ui';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useFitColumns } from '../../patterns/column-fit';
@@ -18,6 +18,9 @@ export interface IssueTableProps {
   selectedIds: readonly number[];
   onSelect: (goodsIssueIds: number[]) => void;
   emptyTitle: string;
+  /** 서버 정렬 — 주면 표가 행을 다시 늘어놓지 않고 받은 순서대로 그린다(처리 이력의 출고일시 · omf-all-around#395). */
+  sort?: SortState;
+  onSortChange?: (next: SortState | null) => void;
 }
 
 /**
@@ -32,6 +35,8 @@ export const IssueTable = ({
   selectedIds,
   onSelect,
   emptyTitle,
+  sort,
+  onSortChange,
 }: IssueTableProps) => {
   const ordered = useColumnOrder(`${storageKey}:order`, columns);
   const resizable = useColumnWidths(storageKey, ordered, { fitContent: true });
@@ -51,6 +56,7 @@ export const IssueTable = ({
           onSelect(ids.map(Number));
         }}
         empty={<EmptyState size="sm" live title={emptyTitle} />}
+        {...(sort === undefined ? {} : { sort, onSortChange })}
       />
     </div>
   );

@@ -1,4 +1,4 @@
-import { Button, Chip, type Column, SearchInput, SkeletonText } from '@crefle/web-ui';
+import { Button, Chip, type ChipStatus, type Column, SearchInput, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -8,8 +8,8 @@ import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-dis
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { approvalLabelOf, issueLabelOf } from './issue-panel';
 import { IssueSelectionPanel } from './issue-selection-panel';
-import { issueStateOf, type ApprovalStatusQuery } from './issue-state';
-import { EMPTY_HISTORY_SEARCH, type IssueHistorySearch } from './queries';
+import { issueStateOf, type ApprovalStatusQuery, type IssueState } from './issue-state';
+import { EMPTY_HISTORY_SEARCH, type IssueHistorySearch, type IssueHistoryView } from './queries';
 import { IssueTable } from './issue-table';
 import { formatDateTime, isProductDisposal, type IssueRow } from './types';
 
@@ -19,6 +19,11 @@ export interface HistoryPaneProps {
   rows: readonly IssueRow[];
   page: PageNavMeta;
   onChangePage: (page: number) => void;
+  /** 한 쪽 건수(10 · 20 · 50) · 출고일시 정렬 — 바꾸면 서버가 다시 준다. */
+  view: IssueHistoryView;
+  onChangeView: (view: IssueHistoryView) => void;
+  /** 조회 상자 위 오른쪽 줄 — 「⋯」(배치) 왼쪽에 선다([폐기 요청]). */
+  toolbar?: ReactNode;
   search: IssueHistorySearch;
   onSearch: (search: IssueHistorySearch) => void;
   selectedIds: readonly number[];
@@ -54,7 +59,7 @@ const SearchBar = ({
         submit();
       }}
     >
-      <div className="field-cell filter-field-md">
+      <div className="field-cell filter-field-md disposal-history-q">
         <SearchInput
           label={t.search.q}
           placeholder={t.search.qPlaceholder}
@@ -88,6 +93,18 @@ const SearchBar = ({
   );
 };
 
+/** 결재 칸 라벨 색 — 승인(출고 완료 포함)은 초록, 대기는 노랑, 반려 · 못 읽음은 빨강, 나머지는 회색. */
+const APPROVAL_TONE: Record<IssueState, ChipStatus> = {
+  posted: 'success',
+  approved: 'success',
+  waiting: 'warning',
+  rejected: 'error',
+  failed: 'error',
+  notSubmitted: 'idle',
+  loading: 'idle',
+  other: 'idle',
+};
+
 /**
  * [일괄 폐기] 팝업의 처리 이력 | 고른 전표의 결재 진행 · 다음 단추.
  *
@@ -97,6 +114,9 @@ export const HistoryPane = ({
   rows,
   page,
   onChangePage,
+  view,
+  onChangeView,
+  toolbar,
   search,
   onSearch,
   selectedIds,
@@ -107,14 +127,22 @@ export const HistoryPane = ({
   approvalOf,
   onChanged,
 }: HistoryPaneProps) => {
+  /* 사유를 뺀 칸은 가운데 정렬(사용자 지시). */
   const columns: Column<IssueRow>[] = [
-    { key: 'no', header: t.history.fields.no, width: '180px', render: (row) => row.goodsIssueNo },
+    {
+      key: 'no',
+      header: t.history.fields.no,
+      width: '160px',
+      align: 'center',
+      render: (row) => row.goodsIssueNo,
+    },
     {
       key: 'source',
       header: t.history.fields.source,
       width: '96px',
+      align: 'center',
       render: (row) => (
-        <Chip status={isProductDisposal(row) ? 'info' : 'idle'}>
+        <Chip size="sm" status={isProductDisposal(row) ? 'info' : 'idle'}>
           {isProductDisposal(row) ? t.history.sourceProduct : t.history.sourceOther}
         </Chip>
       ),
@@ -122,19 +150,30 @@ export const HistoryPane = ({
     {
       key: 'issuedAt',
       header: t.history.fields.issuedAt,
-      width: '150px',
+      width: '160px',
+      align: 'center',
+      sortable: true,
       render: (row) => formatDateTime(row.issuedAt),
     },
     {
       key: 'approval',
       header: t.history.fields.approval,
       width: '96px',
-      render: (row) => approvalLabelOf(issueStateOf(row, approvalOf(row))),
+      align: 'center',
+      render: (row) => {
+        const state = issueStateOf(row, approvalOf(row));
+        return (
+          <Chip size="sm" status={APPROVAL_TONE[state]}>
+            {approvalLabelOf(state)}
+          </Chip>
+        );
+      },
     },
     {
       key: 'status',
       header: t.tab.fields.issue,
       width: '96px',
+      align: 'center',
       render: issueLabelOf,
     },
     {
@@ -166,8 +205,30 @@ export const HistoryPane = ({
           selectedIds={selectedIds}
           onSelect={onSelect}
           emptyTitle={t.history.emptyTitle}
+          sort={{
+            key: 'issuedAt',
+            direction: view.issuedAtOrder === 'asc' ? 'ascending' : 'descending',
+          }}
+          onSortChange={(next) =>
+            onChangeView({
+              ...view,
+              /* 세 번째 누름(정렬 풀기)은 없다 — 서버 정렬이라 늘 한쪽이다. 반대 방향으로 돌린다. */
+              issuedAtOrder:
+                next === null
+                  ? view.issuedAtOrder === 'asc'
+                    ? 'desc'
+                    : 'asc'
+                  : next.direction === 'ascending'
+                    ? 'asc'
+                    : 'desc',
+            })
+          }
         />
-        <PageNav meta={page} onChangePage={onChangePage} />
+        <PageNav
+          meta={page}
+          onChangePage={onChangePage}
+          onChangeSize={(size) => onChangeView({ ...view, size })}
+        />
       </>
     );
 
@@ -175,7 +236,10 @@ export const HistoryPane = ({
     <ListDetailWorkspace
       storageKey="omf-mes:disposal-batch:history"
       /* [일괄 폐기] 팝업(75rem) 안이라 종전 화면의 4:6 으로는 전표 번호 칸이 밀려난다 — 목록을 넓게 둔다. */
-      initialRatio={0.62}
+      initialRatio={0.68}
+      /* 팝업 안 — 「⋯」(배치)를 뒤 화면 탭 줄로 보내지 않고 팝업 위 줄에 세운다. */
+      hubActions={false}
+      toolbar={toolbar}
       filter={{
         label: t.search.label,
         content: <SearchBar applied={search} onSearch={onSearch} />,
