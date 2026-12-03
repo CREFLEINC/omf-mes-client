@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
@@ -24,9 +25,14 @@ const actions = (): CountInfoActions => ({
 
 const renderSection = (
   summary: Parameters<typeof countDetailBody>[1],
-  options: { withActions?: boolean; isActive?: boolean; blindCount?: boolean } = {},
+  options: {
+    withActions?: boolean;
+    isActive?: boolean;
+    blindCount?: boolean;
+    given?: CountInfoActions;
+  } = {},
 ) => {
-  const { withActions = true, isActive = true, blindCount = false } = options;
+  const { withActions = true, isActive = true, blindCount = false, given = actions() } = options;
   const detail = toCountDetailView(countDetailBody({ blindCount }, summary));
 
   renderWithProviders(
@@ -36,7 +42,7 @@ const renderSection = (
       isClosed={false}
       warehouseLabel="SAMPLE-WH-01"
       isStacked={false}
-      {...(withActions ? { actions: actions() } : {})}
+      {...(withActions ? { actions: given } : {})}
     />,
     { fetch: createStubFetch([{ match: () => true, respond: () => jsonResponse({ items: [], page: { page: 1, size: 50, total: 0 } }) }]) },
   );
@@ -77,5 +83,17 @@ describe('CountInfoSection — [마감] · 막힌 까닭', () => {
     renderSection({ ...CLOSABLE_SUMMARY, closeBlockedReasonCode: null });
 
     expect(screen.getByText('—')).toBeInTheDocument();
+  });
+
+  it('블라인드 실사에서도 [재고 조정]을 내고, 창에 블라인드임을 넘긴다(omf-all-around#405)', async () => {
+    const given = actions();
+    renderSection(
+      { closable: false, closeBlockedReasonCode: 'VARIANCE_UNADJUSTED', uncountedCount: 0 },
+      { blindCount: true, given },
+    );
+
+    await userEvent.setup().click(screen.getByRole('button', { name: ts.adjustVariance }));
+
+    expect(given.onAdjust).toHaveBeenCalledWith(expect.objectContaining({ isBlind: true }));
   });
 });

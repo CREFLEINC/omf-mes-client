@@ -1,6 +1,7 @@
 import {
   AlertBanner,
   Button,
+  Chip,
   Dialog,
   Icon,
   IconButton,
@@ -59,7 +60,8 @@ const COUNT_REASON_CODE = 'COUNT_VARIANCE';
  *
  * - 위치별: 고른 위치의 줄 전부. 누른 줄(품목 · LOT)을 맨 위에 강조한다.
  * - 품목별 · LOT별: 고른 창고 안 그 품목 / LOT 의 줄 전부. 위에서 창고를 안 골랐으면 창에서 고른다.
- * - 실사: 그 실사의 차이 있는 줄 전부 — 수량은 실사 차이로 고정.
+ * - 실사: 그 실사의 차이 있는 줄 전부 — 수량은 실사 차이로 고정. 블라인드 실사면 현재 보유 · 조정 수량(차이)을 「블라인드」로
+ *   가린다 — 조정 후 예상(센 수량)과 사유는 그대로 보인다(omf-all-around#405).
  */
 export type AdjustTarget =
   | {
@@ -71,7 +73,7 @@ export type AdjustTarget =
     }
   | { kind: 'item'; warehouseId: number | null; itemId: number; label: string }
   | { kind: 'lot'; warehouseId: number | null; lotId: number; label: string }
-  | { kind: 'count'; warehouseId: number; inventoryCountId: number; label: string };
+  | { kind: 'count'; warehouseId: number; inventoryCountId: number; label: string; isBlind: boolean };
 
 export interface AdjustDoneNotice {
   tone: 'success' | 'warning';
@@ -136,6 +138,13 @@ export const AdjustDialog = ({
   const [pickedWarehouseId, setPickedWarehouseId] = useState<number | null>(null);
   const warehouseId = target.warehouseId ?? pickedWarehouseId;
   const isCount = target.kind === 'count';
+  /* 블라인드 실사의 조정 — 장부(현재 보유)와 차이는 가린다(omf-all-around#405). */
+  const isBlindCount = target.kind === 'count' && target.isBlind;
+  const blindBadge = (
+    <Chip variant="status" size="sm" status="idle">
+      {messages.stocktaking.inStatus.blindBadge}
+    </Chip>
+  );
 
   /* 품목별 · LOT별에서 창고 없이 열면 그 재고가 있는 창고를 찾는다(명세 3-1). */
   const needsWarehouse = target.warehouseId === null;
@@ -372,7 +381,7 @@ export const AdjustDialog = ({
       header: t.table.onHand,
       width: '90px',
       align: 'end',
-      render: (row) => withUom(qtyText(row.onHand), row.uomId),
+      render: (row) => (isBlindCount ? blindBadge : withUom(qtyText(row.onHand), row.uomId)),
     },
     {
       key: 'reserved',
@@ -408,6 +417,8 @@ export const AdjustDialog = ({
       ),
       width: '240px',
       render: (row, index) => {
+        if (isBlindCount) return blindBadge;
+
         const check = checks[index];
         const isPinned =
           target.kind === 'location' &&

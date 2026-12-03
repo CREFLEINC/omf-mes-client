@@ -1163,12 +1163,13 @@ const StockStatusBody = ({
               canCountWrite
                 ? {
                     guard: guardDrafts,
-                    onAdjust: ({ inventoryCountId, warehouseId: countWarehouseId, countNo }) => {
+                    onAdjust: ({ inventoryCountId, warehouseId: countWarehouseId, countNo, isBlind }) => {
                       setAdjustTarget({
                         kind: 'count',
                         warehouseId: countWarehouseId,
                         inventoryCountId,
                         label: countNo,
+                        isBlind,
                       });
                     },
                     onClosed: (inventoryCountId) => {
