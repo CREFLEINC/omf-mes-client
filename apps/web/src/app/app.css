@@ -47975,7 +47975,7 @@ dialog.stock-adjust-dialog [class*='_listbox_'] {
   margin-bottom: var(--space-2);
 }
 
-/* 재고조정 표 — 품목 한 칸 두 줄(코드 위 · 이름 아래 흐리게), 수량 입력 요령은 입력칸 아래 작은 글씨(사용자 지시 2026-12-03 시안). */
+/* 재고조정 표 — 품목 한 칸 두 줄(코드 위 · 이름 아래 흐리게), (사용자 지시 2026-12-03 시안). */
 .stock-adjust-item {
   display: inline-flex;
   flex-direction: column;
@@ -47988,17 +47988,14 @@ dialog.stock-adjust-dialog [class*='_listbox_'] {
   line-height: 18px;
 }
 
-.stock-adjust-qty-hint {
-  display: block;
-  margin-top: var(--space-1);
-  color: var(--on-surface-muted);
-  font-size: 12px;
-  line-height: 16px;
-  white-space: nowrap;
-}
-
-/* 조정 사유 | ERP 송신 사이 세로 구분선. */
-.stock-adjust-header-form > .field-cell:last-child {
+/* 실사 진행 중(없으면 창고 표) | 조정 사유 사이 세로 구분선(사용자 지시 2026-12-03). */
+.stock-adjust-top-row > .stock-adjust-header-form {
   padding-left: var(--space-6);
   border-left: 1px solid var(--outline-variant);
+}
+
+/* 조정 상세 표 — 「재고 반영 일시」 같은 긴 항목 이름이 말줄임으로 잘리지 않게 항목 칸을 넓힌다(사용자 지시 2026-12-03). */
+.stock-adjust-history .stock-status-info-label-col,
+.stock-adjust-history .stock-status-info-table th {
+  width: 8.5rem;
 }

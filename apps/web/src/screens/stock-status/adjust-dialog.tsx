@@ -387,7 +387,6 @@ export const AdjustDialog = ({
     },
     {
       key: 'qty',
-      /* 입력 요령은 입력칸 아래 작은 글씨로(사용자 지시 2026-12-03 시안) — ⓘ 말풍선은 걷었다. */
       header: (
         <span className="info-label">
           {t.table.qty}
@@ -459,7 +458,6 @@ export const AdjustDialog = ({
                 }}
               />
             </span>
-            <span className="stock-adjust-qty-hint">{t.guide}</span>
             {check?.error !== null && check?.error !== undefined && (
               <span className="field-error">{check.error}</span>
             )}
