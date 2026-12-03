@@ -38283,7 +38283,7 @@ export interface paths {
             'application/json': components['schemas']['ProductionResult'];
           };
         };
-        /** @description 검증 실패. 고쳐야 풀린다 · reasonCode 가 PRODUCTION_RESULT_CORRECT_REASON 에 없으면 { field: reasonCode, code: INVALID } · reasonCode=OTHER 인데 note 가 비면 { field: note, code: REQUIRED } · X-Worker-No 가 없으면 { field: X-Worker-No, code: REQUIRED } · 최종 마감된 W/O 면 { scope: field, field: workOrderId, code: STATE_LOCKED } 「최종 마감된 작업지시라 실적을 정정할 수 없습니다」 · 마감(:close)된 W/O 면 { scope: screen, code: STATE_LOCKED } 「이 작업지시는 마감되어 수량을 정정할 수 없습니다. ERP 생산입고가 이미 송신 대기 중입니다.」 · 이미 정정된 실적이면 { scope: screen, code: STATE_LOCKED } · 수량이 바뀌는 LOT 에 이력이 있으면 { scope: screen, code: STATE_LOCKED } 「이 LOT은 이미 ○○되어 수량을 정정할 수 없습니다. ○○를 취소한 뒤 정정해 주세요.」 — ○○ 는 출하(취소 안 된 출하 배분)·포장(포장 내용)·제품 분리·입고(취소 안 된 입고)·다음 공정 투입(정정 반영 투입) 중 앞선 것이고 조사는 이력마다 「출하를·포장을·제품 분리를·입고를·다음 공정 투입을」이다. 양품이 그대로인 정정(사유만·불량만)은 지금 배분을 그대로 옮겨 LOT 수량이 그대로라 이 검사를 받지 않는다. */
+        /** @description 검증 실패. 고쳐야 풀린다 · reasonCode 가 PRODUCTION_RESULT_CORRECT_REASON 에 없으면 { field: reasonCode, code: INVALID } · reasonCode=OTHER 인데 note 가 비면 { field: note, code: REQUIRED } · X-Worker-No 가 없으면 { field: X-Worker-No, code: REQUIRED } · 최종 마감된 W/O 면 { scope: field, field: workOrderId, code: STATE_LOCKED } 「최종 마감된 작업지시라 실적을 정정할 수 없습니다」 · 마감(:close)된 W/O 면 { scope: screen, code: STATE_LOCKED } 「이 작업지시는 마감되어 수량을 정정할 수 없습니다. ERP 생산입고가 이미 송신 대기 중입니다.」 · 이미 정정된 실적이면 { scope: screen, code: STATE_LOCKED } · lotId 규칙(아래 ProductionResultCorrect.lotId) — REQUIRED·INVALID·STATE_LOCKED { field: lotId } · 수량이 바뀌는 LOT 에 이력이 있으면 { scope: screen, code: STATE_LOCKED } 「이 LOT은 이미 ○○되어 수량을 정정할 수 없습니다. ○○를 취소한 뒤 정정해 주세요.」 — ○○ 는 출하(취소 안 된 출하 배분)·포장(포장 내용)·제품 분리·입고(취소 안 된 입고)·다음 공정 투입(정정 반영 투입) 중 앞선 것이고 조사는 이력마다 「출하를·포장을·제품 분리를·입고를·다음 공정 투입을」이다. 양품이 그대로인 정정(사유만·불량만)은 지금 배분을 그대로 옮겨 LOT 수량이 그대로라 이 검사를 받지 않는다. */
         400: {
           headers: {
             [name: string]: unknown;
@@ -70125,6 +70125,12 @@ export interface components {
        * @example 120
        */
       reworkQty?: number;
+      /**
+       * Format: int64
+       * @description 양품 0 이던 실적(정정 체인에 LOT 배분이 하나도 없다)에 양품을 넣을 때만 — 정정 양품 전량을 받을 이 W/O 의 생산 LOT(선발행 슬롯, 폐번 아님 · 실적 등록과 같은 규칙). 그때 없으면 400 { field: lotId, code: REQUIRED }(대표 사례: 양품·불량 재판정). 그 밖의 정정에 실으면 400 { field: lotId, code: INVALID } — 무시하지 않는다(배분이 있는 실적은 그 LOT 들에 같은 비율로 나눈다). 이 W/O 의 슬롯이 아니면 INVALID, 폐번 슬롯이면 STATE_LOCKED. 그 LOT 에 입고·포장·출하·제품 분리·다음 공정 투입 이력이 있으면 이력 안내 400. 대기 슬롯은 실적 등록처럼 활성·정상으로 오른다
+       * @example 1001
+       */
+      lotId?: number;
       /** @description 정정본의 불량 유형별 수량 — 등록과 같은 검사(합·중복·W/O 공정에 매핑된 사용 중인 상세). 실으면 정정본의 내역이 되고 defectQty 를 생략하면 합이 defectQty 다. 안 실으면 불량수량이 원본과 같을 때 원본 내역을 옮기고, 바뀌면 내역 없이 수량만 남는다. 원본 내역은 이력으로 남는다. 장부 P-95 */
       defects?: components['schemas']['ProductionResultDefectInput'][];
     };
