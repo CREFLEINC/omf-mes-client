@@ -1,5 +1,5 @@
 import type { components } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
@@ -10,8 +10,14 @@ import type { ProductionResult, ProductionResultCorrect } from './result-correct
 
 type CodeValue = components['schemas']['CodeValue'];
 
-/** 한 쪽 건수 — 계약 기본값(50)보다 넉넉히 받는다. */
-const RESULT_PAGE_SIZE = 200;
+/** 한 쪽 건수 — 서버가 한 쪽을 200건으로 자른다. 그보다 많으면 최근 것만 보인다(서버가 최근 순으로 낸다). */
+export const RESULT_PAGE_SIZE = 200;
+
+export interface WorkOrderResults {
+  items: ProductionResult[];
+  /** 한 쪽에 다 들지 않아 오래된 실적이 빠졌다. */
+  truncated: boolean;
+}
 
 export const resultCorrectionKeys = {
   all: ['production-result-correction'] as const,
@@ -50,12 +56,12 @@ export const useHasResultRows = (
 
 /**
  * 정정할 수 있는 실적 — 정정 체인의 끝만(`latestOnly`). 이미 정정된 실적은 서버가 거절하므로 받지 않는다.
- * 한 작업지시의 실적은 한 쪽에 든다고 본다(계약 상한이 없어 넉넉히 받는다).
+ * 한 쪽만 읽는다 — 정정은 대개 최근 실적이라, 넘치면 빠졌다는 사실만 알린다.
  */
 export const useWorkOrderResults = (
   workOrderId: number,
   enabled: boolean,
-): UseQueryResult<ProductionResult[]> => {
+): UseQueryResult<WorkOrderResults> => {
   const { client } = useApiClient();
 
   return useQuery({
@@ -71,9 +77,38 @@ export const useWorkOrderResults = (
         }),
       );
 
-      return data.items;
+      return { items: data.items, truncated: data.page.total > data.items.length };
     },
   });
+};
+
+/**
+ * LOT 마다 서버가 센 양품 누계 — 정정 체인의 현재 배분 합이다. 실적 한 건의 배분이 0 이 돼도 같은 LOT 의 다른 실적이
+ * 있으면 누계는 0 이 아니라서, 라벨을 버릴지는 누계로 가른다. 아직 모르면 그 LOT 은 맵에 없다.
+ *
+ * ⚠ 키·응답 모양이 `useLotDetail` 과 같아야 한다 — 같은 캐시를 나눠 쓴다.
+ */
+export const useLotGoodTotals = (lotIds: readonly number[]): Map<number, number> => {
+  const { client } = useApiClient();
+  const results = useQueries({
+    queries: lotIds.map((lotId) => ({
+      queryKey: productionFlowKeys.lotDetail(lotId),
+      queryFn: () =>
+        runRequest(() =>
+          client.GET('/trace/lots/{lotId}', {
+            params: { path: { lotId }, query: { withProgress: true } },
+          }),
+        ),
+    })),
+  });
+  const totals = new Map<number, number>();
+  for (const [index, result] of results.entries()) {
+    const lotId = lotIds[index];
+    const goodQty = result.data?.lot.progress?.goodQty;
+    if (lotId !== undefined && goodQty !== undefined) totals.set(lotId, goodQty);
+  }
+
+  return totals;
 };
 
 /** 정정 사유 — 서버가 같은 코드 그룹으로 대조한다. */

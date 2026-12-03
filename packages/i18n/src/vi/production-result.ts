@@ -9,6 +9,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       /** 라벨을 낸 뒤 왼쪽에 보이는 이 LOT 실적(사용자 지시 2026-11-16). */
       enteredResult: 'Kết quả đã nhập',
       enteredGood: (qty: string, uom: string): string => `Đạt ${qty}${uom === '' ? '' : ` ${uom}`}`,
+      untypedDefect: 'Chưa có loại',
       enteredDefect: (qty: string, uom: string): string =>
         `Lỗi ${qty}${uom === '' ? '' : ` ${uom}`}`,
       workOrderProgress: 'Tiến độ toàn lệnh',
@@ -151,6 +152,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       lead: 'Kết quả gốc được giữ nguyên và thêm kết quả sửa. LOT đã nhập kho, đóng gói, xuất hàng hoặc tách sản phẩm thì hủy xử lý đó rồi mới sửa.',
       pickLabel: 'Kết quả cần sửa',
       pickHint: 'Hãy chạm vào kết quả cần sửa.',
+      truncated: (count: number): string => `Chỉ hiển thị ${String(count)} kết quả gần nhất.`,
       loading: 'Đang tải kết quả.',
       loadFailed: 'Không tải được kết quả. Kiểm tra kết nối rồi bấm «Thử lại».',
       empty: 'Không có kết quả để sửa.',
@@ -215,6 +217,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         lot: 'LOT',
         lotPlaceholder: 'Chọn LOT',
         lotsEmpty: 'Không có LOT để in lại nhãn.',
+        zeroed: (lotNos: string): string =>
+          `LOT ${lotNos} có số lượng về 0, hãy gỡ nhãn ra và hủy.`,
         qty: (qty: string): string => `Số lượng trên nhãn ${qty}`,
         reason: 'Lý do in lại',
         reasonPlaceholder: 'Chọn lý do',

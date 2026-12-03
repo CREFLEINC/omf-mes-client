@@ -125,6 +125,9 @@ const corrected = (body: Record<string, unknown>) => {
   );
 };
 
+/** LOT 마다 서버 누계(정정 반영). 없으면 4. */
+const lotTotals: Record<number, number> = { 90103: 0, 90105: 3 };
+
 const routes = (
   writes: Written[],
   correctResponse: (body: Record<string, unknown>) => Response = corrected,
@@ -158,22 +161,24 @@ const routes = (
     },
   },
   {
-    match: (request) => pathOf(request) === `/trace/lots/${String(LOT_ID)}`,
-    respond: () =>
-      jsonResponse(
+    match: (request) => /^\/trace\/lots\/\d+$/u.test(pathOf(request)),
+    respond: (request) => {
+      const lotId = Number(pathOf(request).split('/').at(-1));
+      return jsonResponse(
         {
           lot: {
-            lotId: LOT_ID,
-            lotNo: 'LOT-SYN-0001',
+            lotId,
+            lotNo: `LOT-SYN-${String(lotId).slice(-4)}`,
             uomId: 1,
             lotTypeCode: 'PRODUCT',
-            progress: { goodQty: 4 },
+            progress: { goodQty: lotTotals[lotId] ?? 4 },
           },
           externalIdentifiers: [],
           holds: [],
         },
         { headers: { ETag: '"3"' } },
-      ),
+      );
+    },
   },
   {
     match: (request) => request.method === 'POST',
@@ -380,6 +385,24 @@ describe('ResultCorrectionAction — 정정', () => {
     expect(corrections(writes)[0]?.body).toEqual({ reasonCode: 'OTHER', note: 'SYN memo' });
   });
 
+  it('실적이 한 쪽(200건)을 넘으면 최근 것만 보인다고 알린다', async () => {
+    const user = userEvent.setup();
+    renderAction([
+      {
+        match: (request) => pathOf(request) === '/production/production-results',
+        respond: () =>
+          jsonResponse({
+            items: [result(5003, 3, 6, 1)],
+            page: { page: 1, size: 200, total: 201 },
+          }),
+      },
+    ]);
+
+    await user.click(screen.getByRole('button', { name: t.button }));
+    const pick = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
+    expect(await within(pick).findByText(t.truncated(200))).toBeVisible();
+  });
+
   it('사유를 고르지 않으면 정정을 보내지 않는다', async () => {
     const writes: Written[] = [];
     const user = userEvent.setup();
@@ -474,7 +497,7 @@ describe('ResultCorrectionAction — 라벨 재출력', () => {
     );
   });
 
-  it('수량이 바뀐 LOT 이 여럿이면 바뀐 LOT 만 목록에 두고, 지금 LOT 을 먼저 고른다', async () => {
+  it('수량이 바뀐 LOT 만 목록에 두고 지금 LOT 을 먼저 고르며, 누계가 0 이 된 LOT 은 빼고 떼어 폐기하라고 한다', async () => {
     const lots = (qty: [number, number, number]) => [
       { lotId: LOT_ID, lotNo: 'LOT-SYN-0001', allocatedQty: qty[0] },
       { lotId: 90103, lotNo: 'LOT-SYN-0003', allocatedQty: qty[1] },
@@ -487,7 +510,7 @@ describe('ResultCorrectionAction — 라벨 재출력', () => {
         writes,
         () =>
           jsonResponse(
-            { ...result(5004, 4, 6, 1, 5003), lotAllocations: lots([2, 1, 3]) },
+            { ...result(5004, 4, 6, 1, 5003), lotAllocations: lots([2, 0, 3]) },
             { status: 201 },
           ),
         [{ ...result(5003, 3, 9, 1), lotAllocations: lots([4, 2, 3]) }],
@@ -505,10 +528,10 @@ describe('ResultCorrectionAction — 라벨 재출력', () => {
     const reprint = await screen.findByRole('region', { name: t.reprint.title });
     const lot = await within(reprint).findByRole('combobox', { name: new RegExp(t.reprint.lot) });
     expect(lot).toHaveTextContent('LOT-SYN-0001');
+    expect(await within(reprint).findByText(t.reprint.zeroed('LOT-SYN-0003'))).toBeVisible();
     await user.click(lot);
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'LOT-SYN-0001',
-      'LOT-SYN-0003',
     ]);
   });
 

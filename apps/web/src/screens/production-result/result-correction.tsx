@@ -47,7 +47,9 @@ import {
   type ProductionResult,
 } from './result-correction-model';
 import {
+  RESULT_PAGE_SIZE,
   useCorrectReasons,
+  useLotGoodTotals,
   useResultCorrect,
   useWorkOrderResults,
 } from './result-correction-queries';
@@ -127,7 +129,7 @@ interface PickProps {
 const PickStep = ({ workOrderId, title, uomLabel, initialId, onCancel, onPick }: PickProps) => {
   const results = useWorkOrderResults(workOrderId, true);
   const [selectedId, setSelectedId] = useState<number | null>(initialId);
-  const rows = newestFirst(results.data ?? []);
+  const rows = newestFirst(results.data?.items ?? []);
   const selected = rows.find((row) => row.productionResultId === selectedId) ?? null;
 
   return (
@@ -171,6 +173,9 @@ const PickStep = ({ workOrderId, title, uomLabel, initialId, onCancel, onPick }:
       ) : (
         <>
           <p className="pu-dialog-text">{t.pickHint}</p>
+          {results.data?.truncated === true && (
+            <PuNote tone="warn">{t.truncated(RESULT_PAGE_SIZE)}</PuNote>
+          )}
           <div className="pu-table-wrap pr-corr-results">
             <table className="pu-table" aria-label={t.pickLabel}>
               <thead>
@@ -578,7 +583,14 @@ const LabelReprint = ({
    * 없는 실적(불량만)이면 라벨을 다시 낼 LOT 이 없다.
    */
   const changed = changedLots(original, corrected);
-  const lotList = changed.length > 0 ? changed : (corrected.lotAllocations ?? []);
+  const candidates = changed.length > 0 ? changed : (corrected.lotAllocations ?? []);
+  /*
+   * 누계가 0 이 된 LOT 은 찍지 않는다 — 수량 0 라벨을 붙여 둘 까닭이 없어 떼어 버리게 한다. 누계를 아직 모르는 LOT 은
+   * 목록에 둔다(고르면 라벨 수량이 보인다).
+   */
+  const totals = useLotGoodTotals(candidates.map((allocation) => allocation.lotId));
+  const zeroed = candidates.filter((allocation) => totals.get(allocation.lotId) === 0);
+  const lotList = candidates.filter((allocation) => totals.get(allocation.lotId) !== 0);
   const [pickedLotId, setPickedLotId] = useState<number | null>(null);
   const [pickedReason, setPickedReason] = useState<string | null>(null);
   const [targets, setTargets] = useState<PrintTarget[]>([]);
@@ -638,6 +650,11 @@ const LabelReprint = ({
       <h4 className="pr-sub">{t.reprint.title}</h4>
       <p className="pu-dialog-text">{t.reprint.lead}</p>
       <PuField label={t.reprint.lot} required labelId={lotTitleId}>
+        {zeroed.length > 0 && (
+          <PuNote tone="warn">
+            {t.reprint.zeroed(zeroed.map((allocation) => allocation.lotNo).join(', '))}
+          </PuNote>
+        )}
         {lotList.length === 0 ? (
           <p className="pu-dialog-text">{t.reprint.lotsEmpty}</p>
         ) : (

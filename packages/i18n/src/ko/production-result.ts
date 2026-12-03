@@ -17,6 +17,8 @@ export const productionResult = {
       enteredResult: '입력한 실적',
       enteredGood: (qty: string, uom: string): string =>
         `양품량 ${qty}${uom === '' ? '' : ` ${uom}`}`,
+      /** 정정본에 유형 없이 남은 불량 몫의 이름표. */
+      untypedDefect: '유형 없음',
       enteredDefect: (qty: string, uom: string): string =>
         `불량량 ${qty}${uom === '' ? '' : ` ${uom}`}`,
       workOrderProgress: '작업지시 전체 진행',
@@ -178,6 +180,7 @@ export const productionResult = {
       lead: '원본 실적은 그대로 두고 정정 실적을 더합니다. 입고, 포장, 출하, 제품 분리된 LOT 은 그 처리를 취소한 뒤 정정합니다.',
       pickLabel: '정정할 실적',
       pickHint: '정정할 실적을 누르세요.',
+      truncated: (count: number): string => `최근 ${String(count)}건만 보입니다.`,
       loading: '실적을 불러오는 중입니다.',
       loadFailed: '실적을 불러오지 못했습니다. 연결을 확인하고 「다시 시도」를 눌러 주세요.',
       empty: '정정할 실적이 없습니다.',
@@ -244,6 +247,7 @@ export const productionResult = {
         lot: 'LOT',
         lotPlaceholder: 'LOT 을 선택하세요',
         lotsEmpty: '라벨을 다시 낼 LOT 이 없습니다.',
+        zeroed: (lotNos: string): string => `수량이 0이 된 LOT ${lotNos}의 라벨은 떼어 폐기하세요.`,
         qty: (qty: string): string => `라벨 수량 ${qty}`,
         reason: '재발행 사유',
         reasonPlaceholder: '사유를 선택하세요',

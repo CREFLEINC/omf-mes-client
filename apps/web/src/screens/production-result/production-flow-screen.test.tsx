@@ -543,8 +543,9 @@ describe('ProductionFlowScreen', () => {
       },
       {
         match: (request) => request.method === 'POST' && pathOf(request).endsWith(':correct'),
-        respond: () =>
-          jsonResponse(
+        respond: (request) => {
+          writes.push(request.clone());
+          return jsonResponse(
             {
               ...row,
               productionResultId: 5004,
@@ -555,6 +556,30 @@ describe('ProductionFlowScreen', () => {
               lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 10 }],
             },
             { status: 201 },
+          );
+        },
+      },
+      /* 정정 뒤 다시 읽은 LOT 누계 — 같은 LOT 의 다른 실적 5 를 더해 15 다(실적 한 건의 배분 10 이 아니다). */
+      {
+        match: (request) =>
+          request.method === 'GET' &&
+          pathOf(request) === `/trace/lots/${String(LOT_ID)}` &&
+          writes.some((write) => pathOf(write).endsWith(':correct')),
+        respond: () =>
+          jsonResponse(
+            {
+              lot: {
+                lotId: LOT_ID,
+                lotNo: LOT_NO,
+                itemId: 101,
+                lotTypeCode: 'PRODUCTION',
+                uomId: 1,
+                progress: { goodQty: 15, varianceQty: -3 },
+              },
+              externalIdentifiers: [],
+              holds: [],
+            },
+            { headers: { ETag: LOT_ETAG } },
           ),
       },
     ]);
@@ -587,9 +612,11 @@ describe('ProductionFlowScreen', () => {
 
     expect(
       await screen.findByText(
-        `${t.flow.work.enteredGood('10', 'EA')} · ${t.flow.work.enteredDefect('2', 'EA')}`,
+        `${t.flow.work.enteredGood('15', 'EA')} · ${t.flow.work.enteredDefect('2', 'EA')}`,
       ),
     ).toBeInTheDocument();
+    /* 유형 없이 남은 불량 몫은 「유형 없음」으로 적는다. */
+    expect(screen.getByText(`${t.flow.work.untypedDefect} 2 EA`)).toBeInTheDocument();
   });
 
   it('재출력이 실패해도 이미 나온 라벨로 스캔해 LOT 을 마감할 수 있다', async () => {

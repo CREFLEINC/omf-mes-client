@@ -1614,10 +1614,16 @@ export const ProductionFlowScreen = () => {
    */
   const applyCorrection = (corrected: ProductionResult): void => {
     if (lot === null || outputPhase === 'idle') return;
-    const allocation = corrected.lotAllocations?.find((item) => item.lotId === lot.lotId);
-    if (allocation === undefined) return;
-    setActualQty(String(allocation.allocatedQty));
-    setAppliedLabelQty({ lotId: lot.lotId, qty: allocation.allocatedQty });
+    const lotId = lot.lotId;
+    if (!(corrected.lotAllocations ?? []).some((item) => item.lotId === lotId)) return;
+    /* 「입력한 실적」은 이 LOT 의 누계다 — 실적 한 건의 배분량이 아니라 다시 읽은 서버 누계로 세운다. */
+    void lotDetail.refetch().then((reread) => {
+      const total =
+        reread.data?.lot.lotId === lotId ? reread.data.lot.progress?.goodQty : undefined;
+      if (total === undefined) return;
+      setActualQty(String(total));
+      setAppliedLabelQty({ lotId, qty: total });
+    });
     const typedSum = (corrected.defects ?? []).reduce((sum, defect) => sum + defect.qty, 0);
     const untyped = Math.round((corrected.defectQty - typedSum) * 1e6) / 1e6;
     const rows = [
@@ -1626,10 +1632,10 @@ export const ProductionFlowScreen = () => {
           defectLabelOf(defectMajors, defect.defectCodeId) ?? masterName(defect, defect.defectName),
         qty: String(defect.qty),
       })),
-      ...(untyped > 0 ? [{ label: '', qty: String(untyped) }] : []),
+      ...(untyped > 0 ? [{ label: t.flow.work.untypedDefect, qty: String(untyped) }] : []),
     ];
     setSentDefects(rows);
-    rememberSentDefects(lot.lotId, rows);
+    rememberSentDefects(lotId, rows);
   };
   const correctionAction =
     entry.workOrderId === null ||
