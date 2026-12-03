@@ -142,6 +142,7 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
             row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId)
           }
           onChanged={changed}
+          {...(canRequest ? { onRequest: () => setIsRequesting(true) } : {})}
         />
       </Dialog>
       {/* 요청 창은 열 때만 세운다 — 창이 쓰는 참조(거래처 · 결재선 · 코드)를 이력만 보는 동안 부르지 않게. */}

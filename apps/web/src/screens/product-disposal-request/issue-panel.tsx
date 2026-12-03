@@ -7,7 +7,6 @@ import {
   EmptyState,
   Icon,
   SkeletonText,
-  type StepStatus,
   TextArea,
   useToast,
 } from '@crefle/web-ui';
@@ -50,14 +49,6 @@ const STATE_TONE: Record<IssueState, ChipStatus> = {
   loading: 'idle',
   other: 'idle',
 };
-
-/** 결재 내역 한 단계의 결과 라벨 색 — 승인 초록 · 반려 빨강 · 지금 차례 노랑 · 아직 회색. */
-const DECISION_TONE: Record<StepStatus, ChipStatus> = {
-  complete: 'success',
-  rejected: 'error',
-  current: 'warning',
-  pending: 'idle',
-} as Record<StepStatus, ChipStatus>;
 
 export const issueLabelOf = (row: IssueRow): string =>
   row.statusCode === 'POSTED' ? t.state.posted : t.state.notPosted;
@@ -253,6 +244,8 @@ export interface IssuePanelProps {
   issue: IssueRow | null;
   /** 출고 · 상신 뒤 — 부르는 쪽이 잔액 · 이력을 다시 부른다. */
   onChanged: () => void;
+  /** 반려된 전표 옆 [폐기 요청] — 새로 요청하는 창을 연다([일괄 폐기] 팝업). 없으면 단추를 세우지 않는다. */
+  onRequest?: () => void;
 }
 
 /**
@@ -264,7 +257,7 @@ export interface IssuePanelProps {
  *
  * 승인 · 반려는 여기 없다 — 결재함 몫이다.
  */
-export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
+export const IssuePanel = ({ issue, onChanged, onRequest }: IssuePanelProps) => {
   const toast = useToast();
   const [confirming, setConfirming] = useState<'post' | 'resubmit' | null>(null);
   const approval = useApprovalDetail(issue?.approvalRequestId ?? null);
@@ -300,6 +293,10 @@ export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
           : { kind: 'loaded', statusCode: approval.data.request.statusCode };
   const state = issueStateOf(issue, approvalQuery);
   const isBusy = post.isSaving || resubmit.isSaving;
+  const stateNote =
+    state === 'notSubmitted' || state === 'waiting' || state === 'rejected' || state === 'other'
+      ? t.stateNote[state]
+      : undefined;
   const tokenLock = detail.isPending
     ? t.issue.tokenLoading
     : detail.isError
@@ -309,7 +306,11 @@ export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
   return (
     <>
       <div className="pane-block">
-        <h3>{t.approval.title}</h3>
+        {/* 상태 안내는 제목 오른쪽 — 처리 상태 · 결재 내역과 겹쳐 읽히지 않게(사용자 지시). */}
+        <div className="disposal-approval-head">
+          <h3>{t.approval.title}</h3>
+          {stateNote !== undefined && <Note text={stateNote} />}
+        </div>
         {/* 처리 상태 · 결재 내역 — 이름은 왼쪽 한 줄 폭에 맞추고 값은 오른쪽에 둔다(사용자 지시 · omf-all-around#395). */}
         <dl className="disposal-approval-summary">
           <dt>{t.approval.statusLabel}</dt>
@@ -343,9 +344,8 @@ export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
                   <li key={row.stepNo}>
                     <span className="disposal-approval-muted">{t.approval.stepNo(row.stepNo)}</span>
                     <span>{row.approver}</span>
-                    <Chip size="sm" status={DECISION_TONE[row.status]}>
-                      {row.decision}
-                    </Chip>
+                    {/* 결과는 글자로 — 처리 상태 라벨과 같은 말이 라벨로 두 번 서지 않게(사용자 지시). */}
+                    <b data-status={row.status}>{row.decision}</b>
                   </li>
                 ))}
               </ol>
@@ -371,7 +371,6 @@ export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
         )}
         {state === 'notSubmitted' && (
           <>
-            <Note text={t.stateNote.notSubmitted} />
             {tokenLock !== undefined && <Note text={tokenLock} />}
             <div className="form-actions">
               <Button
@@ -383,9 +382,13 @@ export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
             </div>
           </>
         )}
-        {state === 'waiting' && <Note text={t.stateNote.waiting} />}
-        {state === 'rejected' && <Note text={t.stateNote.rejected} />}
-        {state === 'other' && <Note text={t.stateNote.other} />}
+        {state === 'rejected' && onRequest !== undefined && (
+          <div className="form-actions">
+            <Button leadingIcon={<Icon name="delete_sweep" size={18} />} onClick={onRequest}>
+              {t.request.open}
+            </Button>
+          </div>
+        )}
       </div>
 
       {confirming === 'post' && (

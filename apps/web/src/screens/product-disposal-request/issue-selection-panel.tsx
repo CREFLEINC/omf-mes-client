@@ -171,15 +171,29 @@ export interface IssueSelectionPanelProps {
   issues: readonly IssueRow[];
   approvalOf: (row: IssueRow) => ApprovalStatusQuery | null;
   onChanged: () => void;
+  /** 반려된 전표 하나를 골랐을 때 [폐기 요청] — 주면 단추를 세운다. */
+  onRequest?: () => void;
 }
 
 /**
  * 표에서 고른 전표에 따른 오른쪽 칸(omf-all-around#395) — 없으면 고르라는 안내, 하나면 그 전표의 결재 진행 · 다음 단추,
  * 여럿이면 한꺼번에 기타출고. 「폐기」 탭과 [일괄 폐기] 팝업이 같은 부품을 쓴다.
  */
-export const IssueSelectionPanel = ({ issues, approvalOf, onChanged }: IssueSelectionPanelProps) => {
+export const IssueSelectionPanel = ({
+  issues,
+  approvalOf,
+  onChanged,
+  onRequest,
+}: IssueSelectionPanelProps) => {
   const [only] = issues;
   if (only === undefined) return <PickIssueEmpty />;
-  if (issues.length === 1) return <IssuePanel issue={only} onChanged={onChanged} />;
+  if (issues.length === 1)
+    return (
+      <IssuePanel
+        issue={only}
+        onChanged={onChanged}
+        {...(onRequest === undefined ? {} : { onRequest })}
+      />
+    );
   return <BatchPostPanel issues={issues} approvalOf={approvalOf} onChanged={onChanged} />;
 };

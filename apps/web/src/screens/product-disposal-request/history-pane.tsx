@@ -35,6 +35,8 @@ export interface HistoryPaneProps {
   approvalOf: (row: IssueRow) => ApprovalStatusQuery | null;
   /** 출고 · 상신 뒤. */
   onChanged: () => void;
+  /** 반려된 전표를 골랐을 때 [폐기 요청] — 없으면 세우지 않는다(요청할 판정이 없을 때). */
+  onRequest?: () => void;
 }
 
 /** 전표 번호 · 출고 기간 조회 상자(omf-all-around#395) — [조회]를 눌러야 건다. 다른 화면의 조회 상자와 같은 모양이다. */
@@ -126,6 +128,7 @@ export const HistoryPane = ({
   onSelect,
   approvalOf,
   onChanged,
+  onRequest,
 }: HistoryPaneProps) => {
   /* 사유를 뺀 칸은 가운데 정렬(사용자 지시). */
   const columns: Column<IssueRow>[] = [
@@ -251,7 +254,12 @@ export const HistoryPane = ({
       detail={{
         label: t.approval.title,
         content: (
-          <IssueSelectionPanel issues={selected} approvalOf={approvalOf} onChanged={onChanged} />
+          <IssueSelectionPanel
+            issues={selected}
+            approvalOf={approvalOf}
+            onChanged={onChanged}
+            {...(onRequest === undefined ? {} : { onRequest })}
+          />
         ),
       }}
     />

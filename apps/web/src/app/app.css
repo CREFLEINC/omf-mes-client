@@ -18240,6 +18240,31 @@ dialog.disposal-batch-dialog {
   order: 1;
 }
 
+/* 결재 진행 제목 줄 — 제목 오른쪽에 상태 안내(사용자 지시). */
+.disposal-approval-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);  margin-bottom: var(--space-4);
+}
+
+.disposal-approval-head > h3 {
+  margin: 0;
+}
+
+.disposal-approval-head > .iqc-inspection-action-note {
+  margin: 0;
+}
+
+.disposal-approval-steps b[data-status='rejected'] {
+  color: var(--error);
+}
+
+.disposal-approval-steps b:is([data-status='pending'], [data-status='current']) {
+  font-weight: 400;
+  color: var(--on-surface-variant);
+}
+
 /* 결재 진행 — 이름 | 값 두 칸(처리 상태 · 결재 내역), 글자 크기를 맞춘다(사용자 지시). */
 .disposal-approval-summary {
   display: grid;

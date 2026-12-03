@@ -947,6 +947,16 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
 
     expect(await screen.findByText(t.stateNote.rejected)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.issue.submit })).toBeNull();
+
+    /* 반려 라벨은 처리 상태 하나만 — 결재 내역의 결과는 글자다(사용자 지시). */
+    const panel = screen.getByRole('region', { name: t.approval.title });
+    await within(panel).findByRole('list', { name: t.approval.historyLabel });
+    expect(within(panel).getAllByText(t.state.rejected)).toHaveLength(1);
+
+    /* 결재 진행 칸의 [폐기 요청] — 새로 요청하는 창을 연다. */
+    const request = within(panel).getByRole('button', { name: t.request.open });
+    await user.click(request);
+    expect(await screen.findByRole('dialog', { name: t.request.title })).toBeInTheDocument();
   });
 
   it('출고가 끝난 전표는 단추가 없다', async () => {
