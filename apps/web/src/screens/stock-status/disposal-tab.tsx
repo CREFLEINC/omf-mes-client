@@ -9,9 +9,11 @@ import { approvalLabelOf, issueLabelOf } from '../product-disposal-request/issue
 import { IssueSelectionPanel } from '../product-disposal-request/issue-selection-panel';
 import { issueStateOf } from '../product-disposal-request/issue-state';
 import { IssueTable } from '../product-disposal-request/issue-table';
+import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
 import { useUomLookup } from '../product-disposal-request/lookups';
 import {
   useApprovalStatuses,
+  useDisposalTargets,
   useIssueLines,
   useLotIssues,
   useScrapDecisionLots,
@@ -60,6 +62,10 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   const issues = useLotIssues(lotIds, itemTypeCodes);
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  /* 반려 전표의 [폐기 요청] — [일괄 폐기] 팝업과 같은 요청 창(처리 대기 판정에서 고른다 · 사용자 지시). 요청할 판정이 없으면 세우지 않는다. */
+  const [isRequesting, setIsRequesting] = useState(false);
+  const targets = useDisposalTargets(1, itemTypeCodes, null, true);
+  const canRequest = targets.isError || (targets.data?.items.length ?? 0) > 0;
 
   const total = issues.rows.length;
   const lastPage = Math.max(1, Math.ceil(total / TAB_PAGE_SIZE));
@@ -200,9 +206,31 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
             />
           )}
           {total > 0 && (
-            <IssueSelectionPanel issues={selected} approvalOf={approvalOf} onChanged={onChanged} />
+            <IssueSelectionPanel
+              issues={selected}
+              approvalOf={approvalOf}
+              onChanged={onChanged}
+              {...(canRequest ? { onRequest: () => setIsRequesting(true) } : {})}
+            />
           )}
         </>
+      )}
+      {isRequesting && (
+        <DisposalRequestDialog
+          open
+          itemTypeCodes={itemTypeCodes}
+          onClose={() => setIsRequesting(false)}
+          onChanged={() => {
+            issues.refetch();
+            onChanged();
+          }}
+          onDone={() => {
+            setIsRequesting(false);
+            void targets.refetch();
+            issues.refetch();
+            onChanged();
+          }}
+        />
       )}
     </div>
   );

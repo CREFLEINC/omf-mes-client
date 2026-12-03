@@ -18350,7 +18350,13 @@ dialog.disposal-batch-dialog .po-board-split.inspection-split.is-stacked > .list
 /* 현황 관리 상세 박스 「폐기」 탭 — 안내 · 표 · 결재 진행을 위아래로(omf-all-around#395). */
 .stock-status-disposal-tab {
   display: grid;
+  /* 표가 넓어도 칸 폭을 넘지 않는다 — 표는 안에서 옆으로 구르고, 아래 단추([기타출고 처리] · [폐기 요청])는 칸 오른쪽에 보인다. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+}
+
+.stock-status-disposal-tab > .wide-table {
+  overflow-x: auto;
 }
 
 .stock-status-disposal-tab > .iqc-inspection-action-note {
