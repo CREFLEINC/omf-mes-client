@@ -235,7 +235,7 @@ export const productDisposalRequest = {
     failedTitle: '요청하지 못한 판정',
     createFailed: '전표를 만들지 못했습니다',
     submitFailed: (no: string): string =>
-      `전표 ${no}는 만들어졌지만 상신하지 못했습니다. 처리 이력에서 [다시 상신]하세요`,
+      `전표 ${no}는 만들어졌지만 상신하지 못했습니다. 처리 이력에서 [재상신]하세요`,
     retryFailed: '실패한 것만 다시 요청',
     running: '요청하는 중입니다',
   },
@@ -264,7 +264,7 @@ export const productDisposalRequest = {
     notPosted: '출고 전',
   },
   stateNote: {
-    notSubmitted: '상신하지 못한 전표입니다. [다시 상신]으로 이어 가세요',
+    notSubmitted: '상신하지 못한 전표입니다. [재상신]으로 이어 가세요',
     waiting: '승인이 끝나면 [기타출고 처리]가 생깁니다',
     rejected: '반려된 전표입니다. [폐기 요청]으로 다시 요청하세요',
     reRequested: '반려된 전표입니다. 이 판정은 이미 다시 요청했습니다',
@@ -284,10 +284,10 @@ export const productDisposalRequest = {
     cancel: '취소',
     submit: '출고',
   },
-  /** [다시 상신] — 상신 안 된 전표를 같은 전표로 결재에 올린다(명세 5-2). */
+  /** [재상신] — 상신 안 된 전표를 같은 전표로 결재에 올린다(명세 5-2). */
   resubmit: {
-    open: '다시 상신',
-    title: '다시 상신',
+    open: '재상신',
+    title: '재상신',
     note: '같은 전표로 결재를 올립니다. 새 전표는 만들지 않습니다.',
     reasonLabel: '상신 사유',
     reasonPlaceholder: '상신 사유를 입력하세요',
