@@ -12,6 +12,7 @@ import { StockStatusScreen } from './screen';
 
 const sdr = messages.stockDirectRegistration;
 const stockWork = messages.stockStatus.actions.stockWork;
+const rejected = messages.stockStatus.rejected;
 
 /** 직접 등록 스텁이 모르는 현황 관리 요청(창고 · 잔액 등)은 빈 목록으로 답한다. */
 const fetchFor = (): StubFetch => {
@@ -55,10 +56,27 @@ describe('현황 관리 [재고 직접 등록] 창(omf-all-around#400)', () => {
     expect(screen.getByTestId('search')).toHaveTextContent(/^\?wh=9101$/);
   });
 
-  it('권한이 없으면 「재고 작업」 단추를 세우지 않는다(폐기 권한도 없는 경우)', () => {
-    renderStatus(false);
+  it('권한이 없으면 등록 · 폐기 항목과 탭은 없고, [반려 건 재상신]은 재고조정 탭만 연다', async () => {
+    const user = renderStatus(false);
 
-    expect(screen.queryByRole('button', { name: stockWork })).toBeNull();
+    await user.click(screen.getByRole('button', { name: stockWork }));
+    expect(screen.queryByRole('button', { name: sdr.title })).toBeNull();
+    await user.click(screen.getByRole('button', { name: sdr.actions.resubmitRejected }));
+    const dialog = await screen.findByRole('dialog', { name: rejected.title });
+
+    expect(
+      within(dialog)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual([rejected.tabs.adjust]);
+    /* 재고 미반영 전표를 메뉴 범위로 읽고, 반려가 없으면 빈 안내. */
+    expect(await within(dialog).findByText(rejected.adjust.empty)).toBeInTheDocument();
+    const list = requestsSent().find(
+      (request) => new URL(request.url).pathname === '/inventory/adjustments',
+    );
+    const params = new URL(list?.url ?? 'http://api.test').searchParams;
+    expect(params.get('statusCode')).toBe('REGISTERED');
+    expect(params.getAll('itemTypeCode').length).toBeGreaterThan(0);
   });
 
   it('[반려 건 재상신] — 반려 건만 조회하고, 줄의 [재상신]이 그 등록의 재상신 창을 연다', async () => {
@@ -66,7 +84,7 @@ describe('현황 관리 [재고 직접 등록] 창(omf-all-around#400)', () => {
 
     await user.click(screen.getByRole('button', { name: stockWork }));
     await user.click(screen.getByRole('button', { name: sdr.actions.resubmitRejected }));
-    const dialog = await screen.findByRole('dialog', { name: sdr.rejected.title });
+    const dialog = await screen.findByRole('dialog', { name: rejected.title });
     const cell = await within(dialog).findByText('SDR-SYN-0004');
 
     const list = requestsSent().find(

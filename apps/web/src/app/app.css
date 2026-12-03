@@ -49687,3 +49687,19 @@ td:hover > .erp-wo-slot-add,
 .stock-work-menu-item.is-danger > :first-child {
   color: var(--semantic-error-text);
 }
+
+/*
+ * [반려 건 재상신] 창(omf-all-around#400) — 탭(재고 직접 등록 · 재고조정 · 폐기)마다 반려 목록, 고른 전표의 상세가 그 아래.
+ * 처리 열까지 한눈에 보이게 넓게 연다.
+ */
+dialog.stock-rejected-dialog {
+  width: min(96rem, calc(100vw - var(--space-8)));
+  max-width: min(96rem, calc(100vw - var(--space-8)));
+}
+
+.stock-rejected-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}

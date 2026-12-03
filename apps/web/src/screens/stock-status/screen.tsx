@@ -32,11 +32,11 @@ import {
   useSplitOrientation,
 } from '../../patterns/split-orientation';
 import { StockDirectRegistrationCreateDialog } from '../stock-direct-registration/create-dialog';
-import { RejectedRegistrationsDialog } from '../stock-direct-registration/rejected-dialog';
 import { AdjustDialog, type AdjustDoneNotice, type AdjustTarget } from './adjust-dialog';
 import { AdjustHistoryPane, type AdjustHistoryScope } from './adjust-history-pane';
 import type { AdjustBalanceQuery } from './adjust-queries';
 import { formatAsOf } from './as-of';
+import { RejectedResubmitDialog } from './rejected-resubmit-dialog';
 import { BalanceFilterBar } from './balance-filter-bar';
 import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
 import { useStockCodeList, useStockCodeNames } from './code-names';
@@ -198,7 +198,7 @@ export const StockStatusScreen = ({
    */
   const canDirectRegistration = scope !== undefined && isDirectRegistrationAllowed;
   const [isDirectRegistrationOpen, setIsDirectRegistrationOpen] = useState(false);
-  /* [반려 건 재상신] — 같은 권한(W-01-17). 반려된 등록만 모아 고쳐 다시 올린다(omf-all-around#400). */
+  /* [반려 건 재상신] — 이 화면 기능(재고 직접 등록 · 재고조정 · 폐기)의 반려 건을 한 창에서 다시 올린다(omf-all-around#400). */
   const [isRejectedOpen, setIsRejectedOpen] = useState(false);
   useEffect(() => {
     if (searchParams.get(DIRECT_REGISTRATION_POPUP_KEY) !== 'open') return;
@@ -1458,11 +1458,11 @@ export const StockStatusScreen = ({
             apply(view, EMPTY_FILTERS, null);
           }}
           /*
-           * 「재고 작업」 펼침 — [재고 직접 등록] · [일괄 폐기]를 한 단추에 접는다(사용자 시안 2026-12-03 · omf-all-around#395 · #400).
-           * [조건 더보기] 오른쪽, 창고를 고르기 전에도 켜진다. 권한이 없는 항목은 세우지 않고, 둘 다 없으면 단추도 없다.
+           * 「재고 작업」 펼침 — [재고 직접 등록] · [반려 건 재상신] · [일괄 폐기]를 한 단추에 접는다(사용자 시안 2026-12-03 ·
+           * omf-all-around#395 · #400). [조건 더보기] 오른쪽, 창고를 고르기 전에도 켜진다. 권한이 없는 항목은 세우지 않는다.
            */
           trailingAction={
-            canDisposal || canDirectRegistration ? (
+            scope !== undefined ? (
               <PopoverButton
                 className="stock-work-menu"
                 trigger={
@@ -1488,19 +1488,18 @@ export const StockStatusScreen = ({
                         {messages.stockDirectRegistration.title}
                       </button>
                     )}
-                    {canDirectRegistration && (
-                      <button
-                        type="button"
-                        className="stock-work-menu-item"
-                        onClick={() => {
-                          close();
-                          setIsRejectedOpen(true);
-                        }}
-                      >
-                        <Icon name="replay" size={20} />
-                        {messages.stockDirectRegistration.actions.resubmitRejected}
-                      </button>
-                    )}
+                    {/* 재고조정은 현황 관리를 여는 누구나 하므로 늘 선다 — 탭은 권한 따라(omf-all-around#400). */}
+                    <button
+                      type="button"
+                      className="stock-work-menu-item"
+                      onClick={() => {
+                        close();
+                        setIsRejectedOpen(true);
+                      }}
+                    >
+                      <Icon name="replay" size={20} />
+                      {messages.stockDirectRegistration.actions.resubmitRejected}
+                    </button>
                     {canDisposal && (
                       <button
                         type="button"
@@ -1627,11 +1626,15 @@ export const StockStatusScreen = ({
         />
       )}
 
-      {isRejectedOpen && (
-        <RejectedRegistrationsDialog
+      {isRejectedOpen && scope !== undefined && (
+        <RejectedResubmitDialog
+          scope={scope}
+          canDirectRegistration={canDirectRegistration}
+          canDisposal={canDisposal}
           onClose={() => {
             setIsRejectedOpen(false);
           }}
+          onChanged={refreshAfterDisposal}
         />
       )}
     </>

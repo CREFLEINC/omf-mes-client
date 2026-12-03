@@ -79,9 +79,3 @@
 .stock-direct-registration-link-off {
   display: inline-flex;
 }
-
-/* 현황 관리 [반려 건 재상신] 창(omf-all-around#400) — 처리 열([정보 조회] · [재상신])까지 한눈에 보이게 넓게 연다. */
-dialog.stock-direct-registration-rejected-dialog {
-  width: min(96rem, calc(100vw - var(--space-8)));
-  max-width: min(96rem, calc(100vw - var(--space-8)));
-}

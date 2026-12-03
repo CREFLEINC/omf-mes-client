@@ -11,6 +11,32 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   title: 'Tra cứu tồn kho · trạng thái',
   breadcrumbRoot: 'Quản lý mua hàng / vật tư',
   /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
+  rejected: {
+    title: 'Gửi lại phiếu bị từ chối',
+    tabs: { direct: 'Đăng ký tồn kho trực tiếp', adjust: 'Điều chỉnh tồn kho', disposal: 'Hủy' },
+    adjust: {
+      listLabel: 'Phiếu điều chỉnh bị từ chối',
+      no: 'Số phiếu',
+      kind: 'Loại',
+      kindCount: 'Điều chỉnh chênh lệch kiểm kê',
+      kindAdjust: 'Điều chỉnh tồn kho',
+      reason: 'Lý do điều chỉnh',
+      empty: 'Không có phiếu điều chỉnh bị từ chối',
+      pickTitle: 'Chưa chọn phiếu',
+      pick: 'Chọn phiếu để xem ý kiến từ chối và [Gửi duyệt điều chỉnh]',
+    },
+    disposal: {
+      listLabel: 'Phiếu hủy bị từ chối',
+      no: 'Số phiếu',
+      lot: 'Số LOT',
+      qty: 'Số lượng',
+      actions: 'Quản lý',
+      request: 'Yêu cầu hủy',
+      empty: 'Không có phiếu hủy bị từ chối',
+      pickTitle: 'Chưa chọn phiếu',
+      pick: 'Chọn phiếu để xem tiến trình phê duyệt và ý kiến từ chối',
+    },
+  },
   detailTabs: {
     info: 'Thông tin LOT',
     history: 'Lịch sử nhập xuất',
