@@ -144,7 +144,6 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
       `Đã tạo phiếu ${no} nhưng chưa trình được. Hãy [Trình lại] ở lịch sử xử lý`,
     retryFailed: 'Chỉ yêu cầu lại phần thất bại',
     running: 'Đang yêu cầu',
-    noTargets: 'Không có quyết định nào để yêu cầu hủy. Khi quyết định xử lý là hủy thì mới yêu cầu được',
   },
   search: {
     label: 'Tìm lịch sử xử lý',

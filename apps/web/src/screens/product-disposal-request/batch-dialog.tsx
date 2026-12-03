@@ -1,6 +1,6 @@
 import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { HistoryPane } from './history-pane';
@@ -36,15 +36,15 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
   const [search, setSearch] = useState<IssueHistorySearch>(EMPTY_HISTORY_SEARCH);
   const [selectedIssueIds, setSelectedIssueIds] = useState<number[]>([]);
   const issueReasons = useIssueReasonCodes();
-  const noTargetsId = useId();
 
   const history = useIssueHistory(page, itemTypeCodes, search);
   /*
-   * 처리를 기다리는 폐기 판정 — 없으면 [폐기 요청]을 잠그고 까닭을 옆에 적는다(빈 요청 창을 띄우지 않는다 · 사용자 지시).
+   * 처리를 기다리는 폐기 판정 — 없으면 [폐기 요청]을 세우지 않는다(빈 요청 창을 띄우지 않는다 · 사용자 지시).
    * 요청 창의 첫 쪽과 같은 조회라 창을 열 때 다시 묻지 않는다. 다른 화면(결재 반려 · 처분 판정)에서 늘 수 있어 열 때 새로 읽는다.
    */
   const targets = useDisposalTargets(1, itemTypeCodes, null, true);
-  const hasNoTargets = targets.data?.items.length === 0;
+  /* 읽는 동안에는 세우지 않는다(섰다 사라지지 않게). 읽지 못했으면 세운다 — 요청 창이 다시 읽고 오류를 보인다. */
+  const canRequest = targets.isError || (targets.data?.items.length ?? 0) > 0;
   const { refetch: refetchTargets } = targets;
   useEffect(() => {
     void refetchTargets();
@@ -84,23 +84,17 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
           </Button>
         }
       >
-        <div className="disposal-batch-head">
-          {hasNoTargets && (
-            <p className="iqc-inspection-action-note" data-tone="info" id={noTargetsId}>
-              <Icon name="info" size={16} aria-hidden />
-              {t.batch.noTargets}
-            </p>
-          )}
-          <Button
-            size="sm"
-            leadingIcon={<Icon name="delete_sweep" size={18} />}
-            disabled={hasNoTargets}
-            aria-describedby={hasNoTargets ? noTargetsId : undefined}
-            onClick={() => setIsRequesting(true)}
-          >
-            {t.request.open}
-          </Button>
-        </div>
+        {canRequest && (
+          <div className="disposal-batch-head">
+            <Button
+              size="sm"
+              leadingIcon={<Icon name="delete_sweep" size={18} />}
+              onClick={() => setIsRequesting(true)}
+            >
+              {t.request.open}
+            </Button>
+          </div>
+        )}
         <HistoryPane
           rows={rows}
           page={history.data?.page ?? { page, size: 50, total: 0 }}
