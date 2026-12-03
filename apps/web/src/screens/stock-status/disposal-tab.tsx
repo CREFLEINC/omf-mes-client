@@ -9,7 +9,11 @@ import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-sc
 import { APPROVAL_TONE } from '../product-disposal-request/history-pane';
 import { approvalLabelOf, issueLabelOf } from '../product-disposal-request/issue-panel';
 import { IssueSelectionPanel } from '../product-disposal-request/issue-selection-panel';
-import { isActionableIssue, issueStateOf } from '../product-disposal-request/issue-state';
+import {
+  ISSUE_STATUS_POSTED,
+  isActionableIssue,
+  issueStateOf,
+} from '../product-disposal-request/issue-state';
 import { IssueTable } from '../product-disposal-request/issue-table';
 import { LotDispositionActions } from './lot-disposition-actions';
 import { useUomLookup } from '../product-disposal-request/lookups';
@@ -90,7 +94,13 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   useEffect(() => {
     if (issues.isPending) return;
     setSelectedIds((ids) => {
-      const kept = ids.filter((id) => issues.rows.some((row) => row.goodsIssueId === id));
+      /* 여럿 고른 중 출고가 끝난 전표도 뺀다 — 일괄 출고 뒤 체크 칸 없이 고름만 남지 않게(리뷰 #1874). */
+      const kept = ids.filter((id) =>
+        issues.rows.some(
+          (row) =>
+            row.goodsIssueId === id && (ids.length === 1 || row.statusCode !== ISSUE_STATUS_POSTED),
+        ),
+      );
       return kept.length === ids.length ? ids : kept;
     });
   }, [issues.isPending, issues.rows]);
@@ -184,7 +194,8 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
 
   const isLoading = (target.kind === 'row' && decisionLots.isPending) || issues.isPending;
   const isError = decisionLots.isError || issues.isError;
-  const selected = issues.rows.filter((row) => selectedIds.includes(row.goodsIssueId));
+  /* 보이는 쪽에서만 — 결재 상태를 보이는 쪽만 읽는다(리뷰 #1874). */
+  const selected = visible.filter((row) => selectedIds.includes(row.goodsIssueId));
   const approvalOf = (row: IssueRow) =>
     row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId);
   /* 반려 전표는 그 판정을 이미 다시 요청했는지 읽어 가른다 — 다시 요청했으면 정보만 본다. */
@@ -273,6 +284,8 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
                         : 'desc',
                   );
                   setPage(1);
+                  /* 정렬을 바꾸면 고른 전표가 다른 쪽으로 갈 수 있다 — 고름을 푼다(리뷰 #1874). */
+                  setSelectedIds([]);
                 }}
               />
             </div>

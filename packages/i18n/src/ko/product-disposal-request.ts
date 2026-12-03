@@ -14,7 +14,6 @@
  */
 export const productDisposalRequest = {
   title: '제품 폐기 요청',
-  breadcrumbRoot: '영업 / 출하 관리',
   /**
    * ⛔ 승인·반려는 이 화면에 없다 — 결재함 소관이다(J-10). 어디서 하는지를 「결재선」 · 「결재 진행」 옆
    * ⓘ 로 둔다(관리웹 정리 시안 A — 화면 머리의 설명 띠는 걷었다).

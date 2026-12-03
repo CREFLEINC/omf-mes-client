@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { HistoryPane } from './history-pane';
+import { ISSUE_STATUS_POSTED } from './issue-state';
 import { useIssueReasonCodes } from './lookups';
 import {
   DEFAULT_HISTORY_VIEW,
@@ -64,7 +65,13 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
     if (history.data === undefined) return;
     const present = new Set(rows.map((row) => row.goodsIssueId));
     setSelectedIssueIds((current) => {
-      const kept = current.filter((id) => present.has(id));
+      /* 여럿 고른 중 출고가 끝난 전표도 뺀다 — 일괄 출고 뒤 체크 칸 없이 고름만 남지 않게(리뷰 #1874). */
+      const posted = new Set(
+        rows.filter((row) => row.statusCode === ISSUE_STATUS_POSTED).map((row) => row.goodsIssueId),
+      );
+      const kept = current.filter(
+        (id) => present.has(id) && (current.length === 1 || !posted.has(id)),
+      );
       return kept.length === current.length ? current : kept;
     });
   }, [rows, history.data]);

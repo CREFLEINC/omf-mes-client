@@ -1,5 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -567,8 +568,12 @@ export const useLotIssues = (
     })),
   });
 
+  /* 받은 값이 바뀔 때만 합친다 — 매번 새 배열이면 고름 정리 · 정렬이 렌더마다 다시 돈다(리뷰 #1874). */
+  const stamp = results.map((result) => result.dataUpdatedAt).join(',');
+  const rows = useMemo(() => mergeIssues(results.map((result) => result.data ?? [])), [stamp]);
+
   return {
-    rows: mergeIssues(results.map((result) => result.data ?? [])),
+    rows,
     isPending: results.some((result) => result.isPending),
     isError: results.some((result) => result.isError),
     refetch: () => {

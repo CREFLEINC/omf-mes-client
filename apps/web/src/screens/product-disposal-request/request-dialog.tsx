@@ -226,6 +226,8 @@ export const DisposalRequestDialog = ({
       });
     }
 
+    /* 보낸 사유를 그대로 둔다 — 실패한 것만 다시 보낼 때 고른 판정이 줄어도 사유가 바뀌지 않게(리뷰 #1874). */
+    setIsReasonTouched(true);
     void batch.run(items).then((results) => {
       void list.refetch();
       const failed = results.filter((outcome) => outcome.kind !== 'done');

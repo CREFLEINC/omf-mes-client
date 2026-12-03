@@ -331,7 +331,8 @@ export const useDisposalResubmitMutation = (options: {
         body: body.approval,
       }),
     etagPath: options.goodsIssueId === null ? null : issueDetailPath(options.goodsIssueId),
-    invalidateKeys: [disposalRequestKeys.all],
+    /* 재상신도 결재 요청을 만든다 — 결재함 건수도 다시 읽는다(리뷰 #1874). */
+    invalidateKeys: [disposalRequestKeys.all, APPROVAL_INBOX_KEY],
     knownFields: INLINE_FIELDS,
     keyLifetime: 'until-applied',
     onSuccess: () => options.onSuccess(),
@@ -444,6 +445,8 @@ export const useDisposalBatchRequest = () => {
       setIsRunning(false);
       setOutcomes(results);
       void queryClient.invalidateQueries({ queryKey: disposalRequestKeys.all });
+      /* 판정마다 결재 요청을 만든다 — 결재함 건수도 다시 읽는다(리뷰 #1874). */
+      void queryClient.invalidateQueries({ queryKey: APPROVAL_INBOX_KEY });
     }
     return results;
   };

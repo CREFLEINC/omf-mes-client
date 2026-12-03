@@ -187,6 +187,8 @@ export const IssueSelectionPanel = ({
   if (issues.length === 1)
     return (
       <IssuePanel
+        /* 전표를 바꾸면 앞 전표의 오류 · 입력을 끌고 오지 않는다(리뷰 #1874). */
+        key={only.goodsIssueId}
         issue={only}
         onChanged={onChanged}
       />

@@ -356,11 +356,12 @@ export const StockStatusScreen = ({
   const [isBatchOpen, setIsBatchOpen] = useState(false);
   useEffect(() => {
     if (searchParams.get(DISPOSAL_POPUP_KEY) !== 'open') return;
-    setIsBatchOpen(true);
+    /* 권한이 없으면 주소로 와도 팝업을 띄우지 않는다(리뷰 #1874) — 표지는 지운다. */
+    if (canDisposal) setIsBatchOpen(true);
     const next = new URLSearchParams(searchParams);
     next.delete(DISPOSAL_POPUP_KEY);
     setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams, canDisposal]);
   /* 폐기 요청 · 상신 · 출고 뒤 — 잔액 목록 · 상세 박스 · 처리 대기 판정을 다시 부른다(명세 7장). */
   const refreshAfterDisposal = (): void => {
     void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
@@ -1312,6 +1313,8 @@ export const StockStatusScreen = ({
                             content:
                               lotTab === 'disposal' ? (
                                 <DisposalTab
+                                  /* LOT 을 바꾸면 쪽 · 정렬 · 고름을 새로 시작한다(리뷰 #1874). */
+                                  key={selectedLotId}
                                   target={{ kind: 'lot', lotId: selectedLotId }}
                                   scope={scope}
                                   locationNameOf={locationNameOf}
@@ -1339,7 +1342,7 @@ export const StockStatusScreen = ({
       {!hasLotDetail && historySection}
 
       {/* 열 때만 세운다 — 닫으면 현황 관리의 조건 · 고른 줄 · 탭은 그대로다. */}
-      {isBatchOpen && scope !== undefined && (
+      {isBatchOpen && canDisposal && scope !== undefined && (
         <DisposalBatchDialog
           scope={scope}
           onClose={() => {
