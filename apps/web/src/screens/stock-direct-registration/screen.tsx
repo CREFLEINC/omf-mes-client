@@ -118,18 +118,8 @@ export const placeOf = (row: Registration): string => {
   return parts.length === 0 ? '—' : parts.join(' / ');
 };
 
-/**
- * `embedded` — 현황 관리의 [재고 직접 등록] 팝업 안(omf-all-around#400). 조회 조건 · 쪽 · 정렬을 주소 대신 화면 안에 두고
- * (현황 관리 주소의 `item` · `lot` 등과 겹치지 않게), 화면 제목 · 탭 줄 칩 자리를 쓰지 않는다.
- */
-export const StockDirectRegistrationScreen = ({ embedded = false }: { embedded?: boolean }) => {
-  const [urlParams, setUrlParams] = useSearchParams();
-  const [localParams, setLocalParams] = useState(() => new URLSearchParams());
-  const searchParams = embedded ? localParams : urlParams;
-  const setSearchParams = (params: URLSearchParams): void => {
-    if (embedded) setLocalParams(params);
-    else setUrlParams(params);
-  };
+export const StockDirectRegistrationScreen = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const page = positiveInteger(searchParams.get('page')) ?? 1;
   const size =
     PAGE_SIZES.find((value) => String(value) === searchParams.get('size')) ?? DEFAULT_SIZE;
@@ -157,8 +147,7 @@ export const StockDirectRegistrationScreen = ({ embedded = false }: { embedded?:
   const filterId = useId();
   const itemFilterId = useId();
   const placeFilterId = useId();
-  const hubTarget = useHubActionsTarget();
-  const hubActionsTarget = embedded ? null : hubTarget;
+  const hubActionsTarget = useHubActionsTarget();
   const { splitRef, aboveRef } = useFitToViewport();
 
   const masterPlant = useMasterDataPlant();
@@ -366,17 +355,15 @@ export const StockDirectRegistrationScreen = ({ embedded = false }: { embedded?:
       {hubActionsTarget !== null && (
         <HubActions target={hubActionsTarget}>{statusChips}</HubActions>
       )}
-      {!embedded && (
-        <ScreenHeader
-          title={t.title}
-          breadcrumb={
-            <Breadcrumb
-              items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
-              aria-label={messages.common.shell.breadcrumb}
-            />
-          }
-        />
-      )}
+      <ScreenHeader
+        title={t.title}
+        breadcrumb={
+          <Breadcrumb
+            items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
+            aria-label={messages.common.shell.breadcrumb}
+          />
+        }
+      />
       <div className="list-detail-workspace">
         <section
           ref={aboveRef}

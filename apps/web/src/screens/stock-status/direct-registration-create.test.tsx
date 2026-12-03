@@ -37,25 +37,20 @@ const renderStatus = (canDirectRegistration: boolean, search = '') => {
   return userEvent.setup();
 };
 
-describe('현황 관리 [재고 직접 등록] 팝업(omf-all-around#400)', () => {
+describe('현황 관리 [재고 직접 등록] 창(omf-all-around#400)', () => {
   afterEach(() => globalThis.localStorage.clear());
 
-  it('권한이 있으면 단추가 서고, 누르면 처리 이력 팝업이 열린다 — 팝업 조회는 현황 관리 주소를 바꾸지 않는다', async () => {
+  it('권한이 있으면 단추가 서고, 누르면 등록 창이 바로 열린다 — 처리 이력 목록은 없다', async () => {
     const user = renderStatus(true, '?wh=9101');
 
     await user.click(screen.getByRole('button', { name: sdr.title }));
-    const dialog = await screen.findByRole('dialog', { name: sdr.title });
-    expect(await within(dialog).findByText('SDR-SYN-0001')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: sdr.actions.register })).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: sdr.dialog.createTitle });
+    expect(within(dialog).getByRole('button', { name: sdr.actions.submit })).toBeInTheDocument();
+    expect(screen.queryByText(sdr.panes.list)).toBeNull();
 
-    await user.type(within(dialog).getByLabelText(sdr.filters.registrationNo), 'SDR-SYN-0004');
-    await user.click(within(dialog).getByRole('button', { name: messages.common.search }));
+    await user.click(within(dialog).getByRole('button', { name: sdr.actions.cancel }));
+    expect(screen.queryByRole('dialog', { name: sdr.dialog.createTitle })).toBeNull();
     expect(screen.getByTestId('search')).toHaveTextContent(/^\?wh=9101$/);
-
-    /* 제목 줄 X 와 아래 [닫기] 가 같은 이름이다 — 아래 단추로 닫는다. */
-    const closeButtons = within(dialog).getAllByRole('button', { name: messages.common.close });
-    await user.click(closeButtons[closeButtons.length - 1] as HTMLElement);
-    expect(screen.queryByRole('dialog', { name: sdr.title })).toBeNull();
   });
 
   it('권한이 없으면 단추를 세우지 않는다', () => {
@@ -64,10 +59,10 @@ describe('현황 관리 [재고 직접 등록] 팝업(omf-all-around#400)', () =
     expect(screen.queryByRole('button', { name: sdr.title })).toBeNull();
   });
 
-  it('옛 주소가 넘긴 ?direct=open 이면 팝업을 바로 띄우고 주소에서 지운다', async () => {
+  it('옛 주소가 넘긴 ?direct=open 이면 등록 창을 바로 띄우고 주소에서 지운다', async () => {
     renderStatus(true, '?direct=open');
 
-    expect(await screen.findByRole('dialog', { name: sdr.title })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: sdr.dialog.createTitle })).toBeInTheDocument();
     expect(screen.getByTestId('search')).toHaveTextContent(/^$/);
   });
 });

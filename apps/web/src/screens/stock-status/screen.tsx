@@ -30,7 +30,7 @@ import {
   SplitOrientationToggle,
   useSplitOrientation,
 } from '../../patterns/split-orientation';
-import { StockDirectRegistrationPopup } from '../stock-direct-registration/popup';
+import { StockDirectRegistrationCreateDialog } from '../stock-direct-registration/create-dialog';
 import { AdjustDialog, type AdjustDoneNotice, type AdjustTarget } from './adjust-dialog';
 import { AdjustHistoryPane, type AdjustHistoryScope } from './adjust-history-pane';
 import type { AdjustBalanceQuery } from './adjust-queries';
@@ -181,7 +181,7 @@ export interface StockStatusScreenProps {
 /** 옛 「폐기 처리」 주소가 넘겨 주는 표시 — 있으면 [일괄 폐기] 팝업을 띄우고 주소에서 지운다(omf-all-around#395). */
 const DISPOSAL_POPUP_KEY = 'disposal';
 
-/** 옛 「재고 직접 등록」 주소가 넘겨 주는 표시 — 있으면 [재고 직접 등록] 팝업을 띄우고 주소에서 지운다(omf-all-around#400). */
+/** 옛 「재고 직접 등록」 주소가 넘겨 주는 표시 — 있으면 [재고 직접 등록] 창을 띄우고 주소에서 지운다(omf-all-around#400). */
 const DIRECT_REGISTRATION_POPUP_KEY = 'direct';
 
 export const StockStatusScreen = ({
@@ -1554,7 +1554,9 @@ export const StockStatusScreen = ({
                   value={activeDetailTab}
                   onChange={(next) => {
                     setDetailTab(
-                      next === 'history' || next === 'adjust' || next === 'disposal' ? next : 'info',
+                      next === 'history' || next === 'adjust' || next === 'disposal'
+                        ? next
+                        : 'info',
                     );
                   }}
                 />
@@ -1578,12 +1580,14 @@ export const StockStatusScreen = ({
         />
       )}
 
-      {/* 열 때만 세운다 — 닫으면 현황 관리의 조건 · 고른 줄은 그대로이고, 반영된 등록이 보이게 잔액 목록을 다시 부른다. */}
+      {/* 열 때만 세운다 — 등록 · 결재 상신 창. 닫아도 현황 관리의 조건 · 고른 줄은 그대로다. */}
       {isDirectRegistrationOpen && (
-        <StockDirectRegistrationPopup
+        <StockDirectRegistrationCreateDialog
           onClose={() => {
             setIsDirectRegistrationOpen(false);
-            void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
+          }}
+          onDone={() => {
+            setIsDirectRegistrationOpen(false);
           }}
         />
       )}
