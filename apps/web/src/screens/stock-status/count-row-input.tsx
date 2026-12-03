@@ -103,9 +103,7 @@ export const CountRowInput = ({
   const itemIds = [...new Set(targetLines.map((line) => line.itemId))];
   const itemNames = useItemNames(itemIds, itemIds.length > 0);
   const uomScales = useUomScales();
-  const lotNumberOf = useLotNumbers(
-    targetLines.flatMap((line) => (line.lotId === null ? [] : [line.lotId])),
-  );
+  const lotNumberOf = useLotNumbers(targetLines);
 
   const inputRows = toInputRows({
     lines: targetLines,

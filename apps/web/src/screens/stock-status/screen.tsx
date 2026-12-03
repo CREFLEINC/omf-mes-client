@@ -1017,8 +1017,12 @@ const StockStatusBody = ({
   }, [adjustHistoryKey]);
 
   /* 블라인드 실사 동안은 장부 수량을 보이는 재고조정 창을 줄에서 열지 않는다(명세 2장 · 수불 이력과 같은 규칙). */
+  /*
+   * 조정 전표 등록(`POST /inventory/adjustments`)은 서버가 W-01-07 로 막는다 — [일괄 폐기]와 같이 그 권한(`canDisposal`)이
+   * 없으면 세우지 않는다(QA B4). 「조정 이력」 탭(조회)은 그대로 둔다.
+   */
   const adjustButton =
-    canAdjust && !hideQuantities && adjustTargetOf() !== null ? (
+    canAdjust && canDisposal && !hideQuantities && adjustTargetOf() !== null ? (
       <Button
         size="sm"
         variant="outlined"

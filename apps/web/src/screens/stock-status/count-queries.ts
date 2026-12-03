@@ -459,16 +459,83 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
   return { save, isSaving };
 };
 
+/** LOT 목록 한 쪽 크기 — 서버 상한. */
+const LOT_LIST_PAGE_SIZE = 200;
+/** 품목별 목록을 끝까지 읽고도 없는 LOT만 번호로 하나씩 부른다 — 그 수의 상한. */
+const LOT_FALLBACK_LIMIT = 20;
+
 /**
- * 실사 입력 줄의 LOT 번호 — **줄이 가리키는 LOT 번호로 하나씩 푼다**(`GET /trace/lots/{lotId}` · QA C2).
- * 품목마다 첫 쪽(200건)만 받던 조회는 LOT이 많은 품목에서 줄의 LOT이 그 쪽에 없어 「알 수 없음」이 됐다.
- * `/trace/lots` 에는 번호 목록 조건이 없어 번호마다 부른다 — 한 번에 보이는 줄의 LOT만이다. 캐시는 조정 창과 함께 쓴다.
+ * 실사 입력 줄의 LOT 번호(QA C2). 품목마다 첫 쪽(200건)만 받던 조회는 LOT이 많은 품목에서 줄의 LOT이 그 쪽에 없어
+ * 「알 수 없음」이 됐다.
+ *
+ * 1. 품목마다 `GET /trace/lots?itemId=` 를 **쪽을 넘기며** 읽어, 그 품목에서 필요한 LOT이 다 풀리면 멈춘다. LOT 목록이 받는
+ *    좁히기 조건은 품목뿐이다(위치 · 창고 조건이 없다) — 요청 수는 품목마다 쪽 수만큼이다.
+ * 2. 끝까지 읽고도 없는 LOT만 번호로 하나씩(`GET /trace/lots/{lotId}`) 부른다 — 많아야 `LOT_FALLBACK_LIMIT` 개.
  */
-export const useLotNumbers = (lotIds: readonly number[]): ((lotId: number) => ReferenceState) => {
+export const useLotNumbers = (
+  lines: readonly { itemId: number; lotId: number | null }[],
+): ((lotId: number) => ReferenceState) => {
   const { client } = useApiClient();
-  const uniqueIds = [...new Set(lotIds)];
-  const results = useQueries({
-    queries: uniqueIds.map((lotId) => ({
+  const neededByItem = new Map<number, Set<number>>();
+
+  for (const line of lines) {
+    if (line.lotId === null) continue;
+    const set = neededByItem.get(line.itemId) ?? new Set<number>();
+    set.add(line.lotId);
+    neededByItem.set(line.itemId, set);
+  }
+
+  const items = [...neededByItem.entries()].map(([itemId, ids]) => ({
+    itemId,
+    ids: [...ids].sort((left, right) => left - right),
+  }));
+
+  const listResults = useQueries({
+    queries: items.map(({ itemId, ids }) => ({
+      queryKey: ['stock-status-count-lots', itemId, ids] as const,
+      staleTime: Infinity,
+      queryFn: async (): Promise<Map<number, string>> => {
+        const found = new Map<number, string>();
+        const wanted = new Set(ids);
+
+        for (let page = 1; ; page += 1) {
+          const data = await runRequest(() =>
+            client.GET('/trace/lots', {
+              params: { query: { itemId, page, size: LOT_LIST_PAGE_SIZE } },
+            }),
+          );
+
+          for (const lot of data.items) {
+            if (wanted.has(lot.lotId)) found.set(lot.lotId, lot.lotNo);
+          }
+
+          if (
+            found.size === wanted.size ||
+            data.items.length === 0 ||
+            page * LOT_LIST_PAGE_SIZE >= data.page.total
+          ) {
+            return found;
+          }
+        }
+      },
+    })),
+  });
+
+  const listOf = (lotId: number) => {
+    const index = items.findIndex(({ ids }) => ids.includes(lotId));
+
+    return index === -1 ? undefined : listResults[index];
+  };
+  const missing = items
+    .flatMap(({ ids }, index) => {
+      const data = listResults[index]?.data;
+
+      return data === undefined ? [] : ids.filter((id) => !data.has(id));
+    })
+    .slice(0, LOT_FALLBACK_LIMIT);
+
+  const fallbackResults = useQueries({
+    queries: missing.map((lotId) => ({
       queryKey: adjustKeys.lot(lotId),
       staleTime: Infinity,
       queryFn: () =>
@@ -477,16 +544,26 @@ export const useLotNumbers = (lotIds: readonly number[]): ((lotId: number) => Re
   });
 
   return (lotId) => {
-    const result = results[uniqueIds.indexOf(lotId)];
+    const list = listOf(lotId);
 
-    if (result === undefined) return { kind: 'loading' };
-    if (result.isError) {
-      const error = toApiError(result.error);
+    if (list === undefined || list.isPending) return { kind: 'loading' };
+
+    const named = list.data?.get(lotId);
+
+    if (named !== undefined) return { kind: 'named', label: named };
+
+    const fallback = fallbackResults[missing.indexOf(lotId)];
+
+    if (fallback === undefined) return list.isError ? { kind: 'failed' } : { kind: 'unknown' };
+    if (fallback.isError) {
+      const error = toApiError(fallback.error);
 
       return error.kind === 'http' && error.status === 404 ? { kind: 'unknown' } : { kind: 'failed' };
     }
 
-    return result.data === undefined ? { kind: 'loading' } : { kind: 'named', label: result.data.lot.lotNo };
+    return fallback.data === undefined
+      ? { kind: 'loading' }
+      : { kind: 'named', label: fallback.data.lot.lotNo };
   };
 };
 
