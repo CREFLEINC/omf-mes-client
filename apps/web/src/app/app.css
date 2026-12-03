@@ -436,7 +436,9 @@ dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-ed
   --dialog-max-lg: 36rem;
 }
 
-.inspection-standard-plan-edit-dialog .inspection-standard-plan-pane .form-grid.inspection-standard-plan-form-edit,
+.inspection-standard-plan-edit-dialog
+  .inspection-standard-plan-pane
+  .form-grid.inspection-standard-plan-form-edit,
 .inspection-standard-plan-edit-dialog .inspection-standard-plan-head-row {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -45831,11 +45833,11 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
  */
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
-  :is(
-      .stock-status-balance-table,
-      .stock-status-row-detail-table,
-      .stock-status-history-table
-    ):is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table)
+  :is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table):is(
+    .stock-status-balance-table,
+    .stock-status-row-detail-table,
+    .stock-status-history-table
+  )
   table
   > tbody
   > tr
@@ -47698,7 +47700,9 @@ dialog.replenishment-receive-dialog {
  * [반제품 투입 확인]의 사유 칸(피처 018 · 실제 앱 확인) — 팝업 공통 규칙은 비어 있는 필수 칸을 처음부터 분홍으로 칠한다.
  * 이 창은 [다음]을 한 번 누른 뒤(`.is-tried`)에만 오류색을 보인다 — 그 전에는 손대지 않은 칸이다.
  */
-dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [class*='_areaWrap_'] {
+dialog.work-order-close-wip-dialog:not(.is-tried)
+  .work-order-close-wip-reason
+  [class*='_areaWrap_'] {
   background: none !important;
 }
 
@@ -47842,12 +47846,27 @@ dialog.stock-adjust-dialog {
   font-weight: 600;
 }
 
-.stock-adjust-item-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+/*
+ * 재고조정 창의 표는 머리 · 본문 모두 가운데(사용자 지시 2026-12-03) — 관리웹 메뉴 표의 「본문 왼쪽」 공용 규칙보다
+ * 무게를 높여 이 창 표에만 건다.
+ */
+:is([data-nav-group])[data-nav-group][data-nav-group][data-nav-group]
+  dialog.stock-adjust-dialog
+  .stock-adjust-dialog-table
+  table
+  > tbody
+  > tr
+  > td:nth-child(n):nth-child(n):nth-child(n) {
+  text-align: center !important;
 }
 
-.stock-adjust-as-of {
-  margin: 8px 0 0;
+/* 조정 수량 칸 — [−] 입력칸 [+] 한 줄, 숫자도 가운데. */
+.stock-adjust-qty-input {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.stock-adjust-qty-input input {
+  text-align: center;
 }

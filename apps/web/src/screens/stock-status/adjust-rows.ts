@@ -108,6 +108,20 @@ export const readAdjustQty = (raw: string): QtyInput => {
   return Number.isFinite(value) ? { kind: 'qty', value } : { kind: 'invalid' };
 };
 
+/**
+ * [−] · [+] 단추 — 지금 값에서 1 을 빼거나 더한다(사용자 지시 2026-12-03). 빈칸 · 못 읽은 값은 0 에서 시작한다.
+ * 늘어나는 값은 `+` 를 붙여 보이고, 0 이 되면 빈칸으로 돌린다(0 은 조정하지 않는 줄).
+ */
+export const stepAdjustQty = (raw: string, delta: 1 | -1): string => {
+  const input = readAdjustQty(raw);
+  const base = input.kind === 'qty' ? input.value : 0;
+  const next = Math.round((base + delta) * 1e6) / 1e6;
+
+  if (next === 0) return '';
+
+  return next > 0 ? `+${String(next)}` : String(next);
+};
+
 /** 예약 + 피킹 + 보류 — 다른 일에 잡혀 있어 조정으로 없앨 수 없는 수량(명세 3-3). */
 export const protectedQtyOf = (row: AdjustRow): number => row.reserved + row.picked + row.blocked;
 

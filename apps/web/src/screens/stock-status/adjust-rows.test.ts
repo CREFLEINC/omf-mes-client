@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import {
+  stepAdjustQty,
   checkRow,
   pinFirst,
   summarize,
@@ -199,5 +200,28 @@ describe('pinFirst', () => {
     const rows = [row({ key: 'a' }), row({ key: 'b' }), row({ key: 'c' })];
 
     expect(pinFirst(rows, (r) => r.key === 'b').map((r) => r.key)).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('stepAdjustQty — [−] · [+] 단추', () => {
+  it('빈칸에서 시작하면 −1 · +1 이 된다', () => {
+    expect(stepAdjustQty('', -1)).toBe('-1');
+    expect(stepAdjustQty('', 1)).toBe('+1');
+  });
+
+  it('지금 값에서 1 을 빼고 더하며, 늘어나는 값에는 + 를 붙인다', () => {
+    expect(stepAdjustQty('-10', -1)).toBe('-11');
+    expect(stepAdjustQty('-10', 1)).toBe('-9');
+    expect(stepAdjustQty('10', 1)).toBe('+11');
+    expect(stepAdjustQty('+0.5', 1)).toBe('+1.5');
+  });
+
+  it('0 이 되면 빈칸으로 돌린다', () => {
+    expect(stepAdjustQty('+1', -1)).toBe('');
+    expect(stepAdjustQty('-1', 1)).toBe('');
+  });
+
+  it('못 읽은 값은 0 에서 시작한다', () => {
+    expect(stepAdjustQty('abc', 1)).toBe('+1');
   });
 });

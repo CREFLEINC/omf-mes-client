@@ -3,6 +3,7 @@ import {
   Button,
   Dialog,
   Icon,
+  IconButton,
   SkeletonText,
   Table,
   TextField,
@@ -37,6 +38,7 @@ import {
   adjustRowKey,
   checkRow,
   pinFirst,
+  stepAdjustQty,
   summarize,
   toAdjustBody,
   type AdjustRow,
@@ -317,16 +319,18 @@ export const AdjustDialog = ({
   };
 
   const columns: Column<AdjustRow>[] = [
+    /* 품목은 코드 · 이름 두 열(사용자 지시 2026-12-03). */
     {
-      key: 'item',
-      header: t.table.item,
-      width: '220px',
-      render: (row) => (
-        <span className="stock-adjust-item-cell">
-          <strong>{row.itemCode === '' ? EMPTY : row.itemCode}</strong>
-          <span>{row.itemName}</span>
-        </span>
-      ),
+      key: 'itemCode',
+      header: t.table.itemCode,
+      width: '130px',
+      render: (row) => (row.itemCode === '' ? EMPTY : row.itemCode),
+    },
+    {
+      key: 'itemName',
+      header: t.table.itemName,
+      width: '180px',
+      render: (row) => (row.itemName === '' ? EMPTY : row.itemName),
     },
     ...(target.kind === 'location'
       ? []
@@ -370,7 +374,7 @@ export const AdjustDialog = ({
     {
       key: 'qty',
       header: t.table.qty,
-      width: '200px',
+      width: '240px',
       render: (row, index) => {
         const check = checks[index];
         const isPinned =
@@ -379,21 +383,52 @@ export const AdjustDialog = ({
           row.itemId === target.pin.itemId &&
           row.lotId === target.pin.lotId;
 
+        const qtyTarget = `${row.itemCode} ${row.lotNo ?? ''}`.trim();
+        const isQtyLocked = isCount || row.isAmbiguous || write.isSaving;
+        const step = (delta: 1 | -1): void => {
+          setQtyTexts((current) => ({
+            ...current,
+            [row.key]: stepAdjustQty(qtyTextOf(row), delta),
+          }));
+        };
+
         return (
           <div className="stock-adjust-qty-cell" data-pinned={isPinned ? 'true' : undefined}>
-            <TextField
-              size="sm"
-              inputMode="decimal"
-              aria-label={t.qtyLabel(`${row.itemCode} ${row.lotNo ?? ''}`.trim())}
-              placeholder={t.qtyPlaceholder}
-              value={qtyTextOf(row)}
-              disabled={isCount || row.isAmbiguous || write.isSaving}
-              onChange={(event) => {
-                const value = event.target.value;
+            <span className="stock-adjust-qty-input">
+              {/* ui-check-ignore: C-4 잠긴 까닭은 실사 줄 · 갈린 재고 줄 모두 입력칸이 같이 잠겨 보인다 */}
+              <IconButton
+                icon="remove"
+                size="sm"
+                aria-label={t.decrease(qtyTarget)}
+                disabled={isQtyLocked}
+                onClick={() => {
+                  step(-1);
+                }}
+              />
+              <TextField
+                size="sm"
+                inputMode="decimal"
+                aria-label={t.qtyLabel(qtyTarget)}
+                placeholder={t.qtyPlaceholder}
+                value={qtyTextOf(row)}
+                disabled={isQtyLocked}
+                onChange={(event) => {
+                  const value = event.target.value;
 
-                setQtyTexts((current) => ({ ...current, [row.key]: value }));
-              }}
-            />
+                  setQtyTexts((current) => ({ ...current, [row.key]: value }));
+                }}
+              />
+              {/* ui-check-ignore: C-4 잠긴 까닭은 실사 줄 · 갈린 재고 줄 모두 입력칸이 같이 잠겨 보인다 */}
+              <IconButton
+                icon="add"
+                size="sm"
+                aria-label={t.increase(qtyTarget)}
+                disabled={isQtyLocked}
+                onClick={() => {
+                  step(1);
+                }}
+              />
+            </span>
             {check?.error !== null && check?.error !== undefined && (
               <span className="field-error">{check.error}</span>
             )}
@@ -482,7 +517,7 @@ export const AdjustDialog = ({
           <div className="confirm-foot">
             <p id={summaryId} className="field-note stock-adjust-summary" role="status">
               {summary.includedCount === 0 && summary.errorCount === 0
-                ? t.summaryEmpty
+                ? null
                 : summary.errorCount > 0
                   ? `${t.summary(summary.includedCount)}, ${t.fixCount(summary.errorCount)}`
                   : t.summary(summary.includedCount)}
@@ -582,7 +617,6 @@ export const AdjustDialog = ({
           {t.guide}
         </p>
         {rowsBody()}
-        <p className="field-note stock-adjust-as-of">{t.asOfNote}</p>
         <SaveErrorBanner error={write.error} />
       </Dialog>
 
