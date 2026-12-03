@@ -110,19 +110,16 @@ const Harness = ({ target, isReadOnly = false }: { target: CountTarget; isReadOn
       setDrafts((prev) => setDraftReason(prev, line.inventoryCountLineId, code));
     },
     clearDrafts: (lineIds) => {
+      setStarts((prev) => {
+        if (lineIds === undefined) return {};
+        const next: Record<number, LineStart> = { ...prev };
+        for (const id of lineIds) delete next[id];
+        return next;
+      });
       setDrafts((prev) => {
         if (lineIds === undefined) return EMPTY_LINE_DRAFTS;
         const next: Record<number, LineDrafts[number]> = { ...prev };
         for (const id of lineIds) delete next[id];
-        return next;
-      });
-    },
-    rebaseStarts: (lines) => {
-      setStarts((prev) => {
-        const next: Record<number, LineStart> = { ...prev };
-        for (const line of lines) {
-          if (line.inventoryCountLineId in prev) next[line.inventoryCountLineId] = lineStartOf(line);
-        }
         return next;
       });
     },
@@ -259,7 +256,7 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     expect(server.puts.map((put) => put.locationId)).toEqual([LOC_A]);
   });
 
-  it('충돌 뒤 [최신 불러오기]를 누르면 친 값은 남고 다시 저장이 된다(PR #1881 재리뷰)', async () => {
+  it('충돌 뒤 [최신 불러오기]를 누르면 남이 바꾼 줄의 입력을 거두고 서버 값을 보이며, 다시 쳐서 저장하면 된다(PR #1881 재리뷰)', async () => {
     const server = twoLocationServer();
     const user = renderInput(server);
     const [qtyA, qtyB] = await qtyFields();
@@ -275,9 +272,16 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     await waitFor(() => {
       expect(screen.queryByText(messages.conflict.user)).not.toBeInTheDocument();
     });
-    const [, fieldB] = await qtyFields();
-    expect(fieldB).toHaveValue('10');
+    /* 남이 바꾼 위치 B 의 줄은 입력이 거둬져 서버 값(7)이 보이고, 저장된 위치 A 는 그대로다. */
+    await waitFor(async () => {
+      const [, fieldB] = await qtyFields();
+      expect(fieldB).toHaveValue('7');
+    });
+    expect(screen.getByRole('button', { name: ts.saveCounted })).toBeDisabled();
 
+    const [, fieldB] = await qtyFields();
+    await user.clear(fieldB as HTMLInputElement);
+    await user.type(fieldB as HTMLInputElement, '10');
     server.puts.length = 0;
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
