@@ -128,7 +128,6 @@ const previewOf = (
   closed: true,
   finalized: false,
   openSessionCount: 0,
-  pendingCorrectionCount: 0,
   autoFinalizeOn: '2026-12-03',
   materialInputScan: false,
   reconcileTarget: true,
@@ -327,12 +326,9 @@ describe('소모 대조 — 순수 판정', () => {
     expect(notTargetTextOf(previewOf())).toBeNull();
   });
 
-  it('017-US4-2 017 막힘(승인 대기 정정 · 열린 세션)은 그대로', () => {
+  it('017-US4-2 017 막힘(열린 세션)은 그대로', () => {
     expect(toFinalCloseBlockers(previewOf())).toEqual([]);
-    expect(
-      toFinalCloseBlockers(previewOf({ pendingCorrectionCount: 1, openSessionCount: 2 })),
-    ).toEqual([
-      '승인 대기 중인 실적 정정이 1건 있습니다 — 승인·반려 뒤 최종 마감하세요.',
+    expect(toFinalCloseBlockers(previewOf({ openSessionCount: 2 }))).toEqual([
       f.blockers.openSession(2),
     ]);
   });
@@ -403,7 +399,7 @@ describe('소모 대조 — 순수 판정', () => {
   });
 });
 
-type FinalizeMode = 'success' | 'approval' | 'forbidden';
+type FinalizeMode = 'success' | 'forbidden';
 
 interface Api {
   fetch: StubFetch;
@@ -605,15 +601,6 @@ const makeApi = (): Api => {
         key: request.headers.get('Idempotency-Key'),
         body: await request.clone().json(),
       });
-      if (finalizeMode === 'approval')
-        return jsonResponse(
-          {
-            code: 'APPROVAL_IN_PROGRESS',
-            message: '승인 대기 중인 실적 정정이 1건 있습니다 — 승인·반려 뒤 최종 마감하세요(서버)',
-            meta: { pendingCount: 1 },
-          },
-          { status: 409 },
-        );
       if (finalizeMode === 'forbidden')
         return jsonResponse(
           { errors: [{ scope: 'screen', code: 'PERMISSION_DENIED', message: '권한 없음(합성)' }] },
@@ -647,29 +634,6 @@ const makeApi = (): Api => {
         headers: { ETag: etag },
       });
     }
-    if (path === '/production/production-results')
-      return jsonResponse({
-        items: [
-          {
-            productionResultId: 9001,
-            workOrderId: 801,
-            resultSequence: 1,
-            occurredAt: '2026-11-27T10:02:00+07:00',
-            goodQty: 100,
-            defectQty: 0,
-            holdQty: 0,
-            scrapQty: 0,
-            reworkQty: 0,
-            workerId: 1,
-          },
-        ],
-        page: { page: 1, size: 200, total: 1 },
-      });
-    if (path === '/mdm/workers')
-      return jsonResponse({
-        items: [{ workerId: 1, workerName: '합성 작업자' }],
-        page: { page: 1, size: 200, total: 1 },
-      });
     if (path === '/production/work-sessions')
       return jsonResponse({
         items: hasOpenSession
@@ -777,13 +741,12 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     expect(await within(list).findByText(t.candidateList.finalizeChips.notFinalized)).toBeVisible();
   });
 
-  it('017-US4-3 확인 대화 → :finalize(If-Match · Idempotency-Key) → 「최종 마감됨」 · 실적 「정정」 단추 없음', async () => {
+  it('017-US4-3 확인 대화 → :finalize(If-Match · Idempotency-Key) → 「최종 마감됨」', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setPreview(matchedPreview());
     render(api);
     const pane = await openNotFinalized(user);
-    expect(await screen.findByRole('button', { name: t.correction.actions.correct })).toBeVisible();
     await user.click(await within(pane).findByRole('button', { name: f.action }));
     const dialog = await screen.findByRole('dialog', { name: 'SYN-WO-801을 최종 마감할까요?' });
     expect(within(dialog).getByText(f.lead)).toBeVisible();
@@ -802,46 +765,6 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     expect(within(done).getByText('합성 관리자')).toBeVisible();
     expect(within(done).getByText(f.done.byMethod.MANUAL)).toBeVisible();
     expect(within(done).queryByRole('button', { name: f.action })).not.toBeInTheDocument();
-    expect(await screen.findByText(t.correction.finalizedLocked)).toBeVisible();
-    expect(
-      screen.queryByRole('button', { name: t.correction.actions.correct }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('017-US4-2 409 승인 대기 정정 — 서버 문구를 구역 위 오류 줄로 보이고 미리보기를 다시 읽는다', async () => {
-    const user = userEvent.setup();
-    const api = makeApi();
-    api.setPreview(matchedPreview());
-    api.setFinalizeMode('approval');
-    render(api);
-    const pane = await openNotFinalized(user);
-    const previewReads = () =>
-      api.urls.filter((url) => url.pathname.endsWith('/final-close-preview')).length;
-    await user.click(await within(pane).findByRole('button', { name: f.action }));
-    const dialog = await screen.findByRole('dialog');
-    const before = previewReads();
-    await user.click(within(dialog).getByRole('button', { name: f.dialog.confirm }));
-    expect(
-      await within(pane).findByText(
-        '승인 대기 중인 실적 정정이 1건 있습니다 — 승인·반려 뒤 최종 마감하세요(서버)',
-      ),
-    ).toBeVisible();
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await waitFor(() => expect(previewReads()).toBeGreaterThan(before));
-  });
-
-  it('017-US4-2 미리보기 막힘(승인 대기 정정) — 빨간 줄과 단추 막힘', async () => {
-    const user = userEvent.setup();
-    const api = makeApi();
-    api.setPreview({ ...matchedPreview(), pendingCorrectionCount: 1 });
-    render(api);
-    const pane = await openNotFinalized(user);
-    expect(
-      await within(pane).findByText(
-        '승인 대기 중인 실적 정정이 1건 있습니다 — 승인·반려 뒤 최종 마감하세요.',
-      ),
-    ).toBeVisible();
-    expect(within(pane).getByRole('button', { name: f.action })).toBeDisabled();
   });
 
   it('017-US4-1 마감 전 상세 「마감하고 최종 마감」 — 대화 첫 줄 「마감도 함께 합니다.」, :finalize 하나', async () => {

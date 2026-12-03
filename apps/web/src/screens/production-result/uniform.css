@@ -326,3 +326,19 @@
 .wc-wrap > .wc-main {
   display: contents;
 }
+
+/* 수량 정정 창(본문 밖 창이라 `.pr-uniform` 아래가 아니다): 실적 표는 창 높이 안에서 넘긴다. 순번 단추는 칸 글자처럼 보인다. */
+.pr-corr-results {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.pr-corr-results .pr-corr-pick {
+  min-width: 40px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+}
