@@ -15,7 +15,6 @@ import {
   issueStateOf,
 } from '../product-disposal-request/issue-state';
 import { IssueTable } from '../product-disposal-request/issue-table';
-import { LotDispositionActions } from './lot-disposition-actions';
 import { useUomLookup } from '../product-disposal-request/lookups';
 import {
   useApprovalStatuses,
@@ -247,16 +246,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
                     ? `${t.tab.locationNotice}. ${t.tab.checkGuide}`
                     : t.tab.checkGuide
                 }
-              />
-              {/* 처리 대기 폐기 판정이 있으면 [폐기 요청] — 정보 탭에서 옮겨 왔다(사용자 지시). */}
-              <LotDispositionActions
-                target={
-                  target.kind === 'lot'
-                    ? { lotId: target.lotId }
-                    : { warehouseId: target.warehouseId, itemId: target.itemId }
-                }
-                scope={scope}
-                only="disposal"
               />
             </div>
             <div className="stock-status-row-detail-table">

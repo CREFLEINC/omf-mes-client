@@ -1,0 +1,263 @@
+import { Button, Chip, Icon, SkeletonText, useToast } from '@crefle/web-ui';
+import type { ApiError } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+
+import { SaveErrorBanner } from '../../patterns/master';
+import {
+  isVarianceReasonListPending,
+  toCodeOptionSets,
+  useStocktakingCodeLists,
+} from '../stocktaking/code-options';
+import { useItemNames, useLotLookup } from '../stocktaking/lookups';
+import { CountInputTable, type InputGroupAxis } from './count-input-table';
+import { editedLocationIds, inputBlockReason, toInputRows, type CountLine } from './count-lines';
+import type { CountTarget } from './count-pane';
+import {
+  useCountLineSet,
+  useCountLocationSave,
+  useLockedCountLineIds,
+  type LocationSaveResult,
+} from './count-queries';
+import { DetailBlock } from './detail-block';
+import { LoadErrorBanner } from './load-error-banner';
+import { describeReference, toReference, type ReferenceSource } from './lookups';
+import type { StockCountState } from './use-stock-count';
+
+const t = messages.stocktaking;
+const ts = t.inStatus;
+
+const EMPTY_LOCKED: ReadonlySet<number> = new Set();
+
+const firstErrorOf = (results: readonly LocationSaveResult[]): ApiError | null =>
+  results.find((result) => result.error !== undefined)?.error ?? null;
+
+export interface CountRowInputProps {
+  /** 줄 창고의 진행 중 실사 — 왼쪽 「실사」 칸이 쓰는 실사와 같다. */
+  inventoryCountId: number;
+  isBlind: boolean;
+  /**
+   * 입력할 줄 — 품목별은 그 창고의 그 품목, LOT별은 그 LOT, 위치별은 그 위치 전부(고른 줄을 맨 앞에 · 사용자 지시
+   * 2026-12-03).
+   */
+  target: CountTarget;
+  /** 구획 제목에 붙일 대상 이름(위치 코드 · 품목 코드 · LOT 번호). */
+  targetTitle: string | null;
+  locationLookup: ReferenceSource;
+  knownLotNames: ReadonlyMap<number, string>;
+  /** 입력 값(실사 줄 번호마다) — 실사 이력과 같은 곳에 든다(저장 안 한 입력 확인이 함께 걸린다). */
+  state: StockCountState;
+}
+
+/**
+ * 정보 탭(재고 정보 · LOT 정보)의 「실사 입력」 구획(omf-all-around#393 · 사용자 지시 2026-12-03) — 고른 줄의 실사 줄만 보이고
+ * 저장한다. 표 · 검사 · 저장 · 잠김 처리는 옛 「실사 이력 › 실사 입력」 그대로다(저장은 위치 단위 통째 보내기 · 저장하면 실사 요약 · 줄 · 목록을 다시 읽는다).
+ */
+export const CountRowInput = ({
+  inventoryCountId,
+  isBlind,
+  target,
+  targetTitle,
+  locationLookup,
+  knownLotNames,
+  state,
+}: CountRowInputProps) => {
+  const toast = useToast();
+  const idRoot = useId();
+  const codeLists = useStocktakingCodeLists();
+  const codeOptions = toCodeOptionSets(codeLists.values, codeLists.names);
+
+  const lineFilter =
+    target.kind === 'location' ? { locationId: target.locationId } : { itemId: target.itemId };
+  const lineSet = useCountLineSet(inventoryCountId, lineFilter);
+  /* 위치별에서 고른 줄(품목 · LOT 이 없으면 그 품목의 LOT 전부) — 그 위치의 줄 가운데 맨 앞에 두고 강조한다. */
+  const isFocusLine = (line: CountLine): boolean =>
+    target.kind === 'location' &&
+    target.focus !== null &&
+    line.itemId === target.focus.itemId &&
+    (target.focus.lotId === null || line.lotId === target.focus.lotId);
+  const loadedLines = lineSet.data?.items ?? [];
+  const targetLines: CountLine[] =
+    target.kind === 'lot'
+      ? loadedLines.filter((line) => line.lotId === target.lotId)
+      : [...loadedLines.filter(isFocusLine), ...loadedLines.filter((line) => !isFocusLine(line))];
+
+  const locked = useLockedCountLineIds(inventoryCountId);
+  const lockedIds = locked.data ?? EMPTY_LOCKED;
+
+  const itemIds = [...new Set(targetLines.map((line) => line.itemId))];
+  const itemNames = useItemNames(itemIds, itemIds.length > 0);
+  const lots = useLotLookup(itemIds, itemIds.length > 0);
+
+  const inputRows = toInputRows({
+    lines: targetLines,
+    drafts: state.drafts,
+    isBlind,
+    lockedLineIds: lockedIds,
+  });
+  const save = useCountLocationSave(inventoryCountId);
+  const blockReason =
+    lineSet.data !== undefined && !lineSet.data.isComplete
+      ? t.actionReasons.saveTruncated
+      : inputBlockReason(inputRows, isVarianceReasonListPending(codeOptions));
+
+  /* 저장 결과는 그 실사 · 대상에 매인 사실이다 — 바뀌면 거둔다. */
+  const [saveResults, setSaveResults] = useState<LocationSaveResult[]>([]);
+  const targetKey = JSON.stringify(target);
+
+  useEffect(() => {
+    setSaveResults([]);
+  }, [inventoryCountId, targetKey]);
+
+  const locationLabelOf = (locationId: number): string =>
+    describeReference(toReference(locationLookup, locationId));
+  const itemLabelOf = (itemId: number): string => describeReference(itemNames.of(itemId));
+  const lotLabelOf = (lotId: number | null): string => {
+    if (lotId === null) return messages.stockStatus.values.noLot;
+
+    return knownLotNames.get(lotId) ?? describeReference(toReference(lots, lotId));
+  };
+
+  const submitSave = async (locationIds: readonly number[]): Promise<void> => {
+    if (save.isSaving || locationIds.length === 0) return;
+
+    setSaveResults([]);
+
+    const outcome = await save.save({ locationIds, drafts: state.drafts, isBlind });
+
+    state.clearDrafts(outcome.savedLineIds);
+    setSaveResults(outcome.results);
+
+    if (outcome.results.every((result) => result.ok)) {
+      toast.show({ variant: 'success', description: ts.savedToast });
+    }
+  };
+
+  const failed = saveResults.filter((result) => !result.ok);
+  const groupAxis: InputGroupAxis = target.kind === 'location' ? 'item' : 'location';
+  const focusIds = new Set(
+    targetLines.filter(isFocusLine).map((line) => line.inventoryCountLineId),
+  );
+  const isFocusMissing =
+    target.kind === 'location' && target.focus !== null && focusIds.size === 0;
+  const saveReasonId = `${idRoot}-save`;
+  const title = targetTitle === null ? ts.inputTitle : ts.inputTitleOf(targetTitle);
+
+  const saveButton: ReactNode = (
+    <div className="stock-status-detail-actions">
+      <Button
+        size="sm"
+        leadingIcon={<Icon name="save" size={18} aria-hidden="true" />}
+        disabled={blockReason !== null || save.isSaving}
+        loading={save.isSaving}
+        aria-describedby={blockReason === null ? undefined : saveReasonId}
+        onClick={() => {
+          void submitSave(editedLocationIds(inputRows));
+        }}
+      >
+        {ts.saveCounted}
+      </Button>
+      {blockReason !== null && (
+        <span id={saveReasonId} className="visually-hidden">
+          {blockReason}
+        </span>
+      )}
+    </div>
+  );
+
+  return (
+    <DetailBlock
+      title={title}
+      titleInfo={[targetTitle, ts.inputNote].filter((part) => part !== null).join(' · ')}
+      divided
+      actions={saveButton}
+    >
+      {lineSet.isError ? (
+        <LoadErrorBanner
+          error={lineSet.error}
+          onRetry={() => {
+            void lineSet.refetch();
+          }}
+        />
+      ) : lineSet.data === undefined ? (
+        <div role="status" aria-label={t.loading.lines}>
+          <SkeletonText lines={3} />
+        </div>
+      ) : (
+        <>
+          {targetLines.length === 0 || isFocusMissing ? (
+            <p className="iqc-inspection-action-note" data-tone="info" role="status">
+              <Icon name="info" size={16} aria-hidden />
+              {target.kind === 'location' && targetLines.length === 0
+                ? ts.noLinesAtLocation
+                : ts.arrivedAfterOpen}
+            </p>
+          ) : null}
+          {!lineSet.data.isComplete && (
+            <p className="field-error" role="status">
+              {t.reasons.linesTruncated}
+            </p>
+          )}
+          {locked.isError && <p className="field-note">{ts.lockedFailed}</p>}
+          {targetLines.length > 0 && (
+            <CountInputTable
+              rows={inputRows}
+              groupAxis={groupAxis}
+              isSingleLot={target.kind === 'lot'}
+              isBlind={isBlind}
+              isReadOnly={false}
+              isLocked={save.isSaving}
+              focusLineIds={focusIds}
+              itemLabelOf={itemLabelOf}
+              locationLabelOf={locationLabelOf}
+              lotLabelOf={lotLabelOf}
+              reasonOptions={codeOptions.varianceReason}
+              onChangeQty={state.changeQty}
+              onChangeReason={state.changeReason}
+            />
+          )}
+        </>
+      )}
+
+      {saveResults.length > 0 && (saveResults.length > 1 || failed.length > 0) && (
+        <div role="status" aria-label={ts.saveResultTitle} className="inspection-hub-counts">
+          {saveResults.map((result) => (
+            <Chip
+              key={result.locationId}
+              variant="status"
+              size="sm"
+              status={result.ok ? 'success' : 'error'}
+            >
+              {result.ok
+                ? ts.savedAt(locationLabelOf(result.locationId))
+                : `${ts.failedAt(locationLabelOf(result.locationId))}${result.reason === undefined ? '' : ` — ${result.reason}`}`}
+            </Chip>
+          ))}
+        </div>
+      )}
+      <SaveErrorBanner
+        error={firstErrorOf(saveResults)}
+        onReload={() => {
+          void lineSet.refetch();
+        }}
+      />
+      {failed.some((result) => result.error?.kind === 'network') && (
+        <p className="field-error">{t.notes.saveRecheck}</p>
+      )}
+      {failed.length > 0 && saveResults.length > 1 && (
+        <div className="filter-actions">
+          <Button
+            variant="outlined"
+            size="sm"
+            disabled={save.isSaving}
+            onClick={() => {
+              void submitSave(failed.map((result) => result.locationId));
+            }}
+          >
+            {ts.retryFailed}
+          </Button>
+        </div>
+      )}
+    </DetailBlock>
+  );
+};

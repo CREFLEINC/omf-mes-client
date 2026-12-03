@@ -18288,39 +18288,6 @@ dialog.layout-editor-dialog {
   width: 100%;
 }
 
-/*
- * 「실사 입력」 실사 위치 · 미실사 위치 고르기 — 흐린 문구(「미실사 위치를 선택하세요」) + 펼침 표시가 다 들어가는 정한 폭.
- * 전 화면 조회 줄 선택칸 176px 규칙보다 무겁게 클래스를 겹친다.
- */
-/*
- * 폭 = 흐린 문구 글자 폭 + 상자 안 여백 · 펼침 표시(64px), 덤 없이(사용자 지시 2026-12-03 · 약 650px 칸에서 단추와 한 줄).
- * 값이 있는 칸은 칸이 좁으면 120px 까지 줄어(값은 「…」) 단추를 같은 줄에 둔다 — 줄바꿈은 줄어든 폭으로 판단하므로
- * 기본 폭을 최소 폭으로 두고 최대 폭까지 늘린다. 빈 칸은 흐린 문구가 다 보이는 폭 그대로.
- */
-.filter-bar > .field-cell.stock-status-count-location.stock-status-count-location.stock-status-count-location {
-  flex: 1 1 120px;
-  width: auto;
-  min-width: 120px;
-  max-width: 220px;
-}
-
-.filter-bar > .field-cell.stock-status-count-location.stock-status-count-location-uncounted.stock-status-count-location {
-  max-width: 236px;
-}
-
-.filter-bar > .field-cell.stock-status-count-location.stock-status-count-location.is-empty.stock-status-count-location {
-  flex: 0 0 220px;
-}
-
-.filter-bar > .field-cell.stock-status-count-location.stock-status-count-location-uncounted.is-empty.stock-status-count-location {
-  flex: 0 0 236px;
-}
-
-.filter-bar > .field-cell.stock-status-count-location.stock-status-count-location.stock-status-count-location > :not(.field-label) {
-  width: 100%;
-  min-width: 0;
-}
-
 /* 「실사 목록」 제목 옆 건수 — 다른 목록 제목처럼 작은 글씨로 붙인다(omf-all-around#393). */
 .stock-status-count-list-title {
   display: flex;
@@ -18355,19 +18322,6 @@ dialog.layout-editor-dialog {
   box-sizing: border-box;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-
-/* 실사 입력 첫 줄 — 본 화면 조회 줄(`.filter-bar`)과 같은 칸 배치, 단추 묶음은 오른쪽 끝(`filter-actions-end`). */
-.stock-status-count-input-row.filter-bar {
-  column-gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-/* [실사 수량 저장] — 오른쪽 끝, 단추 묶음은 줄바꿈하지 않는다. */
-.stock-status-count-input-row > .filter-actions-end {
-  flex: 0 0 auto;
-  align-self: flex-end;
-  white-space: nowrap;
 }
 
 /* 실물 수량 입력칸 — 긴 LOT 번호가 열 폭을 가져가도 흐린 문구(「수량을 입력하세요」)가 다 보이는 폭은 지킨다. */
@@ -49070,14 +49024,6 @@ dialog.stock-adjust-dialog {
   margin-left: auto;
 }
 
-/* 라벨 | [재고조정] 사이 세로 구분선 — 라벨이 있을 때만(사용자 지시 2026-12-03). */
-.stock-adjust-list-divider {
-  align-self: stretch;
-  width: 1px;
-  margin: var(--space-1) var(--space-1);
-  background: var(--outline-variant);
-}
-
 .stock-adjust-history tbody tr:has([data-matched='true']) > td {
   background: var(--state-hover-neutral);
 }
@@ -49803,4 +49749,10 @@ td:hover > .erp-wo-slot-add,
 .erp-wo-distribution-dialog [role='alert'] [class*='_content_'] > [class*='_action_'] {
   flex: none;
   margin: 0;
+}
+
+/* 정보 탭 「실사 입력」(위치별) — 왼쪽에서 고른 줄의 LOT 을 굵게 · 강조색으로(그 위치의 다른 줄과 가른다 · 사용자 지시 2026-12-03). */
+.stock-status-count-input-table .stock-status-count-focus {
+  font-weight: 600;
+  color: var(--primary-text);
 }

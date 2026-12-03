@@ -199,7 +199,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     notFoundDescription: 'Đã bị xóa hoặc số trên địa chỉ không đúng.',
     openWarehouseNote: 'Không thể chọn kho đang có kiểm kê đang tiến hành.',
     openNoWarehouse: 'Không có kho nào có thể mở kiểm kê — tất cả kho đều có kiểm kê đang tiến hành.',
-    subTabs: { detail: 'Chi tiết kiểm kê', input: 'Nhập kiểm kê' },
     blindColumn: 'Kiểm kê mù',
     blindBadge: 'Kiểm kê mù',
     countInfoTitle: 'Thông tin kiểm kê',
@@ -207,12 +206,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     plannedToLabel: 'Chọn ngày kết thúc kế hoạch',
     listFilterLabel: 'Điều kiện tra cứu danh sách kiểm kê',
     inProgressChip: 'Đang tiến hành',
-    uncountedPickerLabel: 'Vị trí chưa kiểm',
-    pickLocationTitle: 'Chọn vị trí để nhập kiểm kê',
-    pickRowDescription: 'Chọn ở vị trí kiểm kê · vị trí chưa kiểm phía trên, hoặc chọn dòng ở danh sách bên trái.',
-    locationPickerLabel: 'Vị trí kiểm kê',
-    locationOption: (location: string, remaining: number): string =>
-      `${location} · chưa kiểm ${String(remaining)}`,
     savedToast: 'Đã lưu số lượng kiểm kê.',
     noWarehouseTitle: 'Chọn kho để xem lịch sử kiểm kê',
     noCountsTitle: 'Kho này chưa có kiểm kê',
@@ -250,7 +243,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     arrivedAfterOpen: 'Tồn kho nhập sau khi mở kiểm kê không có trong lần kiểm kê này.',
     noLinesAtLocation:
       'Vị trí này không có dòng kiểm kê — lúc mở kiểm kê vị trí này không có tồn kho.',
-    closedReadOnly: 'Đây là kết quả của kiểm kê đã chốt. Không sửa được.',
     saveResultTitle: 'Kết quả lưu theo vị trí',
     savedAt: (location: string): string => `Đã lưu ${location}`,
     failedAt: (location: string): string => `Chưa lưu được ${location}`,

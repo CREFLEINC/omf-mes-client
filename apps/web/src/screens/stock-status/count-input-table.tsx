@@ -130,7 +130,14 @@ export const CountInputTable = ({
           {ts.moreLots(entry.hidden)}
         </Button>
       ) : (
-        <span title={targetLabelOf(entry.row)}>
+        <span
+          title={targetLabelOf(entry.row)}
+          className={
+            focusLineIds.has(entry.row.line.inventoryCountLineId)
+              ? 'stock-status-count-focus'
+              : undefined
+          }
+        >
           {isSingleLot || isFlat ? '' : '└ '}
           {targetLabelOf(entry.row)}
         </span>

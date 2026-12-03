@@ -97,10 +97,12 @@ export interface LotDetailPaneProps {
   codeNames?: StockCodeNames;
   /** 목록 · 상세가 위아래로 놓였다 — 수량을 한 줄로 편다. */
   isStacked?: boolean;
-  /** 구획 맨 위 오른쪽의 일 단추 — 현황 관리의 [재등록] · [폐기 요청](omf-all-around#375). */
+  /** 구획 맨 위 오른쪽의 일 단추 — [실사 입력] · [재고 조정] · [재등록] · [폐기 요청](omf-all-around#375 · 사용자 지시 2026-12-03). */
   actions?: ReactNode;
   /** 블라인드 실사를 고른 동안 수량을 가린다(omf-all-around#393 · 명세 2장). */
   hideQuantities?: boolean;
+  /** LOT 정보 표 바로 아래 「실사 입력」 구획(열었을 때만 · 사용자 지시 2026-12-03). */
+  countInput?: ReactNode;
 }
 
 /**
@@ -127,6 +129,7 @@ export const LotDetailPane = ({
   isStacked = false,
   actions,
   hideQuantities = false,
+  countInput,
 }: LotDetailPaneProps) => {
   const { lot } = detail;
   const expiry = classifyExpiry(lot.expiryDate, today);
@@ -215,6 +218,8 @@ export const LotDetailPane = ({
       <DetailBlock title={t.detail.info} actions={actions}>
         <InfoTable label={t.detail.attributes(lot.lotNo)} items={attributes} />
       </DetailBlock>
+
+      {countInput}
 
       {/* 유효기한 기준·수량 출처 안내문은 걷었다(사용자 지시 2026-11-18). */}
       <DetailBlock

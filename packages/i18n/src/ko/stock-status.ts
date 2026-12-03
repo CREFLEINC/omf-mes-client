@@ -23,10 +23,10 @@ export const stockStatus = {
     info: 'LOT 정보',
     history: '수불 이력',
     /* 그 줄의 폐기 전표 · 결재 진행 · [기타출고 처리](omf-all-around#395). */
-    disposal: '폐기 전표 관리',
+    disposal: '폐기 이력',
     /* 품목별 · 위치별 첫 탭과 조정 이력 탭(omf-all-around#394). */
     stockInfo: '재고 정보',
-    adjustHistory: '조정 관리',
+    adjustHistory: '조정 이력',
   },
   panes: {
     search: '조회 조건',

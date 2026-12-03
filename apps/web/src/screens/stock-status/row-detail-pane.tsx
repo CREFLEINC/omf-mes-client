@@ -7,7 +7,6 @@ import type { StockCodeNames } from './code-names';
 import { qualityTone } from './code-tone';
 import { DetailBlock, InfoTable } from './detail-block';
 import {
-  LotDispositionActions,
   usePendingDecisions,
   type PendingDecision,
 } from './lot-disposition-actions';
@@ -29,12 +28,16 @@ export interface RowDetailPaneProps {
   codeNames: StockCodeNames;
   /** 블라인드 실사를 고른 동안 수량을 가린다(omf-all-around#393 · 명세 2장). */
   hideQuantities?: boolean;
+  /** 제목 줄 오른쪽 일 단추 — [실사 입력] · [재고 조정] · [재등록] · [폐기 요청](사용자 지시 2026-12-03). */
+  actions?: ReactNode;
+  /** 재고 정보 표 바로 아래 「실사 입력」 구획(열었을 때만). */
+  countInput?: ReactNode;
 }
 
 /**
  * 품목별 · 위치별에서 고른 줄의 상세(omf-all-around#375 · 사용자 지시 2026-12-02 「LOT별처럼 동작」).
- * 한 줄이 여러 LOT 의 합이라 LOT 상세 대신 **그 줄에 든 LOT** 과 **처리 대기 판정**을 보인다. 맨 위 [재등록] · [폐기 요청]은
- * 이 줄의 창고 · 품목으로 처리 대기 판정을 찾는다(여럿이면 고르는 창이 먼저 선다).
+ * 한 줄이 여러 LOT 의 합이라 LOT 상세 대신 **그 줄에 든 LOT** 과 **처리 대기 판정**을 보인다. 맨 위 일 단추는 화면이 넘긴다
+ * ([실사 입력] · [재고 조정] · [재등록] · [폐기 요청] · 사용자 지시 2026-12-03).
  */
 export const RowDetailPane = ({
   row,
@@ -46,6 +49,8 @@ export const RowDetailPane = ({
   uomLookup,
   codeNames,
   hideQuantities = false,
+  actions,
+  countInput,
 }: RowDetailPaneProps) => {
   /* 블라인드 실사 중에는 수량 대신 「블라인드」 표식(LOT 정보 초기 수량과 같다 · 사용자 지시 2026-12-03). */
   const qty = (value: number): ReactNode =>
@@ -144,16 +149,7 @@ export const RowDetailPane = ({
     <>
       <DetailBlock
         title={t.rowDetail.info}
-        actions={
-          <div className="stock-status-detail-actions">
-            {/* [폐기 요청]은 「폐기 전표 관리」 탭에 둔다 — 여기는 [재등록]만(사용자 지시 · omf-all-around#395). */}
-            <LotDispositionActions
-              target={{ warehouseId, itemId: row.itemId }}
-              scope={scope}
-              only="reinstate"
-            />
-          </div>
-        }
+        actions={actions}
       >
         <InfoTable
           label={t.rowDetail.summary}
@@ -179,6 +175,8 @@ export const RowDetailPane = ({
           ]}
         />
       </DetailBlock>
+
+      {countInput}
 
       <DetailBlock title={t.rowDetail.lots} divided>
         {lots.isPending ? (

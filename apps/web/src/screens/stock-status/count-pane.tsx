@@ -5,11 +5,9 @@ import {
   EmptyState,
   Icon,
   SkeletonText,
-  Tabs,
   useToast,
   type SortState,
 } from '@crefle/web-ui';
-import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
@@ -19,40 +17,22 @@ import { hasChangedFilters } from '../../patterns/filter-more';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 import { SaveErrorBanner } from '../../patterns/master';
-import { Select } from '../../patterns/select';
 import { SelectableTable } from '../../patterns/selectable-table';
 import type { StockScope } from '../../patterns/stock-scope';
 import { CloseConfirmDialog } from '../stocktaking/close-confirm-dialog';
 import { closeBlockReason } from '../stocktaking/close-guard';
 import { toCountClose } from '../stocktaking/close-request';
-import {
-  codeNameOf,
-  isVarianceReasonListPending,
-  toCodeOptionSets,
-  useStocktakingCodeLists,
-} from '../stocktaking/code-options';
-import { useItemNames, useLotLookup } from '../stocktaking/lookups';
+import { codeNameOf, useStocktakingCodeLists } from '../stocktaking/code-options';
 import { useInventoryCountClose } from '../stocktaking/queries';
 import type { CountView } from '../stocktaking/types';
-import { CountInputTable, type InputGroupAxis } from './count-input-table';
-import { editedLocationIds, inputBlockReason, toInputRows, type CountLine } from './count-lines';
 import {
-  useCountLineSet,
-  useCountLocationIds,
-  useCountLocationSave,
   useCountStatusNames,
-  useLockedCountLineIds,
-  useUncountedLines,
   useWarehouseCounts,
   DEFAULT_COUNT_SORT,
   type CountSortKey,
-  type LocationSaveResult,
 } from './count-queries';
 import { DetailBlock, InfoTable, PickEmpty } from './detail-block';
-import { FieldLabel } from './field-label';
-import { InfoLabel } from '../../patterns/info-tip';
 import { LoadErrorBanner } from './load-error-banner';
-import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import { LIST_PAGE_SIZES, type ListPageSize } from './filters';
@@ -98,43 +78,24 @@ const nextCountSort = (next: SortState | null): CountSortKey =>
     ? 'plannedDate,desc'
     : 'plannedDate,asc';
 
-/** 「실사 이력」 안의 작은 탭(사용자 지시 2026-12-03). */
-export type CountSubTab = 'detail' | 'input';
-
 export interface CountPaneProps {
   scope: StockScope;
   warehouseId: number | null;
   warehouseLabel: string;
   state: StockCountState;
-  target: CountTarget | null;
-  /** ③ 제목 줄에 붙일 대상 이름(위치 코드 · 품목 코드 · LOT 번호). */
-  targetTitle: string | null;
-  /** 미실사 위치 목록에서 고른 위치(③을 그 위치로 연다). */
-  pickedLocationId: number | null;
-  /** 왼쪽에서 고른 줄의 위치 — 실사 입력의 위치 고르기에 지금 값으로 보인다. */
-  rowLocationId: number | null;
-  locationLookup: ReferenceSource;
-  /** 잔액 목록이 아는 LOT 번호 — LOT 목록이 한 쪽을 넘을 때도 이름을 푼다. */
-  knownLotNames: ReadonlyMap<number, string>;
   /** 저장 안 한 입력이 있으면 버릴지 먼저 묻고 옮긴다(부록 A). */
   guard: (action: () => void) => void;
   /** 상하 배치(상세 칸이 넓다) — 실사번호 · 창고를 한 줄 두 짝으로 둔다(사용자 지시 2026-12-03). */
   isStacked?: boolean;
-  subTab: CountSubTab;
-  onChangeSubTab: (next: CountSubTab) => void;
   onSelectCount: (inventoryCountId: number) => void;
   /** 고른 실사를 다시 눌러 푼다(사용자 지시 2026-12-03). */
   onDeselectCount: () => void;
   /** [재고 조정] — 현황 관리의 재고조정 창을 이 실사(차이 있는 줄)로 연다(omf-all-around#394). */
   onAdjustCount: (count: { inventoryCountId: number; warehouseId: number; countNo: string }) => void;
-  onPickLocation: (locationId: number) => void;
 }
 
-const firstErrorOf = (results: readonly LocationSaveResult[]): ApiError | null =>
-  results.find((result) => result.error !== undefined)?.error ?? null;
-
 /**
- * 「실사 이력」 탭(omf-all-around#393) — ① 실사 목록 · ② 실사 상세 · ③ 실사 입력.
+ * 「실사 이력」 탭(omf-all-around#393) — ① 실사 목록 · ② 실사 정보 · 실사 상세(입력은 정보 탭 · 사용자 지시 2026-12-03).
  * 재고실사 탭의 조회 · 개시 · 저장 · 마감을 그대로 부르고, 자리만 현황 관리 오른쪽으로 옮겼다(부록 A).
  */
 export const CountPane = ({
@@ -142,26 +103,16 @@ export const CountPane = ({
   warehouseId,
   warehouseLabel,
   state,
-  target,
-  targetTitle,
-  pickedLocationId,
-  rowLocationId,
-  locationLookup,
-  knownLotNames,
   guard,
   isStacked = false,
-  subTab,
-  onChangeSubTab,
   onSelectCount,
   onDeselectCount,
   onAdjustCount,
-  onPickLocation,
 }: CountPaneProps) => {
   const toast = useToast();
   const reasonIdRoot = useId();
   const statusNames = useCountStatusNames();
   const codeLists = useStocktakingCodeLists();
-  const codeOptions = toCodeOptionSets(codeLists.values, codeLists.names);
 
   /* ① 실사 목록 — 조건은 이 탭 안에서만 쓴다(주소에 싣지 않는다). */
   const [draftFilters, setDraftFilters] = useState<CountListFilters>(EMPTY_LIST_FILTERS);
@@ -238,7 +189,6 @@ export const CountPane = ({
 
   const countId = state.selectedCountId;
   const detail = state.detail;
-  const isBlind = state.isBlind;
 
   /* ② 마감 — 재고실사 탭의 확인 창 · 낙관적 잠금 · 영업일을 그대로 쓴다. */
   const [isCloseConfirmVisible, setCloseConfirmVisible] = useState(false);
@@ -250,90 +200,12 @@ export const CountPane = ({
     },
   });
 
-  /* 마감 실패 · 저장 결과는 그 실사에 매인 사실이다 — 실사가 바뀌면 거둔다. */
-  const [saveResults, setSaveResults] = useState<LocationSaveResult[]>([]);
-
+  /* 마감 실패는 그 실사에 매인 사실이다 — 실사가 바뀌면 거둔다. */
   useEffect(() => {
     setCloseConfirmVisible(false);
-    setSaveResults([]);
     if (close.error !== null) close.reset();
   }, [countId]);
-
-  /* ② 미실사 위치 — 미실사 줄만 한 쪽(200줄)씩 끝까지 읽어 위치를 모은다(명세 1-1 · 2장 · 10-1). */
-  const uncounted = useUncountedLines(state.isActive ? countId : null);
-  /* 「실사 위치」 고르기 — 실사의 위치 전부(마감한 실사도 결과를 위치별로 본다). */
-  const allLocations = useCountLocationIds(detail === undefined ? null : countId);
-  /* 위치마다 남은 미실사 줄 수 — 실사 입력의 위치 고르기 선택지에 붙인다(미실사 줄 전부에서 센다). */
-  const uncountedByLocation = new Map<number, number>();
-
-  for (const line of uncounted.data ?? []) {
-    uncountedByLocation.set(line.locationId, (uncountedByLocation.get(line.locationId) ?? 0) + 1);
-  }
-
-  const uncountedLocationIds = [
-    ...new Set((uncounted.data ?? []).map((line) => line.locationId)),
-  ];
-
-  /* ③ 실사 입력 — 고른 대상의 실사 줄 전부. */
-  const lineFilter =
-    target === null
-      ? null
-      : target.kind === 'location'
-        ? { locationId: target.locationId }
-        : { itemId: target.itemId };
-  const lineSet = useCountLineSet(detail === undefined ? null : countId, lineFilter);
-  const targetLines: CountLine[] =
-    lineSet.data === undefined
-      ? []
-      : target?.kind === 'lot'
-        ? lineSet.data.items.filter((line) => line.lotId === target.lotId)
-        : lineSet.data.items;
-
-  const locked = useLockedCountLineIds(state.isActive ? countId : null);
-  const lockedIds = locked.data ?? EMPTY_LOCKED;
-
-  const itemIds = [...new Set(targetLines.map((line) => line.itemId))];
-  const itemNames = useItemNames(itemIds, itemIds.length > 0);
-  const lots = useLotLookup(itemIds, itemIds.length > 0);
-
-  const inputRows = toInputRows({
-    lines: targetLines,
-    drafts: state.drafts,
-    isBlind,
-    lockedLineIds: lockedIds,
-  });
-  const save = useCountLocationSave(countId);
-  const isWorking = save.isSaving || close.isSaving;
-  const blockReason =
-    lineSet.data !== undefined && !lineSet.data.isComplete
-      ? t.actionReasons.saveTruncated
-      : inputBlockReason(inputRows, isVarianceReasonListPending(codeOptions));
-
-  const locationLabelOf = (locationId: number): string =>
-    describeReference(toReference(locationLookup, locationId));
-  const itemLabelOf = (itemId: number): string => describeReference(itemNames.of(itemId));
-  const lotLabelOf = (lotId: number | null): string => {
-    if (lotId === null) return messages.stockStatus.values.noLot;
-
-    const known = knownLotNames.get(lotId);
-
-    return known ?? describeReference(toReference(lots, lotId));
-  };
-
-  const submitSave = async (locationIds: readonly number[]): Promise<void> => {
-    if (isWorking || locationIds.length === 0) return;
-
-    setSaveResults([]);
-
-    const outcome = await save.save({ locationIds, drafts: state.drafts, isBlind });
-
-    state.clearDrafts(outcome.savedLineIds);
-    setSaveResults(outcome.results);
-
-    if (outcome.results.every((result) => result.ok)) {
-      toast.show({ variant: 'success', description: ts.savedToast });
-    }
-  };
+  const isWorking = close.isSaving;
 
   /* ---------- ① ---------- */
   /* 「진행」 칩의 건수 — 지금 조회 기간 안의 진행 중 실사 수(품질 상태 칩이 조건 안의 건수를 보이는 것과 같다). */
@@ -685,271 +557,6 @@ export const CountPane = ({
     );
   };
 
-  /* ---------- ③ ---------- */
-  const inputBlock = (): ReactNode => {
-    if (countId === null || detail === undefined) return null;
-
-    /*
-     * 위 위치 고르기 두 칸(사용자 지시 2026-12-03) — 「실사 위치」는 실사의 위치 전부(이미 센 위치도 다시 열어 고친다),
-     * 「미실사 위치」는 아직 세지 않은 위치만 남은 건수와 함께. 어느 쪽에서 골라도 그 위치의 줄을 연다.
-     * 지금 위치(고른 위치, 없으면 왼쪽에서 고른 줄의 위치)가 그 칸 목록에 있으면 그 칸의 값으로 보인다.
-     */
-    const currentLocationId = pickedLocationId ?? rowLocationId;
-    const pickLocation = (value: string): void => {
-      const locationId = Number(value);
-
-      if (!Number.isInteger(locationId) || locationId === currentLocationId) return;
-
-      guard(() => {
-        onPickLocation(locationId);
-      });
-    };
-    const allLocationIds = allLocations.data ?? [];
-    const valueIn = (ids: readonly number[]): string | null =>
-      currentLocationId !== null && ids.includes(currentLocationId) ? String(currentLocationId) : null;
-    const locationSelect = (
-      key: 'all' | 'uncounted',
-      label: string,
-      options: { value: string; label: string }[],
-      value: string | null,
-      isPending: boolean,
-      info?: string,
-    ): ReactNode => (
-      /* 본 화면 조회 줄 칸과 같은 모양 — 이름은 위, 고르기는 아래(사용자 지시 2026-12-03). */
-      <div
-        className={`field-cell stock-status-count-location stock-status-count-location-${key}${value === null ? ' is-empty' : ''}`}
-      >
-        {info === undefined ? (
-          <FieldLabel htmlFor={`${reasonIdRoot}-loc-${key}`} label={label} />
-        ) : (
-          <InfoLabel htmlFor={`${reasonIdRoot}-loc-${key}`} label={label} info={info} />
-        )}
-        <Select
-          id={`${reasonIdRoot}-loc-${key}`}
-          searchable
-          options={options}
-          value={value}
-          placeholder={messages.screenPatterns.referencePicker.select(label)}
-          disabled={isWorking || isPending}
-          onChange={pickLocation}
-        />
-      </div>
-    );
-    const hasUncounted = state.isActive && uncountedLocationIds.length > 0;
-    /* 한 줄 — 왼쪽 두 고르기, 오른쪽 [실사 수량 저장](고르기 아랫선에 맞춤). 좁으면 단추가 아랫줄로 내려간다. */
-    /* 대상 이름 · 장부 기준 안내 — 「실사 위치」 이름 옆 ⓘ 말풍선(실사 개시 창 창고 칸과 같다 · 사용자 지시 2026-12-03). */
-    const targetInfo =
-      target === null
-        ? undefined
-        : [targetTitle, state.isActive ? ts.inputNote : ts.closedReadOnly]
-            .filter((part) => part !== null)
-            .join(' · ');
-    const pickerRow = (save?: ReactNode): ReactNode => (
-      <div className="filter-bar stock-status-count-input-row">
-          {locationSelect(
-            'all',
-            ts.locationPickerLabel,
-            allLocationIds.map((locationId) => ({
-              value: String(locationId),
-              label: locationLabelOf(locationId),
-            })),
-            valueIn(allLocationIds),
-            allLocations.isPending,
-            targetInfo,
-          )}
-          {hasUncounted &&
-            locationSelect(
-              'uncounted',
-              ts.uncountedPickerLabel,
-              uncountedLocationIds.map((locationId) => ({
-                value: String(locationId),
-                label: ts.locationOption(
-                  locationLabelOf(locationId),
-                  uncountedByLocation.get(locationId) ?? 0,
-                ),
-              })),
-              valueIn(uncountedLocationIds),
-              uncounted.isPending,
-            )}
-        {save}
-      </div>
-    );
-    const pickerErrors = (
-      <>
-        {allLocations.isError && (
-          <LoadErrorBanner
-            error={allLocations.error}
-            onRetry={() => {
-              void allLocations.refetch();
-            }}
-          />
-        )}
-        {uncounted.isError && (
-          <LoadErrorBanner
-            error={uncounted.error}
-            onRetry={() => {
-              void uncounted.refetch();
-            }}
-          />
-        )}
-      </>
-    );
-
-    const saveReasonId = `${reasonIdRoot}-save`;
-    const isReadOnly = !state.isActive;
-    const title = targetTitle === null ? ts.inputTitle : ts.inputTitleOf(targetTitle);
-
-    if (target === null) {
-      return (
-        <>
-          {pickerRow()}
-          {pickerErrors}
-          <DetailBlock title={ts.inputTitle} hideTitle>
-            <PickEmpty
-              title={ts.pickLocationTitle}
-              description={state.isActive ? ts.pickRowDescription : ts.closedReadOnly}
-            />
-          </DetailBlock>
-        </>
-      );
-    }
-
-    const failed = saveResults.filter((result) => !result.ok);
-    const groupAxis: InputGroupAxis = target.kind === 'location' ? 'item' : 'location';
-    const focusIds = new Set(
-      target.kind === 'location' && target.focus !== null
-        ? targetLines
-            .filter(
-              (line) =>
-                target.focus !== null &&
-                line.itemId === target.focus.itemId &&
-                line.lotId === target.focus.lotId,
-            )
-            .map((line) => line.inventoryCountLineId)
-        : [],
-    );
-    const isFocusMissing =
-      target.kind === 'location' && target.focus !== null && focusIds.size === 0;
-
-    return (
-      <>
-        {pickerRow(
-          isReadOnly ? undefined : (
-            <div className="field-cell field-cell-unlabeled filter-actions-end">
-              <Button
-                size="sm"
-                leadingIcon={<Icon name="save" size={18} aria-hidden="true" />}
-                disabled={blockReason !== null || isWorking}
-                loading={save.isSaving}
-                aria-describedby={blockReason === null ? undefined : saveReasonId}
-                onClick={() => {
-                  void submitSave(editedLocationIds(inputRows));
-                }}
-              >
-                {ts.saveCounted}
-              </Button>
-              {blockReason !== null && (
-                <span id={saveReasonId} className="visually-hidden">
-                  {blockReason}
-                </span>
-              )}
-            </div>
-          ),
-        )}
-        {pickerErrors}
-      <DetailBlock title={title} hideTitle>
-        {lineSet.isError ? (
-          <LoadErrorBanner
-            error={lineSet.error}
-            onRetry={() => {
-              void lineSet.refetch();
-            }}
-          />
-        ) : lineSet.data === undefined ? (
-          <div role="status" aria-label={t.loading.lines}>
-            <SkeletonText lines={3} />
-          </div>
-        ) : (
-          <>
-            {targetLines.length === 0 || isFocusMissing ? (
-              <p className="iqc-inspection-action-note" data-tone="info" role="status">
-                <Icon name="info" size={16} aria-hidden />
-                {target.kind === 'location' && targetLines.length === 0
-                  ? ts.noLinesAtLocation
-                  : ts.arrivedAfterOpen}
-              </p>
-            ) : null}
-            {!lineSet.data.isComplete && (
-              <p className="field-error" role="status">
-                {t.reasons.linesTruncated}
-              </p>
-            )}
-            {locked.isError && <p className="field-note">{ts.lockedFailed}</p>}
-            {targetLines.length > 0 && (
-              <CountInputTable
-                rows={inputRows}
-                groupAxis={groupAxis}
-                isSingleLot={target.kind === 'lot'}
-                isBlind={isBlind}
-                isReadOnly={isReadOnly}
-                isLocked={isWorking}
-                focusLineIds={focusIds}
-                itemLabelOf={itemLabelOf}
-                locationLabelOf={locationLabelOf}
-                lotLabelOf={lotLabelOf}
-                reasonOptions={codeOptions.varianceReason}
-                onChangeQty={state.changeQty}
-                onChangeReason={state.changeReason}
-              />
-            )}
-          </>
-        )}
-
-        {saveResults.length > 0 && (saveResults.length > 1 || failed.length > 0) && (
-          <div role="status" aria-label={ts.saveResultTitle} className="inspection-hub-counts">
-            {saveResults.map((result) => (
-              <Chip
-                key={result.locationId}
-                variant="status"
-                size="sm"
-                status={result.ok ? 'success' : 'error'}
-              >
-                {result.ok
-                  ? ts.savedAt(locationLabelOf(result.locationId))
-                  : `${ts.failedAt(locationLabelOf(result.locationId))}${result.reason === undefined ? '' : ` — ${result.reason}`}`}
-              </Chip>
-            ))}
-          </div>
-        )}
-        <SaveErrorBanner
-          error={firstErrorOf(saveResults)}
-          onReload={() => {
-            void lineSet.refetch();
-            void state.detailQuery.refetch();
-          }}
-        />
-        {failed.some((result) => result.error?.kind === 'network') && (
-          <p className="field-error">{t.notes.saveRecheck}</p>
-        )}
-        {failed.length > 0 && saveResults.length > 1 && (
-          <div className="filter-actions">
-            <Button
-              variant="outlined"
-              size="sm"
-              disabled={isWorking}
-              onClick={() => {
-                void submitSave(failed.map((result) => result.locationId));
-              }}
-            >
-              {ts.retryFailed}
-            </Button>
-          </div>
-        )}
-      </DetailBlock>
-      </>
-    );
-  };
-
   if (warehouseId === null) {
     return <PickEmpty title={ts.noWarehouseTitle} description={ts.noCountsDescription} />;
   }
@@ -957,44 +564,14 @@ export const CountPane = ({
   return (
     <>
       {listBlock}
-      {/* 실사 상세 · 실사 입력은 작은 탭으로 나눈다 — 미실사 위치는 실사 입력 안으로 합쳤다(사용자 지시 2026-12-03). */}
+      {/*
+       * 실사 정보 · 실사 상세만 — 입력은 정보 탭(재고 정보 · LOT 정보)의 [실사 입력]으로 옮겼고, 작은 탭이 하나만 남아 막대를
+       * 걷었다(사용자 지시 2026-12-03). 위 목록 쪽 넘기기와는 줄로 갈라 둔다.
+       */}
       {(countId !== null || state.isNotFound) && (
-        /* 위 목록 쪽 넘기기와 줄로 갈라 두고, 탭 막대는 다른 탭과 같은 공용 Tabs 밑줄을 쓴다(사용자 지시 2026-12-03). */
         <div className="stock-status-detail-block is-divided stock-status-count-subtabs">
-        {countHead()}
-        <Tabs
-          aria-label={`${ts.subTabs.detail} · ${ts.subTabs.input}`}
-          items={[
-            {
-              value: 'detail',
-              label: ts.subTabs.detail,
-              content: subTab === 'detail' ? detailBlock() : null,
-            },
-            {
-              value: 'input',
-              label: ts.subTabs.input,
-              ...(detail !== undefined && state.isActive && detail.summary.uncountedCount > 0
-                ? {
-                    badge: (
-                      <Chip variant="status" status="info" size="sm">
-                        {t.detail.countValue(detail.summary.uncountedCount)}
-                      </Chip>
-                    ),
-                  }
-                : {}),
-              content: subTab === 'input' ? inputBlock() : null,
-            },
-          ]}
-          value={subTab}
-          onChange={(next) => {
-            const nextTab: CountSubTab = next === 'input' ? 'input' : 'detail';
-
-            if (nextTab === subTab) return;
-            /* 실사 입력을 떠날 때 저장하지 않은 입력이 있으면 버릴지 묻는다(부록 A). */
-            if (subTab === 'input') guard(() => onChangeSubTab(nextTab));
-            else onChangeSubTab(nextTab);
-          }}
-        />
+          {countHead()}
+          {detailBlock()}
         </div>
       )}
 
@@ -1022,4 +599,3 @@ export const CountPane = ({
   );
 };
 
-const EMPTY_LOCKED: ReadonlySet<number> = new Set();
