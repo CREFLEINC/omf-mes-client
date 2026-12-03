@@ -45022,80 +45022,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/logistics/shipment-lot-allocations': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * 출하 LOT 배분 목록
-     * @description P-04-01 이 납품라벨↔생산LOT 매칭을 판정받고, P-04-02 가 납품라벨 대상을 고른다. ⭐ 매칭 판정을 화면이 하지 않는다 — 서버가 배분을 보고 판정한다(P-04-01 §5-1 · 공유계약 C-6). 근거: P-04-01 · P-04-02 §5
-     */
-    get: {
-      parameters: {
-        query?: {
-          shipmentId?: number;
-          shipmentLineId?: number;
-          lotId?: number;
-          /** @description ⭐ 출하검사 합격분만. ⚠ P-24 — 납품 라벨이 더 이상 배분을 대상으로 하지 않으므로 「납품라벨 대상 목록이 합격만 활성」이라는 종전 쓰임은 사라졌다. 남은 쓰임은 포장 화면의 합격 여부 표시다 */
-          oqcPassed?: boolean;
-          /** @description 스캔한 «상자 번호»(handlingUnitNo)로 배분을 찾는다. ⭐ P-26 — 전에는 납품라벨 번호를 겨눴는데, 납품 라벨의 주인이 배분에서 «출하 단위»로 옮겨가 배분에 그 번호가 없어졌다. ⛔ 정확 일치다 — 부분 일치로 넓히면 스캔값 하나가 여러 배분을 물어 다른 물건을 집는다. ⚠ 아직 포장되지 않은 배분(handlingUnitId 없음)은 어떤 스캔값에도 걸리지 않는다. 일치하는 배분이 없으면 «빈 목록»이고 404 를 내지 않는다(종전과 같다) */
-          q?: string;
-          /** @description 스캔한 생산 LOT 값. shipmentId(납품라벨 스캔으로 정해진 출하)와 함께 주면 서버가 「이 출하의 배분에 이 LOT 이 있는가」를 판정한다 — 화면이 목록을 받아 비교하지 않는다(P-04-01 §5-1 · 공유계약 C-6) ⭐ 이 shipmentId 는 첫 스캔(q) 응답의 ShipmentLotAllocation.shipmentId 에서 그대로 얻는다 — 화면이 출하를 다시 조회하지 않는다(omf-mes#330 A). */
-          lotQ?: string;
-          /** @description 1 부터 */
-          page?: number;
-          /** @description 기본 50 */
-          size?: number;
-        };
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 목록 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': {
-              items: components['schemas']['ShipmentLotAllocation'][];
-              page: components['schemas']['PageMeta'];
-            };
-          };
-        };
-        /** @description 요청 오류 — 필수값 누락·허용되지 않은 값·형식 오류 등 검증 실패 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/logistics/stock-reinstatements': {
     parameters: {
       query?: never;
@@ -63529,8 +63455,7 @@ export interface components {
         | 'GOODS_ISSUE_LINE'
         | 'MOLD'
         | 'LOCATION'
-        | 'INSPECTION_RESULT'
-        | 'SHIPMENT_LOT_ALLOCATION';
+        | 'INSPECTION_RESULT';
       /**
        * Format: int64
        * @example 90101
@@ -63651,8 +63576,7 @@ export interface components {
           | 'GOODS_ISSUE_LINE'
           | 'MOLD'
           | 'LOCATION'
-          | 'INSPECTION_RESULT'
-          | 'SHIPMENT_LOT_ALLOCATION';
+          | 'INSPECTION_RESULT';
         /**
          * Format: int64
          * @example 771205
@@ -63750,8 +63674,7 @@ export interface components {
         | 'GOODS_ISSUE_LINE'
         | 'MOLD'
         | 'LOCATION'
-        | 'INSPECTION_RESULT'
-        | 'SHIPMENT_LOT_ALLOCATION';
+        | 'INSPECTION_RESULT';
       /**
        * Format: int64
        * @example 55021
@@ -76865,8 +76788,7 @@ export interface operations {
           | 'GOODS_ISSUE_LINE'
           | 'MOLD'
           | 'LOCATION'
-          | 'INSPECTION_RESULT'
-          | 'SHIPMENT_LOT_ALLOCATION';
+          | 'INSPECTION_RESULT';
         targetId?: number;
         /** @description 소속 LOT 로 찾는다. 개체 단위 출력물을 LOT 단위로 모아 볼 때 쓴다. */
         lotId?: number;
@@ -77191,8 +77113,7 @@ export interface operations {
           | 'GOODS_ISSUE_LINE'
           | 'MOLD'
           | 'LOCATION'
-          | 'INSPECTION_RESULT'
-          | 'SHIPMENT_LOT_ALLOCATION';
+          | 'INSPECTION_RESULT';
         /**
          * @description 대상 식별자 목록. 발행 상한과 같은 1000 이다.
          * @example [

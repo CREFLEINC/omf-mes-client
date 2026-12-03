@@ -4664,44 +4664,6 @@ on('GET', '/logistics/shipments', (_p, query) => {
   );
 });
 
-/* 출하 LOT 배분 — 씨앗이 가진 배분으로 답한다. 포장(P-04-01) 축은 서버와 함께 걷었다(2026-12-03). */
-const allocationRows = () =>
-  state.shipments.flatMap((shipment) => {
-    const request = state.shipmentRequests.find(
-      (row) => row.shipmentRequestId === shipment.shipmentRequestId,
-    );
-    const customer = state.partners.find((row) => row.partnerId === request?.customerId);
-
-    return (shipment.lines ?? []).flatMap((line) =>
-      (line.allocations ?? []).map((allocation) => ({
-        ...allocation,
-        shipmentRequestNo: request?.shipmentRequestNo,
-        customerName: customer?.partnerName,
-        shippingInspectionStatusCode:
-          allocation.shippingInspectionStatusCode ?? (allocation.oqcPassed ? 'PASSED' : 'PENDING'),
-      })),
-    );
-  });
-
-on('GET', '/logistics/shipment-lot-allocations', (_p, query) => {
-  const shipmentId = num(query, 'shipmentId');
-  const oqcPassed = bool(query, 'oqcPassed');
-  const rows = allocationRows();
-
-  /* LOT 축을 실제로 건다 — 무시하면 무엇을 물어도 배분이 있는 것으로 답한다. */
-  const lotId = num(query, 'lotId');
-
-  return page(
-    rows.filter(
-      (row) =>
-        (shipmentId === null || row.shipmentId === shipmentId) &&
-        (lotId === null || row.lotId === lotId) &&
-        (oqcPassed === null || row.oqcPassed === oqcPassed),
-    ),
-    query,
-  );
-});
-
 on('GET', '/logistics/shipments/{shipmentId}', (params) => {
   const shipment = state.shipments.find((row) => row.shipmentId === Number(params.shipmentId));
   return shipment === undefined
