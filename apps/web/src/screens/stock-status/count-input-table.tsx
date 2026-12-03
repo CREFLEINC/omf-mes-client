@@ -97,6 +97,9 @@ export const CountInputTable = ({
     }
   }
 
+  /* 묶음이 하나뿐이면(위치 하나 · 품목 하나) 묶음 머리 줄 없이 LOT만 펴 보인다 — 무엇의 줄인지는 위 고르기 · 안내 줄이 말한다(사용자 시안 2026-12-03). */
+  const isFlat = !isSingleLot && groups.size <= 1;
+
   const targetLabelOf = (row: CountInputRow): string =>
     isSingleLot
       ? locationLabelOf(row.line.locationId)
@@ -109,10 +112,12 @@ export const CountInputTable = ({
     key: 'target',
     header: isSingleLot
       ? ts.columns.location
-      : groupAxis === 'item'
+      : isFlat
+        ? ts.columns.lot
+        : groupAxis === 'item'
         ? ts.columns.itemLot
         : ts.columns.locationLot,
-    width: '220px',
+    width: '160px',
     render: (entry) =>
       entry.kind === 'more' ? (
         <Button
@@ -126,7 +131,7 @@ export const CountInputTable = ({
         </Button>
       ) : (
         <span title={targetLabelOf(entry.row)}>
-          {isSingleLot ? '' : '└ '}
+          {isSingleLot || isFlat ? '' : '└ '}
           {targetLabelOf(entry.row)}
         </span>
       ),
@@ -147,7 +152,15 @@ export const CountInputTable = ({
     align: 'center',
     render: lineCell((row) => (
       <>
-        {row.line.varianceQty === null ? t.values.empty : String(row.line.varianceQty)}
+        {row.line.varianceQty === null ? (
+          t.values.empty
+        ) : (
+          <span
+            className={row.line.varianceQty < 0 ? 'stock-status-count-variance-minus' : undefined}
+          >
+            {String(row.line.varianceQty)}
+          </span>
+        )}
         {row.isVarianceStale && <span className="field-note">{t.lineTable.varianceStale}</span>}
       </>
     )),
@@ -168,13 +181,14 @@ export const CountInputTable = ({
           )}
         </>
       ),
-      width: '136px',
+      /* 흐린 문구(「수량을 입력하세요」)가 잘리지 않는 폭(사용자 지시 2026-12-03). */
+      width: '184px',
       align: 'center',
       render: lineCell((row) => {
         if (isReadOnly) return row.line.counted ? row.line.countedQty : t.values.empty;
 
         return (
-          <div className="field-cell">
+          <div className="field-cell stock-status-count-qty-cell">
             <TextField
               size="sm"
               fullWidth
@@ -198,7 +212,8 @@ export const CountInputTable = ({
     {
       key: 'reason',
       header: ts.columns.reason,
-      width: '184px',
+      /* 흐린 문구(「차이 사유를 선택하세요」)가 잘리지 않는 폭. */
+      width: '224px',
       align: 'center',
       render: lineCell((row) => {
         if (isReadOnly) {
@@ -277,7 +292,7 @@ export const CountInputTable = ({
   };
 
   return (
-    <div ref={fit.ref} className="wide-table" style={resizable.style}>
+    <div ref={fit.ref} className="wide-table stock-status-count-input-table" style={resizable.style}>
       <Table
         density="compact"
         aria-label={ts.inputTitle}
@@ -288,8 +303,8 @@ export const CountInputTable = ({
             ? String(entry.row.line.inventoryCountLineId)
             : `more:${entry.groupKey}`
         }
-        groupBy={isSingleLot ? undefined : (entry) => entry.groupKey}
-        renderGroupHeader={isSingleLot ? undefined : (key) => groupHeader(key)}
+        groupBy={isSingleLot || isFlat ? undefined : (entry) => entry.groupKey}
+        renderGroupHeader={isSingleLot || isFlat ? undefined : (key) => groupHeader(key)}
         empty={<EmptyState size="sm" title={t.empty.noLinesTitle} />}
       />
     </div>

@@ -131,23 +131,28 @@ import { useStockCount } from './use-stock-count';
 const t = messages.stockStatus;
 const tc = messages.stocktaking.inStatus;
 
-/** 「실사」 칸 글자(명세 1-1). 「입력 중」은 저장하지 않은 줄이 있다는 표시라 눈에 띄게 칩으로 둔다. */
+/*
+ * 「실사」 칸(명세 1-1) — 실사 목록 상태 칸과 같은 상태 표식으로 보인다(사용자 지시 2026-12-03). 값은 그대로이고 색만 붙인다:
+ * 완료 초록 · 일부 파랑 · 미실사 회색 · 입력 중(저장 안 한 줄) 주황. 실사 줄이 없는 칸(—)은 표식 없이 둔다.
+ */
+const countCellBadge = (status: 'success' | 'info' | 'idle' | 'warning', label: string): ReactNode => (
+  <Chip variant="status" status={status} size="sm">
+    {label}
+  </Chip>
+);
+
 const countCellText = (status: CountCellStatus): ReactNode => {
   switch (status.kind) {
     case 'none':
       return tc.cell.none;
     case 'editing':
-      return (
-        <Chip variant="status" status="warning" size="sm">
-          {tc.cell.editing}
-        </Chip>
-      );
+      return countCellBadge('warning', tc.cell.editing);
     case 'done':
-      return tc.cell.done;
+      return countCellBadge('success', tc.cell.done);
     case 'uncounted':
-      return tc.cell.uncounted;
+      return countCellBadge('idle', tc.cell.uncounted);
     case 'partial':
-      return tc.cell.partial(status.counted, status.total);
+      return countCellBadge('info', tc.cell.partial(status.counted, status.total));
   }
 };
 
@@ -444,7 +449,7 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
    */
   const staysOnCountWhenPicking = isCountTab && count.selectedCountId !== null;
   /* 블라인드 실사를 고른 동안 수량을 가린다(명세 2장). */
-  const hideQuantities = canCount && count.isBlind;
+  const hideQuantities = canCount && count.column.isBlind;
   /* 미실사 위치 목록에서 고른 위치 — ③을 그 위치로 연다. 왼쪽 줄 · 보기 · 실사 · 창고가 바뀌면 푼다. */
   const [pickedCountLocation, setPickedCountLocation] = useState<number | null>(null);
   const [isOpenDialogVisible, setOpenDialogVisible] = useState(false);
@@ -851,7 +856,7 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
    * 「실사」 칸 — 진행 중 실사를 골랐을 때만, **지금 쪽에 보이는 행만** 계산한다(명세 1-1 · 10-1).
    * 위치별은 쪽에 나온 위치마다, 품목별 · LOT별은 쪽에 나온 품목마다 실사 줄을 읽는다. 창고 전체를 읽지 않는다.
    */
-  const showCountColumn = canCount && count.isActive;
+  const showCountColumn = canCount && count.column.isActive;
   const countLineFilters: CountLineFilter[] = !showCountColumn
     ? []
     : view === 'location'
@@ -860,7 +865,7 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
         )
       : [...new Set(rows.map((row) => row.itemId))].map((rowItemId) => ({ itemId: rowItemId }));
   const countLineSets = useCountLineSets(
-    showCountColumn ? count.selectedCountId : null,
+    showCountColumn ? count.column.countId : null,
     countLineFilters,
   );
   const countCell = (row: BalanceView): ReactNode => {
@@ -882,7 +887,10 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
           : true,
     );
 
-    return countCellText(countCellStatus(rowLines, count.drafts));
+    /* 칸 가운데 — 전 화면 「본문칸 왼쪽」 규칙이 칸 정렬을 덮어서 칸 안 상자로 가운데에 둔다(사용자 지시 2026-12-03). */
+    return (
+      <div className="stock-status-count-cell">{countCellText(countCellStatus(rowLines, count.drafts))}</div>
+    );
   };
 
   const balancePane = list.isError ? null : (
@@ -976,7 +984,6 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
         <RowDetailPane
           key={balanceRowKey(pickedRow)}
           row={pickedRow}
-          isStacked={isStacked}
           warehouseId={pickedTarget.warehouseId}
           scope={scope}
           itemCode={pickedRow.itemCode ?? t.values.empty}
@@ -1343,21 +1350,24 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
         guard={guardDrafts}
         subTab={countSubTab}
         onChangeSubTab={setCountSubTab}
+        isStacked={isStacked}
         onSelectCount={selectCount}
+        onDeselectCount={() => {
+          /* 고른 실사 풀기 — `ct`만 뗀다. 왼쪽 「실사」 칸은 그 창고의 가장 최근 진행 중 실사로 돌아간다. */
+          setSearchParams((prev) => {
+            const params = new URLSearchParams(prev);
+
+            params.delete(COUNT_KEYS.count);
+
+            return params;
+          });
+        }}
         onPickLocation={(locationId) => {
           setPickedCountLocation(locationId);
           setCountSubTab('input');
         }}
       />
     );
-
-  /* 블라인드 실사 동안 수불 이력은 수량을 담고 있어 내지 않는다(명세 2장). */
-  const blindHistoryNote = (
-    <p className="iqc-inspection-action-note" data-tone="info" role="status">
-      <Icon name="info" size={16} aria-hidden />
-      {tc.blindHistory}
-    </p>
-  );
 
   /*
    * 상세 탭 — LOT별 「LOT 정보 | 수불 이력 | 실사 이력」, 품목별 · 위치별 「재고 정보 | 실사 이력」(명세 1-2).
@@ -1376,17 +1386,16 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
           },
         ]
       : []),
-    ...(view === 'lot' && showInfoTabs
+    /* 블라인드 실사 동안 수불 이력은 수량을 담고 있어 탭째 내지 않는다(명세 2장 · 사용자 지시 2026-12-03). */
+    ...(view === 'lot' && showInfoTabs && !hideQuantities
       ? [
           {
             value: 'history',
             label: t.detailTabs.history,
             content:
               !isCountTab && detailTab === 'history'
-                ? hideQuantities && historySection !== null
-                  ? blindHistoryNote
-                  : /* 고른 LOT 이 없으면 LOT 정보 탭과 같은 「고르세요」를 낸다. */
-                    (historySection ?? detailPane())
+                ? /* 고른 LOT 이 없으면 LOT 정보 탭과 같은 「고르세요」를 낸다. */
+                  (historySection ?? detailPane())
                 : null,
           },
         ]
@@ -1396,15 +1405,6 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
           {
             value: COUNT_TAB,
             label: tc.tab,
-            ...(count.hasInProgress
-              ? {
-                  badge: (
-                    <Chip variant="status" status="info" size="sm">
-                      {tc.inProgressBadge}
-                    </Chip>
-                  ),
-                }
-              : {}),
             content: isCountTab ? countPane() : null,
           },
         ]
@@ -1412,7 +1412,7 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
   ];
   const detailTabValue = isCountTab
     ? COUNT_TAB
-    : view !== 'lot' && detailTab === 'history'
+    : (view !== 'lot' || hideQuantities) && detailTab === 'history'
       ? 'info'
       : detailTab;
 

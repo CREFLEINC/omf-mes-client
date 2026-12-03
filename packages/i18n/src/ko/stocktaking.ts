@@ -394,7 +394,6 @@ export const stocktaking = {
    */
   inStatus: {
     tab: '실사 이력',
-    inProgressBadge: '진행 중',
     column: '실사',
     listTitle: '실사 목록',
     detailTitle: '실사 상세',
@@ -411,13 +410,16 @@ export const stocktaking = {
     openWarehouseNote: '진행 중 실사가 있는 창고는 고를 수 없습니다.',
     openNoWarehouse: '실사를 열 수 있는 창고가 없습니다 — 모든 창고에 진행 중 실사가 있습니다.',
     subTabs: { detail: '실사 상세', input: '실사 입력' },
-    plannedFromPlaceholder: '계획일 시작 날짜를 입력하세요',
-    plannedToPlaceholder: '계획일 종료 날짜를 입력하세요',
     blindColumn: '블라인드 유무',
     blindBadge: '블라인드',
-    selectedCount: '고른 실사',
+    countInfoTitle: '실사 정보',
+    plannedFromLabel: '계획일 시작 선택',
+    plannedToLabel: '계획일 종료 선택',
     listFilterLabel: '실사 목록 조회 조건',
     inProgressChip: '진행',
+    uncountedPickerLabel: '미실사 위치',
+    pickLocationTitle: '위치를 고르면 실사 입력이 보입니다',
+    pickRowDescription: '위 실사 위치 · 미실사 위치에서 고르거나 왼쪽 목록에서 줄을 고릅니다.',
     locationPickerLabel: '실사 위치',
     locationOption: (location: string, remaining: number): string =>
       `${location} · 미실사 ${String(remaining)}건`,
@@ -426,10 +428,9 @@ export const stocktaking = {
     noCountsTitle: '이 창고의 실사가 없습니다',
     noCountsDescription: '위쪽 [실사 개시]로 시작합니다.',
     noSelectionTitle: '실사를 고르면 상세가 보입니다',
-    pickRowTitle: '왼쪽 목록에서 줄을 고르면 실사 입력이 보입니다',
     closeReasons: {
       COUNT_REMAINING: (remaining: number): string =>
-        `마감할 수 없음 — 실사하지 않은 줄 ${String(remaining)}건`,
+        `실사하지 않은 항목 ${String(remaining)}건이 존재하여 마감할 수 없습니다.`,
       VARIANCE_UNADJUSTED:
         '마감할 수 없음 — 조정 안 된 차이가 남아 있습니다. [차이 조정]에서 반영하세요.',
       ALREADY_CLOSED: '마감한 실사입니다.',
@@ -437,14 +438,13 @@ export const stocktaking = {
       unknown: '마감할 수 없음 — 서버가 마감을 막았습니다. 갱신 뒤 다시 확인하세요.',
     },
     adjustNotNeeded: '조정할 차이가 없습니다.',
-    uncountedTitle: '미실사 위치',
     uncountedNone: '실사하지 않은 위치가 없습니다',
-    uncountedOpen: (location: string): string => `${location} 실사 입력 열기`,
     columns: {
       itemLot: '품목 / LOT',
       locationLot: '위치 / LOT',
+      lot: 'LOT',
       location: '위치',
-      systemQty: '장부',
+      systemQty: '장부 수량',
       countedQty: '실물 수량',
       variance: '차이',
       reason: '차이 사유',
@@ -465,7 +465,6 @@ export const stocktaking = {
     failedAt: (location: string): string => `${location} 저장 못 함`,
     retryFailed: '못 한 위치 다시 저장',
     blindHidden: '블라인드 실사 중이라 수량을 가립니다.',
-    blindHistory: '블라인드 실사 중에는 수불 이력을 보이지 않습니다.',
     blindMark: '가림',
     cell: {
       none: '—',

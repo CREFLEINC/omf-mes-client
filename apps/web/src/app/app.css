@@ -18092,6 +18092,41 @@ dialog.layout-editor-dialog {
   max-width: 100%;
 }
 
+/*
+ * 「실사 이력」 조회 상자의 두 날짜 칸 — 같은 폭, 흐린 문구(「날짜를 선택하세요」) + 달력 아이콘이 잘리지 않는 만큼만(사용자 지시 2026-12-03).
+ * 줄이 좁으면 [조회] · [초기화] 묶음이 다음 줄로 내려간다(조회 줄 `flex-wrap`).
+ */
+.stock-status-count-filter .field-cell.stock-status-count-date {
+  flex: 0 0 auto;
+  width: 12rem;
+  min-width: 0;
+}
+
+.stock-status-count-filter .field-cell.stock-status-count-date > * {
+  width: 100%;
+}
+
+/*
+ * 「실사 입력」 실사 위치 · 미실사 위치 고르기 — 흐린 문구(「미실사 위치를 선택하세요」) + 펼침 표시가 다 들어가는 정한 폭.
+ * 전 화면 조회 줄 선택칸 176px 규칙보다 무겁게 클래스를 겹친다.
+ */
+/* 폭 = 흐린 문구 글자 폭 + 상자 안 여백 · 펼침 표시(64px), 덤 없이(사용자 지시 2026-12-03 · 약 650px 칸에서 단추와 한 줄). */
+.filter-bar > .field-cell.stock-status-count-location.stock-status-count-location.stock-status-count-location {
+  flex: 0 0 auto;
+  width: 220px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.filter-bar > .field-cell.stock-status-count-location.stock-status-count-location-uncounted.stock-status-count-location {
+  width: 236px;
+}
+
+.filter-bar > .field-cell.stock-status-count-location.stock-status-count-location.stock-status-count-location > :not(.field-label) {
+  width: 100%;
+  min-width: 0;
+}
+
 /* 「실사 목록」 제목 옆 건수 — 다른 목록 제목처럼 작은 글씨로 붙인다(omf-all-around#393). */
 .stock-status-count-list-title {
   display: flex;
@@ -18099,40 +18134,76 @@ dialog.layout-editor-dialog {
   gap: var(--space-2);
 }
 
-/* 제목을 숨긴 구획의 머리 줄 — 왼쪽 안내 줄 · 오른쪽 단추. */
-.stock-status-detail-head.is-untitled > .field-note {
-  margin: 0;
-}
-
-.stock-status-detail-head.is-untitled > :only-child:not(.field-note) {
-  margin-left: auto;
-}
-
-/* 고른 실사 머리 줄 — 작은 탭 막대 바로 위, 왼쪽 실사번호 · 상태, 오른쪽 [차이 조정] · [마감](omf-all-around#393). */
+/* 고른 실사 머리 줄 — 작은 탭 막대 바로 위, 항목 | 값 표 아래 왼쪽 안내 · 오른쪽 [차이 조정] · [마감](omf-all-around#393). */
 .stock-status-count-head {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.stock-status-count-head-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+/* 「실사 정보」 제목 줄 — 제목 · 까닭 띠는 왼쪽부터, 단추는 오른쪽 끝. 좁으면 줄바꿈. */
+.stock-status-detail-head.stock-status-count-head-title {
+  justify-content: flex-start;
 }
 
-.stock-status-count-head-id {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+.stock-status-count-head-actions {
+  margin-left: auto;
+  justify-content: flex-end;
 }
 
-.stock-status-count-head-note {
-  justify-self: end;
+/* 마감이 막힌 까닭 — 글 길이만큼(안내 띠와 같다), 칸보다 길면 칸 안에서 줄바꿈 · 넘치지 않는다(사용자 지시 2026-12-03). */
+.iqc-inspection-action-note.stock-status-count-head-note {
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
   margin: 0;
-  text-align: right;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 실사 입력 첫 줄 — 본 화면 조회 줄(`.filter-bar`)과 같은 칸 배치, 단추 묶음은 오른쪽 끝(`filter-actions-end`). */
+.stock-status-count-input-row.filter-bar {
+  column-gap: var(--space-2);
+  margin-bottom: 0;
+}
+
+/* [실사 수량 저장] — 오른쪽 끝, 단추 묶음은 줄바꿈하지 않는다. */
+.stock-status-count-input-row > .filter-actions-end {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  white-space: nowrap;
+}
+
+/* 고르기 오른쪽 정보 표시 — 고르기 상자 높이의 가운데. */
+.filter-bar > .field-cell.stock-status-count-note-cell {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height-md);
+}
+
+/* 실물 수량 입력칸 — 긴 LOT 번호가 열 폭을 가져가도 흐린 문구(「수량을 입력하세요」)가 다 보이는 폭은 지킨다. */
+.stock-status-count-qty-cell {
+  min-width: 152px;
+}
+
+/* 실사 입력 표 — 열 폭 합보다 좁으면 줄이지 않고 표 안에서 옆으로 구른다(입력칸 흐린 문구가 잘리지 않게). 상세 칸의 `min-width: 0` 규칙보다 무겁게. */
+.list-detail-detail .stock-status-detail-block .wide-table.stock-status-count-input-table table {
+  min-width: var(--col-floor, 0px);
+}
+
+/* 왼쪽 재고 표 「실사」 칸 — 표식을 칸 가운데에. */
+.stock-status-count-cell {
+  text-align: center;
+}
+
+/* 실사 입력 차이 — 모자라면(음수) 빨강. */
+.stock-status-count-variance-minus {
+  color: var(--semantic-error-text);
+  font-weight: 700;
 }
 
 /* 구획은 격자라 자동 열이 표의 최소 폭만큼 커진다 — 열을 칸 폭으로 묶는다. */
@@ -45920,12 +45991,16 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
 }
 
 /*
- * 현황 관리 「실사 이력」의 실사 목록 — 본문칸도 모두 가운데(omf-all-around#393 · 사용자 지시 2026-12-03).
+ * 현황 관리 「실사 이력」의 실사 목록 · 왼쪽 「재고 잔액 목록」 · 오른쪽 재고 정보의 LOT별 재고 · 처리 대기 표 — 본문칸도 모두 가운데(omf-all-around#393 · 사용자 지시 2026-12-03).
  * 위 「본문칸 왼쪽」 규칙보다 무거워야 이긴다(계측기 마스터 목록과 같은 방식).
  */
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
-  .stock-status-count-table.stock-status-count-table.stock-status-count-table.stock-status-count-table
+  :is(.stock-status-count-table, .stock-status-balance-table, .stock-status-row-detail-table):is(
+      .stock-status-count-table, .stock-status-balance-table, .stock-status-row-detail-table
+    ):is(.stock-status-count-table, .stock-status-balance-table, .stock-status-row-detail-table):is(
+      .stock-status-count-table, .stock-status-balance-table, .stock-status-row-detail-table
+    )
   table
   > tbody
   > tr

@@ -202,6 +202,43 @@ export const useUncountedLines = (inventoryCountId: number | null): UseQueryResu
   });
 };
 
+/**
+ * 실사의 위치 전부(실사 · 미실사 모두) — 「실사 위치」 고르기(사용자 지시 2026-12-03). 줄을 한 쪽(200줄)씩 `page.total`까지 읽어
+ * 위치만 모은다. 한 쪽이라도 실패하면 조회 전체가 실패한다.
+ */
+export const useCountLocationIds = (inventoryCountId: number | null): UseQueryResult<number[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [...countKeys.linesOf(inventoryCountId), 'locations', 'all'] as const,
+    enabled: inventoryCountId !== null,
+    queryFn: async () => {
+      if (inventoryCountId === null) throw new Error('실사를 고르기 전에는 줄을 조회하지 않습니다.');
+
+      const ids = new Set<number>();
+      let seen = 0;
+
+      for (let page = 1; ; page += 1) {
+        const data = await runRequest(() =>
+          client.GET('/inventory/counts/{inventoryCountId}/lines', {
+            params: {
+              path: { inventoryCountId },
+              query: { page, size: LOCATION_LINE_PAGE_SIZE },
+            },
+          }),
+        );
+
+        for (const line of data.items) ids.add(line.locationId);
+        seen += data.items.length;
+
+        if (seen >= data.page.total || data.items.length === 0) break;
+      }
+
+      return [...ids];
+    },
+  });
+};
+
 /** 조정 목록 한 쪽 크기 — 실사 하나에 걸린 조정은 많지 않다. */
 const ADJUSTMENT_PAGE_SIZE = 100;
 /** 취소된 조정은 줄을 잠그지 않는다(명세 10-2). */

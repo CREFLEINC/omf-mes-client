@@ -14,14 +14,13 @@ import { useWarehouseCounts } from './count-queries';
 /**
  * 현황 관리 안의 재고실사 상태(omf-all-around#393) — 고른 실사 · 실물 수량 입력 · 이번에 마감한 실사.
  *
- * **고른 실사**는 주소의 `ct`가 정한다. 없으면 그 창고의 **진행 중 실사 중 가장 최근 것**이다(명세 0장 3) —
- * 주소에 적지 않는다(기본값은 주소에 적지 않는다는 이 화면의 규칙과 같다).
+ * **고른 실사**(오른쪽 실사 이력의 머리 줄 · 작은 탭)는 주소의 `ct`만 정한다 — 저절로 고르지 않는다.
+ * **왼쪽 「실사」 칸 · 블라인드 가림**은 고른 실사가 있으면 그것, 없으면 그 창고의 **진행 중 실사 중 가장 최근 것**을
+ * 쓴다(명세 0장 3 · 사용자 지시 2026-12-03 — 실사 목록을 누르지 않아도 칸이 선다). 주소에 적지 않는다.
  *
  * **입력**은 실사 줄 번호마다 든다(`line-draft.ts`) — 주소에 싣지 않는다. 고른 실사가 바뀌면 비운다.
  */
 export interface StockCountState {
-  /** 이 창고에 진행 중 실사가 있는가 — 「실사 이력」 탭 이름 옆 「진행 중」. */
-  hasInProgress: boolean;
   selectedCountId: number | null;
   detail: CountDetailView | undefined;
   detailQuery: ReturnType<typeof useInventoryCountDetail>;
@@ -32,6 +31,8 @@ export interface StockCountState {
   /** 고른 실사가 진행 중인가 — 입력 · 「실사」 칸 · 블라인드 가림이 이 값에 걸린다. */
   isActive: boolean;
   isBlind: boolean;
+  /** 왼쪽 「실사」 칸 · 블라인드 가림이 쓰는 실사 — 고른 실사, 없으면 그 창고의 가장 최근 진행 중 실사. */
+  column: { countId: number | null; isActive: boolean; isBlind: boolean };
   drafts: LineDrafts;
   changeQty: (inventoryCountLineId: number, text: string) => void;
   changeReason: (inventoryCountLineId: number, code: string) => void;
@@ -62,10 +63,13 @@ export const useStockCount = ({
     enabled && warehouseId !== null ? { warehouseId, inProgressOnly: true, size: 1 } : null,
   );
   const latestId = latest.data?.items[0]?.inventoryCountId ?? null;
-  const selectedCountId = enabled ? (urlCountId ?? latestId) : null;
+  const selectedCountId = enabled ? urlCountId : null;
+  const columnCountId = enabled ? (urlCountId ?? latestId) : null;
 
   const detailQuery = useInventoryCountDetail(selectedCountId);
   const detail = detailQuery.data;
+  /* 고른 실사와 같으면 같은 조회를 함께 쓴다(같은 키). */
+  const columnDetail = useInventoryCountDetail(columnCountId).data;
   const [closedCountId, setClosedCountId] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<LineDrafts>(EMPTY_LINE_DRAFTS);
 
@@ -79,9 +83,19 @@ export const useStockCount = ({
     (detail.summary.closeBlockedReasonCode === 'ALREADY_CLOSED' ||
       closedCountId === selectedCountId);
 
+  const isColumnClosed =
+    columnDetail !== undefined &&
+    (columnDetail.summary.closeBlockedReasonCode === 'ALREADY_CLOSED' ||
+      closedCountId === columnCountId);
+  const isColumnActive = columnDetail !== undefined && !isColumnClosed;
+
   return {
-    hasInProgress: (latest.data?.page.total ?? 0) > 0,
     selectedCountId,
+    column: {
+      countId: columnCountId,
+      isActive: isColumnActive,
+      isBlind: isColumnActive && columnDetail.count.blindCount,
+    },
     detail,
     detailQuery,
     isNotFound: detailQuery.isError && isNotFoundError(detailQuery.error),

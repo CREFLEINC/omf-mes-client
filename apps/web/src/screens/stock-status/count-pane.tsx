@@ -40,6 +40,7 @@ import { CountInputTable, type InputGroupAxis } from './count-input-table';
 import { editedLocationIds, inputBlockReason, toInputRows, type CountLine } from './count-lines';
 import {
   useCountLineSet,
+  useCountLocationIds,
   useCountLocationSave,
   useCountStatusNames,
   useLockedCountLineIds,
@@ -50,6 +51,8 @@ import {
   type LocationSaveResult,
 } from './count-queries';
 import { DetailBlock, InfoTable, PickEmpty } from './detail-block';
+import { FieldLabel } from './field-label';
+import { InfoTip } from '../../patterns/info-tip';
 import { LoadErrorBanner } from './load-error-banner';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { PageNav } from './page-nav';
@@ -117,9 +120,13 @@ export interface CountPaneProps {
   knownLotNames: ReadonlyMap<number, string>;
   /** 저장 안 한 입력이 있으면 버릴지 먼저 묻고 옮긴다(부록 A). */
   guard: (action: () => void) => void;
+  /** 상하 배치(상세 칸이 넓다) — 실사번호 · 창고를 한 줄 두 짝으로 둔다(사용자 지시 2026-12-03). */
+  isStacked?: boolean;
   subTab: CountSubTab;
   onChangeSubTab: (next: CountSubTab) => void;
   onSelectCount: (inventoryCountId: number) => void;
+  /** 고른 실사를 다시 눌러 푼다(사용자 지시 2026-12-03). */
+  onDeselectCount: () => void;
   onPickLocation: (locationId: number) => void;
 }
 
@@ -142,9 +149,11 @@ export const CountPane = ({
   locationLookup,
   knownLotNames,
   guard,
+  isStacked = false,
   subTab,
   onChangeSubTab,
   onSelectCount,
+  onDeselectCount,
   onPickLocation,
 }: CountPaneProps) => {
   const toast = useToast();
@@ -252,6 +261,8 @@ export const CountPane = ({
 
   /* ② 미실사 위치 — 미실사 줄만 한 쪽(200줄)씩 끝까지 읽어 위치를 모은다(명세 1-1 · 2장 · 10-1). */
   const uncounted = useUncountedLines(state.isActive ? countId : null);
+  /* 「실사 위치」 고르기 — 실사의 위치 전부(마감한 실사도 결과를 위치별로 본다). */
+  const allLocations = useCountLocationIds(detail === undefined ? null : countId);
   /* 위치마다 남은 미실사 줄 수 — 실사 입력의 위치 고르기 선택지에 붙인다(미실사 줄 전부에서 센다). */
   const uncountedByLocation = new Map<number, number>();
 
@@ -350,9 +361,11 @@ export const CountPane = ({
         <div className="filter-bar">
           <DateRangeFields
             clearable
-            startLabel={t.fields.plannedDateFrom}
-            endLabel={t.fields.plannedDateTo}
-            placeholders={[ts.plannedFromPlaceholder, ts.plannedToPlaceholder]}
+            startLabel={ts.plannedFromLabel}
+            endLabel={ts.plannedToLabel}
+            placeholder={messages.common.selectDate}
+            /* 두 날짜 칸은 같은 폭 — 흐린 문구와 달력 아이콘이 다 들어가는 만큼만, 좁으면 단추가 다음 줄로 내려간다(사용자 지시 2026-12-03). */
+            className="stock-status-count-date"
             from={draftFilters.from}
             to={draftFilters.to}
             onChange={(from, to) => {
@@ -440,7 +453,11 @@ export const CountPane = ({
               rows={listRows}
               getRowId={(row) => String(row.inventoryCountId)}
               activeId={countId === null ? null : String(countId)}
-              rowLabel={(row) => t.actions.selectRow(row.inventoryCountNo)}
+              rowLabel={(row) =>
+                row.inventoryCountId === countId
+                  ? messages.stockStatus.actions.deselectRow(row.inventoryCountNo)
+                  : t.actions.selectRow(row.inventoryCountNo)
+              }
               /* 계획일 정렬은 서버가 한다(전체 결과를 정렬해 쪽을 나눈다) — 바꾸면 첫 쪽부터. */
               sort={{
                 key: 'plannedDate',
@@ -451,10 +468,12 @@ export const CountPane = ({
                 setListPage(1);
               }}
               onActivate={(row) => {
-                if (row.inventoryCountId === countId || isWorking) return;
+                if (isWorking) return;
 
+                /* 고른 실사를 다시 누르면 푼다 — 왼쪽 목록과 같다. 저장 안 한 입력이 있으면 버릴지 먼저 묻는다. */
                 guard(() => {
-                  onSelectCount(row.inventoryCountId);
+                  if (row.inventoryCountId === countId) onDeselectCount();
+                  else onSelectCount(row.inventoryCountId);
                 });
               }}
               empty={
@@ -510,19 +529,29 @@ export const CountPane = ({
               : reasonCode === 'ALREADY_CLOSED'
                 ? ts.closeReasons.ALREADY_CLOSED
                 : ts.closeReasons.unknown;
+    /* 실사하지 않은 항목이 남았으면 할 수 있는 일이 실사 입력뿐이다 — [차이 조정] · [마감]을 내지 않는다(사용자 지시 2026-12-03). */
+    const showActions = state.isActive && reasonCode !== 'COUNT_REMAINING';
     /* 이 화면에서 막 마감했으면 서버 상태를 다시 읽기 전에도 마감으로 보인다. */
     const statusCode = state.isClosed ? 'COMPLETED' : detail.count.statusCode;
 
     return (
-      <section className="stock-status-count-head" aria-label={ts.selectedCount}>
-        <div className="stock-status-count-head-row">
-          <div className="stock-status-count-head-id">
-            <strong>{detail.count.inventoryCountNo}</strong>
-            {statusBadge(statusCode)}
-            {detail.count.blindCount && blindBadge}
-          </div>
-          {state.isActive && (
-            <div className="filter-actions">
+      <section className="stock-status-count-head" aria-label={ts.countInfoTitle}>
+        {/* 제목 줄 — 「실사 정보」(재고 정보 제목과 같은 모양) · 마감이 막힌 까닭 띠 · 오른쪽 끝 단추(사용자 지시 2026-12-03). */}
+        <div className="stock-status-detail-head stock-status-count-head-title">
+          <h3 className="stock-status-detail-title">{ts.countInfoTitle}</h3>
+          {closeReason !== null && (
+            <p
+              id={closeReasonId}
+              className="iqc-inspection-action-note stock-status-count-head-note"
+              data-tone="warning"
+              role="status"
+            >
+              <Icon name="warning" size={16} aria-hidden />
+              {closeReason}
+            </p>
+          )}
+          {showActions && (
+            <div className="filter-actions stock-status-count-head-actions">
               <Button
                 variant="outlined"
                 size="sm"
@@ -549,11 +578,31 @@ export const CountPane = ({
             </div>
           )}
         </div>
-        {closeReason !== null && (
-          <p id={closeReasonId} className="field-note stock-status-count-head-note" role="status">
-            {closeReason}
-          </p>
-        )}
+        {/* 재고 정보 탭과 같은 항목 | 값 표 — 실사번호 · 창고는 한 줄씩, 나머지는 둘씩 짝(사용자 시안 2026-12-03). */}
+        <InfoTable
+          label={ts.countInfoTitle}
+          items={[
+            {
+              key: 'no',
+              label: t.table.inventoryCountNo,
+              value: <strong className="stock-status-item-code">{detail.count.inventoryCountNo}</strong>,
+              wide: !isStacked,
+            },
+            { key: 'warehouse', label: t.table.warehouse, value: warehouseLabel, wide: !isStacked },
+            {
+              key: 'type',
+              label: t.table.countType,
+              value: codeNameOf(codeLists.names.countType, detail.count.countTypeCode),
+            },
+            { key: 'status', label: t.table.status, value: statusBadge(statusCode) },
+            { key: 'planned', label: t.table.plannedDate, value: detail.count.plannedDate },
+            {
+              key: 'blind',
+              label: t.table.blindCount,
+              value: detail.count.blindCount ? blindBadge : null,
+            },
+          ]}
+        />
         <SaveErrorBanner
           error={close.error}
           onReload={() => {
@@ -632,107 +681,116 @@ export const CountPane = ({
     );
   };
 
-  /* ---------- 미실사 위치 목록 — 실사 입력에서 위치를 아직 고르지 않았을 때 위치 고르기 아래에 보인다(사용자 지시 2026-12-03). ---------- */
-  const uncountedBlock = (): ReactNode => {
-    if (detail === undefined) return null;
+  /* ---------- ③ ---------- */
+  const inputBlock = (): ReactNode => {
+    if (countId === null || detail === undefined) return null;
 
-    if (!state.isActive || detail.summary.uncountedCount === 0) {
-      return (
-        <DetailBlock title={ts.uncountedTitle} hideTitle>
-          <p className="field-note">{ts.uncountedNone}</p>
-        </DetailBlock>
+    /*
+     * 위 위치 고르기 두 칸(사용자 지시 2026-12-03) — 「실사 위치」는 실사의 위치 전부(이미 센 위치도 다시 열어 고친다),
+     * 「미실사 위치」는 아직 세지 않은 위치만 남은 건수와 함께. 어느 쪽에서 골라도 그 위치의 줄을 연다.
+     * 지금 위치(고른 위치, 없으면 왼쪽에서 고른 줄의 위치)가 그 칸 목록에 있으면 그 칸의 값으로 보인다.
+     */
+    const currentLocationId = pickedLocationId ?? rowLocationId;
+    const pickLocation = (value: string): void => {
+      const locationId = Number(value);
+
+      if (!Number.isInteger(locationId) || locationId === currentLocationId) return;
+
+      guard(() => {
+        onPickLocation(locationId);
+      });
+    };
+    const allLocationIds = allLocations.data ?? [];
+    const valueIn = (ids: readonly number[]): string | null =>
+      currentLocationId !== null && ids.includes(currentLocationId) ? String(currentLocationId) : null;
+    const locationSelect = (
+      key: 'all' | 'uncounted',
+      label: string,
+      options: { value: string; label: string }[],
+      value: string | null,
+      isPending: boolean,
+    ): ReactNode => (
+      /* 본 화면 조회 줄 칸과 같은 모양 — 이름은 위, 고르기는 아래(사용자 지시 2026-12-03). */
+      <div className={`field-cell stock-status-count-location stock-status-count-location-${key}`}>
+        <FieldLabel htmlFor={`${reasonIdRoot}-loc-${key}`} label={label} />
+        <Select
+          id={`${reasonIdRoot}-loc-${key}`}
+          searchable
+          options={options}
+          value={value}
+          placeholder={messages.screenPatterns.referencePicker.select(label)}
+          disabled={isWorking || isPending}
+          onChange={pickLocation}
+        />
+      </div>
+    );
+    const hasUncounted = state.isActive && uncountedLocationIds.length > 0;
+    /* 한 줄 — 왼쪽 두 고르기, 오른쪽 [실사 수량 저장](고르기 아랫선에 맞춤). 좁으면 단추가 아랫줄로 내려간다. */
+    /* 대상 이름 · 장부 기준 안내 — 고르기 오른쪽 정보 표시, 올리거나 초점을 주면 말풍선(실사 개시 창 창고 칸과 같다 · 사용자 지시 2026-12-03). */
+    const targetNote =
+      target === null ? undefined : (
+        <div className="field-cell field-cell-unlabeled stock-status-count-note-cell">
+          <InfoTip
+            text={[targetTitle, state.isActive ? ts.inputNote : ts.closedReadOnly]
+              .filter((part) => part !== null)
+              .join(' · ')}
+          />
+        </div>
       );
-    }
-
-    return (
-      <DetailBlock title={ts.uncountedTitle} hideTitle>
-        {uncounted.isError ? (
+    const pickerRow = (save?: ReactNode): ReactNode => (
+      <div className="filter-bar stock-status-count-input-row">
+          {locationSelect(
+            'all',
+            ts.locationPickerLabel,
+            allLocationIds.map((locationId) => ({
+              value: String(locationId),
+              label: locationLabelOf(locationId),
+            })),
+            valueIn(allLocationIds),
+            allLocations.isPending,
+          )}
+          {hasUncounted &&
+            locationSelect(
+              'uncounted',
+              ts.uncountedPickerLabel,
+              uncountedLocationIds.map((locationId) => ({
+                value: String(locationId),
+                label: ts.locationOption(
+                  locationLabelOf(locationId),
+                  uncountedByLocation.get(locationId) ?? 0,
+                ),
+              })),
+              valueIn(uncountedLocationIds),
+              uncounted.isPending,
+            )}
+          {state.isActive && uncounted.isSuccess && uncountedLocationIds.length === 0 && (
+            <div className="field-cell field-cell-unlabeled">
+              <span className="field-note">{ts.uncountedNone}</span>
+            </div>
+          )}
+        {targetNote}
+        {save}
+      </div>
+    );
+    const pickerErrors = (
+      <>
+        {allLocations.isError && (
+          <LoadErrorBanner
+            error={allLocations.error}
+            onRetry={() => {
+              void allLocations.refetch();
+            }}
+          />
+        )}
+        {uncounted.isError && (
           <LoadErrorBanner
             error={uncounted.error}
             onRetry={() => {
               void uncounted.refetch();
             }}
           />
-        ) : uncounted.isPending ? (
-          <SkeletonText lines={1} />
-        ) : uncountedLocationIds.length === 0 ? (
-          <p className="field-note">{ts.uncountedNone}</p>
-        ) : (
-          <div className="inspection-hub-counts" role="group" aria-label={ts.uncountedTitle}>
-            {uncountedLocationIds.map((locationId) => {
-              const label = locationLabelOf(locationId);
-              const isPicked = pickedLocationId === locationId;
-
-              return (
-                <Chip
-                  key={locationId}
-                  variant="filter"
-                  size="sm"
-                  selected={isPicked}
-                  aria-pressed={isPicked}
-                  aria-label={ts.uncountedOpen(label)}
-                  onSelectedChange={() => {
-                    if (isPicked || isWorking) return;
-
-                    guard(() => {
-                      onPickLocation(locationId);
-                    });
-                  }}
-                >
-                  {label}
-                </Chip>
-              );
-            })}
-          </div>
         )}
-      </DetailBlock>
-    );
-  };
-
-  /* ---------- ③ ---------- */
-  const inputBlock = (): ReactNode => {
-    if (countId === null || detail === undefined) return null;
-
-    /*
-     * 위 위치 고르기 — 미실사 위치(남은 줄 수와 함께) 중 하나를 고르면 그 위치의 줄을 연다(미실사 위치 탭에서 누른 것과 같다).
-     * 왼쪽 줄에서 열었으면 그 줄의 위치가 목록에 있을 때 그 위치를 지금 값으로 보인다(사용자 지시 2026-12-03).
-     */
-    const pickerOptions = uncountedLocationIds.map((locationId) => ({
-      value: String(locationId),
-      label: ts.locationOption(locationLabelOf(locationId), uncountedByLocation.get(locationId) ?? 0),
-    }));
-    const currentLocationId = pickedLocationId ?? rowLocationId;
-    const pickerValue =
-      currentLocationId !== null && uncountedLocationIds.includes(currentLocationId)
-        ? String(currentLocationId)
-        : null;
-    const locationPicker = state.isActive && (
-      <div className="filter-bar">
-        <div className="field-cell">
-          <label className="field-label" htmlFor={`${reasonIdRoot}-loc`}>
-            {ts.locationPickerLabel}
-          </label>
-          <Select
-            id={`${reasonIdRoot}-loc`}
-            searchable
-            /* 위치 이름 · 남은 건수가 잘리지 않게 고른 값 폭에 맞춘다. */
-            fitValue
-            options={pickerOptions}
-            value={pickerValue}
-            placeholder={messages.screenPatterns.referencePicker.select(ts.locationPickerLabel)}
-            disabled={isWorking || uncounted.isPending}
-            onChange={(value) => {
-              const locationId = Number(value);
-
-              if (!Number.isInteger(locationId) || locationId === currentLocationId) return;
-
-              guard(() => {
-                onPickLocation(locationId);
-              });
-            }}
-          />
-        </div>
-      </div>
+      </>
     );
 
     const saveReasonId = `${reasonIdRoot}-save`;
@@ -742,14 +800,14 @@ export const CountPane = ({
     if (target === null) {
       return (
         <>
-          {locationPicker}
-          {state.isActive ? (
-            uncountedBlock()
-          ) : (
-            <DetailBlock title={ts.inputTitle} hideTitle>
-              <PickEmpty title={ts.pickRowTitle} description={ts.closedReadOnly} />
-            </DetailBlock>
-          )}
+          {pickerRow()}
+          {pickerErrors}
+          <DetailBlock title={ts.inputTitle} hideTitle>
+            <PickEmpty
+              title={ts.pickLocationTitle}
+              description={state.isActive ? ts.pickRowDescription : ts.closedReadOnly}
+            />
+          </DetailBlock>
         </>
       );
     }
@@ -773,21 +831,9 @@ export const CountPane = ({
 
     return (
       <>
-        {locationPicker}
-      <DetailBlock
-        title={title}
-        hideTitle
-        /* 제목에만 있던 대상 이름 · 장부 기준 안내는 작은 흐린 줄로 남긴다(사용자 지시 2026-12-03). */
-        lead={
-          <p className="field-note">
-            {[targetTitle, isReadOnly ? ts.closedReadOnly : ts.inputNote]
-              .filter((part) => part !== null)
-              .join(' · ')}
-          </p>
-        }
-        actions={
+        {pickerRow(
           isReadOnly ? undefined : (
-            <div className="field-cell">
+            <div className="field-cell field-cell-unlabeled filter-actions-end">
               <Button
                 disabled={blockReason !== null || isWorking}
                 loading={save.isSaving}
@@ -804,9 +850,10 @@ export const CountPane = ({
                 </span>
               )}
             </div>
-          )
-        }
-      >
+          ),
+        )}
+        {pickerErrors}
+      <DetailBlock title={title} hideTitle>
         {lineSet.isError ? (
           <LoadErrorBanner
             error={lineSet.error}

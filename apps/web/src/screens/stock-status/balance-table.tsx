@@ -346,7 +346,8 @@ export const buildBalanceColumns = ({
             key: 'count',
             header: messages.stocktaking.inStatus.column,
             width: WIDTH.count,
-            align: QTY_ALIGN,
+            /* 실사 표식은 칸 가운데(사용자 지시 2026-12-03). */
+            align: 'center',
             render: countCell,
           },
         ];
