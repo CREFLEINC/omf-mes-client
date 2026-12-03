@@ -464,7 +464,6 @@ export const stocktaking = {
     failedAt: (location: string): string => `${location} 저장 못 함`,
     retryFailed: '못 한 위치 다시 저장',
     blindHidden: '블라인드 실사 중이라 수량을 가립니다.',
-    blindMark: '가림',
     cell: {
       none: '—',
       editing: '입력 중',

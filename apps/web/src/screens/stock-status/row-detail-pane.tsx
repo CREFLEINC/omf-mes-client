@@ -1,5 +1,6 @@
 import { Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import type { ReactNode } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import type { StockCodeNames } from './code-names';
@@ -46,8 +47,15 @@ export const RowDetailPane = ({
   codeNames,
   hideQuantities = false,
 }: RowDetailPaneProps) => {
-  const qty = (value: number): string | number =>
-    hideQuantities ? messages.stocktaking.inStatus.blindMark : value;
+  /* 블라인드 실사 중에는 수량 대신 「블라인드」 표식(LOT 정보 초기 수량과 같다 · 사용자 지시 2026-12-03). */
+  const qty = (value: number): ReactNode =>
+    hideQuantities ? (
+      <Chip variant="status" size="sm" status="idle">
+        {messages.stocktaking.inStatus.blindBadge}
+      </Chip>
+    ) : (
+      value
+    );
   const lots = useBalanceList({
     groupBy: 'LOT',
     warehouseId,

@@ -256,7 +256,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     failedAt: (location: string): string => `Chưa lưu được ${location}`,
     retryFailed: 'Lưu lại các vị trí chưa lưu được',
     blindHidden: 'Đang kiểm kê mù nên số lượng được ẩn.',
-    blindMark: 'Ẩn',
     cell: {
       none: '—',
       editing: 'Đang nhập',
