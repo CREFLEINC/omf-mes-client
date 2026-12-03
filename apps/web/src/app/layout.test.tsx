@@ -1547,6 +1547,17 @@ describe('AppLayout — 화면 검색', () => {
     ]);
   });
 
+  /** 첫 탭도 이름이 걸리면 따로 선다 — 「자재」에 「자재 재고 관리 › 자재 현황 관리」(omf-all-around#387). */
+  it('묶음 이름이 걸려도 이름이 걸린 첫 탭이 따로 선다', async () => {
+    const { user } = renderLayout('본문 내용', { expandGroups: false });
+
+    await user.type(searchBox(), '자재');
+
+    expect(
+      within(navSidebar()).getByRole('link', { name: '자재 재고 관리 › 자재 현황 관리' }),
+    ).toHaveAttribute('href', '/logistics/stock-status');
+  });
+
   /** 맞는 항목이 하나도 없는 묶음은 **이름도 서지 않는다** — 눌러도 빌 묶음을 남기지 않는다. */
   it('맞는 항목이 없는 묶음은 사라진다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
