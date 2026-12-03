@@ -99,9 +99,7 @@ export const ReceiptLines = ({
                   )}
                   {/* 실물대로 받는다. 사유를 담을 자리가 계약에 없어 지어내지 않는다. */}
                   {differsFromExpected(line) ? (
-                    <p className="receipt-lines__note">
-                      {line.from === 'lot' ? t.contents.differsGood : t.contents.differs}
-                    </p>
+                    <p className="receipt-lines__note">{t.contents.differsGood}</p>
                   ) : null}
                   {/* 입고는 막지 않는다. 막히는 것은 하류의 피킹·출하다. */}
                   {statusOf(line) === INSPECTION_PENDING ? (

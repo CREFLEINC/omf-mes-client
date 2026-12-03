@@ -35,7 +35,7 @@ const source = (values: [number, string][], overrides: Partial<ReferenceSource> 
     ...overrides,
   }) satisfies ReferenceSource;
 
-/* 품목 · LOT · 위치 칸은 응답의 값을 그린다(omf-all-around#379) — 참조로 푸는 것은 단위 · 소유처뿐이다. */
+/* 품목 · LOT 칸은 응답의 값을 그린다(omf-all-around#379). 위치 칸은 위치 목록의 별칭을 먼저, 없으면 응답 값 — 단위 · 소유처는 참조로 푼다. */
 const UOMS = source([[9501, 'SAMPLE-EA']]);
 const PARTNERS = source([[9601, 'SAMPLE-PTR-01 · 합성 거래처 가']]);
 
@@ -324,6 +324,31 @@ describe('BalanceTable — 응답 값 표기(omf-all-around#379)', () => {
 
     expect(within(table()).getAllByText('SAMPLE-LOC-02 · 합성 위치 나')).not.toHaveLength(0);
     expect(table()).not.toHaveTextContent(t.values.unknown);
+  });
+
+  /* 별칭이 있는 위치는 위치 목록의 이름(별칭)으로 — #379 전과 같은 기준(사용자 지시 2026-12-03). */
+  it('위치 목록에 별칭이 있으면 위치 칸 · 그룹 머리가 별칭이다', () => {
+    const row = locationViewFixtures[0] as BalanceView;
+    renderTable({
+      view: 'location',
+      rows: [row],
+      locationLookup: source([
+        [row.locationId as number, `${String(row.locationCode)} · 포장 대기 선반`],
+      ]),
+    });
+
+    expect(
+      within(table()).getAllByText(`${String(row.locationCode)} · 포장 대기 선반`),
+    ).not.toHaveLength(0);
+    expect(table()).not.toHaveTextContent(String(row.locationName));
+  });
+
+  it('위치 목록이 아직 안 왔거나 그 위치가 없으면 응답의 위치명이다', () => {
+    const row = locationViewFixtures[0] as BalanceView;
+    renderTable({ view: 'location', rows: [row], locationLookup: source([], { isLoading: true }) });
+    expect(
+      within(table()).getAllByText(`${String(row.locationCode)} · ${String(row.locationName)}`),
+    ).not.toHaveLength(0);
   });
 
   /* 위치명이 비어 오거나 코드와 같으면 코드만 — 조건 줄 선택칸과 같은 모양이다(`locationOptionLabel`). */

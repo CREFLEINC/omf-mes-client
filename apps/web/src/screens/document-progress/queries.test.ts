@@ -289,6 +289,33 @@ describe('useRequestDocumentCancel — 문서 유형 기반 공통 주소로 상
 
     expect(requests).toHaveLength(0);
   });
+
+  /* 취소 요청을 상신하면 결재함 · 사이드바 결재 숫자가 같은 뿌리 키를 다시 센다(omf-all-around#388). */
+  it('상신이 성공하면 결재함 숫자 캐시를 무효화한다', async () => {
+    const { fetch } = recordingFetch([anyResourceDetailRoute, anyRequestCancelRoute]);
+    const { result, queryClient } = renderHookWithProviders(
+      () => ({
+        lock: useCancelResourceLock(cancelTargetOf('goods-issues')),
+        write: useRequestDocumentCancel({
+          target: cancelTargetOf('goods-issues'),
+          onSuccess: () => undefined,
+        }),
+      }),
+      { fetch },
+    );
+    const inboxCountKey = ['approval-requests', 'pending-count'];
+    queryClient.setQueryData(inboxCountKey, { items: [], page: { total: 0 } });
+
+    await waitFor(() => {
+      expect(result.current.lock.data).not.toBeUndefined();
+    });
+
+    result.current.write.write({ reason: '합성 사유' });
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(inboxCountKey)?.isInvalidated).toBe(true);
+    });
+  });
 });
 
 describe('approvalKeys', () => {

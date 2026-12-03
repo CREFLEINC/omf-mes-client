@@ -3,7 +3,7 @@ import { renditionShell } from './pop-print';
 import { buildMaterialLotLabel, type MaterialLotLabelFields } from './label/lot-label-tspl';
 
 /**
- * 라벨지 설정 창의 [견본 인쇄](톱니 설정 → 라벨지 설정 · 80 × 30)가 찍는 **견본 자재 LOT 라벨.**
+ * 라벨지 설정 창의 [견본 인쇄](톱니 설정 → 라벨지 설정 · 80 × 40)가 찍는 **견본 자재 LOT 라벨.**
  * 숨은 단축키(Ctrl+Alt+P)였던 것을 창의 단추로 옮겼다(사용자 지시 2026-11-24).
  *
  * ⭐ **실제 발행과 같은 길로 보낸다**(사용자 지시 2026-09-15). 서식은 실제 발행과 같은 배치

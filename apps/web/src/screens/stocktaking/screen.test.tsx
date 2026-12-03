@@ -28,7 +28,6 @@ import {
   uomFixtures,
   warehouseFixtures,
 } from './fixtures';
-import { stockAdjustEntryPath } from './result-pane';
 import { StocktakingScreen } from './screen';
 import { OPEN_FIELD_NAMES } from './validation';
 
@@ -2233,7 +2232,7 @@ describe('StocktakingScreen — 개시 실패', () => {
     await user.click(
       within(openFormDialog()).getByRole('button', { name: messages.common.cancel }),
     );
-    await user.click(screen.getByRole('button', { name: t.actions.discardDraft }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.confirm }));
 
     /* 버리면 등록 팝업이 닫힌다(#360) — 다시 열어도 배너와 필드 오류가 없다. */
     expect(queryOpenFormDialog()).not.toBeInTheDocument();
@@ -2310,17 +2309,17 @@ describe('StocktakingScreen — 개시 초안의 수명', () => {
       within(openFormDialog()).getByRole('button', { name: messages.common.cancel }),
     );
 
-    expect(screen.getByText(messages.common.discardChangesConfirm)).toBeInTheDocument();
+    expect(screen.getByText(messages.common.unsavedLeave.body)).toBeInTheDocument();
 
     /* 확인하기 전에는 아직 남아 있다 — 「계속 입력」이면 등록 팝업이 초안 그대로 다시 보인다. */
-    await user.click(screen.getByRole('button', { name: t.actions.keepEditing }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.keep }));
 
     expect(within(openPane()).getByLabelText(t.fields.plannedDate)).toHaveTextContent('2026-08-12');
 
     await user.click(
       within(openFormDialog()).getByRole('button', { name: messages.common.cancel }),
     );
-    await user.click(screen.getByRole('button', { name: t.actions.discardDraft }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.confirm }));
 
     /* 버리면 등록 팝업이 닫히고, 다시 열면 빈 칸이다. */
     expect(queryOpenFormDialog()).not.toBeInTheDocument();
@@ -2644,7 +2643,7 @@ describe('StocktakingScreen — 라인 초안', () => {
     await user.type(qtyField(1), '98');
 
     await user.click(within(detailPane()).getByRole('button', { name: messages.common.cancel }));
-    await user.click(screen.getByRole('button', { name: t.actions.discardDraft }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.confirm }));
 
     expect(qtyField(1)).toHaveValue('');
     /* 개시 초안은 남는다 — 서로 다른 것을 가리키는 두 초안이다. */
@@ -4116,33 +4115,8 @@ describe('StocktakingScreen — 조정 등록', () => {
       ),
   });
 
-  /*
-   * **C47** — 링크가 서고, 누르면 **재고조정 화면의 주소로 그 실사를 실어** 간다.
-   * 주소를 손으로 적지 않고 **부품이 만드는 값을 그대로 태운다** — 질의 열쇠가 받는 쪽이 읽는
-   * 이름과 어긋나면 이 시험이 아니라 `routes/index.test.tsx`의 이음매가 운다.
-   */
-  it('차이가 남은 마감의 조정 등록을 누르면 재고조정 주소로 간다', async () => {
-    const { user } = await setupClosable(
-      allRoutes([closableDetailRoute(), closingWithVarianceRoute()]),
-    );
-
-    await closeCount(user);
-
-    const result = await screen.findByRole('status', { name: t.result.closedLabel });
-
-    await user.click(within(result).getByRole('link', { name: t.actions.adjustment }));
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(stockAdjustEntryPath(9001));
-    });
-  });
-
-  /*
-   * **C47 — 뒤로가기가 한 칸이다.** 링크는 히스토리에 칸을 하나만 더해야 한다. 실사 화면이
-   * 주소로 대상을 나르는 화면이라(조건·고른 실사가 전부 주소에 있다) 칸이 둘 이상 늘면
-   * 사용자는 뒤로 눌러도 조정 전에 보던 자리로 돌아오지 못한다.
-   */
-  it('조정 등록으로 간 뒤 뒤로가기 한 번이면 마감 결과 자리로 돌아온다', async () => {
+  /* 재고조정 탭을 없앴다(omf-all-around#394) — [조정 등록]은 이 화면 안에서 재고조정 창을 연다. 주소는 그대로다. */
+  it('차이가 남은 마감의 조정 등록을 누르면 그 실사의 재고조정 창이 열린다', async () => {
     const { user } = await setupClosable(
       allRoutes([closableDetailRoute(), closingWithVarianceRoute()]),
     );
@@ -4152,86 +4126,15 @@ describe('StocktakingScreen — 조정 등록', () => {
     const result = await screen.findByRole('status', { name: t.result.closedLabel });
     const before = currentLocation();
 
-    await user.click(within(result).getByRole('link', { name: t.actions.adjustment }));
-    await waitFor(() => {
-      expect(currentLocation()).toBe(stockAdjustEntryPath(9001));
+    await user.click(within(result).getByRole('button', { name: t.actions.adjustment }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: new RegExp(messages.stockStatus.adjust.title),
     });
 
-    await user.click(screen.getByRole('button', { name: '뒤로' }));
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(before);
-    });
-  });
-
-  /*
-   * ⭐ **push와 replace를 실제로 가르는 자리**(검증 V-5 생존 대응).
-   *
-   * 바로 위 시험은 진입 주소(`?ct=9001`)와 마감 뒤 주소가 **글자까지 같아** 링크에 `replace`를
-   * 붙여도 뒤로가기가 같은 주소에 도착해 헛통과한다. 그래서 **앞뒤 주소가 갈리는 상태**에서
-   * 다시 잰다 — 위치까지 고른 채로 들어와(`AT_LOCATION`) 마감하면 마감 성공이 `loc`를 비우므로
-   * 히스토리 앞 항목은 `?ct=9001&loc=…`, 뒤 항목은 `?ct=9001`이 된다.
-   *
-   * 이 상태에서 링크가 `replace`면 뒤로가기가 **`loc`가 붙은 주소**로 떨어져 마감 결과가 사라진다
-   * (그 화면은 위치 편집 구획이 열린 자리다). 링크가 push여야 한 칸 앞이 마감 결과 주소다.
-   */
-  it('마감 앞뒤 주소가 갈려도 뒤로가기 한 번이면 마감 결과 주소로 돌아온다', async () => {
-    const { user } = await setupClosable(
-      allRoutes([closableDetailRoute(), closingWithVarianceRoute()]),
-      AT_LOCATION,
-    );
-
-    await closeCount(user);
-
-    const result = await screen.findByRole('status', { name: t.result.closedLabel });
-
-    /*
-     * 짝 양성 — 마감이 실제로 주소를 바꿨다(`loc`가 빠졌다). 갈리지 않으면 이 시험은 무의미하다.
-     *
-     * ⚠ **주소는 결과 배지보다 한 틱 늦게 온다**(#1072) — 같은 사정이 위 시험에도 있다.
-     */
-    await waitFor(() => {
-      expect(currentLocation()).toBe(`${ROUTE}${AT_COUNT}`);
-    });
-
-    const afterClose = currentLocation();
-
-    expect(afterClose).not.toBe(`${ROUTE}${AT_LOCATION}`);
-
-    await user.click(within(result).getByRole('link', { name: t.actions.adjustment }));
-    await waitFor(() => {
-      expect(currentLocation()).toBe(stockAdjustEntryPath(9001));
-    });
-
-    await user.click(screen.getByRole('button', { name: '뒤로' }));
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(afterClose);
-    });
-  });
-
-  /*
-   * ⭐ **넘기는 번호는 「응답이 준 것」이지 「화면이 겨눈 것」이 아니다**(검증 V-4 생존 대응).
-   *
-   * 마감 성공 핸들러가 바로 옆 줄에서 `selectedCountId`로 다른 필드를 채우고 있어 **실수로 갈아
-   * 끼우기 쉬운 자리**다. 응답이 **고른 실사와 다른 번호**를 주는 상태에서 링크가 어느 쪽을
-   * 가리키는지 재면 그 실수가 드러난다 — 조정으로 넘기는 것은 **서버가 마감했다고 말한 실사**여야
-   * 한다(같은 응답의 상태 코드에 이미 같은 잣대를 세웠다 — 감지기 M59).
-   */
-  it('마감 응답이 다른 실사를 가리키면 링크도 그 실사를 가리킨다', async () => {
-    const { user } = await setupClosable(
-      allRoutes([closableDetailRoute(), closingWithVarianceRoute({ inventoryCountId: 9102 })]),
-    );
-
-    await closeCount(user);
-
-    const result = await screen.findByRole('status', { name: t.result.closedLabel });
-    const href =
-      within(result).getByRole('link', { name: t.actions.adjustment }).getAttribute('href') ?? '';
-
-    expect(href).toBe(stockAdjustEntryPath(9102));
-    /* 화면이 겨눈 번호(주소의 `ct=9001`)로 떨어지지 않는다 — 그 값이 이 자리의 오답이다. */
-    expect(href).not.toContain('9001');
+    expect(within(dialog).getByText(messages.stockStatus.adjust.target.count)).toBeInTheDocument();
+    expect(within(dialog).getByText('IC-2026-900011')).toBeInTheDocument();
+    expect(currentLocation()).toBe(before);
   });
 
   /*
@@ -4251,11 +4154,8 @@ describe('StocktakingScreen — 조정 등록', () => {
     expect(within(result).queryAllByRole('button')).toHaveLength(0);
   });
 
-  /*
-   * **C49 — 결과 구획의 글자에 내부 번호가 0건이다.** 이제 화면이 그 번호를 **넘겨준다**
-   * (주소를 만들려면 필요하다) — 값이 없어서 통과하는 것이 아님을 링크 주소가 증명한다.
-   */
-  it('결과 구획이 내부 번호를 주소에만 싣는다', async () => {
+  /* C49 — 결과 구획의 글자에 내부 번호가 0건이다(창에 넘길 뿐 보이지 않는다). */
+  it('결과 구획이 내부 번호를 글자로 내지 않는다', async () => {
     const { user } = await setupClosable(
       allRoutes([closableDetailRoute(), closingWithVarianceRoute()]),
     );
@@ -4264,9 +4164,7 @@ describe('StocktakingScreen — 조정 등록', () => {
 
     const result = await screen.findByRole('status', { name: t.result.closedLabel });
 
-    expect(
-      within(result).getByRole('link', { name: t.actions.adjustment }).getAttribute('href'),
-    ).toContain('9001');
+    expect(within(result).getByRole('button', { name: t.actions.adjustment })).toBeInTheDocument();
     expect(result.textContent ?? '').not.toContain('9001');
     expect(result.textContent ?? '').not.toContain('9101');
   });

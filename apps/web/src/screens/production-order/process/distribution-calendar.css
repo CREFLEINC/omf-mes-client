@@ -40,10 +40,12 @@
   min-width: 0;
   margin: 0;
 }
+/* 품목코드는 품목명과 같은 크기 · 굵기(사용자 지시 2026-12-02). */
 .dist-summary-item > span {
   flex: none;
-  font: var(--type-body-sm);
-  color: var(--on-surface-variant);
+  font: var(--type-title-sm);
+  font-weight: 700;
+  color: var(--on-surface);
 }
 .dist-summary-item > strong {
   font: var(--type-title-sm);
@@ -110,21 +112,6 @@
   background: var(--semantic-error-container);
   color: var(--semantic-error-text);
 }
-.dist-summary-bar {
-  display: flex;
-  height: 12px;
-  overflow: hidden;
-  border-radius: 6px;
-  background: var(--surface-container-high);
-}
-.dist-summary-bar > span {
-  display: block;
-  height: 100%;
-  background: var(--semantic-info);
-}
-.dist-summary-bar > span.is-over {
-  background: var(--semantic-error);
-}
 
 .dist-orders {
   display: flex;
@@ -154,6 +141,34 @@
   align-items: center;
   gap: var(--space-3);
 }
+/* 생산 라인 추가 — 조건 표 아래 점선 줄 전체가 단추(사용자 결정 2026-12-02 「A」). */
+.dist-condition-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 1px dashed var(--outline);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary);
+  font: var(--type-label-lg);
+  cursor: pointer;
+}
+.dist-condition-add:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--surface-container-low);
+}
+.dist-condition-add:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.dist-condition-add:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
 .dist-condition-frame {
   overflow-x: auto;
   border: 1px solid var(--outline-variant);
@@ -161,7 +176,7 @@
 }
 .dist-condition-table {
   width: 100%;
-  min-width: 66rem;
+  min-width: 80.5rem;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -175,11 +190,14 @@
   background: var(--surface-container);
   font: var(--type-body-sm);
   font-weight: 700;
+  text-align: center;
   white-space: nowrap;
 }
+/* 값은 모두 가운데(사용자 지시 2026-12-03 「분배 조건 목록 값 가운데 정렬」) — 입력 · 선택 칸은 칸을 채우고 글자를 가운데에. */
 .dist-condition-table td {
-  padding: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--outline-variant);
+  text-align: center;
   vertical-align: middle;
   min-width: 0;
 }
@@ -189,37 +207,46 @@
 .dist-condition-table tr.is-applied td {
   background: var(--surface-container-low);
 }
+/*
+ * 열 폭은 내용에 맞춘 비율(사용자 지시 2026-12-03 「컬럼들 가로폭 조정」) — 「주야간 모두」만 드는 교대는 줄이고, 캐비티 안내가
+ * 붙는 기준 수량 · 분배 수량은 넓힌다. 창이 더 넓으면 같은 비율로 늘어난다.
+ */
 .dist-condition-select {
   width: 2.5rem;
-  text-align: center;
 }
 .dist-condition-line {
-  width: 13rem;
+  width: 12rem;
 }
 .dist-condition-period {
-  width: 14rem;
-}
-.dist-condition-shift {
   width: 12.5rem;
 }
+/* 금형 교체 · 퍼징 칸(main #1861)이 더해져 88rem 창에 맞게 줄였다 — 기간 · 교대 · 삭제. */
+.dist-condition-shift {
+  width: 10rem;
+}
 .dist-condition-ct {
-  width: 5.5rem;
+  width: 6rem;
   font: var(--type-body-sm);
   white-space: nowrap;
 }
 .dist-condition-cycle-qty {
-  width: 9rem;
+  width: 11.5rem;
 }
 .dist-condition-qty {
-  width: 7rem;
+  width: 10rem;
+}
+/* 금형 교체 · 퍼징 (분) — 칸 3자리 + 고쳤을 때 「기본 30」. 단위는 머리글에 둔다. */
+.dist-condition-changeover {
+  width: 7.5rem;
+}
+.dist-condition-changeover .dist-condition-cycle > :first-child {
+  flex-basis: 3.25rem;
 }
 .dist-condition-holiday {
-  width: 3.5rem;
-  text-align: center;
+  width: 4.5rem;
 }
 .dist-condition-remove {
   width: 3.5rem;
-  text-align: center;
 }
 .dist-condition-table .dist-condition-shifts {
   display: flex;
@@ -230,6 +257,7 @@
 .dist-condition-cycle {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-1);
   min-width: 0;
   font: var(--type-body-sm);
@@ -241,7 +269,7 @@
   min-width: 0;
 }
 .dist-condition-cycle input {
-  text-align: right;
+  text-align: center;
 }
 /* 고른 라인 이름은 한 줄 — 넘치면 말줄임(공용 규칙은 줄을 꺾어 줄 높이가 커진다). */
 .dist-condition-table .erp-wo-distribution-line-buttons [role='combobox'] {
@@ -258,8 +286,20 @@
   font: var(--type-body-sm);
   white-space: nowrap;
 }
-.dist-condition-table td input[inputmode='decimal'] {
-  text-align: right;
+.dist-condition-table td input[inputmode='decimal'],
+.dist-condition-table td input[inputmode='numeric'] {
+  text-align: center;
+}
+/* 교대 선택 칸은 열을 채우고, 생산 라인 · 분배 기간 · 교대 칸의 글자는 가운데(화살표 · 달력 아이콘은 오른쪽 그대로). */
+.dist-condition-table td > [class*='_root_'] {
+  display: block;
+  width: 100%;
+}
+.dist-condition-table [role='combobox'] > [class*='_value_'],
+.dist-condition-table .erp-wo-period-trigger > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
 }
 
 /* 교대 달력 — 줄은 라인의 교대, 칸은 날짜. */
@@ -274,6 +314,23 @@
   justify-content: space-between;
   gap: var(--space-3);
   min-height: 32px;
+}
+/* 보이지 않는 앞 · 뒤 주에 분배 수량이 있으면 화살표를 파랗게 채운다(사용자 지시 2026-12-02). */
+/* 원은 단추(32px)보다 작게 22px 로만 칠한다 — 누르는 자리는 그대로(사용자 지시 2026-12-02 「원을 좀 더 작게」). */
+.dist-calendar-nav button[data-has-values] {
+  --dist-nav-dot: var(--semantic-info);
+  border-color: transparent;
+  background: radial-gradient(circle, var(--dist-nav-dot) 0 11px, transparent 11.5px);
+  color: var(--on-primary);
+}
+.dist-calendar-nav button[data-has-values]:hover {
+  --dist-nav-dot: var(--on-semantic-info-container);
+}
+.dist-calendar-shifts {
+  margin-right: auto;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  white-space: nowrap;
 }
 .dist-calendar-nav {
   display: flex;
@@ -303,7 +360,7 @@
   width: 8rem;
 }
 .dist-calendar-table thead th {
-  padding: var(--space-2) var(--space-3);
+  padding: 6px var(--space-3);
   border-bottom: 1px solid var(--outline-variant);
   border-left: 1px solid var(--outline-variant);
   background: var(--surface-container);
@@ -317,13 +374,13 @@
 .dist-calendar-table thead th.is-rest {
   color: var(--semantic-error-text);
 }
+/* 칸은 입력(32px) + 막대 한 줄 높이로 줄인다(사용자 지시 2026-12-02 「미리보기 표 높이도 컴팩트하게」). */
 .dist-calendar-table tbody th,
 .dist-calendar-table tbody td {
-  height: 4.75rem;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--outline-variant);
   border-left: 1px solid var(--outline-variant);
-  vertical-align: top;
+  vertical-align: middle;
 }
 .dist-calendar-table tbody th {
   border-left: 0;
@@ -349,25 +406,53 @@
 .dist-calendar-table td.is-outside {
   background: var(--surface-container-low);
 }
+/* 휴일 칸 — 빗금 · 입력 없음, 쓸 수 없는 칸으로 보인다(사용자 지시 2026-12-02). */
 .dist-calendar-table td.is-holiday {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--surface-container-low) 0 6px,
-    var(--surface-container) 6px 12px
-  );
+  background:
+    repeating-linear-gradient(135deg, transparent 0 7px, var(--outline-variant) 7px 8px),
+    var(--surface-container-low);
+  vertical-align: middle;
+}
+/* 화면 공용 표 규칙이 칸 글자를 왼쪽으로 붙이므로(!important) 안쪽 글자에서 가운데로 둔다. */
+.dist-cell-holiday {
+  display: block;
   color: var(--on-surface-variant);
   font: var(--type-body-sm);
   text-align: center;
-  vertical-align: middle;
 }
+/*
+ * 다른 계획이 찬 칸 — 지금 분배하는 칸(흰 바탕 · 입력칸 · 막대)과 한눈에 갈리게: 진한 회색 바탕 · 흐린 글자 ·
+ * 입력 없음(사용자 지시 2026-12-02 「지금 계획하는 것과는 시각적으로 확실히 분리」).
+ */
 .dist-calendar-table td.is-taken {
-  background: var(--surface-container-low);
+  background: var(--surface-container-high);
   vertical-align: middle;
 }
-.dist-cell-note {
+/* 다른 계획 칸 — 품목코드(12px, 2px 작게)와 그 계획 생산량만(사용자 지시 2026-12-02). */
+.dist-cell-taken-item {
   display: block;
+  overflow: hidden;
   font: var(--type-label-sm);
+  font-weight: 600;
   color: var(--on-surface-variant);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 미리보기 표의 숫자는 오른쪽 맞춤(사용자 지시 2026-12-02) — 칸 정렬은 화면 공용 규칙이 막아 안쪽 글에 건다. */
+.dist-calendar-total {
+  display: block;
+  text-align: right;
+}
+.dist-cell-taken-qty {
+  text-align: right;
+  display: block;
+  margin-top: 2px;
+  /* 품목코드와 같은 12px(사용자 지시 2026-12-02). */
+  font: var(--type-label-sm);
+  font-weight: 700;
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .dist-cell-owner {
   display: block;
@@ -388,8 +473,20 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-.dist-cell-qty input {
+/* 칸 입력 숫자는 오른쪽 — 작업계획 화면 공용 「td input 왼쪽」 규칙보다 앞서게 표 이름을 붙인다(사용자 지시 2026-12-02). */
+.dist-calendar-table .dist-cell-qty input {
   text-align: right;
+}
+/*
+ * 칸 입력은 최대 수량(「/ 780」)과 같은 12px 글자, 높이도 그에 맞춰 24px(사용자 지시 2026-12-02). 공용 sm 입력 규칙보다
+ * 앞서도록 표 이름을 붙인다.
+ */
+.dist-calendar-table .dist-cell-qty [class*='_inputWrap_'] {
+  height: 24px;
+  padding: 0 6px;
+}
+.dist-calendar-table .dist-cell-qty input {
+  font: var(--type-label-sm);
 }
 .dist-cell-qty > strong {
   flex: none;
@@ -411,7 +508,7 @@
 .dist-cell-tag {
   display: inline-block;
   max-width: 100%;
-  margin-top: var(--space-1);
+  margin-top: 2px;
   padding: 0 var(--space-2);
   overflow: hidden;
   border-radius: var(--radius-full);
@@ -422,10 +519,10 @@
   white-space: nowrap;
 }
 .dist-cell-bar {
-  height: 6px;
-  margin-top: var(--space-2);
+  height: 3px;
+  margin-top: 3px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--surface-container-high);
 }
 .dist-cell-bar > span {
@@ -441,7 +538,7 @@
 }
 .dist-calendar-table tfoot th,
 .dist-calendar-table tfoot td {
-  padding: var(--space-2) var(--space-3);
+  padding: 6px var(--space-3);
   border-left: 1px solid var(--outline-variant);
   background: var(--surface-container-low);
   font: var(--type-body-sm);
@@ -452,25 +549,6 @@
 .dist-calendar-table tfoot th {
   border-left: 0;
 }
-.dist-calendar-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dist-calendar-legend > li {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--surface-container);
-  color: var(--on-surface-variant);
-  font: var(--type-label-sm);
-  white-space: nowrap;
-}
 .dist-calendar-empty {
   margin: 0;
   padding: var(--space-5);
@@ -479,4 +557,134 @@
   color: var(--on-surface-variant);
   font: var(--type-body-sm);
   text-align: center;
+}
+
+/*
+ * 자동 분배 도움말 — 화면 그림 설명(사용자 결정 2026-12-02 「B」). 위 사용 순서 세 단계, 가운데 미리보기 그림 + 번호 설명,
+ * 아래 알아 두기. 그림은 미리보기 표 모양을 그대로 쓰고 폭만 줄인다.
+ */
+.dist-help {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.dist-help h3 {
+  margin: 0 0 var(--space-3);
+  font: var(--type-title-sm);
+  font-weight: 700;
+}
+.dist-help-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: dist-help-step;
+}
+/* 번호 원 + 단계 이름, 단계 사이는 화살표 — 상자 · 테두리는 두지 않는다(탭처럼 보이지 않게). */
+.dist-help-steps > li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  counter-increment: dist-help-step;
+}
+.dist-help-steps > li::before {
+  content: counter(dist-help-step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--on-surface);
+  color: var(--surface);
+  font: var(--type-label-sm);
+  font-weight: 700;
+}
+.dist-help-steps > li:not(:last-child)::after {
+  content: '→';
+  margin-left: var(--space-1);
+  color: var(--on-surface-muted);
+  font-weight: 500;
+}
+/* 그림은 창 폭 전체, 번호 설명은 그 아래 두 줄 칸(그림이 좁으면 칸 입력이 눌리고 품목코드가 잘렸다). */
+.dist-help-figure {
+  display: grid;
+  gap: var(--space-4);
+}
+.dist-calendar-table.dist-help-sample {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--outline-variant);
+}
+.dist-calendar-table.dist-help-sample thead th,
+.dist-calendar-table.dist-help-sample tbody th,
+.dist-calendar-table.dist-help-sample tfoot th {
+  padding: 6px var(--space-2);
+}
+.dist-calendar-table.dist-help-sample thead th:first-child {
+  width: 3.5rem;
+}
+.dist-help-input {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 3.25rem;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: var(--type-label-sm);
+}
+.dist-help .dist-help-marker {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--semantic-info);
+  /* 파란 원 안 번호는 흰 글자(사용자 지시 2026-12-02 「번호가 잘 안 보인다」). */
+  color: var(--on-primary);
+  font: var(--type-label-sm);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  vertical-align: middle;
+}
+.dist-help-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 번호 · 이름 · 한 줄 설명을 한 줄에. */
+.dist-help-legend > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.dist-help .dist-help-legend > li > .dist-help-marker {
+  margin: 0;
+}
+.dist-help-legend > li > strong {
+  flex: none;
+  font-weight: 700;
+}
+.dist-help-legend > li > .dist-help-legend-text {
+  min-width: 0;
+  color: var(--on-surface-variant);
 }

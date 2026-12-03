@@ -275,7 +275,7 @@ export const warehouseLocation = {
     title: '라벨',
     loading: '라벨을 불러오는 중',
     listFailed: '라벨을 불러오지 못했습니다.',
-    imageFailed: '라벨 이미지를 불러오지 못했습니다.',
+    imageFailed: '라벨 그림을 만들지 못했습니다.',
     alt: (locationCode: string, issueSeq: number): string =>
       `${locationCode} 라벨 ${String(issueSeq)}회차`,
     issue: '라벨 발행',

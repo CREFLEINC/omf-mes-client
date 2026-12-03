@@ -23,6 +23,8 @@ export interface WorkOrderRow {
   productionLineIdText: string | null;
   /** 공정명. 응답이 싣지 않았으면 「—」. */
   processText: string;
+  /** 계획 교대 번호. 정해지지 않았으면 `null` — 이름은 화면이 교대 이름표로 푼다(일정 모드 교대 열). */
+  shiftIdText?: string | null;
   orderQtyText: string;
   goodQtyText: string;
   defectQtyText: string;
@@ -103,6 +105,7 @@ export const toWorkOrderRow = (workOrder: WorkOrder, basisAt: Date): WorkOrderRo
       workOrder.productionLineId === undefined ? null : String(workOrder.productionLineId),
     /* 공정 마스터의 이름이 먼저, 없으면 Routing 공정 이름. */
     processText: nameText(workOrder.processName ?? workOrder.routingOperationName),
+    shiftIdText: workOrder.plannedShiftId == null ? null : String(workOrder.plannedShiftId),
     orderQtyText: qtyText(workOrder.orderQty),
     goodQtyText: qtyText(progress?.goodQty),
     defectQtyText: qtyText(progress?.defectQty),

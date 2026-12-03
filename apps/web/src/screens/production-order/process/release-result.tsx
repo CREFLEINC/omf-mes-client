@@ -7,11 +7,8 @@ import { fetchAllPages } from '../../../patterns/fetch-all-pages';
 import { runRequest } from '../../../patterns/request';
 import { toPlantDateTimeParts } from '../../../patterns/plant-time';
 import type { ProductionPlanFact } from '../../production-plan/types';
-import { useRoutingOperations } from '../../routing/queries';
-import { toWorkOrderFact } from '../../work-order/queries';
 import type { ReleaseAttempt } from '../release-runner';
 import type { OrderWorkOrder } from './queries';
-import { AssignmentFacts, ReleaseInformationTable } from './release-review';
 import { AdjustableNativeTable } from './adjustable-table';
 import { formatQty } from './process-model';
 import { MATERIAL_ISSUE_SHORTAGE_PATH } from './release-step';
@@ -21,16 +18,12 @@ interface Props {
   focusedWorkOrderId?: number | null;
   /** 고른 작업지시를 다시 눌러 풀었다 — 첫 작업지시로 되돌리지 않는다. */
   focusCleared?: boolean;
-  orderNo: string;
-  itemCode?: string;
-  itemName?: string;
   plans: ProductionPlanFact[];
   workOrders: OrderWorkOrder[];
   pending: boolean;
   failed: boolean;
   attempts: ReleaseAttempt[];
   shortages: string[];
-  plantId: number | null;
   uomLabelOf: (id: number) => string;
   lineNameOf: (id: number | null) => string;
   statusName: (code: string) => string;
@@ -65,23 +58,21 @@ const issueStatus = (status: string) =>
     CANCEL_REQUESTED: '취소 요청',
   })[status] ?? status;
 
-const SelectedResult = ({
-  row,
-  plan,
-  attempt,
-  ...props
-}: Props & { row: OrderWorkOrder; plan?: ProductionPlanFact; attempt?: ReleaseAttempt }) => {
+/** 연결 문서 한 유형의 묶음. */
+interface DocGroup {
+  type: string;
+  items: { key: string; text: string }[];
+}
+/** 한 유형의 문서가 이만큼 이상이면 묶음을 접어 둔다. */
+const DOC_FOLD_AT = 4;
+
+/**
+ * 고른 작업지시에서 카드에 남기는 것 — 배포 실패 · 보류 사유와 연결 문서(자재 출고요청)만.
+ * 작업지시 번호 · 공정 · 배포 일시 · 상태 · LOT 은 위 머리와 배포 확인 상세에 이미 있어 두지 않는다(사용자 지시 2026-12-03).
+ * 연결 문서는 있을 때만 한 줄로 — 없으면 줄을 두지 않는다.
+ */
+const SelectedNotes = ({ row, attempt }: { row: OrderWorkOrder; attempt?: ReleaseAttempt }) => {
   const { client } = useApiClient();
-  const detail = useQuery({
-    queryKey: ['work-orders', 'release-result', row.workOrderId],
-    retry: false,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/production/work-orders/{workOrderId}', {
-          params: { path: { workOrderId: row.workOrderId }, query: { withPreIssuedLots: true } },
-        }),
-      ),
-  });
   const requests = useQuery({
     queryKey: ['work-orders', 'release-result-requests', row.workOrderId],
     retry: false,
@@ -94,126 +85,71 @@ const SelectedResult = ({
         ),
       ),
   });
-  const operations = useRoutingOperations(plan?.routingId ?? null);
-  const fact = detail.data ? toWorkOrderFact(detail.data) : null;
-  const operation = operations.data?.items.find(
-    (entry) => entry.routingOperationId === fact?.routingOperationId,
-  );
   const docs = requests.data?.items ?? attempt?.materialIssueRequests;
+  /* 연결 문서는 유형별로 묶는다(사용자 지시 2026-12-03) — 지금 유형은 자재 출고요청 하나, 늘면 묶음이 늘어난다. */
+  const docGroups: DocGroup[] =
+    docs === undefined || docs.length === 0
+      ? []
+      : [
+          {
+            type: '자재 출고요청',
+            items: docs.map((doc) => ({
+              key: String(doc.materialIssueRequestId),
+              text: [
+                doc.issueRequestNo,
+                issueStatus(
+                  'displayStatus' in doc
+                    ? String(doc.displayStatus ?? doc.statusCode)
+                    : doc.statusCode,
+                ),
+                doc.issueWorkDate ?? '작업일 미지정',
+              ].join(' '),
+            })),
+          },
+        ];
   return (
-    <section className="erp-wo-release-result-detail" aria-label="선택 작업지시 배포 상세">
-      <h3>선택 작업지시 상세</h3>
-      <ReleaseInformationTable
-        label="작업지시 정보"
-        rows={[
-          ['작업지시 번호', row.workOrderNo],
-          ['공정', row.operationName],
-        ]}
-      />
+    <>
       {attempt && attempt.status !== 'released' && (
         <AlertBanner
           variant="warning"
-          title={attempt.status === 'skipped' ? '배포 보류' : '배포 실패'}
+          title={`${row.workOrderNo} ${attempt.status === 'skipped' ? '배포 보류' : '배포 실패'}`}
         >
           {attempt.reason}
         </AlertBanner>
       )}
-      {detail.isError ? (
-        <AlertBanner variant="error" title="작업지시 상세 조회 실패" />
-      ) : !fact ? (
-        <SkeletonText lines={3} />
-      ) : (
-        <>
-          <div className="erp-wo-release-result-detail-grid">
-            {props.focusedWorkOrderId === undefined && (
-              <section>
-                <h4>4M 배정</h4>
-                <AssignmentFacts
-                  fact={fact}
-                  plantId={props.plantId}
-                  lineNameOf={props.lineNameOf}
-                  equipmentRequired={operation?.equipmentRequired === true}
-                  moldRequired={operation?.moldRequired === true}
-                />
-                {operations.isError && <p>공정별 필수 설정 조회 실패</p>}
-                <table className="erp-release-information-table">
-                  <tbody>
-                    <tr>
-                      <th scope="row">계획 시작</th>
-                      <td>{dateTime(fact.plannedStartAt)}</td>
-                    </tr>
-                    <tr>
-                      <th scope="row">계획 종료</th>
-                      <td>{dateTime(fact.plannedEndAt)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </section>
-            )}
-            <section>
-              <h4>배포 및 LOT</h4>
-              <ReleaseInformationTable
-                paired
-                label="배포 및 LOT"
-                rows={[
-                  ['배포 일시', dateTime(detail.data?.releasedAt)],
-                  ['현재 상태', props.statusName(detail.data?.statusCode ?? row.statusCode)],
-                  [
-                    '선발행 LOT',
-                    detail.data?.preIssuedLots
-                      ? `${detail.data.preIssuedLots.slotCount}건`
-                      : '정보 미제공',
-                  ],
-                  [
-                    '실적 등록 LOT',
-                    detail.data?.preIssuedLots
-                      ? `${detail.data.preIssuedLots.withResultCount}건`
-                      : '정보 미제공',
-                  ],
-                ]}
-              />
-            </section>
-          </div>
-        </>
+      {requests.isError && (
+        <AlertBanner variant="warning" title="자재 출고요청 조회 실패">
+          {docs ? '배포 응답 기준 정보를 표시합니다.' : '문서 생성 여부를 확인하지 못했습니다.'}
+        </AlertBanner>
       )}
-      <section>
-        <h4>연결 문서</h4>
-        {requests.isError && (
-          <AlertBanner variant="warning" title="자재 출고요청 조회 실패">
-            {docs ? '배포 응답 기준 정보를 표시합니다.' : '문서 생성 여부를 확인하지 못했습니다.'}
-          </AlertBanner>
-        )}
-        {requests.isPending && !docs ? (
-          <SkeletonText lines={2} />
-        ) : docs?.length ? (
-          <AdjustableNativeTable
-            storageKey="omf-mes:release-result:requests"
-            labels={['구분', '문서 번호', '상태', '작업일']}
-            widths={[150, 220, 120, 130]}
-            className="erp-wo-final-table"
-          >
-            <tbody>
-              {docs.map((doc) => (
-                <tr key={doc.materialIssueRequestId}>
-                  <td>자재 출고요청</td>
-                  <td>{doc.issueRequestNo}</td>
-                  <td>
-                    {issueStatus(
-                      'displayStatus' in doc
-                        ? String(doc.displayStatus ?? doc.statusCode)
-                        : doc.statusCode,
-                    )}
-                  </td>
-                  <td>{doc.issueWorkDate ?? '미지정'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </AdjustableNativeTable>
-        ) : (
-          !requests.isError && <p>연결된 자재 출고요청 없음</p>
-        )}
-      </section>
-    </section>
+      {docGroups.length > 0 && (
+        <div className="erp-wo-release-result-docs">
+          <span className="erp-wo-release-result-label">연결 문서</span>
+          {docGroups.map((group) => {
+            const items = (
+              <ul>
+                {group.items.map((item) => (
+                  <li key={item.key}>{item.text}</li>
+                ))}
+              </ul>
+            );
+            const title = `${group.type} ${group.items.length}건`;
+            /* 문서가 많으면 유형 묶음을 접어 둔다(사용자 지시 2026-12-03 「많아지면 기본은 접기」). */
+            return group.items.length >= DOC_FOLD_AT ? (
+              <details key={group.type} className="erp-wo-release-result-doc-group">
+                <summary>{title}</summary>
+                {items}
+              </details>
+            ) : (
+              <div key={group.type} className="erp-wo-release-result-doc-group">
+                <span className="erp-wo-release-result-doc-type">{title}</span>
+                {items}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
   );
 };
 
@@ -221,7 +157,6 @@ export const ReleaseResult = (props: Props) => {
   const retryReasonId = useId();
   const [selected, setSelected] = useState<number | null>(null);
   const [cleared, setCleared] = useState(false);
-  const [stacked, setStacked] = useState(false);
   const row =
     (props.focusCleared ?? cleared)
       ? undefined
@@ -242,62 +177,44 @@ export const ReleaseResult = (props: Props) => {
   const plans = props.plans.filter((plan) =>
     props.workOrders.some((entry) => entry.productionPlanId === plan.productionPlanId),
   );
+  /*
+   * 카드는 한 줄 요약 — 제목 · 배포 상태 · 배포된 · 미배포 건수(사용자 지시 2026-12-03 「compact · 상단」). ERP W/O · 품목은 화면 머리에,
+   * 작업지시별 값은 배포 확인 상세에 있어 두지 않는다. 그 아래는 실패 사유 · 연결 문서 · 자재 부족 · 다시 배포처럼 여기에만 있는 것.
+   */
   return (
-    <section
-      className={`pane erp-wo-step-pane erp-wo-release-result${stacked ? ' is-stacked' : ''}`}
-      aria-label="배포 결과"
-    >
-      <div className="erp-wo-release-result-heading">
+    <section className="pane erp-wo-step-pane erp-wo-release-result" aria-label="배포 결과">
+      <div className="erp-wo-release-result-bar">
         <h2 className="section-title">{immediate ? '배포 결과' : '배포 완료 내역'}</h2>
-        <Button variant="outlined" onClick={() => setStacked(!stacked)}>
-          {stacked ? '좌우 배치' : '상하 배치'}
-        </Button>
+        <dl className="erp-wo-release-result-summary" role="status">
+          <div>
+            <dt>{immediate ? '처리 결과' : '배포 상태'}</dt>
+            <dd>
+              {props.pending
+                ? '조회 중'
+                : props.failed
+                  ? '조회 실패'
+                  : failures.length || pending.length
+                    ? '일부 완료'
+                    : '완료'}
+            </dd>
+          </div>
+          <div>
+            <dt>{immediate ? '배포 성공' : '배포된 작업지시'}</dt>
+            <dd>
+              {immediate
+                ? successes
+                : props.workOrders.filter(
+                    (entry) => releasePresence(entry.statusCode, entry.releasedAt) === '배포됨',
+                  ).length}
+              건
+            </dd>
+          </div>
+          <div>
+            <dt>{immediate ? '실패 / 보류' : '미배포 작업지시'}</dt>
+            <dd>{immediate ? failures.length : pending.length}건</dd>
+          </div>
+        </dl>
       </div>
-      <div className="erp-wo-release-result-summary" role="status">
-        <div>
-          <span>{immediate ? '처리 결과' : '배포 상태'}</span>
-          <strong>
-            {props.pending
-              ? '조회 중'
-              : props.failed
-                ? '조회 실패'
-                : failures.length || pending.length
-                  ? '일부 완료'
-                  : '완료'}
-          </strong>
-        </div>
-        <div>
-          <span>{immediate ? '배포 성공' : '배포된 작업지시'}</span>
-          <strong>
-            {immediate
-              ? successes
-              : props.workOrders.filter(
-                  (entry) => releasePresence(entry.statusCode, entry.releasedAt) === '배포됨',
-                ).length}
-            건
-          </strong>
-        </div>
-        <div>
-          <span>{immediate ? '실패 / 보류' : '미배포 작업지시'}</span>
-          <strong>{immediate ? failures.length : pending.length}건</strong>
-        </div>
-      </div>
-      <table className="erp-release-information-table">
-        <tbody>
-          <tr>
-            <th scope="row">ERP W/O</th>
-            <td>{props.orderNo}</td>
-          </tr>
-          <tr>
-            <th scope="row">품목 코드</th>
-            <td>{props.itemCode ?? '조회 중'}</td>
-          </tr>
-          <tr>
-            <th scope="row">품목명</th>
-            <td>{props.itemName ?? '조회 중'}</td>
-          </tr>
-        </tbody>
-      </table>
       {props.failed && <AlertBanner variant="error" title="작업지시 목록 조회 실패" />}
       {props.pending ? (
         <SkeletonText lines={4} />
@@ -404,11 +321,9 @@ export const ReleaseResult = (props: Props) => {
         </AlertBanner>
       )}
       {row && (
-        <SelectedResult
+        <SelectedNotes
           key={row.workOrderId}
-          {...props}
           row={row}
-          plan={props.plans.find((plan) => plan.productionPlanId === row.productionPlanId)}
           attempt={props.attempts.find((attempt) => attempt.workOrderId === row.workOrderId)}
         />
       )}

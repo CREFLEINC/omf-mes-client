@@ -1,6 +1,7 @@
 import type { ApiError, components } from '@omf-mes/api-client';
 import { Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -38,8 +39,14 @@ import {
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
-import { drainReworkResults, enqueueReworkResult, pendingReworkResultCount } from './outbox';
 import {
+  drainReworkResults,
+  enqueueReworkResult,
+  pendingReworkResultCount,
+  type DrainResult,
+} from './outbox';
+import {
+  reworkResultKeys,
   useDispositionDecisions,
   useReworkDefectCodes,
   useReworkSource,
@@ -82,11 +89,26 @@ const STEP_KEYS: Record<Step, QuantityKey[]> = {
   defect: ['defectQty'],
 };
 
+/**
+ * 서버가 실적을 받았으면 W/O 목록은 바로 다시 읽고, 처분 잔량은 낡음 표시만 한다(omf-all-around#388).
+ * ⚠ 잔량을 바로 다시 읽으면 화면에 남은 저장 수량이 줄어든 잔량과 견줘져 「초과」로 보인다 —
+ *    [입력 초기화]나 W/O 를 다시 고를 때 새로 읽는다.
+ */
+const refreshAfterDrain = (queryClient: QueryClient, result: DrainResult): void => {
+  if (result.accepted === 0) return;
+  void queryClient.invalidateQueries({ queryKey: reworkResultKeys.list });
+  void queryClient.invalidateQueries({
+    queryKey: reworkResultKeys.dispositionsAll,
+    refetchType: 'none',
+  });
+};
+
 export const ReworkResultRegisterScreen = () => {
   const t = messages.reworkResultRegister;
   /* 수량 칸 id 앞붙이. */
   const titleId = useId();
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   const identity = usePopIdentity();
   const [listPage, setListPage] = useState(1);
   const [folded, setFolded] = useState(false);
@@ -213,6 +235,7 @@ export const ReworkResultRegisterScreen = () => {
           setPendingCount(pendingReworkResultCount());
           setRejection(result.lastRejection);
           if (result.rejected > 0) setQueued(false);
+          refreshAfterDrain(queryClient, result);
         })
         .catch(() => setPendingCount(pendingReworkResultCount()));
     };
@@ -224,7 +247,7 @@ export const ReworkResultRegisterScreen = () => {
       globalThis.removeEventListener('online', drain);
       globalThis.removeEventListener('offline', offline);
     };
-  }, [client]);
+  }, [client, queryClient]);
   const gateReason = ((): string | null => {
     if (selected === null) return null;
     switch (gate.verdict) {
@@ -293,6 +316,7 @@ export const ReworkResultRegisterScreen = () => {
           setPendingCount(pendingReworkResultCount());
           setRejection(result.lastRejection);
           if (result.rejected > 0) setQueued(false);
+          refreshAfterDrain(queryClient, result);
         })
         .catch(() => setPendingCount(pendingReworkResultCount()));
     }
@@ -319,6 +343,12 @@ export const ReworkResultRegisterScreen = () => {
     setQueueError(false);
     setRejection(null);
     goStep('input');
+    /* 저장 뒤 낡음 표시된 처분 잔량을 이제 새로 읽는다(omf-all-around#388). */
+    void queryClient.refetchQueries({
+      queryKey: reworkResultKeys.dispositionsAll,
+      type: 'active',
+      stale: true,
+    });
   };
 
   const setDraft = (key: QuantityKey, value: string) => {

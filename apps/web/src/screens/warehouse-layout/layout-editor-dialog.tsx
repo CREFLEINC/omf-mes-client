@@ -754,7 +754,7 @@ export const LayoutEditorDialog = ({
             </>
           }
         >
-          <p className="dialog-lead">{messages.common.unsavedLeave.body}</p>
+          <p>{messages.common.unsavedLeave.body}</p>
         </Dialog>
       )}
     </>

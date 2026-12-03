@@ -22,10 +22,15 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     productionLine: 'Dòng',
     keyword: 'Số W/O',
     keywordPlaceholder: 'Nhập số W/O',
+    itemQ: 'Mã hàng',
+    itemQPlaceholder: 'Nhập mã hàng',
     search: 'Tra cứu',
     reset: 'Đặt lại',
     process: 'Công đoạn',
     chipProcess: (value: string): string => `Công đoạn: ${value}`,
+    shift: 'Ca',
+    chipShift: (value: string): string => `Ca: ${value}`,
+    includeCancelled: 'Gồm đã hủy',
 
     /** ⛔ 「고르지 않음」이 아니라 무엇이 조회되는지를 적는다. */
     all: 'Tất cả',
@@ -44,12 +49,13 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
   list: {
     title: 'Danh sách',
     columns: {
-      workOrderNo: 'Số W/O',
+      workOrderNo: 'Số W/O MES',
       productionLine: 'Dòng',
       itemId: 'Mặt hàng',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       process: 'Công đoạn',
+      shift: 'Ca',
       orderQty: 'Lệnh',
       goodQty: 'Đạt',
       defectQty: 'Lỗi',
@@ -59,7 +65,6 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
       achievementRate: 'Tỷ lệ đạt',
       statusCode: 'Trạng thái',
       plannedEndAt: 'Kết thúc kế hoạch',
-      delay: 'Trễ',
     },
 
     /** 「0」이 아니라 「모른다」는 뜻이다. */
@@ -88,6 +93,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     scrapQty: 'Phế liệu',
     reworkQty: 'Làm lại',
     delayed: 'Trễ',
+    rateUnit: '%',
     undeterminable: 'Không đánh giá được',
     statusLabel: 'Trạng thái',
     statusAll: 'Tất cả',
@@ -102,6 +108,9 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
   timeline: {
     title: 'Lịch trình',
     schedule: 'Lịch trình',
+    rowNo: 'STT',
+    qty: 'Số lượng',
+    shift: 'Ca',
     legendPlan: 'Khoảng kế hoạch',
     legendDone: 'Tỷ lệ đã làm',
     legendWaiting: 'Chưa phát hành',

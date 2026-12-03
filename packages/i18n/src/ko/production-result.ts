@@ -17,6 +17,12 @@ export const productionResult = {
       enteredResult: '입력한 실적',
       enteredGood: (qty: string, uom: string): string =>
         `양품량 ${qty}${uom === '' ? '' : ` ${uom}`}`,
+      /** 정정본에 유형 없이 남은 불량 몫의 이름표. */
+      untypedDefect: '유형 없음',
+      /** 수량 정정 뒤 이 LOT 누계를 다시 읽는 동안·실패 — 그동안 라벨에는 수량을 싣지 않는다. */
+      correctionRereading: '정정한 LOT 수량을 확인하는 중입니다.',
+      correctionRereadFailed:
+        '정정한 LOT 수량을 불러오지 못했습니다. 「다시 시도」를 누르세요. 그때까지 라벨에는 수량이 찍히지 않습니다.',
       enteredDefect: (qty: string, uom: string): string =>
         `불량량 ${qty}${uom === '' ? '' : ` ${uom}`}`,
       workOrderProgress: '작업지시 전체 진행',
@@ -164,9 +170,116 @@ export const productionResult = {
       failed: 'LOT을 마감하지 못했습니다. 같은 라벨을 다시 스캔해 주세요.',
       alreadyCompleted: '이미 마감된 LOT입니다. 현재 LOT 상태를 다시 불러옵니다.',
       noAllocation: '이 LOT에 저장된 실적이 없어 마감할 수 없습니다. 실적을 먼저 저장해 주세요.',
-      /* 마감된 작업지시는 다시 열 수 없다(서버에 재오픈이 없다) — 해제를 요청하라고 하면 갈 곳이 없다. */
-      workOrderClosed: (menuPath: string, correction: string): string =>
-        `이 작업지시는 이미 마감돼 LOT 을 미달로 마감할 수 없습니다. 마감된 작업지시는 다시 열 수 없으니, 수량을 고쳐야 하면 관리자에게 관리웹 ${menuPath}의 「${correction}」을 요청해 주세요.`,
+      /* 마감된 작업지시는 다시 열 수 없고(서버에 재오픈이 없다) 수량 정정도 마감 전까지만 받는다 — 보낼 곳이 없다. */
+      workOrderClosed:
+        '이 작업지시는 이미 마감돼 LOT 을 미달로 마감할 수 없습니다. 마감된 작업지시는 다시 열 수 없고 수량도 정정할 수 없으니 관리자에게 알려 주세요.',
+    },
+    /**
+     * 마감 전 실적 수량 정정 — 원본은 두고 정정 실적을 더한다. 현장 말은 「오기입」「수량 정정」「입고 취소 후 정정」으로
+     * 맞춘다. 막힌 까닭은 서버 문구를 그대로 보인다.
+     */
+    correction: {
+      button: '수량 정정',
+      title: (workOrderNo: string): string => `수량 정정 ${workOrderNo}`,
+      lead: '원본 실적은 그대로 두고 정정 실적을 더합니다. 입고, 포장, 출하, 제품 분리된 LOT 은 그 처리를 취소한 뒤 정정합니다.',
+      pickLabel: '정정할 실적',
+      pickHint: '정정할 실적을 누르세요.',
+      truncated: (count: number): string => `최근 ${String(count)}건만 보입니다.`,
+      loading: '실적을 불러오는 중입니다.',
+      loadFailed: '실적을 불러오지 못했습니다. 연결을 확인하고 「다시 시도」를 눌러 주세요.',
+      empty: '정정할 실적이 없습니다.',
+      columns: { sequence: '순번', occurredAt: '입력 시각', goodQty: '양품', defectQty: '불량' },
+      correctedChip: '정정본',
+      pick: (sequence: number): string => `순번 ${String(sequence)} 실적 고르기`,
+      selected: (sequence: number, occurredAt: string): string =>
+        `순번 ${String(sequence)}, ${occurredAt}`,
+      fields: {
+        goodQty: '양품',
+        defects: '불량',
+        lot: '양품 LOT',
+        reason: '정정 사유',
+        note: '내용',
+      },
+      /** 불량은 유형 줄로 고친다 — 원본의 유형별 불량이 처음 값이다. */
+      defects: {
+        add: '불량 추가',
+        type: '불량 유형',
+        qty: '불량 수량',
+        choose: '유형을 선택하세요',
+        row: (index: number): string => `불량 ${String(index)}번 줄`,
+        remove: (row: string): string => `${row} 지우기`,
+        empty: '불량이 없습니다.',
+        loadFailed: '불량 유형을 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',
+        untyped: '유형 없이 남은 불량이 있습니다. 불량을 고치려면 그 줄의 유형도 골라 주세요.',
+      },
+      before: (qty: string): string => `입력값 ${qty}`,
+      /** 양품이 없던 실적에 양품을 넣을 때 — 서버가 나눌 LOT 을 모른다. */
+      lotHint: '양품이 없던 실적이라 정정한 양품을 받을 LOT 을 고릅니다.',
+      lotPlaceholder: 'LOT 을 선택하세요',
+      lotsLoading: 'LOT 을 불러오는 중입니다.',
+      lotsFailed: 'LOT 을 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',
+      lotsEmpty: '양품을 받을 LOT 이 없습니다. 관리자에게 LOT 발행을 요청해 주세요.',
+      notePlaceholder: '무엇을 고쳤는지 적어 주세요',
+      noteRequiredHint: '「기타」는 내용을 적어야 정정할 수 있습니다.',
+      reasonPlaceholder: '사유를 선택하세요',
+      reasonsLoading: '사유를 불러오는 중입니다.',
+      reasonsFailed: '사유를 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',
+      reasonsEmpty: '고를 수 있는 사유가 없습니다. 관리자에게 사유 등록을 요청해 주세요.',
+      errors: {
+        qty: '0 이상의 수량을 입력하세요.',
+        reason: '정정 사유를 선택하세요.',
+        note: '「기타」는 내용을 적어 주세요.',
+        lot: '양품을 받을 LOT 을 선택하세요.',
+        defects: '불량 줄마다 유형과 0보다 큰 수량을 넣고, 같은 유형은 한 줄로 적어 주세요.',
+      },
+      failTitle: '정정하지 못했습니다.',
+      back: '이전',
+      next: '다음',
+      cancel: '취소',
+      submit: '정정',
+      close: '닫기',
+      done: '수량을 정정했습니다.',
+      doneDetail: (good: string, defect: string): string => `양품 ${good}, 불량 ${defect}`,
+      blocked: {
+        denied: (terminalMenu: string): string =>
+          `이 단말은 실적 입력이 허용되지 않아 수량을 정정할 수 없습니다. 관리자에게 ${terminalMenu}에서 「실적 입력」을 켜 달라고 요청해 주세요.`,
+        checking: '이 단말의 실적 입력 권한을 확인하는 중입니다.',
+        unavailable:
+          '이 단말의 실적 입력 권한을 확인하지 못했습니다. 연결을 확인하고 화면을 다시 열어 주세요.',
+        unidentified:
+          '이 단말이나 공정을 확인하지 못해 수량을 정정할 수 없습니다. 관리자에게 단말 등록과 공정 매핑을 확인해 달라고 요청해 주세요.',
+        offline: '연결이 끊겨 수량을 정정할 수 없습니다. 연결을 확인한 뒤 다시 눌러 주세요.',
+        pending: (count: number): string =>
+          `아직 보내지 못한 실적 ${String(count)}건이 있습니다. 실적이 모두 보내진 뒤 정정해 주세요.`,
+      },
+      /** 정정 직후 그 자리에서 낸다 — 관리웹은 프린터가 없어 이 창만 라벨을 다시 낸다. */
+      reprint: {
+        title: 'LOT 라벨 재출력',
+        lead: '붙어 있는 LOT 라벨의 수량이 바뀌었으면 정정한 수량으로 다시 출력해 주세요.',
+        lot: 'LOT',
+        lotPlaceholder: 'LOT 을 선택하세요',
+        lotsEmpty: '라벨을 다시 낼 LOT 이 없습니다.',
+        zeroed: (lotNos: string): string => `수량이 0이 된 LOT ${lotNos}의 라벨은 떼어 폐기하세요.`,
+        qty: (qty: string): string => `라벨 수량 ${qty}`,
+        /** 정정 뒤 LOT 누계를 다시 읽는 동안·실패 — 정정 전 수량으로 찍지 않게 인쇄를 잠근다. */
+        qtyChecking: '정정한 LOT 수량을 확인하는 중입니다.',
+        qtyFailed:
+          '정정한 LOT 수량을 불러오지 못해 라벨을 출력할 수 없습니다. 「다시 시도」를 눌러 주세요.',
+        reason: '재발행 사유',
+        reasonPlaceholder: '사유를 선택하세요',
+        reasonsFailed: '재발행 사유를 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',
+        button: '라벨 재출력',
+        sending: '라벨을 출력하는 중입니다.',
+        printed: 'LOT 라벨을 다시 출력했습니다.',
+        failed: (reason: string): string => `라벨을 출력하지 못했습니다. ${reason}`,
+        reportFailed:
+          '라벨은 나왔지만 출력 결과를 보내지 못했습니다. 「다시 보내기」를 눌러 주세요.',
+        retry: '다시 출력',
+        retryReport: '다시 보내기',
+        shellUnavailable: '이 단말에서는 라벨을 출력할 수 없습니다.',
+        printerNone: '연결된 프린터가 없어 라벨을 출력할 수 없습니다.',
+        gate: '이 단말은 라벨 출력이 허용되지 않았습니다. 관리자에게 「라벨 출력」을 켜 달라고 요청해 주세요.',
+      },
     },
     /** 작업지시 마감 — 관리웹 W/O 마감과 같은 판정·입력을 현장에서 한다. 온라인에서만 된다. */
     woClose: {
@@ -196,7 +309,8 @@ export const productionResult = {
       openTitle: '마감되지 않은 LOT',
       lotCount: (count: number): string => `${String(count)}건`,
       /** 경고 한 줄(사용자 지시 2026-11-16 시안 문구 그대로). */
-      irreversible: '마감 후에는 취소할 수 없습니다. ERP 실적은 전송 대기열에 등록됩니다.',
+      irreversible:
+        '마감 후에는 취소할 수 없고 실적을 추가하거나 수량을 정정할 수도 없습니다. ERP 실적은 전송 대기열에 등록됩니다.',
       /**
        * 반제품 대조 대상 W/O 에서 반제품 투입 합이 실적 합보다 적을 때(피처 018 FR-008d · 시안 ⑤). 알리기만 하고 마감은
        * 막지 않는다 — 막는 곳은 최종 마감이다.

@@ -72,6 +72,8 @@ export interface IssueRow {
   goodsIssueId: number;
   goodsIssueNo: string;
   sourceDocumentTypeCode: GoodsIssueResponse['sourceDocumentTypeCode'];
+  /** 원천 문서 번호 — 처분 판정에서 온 전표면 그 판정 번호(반려 전표 다시 요청 여부를 가른다). */
+  sourceDocumentId: number;
   issuedAt: string;
   statusCode: string;
   reasonCode: string | null;
@@ -83,6 +85,7 @@ export const toIssueRow = (data: GoodsIssueResponse): IssueRow => ({
   goodsIssueId: data.goodsIssueId,
   goodsIssueNo: data.goodsIssueNo,
   sourceDocumentTypeCode: data.sourceDocumentTypeCode,
+  sourceDocumentId: data.sourceDocumentId,
   issuedAt: data.issuedAt,
   statusCode: data.statusCode,
   reasonCode: data.reasonCode ?? null,

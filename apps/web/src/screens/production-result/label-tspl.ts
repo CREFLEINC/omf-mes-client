@@ -1,7 +1,7 @@
 import { buildLotLabel, lotLabelQty, type LotLabelRow } from '../../patterns/label/lot-label-tspl';
 
 /**
- * 생산 LOT 라벨 — **POP 이 80 × 30 mm 규격으로 직접 짠다**(사용자 지시 2026-09-16).
+ * 생산 LOT 라벨 — **POP 이 큰 용지 80 × 40 mm 에 직접 짠다**(사용자 지시 2026-09-16 · 80 × 40 은 2026-12-03).
  *
  * ⭐ **왜 서버가 그린 것을 쓰지 않는가.** 서버 렌디션은 100 × 60 mm 좌표라, 현장에 걸린
  *   80 × 30 mm 라벨지에서는 QR 과 오른쪽·아래 줄이 라벨지 밖으로 나가 잘렸다(실기 2026-09-16 ·
@@ -66,14 +66,15 @@ const headlineOf = (fields: ProductionLotLabelFields): string => {
  * 반제품 LOT 은 첫 줄만 `WIP LOT OP10  #1` 이다. 나머지 줄·QR(LOT 번호만)은 같다.
  */
 export const buildProductionLotLabel = (fields: ProductionLotLabelFields): string => {
+  /* 80 × 40 에서 줄마다 키웠다(사용자 지시 2026-12-03) — 품번 · 수량을 가장 크게. 줄 구성은 그대로다. */
   const rows: LotLabelRow[] = [
-    { point: 8, content: headlineOf(fields) },
-    { point: 10, content: `ITEM ${fields.itemCode}` },
+    { point: 9, content: headlineOf(fields) },
+    { point: 14, content: `ITEM ${fields.itemCode}` },
     ...(fields.qty === null
       ? []
-      : [{ point: 10, content: `QTY ${lotLabelQty(fields.qty, fields.uomCode)}` }]),
+      : [{ point: 14, content: `QTY ${lotLabelQty(fields.qty, fields.uomCode)}` }]),
     { point: 8, content: `LOT ${fields.lotNo}` },
-    { point: 8, content: `W/O ${fields.workOrderNo}` },
+    { point: 9, content: `W/O ${fields.workOrderNo}` },
   ];
 
   return buildLotLabel(rows, fields.lotNo);

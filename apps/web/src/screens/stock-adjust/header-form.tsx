@@ -1,4 +1,3 @@
-import { Switch } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { SelectField } from './select-field';
@@ -20,7 +19,7 @@ export interface HeaderFormProps {
   /** 서버가 준 필드 오류. 화면이 잡은 필수 미선택은 조작 자리의 잠금 사유가 말한다 */
   fieldErrors: Record<string, string>;
   /**
-   * 두 칸이 함께 잠겼는가(C26).
+   * 조정 사유 칸이 잠겼는가(C26).
    *
    * **사유는 이 폼이 내지 않는다** — 나가는 중과 이미 등록한 뒤가 같은 잠금을 쓰고, 그 사정은
    * 조작 자리(등록 버튼 옆)에 한 번 선다. 칸마다 되풀이하면 같은 사실이 두 번 읽힌다.
@@ -30,7 +29,7 @@ export interface HeaderFormProps {
 }
 
 /**
- * 조정 머리 입력 — **계약이 등록에서 받는 두 값뿐이다**(`reasonCode`·`sendToErp`).
+ * 조정 머리 입력 — 조정 사유(`reasonCode`) 한 칸이다.
  *
  * **헤더 사유와 상신 사유는 다른 것이다**(D-8 · 조심 ⑥). 여기 있는 것은 **코드**이고, 결재함
  * 목록에서 요약을 겸하는 자유 텍스트 사유는 상신이 붙는 회차의 것이다 — 한 폼에 두면 사용자가
@@ -41,9 +40,10 @@ export interface HeaderFormProps {
  * 날 화면이 조용히 다르게 돈다. 0건이면 고를 것이 없을 뿐이고, ⛔ 그 상태를 「준비 중」으로
  * 말하거나 칸을 잠그지 않는다.
  *
- * **ERP 송신 토글의 상태가 곧 계약 필드다**(D-11 · 미결 #66). 자리표시 상수를 두지 않는다 —
- * 계약이 `sendToErp`를 실제로 받고 설명이 「화면의 송신 토글이 이 값이다」로 못 박았다.
- * 연계 **방식**은 서버가 정하는 것이라 화면에 표현할 자리가 없고, 그 사실만 한 줄로 적는다.
+ * ⛔ **ERP 송신 스위치를 두지 않는다**(사용자 결정 2026-12-03 · omf-all-around#401). 서버가 등록의
+ * `sendToErp` 를 받아 버리고(담을 칸이 없다) 재고조정을 ERP 로 보내지 않는다 — 켜도 아무것도 가지
+ * 않아 「ERP 로 간다」고 읽힌다. 본문의 `sendToErp` 는 초안 기본값 그대로 실린다. 재고조정 ERP 송신이
+ * 생기면 스위치를 되살린다.
  *
  * **전표번호·상태 칸이 없다** — 서버가 정한다(계약 스키마 설명). 칸을 두면 보낼 수 없는 값을
  * 화면이 들고 있게 된다.
@@ -58,10 +58,11 @@ export const HeaderForm = ({
   isLocked = false,
   onChange,
 }: HeaderFormProps) => (
-  <div className="form-grid">
+  <div className="form-grid stock-adjust-header-form">
     <SelectField
       label={t.fields.reasonCode}
       required
+      searchable
       options={reasonOptions}
       value={values.reasonCode}
       placeholder={t.fields.reasonCodePlaceholder}
@@ -72,17 +73,5 @@ export const HeaderForm = ({
         onChange({ reasonCode: value });
       }}
     />
-
-    <div className="field-cell">
-      <Switch
-        label={t.fields.sendToErp}
-        checked={values.sendToErp}
-        disabled={isLocked}
-        onChange={(event) => {
-          onChange({ sendToErp: event.target.checked });
-        }}
-      />
-      {/* 보내는 방식 안내는 걷었다(사용자 지시 2026-11-18). */}
-    </div>
   </div>
 );

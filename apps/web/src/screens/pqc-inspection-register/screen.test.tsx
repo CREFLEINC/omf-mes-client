@@ -138,6 +138,9 @@ const renderScreen = (options: RenderOptions = {}) => {
       ].filter((row) => row.workOrderNo.includes(q));
       return jsonResponse({ items, page: { page: 1, size: 20, total: items.length } });
     }
+    if (path === '/trace/lots/805') {
+      return jsonResponse({ lot: { lotId: 805, lotNo: 'M-LOT-DIRECT-0805' } });
+    }
     if (path === '/production/work-orders/701') {
       return jsonResponse({
         workOrderId: 701,
@@ -447,6 +450,25 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     expect(await screen.findByText('합성 품목')).toBeInTheDocument();
     expect(screen.getByText('F534F50200')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: t.columns.requestedAt })).toBeInTheDocument();
+  });
+
+  it('LOT 대상 생략 기록(재고 직접 등록 · #383)은 그 LOT 번호를 보이고 작업지시는 비운다 — 작업지시로 찾지 않는다', async () => {
+    const DIRECT = {
+      ...REQUEST,
+      inspectionRequestId: 7103,
+      inspectionRequestNo: 'IR-PQC-7103',
+      targetTypeCode: 'LOT',
+      targetId: 805,
+      lotId: 805,
+      workOrderId: null,
+      statusCode: 'SKIPPED',
+      skipBasisCode: 'DEFAULT',
+    };
+    renderScreen({ queueItems: [DIRECT] });
+
+    expect(await screen.findByText('M-LOT-DIRECT-0805')).toBeInTheDocument();
+    const [, row] = screen.getAllByRole('row');
+    expect(within(row as HTMLElement).queryByText(/WO-/)).toBeNull();
   });
 
   it('의뢰 일시 머리를 누르면 그 쪽 안에서 정렬하고, 정렬한 줄을 누르면 그 의뢰가 열린다(#135)', async () => {

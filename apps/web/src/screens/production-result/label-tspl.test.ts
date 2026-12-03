@@ -14,7 +14,7 @@ const FIELDS = {
 };
 
 const WIDTH = 639;
-const HEIGHT = 240;
+const HEIGHT = 320;
 /* 실기에서 맞춘 안전 여백 — 가로는 좌우 같다(`patterns/label/lot-label-tspl`). */
 const TOP = 16;
 const BOTTOM = 48;
@@ -34,10 +34,10 @@ const textLines = (label: string): string[] =>
   label.split('\r\n').filter((line) => line.startsWith('TEXT '));
 
 describe('buildProductionLotLabel', () => {
-  it('80 × 30 mm 대지를 선언하고 한 장을 찍는다', () => {
+  it('큰 용지 80 × 40 mm 대지를 선언하고 한 장을 찍는다', () => {
     const lines = buildProductionLotLabel(FIELDS).split('\r\n');
 
-    expect(lines[0]).toBe('SIZE 80 mm,30 mm');
+    expect(lines[0]).toBe('SIZE 80 mm,40 mm');
     expect(lines).toContain('CLS');
     expect(lines).toContain('PRINT 1,1');
   });

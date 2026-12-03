@@ -198,29 +198,3 @@ export function renderLocationTspl(values) {
     qrCode(qrX, dots(5), qr, locationQrContent(values.warehouse, values.code)),
   ]);
 }
-
-/** 출하용 라벨 100 × 60 mm. 고객 품번과 수량이 가장 크다(사양서 §7). */
-export function renderShippingTspl(values) {
-  const matrix = dots(18);
-
-  return finish([
-    ...head(MEDIA_WIDTH_MM, MEDIA_HEIGHT_MM),
-    `BOX 0,0,${dots(100) - 1},${dots(60) - 1},3`,
-    text(16, 16, 13, `${values.type}  ${values.status}`),
-    text(16, 64, 11, `SHIP TO: ${values.shipTo}`),
-    text(16, 108, 15, `CUSTOMER P/N: ${values.customerPartNo}`),
-    text(16, 162, 12, `PART NO.: ${values.partNo}`),
-    text(16, 204, 11, values.partName),
-    text(16, 246, 12, `LOT NO.: ${values.lotNo}`),
-    text(16, 292, 15, `QTY: ${values.qty}`),
-    text(330, 296, 11, `BOX NO.: ${values.boxNo}`),
-    text(16, 348, 10, `SHIPMENT NO.: ${values.shipmentNo}`),
-    text(16, 388, 10, `SHIP DT: ${values.shipDt}`),
-    dataMatrix(
-      570,
-      120,
-      matrix,
-      join(['S1', values.shipmentNo, values.customerPartNo, values.lotNo, values.qty]),
-    ),
-  ]);
-}

@@ -64,7 +64,6 @@ export const stocktaking = {
     open: '실사 개시',
     confirmOpen: '실사 개시 실행',
     keepEditing: '취소',
-    discardDraft: '입력 버리기',
     /*
      * 이 화면의 **둘째 쓰기**. 「저장」이 아니라 「이 위치 실사 완료」인 것이 치환의 뜻이다 —
      * 보내는 것은 친 줄이 아니라 **그 위치의 전 줄**이고, 여기 없는 줄은 미실사로 되돌아간다.
@@ -184,7 +183,6 @@ export const stocktaking = {
     openTitle: '이 내용으로 실사를 개시할까요?',
     /** 되돌릴 수 없다는 사실을 창이 밝힌다 — 개시한 실사를 지우거나 취소할 수단이 없다. */
     openIrreversible: '개시한 실사는 지우거나 되돌릴 수 없습니다.',
-    discardTitle: '입력한 값을 버릴까요?',
     closeTitle: '이 실사를 마감할까요?',
     /** 되돌릴 수 없다는 사실을 창이 밝힌다 — 다시 여는 오퍼레이션이 계약에 없다(실측). */
     closeIrreversible: '마감하면 이 실사를 더 고칠 수 없습니다.',
@@ -218,7 +216,7 @@ export const stocktaking = {
      * 그 문구는 도착 화면이 생겨 참이 아니게 됐고, 남기면 다음 사본이 잠긴 버튼을 되살린다.
      */
     adjustmentNote: (varianceCount: number): string =>
-      `차이 ${String(varianceCount)}건이 남아 있습니다. 재고조정에서 이어서 처리하세요.`,
+      `차이 ${String(varianceCount)}건이 남아 있습니다. [조정 등록]으로 이어서 처리하세요.`,
   },
   loading: {
     counts: '실사 목록을 불러오는 중',

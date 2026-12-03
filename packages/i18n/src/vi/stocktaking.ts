@@ -35,7 +35,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     open: 'Mở kiểm kê',
     confirmOpen: 'Thực hiện mở kiểm kê',
     keepEditing: 'Nhập tiếp',
-    discardDraft: 'Bỏ nội dung đã nhập',
     saveLocation: 'Hoàn tất kiểm kê',
     close: 'Chốt',
     confirmClose: 'Thực hiện chốt kiểm kê',
@@ -83,7 +82,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
   dialog: {
     openTitle: 'Mở kiểm kê với nội dung này chứ?',
     openIrreversible: 'Kiểm kê đã mở thì không xóa hay hoàn tác được.',
-    discardTitle: 'Bỏ các giá trị đã nhập chứ?',
     closeTitle: 'Chốt kiểm kê này chứ?',
     closeIrreversible: 'Chốt rồi thì không sửa kiểm kê này được nữa.',
   },
@@ -95,7 +93,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     closedNo: 'Số kiểm kê',
     closedStatus: 'Trạng thái sau khi chốt',
     adjustmentNote: (varianceCount: number): string =>
-      `Còn ${String(varianceCount)} chênh lệch. Hãy xử lý tiếp ở điều chỉnh tồn kho.`,
+      `Còn ${String(varianceCount)} chênh lệch. Hãy xử lý tiếp bằng [Đăng ký điều chỉnh].`,
   },
   loading: {
     counts: 'Đang tải danh sách kiểm kê',

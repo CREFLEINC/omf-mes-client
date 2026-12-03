@@ -38,7 +38,8 @@ export const BatchRetryDialog = ({
 
   return (
     <Dialog
-      className={isResultPhase ? undefined : 'dialog-icon-refresh'}
+      /* 확인 · 결과 두 단계가 한 창이다 — 제목 아이콘도 같다(omf-all-around#378). */
+      className="dialog-icon-refresh"
       open={open}
       onClose={onClose}
       closeOnBackdropClick={false}
@@ -77,28 +78,29 @@ export const BatchRetryDialog = ({
           <p>{t.batch.confirmDescription}</p>
         </>
       ) : (
-        <>
+        <div className="dialog-stack">
           {/* 성공이 하나도 없으면 성공 안내를 내지 않는다. 실패 목록만 남는다. */}
           {result.summary !== null && <p>{result.summary}</p>}
 
+          {/* 못 한 건마다 회색 상자 하나(건 · 아래 까닭) — 판정 수정 막힘 창과 같은 모양(omf-all-around#378). */}
           {result.failed.length > 0 && (
-            <section aria-label={t.batch.failedListLabel}>
+            <section className="field-cell" aria-label={t.batch.failedListLabel}>
               <span className="field-label">{t.batch.failedListLabel}</span>
-              <ul>
+              <ul className="iqc-inbound-confirm-lines">
                 {result.failed.map((item, index) => (
                   <li key={`${String(index)}-${item.label}`}>
-                    {item.label}
-                    <ul>
-                      {item.reasons.map((reason) => (
-                        <li key={reason}>{reason}</li>
-                      ))}
-                    </ul>
+                    <strong>{item.label}</strong>
+                    {item.reasons.map((reason) => (
+                      <span key={reason} className="parts-iqc-muted">
+                        {reason}
+                      </span>
+                    ))}
                   </li>
                 ))}
               </ul>
             </section>
           )}
-        </>
+        </div>
       )}
     </Dialog>
   );

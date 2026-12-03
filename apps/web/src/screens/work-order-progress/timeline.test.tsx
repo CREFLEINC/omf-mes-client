@@ -20,6 +20,7 @@ const row = (overrides: Partial<WorkOrderRow> = {}): WorkOrderRow => ({
   itemIdText: '5001',
   productionLineIdText: '7',
   processText: '합성 공정',
+  shiftIdText: '41',
   orderQtyText: '3,000',
   goodQtyText: '1,950',
   defectQtyText: '10',
@@ -51,6 +52,7 @@ const renderTimeline = (overrides: Partial<WorkOrderTimelineProps> = {}) => {
       isError={false}
       isLoading={false}
       itemLabel={(id) => `SYN-ITEM-${id} · 합성 품목`}
+      shiftLabel={(id) => (id === '41' ? '주간' : id)}
       rows={[row()]}
       statusLabel={(code) => (code === 'SYN_RUN' ? '진행중' : code)}
       onSelect={onSelect}
@@ -63,25 +65,74 @@ const renderTimeline = (overrides: Partial<WorkOrderTimelineProps> = {}) => {
     container,
     user: userEvent.setup(),
     region: screen.getByRole('region', { name: t.title }),
-    line: () => screen.getByRole('row', { name: /SYN-WO-0007/ }),
+    /* 일정 모드 줄은 W/O 번호 대신 품목코드로 시작한다(사용자 지시 2026-12-03). */
+    line: () => screen.getByRole('row', { name: /SYN-ITEM-5001/ }),
   };
 };
 
 describe('WorkOrderTimeline', () => {
-  it('줄마다 번호 · 품목명 · 공정 · 상태 · 달성률을 보인다', () => {
-    const { line } = renderTimeline();
+  it('줄마다 품목코드 · 품목명 · 공정 · 상태 · 달성률을 보이고 W/O 번호 열은 없다(사용자 지시 2026-12-03)', () => {
+    const { line, region } = renderTimeline();
 
-    for (const text of ['SYN-WO-0007', '합성 품목', '합성 공정', '진행중', '65%']) {
+    for (const text of ['SYN-ITEM-5001', '합성 품목', '합성 공정', '진행중', '65%']) {
       expect(within(line()).getByText(text)).toBeInTheDocument();
     }
+    expect(within(region).getByRole('columnheader', { name: list.columns.itemCode })).toBeVisible();
+    /* 맨 앞은 행번호 — 쪽을 넘어 이어진다(사용자 지시 2026-12-03). */
+    expect(within(region).getAllByRole('columnheader')[0]).toHaveTextContent(t.rowNo);
+    /* 공정 뒤 교대, 상태 뒤 수량(지시) · 불량(사용자 지시 2026-12-03). */
+    expect(
+      within(region)
+        .getAllByRole('columnheader')
+        .slice(0, 9)
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      t.rowNo,
+      list.columns.itemCode,
+      list.columns.itemName,
+      list.columns.process,
+      t.shift,
+      list.columns.statusCode,
+      t.qty,
+      list.columns.defectQty,
+      list.columns.achievementRate,
+    ]);
+    const cells = within(line()).getAllByRole('cell');
+    expect(cells[4]).toHaveTextContent('주간');
+    expect(cells[6]).toHaveTextContent('3,000');
+    expect(cells[7]).toHaveTextContent('10');
+    expect(within(line()).getAllByRole('cell')[0]).toHaveTextContent(/^1$/);
+    expect(
+      within(region).queryByRole('columnheader', { name: list.columns.workOrderNo }),
+    ).toBeNull();
+    /* 번호는 보이지 않아도 줄 고르기 단추 이름으로 남는다. */
+    expect(within(line()).getByRole('button', { name: list.select('SYN-WO-0007') })).toBeVisible();
   });
 
-  it('조회 기간의 날을 축 머리에 적는다', () => {
-    const { region } = renderTimeline();
+  it('교대가 정해지지 않은 W/O 는 교대 칸이 「—」', () => {
+    const { line } = renderTimeline({ rows: [row({ shiftIdText: null })] });
 
-    for (const day of ['08-01', '08-02', '08-03', '08-04']) {
-      expect(within(region).getByText(day)).toBeInTheDocument();
-    }
+    expect(within(line()).getAllByRole('cell')[4]).toHaveTextContent(list.blank);
+  });
+
+  it('행번호는 앞 쪽까지의 줄 수부터 잇는다', () => {
+    const { line } = renderTimeline({ rowOffset: 20 });
+
+    expect(within(line()).getAllByRole('cell')[0]).toHaveTextContent(/^21$/);
+  });
+
+  it('조회 기간의 날을 축 머리에 달 위 · 날 아래 두 줄로 적는다(사용자 지시 2026-12-03)', () => {
+    const { container } = renderTimeline();
+
+    const days = [...container.querySelectorAll('.work-order-progress-tl-day')].map((day) =>
+      [...day.children].map((part) => part.textContent),
+    );
+    expect(days).toEqual([
+      ['08', '01'],
+      ['08', '02'],
+      ['08', '03'],
+      ['08', '04'],
+    ]);
   });
 
   /* 막대는 그림이라 화면 읽기 도구가 읽지 못한다 — 같은 내용을 글로도 둔다. */

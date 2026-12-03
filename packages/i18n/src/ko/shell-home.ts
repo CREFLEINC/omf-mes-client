@@ -44,7 +44,6 @@ export const shellHome = {
     productReceipt: '완성 제품을 창고에 입고 · 적치',
     productPicking: '출하 지시대로 제품 꺼내기',
     productLotSplitConfirm: 'POP 에서 나눈 두 라벨 스캔해 확인',
-    packingRepack: '포장을 나누거나 합치기',
   },
   /**
    * 설정. 기기 등록 해제처럼 드물게 쓰는 것을 모은다. 작업 목록 앱바의 사번 칩 오른쪽 아이콘으로

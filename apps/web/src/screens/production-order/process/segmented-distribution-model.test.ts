@@ -9,6 +9,7 @@ import {
   lineShiftItems,
   segmentCycleQty,
   expandSegment,
+  isRestDay,
   previewSegments,
   type DistributionSegment,
   type DistributionTarget,
@@ -436,6 +437,48 @@ describe('ERP W/O별 다중 구간 분배', () => {
   });
 });
 
+describe('작업 캘린더가 정해지지 않은 일요일(사용자 지시 2026-12-02 「휴일에 값 입력을 막고」)', () => {
+  const unset = new Map([
+    [
+      '1',
+      ['2026-11-07', '2026-11-08', '2026-11-09'].map((date) => ({
+        date,
+        statusCode: 'UNDETERMINED',
+      })),
+    ],
+  ]);
+  const weekend = segment({ start: '2026-11-07', end: '2026-11-09', quantity: '4' });
+
+  it('일요일은 휴일 칸이 되고 분배하지 않는다', () => {
+    expect(isRestDay('2026-11-08', { date: '2026-11-08', statusCode: 'UNDETERMINED' })).toBe(true);
+    expect(isRestDay('2026-11-08', { date: '2026-11-08', statusCode: 'WORKING' })).toBe(false);
+    expect(isRestDay('2026-11-07', { date: '2026-11-07', statusCode: 'UNDETERMINED' })).toBe(false);
+    expect(
+      distributionCells(targets, [weekend], [], unset).map((cell) => [cell.date, cell.holiday]),
+    ).toEqual([
+      ['2026-11-07', false],
+      ['2026-11-08', true],
+      ['2026-11-09', false],
+    ]);
+    expect(
+      previewSegments(targets, [weekend], [], unset).drafts.map((row) => [
+        row.planDate,
+        row.plannedQty,
+      ]),
+    ).toEqual([
+      ['2026-11-07', '2'],
+      ['2026-11-09', '2'],
+    ]);
+  });
+
+  it('조건의 휴일 포함을 켜면 일요일에도 분배한다', () =>
+    expect(
+      previewSegments(targets, [{ ...weekend, includeHolidays: true }], [], unset).drafts.map(
+        (row) => row.planDate,
+      ),
+    ).toEqual(['2026-11-07', '2026-11-08', '2026-11-09']));
+});
+
 describe('표준 C/T 자동 분배 상한', () => {
   const capped = [{ ...targets[0]!, bottleneckCycleTimeSec: 12 }];
   const calendar = new Map([
@@ -477,7 +520,7 @@ describe('표준 C/T 자동 분배 상한', () => {
       ['2026-11-02', '6'],
       ['2026-11-04', '6'],
     ]);
-    expect(result.shortages).toEqual([{ owner: 'A', quantity: 1, capacity: 12 }]);
+    expect(result.shortages).toEqual([{ owner: 'A', lineId: '1', quantity: 1, capacity: 12 }]);
   });
 });
 
@@ -655,7 +698,7 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
       ['2026-12-03', '37', 1740, undefined],
     ]);
   });
-  it('라인에 앞 계획이 없으면 첫 칸에서 금형 교체와 퍼징을 빼고, 이어 채운 칸은 빼지 않는다', () => {
+  it('라인에 앞 계획이 없으면 첫 칸도 금형 교체와 퍼징을 빼지 않는다(사용자 2026-12-02)', () => {
     const result = previewSegments(
       [plant],
       [{ ...row, quantity: '3000' }],
@@ -665,6 +708,28 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
       undefined,
       context(),
     );
+    /* 전환 없음 — 42,000초 ÷ 60 × 3 = 2,100, 남은 900 은 야간. */
+    expect(
+      result.drafts.map((draft) => [draft.planDate, draft.plannedShiftId, draft.plannedQty]),
+    ).toEqual([
+      ['2026-12-02', '36', '2100'],
+      ['2026-12-02', '37', '900'],
+    ]);
+    expect(result.cells.slice(0, 2).map((cell) => [cell.capacity, cell.changeover])).toEqual([
+      [2100, undefined],
+      [1740, undefined],
+    ]);
+  });
+  it('기간 직전 계획이 다른 품목이면 첫 칸에서 금형 교체와 퍼징을 빼고, 이어 채운 칸은 빼지 않는다', () => {
+    const result = previewSegments(
+      [plant],
+      [{ ...row, quantity: '3000' }],
+      [],
+      calendar(['2026-12-02', '2026-12-03']),
+      undefined,
+      undefined,
+      context({ planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 }),
+    );
     /* (42,000 − 1,800 − 900)초 ÷ 60 × 3 = 1,965. 다음 칸은 같은 품목이 이어진다. */
     expect(
       result.drafts.map((draft) => [draft.planDate, draft.plannedShiftId, draft.plannedQty]),
@@ -673,7 +738,7 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
       ['2026-12-02', '37', '1035'],
     ]);
     expect(result.cells.slice(0, 2).map((cell) => [cell.capacity, cell.changeover])).toEqual([
-      [1965, { purge: true, moldChange: true }],
+      [1965, { purge: true, moldChange: true, seconds: 2700 }],
       [1740, undefined],
     ]);
   });
@@ -701,7 +766,58 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
       result.cells.find((cell) => cell.date === '2026-12-02' && cell.shiftId === '37'),
     ).toMatchObject({
       capacity: 1605,
-      changeover: { purge: true, moldChange: true },
+      changeover: { purge: true, moldChange: true, seconds: 2700 },
+    });
+  });
+  it('조건 줄에서 고친 금형 교체 · 퍼징 시간을 이번 분배에만 쓴다 — 0 이면 빼지 않는다', () => {
+    const cellOf = (patch: Partial<DistributionSegment>) =>
+      distributionCells(
+        [plant],
+        [{ ...row, ...patch }],
+        [],
+        calendar(['2026-12-02']),
+        undefined,
+        context({ planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 }),
+      )[0];
+    /* 기본 금형 교체 30분 · 퍼징 15분 → 금형 교체만 40분으로: (42,000 − 2,400 − 900) ÷ 60 × 3 = 1,935. */
+    expect(cellOf({ moldChangeMinutes: '40' })).toMatchObject({
+      capacity: 1935,
+      changeover: { purge: true, moldChange: true, seconds: 3300 },
+    });
+    /* 둘 다 0 이면 전환 없음 — 42,000 ÷ 60 × 3 = 2,100. */
+    expect(cellOf({ moldChangeMinutes: '0', purgeMinutes: '0' })).toMatchObject({ capacity: 2100 });
+    expect(cellOf({ moldChangeMinutes: '0', purgeMinutes: '0' })?.changeover).toBeUndefined();
+    /* 잘못된 값은 칸 판정에서 기본값을 쓰고, 분배는 막는다. */
+    expect(cellOf({ purgeMinutes: '1500' })?.capacity).toBe(1965);
+    expect(() =>
+      previewSegments(
+        [plant],
+        [{ ...row, purgeMinutes: '1500' }],
+        [],
+        calendar(['2026-12-02']),
+        undefined,
+        undefined,
+        context({ planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 }),
+      ),
+    ).toThrow('금형 교체와 퍼징 시간은 0~1440 사이의 정수(분)로 입력해 주세요.');
+  });
+  it('설비 · 금형 연결이 없는 품목도 조건 줄에 적은 퍼징 시간을 뺀다', () => {
+    const empty = {
+      changeovers: new Map(),
+      lastPlanBefore: { planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 },
+    };
+    const cells = distributionCells(
+      [plant],
+      [{ ...row, purgeMinutes: '20' }],
+      [],
+      calendar(['2026-12-02']),
+      undefined,
+      { lines: new Map([[row.id, empty]]) },
+    );
+    /* 기준 수량 1(금형 모름): (42,000 − 1,200) ÷ 60 = 680. */
+    expect(cells[0]).toMatchObject({
+      capacity: 680,
+      changeover: { purge: true, moldChange: false, seconds: 1200 },
     });
   });
   it('이번 분배에서 고친 기준 수량이 금형 사용 캐비티보다 앞선다', () => {

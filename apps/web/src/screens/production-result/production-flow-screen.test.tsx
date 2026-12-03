@@ -495,6 +495,235 @@ describe('ProductionFlowScreen', () => {
     expect(screen.getByText(t.flow.output.printed)).toBeInTheDocument();
   });
 
+  it('스캔 대기 중 수량을 정정하면 왼쪽 「입력한 실적」과 기억한 불량을 정정본으로 바꾼다', async () => {
+    const save = vi.fn().mockResolvedValue('/tmp/lot.prn');
+    Object.defineProperty(window, 'pop', { configurable: true, value: { rendition: { save } } });
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    const row = {
+      productionResultId: 5003,
+      productionResultNo: 'PR-SYN-5003',
+      workOrderId: WORK_ORDER_ID,
+      resultSequence: 1,
+      goodQty: 12,
+      defectQty: 0,
+      holdQty: 0,
+      scrapQty: 0,
+      reworkQty: 0,
+      uomId: 1,
+      resultSourceCode: 'MANUAL',
+      occurredAt: '2026-12-03T08:00:00+07:00',
+      workerId: 1,
+      statusCode: 'RECORDED',
+      defects: [],
+      lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 12 }],
+    };
+    renderScreen(writes, [
+      {
+        match: (request) =>
+          request.method === 'GET' && pathOf(request) === '/production/production-results',
+        respond: () => jsonResponse({ items: [row], page: { page: 1, size: 200, total: 1 } }),
+      },
+      {
+        match: (request) =>
+          pathOf(request) === '/mdm/code-values' &&
+          new URL(request.url).searchParams.get('codeGroupCode') ===
+            'PRODUCTION_RESULT_CORRECT_REASON',
+        respond: () =>
+          jsonResponse({
+            items: [
+              { code: 'ACTUAL_QTY_DIFF', codeName: '실수량 차이', displayOrder: 1, isActive: true },
+            ],
+            page: { page: 1, size: 100, total: 1 },
+          }),
+      },
+      {
+        match: (request) => pathOf(request) === '/quality/defect-codes',
+        respond: () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }),
+      },
+      {
+        match: (request) => request.method === 'POST' && pathOf(request).endsWith(':correct'),
+        respond: (request) => {
+          writes.push(request.clone());
+          return jsonResponse(
+            {
+              ...row,
+              productionResultId: 5004,
+              resultSequence: 2,
+              correctsProductionResultId: 5003,
+              goodQty: 10,
+              defectQty: 2,
+              lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 10 }],
+            },
+            { status: 201 },
+          );
+        },
+      },
+      /* 정정 뒤 다시 읽은 LOT 누계 — 같은 LOT 의 다른 실적 5 를 더해 15 다(실적 한 건의 배분 10 이 아니다). */
+      {
+        match: (request) =>
+          request.method === 'GET' &&
+          pathOf(request) === `/trace/lots/${String(LOT_ID)}` &&
+          writes.some((write) => pathOf(write).endsWith(':correct')),
+        respond: () =>
+          jsonResponse(
+            {
+              lot: {
+                lotId: LOT_ID,
+                lotNo: LOT_NO,
+                itemId: 101,
+                lotTypeCode: 'PRODUCTION',
+                uomId: 1,
+                progress: { goodQty: 15, varianceQty: -3 },
+              },
+              externalIdentifiers: [],
+              holds: [],
+            },
+            { headers: { ETag: LOT_ETAG } },
+          ),
+      },
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+    await waitFor(() => expect(screen.getByLabelText(t.flow.scan.label)).toBeEnabled());
+    expect(screen.getByText(t.flow.work.enteredGood('12', 'EA'))).toBeInTheDocument();
+
+    const c = t.flow.correction;
+    await user.click(within(actionBarNow()).getByRole('button', { name: c.button }));
+    const pick = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await user.click(await within(pick).findByRole('radio', { name: c.pick(1) }));
+    await user.click(within(pick).getByRole('button', { name: c.next }));
+    const edit = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await user.click(
+      within(edit).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(edit).getByRole('button', { name: '1' }));
+    await user.click(within(edit).getByRole('button', { name: '0' }));
+    await user.click(
+      await within(edit).findByRole('combobox', { name: new RegExp(c.fields.reason) }),
+    );
+    await user.click(await screen.findByRole('option', { name: '실수량 차이' }));
+    await user.click(within(edit).getByRole('button', { name: c.submit }));
+    const done = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await within(done).findByText(c.done);
+    await user.click(within(done).getByRole('button', { name: c.close }));
+
+    expect(
+      await screen.findByText(
+        `${t.flow.work.enteredGood('15', 'EA')} · ${t.flow.work.enteredDefect('2', 'EA')}`,
+      ),
+    ).toBeInTheDocument();
+    /* 유형 없이 남은 불량 몫은 「유형 없음」으로 적는다. */
+    expect(screen.getByText(`${t.flow.work.untypedDefect} 2 EA`)).toBeInTheDocument();
+  });
+
+  it('정정 뒤 LOT 누계를 다시 읽지 못하면 옛 누계를 남기지 않고 실패와 다시 시도를 보인다', async () => {
+    const save = vi.fn().mockResolvedValue('/tmp/lot.prn');
+    Object.defineProperty(window, 'pop', { configurable: true, value: { rendition: { save } } });
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    const row = {
+      productionResultId: 5003,
+      productionResultNo: 'PR-SYN-5003',
+      workOrderId: WORK_ORDER_ID,
+      resultSequence: 1,
+      goodQty: 12,
+      defectQty: 0,
+      holdQty: 0,
+      scrapQty: 0,
+      reworkQty: 0,
+      uomId: 1,
+      resultSourceCode: 'MANUAL',
+      occurredAt: '2026-12-03T08:00:00+07:00',
+      workerId: 1,
+      statusCode: 'RECORDED',
+      defects: [],
+      lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 12 }],
+    };
+    renderScreen(writes, [
+      {
+        match: (request) =>
+          request.method === 'GET' && pathOf(request) === '/production/production-results',
+        respond: () => jsonResponse({ items: [row], page: { page: 1, size: 200, total: 1 } }),
+      },
+      {
+        match: (request) =>
+          pathOf(request) === '/mdm/code-values' &&
+          new URL(request.url).searchParams.get('codeGroupCode') ===
+            'PRODUCTION_RESULT_CORRECT_REASON',
+        respond: () =>
+          jsonResponse({
+            items: [
+              { code: 'ACTUAL_QTY_DIFF', codeName: '실수량 차이', displayOrder: 1, isActive: true },
+            ],
+            page: { page: 1, size: 100, total: 1 },
+          }),
+      },
+      {
+        match: (request) => pathOf(request) === '/quality/defect-codes',
+        respond: () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }),
+      },
+      {
+        match: (request) => request.method === 'POST' && pathOf(request).endsWith(':correct'),
+        respond: (request) => {
+          writes.push(request.clone());
+          return jsonResponse(
+            {
+              ...row,
+              productionResultId: 5004,
+              resultSequence: 2,
+              correctsProductionResultId: 5003,
+              goodQty: 10,
+              defectQty: 2,
+              lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 10 }],
+            },
+            { status: 201 },
+          );
+        },
+      },
+      /* 정정 뒤 다시 읽기가 실패한다. */
+      {
+        match: (request) =>
+          request.method === 'GET' &&
+          pathOf(request) === `/trace/lots/${String(LOT_ID)}` &&
+          writes.some((write) => pathOf(write).endsWith(':correct')),
+        respond: () => jsonResponse({ message: 'failure' }, { status: 500 }),
+      },
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+    await waitFor(() => expect(screen.getByLabelText(t.flow.scan.label)).toBeEnabled());
+    expect(screen.getByText(t.flow.work.enteredGood('12', 'EA'))).toBeInTheDocument();
+
+    const c = t.flow.correction;
+    await user.click(within(actionBarNow()).getByRole('button', { name: c.button }));
+    const pick = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await user.click(await within(pick).findByRole('radio', { name: c.pick(1) }));
+    await user.click(within(pick).getByRole('button', { name: c.next }));
+    const edit = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await user.click(
+      within(edit).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(edit).getByRole('button', { name: '1' }));
+    await user.click(within(edit).getByRole('button', { name: '0' }));
+    await user.click(
+      await within(edit).findByRole('combobox', { name: new RegExp(c.fields.reason) }),
+    );
+    await user.click(await screen.findByRole('option', { name: '실수량 차이' }));
+    await user.click(within(edit).getByRole('button', { name: c.submit }));
+    const done = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await within(done).findByText(c.done);
+    await user.click(within(done).getByRole('button', { name: c.close }));
+
+    expect(await screen.findByText(t.flow.work.correctionRereadFailed)).toBeInTheDocument();
+    /* 정정 전 누계(12)를 정정된 값처럼 고쳐 쓰지 않는다 — 다시 읽기 전 그대로다. */
+    expect(screen.queryByText(t.flow.work.enteredGood('15', 'EA'), { exact: false })).toBeNull();
+  });
+
   it('재출력이 실패해도 이미 나온 라벨로 스캔해 LOT 을 마감할 수 있다', async () => {
     const save = vi
       .fn()
@@ -679,7 +908,7 @@ describe('ProductionFlowScreen', () => {
 
     /* ⛔ 바이트가 TSPL 이면 형식도 TSPL 이다 — 셸 사정이 정하지 않는다. */
     expect(format).toBe('tspl');
-    expect(command.startsWith('SIZE 80 mm,30 mm')).toBe(true);
+    expect(command.startsWith('SIZE 80 mm,40 mm')).toBe(true);
     expect(command).toContain(`,M2,"${LOT_NO}"`);
     expect(command).toContain('"LOT ' + LOT_NO + '"');
   });
@@ -3500,14 +3729,7 @@ describe('ProductionFlowScreen 미달 LOT 마감', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: '자재 부족' }),
     );
 
-    expect(
-      await screen.findByText(
-        t.flow.scan.workOrderClosed(
-          messages.workOrderClose.menuPath,
-          messages.workOrderClose.correction.pane,
-        ),
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(t.flow.scan.workOrderClosed)).toBeInTheDocument();
     expect(screen.queryByText(/마감 해제/)).toBeNull();
   });
 
@@ -3828,9 +4050,52 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
       within(bar())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([t.flow.woClose.button, CONFIRM]);
+    ).toEqual([t.flow.correction.button, t.flow.woClose.button, CONFIRM]);
     const lotPane = await findLotPane();
     expect(within(lotPane).queryByRole('button', { name: t.flow.woClose.button })).toBeNull();
+  });
+
+  const workOrderWith = (statusCode: string, progress: Record<string, unknown>): StubRoute => ({
+    match: (request) => pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}`,
+    respond: () =>
+      jsonResponse({
+        workOrderId: WORK_ORDER_ID,
+        workOrderNo: 'WO-SYN-001',
+        productionPlanId: 1,
+        routingOperationId: 1,
+        itemId: 101,
+        itemCode: 'ITEM-SYN-01',
+        orderQty: 12,
+        uomId: 1,
+        workOrderTypeCode: 'NORMAL',
+        statusCode,
+        priorityNo: 1,
+        progress,
+      }),
+  });
+
+  it('양품·불량을 모두 0 으로 정정해도 실적 행이 있으면 [수량 정정]이 남는다', async () => {
+    renderScreen(
+      [],
+      [
+        workOrderWith('IN_PROGRESS', { goodQty: 0, defectQty: 0, varianceQty: 12 }),
+        {
+          match: (request) => pathOf(request) === '/production/production-results',
+          respond: () => jsonResponse({ items: [], page: { page: 1, size: 1, total: 1 } }),
+        },
+      ],
+    );
+
+    expect(
+      await within(await actionBar()).findByRole('button', { name: t.flow.correction.button }),
+    ).toBeInTheDocument();
+  });
+
+  it('마감된 작업지시에는 [수량 정정]을 두지 않는다', async () => {
+    renderScreen([], [workOrderWith('CLOSED', { goodQty: 5, defectQty: 1 })]);
+
+    await screen.findByText('WO-SYN-001');
+    expect(screen.queryByRole('button', { name: t.flow.correction.button })).toBeNull();
   });
 
   it('마감된 LOT이 0건이면 건수 0과 빈 목록 안내를 보인다', async () => {

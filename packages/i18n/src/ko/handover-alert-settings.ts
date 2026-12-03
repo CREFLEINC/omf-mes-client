@@ -117,10 +117,6 @@ export const handoverAlertSettings = {
       when: '출하지시가 공장이 정해진 채 등록되거나 공장이 처음 정해질 때 알립니다.',
       where: '모바일 PDA › 제품 출하 › 제품 출하 피킹',
     },
-    SHIPMENT_PACKING_REQUESTED: {
-      when: '관리웹 출하 처리로 출하가 생길 때 알립니다.',
-      where: 'POP › 출하 포장',
-    },
   },
   /** 조회 조건 · 목록 · 상세 통일 배치(omf-all-around#358). */
   workspace: {

@@ -14,7 +14,6 @@
  */
 export const productDisposalRequest = {
   title: '제품 폐기 요청',
-  breadcrumbRoot: '영업 / 출하 관리',
   /**
    * ⛔ 승인·반려는 이 화면에 없다 — 결재함 소관이다(J-10). 어디서 하는지를 「결재선」 · 「결재 진행」 옆
    * ⓘ 로 둔다(관리웹 정리 시안 A — 화면 머리의 설명 띠는 걷었다).
@@ -92,7 +91,7 @@ export const productDisposalRequest = {
     close: '닫기',
     /** 현황 관리에서 고른 LOT 의 판정이 처리 대기 폐기 판정에 없다 — 이미 요청했거나 메뉴 범위 밖이다. */
     notPending:
-      '이 LOT은 폐기 요청할 판정이 없습니다. 이미 요청했다면 폐기 처리 탭의 처리 이력에서 확인하세요.',
+      '이 LOT은 폐기 요청할 판정이 없습니다. 이미 요청했다면 폐기 탭 또는 [일괄 폐기]에서 확인하세요.',
   },
   issue: {
     typeLabel: '출고 유형',
@@ -183,6 +182,7 @@ export const productDisposalRequest = {
     mixedNotice:
       '기타출고 전표를 모두 보입니다. 자재 폐기 전표가 섞여 있으니 원천 열을 확인하세요.',
     sourceProduct: '제품 폐기',
+    sourceMaterial: '자재 폐기',
     sourceOther: '그 밖',
     fields: {
       no: '출고번호',
@@ -198,6 +198,10 @@ export const productDisposalRequest = {
    */
   approval: {
     title: '결재 진행',
+    /** 결재 진행 칸 — 처리 상태 라벨 · 결재 내역(단계 · 승인자 · 결과) 한 줄씩(사용자 지시 · omf-all-around#395). */
+    statusLabel: '처리 상태',
+    historyLabel: '결재 내역',
+    stepNo: (stepNo: number): string => `${String(stepNo)}단계`,
     pickRow: '전표를 고르면 결재 진행을 보입니다.',
     /** ⛔ 「상신 안 함」과 「못 물었다」를 가른다 — 같은 말로 적으면 없는 요청을 찾으러 간다. */
     notSubmitted: '상신하지 않은 전표입니다',
@@ -210,13 +214,6 @@ export const productDisposalRequest = {
     /** ⚠ 계약이 「대기」를 값으로 두지 않는다 — 판정의 «부재»가 곧 대기다. */
     waiting: '대기',
     unknownApprover: '승인자를 받지 못했습니다',
-    inProgress: (current: number, total: number): string =>
-      `${String(total)}단계 중 ${String(current)}단계`,
-    /**
-     * ⛔ **「승인 완료」라고 쓰지 않는다.** 반려로 끝난 요청도 단계가 비므로, 끝났다는 것과
-     * 승인됐다는 것은 다르다(통지 #674). 여기서는 **끝났다**까지만 말한다.
-     */
-    finished: (total: number): string => `${String(total)}단계 결재가 끝났습니다`,
   },
   errors: {
     /**
@@ -227,6 +224,115 @@ export const productDisposalRequest = {
       '폐기 전표는 만들어졌지만 상신하지 못했습니다. 다시 만들지 말고 결재함에서 이 전표를 확인하세요.',
     /** 409 DISPOSAL_ALREADY_REQUESTED(omf-all-around#375) — 같은 판정은 다시 요청할 수 없다. */
     alreadyRequested: '이 판정은 이미 폐기 요청했습니다. 결재함에서 진행 상황을 확인하세요.',
+  },
+  /** [일괄 폐기] 팝업의 여러 판정 요청 — 판정마다 전표 하나(omf-all-around#395 · 명세 5-2). */
+  batch: {
+    title: '일괄 폐기',
+    summary: (done: number, failed: number): string =>
+      `${String(done)}건 요청 · 실패 ${String(failed)}건`,
+    allDone: (count: number): string =>
+      `${String(count)}건을 판정마다 전표로 요청했습니다. 결재선을 따라 승인이 진행됩니다.`,
+    failedTitle: '요청하지 못한 판정',
+    createFailed: '전표를 만들지 못했습니다',
+    submitFailed: (no: string): string =>
+      `전표 ${no}는 만들어졌지만 상신하지 못했습니다. 처리 이력에서 [재상신]하세요`,
+    retryFailed: '실패한 것만 다시 요청',
+    running: '요청하는 중입니다',
+  },
+  /** 처리 이력 검색 — 출고번호 · 출고 기간(omf-all-around#395). 용어는 앱 전체와 같은 「출고번호」(사용자 지시). */
+  search: {
+    label: '처리 이력 검색',
+    /** [일괄 폐기] 팝업 목록 상자 제목(사용자 지시). */
+    listTitle: '폐기 전표 목록',
+    q: '출고번호 검색',
+    qPlaceholder: '출고번호를 입력하세요',
+    from: '출고 시작일 선택',
+    to: '출고 종료일 선택',
+    submit: '조회',
+    reset: '초기화',
+  },
+  /** 전표 상태(명세 5장) — 「폐기」 탭과 팝업이 같은 말을 쓴다. */
+  state: {
+    notSubmitted: '상신 안 됨',
+    loading: '확인 중',
+    failed: '확인 못 함',
+    waiting: '승인 대기',
+    approved: '승인',
+    rejected: '반려',
+    other: '그 밖',
+    posted: '출고 완료',
+    notPosted: '출고 전',
+  },
+  stateNote: {
+    notSubmitted: '상신하지 못한 전표입니다. [재상신]으로 이어 가세요',
+    waiting: '승인이 끝나면 [기타출고 처리]가 생깁니다',
+    rejected: '반려된 전표입니다. [폐기 요청]으로 다시 요청하세요',
+    reRequested: '반려된 전표입니다. 이 판정은 이미 다시 요청했습니다',
+    failed: '결재 상태를 확인하지 못했습니다',
+    other: '이 전표는 여기서 이어 갈 처리가 없습니다',
+  },
+  /** [기타출고 처리] 확인 창 — 전표 전체 LOT · 수량(명세 4-1 · 5-1). */
+  postConfirm: {
+    title: '기타출고 처리',
+    question: (no: string): string => `전표 ${no}를 출고하시겠습니까?`,
+    lot: 'LOT 번호',
+    qty: '수량',
+    total: (count: number, qty: string): string => `합계 ${String(count)}건 ${qty}`,
+    irreversible: '전표 전체가 출고됩니다. 되돌릴 수 없습니다',
+    loading: '전표 줄 불러오는 중',
+    loadFailed: '전표 줄을 불러오지 못했습니다',
+    cancel: '취소',
+    submit: '출고',
+  },
+  /** [재상신] — 상신 안 된 전표를 같은 전표로 결재에 올린다(명세 5-2). */
+  resubmit: {
+    open: '재상신',
+    title: '재상신',
+    note: '같은 전표로 결재를 올립니다. 새 전표는 만들지 않습니다.',
+    reasonLabel: '상신 사유',
+    reasonPlaceholder: '상신 사유를 입력하세요',
+    cancel: '취소',
+    submit: '상신',
+    done: '결재를 다시 올렸습니다. 결재선을 따라 승인이 진행됩니다.',
+  },
+  /** 현황 관리 상세 박스 「폐기」 탭(omf-all-around#395 · 명세 4장). */
+  tab: {
+    /* 선택칸은 기타출고 · 폐기 요청을 할 수 있는 전표에만 둔다(사용자 지시 · omf-all-around#395). */
+    checkAll: '전체 선택',
+    checkRow: (no: string): string => `${no} 선택`,
+    checkGuide: '기타출고·폐기 요청할 전표만 체크됩니다. 나머지는 눌러서 정보만 봅니다',
+    loading: '폐기 이력 불러오는 중',
+    loadFailed: '폐기 이력을 불러오지 못했습니다',
+    empty: '폐기 이력이 없습니다',
+    locationNotice: '같은 창고 · 품목의 다른 위치 LOT도 함께 보입니다',
+    pickTitle: '선택한 전표가 없습니다',
+    pickRow: '전표를 고르면 결재 진행과 처리 단추를 보입니다.',
+    fields: {
+      no: '출고번호',
+      lot: 'LOT 번호',
+      location: '위치',
+      qty: '수량',
+      approval: '결재',
+      issue: '출고',
+      issuedAt: '출고 일시',
+    },
+  },
+  /** 여러 전표를 고르면 — 승인이 끝난 출고 전 전표를 한 번에 기타출고한다(omf-all-around#395). */
+  batchPost: {
+    selected: (count: number): string => `전표 ${String(count)}건 선택`,
+    postable: (count: number): string => `출고할 수 있는 전표 ${String(count)}건`,
+    excluded: (count: number): string =>
+      `승인이 끝나지 않았거나 이미 출고한 전표 ${String(count)}건은 빼고 출고합니다`,
+    nonePostable: '고른 전표 중 출고할 수 있는 전표가 없습니다',
+    submit: (count: number): string => `기타출고 처리 (${String(count)}건)`,
+    confirmTitle: '기타출고 처리',
+    question: (count: number): string => `전표 ${String(count)}건을 출고하시겠습니까?`,
+    running: '출고하는 중입니다',
+    allDone: (count: number): string => `전표 ${String(count)}건을 출고했습니다`,
+    summary: (done: number, failed: number): string =>
+      `${String(done)}건 출고 · 실패 ${String(failed)}건`,
+    failedTitle: '출고하지 못한 전표',
+    retryFailed: '실패한 것만 다시 출고',
   },
   confirm: {
     title: '폐기 요청',

@@ -2,7 +2,7 @@ import { AlertBanner, Button, EmptyState, SkeletonText, Tabs, useToast } from '@
 import { createIdempotencyKey, type ApiError, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import './layout.css';
@@ -876,6 +876,24 @@ export const EquipmentMasterScreen = () => {
     [equipmentLines.groups, equipmentLineSource, equipmentValues.productionLineId],
   );
 
+  /*
+   * 설비 쓰기는 그룹 상세의 소속 설비 수(사용 중지 확인 창)도 바꾼다 — 그룹 키도 함께 무효화한다(omf-all-around#388).
+   * ⛔ 그룹 폼을 고치는 중이면 넣지 않는다 — 상세를 다시 받으면 폼이 서버 값으로 다시 세워져 입력이 사라진다.
+   */
+  const equipmentWriteKeys = isDirty ? [equipmentKeys.all] : [equipmentKeys.all, groupKeys.all];
+  /* 고치는 중에 빠진 그룹 갱신은 「낡음」 표시만 해 두고, 편집이 끝나면(저장 · 취소 · 되돌림) 다시 읽는다. */
+  const groupRefreshPending = useRef(false);
+  const markGroupsStaleWhileEditing = () => {
+    if (!isDirty) return;
+    groupRefreshPending.current = true;
+    void queryClient.invalidateQueries({ queryKey: groupKeys.all, refetchType: 'none' });
+  };
+  useEffect(() => {
+    if (isDirty || !groupRefreshPending.current) return;
+    groupRefreshPending.current = false;
+    void queryClient.invalidateQueries({ queryKey: groupKeys.all });
+  }, [isDirty, queryClient]);
+
   const equipmentWrite = useMasterWrite<EquipmentFormValues, Equipment>({
     request: (values, headers) =>
       equipmentDialog?.mode === 'create'
@@ -901,9 +919,10 @@ export const EquipmentMasterScreen = () => {
       equipmentDialog?.mode === 'edit' && equipmentDialog.equipmentId !== null
         ? equipmentDetailPath(equipmentDialog.equipmentId)
         : null,
-    invalidateKeys: [equipmentKeys.all],
+    invalidateKeys: equipmentWriteKeys,
     knownFields: EQUIPMENT_FORM_FIELDS,
     onSuccess: () => {
+      markGroupsStaleWhileEditing();
       setEquipmentDialog(null);
       setEquipmentFieldErrors({});
       toast.show({
@@ -936,10 +955,11 @@ export const EquipmentMasterScreen = () => {
      * 방어가 여기서는 자리 자체로 성립한다.
      */
     etagPath: deactivateTarget === null ? null : equipmentDetailPath(deactivateTarget.equipmentId),
-    invalidateKeys: [equipmentKeys.all],
+    invalidateKeys: equipmentWriteKeys,
     // 대응하는 입력칸이 없다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: () => {
+      markGroupsStaleWhileEditing();
       setDeactivateTarget(null);
       toast.show({ variant: 'success', description: messages.common.saved });
     },
@@ -978,10 +998,11 @@ export const EquipmentMasterScreen = () => {
       }),
     /* 잠금 토큰은 상세 경로에 보관돼 있다 — 요청 경로로 꺼내면 언제나 비어 있다. */
     etagPath: disposeTarget === null ? null : equipmentDetailPath(disposeTarget.equipmentId),
-    invalidateKeys: [equipmentKeys.all],
+    invalidateKeys: equipmentWriteKeys,
     // 대응하는 입력칸이 없다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: () => {
+      markGroupsStaleWhileEditing();
       setDisposeTarget(null);
       /*
        * ⛔ **창도 함께 닫는다.** 폐기된 자산은 편집이 풀리지 않으므로, 열린 폼을 남기면
@@ -1189,8 +1210,9 @@ export const EquipmentMasterScreen = () => {
       return done;
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: equipmentKeys.all });
-      void queryClient.invalidateQueries({ queryKey: groupKeys.all });
+      /* 설비 쓰기와 같은 규칙 — 그룹 폼을 고치는 중이면 그룹 키를 건드리지 않는다(omf-all-around#388). */
+      for (const queryKey of equipmentWriteKeys) void queryClient.invalidateQueries({ queryKey });
+      markGroupsStaleWhileEditing();
     },
     onSuccess: (done) => {
       setPick(null);

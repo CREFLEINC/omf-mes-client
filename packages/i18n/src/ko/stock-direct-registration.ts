@@ -95,6 +95,9 @@ export const stockDirectRegistration = {
     view: '정보 조회',
     close: '닫기',
     cancel: '취소',
+    linkPurchaseOrder: '발주 연결',
+    linkProductionOrder: '작업지시 연결',
+    link: '연결',
   },
   dialog: {
     createTitle: '재고 직접 등록',
@@ -111,6 +114,39 @@ export const stockDirectRegistration = {
     rejectReason: '반려 사유',
     packageText: (count: string, uom: string, perPackage: string): string =>
       perPackage === '' ? `${uom} ${count}` : `${uom} ${count} (포장당 ${perPackage})`,
+    linkedPurchaseOrder: '연결 발주',
+    linkedProductionOrder: '연결 작업지시',
+    purchaseOrderLine: (no: string, line: string): string => `${no} - ${line}`,
+    linkedAt: '연결 일시',
+    erpStatus: 'ERP 전송 상태',
+  },
+  /** 반영 뒤 ERP 문서 연결(omf-all-around#383). */
+  link: {
+    purchaseOrderTitle: '발주 연결',
+    productionOrderTitle: '작업지시 연결',
+    purchaseOrderField: '연결할 발주',
+    productionOrderField: '연결할 작업지시',
+    purchaseOrderNote:
+      '연결하면 이 수량이 발주 입고 수량에 더해지고 ERP로 구매입고가 전송됩니다. 연결은 한 번만 할 수 있습니다',
+    productionOrderNote: '연결하면 ERP로 생산입고가 전송됩니다. 연결은 한 번만 할 수 있습니다',
+    purchaseOrderOption: (no: string, line: string, remaining: string, uom: string): string =>
+      `${no} - ${line}, 남은 수량 ${remaining} ${uom}`,
+    productionOrderOption: (no: string, qty: string, date: string | null): string =>
+      date === null ? `${no}, 계획 수량 ${qty}` : `${no}, 계획 수량 ${qty}, ${date}`,
+    purchaseOrderPlaceholder: '발주를 연결하세요',
+    productionOrderPlaceholder: '작업지시를 연결하세요',
+    noPurchaseOrder: '연결 가능한 발주가 없습니다.',
+    noProductionOrder: '연결 가능한 작업지시가 없습니다.',
+    candidatesLoadError: '연결할 대상을 불러오지 못했습니다. 잠시 뒤 다시 시도하세요',
+    qtyExceeds: '등록 수량이 이 발주에 더 받을 수 있는 수량보다 많습니다. 다른 발주를 선택하세요',
+    purchaseOrderInvalid: '이 발주에는 연결할 수 없습니다. 다른 발주를 선택하세요',
+    productionOrderInvalid: '이 작업지시에는 연결할 수 없습니다. 다른 작업지시를 선택하세요',
+  },
+  erpStatus: {
+    PENDING: '전송 대기',
+    PROCESSING: '전송 중',
+    DONE: '전송 완료',
+    FAILED: '전송 실패',
   },
   decision: {
     approve: '승인',
@@ -125,6 +161,8 @@ export const stockDirectRegistration = {
     resubmitted: '재상신했습니다',
     approved: '승인했습니다. 재고에 반영됐습니다',
     rejected: '반려했습니다',
+    linkedPurchaseOrder: '발주에 연결했습니다',
+    linkedProductionOrder: '작업지시에 연결했습니다',
   },
   empty: {
     title: '처리 이력이 없습니다',

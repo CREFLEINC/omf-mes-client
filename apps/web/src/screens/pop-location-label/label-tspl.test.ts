@@ -1,33 +1,50 @@
 import { describe, expect, it } from 'vitest';
 
 import { createBitmap, type LabelBitmap } from '../../patterns/label/bitmap';
-import { layoutLotLabel, type LotLabelRasterizer } from '../../patterns/label/lot-label-tspl';
+import {
+  SMALL_LABEL_PAPER,
+  layoutLotLabel,
+  type LotLabelRasterizer,
+} from '../../patterns/label/lot-label-tspl';
 import { buildLocationLabel, buildLocationLabelBytes } from './label-tspl';
 
 const fields = {
   warehouseCode: 'S230',
   locationCode: 'S230-A-01-02',
-  locationName: 'RACK A LEVEL 1',
+  aliasName: 'RACK A1',
   issueSeq: 3,
 };
 
-/** 80 × 30 mm 를 203 dpi 로 옮긴 점 수. */
-const WIDTH = 640;
+/** 50 × 30 mm 를 203 dpi 로 옮긴 점 수. */
+const WIDTH = 400;
 const HEIGHT = 240;
 
-describe('창고 적재 위치 라벨 80 × 30 mm', () => {
-  it('대지는 80 × 30 mm 이고, 글줄과 QR 이 라벨지 안에 선다', () => {
+interface TextLine {
+  x: number;
+  y: number;
+  point: number;
+  content: string;
+}
+
+const textLines = (command: string): TextLine[] =>
+  [...command.matchAll(/^TEXT (\d+),(\d+),"0",0,(\d+),\d+,"([^"]*)"\r$/gmu)].map((match) => ({
+    x: Number(match[1]),
+    y: Number(match[2]),
+    point: Number(match[3]),
+    content: match[4] ?? '',
+  }));
+
+const qrBox = (locationCode: string) => layoutLotLabel([], locationCode, SMALL_LABEL_PAPER).qr;
+
+describe('창고 적재 위치 라벨 — 작은 용지 50 × 30 mm', () => {
+  it('대지는 50 × 30 mm 이고, 글줄과 QR 이 라벨지 안에 선다', () => {
     const command = buildLocationLabel(fields);
 
-    expect(command).toContain('SIZE 80 mm,30 mm');
+    expect(command).toContain('SIZE 50 mm,30 mm');
 
-    const texts = [...command.matchAll(/^TEXT (\d+),(\d+),"0",0,(\d+),/gmu)].map((match) => ({
-      x: Number(match[1]),
-      y: Number(match[2]),
-      point: Number(match[3]),
-    }));
+    const texts = textLines(command);
 
-    expect(texts).toHaveLength(4);
+    expect(texts).toHaveLength(3);
     for (const text of texts) {
       expect(text.x).toBeGreaterThan(0);
       /* 글줄 아래 끝까지 본다 — 시작점만 보면 잘림을 못 잡는다. */
@@ -35,48 +52,61 @@ describe('창고 적재 위치 라벨 80 × 30 mm', () => {
     }
 
     const qr = /^QRCODE (\d+),(\d+),M,(\d+),/mu.exec(command);
-
-    expect(qr).not.toBeNull();
-    expect(Number(qr?.[2])).toBeGreaterThanOrEqual(0);
-
-    /* QR 은 끝점까지 본다 — 잘림은 오른쪽·아래 끝에서 났다. */
-    const { qr: box } = layoutLotLabel([], fields.locationCode);
+    const box = qrBox(fields.locationCode);
 
     expect(box.x).toBe(Number(qr?.[1]));
+    expect(box.y).toBe(Number(qr?.[2]));
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    /* QR 은 끝점까지 본다 — 잘림은 오른쪽·아래 끝에서 났다. */
     expect(box.x + box.side).toBeLessThanOrEqual(WIDTH);
     expect(box.y + box.side).toBeLessThanOrEqual(HEIGHT);
   });
 
-  it('창고 위치 코드가 붙은 긴 위치 코드(#292)는 자르지 않고 글줄 칸에 맞춰 줄여 찍는다', () => {
-    /* 창고 위치 코드는 6자까지, 옛 코드는 예외 없이 그 뒤에 붙었다 — 셀까지 간 코드 · 긴 옛 코드. */
-    for (const [locationCode, point] of [
-      ['K7PM-Z01-R001-L01-C01', 15],
-      ['ABC123-OH100073-A-01-02', 14],
-    ] as const) {
-      const command = buildLocationLabel({ ...fields, warehouseCode: 'OH100073', locationCode });
-      const line = new RegExp(`^TEXT (\\d+),\\d+,"0",0,(\\d+),\\d+,"([^"]*)"\\r$`, 'gmu');
-      const code = [...command.matchAll(line)].find((match) =>
-        match[3]?.startsWith(locationCode.slice(0, 4)),
-      );
-      const { qr } = layoutLotLabel([], locationCode);
+  it('별칭이 첫 줄에 가장 크게, 위치 코드는 그 아래 작게, 끝 줄은 창고와 회차다', () => {
+    const [alias, code, footer] = textLines(buildLocationLabel(fields));
 
-      /* 글자가 잘리지 않는다(`~` 없음) — 16pt 칸(약 20자)을 넘는 만큼만 작아진다. */
-      expect(code?.[3]).toBe(locationCode);
-      expect(Number(code?.[2])).toBe(point);
-      /* 내장 글꼴 자폭 어림(point × 0.5 × 203/72)으로 QR 왼쪽 2 mm 앞에서 끝난다. */
-      const width = locationCode.length * point * 0.5 * (203 / 72);
-      expect(Number(code?.[1]) + width).toBeLessThanOrEqual(qr.x - 16);
+    expect(alias?.content).toBe('RACK A1');
+    expect(code?.content).toBe('S230-A-01-02');
+    expect(footer?.content).toBe('WH S230  #3');
+    expect(alias?.point).toBe(16);
+    expect(code?.point).toBeLessThan(alias?.point ?? 0);
+    expect(footer?.point).toBeLessThan(alias?.point ?? 0);
+  });
+
+  it('별칭이 없거나 비었으면 위치 코드를 크게 찍고 같은 코드를 두 번 싣지 않는다', () => {
+    for (const aliasName of [null, '', '   ']) {
+      const texts = textLines(buildLocationLabel({ ...fields, aliasName }));
+
+      expect(texts.map((text) => text.content)).toEqual(['S230-A-01-02', 'WH S230  #3']);
+      /* 큰 줄은 16pt 에서 시작해 칸에 맞춰 줄어든다 — 그래도 끝 줄보다 크다. */
+      expect(texts[0]?.point).toBeGreaterThan(texts[1]?.point ?? 0);
     }
   });
 
-  it('QR 에는 위치 코드만 싣는다', () => {
+  it('긴 위치 코드(셀까지 간 21자)도 자르지 않고 글줄 칸에 맞춰 줄여 찍는다', () => {
+    const locationCode = 'K7PM-Z01-R001-L01-C01';
+
+    for (const aliasName of [null, 'NG-52-3-01']) {
+      const texts = textLines(buildLocationLabel({ ...fields, locationCode, aliasName }));
+      const code = texts.find((text) => text.content.startsWith('K7PM'));
+      const { x: qrX } = qrBox(locationCode);
+
+      /* 글자가 잘리지 않는다(`~` 없음). */
+      expect(code?.content).toBe(locationCode);
+      /* 내장 글꼴 자폭 어림(point × 0.5 × 203/72)으로 QR 왼쪽 2 mm 앞에서 끝난다. */
+      const width = locationCode.length * (code?.point ?? 0) * 0.5 * (203 / 72);
+      expect((code?.x ?? 0) + width).toBeLessThanOrEqual(qrX - 16);
+    }
+  });
+
+  it('QR 에는 위치 코드만 싣는다 — 별칭이 있어도', () => {
     expect(buildLocationLabel(fields)).toMatch(/^QRCODE [^\r\n]*,"S230-A-01-02"\r$/mu);
   });
 
-  it('위치명이 한글이어도 줄을 지키고, 못 그리는 글자만 ? 로 찍는다(결정 17)', () => {
-    const command = buildLocationLabel({ ...fields, locationName: '자재 랙 1단' });
+  it('별칭이 한글이어도 줄을 지키고, 못 그리는 글자만 ? 로 찍는다(결정 17)', () => {
+    const command = buildLocationLabel({ ...fields, aliasName: '자재 랙 1단' });
 
-    expect(command.match(/^TEXT /gmu)).toHaveLength(4);
+    expect(textLines(command)).toHaveLength(3);
     expect(command).toContain('"?? ? 1?"');
   });
 });
@@ -86,7 +116,7 @@ describe('창고 적재 위치 라벨 80 × 30 mm', () => {
  *    실제 글꼴 모양은 여기서 못 본다 — 손으로 만든 점판을 넣어 «바이트가 그 점판을 그대로
  *    싣는지»를 되읽는다. 글자 모양은 실기에서 본다.
  */
-const KOREAN = { ...fields, locationName: 'A구역 01열 01단' };
+const KOREAN = { ...fields, aliasName: 'A구역 01열 01단' };
 
 /** 글자 수 × 글꼴 크기 절반 폭의 체크무늬 점판 — 폭이 글꼴 크기를 따라가 줄이기를 시험할 수 있다. */
 const fakeRaster: LotLabelRasterizer = (text, fontPx) => {
@@ -146,7 +176,7 @@ describe('창고 적재 위치 라벨 — 한글 줄을 그림으로 (omf-all-ar
     );
   });
 
-  it('한글 위치명 줄만 같은 자리의 BITMAP 으로 바뀌고, 나머지 줄과 QR 은 그대로다', () => {
+  it('한글 별칭 줄만 같은 자리의 BITMAP 으로 바뀌고, 나머지 줄과 QR 은 그대로다', () => {
     const bytes = buildLocationLabelBytes(KOREAN, fakeRaster);
     const text = latin1(bytes);
     const plain = buildLocationLabel(KOREAN).split('\r\n');
@@ -167,7 +197,8 @@ describe('창고 적재 위치 라벨 — 한글 줄을 그림으로 (omf-all-ar
     expect(decoded?.y).toBe(Number(y));
 
     /* 되읽은 점판이 넣은 점판과 같다(바이트 폭을 채운 끝 비트는 흰색). */
-    const expected = fakeRaster('A구역 01열 01단', Math.ceil(8 * (203 / 72)));
+    /* 칸에 맞춰 줄인 크기로 그렸다 — 되읽은 높이가 그 글꼴 크기다(가짜 점판은 높이 = 글꼴 크기). */
+    const expected = fakeRaster('A구역 01열 01단', decoded?.bitmap.height ?? 0);
 
     expect(expected).not.toBeNull();
     for (let row = 0; row < (expected?.height ?? 0); row += 1) {
@@ -192,28 +223,26 @@ describe('창고 적재 위치 라벨 — 한글 줄을 그림으로 (omf-all-ar
     const [, y] = /^TEXT \d+,(\d+),/u.exec(nameLine ?? '') ?? [];
     const [decoded] = decodeBitmaps(buildLocationLabelBytes(KOREAN, withRise));
 
-    expect(decoded?.y).toBe(Number(y) - rise);
+    expect(decoded?.y).toBe(Math.max(0, Number(y) - rise));
 
-    /* 올려 찍어도 위 줄(위치 코드) 아래 끝과 아래 줄(ISSUE NO.) 윗변을 넘지 않는다. */
+    /* 올려 찍어도 라벨지 위 끝 안이고, 아래 줄(위치 코드) 윗변을 넘지 않는다. */
     const lines = buildLocationLabel(KOREAN).split('\r\n');
-    const code = /^TEXT \d+,(\d+),"0",0,(\d+),/u.exec(
+    const code = /^TEXT \d+,(\d+),/u.exec(
       lines.find((line) => line.includes('"S230-A-01-02"')) ?? '',
     );
-    const issue = /^TEXT \d+,(\d+),/u.exec(lines.find((line) => line.includes('ISSUE NO.')) ?? '');
-    const codeBottom = Number(code?.[1]) + Math.ceil(Number(code?.[2]) * (203 / 72));
 
-    expect(decoded?.y).toBeGreaterThanOrEqual(codeBottom);
+    expect(decoded?.y).toBeGreaterThanOrEqual(0);
     expect((decoded?.y ?? 0) + (decoded?.bitmap.height ?? 0)).toBeLessThanOrEqual(
-      Number(issue?.[1]),
+      Number(code?.[1]),
     );
   });
 
   it('그림은 글줄 칸을 넘지 않는다 — 넓으면 크기를 줄이고 그래도 넘치면 뒤를 자른다', () => {
     const long = {
       ...fields,
-      locationName: '아주 긴 한글 위치 이름입니다 아주 긴 한글 위치 이름입니다',
+      aliasName: '아주 긴 한글 별칭입니다 아주 긴 한글 별칭입니다',
     };
-    const { qr } = layoutLotLabel([], fields.locationCode);
+    const qr = qrBox(fields.locationCode);
     const [decoded] = decodeBitmaps(buildLocationLabelBytes(long, fakeRaster));
 
     expect(decoded).toBeDefined();

@@ -98,6 +98,9 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     view: 'Xem thông tin',
     close: 'Đóng',
     cancel: 'Hủy',
+    linkPurchaseOrder: 'Liên kết đơn mua',
+    linkProductionOrder: 'Liên kết lệnh sản xuất',
+    link: 'Liên kết',
   },
   dialog: {
     createTitle: 'Đăng ký tồn kho trực tiếp',
@@ -114,6 +117,40 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     rejectReason: 'Lý do từ chối',
     packageText: (count: string, uom: string, perPackage: string): string =>
       perPackage === '' ? `${uom} ${count}` : `${uom} ${count} (mỗi gói ${perPackage})`,
+    linkedPurchaseOrder: 'Đơn mua đã liên kết',
+    linkedProductionOrder: 'Lệnh sản xuất đã liên kết',
+    purchaseOrderLine: (no: string, line: string): string => `${no} - ${line}`,
+    linkedAt: 'Thời điểm liên kết',
+    erpStatus: 'Trạng thái gửi ERP',
+  },
+  link: {
+    purchaseOrderTitle: 'Liên kết đơn mua',
+    productionOrderTitle: 'Liên kết lệnh sản xuất',
+    purchaseOrderField: 'Đơn mua cần liên kết',
+    productionOrderField: 'Lệnh sản xuất cần liên kết',
+    purchaseOrderNote:
+      'Khi liên kết, số lượng này được cộng vào số lượng nhập của đơn mua và phiếu nhập mua được gửi sang ERP. Chỉ liên kết được một lần',
+    productionOrderNote:
+      'Khi liên kết, phiếu nhập sản xuất được gửi sang ERP. Chỉ liên kết được một lần',
+    purchaseOrderOption: (no: string, line: string, remaining: string, uom: string): string =>
+      `${no} - ${line}, còn lại ${remaining} ${uom}`,
+    productionOrderOption: (no: string, qty: string, date: string | null): string =>
+      date === null ? `${no}, SL kế hoạch ${qty}` : `${no}, SL kế hoạch ${qty}, ${date}`,
+    purchaseOrderPlaceholder: 'Hãy liên kết đơn mua',
+    productionOrderPlaceholder: 'Hãy liên kết lệnh sản xuất',
+    noPurchaseOrder: 'Không có đơn mua nào để liên kết',
+    noProductionOrder: 'Không có lệnh sản xuất nào để liên kết',
+    candidatesLoadError: 'Không tải được danh sách để liên kết. Hãy thử lại sau',
+    qtyExceeds:
+      'Số lượng đăng ký lớn hơn số lượng đơn mua này còn nhận được. Hãy chọn đơn mua khác',
+    purchaseOrderInvalid: 'Không thể liên kết với đơn mua này. Hãy chọn đơn mua khác',
+    productionOrderInvalid: 'Không thể liên kết với lệnh sản xuất này. Hãy chọn lệnh sản xuất khác',
+  },
+  erpStatus: {
+    PENDING: 'Chờ gửi',
+    PROCESSING: 'Đang gửi',
+    DONE: 'Đã gửi',
+    FAILED: 'Gửi thất bại',
   },
   decision: {
     approve: 'Phê duyệt',
@@ -128,6 +165,8 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     resubmitted: 'Đã gửi lại',
     approved: 'Đã phê duyệt. Đã ghi sổ vào tồn kho',
     rejected: 'Đã từ chối',
+    linkedPurchaseOrder: 'Đã liên kết với đơn mua',
+    linkedProductionOrder: 'Đã liên kết với lệnh sản xuất',
   },
   empty: {
     title: 'Chưa có lịch sử xử lý',

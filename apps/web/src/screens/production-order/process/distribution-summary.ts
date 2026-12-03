@@ -5,6 +5,7 @@
 import { formatQty } from './process-model';
 import type {
   CapacityShortage,
+  CellChangeover,
   DistributionSegment,
   DistributionTarget,
 } from './segmented-distribution-model';
@@ -16,15 +17,15 @@ const qty = (value: number, unit: string) =>
 export const segmentQuantity = (segment: DistributionSegment): number =>
   Number(segment.quantity) || 0;
 
-/** 분배 한도의 이름 — 다건 화면에서 이번 계획 수량을 줄였으면 「이번 계획 수량」, 아니면 「미계획 수량」. */
+/** 분배 한도의 이름 — 다건 화면에서 이번 계획 수량을 줄였으면 「이번 계획 수량」, 아니면 「남은 수량」(사용자 지시 2026-12-03). */
 export const limitLabel = (target: DistributionTarget): string =>
   target.availableQty !== undefined && target.pending < target.availableQty
     ? '이번 계획 수량'
-    : '미계획 수량';
+    : '남은 수량';
 
 export interface OverLimit {
   owner: string;
-  /** 「분배 수량이 미계획 수량보다 500 EA 많습니다.」 */
+  /** 「분배 수량이 남은 수량보다 500 EA 많습니다.」 */
   title: string;
   /** 「production-line-1 2,000 EA + production-line-2 500 EA = 2,500 EA」 */
   detail: string;
@@ -71,13 +72,20 @@ export const shortageMessage = (
   const target = targets.find((item) => item.id === shortage.owner);
   const unit = target?.unit ?? '';
   const prefix = targets.length > 1 && target ? `${target.orderNo ?? target.label} ` : '';
+  /* 어느 생산 라인에서 모자랐는지 — 「생산 라인 L1의 기간 안 …」(사용자 지시 2026-12-02). 라인을 모르면 뺀다. */
+  const lineName = target?.lines.find((line) => String(line.id) === shortage.lineId)?.name;
+  const where = lineName ? `생산 라인 ${lineName}의 ` : '';
   return {
-    title: `${prefix}기간 안 최대 생산 가능 수량이 ${qty(shortage.capacity, unit)}라 ${qty(shortage.quantity, unit)}를 분배하지 못했습니다.`,
+    title: `${prefix}${where}기간 안 최대 생산 가능 수량이 ${qty(shortage.capacity, unit)}라 ${qty(shortage.quantity, unit)}를 분배하지 못했습니다.`,
     detail: '분배 기간을 늘리거나 생산 라인을 추가해 주세요.',
   };
 };
 
 /** 교대 길이 — 「13시간」 「11시간 40분」. */
+/** 칸에서 뺀 생산 전환 — 「퍼징 15분」, 「금형 교체 30분」, 둘 다면 「금형 교체, 퍼징 45분」. */
+export const changeoverTag = (change: CellChangeover): string =>
+  `${change.purge && change.moldChange ? '금형 교체, 퍼징' : change.purge ? '퍼징' : '금형 교체'} ${durationText(change.seconds)}`;
+
 export const durationText = (seconds: number): string => {
   const minutes = Math.round(seconds / 60);
   const hours = Math.floor(minutes / 60);

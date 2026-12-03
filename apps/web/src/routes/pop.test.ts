@@ -70,20 +70,19 @@ describe('POP 라우트 분리', () => {
     expect(popRoutes.map(({ path }) => path)).toContain('/pop/rework-results');
   });
 
-  it('P-04-02 독립 주소는 제거되고 P-04-01 통합 주소만 남는다', () => {
+  /* 포장 · 납품 라벨 · 재구성 라벨 · 출하 단위는 서버와 함께 걷어 냈다(사용자 결정 2026-12-03). */
+  it('없앤 출하 포장 · 라벨 · 재구성 라벨 · 출하 단위 주소는 없다', () => {
     const paths = popRoutes.map(({ path }) => path);
 
-    expect(paths).toContain('/pop/packing');
+    expect(paths).not.toContain('/pop/packing');
     expect(paths).not.toContain('/pop/shipping-label');
+    expect(paths).not.toContain('/pop/repack-label-issue');
+    expect(paths).not.toContain('/pop/shipping-units');
   });
 
   /* 피처 010(omf-all-around#305) — 출하는 이 화면의 [출하 완료]로 끝난다. 사라지면 출하가 막힌다. */
   it('P-04-07 출하 완료 주소가 서 있다', () => {
     expect(popRoutes.map(({ path }) => path)).toContain('/pop/shipment-complete');
-  });
-
-  it('P-04-05 출하 단위 구성 주소가 서 있다', () => {
-    expect(popRoutes.map(({ path }) => path)).toContain('/pop/shipping-units');
   });
 
   it('없앤 생산 포장 · 포장 라벨 재출력 · PQC 제품 검사 주소는 없다(omf-all-around#293)', () => {

@@ -42,23 +42,26 @@ const SPREAD_SEPARATOR = ' › ';
  * 들어간 것을 모른다 — 묶음 이름만 재면 옛 화면 이름으로 찾던 길이 끊긴다.
  *
  * ⛔ **탭 이름으로 걸렸으면 묶음이 아니라 그 탭을 세운다.** 묶음 이름(「툴·금형」)만 서면 걸린
- * 글자가 화면에 없어 **왜 걸렸는지 읽을 수 없다**(위 `matches` 의 원칙과 같다). 묶음 이름으로
- * 걸렸으면 묶음 그대로 선다.
+ * 글자가 화면에 없어 **왜 걸렸는지 읽을 수 없다**(위 `matches` 의 원칙과 같다).
+ *
+ * ⭐ **묶음 이름도 걸렸으면 묶음을 먼저 세우고 걸린 탭을 그 뒤에 함께 세운다**(omf-all-around#387).
+ * 「재고」를 치면 「자재 재고 관리」만 서고 그 안의 「재고 직접 등록」이 숨던 것을 막는다.
+ * 묶음과 주소가 같은 첫 탭(「자재 현황 관리」 등)도 이름이 걸리면 「묶음 › 탭」으로 함께 세운다 — 첫 탭만 빠지면
+ * 「자재」를 쳤을 때 그 화면 이름이 결과에 보이지 않는다.
  */
 const searchNavEntry = (entry: NavEntry, needle: string): readonly NavEntry[] => {
-  if (matches(entry, needle)) return [entry];
+  const hubMatches = matches(entry, needle);
+  const spreadTabs = (entry.tabs ?? [])
+    /* 거르기는 **탭 이름 자체**로 한다. */
+    .filter((tab) => matches({ ...tab, icon: entry.icon }, needle))
+    .map((tab) => ({
+      to: tab.to,
+      icon: entry.icon,
+      label: `${entry.label}${SPREAD_SEPARATOR}${tab.label}`,
+      labelVi: `${entry.labelVi}${SPREAD_SEPARATOR}${tab.labelVi}`,
+    }));
 
-  return (
-    (entry.tabs ?? [])
-      /* 거르기는 **탭 이름 자체**로 한다 — 묶음 이름으로 걸렸으면 위에서 묶음이 이미 섰다. */
-      .filter((tab) => matches({ ...tab, icon: entry.icon }, needle))
-      .map((tab) => ({
-        to: tab.to,
-        icon: entry.icon,
-        label: `${entry.label}${SPREAD_SEPARATOR}${tab.label}`,
-        labelVi: `${entry.labelVi}${SPREAD_SEPARATOR}${tab.labelVi}`,
-      }))
-  );
+  return hubMatches ? [entry, ...spreadTabs] : spreadTabs;
 };
 
 /**

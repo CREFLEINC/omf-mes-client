@@ -65,7 +65,8 @@ export const useMaterialIssueRequestMutation = (options: {
       return result;
     },
     etagPath: null,
-    invalidateKeys: [materialIssueRequestKeys.existingAll],
+    /* 남은 수량 · 출고 창고 자동 고르기가 낡은 값을 쓰지 않게 함께 무효화한다(omf-all-around#388). */
+    invalidateKeys: [materialIssueRequestKeys.existingAll, materialIssueRequestKeys.freeStockAll],
     knownFields: HEADER_FORM_FIELDS,
     keyLifetime: 'until-applied',
     onSuccess: (data) => {

@@ -203,8 +203,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             labelVi: 'Quản lý hiện trạng vật tư',
           },
           { to: '/logistics/stocktaking', label: '재고실사', labelVi: 'Kiểm kê tồn kho' },
-          { to: '/logistics/stock-adjust', label: '재고조정', labelVi: 'Điều chỉnh tồn kho' },
-          { to: '/logistics/material-disposal', label: '폐기 처리', labelVi: 'Xử lý hủy' },
           /* W-01-17 — 기초재고 이관 · 전산 누락 보정을 결재 받아 재고에 넣는다(omf-all-around#376). */
           {
             to: '/logistics/stock-direct-registration',
@@ -507,7 +505,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       /*
        * 제품 재고 관리 — 제품 · 상품만 다루는 재고 관리다(omf-all-around#375). 화면은 구매/자재의 「자재 재고 관리」
        * 넷을 범위만 바꿔 다시 쓴다. 반품 LOT 의 재등록 · 폐기 요청도 여기서 한다 — 반품·클레임에 있던 두 탭을 옮겼다.
-       * 폐기 처리 탭은 옛 「제품 폐기 요청」 주소를 그대로 쓴다(북마크가 그 탭으로 열린다). 옛 「재고 재등록」 권한(W-04-11)만
+       * 폐기 처리 탭은 없앴다 — 현황 관리의 [일괄 폐기] 팝업 · 「폐기」 탭이 맡는다(omf-all-around#395). 옛 「재고 재등록」 권한(W-04-11)만
        * 가진 역할도 현황 관리 탭을 본다 — 재등록 단추가 그 탭으로 옮겼다.
        */
       {
@@ -523,16 +521,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             alsoFor: ['/shipment/stock-reinstatements'],
           },
           { to: '/shipment/product-stocktaking', label: '재고실사', labelVi: 'Kiểm kê tồn kho' },
-          {
-            to: '/shipment/product-stock-adjust',
-            label: '재고조정',
-            labelVi: 'Điều chỉnh tồn kho',
-          },
-          {
-            to: '/shipment/product-disposal-request',
-            label: '폐기 처리',
-            labelVi: 'Xử lý hủy',
-          },
         ],
       },
       /*

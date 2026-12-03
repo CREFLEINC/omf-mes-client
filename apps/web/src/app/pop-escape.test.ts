@@ -13,71 +13,11 @@ import { describe, expect, it } from 'vitest';
  *
  * 실측으로 겪은 것: 출하 실적의 라벨 모드가 액션 줄을 통째로 `display: none` 으로 숨겼는데
  * **되돌아가는 단추가 그 안에 있었다.** 개발용 브라우저는 새로고침으로 빠져나오지만 현장
- * 단말은 주소창이 없어 작업자가 갇힌다(88단계 2회차 · #1092).
+ * 단말은 주소창이 없어 작업자가 갇힌다(88단계 2회차 · #1092). 그 화면(P-04-01)은 서버와 함께 걷어 냈다
+ * (사용자 결정 2026-12-03) — 남은 감지는 긴 번호가 표 폭을 밀어내는지다.
  */
 const read = (file: string): string =>
   readFileSync(resolve(process.cwd(), file), 'utf8').replace(/\/\*[\s\S]*?\*\//gu, '');
-
-const appCss = read('src/app/app.css');
-const popCss = read('src/app/pop.css');
-
-describe('POP 라벨 모드 — 돌아갈 길을 숨기지 않는다', () => {
-  /*
-   * ⛔ 액션 줄을 숨기는 규칙이 아예 없어야 한다. 「본문만 숨긴다」로 좁혀 두었고, 여기에
-   * `.packing-actions` 가 다시 들어오면 그 순간 탈출 경로가 사라진다.
-   */
-  /*
-   * ⛔ **`display: none` 한 가지만 막지 않는다.** `visibility: hidden` · `height: 0` 으로도
-   * 같은 일이 일어나고, 선택자를 따로 떼어 써도 마찬가지다(리뷰 실측).
-   */
-  it('라벨 모드가 액션 줄을 숨기지 않는다', () => {
-    const bodies = [...appCss.matchAll(/([^{}]*)\{([^}]*)\}/gu)]
-      .filter(
-        (match) =>
-          (match[1] ?? '').includes('.packing-shell--labels') &&
-          (match[1] ?? '').includes('.packing-actions'),
-      )
-      .map((match) => match[2] ?? '');
-
-    for (const body of bodies) {
-      expect(body).not.toMatch(/display:\s*none/u);
-      expect(body).not.toMatch(/visibility:\s*hidden/u);
-      expect(body).not.toMatch(/(?:max-)?height:\s*0/u);
-    }
-  });
-
-  /* 본문을 숨기는 것은 맞다 — 라벨 모드에서 그릴 것이 아니다. */
-  it('라벨 모드는 본문만 숨긴다', () => {
-    expect(appCss).toMatch(
-      /\.packing-shell--labels\s*>\s*\.packing-body\s*\{[^}]*display:\s*none/u,
-    );
-  });
-
-  /*
-   * ⛔ **행 수를 줄이지 않는다.** 헤더·본문·액션바 셋을 유지해야 액션 줄이 설 자리가 있다
-   * (E-4 — 공통 헤더와 주 액션을 화면 «안»에 유지한다). 두 행으로 줄이면 줄이 사라진다.
-   */
-  /*
-   * ⛔ **리터럴 한 모양을 겨누지 않는다.** 한때 `auto minmax(0, 1fr);` 만 막았는데,
-   * `auto 1fr` 로 적거나 마지막 선언이라 세미콜론이 없으면 **그대로 통과했다**(리뷰 실측).
-   * 「행이 몇 개인가」를 센다.
-   */
-  it('라벨 모드가 셸의 행 수를 줄이지 않는다', () => {
-    const rule = /\.packing-shell--labels\s*\{([^}]*)\}/u.exec(appCss)?.[1];
-    const rows = rule === undefined ? undefined : /grid-template-rows:([^;}]*)/u.exec(rule)?.[1];
-
-    /* 규칙이 없거나 행을 다시 적지 않으면 기본 셋(`.packing-shell`)을 그대로 쓴다 — 통과다. */
-    if (rows === undefined) return;
-
-    /* `minmax(0, 1fr)` 안의 쉼표를 칸 구분으로 세지 않는다. */
-    const tracks = rows
-      .replace(/\([^)]*\)/gu, 'x')
-      .trim()
-      .split(/\s+/u);
-
-    expect(tracks).toHaveLength(3);
-  });
-});
 
 /*
  * ⛔ **긴 LOT 번호가 다른 열을 밀어내면 값이 화면 밖으로 나간다**(#1092).
@@ -96,12 +36,6 @@ describe('POP 표 — 긴 번호가 다른 열을 밀어내지 않는다', () =>
    */
   const cappedColumn = (scope: string, column: string): RegExp =>
     new RegExp(`\\.${scope}\\s+\\.pu-table\\s+td\\.${column}\\s*\\{[^}]*max-width:\\s*\\d+px`, 'u');
-
-  it('재구성 신규 라벨의 라벨 표가 번호 칸 폭을 못박는다', () => {
-    expect(read('src/screens/repack-label-issue/uniform.css')).toMatch(
-      cappedColumn('rpk-table', 'rpk-no'),
-    );
-  });
 
   it('분할 LOT 표가 LOT 번호 칸 폭을 못박는다 — 긴 번호가 끝 열을 밀어내지 않는다', () => {
     expect(read('src/screens/goods-issue-qr/uniform.css')).toMatch(

@@ -377,7 +377,7 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(await screen.findByText(t.print.noBridge)).toBeInTheDocument();
   });
 
-  it('80 × 30 mm TSPL 을 tspl 형식으로 보내고, QR 에는 위치 코드만 싣는다', async () => {
+  it('작은 용지 50 × 30 mm TSPL 을 tspl 형식으로 보내고, QR 에는 위치 코드만 싣는다', async () => {
     const user = userEvent.setup();
     const save = vi.fn().mockResolvedValue('/tmp/label.tspl');
     installPrintBridge(save);
@@ -397,12 +397,37 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
 
     /* ⛔ 형식은 바이트가 정한다 — 셸이 고른 형식을 따라가면 TSPL 이 그림으로 저장된다. */
     expect(format).toBe('tspl');
-    expect(command).toContain('SIZE 80 mm,30 mm');
-    expect(command).toContain('"WH S230"');
+    expect(command).toContain('SIZE 50 mm,30 mm');
+    /* 별칭이 없는 위치 — 코드가 큰 줄, 끝 줄은 창고와 회차. 위치명은 싣지 않는다. */
     expect(command).toContain('"S230-02"');
-    expect(command).toContain('"S230-02 NAME"');
-    expect(command).toContain('"ISSUE NO. 1"');
+    expect(command).toContain('"WH S230  #1"');
+    expect(command).not.toContain('NAME');
     expect(command).toMatch(/QRCODE [^\r\n]*,"S230-02"\r\n/u);
+  });
+
+  it('별칭이 있으면 별칭을 첫 줄에 크게, 위치 코드는 그 아래 작게 찍는다', async () => {
+    const user = userEvent.setup();
+    const save = vi.fn().mockResolvedValue('/tmp/label.tspl');
+    installPrintBridge(save);
+
+    renderScreen({});
+
+    await chooseWarehouse(user);
+    await chooseLocation(user, 'S230-01');
+    await clickIssue(user);
+
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(1);
+    });
+
+    const [bytes] = save.mock.calls[0] as [Uint8Array];
+    const lines = [
+      ...new TextDecoder().decode(bytes).matchAll(/^TEXT \d+,\d+,"0",0,(\d+),\d+,"([^"]*)"\r$/gmu),
+    ].map((match) => ({ point: Number(match[1]), content: match[2] }));
+
+    /* jsdom 에는 Canvas 가 없어 한글 별칭은 결정 17 대로 ? 로 찍힌다 — 자리와 크기만 본다. */
+    expect(lines.map((line) => line.content)).toEqual(['?? ??', 'S230-01', 'WH S230  #1']);
+    expect(lines[0]?.point).toBeGreaterThan(lines[1]?.point ?? 0);
   });
 
   it('발행 이력을 못 물으면 사유와 다시 시도를 보이고, 발행을 열지 않는다', async () => {

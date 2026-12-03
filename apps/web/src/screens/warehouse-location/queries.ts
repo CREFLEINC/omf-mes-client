@@ -1,5 +1,5 @@
 import type { components } from '@omf-mes/api-client';
-import { skipToken, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { skipToken, useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -93,6 +93,26 @@ export const locationKeys = {
   list: (warehouseId: number, q: string) => ['locations', 'list', warehouseId, q] as const,
   detail: (locationId: number) => ['locations', 'detail', locationId] as const,
   items: (locationId: number) => ['locations', 'items', locationId] as const,
+};
+
+/*
+ * 창고 배치도 화면이 같은 창고 · 위치를 제 키로 들고 있다 — 이 화면에서 쓰면 함께 무효화한다(omf-all-around#388).
+ * 화면끼리 모듈을 가져오지 않으므로 키 뿌리를 글자 그대로 둔다.
+ * 소유: screens/warehouse-layout/queries.ts `layoutKeys` · screens/warehouse-layout/lookups.ts `lookupKeys`
+ */
+const LAYOUT_KEY = ['warehouse-layout', 'layout'] as const;
+const LAYOUT_LOCATIONS_KEY = ['warehouse-layout', 'locations'] as const;
+const LAYOUT_WAREHOUSE_LOOKUPS_KEY = ['warehouse-layout-lookups'] as const;
+
+/** 위치를 쓴 뒤 무효화할 키 — 이 화면 위치 + 배치도의 배치 · 위치 목록. */
+export const LOCATION_WRITE_KEYS = [locationKeys.all, LAYOUT_KEY, LAYOUT_LOCATIONS_KEY] as const;
+/** 창고를 쓴 뒤 무효화할 키 — 이 화면 창고 + 배치도의 창고 선택지. */
+export const WAREHOUSE_WRITE_KEYS = [warehouseKeys.all, LAYOUT_WAREHOUSE_LOOKUPS_KEY] as const;
+
+/** 쓰기 훅 밖(직접 부르는 쓰기)에서 위치 쓰기 뒤 배치도 캐시를 무효화한다(omf-all-around#388). */
+export const invalidateLayoutAfterLocationWrite = (queryClient: QueryClient): void => {
+  void queryClient.invalidateQueries({ queryKey: LAYOUT_KEY });
+  void queryClient.invalidateQueries({ queryKey: LAYOUT_LOCATIONS_KEY });
 };
 
 /** 창고를 끄기 전 남은 재고 — 다른 화면의 재고 조회와 열쇠가 겹치지 않게 이 화면 이름을 앞에 둔다. */

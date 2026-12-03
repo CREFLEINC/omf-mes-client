@@ -645,6 +645,7 @@ export const StocktakingScreen = () => {
            * 같음을 화면이 보증할 수는 없고, 조정으로 넘기는 것은 **서버가 마감했다고 말한 실사**여야 한다.
            */
           inventoryCountId: closed.count.inventoryCountId,
+          warehouseId: closed.count.warehouseId,
           /* **응답이 준 값을 그대로 담는다** — 화면이 「마감됨」을 판정하지 않는다(감지기 M59). */
           countNo: closed.count.inventoryCountNo,
           statusCode: closed.count.statusCode,
@@ -1682,7 +1683,7 @@ export const StocktakingScreen = () => {
 
       {/*
        * **초안이 둘인데 창은 하나다**(계획 결정 15). 무엇을 버리는지는 `discardTarget`이
-       * 알고, 문구는 공통(`messages.common.discardChangesConfirm`)이라 어느 초안이든 뜻이 같다.
+       * 알고, 문구는 공통(`messages.common.unsavedLeave` · #378)이라 어느 초안이든 뜻이 같다.
        */}
       {discardTarget !== null && (
         <DiscardConfirmDialog

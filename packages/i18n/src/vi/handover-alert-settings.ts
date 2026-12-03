@@ -111,10 +111,6 @@ export const handoverAlertSettings: Translated<typeof ko.handoverAlertSettings> 
       when: 'Khi lệnh xuất hàng được đăng ký có nhà máy hoặc lần đầu được gán nhà máy',
       where: 'PDA › Xuất thành phẩm › Lấy hàng xuất thành phẩm',
     },
-    SHIPMENT_PACKING_REQUESTED: {
-      when: 'Khi xử lý xuất hàng trên web quản trị tạo phiếu xuất',
-      where: 'POP › Đóng gói xuất hàng',
-    },
   },
   workspace: {
     list: 'Danh sách công việc bàn giao',
