@@ -56,8 +56,6 @@ export const shipmentRequestCreate = {
     submit: '출하작업지시 편성',
     /** ERP S/O 없이 생성 팝업의 [취소](#360). */
     cancel: '취소',
-    /** 입력을 버릴지 묻는 창의 버리기 단추(#360). */
-    discard: '입력 버리기',
   },
   /** ERP S/O 없이 생성 팝업(#360) — 본문 상세 자리 대신 팝업에서 입력한다. */
   dialog: {

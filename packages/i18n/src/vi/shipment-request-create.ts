@@ -51,7 +51,6 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
     removeSplitLine: (rowIndex: number): string => `Xóa dòng đã tách ${String(rowIndex)}`,
     submit: 'Lập lệnh xuất hàng',
     cancel: 'Hủy',
-    discard: 'Bỏ nội dung đã nhập',
   },
   dialog: {
     standaloneTitle: 'Tạo trực tiếp lệnh xuất hàng',

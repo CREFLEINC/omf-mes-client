@@ -71,8 +71,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     /** 부여(`gán`) 탭이다 — 마스터(`dữ liệu gốc`)는 화면 수준 탭이 따로 갖는다. */
     inspection: 'Gán hạng mục kiểm tra định kỳ',
   },
-  dialog: {
-  },
   dispose: {
     title: 'Thanh lý thiết bị',
     caption: 'Đối tượng thanh lý',
