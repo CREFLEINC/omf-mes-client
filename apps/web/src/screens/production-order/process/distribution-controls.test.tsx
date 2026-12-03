@@ -605,7 +605,7 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     );
     const user = await open();
     await chooseLine(user);
-    const calendarRegion = await screen.findByRole('region', { name: '교대별 분배 미리보기' });
+    const calendarRegion = await screen.findByRole('region', { name: '미리보기' });
     const moldChange = await screen.findByRole('textbox', { name: '조건 1 금형 교체 시간' });
     const purge = screen.getByRole('textbox', { name: '조건 1 퍼징 시간' });
     expect(moldChange).toHaveValue('30');

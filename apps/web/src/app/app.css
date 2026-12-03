@@ -25810,8 +25810,7 @@ dialog.reference-picker-wide {
   width: 156px;
   max-width: 156px;
 }
-.filter-bar.erp-wo-filter-bar
-  > .field-cell:has(> * > [role='combobox'][data-reference-select]) {
+.filter-bar.erp-wo-filter-bar > .field-cell:has(> * > [role='combobox'][data-reference-select]) {
   flex: 0 0 18rem;
   width: 18rem;
   max-width: 18rem;
@@ -46984,7 +46983,12 @@ main > .pane.notification-center-pane {
   white-space: nowrap;
 }
 /* 생산 라인 사이는 진한 2px 선 — 라인이 한눈에 갈린다(사용자 지시 2026-12-02). */
-.erp-wo-plan-workspace .erp-wo-week-table tbody.erp-wo-week-line + tbody.erp-wo-week-line > tr:first-child > * {
+.erp-wo-plan-workspace
+  .erp-wo-week-table
+  tbody.erp-wo-week-line
+  + tbody.erp-wo-week-line
+  > tr:first-child
+  > * {
   border-top: 2px solid var(--outline);
 }
 /* 일 합계 줄 — 표 맨 아래, 위는 진한 2px 선 · 연한 바탕 · 굵은 숫자는 오른쪽 맞춤(사용자 지시 2026-12-02). */
@@ -47027,7 +47031,11 @@ main > .pane.notification-center-pane {
  * 아래선과 아래 칸의 윗선이 겹치므로 둘 다 없앤다.
  */
 .erp-wo-plan-workspace .erp-wo-week-table tbody.erp-wo-week-line > tr:not(:last-child) > td,
-.erp-wo-plan-workspace .erp-wo-week-table tbody.erp-wo-week-line > tr:not(:last-child) > th.erp-wo-week-shift {
+.erp-wo-plan-workspace
+  .erp-wo-week-table
+  tbody.erp-wo-week-line
+  > tr:not(:last-child)
+  > th.erp-wo-week-shift {
   border-bottom: none;
 }
 .erp-wo-plan-workspace .erp-wo-week-table tbody.erp-wo-week-line > tr + tr > td,
@@ -48467,7 +48475,6 @@ dialog.replenishment-receive-dialog {
   gap: var(--space-4);
 }
 
-
 .production-order-more > .popover-trigger {
   min-height: var(--control-height-md);
   padding-inline: var(--space-3);
@@ -49126,7 +49133,10 @@ td:hover > .erp-wo-slot-add,
   gap: var(--space-3);
   min-width: 0;
 }
-.erp-wo-distribution-dialog [role='alert'] [class*='_content_']:has(> [class*='_action_']) > [class*='_title_'] {
+.erp-wo-distribution-dialog
+  [role='alert']
+  [class*='_content_']:has(> [class*='_action_'])
+  > [class*='_title_'] {
   flex: 1 1 0;
   min-width: 0;
   margin: 0;

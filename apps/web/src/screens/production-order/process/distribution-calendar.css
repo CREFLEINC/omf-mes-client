@@ -218,10 +218,11 @@
   width: 12rem;
 }
 .dist-condition-period {
-  width: 14rem;
+  width: 12.5rem;
 }
+/* 금형 교체 · 퍼징 칸(main #1861)이 더해져 88rem 창에 맞게 줄였다 — 기간 · 교대 · 삭제. */
 .dist-condition-shift {
-  width: 11rem;
+  width: 10rem;
 }
 .dist-condition-ct {
   width: 6rem;
@@ -245,7 +246,7 @@
   width: 4.5rem;
 }
 .dist-condition-remove {
-  width: 4rem;
+  width: 3.5rem;
 }
 .dist-condition-table .dist-condition-shifts {
   display: flex;
