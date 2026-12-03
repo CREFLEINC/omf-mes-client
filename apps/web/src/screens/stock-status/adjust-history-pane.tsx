@@ -79,10 +79,11 @@ const matchesScope = (scope: AdjustHistoryScope, line: InventoryAdjustmentLine):
   (scope.itemId === undefined || line.itemId === scope.itemId) &&
   (scope.lotId === undefined || line.lotId === scope.lotId);
 
-const approvalLabel = (state: ApprovalState): string => {
+/** 결재가 없는 전표는 뜻대로 가른다 — 이미 반영됐으면 「결재 없이 반영」, 아직이면 「미상신」(사용자 지시 2026-12-03). */
+const approvalLabel = (state: ApprovalState, isPosted: boolean): string => {
   switch (state.kind) {
     case 'none':
-      return t.approval.none ?? EMPTY;
+      return (isPosted ? t.approval.postedWithoutApproval : t.approval.notSubmitted) ?? EMPTY;
     case 'loading':
       return t.approval.loading ?? EMPTY;
     case 'failed':
@@ -216,7 +217,7 @@ export const AdjustHistoryPane = ({
 
         return (
           <Chip variant="status" size="sm" status={approvalTone(state)}>
-            {approvalLabel(state)}
+            {approvalLabel(state, row.adjustedAt !== null && row.adjustedAt !== undefined)}
           </Chip>
         );
       },
@@ -598,7 +599,10 @@ const AdjustmentDetail = ({
               label: t.detail.approval,
               value: (
                 <Chip variant="status" size="sm" status={approvalTone(approval)}>
-                  {approvalLabel(approval)}
+                  {approvalLabel(
+                    approval,
+                    adjustment.adjustedAt !== null && adjustment.adjustedAt !== undefined,
+                  )}
                 </Chip>
               ),
             },
