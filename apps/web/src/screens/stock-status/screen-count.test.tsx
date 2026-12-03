@@ -232,6 +232,13 @@ describe('현황 관리 — 블라인드 창고 줄의 상세(PR #1881 리뷰 Ma
 
     expect(await screen.findByRole('tab', { name: tabs.adjustHistory })).toBeInTheDocument();
   });
+
+  it('줄 단추 이름은 「재고 조정」이다 — 옛 「조정 전표 등록」(omf-all-around#405)', async () => {
+    await openFirstRow(false);
+
+    expect(await screen.findByRole('button', { name: '재고 조정' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '조정 전표 등록' })).not.toBeInTheDocument();
+  });
 });
 
 describe('현황 관리 — [실사 개시] 창(PR #1881 리뷰 Major 3)', () => {

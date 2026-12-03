@@ -285,7 +285,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     },
   },
   adjust: {
-    open: 'Tạo phiếu điều chỉnh',
+    open: 'Điều chỉnh tồn kho',
     title: 'Điều chỉnh tồn kho',
     target: {
       label: 'Đối tượng điều chỉnh',
