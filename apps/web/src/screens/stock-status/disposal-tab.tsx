@@ -2,19 +2,15 @@ import { AlertBanner, Button, Chip, type Column, Icon, SkeletonText } from '@cre
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useState } from 'react';
 
+import { InfoTip } from '../../patterns/info-tip';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { PageNav } from '../../patterns/page-nav';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { APPROVAL_TONE } from '../product-disposal-request/history-pane';
-import {
-  approvalLabelOf,
-  issueLabelOf,
-  type ReRequestTarget,
-} from '../product-disposal-request/issue-panel';
+import { approvalLabelOf, issueLabelOf } from '../product-disposal-request/issue-panel';
 import { IssueSelectionPanel } from '../product-disposal-request/issue-selection-panel';
 import { isActionableIssue, issueStateOf } from '../product-disposal-request/issue-state';
 import { IssueTable } from '../product-disposal-request/issue-table';
-import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
 import { LotDispositionActions } from './lot-disposition-actions';
 import { useUomLookup } from '../product-disposal-request/lookups';
 import {
@@ -68,8 +64,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   const issues = useLotIssues(lotIds, itemTypeCodes);
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  /* 반려 전표의 [폐기 요청] — 그 전표를 만든 판정 하나로 요청 창을 연다(사용자 지시). */
-  const [reRequest, setReRequest] = useState<ReRequestTarget | null>(null);
 
   /* 출고 일시 정렬 — 이 탭은 전표를 모두 받아 화면이 쪽을 나누므로 화면에서 정렬해도 쪽을 넘겨 이어진다(사용자 지시). */
   const [issuedAtOrder, setIssuedAtOrder] = useState<'desc' | 'asc'>('desc');
@@ -203,12 +197,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
 
   return (
     <div className="stock-status-disposal-tab">
-      {target.kind === 'row' && target.isLocationView && (
-        <p className="iqc-inspection-action-note" data-tone="info" role="note">
-          <Icon name="info" size={16} aria-hidden />
-          {t.tab.locationNotice}
-        </p>
-      )}
       {isError ? (
         <AlertBanner
           variant="error"
@@ -241,6 +229,14 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
               <span className="po-board-list-count">
                 {messages.common.paneList.count(total)}
               </span>
+              {/* 안내는 아이콘에 마우스를 올리면 뜬다(사용자 지시) — 위치별이면 다른 위치 LOT 도 보인다는 말을 앞에 붙인다. */}
+              <InfoTip
+                text={
+                  target.kind === 'row' && target.isLocationView
+                    ? `${t.tab.locationNotice}. ${t.tab.checkGuide}`
+                    : t.tab.checkGuide
+                }
+              />
               {/* 처리 대기 폐기 판정이 있으면 [폐기 요청] — 정보 탭에서 옮겨 왔다(사용자 지시). */}
               <LotDispositionActions
                 target={
@@ -252,10 +248,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
                 only="disposal"
               />
             </div>
-            <p className="iqc-inspection-action-note disposal-check-guide" data-tone="info" role="note">
-              <Icon name="info" size={16} aria-hidden />
-              {t.tab.checkGuide}
-            </p>
             <div className="stock-status-row-detail-table">
               <IssueTable
                 storageKey={`omf-mes:stock-status:columns:disposal:${target.kind === 'lot' ? 'lot' : target.isLocationView ? 'location' : 'item'}`}
@@ -300,26 +292,10 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
                 issues={selected}
                 approvalOf={approvalOf}
                 onChanged={onChanged}
-                onRequest={setReRequest}
               />
             </section>
           )}
         </>
-      )}
-      {reRequest !== null && (
-        <DisposalRequestDialog
-          open
-          itemTypeCodes={itemTypeCodes}
-          decisionId={reRequest.decisionId}
-          lotId={reRequest.lotId}
-          onClose={() => setReRequest(null)}
-          onDone={() => {
-            setReRequest(null);
-            decisions.refetch();
-            issues.refetch();
-            onChanged();
-          }}
-        />
       )}
     </div>
   );

@@ -90,7 +90,9 @@ const PickDialog = ({ action, decisions, onClose, onPick }: PickDialogProps) => 
   return (
     <Dialog
       open
-      size="sm"
+      /* 긴 LOT 번호가 창 밖으로 잘리지 않게 넓히고, 넘치면 줄 안에서 접는다(사용자 지시). */
+      size="md"
+      className="stock-status-pick-dialog"
       onClose={onClose}
       title={action === 'reinstate' ? t.pick.reinstateTitle : t.pick.disposalTitle}
       closeOnBackdropClick={false}
@@ -201,8 +203,9 @@ export const LotDispositionActions = ({ target, scope, only }: LotDispositionAct
       {scrap.length > 0 && (
         <Button
           size="sm"
-          variant="outlined"
-          leadingIcon={<Icon name="delete" size={18} />}
+          /* 「폐기 전표 관리」 탭에서는 [일괄 폐기] 팝업의 [폐기 요청]과 같은 모양(사용자 지시 — 디자인 통일). */
+          variant={only === 'disposal' ? 'filled' : 'outlined'}
+          leadingIcon={<Icon name={only === 'disposal' ? 'delete_sweep' : 'delete'} size={18} />}
           onClick={() => {
             start('disposal', scrap);
           }}

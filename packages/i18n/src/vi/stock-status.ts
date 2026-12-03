@@ -67,7 +67,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   pick: {
     reinstateTitle: 'Chọn quyết định để đăng ký lại',
     disposalTitle: 'Chọn quyết định để yêu cầu hủy',
-    close: 'Đóng',
+    close: 'Hủy bỏ',
     next: 'Tiếp',
     option: (lotNo: string, typeName: string, qty: number): string =>
       `${lotNo} · ${typeName} · ${qty.toLocaleString('vi-VN')}`,

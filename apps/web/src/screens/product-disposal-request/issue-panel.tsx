@@ -262,16 +262,6 @@ export interface IssuePanelProps {
   issue: IssueRow | null;
   /** 출고 · 상신 뒤 — 부르는 쪽이 잔액 · 이력을 다시 부른다. */
   onChanged: () => void;
-  /**
-   * 반려된 전표의 [폐기 요청] — 그 전표를 만든 판정 하나로 요청 창을 연다(사용자 지시). 없으면 단추를 세우지 않는다.
-   */
-  onRequest?: (target: ReRequestTarget) => void;
-}
-
-/** 반려 전표를 다시 요청할 판정 — 전표의 원천 판정과 그 LOT. */
-export interface ReRequestTarget {
-  decisionId: number;
-  lotId: number;
 }
 
 /**
@@ -283,7 +273,7 @@ export interface ReRequestTarget {
  *
  * 승인 · 반려는 여기 없다 — 결재함 몫이다.
  */
-export const IssuePanel = ({ issue, onChanged, onRequest }: IssuePanelProps) => {
+export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
   const toast = useToast();
   const [confirming, setConfirming] = useState<'post' | 'resubmit' | null>(null);
   const approval = useApprovalDetail(issue?.approvalRequestId ?? null);
@@ -308,22 +298,15 @@ export const IssuePanel = ({ issue, onChanged, onRequest }: IssuePanelProps) => 
   });
 
   /*
-   * 반려 전표 — 원천 판정에 살아 있는 폐기 요청이 없으면 [폐기 요청], 이미 다시 요청했으면 그렇다고 알린다.
-   * 판정 · LOT 은 전표 상세에서 읽는다(목록 응답에는 원천 번호가 없다).
+   * 반려 전표 — 원천 판정을 이미 다시 요청했으면 그렇다고 알린다(아니면 목록 위 [폐기 요청]으로 다시 요청하라고 안내).
+   * 결재가 걸린 출고 전 전표만 묻는다 — 반려인지는 결재를 읽은 뒤 가른다.
    */
-  const reTarget: ReRequestTarget | null =
-    detail.data === undefined || detail.data.lines[0] === undefined
-      ? null
-      : { decisionId: detail.data.goodsIssue.sourceDocumentId, lotId: detail.data.lines[0].lotId };
-  /* 결재가 걸린 출고 전 전표만 묻는다 — 반려인지는 결재를 읽은 뒤 가른다. */
   const decision = useDecisionsRequested(
-    reTarget !== null &&
-      (issue?.approvalRequestId ?? null) !== null &&
-      issue?.statusCode !== ISSUE_STATUS_POSTED
-      ? [reTarget.decisionId]
+    issue !== null && issue.approvalRequestId !== null && issue.statusCode !== ISSUE_STATUS_POSTED
+      ? [issue.sourceDocumentId]
       : [],
   );
-  const reRequested = reTarget === null ? null : decision.requestedOf(reTarget.decisionId);
+  const reRequested = issue === null ? null : decision.requestedOf(issue.sourceDocumentId);
 
   if (issue === null) return <PickIssueEmpty />;
 
@@ -336,7 +319,6 @@ export const IssuePanel = ({ issue, onChanged, onRequest }: IssuePanelProps) => 
           ? { kind: 'failed' }
           : { kind: 'loaded', statusCode: approval.data.request.statusCode };
   const state = issueStateOf(issue, approvalQuery);
-  const reRequestable = reTarget !== null && reRequested === false;
   const alreadyReRequested = state === 'rejected' && reRequested === true;
   const isBusy = post.isSaving || resubmit.isSaving;
   const stateNote =
@@ -430,16 +412,6 @@ export const IssuePanel = ({ issue, onChanged, onRequest }: IssuePanelProps) => 
               </Button>
             </div>
           </>
-        )}
-        {state === 'rejected' && onRequest !== undefined && reRequestable && (
-          <div className="form-actions">
-            <Button
-              leadingIcon={<Icon name="delete_sweep" size={18} />}
-              onClick={() => onRequest(reTarget)}
-            >
-              {t.request.open}
-            </Button>
-          </div>
         )}
       </div>
 

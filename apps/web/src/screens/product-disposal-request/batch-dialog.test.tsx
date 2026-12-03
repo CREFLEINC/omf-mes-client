@@ -906,7 +906,8 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     const user = userEvent.setup();
     openHistory({ approvalStatus: 'PENDING' });
 
-    expect(await screen.findByText(t.tab.checkGuide)).toBeInTheDocument();
+    /* 체크 안내는 아이콘 툴팁이다(사용자 지시). */
+    expect(await screen.findByRole('button', { name: t.tab.checkGuide })).toBeInTheDocument();
     await screen.findByText(t.state.waiting);
     expect(screen.queryByRole('checkbox', { name: t.tab.checkRow(DETAIL.goodsIssue.goodsIssueNo) })).toBeNull();
     expect(screen.getByRole('checkbox', { name: t.tab.checkAll })).toBeDisabled();
@@ -965,10 +966,8 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     const panel = screen.getByRole('region', { name: t.approval.title });
     await within(panel).findByRole('list', { name: t.approval.historyLabel });
 
-    /* 결재 진행 칸의 [폐기 요청] — 새로 요청하는 창을 연다. */
-    const request = within(panel).getByRole('button', { name: t.request.open });
-    await user.click(request);
-    expect(await screen.findByRole('dialog', { name: t.confirm.title })).toBeInTheDocument();
+    /* [폐기 요청]은 목록 위 하나뿐이다 — 결재 진행 칸에는 두지 않는다(사용자 지시 · 단추 중복). */
+    expect(within(panel).queryByRole('button', { name: t.request.open })).toBeNull();
   });
 
   it('출고가 끝난 전표는 단추가 없다', async () => {

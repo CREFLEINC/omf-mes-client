@@ -3,7 +3,6 @@ import {
   Chip,
   type ChipStatus,
   type Column,
-  Icon,
   SearchInput,
   SkeletonText,
 } from '@crefle/web-ui';
@@ -11,10 +10,11 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { DateRangeFields } from '../../patterns/date-range-fields';
+import { InfoTip } from '../../patterns/info-tip';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
-import { approvalLabelOf, issueLabelOf, type ReRequestTarget } from './issue-panel';
+import { approvalLabelOf, issueLabelOf } from './issue-panel';
 import { IssueSelectionPanel } from './issue-selection-panel';
 import {
   isActionableIssue,
@@ -53,8 +53,6 @@ export interface HistoryPaneProps {
   approvalOf: (row: IssueRow) => ApprovalStatusQuery | null;
   /** 출고 · 상신 뒤. */
   onChanged: () => void;
-  /** 반려된 전표를 골랐을 때 [폐기 요청] — 그 전표의 판정으로 요청 창을 연다. */
-  onRequest?: (target: ReRequestTarget) => void;
 }
 
 /** 전표 번호 · 출고 기간 조회 상자(omf-all-around#395) — [조회]를 눌러야 건다. 다른 화면의 조회 상자와 같은 모양이다. */
@@ -147,7 +145,6 @@ export const HistoryPane = ({
   onSelect,
   approvalOf,
   onChanged,
-  onRequest,
 }: HistoryPaneProps) => {
   /* 사유를 뺀 칸은 가운데 정렬(사용자 지시). */
   const columns: Column<IssueRow>[] = [
@@ -225,10 +222,6 @@ export const HistoryPane = ({
       </div>
     ) : (
       <>
-        <p className="iqc-inspection-action-note disposal-check-guide" data-tone="info" role="note">
-          <Icon name="info" size={16} aria-hidden />
-          {t.tab.checkGuide}
-        </p>
         <IssueTable
           storageKey="omf-mes:product-disposal-request:columns:history"
           label={t.panes.history}
@@ -285,6 +278,8 @@ export const HistoryPane = ({
         label: t.panes.history,
         title: t.search.listTitle,
         count: page.total,
+        /* 체크 안내는 아이콘에 마우스를 올리면 뜬다(사용자 지시). */
+        actions: <InfoTip text={t.tab.checkGuide} />,
         content: body,
       }}
       detail={{
@@ -294,7 +289,6 @@ export const HistoryPane = ({
             issues={selected}
             approvalOf={approvalOf}
             onChanged={onChanged}
-            {...(onRequest === undefined ? {} : { onRequest })}
           />
         ),
       }}
