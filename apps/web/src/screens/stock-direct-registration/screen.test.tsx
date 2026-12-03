@@ -6,7 +6,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SessionProvider } from '../../patterns/session';
 import { jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
-import { PLANT_ID, bodiesSent, directRegistrationStub, requestsSent } from './fixtures';
+import {
+  PLANT_ID,
+  bodiesSent,
+  directRegistrationStub,
+  linkRows,
+  registrationRows,
+  requestsSent,
+} from './fixtures';
 import { StockDirectRegistrationScreen } from './screen';
 
 const t = messages.stockDirectRegistration;
@@ -80,16 +87,16 @@ describe('StockDirectRegistrationScreen', () => {
     );
   });
 
-  it('조회 상자 — 종류 · LOT 번호 · 품목 · 창고/위치 · 등록 번호 차례로 찾고, 품목 · 창고/위치는 고른다', async () => {
+  it('조회 상자 — 종류 · 품목 · 창고/위치 · LOT 번호 · 등록 번호 차례로 찾고, 품목 · 창고/위치는 고른다', async () => {
     const user = renderScreen();
     await rowOf('SDR-SYN-0001');
     const filter = screen.getByRole('region', { name: t.panes.filter });
     const labels = Array.from(filter.querySelectorAll('label')).map((label) => label.textContent);
     expect(labels).toEqual([
       t.filters.lotType,
-      t.filters.lotNo,
       t.filters.item,
       t.filters.place,
+      t.filters.lotNo,
       t.filters.registrationNo,
     ]);
     expect(within(filter).getByRole('button', { name: t.actions.register })).toBeInTheDocument();
@@ -391,5 +398,180 @@ describe('StockDirectRegistrationScreen', () => {
     expect(within(popup).getByText('LOT-SYN-0001')).toBeInTheDocument();
     expect(within(popup).queryByRole('button', { name: t.decision.approve })).toBeNull();
     expect(within(popup).queryByRole('button', { name: t.decision.reject })).toBeNull();
+  });
+
+  describe('반영 뒤 연결(omf-all-around#383)', () => {
+    const rows = [...registrationRows, ...linkRows];
+
+    it('반영된 자재는 [발주 연결], 생산은 [작업지시 연결] — 반제품 · 결재 대기 · 반려 · 이미 이은 줄은 없다', async () => {
+      renderScreen({ rows });
+      const linkButtons = async (registrationNo: string) =>
+        within(await rowOf(registrationNo)).queryAllByRole('button', {
+          name: new RegExp(`${t.actions.linkPurchaseOrder}|${t.actions.linkProductionOrder}`),
+        });
+
+      expect(
+        within(await rowOf('SDR-SYN-0001')).getByRole('button', {
+          name: t.actions.linkPurchaseOrder,
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(await rowOf('SDR-SYN-0005')).getByRole('button', {
+          name: t.actions.linkProductionOrder,
+        }),
+      ).toBeInTheDocument();
+      expect(await linkButtons('SDR-SYN-0002')).toHaveLength(0);
+      expect(await linkButtons('SDR-SYN-0003')).toHaveLength(0);
+      expect(await linkButtons('SDR-SYN-0004')).toHaveLength(0);
+      expect(await linkButtons('SDR-SYN-0006')).toHaveLength(0);
+    });
+
+    it('[발주 연결] — ERP 발주 라인만 고르게 하고, 상세의 ETag 를 If-Match 에 실어 고른 라인을 보낸다', async () => {
+      const user = renderScreen({ rows });
+      await user.click(
+        within(await rowOf('SDR-SYN-0001')).getByRole('button', {
+          name: t.actions.linkPurchaseOrder,
+        }),
+      );
+      const dialog = await screen.findByRole('dialog', { name: t.link.purchaseOrderTitle });
+      expect(within(dialog).getByText('SDR-SYN-0001')).toBeInTheDocument();
+      expect(within(dialog).getByText(t.link.purchaseOrderNote)).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: t.actions.link })).toBeDisabled();
+
+      const field = within(dialog).getByLabelText(t.link.purchaseOrderField);
+      await waitFor(() => expect(field).toBeEnabled());
+      await user.click(field);
+      const options = await screen.findAllByRole('option');
+      /* MES 발주 라인 · 다른 단위 라인 · 등록 수량만큼 더 받을 수 없는 라인은 빠진다. 허용치까지 꼭 맞는 라인은 남는다. */
+      expect(options).toHaveLength(2);
+      expect(
+        screen.getByRole('option', {
+          name: t.link.purchaseOrderOption('EPO-SYN-0001', '6', '50', 'EA'),
+        }),
+      ).toBeInTheDocument();
+      await user.click(
+        screen.getByRole('option', {
+          name: t.link.purchaseOrderOption('EPO-SYN-0001', '1', '300', 'EA'),
+        }),
+      );
+      await user.click(within(dialog).getByRole('button', { name: t.actions.link }));
+
+      expect(await screen.findByText(t.toast.linkedPurchaseOrder)).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: t.link.purchaseOrderTitle })).toBeNull();
+      const path = '/inventory/stock-direct-registrations/1:link-purchase-order';
+      const posts = requestsSent().filter((request) => new URL(request.url).pathname === path);
+      expect(posts).toHaveLength(1);
+      expect(posts[0]?.headers.get('If-Match')).toBe('"7"');
+      expect(posts[0]?.headers.get('Idempotency-Key')).toMatch(/[0-9a-f-]{36}/);
+      expect(await bodiesSent('POST', path)).toEqual([{ purchaseOrderLineId: 9301 }]);
+      const lineQuery = requestsSent().find(
+        (request) => new URL(request.url).pathname === '/logistics/purchase-order-lines',
+      );
+      const params = new URL(lineQuery?.url ?? 'http://api.test').searchParams;
+      expect(params.get('itemId')).toBe('9101');
+      expect(params.get('plantId')).toBe(String(PLANT_ID));
+      expect(params.get('openOnly')).toBe('true');
+    });
+
+    it('이을 발주 · 작업지시가 없으면 연결 단추를 끄고, 마우스를 올리면 없다고 알린다', async () => {
+      const user = renderScreen({ rows, noLinkCandidates: true });
+      const purchaseButton = async (): Promise<HTMLElement> =>
+        within(await rowOf('SDR-SYN-0001')).getByRole('button', {
+          name: t.actions.linkPurchaseOrder,
+        });
+      /* 후보를 받으면 단추가 툴팁에 싸여 새로 그려진다 — 매번 다시 찾는다. */
+      await waitFor(async () => expect(await purchaseButton()).toBeDisabled());
+      const purchase = await purchaseButton();
+      await user.hover(purchase.parentElement as HTMLElement);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(t.link.noPurchaseOrder);
+
+      await user.click(
+        within(await rowOf('SDR-SYN-0005')).getByRole('button', { name: t.actions.view }),
+      );
+      const detail = await screen.findByRole('dialog', { name: t.detail.title });
+      await waitFor(() =>
+        expect(
+          within(detail).getByRole('button', { name: t.actions.linkProductionOrder }),
+        ).toBeDisabled(),
+      );
+    });
+
+    it('[작업지시 연결] — 정보 창에서 열고, 공정번호가 있고 취소되지 않은 ERP W/O 만 골라 보낸다', async () => {
+      const user = renderScreen({ rows });
+      await user.click(
+        within(await rowOf('SDR-SYN-0005')).getByRole('button', { name: t.actions.view }),
+      );
+      const detail = await screen.findByRole('dialog', { name: t.detail.title });
+      await user.click(within(detail).getByRole('button', { name: t.actions.linkProductionOrder }));
+      const dialog = await screen.findByRole('dialog', { name: t.link.productionOrderTitle });
+      expect(within(dialog).getByText(t.link.productionOrderNote)).toBeInTheDocument();
+
+      const field = within(dialog).getByLabelText(t.link.productionOrderField);
+      await waitFor(() => expect(field).toBeEnabled());
+      await user.click(field);
+      const options = await screen.findAllByRole('option');
+      /* 취소 · 공정번호 없음 · MES 자체 W/O 는 빠진다. */
+      expect(options).toHaveLength(1);
+      await user.click(
+        screen.getByRole('option', {
+          name: t.link.productionOrderOption('EWO-SYN-9401', '120 EA', '2026-12-03'),
+        }),
+      );
+      await user.click(within(dialog).getByRole('button', { name: t.actions.link }));
+
+      expect(await screen.findByText(t.toast.linkedProductionOrder)).toBeInTheDocument();
+      const path = '/inventory/stock-direct-registrations/5:link-production-order';
+      expect(await bodiesSent('POST', path)).toEqual([{ productionOrderId: 9401 }]);
+      const post = requestsSent().find((request) => new URL(request.url).pathname === path);
+      expect(post?.headers.get('If-Match')).toBe('"7"');
+    });
+
+    it('막힌 연결 — 서버 칸 오류를 쉬운 말로 칸 아래 보이고 창을 닫지 않는다', async () => {
+      const user = renderScreen({
+        rows,
+        linkResponse: () =>
+          jsonResponse(
+            {
+              errors: [
+                {
+                  scope: 'field',
+                  field: 'purchaseOrderLineId',
+                  code: 'QTY_EXCEEDS_ORDERED',
+                  message: '발주 수량과 허용치를 넘습니다.',
+                },
+              ],
+            },
+            { status: 400 },
+          ),
+      });
+      await user.click(
+        within(await rowOf('SDR-SYN-0001')).getByRole('button', {
+          name: t.actions.linkPurchaseOrder,
+        }),
+      );
+      const dialog = await screen.findByRole('dialog', { name: t.link.purchaseOrderTitle });
+      const field = within(dialog).getByLabelText(t.link.purchaseOrderField);
+      await waitFor(() => expect(field).toBeEnabled());
+      await user.click(field);
+      await user.click((await screen.findAllByRole('option'))[0] as HTMLElement);
+      await user.click(within(dialog).getByRole('button', { name: t.actions.link }));
+
+      expect(await within(dialog).findByText(t.link.qtyExceeds)).toBeInTheDocument();
+      expect(within(dialog).queryByText('QTY_EXCEEDS_ORDERED')).toBeNull();
+      expect(screen.getByRole('dialog', { name: t.link.purchaseOrderTitle })).toBeInTheDocument();
+    });
+
+    it('이은 등록 — 정보 창에 연결 발주 · 연결 일시 · ERP 전송 상태를 보이고 연결 단추가 없다', async () => {
+      const user = renderScreen({ rows });
+      await user.click(
+        within(await rowOf('SDR-SYN-0006')).getByRole('button', { name: t.actions.view }),
+      );
+      const popup = await screen.findByRole('dialog', { name: t.detail.title });
+      expect(within(popup).getByText(t.detail.linkedPurchaseOrder)).toBeInTheDocument();
+      expect(within(popup).getByText('EPO-SYN-0002 - 2')).toBeInTheDocument();
+      expect(within(popup).getByText(t.detail.linkedAt)).toBeInTheDocument();
+      expect(within(popup).getByText(t.erpStatus.DONE)).toBeInTheDocument();
+      expect(within(popup).queryByRole('button', { name: t.actions.linkPurchaseOrder })).toBeNull();
+    });
   });
 });

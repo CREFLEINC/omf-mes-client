@@ -111,6 +111,107 @@ export const registrationRows: Registration[] = [
   },
 ];
 
+/**
+ * 반영 뒤 연결(omf-all-around#383) — 잇지 않은 생산 등록([작업지시 연결])과 발주에 이은 자재 등록. 처리 이력에 더해 쓴다.
+ * 잇지 않은 자재 등록([발주 연결])은 위 1번 줄이다.
+ */
+export const linkRows: Registration[] = [
+  {
+    ...baseRow,
+    stockDirectRegistrationId: 5,
+    registrationNo: 'SDR-SYN-0005',
+    lotTypeCode: 'PRODUCTION',
+    itemId: 9201,
+    itemCode: 'FG-SYN-01',
+    itemName: '합성 완제품',
+    quantity: 15,
+    warehouseId: 501,
+    warehouseName: '합성 자재창고',
+    locationId: 602,
+    locationCode: 'RM-A-01',
+    statusCode: 'POSTED',
+    approvalStatusCode: 'APPROVED',
+    lotNo: 'LOT-SYN-0005',
+    linkedAt: null,
+  },
+  {
+    ...baseRow,
+    stockDirectRegistrationId: 6,
+    registrationNo: 'SDR-SYN-0006',
+    lotTypeCode: 'MATERIAL',
+    itemId: 9101,
+    itemCode: 'RM-SYN-01',
+    itemName: '합성 원자재',
+    quantity: 60,
+    warehouseId: 501,
+    warehouseName: '합성 자재창고',
+    locationId: 602,
+    locationCode: 'RM-A-01',
+    statusCode: 'POSTED',
+    approvalStatusCode: 'APPROVED',
+    lotNo: 'LOT-SYN-0006',
+    purchaseOrderLineId: 9302,
+    erpPurchaseOrderNo: 'EPO-SYN-0002',
+    purchaseOrderLineNo: 2,
+    linkedAt: '2026-12-01T03:30:00Z',
+    erpMessageStatusCode: 'DONE',
+  },
+];
+
+/**
+ * [발주 연결] 후보(등록 100 EA) — MES 발주 · 다른 단위 · 더 받을 수 없는 라인(남은 50)은 빠지고,
+ * 남은 50 + 초과 허용 50 이 꼭 100 인 라인은 남는다(서버 한도와 같다).
+ */
+const poLine = (id: number, extra: Record<string, unknown>) => ({
+  purchaseOrderLineId: id,
+  purchaseOrderId: 9300,
+  purchaseOrderNo: 'PO-SYN-0001',
+  erpPurchaseOrderNo: 'EPO-SYN-0001',
+  lineNo: 1,
+  itemId: 9101,
+  itemCode: 'RM-SYN-01',
+  itemName: '합성 원자재',
+  plantId: PLANT_ID,
+  orderedQty: 500,
+  receivedQty: 200,
+  remainingQty: 300,
+  uomId: 7101,
+  uomCode: 'EA',
+  uomName: '개',
+  toleranceOverQty: 0,
+  toleranceUnderQty: 0,
+  cancelledAt: null,
+  ...extra,
+});
+const purchaseOrderLines = [
+  poLine(9301, {}),
+  poLine(9303, { purchaseOrderNo: 'PO-SYN-MES', erpPurchaseOrderNo: null, lineNo: 3 }),
+  poLine(9304, { lineNo: 4, uomId: 7102, uomCode: 'BAG' }),
+  poLine(9305, { lineNo: 5, receivedQty: 450, remainingQty: 50 }),
+  poLine(9306, { lineNo: 6, receivedQty: 450, remainingQty: 50, toleranceOverQty: 50 }),
+];
+
+/** [작업지시 연결] 후보 — 공정번호가 있고 취소되지 않은 ERP W/O 하나만 남는다. */
+const productionOrder = (id: number, extra: Record<string, unknown>) => ({
+  productionOrderId: id,
+  productionOrderNo: `PRO-SYN-${String(id)}`,
+  erpOrderNo: `EWO-SYN-${String(id)}`,
+  erpOperationNo: '010',
+  plantId: PLANT_ID,
+  itemId: 9201,
+  orderQty: 120,
+  uomId: 7101,
+  statusCode: 'RECEIVED',
+  plannedStartDate: '2026-12-03',
+  ...extra,
+});
+const productionOrders = [
+  productionOrder(9401, {}),
+  productionOrder(9402, { statusCode: 'CANCELLED' }),
+  productionOrder(9403, { erpOperationNo: undefined }),
+  productionOrder(9404, { erpOrderNo: undefined, isMesInternal: true }),
+];
+
 const items = [
   {
     itemId: 9101,
@@ -170,6 +271,10 @@ export interface StubOptions {
   createResponse?: () => Response;
   /** 결재 승인 응답 — 기본 200. 반영 못 한 승인(400)을 시험한다. */
   approveResponse?: () => Response;
+  /** 연결 응답 — 기본 200(이은 등록). 막힌 연결(400)을 시험한다. */
+  linkResponse?: () => Response;
+  /** 연결 후보가 없는 공장 — 발주 라인 · ERP W/O 목록이 빈다. */
+  noLinkCandidates?: boolean;
 }
 
 /** 이 화면이 부르는 모든 조회 · 쓰기를 받는 스텁. 보낸 요청은 `requestsSent()` 로 본다. */
@@ -263,6 +368,12 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
           editability: { codeEditable: false, reason: 'EDITABLE' },
         });
       }
+      if (path === '/logistics/purchase-order-lines') {
+        return jsonResponse(page(options.noLinkCandidates === true ? [] : purchaseOrderLines));
+      }
+      if (path === '/planning/production-orders') {
+        return jsonResponse(page(options.noLinkCandidates === true ? [] : productionOrders));
+      }
       if (path === '/planning/routings') {
         return jsonResponse({
           items: [
@@ -306,6 +417,20 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
     }
     if (request.method === 'PUT' && /^\/inventory\/stock-direct-registrations\/\d+$/.test(path)) {
       return jsonResponse({ ...rows[3], approvalStatusCode: 'PENDING' });
+    }
+    const link =
+      /^\/inventory\/stock-direct-registrations\/(\d+):link-(purchase|production)-order$/.exec(
+        path,
+      );
+    if (request.method === 'POST' && link !== null) {
+      const row = rows.find((each) => each.stockDirectRegistrationId === Number(link[1]));
+      return (
+        options.linkResponse?.() ??
+        jsonResponse(
+          { ...row, linkedAt: '2026-12-02T09:00:00Z', erpMessageStatusCode: 'PENDING' },
+          { headers: { ETag: '"8"' } },
+        )
+      );
     }
     if (request.method === 'POST' && /^\/app\/approval-requests\/\d+:approve$/.test(path)) {
       return options.approveResponse?.() ?? jsonResponse({ request: { approvalRequestId: 802 } });
