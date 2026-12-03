@@ -1,11 +1,13 @@
 import {
   AlertBanner,
   Button,
+  Chip,
+  type ChipStatus,
   Dialog,
   EmptyState,
   Icon,
   SkeletonText,
-  Stepper,
+  type StepStatus,
   TextArea,
   useToast,
 } from '@crefle/web-ui';
@@ -16,7 +18,7 @@ import { useId, useState } from 'react';
 import { InfoLabel } from '../../patterns/info-tip';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { SaveErrorBanner } from '../../patterns/master';
-import { progressSummary, toProgressSteps } from './approval-progress';
+import { toProgressRows } from './approval-progress';
 import { issueStateOf, type ApprovalStatusQuery, type IssueState } from './issue-state';
 import { useUomLookup } from './lookups';
 import { useDisposalPostMutation, useDisposalResubmitMutation } from './mutations';
@@ -36,6 +38,26 @@ export const approvalLabelOf = (state: IssueState): string => {
       return t.state[state];
   }
 };
+
+/** 처리 상태 라벨 색 — 승인은 초록, 대기는 노랑, 반려 · 못 읽음은 빨강, 출고 완료 · 나머지는 회색. */
+const STATE_TONE: Record<IssueState, ChipStatus> = {
+  posted: 'idle',
+  approved: 'success',
+  waiting: 'warning',
+  rejected: 'error',
+  failed: 'error',
+  notSubmitted: 'idle',
+  loading: 'idle',
+  other: 'idle',
+};
+
+/** 결재 내역 한 단계의 결과 라벨 색 — 승인 초록 · 반려 빨강 · 지금 차례 노랑 · 아직 회색. */
+const DECISION_TONE: Record<StepStatus, ChipStatus> = {
+  complete: 'success',
+  rejected: 'error',
+  current: 'warning',
+  pending: 'idle',
+} as Record<StepStatus, ChipStatus>;
 
 export const issueLabelOf = (row: IssueRow): string =>
   row.statusCode === 'POSTED' ? t.state.posted : t.state.notPosted;
@@ -287,32 +309,49 @@ export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
   return (
     <>
       <div className="pane-block">
-        <h3>
-          {t.approval.title}
-        </h3>
-        {issue.approvalRequestId === null ? (
-          <p className="field-note">{t.approval.notSubmitted}</p>
-        ) : approval.isPending ? (
-          <div role="status" aria-label={t.approval.loading}>
-            <SkeletonText lines={3} />
-          </div>
-        ) : approval.isError || approval.data === undefined ? (
-          <AlertBanner
-            variant="error"
-            action={
-              <Button variant="outlined" size="sm" onClick={() => void approval.refetch()}>
-                {messages.common.retry}
-              </Button>
-            }
-          >
-            {t.stateNote.failed}
-          </AlertBanner>
-        ) : (
-          <>
-            <p className="field-note">{progressSummary(approval.data.request)}</p>
-            <Stepper orientation="vertical" size="sm" steps={[...toProgressSteps(approval.data)]} />
-          </>
-        )}
+        <h3>{t.approval.title}</h3>
+        {/* 처리 상태 · 결재 내역 — 이름은 왼쪽 한 줄 폭에 맞추고 값은 오른쪽에 둔다(사용자 지시 · omf-all-around#395). */}
+        <dl className="disposal-approval-summary">
+          <dt>{t.approval.statusLabel}</dt>
+          <dd>
+            <Chip size="sm" status={STATE_TONE[state]}>
+              {t.state[state]}
+            </Chip>
+          </dd>
+          <dt>{t.approval.historyLabel}</dt>
+          <dd>
+            {issue.approvalRequestId === null ? (
+              <span className="disposal-approval-muted">{t.approval.notSubmitted}</span>
+            ) : approval.isPending ? (
+              <div role="status" aria-label={t.approval.loading}>
+                <SkeletonText lines={2} />
+              </div>
+            ) : approval.isError || approval.data === undefined ? (
+              <AlertBanner
+                variant="error"
+                action={
+                  <Button variant="outlined" size="sm" onClick={() => void approval.refetch()}>
+                    {messages.common.retry}
+                  </Button>
+                }
+              >
+                {t.stateNote.failed}
+              </AlertBanner>
+            ) : (
+              <ol className="disposal-approval-steps" aria-label={t.approval.historyLabel}>
+                {toProgressRows(approval.data).map((row) => (
+                  <li key={row.stepNo}>
+                    <span className="disposal-approval-muted">{t.approval.stepNo(row.stepNo)}</span>
+                    <span>{row.approver}</span>
+                    <Chip size="sm" status={DECISION_TONE[row.status]}>
+                      {row.decision}
+                    </Chip>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </dd>
+        </dl>
       </div>
 
       <div className="pane-block">
@@ -346,7 +385,6 @@ export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
         )}
         {state === 'waiting' && <Note text={t.stateNote.waiting} />}
         {state === 'rejected' && <Note text={t.stateNote.rejected} />}
-        {state === 'posted' && <Note text={t.stateNote.posted} />}
         {state === 'other' && <Note text={t.stateNote.other} />}
       </div>
 

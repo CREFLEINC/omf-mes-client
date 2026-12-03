@@ -18225,22 +18225,61 @@ dialog.disposal-batch-dialog {
   max-width: min(120rem, calc(100vw - var(--space-8)));
 }
 
-/* 위 줄 오른쪽 [폐기 요청]. */
+/* 조회 상자 위 오른쪽 줄 — [폐기 요청] · 「⋯」(배치)(사용자 지시). */
 .disposal-batch-head {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: var(--space-2);
+  min-height: 32px;
   margin-bottom: var(--space-3);
 }
 
-/* 제목 줄 — 제목 왼쪽, 「⋯」(배치)는 오른쪽 끝(뒤 화면의 탭 줄 「⋯」과 같은 자리 · 사용자 지시). */
-dialog.disposal-batch-dialog [class*='_header_'] {
-  display: flex;
-  align-items: center;
+/* [폐기 요청] 오른쪽 끝에 「⋯」 — 단추가 늦게 그려져도 차례를 지킨다. */
+.disposal-batch-head > :not(button) {
+  order: 1;
 }
 
-dialog.disposal-batch-dialog [class*='_header_'] > .more-menu,
-dialog.disposal-batch-dialog [class*='_header_'] > :last-child:not([class*='_title_']) {
-  margin-left: auto;
+/* 결재 진행 — 이름 | 값 두 칸(처리 상태 · 결재 내역), 글자 크기를 맞춘다(사용자 지시). */
+.disposal-approval-summary {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+  font-size: var(--font-size-body-md, 0.875rem);
+}
+
+.disposal-approval-summary > dt {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  color: var(--on-surface-variant);
+}
+
+.disposal-approval-summary > dd {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.disposal-approval-muted {
+  color: var(--on-surface-variant);
+}
+
+.disposal-approval-steps {
+  display: grid;
+  grid-template-columns: max-content minmax(0, max-content) max-content;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.disposal-approval-steps > li {
+  display: contents;
 }
 
 /* 폐기 전표 표 — 줄 아무 곳이나 누르면 고른다(사용자 지시). */

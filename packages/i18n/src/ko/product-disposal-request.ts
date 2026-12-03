@@ -198,6 +198,10 @@ export const productDisposalRequest = {
    */
   approval: {
     title: '결재 진행',
+    /** 결재 진행 칸 — 처리 상태 라벨 · 결재 내역(단계 · 승인자 · 결과) 한 줄씩(사용자 지시 · omf-all-around#395). */
+    statusLabel: '처리 상태',
+    historyLabel: '결재 내역',
+    stepNo: (stepNo: number): string => `${String(stepNo)}단계`,
     pickRow: '전표를 고르면 결재 진행을 보입니다.',
     /** ⛔ 「상신 안 함」과 「못 물었다」를 가른다 — 같은 말로 적으면 없는 요청을 찾으러 간다. */
     notSubmitted: '상신하지 않은 전표입니다',
@@ -210,13 +214,6 @@ export const productDisposalRequest = {
     /** ⚠ 계약이 「대기」를 값으로 두지 않는다 — 판정의 «부재»가 곧 대기다. */
     waiting: '대기',
     unknownApprover: '승인자를 받지 못했습니다',
-    inProgress: (current: number, total: number): string =>
-      `${String(total)}단계 중 ${String(current)}단계`,
-    /**
-     * ⛔ **「승인 완료」라고 쓰지 않는다.** 반려로 끝난 요청도 단계가 비므로, 끝났다는 것과
-     * 승인됐다는 것은 다르다(통지 #674). 여기서는 **끝났다**까지만 말한다.
-     */
-    finished: (total: number): string => `${String(total)}단계 결재가 끝났습니다`,
   },
   errors: {
     /**
@@ -268,7 +265,6 @@ export const productDisposalRequest = {
     notSubmitted: '상신하지 못한 전표입니다. [다시 상신]으로 이어 가세요',
     waiting: '승인이 끝나면 [기타출고 처리]가 생깁니다',
     rejected: '반려된 전표입니다. 다시 하려면 [폐기 요청]으로 새로 요청하세요',
-    posted: '출고가 끝난 전표입니다',
     failed: '결재 상태를 확인하지 못했습니다',
     other: '이 전표는 여기서 이어 갈 처리가 없습니다',
   },

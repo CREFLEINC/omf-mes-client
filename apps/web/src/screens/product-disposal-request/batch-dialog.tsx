@@ -1,6 +1,6 @@
 import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { HistoryPane } from './history-pane';
@@ -39,11 +39,8 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
   const [view, setView] = useState<IssueHistoryView>(DEFAULT_HISTORY_VIEW);
   const [selectedIssueIds, setSelectedIssueIds] = useState<number[]>([]);
   const issueReasons = useIssueReasonCodes();
-  /* 팝업 제목 줄 — 「⋯」(배치)를 그 오른쪽 끝에 넣는다(사용자 지시). 팝업이 그려진 뒤에야 잡힌다. */
-  const [titleBar, setTitleBar] = useState<HTMLElement | null>(null);
-  const dialogRef = useCallback((dialog: HTMLDialogElement | null) => {
-    setTitleBar(dialog?.querySelector<HTMLElement>("[class*='_header_']") ?? null);
-  }, []);
+  /* 조회 상자 위 오른쪽 줄 — [폐기 요청] 오른쪽에 「⋯」(배치)를 넣는다(사용자 지시). 그려진 뒤에야 잡힌다. */
+  const [headRow, setHeadRow] = useState<HTMLDivElement | null>(null);
 
   const history = useIssueHistory(page, itemTypeCodes, search, view);
   /*
@@ -80,7 +77,6 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
   return (
     <>
       <Dialog
-        ref={dialogRef}
         className="disposal-batch-dialog dialog-icon-delete-sweep"
         open={!isRequesting}
         size="lg"
@@ -93,8 +89,8 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
           </Button>
         }
       >
-        {canRequest && (
-          <div className="disposal-batch-head">
+        <div ref={setHeadRow} className="disposal-batch-head">
+          {canRequest && (
             <Button
               size="sm"
               leadingIcon={<Icon name="delete_sweep" size={18} />}
@@ -102,8 +98,8 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
             >
               {t.request.open}
             </Button>
-          </div>
-        )}
+          )}
+        </div>
         <HistoryPane
           rows={rows}
           page={history.data?.page ?? { page, size: view.size, total: 0 }}
@@ -117,7 +113,7 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
             setPage(1);
             setSelectedIssueIds([]);
           }}
-          layoutTarget={titleBar}
+          layoutTarget={headRow}
           search={search}
           onSearch={(next) => {
             setSearch(next);

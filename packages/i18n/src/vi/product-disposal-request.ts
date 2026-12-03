@@ -114,6 +114,9 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
   },
   approval: {
     title: 'Tiến độ phê duyệt',
+    statusLabel: 'Trạng thái xử lý',
+    historyLabel: 'Lịch sử phê duyệt',
+    stepNo: (stepNo: number): string => `Bước ${String(stepNo)}`,
     pickRow: 'Chọn phiếu thì sẽ hiện tiến độ phê duyệt.',
     notSubmitted: 'Đây là phiếu chưa trình duyệt',
     submitted: 'Đã trình duyệt',
@@ -123,9 +126,6 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     rejected: 'Từ chối',
     waiting: 'Chờ',
     unknownApprover: 'Chưa nhận được người duyệt',
-    inProgress: (current: number, total: number): string =>
-      `Bước ${String(current)} trong ${String(total)} bước`,
-    finished: (total: number): string => `Đã xong ${String(total)} bước phê duyệt`,
   },
   errors: {
     submitTokenMissing:
@@ -169,7 +169,6 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     notSubmitted: 'Phiếu chưa trình được. Hãy tiếp tục bằng [Trình lại]',
     waiting: 'Khi duyệt xong sẽ có [Xử lý xuất khác]',
     rejected: 'Phiếu đã bị từ chối. Muốn làm lại thì yêu cầu mới bằng [Yêu cầu hủy]',
-    posted: 'Phiếu đã xuất kho xong',
     failed: 'Không kiểm tra được trạng thái phê duyệt',
     other: 'Phiếu này không có xử lý nào để tiếp tục ở đây',
   },

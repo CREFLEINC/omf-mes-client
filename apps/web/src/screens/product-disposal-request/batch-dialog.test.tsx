@@ -955,7 +955,10 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
 
     await pickRow(user);
 
-    expect(await screen.findByText(t.stateNote.posted)).toBeInTheDocument();
+    /* 처리 상태 라벨이 출고 완료를 말한다 — 같은 말을 안내 줄로 한 번 더 적지 않는다(사용자 지시). */
+    const panel = screen.getByRole('region', { name: t.approval.title });
+    expect(await within(panel).findByText(t.state.posted)).toBeInTheDocument();
+    expect(within(panel).getByText(t.approval.statusLabel)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.issue.submit })).toBeNull();
   });
 
