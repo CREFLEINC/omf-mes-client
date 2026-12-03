@@ -169,7 +169,8 @@ export const terminalProcessMap = {
     anyProcess: '어디서든 사용 가능한 단말',
     anyProcessNote: '모든 공정에서 모든 기능을 씁니다. 새로 생기는 공정도 자동으로 포함됩니다.',
     /** 1단계(omf-all-around#402) — 공정별 기능 권한은 고르지 않는다. */
-    allFunctionsNote: '배정한 공정에서는 모든 기능(작업 시작 · 투입 · 실적 · 마감 · 반납 등)을 씁니다.',
+    allFunctionsNote:
+      '배정한 공정에서는 모든 기능(작업 시작 · 투입 · 실적 · 마감 · 반납 등)을 씁니다.',
     /** 여덟 칸을 하나씩 누르지 않게 한 줄을 통째로 여닫는다. */
     openAll: '모든 기능',
     add: '공정 추가',

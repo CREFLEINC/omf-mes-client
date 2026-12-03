@@ -161,9 +161,11 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     process: 'Công đoạn',
     /** 어디서든 사용 가능한 단말(omf-all-around#402) — 켜면 공정을 고르지 않는다. */
     anyProcess: 'Máy quét dùng ở mọi công đoạn',
-    anyProcessNote: 'Dùng mọi chức năng ở tất cả công đoạn. Công đoạn mới cũng được tự động thêm vào.',
+    anyProcessNote:
+      'Dùng mọi chức năng ở tất cả công đoạn. Công đoạn mới cũng được tự động thêm vào.',
     /** 1단계(omf-all-around#402) — 공정별 기능 권한은 고르지 않는다. */
-    allFunctionsNote: 'Ở công đoạn được gán, dùng được mọi chức năng (bắt đầu, nạp liệu, kết quả, đóng lệnh, trả liệu…).',
+    allFunctionsNote:
+      'Ở công đoạn được gán, dùng được mọi chức năng (bắt đầu, nạp liệu, kết quả, đóng lệnh, trả liệu…).',
     openAll: 'Tất cả chức năng',
     add: 'Thêm công đoạn',
     addPlaceholder: 'Chọn công đoạn',
