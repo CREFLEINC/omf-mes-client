@@ -115,6 +115,7 @@ export const useProcessOptions = (enabled: boolean): LookupResult => {
         value: String(item.processId),
         label: `${item.processCode} · ${item.processName}`,
         isActive: item.isActive,
+        code: item.processCode,
       })) ?? EMPTY_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),
     isError: query.isError,

@@ -38221,6 +38221,13 @@ export interface paths {
           plannedEquipmentId?: number;
           /** @description plannedEquipmentId 와 함께 쓴다 — 참이면 그 설비의 W/O 와 아직 설비가 정해지지 않은 W/O 를 함께 낸다(그 설비에서 시작할 수 있다). plannedEquipmentId 가 없으면 무시한다. ⚠ 개발팀 선행(docs/계약-선행-수정항목.md P-84) */
           includeUnplannedEquipment?: boolean;
+          /** @description 품목 코드 또는 품목 이름 부분 일치 · 대소문자 무시 · 앞뒤 공백 뗌(공백뿐이면 안 건다). 다른 조건과 AND — 목록 · page.total · 요약 · statusCounts 가 같은 조건으로 센다. W/O 진행현황 조회의 품목코드 검색(omf-mes-server#1232 · PR #1233, 손으로 옮김) */
+          itemQ?: string;
+          /**
+           * Format: int64
+           * @description work_order.planned_shift_id 일치 — 교대가 빈 W/O 는 빠진다. 선택지는 GET /mdm/shifts(omf-mes-server#1232 · PR #1233, 손으로 옮김)
+           */
+          plannedShiftId?: number;
           /** @description 작업지시 유형으로 거른다 — NORMAL(양산) · EMERGENCY(긴급) · REWORK(재작업). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=WORK_ORDER_TYPE 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. ⛔ 시스템 소유다 — 고객이 W-06-06 공통코드 마스터에서 이 값을 편집하면 안 된다. 계약 자신이 「이 값으로 갈리는 것이 셋」이라 적어 두었다. */
           workOrderTypeCode?: string;
           /** @description 이 작업지시 유형을 뺀다 — workOrderTypeCode 의 반대쪽이다. POP 작업 시작 화면(P-02-01)의 「전체 작업지시」 탭이 EMERGENCY 를 빼고 묻는다 — 긴급은 「긴급 작업지시」 탭에만 보인다(사용자 지시 2026-11-19). ⛔ 응답을 화면이 거르는 것으로는 성립하지 않는다 — 목록이 쪽 단위다. 근거: omf-all-around#330 */

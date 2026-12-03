@@ -113,7 +113,8 @@ export const CheckRow = ({
         >
           <CheckMark check={check} />
           <span className="release-check-row-title">{title}</span>
-          {(summary ?? check?.summary ?? []).length > 0 && (
+          {/* 요약은 접혔을 때만 — 펼치면 아래 표가 같은 값을 보인다(사용자 지시 2026-12-03). */}
+          {!open && (summary ?? check?.summary ?? []).length > 0 && (
             <span className="release-check-row-summary">
               <SummaryParts parts={summary ?? check?.summary ?? []} />
             </span>

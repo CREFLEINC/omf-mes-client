@@ -16,6 +16,9 @@ const APPLIED: ProgressFilters = {
   statusCode: '',
   processId: '',
   keyword: '',
+  itemQ: '',
+  shiftId: '',
+  includeCancelled: false,
 };
 
 const lookup = (overrides: Partial<NameLookup> = {}): NameLookup => ({
@@ -106,6 +109,60 @@ describe('ProgressFilterBar', () => {
       expect(
         screen.getByRole('button', { name: messages.common.filterMore.close }),
       ).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    /* 품목코드 검색 · 교대(omf-mes-server#1232, 사용자 지시 2026-12-03). */
+    it('품목코드는 보이는 줄에서 검색하고, 교대는 「조건 더보기」에서 고르며 접혀 있으면 칩이 된다', async () => {
+      const { onSearch, user } = renderBar({
+        shiftLookup: lookup({ options: [{ value: '42', label: '야간' }] }),
+      });
+
+      expect(screen.getByLabelText(t.itemQ)).toBeVisible();
+      expect(screen.getByLabelText(t.shift)).not.toBeVisible();
+      await user.type(screen.getByLabelText(t.itemQ), 'SYN-IT');
+      await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+      await user.click(screen.getByLabelText(t.shift));
+      await user.click(await screen.findByRole('option', { name: '야간' }));
+      await user.click(searchButton());
+
+      expect(onSearch).toHaveBeenCalledWith(
+        expect.objectContaining({ itemQ: 'SYN-IT', shiftId: '42' }),
+      );
+    });
+
+    it('접혀 있는 교대 조건은 칩으로 보인다', () => {
+      renderBar({
+        appliedFilters: { ...APPLIED, shiftId: '42' },
+        shiftLookup: lookup({ labelOf: () => '야간' }),
+      });
+
+      expect(screen.getByText(t.chipShift('야간'))).toBeVisible();
+    });
+
+    /* 취소 W/O 는 기본으로 빼고, 「조건 더보기」 안의 체크박스로 넣는다(사용자 지시 2026-12-03). */
+    it('「취소 포함」은 「조건 더보기」 안에 있고, 켜고 [조회]하면 넘긴다', async () => {
+      const { onSearch, user } = renderBar();
+      const check = screen.getByRole('checkbox', { name: t.includeCancelled, hidden: true });
+
+      expect(check).not.toBeVisible();
+      expect(check).not.toBeChecked();
+      await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+      await user.click(check);
+      expect(onSearch).not.toHaveBeenCalled();
+      await user.click(searchButton());
+
+      expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ includeCancelled: true }));
+    });
+
+    it('접혀 있을 때 켜진 「취소 포함」은 칩이 되고 ×가 끈다', async () => {
+      const applied = { ...APPLIED, includeCancelled: true };
+      const { onSearch, user } = renderBar({ appliedFilters: applied });
+
+      await user.click(
+        screen.getByRole('button', { name: messages.common.filterMore.remove(t.includeCancelled) }),
+      );
+
+      expect(onSearch).toHaveBeenCalledWith({ ...applied, includeCancelled: false });
     });
 
     it('접힌 칸(공정)에 걸린 조건만 칩이 되고 ×가 그 조건만 풀어 조회한다', async () => {

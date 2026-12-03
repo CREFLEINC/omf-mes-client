@@ -23,6 +23,7 @@ import { PagedSelect } from '../../../patterns/select';
 import { SaveErrorBanner } from '../../../patterns/master';
 import {
   useWorkOrderEquipment,
+  useWorkOrderEquipments,
   useWorkOrderLocations,
   useWorkOrderProductionLines,
   useWorkOrderShifts,
@@ -183,6 +184,12 @@ export interface AssignRowHandle {
   save: () => Promise<void>;
   reset: () => void;
   check: () => void;
+  /** 지금 초안의 생산 라인 — 금형 라인 일괄 적용이 줄을 고른다(사용자 지시 2026-12-02). */
+  lineId: () => string;
+  /** 금형이 필요한 공정이고 고칠 수 있는 줄인가. */
+  moldNeeded: () => boolean;
+  /** 금형을 초안에 넣는다(저장 전). */
+  applyMold: (moldId: string, label: string) => void;
 }
 
 /**
@@ -553,6 +560,47 @@ const EditorSession = ({
       : field === 'plannedMoldId'
         ? operation?.moldRequired === true
         : field !== 'responsibleWorkerId' && field !== 'plannedShiftId';
+  /*
+   * 생산 라인에 설정된 설비를 기본으로 고른다(사용자 지시 2026-12-02 · 여러 대면 설비 코드 순 첫 번째 — 사용자 결정).
+   * 설비가 필요한 공정이고 칸이 비었을 때만, 라인마다 한 번만 채운다 — 사람이 비운 칸을 다시 채우지 않는다. 저장 전 변경이다.
+   */
+  const lineEquipments = useWorkOrderEquipments(plantId, idOrNull(draft.productionLineId), 1);
+  const equipmentFilledFor = useRef<string | null>(null);
+  const equipmentNeeded = resourceRequired('plannedEquipmentId');
+  useEffect(() => {
+    const lineId = draft.productionLineId;
+    if (readOnly || !equipmentNeeded || lineId === '' || equipmentFilledFor.current === lineId)
+      return;
+    if (draft.plannedEquipmentId !== '') {
+      equipmentFilledFor.current = lineId;
+      return;
+    }
+    const items = lineEquipments.data?.items;
+    if (items === undefined) return;
+    equipmentFilledFor.current = lineId;
+    const first = items
+      .filter((item) => String(item.productionLineId) === lineId)
+      .sort((a, b) => a.equipmentCode.localeCompare(b.equipmentCode))[0];
+    if (first === undefined) return;
+    setLabels((current) => ({
+      ...current,
+      [`plannedEquipmentId:${String(first.equipmentId)}`]: named(
+        first.equipmentName,
+        first.equipmentCode,
+      ),
+    }));
+    setDraft((current) =>
+      current.productionLineId === lineId && current.plannedEquipmentId === ''
+        ? { ...current, plannedEquipmentId: String(first.equipmentId) }
+        : current,
+    );
+  }, [
+    readOnly,
+    equipmentNeeded,
+    draft.productionLineId,
+    draft.plannedEquipmentId,
+    lineEquipments.data,
+  ]);
   const saving = update.isSaving || checkingOccupancy;
   const required = (field: string) =>
     (REQUIRED_ASSIGNMENT_FIELDS as readonly string[]).includes(field) ||
@@ -815,14 +863,35 @@ const EditorSession = ({
     update.reset();
   };
   /* 표 아래 단추가 부를 동작을 올려 둔다 — 늘 지금 초안으로 동작하게 참조로 감싼다. */
-  const handle = useRef<AssignRowHandle>({ save, reset, check: () => undefined });
-  handle.current = { save, reset, check: () => void validation.refetch() };
+  const applyMold = (moldId: string, label: string) => {
+    setLabels((current) => ({ ...current, [`plannedMoldId:${moldId}`]: label }));
+    patch({ plannedMoldId: moldId });
+  };
+  const handle = useRef<AssignRowHandle>({
+    save,
+    reset,
+    check: () => undefined,
+    lineId: () => '',
+    moldNeeded: () => false,
+    applyMold,
+  });
+  handle.current = {
+    save,
+    reset,
+    check: () => void validation.refetch(),
+    lineId: () => draft.productionLineId,
+    moldNeeded: () => !readOnly && resourceRequired('plannedMoldId'),
+    applyMold,
+  };
   useEffect(() => {
     if (onRegister === undefined) return;
     onRegister({
       save: () => handle.current.save(),
       reset: () => handle.current.reset(),
       check: () => handle.current.check(),
+      lineId: () => handle.current.lineId(),
+      moldNeeded: () => handle.current.moldNeeded(),
+      applyMold: (moldId, label) => handle.current.applyMold(moldId, label),
     });
     return () => onRegister(null);
     // 줄이 서고 사라질 때 한 번씩만 올린다.
@@ -882,7 +951,7 @@ const EditorSession = ({
         ),
     );
     const moldCell = selectCell('plannedMoldId', t.fields.plannedMoldId, moldSource);
-    const recommend = (field: 'plannedEquipmentId' | 'plannedMoldId', label: string) => (
+    const recommend = (field: 'plannedMoldId', label: string) => (
       <RecommendationLinks
         label={label}
         chips={chips[field]}
@@ -930,10 +999,8 @@ const EditorSession = ({
             {equipmentCell === null ? (
               <span className="erp-wo-assign-none">—</span>
             ) : (
-              <div className="erp-wo-assign-cell">
-                {equipmentCell}
-                {recommend('plannedEquipmentId', t.fields.plannedEquipmentId)}
-              </div>
+              /* 설비 칸에는 추천 단추를 두지 않는다(사용자 지시 2026-12-03). */
+              <div className="erp-wo-assign-cell">{equipmentCell}</div>
             )}
           </td>
           <td>

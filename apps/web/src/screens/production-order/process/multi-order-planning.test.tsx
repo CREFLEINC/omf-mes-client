@@ -230,16 +230,15 @@ const distribute = async (targets: Record<string, string> = {}) => {
   const user = userEvent.setup();
   await waitFor(() => expect(screen.getByRole('button', { name: '다음: 생산계획' })).toBeEnabled());
   await user.click(screen.getByRole('button', { name: '다음: 생산계획' }));
-  expect(screen.getByRole('button', { name: '주간 편성' })).toHaveAttribute('aria-pressed', 'true');
-  if (Object.keys(targets).length)
-    await user.click(screen.getByRole('button', { name: '계획 목록' }));
+  expect(screen.getByRole('button', { name: '달력' })).toHaveAttribute('aria-pressed', 'true');
+  if (Object.keys(targets).length) await user.click(screen.getByRole('button', { name: '목록' }));
   if (Object.keys(targets).length) await user.click(screen.getByText('ERP W/O별 편성 수량 설정'));
   for (const [order, qty] of Object.entries(targets)) {
     const input = screen.getByRole('spinbutton', { name: `${order} 이번 계획 수량` });
     await user.clear(input);
     await user.type(input, qty);
   }
-  await user.click(screen.getByRole('button', { name: '주간 편성' }));
+  await user.click(screen.getByRole('button', { name: '달력' }));
   await user.click(screen.getByRole('button', { name: '자동 분배' }));
   const conditionButtons = within(screen.getByRole('table', { name: 'ERP W/O별 분배 수량' }))
     .getAllByRole('row')
@@ -267,9 +266,11 @@ const distribute = async (targets: Record<string, string> = {}) => {
     const n = index + 1;
     await user.click(screen.getByRole('combobox', { name: `조건 ${n} 생산 라인 선택` }));
     await user.click(await screen.findByRole('option', { name: /^라인 1/ }));
-    const first = screen
+    /* 분배 기간 단추는 YY.MM.DD 로 보인다(사용자 지시 2026-12-02) — 달력 날짜 단추 이름(yyyy-MM-dd)으로 바꾼다. */
+    const shown = screen
       .getByRole('button', { name: `조건 ${n} 분배 기간` })
-      .textContent!.slice(0, 10);
+      .textContent!.slice(0, 8);
+    const first = `20${shown.slice(0, 2)}-${shown.slice(3, 5)}-${shown.slice(6, 8)}`;
     if (index === 0) await pickPeriod(n, first, first);
     else await pickPeriod(n, nextDay(first, 1), nextDay(first, 2));
   }
@@ -291,7 +292,7 @@ describe('복수 ERP W/O 편성 저장 연결', () => {
     expect(within(header).getByText('선택 ERP W/O')).toBeVisible();
     expect(within(header).queryByRole('combobox')).toBeNull();
     expect(screen.getByRole('button', { name: '수동 분배' })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: '계획 목록' }));
+    await user.click(screen.getByRole('button', { name: '목록' }));
     expect(screen.getByRole('button', { name: '수동 분배' })).toBeVisible();
     expect(screen.getByRole('button', { name: '자동 분배' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: '자동 분배' }));
@@ -306,7 +307,7 @@ describe('복수 ERP W/O 편성 저장 연결', () => {
         name: '닫기',
       }),
     );
-    await user.click(screen.getByRole('button', { name: '주간 편성' }));
+    await user.click(screen.getByRole('button', { name: '달력' }));
     await user.click(screen.getByRole('button', { name: '자동 분배' }));
     expect(screen.getByRole('textbox', { name: '조건 1 수량' })).toHaveValue('20');
     expect(screen.getAllByRole('button', { name: '수동 분배' })).toHaveLength(1);
@@ -332,7 +333,7 @@ describe('복수 ERP W/O 편성 저장 연결', () => {
         within(screen.getByRole('group', { name: 'ERP W/O 목록과 상세 배치' })).getByRole(
           'button',
           {
-            name: '상하 배치',
+            name: '상하',
           },
         ),
       );
@@ -345,7 +346,7 @@ describe('복수 ERP W/O 편성 저장 연결', () => {
         within(screen.getByRole('group', { name: 'ERP W/O 목록과 상세 배치' })).getByRole(
           'button',
           {
-            name: '좌우 배치',
+            name: '좌우',
           },
         ),
       );
@@ -470,9 +471,8 @@ describe('복수 ERP W/O 편성 저장 연결', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '계획 확정 후 4M 배정' })).toBeEnabled(),
     );
+    // 확인 창 없이 바로 확정한다(사용자 지시 2026-12-02).
     await user.click(screen.getByRole('button', { name: '계획 확정 후 4M 배정' }));
-    const buttons = screen.getAllByRole('button', { name: '계획 확정' });
-    await user.click(buttons.at(-1)!);
     expect(await screen.findByText('실행 단계 assign')).toBeVisible();
     const executionList = screen.getByRole('complementary', { name: 'ERP W/O 목록' });
     expect(within(within(executionList).getByRole('table')).getAllByRole('button')).toHaveLength(2);
@@ -541,7 +541,7 @@ describe('복수 ERP W/O 편성 저장 연결', () => {
     await user.click(screen.getByRole('button', { name: '다음: 생산계획' }));
     expect(screen.queryByRole('columnheader', { name: '계획 추가 대상' })).toBeNull();
     expect(screen.queryByRole('button', { name: /주간 편성에서 확인/ })).toBeNull();
-    await user.click(screen.getByRole('button', { name: '주간 편성' }));
+    await user.click(screen.getByRole('button', { name: '달력' }));
     expect(screen.queryByRole('combobox', { name: '계획 추가 대상' })).toBeNull();
     await user.click(screen.getByRole('button', { name: '수동 분배' }));
     const dialog = screen.getByRole('dialog', { name: '수동 분배' });
@@ -555,7 +555,7 @@ describe('복수 ERP W/O 편성 저장 연결', () => {
     expect(within(selectedPlan).getByText('시험 품목', { exact: true })).toBeVisible();
     expect(screen.getByRole('button', { name: '계획 확정 후 4M 배정' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: '4M 배정으로' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: '계획 목록' }));
+    await user.click(screen.getByRole('button', { name: '목록' }));
     await user.click(screen.getByRole('button', { name: 'A 수동 분배' }));
     await user.click(
       within(screen.getByRole('dialog', { name: '수동 분배' })).getByRole('button', {
@@ -564,10 +564,7 @@ describe('복수 ERP W/O 편성 저장 연결', () => {
     );
     await waitFor(() => expect(within(selectedPlan).getByText('A', { exact: true })).toBeVisible());
     expect(screen.queryByRole('combobox', { name: '정보를 확인할 ERP W/O' })).toBeNull();
-    expect(screen.getByRole('button', { name: '계획 목록' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: '목록' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('region', { name: 'A 생산계획' })).toBeVisible();
     expect(screen.getByRole('region', { name: 'B 생산계획' })).toBeVisible();
   });
@@ -621,7 +618,7 @@ describe('복수 ERP W/O 편성 저장 연결', () => {
       expect(screen.getByRole('button', { name: '다음: 생산계획' })).toBeEnabled(),
     );
     await user.click(screen.getByRole('button', { name: '다음: 생산계획' }));
-    await user.click(screen.getByRole('button', { name: '주간 편성' }));
+    await user.click(screen.getByRole('button', { name: '달력' }));
     await user.click(screen.getByRole('button', { name: '자동 분배' }));
     await user.click(screen.getByRole('combobox', { name: '조건 1 생산 라인 선택' }));
     await user.click(await screen.findByRole('option', { name: /^라인 1/ }));

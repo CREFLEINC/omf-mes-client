@@ -1,4 +1,4 @@
-import { Table, type Column, type SummaryCell } from '@crefle/web-ui';
+import { Table, type Column, type SortState, type SummaryCell } from '@crefle/web-ui';
 import {
   useLayoutEffect,
   useRef,
@@ -41,6 +41,12 @@ export interface SelectableTableProps<T> {
    */
   rowRole?: 'link';
   stickyLastColumn?: boolean;
+  /**
+   * 열 머리 정렬(서버 정렬) — `sortable` 열의 머리가 단추가 되고 지금 차례를 `aria-sort` 로 알린다. 행은 받은 차례 그대로
+   * 그린다(표가 다시 줄 세우지 않는다). 주지 않으면 정렬이 없다.
+   */
+  sort?: SortState | null;
+  onSortChange?: (next: SortState | null) => void;
 }
 
 const INTERACTIVE =
@@ -62,6 +68,8 @@ export const SelectableTable = <T,>({
   stickyLastColumn = false,
   checkLabel,
   rowRole,
+  sort = null,
+  onSortChange,
 }: SelectableTableProps<T>) => {
   const wrapper = useRef<HTMLDivElement>(null);
   const checkable = checkedIds !== undefined && onCheckedChange !== undefined;
@@ -152,7 +160,8 @@ export const SelectableTable = <T,>({
         columns={columns}
         rows={rows}
         getRowId={(row) => getRowId(row)}
-        sort={null}
+        sort={sort}
+        {...(onSortChange ? { onSortChange } : {})}
         empty={empty}
         summaryRows={summaryRows}
         {...(checkable
