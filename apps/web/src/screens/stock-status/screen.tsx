@@ -49,6 +49,7 @@ import { countCellStatus, type CountCellStatus, type CountLineFilter } from './c
 import { CountOpenDialog } from './count-open-dialog';
 import { CountHistoryDialog } from './count-history-dialog';
 import { DisposalPostAction } from './disposal-post-action';
+import { DisposalResubmitAction } from './disposal-resubmit-action';
 import { CountInfoSection } from './count-info-section';
 import { CountRowInput, type CountTarget } from './count-row-input';
 import { countFilterKey, useCountLineSets, useInProgressWarehouseIds } from './count-queries';
@@ -1084,7 +1085,8 @@ const StockStatusBody = ({
   /*
    * 정보 탭 제목 줄의 일 단추(사용자 지시 2026-12-03) — 고른 줄에 할 일은 모두 여기 있고, 다른 탭은 이력만 보인다.
    * [재고 조정]은 블라인드 중 숨김, [기타출고 처리]는 승인 끝난 출고 전 폐기 전표가 있을 때만, [재등록] · [폐기 요청]은
-   * 처리 대기 판정이 있을 때만(폐기 쪽은 폐기 권한 · 블라인드 아닐 때만 — 옛 폐기 탭과 같다).
+   * 처리 대기 판정이 있을 때만, [재상신]은 결재를 올리지 못한 폐기 전표가 있을 때만(폐기 쪽은 폐기 권한 · 블라인드 아닐
+   * 때만 — 옛 폐기 탭과 같다).
    */
   const rowWarehouseId = view === 'lot' ? (selectedRow?.warehouseId ?? null) : (pickedTarget?.warehouseId ?? null);
   const rowCountId =
@@ -1112,6 +1114,14 @@ const StockStatusBody = ({
           scope={scope}
           {...(canDisposal && !hideQuantities ? {} : { only: 'reinstate' as const })}
         />
+        {/* [재상신] — [폐기 요청] 옆. 결재를 올리지 못한 폐기 전표가 있을 때만(옛 「폐기 이력」 단추 · omf-all-around#405). */}
+        {canDisposal && !hideQuantities && disposalTarget !== null && (
+          <DisposalResubmitAction
+            target={disposalTarget}
+            scope={scope}
+            onChanged={refreshAfterDisposal}
+          />
+        )}
       </div>
     );
   /*

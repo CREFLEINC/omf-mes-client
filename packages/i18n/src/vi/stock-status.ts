@@ -71,6 +71,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     reinstateTitle: 'Chọn quyết định để đăng ký lại',
     disposalTitle: 'Chọn quyết định để yêu cầu hủy',
     postTitle: 'Chọn phiếu để xuất khác',
+    resubmitTitle: 'Chọn phiếu để trình duyệt lại',
     close: 'Hủy bỏ',
     next: 'Tiếp',
     option: (lotNo: string, typeName: string, qty: number): string =>

@@ -177,7 +177,7 @@ export const PostConfirmDialog = ({
   );
 };
 
-interface ResubmitDialogProps {
+export interface ResubmitDialogProps {
   issueNo: string;
   isSaving: boolean;
   error: ApiError | null;
@@ -187,7 +187,7 @@ interface ResubmitDialogProps {
 }
 
 /** [다시 상신] 확인 창 — 상신 사유를 받아 같은 전표에 올린다(명세 5-2). */
-const ResubmitDialog = ({
+export const ResubmitDialog = ({
   issueNo,
   isSaving,
   error: saveError,
@@ -267,6 +267,8 @@ export interface IssuePanelProps {
    * (사용자 지시 2026-12-03).
    */
   canPost?: boolean;
+  /** [재상신]을 세우는가(기본 세움). 현황 관리 「폐기 이력」은 조회만이다 — 정보 탭으로 옮겼다(omf-all-around#405). */
+  canResubmit?: boolean;
 }
 
 /**
@@ -278,7 +280,12 @@ export interface IssuePanelProps {
  *
  * 승인 · 반려는 여기 없다 — 결재함 몫이다.
  */
-export const IssuePanel = ({ issue, onChanged, canPost = true }: IssuePanelProps) => {
+export const IssuePanel = ({
+  issue,
+  onChanged,
+  canPost = true,
+  canResubmit = true,
+}: IssuePanelProps) => {
   const toast = useToast();
   const [confirming, setConfirming] = useState<'post' | 'resubmit' | null>(null);
   const approval = useApprovalDetail(issue?.approvalRequestId ?? null);
@@ -408,7 +415,7 @@ export const IssuePanel = ({ issue, onChanged, canPost = true }: IssuePanelProps
             </div>
           </>
         )}
-        {state === 'notSubmitted' && (
+        {state === 'notSubmitted' && canResubmit && (
           <>
             {tokenLock !== undefined && <Note text={tokenLock} />}
             <div className="form-actions">

@@ -54,8 +54,8 @@ export interface DisposalTabProps {
 }
 
 /**
- * 현황 관리 상세 박스의 「폐기 이력」 탭(omf-all-around#395) — 그 줄의 폐기 전표(반려 · 출고 완료 포함)와 고른 전표의 결재 진행 ·
- * [재상신]. [기타출고 처리]는 정보 탭으로 옮겼다(사용자 지시 2026-12-03). 같은 전표가 여러 LOT 에 걸치면 한 줄로 합치고, 출고일 최신 순으로 50건씩 보인다.
+ * 현황 관리 상세 박스의 「폐기 이력」 탭(omf-all-around#395) — 그 줄의 폐기 전표(반려 · 출고 완료 포함)와 고른 전표의 결재 진행을
+ * 조회만 한다. [기타출고 처리](사용자 지시 2026-12-03) · [재상신](omf-all-around#405)은 정보 탭으로 옮겼다. 같은 전표가 여러 LOT 에 걸치면 한 줄로 합치고, 출고일 최신 순으로 50건씩 보인다.
  */
 export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: DisposalTabProps) => {
   const itemTypeCodes = STOCK_SCOPE_ITEM_TYPES[scope];
@@ -279,7 +279,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
           </section>
           {total > 0 && (
             <section className="stock-status-detail-block is-divided" aria-label={t.approval.title}>
-              {/* 고른 전표의 결재 진행(조회) — [기타출고 처리]는 정보 탭에 있다. [재상신]은 이 전표에 거는 일이라 그대로 둔다. */}
+              {/* 고른 전표의 결재 진행(조회만) — [기타출고 처리] · [재상신]은 정보 탭에 있다(omf-all-around#405). */}
               {selected === null ? (
                 <PickIssueEmpty />
               ) : (
@@ -288,6 +288,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
                   issue={selected}
                   onChanged={onChanged}
                   canPost={false}
+                  canResubmit={false}
                 />
               )}
             </section>
