@@ -1,29 +1,13 @@
+import { AlertBanner, Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useContext, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { useContext, useState, type ReactNode } from 'react';
 
-import { STOCK_SCOPE_PATHS, StockScopeContext, type StockScope } from '../../patterns/stock-scope';
+import { StockScopeContext } from '../../patterns/stock-scope';
+import { AdjustDialog, type AdjustDoneNotice } from '../stock-status/adjust-dialog';
 
 import type { CountSummaryView, ResultView } from './types';
 
 const t = messages.stocktaking;
-
-/**
- * 재고조정(W-01-12)으로 가는 주소.
- *
- * **질의 열쇠 `count`는 받는 쪽이 읽는 이름이다** — 그 화면은 진입 맥락을 주소에서만 읽으므로
- * (상태로 넘기면 새로고침·뒤로가기·공유에서 사라진다) 이 열쇠가 두 화면 사이의 계약이다.
- * 주소가 라우트 표에 실제로 있는지는 `routes/index.test.tsx`가 잇는다 — 한쪽만 고치면
- * 죽은 링크가 남는데, 이 슬라이스의 시험도 그쪽 화면의 시험도 그 어긋남을 보지 못한다.
- *
- * **내부 번호를 주소에 싣는 것은 표시가 아니다**(#44). 계약이 실사 차이를 내부 번호로 받으므로
- * 업무 번호(`inventoryCountNo`)로는 조회 경로를 만들 수 없다 — 사람이 읽는 자리에는 넣지 않는다.
- */
-export const stockAdjustEntryPath = (
-  inventoryCountId: number,
-  /** 메뉴 범위 — 제품 재고 관리의 실사는 제품 재고 관리의 재고조정으로 보낸다(omf-all-around#375). */
-  scope: StockScope | null = null,
-): string => `${STOCK_SCOPE_PATHS[scope ?? 'material'].adjust}?count=${String(inventoryCountId)}`;
 
 export interface ResultPaneProps {
   result: ResultView;
@@ -37,8 +21,10 @@ interface ResultRow {
 
 /** 조정 등록으로 이어지는 자리 — **어느 실사를 몇 건 넘기는가**. */
 interface AdjustmentEntry {
-  /** 주소 전용이다(#44). 렌더 글자에는 쓰지 않는다 */
+  /** 창에 넘기는 내부 번호다(#44). 렌더 글자에는 쓰지 않는다 */
   inventoryCountId: number;
+  warehouseId: number;
+  countNo: string;
   varianceCount: number;
 }
 
@@ -129,6 +115,8 @@ const toLayout = (result: ResultView): ResultLayout => {
           result.summary.varianceCount > 0
             ? {
                 inventoryCountId: result.inventoryCountId,
+                warehouseId: result.warehouseId,
+                countNo: result.countNo,
                 varianceCount: result.summary.varianceCount,
               }
             : null,
@@ -160,6 +148,8 @@ const toLayout = (result: ResultView): ResultLayout => {
 export const ResultPane = ({ result }: ResultPaneProps): ReactNode => {
   const layout = toLayout(result);
   const scope = useContext(StockScopeContext);
+  const [isAdjusting, setIsAdjusting] = useState(false);
+  const [notice, setNotice] = useState<AdjustDoneNotice | null>(null);
 
   return (
     /* 사용자가 부르지 않은 시점에 나타나는 내용이라 살아 있는 영역으로 알린다. */
@@ -184,16 +174,56 @@ export const ResultPane = ({ result }: ResultPaneProps): ReactNode => {
        */}
       {layout.adjustmentEntry !== null && (
         <div className="field-cell">
-          <Link
-            className="action-link-button"
-            to={stockAdjustEntryPath(layout.adjustmentEntry.inventoryCountId, scope)}
+          {/*
+           * [조정 등록] — 재고조정 탭을 없애고 실사 차이 줄을 채운 재고조정 창을 바로 연다(omf-all-around#394 ·
+           * 명세 3-1 실사 결과 줄). 위치 · 품목 · LOT · 수량은 실사 차이로 고정, 사유 기본값은 「정기 실사 차이 조정」.
+           */}
+          <Button
+            variant="outlined"
+            size="sm"
+            onClick={() => {
+              setNotice(null);
+              setIsAdjusting(true);
+            }}
           >
             {t.actions.adjustment}
-          </Link>
+          </Button>
           <span className="field-note">
             {t.result.adjustmentNote(layout.adjustmentEntry.varianceCount)}
           </span>
         </div>
+      )}
+      {notice !== null && (
+        <div className="banner-slot">
+          <AlertBanner
+            variant={notice.tone}
+            dismissLabel={messages.common.close}
+            onDismiss={() => {
+              setNotice(null);
+            }}
+          >
+            {notice.message}
+          </AlertBanner>
+        </div>
+      )}
+      {isAdjusting && layout.adjustmentEntry !== null && (
+        <AdjustDialog
+          target={{
+            kind: 'count',
+            warehouseId: layout.adjustmentEntry.warehouseId,
+            inventoryCountId: layout.adjustmentEntry.inventoryCountId,
+            label: messages.stockStatus.adjust.target.count(layout.adjustmentEntry.countNo),
+          }}
+          filterQuery={{}}
+          scope={scope ?? 'material'}
+          onClose={() => {
+            setIsAdjusting(false);
+          }}
+          onDone={(done) => {
+            setIsAdjusting(false);
+            setNotice(done);
+          }}
+        />
       )}
     </div>
   );

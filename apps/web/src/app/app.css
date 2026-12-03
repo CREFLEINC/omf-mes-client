@@ -47783,3 +47783,74 @@ dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [
   display: flex;
   align-items: center;
 }
+
+/* 재고조정 창 · 조정 이력(omf-all-around#394) — 현황 관리 상세에서 조정한다. */
+.stock-status-detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+dialog.stock-adjust-dialog {
+  width: min(80rem, calc(100vw - var(--space-8)));
+  max-width: min(80rem, calc(100vw - var(--space-8)));
+}
+
+.stock-adjust-dialog-target {
+  margin-left: 8px;
+  color: var(--on-surface-variant);
+  font-weight: 400;
+}
+
+.stock-adjust-dialog-table tbody tr:has([data-pinned='true']) > td {
+  background: var(--surface-container-high);
+}
+
+.stock-adjust-dialog-table tbody tr:has([data-pinned='true']) > td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.stock-adjust-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.stock-adjust-history-table tbody tr:has([aria-current='true']) > td {
+  background: var(--surface-container-high);
+}
+
+.stock-adjust-history-table tbody tr:has([aria-current='true']) > td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.stock-adjust-history tbody tr:has([data-matched='true']) > td {
+  background: var(--state-hover-neutral);
+}
+
+.stock-adjust-confirm-no {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.stock-adjust-notes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.stock-adjust-item-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stock-adjust-as-of {
+  margin: 8px 0 0;
+}

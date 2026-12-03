@@ -16235,6 +16235,14 @@ export interface paths {
           adjustedAtTo?: string;
           /** @description 그 품목 유형의 라인이 하나라도 있는 건만 — 값 여럿을 쉼표로 이어 보낸다. 범위는 DB 에 적지 않고 담긴 품목으로 가른다 — 자재와 제품이 섞인 건은 두 범위 모두에 나온다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#375 */
           itemTypeCode?: string[];
+          /** @description 그 창고 위치의 라인이 하나라도 있는 전표만 — 현황 관리 상세 박스의 조정 이력이 쓴다. 조건을 여럿 주면 한 라인이 모두 맞아야 한다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#394 */
+          warehouseId?: number;
+          /** @description 그 위치의 라인이 하나라도 있는 전표만. 조건을 여럿 주면 한 라인이 모두 맞아야 한다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#394 */
+          locationId?: number;
+          /** @description 그 품목의 라인이 하나라도 있는 전표만. 조건을 여럿 주면 한 라인이 모두 맞아야 한다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#394 */
+          itemId?: number;
+          /** @description 그 LOT 의 라인이 하나라도 있는 전표만. 조건을 여럿 주면 한 라인이 모두 맞아야 한다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#394 */
+          lotId?: number;
           page?: number;
           size?: number;
         };

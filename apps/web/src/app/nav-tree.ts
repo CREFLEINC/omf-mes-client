@@ -203,7 +203,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             labelVi: 'Quản lý hiện trạng vật tư',
           },
           { to: '/logistics/stocktaking', label: '재고실사', labelVi: 'Kiểm kê tồn kho' },
-          { to: '/logistics/stock-adjust', label: '재고조정', labelVi: 'Điều chỉnh tồn kho' },
           { to: '/logistics/material-disposal', label: '폐기 처리', labelVi: 'Xử lý hủy' },
           /* W-01-17 — 기초재고 이관 · 전산 누락 보정을 결재 받아 재고에 넣는다(omf-all-around#376). */
           {
@@ -523,11 +522,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             alsoFor: ['/shipment/stock-reinstatements'],
           },
           { to: '/shipment/product-stocktaking', label: '재고실사', labelVi: 'Kiểm kê tồn kho' },
-          {
-            to: '/shipment/product-stock-adjust',
-            label: '재고조정',
-            labelVi: 'Điều chỉnh tồn kho',
-          },
           {
             to: '/shipment/product-disposal-request',
             label: '폐기 처리',

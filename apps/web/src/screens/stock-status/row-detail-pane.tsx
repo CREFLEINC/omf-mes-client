@@ -1,5 +1,6 @@
 import { Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import type { ReactNode } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import type { StockCodeNames } from './code-names';
@@ -28,6 +29,8 @@ export interface RowDetailPaneProps {
   locationName: string | null;
   uomLookup: ReferenceSource;
   codeNames: StockCodeNames;
+  /** [재고조정] — 재고조정 권한이 있을 때만 화면이 넘긴다(omf-all-around#394). [재등록] · [폐기 요청] 앞에 선다. */
+  adjustAction?: ReactNode;
 }
 
 /**
@@ -45,6 +48,7 @@ export const RowDetailPane = ({
   locationName,
   uomLookup,
   codeNames,
+  adjustAction,
 }: RowDetailPaneProps) => {
   const lots = useBalanceList({
     groupBy: 'LOT',
@@ -133,7 +137,10 @@ export const RowDetailPane = ({
       <DetailBlock
         title={t.rowDetail.info}
         actions={
-          <LotDispositionActions target={{ warehouseId, itemId: row.itemId }} scope={scope} />
+          <div className="stock-status-detail-actions">
+            {adjustAction}
+            <LotDispositionActions target={{ warehouseId, itemId: row.itemId }} scope={scope} />
+          </div>
         }
       >
         <InfoTable
