@@ -171,11 +171,12 @@ export const terminalProcessMap = {
     /** 1단계(omf-all-around#402) — 공정별 기능 권한은 고르지 않는다. */
     allFunctionsNote:
       '배정한 공정에서는 모든 기능(작업 시작 · 투입 · 실적 · 마감 · 반납 등)을 씁니다.',
-    /** 여덟 칸을 하나씩 누르지 않게 한 줄을 통째로 여닫는다. */
-    openAll: '모든 기능',
     add: '공정 추가',
-    addPlaceholder: '공정을 선택하세요',
     nothingToAdd: '추가할 공정이 없습니다.',
+    /** 공정 추가 창(omf-all-around#402) — 여러 공정을 한 번에 고른다. */
+    pickAll: '모두 선택',
+    pickNeeded: '추가할 공정을 고르세요.',
+    pickedCount: (count: number): string => `${String(count)}개 선택`,
     /** 공정 행 관리 열 — 기능 칸과 성격이 다르다(이 단말의 구성에서 공정을 뺀다). */
     manage: '공정 제외',
     /** ⭐ 공정 마스터를 지우지 않는다 — 저장 때 이 단말의 공정 연결에서만 빠진다. */
@@ -187,8 +188,6 @@ export const terminalProcessMap = {
     saving: '저장하는 중입니다.',
     /** 저장하지 않은 변경을 버리고 마지막으로 불러온(저장된) 구성으로 돌아간다. */
     reset: '취소',
-    duplicate: '이미 추가된 공정입니다.',
-    noFlag: '작업지시 마감 말고 기능을 하나 이상 켜세요',
     selectTerminalTitle: '단말을 선택해 주세요.',
     selectTerminal: '선택한 단말의 정보와 사용 공정을 확인할 수 있습니다.',
     noTerminalTitle: '단말이 없습니다.',

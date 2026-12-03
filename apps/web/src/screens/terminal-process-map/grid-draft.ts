@@ -30,6 +30,13 @@ export const hasProcess = (draft: GridDraft, processId: number): boolean =>
  * 공정 한 줄을 더한다. 1단계(omf-all-around#402) — 배정한 공정에서는 모든 기능을 쓰므로 모두 켠 채로 선다
  * (서버도 줄의 기능 값을 무시하고 모두 켠다).
  */
+/** 여러 공정을 한 번에 더한다 — 공정 추가 창에서 고른 차례대로(omf-all-around#402). */
+export const addProcesses = (
+  draft: GridDraft,
+  entries: readonly { value: string; label: string }[],
+): GridDraft =>
+  entries.reduce((next, entry) => addProcess(next, Number(entry.value), entry.label), draft);
+
 export const addProcess = (draft: GridDraft, processId: number, processName: string): GridDraft => {
   if (hasProcess(draft, processId)) return draft;
 
