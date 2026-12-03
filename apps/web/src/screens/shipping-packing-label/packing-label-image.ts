@@ -31,12 +31,19 @@ import { toPng } from '../../patterns/label/png';
 import { QUIET_ZONE, drawQr } from '../../patterns/label/qr';
 import { rasterizeText } from '../../patterns/label/text';
 import {
+  type LabelPaper,
   layoutLotLabel,
   type LotLabelLayout,
   type LotLabelRow,
 } from '../../patterns/label/lot-label-tspl';
 
 /** 상자에 담긴 한 줄. **품목은 코드다** — 이름은 프린터 내장 글꼴이 찍지 못한다. */
+/**
+ * 포장 라벨 용지 — **80 × 30 그대로 둔다.** 포장 · 출하 단위 화면은 감춘 화면이라(피처 010 · omf-all-around#305)
+ * 큰 용지 80 × 40 개편(사용자 지시 2026-12-03) 대상이 아니다. 점판 자(`geometry`)도 80 × 30 이다.
+ */
+export const PACKING_LABEL_PAPER: LabelPaper = { widthMm: 80, heightMm: 30, qrCell: 4 };
+
 export interface PackingLabelContent {
   itemCode: string;
   lotNo: string;
@@ -187,7 +194,9 @@ export const drawLotLabelLayout = (layout: LotLabelLayout): LabelBitmap => {
 
 /** 라벨 한 장의 점판. PNG 로 바꾸기 전 모습이라 시험이 점 단위로 들여다볼 수 있다. */
 export const drawPackingLabel = (fields: PackingLabelFields): LabelBitmap =>
-  drawLotLabelLayout(layoutLotLabel(packingLabelRows(fields), fields.handlingUnitNo));
+  drawLotLabelLayout(
+    layoutLotLabel(packingLabelRows(fields), fields.handlingUnitNo, PACKING_LABEL_PAPER),
+  );
 
 /** 라벨 한 장의 PNG 바이트. 미리보기와 단말 저장이 이것을 쓴다. */
 export const renderPackingLabel = (fields: PackingLabelFields): Uint8Array<ArrayBuffer> =>

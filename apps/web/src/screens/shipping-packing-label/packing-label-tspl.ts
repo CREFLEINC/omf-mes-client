@@ -1,6 +1,10 @@
 import { buildLotLabel } from '../../patterns/label/lot-label-tspl';
 
-import { packingLabelRows, type PackingLabelFields } from './packing-label-image';
+import {
+  PACKING_LABEL_PAPER,
+  packingLabelRows,
+  type PackingLabelFields,
+} from './packing-label-image';
 
 /**
  * 포장 라벨 — **인쇄는 POP 이 80 × 30 mm TSPL 로 직접 짠다**(사용자 지시 2026-09-17).
@@ -23,4 +27,4 @@ import { packingLabelRows, type PackingLabelFields } from './packing-label-image
  * ```
  */
 export const buildPackingLabel = (fields: PackingLabelFields): string =>
-  buildLotLabel(packingLabelRows(fields), fields.handlingUnitNo);
+  buildLotLabel(packingLabelRows(fields), fields.handlingUnitNo, PACKING_LABEL_PAPER);

@@ -47,9 +47,9 @@ const STRESS: MaterialLotLabelFields = {
   receipt: 'R'.repeat(80),
 };
 
-/* 80 × 30 mm 를 203 dpi 로 옮긴 점 수와, 실기에서 맞춘 안전 여백(좌우 4 mm · 위 2 mm · 아래 6 mm). */
+/* 큰 용지 80 × 40 mm 를 203 dpi 로 옮긴 점 수와, 실기에서 맞춘 안전 여백(좌우 4 mm · 위 2 mm · 아래 6 mm). */
 const WIDTH = 639;
-const HEIGHT = 240;
+const HEIGHT = 320;
 const LEFT = 32;
 const RIGHT_EDGE = WIDTH - 32;
 const TOP = 16;
@@ -57,6 +57,17 @@ const BOTTOM_EDGE = HEIGHT - 48;
 const GAP_2MM = 16;
 
 const lineHeight = (point: number): number => Math.ceil(point * (203 / 72));
+
+/** 자재 LOT 라벨 줄마다 바라는 크기(pt) — 80 × 40(2026-12-03). */
+const WANTED = {
+  itemCode: 16,
+  issueSeq: 9,
+  itemName: 10,
+  qty: 16,
+  receipt: 9,
+  supplier: 9,
+  lotNo: 8,
+} as const;
 
 /** 글자 수 × 글꼴 크기 절반 폭의 체크무늬 점판 — jsdom 에는 Canvas 가 없어 글꼴 대신 쓴다. */
 const fakeRaster: LotLabelRasterizer = (content, fontPx) => {
@@ -147,11 +158,11 @@ const expectInside = (layout: MaterialLotLabelLayout): void => {
 };
 
 describe('layoutMaterialLotLabel — 2026-10-24 개편 배치 (omf-all-around#184)', () => {
-  it('QR 은 왼쪽 여백에 5 점 칸으로 서고(버전 3 · 145 점), 글줄 칸은 그 오른쪽 2 mm 에서 시작한다', () => {
+  it('QR 은 왼쪽 여백에 6 점 칸으로 서고(버전 3 · 174 점 · 80 × 40), 글줄 칸은 그 오른쪽 2 mm 에서 시작한다', () => {
     const { qr, column } = layoutMaterialLotLabel(FIELDS);
 
-    expect(qr).toEqual({ x: 32, y: 31, side: 145, cell: 5, content: FIELDS.lotNo });
-    expect(column).toEqual({ left: 193, right: 607 });
+    expect(qr).toEqual({ x: 32, y: 57, side: 174, cell: 6, content: FIELDS.lotNo });
+    expect(column).toEqual({ left: 222, right: 607 });
   });
 
   it('⛔ 어떤 값이 와도 글은 칸 안에 서고 QR·여백·서로를 넘지 않는다', () => {
@@ -171,36 +182,43 @@ describe('layoutMaterialLotLabel — 2026-10-24 개편 배치 (omf-all-around#18
   });
 
   it('LOT 이 길어 QR 이 커지면 글줄 칸이 «실제 QR 한 변»을 따라 좁아진다', () => {
-    /* 50자 → 버전 4(33칸) · 5 점 = 165 점. */
+    /* 50자 → 버전 4(33칸) · 6 점 = 198 점. */
     const v4 = layoutMaterialLotLabel({ ...FIELDS, lotNo: 'L'.repeat(50) });
 
-    expect(v4.qr.side).toBe(165);
-    expect(v4.column.left).toBe(32 + 165 + GAP_2MM);
+    expect(v4.qr.side).toBe(198);
+    expect(v4.column.left).toBe(32 + 198 + GAP_2MM);
     expectInside(v4);
 
-    /* 70자 → 버전 5(37칸). 5 점이면 185 점이라 세로 칸(176 점)을 넘는다 — 4 점으로 내린다. */
-    const v5 = layoutMaterialLotLabel({ ...FIELDS, lotNo: 'L'.repeat(70) });
+    /* 110자 → 버전 7(45칸). 6 점이면 270 점이라 세로 칸(256 점)을 넘는다 — 4 점으로 내린다. */
+    const v7 = layoutMaterialLotLabel({ ...FIELDS, lotNo: 'L'.repeat(110) });
 
-    expect(v5.qr.cell).toBe(4);
-    expect(v5.qr.side).toBe(148);
-    expectInside(v5);
+    expect(v7.qr.cell).toBe(4);
+    expect(v7.qr.side).toBe(180);
+    expectInside(v7);
   });
 
-  it('다섯 줄이 위 2 mm 에서 아래 6 mm 까지 차례로 서고 남는 세로를 고르게 나눈다', () => {
+  it('다섯 줄이 2 mm 사이로 차례로 서고, 묶음은 위 2 mm ~ 아래 6 mm 칸의 세로 가운데에 선다', () => {
     const { texts } = layoutMaterialLotLabel(FIELDS);
-    const rows = ['itemCode', 'itemName', 'qty', 'supplier', 'lotNo'].map((field) =>
-      texts.find((line) => line.field === field),
-    );
-    const tops = rows.map((line) => line?.y ?? -1);
+    const fields = ['itemCode', 'itemName', 'qty', 'supplier', 'lotNo'] as const;
+    const rows = fields.map((field) => texts.find((line) => line.field === field));
     const bottoms = rows.map((line) => (line?.y ?? 0) + lineHeight(line?.point ?? 0));
+    /* 줄 자리는 바라는 크기로 잡는다 — 칸에 맞춰 줄어든 글은 그 자리의 바닥에 붙는다. */
+    const slotTops = fields.map(
+      (field, index) => (bottoms[index] ?? 0) - lineHeight(WANTED[field]),
+    );
 
-    expect(tops[0]).toBe(TOP);
-    expect(bottoms[4]).toBe(BOTTOM_EDGE);
-    expect(rows.map((line) => line?.point)).toEqual([14, 9, 14, 8, 8]);
-    const gaps = tops.slice(1).map((top, index) => top - (bottoms[index] ?? 0));
-
-    expect(new Set(gaps).size).toBe(1);
-    expect(rows.every((line) => line?.x === 193 && line.align === 'left')).toBe(true);
+    /* 수량은 입하 글에 밀려 15pt, LOT 번호는 칸을 넘어 7pt 로 줄었다. */
+    expect(rows.map((line) => line?.point)).toEqual([16, 10, 15, 9, 7]);
+    expect(slotTops.slice(1).map((top, index) => top - (bottoms[index] ?? 0))).toEqual([
+      GAP_2MM,
+      GAP_2MM,
+      GAP_2MM,
+      GAP_2MM,
+    ]);
+    expect(
+      Math.abs((slotTops[0] ?? 0) - TOP - (BOTTOM_EDGE - (bottoms[4] ?? 0))),
+    ).toBeLessThanOrEqual(1);
+    expect(rows.every((line) => line?.x === 222 && line.align === 'left')).toBe(true);
   });
 
   it('회차 #n 은 품번 줄, 입하 글은 수량 줄의 오른쪽 끝에 붙고 바닥을 그 줄에 맞춘다', () => {
@@ -227,8 +245,8 @@ describe('layoutMaterialLotLabel — 2026-10-24 개편 배치 (omf-all-around#18
       (line) => line.field === 'receipt',
     );
 
-    expect(receipt).toMatchObject({ content: '입하 2026-09-14', point: 8, width: 108 });
-    expect(receipt?.x).toBe(RIGHT_EDGE - 108);
+    expect(receipt).toMatchObject({ content: '입하 2026-09-14', point: 9, width: 109 });
+    expect(receipt?.x).toBe(RIGHT_EDGE - 109);
   });
 
   it('⛔ 빈 칸은 줄째 빼고 자리 메움 글을 찍지 않는다 — 남은 줄은 칸 안에서 가운데로 모인다', () => {
@@ -249,12 +267,15 @@ describe('layoutMaterialLotLabel — 2026-10-24 개편 배치 (omf-all-around#18
     expectInside(layout);
 
     const rows = layout.texts.filter((line) => line.align === 'left');
-    const gaps = rows
-      .slice(1)
-      .map((line, index) => line.y - ((rows[index]?.y ?? 0) + lineHeight(rows[index]?.point ?? 0)));
-    const top = rows[0]?.y ?? 0;
-    const last = rows[rows.length - 1];
-    const bottom = (last?.y ?? 0) + lineHeight(last?.point ?? 0);
+    const bottoms = rows.map((line) => line.y + lineHeight(line.point));
+    /* 줄 자리는 바라는 크기로 잡는다 — 칸에 맞춰 줄어든 글은 그 자리의 바닥에 붙는다. */
+    const slotTops = rows.map(
+      (line, index) =>
+        (bottoms[index] ?? 0) - lineHeight(WANTED[line.field as keyof typeof WANTED]),
+    );
+    const gaps = slotTops.slice(1).map((slot, index) => slot - (bottoms[index] ?? 0));
+    const top = slotTops[0] ?? 0;
+    const bottom = bottoms[bottoms.length - 1] ?? 0;
 
     /* 줄 사이는 고르고 2 mm 를 넘지 않으며, 위아래 남는 자리가 같다(1 점 차이는 나눗셈 버림). */
     expect(new Set(gaps).size).toBe(1);
@@ -287,21 +308,21 @@ describe('materialLotLabelQty', () => {
 });
 
 describe('buildMaterialLotLabel — TEXT 판', () => {
-  it('80 × 30 mm 한 장 — 머리 다섯 줄, 일곱 글줄, QR, PRINT 차례로 찍는다', () => {
+  it('80 × 40 mm 한 장 — 머리 다섯 줄, 일곱 글줄, QR, PRINT 차례로 찍는다', () => {
     expect(buildMaterialLotLabel(FIELDS).split('\r\n')).toEqual([
-      'SIZE 80 mm,30 mm',
+      'SIZE 80 mm,40 mm',
       'GAP 2 mm,0 mm',
       'DIRECTION 1',
       'REFERENCE 0,0',
       'CLS',
-      'TEXT 193,16,"0",0,14,14,"SYN-ITEM-01"',
-      'TEXT 584,33,"0",0,8,8,"#2"',
-      'TEXT 193,62,"0",0,9,9,"SYN ITEM NAME"',
-      'TEXT 193,94,"0",0,14,14,"10,000 EA"',
-      'TEXT 449,111,"0",0,8,8,"RCV 2026-09-14"',
-      'TEXT 193,140,"0",0,8,8,"SYN SUPPLIER (100330)"',
-      'TEXT 193,169,"0",0,8,8,"SYN-ITEM-01|10000|260914|100330|0001"',
-      'QRCODE 32,31,M,5,A,0,M2,"SYN-ITEM-01|10000|260914|100330|0001"',
+      'TEXT 222,27,"0",0,16,16,"SYN-ITEM-01"',
+      'TEXT 581,47,"0",0,9,9,"#2"',
+      'TEXT 222,89,"0",0,10,10,"SYN ITEM NAME"',
+      'TEXT 222,137,"0",0,15,15,"10,000 EA"',
+      'TEXT 429,154,"0",0,9,9,"RCV 2026-09-14"',
+      'TEXT 222,196,"0",0,9,9,"SYN SUPPLIER (100330)"',
+      'TEXT 222,241,"0",0,7,7,"SYN-ITEM-01|10000|260914|100330|0001"',
+      'QRCODE 32,57,M,6,A,0,M2,"SYN-ITEM-01|10000|260914|100330|0001"',
       'PRINT 1,1',
       '',
     ]);
@@ -312,7 +333,7 @@ describe('buildMaterialLotLabel — TEXT 판', () => {
       .split('\r\n')
       .filter((line) => line.startsWith('QRCODE '));
 
-    expect(qr).toEqual([`QRCODE 32,31,M,5,A,0,M2,"${FIELDS.lotNo}"`]);
+    expect(qr).toEqual([`QRCODE 32,57,M,6,A,0,M2,"${FIELDS.lotNo}"`]);
   });
 
   it('ASCII 밖 글자는 결정 17 대로 ? 로 찍는다 — 줄 수·자리는 그대로다', () => {
@@ -343,7 +364,7 @@ describe('buildMaterialLotLabel — TEXT 판', () => {
  * 길어진다. 라벨 면에서 원래 LOT·형제 분할 LOT 과 가르는 것은 끝 마디라, 넘치면 가운데를 줄인다.
  */
 describe('layoutMaterialLotLabel — LOT 줄은 가운데를 줄여 끝 번호 칸을 남긴다 (D-16)', () => {
-  /** 합성값 — 42자, 7pt 에서도 칸(414 점)을 넘는다. */
+  /** 합성값 — 42자, 7pt 에서도 칸(385 점)을 넘는다. */
   const SPLIT_LOT_NO = 'SYN-ITEM-0001|300|261117|100330|0001-S1-S1';
   const lotLine = (fields: MaterialLotLabelFields) =>
     layoutMaterialLotLabel(fields).texts.find((line) => line.field === 'lotNo');
@@ -374,7 +395,7 @@ describe('layoutMaterialLotLabel — LOT 줄은 가운데를 줄여 끝 번호 �
     const lines = buildMaterialLotLabel({ ...FIELDS, lotNo: SPLIT_LOT_NO }).split('\r\n');
 
     expect(lines.filter((each) => each.startsWith('QRCODE'))).toEqual([
-      `QRCODE 32,31,M,5,A,0,M2,"${SPLIT_LOT_NO}"`,
+      `QRCODE 32,57,M,6,A,0,M2,"${SPLIT_LOT_NO}"`,
     ]);
     expect(lines.some((each) => each.endsWith('~|0001-S1-S1"'))).toBe(true);
   });
@@ -434,14 +455,14 @@ describe('buildMaterialLotLabelBytes — ASCII 밖 줄만 그림으로', () => {
     for (const garbled of ['"V?ng ??m cao su (??)"', '"?? ??? (100330)"', '"?? 2026-09-14"']) {
       expect(text).not.toContain(garbled);
     }
-    expect(text).toContain('TEXT 193,16,"0",0,14,14,"SYN-ITEM-01"\r\n');
-    expect(text).toContain('TEXT 584,33,"0",0,8,8,"#2"\r\n');
+    expect(text).toContain('TEXT 222,27,"0",0,16,16,"SYN-ITEM-01"\r\n');
+    expect(text).toContain('TEXT 581,47,"0",0,9,9,"#2"\r\n');
     expect(text).toContain('"10,000 EA"\r\n');
-    expect(text).toContain(`QRCODE 32,31,M,5,A,0,M2,"${LOCAL.lotNo}"\r\nPRINT 1,1\r\n`);
+    expect(text).toContain(`QRCODE 32,57,M,6,A,0,M2,"${LOCAL.lotNo}"\r\nPRINT 1,1\r\n`);
 
     /* 입하 그림은 오른쪽 여백에 붙는다 — 그린 폭(바이트 폭 올림 전)으로 맞춘다. */
     const receipt = drawn.find((line) => line.field === 'receipt');
-    const receiptWidth = fakeRaster('입하 2026-09-14', lineHeight(8))?.width ?? 0;
+    const receiptWidth = fakeRaster('입하 2026-09-14', lineHeight(9))?.width ?? 0;
 
     expect((receipt?.x ?? 0) + receiptWidth).toBe(RIGHT_EDGE);
   });

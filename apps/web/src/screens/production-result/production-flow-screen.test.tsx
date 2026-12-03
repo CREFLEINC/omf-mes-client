@@ -908,7 +908,7 @@ describe('ProductionFlowScreen', () => {
 
     /* ⛔ 바이트가 TSPL 이면 형식도 TSPL 이다 — 셸 사정이 정하지 않는다. */
     expect(format).toBe('tspl');
-    expect(command.startsWith('SIZE 80 mm,30 mm')).toBe(true);
+    expect(command.startsWith('SIZE 80 mm,40 mm')).toBe(true);
     expect(command).toContain(`,M2,"${LOT_NO}"`);
     expect(command).toContain('"LOT ' + LOT_NO + '"');
   });
