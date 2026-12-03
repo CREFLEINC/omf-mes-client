@@ -291,7 +291,7 @@ export const appRouter = createBrowserRouter([
       { path: 'logistics/stock-status', element: <StockStatusRoute scope="material" /> },
       /*
        * 옛 재고실사(W-01-04) 주소 — 재고실사는 현황 관리 안으로 합쳤다(omf-all-around#393). 북마크 · 알림 링크가
-       * 끊기지 않게 현황 관리의 위치별 · 「실사 이력」으로 넘긴다(`ct`가 있으면 그 실사를 고른 채로).
+       * 끊기지 않게 현황 관리의 위치별 보기로 넘긴다(`ct`가 가리킨 실사의 창고를 조건에 건다 — 실사를 고르지는 않는다).
        */
       { path: 'logistics/stocktaking', element: <StocktakingRedirect scope="material" /> },
       /*

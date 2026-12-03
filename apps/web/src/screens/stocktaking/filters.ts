@@ -124,32 +124,6 @@ export const readPage = (params: URLSearchParams): number => {
 };
 
 /**
- * 고른 실사의 번호. **요청 쿼리에 실리지 않는다** — 상세·라인·쓰기 경로의 **조각**으로만 쓴다.
- *
- * 주소에 두는 이유는 새로고침·뒤로가기·공유가 같은 실사를 열어야 하기 때문이다.
- */
-export const readSelectedCountId = (params: URLSearchParams): number | null => {
-  const raw = readNumberFilter(params.get(SELECTION_KEYS.count) ?? '');
-
-  return raw === '' ? null : Number(raw);
-};
-
-/**
- * 고른 위치의 번호. 라인 조회의 `locationId`와 치환 요청이 쓰는 축이며 **그 소비처는 PR ③이다.**
- *
- * **이 PR에는 이 값을 읽는 화면 코드가 없다.** 그런데도 여기 두는 것은 `loc`가 **이미 살아 있는
- * 주소 키**이기 때문이다 — 화면이 404 정리와 실사 선택에서 이 키를 지우고(수명 표 4·6행),
- * C04·C05가 그 비움을 판정한다. 키는 사는데 그 키를 해석하는 규칙만 없으면, `ct`와 같아야 할
- * 규칙(양수 정수만 뜻이 있다)이 PR ③에서 따로 다시 세워지고 그때 갈릴 수 있다.
- * 읽는 규칙을 `ct`와 **한 자리에 나란히** 두고 단위 테스트로 고정해 둔다.
- */
-export const readSelectedLocationId = (params: URLSearchParams): number | null => {
-  const raw = readNumberFilter(params.get(SELECTION_KEYS.location) ?? '');
-
-  return raw === '' ? null : Number(raw);
-};
-
-/**
  * 조건 전체를 주소로 옮긴다. **빈 조건은 키 자체를 두지 않는다** —
  * 주소가 조건을 그대로 드러내야 무엇으로 조회했는지 읽을 수 있다.
  *

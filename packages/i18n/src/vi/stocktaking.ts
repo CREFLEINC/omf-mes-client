@@ -15,8 +15,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
   },
   fields: {
     warehouse: 'Kho',
-    plannedDateFrom: 'Ngày kế hoạch bắt đầu',
-    plannedDateTo: 'Ngày kế hoạch kết thúc',
     countType: 'Loại kiểm kê',
     inProgressOnly: 'Chỉ phiếu đang làm',
     plannedDate: 'Ngày kế hoạch',
@@ -24,8 +22,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     location: 'Vị trí',
   },
   actions: {
-    prevPage: 'Trước',
-    nextPage: 'Sau',
     goFirstPage: 'Về trang đầu',
     select: 'Chọn',
     selectRow: (inventoryCountNo: string): string => `Chọn ${inventoryCountNo}`,
@@ -33,13 +29,9 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     refresh: 'Làm mới',
     asOf: (at: string): string => `Cập nhật lần cuối ${at}`,
     open: 'Mở kiểm kê',
-    confirmOpen: 'Thực hiện mở kiểm kê',
-    keepEditing: 'Nhập tiếp',
-    saveLocation: 'Hoàn tất kiểm kê',
     close: 'Chốt',
     confirmClose: 'Thực hiện chốt kiểm kê',
     keepCounting: 'Không chốt',
-    adjustment: 'Đăng ký điều chỉnh',
   },
   actionReasons: {
     openCodeListPending: 'Mở kiểm kê: lựa chọn loại kiểm kê chưa sẵn sàng nên chưa mở được.',
@@ -48,9 +40,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     openNeedsPlannedDate: 'Mở kiểm kê: hãy nhập ngày kế hoạch.',
     saveTruncated:
       'Hoàn tất kiểm kê vị trí này: chưa tải đủ toàn bộ dòng của vị trí này nên không lưu được.',
-    saveNoLines: 'Hoàn tất kiểm kê vị trí này: vị trí này không có dòng nào để lưu.',
-    saveIncompleteQty: (remaining: number): string =>
-      `Hoàn tất kiểm kê vị trí này: còn ${String(remaining)} dòng chưa nhập số lượng thực tế. Phải điền toàn bộ dòng của vị trí này mới lưu được.`,
     saveInvalidQty: (invalid: number): string =>
       `Hoàn tất kiểm kê vị trí này: có ${String(invalid)} dòng phải nhập lại số lượng thực tế.`,
     saveReasonListPending:
@@ -86,20 +75,8 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     closeRecheck: 'Hãy tra cứu lại để kiểm tra kiểm kê đã được chốt chưa rồi mới thử.',
   },
   dialog: {
-    openTitle: 'Mở kiểm kê với nội dung này chứ?',
-    openIrreversible: 'Kiểm kê đã mở thì không xóa hay hoàn tác được.',
     closeTitle: 'Chốt kiểm kê này chứ?',
     closeIrreversible: 'Chốt rồi thì không sửa kiểm kê này được nữa.',
-  },
-  result: {
-    label: 'Kết quả mở kiểm kê',
-    openedNo: 'Số kiểm kê',
-    savedToast: 'Đã hoàn tất kiểm kê.',
-    closedLabel: 'Kết quả chốt kiểm kê',
-    closedNo: 'Số kiểm kê',
-    closedStatus: 'Trạng thái sau khi chốt',
-    adjustmentNote: (varianceCount: number): string =>
-      `Còn ${String(varianceCount)} chênh lệch. Hãy xử lý tiếp bằng [Đăng ký điều chỉnh].`,
   },
   loading: {
     counts: 'Đang tải danh sách kiểm kê',
@@ -116,17 +93,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     select: 'Chọn',
   },
   lineTable: {
-    lineNo: 'Số dòng',
-    itemCode: 'Mã mặt hàng',
-    itemName: 'Tên mặt hàng',
-    lot: 'LOT vật tư',
-    systemQty: 'Số lượng sổ sách',
-    countedQty: 'Số lượng thực tế',
-    variance: 'Chênh lệch',
     reason: 'Lý do chênh lệch',
-    countedQtyLabel: (lineNo: number): string => `Số lượng thực tế của dòng ${String(lineNo)}`,
-    reasonLabel: (lineNo: number): string => `Lý do chênh lệch của dòng ${String(lineNo)}`,
-    qtyWithUom: (qty: string, uom: string): string => `${qty} ${uom}`,
     varianceStale: 'Lưu xong sẽ được tính lại',
   },
   detail: {
@@ -142,7 +109,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     counted: 'Đã đếm',
     uncounted: 'Chưa kiểm kê',
     variance: 'Chênh lệch',
-    countUnit: 'dòng',
     countValue: (value: number): string => `${String(value)} dòng`,
   },
   filters: {
@@ -151,28 +117,13 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
       'Danh sách chọn chỉ hiện một phần đầu. Nếu không thấy giá trị cần tìm, hãy báo người phụ trách.',
     lookupFailed: 'Không tải được danh sách chọn.',
   },
-  pageNav: {
-    label: 'Chuyển trang',
-    range: (start: number, end: number, total: number): string =>
-      `${String(start)}–${String(end)} / Tổng ${String(total)} phiếu`,
-    totalOnly: (total: number): string => `Tổng ${String(total)} phiếu`,
-  },
   empty: {
     noResultTitle: 'Không có kiểm kê nào khớp điều kiện',
     beyondLastTitle: 'Trang này không có kết quả',
     noSelectionTitle: 'Chọn một kiểm kê để xem tiến độ',
-    notFoundTitle: 'Không tìm thấy kiểm kê đã chọn',
-    notFoundDescription: 'Phiếu đã bị xóa hoặc số trên địa chỉ bị sai.',
-    noLocationTitle: 'Chọn vị trí để xem các dòng kiểm kê',
     noLinesTitle: 'Vị trí này không có dòng kiểm kê nào',
-    closedTitle: 'Kiểm kê đã chốt thì không sửa được nữa',
   },
   reasons: {
-    warehouseReferenceFailed: 'Không tải được tên kho. Lý do sẽ hiện ở chỗ của tên.',
-    locationReferenceFailed:
-      'Không tải được danh sách vị trí. Không chọn được vị trí nên không mở được các dòng.',
-    lineReferencesFailed:
-      'Không tải được tên mặt hàng, đơn vị và LOT vật tư. Lý do sẽ hiện ở chỗ của tên.',
     linesTruncated:
       'Chưa nhận đủ toàn bộ dòng của vị trí này. Vì có dòng chưa nhận nên việc lưu bị chặn.',
   },
@@ -183,9 +134,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     inactiveSuffix: ' (không dùng)',
     blindYes: 'Có',
     blindNo: 'Không',
-    locationNotChosen: 'Chưa chọn',
     empty: '—',
-    qtyNotProvided: 'Không được gửi về',
   },
   inStatus: {
     tab: 'Lịch sử kiểm kê',
@@ -214,7 +163,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     savedToast: 'Đã lưu số lượng kiểm kê.',
     noCountsTitle: 'Kho này chưa có kiểm kê',
     noCountsDescription: 'Bắt đầu bằng nút [Mở kiểm kê] ở phía trên.',
-    noSelectionTitle: 'Chọn một kiểm kê để xem chi tiết',
     closeReasons: {
       COUNT_REMAINING: (remaining: number): string =>
         `Còn ${String(remaining)} mục chưa kiểm kê nên không thể chốt.`,
@@ -224,7 +172,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
       STATE_LOCKED: 'Không thể chốt — kiểm kê đang bị khóa.',
       unknown: 'Không thể chốt — máy chủ đã chặn. Hãy làm mới rồi kiểm tra lại.',
     },
-    adjustNotNeeded: 'Không có chênh lệch cần điều chỉnh.',
     columns: {
       itemLot: 'Mặt hàng / LOT',
       locationLot: 'Vị trí / LOT',
