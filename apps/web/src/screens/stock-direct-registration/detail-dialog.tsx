@@ -11,6 +11,7 @@ import { formatQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
+import { LinkButton } from './link-button';
 import { registrationKeys } from './queries';
 import {
   isErpMessageStatus,
@@ -241,11 +242,7 @@ export const DetailDialog = ({
             </Button>
             {/* 반영된 자재 · 생산 등록을 아직 잇지 않았으면 연결 단추(omf-all-around#383). */}
             {linkKind !== null && (
-              <Button onClick={() => onLink(linkKind)}>
-                {linkKind === 'purchaseOrder'
-                  ? t.actions.linkPurchaseOrder
-                  : t.actions.linkProductionOrder}
-              </Button>
+              <LinkButton row={row} kind={linkKind} onClick={() => onLink(linkKind)} />
             )}
           </>
         )

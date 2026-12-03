@@ -268,6 +268,8 @@ export interface StubOptions {
   approveResponse?: () => Response;
   /** 연결 응답 — 기본 200(이은 등록). 막힌 연결(400)을 시험한다. */
   linkResponse?: () => Response;
+  /** 연결 후보가 없는 공장 — 발주 라인 · ERP W/O 목록이 빈다. */
+  noLinkCandidates?: boolean;
 }
 
 /** 이 화면이 부르는 모든 조회 · 쓰기를 받는 스텁. 보낸 요청은 `requestsSent()` 로 본다. */
@@ -361,8 +363,12 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
           editability: { codeEditable: false, reason: 'EDITABLE' },
         });
       }
-      if (path === '/logistics/purchase-order-lines') return jsonResponse(page(purchaseOrderLines));
-      if (path === '/planning/production-orders') return jsonResponse(page(productionOrders));
+      if (path === '/logistics/purchase-order-lines') {
+        return jsonResponse(page(options.noLinkCandidates === true ? [] : purchaseOrderLines));
+      }
+      if (path === '/planning/production-orders') {
+        return jsonResponse(page(options.noLinkCandidates === true ? [] : productionOrders));
+      }
       if (path === '/planning/routings') {
         return jsonResponse({
           items: [

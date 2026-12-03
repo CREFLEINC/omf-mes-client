@@ -87,16 +87,16 @@ describe('StockDirectRegistrationScreen', () => {
     );
   });
 
-  it('조회 상자 — 종류 · LOT 번호 · 품목 · 창고/위치 · 등록 번호 차례로 찾고, 품목 · 창고/위치는 고른다', async () => {
+  it('조회 상자 — 종류 · 품목 · 창고/위치 · LOT 번호 · 등록 번호 차례로 찾고, 품목 · 창고/위치는 고른다', async () => {
     const user = renderScreen();
     await rowOf('SDR-SYN-0001');
     const filter = screen.getByRole('region', { name: t.panes.filter });
     const labels = Array.from(filter.querySelectorAll('label')).map((label) => label.textContent);
     expect(labels).toEqual([
       t.filters.lotType,
-      t.filters.lotNo,
       t.filters.item,
       t.filters.place,
+      t.filters.lotNo,
       t.filters.registrationNo,
     ]);
     expect(within(filter).getByRole('button', { name: t.actions.register })).toBeInTheDocument();
@@ -466,6 +466,29 @@ describe('StockDirectRegistrationScreen', () => {
       expect(params.get('itemId')).toBe('9101');
       expect(params.get('plantId')).toBe(String(PLANT_ID));
       expect(params.get('openOnly')).toBe('true');
+    });
+
+    it('이을 발주 · 작업지시가 없으면 연결 단추를 끄고, 마우스를 올리면 없다고 알린다', async () => {
+      const user = renderScreen({ rows, noLinkCandidates: true });
+      const purchaseButton = async (): Promise<HTMLElement> =>
+        within(await rowOf('SDR-SYN-0001')).getByRole('button', {
+          name: t.actions.linkPurchaseOrder,
+        });
+      /* 후보를 받으면 단추가 툴팁에 싸여 새로 그려진다 — 매번 다시 찾는다. */
+      await waitFor(async () => expect(await purchaseButton()).toBeDisabled());
+      const purchase = await purchaseButton();
+      await user.hover(purchase.parentElement as HTMLElement);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(t.link.noPurchaseOrder);
+
+      await user.click(
+        within(await rowOf('SDR-SYN-0005')).getByRole('button', { name: t.actions.view }),
+      );
+      const detail = await screen.findByRole('dialog', { name: t.detail.title });
+      await waitFor(() =>
+        expect(
+          within(detail).getByRole('button', { name: t.actions.linkProductionOrder }),
+        ).toBeDisabled(),
+      );
     });
 
     it('[작업지시 연결] — 정보 창에서 열고, 공정번호가 있고 취소되지 않은 ERP W/O 만 골라 보낸다', async () => {

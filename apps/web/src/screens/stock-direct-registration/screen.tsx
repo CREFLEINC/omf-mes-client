@@ -32,6 +32,7 @@ import { ScreenHeader } from '../../patterns/screen-header';
 import { Select } from '../../patterns/select';
 import { ErpListTable } from '../erp-item/erp-data-parts';
 import { DetailDialog } from './detail-dialog';
+import { LinkButton } from './link-button';
 import { LinkDialog } from './link-dialog';
 import { useLookups, usePlaceOptions, useRegistrations, type ListQuery } from './queries';
 import { RegisterDialog, type DialogMode } from './register-dialog';
@@ -216,11 +217,7 @@ export const StockDirectRegistrationScreen = () => {
   const linkButton = (row: Registration) => {
     const kind = linkKindOf(row);
     if (kind === null) return null;
-    return (
-      <Button size="sm" onClick={() => setLinking({ row, kind })}>
-        {kind === 'purchaseOrder' ? t.actions.linkPurchaseOrder : t.actions.linkProductionOrder}
-      </Button>
-    );
+    return <LinkButton size="sm" row={row} kind={kind} onClick={() => setLinking({ row, kind })} />;
   };
 
   const columns: Column<Registration>[] = [
@@ -396,7 +393,6 @@ export const StockDirectRegistrationScreen = () => {
                 }}
               />
             </div>
-            {textField('lot', t.filters.lotNo, t.filters.lotNoPlaceholder)}
             <div className="field-cell sdr-filter-item">
               <label className="field-label" htmlFor={itemFilterId}>
                 {t.filters.item}
@@ -426,6 +422,8 @@ export const StockDirectRegistrationScreen = () => {
                 }}
               />
             </div>
+            {/* 종류 · 품목 · 창고/위치 · LOT 번호 · 등록 번호 순(사용자 지시 2026-12-03). */}
+            {textField('lot', t.filters.lotNo, t.filters.lotNoPlaceholder)}
             {textField('no', t.filters.registrationNo, t.filters.registrationNoPlaceholder)}
             {/* 조회 · 초기화 | 직접 등록 — 줄 오른쪽 끝, 만드는 단추는 구분선으로 나눈다(사용자 지시 2026-12-02). */}
             <div className="filter-actions field-cell-unlabeled filter-actions-end">

@@ -118,7 +118,10 @@ export const LinkDialog = ({ row, kind, onClose, onDone }: LinkDialogProps) => {
           ],
         ]}
       />
-      <p className="iqc-inspection-action-note stock-direct-registration-link-note" data-tone="info">
+      <p
+        className="iqc-inspection-action-note stock-direct-registration-link-note"
+        data-tone="info"
+      >
         <Icon name="info" size={14} aria-hidden />
         {isPurchase ? t.link.purchaseOrderNote : t.link.productionOrderNote}
       </p>
