@@ -47798,34 +47798,39 @@ dialog.stock-adjust-dialog {
   max-width: min(80rem, calc(100vw - var(--space-8)));
 }
 
-.stock-adjust-dialog-target {
-  margin-left: 8px;
+.stock-adjust-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
   color: var(--on-surface-variant);
-  font-weight: 400;
+  font: var(--type-body-md);
+}
+
+.stock-adjust-open-count {
+  margin-bottom: var(--space-3);
+}
+
+.stock-adjust-guide {
+  margin: var(--space-2) 0;
 }
 
 .stock-adjust-dialog-table tbody tr:has([data-pinned='true']) > td {
-  background: var(--surface-container-high);
+  background: var(--semantic-info-container);
 }
 
 .stock-adjust-dialog-table tbody tr:has([data-pinned='true']) > td:first-child {
-  box-shadow: inset 3px 0 0 var(--primary);
+  box-shadow: inset 3px 0 0 var(--semantic-info);
 }
 
-.stock-adjust-history-head {
-  display: flex;
+/* 「전기 전만 보기」 — 조회 묶음 상자(창고 · Location 조회 줄과 같은 판 · 사용자 지시 2026-12-03). */
+.filter-bar.stock-adjust-history-head {
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.stock-adjust-history-table tbody tr:has([aria-current='true']) > td {
-  background: var(--surface-container-high);
-}
-
-.stock-adjust-history-table tbody tr:has([aria-current='true']) > td:first-child {
-  box-shadow: inset 3px 0 0 var(--primary);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
 }
 
 .stock-adjust-history tbody tr:has([data-matched='true']) > td {
@@ -47835,14 +47840,6 @@ dialog.stock-adjust-dialog {
 .stock-adjust-confirm-no {
   margin: 0 0 8px;
   font-weight: 600;
-}
-
-.stock-adjust-notes {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  margin-bottom: 12px;
 }
 
 .stock-adjust-item-cell {

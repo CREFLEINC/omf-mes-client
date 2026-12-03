@@ -399,7 +399,7 @@ export const stockStatus = {
   /** 조회 시점 스냅샷임을 밝힌다 — 집계는 언제나 이미 과거다. 표기는 통합 대시보드의 「마지막 갱신」과 같다(#360). */
   /*
    * 재고조정 창 · 조정 이력 탭(omf-all-around#394) — 재고조정 탭을 없애고 현황 관리에서 조정한다.
-   * 단추 이름은 명세대로 [재고조정] · [승인 없이 전기] · [조정 상신] · [재고 전기].
+   * 단추 이름은 [재고조정] · [승인 없이 반영] · [조정 상신] · [재고 전기](승인 없이 반영은 사용자 개선 지시 2026-12-03).
    */
   adjust: {
     open: '재고조정',
@@ -411,7 +411,7 @@ export const stockStatus = {
       warehouse: (name: string): string => `창고 ${name}`,
       count: (countNo: string): string => `실사 ${countNo}`,
     },
-    guide: '바꿀 줄에만 조정 수량을 넣으세요. 줄이면 −, 늘리면 + 입니다.',
+    guide: '줄일 때는 -10, 늘릴 때는 +10을 입력하세요.',
     asOfNote: '보유는 창을 연 시각 기준입니다.',
     countInProgress: '이 창고에 진행 중인 실사가 있습니다.',
     warehouse: '창고',
@@ -423,11 +423,11 @@ export const stockStatus = {
       item: '품목',
       location: '위치',
       lot: 'LOT',
-      onHand: '보유',
+      onHand: '현재 보유',
       reserved: '예약',
       blocked: '보류',
       qty: '조정 수량',
-      after: '조정 후',
+      after: '조정 후 예상',
     },
     qtyPlaceholder: '±수량',
     qtyLabel: (target: string): string => `${target} 조정 수량`,
@@ -441,34 +441,33 @@ export const stockStatus = {
       negativeWithProtected: '예약 · 피킹 · 보류된 수량이 있어 음수 재고로 갈 수 없습니다.',
       negativeNotAllowed: '이 품목은 음수 재고를 허용하지 않습니다.',
       ambiguous: '상태가 둘 이상인 재고는 조정할 수 없습니다.',
-      noRoute: '결재선이 없어 상신할 수 없습니다. [승인 없이 전기]로 반영하세요.',
+      noRoute: '결재선이 없어 상신할 수 없습니다. [승인 없이 반영]을 쓰세요.',
     },
-    summary: (count: number, minus: number, plus: number): string =>
-      `조정할 줄 ${count.toLocaleString('ko-KR')}건 · 줄어듦 −${minus.toLocaleString('ko-KR')} · 늘어남 +${plus.toLocaleString('ko-KR')}`,
+    summaryEmpty: '조정할 수량을 입력하세요.',
+    summary: (count: number): string => `조정 대상 ${count.toLocaleString('ko-KR')}건`,
     fixCount: (count: number): string => `고칠 줄 ${count.toLocaleString('ko-KR')}건`,
     cancel: '취소',
-    postWithoutApproval: '승인 없이 전기',
+    postWithoutApproval: '승인 없이 반영',
     submit: '조정 상신',
     post: '재고 전기',
     confirm: {
       submitTitle: '조정 상신',
-      submitQuestion:
-        '조정 전표를 등록하고 결재에 올립니다. 재고는 승인 뒤 [재고 전기]를 해야 바뀝니다.',
+      submitQuestion: '조정 전표를 결재에 올립니다. 재고 수량은 별도로 반영해야 합니다.',
       reason: '상신 사유',
       reasonPlaceholder: '상신 사유를 입력하세요',
       reasonRequired: '상신 사유를 입력하세요.',
-      postTitle: '승인 없이 전기',
-      postQuestion: '조정 전표를 등록하고 바로 재고에 반영합니다.',
-      postExistingQuestion: '이 전표를 승인 없이 바로 재고에 반영합니다.',
+      postTitle: '승인 없이 반영',
+      postQuestion: '결재 없이 재고 수량을 반영합니다. 반영 후에는 되돌릴 수 없습니다.',
+      postExistingQuestion:
+        '이 전표를 결재 없이 재고 수량에 반영합니다. 반영 후에는 되돌릴 수 없습니다.',
       postApprovedTitle: '재고 전기',
-      postApprovedQuestion: '승인된 조정을 재고에 반영합니다.',
-      resubmitQuestion: '이 전표를 결재에 올립니다.',
+      postApprovedQuestion: '승인된 조정을 재고 수량에 반영합니다. 반영 후에는 되돌릴 수 없습니다.',
+      resubmitQuestion: '이 전표를 결재에 올립니다. 재고 수량은 별도로 반영해야 합니다.',
       businessDate: '영업일',
       occurredAt: '발생 일시',
-      noUndo: '재고에 반영하면 되돌릴 수 없습니다.',
       back: '돌아가기',
       confirmSubmit: '상신',
-      confirmPost: '전기',
+      confirmPost: '반영',
     },
     done: {
       submitted: (no: string): string => `전표 ${no} — 결재에 올렸습니다.`,
@@ -516,7 +515,8 @@ export const stockStatus = {
       lines: '조정 줄',
     },
     lines: {
-      item: '품목',
+      itemCode: '품목코드',
+      itemName: '품목명',
       location: '위치',
       lot: 'LOT',
       qty: '조정 수량',

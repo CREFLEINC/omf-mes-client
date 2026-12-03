@@ -1,4 +1,4 @@
-import { Button, DatePicker, Dialog, Icon, TextArea } from '@crefle/web-ui';
+import { Button, DatePicker, Dialog, TextArea } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState, type ReactNode } from 'react';
@@ -23,7 +23,7 @@ type PostRequest = components['schemas']['PostRequest'];
  *
  * - `submit` — 창의 [조정 상신]: 등록 + 상신. 상신 사유를 받는다.
  * - `resubmit` — 조정 이력의 [조정 상신]: 이미 있는 전표를 (다시) 상신.
- * - `post` — [승인 없이 전기]: 영업일 · 발생 일시(기본: 지금)를 받는다.
+ * - `post` — [승인 없이 반영]: 영업일 · 발생 일시(기본: 지금)를 받는다.
  * - `postApproved` — 조정 이력의 [재고 전기]: 승인된 전표를 전기.
  */
 export type ConfirmKind = 'submit' | 'resubmit' | 'post' | 'postApproved';
@@ -99,14 +99,7 @@ export const AdjustConfirmDialog = ({
       title={titleOf(kind)}
       footer={
         <div className="confirm-foot">
-          {isSubmit ? (
-            <span />
-          ) : (
-            <p className="iqc-inspection-action-note" data-tone="warning">
-              <Icon name="warning" size={14} aria-hidden />
-              {t.noUndo}
-            </p>
-          )}
+          <span />
           <span className="confirm-foot-actions">
             <Button variant="outlined" disabled={isSaving} onClick={onClose}>
               {t.back}

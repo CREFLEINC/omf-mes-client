@@ -229,7 +229,7 @@ export const AdjustHistoryPane = ({
 
     return (
       <>
-        <div className="stock-adjust-history-head">
+        <div className="filter-bar filter-field-surface stock-adjust-history-head">
           <Checkbox
             checked={pendingOnly}
             onChange={(event) => {
@@ -361,6 +361,16 @@ const AdjustmentDetail = ({
   const writeError = submit.error ?? post.error;
   const actions = actionsOf(adjustment, approval);
   const itemNames = useItemNames(lines.map((line) => line.itemId));
+  /* 이름 풀이 라벨은 「코드 · 이름」 한 글자열이라 두 열로 다시 가른다. */
+  const itemPartsOf = (itemId: number): [string, string] => {
+    const label = itemNames.get(itemId)?.entries[0]?.label;
+
+    if (label === undefined) return [EMPTY, EMPTY];
+
+    const [code = EMPTY, ...rest] = label.split(' · '); // ui-check-ignore: C-13 이름 풀이 라벨을 코드와 이름으로 다시 가른다
+
+    return [code, rest.length === 0 ? EMPTY : rest.join(' · ')]; // ui-check-ignore: C-13 이름 안의 가운뎃점은 그대로 둔다
+  };
   const names = useLineNames(
     lines.map((line) => line.locationId),
     lines.flatMap((line) => (line.lotId === null || line.lotId === undefined ? [] : [line.lotId])),
@@ -405,18 +415,25 @@ const AdjustmentDetail = ({
       : [];
 
   const lineColumns: Column<InventoryAdjustmentLine>[] = [
+    /* 품목은 코드 · 이름 두 열(사용자 지시 2026-12-03). */
     {
-      key: 'item',
-      header: t.lines.item,
-      width: '220px',
+      key: 'itemCode',
+      header: t.lines.itemCode,
+      width: '140px',
       render: (line) => (
         <span
           className="stock-adjust-line-item"
           data-matched={isMatched(line) ? 'true' : undefined}
         >
-          {itemNames.get(line.itemId)?.entries[0]?.label ?? EMPTY}
+          {itemPartsOf(line.itemId)[0]}
         </span>
       ),
+    },
+    {
+      key: 'itemName',
+      header: t.lines.itemName,
+      width: '200px',
+      render: (line) => itemPartsOf(line.itemId)[1],
     },
     {
       key: 'location',
@@ -538,7 +555,6 @@ const AdjustmentDetail = ({
                   {approvalLabel(approval)}
                 </Chip>
               ),
-              breakBefore: true,
             },
             ...approvalItems,
           ]}

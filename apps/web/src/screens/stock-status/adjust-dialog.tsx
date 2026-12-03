@@ -477,26 +477,23 @@ export const AdjustDialog = ({
         open={confirming === null}
         onClose={close}
         closeOnBackdropClick={false}
-        title={
-          <span className="stock-adjust-dialog-title">
-            {t.title}
-            <span className="stock-adjust-dialog-target">{target.label}</span>
-            {warehouseName !== null && (
-              <span className="stock-adjust-dialog-target">
-                {t.target.warehouse(warehouseName)}
-              </span>
-            )}
-          </span>
-        }
+        title={t.title}
         footer={
           <div className="confirm-foot">
             <p id={summaryId} className="field-note stock-adjust-summary" role="status">
-              {summary.errorCount > 0
-                ? `${t.summary(summary.includedCount, summary.minus, summary.plus)}, ${t.fixCount(summary.errorCount)}`
-                : t.summary(summary.includedCount, summary.minus, summary.plus)}
+              {summary.includedCount === 0 && summary.errorCount === 0
+                ? t.summaryEmpty
+                : summary.errorCount > 0
+                  ? `${t.summary(summary.includedCount)}, ${t.fixCount(summary.errorCount)}`
+                  : t.summary(summary.includedCount)}
             </p>
             <span className="confirm-foot-actions">
-              <Button variant="outlined" disabled={write.isSaving} onClick={close}>
+              <Button
+                variant="outlined"
+                className="app-button-neutral"
+                disabled={write.isSaving}
+                onClick={close}
+              >
                 {t.cancel}
               </Button>
               <Button
@@ -522,18 +519,20 @@ export const AdjustDialog = ({
           </div>
         }
       >
-        <div className="stock-adjust-notes">
-          <p className="iqc-inspection-action-note" data-tone="info">
-            <Icon name="info" size={16} aria-hidden />
-            {t.guide}
-          </p>
-          {hasOpenCount && (
-            <p className="iqc-inspection-action-note" data-tone="warning">
-              <Icon name="warning" size={16} aria-hidden />
-              {t.countInProgress}
-            </p>
-          )}
+        {/*
+         * 대상 · 창고는 제목 아래 보조 정보 한 줄(사용자 개선 지시 2026-12-03). 품목 · LOT 은 표에 있어 빼고, 표에 열이 없는
+         * 위치(위치별에서 연 창) · 실사만 남긴다.
+         */}
+        <div className="stock-adjust-context">
+          {(target.kind === 'location' || target.kind === 'count') && <span>{target.label}</span>}
+          {warehouseName !== null && <span>{t.target.warehouse(warehouseName)}</span>}
         </div>
+        {hasOpenCount && (
+          <p className="iqc-inspection-action-note stock-adjust-open-count" data-tone="warning">
+            <Icon name="warning" size={16} aria-hidden />
+            {t.countInProgress}
+          </p>
+        )}
 
         <div className="form-grid">
           {needsWarehouse && (
@@ -578,6 +577,10 @@ export const AdjustDialog = ({
             {t.truncated}
           </p>
         )}
+        <p className="iqc-inspection-action-note stock-adjust-guide" data-tone="info">
+          <Icon name="info" size={16} aria-hidden />
+          {t.guide}
+        </p>
         {rowsBody()}
         <p className="field-note stock-adjust-as-of">{t.asOfNote}</p>
         <SaveErrorBanner error={write.error} />
