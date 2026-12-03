@@ -24,7 +24,7 @@ import {
   withSort,
   withView,
 } from './filters';
-import { useItemNames, useProcessLookup, useProductionLineLookup } from './lookups';
+import { useItemNames, useProcessLookup, useProductionLineLookup, useShiftLookup } from './lookups';
 import { PageNav } from './page-nav';
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { readPageSizeParam, toPageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
@@ -59,6 +59,8 @@ const EMPTY_CONDITIONS = {
   statusCode: '',
   processId: '',
   keyword: '',
+  itemQ: '',
+  shiftId: '',
 };
 
 /** 일정 보기의 줄 순서 — 계획 시작이 이른 것부터. 날짜 축을 왼쪽에서 오른쪽으로 읽는 순서와 같다. */
@@ -146,6 +148,8 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
   const statusCounts = useWorkOrderStatusCounts(toStatusCountQuery(filters, offsetMinutes));
   const crew = useWorkOrderCrew(selectedWorkOrderId);
   const lines = useProductionLineLookup();
+  /* 일정 모드 교대 열(사용자 지시 2026-12-03). */
+  const shifts = useShiftLookup();
   const processes = useProcessLookup();
   const statuses = useWorkOrderStatusOptions();
 
@@ -230,6 +234,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             initialFilters={initialFilters}
             lineLookup={lines}
             processLookup={processes}
+            shiftLookup={shifts}
             onReset={() => {
               apply(initialFilters);
             }}
@@ -289,6 +294,8 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
               rows={rows}
               selectedWorkOrderId={selectedWorkOrderId}
               statusLabel={statusLabel}
+              rowOffset={(page - 1) * pageSize}
+              shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
               onSelect={select}
             />
           ) : (

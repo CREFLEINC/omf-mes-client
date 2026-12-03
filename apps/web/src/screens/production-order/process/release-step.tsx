@@ -732,6 +732,18 @@ export const ReleaseStep = ({
       <MoldNameCell id={row.fact.plannedMoldId} />
     );
   const columns: Column<ListRow>[] = [
+    /* 작업일 — 그 작업지시의 생산계획 계획일(사용자 지시 2026-12-03). 상세 「생산계획」 줄과 같은 「MM-DD」. */
+    {
+      key: 'workDate',
+      header: '작업일',
+      width: '72px',
+      align: 'center',
+      render: ({ line }) => {
+        const date =
+          planOf(line.workOrder)?.planDate ?? planDateOf?.(line.workOrder.productionPlanId) ?? null;
+        return <span className="nowrap-cell">{date === null ? '—' : monthDay(date)}</span>;
+      },
+    },
     {
       key: 'process',
       header: '공정',

@@ -22,10 +22,14 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     productionLine: 'Dòng',
     keyword: 'Số W/O',
     keywordPlaceholder: 'Nhập số W/O',
+    itemQ: 'Mã hàng',
+    itemQPlaceholder: 'Nhập mã hàng',
     search: 'Tra cứu',
     reset: 'Đặt lại',
     process: 'Công đoạn',
     chipProcess: (value: string): string => `Công đoạn: ${value}`,
+    shift: 'Ca',
+    chipShift: (value: string): string => `Ca: ${value}`,
 
     /** ⛔ 「고르지 않음」이 아니라 무엇이 조회되는지를 적는다. */
     all: 'Tất cả',
@@ -102,6 +106,9 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
   timeline: {
     title: 'Lịch trình',
     schedule: 'Lịch trình',
+    rowNo: 'STT',
+    qty: 'Số lượng',
+    shift: 'Ca',
     legendPlan: 'Khoảng kế hoạch',
     legendDone: 'Tỷ lệ đã làm',
     legendWaiting: 'Chưa phát hành',

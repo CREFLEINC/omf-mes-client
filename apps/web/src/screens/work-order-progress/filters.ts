@@ -14,6 +14,10 @@ export interface ProgressFilters extends PeriodInput {
   processId: string;
   /** W/O 번호 검색. 계약의 `q`다. */
   keyword: string;
+  /** 품목코드(· 이름) 검색. 계약의 `itemQ`다(omf-mes-server#1232). */
+  itemQ: string;
+  /** 계획 교대. 계약의 `plannedShiftId`다(omf-mes-server#1232). */
+  shiftId: string;
 }
 
 /** 보기 — 같은 조회 결과를 표로 보거나 날짜 축 일정으로 본다. */
@@ -29,6 +33,8 @@ export interface ProgressListQuery {
   statusCode?: string;
   processId?: number;
   q?: string;
+  itemQ?: string;
+  plannedShiftId?: number;
   sort: ReturnType<typeof toSortParam>;
   page?: number;
   size: number;
@@ -50,6 +56,8 @@ export interface StatusCountQuery {
   productionLineId?: number;
   processId?: number;
   q?: string;
+  itemQ?: string;
+  plannedShiftId?: number;
   size: 1;
   withSummary: true;
 }
@@ -61,6 +69,8 @@ const KEYS = {
   statusCode: 'st',
   processId: 'proc',
   keyword: 'q',
+  itemQ: 'item',
+  shiftId: 'shift',
   sort: 'sort',
   page: 'page',
   selected: 'workOrderId',
@@ -110,6 +120,8 @@ export const readFilters = (params: URLSearchParams, today: Date): ProgressFilte
     statusCode: params.get(KEYS.statusCode)?.trim() ?? '',
     processId: identifierOf(params.get(KEYS.processId)),
     keyword: params.get(KEYS.keyword)?.trim() ?? '',
+    itemQ: params.get(KEYS.itemQ)?.trim() ?? '',
+    shiftId: identifierOf(params.get(KEYS.shiftId)),
   };
 };
 
@@ -138,7 +150,10 @@ const optionalText = (raw: string): string | undefined => (raw === '' ? undefine
 /** 상태를 뺀 나머지 조건 — 목록 조회와 상태 칩 건수 조회가 함께 쓴다. */
 const scopeOf = (
   filters: ProgressFilters,
-): Pick<ProgressListQuery, 'productionLineId' | 'processId' | 'q'> => ({
+): Pick<
+  ProgressListQuery,
+  'productionLineId' | 'processId' | 'q' | 'itemQ' | 'plannedShiftId'
+> => ({
   ...(optionalNumber(filters.productionLineId) === undefined
     ? {}
     : { productionLineId: Number(filters.productionLineId) }),
@@ -146,6 +161,10 @@ const scopeOf = (
     ? {}
     : { processId: Number(filters.processId) }),
   ...(optionalText(filters.keyword) === undefined ? {} : { q: filters.keyword }),
+  ...(optionalText(filters.itemQ) === undefined ? {} : { itemQ: filters.itemQ }),
+  ...(optionalNumber(filters.shiftId) === undefined
+    ? {}
+    : { plannedShiftId: Number(filters.shiftId) }),
 });
 
 /**
@@ -215,6 +234,8 @@ export const toAppliedSearchParams = (
   replace(next, KEYS.statusCode, filters.statusCode.trim());
   replace(next, KEYS.processId, filters.processId.trim());
   replace(next, KEYS.keyword, filters.keyword.trim());
+  replace(next, KEYS.itemQ, filters.itemQ.trim());
+  replace(next, KEYS.shiftId, filters.shiftId.trim());
   replace(next, KEYS.page, page > 1 ? String(page) : '');
   // 조건이 바뀌면 앞서 고른 W/O는 목록에 없을 수 있다 — 고른 것을 지우고 다시 고르게 한다.
   next.delete(KEYS.selected);

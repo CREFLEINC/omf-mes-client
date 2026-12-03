@@ -52,6 +52,7 @@ import {
   type BoardUnit,
 } from './board-period';
 import { MonthPlanBoard } from './month-plan-board';
+import { CutHint } from '../../../patterns/cut-hint';
 import { PlanSlotEditor, type PlanSlot } from './plan-slot-editor';
 import { WHOLE_DAY, lineDayKey, lineShiftTakenBy, useTakenLineSlots } from './line-day-plans';
 import { formatShortDate } from '../../../patterns/date-display';
@@ -762,13 +763,18 @@ export const PlanStep = ({
       ? lineShiftTakenBy(boardTaken.data.taken, date, group, shiftId)
       : undefined;
     if (takenBy !== undefined) {
-      const qtyDay = boardTaken.data?.quantities.get(lineDayKey(date, group));
+      const key = lineDayKey(date, group);
+      const qtyDay = boardTaken.data?.quantities.get(key);
       const qty = qtyDay?.get(shiftId) ?? qtyDay?.get(WHOLE_DAY);
+      const codeDay = boardTaken.data?.codes.get(key);
+      /* 칩에는 ERP W/O 번호가 아니라 그 계획의 품목코드(사용자 지시 2026-12-03 — 자동 분배 달력과 같다). */
+      const code = codeDay?.get(shiftId) ?? codeDay?.get(WHOLE_DAY) ?? takenBy;
       return (
-        <span className="erp-wo-slot-taken">
-          <span>{takenBy}</span>
+        /* 잘렸으면 커서를 올려 전체(품목코드 · 생산량 · 그 ERP W/O)를 본다. */
+        <CutHint className="erp-wo-slot-taken" text={`${code} ${formatQty(qty ?? 0)} · ${takenBy}`}>
+          <span data-cut-text="">{code}</span>
           {qty !== undefined && <b>{formatQty(qty)}</b>}
-        </span>
+        </CutHint>
       );
     }
     if (disabled || remaining <= 0) return null;

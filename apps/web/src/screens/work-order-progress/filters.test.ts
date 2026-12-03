@@ -30,6 +30,8 @@ const filters = (overrides: Partial<ProgressFilters> = {}): ProgressFilters => (
   statusCode: '',
   processId: '',
   keyword: '',
+  itemQ: '',
+  shiftId: '',
   ...overrides,
 });
 
@@ -42,7 +44,7 @@ const queryOf = (
 describe('readFilters', () => {
   it('주소에서 조건을 읽는다', () => {
     const read = readFilters(
-      params('from=2026-08-01&to=2026-08-30&line=7&st=SYN_RUN&proc=41&q=WO-1'),
+      params('from=2026-08-01&to=2026-08-30&line=7&st=SYN_RUN&proc=41&q=WO-1&item=SYN-IT&shift=42'),
       TODAY,
     );
 
@@ -53,7 +55,26 @@ describe('readFilters', () => {
       statusCode: 'SYN_RUN',
       processId: '41',
       keyword: 'WO-1',
+      itemQ: 'SYN-IT',
+      shiftId: '42',
     });
+  });
+
+  /* 품목코드 검색 · 교대(omf-mes-server#1232) — 목록과 상태 칩 건수가 같은 조건으로 묻고, 주소에 남는다. */
+  it('품목코드 · 교대 조건을 itemQ · plannedShiftId 로 보내고 주소에 싣는다', () => {
+    const applied = filters({ itemQ: 'SYN-IT', shiftId: '42', statusCode: 'SYN_RUN' });
+
+    expect(toProgressListQuery(applied, DEFAULT_SORT, 1, KST)).toMatchObject({
+      itemQ: 'SYN-IT',
+      plannedShiftId: 42,
+    });
+    expect(toStatusCountQuery(applied, KST)).toMatchObject({ itemQ: 'SYN-IT', plannedShiftId: 42 });
+    const search = toAppliedSearchParams(params(''), applied, 1);
+    expect(search.get('item')).toBe('SYN-IT');
+    expect(search.get('shift')).toBe('42');
+    /* 비우면 보내지도, 적지도 않는다. */
+    expect(toProgressListQuery(filters(), DEFAULT_SORT, 1, KST)).not.toHaveProperty('itemQ');
+    expect(toAppliedSearchParams(params('item=X&shift=1'), filters(), 1).has('item')).toBe(false);
   });
 
   /* P/O 조건은 걷었다(사용자 지시 2026-11-28) — 옛 주소에 남은 `po` 는 읽지 않는다. */

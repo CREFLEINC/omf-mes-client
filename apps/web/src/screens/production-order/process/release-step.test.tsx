@@ -117,11 +117,11 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     );
   });
 
-  it('배포 작업지시 표는 작업지시 번호 대신 설비 · 금형 열을 둔다(사용자 지시 2026-12-03)', () => {
+  it('배포 작업지시 표는 작업지시 번호 대신 작업일 · 설비 · 금형 열을 둔다(사용자 지시 2026-12-03)', () => {
     renderStep();
     const table = within(screen.getByRole('region', { name: '배포 작업지시' }));
     const headers = table.getAllByRole('columnheader').map((cell) => cell.textContent);
-    expect(headers.slice(0, 4)).toEqual(['공정', '수량', '설비', '금형']);
+    expect(headers.slice(0, 5)).toEqual(['작업일', '공정', '수량', '설비', '금형']);
     expect(headers).not.toContain('작업지시 번호');
     /* 번호는 오른쪽 상세 제목 · 줄 이름으로 남는다. */
     expect(table.getByRole('row', { name: 'SYN-WO-1 배포 상세' })).toBeVisible();

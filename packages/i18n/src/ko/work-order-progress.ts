@@ -22,12 +22,18 @@ export const workOrderProgress = {
     productionLine: '라인',
     keyword: 'W/O 번호',
     keywordPlaceholder: 'W/O 번호를 입력하세요',
+    /** 품목코드 검색 — 계약의 `itemQ`(품목 코드 · 이름 부분 일치, omf-mes-server#1232). */
+    itemQ: '품목코드',
+    itemQPlaceholder: '품목코드를 입력하세요',
     search: '조회',
     reset: '초기화',
     /** 공정 조건 — 계약의 `processId`. 「조건 더보기」에 접힌다. */
     process: '공정',
     /** 「조건 더보기」에 접힌 칸에 걸린 조건의 칩(C-6). 상태는 표 위 조건 칩이 맡는다(C-17). */
     chipProcess: (value: string): string => `공정: ${value}`,
+    /** 교대 조건 — 계약의 `plannedShiftId`(omf-mes-server#1232). 「조건 더보기」에 접힌다. */
+    shift: '교대',
+    chipShift: (value: string): string => `교대: ${value}`,
 
     /** 고르지 않은 상태. ⛔ 「선택 안 함」이 아니라 **무엇이 조회되는지**를 적는다. */
     all: '전체',
@@ -134,6 +140,12 @@ export const workOrderProgress = {
   timeline: {
     title: '일정',
     schedule: '일정',
+    /** 행번호 열 머리(사용자 지시 2026-12-03). */
+    rowNo: 'No',
+    /** 지시 수량 열 머리(사용자 지시 2026-12-03 「수량」). */
+    qty: '수량',
+    /** 계획 교대 열 머리(사용자 지시 2026-12-03). */
+    shift: '교대',
     legendPlan: '계획 구간',
     legendDone: '만든 비율',
     legendWaiting: '배포 전',

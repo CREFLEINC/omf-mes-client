@@ -5524,12 +5524,15 @@ dialog.routing-history-dialog {
   }
 }
 
-/* W/O 진행현황 — 조회 조건, 기준 시각, 요약, 목록을 각각 읽히는 구획으로 나눈다. */
+/*
+ * W/O 진행현황 — 조회 조건, 기준 시각, 요약, 목록을 각각 읽히는 구획으로 나눈다. 구획 사이는 좁게(사용자 지시 2026-12-03
+ * 「크럼블과 조회 조건 사이 등 간격을 compact 하게」).
+ */
 .work-order-progress-workspace,
 .work-order-progress-list-group {
   display: grid;
   align-content: start;
-  gap: var(--space-5);
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -5541,8 +5544,8 @@ dialog.routing-history-dialog {
 .work-order-progress-pane {
   display: grid;
   align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-4);
 }
 
 .work-order-progress-pane > .pane-title {
@@ -5597,6 +5600,19 @@ dialog.routing-history-dialog {
 
 .filter-field-md.work-order-progress-search > * > button {
   width: auto;
+}
+
+/*
+ * 라인 선택 칸 — 생산라인명만이라 15rem 고정(사용자 지시 2026-12-03). 조회 줄 선택 칸 공용 176px 규칙과 글자 줄임 표식이 거는
+ * 참조 선택 칸 규칙(24rem)보다 무거워야 이긴다. 이보다 긴 이름은 글자를 줄인다.
+ */
+.filter-bar.work-order-progress-filter > .field-cell.filter-field-md.work-order-progress-line {
+  flex: 0 0 15rem;
+  width: 15rem;
+  max-width: 15rem;
+}
+.work-order-progress-line [role='combobox'] {
+  width: 100%;
 }
 
 /* 걸린 조건 칩과 막힌 사유는 줄 아래를 통째로 쓴다. */
@@ -5768,17 +5784,37 @@ dialog.routing-history-dialog {
 }
 
 .work-order-progress-tl {
-  --work-order-progress-no: 11rem;
+  /*
+   * 앞 칸 — 행번호 · 품목코드 · 품목명 · 공정 · 교대 · 상태 · 수량 · 불량 · 달성률(사용자 지시 2026-12-03 「행번호 열 · 칸
+   * 사이 좁게 · 수량 · 불량 · 교대 열」). 품목코드는 W/O 번호보다 짧고, 칸 안쪽 여백은 4px 이다. 붙는 자리(left)는 앞 칸
+   * 폭의 누계(--wop-at-N)다.
+   */
+  --work-order-progress-index: 2.5rem;
+  --work-order-progress-no: 8.5rem;
   --work-order-progress-name: 13rem;
-  --work-order-progress-process: 4.5rem;
-  --work-order-progress-status: 5rem;
-  --work-order-progress-rate: 4.5rem;
-  --work-order-progress-day: 3rem;
+  --work-order-progress-process: 3.5rem;
+  --work-order-progress-shift: 3.5rem;
+  --work-order-progress-status: 4rem;
+  --work-order-progress-qty: 4rem;
+  --work-order-progress-defect: 3.25rem;
+  --work-order-progress-rate: 3.75rem;
+  /* 날짜 칸은 달 · 날 두 줄이라 좁다(사용자 지시 2026-12-03). */
+  --work-order-progress-day: 2rem;
   --work-order-progress-info: calc(
-    var(--work-order-progress-no) + var(--work-order-progress-name) +
-      var(--work-order-progress-process) + var(--work-order-progress-status) +
+    var(--work-order-progress-index) + var(--work-order-progress-no) +
+      var(--work-order-progress-name) + var(--work-order-progress-process) +
+      var(--work-order-progress-shift) + var(--work-order-progress-status) +
+      var(--work-order-progress-qty) + var(--work-order-progress-defect) +
       var(--work-order-progress-rate)
   );
+  --wop-at-2: var(--work-order-progress-index);
+  --wop-at-3: calc(var(--wop-at-2) + var(--work-order-progress-no));
+  --wop-at-4: calc(var(--wop-at-3) + var(--work-order-progress-name));
+  --wop-at-5: calc(var(--wop-at-4) + var(--work-order-progress-process));
+  --wop-at-6: calc(var(--wop-at-5) + var(--work-order-progress-shift));
+  --wop-at-7: calc(var(--wop-at-6) + var(--work-order-progress-status));
+  --wop-at-8: calc(var(--wop-at-7) + var(--work-order-progress-qty));
+  --wop-at-9: calc(var(--wop-at-8) + var(--work-order-progress-defect));
 
   width: 100%;
   min-width: calc(
@@ -5800,7 +5836,7 @@ dialog.routing-history-dialog {
   position: sticky;
   z-index: 1;
   height: var(--control-height-md);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
   overflow: hidden;
   border-bottom: 1px solid var(--outline-variant);
   background: var(--surface);
@@ -5822,31 +5858,52 @@ dialog.routing-history-dialog {
 
 .work-order-progress-tl tr > :nth-child(1) {
   left: 0;
-  width: var(--work-order-progress-no);
+  width: var(--work-order-progress-index);
 }
 
 .work-order-progress-tl tr > :nth-child(2) {
-  left: var(--work-order-progress-no);
-  width: var(--work-order-progress-name);
+  left: var(--wop-at-2);
+  width: var(--work-order-progress-no);
 }
 
 .work-order-progress-tl tr > :nth-child(3) {
-  left: calc(var(--work-order-progress-no) + var(--work-order-progress-name));
-  width: var(--work-order-progress-process);
+  left: var(--wop-at-3);
+  width: var(--work-order-progress-name);
 }
 
 .work-order-progress-tl tr > :nth-child(4) {
-  left: calc(
-    var(--work-order-progress-no) + var(--work-order-progress-name) +
-      var(--work-order-progress-process)
-  );
-  width: var(--work-order-progress-status);
+  left: var(--wop-at-4);
+  width: var(--work-order-progress-process);
 }
 
 .work-order-progress-tl tr > :nth-child(5) {
-  left: calc(var(--work-order-progress-info) - var(--work-order-progress-rate));
+  left: var(--wop-at-5);
+  width: var(--work-order-progress-shift);
+}
+
+.work-order-progress-tl tr > :nth-child(6) {
+  left: var(--wop-at-6);
+  width: var(--work-order-progress-status);
+}
+
+.work-order-progress-tl tr > :nth-child(7) {
+  left: var(--wop-at-7);
+  width: var(--work-order-progress-qty);
+}
+
+.work-order-progress-tl tr > :nth-child(8) {
+  left: var(--wop-at-8);
+  width: var(--work-order-progress-defect);
+}
+
+.work-order-progress-tl tr > :nth-child(9) {
+  left: var(--wop-at-9);
   width: var(--work-order-progress-rate);
   border-right: 1px solid var(--outline-variant);
+}
+
+.work-order-progress-tl-no {
+  color: var(--on-surface-variant);
 }
 
 .work-order-progress-tl-text {
@@ -5870,6 +5927,37 @@ dialog.routing-history-dialog {
   grid-template-columns: repeat(var(--work-order-progress-days, 1), minmax(0, 1fr));
   font: var(--type-label-sm);
   letter-spacing: var(--type-label-sm-tracking);
+}
+/* 날짜 머리 — 위에 달, 가는 선, 아래에 날. */
+.work-order-progress-tl-day {
+  display: grid;
+  justify-items: center;
+  line-height: 14px;
+}
+.work-order-progress-tl-day > :last-child {
+  min-width: 1.25rem;
+  border-top: 1px solid var(--outline);
+  text-align: center;
+}
+/*
+ * 일정 모드의 행번호 · 공정 · 교대 · 상태 · 달성률 칸은 가운데, 수량 · 불량은 오른쪽(사용자 지시 2026-12-03) — 화면 공용 「본문칸 왼쪽」 규칙(!important)보다
+ * 무거워야 이긴다.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .work-order-progress-tl
+  tr
+  > :is(:nth-child(1), :nth-child(4), :nth-child(5), :nth-child(6), :nth-child(9)) {
+  text-align: center !important;
+}
+/* 수량 · 불량은 숫자라 오른쪽 — 자릿수가 맞는다. */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .work-order-progress-tl
+  tbody
+  tr
+  > :is(:nth-child(7), :nth-child(8)) {
+  text-align: right !important;
 }
 
 .work-order-progress-tl-bar,
@@ -48664,15 +48752,18 @@ td:hover > .erp-wo-slot-add,
   color: var(--semantic-error-text);
 }
 /* 다른 ERP W/O 계획이 찬 칸 — [+] 대신 회색 칩(번호 · 생산량). 월 보기 칸은 좁아 회색 칸만(글은 화면 낭독기에만). */
+/* 품목코드는 칸 폭을 다 쓰도록 윗줄, 생산량은 아랫줄 오른쪽(사용자 지시 2026-12-03 「품목코드 표시」). */
 .erp-wo-slot-taken {
   box-sizing: border-box;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
   width: 100%;
   height: 30px;
-  padding: 0 6px;
+  padding: 0 4px;
+  line-height: 12px;
+  letter-spacing: -0.2px;
   border-radius: 6px;
   background: var(--surface-container-high);
   color: var(--on-surface-variant);
@@ -48687,8 +48778,8 @@ td:hover > .erp-wo-slot-add,
   text-overflow: ellipsis;
 }
 .erp-wo-slot-taken > b {
-  flex: none;
-  font-size: 12px;
+  align-self: flex-end;
+  font-size: 11px;
 }
 .erp-wo-month-table .erp-wo-slot-taken {
   height: 24px;

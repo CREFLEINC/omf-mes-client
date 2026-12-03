@@ -273,9 +273,9 @@ describe('생산계획 보기와 선택 편집', () => {
       { fetch },
     );
     const table = document.querySelector('.erp-wo-week-table') as HTMLElement;
-    /* 찬 칸에는 [+] 가 없고 그 ERP W/O 번호 · 생산량 칩이 보인다. 같은 날 야간은 비어 있어 [+]. */
+    /* 찬 칸에는 [+] 가 없고 그 계획의 품목코드 · 생산량 칩이 보인다(ERP W/O 번호 아님). 같은 날 야간은 비어 있어 [+]. */
     await waitFor(() =>
-      expect(table.querySelector('.erp-wo-slot-taken')).toHaveTextContent('PD-900120'),
+      expect(table.querySelector('.erp-wo-slot-taken')).toHaveTextContent('ITEM-1120'),
     );
     expect(screen.queryByRole('button', { name: '11.03 라인 A DAY 계획 추가' })).toBeNull();
     await user.click(screen.getByRole('button', { name: '11.03 라인 A NIGHT 계획 추가' }));

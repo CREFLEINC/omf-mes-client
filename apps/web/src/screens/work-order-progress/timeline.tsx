@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { type CSSProperties, useLayoutEffect, useRef } from 'react';
 
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
+import { FitLine } from '../../patterns/fit-line';
 import { splitCodeName } from '../../patterns/split-code-name';
 
 import type { WorkOrderRow } from './row-view';
@@ -28,9 +29,13 @@ export interface WorkOrderTimelineProps {
   isLoading: boolean;
   isError: boolean;
   itemLabel: (itemIdText: string) => string;
+  /** 계획 교대 번호 → 이름. 주지 않으면 「—」. */
+  shiftLabel?: (shiftIdText: string) => string;
   statusLabel: (statusCode: string) => string;
   onSelect: (workOrderId: number) => void;
   selectedWorkOrderId?: number | null;
+  /** 앞 쪽까지의 줄 수 — 행번호가 쪽을 넘어 이어진다. */
+  rowOffset?: number;
 }
 
 const spanStyle = (span: TimelineSpan): CSSProperties => ({
@@ -87,6 +92,8 @@ export const WorkOrderTimeline = ({
   statusLabel,
   onSelect,
   selectedWorkOrderId = null,
+  rowOffset = 0,
+  shiftLabel,
 }: WorkOrderTimelineProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const basisMs = basisAt.getTime();
@@ -157,28 +164,44 @@ export const WorkOrderTimeline = ({
             <caption>{t.title}</caption>
             <thead>
               <tr>
-                <th scope="col">{list.columns.workOrderNo}</th>
+                {/* 행번호(사용자 지시 2026-12-03) — 쪽을 넘어 이어진다. */}
+                <th scope="col">{t.rowNo}</th>
+                {/* 일정 모드는 W/O 번호 대신 품목코드(사용자 지시 2026-12-03) — 번호는 줄 이름 · 상세 창에 남는다. */}
+                <th scope="col">{list.columns.itemCode}</th>
                 <th scope="col">{list.columns.itemName}</th>
                 <th scope="col">{list.columns.process}</th>
+                <th scope="col">{t.shift}</th>
                 <th scope="col">{list.columns.statusCode}</th>
+                {/* 수량(지시) · 불량(사용자 지시 2026-12-03). */}
+                <th scope="col">{t.qty}</th>
+                <th scope="col">{list.columns.defectQty}</th>
                 <th scope="col">{list.columns.achievementRate}</th>
                 <th className="work-order-progress-tl-track" scope="col">
                   <span className="visually-hidden">{t.schedule}</span>
                   <span aria-hidden="true" className="work-order-progress-tl-days">
-                    {axis.days.map((day) => (
-                      <span key={day}>{dayLabel(day)}</span>
-                    ))}
+                    {/* 달 위 · 날 아래 두 줄(사용자 지시 2026-12-03) — 날짜 칸을 좁힌다. */}
+                    {axis.days.map((day) => {
+                      const [month, date] = dayLabel(day).split('-');
+                      return (
+                        <span key={day} className="work-order-progress-tl-day">
+                          <span>{month}</span>
+                          <span>{date}</span>
+                        </span>
+                      );
+                    })}
                   </span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
+              {rows.map((row, index) => {
                 const bar = toTimelineBar(row, axis, basisMs);
                 const text = scheduleText(row);
+                const item = splitCodeName(itemLabel(row.itemIdText), list.blank);
 
                 return (
                   <tr key={row.workOrderId}>
+                    <td className="work-order-progress-tl-no">{rowOffset + index + 1}</td>
                     <td>
                       <Button
                         aria-current={row.workOrderId === selectedWorkOrderId ? 'true' : undefined}
@@ -189,17 +212,29 @@ export const WorkOrderTimeline = ({
                           onSelect(row.workOrderId);
                         }}
                       >
-                        {row.workOrderNo}
+                        <span className="work-order-progress-tl-text">{item.code}</span>
                       </Button>
                     </td>
+                    {/* 긴 품목명은 글자를 줄여 한 줄에 다 보인다(사용자 지시 2026-12-03). */}
                     <td>
-                      <span className="work-order-progress-tl-text">
-                        {splitCodeName(itemLabel(row.itemIdText), list.blank).name}
-                      </span>
+                      <FitLine text={item.name} />
                     </td>
                     <td>{row.processText}</td>
                     <td>
+                      {row.shiftIdText != null && shiftLabel
+                        ? shiftLabel(row.shiftIdText)
+                        : list.blank}
+                    </td>
+                    <td>
                       <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
+                    </td>
+                    <td className="work-order-progress-tl-num">{row.orderQtyText}</td>
+                    <td className="work-order-progress-tl-num">
+                      {row.defectQtyText === '0' ? (
+                        <span className="work-order-progress-zero">{row.defectQtyText}</span>
+                      ) : (
+                        row.defectQtyText
+                      )}
                     </td>
                     <td>{row.achievementRateText}</td>
                     <td className="work-order-progress-tl-track" title={text}>

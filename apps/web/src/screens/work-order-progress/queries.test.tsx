@@ -21,6 +21,8 @@ const filters = (overrides: Partial<ProgressFilters> = {}): ProgressFilters => (
   statusCode: '',
   processId: '',
   keyword: '',
+  itemQ: '',
+  shiftId: '',
   ...overrides,
 });
 
