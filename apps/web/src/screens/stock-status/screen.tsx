@@ -13,7 +13,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
-import { locationOptionLabel } from '../../patterns/location-label';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { usePageHub } from '../../patterns/page-hub';
 import {
@@ -29,7 +28,7 @@ import {
 } from '../../patterns/split-orientation';
 import { formatAsOf } from './as-of';
 import { BalanceFilterBar } from './balance-filter-bar';
-import { BalanceTable, balanceRowKey } from './balance-table';
+import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
 import { useStockCodeList, useStockCodeNames } from './code-names';
 import { PickEmpty } from './detail-block';
 import {
@@ -694,6 +693,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
       <BalanceTable
         view={view}
         rows={rows}
+        locationLookup={locations}
         codeNames={codeNames}
         isLoading={list.isPending && listQuery !== null}
         hasQuery={listQuery !== null}
@@ -772,14 +772,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           itemCode={pickedRow.itemCode ?? t.values.empty}
           itemName={pickedRow.itemName ?? t.values.empty}
           locationName={
-            pickedRow.locationId === null
-              ? null
-              : pickedRow.locationCode === null
-                ? describeReference(toReference(locations, pickedRow.locationId))
-                : locationOptionLabel({
-                    locationCode: pickedRow.locationCode,
-                    locationName: pickedRow.locationName,
-                  })
+            pickedRow.locationId === null ? null : locationLabelOf(pickedRow, locations)
           }
           uomLookup={uoms}
           codeNames={codeNames}

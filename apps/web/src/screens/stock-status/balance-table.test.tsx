@@ -326,6 +326,31 @@ describe('BalanceTable — 응답 값 표기(omf-all-around#379)', () => {
     expect(table()).not.toHaveTextContent(t.values.unknown);
   });
 
+  /* 별칭이 있는 위치는 위치 목록의 이름(별칭)으로 — #379 전과 같은 기준(사용자 지시 2026-12-03). */
+  it('위치 목록에 별칭이 있으면 위치 칸 · 그룹 머리가 별칭이다', () => {
+    const row = locationViewFixtures[0] as BalanceView;
+    renderTable({
+      view: 'location',
+      rows: [row],
+      locationLookup: source([
+        [row.locationId as number, `${String(row.locationCode)} · 포장 대기 선반`],
+      ]),
+    });
+
+    expect(
+      within(table()).getAllByText(`${String(row.locationCode)} · 포장 대기 선반`),
+    ).not.toHaveLength(0);
+    expect(table()).not.toHaveTextContent(String(row.locationName));
+  });
+
+  it('위치 목록이 아직 안 왔거나 그 위치가 없으면 응답의 위치명이다', () => {
+    const row = locationViewFixtures[0] as BalanceView;
+    renderTable({ view: 'location', rows: [row], locationLookup: source([], { isLoading: true }) });
+    expect(
+      within(table()).getAllByText(`${String(row.locationCode)} · ${String(row.locationName)}`),
+    ).not.toHaveLength(0);
+  });
+
   /* 위치명이 비어 오거나 코드와 같으면 코드만 — 조건 줄 선택칸과 같은 모양이다(`locationOptionLabel`). */
   it('위치명이 비어 오면 위치코드만 보인다', () => {
     renderTable({
