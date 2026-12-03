@@ -156,12 +156,15 @@ const EDGE_MARGIN = 24;
  */
 const ColumnResizer = ({
   fitContent,
+  freeGrow,
   baseWidth,
   onResize,
   onReset,
 }: {
   /** 끌어 넓힐 때 그 열 데이터의 가장 긴 폭에서 멈춘다. */
   fitContent: boolean;
+  /** 배치(상하 · 좌우)와 관계없이 한 열 480px 까지 넓힌다 — 표가 이미 칸보다 넓어도 넓힐 수 있게(옵트인). */
+  freeGrow: boolean;
   /** 저장 단위의 지금 폭(px). 표가 상자에 맞춰 늘거나 줄어 보이면 그린 폭과 다르다 — 없으면 그린 폭이다. */
   baseWidth: number | null;
   onResize: (width: number) => void;
@@ -198,10 +201,15 @@ const ColumnResizer = ({
         (split.classList.contains('is-side') ||
           (split.classList.contains('inspection-split') &&
             !split.classList.contains('is-stacked')));
+      /*
+       * 목록 하나만 있는 구획(`erp-data-list-only-split` — 옆 칸이 없다)은 구획이 없는 화면과 같다 — 표가 옆으로 넘어가므로
+       * 「표가 칸을 넘지 않는 데까지」로 묶지 않는다. 묶으면 이미 칸보다 넓은 표는 어느 열도 넓히지 못했다
+       * (omf-all-around#376 「너비 조정이 안 된다」). 좌우 · 상하 배치 구획의 한도(#186)는 그대로다.
+       */
       const widest =
-        split === null
+        split === null || split.classList.contains('erp-data-list-only-split')
           ? Infinity
-          : isSide
+          : isSide || freeGrow
             ? Math.max(SIDE_COLUMN_MAX, drawn)
             : Math.max(widestOf(cell), drawn);
       /*
@@ -244,7 +252,17 @@ export const useColumnWidths = <T,>(
   storageKey: string,
   columns: Column<T>[],
   /** 끌어 넓힐 때 그 열 데이터의 가장 긴 폭에서 멈춘다. 기본은 제한 없음(종전 표). */
-  { fitContent = false }: { fitContent?: boolean } = {},
+  {
+    fitContent = false,
+    freeGrow = false,
+  }: {
+    fitContent?: boolean;
+    /**
+     * 상하 배치에서도 좌우 배치처럼 한 열 480px 까지 넓힌다(옵트인 · 재고 현황 #379). 기본은 종전 — 상하 배치는 표가 칸을
+     * 넘지 않는 데까지라, 열이 많아 이미 칸보다 넓은 표는 어느 열도 넓히지 못했다.
+     */
+    freeGrow?: boolean;
+  } = {},
 ) => {
   const [overrides, setOverrides] = useState<ColumnWidths>(() => readWidths(storageKey));
 
@@ -269,6 +287,7 @@ export const useColumnWidths = <T,>(
           {column.header}
           <ColumnResizer
             fitContent={fitContent}
+            freeGrow={freeGrow}
             baseWidth={pxOf(layout.widths[column.key])}
             onResize={(value) => {
               commit({ ...overrides, [column.key]: clampWidth(value) });

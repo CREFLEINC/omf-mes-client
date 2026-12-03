@@ -13,6 +13,8 @@ export const makeTool = (patch: Partial<Mold> = {}): Mold => ({
   moldName: '하우징 상부 금형',
   toolTypeCode: 'MOLD',
   cavityCount: 4,
+  activeCavityCount: 4,
+  activeCavityReason: null,
   guaranteedShotCount: 500000,
   currentShotCount: 412300,
   statusCode: 'IN_SERVICE',

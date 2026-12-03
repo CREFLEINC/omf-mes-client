@@ -23,41 +23,16 @@ import { toDecisionView } from './types';
 
 type Client = ApiClient['client'];
 
-export interface CandidateQuery {
-  warehouseId?: number;
-  reinstatable: true;
-  page?: number;
-  size: number;
-}
-
-export interface CandidateList {
-  items: DecisionView[];
-  page: PageMeta;
-}
-
 const ROOT = 'stock-reinstatement';
 export const reinstatementKeys = {
   all: [ROOT] as const,
-  candidates: (query: CandidateQuery) => [ROOT, 'candidates', query] as const,
   decision: (id: number | null) => [ROOT, 'decision', id] as const,
   nonconformance: (id: number | null) => [ROOT, 'nonconformance', id] as const,
   lot: (id: number | null) => [ROOT, 'lot', id] as const,
   lotStatus: (id: number | null) => [ROOT, 'lot-status', id] as const,
   holds: (id: number | null) => [ROOT, 'holds', id] as const,
   locations: (id: number | null) => [ROOT, 'locations', id] as const,
-};
-
-export const useCandidates = (query: CandidateQuery): UseQueryResult<CandidateList> => {
-  const { client } = useApiClient();
-  return useQuery({
-    queryKey: reinstatementKeys.candidates(query),
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/quality/disposition-decisions', { params: { query } }),
-      );
-      return { items: data.items.map(toDecisionView), page: data.page };
-    },
-  });
+  itemType: (id: number | null) => [ROOT, 'item-type', id] as const,
 };
 
 export const useDecision = (id: number | null): UseQueryResult<DecisionView> => {
@@ -123,6 +98,16 @@ export const useLotStatus = (
     return data.items.find((item) => item.lotId === lotId) ?? null;
   });
 
+/** 품목유형 — 대상 창고를 그 유형에 맞는 창고로 좁힌다(omf-all-around#375 · PDA 적치와 같은 규칙). */
+export const useItemType = (itemId: number | null): UseQueryResult<string> =>
+  useSelectedQuery(reinstatementKeys.itemType(itemId), itemId !== null, async (client) => {
+    if (itemId === null) throw new Error('품목을 알기 전에는 품목유형을 조회하지 않습니다.');
+    const data = await runRequest(() =>
+      client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
+    );
+    return data.item.itemTypeCode;
+  });
+
 export const useOpenHolds = (lotId: number | null): UseQueryResult<LotHoldResponse[]> =>
   useSelectedQuery(reinstatementKeys.holds(lotId), lotId !== null, async (client) => {
     if (lotId === null) throw new Error('LOT을 고르기 전에는 보류를 조회하지 않습니다.');
@@ -135,6 +120,8 @@ export const useOpenHolds = (lotId: number | null): UseQueryResult<LotHoldRespon
 export interface Lookups {
   warehouses: WarehouseResponse[];
   releaseReasons: SelectOption[];
+  /** 보류 사유 이름 — 「해제할 보류」 선택지에 코드 대신 이름을 쓴다. 끈 코드도 지난 보류에 남아 있어 모두 받는다. */
+  holdReasons: SelectOption[];
   reinstatementReasons: SelectOption[];
   uoms: SelectOption[];
 }
@@ -147,24 +134,32 @@ export const useLookups = (): UseQueryResult<Lookups> => {
   return useQuery({
     queryKey: [ROOT, 'lookups'],
     queryFn: async () => {
-      const [warehouses, releaseReasons, reinstatementReasons, uoms] = await Promise.all([
-        runRequest(() =>
-          client.GET('/mdm/warehouses', {
-            params: { query: { includeInactive: false, size: 200 } },
-          }),
-        ),
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: 'LOT_HOLD_RELEASE_REASON' } },
-          }),
-        ),
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: 'STOCK_REINSTATEMENT_REASON' } },
-          }),
-        ),
-        runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
-      ]);
+      const [warehouses, releaseReasons, reinstatementReasons, uoms, holdReasons] =
+        await Promise.all([
+          runRequest(() =>
+            client.GET('/mdm/warehouses', {
+              params: { query: { includeInactive: false, size: 200 } },
+            }),
+          ),
+          runRequest(() =>
+            client.GET('/mdm/code-values', {
+              params: { query: { codeGroupCode: 'LOT_HOLD_RELEASE_REASON' } },
+            }),
+          ),
+          runRequest(() =>
+            client.GET('/mdm/code-values', {
+              params: { query: { codeGroupCode: 'STOCK_REINSTATEMENT_REASON' } },
+            }),
+          ),
+          runRequest(() =>
+            client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+          ),
+          runRequest(() =>
+            client.GET('/mdm/code-values', {
+              params: { query: { codeGroupCode: 'LOT_HOLD_REASON' } },
+            }),
+          ),
+        ]);
       const codeOptions = (items: typeof releaseReasons.items): SelectOption[] =>
         items
           .filter((item) => item.isActive)
@@ -177,6 +172,10 @@ export const useLookups = (): UseQueryResult<Lookups> => {
         warehouses: warehouses.items,
         releaseReasons: codeOptions(releaseReasons.items),
         reinstatementReasons: codeOptions(reinstatementReasons.items),
+        holdReasons: holdReasons.items.map((item) => ({
+          value: item.code,
+          label: masterName(item, nameOf(item.codeName, item.code)),
+        })),
         uoms: uoms.items.map((uom) => ({ value: String(uom.uomId), label: uom.uomCode })),
       };
     },

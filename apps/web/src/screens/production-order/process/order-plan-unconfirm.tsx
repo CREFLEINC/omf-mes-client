@@ -1,5 +1,6 @@
 import { AlertBanner, Button, Dialog, TextField } from '@crefle/web-ui';
 import { useMutation } from '@tanstack/react-query';
+import { createIdempotencyKey } from '@omf-mes/api-client';
 import { useState } from 'react';
 
 import { useApiClient } from '../../../patterns/api-context';
@@ -13,7 +14,7 @@ export function OrderPlanUnconfirm({ orderId, onDone }: {
   const { client } = useApiClient();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
-  const [key, setKey] = useState(() => crypto.randomUUID());
+  const [key, setKey] = useState(() => createIdempotencyKey());
   const cancel = useMutation({
     mutationFn: () => runRequest(() => client.POST('/planning/production-orders/{productionOrderId}:unconfirm-plans', {
       params: { path: { productionOrderId: orderId }, header: { 'Idempotency-Key': key } },
@@ -31,7 +32,7 @@ export function OrderPlanUnconfirm({ orderId, onDone }: {
     <>
       <Button variant="outlined" onClick={() => {
         setReason('');
-        setKey(crypto.randomUUID());
+        setKey(createIdempotencyKey());
         cancel.reset();
         setOpen(true);
       }}>
@@ -48,7 +49,7 @@ export function OrderPlanUnconfirm({ orderId, onDone }: {
           <TextField label="취소 사유" value={reason} required maxLength={500} fullWidth
             disabled={cancel.isPending} onChange={(event) => {
               setReason(event.target.value);
-              setKey(crypto.randomUUID());
+              setKey(createIdempotencyKey());
             }} />
           {cancel.error && <AlertBanner variant="error" title={apiErrorText(toApiError(cancel.error))} />}
         </Dialog>

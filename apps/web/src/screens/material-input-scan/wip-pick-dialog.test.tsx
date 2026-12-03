@@ -352,14 +352,21 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
     const dialog = await screen.findByRole('dialog', { name: t.wipPick.title });
     expect(dialog.querySelector('.mi-wip-pick')).not.toBeNull();
     expect(dialog.closest('.pu-dialog')?.classList.contains('wide')).toBe(true);
-    const rows = await within(dialog).findAllByRole('button', { name: /고르기, 남은 수량/ });
+    const rows = await within(dialog).findAllByRole('button', { name: /선택, 투입 가능 수량/ });
     expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
       t.wipPick.rowLabel(WIP_S2, '40 EA'),
       t.wipPick.rowLabel('SAMPLE-WIP-S3', '30 EA'),
     ]);
-    expect(within(rows[0] as HTMLElement).getByText('2026-11-29')).toBeTruthy();
-    expect(within(rows[0] as HTMLElement).getByText('SAMPLE-WO-P10')).toBeTruthy();
-    expect(within(rows[0] as HTMLElement).getByText('SAMPLE-PP-1')).toBeTruthy();
+    /* 줄 = LOT 번호 | 생산일 | W/O(생산계획) | 투입 가능 수량, 줄 전체가 고르기(사용자 지시 2026-12-02). */
+    const firstRow = rows[0]?.closest('li') as HTMLElement;
+    expect(within(firstRow).getByText(WIP_S2)).toBeTruthy();
+    expect(within(firstRow).getByText('2026-11-29')).toBeTruthy();
+    expect(within(firstRow).getByText('SAMPLE-WO-P10')).toBeTruthy();
+    expect(within(firstRow).getByText('SAMPLE-PP-1')).toBeTruthy();
+    expect(within(firstRow).getByText('40 EA')).toBeTruthy();
+    /* [닫기]는 제목 줄 오른쪽, 아래 단추 줄 · 선택 안내문은 없다. */
+    expect(dialog.querySelector('.pu-dialog-head .pu-dialog-head-close')).not.toBeNull();
+    expect(dialog.querySelector('.pu-dialog-foot')).toBeNull();
     expect(within(dialog).getByText(t.wipPick.scope('SAMPLE-HA', '10 가공'))).toBeTruthy();
     expect(candidateRequests(urls).at(-1)?.searchParams.get('sort')).toBe('desc');
     expect(candidateRequests(urls).at(-1)?.searchParams.has('producedOn')).toBe(false);
@@ -371,7 +378,7 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
 
     await user.click(await screen.findByRole('button', { name: t.wipPick.open }));
     const dialog = await screen.findByRole('dialog', { name: t.wipPick.title });
-    await within(dialog).findAllByRole('button', { name: /고르기, 남은 수량/ });
+    await within(dialog).findAllByRole('button', { name: /선택, 투입 가능 수량/ });
     expect(within(dialog).getByLabelText(t.wipPick.producedOn)).toHaveTextContent(
       t.wipPick.producedOnAll,
     );
@@ -380,7 +387,7 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
     await waitFor(() => {
       expect(candidateRequests(urls).at(-1)?.searchParams.get('sort')).toBe('asc');
     });
-    const asc = await within(dialog).findAllByRole('button', { name: /고르기, 남은 수량/ });
+    const asc = await within(dialog).findAllByRole('button', { name: /선택, 투입 가능 수량/ });
     expect(asc[0]?.getAttribute('aria-label')).toBe(t.wipPick.rowLabel('SAMPLE-WIP-S3', '30 EA'));
 
     await pickDate(user, within(dialog).getByLabelText(t.wipPick.producedOn), '2026-11-29');
@@ -388,7 +395,9 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
       expect(candidateRequests(urls).at(-1)?.searchParams.get('producedOn')).toBe('2026-11-29');
     });
     await waitFor(() => {
-      expect(within(dialog).getAllByRole('button', { name: /고르기, 남은 수량/ })).toHaveLength(1);
+      expect(within(dialog).getAllByRole('button', { name: /선택, 투입 가능 수량/ })).toHaveLength(
+        1,
+      );
     });
   });
 

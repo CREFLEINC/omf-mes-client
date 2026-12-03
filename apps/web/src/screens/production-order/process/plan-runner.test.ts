@@ -122,8 +122,10 @@ describe('생산계획 단계 저장과 전개 확정(T-W-C 중간 단계의 확
   });
 
   it('한 칸에 다른 계획이 있다는 409(LINE_SHIFT_OCCUPIED)는 교대 칸에 붙이고 다시 불러오기로 돌리지 않는다(서버 #1210)', async () => {
+    // 실서버처럼 계약에 없는 conflictCause 도 함께 온다(2026-12-02 확인) — 그래도 다시 불러오기로 돌리지 않는다.
     const occupied = {
       code: 'LINE_SHIFT_OCCUPIED',
+      conflictCause: 'user',
       message: '서버 문장',
       meta: {
         field: 'plannedShiftId',

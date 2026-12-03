@@ -64,19 +64,6 @@ export const displayItemName = (decision: DecisionView): string => decision.item
 export const isConcession = (decision: Pick<DecisionView, 'dispositionTypeCode'>): boolean =>
   decision.dispositionTypeCode === 'CONCESSION';
 
-/** LOT 칸의 이름 — 처분 유형이 아니라 LOT 자체의 종류로 정한다(#207). 모르면 그냥 「LOT」. */
-export const lotLabelOf = (
-  lotTypeCode: string | null | undefined,
-  text: { lot: string; materialLot: string; productionLot: string; anyLot: string },
-): string =>
-  lotTypeCode === 'PRODUCT'
-    ? text.lot
-    : lotTypeCode === 'MATERIAL'
-      ? text.materialLot
-      : lotTypeCode === 'PRODUCTION'
-        ? text.productionLot
-        : text.anyLot;
-
 export const remainingDecisionQty = (decision: DecisionView): number =>
   Math.max(0, decision.decisionQty - decision.followUpQty);
 
@@ -86,3 +73,14 @@ export const remainingDays = (expiryDate: string | null, now: Date): number | nu
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.ceil((expiry.getTime() - today.getTime()) / 86_400_000);
 };
+
+/**
+ * 품목유형에 맞는 대상 창고 유형(omf-all-around#375) — 원자재 · 부자재는 자재창고, 제품은 제품창고, 그 밖(상품 · 반제품)은
+ * 불량창고만 아니면 어디든(`null`). 서버 재등록 검사 · PDA 적치와 같은 규칙이다.
+ */
+export const expectedWarehouseType = (itemTypeCode: string): 'MATERIAL' | 'PRODUCT' | null =>
+  itemTypeCode === 'RAW_MATERIAL' || itemTypeCode === 'SUBSIDIARY_MATERIAL'
+    ? 'MATERIAL'
+    : itemTypeCode === 'FINISHED'
+      ? 'PRODUCT'
+      : null;

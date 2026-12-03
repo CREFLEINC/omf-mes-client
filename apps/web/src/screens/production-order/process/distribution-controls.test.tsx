@@ -376,6 +376,69 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     expect(applyButton()).toBeDisabled();
   });
 
+  it('금형 교체 · 퍼징 시간을 조건 줄에 보이고 이번 분배에서만 고친다(사용자 2026-12-02)', async () => {
+    /* 그 라인에서 품목 7 의 전환 시간 — 금형 교체 30분 · 퍼징 15분, 기간 직전 계획은 다른 품목 · 다른 금형. */
+    const withChangeover = async (request: Request) => {
+      const data = (await (await calendar()(request)).json()) as { items: object[] };
+      return jsonResponse({
+        items: data.items.map((item) => ({
+          ...item,
+          changeovers: [
+            {
+              itemId: 7,
+              moldId: null,
+              cavityCount: null,
+              activeCavityCount: null,
+              moldChangeSeconds: 1800,
+              purgeSeconds: 900,
+            },
+          ],
+          lastPlanBefore: {
+            planDate: shiftPlanDate(today, -1),
+            shiftId: 42,
+            itemId: 8,
+            moldId: 5,
+          },
+        })),
+      });
+    };
+    renderWithProviders(
+      <DistributionControls
+        orders={[{ ...planted, itemId: 7, pending: 30, bottleneckCycleTimeSec: 3600 }]}
+        existing={[]}
+        disabled={false}
+        onApply={vi.fn()}
+      />,
+      { fetch: server([], withChangeover) },
+    );
+    const user = await open();
+    await chooseLine(user);
+    const calendarRegion = await screen.findByRole('region', { name: '교대별 분배 미리보기' });
+    const moldChange = await screen.findByRole('textbox', { name: '조건 1 금형 교체 시간' });
+    const purge = screen.getByRole('textbox', { name: '조건 1 퍼징 시간' });
+    expect(moldChange).toHaveValue('30');
+    expect(purge).toHaveValue('15');
+    /* 첫 칸: (43,200 − 1,800 − 900)초 ÷ 3,600초 = 11.25 → 11. */
+    await waitFor(() => expect(within(calendarRegion).getByText('/ 11')).toBeVisible());
+    expect(within(calendarRegion).getByText('금형 교체, 퍼징 45분')).toBeVisible();
+
+    await user.clear(moldChange);
+    await user.type(moldChange, '0');
+    await user.clear(purge);
+    await user.type(purge, '0');
+    expect(screen.getByText('기본 30')).toBeVisible();
+    expect(screen.getByText('기본 15')).toBeVisible();
+    await waitFor(() => expect(within(calendarRegion).queryByText('/ 11')).toBeNull());
+    expect(within(calendarRegion).queryByText(/퍼징/)).toBeNull();
+
+    await user.clear(purge);
+    await user.type(purge, '1500');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '금형 교체와 퍼징 시간은 0~1440 사이의 정수(분)로 입력해 주세요.',
+    );
+    expect(applyButton()).toBeDisabled();
+  });
+
   it('최대 수량이 모자라면 못 넣은 수량과 까닭을 보이고 적용을 막는다', async () => {
     renderWithProviders(
       <DistributionControls
@@ -563,6 +626,9 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     const dialog = screen.getByRole('dialog', { name: '자동 분배 도움말' });
     expect(within(dialog).getByRole('heading', { name: '교대' })).toBeVisible();
     expect(within(dialog).getByRole('heading', { name: '최대 생산 가능 수량' })).toBeVisible();
+    expect(dialog).toHaveTextContent(
+      '라인에 앞 계획이 없거나 시간을 0으로 두면 빼지 않습니다. 기본값은 품목·BOM 정보의 설비·금형 탭에서 정하고, 분배 조건에서 이번 분배만 고칠 수 있습니다.',
+    );
     expect(screen.getByRole('button', { name: '자동 분배' })).toHaveAttribute(
       'aria-expanded',
       'false',

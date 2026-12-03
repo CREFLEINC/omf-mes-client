@@ -4,6 +4,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest, toApiError } from '../../patterns/request';
+import { useStockScopeItemTypes } from '../../patterns/stock-scope';
 import type { CountFilterQuery } from './filters';
 import { LOCATION_LINE_PAGE_SIZE } from './line-replace-request';
 import {
@@ -49,6 +50,8 @@ export type CountListQuery = CountFilterQuery & {
   page?: number;
   /** 기본(50)이면 싣지 않는다 — 서버 기본값이 50이다(쪽 크기 선택 · #360). */
   size?: number;
+  /** 메뉴 범위의 품목유형(omf-all-around#375) — 화면이 아니라 범위(`StockScopeContext`)가 싣는다. */
+  itemTypeCode?: string[];
 };
 
 /**
@@ -96,10 +99,13 @@ const fetchInventoryCounts = async (
  */
 export const useInventoryCounts = (query: CountListQuery): UseQueryResult<CountListResult> => {
   const { client } = useApiClient();
+  /* 메뉴 범위의 품목이 담긴 실사만(omf-all-around#375) — 범위가 없으면 싣지 않는다(종전과 같다). */
+  const itemTypeCode = useStockScopeItemTypes();
+  const scoped = itemTypeCode === undefined ? query : { ...query, itemTypeCode };
 
   return useQuery({
-    queryKey: countKeys.list(query),
-    queryFn: () => fetchInventoryCounts(client, query),
+    queryKey: countKeys.list(scoped),
+    queryFn: () => fetchInventoryCounts(client, scoped),
   });
 };
 
@@ -264,12 +270,14 @@ export const useInventoryCountOpen = (
   options: InventoryCountOpenOptions,
 ): MasterWriteResult<InventoryCountCreate> => {
   const { client } = useApiClient();
+  /* 메뉴 범위의 품목만 실사표에 담는다(omf-all-around#375) — 담을 재고가 없으면 서버가 400 으로 알린다. */
+  const itemTypeCode = useStockScopeItemTypes();
 
   return useMasterWrite<InventoryCountCreate, InventoryCountDetailResponse>({
     request: (body, headers) =>
       client.POST('/inventory/counts', {
         params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
-        body,
+        body: itemTypeCode === undefined ? body : { ...body, itemTypeCode },
       }),
     etagPath: null,
     invalidateKeys: [countKeys.lists],

@@ -124,8 +124,46 @@ export const reduceWorkOrderCloseCandidateScreen = (
 
 const optionalFilter = (value: string): string | null => (value === '' ? null : value);
 
+const pad = (value: number, width: number): string => String(value).padStart(width, '0');
+
+/** 고정 오프셋(분)을 `+07:00` 꼴로. 대상 지역(한국·베트남)에 서머타임이 없어 하나로 충분하다. */
+const zoneOf = (offsetMinutes: number): string => {
+  const sign = offsetMinutes < 0 ? '-' : '+';
+  const absolute = Math.abs(offsetMinutes);
+  return `${sign}${pad(Math.floor(absolute / 60), 2)}:${pad(absolute % 60, 2)}`;
+};
+
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * 날짜 칸 값(`YYYY-MM-DD`)을 서버 계약의 `date-time` 경계로 바꾼다 — 서버는 날짜만 오면 400 을 낸다.
+ *
+ * 끝 경계는 **반열림**이다(서버가 `lt` 로 묻는다). 「그날까지」를 **익일 00:00:00** 으로 보낸다 —
+ * 진행현황 조회(`work-order-progress/period.ts`)와 같은 규약(L-3-1).
+ * 형식이 아니면 그대로 넘겨 서버가 칸 이름으로 사유를 돌려주게 한다.
+ */
+const toPlannedStartBound = (
+  value: string,
+  edge: 'from' | 'to',
+  offsetMinutes: number,
+): string | null => {
+  if (value === '') return null;
+  const match = DATE_PATTERN.exec(value);
+  if (match === null) return value;
+  const day = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + (edge === 'to' ? 1 : 0)),
+  );
+  const date = `${pad(day.getUTCFullYear(), 4)}-${pad(day.getUTCMonth() + 1, 2)}-${pad(day.getUTCDate(), 2)}`;
+  return `${date}T00:00:00${zoneOf(offsetMinutes)}`;
+};
+
+/**
+ * @param offsetMinutes 브라우저 시간대의 UTC 오프셋(분, 동쪽이 양수) — 호출부가 `-new Date().getTimezoneOffset()`
+ *   로 준다. 이 함수 안에서 «지금»을 읽지 않아 결과가 실행 환경에 따라 바뀌지 않는다.
+ */
 export const toWorkOrderCloseCandidateFilters = (
   state: WorkOrderCloseCandidateScreenState,
+  offsetMinutes: number,
 ): WorkOrderCloseFilters => {
   const productionOrderText = state.appliedFilters.productionOrderId.trim();
   const productionOrderId = productionOrderText === '' ? null : Number(productionOrderText);
@@ -154,8 +192,12 @@ export const toWorkOrderCloseCandidateFilters = (
       ? optionalFilter(state.appliedFilters.judgmentCode)
       : null,
     productionOrderId: canLoadCandidates ? productionOrderId : null,
-    plannedStartFrom: optionalFilter(state.appliedFilters.plannedStartFrom),
-    plannedStartTo: optionalFilter(state.appliedFilters.plannedStartTo),
+    plannedStartFrom: toPlannedStartBound(
+      state.appliedFilters.plannedStartFrom,
+      'from',
+      offsetMinutes,
+    ),
+    plannedStartTo: toPlannedStartBound(state.appliedFilters.plannedStartTo, 'to', offsetMinutes),
     page: isValidPage ? state.page : 1,
     size: state.pageSize,
   };

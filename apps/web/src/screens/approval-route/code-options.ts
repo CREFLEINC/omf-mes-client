@@ -17,6 +17,7 @@ export const PLACEHOLDER_APPROVAL_TYPE_CODES = [
   'GOODS_ISSUE_CANCEL',
   'SHIPMENT_CANCEL',
   'PRODUCTION_RESULT_CORRECT',
+  'STOCK_DIRECT_REGISTRATION',
 ] as const;
 
 /** 승인 유형 코드 → 사람이 읽는 이름 — 결재함과 같은 이름표를 쓴다. 목록에 없는 코드는 코드 그대로 보인다. */

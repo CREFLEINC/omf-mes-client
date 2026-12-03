@@ -10,7 +10,13 @@ import type { Translated } from './translated';
 export const stockStatus: Translated<typeof ko.stockStatus> = {
   title: 'Tra cứu tồn kho · trạng thái',
   breadcrumbRoot: 'Quản lý mua hàng / vật tư',
+  /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
+  detailTabs: {
+    info: 'Thông tin LOT',
+    history: 'Lịch sử nhập xuất',
+  },
   panes: {
+    search: 'Điều kiện tra cứu',
     list: 'Danh sách số dư tồn kho',
     detail: 'Chi tiết LOT',
     history: 'Lịch sử xuất nhập',
@@ -21,23 +27,61 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     lot: 'Theo LOT',
     location: 'Theo vị trí',
   },
+  filterLabels: {
+    warehouse: 'Chọn kho',
+    item: 'Chọn mặt hàng',
+    inboundLotNo: 'Tìm số LOT nhập',
+    location: 'Chọn vị trí',
+    lot: 'Chọn số LOT',
+    qualityStatus: 'Chọn trạng thái chất lượng',
+    inventoryStatus: 'Chọn trạng thái tồn kho',
+    ownership: 'Chọn loại sở hữu',
+  },
   fields: {
     warehouse: 'Kho',
     item: 'Mặt hàng',
-    lot: 'LOT',
+    lot: 'Số LOT',
     location: 'Vị trí',
     qualityStatus: 'Trạng thái chất lượng',
     inventoryStatus: 'Trạng thái tồn kho',
     ownership: 'Phân loại sở hữu',
-    includeZero: 'Gồm cả số dư 0',
+    includeZero: 'Gồm cả tồn kho bằng 0',
+    pendingOnly: 'Chỉ xem chờ xử lý sau phán định',
     inboundLotNo: 'Số LOT nhập hàng',
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
+  },
+  rowDetail: {
+    info: 'Thông tin tồn kho',
+    summary: 'Dòng đã chọn',
+    lots: 'Tồn kho theo LOT',
+    lotNo: 'Số LOT',
+    noLots: 'Dòng này không có tồn kho theo LOT',
+    pending: 'Quyết định chờ xử lý',
+    noPending: 'Không có quyết định chờ xử lý',
+    decisionType: 'Quyết định',
+    decisionQty: 'Số lượng quyết định',
+    noSelectionTitle: 'Chưa chọn tồn kho nào',
+    noSelectionDescription: 'Chọn một tồn kho trong danh sách để xem thông tin chi tiết.',
+  },
+  pick: {
+    reinstateTitle: 'Chọn quyết định để đăng ký lại',
+    disposalTitle: 'Chọn quyết định để yêu cầu hủy',
+    close: 'Đóng',
+    next: 'Tiếp',
+    option: (lotNo: string, typeName: string, qty: number): string =>
+      `${lotNo} · ${typeName} · ${qty.toLocaleString('vi-VN')}`,
+    types: { NORMAL: 'Bình thường', CONCESSION: 'Chấp nhận đặc biệt', SCRAP: 'Hủy' },
   },
   actions: {
     prevPage: 'Trước',
     nextPage: 'Sau',
     goFirstPage: 'Về trang đầu',
     refresh: 'Làm mới',
+    returnsShortcut: 'Đăng ký lại · yêu cầu hủy → quản lý tồn kho thành phẩm',
+    reinstate: 'Đăng ký lại',
+    requestDisposal: 'Yêu cầu hủy',
+    /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
+    noDisposition: 'Không có quyết định cần tái nhập · yêu cầu hủy',
     select: 'Chọn',
     selectRow: (lotName: string): string => `Chọn ${lotName}`,
     deselectRow: (lotName: string): string => `Bỏ chọn ${lotName}`,
@@ -78,6 +122,10 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     location: (name: string): string => `Vị trí: ${name}`,
   },
   filters: {
+    /** 탭 줄 오른쪽 품질 상태 칩의 접근명(사용자 지시 2026-12-02). */
+    qualityChipOn: (label: string): string => `Chỉ xem ${label}`,
+    qualityChipOff: (label: string): string => `Bỏ lọc ${label}`,
+    qualityChipCount: (label: string, count: number): string => `${label} ${String(count)}`,
     all: 'Tất cả',
     lookupTruncated:
       'Danh sách chọn chỉ hiện một phần đầu. Nếu không thấy giá trị cần tìm, hãy báo người phụ trách.',
@@ -90,6 +138,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     chipInventoryStatus: (value: string): string => `Trạng thái tồn kho: ${value}`,
     chipOwnership: (value: string): string => `Phân loại sở hữu: ${value}`,
     chipIncludeZero: 'Gồm cả số dư 0',
+    chipPendingOnly: 'Chỉ chờ xử lý',
     chipRemoveWarehouse: 'Bỏ điều kiện kho',
     chipRemoveItem: 'Bỏ điều kiện mặt hàng',
     chipRemoveLot: 'Bỏ điều kiện LOT',
@@ -98,6 +147,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     chipRemoveInventoryStatus: 'Bỏ điều kiện trạng thái tồn kho',
     chipRemoveOwnership: 'Bỏ điều kiện phân loại sở hữu',
     chipRemoveIncludeZero: 'Bỏ gồm cả số dư 0',
+    chipRemovePendingOnly: 'Bỏ chỉ chờ xử lý',
     chipInboundLotNo: (value: string): string => `Số LOT nhập hàng: ${value}`,
     chipRemoveInboundLotNo: 'Bỏ điều kiện số LOT nhập hàng',
     chipInboundLot: (value: string): string => `LOT nhập hàng ${value}`,
@@ -110,10 +160,12 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     totalOnly: (total: number): string => `Tổng ${String(total)} dòng`,
   },
   empty: {
-    notQueriedTitle: 'Chưa tra cứu',
+    notQueriedTitle: 'Hãy chọn kho để xem tồn kho',
     beyondLastTitle: 'Trang này không có kết quả',
     noResultTitle: 'Không có tồn kho nào khớp điều kiện',
     noSelectionTitle: 'Chưa chọn LOT nào',
+    noSelectionDescription:
+      'Chọn một LOT trong danh sách để xem thông tin và tái nhập · yêu cầu hủy.',
   },
   values: {
     empty: '—',
@@ -129,6 +181,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   detail: {
     attributes: (lotNo: string): string => `LOT ${lotNo}`,
     quantities: 'Số lượng hiện tại',
+    info: 'Thông tin LOT',
     onHandQty: 'Hiện có',
     reservedQty: 'Đã đặt trước',
     pickedQty: 'Đã lấy hàng',
@@ -165,6 +218,24 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     },
   },
   history: {
+    codeNames: {
+      transactionType: {
+        GOODS_RECEIPT: 'Nhập kho',
+        GOODS_ISSUE: 'Xuất kho',
+        INVENTORY_ADJUSTMENT: 'Điều chỉnh tồn kho',
+        STOCK_TRANSFER: 'Chuyển kho',
+        RECYCLE_ENTRY: 'Tái chế',
+        LOT_SPLIT: 'Tách LOT',
+      } as Readonly<Record<string, string>>,
+      sourceDocumentType: {
+        GOODS_RECEIPT: 'Phiếu nhập kho',
+        GOODS_ISSUE: 'Phiếu xuất kho',
+        INVENTORY_ADJUSTMENT: 'Phiếu điều chỉnh',
+        STOCK_TRANSFER: 'Phiếu chuyển kho',
+        RECYCLE_ENTRY: 'Phiếu tái chế',
+      } as Readonly<Record<string, string>>,
+      status: { POSTED: 'Đã ghi sổ', CANCELLED: 'Đã hủy' } as Readonly<Record<string, string>>,
+    },
     periodFrom: 'Ngày làm việc bắt đầu',
     periodTo: 'Ngày làm việc kết thúc',
     table: {
@@ -174,11 +245,8 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       sourceDocumentType: 'Phiếu gốc',
       status: 'Trạng thái',
       occurredAt: 'Thời điểm phát sinh',
-      select: 'Dòng',
     },
     reversal: 'Xử lý đảo',
-    showLines: 'Xem',
-    hideLines: 'Đóng',
     showLinesRow: (transactionNo: string): string => `Xem các dòng của ${transactionNo}`,
     hideLinesRow: (transactionNo: string): string => `Đóng các dòng của ${transactionNo}`,
     empty: {
@@ -186,6 +254,8 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       beyondLastTitle: 'Trang này không có lịch sử',
       noResultTitle: 'Không có ghi nhận biến động nào trong khoảng này',
       noSelectionTitle: 'Chưa chọn giao dịch nào',
+      noSelectionDescription:
+        'Bấm vào một dòng giao dịch trong lịch sử nhập xuất để xem các dòng của giao dịch đó.',
     },
     lines: {
       title: 'Dòng giao dịch',

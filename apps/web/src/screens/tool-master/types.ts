@@ -44,6 +44,13 @@ export interface ToolFormValues {
   /** 등록에서만 고른다. 계약이 수정 본문에 받지 않는다 */
   plantId: string;
   cavityCount: string;
+  /**
+   * 사용 캐비티 수 — 한쪽이 막혀 줄여 쓰는 수(사용자 결정 2026-12-02 「A, B」 · 서버 #1219). **빈 칸은 「전부 사용」**
+   * 이다 — 뒤에 캐비티 수를 고치면 따라간다. 계획의 기준 수량이 이 값을 쓴다.
+   */
+  activeCavityCount: string;
+  /** 사용 캐비티를 줄인 까닭. 줄이지 않았으면 보내지 않는다. */
+  activeCavityReason: string;
   guaranteedShotCount: string;
   pmTriggerTypeCode: string;
   pmCycleInterval: string;

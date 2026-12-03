@@ -13,6 +13,7 @@ import { useEffect, useId, useState, type JSX } from 'react';
 import { InfoFacts, type InfoFact } from '../../patterns/info-facts';
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { Select } from '../../patterns/select';
+import { noWorkOrder } from '../../patterns/wip-candidate-work-order';
 import { parseAdjustQty } from './adjustment-dialog';
 import {
   adjustmentErrorText,
@@ -136,7 +137,7 @@ export const WipInputDialog = ({
     const recheckFacts: InfoFact[] = [
       { label: d.workOrder, value: workOrderNo, isKey: true },
       { label: r.lot, value: picked.lotNo },
-      { label: r.producedOn, value: r.producedOnValue(picked.producedOn, picked.workOrderNo) },
+      { label: r.producedOn, value: r.producedOnValue(picked.producedOn, noWorkOrder(picked.workOrderNo)) },
       {
         label: r.qty,
         value: r.qtyValue(
@@ -303,7 +304,7 @@ export const WipInputDialog = ({
                       <td>{item.producedOn}</td>
                       <td>
                         <span className="work-order-final-close-item">
-                          <span className="is-mono">{item.workOrderNo}</span>
+                          <span className="is-mono">{noWorkOrder(item.workOrderNo)}</span>
                           {item.productionPlanNo !== undefined && (
                             <span className="field-note">{item.productionPlanNo}</span>
                           )}

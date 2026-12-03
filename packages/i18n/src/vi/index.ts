@@ -42,6 +42,8 @@ import { expeditedShipment } from './expedited-shipment';
 import { gaugeCalibration } from './gauge-calibration';
 import { gaugeMaster } from './gauge-master';
 import { goodsIssueQr } from './goods-issue-qr';
+import { popDirectLotLabel } from './pop-direct-lot-label';
+import { stockDirectRegistration } from './stock-direct-registration';
 import { goodsReceipt } from './goods-receipt';
 import { httpError } from './http-error';
 import { inboundReceipt } from './inbound-receipt';
@@ -86,6 +88,7 @@ import { pendingCode } from './pending-code';
 import { physicalCount } from './physical-count';
 import { poChangeReview } from './po-change-review';
 import { popLocationLabel } from './pop-location-label';
+import { popStockInquiry } from './pop-stock-inquiry';
 import { inspectionDocuments } from './inspection-documents';
 import { inspectionHistory } from './inspection-history';
 import { fourMInputs } from './four-m-inputs';
@@ -213,6 +216,8 @@ export const vi: Translated<Messages> = {
   gaugeCalibration,
   gaugeMaster,
   goodsIssueQr,
+  popDirectLotLabel,
+  stockDirectRegistration,
   goodsReceipt,
   httpError,
   inboundReceipt,
@@ -257,6 +262,7 @@ export const vi: Translated<Messages> = {
   physicalCount,
   poChangeReview,
   popLocationLabel,
+  popStockInquiry,
   inspectionDocuments,
   inspectionHistory,
   fourMInputs,

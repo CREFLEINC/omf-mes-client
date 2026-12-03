@@ -1,0 +1,170 @@
+/* P-06-03 직접 등록 LOT 라벨 — 분할 LOT 라벨(P-01-02 `goods-issue-qr/uniform.css`)과 같은 모양(화면 전용 `pdl-*`).
+ * 공통 모양은 `app/pop-uniform.css`. */
+
+.pdl-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* ── 위 구획: 스캔 칸 ── */
+.pdl-top > .pu-card-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.pdl-scan {
+  flex: 1;
+  min-width: 0;
+}
+
+.pdl-scan .pu-help {
+  margin: 0;
+}
+
+/* ── 아래 구획: 탭 머리 + 표 + 쪽 넘김 ── */
+.pdl-list .pu-card-head > .pu-seg {
+  flex: none;
+  width: 380px;
+}
+
+.pdl-list > .pu-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pdl-list > .pu-card-body > * {
+  flex: none;
+}
+
+.pdl-list > .pu-card-body > .pdl-table,
+.pdl-list > .pu-card-body > .pu-empty {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* 목록 아래 줄 — 왼쪽 [최신순 | 오래된순], 오른쪽 쪽 넘김(공용 `.lo-foot`). */
+.pdl-foot {
+  gap: 12px;
+}
+
+.pdl-reasons .pu-label .aside {
+  margin-left: 8px;
+}
+
+/*
+ * 재인쇄 사유 — 4칸 고정이면 긴 사유(「재구성으로 수량 변경」)가 칸 밖으로 넘쳤다(사용자 지시 2026-12-02 「화면에 따라 적절히 배치」).
+ * 칸마다 글자 폭에서 시작해 남는 폭을 한 줄의 칸들이 나눠 갖는다 — 다 들어가면 한 줄, 좁으면 다음 줄로 내려간다.
+ */
+.pdl-reasons .pu-tiles {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.pdl-reasons .pu-tiles > .pu-tile {
+  flex: 1 1 auto;
+  min-width: min(100%, max-content);
+}
+
+/* 표: 바깥 칸(`pdl-table`)이 남는 높이를 갖고 쪽 건수를 잰다. */
+.pdl-table {
+  overflow: hidden;
+}
+
+.pdl-table > .pu-table-wrap {
+  max-height: 100%;
+}
+
+.pdl-table tbody tr {
+  cursor: pointer;
+}
+
+.pdl-table .pu-table td.pdl-lotcol {
+  max-width: 340px;
+}
+
+.pdl-lotno {
+  display: block;
+  font-weight: 700;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdl-one {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdl-table .pdl-box.pdl-box {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--pu-line);
+  border-radius: 6px;
+  background: var(--pu-field);
+  color: var(--pu-on-primary);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.pdl-table .pdl-box.pdl-box[aria-checked='true'] {
+  background: var(--pu-primary);
+  border-color: var(--pu-primary);
+}
+
+.pdl-box .pu-ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+
+/* 1024 단말: 보기 바꿈을 좁히고 LOT 번호 글자를 줄인다. */
+@media (max-width: 1100px) {
+  .pdl-list .pu-card-head > .pu-seg {
+    width: 300px;
+  }
+
+  /* LOT 번호는 두 줄로 접어 폭을 줄이고, 그 폭을 품목명 · 위치에 넘긴다. */
+  .pdl-lotno {
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+
+  .pdl-table .pu-table td.pdl-lotcol {
+    max-width: none;
+  }
+
+  /* 번호 글꼴의 17자 폭 = 두 줄(34자 번호). */
+  .pdl-table .pdl-lotno {
+    width: 17.5ch;
+  }
+
+  /* 품목명 · 위치는 「BUSH…」「자…」로 잘리지 않게 두 줄까지 접고, 칸 폭도 글자 몇 자는 지킨다(사용자 지시 2026-12-02). */
+  .pdl-one {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+}

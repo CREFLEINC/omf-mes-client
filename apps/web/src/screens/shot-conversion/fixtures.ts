@@ -97,6 +97,8 @@ export const makeMold = (moldId: number, moldCode: string, cavityCount: number):
   moldName: `${moldCode} 금형`,
   toolTypeCode: 'MOLD',
   cavityCount,
+  activeCavityCount: cavityCount,
+  activeCavityReason: null,
   currentShotCount: 0,
   pmTriggerTypeCode: 'SHOT',
   statusCode: 'IN_SERVICE',

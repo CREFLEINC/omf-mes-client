@@ -38,6 +38,11 @@ export interface BalanceFilters {
   /** 잔액이 0인 줄도 내릴지. 계약 기본값이 거짓이다. */
   includeZero: boolean;
   /**
+   * 「처리 대기만」 — 처분 판정은 끝났지만 재등록 · 폐기 요청을 다 하지 않은 LOT 의 줄만(요청 `actionPendingOnly` ·
+   * omf-all-around#375). 반품·클레임 바로가기가 켠 채로 연다.
+   */
+  pendingOnly: boolean;
+  /**
    * 005 FR-035 — 입하 LOT 번호(정확 일치 · 요청 `inboundLotNo`). 계약이 범위 조건(창고 · 품목 · LOT 중 하나)으로
    * 인정해 **창고 없이 이것만으로 조회된다.**
    */
@@ -59,6 +64,7 @@ export const EMPTY_FILTERS: BalanceFilters = {
   inventoryStatus: '',
   ownership: '',
   includeZero: false,
+  pendingOnly: false,
   inboundLotNo: '',
   inboundLot: '',
 };
@@ -73,6 +79,7 @@ const URL_KEYS = {
   inventoryStatus: 'is',
   ownership: 'own',
   includeZero: 'zero',
+  pendingOnly: 'pending',
   inboundLotNo: 'ilno',
   inboundLot: 'il',
 } as const satisfies Record<keyof BalanceFilters, string>;
@@ -95,6 +102,8 @@ export const SELECTION_KEYS = {
   historyTo: 'hto',
   historyPage: 'hpage',
   historySize: 'hsize',
+  /** 이력 정렬 — 기본(영업일 내림차순)이면 적지 않는다(omf-all-around#379). */
+  historySort: 'hsort',
   transaction: 'tx',
 } as const;
 
@@ -129,6 +138,7 @@ export const readFilters = (params: URLSearchParams): BalanceFilters => ({
   ownership: params.get(URL_KEYS.ownership) ?? '',
   /* 계약 기본값이 거짓이다. 참을 뜻하는 한 가지 표기만 켠 것으로 읽는다. */
   includeZero: params.get(URL_KEYS.includeZero) === 'true',
+  pendingOnly: params.get(URL_KEYS.pendingOnly) === 'true',
   inboundLotNo: (params.get(URL_KEYS.inboundLotNo) ?? '').trim(),
   inboundLot: readInboundLotParam(params.get(URL_KEYS.inboundLot) ?? ''),
 });
@@ -188,7 +198,7 @@ export const hasScopeCondition = (filters: BalanceFilters): boolean =>
  * 즉 **값이 잘못됐다**」. 정상적으로 걸려 결과를 좁히고 있는 조건에 그 표를 붙이면
  * 사용자는 결과가 좁아진 이유를 알 수 없다(#47과 같은 갈래).
  *
- * **읽는 자리에서 판정한다** — `resolveViewAxis`와 같은 갈래다. 제거 핸들러마다 흩어 놓으면
+ * **읽는 자리에서 판정한다** — 모르는 보기 값을 기본 보기로 읽는 것과 같은 갈래다. 제거 핸들러마다 흩어 놓으면
  * 주소 진입·뒤로가기처럼 핸들러를 거치지 않는 경로가 새고, 관계가 늘 때마다 손댈 곳이 는다.
  *
  * **주소는 고쳐 쓰지 않는다.** 부모를 다시 채우면 원하던 조건이 되살아나야 하고,
@@ -325,6 +335,7 @@ export const toSearchParams = (
   }
 
   if (filters.includeZero) next.set(URL_KEYS.includeZero, 'true');
+  if (filters.pendingOnly) next.set(URL_KEYS.pendingOnly, 'true');
   if (view !== DEFAULT_VIEW) next.set(VIEW_KEY, view);
   if (sort !== null) next.set(SORT_KEY, sort);
   if (page > 1) next.set(PAGE_KEY, String(page));
@@ -346,6 +357,7 @@ export interface BalanceFilterQuery {
   inventoryStatusCode?: BalanceQueryParams['inventoryStatusCode'];
   ownershipTypeCode?: string;
   includeZero?: true;
+  actionPendingOnly?: true;
   /** 005 FR-035 — 입하 LOT(행에서 고른 것) · 입하 LOT 번호(조건 칸). */
   inboundLotId?: number;
   inboundLotNo?: string;
@@ -373,6 +385,7 @@ export const toBalanceFilterQuery = (filters: BalanceFilters): BalanceFilterQuer
     ...(filters.ownership === '' ? {} : { ownershipTypeCode: filters.ownership }),
     /* 계약 기본값이 거짓이라 꺼진 상태를 실을 이유가 없다. */
     ...(filters.includeZero ? { includeZero: true as const } : {}),
+    ...(filters.pendingOnly ? { actionPendingOnly: true as const } : {}),
     ...(inboundLot === null ? {} : { inboundLotId: inboundLot.inboundLotId }),
     ...(inboundLotNo === '' ? {} : { inboundLotNo }),
   };
@@ -440,6 +453,11 @@ export const toFilterChips = (filters: BalanceFilters, names: FilterChipNames): 
       key: 'includeZero',
       label: t.filters.chipIncludeZero,
       removeLabel: t.filters.chipRemoveIncludeZero,
+    },
+    {
+      key: 'pendingOnly',
+      label: t.filters.chipPendingOnly,
+      removeLabel: t.filters.chipRemovePendingOnly,
     },
     {
       key: 'inboundLotNo',

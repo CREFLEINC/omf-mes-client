@@ -3,13 +3,17 @@ import { takenLineShifts } from './line-day-plans';
 import type { PlanShift } from './plan-shifts';
 import {
   ALL_SHIFTS,
+  baseCycle,
   bottleneckCycle,
   distributionCells,
+  lineShiftItems,
   segmentCycleQty,
   expandSegment,
   previewSegments,
   type DistributionSegment,
   type DistributionTarget,
+  type LineContext,
+  type PreviewContext,
 } from './segmented-distribution-model';
 const targets: DistributionTarget[] = [
   {
@@ -552,8 +556,260 @@ describe('표준 C/T 기준 수량 — 표준 C/T 동안 N개(사용자 결정 2
     /* 교대를 모르면 하루 상한 1,440(기준 수량 1) × 기준 수량. */
     expect(capacity()).toBe(5760);
     expect(capacity('3')).toBe(4320);
-    expect(segmentCycleQty(target, { cycleQty: '' })).toBe(4);
-    expect(segmentCycleQty(target, { cycleQty: '0' })).toBeNull();
-    expect(segmentCycleQty(target, { cycleQty: 'x' })).toBeNull();
+    expect(segmentCycleQty(4, { cycleQty: '' })).toBe(4);
+    expect(segmentCycleQty(4, { cycleQty: '0' })).toBeNull();
+    expect(segmentCycleQty(4, { cycleQty: 'x' })).toBeNull();
+  });
+});
+
+describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #1222, 사용자 2026-12-02)', () => {
+  const day: PlanShift = {
+    id: 36,
+    plantId: 1,
+    code: 'D',
+    name: '주간',
+    startTime: '07:00:00',
+    endTime: '20:00:00',
+    crossesMidnight: false,
+  };
+  const night: PlanShift = {
+    ...day,
+    id: 37,
+    code: 'N',
+    name: '야간',
+    startTime: '20:00:00',
+    endTime: '07:00:00',
+    crossesMidnight: true,
+  };
+  /* 품목 100(분배할 품목) · 200(다른 계획). C/T 60초, 금형이 필요한 공정. */
+  const plant: DistributionTarget = {
+    ...targets[0]!,
+    itemId: 100,
+    pending: 100_000,
+    decimalScale: 0,
+    cycleOperations: [{ seconds: 60, moldRequired: true }],
+    shifts: [day, night],
+  };
+  /* 주간 가동 700분(점심 · 휴식 80분 뺌) · 야간 580분. */
+  const calendar = (dates: string[]) =>
+    new Map([
+      [
+        '1',
+        dates.map((date) => ({
+          date,
+          statusCode: 'WORKING',
+          capacityQty: 1280,
+          shifts: [
+            { shiftId: 36, availableSeconds: 42_000, capacityQty: 700 },
+            { shiftId: 37, availableSeconds: 34_800, capacityQty: 580 },
+          ],
+        })),
+      ],
+    ]);
+  const changeovers = new Map([
+    [
+      100,
+      {
+        moldId: 9,
+        cavityCount: 4,
+        activeCavityCount: 3,
+        moldChangeSeconds: 1800,
+        purgeSeconds: 900,
+      },
+    ],
+    [
+      200,
+      {
+        moldId: 8,
+        cavityCount: 2,
+        activeCavityCount: 2,
+        moldChangeSeconds: 600,
+        purgeSeconds: 300,
+      },
+    ],
+  ]);
+  const context = (lastPlanBefore: LineContext['lastPlanBefore'] = null): PreviewContext => ({
+    lines: new Map([['1', { changeovers, lastPlanBefore }]]),
+  });
+  const row = segment({
+    shiftId: ALL_SHIFTS,
+    start: '2026-12-02',
+    end: '2026-12-03',
+    quantity: '100000',
+  });
+
+  it('칸 최대 수량은 휴식을 뺀 교대 가동 시간과 라인 기본 금형의 사용 캐비티로 센다', () => {
+    const cells = distributionCells(
+      [plant],
+      [row],
+      [],
+      calendar(['2026-12-02', '2026-12-03']),
+      undefined,
+      context({ planDate: '2026-12-01', shiftId: '37', itemId: 100, moldId: 9 }),
+    );
+    /* 앞 계획이 같은 품목이라 전환 없음 — 42,000초 ÷ 60 × 3 = 2,100, 야간 34,800초 ÷ 60 × 3 = 1,740. */
+    expect(cells.map((cell) => [cell.date, cell.shiftId, cell.capacity, cell.changeover])).toEqual([
+      ['2026-12-02', '36', 2100, undefined],
+      ['2026-12-02', '37', 1740, undefined],
+      ['2026-12-03', '36', 2100, undefined],
+      ['2026-12-03', '37', 1740, undefined],
+    ]);
+  });
+  it('라인에 앞 계획이 없으면 첫 칸도 금형 교체와 퍼징을 빼지 않는다(사용자 2026-12-02)', () => {
+    const result = previewSegments(
+      [plant],
+      [{ ...row, quantity: '3000' }],
+      [],
+      calendar(['2026-12-02', '2026-12-03']),
+      undefined,
+      undefined,
+      context(),
+    );
+    /* 전환 없음 — 42,000초 ÷ 60 × 3 = 2,100, 남은 900 은 야간. */
+    expect(
+      result.drafts.map((draft) => [draft.planDate, draft.plannedShiftId, draft.plannedQty]),
+    ).toEqual([
+      ['2026-12-02', '36', '2100'],
+      ['2026-12-02', '37', '900'],
+    ]);
+    expect(result.cells.slice(0, 2).map((cell) => [cell.capacity, cell.changeover])).toEqual([
+      [2100, undefined],
+      [1740, undefined],
+    ]);
+  });
+  it('기간 직전 계획이 다른 품목이면 첫 칸에서 금형 교체와 퍼징을 빼고, 이어 채운 칸은 빼지 않는다', () => {
+    const result = previewSegments(
+      [plant],
+      [{ ...row, quantity: '3000' }],
+      [],
+      calendar(['2026-12-02', '2026-12-03']),
+      undefined,
+      undefined,
+      context({ planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 }),
+    );
+    /* (42,000 − 1,800 − 900)초 ÷ 60 × 3 = 1,965. 다음 칸은 같은 품목이 이어진다. */
+    expect(
+      result.drafts.map((draft) => [draft.planDate, draft.plannedShiftId, draft.plannedQty]),
+    ).toEqual([
+      ['2026-12-02', '36', '1965'],
+      ['2026-12-02', '37', '1035'],
+    ]);
+    expect(result.cells.slice(0, 2).map((cell) => [cell.capacity, cell.changeover])).toEqual([
+      [1965, { purge: true, moldChange: true, seconds: 2700 }],
+      [1740, undefined],
+    ]);
+  });
+  it('앞 칸에 다른 품목 계획이 있으면 그 뒤 첫 칸에서 퍼징을, 기본 금형이 다르면 금형 교체도 뺀다', () => {
+    const taken = takenLineShifts([
+      { planDate: '2026-12-02', plannedLineId: '1', plannedShiftId: '36', by: 'PD-200' },
+    ]);
+    const takenItems = lineShiftItems([
+      { planDate: '2026-12-02', plannedLineId: '1', plannedShiftId: '36', itemId: 200 },
+    ]);
+    const result = previewSegments(
+      [plant],
+      [{ ...row, quantity: '1000' }],
+      [],
+      calendar(['2026-12-02', '2026-12-03']),
+      undefined,
+      taken,
+      { ...context({ planDate: '2026-12-01', shiftId: '37', itemId: 100, moldId: 9 }), takenItems },
+    );
+    expect(
+      result.drafts.map((draft) => [draft.planDate, draft.plannedShiftId, draft.plannedQty]),
+    ).toEqual([['2026-12-02', '37', '1000']]);
+    /* 야간: (34,800 − 1,800 − 900)초 ÷ 60 × 3 = 1,605. */
+    expect(
+      result.cells.find((cell) => cell.date === '2026-12-02' && cell.shiftId === '37'),
+    ).toMatchObject({
+      capacity: 1605,
+      changeover: { purge: true, moldChange: true, seconds: 2700 },
+    });
+  });
+  it('조건 줄에서 고친 금형 교체 · 퍼징 시간을 이번 분배에만 쓴다 — 0 이면 빼지 않는다', () => {
+    const cellOf = (patch: Partial<DistributionSegment>) =>
+      distributionCells(
+        [plant],
+        [{ ...row, ...patch }],
+        [],
+        calendar(['2026-12-02']),
+        undefined,
+        context({ planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 }),
+      )[0];
+    /* 기본 금형 교체 30분 · 퍼징 15분 → 금형 교체만 40분으로: (42,000 − 2,400 − 900) ÷ 60 × 3 = 1,935. */
+    expect(cellOf({ moldChangeMinutes: '40' })).toMatchObject({
+      capacity: 1935,
+      changeover: { purge: true, moldChange: true, seconds: 3300 },
+    });
+    /* 둘 다 0 이면 전환 없음 — 42,000 ÷ 60 × 3 = 2,100. */
+    expect(cellOf({ moldChangeMinutes: '0', purgeMinutes: '0' })).toMatchObject({ capacity: 2100 });
+    expect(cellOf({ moldChangeMinutes: '0', purgeMinutes: '0' })?.changeover).toBeUndefined();
+    /* 잘못된 값은 칸 판정에서 기본값을 쓰고, 분배는 막는다. */
+    expect(cellOf({ purgeMinutes: '1500' })?.capacity).toBe(1965);
+    expect(() =>
+      previewSegments(
+        [plant],
+        [{ ...row, purgeMinutes: '1500' }],
+        [],
+        calendar(['2026-12-02']),
+        undefined,
+        undefined,
+        context({ planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 }),
+      ),
+    ).toThrow('금형 교체와 퍼징 시간은 0~1440 사이의 정수(분)로 입력해 주세요.');
+  });
+  it('설비 · 금형 연결이 없는 품목도 조건 줄에 적은 퍼징 시간을 뺀다', () => {
+    const empty = {
+      changeovers: new Map(),
+      lastPlanBefore: { planDate: '2026-12-01', shiftId: '37', itemId: 200, moldId: 8 },
+    };
+    const cells = distributionCells(
+      [plant],
+      [{ ...row, purgeMinutes: '20' }],
+      [],
+      calendar(['2026-12-02']),
+      undefined,
+      { lines: new Map([[row.id, empty]]) },
+    );
+    /* 기준 수량 1(금형 모름): (42,000 − 1,200) ÷ 60 = 680. */
+    expect(cells[0]).toMatchObject({
+      capacity: 680,
+      changeover: { purge: true, moldChange: false, seconds: 1200 },
+    });
+  });
+  it('이번 분배에서 고친 기준 수량이 금형 사용 캐비티보다 앞선다', () => {
+    const cells = distributionCells(
+      [plant],
+      [{ ...row, cycleQty: '2' }],
+      [],
+      calendar(['2026-12-02']).set('1', calendar(['2026-12-02']).get('1')!),
+      undefined,
+      context({ planDate: '2026-12-01', shiftId: '37', itemId: 100, moldId: 9 }),
+    );
+    expect(cells[0]?.capacity).toBe(1400);
+  });
+  it('금형이 필요 없는 공정이 병목이면 기준 수량은 1이다', () => {
+    expect(
+      baseCycle(
+        {
+          cycleOperations: [
+            { seconds: 60, moldRequired: true },
+            { seconds: 30, moldRequired: false },
+          ],
+        },
+        4,
+      ),
+    ).toEqual({ seconds: 30, qty: 1 });
+    expect(
+      baseCycle(
+        {
+          cycleOperations: [
+            { seconds: 60, moldRequired: true },
+            { seconds: 10, moldRequired: false },
+          ],
+        },
+        4,
+      ),
+    ).toEqual({ seconds: 60, qty: 4 });
   });
 });

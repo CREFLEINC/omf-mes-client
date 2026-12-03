@@ -12,6 +12,8 @@ const make = (overrides: Partial<ToolFormValues> = {}): ToolFormValues => ({
   toolTypeCode: 'MOLD',
   plantId: '11',
   cavityCount: '1',
+  activeCavityCount: '',
+  activeCavityReason: '',
   guaranteedShotCount: '',
   pmTriggerTypeCode: 'NONE',
   pmCycleInterval: '',
@@ -131,5 +133,20 @@ describe('TOOL_FORM_FIELDS', () => {
    */
   it('폼 값의 이름과 정확히 같은 아홉이다', () => {
     expect([...TOOL_FORM_FIELDS].sort()).toEqual(Object.keys(make()).sort());
+  });
+});
+
+describe('validateTool — 사용 캐비티(서버 #1219)', () => {
+  it('비우면 전부 사용이고, 적으면 1 이상 캐비티 수 이하의 정수다', () => {
+    expect(validate({ cavityCount: '4' }).activeCavityCount).toBeUndefined();
+    expect(
+      validate({ cavityCount: '4', activeCavityCount: '3' }).activeCavityCount,
+    ).toBeUndefined();
+    expect(validate({ cavityCount: '4', activeCavityCount: '5' }).activeCavityCount).toBe(
+      t.activeCavityRange,
+    );
+    expect(validate({ cavityCount: '4', activeCavityCount: '0' }).activeCavityCount).toBe(
+      t.activeCavityRange,
+    );
   });
 });

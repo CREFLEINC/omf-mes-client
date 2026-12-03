@@ -1,11 +1,11 @@
 import type { ApiClient } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import type { BusinessPeriodQuery } from './business-period';
 import type { BalanceFilterQuery } from './filters';
-import type { SortQuery } from './sort';
+import type { HistorySortKey, SortQuery } from './sort';
 import {
   toBalanceView,
   toLotDetailView,
@@ -62,6 +62,8 @@ export type BalanceListQuery = GroupByQuery &
     page?: number;
     /** 기본(50)이면 싣지 않는다 — 서버 기본값이 50이다(쪽 크기 선택 · #360). */
     size?: number;
+    /** 메뉴 범위의 품목유형 — 자재 / 제품 재고 관리가 늘 싣는다(omf-all-around#375 · `patterns/stock-scope.ts`). */
+    itemTypeCode?: string[];
   };
 
 /**
@@ -72,6 +74,8 @@ export type BalanceListQuery = GroupByQuery &
  * 다음 사람이 「어딘가 무효화하는 코드가 있다」고 읽는다.
  */
 export const balanceKeys = {
+  /** 재등록 · 폐기 요청을 저장하면 이 묶음을 다시 부른다(omf-all-around#375). */
+  all: ['inventory-balances'] as const,
   list: (query: BalanceListQuery | null) => ['inventory-balances', 'list', query] as const,
 };
 
@@ -116,6 +120,41 @@ export const useBalanceList = (
       return fetchBalances(client, query);
     },
   });
+};
+
+/**
+ * 탭 줄 품질 상태 칩의 건수(사용자 지시 2026-12-02) — 지금 목록과 같은 조건에서 품질 상태만 빼고, 상태마다 한 줄만 받아
+ * 쪽 정보의 전체 건수를 쓴다(검사 조회 · 판정 상태 칩과 같은 방식). 정렬 · 쪽은 건수와 무관해 뺀다 — 쪽을 넘겨도 다시 세지 않는다.
+ * 조회 전(`null`)이면 세지 않는다. 아직 못 받았거나 실패한 상태는 `undefined`.
+ */
+export const useQualityStatusCounts = (
+  query: BalanceListQuery | null,
+  codes: readonly string[],
+): Record<string, number | undefined> => {
+  const { client } = useApiClient();
+  const base =
+    query === null
+      ? null
+      : (({ qualityStatusCode: _quality, sort: _sort, page: _page, size: _size, ...rest }) => rest)(
+          query,
+        );
+  const results = useQueries({
+    queries: codes.map((code) => {
+      const countQuery =
+        base === null ? null : { ...base, qualityStatusCode: code, page: 1, size: 1 };
+
+      return {
+        queryKey: [...balanceKeys.all, 'quality-count', countQuery] as const,
+        enabled: countQuery !== null,
+        queryFn: () => {
+          if (countQuery === null) throw new Error('조회 전에는 세지 않습니다.');
+          return fetchBalances(client, countQuery).then((result) => result.page.total);
+        },
+      };
+    }),
+  });
+
+  return Object.fromEntries(codes.map((code, index) => [code, results[index]?.data]));
 };
 
 export const lotKeys = {
@@ -169,6 +208,8 @@ export const useLotDetail = (lotId: number | null): UseQueryResult<LotDetailView
  */
 export type TransactionListQuery = BusinessPeriodQuery & {
   lotId: number;
+  /** 기본(영업일 내림차순)이면 싣지 않는다 — 서버 기본값과 같다(omf-all-around#379). */
+  sort?: HistorySortKey;
   /** 첫 쪽이면 싣지 않는다 — 서버 기본값이 1이다. */
   page?: number;
   /** 기본(50)이면 싣지 않는다 — 서버 기본값이 50이다(쪽 크기 선택 · #360). */

@@ -94,7 +94,6 @@ describe('TransactionPane — 열 구성', () => {
       t.history.table.sourceDocumentType,
       t.history.table.status,
       t.history.table.occurredAt,
-      t.history.table.select,
     ]);
     /* 선행 단언과 짝을 이룬다 — 머리글이 실제로 그려진 뒤에 「없다」를 본다. */
     expect(headerNames()).not.toContain(t.history.lines.qty);
@@ -137,12 +136,14 @@ describe('TransactionPane — 열 구성', () => {
    * **원천 전표의 번호를 내지 않는다**(#44 · C56). 유형 코드만 낸다 — 번호를 이름으로 풀
    * 참조가 이 화면에 없어 내면 내부 번호가 그대로 화면에 선다.
    */
-  it('원천 전표 유형 코드는 내고 그 번호는 내지 않는다', () => {
+  /* 코드는 한국어 이름으로 낸다(사용자 지시 2026-12-02). */
+  it('원천 전표 유형은 이름으로 내고 그 번호는 내지 않는다', () => {
     renderPane();
 
     const body = table().textContent ?? '';
 
-    expect(body).toContain('GOODS_RECEIPT');
+    expect(body).toContain(t.history.codeNames.sourceDocumentType.GOODS_RECEIPT ?? '');
+    expect(body).not.toContain('GOODS_RECEIPT');
     /* 픽스처의 번호 대역(9900대)이 표 어디에도 나오지 않는다. */
     expect(body).not.toContain('9901');
     expect(body).not.toContain('9902');
@@ -417,5 +418,25 @@ describe('TransactionPane — 빈 상태 세 갈래', () => {
 
     expect(screen.getByRole('status', { name: t.loading.history })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+});
+
+/* 「선택」 열을 걷고 줄 아무 곳이나 눌러 라인을 연다(사용자 지시 2026-12-02). */
+describe('TransactionPane — 줄 누르기', () => {
+  it('번호가 아닌 칸을 눌러도 그 거래의 라인을 연다', async () => {
+    const { onToggleSelect, user } = renderPane();
+    const firstRow = screen
+      .getByRole('button', {
+        name: t.history.showLinesRow('SAMPLE-IT-0001'),
+      })
+      .closest('tr');
+
+    if (firstRow === null) throw new Error('거래 줄이 없습니다.');
+    const [businessDateCell] = within(firstRow).getAllByRole('cell');
+    if (businessDateCell === undefined) throw new Error('영업일 칸이 없습니다.');
+
+    await user.click(businessDateCell);
+
+    expect(onToggleSelect).toHaveBeenCalledWith(transactionFixtures[0]);
   });
 });

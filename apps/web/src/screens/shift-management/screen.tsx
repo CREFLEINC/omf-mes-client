@@ -26,6 +26,7 @@ import { useSession } from '../../patterns/session';
 import { Select } from '../../patterns/select';
 import { EditDialog } from './edit-dialog';
 import { usePlants, useShiftDetail, useShifts, useToggleShift, type Shift } from './queries';
+import { breakSeconds } from './shift-time';
 
 type SessionScope = components['schemas']['SessionScope'];
 
@@ -137,6 +138,20 @@ export const ShiftManagementScreen = () => {
       align: 'center',
       render: (row) =>
         row.crossesMidnight ? t.values.nextDayEnd(hhmm(row.endTime)) : hhmm(row.endTime),
+    },
+    {
+      /* 휴식 합(서버 #1215) — 자동 분배가 교대 가동 시간에서 뺀다. 없으면 흐린 「없음」. */
+      key: 'breaks',
+      header: t.columns.breaks,
+      align: 'center',
+      render: (row) => {
+        const minutes = Math.round(breakSeconds(row) / 60);
+        return minutes > 0 ? (
+          t.values.breakTotal(Math.floor(minutes / 60), minutes % 60)
+        ) : (
+          <span className="shift-management-muted">{t.values.noBreak}</span>
+        );
+      },
     },
     {
       key: 'status',

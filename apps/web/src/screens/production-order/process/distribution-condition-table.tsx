@@ -1,7 +1,8 @@
 /**
  * 자동 분배 조건 표(사용자 결정 2026-12-02 「C안」) — 줄 하나가 조건 하나(생산 라인 · 분배 기간 · 교대 · 표준 C/T · 기준 수량 ·
  * 분배 수량). 교대는 선택 칸 「주야간 모두」(기본) · 교대 이름(사용자 지시 2026-12-02 「교대를 select 로」). 표준 C/T 와 기준
- * 수량은 열을 나눈다(사용자 지시 2026-12-02).
+ * 수량은 열을 나눈다(사용자 지시 2026-12-02). 금형 교체 · 퍼징 시간도 열로 보이고 이번 분배만 고친다(사용자 2026-12-02
+ * 「이거 조정 가능해야하고 분배할 때, 확인도 가능해야지」).
  */
 import { IconButton, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
@@ -12,10 +13,12 @@ import { formatQty } from './process-model';
 import type { PlanShift } from './plan-shifts';
 import {
   ALL_SHIFTS,
+  changeoverMinutesValid,
   segmentCycleQty,
   segmentShifts,
   type DistributionSegment,
   type DistributionTarget,
+  type StandardCycle,
 } from './segmented-distribution-model';
 
 const ph = messages.erpWorkOrderFlow.process.placeholders;
@@ -38,40 +41,99 @@ const shiftChoices = (shifts: readonly PlanShift[]) => [
 const CycleQtyCell = ({
   n,
   row,
-  target,
+  unit,
+  info,
   disabled,
   onChange,
 }: {
   n: number;
   row: DistributionSegment;
-  target: DistributionTarget;
+  unit: string;
+  info: CycleInfo;
   disabled: boolean;
   onChange: (rowId: string, patch: Partial<DistributionSegment>) => void;
 }) => {
-  const base = target.cycleQty ?? 1;
+  const base = info.base?.qty ?? 1;
   const changed = row.cycleQty !== undefined && Number(row.cycleQty) !== base;
+  /* 기준 수량이 금형에서 왔으면 「캐비티 4 중 3」(줄이지 않았으면 「캐비티 4」)을 참고로 둔다. */
+  const cavity = info.cavity;
   return (
     <div className="dist-condition-cycle">
       <TextField
         size="md"
         inputMode="decimal"
         aria-label={`조건 ${n} 기준 수량`}
-        className={segmentCycleQty(target, row) === null ? 'erp-wo-required-empty' : undefined}
+        className={segmentCycleQty(base, row) === null ? 'erp-wo-required-empty' : undefined}
         value={row.cycleQty ?? String(base)}
         disabled={disabled}
         onChange={(event) => onChange(row.id, { cycleQty: event.target.value })}
       />
-      <span>{target.unit}</span>
-      {changed && <span className="dist-condition-muted">기본 {formatQty(base)}</span>}
+      <span>{unit}</span>
+      {changed ? (
+        <span className="dist-condition-muted">기본 {formatQty(base)}</span>
+      ) : (
+        cavity && (
+          <span className="dist-condition-muted">
+            {cavity.active < cavity.count
+              ? `캐비티 ${cavity.count} 중 ${cavity.active}`
+              : `캐비티 ${cavity.count}`}
+          </span>
+        )
+      )}
     </div>
   );
 };
+
+/**
+ * 금형 교체 · 퍼징 칸(분) — 기본값은 품목·BOM 정보 › 설비·금형의 그 라인 값이고, 이번 분배에서만 고친다. 0 이면 빼지 않는다.
+ * 등록이 없으면 칸이 비고 흐린 「없음」, 고친 값이 기본값과 다르면 뒤에 「기본 30」. 단위 「분」은 머리글에 둔다(칸이 좁다).
+ */
+const ChangeoverCell = ({
+  label,
+  text,
+  base,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  text: string | undefined;
+  base: number | null;
+  disabled: boolean;
+  onChange: (text: string) => void;
+}) => {
+  const baseText = base === null ? '' : formatQty(base);
+  const changed = text !== undefined && text.trim() !== baseText;
+  return (
+    <div className="dist-condition-cycle">
+      <TextField
+        size="md"
+        inputMode="numeric"
+        aria-label={label}
+        placeholder="없음"
+        className={changeoverMinutesValid(text) ? undefined : 'erp-wo-required-empty'}
+        value={text ?? baseText}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {changed && base !== null && <span className="dist-condition-muted">기본 {baseText}</span>}
+    </div>
+  );
+};
+
+/** 조건의 기본 표준 C/T(그 라인 기본 금형 반영)와, 기준 수량이 금형에서 왔으면 캐비티 수. */
+export interface CycleInfo {
+  base: StandardCycle | null;
+  cavity?: { count: number; active: number };
+  /** 그 라인의 금형 교체 · 퍼징 기본 시간(분) — 등록이 없으면 null. 라인 정보를 받기 전에는 없다. */
+  changeover?: { moldChangeMinutes: number | null; purgeMinutes: number | null };
+}
 
 export const DistributionConditionTable = ({
   rows,
   numberOf,
   targetOf,
   shiftsOf,
+  cycleOf,
   selectable,
   selected,
   disabled,
@@ -84,6 +146,8 @@ export const DistributionConditionTable = ({
   numberOf: (row: DistributionSegment) => number;
   targetOf: (owner: string) => DistributionTarget | undefined;
   shiftsOf: (owner: string) => readonly PlanShift[] | undefined;
+  /** 조건(라인)의 기본 표준 C/T 와 캐비티 — 라인 기본 금형을 받기 전에는 공정 기준값. */
+  cycleOf: (row: DistributionSegment) => CycleInfo;
   selectable: boolean;
   selected: readonly string[];
   disabled: boolean;
@@ -114,6 +178,8 @@ export const DistributionConditionTable = ({
             </th>
             <th className="dist-condition-ct">표준 C/T</th>
             <th className="dist-condition-cycle-qty">기준 수량</th>
+            <th className="dist-condition-changeover">금형 교체 (분)</th>
+            <th className="dist-condition-changeover">퍼징 (분)</th>
             <th className="dist-condition-qty">
               분배 수량{unit ? ` (${unit})` : ''}
               <span className="required-mark"> *</span>
@@ -131,7 +197,8 @@ export const DistributionConditionTable = ({
             const shifts = shiftsOf(row.owner);
             const chosen =
               shifts === undefined || segmentShifts({ shifts }, row.shiftId).length > 0;
-            const cycleTime = target?.bottleneckCycleTimeSec;
+            const info = cycleOf(row);
+            const cycleTime = info.base?.seconds;
             return (
               <tr key={row.id} className={row.applied ? 'is-applied' : undefined}>
                 {selectable && (
@@ -195,7 +262,8 @@ export const DistributionConditionTable = ({
                     <CycleQtyCell
                       n={n}
                       row={row}
-                      target={target}
+                      unit={target.unit}
+                      info={info}
                       disabled={disabled}
                       onChange={onChange}
                     />
@@ -203,6 +271,24 @@ export const DistributionConditionTable = ({
                     !row.applied && <span className="dist-condition-muted">균등 분배</span>
                   )}
                 </td>
+                {(['moldChangeMinutes', 'purgeMinutes'] as const).map((field) => (
+                  <td key={field} className="dist-condition-changeover">
+                    {!row.applied &&
+                      target &&
+                      cycleTime != null &&
+                      (info.changeover ? (
+                        <ChangeoverCell
+                          label={`조건 ${n} ${field === 'moldChangeMinutes' ? '금형 교체' : '퍼징'} 시간`}
+                          text={row[field]}
+                          base={info.changeover[field]}
+                          disabled={disabled}
+                          onChange={(text) => onChange(row.id, { [field]: text })}
+                        />
+                      ) : (
+                        <span className="dist-condition-muted">—</span>
+                      ))}
+                  </td>
+                ))}
                 <td className={row.quantity.trim() === '' ? 'erp-wo-required-empty' : undefined}>
                   <TextField
                     size="md"

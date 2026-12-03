@@ -208,6 +208,39 @@ describe('normalizeApiError', () => {
     ).not.toHaveProperty('lineShift');
   });
 
+  it('한 칸 겹침은 서버가 conflictCause 를 함께 실어도 conflict 로 접지 않는다 — 다시 불러도 안 풀린다(2026-12-02 실서버)', () => {
+    // 실서버(3110) 응답 그대로 — 계약에 없는 conflictCause: 'user' 가 함께 온다.
+    const body = {
+      code: 'LINE_SHIFT_OCCUPIED',
+      conflictCause: 'user',
+      message:
+        '그 라인·날짜·교대에는 이미 계획(PP-20261208-0001)이 있습니다. 다른 교대나 날짜를 고르세요.',
+      meta: {
+        erpOrderNo: 'PD260603000037',
+        field: 'plannedShiftId',
+        planDate: '2026-12-09',
+        planNo: 'PP-20261208-0001',
+        productionLineId: 152,
+        productionOrderId: 154,
+        productionOrderNo: 'PD260603000037',
+        productionPlanId: 128,
+        shiftId: 37,
+      },
+    };
+    expect(normalizeApiError(409, body)).toEqual({
+      kind: 'http',
+      status: 409,
+      code: 'LINE_SHIFT_OCCUPIED',
+      message: body.message,
+      lineShift: body.meta,
+    });
+    // meta 가 없으면 가르지 않고 종전 판정(충돌 원인 → conflict)을 따른다.
+    expect(normalizeApiError(409, { ...body, meta: undefined })).toMatchObject({
+      kind: 'conflict',
+      code: 'LINE_SHIFT_OCCUPIED',
+    });
+  });
+
   it('입하 받기 거부(005)는 rejectedLots 의 줄별 까닭을 함께 싣는다 — 다른 잠김에는 칸이 없다', () => {
     const result = normalizeApiError(409, {
       errors: [

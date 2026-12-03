@@ -219,6 +219,31 @@ export const ToolFormDialog = ({
             />
 
             {/*
+             * 사용 캐비티(사용자 결정 2026-12-02 「A, B」 · 서버 #1219) — 한쪽이 막혀 줄여 쓸 때만 적는다. 비우면 전부 사용.
+             * 계획의 기준 수량(표준 C/T 동안 만드는 수량)이 이 값을 쓴다.
+             */}
+            <TextField
+              label={t.fields.activeCavityCount}
+              placeholder={t.form.activeCavityCountPlaceholder}
+              inputMode="numeric"
+              value={values.activeCavityCount}
+              onChange={(event) => onChange({ activeCavityCount: event.target.value })}
+              error={fieldErrors.activeCavityCount}
+            />
+            <TextField
+              label={t.fields.activeCavityReason}
+              placeholder={t.form.activeCavityReasonPlaceholder}
+              maxLength={200}
+              disabled={
+                values.activeCavityCount.trim() === '' ||
+                Number(values.activeCavityCount) >= Number(values.cavityCount)
+              }
+              value={values.activeCavityReason}
+              onChange={(event) => onChange({ activeCavityReason: event.target.value })}
+              error={fieldErrors.activeCavityReason}
+            />
+
+            {/*
              * 비워 두는 것을 막지 않는다 — 「적정 타수 미설정」 조회 조건이 그 상태를 전제한다. 칸 아래 안내는 걷었다(사용자 지시 · #360).
              * 판정 기준이 타발수 축을 쓸 때만 이름 옆 ⓘ 로 「비우면 도래를 계산하지 않는다」를 알린다(#360).
              */}

@@ -97,6 +97,9 @@ export const materialInputScan = {
       offline: '연결이 끊겨 자재를 조회할 수 없습니다. 연결된 뒤 다시 스캔해 주세요.',
       /** 투입을 보낸 뒤 결과 한 줄(다음 동작에서 보냈든 [투입 등록]이든). */
       recorded: (item: string, qty: string): string => `${item} ${qty} 투입`,
+      /** 반제품 — 남은 투입 가능 수량보다 많이 넣으려 할 때. 보내지 않는다(서버도 거부한다 · omf-all-around#376 10번). */
+      overWipLeft: (left: string): string =>
+        `남은 투입 가능 수량(${left})보다 많이 투입할 수 없습니다. 수량을 고쳐 주세요.`,
       /** 미전송 투입의 [취소] 뒤. 아무것도 보내지 않았다. */
       undone: (item: string): string => `${item} 미전송 투입을 취소했습니다.`,
       /** 다 투입한 LOT(스캔 칸 아래 한 줄, [추가 투입]과 함께). 정보만이다(PI-28). */
@@ -142,6 +145,8 @@ export const materialInputScan = {
       empty: '투입량을 입력해 주세요.',
       format: '투입량은 숫자로 입력해 주세요.',
       notPositive: '투입량은 0보다 커야 합니다.',
+      /** 반제품 남은 투입 가능 수량 초과 — 칸 아래 한 줄이라 짧게(키패드와 겹치지 않게). */
+      overWipLeft: (left: string): string => `${left} 이하로 입력해 주세요.`,
     },
     /** 고른 LOT 한 건을 기록한다(건별 저장, 스펙 §5-8). 아래 작업 줄 버튼이다. */
     keypadSubmit: '투입 등록',
@@ -234,10 +239,9 @@ export const materialInputScan = {
    */
   wipPick: {
     open: '반제품 목록에서 고르기',
-    title: '반제품 목록에서 고르기',
-    /** 창 머리 한 줄 — 무엇의 목록인지. */
-    scope: (item: string, operation: string): string =>
-      `${item} 앞 공정 ${operation} 반제품 중 정상이고 남은 수량이 있는 LOT 입니다. W/O 와 생산계획은 가리지 않습니다.`,
+    title: '투입할 반제품 LOT 선택',
+    /** 창 머리 한 줄 요약 — 품목 · 이전 공정(사용자 지시 2026-12-02). */
+    scope: (item: string, operation: string): string => `품목 ${item} · 이전 공정 ${operation}`,
     producedOn: '생산일',
     producedOnAll: '전체',
     count: (count: number): string => `${String(count)}건`,
@@ -245,12 +249,12 @@ export const materialInputScan = {
       lotNo: 'LOT 번호',
       producedOn: '생산일',
       workOrder: 'W/O (생산계획)',
-      remaining: '남은 수량',
+      /** 서버의 반제품 남은 수량 = 이 LOT 에 넣을 수 있는 최대 투입량(투입량 칸 경고와 같은 값). */
+      remaining: '투입 가능 수량',
     },
-    /** 한 줄의 읽어 주는 이름(줄 단추). */
+    /** 한 줄(고르기 단추)의 읽어 주는 이름. */
     rowLabel: (lotNo: string, remainingWithUnit: string): string =>
-      `${lotNo} 고르기, 남은 수량 ${remainingWithUnit}`,
-    hint: '줄을 누르면 창이 닫히고 투입 목록에 그 LOT 이 담깁니다.',
+      `${lotNo} 선택, 투입 가능 수량 ${remainingWithUnit}`,
     loading: '반제품 목록을 불러오는 중입니다',
     loadFailed: '반제품 목록을 불러오지 못했습니다.',
     emptyTitle: '넣을 수 있는 반제품이 없습니다',
@@ -271,9 +275,6 @@ export const materialInputScan = {
     /** 목록 줄 근거 「실적 100 · 투입 60 · 남은 수량 40 EA」(투입 = 실적 − 남은). */
     basis: (produced: string, consumed: string, remainingWithUnit: string): string =>
       `실적 ${produced} · 투입 ${consumed} · 남은 수량 ${remainingWithUnit}`, // ui-check-ignore: C-13 승인 시안 2판 표기 「실적 100 · 투입 60 · 남은 수량 40 EA」(016 screens/P-02-03)
-    /** 스캔 칸 아래 한 줄 — 남은 전량을 투입량에 채웠다. */
-    filled: (item: string, qtyWithUnit: string): string =>
-      `${item} — 반제품 남은 전량 ${qtyWithUnit} 를 투입량에 채웠습니다. 나눠 넣을 때만 줄이세요.`,
     /** 409 `WIP_QTY_EXCEEDED` — 서버 meta 의 수량으로 말한다(이미 투입 = 실적 − 남은). */
     exceeded: (remainingWithUnit: string, produced: string, consumed: string): string =>
       `남은 수량(${remainingWithUnit})보다 많이 넣었습니다. 실적 ${produced} 중 ${consumed} 은 이미 투입했습니다.`,

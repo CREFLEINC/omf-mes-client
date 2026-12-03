@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { IconButton, TextField } from '@crefle/web-ui';
 import { formatQty } from './process-model';
+import { changeoverTag } from './distribution-summary';
 import type { DistributionCell } from './segmented-distribution-model';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -206,6 +207,9 @@ export const DistributionCalendar = ({
                         <div className="dist-cell-bar" aria-hidden="true">
                           <span style={{ width: `${ratio}%` }} />
                         </div>
+                        {cell.changeover && (
+                          <span className="dist-cell-tag">{changeoverTag(cell.changeover)}</span>
+                        )}
                         {entry?.ownerLabel && (
                           <span className="dist-cell-owner">{entry.ownerLabel}</span>
                         )}

@@ -8,34 +8,27 @@ import { businessDateOf } from '../putaway/putaway';
 export type RecycleEntryCreate = components['schemas']['RecycleEntryCreate'];
 export type RecycleEntry = components['schemas']['RecycleEntry'];
 
-/** 이 화면이 품목에서 읽는 것. 구분은 품목 마스터의 값이고 화면이 정하지 않는다. */
+/** 이 화면이 품목에서 읽는 것. */
 export interface ItemRow {
   itemId: number;
   itemCode: string;
   itemName: string;
-  /** 신재와 재생재를 가르는 MES 안쪽 구분. 값 목록이 확정 전이라 문자 그대로 둔다. */
-  mesCategoryCode?: string;
   baseUomId?: number;
 }
 
 export const RECYCLE_PATH = '/logistics/recycle-entries';
 
 /**
- * 재생재 구분 자리표시.
+ * 품목코드로 찾은 품목 — 찾기는 부분 일치라 코드가 «같은» 행만 고른다(대소문자는 가리지 않는다).
  *
- * 값 목록이 아직 확정되지 않았다(공유계약 G-2). 여기서 지어내 실으면 값이 정해지는 날 조용히
- * 어긋나므로, 화면은 이 값을 서버에 보내지 않고 어느 품목 행인지 고르는 데만 쓴다.
+ * ⭐ 품목의 MES 구분(재생재)으로 거르지 않는다(omf-all-around#376 명세 7장). 그 값을 넣는 경로가 없고 품목코드는 하나뿐이라
+ *    「같은 코드로 신재 · 재생재 두 행」을 만들 수 없다. 재생재 표시는 서버가 등록 건에 따로 남긴다.
  */
-export const RECYCLED = 'RECYCLED';
+export const itemOfCode = (rows: ItemRow[], code: string): ItemRow | null => {
+  const wanted = code.trim().toLocaleUpperCase('en-US');
 
-/**
- * 같은 품목코드로 온 행 중 재생재 행.
- *
- * 품목코드 하나에 행이 둘 온다 - 신재와 재생재가 같은 기간계 코드를 쓴다. 한 건으로 가정하고
- * 첫 행을 잡으면 신재로 재고가 늘어나고, 그 수량은 되돌릴 자리가 없다.
- */
-export const recycledRowOf = (rows: ItemRow[]): ItemRow | null =>
-  rows.find((row) => row.mesCategoryCode === RECYCLED) ?? null;
+  return rows.find((row) => row.itemCode.toLocaleUpperCase('en-US') === wanted) ?? null;
+};
 
 export type QtyProblem = 'empty' | 'notNumber' | 'notPositive';
 

@@ -18,7 +18,13 @@
 export const stockStatus = {
   title: '재고 현황·상태 조회',
   breadcrumbRoot: '구매 / 자재 관리',
+  /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
+  detailTabs: {
+    info: 'LOT 정보',
+    history: '수불 이력',
+  },
   panes: {
+    search: '조회 조건',
     list: '재고 잔액 목록',
     /*
      * **드로어도 창도 아닌 「아래 구획」이다**(계획 결정 2). 디자인 시스템에 드로어가 없고,
@@ -36,18 +42,55 @@ export const stockStatus = {
     lot: 'LOT별',
     location: '위치별',
   },
+  /** 조회 조건 칸 이름 — 고르는 칸은 「선택」, 입력해 찾는 칸은 「검색」을 붙인다(사용자 지시 2026-12-02). */
+  filterLabels: {
+    warehouse: '창고 선택',
+    item: '품목 선택',
+    inboundLotNo: '입하 LOT 번호 검색',
+    location: '위치 선택',
+    lot: 'LOT 번호 선택',
+    qualityStatus: '품질 상태 선택',
+    inventoryStatus: '재고 상태 선택',
+    ownership: '소유 구분 선택',
+  },
   fields: {
     warehouse: '창고',
     item: '품목',
-    lot: 'LOT',
+    lot: 'LOT 번호',
     location: '위치',
     qualityStatus: '품질 상태',
     inventoryStatus: '재고 상태',
     ownership: '소유 구분',
-    includeZero: '잔액 0 포함',
+    includeZero: '재고 수량 0 포함',
+    /** 처분 판정은 끝났지만 재등록 · 폐기 요청을 다 하지 않은 LOT 만(omf-all-around#375). */
+    pendingOnly: '판정 후 처리 대기만 보기',
     /** 005 FR-035 — 입하 LOT 번호 정확 일치. 창고 대신 이것만으로도 조회된다. */
     inboundLotNo: '입하 LOT 번호',
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
+  },
+  /** 품목별 · 위치별에서 고른 줄에 처리 대기 판정이 여럿일 때 고르는 창(omf-all-around#375). */
+  /** 품목별 · 위치별에서 고른 줄의 상세(omf-all-around#375). */
+  rowDetail: {
+    info: '재고 정보',
+    summary: '고른 줄',
+    lots: 'LOT별 재고',
+    lotNo: 'LOT 번호',
+    noLots: '이 줄에 LOT 재고가 없습니다',
+    pending: '처리 대기 판정',
+    noPending: '처리 대기 판정이 없습니다',
+    decisionType: '판정',
+    decisionQty: '판정 수량',
+    noSelectionTitle: '선택한 재고가 없습니다',
+    noSelectionDescription: '목록에서 재고를 선택하면 상세 정보를 확인할 수 있습니다.',
+  },
+  pick: {
+    reinstateTitle: '재등록할 판정 고르기',
+    disposalTitle: '폐기 요청할 판정 고르기',
+    close: '닫기',
+    next: '다음',
+    option: (lotNo: string, typeName: string, qty: number): string =>
+      `${lotNo} · ${typeName} · ${qty.toLocaleString('ko-KR')}`,
+    types: { NORMAL: '정상', CONCESSION: '특채', SCRAP: '폐기' },
   },
   actions: {
     prevPage: '이전',
@@ -55,6 +98,13 @@ export const stockStatus = {
     goFirstPage: '첫 쪽으로',
     /** 같은 조회를 다시 한다. 조건·보기·정렬·쪽·선택을 하나도 바꾸지 않는다. 통합 대시보드의 「갱신」과 같은 말(#360). */
     refresh: '갱신',
+    /** 반품·클레임 탭 막대 오른쪽 바로가기(omf-all-around#375) — 제품 현황 관리를 「처리 대기만」으로 연다. */
+    returnsShortcut: '재등록·폐기 요청 → 제품 재고 관리',
+    /** LOT 상세의 처분 후속 처리(omf-all-around#375). */
+    reinstate: '재등록',
+    requestDisposal: '폐기 요청',
+    /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
+    noDisposition: '재등록·폐기 요청할 판정이 없습니다',
     select: '선택',
     /*
      * 접근 이름에 **LOT 이름**을 넣는다 — 「선택」이 행마다 되풀이되면 어느 줄인지 알 수 없다.
@@ -76,8 +126,7 @@ export const stockStatus = {
      * **문구에 적은 대상과 「다시 시도」가 다시 부르는 대상이 같아야 한다.** 다르면 눌러도
      * 한쪽은 실패인 채로 남는데 문구는 둘 다 고쳐질 것처럼 말한다.
      */
-    filterReferencesFailed:
-      '창고·위치·품목·LOT 이름을 불러오지 못했습니다.',
+    filterReferencesFailed: '창고·위치·품목·LOT 이름을 불러오지 못했습니다.',
     listReferencesFailed: '단위·소유처 이름을 불러오지 못했습니다.',
     /*
      * **성능이 아니라 가능·불가능의 문제다.** 계약이 영업일 범위를 필수로 두어 기간 없이
@@ -91,7 +140,7 @@ export const stockStatus = {
     balances: '재고 잔액을 불러오는 중',
     lotDetail: 'LOT 상세를 불러오는 중',
     history: '수불 이력을 불러오는 중',
-    transactionLines: '거래 라인을 불러오는 중',
+    transactionLines: '거래 품목을 불러오는 중',
   },
   /** 잔액 표의 머리글. 열 구성과 폭의 근거는 screens/stock-status/balance-table.tsx에 있다. */
   table: {
@@ -119,6 +168,10 @@ export const stockStatus = {
   },
   /** 조건 줄. 상태·소유 구분 선택지는 조회 결과에서 만든다(그 한계를 밝히던 안내는 걷었다). */
   filters: {
+    /** 탭 줄 오른쪽 품질 상태 칩의 접근명(사용자 지시 2026-12-02). */
+    qualityChipOn: (label: string): string => `${label}만 보기`,
+    qualityChipOff: (label: string): string => `${label} 거르기 해제`,
+    qualityChipCount: (label: string, count: number): string => `${label} ${String(count)}`,
     all: '전체',
     lookupTruncated: '선택지가 앞쪽 일부만 보입니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
     lookupFailed: '선택지를 불러오지 못했습니다.',
@@ -130,6 +183,7 @@ export const stockStatus = {
     chipInventoryStatus: (value: string): string => `재고 상태: ${value}`,
     chipOwnership: (value: string): string => `소유 구분: ${value}`,
     chipIncludeZero: '잔액 0 포함',
+    chipPendingOnly: '처리 대기만',
     chipRemoveWarehouse: '창고 조건 제거',
     chipRemoveItem: '품목 조건 제거',
     chipRemoveLot: 'LOT 조건 제거',
@@ -138,6 +192,7 @@ export const stockStatus = {
     chipRemoveInventoryStatus: '재고 상태 조건 제거',
     chipRemoveOwnership: '소유 구분 조건 제거',
     chipRemoveIncludeZero: '잔액 0 포함 해제',
+    chipRemovePendingOnly: '처리 대기만 해제',
     chipInboundLotNo: (value: string): string => `입하 LOT 번호: ${value}`,
     chipRemoveInboundLotNo: '입하 LOT 번호 조건 제거',
     /** 행의 입하 LOT 을 눌러 건 거르기 — 「입하 LOT {번호}」(screens/W-01-07.md). */
@@ -158,11 +213,12 @@ export const stockStatus = {
      * 나가지 않는데, 그때 결과 없음을 내면 사용자가 자료가 없는 줄 알고 조건을 더 넓힌다 —
      * 무엇을 해도 결과가 같다. 사유는 조건 줄의 잠긴 버튼이 이미 밝힌다.
      */
-    notQueriedTitle: '아직 조회하지 않았습니다',
+    notQueriedTitle: '창고를 선택하여 재고를 확인해 주세요',
     beyondLastTitle: '이 쪽에는 결과가 없습니다',
     noResultTitle: '조건에 맞는 재고가 없습니다',
     /* 목록이 계속 보이는 자리라 「무엇을 하면 채워지는가」만 말한다. */
     noSelectionTitle: '고른 LOT이 없습니다',
+    noSelectionDescription: '목록에서 LOT을 고르면 정보와 재등록·폐기 요청을 볼 수 있습니다.',
   },
   values: {
     /** 값이 없는 칸. 빈 칸으로 두면 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
@@ -209,6 +265,8 @@ export const stockStatus = {
      * 초기 수량만 갖는다.
      */
     quantities: '지금 수량',
+    /** 상세 칸 첫 구획 제목. */
+    info: 'LOT 정보',
     onHandQty: '보유',
     reservedQty: '예약',
     pickedQty: '피킹',
@@ -266,6 +324,25 @@ export const stockStatus = {
    * 확정되지 않아 자리표시가 비고, 「조회해야 선택지가 생긴다」는 순환이 된다.
    */
   history: {
+    /** 거래 유형 · 원천 전표 · 상태의 이름 — 서버가 코드로만 준다(사용자 지시 2026-12-02). */
+    codeNames: {
+      transactionType: {
+        GOODS_RECEIPT: '입고',
+        GOODS_ISSUE: '출고',
+        INVENTORY_ADJUSTMENT: '재고조정',
+        STOCK_TRANSFER: '재고이동',
+        RECYCLE_ENTRY: '재생재',
+        LOT_SPLIT: 'LOT 분할',
+      } as Readonly<Record<string, string>>,
+      sourceDocumentType: {
+        GOODS_RECEIPT: '입고 전표',
+        GOODS_ISSUE: '출고 전표',
+        INVENTORY_ADJUSTMENT: '재고조정 전표',
+        STOCK_TRANSFER: '재고이동 전표',
+        RECYCLE_ENTRY: '재생재 전표',
+      } as Readonly<Record<string, string>>,
+      status: { POSTED: '전기 완료', CANCELLED: '취소' } as Readonly<Record<string, string>>,
+    },
     periodFrom: '영업일 시작',
     periodTo: '영업일 종료',
     table: {
@@ -276,28 +353,26 @@ export const stockStatus = {
       status: '상태',
       /** 단말에서 행위가 일어난 시각이다. 서버가 받은 시각과 벌어질 수 있다. */
       occurredAt: '발생일시',
-      /** 고르면 그 거래의 라인이 아래에 열린다. 「상세」가 아니라 무엇이 열리는지 적는다. */
-      select: '라인',
     },
     /*
      * 취소가 행을 지우지 않고 **역처리 행을 더한다**(계약). 그 사실만 표식으로 밝히고
      * 대상 거래의 번호는 내지 않는다 — 이름을 풀 참조가 이 화면에 없다.
      */
     reversal: '역처리',
-    showLines: '보기',
-    hideLines: '닫기',
     /* 접근 이름에 **거래 번호**를 넣는다 — 「보기」가 줄마다 되풀이되면 어느 거래인지 모른다. */
-    showLinesRow: (transactionNo: string): string => `${transactionNo} 라인 보기`,
-    hideLinesRow: (transactionNo: string): string => `${transactionNo} 라인 닫기`,
+    showLinesRow: (transactionNo: string): string => `${transactionNo} 품목 보기`,
+    hideLinesRow: (transactionNo: string): string => `${transactionNo} 품목 닫기`,
     empty: {
       /* 기간을 채우기 전에는 요청이 나가지 않는다 — 그것을 「없습니다」로 말하지 않는다. */
       notQueriedTitle: '아직 조회하지 않았습니다',
       beyondLastTitle: '이 쪽에는 이력이 없습니다',
       noResultTitle: '이 기간에 움직인 기록이 없습니다',
       noSelectionTitle: '고른 거래가 없습니다',
+      noSelectionDescription: '수불 이력에서 거래 줄을 누르면 그 거래의 품목을 볼 수 있습니다.',
     },
     lines: {
-      title: '거래 라인',
+      /** 고른 거래에서 움직인 품목 줄 — 「라인」은 전표 용어라 「거래 품목」으로(사용자 지적 2026-12-02). */
+      title: '거래 품목',
       itemCode: '품목코드',
       itemName: '품목명',
       lot: 'LOT',
@@ -313,10 +388,9 @@ export const stockStatus = {
        * 뜻이 되어 정반대로 읽히므로(#47), 풀 수 없는 이유를 그대로 적는다.
        */
       otherWarehouseLocation: '(다른 창고의 위치)',
-      emptyTitle: '이 거래에 라인이 없습니다',
+      emptyTitle: '이 거래에 품목이 없습니다',
       /** 문구가 적은 대상과 「다시 시도」가 다시 부르는 대상이 같아야 한다. */
-      referencesFailed:
-        '품목·LOT·창고·위치·단위 이름을 불러오지 못했습니다.',
+      referencesFailed: '품목·LOT·창고·위치·단위 이름을 불러오지 못했습니다.',
     },
   },
   /** 조회 시점 스냅샷임을 밝힌다 — 집계는 언제나 이미 과거다. 표기는 통합 대시보드의 「마지막 갱신」과 같다(#360). */

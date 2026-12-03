@@ -74,7 +74,8 @@ export interface PlanFacts {
    * 날짜 · 라인 · 교대가 다른 계획과 겹치는 첫 확정 전 계획(사용자 지시 2026-12-02 — 한 라인 · 한 날 · 한 교대에 계획 하나).
    * `where` 는 「2026-12-03 라인 1 주간」, `by` 는 그 칸을 차지한 계획의 ERP W/O 번호.
    */
-  slotTaken?: { plan: string; where: string; by: string } | null;
+  /** `holder` 는 그 칸을 차지한 쪽의 안내 글(`slotHolderText` — 「PD… 계획」 · 「같은 ERP W/O의 다른 계획(…)」). */
+  slotTaken?: { plan: string; where: string; holder: string } | null;
   /** 다른 ERP W/O 계획을 아직 견주지 못했다 — 받는 중이거나 받지 못했다. */
   slotCheck?: 'checking' | 'failed' | null;
   totalQty: number;
@@ -106,8 +107,8 @@ export const judgePlan = (facts: PlanFacts, next: string): PlanJudgment => {
     };
   }
   if (facts.slotTaken) {
-    const { plan, where, by } = facts.slotTaken;
-    return { complete: false, canConfirm: false, guidance: say(t.slotTaken(plan, where, by)) };
+    const { plan, where, holder } = facts.slotTaken;
+    return { complete: false, canConfirm: false, guidance: say(t.slotTaken(plan, where, holder)) };
   }
   if (facts.slotCheck === 'failed')
     return { complete: false, canConfirm: false, guidance: say(t.slotCheckFailed) };

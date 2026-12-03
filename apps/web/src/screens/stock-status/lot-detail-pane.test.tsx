@@ -47,18 +47,18 @@ const renderPane = (overrides: Partial<LotDetailPaneProps> = {}) => {
 /**
  * 라벨에 짝지어진 값. 이름과 값이 어긋나는 자리를 값으로 잡는다.
  *
- * **이름 칸(`<dt>`)으로만 찾는다** — 아래 표의 열 머리글에 같은 낱말(비고·단위)이 있어
+ * **항목 칸(`<th>`)으로만 찾는다** — 아래 표의 열 머리글에 같은 낱말(비고·단위)이 있어
  * 글자만으로 찾으면 엉뚱한 자리를 집는다.
  */
 const valueOf = (label: string): string => {
-  const term = screen.getAllByRole('term').find((node) => node.textContent === label);
-  const cell = term?.closest('div');
+  const header = screen.getAllByRole('rowheader').find((node) => node.textContent === label);
+  const cell = header?.nextElementSibling;
 
   if (cell === undefined || cell === null) {
     throw new Error(`「${label}」의 값 칸을 찾지 못했습니다.`);
   }
 
-  return within(cell).getByRole('definition').textContent ?? '';
+  return cell.textContent ?? '';
 };
 
 describe('LotDetailPane — 수량 다섯', () => {
