@@ -2415,13 +2415,6 @@ const MOCK_HANDOVER_TYPES = [
     '출하지시가 공장이 정해진 채 등록되거나 공장이 처음 정해질 때',
     'SHIPMENT_REQUEST',
   ],
-  [
-    'SHIPMENT_PACKING_REQUESTED',
-    '출하 포장',
-    'Đóng gói xuất hàng',
-    '출하 처리로 출하가 생길 때',
-    'SHIPMENT',
-  ],
 ].map(([alertTypeCode, name, nameVi, description, targetTypeCode]) => ({
   alertTypeCode,
   name,

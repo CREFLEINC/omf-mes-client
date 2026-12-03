@@ -39,7 +39,6 @@ export const HANDOVER_TEMPLATE_PARAMS: Record<string, readonly string[]> = {
     'actor',
   ],
   SHIPMENT_PICKING_REQUESTED: ['request_no', 'customer', 'item_count', 'ship_date', 'event_time'],
-  SHIPMENT_PACKING_REQUESTED: ['shipment_no', 'warehouse', 'ship_date', 'event_time', 'actor'],
   WORK_ORDER_RELEASED: ['wo_no', 'item', 'plan_qty', 'process', 'equipment', 'event_time'],
   EMERGENCY_WORK_ORDER_RELEASED: [
     'wo_no',
