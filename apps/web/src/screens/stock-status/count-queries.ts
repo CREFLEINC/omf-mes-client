@@ -31,9 +31,15 @@ export interface WarehouseCountQuery {
   plannedDateFrom?: string;
   plannedDateTo?: string;
   inProgressOnly?: true;
+  /** 계획일 정렬(omf-all-around#393) — 주지 않으면 서버 기본(계획일 내림차순). */
+  sort?: CountSortKey;
   page?: number;
   size?: number;
 }
+
+/** 실사 목록 정렬 — 계획일 한 열, 방향과 함께 보낸다(수불 이력과 같은 꼴). */
+export type CountSortKey = 'plannedDate,asc' | 'plannedDate,desc';
+export const DEFAULT_COUNT_SORT: CountSortKey = 'plannedDate,desc';
 
 /** 창고의 실사 목록. 메뉴 범위(자재 · 제품)의 품목 유형으로 거른다 — 재고실사 탭과 같다. */
 export const useWarehouseCounts = (

@@ -18092,6 +18092,49 @@ dialog.layout-editor-dialog {
   max-width: 100%;
 }
 
+/* 「실사 목록」 제목 옆 건수 — 다른 목록 제목처럼 작은 글씨로 붙인다(omf-all-around#393). */
+.stock-status-count-list-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* 제목을 숨긴 구획의 머리 줄 — 왼쪽 안내 줄 · 오른쪽 단추. */
+.stock-status-detail-head.is-untitled > .field-note {
+  margin: 0;
+}
+
+.stock-status-detail-head.is-untitled > :only-child:not(.field-note) {
+  margin-left: auto;
+}
+
+/* 고른 실사 머리 줄 — 작은 탭 막대 바로 위, 왼쪽 실사번호 · 상태, 오른쪽 [차이 조정] · [마감](omf-all-around#393). */
+.stock-status-count-head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.stock-status-count-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.stock-status-count-head-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stock-status-count-head-note {
+  justify-self: end;
+  margin: 0;
+  text-align: right;
+}
+
 /* 구획은 격자라 자동 열이 표의 최소 폭만큼 커진다 — 열을 칸 폭으로 묶는다. */
 .stock-status-count-subtabs.stock-status-detail-block,
 .stock-status-count-subtabs .stock-status-detail-block {

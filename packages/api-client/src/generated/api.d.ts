@@ -16859,6 +16859,8 @@ export interface paths {
           inProgressOnly?: boolean;
           /** @description 그 품목 유형의 라인이 하나라도 있는 건만 — 값 여럿을 쉼표로 이어 보낸다. 범위는 DB 에 적지 않고 담긴 품목으로 가른다 — 자재와 제품이 섞인 건은 두 범위 모두에 나온다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#375 */
           itemTypeCode?: string[];
+          /** @description 정렬 — 계획일, `,asc` · `,desc` 로 방향을 정한다. 열만 주거나 없으면 내림차순(최근 먼저)이다. 같은 계획일은 실사 id 가 같은 방향으로 뒤를 잇는다(쪽 넘김에서 행이 겹치거나 빠지지 않게). 근거: omf-all-around#393 */
+          sort?: 'plannedDate' | 'plannedDate,asc' | 'plannedDate,desc';
           page?: number;
           size?: number;
         };

@@ -7,6 +7,7 @@ import {
   SkeletonText,
   Tabs,
   useToast,
+  type SortState,
 } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
@@ -34,7 +35,7 @@ import {
 import { useItemNames, useLotLookup } from '../stocktaking/lookups';
 import { useInventoryCountClose } from '../stocktaking/queries';
 import { stockAdjustEntryPath } from '../stocktaking/result-pane';
-import { describeBlindCount, type CountView } from '../stocktaking/types';
+import type { CountView } from '../stocktaking/types';
 import { CountInputTable, type InputGroupAxis } from './count-input-table';
 import { editedLocationIds, inputBlockReason, toInputRows, type CountLine } from './count-lines';
 import {
@@ -44,6 +45,8 @@ import {
   useLockedCountLineIds,
   useUncountedLines,
   useWarehouseCounts,
+  DEFAULT_COUNT_SORT,
+  type CountSortKey,
   type LocationSaveResult,
 } from './count-queries';
 import { DetailBlock, InfoTable, PickEmpty } from './detail-block';
@@ -80,6 +83,19 @@ const EMPTY_LIST_FILTERS: CountListFilters = { from: '', to: '', inProgressOnly:
 /** 조건 상자의 값(기간)만 — 「진행」은 목록 제목 줄의 칩이라 [초기화] 대상이 아니다. */
 const EMPTY_DATE_FILTERS = { from: '', to: '' };
 const toDateFilters = ({ from, to }: CountListFilters) => ({ from, to });
+
+/*
+ * 실사 상태 표식의 색 — 진행 중은 파랑, 마감(완료)은 초록, 그 밖은 회색(다른 화면 상태 표식과 같은 짝).
+ * 값은 계약이 적은 상태 코드(계획 PLANNED · 진행 IN_PROGRESS · 완료 COMPLETED)다.
+ */
+const statusToneOf = (statusCode: string): 'info' | 'success' | 'idle' =>
+  statusCode === 'IN_PROGRESS' ? 'info' : statusCode === 'COMPLETED' ? 'success' : 'idle';
+
+/** 계획일 머리글을 누른 다음 정렬 — 서버가 늘 정렬하므로 「정렬 없음」이 없다(내림 ↔ 오름만 오간다). */
+const nextCountSort = (next: SortState | null): CountSortKey =>
+  next !== null && next.key === 'plannedDate' && next.direction === 'descending'
+    ? 'plannedDate,desc'
+    : 'plannedDate,asc';
 
 /** 「실사 이력」 안의 작은 탭(사용자 지시 2026-12-03). */
 export type CountSubTab = 'detail' | 'uncounted' | 'input';
@@ -143,6 +159,7 @@ export const CountPane = ({
   const [listFilters, setListFilters] = useState<CountListFilters>(EMPTY_LIST_FILTERS);
   const [listPage, setListPage] = useState(1);
   const [listSize, setListSize] = useState<ListPageSize>(10);
+  const [listSort, setListSort] = useState<CountSortKey>(DEFAULT_COUNT_SORT);
   const list = useWarehouseCounts(
     warehouseId === null
       ? null
@@ -151,6 +168,7 @@ export const CountPane = ({
           ...(listFilters.from === '' ? {} : { plannedDateFrom: listFilters.from }),
           ...(listFilters.to === '' ? {} : { plannedDateTo: listFilters.to }),
           ...(listFilters.inProgressOnly ? { inProgressOnly: true as const } : {}),
+          sort: listSort,
           page: listPage,
           size: listSize,
         },
@@ -159,6 +177,17 @@ export const CountPane = ({
   const listPageView = toPageView(
     list.data?.page ?? { page: listPage, size: listSize, total: 0 },
     listRows.length,
+  );
+
+  const statusBadge = (statusCode: string): ReactNode => (
+    <Chip variant="status" size="sm" status={statusToneOf(statusCode)}>
+      {statusNames.get(statusCode) ?? statusCode}
+    </Chip>
+  );
+  const blindBadge = (
+    <Chip variant="status" size="sm" status="idle">
+      {ts.blindBadge}
+    </Chip>
   );
 
   const listColumns: Column<CountView>[] = [
@@ -170,20 +199,26 @@ export const CountPane = ({
       align: 'center',
       render: (row) => codeNameOf(codeLists.names.countType, row.countTypeCode),
     },
-    { key: 'plannedDate', header: t.table.plannedDate, width: '120px', align: 'center' },
+    {
+      key: 'plannedDate',
+      header: t.table.plannedDate,
+      width: '120px',
+      align: 'center',
+      sortable: true,
+    },
     {
       key: 'blindCount',
-      header: t.table.blindCount,
-      width: '96px',
+      header: ts.blindColumn,
+      width: '112px',
       align: 'center',
-      render: (row) => describeBlindCount(row.blindCount),
+      render: (row) => (row.blindCount ? blindBadge : null),
     },
     {
       key: 'statusCode',
       header: t.table.status,
       width: '112px',
       align: 'center',
-      render: (row) => statusNames.get(row.statusCode) ?? row.statusCode,
+      render: (row) => statusBadge(row.statusCode),
     },
   ];
   const orderedList = useColumnOrder('omf-mes:stock-status:columns:counts:order', listColumns);
@@ -302,7 +337,7 @@ export const CountPane = ({
           size: 1,
         },
   ).data?.page.total;
-  const listTitle = `${ts.listTitle}${list.data === undefined ? '' : ` ${t.detail.countValue(list.data.page.total)}`}`;
+  const listTitle = `${ts.listTitle}${list.data === undefined ? '' : ` ${messages.common.paneList.count(list.data.page.total)}`}`;
 
   /* 조건 상자 → 목록 제목(「진행」 칩) → 표 — 현황 관리 본 화면의 조건 줄 → 목록 제목 → 표와 같은 차례(사용자 지시 2026-12-03). */
   const listBlock = (
@@ -317,7 +352,7 @@ export const CountPane = ({
             clearable
             startLabel={t.fields.plannedDateFrom}
             endLabel={t.fields.plannedDateTo}
-            placeholder={messages.common.selectDate}
+            placeholders={[ts.plannedFromPlaceholder, ts.plannedToPlaceholder]}
             from={draftFilters.from}
             to={draftFilters.to}
             onChange={(from, to) => {
@@ -352,7 +387,15 @@ export const CountPane = ({
       </section>
 
       <div className="stock-status-detail-head">
-        <h3 className="stock-status-detail-title">{listTitle}</h3>
+        {/* 건수는 다른 목록 제목(「재고 잔액 목록 8건」)과 같은 작은 글씨(사용자 지시 2026-12-03). */}
+        <div className="stock-status-count-list-title">
+          <h3 className="stock-status-detail-title">{ts.listTitle}</h3>
+          {list.data !== undefined && (
+            <span className="po-board-list-count">
+              {messages.common.paneList.count(list.data.page.total)}
+            </span>
+          )}
+        </div>
         {/* 「진행」 칩 — 누르면 진행 중 실사만 바로 다시 조회한다(현황 관리 품질 상태 칩과 같은 모양 · 동작). */}
         <div className="inspection-hub-counts" role="group" aria-label={ts.listTitle}>
           <Chip
@@ -398,6 +441,15 @@ export const CountPane = ({
               getRowId={(row) => String(row.inventoryCountId)}
               activeId={countId === null ? null : String(countId)}
               rowLabel={(row) => t.actions.selectRow(row.inventoryCountNo)}
+              /* 계획일 정렬은 서버가 한다(전체 결과를 정렬해 쪽을 나눈다) — 바꾸면 첫 쪽부터. */
+              sort={{
+                key: 'plannedDate',
+                direction: listSort === 'plannedDate,asc' ? 'ascending' : 'descending',
+              }}
+              onSortChange={(next) => {
+                setListSort(nextCountSort(next));
+                setListPage(1);
+              }}
               onActivate={(row) => {
                 if (row.inventoryCountId === countId || isWorking) return;
 
@@ -430,38 +482,11 @@ export const CountPane = ({
     </section>
   );
 
-  /* ---------- ② ---------- */
-  const detailBlock = (): ReactNode => {
-    if (state.isNotFound) {
-      return (
-        <DetailBlock title={ts.detailTitle}>
-          <EmptyState size="sm" live title={ts.notFoundTitle} description={ts.notFoundDescription} />
-        </DetailBlock>
-      );
-    }
+  /* ---------- 고른 실사 머리 줄 — 실사번호 · 상태 · [차이 조정] · [마감](어느 작은 탭에서도 보인다 · 사용자 결정 2026-12-03) ---------- */
+  const closeReasonId = `${reasonIdRoot}-close`;
 
-    if (countId === null) return null;
-
-    if (state.detailQuery.isError) {
-      return (
-        <DetailBlock title={ts.detailTitle}>
-          <LoadErrorBanner
-            error={state.detailQuery.error}
-            onRetry={() => {
-              void state.detailQuery.refetch();
-            }}
-          />
-        </DetailBlock>
-      );
-    }
-
-    if (detail === undefined) {
-      return (
-        <div role="status" aria-label={t.loading.detail}>
-          <SkeletonText lines={2} />
-        </div>
-      );
-    }
+  const countHead = (): ReactNode => {
+    if (detail === undefined) return null;
 
     const { summary } = detail;
     const reasonCode = summary.closeBlockedReasonCode ?? null;
@@ -472,9 +497,9 @@ export const CountPane = ({
       state.isActive &&
       (reasonCode === 'VARIANCE_UNADJUSTED' ||
         (reasonCode === 'COUNT_REMAINING' && summary.varianceCount > 0));
-    const closeReason = state.isClosed
-      ? ts.closeReasons.ALREADY_CLOSED
-      : canClose
+    /* 마감한 실사는 상태 표식이 이미 말한다 — 단추와 막힌 까닭을 내지 않는다. */
+    const closeReason =
+      !state.isActive || canClose
         ? null
         : reasonCode === 'COUNT_REMAINING'
           ? ts.closeReasons.COUNT_REMAINING(summary.uncountedCount)
@@ -485,13 +510,18 @@ export const CountPane = ({
               : reasonCode === 'ALREADY_CLOSED'
                 ? ts.closeReasons.ALREADY_CLOSED
                 : ts.closeReasons.unknown;
-    const closeReasonId = `${reasonIdRoot}-close`;
+    /* 이 화면에서 막 마감했으면 서버 상태를 다시 읽기 전에도 마감으로 보인다. */
+    const statusCode = state.isClosed ? 'COMPLETED' : detail.count.statusCode;
 
     return (
-      <DetailBlock
-        title={ts.detailTitle}
-        actions={
-          state.isActive ? (
+      <section className="stock-status-count-head" aria-label={ts.selectedCount}>
+        <div className="stock-status-count-head-row">
+          <div className="stock-status-count-head-id">
+            <strong>{detail.count.inventoryCountNo}</strong>
+            {statusBadge(statusCode)}
+            {detail.count.blindCount && blindBadge}
+          </div>
+          {state.isActive && (
             <div className="filter-actions">
               <Button
                 variant="outlined"
@@ -517,9 +547,61 @@ export const CountPane = ({
                 {t.actions.close}
               </Button>
             </div>
-          ) : undefined
-        }
-      >
+          )}
+        </div>
+        {closeReason !== null && (
+          <p id={closeReasonId} className="field-note stock-status-count-head-note" role="status">
+            {closeReason}
+          </p>
+        )}
+        <SaveErrorBanner
+          error={close.error}
+          onReload={() => {
+            void state.detailQuery.refetch();
+          }}
+        />
+        {close.error?.kind === 'network' && <p className="field-error">{t.notes.closeRecheck}</p>}
+      </section>
+    );
+  };
+
+  /* ---------- ② ---------- */
+  const detailBlock = (): ReactNode => {
+    if (state.isNotFound) {
+      return (
+        <DetailBlock title={ts.detailTitle} hideTitle>
+          <EmptyState size="sm" live title={ts.notFoundTitle} description={ts.notFoundDescription} />
+        </DetailBlock>
+      );
+    }
+
+    if (countId === null) return null;
+
+    if (state.detailQuery.isError) {
+      return (
+        <DetailBlock title={ts.detailTitle} hideTitle>
+          <LoadErrorBanner
+            error={state.detailQuery.error}
+            onRetry={() => {
+              void state.detailQuery.refetch();
+            }}
+          />
+        </DetailBlock>
+      );
+    }
+
+    if (detail === undefined) {
+      return (
+        <div role="status" aria-label={t.loading.detail}>
+          <SkeletonText lines={2} />
+        </div>
+      );
+    }
+
+    const { summary } = detail;
+
+    return (
+      <DetailBlock title={ts.detailTitle} hideTitle>
         <InfoTable
           inline
           label={t.detail.summaryLabel}
@@ -546,24 +628,9 @@ export const CountPane = ({
             },
           ]}
         />
-        {closeReason !== null && (
-          <p id={closeReasonId} className="iqc-inspection-action-note" data-tone="info" role="status">
-            <Icon name="info" size={16} aria-hidden />
-            {closeReason}
-          </p>
-        )}
-        <SaveErrorBanner
-          error={close.error}
-          onReload={() => {
-            void state.detailQuery.refetch();
-          }}
-        />
-        {close.error?.kind === 'network' && <p className="field-error">{t.notes.closeRecheck}</p>}
-
       </DetailBlock>
     );
   };
-
 
   /* ---------- 미실사 위치 ---------- */
   const uncountedBlock = (): ReactNode => {
@@ -571,14 +638,14 @@ export const CountPane = ({
 
     if (!state.isActive || detail.summary.uncountedCount === 0) {
       return (
-        <DetailBlock title={ts.uncountedTitle}>
+        <DetailBlock title={ts.uncountedTitle} hideTitle>
           <p className="field-note">{ts.uncountedNone}</p>
         </DetailBlock>
       );
     }
 
     return (
-      <DetailBlock title={ts.uncountedTitle}>
+      <DetailBlock title={ts.uncountedTitle} hideTitle>
         {uncounted.isError ? (
           <LoadErrorBanner
             error={uncounted.error}
@@ -676,7 +743,7 @@ export const CountPane = ({
       return (
         <>
           {locationPicker}
-          <DetailBlock title={ts.inputTitle}>
+          <DetailBlock title={ts.inputTitle} hideTitle>
             <PickEmpty title={ts.pickRowTitle} description={ts.pickRowDescription} />
           </DetailBlock>
         </>
@@ -705,6 +772,15 @@ export const CountPane = ({
         {locationPicker}
       <DetailBlock
         title={title}
+        hideTitle
+        /* 제목에만 있던 대상 이름 · 장부 기준 안내는 작은 흐린 줄로 남긴다(사용자 지시 2026-12-03). */
+        lead={
+          <p className="field-note">
+            {[targetTitle, isReadOnly ? ts.closedReadOnly : ts.inputNote]
+              .filter((part) => part !== null)
+              .join(' · ')}
+          </p>
+        }
         actions={
           isReadOnly ? undefined : (
             <div className="field-cell">
@@ -727,8 +803,6 @@ export const CountPane = ({
           )
         }
       >
-        <p className="field-note">{isReadOnly ? ts.closedReadOnly : ts.inputNote}</p>
-
         {lineSet.isError ? (
           <LoadErrorBanner
             error={lineSet.error}
@@ -832,6 +906,7 @@ export const CountPane = ({
       {(countId !== null || state.isNotFound) && (
         /* 위 목록 쪽 넘기기와 줄로 갈라 두고, 탭 막대는 다른 탭과 같은 공용 Tabs 밑줄을 쓴다(사용자 지시 2026-12-03). */
         <div className="stock-status-detail-block is-divided stock-status-count-subtabs">
+        {countHead()}
         <Tabs
           aria-label={`${ts.subTabs.detail} · ${ts.subTabs.uncounted} · ${ts.subTabs.input}`}
           items={[

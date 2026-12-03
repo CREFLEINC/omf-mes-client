@@ -1,4 +1,4 @@
-import { Table, type Column, type SummaryCell } from '@crefle/web-ui';
+import { Table, type Column, type SortState, type SummaryCell } from '@crefle/web-ui';
 import {
   useLayoutEffect,
   useRef,
@@ -41,6 +41,9 @@ export interface SelectableTableProps<T> {
    */
   rowRole?: 'link';
   stickyLastColumn?: boolean;
+  /** 서버가 정렬하는 표의 제어 정렬(열 정의의 `sortable`과 함께). 주지 않으면 정렬하지 않는다. */
+  sort?: SortState | null;
+  onSortChange?: (next: SortState | null) => void;
 }
 
 const INTERACTIVE =
@@ -62,6 +65,8 @@ export const SelectableTable = <T,>({
   stickyLastColumn = false,
   checkLabel,
   rowRole,
+  sort = null,
+  onSortChange,
 }: SelectableTableProps<T>) => {
   const wrapper = useRef<HTMLDivElement>(null);
   const checkable = checkedIds !== undefined && onCheckedChange !== undefined;
@@ -152,7 +157,8 @@ export const SelectableTable = <T,>({
         columns={columns}
         rows={rows}
         getRowId={(row) => getRowId(row)}
-        sort={null}
+        sort={sort}
+        {...(onSortChange === undefined ? {} : { onSortChange })}
         empty={empty}
         summaryRows={summaryRows}
         {...(checkable

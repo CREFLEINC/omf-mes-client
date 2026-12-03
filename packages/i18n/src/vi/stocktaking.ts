@@ -201,6 +201,11 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     openWarehouseNote: 'Không thể chọn kho đang có kiểm kê đang tiến hành.',
     openNoWarehouse: 'Không có kho nào có thể mở kiểm kê — tất cả kho đều có kiểm kê đang tiến hành.',
     subTabs: { detail: 'Chi tiết kiểm kê', uncounted: 'Vị trí chưa kiểm', input: 'Nhập kiểm kê' },
+    plannedFromPlaceholder: 'Nhập ngày bắt đầu kế hoạch',
+    plannedToPlaceholder: 'Nhập ngày kết thúc kế hoạch',
+    blindColumn: 'Kiểm kê mù',
+    blindBadge: 'Kiểm kê mù',
+    selectedCount: 'Kiểm kê đã chọn',
     listFilterLabel: 'Điều kiện tra cứu danh sách kiểm kê',
     inProgressChip: 'Đang tiến hành',
     locationPickerLabel: 'Vị trí kiểm kê',
@@ -217,7 +222,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
       COUNT_REMAINING: (remaining: number): string =>
         `Không thể chốt — còn ${String(remaining)} dòng chưa kiểm kê`,
       VARIANCE_UNADJUSTED:
-        'Không thể chốt — còn chênh lệch chưa điều chỉnh. Hãy xử lý ở [Điều chỉnh chênh lệch] trong chi tiết kiểm kê.',
+        'Không thể chốt — còn chênh lệch chưa điều chỉnh. Hãy xử lý ở [Điều chỉnh chênh lệch].',
       ALREADY_CLOSED: 'Kiểm kê đã chốt.',
       STATE_LOCKED: 'Không thể chốt — kiểm kê đang bị khóa.',
       unknown: 'Không thể chốt — máy chủ đã chặn. Hãy làm mới rồi kiểm tra lại.',

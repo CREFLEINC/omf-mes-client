@@ -6,11 +6,17 @@ import { Fragment, type ReactNode } from 'react';
  */
 export const DetailBlock = ({
   title,
+  hideTitle = false,
+  lead,
   actions,
   divided = false,
   children,
 }: {
   title: string;
+  /** 탭 이름이 이미 같은 말을 해 제목 줄을 보이지 않는다 — `title`은 구획의 접근 이름으로만 쓴다(omf-all-around#393). */
+  hideTitle?: boolean;
+  /** 제목을 숨겼을 때 제목 자리(왼쪽)에 두는 작은 안내 줄. */
+  lead?: ReactNode;
   actions?: ReactNode;
   /** 앞 구획과 가는 선으로 가른다(상세 칸의 둘째 구획부터 · 사용자 지시 2026-12-02). */
   divided?: boolean;
@@ -20,10 +26,19 @@ export const DetailBlock = ({
     className={divided ? 'stock-status-detail-block is-divided' : 'stock-status-detail-block'}
     aria-label={title}
   >
-    <div className="stock-status-detail-head">
-      <h3 className="stock-status-detail-title">{title}</h3>
-      {actions}
-    </div>
+    {hideTitle ? (
+      (lead !== undefined || actions !== undefined) && (
+        <div className="stock-status-detail-head is-untitled">
+          {lead}
+          {actions}
+        </div>
+      )
+    ) : (
+      <div className="stock-status-detail-head">
+        <h3 className="stock-status-detail-title">{title}</h3>
+        {actions}
+      </div>
+    )}
     {children}
   </section>
 );

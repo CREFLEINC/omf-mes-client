@@ -411,6 +411,11 @@ export const stocktaking = {
     openWarehouseNote: '진행 중 실사가 있는 창고는 고를 수 없습니다.',
     openNoWarehouse: '실사를 열 수 있는 창고가 없습니다 — 모든 창고에 진행 중 실사가 있습니다.',
     subTabs: { detail: '실사 상세', uncounted: '미실사 위치', input: '실사 입력' },
+    plannedFromPlaceholder: '계획일 시작 날짜를 입력하세요',
+    plannedToPlaceholder: '계획일 종료 날짜를 입력하세요',
+    blindColumn: '블라인드 유무',
+    blindBadge: '블라인드',
+    selectedCount: '고른 실사',
     listFilterLabel: '실사 목록 조회 조건',
     inProgressChip: '진행',
     locationPickerLabel: '실사 위치',
@@ -427,7 +432,7 @@ export const stocktaking = {
       COUNT_REMAINING: (remaining: number): string =>
         `마감할 수 없음 — 실사하지 않은 줄 ${String(remaining)}건`,
       VARIANCE_UNADJUSTED:
-        '마감할 수 없음 — 조정 안 된 차이가 남아 있습니다. 실사 상세의 [차이 조정]에서 반영하세요.',
+        '마감할 수 없음 — 조정 안 된 차이가 남아 있습니다. [차이 조정]에서 반영하세요.',
       ALREADY_CLOSED: '마감한 실사입니다.',
       STATE_LOCKED: '마감할 수 없음 — 실사가 잠겨 있습니다.',
       unknown: '마감할 수 없음 — 서버가 마감을 막았습니다. 갱신 뒤 다시 확인하세요.',
