@@ -493,6 +493,8 @@
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-md);
   background: var(--surface);
+  /* 「선입선출 어김」이 「어 / 김」으로 끊기지 않게 낱말 단위로만 줄을 바꾼다. */
+  word-break: keep-all;
 }
 
 .picking-unpick__reasons label:has(> input[type='radio']:checked) {
