@@ -286,7 +286,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       count: 'Số kiểm kê',
     },
     guide: 'Giảm thì nhập -10, tăng thì nhập +10.',
-    countInProgress: 'Kho này đang có đợt kiểm kê.',
+    countInProgress: 'Đang kiểm kê',
     warehouse: 'Kho',
     warehousePlaceholder: 'Chọn kho',
     warehouseFirst: 'Chọn kho để xem tồn kho cần điều chỉnh.',

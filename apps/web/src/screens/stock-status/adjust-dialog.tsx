@@ -606,15 +606,7 @@ export const AdjustDialog = ({
         closeOnBackdropClick={false}
         title={
           /* 진행 중 실사 안내는 제목 오른쪽(사용자 지시 2026-12-03). */
-          <span className="stock-adjust-dialog-title">
-            {t.title}
-            {hasOpenCount && (
-              <span className="iqc-inspection-action-note" data-tone="warning">
-                <Icon name="warning" size={16} aria-hidden />
-                {t.countInProgress}
-              </span>
-            )}
-          </span>
+          t.title
         }
         footer={
           <div className="confirm-foot">
@@ -661,17 +653,46 @@ export const AdjustDialog = ({
          * 대상 · 창고는 제목 아래 보조 정보 한 줄(사용자 개선 지시 2026-12-03). 품목 · LOT 은 표에 있어 빼고, 표에 열이 없는
          * 위치(위치별에서 연 창) · 실사만 남긴다.
          */}
-        <div className="stock-adjust-context">
-          <InfoTable
-            label={t.target.label}
-            items={[
-              { key: 'warehouse', label: t.target.warehouse, value: warehouseName ?? EMPTY },
-              ...(target.kind === 'location'
-                ? [{ key: 'location', label: t.target.location, value: target.label }]
-                : target.kind === 'count'
-                  ? [{ key: 'count', label: t.target.count, value: target.label }]
-                  : []),
-            ]}
+        {/*
+         * 창고 · 실사 진행 중 · 조정 사유 · ERP 송신을 한 줄에(사용자 지시 2026-12-03). 폭이 모자라면 다음 줄로 넘긴다.
+         */}
+        <div className="stock-adjust-top-row">
+          <div className="stock-adjust-context">
+            <InfoTable
+              label={t.target.label}
+              items={[
+                { key: 'warehouse', label: t.target.warehouse, value: warehouseName ?? EMPTY },
+                ...(target.kind === 'location'
+                  ? [{ key: 'location', label: t.target.location, value: target.label }]
+                  : target.kind === 'count'
+                    ? [{ key: 'count', label: t.target.count, value: target.label }]
+                    : []),
+              ]}
+            />
+          </div>
+          {hasOpenCount && (
+            <span
+              className="iqc-inspection-action-note stock-adjust-count-chip"
+              data-tone="warning"
+            >
+              <Icon name="warning" size={16} aria-hidden />
+              {t.countInProgress}
+            </span>
+          )}
+          <HeaderForm
+            values={header}
+            reasonOptions={reasonOptions}
+            fieldErrors={{
+              ...write.fieldErrors,
+              ...(showReasonError && header.reasonCode.trim() === ''
+                ? { reasonCode: t.errors.reasonRequired }
+                : {}),
+            }}
+            isLocked={write.isSaving}
+            onChange={(patch) => {
+              setHeader((current) => ({ ...current, ...patch }));
+              write.clearFieldError('reasonCode');
+            }}
           />
         </div>
 
@@ -696,21 +717,6 @@ export const AdjustDialog = ({
             />
           )}
         </div>
-        <HeaderForm
-          values={header}
-          reasonOptions={reasonOptions}
-          fieldErrors={{
-            ...write.fieldErrors,
-            ...(showReasonError && header.reasonCode.trim() === ''
-              ? { reasonCode: t.errors.reasonRequired }
-              : {}),
-          }}
-          isLocked={write.isSaving}
-          onChange={(patch) => {
-            setHeader((current) => ({ ...current, ...patch }));
-            write.clearFieldError('reasonCode');
-          }}
-        />
 
         {isTruncated && (
           <p className="iqc-inspection-action-note" data-tone="warning">

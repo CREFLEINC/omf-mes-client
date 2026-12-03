@@ -411,7 +411,7 @@ export const stockStatus = {
       count: '실사 번호',
     },
     guide: '줄일 때는 -10, 늘릴 때는 +10을 입력하세요.',
-    countInProgress: '이 창고에 진행 중인 실사가 있습니다.',
+    countInProgress: '실사 진행 중',
     warehouse: '창고',
     warehousePlaceholder: '창고를 선택하세요',
     warehouseFirst: '창고를 선택하면 조정할 재고가 보입니다.',

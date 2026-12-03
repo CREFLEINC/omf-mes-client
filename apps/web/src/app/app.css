@@ -47802,20 +47802,6 @@ dialog.stock-adjust-dialog {
   max-width: min(80rem, calc(100vw - var(--space-8)));
 }
 
-.stock-adjust-dialog-title {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-/* 제목 칸은 글꼴 토큰을 크게 다시 정해 둔다 — 안내 줄은 다른 화면의 안내와 같은 14px 로 못 박는다. */
-.stock-adjust-dialog-title > .iqc-inspection-action-note {
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 20px;
-}
-
 /* 창고 · 위치 표는 글 길이만큼만(사용자 지시 2026-12-03). */
 .stock-adjust-context {
   margin: 0 0 var(--space-3);
@@ -47879,25 +47865,40 @@ dialog.stock-adjust-dialog {
   text-align: center;
 }
 
-/* ERP 송신 · 조정 사유 한 줄 — 사유 선택칸은 정한 폭(사용자 지시 2026-12-03), 스위치는 선택칸 높이에 맞춘다. */
-.stock-adjust-header-form {
+/*
+ * 창고 표 · 실사 진행 중 · 조정 사유 · ERP 송신 한 줄(사용자 지시 2026-12-03). 사유 칸은 이름을 선택칸 왼쪽에 둔다 —
+ * 오류 글은 선택칸 아래 칸에.
+ */
+.stock-adjust-top-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-6);
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
   margin-bottom: var(--space-3);
 }
 
-.stock-adjust-header-form > .field-cell:first-child {
-  display: flex;
-  align-self: flex-end;
-  align-items: center;
-  height: 40px;
+.stock-adjust-top-row > .stock-adjust-context {
+  margin: 0;
 }
 
-/* 사유 선택칸 — 자리표시 「사유를 고르세요」와 사유 이름이 들어가는 만큼(사용자 지시 2026-12-03). */
-.stock-adjust-header-form > .field-cell:last-child {
-  width: 13rem;
+.stock-adjust-header-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.stock-adjust-header-form > .field-cell:first-child {
+  display: grid;
+  grid-template-columns: auto 13rem;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+
+.stock-adjust-header-form > .field-cell:first-child > :not(:first-child, :nth-child(2)) {
+  grid-column: 2;
 }
 
 .stock-adjust-nowrap {
