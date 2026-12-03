@@ -267,7 +267,8 @@ export const TerminalCreateWizard = ({
           {t.wizard.back}
         </Button>
         {isBusy && <p className="field-note form-actions-secondary">{t.wizard.saving}</p>}
-        {createdId === null && (
+        {/* 어디서든 사용 가능한 단말이면 고를 공정이 없다 — 건너뛰기가 뜻이 없다. */}
+        {createdId === null && !anyProcess && (
           <Button
             variant="text"
             disabled={isBusy}
@@ -373,20 +374,22 @@ export const TerminalCreateWizard = ({
               />
             )}
           </div>
-          <Checkbox
-            className="terminal-map-any-process"
-            checked={anyProcess}
-            disabled={isBusy || createdId !== null}
-            onChange={(event) => {
-              setAnyProcess(event.currentTarget.checked);
-            }}
-          >
-            {t.grid.anyProcess}
-          </Checkbox>
-          <p className="iqc-inspection-action-note" data-tone="info">
-            <Icon name="info" size={16} aria-hidden />
-            {anyProcess ? t.grid.anyProcessNote : t.grid.allFunctionsNote}
-          </p>
+          <div className="terminal-map-any-process-block">
+            <Checkbox
+              className="terminal-map-any-process"
+              checked={anyProcess}
+              disabled={isBusy || createdId !== null}
+              onChange={(event) => {
+                setAnyProcess(event.currentTarget.checked);
+              }}
+            >
+              {t.grid.anyProcess}
+            </Checkbox>
+            <p className="iqc-inspection-action-note" data-tone="info">
+              <Icon name="info" size={16} aria-hidden />
+              {anyProcess ? t.grid.anyProcessNote : t.grid.allFunctionsNote}
+            </p>
+          </div>
           {!anyProcess && (
             <div className="terminal-map-grid-table">
               <ProcessGrid

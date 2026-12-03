@@ -656,27 +656,29 @@ export const TerminalProcessMapScreen = () => {
                * 어디서든 사용 가능한 단말(omf-all-around#402) — 켜면 공정을 고르지 않는다. 새 공정도 서버가 자동으로 붙인다.
                * 1단계 — 공정별 기능 권한은 고르지 않는다. 배정한 공정에서는 모든 기능을 쓴다.
                */}
-              <Checkbox
-                className="terminal-map-any-process"
-                checked={selected.isAnyProcess}
-                disabled={anyProcess.isSaving || replace.isSaving}
-                onChange={(event) => {
-                  const next = event.currentTarget.checked;
-                  leaveSafely(() => {
-                    anyProcess.write({
-                      ...toUpdateBody(toTerminalDraft(selected)),
-                      isAnyProcess: next,
+              <div className="terminal-map-any-process-block">
+                <Checkbox
+                  className="terminal-map-any-process"
+                  checked={selected.isAnyProcess}
+                  disabled={anyProcess.isSaving || replace.isSaving}
+                  onChange={(event) => {
+                    const next = event.currentTarget.checked;
+                    leaveSafely(() => {
+                      anyProcess.write({
+                        ...toUpdateBody(toTerminalDraft(selected)),
+                        isAnyProcess: next,
+                      });
                     });
-                  });
-                }}
-              >
-                {t.grid.anyProcess}
-              </Checkbox>
-              <SaveErrorBanner error={anyProcess.error} />
-              <p className="iqc-inspection-action-note" data-tone="info">
-                <Icon name="info" size={16} aria-hidden />
-                {selected.isAnyProcess ? t.grid.anyProcessNote : t.grid.allFunctionsNote}
-              </p>
+                  }}
+                >
+                  {t.grid.anyProcess}
+                </Checkbox>
+                <SaveErrorBanner error={anyProcess.error} />
+                <p className="iqc-inspection-action-note" data-tone="info">
+                  <Icon name="info" size={16} aria-hidden />
+                  {selected.isAnyProcess ? t.grid.anyProcessNote : t.grid.allFunctionsNote}
+                </p>
+              </div>
               {selected.isAnyProcess ? null : processRows.isError ? (
                 <LoadErrorBanner
                   error={processRows.error}
