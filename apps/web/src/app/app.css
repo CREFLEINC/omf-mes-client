@@ -47920,11 +47920,6 @@ dialog.stock-adjust-dialog {
   text-align: center !important;
 }
 
-/* 「조정 수량」 머리의 ⓘ 말풍선 — 머리 글자 칸이 넘침을 잘라(말줄임) 말풍선이 가려졌다. 이 칸만 풀어 둔다. */
-.stock-adjust-dialog-table th .col-head-label:has(.info-tip-anchor) {
-  overflow: visible;
-}
-
 /*
  * 재고 현황 화면의 표는 본문칸 모두 가운데(사용자 지시 2026-12-03) — 잔액 목록 · 상세 표 · 수불 이력. 위 「가운데로 둔
  * 열만」 규칙을 표 전체로 넓힌다. 조정 이력의 「조정 사유」만 왼쪽(아래 규칙).
@@ -47968,13 +47963,30 @@ dialog.stock-adjust-dialog {
   padding-top: var(--space-4);
 }
 
-/* 「조정 수량」 ⓘ 말풍선 — 옆 머리칸 위로 뜨고, 표 오른쪽 끝에서 잘리지 않게 폭을 줄여 줄을 바꾼다. */
-.stock-adjust-dialog-table th:has(.info-tip-anchor) {
-  z-index: 3;
+/* 「조정 수량」 ⓘ 말풍선 — 표 상자에 잘리지 않게 고정 위치로 ⓘ 오른쪽에 한 줄로 띄운다(모양은 DS 툴팁과 같게). */
+.stock-adjust-guide-tip {
+  position: fixed;
+  z-index: 30;
+  transform: translateY(-50%);
+  padding: 4px 8px;
+  border: 1px solid var(--outline);
+  border-radius: 8px;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  box-shadow:
+    0 2px 6px rgb(31 33 37 / 10%),
+    0 1px 2px rgb(31 33 37 / 6%);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-.stock-adjust-dialog-table .info-tip-anchor > [role='tooltip'] {
-  max-width: 11rem;
+/* 이 창의 펼침 목록 — 사유 이름이 말줄임으로 잘리지 않게 글 길이만큼 넓힌다(사용자 지시 2026-12-03). */
+dialog.stock-adjust-dialog [class*='_listbox_'] {
+  width: max-content !important;
+  max-width: none !important;
 }
 
 /* 조정 이력 「조정 목록 N건」 — 건수는 제목 옆에 작게. */

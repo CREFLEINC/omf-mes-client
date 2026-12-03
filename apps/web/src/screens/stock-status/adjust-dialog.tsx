@@ -11,7 +11,8 @@ import {
 } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState, type SyntheticEvent } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useFitColumns } from '../../patterns/column-fit';
@@ -19,7 +20,6 @@ import { useColumnWidths } from '../../patterns/column-resize';
 import { describeLoadError } from '../../patterns/load-error-banner';
 import { SaveErrorBanner } from '../../patterns/master';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
-import { InfoTip } from '../../patterns/info-tip';
 import { HeaderForm } from '../stock-adjust/header-form';
 
 import { InfoTable } from './detail-block';
@@ -126,6 +126,65 @@ export interface AdjustDialogProps {
   onClose: () => void;
   onDone: (notice: AdjustDoneNotice) => void;
 }
+
+/**
+ * 「조정 수량」 머리의 ⓘ — 마우스를 올리거나 초점을 주면 오른쪽에 안내가 뜬다(사용자 지시 2026-12-03).
+ * 공용 `InfoTip`(DS 툴팁)은 표의 가로 스크롤 상자 안에 갇혀 위 · 오른쪽이 잘리고 옆 머리칸에 가렸다. 그래서 말풍선을
+ * 표 밖 — 창(`dialog`) 바로 아래 — 에 붙이고 고정 위치로 띄운다(이 창은 변환이 없어 화면 기준 좌표가 맞다).
+ * 표를 굴리면 자리를 떠나므로 닫는다.
+ */
+const QtyGuideTip = ({ text }: { text: string }) => {
+  const [anchor, setAnchor] = useState<{
+    top: number;
+    left: number;
+    host: HTMLElement;
+  } | null>(null);
+  const show = (event: SyntheticEvent<HTMLElement>): void => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const host = event.currentTarget.closest('dialog') ?? document.body;
+
+    setAnchor({ top: rect.top + rect.height / 2, left: rect.right + 8, host });
+  };
+  const hide = (): void => {
+    setAnchor(null);
+  };
+
+  useEffect(() => {
+    if (anchor === null) return undefined;
+    window.addEventListener('scroll', hide, true);
+
+    return () => {
+      window.removeEventListener('scroll', hide, true);
+    };
+  }, [anchor]);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="info-tip"
+        aria-label={text}
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        onFocus={show}
+        onBlur={hide}
+      >
+        <Icon name="info" size={16} aria-hidden />
+      </button>
+      {anchor !== null &&
+        createPortal(
+          <span
+            role="tooltip"
+            className="stock-adjust-guide-tip"
+            style={{ top: anchor.top, left: anchor.left }}
+          >
+            {text}
+          </span>,
+          anchor.host,
+        )}
+    </>
+  );
+};
 
 const qtyText = (qty: number | null): string => (qty === null ? EMPTY : String(qty));
 
@@ -396,7 +455,7 @@ export const AdjustDialog = ({
           <span className="required-mark" aria-hidden="true">
             *
           </span>
-          <InfoTip text={t.guide} placement="right" />
+          <QtyGuideTip text={t.guide} />
         </span>
       ),
       width: '240px',

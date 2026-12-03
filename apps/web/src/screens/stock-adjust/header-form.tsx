@@ -75,6 +75,7 @@ export const HeaderForm = ({
     <SelectField
       label={t.fields.reasonCode}
       required
+      searchable
       options={reasonOptions}
       value={values.reasonCode}
       placeholder={t.fields.reasonCodePlaceholder}
