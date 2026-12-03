@@ -1046,7 +1046,7 @@ const StockStatusBody = ({
       <Button
         size="sm"
         variant="outlined"
-        leadingIcon={<Icon name="edit" size={18} />}
+        leadingIcon={<Icon name="edit" size={18} aria-hidden="true" />}
         onClick={() => {
           setAdjustNotice(null);
           setAdjustTarget(adjustTargetOf());
@@ -1353,7 +1353,7 @@ const StockStatusBody = ({
         variant="outlined"
         size="sm"
         className="stock-status-refresh-button"
-        leadingIcon={<Icon name="refresh" size={18} />}
+        leadingIcon={<Icon name="refresh" size={18} aria-hidden="true" />}
         disabled={listQuery === null}
         onClick={() => {
           /*
@@ -1591,7 +1591,6 @@ const StockStatusBody = ({
       : []),
     ...(disposalTabItem !== null && !hideQuantities ? [disposalTabItem] : []),
   ];
-  const hasDetailTabs = showDetailTabs;
   /* 보기에 없는 탭(품목별의 수불 이력, 권한 없는 탭, 블라인드 중 수량 탭)을 가리키면 정보 탭으로 연다. */
   const detailTabValue = detailTabItems.some((item) => item.value === detailTab)
     ? detailTab
@@ -1650,7 +1649,7 @@ const StockStatusBody = ({
               setAdjustNotice(null);
             }}
             action={
-              hasDetailTabs ? (
+              showDetailTabs ? (
                 <Button
                   size="sm"
                   variant="outlined"
@@ -1770,7 +1769,7 @@ const StockStatusBody = ({
             canCount && canCountWrite ? (
               /* 앞 아이콘은 클립보드 · 체크(사용자 시안 「재고작업 버튼 UI」 · [일괄 폐기] 휴지통과 같은 크기 · 2026-12-03). */
               <Button
-                leadingIcon={<Icon name="assignment_turned_in" size={18} />}
+                leadingIcon={<Icon name="assignment_turned_in" size={18} aria-hidden="true" />}
                 loading={isOpenDialogVisible && inProgressWarehouses.isPending}
                 onClick={() => {
                   guardDrafts(() => {
@@ -1788,7 +1787,7 @@ const StockStatusBody = ({
             canDisposal && !isAnyBlind ? (
               <Button
                 variant="outlined"
-                leadingIcon={<Icon name="delete_sweep" size={18} />}
+                leadingIcon={<Icon name="delete_sweep" size={18} aria-hidden="true" />}
                 onClick={() => {
                   setIsBatchOpen(true);
                 }}
@@ -1825,7 +1824,7 @@ const StockStatusBody = ({
                 <Button
                   size="sm"
                   variant="outlined"
-                  leadingIcon={<Icon name="history" size={18} />}
+                  leadingIcon={<Icon name="history" size={18} aria-hidden="true" />}
                   onClick={() => {
                     setHistoryDialogVisible(true);
                   }}

@@ -1,6 +1,6 @@
 import { Button, Chip, Icon, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
 import { Select } from '../../patterns/select';
@@ -55,7 +55,14 @@ export interface CountInfoSectionProps {
  * 「실사 정보」 — 실사번호 · 창고 · 실사 유형 · 상태 · 계획일 · 블라인드(omf-all-around#393).
  * 정보 탭에서는 제목 줄에 마감이 막힌 까닭 · [재고 조정] · [마감], 실사 이력에서는 조회만(사용자 지시 2026-12-03).
  */
-export const CountInfoSection = ({
+/**
+ * 마감 확인 창 · 마감 실패는 그 실사에 매인 사실이다 — 실사가 바뀌면 부품을 새로 세워 함께 거둔다(효과로 되돌리지 않는다).
+ */
+export const CountInfoSection = (props: CountInfoSectionProps) => (
+  <CountInfoSectionBody key={props.detail.count.inventoryCountId} {...props} />
+);
+
+const CountInfoSectionBody = ({
   detail,
   isActive,
   isClosed,
@@ -80,12 +87,6 @@ export const CountInfoSection = ({
     },
   });
 
-  /* 마감 실패는 그 실사에 매인 사실이다 — 실사가 바뀌면 거둔다. */
-  useEffect(() => {
-    setCloseConfirmVisible(false);
-    if (close.error !== null) close.reset();
-  }, [countId]);
-
   const isWorking = close.isSaving;
   const { summary } = detail;
   const reasonCode = summary.closeBlockedReasonCode ?? null;
@@ -109,6 +110,10 @@ export const CountInfoSection = ({
             : reasonCode === 'ALREADY_CLOSED'
               ? ts.closeReasons.ALREADY_CLOSED
               : ts.closeReasons.unknown;
+  /*
+   * 블라인드 실사에서도 실사 단위 [재고 조정]은 낸다 — 다 센 뒤 관리자가 차이를 조정하는 자리이고, 그 창이 장부 수량을 보이는
+   * 것을 막을지는 사용자가 후속 UI/UX 이슈로 미뤘다(QA B1 · PR #1881 리뷰).
+   */
   /* 실사하지 않은 항목이 남았으면 할 수 있는 일이 실사 입력뿐이다 — [재고 조정] · [마감]을 내지 않는다(사용자 지시 2026-12-03). */
   const showActions = actions !== undefined && isActive && reasonCode !== 'COUNT_REMAINING';
   /* 이 화면에서 막 마감했으면 서버 상태를 다시 읽기 전에도 마감으로 보인다. */

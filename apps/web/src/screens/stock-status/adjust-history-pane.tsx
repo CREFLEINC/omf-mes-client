@@ -401,6 +401,8 @@ const AdjustmentDetail = ({
     void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
     void queryClient.invalidateQueries({ queryKey: transactionKeys.listAll });
     void queryClient.invalidateQueries({ queryKey: ['stock-status-adjust'] });
+    /* 조정 상태가 실사의 마감 막힘 까닭 · 잠긴 줄을 바꾼다 — 실사 조회도 다시 읽는다(PR #1881 리뷰). */
+    void queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
     onRefresh();
   };
   const submit = useRequestAdjustmentApproval({

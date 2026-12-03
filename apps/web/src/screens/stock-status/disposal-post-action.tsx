@@ -1,6 +1,6 @@
 import { Button, Checkbox, Dialog, Icon, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
@@ -25,10 +25,13 @@ const SinglePost = ({
   issue,
   onClose,
   onChanged,
+  onPendingChange,
 }: {
   issue: IssueRow;
   onClose: () => void;
   onChanged: () => void;
+  /** 출고 요청이 나가 있는 동안 [기타출고 처리] 단추를 진행 중으로 둔다(PR #1881 리뷰). */
+  onPendingChange: (isPending: boolean) => void;
 }) => {
   const toast = useToast();
   const detail = useIssueDetail(issue.goodsIssueId);
@@ -37,11 +40,16 @@ const SinglePost = ({
   const post = useDisposalPostMutation({
     goodsIssueId: issue.goodsIssueId,
     onSuccess: () => {
+      onPendingChange(false);
       toast.show({ variant: 'success', description: t.issue.posted });
       onChanged();
       onClose();
     },
   });
+
+  useEffect(() => {
+    if (post.error !== null) onPendingChange(false);
+  }, [post.error, onPendingChange]);
 
   if (!isConfirming) {
     return (
@@ -51,6 +59,7 @@ const SinglePost = ({
           void detail.refetch();
           onClose();
         }}
+        onDismiss={onClose}
       />
     );
   }
@@ -64,6 +73,7 @@ const SinglePost = ({
       onClose={onClose}
       onConfirm={() => {
         setConfirming(false);
+        onPendingChange(true);
         /* 시각은 보내는 순간 얹는다 — 넘기는 것은 «어느 전표인가»뿐이다. */
         post.write({ goodsIssueId: issue.goodsIssueId });
       }}
@@ -152,6 +162,7 @@ export const DisposalPostAction = ({ target, scope, onChanged }: DisposalPostAct
     row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId);
   const postable = issues.rows.filter((row) => issueStateOf(row, approvalOf(row)) === 'approved');
   const [isOpen, setOpen] = useState(false);
+  const [isPosting, setPosting] = useState(false);
 
   const [only] = postable;
 
@@ -159,6 +170,7 @@ export const DisposalPostAction = ({ target, scope, onChanged }: DisposalPostAct
 
   const close = (): void => {
     setOpen(false);
+    setPosting(false);
   };
 
   return (
@@ -166,7 +178,9 @@ export const DisposalPostAction = ({ target, scope, onChanged }: DisposalPostAct
       <Button
         size="sm"
         variant="outlined"
-        leadingIcon={<Icon name="local_shipping" size={18} />}
+        leadingIcon={<Icon name="local_shipping" size={18} aria-hidden="true" />}
+        loading={isPosting}
+        disabled={isPosting}
         onClick={() => {
           setOpen(true);
         }}
@@ -175,7 +189,12 @@ export const DisposalPostAction = ({ target, scope, onChanged }: DisposalPostAct
       </Button>
       {isOpen &&
         (postable.length === 1 ? (
-          <SinglePost issue={only} onClose={close} onChanged={onChanged} />
+          <SinglePost
+            issue={only}
+            onClose={close}
+            onChanged={onChanged}
+            onPendingChange={setPosting}
+          />
         ) : (
           <PickPost
             issues={postable}
