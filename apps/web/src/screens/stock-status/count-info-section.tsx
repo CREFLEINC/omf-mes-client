@@ -54,8 +54,7 @@ export interface CountInfoSectionProps {
 /**
  * 「실사 정보」 — 실사번호 · 창고 · 실사 유형 · 상태 · 계획일 · 블라인드(omf-all-around#393).
  * 정보 탭에서는 제목 줄에 마감이 막힌 까닭 · [재고 조정] · [마감], 실사 이력에서는 조회만(사용자 지시 2026-12-03).
- */
-/**
+ *
  * 마감 확인 창 · 마감 실패는 그 실사에 매인 사실이다 — 실사가 바뀌면 부품을 새로 세워 함께 거둔다(효과로 되돌리지 않는다).
  */
 export const CountInfoSection = (props: CountInfoSectionProps) => (
