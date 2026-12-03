@@ -9,7 +9,8 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
-import { notificationListBody } from './fixtures';
+import { notificationFixture, notificationListBody } from './fixtures';
+import { toNotificationView, type NotificationListResult } from './types';
 import { describeWriteError } from './write-error-banner';
 import {
   notificationKeys,
@@ -240,6 +241,54 @@ describe('useMarkRead — 되먹임 예외는 요청 실패가 아니다', () =>
 
     /* `.finally`가 갈래와 무관하게 돈다 — 그 카드를 다시 누를 수 있어야 한다. */
     expect(result.current.pendingIds.has(7101)).toBe(false);
+  });
+});
+
+/*
+ * 하나 읽음은 목록을 다시 부르지 않되(결정 ⑤), 캐시에 남은 목록의 그 카드는 읽음으로 적는다 —
+ * 조건을 바꿨다 돌아오면 안 읽음으로 되살아나던 자리(omf-all-around#388).
+ */
+describe('useMarkRead — 캐시에 남은 목록', () => {
+  const READ_PATH = '/app/notifications/7101:read';
+
+  it('성공하면 캐시의 그 카드만 읽음으로 바꾸고 목록을 다시 부르지 않는다', async () => {
+    const { result, queryClient } = renderHookWithProviders(
+      () => useMarkRead({ onSuccess: () => undefined }),
+      {
+        fetch: createStubFetch([
+          {
+            match: (request) =>
+              request.method === 'POST' && new URL(request.url).pathname === READ_PATH,
+            respond: () => new Response(null, { status: 204 }),
+          },
+        ]),
+      },
+    );
+    const listKey = notificationKeys.list({ ...KST_PERIOD, unreadOnly: true });
+    const cached: NotificationListResult = {
+      items: [
+        toNotificationView(notificationFixture({ notificationId: 7101, read: false })),
+        toNotificationView(notificationFixture({ notificationId: 7102, read: false })),
+      ],
+      page: { page: 1, size: 20, total: 2 },
+    };
+    queryClient.setQueryData(listKey, cached, { updatedAt: 1_000 });
+
+    act(() => {
+      result.current.markRead(7101);
+    });
+
+    await waitFor(() => {
+      const items = queryClient.getQueryData<NotificationListResult>(listKey)?.items;
+      expect(items?.find((item) => item.notificationId === 7101)?.read).toBe(true);
+    });
+
+    const state = queryClient.getQueryState(listKey);
+    const items = queryClient.getQueryData<NotificationListResult>(listKey)?.items;
+    expect(items?.find((item) => item.notificationId === 7102)?.read).toBe(false);
+    expect(state?.isInvalidated).toBe(false);
+    /* 조회 기준 시각이 읽음 처리로 바뀌지 않는다. */
+    expect(state?.dataUpdatedAt).toBe(1_000);
   });
 });
 

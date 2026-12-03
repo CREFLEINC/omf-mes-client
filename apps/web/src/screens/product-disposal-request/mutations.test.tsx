@@ -109,6 +109,23 @@ describe('useDisposalRequestMutation — 승인 요청의 두 호출', () => {
     expect(body.businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
+  /* [요청]이 결재를 올리면 결재함 · 사이드바 결재 숫자가 같은 뿌리 키를 다시 센다(omf-all-around#388). */
+  it('상신이 성공하면 결재함 숫자 캐시를 무효화한다', async () => {
+    const submits: Request[] = [];
+    const { result, queryClient } = renderMutation([
+      createRoute([]),
+      submitRoute(submits, () => jsonResponse({ approvalRequestId: 7101 }, { status: 202 })),
+    ]);
+    const inboxCountKey = ['approval-requests', 'pending-count'];
+    queryClient.setQueryData(inboxCountKey, { items: [], page: { total: 0 } });
+
+    act(() => result.current.write(PAYLOAD));
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(inboxCountKey)?.isInvalidated).toBe(true);
+    });
+  });
+
   it('상신 본문에 사유를 싣는다', async () => {
     const creates: Request[] = [];
     const submits: Request[] = [];

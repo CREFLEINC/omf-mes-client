@@ -614,6 +614,27 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     expect(request.headers.get('If-Match')).toBe('9');
   });
 
+  /* 고른 캘린더 사본을 저장 응답으로 바꾼다 — 다시 열어 저장하면 옛 이름으로 되돌아가던 문제(omf-all-around#388). */
+  it('이름을 고쳐 저장하면 달력 머리글과 다시 연 수정 창이 새 이름을 보인다(#388)', async () => {
+    const { user } = renderScreen({
+      respondWrite: () => jsonResponse({ ...calendarDefault, calendarName: '새 이름' }),
+    });
+
+    await openEditOf(user, 'CAL-A');
+    const name = within(formDialog()).getByRole('textbox', { name: /캘린더 이름/ });
+    await user.clear(name);
+    await user.type(name, '새 이름');
+    await user.click(screen.getByRole('button', { name: messages.common.save }));
+    await screen.findByText(messages.common.saved);
+
+    expect(within(gridPane()).getByText('새 이름')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t.actions.editCalendar }));
+    await screen.findByRole('dialog', { name: t.form.editTitle });
+    expect(within(formDialog()).getByRole('textbox', { name: /캘린더 이름/ })).toHaveValue(
+      '새 이름',
+    );
+  });
+
   it('코드가 잠겨 있으면 본문에 코드를 싣지 않는다', async () => {
     const { user, writes } = renderScreen({
       respondDetail: () =>
@@ -1670,6 +1691,33 @@ describe('W-05-09 작업 캘린더 — 적용 대상', () => {
       targetId: 11,
       workCalendarId: 5001,
     });
+  });
+
+  /* 해석 미리보기 · 캘린더 상세(따르는 대상 수)도 함께 무효화한다(omf-all-around#388). */
+  it('대상을 지정하면 해석 미리보기와 캘린더 상세도 무효화한다(#388)', async () => {
+    const { user, queryClient, applicationWrites } = renderScreen({
+      respondApplications: (request) =>
+        request.method === 'PUT' ? jsonResponse({}) : jsonResponse({ items: [], page: pageOf([]) }),
+    });
+    const effectiveKey = ['work-calendar-effective', 3001];
+    const detailKey = ['work-calendars', 'detail', 5001];
+    queryClient.setQueryData(effectiveKey, {});
+    queryClient.setQueryData(detailKey, {});
+
+    await selectCalendar(user, 'CAL-A');
+    await user.click(within(applicationPane()).getByRole('button', { name: t.applications.add }));
+    const dialog = await screen.findByRole('dialog', { name: t.applications.addTitle });
+    await user.click(within(dialog).getByRole('combobox', { name: /대상/ }));
+    await user.click(await screen.findByRole('option', { name: '제1공장' }));
+    await user.click(within(dialog).getByRole('button', { name: t.applications.add }));
+
+    await waitFor(() => {
+      expect(applicationWrites.length).toBe(1);
+    });
+    await waitFor(() => {
+      expect(queryClient.getQueryState(effectiveKey)?.isInvalidated).toBe(true);
+    });
+    expect(queryClient.getQueryState(detailKey)?.isInvalidated).toBe(true);
   });
 
   /* ⭐ 해제는 `workCalendarId` 를 비워 보내는 것이다 — 같은 경로다. */

@@ -8,7 +8,7 @@ import { runRequest } from '../../patterns/request';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
 import { ReinstatementDialog } from '../stock-reinstatement/reinstatement-dialog';
-import { balanceKeys, lotKeys } from './queries';
+import { balanceKeys, lotKeys, transactionKeys } from './queries';
 
 const t = messages.stockStatus;
 
@@ -159,6 +159,8 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
   const refresh = (): void => {
     void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
     void queryClient.invalidateQueries({ queryKey: lotPendingKeys.all });
+    /* 재등록은 수불을 남긴다 — 고른 LOT의 이력도 새로고침 없이 보이게 한다(omf-all-around#388). */
+    void queryClient.invalidateQueries({ queryKey: transactionKeys.listAll });
     for (const decision of [reinstate, disposal]) {
       if (decision?.lotId != null) {
         void queryClient.invalidateQueries({ queryKey: lotKeys.detail(decision.lotId) });

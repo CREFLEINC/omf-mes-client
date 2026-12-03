@@ -9,6 +9,9 @@ type ProductionResult = components['schemas']['ProductionResult'];
 type ApprovalRequestCreate = components['schemas']['ApprovalRequestCreate'];
 type ApprovalRequestRef = components['schemas']['ApprovalRequestRef'];
 
+/** 결재함 · 사이드바 결재 숫자의 뿌리 키 — 정정을 상신하면 함께 새로 센다(omf-all-around#388). */
+const APPROVAL_INBOX_KEY = ['approval-requests'] as const;
+
 const CORRECT_FIELDS = [
   'reasonCode',
   'note',
@@ -44,7 +47,11 @@ export const useProductionResultCorrection = (
         body,
       }),
     etagPath: null,
-    invalidateKeys: [workOrderCloseKeys.results(workOrderId)],
+    /*
+     * 정정은 양품 수량을 바꾼다 — 후보 목록 · 상세 · 최종 마감 미리보기도 함께 다시 읽는다
+     * (다른 쓰기와 같은 뿌리 키 · omf-all-around#388).
+     */
+    invalidateKeys: [workOrderCloseKeys.all],
     knownFields: CORRECT_FIELDS,
     keyLifetime: 'until-applied',
     onSuccess,
@@ -67,7 +74,7 @@ export const useProductionResultApprovalRequest = (
         body,
       }),
     etagPath: null,
-    invalidateKeys: [],
+    invalidateKeys: [APPROVAL_INBOX_KEY],
     knownFields: ['reason'],
     keyLifetime: 'until-applied',
     onSuccess,

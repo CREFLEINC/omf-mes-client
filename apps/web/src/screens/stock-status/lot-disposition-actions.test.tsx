@@ -1,12 +1,21 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { LotDispositionActions, type DispositionTarget } from './lot-disposition-actions';
 
 const t = messages.stockStatus;
+
+/* 입력 창 안쪽은 각 화면이 시험한다 — 여기서는 저장이 끝났을 때(onDone) 무엇을 다시 부르는지만 본다. */
+vi.mock('../stock-reinstatement/reinstatement-dialog', () => ({
+  ReinstatementDialog: ({ onDone }: { onDone: () => void }) => (
+    <button type="button" onClick={onDone}>
+      합성 재등록 저장
+    </button>
+  ),
+}));
 
 /** 그 LOT 의 처리 대기 판정만 주고, 무엇을 물었는지 남긴다. */
 const renderActions = (
@@ -26,14 +35,17 @@ const renderActions = (
         jsonResponse({ items: decisions, page: { page: 1, size: 50, total: decisions.length } }),
     },
   ]);
-  renderWithProviders(<LotDispositionActions target={target} scope="product" />, {
-    fetch: async (request) => {
-      sent.push(request.clone());
-      return stub(request);
+  const { queryClient } = renderWithProviders(
+    <LotDispositionActions target={target} scope="product" />,
+    {
+      fetch: async (request) => {
+        sent.push(request.clone());
+        return stub(request);
+      },
     },
-  });
+  );
 
-  return sent;
+  return Object.assign(sent, { queryClient });
 };
 
 describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐기 요청(omf-all-around#375)', () => {
@@ -117,5 +129,20 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     const dialog = await screen.findByRole('dialog', { name: t.pick.disposalTitle });
     expect(within(dialog).getByRole('radio', { name: /LOT-A/ })).toBeChecked();
     expect(within(dialog).getByRole('radio', { name: /LOT-B/ })).toBeInTheDocument();
+  });
+
+  /* 재등록은 수불을 남긴다 — 수불 이력이 새로고침 전까지 낡아 있지 않게 한다(omf-all-around#388). */
+  it('재등록을 저장하면 수불 이력 목록도 다시 부른다', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = renderActions([
+      { dispositionDecisionId: 3101, dispositionTypeCode: 'CONCESSION' },
+    ]);
+    const historyKey = ['stock-status-transactions', 'list', { lotId: 6101 }];
+    queryClient.setQueryData(historyKey, { items: [], page: { page: 1, size: 50, total: 0 } });
+
+    await user.click(await screen.findByRole('button', { name: t.actions.reinstate }));
+    await user.click(screen.getByRole('button', { name: '합성 재등록 저장' }));
+
+    expect(queryClient.getQueryState(historyKey)?.isInvalidated).toBe(true);
   });
 });

@@ -18,7 +18,13 @@ import { DetailPanel } from './detail-panel';
 import { FinalizeDialog } from './finalize-dialog';
 import type { WorkRecordDetail, WorkRecordLot } from './forward-contract';
 import { LotTable } from './lot-table';
-import { usePlants, useWorkRecordDetail, useWorkRecordList, workRecordKeys } from './queries';
+import {
+  invalidateInboundSiblings,
+  usePlants,
+  useWorkRecordDetail,
+  useWorkRecordList,
+  workRecordKeys,
+} from './queries';
 import { parseView, viewOf, VIEWS, type View } from './types';
 
 const t = messages.inboundWorkRecord;
@@ -269,6 +275,8 @@ export const InboundWorkRecordScreen = () => {
           onFinalized={(finalized) => {
             setFinalizing(null);
             void queryClient.invalidateQueries({ queryKey: workRecordKeys.all });
+            // 같은 메뉴 다른 탭 · ERP 발주 화면도 함께 무효화한다(omf-all-around#388).
+            invalidateInboundSiblings(queryClient);
             update({ view: 'final', open: String(finalized.inboundLotId) });
             toast.show({
               variant: 'success',

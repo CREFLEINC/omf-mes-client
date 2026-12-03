@@ -43,6 +43,13 @@ import type { Mold, ToolFilters, ToolFormValues } from './types';
 
 const t = messages.toolMaster;
 
+/**
+ * 샷 환산 화면이 미리보기용 툴 목록을 제 키로 들고 있다 — 툴 쓰기 뒤 함께 무효화한다(omf-all-around#388).
+ * 소유: screens/shot-conversion/queries.ts `useToolLookup`
+ */
+const SHOT_CONVERSION_MOLDS_KEY = ['lookups', 'molds'] as const;
+const TOOL_WRITE_KEYS = [toolKeys.all, SHOT_CONVERSION_MOLDS_KEY] as const;
+
 const NO_ITEMS: never[] = [];
 
 /**
@@ -99,7 +106,7 @@ const useToolImport = (onDone: (result: BatchResult) => void) => {
       }),
     /* 올리기에는 낙관적 잠금이 없다 — 계약이 If-Match 를 요구하지 않는다. */
     etagPath: null,
-    invalidateKeys: [toolKeys.all],
+    invalidateKeys: TOOL_WRITE_KEYS,
     // 대응하는 입력칸이 없다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: onDone,
@@ -137,7 +144,7 @@ const useRetireWrite = (
     },
     /* 잠금 토큰은 상세 경로에 보관돼 있다 — 요청 경로(`...:dispose`)로 꺼내면 늘 비어 있다. */
     etagPath: moldId === null ? null : toolDetailPath(moldId),
-    invalidateKeys: [toolKeys.all],
+    invalidateKeys: TOOL_WRITE_KEYS,
     // 대응하는 입력칸이 없다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: onDone,
@@ -237,7 +244,7 @@ export const ToolMasterScreen = () => {
           }),
     /* 잠금 토큰은 상세 경로에 보관돼 있다. 등록에는 낙관적 잠금이 없다. */
     etagPath: editingId === null ? null : toolDetailPath(editingId),
-    invalidateKeys: [toolKeys.all],
+    invalidateKeys: TOOL_WRITE_KEYS,
     knownFields: TOOL_FORM_FIELDS,
     onSuccess: () => {
       setDialog(null);

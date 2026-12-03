@@ -662,6 +662,84 @@ describe('ReworkResultRegisterScreen — 본문 통일 시안(#295)', () => {
 
     await waitFor(() => expect(screen.getByRole('button', { name: t.save })).toBeDisabled());
   });
+
+  /*
+   * 서버가 실적을 받으면 W/O 목록을 다시 읽고, 처분 잔량은 [입력 초기화] 때 새로 읽는다 —
+   * 새로고침 없이 줄어든 잔량이 보인다(omf-all-around#388). 저장 직후에는 남은 수량이 「초과」로 바뀌지 않는다.
+   */
+  it('저장이 서버에 닿으면 목록을 다시 읽고, 입력 초기화 때 줄어든 잔량을 보인다', async () => {
+    /* 앞 검사가 남긴 미전송 건이 함께 나가지 않게 비우고 시작한다. */
+    globalThis.localStorage.clear();
+    let followUpQty = 0;
+    let openListCalls = 0;
+    const user = userEvent.setup();
+    renderWithProviders(
+      <PopIdentityProvider
+        value={{
+          terminalId: TERMINAL_ID,
+          processes: [{ processId: PROCESS_ID }],
+          equipment: null,
+          workerNo: '100027',
+        }}
+      >
+        <ReworkResultRegisterScreen />
+      </PopIdentityProvider>,
+      {
+        fetch: async (request) => {
+          const url = new URL(request.url);
+          if (request.method === 'POST' && url.pathname === '/production/production-results') {
+            const body = (await request.clone().json()) as { goodQty: number };
+            followUpQty += body.goodQty;
+            return jsonResponse({ productionResultId: 1 }, { status: 201 });
+          }
+          if (
+            url.pathname ===
+            `/quality/nonconformances/${String(NONCONFORMANCE_ID)}/disposition-decisions`
+          ) {
+            return jsonResponse({
+              items: [
+                {
+                  dispositionDecisionId: 1,
+                  dispositionTypeCode: 'REWORK',
+                  decisionQty: 160,
+                  uomId: 11,
+                  decidedBy: 900001,
+                  decidedAt: '2026-08-07T09:12:00+09:00',
+                  followUpQty,
+                },
+              ],
+              page: { page: 1, size: 20, total: 1 },
+            });
+          }
+          if (
+            url.pathname === '/production/work-orders' &&
+            url.searchParams.get('open') === 'true'
+          ) {
+            openListCalls += 1;
+          }
+          return stubFetch(request);
+        },
+        route: '/pop/rework-results',
+      },
+    );
+    await pickWorkOrder(user);
+    await user.click(key('5'));
+    await goDefectStep(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: t.save })).toBeEnabled());
+    const listCallsBeforeSave = openListCalls;
+    await user.click(screen.getByRole('button', { name: t.save }));
+
+    await waitFor(() => expect(followUpQty).toBe(5));
+    await waitFor(() => expect(openListCalls).toBeGreaterThan(listCallsBeforeSave));
+    /* 저장 직후에는 잔량을 바로 바꾸지 않는다 — 남은 수량 5 가 줄어든 잔량과 견줘져 「초과」로 보이지 않게. */
+    expect(screen.getByText(`${t.total} 5 / 160`)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: t.prev }));
+    await user.click(screen.getByRole('button', { name: t.reset }));
+
+    expect(await screen.findByText(`${t.total} 0 / 155`)).toBeInTheDocument();
+    globalThis.localStorage.clear();
+  });
 });
 
 describe('ReworkResultRegisterScreen — 공정이 여럿인 단말', () => {
