@@ -9,6 +9,7 @@ import { runRequest } from '../../patterns/request';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
 import { ReinstatementDialog } from '../stock-reinstatement/reinstatement-dialog';
+import { lookupKeys } from './lookups';
 import { balanceKeys, lotKeys, transactionKeys } from './queries';
 
 const t = messages.stockStatus;
@@ -83,7 +84,7 @@ const useLotsWithDefectStock = (
   enabled: boolean,
 ): Set<number> | null | undefined => {
   const { client } = useApiClient();
-  const scope =
+  const balanceScope =
     target === null
       ? null
       : 'lotId' in target
@@ -91,7 +92,7 @@ const useLotsWithDefectStock = (
         : { itemId: target.itemId };
   /* 창고 선택칸 목록은 한 쪽(50건)만 받아 불량창고가 잘릴 수 있다 — 불량창고만 끝까지 따로 받는다. */
   const warehouses = useQuery({
-    queryKey: ['stock-status-defect-warehouses'] as const,
+    queryKey: lookupKeys.defectWarehouses,
     enabled,
     queryFn: () =>
       fetchAllPages((page, size) =>
@@ -103,14 +104,14 @@ const useLotsWithDefectStock = (
       ),
   });
   const balances = useQuery({
-    queryKey: [...balanceKeys.all, 'defect-stock', scope] as const,
-    enabled: enabled && scope !== null,
+    queryKey: [...balanceKeys.all, 'defect-stock', balanceScope] as const,
+    enabled: enabled && balanceScope !== null,
     queryFn: () => {
-      if (scope === null) throw new Error('범위가 없으면 잔액을 묻지 않습니다.');
+      if (balanceScope === null) throw new Error('범위가 없으면 잔액을 묻지 않습니다.');
       return fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/inventory/balances', {
-            params: { query: { ...scope, groupBy: 'LOCATION', page, size } },
+            params: { query: { ...balanceScope, groupBy: 'LOCATION', page, size } },
           }),
         ),
       );

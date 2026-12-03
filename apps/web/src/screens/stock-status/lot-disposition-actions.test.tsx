@@ -37,7 +37,7 @@ const renderActions = (
   }[],
   target: DispositionTarget = { lotId: 6101 },
   /** LOT 잔액(창고별) — 재등록은 불량창고 재고만 되돌린다(omf-all-around#397). `'error'` 면 500. */
-  stock: StockRow[] | 'error' = [{ lotId: 6101, warehouseId: DEFECT_WAREHOUSE }],
+  stock: StockRow[] | 'error' | 'truncated' = [{ lotId: 6101, warehouseId: DEFECT_WAREHOUSE }],
 ) => {
   const sent: Request[] = [];
   const stub = createStubFetch([
@@ -58,6 +58,14 @@ const renderActions = (
       match: (request) => new URL(request.url).pathname === '/inventory/balances',
       respond: (request) => {
         if (stock === 'error') return jsonResponse({ errors: [] }, { status: 500 });
+        if (stock === 'truncated') {
+          /* 총계보다 덜 오고 다음 쪽이 엉뚱하면 다 받지 못한 것이다(fetchAllPages truncated). */
+          return jsonResponse({
+            summary: {},
+            items: [{ lotId: 6101, warehouseId: 92, onHandQty: 10 }],
+            page: { page: 1, size: 200, total: 999 },
+          });
+        }
         const query = new URL(request.url).searchParams;
         const lotId = query.get('lotId');
         const rows = stock
@@ -196,6 +204,27 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
 
     expect(await screen.findByRole('button', { name: t.actions.reinstate })).toBeEnabled();
     expect(screen.queryByText(t.actions.notInDefectWarehouse)).toBeNull();
+  });
+
+  it('잔액이 잘려 다 못 받으면 가르지 않고 [재등록]을 세운다', async () => {
+    renderActions(
+      [{ dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 }],
+      { lotId: 6101 },
+      'truncated',
+    );
+
+    expect(await screen.findByRole('button', { name: t.actions.reinstate })).toBeEnabled();
+    expect(screen.queryByText(t.actions.notInDefectWarehouse)).toBeNull();
+  });
+
+  it('불량창고는 isDefect 로 따로 묻는다', async () => {
+    const sent = renderActions([
+      { dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 },
+    ]);
+
+    await screen.findByRole('button', { name: t.actions.reinstate });
+    const read = sent.find((request) => new URL(request.url).pathname === '/mdm/warehouses');
+    expect(new URL(read?.url ?? 'http://api.test').searchParams.get('isDefect')).toBe('true');
   });
 
   it('LOT 이 없는 판정은 잔액을 묻지 않고 [재등록]을 세운다', async () => {
