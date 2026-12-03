@@ -464,12 +464,27 @@ const StockStatusBody = ({
   /*
    * 줄을 고르면 정보 탭(재고 정보 · LOT 정보)이 열린다 — 그 줄의 조작([실사 입력] 등)이 모두 거기 있다(사용자 지시 2026-12-03).
    */
-  /* 블라인드 실사를 고른 동안 수량을 가린다(명세 2장). */
-  const hideQuantities = canCount && count.column.isBlind;
   const [isOpenDialogVisible, setOpenDialogVisible] = useState(false);
   /* [실사 이력] 창 — 조회 조건에 창고가 걸렸을 때만 연다(주소에 적지 않는다 · 사용자 지시 2026-12-03). */
   const [isHistoryDialogVisible, setHistoryDialogVisible] = useState(false);
-  const inProgressWarehouses = useInProgressWarehouseIds(canCount && isOpenDialogVisible);
+  /*
+   * 메뉴 범위의 진행 중 실사(모든 창고 · 모든 쪽) — [실사 개시] 창의 창고 선택지와 블라인드 가림이 함께 쓴다.
+   * 블라인드 실사가 진행 중인 창고의 줄은 **조회 조건의 창고와 상관없이** 수량을 가린다(명세 2장 · PR #1881 리뷰).
+   * 판정 전 · 실패면 가리는 쪽이다 — 실패는 위에 다시 읽기 배너를 낸다.
+   */
+  const inProgressWarehouses = useInProgressWarehouseIds(canCount);
+  const blindWarehouses = inProgressWarehouses.data?.blind;
+  const isWarehouseBlind = (rowWarehouseId: number | null): boolean =>
+    canCount &&
+    (blindWarehouses === undefined || rowWarehouseId === null || blindWarehouses.has(rowWarehouseId));
+  /* [일괄 폐기]는 여러 창고의 LOT을 고르는 창이라 범위 안에 블라인드 실사가 하나라도 진행 중이면 세우지 않는다. */
+  const isAnyBlind = canCount && (blindWarehouses === undefined || blindWarehouses.size > 0);
+  /* 상세(정보 탭 · 이력 탭 · 줄 조작)는 고른 줄 창고의 블라인드 여부를 따른다. */
+  const detailWarehouseId =
+    view === 'lot' ? (selectedRow?.warehouseId ?? null) : (pickedTarget?.warehouseId ?? null);
+  const hideQuantities =
+    isWarehouseBlind(detailWarehouseId) ||
+    (canCount && detailWarehouseId === warehouseId && count.column.isBlind);
   const toast = useToast();
 
   /*
@@ -919,7 +934,12 @@ const StockStatusBody = ({
               },
             })}
         {...(showCountColumn ? { countCell } : {})}
-        hideQuantities={hideQuantities}
+        {...(canCount
+          ? {
+              isRowBlind: (row: BalanceView) => isWarehouseBlind(row.warehouseId),
+              hasBlindRow: rows.some((row) => isWarehouseBlind(row.warehouseId)),
+            }
+          : {})}
         /* 005 FR-035 — 행의 입하 LOT 번호를 누르면 그 입하 LOT 으로 거른다. 다른 조건 · 보기 · 정렬은 그대로다. */
         onFilterInboundLot={(ref) => {
           apply(view, { ...filters, inboundLot: toInboundLotParam(ref) }, sortKey);
@@ -1488,7 +1508,7 @@ const StockStatusBody = ({
     warehouseId === null ? '' : describeReference(toReference(warehouses, warehouseId));
   /* [실사 개시] 창의 창고 — 진행 중 실사가 있는 창고는 뺀다(사용자 결정 2026-12-03). 못 읽으면 빼지 않는다(서버가 겹침을 허용한다). */
   const openWarehouseOptions = toSelectOptions(warehouses).filter(
-    (option) => !(inProgressWarehouses.data?.has(Number(option.value)) ?? false),
+    (option) => !(inProgressWarehouses.data?.all.has(Number(option.value)) ?? false),
   );
 
   /** 상세 탭 바꾸기(수명 표 12행) — 화면 안에 든다(주소에 적지 않는다). */
@@ -1607,6 +1627,15 @@ const StockStatusBody = ({
           error={list.error}
           onRetry={() => {
             void list.refetch();
+          }}
+        />
+      )}
+      {/* 블라인드 판정(진행 중 실사)을 못 읽으면 수량을 모두 가린 채 다시 읽기를 낸다(PR #1881 리뷰). */}
+      {canCount && inProgressWarehouses.isError && (
+        <LoadErrorBanner
+          error={inProgressWarehouses.error}
+          onRetry={() => {
+            void inProgressWarehouses.refetch();
           }}
         />
       )}
@@ -1756,7 +1785,7 @@ const StockStatusBody = ({
           /* [일괄 폐기] — [조건 더보기] 오른쪽, 창고를 고르기 전에도 켜진다(omf-all-around#395 · 사용자 지시 2026-12-03). */
           trailingAction={
             /* 블라인드 실사 동안은 장부 수량을 보이는 폐기 창을 열지 않는다(명세 2장 · 수불 이력과 같은 규칙). */
-            canDisposal && !hideQuantities ? (
+            canDisposal && !isAnyBlind ? (
               <Button
                 variant="outlined"
                 leadingIcon={<Icon name="delete_sweep" size={18} />}
@@ -1912,7 +1941,7 @@ const StockStatusBody = ({
           }}
         />
       )}
-      {isBatchOpen && canDisposal && scope !== undefined && (
+      {isBatchOpen && canDisposal && !isAnyBlind && scope !== undefined && (
         <DisposalBatchDialog
           scope={scope}
           onClose={() => {

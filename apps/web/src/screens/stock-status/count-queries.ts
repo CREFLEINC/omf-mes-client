@@ -74,12 +74,19 @@ export const useWarehouseCounts = (
 /** 진행 중 실사 목록을 한 번에 읽는 쪽 크기 — 창고 수만큼이라 몇 쪽이면 끝난다. */
 const IN_PROGRESS_PAGE_SIZE = 100;
 
+export interface InProgressWarehouses {
+  /** 진행 중 실사가 있는 창고. */
+  all: ReadonlySet<number>;
+  /** 그중 블라인드 실사가 진행 중인 창고 — 그 창고의 줄은 수량을 가린다(명세 2장 · PR #1881 리뷰). */
+  blind: ReadonlySet<number>;
+}
+
 /**
- * 진행 중 실사가 있는 창고들(omf-all-around#393) — [실사 개시] 창의 창고 선택지에서 뺀다.
+ * 진행 중 실사가 있는 창고들(omf-all-around#393) — [실사 개시] 창의 창고 선택지에서 빼고, 블라인드 실사 창고의 줄 수량을 가린다.
  * 서버는 한 창고에 진행 중 실사를 겹쳐 열 수 있게 두지만, 화면은 한 창고에 하나만 열게 한다(사용자 결정 2026-12-03).
  * 메뉴 범위(자재 · 제품)의 품목 유형으로 거른다 — 실사 목록과 같다.
  */
-export const useInProgressWarehouseIds = (enabled: boolean): UseQueryResult<ReadonlySet<number>> => {
+export const useInProgressWarehouseIds = (enabled: boolean): UseQueryResult<InProgressWarehouses> => {
   const { client } = useApiClient();
   const itemTypeCode = useStockScopeItemTypes();
 
@@ -87,7 +94,8 @@ export const useInProgressWarehouseIds = (enabled: boolean): UseQueryResult<Read
     queryKey: [...countKeys.lists, 'in-progress-warehouses', itemTypeCode ?? null] as const,
     enabled,
     queryFn: async () => {
-      const ids = new Set<number>();
+      const all = new Set<number>();
+      const blind = new Set<number>();
       let seen = 0;
 
       for (let page = 1; ; page += 1) {
@@ -104,13 +112,16 @@ export const useInProgressWarehouseIds = (enabled: boolean): UseQueryResult<Read
           }),
         );
 
-        for (const count of data.items) ids.add(count.warehouseId);
+        for (const count of data.items) {
+          all.add(count.warehouseId);
+          if (count.blindCount) blind.add(count.warehouseId);
+        }
         seen += data.items.length;
 
         if (seen >= data.page.total || data.items.length === 0) break;
       }
 
-      return ids;
+      return { all, blind };
     },
   });
 };
