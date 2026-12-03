@@ -153,7 +153,6 @@ export const WEB_SCREENS: readonly WebScreen[] = [
     name: '재고 현황·상태 조회(위치별 분포 포함)',
   },
   { path: '/logistics/stocktaking', code: 'W-01-04', name: '재고실사' },
-  { path: '/logistics/stock-adjust', code: 'W-01-12', name: '재고조정' },
   /* omf-all-around#376 — 재고 관리 탭 묶음의 마지막 탭(권한 W-01-17). */
   { path: '/logistics/stock-direct-registration', code: 'W-01-17', name: '재고 직접 등록' },
   { path: '/logistics/supplier-return', code: 'W-01-05', name: '공급사 반품 처리' },
@@ -198,8 +197,6 @@ export const WEB_SCREENS: readonly WebScreen[] = [
    * 단추로 옮겼고 옛 주소는 그 탭으로 넘긴다. 이 줄이 있어야 W-04-11 만 가진 역할에게 그 탭이 선다(`nav-tree.ts` 의 `alsoFor`).
    */
   { path: '/shipment/stock-reinstatements', code: 'W-04-11', name: '재고 재등록' },
-  /* omf-all-around#375 — 제품 재고 관리의 「폐기 처리」 탭이 이 주소를 그대로 쓴다. */
-  { path: '/shipment/product-disposal-request', code: 'W-04-10', name: '제품 폐기 요청' },
 
   /* ── 생산 ─────────────────────────────────────────────────────────────── */
   { path: '/production/production-orders', code: 'W-02-01', name: '작업지시 목록' },
@@ -370,7 +367,11 @@ export const WEB_SCREEN_TABS: readonly WebScreenTab[] = [
    * 설계 화면 코드가 아직 없다. 자재 · 제품 권한을 따로 두기 전까지(명세 6장) 같은 일을 하는 재고 관리 화면의 코드를 따른다.
    */
   { path: '/logistics/material-disposal', ownerPath: '/logistics/stock-status' },
+  /*
+   * 제품 「폐기 처리」 — 화면 · 권한(W-04-10)을 없앴다(omf-all-around#395). 폐기는 제품 현황 관리의 「폐기」 탭 · [일괄 폐기]가 하고
+   * 옛 주소는 그 팝업으로 넘긴다. 권한은 자재 쪽과 같이 현황 관리의 코드를 따른다.
+   */
+  { path: '/shipment/product-disposal-request', ownerPath: '/logistics/stock-status' },
   { path: '/shipment/product-stock-status', ownerPath: '/logistics/stock-status' },
   { path: '/shipment/product-stocktaking', ownerPath: '/logistics/stocktaking' },
-  { path: '/shipment/product-stock-adjust', ownerPath: '/logistics/stock-adjust' },
 ];

@@ -16237,6 +16237,25 @@ export interface paths {
           adjustedAtTo?: string;
           /** @description 그 품목 유형의 라인이 하나라도 있는 건만 — 값 여럿을 쉼표로 이어 보낸다. 범위는 DB 에 적지 않고 담긴 품목으로 가른다 — 자재와 제품이 섞인 건은 두 범위 모두에 나온다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#375 */
           itemTypeCode?: string[];
+          /** @description 그 창고 위치의 라인이 하나라도 있는 전표만 — 현황 관리 상세 박스의 조정 이력이 쓴다. 조건을 여럿 주면 한 라인이 모두 맞아야 한다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#394 */
+          warehouseId?: number;
+          /** @description 그 위치의 라인이 하나라도 있는 전표만. 조건을 여럿 주면 한 라인이 모두 맞아야 한다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#394 */
+          locationId?: number;
+          /** @description 그 품목의 라인이 하나라도 있는 전표만. 조건을 여럿 주면 한 라인이 모두 맞아야 한다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#394 */
+          itemId?: number;
+          /** @description 그 LOT 의 라인이 하나라도 있는 전표만. 조건을 여럿 주면 한 라인이 모두 맞아야 한다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#394 */
+          lotId?: number;
+          /** @description 정렬. 지정된 열만 받는다. 열만 주면 내림차순이다. 비우면 최근 등록이 위(지금과 같다). adjustedAt 은 미전기 전표(null)를 내림차순에서 맨 위, 오름차순에서 맨 아래에 둔다. 근거: omf-all-around#394 */
+          sort?:
+            | 'inventoryAdjustmentNo'
+            | 'inventoryAdjustmentNo,asc'
+            | 'inventoryAdjustmentNo,desc'
+            | 'reasonCode'
+            | 'reasonCode,asc'
+            | 'reasonCode,desc'
+            | 'adjustedAt'
+            | 'adjustedAt,asc'
+            | 'adjustedAt,desc';
           page?: number;
           size?: number;
         };
@@ -18329,6 +18348,8 @@ export interface paths {
           awaitingShopfloorReceiptOnly?: boolean;
           /** @description 출고번호 검색. ⛔ 발행된 출고 QR 은 라인을 가리키므로 이 축으로는 풀리지 않는다 — goodsIssueLineId 를 쓴다(P-01-02 §5-2) */
           q?: string;
+          /** @description 출고일시 정렬 — desc 최신순 · asc 오래된순. 같은 시각은 goodsIssueId 가 같은 방향으로 가른다. 없으면 지금처럼 최신순. 근거: omf-all-around#395(일괄 폐기 처리 이력) */
+          sort?: "issuedAt,desc" | "issuedAt,asc";
           page?: number;
           size?: number;
         };

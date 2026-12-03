@@ -24,7 +24,6 @@ export const stockAdjust: Translated<typeof ko.stockAdjust> = {
   fields: {
     reasonCode: 'Lý do điều chỉnh',
     reasonCodePlaceholder: 'Hãy chọn lý do',
-    sendToErp: 'Gửi ERP',
   },
   submit: {
     reason: 'Lý do trình',

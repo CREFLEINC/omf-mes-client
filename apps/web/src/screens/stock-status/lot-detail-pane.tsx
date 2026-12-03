@@ -149,7 +149,8 @@ export const LotDetailPane = ({
   ];
 
   const attributes: InfoItem[] = [
-    { key: 'lotNo', label: t.fields.lot, value: lot.lotNo },
+    /* LOT 번호는 길어 한 줄을 다 쓴다 — 두 줄로 꺾이지 않게(사용자 지시). */
+    { key: 'lotNo', label: t.fields.lot, value: lot.lotNo, wide: true },
     {
       key: 'lotTypeCode',
       label: t.detail.lotType,

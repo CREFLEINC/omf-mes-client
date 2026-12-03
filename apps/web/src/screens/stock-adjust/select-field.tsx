@@ -23,6 +23,8 @@ export interface SelectFieldProps {
    * 그 사정은 조작 자리에 한 번 선다. 칸마다 되풀이하면 같은 사실이 여러 번 읽힌다.
    */
   disabled?: boolean;
+  /** 선택지가 적어도 펼친 목록 맨 위에 검색창을 둔다(조정 사유 · 사용자 지시 2026-12-03). */
+  searchable?: boolean;
 }
 
 /*
@@ -53,6 +55,7 @@ export const SelectField = ({
   placeholder,
   error,
   disabled = false,
+  searchable = false,
 }: SelectFieldProps) => {
   const id = useId();
   const noteId = `${id}-note`;
@@ -68,6 +71,7 @@ export const SelectField = ({
       <FieldLabel htmlFor={id} label={label} required={required} />
       <Select
         id={id}
+        searchable={searchable}
         options={options}
         value={value === '' ? null : value}
         onChange={onChange}

@@ -436,7 +436,9 @@ dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-ed
   --dialog-max-lg: 36rem;
 }
 
-.inspection-standard-plan-edit-dialog .inspection-standard-plan-pane .form-grid.inspection-standard-plan-form-edit,
+.inspection-standard-plan-edit-dialog
+  .inspection-standard-plan-pane
+  .form-grid.inspection-standard-plan-form-edit,
 .inspection-standard-plan-edit-dialog .inspection-standard-plan-head-row {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -18396,6 +18398,218 @@ dialog.layout-editor-dialog {
   min-height: var(--disposal-request-control-height, 40px);
 }
 
+/*
+ * [일괄 폐기] 팝업(omf-all-around#395) — 처리 이력 | 결재 진행 두 칸이 들어가게 DS 「lg」보다 넓게, 화면이 좁으면 화면 폭까지만.
+ * 화면 폭을 따라 넓어진다(양옆 여백만 남긴다 · 사용자 지시). 위 줄 오른쪽에 [폐기 요청] · 「⋯」(배치).
+ */
+dialog.disposal-batch-dialog {
+  width: min(120rem, calc(100vw - var(--space-8)));
+  max-width: min(120rem, calc(100vw - var(--space-8)));
+}
+
+/* 조회 상자 위 오른쪽 줄 — [폐기 요청] · 「⋯」(배치)(사용자 지시). */
+.disposal-batch-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-height: 32px;
+  margin-bottom: var(--space-3);
+}
+
+/* [폐기 요청] 오른쪽 끝에 「⋯」 — 단추가 늦게 그려져도 차례를 지킨다. */
+.disposal-batch-head > :not(button) {
+  order: 1;
+}
+
+/* 결재 진행 제목 줄 — 제목 오른쪽에 상태 안내(사용자 지시). */
+.disposal-approval-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);  margin-bottom: var(--space-4);
+}
+
+.disposal-approval-head > h3 {
+  margin: 0;
+  /* 현황 관리 상세 칸의 구획 제목과 같은 크기(사용자 지시 — 디자인 통일). */
+  font: var(--type-title-md);
+  letter-spacing: var(--type-title-md-tracking);
+}
+
+.disposal-approval-head > .iqc-inspection-action-note {
+  margin: 0;
+}
+
+/* 결재 진행 — 이름 | 값 두 칸(처리 상태 · 결재 내역), 글자 크기를 맞춘다(사용자 지시). */
+.disposal-approval-summary {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+  font-size: var(--font-size-body-md, 0.875rem);
+}
+
+.disposal-approval-summary > dt {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  color: var(--on-surface-variant);
+}
+
+.disposal-approval-summary > dd {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.disposal-approval-muted {
+  color: var(--on-surface-variant);
+}
+
+.disposal-approval-steps {
+  display: grid;
+  grid-template-columns: max-content minmax(0, max-content) max-content;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.disposal-approval-steps > li {
+  display: contents;
+}
+
+/* 폐기 전표 표 — 줄 아무 곳이나 누르면 고른다(사용자 지시). */
+.disposal-issue-table tbody tr {
+  cursor: pointer;
+}
+
+/* 처리 이력 표 — 공용 최소 폭(58rem)이 목록 칸보다 넓어 사유 칸이 잘렸다. 열 폭 합만큼만 둔다. */
+dialog.disposal-batch-dialog .wide-table table {
+  min-width: 0;
+}
+
+/* 전표 번호 검색 칸 — 흐린 문구(「전표 번호를 입력하세요」)가 다 보이는 만큼만(사용자 지시). */
+dialog.disposal-batch-dialog .filter-bar > .field-cell.disposal-history-q {
+  width: 12.5rem;
+}
+
+/*
+ * [일괄 폐기] 팝업 안의 목록 | 상세 — 높이를 창이 아니라 팝업 바닥에 맞춘다(창 크기를 바꾸면 다시 잰다). 팝업 아래 단추 줄 ·
+ * 바깥 여백만큼 더 뺀다 — 그러지 않으면 두 상자의 아랫부분이 단추 줄 뒤로 잘린다.
+ */
+dialog.disposal-batch-dialog .po-board-split.po-board-split.po-board-split.po-board-split.list-detail-split {
+  height: max(16rem, calc(100dvh - var(--split-top, 20rem) - 8rem));
+  min-height: 16rem;
+}
+
+/*
+ * 「⋯」에서 상하 배치를 고르면 — 팝업 높이로는 두 상자를 다 담지 못한다. 목록은 끌어 정한 높이(없으면 28rem 까지)를 두고
+ * 팝업 본문이 구른다.
+ */
+dialog.disposal-batch-dialog
+  .po-board-split.po-board-split.po-board-split.po-board-split.list-detail-split.is-stacked {
+  height: auto;
+}
+
+dialog.disposal-batch-dialog .po-board-split.inspection-split.is-stacked > .list-detail-list {
+  height: var(--stacked-list-height, min(28rem, 60dvh));
+}
+
+/* 좁은 창(위아래로 쌓임) — 팝업 높이로는 두 상자를 다 담지 못한다. 상자마다 제 높이를 두고 팝업 본문이 구른다. */
+@media (max-width: 1439.98px) {
+  dialog.disposal-batch-dialog
+    .po-board-split.po-board-split.po-board-split.po-board-split.list-detail-split[style*='--split-top'] {
+    height: auto;
+  }
+
+  dialog.disposal-batch-dialog .list-detail-split > .list-detail-list {
+    height: min(28rem, 60dvh);
+  }
+}
+
+/* 현황 관리 상세 박스 「폐기」 탭 — 안내 · 표 · 결재 진행을 위아래로(omf-all-around#395). */
+.stock-status-disposal-tab {
+  display: grid;
+  /* 표가 넓어도 칸 폭을 넘지 않는다 — 표는 안에서 옆으로 구르고, 아래 단추([기타출고 처리] · [폐기 요청])는 칸 오른쪽에 보인다. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.stock-status-disposal-tab .wide-table {
+  overflow-x: auto;
+}
+
+/* 수불 이력 표도 한 줄 — 영업일이 「2026-12-」/「03」으로 꺾이지 않게(사용자 지시). */
+.stock-status-history-table :is(td, th) {
+  white-space: nowrap;
+}
+
+/*
+ * 폐기 전표 표 — 선택칸은 기타출고 · 폐기 요청할 수 있는 전표에만(omf-all-around#395). 체크한 줄은 DS 고른 줄 색,
+ * 선택칸 없이 고른 줄(정보만 보기)은 재고 잔액 목록의 고른 줄처럼 파란 바탕 + 왼쪽 띠.
+ */
+.disposal-issue-table tbody tr:has(.disposal-row-check input:checked) > td,
+.disposal-issue-table tbody tr:has(input.disposal-row-check:checked) > td {
+  background: var(--primary-container);
+}
+
+.disposal-issue-table tbody tr:has(.disposal-row-focus[aria-current='true']) > td {
+  background: var(--semantic-info-container);
+}
+
+.disposal-issue-table tbody tr:has(.disposal-row-focus[aria-current='true']) > td:first-child {
+  box-shadow: inset 3px 0 0 var(--semantic-info);
+}
+
+/* 탭의 [폐기 요청]은 제목 줄 오른쪽 끝(재고 정보 탭의 단추와 같은 자리). */
+.disposal-tab-list-head > .stock-status-lot-actions {
+  margin-left: auto;
+}
+
+/* 재등록 · 폐기 요청할 판정 고르기 창 — 긴 LOT 번호는 줄 안에서 접는다(창 밖으로 잘리지 않게). */
+.stock-status-pick-dialog label {
+  overflow-wrap: anywhere;
+}
+
+/* 「폐기 전표 목록 N건」 — 제목 바로 옆에 건수(재고 잔액 목록과 같은 모양). */
+.stock-status-detail-head.disposal-tab-list-head {
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+.disposal-tab-list-head > .pane-title {
+  margin: 0;
+}
+
+/* 구획 안의 표도 칸 폭을 넘지 않게(구획 격자 열을 칸 폭으로 묶는다). */
+.stock-status-disposal-tab > .stock-status-detail-block {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 「폐기」 탭 표 — 줄은 한 줄(출고 일시가 두 줄로 꺾이지 않게 · 사용자 지시). */
+.stock-status-disposal-tab .disposal-issue-table :is(td, th) {
+  white-space: nowrap;
+}
+
+.stock-status-disposal-tab > .iqc-inspection-action-note {
+  width: fit-content;
+  margin: 0;
+}
+
+/* [기타출고 처리] 확인 창의 전표 줄 목록. */
+.disposal-post-lines {
+  min-width: 0;
+  margin: 0;
+  padding-left: var(--space-5);
+  /* LOT 번호가 길어 한 낱말로 창을 넘는다 — 칸 안에서 줄을 바꾼다(창 · 안내가 잘리지 않게). */
+  overflow-wrap: anywhere;
+}
+
 /* 폐기 요청 창 아래줄 — 닫기 왼쪽의 되돌릴 수 없음 주의, 글 길이만큼(사용자 지시 2026-12-02). */
 .disposal-request-no-undo {
   width: fit-content;
@@ -25175,7 +25389,7 @@ main:has(> .oqc-inspection-panes) {
 }
 
 .filter-field-md {
-  width: 240px;
+  width: 12.5rem;
 }
 
 .filter-field-lg {
@@ -45004,7 +45218,7 @@ body:has(
 /* 공장 고르기(계정 범위 공장이 둘 이상일 때) — 화면 머리 단추 줄, 고른 공장 이름이 읽히는 폭. */
 .trace-tree-plant {
   display: inline-block;
-  width: 240px;
+  width: 12.5rem;
 }
 
 .trace-tree-plant > * {
@@ -46102,13 +46316,23 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
  * 재고 현황 · 상태 조회 — 가운데로 둔 열(수량 · 단위 · 상태 · 소유, 상세의 LOT별 재고 · 처리 대기 판정, 수불 이력)은 본문칸도 가운데
  * (사용자 지시 2026-12-02). 위 「본문칸 왼쪽」 규칙보다 무거워야 이긴다.
  */
-[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+/*
+ * ⚠ 「본문칸 왼쪽」 규칙이 :has() · :not() 인자만큼 무거워 이 규칙을 이기고 있었다(가운데로 둔 열이 왼쪽에 섰다 ·
+ * omf-all-around#395 실검증). 속성 하나를 더 얹어 확실히 이긴다. 「폐기」 탭 표도 같다.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
   :is(
       .stock-status-balance-table,
       .stock-status-row-detail-table,
-      .stock-status-history-table
-    ):is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table)
+      .stock-status-history-table,
+      .disposal-issue-table
+    ):is(
+      .stock-status-balance-table,
+      .stock-status-row-detail-table,
+      .stock-status-history-table,
+      .disposal-issue-table
+    )
   table
   > tbody
   > tr
@@ -48061,6 +48285,10 @@ dialog[class*='dialog-icon-'] [class*='_header_'] > [class*='_title_'] {
   --dialog-title-icon: 'delete';
 }
 
+.dialog-icon-delete-sweep {
+  --dialog-title-icon: 'delete_sweep';
+}
+
 .dialog-icon-undo {
   --dialog-title-icon: 'undo';
 }
@@ -48525,7 +48753,9 @@ dialog.replenishment-receive-dialog {
  * [반제품 투입 확인]의 사유 칸(피처 018 · 실제 앱 확인) — 팝업 공통 규칙은 비어 있는 필수 칸을 처음부터 분홍으로 칠한다.
  * 이 창은 [다음]을 한 번 누른 뒤(`.is-tried`)에만 오류색을 보인다 — 그 전에는 손대지 않은 칸이다.
  */
-dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [class*='_areaWrap_'] {
+dialog.work-order-close-wip-dialog:not(.is-tried)
+  .work-order-close-wip-reason
+  [class*='_areaWrap_'] {
   background: none !important;
 }
 
@@ -48609,6 +48839,266 @@ dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [
 .lot-status-filter-wip-remaining {
   display: flex;
   align-items: center;
+}
+
+/* 재고조정 창 · 조정 이력(omf-all-around#394) — 현황 관리 상세에서 조정한다. */
+.stock-status-detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+dialog.stock-adjust-dialog {
+  width: min(80rem, calc(100vw - var(--space-8)));
+  max-width: min(80rem, calc(100vw - var(--space-8)));
+}
+
+/* 창고 · 위치 표는 글 길이만큼만(사용자 지시 2026-12-03). */
+.stock-adjust-context {
+  margin: 0 0 var(--space-3);
+}
+
+.stock-adjust-context .stock-status-info-table {
+  width: auto;
+  min-width: 24rem;
+  max-width: 100%;
+}
+
+.stock-adjust-dialog-table tbody tr:has([data-pinned='true']) > td {
+  background: var(--semantic-info-container);
+}
+
+.stock-adjust-dialog-table tbody tr:has([data-pinned='true']) > td:first-child {
+  box-shadow: inset 3px 0 0 var(--semantic-info);
+}
+
+/* 조정 목록 제목 줄 오른쪽 끝 — 「재고 미반영만 보기」 라벨 · [재고조정](사용자 지시 2026-12-03). */
+.stock-adjust-list-head > .stock-adjust-list-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* 라벨 | [재고조정] 사이 세로 구분선 — 라벨이 있을 때만(사용자 지시 2026-12-03). */
+.stock-adjust-list-divider {
+  align-self: stretch;
+  width: 1px;
+  margin: var(--space-1) var(--space-1);
+  background: var(--outline-variant);
+}
+
+.stock-adjust-history tbody tr:has([data-matched='true']) > td {
+  background: var(--state-hover-neutral);
+}
+
+.stock-adjust-confirm-no {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+/*
+ * 재고조정 창의 표는 머리 · 본문 모두 가운데(사용자 지시 2026-12-03) — 관리웹 메뉴 표의 「본문 왼쪽」 공용 규칙보다
+ * 무게를 높여 이 창 표에만 건다.
+ */
+:is([data-nav-group])[data-nav-group][data-nav-group][data-nav-group]
+  dialog.stock-adjust-dialog
+  .stock-adjust-dialog-table
+  table
+  > tbody
+  > tr
+  > td:nth-child(n):nth-child(n):nth-child(n) {
+  text-align: center !important;
+}
+
+/* 조정 수량 칸 — [−] 입력칸 [+] 한 줄, 숫자도 가운데. */
+.stock-adjust-qty-input {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.stock-adjust-qty-input input {
+  text-align: center;
+}
+
+/*
+ * 창고 표 · 실사 진행 중 · 조정 사유 · ERP 송신 한 줄(사용자 지시 2026-12-03). 사유 칸은 이름을 선택칸 왼쪽에 둔다 —
+ * 오류 글은 선택칸 아래 칸에.
+ */
+.stock-adjust-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  margin-bottom: var(--space-3);
+}
+
+.stock-adjust-top-row > .stock-adjust-context {
+  margin: 0;
+}
+
+.stock-adjust-header-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.stock-adjust-header-form > .field-cell:first-child {
+  display: grid;
+  grid-template-columns: auto 13rem;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+
+.stock-adjust-header-form > .field-cell:first-child > :not(:first-child, :nth-child(2)) {
+  grid-column: 2;
+}
+
+.stock-adjust-nowrap {
+  white-space: nowrap;
+}
+
+/* 조정 수량 — 아직 아무 줄에도 넣지 않았으면 빈 칸을 필수 칸처럼 붉은 바탕으로(사용자 지시 2026-12-03). */
+.stock-adjust-qty-cell[data-required-empty='true'] [class*='_inputWrap_'] {
+  background: var(--semantic-error-container);
+}
+
+/* 조정 이력 목록 · 조정 줄 표도 본문 가운데(사용자 지시 2026-12-03). */
+:is([data-nav-group])[data-nav-group][data-nav-group][data-nav-group]
+  .stock-adjust-history
+  :is(.wide-table, .stock-status-row-detail-table)
+  table
+  > tbody
+  > tr
+  > td:nth-child(n):nth-child(n):nth-child(n) {
+  text-align: center !important;
+}
+
+/*
+ * 재고 현황 화면의 표는 본문칸 모두 가운데(사용자 지시 2026-12-03) — 잔액 목록 · 상세 표 · 수불 이력. 위 「가운데로 둔
+ * 열만」 규칙을 표 전체로 넓힌다. 조정 이력의 「조정 사유」만 왼쪽(아래 규칙).
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  :is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table):is(
+    .stock-status-balance-table,
+    .stock-status-row-detail-table,
+    .stock-status-history-table
+  )
+  table
+  > tbody
+  > tr
+  > td:nth-child(n):nth-child(n):nth-child(n) {
+  text-align: center !important;
+}
+
+/* 조정 줄 표 — 칸 글자가 두 줄로 꺾이지 않게(사용자 지시 2026-12-03). 넘치면 상자 안에서 옆으로 민다. */
+.stock-adjust-history .stock-status-row-detail-table {
+  overflow-x: auto;
+}
+
+.stock-adjust-history .stock-status-row-detail-table td {
+  white-space: nowrap;
+}
+
+/* 조정 이력 목록의 「조정 사유」만 왼쪽(사용자 지시 2026-12-03) — 위 「가운데」 규칙보다 무겁게. */
+:is([data-nav-group])[data-nav-group][data-nav-group][data-nav-group]
+  .stock-adjust-history
+  .wide-table
+  table
+  > tbody
+  > tr
+  > td:not([data-align]):nth-child(n):nth-child(n):nth-child(n) {
+  text-align: left !important;
+}
+
+/* 목록 아래 선과 선 아래 첫 표 사이 여백(사용자 지시 2026-12-03). */
+.stock-adjust-history > .stock-status-detail-block.is-divided {
+  padding-top: var(--space-4);
+}
+
+/* 이 창의 펼침 목록 — 사유 이름이 말줄임으로 잘리지 않게 글 길이만큼 넓힌다(사용자 지시 2026-12-03). */
+dialog.stock-adjust-dialog [class*='_listbox_'] {
+  width: max-content !important;
+  max-width: none !important;
+}
+
+/* 조정 이력 「조정 목록 N건」 — 건수는 제목 옆에 작게. */
+.stock-adjust-list-head {
+  margin-bottom: var(--space-2);
+}
+
+/* 실사 진행 중(없으면 창고 표) | 조정 사유 사이 세로 구분선(사용자 지시 2026-12-03). */
+.stock-adjust-top-row > .stock-adjust-header-form {
+  padding-left: var(--space-6);
+  border-left: 1px solid var(--outline-variant);
+}
+
+/* 조정 상세 표 — 「재고 반영 일시」 같은 긴 항목 이름이 말줄임으로 잘리지 않게 항목 칸을 넓힌다(사용자 지시 2026-12-03). */
+.stock-adjust-history .stock-status-info-label-col,
+.stock-adjust-history .stock-status-info-table th {
+  width: 8.5rem;
+}
+
+/* [승인 없이 반영] 확인 창 — 문구 위 빈 칸을 없앤다(사용자 지시 2026-12-03). */
+.stock-adjust-confirm-question {
+  margin-top: 0;
+}
+
+/*
+ * 발생 일시 — 날짜 · 시간을 한 칸 안에 세로 줄로 나눠 둔다(261125 팝업 시안 「시간 입력」 · 사용자 지시 2026-12-03).
+ * 두 입력의 테두리를 걷고 바깥 상자 하나에 테두리를 준다.
+ */
+/* 창(md) 안에 두 칸이 다 들어가게 — 발생 일시 칸을 더 넓게 나누고, 칸은 제 몫을 넘지 않는다. */
+.stock-adjust-post-form {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+}
+
+.stock-adjust-post-form > .field-cell,
+.stock-adjust-post-form .date-time-field {
+  min-width: 0;
+}
+
+.stock-adjust-post-form .date-time-field-controls {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 40px;
+  box-sizing: border-box;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.stock-adjust-post-form .date-time-field-controls:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.stock-adjust-post-form .date-time-field-controls > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.stock-adjust-post-form .date-time-field-controls > :first-child button,
+.stock-adjust-post-form .date-time-field-controls .time-picker-trigger {
+  height: 38px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.stock-adjust-post-form .date-time-field-controls > .date-time-field-time {
+  flex: 0 0 6.5rem;
+  border-left: 1px solid var(--outline-variant);
 }
 
 /*

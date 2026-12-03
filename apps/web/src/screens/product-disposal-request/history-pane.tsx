@@ -1,142 +1,207 @@
 import {
-  AlertBanner,
   Button,
   Chip,
+  type ChipStatus,
   type Column,
-  EmptyState,
+  SearchInput,
   SkeletonText,
-  type StepperItem,
-  Stepper,
-  Table,
 } from '@crefle/web-ui';
-import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
+import { DateRangeFields } from '../../patterns/date-range-fields';
 import { InfoTip } from '../../patterns/info-tip';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
-import { SaveErrorBanner } from '../../patterns/master';
+import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
+import type { StockScope } from '../../patterns/stock-scope';
+import { approvalLabelOf, issueLabelOf } from './issue-panel';
+import { IssueSelectionPanel } from './issue-selection-panel';
+import {
+  isActionableIssue,
+  issueStateOf,
+  type ApprovalStatusQuery,
+  type IssueState,
+} from './issue-state';
+import {
+  EMPTY_HISTORY_SEARCH,
+  useDecisionsRequested,
+  type IssueHistorySearch,
+  type IssueHistoryView,
+} from './queries';
+import { IssueTable } from './issue-table';
 import { formatDateTime, isProductDisposal, type IssueRow } from './types';
 
 const t = messages.productDisposalRequest;
 
-/**
- * 고른 전표의 결재 상태.
- *
- * ⛔ **「상신하지 않았다」와 「못 물었다」를 가른다.** 둘을 같은 말로 적으면 사용자가 결재함에
- * 가서 없는 요청을 찾는다.
- */
-export type ApprovalView =
-  | { kind: 'idle' }
-  | { kind: 'none' }
-  | { kind: 'pending' }
-  | { kind: 'failed' }
-  | { kind: 'loaded'; summary: string; steps: readonly StepperItem[] };
-
-const ApprovalBlock = ({ approval }: { approval: ApprovalView }) => {
-  switch (approval.kind) {
-    case 'idle':
-      return <p className="field-note">{t.approval.pickRow}</p>;
-    case 'none':
-      return <p className="field-note">{t.approval.notSubmitted}</p>;
-    case 'pending':
-      return (
-        <div role="status" aria-label={t.approval.loading}>
-          <SkeletonText lines={3} />
-        </div>
-      );
-    case 'failed':
-      return <AlertBanner variant="error">{t.approval.loadFailed}</AlertBanner>;
-    case 'loaded':
-      return (
-        <>
-          <p className="field-note">{approval.summary}</p>
-          {/*
-           * §7 — 결재선 진행은 «세로» `Stepper` 다. 칸의 글이 사람 이름과 판정 두 줄이라
-           * 가로로 두면 이름이 잘린다.
-           *
-           * **이름을 붙이지 않는다** — 감싼 구획이 이미 「결재 진행」으로 불리고 있어, 목록에도
-           * 같은 이름을 주면 스크린리더가 두 번 읽는다.
-           */}
-          <Stepper orientation="vertical" size="sm" steps={[...approval.steps]} />
-        </>
-      );
-  }
-};
-
-/**
- * 「기타출고 처리」 — **승인이 끝난 전표를 실제 출고로 만든다.**
- *
- * ⭐ **승인은 자물쇠를 풀 뿐이다**(J-8) — 승인이 끝나도 여기서 다시 눌러야 한다.
- * ⛔ 승인 «상태»로 잠그지 않는다 — 서버의 400 이 말한다(통지 `#674` · §8-6).
- */
-export interface PostAction {
-  /** 막는 사유. 없으면 열려 있다. **승인 여부는 여기 들지 않는다.** */
-  lock: string | undefined;
-  isSaving: boolean;
-  error: ApiError | null;
-  onPost: () => void;
-}
-
 export interface HistoryPaneProps {
+  /** 메뉴 범위 — 원천 칸을 「자재 폐기」 · 「제품 폐기」로 가른다(실검증 · 자재 메뉴에 「제품 폐기」가 섰다). */
+  scope: StockScope;
   rows: readonly IssueRow[];
-  selectedId: number | null;
+  page: PageNavMeta;
+  onChangePage: (page: number) => void;
+  /** 한 쪽 건수(10 · 20 · 50) · 출고일시 정렬 — 바꾸면 서버가 다시 준다. */
+  view: IssueHistoryView;
+  onChangeView: (view: IssueHistoryView) => void;
+  /** 「⋯」(배치)를 둘 상자 — 조회 상자 위 오른쪽 줄([폐기 요청] 오른쪽). 아직 없으면(`null`) 그 자리에 잠깐 선다. */
+  layoutTarget: HTMLElement | null;
+  search: IssueHistorySearch;
+  onSearch: (search: IssueHistorySearch) => void;
+  selectedIds: readonly number[];
   isLoading: boolean;
   error: ReactNode;
   reasons: LookupSource;
-  onSelect: (goodsIssueId: number | null) => void;
-  approval: ApprovalView;
-  post: PostAction;
+  onSelect: (goodsIssueIds: number[]) => void;
+  /** 보이는 전표마다의 결재 상태 — 결재 칸을 채운다. */
+  approvalOf: (row: IssueRow) => ApprovalStatusQuery | null;
+  /** 출고 · 상신 뒤. */
+  onChanged: () => void;
 }
 
+/** 전표 번호 · 출고 기간 조회 상자(omf-all-around#395) — [조회]를 눌러야 건다. 다른 화면의 조회 상자와 같은 모양이다. */
+const SearchBar = ({
+  applied,
+  onSearch,
+}: {
+  applied: IssueHistorySearch;
+  onSearch: (search: IssueHistorySearch) => void;
+}) => {
+  const [draft, setDraft] = useState(applied);
+  useEffect(() => setDraft(applied), [applied]);
+  const isChanged = applied.q !== '' || applied.from !== '' || applied.to !== '';
+  const submit = (): void => onSearch({ ...draft, q: draft.q.trim() });
+
+  return (
+    <form
+      className="filter-bar"
+      aria-label={t.search.label}
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      {/* 출고 시작일 · 종료일 · 전표 번호 차례(사용자 지시). */}
+      <DateRangeFields
+        from={draft.from}
+        to={draft.to}
+        clearable
+        startLabel={t.search.from}
+        endLabel={t.search.to}
+        placeholder={messages.common.selectDate}
+        onChange={(from, to) => setDraft((current) => ({ ...current, from, to }))}
+      />
+      <div className="field-cell filter-field-md disposal-history-q">
+        <SearchInput
+          label={t.search.q}
+          placeholder={t.search.qPlaceholder}
+          value={draft.q}
+          clearLabel={messages.common.clear}
+          onChange={(event) => setDraft((current) => ({ ...current, q: event.target.value }))}
+          onSearch={submit}
+          onClear={() => setDraft((current) => ({ ...current, q: '' }))}
+        />
+      </div>
+      <div className="field-cell field-cell-unlabeled filter-actions-end">
+        <div className="filter-actions">
+          <Button type="submit">{t.search.submit}</Button>
+          {isChanged && (
+            <Button variant="outlined" onClick={() => onSearch(EMPTY_HISTORY_SEARCH)}>
+              {t.search.reset}
+            </Button>
+          )}
+        </div>
+      </div>
+    </form>
+  );
+};
+
+/** 결재 칸 라벨 색 — 승인(출고 완료 포함)은 초록, 대기는 노랑, 반려 · 못 읽음은 빨강, 나머지는 회색. */
+export const APPROVAL_TONE: Record<IssueState, ChipStatus> = {
+  posted: 'success',
+  approved: 'success',
+  waiting: 'warning',
+  rejected: 'error',
+  failed: 'error',
+  notSubmitted: 'idle',
+  loading: 'idle',
+  other: 'idle',
+};
+
 /**
- * 「처리 이력」 탭.
+ * [일괄 폐기] 팝업의 처리 이력 | 고른 전표의 결재 진행 · 다음 단추.
  *
- * ⛔ **여기서 승인·반려하지 않는다**(J-10) — 결재함(`W-CO-09`) 몫이다. 이 자리는 **어디까지
- * 왔는가**를 읽기만 한다.
- *
- * ⚠ **자재 폐기 전표가 섞여 온다** — 목록 질의에 원천 문서 유형 축이 없다. 거르지 않고
- * **열로 보이고 그 사실을 적는다**(A-11 · L-11).
+ * 승인 · 반려는 여기 없다 — 결재함 몫이다. 결재 칸은 전표마다 결재 요청을 읽어 정한다(명세 6장).
  */
 export const HistoryPane = ({
+  scope,
   rows,
-  selectedId,
+  page,
+  onChangePage,
+  view,
+  onChangeView,
+  layoutTarget,
+  search,
+  onSearch,
+  selectedIds,
   isLoading,
   error,
   reasons,
   onSelect,
-  approval,
-  post,
+  approvalOf,
+  onChanged,
 }: HistoryPaneProps) => {
+  /* 사유를 뺀 칸은 가운데 정렬(사용자 지시). */
   const columns: Column<IssueRow>[] = [
-    { key: 'no', header: t.history.fields.no, render: (row) => row.goodsIssueNo },
     {
-      /* ⭐ 이 화면이 만든 것과 자재 폐기 것을 «보이게» 가른다 — 감추지 않고 표시한다. */
+      key: 'no',
+      header: t.history.fields.no,
+      width: '160px',
+      align: 'center',
+      render: (row) => row.goodsIssueNo,
+    },
+    {
       key: 'source',
       header: t.history.fields.source,
+      width: '96px',
+      align: 'center',
       render: (row) => (
-        <Chip status={isProductDisposal(row) ? 'info' : 'idle'}>
-          {isProductDisposal(row) ? t.history.sourceProduct : t.history.sourceOther}
+        <Chip size="sm" status={isProductDisposal(row) ? 'info' : 'idle'}>
+          {isProductDisposal(row)
+            ? scope === 'material'
+              ? t.history.sourceMaterial
+              : t.history.sourceProduct
+            : t.history.sourceOther}
         </Chip>
       ),
     },
     {
       key: 'issuedAt',
       header: t.history.fields.issuedAt,
+      width: '160px',
+      align: 'center',
+      sortable: true,
       render: (row) => formatDateTime(row.issuedAt),
     },
     {
-      /*
-       * ⭐ **싣기만 하던 값을 열로 낸다** — 전기된 전표인지 사람이 볼 수 있어야 한다.
-       *
-       * ⛔ **잠금 축으로 쓰지 않는다.** `statusCode` 가 계약에서 열린 문자열이라 「이미
-       * 전기됐다」를 값으로 판정할 수 없다 — 앞질러 막으면 다른 상태까지 함께 막힌다.
-       * 두 번째 전기는 서버가 막고, 화면은 그 400 을 그대로 낸다(J-8 과 같은 규율).
-       */
+      key: 'approval',
+      header: t.history.fields.approval,
+      width: '96px',
+      align: 'center',
+      render: (row) => {
+        const state = issueStateOf(row, approvalOf(row));
+        return (
+          <Chip size="sm" status={APPROVAL_TONE[state]}>
+            {approvalLabelOf(state)}
+          </Chip>
+        );
+      },
+    },
+    {
       key: 'status',
-      header: t.history.fields.status,
-      render: (row) => row.statusCode,
+      header: t.tab.fields.issue,
+      width: '96px',
+      align: 'center',
+      render: issueLabelOf,
     },
     {
       key: 'reason',
@@ -146,20 +211,16 @@ export const HistoryPane = ({
           ? messages.common.reference.unknown
           : lookupDisplayLabel(reasons, row.reasonCode),
     },
-    {
-      /* ⭐ 「상신됐는가」는 요청 번호가 «있는가»로 본다 — 상태 코드 문자열을 비교하지 않는다. */
-      key: 'approval',
-      header: t.history.fields.approval,
-      render: (row) =>
-        row.approvalRequestId === null ? t.approval.notSubmitted : t.approval.submitted,
-    },
   ];
 
-  /*
-   * ⛔ **오류·로딩에서도 랜드마크와 표제를 남긴다.** 조기 반환을 감싸개 «밖»에 두면 그 두
-   * 상태에서 구획 이름과 제목이 접근성 트리에서 통째로 빠진다 — 화면을 소리로 읽는 사람은
-   * 여기가 어디인지 알 수 없다.
-   */
+  const selected = rows.filter((row) => selectedIds.includes(row.goodsIssueId));
+  /* 반려 전표는 그 판정을 이미 다시 요청했는지 읽어 가른다 — 다시 요청했으면 정보만 본다. */
+  const decisions = useDecisionsRequested(
+    rows
+      .filter((row) => issueStateOf(row, approvalOf(row)) === 'rejected')
+      .map((row) => row.sourceDocumentId),
+  );
+
   const body =
     error !== null && error !== undefined ? (
       error
@@ -168,86 +229,75 @@ export const HistoryPane = ({
         <SkeletonText lines={4} />
       </div>
     ) : (
-      <Table
-        density="compact"
-        columns={columns}
-        rows={[...rows]}
-        getRowId={(row) => String(row.goodsIssueId)}
-        /*
-         * ⭐ **DS 의 선택 축을 그대로 쓴다** — 한 줄만 고르므로 배열의 마지막 것을 취한다.
-         * 같은 줄을 다시 누르면 빈 배열이 와서 고름이 풀린다.
-         */
-        selectable
-        selectedIds={selectedId === null ? [] : [String(selectedId)]}
-        onSelectionChange={(ids) => {
-          const last = ids.at(-1);
-          onSelect(last === undefined ? null : Number(last));
-        }}
-        empty={<EmptyState size="sm" live title={t.history.emptyTitle} />}
-      />
+      <>
+        <IssueTable
+          storageKey="omf-mes:product-disposal-request:columns:history"
+          label={t.panes.history}
+          columns={columns}
+          rows={rows}
+          selectedIds={selectedIds}
+          isCheckable={(row) =>
+            isActionableIssue(
+              issueStateOf(row, approvalOf(row)),
+              decisions.requestedOf(row.sourceDocumentId),
+            )
+          }
+          onSelect={onSelect}
+          emptyTitle={t.history.emptyTitle}
+          sort={{
+            key: 'issuedAt',
+            direction: view.issuedAtOrder === 'asc' ? 'ascending' : 'descending',
+          }}
+          onSortChange={(next) =>
+            onChangeView({
+              ...view,
+              /* 세 번째 누름(정렬 풀기)은 없다 — 서버 정렬이라 늘 한쪽이다. 반대 방향으로 돌린다. */
+              issuedAtOrder:
+                next === null
+                  ? view.issuedAtOrder === 'asc'
+                    ? 'desc'
+                    : 'asc'
+                  : next.direction === 'ascending'
+                    ? 'asc'
+                    : 'desc',
+            })
+          }
+        />
+        <PageNav
+          meta={page}
+          onChangePage={onChangePage}
+          onChangeSize={(size) => onChangeView({ ...view, size })}
+        />
+      </>
     );
 
-  /*
-   * 처리 이력 목록 | 고른 전표의 결재 진행 · 기타출고 — 다른 목록 · 상세 화면과 같은 공용 분할(가운데 폭 막대 · 상하 배치의
-   * 높이 막대 · 「⋯」 좌우/상하 배치 · #360). 상자 안 내용과 동작은 그대로다.
-   */
   return (
     <ListDetailWorkspace
-      storageKey="omf-mes:product-disposal-request:history"
+      storageKey="omf-mes:disposal-batch:history"
+      /* [일괄 폐기] 팝업(75rem) 안이라 종전 화면의 4:6 으로는 전표 번호 칸이 밀려난다 — 목록을 넓게 둔다. */
+      initialRatio={0.68}
+      /* 팝업 안 — 「⋯」(배치)를 뒤 화면 탭 줄로 보내지 않고 조회 상자 위 오른쪽 끝에 세운다(사용자 지시). */
+      actionsTarget={layoutTarget}
+      filter={{
+        label: t.search.label,
+        content: <SearchBar applied={search} onSearch={onSearch} />,
+      }}
       list={{
         label: t.panes.history,
-        /* 제목은 아래 ⓘ 가 붙은 제목 줄이 그대로 말한다 — 머리 줄에는 접기만. */
-        title: '',
-        content: (
-          <>
-            {/* A-11 — 자재 폐기 전표가 섞인다는 사실은 «목록 위» 제목 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */}
-            <h2>
-              <span className="info-label">
-                {t.panes.history}
-                <InfoTip text={t.history.mixedNotice} />
-              </span>
-            </h2>
-
-            {body}
-          </>
-        ),
+        title: t.search.listTitle,
+        count: page.total,
+        /* 체크 안내는 아이콘에 마우스를 올리면 뜬다(사용자 지시). */
+        actions: <InfoTip text={t.tab.checkGuide} />,
+        content: body,
       }}
       detail={{
         label: t.approval.title,
         content: (
-          <>
-            <div className="pane-block">
-              {/* ⛔ 승인·반려는 여기 없다(J-10) — 어디서 하는지를 제목 옆 ⓘ 로 둔다. */}
-              <h3>
-                <span className="info-label">
-                  {t.approval.title}
-                  <InfoTip text={t.approvalWhere} />
-                </span>
-              </h3>
-              <ApprovalBlock approval={approval} />
-            </div>
-
-            <div className="pane-block">
-              {/* §5-4 · J-8 — 승인이 끝나도 출고는 «여기서 다시» 누른다는 사실은 제목 옆 ⓘ 로 둔다. */}
-              <h3>
-                <span className="info-label">
-                  {t.issue.submit}
-                  <InfoTip text={t.issue.unlockNote} />
-                </span>
-              </h3>
-              <SaveErrorBanner error={post.error} />
-              {post.lock !== undefined && (
-                <div className="banner-slot">
-                  <AlertBanner variant="info">{post.lock}</AlertBanner>
-                </div>
-              )}
-              <div className="form-actions">
-                <Button disabled={post.lock !== undefined} onClick={post.onPost}>
-                  {t.issue.submit}
-                </Button>
-              </div>
-            </div>
-          </>
+          <IssueSelectionPanel
+            issues={selected}
+            approvalOf={approvalOf}
+            onChanged={onChanged}
+          />
         ),
       }}
     />

@@ -18,18 +18,16 @@ export const STOCK_SCOPE_ITEM_TYPES: Record<StockScope, readonly string[]> = {
 /** 범위마다 네 탭의 주소 — 화면이 다른 탭으로 보내는 링크가 메뉴를 벗어나지 않게 한다. */
 export const STOCK_SCOPE_PATHS: Record<
   StockScope,
-  { status: string; stocktaking: string; adjust: string; disposal: string }
+  { status: string; stocktaking: string; disposal: string }
 > = {
   material: {
     status: '/logistics/stock-status',
     stocktaking: '/logistics/stocktaking',
-    adjust: '/logistics/stock-adjust',
     disposal: '/logistics/material-disposal',
   },
   product: {
     status: '/shipment/product-stock-status',
     stocktaking: '/shipment/product-stocktaking',
-    adjust: '/shipment/product-stock-adjust',
     disposal: '/shipment/product-disposal-request',
   },
 };
