@@ -794,8 +794,9 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
 describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)', () => {
   const openHistory = (over: StubOptions = {}) =>
     openScreen({ historyRows: [DETAIL.goodsIssue], ...over });
+  /* 줄을 누른다 — 체크할 수 있는 전표면 체크, 아니면 그 줄 하나를 고른다(파란 줄 · omf-all-around#395). */
   const pickRow = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(await screen.findByRole('checkbox', { name: '행 선택' }));
+    await user.click(await screen.findByRole('cell', { name: DETAIL.goodsIssue.goodsIssueNo }));
   };
   const confirmPost = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(await screen.findByRole('button', { name: t.issue.submit }));
@@ -863,8 +864,8 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     }));
     openScreen({ historyRows: rows, onPost: (r) => posts.push(r) });
 
-    const boxes = await screen.findAllByRole('checkbox', { name: '행 선택' });
-    for (const box of boxes) await user.click(box);
+    for (const no of ['GI-0000-0051', 'GI-0000-0052'])
+      await user.click(await screen.findByRole('checkbox', { name: t.tab.checkRow(no) }));
     expect(await screen.findByText(t.batchPost.selected(2))).toBeInTheDocument();
 
     await user.click(await screen.findByRole('button', { name: t.batchPost.submit(2) }));
@@ -884,23 +885,36 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     expect(posts[0]?.headers.get('If-Match')).toBe('W/"9"');
   });
 
-  it('머리줄 선택칸은 쪽의 전표를 모두 고르고, 승인 안 된 전표는 출고에서 뺀다', async () => {
+  it('머리줄 선택칸은 쪽에서 체크할 수 있는 전표를 모두 고른다', async () => {
     const user = userEvent.setup();
     const rows = [61, 62].map((id) => ({
       ...DETAIL.goodsIssue,
       goodsIssueId: id,
       goodsIssueNo: `GI-0000-00${String(id)}`,
     }));
-    openScreen({ historyRows: rows, approvalStatus: 'PENDING' });
+    openScreen({ historyRows: rows });
 
-    await screen.findAllByRole('checkbox', { name: '행 선택' });
-    const [header] = screen.getAllByRole('checkbox');
-    if (header === undefined) throw new Error('머리줄 선택칸이 없습니다');
-    await user.click(header);
+    await screen.findByRole('checkbox', { name: t.tab.checkRow('GI-0000-0061') });
+    await user.click(screen.getByRole('checkbox', { name: t.tab.checkAll }));
 
     expect(await screen.findByText(t.batchPost.selected(2))).toBeInTheDocument();
-    expect(screen.getByText(t.batchPost.nonePostable)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.batchPost.submit(0) })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.batchPost.submit(2) })).toBeEnabled();
+  });
+
+  /* 기타출고 · 폐기 요청을 못 하는 전표(결재 대기 등)는 선택칸이 없다 — 누르면 그 줄 하나를 파란 줄로 고르고 정보만 본다(사용자 지시). */
+  it('승인 대기 전표는 선택칸 없이 눌러서 결재 진행만 본다', async () => {
+    const user = userEvent.setup();
+    openHistory({ approvalStatus: 'PENDING' });
+
+    expect(await screen.findByText(t.tab.checkGuide)).toBeInTheDocument();
+    await screen.findByText(t.state.waiting);
+    expect(screen.queryByRole('checkbox', { name: t.tab.checkRow(DETAIL.goodsIssue.goodsIssueNo) })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: t.tab.checkAll })).toBeDisabled();
+
+    await pickRow(user);
+
+    expect(await screen.findByText(t.stateNote.waiting)).toBeInTheDocument();
+    expect(document.querySelector('.disposal-row-focus[aria-current="true"]')).not.toBeNull();
   });
 
   it('전기가 실패한 뒤 다시 눌러도 같은 멱등 키로 나간다', async () => {

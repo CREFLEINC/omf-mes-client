@@ -18367,6 +18367,32 @@ dialog.disposal-batch-dialog .po-board-split.inspection-split.is-stacked > .list
   white-space: nowrap;
 }
 
+/*
+ * 폐기 전표 표 — 선택칸은 기타출고 · 폐기 요청할 수 있는 전표에만(omf-all-around#395). 체크한 줄은 DS 고른 줄 색,
+ * 선택칸 없이 고른 줄(정보만 보기)은 재고 잔액 목록의 고른 줄처럼 파란 바탕 + 왼쪽 띠.
+ */
+.disposal-issue-table tbody tr:has(.disposal-row-check input:checked) > td,
+.disposal-issue-table tbody tr:has(input.disposal-row-check:checked) > td {
+  background: var(--primary-container);
+}
+
+.disposal-issue-table tbody tr:has(.disposal-row-focus[aria-current='true']) > td {
+  background: var(--semantic-info-container);
+}
+
+.disposal-issue-table tbody tr:has(.disposal-row-focus[aria-current='true']) > td:first-child {
+  box-shadow: inset 3px 0 0 var(--semantic-info);
+}
+
+.disposal-check-guide {
+  justify-self: start;
+}
+
+/* 탭에서는 제목 줄 오른쪽 끝(재고 정보 탭의 안내와 같은 자리). */
+.disposal-tab-list-head > .disposal-check-guide {
+  margin-left: auto;
+}
+
 /* 「폐기 전표 목록 N건」 — 제목 바로 옆에 건수(재고 잔액 목록과 같은 모양). */
 .stock-status-detail-head.disposal-tab-list-head {
   justify-content: flex-start;

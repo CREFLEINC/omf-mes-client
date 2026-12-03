@@ -297,6 +297,10 @@ export const productDisposalRequest = {
   },
   /** 현황 관리 상세 박스 「폐기」 탭(omf-all-around#395 · 명세 4장). */
   tab: {
+    /* 선택칸은 기타출고 · 폐기 요청을 할 수 있는 전표에만 둔다(사용자 지시 · omf-all-around#395). */
+    checkAll: '전체 선택',
+    checkRow: (no: string): string => `${no} 선택`,
+    checkGuide: '기타출고·폐기 요청할 전표만 체크됩니다. 나머지는 눌러서 정보만 봅니다',
     loading: '폐기 이력 불러오는 중',
     loadFailed: '폐기 이력을 불러오지 못했습니다',
     empty: '폐기 이력이 없습니다',

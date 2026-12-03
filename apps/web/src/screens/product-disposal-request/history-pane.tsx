@@ -1,4 +1,12 @@
-import { Button, Chip, type ChipStatus, type Column, SearchInput, SkeletonText } from '@crefle/web-ui';
+import {
+  Button,
+  Chip,
+  type ChipStatus,
+  type Column,
+  Icon,
+  SearchInput,
+  SkeletonText,
+} from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -8,7 +16,12 @@ import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-dis
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { approvalLabelOf, issueLabelOf, type ReRequestTarget } from './issue-panel';
 import { IssueSelectionPanel } from './issue-selection-panel';
-import { issueStateOf, type ApprovalStatusQuery, type IssueState } from './issue-state';
+import {
+  isActionableIssue,
+  issueStateOf,
+  type ApprovalStatusQuery,
+  type IssueState,
+} from './issue-state';
 import { EMPTY_HISTORY_SEARCH, type IssueHistorySearch, type IssueHistoryView } from './queries';
 import { IssueTable } from './issue-table';
 import { formatDateTime, isProductDisposal, type IssueRow } from './types';
@@ -201,12 +214,17 @@ export const HistoryPane = ({
       </div>
     ) : (
       <>
+        <p className="iqc-inspection-action-note disposal-check-guide" data-tone="info" role="note">
+          <Icon name="info" size={16} aria-hidden />
+          {t.tab.checkGuide}
+        </p>
         <IssueTable
           storageKey="omf-mes:product-disposal-request:columns:history"
           label={t.panes.history}
           columns={columns}
           rows={rows}
           selectedIds={selectedIds}
+          isCheckable={(row) => isActionableIssue(issueStateOf(row, approvalOf(row)))}
           onSelect={onSelect}
           emptyTitle={t.history.emptyTitle}
           sort={{

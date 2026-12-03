@@ -26,6 +26,10 @@ export type ApprovalStatusQuery =
   | { kind: 'failed' }
   | { kind: 'loaded'; statusCode: string };
 
+/** 체크할 수 있는 전표 — 기타출고(승인 · 출고 전) 또는 폐기 요청(반려)을 할 수 있는 것(사용자 지시 · omf-all-around#395). */
+export const isActionableIssue = (state: IssueState): boolean =>
+  state === 'approved' || state === 'rejected';
+
 export const issueStateOf = (row: IssueRow, approval: ApprovalStatusQuery | null): IssueState => {
   if (row.statusCode === ISSUE_STATUS_POSTED) return 'posted';
   /* 처분 판정에서 온 전표가 아니면 이 화면의 일이 아니다 — 질의가 이미 거르지만 마지막 겹으로 둔다. */

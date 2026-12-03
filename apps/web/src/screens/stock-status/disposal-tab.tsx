@@ -12,7 +12,7 @@ import {
   type ReRequestTarget,
 } from '../product-disposal-request/issue-panel';
 import { IssueSelectionPanel } from '../product-disposal-request/issue-selection-panel';
-import { issueStateOf } from '../product-disposal-request/issue-state';
+import { isActionableIssue, issueStateOf } from '../product-disposal-request/issue-state';
 import { IssueTable } from '../product-disposal-request/issue-table';
 import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
 import { useUomLookup } from '../product-disposal-request/lookups';
@@ -191,6 +191,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   const selected = issues.rows.filter((row) => selectedIds.includes(row.goodsIssueId));
   const approvalOf = (row: IssueRow) =>
     row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId);
+  const isCheckable = (row: IssueRow) => isActionableIssue(issueStateOf(row, approvalOf(row)));
 
   return (
     <div className="stock-status-disposal-tab">
@@ -232,6 +233,10 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
               <span className="po-board-list-count">
                 {messages.common.paneList.count(total)}
               </span>
+              <p className="iqc-inspection-action-note disposal-check-guide" data-tone="info" role="note">
+                <Icon name="info" size={16} aria-hidden />
+                {t.tab.checkGuide}
+              </p>
             </div>
             <div className="stock-status-row-detail-table">
               <IssueTable
@@ -240,6 +245,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
                 columns={columns}
                 rows={visible}
                 selectedIds={selectedIds}
+                isCheckable={isCheckable}
                 onSelect={setSelectedIds}
                 emptyTitle={t.tab.empty}
                 sort={{
