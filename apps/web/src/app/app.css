@@ -47829,6 +47829,14 @@ dialog.stock-adjust-dialog {
   margin-left: auto;
 }
 
+/* 라벨 | [재고조정] 사이 세로 구분선 — 라벨이 있을 때만(사용자 지시 2026-12-03). */
+.stock-adjust-list-divider {
+  align-self: stretch;
+  width: 1px;
+  margin: var(--space-1) var(--space-1);
+  background: var(--outline-variant);
+}
+
 .stock-adjust-history tbody tr:has([data-matched='true']) > td {
   background: var(--state-hover-neutral);
 }

@@ -509,7 +509,7 @@ export const stockStatus = {
     focusOnly: (no: string): string => `${no}만 보는 중`,
     clearFocus: '해제',
     detail: {
-      info: '조정 상세',
+      info: '조정 전표 상세',
       no: '전표번호',
       reason: '조정 사유',
       posted: '재고 반영 일시',

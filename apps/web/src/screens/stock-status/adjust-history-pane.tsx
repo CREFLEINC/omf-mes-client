@@ -290,6 +290,11 @@ export const AdjustHistoryPane = ({
                 {pendingCount === undefined ? t.pendingOnly : t.pendingOnlyCount(pendingCount)}
               </Chip>
             )}
+            {(pendingOnly || (pendingCount !== undefined && pendingCount > 0)) &&
+              adjustAction !== undefined &&
+              adjustAction !== null && (
+                <span className="stock-adjust-list-divider" aria-hidden="true" />
+              )}
             {adjustAction}
           </span>
         </div>

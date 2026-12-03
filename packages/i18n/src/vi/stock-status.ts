@@ -382,7 +382,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     focusOnly: (no: string): string => `Đang chỉ xem ${no}`,
     clearFocus: 'Bỏ',
     detail: {
-      info: 'Chi tiết điều chỉnh',
+      info: 'Chi tiết phiếu điều chỉnh',
       no: 'Số phiếu',
       reason: 'Lý do điều chỉnh',
       posted: 'Thời điểm ghi sổ',
