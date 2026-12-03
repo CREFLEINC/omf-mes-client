@@ -388,8 +388,10 @@ describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-1
       'step',
     );
 
-    await user.click(within(dialog).getByRole('combobox', { name: t.grid.add }));
-    await user.click(await screen.findByRole('option', { name: 'SYN-P · 합성 사출' }));
+    await user.click(within(dialog).getByRole('button', { name: t.grid.add }));
+    const picker = await screen.findByRole('dialog', { name: t.grid.add });
+    await user.click(within(picker).getByRole('checkbox', { name: 'SYN-P · 합성 사출' }));
+    await user.click(within(picker).getByRole('button', { name: t.grid.add }));
     await user.click(within(dialog).getByRole('button', { name: t.wizard.register }));
 
     expect(await within(dialog).findByText(t.wizard.registered('POP-001'))).toBeInTheDocument();
@@ -504,6 +506,61 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
     expect(screen.getByRole('checkbox', { name: t.grid.anyProcess })).toBeChecked();
     expect(screen.queryByText('합성 사출')).toBeNull();
     expect(screen.queryByRole('button', { name: t.grid.save })).toBeNull();
+  });
+
+  it('공정 추가 창에서 여러 공정을 한 번에 고르고, 모두 선택으로 남은 공정을 다 담는다', async () => {
+    const processes = [
+      {
+        processId: 11,
+        processCode: 'P11',
+        processName: '합성 사출',
+        processTypeCode: 'X',
+        isActive: true,
+      },
+      {
+        processId: 12,
+        processCode: 'P12',
+        processName: '합성 조립',
+        processTypeCode: 'X',
+        isActive: true,
+      },
+      {
+        processId: 13,
+        processCode: 'P13',
+        processName: '합성 도장',
+        processTypeCode: 'X',
+        isActive: true,
+      },
+    ];
+    routes.unshift({
+      match: (request) => path(request) === '/mdm/processes',
+      respond: () => jsonResponse(page(processes)),
+    });
+    try {
+      const { user, puts } = renderWith([processRow(11, '합성 사출')]);
+      await screen.findByRole('button', { name: t.grid.save });
+
+      await user.click(screen.getByRole('button', { name: t.grid.add }));
+      const picker = await screen.findByRole('dialog', { name: t.grid.add });
+      /* 이미 표에 있는 공정은 고를 거리에 없다. */
+      expect(within(picker).queryByRole('checkbox', { name: /합성 사출/ })).toBeNull();
+      expect(within(picker).getByRole('button', { name: t.grid.add })).toBeDisabled();
+      await user.click(within(picker).getByRole('checkbox', { name: t.grid.pickAll }));
+      expect(within(picker).getByText(t.grid.pickedCount(2))).toBeInTheDocument();
+      await user.click(within(picker).getByRole('button', { name: t.grid.add }));
+
+      expect(screen.queryByRole('dialog', { name: t.grid.add })).toBeNull();
+      expect(screen.getByText(/합성 조립/)).toBeInTheDocument();
+      expect(screen.getByText(/합성 도장/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: t.grid.save }));
+      await waitFor(() => expect(puts).toHaveLength(1));
+      expect(puts[0]).toMatchObject({
+        items: [{ processId: 11 }, { processId: 12 }, { processId: 13 }],
+      });
+    } finally {
+      routes.shift();
+    }
   });
 
   const rejectSecondRow = () =>

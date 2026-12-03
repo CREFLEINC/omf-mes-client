@@ -166,10 +166,12 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     /** 1단계(omf-all-around#402) — 공정별 기능 권한은 고르지 않는다. */
     allFunctionsNote:
       'Ở công đoạn được gán, dùng được mọi chức năng (bắt đầu, nạp liệu, kết quả, đóng lệnh, trả liệu…).',
-    openAll: 'Tất cả chức năng',
     add: 'Thêm công đoạn',
-    addPlaceholder: 'Chọn công đoạn',
     nothingToAdd: 'Không còn công đoạn để thêm.',
+    /** 공정 추가 창(omf-all-around#402) — 여러 공정을 한 번에 고른다. */
+    pickAll: 'Chọn tất cả',
+    pickNeeded: 'Hãy chọn công đoạn cần thêm.',
+    pickedCount: (count: number): string => `Đã chọn ${String(count)}`,
     manage: 'Loại trừ công đoạn',
     remove: 'Loại trừ',
     emptyTitle: 'Chưa có công đoạn nào được thiết lập.',
@@ -177,8 +179,6 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     saved: 'Đã lưu cấu hình chức năng.',
     saving: 'Đang lưu.',
     reset: 'Hủy',
-    duplicate: 'Công đoạn này đã được thêm.',
-    noFlag: 'Hãy bật ít nhất một chức năng ngoài đóng lệnh sản xuất',
     selectTerminalTitle: 'Vui lòng chọn máy quét.',
     selectTerminal: 'Có thể xem thông tin và công đoạn sử dụng của máy quét đã chọn.',
     noTerminalTitle: 'Không có máy quét.',

@@ -46,8 +46,7 @@ import {
 } from './filters';
 import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
 import {
-  addProcess,
-  hasProcess,
+  addProcesses,
   isDirty,
   removeProcess,
   splitRowErrors,
@@ -81,6 +80,7 @@ import {
   useTerminalUpdate,
   useTokenIssue,
 } from './queries';
+import { ProcessPickerDialog } from './process-picker-dialog';
 import { SelectField } from './select-field';
 import {
   EMPTY_TERMINAL,
@@ -144,8 +144,8 @@ export const TerminalProcessMapScreen = () => {
   const [terminalDraft, setTerminalDraft] = useState<TerminalDraft>(EMPTY_TERMINAL);
   const [terminalErrors, setTerminalErrors] = useState<TerminalErrors>({});
   const [grid, setGrid] = useState<GridDraft>(EMPTY_GRID);
-  const [gridNotice, setGridNotice] = useState<string | null>(null);
-  const [addTarget, setAddTarget] = useState('');
+  /** 공정 추가 창(여러 공정을 한 번에 — omf-all-around#402). */
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [token, setToken] = useState<TokenView | null>(null);
   /* 저장 · 중지 결과는 오른쪽 아래 알림으로(사용자 지시 2026-11-20 · #333). */
   const toast = useToast();
@@ -214,8 +214,7 @@ export const TerminalProcessMapScreen = () => {
    */
   useEffect(() => {
     setGrid(original);
-    setGridNotice(null);
-    setAddTarget('');
+    setPickerOpen(false);
   }, [original]);
 
   /** 단말 추가 창을 열 때마다 새로 — 지난 등록의 단계 · 표 · 오류를 들고 오지 않는다. */
@@ -267,7 +266,6 @@ export const TerminalProcessMapScreen = () => {
 
   const resetGrid = (): void => {
     setGrid(original);
-    setGridNotice(null);
     replace.reset();
   };
 
@@ -332,20 +330,8 @@ export const TerminalProcessMapScreen = () => {
     );
   };
 
-  const addRow = (value: string): void => {
-    setAddTarget('');
-    if (value === '') return;
-
-    const processId = Number(value);
-    const entry = processes.entries.find((item) => item.value === value);
-
-    if (hasProcess(grid, processId)) {
-      setGridNotice(t.grid.duplicate);
-      return;
-    }
-
-    setGridNotice(null);
-    setGrid(addProcess(grid, processId, entry?.label ?? value));
+  const addRows = (entries: readonly { value: string; label: string }[]): void => {
+    setGrid(addProcesses(grid, entries));
   };
 
   /*
@@ -373,9 +359,6 @@ export const TerminalProcessMapScreen = () => {
       {registrationText(terminal)}
     </Chip>
   );
-
-  const toOptions = (entries: { value: string; label: string }[]): SelectOption[] =>
-    entries.map((entry) => ({ value: entry.value, label: entry.label }));
 
   /*
    * 고른 줄을 다시 누르면 선택이 풀린다(사용자 역할 권한 관리 목록과 같다 · #333).
@@ -638,19 +621,38 @@ export const TerminalProcessMapScreen = () => {
                       {t.grid.nothingToAdd}
                     </p>
                   ) : (
-                    <SelectField
-                      label={t.grid.add}
-                      /* 이미 표에 있는 공정은 고를 거리에서 뺀다(사용자 지시 2026-11-20 · #333). */
-                      options={toOptions(addableProcesses)}
-                      value={addTarget}
-                      note={lookupNote(processes, t.grid.processLookupFailed)}
-                      error={gridNotice ?? undefined}
-                      placeholder={t.grid.addPlaceholder}
-                      className="terminal-map-add-field"
-                      onChange={addRow}
-                    />
+                    <div className="terminal-map-add-field">
+                      <Button
+                        variant="outlined"
+                        leadingIcon={<Icon name="add" size={18} aria-hidden />}
+                        disabled={processes.isLoading || processes.isError}
+                        onClick={() => {
+                          setPickerOpen(true);
+                        }}
+                      >
+                        {t.grid.add}
+                      </Button>
+                      {lookupNote(processes, t.grid.processLookupFailed) !== undefined && (
+                        <p className="field-note">
+                          {lookupNote(processes, t.grid.processLookupFailed)}
+                        </p>
+                      )}
+                    </div>
                   ))}
               </div>
+
+              {pickerOpen && (
+                <ProcessPickerDialog
+                  entries={addableProcesses}
+                  onClose={() => {
+                    setPickerOpen(false);
+                  }}
+                  onConfirm={(entries) => {
+                    setPickerOpen(false);
+                    addRows(entries);
+                  }}
+                />
+              )}
 
               {/*
                * 어디서든 사용 가능한 단말(omf-all-around#402) — 켜면 공정을 고르지 않는다. 새 공정도 서버가 자동으로 붙인다.
