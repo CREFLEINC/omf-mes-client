@@ -8,6 +8,7 @@ import {
 import './release-selection.css';
 import './release-check.css';
 import { CheckMark, CheckRow, SummaryParts } from './release-check-row';
+import { LinkedDocsRow, type ReleasedRequests } from './release-docs';
 import {
   CHECK_KEYS,
   needsCheck,
@@ -281,6 +282,10 @@ export interface ReleaseStepProps {
   /** 배포를 눌렀으면 손대지 않은 줄의 오류도 보인다. */
   revealErrors: boolean;
   onLotSizeChange: (workOrderId: number, value: string) => void;
+  /** 배포한 뒤 상세 끝에 「연결 문서」 줄(고른 작업지시의 자재 출고요청)을 둔다(사용자 지시 2026-12-04). */
+  linkedDocs?: boolean;
+  /** 배포 응답의 출고 요청 — 「연결 문서」 목록 조회가 실패하면 대신 보인다. */
+  releasedRequestsOf?: (workOrderId: number) => ReleasedRequests;
 }
 
 const monthDay = (iso: string | null | undefined): string => (iso == null ? '' : iso.slice(5));
@@ -654,12 +659,14 @@ export const ReleaseStep = ({
   uomLabelOf,
   failures,
   issueDates,
+  linkedDocs = false,
+  releasedRequestsOf,
 }: ReleaseStepProps) => {
   const { client } = useApiClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [localCleared, setLocalCleared] = useState(false);
   /* 줄을 손수 펼치거나 접은 것 — 작업지시를 바꿔도 그대로 둔다. 손대지 않은 줄은 펼쳐 둔다(사용자 지시 2026-12-03). */
-  const [opened, setOpened] = useState<Partial<Record<CheckKey, boolean>>>({});
+  const [opened, setOpened] = useState<Partial<Record<CheckKey | 'docs', boolean>>>({});
   /* 배포 작업지시 목록의 정렬(작업일 머리) — 처음은 작업일 오름차순(사용자 지시 2026-12-03). */
   const [listSort, setListSort] = useState<SortState | null>({
     key: 'workDate',
@@ -998,6 +1005,15 @@ export const ReleaseStep = ({
                     workOrder={wo}
                   />
                 </CheckRow>
+              )}
+              {linkedDocs && (
+                <LinkedDocsRow
+                  workOrderId={wo.workOrderId}
+                  workOrderNo={wo.workOrderNo}
+                  released={releasedRequestsOf?.(wo.workOrderId)}
+                  open={opened.docs}
+                  onToggle={(next) => setOpened((current) => ({ ...current, docs: next }))}
+                />
               )}
             </>
           )}
