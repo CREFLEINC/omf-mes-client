@@ -1008,6 +1008,8 @@ export const UsersRolesScreen = () => {
     onSuccess: () => {
       setIsRoleDeactivateOpen(false);
       toast.show({ variant: 'success', description: messages.common.saved });
+      /* 사용 중지한 역할의 권한은 세션에서 빠진다 — 내 역할이면 메뉴 · 버튼이 새로고침 없이 따라온다(#388). */
+      refreshSession();
     },
   });
 
@@ -1043,6 +1045,8 @@ export const UsersRolesScreen = () => {
       const next = toPermissionDraft(saved.items);
       setPermissionState({ source: saved, baseline: next, selected: next });
       toast.show({ variant: 'success', description: messages.common.saved });
+      /* 내 역할의 권한을 바꿨으면 메뉴 · 다른 화면 버튼이 새로고침 없이 따라온다(omf-all-around#388). */
+      refreshSession();
     },
   });
 
