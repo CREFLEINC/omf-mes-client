@@ -88,10 +88,14 @@ const quantityText = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 6 });
 
 /** 필요 수량 — 재고 단위가 다르면 바꾼 값을 함께 보인다(환산이 없으면 BOM 단위만). */
+/**
+ * 필요 수량 — 재고 단위로 환산한 값만(예: 「145.44 KG」, 사용자 지시 2026-12-03 「GR → KG」). 가용 수량과 같은 단위라 바로
+ * 견준다. 환산이 없으면 BOM 단위 그대로.
+ */
 export const requiredText = (line: AvailabilityLine) =>
-  line.stockUomCode === line.bomUomCode || line.requiredStockQty === null
+  line.requiredStockQty === null
     ? `${quantityText(line.requiredQty)} ${line.bomUomCode}`
-    : `${quantityText(line.requiredQty)} ${line.bomUomCode} (${quantityText(line.requiredStockQty)} ${line.stockUomCode})`;
+    : `${quantityText(line.requiredStockQty)} ${line.stockUomCode}`;
 
 export const RequiredCell = ({
   availability,

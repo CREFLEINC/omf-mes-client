@@ -49,7 +49,6 @@ const previewOf = (
   closed: true,
   finalized: false,
   openSessionCount: 0,
-  pendingCorrectionCount: 0,
   autoFinalizeOn: '2026-12-03',
   materialInputScan: false,
   reconcileTarget: true,

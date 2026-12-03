@@ -5,23 +5,28 @@ import { expect, it, vi } from 'vitest';
 import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
 import { OrderPlanUnconfirm } from './order-plan-unconfirm';
 
-it('사유를 입력한 뒤 오더 전체 확정 취소를 요청한다', async () => {
+it('편성 수정은 사유 입력 없이 「수정하시겠습니까?」 확인만 받고 오더 전체 확정 취소를 요청한다(사용자 지시 2026-12-03)', async () => {
   const onDone = vi.fn(async () => {});
   const save = vi.fn();
   renderWithProviders(<OrderPlanUnconfirm orderId={42} onDone={onDone} />, {
     fetch: async (request) => {
-      save(new URL(request.url).pathname, request.headers.has('Idempotency-Key'), await request.json());
+      save(
+        new URL(request.url).pathname,
+        request.headers.has('Idempotency-Key'),
+        await request.json(),
+      );
       return jsonResponse({ planCount: 2, workOrderCount: 4 });
     },
   });
 
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: '확정 취소' }));
-  const dialog = within(screen.getByRole('dialog', { name: '생산계획 확정 취소' }));
-  const confirm = dialog.getByRole('button', { name: '확정 취소' });
-  expect(confirm).toBeDisabled();
-  await user.type(dialog.getByRole('textbox', { name: '취소 사유' }), ' 일정 조정 ');
-  await user.click(confirm);
-  expect(save).toHaveBeenCalledWith('/planning/production-orders/42:unconfirm-plans', true, { reason: '일정 조정' });
+  await user.click(screen.getByRole('button', { name: '편성 수정' }));
+  const dialog = within(screen.getByRole('dialog', { name: '편성 수정' }));
+  expect(dialog.getByText(/수정하시겠습니까\?/)).toBeVisible();
+  expect(dialog.queryByRole('textbox')).toBeNull();
+  await user.click(dialog.getByRole('button', { name: '수정' }));
+  expect(save).toHaveBeenCalledWith('/planning/production-orders/42:unconfirm-plans', true, {
+    reason: '편성 수정',
+  });
   expect(onDone).toHaveBeenCalledOnce();
 });

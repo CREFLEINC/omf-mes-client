@@ -30,6 +30,7 @@ import {
 } from './mappers';
 import { UsageChips } from './usage-chips';
 import {
+  mappingKeys,
   useCodeDetail,
   useCodeList,
   useCodeOptions,
@@ -186,7 +187,8 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
           ),
     // 잠금 토큰은 상세 경로에 보관돼 있다. 저장 응답의 ETag도 같은 경로로 갱신돼 연속 수정이 된다.
     etagPath: selectedId === null ? null : adapter.detailPath(selectedId),
-    invalidateKeys: [adapter.keys.all],
+    // 공정 매핑 탭도 불량코드 목록을 따로 캐시한다 — 함께 무효화한다(omf-all-around#388).
+    invalidateKeys: [adapter.keys.all, mappingKeys.all],
     // 어댑터가 아는 세 이름만 인라인으로 낸다. 그 밖의 이름은 훅이 배너로 올린다.
     knownFields: Object.values(adapter.serverFields),
     onSuccess: (saved) => {
@@ -230,7 +232,8 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
      */
     etagPath: selectedId === null ? null : adapter.detailPath(selectedId),
     // 응답에 ETag가 없어 보관된 토큰이 낡는다 — 상세까지 무효화해야 다음 쓰기가 된다.
-    invalidateKeys: [adapter.keys.all],
+    // 공정 매핑 탭의 불량코드 목록도 함께 무효화한다(omf-all-around#388).
+    invalidateKeys: [adapter.keys.all, mappingKeys.all],
     // 대응하는 입력칸이 없다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: () => {

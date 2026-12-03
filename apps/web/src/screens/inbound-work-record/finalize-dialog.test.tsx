@@ -32,11 +32,11 @@ const CLEAN: WorkRecordLot = lotRow(9011, {
 
 const setup = (row: WorkRecordLot, options: StubOptions = {}) => {
   const stub = workRecordStub({ rows: [row], ...options });
-  renderWithProviders(<InboundWorkRecordScreen />, {
+  const { queryClient } = renderWithProviders(<InboundWorkRecordScreen />, {
     fetch: stub.fetch,
     route: `${ROUTE}&open=${String(row.inboundLotId)}`,
   });
-  return { ...stub, user: userEvent.setup() };
+  return { ...stub, user: userEvent.setup(), queryClient };
 };
 
 const openFinalize = async (user: ReturnType<typeof userEvent.setup>, row: WorkRecordLot) => {
@@ -88,6 +88,29 @@ describe('W-01-16 최종 마감', () => {
     expect(recorded.find((call) => call.method === 'POST')?.body).toEqual({
       versionNo: CLEAN.versionNo,
     });
+  });
+
+  /* 같은 메뉴 다른 탭 · ERP 발주 화면도 함께 무효화한다(omf-all-around#388). */
+  it('최종 마감에 성공하면 입고 예정 · 진행 · 미배정 탭과 ERP 발주 캐시도 무효화한다(#388)', async () => {
+    const { user, queryClient } = setup(CLEAN, {
+      finalize: () =>
+        jsonResponse({ ...CLEAN, statusCode: 'FINALIZED', finalizedAt: '2026-11-12T03:00:00Z' }),
+    });
+    const siblingKeys = [
+      ['inbound-schedule', 'list'],
+      ['inbound-progress', 'lots', 1],
+      ['inbound-unallocated', 'list'],
+      ['erp-purchase-order', 'detail', 1],
+    ];
+    for (const key of siblingKeys) queryClient.setQueryData(key, {});
+
+    const dialog = await openFinalize(user, CLEAN);
+    await user.click(within(dialog).getByRole('button', { name: tf.confirm }));
+    await screen.findByText(tf.done(CLEAN.inboundLotNo));
+
+    for (const key of siblingKeys) {
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    }
   });
 
   it('US8-4 그사이 P/O 없음이 생겼으면(400 UNALLOCATED_REMAINS) 같은 확인 줄을 띄운다', async () => {

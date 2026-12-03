@@ -660,6 +660,34 @@ describe('P-04-05 출하 단위 구성', () => {
     });
   });
 
+  /* 포장 라벨 화면이 출하 단위 · 발행 현황을 제 키로 들고 있다 — 마감 뒤 함께 무효화한다(omf-all-around#388). */
+  it('마감하면 포장 라벨 화면의 캐시도 무효화한다(#388)', async () => {
+    const user = userEvent.setup();
+    const seen: Options['seen'] = [];
+    const { queryClient } = renderScreen({
+      seen,
+      details: [unit({ boxes: [box(7001, 'HU-1', 1)], boxCount: 1 })],
+    });
+    const labelKeys = [
+      ['shipping-packing-label', 'shipping-units', 1],
+      ['shipping-packing-label', 'summary', 'SHIPPING_UNIT', 'DELIVERY_LABEL', [1]],
+    ];
+    for (const key of labelKeys) queryClient.setQueryData(key, {});
+
+    await openUnit(user);
+    await toCloseStep(user);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: t.close.action })).toBeEnabled();
+    });
+    await user.click(screen.getByRole('button', { name: t.close.action }));
+
+    await waitFor(() => {
+      for (const key of labelKeys) {
+        expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+      }
+    });
+  });
+
   /*
    * ⛔⛔ **마감의 `If-Match` 는 «마지막 쓰기»가 준 값이어야 한다.** 생성 때 받은 것을 들고
    *    있으면 상자를 넣은 만큼 판이 올라 409 로 막힌다 — 상자를 넣고 마감하는 정상 흐름이

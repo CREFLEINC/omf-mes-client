@@ -158,7 +158,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     question: 'Đóng lệnh sản xuất này?',
     workOrderNo: 'Số lệnh sản xuất',
     irreversible:
-      'Sau khi đóng thì không hủy được việc đóng lệnh sản xuất. Nếu cần sửa kết quả, hãy xử lý sửa kết quả sản xuất.',
+      'Sau khi đóng thì không hủy được việc đóng lệnh sản xuất, cũng không thêm kết quả hay sửa số lượng được. Hãy sửa số lượng trên POP «Công việc sản xuất» trước khi đóng.',
     erp: {
       queued: 'Khi đóng, kết quả sản xuất được đăng ký ở trạng thái chờ gửi sang ERP.',
       menu: 'Tình trạng · lịch sử liên kết ERP',
@@ -440,8 +440,6 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     autoBlockedWip: (date: string): string =>
       `Nếu tiêu hao không khớp hoặc thiếu nạp bán thành phẩm, lần chốt cuối tự động ngày ${date} cũng sẽ bỏ qua lệnh này.`,
     blockers: {
-      pendingCorrection: (count: number): string =>
-        `Có ${String(count)} yêu cầu sửa sản lượng đang chờ phê duyệt — hãy phê duyệt hoặc từ chối rồi mới chốt cuối.`,
       openSession: (count: number): string =>
         `Còn ${String(count)} phiên làm việc đang mở (kể cả tạm dừng) nên không thể chốt cuối. Hãy kết thúc phiên trên máy đó rồi kiểm tra lại.`,
     },
@@ -695,87 +693,10 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     errors: {
       ALREADY_FINALIZED: 'Lệnh sản xuất này đã được chốt cuối.',
-      APPROVAL_IN_PROGRESS:
-        'Có yêu cầu sửa sản lượng đang chờ phê duyệt — hãy phê duyệt hoặc từ chối rồi mới chốt cuối.',
       OPEN_SESSION_EXISTS: 'Còn phiên làm việc đang mở nên không thể chốt cuối.',
       FINAL_CLOSE_BLOCKED:
         'Số lượng vật tư không khớp với sản lượng hoặc còn LOT vật tư chưa xác nhận nạp liệu nên không thể chốt cuối.',
       failed: 'Không chốt cuối được. Hãy thử lại.',
-    },
-  },
-  correction: {
-    pane: 'Sửa kết quả sản xuất',
-    heading: (workOrderNo: string) => `Danh sách kết quả — ${workOrderNo}`,
-    selection: {
-      title: 'Hãy chọn W/O đã đóng.',
-      description: 'Chọn một lệnh sản xuất đã đóng để xem kết quả sản xuất đã đăng ký.',
-    },
-    loading: 'Đang tải kết quả sản xuất.',
-    loadFailed: 'Không tải được kết quả sản xuất.',
-    truncated: 'Chỉ tải được một phần danh sách kết quả nên chưa bắt đầu sửa được.',
-    workersUnavailable:
-      'Không xác nhận được tên hiển thị người đăng ký nên một số dòng hiện là chưa rõ.',
-    reasonUnavailable: 'Không xác nhận được danh sách lý do sửa nên không lưu được.',
-    empty: {
-      title: 'Không có kết quả sản xuất nào được đăng ký.',
-      description: 'Không có kết quả gốc nào để sửa.',
-    },
-    fields: {
-      sequence: 'Số thứ tự',
-      occurredAt: 'Thời điểm phát sinh',
-      goodQty: 'Đạt',
-      defectQty: 'Lỗi',
-      holdQty: 'Tạm giữ',
-      scrapQty: 'Phế liệu',
-      reworkQty: 'Làm lại',
-      worker: 'Người đăng ký',
-      relation: 'Quan hệ sửa',
-      reason: 'Lý do sửa',
-      note: 'Ghi chú',
-    },
-    placeholders: {
-      goodQty: 'Hãy nhập số lượng đạt',
-      defectQty: 'Hãy nhập số lượng lỗi',
-      holdQty: 'Hãy nhập số lượng tạm giữ',
-      scrapQty: 'Hãy nhập số lượng phế liệu',
-      reworkQty: 'Hãy nhập số lượng làm lại',
-      reason: 'Hãy chọn lý do sửa',
-      note: 'Hãy nhập ghi chú',
-    },
-    values: {
-      original: 'Bản gốc',
-      correctionOf: (sequence: number | null) =>
-        sequence === null ? 'Kết quả sửa' : `Sửa số thứ tự ${String(sequence)}`,
-      unknownWorker: 'Chưa rõ người đăng ký',
-    },
-    actions: {
-      select: (sequence: number) => `Chọn kết quả số thứ tự ${String(sequence)}`,
-      correct: 'Sửa',
-      cancel: 'Hủy',
-      save: 'Lưu bản sửa',
-      requestApproval: 'Trình duyệt',
-    },
-    immutable:
-      'Kết quả sửa cũng được thêm vào cùng danh sách. Kết quả gốc không bị xóa hay ghi đè.',
-    finalizedLocked: 'Lệnh sản xuất đã chốt cuối nên không thể sửa sản lượng.',
-    errors: {
-      quantity: 'Hãy nhập số lượng từ 0 trở lên.',
-      reasonRequired: 'Hãy chọn lý do sửa.',
-    },
-    dialog: {
-      title: (workOrderNo: string, sequence: number) =>
-        `Nhập bản sửa — ${workOrderNo} số thứ tự ${String(sequence)}`,
-    },
-    saved: 'Đã thêm kết quả sửa.',
-    approval: {
-      title: 'Trình duyệt phê duyệt sửa kết quả sản xuất',
-      required:
-        'Bản sửa này cần được phê duyệt. Hãy ghi lý do thay đổi để người phê duyệt có thể phán đoán.',
-      reason: 'Lý do trình duyệt',
-      reasonHint: 'Hãy ghi cụ thể sửa cái gì và sửa bao nhiêu.',
-      reasonRequired: 'Hãy nhập lý do trình duyệt.',
-      submitted:
-        'Đã trình yêu cầu phê duyệt. Sau khi được duyệt, hãy nhập lại nội dung sửa rồi lưu.',
     },
   },
 };

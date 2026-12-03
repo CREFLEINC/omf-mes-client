@@ -199,8 +199,9 @@ export const nextIncompleteId = (
   return rotated.find((id) => id !== savedId && blockedIds.has(id)) ?? null;
 };
 
-export const judgeRelease = (missingLot: string | null): Guidance =>
-  missingLot === null ? say(t.releaseFinal) : say(t.enterLot(missingLot));
+/** `missingLotItem` — 기본 LOT 크기가 없는 품목의 코드(모르면 빈 글자), 모두 있으면 null. */
+export const judgeRelease = (missingLotItem: string | null): Guidance =>
+  missingLotItem === null ? say(t.releaseFinal) : say(t.enterLot(missingLotItem));
 
 /** 첫 미완료 단계. 모두 완료면 마지막(배포 확인). */
 export const firstOpenStep = (

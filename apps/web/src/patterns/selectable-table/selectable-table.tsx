@@ -41,7 +41,10 @@ export interface SelectableTableProps<T> {
    */
   rowRole?: 'link';
   stickyLastColumn?: boolean;
-  /** 서버가 정렬하는 표의 제어 정렬(열 정의의 `sortable`과 함께). 주지 않으면 정렬하지 않는다. */
+  /**
+   * 열 머리 정렬(서버 정렬) — `sortable` 열의 머리가 단추가 되고 지금 차례를 `aria-sort` 로 알린다. 행은 받은 차례 그대로
+   * 그린다(표가 다시 줄 세우지 않는다). 주지 않으면 정렬이 없다.
+   */
   sort?: SortState | null;
   onSortChange?: (next: SortState | null) => void;
 }
@@ -158,7 +161,7 @@ export const SelectableTable = <T,>({
         rows={rows}
         getRowId={(row) => getRowId(row)}
         sort={sort}
-        {...(onSortChange === undefined ? {} : { onSortChange })}
+        {...(onSortChange ? { onSortChange } : {})}
         empty={empty}
         summaryRows={summaryRows}
         {...(checkable

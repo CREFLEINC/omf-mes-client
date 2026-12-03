@@ -92,6 +92,9 @@ export const stockAdjustKeys = {
     ['stock-adjust', 'history', 'detail', inventoryAdjustmentId] as const,
 };
 
+/** 결재함 · 사이드바 결재 숫자의 뿌리 키 — 상신하면 함께 새로 센다(omf-all-around#388). */
+const APPROVAL_INBOX_KEY = ['approval-requests'] as const;
+
 export interface CountListResult {
   counts: CountOptionView[];
   /** 목록이 잘렸으면 참. **「없는 실사」 판정을 막는 값이다** — 못 본 것과 없는 것은 다르다 */
@@ -625,8 +628,12 @@ export const useRequestAdjustmentApproval = (
       options.inventoryAdjustmentId === null ? null : detailPathOf(options.inventoryAdjustmentId),
     invalidateKeys:
       options.inventoryAdjustmentId === null
-        ? [stockAdjustKeys.history]
-        : [stockAdjustKeys.detail(options.inventoryAdjustmentId), stockAdjustKeys.history],
+        ? [stockAdjustKeys.history, APPROVAL_INBOX_KEY]
+        : [
+            stockAdjustKeys.detail(options.inventoryAdjustmentId),
+            stockAdjustKeys.history,
+            APPROVAL_INBOX_KEY,
+          ],
     knownFields: SUBMIT_FORM_FIELDS,
     onSuccess: options.onSuccess,
   });

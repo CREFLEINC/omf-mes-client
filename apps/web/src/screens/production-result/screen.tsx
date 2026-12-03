@@ -65,6 +65,9 @@ import {
 } from './defect-draft';
 import { useResultEntry } from './entry-context';
 import { UnderReasonDialog } from './under-reason-dialog';
+import { ResultCorrectionAction } from './result-correction';
+import type { ProductionResult } from './result-correction-model';
+import { useHasResultRows } from './result-correction-queries';
 import { blockedReason as closeBlockedReason, WorkOrderCloseAction } from './wo-close-action';
 import { CLOSABLE_STATUSES } from './wo-close';
 import { useFlowGates, type FlowGateVerdict } from './flow-gating';
@@ -77,7 +80,6 @@ import {
   useOpenWorkSession,
   useWorkSessionEnd,
 } from './session';
-import { buildProductionLotLabel } from './label-tspl';
 import {
   COMPLETED_LOT_PAGE_SIZE,
   CurrentLotUnreliableError,
@@ -95,6 +97,7 @@ import {
   useSerials,
   useTagIssueSummary,
 } from './flow-queries';
+import { lotTargetsOf, type LotLabelSource } from './lot-label-targets';
 import { forgetSentDefects, rememberSentDefects, storedSentDefects } from './sent-defects';
 import {
   buildLotComplete,
@@ -195,52 +198,6 @@ const targetsOf = (
     label: issue.target.displayName,
   }));
 
-/**
- * 라벨에 실을 값. **LOT 번호는 `lot.lotNo` 에서만 온다** — 마감 스캔이 대조하는 값과 같은
- * 자리라야 찍은 QR 이 그 스캔을 통과한다(`judgeLotScan`).
- */
-interface LotLabelSource {
-  lotNo: string;
-  itemCode: string | undefined;
-  workOrderNo: string | undefined;
-  qty: number | null;
-  uomCode: string | null;
-  /** 공정 반제품 LOT 이면 생산 공정 순번(피처 016) — 아니면 `null`. */
-  wip: { operationSeq: number | null } | null;
-}
-
-/**
- * 인쇄 대상에 **화면이 직접 짠 라벨 명령을 실어** 보낸다.
- *
- * ⭐ **서버 렌디션을 쓰지 않는다**(사용자 지시 2026-09-16 · `label-tspl` 머리말). 서버 판은
- *   100 × 60 mm 좌표라 현장 80 × 30 mm 라벨지에서 잘려 나왔다. 배치는 단말 진단 인쇄
- *   (`Ctrl+Alt+P`)·자재 LOT 라벨과 같은 자리를 쓴다.
- *
- * ⚠ **현재 LOT 을 모르면 부르지 않는다** — 부르는 세 자리 모두 그 LOT 의 발행 기록을 손에 쥐고
- *   있다. 그때만 라벨이 있을 수 있다.
- */
-const lotTargetsOf = (
-  issues: readonly {
-    documentIssueLogId: number;
-    issueSeq: number;
-    target: { displayName: string };
-  }[],
-  source: LotLabelSource,
-): PrintTarget[] =>
-  issues.map((issue) => ({
-    documentIssueLogId: issue.documentIssueLogId,
-    label: issue.target.displayName,
-    command: buildProductionLotLabel({
-      itemCode: source.itemCode ?? '-',
-      lotNo: source.lotNo,
-      qty: source.qty,
-      uomCode: source.uomCode,
-      issueSeq: issue.issueSeq,
-      workOrderNo: source.workOrderNo ?? '-',
-      wip: source.wip,
-    }),
-  }));
-
 /** 저장 거부의 서버 이유 — 칸 오류와 서버 문구(`serverReasonOf`)를 함께 잇는다. */
 const rejectionText = (rejection: SplitError): string | null => {
   const reason = rejection.error === null ? null : serverReasonOf(rejection.error);
@@ -290,6 +247,15 @@ export const ProductionFlowScreen = () => {
     workOrder.data?.processId ?? soleProcessIdOf(identity.processes),
   );
   const uom = useUomLookup();
+  /* 진척이 0 일 때만 행을 센다 — 진척이 있으면 실적 행이 있다는 뜻이라 조회가 필요 없다. */
+  const progressQty =
+    (workOrder.data?.progress?.goodQty ?? 0) + (workOrder.data?.progress?.defectQty ?? 0);
+  const resultRows = useHasResultRows(
+    entry.workOrderId,
+    workOrder.data !== undefined &&
+      CLOSABLE_STATUSES.includes(workOrder.data.statusCode) &&
+      progressQty === 0,
+  );
 
   const [actualQty, setActualQty] = useState('');
   /*
@@ -364,6 +330,14 @@ export const ProductionFlowScreen = () => {
   const [appliedLabelQty, setAppliedLabelQty] = useState<{ lotId: number; qty: number } | null>(
     null,
   );
+  /**
+   * 수량 정정 뒤 이 LOT 누계를 다시 읽는 중이거나 실패했다. 그동안 화면이 든 누계·라벨 수량은 정정 전 값이라
+   * 「입력한 실적」을 고치지 않고, 라벨에는 수량 줄을 싣지 않는다(옛 수량을 찍지 않는다).
+   */
+  const [correctionReread, setCorrectionReread] = useState<{
+    lotId: number;
+    phase: 'checking' | 'failed';
+  } | null>(null);
   const [lotPrintTargets, setLotPrintTargets] = useState<PrintTarget[]>([]);
   const [tagPrintTargets, setTagPrintTargets] = useState<PrintTarget[]>([]);
   const [pendingTagIssue, setPendingTagIssue] = useState<DocumentIssueCreate | null>(null);
@@ -515,7 +489,10 @@ export const ProductionFlowScreen = () => {
           itemCode: item.data?.itemCode ?? workOrder.data?.itemCode,
           workOrderNo: workOrder.data?.workOrderNo,
           qty:
-            serverAppliedQty ?? (appliedLabelQty?.lotId === lot.lotId ? appliedLabelQty.qty : null),
+            correctionReread?.lotId === lot.lotId
+              ? null
+              : (serverAppliedQty ??
+                (appliedLabelQty?.lotId === lot.lotId ? appliedLabelQty.qty : null)),
           uomCode: uom.labelOf(lot.uomId ?? workOrder.data?.uomId),
           wip:
             lot.lotTypeCode === 'WIP'
@@ -632,10 +609,7 @@ export const ProductionFlowScreen = () => {
         (refreshed.progress?.goodQty ?? 0) === 0
           ? t.flow.scan.noAllocation
           : judgment === 'UNDER'
-            ? t.flow.scan.workOrderClosed(
-                messages.workOrderClose.menuPath,
-                messages.workOrderClose.correction.pane,
-              )
+            ? t.flow.scan.workOrderClosed
             : (items[0]?.message ?? t.flow.scan.failed),
       );
       return;
@@ -1640,6 +1614,81 @@ export const ProductionFlowScreen = () => {
       />
     );
   /*
+   * 수량 정정은 마감 전에만 받는다 — 마감된 W/O 에는 단추를 두지 않고, 그 사이 마감됐으면 서버 문구가 창에서 말한다.
+   * 실적 행이 하나라도 있을 때만 선다 — 0 으로 정정한 실적도 행이다. 라벨 재출력은 본 화면의 LOT 라벨과 같은 프린터·품목·단위를 쓴다.
+   */
+  const hasResults = progressQty > 0 || resultRows.data === true;
+  /*
+   * 정정된 실적이 지금 LOT 에 배분된 것이면, 왼쪽 「입력한 실적」·단말이 기억한 불량·라벨 수량 대체값을 정정본으로
+   * 바꾼다 — 서버 누계는 다시 읽어 오지만 이 셋은 화면이 들고 있는 값이라 옛 값으로 남는다. 실적을 이미 보낸 뒤
+   * (수량 칸이 잠긴 뒤)에만 화면의 입력값을 건드린다.
+   */
+  /*
+   * 「입력한 실적」은 이 LOT 의 누계다 — 실적 한 건의 배분량이 아니라 정정 «뒤»에 다시 읽은 서버 누계로 세운다.
+   * 다시 읽기가 실패하면 옛 누계가 캐시에 남으므로 그 값을 쓰지 않고 실패로 알린다.
+   */
+  const rereadAfterCorrection = (lotId: number): void => {
+    const since = Date.now();
+    setCorrectionReread({ lotId, phase: 'checking' });
+    void lotDetail.refetch().then((reread) => {
+      const total =
+        !reread.isError && reread.dataUpdatedAt >= since && reread.data?.lot.lotId === lotId
+          ? reread.data.lot.progress?.goodQty
+          : undefined;
+      if (total === undefined) {
+        setCorrectionReread({ lotId, phase: 'failed' });
+        return;
+      }
+      setActualQty(String(total));
+      setAppliedLabelQty({ lotId, qty: total });
+      setCorrectionReread(null);
+    });
+  };
+  const applyCorrection = (corrected: ProductionResult): void => {
+    if (lot === null || outputPhase === 'idle') return;
+    const lotId = lot.lotId;
+    if (!(corrected.lotAllocations ?? []).some((item) => item.lotId === lotId)) return;
+    rereadAfterCorrection(lotId);
+    const typedSum = (corrected.defects ?? []).reduce((sum, defect) => sum + defect.qty, 0);
+    const untyped = Math.round((corrected.defectQty - typedSum) * 1e6) / 1e6;
+    const rows = [
+      ...(corrected.defects ?? []).map((defect) => ({
+        label:
+          defectLabelOf(defectMajors, defect.defectCodeId) ?? masterName(defect, defect.defectName),
+        qty: String(defect.qty),
+      })),
+      ...(untyped > 0 ? [{ label: t.flow.work.untypedDefect, qty: String(untyped) }] : []),
+    ];
+    setSentDefects(rows);
+    rememberSentDefects(lotId, rows);
+  };
+  const correctionAction =
+    entry.workOrderId === null ||
+    workOrder.data === undefined ||
+    !CLOSABLE_STATUSES.includes(workOrder.data.statusCode) ||
+    !hasResults ? null : (
+      <ResultCorrectionAction
+        workOrderId={entry.workOrderId}
+        workOrderNo={workOrder.data.workOrderNo}
+        workerNo={entry.workerNo}
+        gate={gates.input}
+        isOnline={outbox.isOnline}
+        pendingCount={outbox.pendingCount}
+        uomLabel={uom.labelOf(workOrder.data.uomId) ?? ''}
+        decimal={uom.decimalScaleOf(workOrder.data.uomId) > 0}
+        processId={workOrder.data.processId ?? null}
+        onCorrected={applyCorrection}
+        reprint={{
+          gate: gates.print,
+          currentLotId: lot?.lotId ?? null,
+          itemCode: item.data?.itemCode ?? workOrder.data.itemCode,
+          uomCodeOf: uom.labelOf,
+          printerName: lotPrinter?.printerName ?? null,
+          shellPrinterName,
+        }}
+      />
+    );
+  /*
    * 작업 세션 자동 종료가 **어긋났을 때만** 선다. 세션을 닫는 것은 마감 흐름의 끝이라 그 흐름이 끝나는
    * 자리(라벨 스캔 단계, 마지막 LOT을 마감한 뒤의 빈 단계 본문)에 둔다(사용자 지시 2026-09-16). 잘 닫힌
    * 것은 말하지 않는다. 서버 오류 원문을 싣지 않는다.
@@ -2252,6 +2301,7 @@ export const ProductionFlowScreen = () => {
           <PuActionBar lead={leadRetry} label={messages.screenPatterns.actionBar.region}>
             {isWorkOrderClosed ? null : (
               <>
+                {correctionAction}
                 {canCloseEarly && closeAction('outlined')}
                 {isCloseMode
                   ? (lot !== null || isDefectOnly) && stepButtons('outlined')
@@ -2398,6 +2448,22 @@ export const ProductionFlowScreen = () => {
                       )}
                     </dd>
                   </dl>
+                )}
+                {lot !== null && correctionReread?.lotId === lot.lotId && (
+                  <PuNote
+                    tone={correctionReread.phase === 'failed' ? 'warn' : 'info'}
+                    action={
+                      correctionReread.phase === 'failed' ? (
+                        <PuButton size="sm" onClick={() => rereadAfterCorrection(lot.lotId)}>
+                          {t.flow.retry}
+                        </PuButton>
+                      ) : undefined
+                    }
+                  >
+                    {correctionReread.phase === 'failed'
+                      ? t.flow.work.correctionRereadFailed
+                      : t.flow.work.correctionRereading}
+                  </PuNote>
                 )}
 
                 <hr className="pu-sep" />

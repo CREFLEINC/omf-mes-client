@@ -163,6 +163,32 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
     expect(within(detailPane()).getByRole('button', { name: te.actions.link })).toBeEnabled();
   });
 
+  it('연결하면 받은 수량이 보이는 ERP 발주 목록 · 상세를 낡음 처리하고 선택지는 둔다(omf-all-around#388)', async () => {
+    const { queryClient } = renderWithProviders(<InboundExcessScreen />, {
+      fetch: createStubFetch([
+        excessListRoute([excessFixture()]),
+        candidatesRoute([candidateFixture()]),
+        allocationWriteRoute([], []),
+      ]),
+      route: `${ROUTE}?receiptLine=9411&line=7301&po=7101`,
+    });
+    const user = userEvent.setup();
+    const poList = ['erp-purchase-order', 'list', {}];
+    const poDetail = ['erp-purchase-order', 'detail', 7101];
+    const poLookup = ['erp-purchase-order', 'lookup', 'plants'];
+    for (const key of [poList, poDetail, poLookup]) queryClient.setQueryData(key, { seeded: true });
+
+    await within(detailPane()).findByText(te.confirmLink(QTY, ORDER_LINE));
+    await user.click(within(detailPane()).getByRole('button', { name: te.actions.link }));
+    const ask = await screen.findByRole('dialog', { name: te.linkDialog.title });
+    await user.click(within(ask).getByRole('button', { name: te.linkDialog.confirm }));
+    await within(detailPane()).findByText(te.done.linked(QTY, ORDER_LINE));
+
+    expect(queryClient.getQueryState(poList)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(poDetail)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(poLookup)?.isInvalidated).toBe(false);
+  });
+
   it('고른 초과분 · 후보 줄을 다시 누르면 고르기를 푼다', async () => {
     const user = renderTab([
       excessListRoute([excessFixture(), excessFixture({ inboundReceiptLineId: 9412, lineNo: 2 })]),

@@ -35,7 +35,8 @@ export const NAME_UNKNOWN = messages.workOrderProgress.nameUnknown;
 export const LOOKUP_SIZE = 200;
 
 interface LookupPage {
-  entries: { value: string; label: string }[];
+  /** `optionLabel` — 조회 조건 선택지에만 쓰는 이름(없으면 `label`). */
+  entries: { value: string; label: string; optionLabel?: string }[];
   total: number;
 }
 
@@ -53,7 +54,10 @@ const toLookup = (
 
       return byValue.get(String(id)) ?? NAME_UNKNOWN;
     },
-    options: entries,
+    options: entries.map(({ value, label, optionLabel }) => ({
+      value,
+      label: optionLabel ?? label,
+    })),
     isPending,
     isError,
     isTruncated: page !== undefined && page.total > entries.length,
@@ -132,6 +136,34 @@ export const useProductionLineLookup = (): NameLookup => {
         entries: data.items.map((line) => ({
           value: String(line.productionLineId),
           label: `${line.lineCode} · ${line.lineName}`,
+          /* 라인 선택지는 생산라인명만(사용자 지시 2026-12-03) — 표 · 상세는 「코드 · 이름」 그대로. */
+          optionLabel: line.lineName,
+        })),
+        total: data.page.total,
+      };
+    },
+  });
+
+  return toLookup(query.data, query.isPending, query.isError);
+};
+
+/** 교대 이름표 — 일정 모드의 교대 열(사용자 지시 2026-12-03). 쓰지 않게 된 교대까지 받는다(지난 W/O). */
+export const useShiftLookup = (): NameLookup => {
+  const { client } = useApiClient();
+
+  const query = useQuery({
+    queryKey: ['work-order-progress', 'shifts'] as const,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/mdm/shifts', {
+          params: { query: { includeInactive: true, page: 1, size: LOOKUP_SIZE } },
+        }),
+      );
+
+      return {
+        entries: data.items.map((shift) => ({
+          value: String(shift.shiftId),
+          label: shift.shiftName,
         })),
         total: data.page.total,
       };

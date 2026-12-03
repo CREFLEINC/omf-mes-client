@@ -22,7 +22,23 @@ describe('작업함 주소 조건', () => {
       size: 50,
     });
     expect(params.toString()).toBe('state=RELEASE_PENDING&page=2&size=50');
-    expect(readWorklistFilters(new URLSearchParams('state=X&size=7&page=-1&dueFrom=bad'))).toEqual(
+    expect(
+      readWorklistFilters(new URLSearchParams('state=X&size=7&page=-1&plannedFrom=bad')),
+    ).toEqual(DEFAULT_WORKLIST_FILTERS);
+  });
+
+  it('기간은 계획 시작일 — 옛 주소의 납기 기간은 읽지 않는다(사용자 지시 2026-12-02)', () => {
+    const params = toWorklistSearchParams({
+      ...DEFAULT_WORKLIST_FILTERS,
+      plannedFrom: '2026-12-01',
+      plannedTo: '2026-12-31',
+    });
+    expect(params.toString()).toBe('plannedFrom=2026-12-01&plannedTo=2026-12-31');
+    expect(readWorklistFilters(params)).toMatchObject({
+      plannedFrom: '2026-12-01',
+      plannedTo: '2026-12-31',
+    });
+    expect(readWorklistFilters(new URLSearchParams('dueFrom=2026-10-01&dueTo=2026-10-31'))).toEqual(
       DEFAULT_WORKLIST_FILTERS,
     );
   });

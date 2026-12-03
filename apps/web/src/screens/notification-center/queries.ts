@@ -316,6 +316,27 @@ export const useMarkRead = (options: MarkReadOptions): MarkReadMutation => {
         /* 사이드바 「알림센터」 숫자(#361)가 같은 열쇠를 읽는다 — 하나 읽으면 다시 센다. */
         void queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount });
         /*
+         * 캐시에 남은 목록에도 그 카드를 읽음으로 적는다 — 조건을 바꿨다 돌아와도 안 읽음으로
+         * 되살아나지 않게(omf-all-around#388). ⛔ 무효화가 아니다: 지금 목록을 다시 부르면
+         * 방금 누른 카드가 사라진다(결정 ⑤). 받은 시각(`dataUpdatedAt`)도 그대로 둔다.
+         */
+        for (const query of queryClient
+          .getQueryCache()
+          .findAll({ queryKey: [...notificationKeys.all, 'list'] })) {
+          const cached = query.state.data as NotificationListResult | undefined;
+          if (cached === undefined) continue;
+          queryClient.setQueryData<NotificationListResult>(
+            query.queryKey,
+            {
+              ...cached,
+              items: cached.items.map((item) =>
+                item.notificationId === notificationId ? { ...item, read: true } : item,
+              ),
+            },
+            { updatedAt: query.state.dataUpdatedAt },
+          );
+        }
+        /*
          * ⭐ **성공 되먹임의 예외를 요청 실패와 가른다**(전례 `login/queries.ts` · `omf-mes#96` 계열).
          *
          * 이 자리를 감싸지 않으면 뒤에 걸린 `.catch`가 **되먹임이 던진 것까지** 잡는다. 그러면

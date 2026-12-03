@@ -50,7 +50,7 @@ export const processesResponse = () => ({
 
 export const plantsResponse = () => ({
   items: [
-    { plantId: 11, plantCode: 'P1', plantName: '가상 1공장', isActive: true },
+    { plantId: 11, plantCode: 'P1', plantName: '가상 1공장', businessUnitId: 1, isActive: true },
     { plantId: 12, plantCode: 'P2', plantName: '가상 2공장', isActive: true },
   ],
   page: pageMeta(2, 100),

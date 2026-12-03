@@ -13,7 +13,7 @@ import {
   WorkOrderCloseCandidateScreen,
 } from './candidate-screen';
 import { erpResultMenuPath } from './close-confirm-dialog';
-import { toWorkOrderCloseDetailFact, workOrderCloseKeys } from './queries';
+import { toWorkOrderCloseDetailFact } from './queries';
 
 const t = messages.workOrderClose;
 const paths = {
@@ -336,8 +336,6 @@ const makeApi = (
               ],
             })
           : jsonResponse(dailyBody);
-    if (url.pathname === '/production/production-results' || url.pathname === '/mdm/workers')
-      return jsonResponse({ items: [], page: page(0) });
     if (url.pathname.startsWith(`${paths.candidates}/`)) {
       const workOrderId = Number(url.pathname.split('/').at(-1));
       if (detailMode.startsWith('pending'))
@@ -409,8 +407,6 @@ const makeApi = (
 const candidateUrls = (urls: URL[]) => urls.filter((url) => url.pathname === paths.candidates);
 const detailUrls = (urls: URL[]) =>
   urls.filter((url) => /^\/production\/work-orders\/\d+$/.test(url.pathname));
-const dailyUrls = (urls: URL[]) =>
-  urls.filter((url) => url.pathname === '/production/work-orders/701/daily-results');
 const readCounts = (urls: URL[]) => [candidateUrls(urls).length, detailUrls(urls).length];
 const sessionUrls = (urls: URL[]) => urls.filter((url) => url.pathname === paths.sessions);
 const reasonUrls = (urls: URL[]) =>
@@ -725,11 +721,11 @@ describe('WorkOrderCloseCandidateScreen', () => {
     },
   );
 
-  it('마감된 W/O 에서도 일자별 실적 표가 서고, 정정 저장이 생산실적을 무효화하면 다시 읽는다', async () => {
+  it('마감된 W/O 에서도 일자별 실적 표가 서고, 실적 정정 목록·단추는 두지 않는다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setWithClosed(true);
-    const { queryClient } = renderWithProviders(<View />, { fetch: api.fetch });
+    renderWithProviders(<View />, { fetch: api.fetch });
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
     await user.click(screen.getByRole('combobox', { name: t.filter.status }));
     await user.click(await screen.findByRole('option', { name: '마감' }));
@@ -741,10 +737,9 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const daily = await screen.findByRole('region', { name: t.dailyResults.pane });
     expect(await within(daily).findByText('2026-10-20')).toBeVisible();
     expect(screen.queryByRole('region', { name: t.detailSummary.pane })).not.toBeInTheDocument();
-    const before = dailyUrls(api.urls).length;
-    /* 정정 저장이 무효화하는 키(result-correction-mutations)와 같다. */
-    await queryClient.invalidateQueries({ queryKey: workOrderCloseKeys.results(701) });
-    await waitFor(() => expect(dailyUrls(api.urls).length).toBe(before + 1));
+    /* 정정은 마감 전 POP 에서만 한다 — 마감된 W/O 에는 실적 목록을 읽지도, 정정 단추를 두지도 않는다. */
+    expect(screen.queryByRole('button', { name: '정정' })).not.toBeInTheDocument();
+    expect(api.urls.some((url) => url.pathname === '/production/production-results')).toBe(false);
   });
 
   it('renders a successful empty outbound setting list only after W/O selection', async () => {

@@ -6,7 +6,7 @@ import { useCallback } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest, toApiError } from '../../patterns/request';
 import { locationToFormValues, toLocationUpdate } from './mappers';
-import { locationDetailPath, locationKeys } from './queries';
+import { locationDetailPath, invalidateLayoutAfterLocationWrite, locationKeys } from './queries';
 import type { Location } from './types';
 
 type LocationDetailResponse = components['schemas']['LocationDetailResponse'];
@@ -101,6 +101,8 @@ export const useAliasSave = () => {
         return { kind: 'failed', message: failureMessage(error) };
       } finally {
         await queryClient.invalidateQueries({ queryKey: locationKeys.all });
+        // 창고 배치도 화면의 배치 · 위치 목록도 함께 무효화한다(omf-all-around#388).
+        invalidateLayoutAfterLocationWrite(queryClient);
       }
     },
     [client, etags, load, queryClient],

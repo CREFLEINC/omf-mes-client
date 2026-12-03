@@ -1,6 +1,11 @@
-import { Button, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { Segmented } from '../../../patterns/segmented';
 const t = messages.erpWorkOrderFlow.process.plan.workspace;
+
+/**
+ * 보기 전환 [주간 편성 | 계획 목록] — 옆의 배치 전환 [좌우 배치 | 상하 배치]와 같은 공용 붙임 단추(사용자 결정 2026-12-02
+ * 「A」 · W/O 진행현황 보기 전환과 같은 모양).
+ */
 export const PlanViewSwitch = ({
   value,
   onChange,
@@ -11,23 +16,15 @@ export const PlanViewSwitch = ({
   onChange: (value: string) => void;
 }) => (
   <div className="erp-wo-plan-view-switch">
-    <div className="erp-wo-plan-view-buttons" role="group" aria-label={t.views}>
-      {[
-        ['week', t.week, 'calendar_month'],
-        ['grid', t.grid, 'view_list'],
-      ].map(([key, label, icon]) => (
-        <Button
-          key={key}
-          size="sm"
-          variant="text"
-          aria-pressed={value === key}
-          onClick={() => onChange(key!)}
-          leadingIcon={<Icon name={icon!} size={18} />}
-        >
-          {label}
-        </Button>
-      ))}
-    </div>
+    <Segmented
+      label={t.views}
+      options={[
+        { value: 'week', label: t.week, icon: 'calendar_month' },
+        { value: 'grid', label: t.grid, icon: 'view_list' },
+      ]}
+      value={value}
+      onChange={onChange}
+    />
     {layoutToolsId && <div id={layoutToolsId} className="erp-wo-plan-layout-slot" />}
   </div>
 );

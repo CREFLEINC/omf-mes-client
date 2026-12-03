@@ -315,6 +315,9 @@ export const useEquipmentGroupTargets = (
 
 type WorkCalendarEffectiveResponse = components['schemas']['WorkCalendarEffectiveResponse'];
 
+/** 설비 해석 미리보기 키 뿌리 — 적용 지정·해제가 이 뿌리를 무효화한다(omf-all-around#388). */
+export const EFFECTIVE_CALENDAR_KEY = ['work-calendar-effective'] as const;
+
 /**
  * 이 설비가 따르는 캘린더와 그 경로.
  *
@@ -326,7 +329,7 @@ export const useEffectiveCalendar = (
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: ['work-calendar-effective', equipmentId ?? 0] as const,
+    queryKey: [...EFFECTIVE_CALENDAR_KEY, equipmentId ?? 0] as const,
     enabled: equipmentId !== null,
     queryFn: () => {
       if (equipmentId === null) {

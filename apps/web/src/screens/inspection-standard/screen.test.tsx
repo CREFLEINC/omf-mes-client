@@ -2687,6 +2687,38 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
     ).toBeGreaterThan(before.list);
   });
 
+  /* 상태 조건이 걸린 목록 · 칩 건수는 버전 상태로 거른 것이라 함께 다시 받는다 — 기준 상세는 다시 받지 않는다(omf-all-around#388). */
+  it('상태 조건이 걸린 채 확정하면 기준 목록과 칩 건수를 다시 받고 기준 상세는 다시 받지 않는다', async () => {
+    const { requests, user } = renderSelectedVersion(
+      [versionTransitionRoute('confirm')],
+      '?plan=3001&ver=4002&vstatus=draft',
+    );
+
+    await awaitVersionForm();
+    /* 상태 조건이면 둘 다 전부 받아 거른다 — 칩 건수는 미사용 포함(includeInactive=true)으로 받는다. */
+    const listRequests = () =>
+      planRequests(requests).filter((r) => !r.url.searchParams.has('includeInactive'));
+    const countRequests = () =>
+      planRequests(requests).filter((r) => r.url.searchParams.get('includeInactive') === 'true');
+    const before = {
+      list: listRequests().length,
+      counts: countRequests().length,
+      detail: requestsTo(requests, `${PLANS_PATH}/3001`).length,
+    };
+
+    await user.click(screen.getByRole('button', { name: '확정' }));
+    await user.click(within(await dialog()).getByRole('button', { name: '확정' }));
+    await screen.findByText(t.result.confirmed);
+
+    await waitFor(() => {
+      expect(listRequests().length).toBeGreaterThan(before.list);
+    });
+    await waitFor(() => {
+      expect(countRequests().length).toBeGreaterThan(before.counts);
+    });
+    expect(requestsTo(requests, `${PLANS_PATH}/3001`)).toHaveLength(before.detail);
+  });
+
   it('전이에 실패해도 확인 창이 닫히지 않는다', async () => {
     const { user } = renderSelectedVersion([
       versionTransitionRoute('confirm', 4002, () =>

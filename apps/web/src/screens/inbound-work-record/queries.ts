@@ -1,5 +1,5 @@
 import type { components, InboundLotListQuery } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -19,6 +19,27 @@ export const workRecordKeys = {
     [...ROOT, 'list', view, plantId, from, to] as const,
   detail: (inboundLotId: number) => [...ROOT, 'detail', inboundLotId] as const,
   candidates: (inboundLotId: number) => [...ROOT, 'candidates', inboundLotId] as const,
+};
+
+/*
+ * 매칭 저장 · 최종 마감은 P/O 라인의 받은 수량과 LOT 상태를 바꾼다 — 같은 메뉴의 다른 탭과 ERP 발주 화면도
+ * 함께 무효화한다(omf-all-around#388). 초과분 연결(`inbound-schedule/excess-queries.ts` useInvalidateAfterLink)과 같은 범위다.
+ * 화면끼리 모듈을 가져오지 않으므로 키 뿌리를 글자 그대로 둔다.
+ */
+export const SIBLING_KEYS = [
+  /** 소유: screens/inbound-schedule/queries.ts `scheduleKeys` */
+  ['inbound-schedule'],
+  /** 소유: screens/inbound-schedule/progress-queries.ts `progressKeys` */
+  ['inbound-progress'],
+  /** 소유: screens/inbound-schedule/excess-queries.ts `excessKeys` */
+  ['inbound-unallocated'],
+  /** 소유: screens/erp-purchase-order/queries.ts `purchaseOrderKeys` — 목록·상세에 받은 수량이 보인다(선택지는 빼고) */
+  ['erp-purchase-order', 'list'],
+  ['erp-purchase-order', 'detail'],
+] as const;
+
+export const invalidateInboundSiblings = (queryClient: QueryClient): void => {
+  for (const queryKey of SIBLING_KEYS) void queryClient.invalidateQueries({ queryKey });
 };
 
 /** 공장 목록 — 쓰는 공장만, 코드 순. */

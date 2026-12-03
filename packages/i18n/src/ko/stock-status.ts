@@ -104,6 +104,7 @@ export const stockStatus = {
     reinstate: '재등록',
     requestDisposal: '폐기 요청',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
+    notInDefectWarehouse: '재고가 불량창고에 없어 재등록할 수 없습니다',
     noDisposition: '재등록·폐기 요청할 판정이 없습니다',
     select: '선택',
     /*

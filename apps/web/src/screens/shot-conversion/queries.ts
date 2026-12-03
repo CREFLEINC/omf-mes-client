@@ -157,6 +157,23 @@ export const usePlantLookup = (): LookupResult =>
     }),
   );
 
+/**
+ * 공장의 사업장 — 미리보기가 사업장 범위 정책도 묻게 한다(omf-all-around#398).
+ * 공장 선택지(`usePlantLookup`)와 같은 키 · 같은 요청이라 조회를 나눠 쓴다.
+ */
+export const usePlantBusinessUnitId = (plantId: number | null): number | null => {
+  const { client } = useApiClient();
+  const query = useQuery({
+    queryKey: ['lookups', 'plants'] as const,
+    queryFn: () =>
+      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+  });
+
+  if (plantId === null) return null;
+
+  return query.data?.items.find((plant) => plant.plantId === plantId)?.businessUnitId ?? null;
+};
+
 export const useBusinessUnitLookup = (): LookupResult =>
   useLookup(
     'business-units',
@@ -178,13 +195,20 @@ export const useBusinessUnitLookup = (): LookupResult =>
  * ⚠ **비운 축은 「지정 없음」으로 친다**(계약) — 안 보내는 것과 비워 보내는 것이 같다.
  */
 export const useEffectivePolicy = (
-  scope: { itemId: number | null; processId: number | null },
+  scope: {
+    itemId: number | null;
+    processId: number | null;
+    plantId: number | null;
+    businessUnitId: number | null;
+  },
   enabled: boolean,
 ): UseQueryResult<OperationPolicyEffective> => {
   const { client } = useApiClient();
   const query = {
     ...(scope.itemId === null ? {} : { itemId: scope.itemId }),
     ...(scope.processId === null ? {} : { processId: scope.processId }),
+    ...(scope.plantId === null ? {} : { plantId: scope.plantId }),
+    ...(scope.businessUnitId === null ? {} : { businessUnitId: scope.businessUnitId }),
   };
 
   return useQuery({
@@ -199,12 +223,15 @@ export const useEffectivePolicy = (
   });
 };
 
+/** 툴 목록 조회 키 — 툴·금형 화면이 저장 뒤 같은 글자로 무효화한다(omf-all-around#388). */
+export const MOLD_LOOKUP_KEY = ['lookups', 'molds'] as const;
+
 /** 미리보기가 캐비티 수를 읽을 툴 목록. */
 export const useToolLookup = (): UseQueryResult<{ items: Mold[]; page: PageMeta }> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: ['lookups', 'molds'] as const,
+    queryKey: MOLD_LOOKUP_KEY,
     queryFn: () =>
       runRequest(() => client.GET('/mdm/molds', { params: { query: { includeInactive: true } } })),
   });

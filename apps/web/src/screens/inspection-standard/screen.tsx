@@ -221,6 +221,12 @@ interface VersionTransitionOptions {
 }
 
 /**
+ * 버전의 상태 · 수가 바뀌는 쓰기(전이 · 등록 · 발행 · 작성 취소) 뒤 함께 다시 받는 기준 목록 키.
+ * 상태 조건이 걸린 목록 · 칩 건수는 버전 상태로 화면이 거른 것이라, 빼면 새로고침 전까지 낡은 줄이 남는다(omf-all-around#388).
+ */
+const PLAN_LIST_KEYS_AFTER_VERSION_WRITE = [planKeys.listsAll, planKeys.usageCountsAll] as const;
+
+/**
  * 상태 전이 요청 하나.
  *
  * **`etagPath`는 null이다.** 계약이 전이 경로에 `If-Match`를 요구하지 않는다 —
@@ -246,7 +252,7 @@ const useVersionTransition = ({
         },
       }),
     etagPath: null,
-    invalidateKeys: [versionKeys.all],
+    invalidateKeys: [versionKeys.all, ...PLAN_LIST_KEYS_AFTER_VERSION_WRITE],
     // 전이에는 입력칸이 없다 — 인라인으로 낼 자리가 없어 서버 오류는 전부 배너로 간다.
     knownFields: [],
     onSuccess: onDone,
@@ -680,7 +686,7 @@ export const InspectionStandardScreen = () => {
         body: toVersionCreate(values, selectedPlanId ?? 0),
       }),
     etagPath: null,
-    invalidateKeys: [versionKeys.all],
+    invalidateKeys: [versionKeys.all, ...PLAN_LIST_KEYS_AFTER_VERSION_WRITE],
     knownFields: VERSION_FORM_FIELDS,
     onSuccess: (saved) => {
       setVersionCreateValues(null);
@@ -712,7 +718,7 @@ export const InspectionStandardScreen = () => {
       }),
     // 계약이 이 경로에 If-Match를 요구하지 않는다. 상세 경로를 주면 요청이 나가지 않고 멈춘다.
     etagPath: null,
-    invalidateKeys: [versionKeys.all],
+    invalidateKeys: [versionKeys.all, ...PLAN_LIST_KEYS_AFTER_VERSION_WRITE],
     knownFields: [],
     onSuccess: (saved) => {
       /*
@@ -921,6 +927,10 @@ export const InspectionStandardScreen = () => {
             (query.queryKey[1] === 'detail' || query.queryKey[1] === 'items')
           ),
       });
+      /* 기준 목록 · 칩 건수도 다시 받는다 — 지운 버전의 상세는 읽지 않는다(omf-all-around#388). */
+      for (const queryKey of PLAN_LIST_KEYS_AFTER_VERSION_WRITE) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
       toast.show({ variant: 'success', description: t.result.discarded });
     },
   });
