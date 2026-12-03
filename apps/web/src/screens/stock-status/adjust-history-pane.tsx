@@ -354,8 +354,11 @@ export const AdjustHistoryPane = ({
       aria-label={messages.stockStatus.detailTabs.adjustHistory}
     >
       {listSection()}
+      {/* 목록이 0건이면 고를 전표가 없다 — 「고른 전표가 없습니다」는 두지 않는다(사용자 지시 2026-12-03). */}
       {selectedId === null ? (
-        <PickEmpty title={t.pickTitle} description={t.pickDescription} />
+        items.length === 0 ? null : (
+          <PickEmpty title={t.pickTitle} description={t.pickDescription} />
+        )
       ) : detail.isError ? (
         <LoadErrorBanner error={detail.error} onRetry={() => void detail.refetch()} />
       ) : detail.data === undefined ? (
