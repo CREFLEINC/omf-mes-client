@@ -18265,8 +18265,11 @@ dialog.disposal-batch-dialog .po-board-split.po-board-split.po-board-split.po-bo
 
 /* [기타출고 처리] 확인 창의 전표 줄 목록. */
 .disposal-post-lines {
+  min-width: 0;
   margin: 0;
   padding-left: var(--space-5);
+  /* LOT 번호가 길어 한 낱말로 창을 넘는다 — 칸 안에서 줄을 바꾼다(창 · 안내가 잘리지 않게). */
+  overflow-wrap: anywhere;
 }
 
 /* 폐기 요청 창 아래줄 — 닫기 왼쪽의 되돌릴 수 없음 주의, 글 길이만큼(사용자 지시 2026-12-02). */

@@ -92,7 +92,7 @@ const PostConfirmDialog = ({
   return (
     <Dialog
       open
-      size="sm"
+      size="md"
       onClose={onClose}
       closeOnBackdropClick={false}
       showCloseButton={false}
