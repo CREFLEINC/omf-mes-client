@@ -42,8 +42,8 @@ import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
 import { useStockCodeList, useStockCodeNames } from './code-names';
 import { countCellStatus, type CountCellStatus, type CountLineFilter } from './count-lines';
 import { CountOpenDialog } from './count-open-dialog';
-import { CountPane, type CountTarget } from './count-pane';
-import { countFilterKey, useCountLineSets } from './count-queries';
+import { CountPane, type CountSubTab, type CountTarget } from './count-pane';
+import { countFilterKey, useCountLineSets, useInProgressWarehouseIds } from './count-queries';
 import { PickEmpty } from './detail-block';
 import {
   defaultBusinessPeriod,
@@ -196,7 +196,17 @@ export interface StockStatusScreenProps {
   scope?: StockScope;
 }
 
-export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
+/**
+ * 메뉴 범위를 화면 전체에 건다 — 실사 조회(진행 중 실사 · 실사 목록 · 개시)가 범위의 품목 유형으로 거른다(omf-all-around#393).
+ * 화면 몸통의 훅도 범위를 읽어야 해서 몸통 바깥에서 감싼다.
+ */
+export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => (
+  <StockScopeContext.Provider value={scope ?? null}>
+    <StockStatusBody {...(scope === undefined ? {} : { scope })} />
+  </StockScopeContext.Provider>
+);
+
+const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const hub = usePageHub();
   const hubActionsTarget = useHubActionsTarget();
@@ -419,12 +429,26 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
     warehouseId,
     urlCountId: readCountId(searchParams),
   });
-  const isCountTab = canCount && searchParams.get(COUNT_KEYS.tab) === COUNT_TAB;
+  /*
+   * 왼쪽에서 줄을 골랐는가 — 재고 정보(LOT별은 LOT 정보 · 수불 이력) 탭은 고른 줄이 있을 때만 선다(사용자 지시 2026-12-03).
+   * 고른 줄이 없으면 「실사 이력」 하나만 서고 그 탭이 열린다.
+   */
+  const hasRowPick = view === 'lot' ? selectedLotId !== null : pickedRow !== null;
+  const isCountTab =
+    canCount && (searchParams.get(COUNT_KEYS.tab) === COUNT_TAB || !hasRowPick);
+  /** 「실사 이력」 안의 작은 탭 — 실사 상세 · 미실사 위치 · 실사 입력(사용자 지시 2026-12-03). 주소에 적지 않는다. */
+  const [countSubTab, setCountSubTab] = useState<CountSubTab>('detail');
+  /*
+   * 줄을 고를 때 실사 이력에 머무는가 — 실사 이력을 보던 중이고 고른 실사가 있으면 머물러 실사 입력으로 간다.
+   * 아니면 종전대로 재고 정보가 먼저 열린다(사용자 지시 2026-12-03).
+   */
+  const staysOnCountWhenPicking = isCountTab && count.selectedCountId !== null;
   /* 블라인드 실사를 고른 동안 수량을 가린다(명세 2장). */
   const hideQuantities = canCount && count.isBlind;
   /* 미실사 위치 목록에서 고른 위치 — ③을 그 위치로 연다. 왼쪽 줄 · 보기 · 실사 · 창고가 바뀌면 푼다. */
   const [pickedCountLocation, setPickedCountLocation] = useState<number | null>(null);
   const [isOpenDialogVisible, setOpenDialogVisible] = useState(false);
+  const inProgressWarehouses = useInProgressWarehouseIds(canCount && isOpenDialogVisible);
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -666,8 +690,13 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
       next.set(SELECTION_KEYS.historyTo, period.to);
     }
 
+    const stays = lotId !== selectedLotId && staysOnCountWhenPicking;
+
+    if (stays) next.set(COUNT_KEYS.tab, COUNT_TAB);
+
     guardDrafts(() => {
       setSearchParams(next);
+      if (stays) setCountSubTab('input');
     });
   };
 
@@ -879,8 +908,17 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
               pickedRowKey: pickedRow === null ? null : pickedRowKey,
               onPickRow: (row: BalanceView) => {
                 const key = balanceRowKey(row);
+                const isPicking = pickedRowKey !== key;
+                const stays = isPicking && staysOnCountWhenPicking;
                 guardDrafts(() => {
                   setPickedRowKey((current) => (current === key ? null : key));
+                  if (!stays) return;
+                  setSearchParams((prev) => {
+                    const params = new URLSearchParams(prev);
+                    params.set(COUNT_KEYS.tab, COUNT_TAB);
+                    return params;
+                  });
+                  setCountSubTab('input');
                 });
               },
             })}
@@ -1242,6 +1280,10 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   );
   const warehouseLabel =
     warehouseId === null ? '' : describeReference(toReference(warehouses, warehouseId));
+  /* [실사 개시] 창의 창고 — 진행 중 실사가 있는 창고는 뺀다(사용자 결정 2026-12-03). 못 읽으면 빼지 않는다(서버가 겹침을 허용한다). */
+  const openWarehouseOptions = toSelectOptions(warehouses).filter(
+    (option) => !(inProgressWarehouses.data?.has(Number(option.value)) ?? false),
+  );
 
   /** 상세 탭 바꾸기(수명 표 12행) — 실사 이력은 주소(`dtab`)에, 나머지는 화면 안에 든다. */
   const changeDetailTab = (next: string): void => {
@@ -1298,8 +1340,13 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         locationLookup={locations}
         knownLotNames={knownLotNames}
         guard={guardDrafts}
+        subTab={countSubTab}
+        onChangeSubTab={setCountSubTab}
         onSelectCount={selectCount}
-        onPickLocation={setPickedCountLocation}
+        onPickLocation={(locationId) => {
+          setPickedCountLocation(locationId);
+          setCountSubTab('input');
+        }}
       />
     );
 
@@ -1316,13 +1363,19 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
    * 실사 탭이 없으면(메뉴 범위 없음) 종전대로 LOT별에서 LOT을 골랐을 때만 「LOT 정보 | 수불 이력」을 세운다.
    */
   const showDetailTabs = canCount || selectedLotId !== null;
+  /* 실사 탭이 있으면 정보 탭들은 고른 줄이 있을 때만 선다(사용자 지시 2026-12-03). */
+  const showInfoTabs = !canCount || hasRowPick;
   const detailTabItems: TabItem[] = [
-    {
-      value: 'info',
-      label: view === 'lot' ? t.detailTabs.info : t.rowDetail.info,
-      content: !isCountTab && detailTab === 'info' ? detailPane() : null,
-    },
-    ...(view === 'lot'
+    ...(showInfoTabs
+      ? [
+          {
+            value: 'info',
+            label: view === 'lot' ? t.detailTabs.info : t.rowDetail.info,
+            content: !isCountTab && detailTab === 'info' ? detailPane() : null,
+          },
+        ]
+      : []),
+    ...(view === 'lot' && showInfoTabs
       ? [
           {
             value: 'history',
@@ -1363,7 +1416,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
       : detailTab;
 
   return (
-    <StockScopeContext.Provider value={scope ?? null}>
+    <>
       {/*
        * 탭 묶음(재고 관리) 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않고(사용자 지시
        * 2026-11-18 · `patterns/page-hub.tsx`), 기준 시각과 새로고침은 탭 막대 오른쪽 자리로 옮긴다.
@@ -1463,11 +1516,11 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           onReset={() => {
             apply(view, EMPTY_FILTERS, null, 1, pageSize, true);
           }}
-          /* [실사 개시] — 재고실사 권한이 있을 때만, 창고를 조회한 뒤에 켜진다(명세 1-1). */
+          /* [실사 개시] — 늘 켜져 있고, 창에서 진행 중 실사가 없는 창고를 고른다(사용자 지시 2026-12-03). */
           extraActions={
             canCount ? (
               <Button
-                disabled={warehouseId === null}
+                loading={isOpenDialogVisible && inProgressWarehouses.isPending}
                 onClick={() => {
                   guardDrafts(() => {
                     setOpenDialogVisible(true);
@@ -1557,14 +1610,36 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
       {/* LOT별 보기면 위 상세 칸 안에 선다. */}
       {!hasLotDetail && historySection}
 
-      {isOpenDialogVisible && warehouseId !== null && (
+      {isOpenDialogVisible && !inProgressWarehouses.isPending && (
         <CountOpenDialog
-          warehouseId={warehouseId}
-          warehouseLabel={warehouseLabel}
-          onOpened={(inventoryCountId, inventoryCountNo) => {
+          warehouseOptions={openWarehouseOptions}
+          defaultWarehouse={
+            openWarehouseOptions.some((option) => option.value === filters.warehouse)
+              ? filters.warehouse
+              : ''
+          }
+          onOpened={(inventoryCountId, inventoryCountNo, openedWarehouseId) => {
+            const nextWarehouse = String(openedWarehouseId);
+            /* 연 창고를 조회 조건에 걸고(창고가 바뀌면 위치 조건은 비운다) 새 실사를 실사 이력에서 고른다. */
+            const next = toSearchParams(
+              view,
+              {
+                ...filters,
+                warehouse: nextWarehouse,
+                location: nextWarehouse === filters.warehouse ? filters.location : '',
+              },
+              sortKey,
+              1,
+              pageSize,
+            );
+
+            next.set(COUNT_KEYS.count, String(inventoryCountId));
+            next.set(COUNT_KEYS.tab, COUNT_TAB);
             setOpenDialogVisible(false);
             count.clearDrafts();
-            selectCount(inventoryCountId);
+            setCountSubTab('detail');
+            setSearchParams(next);
+            void queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
             toast.show({ variant: 'success', description: tc.openedToast(inventoryCountNo) });
           }}
           onClose={() => {
@@ -1573,6 +1648,6 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         />
       )}
       {discardConfirm.dialog}
-    </StockScopeContext.Provider>
+    </>
   );
 };

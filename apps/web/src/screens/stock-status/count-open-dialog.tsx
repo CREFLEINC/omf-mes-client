@@ -4,13 +4,11 @@ import { useId, useState } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
 import {
-  codeNameOf,
   isCountTypeListPending,
   toCodeOptionSets,
   useStocktakingCodeLists,
 } from '../stocktaking/code-options';
 import { DiscardConfirmDialog } from '../stocktaking/discard-confirm-dialog';
-import { OpenConfirmDialog } from '../stocktaking/open-confirm-dialog';
 import { OpenForm } from '../stocktaking/open-form';
 import {
   EMPTY_OPEN_DRAFT,
@@ -19,7 +17,7 @@ import {
   type OpenDraft,
 } from '../stocktaking/open-request';
 import { useInventoryCountOpen } from '../stocktaking/queries';
-import { describeBlindCount } from '../stocktaking/types';
+import type { SelectOption } from '../stocktaking/types';
 import { openBlockReason, OPEN_FIELD_NAMES, validateOpenDraft } from '../stocktaking/validation';
 
 const t = messages.stocktaking;
@@ -27,30 +25,30 @@ const t = messages.stocktaking;
 const NO_FIELD_ERRORS: Record<string, string> = {};
 
 export interface CountOpenDialogProps {
-  /** 조회 조건의 창고 — 개시 창의 창고는 이 값으로 고정한다(omf-all-around#393). */
-  warehouseId: number;
-  warehouseLabel: string;
-  onOpened: (inventoryCountId: number, inventoryCountNo: string) => void;
+  /** 실사를 열 수 있는 창고 — 진행 중 실사가 없는 창고만(omf-all-around#393 · 사용자 결정 2026-12-03). */
+  warehouseOptions: SelectOption[];
+  /** 처음 고른 창고 — 조회 조건의 창고가 열 수 있는 창고면 그 창고, 아니면 빈 값. */
+  defaultWarehouse: string;
+  onOpened: (inventoryCountId: number, inventoryCountNo: string, warehouseId: number) => void;
   onClose: () => void;
 }
 
 /**
- * 현황 관리 조건 줄의 [실사 개시] 창 — 재고실사 탭의 개시 창 · 확인 창 · 버리기 확인을 그대로 쓴다.
- * 다른 점은 창고가 조회 조건의 창고로 고정된다는 것 하나다(명세 1-1 · 부록 A).
+ * 현황 관리 조건 줄의 [실사 개시] 창 — 재고실사 탭의 개시 칸 · 검사 · 버리기 확인을 그대로 쓴다.
+ * 창고는 진행 중 실사가 없는 창고만 고를 수 있고, 확인 창 없이 [실사 개시]가 바로 연다(사용자 지시 2026-12-03).
  */
 export const CountOpenDialog = ({
-  warehouseId,
-  warehouseLabel,
+  warehouseOptions,
+  defaultWarehouse,
   onOpened,
   onClose,
 }: CountOpenDialogProps) => {
   const reasonId = useId();
   const [draft, setDraft] = useState<OpenDraft>({
     ...EMPTY_OPEN_DRAFT,
-    warehouse: String(warehouseId),
+    warehouse: defaultWarehouse,
   });
   const [localErrors, setLocalErrors] = useState<Record<string, string>>(NO_FIELD_ERRORS);
-  const [isConfirmVisible, setConfirmVisible] = useState(false);
   const [isDiscardVisible, setDiscardVisible] = useState(false);
 
   const codeLists = useStocktakingCodeLists();
@@ -58,7 +56,11 @@ export const CountOpenDialog = ({
 
   const open = useInventoryCountOpen({
     onSuccess: (opened) => {
-      onOpened(opened.count.inventoryCountId, opened.count.inventoryCountNo);
+      onOpened(
+        opened.count.inventoryCountId,
+        opened.count.inventoryCountNo,
+        opened.count.warehouseId,
+      );
     },
   });
 
@@ -67,8 +69,11 @@ export const CountOpenDialog = ({
     draft,
   });
 
-  /* 창고는 고정이라 「입력한 것」에 세지 않는다 — 창고만 있으면 닫을 때 묻지 않는다. */
-  const hasInput = hasAnyOpenDraftValue({ ...draft, warehouse: '' });
+  /* 처음 채워 둔 창고는 「입력한 것」에 세지 않는다 — 그대로면 닫을 때 묻지 않는다. */
+  const hasInput = hasAnyOpenDraftValue({
+    ...draft,
+    warehouse: draft.warehouse === defaultWarehouse ? '' : draft.warehouse,
+  });
 
   const changeDraft = (patch: Partial<OpenDraft>, field?: string): void => {
     setDraft((prev) => ({ ...prev, ...patch }));
@@ -94,26 +99,13 @@ export const CountOpenDialog = ({
     return blockedReason === null ? null : NO_FIELD_ERRORS;
   };
 
-  const requestOpen = (): void => {
+  /* 확인 창 없이 바로 연다(사용자 지시 2026-12-03) — 칸 검사는 그대로 먼저 한다. */
+  const submitOpen = (): void => {
     const blocked = findBlocked();
 
     setLocalErrors(blocked ?? NO_FIELD_ERRORS);
 
-    if (blocked === null) setConfirmVisible(true);
-  };
-
-  const submitOpen = (): void => {
-    setConfirmVisible(false);
-
-    const blocked = findBlocked();
-
-    if (blocked !== null) {
-      setLocalErrors(blocked);
-
-      return;
-    }
-
-    open.write(toCountCreate(draft));
+    if (blocked === null) open.write(toCountCreate(draft));
   };
 
   const requestClose = (): void => {
@@ -125,7 +117,7 @@ export const CountOpenDialog = ({
 
   return (
     <>
-      {!isConfirmVisible && !isDiscardVisible && (
+      {!isDiscardVisible && (
         <Dialog
           className="dialog-icon-add"
           open
@@ -142,7 +134,7 @@ export const CountOpenDialog = ({
                 disabled={blockedReason !== null || open.isSaving}
                 loading={open.isSaving}
                 aria-describedby={blockedReason === null ? undefined : reasonId}
-                onClick={requestOpen}
+                onClick={submitOpen}
               >
                 {t.actions.open}
               </Button>
@@ -157,16 +149,18 @@ export const CountOpenDialog = ({
           <section aria-label={t.panes.open}>
             <OpenForm
               draft={draft}
-              warehouseOptions={[{ value: String(warehouseId), label: warehouseLabel }]}
+              warehouseOptions={warehouseOptions}
+              warehouseNote={
+                warehouseOptions.length === 0 ? t.inStatus.openNoWarehouse : t.inStatus.openWarehouseNote
+              }
               countTypeOptions={codeOptions.countType}
               fieldErrors={{ ...open.fieldErrors, ...localErrors }}
               isLocked={open.isSaving}
-              isWarehouseFixed
               onChangeCountType={(value) => {
                 changeDraft({ countType: value }, OPEN_FIELD_NAMES.countType);
               }}
-              onChangeWarehouse={() => {
-                /* 창고는 조회 조건의 창고로 고정한다. */
+              onChangeWarehouse={(value) => {
+                changeDraft({ warehouse: value }, OPEN_FIELD_NAMES.warehouse);
               }}
               onChangePlannedDate={(value) => {
                 changeDraft({ plannedDate: value }, OPEN_FIELD_NAMES.plannedDate);
@@ -180,21 +174,6 @@ export const CountOpenDialog = ({
             {open.error?.kind === 'network' && <p className="field-error">{t.notes.openRecheck}</p>}
           </section>
         </Dialog>
-      )}
-
-      {isConfirmVisible && (
-        <OpenConfirmDialog
-          summary={{
-            countTypeCode: codeNameOf(codeLists.names.countType, draft.countType),
-            warehouseName: warehouseLabel,
-            plannedDate: draft.plannedDate,
-            blindCount: describeBlindCount(draft.blindCount),
-          }}
-          onConfirm={submitOpen}
-          onClose={() => {
-            setConfirmVisible(false);
-          }}
-        />
       )}
 
       {isDiscardVisible && (

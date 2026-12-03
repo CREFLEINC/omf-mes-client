@@ -6,7 +6,7 @@ import {
   EmptyState,
   Icon,
   SkeletonText,
-  TextField,
+  Tabs,
   useToast,
 } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
@@ -15,6 +15,8 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
+import { DateRangeFields } from '../../patterns/date-range-fields';
+import { hasChangedFilters } from '../../patterns/filter-more';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -75,6 +77,9 @@ interface CountListFilters {
 
 const EMPTY_LIST_FILTERS: CountListFilters = { from: '', to: '', inProgressOnly: false };
 
+/** 「실사 이력」 안의 작은 탭(사용자 지시 2026-12-03). */
+export type CountSubTab = 'detail' | 'uncounted' | 'input';
+
 export interface CountPaneProps {
   scope: StockScope;
   warehouseId: number | null;
@@ -90,6 +95,8 @@ export interface CountPaneProps {
   knownLotNames: ReadonlyMap<number, string>;
   /** 저장 안 한 입력이 있으면 버릴지 먼저 묻고 옮긴다(부록 A). */
   guard: (action: () => void) => void;
+  subTab: CountSubTab;
+  onChangeSubTab: (next: CountSubTab) => void;
   onSelectCount: (inventoryCountId: number) => void;
   onPickLocation: (locationId: number) => void;
 }
@@ -112,6 +119,8 @@ export const CountPane = ({
   locationLookup,
   knownLotNames,
   guard,
+  subTab,
+  onChangeSubTab,
   onSelectCount,
   onPickLocation,
 }: CountPaneProps) => {
@@ -275,50 +284,61 @@ export const CountPane = ({
   /* ---------- ① ---------- */
   const listBlock = (
     <DetailBlock title={`${ts.listTitle}${list.data === undefined ? '' : ` ${t.detail.countValue(list.data.page.total)}`}`}>
-      <div className="filter-bar">
-        <TextField
-          type="date"
-          label={t.fields.plannedDateFrom}
-          value={draftFilters.from}
-          onChange={(event) => {
-            setDraftFilters((prev) => ({ ...prev, from: event.target.value }));
-          }}
-        />
-        <TextField
-          type="date"
-          label={t.fields.plannedDateTo}
-          value={draftFilters.to}
-          onChange={(event) => {
-            setDraftFilters((prev) => ({ ...prev, to: event.target.value }));
-          }}
-        />
-        <div className="field-cell field-cell-unlabeled">
-          <div className="check-group">
-            <Checkbox
-              checked={draftFilters.inProgressOnly}
-              onChange={(event) => {
-                setDraftFilters((prev) => ({ ...prev, inProgressOnly: event.target.checked }));
-              }}
-            >
-              {t.fields.inProgressOnly}
-            </Checkbox>
+      {/* 조회 조건 — 다른 조회 줄과 같은 상자 · 차례([조회] → [초기화], 초기화는 조건이 바뀌었을 때만 · 사용자 지시 2026-12-03). */}
+      <section
+        className="stock-status-count-filter filter-field-surface"
+        aria-label={ts.listFilterLabel}
+      >
+        <div className="filter-bar">
+          <DateRangeFields
+            clearable
+            startLabel={t.fields.plannedDateFrom}
+            endLabel={t.fields.plannedDateTo}
+            placeholder={messages.common.selectDate}
+            from={draftFilters.from}
+            to={draftFilters.to}
+            onChange={(from, to) => {
+              setDraftFilters((prev) => ({ ...prev, from, to }));
+            }}
+          />
+          <div className="field-cell field-cell-unlabeled">
+            <div className="check-group">
+              <Checkbox
+                checked={draftFilters.inProgressOnly}
+                onChange={(event) => {
+                  setDraftFilters((prev) => ({ ...prev, inProgressOnly: event.target.checked }));
+                }}
+              >
+                {t.fields.inProgressOnly}
+              </Checkbox>
+            </div>
+          </div>
+          <div className="field-cell field-cell-unlabeled filter-actions-end">
+            <div className="filter-actions">
+              <Button
+                onClick={() => {
+                  setListFilters(draftFilters);
+                  setListPage(1);
+                }}
+              >
+                {messages.common.search}
+              </Button>
+              {hasChangedFilters(EMPTY_LIST_FILTERS, draftFilters, listFilters) && (
+                <Button
+                  variant="outlined"
+                  onClick={() => {
+                    setDraftFilters(EMPTY_LIST_FILTERS);
+                    setListFilters(EMPTY_LIST_FILTERS);
+                    setListPage(1);
+                  }}
+                >
+                  {messages.common.reset}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
-        <div className="field-cell field-cell-unlabeled filter-actions-end">
-          <div className="filter-actions">
-            <Button
-              variant="outlined"
-              size="sm"
-              onClick={() => {
-                setListFilters(draftFilters);
-                setListPage(1);
-              }}
-            >
-              {messages.common.search}
-            </Button>
-          </div>
-        </div>
-      </div>
+      </section>
 
       {list.isError ? (
         <LoadErrorBanner
@@ -376,7 +396,7 @@ export const CountPane = ({
   const detailBlock = (): ReactNode => {
     if (state.isNotFound) {
       return (
-        <DetailBlock title={ts.detailTitle} divided>
+        <DetailBlock title={ts.detailTitle}>
           <EmptyState size="sm" live title={ts.notFoundTitle} description={ts.notFoundDescription} />
         </DetailBlock>
       );
@@ -386,7 +406,7 @@ export const CountPane = ({
 
     if (state.detailQuery.isError) {
       return (
-        <DetailBlock title={ts.detailTitle} divided>
+        <DetailBlock title={ts.detailTitle}>
           <LoadErrorBanner
             error={state.detailQuery.error}
             onRetry={() => {
@@ -432,7 +452,6 @@ export const CountPane = ({
     return (
       <DetailBlock
         title={ts.detailTitle}
-        divided
         actions={
           state.isActive ? (
             <div className="filter-actions">
@@ -503,77 +522,89 @@ export const CountPane = ({
         />
         {close.error?.kind === 'network' && <p className="field-error">{t.notes.closeRecheck}</p>}
 
-        {state.isActive && summary.uncountedCount > 0 && (
-          <div className="stock-status-detail-block is-divided" aria-label={ts.uncountedTitle}>
-            <div className="stock-status-detail-head">
-              <h3 className="stock-status-detail-title">{ts.uncountedTitle}</h3>
-            </div>
-            {uncounted.isError ? (
-              <LoadErrorBanner
-                error={uncounted.error}
-                onRetry={() => {
-                  void uncounted.refetch();
-                }}
-              />
-            ) : uncounted.isPending ? (
-              <SkeletonText lines={1} />
-            ) : uncountedLocationIds.length === 0 ? (
-              <p className="field-note">{ts.uncountedNone}</p>
-            ) : (
-              <div className="inspection-hub-counts" role="group" aria-label={ts.uncountedTitle}>
-                {uncountedLocationIds.map((locationId) => {
-                  const label = locationLabelOf(locationId);
-                  const isPicked = pickedLocationId === locationId;
+      </DetailBlock>
+    );
+  };
 
-                  return (
-                    <Chip
-                      key={locationId}
-                      variant="filter"
-                      size="sm"
-                      selected={isPicked}
-                      aria-pressed={isPicked}
-                      aria-label={ts.uncountedOpen(label)}
-                      onSelectedChange={() => {
-                        if (isPicked || isWorking) return;
 
-                        guard(() => {
-                          onPickLocation(locationId);
-                        });
-                      }}
-                    >
-                      {label}
-                    </Chip>
-                  );
-                })}
-              </div>
-            )}
-            {uncounted.data !== undefined &&
-              uncounted.data.page.total > uncounted.data.page.size && (
-                <div className="filter-actions">
-                  <Button
-                    variant="text"
-                    size="sm"
-                    disabled={uncountedPage <= 1}
-                    onClick={() => {
-                      setUncountedPage((page) => Math.max(1, page - 1));
-                    }}
-                  >
-                    {ts.uncountedPrev}
-                  </Button>
-                  <Button
-                    variant="text"
-                    size="sm"
-                    disabled={uncountedPage * uncounted.data.page.size >= uncounted.data.page.total}
-                    onClick={() => {
-                      setUncountedPage((page) => page + 1);
-                    }}
-                  >
-                    {ts.uncountedMore}
-                  </Button>
-                </div>
-              )}
+  /* ---------- 미실사 위치 ---------- */
+  const uncountedBlock = (): ReactNode => {
+    if (detail === undefined) return null;
+
+    if (!state.isActive || detail.summary.uncountedCount === 0) {
+      return (
+        <DetailBlock title={ts.uncountedTitle}>
+          <p className="field-note">{ts.uncountedNone}</p>
+        </DetailBlock>
+      );
+    }
+
+    return (
+      <DetailBlock title={ts.uncountedTitle}>
+        {uncounted.isError ? (
+          <LoadErrorBanner
+            error={uncounted.error}
+            onRetry={() => {
+              void uncounted.refetch();
+            }}
+          />
+        ) : uncounted.isPending ? (
+          <SkeletonText lines={1} />
+        ) : uncountedLocationIds.length === 0 ? (
+          <p className="field-note">{ts.uncountedNone}</p>
+        ) : (
+          <div className="inspection-hub-counts" role="group" aria-label={ts.uncountedTitle}>
+            {uncountedLocationIds.map((locationId) => {
+              const label = locationLabelOf(locationId);
+              const isPicked = pickedLocationId === locationId;
+
+              return (
+                <Chip
+                  key={locationId}
+                  variant="filter"
+                  size="sm"
+                  selected={isPicked}
+                  aria-pressed={isPicked}
+                  aria-label={ts.uncountedOpen(label)}
+                  onSelectedChange={() => {
+                    if (isPicked || isWorking) return;
+
+                    guard(() => {
+                      onPickLocation(locationId);
+                    });
+                  }}
+                >
+                  {label}
+                </Chip>
+              );
+            })}
           </div>
         )}
+        {uncounted.data !== undefined &&
+          uncounted.data.page.total > uncounted.data.page.size && (
+            <div className="filter-actions">
+              <Button
+                variant="text"
+                size="sm"
+                disabled={uncountedPage <= 1}
+                onClick={() => {
+                  setUncountedPage((page) => Math.max(1, page - 1));
+                }}
+              >
+                {ts.uncountedPrev}
+              </Button>
+              <Button
+                variant="text"
+                size="sm"
+                disabled={uncountedPage * uncounted.data.page.size >= uncounted.data.page.total}
+                onClick={() => {
+                  setUncountedPage((page) => page + 1);
+                }}
+              >
+                {ts.uncountedMore}
+              </Button>
+            </div>
+          )}
       </DetailBlock>
     );
   };
@@ -588,7 +619,7 @@ export const CountPane = ({
 
     if (target === null) {
       return (
-        <DetailBlock title={ts.inputTitle} divided>
+        <DetailBlock title={ts.inputTitle}>
           <PickEmpty title={ts.pickRowTitle} description={ts.pickRowDescription} />
         </DetailBlock>
       );
@@ -614,7 +645,6 @@ export const CountPane = ({
     return (
       <DetailBlock
         title={title}
-        divided
         actions={
           isReadOnly ? undefined : (
             <div className="field-cell">
@@ -737,8 +767,48 @@ export const CountPane = ({
   return (
     <>
       {listBlock}
-      {detailBlock()}
-      {inputBlock()}
+      {/* 실사 상세 · 미실사 위치 · 실사 입력은 작은 탭으로 나눈다(사용자 지시 2026-12-03). */}
+      {(countId !== null || state.isNotFound) && (
+        <Tabs
+          aria-label={`${ts.subTabs.detail} · ${ts.subTabs.uncounted} · ${ts.subTabs.input}`}
+          items={[
+            {
+              value: 'detail',
+              label: ts.subTabs.detail,
+              content: subTab === 'detail' ? detailBlock() : null,
+            },
+            {
+              value: 'uncounted',
+              label: ts.subTabs.uncounted,
+              ...(detail !== undefined && state.isActive && detail.summary.uncountedCount > 0
+                ? {
+                    badge: (
+                      <Chip variant="status" status="info" size="sm">
+                        {t.detail.countValue(detail.summary.uncountedCount)}
+                      </Chip>
+                    ),
+                  }
+                : {}),
+              content: subTab === 'uncounted' ? uncountedBlock() : null,
+            },
+            {
+              value: 'input',
+              label: ts.subTabs.input,
+              content: subTab === 'input' ? inputBlock() : null,
+            },
+          ]}
+          value={subTab}
+          onChange={(next) => {
+            const nextTab: CountSubTab =
+              next === 'uncounted' ? 'uncounted' : next === 'input' ? 'input' : 'detail';
+
+            if (nextTab === subTab) return;
+            /* 실사 입력을 떠날 때 저장하지 않은 입력이 있으면 버릴지 묻는다(부록 A). */
+            if (subTab === 'input') guard(() => onChangeSubTab(nextTab));
+            else onChangeSubTab(nextTab);
+          }}
+        />
+      )}
 
       {isCloseConfirmVisible && detail !== undefined && (
         <CloseConfirmDialog

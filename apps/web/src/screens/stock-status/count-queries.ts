@@ -59,6 +59,50 @@ export const useWarehouseCounts = (
   });
 };
 
+/** 진행 중 실사 목록을 한 번에 읽는 쪽 크기 — 창고 수만큼이라 몇 쪽이면 끝난다. */
+const IN_PROGRESS_PAGE_SIZE = 100;
+
+/**
+ * 진행 중 실사가 있는 창고들(omf-all-around#393) — [실사 개시] 창의 창고 선택지에서 뺀다.
+ * 서버는 한 창고에 진행 중 실사를 겹쳐 열 수 있게 두지만, 화면은 한 창고에 하나만 열게 한다(사용자 결정 2026-12-03).
+ * 메뉴 범위(자재 · 제품)의 품목 유형으로 거른다 — 실사 목록과 같다.
+ */
+export const useInProgressWarehouseIds = (enabled: boolean): UseQueryResult<ReadonlySet<number>> => {
+  const { client } = useApiClient();
+  const itemTypeCode = useStockScopeItemTypes();
+
+  return useQuery({
+    queryKey: [...countKeys.lists, 'in-progress-warehouses', itemTypeCode ?? null] as const,
+    enabled,
+    queryFn: async () => {
+      const ids = new Set<number>();
+      let seen = 0;
+
+      for (let page = 1; ; page += 1) {
+        const data = await runRequest(() =>
+          client.GET('/inventory/counts', {
+            params: {
+              query: {
+                inProgressOnly: true,
+                page,
+                size: IN_PROGRESS_PAGE_SIZE,
+                ...(itemTypeCode === undefined ? {} : { itemTypeCode }),
+              },
+            },
+          }),
+        );
+
+        for (const count of data.items) ids.add(count.warehouseId);
+        seen += data.items.length;
+
+        if (seen >= data.page.total || data.items.length === 0) break;
+      }
+
+      return ids;
+    },
+  });
+};
+
 const lineSetKey = (inventoryCountId: number | null, filter: CountLineFilter | null) =>
   [...countKeys.linesOf(inventoryCountId), 'all', filter] as const;
 
