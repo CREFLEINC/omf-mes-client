@@ -59,12 +59,12 @@ export const firstShiftId = (shifts: readonly PlanShift[] | undefined): string =
 export const shiftOptions = (shifts: readonly PlanShift[] | undefined = NO_SHIFTS) =>
   shifts.map((shift) => ({ value: String(shift.id), label: shift.name }));
 
-/** 교대 시간 한 줄 — 「DAY 07:00~20:00 · NIGHT 20:00~07:00」(시작 시각 순). */
+/** 교대 시간 한 줄 — 「DAY 07:00~20:00, NIGHT 20:00~07:00」(시작 시각 순). */
 export const shiftHoursText = (shifts: readonly PlanShift[] | undefined = NO_SHIFTS): string =>
   [...shifts]
     .sort((a, b) => a.startTime.localeCompare(b.startTime))
     .map((shift) => `${shift.name} ${shift.startTime.slice(0, 5)}~${shift.endTime.slice(0, 5)}`)
-    .join(' · ');
+    .join(', ');
 
 const seconds = (time: string): number => {
   const [hour = 0, minute = 0, second = 0] = time.split(':').map(Number);

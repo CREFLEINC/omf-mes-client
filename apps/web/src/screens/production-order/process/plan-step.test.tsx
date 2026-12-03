@@ -56,7 +56,7 @@ describe('생산계획 보기와 선택 편집', () => {
     await user.click(screen.getByRole('button', { name: t.workspace.nextWeek }));
     expect(screen.getByText(t.workspace.outsideWeek)).toBeVisible();
     /* 다른 주의 계획은 주마다 묶어 수량을 더한다(사용자 지시 2026-12-03). */
-    expect(screen.getByRole('button', { name: '11월 1주 · 250 EA' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '11월 1주 (250 EA)' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: t.workspace.grid }));
     expect(screen.getByRole('textbox', { name: inputName })).toHaveValue('250');
     /* 교대 선택지(GET /mdm/shifts)는 읽기만 한다 — 저장 요청은 없다. */
@@ -168,7 +168,7 @@ describe('생산계획 보기와 선택 편집', () => {
     /* 교대 칸에는 이름만, 시간은 품목 줄에 한 번(사용자 지시 2026-12-02). */
     expect(shiftHeads.map((th) => th.textContent)).toEqual(['DAY', 'NIGHT']);
     expect(document.querySelector('.erp-wo-week-shifts')).toHaveTextContent(
-      'DAY 07:00~20:00 · NIGHT 20:00~07:00',
+      'DAY 07:00~20:00, NIGHT 20:00~07:00',
     );
     const [dayRow, nightRow] = within(table)
       .getAllByRole('row')

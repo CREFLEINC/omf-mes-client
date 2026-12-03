@@ -153,7 +153,7 @@ export const PlanSlotEditor = ({
     `남은 ${formatQty(remaining)}`,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   const takenUnknown = plantId !== null && !taken.isSuccess && !taken.isError;
   const [tone, message]: [Tone, string] =
     blockedReason !== undefined
@@ -167,7 +167,7 @@ export const PlanSlotEditor = ({
             : remaining <= 0
               ? ['error', '남은 수량이 없습니다']
               : text === '' || !Number.isFinite(value) || value <= 0
-                ? ['error', `${facts} · 수량을 넣으세요`]
+                ? ['error', `${facts}, 수량을 넣으세요`]
                 : value > remaining
                   ? ['error', `남은 ${formatQty(remaining)}보다 많습니다`]
                   : Math.abs(value * scale - Math.round(value * scale)) >= 0.00001
@@ -180,9 +180,9 @@ export const PlanSlotEditor = ({
                     : max !== undefined && value > max
                       ? [
                           'warn',
-                          `${facts} · 최대보다 ${formatQty(Number((value - max).toFixed(6)))} 많음`,
+                          `${facts}, 최대보다 ${formatQty(Number((value - max).toFixed(6)))} 많음`,
                         ]
-                      : ['info', takenUnknown ? `${facts} · 칸 확인 중` : facts];
+                      : ['info', takenUnknown ? `${facts}, 칸 확인 중` : facts];
   const dayNote = tone === 'error' ? null : planningDayMessage(day);
   const valid = tone !== 'error' && !takenUnknown;
 
@@ -242,7 +242,7 @@ export const PlanSlotEditor = ({
           top: below ? top + height + GAP : top - GAP,
         }}
       >
-        {[message, dayNote].filter(Boolean).join(' · ')}
+        {[message, dayNote].filter(Boolean).join(', ')}
       </p>
     </>,
     document.body,

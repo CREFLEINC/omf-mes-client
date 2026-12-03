@@ -4,7 +4,7 @@
  * 시간에 쓰면 서버가 저장을 막는다(409 MOLD_DOUBLE_BOOKED · 서버 요청 2026-12-02) — 막힌 줄은 그 줄 아래에 까닭이 뜬다.
  */
 import { Button, Dialog } from '@crefle/web-ui';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import type { ReferenceSource } from '../../../patterns/reference-picker';
 import { PagedSelect, Select } from '../../../patterns/select';
@@ -31,6 +31,7 @@ export const MoldBulkApply = ({
 }) => {
   const [lines, setLines] = useState<MoldBulkLine[] | null>(null);
   const [lineId, setLineId] = useState('');
+  const reasonId = useId();
   const [mold, setMold] = useState<{ value: string; label: string } | null>(null);
   const [status, setStatus] = useState('');
   const line = lines?.find((item) => item.id === lineId);
@@ -68,8 +69,13 @@ export const MoldBulkApply = ({
               <Button variant="outlined" onClick={() => setLines(null)}>
                 취소
               </Button>
+              {/* 막힌 까닭은 화면 읽기 도구에만 — 두 칸이 바로 위에 있어 눈으로는 보인다. */}
+              <span id={reasonId} className="visually-hidden">
+                {line === undefined || mold === null ? '생산 라인과 금형을 고르세요' : ''}
+              </span>
               <Button
                 disabled={line === undefined || mold === null}
+                aria-describedby={reasonId}
                 onClick={() => {
                   if (line === undefined || mold === null) return;
                   const applied = onApply(line.id, { id: mold.value, label: mold.label });
@@ -98,7 +104,7 @@ export const MoldBulkApply = ({
                   placeholder="생산 라인을 선택하세요"
                   options={lines.map((item) => ({
                     value: item.id,
-                    label: `${item.name} · W/O ${item.count}건`,
+                    label: `${item.name} (W/O ${item.count}건)`,
                   }))}
                   value={lineId === '' ? null : lineId}
                   onChange={(value) => setLineId(value)}

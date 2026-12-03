@@ -132,7 +132,7 @@ export const MasterDetails = ({
                 placeholder="Routing을 선택하세요"
                 options={options.map((option) => ({
                   value: option.value,
-                  label: `${readableRevision(option.label)}${option.isDefault ? ' · 기본' : ''}`,
+                  label: `${readableRevision(option.label)}${option.isDefault ? ' (기본)' : ''}`,
                 }))}
                 onChange={setPreview}
               />

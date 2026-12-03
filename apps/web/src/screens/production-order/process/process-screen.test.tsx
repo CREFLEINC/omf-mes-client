@@ -1081,7 +1081,7 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     const dialog = await screen.findByRole('dialog', { name: '금형 라인 일괄 적용' });
     // 라인이 하나면 미리 골라 둔다.
     expect(within(dialog).getByRole('combobox', { name: '금형을 넣을 생산 라인' })).toHaveTextContent(
-      '합성 라인 (SYN-LN) · W/O 2건',
+      '합성 라인 (SYN-LN) (W/O 2건)',
     );
     await user.click(within(dialog).getByRole('combobox', { name: '넣을 금형' }));
     await user.click(await screen.findByRole('option', { name: '금형1 (MD-1)' }));

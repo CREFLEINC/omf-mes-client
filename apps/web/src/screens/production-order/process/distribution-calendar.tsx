@@ -73,7 +73,7 @@ export const DistributionCalendar = ({
   ]
     .filter((shift) => shift.time)
     .map((shift) => `${shift.label} ${shift.time}`)
-    .join(' · ');
+    .join(', ');
   const pages = Math.max(1, Math.ceil(dates.length / DAYS_PER_PAGE));
   const [page, setPage] = useState(0);
   const current = Math.min(page, pages - 1);

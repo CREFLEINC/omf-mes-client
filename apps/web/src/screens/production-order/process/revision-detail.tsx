@@ -80,7 +80,7 @@ const processNameOf = (source: LookupResult, id: number | null | undefined): str
   if (id == null) return null;
   const found = source.entries.find((entry) => entry.value === String(id));
   if (found === undefined) return null;
-  const prefix = `${found.code ?? ''} · `;
+  const prefix = `${found.code ?? ''} · `; // ui-check-ignore: C-13 선택지 이름(「코드 · 이름」)을 가르는 값, 화면 문구 아님
   return found.label.startsWith(prefix) ? found.label.slice(prefix.length) : found.label;
 };
 

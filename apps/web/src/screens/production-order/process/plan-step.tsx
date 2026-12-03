@@ -690,7 +690,7 @@ export const PlanStep = ({
       return {
         key: monday || 'none',
         rows: groupRows,
-        label: units.length === 1 ? `${name} · ${formatQty(sum)} ${units[0]}` : name,
+        label: units.length === 1 ? `${name} (${formatQty(sum)} ${units[0]})` : name,
       };
     });
   /* 주 ↔ 월 · 앞뒤 · 오늘 — 고른 계획 대신 이 날이 든 기간을 본다. */
@@ -771,7 +771,7 @@ export const PlanStep = ({
       const code = codeDay?.get(shiftId) ?? codeDay?.get(WHOLE_DAY) ?? takenBy;
       return (
         /* 잘렸으면 커서를 올려 전체(품목코드 · 생산량 · 그 ERP W/O)를 본다. */
-        <CutHint className="erp-wo-slot-taken" text={`${code} ${formatQty(qty ?? 0)} · ${takenBy}`}>
+        <CutHint className="erp-wo-slot-taken" text={`${code} ${formatQty(qty ?? 0)} (${takenBy})`}>
           <span data-cut-text="">{code}</span>
           {qty !== undefined && <b>{formatQty(qty)}</b>}
         </CutHint>

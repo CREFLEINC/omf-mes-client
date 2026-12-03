@@ -321,7 +321,7 @@
   --dist-nav-dot: var(--semantic-info);
   border-color: transparent;
   background: radial-gradient(circle, var(--dist-nav-dot) 0 11px, transparent 11.5px);
-  color: #fff;
+  color: var(--on-primary);
 }
 .dist-calendar-nav button[data-has-values]:hover {
   --dist-nav-dot: var(--on-semantic-info-container);
@@ -655,7 +655,7 @@
   border-radius: 50%;
   background: var(--semantic-info);
   /* 파란 원 안 번호는 흰 글자(사용자 지시 2026-12-02 「번호가 잘 안 보인다」). */
-  color: #fff;
+  color: var(--on-primary);
   font: var(--type-label-sm);
   font-size: 11px;
   font-weight: 700;

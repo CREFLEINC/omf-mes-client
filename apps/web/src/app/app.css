@@ -5692,7 +5692,7 @@ dialog.routing-history-dialog {
 
 /*
  * 상태 조건 라디오(사용자 지시 2026-12-03) — 옆 보기 전환(28px · 12px 글자)과 어우러지게 작게: 동그라미 16px · 점 6px ·
- * 글자 13px, 동그라미와 글자 사이 6px. 선택지 사이는 띄워 어느 동그라미가 어느 이름인지 갈린다.
+ * 글자 body-sm, 동그라미와 글자 사이 6px. 선택지 사이는 띄워 어느 동그라미가 어느 이름인지 갈린다.
  */
 .work-order-progress-status-filter {
   display: flex;
@@ -5715,7 +5715,7 @@ dialog.routing-history-dialog {
   height: 6px;
 }
 .work-order-progress-status-filter label [class*='_label_'] {
-  font: var(--type-label-md);
+  font: var(--type-body-sm);
 }
 
 /* 「조건 더보기」 안의 「취소 포함」(사용자 지시 2026-12-03) — 이름표가 위에 붙는 칸들과 바닥을 맞춘다. */
@@ -37133,7 +37133,7 @@ dialog.routing-detail-dialog {
 }
 .erp-wo-routing-table th {
   height: 1.75rem;
-  font: var(--type-label-md);
+  font: var(--type-label-sm);
 }
 .erp-wo-routing-table thead tr:first-child th {
   color: var(--on-surface-variant);
@@ -46870,7 +46870,7 @@ main > .pane.notification-center-pane {
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-sm);
   background: var(--surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+  box-shadow: var(--elevation-1);
   color: var(--on-surface-variant);
 }
 .erp-wo-plan-workspace .erp-wo-week-subhead > .erp-wo-week-legend > .is-other {
@@ -46908,7 +46908,7 @@ main > .pane.notification-center-pane {
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-sm);
   background: var(--surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+  box-shadow: var(--elevation-1);
 }
 /*
  * 다른 W/O 계획 카드는 옅게 — 고칠 수 없는 칸임이 한눈에 보인다(사용자 지시 2026-12-02). 점선 테두리 · 연한 바탕 · 흐린
