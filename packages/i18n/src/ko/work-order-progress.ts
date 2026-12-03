@@ -34,6 +34,8 @@ export const workOrderProgress = {
     /** 교대 조건 — 계약의 `plannedShiftId`(omf-mes-server#1232). 「조건 더보기」에 접힌다. */
     shift: '교대',
     chipShift: (value: string): string => `교대: ${value}`,
+    /** 취소 W/O 를 조회에 넣는다 — 기본은 빼고, 「조건 더보기」 안에 둔다(사용자 지시 2026-12-03). 접히면 같은 이름의 칩. */
+    includeCancelled: '취소 포함',
 
     /** 고르지 않은 상태. ⛔ 「선택 안 함」이 아니라 **무엇이 조회되는지**를 적는다. */
     all: '전체',
@@ -68,12 +70,16 @@ export const workOrderProgress = {
   list: {
     title: '목록',
     columns: {
-      workOrderNo: 'W/O 번호',
-      productionLine: '라인',
+      /* 표 머리는 「MES W/O 번호」(사용자 지시 2026-12-03) — ERP W/O 번호와 헷갈리지 않게. */
+      workOrderNo: 'MES W/O 번호',
+      /* 표 머리는 「생산라인」(사용자 지시 2026-12-03). 조회 조건 칸 이름은 「라인」 그대로. */
+      productionLine: '생산라인',
       itemId: '품목',
       itemCode: '품목코드',
       itemName: '품목명',
       process: '공정',
+      /* 교대 열 — 공정 뒤(사용자 지시 2026-12-03). */
+      shift: '교대',
       orderQty: '지시',
       goodQty: '양품',
       defectQty: '불량',
@@ -83,7 +89,6 @@ export const workOrderProgress = {
       achievementRate: '달성률',
       statusCode: '상태',
       plannedEndAt: '계획 종료',
-      delay: '지연',
     },
 
     /** 값이 없을 때. 「0」이 아니라 「모른다」는 뜻이다. */

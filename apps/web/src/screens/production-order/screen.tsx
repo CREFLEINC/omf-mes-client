@@ -19,6 +19,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
+import { formatShortDate } from '../../patterns/date-display';
 import { FitLine } from '../../patterns/fit-line';
 import { BulkResult, type BulkResultFilter } from '../../patterns/bulk-result';
 import { PopoverButton } from '../../patterns/popover-button';
@@ -44,7 +45,7 @@ import {
 import { WorklistFilterBar } from './worklist-filter-bar';
 import { deriveWorklistState, type WorklistDerived } from './worklist-model';
 import { useWorklist, useWorklistCount, type WorklistFilters } from './worklist-queries';
-import { ProcessStateChip, ReasonChips } from './worklist-chips';
+import { ProcessStateChip } from './worklist-chips';
 
 const t = messages.erpWorkOrderFlow;
 
@@ -69,7 +70,6 @@ export interface WorklistRow {
   itemName: string;
   /** 품목 유형 이름(제품 · 반제품). 품목을 아직 못 받았으면 빈 값. */
   itemType: string;
-  qtyLabel: string;
 }
 
 export interface ProductionOrderScreenProps {
@@ -145,7 +145,6 @@ export const ProductionOrderScreen = ({
       itemCode: item?.itemCode ?? '',
       itemName: item?.itemName ?? '',
       itemType: item === undefined ? '' : itemTypeNameOf(item.itemTypeCode),
-      qtyLabel: `${quantity(fact.orderQty)} ${uom}`.trim(),
     };
   };
   const liveRows = facts.map(toRow);
@@ -202,12 +201,15 @@ export const ProductionOrderScreen = ({
     {
       key: 'plannedStartDate',
       header: t.list.columns.plannedStartDate,
+      /* 값은 가운데(사용자 지시 2026-12-03). */
+      align: 'center',
       /* 정렬은 이 열 머리를 눌러 바꾼다(사용자 지시 2026-12-02) — 오래된순 ↔ 최신순, 서버가 줄 세운다. */
       sortable: true,
+      /* 표기는 YY.MM.DD(사용자 지시 2026-12-03) — 기계 값은 dateTime 에 그대로 둔다. */
       render: (row) =>
         row.fact.plannedStartDate ? (
           <time className="nowrap-cell mes-order-date" dateTime={row.fact.plannedStartDate}>
-            {row.fact.plannedStartDate}
+            {formatShortDate(row.fact.plannedStartDate)}
           </time>
         ) : (
           '—'
@@ -238,24 +240,47 @@ export const ProductionOrderScreen = ({
       header: t.list.columns.itemType,
       render: (row) => <span className="nowrap-cell">{row.itemType}</span>,
     },
+    /* 단위는 품목 유형 바로 뒤 자기 열에 한 번 — 수량 칸은 값만(사용자 지시 2026-12-03). */
+    {
+      key: 'uom',
+      header: t.list.columns.uom,
+      render: (row) => <span className="nowrap-cell">{row.uom}</span>,
+    },
     {
       key: 'orderQty',
       header: '생산 오더 수량',
       align: 'end',
-      render: (row) => <span className="nowrap-cell">{row.qtyLabel}</span>,
+      render: (row) => <span className="nowrap-cell">{quantity(row.fact.orderQty)}</span>,
     },
-    ...(['confirmedPlanQty', 'draftPlanQty', 'remainingQty'] as const).map(
-      (key): Column<WorklistRow> => ({
-        key,
-        header: t.list.columns[key],
-        align: 'end',
-        render: (row) => (
+    /*
+     * 편성 수량 = 편성 완료 + 편성 중(사용자 결정 2026-12-03 「편성 수량 하나로 합치기」) — 서버 남은 수량이 둘을 함께 빼므로
+     * 「생산 오더 = 편성 + 남은」이 늘 맞는다. 처리 화면 위 수량 칸과 같은 낱말. 편성 중인 건은 처리 상태가 「조치 필요」다.
+     */
+    {
+      key: 'planQty',
+      header: t.list.columns.planQty,
+      align: 'end',
+      render: (row) => {
+        const parts = [row.fact.confirmedPlanQty, row.fact.draftPlanQty].filter(
+          (value): value is number => typeof value === 'number',
+        );
+        return (
           <span className="nowrap-cell">
-            {typeof row.fact[key] === 'number' ? quantity(row.fact[key] as number) : '—'}
+            {parts.length === 0 ? '—' : quantity(parts.reduce((sum, value) => sum + value, 0))}
           </span>
-        ),
-      }),
-    ),
+        );
+      },
+    },
+    {
+      key: 'remainingQty',
+      header: t.list.columns.remainingQty,
+      align: 'end',
+      render: (row) => (
+        <span className="nowrap-cell">
+          {typeof row.fact.remainingQty === 'number' ? quantity(row.fact.remainingQty) : '—'}
+        </span>
+      ),
+    },
     {
       key: 'dueDate',
       header: t.list.columns.dueDate,
@@ -287,22 +312,12 @@ export const ProductionOrderScreen = ({
     {
       key: 'status',
       header: t.list.columns.status,
+      /* 값은 가운데(사용자 지시 2026-12-03). */
+      align: 'center',
       /* 일괄 동작 결과를 여기 대신 보이면 오더의 실제 상태(예: 조치 필요)가 가려진다. 건별 결과와 사유는 결과 영역(C-18)이 보인다. */
       render: (row) => <ProcessStateChip state={row.derived.state} />,
     },
-    {
-      key: 'reasons',
-      header: t.list.columns.reasons,
-      render: (row) => (
-        <ReasonChips
-          reasons={row.derived.reasons}
-          detail={{
-            orderQty: quantity(row.fact.orderQty),
-            uom: row.uom,
-          }}
-        />
-      ),
-    },
+    /* 「필요한 조치」 열은 뺐다(사용자 지시 2026-12-03) — 까닭은 처리 화면에서 본다. */
     {
       key: 'open',
       width: '2rem',
@@ -486,8 +501,8 @@ export const ProductionOrderScreen = ({
               caption={<span className="visually-hidden">{t.list.caption}</span>}
               columns={columns.filter((column) =>
                 hasPlanQuantities
-                  ? !['dueDate', 'itemCode', 'pending'].includes(column.key)
-                  : !['confirmedPlanQty', 'draftPlanQty', 'remainingQty'].includes(column.key),
+                  ? !['dueDate', 'pending'].includes(column.key)
+                  : !['planQty', 'remainingQty'].includes(column.key),
               )}
               rows={rows}
               getRowId={(row) => String(row.fact.productionOrderId)}

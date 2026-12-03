@@ -75,19 +75,21 @@ describe('WorkOrderProgressScreen', () => {
      * ⛔ 기준 시각이 흐르지 않으면 지연 판정이 통째로 틀린다. 계획 종료가 지난 W/O 가
      * 「지연」으로 서는지로 그것을 본다.
      */
+    /* 지연 열은 없다 — 넘긴 계획 종료를 빨강으로 적는다(사용자 지시 2026-12-03). */
     it('⛔ 계획 종료가 지난 W/O 를 지연으로 판정한다', async () => {
-      renderScreen();
+      const { container } = renderScreen();
 
-      expect(await screen.findByRole('cell', { name: t.list.delayed })).toBeInTheDocument();
+      await screen.findByText(/SYN-WO-0007/);
+      expect(container.ownerDocument.querySelector('.work-order-progress-late')).not.toBeNull();
     });
 
     it('아직 계획 종료가 오지 않았으면 지연이 아니다', async () => {
-      renderScreen({
+      const { container } = renderScreen({
         workOrders: [{ ...WORK_ORDER, plannedEndAt: '2026-12-31T18:00:00+09:00' }],
       });
 
       await screen.findByText(/SYN-WO-0007/);
-      expect(screen.queryByRole('cell', { name: t.list.delayed })).not.toBeInTheDocument();
+      expect(container.ownerDocument.querySelector('.work-order-progress-late')).toBeNull();
     });
 
     it('목록을 받지 못하면 그 사실을 알린다', async () => {

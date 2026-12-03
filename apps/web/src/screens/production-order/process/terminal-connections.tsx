@@ -154,26 +154,24 @@ export const TerminalConnections = ({
       className={`erp-wo-terminal-connections${plain ? ' is-plain' : ''}`}
       aria-label="연결 단말기"
     >
-      <div className="section-heading-row">
-        {!plain && <h3 className="section-title">연결 단말기</h3>}
-        {empty && target}
-        <span className="erp-wo-terminal-actions">
+      {(!plain || empty) && (
+        <div className="section-heading-row">
+          {!plain && <h3 className="section-title">연결 단말기</h3>}
+          {empty && target}
           {empty && !incomplete && workOrder.processId != null && (
-            <Link
-              className="action-link-button"
-              to={TERMINAL_SCREEN_PATH}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {c.openTerminals}
-            </Link>
+            <span className="erp-wo-terminal-actions">
+              <Link
+                className="action-link-button"
+                to={TERMINAL_SCREEN_PATH}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {c.openTerminals}
+              </Link>
+            </span>
           )}
-          {/* 테두리 없이 글자만(사용자 지시 2026-12-03). */}
-          <Button size="sm" variant="text" onClick={refresh}>
-            단말기 다시 조회
-          </Button>
-        </span>
-      </div>
+        </div>
+      )}
       {!plain && target}
       {!plain && workOrder.processId == null && (
         <p className="field-note">공정 연결 정보 확인 필요</p>
@@ -258,6 +256,12 @@ export const TerminalConnections = ({
           )}
         </>
       )}
+      {/* [단말기 다시 조회]는 표 아래 오른쪽 — 글자만(사용자 지시 2026-12-03). */}
+      <div className="erp-wo-terminal-foot">
+        <Button size="sm" variant="text" onClick={refresh}>
+          단말기 다시 조회
+        </Button>
+      </div>
     </section>
   );
 };

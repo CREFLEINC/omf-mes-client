@@ -5653,6 +5653,14 @@ dialog.routing-history-dialog {
   gap: var(--space-2);
 }
 
+/* 「조건 더보기」 안의 「취소 포함」(사용자 지시 2026-12-03) — 이름표가 위에 붙는 칸들과 바닥을 맞춘다. */
+.work-order-progress-filter-check {
+  display: flex;
+  align-self: flex-end;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
 .work-order-progress-table {
   min-width: 0;
   max-width: 100%;
@@ -5661,6 +5669,46 @@ dialog.routing-history-dialog {
 
 .work-order-progress-table table {
   min-width: 72rem;
+}
+
+/* 칸은 한 줄 — 긴 생산라인 · 품목명은 글자를 줄여 맞춘다(사용자 지시 2026-12-03). */
+.work-order-progress-table td {
+  white-space: nowrap;
+}
+
+.work-order-progress-table .work-order-progress-line-name,
+.work-order-progress-table .work-order-progress-item-name {
+  display: block;
+}
+
+.work-order-progress-table .work-order-progress-line-name {
+  max-width: 8rem;
+}
+
+.work-order-progress-table .work-order-progress-item-name {
+  max-width: 13rem;
+}
+
+/*
+ * 표 보기 — 숫자(열 align 'end')는 오른쪽, 교대 · 상태 · 계획 종료(align 'center')는 가운데(사용자 지시 2026-12-03). 화면 공용
+ * 「본문칸 왼쪽」 규칙(!important)보다 무거워야 이긴다.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .work-order-progress-table
+  tbody
+  > tr
+  > td[data-align='end'] {
+  text-align: right !important;
+}
+
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .work-order-progress-table
+  tbody
+  > tr
+  > td[data-align='center'] {
+  text-align: center !important;
 }
 
 .work-order-progress-table caption,
@@ -5686,11 +5734,14 @@ dialog.routing-history-dialog {
   color: var(--semantic-error-text);
 }
 
-/* 달성률 한 칸 — 막대와 숫자를 한 줄에(C-16). 숫자 자리는 고정해 막대 끝이 줄마다 맞는다. */
+/*
+ * 달성률 한 칸 — 막대와 숫자를 한 줄에(C-16). 숫자 자리는 고정해 막대 끝이 줄마다 맞는다. 막대와 숫자 사이는 좁게
+ * (사용자 지시 2026-12-03) — 숫자 자리도 「100%」가 겨우 드는 폭.
+ */
 .work-order-progress-rate {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   vertical-align: middle;
 }
 
@@ -5699,10 +5750,11 @@ dialog.routing-history-dialog {
   width: 4.5rem;
 }
 
+/* 숫자는 막대 바로 옆 — 짧은 값(0%)도 막대와 떨어지지 않는다. 자리 폭은 「100%」만큼 잡아 칸 끝이 줄마다 같다. */
 .work-order-progress-rate-text {
-  min-width: 3rem;
+  min-width: 2.5rem;
   font-variant-numeric: tabular-nums;
-  text-align: end;
+  text-align: start;
 }
 
 /* 요약 줄의 달성률은 막대를 넓게 — 조건 전체의 값이라 표의 한 줄보다 크게 읽힌다. */
@@ -5940,14 +5992,14 @@ dialog.routing-history-dialog {
   text-align: center;
 }
 /*
- * 일정 모드의 행번호 · 공정 · 교대 · 상태 · 달성률 칸은 가운데, 수량 · 불량은 오른쪽(사용자 지시 2026-12-03) — 화면 공용 「본문칸 왼쪽」 규칙(!important)보다
- * 무거워야 이긴다.
+ * 일정 모드의 행번호 · 공정 · 상태 · 달성률 칸은 가운데, 수량 · 불량은 오른쪽, 교대는 왼쪽(사용자 지시 2026-12-03) — 화면 공용
+ * 「본문칸 왼쪽」 규칙(!important)보다 무거워야 이긴다.
  */
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
   .work-order-progress-tl
   tr
-  > :is(:nth-child(1), :nth-child(4), :nth-child(5), :nth-child(6), :nth-child(9)) {
+  > :is(:nth-child(1), :nth-child(4), :nth-child(6), :nth-child(9)) {
   text-align: center !important;
 }
 /* 수량 · 불량은 숫자라 오른쪽 — 자릿수가 맞는다. */
@@ -26068,6 +26120,29 @@ dialog.reference-picker-wide {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * 수량 칸(열 align 'end')은 오른쪽(사용자 지시 2026-12-03) — 자릿수가 맞는다. 화면 공용 「본문칸 왼쪽」 규칙(!important)보다
+ * 무거워야 이긴다. 머리칸은 공용 규칙대로 가운데.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .erp-wo-table
+  tbody
+  > tr
+  > td[data-align='end'] {
+  text-align: right !important;
+}
+
+/* 계획 시작일 · 처리 상태(열 align 'center')는 가운데(사용자 지시 2026-12-03). */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .erp-wo-table
+  tbody
+  > tr
+  > td[data-align='center'] {
+  text-align: center !important;
+}
+
 /* 머리 정보는 잘라 숨기지 않고 라벨·값 한 쌍을 유지하며 다음 줄로 보낸다. */
 .erp-wo-summary {
   flex-wrap: wrap;
@@ -36943,6 +37018,102 @@ main > .process-page:has(.erp-wo-summary) {
 .erp-wo-revision-quantity {
   font-variant-numeric: tabular-nums;
 }
+
+/*
+ * Routing 상세 A안(사용자 결정 2026-12-03) — 공정 하나 = 한 줄. 머리는 「표준 · 필수 · 관리」 두 단, 조건은 ✓ / —.
+ * 칸은 좁게 · 한 줄 · 세로 가운데. 팝업 표를 모두 가운데로 맞추는 공용 규칙(!important)보다 무거워야 공정 · 숫자 칸이 이긴다.
+ */
+/* 공정 이름이 잘리지 않게 BOM 상세처럼 넓힌다. 화면이 좁으면 화면 폭까지만. */
+dialog.routing-detail-dialog {
+  width: min(56rem, calc(100vw - var(--space-8)));
+  max-width: min(56rem, calc(100vw - var(--space-8)));
+}
+.erp-wo-routing-table .is-group-start {
+  border-left: 1px solid var(--outline-variant);
+}
+.erp-wo-routing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.erp-wo-routing-head > strong {
+  font: var(--type-title-sm);
+}
+.erp-wo-routing-head > span:last-child {
+  margin-left: var(--space-1);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.erp-wo-routing-table col.is-seq {
+  width: 3rem;
+}
+.erp-wo-routing-table col.is-cycle {
+  width: 4.25rem;
+}
+.erp-wo-routing-table col.is-yield {
+  width: 3.75rem;
+}
+.erp-wo-routing-table col.is-flag {
+  width: 3rem;
+}
+.erp-wo-routing-table col.is-outputLotRequired,
+.erp-wo-routing-table col.is-materialInputManaged {
+  width: 4.25rem;
+}
+.erp-wo-routing-table th,
+.erp-wo-routing-table td {
+  padding: 0 var(--space-2);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.erp-wo-routing-table th {
+  height: 1.75rem;
+  font: var(--type-label-md);
+}
+.erp-wo-routing-table thead tr:first-child th {
+  color: var(--on-surface-variant);
+}
+.erp-wo-routing-table td {
+  height: 2.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.erp-wo-routing-table.erp-wo-routing-table.erp-wo-routing-table td.is-start {
+  text-align: left !important;
+}
+.erp-wo-routing-table.erp-wo-routing-table.erp-wo-routing-table td.is-end {
+  text-align: right !important;
+}
+.erp-wo-routing-operation {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.erp-wo-routing-operation > span {
+  margin-left: var(--space-2);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.erp-wo-routing-flag {
+  vertical-align: middle;
+}
+.erp-wo-routing-flag.is-on {
+  color: var(--semantic-info);
+}
+.erp-wo-routing-flag.is-off,
+.erp-wo-routing-flag.is-unknown {
+  color: var(--on-surface-variant);
+}
+.erp-wo-routing-legend {
+  display: flex;
+  gap: var(--space-4);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+.erp-wo-routing-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
 /* BOM 상세 창 (omf-all-around#320) */
 /* 자품목 표(여섯 칸)가 가로로 밀리지 않게 DS 「lg」보다 넓힌다. 화면이 좁으면 화면 폭까지만. */
 dialog.bom-detail-dialog {
@@ -37001,6 +37172,10 @@ dialog.bom-detail-dialog {
 .bom-detail-item strong,
 .bom-detail-item span {
   display: block;
+}
+/* 자품목 칸은 왼쪽(사용자 지시 2026-12-03) — 팝업 표를 모두 가운데로 맞추는 공용 규칙(!important)보다 무거워야 이긴다. */
+.bom-detail-dialog .bom-detail-table.bom-detail-table td.bom-detail-item {
+  text-align: left !important;
 }
 .bom-detail-item strong {
   font-weight: 600;
@@ -48621,6 +48796,39 @@ dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [
   > tr
   > td {
   text-align: center !important;
+}
+/*
+ * BOM 구성 표만 — 숫자(소요량 · 필요 · 가용 수량 · 로스율)는 오른쪽, 자재명은 왼쪽, 나머지는 가운데(사용자 지시 2026-12-03).
+ * 위 「모두 가운데」보다 무거워야 이긴다.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .erp-wo-inline-revision
+  .erp-wo-dense-table.erp-wo-bom-table
+  > tbody
+  > tr
+  > td.numeric {
+  text-align: right !important;
+}
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .erp-wo-inline-revision
+  .erp-wo-dense-table.erp-wo-bom-table
+  > tbody
+  > tr
+  > td.fixed-name {
+  text-align: left !important;
+}
+/* 열 폭 합만큼만 — 상자도 표 폭에 맞춰 줄어 칸 사이가 벌어지지 않는다. 좁은 창에서는 가로 스크롤. */
+.erp-wo-dense-table-scroll.is-compact {
+  width: fit-content;
+}
+.erp-wo-dense-table-scroll.is-compact > .erp-wo-dense-table {
+  width: auto;
+}
+.erp-wo-dense-table-scroll.is-compact th,
+.erp-wo-dense-table-scroll.is-compact td {
+  padding-inline: 6px;
 }
 /* 자동 분배 창의 분배 조건 표도 값은 모두 가운데(사용자 지시 2026-12-03) — 같은 공용 규칙을 이긴다. */
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]

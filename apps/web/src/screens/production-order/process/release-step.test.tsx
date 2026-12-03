@@ -138,8 +138,7 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('US2-4 생산일 · 출고 작업일은 「생산계획」 줄에 보이고 반영 사항은 「자재 출고일 MM-DD 외 N일」, 규칙 문장은 ⓘ', async () => {
-    const user = userEvent.setup();
+  it('US2-4 생산일 · 출고 작업일은 「생산계획」 줄에 보이고 반영 사항은 「자재 출고일 MM-DD 외 N일」, 규칙 문장은 ⓘ', () => {
     const later = addDays(plantToday(), 10);
     const latest = addDays(plantToday(), 12);
     const issueDates = new Map<number, IssueDates>([
@@ -148,11 +147,10 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     ]);
     renderStep({ issueDates });
 
-    /* 접어 둔 줄의 요약에 자재 출고일이 보이고, 펼치면 자재 출고일 · 생산일 칸이 나온다. */
+    /* 줄 요약에 자재 출고일이 보이고, 처음부터 펼친 줄에 자재 출고일 · 생산일 칸이 나온다. */
     const plan = screen.getByRole('button', { name: new RegExp(c.plan) });
     expect(plan).toHaveTextContent(`${pw.issueWorkDate} ${later.slice(5)}`);
-    expect(screen.queryByRole('rowheader', { name: pw.productionDate })).not.toBeInTheDocument();
-    await user.click(plan);
+    expect(plan).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('rowheader', { name: pw.issueWorkDate })).toBeInTheDocument();
     expect(screen.getByRole('rowheader', { name: pw.productionDate })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: addDays(later, 1) })).toBeInTheDocument();
@@ -237,8 +235,7 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     ).toBeInTheDocument();
   });
 
-  it('근무일 정책을 못 읽으면 출고 작업일을 「배포 때 정함」으로 두고 날짜를 지어내지 않는다', async () => {
-    const user = userEvent.setup();
+  it('근무일 정책을 못 읽으면 출고 작업일을 「배포 때 정함」으로 두고 날짜를 지어내지 않는다', () => {
     renderStep({
       issueDates: new Map([
         [1, { productionDate: '2026-11-23', issueWorkDate: null, undetermined: true }],
@@ -250,7 +247,6 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     expect(screen.getByRole('button', { name: pw.materialsUndetermined })).toBeInTheDocument();
     const plan = screen.getByRole('button', { name: new RegExp(c.plan) });
     expect(plan).toHaveTextContent(`${pw.issueWorkDate} ${pw.decidedAtRelease}`);
-    await user.click(plan);
     expect(screen.getByRole('cell', { name: pw.decidedAtRelease })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: '2026-11-23' })).toBeInTheDocument();
   });

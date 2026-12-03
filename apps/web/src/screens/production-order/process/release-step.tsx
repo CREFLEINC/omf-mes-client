@@ -601,7 +601,7 @@ const MoldNameCell = ({ id }: { id: number | null | undefined }) => {
  *
  * - 맨 위: 배포 시 반영 사항(전체 값).
  * - 왼쪽: 배포 작업지시 목록. 확인 칸(계획 · 4M · 자재 · 단말기)으로 열어 보지 않고도 확인할 작업지시가 보인다.
- * - 오른쪽: 고른 작업지시의 확인 항목 넷. 확인이 필요한 줄만 펼친 채로 열리고 나머지는 한 줄 요약이다.
+ * - 오른쪽: 고른 작업지시의 확인 항목 넷. 모두 펼친 채로 열린다(2026-12-03) — 접으면 한 줄 요약이다.
  */
 export const ReleaseStep = ({
   onSelectedWorkOrderChange,
@@ -625,7 +625,7 @@ export const ReleaseStep = ({
   const { client } = useApiClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [localCleared, setLocalCleared] = useState(false);
-  /* 줄을 손수 펼치거나 접은 것 — 작업지시를 바꿔도 그대로 둔다. 손대지 않은 줄은 확인이 필요할 때만 펼친다. */
+  /* 줄을 손수 펼치거나 접은 것 — 작업지시를 바꿔도 그대로 둔다. 손대지 않은 줄은 펼쳐 둔다(사용자 지시 2026-12-03). */
   const [opened, setOpened] = useState<Partial<Record<CheckKey, boolean>>>({});
   const cleared = workOrderCleared ?? localCleared;
   const detailRef = useRef<HTMLDivElement>(null);
@@ -780,7 +780,8 @@ export const ReleaseStep = ({
   const selectedFact = selectedIndex < 0 ? undefined : facts[selectedIndex]?.data;
   const isOpen = (key: CheckKey): boolean => {
     const check = selectedRow?.checks[key];
-    return opened[key] ?? (check === undefined || check.state === 'warn');
+    /* 상세 정보는 처음부터 펼친다(사용자 지시 2026-12-03 「기본적으로 펴져 있는 상태」). 대상 없음 줄은 펼칠 것이 없다. */
+    return opened[key] ?? check?.state !== 'none';
   };
   const rowProps = (key: CheckKey): RowProps => ({
     open: isOpen(key),

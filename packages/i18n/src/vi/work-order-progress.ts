@@ -30,6 +30,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     chipProcess: (value: string): string => `Công đoạn: ${value}`,
     shift: 'Ca',
     chipShift: (value: string): string => `Ca: ${value}`,
+    includeCancelled: 'Gồm đã hủy',
 
     /** ⛔ 「고르지 않음」이 아니라 무엇이 조회되는지를 적는다. */
     all: 'Tất cả',
@@ -48,12 +49,13 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
   list: {
     title: 'Danh sách',
     columns: {
-      workOrderNo: 'Số W/O',
+      workOrderNo: 'Số W/O MES',
       productionLine: 'Dòng',
       itemId: 'Mặt hàng',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       process: 'Công đoạn',
+      shift: 'Ca',
       orderQty: 'Lệnh',
       goodQty: 'Đạt',
       defectQty: 'Lỗi',
@@ -63,7 +65,6 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
       achievementRate: 'Tỷ lệ đạt',
       statusCode: 'Trạng thái',
       plannedEndAt: 'Kết thúc kế hoạch',
-      delay: 'Trễ',
     },
 
     /** 「0」이 아니라 「모른다」는 뜻이다. */

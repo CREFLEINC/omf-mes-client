@@ -69,6 +69,8 @@ const Grid = ({
   storageName = label,
   columns,
   widths,
+  compact = false,
+  className,
   children,
 }: {
   label: string;
@@ -76,6 +78,9 @@ const Grid = ({
   storageName?: string;
   columns: string[];
   widths: number[];
+  /** 표를 상자 폭까지 늘리지 않고 열 폭 합만큼 — 칸 사이가 벌어지지 않는다(BOM 구성, 사용자 지시 2026-12-03). */
+  compact?: boolean;
+  className?: string;
   children: ReactNode;
 }) => {
   const resized = useColumnWidths(
@@ -112,14 +117,16 @@ const Grid = ({
       <div
         ref={scroller}
         style={resized.style}
-        className="erp-wo-dense-table-scroll"
+        className={`erp-wo-dense-table-scroll${compact ? ' is-compact' : ''}`}
         role="region"
         aria-label={`${label} 가로 스크롤 표`}
       >
         <table
-          className="erp-wo-dense-table"
+          className={`erp-wo-dense-table${className === undefined ? '' : ` ${className}`}`}
           style={{
-            minWidth: `max(100%, ${resized.columns.reduce((sum, col) => sum + Number.parseFloat(col.width ?? '0'), 0)}px)`,
+            minWidth: compact
+              ? `${resized.columns.reduce((sum, col) => sum + Number.parseFloat(col.width ?? '0'), 0)}px`
+              : `max(100%, ${resized.columns.reduce((sum, col) => sum + Number.parseFloat(col.width ?? '0'), 0)}px)`,
           }}
         >
           <caption className="visually-hidden">{label}</caption>
@@ -300,7 +307,10 @@ export const BomTable = ({
       {rows.length ? (
         <Grid
           label="BOM 구성"
-          storageName={withAvailability ? 'BOM 구성 가용 수량' : 'BOM 구성'}
+          /* 열 폭을 좁힌 기본값(2026-12-03)이 예전에 저장한 폭에 덮이지 않게 저장 이름을 바꾼다. */
+          storageName={withAvailability ? 'BOM 구성 가용 수량 v2' : 'BOM 구성 v2'}
+          compact
+          className="erp-wo-bom-table"
           columns={[
             '자재 코드',
             '자재명',
@@ -315,17 +325,17 @@ export const BomTable = ({
             '자동 차감',
           ]}
           widths={[
-            104,
+            96,
             180,
-            105,
-            52,
-            ...(withAvailability ? [150, 130, 90] : []),
-            65,
-            65,
-            135,
-            135,
-            70,
-            70,
+            60,
+            44,
+            ...(withAvailability ? [84, 84, 64] : []),
+            56,
+            64,
+            84,
+            100,
+            64,
+            64,
           ]}
         >
           {shown.map((row) => {

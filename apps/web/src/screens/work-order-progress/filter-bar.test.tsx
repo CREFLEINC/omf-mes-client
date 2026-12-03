@@ -18,6 +18,7 @@ const APPLIED: ProgressFilters = {
   keyword: '',
   itemQ: '',
   shiftId: '',
+  includeCancelled: false,
 };
 
 const lookup = (overrides: Partial<NameLookup> = {}): NameLookup => ({
@@ -136,6 +137,32 @@ describe('ProgressFilterBar', () => {
       });
 
       expect(screen.getByText(t.chipShift('야간'))).toBeVisible();
+    });
+
+    /* 취소 W/O 는 기본으로 빼고, 「조건 더보기」 안의 체크박스로 넣는다(사용자 지시 2026-12-03). */
+    it('「취소 포함」은 「조건 더보기」 안에 있고, 켜고 [조회]하면 넘긴다', async () => {
+      const { onSearch, user } = renderBar();
+      const check = screen.getByRole('checkbox', { name: t.includeCancelled, hidden: true });
+
+      expect(check).not.toBeVisible();
+      expect(check).not.toBeChecked();
+      await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+      await user.click(check);
+      expect(onSearch).not.toHaveBeenCalled();
+      await user.click(searchButton());
+
+      expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ includeCancelled: true }));
+    });
+
+    it('접혀 있을 때 켜진 「취소 포함」은 칩이 되고 ×가 끈다', async () => {
+      const applied = { ...APPLIED, includeCancelled: true };
+      const { onSearch, user } = renderBar({ appliedFilters: applied });
+
+      await user.click(
+        screen.getByRole('button', { name: messages.common.filterMore.remove(t.includeCancelled) }),
+      );
+
+      expect(onSearch).toHaveBeenCalledWith({ ...applied, includeCancelled: false });
     });
 
     it('접힌 칸(공정)에 걸린 조건만 칩이 되고 ×가 그 조건만 풀어 조회한다', async () => {

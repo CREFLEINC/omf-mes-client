@@ -141,7 +141,7 @@
 .release-check-row-head {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   width: 100%;
   min-height: 3rem;
   padding: 0 var(--space-1);
@@ -162,9 +162,10 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
+/* 제목 칸은 가장 긴 제목(「연결 단말기」)만큼 — 요약이 왼쪽으로 붙어 줄임표가 덜 생긴다(사용자 지시 2026-12-03). */
 .release-check-row-title {
   flex: none;
-  width: 8.5rem;
+  width: 5.25rem;
   font-weight: 500;
 }
 /* 요약 — 값 칸을 간격으로 나눈다(가운뎃점 · 쉼표로 잇지 않는다). 이름표는 작고 흐리게. */
@@ -184,6 +185,15 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* 접힌 줄의 요약은 작은 글씨(12px) · 좁은 간격 — 한 줄에 더 많이 든다(사용자 지시 2026-12-03). */
+.release-check-row-summary {
+  gap: var(--space-3);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.release-check-row-summary .release-check-summary-label {
+  font-size: 0.6875rem;
 }
 /* 펼침 화살표는 늘 오른쪽 끝 — 요약이 없고 칩만 있어도 칩은 제목 바로 뒤에 온다. */
 .release-check-row-toggle {
@@ -245,6 +255,11 @@
   flex: none;
   align-items: center;
   gap: var(--space-2);
+}
+/* [단말기 다시 조회] — 표(또는 찾은 기준 줄) 아래 오른쪽 끝(사용자 지시 2026-12-03). */
+.erp-wo-terminal-foot {
+  display: flex;
+  justify-content: flex-end;
 }
 /* 표 이름은 줄 제목이 이미 말한다 — 보조기기에만 남긴다. */
 .erp-wo-terminal-connections.is-plain caption {

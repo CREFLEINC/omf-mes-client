@@ -32,6 +32,7 @@ const filters = (overrides: Partial<ProgressFilters> = {}): ProgressFilters => (
   keyword: '',
   itemQ: '',
   shiftId: '',
+  includeCancelled: false,
   ...overrides,
 });
 
@@ -57,6 +58,53 @@ describe('readFilters', () => {
       keyword: 'WO-1',
       itemQ: 'SYN-IT',
       shiftId: '42',
+      includeCancelled: false,
+    });
+    expect(readFilters(params('from=2026-08-01&to=2026-08-30&cancel=1'), TODAY)).toMatchObject({
+      includeCancelled: true,
+    });
+  });
+
+  /* 취소는 기본으로 뺀다 — 마스터의 상태 가운데 취소만 빼고 쉼표로 묶어 보낸다(사용자 지시 2026-12-03). */
+  describe('취소 포함', () => {
+    const CODES = ['PLANNED', 'RELEASED', 'CANCELLED'];
+
+    it('끄면 목록 · 상태 칩 건수 모두 취소를 뺀 상태들로 묻는다', () => {
+      expect(toProgressListQuery(filters(), DEFAULT_SORT, 1, KST, 50, CODES)?.statusCode).toBe(
+        'PLANNED,RELEASED',
+      );
+      expect(toStatusCountQuery(filters({ statusCode: 'PLANNED' }), KST, CODES)?.statusCode).toBe(
+        'PLANNED,RELEASED',
+      );
+      /* 고른 상태가 있으면 목록은 그 상태 하나. */
+      expect(
+        toProgressListQuery(filters({ statusCode: 'PLANNED' }), DEFAULT_SORT, 1, KST, 50, CODES)
+          ?.statusCode,
+      ).toBe('PLANNED');
+    });
+
+    it('켜면 상태를 걸지 않는다', () => {
+      const applied = filters({ includeCancelled: true });
+      expect(toProgressListQuery(applied, DEFAULT_SORT, 1, KST, 50, CODES)).not.toHaveProperty(
+        'statusCode',
+      );
+      expect(
+        toStatusCountQuery({ ...applied, statusCode: 'PLANNED' }, KST, CODES),
+      ).not.toHaveProperty('statusCode');
+    });
+
+    it('상태 선택지를 받는 중이면 조회를 미루고, 받지 못했으면 빼지 않는다', () => {
+      expect(toProgressListQuery(filters(), DEFAULT_SORT, 1, KST, 50, null)).toBeNull();
+      expect(toProgressListQuery(filters(), DEFAULT_SORT, 1, KST, 50, [])).not.toHaveProperty(
+        'statusCode',
+      );
+    });
+
+    it('주소에는 켰을 때만 cancel=1 을 싣는다', () => {
+      expect(
+        toAppliedSearchParams(params(''), filters({ includeCancelled: true }), 1).get('cancel'),
+      ).toBe('1');
+      expect(toAppliedSearchParams(params('cancel=1'), filters(), 1).has('cancel')).toBe(false);
     });
   });
 

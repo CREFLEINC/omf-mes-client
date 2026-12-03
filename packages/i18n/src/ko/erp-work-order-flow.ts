@@ -165,16 +165,20 @@ export const erpWorkOrderFlow = {
       itemCode: '품목 코드',
       itemName: '품목명',
       itemType: '품목 유형',
+      uom: '단위',
       orderQty: 'ERP W/O 수량',
       plannedStartDate: '계획 시작일',
       dueDate: '납기일',
-      /* 목록 수량 열 — 생산계획 위 수량 칸과 같은 낱말(사용자 지시 2026-12-03). */
+      /*
+       * 목록 수량 열 — 생산계획 위 수량 칸과 같은 낱말(사용자 지시 2026-12-03). 편성 수량 = 편성 완료 + 편성 중
+       * (사용자 결정 2026-12-03 「편성 수량 하나로 합치기」). 완료 · 중 두 이름은 여러 ERP W/O 편성 화면의 두 열이 쓴다.
+       */
+      planQty: '편성 수량',
       confirmedPlanQty: '편성 완료 수량',
       draftPlanQty: '편성 중 수량',
       remainingQty: '남은 수량',
       pendingWorkOrders: '배포 전 W/O',
       status: '처리 상태',
-      reasons: '필요한 조치',
       open: '이동',
     },
     /** 배포 전 W/O 수 / 취소되지 않은 W/O 수. W/O가 없으면 「0 / 0」이다. */

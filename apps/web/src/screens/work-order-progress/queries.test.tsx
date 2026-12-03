@@ -23,6 +23,7 @@ const filters = (overrides: Partial<ProgressFilters> = {}): ProgressFilters => (
   keyword: '',
   itemQ: '',
   shiftId: '',
+  includeCancelled: false,
   ...overrides,
 });
 
