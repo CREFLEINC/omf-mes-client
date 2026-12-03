@@ -18110,16 +18110,28 @@ dialog.layout-editor-dialog {
  * 「실사 입력」 실사 위치 · 미실사 위치 고르기 — 흐린 문구(「미실사 위치를 선택하세요」) + 펼침 표시가 다 들어가는 정한 폭.
  * 전 화면 조회 줄 선택칸 176px 규칙보다 무겁게 클래스를 겹친다.
  */
-/* 폭 = 흐린 문구 글자 폭 + 상자 안 여백 · 펼침 표시(64px), 덤 없이(사용자 지시 2026-12-03 · 약 650px 칸에서 단추와 한 줄). */
+/*
+ * 폭 = 흐린 문구 글자 폭 + 상자 안 여백 · 펼침 표시(64px), 덤 없이(사용자 지시 2026-12-03 · 약 650px 칸에서 단추와 한 줄).
+ * 값이 있는 칸은 칸이 좁으면 120px 까지 줄어(값은 「…」) 단추를 같은 줄에 둔다 — 줄바꿈은 줄어든 폭으로 판단하므로
+ * 기본 폭을 최소 폭으로 두고 최대 폭까지 늘린다. 빈 칸은 흐린 문구가 다 보이는 폭 그대로.
+ */
 .filter-bar > .field-cell.stock-status-count-location.stock-status-count-location.stock-status-count-location {
-  flex: 0 0 auto;
-  width: 220px;
-  min-width: 0;
-  max-width: 100%;
+  flex: 1 1 120px;
+  width: auto;
+  min-width: 120px;
+  max-width: 220px;
 }
 
 .filter-bar > .field-cell.stock-status-count-location.stock-status-count-location-uncounted.stock-status-count-location {
-  width: 236px;
+  max-width: 236px;
+}
+
+.filter-bar > .field-cell.stock-status-count-location.stock-status-count-location.is-empty.stock-status-count-location {
+  flex: 0 0 220px;
+}
+
+.filter-bar > .field-cell.stock-status-count-location.stock-status-count-location-uncounted.is-empty.stock-status-count-location {
+  flex: 0 0 236px;
 }
 
 .filter-bar > .field-cell.stock-status-count-location.stock-status-count-location.stock-status-count-location > :not(.field-label) {

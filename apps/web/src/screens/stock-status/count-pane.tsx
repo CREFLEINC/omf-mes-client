@@ -711,7 +711,9 @@ export const CountPane = ({
       isPending: boolean,
     ): ReactNode => (
       /* 본 화면 조회 줄 칸과 같은 모양 — 이름은 위, 고르기는 아래(사용자 지시 2026-12-03). */
-      <div className={`field-cell stock-status-count-location stock-status-count-location-${key}`}>
+      <div
+        className={`field-cell stock-status-count-location stock-status-count-location-${key}${value === null ? ' is-empty' : ''}`}
+      >
         <FieldLabel htmlFor={`${reasonIdRoot}-loc-${key}`} label={label} />
         <Select
           id={`${reasonIdRoot}-loc-${key}`}

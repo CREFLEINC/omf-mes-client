@@ -193,7 +193,12 @@ export const RowDetailPane = ({
           <Table
             density="compact"
             aria-label={t.rowDetail.pending}
-            columns={decisionColumns}
+            /* 블라인드 실사 동안 처리 대기 수량도 내지 않는다(다른 수량 칸과 같은 규칙 · 사용자 지시 2026-12-03). */
+            columns={
+              hideQuantities
+                ? decisionColumns.filter((column) => column.key !== 'qty')
+                : decisionColumns
+            }
             rows={pending.data ?? []}
             getRowId={(d) => String(d.dispositionDecisionId)}
             empty={<EmptyState size="sm" title={t.rowDetail.noPending} />}
