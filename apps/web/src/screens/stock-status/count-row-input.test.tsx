@@ -1,0 +1,268 @@
+import { messages } from '@omf-mes/i18n';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it } from 'vitest';
+
+import {
+  createStubFetch,
+  jsonResponse,
+  renderWithProviders,
+  type StubRoute,
+} from '../../test/api-harness';
+import { countDetailBody, countLineResponse, uncountedLineResponse } from '../stocktaking/fixtures';
+import { EMPTY_LINE_DRAFTS, setDraftQty, setDraftReason, type LineDrafts } from '../stocktaking/line-draft';
+import { lineStartOf, type LineStart, type LineStarts } from './count-lines';
+import { CountRowInput, type CountTarget } from './count-row-input';
+import type { StockCountState } from './use-stock-count';
+
+/*
+ * 정보 탭 「실사 입력」(omf-all-around#393 · PR #1881 리뷰 Major 3) — 저장 단추 막힘 · 저장 흐름 · 위치별 결과 ·
+ * [못 한 위치 다시 저장] · 권한 없으면 조회만.
+ */
+const ts = messages.stocktaking.inStatus;
+const COUNT_ID = 9001;
+const DETAIL_PATH = `/inventory/counts/${String(COUNT_ID)}`;
+const LINES_PATH = `${DETAIL_PATH}/lines`;
+const ITEM = 9301;
+const LOC_A = 9701;
+const LOC_B = 9702;
+const LINE_A = 9401;
+const LINE_B = 9411;
+
+const listBody = (items: unknown[]) => ({ items, page: { page: 1, size: 200, total: items.length } });
+
+const isGet = (request: Request, pathname: string): boolean =>
+  request.method === 'GET' && new URL(request.url).pathname === pathname;
+
+interface Server {
+  /** 위치마다 서버가 들고 있는 줄. 시험이 중간에 바꿔 「남이 저장함」을 만든다. */
+  lines: Record<number, ReturnType<typeof countLineResponse>[]>;
+  puts: { locationId: number; lines: { inventoryCountLineId: number; countedQty: number }[] }[];
+  failPutAt: number | null;
+}
+
+const routesOf = (server: Server): StubRoute[] => [
+  {
+    match: (request) => isGet(request, DETAIL_PATH),
+    respond: () => jsonResponse(countDetailBody({ inventoryCountId: COUNT_ID }), { headers: { ETag: '1' } }),
+  },
+  {
+    match: (request) => isGet(request, LINES_PATH),
+    respond: (request) => {
+      const query = new URL(request.url).searchParams;
+      const locationId = query.get('locationId');
+      const items =
+        locationId === null
+          ? Object.values(server.lines).flat()
+          : (server.lines[Number(locationId)] ?? []);
+
+      return jsonResponse(listBody(items));
+    },
+  },
+  {
+    match: (request) => request.method === 'PUT' && new URL(request.url).pathname === LINES_PATH,
+    respond: async (request) => {
+      const body = (await request.json()) as Server['puts'][number];
+      server.puts.push(body);
+
+      if (server.failPutAt === body.locationId) {
+        return jsonResponse({ message: '' }, { status: 500 });
+      }
+
+      return jsonResponse(listBody([]));
+    },
+  },
+  {
+    match: (request) => isGet(request, '/mdm/uoms'),
+    respond: () =>
+      jsonResponse(listBody([{ uomId: 9501, uomCode: 'EA', uomName: '개', decimalScale: 0, isActive: true }])),
+  },
+  {
+    match: (request) => /^\/mdm\/items\/\d+$/.test(new URL(request.url).pathname),
+    respond: () => jsonResponse({ item: { itemId: ITEM, itemCode: 'SAMPLE-ITEM-01', itemName: '합성 품목 가' } }),
+  },
+  /* 코드 목록 · 조정 · LOT 은 빈 목록 — 사유는 코드 목록이 비어 있어도 차이가 없으면 필요 없다. */
+  { match: (request) => request.method === 'GET', respond: () => jsonResponse(listBody([])) },
+];
+
+/** 화면의 `useStockCount` 가 들고 있는 입력 상태와 같은 모양 — 시험이 직접 든다. */
+const Harness = ({ target, isReadOnly = false }: { target: CountTarget; isReadOnly?: boolean }) => {
+  const [drafts, setDrafts] = useState<LineDrafts>(EMPTY_LINE_DRAFTS);
+  const [starts, setStarts] = useState<LineStarts>({});
+  const remember = (line: Parameters<StockCountState['changeQty']>[0]) => {
+    setStarts((prev): Record<number, LineStart> =>
+      line.inventoryCountLineId in prev ? prev : { ...prev, [line.inventoryCountLineId]: lineStartOf(line) },
+    );
+  };
+  const state: StockCountState = {
+    column: { countId: COUNT_ID, isActive: true, isBlind: false, detail: undefined, isClosed: false, refetch: () => undefined },
+    inProgress: [],
+    chooseCount: () => undefined,
+    drafts,
+    starts,
+    changeQty: (line, text) => {
+      remember(line);
+      setDrafts((prev) => setDraftQty(prev, line.inventoryCountLineId, text));
+    },
+    changeReason: (line, code) => {
+      remember(line);
+      setDrafts((prev) => setDraftReason(prev, line.inventoryCountLineId, code));
+    },
+    clearDrafts: (lineIds) => {
+      setDrafts((prev) => {
+        if (lineIds === undefined) return EMPTY_LINE_DRAFTS;
+        const next: Record<number, LineDrafts[number]> = { ...prev };
+        for (const id of lineIds) delete next[id];
+        return next;
+      });
+    },
+    markClosed: () => undefined,
+  };
+
+  return (
+    <CountRowInput
+      inventoryCountId={COUNT_ID}
+      isBlind={false}
+      target={target}
+      targetTitle="SAMPLE-ITEM-01"
+      locationLookup={{
+        entries: [
+          { value: String(LOC_A), label: 'LOC-A', isActive: true },
+          { value: String(LOC_B), label: 'LOC-B', isActive: true },
+        ],
+        isError: false,
+        isLoading: false,
+      }}
+      knownLotNames={new Map([[9601, 'LOT-1']])}
+      state={state}
+      isReadOnly={isReadOnly}
+    />
+  );
+};
+
+const ITEM_TARGET: CountTarget = { kind: 'item', itemId: ITEM };
+
+const twoLocationServer = (): Server => ({
+  lines: {
+    [LOC_A]: [uncountedLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, systemQty: 10 })],
+    [LOC_B]: [uncountedLineResponse({ inventoryCountLineId: LINE_B, locationId: LOC_B, itemId: ITEM, systemQty: 10 })],
+  },
+  puts: [],
+  failPutAt: null,
+});
+
+const renderInput = (server: Server, props: { isReadOnly?: boolean } = {}) => {
+  renderWithProviders(<Harness target={ITEM_TARGET} {...props} />, {
+    fetch: createStubFetch(routesOf(server)),
+  });
+
+  return userEvent.setup();
+};
+
+const qtyFields = async (): Promise<HTMLInputElement[]> =>
+  (await screen.findAllByRole('textbox', { name: /실물 수량/ })) as HTMLInputElement[];
+
+describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () => {
+  it('고친 줄이 없으면 저장 단추가 막혀 있고, 넣으면 열려 위치마다 저장한다', async () => {
+    const server = twoLocationServer();
+    const user = renderInput(server);
+    const save = await screen.findByRole('button', { name: ts.saveCounted });
+
+    expect(save).toBeDisabled();
+
+    const [qtyA, qtyB] = await qtyFields();
+    await user.type(qtyA as HTMLInputElement, '10');
+    await user.type(qtyB as HTMLInputElement, '10');
+    await waitFor(() => {
+      expect(save).toBeEnabled();
+    });
+    await user.click(save);
+
+    await waitFor(() => {
+      expect(server.puts.map((put) => put.locationId).sort()).toEqual([LOC_A, LOC_B]);
+    });
+    expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
+  });
+
+  it('단위 소수 자릿수를 넘기면 칸 오류와 함께 저장이 막힌다', async () => {
+    const user = renderInput(twoLocationServer());
+    const [qtyA] = await qtyFields();
+
+    await user.type(qtyA as HTMLInputElement, '1.5');
+
+    expect(await screen.findByText('이 품목 단위(EA)는 소수 0자리까지 입력할 수 있습니다.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ts.saveCounted })).toBeDisabled();
+  });
+
+  it('한 위치가 실패하면 위치별 결과를 내고 [못 한 위치 다시 저장]은 그 위치만 다시 보낸다', async () => {
+    const server: Server = { ...twoLocationServer(), failPutAt: LOC_B };
+    const user = renderInput(server);
+    const [qtyA, qtyB] = await qtyFields();
+
+    await user.type(qtyA as HTMLInputElement, '10');
+    await user.type(qtyB as HTMLInputElement, '10');
+    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+
+    expect(await screen.findByText(ts.savedAt('LOC-A'))).toBeInTheDocument();
+    expect(screen.getByText(ts.failedAt('LOC-B'), { exact: false })).toBeInTheDocument();
+
+    server.failPutAt = null;
+    server.puts.length = 0;
+    await user.click(screen.getByRole('button', { name: ts.retryFailed }));
+
+    await waitFor(() => {
+      expect(server.puts.map((put) => put.locationId)).toEqual([LOC_B]);
+    });
+  });
+
+  it('[못 한 위치 다시 저장]도 화면 검사를 거친다 — 넘친 값으로 고치면 막힌다', async () => {
+    const server: Server = { ...twoLocationServer(), failPutAt: LOC_B };
+    const user = renderInput(server);
+    const [qtyA, qtyB] = await qtyFields();
+
+    await user.type(qtyA as HTMLInputElement, '10');
+    await user.type(qtyB as HTMLInputElement, '10');
+    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+    const retry = await screen.findByRole('button', { name: ts.retryFailed });
+
+    const [, failedField] = await qtyFields();
+    await user.clear(failedField as HTMLInputElement);
+    await user.type(failedField as HTMLInputElement, '10.5');
+
+    expect(retry).toBeDisabled();
+  });
+
+  it('다른 위치의 내 줄을 남이 먼저 저장했으면 그 위치는 보내지 않고 충돌을 알린다', async () => {
+    const server = twoLocationServer();
+    const user = renderInput(server);
+    const [qtyA, qtyB] = await qtyFields();
+
+    await user.type(qtyA as HTMLInputElement, '10');
+    await user.type(qtyB as HTMLInputElement, '10');
+    /* 내가 입력하는 사이 남이 위치 B 의 그 줄을 7 로 셌다. */
+    server.lines[LOC_B] = [
+      countLineResponse({ inventoryCountLineId: LINE_B, locationId: LOC_B, itemId: ITEM, systemQty: 10, countedQty: 7 }),
+    ];
+    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+
+    expect(await screen.findByText(messages.conflict.user)).toBeInTheDocument();
+    expect(server.puts.map((put) => put.locationId)).toEqual([LOC_A]);
+  });
+});
+
+describe('CountRowInput — 권한 없음(QA B4)', () => {
+  it('센 값만 보이고 입력칸 · 저장 단추가 없다', async () => {
+    renderInput({
+      lines: {
+        [LOC_A]: [countLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, countedQty: 8 })],
+      },
+      puts: [],
+      failPutAt: null,
+    }, { isReadOnly: true });
+
+    expect(await screen.findByText('8')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /실물 수량/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ts.saveCounted })).not.toBeInTheDocument();
+  });
+});

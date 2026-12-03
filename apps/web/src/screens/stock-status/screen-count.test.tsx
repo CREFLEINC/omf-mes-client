@@ -9,6 +9,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { countDetailBody, uncountedLineResponse } from '../stocktaking/fixtures';
 import {
   itemFixtures,
   itemViewFixtures,
@@ -165,5 +166,112 @@ describe('현황 관리 — 블라인드 실사 수량 가림(PR #1881 리뷰 Ma
     await waitFor(async () => {
       expect(await firstRowCells()).toContain('120');
     });
+  });
+});
+
+describe('현황 관리 — 블라인드 창고 줄의 상세(PR #1881 리뷰 Major 2 · 3)', () => {
+  const tabs = messages.stockStatus.detailTabs;
+  const openFirstRow = async (blindCount: boolean) => {
+    const user = renderScoped(
+      [countListRoute([{ inventoryCountId: 1, warehouseId: 9101, blindCount }])],
+      NO_WAREHOUSE,
+    );
+    await waitFor(async () => {
+      expect(await firstRowCells()).toContain(blindCount ? BLIND : '120');
+    });
+    const table = await screen.findByRole('table');
+    const row = (await within(table).findAllByRole('row'))[1] as HTMLElement;
+    await user.click(within(row).getAllByRole('cell')[1] as HTMLElement);
+  };
+
+  it('창고 조건이 없어도 블라인드 창고 줄을 고르면 수량을 담은 이력 탭을 내지 않는다', async () => {
+    await openFirstRow(true);
+
+    expect(await screen.findByRole('tab', { name: tabs.stockInfo })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: tabs.adjustHistory })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: tabs.disposal })).not.toBeInTheDocument();
+  });
+
+  it('블라인드가 아니면 이력 탭이 선다', async () => {
+    await openFirstRow(false);
+
+    expect(await screen.findByRole('tab', { name: tabs.adjustHistory })).toBeInTheDocument();
+  });
+});
+
+describe('현황 관리 — [실사 개시] 창(PR #1881 리뷰 Major 3)', () => {
+  it('진행 중 실사가 있는 창고는 고를 수 없다', async () => {
+    const user = renderScoped(
+      [countListRoute([{ inventoryCountId: 1, warehouseId: 9101, blindCount: false }])],
+      NO_WAREHOUSE,
+    );
+
+    const openButton = await screen.findByRole('button', { name: messages.stocktaking.actions.open });
+    await waitFor(() => {
+      expect(openButton).toBeEnabled();
+    });
+    await user.click(openButton);
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('combobox', { name: /창고/ }));
+
+    const options = (await screen.findAllByRole('option')).map((option) => option.textContent ?? '');
+    expect(options.some((text) => text.includes('SAMPLE-WH-02'))).toBe(true);
+    expect(options.some((text) => text.includes('SAMPLE-WH-01'))).toBe(false);
+  });
+});
+
+describe('현황 관리 — 저장 안 한 실사 입력 버리기 확인(PR #1881 리뷰 Major 3)', () => {
+  const COUNT_ID = 1;
+  const linesRoute: StubRoute = {
+    match: (request) => isGet(request, `/inventory/counts/${String(COUNT_ID)}/lines`),
+    respond: (request) =>
+      jsonResponse(
+        listBody(
+          [9301, 9302]
+            .filter((itemId) => {
+              const asked = new URL(request.url).searchParams.get('itemId');
+              return asked === null || asked === String(itemId);
+            })
+            .map((itemId) => ({
+            ...uncountedLineResponse({
+              inventoryCountLineId: 9800 + itemId - 9301,
+              locationId: 9201,
+              itemId,
+              systemQty: 5,
+              lotId: null,
+            }),
+          })),
+        ),
+      ),
+  };
+  const detailRoute: StubRoute = {
+    match: (request) => isGet(request, `/inventory/counts/${String(COUNT_ID)}`),
+    respond: () =>
+      jsonResponse(countDetailBody({ inventoryCountId: COUNT_ID, warehouseId: 9101, blindCount: false }), {
+        headers: { ETag: '1' },
+      }),
+  };
+
+  it('입력한 채 다른 줄을 고르면 확인을 받고, [계속 편집]이면 입력이 남는다', async () => {
+    const user = renderScoped(
+      [countListRoute([{ inventoryCountId: COUNT_ID, warehouseId: 9101, blindCount: false }]), detailRoute, linesRoute],
+      '?view=item&wh=9101',
+    );
+
+    const table = await screen.findByRole('table');
+    const rows = await within(table).findAllByRole('row');
+    await user.click(within(rows[1] as HTMLElement).getAllByRole('cell')[1] as HTMLElement);
+    const qty = await screen.findByRole('textbox', { name: /실물 수량/ });
+    await user.type(qty, '5');
+
+    await user.click(within(rows[2] as HTMLElement).getAllByRole('cell')[1] as HTMLElement);
+    const leave = messages.common.unsavedLeave;
+    const confirm = await screen.findByRole('dialog', { name: leave.title });
+    await user.click(within(confirm).getByRole('button', { name: leave.keep }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: leave.title })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('textbox', { name: /실물 수량/ })).toHaveValue('5');
   });
 });
