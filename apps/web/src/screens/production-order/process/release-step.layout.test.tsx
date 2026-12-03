@@ -192,9 +192,11 @@ describe('배포 대상 상세', () => {
     /* 다른 작업지시로 옮겨도 펼친 채다. 손수 접으면 작업지시를 바꿔도 접힌 채다. */
     await user.click(second);
     expect(material()).toHaveAttribute('aria-expanded', 'true');
-    expect(material()).toHaveTextContent(c.materialKinds(2));
+    /* 펼친 줄은 요약을 감춘다 — 아래 내용이 같은 값을 보인다(사용자 지시 2026-12-03). */
+    expect(material()).not.toHaveTextContent(c.materialKinds(2));
     expect(detail.getByText('선택 자재 2')).toBeVisible();
     await user.click(material());
+    expect(material()).toHaveTextContent(c.materialKinds(2));
     expect(detail.queryByText('선택 자재 2')).toBeNull();
     await user.click(first);
     expect(material()).toHaveAttribute('aria-expanded', 'false');

@@ -18,9 +18,16 @@ import {
 import { RevisionDetailButton } from './revision-detail';
 import { TerminalConnections, terminalCheckOf, useTerminalDirectory } from './terminal-connections';
 import { isPastPlanningDate } from './planning-date-policy';
-import { AlertBanner, Chip, EmptyState, SkeletonText, type Column } from '@crefle/web-ui';
+import {
+  AlertBanner,
+  Chip,
+  EmptyState,
+  SkeletonText,
+  type Column,
+  type SortState,
+} from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { fetchAllPages } from '../../../patterns/fetch-all-pages';
@@ -45,6 +52,7 @@ import { evaluateWorkOrderReleaseDraft } from '../../work-order-release/release-
 import type { ReleaseAttempt } from '../release-runner';
 import { productionOrderItemKeys } from '../item-lookups';
 import { formatQty } from './process-model';
+import { usePlanShifts } from './plan-shifts';
 import type { OrderWorkOrder } from './queries';
 
 const t = messages.erpWorkOrderFlow.process.release;
@@ -249,6 +257,8 @@ export const toReleaseLines = (
 export interface ReleaseStepProps {
   /** `null` 은 고른 작업지시를 다시 눌러 푼 것. */
   onSelectedWorkOrderChange?: (id: number | null) => void;
+  /** 목록에 보이는 작업지시 차례(작업일 정렬 반영) — 아래 [이전 · 다음 작업지시]가 같은 차례로 움직인다. */
+  onListOrderChange?: (workOrderIds: number[]) => void;
   selectedWorkOrderId?: number | null;
   /** 고른 작업지시를 풀었다 — 첫 작업지시로 되돌리지 않는다. 없으면 이 단계가 스스로 기억한다. */
   workOrderCleared?: boolean;
@@ -548,10 +558,15 @@ const AssignCheckRowLoaded = ({
     plantId,
     lineNameOf,
   });
-  /* 첫 값(생산 라인)은 값만, 나머지는 「이름표 값」 — 「조립 2라인」 「생산품 입고 창고 MFG WH (WH20)」. */
-  const summary: SummaryPart[] = values.map(([name, value], index) =>
-    index === 0 ? (value ?? '') : ([name ?? '', value ?? ''] as const),
-  );
+  /*
+   * 첫 값(생산 라인)은 값만, 나머지는 「이름표 값」 — 「조립 2라인」 「설비 1호기」. 생산품 입고 창고는 접힌 줄 요약에서 뺀다
+   * (사용자 지시 2026-12-03) — 펼친 표에는 그대로 있다.
+   */
+  const summary: SummaryPart[] = values
+    .filter(([name]) => name !== '생산품 입고 창고')
+    .map(([name, value], index) =>
+      index === 0 ? (value ?? '') : ([name ?? '', value ?? ''] as const),
+    );
   return (
     <CheckRow title={c.assign} check={check} summary={summary} open={open} onToggle={onToggle}>
       {operations.isError && (
@@ -596,6 +611,23 @@ const MoldNameCell = ({ id }: { id: number | null | undefined }) => {
   return <ResourceNameCell text={resourceText(id, mold.data?.moldName, mold)} />;
 };
 
+/** 작업일 차례 — 날짜가 없는 것은 늘 뒤, 같은 날은 받은 차례 그대로. `sort` 가 작업일이 아니면 받은 차례. */
+const byWorkDate = <T,>(
+  items: readonly T[],
+  sort: SortState | null,
+  dateOf: (item: T) => string | null,
+): T[] =>
+  sort?.key !== 'workDate'
+    ? [...items]
+    : [...items].sort((left, right) => {
+        const a = dateOf(left);
+        const b = dateOf(right);
+        if (a === b) return 0;
+        if (a === null) return 1;
+        if (b === null) return -1;
+        return (a < b ? -1 : 1) * (sort.direction === 'descending' ? -1 : 1);
+      });
+
 /**
  * 배포 확인 단계(마지막 확인 단계) — 좌우 고정 배치(B안, 2026-11-27).
  *
@@ -605,6 +637,7 @@ const MoldNameCell = ({ id }: { id: number | null | undefined }) => {
  */
 export const ReleaseStep = ({
   onSelectedWorkOrderChange,
+  onListOrderChange,
   selectedWorkOrderId,
   workOrderCleared,
   readOnly = false,
@@ -627,6 +660,24 @@ export const ReleaseStep = ({
   const [localCleared, setLocalCleared] = useState(false);
   /* 줄을 손수 펼치거나 접은 것 — 작업지시를 바꿔도 그대로 둔다. 손대지 않은 줄은 펼쳐 둔다(사용자 지시 2026-12-03). */
   const [opened, setOpened] = useState<Partial<Record<CheckKey, boolean>>>({});
+  /* 배포 작업지시 목록의 정렬(작업일 머리) — 처음은 작업일 오름차순(사용자 지시 2026-12-03). */
+  const [listSort, setListSort] = useState<SortState | null>({
+    key: 'workDate',
+    direction: 'ascending',
+  });
+  const workDateOf = (line: ReleaseLine): string | null =>
+    reviewPlans?.find((plan) => plan.productionPlanId === line.workOrder.productionPlanId)
+      ?.planDate ??
+    planDateOf?.(line.workOrder.productionPlanId) ??
+    null;
+  /* 보이는 차례를 밖에 알린다 — 차례가 바뀔 때만(알림 함수는 매번 새로 와도 다시 부르지 않는다). */
+  const orderedLines = byWorkDate(lines ?? [], listSort, workDateOf);
+  const orderKey = orderedLines.map((line) => line.workOrder.workOrderId).join(',');
+  const notifyOrder = useRef(onListOrderChange);
+  notifyOrder.current = onListOrderChange;
+  useEffect(() => {
+    notifyOrder.current?.(orderKey === '' ? [] : orderKey.split(',').map(Number));
+  }, [orderKey]);
   const cleared = workOrderCleared ?? localCleared;
   const detailRef = useRef<HTMLDivElement>(null);
   const lastSelection = useRef<number | null>(null);
@@ -648,13 +699,14 @@ export const ReleaseStep = ({
     })),
   });
   const directory = useTerminalDirectory(plantId);
+  const shifts = usePlanShifts();
   const selected = cleared
     ? undefined
     : (lines?.find(
         (line) =>
           String(line.workOrder.workOrderId) ===
           (selectedWorkOrderId == null ? selectedId : String(selectedWorkOrderId)),
-      ) ?? lines?.[0]);
+      ) ?? orderedLines[0]);
   const activeWorkOrderId = selected?.workOrder.workOrderId ?? null;
   /* 고른 작업지시를 다시 누르면 푼다(목록 공통). */
   const pick = (workOrderId: number) => {
@@ -704,12 +756,14 @@ export const ReleaseStep = ({
       terminal: terminalCheckOf(directory, workOrder),
     };
   };
-  const rows: ListRow[] = lines.map((line, index) => ({
+  const listed: ListRow[] = lines.map((line, index) => ({
     line,
     checks: checksOf(line, index),
     fact: facts[index]?.data,
     factFailed: facts[index]?.isError === true,
   }));
+  /* 작업일 정렬 — 행 번호는 보이는 차례다. */
+  const rows: ListRow[] = byWorkDate(listed, listSort, (row) => workDateOf(row.line));
   const attention = rows.filter((row) => needsCheck(Object.values(row.checks))).length;
   const shownChecks = CHECK_KEYS.filter((key) => rows.some((row) => row.checks[key] !== undefined));
   const hasBlocks = failures.some((failure) => failure.links.length > 0);
@@ -732,15 +786,24 @@ export const ReleaseStep = ({
       <MoldNameCell id={row.fact.plannedMoldId} />
     );
   const columns: Column<ListRow>[] = [
+    /* 행 번호 — 첫 열(사용자 지시 2026-12-03). */
+    {
+      key: 'rowNo',
+      header: 'No',
+      width: '40px',
+      align: 'center',
+      render: (_row, rowIndex) => rowIndex + 1,
+    },
     /* 작업일 — 그 작업지시의 생산계획 계획일(사용자 지시 2026-12-03). 상세 「생산계획」 줄과 같은 「MM-DD」. */
     {
       key: 'workDate',
       header: '작업일',
       width: '72px',
       align: 'center',
+      /* 머리를 눌러 작업일 순으로 줄 세운다(사용자 지시 2026-12-03) — 오름차순 ↔ 내림차순. */
+      sortable: true,
       render: ({ line }) => {
-        const date =
-          planOf(line.workOrder)?.planDate ?? planDateOf?.(line.workOrder.productionPlanId) ?? null;
+        const date = workDateOf(line);
         return <span className="nowrap-cell">{date === null ? '—' : monthDay(date)}</span>;
       },
     },
@@ -751,6 +814,22 @@ export const ReleaseStep = ({
         <span className="release-check-operation">{line.workOrder.operationName}</span>
       ),
     },
+    /* 교대 — 공정 뒤, 값은 왼쪽(사용자 지시 2026-12-03). 교대가 없는 작업지시는 「—」. */
+    {
+      key: 'shift',
+      header: '교대',
+      width: '64px',
+      render: ({ line }) => (
+        <span className="nowrap-cell">
+          {line.workOrder.plannedShiftId == null
+            ? '—'
+            : shifts.shiftName(String(line.workOrder.plannedShiftId))}
+        </span>
+      ),
+    },
+    { key: 'equipment', header: '설비', render: resourceCell('equipment') },
+    { key: 'mold', header: '금형', render: resourceCell('mold') },
+    /* 수량은 금형 바로 뒤(사용자 지시 2026-12-03). */
     {
       key: 'quantity',
       header: '수량',
@@ -763,8 +842,6 @@ export const ReleaseStep = ({
         </span>
       ),
     },
-    { key: 'equipment', header: '설비', render: resourceCell('equipment') },
-    { key: 'mold', header: '금형', render: resourceCell('mold') },
     ...shownChecks.map((key): Column<ListRow> => ({
       key,
       header: c.columns[key],
@@ -780,8 +857,11 @@ export const ReleaseStep = ({
   const selectedFact = selectedIndex < 0 ? undefined : facts[selectedIndex]?.data;
   const isOpen = (key: CheckKey): boolean => {
     const check = selectedRow?.checks[key];
-    /* 상세 정보는 처음부터 펼친다(사용자 지시 2026-12-03 「기본적으로 펴져 있는 상태」). 대상 없음 줄은 펼칠 것이 없다. */
-    return opened[key] ?? check?.state !== 'none';
+    /*
+     * 상세 정보는 처음부터 펼친다(사용자 지시 2026-12-03 「기본적으로 펴져 있는 상태」) — 연결 단말기만 접어 둔다(같은 날 「연결 단말기만
+     * 기본 접기」). 대상 없음 줄은 펼칠 것이 없다.
+     */
+    return opened[key] ?? (key !== 'terminal' && check?.state !== 'none');
   };
   const rowProps = (key: CheckKey): RowProps => ({
     open: isOpen(key),
@@ -831,6 +911,8 @@ export const ReleaseStep = ({
               columns={columns}
               rows={rows}
               getRowId={(row) => String(row.line.workOrder.workOrderId)}
+              sort={listSort}
+              onSortChange={setListSort}
               activeId={wo === undefined ? null : String(wo.workOrderId)}
               onActivate={(row) => pick(row.line.workOrder.workOrderId)}
               rowLabel={(row) => `${row.line.workOrder.workOrderNo} 배포 상세`}

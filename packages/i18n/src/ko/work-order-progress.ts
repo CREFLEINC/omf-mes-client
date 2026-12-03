@@ -126,6 +126,7 @@ export const workOrderProgress = {
     scrapQty: '스크랩',
     reworkQty: '재작업',
     delayed: '지연',
+    rateUnit: '%',
     undeterminable: '판정 불가',
     /** 상태 조건 칩 묶음의 이름. 칩은 「이름 건수」다. */
     statusLabel: '상태',

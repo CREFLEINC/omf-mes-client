@@ -117,17 +117,47 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     );
   });
 
-  it('배포 작업지시 표는 작업지시 번호 대신 작업일 · 설비 · 금형 열을 둔다(사용자 지시 2026-12-03)', () => {
+  it('배포 작업지시 표는 작업지시 번호 대신 행 번호 · 작업일 · 교대 · 설비 · 금형 열을 둔다(사용자 지시 2026-12-03)', () => {
     renderStep();
     const table = within(screen.getByRole('region', { name: '배포 작업지시' }));
     const headers = table.getAllByRole('columnheader').map((cell) => cell.textContent);
-    expect(headers.slice(0, 5)).toEqual(['작업일', '공정', '수량', '설비', '금형']);
+    /* 첫 열은 행 번호, 공정 뒤에 교대, 수량은 금형 바로 뒤(사용자 지시 2026-12-03). */
+    expect(headers.slice(0, 7)).toEqual(['No', '작업일', '공정', '교대', '설비', '금형', '수량']);
+    const first = table.getByRole('row', { name: 'SYN-WO-1 배포 상세' });
+    expect(within(first).getAllByRole('cell')[0]).toHaveTextContent('1');
     expect(headers).not.toContain('작업지시 번호');
     /* 번호는 오른쪽 상세 제목 · 줄 이름으로 남는다. */
     expect(table.getByRole('row', { name: 'SYN-WO-1 배포 상세' })).toBeVisible();
     expect(
       within(screen.getByRole('region', { name: '선택 작업지시 배포 상세' })).getByText('SYN-WO-1'),
     ).toBeVisible();
+  });
+
+  /* 작업일 머리 정렬(사용자 지시 2026-12-03) — 처음은 오름차순, 누르면 내림차순. 행 번호는 보이는 차례. */
+  it('배포 작업지시는 작업일 오름차순으로 열고, 머리를 누르면 내림차순이다', async () => {
+    const user = userEvent.setup();
+    const dated = (id: number, planId: number): ReleaseLine => ({
+      ...line(id),
+      workOrder: { ...workOrder(id), productionPlanId: planId },
+    });
+    const dates: Record<number, string> = { 11: '2026-12-05', 12: '2026-12-03', 13: '2026-12-04' };
+    renderStep({
+      lines: [dated(1, 11), dated(2, 12), dated(3, 13)],
+      planDateOf: (planId) => dates[planId] ?? null,
+    });
+    const table = within(screen.getByRole('region', { name: '배포 작업지시' }));
+    const shown = () =>
+      table.getAllByRole('row', { name: /배포 상세$/ }).map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .slice(0, 2)
+          .map((cell) => cell.textContent)
+          .join(' '),
+      );
+    /* 처음은 작업일 오름차순(사용자 지시 2026-12-03). */
+    expect(shown()).toEqual(['1 12-03', '2 12-04', '3 12-05']);
+    await user.click(table.getByRole('button', { name: /작업일/ }));
+    expect(shown()).toEqual(['1 12-05', '2 12-04', '3 12-03']);
   });
 
   it('그 밖의 실패는 지금처럼 서버 문구 한 줄이고 바로가기가 없다', () => {
@@ -138,7 +168,8 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('US2-4 생산일 · 출고 작업일은 「생산계획」 줄에 보이고 반영 사항은 「자재 출고일 MM-DD 외 N일」, 규칙 문장은 ⓘ', () => {
+  it('US2-4 생산일 · 출고 작업일은 「생산계획」 줄에 보이고 반영 사항은 「자재 출고일 MM-DD 외 N일」, 규칙 문장은 ⓘ', async () => {
+    const user = userEvent.setup();
     const later = addDays(plantToday(), 10);
     const latest = addDays(plantToday(), 12);
     const issueDates = new Map<number, IssueDates>([
@@ -147,13 +178,14 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     ]);
     renderStep({ issueDates });
 
-    /* 줄 요약에 자재 출고일이 보이고, 처음부터 펼친 줄에 자재 출고일 · 생산일 칸이 나온다. */
+    /* 처음부터 펼친 줄에 자재 출고일 · 생산일 칸이 나오고, 접으면 줄 요약에 자재 출고일이 보인다. */
     const plan = screen.getByRole('button', { name: new RegExp(c.plan) });
-    expect(plan).toHaveTextContent(`${pw.issueWorkDate} ${later.slice(5)}`);
     expect(plan).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('rowheader', { name: pw.issueWorkDate })).toBeInTheDocument();
     expect(screen.getByRole('rowheader', { name: pw.productionDate })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: addDays(later, 1) })).toBeInTheDocument();
+    await user.click(plan);
+    expect(plan).toHaveTextContent(`${pw.issueWorkDate} ${later.slice(5)}`);
 
     const effects = within(
       screen.getByRole('region', { name: messages.screenPatterns.effectList.title(t.task) }),
@@ -235,7 +267,8 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     ).toBeInTheDocument();
   });
 
-  it('근무일 정책을 못 읽으면 출고 작업일을 「배포 때 정함」으로 두고 날짜를 지어내지 않는다', () => {
+  it('근무일 정책을 못 읽으면 출고 작업일을 「배포 때 정함」으로 두고 날짜를 지어내지 않는다', async () => {
+    const user = userEvent.setup();
     renderStep({
       issueDates: new Map([
         [1, { productionDate: '2026-11-23', issueWorkDate: null, undetermined: true }],
@@ -246,8 +279,9 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     expect(screen.getByText(pw.cells.materialsUndetermined)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: pw.materialsUndetermined })).toBeInTheDocument();
     const plan = screen.getByRole('button', { name: new RegExp(c.plan) });
-    expect(plan).toHaveTextContent(`${pw.issueWorkDate} ${pw.decidedAtRelease}`);
     expect(screen.getByRole('cell', { name: pw.decidedAtRelease })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: '2026-11-23' })).toBeInTheDocument();
+    await user.click(plan);
+    expect(plan).toHaveTextContent(`${pw.issueWorkDate} ${pw.decidedAtRelease}`);
   });
 });

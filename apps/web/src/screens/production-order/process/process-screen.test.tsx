@@ -49,6 +49,8 @@ interface WorkOrder {
 
 interface World {
   autoPlan: { status: string; reasons: string[] } | null;
+  /** 작업지시마다 돌려줄 자재 출고요청 수(배포 결과 「연결 문서」). 없으면 0건. */
+  issueRequests?: number;
   boms: unknown[];
   plans: Plan[];
   workOrders: WorkOrder[];
@@ -367,6 +369,19 @@ const serve = (state: World) => {
     }
     if (at === '/mdm/uoms') {
       return jsonResponse(page([{ uomId: 8101, uomCode: 'EA', uomName: '개', isActive: true }]));
+    }
+    if (at === '/logistics/material-issue-requests' && state.issueRequests !== undefined) {
+      const workOrderId = Number(url.searchParams.get('workOrderId'));
+      return jsonResponse(
+        page(
+          Array.from({ length: state.issueRequests }, (_, index) => ({
+            materialIssueRequestId: workOrderId * 10 + index,
+            issueRequestNo: `SYN-MIR-${String(index + 1)}`,
+            statusCode: 'WAITING',
+            issueWorkDate: '2026-12-02',
+          })),
+        ),
+      );
     }
     if (method === 'GET') return jsonResponse(page([]));
     throw new Error(`unexpected request: ${method} ${request.url}`);
@@ -1270,14 +1285,20 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(screen.getByText('배포된 작업지시')).toBeVisible();
     expect(screen.queryByRole('button', { name: '미배포 작업지시 다시 배포' })).toBeNull();
     const user = userEvent.setup();
+    expect(screen.getByRole('button', { name: '다음 작업지시' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /BOM 및 Routing/ }));
     expect(await screen.findByRole('region', { name: tp.master.heading })).toBeVisible();
+    /* [이전 · 다음 작업지시]는 배포 확인 탭에서만(사용자 지시 2026-12-03). */
+    expect(screen.queryByRole('button', { name: '다음 작업지시' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '이전 작업지시' })).toBeNull();
     await user.click(screen.getByRole('tab', { name: /생산계획/ }));
     expect(await screen.findByRole('region', { name: tp.plan.heading })).toBeVisible();
     expect(screen.queryByRole('button', { name: tp.plan.confirm })).toBeNull();
     /* 편성을 마친 계획에는 분배 단추가 없다 — 배포한 W/O 가 있어 편성 수정도 없다(사용자 지시 2026-12-03). */
     expect(screen.queryByRole('button', { name: '수동 분배' })).toBeNull();
     expect(screen.queryByRole('button', { name: '편성 수정' })).toBeNull();
+    /* [변경 이력]은 숨긴다(사용자 지시 2026-12-03). */
+    expect(screen.queryByRole('button', { name: /변경 이력/ })).toBeNull();
     await user.click(screen.getByRole('tab', { name: /4M 배정/ }));
     expect(
       await screen.findByRole('heading', {
@@ -1290,7 +1311,56 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(screen.getByRole('tab', { name: /4M 배정/ })).toHaveAttribute('aria-selected', 'true');
     await user.click(screen.getByRole('tab', { name: /배포 확인/ }));
     expect(await screen.findByRole('heading', { name: '배포 완료 내역', level: 2 })).toBeVisible();
+    expect(screen.getByRole('button', { name: '다음 작업지시' })).toBeInTheDocument();
     expect(server.writes).toEqual([]);
+  });
+
+  /* 편성을 고치며 취소된 W/O 는 배포 결과 목록 · 이동 · 건수에 넣지 않는다(사용자 지시 2026-12-03 「7건인데 몇 배가 보임」). */
+  it('배포 결과는 취소된 작업지시를 빼고 보이며, 배포 완료 내역은 목록 위 한 줄 카드다', async () => {
+    const state = world({
+      autoPlan: { status: 'DONE', reasons: [] },
+      plans: [{ ...CONFIRMED_PLAN }],
+      workOrders: [
+        { workOrderId: 9001, productionLineId: 31, located: true },
+        { workOrderId: 9002, productionLineId: 31, located: true, cancelled: true },
+      ],
+      released: [9001],
+    });
+    renderAt(`${WORKLIST}/${ORDER_NO}`, state);
+    const heading = await screen.findByRole('heading', { name: '배포 완료 내역', level: 2 });
+    const list = await screen.findByRole('region', { name: '배포 작업지시' });
+    expect(within(list).getByRole('row', { name: 'SYN-WO-9001 배포 상세' })).toBeVisible();
+    expect(within(list).queryByRole('row', { name: 'SYN-WO-9002 배포 상세' })).toBeNull();
+    /* 카드가 목록보다 앞에 온다 — 겹치는 표(ERP W/O · 선택 작업지시 상세 · 배포 및 LOT)는 없다. */
+    expect(heading.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: '선택 작업지시 상세' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '배포 및 LOT' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '상하 배치' })).toBeNull();
+    expect(screen.getByText('배포된 작업지시').nextElementSibling).toHaveTextContent('1건');
+    /* 4M 배정 접힌 줄 요약에는 생산품 입고 창고가 없다 — 펼친 표에는 있다(사용자 지시 2026-12-03). */
+    const user = userEvent.setup();
+    const detail = screen.getByRole('region', { name: '선택 작업지시 배포 상세' });
+    expect(await within(detail).findAllByText('생산품 입고 창고')).not.toHaveLength(0);
+    const assign = within(detail).getByRole('button', { name: /4M 배정/ });
+    await user.click(assign);
+    expect(assign).toHaveAttribute('aria-expanded', 'false');
+    expect(assign).not.toHaveTextContent('생산품 입고 창고');
+  });
+
+  /* 연결 문서는 유형별 묶음 — 많으면(4건 이상) 묶음을 접어 둔다(사용자 지시 2026-12-03). */
+  it('배포 완료 내역의 연결 문서는 유형별로 묶고, 많으면 접어 둔다', async () => {
+    const state = world({
+      autoPlan: { status: 'DONE', reasons: [] },
+      plans: [{ ...CONFIRMED_PLAN }],
+      workOrders: [{ workOrderId: 9001, productionLineId: 31, located: true }],
+      released: [9001],
+      issueRequests: 4,
+    });
+    renderAt(`${WORKLIST}/${ORDER_NO}`, state);
+    const group = await screen.findByText('자재 출고요청 4건');
+    expect(group.tagName).toBe('SUMMARY');
+    expect(group.closest('details')).not.toHaveAttribute('open');
+    expect(screen.getAllByText(/^SYN-MIR-\d/)).toHaveLength(4);
   });
 
   it('일부 배포된 건을 다시 열면 미배포 작업지시를 구분한다', async () => {

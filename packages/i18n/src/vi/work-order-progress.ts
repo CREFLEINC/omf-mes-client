@@ -93,6 +93,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     scrapQty: 'Phế liệu',
     reworkQty: 'Làm lại',
     delayed: 'Trễ',
+    rateUnit: '%',
     undeterminable: 'Không đánh giá được',
     statusLabel: 'Trạng thái',
     statusAll: 'Tất cả',

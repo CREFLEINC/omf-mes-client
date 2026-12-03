@@ -1,6 +1,5 @@
 import { AlertBanner, Button, SkeletonText, type Column } from '@crefle/web-ui';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { messages } from '@omf-mes/i18n';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useColumnWidths } from '../../../patterns/column-resize';
 import { useApiClient } from '../../../patterns/api-context';
@@ -159,6 +158,8 @@ const quantityText = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 6 });
 const mode = (value: boolean | undefined, yes = '사용', no = '미사용') =>
   value == null ? '미제공' : value ? yes : no;
+/** Routing 공정 표의 조건 값 — 필수 · 사용 · 예는 Y, 선택 · 미사용 · 아니요는 N(사용자 지시 2026-12-03). */
+const yesNo = (value: boolean | undefined) => mode(value, 'Y', 'N');
 
 /**
  * `plantId`·`quantity` 를 주면 구성 자재마다 필요 수량·가용 수량·재고 상태 칸을 더한다(omf-all-around#320).
@@ -425,15 +426,21 @@ export const RoutingTable = ({
     <>
       {/* Routing 기본 정보(상태 · 코드 · 개정 · 유효기간) 상자는 두지 않는다 — 위 선택 칸이 같은 값을 보인다(사용자 지시 2026-12-02). */}
       {rows.length ? (
+        /*
+         * 조건 열 이름은 짧게(설비 · 금형 · 자재 투입), 값은 Y / N, 표는 열 폭 합만큼(사용자 지시 2026-12-03).
+         * 좁힌 기본 폭이 예전에 저장한 폭에 덮이지 않게 저장 이름을 바꾼다.
+         */
         <Grid
           label="Routing 공정"
+          storageName="Routing 공정 v2"
+          compact
           columns={[
             '공정 코드',
             '공정명',
             '순서',
-            '설비 필수',
-            '금형 필수',
-            messages.routing.operationFlags.materialInputManaged,
+            '설비',
+            '금형',
+            '자재 투입',
             '실적 관리',
             '외주',
             '산출 LOT',
@@ -443,19 +450,19 @@ export const RoutingTable = ({
             '한국어 표시명',
             '베트남어 표시명',
           ]}
-          widths={[104, 180, 48, 70, 70, 75, 75, 58, 85, 105, 85, 80, 160, 160]}
+          widths={[88, 160, 44, 44, 44, 64, 64, 44, 64, 80, 68, 64, 96, 108]}
         >
           {shown.map((row, index) => (
             <tr key={row.routingOperationId}>
               <td className="fixed-code">{processCode(row.processId)}</td>
               <td className="fixed-name">{row.operationName}</td>
               <td className="numeric">{index + 1}</td>
-              <td>{mode(row.equipmentRequired, '필수', '선택')}</td>
-              <td>{mode(row.moldRequired, '필수', '선택')}</td>
-              <td>{mode(row.materialInputManaged)}</td>
-              <td>{mode(row.productionResultManaged)}</td>
-              <td>{mode(row.isOutsourced, '예', '아니요')}</td>
-              <td>{mode(row.outputLotRequired, '필수', '선택')}</td>
+              <td>{yesNo(row.equipmentRequired)}</td>
+              <td>{yesNo(row.moldRequired)}</td>
+              <td>{yesNo(row.materialInputManaged)}</td>
+              <td>{yesNo(row.productionResultManaged)}</td>
+              <td>{yesNo(row.isOutsourced)}</td>
+              <td>{yesNo(row.outputLotRequired)}</td>
               <td className="numeric">
                 {row.standardCycleTimeSec == null ? '미설정' : `${row.standardCycleTimeSec}초`}
               </td>
@@ -464,7 +471,7 @@ export const RoutingTable = ({
                   ? '미설정'
                   : `${Number((row.standardYieldRate * 100).toFixed(6))}%`}
               </td>
-              <td>{mode(row.mesManaged)}</td>
+              <td>{yesNo(row.mesManaged)}</td>
               <td>{row.nameKo ?? '미설정'}</td>
               <td>{row.nameVi ?? '미설정'}</td>
             </tr>

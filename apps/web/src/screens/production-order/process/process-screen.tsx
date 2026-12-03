@@ -1,6 +1,5 @@
 import { displayErpOrderNo } from '../types';
 import { OrderPlanUnconfirm } from './order-plan-unconfirm';
-import { ProposalAuditHistory } from './plan-audit-history';
 import { InternalOrderLinkDialog } from '../internal-order-dialog';
 import { ReleaseMaterials, materialCheckOf, useReleaseMaterials } from './release-materials';
 import {
@@ -139,6 +138,24 @@ export const ProcessWorkspace = ({
   const lines = useProductionLineReferenceQuery(order.plantId);
   const editor = useProductionPlanEditorSession(order.productionOrderId);
   const allWorkOrders = useAllOrderWorkOrders(order.productionOrderId);
+  /*
+   * 배포 결과(완료 화면)의 작업지시 — 취소된 것은 뺀다. 편성을 고치며 취소된 W/O 까지 넣으면 만든 7건이 26건으로 보였다
+   * (사용자 지시 2026-12-03).
+   */
+  const liveWorkOrders = (allWorkOrders.data ?? []).filter(
+    (work) => work.statusCode !== 'CANCELLED',
+  );
+  /* 배포 작업지시 목록에 보이는 차례(작업일 정렬) — 아래 이전 · 다음 이동과 배포 완료 내역의 고른 작업지시가 따른다. */
+  const [releaseListOrder, setReleaseListOrder] = useState<readonly number[]>([]);
+  const releaseListRank = new Map(releaseListOrder.map((id, index) => [id, index]));
+  const inReleaseListOrder = <T extends { workOrderId: number }>(rows: readonly T[]): T[] =>
+    rows
+      .slice()
+      .sort(
+        (left, right) =>
+          (releaseListRank.get(left.workOrderId) ?? Number.MAX_SAFE_INTEGER) -
+          (releaseListRank.get(right.workOrderId) ?? Number.MAX_SAFE_INTEGER),
+      );
   const [distributionDirty, setDistributionDirty] = useState(false);
   const planFacts = editor.plans.data?.items ?? [];
   const confirmedPlans = planFacts.filter((plan) => plan.confirmedAt !== null);
@@ -734,6 +751,9 @@ export const ProcessWorkspace = ({
   const releaseInformation = (readOnly: boolean) => (
     <ReleaseStep
       onSelectedWorkOrderChange={selectRelease}
+      onListOrderChange={(ids) =>
+        setReleaseListOrder((current) => (current.join(',') === ids.join(',') ? current : ids))
+      }
       selectedWorkOrderId={releaseSelectedId}
       workOrderCleared={releaseCleared}
       materialReview={(workOrderId) =>
@@ -778,7 +798,7 @@ export const ProcessWorkspace = ({
         })(),
       }))}
       plantId={order.plantId ?? undefined}
-      lines={readOnly ? toReleaseLines(allWorkOrders.data ?? [], {}, defaultLots) : releaseLines}
+      lines={readOnly ? toReleaseLines(liveWorkOrders, {}, defaultLots) : releaseLines}
       orderNo={displayErpOrderNo(order)}
       itemCode={item?.itemCode}
       itemName={item?.itemName}
@@ -872,12 +892,10 @@ export const ProcessWorkspace = ({
                 editor.rows.some((row) => !row.confirmed) ||
                 planQuantities(order.orderQty, order.confirmedPlanQty, editor.rows).remaining > 0
               }
-              progressAction={
-                <ProposalAuditHistory
-                  id={String(order.productionOrderId)}
-                  number={displayErpOrderNo(order)}
-                />
-              }
+              /*
+               * [변경 이력]은 숨긴다(사용자 지시 2026-12-03). 되살릴 때는 progressAction 에
+               * <ProposalAuditHistory id={String(order.productionOrderId)} number={displayErpOrderNo(order)} /> 를 넘긴다.
+               */
               slotConflictOf={(row) => {
                 const by = slots.conflicts.get(row.key);
                 return by === undefined
@@ -1012,20 +1030,16 @@ export const ProcessWorkspace = ({
                 }
               />
             )}
-            {releaseInformation(true)}
+            {/* 배포 완료 내역은 한 줄 카드로 맨 위 — 그 아래 배포 확인 목록 · 상세(사용자 지시 2026-12-03). */}
             <ReleaseResult
               focusedWorkOrderId={releaseSelectedId}
               focusCleared={releaseCleared}
-              orderNo={displayErpOrderNo(order)}
-              itemCode={item?.itemCode}
-              itemName={item?.itemName}
               plans={planFacts}
-              workOrders={allWorkOrders.data ?? []}
+              workOrders={inReleaseListOrder(liveWorkOrders)}
               pending={allWorkOrders.isPending}
               failed={allWorkOrders.isError}
               attempts={releaseAttempts}
               shortages={unsourcedLines}
-              plantId={order.plantId}
               uomLabelOf={uomLabelOf}
               lineNameOf={(id) => (id === null ? '미지정' : (lineName(id) ?? `ID ${id}`))}
               statusName={codeNames.workOrderStatus}
@@ -1033,15 +1047,16 @@ export const ProcessWorkspace = ({
               onRetry={() => void release()}
               onEdit={() => setStep(expiredPlans.length ? 'plan' : 'assign')}
             />
+            {releaseInformation(true)}
           </>
         );
     }
   })();
 
-  const releaseNavigationOrders =
-    step === 'done'
-      ? (allWorkOrders.data ?? [])
-      : (releaseLines ?? []).map((line) => line.workOrder);
+  /* 아래 [이전 · 다음 작업지시]는 목록에 보이는 차례(작업일 정렬 반영)를 따른다. */
+  const releaseNavigationOrders = inReleaseListOrder(
+    step === 'done' ? liveWorkOrders : (releaseLines ?? []).map((line) => line.workOrder),
+  );
   /* 풀었으면 -1 — [다음 작업지시]가 첫 작업지시를 연다. */
   const releaseNavigationIndex = releaseCleared
     ? -1
@@ -1247,7 +1262,10 @@ export const ProcessWorkspace = ({
           remainingId={remainingId}
           leading={
             step === 'done' ? (
-              releaseNavigation
+              /* [이전 · 다음 작업지시]는 배포 확인 탭에서만 — 다른 탭에서는 고른 작업지시가 없다(사용자 지시 2026-12-03). */
+              completedView === 'release' ? (
+                releaseNavigation
+              ) : undefined
             ) : dirtyPlans ? (
               <Button
                 variant="outlined"

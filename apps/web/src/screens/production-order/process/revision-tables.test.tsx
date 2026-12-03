@@ -126,6 +126,20 @@ describe('대량 BOM Routing 표', () => {
     expect(within(row).getByRole('cell', { name: '한국어 공정 23' })).toBeVisible();
     expect(within(row).getByRole('cell', { name: 'Cong doan 23' })).toBeVisible();
     expect(within(row).getByRole('cell', { name: '20초' })).toBeVisible();
+    /* 조건 열 이름은 짧게, 값은 Y / N(사용자 지시 2026-12-03). */
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent);
+    expect(headers).toEqual(expect.arrayContaining(['설비', '금형', '자재 투입']));
+    expect(headers).not.toContain('설비 필수');
+    const cells = within(row).getAllByRole('cell');
+    const at = (name: string) => cells[headers.indexOf(name)]?.textContent;
+    expect(at('설비')).toBe('Y');
+    expect(at('금형')).toBe('N');
+    expect(at('자재 투입')).toBe('Y');
+    expect(at('외주')).toBe('N');
+    expect(at('MES 관리')).toBe('Y');
+    expect(table.closest('.erp-wo-dense-table-scroll')).toHaveClass('is-compact');
   });
   it('공장·수량을 주면 필요 수량·가용 수량·재고 상태 칸을 더하고 부족은 경고로만 보인다', async () => {
     renderWithProviders(<BomTable id={1} plantId={7} quantity={10} />, {

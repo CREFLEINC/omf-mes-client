@@ -5633,9 +5633,52 @@ dialog.routing-history-dialog {
   margin-bottom: 0;
 }
 
-/* 요약 줄 — 정보 표시 상자(InfoFacts) 한 줄. 구획 사이 간격은 화면 격자가 준다. */
-.work-order-progress-summary > .info-facts {
+/*
+ * 요약 — KPI 타일(A안, 사용자 결정 2026-12-03). 타일마다 흰 바탕 · 이름 위 · 숫자 아래, 폭은 고르게 나눈다.
+ * 달성률도 막대 없이 숫자만. 지연이 있으면 그 타일만 연한 빨강(이 화면에서 빨강은 지연 하나다).
+ * 높이 · 글자는 낮게(같은 날 「높이와 font-size 줄여」) — 이름 12px · 숫자 20px, 타일 약 58px.
+ */
+.work-order-progress-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
   margin: 0;
+}
+.work-order-progress-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.work-order-progress-kpi > dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+.work-order-progress-kpi > dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.work-order-progress-kpi > dd > small {
+  margin-left: 2px;
+  color: var(--on-surface-variant);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.work-order-progress-kpi.is-alert {
+  border-color: var(--semantic-error);
+  background: var(--semantic-error-container);
+}
+.work-order-progress-kpi.is-alert > dt,
+.work-order-progress-kpi.is-alert > dd > small {
+  color: var(--semantic-error-text);
 }
 
 /* 상태 조건 칩(왼쪽)과 보기 전환(오른쪽 끝) 한 줄. */
@@ -5647,10 +5690,32 @@ dialog.routing-history-dialog {
   gap: var(--space-3);
 }
 
+/*
+ * 상태 조건 라디오(사용자 지시 2026-12-03) — 옆 보기 전환(28px · 12px 글자)과 어우러지게 작게: 동그라미 16px · 점 6px ·
+ * 글자 13px, 동그라미와 글자 사이 6px. 선택지 사이는 띄워 어느 동그라미가 어느 이름인지 갈린다.
+ */
 .work-order-progress-status-filter {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-4);
+}
+.work-order-progress-status-filter label {
+  gap: 6px;
+}
+.work-order-progress-status-filter label [class*='_control_'] {
+  width: 1rem;
+  height: 1rem;
+}
+.work-order-progress-status-filter label [class*='_control_']::before {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.work-order-progress-status-filter label [class*='_dot_'] {
+  width: 6px;
+  height: 6px;
+}
+.work-order-progress-status-filter label [class*='_label_'] {
+  font: var(--type-label-md);
 }
 
 /* 「조건 더보기」 안의 「취소 포함」(사용자 지시 2026-12-03) — 이름표가 위에 붙는 칸들과 바닥을 맞춘다. */
@@ -5755,11 +5820,6 @@ dialog.routing-history-dialog {
   min-width: 2.5rem;
   font-variant-numeric: tabular-nums;
   text-align: start;
-}
-
-/* 요약 줄의 달성률은 막대를 넓게 — 조건 전체의 값이라 표의 한 줄보다 크게 읽힌다. */
-.work-order-progress-summary .work-order-progress-rate-bar {
-  width: 12rem;
 }
 
 /* 일정 보기 — 범례. */
@@ -18438,6 +18498,11 @@ button.stock-status-refresh-button {
 
 button.stock-status-refresh-button:not(:disabled) {
   color: var(--on-surface);
+}
+
+/* 외곽선 없는 「갱신」 — W/O 진행현황 조회(사용자 지시 2026-12-03). */
+button.stock-status-refresh-button.is-plain {
+  box-shadow: none;
 }
 
 /*
@@ -47506,27 +47571,65 @@ main > .pane.notification-center-pane {
 }
 /*
  * 보기 · 배치 전환 단추는 덜 눈에 띄게(사용자 지시 2026-12-02) — 공용 붙임 단추의 검은 채움 대신 연한 회색 바탕 · 굵은 글자,
- * 테두리도 옅게. 고른 칸은 바탕과 굵기로만 안다.
+ * 테두리도 옅게. 고른 칸은 바탕과 굵기로만 안다. W/O 진행현황 [표 | 일정]도 같은 모양(사용자 지시 2026-12-03).
  */
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented {
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented {
   border-color: var(--outline-variant);
 }
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented-option {
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented-option {
   min-height: 28px;
   padding: 0 var(--space-2);
   color: var(--on-surface-variant);
   font: var(--type-label-sm);
 }
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented-option + .segmented-option {
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented-option
+  + .segmented-option {
   border-left-color: var(--outline-variant);
 }
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented-option.is-selected,
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented-option.is-selected:hover {
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented-option.is-selected,
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented-option.is-selected:hover {
   background: var(--surface-container-high);
   color: var(--on-surface);
   font-weight: 700;
 }
-:is(.erp-wo-plan-view-switch, .erp-wo-layout-tools, .erp-wo-board-unit) .segmented-option [class*='_icon_'] {
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented-option
+  [class*='_icon_'] {
   font-size: 16px !important;
 }
 /* 좌우 배치에서 주간 편성 판도 줄 높이를 채워 선택 계획 편집 카드와 높이가 같다(사용자 지시 2026-12-02). */

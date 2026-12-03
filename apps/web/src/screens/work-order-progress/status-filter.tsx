@@ -1,7 +1,6 @@
+import { Radio, RadioGroup } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-
-import { CountChip } from '../../patterns/count-chip';
-import { statusTone } from './status-tone';
+import { useId } from 'react';
 
 const t = messages.workOrderProgress.summary;
 
@@ -23,14 +22,13 @@ export interface StatusFilterProps {
 }
 
 /**
- * 상태 조건 칩(C-17) — 상태 이름과 건수를 보이고, 누르면 그 상태만 조회한다.
+ * 상태 조건 — 라디오 버튼(사용자 지시 2026-12-03 「전체, 편성, 배포 필터를 radio 로」). 상태 이름과 건수를 보이고, 고르면 그 상태만 조회한다.
  *
  * - **0 건인 상태는 두지 않는다.** 다만 걸려 있는 상태는 0 건이어도 남긴다 — 풀 수단이 사라지면 안 된다.
- * - 고른 칩을 다시 누르면 「전체」로 돌아간다.
- * - 색은 표의 상태 칩과 같다(`status-tone.ts`).
+ * - 「전체」(빈 값)를 고르면 상태를 풀고 조회한다. 라디오라 고른 것을 다시 눌러 풀지는 않는다.
  *
- * ⛔ **상태 값 목록을 화면에 박지 않는다**(G-8). 칩은 서버가 센 상태(`statusCounts` 의 키)에서 나온다 —
- * 마스터에 없는 코드가 와도 받은 코드 그대로 칩이 된다.
+ * ⛔ **상태 값 목록을 화면에 박지 않는다**(G-8). 선택지는 서버가 센 상태(`statusCounts` 의 키)에서 나온다 —
+ * 마스터에 없는 코드가 와도 받은 코드 그대로 선택지가 된다.
  */
 export const StatusFilter = ({
   counts,
@@ -40,41 +38,33 @@ export const StatusFilter = ({
   labelOf,
   onSelect,
 }: StatusFilterProps) => {
+  const name = useId();
   const known = counts ?? {};
   const codes = [
     ...order.filter((code) => Object.hasOwn(known, code)),
     ...Object.keys(known).filter((code) => !order.includes(code)),
   ].filter((code) => (known[code] ?? 0) > 0 || code === selected);
-  /* 걸린 상태가 건수에 없어도(아직 못 받았거나 0 건) 칩은 남긴다. */
+  /* 걸린 상태가 건수에 없어도(아직 못 받았거나 0 건) 선택지는 남긴다. */
   const shown = selected === '' || codes.includes(selected) ? codes : [...codes, selected];
 
   const labelWithCount = (label: string, count: number | undefined): string =>
     count === undefined ? label : t.statusChip(label, count);
 
   return (
-    <div aria-label={t.statusLabel} className="work-order-progress-status-filter" role="group">
-      <CountChip
-        label={labelWithCount(t.statusAll, total)}
-        selected={selected === ''}
-        tone="idle"
-        onSelect={() => {
-          onSelect('');
-        }}
-      />
+    <RadioGroup
+      name={name}
+      aria-label={t.statusLabel}
+      orientation="horizontal"
+      className="work-order-progress-status-filter"
+      value={selected}
+      onChange={onSelect}
+    >
+      <Radio value="">{labelWithCount(t.statusAll, total)}</Radio>
       {shown.map((code) => (
-        <CountChip
-          key={code}
-          label={labelWithCount(
-            labelOf(code),
-            counts === undefined ? undefined : (known[code] ?? 0),
-          )}
-          selected={code === selected}
-          tone={statusTone(code)}
-          onSelect={() => {
-            onSelect(code === selected ? '' : code);
-          }}
-        />
+        <Radio key={code} value={code}>
+          {labelWithCount(labelOf(code), counts === undefined ? undefined : (known[code] ?? 0))}
+        </Radio>
       ))}
-    </div>
+    </RadioGroup>
   );
 };
