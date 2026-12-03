@@ -388,8 +388,10 @@ describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-1
       'step',
     );
 
-    await user.click(within(dialog).getByRole('combobox', { name: t.grid.add }));
-    await user.click(await screen.findByRole('option', { name: 'SYN-P · 합성 사출' }));
+    await user.click(within(dialog).getByRole('button', { name: t.grid.add }));
+    const picker = await screen.findByRole('dialog', { name: t.grid.add });
+    await user.click(within(picker).getByRole('checkbox', { name: 'SYN-P · 합성 사출' }));
+    await user.click(within(picker).getByRole('button', { name: t.grid.add }));
     await user.click(within(dialog).getByRole('button', { name: t.wizard.register }));
 
     expect(await within(dialog).findByText(t.wizard.registered('POP-001'))).toBeInTheDocument();
@@ -416,16 +418,20 @@ describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-1
   });
 });
 
-describe('TerminalProcessMapScreen 기능 구성 저장', () => {
-  const processRow = (processId: number, processName: string, flags: Record<string, boolean>) => ({
+describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단계)', () => {
+  const processRow = (processId: number, processName: string) => ({
     terminalProcessId: processId + 1000,
     terminalId: 701,
     processId,
     processName,
-    ...flags,
   });
-  const renderWith = (rows: unknown[], put?: StubRoute['respond']) => {
+  const renderWith = (
+    rows: unknown[],
+    put?: StubRoute['respond'],
+    terminalOverrides: Record<string, unknown> = {},
+  ) => {
     const puts: unknown[] = [];
+    const terminalPuts: unknown[] = [];
     const extra: StubRoute[] = [
       {
         match: (request) =>
@@ -439,6 +445,22 @@ describe('TerminalProcessMapScreen 기능 구성 저장', () => {
         match: (request) => path(request) === '/mdm/terminals/701/processes',
         respond: () => jsonResponse(page(rows), { headers: { ETag: '"1"' } }),
       },
+      {
+        match: (request) => request.method === 'PUT' && path(request) === '/mdm/terminals/701',
+        respond: async (request) => {
+          const body = (await request.clone().json()) as Record<string, unknown>;
+          terminalPuts.push(body);
+          return jsonResponse(
+            { ...unregistered, ...terminalOverrides, ...body },
+            { headers: { ETag: '"2"' } },
+          );
+        },
+      },
+      {
+        match: (request) => path(request) === '/mdm/terminals/701',
+        respond: () =>
+          jsonResponse({ ...unregistered, ...terminalOverrides }, { headers: { ETag: '"1"' } }),
+      },
     ];
     const view = renderWithProviders(<TerminalProcessMapScreen />, {
       fetch: createStubFetch([...extra, ...routes]),
@@ -446,37 +468,104 @@ describe('TerminalProcessMapScreen 기능 구성 저장', () => {
       session: null,
       dataRouter: true,
     });
-    return { puts, user: userEvent.setup(), router: view.router };
+    return { puts, terminalPuts, user: userEvent.setup(), router: view.router };
   };
-  const flag = (processName: string, key: keyof typeof t.flags) =>
-    screen.getByRole('checkbox', { name: `${processName} ${t.flags[key]}` });
+  const removeButton = (processName: string) =>
+    screen.getByRole('button', { name: `${processName} ${t.grid.remove}` });
 
-  it('기능을 하나도 켜지 않은 줄을 짚고 저장을 막으며, 하나라도 켜면 풀린다', async () => {
-    const { user } = renderWith([
-      processRow(11, '합성 사출', { canStartWork: true }),
-      processRow(12, '합성 조립', {}),
-    ]);
+  it('공정별 기능 칸 없이 공정과 [제외]만 보이고, 배정하면 모든 기능을 쓴다는 안내가 있다', async () => {
+    renderWith([processRow(11, '합성 사출')]);
 
-    const save = await screen.findByRole('button', { name: t.grid.save });
-    const row = screen.getByText('합성 조립').closest('tr');
-    if (row === null) throw new Error('행 없음');
-    expect(within(row).getByText(t.grid.noFlag)).toBeInTheDocument();
-    expect(screen.getAllByText(t.grid.noFlag)).toHaveLength(1);
-    await user.click(flag('합성 사출', 'canCompleteWork'));
-    expect(save).toBeDisabled();
+    await screen.findByRole('button', { name: t.grid.save });
+    expect(screen.getByText('합성 사출')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('checkbox', { name: `합성 사출 ${t.flags.canStartWork}` }),
+    ).toBeNull();
+    expect(screen.getByText(t.grid.allFunctionsNote)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: t.grid.anyProcess })).not.toBeChecked();
+  });
 
-    await user.click(flag('합성 조립', 'canInputResult'));
+  it('「어디서든 사용 가능한 단말」을 켜면 단말 수정으로 isAnyProcess=true 를 보낸다', async () => {
+    const { user, terminalPuts } = renderWith([processRow(11, '합성 사출')]);
 
-    expect(screen.queryByText(t.grid.noFlag)).not.toBeInTheDocument();
-    expect(save).toBeEnabled();
+    await screen.findByRole('button', { name: t.grid.save });
+    await user.click(screen.getByRole('checkbox', { name: t.grid.anyProcess }));
+
+    await waitFor(() => expect(terminalPuts).toHaveLength(1));
+    expect(terminalPuts[0]).toMatchObject({
+      plantId: 1,
+      terminalTypeCode: 'POP',
+      isAnyProcess: true,
+    });
+  });
+
+  it('어디서든 사용 가능한 단말은 공정 표 · 공정 추가 · 저장을 감추고 안내만 보인다', async () => {
+    renderWith([processRow(11, '합성 사출')], undefined, { isAnyProcess: true });
+
+    expect(await screen.findByText(t.grid.anyProcessNote)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: t.grid.anyProcess })).toBeChecked();
+    expect(screen.queryByText('합성 사출')).toBeNull();
+    expect(screen.queryByRole('button', { name: t.grid.save })).toBeNull();
+  });
+
+  it('공정 추가 창에서 여러 공정을 한 번에 고르고, 모두 선택으로 남은 공정을 다 담는다', async () => {
+    const processes = [
+      {
+        processId: 11,
+        processCode: 'P11',
+        processName: '합성 사출',
+        processTypeCode: 'X',
+        isActive: true,
+      },
+      {
+        processId: 12,
+        processCode: 'P12',
+        processName: '합성 조립',
+        processTypeCode: 'X',
+        isActive: true,
+      },
+      {
+        processId: 13,
+        processCode: 'P13',
+        processName: '합성 도장',
+        processTypeCode: 'X',
+        isActive: true,
+      },
+    ];
+    routes.unshift({
+      match: (request) => path(request) === '/mdm/processes',
+      respond: () => jsonResponse(page(processes)),
+    });
+    try {
+      const { user, puts } = renderWith([processRow(11, '합성 사출')]);
+      await screen.findByRole('button', { name: t.grid.save });
+
+      await user.click(screen.getByRole('button', { name: t.grid.add }));
+      const picker = await screen.findByRole('dialog', { name: t.grid.add });
+      /* 이미 표에 있는 공정은 고를 거리에 없다. */
+      expect(within(picker).queryByRole('checkbox', { name: /합성 사출/ })).toBeNull();
+      expect(within(picker).getByRole('button', { name: t.grid.add })).toBeDisabled();
+      await user.click(within(picker).getByRole('checkbox', { name: t.grid.pickAll }));
+      expect(within(picker).getByText(t.grid.pickedCount(2))).toBeInTheDocument();
+      await user.click(within(picker).getByRole('button', { name: t.grid.add }));
+
+      expect(screen.queryByRole('dialog', { name: t.grid.add })).toBeNull();
+      expect(screen.getByText(/합성 조립/)).toBeInTheDocument();
+      expect(screen.getByText(/합성 도장/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: t.grid.save }));
+      await waitFor(() => expect(puts).toHaveLength(1));
+      expect(puts[0]).toMatchObject({
+        items: [{ processId: 11 }, { processId: 12 }, { processId: 13 }],
+      });
+    } finally {
+      routes.shift();
+    }
   });
 
   const rejectSecondRow = () =>
     renderWith(
-      [
-        processRow(11, '합성 사출', { canStartWork: true }),
-        processRow(12, '합성 조립', { canPrintLabel: true }),
-      ],
+      [processRow(11, '합성 사출'), processRow(12, '합성 조립'), processRow(13, '합성 도장')],
       () =>
         jsonResponse(
           {
@@ -485,18 +574,18 @@ describe('TerminalProcessMapScreen 기능 구성 저장', () => {
                 scope: 'field',
                 field: 'items[1]',
                 code: 'INVALID',
-                message: '합성 서버 문구 — 기능 없음',
+                message: '합성 서버 문구 — 공정 거절',
               },
             ],
           },
           { status: 400 },
         ),
     );
-  const SERVER_MESSAGE = '합성 서버 문구 — 기능 없음';
+  const SERVER_MESSAGE = '합성 서버 문구 — 공정 거절';
   const saveAndReject = async () => {
     const rendered = rejectSecondRow();
     await screen.findByRole('button', { name: t.grid.save });
-    await rendered.user.click(flag('합성 조립', 'canInputResult'));
+    await rendered.user.click(removeButton('합성 도장'));
     await rendered.user.click(screen.getByRole('button', { name: t.grid.save }));
     await waitFor(() => expect(rendered.puts).toHaveLength(1));
     await screen.findByText(SERVER_MESSAGE);
@@ -504,35 +593,20 @@ describe('TerminalProcessMapScreen 기능 구성 저장', () => {
   };
 
   it('서버가 줄을 짚어 거절하면 그 줄에 서버 문구를 붙인다', async () => {
-    const { user, puts } = rejectSecondRow();
+    await saveAndReject();
 
-    await screen.findByRole('button', { name: t.grid.save });
-    await user.click(flag('합성 조립', 'canInputResult'));
-    await user.click(screen.getByRole('button', { name: t.grid.save }));
-
-    await waitFor(() => expect(puts).toHaveLength(1));
-    const row = (await screen.findByText('합성 서버 문구 — 기능 없음')).closest('tr');
+    const row = screen.getByText(SERVER_MESSAGE).closest('tr');
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getByText('합성 조립')).toBeInTheDocument();
     /* 줄에 붙인 문구는 띠에 다시 내지 않는다. */
-    expect(screen.getAllByText('합성 서버 문구 — 기능 없음')).toHaveLength(1);
-  });
-
-  it('서버가 짚은 줄을 고치면 그 줄의 문구만 지운다', async () => {
-    const { user } = await saveAndReject();
-
-    await user.click(flag('합성 사출', 'canPrintLabel'));
-    expect(screen.getByText(SERVER_MESSAGE)).toBeInTheDocument();
-
-    await user.click(flag('합성 조립', 'canInputInspection'));
-    expect(screen.queryByText(SERVER_MESSAGE)).not.toBeInTheDocument();
+    expect(screen.getAllByText(SERVER_MESSAGE)).toHaveLength(1);
   });
 
   it('저장하지 않은 구성이 있으면 다른 단말을 고르기 전에 묻고, 계속 편집하면 그대로 남는다', async () => {
-    const { user } = renderWith([processRow(11, '합성 사출', { canStartWork: true })]);
+    const { user } = renderWith([processRow(11, '합성 사출'), processRow(12, '합성 조립')]);
 
     await screen.findByRole('button', { name: t.grid.save });
-    await user.click(flag('합성 사출', 'canCompleteWork'));
+    await user.click(removeButton('합성 조립'));
     await user.click(screen.getByRole('button', { name: 'SYN-TERM-02' }));
 
     const dialog = await screen.findByRole('dialog', { name: leave.title });
@@ -543,16 +617,17 @@ describe('TerminalProcessMapScreen 기능 구성 저장', () => {
       'aria-current',
       'true',
     );
-    expect(flag('합성 사출', 'canCompleteWork')).toBeChecked();
+    expect(screen.queryByText('합성 조립')).toBeNull();
   });
 
   it('저장하지 않은 구성을 두고 다른 화면으로 가면 묻고, 계속 편집은 남고 나가기는 옮긴다(#358)', async () => {
     const { user, router, puts } = renderWith([
-      processRow(11, '합성 사출', { canStartWork: true }),
+      processRow(11, '합성 사출'),
+      processRow(12, '합성 조립'),
     ]);
 
     await screen.findByRole('button', { name: t.grid.save });
-    await user.click(flag('합성 사출', 'canCompleteWork'));
+    await user.click(removeButton('합성 조립'));
 
     await act(async () => {
       await router?.navigate('/system/users-roles');
@@ -561,7 +636,7 @@ describe('TerminalProcessMapScreen 기능 구성 저장', () => {
     expect(dialog.getByText(leave.body)).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: leave.keep }));
     expect(router?.state.location.pathname).toBe('/system/terminal-process-map');
-    expect(flag('합성 사출', 'canCompleteWork')).toBeChecked();
+    expect(screen.queryByText('합성 조립')).toBeNull();
 
     await act(async () => {
       await router?.navigate('/system/users-roles');
@@ -576,10 +651,10 @@ describe('TerminalProcessMapScreen 기능 구성 저장', () => {
   });
 
   it('저장하지 않고 나가면 고른 단말이 바뀐다', async () => {
-    const { user } = renderWith([processRow(11, '합성 사출', { canStartWork: true })]);
+    const { user } = renderWith([processRow(11, '합성 사출'), processRow(12, '합성 조립')]);
 
     await screen.findByRole('button', { name: t.grid.save });
-    await user.click(flag('합성 사출', 'canCompleteWork'));
+    await user.click(removeButton('합성 조립'));
     await user.click(screen.getByRole('button', { name: 'SYN-TERM-02' }));
     const dialog = await screen.findByRole('dialog', { name: leave.title });
     await user.click(within(dialog).getByRole('button', { name: leave.confirm }));
@@ -607,9 +682,9 @@ describe('TerminalProcessMapScreen 기능 구성 저장', () => {
       'omf-mes:terminal-process-map:split-orientation',
     ];
     keys.forEach((key) => window.localStorage.removeItem(key));
-    const { user } = renderWith([processRow(11, '합성 사출', { canStartWork: true })]);
+    const { user } = renderWith([processRow(11, '합성 사출'), processRow(12, '합성 조립')]);
     await screen.findByRole('button', { name: t.grid.save });
-    await user.click(flag('합성 사출', 'canCompleteWork'));
+    await user.click(removeButton('합성 조립'));
     const split = document.querySelector('.users-roles-split');
 
     await user.click(
@@ -625,7 +700,7 @@ describe('TerminalProcessMapScreen 기능 구성 저장', () => {
       'aria-current',
       'true',
     );
-    expect(flag('합성 사출', 'canCompleteWork')).toBeChecked();
+    expect(screen.queryByText('합성 조립')).toBeNull();
     keys.forEach((key) => window.localStorage.removeItem(key));
   });
 });

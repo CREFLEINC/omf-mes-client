@@ -25,6 +25,7 @@ const warehouse = (warehouseId: number, plantId: number, code: string, name: str
   isExternal: false,
   isDefect: false,
   isActive: true,
+  isAnyProcess: false,
 });
 
 /* 공장 질의를 모르는 서버처럼 두 공장의 창고를 함께 낸다 — 화면이 다시 걸러야 한다. */
@@ -148,6 +149,7 @@ describe('W-CO-06 단말 창고(피처 002)', () => {
       terminalTypeCode: 'MOBILE',
       statusCode: 'RUNNING',
       isActive: true,
+      isAnyProcess: false,
       versionNo: 1,
     };
     const view = toTerminalView({ ...base, warehouseId: 11, warehouseName: '합성 자재창고 A' });
@@ -174,6 +176,7 @@ describe('W-CO-06 단말 창고(피처 002)', () => {
       statusCode: 'RUNNING',
       registrationStatusCode: 'REGISTERED',
       isActive: true,
+      isAnyProcess: false,
       versionNo: 1,
       ...row,
     }));

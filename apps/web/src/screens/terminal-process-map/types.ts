@@ -46,6 +46,8 @@ export interface TerminalView {
   registrationStatusCode: TerminalRegistrationStatusCode | null;
   registrationConfirmedAt: string | null;
   isActive: boolean;
+  /** 어디서든 사용 가능한 단말(omf-all-around#402) — 공정을 고르지 않고 모든 공정에서 쓴다. */
+  isAnyProcess: boolean;
   equipmentId: number | null;
   /** 설비 코드·이름은 짝이다 — 헤더가 「코드 · 이름」으로 그리므로 함께 내려온다. */
   equipmentLabel: string | null;
@@ -118,6 +120,7 @@ export const toTerminalView = (source: TerminalWithRegistration): TerminalView =
       : null,
   registrationConfirmedAt: nullable(source.registrationConfirmedAt),
   isActive: source.isActive,
+  isAnyProcess: source.isAnyProcess ?? false,
   equipmentId: nullable(source.equipmentId),
   equipmentLabel: equipmentLabelOf(source),
   warehouseId: nullable(source.warehouseId),
