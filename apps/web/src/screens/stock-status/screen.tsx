@@ -475,9 +475,14 @@ const StockStatusBody = ({
    */
   const inProgressWarehouses = useInProgressWarehouseIds(canCount);
   const blindWarehouses = inProgressWarehouses.data?.blind;
+  /*
+   * 창고 칸이 빈 줄(품목별 · LOT별에서 여러 창고를 접은 줄)은 어느 창고 것인지 모르므로, 블라인드 실사가 하나라도 진행 중일
+   * 때만 가린다. 진행 중 실사를 읽기 전 · 못 읽었을 때는 모든 줄을 가린다.
+   */
   const isWarehouseBlind = (rowWarehouseId: number | null): boolean =>
     canCount &&
-    (blindWarehouses === undefined || rowWarehouseId === null || blindWarehouses.has(rowWarehouseId));
+    (blindWarehouses === undefined ||
+      (rowWarehouseId === null ? blindWarehouses.size > 0 : blindWarehouses.has(rowWarehouseId)));
   /* [일괄 폐기]는 여러 창고의 LOT을 고르는 창이라 범위 안에 블라인드 실사가 하나라도 진행 중이면 세우지 않는다. */
   const isAnyBlind = canCount && (blindWarehouses === undefined || blindWarehouses.size > 0);
   /* 상세(정보 탭 · 이력 탭 · 줄 조작)는 고른 줄 창고의 블라인드 여부를 따른다. */

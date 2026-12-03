@@ -91,6 +91,12 @@ const renderScoped = (routes: StubRoute[], search: string, canDisposal = true) =
   return userEvent.setup();
 };
 
+/* 품목별 · LOT별에서 여러 창고에 걸친 줄은 서버가 창고 칸을 비워 보낸다. */
+const collapsedRoute: StubRoute = {
+  match: (request) => isGet(request, '/inventory/balances'),
+  respond: () => jsonResponse(listBody(itemViewFixtures.map((row) => ({ ...row, warehouseId: null })))),
+};
+
 /* 창고 조건 없이 입하 LOT 번호로 조회한다 — 줄이 여러 창고에서 올 수 있는 조회다. */
 const NO_WAREHOUSE = '?view=item&ilno=SAMPLE-INBOUND';
 
@@ -122,6 +128,35 @@ describe('현황 관리 — 블라인드 실사 수량 가림(PR #1881 리뷰 Ma
       expect(await firstRowCells()).toContain('120');
     });
     expect(await firstRowCells()).not.toContain(BLIND);
+  });
+
+  it('창고를 접은 줄(창고 칸 비어 있음)은 블라인드 실사가 없으면 수량을 보인다', async () => {
+    renderScoped(
+      [
+        collapsedRoute,
+        countListRoute([{ inventoryCountId: 1, warehouseId: 9101, blindCount: false }]),
+      ],
+      NO_WAREHOUSE,
+    );
+
+    await waitFor(async () => {
+      expect(await firstRowCells()).toContain('120');
+    });
+    expect(await firstRowCells()).not.toContain(BLIND);
+  });
+
+  it('창고를 접은 줄은 블라인드 실사가 어디든 진행 중이면 가린다', async () => {
+    renderScoped(
+      [
+        collapsedRoute,
+        countListRoute([{ inventoryCountId: 1, warehouseId: 9102, blindCount: true }]),
+      ],
+      NO_WAREHOUSE,
+    );
+
+    await waitFor(async () => {
+      expect(await firstRowCells()).toContain(BLIND);
+    });
   });
 
   it('범위 안에 블라인드 실사가 없으면 [일괄 폐기]가 선다', async () => {
