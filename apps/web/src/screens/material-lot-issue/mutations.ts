@@ -1,6 +1,7 @@
 import type {
   MaterialLotBatchCreate,
   MaterialLotBatchCreated,
+  MaterialLotDivided,
   MaterialLotRevise,
   MaterialLotTabRow,
   MaterialLotVoidResult,
@@ -65,6 +66,28 @@ export const useReviseLot = (
       client.POST('/logistics/material-lots/{lotId}:revise', {
         params: { path: { lotId }, header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
         body,
+      }),
+    etagPath: null,
+    invalidateKeys: [materialLotIssueKeys.all, materialLotKeys.all],
+    knownFields: [],
+    keyLifetime: 'until-applied',
+    onSuccess,
+  });
+};
+
+/**
+ * 대기 LOT 나누기(서버 #1206, 사용자 2026-12-02) — 포장 단위(조각 하나의 수량)로 나눈다. 원래 LOT 이 첫 조각이고
+ * 번호는 새로 받는다. 헤더는 [수정]과 같다(관리웹은 사번 없음).
+ */
+export const useDivideLot = (
+  onSuccess: (divided: MaterialLotDivided) => void,
+): MasterWriteResult<{ lotId: number; lotQty: number }> => {
+  const { client } = useApiClient();
+  return useMasterWrite({
+    request: ({ lotId, lotQty }, headers) =>
+      client.POST('/logistics/material-lots/{lotId}:divide', {
+        params: { path: { lotId }, header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
+        body: { lotQty },
       }),
     etagPath: null,
     invalidateKeys: [materialLotIssueKeys.all, materialLotKeys.all],
