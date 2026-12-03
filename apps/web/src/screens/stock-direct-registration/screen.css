@@ -69,3 +69,13 @@
 .stock-direct-registration-approve > .iqc-inspection-action-note {
   margin: 0 auto 0 0;
 }
+
+/* 연결 창 — 안내 줄과 선택칸 이름 사이를 띄운다(omf-all-around#383). */
+.stock-direct-registration-link-note {
+  margin-bottom: var(--space-3);
+}
+
+/* 꺼진 연결 단추를 감싼 상자 — 마우스를 올리면 사유를 띄운다(omf-all-around#383). 단추 줄 배치를 바꾸지 않는다. */
+.stock-direct-registration-link-off {
+  display: inline-flex;
+}

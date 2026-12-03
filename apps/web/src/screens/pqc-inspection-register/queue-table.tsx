@@ -9,15 +9,21 @@ import { formatPlantDateTime } from '../../patterns/plant-time';
 import { toStatusBadge } from '../oqc-inspection/status-badge';
 import type { InspectionQueueRow } from '../oqc-inspection/types';
 import { useUoms } from '../pqc-inspection/queries';
-import { useItem } from '../production-result/flow-queries';
+import { useItem, useLotDetail } from '../production-result/flow-queries';
 import { useTargetLots, useWorkOrder } from '../production-result/queries';
 
 const t = messages.pqcInspectionRegister;
 const empty = messages.pqcInspection.emptyValue;
 
-/** 작업지시 번호 — 대상(`targetId`)이 PQC 에서는 작업지시다(계약 「작업지시(PQC)」). */
-const WorkOrderCell = ({ workOrderId }: { workOrderId: number }) => {
-  const workOrder = useWorkOrder(workOrderId);
+/**
+ * 대상이 LOT 인 PQC — 재고 직접 등록이 반영 때 남긴 생략 기록(omf-all-around#383)이다. 작업지시가 없고 대상이 그 LOT 이다
+ * (상세 「LOT 정보」와 같다). 그 밖의 PQC 대상은 작업지시다(계약 「작업지시(PQC)」).
+ */
+const LOT_TARGET = 'LOT';
+
+/** 작업지시 번호 — LOT 대상이면 작업지시가 없다. */
+const WorkOrderCell = ({ row }: { row: InspectionQueueRow }) => {
+  const workOrder = useWorkOrder(row.targetTypeCode === LOT_TARGET ? null : row.targetId);
   const workOrderNo = workOrder.data?.workOrderNo;
   return <span title={workOrderNo}>{workOrderNo ?? empty}</span>;
 };
@@ -28,8 +34,14 @@ const VOIDED_LIFECYCLE = 'VOIDED';
  * 대상 LOT — PQC 의뢰는 작업지시 단위라 그 작업지시의 생산 LOT(폐번 제외)을 보인다(상세 「대상 LOT」과 같다).
  * 여럿이면 첫 번호 「외 N건」, 전체 번호는 title 로 본다(#135).
  */
-const LotCell = ({ workOrderId }: { workOrderId: number }) => {
-  const lots = useTargetLots(workOrderId);
+const LotCell = ({ row }: { row: InspectionQueueRow }) => {
+  const isLotTarget = row.targetTypeCode === LOT_TARGET;
+  const lot = useLotDetail(isLotTarget ? row.targetId : null);
+  const lots = useTargetLots(isLotTarget ? null : row.targetId);
+  if (isLotTarget) {
+    const lotNo = lot.data?.lot.lotNo;
+    return <span title={lotNo}>{lotNo ?? empty}</span>;
+  }
   const lotNos = (lots.data ?? [])
     .filter((row) => row.lifecycleStatusCode !== VOIDED_LIFECYCLE)
     .map((row) => row.lotNo);
@@ -105,7 +117,7 @@ export const PqcQueueTable = ({
       header: t.columns.lot,
       /* 번호가 길다(30자 남짓) — 넓은 창에서는 다 보이고, 1440 창에서는 끝을 말줄임하고 전체는 title 로 본다. */
       width: '240px',
-      render: (row) => <LotCell workOrderId={row.targetId} />,
+      render: (row) => <LotCell row={row} />,
     },
     {
       key: 'itemCode',
@@ -126,7 +138,7 @@ export const PqcQueueTable = ({
       align: 'center',
       header: t.columns.workOrder,
       width: '160px',
-      render: (row) => <WorkOrderCell workOrderId={row.targetId} />,
+      render: (row) => <WorkOrderCell row={row} />,
     },
     {
       key: 'no',

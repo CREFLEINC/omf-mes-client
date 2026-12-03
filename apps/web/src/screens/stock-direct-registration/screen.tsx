@@ -32,13 +32,17 @@ import { ScreenHeader } from '../../patterns/screen-header';
 import { Select } from '../../patterns/select';
 import { ErpListTable } from '../erp-item/erp-data-parts';
 import { DetailDialog } from './detail-dialog';
+import { LinkButton } from './link-button';
+import { LinkDialog } from './link-dialog';
 import { useLookups, usePlaceOptions, useRegistrations, type ListQuery } from './queries';
 import { RegisterDialog, type DialogMode } from './register-dialog';
 import {
   LOT_TYPES,
   isLotType,
+  linkKindOf,
   rowStatusOf,
   STATUS_TONE,
+  type LinkKind,
   type Registration,
   type RowStatus,
 } from './types';
@@ -175,6 +179,7 @@ export const StockDirectRegistrationScreen = () => {
 
   const [dialog, setDialog] = useState<DialogMode | null>(null);
   const [viewing, setViewing] = useState<Registration | null>(null);
+  const [linking, setLinking] = useState<{ row: Registration; kind: LinkKind } | null>(null);
 
   /** 주소를 새로 쓴다 — 조건이 바뀌면 1쪽부터. 정렬 · 상태 · 쪽 크기는 따로 주지 않으면 지금 값을 남긴다. */
   const setFilters = (
@@ -206,6 +211,13 @@ export const StockDirectRegistrationScreen = () => {
   const reset = (): void => {
     setDraft(EMPTY_FILTERS);
     setFilters({ text: EMPTY_FILTERS });
+  };
+
+  /** 반영된 자재 · 생산 등록을 아직 잇지 않았으면 [발주 연결] · [작업지시 연결](omf-all-around#383). 반제품은 없다. */
+  const linkButton = (row: Registration) => {
+    const kind = linkKindOf(row);
+    if (kind === null) return null;
+    return <LinkButton size="sm" row={row} kind={kind} onClick={() => setLinking({ row, kind })} />;
   };
 
   const columns: Column<Registration>[] = [
@@ -254,7 +266,8 @@ export const StockDirectRegistrationScreen = () => {
     {
       key: 'actions',
       header: t.columns.actions,
-      width: '190px',
+      /* [정보 조회] + [작업지시 연결] 이 한 줄에 들어가는 폭(omf-all-around#383). */
+      width: '220px',
       align: 'center',
       render: (row) => (
         <div className="stock-direct-registration-row-actions">
@@ -273,6 +286,7 @@ export const StockDirectRegistrationScreen = () => {
               {t.actions.resubmit}
             </Button>
           )}
+          {linkButton(row)}
         </div>
       ),
     },
@@ -379,7 +393,6 @@ export const StockDirectRegistrationScreen = () => {
                 }}
               />
             </div>
-            {textField('lot', t.filters.lotNo, t.filters.lotNoPlaceholder)}
             <div className="field-cell sdr-filter-item">
               <label className="field-label" htmlFor={itemFilterId}>
                 {t.filters.item}
@@ -409,6 +422,8 @@ export const StockDirectRegistrationScreen = () => {
                 }}
               />
             </div>
+            {/* 종류 · 품목 · 창고/위치 · LOT 번호 · 등록 번호 순(사용자 지시 2026-12-03). */}
+            {textField('lot', t.filters.lotNo, t.filters.lotNoPlaceholder)}
             {textField('no', t.filters.registrationNo, t.filters.registrationNoPlaceholder)}
             {/* 조회 · 초기화 | 직접 등록 — 줄 오른쪽 끝, 만드는 단추는 구분선으로 나눈다(사용자 지시 2026-12-02). */}
             <div className="filter-actions field-cell-unlabeled filter-actions-end">
@@ -503,12 +518,34 @@ export const StockDirectRegistrationScreen = () => {
           place={placeOf(viewing)}
           reasonName={lookups.data?.reasonNames.get(viewing.reasonCode) ?? viewing.reasonCode}
           onClose={() => setViewing(null)}
+          onLink={(kind) => {
+            setLinking({ row: viewing, kind });
+            setViewing(null);
+          }}
           onDecided={(decision) => {
             setViewing(null);
             toast.show({
               variant: 'success',
               description: decision === 'approve' ? t.toast.approved : t.toast.rejected,
             });
+          }}
+        />
+      )}
+
+      {linking !== null && (
+        <LinkDialog
+          row={linking.row}
+          kind={linking.kind}
+          onClose={() => setLinking(null)}
+          onDone={() => {
+            toast.show({
+              variant: 'success',
+              description:
+                linking.kind === 'purchaseOrder'
+                  ? t.toast.linkedPurchaseOrder
+                  : t.toast.linkedProductionOrder,
+            });
+            setLinking(null);
           }}
         />
       )}
