@@ -159,7 +159,9 @@ const PickDialog = ({ action, decisions, onClose, onPick }: PickDialogProps) => 
   return (
     <Dialog
       open
-      size="sm"
+      /* 긴 LOT 번호가 창 밖으로 잘리지 않게 넓히고, 넘치면 줄 안에서 접는다(사용자 지시). */
+      size="md"
+      className="stock-status-pick-dialog"
       onClose={onClose}
       title={action === 'reinstate' ? t.pick.reinstateTitle : t.pick.disposalTitle}
       closeOnBackdropClick={false}
@@ -206,6 +208,11 @@ const PickDialog = ({ action, decisions, onClose, onPick }: PickDialogProps) => 
 export interface LotDispositionActionsProps {
   target: DispositionTarget;
   scope: StockScope;
+  /**
+   * 한쪽 단추만 — 정보 탭은 [재등록]만, 「폐기 전표 관리」 탭은 [폐기 요청]만 세운다(사용자 지시 · omf-all-around#395).
+   * 「폐기 전표 관리」 탭은 판정이 없을 때 안내 한 줄도 내지 않는다(할 수 없는 단추를 세우지 않는다).
+   */
+  only?: Action;
 }
 
 /**
@@ -214,7 +221,7 @@ export interface LotDispositionActionsProps {
  * 정상 · 특채면 [재등록], 폐기면 [폐기 요청]. 판정이 여럿이면 고르는 창을 먼저 연다. 누르면 반품·클레임에서 쓰던 입력
  * 창이 그대로 열리고, 저장하면 잔액 목록 · LOT 상세 · 이 판정 목록을 다시 부른다.
  */
-export const LotDispositionActions = ({ target, scope }: LotDispositionActionsProps) => {
+export const LotDispositionActions = ({ target, scope, only }: LotDispositionActionsProps) => {
   const queryClient = useQueryClient();
   const pending = usePendingDecisions(target, scope);
   const [picking, setPicking] = useState<Action | null>(null);
@@ -222,8 +229,9 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
   const [disposal, setDisposal] = useState<PendingDecision | null>(null);
 
   const decisions = target === null ? [] : (pending.data ?? []);
-  const reinstatableDecisions = decisions.filter(isReinstatable);
-  const scrap = decisions.filter(isScrap);
+  /* 탭마다 한쪽 단추만 — 정보 탭은 [재등록], 「폐기 전표 관리」 탭은 [폐기 요청](사용자 지시 · omf-all-around#395). */
+  const reinstatableDecisions = only === 'disposal' ? [] : decisions.filter(isReinstatable);
+  const scrap = only === 'reinstate' ? [] : decisions.filter(isScrap);
   /*
    * 재고가 불량창고에 없는 LOT 의 판정은 재등록 단추를 세우지 않고 안내만 낸다(사용자 지시 2026-12-03 ·
    * omf-all-around#397). LOT 이 없는 판정은 가를 수 없어 그대로 둔다.
@@ -293,8 +301,9 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
       {scrap.length > 0 && (
         <Button
           size="sm"
-          variant="outlined"
-          leadingIcon={<Icon name="delete" size={18} />}
+          /* 「폐기 전표 관리」 탭에서는 [일괄 폐기] 팝업의 [폐기 요청]과 같은 모양(사용자 지시 — 디자인 통일). */
+          variant={only === 'disposal' ? 'filled' : 'outlined'}
+          leadingIcon={<Icon name={only === 'disposal' ? 'delete_sweep' : 'delete'} size={18} />}
           onClick={() => {
             start('disposal', scrap);
           }}
@@ -308,13 +317,14 @@ export const LotDispositionActions = ({ target, scope }: LotDispositionActionsPr
           {t.actions.notInDefectWarehouse}
         </p>
       )}
-      {target !== null &&
+      {only !== 'disposal' &&
+        target !== null &&
         pending.isSuccess &&
         reinstatableDecisions.length === 0 &&
         scrap.length === 0 && (
           <p className="iqc-inspection-action-note" data-tone="info" role="status">
             <Icon name="info" size={16} aria-hidden />
-            {t.actions.noDisposition}
+            {only === 'reinstate' ? t.actions.noReinstate : t.actions.noDisposition}
           </p>
         )}
       {picking !== null && (

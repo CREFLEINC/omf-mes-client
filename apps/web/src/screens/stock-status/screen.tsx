@@ -11,11 +11,13 @@ import {
   type TabItem,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
+import { DisposalBatchDialog } from '../product-disposal-request/batch-dialog';
 import { usePageHub } from '../../patterns/page-hub';
 import {
   PaneListHead,
@@ -36,6 +38,7 @@ import { BalanceFilterBar } from './balance-filter-bar';
 import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
 import { useStockCodeList, useStockCodeNames } from './code-names';
 import { PickEmpty } from './detail-block';
+import { DisposalTab, type DisposalTabTarget } from './disposal-tab';
 import {
   defaultBusinessPeriod,
   resolveBusinessPeriod,
@@ -84,11 +87,13 @@ import {
   type ReferenceSource,
 } from './lookups';
 import { LotDetailPane } from './lot-detail-pane';
-import { LotDispositionActions } from './lot-disposition-actions';
+import { LotDispositionActions, lotPendingKeys } from './lot-disposition-actions';
 import { RowDetailPane } from './row-detail-pane';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import {
+  balanceKeys,
+  lotKeys,
   useBalanceList,
   useQualityStatusCounts,
   useLotDetail,
@@ -118,7 +123,7 @@ import { readViewAxis, toGroupByQuery, VIEW_AXES, type ViewAxis } from './view-a
 const t = messages.stockStatus;
 
 /** 상세 박스 탭 — 정보 · (LOT별만) 수불 이력 · 조정 이력(omf-all-around#394 · 재고조정 권한이 있을 때만). */
-type DetailTab = 'info' | 'history' | 'adjust';
+type DetailTab = 'info' | 'history' | 'adjust' | 'disposal';
 
 /** 참조가 매 렌더 새로 만들어지면 이 값을 의존성에 둔 계산이 멈추지 않는다. */
 const EMPTY_ROWS: BalanceView[] = [];
@@ -163,9 +168,20 @@ export interface StockStatusScreenProps {
    * 없으면 범위로 거르지 않고 재등록 · 폐기 요청 단추도 세우지 않는다(종전 화면과 같다).
    */
   scope?: StockScope;
+  /**
+   * 「폐기」 탭 · [일괄 폐기]를 세우는가(omf-all-around#395) — 없앤 「폐기 처리」 탭의 화면 권한. 주소 연결부
+   * (`StockStatusRoute`)가 세션으로 정해 넘긴다. 없으면 세우지 않는다(종전 화면과 같다).
+   */
+  canDisposal?: boolean;
 }
 
-export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
+/** 옛 「폐기 처리」 주소가 넘겨 주는 표시 — 있으면 [일괄 폐기] 팝업을 띄우고 주소에서 지운다(omf-all-around#395). */
+const DISPOSAL_POPUP_KEY = 'disposal';
+
+export const StockStatusScreen = ({
+  scope,
+  canDisposal: isDisposalAllowed = false,
+}: StockStatusScreenProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const hub = usePageHub();
   const hubActionsTarget = useHubActionsTarget();
@@ -336,6 +352,28 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
       ? 'history'
       : 'info',
   );
+
+  /*
+   * [일괄 폐기](omf-all-around#395) — 없앤 「폐기 처리」 탭의 권한을 그대로 본다(두 범위 모두 현황 관리 탭의 권한 ·
+   * `StockStatusRoute`). 권한이 없으면 단추와 「폐기」 탭을 세우지 않는다. 옛 주소는 `?disposal=open` 으로 넘어와 팝업을 바로 띄운다.
+   */
+  const queryClient = useQueryClient();
+  const canDisposal = scope !== undefined && isDisposalAllowed;
+  const [isBatchOpen, setIsBatchOpen] = useState(false);
+  useEffect(() => {
+    if (searchParams.get(DISPOSAL_POPUP_KEY) !== 'open') return;
+    /* 권한이 없으면 주소로 와도 팝업을 띄우지 않는다(리뷰 #1874) — 표지는 지운다. */
+    if (canDisposal) setIsBatchOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete(DISPOSAL_POPUP_KEY);
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, canDisposal]);
+  /* 폐기 요청 · 상신 · 출고 뒤 — 잔액 목록 · 상세 박스 · 처리 대기 판정을 다시 부른다(명세 7장). */
+  const refreshAfterDisposal = (): void => {
+    void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
+    void queryClient.invalidateQueries({ queryKey: lotPendingKeys.all });
+    void queryClient.invalidateQueries({ queryKey: lotKeys.detail(selectedLotId) });
+  };
   const pickedRow =
     view === 'lot' ? null : (rows.find((row) => balanceRowKey(row) === pickedRowKey) ?? null);
   const pickedTarget =
@@ -443,6 +481,9 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   const warehouses = useWarehouseOptions();
   /* 매달림은 `enabled`로만 표현한다 — 화면이 조건을 다시 계산하면 두 곳이 어긋난다. */
   const locations = useLocationOptions(warehouseId);
+  /* 「폐기」 탭(위치별)의 위치 칸 — 전표 줄의 출발 위치를 이 창고의 위치 이름으로 푼다. */
+  const locationNameOf = (locationId: number): string =>
+    describeReference(toReference(locations, locationId));
   /*
    * 조건 줄에서 **고르는 중인** 창고(omf-all-around#270). 위치 선택지는 이 창고로 채운다 — 안내가
    * 「창고를 고르면 위치 선택지가 채워집니다」인데 [조회]를 눌러야 채워지면 위치가 없는 것으로 읽힌다.
@@ -955,9 +996,11 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         actions={
           scope === undefined ? undefined : (
             <div className="stock-status-detail-actions">
+              {/* [폐기 요청]은 「폐기 전표 관리」 탭에 둔다 — 여기는 [재등록]만(사용자 지시 · omf-all-around#395). */}
               <LotDispositionActions
                 target={selectedLotId === null ? null : { lotId: selectedLotId }}
                 scope={scope}
+                only="reinstate"
               />
             </div>
           )
@@ -1149,56 +1192,92 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
     );
 
   /*
-   * 상세 박스 탭(명세 2-1) — LOT별 「LOT 정보 | 수불 이력 | 조정 이력」, 품목별 · 위치별 「재고 정보 | 조정 이력」.
-   * 조정 이력은 재고조정 권한이 있을 때만이고, 권한이 없는 품목별 · 위치별은 종전처럼 탭 없이 정보만 둔다.
+   * 상세 박스 탭(명세 2-1) — LOT별 「LOT 정보 | 수불 이력 | 조정 관리 | 폐기 전표 관리」, 품목별 · 위치별 「재고 정보 | 조정 관리 |
+   * 폐기 전표 관리」. 조정은 재고조정 권한, 폐기는 폐기 권한이 있을 때만이다(omf-all-around#394 · #395). 둘 다 없는 품목별 ·
+   * 위치별은 종전처럼 탭 없이 정보만 둔다.
    */
-  const detailTabItems: TabItem[] =
-    view === 'lot'
+  const disposalTarget: DisposalTabTarget | null =
+    !canDisposal || scope === undefined
+      ? null
+      : view === 'lot'
+        ? selectedLotId === null
+          ? null
+          : { kind: 'lot', lotId: selectedLotId }
+        : pickedTarget === null
+          ? null
+          : {
+              kind: 'row',
+              warehouseId: pickedTarget.warehouseId,
+              itemId: pickedTarget.itemId,
+              isLocationView: view === 'location',
+            };
+  const availableTabs: DetailTab[] = [
+    'info',
+    ...(view === 'lot' ? (['history'] as const) : []),
+    ...(canAdjust ? (['adjust'] as const) : []),
+    ...(disposalTarget !== null ? (['disposal'] as const) : []),
+  ];
+  /* 보기에 없는 탭(품목별의 수불 이력 · 권한 없는 탭)을 가리키면 정보 탭으로 연다. */
+  const activeDetailTab: DetailTab = availableTabs.includes(detailTab) ? detailTab : 'info';
+  const adjustTabItem: TabItem = {
+    value: 'adjust',
+    label: t.detailTabs.adjustHistory,
+    content: activeDetailTab === 'adjust' ? adjustHistorySection : null,
+  };
+  /* 그 줄 · LOT 의 폐기 전표 · 결재 진행 · [기타출고 처리](omf-all-around#395). 줄 · LOT 을 바꾸면 쪽 · 정렬 · 고름을 새로 시작한다. */
+  const disposalTabItem: TabItem | null =
+    disposalTarget === null || scope === undefined
+      ? null
+      : {
+          value: 'disposal',
+          label: t.detailTabs.disposal,
+          content:
+            activeDetailTab === 'disposal' ? (
+              <DisposalTab
+                key={
+                  disposalTarget.kind === 'lot'
+                    ? `lot:${String(disposalTarget.lotId)}`
+                    : `row:${String(disposalTarget.warehouseId)}:${String(disposalTarget.itemId)}`
+                }
+                target={disposalTarget}
+                scope={scope}
+                locationNameOf={locationNameOf}
+                onChanged={refreshAfterDisposal}
+              />
+            ) : null,
+        };
+  const detailTabItems: TabItem[] = [
+    ...(view === 'lot'
       ? [
           {
             value: 'info',
             label: t.detailTabs.info,
-            content: detailTab === 'info' ? detailPane() : null,
+            content: activeDetailTab === 'info' ? detailPane() : null,
           },
           {
             value: 'history',
             label: t.detailTabs.history,
             content:
-              detailTab === 'history'
+              activeDetailTab === 'history'
                 ? /* 고른 LOT 이 없으면 LOT 정보 탭과 같은 「고르세요」를 낸다. */
                   (historySection ?? detailPane())
                 : null,
           },
-          ...(canAdjust
-            ? [
-                {
-                  value: 'adjust',
-                  label: t.detailTabs.adjustHistory,
-                  content: detailTab === 'adjust' ? adjustHistorySection : null,
-                },
-              ]
-            : []),
         ]
       : [
           {
             value: 'info',
             label: t.detailTabs.stockInfo,
-            content: detailTab === 'adjust' ? null : detailPane(),
+            content: activeDetailTab === 'info' ? detailPane() : null,
           },
-          {
-            value: 'adjust',
-            label: t.detailTabs.adjustHistory,
-            content: detailTab === 'adjust' ? adjustHistorySection : null,
-          },
-        ];
+        ]),
+    ...(canAdjust ? [adjustTabItem] : []),
+    ...(disposalTabItem === null ? [] : [disposalTabItem]),
+  ];
   const hasDetailTabs =
     view === 'lot'
       ? selectedLotId !== null
-      : canAdjust && pickedRow !== null && pickedTarget !== null;
-  /* 보기에 없는 탭(품목별의 수불 이력 등)을 가리키면 정보 탭으로 연다. */
-  const activeDetailTab = detailTabItems.some((item) => item.value === detailTab)
-    ? detailTab
-    : 'info';
+      : pickedRow !== null && pickedTarget !== null && (canAdjust || disposalTarget !== null);
 
   return (
     <>
@@ -1354,6 +1433,20 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           onReset={() => {
             apply(view, EMPTY_FILTERS, null);
           }}
+          /* [일괄 폐기] — [조건 더보기] 오른쪽, 창고를 고르기 전에도 켜진다(omf-all-around#395 · 사용자 지시 2026-12-03). */
+          trailingAction={
+            canDisposal ? (
+              <Button
+                variant="outlined"
+                leadingIcon={<Icon name="delete_sweep" size={18} />}
+                onClick={() => {
+                  setIsBatchOpen(true);
+                }}
+              >
+                {t.actions.batchDisposal}
+              </Button>
+            ) : undefined
+          }
         />
       </section>
 
@@ -1424,7 +1517,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
                   value={activeDetailTab}
                   onChange={(next) => {
                     setDetailTab(
-                      next === 'history' ? 'history' : next === 'adjust' ? 'adjust' : 'info',
+                      next === 'history' || next === 'adjust' || next === 'disposal' ? next : 'info',
                     );
                   }}
                 />
@@ -1436,6 +1529,17 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
 
       {/* LOT별 보기면 위 상세 칸 안에 선다. */}
       {!hasLotDetail && historySection}
+
+      {/* 열 때만 세운다 — 닫으면 현황 관리의 조건 · 고른 줄 · 탭은 그대로다. */}
+      {isBatchOpen && canDisposal && scope !== undefined && (
+        <DisposalBatchDialog
+          scope={scope}
+          onClose={() => {
+            setIsBatchOpen(false);
+          }}
+          onChanged={refreshAfterDisposal}
+        />
+      )}
     </>
   );
 };

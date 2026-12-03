@@ -1,4 +1,4 @@
-import type { StepperItem, StepStatus } from '@crefle/web-ui';
+import type { StepStatus } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
@@ -60,33 +60,23 @@ const describe = (step: ApprovalStep): string => {
   return t.waiting;
 };
 
-/**
- * 결재선 진행을 `Stepper` 칸으로 접는다.
- *
- * ⚠ **`steps` 를 단계 번호로 세운다** — 응답 차례를 믿지 않는다. 목이 자기모순인 상세를
- * 내려준 전례가 있어(`W-01-06` 이 적어 두었다) 화면이 차례를 스스로 정한다.
- */
-export const toProgressSteps = (detail: {
+/** 결재 내역 한 줄 — 단계 · 승인자 · 결과(승인 · 반려 · 대기). 단계 번호 순(응답 차례를 믿지 않는다). */
+export interface ProgressRow {
+  stepNo: number;
+  approver: string;
+  decision: string;
+  status: StepStatus;
+}
+
+export const toProgressRows = (detail: {
   request: ApprovalRequest;
   steps: readonly ApprovalStep[];
-}): StepperItem[] =>
+}): ProgressRow[] =>
   [...detail.steps]
     .sort((left, right) => left.stepNo - right.stepNo)
     .map((step) => ({
-      /* ⚠ 이름이 비어 오면 그 사실을 적는다 — 번호를 이름 자리에 넣지 않는다(G-9). */
-      label: step.approverName.trim() === '' ? t.unknownApprover : step.approverName,
+      stepNo: step.stepNo,
+      approver: step.approverName.trim() === '' ? t.unknownApprover : step.approverName,
+      decision: describe(step),
       status: statusOf(step, detail.request.currentStepNo),
-      icon: step.stepNo,
-      description: describe(step),
     }));
-
-/**
- * 진행 요약 한 줄 — 「2단계 중 1단계」.
- *
- * ⚠ **단계 수를 `steps.length` 로 세지 않는다** — 응답이 일부만 실어 줄 수 있고, 그러면 화면이
- * 결재선을 실제보다 짧게 말한다. 계약이 `totalStepNo` 를 따로 준 이유가 그것이다.
- */
-export const progressSummary = (request: ApprovalRequest): string =>
-  request.currentStepNo === null
-    ? t.finished(request.totalStepNo)
-    : t.inProgress(request.currentStepNo, request.totalStepNo);

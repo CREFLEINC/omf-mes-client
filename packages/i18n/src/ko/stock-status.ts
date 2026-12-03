@@ -22,6 +22,8 @@ export const stockStatus = {
   detailTabs: {
     info: 'LOT 정보',
     history: '수불 이력',
+    /* 그 줄의 폐기 전표 · 결재 진행 · [기타출고 처리](omf-all-around#395). */
+    disposal: '폐기 전표 관리',
     /* 품목별 · 위치별 첫 탭과 조정 이력 탭(omf-all-around#394). */
     stockInfo: '재고 정보',
     adjustHistory: '조정 관리',
@@ -89,7 +91,7 @@ export const stockStatus = {
   pick: {
     reinstateTitle: '재등록할 판정 고르기',
     disposalTitle: '폐기 요청할 판정 고르기',
-    close: '닫기',
+    close: '취소',
     next: '다음',
     option: (lotNo: string, typeName: string, qty: number): string =>
       `${lotNo} · ${typeName} · ${qty.toLocaleString('ko-KR')}`,
@@ -106,9 +108,12 @@ export const stockStatus = {
     /** LOT 상세의 처분 후속 처리(omf-all-around#375). */
     reinstate: '재등록',
     requestDisposal: '폐기 요청',
+    /* 조회 조건 [조건 더보기] 오른쪽 — 메뉴 범위 전체 폐기 요청 · 처리 이력 팝업(omf-all-around#395). */
+    batchDisposal: '일괄 폐기',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
     notInDefectWarehouse: '재고가 불량창고에 없어 재등록할 수 없습니다',
     noDisposition: '재등록·폐기 요청할 판정이 없습니다',
+    noReinstate: '재등록할 판정이 없습니다',
     select: '선택',
     /*
      * 접근 이름에 **LOT 이름**을 넣는다 — 「선택」이 행마다 되풀이되면 어느 줄인지 알 수 없다.
@@ -337,6 +342,7 @@ export const stockStatus = {
         STOCK_TRANSFER: '재고이동',
         RECYCLE_ENTRY: '재생재',
         LOT_SPLIT: 'LOT 분할',
+        STOCK_DIRECT_REGISTRATION: '재고 직접 등록',
       } as Readonly<Record<string, string>>,
       sourceDocumentType: {
         GOODS_RECEIPT: '입고 전표',
@@ -344,6 +350,7 @@ export const stockStatus = {
         INVENTORY_ADJUSTMENT: '재고조정 전표',
         STOCK_TRANSFER: '재고이동 전표',
         RECYCLE_ENTRY: '재생재 전표',
+        STOCK_DIRECT_REGISTRATION: '재고 직접 등록 전표',
       } as Readonly<Record<string, string>>,
       status: { POSTED: '전기 완료', CANCELLED: '취소' } as Readonly<Record<string, string>>,
     },

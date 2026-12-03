@@ -14,6 +14,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   detailTabs: {
     info: 'Thông tin LOT',
     history: 'Lịch sử nhập xuất',
+    disposal: 'Quản lý phiếu hủy',
     stockInfo: 'Thông tin tồn kho',
     adjustHistory: 'Quản lý điều chỉnh',
   },
@@ -68,7 +69,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   pick: {
     reinstateTitle: 'Chọn quyết định để đăng ký lại',
     disposalTitle: 'Chọn quyết định để yêu cầu hủy',
-    close: 'Đóng',
+    close: 'Hủy bỏ',
     next: 'Tiếp',
     option: (lotNo: string, typeName: string, qty: number): string =>
       `${lotNo} · ${typeName} · ${qty.toLocaleString('vi-VN')}`,
@@ -82,9 +83,11 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     returnsShortcut: 'Đăng ký lại · yêu cầu hủy → quản lý tồn kho thành phẩm',
     reinstate: 'Đăng ký lại',
     requestDisposal: 'Yêu cầu hủy',
+    batchDisposal: 'Hủy hàng loạt',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
     notInDefectWarehouse: 'Tồn kho không ở kho hàng lỗi nên không thể đăng ký lại',
     noDisposition: 'Không có quyết định cần tái nhập · yêu cầu hủy',
+    noReinstate: 'Không có quyết định cần tái nhập',
     select: 'Chọn',
     selectRow: (lotName: string): string => `Chọn ${lotName}`,
     deselectRow: (lotName: string): string => `Bỏ chọn ${lotName}`,
@@ -229,6 +232,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
         STOCK_TRANSFER: 'Chuyển kho',
         RECYCLE_ENTRY: 'Tái chế',
         LOT_SPLIT: 'Tách LOT',
+        STOCK_DIRECT_REGISTRATION: 'Đăng ký tồn kho trực tiếp',
       } as Readonly<Record<string, string>>,
       sourceDocumentType: {
         GOODS_RECEIPT: 'Phiếu nhập kho',
@@ -236,6 +240,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
         INVENTORY_ADJUSTMENT: 'Phiếu điều chỉnh',
         STOCK_TRANSFER: 'Phiếu chuyển kho',
         RECYCLE_ENTRY: 'Phiếu tái chế',
+        STOCK_DIRECT_REGISTRATION: 'Phiếu đăng ký tồn kho trực tiếp',
       } as Readonly<Record<string, string>>,
       status: { POSTED: 'Đã ghi sổ', CANCELLED: 'Đã hủy' } as Readonly<Record<string, string>>,
     },

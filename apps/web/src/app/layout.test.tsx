@@ -379,7 +379,7 @@ describe('AppLayout', () => {
    * **W-01-11과 갈리는 자리다** — 그 화면은 맥락 없는 진입이 요구사항 위반이라 메뉴에 두지
    * 않았는데, 재고조정은 직접 등록이 정상 경로라 탭으로 바로 연다.
    */
-  it('자재 재고 관리 탭 막대가 자재 현황 관리 → 재고실사 → 폐기 처리 → 재고 직접 등록 차례다', () => {
+  it('자재 재고 관리 탭 막대가 자재 현황 관리 → 재고실사 → 재고 직접 등록 차례다', () => {
     renderLayout('본문 내용', { route: '/logistics/stocktaking' });
 
     const sidebar = navSidebar();
@@ -394,7 +394,6 @@ describe('AppLayout', () => {
     expect(hubTabHrefs('자재 재고 관리')).toEqual([
       '/logistics/stock-status',
       '/logistics/stocktaking',
-      '/logistics/material-disposal',
       '/logistics/stock-direct-registration',
     ]);
     expect(within(sidebar).queryByRole('link', { name: '재고실사·조정' })).toBeNull();
@@ -681,7 +680,7 @@ describe('AppLayout', () => {
     ]);
   });
 
-  it('제품 재고 관리 탭 막대가 제품 현황 관리 → 재고실사 → 폐기 처리 차례다', () => {
+  it('제품 재고 관리 탭 막대가 제품 현황 관리 → 재고실사 차례다', () => {
     renderLayout('본문 내용', { route: '/shipment/product-stock-status' });
 
     const tabs = screen.getByRole('navigation', { name: '제품 재고 관리' });
@@ -693,7 +692,6 @@ describe('AppLayout', () => {
     expect(hubTabHrefs('제품 재고 관리')).toEqual([
       '/shipment/product-stock-status',
       '/shipment/product-stocktaking',
-      '/shipment/product-disposal-request',
     ]);
   });
 
@@ -1036,7 +1034,6 @@ describe('AppLayout', () => {
       '자재 재고 관리': [
         '/logistics/stock-status',
         '/logistics/stocktaking',
-        '/logistics/material-disposal',
         '/logistics/stock-direct-registration',
       ],
       '출고 관리': [
@@ -1057,7 +1054,6 @@ describe('AppLayout', () => {
       '제품 재고 관리': [
         '/shipment/product-stock-status',
         '/shipment/product-stocktaking',
-        '/shipment/product-disposal-request',
       ],
       '반품·클레임': ['/shipment/return-receipts', '/shipment/disposition-requests'],
       /* 연동 로그가 첫 탭, 그 뒤가 받은 데이터 — 기준 데이터 다음 전표 차례다. */
@@ -2042,11 +2038,10 @@ describe('셸 — 기능 권한으로 사이드바 거르기', () => {
   it('탭 막대에는 볼 수 있는 탭만 선다', async () => {
     await renderWithPermissions(['W-01-04', 'W-01-07'], { route: '/logistics/stocktaking' });
 
-    /* 재고 직접 등록(W-01-17)은 권한이 없어 서지 않는다. */
+    /* 재고 직접 등록(W-01-17)은 권한이 없어 서지 않는다. 폐기 처리 탭은 현황 관리로 합쳐 없앴다(#395). */
     expect(hubTabHrefsOf('자재 재고 관리')).toEqual([
       '/logistics/stock-status',
       '/logistics/stocktaking',
-      '/logistics/material-disposal',
     ]);
   });
 
@@ -2227,8 +2222,8 @@ describe('AppLayout — 탭 묶음 검색', () => {
 
   /*
    * 비슷한 이름의 탭이 여러 묶음에 있어도 검색 결과에서 묶음 이름으로 갈린다 — 「폐기」를 치면
-   * 출고 관리의 「폐기 품의·기타출고」 탭, 반품·클레임의 「재작업/폐기 판정 의뢰」, 두 재고 관리의 「폐기 처리」
-   * 탭이 각자 묶음 이름을 달고 선다.
+   * 출고 관리의 「폐기 품의·기타출고」 탭, 반품·클레임의 「재작업/폐기 판정 의뢰」 탭이 각자 묶음 이름을 달고 선다.
+   * 두 재고 관리의 「폐기 처리」 탭은 없앴다(omf-all-around#395 — 현황 관리의 [일괄 폐기] · 「폐기」 탭으로 옮김).
    */
   it('비슷한 이름의 탭이 검색 결과에서 묶음 이름으로 갈린다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
@@ -2242,11 +2237,11 @@ describe('AppLayout — 탭 묶음 검색', () => {
       within(navSidebar()).getByRole('link', { name: '반품·클레임 › 재작업/폐기 판정 의뢰' }),
     ).toHaveAttribute('href', '/shipment/disposition-requests');
     expect(
-      within(navSidebar()).getByRole('link', { name: '자재 재고 관리 › 폐기 처리' }),
-    ).toHaveAttribute('href', '/logistics/material-disposal');
+      within(navSidebar()).queryByRole('link', { name: '자재 재고 관리 › 폐기 처리' }),
+    ).toBeNull();
     expect(
-      within(navSidebar()).getByRole('link', { name: '제품 재고 관리 › 폐기 처리' }),
-    ).toHaveAttribute('href', '/shipment/product-disposal-request');
+      within(navSidebar()).queryByRole('link', { name: '제품 재고 관리 › 폐기 처리' }),
+    ).toBeNull();
   });
 
   it('묶음 이름으로 찾으면 묶음 줄이 그대로 선다', async () => {

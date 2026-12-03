@@ -196,6 +196,7 @@ export const SplitOrientationToggle = ({
   orientation,
   onChange,
   inline = false,
+  target: targetOverride,
 }: {
   orientation: SplitOrientation;
   onChange: (next: SplitOrientation) => void;
@@ -204,8 +205,13 @@ export const SplitOrientationToggle = ({
    * 묶음 안이면 이 값과 상관없이 탭 막대로 간다.
    */
   inline?: boolean;
+  /**
+   * 탭 막대 대신 넣을 상자(팝업 제목 줄 · omf-all-around#395). `null` 이면 그 자리에 세운다. 주지 않으면 종전과 같다.
+   */
+  target?: HTMLElement | null;
 }) => {
-  const target = useHubActionsTarget();
+  const foundTarget = useHubActionsTarget();
+  const target = targetOverride === undefined ? foundTarget : targetOverride;
   /* 창이 좁으면 실제로 위아래로 쌓인다 — 눌린 표시도 상하, 좌우는 끈다(사용자 지시 2026-10-29 · #197). */
   const fits = useSideBySideFits();
   if (target === null && !inline) return null;

@@ -4,7 +4,6 @@ import type { Translated } from './translated';
 /** W-04-10 제품 폐기 요청. 요청 → 승인 → 기타출고 3단이고 결재는 결재함 몫이다. */
 export const productDisposalRequest: Translated<typeof ko.productDisposalRequest> = {
   title: 'Yêu cầu hủy thành phẩm',
-  breadcrumbRoot: 'Quản lý bán hàng / xuất hàng',
   approvalWhere: 'Việc phê duyệt làm ở hộp phê duyệt.',
   panes: {
     targets: 'Đối tượng hủy',
@@ -55,7 +54,7 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     open: 'Yêu cầu hủy',
     close: 'Đóng',
     notPending:
-      'LOT này không có quyết định nào để yêu cầu hủy. Nếu đã yêu cầu, hãy xem ở lịch sử xử lý của tab xử lý hủy.',
+      'LOT này không có quyết định nào để yêu cầu hủy. Nếu đã yêu cầu, hãy xem ở tab Hủy hoặc [Hủy hàng loạt].',
   },
   issue: {
     typeLabel: 'Loại xuất kho',
@@ -102,6 +101,7 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     mixedNotice:
       'Hiển thị toàn bộ phiếu xuất kho khác. Có lẫn phiếu hủy vật tư nên hãy xem cột nguồn gốc.',
     sourceProduct: 'Hủy thành phẩm',
+    sourceMaterial: 'Hủy vật tư',
     sourceOther: 'Khác',
     fields: {
       no: 'Số xuất kho',
@@ -114,6 +114,9 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
   },
   approval: {
     title: 'Tiến độ phê duyệt',
+    statusLabel: 'Trạng thái xử lý',
+    historyLabel: 'Lịch sử phê duyệt',
+    stepNo: (stepNo: number): string => `Bước ${String(stepNo)}`,
     pickRow: 'Chọn phiếu thì sẽ hiện tiến độ phê duyệt.',
     notSubmitted: 'Đây là phiếu chưa trình duyệt',
     submitted: 'Đã trình duyệt',
@@ -123,14 +126,111 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     rejected: 'Từ chối',
     waiting: 'Chờ',
     unknownApprover: 'Chưa nhận được người duyệt',
-    inProgress: (current: number, total: number): string =>
-      `Bước ${String(current)} trong ${String(total)} bước`,
-    finished: (total: number): string => `Đã xong ${String(total)} bước phê duyệt`,
   },
   errors: {
     submitTokenMissing:
       'Phiếu hủy đã được tạo nhưng không trình duyệt được. Đừng tạo lại, hãy kiểm tra phiếu này ở hộp phê duyệt.',
     alreadyRequested: 'Quyết định này đã được yêu cầu hủy. Hãy xem tiến độ ở hộp phê duyệt.',
+  },
+  batch: {
+    title: 'Hủy hàng loạt',
+    summary: (done: number, failed: number): string =>
+      `Đã yêu cầu ${String(done)} · thất bại ${String(failed)}`,
+    allDone: (count: number): string =>
+      `Đã yêu cầu ${String(count)} quyết định, mỗi quyết định một phiếu. Việc phê duyệt sẽ chạy theo luồng phê duyệt.`,
+    failedTitle: 'Quyết định chưa yêu cầu được',
+    createFailed: 'Không tạo được phiếu',
+    submitFailed: (no: string): string =>
+      `Đã tạo phiếu ${no} nhưng chưa trình được. Hãy [Trình lại] ở lịch sử xử lý`,
+    retryFailed: 'Chỉ yêu cầu lại phần thất bại',
+    running: 'Đang yêu cầu',
+  },
+  search: {
+    label: 'Tìm lịch sử xử lý',
+    listTitle: 'Danh sách phiếu hủy',
+    q: 'Tìm số xuất kho',
+    qPlaceholder: 'Hãy nhập số xuất kho',
+    from: 'Chọn ngày xuất từ',
+    to: 'Chọn ngày xuất đến',
+    submit: 'Tra cứu',
+    reset: 'Đặt lại',
+  },
+  state: {
+    notSubmitted: 'Chưa trình',
+    loading: 'Đang kiểm tra',
+    failed: 'Không kiểm tra được',
+    waiting: 'Chờ duyệt',
+    approved: 'Đã duyệt',
+    rejected: 'Từ chối',
+    other: 'Khác',
+    posted: 'Đã xuất kho',
+    notPosted: 'Chưa xuất kho',
+  },
+  stateNote: {
+    notSubmitted: 'Phiếu chưa trình được. Hãy tiếp tục bằng [Trình lại]',
+    waiting: 'Khi duyệt xong sẽ có [Xử lý xuất khác]',
+    rejected: 'Phiếu đã bị từ chối. Hãy yêu cầu lại bằng [Yêu cầu hủy]',
+    reRequested: 'Phiếu đã bị từ chối. Quyết định này đã được yêu cầu lại',
+    failed: 'Không kiểm tra được trạng thái phê duyệt',
+    other: 'Phiếu này không có xử lý nào để tiếp tục ở đây',
+  },
+  postConfirm: {
+    title: 'Xử lý xuất khác',
+    question: (no: string): string => `Xuất kho phiếu ${no} chứ?`,
+    lot: 'Số LOT',
+    qty: 'Số lượng',
+    total: (count: number, qty: string): string => `Tổng ${String(count)} dòng ${qty}`,
+    irreversible: 'Toàn bộ phiếu sẽ được xuất kho. Không hoàn tác được',
+    loading: 'Đang tải các dòng phiếu',
+    loadFailed: 'Không tải được các dòng phiếu',
+    cancel: 'Hủy',
+    submit: 'Xuất kho',
+  },
+  resubmit: {
+    open: 'Trình lại',
+    title: 'Trình lại',
+    note: 'Trình phê duyệt bằng chính phiếu này. Không tạo phiếu mới.',
+    reasonLabel: 'Lý do trình',
+    reasonPlaceholder: 'Hãy nhập lý do trình',
+    cancel: 'Hủy',
+    submit: 'Trình',
+    done: 'Đã trình lại. Việc phê duyệt sẽ chạy theo luồng phê duyệt.',
+  },
+  tab: {
+    checkAll: 'Chọn tất cả',
+    checkRow: (no: string): string => `Chọn ${no}`,
+    checkGuide: 'Chỉ chọn được phiếu có thể xuất khác hoặc yêu cầu hủy. Phiếu khác chỉ xem thông tin',
+    loading: 'Đang tải lịch sử hủy',
+    loadFailed: 'Không tải được lịch sử hủy',
+    empty: 'Không có lịch sử hủy',
+    locationNotice: 'LOT ở vị trí khác của cùng kho · mặt hàng cũng hiện ra',
+    pickTitle: 'Chưa chọn phiếu',
+    pickRow: 'Chọn phiếu sẽ thấy tiến độ phê duyệt và nút xử lý.',
+    fields: {
+      no: 'Số xuất kho',
+      lot: 'Số LOT',
+      location: 'Vị trí',
+      qty: 'Số lượng',
+      approval: 'Phê duyệt',
+      issue: 'Xuất kho',
+      issuedAt: 'Thời điểm xuất',
+    },
+  },
+  batchPost: {
+    selected: (count: number): string => `Đã chọn ${String(count)} phiếu`,
+    postable: (count: number): string => `${String(count)} phiếu có thể xuất`,
+    excluded: (count: number): string =>
+      `Bỏ qua ${String(count)} phiếu chưa duyệt xong hoặc đã xuất`,
+    nonePostable: 'Không có phiếu nào có thể xuất trong các phiếu đã chọn',
+    submit: (count: number): string => `Xuất khác (${String(count)} phiếu)`,
+    confirmTitle: 'Xuất khác',
+    question: (count: number): string => `Xuất ${String(count)} phiếu?`,
+    running: 'Đang xuất',
+    allDone: (count: number): string => `Đã xuất ${String(count)} phiếu`,
+    summary: (done: number, failed: number): string =>
+      `Đã xuất ${String(done)} · thất bại ${String(failed)}`,
+    failedTitle: 'Phiếu chưa xuất được',
+    retryFailed: 'Chỉ xuất lại phần thất bại',
   },
   confirm: {
     title: 'Yêu cầu hủy',
