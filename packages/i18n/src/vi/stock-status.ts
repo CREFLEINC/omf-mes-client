@@ -357,12 +357,14 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   },
   adjustHistory: {
     pendingOnly: 'Chỉ xem chưa ghi sổ',
+    listTitle: 'Danh sách điều chỉnh',
+    listCount: (count: number): string => `${count.toLocaleString('vi-VN')} phiếu`,
     table: {
       label: 'Phiếu điều chỉnh',
       no: 'Số phiếu điều chỉnh',
       reason: 'Lý do điều chỉnh',
       approval: 'Phê duyệt',
-      posted: 'Ghi sổ',
+      posted: 'Thời điểm ghi sổ',
     },
     notPosted: 'Chưa ghi sổ',
     approval: {
@@ -380,10 +382,10 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     focusOnly: (no: string): string => `Đang chỉ xem ${no}`,
     clearFocus: 'Bỏ',
     detail: {
-      info: 'Thông tin phiếu',
+      info: 'Chi tiết điều chỉnh',
       no: 'Số phiếu',
       reason: 'Lý do điều chỉnh',
-      posted: 'Ghi sổ',
+      posted: 'Thời điểm ghi sổ',
       approval: 'Phê duyệt',
       approvalNo: 'Số phê duyệt',
       approver: 'Người duyệt',

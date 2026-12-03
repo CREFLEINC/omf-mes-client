@@ -47802,12 +47802,29 @@ dialog.stock-adjust-dialog {
   max-width: min(80rem, calc(100vw - var(--space-8)));
 }
 
+.stock-adjust-dialog-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* 제목 칸은 글꼴 토큰을 크게 다시 정해 둔다 — 안내 줄은 다른 화면의 안내와 같은 14px 로 못 박는다. */
+.stock-adjust-dialog-title > .iqc-inspection-action-note {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+/* 창고 · 위치 표는 글 길이만큼만(사용자 지시 2026-12-03). */
 .stock-adjust-context {
   margin: 0 0 var(--space-3);
 }
 
-.stock-adjust-open-count {
-  margin-bottom: var(--space-3);
+.stock-adjust-context .stock-status-info-table {
+  width: auto;
+  min-width: 24rem;
+  max-width: 100%;
 }
 
 .stock-adjust-dialog-table tbody tr:has([data-pinned='true']) > td {
@@ -47872,12 +47889,15 @@ dialog.stock-adjust-dialog {
 }
 
 .stock-adjust-header-form > .field-cell:first-child {
-  justify-content: center;
-  min-height: 40px;
+  display: flex;
+  align-self: flex-end;
+  align-items: center;
+  height: 40px;
 }
 
+/* 사유 선택칸 — 자리표시 「사유를 고르세요」와 사유 이름이 들어가는 만큼(사용자 지시 2026-12-03). */
 .stock-adjust-header-form > .field-cell:last-child {
-  width: 20rem;
+  width: 13rem;
 }
 
 .stock-adjust-nowrap {
@@ -47905,10 +47925,17 @@ dialog.stock-adjust-dialog {
   overflow: visible;
 }
 
-/* 재고 잔액 목록은 본문칸 모두 가운데(사용자 지시 2026-12-03) — 위 「가운데로 둔 열만」 규칙을 목록 전체로 넓힌다. */
+/*
+ * 재고 현황 화면의 표는 본문칸 모두 가운데(사용자 지시 2026-12-03) — 잔액 목록 · 상세 표 · 수불 이력. 위 「가운데로 둔
+ * 열만」 규칙을 표 전체로 넓힌다. 조정 이력의 「조정 사유」만 왼쪽(아래 규칙).
+ */
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
-  .stock-status-balance-table.stock-status-balance-table
+  :is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table):is(
+    .stock-status-balance-table,
+    .stock-status-row-detail-table,
+    .stock-status-history-table
+  )
   table
   > tbody
   > tr
@@ -47923,4 +47950,40 @@ dialog.stock-adjust-dialog {
 
 .stock-adjust-history .stock-status-row-detail-table td {
   white-space: nowrap;
+}
+
+/* 조정 이력 목록의 「조정 사유」만 왼쪽(사용자 지시 2026-12-03) — 위 「가운데」 규칙보다 무겁게. */
+:is([data-nav-group])[data-nav-group][data-nav-group][data-nav-group]
+  .stock-adjust-history
+  .wide-table
+  table
+  > tbody
+  > tr
+  > td:not([data-align]):nth-child(n):nth-child(n):nth-child(n) {
+  text-align: left !important;
+}
+
+/* 목록 아래 선과 선 아래 첫 표 사이 여백(사용자 지시 2026-12-03). */
+.stock-adjust-history > .stock-status-detail-block.is-divided {
+  padding-top: var(--space-4);
+}
+
+/* 「조정 수량」 ⓘ 말풍선 — 옆 머리칸 위로 뜨고, 표 오른쪽 끝에서 잘리지 않게 폭을 줄여 줄을 바꾼다. */
+.stock-adjust-dialog-table th:has(.info-tip-anchor) {
+  z-index: 3;
+}
+
+.stock-adjust-dialog-table .info-tip-anchor > [role='tooltip'] {
+  max-width: 11rem;
+}
+
+/* 조정 이력 「조정 목록 N건」 — 건수는 제목 옆에 작게. */
+.stock-adjust-list-head {
+  margin-bottom: var(--space-2);
+}
+
+.stock-adjust-list-count {
+  margin-left: var(--space-2);
+  color: var(--on-surface-variant);
+  font: var(--type-body-md);
 }

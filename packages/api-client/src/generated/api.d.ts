@@ -16243,6 +16243,17 @@ export interface paths {
           itemId?: number;
           /** @description 그 LOT 의 라인이 하나라도 있는 전표만. 조건을 여럿 주면 한 라인이 모두 맞아야 한다. 비우면 거르지 않는다(지금과 같다). 근거: omf-all-around#394 */
           lotId?: number;
+          /** @description 정렬. 지정된 열만 받는다. 열만 주면 내림차순이다. 비우면 최근 등록이 위(지금과 같다). adjustedAt 은 미전기 전표(null)를 내림차순에서 맨 위, 오름차순에서 맨 아래에 둔다. 근거: omf-all-around#394 */
+          sort?:
+            | 'inventoryAdjustmentNo'
+            | 'inventoryAdjustmentNo,asc'
+            | 'inventoryAdjustmentNo,desc'
+            | 'reasonCode'
+            | 'reasonCode,asc'
+            | 'reasonCode,desc'
+            | 'adjustedAt'
+            | 'adjustedAt,asc'
+            | 'adjustedAt,desc';
           page?: number;
           size?: number;
         };

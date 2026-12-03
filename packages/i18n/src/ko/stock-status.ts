@@ -481,12 +481,14 @@ export const stockStatus = {
   },
   adjustHistory: {
     pendingOnly: '전기 전만 보기',
+    listTitle: '조정 목록',
+    listCount: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
     table: {
       label: '조정 전표',
       no: '조정 전표번호',
       reason: '조정 사유',
       approval: '결재',
-      posted: '전기',
+      posted: '전기일시',
     },
     notPosted: '전기 전',
     approval: {
@@ -504,10 +506,10 @@ export const stockStatus = {
     focusOnly: (no: string): string => `${no}만 보는 중`,
     clearFocus: '해제',
     detail: {
-      info: '전표 정보',
+      info: '조정 상세',
       no: '전표번호',
       reason: '조정 사유',
-      posted: '전기',
+      posted: '전기일시',
       approval: '결재',
       approvalNo: '결재 번호',
       approver: '결재자',

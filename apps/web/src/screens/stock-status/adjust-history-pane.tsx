@@ -8,6 +8,7 @@ import {
   SkeletonText,
   Table,
   type Column,
+  type SortState,
 } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
@@ -58,6 +59,20 @@ export interface AdjustHistoryScope {
   itemId?: number;
   lotId?: number;
 }
+
+/** 표의 열 → 계약 `sort` 값(omf-all-around#394). */
+const SORT_FIELD: Readonly<Record<string, 'inventoryAdjustmentNo' | 'reasonCode' | 'adjustedAt'>> =
+  {
+    no: 'inventoryAdjustmentNo',
+    reason: 'reasonCode',
+    posted: 'adjustedAt',
+  };
+
+const toAdjustSort = (sort: SortState): NonNullable<AdjustHistoryQuery['sort']> => {
+  const field = SORT_FIELD[sort.key] ?? 'adjustedAt';
+
+  return `${field},${sort.direction === 'ascending' ? 'asc' : 'desc'}`;
+};
 
 const matchesScope = (scope: AdjustHistoryScope, line: InventoryAdjustmentLine): boolean =>
   (scope.locationId === undefined || line.locationId === scope.locationId) &&
@@ -136,6 +151,8 @@ export const AdjustHistoryPane = ({
   const [page, setPage] = useState(1);
   const [size, setSize] = useState<ListPageSize>(PAGE_SIZE);
   const [pickedId, setPickedId] = useState<number | null>(null);
+  /* 열 정렬 — 고르지 않으면 서버 기본(최근 등록이 위 · 사용자 지시 2026-12-03). */
+  const [sort, setSort] = useState<SortState | null>(null);
   const selectedId = focus?.inventoryAdjustmentId ?? pickedId;
 
   const query: AdjustHistoryQuery | null =
@@ -145,6 +162,7 @@ export const AdjustHistoryPane = ({
           ...scope,
           itemTypeCode,
           ...(pendingOnly ? { statusCode: 'REGISTERED' as const } : {}),
+          ...(sort === null ? {} : { sort: toAdjustSort(sort) }),
           ...(page > 1 ? { page } : {}),
           ...(size === PAGE_SIZE ? {} : { size }),
         };
@@ -163,6 +181,7 @@ export const AdjustHistoryPane = ({
       header: t.table.no,
       width: '170px',
       align: 'center',
+      sortable: true,
       render: (row) => (
         <button
           type="button"
@@ -182,6 +201,9 @@ export const AdjustHistoryPane = ({
       key: 'reason',
       header: t.table.reason,
       width: '160px',
+      /* 조정 사유만 왼쪽, 나머지는 가운데(사용자 지시 2026-12-03). */
+      align: 'start',
+      sortable: true,
       render: (row) => adjustReasonName(reasons, row.reasonCode),
     },
     {
@@ -204,6 +226,7 @@ export const AdjustHistoryPane = ({
       header: t.table.posted,
       width: '150px',
       align: 'center',
+      sortable: true,
       render: (row) =>
         row.adjustedAt === null || row.adjustedAt === undefined
           ? t.notPosted
@@ -241,6 +264,15 @@ export const AdjustHistoryPane = ({
             {t.pendingOnly}
           </Checkbox>
         </div>
+        {/* 「조정 목록 N건」 제목(사용자 지시 2026-12-03 · 재고실사 「실사 목록」과 같은 자리). */}
+        <div className="stock-status-detail-head stock-adjust-list-head">
+          <h3 className="stock-status-detail-title">
+            {t.listTitle}
+            {list.data !== undefined && (
+              <span className="stock-adjust-list-count">{t.listCount(list.data.page.total)}</span>
+            )}
+          </h3>
+        </div>
         {list.isError ? (
           <LoadErrorBanner error={list.error} onRetry={() => void list.refetch()} />
         ) : list.isPending ? (
@@ -260,6 +292,12 @@ export const AdjustHistoryPane = ({
                 aria-label={t.table.label}
                 columns={fit.columns}
                 rows={items}
+                sort={sort}
+                onSortChange={(next) => {
+                  setSort(next);
+                  setPage(1);
+                  setPickedId(null);
+                }}
                 getRowId={(row) => String(row.inventoryAdjustmentId)}
                 empty={<EmptyState size="sm" title={pendingOnly ? t.emptyPending : t.empty} />}
               />

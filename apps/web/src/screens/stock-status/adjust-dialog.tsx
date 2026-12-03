@@ -335,7 +335,9 @@ export const AdjustDialog = ({
       key: 'itemCode',
       header: t.table.itemCode,
       width: '130px',
-      render: (row) => (row.itemCode === '' ? EMPTY : row.itemCode),
+      render: (row) => (
+        <span className="stock-adjust-nowrap">{row.itemCode === '' ? EMPTY : row.itemCode}</span>
+      ),
     },
     {
       key: 'itemName',
@@ -391,7 +393,10 @@ export const AdjustDialog = ({
       header: (
         <span className="info-label">
           {t.table.qty}
-          <InfoTip text={t.guide} />
+          <span className="required-mark" aria-hidden="true">
+            *
+          </span>
+          <InfoTip text={t.guide} placement="right" />
         </span>
       ),
       width: '240px',
@@ -540,7 +545,18 @@ export const AdjustDialog = ({
         open={confirming === null}
         onClose={close}
         closeOnBackdropClick={false}
-        title={t.title}
+        title={
+          /* 진행 중 실사 안내는 제목 오른쪽(사용자 지시 2026-12-03). */
+          <span className="stock-adjust-dialog-title">
+            {t.title}
+            {hasOpenCount && (
+              <span className="iqc-inspection-action-note" data-tone="warning">
+                <Icon name="warning" size={16} aria-hidden />
+                {t.countInProgress}
+              </span>
+            )}
+          </span>
+        }
         footer={
           <div className="confirm-foot">
             <p id={summaryId} className="field-note stock-adjust-summary" role="status">
@@ -599,12 +615,6 @@ export const AdjustDialog = ({
             ]}
           />
         </div>
-        {hasOpenCount && (
-          <p className="iqc-inspection-action-note stock-adjust-open-count" data-tone="warning">
-            <Icon name="warning" size={16} aria-hidden />
-            {t.countInProgress}
-          </p>
-        )}
 
         <div className="form-grid">
           {needsWarehouse && (

@@ -234,6 +234,8 @@ export interface AdjustHistoryQuery {
   lotId?: number;
   statusCode?: 'REGISTERED';
   itemTypeCode?: string[];
+  /** 열 정렬(계약 열거값) — 비우면 서버 기본(최근 등록이 위). */
+  sort?: `${'inventoryAdjustmentNo' | 'reasonCode' | 'adjustedAt'},${'asc' | 'desc'}`;
   page?: number;
   size?: number;
 }
