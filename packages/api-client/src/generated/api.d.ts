@@ -17267,481 +17267,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/inventory/handling-units': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * 취급 단위 목록
-     * @description 근거: M-01-10 §5-6 · P-01-02
-     */
-    get: {
-      parameters: {
-        query?: {
-          warehouseId?: number;
-          locationId?: number;
-          /** @description 값 = `BOX`·`CART`·`PALLET`. 값 목록은 `GET /mdm/code-values?codeGroupCode=HANDLING_UNIT_TYPE` 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. ⭐ 고객이 늘린다 — 위 값은 초기 시드다(공유계약 G-31). */
-          handlingUnitTypeCode?: string;
-          statusCode?: string;
-          /** @description 취급 단위 번호 검색 */
-          q?: string;
-          /** @description 포장 라벨(PACKING_LABEL) 발행 기록이 있는 포장만(true) · 없는 포장만(false). 인쇄 결과와 무관하게 발행 기록이 한 건이라도 있으면 발행된 것이다. 생략하면 거르지 않는다. 근거: P-04-04 발행 대기 · 재발행 (omf-all-around#327) */
-          labelIssued?: boolean;
-          page?: number;
-          size?: number;
-        };
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 목록 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': {
-              items: components['schemas']['HandlingUnit'][];
-              page: components['schemas']['PageMeta'];
-            };
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    put?: never;
-    /**
-     * 취급 단위 등록
-     * @description 근거: P-02-08 §5-2 · P-04-01 §5 · M-04-03 §5
-     */
-    post: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /**
-           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
-           * @example 100027
-           */
-          'X-Worker-No': components['parameters']['WorkerNo'];
-        };
-        path?: never;
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['HandlingUnitCreate'];
-        };
-      };
-      responses: {
-        /** @description 등록됨 */
-        201: {
-          headers: {
-            /** @description 낙관적 잠금 토큰 — 이 행의 version_no. 다음 쓰기의 If-Match 에 그대로 담는다. 본문 필드로는 내리지 않는다 — 표시하지 않되 전달한다 */
-            ETag?: string;
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['HandlingUnitDetailResponse'];
-          };
-        };
-        /** @description 검증 실패. 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/inventory/handling-units/{handlingUnitId}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        handlingUnitId: number;
-      };
-      cookie?: never;
-    };
-    /**
-     * 취급 단위 상세
-     * @description 근거: P-01-02 §4
-     */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          handlingUnitId: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 상세 */
-        200: {
-          headers: {
-            /** @description 낙관적 잠금 토큰 — 이 행의 version_no. 다음 쓰기의 If-Match 에 그대로 담는다. 본문 필드로는 내리지 않는다 — 표시하지 않되 전달한다 */
-            ETag?: string;
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['HandlingUnitDetailResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 대상 없음 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/inventory/handling-units/{handlingUnitId}/contents': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        handlingUnitId: number;
-      };
-      cookie?: never;
-    };
-    /**
-     * 취급 단위 구성 목록
-     * @description 근거: M-01-10 §5-2
-     */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          handlingUnitId: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 구성 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['HandlingUnitContentListResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    /**
-     * 취급 단위 구성 치환
-     * @description 근거: 공유계약 A-5. ⭐ 이 경로의 조회는 ETag 를 내리지 않는다 — If-Match 에 담을 토큰은 부모 자원 GET /inventory/handling-units/{handlingUnitId} 200 의 ETag 다. 잠그는 단위가 부모이기 때문이다. 근거: 공유계약 B-1-1. ⭐ 오프라인 대상 오퍼레이션이다 — 큐에 쌓인 요청은 낙관적 잠금 토큰을 싣지 않는다(공유계약 C-9). 중복은 멱등키가 막고, 이미 처리된 건은 서버가 거부한다. ⭐ 결정 13 되살림(2026-08-30) — 이 치환은 서버가 HandlingUnitRepackEvent(헤더) + Line(수량 변경 전/후)을 함께 기록한다. 신규 발번·새 라벨 대상은 이 이벤트가 아니라 POST /inventory/handling-units(P-04-04)가 별도로 만든다. 저장 테이블은 데이터 모델 담당에게 통지 — 기다리지 않는다. 근거: M-04-03 §5-2
-     */
-    put: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /** @description 오프라인에서도 쓰는 오퍼레이션에서는 선택이다 — 없으면 낙관적 잠금 검사를 건너뛴다. 큐에 쌓인 요청은 토큰을 싣지 않는다. 근거: 공유계약 C-9 */
-          'If-Match'?: components['parameters']['IfMatchVersionOptional'];
-          /**
-           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
-           * @example 100027
-           */
-          'X-Worker-No': components['parameters']['WorkerNo'];
-        };
-        path: {
-          handlingUnitId: number;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': {
-            items: components['schemas']['HandlingUnitContentUpsert'][];
-          };
-        };
-      };
-      responses: {
-        /** @description 치환됨 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['HandlingUnitContentListResponse'];
-          };
-        };
-        /** @description 검증 실패. 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 저장 충돌. 다시 읽어 오면 풀린다 */
-        409: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ConflictResponse'];
-          };
-        };
-      };
-    };
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/inventory/handling-units/{handlingUnitId}/repack-events': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        handlingUnitId: number;
-      };
-      cookie?: never;
-    };
-    /**
-     * 포장 재구성 이력
-     * @description 결정 13 「이벤트 헤더–라인 계보」를 되살린 자원(2026-08-30) — 누가·언제·왜 재구성했는지와 수량 변경 전/후를 담는다. 저장 테이블은 데이터 모델 담당에게 통지 — 기다리지 않는다. 근거: M-04-03 §5-2
-     */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          handlingUnitId: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 재구성 이력 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': {
-              items: components['schemas']['HandlingUnitRepackEvent'][];
-            };
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/inventory/handling-units/{handlingUnitId}:pack': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        handlingUnitId: number;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * 포장 확정
-     * @description 포장 단위와 내용물 N행을 한 트랜잭션으로 확정한다(공유계약 B-8). 내용물이 비면 400 이다. 이미 확정된 포장은 409 다. ⛔ 라벨·인식표 출력은 이 오퍼레이션 밖이다 — 공통 출력물 계약이 소유한다. 오프라인 대상이다(공유계약 C-9). 근거: P-02-08 §5-6
-     */
-    post: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /** @description 오프라인에서도 쓰는 오퍼레이션에서는 선택이다 — 없으면 낙관적 잠금 검사를 건너뛴다. 큐에 쌓인 요청은 토큰을 싣지 않는다. 근거: 공유계약 C-9 */
-          'If-Match'?: components['parameters']['IfMatchVersionOptional'];
-          /**
-           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
-           * @example 100027
-           */
-          'X-Worker-No': components['parameters']['WorkerNo'];
-        };
-        path: {
-          handlingUnitId: number;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['HandlingUnitPack'];
-        };
-      };
-      responses: {
-        /** @description 확정됨 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['HandlingUnitDetailResponse'];
-          };
-        };
-        /** @description 검증 실패. 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없다 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 저장 충돌. 다시 읽어 오면 풀린다 */
-        409: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ConflictResponse'];
-          };
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/inventory/reservations': {
     parameters: {
       query?: never;
@@ -23684,152 +23209,6 @@ export interface paths {
                 inboundLotId: number | null;
                 /** @description 입하 LOT 번호 — 없으면 null */
                 inboundLotNo: string | null;
-              }[];
-              page: components['schemas']['PageMeta'];
-              /** @description 필터 전체(쪽과 무관)의 합계. 단위가 섞이면 더할 수 없어 단위마다 둔다. */
-              totals: {
-                /** @description 줄 수. page.total 과 같다 */
-                lineCount: number;
-                qtyByUom: {
-                  /** Format: int64 */
-                  uomId: number;
-                  uomCode: string;
-                  qty: number;
-                }[];
-              };
-            };
-          };
-        };
-        /** @description 검증 실패 — 기간 시작과 집는 번호가 모두 없음 · 종료가 시작보다 앞섬 · 366일 초과(field·code 가 있는 칸 오류). 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한 없음 — LOT 생산 이력 조회 화면 권한 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/trace/packing-lines': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * 포장 줄 목록(기간별 이력)
-     * @description 확정(PACKED)된 취급 단위의 구성 줄을 기간으로 거른 목록. 한 행은 상자 하나에 담긴 LOT 하나다. 기간은 packedAt 의 공장 현지 날짜(양 끝 포함)이고 최대 366일이다. 기간 시작이 필수이고, lotNo·workOrderNo·shipmentNo 로 집으면 기간은 선택이다. 열린 상자(포장 중)는 싣지 않는다. 정렬: packedAt 내림차순 → 취급 단위 번호. 근거: 서버 선행 · 장부 P-151
-     */
-    get: {
-      parameters: {
-        query?: {
-          /** @description 포장일 시작(공장 현지 날짜) · lotNo·workOrderNo·shipmentNo 가 없으면 필수 */
-          packedDateFrom?: string;
-          /** @description 포장일 종료(공장 현지 날짜, 포함) */
-          packedDateTo?: string;
-          /** @description LOT 의 공장 */
-          plantId?: number;
-          itemId?: number;
-          /** @description LOT 번호 정확 일치(투입한 LOT · 담긴 LOT) */
-          lotNo?: string;
-          /** @description 담긴 LOT 의 원천 W/O 번호 정확 일치 */
-          workOrderNo?: string;
-          /** @description 상자가 담긴 출하 단위의 출하 번호 정확 일치 */
-          shipmentNo?: string;
-          /** @description 상자가 담긴 출하 단위의 출하 고객 */
-          customerId?: number;
-          /** @description LOT 번호·취급 단위 번호 부분 검색 */
-          q?: string;
-          page?: number;
-          size?: number;
-        };
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 목록 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': {
-              items: {
-                /** Format: int64 */
-                handlingUnitContentId: number;
-                /** Format: int64 */
-                handlingUnitId: number;
-                /** @description 취급 단위(상자) 번호 */
-                handlingUnitNo: string;
-                handlingUnitTypeCode: string;
-                /** @description 취급 단위 상태. 확정(PACKED)된 상자만 실어 지금은 늘 PACKED 다 */
-                handlingUnitStatusCode: string;
-                /**
-                 * Format: date-time
-                 * @description 구성 줄 생성 시각. 포장 확정과 구성 치환(포장 재구성)이 구성 줄을 다시 만들어, 확정 시각이거나 그 뒤 마지막으로 구성을 고친 시각이다
-                 */
-                packedAt: string;
-                /**
-                 * Format: int64
-                 * @description 담긴 LOT 의 공장
-                 */
-                plantId: number;
-                /** @description 품목 */
-                item: {
-                  /** Format: int64 */
-                  id: number;
-                  code: string;
-                  name: string;
-                };
-                /** Format: int64 */
-                lotId: number;
-                lotNo: string;
-                qty: number;
-                /** Format: int64 */
-                uomId: number;
-                uomCode: string;
-                /** @description LOT 원천이 W/O 일 때만. 아니면 null */
-                workOrder: {
-                  /** Format: int64 */
-                  workOrderId: number;
-                  workOrderNo: string;
-                } | null;
-                /** @description 상자가 출하 단위에 담겼을 때만. 아니면 null */
-                shippingUnit: {
-                  /** Format: int64 */
-                  shippingUnitId: number;
-                  shippingUnitNo: string;
-                } | null;
               }[];
               page: components['schemas']['PageMeta'];
               /** @description 필터 전체(쪽과 무관)의 합계. 단위가 섞이면 더할 수 없어 단위마다 둔다. */
@@ -45643,194 +45022,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/logistics/shipment-lot-allocations': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * 출하 LOT 배분 목록
-     * @description P-04-01 이 납품라벨↔생산LOT 매칭을 판정받고, P-04-02 가 납품라벨 대상을 고른다. ⭐ 매칭 판정을 화면이 하지 않는다 — 서버가 배분을 보고 판정한다(P-04-01 §5-1 · 공유계약 C-6). 근거: P-04-01 · P-04-02 §5
-     */
-    get: {
-      parameters: {
-        query?: {
-          shipmentId?: number;
-          shipmentLineId?: number;
-          lotId?: number;
-          handlingUnitId?: number;
-          /** @description 아직 포장에 담기지 않은 것만 — 배분 잔여가 남은 것 */
-          unpackedOnly?: boolean;
-          /** @description ⭐ 출하검사 합격분만. ⚠ P-24 — 납품 라벨이 더 이상 배분을 대상으로 하지 않으므로 「납품라벨 대상 목록이 합격만 활성」이라는 종전 쓰임은 사라졌다. 남은 쓰임은 포장 화면의 합격 여부 표시다 */
-          oqcPassed?: boolean;
-          /** @description 스캔한 «상자 번호»(handlingUnitNo)로 배분을 찾는다. ⭐ P-26 — 전에는 납품라벨 번호를 겨눴는데, 납품 라벨의 주인이 배분에서 «출하 단위»로 옮겨가 배분에 그 번호가 없어졌다. ⛔ 정확 일치다 — 부분 일치로 넓히면 스캔값 하나가 여러 배분을 물어 다른 물건을 집는다. ⚠ 아직 포장되지 않은 배분(handlingUnitId 없음)은 어떤 스캔값에도 걸리지 않는다. 일치하는 배분이 없으면 «빈 목록»이고 404 를 내지 않는다(종전과 같다) */
-          q?: string;
-          /** @description 스캔한 생산 LOT 값. shipmentId(납품라벨 스캔으로 정해진 출하)와 함께 주면 서버가 「이 출하의 배분에 이 LOT 이 있는가」를 판정한다 — 화면이 목록을 받아 비교하지 않는다(P-04-01 §5-1 · 공유계약 C-6) ⭐ 이 shipmentId 는 첫 스캔(q) 응답의 ShipmentLotAllocation.shipmentId 에서 그대로 얻는다 — 화면이 출하를 다시 조회하지 않는다(omf-mes#330 A). */
-          lotQ?: string;
-          /** @description 1 부터 */
-          page?: number;
-          /** @description 기본 50 */
-          size?: number;
-        };
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 목록 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': {
-              items: components['schemas']['ShipmentLotAllocation'][];
-              page: components['schemas']['PageMeta'];
-              /** @description lotQ 를 준 요청에만 실린다. 서버의 매칭 판정 — 화면이 목록을 받아 비교하지 않는다(P-04-01 §5-1 · 공유계약 C-6) */
-              match?: {
-                /** @example true */
-                matched: boolean;
-                /**
-                 * @description matched 가 거짓일 때의 사유 — LABEL_ITEM_MISMATCH(이 납품라벨은 다른 품목용이다) · LOT_NOT_ALLOCATED(이 출하에 배분되지 않은 LOT 이다). ⭐ 서버가 판정해 내리는 값이고 화면은 이 값으로 «문구»를 가른다 — 동작이 값에 걸리므로 설계가 닫는다(공유계약 G-31). ⛔ 공통코드 그룹이 아니다 — 고객이 늘리지 않는다(A-16 「가」 참). matched 가 참이면 null 이다.
-                 * @example LOT_NOT_ALLOCATED
-                 * @enum {string|null}
-                 */
-                reasonCode?: 'LABEL_ITEM_MISMATCH' | 'LOT_NOT_ALLOCATED' | null;
-              };
-            };
-          };
-        };
-        /** @description 요청 오류 — 필수값 누락·허용되지 않은 값·형식 오류 등 검증 실패 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/logistics/shipment-lot-allocations/{shipmentLotAllocationId}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        shipmentLotAllocationId: number;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    /**
-     * 배분에 포장 단위 연결
-     * @description P-04-01 이 포장을 확정할 때 배분과 취급 단위를 잇는다. 취급 단위 자체는 01 자재창고 계약이 소유한다(POST /inventory/handling-units · :pack). 근거: P-04-01 §4-C
-     */
-    put: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /**
-           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
-           * @example 100027
-           */
-          'X-Worker-No': components['parameters']['WorkerNo'];
-        };
-        path: {
-          shipmentLotAllocationId: number;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['ShipmentLotAllocationPacking'];
-        };
-      };
-      responses: {
-        /** @description 연결됨 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ShipmentLotAllocation'];
-          };
-        };
-        /** @description 검증 실패. 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한·단말 게이팅에 막혔다 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없다 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 충돌 */
-        409: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ShipmentConflictResponse'];
-          };
-        };
-      };
-    };
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/logistics/stock-reinstatements': {
     parameters: {
       query?: never;
@@ -46365,7 +45556,7 @@ export interface paths {
      */
     get: {
       parameters: {
-        query?: {
+        query: {
           shipmentRequestId?: number;
           customerId?: number;
           /** @description 출하의 진행 상태 — 미확정(UNCONFIRMED) · 확정(CONFIRMED) · 취소(CANCELLED). ⛔ 시스템 소유다 — 고객이 W-06-06 에서 이 값을 편집하면 안 된다. 확정이 PGI 송신을 부르고 취소가 그것을 되돌린다(W-04-04 §5-1 · W-04-12 §5-2). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=SHIPMENT_STATUS 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
@@ -46373,18 +45564,14 @@ export interface paths {
           warehouseId?: number;
           /** @description 피킹이 끝난 건만 */
           pickedOnly?: boolean;
-          /** @description ⭐ 선행 구현(P-24) — 포장이 끝났는데 아직 어느 출하 단위에도 들어가지 않은 상자가 하나라도 있는 출하만. P-04-05 의 출하 선택 목록이 「구성할 것이 남은 출하」를 이 축으로 좁힌다. ⛔ false 는 절을 걸지 않는다(unconfirmedOnly 와 같은 관례) */
-          hasUnassignedPackedBox?: boolean;
           /** @description 미확정만 — W-04-12 기본 */
           unconfirmedOnly?: boolean;
           /**
-           * @description 필수. ⭐ 예외 하나 — hasUnassignedPackedBox=true 를 함께 주면 «선택»이다(P-24). 그 축은 「구성할 것이 남았나」를 묻는 것이라 날짜와 무관하고, 기간을 강제하면 어제 출하한 건의 남은 상자가 창 밖으로 빠져 P-04-05 에서 영영 안 보인다. 기간을 비우면 아직 나가지 않은 출하(shippedAt 없음)도 함께 오며 정렬에서 뒤로 간다
-           *
-           *     서버 구현 기준: hasUnassignedPackedBox=true가 아니면 필수이고, 빠지면 400 REQUIRED다. 조건부라서 required로 선언하지 못한다(통보 219).
+           * @description 필수 — 빠지면 400 REQUIRED 다.
            *
            *     서버 구현 기준: shippedAt을 출하 창고가 속한 공장의 로컬 날짜로 비교한다(통보 219).
            */
-          shipDateFrom?: string;
+          shipDateFrom: string;
           /** @description 서버 구현 기준: 끝 날짜를 포함하며 다음 날 공장 자정 미만으로 비교한다(통보 219). */
           shipDateTo?: string;
           /** @description 검색어 — 출하 번호 · 출하 지시서 번호 · 고객 코드·이름 부분 일치(피처 010 W-04-12 시안 「출하번호·지시서·고객」). ⛔ LOT 은 lotId 를 쓴다. 근거: W-04-06 §3 · 010 시안 W-04-12 */
@@ -47248,492 +46435,6 @@ export interface paths {
           };
         };
         /** @description 충돌 */
-        409: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ShipmentConflictResponse'];
-          };
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/logistics/shipping-units': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * 출하 단위 목록
-     * @description ⭐ 선행 구현(P-24) — 설계 사본에 서버가 먼저 적은 자리다. P-04-05 가 그 출하의 단위를 나열한다. 세션과 POP 단말 모두 부른다 — 단말이면 그 단말의 공장으로 범위가 좁혀진다
-     */
-    get: {
-      parameters: {
-        query?: {
-          shipmentId?: number;
-          statusCode?: 'OPEN' | 'CLOSED';
-          /** @description 출하 단위 번호 부분 일치 */
-          q?: string;
-          /** @description 1 부터 */
-          page?: number;
-          /** @description 기본 50 */
-          size?: number;
-        };
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 목록 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ShippingUnitList'];
-          };
-        };
-        /** @description 검증 실패. 고쳐야 풀린다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한·단말 게이팅에 막혔다 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    put?: never;
-    /**
-     * 출하 단위 열기
-     * @description ⭐ 선행 구현(P-24) — 설계 사본에 서버가 먼저 적은 자리다. 상자를 담을 빈 단위를 만든다. 출하가 취소됐으면 400 STATE_LOCKED 다 — 확정 여부는 묻지 않는다(출하 확정과 무관하다)
-     */
-    post: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /**
-           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
-           * @example 100027
-           */
-          'X-Worker-No': components['parameters']['WorkerNo'];
-        };
-        path?: never;
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['ShippingUnitCreate'];
-        };
-      };
-      responses: {
-        /** @description 열렸다. ETag 에 versionNo 가 실린다 */
-        201: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ShippingUnit'];
-          };
-        };
-        /** @description 검증 실패. STATE_LOCKED/shipmentId = 취소된 출하 · INVALID/shippingUnitTypeCode = 없는 유형 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한·단말 게이팅에 막혔다 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없는 출하다 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/logistics/shipping-units/{shippingUnitId}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        shippingUnitId: number;
-      };
-      cookie?: never;
-    };
-    /**
-     * 출하 단위 상세 — 납품 라벨 값 전부
-     * @description ⭐ 선행 구현(P-24) — 설계 사본에 서버가 먼저 적은 자리다. 상자 목록과 품목별 합계까지 담는다. POP 은 이 응답만으로 납품 라벨을 그린다 — 렌디션을 부르지 않는다
-     */
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          shippingUnitId: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 상세. ETag 에 versionNo 가 실린다 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ShippingUnitDetail'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한·단말 게이팅에 막혔다 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없다 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/logistics/shipping-units/{shippingUnitId}:add-box': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        shippingUnitId: number;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * 상자 넣기(포장 라벨 스캔)
-     * @description ⭐ 선행 구현(P-24) — 설계 사본에 서버가 먼저 적은 자리다. 포장 라벨을 스캔해 그 상자를 단위에 넣는다. ⛔ 거절은 전부 400 + errors[].code·field 다(409 는 저장 충돌 전용). STATE_LOCKED/shippingUnitId = 마감된 단위 · STATE_LOCKED/handlingUnitNo = 포장 확정되지 않은 상자 · INVALID/handlingUnitNo = 포장 실적이 없는 상자 · PAIR/handlingUnitNo = 다른 출하의 상자 · UNIQUE_VIOLATION/handlingUnitNo = 이미 다른 단위에 구성된 상자 · STATE_LOCKED/shipmentId = 취소된 출하. ⭐ 같은 단위에 같은 상자를 다시 스캔하면 200 이고 아무것도 바뀌지 않는다(멱등 · P-24)
-     */
-    post: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /**
-           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
-           * @example 100027
-           */
-          'X-Worker-No': components['parameters']['WorkerNo'];
-        };
-        path: {
-          shippingUnitId: number;
-        };
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['ShippingUnitAddBox'];
-        };
-      };
-      responses: {
-        /** @description 들어갔다(또는 이미 들어 있었다). ETag 가 갱신된다 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ShippingUnitDetail'];
-          };
-        };
-        /** @description 거절. code·field 로 갈린다 — 설명 참조 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한·단말 게이팅에 막혔다 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없는 출하 단위이거나 없는 상자다 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/logistics/shipping-units/{shippingUnitId}/boxes/{handlingUnitId}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        shippingUnitId: number;
-        handlingUnitId: number;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /**
-     * 상자 빼기
-     * @description ⭐ 선행 구현(P-24) — 설계 사본에 서버가 먼저 적은 자리다. 마감 «전»에만 뺀다. ⛔ 204 가 아니라 200 + 상세를 돌려준다 — 화면이 목록과 품목별 합계를 그 자리에서 다시 그린다. seq 는 재부여하지 않는다
-     */
-    delete: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path: {
-          shippingUnitId: number;
-          handlingUnitId: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 빠졌다. ETag 가 갱신된다 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ShippingUnitDetail'];
-          };
-        };
-        /** @description STATE_LOCKED/shippingUnitId = 이미 마감된 단위다 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한·단말 게이팅에 막혔다 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없는 출하 단위이거나 그 단위에 없는 상자다 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-      };
-    };
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/logistics/shipping-units/{shippingUnitId}:close': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        shippingUnitId: number;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * 출하 단위 마감
-     * @description ⭐ 선행 구현(P-24) — 설계 사본에 서버가 먼저 적은 자리다. OPEN → CLOSED. ⛔ 되돌릴 수 없다 — 취소·해체 경로를 두지 않는다(취급 단위와 같은 태도 · 통보 142). 마감돼야 납품 라벨을 발행할 수 있다
-     */
-    post: {
-      parameters: {
-        query?: never;
-        header: {
-          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다 — version_no 는 공유계약 A-4 에 따라 본문 필드로 노출하지 않는다. 근거: 공유계약 B-1 · B-1-1 */
-          'If-Match': components['parameters']['IfMatchVersion'];
-          /** @description 전 쓰기 API 필수. */
-          'Idempotency-Key': components['parameters']['IdempotencyKey'];
-          /**
-           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
-           * @example 100027
-           */
-          'X-Worker-No': components['parameters']['WorkerNo'];
-        };
-        path: {
-          shippingUnitId: number;
-        };
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description 마감됐다 */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ShippingUnitDetail'];
-          };
-        };
-        /** @description STATE_LOCKED/shippingUnitId = 이미 마감 · INVALID/boxes = 상자가 한 개도 없다 · STATE_LOCKED/shipmentId = 취소된 출하 */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
-        401: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 권한·단말 게이팅에 막혔다 */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 없다 */
-        404: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['ErrorResponse'];
-          };
-        };
-        /** @description 저장 충돌. 다시 읽어 If-Match 를 새로 받는다 */
         409: {
           headers: {
             [name: string]: unknown;
@@ -57400,23 +56101,6 @@ export interface components {
       receipts: components['schemas']['LotFlowReceipt'][];
       receivedQty: number;
     };
-    /** @description 포장(취급 단위) — 포장 중(OPEN)인 상자도 싣는다 */
-    LotFlowPackage: {
-      /** Format: int64 */
-      handlingUnitId: number;
-      handlingUnitNo: string;
-      handlingUnitTypeCode: string;
-      /** @description 취급 단위 상태 — PACKED = 포장 확정, OPEN = 포장 중. 포장 단계·포장 수는 PACKED 만 센다 */
-      statusCode: string;
-      qty: number;
-      /** @description 출하 단위에 담겼으면 그 단위 */
-      shippingUnit: components['schemas']['LotFlowShippingUnit'] | null;
-    };
-    LotFlowShippingUnit: {
-      /** Format: int64 */
-      shippingUnitId: number;
-      shippingUnitNo: string;
-    };
     /** @description 출하(취소 제외) — 출하·취급 단위마다 한 줄. 포장 없이 LOT 을 직접 배분했으면 handlingUnitNo 가 null */
     LotFlowShipment: {
       /** Format: int64 */
@@ -57427,13 +56111,11 @@ export interface components {
       statusCode: string;
       customer: components['schemas']['LotFlowNamed'];
       qty: number;
-      handlingUnitNo: string | null;
     };
     /** @description 제품 쪽 문서 */
     LotFlowProductSide: {
       /** @description 생산입고 · 입고 일시순 */
       productionReceipts: components['schemas']['LotFlowReceipt'][];
-      packages: components['schemas']['LotFlowPackage'][];
       /** @description 출하 일시순 */
       shipments: components['schemas']['LotFlowShipment'][];
     };
@@ -58072,206 +56754,6 @@ export interface components {
         /** @example ERP 창고의 MES 창고가 없거나 꺼져 있습니다 — ERP 연동 현황의 창고에서 만듭니다. */
         message: string;
       }[];
-    };
-    /** @description 취급 단위(파렛트 등). 자기 자신을 상위로 둘 수 없다. 근거: M-01-10 · P-01-02 */
-    HandlingUnit: {
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      handlingUnitId: number;
-      /** @example HU-2026-000058 */
-      handlingUnitNo: string;
-      /**
-       * @description 취급 단위 유형. 값 = BOX·CART·PALLET (2026-09-03 코드 사전 등재) — ⭐ 고객이 늘린다 — 위 값은 초기 시드다(공유계약 G-31) ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=HANDLING_UNIT_TYPE 로 받는다(공유계약 G-32 · omf-mes#198 확정). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
-       * @example PALLET
-       */
-      handlingUnitTypeCode: string;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      parentHandlingUnitId?: number | null;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      warehouseId?: number | null;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      locationId?: number | null;
-      statusCode: string;
-    };
-    /** @description 취급 단위 구성. 같은 취급 단위 안에서 품목·LOT 조합은 한 번만 나온다. */
-    HandlingUnitContent: {
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      handlingUnitContentId: number;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      handlingUnitId: number;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      itemId: number;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      lotId: number;
-      /** @example 100 */
-      qty: number;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      uomId: number;
-    };
-    HandlingUnitContentListResponse: {
-      items: components['schemas']['HandlingUnitContent'][];
-    };
-    /** @description 구성 전체 치환 항목. 요청에서 빠진 기존 행은 삭제한다. 근거: 공유계약 A-5 */
-    HandlingUnitContentUpsert: {
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      itemId: number;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      lotId: number;
-      /** @example 100 */
-      qty: number;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      uomId: number;
-    };
-    /** @description 취급 단위 등록. */
-    HandlingUnitCreate: {
-      /**
-       * @description 취급 단위 유형. 값 = BOX·CART·PALLET (2026-09-03 코드 사전 등재) — ⭐ 고객이 늘린다 — 위 값은 초기 시드다(공유계약 G-31) ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=HANDLING_UNIT_TYPE 로 받는다(공유계약 G-32 · omf-mes#198 확정). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
-       * @example PALLET
-       */
-      handlingUnitTypeCode: string;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      parentHandlingUnitId?: number | null;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      warehouseId?: number | null;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      locationId?: number | null;
-      /** @description 초기 구성 */
-      contents?: components['schemas']['HandlingUnitContentUpsert'][];
-    };
-    HandlingUnitDetailResponse: {
-      handlingUnit: components['schemas']['HandlingUnit'];
-      contents: components['schemas']['HandlingUnitContent'][];
-    };
-    /** @description 포장 재구성 사건 헤더. 결정 13 「이벤트 헤더–라인 계보」를 되살린 자원(2026-08-30) — 신규 생성분(신규 발번)은 이 이벤트가 아니라 POST /inventory/handling-units가 별도로 만든다. 저장 테이블은 데이터 모델 담당에게 통지 — 기다리지 않는다. 근거: M-04-03 §5-2 */
-    HandlingUnitRepackEvent: {
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      repackEventId: number;
-      /**
-       * @description 합병(MERGE)·분할(SPLIT)·재구성(RECONFIGURE) — M-04-03 §3 유형 선택
-       * @example SPLIT
-       * @enum {string}
-       */
-      repackTypeCode: 'MERGE' | 'SPLIT' | 'RECONFIGURE';
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      performedBy: number;
-      /**
-       * Format: date-time
-       * @example 2026-08-06T09:12:00+09:00
-       */
-      occurredAt: string;
-      /** @description 결정 13 규칙 2 — 수량 변경은 이벤트 한정 + 이력 */
-      lines: components['schemas']['HandlingUnitRepackEventLine'][];
-    };
-    HandlingUnitRepackEventLine: {
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      handlingUnitId: number;
-      /**
-       * @description 이 취급 단위가 이 사건의 원본인지 결과인지
-       * @example SOURCE
-       * @enum {string}
-       */
-      roleCode: 'SOURCE' | 'RESULT';
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      itemId: number;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      lotId: number;
-      /**
-       * Format: double
-       * @example 500
-       */
-      qtyBefore: number;
-      /**
-       * Format: double
-       * @example 300
-       */
-      qtyAfter: number;
-    };
-    /** @description 포장 확정. 포장 단위와 내용물 N행이 한 트랜잭션으로 확정된다(공유계약 B-8) — 내용물 없이 확정할 수 없다. 근거: P-02-08 §5-6 */
-    HandlingUnitPack: {
-      /** @description 포장에 담긴 것. 1건 이상 */
-      contents: components['schemas']['HandlingUnitContentUpsert'][];
-      /**
-       * Format: int64
-       * @description 포장을 둔 위치
-       * @example 1001
-       */
-      locationId?: number | null;
-      /**
-       * @description 비고
-       * @example 비고
-       */
-      remarks?: string | null;
-      /**
-       * Format: date
-       * @description 근거: 공유계약 C-8
-       * @example 2026-08-12
-       */
-      businessDate: string;
-      /**
-       * Format: date-time
-       * @description 단말에서 실제로 일어난 시각. 근거: 공유계약 C-8
-       * @example 2026-08-12T10:22:00+09:00
-       */
-      occurredAt: string;
     };
     /** @description 입하 줄의 받은 수량 중 P/O 라인 하나에 배정한 몫. 장부 P-115 */
     InboundAllocation: {
@@ -59783,11 +58265,6 @@ export interface components {
        * @example 1001
        */
       ownerPartnerId?: number | null;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      handlingUnitId?: number | null;
       /**
        * @description 이 거래 직후 출발지 잔액. 시점 재고를 원장 재합산 없이 보이기 위한 값
        * @example 80
@@ -62062,12 +60539,6 @@ export interface components {
        * @example 1001
        */
       toLocationId: number;
-      /**
-       * Format: int64
-       * @description 파렛트 단위로 옮긴 경우의 취급 단위
-       * @example 1001
-       */
-      handlingUnitId?: number | null;
     };
     StockTransferLineListResponse: {
       items: components['schemas']['StockTransferLine'][];
@@ -62107,11 +60578,6 @@ export interface components {
        * @example 1001
        */
       toLocationId: number;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      handlingUnitId?: number | null;
     };
     /** @description 자재 LOT 영향 범위(서버 선행 · 장부 P-52 · omf-all-around#108 · 계보 기준 #166 P-107). */
     AffectedProductionLots: {
@@ -64103,8 +62569,6 @@ export interface components {
         statusCode: string;
         customer: components['schemas']['TraceTreePartner'];
       };
-      /** @description PACKAGE */
-      handlingUnitNo?: string;
       warehouse?: {
         /** Format: int64 */
         warehouseId: number;
@@ -64988,13 +63452,10 @@ export interface components {
       targetTypeCode:
         | 'LOT'
         | 'SERIAL_NUMBER'
-        | 'HANDLING_UNIT'
         | 'GOODS_ISSUE_LINE'
         | 'MOLD'
         | 'LOCATION'
-        | 'INSPECTION_RESULT'
-        | 'SHIPMENT_LOT_ALLOCATION'
-        | 'SHIPPING_UNIT';
+        | 'INSPECTION_RESULT';
       /**
        * Format: int64
        * @example 90101
@@ -65022,7 +63483,7 @@ export interface components {
       documentIssueLogId: number;
       /**
        * @description 출력물 종류. 라벨 6종·검사성적서·툴 QR·Location 라벨 — 값마다 «찍는 화면»과 «서버가 그리는 렌디션»이 다르다(공유계약 K-5). ⛔ 고객이 늘리는 공통코드 그룹이 아니다 — 값을 늘려도 렌디션이 없어 안 찍힌다(A-16 「가르는 물음 넷」: 가 거짓 + 다 참 ⇒ 설계가 정하는 업무 코드). MATERIAL_LOT_LABEL=자재 LOT 라벨(P-01-01) · GOODS_ISSUE_QR=출고 QR(P-01-02) · PRODUCTION_LOT_LABEL=생산 LOT 라벨(P-02-07) · IDENTIFICATION_TAG=인식표(P-02-05·P-02-09) · PACKING_LABEL=포장 라벨(P-02-09·P-04-02·P-04-04) · DELIVERY_LABEL=납품 라벨(P-04-02) · CERTIFICATE_OF_ANALYSIS=검사성적서(W-04-03) · TOOL_LABEL=툴 QR 라벨(W-05-13) · LOCATION_LABEL=Location 코드 라벨(W-06-07)
-       * @example PACKING_LABEL
+       * @example MATERIAL_LOT_LABEL
        * @enum {string}
        */
       documentTypeCode:
@@ -65030,8 +63491,6 @@ export interface components {
         | 'GOODS_ISSUE_QR'
         | 'PRODUCTION_LOT_LABEL'
         | 'IDENTIFICATION_TAG'
-        | 'PACKING_LABEL'
-        | 'DELIVERY_LABEL'
         | 'CERTIFICATE_OF_ANALYSIS'
         | 'TOOL_LABEL'
         | 'LOCATION_LABEL'
@@ -65092,7 +63551,7 @@ export interface components {
     DocumentIssueCreate: {
       /**
        * @description 찍을 출력물 종류. 값 ↔ 발행 화면 대응은 06-API-요구서-app공통출력물.md §3-8 이 정본이다.
-       * @example PACKING_LABEL
+       * @example MATERIAL_LOT_LABEL
        * @enum {string}
        */
       documentTypeCode:
@@ -65100,8 +63559,6 @@ export interface components {
         | 'GOODS_ISSUE_QR'
         | 'PRODUCTION_LOT_LABEL'
         | 'IDENTIFICATION_TAG'
-        | 'PACKING_LABEL'
-        | 'DELIVERY_LABEL'
         | 'CERTIFICATE_OF_ANALYSIS'
         | 'TOOL_LABEL'
         | 'LOCATION_LABEL'
@@ -65116,13 +63573,10 @@ export interface components {
         targetTypeCode:
           | 'LOT'
           | 'SERIAL_NUMBER'
-          | 'HANDLING_UNIT'
           | 'GOODS_ISSUE_LINE'
           | 'MOLD'
           | 'LOCATION'
-          | 'INSPECTION_RESULT'
-          | 'SHIPMENT_LOT_ALLOCATION'
-          | 'SHIPPING_UNIT';
+          | 'INSPECTION_RESULT';
         /**
          * Format: int64
          * @example 771205
@@ -65198,8 +63652,6 @@ export interface components {
         | 'GOODS_ISSUE_QR'
         | 'PRODUCTION_LOT_LABEL'
         | 'IDENTIFICATION_TAG'
-        | 'PACKING_LABEL'
-        | 'DELIVERY_LABEL'
         | 'CERTIFICATE_OF_ANALYSIS'
         | 'TOOL_LABEL'
         | 'LOCATION_LABEL'
@@ -65219,13 +63671,10 @@ export interface components {
       targetTypeCode:
         | 'LOT'
         | 'SERIAL_NUMBER'
-        | 'HANDLING_UNIT'
         | 'GOODS_ISSUE_LINE'
         | 'MOLD'
         | 'LOCATION'
-        | 'INSPECTION_RESULT'
-        | 'SHIPMENT_LOT_ALLOCATION'
-        | 'SHIPPING_UNIT';
+        | 'INSPECTION_RESULT';
       /**
        * Format: int64
        * @example 55021
@@ -65635,11 +64084,6 @@ export interface components {
        * @example 3
        */
       shipmentPicking?: number;
-      /**
-       * @description POP 출하 포장 — 오늘 출하 · 피킹 완료(pickedOnly) · 단말 공장(창고가 있으면 그 창고).
-       * @example 3
-       */
-      shipmentPacking?: number;
       /**
        * @description POP 작업 시작 — 열린 W/O(단말 공장 · 작업 시작 공정 · 설비가 있으면 그 설비 + 설비 미정).
        * @example 3
@@ -75104,16 +73548,6 @@ export interface components {
       /** @example 값 */
       remarks?: string;
       /**
-       * @description ⭐ 선행 구현(P-24) — 포장이 끝났는데 아직 어느 출하 단위에도 들어가지 않은 상자 수. 목록에서만 채운다(상세는 세지 않는다). 한 상자가 배분 여럿에 걸릴 수 있어 상자 기준으로 센다
-       * @example 2
-       */
-      unassignedPackedBoxCount?: number;
-      /**
-       * @description 아직 포장하지 않은 LOT 배분 수 — `GET /logistics/shipment-lot-allocations?shipmentId=&unpackedOnly=true` 의 건수와 같은 기준(포장 단위가 안 붙은 배분). 0 이면 포장할 LOT 이 남지 않았다. 목록에서만 채운다(상세는 세지 않는다). 근거: P-04-03 출하 포장 「확정 불가」 표시 (omf-all-around#329)
-       * @example 3
-       */
-      unpackedLotCount?: number;
-      /**
        * @description 긴급 직행 출하로 만들어진 건인가(W-04-05).
        * @default false
        * @example false
@@ -75409,12 +73843,6 @@ export interface components {
       lotNo?: string;
       /**
        * Format: int64
-       * @description ⚠ 비어도 된다 — 포장하지 않는 출하도 있다(P-04-01 §4-C)
-       * @example 1001
-       */
-      handlingUnitId?: number | null;
-      /**
-       * Format: int64
        * @description 이 배분이 나가는 창고(shipment.warehouse_id). ⛔ 없으면 P-04-01 이 상위 포장 후보를 좁힐 수 없어 창고 전체가 후보가 된다 — 01 계약 GET /inventory/handling-units 의 warehouseId 질의에 넣는 값이다(새 질의 축을 만들지 않는다). 새로 만드는 취급 단위의 warehouseId 도 이 값이다. 근거: P-04-01 §5-2 · omf-mes#330 D
        * @example 1001
        */
@@ -75462,20 +73890,6 @@ export interface components {
        * @example 1001
        */
       uomId: number;
-      /**
-       * Format: int64
-       * @example 1001
-       */
-      handlingUnitId?: number | null;
-    };
-    /** @description 포장 연결. P-04-01 이 포장을 확정할 때 배분에 포장 단위를 잇는다 */
-    ShipmentLotAllocationPacking: {
-      /**
-       * Format: int64
-       * @description 이 배분을 담은 포장 단위. 취급 단위는 01 자재창고 계약이 소유한다
-       * @example 1001
-       */
-      handlingUnitId: number;
     };
     /** @description MES 출하작업지시. W-04-01 「편성」·「단독 생성」이 만든다 */
     ShipmentRequest: {
@@ -76120,163 +74534,6 @@ export interface components {
        * @enum {string}
        */
       conflictCause: 'user' | 'erpSync' | 'workerLease';
-    };
-    /** @description ⭐ 선행 구현(P-24) — 설계 사본에 서버가 먼저 적은 자리다. 출하 단위를 연다. 상자는 :add-box 로 넣는다. */
-    ShippingUnitCreate: {
-      /**
-       * Format: int64
-       * @example 3001
-       */
-      shipmentId: number;
-      /**
-       * @description 값 목록은 GET /mdm/code-values?codeGroupCode=SHIPPING_UNIT_TYPE 로 받는다. ⭐ 고객이 늘린다 — PALLET·BUNDLE 은 초기 시드다(G-31)
-       * @example PALLET
-       */
-      shippingUnitTypeCode: string;
-    };
-    /** @description ⭐ 선행 구현(P-24) — 설계 사본에 서버가 먼저 적은 자리다. 상자를 묶어 내보내는 단위. 납품 라벨 한 장이 이 단위 하나에 붙는다. */
-    ShippingUnit: {
-      /**
-       * Format: int64
-       * @example 7001
-       */
-      shippingUnitId: number;
-      /**
-       * @description ⭐ 납품 라벨 번호로 «그대로» 쓴다 — 출하 단위 : 납품 라벨이 1:1 이라 별도 번호를 두지 않는다(P-24)
-       * @example SU-20260916-0001
-       */
-      shippingUnitNo: string;
-      /** @example PALLET */
-      shippingUnitTypeCode: string;
-      /**
-       * @example OPEN
-       * @enum {string}
-       */
-      statusCode: 'OPEN' | 'CLOSED';
-      /**
-       * Format: int64
-       * @example 3001
-       */
-      shipmentId: number;
-      /** @example SH-20260916-0003 */
-      shipmentNo: string;
-      /** @description 고객. 출하 전표 → 출하작업지시 → 거래처로 서버가 조인한다(FK 사슬이 전부 NOT NULL 이라 끊기지 않는다) */
-      customer: {
-        /**
-         * Format: int64
-         * @example 100003
-         */
-        partnerId: number;
-        /** @example 100003 */
-        partnerCode: string;
-        /** @example Cong ty Samjin */
-        partnerName: string;
-      };
-      /** @description 납품처. 조인 경로는 customer 와 같다 */
-      shipTo: {
-        /**
-         * Format: int64
-         * @example 100003
-         */
-        partnerId: number;
-        /** @example 100003 */
-        partnerCode: string;
-        /** @example Cong ty Samjin */
-        partnerName: string;
-      };
-      /**
-       * @description 이 단위에 든 상자 수
-       * @example 2
-       */
-      boxCount: number;
-      /** Format: date-time */
-      closedAt?: string | null;
-      /** Format: date-time */
-      createdAt: string;
-      /**
-       * @description ETag 축. ⭐ :add-box·DELETE 도 이 값을 올린다 — 안 올리면 낡은 ETag 로 마감이 통과한다(P-24)
-       * @example 1
-       */
-      versionNo: number;
-    };
-    ShippingUnitBoxContent: {
-      /**
-       * Format: int64
-       * @example 501
-       */
-      itemId: number;
-      /** @example F534F50200 */
-      itemCode: string;
-      /** @example 제품명 */
-      itemName: string;
-      /**
-       * Format: int64
-       * @example 9001
-       */
-      lotId: number;
-      /** @example SEED-S240-0001 */
-      lotNo: string;
-      /** @example 240 */
-      qty: number;
-      /**
-       * Format: int64
-       * @example 1
-       */
-      uomId: number;
-      /** @example EA */
-      uomCode: string;
-    };
-    ShippingUnitBox: {
-      /**
-       * Format: int64
-       * @example 4001
-       */
-      handlingUnitId: number;
-      /** @example HU-20260916-0001 */
-      handlingUnitNo: string;
-      /**
-       * @description 스캔 순서. ⛔ 빼기 뒤 재부여하지 않는다 — 화면에 찍힌 번호가 흔들린다(P-24)
-       * @example 1
-       */
-      seq: number;
-      contents: components['schemas']['ShippingUnitBoxContent'][];
-    };
-    /** @description 납품 라벨 본문. ⭐ 묶음 키는 (itemId, uomId) 다 — 같은 품목이라도 단위가 다르면 두 행이다. itemCode 오름차순(P-24) */
-    ShippingUnitItemTotal: {
-      /**
-       * Format: int64
-       * @example 501
-       */
-      itemId: number;
-      /** @example F534F50200 */
-      itemCode: string;
-      /** @example 제품명 */
-      itemName: string;
-      /** @example 480 */
-      qty: number;
-      /**
-       * Format: int64
-       * @example 1
-       */
-      uomId: number;
-      /** @example EA */
-      uomCode: string;
-    };
-    /** @description ⭐ 선행 구현(P-24) — 설계 사본에 서버가 먼저 적은 자리다. 납품 라벨에 실을 값을 «전부» 담는다 — 서버는 값만 주고 POP 이 그린다(통보 277 §4 의 원칙을 납품 라벨로 넓힌 것). */
-    ShippingUnitDetail: components['schemas']['ShippingUnit'] & {
-      boxes: components['schemas']['ShippingUnitBox'][];
-      itemTotals: components['schemas']['ShippingUnitItemTotal'][];
-    };
-    ShippingUnitAddBox: {
-      /**
-       * @description 포장 라벨 QR 원문(= 취급 단위 번호). ⭐ id 가 아니라 번호로 받는다 — 스캐너가 주는 값이 그것이다(P-24)
-       * @example HU-20260916-0001
-       */
-      handlingUnitNo: string;
-    };
-    ShippingUnitList: {
-      items: components['schemas']['ShippingUnit'][];
-      page: components['schemas']['PageMeta'];
     };
     /** @description LOT 통째 피킹 본문 — lotId 나 lotNo 중 하나(스캔은 LOT 번호). 수량은 받지 않는다 — 서버가 그 LOT 의 공장 안 가용 전부(불량창고 제외)를 피킹한다(피처 010 · omf-all-around#305). */
     ShipmentLotPick: {
@@ -78520,8 +76777,6 @@ export interface operations {
           | 'GOODS_ISSUE_QR'
           | 'PRODUCTION_LOT_LABEL'
           | 'IDENTIFICATION_TAG'
-          | 'PACKING_LABEL'
-          | 'DELIVERY_LABEL'
           | 'CERTIFICATE_OF_ANALYSIS'
           | 'TOOL_LABEL'
           | 'LOCATION_LABEL'
@@ -78530,13 +76785,10 @@ export interface operations {
         targetTypeCode?:
           | 'LOT'
           | 'SERIAL_NUMBER'
-          | 'HANDLING_UNIT'
           | 'GOODS_ISSUE_LINE'
           | 'MOLD'
           | 'LOCATION'
-          | 'INSPECTION_RESULT'
-          | 'SHIPMENT_LOT_ALLOCATION'
-          | 'SHIPPING_UNIT';
+          | 'INSPECTION_RESULT';
         targetId?: number;
         /** @description 소속 LOT 로 찾는다. 개체 단위 출력물을 LOT 단위로 모아 볼 때 쓴다. */
         lotId?: number;
@@ -78817,8 +77069,6 @@ export interface operations {
           | 'GOODS_ISSUE_QR'
           | 'PRODUCTION_LOT_LABEL'
           | 'IDENTIFICATION_TAG'
-          | 'PACKING_LABEL'
-          | 'DELIVERY_LABEL'
           | 'CERTIFICATE_OF_ANALYSIS'
           | 'TOOL_LABEL'
           | 'LOCATION_LABEL'
@@ -78855,18 +77105,15 @@ export interface operations {
       query: {
         /**
          * @description 대상 유형. 한 번에 한 유형만 묻는다 — 유형이 섞이면 targetId 의 뜻이 갈린다. 대상 유형. 이 값이 targetId 의 해석을 정한다 — LOT → 자재·생산·제품 로트 · SERIAL_NUMBER → 개체 일련번호 · HANDLING_UNIT → 취급 단위(포장) · GOODS_ISSUE_LINE → 출고 전표 라인 · MOLD → 툴·금형 마스터 · LOCATION → 위치 마스터 · INSPECTION_RESULT → 검사 결과. ⭐ 값 문자열을 확정했다(2026-09-02) — 뜻 일곱은 §3-7 대응표가 이미 못박았고 남은 것은 문자열뿐이었다(공유계약 §G — 확정된 뜻을 영문 SNAKE 로). ⚠ 대응표에 없는 유형은 화면이 「대상으로 이동」을 열지 않는다 — 어디로 갈지 모른다
-         * @example HANDLING_UNIT
+         * @example LOT
          */
         targetTypeCode:
           | 'LOT'
           | 'SERIAL_NUMBER'
-          | 'HANDLING_UNIT'
           | 'GOODS_ISSUE_LINE'
           | 'MOLD'
           | 'LOCATION'
-          | 'INSPECTION_RESULT'
-          | 'SHIPMENT_LOT_ALLOCATION'
-          | 'SHIPPING_UNIT';
+          | 'INSPECTION_RESULT';
         /**
          * @description 대상 식별자 목록. 발행 상한과 같은 1000 이다.
          * @example [
@@ -78878,15 +77125,13 @@ export interface operations {
         targetIds: number[];
         /**
          * @description 주면 그 종류만 센다. 한 대상에 라벨과 성적서가 따로 붙을 수 있다.
-         * @example PACKING_LABEL
+         * @example MATERIAL_LOT_LABEL
          */
         documentTypeCode?:
           | 'MATERIAL_LOT_LABEL'
           | 'GOODS_ISSUE_QR'
           | 'PRODUCTION_LOT_LABEL'
           | 'IDENTIFICATION_TAG'
-          | 'PACKING_LABEL'
-          | 'DELIVERY_LABEL'
           | 'CERTIFICATE_OF_ANALYSIS'
           | 'TOOL_LABEL'
           | 'LOCATION_LABEL'

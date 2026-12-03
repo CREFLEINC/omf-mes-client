@@ -24,13 +24,11 @@ const SESSION = {
   scopes: [{ businessUnitId: 1001 }],
   /*
    * 자재 1 · 생산 3(재작업 실적 등록 포함 · #295) · 출하 1(출하 완료 · 피처 010) · 품질 1 — 설비·창고 화면은 없다.
-   * 감춘 출하 포장(P-04-01) 권한도 남겨 두어, 권한이 있어도 탭·남은 작업에 서지 않는지 잰다.
    */
-  permissions: ['P-01-01', 'P-02-01', 'P-02-03', 'P-04-01', 'P-04-03', 'P-04-06', 'P-04-07'],
+  permissions: ['P-01-01', 'P-02-01', 'P-02-03', 'P-04-03', 'P-04-06', 'P-04-07'],
 };
 
 const COUNTS: TerminalWorkCounts = {
-  shipmentPacking: 4,
   workStart: 3,
   emergencyWorkOrder: 1,
   reworkResult: 0,
@@ -186,7 +184,7 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(firstTab).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByText('지금: /pop/material-input')).not.toBeInTheDocument();
 
-    /* 출하 묶음의 탭은 출하 완료뿐이다 — 감춘 출하 포장(P-04-01)은 권한이 있어도 서지 않는다(피처 010). */
+    /* 출하 묶음의 탭은 출하 완료뿐이다(피처 010). */
     expect(
       within(tabs)
         .getAllByRole('button')
@@ -297,15 +295,14 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
 
   /*
    * #295 시안 — 남은 작업 수가 없는 화면도 그 화면 대기 건수를 탭에 붙이고, 묶음 수는 탭 수의 합이다.
-   * 피처 010 — 출하 단위 구성(P-04-05)은 감춘 화면이라 권한이 있어도 그 수를 묻지 않는다.
    */
-  it('배지 창고 화면 탭에 대기 건수가 붙고 묶음 수는 탭 합이며(감춘 출하 단위 구성은 묻지 않는다), 남은 작업 창 수는 그대로다 — 자재 관리 LOT 라벨은 이미 만든 미출력 수(피처 014 D-9)', async () => {
+  it('배지 창고 화면 탭에 대기 건수가 붙고 묶음 수는 탭 합이며, 남은 작업 창 수는 그대로다 — 자재 관리 LOT 라벨은 이미 만든 미출력 수(피처 014 D-9)', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];
     const path = (request: Request) => new URL(request.url).pathname;
     setup({
       plantId: 2,
-      session: { ...SESSION, permissions: [...SESSION.permissions, 'P-01-02', 'P-04-05'] },
+      session: { ...SESSION, permissions: [...SESSION.permissions, 'P-01-02'] },
       extra: [
         {
           match: (request) => path(request) === '/logistics/material-lot-pairs',
@@ -348,7 +345,6 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(
       asked.some((url) => url.includes('/logistics/material-lot-pairs') && url.includes('size=1')),
     ).toBe(true);
-    expect(asked.some((url) => url.includes('hasUnassignedPackedBox=true'))).toBe(false);
 
     await user.click(groupButton('창고'));
     const tabs = within(screen.getByRole('navigation', { name: nav.screensLabel('창고') }));
@@ -437,10 +433,9 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
   });
 
   /*
-   * Q21 피처 010 — 출하 포장(P-04-01)은 화면 이동 후보에서 감췄다. 서버가 그 수(shipmentPacking 4)를
-   * 보내도 창에 서지 않고 합계에도 들지 않는다.
+   * Q21 — 수가 있는 화면만 많은 순으로 보인다.
    */
-  it('Q21 [남은 작업] 창은 수가 있는 화면만 많은 순으로 보이고(감춘 출하 포장 제외), 누르면 그 화면으로 간다', async () => {
+  it('Q21 [남은 작업] 창은 수가 있는 화면만 많은 순으로 보이고, 누르면 그 화면으로 간다', async () => {
     const user = userEvent.setup();
     const { counted } = setup();
     await waitFor(() => expect(counted).toHaveLength(1));
