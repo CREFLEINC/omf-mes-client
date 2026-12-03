@@ -1797,7 +1797,9 @@ const StockStatusBody = ({
           /* [실사 개시] — 늘 켜져 있고, 창에서 진행 중 실사가 없는 창고를 고른다(사용자 지시 2026-12-03). */
           extraActions={
             canCount ? (
+              /* 앞 아이콘은 클립보드 · 체크(사용자 시안 「재고작업 버튼 UI」 · [일괄 폐기] 휴지통과 같은 크기 · 2026-12-03). */
               <Button
+                leadingIcon={<Icon name="assignment_turned_in" size={18} />}
                 loading={isOpenDialogVisible && inProgressWarehouses.isPending}
                 onClick={() => {
                   guardDrafts(() => {
