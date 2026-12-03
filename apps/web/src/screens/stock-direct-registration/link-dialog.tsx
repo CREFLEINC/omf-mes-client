@@ -141,7 +141,9 @@ export const LinkDialog = ({ row, kind, onClose, onDone }: LinkDialogProps) => {
               ? isPurchase
                 ? t.link.noPurchaseOrder
                 : t.link.noProductionOrder
-              : t.placeholders.select
+              : isPurchase
+                ? t.link.purchaseOrderPlaceholder
+                : t.link.productionOrderPlaceholder
           }
           invalid={fieldError !== undefined}
           disabled={isBusy || candidates.isPending || noCandidate}

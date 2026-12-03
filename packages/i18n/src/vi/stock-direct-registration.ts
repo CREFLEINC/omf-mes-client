@@ -136,6 +136,8 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       `${no} - ${line}, còn lại ${remaining} ${uom}`,
     productionOrderOption: (no: string, qty: string, date: string | null): string =>
       date === null ? `${no}, SL kế hoạch ${qty}` : `${no}, SL kế hoạch ${qty}, ${date}`,
+    purchaseOrderPlaceholder: 'Hãy liên kết đơn mua',
+    productionOrderPlaceholder: 'Hãy liên kết lệnh sản xuất',
     noPurchaseOrder: 'Không có đơn mua nào để liên kết',
     noProductionOrder: 'Không có lệnh sản xuất nào để liên kết',
     candidatesLoadError: 'Không tải được danh sách để liên kết. Hãy thử lại sau',

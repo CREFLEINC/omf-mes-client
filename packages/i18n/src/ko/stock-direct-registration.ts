@@ -133,6 +133,8 @@ export const stockDirectRegistration = {
       `${no} - ${line}, 남은 수량 ${remaining} ${uom}`,
     productionOrderOption: (no: string, qty: string, date: string | null): string =>
       date === null ? `${no}, 계획 수량 ${qty}` : `${no}, 계획 수량 ${qty}, ${date}`,
+    purchaseOrderPlaceholder: '발주를 연결하세요',
+    productionOrderPlaceholder: '작업지시를 연결하세요',
     noPurchaseOrder: '연결할 수 있는 발주가 없습니다',
     noProductionOrder: '연결할 수 있는 작업지시가 없습니다',
     candidatesLoadError: '연결할 대상을 불러오지 못했습니다. 잠시 뒤 다시 시도하세요',
