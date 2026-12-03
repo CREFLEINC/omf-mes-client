@@ -47821,14 +47821,9 @@ dialog.stock-adjust-dialog {
   box-shadow: inset 3px 0 0 var(--semantic-info);
 }
 
-/* 「전기 전만 보기」 — 조회 묶음 상자(창고 · Location 조회 줄과 같은 판 · 사용자 지시 2026-12-03). */
-.filter-bar.stock-adjust-history-head {
-  align-items: center;
-  margin-bottom: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container-low);
+/* 「재고 미반영만 보기」 라벨 — 조정 목록 제목 줄 오른쪽 끝(사용자 지시 2026-12-03). */
+.stock-adjust-list-head > .stock-adjust-pending-chip {
+  margin-left: auto;
 }
 
 .stock-adjust-history tbody tr:has([data-matched='true']) > td {

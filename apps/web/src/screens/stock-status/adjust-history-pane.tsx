@@ -1,7 +1,6 @@
 import {
   AlertBanner,
   Button,
-  Checkbox,
   Chip,
   EmptyState,
   Icon,
@@ -253,24 +252,29 @@ export const AdjustHistoryPane = ({
 
     return (
       <>
-        <div className="filter-bar filter-field-surface stock-adjust-history-head">
-          <Checkbox
-            checked={pendingOnly}
-            onChange={(event) => {
-              setPendingOnly(event.target.checked);
-              setPage(1);
-              setPickedId(null);
-            }}
-          >
-            {t.pendingOnly}
-          </Checkbox>
-        </div>
-        {/* 「조정 목록 N건」 제목 — 「재고 잔액 목록 N건」과 같은 글꼴 · 건수 모양(사용자 지시 2026-12-03). */}
+        {/*
+         * 「조정 목록 N건」 제목 — 「재고 잔액 목록 N건」과 같은 글꼴 · 건수 모양. 「재고 미반영만 보기」는 제목 줄 오른쪽 끝의
+         * 라벨로 누르는 즉시 건다(사용자 지시 2026-12-03 — 검사 조회 판정 라벨과 같은 모양).
+         */}
         <div className="po-board-list-head stock-adjust-list-head">
           <h3 className="pane-title">{t.listTitle}</h3>
           {list.data !== undefined && (
             <span className="po-board-list-count">{t.listCount(list.data.page.total)}</span>
           )}
+          <Chip
+            className="stock-adjust-pending-chip"
+            variant="filter"
+            size="sm"
+            selected={pendingOnly}
+            aria-pressed={pendingOnly}
+            onSelectedChange={() => {
+              setPendingOnly((current) => !current);
+              setPage(1);
+              setPickedId(null);
+            }}
+          >
+            {t.pendingOnly}
+          </Chip>
         </div>
         {list.isError ? (
           <LoadErrorBanner error={list.error} onRetry={() => void list.refetch()} />
