@@ -19,7 +19,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
   panes: {
     list: 'Danh sách máy quét',
     terminal: 'Thông tin máy quét',
-    grid: 'Cấu hình chức năng theo công đoạn',
+    grid: 'Công đoạn sử dụng',
     search: 'Điều kiện tra cứu máy quét',
     settings: 'Thiết lập máy quét',
   },
@@ -123,7 +123,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
   wizard: {
     stepsLabel: 'Các bước đăng ký',
     stepInfo: 'Thông tin máy quét',
-    stepProcesses: 'Chức năng công đoạn',
+    stepProcesses: 'Công đoạn sử dụng',
     stepConnect: 'Kết nối thiết bị',
     popOnly: '(chỉ POP)',
     next: 'Tiếp',
@@ -159,6 +159,11 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
 
   grid: {
     process: 'Công đoạn',
+    /** 어디서든 사용 가능한 단말(omf-all-around#402) — 켜면 공정을 고르지 않는다. */
+    anyProcess: 'Máy quét dùng ở mọi công đoạn',
+    anyProcessNote: 'Dùng mọi chức năng ở tất cả công đoạn. Công đoạn mới cũng được tự động thêm vào.',
+    /** 1단계(omf-all-around#402) — 공정별 기능 권한은 고르지 않는다. */
+    allFunctionsNote: 'Ở công đoạn được gán, dùng được mọi chức năng (bắt đầu, nạp liệu, kết quả, đóng lệnh, trả liệu…).',
     openAll: 'Tất cả chức năng',
     add: 'Thêm công đoạn',
     addPlaceholder: 'Chọn công đoạn',

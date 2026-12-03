@@ -9,6 +9,7 @@ const terminal = {
   terminalTypeCode: 'MOBILE',
   statusCode: 'RUNNING',
   isActive: true,
+  isAnyProcess: false,
   equipmentId: null,
   equipmentCode: null,
   equipmentName: null,
