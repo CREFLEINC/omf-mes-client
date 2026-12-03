@@ -98,8 +98,6 @@ interface SelectFieldProps {
   disabled?: boolean;
   /** 필수 칸 — 이름 옆 빨간 `*`(라벨 밖 · 접근 이름에 섞지 않는다). */
   required?: boolean;
-  /** 이름 옆 ⓘ — 마우스를 올리면 뜨는 설명. */
-  info?: string;
   onChange: (value: string) => void;
 }
 
@@ -112,7 +110,6 @@ const SelectField = ({
   placeholder = t.form.selectPlaceholder,
   disabled,
   required = false,
-  info,
   onChange,
 }: SelectFieldProps) => {
   const id = useId();
@@ -128,7 +125,6 @@ const SelectField = ({
             {' *'}
           </span>
         )}
-        {info !== undefined && <InfoTip text={info} />}
       </span>
       <Select
         id={id}
@@ -330,13 +326,8 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
    * 특채는 보류를 고르지 않으므로(#207) 이 조건을 두지 않는다.
    */
   const noReleasableHold = !concession && holds.isSuccess && (holds.data ?? []).length === 0;
-  /*
-   * 재고가 불량창고 밖에 있으면 이동 위치도 내놓지 않는다(사용자 지시 2026-12-03 · omf-all-around#397) — 서버는
-   * 불량창고 재고만 되돌려 확정이 늘 409 가 된다. 창고가 둘 이상이라 한 곳으로 안 잡히면 서버 판정에 맡긴다.
-   */
-  const sourceNotDefect = currentWarehouse !== undefined && !currentWarehouse.isDefect;
   const targetWarehouses =
-    wantedType === undefined || noReleasableHold || sourceNotDefect
+    wantedType === undefined || noReleasableHold
       ? []
       : (lookups.data?.warehouses ?? [])
           .filter(
@@ -353,7 +344,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
     wantedType !== undefined &&
     lookups.data !== undefined &&
     !noReleasableHold &&
-    !sourceNotDefect &&
     targetWarehouses.length === 0;
   const locationOptions = stockableLocations.map((location) => ({
     value: String(location.locationId),
@@ -402,7 +392,6 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
             label={t.fields.targetWarehouse}
             placeholder={t.form.placeholders.targetWarehouse}
             required
-            info={sourceNotDefect ? t.form.targetHiddenNotDefect : undefined}
             value={draft.toWarehouseId}
             options={targetWarehouses}
             error={

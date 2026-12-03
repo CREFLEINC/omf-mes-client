@@ -100,8 +100,6 @@ export interface ReinstatementStubOptions {
   itemTypeCode?: string;
   /** 열린 보류가 없는 LOT — 「해제할 보류」 칸 안내를 본다. */
   noOpenHolds?: boolean;
-  /** LOT 재고가 있는 창고 — 기본 불량창고(101). 202 는 불량창고가 아닌 제품창고(omf-all-around#397). */
-  lotWarehouseId?: number;
 }
 
 export const reinstatementStub = (options: ReinstatementStubOptions = {}): StubFetch => {
@@ -174,7 +172,7 @@ export const reinstatementStub = (options: ReinstatementStubOptions = {}): StubF
               lotTypeCode,
               lotStatusCode: 'DEFECTIVE',
               versionNo: 7,
-              warehouseId: options.lotWarehouseId ?? 101,
+              warehouseId: 101,
               onHandQty: 200,
               heldQty: 200,
               availableQty: 0,

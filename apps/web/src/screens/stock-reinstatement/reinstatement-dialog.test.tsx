@@ -77,28 +77,6 @@ describe('ReinstatementDialog', () => {
     expect(screen.getByRole('button', { name: t.actions.confirm })).toBeDisabled();
   });
 
-  /* 서버는 불량창고 재고만 되돌린다 — 확정해도 늘 409 라 고를 자리부터 내놓지 않는다(사용자 지시 2026-12-03). */
-  it('LOT 재고가 불량창고 밖에 있으면 이동 위치를 내놓지 않고 확인을 잠근다(omf-all-around#397)', async () => {
-    const { user } = renderDialog({ lotWarehouseId: 202 });
-
-    const source = await screen.findByLabelText(t.fields.sourceLocation);
-    await waitFor(() => expect(source).toHaveTextContent('WH-FG'));
-    await user.click(screen.getByLabelText(t.fields.targetWarehouse));
-    expect(screen.queryByRole('option', { name: /WH-FG/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(t.form.noTargetWarehouse)).toBeNull();
-    /* 왜 안 보이는지는 이동 위치 이름 옆 ⓘ 에 마우스를 올리면 뜬다(사용자 지시 2026-12-03). */
-    expect(screen.getByRole('button', { name: t.form.targetHiddenNotDefect })).toBeInTheDocument();
-  });
-
-  it('LOT 재고가 불량창고에 있으면 이동 위치 옆 ⓘ 를 두지 않는다', async () => {
-    renderDialog();
-
-    await waitFor(() =>
-      expect(screen.getByLabelText(t.fields.sourceLocation)).toHaveTextContent('WH-DEFECT'),
-    );
-    expect(screen.queryByRole('button', { name: t.form.targetHiddenNotDefect })).toBeNull();
-  });
-
   it('불량창고에 재고가 없어 막히면(409 INVALID_STATE) 「먼저 저장」이 아니라 그 사유를 말한다(omf-all-around#397)', async () => {
     const { user, onDone } = renderDialog({
       postResponse: () =>
