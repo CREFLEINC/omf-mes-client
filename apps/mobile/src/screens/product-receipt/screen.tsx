@@ -24,12 +24,10 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
 import {
-  useHandlingUnitByNo,
   useLocationItemIds,
   useLots,
   useProductLotByNo,
   useStockedLots,
-  useUnitContents,
   useWarehouses,
 } from './queries';
 import {
@@ -48,7 +46,6 @@ import {
   stockedLines,
   toPutawayDraft,
   toReceiptDraft,
-  unitLineKey,
   unverifiedLines,
   verdictOf,
   withLotLine,
@@ -82,7 +79,7 @@ export const ProductReceiptScreen = () => {
   const online = useOnlineStatus();
 
   const [warehouseId, setWarehouseId] = useState<number | null>(null);
-  /* 스캔값 하나 — 인식표로 먼저 찾고, 없으면 생산 LOT 라벨로 찾는다(omf-all-around#293). */
+  /* 스캔한 생산 LOT 라벨 값(omf-all-around#293). 포장(인식표 · 상자)은 없앴다(사용자 결정 2026-12-03). */
   const [scannedCode, setScannedCode] = useState<string | null>(null);
   const [scannedLocation, setScannedLocation] = useState<string | null>(null);
   /* 지정되지 않은 위치를 알고 [미지정 위치 적치]를 눌렀나(T058). 위치를 다시 읽으면 걷는다. */
@@ -96,7 +93,7 @@ export const ProductReceiptScreen = () => {
   const [keypadFor, setKeypadFor] = useState<string | null>(null);
   /* 같은 라벨을 다시 읽으면 상태는 그대로라 소리가 다시 나지 않는다. 회차를 함께 센다. */
   const [scanSeq, setScanSeq] = useState(0);
-  /* LOT · 인식표 스캔만 센다 — 위치 스캔으로 결과 칸이 바뀌면 안 된다. */
+  /* LOT 스캔만 센다 — 위치 스캔으로 결과 칸이 바뀌면 안 된다. */
   const [codeSeq, setCodeSeq] = useState(0);
   /* 이번 스캔을 판정했나 — 같은 회차를 두 번(조회가 다시 와도) 판정하지 않는다. */
   const judgedSeq = useRef(0);
@@ -105,8 +102,6 @@ export const ProductReceiptScreen = () => {
   /** 방금 담은 줄 · 이미 담은 LOT 을 또 찍은 줄 — 결과 칸과 표 강조(사용자 지시 2026-11-20). */
   const [addedKey, setAddedKey] = useState<string | null>(null);
   const [duplicateKey, setDuplicateKey] = useState<string | null>(null);
-  /** 인식표를 찍어 줄이 펼쳐졌다 — 결과 칸 「인식표 1개 → n줄」. */
-  const [unitAdded, setUnitAdded] = useState(false);
   /** 시트로 연 줄. */
   const [viewKey, setViewKey] = useState<string | null>(null);
   /* 이미 입고해 줄에서 뺀 생산 LOT. 다시 스캔하면 줄을 더하지 않고 바로 거절한다. */
@@ -125,16 +120,12 @@ export const ProductReceiptScreen = () => {
   const warehouse =
     (warehouses.data ?? []).find((each) => each.warehouseId === warehouseId) ?? null;
 
-  const unit = useHandlingUnitByNo(scannedCode);
-  const foundUnit = unit.data ?? null;
-  const scannedLot = useProductLotByNo(scannedCode, unit.isSuccess && unit.data === null);
+  const scannedLot = useProductLotByNo(scannedCode);
   const foundLot = scannedLot.data ?? null;
   const lotRefusal = foundLot === null ? null : lotRefusalOf(foundLot);
   const lotStocked = foundLot !== null && refusedStockedLotIds.has(foundLot.lotId);
-  /* 인식표도 생산 LOT 도 아니다. */
-  const codeNotFound =
-    scannedCode !== null && unit.data === null && scannedLot.isSuccess && scannedLot.data === null;
-  const contents = useUnitContents(foundUnit?.handlingUnitId ?? null);
+  /* 맞는 LOT 이 없다. */
+  const codeNotFound = scannedCode !== null && scannedLot.isSuccess && scannedLot.data === null;
 
   const locations = useLocations(warehouseId);
   const atLocation = useLocationByCode(warehouseId, scannedLocation);
@@ -143,7 +134,7 @@ export const ProductReceiptScreen = () => {
 
   const itemCode = useItemCodes(lines.map((line) => line.itemId));
   const itemLabels = useItemLabels(lines.map((line) => line.itemId));
-  /* 줄의 LOT 상세 — 인식표 구성 줄이든 생산 LOT 라벨 줄이든 같은 자리에서 읽는다(omf-all-around#293). */
+  /* 줄의 LOT 상세. */
   const lots = useLots([...new Set(lines.map((line) => line.lotId))]);
   const plantId = currentPlantId();
 
@@ -161,17 +152,13 @@ export const ProductReceiptScreen = () => {
   /*
    * 생산 LOT 라벨 줄은 하나씩 쌓인다 — 이미 입고한 LOT 이 줄로 남으면 지울 길이 없어 같이 스캔한
    * 다른 LOT 까지 못 보낸다. 그 줄은 빼고 스캔 칸에서 거절로 알린다(omf-all-around#293).
-   * 인식표 줄은 다음 인식표 스캔이 통째로 갈아 끼우므로 그대로 둔다.
    */
-  const stockedLotIds = alreadyStocked
-    .filter((line) => line.from === 'lot')
-    .map((line) => line.lotId)
-    .join(',');
+  const stockedLotIds = alreadyStocked.map((line) => line.lotId).join(',');
   const unverified = unverifiedLines(lines, stocked);
 
   /*
    * 큐에 담긴 것은 서버 응답에 없다. 읽기 전에는 담긴 것이 없는 것과 구별되지 않아 같은
-   * 인식표를 두 번 입고하게 되므로, 읽기 전에는 담긴 것으로 세어 막아 둔다.
+   * LOT 을 두 번 입고하게 되므로, 읽기 전에는 담긴 것으로 세어 막아 둔다.
    */
   const queuedForLots = loaded
     ? queuedForLotsOf(
@@ -214,38 +201,6 @@ export const ProductReceiptScreen = () => {
   useAdvanceTo(lines.length > 0, contentsSection);
   useAdvanceTo(lines.length > 0 && managed, locationSection);
 
-  /* 담긴 것을 화면이 적을 자리로 옮긴다. 수량은 인식표가 말한 것으로 채우고 고칠 수 있게 둔다. */
-  useEffect(() => {
-    const rows = contents.data;
-
-    if (rows === undefined) {
-      return;
-    }
-
-    setLines((current) => {
-      const typed = new Map(current.map((line) => [line.key, line.qty]));
-
-      return rows.map((row) => ({
-        key: unitLineKey(row.handlingUnitContentId),
-        from: 'unit' as const,
-        itemId: row.itemId,
-        lotId: row.lotId,
-        uomId: row.uomId,
-        expectedQty: row.qty,
-        qty: typed.get(unitLineKey(row.handlingUnitContentId)) ?? String(row.qty),
-      }));
-    });
-
-    /* 새 인식표의 구성이 왔을 때만 — 앞 인식표 구성으로 다음 스캔을 판정하지 않는다. */
-    if (rows.length > 0 && judgedSeq.current !== codeSeqRef.current) {
-      judgedSeq.current = codeSeqRef.current;
-      setUnitAdded(true);
-      setAddedKey(null);
-      setDuplicateKey(null);
-      signal('confirm');
-    }
-  }, [contents.data]);
-
   /* 받을 수 있는 생산 LOT 이면 줄을 더한다. 수량은 양품 실적으로 채우고 고칠 수 있게 둔다. */
   /*
    * 이미 담은 LOT 을 또 읽으면 전에는 소리도 알림도 없이 넘어갔다 — 회색 「이미 담은 LOT」과 몇 번 줄인지 알린다
@@ -264,7 +219,6 @@ export const ProductReceiptScreen = () => {
 
     judgedSeq.current = codeSeq;
     const line = lotLineOf(lot);
-    setUnitAdded(false);
 
     if (linesRef.current.some((each) => each.key === line.key)) {
       setDuplicateKey(line.key);
@@ -287,7 +241,7 @@ export const ProductReceiptScreen = () => {
     const ids = new Set(stockedLotIds.split(',').map(Number));
 
     setRefusedStockedLotIds((current) => new Set([...current, ...ids]));
-    setLines((current) => current.filter((line) => line.from !== 'lot' || !ids.has(line.lotId)));
+    setLines((current) => current.filter((line) => !ids.has(line.lotId)));
   }, [stockedLotIds]);
 
   const unitScan = useScanField({
@@ -297,7 +251,6 @@ export const ProductReceiptScreen = () => {
       setCodeSeq((seq) => seq + 1);
       setAddedKey(null);
       setDuplicateKey(null);
-      setUnitAdded(false);
       setViewKey(null);
     },
   });
@@ -311,8 +264,8 @@ export const ProductReceiptScreen = () => {
   });
 
   /*
-   * 뒤로가기는 스캔한 인식표를 먼저 놓는다. 두지 않으면 수량을 적던 사람이 한 번에 작업
-   * 목록까지 나가 인식표를 다시 스캔해야 한다.
+   * 뒤로가기는 담은 줄을 먼저 놓는다. 두지 않으면 수량을 적던 사람이 한 번에 작업
+   * 목록까지 나가 LOT 을 다시 스캔해야 한다.
    */
   useBackStep(lines.length > 0, () => {
     setScannedCode(null);
@@ -321,7 +274,6 @@ export const ProductReceiptScreen = () => {
     setKeypadFor(null);
     setAddedKey(null);
     setDuplicateKey(null);
-    setUnitAdded(false);
     unitScan.focus();
   });
   useBackStep(viewKey !== null, () => {
@@ -352,7 +304,6 @@ export const ProductReceiptScreen = () => {
     setKeypadFor(null);
     setAddedKey(null);
     setDuplicateKey(null);
-    setUnitAdded(false);
     setViewKey(null);
     unitScan.focus();
   };
@@ -503,22 +454,20 @@ export const ProductReceiptScreen = () => {
   const total = lines.reduce((sum, line) => sum + (Number(line.qty) || 0), 0);
   /*
    * 손 입력 아이콘은 화면 오른쪽 아래 한 자리에 뜬다 — 두 구역이 함께 띄우면 겹친다. 지금 받을 스캔 쪽 하나만:
-   * 담은 뒤 위치가 아직이면 위치, 아니면 LOT · 인식표.
+   * 담은 뒤 위치가 아직이면 위치, 아니면 LOT.
    */
   const locationStep = lines.length > 0 && managed && destination === null;
 
   /* 방금 찍은 결과 칸 — 담음 초록 · 이미 담음 회색 · 담지 않음 빨강(사용자 지시 2026-11-20). */
-  const rejectTitle = unit.isError
-    ? (failureText(unit.error, t.unit.loadFailed) ?? t.unit.loadFailed)
-    : scannedLot.isError
-      ? (failureText(scannedLot.error, t.unit.lotLoadFailed) ?? t.unit.lotLoadFailed)
-      : codeNotFound
-        ? t.unit.notFound(scannedCode ?? '')
-        : foundLot !== null && lotRefusal !== null
-          ? t.unit.lotRefused[lotRefusal](foundLot.lotNo)
-          : foundLot !== null && lotStocked
-            ? t.unit.lotRefused.stocked(foundLot.lotNo)
-            : null;
+  const rejectTitle = scannedLot.isError
+    ? (failureText(scannedLot.error, t.unit.lotLoadFailed) ?? t.unit.lotLoadFailed)
+    : codeNotFound
+      ? t.unit.notFound(scannedCode ?? '')
+      : foundLot !== null && lotRefusal !== null
+        ? t.unit.lotRefused[lotRefusal](foundLot.lotNo)
+        : foundLot !== null && lotStocked
+          ? t.unit.lotRefused.stocked(foundLot.lotNo)
+          : null;
 
   /* 반제품(피처 016)은 둘째 줄에 할 일을 — 「LOT · 공정 10 반제품 — 다음 공정에서 POP 자재 투입으로 투입하세요.」 */
   const rejectDetail =
@@ -527,7 +476,7 @@ export const ProductReceiptScreen = () => {
       : null;
 
   const result =
-    scannedCode !== null && (unit.isPending || scannedLot.isFetching) ? (
+    scannedCode !== null && scannedLot.isFetching ? (
       <p role="status">{t.unit.loading}</p>
     ) : rejectTitle !== null ? (
       <section className="last-scan" data-kind="reject" aria-label={t.result.rejected}>
@@ -540,10 +489,6 @@ export const ProductReceiptScreen = () => {
           {rejectDetail !== null && <p className="last-scan__lot">{rejectDetail}</p>}
         </div>
       </section>
-    ) : foundUnit !== null && contents.isSuccess && contents.data.length === 0 ? (
-      <AlertBanner variant="warning" title={t.unit.empty}>
-        {t.unit.picked(foundUnit.handlingUnitNo)}
-      </AlertBanner>
     ) : duplicateAt >= 0 ? (
       <section className="last-scan" data-kind="duplicate" aria-label={t.result.duplicate}>
         <p className="last-scan__bar">
@@ -557,22 +502,7 @@ export const ProductReceiptScreen = () => {
           </p>
         </div>
       </section>
-    ) : foundUnit !== null && unitAdded ? (
-      <section className="last-scan" data-kind="ok" aria-label={t.result.added}>
-        <p className="last-scan__bar">
-          <Icon name="check_circle" size={22} />
-          <span>{t.result.added}</span>
-        </p>
-        <div className="last-scan__body">
-          <p className="last-scan__why">{t.unit.picked(foundUnit.handlingUnitNo)}</p>
-          <p className="last-scan__note">{t.result.unitLines(lines.length)}</p>
-        </div>
-      </section>
-    ) : added === null ? (
-      foundUnit === null ? null : (
-        <p>{t.unit.picked(foundUnit.handlingUnitNo)}</p>
-      )
-    ) : (
+    ) : added === null ? null : (
       <section className="last-scan" data-kind="ok" aria-label={t.result.added}>
         <p className="last-scan__bar">
           <Icon name="check_circle" size={22} />
