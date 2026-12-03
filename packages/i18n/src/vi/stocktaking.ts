@@ -222,7 +222,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
       COUNT_REMAINING: (remaining: number): string =>
         `Còn ${String(remaining)} mục chưa kiểm kê nên không thể chốt.`,
       VARIANCE_UNADJUSTED:
-        'Không thể chốt — còn chênh lệch chưa điều chỉnh. Hãy xử lý ở [Điều chỉnh tồn kho].',
+        'Còn mục chênh lệch chưa điều chỉnh tồn kho nên không thể chốt. Hãy xử lý ở [Điều chỉnh tồn kho].',
       ALREADY_CLOSED: 'Kiểm kê đã chốt.',
       STATE_LOCKED: 'Không thể chốt — kiểm kê đang bị khóa.',
       unknown: 'Không thể chốt — máy chủ đã chặn. Hãy làm mới rồi kiểm tra lại.',
