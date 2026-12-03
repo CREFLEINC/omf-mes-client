@@ -33,7 +33,6 @@ const HANDOVER_NAMES: Record<string, string> = {
   REWORK_WORK_ORDER_CREATED: '재작업 실적',
   OQC_INSPECTION_REQUESTED: 'OQC 출하검사',
   SHIPMENT_PICKING_REQUESTED: '제품 출하 피킹',
-  SHIPMENT_PACKING_REQUESTED: '출하 포장',
 };
 
 /*
@@ -115,7 +114,7 @@ const openTemplate = async (user: ReturnType<typeof userEvent.setup>, name: stri
 };
 
 describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
-  it('FR-022 이벤트 6종 뒤에 인계 11종이 업무 흐름 순서로 한 목록에 서고, 고르면 ID · 파라미터 · 안내가 상세에 선다', async () => {
+  it('FR-022 이벤트 6종 뒤에 인계 10종이 업무 흐름 순서로 한 목록에 서고, 고르면 ID · 파라미터 · 안내가 상세에 선다', async () => {
     const user = userEvent.setup();
     setup(connection([{ alertTypeCode: 'MATERIAL_PICKING_REQUESTED', templateId: '200002' }]));
 
@@ -137,7 +136,7 @@ describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
     await user.click(list.getByRole('button', { name: messages.screenPatterns.pageNav.next }));
     const secondPage = await waitFor(async () => {
       const found = await names();
-      expect(found).toHaveLength(7);
+      expect(found).toHaveLength(6);
       return found;
     });
     expect([...firstPage, ...secondPage]).toEqual([
@@ -166,7 +165,7 @@ describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
     ).toBeInTheDocument();
   });
 
-  it('FR-022 저장하면 기존 templates 6종과 handoverTemplates 11종을 함께 싣는다', async () => {
+  it('FR-022 저장하면 기존 templates 6종과 handoverTemplates 10종을 함께 싣는다', async () => {
     const user = userEvent.setup();
     const { writes } = setup(connection([]));
 
@@ -182,7 +181,7 @@ describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
     };
     expect(body.templates).toHaveLength(6);
     expect(body.templates[0]).toEqual({ eventCode: 'WORK_SESSION_STARTED', templateId: 'TPL01' });
-    expect(body.handoverTemplates).toHaveLength(11);
+    expect(body.handoverTemplates).toHaveLength(10);
     expect(body.handoverTemplates).toContainEqual({
       alertTypeCode: 'PUTAWAY_REQUESTED',
       templateId: 'H0001',
@@ -205,7 +204,7 @@ describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
     expect(writes).toHaveLength(0);
   });
 
-  it('서버가 인계 칸을 아직 싣지 않아도(병합 전) 인계 11종이 빈 칸으로 선다', async () => {
+  it('서버가 인계 칸을 아직 싣지 않아도(병합 전) 인계 10종이 빈 칸으로 선다', async () => {
     const user = userEvent.setup();
     setup(connection());
 
