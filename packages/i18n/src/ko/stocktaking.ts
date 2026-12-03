@@ -438,7 +438,6 @@ export const stocktaking = {
       unknown: '마감할 수 없음 — 서버가 마감을 막았습니다. 갱신 뒤 다시 확인하세요.',
     },
     adjustNotNeeded: '조정할 차이가 없습니다.',
-    uncountedNone: '실사하지 않은 위치가 없습니다',
     columns: {
       itemLot: '품목 / LOT',
       locationLot: '위치 / LOT',

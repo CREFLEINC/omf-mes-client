@@ -228,7 +228,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
       unknown: 'Không thể chốt — máy chủ đã chặn. Hãy làm mới rồi kiểm tra lại.',
     },
     adjustNotNeeded: 'Không có chênh lệch cần điều chỉnh.',
-    uncountedNone: 'Không có vị trí chưa kiểm kê',
     columns: {
       itemLot: 'Mặt hàng / LOT',
       locationLot: 'Vị trí / LOT',

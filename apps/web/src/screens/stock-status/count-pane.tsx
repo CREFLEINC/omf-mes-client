@@ -52,7 +52,7 @@ import {
 } from './count-queries';
 import { DetailBlock, InfoTable, PickEmpty } from './detail-block';
 import { FieldLabel } from './field-label';
-import { InfoTip } from '../../patterns/info-tip';
+import { InfoLabel } from '../../patterns/info-tip';
 import { LoadErrorBanner } from './load-error-banner';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { PageNav } from './page-nav';
@@ -709,12 +709,17 @@ export const CountPane = ({
       options: { value: string; label: string }[],
       value: string | null,
       isPending: boolean,
+      info?: string,
     ): ReactNode => (
       /* 본 화면 조회 줄 칸과 같은 모양 — 이름은 위, 고르기는 아래(사용자 지시 2026-12-03). */
       <div
         className={`field-cell stock-status-count-location stock-status-count-location-${key}${value === null ? ' is-empty' : ''}`}
       >
-        <FieldLabel htmlFor={`${reasonIdRoot}-loc-${key}`} label={label} />
+        {info === undefined ? (
+          <FieldLabel htmlFor={`${reasonIdRoot}-loc-${key}`} label={label} />
+        ) : (
+          <InfoLabel htmlFor={`${reasonIdRoot}-loc-${key}`} label={label} info={info} />
+        )}
         <Select
           id={`${reasonIdRoot}-loc-${key}`}
           searchable
@@ -728,17 +733,13 @@ export const CountPane = ({
     );
     const hasUncounted = state.isActive && uncountedLocationIds.length > 0;
     /* 한 줄 — 왼쪽 두 고르기, 오른쪽 [실사 수량 저장](고르기 아랫선에 맞춤). 좁으면 단추가 아랫줄로 내려간다. */
-    /* 대상 이름 · 장부 기준 안내 — 고르기 오른쪽 정보 표시, 올리거나 초점을 주면 말풍선(실사 개시 창 창고 칸과 같다 · 사용자 지시 2026-12-03). */
-    const targetNote =
-      target === null ? undefined : (
-        <div className="field-cell field-cell-unlabeled stock-status-count-note-cell">
-          <InfoTip
-            text={[targetTitle, state.isActive ? ts.inputNote : ts.closedReadOnly]
-              .filter((part) => part !== null)
-              .join(' · ')}
-          />
-        </div>
-      );
+    /* 대상 이름 · 장부 기준 안내 — 「실사 위치」 이름 옆 ⓘ 말풍선(실사 개시 창 창고 칸과 같다 · 사용자 지시 2026-12-03). */
+    const targetInfo =
+      target === null
+        ? undefined
+        : [targetTitle, state.isActive ? ts.inputNote : ts.closedReadOnly]
+            .filter((part) => part !== null)
+            .join(' · ');
     const pickerRow = (save?: ReactNode): ReactNode => (
       <div className="filter-bar stock-status-count-input-row">
           {locationSelect(
@@ -750,6 +751,7 @@ export const CountPane = ({
             })),
             valueIn(allLocationIds),
             allLocations.isPending,
+            targetInfo,
           )}
           {hasUncounted &&
             locationSelect(
@@ -765,12 +767,6 @@ export const CountPane = ({
               valueIn(uncountedLocationIds),
               uncounted.isPending,
             )}
-          {state.isActive && uncounted.isSuccess && uncountedLocationIds.length === 0 && (
-            <div className="field-cell field-cell-unlabeled">
-              <span className="field-note">{ts.uncountedNone}</span>
-            </div>
-          )}
-        {targetNote}
         {save}
       </div>
     );
@@ -837,6 +833,8 @@ export const CountPane = ({
           isReadOnly ? undefined : (
             <div className="field-cell field-cell-unlabeled filter-actions-end">
               <Button
+                size="sm"
+                leadingIcon={<Icon name="save" size={18} aria-hidden="true" />}
                 disabled={blockReason !== null || isWorking}
                 loading={save.isSaving}
                 aria-describedby={blockReason === null ? undefined : saveReasonId}

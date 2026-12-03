@@ -18178,7 +18178,7 @@ dialog.layout-editor-dialog {
 /* 실사 입력 첫 줄 — 본 화면 조회 줄(`.filter-bar`)과 같은 칸 배치, 단추 묶음은 오른쪽 끝(`filter-actions-end`). */
 .stock-status-count-input-row.filter-bar {
   column-gap: var(--space-2);
-  margin-bottom: 0;
+  margin-bottom: var(--space-4);
 }
 
 /* [실사 수량 저장] — 오른쪽 끝, 단추 묶음은 줄바꿈하지 않는다. */
@@ -18186,15 +18186,6 @@ dialog.layout-editor-dialog {
   flex: 0 0 auto;
   align-self: flex-end;
   white-space: nowrap;
-}
-
-/* 고르기 오른쪽 정보 표시 — 고르기 상자 높이의 가운데. */
-.filter-bar > .field-cell.stock-status-count-note-cell {
-  flex: 0 0 auto;
-  align-self: flex-end;
-  display: flex;
-  align-items: center;
-  min-height: var(--control-height-md);
 }
 
 /* 실물 수량 입력칸 — 긴 LOT 번호가 열 폭을 가져가도 흐린 문구(「수량을 입력하세요」)가 다 보이는 폭은 지킨다. */
