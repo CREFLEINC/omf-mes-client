@@ -9,6 +9,8 @@ export const reworkResultKeys = {
   list: ['rework-result-register', 'work-orders'] as const,
   source: (id: number) => ['rework-result-register', 'source', id] as const,
   dispositions: (id: number) => ['rework-result-register', 'dispositions', id] as const,
+  /** 처분 잔량 전부 — 실적 전송 뒤 낡음 표시에 쓴다(omf-all-around#388). */
+  dispositionsAll: ['rework-result-register', 'dispositions'] as const,
   sourceLot: (id: number) => ['rework-result-register', 'source-lot', id] as const,
   defectCodes: ['rework-result-register', 'defect-codes'] as const,
 };

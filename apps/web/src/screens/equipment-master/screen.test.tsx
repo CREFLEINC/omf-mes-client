@@ -2895,3 +2895,80 @@ describe('EquipmentMasterScreen — 생산라인에 설비 담기', () => {
     expect(await pickDialog().findByText(t.lineEquipment.stopped(0, 'EQ-03'))).toBeInTheDocument();
   });
 });
+
+/* 설비 쓰기는 그룹 상세의 소속 설비 수(그룹 사용 중지 확인 창)를 바꾼다 — 그룹 캐시도 함께 무효화한다(omf-all-around#388). */
+describe('EquipmentMasterScreen — 설비 쓰기 뒤 그룹 캐시(#388)', () => {
+  const deactivateT = messages.equipmentMaster.deactivate;
+  const GROUP_DETAIL_KEY = ['equipment-groups', 'detail', 101];
+
+  const deactivateFrom = async (
+    user: ReturnType<typeof userEvent.setup>,
+    region: HTMLElement,
+  ): Promise<void> => {
+    await user.click(await within(region).findByRole('button', { name: 'EQ-01' }));
+    const dialog = within(await screen.findByRole('dialog', { name: t.equipmentForm.editTitle }));
+    await user.click(await dialog.findByRole('button', { name: messages.common.deactivate }));
+    const confirm = await screen.findByRole('dialog', { name: deactivateT.equipmentTitle });
+    await user.click(within(confirm).getByRole('button', { name: deactivateT.confirm }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: deactivateT.equipmentTitle })).toBeNull();
+    });
+  };
+
+  it('설비를 사용 중지하면 그룹 상세(소속 설비 수)도 무효화한다', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = renderScreen({
+      respondEquipments: () => jsonResponse(equipmentsResponse([equipmentItems[0]!])),
+    });
+    queryClient.setQueryData(GROUP_DETAIL_KEY, groupDetail(groupById(101)!));
+
+    await user.click(await screen.findByRole('tab', { name: t.views.equipment }));
+    await deactivateFrom(user, await screen.findByRole('region', { name: t.views.equipment }));
+
+    expect(queryClient.getQueryState(GROUP_DETAIL_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it('그룹 폼을 고치는 중이면 그룹 상세를 낡음 표시만 해 입력이 남고, 편집을 되돌리면 다시 받는다', async () => {
+    const user = userEvent.setup();
+    /* 중지 뒤 상세는 소속 설비 수가 줄어 «다른» 응답이 된다 — 다시 받으면 폼이 다시 세워진다. */
+    let memberEquipmentCount = 1;
+    let detailCalls = 0;
+    const { queryClient } = renderScreen({
+      respondEquipments: () => jsonResponse(equipmentsResponse([equipmentItems[0]!])),
+      respondDetail: () => {
+        detailCalls += 1;
+        return jsonResponse(groupDetail(groupById(101)!, { memberEquipmentCount }), {
+          headers: { ETag: '7' },
+        });
+      },
+      respondEquipmentDeactivate: () => {
+        memberEquipmentCount = 0;
+        return jsonResponse(equipmentItems[0]!);
+      },
+    });
+
+    const nameInput = await openGroup(user);
+    const originalName = (nameInput as HTMLInputElement).value;
+    await user.clear(nameInput);
+    await user.type(nameInput, '고치는 중');
+
+    const detailTabs = (): HTMLElement =>
+      screen.getAllByRole('tablist', { name: t.title }).at(-1) as HTMLElement;
+    await user.click(within(detailTabs()).getByRole('tab', { name: t.tabs.equipment }));
+    await deactivateFrom(user, await screen.findByRole('region', { name: t.tabs.equipment }));
+
+    const callsWhileEditing = detailCalls;
+    expect(queryClient.getQueryState(GROUP_DETAIL_KEY)?.isInvalidated).toBe(true);
+    await user.click(within(detailTabs()).getByRole('tab', { name: t.tabs.group }));
+    const groupName = form().getByRole('textbox', { name: new RegExp(t.fields.groupName) });
+    expect(groupName).toHaveValue('고치는 중');
+    expect(detailCalls).toBe(callsWhileEditing);
+
+    /* 편집을 되돌리면(고친 것 없음) 미뤄 둔 그룹 갱신을 그때 받는다. */
+    await user.clear(groupName);
+    await user.type(groupName, originalName);
+    await waitFor(() => {
+      expect(detailCalls).toBeGreaterThan(callsWhileEditing);
+    });
+  });
+});

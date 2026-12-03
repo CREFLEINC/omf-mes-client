@@ -24,6 +24,7 @@ import {
   userDataScopeFixtures,
   userRoleFixtures,
 } from './fixtures';
+import { sessionKeys } from '../../patterns/session';
 import { FALLBACK_INITIAL_PASSWORD } from './initial-password';
 import { UsersRolesScreen } from './screen';
 import type { AppUser, Role, RolePermission } from './types';
@@ -1165,6 +1166,21 @@ describe('UsersRolesScreen 수정 저장', () => {
 
     return JSON.parse(put?.body ?? '{}') as Record<string, unknown>;
   };
+
+  /* 내 계정의 이름을 고치면 화면 위 이름이 새로고침 없이 따라오도록 세션을 다시 읽는다(omf-all-around#388). */
+  it('사용자 정보를 저장하면 로그인 세션을 다시 읽는다', async () => {
+    const rendered = await openUserDetail([userUpdateRoute()]);
+    const refetch = vi.spyOn(rendered.queryClient, 'refetchQueries');
+    const nameField = within(userFormPane()).getByRole('textbox', { name: '이름' });
+
+    await rendered.user.clear(nameField);
+    await rendered.user.type(nameField, '합성 사용자 Z');
+    await rendered.user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
+
+    await waitFor(() => {
+      expect(refetch).toHaveBeenCalledWith({ queryKey: sessionKeys.current });
+    });
+  });
 
   it('수정 본문에 로그인 ID가 없다', async () => {
     const { requests } = await saveEdit();
@@ -4540,6 +4556,20 @@ describe('UsersRolesScreen 기능 권한 격자', () => {
     });
   });
 
+  /* 내 역할의 권한을 바꾸면 메뉴 · 다른 화면 버튼이 새로고침 없이 따라오도록 세션을 다시 읽는다(omf-all-around#388). */
+  it('권한을 저장하면 로그인 세션을 다시 읽는다', async () => {
+    const { queryClient, user } = await openRole([...gridRoutes(), permissionReplaceRoute()]);
+    const refetch = vi.spyOn(queryClient, 'refetchQueries');
+
+    const cells = await gridCells();
+    await user.click(cells[2] as HTMLElement);
+    await user.click(within(roleSettingsPane()).getByRole('button', { name: '저장' }));
+
+    await waitFor(() => {
+      expect(refetch).toHaveBeenCalledWith({ queryKey: sessionKeys.current });
+    });
+  });
+
   /* 고른 줄을 다시 누르면 선택이 풀린다(사용자 목록과 같다 · #333). */
   it('고른 역할을 다시 누르면 선택이 풀리고 안내로 돌아간다', async () => {
     const { search, user } = await openRole();
@@ -5133,6 +5163,29 @@ describe('UsersRolesScreen 역할 쓰기가 사용자 탭의 선택 목록을 �
     });
 
     expectUserSideUntouched(queryClient);
+  });
+
+  /* 사용 중지한 역할의 권한은 세션에서 빠진다 — 내 역할이면 메뉴가 새로고침 없이 따라온다(omf-all-around#388). */
+  it('역할을 사용 중지하면 로그인 세션을 다시 읽는다', async () => {
+    const { requests, queryClient, goTo, user } = await warmRoleLookup([
+      roleListRoute(),
+      ...roleDetailRoutes(),
+      roleDeactivateRoute(),
+    ]);
+    const refetch = vi.spyOn(queryClient, 'refetchQueries');
+
+    goTo(`${ROUTE}?tab=roles&rol=5001`);
+    await waitForRoleList(requests);
+    await waitForRoleForm('SYN-ROLE-01');
+
+    await user.click(within(roleFormPane()).getByRole('button', { name: '사용 중지' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: '사용 중지' }),
+    );
+
+    await waitFor(() => {
+      expect(refetch).toHaveBeenCalledWith({ queryKey: sessionKeys.current });
+    });
   });
 });
 

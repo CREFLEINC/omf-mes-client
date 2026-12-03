@@ -1,4 +1,5 @@
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -57,6 +58,12 @@ import type { AddBoxRejection, ShippingUnitBox, ShippingUnitDetail } from './typ
 import './uniform.css';
 
 const t = messages.shippingUnit;
+
+/**
+ * 포장 라벨 화면(POP 포장 실적 안)이 출하 단위 · 발행 현황 · 상자 상태를 제 키로 들고 있다 —
+ * 마감 뒤 함께 무효화한다(omf-all-around#388). 소유: screens/shipping-packing-label/queries.ts `labelKeys`
+ */
+const PACKING_LABEL_KEY = ['shipping-packing-label'] as const;
 
 /**
  * 거절을 사람이 읽는 말로.
@@ -301,6 +308,7 @@ export const ShippingUnitScreen = () => {
   const leftSize = useFitCount(leftRef, { fallback: 5 });
   const rowSize = useFitCount(rowsRef, { fallback: 4 });
 
+  const queryClient = useQueryClient();
   const shipments = useComposableShipments();
   const closedUnits = useClosedShippingUnits(donePage, leftSize);
   const types = useShippingUnitTypes();
@@ -461,6 +469,8 @@ export const ShippingUnitScreen = () => {
       try {
         const snapshot = await writes.closeUnit(shippingUnitId, currentEtag);
         setEtag(snapshot.etag);
+        // 포장 라벨 화면의 출하 단위 · 발행 현황도 바뀐다 — 라벨 발행 성패와 무관하게 무효화한다(omf-all-around#388).
+        void queryClient.invalidateQueries({ queryKey: PACKING_LABEL_KEY });
         await detail.refetch();
         /*
          * ⭐ **마감과 발행을 갈라 둔다.** 마감은 되돌릴 수 없으므로 라벨이 안 나왔다고 마감을

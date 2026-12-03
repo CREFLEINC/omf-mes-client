@@ -51,6 +51,8 @@ import {
   warehouseToFormValues,
 } from './mappers';
 import {
+  LOCATION_WRITE_KEYS,
+  WAREHOUSE_WRITE_KEYS,
   isTruncated,
   locationDetailPath,
   locationKeys,
@@ -65,7 +67,6 @@ import {
   useWarehouseList,
   useWarehouseStockSummary,
   warehouseDetailPath,
-  warehouseKeys,
 } from './queries';
 import type {
   Location,
@@ -195,7 +196,7 @@ export const WarehouseLocationScreen = () => {
       }),
     // ETag는 상세 경로에 보관된다. 저장 응답의 ETag도 같은 경로로 갱신돼 연속 수정이 된다.
     etagPath: selectedWarehouseId === null ? null : warehouseDetailPath(selectedWarehouseId),
-    invalidateKeys: [warehouseKeys.all],
+    invalidateKeys: WAREHOUSE_WRITE_KEYS,
     knownFields: WAREHOUSE_FORM_FIELDS,
     onSuccess: (saved) => {
       setLocalFieldErrors({});
@@ -239,7 +240,7 @@ export const WarehouseLocationScreen = () => {
      * 잠금 토큰은 상세 경로에 보관돼 있다. 요청 경로(`...:deactivate`)로 꺼내면 언제나 비어 있다.
      */
     etagPath: selectedWarehouseId === null ? null : warehouseDetailPath(selectedWarehouseId),
-    invalidateKeys: [warehouseKeys.all],
+    invalidateKeys: WAREHOUSE_WRITE_KEYS,
     // 대응하는 입력칸이 없다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: () => {
@@ -316,7 +317,7 @@ export const WarehouseLocationScreen = () => {
         ),
       }),
     etagPath: dialogState.locationId === null ? null : locationDetailPath(dialogState.locationId),
-    invalidateKeys: [locationKeys.all],
+    invalidateKeys: LOCATION_WRITE_KEYS,
     knownFields: LOCATION_FORM_FIELDS,
     onSuccess: (saved) => {
       /*
@@ -370,7 +371,7 @@ export const WarehouseLocationScreen = () => {
         : client.POST('/mdm/locations/{locationId}:deactivate', { params });
     },
     etagPath: statusLocationId === null ? null : locationDetailPath(statusLocationId),
-    invalidateKeys: [locationKeys.all],
+    invalidateKeys: LOCATION_WRITE_KEYS,
     knownFields: [],
     onSuccess: () => {
       setLocationStatusOpen(false);

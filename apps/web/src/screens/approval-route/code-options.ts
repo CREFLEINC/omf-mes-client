@@ -3,7 +3,8 @@ import { messages } from '@omf-mes/i18n';
 import type { SelectOption } from './types';
 
 /**
- * 고정 OpenAPI가 닫은 승인 유형에서 없어진 IQC 생략(omf-all-around#353)을 뺀 8개를 조회와 등록에서 함께 쓰는 단일 목록이다.
+ * 고정 OpenAPI가 닫은 승인 유형에서 없어진 유형을 뺀 목록이다 — 조회와 등록에서 함께 쓴다. IQC 생략은 폐지됐고, 생산 실적
+ * 정정은 승인 없이 POP 에서 마감 전에만 하므로 결재선을 새로 둘 일이 없다(옛 결재 요청의 이름은 결재함 이름표에 남는다).
  * 이 화면이 소유하며 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
  */
 
@@ -16,7 +17,6 @@ export const PLACEHOLDER_APPROVAL_TYPE_CODES = [
   'GOODS_RECEIPT_CANCEL',
   'GOODS_ISSUE_CANCEL',
   'SHIPMENT_CANCEL',
-  'PRODUCTION_RESULT_CORRECT',
   'STOCK_DIRECT_REGISTRATION',
 ] as const;
 

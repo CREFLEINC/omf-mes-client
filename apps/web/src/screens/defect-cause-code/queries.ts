@@ -24,6 +24,14 @@ import type {
  * 계약에 필수 쿼리가 없어 화면에 들어오는 즉시 조회한다(선택을 기다리지 않는다).
  * `size`는 보내지 않고 서버 기본값을 따르며, 잘림은 `page.total`로 드러내 안내한다.
  */
+/** 공정 연결 탭의 조회 키 — 불량코드 저장도 이 뿌리를 무효화한다(omf-all-around#388). */
+export const mappingKeys = {
+  all: ['defect-process-mappings'] as const,
+  defects: ['defect-process-mappings', 'defects'] as const,
+  processes: ['defect-process-mappings', 'processes'] as const,
+  row: (defectCodeId: number) => ['defect-process-mappings', 'row', defectCodeId] as const,
+};
+
 export const useCodeList = (
   adapter: CodeAdapter,
   filters: CodeFilters,

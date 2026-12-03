@@ -160,6 +160,17 @@ describe('useBulkCreate', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['locations'] });
   });
 
+  /* 창고 배치도 화면이 위치를 제 키로 들고 있다 — 함께 무효화한다(omf-all-around#388). */
+  it('끝나면 창고 배치도 화면의 배치 · 위치 목록도 무효로 한다(#388)', async () => {
+    const server = fakeServer();
+    const { result, invalidate, steps } = renderRun(plan(1, 1, 0, 0), server.fetch);
+
+    await act(() => result.current.run(steps));
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['warehouse-layout', 'layout'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['warehouse-layout', 'locations'] });
+  });
+
   it('US1-4 층 0 이면 랙은 POST /mdm/locations(상위 = 구역, 이름 = 코드)', async () => {
     const server = fakeServer();
     const { result, steps } = renderRun(plan(1, 2, 0, 0), server.fetch);

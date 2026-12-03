@@ -1,11 +1,9 @@
 import { AlertBanner, Button, SkeletonText, type Column } from '@crefle/web-ui';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { messages } from '@omf-mes/i18n';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useColumnWidths } from '../../../patterns/column-resize';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
-import { PageNav } from '../../../patterns/page-nav';
 import { useItemCodeNames, useProductionOrderItemNames } from '../item-lookups';
 import { useUomReferenceLookup } from '../reference-lookups';
 import {
@@ -16,7 +14,7 @@ import {
   useMaterialAvailability,
   type AvailabilityRequest,
 } from './material-availability';
-import { useRoutingDetail, useRoutingOperations } from '../../routing/queries';
+import { useRoutingOperations } from '../../routing/queries';
 import {
   useProcessOptions,
   useRoutingOperationOptions,
@@ -28,39 +26,23 @@ const named = (source: LookupResult, id: number | null | undefined) =>
     ? '미지정'
     : (source.entries.find((entry) => entry.value === String(id))?.label ??
       (source.isLoading ? '조회 중' : source.isError ? '조회 실패' : '연결 정보 확인 필요'));
-const revisionStatus: Record<string, string> = {
-  CONFIRMED: '확정',
-  DRAFT: '작성중',
-  OBSOLETE: '폐기',
-};
-
+/**
+ * 개정 요약 — 코드 · 개정 · 기준 수량을 카드 제목 아래 한 줄에 「이름 값」으로 나란히(사용자 지시 2026-12-03). 상태 칩
+ * (「확정」 · 「기본 BOM」)과 유효기간은 두지 않는다.
+ */
 function RevisionSummary({
   kind,
   code,
   version,
-  status,
-  isDefault,
-  from,
-  to,
   baseQuantity,
 }: {
   kind: 'BOM' | 'Routing';
   code: string;
   version: number;
-  status?: string | null;
-  isDefault?: boolean | null;
-  from?: string | null;
-  to?: string | null;
   baseQuantity?: string;
 }) {
   return (
     <div className="erp-wo-revision-summary" role="group" aria-label={`${kind} 개정 요약`}>
-      <div className="erp-wo-revision-summary-status">
-        <span data-status={status ?? undefined}>
-          {status ? (revisionStatus[status] ?? status) : '미제공'}
-        </span>
-        {isDefault && <span>기본 {kind}</span>}
-      </div>
       <dl>
         <div>
           <dt>{kind} 코드</dt>
@@ -69,14 +51,6 @@ function RevisionSummary({
         <div>
           <dt>개정</dt>
           <dd>{version}</dd>
-        </div>
-        <div>
-          <dt>유효기간</dt>
-          <dd className="erp-wo-revision-period">
-            {from ? <time dateTime={from}>{from}</time> : '시작일 미설정'}
-            <span aria-hidden="true">{from ? '~' : '/'}</span>
-            {to ? <time dateTime={to}>{to}</time> : '종료일 없음'}
-          </dd>
         </div>
         {baseQuantity !== undefined && (
           <div>
@@ -89,58 +63,24 @@ function RevisionSummary({
   );
 }
 
-const useDisplayPage = (total: number) => {
-  const [requested, setRequested] = useState(1);
-  const [size, setSize] = useState(10);
-  const pages = Math.max(1, Math.ceil(total / size));
-  const page = Math.min(requested, pages);
-  return {
-    page,
-    size,
-    pages,
-    start: (page - 1) * size,
-    setPage: setRequested,
-    setSize: (next: number) => {
-      setSize(next);
-      setRequested(1);
-    },
-  };
-};
-const PageControls = ({
-  label,
-  total,
-  paging,
-}: {
-  label: string;
-  total: number;
-  paging: ReturnType<typeof useDisplayPage>;
-}) => (
-  /* 공용 쪽 이동 줄 — 총 N건 · 10/20/50건 · 처음/이전/n·m/다음/마지막, 1쪽이어도 늘 보인다(#360). 표가 둘이라 묶음 이름으로 가른다. */
-  <div role="group" aria-label={`${label} 페이지`}>
-    <PageNav
-      meta={{ page: paging.page, size: paging.size, total }}
-      onChangePage={paging.setPage}
-      onChangeSize={paging.setSize}
-    />
-  </div>
-);
 const Grid = ({
   label,
   storageName = label,
   columns,
   widths,
+  compact = false,
+  className,
   children,
-  total,
-  paging,
 }: {
   label: string;
   /** 열 폭 저장 이름 — 열 구성이 다른 표가 같은 이름으로 폭을 나눠 쓰지 않게 한다. */
   storageName?: string;
   columns: string[];
   widths: number[];
+  /** 표를 상자 폭까지 늘리지 않고 열 폭 합만큼 — 칸 사이가 벌어지지 않는다(BOM 구성, 사용자 지시 2026-12-03). */
+  compact?: boolean;
+  className?: string;
   children: ReactNode;
-  total: number;
-  paging: ReturnType<typeof useDisplayPage>;
 }) => {
   const resized = useColumnWidths(
     `omf-mes:work-planning:revision-columns:${storageName}`,
@@ -176,14 +116,16 @@ const Grid = ({
       <div
         ref={scroller}
         style={resized.style}
-        className="erp-wo-dense-table-scroll"
+        className={`erp-wo-dense-table-scroll${compact ? ' is-compact' : ''}`}
         role="region"
         aria-label={`${label} 가로 스크롤 표`}
       >
         <table
-          className="erp-wo-dense-table"
+          className={`erp-wo-dense-table${className === undefined ? '' : ` ${className}`}`}
           style={{
-            minWidth: `max(100%, ${resized.columns.reduce((sum, col) => sum + Number.parseFloat(col.width ?? '0'), 0)}px)`,
+            minWidth: compact
+              ? `${resized.columns.reduce((sum, col) => sum + Number.parseFloat(col.width ?? '0'), 0)}px`
+              : `max(100%, ${resized.columns.reduce((sum, col) => sum + Number.parseFloat(col.width ?? '0'), 0)}px)`,
           }}
         >
           <caption className="visually-hidden">{label}</caption>
@@ -208,7 +150,7 @@ const Grid = ({
           <tbody>{children}</tbody>
         </table>
       </div>
-      <PageControls label={label} total={total} paging={paging} />
+      {/* 쪽 이동 줄은 두지 않는다 — 구성 자재 · 공정은 한 번에 다 보인다(사용자 지시 2026-12-03). */}
     </>
   );
 };
@@ -216,6 +158,8 @@ const quantityText = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 6 });
 const mode = (value: boolean | undefined, yes = '사용', no = '미사용') =>
   value == null ? '미제공' : value ? yes : no;
+/** Routing 공정 표의 조건 값 — 필수 · 사용 · 예는 Y, 선택 · 미사용 · 아니요는 N(사용자 지시 2026-12-03). */
+const yesNo = (value: boolean | undefined) => mode(value, 'Y', 'N');
 
 /**
  * `plantId`·`quantity` 를 주면 구성 자재마다 필요 수량·가용 수량·재고 상태 칸을 더한다(omf-all-around#320).
@@ -225,10 +169,19 @@ export const BomTable = ({
   id,
   plantId,
   quantity,
+  heading,
+  headingAside,
 }: {
   id: number;
   plantId?: number | null;
   quantity?: number | null;
+  /**
+   * 카드 제목 줄(제목 · 안내)을 주면 그 줄에 「기준 수량 N EA」를 제목 바로 오른쪽에 두고 코드 · 개정 요약은 두지 않는다
+   * (사용자 지시 2026-12-03 — 작업계획 편성 BOM 카드). 주지 않으면 개정 요약 한 줄(개정 상세 화면).
+   */
+  heading?: ReactNode;
+  /** 제목 줄 끝에 둘 안내(적용 개정 안내) — 기준 수량 뒤, 줄 오른쪽 끝. */
+  headingAside?: ReactNode;
 }) => {
   const { client } = useApiClient();
   const header = useQuery({
@@ -255,8 +208,7 @@ export const BomTable = ({
       return request === null ? [] : [request];
     }),
   );
-  const paging = useDisplayPage(rows.length);
-  const shown = rows.slice(paging.start, paging.start + paging.size);
+  const shown = rows;
   const items = useItemCodeNames(shown.map((row) => row.componentItemId));
   const names = useProductionOrderItemNames(shown.map((row) => row.componentItemId));
   const itemFallback = (id: number) => {
@@ -271,48 +223,95 @@ export const BomTable = ({
     header.data?.bom.parentItemId ?? null,
     shown.some((row) => row.routingOperationId != null),
   );
-  const processes = useProcessOptions(shown.some((row) => row.actualUseProcessId != null));
+  const processes = useProcessOptions(
+    shown.some((row) => row.actualUseProcessId != null || row.routingOperationId != null),
+  );
+  /*
+   * 관리 공정 · 실제 사용 공정은 공정 코드만 — 「Rev N · 1. 사출」 · 「코드 · 사출」의 개정 · 순서 · 공정명은 뺀다(사용자 지시
+   * 2026-12-03). 관리 공정(Routing 공정)은 그 공정이 가리키는 공정 마스터의 코드다.
+   */
+  const processCodeOf = (processId: string | undefined) => {
+    const entry = processes.entries.find((item) => item.value === processId);
+    return (
+      entry?.code ??
+      entry?.label ??
+      (processes.isLoading ? '조회 중' : processes.isError ? '조회 실패' : '연결 정보 확인 필요')
+    );
+  };
+  const operationCodeOf = (id: number | null | undefined) =>
+    id == null
+      ? '미지정'
+      : operations.isLoading && !operations.processByOperation.has(String(id))
+        ? '조회 중'
+        : processCodeOf(operations.processByOperation.get(String(id)));
+  const actualCodeOf = (id: number | null | undefined) =>
+    id == null ? '미지정' : processCodeOf(String(id));
   const units = useUomReferenceLookup();
   const unit = (id: number) =>
     units.entries.find((entry) => entry.value === String(id))?.label ??
     (units.isLoading ? '조회 중' : '단위 확인 필요');
+  const headingRow = (baseQuantity?: string) =>
+    heading === undefined ? null : (
+      <div className="section-heading-row erp-wo-bom-heading">
+        {heading}
+        {baseQuantity !== undefined && (
+          <span className="erp-wo-bom-base">
+            기준 수량 <strong>{baseQuantity}</strong>
+          </span>
+        )}
+        {headingAside}
+      </div>
+    );
   if (header.isError || components.isError)
     return (
-      <AlertBanner
-        variant="error"
-        action={
-          <Button
-            onClick={() => {
-              void header.refetch();
-              void components.refetch();
-            }}
-          >
-            다시 조회
-          </Button>
-        }
-      >
-        BOM 정보를 불러오지 못했습니다.
-      </AlertBanner>
+      <>
+        {headingRow()}
+        <AlertBanner
+          variant="error"
+          action={
+            <Button
+              onClick={() => {
+                void header.refetch();
+                void components.refetch();
+              }}
+            >
+              다시 조회
+            </Button>
+          }
+        >
+          BOM 정보를 불러오지 못했습니다.
+        </AlertBanner>
+      </>
     );
-  if (!header.data || !components.data) return <SkeletonText lines={4} />;
+  if (!header.data || !components.data)
+    return (
+      <>
+        {headingRow()}
+        <SkeletonText lines={4} />
+      </>
+    );
   const bom = header.data.bom;
+  const baseQuantity = `${bom.baseQty} ${unit(bom.baseUomId)}`.trim();
   return (
     <>
-      <RevisionSummary
-        kind="BOM"
-        code={bom.bomCode}
-        version={bom.bomVersion}
-        status={bom.statusCode}
-        isDefault={bom.isDefault}
-        from={bom.effectiveFrom}
-        to={bom.effectiveTo}
-        baseQuantity={`${bom.baseQty} ${unit(bom.baseUomId)}`.trim()}
-      />
+      {heading === undefined ? (
+        <RevisionSummary
+          kind="BOM"
+          code={bom.bomCode}
+          version={bom.bomVersion}
+          baseQuantity={baseQuantity}
+        />
+      ) : (
+        headingRow(baseQuantity)
+      )}
       {withAvailability && rows.length > 0 && <AvailabilityError availability={availability} />}
       {rows.length ? (
         <Grid
           label="BOM 구성"
-          storageName={withAvailability ? 'BOM 구성 가용 수량' : 'BOM 구성'}
+          /* 열 폭을 좁힌 기본값(2026-12-03)이 예전에 저장한 폭에 덮이지 않게 저장 이름을 바꾼다. */
+          storageName={withAvailability ? 'BOM 구성 가용 수량 v2' : 'BOM 구성 v2'}
+          compact
+          className="erp-wo-bom-table"
           columns={[
             '자재 코드',
             '자재명',
@@ -327,20 +326,18 @@ export const BomTable = ({
             '자동 차감',
           ]}
           widths={[
-            104,
+            96,
             180,
-            105,
-            52,
-            ...(withAvailability ? [150, 130, 90] : []),
-            65,
-            65,
-            135,
-            135,
-            70,
-            70,
+            60,
+            44,
+            ...(withAvailability ? [84, 84, 64] : []),
+            56,
+            64,
+            84,
+            100,
+            64,
+            64,
           ]}
-          total={rows.length}
-          paging={paging}
         >
           {shown.map((row) => {
             const item = items.get(row.componentItemId);
@@ -370,8 +367,8 @@ export const BomTable = ({
                 )}
                 <td className="numeric">{Number((row.scrapRate * 100).toFixed(6))}%</td>
                 <td>{mode(row.isMandatory, '필수', '선택')}</td>
-                <td>{named(operations, row.routingOperationId)}</td>
-                <td>{named(processes, row.actualUseProcessId)}</td>
+                <td>{operationCodeOf(row.routingOperationId)}</td>
+                <td>{actualCodeOf(row.actualUseProcessId)}</td>
                 <td>{mode(row.lotTraceRequired)}</td>
                 <td>{mode(row.backflushAllowed)}</td>
               </tr>
@@ -394,11 +391,9 @@ export const RoutingTable = ({
   hideHeading?: boolean;
 }) => {
   const { client } = useApiClient();
-  const header = useRoutingDetail(id);
   const operations = useRoutingOperations(id);
   const rows = [...(operations.data?.items ?? [])].sort((a, b) => a.operationSeq - b.operationSeq);
-  const paging = useDisplayPage(rows.length);
-  const shown = rows.slice(paging.start, paging.start + paging.size);
+  const shown = rows;
   const ids = [
     ...new Set(
       shown.map((row) => row.processId).filter((id) => Number.isSafeInteger(id) && id > 0),
@@ -429,35 +424,23 @@ export const RoutingTable = ({
   if (!operations.data) return <SkeletonText lines={4} />;
   return (
     <>
-      {header.isError && (
-        <AlertBanner
-          variant="error"
-          action={<Button onClick={() => void header.refetch()}>다시 조회</Button>}
-        >
-          Routing 개정 정보를 불러오지 못했습니다.
-        </AlertBanner>
-      )}
-      {header.data?.routing && (
-        <RevisionSummary
-          kind="Routing"
-          code={header.data.routing.routingCode}
-          version={header.data.routing.routingVersion}
-          status={header.data.routing.statusCode}
-          isDefault={header.data.routing.isDefault}
-          from={header.data.routing.effectiveFrom}
-          to={header.data.routing.effectiveTo}
-        />
-      )}
+      {/* Routing 기본 정보(상태 · 코드 · 개정 · 유효기간) 상자는 두지 않는다 — 위 선택 칸이 같은 값을 보인다(사용자 지시 2026-12-02). */}
       {rows.length ? (
+        /*
+         * 조건 열 이름은 짧게(설비 · 금형 · 자재 투입), 값은 Y / N, 표는 열 폭 합만큼(사용자 지시 2026-12-03).
+         * 좁힌 기본 폭이 예전에 저장한 폭에 덮이지 않게 저장 이름을 바꾼다.
+         */
         <Grid
           label="Routing 공정"
+          storageName="Routing 공정 v2"
+          compact
           columns={[
             '공정 코드',
             '공정명',
             '순서',
-            '설비 필수',
-            '금형 필수',
-            messages.routing.operationFlags.materialInputManaged,
+            '설비',
+            '금형',
+            '자재 투입',
             '실적 관리',
             '외주',
             '산출 LOT',
@@ -467,21 +450,19 @@ export const RoutingTable = ({
             '한국어 표시명',
             '베트남어 표시명',
           ]}
-          widths={[104, 180, 48, 70, 70, 75, 75, 58, 85, 105, 85, 80, 160, 160]}
-          total={rows.length}
-          paging={paging}
+          widths={[88, 160, 44, 44, 44, 64, 64, 44, 64, 80, 68, 64, 96, 108]}
         >
           {shown.map((row, index) => (
             <tr key={row.routingOperationId}>
               <td className="fixed-code">{processCode(row.processId)}</td>
               <td className="fixed-name">{row.operationName}</td>
-              <td className="numeric">{paging.start + index + 1}</td>
-              <td>{mode(row.equipmentRequired, '필수', '선택')}</td>
-              <td>{mode(row.moldRequired, '필수', '선택')}</td>
-              <td>{mode(row.materialInputManaged)}</td>
-              <td>{mode(row.productionResultManaged)}</td>
-              <td>{mode(row.isOutsourced, '예', '아니요')}</td>
-              <td>{mode(row.outputLotRequired, '필수', '선택')}</td>
+              <td className="numeric">{index + 1}</td>
+              <td>{yesNo(row.equipmentRequired)}</td>
+              <td>{yesNo(row.moldRequired)}</td>
+              <td>{yesNo(row.materialInputManaged)}</td>
+              <td>{yesNo(row.productionResultManaged)}</td>
+              <td>{yesNo(row.isOutsourced)}</td>
+              <td>{yesNo(row.outputLotRequired)}</td>
               <td className="numeric">
                 {row.standardCycleTimeSec == null ? '미설정' : `${row.standardCycleTimeSec}초`}
               </td>
@@ -490,7 +471,7 @@ export const RoutingTable = ({
                   ? '미설정'
                   : `${Number((row.standardYieldRate * 100).toFixed(6))}%`}
               </td>
-              <td>{mode(row.mesManaged)}</td>
+              <td>{yesNo(row.mesManaged)}</td>
               <td>{row.nameKo ?? '미설정'}</td>
               <td>{row.nameVi ?? '미설정'}</td>
             </tr>

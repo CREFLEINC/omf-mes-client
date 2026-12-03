@@ -30,6 +30,9 @@ const filters = (overrides: Partial<ProgressFilters> = {}): ProgressFilters => (
   statusCode: '',
   processId: '',
   keyword: '',
+  itemQ: '',
+  shiftId: '',
+  includeCancelled: false,
   ...overrides,
 });
 
@@ -42,7 +45,7 @@ const queryOf = (
 describe('readFilters', () => {
   it('주소에서 조건을 읽는다', () => {
     const read = readFilters(
-      params('from=2026-08-01&to=2026-08-30&line=7&st=SYN_RUN&proc=41&q=WO-1'),
+      params('from=2026-08-01&to=2026-08-30&line=7&st=SYN_RUN&proc=41&q=WO-1&item=SYN-IT&shift=42'),
       TODAY,
     );
 
@@ -53,7 +56,73 @@ describe('readFilters', () => {
       statusCode: 'SYN_RUN',
       processId: '41',
       keyword: 'WO-1',
+      itemQ: 'SYN-IT',
+      shiftId: '42',
+      includeCancelled: false,
     });
+    expect(readFilters(params('from=2026-08-01&to=2026-08-30&cancel=1'), TODAY)).toMatchObject({
+      includeCancelled: true,
+    });
+  });
+
+  /* 취소는 기본으로 뺀다 — 마스터의 상태 가운데 취소만 빼고 쉼표로 묶어 보낸다(사용자 지시 2026-12-03). */
+  describe('취소 포함', () => {
+    const CODES = ['PLANNED', 'RELEASED', 'CANCELLED'];
+
+    it('끄면 목록 · 상태 칩 건수 모두 취소를 뺀 상태들로 묻는다', () => {
+      expect(toProgressListQuery(filters(), DEFAULT_SORT, 1, KST, 50, CODES)?.statusCode).toBe(
+        'PLANNED,RELEASED',
+      );
+      expect(toStatusCountQuery(filters({ statusCode: 'PLANNED' }), KST, CODES)?.statusCode).toBe(
+        'PLANNED,RELEASED',
+      );
+      /* 고른 상태가 있으면 목록은 그 상태 하나. */
+      expect(
+        toProgressListQuery(filters({ statusCode: 'PLANNED' }), DEFAULT_SORT, 1, KST, 50, CODES)
+          ?.statusCode,
+      ).toBe('PLANNED');
+    });
+
+    it('켜면 상태를 걸지 않는다', () => {
+      const applied = filters({ includeCancelled: true });
+      expect(toProgressListQuery(applied, DEFAULT_SORT, 1, KST, 50, CODES)).not.toHaveProperty(
+        'statusCode',
+      );
+      expect(
+        toStatusCountQuery({ ...applied, statusCode: 'PLANNED' }, KST, CODES),
+      ).not.toHaveProperty('statusCode');
+    });
+
+    it('상태 선택지를 받는 중이면 조회를 미루고, 받지 못했으면 빼지 않는다', () => {
+      expect(toProgressListQuery(filters(), DEFAULT_SORT, 1, KST, 50, null)).toBeNull();
+      expect(toProgressListQuery(filters(), DEFAULT_SORT, 1, KST, 50, [])).not.toHaveProperty(
+        'statusCode',
+      );
+    });
+
+    it('주소에는 켰을 때만 cancel=1 을 싣는다', () => {
+      expect(
+        toAppliedSearchParams(params(''), filters({ includeCancelled: true }), 1).get('cancel'),
+      ).toBe('1');
+      expect(toAppliedSearchParams(params('cancel=1'), filters(), 1).has('cancel')).toBe(false);
+    });
+  });
+
+  /* 품목코드 검색 · 교대(omf-mes-server#1232) — 목록과 상태 칩 건수가 같은 조건으로 묻고, 주소에 남는다. */
+  it('품목코드 · 교대 조건을 itemQ · plannedShiftId 로 보내고 주소에 싣는다', () => {
+    const applied = filters({ itemQ: 'SYN-IT', shiftId: '42', statusCode: 'SYN_RUN' });
+
+    expect(toProgressListQuery(applied, DEFAULT_SORT, 1, KST)).toMatchObject({
+      itemQ: 'SYN-IT',
+      plannedShiftId: 42,
+    });
+    expect(toStatusCountQuery(applied, KST)).toMatchObject({ itemQ: 'SYN-IT', plannedShiftId: 42 });
+    const search = toAppliedSearchParams(params(''), applied, 1);
+    expect(search.get('item')).toBe('SYN-IT');
+    expect(search.get('shift')).toBe('42');
+    /* 비우면 보내지도, 적지도 않는다. */
+    expect(toProgressListQuery(filters(), DEFAULT_SORT, 1, KST)).not.toHaveProperty('itemQ');
+    expect(toAppliedSearchParams(params('item=X&shift=1'), filters(), 1).has('item')).toBe(false);
   });
 
   /* P/O 조건은 걷었다(사용자 지시 2026-11-28) — 옛 주소에 남은 `po` 는 읽지 않는다. */

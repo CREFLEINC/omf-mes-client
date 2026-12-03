@@ -217,6 +217,8 @@ export type TransactionListQuery = BusinessPeriodQuery & {
 };
 
 export const transactionKeys = {
+  /* 이력 목록 전부 — 재등록 · 폐기 요청 뒤 다시 받는다(omf-all-around#388). */
+  listAll: ['stock-status-transactions', 'list'] as const,
   list: (query: TransactionListQuery | null) =>
     ['stock-status-transactions', 'list', query] as const,
   detail: (ref: TransactionRef | null) => ['stock-status-transactions', 'detail', ref] as const,

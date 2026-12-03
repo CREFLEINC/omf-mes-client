@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
+import type { QueryClient } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -185,7 +186,11 @@ const renderScreen = (
   routes: StubRoute[],
   search = '',
   path = ROUTE,
-): { requests: RecordedRequest[]; user: ReturnType<typeof userEvent.setup> } => {
+): {
+  requests: RecordedRequest[];
+  user: ReturnType<typeof userEvent.setup>;
+  queryClient: QueryClient;
+} => {
   /* 공정 칸 이름(#209)용 공정 목록 — 시험이 따로 주지 않으면 빈 목록으로 답한다. 맨 뒤라 시험의 규칙이 먼저 잡는다. */
   const { fetch, requests } = createRecordingFetch([
     ...routes,
@@ -195,7 +200,7 @@ const renderScreen = (
     },
   ]);
 
-  renderWithProviders(
+  const { queryClient } = renderWithProviders(
     <>
       <RoutedScreen />
       <LocationProbe />
@@ -203,7 +208,7 @@ const renderScreen = (
     { fetch, route: `${path}${search}` },
   );
 
-  return { requests, user: userEvent.setup() };
+  return { requests, user: userEvent.setup(), queryClient };
 };
 
 const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequest[] =>
@@ -1745,3 +1750,48 @@ describe.each(CODE_TABS.map((definition) => [definition.adapter.labels.tab, defi
     });
   },
 );
+
+/* 같은 메뉴 공정 매핑 탭이 불량코드를 제 키로 따로 캐시한다 — 저장 뒤 낡지 않게 함께 무효화한다(omf-all-around#388). */
+describe('DefectCauseCodeScreen — 공정 매핑 탭 캐시 무효화(#388)', () => {
+  const MAPPING_DEFECTS_KEY = ['defect-process-mappings', 'defects'];
+
+  it('수정 저장에 성공하면 공정 매핑 탭의 불량코드 목록도 무효화한다', async () => {
+    const { user, queryClient } = renderScreen(
+      editFlowRoutes(
+        defectDetailRoute(),
+        defectUpdateRoute(1001, () =>
+          jsonResponse(
+            { ...defectCodeFixtures[0], defectName: '외관가' },
+            { headers: { ETag: '"8"' } },
+          ),
+        ),
+      ),
+    );
+    queryClient.setQueryData(MAPPING_DEFECTS_KEY, listBody([]));
+
+    await openEdit('DF-10');
+    await user.type(await screen.findByLabelText('불량명'), '가');
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await screen.findByText('저장했습니다');
+
+    expect(queryClient.getQueryState(MAPPING_DEFECTS_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it('사용 중지에 성공하면 공정 매핑 탭의 불량코드 목록도 무효화한다', async () => {
+    const { user, queryClient } = renderScreen(
+      editFlowRoutes(
+        defectDetailRoute(),
+        defectDeactivateRoute(1001, () =>
+          jsonResponse({ ...defectCodeFixtures[0], isActive: false }),
+        ),
+      ),
+    );
+    queryClient.setQueryData(MAPPING_DEFECTS_KEY, listBody([]));
+
+    await user.click(await findRowButton('DF-10', '사용 중지'));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '사용 중지' }));
+    await screen.findByText('저장했습니다');
+
+    expect(queryClient.getQueryState(MAPPING_DEFECTS_KEY)?.isInvalidated).toBe(true);
+  });
+});

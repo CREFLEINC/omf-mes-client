@@ -23,12 +23,15 @@ export interface ReinspectionReasonText {
 /** 재검 사유 공통코드 그룹 — 고객이 늘릴 수 있는 열린 그룹(계약 `REINSPECTION_REASON` · 공유계약 G-32). */
 export const REINSPECTION_REASON_GROUP = 'REINSPECTION_REASON';
 
+/** 재검 사유 조회 키 — 공통코드 화면이 값 저장 뒤 같은 글자로 무효화한다(omf-all-around#388). */
+export const REINSPECTION_REASONS_KEY = ['iqc-inbound-lot', 'reinspection-reasons'] as const;
+
 /** 재검 사유 선택지 — 쓰는 값만, 표시 순서대로. 드로어가 열려 있는 동안 한 번 읽는다. */
 export const useReinspectionReasons = (enabled: boolean) => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: ['iqc-inbound-lot', 'reinspection-reasons'] as const,
+    queryKey: REINSPECTION_REASONS_KEY,
     enabled,
     staleTime: 5 * 60_000,
     queryFn: async () => {

@@ -7,7 +7,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import type { Candidate, WorkRecordDetail } from './forward-contract';
 import { classifyFailure, saveAllocations } from './mutations';
-import { useAllocationCandidates, workRecordKeys } from './queries';
+import { invalidateInboundSiblings, useAllocationCandidates, workRecordKeys } from './queries';
 import {
   checkAllocations,
   excessOf,
@@ -107,6 +107,8 @@ export const AllocationSection = ({
         queryKey: workRecordKeys.candidates(detail.inboundLotId),
       });
       void queryClient.invalidateQueries({ queryKey: workRecordKeys.lists });
+      // 같은 메뉴 다른 탭 · ERP 발주 화면도 받은 수량이 바뀐다(omf-all-around#388).
+      invalidateInboundSiblings(queryClient);
       toast.show({ variant: 'success', description: te.saved(detail.inboundLotNo) });
       setEditing(null);
     } catch (cause) {

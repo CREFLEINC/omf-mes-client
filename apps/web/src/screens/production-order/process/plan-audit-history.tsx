@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertBanner, Button, Dialog } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
 import { createProposalReadClient } from '@omf-mes/api-client';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import { formatPlantDateTime } from '../../../patterns/plant-time';
 import { PageNav } from '../../../patterns/page-nav';
 import { pageSizesWith } from '../../../patterns/page-nav/page-size-param';
-import { AdjustableNativeTable } from '../process/adjustable-table';
+import { AdjustableNativeTable } from './adjustable-table';
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 const eventLabels: Record<string, string> = {
   ERP_WORK_ORDER_LINKED: 'ERP W/O 연결',
-  PLAN_UNCONFIRMED: '생산계획 확정 취소',
+  PLAN_UNCONFIRMED: '생산계획 편성 수정',
   PLAN_DRAFT_REPLACED: '작성중 계획 대체',
   PLAN_DATE_USER_ON_HOLIDAY: '휴일 계획일 지정',
   FG_WAREHOUSE_OVERRIDDEN: '생산품 입고 창고 변경',
@@ -38,7 +38,13 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
   });
   return (
     <>
-      <Button variant="outlined" onClick={() => setOpen(true)}>
+      {/* 외곽선 없는 글자 단추 + 이력 아이콘(사용자 지시 2026-12-02). */}
+      <Button
+        variant="text"
+        size="sm"
+        leadingIcon={<Icon name="history" size={16} />}
+        onClick={() => setOpen(true)}
+      >
         변경 이력
       </Button>
       {open && (
