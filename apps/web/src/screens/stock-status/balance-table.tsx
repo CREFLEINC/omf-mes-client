@@ -93,6 +93,8 @@ export interface BalanceColumnDeps {
   view: ViewAxis;
   uomLookup: ReferenceSource;
   partnerLookup: ReferenceSource;
+  /** 위치 목록 — 위치 칸이 별칭을 보이려고 쓴다(별칭이 없거나 아직 안 풀리면 응답 값). */
+  locationLookup?: ReferenceSource;
   /**
    * 품질 상태 · 재고 상태 · 소유 구분 코드의 이름(서버 코드 목록 · omf-all-around#360). 없으면 코드를 그대로 보인다.
    */
@@ -146,13 +148,20 @@ const itemLabelOf = (row: BalanceView): string =>
       : `${row.itemCode} · ${row.itemName}`;
 
 /**
- * 위치 표기 — 응답의 위치코드 · 위치명으로 조건 줄 선택칸과 같은 모양(`locationOptionLabel`)을 만든다(omf-all-around#379).
+ * 위치 표기 — 조건 줄 선택칸과 같은 모양(`locationOptionLabel`)이다. 위치 목록에서 풀리면 그 이름(별칭이 있으면 별칭)을
+ * 쓰고, 아직 안 풀렸거나 목록에 없으면 응답의 위치코드 · 위치명으로 만든다(omf-all-around#379 — 잔액 응답에 별칭이 없다).
  * 위치 무관 줄(품목별 · LOT별, 합쳐진 줄)은 비어 오므로 대시로 둔다 — 「(LOT 무관)」 같은 고유 표기를 만들지 않는다.
  */
-const locationLabelOf = (row: BalanceView): string =>
-  row.locationId === null || row.locationCode === null
+export const locationLabelOf = (row: BalanceView, locationLookup?: ReferenceSource): string => {
+  if (row.locationId === null) return t.values.empty;
+  if (locationLookup !== undefined) {
+    const named = toReference(locationLookup, row.locationId);
+    if (named.kind === 'named') return named.label;
+  }
+  return row.locationCode === null
     ? t.values.empty
     : locationOptionLabel({ locationCode: row.locationCode, locationName: row.locationName });
+};
 
 /** 목록 칸은 모두 가운데 정렬한다(사용자 지시 2026-12-02 「목록도 중앙 정렬」).  */
 const QTY_ALIGN = 'center' as const;
@@ -167,6 +176,7 @@ export const buildBalanceColumns = ({
   view,
   uomLookup,
   partnerLookup,
+  locationLookup,
   codeNames,
   selectedLotId,
   onToggleSelect,
@@ -280,7 +290,7 @@ export const buildBalanceColumns = ({
      * 위치별 보기에서는 계약이 늘 채워 준다. 비는 것은 정상 형태가 아니므로
      * 「(LOT 무관)」 같은 고유 표기를 만들지 않고 대시로 둔다 — 뜻을 지어내지 않는다.
      */
-    render: (row) => locationLabelOf(row),
+    render: (row) => locationLabelOf(row, locationLookup),
   };
 
   /**
@@ -481,6 +491,7 @@ export const BalanceTable = ({
   onRetryReferences,
   uomLookup,
   partnerLookup,
+  locationLookup,
   codeNames,
   pickedRowKey,
   onPickRow,
@@ -489,6 +500,7 @@ export const BalanceTable = ({
   const columns = buildBalanceColumns({
     view,
     ...lookups,
+    ...(locationLookup === undefined ? {} : { locationLookup }),
     codeNames,
     selectedLotId,
     onToggleSelect,
@@ -564,7 +576,7 @@ export const BalanceTable = ({
 
     return groupAxis === 'item'
       ? t.groupHeader.item(itemLabelOf(first))
-      : t.groupHeader.location(locationLabelOf(first));
+      : t.groupHeader.location(locationLabelOf(first, locationLookup));
   };
 
   /*
