@@ -73,7 +73,7 @@ const stageLabelOf = (line: LineageLine): string => {
 /** 들여쓰기 상한 — 이보다 깊으면 더 들이지 않고 단계 칩 앞에 깊이 수를 둔다(번호 자리를 지킨다). */
 const INDENT_CAP = 5;
 
-/** 계보 줄의 번호 — LOT·W/O·출하·포장·시리얼·입하 LOT 번호, 재고는 창고와 위치. */
+/** 계보 줄의 번호 — LOT·W/O·출하·시리얼·입하 LOT 번호, 재고는 창고와 위치. */
 export const numberOf = (line: LineageLine): string => {
   const node = line.node;
   if (node === undefined) return line.nodeKey;
@@ -81,7 +81,6 @@ export const numberOf = (line: LineageLine): string => {
     node.lot?.lotNo ??
     node.workOrder?.workOrderNo ??
     node.shipment?.shipmentNo ??
-    node.handlingUnitNo ??
     node.serialNo ??
     node.inboundLot?.inboundLotNo ??
     (node.warehouse === undefined ? line.nodeKey : stockPlace(node.warehouse, node.location))

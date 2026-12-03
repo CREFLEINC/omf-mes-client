@@ -17,7 +17,7 @@ import type { BalanceView, LotDetailView, TransactionDetailView, TransactionView
  *
  * | 대역 | 무엇 |
  * | ---: | --- |
- * | 9000 | **화면이 옮기지 않는 계약 필드** — 공장(9001) · 원천 전표(9021·9022) · 핸들링 유닛(9041) |
+ * | 9000 | **화면이 옮기지 않는 계약 필드** — 공장(9001) · 원천 전표(9021·9022) |
  * | 9100 · 9200 · 9300 | 창고 · 위치 · 품목 |
  * | 9400 · 9500 · 9600 | LOT · 단위 · 거래처 |
  * | 9700 · 9800 | 보류 · 외부 식별자 |
@@ -516,8 +516,6 @@ export const transactionDetailResponse =
         toLocationId: 9201,
         ownershipTypeCode: 'SAMPLE_OWN_A',
         ownerPartnerId: 9601,
-        /* 9000대다 — 화면이 옮기지 않는 필드끼리 모은다(보류의 9700대와 겹치지 않게). */
-        handlingUnitId: 9041,
       },
     ],
   });

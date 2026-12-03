@@ -81,8 +81,6 @@ import { oqcInspection } from './oqc-inspection';
 import { judgmentConfirm } from './judgment-confirm';
 import { outboxPending } from './outbox-pending';
 import { outboxRejections } from './outbox-rejections';
-import { packingRepack } from './packing-repack';
-import { packingResult } from './packing-result';
 import { passwordChange } from './password-change';
 import { pendingCode } from './pending-code';
 import { physicalCount } from './physical-count';
@@ -125,7 +123,6 @@ import { productionPlan } from './production-plan';
 import { productionResult } from './production-result';
 import { putaway } from './putaway';
 import { recycleEntry } from './recycle-entry';
-import { repackLabelIssue } from './repack-label-issue';
 import { repairRoundtrip } from './repair-roundtrip';
 import { returnReceipt } from './return-receipt';
 import { reworkResultRegister } from './rework-result-register';
@@ -140,8 +137,6 @@ import { shipmentConfirm } from './shipment-confirm';
 import { shipmentProcessing } from './shipment-processing';
 import { shipmentRequestCreate } from './shipment-request-create';
 import { shipmentSchedule } from './shipment-schedule';
-import { shippingPackingLabel } from './shipping-packing-label';
-import { shippingUnit } from './shipping-unit';
 import { shopfloorReceipt } from './shopfloor-receipt';
 import { shotConversion } from './shot-conversion';
 import { stateLocked } from './state-locked';
@@ -255,8 +250,6 @@ export const vi: Translated<Messages> = {
   judgmentConfirm,
   outboxPending,
   outboxRejections,
-  packingRepack,
-  packingResult,
   passwordChange,
   pendingCode,
   physicalCount,
@@ -299,7 +292,6 @@ export const vi: Translated<Messages> = {
   productReceipt,
   putaway,
   recycleEntry,
-  repackLabelIssue,
   repairRoundtrip,
   returnReceipt,
   reworkResultRegister,
@@ -314,8 +306,6 @@ export const vi: Translated<Messages> = {
   shipmentProcessing,
   shipmentRequestCreate,
   shipmentSchedule,
-  shippingPackingLabel,
-  shippingUnit,
   shopfloorReceipt,
   shotConversion,
   stateLocked,

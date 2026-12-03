@@ -15,7 +15,7 @@ const SESSION = {
   loginId: 'pop.terminal',
   userName: '합성 단말',
   scopes: [{ businessUnitId: 1001 }],
-  permissions: ['P-02-01', 'P-02-04', 'P-04-01', 'P-05-02'],
+  permissions: ['P-02-01', 'P-02-04', 'P-05-02'],
 };
 
 const Here = () => {
@@ -78,7 +78,6 @@ const setup = (
           match: (request) => new URL(request.url).pathname === '/app/terminal-work-counts',
           respond: () =>
             jsonResponse({
-              shipmentPacking: 0,
               workStart: 0,
               emergencyWorkOrder: 0,
               reworkResult: 0,
@@ -96,9 +95,8 @@ afterEach(() => {
 });
 
 describe('PopHomeScreen — 홈(#291)', () => {
-  /* Q21 피처 010 — 출하 포장(P-04-01)은 감췄다. 수가 와도 남은 작업 · 바로가기에 서지 않는다. */
-  it('Q21 인사, 남은 작업, 이 단말이 갈 수 있는 바로가기만 보인다(감춘 출하 포장 제외)', async () => {
-    setup({ shipmentPacking: 4, workStart: 3 });
+  it('Q21 인사, 남은 작업, 이 단말이 갈 수 있는 바로가기만 보인다', async () => {
+    setup({ workStart: 3 });
 
     expect(screen.getByRole('heading', { name: t.greeting('2048') })).toBeInTheDocument();
     /* 사번이 있으면 인사 아래 줄은 종전 그대로(#334). */
@@ -116,7 +114,6 @@ describe('PopHomeScreen — 홈(#291)', () => {
         .filter((button) => button.classList.contains('home-tile'))
         .map((tile) => tile.querySelector('.name')?.textContent),
     ).toEqual(['생산 작업', '작업지시 목록']);
-    expect(screen.queryByText('출하 포장')).toBeNull();
   });
 
   it('남은 작업·바로가기를 누르면 그 화면으로 간다', async () => {
