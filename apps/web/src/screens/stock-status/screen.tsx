@@ -236,6 +236,8 @@ const StockStatusBody = ({
 }: StockStatusScreenProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const hub = usePageHub();
+  /* 제품 메뉴는 탭 묶음이 없어 이 제목이 그대로 보인다 — 자재 쪽 이름을 쓰지 않는다(QA C1). */
+  const header = scope === 'product' ? t.productHeader : t;
   const hubActionsTarget = useHubActionsTarget();
   /* 품질 상태 · 재고 상태 · 소유 구분은 서버 코드 목록의 이름으로 보인다(omf-all-around#360). */
   const codeNames = useStockCodeNames();
@@ -1087,6 +1089,11 @@ const StockStatusBody = ({
    * 까닭 · 실사 단위 [재고 조정] · [마감]. 그 아래 늘 「실사 입력」(누르지 않아도 · 사용자 지시 2026-12-03). 진행 중 실사가
    * 없거나 마감했으면 둘 다 없다. 함수로 둔다 — 대상(`countTarget`)은 아래에서 정한다.
    */
+  /*
+   * 실사 개시 · 입력 저장 · 마감 · 실사의 [재고 조정]은 현황 관리 권한(W-01-07)이 있을 때만(QA B4). [일괄 폐기]를 가르는
+   * `canDisposal` 이 바로 그 권한이다(옛 폐기 처리 주소가 현황 관리 코드를 따른다 · `web-screen-catalog`).
+   */
+  const canCountWrite = canDisposal;
   const rowCountInput = (): ReactNode => (
     <>
       {rowCountId !== null && count.column.detail !== undefined && (
@@ -1097,22 +1104,41 @@ const StockStatusBody = ({
             isClosed={count.column.isClosed}
             warehouseLabel={warehouseLabel}
             isStacked={isStacked}
-            actions={{
-              guard: guardDrafts,
-              onAdjust: ({ inventoryCountId, warehouseId: countWarehouseId, countNo }) => {
-                setAdjustTarget({
-                  kind: 'count',
-                  warehouseId: countWarehouseId,
-                  inventoryCountId,
-                  label: countNo,
-                });
-              },
-              onClosed: (inventoryCountId) => {
-                count.markClosed(inventoryCountId);
-                count.clearDrafts();
-              },
-              onReload: count.column.refetch,
-            }}
+            {...(count.inProgress.length > 1
+              ? {
+                  countChoice: {
+                    options: count.inProgress.map((choice) => ({
+                      value: String(choice.inventoryCountId),
+                      label: choice.inventoryCountNo,
+                    })),
+                    onChange: (inventoryCountId: number) => {
+                      guardDrafts(() => {
+                        count.chooseCount(inventoryCountId);
+                      });
+                    },
+                  },
+                }
+              : {})}
+            actions={
+              canCountWrite
+                ? {
+                    guard: guardDrafts,
+                    onAdjust: ({ inventoryCountId, warehouseId: countWarehouseId, countNo }) => {
+                      setAdjustTarget({
+                        kind: 'count',
+                        warehouseId: countWarehouseId,
+                        inventoryCountId,
+                        label: countNo,
+                      });
+                    },
+                    onClosed: (inventoryCountId) => {
+                      count.markClosed(inventoryCountId);
+                      count.clearDrafts();
+                    },
+                    onReload: count.column.refetch,
+                  }
+                : undefined
+            }
           />
         </div>
       )}
@@ -1130,6 +1156,7 @@ const StockStatusBody = ({
         locationLookup={locations}
         knownLotNames={knownLotNames}
         state={count}
+        isReadOnly={!canCountWrite}
       />
     ) : null;
 
@@ -1555,10 +1582,10 @@ const StockStatusBody = ({
        */}
       {hub === null ? (
         <PageHeader
-          title={t.title}
+          title={header.title}
           breadcrumb={
             <Breadcrumb
-              items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
+              items={[{ label: header.breadcrumbRoot }, { label: header.title }]}
               aria-label={messages.common.shell.breadcrumb}
             />
           }
@@ -1622,6 +1649,11 @@ const StockStatusBody = ({
           }}
           onDone={(notice) => {
             setAdjustTarget(null);
+            /*
+             * 조정이 반영 · 상신되면 진행 중 실사의 요약(마감이 막힌 까닭) · 줄 · 잠긴 줄 · 왼쪽 「실사」 칸이 달라진다 — 실사 조회를
+             * 모두 다시 읽는다(QA B2 · 새로고침해야 까닭 띠가 걷히던 것).
+             */
+            void queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
             /* 성공은 오른쪽 아래 짧은 알림만, 이어서 할 일이 남은 경고만 위 배너로(사용자 지시 2026-12-03). */
             if (notice.tone === 'success') {
               setAdjustNotice(null);
@@ -1702,7 +1734,7 @@ const StockStatusBody = ({
           }}
           /* [실사 개시] — 늘 켜져 있고, 창에서 진행 중 실사가 없는 창고를 고른다(사용자 지시 2026-12-03). */
           extraActions={
-            canCount ? (
+            canCount && canCountWrite ? (
               /* 앞 아이콘은 클립보드 · 체크(사용자 시안 「재고작업 버튼 UI」 · [일괄 폐기] 휴지통과 같은 크기 · 2026-12-03). */
               <Button
                 leadingIcon={<Icon name="assignment_turned_in" size={18} />}

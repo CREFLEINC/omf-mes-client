@@ -18,6 +18,8 @@
 export const stockStatus = {
   title: '재고 현황·상태 조회',
   breadcrumbRoot: '구매 / 자재 관리',
+  /** 영업/출하 › 제품 재고 관리 — 탭 묶음이 아닌 메뉴 한 줄이라 화면이 제목 · 경로를 직접 세운다(QA C1). */
+  productHeader: { title: '제품 현황 관리', breadcrumbRoot: '영업 / 출하 관리' },
   /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
   detailTabs: {
     info: 'LOT 정보',

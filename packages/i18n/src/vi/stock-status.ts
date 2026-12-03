@@ -10,6 +10,7 @@ import type { Translated } from './translated';
 export const stockStatus: Translated<typeof ko.stockStatus> = {
   title: 'Tra cứu tồn kho · trạng thái',
   breadcrumbRoot: 'Quản lý mua hàng / vật tư',
+  productHeader: { title: 'Quản lý hiện trạng thành phẩm', breadcrumbRoot: 'Quản lý bán hàng / xuất hàng' },
   /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
   detailTabs: {
     info: 'Thông tin LOT',

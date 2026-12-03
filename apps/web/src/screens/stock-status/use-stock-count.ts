@@ -29,12 +29,22 @@ export interface StockCountState {
     isClosed: boolean;
     refetch: () => void;
   };
+  /**
+   * 그 창고의 진행 중 실사 모두(최근 것이 먼저) — 둘 이상이면 「실사 정보」 제목 줄에서 고른다(QA A1). 고른 실사를
+   * 왼쪽 「실사」 칸 · 입력 · 마감이 함께 따른다.
+   */
+  inProgress: readonly { inventoryCountId: number; inventoryCountNo: string }[];
+  chooseCount: (inventoryCountId: number) => void;
   drafts: LineDrafts;
   changeQty: (inventoryCountLineId: number, text: string) => void;
   changeReason: (inventoryCountLineId: number, code: string) => void;
   clearDrafts: (lineIds?: readonly number[]) => void;
   markClosed: (inventoryCountId: number) => void;
 }
+
+/** 한 창고의 진행 중 실사를 고르는 선택지 수 — 서버는 겹쳐 열 수 있지만 화면은 하나만 열게 해 몇 개를 넘지 않는다. */
+const IN_PROGRESS_CHOICES = 20;
+const NO_COUNTS: readonly { inventoryCountId: number; inventoryCountNo: string }[] = [];
 
 export const useStockCount = ({
   enabled,
@@ -43,10 +53,18 @@ export const useStockCount = ({
   enabled: boolean;
   warehouseId: number | null;
 }): StockCountState => {
-  const latest = useWarehouseCounts(
-    enabled && warehouseId !== null ? { warehouseId, inProgressOnly: true, size: 1 } : null,
+  const inProgressQuery = useWarehouseCounts(
+    enabled && warehouseId !== null
+      ? { warehouseId, inProgressOnly: true, size: IN_PROGRESS_CHOICES }
+      : null,
   );
-  const columnCountId = enabled ? (latest.data?.items[0]?.inventoryCountId ?? null) : null;
+  const inProgress = enabled ? (inProgressQuery.data?.items ?? NO_COUNTS) : NO_COUNTS;
+  /* 고른 실사가 그 창고의 진행 중 목록에 없으면(창고가 바뀜 · 마감됨) 가장 최근 것으로 돌아간다. */
+  const [chosenCountId, setChosenCountId] = useState<number | null>(null);
+  const columnCountId =
+    inProgress.find((count) => count.inventoryCountId === chosenCountId)?.inventoryCountId ??
+    inProgress[0]?.inventoryCountId ??
+    null;
 
   const columnDetailQuery = useInventoryCountDetail(columnCountId);
   const columnDetail = columnDetailQuery.data;
@@ -75,6 +93,8 @@ export const useStockCount = ({
         void columnDetailQuery.refetch();
       },
     },
+    inProgress,
+    chooseCount: setChosenCountId,
     drafts,
     changeQty: (inventoryCountLineId, text) => {
       setDrafts((prev) => setDraftQty(prev, inventoryCountLineId, text));

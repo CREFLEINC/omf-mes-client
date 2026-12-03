@@ -137,18 +137,48 @@ export interface InputRowsInput {
   drafts: LineDrafts;
   isBlind: boolean;
   lockedLineIds: ReadonlySet<number>;
+  /** 줄 단위의 코드 · 소수 자릿수 — 넘친 수량을 서버에 보내기 전에 칸 오류로 막는다(QA C4). */
+  uomOf?: UomScaleOf;
 }
+
+/** 단위 하나의 코드 · 소수 자릿수(`decimalScale`). 아직 모르면 `undefined` — 서버 상한으로 본다. */
+export type UomScaleOf = (uomId: number) => { code: string; scale: number } | undefined;
+
+/** 서버가 받는 실물 수량의 상한(`numeric(20,6)` · 재고실사 저장 검사) — 소수 6자리, 정수 14자리. */
+const QTY_MAX_SCALE = 6;
+const QTY_INT_LIMIT = 1e14;
+
+/**
+ * 숫자로 읽힌 실물 수량이 단위 · 서버 자릿수 안인가(QA C4 · A2). 넘치면 칸 오류로 바꿔 저장을 막는다 —
+ * 보내면 서버가 400 으로 거절할 뿐이라, 칸 옆에서 바로 알린다. 끝의 0은 자릿수로 세지 않는다(`1.50` 은 소수 1자리).
+ */
+export const limitCountedQty = (
+  qty: QtyParse,
+  text: string,
+  uom: { code: string; scale: number } | undefined,
+): QtyParse => {
+  if (qty.kind !== 'qty') return qty;
+  if (qty.value >= QTY_INT_LIMIT) return { kind: 'invalid', message: t.errors.qtyTooLarge };
+
+  const decimals = (text.trim().split('.')[1] ?? '').replace(/0+$/, '').length;
+  const scale = Math.min(uom?.scale ?? QTY_MAX_SCALE, QTY_MAX_SCALE);
+
+  return decimals > scale
+    ? { kind: 'invalid', message: t.errors.qtyTooManyDecimals(uom?.code ?? null, scale) }
+    : qty;
+};
 
 export const toInputRows = ({
   lines,
   drafts,
   isBlind,
   lockedLineIds,
+  uomOf,
 }: InputRowsInput): CountInputRow[] =>
   lines.map((line) => {
     const qtyText = qtyTextOf(drafts, line);
     const reasonCode = reasonCodeOf(drafts, line);
-    const qty = parseCountedQty(qtyText);
+    const qty = limitCountedQty(parseCountedQty(qtyText), qtyText, uomOf?.(line.uomId));
 
     return {
       line,
@@ -294,6 +324,29 @@ export const planLocationSave = ({
     savedLineIds,
   };
 };
+
+/**
+ * 고친 줄이 그 사이 다른 사람 손을 탔는가(QA B3 · 사용자 지시 2026-12-03). 저장이 409(실사 버전이 바뀜)로 막히면 줄을 다시
+ * 읽고, 내가 고친 줄의 서버 값(셌는가 · 수량 · 사유)이 내가 보고 시작한 값과 같으면 남의 저장은 다른 줄이었다 — 다시 보내도
+ * 된다. 하나라도 다르거나 사라졌으면(또는 시작 값을 모르면) 진짜 충돌이다.
+ */
+export const hasForeignChange = (
+  base: readonly CountLine[],
+  fresh: readonly CountLine[],
+  editedLineIds: readonly number[],
+): boolean =>
+  editedLineIds.some((id) => {
+    const before = base.find((line) => line.inventoryCountLineId === id);
+    const after = fresh.find((line) => line.inventoryCountLineId === id);
+
+    return (
+      before === undefined ||
+      after === undefined ||
+      before.counted !== after.counted ||
+      before.countedQty !== after.countedQty ||
+      before.varianceReasonCode !== after.varianceReasonCode
+    );
+  });
 
 /** 왼쪽 목록 「실사」 칸의 값(명세 1-1). */
 export type CountCellStatus =

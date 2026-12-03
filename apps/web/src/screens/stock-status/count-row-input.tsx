@@ -9,13 +9,15 @@ import {
   toCodeOptionSets,
   useStocktakingCodeLists,
 } from '../stocktaking/code-options';
-import { useItemNames, useLotLookup } from '../stocktaking/lookups';
+import { useItemNames } from '../stocktaking/lookups';
 import { CountInputTable, type InputGroupAxis } from './count-input-table';
 import { editedLocationIds, inputBlockReason, toInputRows, type CountLine } from './count-lines';
 import {
   useCountLineSet,
   useCountLocationSave,
   useLockedCountLineIds,
+  useLotNumbers,
+  useUomScales,
   type LocationSaveResult,
 } from './count-queries';
 import { DetailBlock } from './detail-block';
@@ -57,6 +59,8 @@ export interface CountRowInputProps {
   knownLotNames: ReadonlyMap<number, string>;
   /** 입력 값(실사 줄 번호마다) — 실사 이력과 같은 곳에 든다(저장 안 한 입력 확인이 함께 걸린다). */
   state: StockCountState;
+  /** 현황 관리 권한(W-01-07)이 없으면 센 값만 보이고 저장하지 않는다(QA B4). */
+  isReadOnly?: boolean;
 }
 
 /**
@@ -71,6 +75,7 @@ export const CountRowInput = ({
   locationLookup,
   knownLotNames,
   state,
+  isReadOnly = false,
 }: CountRowInputProps) => {
   const toast = useToast();
   const idRoot = useId();
@@ -97,13 +102,17 @@ export const CountRowInput = ({
 
   const itemIds = [...new Set(targetLines.map((line) => line.itemId))];
   const itemNames = useItemNames(itemIds, itemIds.length > 0);
-  const lots = useLotLookup(itemIds, itemIds.length > 0);
+  const uomScales = useUomScales();
+  const lotNumberOf = useLotNumbers(
+    targetLines.flatMap((line) => (line.lotId === null ? [] : [line.lotId])),
+  );
 
   const inputRows = toInputRows({
     lines: targetLines,
     drafts: state.drafts,
     isBlind,
     lockedLineIds: lockedIds,
+    uomOf: uomScales,
   });
   const save = useCountLocationSave(inventoryCountId);
   const blockReason =
@@ -125,7 +134,7 @@ export const CountRowInput = ({
   const lotLabelOf = (lotId: number | null): string => {
     if (lotId === null) return messages.stockStatus.values.noLot;
 
-    return knownLotNames.get(lotId) ?? describeReference(toReference(lots, lotId));
+    return knownLotNames.get(lotId) ?? describeReference(lotNumberOf(lotId));
   };
 
   const submitSave = async (locationIds: readonly number[]): Promise<void> => {
@@ -133,7 +142,7 @@ export const CountRowInput = ({
 
     setSaveResults([]);
 
-    const outcome = await save.save({ locationIds, drafts: state.drafts, isBlind });
+    const outcome = await save.save({ locationIds, drafts: state.drafts, isBlind, baseLines: targetLines });
 
     state.clearDrafts(outcome.savedLineIds);
     setSaveResults(outcome.results);
@@ -180,7 +189,7 @@ export const CountRowInput = ({
       title={title}
       titleInfo={[targetTitle, ts.inputNote].filter((part) => part !== null).join(' · ')}
       divided
-      actions={saveButton}
+      actions={isReadOnly ? undefined : saveButton}
     >
       {lineSet.isError ? (
         <LoadErrorBanner
@@ -215,7 +224,7 @@ export const CountRowInput = ({
               groupAxis={groupAxis}
               isSingleLot={target.kind === 'lot'}
               isBlind={isBlind}
-              isReadOnly={false}
+              isReadOnly={isReadOnly}
               isLocked={save.isSaving}
               focusLineIds={focusIds}
               itemLabelOf={itemLabelOf}

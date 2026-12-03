@@ -12,11 +12,15 @@ import { countKeys } from '../stocktaking/queries';
 import { toCountLineView, toCountView, type CountListResult } from '../stocktaking/types';
 import {
   fetchAllCountLines,
+  hasForeignChange,
   planLocationSave,
   type CountLine,
   type CountLineFilter,
   type CountLineSet,
+  type UomScaleOf,
 } from './count-lines';
+import { adjustKeys } from './adjust-queries';
+import { lookupKeys, type ReferenceState } from './lookups';
 
 /**
  * 현황 관리 안의 재고실사 조회 · 저장(omf-all-around#393). 계약은 재고실사 탭과 같은 오퍼레이션만 쓴다.
@@ -335,6 +339,8 @@ export interface CountSaveInput {
   locationIds: readonly number[];
   drafts: LineDrafts;
   isBlind: boolean;
+  /** 사용자가 보고 입력을 시작한 줄(화면에 보이던 값) — 409 뒤 자동 재전송을 가를 때 견준다(QA B3). */
+  baseLines?: readonly CountLine[];
 }
 
 export interface CountSaveOutcome {
@@ -361,7 +367,12 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
   const queryClient = useQueryClient();
   const [isSaving, setSaving] = useState(false);
 
-  const save = async ({ locationIds, drafts, isBlind }: CountSaveInput): Promise<CountSaveOutcome> => {
+  const save = async ({
+    locationIds,
+    drafts,
+    isBlind,
+    baseLines = [],
+  }: CountSaveInput): Promise<CountSaveOutcome> => {
     if (inventoryCountId === null) return { results: [], savedLineIds: [] };
 
     const detailPath = `/inventory/counts/${String(inventoryCountId)}`;
@@ -381,28 +392,53 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
             continue;
           }
 
-          if (index > 0) {
-            await runRequest(() =>
+          const refreshVersion = () =>
+            runRequest(() =>
               client.GET('/inventory/counts/{inventoryCountId}', {
                 params: { path: { inventoryCountId } },
               }),
             );
-          }
+          const put = (body: typeof plan.body) => {
+            const ifMatch = etags.ifMatch(detailPath);
 
-          const ifMatch = etags.ifMatch(detailPath);
-
-          await runRequest(() =>
-            client.PUT('/inventory/counts/{inventoryCountId}/lines', {
-              params: {
-                path: { inventoryCountId },
-                header: {
-                  'Idempotency-Key': createIdempotencyKey(),
-                  ...(ifMatch === undefined ? {} : { 'If-Match': ifMatch }),
+            return runRequest(() =>
+              client.PUT('/inventory/counts/{inventoryCountId}/lines', {
+                params: {
+                  path: { inventoryCountId },
+                  header: {
+                    'Idempotency-Key': createIdempotencyKey(),
+                    ...(ifMatch === undefined ? {} : { 'If-Match': ifMatch }),
+                  },
                 },
-              },
-              body: plan.body,
-            }),
-          );
+                body,
+              }),
+            );
+          };
+
+          if (index > 0) await refreshVersion();
+
+          try {
+            await put(plan.body);
+          } catch (cause) {
+            const error = toApiError(cause);
+
+            /*
+             * 실사 버전 충돌(업무 사유 없는 409) — 다른 사람이 같은 실사의 줄을 저장했다(QA B3). 새 버전 · 그 위치 줄을 다시
+             * 읽어, 내가 고친 줄을 남이 건드리지 않았으면 새 버전으로 한 번만 다시 보낸다. 건드렸으면 종전 충돌 안내.
+             */
+            if (error.kind !== 'conflict' || error.code !== undefined) throw cause;
+
+            await refreshVersion();
+            const fresh = await fetchAllCountLines(client, inventoryCountId, { locationId });
+
+            if (hasForeignChange(baseLines, fresh.items, plan.savedLineIds)) throw cause;
+
+            const retry = planLocationSave({ locationId, set: fresh, drafts, isBlind, now: new Date() });
+
+            if (retry.kind === 'blocked') throw cause;
+
+            await put(retry.body);
+          }
 
           results.push({ locationId, ok: true });
           savedLineIds.push(...plan.savedLineIds);
@@ -421,4 +457,54 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
   };
 
   return { save, isSaving };
+};
+
+/**
+ * 실사 입력 줄의 LOT 번호 — **줄이 가리키는 LOT 번호로 하나씩 푼다**(`GET /trace/lots/{lotId}` · QA C2).
+ * 품목마다 첫 쪽(200건)만 받던 조회는 LOT이 많은 품목에서 줄의 LOT이 그 쪽에 없어 「알 수 없음」이 됐다.
+ * `/trace/lots` 에는 번호 목록 조건이 없어 번호마다 부른다 — 한 번에 보이는 줄의 LOT만이다. 캐시는 조정 창과 함께 쓴다.
+ */
+export const useLotNumbers = (lotIds: readonly number[]): ((lotId: number) => ReferenceState) => {
+  const { client } = useApiClient();
+  const uniqueIds = [...new Set(lotIds)];
+  const results = useQueries({
+    queries: uniqueIds.map((lotId) => ({
+      queryKey: adjustKeys.lot(lotId),
+      staleTime: Infinity,
+      queryFn: () =>
+        runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })),
+    })),
+  });
+
+  return (lotId) => {
+    const result = results[uniqueIds.indexOf(lotId)];
+
+    if (result === undefined) return { kind: 'loading' };
+    if (result.isError) {
+      const error = toApiError(result.error);
+
+      return error.kind === 'http' && error.status === 404 ? { kind: 'unknown' } : { kind: 'failed' };
+    }
+
+    return result.data === undefined ? { kind: 'loading' } : { kind: 'named', label: result.data.lot.lotNo };
+  };
+};
+
+/**
+ * 단위의 코드 · 소수 자릿수 — 실사 입력이 넘친 수량을 칸에서 막는 데 쓴다(QA C4). 현황 관리의 단위 목록(`useUomOptions`)과
+ * 같은 조회 · 캐시다.
+ */
+export const useUomScales = (): UomScaleOf => {
+  const { client } = useApiClient();
+  const query = useQuery({
+    queryKey: lookupKeys.uoms,
+    queryFn: () =>
+      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+  });
+
+  return (uomId) => {
+    const uom = query.data?.items.find((item) => item.uomId === uomId);
+
+    return uom === undefined ? undefined : { code: uom.uomCode, scale: uom.decimalScale };
+  };
 };

@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   countCellStatus,
+  hasForeignChange,
   editedLocationIds,
   inputBlockReason,
   planLocationSave,
   toInputRows,
   type CountLine,
   type CountLineSet,
+  type UomScaleOf,
 } from './count-lines';
 
 const t = messages.stocktaking;
@@ -189,5 +191,68 @@ describe('countCellStatus — 「실사」 칸', () => {
     expect(countCellStatus([done], {})).toEqual({ kind: 'done' });
     expect(countCellStatus([open], {})).toEqual({ kind: 'uncounted' });
     expect(countCellStatus([done, open], {})).toEqual({ kind: 'partial', counted: 1, total: 2 });
+  });
+});
+
+describe('toInputRows — 실물 수량 자릿수(QA C4 · A2)', () => {
+  const ea = () => ({ code: 'EA', scale: 0 });
+  const rowOf = (qty: string, uomOf: UomScaleOf = ea) =>
+    toInputRows({
+      lines: [line()],
+      drafts: { 1: { countedQty: qty, varianceReason: 'R' } },
+      isBlind: false,
+      lockedLineIds: new Set(),
+      uomOf,
+    })[0];
+
+  it('단위 소수 자릿수를 넘으면 칸 오류로 막는다 — 단위 이름과 자릿수를 말한다', () => {
+    const row = rowOf('1.5');
+
+    expect(row?.qty).toEqual({
+      kind: 'invalid',
+      message: '이 품목 단위(EA)는 소수 0자리까지 입력할 수 있습니다.',
+    });
+    expect(inputBlockReason(row === undefined ? [] : [row], false)).toBe(
+      messages.stocktaking.actionReasons.saveInvalidQty(1),
+    );
+  });
+
+  it('끝의 0은 자릿수로 세지 않는다 — 1.0 EA · 1.50 KG(소수 1자리)는 통과한다', () => {
+    expect(rowOf('1.0')?.qty).toEqual({ kind: 'qty', value: 1 });
+    expect(rowOf('1.50', () => ({ code: 'KG', scale: 1 }))?.qty).toEqual({ kind: 'qty', value: 1.5 });
+  });
+
+  it('단위를 모르면 서버 상한(소수 6자리)으로 본다', () => {
+    const unknown = () => undefined;
+
+    expect(rowOf('0.123456', unknown)?.qty.kind).toBe('qty');
+    expect(rowOf('0.1234567', unknown)?.qty).toEqual({
+      kind: 'invalid',
+      message: '실물 수량은 소수 6자리까지 입력할 수 있습니다.',
+    });
+  });
+
+  it('정수 14자리를 넘으면 막는다(서버 400 RANGE 전에)', () => {
+    expect(rowOf('99999999999999')?.qty.kind).toBe('qty');
+    expect(rowOf('100000000000000')?.qty).toEqual({
+      kind: 'invalid',
+      message: '실물 수량은 정수 14자리까지 입력할 수 있습니다.',
+    });
+  });
+});
+
+describe('hasForeignChange — 409 자동 재전송 판정(QA B3)', () => {
+  const mine = line({ inventoryCountLineId: 1 });
+  const other = line({ inventoryCountLineId: 2 });
+
+  it('내가 고친 줄의 서버 값이 그대로면 남의 변경이 아니다(남의 줄만 바뀜)', () => {
+    expect(hasForeignChange([mine, other], [mine, { ...other, counted: true, countedQty: 5 }], [1])).toBe(false);
+  });
+
+  it('내가 고친 줄의 셌음 · 수량 · 사유 중 하나라도 바뀌었거나 사라졌으면 남의 변경이다', () => {
+    expect(hasForeignChange([mine], [{ ...mine, counted: true, countedQty: 3 }], [1])).toBe(true);
+    expect(hasForeignChange([mine], [{ ...mine, varianceReasonCode: 'X' }], [1])).toBe(true);
+    expect(hasForeignChange([mine], [], [1])).toBe(true);
+    expect(hasForeignChange([], [mine], [1])).toBe(true);
   });
 });

@@ -72,6 +72,11 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     plannedDateInvalid: 'Hãy nhập ngày kế hoạch là ngày có thật. Ví dụ: 2026-08-06',
     qtyNotNumber: 'Hãy nhập số lượng thực tế bằng chữ số.',
     qtyNegative: 'Số lượng thực tế không được nhỏ hơn 0.',
+    qtyTooManyDecimals: (uomCode: string | null, scale: number): string =>
+      uomCode === null
+        ? `Số lượng thực tế chỉ được nhập tối đa ${String(scale)} chữ số thập phân.`
+        : `Đơn vị của mặt hàng này (${uomCode}) chỉ được nhập tối đa ${String(scale)} chữ số thập phân.`,
+    qtyTooLarge: 'Số lượng thực tế chỉ được nhập tối đa 14 chữ số phần nguyên.',
   },
   notes: {
     openRecheck:
@@ -201,6 +206,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     blindColumn: 'Kiểm kê mù',
     blindBadge: 'Kiểm kê mù',
     countInfoTitle: 'Thông tin kiểm kê',
+    countChoiceLabel: 'Chọn phiếu kiểm kê đang tiến hành',
     plannedFromLabel: 'Chọn ngày bắt đầu kế hoạch',
     plannedToLabel: 'Chọn ngày kết thúc kế hoạch',
     listFilterLabel: 'Điều kiện tra cứu danh sách kiểm kê',

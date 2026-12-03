@@ -162,6 +162,13 @@ export const stocktaking = {
     /** 표 안 실물 수량 칸. **0은 오류가 아니다** — 계약이 `minimum: 0`이라 0은 정상 값이다. */
     qtyNotNumber: '실물 수량을 숫자로 넣으세요.',
     qtyNegative: '실물 수량은 0보다 작을 수 없습니다.',
+    /** 단위의 소수 자릿수(`decimalScale`)를 넘었다(QA C4). 단위를 모르면 서버 상한 6자리로 본다. */
+    qtyTooManyDecimals: (uomCode: string | null, scale: number): string =>
+      uomCode === null
+        ? `실물 수량은 소수 ${String(scale)}자리까지 입력할 수 있습니다.`
+        : `이 품목 단위(${uomCode})는 소수 ${String(scale)}자리까지 입력할 수 있습니다.`,
+    /** 서버 상한 — 정수부 14자리(QA A2). */
+    qtyTooLarge: '실물 수량은 정수 14자리까지 입력할 수 있습니다.',
   },
   /** 화면이 밝히지 않으면 어디에서도 읽을 수 없는 사실들. */
   notes: {
@@ -411,6 +418,8 @@ export const stocktaking = {
     blindColumn: '블라인드 유무',
     blindBadge: '블라인드',
     countInfoTitle: '실사 정보',
+    /** 한 창고에 진행 중 실사가 둘 이상일 때 고르는 칸(QA A1). */
+    countChoiceLabel: '진행 중 실사 고르기',
     plannedFromLabel: '계획일 시작 선택',
     plannedToLabel: '계획일 종료 선택',
     listFilterLabel: '실사 목록 조회 조건',

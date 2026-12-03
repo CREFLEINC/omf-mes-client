@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
+import { Select } from '../../patterns/select';
 import { CloseConfirmDialog } from '../stocktaking/close-confirm-dialog';
 import { closeBlockReason } from '../stocktaking/close-guard';
 import { toCountClose } from '../stocktaking/close-request';
@@ -43,6 +44,11 @@ export interface CountInfoSectionProps {
   isStacked: boolean;
   /** 없으면 조회만(단추 · 마감이 막힌 까닭을 내지 않는다). */
   actions?: CountInfoActions;
+  /** 그 창고의 진행 중 실사가 둘 이상이면 제목 줄에서 고른다(QA A1). 하나뿐이면 넘기지 않는다. */
+  countChoice?: {
+    options: { value: string; label: string }[];
+    onChange: (inventoryCountId: number) => void;
+  };
 }
 
 /**
@@ -56,6 +62,7 @@ export const CountInfoSection = ({
   warehouseLabel,
   isStacked,
   actions,
+  countChoice,
 }: CountInfoSectionProps) => {
   const toast = useToast();
   const reasonId = useId();
@@ -118,6 +125,17 @@ export const CountInfoSection = ({
       {/* 제목 줄 — 「실사 정보」(재고 정보 제목과 같은 모양) · 마감이 막힌 까닭 띠 · 오른쪽 끝 단추(사용자 지시 2026-12-03). */}
       <div className="stock-status-detail-head stock-status-count-head-title">
         <h3 className="stock-status-detail-title">{ts.countInfoTitle}</h3>
+        {countChoice !== undefined && (
+          <Select
+            size="sm"
+            aria-label={ts.countChoiceLabel}
+            options={countChoice.options}
+            value={String(countId)}
+            onChange={(value) => {
+              countChoice.onChange(Number(value));
+            }}
+          />
+        )}
         {closeReason !== null && (
           <p
             id={reasonId}
@@ -186,7 +204,10 @@ export const CountInfoSection = ({
               <Chip variant="status" size="sm" status="idle">
                 {ts.blindBadge}
               </Chip>
-            ) : null,
+            ) : (
+              /* 블라인드가 아니면 빈칸 대신 「—」(QA C3). */
+              t.values.empty
+            ),
           },
         ]}
       />
