@@ -432,7 +432,7 @@ export const stocktaking = {
       COUNT_REMAINING: (remaining: number): string =>
         `실사하지 않은 항목 ${String(remaining)}건이 존재하여 마감할 수 없습니다.`,
       VARIANCE_UNADJUSTED:
-        '재고 조정이 끝나지 않은 차이 항목이 존재하여 마감할 수 없습니다. [재고 조정]에서 반영하세요.',
+        '재고 조정이 끝나지 않은 차이 항목이 존재하여 마감할 수 없습니다.',
       ALREADY_CLOSED: '마감한 실사입니다.',
       STATE_LOCKED: '마감할 수 없음 — 실사가 잠겨 있습니다.',
       unknown: '마감할 수 없음 — 서버가 마감을 막았습니다. 갱신 뒤 다시 확인하세요.',
