@@ -9,7 +9,7 @@ import { useStockScopeItemTypes } from '../../patterns/stock-scope';
 import type { LineDrafts } from '../stocktaking/line-draft';
 import { LOCATION_LINE_PAGE_SIZE } from '../stocktaking/line-replace-request';
 import { countKeys } from '../stocktaking/queries';
-import { toCountLineView, toCountView, type CountListResult, type PageMeta } from '../stocktaking/types';
+import { toCountLineView, toCountView, type CountListResult } from '../stocktaking/types';
 import {
   fetchAllCountLines,
   planLocationSave,
@@ -161,37 +161,37 @@ export const useCountLineSets = (
 export const countFilterKey = (filter: CountLineFilter): string =>
   'locationId' in filter ? `loc:${String(filter.locationId)}` : `item:${String(filter.itemId)}`;
 
-export interface UncountedPage {
-  items: CountLine[];
-  page: PageMeta;
-}
-
-/** 미실사 줄 한 쪽(200줄) — ② 미실사 위치 목록. 창고 크기와 상관없이 한 번에 한 쪽만 읽는다(명세 10-1). */
-export const useUncountedLines = (
-  inventoryCountId: number | null,
-  page: number,
-): UseQueryResult<UncountedPage> => {
+/**
+ * 미실사 줄 전부 — 미실사 위치 목록 · 실사 위치 고르기(omf-all-around#393). 미실사 줄만(`uncountedOnly`) 한 쪽(200줄)씩
+ * `page.total`을 다 채울 때까지 읽는다(명세 1-1 · 2장). 한 쪽이라도 실패하면 조회 전체가 실패한다 — 일부만 보이지 않는다.
+ */
+export const useUncountedLines = (inventoryCountId: number | null): UseQueryResult<CountLine[]> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: [...countKeys.linesOf(inventoryCountId), 'uncounted', page] as const,
+    queryKey: [...countKeys.linesOf(inventoryCountId), 'uncounted', 'all'] as const,
     enabled: inventoryCountId !== null,
     queryFn: async () => {
       if (inventoryCountId === null) throw new Error('실사를 고르기 전에는 줄을 조회하지 않습니다.');
 
-      const data = await runRequest(() =>
-        client.GET('/inventory/counts/{inventoryCountId}/lines', {
-          params: {
-            path: { inventoryCountId },
-            query: { uncountedOnly: true, page, size: LOCATION_LINE_PAGE_SIZE },
-          },
-        }),
-      );
+      const items: CountLine[] = [];
 
-      return {
-        items: data.items.map((line) => ({ ...toCountLineView(line), countedAt: null })),
-        page: data.page,
-      };
+      for (let page = 1; ; page += 1) {
+        const data = await runRequest(() =>
+          client.GET('/inventory/counts/{inventoryCountId}/lines', {
+            params: {
+              path: { inventoryCountId },
+              query: { uncountedOnly: true, page, size: LOCATION_LINE_PAGE_SIZE },
+            },
+          }),
+        );
+
+        items.push(...data.items.map((line) => ({ ...toCountLineView(line), countedAt: null })));
+
+        if (items.length >= data.page.total || data.items.length === 0) break;
+      }
+
+      return items;
     },
   });
 };

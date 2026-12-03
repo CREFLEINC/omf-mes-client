@@ -436,8 +436,6 @@ export const stocktaking = {
     uncountedTitle: '미실사 위치',
     uncountedNone: '실사하지 않은 위치가 없습니다',
     uncountedOpen: (location: string): string => `${location} 실사 입력 열기`,
-    uncountedMore: '다음 미실사 줄',
-    uncountedPrev: '앞 미실사 줄',
     columns: {
       itemLot: '품목 / LOT',
       locationLot: '위치 / LOT',

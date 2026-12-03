@@ -226,8 +226,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     uncountedTitle: 'Vị trí chưa kiểm kê',
     uncountedNone: 'Không có vị trí chưa kiểm kê',
     uncountedOpen: (location: string): string => `Mở nhập kiểm kê ${location}`,
-    uncountedMore: 'Các dòng chưa kiểm kê tiếp theo',
-    uncountedPrev: 'Các dòng chưa kiểm kê trước',
     columns: {
       itemLot: 'Mặt hàng / LOT',
       locationLot: 'Vị trí / LOT',

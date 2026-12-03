@@ -215,23 +215,17 @@ export const CountPane = ({
     if (close.error !== null) close.reset();
   }, [countId]);
 
-  /* ② 미실사 위치 — 미실사 줄만 한 쪽(200줄)씩 읽어 위치를 모은다(명세 10-1). */
-  const [uncountedPage, setUncountedPage] = useState(1);
-
-  useEffect(() => {
-    setUncountedPage(1);
-  }, [countId]);
-
-  const uncounted = useUncountedLines(state.isActive ? countId : null, uncountedPage);
-  /* 위치마다 남은 미실사 줄 수 — 실사 입력의 위치 고르기 선택지에 붙인다(지금 읽은 한 쪽 안에서 센다). */
+  /* ② 미실사 위치 — 미실사 줄만 한 쪽(200줄)씩 끝까지 읽어 위치를 모은다(명세 1-1 · 2장 · 10-1). */
+  const uncounted = useUncountedLines(state.isActive ? countId : null);
+  /* 위치마다 남은 미실사 줄 수 — 실사 입력의 위치 고르기 선택지에 붙인다(미실사 줄 전부에서 센다). */
   const uncountedByLocation = new Map<number, number>();
 
-  for (const line of uncounted.data?.items ?? []) {
+  for (const line of uncounted.data ?? []) {
     uncountedByLocation.set(line.locationId, (uncountedByLocation.get(line.locationId) ?? 0) + 1);
   }
 
   const uncountedLocationIds = [
-    ...new Set((uncounted.data?.items ?? []).map((line) => line.locationId)),
+    ...new Set((uncounted.data ?? []).map((line) => line.locationId)),
   ];
 
   /* ③ 실사 입력 — 고른 대상의 실사 줄 전부. */
@@ -624,31 +618,6 @@ export const CountPane = ({
             })}
           </div>
         )}
-        {uncounted.data !== undefined &&
-          uncounted.data.page.total > uncounted.data.page.size && (
-            <div className="filter-actions">
-              <Button
-                variant="text"
-                size="sm"
-                disabled={uncountedPage <= 1}
-                onClick={() => {
-                  setUncountedPage((page) => Math.max(1, page - 1));
-                }}
-              >
-                {ts.uncountedPrev}
-              </Button>
-              <Button
-                variant="text"
-                size="sm"
-                disabled={uncountedPage * uncounted.data.page.size >= uncounted.data.page.total}
-                onClick={() => {
-                  setUncountedPage((page) => page + 1);
-                }}
-              >
-                {ts.uncountedMore}
-              </Button>
-            </div>
-          )}
       </DetailBlock>
     );
   };
