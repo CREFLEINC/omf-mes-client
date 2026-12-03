@@ -1167,6 +1167,21 @@ describe('UsersRolesScreen 수정 저장', () => {
     return JSON.parse(put?.body ?? '{}') as Record<string, unknown>;
   };
 
+  /* 내 계정의 이름을 고치면 화면 위 이름이 새로고침 없이 따라오도록 세션을 다시 읽는다(omf-all-around#388). */
+  it('사용자 정보를 저장하면 로그인 세션을 다시 읽는다', async () => {
+    const rendered = await openUserDetail([userUpdateRoute()]);
+    const refetch = vi.spyOn(rendered.queryClient, 'refetchQueries');
+    const nameField = within(userFormPane()).getByRole('textbox', { name: '이름' });
+
+    await rendered.user.clear(nameField);
+    await rendered.user.type(nameField, '합성 사용자 Z');
+    await rendered.user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
+
+    await waitFor(() => {
+      expect(refetch).toHaveBeenCalledWith({ queryKey: sessionKeys.current });
+    });
+  });
+
   it('수정 본문에 로그인 ID가 없다', async () => {
     const { requests } = await saveEdit();
 

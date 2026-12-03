@@ -749,6 +749,8 @@ export const UsersRolesScreen = () => {
         prev === null ? prev : { ...prev, baseline: next, values: next, isPasswordTouched: false },
       );
       toast.show({ variant: 'success', description: messages.common.saved });
+      /* 내 계정을 고쳤으면 화면 위 이름이 새로고침 없이 따라온다(omf-all-around#388). */
+      refreshSession();
     },
   });
 
