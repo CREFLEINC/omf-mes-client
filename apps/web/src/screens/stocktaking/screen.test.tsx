@@ -2233,7 +2233,7 @@ describe('StocktakingScreen — 개시 실패', () => {
     await user.click(
       within(openFormDialog()).getByRole('button', { name: messages.common.cancel }),
     );
-    await user.click(screen.getByRole('button', { name: t.actions.discardDraft }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.confirm }));
 
     /* 버리면 등록 팝업이 닫힌다(#360) — 다시 열어도 배너와 필드 오류가 없다. */
     expect(queryOpenFormDialog()).not.toBeInTheDocument();
@@ -2310,17 +2310,17 @@ describe('StocktakingScreen — 개시 초안의 수명', () => {
       within(openFormDialog()).getByRole('button', { name: messages.common.cancel }),
     );
 
-    expect(screen.getByText(messages.common.discardChangesConfirm)).toBeInTheDocument();
+    expect(screen.getByText(messages.common.unsavedLeave.body)).toBeInTheDocument();
 
     /* 확인하기 전에는 아직 남아 있다 — 「계속 입력」이면 등록 팝업이 초안 그대로 다시 보인다. */
-    await user.click(screen.getByRole('button', { name: t.actions.keepEditing }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.keep }));
 
     expect(within(openPane()).getByLabelText(t.fields.plannedDate)).toHaveTextContent('2026-08-12');
 
     await user.click(
       within(openFormDialog()).getByRole('button', { name: messages.common.cancel }),
     );
-    await user.click(screen.getByRole('button', { name: t.actions.discardDraft }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.confirm }));
 
     /* 버리면 등록 팝업이 닫히고, 다시 열면 빈 칸이다. */
     expect(queryOpenFormDialog()).not.toBeInTheDocument();
@@ -2644,7 +2644,7 @@ describe('StocktakingScreen — 라인 초안', () => {
     await user.type(qtyField(1), '98');
 
     await user.click(within(detailPane()).getByRole('button', { name: messages.common.cancel }));
-    await user.click(screen.getByRole('button', { name: t.actions.discardDraft }));
+    await user.click(screen.getByRole('button', { name: messages.common.unsavedLeave.confirm }));
 
     expect(qtyField(1)).toHaveValue('');
     /* 개시 초안은 남는다 — 서로 다른 것을 가리키는 두 초안이다. */
