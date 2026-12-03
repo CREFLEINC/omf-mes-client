@@ -436,7 +436,9 @@ dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-ed
   --dialog-max-lg: 36rem;
 }
 
-.inspection-standard-plan-edit-dialog .inspection-standard-plan-pane .form-grid.inspection-standard-plan-form-edit,
+.inspection-standard-plan-edit-dialog
+  .inspection-standard-plan-pane
+  .form-grid.inspection-standard-plan-form-edit,
 .inspection-standard-plan-edit-dialog .inspection-standard-plan-head-row {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -4562,26 +4564,6 @@ dialog.routing-history-dialog {
   align-content: start;
   gap: var(--space-4);
   padding: var(--space-5);
-}
-
-.work-order-close-result-pane {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  min-width: 0;
-  padding: var(--space-5);
-}
-
-.production-result-correction-table table {
-  min-width: 64rem;
-}
-
-.production-result-correction-grid {
-  align-items: start;
-}
-
-.production-result-correction-reason {
-  grid-column: 1 / -1;
 }
 
 .work-order-close-filter-pane > .pane-title,
@@ -45831,11 +45813,11 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
  */
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
-  :is(
-      .stock-status-balance-table,
-      .stock-status-row-detail-table,
-      .stock-status-history-table
-    ):is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table)
+  :is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table):is(
+    .stock-status-balance-table,
+    .stock-status-row-detail-table,
+    .stock-status-history-table
+  )
   table
   > tbody
   > tr
@@ -47698,7 +47680,9 @@ dialog.replenishment-receive-dialog {
  * [반제품 투입 확인]의 사유 칸(피처 018 · 실제 앱 확인) — 팝업 공통 규칙은 비어 있는 필수 칸을 처음부터 분홍으로 칠한다.
  * 이 창은 [다음]을 한 번 누른 뒤(`.is-tried`)에만 오류색을 보인다 — 그 전에는 손대지 않은 칸이다.
  */
-dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [class*='_areaWrap_'] {
+dialog.work-order-close-wip-dialog:not(.is-tried)
+  .work-order-close-wip-reason
+  [class*='_areaWrap_'] {
   background: none !important;
 }
 

@@ -167,9 +167,9 @@ export const workOrderClose = {
     title: '작업지시 마감',
     question: '작업지시를 마감하시겠습니까?',
     workOrderNo: '작업지시 번호',
-    /* 되돌릴 수 없다는 한 줄 — 정정 절차는 이 화면 「생산실적 정정」(원본을 두고 정정 실적을 더한다)이다. */
+    /* 되돌릴 수 없다는 한 줄 — 마감한 W/O 는 서버가 실적 추가·수량 정정을 거절한다. 정정은 마감 전 POP 에서만 한다. */
     irreversible:
-      '마감 후에는 작업지시 마감을 취소할 수 없습니다. 실적 정정이 필요하면 생산실적을 정정 처리해 주세요.',
+      '마감 후에는 작업지시 마감을 취소할 수 없고 실적을 추가하거나 수량을 정정할 수도 없습니다. 수량 정정은 마감 전에 POP 「생산 작업」에서 해 주세요.',
     /* 마감과 함께 송신 대기열에 오를 뿐 보낸 결과는 이 화면에 없다 — 어디서 보는지 메뉴 링크로 함께 말한다. */
     erp: {
       queued: '마감하면 생산실적이 ERP 송신 대기 상태로 등록됩니다.',
@@ -465,8 +465,6 @@ export const workOrderClose = {
     autoBlockedWip: (date: string): string =>
       `소모가 맞지 않거나 반제품 투입이 모자라면 ${date} 자동 최종 마감도 이 작업지시를 건너뜁니다.`,
     blockers: {
-      pendingCorrection: (count: number): string =>
-        `승인 대기 중인 실적 정정이 ${String(count)}건 있습니다 — 승인·반려 뒤 최종 마감하세요.`, // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
       openSession: (count: number): string =>
         `열린 작업 세션(중단 포함)이 ${String(count)}건 있어 최종 마감할 수 없습니다. 그 단말에서 세션을 끝낸 뒤 다시 확인하세요.`,
     },
@@ -723,85 +721,10 @@ export const workOrderClose = {
     /** 서버가 문구를 주지 않았을 때만 쓴다 — 있으면 서버 문구를 그대로 보인다. */
     errors: {
       ALREADY_FINALIZED: '이미 최종 마감된 작업지시입니다.',
-      APPROVAL_IN_PROGRESS: '승인 대기 중인 실적 정정이 있습니다 — 승인·반려 뒤 최종 마감하세요.', // ui-check-ignore: C-13 승인 시안·화면 노트 문구(017 screens/W-02-05)
       OPEN_SESSION_EXISTS: '열린 작업 세션이 있어 최종 마감할 수 없습니다.',
       FINAL_CLOSE_BLOCKED:
         '자재 수량이 실적과 맞지 않거나 투입 확인 안 된 자재 LOT 이 있어 최종 마감할 수 없습니다.',
       failed: '최종 마감하지 못했습니다. 다시 시도하세요.',
-    },
-  },
-  correction: {
-    pane: '생산실적 정정',
-    heading: (workOrderNo: string): string => `실적 목록 — ${workOrderNo}`,
-    selection: {
-      title: '마감된 W/O를 선택하세요.',
-      description: '마감된 작업지시를 선택하면 등록된 생산실적을 확인할 수 있습니다.',
-    },
-    loading: '생산실적을 불러오는 중입니다.',
-    loadFailed: '생산실적을 불러오지 못했습니다.',
-    truncated: '실적 목록 일부만 불러와 정정을 시작할 수 없습니다.',
-    workersUnavailable: '등록자 표시명을 확인할 수 없어 일부 행을 미확인으로 표시합니다.',
-    reasonUnavailable: '정정 사유 목록을 확인할 수 없어 저장할 수 없습니다.',
-    empty: {
-      title: '등록된 생산실적이 없습니다.',
-      description: '정정할 원본 실적이 없습니다.',
-    },
-    fields: {
-      sequence: '순번',
-      occurredAt: '발생일시',
-      goodQty: '양품',
-      defectQty: '불량',
-      holdQty: '보류',
-      scrapQty: '스크랩',
-      reworkQty: '재작업',
-      worker: '등록자',
-      relation: '정정 관계',
-      reason: '정정 사유',
-      note: '비고',
-    },
-    /** 정정 창 칸 안 흐린 안내(사용자 지시 2026-11-26 「흐린 문구 추가」). 수량 칸은 필드 이름이 키다. */
-    placeholders: {
-      goodQty: '양품 수량을 입력하세요',
-      defectQty: '불량 수량을 입력하세요',
-      holdQty: '보류 수량을 입력하세요',
-      scrapQty: '스크랩 수량을 입력하세요',
-      reworkQty: '재작업 수량을 입력하세요',
-      reason: '정정 사유를 고르세요',
-      note: '비고를 입력하세요',
-    },
-    values: {
-      original: '원본',
-      correctionOf: (sequence: number | null): string =>
-        sequence === null ? '정정 실적' : `순번 ${String(sequence)} 정정`,
-      unknownWorker: '등록자 미확인',
-    },
-    actions: {
-      select: (sequence: number): string => `순번 ${String(sequence)} 실적 선택`,
-      correct: '정정',
-      cancel: '취소',
-      save: '정정 저장',
-      requestApproval: '상신',
-    },
-    immutable: '정정 실적도 같은 목록에 추가됩니다. 원본 실적은 삭제하거나 덮어쓰지 않습니다.',
-    /** 최종 마감된 W/O — 「정정」 단추를 두지 않는다(피처 017 FR-012). */
-    finalizedLocked: '최종 마감된 작업지시라 실적을 정정할 수 없습니다.',
-    /** 정정 입력이 틀렸을 때. 어느 칸을 어떻게 채우면 되는지를 적는다. */
-    errors: {
-      quantity: '0 이상의 수량을 입력하세요.',
-      reasonRequired: '정정 사유를 선택하세요.',
-    },
-    dialog: {
-      title: (workOrderNo: string, sequence: number): string =>
-        `정정 입력 — ${workOrderNo} 순번 ${String(sequence)}`,
-    },
-    saved: '정정 실적이 추가되었습니다.',
-    approval: {
-      title: '생산실적 정정 승인 상신',
-      required: '이 정정은 승인이 필요합니다. 승인자가 판단할 수 있도록 변경 사유를 적어 주세요.',
-      reason: '상신 사유',
-      reasonHint: '무엇을 얼마나 정정하는지 구체적으로 작성하세요.',
-      reasonRequired: '상신 사유를 입력하세요.',
-      submitted: '승인 요청을 상신했습니다. 승인 완료 후 정정 내용을 다시 입력해 저장하세요.',
     },
   },
 } as const;

@@ -5,7 +5,6 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import { type Session, sessionKeys } from '../../patterns/session';
 import { toWorkOrderFact, type WorkOrderFact } from '../work-order/queries';
-import { toProductionResultRow, type ProductionResultRow } from './result-correction-model';
 
 type WorkSession = components['schemas']['WorkSession'];
 
@@ -19,8 +18,6 @@ export const WORK_ORDER_CLOSE_PAGE_SIZE = 50;
 type OutboundItemSetting = components['schemas']['OutboundItemSetting'];
 type CodeValue = components['schemas']['CodeValue'];
 type ProductionOrder = components['schemas']['ProductionOrder'];
-type ProductionResult = components['schemas']['ProductionResult'];
-type Worker = components['schemas']['Worker'];
 export type WorkOrderCloseDailyResults = components['schemas']['WorkOrderDailyResults'];
 
 const LOOKUP_PAGE_SIZE = 200;
@@ -144,11 +141,6 @@ export interface WorkOrderCloseLookupList<T> {
   truncated: boolean;
 }
 
-export interface WorkOrderCloseWorker {
-  workerId: number;
-  workerName: string;
-}
-
 export const workOrderCloseKeys = {
   all: ['work-order-close'] as const,
   candidates: (filters: WorkOrderCloseFilters) =>
@@ -178,12 +170,8 @@ export const workOrderCloseKeys = {
   productionOrders: () => ['work-order-close', 'lookups', 'production-orders'] as const,
   codeValues: (codeGroupCode: string) =>
     ['work-order-close', 'lookups', 'code-values', codeGroupCode] as const,
-  results: (workOrderId: number | null) =>
-    ['work-order-close', 'production-results', workOrderId] as const,
-  /** 생산실적 키 아래에 둔다 — 정정 저장이 `results`를 무효화하면 일자별 표도 다시 읽는다. */
   dailyResults: (workOrderId: number | null) =>
     ['work-order-close', 'production-results', workOrderId, 'daily'] as const,
-  workers: () => ['work-order-close', 'lookups', 'workers'] as const,
   /** 최종 마감 미리보기(피처 017 · 계약 §2). 상세 키 아래라 최종 마감 뒤 무효화가 함께 닿는다. */
   finalClosePreview: (workOrderId: number | null) =>
     ['work-order-close', 'final-close-preview', workOrderId] as const,
@@ -483,31 +471,6 @@ export const useWorkOrderCloseCodeValues = (
   });
 };
 
-export const useWorkOrderCloseProductionResults = (
-  workOrderId: number | null,
-): UseQueryResult<WorkOrderCloseLookupList<ProductionResultRow>> => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: workOrderCloseKeys.results(workOrderId),
-    enabled: workOrderId !== null,
-    queryFn: async () => {
-      if (workOrderId === null) throw new Error('A work order is required to load results.');
-
-      const data = await runRequest(() =>
-        client.GET('/production/production-results', {
-          params: { query: { workOrderId, page: 1, size: LOOKUP_PAGE_SIZE } },
-        }),
-      );
-
-      return {
-        items: data.items.map((result: ProductionResult) => toProductionResultRow(result)),
-        truncated: isTruncated(data.page, data.items.length),
-      };
-    },
-  });
-};
-
 /** 일자별 실적. 정정 반영과 교대 기준 작업일은 서버가 정한다 — 화면은 다시 더하지 않는다. */
 export const useWorkOrderCloseDailyResults = (
   workOrderId: number | null,
@@ -525,31 +488,6 @@ export const useWorkOrderCloseDailyResults = (
           params: { path: { workOrderId } },
         }),
       );
-    },
-  });
-};
-
-export const useWorkOrderCloseWorkers = (): UseQueryResult<
-  WorkOrderCloseLookupList<WorkOrderCloseWorker>
-> => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: workOrderCloseKeys.workers(),
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/workers', {
-          params: { query: { includeInactive: true, page: 1, size: LOOKUP_PAGE_SIZE } },
-        }),
-      );
-
-      return {
-        items: data.items.map((worker: Worker) => ({
-          workerId: worker.workerId,
-          workerName: worker.workerName,
-        })),
-        truncated: isTruncated(data.page, data.items.length),
-      };
     },
   });
 };
