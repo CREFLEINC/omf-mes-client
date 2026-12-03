@@ -24,7 +24,6 @@ import {
   type GoodsIssueLine,
 } from '../product-disposal-request/queries';
 import { formatDateTime, type IssueRow } from '../product-disposal-request/types';
-import { DetailBlock } from './detail-block';
 
 const t = messages.productDisposalRequest;
 
@@ -226,7 +225,14 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       ) : (
         <>
           {/* 「재고 정보」 탭과 같은 틀 — 구획 제목 · 표 · 가는 선으로 가른 결재 진행(사용자 지시 — 디자인 통일). */}
-          <DetailBlock title={t.search.listTitle}>
+          {/* 목록 제목은 「재고 잔액 목록 N건」과 같은 글꼴 · 건수(사용자 지시). */}
+          <section className="stock-status-detail-block" aria-label={t.search.listTitle}>
+            <div className="stock-status-detail-head disposal-tab-list-head">
+              <h3 className="pane-title">{t.search.listTitle}</h3>
+              <span className="po-board-list-count">
+                {messages.common.paneList.count(total)}
+              </span>
+            </div>
             <div className="stock-status-row-detail-table">
               <IssueTable
                 storageKey={`omf-mes:stock-status:columns:disposal:${target.kind === 'lot' ? 'lot' : target.isLocationView ? 'location' : 'item'}`}
@@ -263,7 +269,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
                 }}
               />
             )}
-          </DetailBlock>
+          </section>
           {total > 0 && (
             <section className="stock-status-detail-block is-divided" aria-label={t.approval.title}>
               <IssueSelectionPanel

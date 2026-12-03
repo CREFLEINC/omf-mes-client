@@ -18362,6 +18362,16 @@ dialog.disposal-batch-dialog .po-board-split.inspection-split.is-stacked > .list
   overflow-x: auto;
 }
 
+/* 「폐기 전표 목록 N건」 — 제목 바로 옆에 건수(재고 잔액 목록과 같은 모양). */
+.stock-status-detail-head.disposal-tab-list-head {
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+.disposal-tab-list-head > .pane-title {
+  margin: 0;
+}
+
 /* 구획 안의 표도 칸 폭을 넘지 않게(구획 격자 열을 칸 폭으로 묶는다). */
 .stock-status-disposal-tab > .stock-status-detail-block {
   grid-template-columns: minmax(0, 1fr);
