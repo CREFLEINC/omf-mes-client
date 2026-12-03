@@ -8,6 +8,7 @@ import { BasisBar } from './basis-bar';
 import { DetailDialog } from './detail-dialog';
 import { ProgressFilterBar } from './filter-bar';
 import {
+  CANCELLED_STATUS,
   PAGE_SIZE,
   type ProgressFilters,
   readFilters,
@@ -24,7 +25,7 @@ import {
   withSort,
   withView,
 } from './filters';
-import { useItemNames, useProcessLookup, useProductionLineLookup } from './lookups';
+import { useItemNames, useProcessLookup, useProductionLineLookup, useShiftLookup } from './lookups';
 import { PageNav } from './page-nav';
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { readPageSizeParam, toPageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
@@ -59,6 +60,9 @@ const EMPTY_CONDITIONS = {
   statusCode: '',
   processId: '',
   keyword: '',
+  itemQ: '',
+  shiftId: '',
+  includeCancelled: false,
 };
 
 /** 일정 보기의 줄 순서 — 계획 시작이 이른 것부터. 날짜 축을 왼쪽에서 오른쪽으로 읽는 순서와 같다. */
@@ -133,6 +137,16 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
     });
   }, [isPeriodInAddress, periodFrom, periodTo, setSearchParams]);
 
+  const statuses = useWorkOrderStatusOptions();
+  /*
+   * 「취소 포함」을 끄면 마스터의 상태 가운데 취소만 빼고 조회한다(사용자 지시 2026-12-03). 받는 중이면 `null` — 조회를 미룬다.
+   * 받지 못했으면 빼지 않는다(상태로 거를 수 없는 것과 같은 처지).
+   */
+  const statusCodes = statuses.isPending
+    ? null
+    : statuses.isUnavailable
+      ? []
+      : statuses.options.map((option) => option.value);
   const list = useWorkOrderProgressList(
     toProgressListQuery(
       filters,
@@ -140,14 +154,18 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
       page,
       offsetMinutes,
       pageSize,
+      statusCodes,
     ),
   );
   /* 상태를 골랐을 때만 나간다 — 고르지 않았으면 목록의 요약이 이미 상태 전체를 센 것이다. */
-  const statusCounts = useWorkOrderStatusCounts(toStatusCountQuery(filters, offsetMinutes));
+  const statusCounts = useWorkOrderStatusCounts(
+    toStatusCountQuery(filters, offsetMinutes, statusCodes),
+  );
   const crew = useWorkOrderCrew(selectedWorkOrderId);
   const lines = useProductionLineLookup();
+  /* 교대 열 — 일정 · 표 두 보기(사용자 지시 2026-12-03). */
+  const shifts = useShiftLookup();
   const processes = useProcessLookup();
-  const statuses = useWorkOrderStatusOptions();
 
   /* ⛔ 「지금」이 아니라 **받아 낸 시각**이다 — 실패해도 낡은 수에 새 시각이 붙지 않는다. */
   const basisAt = list.dataUpdatedAt > 0 ? new Date(list.dataUpdatedAt) : today;
@@ -177,7 +195,10 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
   const initialFilters: ProgressFilters = { ...defaultPeriod(today), ...EMPTY_CONDITIONS };
 
   const apply = (next: ProgressFilters): void => {
-    setSearchParams(toAppliedSearchParams(searchParams, next, 1));
+    /* 「취소 포함」을 끄면 골라 둔 취소 칩도 푼다 — 취소 칩이 숨는데 그 상태로 걸려 있으면 풀 길이 없다. */
+    const statusCode =
+      !next.includeCancelled && next.statusCode === CANCELLED_STATUS ? '' : next.statusCode;
+    setSearchParams(toAppliedSearchParams(searchParams, { ...next, statusCode }, 1));
   };
 
   /* 상태 칩의 건수 — 상태를 뺀 조건 기준. 고른 상태가 없으면 목록의 요약이 곧 그것이다. */
@@ -201,7 +222,8 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
       setSearchParams(withSelectedWorkOrder(searchParams, target.workOrderId));
     };
   };
-  const isListLoading = list.isPending && list.fetchStatus !== 'idle';
+  /* 상태 선택지를 받는 동안 미룬 조회도 받는 중으로 본다 — 빈 목록 안내가 번쩍 보이지 않게. */
+  const isListLoading = (list.isPending && list.fetchStatus !== 'idle') || statusCodes === null;
 
   return (
     <>
@@ -230,6 +252,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             initialFilters={initialFilters}
             lineLookup={lines}
             processLookup={processes}
+            shiftLookup={shifts}
             onReset={() => {
               apply(initialFilters);
             }}
@@ -289,6 +312,8 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
               rows={rows}
               selectedWorkOrderId={selectedWorkOrderId}
               statusLabel={statusLabel}
+              rowOffset={(page - 1) * pageSize}
+              shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
               onSelect={select}
             />
           ) : (
@@ -302,6 +327,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
               sort={sort}
               statusLabel={statusLabel}
               selectedWorkOrderId={selectedWorkOrderId}
+              shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
               onSelect={select}
               onSort={(key) => {
                 setSearchParams(withSort(searchParams, nextSort(sort, key)));

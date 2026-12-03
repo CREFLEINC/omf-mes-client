@@ -149,7 +149,7 @@ describe('배포 대상 상세', () => {
     expect(screen.queryByText(t.effects.lotsValue(0))).not.toBeInTheDocument();
   });
 
-  it('확인이 필요한 작업지시를 목록의 확인 칸과 건수로 보이고, 상세는 그 줄만 펼친 채로 연다', async () => {
+  it('확인이 필요한 작업지시를 목록의 확인 칸과 건수로 보이고, 상세는 모든 줄을 펼친 채로 연다', async () => {
     const user = userEvent.setup();
     const checkOf = (id: number): SectionCheck =>
       id === 1
@@ -183,20 +183,24 @@ describe('배포 대상 상세', () => {
     expect(material()).toHaveAttribute('aria-expanded', 'true');
     expect(material()).toHaveTextContent(c.materialShort(1));
     expect(detail.getByText('선택 자재 1')).toBeVisible();
+    /* 이상 없는 줄도 펼친 채로 연다(사용자 지시 2026-12-03 「기본적으로 펴져 있는 상태」). */
     expect(detail.getByRole('button', { name: new RegExp(c.plan) })).toHaveAttribute(
       'aria-expanded',
-      'false',
+      'true',
     );
 
-    /* 이상 없는 작업지시로 옮기면 그 줄은 요약만 남는다. 손수 펼치면 작업지시를 바꿔도 펼친 채다. */
+    /* 다른 작업지시로 옮겨도 펼친 채다. 손수 접으면 작업지시를 바꿔도 접힌 채다. */
     await user.click(second);
-    expect(material()).toHaveAttribute('aria-expanded', 'false');
+    expect(material()).toHaveAttribute('aria-expanded', 'true');
+    /* 펼친 줄은 요약을 감춘다 — 아래 내용이 같은 값을 보인다(사용자 지시 2026-12-03). */
+    expect(material()).not.toHaveTextContent(c.materialKinds(2));
+    expect(detail.getByText('선택 자재 2')).toBeVisible();
+    await user.click(material());
     expect(material()).toHaveTextContent(c.materialKinds(2));
     expect(detail.queryByText('선택 자재 2')).toBeNull();
-    await user.click(material());
-    expect(detail.getByText('선택 자재 2')).toBeVisible();
     await user.click(first);
-    expect(detail.getByText('선택 자재 1')).toBeVisible();
+    expect(material()).toHaveAttribute('aria-expanded', 'false');
+    expect(detail.queryByText('선택 자재 1')).toBeNull();
   });
 
   it('자재가 없는 작업지시는 회색 「대상 없음」 표시와 칩 하나만 두고 펼치지 않는다', () => {

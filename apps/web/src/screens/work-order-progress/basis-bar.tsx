@@ -27,10 +27,11 @@ export const BasisBar = ({ basisAt, onRefresh }: BasisBarProps) => (
   <div className="list-detail-toolbar">
     {/* `yyyy-MM-dd HH:mm`(보는 사람 시계 · ⭐ 관리웹 날짜 표기 통일 · 사용자 지시 2026-10-19). */}
     <span className="dashboard-refresh-status">{t.label(formatLocalDateTime(basisAt))}</span>
+    {/* 외곽선 없이 글자 · 아이콘만(사용자 지시 2026-12-03). 글자색은 다른 화면 「갱신」과 같다. */}
     <Button
-      variant="outlined"
+      variant="text"
       size="sm"
-      className="stock-status-refresh-button"
+      className="stock-status-refresh-button is-plain"
       leadingIcon={<Icon name="refresh" size={18} />}
       onClick={onRefresh}
     >
