@@ -50,11 +50,13 @@ const renderForm = (
 };
 
 describe('HeaderForm — 계약이 받는 두 값', () => {
-  it('조정 사유와 ERP 송신 두 칸이 선다', () => {
+  /* ERP 송신 스위치는 두지 않는다 — 서버가 재고조정을 ERP 로 보내지 않는다(omf-all-around#401). */
+  it('조정 사유 한 칸만 서고 ERP 송신 스위치는 없다', () => {
     renderForm();
 
     expect(screen.getByLabelText(t.fields.reasonCode)).toBeInTheDocument();
-    expect(screen.getByLabelText(t.fields.sendToErp)).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByText('ERP 송신')).not.toBeInTheDocument();
   });
 
   /** 헤더 사유는 계약 필수다 — 필수 표시가 붙는다. */
@@ -95,27 +97,6 @@ describe('HeaderForm — 계약이 받는 두 값', () => {
       expect(onChange).toHaveBeenCalledWith({ reasonCode: code });
     },
   );
-
-  /** ⭐ **기본값이 켬이다**(D-11) — 계약 기본값과 같다. */
-  it('ERP 송신이 켠 채로 보인다', () => {
-    renderForm();
-
-    expect(screen.getByLabelText(t.fields.sendToErp)).toBeChecked();
-  });
-
-  it('ERP 송신을 끄면 거짓이 올라간다', async () => {
-    const { onChange, user } = renderForm();
-
-    await user.click(screen.getByLabelText(t.fields.sendToErp));
-
-    expect(onChange).toHaveBeenCalledWith({ sendToErp: false });
-  });
-
-  it('꺼진 상태가 그대로 보인다', () => {
-    renderForm({ sendToErp: false });
-
-    expect(screen.getByLabelText(t.fields.sendToErp)).not.toBeChecked();
-  });
 });
 
 describe('HeaderForm — 선택지가 0건일 때', () => {
@@ -169,22 +150,19 @@ describe('HeaderForm — 서버 오류와 잠금', () => {
   });
 
   /**
-   * **두 칸이 함께 잠긴다**(C26). 나가는 중과 이미 등록한 뒤가 같은 잠금을 쓴다 —
-   * 한 칸만 잠그면 그 자리가 곧 「보낸 것과 화면이 갈리는」 경로가 된다.
+   * **조정 사유 칸이 잠긴다**(C26). 나가는 중과 이미 등록한 뒤가 같은 잠금을 쓴다.
    */
-  it('잠기면 두 칸이 모두 잠긴다', () => {
+  it('잠기면 조정 사유 칸이 잠긴다', () => {
     renderForm({}, { isLocked: true });
 
     expect(screen.getByLabelText(t.fields.reasonCode)).toBeDisabled();
-    expect(screen.getByLabelText(t.fields.sendToErp)).toBeDisabled();
   });
 
-  /** 짝 방향 — 잠기지 않았으면 둘 다 열려 있다. 「늘 잠근다」로 통과하지 않게 한다. */
-  it('잠기지 않았으면 두 칸이 모두 열려 있다', () => {
+  /** 짝 방향 — 잠기지 않았으면 열려 있다. 「늘 잠근다」로 통과하지 않게 한다. */
+  it('잠기지 않았으면 조정 사유 칸이 열려 있다', () => {
     renderForm();
 
     expect(screen.getByLabelText(t.fields.reasonCode)).toBeEnabled();
-    expect(screen.getByLabelText(t.fields.sendToErp)).toBeEnabled();
   });
 
   /**

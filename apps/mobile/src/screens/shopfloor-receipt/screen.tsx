@@ -9,7 +9,7 @@ import { Button } from '../../patterns/button';
 import { ChoiceCard } from '../../patterns/choice-card';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useCodeValues } from '../../patterns/code-values';
-import { useLotNos } from '../../patterns/handling-units';
+import { useLotNos } from '../../patterns/lot-nos';
 import { playErrorTone } from '../../patterns/error-tone';
 import { PUTAWAY_STAGING, WAREHOUSE_WHOLE, useLocation } from '../../patterns/locations';
 import { uomLabelOf, useItemCodes, useItemLabels, useUomCodes } from '../../patterns/masters';

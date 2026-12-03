@@ -15,8 +15,8 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 
 import { toPng } from './label-canvas.mjs';
-import { renderLocationLabel, renderLotLabel, renderShippingLabel } from './label-layout.mjs';
-import { renderLocationTspl, renderLotTspl, renderShippingTspl } from './label-tspl.mjs';
+import { renderLocationLabel, renderLotLabel } from './label-layout.mjs';
+import { renderLocationTspl, renderLotTspl } from './label-tspl.mjs';
 import { networkInterfaces } from 'node:os';
 
 import { writeMergedSpec } from '../merge-spec.mjs';
@@ -543,8 +543,10 @@ on('GET', '/integration/outbound-item-settings', () => {
  * 적어 두었고, 화면 문서 118건에서 그 하나를 빼면 정확히 117건이며 묶음별 건수도 실측과 같다
  * (`01` 26 · `02` 24 · `03` 6 · `04` 18 · `05` 17 · `06` 14 · `CO` 12).
  * ⚠ 그 뒤 적치 규칙 `W-06-14` 를 지웠다(서버 #907 · 적치 규칙 제거) — 116건, `06` 13.
- * ⛔ **통합·폐지된 POP 화면(`P-02-05` · `P-02-06` · `P-02-07` · `P-04-02`)은 빼지 않는다** —
+ * ⛔ **통합·폐지된 POP 화면(`P-02-05` · `P-02-06` · `P-02-07`)은 빼지 않는다** —
  * 빼면 실측 건수와 어긋난다. 계약이 이름을 집어 뺀 것은 `W-06-13` 하나뿐이다.
+ * ⚠ 포장 · 출하 단위 화면(`M-04-03` · `P-04-01` · `P-04-02` · `P-04-04`)은 서버 권한 목록에서 빠져 함께 뺐다
+ *   (사용자 결정 2026-12-03).
  *
  * ⭐ `groupCode` 는 코드의 가운데 마디다 — 격자를 도메인으로 묶는 축이고, 묶지 않으면 관리자가
  * 열 117개를 옆으로 끝없이 넘긴다.
@@ -612,12 +614,8 @@ const APP_PERMISSIONS = [
   /* ⭐ 설계보다 앞서 만든 화면이다 — 화면 코드는 사용자 결정(omf-all-around#107 · 서버 장부 P-51). */
   { code: 'W-03-11', name: 'PQC 검사 등록·조회', groupCode: '03' },
   { code: 'M-04-01', name: '제품LOT 피킹 스캔', groupCode: '04' },
-  { code: 'M-04-03', name: '포장 재구성 스캔', groupCode: '04' },
   { code: 'M-04-04', name: '제품입고·적치', groupCode: '04' },
-  { code: 'P-04-01', name: '출하 실적 등록', groupCode: '04' },
-  { code: 'P-04-02', name: '납품·포장 라벨 출력', groupCode: '04' },
   { code: 'P-04-03', name: '재작업 실적 등록', groupCode: '04' },
-  { code: 'P-04-04', name: '재구성 신규 라벨 발행', groupCode: '04' },
   { code: 'W-04-01', name: '출하작업지시 생성', groupCode: '04' },
   { code: 'W-04-02', name: '출하 예정 목록', groupCode: '04' },
   { code: 'W-04-03', name: 'OQC 출하검사 판정', groupCode: '04' },
@@ -1044,9 +1042,7 @@ const POP_FIXED_PERMISSIONS = [
   'P-02-12',
   'P-02-13',
   'P-02-14',
-  'P-04-01',
   'P-04-03',
-  'P-04-04',
   'P-04-06',
   'P-05-01',
   'P-05-02',
@@ -2418,13 +2414,6 @@ const MOCK_HANDOVER_TYPES = [
     '출하지시가 공장이 정해진 채 등록되거나 공장이 처음 정해질 때',
     'SHIPMENT_REQUEST',
   ],
-  [
-    'SHIPMENT_PACKING_REQUESTED',
-    '출하 포장',
-    'Đóng gói xuất hàng',
-    '출하 처리로 출하가 생길 때',
-    'SHIPMENT',
-  ],
 ].map(([alertTypeCode, name, nameVi, description, targetTypeCode]) => ({
   alertTypeCode,
   name,
@@ -2737,9 +2726,7 @@ on('GET', '/mdm/terminals/{terminalId}/accessible-screens', () => ({
     'P-02-12',
     'P-02-13',
     'P-02-14',
-    'P-04-01',
     'P-04-03',
-    'P-04-04',
     'P-04-06',
     'P-05-01',
     'P-05-02',
@@ -3123,37 +3110,7 @@ on('GET', '/app/document-issues', (_params, query) => {
 
 on('POST', '/app/document-issues', (_params, _query, body, headers) =>
   idempotent('app.document-issues:create', headers, () => {
-    /*
-     * 납품 라벨의 대상은 출하 단위다 — 서버 `document-issue-create-rules.ts` DELIVERY_LABEL:
-     * 마감(CLOSED)된 단위만 발행하고, 아니면 422 STATE_LOCKED(`targets[i].targetId`).
-     */
-    const lockedAt = (body?.targets ?? []).findIndex(
-      (target) =>
-        target.targetTypeCode === 'SHIPPING_UNIT' &&
-        state.shippingUnits.find((row) => row.shippingUnitId === target.targetId)?.statusCode !==
-          'CLOSED',
-    );
-    if (lockedAt >= 0) {
-      return {
-        status: 422,
-        created: {
-          errors: [
-            {
-              scope: 'field',
-              field: `targets[${String(lockedAt)}].targetId`,
-              code: 'STATE_LOCKED',
-              message: '마감된 출하 단위만 납품 라벨을 발행할 수 있습니다.',
-            },
-          ],
-        },
-      };
-    }
-
     const items = (body?.targets ?? []).map((target) => {
-      const shippingUnit =
-        target.targetTypeCode === 'SHIPPING_UNIT'
-          ? state.shippingUnits.find((row) => row.shippingUnitId === target.targetId)
-          : undefined;
       const lot = state.lots.find((row) => row.lotId === (target.lotId ?? target.targetId));
       const location = state.locations.find((row) => row.locationId === target.targetId);
       const issueSeq =
@@ -3168,10 +3125,9 @@ on('POST', '/app/document-issues', (_params, _query, body, headers) =>
         documentTypeCode: body.documentTypeCode,
         targetTypeCode: target.targetTypeCode,
         targetId: target.targetId,
-        /* 출하 단위는 LOT 이 여럿이라 null 이다(서버 U-18). */
-        lotId: shippingUnit === undefined ? target.lotId : null,
+        lotId: target.lotId,
         /* 계약의 DocumentIssue 가 LOT 번호를 함께 낸다 — 화면의 결과 띠가 이 값을 읽는다. */
-        lotNo: shippingUnit === undefined ? (lot?.lotNo ?? null) : null,
+        lotNo: lot?.lotNo ?? null,
         issueSeq,
         reissueReasonCode: issueSeq > 1 ? body.reissueReasonCode : null,
         issuedBy: 1001,
@@ -3186,12 +3142,7 @@ on('POST', '/app/document-issues', (_params, _query, body, headers) =>
         target: {
           targetTypeCode: target.targetTypeCode,
           targetId: target.targetId,
-          displayName:
-            shippingUnit?.shippingUnitNo ??
-            location?.locationCode ??
-            lot?.lotNo ??
-            String(target.targetId),
-          ...(shippingUnit === undefined ? {} : { screenId: 'P-04-05' }),
+          displayName: location?.locationCode ?? lot?.lotNo ?? String(target.targetId),
         },
       };
     });
@@ -3256,37 +3207,6 @@ const garbled = (value, fallback) => {
 const itemOf = (itemId) => state.items.find((row) => row.itemId === itemId);
 const uomOf = (uomId) => state.uoms.find((row) => row.uomId === uomId);
 
-/** 출하용 100×60mm 라벨에 실을 값. 씨앗에 없는 자리는 사양 예시의 자리표시를 쓴다. */
-const shippingValues = (issue) => {
-  const unit = state.handlingUnits.find((row) => row.handlingUnitId === issue.targetId);
-  const contents = state.handlingUnitContents.filter(
-    (row) => row.handlingUnitId === issue.targetId,
-  );
-  const first = contents[0];
-  const item = first === undefined ? undefined : itemOf(first.itemId);
-  const lot = state.lots.find((row) => row.lotId === first?.lotId);
-  const quantity = contents.reduce((total, row) => total + Number(row.qty ?? 0), 0);
-
-  return {
-    type: 'SHIP',
-    status: ascii(unit?.statusCode, 'RELEASED'),
-    /*
-     * 납품처는 씨앗에 출하가 없어 채울 자리가 없다.
-     * ⛔ **고객사로 읽힐 값을 두지 않는다**(공개 저장소). 자리를 채우는 합성값이다.
-     */
-    shipTo: 'SAMPLE CUSTOMER CO., LTD.',
-    customerPartNo: ascii(item?.customerItemCode, ascii(item?.itemCode, 'SAMPLE-CP-0001')),
-    partNo: ascii(item?.itemCode, 'SAMPLE-FG-0001'),
-    partName: ascii(item?.labelName, ascii(item?.itemCode, 'SAMPLE PART')),
-    lotNo: ascii(lot?.lotNo, 'SAMPLE-LOT-0001'),
-    qty: `${quantity > 0 ? quantity.toLocaleString('en-US') : '100'} ${ascii(uomOf(first?.uomId)?.uomCode, 'EA')}`,
-    boxNo: ascii(unit?.handlingUnitNo?.slice(-5), '07/40'),
-    shipmentNo: ascii(unit?.handlingUnitNo, 'SAMPLE-SH-0001'),
-    shipDt: labelDateTime(issue.issuedAt),
-    seed: issue.documentIssueLogId,
-  };
-};
-
 /**
  * 그 발행이 가리키는 «라인»의 수량. 없으면 `null` — 부르는 쪽이 LOT 수량으로 물러선다.
  *
@@ -3342,19 +3262,6 @@ const locationValues = (issue) => {
 };
 
 /**
- * **출하 계열은 `DELIVERY_LABEL` 하나뿐이다.** 나머지는 전부 표준 80×30 이다(사용자 확인 2026-09-08).
- *
- * ⛔ **포장 라벨을 여기 넣지 않는다.** 이름이 「출하 계열」처럼 보인다는 이유로 함께 두었더니
- *    포장 라벨·인식표 재출력이 100×60 으로 나왔다 — 화면에서 실측으로 잡힌 결함이다.
- *
- * ⚠ **100×60 인 라벨이 하나 더 생겼다** — Location 고정 표지다(사용자 확정 2026-09-16 · #1312).
- *   그렇다고 이 목록에 넣지 않는다 — 이 목록은 「크기」가 아니라 **「출하용 서식으로 그린다」** 는
- *   뜻이고, 위치 라벨은 자기 서식이 따로 있다. 위 사고가 난 까닭이 정확히 **크기로 뭉뚱그린 것**이라,
- *   종류를 하나씩 세는 형태를 지킨다.
- */
-const SHIPPING_TYPES = ['DELIVERY_LABEL'];
-
-/**
  * 이 단말이 쓸 수 있는 프린터.
  *
  * ⚠ **계약상 이 목록은 «서버»가 가진다**(`/app/printers` — 「이 단말이 쓸 수 있는 프린터」).
@@ -3385,8 +3292,6 @@ on('GET', '/app/printers', () => {
           'GOODS_ISSUE_QR',
           'PRODUCTION_LOT_LABEL',
           'IDENTIFICATION_TAG',
-          'PACKING_LABEL',
-          'DELIVERY_LABEL',
           /* Location 고정 표지(#1312). 빠져 있으면 화면의 프린터 고르는 칸이 빈 목록이 된다. */
           'LOCATION_LABEL',
         ],
@@ -3413,12 +3318,8 @@ on('GET', '/app/document-issues/{documentIssueLogId}/rendition', (params, query)
     (row) => row.documentIssueLogId === Number(params.documentIssueLogId),
   );
   /*
-   * 발행 기록이 없어도 그린다 — 인쇄 경로 확인이 기록 유무에 막히지 않게 한다.
-   *
-   * ⛔ **모르는 유형을 출하 계열로 «추측하지» 않는다.** 기본값을 `PACKING_LABEL` 로 두었더니
-   *    씨앗에 없는 발행 기록이 전부 100×60 출하 라벨로 나왔다 — 재출력 목록은 씨앗이 아니라
-   *    계약 예시 서버가 답하므로 그 화면 전부가 여기로 떨어진다(실측 2026-09-08: 인식표
-   *    재출력이 출하 라벨로 떴다). 모르면 **표준 80×30** 을 그린다.
+   * 발행 기록이 없어도 그린다 — 인쇄 경로 확인이 기록 유무에 막히지 않게 한다. 모르는 유형은
+   * **표준 80×30** 을 그린다.
    */
   const target = issue ?? {
     documentIssueLogId: Number(params.documentIssueLogId) || 1,
@@ -3426,15 +3327,12 @@ on('GET', '/app/document-issues/{documentIssueLogId}/rendition', (params, query)
     issuedAt: new Date().toISOString(),
   };
 
-  const isShipping = SHIPPING_TYPES.includes(target.documentTypeCode);
   const isLocation = target.documentTypeCode === 'LOCATION_LABEL';
 
   if (format === 'tspl') {
     const commands = isLocation
       ? renderLocationTspl(locationValues(target))
-      : isShipping
-        ? renderShippingTspl(shippingValues(target))
-        : renderLotTspl(lotValues(target));
+      : renderLotTspl(lotValues(target));
 
     return {
       binary: {
@@ -3446,9 +3344,7 @@ on('GET', '/app/document-issues/{documentIssueLogId}/rendition', (params, query)
 
   const canvas = isLocation
     ? renderLocationLabel(locationValues(target))
-    : isShipping
-      ? renderShippingLabel(shippingValues(target))
-      : renderLotLabel(lotValues(target));
+    : renderLotLabel(lotValues(target));
 
   return { binary: { contentType: 'image/png', bytes: toPng(canvas) } };
 });
@@ -3465,14 +3361,6 @@ on('POST', '/app/document-issues/{documentIssueLogId}:report-print', (params, _q
 
 /* ── 재고 ─────────────────────────────────────────────────── */
 
-const withLabelIssued = (handlingUnit) => ({
-  ...handlingUnit,
-  labelIssued: state.documentIssues.some(
-    (issue) =>
-      issue.targetTypeCode === 'HANDLING_UNIT' && issue.targetId === handlingUnit.handlingUnitId,
-  ),
-});
-
 on('GET', '/inventory/balances', (_p, query) =>
   page(
     keep(state.balances, [
@@ -3485,216 +3373,6 @@ on('GET', '/inventory/balances', (_p, query) =>
     query,
   ),
 );
-
-on('GET', '/inventory/handling-units', (_p, query) =>
-  page(
-    keep(state.handlingUnits.map(withLabelIssued), [
-      contains(query, 'q', 'handlingUnitNo'),
-      byNum(query, 'warehouseId', 'warehouseId'),
-      byNum(query, 'locationId', 'locationId'),
-      byText(query, 'handlingUnitTypeCode', 'handlingUnitTypeCode'),
-      byText(query, 'statusCode', 'statusCode'),
-      (row) => {
-        const asked = bool(query, 'labelIssued');
-        return asked === null || row.labelIssued === asked;
-      },
-      (row) => {
-        const lotId = num(query, 'lotId');
-        return (
-          lotId === null ||
-          state.handlingUnitContents.some(
-            (content) => content.handlingUnitId === row.handlingUnitId && content.lotId === lotId,
-          )
-        );
-      },
-    ]),
-    query,
-  ),
-);
-
-on('GET', '/inventory/handling-units/{handlingUnitId}', (params) => {
-  const id = Number(params.handlingUnitId);
-  const handlingUnit = state.handlingUnits.find((each) => each.handlingUnitId === id);
-
-  return handlingUnit === undefined
-    ? null
-    : {
-        handlingUnit: withLabelIssued(handlingUnit),
-        contents: state.handlingUnitContents.filter((each) => each.handlingUnitId === id),
-      };
-});
-
-on('GET', '/inventory/handling-units/{handlingUnitId}/contents', (params) => ({
-  items: state.handlingUnitContents.filter(
-    (each) => each.handlingUnitId === Number(params.handlingUnitId),
-  ),
-}));
-
-on('POST', '/inventory/handling-units', (_p, _q, body) => {
-  const handlingUnitId = newId();
-  const created = {
-    handlingUnitId,
-    handlingUnitNo: `HU-2026-${String(handlingUnitId).slice(-6)}`,
-    handlingUnitTypeCode: body?.handlingUnitTypeCode ?? 'BOX',
-    parentHandlingUnitId: body?.parentHandlingUnitId ?? null,
-    warehouseId: body?.warehouseId ?? null,
-    locationId: body?.locationId ?? null,
-    statusCode: 'ACTIVE',
-  };
-
-  state.handlingUnits.push(created);
-
-  const contents = (body?.contents ?? []).map((content) => ({
-    handlingUnitContentId: newId(),
-    handlingUnitId,
-    ...content,
-  }));
-
-  state.handlingUnitContents.push(...contents);
-
-  /* 계약의 201 은 HandlingUnitDetailResponse 다 — 취급 단위만 내리면 화면이 번호를 못 읽는다. */
-  return { created: { handlingUnit: withLabelIssued(created), contents }, status: 201 };
-});
-
-on('DELETE', '/inventory/handling-units/{handlingUnitId}', (params) => {
-  const id = Number(params.handlingUnitId);
-  const index = state.handlingUnits.findIndex((each) => each.handlingUnitId === id);
-
-  if (index < 0) return null;
-
-  const handlingUnit = state.handlingUnits[index];
-  const hasContents = state.handlingUnitContents.some((each) => each.handlingUnitId === id);
-
-  if (hasContents || handlingUnit.statusCode === 'PACKED') {
-    return {
-      status: 409,
-      created: {
-        code: 'HANDLING_UNIT_DELETE_CONFLICT',
-        message: '내용물이 있거나 이미 확정된 포장 단위는 취소할 수 없습니다.',
-        errors: [],
-      },
-    };
-  }
-
-  state.handlingUnits.splice(index, 1);
-  return { status: 204, created: undefined };
-});
-
-/*
- * 포장 확정 — 내용물 N 행이 한 트랜잭션으로 실린다(P-02-08 · 계약 :pack).
- *
- * 씨앗에 두지 않으면 Prism 이 받아 계약의 «첫» 응답인 400 을 돌려준다 — 화면을 손으로
- * 확인하는 사람은 자기 입력이 틀린 줄 안다.
- *
- * 치환이라 요청에서 빠진 줄은 지워진다. 빈 내용물은 계약대로 400 이다.
- */
-on('POST', '/inventory/handling-units/{handlingUnitId}:pack', (params, _q, body) => {
-  const id = Number(params.handlingUnitId);
-  const handlingUnit = state.handlingUnits.find((each) => each.handlingUnitId === id);
-
-  if (handlingUnit === undefined) return null;
-
-  const items = body?.contents ?? [];
-
-  if (items.length === 0) {
-    return {
-      status: 400,
-      created: {
-        errors: [{ scope: 'request', code: 'EMPTY_CONTENTS', message: '담은 것이 없습니다.' }],
-      },
-    };
-  }
-
-  if (handlingUnit.statusCode === 'PACKED') {
-    return {
-      status: 409,
-      created: {
-        errors: [{ scope: 'request', code: 'ALREADY_PACKED', message: '이미 확정된 포장입니다.' }],
-      },
-    };
-  }
-
-  state.handlingUnitContents = state.handlingUnitContents.filter(
-    (each) => each.handlingUnitId !== id,
-  );
-
-  const contents = items.map((content) => ({
-    handlingUnitContentId: newId(),
-    handlingUnitId: id,
-    ...content,
-  }));
-
-  state.handlingUnitContents.push(...contents);
-  handlingUnit.statusCode = 'PACKED';
-
-  return { handlingUnit: withLabelIssued(handlingUnit), contents };
-});
-
-/* 치환이라 요청에서 빠진 줄은 지워진다. 실서버와 같은 성격이어야 화면이 그것을 시험할 수 있다. */
-/*
- * 구성 치환. 계약이 이 치환에 재구성 이력을 함께 남기게 했다 - 남기지 않으면 되돌리기가
- * 없는 화면에서 수량이 왜 달라졌는지를 되짚을 자리가 없다.
- */
-on('PUT', '/inventory/handling-units/{handlingUnitId}/contents', (params, _q, body) => {
-  const id = Number(params.handlingUnitId);
-  const before = state.handlingUnitContents.filter((each) => each.handlingUnitId === id);
-
-  state.handlingUnitContents = state.handlingUnitContents.filter(
-    (each) => each.handlingUnitId !== id,
-  );
-
-  const items = (body?.items ?? []).map((content) => ({
-    handlingUnitContentId: newId(),
-    handlingUnitId: id,
-    ...content,
-  }));
-
-  state.handlingUnitContents.push(...items);
-
-  const keyOf = (row) => `${String(row.itemId)}/${String(row.lotId)}`;
-  const after = new Map(items.map((row) => [keyOf(row), row.qty]));
-  const seen = new Map(before.map((row) => [keyOf(row), row]));
-
-  for (const row of items) {
-    if (!seen.has(keyOf(row))) {
-      seen.set(keyOf(row), { ...row, qty: 0 });
-    }
-  }
-
-  state.repackEvents.push({
-    repackEventId: newId(),
-    handlingUnitId: id,
-    /* 유형을 실을 칸이 치환 본문에 없다. 서버가 정하는 자리라 재구성으로 둔다. */
-    repackTypeCode: 'RECONFIGURE',
-    performedBy: 1001,
-    occurredAt: new Date().toISOString(),
-    lines: [...seen.values()].map((row) => ({
-      handlingUnitId: id,
-      roleCode: 'SOURCE',
-      itemId: row.itemId,
-      lotId: row.lotId,
-      qtyBefore: row.qty,
-      qtyAfter: after.get(keyOf(row)) ?? 0,
-    })),
-  });
-
-  return { items };
-});
-
-on('GET', '/inventory/handling-units/{handlingUnitId}/repack-events', (params) => {
-  const id = Number(params.handlingUnitId);
-
-  /*
-   * ⚠ **줄까지 본다.** 사건이 들고 있는 `handlingUnitId` 만 보면 분할로 «새로 생긴» 쪽으로
-   *   물었을 때 아무것도 답하지 않는다 — 그 포장은 사건의 줄에만 나온다. 라벨을 기다리는
-   *   것이 바로 그 새 포장이라, 화면이 자기를 만든 사건을 영영 못 찾는다.
-   */
-  return {
-    items: state.repackEvents.filter(
-      (each) => each.handlingUnitId === id || each.lines.some((line) => line.handlingUnitId === id),
-    ),
-  };
-});
 
 /* ── 물류 ─────────────────────────────────────────────────── */
 
@@ -4940,36 +4618,11 @@ on('POST', '/logistics/goods-receipts', (_p, _q, body) => {
 
 const shipmentEtag = (shipment) => `W/"${String(shipment.versionNo ?? 1)}"`;
 
-/* ── 출하 단위 (P-04-05 · SHIP-UNIT-01) 가 보는 상자 저장소 ─────── */
-
-/** 출하 단위 행과 상자 연결. 연결은 상자 하나가 한 단위에만 든다(서버 PK 가 handling_unit_id). */
-state.shippingUnits = [];
-state.shippingUnitBoxes = [];
-
-/** 상자의 배분 — 상자를 출하에 잇는 근거(서버 `shipment_lot_allocation.handling_unit_id`). */
-const boxAllocationsOf = (handlingUnitId) =>
-  state.shipments.flatMap((shipment) =>
-    (shipment.lines ?? [])
-      .flatMap((line) => line.allocations ?? [])
-      .filter((allocation) => allocation.handlingUnitId === handlingUnitId)
-      .map((allocation) => ({ ...allocation, shipmentId: shipment.shipmentId })),
-  );
-
-/** 서버 `unassignedPackedBoxCounts` — PACKED 이고 어느 단위에도 안 든 상자를 중복 없이 센다. */
-const unassignedPackedBoxCountOf = (shipment) => {
-  const ids = new Set(
-    (shipment.lines ?? [])
-      .flatMap((line) => line.allocations ?? [])
-      .map((allocation) => allocation.handlingUnitId)
-      .filter((id) => id !== undefined && id !== null),
-  );
-
-  return [...ids].filter(
-    (id) =>
-      state.handlingUnits.find((unit) => unit.handlingUnitId === id)?.statusCode === 'PACKED' &&
-      !state.shippingUnitBoxes.some((link) => link.handlingUnitId === id),
-  ).length;
-};
+/** 서버 오류 필터가 NotFoundException 을 바꾼 봉투. */
+const notFound = (message) => ({
+  status: 404,
+  created: { errors: [{ scope: 'screen', code: 'NOT_FOUND', message }] },
+});
 
 on('GET', '/logistics/shipments', (_p, query) => {
   const shipmentNo = query.get('shipmentNo');
@@ -4998,138 +4651,9 @@ on('GET', '/logistics/shipments', (_p, query) => {
       (row) => to === null || (row.shippedAt ?? '').slice(0, 10) <= to,
       (row) => lotId === null || allocationsOf(row).some((each) => each.lotId === lotId),
       (row) => q === null || q === '' || row.shipmentNo.toUpperCase().includes(q.toUpperCase()),
-      /* 서버 `UNASSIGNED_PACKED_BOX_SQL` — `true` 일 때만 절을 건다. */
-      (row) =>
-        bool(query, 'hasUnassignedPackedBox') !== true || unassignedPackedBoxCountOf(row) > 0,
-    ]).map((row) => ({ ...row, unassignedPackedBoxCount: unassignedPackedBoxCountOf(row) })),
+    ]),
     query,
   );
-});
-
-/*
- * 출하 LOT 배분 (P-04-01 Packing 실적 등록) — **판정을 서버가 낸다.**
- *
- * 계약 예시 서버로 넘기면 어떤 값에도 `matched: true` 로 답해, 「틀린 LOT 을 읽었을 때」를
- * 손으로 볼 수 없다(실측). 씨앗이 가진 배분으로 그 갈림을 만든다.
- */
-const allocationRows = () =>
-  state.shipments.flatMap((shipment) => {
-    const request = state.shipmentRequests.find(
-      (row) => row.shipmentRequestId === shipment.shipmentRequestId,
-    );
-    const customer = state.partners.find((row) => row.partnerId === request?.customerId);
-
-    return (shipment.lines ?? []).flatMap((line) =>
-      (line.allocations ?? []).map((allocation) => ({
-        ...allocation,
-        shipmentRequestNo: request?.shipmentRequestNo,
-        customerName: customer?.partnerName,
-        shippingInspectionStatusCode:
-          allocation.shippingInspectionStatusCode ?? (allocation.oqcPassed ? 'PASSED' : 'PENDING'),
-      })),
-    );
-  });
-
-const shipmentNoOf = (shipmentId) =>
-  state.shipments.find((row) => row.shipmentId === shipmentId)?.shipmentNo ?? '';
-
-const deliveryLabelNoOf = (row) =>
-  `DL-${shipmentNoOf(row.shipmentId)}-${String(row.shipmentLotAllocationId)}`;
-
-on('GET', '/logistics/shipment-lot-allocations', (_p, query) => {
-  const shipmentId = num(query, 'shipmentId');
-  const q = query.get('q');
-  const lotQ = query.get('lotQ');
-  const unpackedOnly = bool(query, 'unpackedOnly');
-  const oqcPassed = bool(query, 'oqcPassed');
-  const rows = allocationRows();
-  const hit = (value, needle) =>
-    String(value ?? '')
-      .toUpperCase()
-      .includes(needle);
-
-  /* 기존 납품라벨 재진입 — q의 검색 축은 납품라벨 번호 하나다. */
-  if (q !== null) {
-    const needle = q.trim().toUpperCase();
-
-    return page(
-      needle === '' ? [] : rows.filter((row) => hit(deliveryLabelNoOf(row), needle)),
-      query,
-    );
-  }
-
-  /* ② 생산LOT 스캔 — 이 출하에 배분된 LOT 인가. 아니면 사유를 붙여 «아니다»로 답한다. */
-  if (lotQ !== null) {
-    const needle = lotQ.trim().toUpperCase();
-    const matched = rows.filter(
-      (row) => row.shipmentId === shipmentId && needle !== '' && hit(row.lotNo, needle),
-    );
-
-    return matched.length > 0
-      ? { ...page(matched, query), match: { matched: true } }
-      : {
-          ...page([], query),
-          match: { matched: false, reasonCode: 'LOT_NOT_ALLOCATED' },
-        };
-  }
-
-  /*
-   * ③ 진행 표시 — 이 출하의 배분 전부.
-   *
-   * 포장·LOT 축을 실제로 건다. 무시하면 무엇을 물어도 배분이 있는 것으로 답해, 포장 재구성이
-   * 어떤 포장을 스캔하든 「출하에 배분됐다」로 막힌다.
-   */
-  const handlingUnitId = num(query, 'handlingUnitId');
-  const lotId = num(query, 'lotId');
-
-  return page(
-    rows.filter(
-      (row) =>
-        (shipmentId === null || row.shipmentId === shipmentId) &&
-        (handlingUnitId === null || row.handlingUnitId === handlingUnitId) &&
-        (lotId === null || row.lotId === lotId) &&
-        (unpackedOnly !== true || row.allocatedQty - row.packedQty > 0) &&
-        (oqcPassed === null || row.oqcPassed === oqcPassed),
-    ),
-    query,
-  );
-});
-
-on(
-  'GET',
-  '/logistics/shipment-lot-allocations/{shipmentLotAllocationId}',
-  (params) =>
-    allocationRows().find(
-      (row) => row.shipmentLotAllocationId === Number(params.shipmentLotAllocationId),
-    ) ?? null,
-);
-
-on('PUT', '/logistics/shipment-lot-allocations/{shipmentLotAllocationId}', (params, _q, body) => {
-  const id = Number(params.shipmentLotAllocationId);
-  const allocation = state.shipments
-    .flatMap((shipment) => shipment.lines ?? [])
-    .flatMap((line) => line.allocations ?? [])
-    .find((row) => row.shipmentLotAllocationId === id);
-
-  if (allocation === undefined) return null;
-
-  if (
-    allocation.handlingUnitId !== undefined &&
-    allocation.handlingUnitId !== null &&
-    allocation.handlingUnitId !== body?.handlingUnitId
-  ) {
-    return {
-      status: 409,
-      created: {
-        code: 'ALLOCATION_ALREADY_PACKED',
-        message: '이미 다른 포장 단위에 연결된 배분입니다.',
-        errors: [],
-      },
-    };
-  }
-
-  allocation.handlingUnitId = body?.handlingUnitId;
-  return allocationRows().find((row) => row.shipmentLotAllocationId === id);
 });
 
 on('GET', '/logistics/shipments/{shipmentId}', (params) => {
@@ -5137,272 +4661,6 @@ on('GET', '/logistics/shipments/{shipmentId}', (params) => {
   return shipment === undefined
     ? null
     : { created: shipment, status: 200, headers: { ETag: shipmentEtag(shipment) } };
-});
-
-/*
- * 출하 단위 — 서버 `src/logistics/shipping-unit/` 를 옮겨 적은 최소 구현.
- *
- * ⭐ ETag 는 서버 `setEtag` 처럼 따옴표 없는 `version_no` 다. 생성 1 · 넣기/빼기/마감마다 +1.
- * ⚠ 실서버와 다름: 단말 공장 범위 · X-Worker-No 요구(401) · 취소된 출하 · 포장 실적 없음 ·
- *   다른 출하 거절 · 목록 질의(GET 목록)를 두지 않았다 — 화면 흐름 확인용 최소 범위(2026-09-17 지시).
- */
-const shippingUnitEtag = (unit) => String(unit.versionNo);
-
-/** 서버 `parseIfMatch` — `5` · `"5"` · `W/"5"` 를 받는다. */
-const ifMatchVersionOf = (headers) => {
-  const match = /^(?:"(\d+)"|(\d+))$/.exec((headers['if-match'] ?? '').trim().replace(/^W\//i, ''));
-  return match === null ? null : Number(match[1] ?? match[2]);
-};
-
-/** 서버 오류 필터가 NotFoundException 을 바꾼 봉투. */
-const notFound = (message) => ({
-  status: 404,
-  created: { errors: [{ scope: 'screen', code: 'NOT_FOUND', message }] },
-});
-
-const partnerRefOf = (partnerId) => {
-  const partner = state.partners.find((row) => row.partnerId === partnerId);
-  return {
-    partnerId,
-    partnerCode: partner?.partnerCode ?? '',
-    partnerName: partner?.partnerName ?? '',
-  };
-};
-
-const shippingUnitView = (unit) => {
-  const shipment = state.shipments.find((row) => row.shipmentId === unit.shipmentId);
-  const request = state.shipmentRequests.find(
-    (row) => row.shipmentRequestId === shipment?.shipmentRequestId,
-  );
-
-  return {
-    shippingUnitId: unit.shippingUnitId,
-    shippingUnitNo: unit.shippingUnitNo,
-    shippingUnitTypeCode: unit.shippingUnitTypeCode,
-    statusCode: unit.statusCode,
-    shipmentId: unit.shipmentId,
-    shipmentNo: shipment?.shipmentNo ?? '',
-    customer: partnerRefOf(request?.customerId),
-    /* ⚠ 실서버와 다름: 씨앗 출하요청에 납품처가 없어 고객으로 메운다. */
-    shipTo: partnerRefOf(request?.shipToPartnerId ?? request?.customerId),
-    boxCount: state.shippingUnitBoxes.filter((link) => link.shippingUnitId === unit.shippingUnitId)
-      .length,
-    ...(unit.closedAt === null ? {} : { closedAt: unit.closedAt }),
-    createdAt: unit.createdAt,
-    versionNo: unit.versionNo,
-  };
-};
-
-/** 서버 `ShippingUnitQueryService.get` — 상자는 seq 순, 합계는 (품목, 단위) 묶음·품목 코드 순. */
-const shippingUnitDetail = (unit) => {
-  const boxes = state.shippingUnitBoxes
-    .filter((link) => link.shippingUnitId === unit.shippingUnitId)
-    .sort((left, right) => left.seq - right.seq)
-    .map((link) => ({
-      handlingUnitId: link.handlingUnitId,
-      handlingUnitNo:
-        state.handlingUnits.find((row) => row.handlingUnitId === link.handlingUnitId)
-          ?.handlingUnitNo ?? '',
-      seq: link.seq,
-      contents: state.handlingUnitContents
-        .filter((content) => content.handlingUnitId === link.handlingUnitId)
-        .map((content) => {
-          const item = itemOf(content.itemId);
-          return {
-            itemId: content.itemId,
-            itemCode: item?.itemCode ?? '',
-            itemName: item?.itemName ?? '',
-            lotId: content.lotId,
-            lotNo: state.lots.find((row) => row.lotId === content.lotId)?.lotNo ?? '',
-            qty: Number(content.qty),
-            uomId: content.uomId,
-            uomCode: uomOf(content.uomId)?.uomCode ?? '',
-          };
-        }),
-    }));
-  const totals = new Map();
-  for (const content of boxes.flatMap((box) => box.contents)) {
-    const key = `${String(content.itemId)}:${String(content.uomId)}`;
-    const found = totals.get(key);
-    if (found === undefined) {
-      const { lotId: _lotId, lotNo: _lotNo, ...total } = content;
-      totals.set(key, total);
-    } else {
-      found.qty += content.qty;
-    }
-  }
-
-  return {
-    ...shippingUnitView(unit),
-    boxes,
-    itemTotals: [...totals.values()].sort((left, right) =>
-      left.itemCode.localeCompare(right.itemCode),
-    ),
-  };
-};
-
-const shippingUnitOk = (unit, status = 200) => ({
-  status,
-  created: shippingUnitDetail(unit),
-  headers: { ETag: shippingUnitEtag(unit) },
-});
-
-const findShippingUnit = (params) =>
-  state.shippingUnits.find((row) => row.shippingUnitId === Number(params.shippingUnitId));
-
-/** 서버 `assertOpen`. */
-const shippingUnitClosed = () =>
-  fieldError('shippingUnitId', 'STATE_LOCKED', '이미 마감된 출하 단위입니다.');
-
-const touchShippingUnit = (unit) => {
-  unit.versionNo += 1;
-  unit.updatedAt = new Date().toISOString();
-};
-
-/*
- * 서버 `ShippingUnitQueryService.list` 의 최소판 — 출하·상태로 거른다. P-04-01 라벨 상태·재출력이
- * 납품 라벨 대상 목록으로 부른다. ⚠ 실서버와 다름: 기간·정렬 축은 넣지 않았다.
- */
-on('GET', '/logistics/shipping-units', (_p, query) =>
-  page(
-    keep(state.shippingUnits.map(shippingUnitView), [
-      byNum(query, 'shipmentId', 'shipmentId'),
-      byText(query, 'statusCode', 'statusCode'),
-    ]),
-    query,
-  ),
-);
-
-on('GET', '/logistics/shipping-units/{shippingUnitId}', (params) => {
-  const unit = findShippingUnit(params);
-  return unit === undefined ? notFound('없는 출하 단위입니다.') : shippingUnitOk(unit);
-});
-
-/* 서버 `ShippingUnitService.create` — 201 + ETag. 번호는 SU-{UTC 오늘}-{SEQ4}. */
-on('POST', '/logistics/shipping-units', (_p, _q, body, headers) =>
-  idempotent('logistics.shipping-units:create', headers, () => {
-    const shipment = state.shipments.find((row) => row.shipmentId === body?.shipmentId);
-    if (shipment === undefined) return notFound('없는 출하입니다.');
-
-    const typeCodes = (state.codeValues.SHIPPING_UNIT_TYPE ?? []).map(([code]) => code);
-    if (!typeCodes.includes(body?.shippingUnitTypeCode)) {
-      return fieldError('shippingUnitTypeCode', 'INVALID', '없는 출하 단위 유형입니다.');
-    }
-
-    const day = new Date().toISOString().slice(0, 10).replaceAll('-', '');
-    const now = new Date().toISOString();
-    const unit = {
-      shippingUnitId: newId(),
-      shippingUnitNo: `SU-${day}-${String(state.shippingUnits.length + 1).padStart(4, '0')}`,
-      shipmentId: shipment.shipmentId,
-      shippingUnitTypeCode: body.shippingUnitTypeCode,
-      statusCode: 'OPEN',
-      closedAt: null,
-      createdAt: now,
-      updatedAt: now,
-      versionNo: 1,
-    };
-    state.shippingUnits.push(unit);
-
-    return shippingUnitOk(unit, 201);
-  }),
-);
-
-/*
- * 서버 `ShippingUnitBoxService.addBox` — 200. 같은 단위에 같은 상자는 그대로 200(버전 안 오름).
- * 거절: 마감된 단위 · 없는 상자(404) · 포장 안 됨 · 이미 다른 단위.
- * ⚠ 실서버와 다름: 포장 실적 없음(INVALID)·다른 출하(PAIR)·취소된 출하 갈래는 두지 않았다.
- */
-on('POST', '/logistics/shipping-units/{shippingUnitId}:add-box', (params, _q, body, headers) => {
-  const unit = findShippingUnit(params);
-  if (unit === undefined) return notFound('없는 출하 단위입니다.');
-
-  return idempotent(`logistics.shipping-units:${params.shippingUnitId}:add-box`, headers, () => {
-    if (unit.statusCode !== 'OPEN') return shippingUnitClosed();
-
-    const box = state.handlingUnits.find((row) => row.handlingUnitNo === body?.handlingUnitNo);
-    if (box === undefined) return notFound('없는 상자입니다.');
-    if (box.statusCode !== 'PACKED') {
-      return fieldError('handlingUnitNo', 'STATE_LOCKED', '포장 확정되지 않은 상자입니다.');
-    }
-
-    const link = state.shippingUnitBoxes.find((row) => row.handlingUnitId === box.handlingUnitId);
-    if (link?.shippingUnitId === unit.shippingUnitId) return shippingUnitOk(unit);
-    if (link !== undefined) {
-      return fieldError(
-        'handlingUnitNo',
-        'UNIQUE_VIOLATION',
-        '이미 다른 출하 단위에 구성된 상자입니다.',
-      );
-    }
-
-    const last = Math.max(
-      0,
-      ...state.shippingUnitBoxes
-        .filter((row) => row.shippingUnitId === unit.shippingUnitId)
-        .map((row) => row.seq),
-    );
-    state.shippingUnitBoxes.push({
-      shippingUnitId: unit.shippingUnitId,
-      handlingUnitId: box.handlingUnitId,
-      /* 빼기 뒤 재부여하지 않는다 — 마지막 번호에서 이어 붙인다. */
-      seq: last + 1,
-    });
-    touchShippingUnit(unit);
-
-    return shippingUnitOk(unit);
-  });
-});
-
-/* 서버 `removeBox` — 204 가 아니라 200 + 상세. 멱등 래핑 없음(서버도 없다). */
-on('DELETE', '/logistics/shipping-units/{shippingUnitId}/boxes/{handlingUnitId}', (params) => {
-  const unit = findShippingUnit(params);
-  if (unit === undefined) return notFound('없는 출하 단위입니다.');
-  if (unit.statusCode !== 'OPEN') return shippingUnitClosed();
-
-  const index = state.shippingUnitBoxes.findIndex(
-    (row) =>
-      row.shippingUnitId === unit.shippingUnitId &&
-      row.handlingUnitId === Number(params.handlingUnitId),
-  );
-  if (index < 0) return notFound('그 출하 단위에 없는 상자입니다.');
-
-  state.shippingUnitBoxes.splice(index, 1);
-  touchShippingUnit(unit);
-
-  return shippingUnitOk(unit);
-});
-
-/* 서버 `close` — If-Match 필수 · 낡은 판 409(ConflictResponse) · 상자 0 은 400. 편도. */
-on('POST', '/logistics/shipping-units/{shippingUnitId}:close', (params, _q, _body, headers) => {
-  const unit = findShippingUnit(params);
-  if (unit === undefined) return notFound('없는 출하 단위입니다.');
-
-  return idempotent(`logistics.shipping-units:${params.shippingUnitId}:close`, headers, () => {
-    const expected = ifMatchVersionOf(headers);
-    /* ⚠ 실서버와 다름: 서버는 계약 가드가 먼저 400 을 낸다 — 봉투 세부는 옮기지 않았다. */
-    if (expected === null) return fieldError('If-Match', 'REQUIRED', 'If-Match 가 필요합니다.');
-    if (unit.statusCode !== 'OPEN') return shippingUnitClosed();
-    if (unit.versionNo !== expected) {
-      return {
-        status: 409,
-        created: {
-          conflictCause: 'user',
-          message: '다른 사용자가 먼저 수정했습니다.',
-          currentVersion: String(unit.versionNo),
-        },
-      };
-    }
-    if (!state.shippingUnitBoxes.some((row) => row.shippingUnitId === unit.shippingUnitId)) {
-      return fieldError('boxes', 'INVALID', '상자가 한 개도 없는 출하 단위는 마감할 수 없습니다.');
-    }
-
-    unit.statusCode = 'CLOSED';
-    unit.closedAt = new Date().toISOString();
-    touchShippingUnit(unit);
-
-    return shippingUnitOk(unit);
-  });
 });
 
 /* ── 생산 ─────────────────────────────────────────────────── */

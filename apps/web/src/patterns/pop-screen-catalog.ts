@@ -81,19 +81,6 @@ export const POP_SCREEN_GROUPS: readonly { key: PopScreenGroupKey; name: string 
 ];
 
 /**
- * 라우트는 남기되 [화면 이동] 후보에서 **감춘** POP 화면(피처 010 · omf-all-around#305).
- *
- * 출하는 PDA 피킹 → OQC → P-04-07 「출하 완료」로 끝나 포장(P-04-01) · 재구성 라벨(P-04-04) ·
- * 출하 단위(P-04-05)를 쓰지 않는다. 화면을 지우지 않는 이유는 배포 전 진행분 때문이다 — 주소로는
- * 여전히 열린다. `routes/pop-screen-catalog.test.ts` 가 이 목록을 라우트 표와 대조한다.
- */
-export const POP_HIDDEN_SCREEN_PATHS: readonly string[] = [
-  '/pop/packing',
-  '/pop/repack-label-issue',
-  '/pop/shipping-units',
-];
-
-/**
  * 갈 수 있는 POP 화면.
  *
  * ⛔ **진입 화면(홈 · `/pop/home`)은 담지 않는다.** 홈은 공통 메뉴의 [홈] 단추로 가고, 사번 입력은

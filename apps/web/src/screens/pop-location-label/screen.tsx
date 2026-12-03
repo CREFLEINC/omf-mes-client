@@ -147,7 +147,7 @@ export const PopLocationLabelScreen = () => {
     return {
       warehouseCode: warehouse.warehouseCode,
       locationCode: location.locationCode,
-      locationName: location.locationName,
+      aliasName: location.aliasName ?? null,
       issueSeq: record.issueSeq,
     };
   });

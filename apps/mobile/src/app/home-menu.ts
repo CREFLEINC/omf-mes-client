@@ -177,9 +177,8 @@ export const homeAreas: HomeArea[] = [
 /**
  * 라우트는 남기되 업무 목록에서 **감춘** 작업 화면(피처 010 · omf-all-around#305).
  *
- * 출하는 PDA 피킹(LOT 통째) → OQC → POP 출하 완료로 끝나 포장·재포장을 쓰지 않는다. 화면을 지우지
- * 않는 이유는 배포 전 진행분이다 — 주소로는 열리고, 열리면 사번 확인은 다른 작업 화면과 같다
- * (`isWorkScreen`). `screenOf` 는 목록의 화면만 찾는다.
+ * 주소로는 열리고, 열리면 사번 확인은 다른 작업 화면과 같다(`isWorkScreen`). `screenOf` 는 목록의 화면만
+ * 찾는다. 포장 · 재포장(M-04-03)은 서버와 함께 걷어 냈다(사용자 결정 2026-12-03).
  */
 export const hiddenScreens: HomeScreen[] = [
   /*
@@ -192,12 +191,6 @@ export const hiddenScreens: HomeScreen[] = [
     icon: 'move_to_inbox',
     description: t.screens.temporaryPutaway,
     parent: '/putaway',
-  },
-  {
-    to: '/packing-repack',
-    label: messages.packingRepack.title,
-    icon: 'inventory_2',
-    description: t.screens.packingRepack,
   },
   /*
    * 아직 현장에서 쓰지 않는 작업 — 입하 오류 등록 · 재생재 등록과 일부 생산 현장 업무

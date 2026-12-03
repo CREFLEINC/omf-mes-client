@@ -357,7 +357,6 @@ describe('toTransactionDetailView — 거래 상세를 옮기는 유일한 지�
       'fromQtyAfterTransaction',
       'ownershipTypeCode',
       'ownerPartnerId',
-      'handlingUnitId',
     ]) {
       expect(Object.keys(line ?? {})).not.toContain(key);
     }

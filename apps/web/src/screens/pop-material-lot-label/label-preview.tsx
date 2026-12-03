@@ -16,7 +16,7 @@ const glyphHeight = (point: number): number => Math.ceil(point * (203 / 72));
 const BOLD = new Set(['itemCode', 'qty']);
 
 /**
- * 자재 LOT 라벨 80 × 30 mm 한 장을 **종이와 같은 자리**에 그린다(사용자 지시 2026-11-23 「미리보기 배치가 실제와 너무 달라」).
+ * 자재 LOT 라벨 80 × 40 mm 한 장을 **종이와 같은 자리**에 그린다(사용자 지시 2026-11-23 「미리보기 배치가 실제와 너무 달라」).
  *
  * ⭐ 자리는 인쇄와 같은 `layoutMaterialLotLabel` 에서 받는다 — 줄 크기 · 위치 · 자르기 · QR 자리가 같다.
  *    폭 재기도 인쇄와 같은 길(`materialLotLabelMeasure`)이라 한글 줄이 줄어드는 자리도 같다.

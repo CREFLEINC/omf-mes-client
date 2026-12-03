@@ -21,15 +21,14 @@ const t = messages.handoverAlertSettings;
 const leave = messages.common.unsavedLeave;
 
 /**
- * 인계 종류 10종 — 서버가 주는 차례를 일부러 흔든다. 화면은 업무 흐름 순서로 세워야 한다
+ * 인계 종류 9종 — 서버가 주는 차례를 일부러 흔든다. 화면은 업무 흐름 순서로 세워야 한다
  * (확정 2026-10-28, 시안 Main).
  */
 const TYPES = [
-  ['SHIPMENT_PACKING_REQUESTED', '출하 포장', 'SHIPMENT'],
   ['PUTAWAY_REQUESTED', '적치', 'GOODS_RECEIPT'],
+  ['SHIPMENT_PICKING_REQUESTED', '제품 출하 피킹', 'SHIPMENT_REQUEST'],
   ['MATERIAL_PICKING_REQUESTED', '자재 출고 피킹', 'PICKING_ORDER'],
   ['STOCK_TRANSFER_ARRIVAL_PENDING', '창고 이동 도착', 'STOCK_TRANSFER'],
-  ['SHIPMENT_PICKING_REQUESTED', '제품 출하 피킹', 'SHIPMENT_REQUEST'],
   ['WORK_ORDER_RELEASED', '작업 시작', 'WORK_ORDER'],
   ['EMERGENCY_WORK_ORDER_RELEASED', '긴급 W/O', 'WORK_ORDER'],
   ['OQC_INSPECTION_REQUESTED', 'OQC 출하검사', 'SHIPMENT_REQUEST'],
@@ -52,7 +51,6 @@ const FLOW_ORDER = [
   '재작업 실적',
   'OQC 출하검사',
   '제품 출하 피킹',
-  '출하 포장',
 ];
 
 const PLANT_A = { plantId: 8401, businessUnitId: 8301, plantCode: 'G1', plantName: '합성 1공장' };
@@ -81,7 +79,7 @@ interface SetupOptions {
   etag?: string | null;
   respondPut?: (request: Request) => Response;
   candidates?: number[];
-  /** 서버가 더한 종류(피처 009 의 적치 대기 등) — 10종 뒤에 붙는다 */
+  /** 서버가 더한 종류(피처 009 의 적치 대기 등) — 9종 뒤에 붙는다 */
   extraTypes?: typeof TYPES;
   /** 요약 응답의 Zalo 연결 상태. 주지 않으면 싣지 않는다 */
   zaloStatus?: string;
@@ -204,7 +202,7 @@ const settingPane = (name: string) =>
 const typeRows = async () =>
   waitFor(() => {
     const found = typesPane().getAllByRole('row').slice(1);
-    expect(found).toHaveLength(10);
+    expect(found).toHaveLength(9);
     return found;
   });
 
@@ -216,7 +214,7 @@ const openType = async (user: ReturnType<typeof userEvent.setup>, name: string) 
 };
 
 describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
-  it('US2-1 처음에는 10종 모두 알림·Zalo 꺼짐, 수신자 0 이고 업무 흐름 순서로 선다', async () => {
+  it('US2-1 처음에는 9종 모두 알림·Zalo 꺼짐, 수신자 0 이고 업무 흐름 순서로 선다', async () => {
     setup();
 
     const rows = await typeRows();
@@ -299,7 +297,7 @@ describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
       ],
     });
 
-    /* 11종이면 둘째 쪽으로 넘어간다 — 작업 이름 검색으로 거른다(화면 안 거르기 · #358). */
+    /* 종류가 늘면 둘째 쪽으로 넘어간다 — 작업 이름 검색으로 거른다(화면 안 거르기 · #358). */
     const search = await screen.findByRole('searchbox', { name: t.workspace.search });
     /* 초기화는 검색어가 처음 값(빈칸)과 다를 때만 보인다. */
     expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();

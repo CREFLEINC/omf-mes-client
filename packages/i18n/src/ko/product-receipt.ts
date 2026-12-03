@@ -17,20 +17,18 @@ export const productReceipt = {
     loadFailed: '창고를 불러오지 못했습니다. 연결을 확인하세요.',
     pick: '입고 창고',
     pickPlaceholder: '창고를 고르세요',
-    /** 인식표가 든 창고는 지금 있는 자리다. 들어갈 창고는 사람이 정한다. */
-    hint: '물건이 들어갈 창고입니다. 인식표가 지금 있는 위치와 다를 수 있습니다.',
+    hint: '물건이 들어갈 창고입니다.',
   },
-  /** 생산 포장을 없애 제품은 생산 LOT 라벨로 들어온다. 이미 만든 인식표(상자)도 받는다(omf-all-around#293). */
+  /** 제품은 생산 LOT 라벨로 들어온다 — 포장(인식표 · 상자)은 없앴다(omf-all-around#293, 사용자 결정 2026-12-03). */
   unit: {
     legend: 'LOT 라벨 스캔',
-    scanLabel: '생산 LOT 라벨 또는 인식표 스캔',
-    scanPlaceholder: '생산 LOT 라벨이나 인식표 QR을 스캔하세요',
-    manualLabel: 'LOT·인식표 직접 입력',
-    manualSubmit: 'LOT·인식표 넣기',
-    loading: 'LOT·인식표를 찾는 중입니다',
-    loadFailed: '인식표를 불러오지 못했습니다. 연결을 확인하세요.',
+    scanLabel: '생산 LOT 라벨 스캔',
+    scanPlaceholder: '생산 LOT 라벨 QR을 스캔하세요',
+    manualLabel: 'LOT 직접 입력',
+    manualSubmit: 'LOT 넣기',
+    loading: 'LOT을 찾는 중입니다',
     lotLoadFailed: 'LOT을 불러오지 못했습니다. 연결을 확인하세요.',
-    notFound: (no: string) => `${no} 에 맞는 LOT·인식표를 찾지 못했습니다`,
+    notFound: (no: string) => `${no} 에 맞는 LOT을 찾지 못했습니다`,
     /** 받지 않는 생산 LOT 라벨 — 까닭을 사람의 말로. */
     lotRefused: {
       /** 피처 016 공정 반제품(시안 2판 ⑤). 둘째 줄은 `semiFinishedHint`. */
@@ -43,24 +41,18 @@ export const productReceipt = {
     /** 반제품 거절 카드의 둘째 줄 — 할 일을 말한다(시안 2판 ⑤). 공정을 모르면 순번 없이. */
     semiFinishedHint: (lotNo: string, operationSeq: number | null) =>
       `${lotNo}${operationSeq === null ? '' : ` · 공정 ${String(operationSeq)}`} 반제품 — 다음 공정에서 POP 자재 투입으로 투입하세요.`, // ui-check-ignore: C-13 승인 시안 2판 표기(016 screens/M-04-04)
-    picked: (no: string) => `인식표 ${no}`,
-    empty: '이 인식표에는 담긴 물건이 없습니다',
   },
   contents: {
     legend: '인수 대상',
-    loading: '담긴 물건을 불러오는 중입니다',
-    loadFailed: '담긴 물건을 불러오지 못했습니다. 연결을 확인하세요.',
     name: (item: string, lotNo: string) => (item === '' ? lotNo : `${item} · ${lotNo}`),
     qtyLabel: (name: string) => `${name} 실물 수량`,
     /* 구성 줄을 차례로 적는다. 숫자판을 닫았다 다시 열지 않고 옆으로 옮긴다. */
     previousLine: '앞 라인',
     nextLine: '다음 라인',
-    expected: (qty: string) => `인식표 수량 ${qty}`,
     expectedGood: (qty: string) => `양품 실적 ${qty}`,
     manufactured: (at: string) => `제조 ${at}`,
     expiry: (date: string) => `유효기간 ${date}`,
     /* 실물대로 받는다. 사유를 담을 자리가 계약에 없어 지어내지 않는다. */
-    differs: '인식표 수량과 다릅니다. 실물대로 받습니다.',
     differsGood: '양품 실적과 다릅니다. 실물대로 받습니다.',
     problem: {
       notNumber: '수량을 숫자로 적으세요',
@@ -144,14 +136,13 @@ export const productReceipt = {
     description: '전송 실패한 기록에서 사유를 확인하세요. ',
     action: '전송 실패한 기록 보기',
   },
-  another: '다음 인식표',
+  another: '다음 입고',
   /**
    * 방금 찍은 결과 칸(사용자 지시 2026-11-20, 입하 등록 시안 A 를 제품 입고에도) — 담음 초록 · 이미 담음 회색(몇 번
    * 줄인지) · 담지 않음 빨강. 「담음」은 아직 서버에 보내지 않은 것이라 「등록됨」으로 쓰지 않는다(사용자 결정 2026-11-20).
    */
   result: {
     added: '담음',
-    unitLines: (count: number) => `인식표 1개 → ${String(count)}라인`,
     duplicate: '이미 담은 LOT입니다',
     duplicateRow: (no: number) => `인수 대상 No ${String(no)}에 있습니다`,
     rejected: '담지 않음',
@@ -167,7 +158,6 @@ export const productReceipt = {
       itemCode: '품목코드',
       itemName: '품목명',
       lot: 'LOT',
-      expectedUnit: '인식표 수량',
       expectedGood: '양품 실적',
       manufactured: '제조',
       expiry: '유효기간',

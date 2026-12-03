@@ -46,10 +46,6 @@ const POP_SCREEN_DIRS = [
   'goods-issue-qr',
   'rework-result-register',
   'production-result',
-  'packing-result',
-  'shipping-packing-label',
-  'repack-label-issue',
-  'shipping-unit',
   'running-change',
   'work-hold-register',
 ];
