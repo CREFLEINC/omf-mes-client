@@ -1,6 +1,6 @@
 import { Button, Checkbox, Icon, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import {
   FilterMoreButton,
@@ -54,6 +54,8 @@ export interface BalanceFilterBarProps {
   onReset: () => void;
   /** 품질 상태 · 재고 상태 · 소유 구분 선택지 이름(서버 코드 목록 · omf-all-around#360). 없으면 코드 그대로. */
   codeNames?: StockCodeNames;
+  /** [조건 더보기] 오른쪽 단추 — 현황 관리의 [재고 직접 등록](omf-all-around#400). 없으면 세우지 않는다. */
+  trailingAction?: ReactNode;
 }
 
 /**
@@ -92,6 +94,7 @@ export const BalanceFilterBar = ({
   onRemoveFilter,
   onReset,
   codeNames,
+  trailingAction,
 }: BalanceFilterBarProps) => {
   const reasonId = useId();
   const more = useFilterMore();
@@ -314,6 +317,11 @@ export const BalanceFilterBar = ({
               onToggle={more.toggle}
               count={moreCount}
             />
+            {/* [조건 더보기] | [재고 직접 등록] — 조회 단추 묶음과 다른 일이라 선으로 가른다(omf-all-around#400). */}
+            {trailingAction !== undefined && (
+              <span className="inspection-standard-filter-divider" aria-hidden />
+            )}
+            {trailingAction}
           </div>
         </div>
       </div>

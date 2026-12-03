@@ -222,7 +222,6 @@ describe('주 메뉴 트리', () => {
       '/logistics/stocktaking → inventory',
       '/logistics/stock-adjust → inventory',
       '/logistics/material-disposal → inventory',
-      '/logistics/stock-direct-registration → inventory',
       '/production/material-issue-requests → outbox',
       '/production/material-issue-status → outbox',
       '/production/warehouse-replenishment → outbox',

@@ -90,8 +90,7 @@ import { ShipmentProcessingScreen } from '../screens/shipment-processing/screen'
 import { ShipmentRequestCreateScreen } from '../screens/shipment-request-create/screen';
 import { ShipmentScheduleScreen } from '../screens/shipment-schedule/screen';
 import { StockAdjustScreen } from '../screens/stock-adjust/screen';
-import { StockDirectRegistrationScreen } from '../screens/stock-direct-registration/screen';
-import { StockStatusScreen } from '../screens/stock-status/screen';
+import { StockStatusRoute } from '../screens/stock-status/route';
 import { StocktakingScreen } from '../screens/stocktaking/screen';
 import { SuspiciousMaterialHoldScreen } from '../screens/suspicious-material-hold/screen';
 import { SupplierReturnScreen } from '../screens/supplier-return/screen';
@@ -270,7 +269,7 @@ export const appRouter = createBrowserRouter([
        * 화면은 「자재창고」 섹션에 들어간다. 한 섹션 안의 화면들이 서로 다른 앞머리를 가지면
        * 사용자와 개발자 모두 섹션과 주소를 대응시킬 수 없다.
        */
-      { path: 'logistics/stock-status', element: <StockStatusScreen scope="material" /> },
+      { path: 'logistics/stock-status', element: <StockStatusRoute scope="material" /> },
       /*
        * W-01-04 — 같은 규칙(사이드바 섹션)이고 차례도 업무 순서다: 재고를 확인한 뒤
        * (재고 현황·상태 조회) 장부와 실물을 맞춘다(재고실사).
@@ -316,8 +315,14 @@ export const appRouter = createBrowserRouter([
         path: 'logistics/material-disposal',
         element: <ProductDisposalRequestScreen scope="material" />,
       },
-      /* W-01-17 재고 직접 등록 — 재고 관리 묶음의 마지막 탭(omf-all-around#376). */
-      { path: 'logistics/stock-direct-registration', element: <StockDirectRegistrationScreen /> },
+      /*
+       * 옛 「재고 직접 등록」 탭(W-01-17) — 탭을 없애고 현황 관리 [재고 직접 등록] 팝업으로 옮겼다(omf-all-around#400).
+       * 옛 주소 · 즐겨찾기는 자재 현황 관리를 열고 그 팝업을 바로 띄운다.
+       */
+      {
+        path: 'logistics/stock-direct-registration',
+        element: <Navigate to="/logistics/stock-status?direct=open" replace />,
+      },
       /*
        * W-01-05 — 같은 규칙(사이드바 섹션)이고 차례도 업무 순서다: 예정 → 초과 분리 →
        * 입고 처리 → 재고 확인 → 실사 → **반품**. 되돌려 보내는 것은 앞의 다섯이 남긴
@@ -465,7 +470,7 @@ export const appRouter = createBrowserRouter([
        * 제품 재고 관리(omf-all-around#375) — 자재 재고 관리의 세 화면을 제품 범위로 연다. 넷째 탭 「폐기 처리」는
        * 아래 `shipment/product-disposal-request` 다(옛 「제품 폐기 요청」 주소를 그대로 쓴다).
        */
-      { path: 'shipment/product-stock-status', element: <StockStatusScreen scope="product" /> },
+      { path: 'shipment/product-stock-status', element: <StockStatusRoute scope="product" /> },
       {
         path: 'shipment/product-stocktaking',
         element: (

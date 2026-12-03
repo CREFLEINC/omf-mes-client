@@ -205,12 +205,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
           { to: '/logistics/stocktaking', label: '재고실사', labelVi: 'Kiểm kê tồn kho' },
           { to: '/logistics/stock-adjust', label: '재고조정', labelVi: 'Điều chỉnh tồn kho' },
           { to: '/logistics/material-disposal', label: '폐기 처리', labelVi: 'Xử lý hủy' },
-          /* W-01-17 — 기초재고 이관 · 전산 누락 보정을 결재 받아 재고에 넣는다(omf-all-around#376). */
-          {
-            to: '/logistics/stock-direct-registration',
-            label: '재고 직접 등록',
-            labelVi: 'Đăng ký tồn kho trực tiếp',
-          },
+          /*
+           * W-01-17 재고 직접 등록(omf-all-around#376)은 탭을 없앴다 — 자재 · 제품 현황 관리의 [재고 직접 등록] 팝업이
+           * 맡는다(omf-all-around#400). 옛 주소는 자재 현황 관리를 열고 그 팝업을 띄운다.
+           */
         ],
       },
       /*

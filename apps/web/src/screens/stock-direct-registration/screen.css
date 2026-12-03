@@ -79,3 +79,18 @@
 .stock-direct-registration-link-off {
   display: inline-flex;
 }
+
+/*
+ * 현황 관리의 [재고 직접 등록] 팝업(omf-all-around#400) — 탭이던 화면을 그대로 담으므로 넓게 연다. 처리 이력 높이는 창이 아니라
+ * 팝업 바닥에 맞춘다(아래 단추 줄 · 바깥 여백만큼 더 뺀다 — 그러지 않으면 목록 아랫부분이 단추 줄 뒤로 잘린다).
+ */
+dialog.stock-direct-registration-dialog {
+  width: min(120rem, calc(100vw - var(--space-8)));
+  max-width: min(120rem, calc(100vw - var(--space-8)));
+}
+
+dialog.stock-direct-registration-dialog
+  .po-board-split.po-board-split.po-board-split.list-detail-split {
+  height: max(16rem, calc(100dvh - var(--split-top, 20rem) - 8rem));
+  min-height: 16rem;
+}

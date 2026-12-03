@@ -9,6 +9,7 @@ import {
   type TabItem,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -26,6 +27,7 @@ import {
   SplitOrientationToggle,
   useSplitOrientation,
 } from '../../patterns/split-orientation';
+import { StockDirectRegistrationPopup } from '../stock-direct-registration/popup';
 import { formatAsOf } from './as-of';
 import { BalanceFilterBar } from './balance-filter-bar';
 import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
@@ -84,6 +86,7 @@ import { RowDetailPane } from './row-detail-pane';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import {
+  balanceKeys,
   useBalanceList,
   useQualityStatusCounts,
   useLotDetail,
@@ -155,10 +158,32 @@ export interface StockStatusScreenProps {
    * 없으면 범위로 거르지 않고 재등록 · 폐기 요청 단추도 세우지 않는다(종전 화면과 같다).
    */
   scope?: StockScope;
+  /** [재고 직접 등록] 팝업을 열 수 있는가 — 세션 권한으로 `StockStatusRoute` 가 정한다(omf-all-around#400). */
+  canDirectRegistration?: boolean;
 }
 
-export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
+/** 옛 「재고 직접 등록」 주소가 넘겨 주는 표시 — 있으면 [재고 직접 등록] 팝업을 띄우고 주소에서 지운다(omf-all-around#400). */
+const DIRECT_REGISTRATION_POPUP_KEY = 'direct';
+
+export const StockStatusScreen = ({
+  scope,
+  canDirectRegistration: isDirectRegistrationAllowed = false,
+}: StockStatusScreenProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
+  /*
+   * [재고 직접 등록](omf-all-around#400) — 자재 · 제품 두 메뉴의 현황 관리에 둔다. 권한이 없으면 단추를 세우지 않고,
+   * 범위가 없는 화면(종전 화면 · 시험)에도 두지 않는다.
+   */
+  const canDirectRegistration = scope !== undefined && isDirectRegistrationAllowed;
+  const queryClient = useQueryClient();
+  const [isDirectRegistrationOpen, setIsDirectRegistrationOpen] = useState(false);
+  useEffect(() => {
+    if (searchParams.get(DIRECT_REGISTRATION_POPUP_KEY) !== 'open') return;
+    const next = new URLSearchParams(searchParams);
+    next.delete(DIRECT_REGISTRATION_POPUP_KEY);
+    setSearchParams(next, { replace: true });
+    if (canDirectRegistration) setIsDirectRegistrationOpen(true);
+  }, [searchParams, setSearchParams, canDirectRegistration]);
   const hub = usePageHub();
   const hubActionsTarget = useHubActionsTarget();
   /* 품질 상태 · 재고 상태 · 소유 구분은 서버 코드 목록의 이름으로 보인다(omf-all-around#360). */
@@ -1104,6 +1129,20 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
             ownership: codeNames.ownership(filters.ownership),
           }}
           codeNames={codeNames}
+          {...(canDirectRegistration
+            ? {
+                trailingAction: (
+                  <Button
+                    leadingIcon={<Icon name="add" size={18} />}
+                    onClick={() => {
+                      setIsDirectRegistrationOpen(true);
+                    }}
+                  >
+                    {messages.stockDirectRegistration.title}
+                  </Button>
+                ),
+              }
+            : {})}
           /* 「창고를 고르면 채워집니다」 안내는 걷었다(사용자 지시 2026-11-18). */
           onWarehouseChange={setDraftWarehouse}
           referencesFailed={filterReferences.some((reference) => reference.isError)}
@@ -1220,6 +1259,16 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
 
       {/* LOT별 보기면 위 상세 칸 안에 선다. */}
       {!hasLotDetail && historySection}
+
+      {/* 열 때만 세운다 — 닫으면 현황 관리의 조건 · 고른 줄은 그대로이고, 반영된 등록이 보이게 잔액 목록을 다시 부른다. */}
+      {isDirectRegistrationOpen && (
+        <StockDirectRegistrationPopup
+          onClose={() => {
+            setIsDirectRegistrationOpen(false);
+            void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
+          }}
+        />
+      )}
     </>
   );
 };

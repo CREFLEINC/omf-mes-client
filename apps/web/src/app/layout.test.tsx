@@ -379,7 +379,8 @@ describe('AppLayout', () => {
    * **W-01-11과 갈리는 자리다** — 그 화면은 맥락 없는 진입이 요구사항 위반이라 메뉴에 두지
    * 않았는데, 재고조정은 직접 등록이 정상 경로라 탭으로 바로 연다.
    */
-  it('자재 재고 관리 탭 막대가 자재 현황 관리 → 재고실사 → 재고조정 → 폐기 처리 → 재고 직접 등록 차례다', () => {
+  /* 「재고 직접 등록」 탭은 없앴다 — 현황 관리의 [재고 직접 등록] 팝업이 맡는다(omf-all-around#400). */
+  it('자재 재고 관리 탭 막대가 자재 현황 관리 → 재고실사 → 재고조정 → 폐기 처리 차례다', () => {
     renderLayout('본문 내용', { route: '/logistics/stock-adjust' });
 
     const sidebar = navSidebar();
@@ -398,7 +399,6 @@ describe('AppLayout', () => {
       '/logistics/stocktaking',
       '/logistics/stock-adjust',
       '/logistics/material-disposal',
-      '/logistics/stock-direct-registration',
     ]);
     expect(within(sidebar).queryByRole('link', { name: '재고실사·조정' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: '재고실사·조정' })).toBeNull();
@@ -1042,7 +1042,6 @@ describe('AppLayout', () => {
         '/logistics/stocktaking',
         '/logistics/stock-adjust',
         '/logistics/material-disposal',
-        '/logistics/stock-direct-registration',
       ],
       '출고 관리': [
         '/production/material-issue-requests',
@@ -1529,7 +1528,7 @@ describe('AppLayout — 화면 검색', () => {
 
   /**
    * 묶음 이름이 걸려도 이름이 걸린 탭은 따로 선다(omf-all-around#387) — 「재고」에 「자재 재고 관리」만 서고
-   * 「재고 직접 등록」이 숨던 것을 막는다.
+   * 그 안의 탭이 숨던 것을 막는다. 「재고 직접 등록」 탭은 없앴다(omf-all-around#400).
    */
   it('묶음 이름이 걸려도 이름이 걸린 탭이 따로 선다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
@@ -1537,13 +1536,12 @@ describe('AppLayout — 화면 검색', () => {
     await user.type(searchBox(), '재고');
 
     expect(
-      within(navSidebar()).getByRole('link', { name: '자재 재고 관리 › 재고 직접 등록' }),
-    ).toHaveAttribute('href', '/logistics/stock-direct-registration');
+      within(navSidebar()).getByRole('link', { name: '자재 재고 관리 › 재고조정' }),
+    ).toHaveAttribute('href', '/logistics/stock-adjust');
     expect(visibleLinkNames().filter((name) => name.includes('자재 재고 관리'))).toEqual([
       expect.stringContaining('자재 재고 관리'),
       expect.stringContaining('자재 재고 관리 › 재고실사'),
       expect.stringContaining('자재 재고 관리 › 재고조정'),
-      expect.stringContaining('자재 재고 관리 › 재고 직접 등록'),
     ]);
   });
 
