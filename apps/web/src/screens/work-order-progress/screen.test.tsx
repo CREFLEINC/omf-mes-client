@@ -75,19 +75,21 @@ describe('WorkOrderProgressScreen', () => {
      * ⛔ 기준 시각이 흐르지 않으면 지연 판정이 통째로 틀린다. 계획 종료가 지난 W/O 가
      * 「지연」으로 서는지로 그것을 본다.
      */
+    /* 지연 열은 없다 — 넘긴 계획 종료를 빨강으로 적는다(사용자 지시 2026-12-03). */
     it('⛔ 계획 종료가 지난 W/O 를 지연으로 판정한다', async () => {
-      renderScreen();
+      const { container } = renderScreen();
 
-      expect(await screen.findByRole('cell', { name: t.list.delayed })).toBeInTheDocument();
+      await screen.findByText(/SYN-WO-0007/);
+      expect(container.ownerDocument.querySelector('.work-order-progress-late')).not.toBeNull();
     });
 
     it('아직 계획 종료가 오지 않았으면 지연이 아니다', async () => {
-      renderScreen({
+      const { container } = renderScreen({
         workOrders: [{ ...WORK_ORDER, plannedEndAt: '2026-12-31T18:00:00+09:00' }],
       });
 
       await screen.findByText(/SYN-WO-0007/);
-      expect(screen.queryByRole('cell', { name: t.list.delayed })).not.toBeInTheDocument();
+      expect(container.ownerDocument.querySelector('.work-order-progress-late')).toBeNull();
     });
 
     it('목록을 받지 못하면 그 사실을 알린다', async () => {
@@ -130,28 +132,32 @@ describe('WorkOrderProgressScreen', () => {
 
       const region = await screen.findByRole('region', { name: t.summary.label });
       expect(within(region).getByText('8,050')).toBeInTheDocument();
-      expect(within(region).getByText('61.4%')).toBeInTheDocument();
+      /* 달성률 타일은 숫자 뒤에 작은 「%」(KPI 타일 A안). */
+      expect(
+        within(region).getByText(t.summary.achievementRate).nextElementSibling,
+      ).toHaveTextContent('61.4%');
       expect(await listUrl(urls)).toContain('withSummary=true');
     });
 
-    it('요약의 상태별 건수로 칩을 놓는다 — 이름은 마스터의 표시명이다', async () => {
+    /* 상태 조건은 라디오 버튼(사용자 지시 2026-12-03). */
+    it('요약의 상태별 건수로 상태 라디오를 놓는다 — 이름은 마스터의 표시명이다', async () => {
       renderScreen({ summary: SUMMARY });
 
-      const group = screen.getByRole('group', { name: t.summary.statusLabel });
+      const group = screen.getByRole('radiogroup', { name: t.summary.statusLabel });
       expect(
-        await within(group).findByRole('button', { name: t.summary.statusChip('진행중', 100) }),
+        await within(group).findByRole('radio', { name: t.summary.statusChip('진행중', 100) }),
       ).toBeInTheDocument();
       expect(
-        within(group).getByRole('button', { name: t.summary.statusChip(t.summary.statusAll, 128) }),
-      ).toHaveAttribute('aria-pressed', 'true');
+        within(group).getByRole('radio', { name: t.summary.statusChip(t.summary.statusAll, 128) }),
+      ).toBeChecked();
     });
 
-    /* 상태 칩은 조회 조건이다 — 누르면 [조회]와 같은 길로 걸린다(주소 · 첫 쪽 · 고른 W/O 놓기). */
-    it('상태 칩을 누르면 그 상태로 다시 조회한다', async () => {
+    /* 상태는 조회 조건이다 — 고르면 [조회]와 같은 길로 걸린다(주소 · 첫 쪽 · 고른 W/O 놓기). */
+    it('상태를 고르면 그 상태로 다시 조회한다', async () => {
       const { urls, user } = renderScreen({ summary: SUMMARY });
 
       await user.click(
-        await screen.findByRole('button', { name: t.summary.statusChip('진행중', 100) }),
+        await screen.findByRole('radio', { name: t.summary.statusChip('진행중', 100) }),
       );
 
       await waitFor(() => {
@@ -180,17 +186,17 @@ describe('WorkOrderProgressScreen', () => {
         ).toBe(true);
       });
       expect(
-        await screen.findByRole('button', { name: t.summary.statusChip('SYN_DONE', 28) }),
+        await screen.findByRole('radio', { name: t.summary.statusChip('SYN_DONE', 28) }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: t.summary.statusChip('진행중', 100) }),
-      ).toHaveAttribute('aria-pressed', 'true');
+        screen.getByRole('radio', { name: t.summary.statusChip('진행중', 100) }),
+      ).toBeChecked();
     });
 
     it('⛔ 상태를 고르지 않았으면 건수를 따로 묻지 않는다', async () => {
       const { urls } = renderScreen({ summary: SUMMARY });
 
-      await screen.findByRole('button', { name: t.summary.statusChip('진행중', 100) });
+      await screen.findByRole('radio', { name: t.summary.statusChip('진행중', 100) });
       expect(urls.filter((url) => url.startsWith('/production/work-orders?'))).toHaveLength(1);
     });
 

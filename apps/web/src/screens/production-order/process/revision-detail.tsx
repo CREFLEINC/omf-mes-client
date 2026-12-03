@@ -8,6 +8,7 @@ import {
   Button,
   Chip,
   Dialog,
+  Icon,
   IconButton,
   SkeletonText,
   type ChipStatus,
@@ -70,6 +71,48 @@ const STATUS_CHIP: Record<string, ChipStatus> = {
 };
 const statusLabel = (status: string) =>
   ({ CONFIRMED: '확정', DRAFT: '작성중', OBSOLETE: '폐기' })[status] ?? status;
+
+/** 「ROUTE-F534103708 (개정 1)」 — Routing 상세 머리에서 코드와 개정 번호를 가른다. */
+const REVISION_LABEL = /^(.+) \(개정 (\d+)\)$/;
+
+/** 공정 기준정보 이름만(선택지 이름은 「코드 · 이름」). 모르면 `null`. */
+const processNameOf = (source: LookupResult, id: number | null | undefined): string | null => {
+  if (id == null) return null;
+  const found = source.entries.find((entry) => entry.value === String(id));
+  if (found === undefined) return null;
+  const prefix = `${found.code ?? ''} · `; // ui-check-ignore: C-13 선택지 이름(「코드 · 이름」)을 가르는 값, 화면 문구 아님
+  return found.label.startsWith(prefix) ? found.label.slice(prefix.length) : found.label;
+};
+
+/** Routing 상세 표의 조건 칸 — 묶음 순서대로(A안, 사용자 결정 2026-12-03). 짧은 머리 이름 · 읽어 주는 전체 이름. */
+const ROUTING_FLAGS = [
+  { key: 'equipmentRequired', short: '설비', name: '설비 필수', group: '필수' },
+  { key: 'moldRequired', short: '금형', name: '금형 필수', group: '필수' },
+  { key: 'outputLotRequired', short: '산출 LOT', name: '산출 LOT 필수', group: '필수' },
+  { key: 'mesManaged', short: 'MES', name: 'MES 관리', group: '관리' },
+  { key: 'materialInputManaged', short: '투입 스캔', name: inputScanLabel, group: '관리' },
+  { key: 'productionResultManaged', short: '실적', name: '실적 관리', group: '관리' },
+  { key: 'isOutsourced', short: '외주', name: '외주', group: '관리' },
+] as const;
+/** 묶음의 첫 칸 — 왼쪽에 세로선을 그어 「필수 · 관리」를 가른다. */
+const startsGroup = (index: number): boolean =>
+  index === 0 || ROUTING_FLAGS[index - 1]?.group !== ROUTING_FLAGS[index]?.group;
+const ROUTING_FLAG_GROUPS = ['필수', '관리'].map((name) => ({
+  name,
+  size: ROUTING_FLAGS.filter((flagColumn) => flagColumn.group === name).length,
+}));
+
+/** 조건 값 — 예는 ✓, 아니요는 —, 받지 못했으면 「미제공」. 색은 파랑 하나(빨강은 쓰지 않는다). */
+const FlagMark = ({ value }: { value: boolean | undefined | null }) =>
+  value == null ? (
+    <span className="erp-wo-routing-flag is-unknown">미제공</span>
+  ) : value ? (
+    <Icon className="erp-wo-routing-flag is-on" name="check" size={18} label="예" />
+  ) : (
+    <span className="erp-wo-routing-flag is-off" role="img" aria-label="아니요">
+      —
+    </span>
+  );
 
 export const BomContents = ({
   id,
@@ -553,11 +596,20 @@ export const RoutingContents = ({
         </details>
       </>
     );
+  const ordered = [...rows.data.items].sort((a, b) => a.operationSeq - b.operationSeq);
+  const revision = label === undefined ? null : REVISION_LABEL.exec(label);
   return (
     <>
+      {/* 머리 — Routing 코드 · 개정 칩 · 공정 수(A안, 사용자 결정 2026-12-03). */}
       {label !== '' && (
-        <p>
-          <strong>{label ?? '선택한 Routing'}</strong>
+        <p className="erp-wo-routing-head">
+          <strong>{revision?.[1] ?? label ?? '선택한 Routing'}</strong>
+          {revision && (
+            <Chip size="sm" status="idle">
+              개정 {revision[2]}
+            </Chip>
+          )}
+          <span>공정 {ordered.length}개</span>
         </p>
       )}
       {showHeader && header.isError && (
@@ -581,71 +633,109 @@ export const RoutingContents = ({
         />
       )}
 
-      {!rows.data.items.length ? (
+      {!ordered.length ? (
         <p>등록된 공정이 없습니다.</p>
       ) : (
-        <div className="erp-wo-revision-table">
-          <table>
-            <caption>공정 순서 및 공정별 정보</caption>
-            <thead>
-              <tr>
-                {['순서', '공정', '관리 및 필수 조건', '표준 정보'].map((label) => (
-                  <th key={label}>{label}</th>
+        /*
+         * 공정 하나 = 표 한 줄(A안, 사용자 결정 2026-12-03). 조건은 「표준 · 필수 · 관리」로 묶은 머리 아래 ✓ / — 로 —
+         * 이름표와 값을 위아래로 쌓지 않는다. 표시명은 정해진 것만 공정 이름 뒤에 흐리게.
+         */
+        <>
+          <div className="erp-wo-revision-table erp-wo-routing-table">
+            <table>
+              <caption className="visually-hidden">공정 순서 및 공정별 정보</caption>
+              <colgroup>
+                <col className="is-seq" />
+                <col />
+                <col className="is-cycle" />
+                <col className="is-yield" />
+                {ROUTING_FLAGS.map(({ key }) => (
+                  <col key={key} className={`is-flag is-${key}`} />
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {[...rows.data.items]
-                .sort((a, b) => a.operationSeq - b.operationSeq)
-                .map((row) => (
-                  <tr key={row.routingOperationId}>
-                    <td data-label="순서">{row.operationSeq}</td>
-                    <td data-label="공정">
-                      <strong>{row.operationName}</strong>
-                      <Properties
-                        values={[
-                          ['공정 기준정보 연결', linkedName(processNames, row.processId)],
-                          ['한국어 표시명', row.nameKo ?? '미설정'],
-                          ['베트남어 표시명', row.nameVi ?? '미설정'],
-                        ]}
-                      />
-                    </td>
-                    <td data-label="관리 및 필수 조건">
-                      <Properties
-                        values={[
-                          ['MES 관리', flag(row.mesManaged)],
-                          [inputScanLabel, flag(row.materialInputManaged)],
-                          ['실적 관리', flag(row.productionResultManaged)],
-                          ['외주', flag(row.isOutsourced)],
-                          ['산출 LOT 필수', flag(row.outputLotRequired)],
-                          ['설비 필수', flag(row.equipmentRequired)],
-                          ['금형 필수', flag(row.moldRequired)],
-                        ]}
-                      />
-                    </td>
-                    <td data-label="표준 정보">
-                      <Properties
-                        values={[
-                          [
-                            '사이클',
-                            row.standardCycleTimeSec == null
-                              ? '미설정'
-                              : `${row.standardCycleTimeSec}초`,
-                          ],
-                          [
-                            '수율',
-                            row.standardYieldRate == null
-                              ? '미설정'
-                              : `${Number((row.standardYieldRate * 100).toFixed(6))}%`,
-                          ],
-                        ]}
-                      />
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+              </colgroup>
+              <thead>
+                <tr>
+                  <th rowSpan={2} scope="col">
+                    순서
+                  </th>
+                  <th rowSpan={2} scope="col">
+                    공정
+                  </th>
+                  <th colSpan={2} scope="colgroup" className="is-group-start">
+                    표준
+                  </th>
+                  {ROUTING_FLAG_GROUPS.map((group) => (
+                    <th
+                      key={group.name}
+                      colSpan={group.size}
+                      scope="colgroup"
+                      className="is-group-start"
+                    >
+                      {group.name}
+                    </th>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="col" className="is-group-start">
+                    사이클
+                  </th>
+                  <th scope="col">수율</th>
+                  {ROUTING_FLAGS.map(({ key, short, name }, index) => (
+                    <th
+                      key={key}
+                      scope="col"
+                      aria-label={name}
+                      className={startsGroup(index) ? 'is-group-start' : undefined}
+                    >
+                      {short}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {ordered.map((row) => {
+                  const processName = processNameOf(processNames, row.processId);
+                  return (
+                    <tr key={row.routingOperationId}>
+                      <td>{row.operationSeq}</td>
+                      <td className="is-start erp-wo-routing-operation">
+                        <strong>{row.operationName}</strong>
+                        {[processName, row.nameKo, row.nameVi]
+                          .filter((part): part is string => part != null && part !== '')
+                          .map((part) => (
+                            <span key={part}>{part}</span>
+                          ))}
+                      </td>
+                      <td className="is-end is-group-start">
+                        {row.standardCycleTimeSec == null
+                          ? '미설정'
+                          : `${row.standardCycleTimeSec}초`}
+                      </td>
+                      <td className="is-end">
+                        {row.standardYieldRate == null
+                          ? '미설정'
+                          : `${Number((row.standardYieldRate * 100).toFixed(6))}%`}
+                      </td>
+                      {ROUTING_FLAGS.map(({ key }, index) => (
+                        <td key={key} className={startsGroup(index) ? 'is-group-start' : undefined}>
+                          <FlagMark value={row[key]} />
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="erp-wo-routing-legend">
+            <span>
+              <FlagMark value /> 예
+            </span>
+            <span>
+              <FlagMark value={false} /> 아니요
+            </span>
+          </p>
+        </>
       )}
     </>
   );
@@ -702,7 +792,11 @@ export const RevisionDetailButton = ({
           <Dialog
             open
             size="lg"
-            className={kind === 'BOM' ? 'dialog-icon-view bom-detail-dialog' : 'dialog-icon-view'}
+            className={
+              kind === 'BOM'
+                ? 'dialog-icon-view bom-detail-dialog'
+                : 'dialog-icon-view routing-detail-dialog'
+            }
             title={`${kind} 상세`}
             showCloseButton={false}
             onClose={() => setOpen(false)}

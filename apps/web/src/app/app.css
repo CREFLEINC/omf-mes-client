@@ -5504,12 +5504,15 @@ dialog.routing-history-dialog {
   }
 }
 
-/* W/O 진행현황 — 조회 조건, 기준 시각, 요약, 목록을 각각 읽히는 구획으로 나눈다. */
+/*
+ * W/O 진행현황 — 조회 조건, 기준 시각, 요약, 목록을 각각 읽히는 구획으로 나눈다. 구획 사이는 좁게(사용자 지시 2026-12-03
+ * 「크럼블과 조회 조건 사이 등 간격을 compact 하게」).
+ */
 .work-order-progress-workspace,
 .work-order-progress-list-group {
   display: grid;
   align-content: start;
-  gap: var(--space-5);
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -5521,8 +5524,8 @@ dialog.routing-history-dialog {
 .work-order-progress-pane {
   display: grid;
   align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-4);
 }
 
 .work-order-progress-pane > .pane-title {
@@ -5579,6 +5582,19 @@ dialog.routing-history-dialog {
   width: auto;
 }
 
+/*
+ * 라인 선택 칸 — 생산라인명만이라 15rem 고정(사용자 지시 2026-12-03). 조회 줄 선택 칸 공용 176px 규칙과 글자 줄임 표식이 거는
+ * 참조 선택 칸 규칙(24rem)보다 무거워야 이긴다. 이보다 긴 이름은 글자를 줄인다.
+ */
+.filter-bar.work-order-progress-filter > .field-cell.filter-field-md.work-order-progress-line {
+  flex: 0 0 15rem;
+  width: 15rem;
+  max-width: 15rem;
+}
+.work-order-progress-line [role='combobox'] {
+  width: 100%;
+}
+
 /* 걸린 조건 칩과 막힌 사유는 줄 아래를 통째로 쓴다. */
 .work-order-progress-filter > .filter-more-chips,
 .work-order-progress-filter-note {
@@ -5597,9 +5613,52 @@ dialog.routing-history-dialog {
   margin-bottom: 0;
 }
 
-/* 요약 줄 — 정보 표시 상자(InfoFacts) 한 줄. 구획 사이 간격은 화면 격자가 준다. */
-.work-order-progress-summary > .info-facts {
+/*
+ * 요약 — KPI 타일(A안, 사용자 결정 2026-12-03). 타일마다 흰 바탕 · 이름 위 · 숫자 아래, 폭은 고르게 나눈다.
+ * 달성률도 막대 없이 숫자만. 지연이 있으면 그 타일만 연한 빨강(이 화면에서 빨강은 지연 하나다).
+ * 높이 · 글자는 낮게(같은 날 「높이와 font-size 줄여」) — 이름 12px · 숫자 20px, 타일 약 58px.
+ */
+.work-order-progress-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
   margin: 0;
+}
+.work-order-progress-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.work-order-progress-kpi > dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+.work-order-progress-kpi > dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.work-order-progress-kpi > dd > small {
+  margin-left: 2px;
+  color: var(--on-surface-variant);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.work-order-progress-kpi.is-alert {
+  border-color: var(--semantic-error);
+  background: var(--semantic-error-container);
+}
+.work-order-progress-kpi.is-alert > dt,
+.work-order-progress-kpi.is-alert > dd > small {
+  color: var(--semantic-error-text);
 }
 
 /* 상태 조건 칩(왼쪽)과 보기 전환(오른쪽 끝) 한 줄. */
@@ -5611,10 +5670,40 @@ dialog.routing-history-dialog {
   gap: var(--space-3);
 }
 
+/*
+ * 상태 조건 라디오(사용자 지시 2026-12-03) — 옆 보기 전환(28px · 12px 글자)과 어우러지게 작게: 동그라미 16px · 점 6px ·
+ * 글자 body-sm, 동그라미와 글자 사이 6px. 선택지 사이는 띄워 어느 동그라미가 어느 이름인지 갈린다.
+ */
 .work-order-progress-status-filter {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-4);
+}
+.work-order-progress-status-filter label {
+  gap: 6px;
+}
+.work-order-progress-status-filter label [class*='_control_'] {
+  width: 1rem;
+  height: 1rem;
+}
+.work-order-progress-status-filter label [class*='_control_']::before {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.work-order-progress-status-filter label [class*='_dot_'] {
+  width: 6px;
+  height: 6px;
+}
+.work-order-progress-status-filter label [class*='_label_'] {
+  font: var(--type-body-sm);
+}
+
+/* 「조건 더보기」 안의 「취소 포함」(사용자 지시 2026-12-03) — 이름표가 위에 붙는 칸들과 바닥을 맞춘다. */
+.work-order-progress-filter-check {
+  display: flex;
+  align-self: flex-end;
+  align-items: center;
+  min-height: 2.5rem;
 }
 
 .work-order-progress-table {
@@ -5625,6 +5714,46 @@ dialog.routing-history-dialog {
 
 .work-order-progress-table table {
   min-width: 72rem;
+}
+
+/* 칸은 한 줄 — 긴 생산라인 · 품목명은 글자를 줄여 맞춘다(사용자 지시 2026-12-03). */
+.work-order-progress-table td {
+  white-space: nowrap;
+}
+
+.work-order-progress-table .work-order-progress-line-name,
+.work-order-progress-table .work-order-progress-item-name {
+  display: block;
+}
+
+.work-order-progress-table .work-order-progress-line-name {
+  max-width: 8rem;
+}
+
+.work-order-progress-table .work-order-progress-item-name {
+  max-width: 13rem;
+}
+
+/*
+ * 표 보기 — 숫자(열 align 'end')는 오른쪽, 교대 · 상태 · 계획 종료(align 'center')는 가운데(사용자 지시 2026-12-03). 화면 공용
+ * 「본문칸 왼쪽」 규칙(!important)보다 무거워야 이긴다.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .work-order-progress-table
+  tbody
+  > tr
+  > td[data-align='end'] {
+  text-align: right !important;
+}
+
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .work-order-progress-table
+  tbody
+  > tr
+  > td[data-align='center'] {
+  text-align: center !important;
 }
 
 .work-order-progress-table caption,
@@ -5650,11 +5779,14 @@ dialog.routing-history-dialog {
   color: var(--semantic-error-text);
 }
 
-/* 달성률 한 칸 — 막대와 숫자를 한 줄에(C-16). 숫자 자리는 고정해 막대 끝이 줄마다 맞는다. */
+/*
+ * 달성률 한 칸 — 막대와 숫자를 한 줄에(C-16). 숫자 자리는 고정해 막대 끝이 줄마다 맞는다. 막대와 숫자 사이는 좁게
+ * (사용자 지시 2026-12-03) — 숫자 자리도 「100%」가 겨우 드는 폭.
+ */
 .work-order-progress-rate {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   vertical-align: middle;
 }
 
@@ -5663,15 +5795,11 @@ dialog.routing-history-dialog {
   width: 4.5rem;
 }
 
+/* 숫자는 막대 바로 옆 — 짧은 값(0%)도 막대와 떨어지지 않는다. 자리 폭은 「100%」만큼 잡아 칸 끝이 줄마다 같다. */
 .work-order-progress-rate-text {
-  min-width: 3rem;
+  min-width: 2.5rem;
   font-variant-numeric: tabular-nums;
-  text-align: end;
-}
-
-/* 요약 줄의 달성률은 막대를 넓게 — 조건 전체의 값이라 표의 한 줄보다 크게 읽힌다. */
-.work-order-progress-summary .work-order-progress-rate-bar {
-  width: 12rem;
+  text-align: start;
 }
 
 /* 일정 보기 — 범례. */
@@ -5748,17 +5876,37 @@ dialog.routing-history-dialog {
 }
 
 .work-order-progress-tl {
-  --work-order-progress-no: 11rem;
+  /*
+   * 앞 칸 — 행번호 · 품목코드 · 품목명 · 공정 · 교대 · 상태 · 수량 · 불량 · 달성률(사용자 지시 2026-12-03 「행번호 열 · 칸
+   * 사이 좁게 · 수량 · 불량 · 교대 열」). 품목코드는 W/O 번호보다 짧고, 칸 안쪽 여백은 4px 이다. 붙는 자리(left)는 앞 칸
+   * 폭의 누계(--wop-at-N)다.
+   */
+  --work-order-progress-index: 2.5rem;
+  --work-order-progress-no: 8.5rem;
   --work-order-progress-name: 13rem;
-  --work-order-progress-process: 4.5rem;
-  --work-order-progress-status: 5rem;
-  --work-order-progress-rate: 4.5rem;
-  --work-order-progress-day: 3rem;
+  --work-order-progress-process: 3.5rem;
+  --work-order-progress-shift: 3.5rem;
+  --work-order-progress-status: 4rem;
+  --work-order-progress-qty: 4rem;
+  --work-order-progress-defect: 3.25rem;
+  --work-order-progress-rate: 3.75rem;
+  /* 날짜 칸은 달 · 날 두 줄이라 좁다(사용자 지시 2026-12-03). */
+  --work-order-progress-day: 2rem;
   --work-order-progress-info: calc(
-    var(--work-order-progress-no) + var(--work-order-progress-name) +
-      var(--work-order-progress-process) + var(--work-order-progress-status) +
+    var(--work-order-progress-index) + var(--work-order-progress-no) +
+      var(--work-order-progress-name) + var(--work-order-progress-process) +
+      var(--work-order-progress-shift) + var(--work-order-progress-status) +
+      var(--work-order-progress-qty) + var(--work-order-progress-defect) +
       var(--work-order-progress-rate)
   );
+  --wop-at-2: var(--work-order-progress-index);
+  --wop-at-3: calc(var(--wop-at-2) + var(--work-order-progress-no));
+  --wop-at-4: calc(var(--wop-at-3) + var(--work-order-progress-name));
+  --wop-at-5: calc(var(--wop-at-4) + var(--work-order-progress-process));
+  --wop-at-6: calc(var(--wop-at-5) + var(--work-order-progress-shift));
+  --wop-at-7: calc(var(--wop-at-6) + var(--work-order-progress-status));
+  --wop-at-8: calc(var(--wop-at-7) + var(--work-order-progress-qty));
+  --wop-at-9: calc(var(--wop-at-8) + var(--work-order-progress-defect));
 
   width: 100%;
   min-width: calc(
@@ -5780,7 +5928,7 @@ dialog.routing-history-dialog {
   position: sticky;
   z-index: 1;
   height: var(--control-height-md);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
   overflow: hidden;
   border-bottom: 1px solid var(--outline-variant);
   background: var(--surface);
@@ -5802,31 +5950,52 @@ dialog.routing-history-dialog {
 
 .work-order-progress-tl tr > :nth-child(1) {
   left: 0;
-  width: var(--work-order-progress-no);
+  width: var(--work-order-progress-index);
 }
 
 .work-order-progress-tl tr > :nth-child(2) {
-  left: var(--work-order-progress-no);
-  width: var(--work-order-progress-name);
+  left: var(--wop-at-2);
+  width: var(--work-order-progress-no);
 }
 
 .work-order-progress-tl tr > :nth-child(3) {
-  left: calc(var(--work-order-progress-no) + var(--work-order-progress-name));
-  width: var(--work-order-progress-process);
+  left: var(--wop-at-3);
+  width: var(--work-order-progress-name);
 }
 
 .work-order-progress-tl tr > :nth-child(4) {
-  left: calc(
-    var(--work-order-progress-no) + var(--work-order-progress-name) +
-      var(--work-order-progress-process)
-  );
-  width: var(--work-order-progress-status);
+  left: var(--wop-at-4);
+  width: var(--work-order-progress-process);
 }
 
 .work-order-progress-tl tr > :nth-child(5) {
-  left: calc(var(--work-order-progress-info) - var(--work-order-progress-rate));
+  left: var(--wop-at-5);
+  width: var(--work-order-progress-shift);
+}
+
+.work-order-progress-tl tr > :nth-child(6) {
+  left: var(--wop-at-6);
+  width: var(--work-order-progress-status);
+}
+
+.work-order-progress-tl tr > :nth-child(7) {
+  left: var(--wop-at-7);
+  width: var(--work-order-progress-qty);
+}
+
+.work-order-progress-tl tr > :nth-child(8) {
+  left: var(--wop-at-8);
+  width: var(--work-order-progress-defect);
+}
+
+.work-order-progress-tl tr > :nth-child(9) {
+  left: var(--wop-at-9);
   width: var(--work-order-progress-rate);
   border-right: 1px solid var(--outline-variant);
+}
+
+.work-order-progress-tl-no {
+  color: var(--on-surface-variant);
 }
 
 .work-order-progress-tl-text {
@@ -5850,6 +6019,37 @@ dialog.routing-history-dialog {
   grid-template-columns: repeat(var(--work-order-progress-days, 1), minmax(0, 1fr));
   font: var(--type-label-sm);
   letter-spacing: var(--type-label-sm-tracking);
+}
+/* 날짜 머리 — 위에 달, 가는 선, 아래에 날. */
+.work-order-progress-tl-day {
+  display: grid;
+  justify-items: center;
+  line-height: 14px;
+}
+.work-order-progress-tl-day > :last-child {
+  min-width: 1.25rem;
+  border-top: 1px solid var(--outline);
+  text-align: center;
+}
+/*
+ * 일정 모드의 행번호 · 공정 · 상태 · 달성률 칸은 가운데, 수량 · 불량은 오른쪽, 교대는 왼쪽(사용자 지시 2026-12-03) — 화면 공용
+ * 「본문칸 왼쪽」 규칙(!important)보다 무거워야 이긴다.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .work-order-progress-tl
+  tr
+  > :is(:nth-child(1), :nth-child(4), :nth-child(6), :nth-child(9)) {
+  text-align: center !important;
+}
+/* 수량 · 불량은 숫자라 오른쪽 — 자릿수가 맞는다. */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .work-order-progress-tl
+  tbody
+  tr
+  > :is(:nth-child(7), :nth-child(8)) {
+  text-align: right !important;
 }
 
 .work-order-progress-tl-bar,
@@ -18280,6 +18480,11 @@ button.stock-status-refresh-button:not(:disabled) {
   color: var(--on-surface);
 }
 
+/* 외곽선 없는 「갱신」 — W/O 진행현황 조회(사용자 지시 2026-12-03). */
+button.stock-status-refresh-button.is-plain {
+  box-shadow: none;
+}
+
 /*
  * 호기 상세 창(사용자 지시 2026-10-16) — 묶음은 간격으로만 가른다(구분선 없음), 항목은 이름 바로 아래 값
  * (2열 격자). 긴 값(품목)은 줄 전체 폭에서 단어 단위 줄바꿈 — 말줄임 없음.
@@ -25401,6 +25606,13 @@ body:has(.page-nav-size [aria-expanded='true']) [role='listbox'] > [role='option
   gap: var(--space-2);
   flex-shrink: 0;
 }
+/*
+ * 화면 아래 고정 단추 줄이 있으면 아래쪽 알림(toast)을 그 줄 위로 띄운다 — 성공 알림이 [다음 단계] 단추를 가리지 않게
+ * (사용자 지시 2026-12-03). 단추 줄 높이(위아래 여백 + 단추 + 선)만큼 올린다.
+ */
+:root:has(.action-bar) [data-position^='bottom'][class*='_region_'] {
+  bottom: calc(var(--control-height-md) + var(--space-3) * 2 + 1px);
+}
 
 /* C-9 EffectList */
 .effect-list ul {
@@ -25553,13 +25765,35 @@ dialog.reference-picker-wide {
 }
 
 /*
- * 처리 상태, 번호, 납기, 품목 네 칸과 버튼이 1280px 한 줄에 들어간다 — 칸은 보통 폭(240px)에서 줄 끝까지 조금 줄어든다.
+ * 처리 상태, 번호, 계획 시작일 기간, 품목 칸과 버튼 — 칸은 보통 폭(240px)에서 줄 끝까지 조금 줄어든다.
  * 좁은 창에서는 버튼이 다음 줄 오른쪽 끝으로 내려간다. 공장은 「조건 더보기」에 접는다(C-6).
  */
+/* 칸 사이는 8px — 조회 줄을 촘촘하게(사용자 지시 2026-12-02 「필터 항목 gap 줄여 컴팩트하게」). */
 .filter-bar.erp-wo-filter-bar {
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin-bottom: 0;
+}
+
+/*
+ * 칸 폭은 값과 상관없이 고정(사용자 지시 2026-12-02 「값에 따라 폭이 변동되지 않도록」) — 처리 상태 176px(공용) · 번호 16rem ·
+ * 계획 시작일 156px 두 칸(흐린 글자 「날짜 선택」 · 값 「2026-07-01」이 들어가는 폭) · 품목 18rem. 1,310px 줄에 [초기화] ·
+ * [조회] · [조건 더보기]까지 한 줄로 들어간다. 품목 칸보다 긴 이름은 훅이 글자를 줄인다. 품목 칸은 전역 참조 선택 칸 규칙
+ * (24rem)보다 무거워야 한다.
+ */
+.filter-bar.erp-wo-filter-bar > .date-range-fields {
+  flex: 0 0 auto;
+  gap: var(--space-2);
+}
+.filter-bar.erp-wo-filter-bar > .date-range-fields > .field-cell {
+  flex: 0 0 156px;
+  width: 156px;
+  max-width: 156px;
+}
+.filter-bar.erp-wo-filter-bar > .field-cell:has(> * > [role='combobox'][data-reference-select]) {
+  flex: 0 0 18rem;
+  width: 18rem;
+  max-width: 18rem;
 }
 
 .filter-bar.erp-wo-filter-bar > .filter-field-md {
@@ -25567,16 +25801,17 @@ dialog.reference-picker-wide {
   max-width: 240px;
 }
 
-/* 번호 검색 — 흐린 글자 「ERP W/O 번호를 입력하세요」가 다 보이는 폭(#360). */
+/* 번호 검색 — 흐린 글자 「ERP W/O 번호를 입력하세요」가 다 보이는 폭(#360), 값과 상관없이 고정(아래 고정 폭 묶음). */
 .filter-bar.erp-wo-filter-bar > .filter-field-md.erp-wo-filter-q {
-  flex-basis: 16.5rem;
-  max-width: 16.5rem;
+  flex: 0 0 16rem;
+  width: 16rem;
+  max-width: 16rem;
 }
 
 /* 접힌 칸과 접힌 조건 칩은 조건 줄과 같은 간격으로 그 아래에 놓인다. */
 .filter-bar.erp-wo-filter-more,
 .erp-wo-filter-pane .filter-more-chips {
-  margin: var(--space-3) 0 0;
+  margin: var(--space-2) 0 0;
 }
 
 .erp-wo-table .ellipsis-cell {
@@ -25927,6 +26162,29 @@ dialog.reference-picker-wide {
 .erp-wo-table td {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 수량 칸(열 align 'end')은 오른쪽(사용자 지시 2026-12-03) — 자릿수가 맞는다. 화면 공용 「본문칸 왼쪽」 규칙(!important)보다
+ * 무거워야 이긴다. 머리칸은 공용 규칙대로 가운데.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .erp-wo-table
+  tbody
+  > tr
+  > td[data-align='end'] {
+  text-align: right !important;
+}
+
+/* 계획 시작일 · 처리 상태(열 align 'center')는 가운데(사용자 지시 2026-12-03). */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .erp-wo-table
+  tbody
+  > tr
+  > td[data-align='center'] {
+  text-align: center !important;
 }
 
 /* 머리 정보는 잘라 숨기지 않고 라벨·값 한 쌍을 유지하며 다음 줄로 보낸다. */
@@ -36804,6 +37062,102 @@ main > .process-page:has(.erp-wo-summary) {
 .erp-wo-revision-quantity {
   font-variant-numeric: tabular-nums;
 }
+
+/*
+ * Routing 상세 A안(사용자 결정 2026-12-03) — 공정 하나 = 한 줄. 머리는 「표준 · 필수 · 관리」 두 단, 조건은 ✓ / —.
+ * 칸은 좁게 · 한 줄 · 세로 가운데. 팝업 표를 모두 가운데로 맞추는 공용 규칙(!important)보다 무거워야 공정 · 숫자 칸이 이긴다.
+ */
+/* 공정 이름이 잘리지 않게 BOM 상세처럼 넓힌다. 화면이 좁으면 화면 폭까지만. */
+dialog.routing-detail-dialog {
+  width: min(56rem, calc(100vw - var(--space-8)));
+  max-width: min(56rem, calc(100vw - var(--space-8)));
+}
+.erp-wo-routing-table .is-group-start {
+  border-left: 1px solid var(--outline-variant);
+}
+.erp-wo-routing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.erp-wo-routing-head > strong {
+  font: var(--type-title-sm);
+}
+.erp-wo-routing-head > span:last-child {
+  margin-left: var(--space-1);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.erp-wo-routing-table col.is-seq {
+  width: 3rem;
+}
+.erp-wo-routing-table col.is-cycle {
+  width: 4.25rem;
+}
+.erp-wo-routing-table col.is-yield {
+  width: 3.75rem;
+}
+.erp-wo-routing-table col.is-flag {
+  width: 3rem;
+}
+.erp-wo-routing-table col.is-outputLotRequired,
+.erp-wo-routing-table col.is-materialInputManaged {
+  width: 4.25rem;
+}
+.erp-wo-routing-table th,
+.erp-wo-routing-table td {
+  padding: 0 var(--space-2);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.erp-wo-routing-table th {
+  height: 1.75rem;
+  font: var(--type-label-sm);
+}
+.erp-wo-routing-table thead tr:first-child th {
+  color: var(--on-surface-variant);
+}
+.erp-wo-routing-table td {
+  height: 2.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.erp-wo-routing-table.erp-wo-routing-table.erp-wo-routing-table td.is-start {
+  text-align: left !important;
+}
+.erp-wo-routing-table.erp-wo-routing-table.erp-wo-routing-table td.is-end {
+  text-align: right !important;
+}
+.erp-wo-routing-operation {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.erp-wo-routing-operation > span {
+  margin-left: var(--space-2);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.erp-wo-routing-flag {
+  vertical-align: middle;
+}
+.erp-wo-routing-flag.is-on {
+  color: var(--semantic-info);
+}
+.erp-wo-routing-flag.is-off,
+.erp-wo-routing-flag.is-unknown {
+  color: var(--on-surface-variant);
+}
+.erp-wo-routing-legend {
+  display: flex;
+  gap: var(--space-4);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+.erp-wo-routing-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
 /* BOM 상세 창 (omf-all-around#320) */
 /* 자품목 표(여섯 칸)가 가로로 밀리지 않게 DS 「lg」보다 넓힌다. 화면이 좁으면 화면 폭까지만. */
 dialog.bom-detail-dialog {
@@ -36862,6 +37216,10 @@ dialog.bom-detail-dialog {
 .bom-detail-item strong,
 .bom-detail-item span {
   display: block;
+}
+/* 자품목 칸은 왼쪽(사용자 지시 2026-12-03) — 팝업 표를 모두 가운데로 맞추는 공용 규칙(!important)보다 무거워야 이긴다. */
+.bom-detail-dialog .bom-detail-table.bom-detail-table td.bom-detail-item {
+  text-align: left !important;
 }
 .bom-detail-item strong {
   font-weight: 600;
@@ -37316,6 +37674,13 @@ body:has(
 .erp-wo-inline-routing-options {
   width: min(100%, 24rem);
 }
+/* Routing 카드 제목 줄 — 개정 선택 칸은 제목 바로 오른쪽(사용자 지시 2026-12-03). */
+.section-heading-row.erp-wo-routing-heading {
+  justify-content: flex-start;
+}
+.erp-wo-routing-heading > .section-title {
+  margin: 0;
+}
 .erp-wo-inline-routing-actions {
   margin-top: var(--space-2);
 }
@@ -37598,60 +37963,47 @@ body:has(
   position: static;
 }
 
+/*
+ * BOM 개정 요약은 카드 제목 아래 한 줄 — 「BOM 코드 값 · 개정 값 · 기준 수량 값」을 이름 · 값 나란히(사용자 지시 2026-12-03).
+ * 상자 · 상태 칩 없이, 이름은 흐리게 · 값은 굵게(생산 라인별 편성의 품목 줄과 같은 모양).
+ */
 .erp-wo-revision-summary {
-  background: var(--surface-container-low);
-  border: 1px solid var(--outline-variant);
-  border-radius: 6px;
-  padding: var(--space-3);
+  min-width: 0;
 }
 
-.erp-wo-revision-summary-status,
-.erp-wo-revision-summary dl,
-.erp-wo-revision-period {
+.erp-wo-revision-summary dl {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
 }
 
-.erp-wo-revision-summary-status {
-  color: var(--on-surface-variant);
-  font: var(--type-label-sm);
-  margin-bottom: var(--space-2);
-}
-
-.erp-wo-revision-summary-status [data-status='CONFIRMED'] {
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-  border-radius: 4px;
-  padding: 2px var(--space-2);
-}
-
 .erp-wo-revision-summary dl {
   margin: 0;
   column-gap: var(--space-5);
+  row-gap: var(--space-1);
 }
 
 .erp-wo-revision-summary dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .erp-wo-revision-summary dt {
   color: var(--on-surface-variant);
-  font: var(--type-label-sm);
-  margin-bottom: var(--space-1);
+  font: var(--type-body-sm);
+  white-space: nowrap;
 }
 
 .erp-wo-revision-summary dd {
   margin: 0;
   font: var(--type-title-sm);
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
-.erp-wo-revision-period time {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .erp-wo-dense-table-scroll {
   min-width: 0;
   max-width: 100%;
@@ -37934,11 +38286,6 @@ body:has(
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
-}
-/* 배치 단추 둘은 「⋯」에 접지 않고 한 줄로 늘 보인다(사용자 지시 2026-11-27). */
-.erp-wo-layout-tools .po-board-layout-toggle {
-  display: flex;
-  flex-direction: row;
 }
 .erp-wo-adjustable-grid {
   min-width: 0;
@@ -38488,51 +38835,12 @@ body:has(
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   column-gap: var(--space-6);
 }
-.erp-wo-auto-plan-help-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.erp-wo-auto-plan-help-actions > button:first-child {
-  flex: 1;
-  min-width: 0;
-  white-space: normal;
-}
-.erp-wo-auto-plan-help-actions > button:last-child {
-  flex-shrink: 0;
-}
-.erp-wo-auto-plan-help-facts {
-  margin: 0 0 var(--space-3);
-}
-.erp-wo-auto-plan-help-facts dd {
-  margin: 0;
-  line-height: 1.6;
-}
-.erp-wo-auto-plan-help-table {
-  min-width: 0;
-}
-.erp-wo-auto-plan-help-table th {
-  width: 28%;
-  vertical-align: top;
-}
-.erp-wo-auto-plan-help-table td {
-  vertical-align: top;
-  line-height: 1.6;
-}
 .erp-wo-distribution-help details > summary {
   cursor: pointer;
   font-weight: 500;
 }
 .erp-wo-distribution-help details > p {
   margin-top: var(--space-2);
-}
-.erp-wo-auto-plan-help-facts {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-}
-.erp-wo-auto-plan-help-table th:not(:first-child) {
-  width: auto;
 }
 /*
  * 검사 조회·판정 조회 조건(omf-all-around#228) — 수입(IQC) · 공정(PQC) · 출하(OQC).
@@ -39769,10 +40077,11 @@ body:has(
 .erp-wo-plan-create > .erp-wo-distribution {
   display: contents;
 }
+/* 자동 분배 창 — 72rem 에서 88rem 으로 넓혔다(사용자 지시 2026-12-03 「가로폭을 더 늘려」). 좁은 창에서는 양옆 1.5rem 씩 남긴다. */
 .erp-wo-distribution-dialog {
-  /* 조건 표에 금형 교체 · 퍼징 칸이 더해져(2026-12-02) 넓힘 — 표 80.5rem + 여백. */
-  width: min(84rem, calc(100vw - 2rem));
-  max-width: 84rem;
+  /* 조건 표에 금형 교체 · 퍼징 칸이 더해졌고(2026-12-02) 같은 날 「가로폭을 더 늘려」 — 88rem. */
+  width: min(88rem, calc(100vw - 3rem));
+  max-width: 88rem;
 }
 .erp-wo-distribution-dialog .erp-wo-distribution-settings {
   min-width: 0;
@@ -39980,8 +40289,13 @@ body:has(
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-.erp-wo-period-day button:hover {
+.erp-wo-period-day button:hover:not(:disabled) {
   box-shadow: inset 0 0 0 1px var(--primary);
+}
+/* 고를 수 없는 지난 날짜는 흐리게(사용자 지시 2026-12-03) — DS 날짜 선택의 막힌 날과 같은 글자색. */
+.erp-wo-period-day button:disabled {
+  color: var(--state-disabled-text);
+  cursor: default;
 }
 
 .erp-wo-distribution-period .erp-wo-period-trigger {
@@ -40064,26 +40378,6 @@ body:has(
 }
 .erp-wo-plan-view-switch > .field-label {
   margin: 0;
-}
-.erp-wo-plan-view-buttons {
-  display: inline-flex;
-  padding: var(--space-1);
-  gap: var(--space-1);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--surface-container-low);
-}
-/*
- * 고른 보기가 붉게, 나머지는 회색 글자다 — 옆의 [좌우 배치 | 상하 배치]와 같은 표시(사용자 지시 2026-11-27).
- * 글자 단추의 기본 붉은 글자 때문에 고르지 않은 쪽이 고른 것처럼 보였다.
- */
-.erp-wo-plan-view-buttons button {
-  white-space: nowrap;
-  color: var(--on-surface-variant);
-}
-.erp-wo-plan-view-buttons button[aria-pressed='true'] {
-  color: var(--on-primary-container);
-  background: var(--primary-container);
 }
 
 .erp-wo-week-legend {
@@ -40197,10 +40491,6 @@ body:has(
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-.erp-wo-week-plan .erp-wo-week-card-status {
-  font: var(--type-body-sm);
-}
-
 .erp-wo-week-plan:not(.erp-wo-week-plan-other) {
   background: var(--primary-container);
   border-left: 3px solid var(--primary);
@@ -40240,6 +40530,19 @@ body:has(
   color: var(--on-surface);
   overflow-wrap: anywhere;
 }
+/* 품목코드와 품목명은 같은 크기 · 굵기, 각각 한 줄 — 품목명이 길면 FitLine 이 글자를 줄인다(사용자 지시 2026-12-02). */
+.erp-wo-week-card-item > .erp-wo-week-card-code,
+.erp-wo-week-card-item > .erp-wo-week-card-name {
+  display: block;
+  min-width: 0;
+  font: inherit;
+  font-weight: inherit;
+  white-space: nowrap;
+}
+.erp-wo-week-card-item > .erp-wo-week-card-code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .erp-wo-week-card-bottom {
   display: flex;
   align-items: center;
@@ -40265,18 +40568,8 @@ body:has(
   grid-column: 1 / -1;
   max-width: 18rem;
 }
-.erp-wo-week-day-navigation {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-block: var(--space-2);
-}
-.erp-wo-week-scroll.is-compact .erp-wo-week-table {
-  min-width: max(34rem, var(--col-floor, 0px));
-}
 
-.erp-wo-plan-workspace .erp-wo-week-actions button[aria-pressed='true'] {
+.erp-wo-plan-workspace .erp-wo-week-actions > button[aria-pressed='true'] {
   background: var(--planning-current);
   border-color: var(--planning-accent);
   color: var(--planning-accent);
@@ -40559,11 +40852,6 @@ body:has(
   padding: 0;
   border: 0;
   flex: none;
-}
-.erp-wo-plan-view-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
 }
 .erp-wo-order-overview {
   gap: 0;
@@ -40914,10 +41202,15 @@ body:has(
 .erp-wo-distribution-dialog .erp-wo-period-trigger {
   border-radius: var(--radius-sm);
 }
+/* 자동 분배 창의 선택칸 · 날짜 선택 · 입력칸은 글자(14/20)에 맞춘 작은 높이 32px(사용자 지시 2026-12-02 「컴팩트하게」). */
 .erp-wo-distribution-dialog [role='combobox'],
 .erp-wo-distribution-dialog .erp-wo-period-trigger,
 .erp-wo-distribution-dialog .erp-wo-distribution-line-buttons > button:first-child {
-  min-height: var(--control-height-md);
+  min-height: var(--control-height-sm);
+}
+/* 작업계획 화면 공용 선택칸 규칙(위아래 여백 8px · 높이 36px)을 이 창에서만 덮는다. */
+.erp-wo-distribution-dialog .dist-body [role='combobox'] {
+  padding-block: 0;
 }
 .erp-wo-distribution-dialog .erp-wo-distribution-line-buttons {
   display: flex;
@@ -46084,12 +46377,12 @@ dialog
 
 /*
  * 자동 분배 팝업(사용자 지시 · #360)
- * - 일괄 변경: 공통 분배 기간 · 공통 생산 라인 · 공통 휴일 편성 · [취소][적용] 한 행
+ * - 일괄 변경: 공통 분배 기간 · 공통 생산 라인 · 공통 교대(2026-12-02) · 공통 휴일 편성 · [취소][적용] 한 행
  * - 체크칸 크게
  * - 필수인데 비어 있는 분배 기간 · 생산 라인 · 분배 수량은 빨간 테두리
  */
 .erp-wo-distribution-dialog .erp-wo-common-conditions .erp-wo-distribution-fields {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   align-items: end;
 }
 .erp-wo-common-conditions-actions {
@@ -46380,14 +46673,12 @@ main > .pane.notification-center-pane {
   margin: 0;
 }
 
-/* 최신순/오래된순 단추 — 둥근 테두리는 그대로, 아이콘 · 글자는 진회색(중립형 · #361). 작업계획 정렬 단추도 같다. */
-.notification-sort-button,
-.erp-wo-list-order-button {
+/* 최신순/오래된순 단추 — 둥근 테두리는 그대로, 아이콘 · 글자는 진회색(중립형 · #361). */
+.notification-sort-button {
   color: var(--on-surface-variant);
 }
 
-.notification-sort-button:hover,
-.erp-wo-list-order-button:hover {
+.notification-sort-button:hover {
   background: color-mix(in srgb, var(--on-surface) 8%, transparent);
 }
 
@@ -46427,7 +46718,7 @@ main > .pane.notification-center-pane {
 }
 
 /* ── 생산계획 시안 A(2026-11-27) ── */
-/* 수량 진행 막대 — 확정(초록) · 미확정(파랑)이 ERP W/O 수량을 채운 만큼 찬다. */
+/* 계획 수량 상자 — 안쪽 칸 넷은 아래 `.erp-wo-plan-summary`(진행 막대는 2026-12-02 뺌). */
 .erp-wo-plan-progress {
   display: grid;
   gap: var(--space-2);
@@ -46435,78 +46726,6 @@ main > .pane.notification-center-pane {
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-md);
   background: var(--surface);
-}
-.erp-wo-plan-progress-track {
-  display: flex;
-  height: 14px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--surface-container-high);
-}
-.erp-wo-plan-progress-track > [data-kind='confirmed'] {
-  background: var(--semantic-success);
-}
-.erp-wo-plan-progress-track > [data-kind='draft'] {
-  background: var(--semantic-info);
-  opacity: 0.55;
-}
-.erp-wo-plan-progress-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-6);
-  margin: 0;
-}
-.erp-wo-plan-progress-legend > div {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-.erp-wo-plan-progress-legend dt {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font: var(--type-body-sm);
-  color: var(--on-surface-variant);
-}
-.erp-wo-plan-progress-legend dt::before {
-  content: '';
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--surface-container-high);
-  border: 1px solid var(--outline-variant);
-}
-.erp-wo-plan-progress-legend [data-kind='confirmed'] dt::before {
-  background: var(--semantic-success);
-  border-color: var(--semantic-success);
-}
-.erp-wo-plan-progress-legend [data-kind='draft'] dt::before {
-  background: var(--semantic-info);
-  border-color: var(--semantic-info);
-  opacity: 0.55;
-}
-.erp-wo-plan-progress-legend dd {
-  margin: 0;
-  font: var(--type-title-md);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.erp-wo-plan-progress-legend [data-attention='true'] dd {
-  color: var(--semantic-warning);
-}
-/* ERP W/O 수량은 기준값이라 오른쪽 끝에 작게 둔다. */
-.erp-wo-plan-progress-legend [data-kind='order'] {
-  margin-left: auto;
-}
-.erp-wo-plan-progress-legend [data-kind='order'] dt::before,
-.erp-wo-plan-progress-legend [data-kind='reference'] dt::before {
-  display: none;
-}
-.erp-wo-plan-progress-legend [data-kind='order'] dd,
-.erp-wo-plan-progress-legend [data-kind='reference'] dd {
-  font: var(--type-body-sm);
-  font-weight: 600;
 }
 
 /* 계획 카드 — 확정은 실선 · 초록 띠, 미확정은 점선 · 파랑 띠. 수량을 크게 쓴다. 고른 카드는 검은 테두리다. */
@@ -46529,18 +46748,305 @@ main > .pane.notification-center-pane {
   font: var(--type-title-sm);
   font-weight: 700;
 }
-/* 오늘 열은 옅게 칠하고 주말 열은 흐리게 한다. */
+/*
+ * 오늘 열만 옅게 칠한다 — 밝은 파랑(사용자 지시 2026-12-02). 주말은 칠하지 않고, 쉬는 날은 칸 빗금으로 본다.
+ */
 .erp-wo-plan-workspace .erp-wo-week-table td.is-today,
 .erp-wo-plan-workspace .erp-wo-week-table thead th:has(.is-today) {
-  background: var(--semantic-warning-container);
+  background: var(--semantic-info-container);
 }
 .erp-wo-plan-workspace .erp-wo-week-table thead th:has(.is-today) {
+  color: var(--on-semantic-info-container);
   font-weight: 700;
 }
-.erp-wo-plan-workspace .erp-wo-week-table td.is-weekend,
-.erp-wo-plan-workspace .erp-wo-week-table thead th:has(.is-weekend) {
-  background: var(--surface-container);
+/* 쉬는 날 머리 날짜는 빨간 글자 — 자동 분배 미리보기 머리와 같은 색(사용자 지시 2026-12-02). */
+.erp-wo-plan-workspace .erp-wo-week-table thead .is-rest {
+  color: var(--semantic-error-text);
+}
+/*
+ * 생산 라인별 주간 편성(사용자 지시 2026-12-02)
+ * - 줄은 생산 라인 × 교대(주간 위 · 야간 아래), 칸에는 계획 하나 — 칸 최소 높이는 카드 한 줄에 맞춘다.
+ * - ERP W/O 하나짜리 편성은 품목을 제목 아래에 한 번 두고 카드에는 수량만(오른쪽 맞춤).
+ * - 생산 라인 · 교대 두 열은 가로로 넘겨도 왼쪽에 붙고, 교대 열 오른쪽의 두껍고 진한 선으로 날짜 칸과 가른다(붙은 칸은 접힌
+ *   테두리가 따라가지 않아 안쪽 그림자로 그린다). 라인 사이는 조금 굵은 선.
+ */
+/* 작업계획 위젯 사이 간격을 덜어 낸다 — 수량 막대 · 편성 도구 줄 · 편성 판 사이 8px(사용자 지시 2026-12-02 「gap compact」). */
+.erp-wo-plan-workspace.erp-wo-plan-workspace {
+  gap: var(--space-2);
+}
+.erp-wo-plan-workspace > .erp-wo-plan-create {
+  margin: 0;
+}
+/*
+ * 제목 아래 가로선 · 품목 줄(사용자 지시 2026-12-02) — 제목 줄과 표를 선으로 가르고, 품목코드 · 품목명은 이름표 + 굵은 값으로
+ * 분명하게 둔다. 범례는 같은 줄 오른쪽 끝.
+ */
+.erp-wo-plan-workspace .erp-wo-week-heading {
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--outline-variant);
+}
+.erp-wo-week-subhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  /* 자리가 모자라면 품목명을 자르지 않고 교대 시간 · 범례가 다음 줄로 내려간다(2026-12-02). */
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  margin-bottom: var(--space-2);
+}
+.erp-wo-week-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-5);
+  min-width: 0;
+  margin: 0;
+}
+.erp-wo-week-item > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.erp-wo-week-item > div:first-child {
+  flex: none;
+}
+.erp-wo-week-item dt {
+  flex: none;
+  font: var(--type-body-sm);
   color: var(--on-surface-variant);
+}
+.erp-wo-week-item dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: var(--type-title-sm);
+  font-weight: 700;
+  color: var(--on-surface);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.erp-wo-week-subhead > .erp-wo-week-legend {
+  flex: none;
+  margin: 0;
+}
+/* 교대 시간 한 줄 — 품목 오른쪽, 범례 앞(사용자 지시 2026-12-02 「교대 시간은 한 번만」). */
+.erp-wo-week-subhead > .erp-wo-week-shifts {
+  margin-left: auto;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  white-space: nowrap;
+}
+/*
+ * 범례는 카드 모양 그대로 — 글자를 작은 카드에 담는다(흰 카드 = 현재 편성 · 회색 카드 = 다른 ERP W/O). 예전 왼쪽 띠는 걷고,
+ * 체크칸처럼 보이는 네모는 쓰지 않는다.
+ */
+.erp-wo-plan-workspace .erp-wo-week-subhead > .erp-wo-week-legend > span {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--elevation-1);
+  color: var(--on-surface-variant);
+}
+.erp-wo-plan-workspace .erp-wo-week-subhead > .erp-wo-week-legend > .is-other {
+  border-style: dashed;
+  background: var(--surface-container-low);
+  box-shadow: none;
+  opacity: 0.55;
+}
+/*
+ * 칸 높이는 안쪽(여백 빼고)이 카드 한 줄(30px) 그대로 — 남는 아래 여백 없이(사용자 지시 2026-12-02 「DAY · NIGHT 사이 간격
+ * 좁혀」). 같은 라인의 교대 사이 여백은 아래 규칙에서 2px 씩만.
+ */
+.erp-wo-plan-workspace .erp-wo-week-table td {
+  height: 30px;
+}
+.erp-wo-plan-workspace .erp-wo-week-plan {
+  gap: 0;
+  padding: var(--space-1) 6px;
+}
+.erp-wo-plan-workspace .erp-wo-week-plan:last-child {
+  margin-bottom: 0;
+}
+.erp-wo-plan-workspace .erp-wo-week-card-bottom {
+  margin-top: 0;
+}
+.erp-wo-plan-workspace .erp-wo-week-card-quantity {
+  line-height: 20px;
+}
+/*
+ * 수량만 두는 카드 — 미니 카드 + 상태 점(사용자 결정 2026-12-02 「C」). 띠 · 점선 대신 흰 카드 · 옅은 그림자, 왼쪽 점이 상태다
+ * (● 확정 초록 · ○ 미확정 파랑 테두리, 다른 ERP W/O 는 회색 카드 · 회색 점). 숫자는 오른쪽에 크게, 단위는 작게 · 흐리게.
+ * 고른 카드는 진한 테두리. 띠 · 점선 규칙보다 앞서도록 클래스를 겹쳐 쓴다.
+ */
+.erp-wo-plan-workspace .erp-wo-week-plan.is-quantity-only.is-quantity-only[data-confirmed] {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--elevation-1);
+}
+/*
+ * 다른 W/O 계획 카드는 옅게 — 고칠 수 없는 칸임이 한눈에 보인다(사용자 지시 2026-12-02). 점선 테두리 · 연한 바탕 · 흐린
+ * 글자, 그림자 없음. 눌러서 상세를 볼 수는 있다.
+ */
+.erp-wo-plan-workspace
+  .erp-wo-week-plan.erp-wo-week-plan-other.is-quantity-only.is-quantity-only[data-confirmed] {
+  border-style: dashed;
+  background: var(--surface-container-low);
+  box-shadow: none;
+  opacity: 0.55;
+}
+.erp-wo-plan-workspace
+  .erp-wo-week-plan.erp-wo-week-plan-other.is-quantity-only.is-quantity-only[aria-pressed='true'] {
+  opacity: 0.85;
+}
+.erp-wo-plan-workspace .erp-wo-week-plan.is-quantity-only.is-quantity-only[aria-pressed='true'] {
+  border-color: var(--on-surface);
+  box-shadow: 0 0 0 1px var(--on-surface);
+}
+.erp-wo-plan-workspace .erp-wo-week-plan.is-quantity-only .erp-wo-week-card-bottom {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+}
+.erp-wo-week-card-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.erp-wo-week-plan[data-confirmed='true'] .erp-wo-week-card-dot {
+  background: var(--semantic-success);
+}
+.erp-wo-week-plan[data-confirmed='false'] .erp-wo-week-card-dot {
+  border: 2px solid var(--semantic-info);
+}
+.erp-wo-week-plan-other[data-confirmed='true'] .erp-wo-week-card-dot {
+  background: var(--on-surface-variant);
+}
+.erp-wo-week-plan-other[data-confirmed='false'] .erp-wo-week-card-dot {
+  border-color: var(--on-surface-variant);
+}
+.erp-wo-week-card-quantity > strong {
+  font: inherit;
+  font-weight: 700;
+}
+.erp-wo-week-card-quantity > .erp-wo-week-card-unit {
+  font: var(--type-label-sm);
+  color: var(--on-surface-variant);
+}
+.erp-wo-plan-workspace .erp-wo-week-table tbody th.erp-wo-week-line-name {
+  vertical-align: middle;
+}
+.erp-wo-plan-workspace .erp-wo-week-table thead th:nth-child(2),
+.erp-wo-plan-workspace .erp-wo-week-table tbody th.erp-wo-week-shift {
+  position: sticky;
+  left: var(--week-line-col, 0px);
+  z-index: 1;
+  box-shadow: inset -2px 0 0 var(--outline);
+}
+.erp-wo-plan-workspace .erp-wo-week-table tbody th.erp-wo-week-shift {
+  padding: 2px var(--space-2);
+  vertical-align: middle;
+  background: var(--surface);
+}
+.erp-wo-plan-workspace .erp-wo-week-table tbody th.erp-wo-week-shift > small {
+  display: block;
+  font: var(--type-label-sm);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+/* 생산 라인 사이는 진한 2px 선 — 라인이 한눈에 갈린다(사용자 지시 2026-12-02). */
+.erp-wo-plan-workspace
+  .erp-wo-week-table
+  tbody.erp-wo-week-line
+  + tbody.erp-wo-week-line
+  > tr:first-child
+  > * {
+  border-top: 2px solid var(--outline);
+}
+/* 일 합계 줄 — 표 맨 아래, 위는 진한 2px 선 · 연한 바탕 · 굵은 숫자는 오른쪽 맞춤(사용자 지시 2026-12-02). */
+.erp-wo-week-total {
+  display: block;
+  text-align: right;
+}
+.erp-wo-plan-workspace .erp-wo-week-table tfoot th,
+.erp-wo-plan-workspace .erp-wo-week-table tfoot td {
+  height: auto;
+  padding: 6px var(--space-2);
+  border-top: 2px solid var(--outline);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.erp-wo-plan-workspace .erp-wo-week-table tfoot th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: inset -2px 0 0 var(--outline);
+}
+.erp-wo-plan-workspace .erp-wo-week-table tfoot td.is-today {
+  background: var(--semantic-info-container);
+}
+.erp-wo-plan-workspace .erp-wo-week-table tfoot td[data-empty] {
+  color: var(--on-surface-muted);
+  font-weight: 500;
+}
+/* 날짜 머리 아래도 진한 2px 선 — 머리와 편성 칸을 가른다(사용자 지시 2026-12-02). */
+.erp-wo-plan-workspace .erp-wo-week-table thead th {
+  border-bottom: 2px solid var(--outline);
+}
+/*
+ * 같은 생산 라인 안의 교대 사이 선은 없앤다 — 라인 사이 진한 선만 남는다(사용자 지시 2026-12-02). 접힌 테두리는 위 칸의
+ * 아래선과 아래 칸의 윗선이 겹치므로 둘 다 없앤다.
+ */
+.erp-wo-plan-workspace .erp-wo-week-table tbody.erp-wo-week-line > tr:not(:last-child) > td,
+.erp-wo-plan-workspace
+  .erp-wo-week-table
+  tbody.erp-wo-week-line
+  > tr:not(:last-child)
+  > th.erp-wo-week-shift {
+  border-bottom: none;
+}
+.erp-wo-plan-workspace .erp-wo-week-table tbody.erp-wo-week-line > tr + tr > td,
+.erp-wo-plan-workspace .erp-wo-week-table tbody.erp-wo-week-line > tr + tr > th.erp-wo-week-shift {
+  border-top: none;
+}
+/* 교대 사이 카드 간격은 4px(위 칸 아래 2px + 아래 칸 위 2px) — 라인 위 · 아래 끝 여백은 4px 그대로(사용자 지시 2026-12-02). */
+.erp-wo-plan-workspace .erp-wo-week-table tbody.erp-wo-week-line > tr:not(:last-child) > td {
+  padding-bottom: 2px;
+}
+.erp-wo-plan-workspace .erp-wo-week-table tbody.erp-wo-week-line > tr + tr > td {
+  padding-top: 2px;
+}
+/* 표 외곽선은 진한 2px — 라인 · 날짜 머리 구분선과 같은 굵기(사용자 지시 2026-12-02). */
+.erp-wo-plan-workspace .erp-wo-week-table {
+  border: 2px solid var(--outline);
+}
+/* 휴일 칸은 자동 분배 미리보기와 같은 빗금(사용자 지시 2026-12-02 「휴일에 해칭 표시」) — 주말 · 오늘 바탕보다 앞선다. */
+/* 지난 날의 빈 칸도 같은 빗금(사용자 지시 2026-12-03 「지난 날짜에 편성이 없는 칸은 해칭」). */
+.erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-holiday-day,
+.erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-past-day {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 7px, var(--outline-variant) 7px 8px),
+    var(--surface-container-low);
+  vertical-align: middle;
+}
+.erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-holiday-day > .erp-wo-holiday-day-label {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  text-align: center;
 }
 
 /* 선택 계획 편집 — 입력 칸을 한 줄에 하나씩 세워 창을 좁히고, 왼쪽 편성 표를 넓게 쓴다. */
@@ -46550,6 +47056,68 @@ main > .pane.notification-center-pane {
   justify-content: space-between;
   gap: var(--space-2);
 }
+/*
+ * 생산계획 상세 카드 — 제목 줄을 주간 편성 판 제목 줄(높이 32px + 아래 여백 8px)과 같게 두고 표를 바로 붙여, 표 윗선이 판의
+ * 제목 구분선과 같은 높이에 온다(사용자 지시 2026-12-02).
+ */
+.erp-wo-plan-editor.is-detail {
+  row-gap: 0;
+}
+.erp-wo-plan-editor.is-detail > .erp-wo-plan-editor-heading {
+  box-sizing: border-box;
+  min-height: calc(32px + var(--space-2));
+  padding-bottom: var(--space-2);
+}
+.erp-wo-plan-editor.is-detail > .erp-wo-plan-editor-heading > .section-title {
+  flex: none;
+  white-space: nowrap;
+}
+.erp-wo-plan-editor-badges {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.erp-wo-plan-editor-badges > .field-note {
+  min-width: 0;
+  margin: 0;
+  font: var(--type-label-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.erp-wo-plan-editor-badges > :last-child {
+  flex: none;
+}
+/* 생산계획 상세 값 표 — 이름 칸은 회색 바탕, 값은 좁은 편집 칸에서도 다 보이게 줄을 바꾼다(사용자 지시 2026-12-02 「확정 내용은 표로」). */
+.erp-wo-plan-facts-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  /* 좁은 편집 칸(16rem)에서 ERP W/O 번호 · 코드가 한 줄에 들어가도록 12px(사용자 지시 2026-12-02 「안 잘리게」). */
+  font: var(--type-label-sm);
+}
+.erp-wo-plan-facts-table th,
+.erp-wo-plan-facts-table td {
+  padding: 6px;
+  border: 1px solid var(--outline-variant);
+  text-align: left;
+  vertical-align: middle;
+}
+.erp-wo-plan-facts-table th {
+  width: 4.25rem;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.erp-wo-plan-facts-table td {
+  color: var(--on-surface);
+  font-weight: 500;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 .erp-wo-plan-editor .erp-wo-plan-edit-fields {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -46557,6 +47125,21 @@ main > .pane.notification-center-pane {
   grid-column: auto;
   grid-row: auto;
   max-width: 18rem;
+}
+/*
+ * 상하 배치에서는 편집 창이 편성 표 아래 전체 폭이라 입력 칸(계획일 · 생산량 · 생산 라인 · 교대)을 가로로 늘어놓는다(사용자
+ * 지시 2026-12-02). 창이 좁으면 두 칸씩.
+ */
+.erp-wo-plan-layout.is-stacked .erp-wo-plan-editor .erp-wo-plan-edit-fields {
+  grid-template-columns: repeat(4, minmax(0, 15rem));
+}
+.erp-wo-plan-layout.is-stacked .erp-wo-plan-editor .erp-wo-plan-edit-fields > * {
+  max-width: none;
+}
+@container plan-editor (max-width: 44rem) {
+  .erp-wo-plan-layout.is-stacked .erp-wo-plan-editor .erp-wo-plan-edit-fields {
+    grid-template-columns: repeat(2, minmax(0, 15rem));
+  }
 }
 
 /*
@@ -46570,7 +47153,7 @@ main > .pane.notification-center-pane {
 .erp-wo-adjustable-grid.erp-wo-plan-layout.is-side > .po-board-gutter {
   display: none;
 }
-/* 수량 막대는 한눈에 들어오는 폭까지만 — 넓은 창에서 끝까지 늘어나지 않는다. */
+/* 계획 수량 상자는 한눈에 들어오는 폭까지만 — 넓은 창에서 끝까지 늘어나지 않는다. */
 .erp-wo-plan-progress {
   max-width: 40rem;
 }
@@ -46587,11 +47170,6 @@ main > .pane.notification-center-pane {
   font-weight: 700;
   color: var(--on-surface);
   font-variant-numeric: tabular-nums;
-}
-/* 수량 막대의 테두리 — 비어 있는 구간도 막대의 끝이 보인다. */
-.erp-wo-plan-progress-track {
-  box-sizing: border-box;
-  border: 1px solid var(--outline);
 }
 
 /* 주간 편성 머리 — 제목, 보는 주, 줄 끝에 주 넘김 단추. */
@@ -46771,12 +47349,182 @@ main > .pane.notification-center-pane {
  * 생산계획(사용자 지시 2026-11-27) — 수량 막대 카드는 아래 편성 카드와 폭을 맞추고,
  * 오른쪽 편집 · 상세 카드는 편성 카드와 높이를 맞춘다.
  */
-.erp-wo-plan-workspace > .erp-wo-plan-progress {
+/* 계획 수량과 변경 이력을 한 줄에(사용자 지시 2026-12-02) — 수량 상자는 주간 편성 칸과, 변경 이력은 오른쪽 편집 칸과 맞춘다. */
+.erp-wo-plan-progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.erp-wo-plan-progress-row > .erp-wo-plan-progress {
+  flex: 1 1 auto;
+  min-width: 0;
   box-sizing: border-box;
   max-width: none;
 }
-.erp-wo-plan-workspace:has(.erp-wo-plan-layout.is-side) > .erp-wo-plan-progress {
-  width: calc(100% - 16rem - var(--space-3));
+.erp-wo-plan-workspace:has(.erp-wo-plan-layout.is-side)
+  > .erp-wo-plan-progress-row
+  > .erp-wo-plan-progress {
+  flex: 0 0 calc(100% - 16rem - var(--space-3));
+}
+.erp-wo-plan-progress-action {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+/*
+ * 편성 머리 줄(사용자 지시 2026-12-02) — 왼쪽 칸(수량 · 변경 이력 · 보기 · 배치)은 편성 판 폭, 오른쪽 칸(수동 · 자동 분배)은
+ * 편집 카드 폭에 맞춰 두 카드 바로 위에 붙는다. 상하 배치는 오른쪽 칸이 단추 폭만큼.
+ */
+.erp-wo-plan-toolbar {
+  display: contents;
+}
+.erp-wo-plan-toolbar.is-merged {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+.erp-wo-plan-workspace:has(.erp-wo-plan-layout.is-side) > .erp-wo-plan-toolbar.is-merged {
+  grid-template-columns: minmax(0, 1fr) 16rem;
+}
+.erp-wo-plan-toolbar.is-merged > .erp-wo-plan-progress-row {
+  min-width: 0;
+}
+.erp-wo-plan-toolbar.is-merged > .erp-wo-plan-create {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  margin: 0;
+}
+.erp-wo-plan-progress-view {
+  display: flex;
+  flex: none;
+}
+.erp-wo-plan-progress-view > .erp-wo-plan-view-switch {
+  margin: 0;
+}
+/* 변경 이력 — 편성 머리 줄 한 줄 위 오른쪽 끝(사용자 지시 2026-12-02). */
+.erp-wo-plan-history-row {
+  display: flex;
+  justify-content: flex-end;
+}
+/* 보기 전환은 수량 칸 줄 오른쪽 끝. */
+.erp-wo-plan-progress-row > .erp-wo-plan-summary + .erp-wo-plan-progress-view {
+  margin-left: auto;
+}
+/*
+ * 계획 수량 칸 셋(사용자 지시 2026-12-02 「프로그레스바 제거, 시인성 · 가독성」 · 「지표 줄여」) — 한 상자 안에 계획 수량 ·
+ * 계획량(확정 또는 미확정) · 미계획을 세로선으로 가르고, 숫자는 크게 · 단위는 작게. 색 네모는 주간 편성 카드 띠와 같은 뜻(초록
+ * 확정 · 파랑 미확정). 미계획이 남으면 그 칸을 노란 바탕 · 진한 갈색 숫자로, 넘치면 빨간 숫자로 보인다.
+ */
+/*
+ * 외곽선 없이 칸 셋을 글 폭만큼 붙여 둔다 — 주간 편성 판 폭과 상관없이 왼쪽에 모인다(사용자 지시 2026-12-02). 칸 사이만
+ * 짧은 세로선.
+ */
+.erp-wo-plan-progress.erp-wo-plan-summary {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.erp-wo-plan-progress-row > .erp-wo-plan-progress.erp-wo-plan-summary,
+.erp-wo-plan-workspace:has(.erp-wo-plan-layout.is-side)
+  > .erp-wo-plan-progress-row
+  > .erp-wo-plan-progress.erp-wo-plan-summary {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+/* 칸마다 「이름 값」 한 줄 — 수량 셋이 가로로 펼쳐진다(사용자 지시 2026-12-02 「일렬로 펴서」). */
+.erp-wo-plan-summary > div {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 10px;
+}
+.erp-wo-plan-summary > div > dd,
+.erp-wo-plan-summary > div > dd > strong {
+  flex: none;
+  min-width: auto;
+  overflow: visible;
+}
+.erp-wo-plan-toolbar.is-merged .erp-wo-plan-progress.erp-wo-plan-summary {
+  flex: none;
+}
+.erp-wo-plan-summary > div:first-child {
+  padding-left: 0;
+}
+.erp-wo-plan-summary dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.erp-wo-plan-summary dt::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--outline);
+}
+.erp-wo-plan-summary [data-kind='order'] dt::before {
+  display: none;
+}
+.erp-wo-plan-summary [data-kind='confirmed'] dt::before {
+  background: var(--semantic-success);
+}
+.erp-wo-plan-summary [data-kind='draft'] dt::before {
+  background: var(--semantic-info);
+}
+.erp-wo-plan-summary [data-kind='planned'] dt::before {
+  background: var(--on-surface-variant);
+}
+.erp-wo-plan-summary [data-kind='excess'] dt::before {
+  background: var(--semantic-error);
+}
+.erp-wo-plan-summary dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+}
+.erp-wo-plan-summary dd > strong {
+  overflow: hidden;
+  font: var(--type-title-sm);
+  font-weight: 700;
+  color: var(--on-surface);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.erp-wo-plan-summary dd > span {
+  flex: none;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.erp-wo-plan-summary [data-attention='true'] {
+  border-radius: var(--radius-sm);
+  background: var(--semantic-warning-container);
+}
+.erp-wo-plan-summary [data-attention='true'] dt,
+.erp-wo-plan-summary [data-attention='true'] dd > strong,
+.erp-wo-plan-summary [data-attention='true'] dd > span {
+  color: var(--on-semantic-warning-container);
+}
+.erp-wo-plan-summary [data-attention='true'] dt::before {
+  background: var(--semantic-warning);
+}
+.erp-wo-plan-summary [data-error='true'] dd > strong {
+  color: var(--semantic-error);
 }
 .erp-wo-adjustable-grid.erp-wo-plan-layout.is-side {
   align-items: stretch;
@@ -46788,6 +47536,97 @@ main > .pane.notification-center-pane {
 .erp-wo-plan-layout.is-side > .erp-wo-adjustable-second > .erp-wo-plan-editor {
   flex: 1 1 auto;
   align-content: start;
+}
+/* 생산계획이 없어도 편성 판은 최소 높이를 지킨다(사용자 지시 2026-12-02). */
+.erp-wo-plan-workspace .erp-wo-plan-board {
+  min-height: 20rem;
+}
+/*
+ * 「등록된 생산계획이 없습니다」 자리는 생산 라인 셋이 있는 것만큼 높이를 지킨다(사용자 지시 2026-12-02) — 달력은 라인 셋 ×
+ * 교대 둘(줄 37px), 목록은 줄 셋. 안내는 가운데.
+ */
+.erp-wo-plan-board :is(.erp-wo-week-scroll, .erp-wo-month-scroll) + .erp-wo-missing-notice,
+.erp-wo-plan-board .erp-wo-adjustable-table .erp-wo-missing-notice {
+  box-sizing: border-box;
+  align-content: center;
+  justify-items: center;
+}
+.erp-wo-plan-board :is(.erp-wo-week-scroll, .erp-wo-month-scroll) + .erp-wo-missing-notice {
+  min-height: calc(3 * 2 * 37px);
+}
+.erp-wo-plan-board .erp-wo-adjustable-table .erp-wo-missing-notice {
+  min-height: calc(3 * 37px);
+}
+/*
+ * 보기 · 배치 전환 단추는 덜 눈에 띄게(사용자 지시 2026-12-02) — 공용 붙임 단추의 검은 채움 대신 연한 회색 바탕 · 굵은 글자,
+ * 테두리도 옅게. 고른 칸은 바탕과 굵기로만 안다. W/O 진행현황 [표 | 일정]도 같은 모양(사용자 지시 2026-12-03).
+ */
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented {
+  border-color: var(--outline-variant);
+}
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented-option {
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented-option
+  + .segmented-option {
+  border-left-color: var(--outline-variant);
+}
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented-option.is-selected,
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented-option.is-selected:hover {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  font-weight: 700;
+}
+:is(
+    .erp-wo-plan-view-switch,
+    .erp-wo-layout-tools,
+    .erp-wo-board-unit,
+    .work-order-progress-view-switch
+  )
+  .segmented-option
+  [class*='_icon_'] {
+  font-size: 16px !important;
+}
+/* 좌우 배치에서 주간 편성 판도 줄 높이를 채워 선택 계획 편집 카드와 높이가 같다(사용자 지시 2026-12-02). */
+.erp-wo-plan-layout.is-side > .erp-wo-adjustable-first {
+  display: flex;
+  flex-direction: column;
+}
+.erp-wo-plan-layout.is-side > .erp-wo-adjustable-first > .erp-wo-plan-board {
+  flex: 1 1 auto;
 }
 /* 자동 분배 날짜별 직접 입력(사용자 지시 · #360) — 분배 방식 한 줄, 휴일 포함 · 휴지통은 그 바로 오른쪽, 날짜별 수량은 표. */
 .erp-wo-distribution-dialog .erp-wo-distribution-segment .erp-wo-segment-fields {
@@ -47080,10 +47919,6 @@ main > .pane.notification-center-pane {
 .erp-wo-assign-grid-pane > .section-heading-row > .section-title {
   margin: 0;
   font: var(--type-title-sm);
-}
-/* 계획 수량이 ERP W/O 수량을 넘으면 넘친 수량을 오류 색 숫자로 보인다 — 문장 경고는 아래 안내 줄 한 곳에만 둔다. */
-.erp-wo-plan-progress-legend [data-error='true'] dd {
-  color: var(--semantic-error);
 }
 
 /* ── 편성 화면 머리의 상태 표지(시안 A · 2026-11-27) — 제목 옆, 색을 채운 큰 표지. ── */
@@ -47620,13 +48455,25 @@ dialog.replenishment-receive-dialog {
   gap: var(--space-4);
 }
 
-.production-order-plan-history {
-  justify-content: flex-end;
-}
-
 .production-order-more > .popover-trigger {
   min-height: var(--control-height-md);
   padding-inline: var(--space-3);
+}
+
+/*
+ * 작업계획 머리 줄(탐색 경로 · 더보기) 위아래 여백을 줄인다(사용자 지시 2026-12-02) — 더보기 단추를 32px 로 낮추고, 화면
+ * 공통 윗여백(24px)에서 12px 를 당기고, 조회 상자와는 8px.
+ */
+.section-heading-row.production-order-heading {
+  margin-top: calc(var(--space-3) * -1);
+  margin-bottom: var(--space-2);
+}
+.production-order-heading .production-order-more > .popover-trigger {
+  height: var(--control-height-sm);
+  min-height: var(--control-height-sm);
+}
+.production-order-heading + .erp-wo-filter-pane {
+  margin-top: 0;
 }
 
 .production-order-more .popover-panel > button {
@@ -47762,4 +48609,520 @@ dialog.work-order-close-wip-dialog:not(.is-tried) .work-order-close-wip-reason [
 .lot-status-filter-wip-remaining {
   display: flex;
   align-items: center;
+}
+
+/*
+ * 생산 라인별 편성 — 주 · 월 보기(사용자 결정 2026-12-02 「주 7일 고정 · 월은 A안, 요일은 표시하지 않음」).
+ * 머리: 보는 기간 이름(「12월 1주」 · 「2026년 12월」) 옆에 날짜 범위를 보통 굵기로.
+ */
+.erp-wo-week-range > .erp-wo-week-dates {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+.erp-wo-board-unit {
+  display: inline-flex;
+}
+/* 주 합계 열 — 날짜 칸과 진한 2px 선으로 가르고 연한 바탕 · 굵은 숫자 오른쪽 맞춤. */
+.erp-wo-plan-workspace .erp-wo-week-table thead th:has(> .erp-wo-week-total-head),
+.erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-week-row-total {
+  border-left: 2px solid var(--outline);
+}
+.erp-wo-week-total-head {
+  display: block;
+  text-align: center;
+}
+.erp-wo-plan-workspace .erp-wo-week-table tbody td.erp-wo-week-row-total {
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+.erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-week-row-total[data-empty] {
+  color: var(--on-surface-muted);
+  font-weight: 500;
+}
+
+/*
+ * 월 보기 — 주 보기와 같은 생산 라인 · 교대 열(가로로 넘겨도 붙음) 옆에 1일 ~ 말일. 머리는 주 띠 · 날짜 숫자 두 줄(요일 없음),
+ * 주가 바뀌는 월요일 앞은 굵은 선, 칸에는 수량만 든 작은 칩(미확정 파랑 · 확정 초록 테두리, 다른 W/O 점선 · 옅게). 쉬는 날은
+ * 주 보기와 같은 빗금, 표 아래 일 합계 · 주 합계.
+ */
+.erp-wo-month-scroll {
+  overflow-x: auto;
+}
+.erp-wo-month-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: 2px solid var(--outline);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+.erp-wo-month-table th,
+.erp-wo-month-table td {
+  padding: 0;
+  border: 1px solid var(--outline-variant);
+}
+.erp-wo-month-head {
+  display: block;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.erp-wo-month-table thead th {
+  height: 26px;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-weight: 500;
+  vertical-align: middle;
+}
+.erp-wo-month-weeks > th {
+  padding: 0 var(--space-1);
+}
+.erp-wo-month-week-name {
+  color: var(--on-surface);
+  font-weight: 700;
+}
+.erp-wo-month-week-range {
+  margin-left: 6px;
+}
+.erp-wo-month-days > th,
+.erp-wo-month-table thead :is(.erp-wo-month-line-head, .erp-wo-month-shift-head) {
+  border-bottom: 2px solid var(--outline);
+}
+.erp-wo-month-table thead th.is-today {
+  background: var(--semantic-info-container);
+  color: var(--on-semantic-info-container);
+  font-weight: 700;
+}
+.erp-wo-month-table thead th.is-rest {
+  color: var(--semantic-error-text);
+}
+.erp-wo-month-table tbody th {
+  padding: 0 var(--space-2);
+  background: var(--surface);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  vertical-align: middle;
+}
+.erp-wo-month-table tbody th.erp-wo-month-shift {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-weight: 500;
+}
+.erp-wo-month-line-name > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 생산 라인 · 교대 열은 가로로 넘겨도 붙는다 — 교대 열 오른쪽 진한 선은 붙은 칸에서도 보이게 그림자로. */
+.erp-wo-month-table :is(.erp-wo-month-line-head, .erp-wo-month-line-name),
+.erp-wo-month-table tfoot th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.erp-wo-month-table :is(.erp-wo-month-shift-head, .erp-wo-month-shift) {
+  position: sticky;
+  left: 136px;
+  z-index: 1;
+}
+.erp-wo-month-table :is(.erp-wo-month-shift-head, .erp-wo-month-shift),
+.erp-wo-month-table tfoot th {
+  box-shadow: inset -2px 0 0 var(--outline);
+}
+.erp-wo-month-table tbody td {
+  height: 24px;
+  padding: 3px 2px;
+  background: var(--surface);
+  vertical-align: middle;
+}
+.erp-wo-month-table td.is-today {
+  background: var(--semantic-info-container);
+}
+.erp-wo-month-table tbody td.is-holiday,
+.erp-wo-month-table tbody td.is-past {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 5px, var(--outline-variant) 5px 6px),
+    var(--surface-container-low);
+}
+.erp-wo-month-table .is-week-start {
+  border-left: 2px solid var(--outline);
+}
+/* 같은 라인의 교대 사이 선은 없고 칩 간격 2px, 라인 사이는 진한 2px 선(주 보기와 같다). */
+.erp-wo-month-line > tr:not(:last-child) > :is(td, th.erp-wo-month-shift) {
+  border-bottom: none;
+  padding-bottom: 1px;
+}
+.erp-wo-month-line > tr + tr > :is(td, th.erp-wo-month-shift) {
+  border-top: none;
+  padding-top: 1px;
+}
+.erp-wo-month-line + .erp-wo-month-line > tr:first-child > * {
+  border-top: 2px solid var(--outline);
+}
+.erp-wo-month-chip {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--semantic-info);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--on-surface);
+  font: var(--type-label-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.erp-wo-month-chip + .erp-wo-month-chip {
+  margin-top: 2px;
+}
+.erp-wo-month-chip[data-confirmed='true'] {
+  border-color: var(--semantic-success);
+}
+.erp-wo-month-chip.is-other {
+  border-style: dashed;
+  border-color: var(--outline-variant);
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-weight: 500;
+  opacity: 0.55;
+}
+.erp-wo-month-chip[aria-pressed='true'] {
+  border-color: var(--on-surface);
+  box-shadow: 0 0 0 1px var(--on-surface);
+  opacity: 1;
+}
+.erp-wo-month-chip.is-other[aria-pressed='true'] {
+  opacity: 0.85;
+}
+.erp-wo-month-chip:focus-visible {
+  outline: 2px solid var(--semantic-info);
+  outline-offset: 1px;
+}
+.erp-wo-month-table tfoot :is(th, td) {
+  height: 26px;
+  padding: 0 3px;
+  border-top: 2px solid var(--outline);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font: var(--type-label-sm);
+  font-weight: 700;
+  vertical-align: middle;
+}
+.erp-wo-month-table tfoot .erp-wo-month-week-totals > :is(th, td) {
+  border-top: 1px solid var(--outline-variant);
+}
+.erp-wo-month-table tfoot td.is-today {
+  background: var(--semantic-info-container);
+}
+.erp-wo-month-total {
+  display: block;
+  overflow: hidden;
+  text-align: right;
+  white-space: nowrap;
+}
+/* 일 합계는 칸(26px~)에 세 자리 · 「1.2k」가 다 들어가게 여백 1px · 11px. */
+.erp-wo-month-table tfoot tr:first-child td {
+  padding: 0 1px;
+}
+.erp-wo-month-table tfoot tr:first-child .erp-wo-month-total {
+  font-size: 11px;
+  letter-spacing: -0.2px;
+}
+.erp-wo-month-week-totals .erp-wo-month-total {
+  text-align: center;
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.erp-wo-month-week-totals td[data-empty] .erp-wo-month-total {
+  color: var(--on-surface-muted);
+  font-weight: 500;
+}
+
+/*
+ * 작업계획 편성 BOM 카드 제목 줄 — 제목 바로 오른쪽에 「기준 수량 N EA」, 개정 안내는 줄 끝(사용자 지시 2026-12-03).
+ */
+.section-heading-row.erp-wo-bom-heading {
+  justify-content: flex-start;
+}
+.erp-wo-bom-heading > .section-title {
+  margin: 0;
+}
+.erp-wo-bom-base {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  white-space: nowrap;
+}
+.erp-wo-bom-base > strong {
+  margin-left: var(--space-1);
+  color: var(--on-surface);
+  font: var(--type-title-sm);
+  font-weight: 700;
+}
+.erp-wo-bom-note {
+  margin-left: auto;
+}
+/*
+ * BOM 구성 · Routing 공정 표의 본문칸은 모두 가운데(사용자 지시 2026-12-03) — 화면 공용 「본문칸 왼쪽」 규칙(!important)보다
+ * 무거워야 이긴다.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .erp-wo-inline-revision
+  .erp-wo-dense-table
+  > tbody
+  > tr
+  > td {
+  text-align: center !important;
+}
+/*
+ * BOM 구성 표만 — 숫자(소요량 · 필요 · 가용 수량 · 로스율)는 오른쪽, 자재명은 왼쪽, 나머지는 가운데(사용자 지시 2026-12-03).
+ * 위 「모두 가운데」보다 무거워야 이긴다.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .erp-wo-inline-revision
+  .erp-wo-dense-table.erp-wo-bom-table
+  > tbody
+  > tr
+  > td.numeric {
+  text-align: right !important;
+}
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .erp-wo-inline-revision
+  .erp-wo-dense-table.erp-wo-bom-table
+  > tbody
+  > tr
+  > td.fixed-name {
+  text-align: left !important;
+}
+/* 열 폭 합만큼만 — 상자도 표 폭에 맞춰 줄어 칸 사이가 벌어지지 않는다. 좁은 창에서는 가로 스크롤. */
+.erp-wo-dense-table-scroll.is-compact {
+  width: fit-content;
+}
+.erp-wo-dense-table-scroll.is-compact > .erp-wo-dense-table {
+  width: auto;
+}
+.erp-wo-dense-table-scroll.is-compact th,
+.erp-wo-dense-table-scroll.is-compact td {
+  padding-inline: 6px;
+}
+/* 자동 분배 창의 분배 조건 표도 값은 모두 가운데(사용자 지시 2026-12-03) — 같은 공용 규칙을 이긴다. */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .dist-condition-table
+  > tbody
+  > tr
+  > td {
+  text-align: center !important;
+}
+
+/*
+ * 수동 분배 C안(사용자 결정 2026-12-03) — 달력 판의 빈 칸 [+]. 칸에 마우스를 올리거나 키보드로 오면 점선 파란 칸이 보이고,
+ * 누르면 그 칸이 바로 입력 칸이 된다(수동 입력 C안). 입력 칸이 열린 동안 [+]는 감춘다.
+ */
+.erp-wo-slot-add {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--semantic-info);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.erp-wo-month-table .erp-wo-slot-add {
+  height: 24px;
+  border-radius: 4px;
+}
+td:hover > .erp-wo-slot-add,
+.erp-wo-slot-add:focus-visible,
+.erp-wo-slot-add[data-picked] {
+  border-color: var(--semantic-info);
+  background: var(--semantic-info-container);
+  opacity: 1;
+}
+.erp-wo-slot-add[data-picked] {
+  visibility: hidden;
+}
+/*
+ * 수동 입력 C안(사용자 결정 2026-12-03) — 누른 칸 위에 같은 자리 · 같은 크기로 겹쳐 그리는 입력 칸과 [✓]. 월 보기처럼 칸이
+ * 좁으면 넓힌다. 위 말풍선 한 줄에 최대 · 남은 수량 · 근무일 안내, 최대 초과는 주황(넣을 수 있음), 막힘은 빨강.
+ */
+.erp-wo-slot-editor {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 3px 0 8px;
+  border: 2px solid var(--semantic-info);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: var(--elevation-3);
+}
+.erp-wo-slot-editor[data-tone='warn'] {
+  border-color: var(--semantic-warning);
+}
+.erp-wo-slot-editor[data-tone='error'] {
+  border-color: var(--semantic-error);
+  background: var(--semantic-error-container);
+}
+.erp-wo-slot-editor input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--on-surface);
+  font: var(--type-title-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.erp-wo-slot-ok {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--semantic-info);
+  color: var(--surface);
+  cursor: pointer;
+}
+.erp-wo-slot-ok:disabled {
+  background: var(--outline-variant);
+  cursor: default;
+}
+.erp-wo-slot-tip {
+  position: fixed;
+  z-index: 1001;
+  box-sizing: border-box;
+  max-width: 20rem;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--on-surface);
+  color: var(--surface);
+  font: var(--type-label-sm);
+  white-space: nowrap;
+  box-shadow: var(--elevation-3);
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+.erp-wo-slot-tip[data-below] {
+  transform: translate(-50%, 0);
+}
+.erp-wo-slot-tip[data-tone='warn'] {
+  background: var(--semantic-warning-container);
+  color: var(--on-semantic-warning-container);
+}
+.erp-wo-slot-tip[data-tone='error'] {
+  background: var(--semantic-error-container);
+  color: var(--semantic-error-text);
+}
+/* 다른 ERP W/O 계획이 찬 칸 — [+] 대신 회색 칩(번호 · 생산량). 월 보기 칸은 좁아 회색 칸만(글은 화면 낭독기에만). */
+/* 품목코드는 칸 폭을 다 쓰도록 윗줄, 생산량은 아랫줄 오른쪽(사용자 지시 2026-12-03 「품목코드 표시」). */
+.erp-wo-slot-taken {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  height: 30px;
+  padding: 0 4px;
+  line-height: 12px;
+  letter-spacing: -0.2px;
+  border-radius: 6px;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.erp-wo-slot-taken > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.erp-wo-slot-taken > b {
+  align-self: flex-end;
+  font-size: 11px;
+}
+.erp-wo-month-table .erp-wo-slot-taken {
+  height: 24px;
+  padding: 0;
+  border-radius: 4px;
+}
+.erp-wo-month-table .erp-wo-slot-taken > * {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 자동 분배 — 분배 수량이 0 인 조건의 수량 칸은 빨간 테두리(사용자 지시 2026-12-03). 알림 끝 [균등 분배]로 채운다. */
+.erp-wo-distribution-dialog .erp-wo-invalid-qty [class*='_inputWrap_'] {
+  border-color: var(--semantic-error);
+  box-shadow: inset 0 0 0 1px var(--semantic-error);
+}
+
+/* Routing 개정 선택 칸 글자는 16px 에서 2px 줄인 14px(사용자 지시 2026-12-03). */
+.erp-wo-inline-routing-options [role='combobox'],
+.erp-wo-inline-routing-options [role='combobox'] [class*='_value_'] {
+  font-size: 14px;
+}
+/* 자동 분배 알림의 [균등 분배]는 알림 문장 끝(같은 줄 오른쪽)에 둔다(사용자 지시 2026-12-03). */
+.erp-wo-distribution-dialog [role='alert'] [class*='_content_']:has(> [class*='_action_']) {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.erp-wo-distribution-dialog
+  [role='alert']
+  [class*='_content_']:has(> [class*='_action_'])
+  > [class*='_title_'] {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  text-align: left;
+}
+.erp-wo-distribution-dialog [role='alert'] [class*='_content_'] > [class*='_action_'] {
+  flex: none;
+  margin: 0;
 }

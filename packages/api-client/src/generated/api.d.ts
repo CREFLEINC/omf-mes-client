@@ -38053,7 +38053,7 @@ export interface paths {
     };
     /**
      * 생산 실적 목록
-     * @description 집계 화면이 이 경로를 쓴다. 근거: P-02-04 §3 · W-02-08 §5
+     * @description 집계 화면이 이 경로를 쓴다. 근거: P-02-04 §3 · W-02-08 §5. POP 단말(실적 정정 P-02-04·P-04-03)도 읽는다 — 그때는 workOrderId 가 필수(없으면 400 { field: workOrderId, code: REQUIRED })이고 그 W/O 가 단말 공장의 배포된 W/O(취소 아님)이며 그 공정의 이 단말 매핑에 「실적 입력」이 켜져 있어야 한다(아니면 401 — 남의 공장·매핑 없음·플래그 꺼짐이 같은 문구). 완료·마감 W/O 도 읽는다(정정 화면이 마감 안내를 띄운다).
      */
     get: {
       parameters: {
@@ -38085,6 +38085,15 @@ export interface paths {
               items: components['schemas']['ProductionResult'][];
               page: components['schemas']['PageMeta'];
             };
+          };
+        };
+        /** @description 검증 실패 — POP 단말이 workOrderId 없이 읽으면 { field: workOrderId, code: REQUIRED } */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
           };
         };
         /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */

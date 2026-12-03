@@ -8,6 +8,8 @@ import {
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { FitLine } from '../../patterns/fit-line';
+import { formatPlantShortDateTime } from '../../patterns/plant-time';
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { splitCodeName } from '../../patterns/split-code-name';
 
@@ -15,7 +17,7 @@ import type { PeriodInput } from './period';
 import { RateCell } from './rate-cell';
 import type { WorkOrderRow } from './row-view';
 import { isSortKeyAllowed, type SortKey, type SortState } from './sort';
-import { DelayChip, StatusChip } from './status-chips';
+import { StatusChip } from './status-chips';
 
 export interface WorkOrderTableProps {
   rows: WorkOrderRow[];
@@ -35,6 +37,8 @@ export interface WorkOrderTableProps {
    * 있는 말이라, 감추면 오히려 정보가 준다. 그 판단은 이름표가 갖는다.
    */
   statusLabel: (statusCode: string) => string;
+  /** 교대 번호를 이름으로(사용자 지시 2026-12-03 「교대 열」). 주지 않으면 번호를 그대로 둔다. */
+  shiftLabel?: (shiftIdText: string) => string;
   onSort: (key: SortKey) => void;
   onSelect: (workOrderId: number) => void;
   /** 상세를 연 작업지시 — 그 줄을 파랗게 칠한다(#360). */
@@ -77,6 +81,7 @@ export const WorkOrderTable = ({
   itemLabel,
   lineLabel,
   statusLabel,
+  shiftLabel = (shiftIdText) => shiftIdText,
   onSort,
   onSelect,
   selectedWorkOrderId = null,
@@ -110,8 +115,8 @@ export const WorkOrderTable = ({
       ),
     },
     /*
-     * 라인 — W/O 번호 바로 뒤(사용자 지시 2026-11-28). 응답은 라인 번호만 주어 조회 조건의 라인 이름표로 이름을 푼다.
-     * 칸에는 이름만 적는다. 라인이 정해지지 않은 지시는 「—」다.
+     * 생산라인 — W/O 번호 바로 뒤(사용자 지시 2026-11-28). 응답은 라인 번호만 주어 조회 조건의 라인 이름표로 이름을 푼다.
+     * 칸에는 이름만 적는다. 라인이 정해지지 않은 지시는 「—」다. 길면 글자를 줄여 한 줄에(사용자 지시 2026-12-03).
      */
     {
       key: 'productionLine',
@@ -120,7 +125,9 @@ export const WorkOrderTable = ({
         if (row.productionLineIdText === null) return t.blank;
 
         const { code, name } = splitCodeName(lineLabel(row.productionLineIdText), '');
-        return name === '' ? code : name;
+        return (
+          <FitLine className="work-order-progress-line-name" text={name === '' ? code : name} />
+        );
       },
     },
     /* 품목코드 · 품목명은 두 열(사용자 지시 2026-11-24). */
@@ -132,9 +139,21 @@ export const WorkOrderTable = ({
     {
       key: 'itemName',
       header: t.columns.itemName,
-      render: (row) => splitCodeName(itemLabel(row.itemIdText), t.blank).name,
+      /* 길면 글자를 줄여 한 줄에(사용자 지시 2026-12-03). */
+      render: (row) => (
+        <FitLine
+          className="work-order-progress-item-name"
+          text={splitCodeName(itemLabel(row.itemIdText), t.blank).name}
+        />
+      ),
     },
     { key: 'process', header: t.columns.process, render: (row) => row.processText },
+    /* 교대 — 공정 뒤, 값은 왼쪽(사용자 지시 2026-12-03). 교대가 없는 지시는 「—」다. */
+    {
+      key: 'shift',
+      header: t.columns.shift,
+      render: (row) => (row.shiftIdText == null ? t.blank : shiftLabel(row.shiftIdText)),
+    },
     {
       key: 'orderQty',
       header: t.columns.orderQty,
@@ -186,6 +205,7 @@ export const WorkOrderTable = ({
     {
       key: 'achievementRate',
       header: t.columns.achievementRate,
+      align: 'end',
       sortable: sortable('achievementRate'),
       render: (row) => (
         <RateCell
@@ -204,22 +224,22 @@ export const WorkOrderTable = ({
         <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
       ),
     },
+    /*
+     * 계획 종료 — 「YY.MM.DD HH:mm」 가운데(사용자 지시 2026-12-03). 지연 열은 뺐다 — 넘긴 계획 종료를 빨강으로 적어 어느 줄이
+     * 늦었는지는 여기서 보인다.
+     */
     {
       key: 'plannedEndAt',
       header: t.columns.plannedEndAt,
-      /* 넘긴 계획 종료는 지연 칩과 같은 색으로 — 어느 날짜를 넘겼는지가 바로 보인다. */
-      render: (row) =>
-        row.delay === 'delayed' ? (
-          <span className="work-order-progress-late">{row.plannedEndAtText}</span>
-        ) : (
-          row.plannedEndAtText
-        ),
-    },
-    {
-      key: 'delay',
-      header: t.columns.delay,
       align: 'center',
-      render: (row) => <DelayChip delay={row.delay} />,
+      render: (row) => {
+        const text = formatPlantShortDateTime(row.plannedEndAt) ?? row.plannedEndAtText;
+        return row.delay === 'delayed' ? (
+          <span className="work-order-progress-late">{text}</span>
+        ) : (
+          text
+        );
+      },
     },
   ];
 

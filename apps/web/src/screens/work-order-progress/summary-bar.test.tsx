@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { SummaryBar } from './summary-bar';
@@ -47,14 +47,12 @@ describe('SummaryBar', () => {
     expect(valueOf(t.delayed)).toHaveTextContent('4');
   });
 
-  /* ⛔ L-2 — 달성률은 서버가 준 값을 모양만 바꾼다. */
-  it('달성률을 막대와 숫자로 보인다', () => {
+  /* ⛔ L-2 — 달성률은 서버가 준 값을 모양만 바꾼다. 막대 없이 양품 타일처럼 숫자만(사용자 결정 2026-12-03). */
+  it('달성률을 막대 없이 숫자로 보인다', () => {
     renderBar();
 
     expect(valueOf(t.achievementRate)).toHaveTextContent('61.4%');
-    expect(
-      within(valueOf(t.achievementRate)).getByRole('progressbar', { name: t.achievementRate }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
   it('보류 · 스크랩 · 재작업 · 판정 불가는 값이 있을 때만 연다', () => {
@@ -75,11 +73,15 @@ describe('SummaryBar', () => {
   /* 이 화면에서 빨강은 지연 하나를 가리킨다 — 0 건을 빨갛게 칠하면 없는 문제를 만든다. */
   it('지연이 있을 때만 빨갛게 적는다', () => {
     const { unmount } = render(<SummaryBar summary={summary()} />);
-    expect(valueOf(t.delayed).querySelector('.work-order-progress-late')).not.toBeNull();
+    expect(valueOf(t.delayed)).toHaveClass('work-order-progress-late');
+    expect(valueOf(t.delayed).parentElement).toHaveClass('is-alert');
+    /* 「전체 N건 중」 줄은 두지 않는다(사용자 지시 2026-12-03). */
+    expect(valueOf(t.delayed).parentElement?.querySelectorAll('dd')).toHaveLength(1);
     unmount();
 
     render(<SummaryBar summary={summary({ delayedCount: 0 })} />);
-    expect(valueOf(t.delayed).querySelector('.work-order-progress-late')).toBeNull();
+    expect(valueOf(t.delayed)).not.toHaveClass('work-order-progress-late');
+    expect(valueOf(t.delayed).parentElement).not.toHaveClass('is-alert');
     expect(valueOf(t.delayed)).toHaveTextContent('0');
   });
 

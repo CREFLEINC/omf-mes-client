@@ -4,18 +4,18 @@ import {
   createContext,
   useContext,
   useLayoutEffect,
-  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import {
-  PaneLayoutToggle,
   PaneSplitter,
   usePaneSplit,
   type PaneCollapse,
   type PaneLayout,
 } from '../../../patterns/po-board';
 import { PaneHeightSplitter, useSplitOrientation } from '../../../patterns/split-orientation';
+import { Segmented } from '../../../patterns/segmented';
+import { useObservedWidth } from './observed-width';
 
 const LayoutOrientation = createContext<PaneLayout>('side');
 export const useAdjustableOrientation = () => useContext(LayoutOrientation);
@@ -60,17 +60,9 @@ export const AdjustableLayout = ({
   }, [toolsTargetId]);
   const split = usePaneSplit(`${storageKey}:ratio`, ratio);
   const height = useSplitOrientation(`${storageKey}:height`);
-  const ref = useRef<HTMLDivElement>(null);
-  const [fits, setFits] = useState(true);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element || typeof ResizeObserver === 'undefined') return;
-    const measure = () => setFits(element.clientWidth >= 720);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+  /* 좌우로 설 만큼 넓은가 — 재지 못하면(폭 0) 넓다고 본다. 요소가 새로 그려져도 다시 잰다(`useObservedWidth`). */
+  const grid = useObservedWidth<HTMLDivElement>();
+  const fits = grid.width === 0 || grid.width >= 720;
   const side = layout === 'side' && fits;
   const collapse: PaneCollapse | null =
     side && collapsible
@@ -85,11 +77,16 @@ export const AdjustableLayout = ({
   const panes = Children.toArray(children);
   const layoutTools = (
     <div className="erp-wo-layout-tools" hidden={!fits}>
-      <PaneLayoutToggle
-        layout={layout}
-        labels={{ group: `${label} 배치`, side: '좌우 배치', stack: '상하 배치' }}
-        expanded
-        onChange={(next) => {
+      {/* 배치 전환은 보기 전환과 같은 공용 붙임 단추(사용자 결정 2026-12-02 「A」). */}
+      <Segmented
+        label={`${label} 배치`}
+        options={[
+          /* 묶음 이름이 「… 배치」라 칸은 「좌우」 · 「상하」만(사용자 지시 2026-12-02). */
+          { value: 'side', label: '좌우', icon: 'view_column_2' },
+          { value: 'stack', label: '상하', icon: 'view_agenda' },
+        ]}
+        value={layout}
+        onChange={(next: PaneLayout) => {
           setLayout(next);
           try {
             localStorage.setItem(storageKey, next);
@@ -106,7 +103,7 @@ export const AdjustableLayout = ({
       <LayoutOrientation.Provider value={side ? 'side' : 'stack'}>
         <LayoutCollapse.Provider value={collapse}>
           <div
-            ref={ref}
+            ref={grid.ref}
             data-left-collapsed={side && collapsible && split.collapsed ? 'true' : undefined}
             className={`erp-wo-adjustable-grid ${side ? 'is-side' : 'is-stacked'} ${className}`}
             style={{ ...split.style, ...height.style }}
@@ -130,7 +127,7 @@ export const AdjustableLayout = ({
                 height={height.listHeight}
                 /* 위 영역이 이미 다 보이면 그보다 더 늘리지 않는다(사용자 지시 2026-11-27). */
                 onChange={(next) => {
-                  const first = ref.current?.firstElementChild;
+                  const first = grid.element.current?.firstElementChild;
                   const content = Array.from(first?.children ?? []).reduce(
                     (sum, child) => sum + child.getBoundingClientRect().height,
                     0,

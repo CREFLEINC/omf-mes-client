@@ -21,8 +21,9 @@ const sortQuery = (order: WorklistOrder) =>
 export interface WorklistFilters {
   state: WorklistFilter;
   q: string;
-  dueFrom: string;
-  dueTo: string;
+  /** 계획 시작일 기간(사용자 지시 2026-12-02 「납기가 아니라 계획 시작일」). 빈 값은 걸지 않는다. */
+  plannedFrom: string;
+  plannedTo: string;
   item: string;
   /** 공장 번호. 빈 값은 전체(세션 데이터 범위 안 전부)다. */
   plant: string;
@@ -55,8 +56,8 @@ export const useWorklist = (filters: WorklistFilters) => {
             query: {
               ...stateQuery(filters.state),
               ...(filters.q === '' ? {} : { q: filters.q }),
-              ...(filters.dueFrom === '' ? {} : { dueDateFrom: filters.dueFrom }),
-              ...(filters.dueTo === '' ? {} : { dueDateTo: filters.dueTo }),
+              ...(filters.plannedFrom === '' ? {} : { plannedStartDateFrom: filters.plannedFrom }),
+              ...(filters.plannedTo === '' ? {} : { plannedStartDateTo: filters.plannedTo }),
               ...(filters.item === '' ? {} : { itemId: Number(filters.item) }),
               ...plantQuery(filters.plant),
               ...sortQuery(filters.order),
@@ -82,8 +83,8 @@ export const useWorklistCount = (
     queryKey: [
       ...worklistKeys.count(state, plant),
       filters?.q,
-      filters?.dueFrom,
-      filters?.dueTo,
+      filters?.plannedFrom,
+      filters?.plannedTo,
       filters?.item,
     ],
     queryFn: async () => {
@@ -94,8 +95,8 @@ export const useWorklistCount = (
               ...stateQuery(state),
               ...plantQuery(plant),
               ...(filters?.q ? { q: filters.q } : {}),
-              ...(filters?.dueFrom ? { dueDateFrom: filters.dueFrom } : {}),
-              ...(filters?.dueTo ? { dueDateTo: filters.dueTo } : {}),
+              ...(filters?.plannedFrom ? { plannedStartDateFrom: filters.plannedFrom } : {}),
+              ...(filters?.plannedTo ? { plannedStartDateTo: filters.plannedTo } : {}),
               ...(filters?.item ? { itemId: Number(filters.item) } : {}),
               size: 1,
             },

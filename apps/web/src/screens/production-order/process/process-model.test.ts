@@ -140,7 +140,8 @@ describe('처리 화면 단계 판정(C-5)', () => {
   });
 
   it('배포 확인은 LOT 크기가 비면 처음부터 할 일로, 아니면 머리말 없이 「확정 후 수정 불가」다', () => {
-    expect(judgeRelease('WO-1')).toEqual({ text: 'WO-1의 품목 기본 LOT 크기 설정이 필요합니다' });
+    expect(judgeRelease('ITEM-1')).toEqual({ text: '품목 ITEM-1의 기본 LOT 크기가 없습니다' });
+    expect(judgeRelease('')).toEqual({ text: '품목 기본 LOT 크기가 없습니다' });
     expect(judgeRelease(null)).toEqual({ text: r.releaseFinal });
   });
 
