@@ -639,15 +639,15 @@ describe('appRouter', () => {
     });
   };
 
-  it('옛 재고실사 주소로 들어오면 현황 관리의 위치별 · 실사 이력으로 옮긴다', async () => {
+  it('옛 재고실사 주소로 들어오면 현황 관리의 위치별로 옮긴다', async () => {
     renderOldStocktaking('/logistics/stocktaking', '/logistics/stocktaking?wh=12&prog=1');
 
     await waitFor(() => {
-      expect(currentLocation()).toBe('/logistics/stock-status?wh=12&view=location&dtab=count');
+      expect(currentLocation()).toBe('/logistics/stock-status?wh=12&view=location');
     });
   });
 
-  it('옛 주소에 실사 번호가 있으면 그 실사의 창고로 고른 채 옮긴다', async () => {
+  it('옛 주소에 실사 번호가 있으면 그 실사의 창고를 조회 조건에 건 채 옮긴다', async () => {
     renderOldStocktaking('/shipment/product-stocktaking', '/shipment/product-stocktaking?ct=7', [
       {
         match: (request) => new URL(request.url).pathname.endsWith('/inventory/counts/7'),
@@ -658,7 +658,7 @@ describe('appRouter', () => {
 
     await waitFor(() => {
       expect(currentLocation()).toBe(
-        '/shipment/product-stock-status?wh=10&view=location&dtab=count&ct=7',
+        '/shipment/product-stock-status?wh=10&view=location',
       );
     });
   });

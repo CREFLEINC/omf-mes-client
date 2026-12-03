@@ -91,6 +91,7 @@ export const stockStatus = {
   pick: {
     reinstateTitle: '재등록할 판정 고르기',
     disposalTitle: '폐기 요청할 판정 고르기',
+    postTitle: '기타출고 처리할 전표 고르기',
     close: '취소',
     next: '다음',
     option: (lotNo: string, typeName: string, qty: number): string =>

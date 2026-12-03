@@ -7,6 +7,7 @@ import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 import { Select } from '../../patterns/select';
 import { codePlaceholder } from '../stocktaking/code-options';
+import { nonNegativeQtyText } from '../stocktaking/line-draft';
 import type { SelectOption } from '../stocktaking/types';
 import type { CountInputRow } from './count-lines';
 
@@ -207,7 +208,8 @@ export const CountInputTable = ({
               disabled={isLocked || row.isLocked}
               error={row.qty.kind === 'invalid' ? row.qty.message : undefined}
               onChange={(event) => {
-                onChangeQty(row.line.inventoryCountLineId, event.target.value);
+                /* 음수를 칠 수 없게 — 숫자 · 소수점 밖의 글자(`-` 포함)는 떼어 낸다(사용자 지시 2026-12-03). */
+                onChangeQty(row.line.inventoryCountLineId, nonNegativeQtyText(event.target.value));
               }}
             />
             {row.isLocked && <span className="field-note">{ts.lockedNote}</span>}

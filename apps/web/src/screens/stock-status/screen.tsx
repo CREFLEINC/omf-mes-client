@@ -47,8 +47,10 @@ import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
 import { useStockCodeList, useStockCodeNames } from './code-names';
 import { countCellStatus, type CountCellStatus, type CountLineFilter } from './count-lines';
 import { CountOpenDialog } from './count-open-dialog';
-import { CountPane, type CountTarget } from './count-pane';
-import { CountRowInput } from './count-row-input';
+import { CountHistoryDialog } from './count-history-dialog';
+import { DisposalPostAction } from './disposal-post-action';
+import { CountInfoSection } from './count-info-section';
+import { CountRowInput, type CountTarget } from './count-row-input';
 import { countFilterKey, useCountLineSets, useInProgressWarehouseIds } from './count-queries';
 import { PickEmpty } from './detail-block';
 import { DisposalTab, type DisposalTabTarget } from './disposal-tab';
@@ -64,8 +66,6 @@ import {
   toCodeOptions,
 } from './code-options';
 import {
-  COUNT_KEYS,
-  COUNT_TAB,
   EMPTY_FILTERS,
   LIST_PAGE_SIZES,
   PAGE_SIZE,
@@ -75,7 +75,6 @@ import {
   readHistoryPeriod,
   readPage,
   readPageSize,
-  readCountId,
   readSelectedLotId,
   readSelectedTransaction,
   resolveFilters,
@@ -281,27 +280,9 @@ const StockStatusBody = ({
    * | 13 | ① 실사 고르기 · 미실사 위치 고르기 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 |
    * | 14 | 실사 개시 성공 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 | 유지 |
    *
-   * **실사 키 `ct`·`dtab`의 수명**(omf-all-around#393 — 현황 관리 안의 재고실사). 위 표의 조작마다 두 키와 실사 입력이
-   * 어떻게 되는가. `toSearchParams`는 이 둘도 만들지 않고, 주소를 다시 짓는 자리(`apply` · LOT 고르기 · 이력 조회)가
-   * 지금 주소에서 옮겨 싣는다(`carryCountKeys`). 실사 입력(초안)은 주소에 없고, 대상이 바뀌는 조작 전에 버리기 확인을 받는다.
-   *
-   * | # | 조작 | `ct`(고른 실사) | `dtab`(실사 이력 탭) | 실사 입력 |
-   * | :-: | --- | :-: | :-: | :-: |
-   * | 1 | 보기 전환 | 유지 | 유지 | **확인 뒤 비운다** |
-   * | 2 | 조건 변경·조회 | **창고가 바뀌면 비운다** · 같으면 유지 | 유지 | 확인 뒤 비운다 |
-   * | 3 | 초기화 | **비운다** | **비운다** | 확인 뒤 비운다 |
-   * | 4·5 | 정렬 · 쪽 이동 | 유지 | 유지 | 확인 뒤 비운다 |
-   * | 6 | LOT 고르기·해제 · 품목별 · 위치별 줄 고르기 | 유지 | 유지 | 확인 뒤 비운다 |
-   * | 7 | 갱신 결과에 고른 LOT 없음 | 유지 | 유지 | 유지 |
-   * | 8 | 새로고침 | 유지 | 유지 | 유지 |
-   * | 9~11 | 이력 기간 · 거래 · 이력 쪽 | 유지 | 유지 | 유지 |
-   * | 12 | 상세 탭 바꾸기 | 유지 | **넣고 뺀다** | 실사 이력에서 나갈 때 확인 뒤 비운다 |
-   * | 13 | ① 실사 고르기 | **바뀐다** | 유지 | 확인 뒤 비운다(실사가 바뀌면 비운다) |
-   * | 14 | 실사 개시 성공 | **새 실사로** | **실사 이력으로** | 비운다 |
-   * | 15 | 옛 재고실사 주소로 들어옴 | 그 실사(있을 때) | 실사 이력 | — |
-   *
-   * `ct`가 없으면 그 창고의 **진행 중 실사 중 가장 최근 것**을 고른 것으로 본다 — 기본값이라 주소에 적지 않는다.
-   * 없는 번호(404)는 주소에서 지우지 않고 「찾을 수 없습니다」를 낸다 — 지우면 기본 실사로 바뀌어 안내가 사라진다.
+   * **실사는 주소에 없다**(omf-all-around#393 · 사용자 지시 2026-12-03). 왼쪽 「실사」 칸 · 정보 탭 「실사 정보」는 그 창고의
+   * **진행 중 실사 중 가장 최근 것**을 쓰고, 지난 실사는 [실사 이력] 창에서 조회만 한다. 옛 주소의 `ct` · `dtab`은 읽지
+   * 않는다(정보 탭으로 열고, 주소를 다시 지을 때 떨어진다). 실사 입력(초안)은 대상이 바뀌는 조작 전에 버리기 확인을 받는다.
    *
    * **왜 이렇게 정했는가**
    *
@@ -477,29 +458,17 @@ const StockStatusBody = ({
   const count = useStockCount({
     enabled: canCount,
     warehouseId,
-    urlCountId: readCountId(searchParams),
   });
-  /*
-   * 왼쪽에서 줄을 골랐는가 — 재고 정보(LOT별은 LOT 정보 · 수불 이력) 탭은 고른 줄이 있을 때만 선다(사용자 지시 2026-12-03).
-   * 고른 줄이 없으면 「실사 이력」 하나만 서고 그 탭이 열린다.
-   */
-  const hasRowPick = view === 'lot' ? selectedLotId !== null : pickedRow !== null;
-  const isCountTab =
-    canCount && (searchParams.get(COUNT_KEYS.tab) === COUNT_TAB || !hasRowPick);
   /*
    * 줄을 고르면 정보 탭(재고 정보 · LOT 정보)이 열린다 — 그 줄의 조작([실사 입력] 등)이 모두 거기 있다(사용자 지시 2026-12-03).
    */
   /* 블라인드 실사를 고른 동안 수량을 가린다(명세 2장). */
   const hideQuantities = canCount && count.column.isBlind;
-  /* 정보 탭의 「실사 입력」 구획을 열었는가 — 줄 · 보기 · 창고가 바뀌면 닫는다(사용자 지시 2026-12-03). */
-  const [isRowInputOpen, setRowInputOpen] = useState(false);
   const [isOpenDialogVisible, setOpenDialogVisible] = useState(false);
+  /* [실사 이력] 창 — 조회 조건에 창고가 걸렸을 때만 연다(주소에 적지 않는다 · 사용자 지시 2026-12-03). */
+  const [isHistoryDialogVisible, setHistoryDialogVisible] = useState(false);
   const inProgressWarehouses = useInProgressWarehouseIds(canCount && isOpenDialogVisible);
   const toast = useToast();
-
-  useEffect(() => {
-    setRowInputOpen(false);
-  }, [view, pickedRowKey, selectedLotId, count.column.countId, warehouseId]);
 
   /*
    * 저장하지 않은 실사 입력이 있으면 대상이 바뀌는 조작 전에 버릴지 묻는다(부록 A — 줄 · 실사 · 창고 · 탭 · 보기).
@@ -511,20 +480,6 @@ const StockStatusBody = ({
       count.clearDrafts();
       action();
     });
-  };
-
-  /** 다시 지은 주소에 실사 키를 옮겨 싣는다(실사 키 수명 표). */
-  const carryCountKeys = (
-    next: URLSearchParams,
-    { keepCount, keepTab }: { keepCount: boolean; keepTab: boolean },
-  ): URLSearchParams => {
-    const countParam = searchParams.get(COUNT_KEYS.count);
-    const tabParam = searchParams.get(COUNT_KEYS.tab);
-
-    if (keepCount && countParam !== null) next.set(COUNT_KEYS.count, countParam);
-    if (keepTab && tabParam !== null) next.set(COUNT_KEYS.tab, tabParam);
-
-    return next;
   };
 
   /*
@@ -686,12 +641,8 @@ const StockStatusBody = ({
     nextSort: SortKey | null,
     nextPage = 1,
     nextSize = pageSize,
-    isReset = false,
   ): void => {
-    const next = carryCountKeys(
-      toSearchParams(nextView, nextFilters, nextSort, nextPage, nextSize),
-      { keepCount: !isReset && nextFilters.warehouse === filters.warehouse, keepTab: !isReset },
-    );
+    const next = toSearchParams(nextView, nextFilters, nextSort, nextPage, nextSize);
 
     guardDrafts(() => {
       setSearchParams(next);
@@ -729,10 +680,7 @@ const StockStatusBody = ({
    * 고를 때 첫 쪽으로 튀면 사용자가 3쪽에서 고른 LOT의 상세를 보는 동안 목록은 1쪽이 된다.
    */
   const toggleSelectLot = (lotId: number): void => {
-    const next = carryCountKeys(toSearchParams(view, filters, sortKey, page, pageSize), {
-      keepCount: true,
-      keepTab: true,
-    });
+    const next = toSearchParams(view, filters, sortKey, page, pageSize);
 
     if (lotId !== selectedLotId) {
       next.set(SELECTION_KEYS.lot, String(lotId));
@@ -749,8 +697,6 @@ const StockStatusBody = ({
       next.set(SELECTION_KEYS.historyFrom, period.from);
       next.set(SELECTION_KEYS.historyTo, period.to);
     }
-
-    if (lotId !== selectedLotId) next.delete(COUNT_KEYS.tab);
 
     guardDrafts(() => {
       setSearchParams(next);
@@ -774,10 +720,7 @@ const StockStatusBody = ({
   ): void => {
     if (selectedLotId === null) return;
 
-    const next = carryCountKeys(toSearchParams(view, filters, sortKey, page, pageSize), {
-      keepCount: true,
-      keepTab: true,
-    });
+    const next = toSearchParams(view, filters, sortKey, page, pageSize);
 
     next.set(SELECTION_KEYS.lot, String(selectedLotId));
     next.set(SELECTION_KEYS.historyFrom, period.from);
@@ -968,15 +911,8 @@ const StockStatusBody = ({
               pickedRowKey: pickedRow === null ? null : pickedRowKey,
               onPickRow: (row: BalanceView) => {
                 const key = balanceRowKey(row);
-                const isPicking = pickedRowKey !== key;
                 guardDrafts(() => {
                   setPickedRowKey((current) => (current === key ? null : key));
-                  if (!isPicking || !isCountTab) return;
-                  setSearchParams((prev) => {
-                    const params = new URLSearchParams(prev);
-                    params.delete(COUNT_KEYS.tab);
-                    return params;
-                  });
                 });
               },
             })}
@@ -1115,8 +1051,8 @@ const StockStatusBody = ({
 
   /*
    * 정보 탭 제목 줄의 일 단추(사용자 지시 2026-12-03) — 고른 줄에 할 일은 모두 여기 있고, 다른 탭은 이력만 보인다.
-   * [실사 입력]은 줄 창고에 진행 중 실사(왼쪽 「실사」 칸이 쓰는 실사)가 있을 때만, [재고 조정]은 블라인드 중 숨김,
-   * [재등록] · [폐기 요청]은 처리 대기 판정이 있을 때만(폐기는 폐기 권한 · 블라인드 아닐 때만 — 옛 폐기 탭과 같다).
+   * [재고 조정]은 블라인드 중 숨김, [기타출고 처리]는 승인 끝난 출고 전 폐기 전표가 있을 때만, [재등록] · [폐기 요청]은
+   * 처리 대기 판정이 있을 때만(폐기 쪽은 폐기 권한 · 블라인드 아닐 때만 — 옛 폐기 탭과 같다).
    */
   const rowWarehouseId = view === 'lot' ? (selectedRow?.warehouseId ?? null) : (pickedTarget?.warehouseId ?? null);
   const rowCountId =
@@ -1130,21 +1066,15 @@ const StockStatusBody = ({
   const rowActions = (dispositionTarget: { lotId: number } | { warehouseId: number; itemId: number }): ReactNode =>
     scope === undefined ? undefined : (
       <div className="stock-status-detail-actions">
-        {rowCountId !== null && countTarget !== null && (
-          <Button
-            size="sm"
-            variant="outlined"
-            leadingIcon={<Icon name="fact_check" size={18} />}
-            aria-pressed={isRowInputOpen}
-            onClick={() => {
-              if (isRowInputOpen) guardDrafts(() => setRowInputOpen(false));
-              else setRowInputOpen(true);
-            }}
-          >
-            {tc.inputTitle}
-          </Button>
-        )}
         {adjustButton}
+        {/* [기타출고 처리] — 승인 끝난 출고 전 폐기 전표가 있을 때만(옛 「폐기 이력」 체크 · 처리 · 사용자 지시 2026-12-03). */}
+        {canDisposal && !hideQuantities && disposalTarget !== null && (
+          <DisposalPostAction
+            target={disposalTarget}
+            scope={scope}
+            onChanged={refreshAfterDisposal}
+          />
+        )}
         <LotDispositionActions
           target={dispositionTarget}
           scope={scope}
@@ -1152,9 +1082,45 @@ const StockStatusBody = ({
         />
       </div>
     );
-  /* 함수로 둔다 — 대상(`countTarget`)은 아래 실사 이력 구획에서 정한다. */
-  const rowCountInput = (): ReactNode =>
-    isRowInputOpen && rowCountId !== null && countTarget !== null ? (
+  /*
+   * 정보 탭 「실사 정보」 — 줄 창고의 진행 중 실사(실사번호 · 창고 · 유형 · 상태 · 계획일 · 블라인드), 제목 줄에 마감이 막힌
+   * 까닭 · 실사 단위 [재고 조정] · [마감]. 그 아래 늘 「실사 입력」(누르지 않아도 · 사용자 지시 2026-12-03). 진행 중 실사가
+   * 없거나 마감했으면 둘 다 없다. 함수로 둔다 — 대상(`countTarget`)은 아래에서 정한다.
+   */
+  const rowCountInput = (): ReactNode => (
+    <>
+      {rowCountId !== null && count.column.detail !== undefined && (
+        <div className="stock-status-detail-block is-divided">
+          <CountInfoSection
+            detail={count.column.detail}
+            isActive={count.column.isActive}
+            isClosed={count.column.isClosed}
+            warehouseLabel={warehouseLabel}
+            isStacked={isStacked}
+            actions={{
+              guard: guardDrafts,
+              onAdjust: ({ inventoryCountId, warehouseId: countWarehouseId, countNo }) => {
+                setAdjustTarget({
+                  kind: 'count',
+                  warehouseId: countWarehouseId,
+                  inventoryCountId,
+                  label: countNo,
+                });
+              },
+              onClosed: (inventoryCountId) => {
+                count.markClosed(inventoryCountId);
+                count.clearDrafts();
+              },
+              onReload: count.column.refetch,
+            }}
+          />
+        </div>
+      )}
+      {rowCountInputSection()}
+    </>
+  );
+  const rowCountInputSection = (): ReactNode =>
+    rowCountId !== null && countTarget !== null ? (
       <CountRowInput
         key={`${String(rowCountId)}:${JSON.stringify(countTarget)}`}
         inventoryCountId={rowCountId}
@@ -1494,80 +1460,10 @@ const StockStatusBody = ({
     (option) => !(inProgressWarehouses.data?.has(Number(option.value)) ?? false),
   );
 
-  /** 상세 탭 바꾸기(수명 표 12행) — 실사 이력은 주소(`dtab`)에, 나머지는 화면 안에 든다. */
+  /** 상세 탭 바꾸기(수명 표 12행) — 화면 안에 든다(주소에 적지 않는다). */
   const changeDetailTab = (next: string): void => {
-    if (next === COUNT_TAB) {
-      setSearchParams((prev) => {
-        const params = new URLSearchParams(prev);
-
-        params.set(COUNT_KEYS.tab, COUNT_TAB);
-
-        return params;
-      });
-
-      return;
-    }
-
-    const leave = (): void => {
-      setDetailTab(
-        next === 'history' || next === 'adjust' || next === 'disposal' ? next : 'info',
-      );
-      if (!isCountTab) return;
-      setSearchParams((prev) => {
-        const params = new URLSearchParams(prev);
-
-        params.delete(COUNT_KEYS.tab);
-
-        return params;
-      });
-    };
-
-    if (isCountTab) guardDrafts(leave);
-    else leave();
+    setDetailTab(next === 'history' || next === 'adjust' || next === 'disposal' ? next : 'info');
   };
-
-  /** ① 실사 고르기(수명 표 13행) — `ct`만 바꾼다. */
-  const selectCount = (inventoryCountId: number): void => {
-    setSearchParams((prev) => {
-      const params = new URLSearchParams(prev);
-
-      params.set(COUNT_KEYS.count, String(inventoryCountId));
-      params.set(COUNT_KEYS.tab, COUNT_TAB);
-
-      return params;
-    });
-  };
-
-  const countPane = (): ReactNode =>
-    scope === undefined ? null : (
-      <CountPane
-        scope={scope}
-        warehouseId={warehouseId}
-        warehouseLabel={warehouseLabel}
-        state={count}
-        guard={guardDrafts}
-        isStacked={isStacked}
-        onAdjustCount={({ inventoryCountId, warehouseId: countWarehouseId, countNo }) => {
-          setAdjustTarget({
-            kind: 'count',
-            warehouseId: countWarehouseId,
-            inventoryCountId,
-            label: countNo,
-          });
-        }}
-        onSelectCount={selectCount}
-        onDeselectCount={() => {
-          /* 고른 실사 풀기 — `ct`만 뗀다. 왼쪽 「실사」 칸은 그 창고의 가장 최근 진행 중 실사로 돌아간다. */
-          setSearchParams((prev) => {
-            const params = new URLSearchParams(prev);
-
-            params.delete(COUNT_KEYS.count);
-
-            return params;
-          });
-        }}
-      />
-    );
 
   /*
    * 상세 탭 — LOT별 「LOT 정보 | 수불 이력 | 조정 관리 | 폐기 전표 관리 | 실사 이력」, 품목별 · 위치별 「재고 정보 | 조정 관리 |
@@ -1598,7 +1494,7 @@ const StockStatusBody = ({
           value: 'disposal',
           label: t.detailTabs.disposal,
           content:
-            !isCountTab && detailTab === 'disposal' ? (
+            detailTab === 'disposal' ? (
               <DisposalTab
                 key={
                   disposalTarget.kind === 'lot'
@@ -1612,59 +1508,43 @@ const StockStatusBody = ({
               />
             ) : null,
         };
-  const showDetailTabs = canCount || selectedLotId !== null;
-  /* 실사 탭이 있으면 정보 탭들은 고른 줄이 있을 때만 선다(사용자 지시 2026-12-03). */
-  const showInfoTabs = !canCount || hasRowPick;
+  /* 왼쪽에서 줄을 고른 뒤에만 탭을 세운다 — 고르기 전에는 빈 상태 안내 하나만(사용자 지시 2026-12-03). */
+  const showDetailTabs = view === 'lot' ? selectedLotId !== null : pickedRow !== null;
   const detailTabItems: TabItem[] = [
-    ...(showInfoTabs
-      ? [
-          {
-            value: 'info',
-            label: view === 'lot' ? t.detailTabs.info : t.detailTabs.stockInfo,
-            content: !isCountTab && detailTab === 'info' ? detailPane() : null,
-          },
-        ]
-      : []),
-    ...(view === 'lot' && showInfoTabs && !hideQuantities
+    {
+      value: 'info',
+      label: view === 'lot' ? t.detailTabs.info : t.detailTabs.stockInfo,
+      content: detailTab === 'info' ? detailPane() : null,
+    },
+    ...(view === 'lot' && !hideQuantities
       ? [
           {
             value: 'history',
             label: t.detailTabs.history,
             content:
-              !isCountTab && detailTab === 'history'
+              detailTab === 'history'
                 ? /* 고른 LOT 이 없으면 LOT 정보 탭과 같은 「고르세요」를 낸다. */
                   (historySection ?? detailPane())
                 : null,
           },
         ]
       : []),
-    ...(canAdjust && showInfoTabs && !hideQuantities
+    ...(canAdjust && !hideQuantities
       ? [
           {
             value: 'adjust',
             label: t.detailTabs.adjustHistory,
-            content: !isCountTab && detailTab === 'adjust' ? adjustHistorySection : null,
+            content: detailTab === 'adjust' ? adjustHistorySection : null,
           },
         ]
       : []),
-    ...(disposalTabItem !== null && showInfoTabs && !hideQuantities ? [disposalTabItem] : []),
-    ...(canCount
-      ? [
-          {
-            value: COUNT_TAB,
-            label: tc.tab,
-            content: isCountTab ? countPane() : null,
-          },
-        ]
-      : []),
+    ...(disposalTabItem !== null && !hideQuantities ? [disposalTabItem] : []),
   ];
   const hasDetailTabs = showDetailTabs;
   /* 보기에 없는 탭(품목별의 수불 이력, 권한 없는 탭, 블라인드 중 수량 탭)을 가리키면 정보 탭으로 연다. */
-  const detailTabValue = isCountTab
-    ? COUNT_TAB
-    : detailTabItems.some((item) => item.value === detailTab)
-      ? detailTab
-      : 'info';
+  const detailTabValue = detailTabItems.some((item) => item.value === detailTab)
+    ? detailTab
+    : 'info';
 
   return (
     <>
@@ -1818,7 +1698,7 @@ const StockStatusBody = ({
            * 첫 진입과 같은 상태로 되돌린다: 주소에 `sort`가 없는 것이 곧 「정렬 없음」이다.
            */
           onReset={() => {
-            apply(view, EMPTY_FILTERS, null, 1, pageSize, true);
+            apply(view, EMPTY_FILTERS, null, 1, pageSize);
           }}
           /* [실사 개시] — 늘 켜져 있고, 창에서 진행 중 실사가 없는 창고를 고른다(사용자 지시 2026-12-03). */
           extraActions={
@@ -1874,7 +1754,21 @@ const StockStatusBody = ({
             <PaneListHead
               title={t.panes.list}
               collapse={{ ...listCollapse, count: list.data?.page.total }}
-            />
+            >
+              {/* [실사 이력] — 목록 제목 옆, 조회 조건의 창고가 있을 때만(정보 탭 단추와 같은 작은 테두리 단추 · 사용자 지시 2026-12-03). */}
+              {canCount && warehouseId !== null && (
+                <Button
+                  size="sm"
+                  variant="outlined"
+                  leadingIcon={<Icon name="history" size={18} />}
+                  onClick={() => {
+                    setHistoryDialogVisible(true);
+                  }}
+                >
+                  {tc.tab}
+                </Button>
+              )}
+            </PaneListHead>
           )}
           <Tabs aria-label={t.views.label} items={tabItems} value={view} onChange={changeView} />
         </section>
@@ -1909,7 +1803,7 @@ const StockStatusBody = ({
             role="region"
             aria-label={`${t.panes.detail} · ${t.panes.history}`}
           >
-            {/* 고른 LOT 이 없으면 탭을 세우지 않고 「선택한 재고가 없습니다」만 낸다(사용자 지시 2026-12-02). 실사 탭이 있으면 늘 세운다. */}
+            {/* 고른 줄이 없으면 탭을 세우지 않고 「선택한 재고가 없습니다」만 낸다(사용자 지시 2026-12-02 · 12-03). */}
             {!showDetailTabs ? (
               <section className="pane" aria-label={t.panes.detail}>
                 {detailPane()}
@@ -1945,9 +1839,9 @@ const StockStatusBody = ({
               ? preferred
               : '';
           })()}
-          onOpened={(inventoryCountId, inventoryCountNo, openedWarehouseId) => {
+          onOpened={(_inventoryCountId, inventoryCountNo, openedWarehouseId) => {
             const nextWarehouse = String(openedWarehouseId);
-            /* 연 창고를 조회 조건에 걸고(창고가 바뀌면 위치 조건은 비운다) 새 실사를 실사 이력에서 고른다. */
+            /* 연 창고를 조회 조건에 건다(창고가 바뀌면 위치 조건은 비운다) — 왼쪽 「실사」 칸 · 정보 탭이 새 실사를 쓴다. */
             const next = toSearchParams(
               view,
               {
@@ -1960,8 +1854,6 @@ const StockStatusBody = ({
               pageSize,
             );
 
-            next.set(COUNT_KEYS.count, String(inventoryCountId));
-            next.set(COUNT_KEYS.tab, COUNT_TAB);
             setOpenDialogVisible(false);
             count.clearDrafts();
             setSearchParams(next);
@@ -1975,6 +1867,15 @@ const StockStatusBody = ({
       )}
       {discardConfirm.dialog}
       {/* 열 때만 세운다 — 닫으면 현황 관리의 조건 · 고른 줄 · 탭은 그대로다. */}
+      {isHistoryDialogVisible && canCount && warehouseId !== null && (
+        <CountHistoryDialog
+          warehouseId={warehouseId}
+          warehouseLabel={warehouseLabel}
+          onClose={() => {
+            setHistoryDialogVisible(false);
+          }}
+        />
+      )}
       {isBatchOpen && canDisposal && scope !== undefined && (
         <DisposalBatchDialog
           scope={scope}

@@ -394,6 +394,7 @@ export const stocktaking = {
    */
   inStatus: {
     tab: '실사 이력',
+    historyTitle: (warehouse: string): string => `실사 이력 · ${warehouse}`,
     column: '실사',
     listTitle: '실사 목록',
     detailTitle: '실사 상세',
@@ -405,8 +406,6 @@ export const stocktaking = {
     qtyPlaceholder: '수량을 입력하세요',
     openedToast: (countNo: string): string => `${countNo} 실사를 개시했습니다.`,
     closedToast: '실사를 마감했습니다.',
-    notFoundTitle: '고른 실사를 찾을 수 없습니다',
-    notFoundDescription: '지워졌거나 주소의 번호가 잘못됐습니다.',
     openWarehouseNote: '진행 중 실사가 있는 창고는 고를 수 없습니다.',
     openNoWarehouse: '실사를 열 수 있는 창고가 없습니다 — 모든 창고에 진행 중 실사가 있습니다.',
     blindColumn: '블라인드 유무',
@@ -417,7 +416,6 @@ export const stocktaking = {
     listFilterLabel: '실사 목록 조회 조건',
     inProgressChip: '진행',
     savedToast: '실사 수량을 저장했습니다.',
-    noWarehouseTitle: '창고를 고르면 실사 이력이 보입니다',
     noCountsTitle: '이 창고의 실사가 없습니다',
     noCountsDescription: '위쪽 [실사 개시]로 시작합니다.',
     noSelectionTitle: '실사를 고르면 상세가 보입니다',

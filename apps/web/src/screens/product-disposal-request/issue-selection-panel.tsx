@@ -79,14 +79,14 @@ const BatchPostConfirm = ({ issues, onConfirm, onClose }: BatchPostConfirmProps)
   );
 };
 
-interface BatchPostPanelProps {
+export interface BatchPostPanelProps {
   issues: readonly IssueRow[];
   approvalOf: (row: IssueRow) => ApprovalStatusQuery | null;
   onChanged: () => void;
 }
 
 /** 전표 여럿을 고르면 — 승인이 끝난 출고 전 전표만 골라 한 번에 기타출고한다(omf-all-around#395). */
-const BatchPostPanel = ({ issues, approvalOf, onChanged }: BatchPostPanelProps) => {
+export const BatchPostPanel = ({ issues, approvalOf, onChanged }: BatchPostPanelProps) => {
   const toast = useToast();
   const batch = useDisposalBatchPost();
   const [isConfirming, setIsConfirming] = useState(false);

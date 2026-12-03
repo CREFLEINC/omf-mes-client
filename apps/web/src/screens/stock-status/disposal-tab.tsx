@@ -1,24 +1,27 @@
-import { AlertBanner, Button, Chip, type Column, Icon, SkeletonText } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useState } from 'react';
+
+import { useColumnOrder } from '../../patterns/column-grip-order';
+import { useFitColumns } from '../../patterns/column-fit';
+import { useColumnWidths } from '../../patterns/column-resize';
+import { SelectableTable } from '../../patterns/selectable-table';
 
 import { InfoTip } from '../../patterns/info-tip';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { PageNav } from '../../patterns/page-nav';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { APPROVAL_TONE } from '../product-disposal-request/history-pane';
-import { approvalLabelOf, issueLabelOf } from '../product-disposal-request/issue-panel';
-import { IssueSelectionPanel } from '../product-disposal-request/issue-selection-panel';
 import {
-  ISSUE_STATUS_POSTED,
-  isActionableIssue,
-  issueStateOf,
-} from '../product-disposal-request/issue-state';
-import { IssueTable } from '../product-disposal-request/issue-table';
+  approvalLabelOf,
+  IssuePanel,
+  issueLabelOf,
+  PickIssueEmpty,
+} from '../product-disposal-request/issue-panel';
+import { issueStateOf } from '../product-disposal-request/issue-state';
 import { useUomLookup } from '../product-disposal-request/lookups';
 import {
   useApprovalStatuses,
-  useDecisionsRequested,
   useIssueLines,
   useLotIssues,
   useScrapDecisionLots,
@@ -51,8 +54,8 @@ export interface DisposalTabProps {
 }
 
 /**
- * 현황 관리 상세 박스의 「폐기」 탭(omf-all-around#395) — 그 줄의 폐기 전표(반려 · 출고 완료 포함)와 고른 전표의 결재 진행 ·
- * [기타출고 처리] · [다시 상신]. 같은 전표가 여러 LOT 에 걸치면 한 줄로 합치고, 출고일 최신 순으로 50건씩 보인다.
+ * 현황 관리 상세 박스의 「폐기 이력」 탭(omf-all-around#395) — 그 줄의 폐기 전표(반려 · 출고 완료 포함)와 고른 전표의 결재 진행 ·
+ * [재상신]. [기타출고 처리]는 정보 탭으로 옮겼다(사용자 지시 2026-12-03). 같은 전표가 여러 LOT 에 걸치면 한 줄로 합치고, 출고일 최신 순으로 50건씩 보인다.
  */
 export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: DisposalTabProps) => {
   const itemTypeCodes = STOCK_SCOPE_ITEM_TYPES[scope];
@@ -66,7 +69,8 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   );
   const issues = useLotIssues(lotIds, itemTypeCodes);
   const [page, setPage] = useState(1);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  /* 고른 전표 하나 — 다시 누르면 푼다. 체크 · 처리 단추는 정보 탭 [기타출고 처리]로 옮겼다(사용자 지시 2026-12-03). */
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   /* 출고 일시 정렬 — 이 탭은 전표를 모두 받아 화면이 쪽을 나누므로 화면에서 정렬해도 쪽을 넘겨 이어진다(사용자 지시). */
   const [issuedAtOrder, setIssuedAtOrder] = useState<'desc' | 'asc'>('desc');
@@ -91,18 +95,9 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
 
   /* 다시 읽은 목록에 고른 전표가 없으면 고름을 푼다. */
   useEffect(() => {
-    if (issues.isPending) return;
-    setSelectedIds((ids) => {
-      /* 여럿 고른 중 출고가 끝난 전표도 뺀다 — 일괄 출고 뒤 체크 칸 없이 고름만 남지 않게(리뷰 #1874). */
-      const kept = ids.filter((id) =>
-        issues.rows.some(
-          (row) =>
-            row.goodsIssueId === id && (ids.length === 1 || row.statusCode !== ISSUE_STATUS_POSTED),
-        ),
-      );
-      return kept.length === ids.length ? ids : kept;
-    });
-  }, [issues.isPending, issues.rows]);
+    if (issues.isPending || selectedId === null) return;
+    if (!issues.rows.some((row) => row.goodsIssueId === selectedId)) setSelectedId(null);
+  }, [issues.isPending, issues.rows, selectedId]);
 
   const lotSet = new Set(lotIds);
   /* 이 줄의 LOT 이 담긴 전표 줄만 — 전표에 다른 LOT 이 함께 있어도 이 칸에는 이 줄의 것만 적는다(출고 확인 창이 전부를 보인다). */
@@ -193,17 +188,11 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
 
   const isLoading = (target.kind === 'row' && decisionLots.isPending) || issues.isPending;
   const isError = decisionLots.isError || issues.isError;
-  /* 보이는 쪽에서만 — 결재 상태를 보이는 쪽만 읽는다(리뷰 #1874). */
-  const selected = visible.filter((row) => selectedIds.includes(row.goodsIssueId));
-  const approvalOf = (row: IssueRow) =>
-    row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId);
-  /* 반려 전표는 그 판정을 이미 다시 요청했는지 읽어 가른다 — 다시 요청했으면 정보만 본다. */
-  const rejectedDecisionIds = visible
-    .filter((row) => issueStateOf(row, approvalOf(row)) === 'rejected')
-    .map((row) => row.sourceDocumentId);
-  const decisions = useDecisionsRequested(rejectedDecisionIds);
-  const isCheckable = (row: IssueRow) =>
-    isActionableIssue(issueStateOf(row, approvalOf(row)), decisions.requestedOf(row.sourceDocumentId));
+  const selected = visible.find((row) => row.goodsIssueId === selectedId) ?? null;
+  const storageKey = `omf-mes:stock-status:columns:disposal:${target.kind === 'lot' ? 'lot' : target.isLocationView ? 'location' : 'item'}`;
+  const ordered = useColumnOrder(`${storageKey}:order`, columns);
+  const resizable = useColumnWidths(storageKey, ordered, { fitContent: true });
+  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   return (
     <div className="stock-status-disposal-tab">
@@ -239,62 +228,68 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
               <span className="po-board-list-count">
                 {messages.common.paneList.count(total)}
               </span>
-              {/* 안내는 아이콘에 마우스를 올리면 뜬다(사용자 지시) — 위치별이면 다른 위치 LOT 도 보인다는 말을 앞에 붙인다. */}
-              <InfoTip
-                text={
-                  target.kind === 'row' && target.isLocationView
-                    ? `${t.tab.locationNotice}. ${t.tab.checkGuide}`
-                    : t.tab.checkGuide
-                }
-              />
+              {/* 위치별이면 다른 위치 LOT 도 보인다는 안내 — 아이콘에 마우스를 올리면 뜬다(사용자 지시). */}
+              {target.kind === 'row' && target.isLocationView && (
+                <InfoTip text={t.tab.locationNotice} />
+              )}
             </div>
             <div className="stock-status-row-detail-table">
-              <IssueTable
-                storageKey={`omf-mes:stock-status:columns:disposal:${target.kind === 'lot' ? 'lot' : target.isLocationView ? 'location' : 'item'}`}
-                label={messages.stockStatus.detailTabs.disposal}
-                columns={columns}
-                rows={visible}
-                selectedIds={selectedIds}
-                isCheckable={isCheckable}
-                onSelect={setSelectedIds}
-                emptyTitle={t.tab.empty}
-                sort={{
-                  key: 'issuedAt',
-                  direction: issuedAtOrder === 'asc' ? 'ascending' : 'descending',
-                }}
-                onSortChange={(next) => {
-                  setIssuedAtOrder(
-                    next === null
-                      ? issuedAtOrder === 'asc'
-                        ? 'desc'
-                        : 'asc'
-                      : next.direction === 'ascending'
-                        ? 'asc'
-                        : 'desc',
-                  );
-                  setPage(1);
-                  /* 정렬을 바꾸면 고른 전표가 다른 쪽으로 갈 수 있다 — 고름을 푼다(리뷰 #1874). */
-                  setSelectedIds([]);
-                }}
-              />
+              <div ref={fit.ref} className="wide-table disposal-issue-table" style={resizable.style}>
+                <SelectableTable
+                  caption={messages.stockStatus.detailTabs.disposal}
+                  columns={fit.columns}
+                  rows={visible}
+                  getRowId={(row) => String(row.goodsIssueId)}
+                  activeId={selectedId === null ? null : String(selectedId)}
+                  rowLabel={(row) => row.goodsIssueNo}
+                  onActivate={(row) => {
+                    setSelectedId((id) => (id === row.goodsIssueId ? null : row.goodsIssueId));
+                  }}
+                  empty={<EmptyState size="sm" live title={t.tab.empty} />}
+                  sort={{
+                    key: 'issuedAt',
+                    direction: issuedAtOrder === 'asc' ? 'ascending' : 'descending',
+                  }}
+                  onSortChange={(next) => {
+                    setIssuedAtOrder(
+                      next === null
+                        ? issuedAtOrder === 'asc'
+                          ? 'desc'
+                          : 'asc'
+                        : next.direction === 'ascending'
+                          ? 'asc'
+                          : 'desc',
+                    );
+                    setPage(1);
+                    /* 정렬을 바꾸면 고른 전표가 다른 쪽으로 갈 수 있다 — 고름을 푼다(리뷰 #1874). */
+                    setSelectedId(null);
+                  }}
+                />
+              </div>
             </div>
             {total > TAB_PAGE_SIZE && (
               <PageNav
                 meta={{ page: current, size: TAB_PAGE_SIZE, total }}
                 onChangePage={(next) => {
                   setPage(next);
-                  setSelectedIds([]);
+                  setSelectedId(null);
                 }}
               />
             )}
           </section>
           {total > 0 && (
             <section className="stock-status-detail-block is-divided" aria-label={t.approval.title}>
-              <IssueSelectionPanel
-                issues={selected}
-                approvalOf={approvalOf}
-                onChanged={onChanged}
-              />
+              {/* 고른 전표의 결재 진행(조회) — [기타출고 처리]는 정보 탭에 있다. [재상신]은 이 전표에 거는 일이라 그대로 둔다. */}
+              {selected === null ? (
+                <PickIssueEmpty />
+              ) : (
+                <IssuePanel
+                  key={selected.goodsIssueId}
+                  issue={selected}
+                  onChanged={onChanged}
+                  canPost={false}
+                />
+              )}
             </section>
           )}
         </>

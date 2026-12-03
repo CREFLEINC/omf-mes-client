@@ -48427,6 +48427,11 @@ dialog[class*='dialog-icon-'] [class*='_header_'] > [class*='_title_'] {
   --dialog-title-icon: 'edit';
 }
 
+/* 실사 이력 — 여는 단추 [실사 이력]과 같은 그림(사용자 지시 2026-12-03). */
+.dialog-icon-count-history {
+  --dialog-title-icon: 'history';
+}
+
 /* 실사 개시 — 여는 단추 [실사 개시]의 클립보드 · 체크와 같은 그림(omf-all-around#393 · 사용자 지시 2026-12-03). */
 .dialog-icon-count-open {
   --dialog-title-icon: 'assignment_turned_in';
@@ -49755,4 +49760,16 @@ td:hover > .erp-wo-slot-add,
 .stock-status-count-input-table .stock-status-count-focus {
   font-weight: 600;
   color: var(--primary-text);
+}
+
+/* [실사 이력] 창 — 안의 넓은 표는 창을 넓히지 않고 표 안에서 옆으로 구른다(오른쪽 상세 칸의 규칙을 창에도). */
+dialog.stock-status-count-history-dialog .stock-status-detail-block,
+dialog.stock-status-count-history-dialog .stock-status-count-filter {
+  min-width: 0;
+  max-width: 100%;
+}
+
+dialog.stock-status-count-history-dialog .wide-table {
+  max-width: 100%;
+  overflow-x: auto;
 }

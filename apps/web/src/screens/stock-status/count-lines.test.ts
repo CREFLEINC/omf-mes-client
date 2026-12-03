@@ -128,6 +128,29 @@ describe('inputBlockReason · editedLocationIds', () => {
     expect(inputBlockReason(rows, false)).toBe(t.actionReasons.saveInvalidQty(1));
   });
 
+  /* 음수 실물 수량(사용자 지시 2026-12-03) — 칸 오류를 내고 저장을 막는다. 0은 받는다. */
+  it('음수 수량은 칸 오류를 내고 저장을 막고, 0은 받는다', () => {
+    const negative = toInputRows({
+      lines: [line()],
+      drafts: { 1: { countedQty: '-3', varianceReason: '' } },
+      isBlind: true,
+      lockedLineIds: new Set(),
+    });
+
+    expect(negative[0]?.qty).toEqual({ kind: 'invalid', message: t.errors.qtyNegative });
+    expect(inputBlockReason(negative, false)).toBe(t.actionReasons.saveInvalidQty(1));
+
+    const zero = toInputRows({
+      lines: [line()],
+      drafts: { 1: { countedQty: '0', varianceReason: '' } },
+      isBlind: true,
+      lockedLineIds: new Set(),
+    });
+
+    expect(zero[0]?.qty).toEqual({ kind: 'qty', value: 0 });
+    expect(inputBlockReason(zero, false)).toBeNull();
+  });
+
   it('고친 줄의 위치만 모은다', () => {
     const rows = toInputRows({
       lines: [

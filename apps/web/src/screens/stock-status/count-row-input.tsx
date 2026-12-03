@@ -12,7 +12,6 @@ import {
 import { useItemNames, useLotLookup } from '../stocktaking/lookups';
 import { CountInputTable, type InputGroupAxis } from './count-input-table';
 import { editedLocationIds, inputBlockReason, toInputRows, type CountLine } from './count-lines';
-import type { CountTarget } from './count-pane';
 import {
   useCountLineSet,
   useCountLocationSave,
@@ -26,6 +25,17 @@ import type { StockCountState } from './use-stock-count';
 
 const t = messages.stocktaking;
 const ts = t.inStatus;
+
+/** 정보 탭 「실사 입력」의 대상 — 왼쪽에서 고른 줄(보기마다 다르다 · 명세 1-2) */
+export type CountTarget =
+  | {
+      kind: 'location';
+      locationId: number;
+      /** 위치별 보기에서 고른 행의 품목 · LOT — 접혀 있어도 그 줄은 펴 둔다. */
+      focus: { itemId: number; lotId: number | null } | null;
+    }
+  | { kind: 'item'; itemId: number }
+  | { kind: 'lot'; itemId: number; lotId: number | null };
 
 const EMPTY_LOCKED: ReadonlySet<number> = new Set();
 

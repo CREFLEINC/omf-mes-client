@@ -5,6 +5,7 @@ import { countLineResponse } from './fixtures';
 import {
   EMPTY_LINE_DRAFTS,
   hasAnyLineDraftValue,
+  nonNegativeQtyText,
   parseCountedQty,
   parseVarianceReason,
   readDraftQty,
@@ -61,6 +62,22 @@ describe('parseCountedQty — 친 글자를 실물 수량으로 읽는다', () =
    */
   it.each(['abc', 'Infinity', '.', '1,000'])('숫자가 아닌 「%s」는 형식 오류다', (raw) => {
     expect(parseCountedQty(raw)).toEqual({ kind: 'invalid', message: t.errors.qtyNotNumber });
+  });
+});
+
+describe('nonNegativeQtyText — 실물 수량 칸이 받는 글자(음수 막기)', () => {
+  it('빼기 · 글자를 떼어 음수를 칠 수도 붙여 넣을 수도 없다', () => {
+    expect(nonNegativeQtyText('-')).toBe('');
+    expect(nonNegativeQtyText('-12')).toBe('12');
+    expect(nonNegativeQtyText('1-2')).toBe('12');
+    expect(nonNegativeQtyText('-1e3')).toBe('13');
+  });
+
+  it('0 · 소수는 그대로, 소수점은 하나만 남긴다', () => {
+    expect(nonNegativeQtyText('0')).toBe('0');
+    expect(nonNegativeQtyText('12.5')).toBe('12.5');
+    expect(nonNegativeQtyText('1.2.3')).toBe('1.23');
+    expect(nonNegativeQtyText('')).toBe('');
   });
 });
 

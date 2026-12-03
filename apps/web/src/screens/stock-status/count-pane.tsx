@@ -3,27 +3,21 @@ import {
   Chip,
   type Column,
   EmptyState,
-  Icon,
   SkeletonText,
-  useToast,
   type SortState,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
-import { SaveErrorBanner } from '../../patterns/master';
 import { SelectableTable } from '../../patterns/selectable-table';
-import type { StockScope } from '../../patterns/stock-scope';
-import { CloseConfirmDialog } from '../stocktaking/close-confirm-dialog';
-import { closeBlockReason } from '../stocktaking/close-guard';
-import { toCountClose } from '../stocktaking/close-request';
 import { codeNameOf, useStocktakingCodeLists } from '../stocktaking/code-options';
-import { useInventoryCountClose } from '../stocktaking/queries';
+import { CountInfoSection, statusToneOf } from './count-info-section';
+import { useInventoryCountDetail } from '../stocktaking/queries';
 import type { CountView } from '../stocktaking/types';
 import {
   useCountStatusNames,
@@ -31,26 +25,14 @@ import {
   DEFAULT_COUNT_SORT,
   type CountSortKey,
 } from './count-queries';
-import { DetailBlock, InfoTable, PickEmpty } from './detail-block';
+import { DetailBlock, InfoTable } from './detail-block';
 import { LoadErrorBanner } from './load-error-banner';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import { LIST_PAGE_SIZES, type ListPageSize } from './filters';
-import type { StockCountState } from './use-stock-count';
 
 const t = messages.stocktaking;
 const ts = t.inStatus;
-
-/** ③ 실사 입력이 보이는 대상 — 왼쪽에서 고른 줄(보기마다 다르다) 또는 미실사 위치 목록에서 고른 위치(명세 1-2). */
-export type CountTarget =
-  | {
-      kind: 'location';
-      locationId: number;
-      /** 위치별 보기에서 고른 행의 품목 · LOT — 접혀 있어도 그 줄은 펴 둔다. */
-      focus: { itemId: number; lotId: number | null } | null;
-    }
-  | { kind: 'item'; itemId: number }
-  | { kind: 'lot'; itemId: number; lotId: number | null };
 
 /** ① 실사 목록 조건 — 재고실사 탭과 같이 계획일 시작 · 종료 · 진행만(창고는 위 조회 조건). */
 interface CountListFilters {
@@ -65,13 +47,6 @@ const EMPTY_LIST_FILTERS: CountListFilters = { from: '', to: '', inProgressOnly:
 const EMPTY_DATE_FILTERS = { from: '', to: '' };
 const toDateFilters = ({ from, to }: CountListFilters) => ({ from, to });
 
-/*
- * 실사 상태 표식의 색 — 진행 중은 파랑, 마감(완료)은 초록, 그 밖은 회색(다른 화면 상태 표식과 같은 짝).
- * 값은 계약이 적은 상태 코드(계획 PLANNED · 진행 IN_PROGRESS · 완료 COMPLETED)다.
- */
-const statusToneOf = (statusCode: string): 'info' | 'success' | 'idle' =>
-  statusCode === 'IN_PROGRESS' ? 'info' : statusCode === 'COMPLETED' ? 'success' : 'idle';
-
 /** 계획일 머리글을 누른 다음 정렬 — 서버가 늘 정렬하므로 「정렬 없음」이 없다(내림 ↔ 오름만 오간다). */
 const nextCountSort = (next: SortState | null): CountSortKey =>
   next !== null && next.key === 'plannedDate' && next.direction === 'descending'
@@ -79,38 +54,15 @@ const nextCountSort = (next: SortState | null): CountSortKey =>
     : 'plannedDate,asc';
 
 export interface CountPaneProps {
-  scope: StockScope;
-  warehouseId: number | null;
+  warehouseId: number;
   warehouseLabel: string;
-  state: StockCountState;
-  /** 저장 안 한 입력이 있으면 버릴지 먼저 묻고 옮긴다(부록 A). */
-  guard: (action: () => void) => void;
-  /** 상하 배치(상세 칸이 넓다) — 실사번호 · 창고를 한 줄 두 짝으로 둔다(사용자 지시 2026-12-03). */
-  isStacked?: boolean;
-  onSelectCount: (inventoryCountId: number) => void;
-  /** 고른 실사를 다시 눌러 푼다(사용자 지시 2026-12-03). */
-  onDeselectCount: () => void;
-  /** [재고 조정] — 현황 관리의 재고조정 창을 이 실사(차이 있는 줄)로 연다(omf-all-around#394). */
-  onAdjustCount: (count: { inventoryCountId: number; warehouseId: number; countNo: string }) => void;
 }
 
 /**
- * 「실사 이력」 탭(omf-all-around#393) — ① 실사 목록 · ② 실사 정보 · 실사 상세(입력은 정보 탭 · 사용자 지시 2026-12-03).
- * 재고실사 탭의 조회 · 개시 · 저장 · 마감을 그대로 부르고, 자리만 현황 관리 오른쪽으로 옮겼다(부록 A).
+ * 「실사 이력」 창의 본문(omf-all-around#393) — ① 실사 목록 · ② 고른 실사의 실사 정보 · 실사 상세.
+ * 조회만 한다 — 실사 단위 [재고 조정] · [마감]과 입력은 정보 탭에 있다(사용자 지시 2026-12-03). 고른 실사는 주소에 싣지 않는다.
  */
-export const CountPane = ({
-  scope,
-  warehouseId,
-  warehouseLabel,
-  state,
-  guard,
-  isStacked = false,
-  onSelectCount,
-  onDeselectCount,
-  onAdjustCount,
-}: CountPaneProps) => {
-  const toast = useToast();
-  const reasonIdRoot = useId();
+export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
   const statusNames = useCountStatusNames();
   const codeLists = useStocktakingCodeLists();
 
@@ -120,19 +72,15 @@ export const CountPane = ({
   const [listPage, setListPage] = useState(1);
   const [listSize, setListSize] = useState<ListPageSize>(10);
   const [listSort, setListSort] = useState<CountSortKey>(DEFAULT_COUNT_SORT);
-  const list = useWarehouseCounts(
-    warehouseId === null
-      ? null
-      : {
-          warehouseId,
-          ...(listFilters.from === '' ? {} : { plannedDateFrom: listFilters.from }),
-          ...(listFilters.to === '' ? {} : { plannedDateTo: listFilters.to }),
-          ...(listFilters.inProgressOnly ? { inProgressOnly: true as const } : {}),
-          sort: listSort,
-          page: listPage,
-          size: listSize,
-        },
-  );
+  const list = useWarehouseCounts({
+    warehouseId,
+    ...(listFilters.from === '' ? {} : { plannedDateFrom: listFilters.from }),
+    ...(listFilters.to === '' ? {} : { plannedDateTo: listFilters.to }),
+    ...(listFilters.inProgressOnly ? { inProgressOnly: true as const } : {}),
+    sort: listSort,
+    page: listPage,
+    size: listSize,
+  });
   const listRows = list.data?.items ?? [];
   const listPageView = toPageView(
     list.data?.page ?? { page: listPage, size: listSize, total: 0 },
@@ -187,39 +135,21 @@ export const CountPane = ({
   });
   const fitList = useFitColumns(resizableList.columns, { scrollX: true });
 
-  const countId = state.selectedCountId;
-  const detail = state.detail;
-
-  /* ② 마감 — 재고실사 탭의 확인 창 · 낙관적 잠금 · 영업일을 그대로 쓴다. */
-  const [isCloseConfirmVisible, setCloseConfirmVisible] = useState(false);
-  const close = useInventoryCountClose({
-    inventoryCountId: countId,
-    onSuccess: () => {
-      if (countId !== null) state.markClosed(countId);
-      toast.show({ variant: 'success', description: ts.closedToast });
-    },
-  });
-
-  /* 마감 실패는 그 실사에 매인 사실이다 — 실사가 바뀌면 거둔다. */
-  useEffect(() => {
-    setCloseConfirmVisible(false);
-    if (close.error !== null) close.reset();
-  }, [countId]);
-  const isWorking = close.isSaving;
+  /* ② 고른 실사 — 다시 누르면 푼다(왼쪽 목록과 같다). */
+  const [countId, setCountId] = useState<number | null>(null);
+  const detailQuery = useInventoryCountDetail(countId);
+  const detail = detailQuery.data;
+  const isClosed = detail?.summary.closeBlockedReasonCode === 'ALREADY_CLOSED';
 
   /* ---------- ① ---------- */
   /* 「진행」 칩의 건수 — 지금 조회 기간 안의 진행 중 실사 수(품질 상태 칩이 조건 안의 건수를 보이는 것과 같다). */
-  const inProgressTotal = useWarehouseCounts(
-    warehouseId === null
-      ? null
-      : {
-          warehouseId,
-          ...(listFilters.from === '' ? {} : { plannedDateFrom: listFilters.from }),
-          ...(listFilters.to === '' ? {} : { plannedDateTo: listFilters.to }),
-          inProgressOnly: true,
-          size: 1,
-        },
-  ).data?.page.total;
+  const inProgressTotal = useWarehouseCounts({
+    warehouseId,
+    ...(listFilters.from === '' ? {} : { plannedDateFrom: listFilters.from }),
+    ...(listFilters.to === '' ? {} : { plannedDateTo: listFilters.to }),
+    inProgressOnly: true,
+    size: 1,
+  }).data?.page.total;
   const listTitle = `${ts.listTitle}${list.data === undefined ? '' : ` ${messages.common.paneList.count(list.data.page.total)}`}`;
 
   /* 조건 상자 → 목록 제목(「진행」 칩) → 표 — 현황 관리 본 화면의 조건 줄 → 목록 제목 → 표와 같은 차례(사용자 지시 2026-12-03). */
@@ -340,13 +270,10 @@ export const CountPane = ({
                 setListPage(1);
               }}
               onActivate={(row) => {
-                if (isWorking) return;
-
-                /* 고른 실사를 다시 누르면 푼다 — 왼쪽 목록과 같다. 저장 안 한 입력이 있으면 버릴지 먼저 묻는다. */
-                guard(() => {
-                  if (row.inventoryCountId === countId) onDeselectCount();
-                  else onSelectCount(row.inventoryCountId);
-                });
+                /* 고른 실사를 다시 누르면 푼다 — 왼쪽 목록과 같다. */
+                setCountId((current) =>
+                  current === row.inventoryCountId ? null : row.inventoryCountId,
+                );
               }}
               empty={
                 <EmptyState
@@ -373,142 +300,29 @@ export const CountPane = ({
     </section>
   );
 
-  /* ---------- 고른 실사 머리 줄 — 실사번호 · 상태 · [차이 조정] · [마감](어느 작은 탭에서도 보인다 · 사용자 결정 2026-12-03) ---------- */
-  const closeReasonId = `${reasonIdRoot}-close`;
-
-  const countHead = (): ReactNode => {
-    if (detail === undefined) return null;
-
-    const { summary } = detail;
-    const reasonCode = summary.closeBlockedReasonCode ?? null;
-    const canClose =
-      state.isActive &&
-      (summary.closable ?? closeBlockReason({ summary, hasClosedInSession: false }) === null);
-    const canAdjust =
-      state.isActive &&
-      (reasonCode === 'VARIANCE_UNADJUSTED' ||
-        (reasonCode === 'COUNT_REMAINING' && summary.varianceCount > 0));
-    /* 마감한 실사는 상태 표식이 이미 말한다 — 단추와 막힌 까닭을 내지 않는다. */
-    const closeReason =
-      !state.isActive || canClose
-        ? null
-        : reasonCode === 'COUNT_REMAINING'
-          ? ts.closeReasons.COUNT_REMAINING(summary.uncountedCount)
-          : reasonCode === 'VARIANCE_UNADJUSTED'
-            ? ts.closeReasons.VARIANCE_UNADJUSTED
-            : reasonCode === 'STATE_LOCKED'
-              ? ts.closeReasons.STATE_LOCKED
-              : reasonCode === 'ALREADY_CLOSED'
-                ? ts.closeReasons.ALREADY_CLOSED
-                : ts.closeReasons.unknown;
-    /* 실사하지 않은 항목이 남았으면 할 수 있는 일이 실사 입력뿐이다 — [차이 조정] · [마감]을 내지 않는다(사용자 지시 2026-12-03). */
-    const showActions = state.isActive && reasonCode !== 'COUNT_REMAINING';
-    /* 이 화면에서 막 마감했으면 서버 상태를 다시 읽기 전에도 마감으로 보인다. */
-    const statusCode = state.isClosed ? 'COMPLETED' : detail.count.statusCode;
-
-    return (
-      <section className="stock-status-count-head" aria-label={ts.countInfoTitle}>
-        {/* 제목 줄 — 「실사 정보」(재고 정보 제목과 같은 모양) · 마감이 막힌 까닭 띠 · 오른쪽 끝 단추(사용자 지시 2026-12-03). */}
-        <div className="stock-status-detail-head stock-status-count-head-title">
-          <h3 className="stock-status-detail-title">{ts.countInfoTitle}</h3>
-          {closeReason !== null && (
-            <p
-              id={closeReasonId}
-              className="iqc-inspection-action-note stock-status-count-head-note"
-              data-tone="warning"
-              role="status"
-            >
-              <Icon name="warning" size={16} aria-hidden />
-              {closeReason}
-            </p>
-          )}
-          {showActions && (
-            <div className="filter-actions stock-status-count-head-actions">
-              <Button
-                variant="outlined"
-                size="sm"
-                disabled={!canAdjust || isWorking}
-                onClick={() => {
-                  guard(() => {
-                    onAdjustCount({
-                      inventoryCountId: detail.count.inventoryCountId,
-                      warehouseId: detail.count.warehouseId,
-                      countNo: detail.count.inventoryCountNo,
-                    });
-                  });
-                }}
-              >
-                {ts.adjustVariance}
-              </Button>
-              <Button
-                size="sm"
-                disabled={!canClose || isWorking}
-                loading={close.isSaving}
-                aria-describedby={closeReason === null ? undefined : closeReasonId}
-                onClick={() => {
-                  setCloseConfirmVisible(true);
-                }}
-              >
-                {t.actions.close}
-              </Button>
-            </div>
-          )}
-        </div>
-        {/* 재고 정보 탭과 같은 항목 | 값 표 — 실사번호 · 창고는 한 줄씩, 나머지는 둘씩 짝(사용자 시안 2026-12-03). */}
-        <InfoTable
-          label={ts.countInfoTitle}
-          items={[
-            {
-              key: 'no',
-              label: t.table.inventoryCountNo,
-              value: <strong className="stock-status-item-code">{detail.count.inventoryCountNo}</strong>,
-              wide: !isStacked,
-            },
-            { key: 'warehouse', label: t.table.warehouse, value: warehouseLabel, wide: !isStacked },
-            {
-              key: 'type',
-              label: t.table.countType,
-              value: codeNameOf(codeLists.names.countType, detail.count.countTypeCode),
-            },
-            { key: 'status', label: t.table.status, value: statusBadge(statusCode) },
-            { key: 'planned', label: t.table.plannedDate, value: detail.count.plannedDate },
-            {
-              key: 'blind',
-              label: t.table.blindCount,
-              value: detail.count.blindCount ? blindBadge : null,
-            },
-          ]}
-        />
-        <SaveErrorBanner
-          error={close.error}
-          onReload={() => {
-            void state.detailQuery.refetch();
-          }}
-        />
-        {close.error?.kind === 'network' && <p className="field-error">{t.notes.closeRecheck}</p>}
-      </section>
+  /* 고른 실사의 「실사 정보」 — 조회만(단추 · 마감은 정보 탭 · 사용자 지시 2026-12-03). */
+  const countHead = (): ReactNode =>
+    detail === undefined ? null : (
+      <CountInfoSection
+        detail={detail}
+        isActive={!isClosed}
+        isClosed={isClosed}
+        warehouseLabel={warehouseLabel}
+        isStacked
+      />
     );
-  };
 
   /* ---------- ② ---------- */
   const detailBlock = (): ReactNode => {
-    if (state.isNotFound) {
-      return (
-        <DetailBlock title={ts.detailTitle} hideTitle>
-          <EmptyState size="sm" live title={ts.notFoundTitle} description={ts.notFoundDescription} />
-        </DetailBlock>
-      );
-    }
-
     if (countId === null) return null;
 
-    if (state.detailQuery.isError) {
+    if (detailQuery.isError) {
       return (
         <DetailBlock title={ts.detailTitle} hideTitle>
           <LoadErrorBanner
-            error={state.detailQuery.error}
+            error={detailQuery.error}
             onRetry={() => {
-              void state.detailQuery.refetch();
+              void detailQuery.refetch();
             }}
           />
         </DetailBlock>
@@ -557,10 +371,6 @@ export const CountPane = ({
     );
   };
 
-  if (warehouseId === null) {
-    return <PickEmpty title={ts.noWarehouseTitle} description={ts.noCountsDescription} />;
-  }
-
   return (
     <>
       {listBlock}
@@ -568,33 +378,13 @@ export const CountPane = ({
        * 실사 정보 · 실사 상세만 — 입력은 정보 탭(재고 정보 · LOT 정보)의 [실사 입력]으로 옮겼고, 작은 탭이 하나만 남아 막대를
        * 걷었다(사용자 지시 2026-12-03). 위 목록 쪽 넘기기와는 줄로 갈라 둔다.
        */}
-      {(countId !== null || state.isNotFound) && (
+      {countId !== null && (
         <div className="stock-status-detail-block is-divided stock-status-count-subtabs">
           {countHead()}
           {detailBlock()}
         </div>
       )}
 
-      {isCloseConfirmVisible && detail !== undefined && (
-        <CloseConfirmDialog
-          summary={{
-            countNo: detail.count.inventoryCountNo,
-            warehouseName: warehouseLabel,
-            plannedDate: detail.count.plannedDate,
-            summary: detail.summary,
-          }}
-          onConfirm={() => {
-            setCloseConfirmVisible(false);
-
-            if (isWorking || detail.summary.closable === false) return;
-
-            close.write(toCountClose(new Date()));
-          }}
-          onClose={() => {
-            setCloseConfirmVisible(false);
-          }}
-        />
-      )}
     </>
   );
 };
