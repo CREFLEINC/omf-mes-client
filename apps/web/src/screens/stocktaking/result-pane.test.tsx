@@ -1,9 +1,10 @@
+import { ToastProvider } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
-import { ResultPane, stockAdjustEntryPath } from './result-pane';
+import { ResultPane } from './result-pane';
 import type { ResultView } from './types';
 
 const t = messages.stocktaking;
@@ -21,6 +22,7 @@ const OPENED: ResultView = { kind: 'opened', countNo: 'IC-2026-900014' };
 const CLOSED: ResultView = {
   kind: 'closed',
   inventoryCountId: 9001,
+  warehouseId: 11,
   countNo: 'IC-2026-900011',
   statusCode: 'SAMPLE_COUNT_STATUS_A',
   summary: { plannedCount: 40, countedCount: 40, uncountedCount: 0, varianceCount: 0 },
@@ -32,12 +34,14 @@ const CLOSED_WITH_VARIANCE: ResultView = {
   summary: { plannedCount: 40, countedCount: 40, uncountedCount: 0, varianceCount: 3 },
 };
 
-/** 링크가 생겨 라우터가 필요하다 — 앱과 같은 라우터 문맥 없이는 `Link`가 서지 못한다. */
+/** 앱과 같은 문맥 — 라우터, 그리고 조정 완료를 알리는 짧은 알림(`useToast`)의 공급자. */
 const renderPane = (result: ResultView = OPENED) =>
   render(
-    <MemoryRouter>
-      <ResultPane result={result} />
-    </MemoryRouter>,
+    <ToastProvider>
+      <MemoryRouter>
+        <ResultPane result={result} />
+      </MemoryRouter>
+    </ToastProvider>,
   );
 
 const resultRegion = (): HTMLElement => screen.getByRole('status', { name: t.result.label });
@@ -155,58 +159,27 @@ describe('ResultPane — 마감 갈래', () => {
     expect(within(closedRegion()).getByText(t.detail.countValue(38))).toBeInTheDocument();
   });
 
-  /*
-   * **감지기 M58 갱신 — 「자리만 둔다」에서 「차이가 있을 때만 이어진다」로**(D-18 · C47).
-   *
-   * 앞 회차의 판정 문장은 「조정 등록이 **비활성**이고 사유가 이어져 있다」였다. 그 사실의
-   * 근거(W-01-12가 아직 없다)가 사라졌으므로 **판정 강도를 유지한 채 사실을 갈아 끼운다** —
-   * 잠겼는지 대신 **어디로 가는지**를 잰다. 무력화가 아닌 근거: 아래 짝(차이 0 갈래)이
-   * 「0건」을 그대로 세고, 주소의 질의 열쇠까지 값으로 대조한다.
-   */
-  it('차이가 남은 마감에는 조정 등록 링크가 서고 그 실사를 가리킨다', () => {
-    renderPane(CLOSED_WITH_VARIANCE);
-
-    const action = within(closedRegion()).getByRole('link', { name: t.actions.adjustment });
-
-    expect(action).toHaveAttribute('href', '/logistics/stock-adjust?count=9001');
-    /* 왜 이 마감에만 링크가 있는지 — 서버가 준 건수를 그대로 인용한다. */
-    expect(within(closedRegion()).getByText(t.result.adjustmentNote(3))).toBeInTheDocument();
-  });
-
-  /**
-   * **주소를 손으로 적지 않는다** — 링크가 만드는 값과 라우트 표를 잇는 시험
-   * (`routes/index.test.tsx`)이 같은 함수를 태워야 한쪽만 고쳤을 때 죽은 링크가 드러난다.
-   */
-  it('링크 주소를 만드는 함수가 화면이 쓰는 값과 같다', () => {
+  /* 재고조정 탭을 없앴다(omf-all-around#394) — 차이가 남은 마감에는 재고조정 창을 여는 [조정 등록]이 선다. */
+  it('차이가 남은 마감에는 조정 등록 버튼이 선다', () => {
     renderPane(CLOSED_WITH_VARIANCE);
 
     expect(
-      within(closedRegion()).getByRole('link', { name: t.actions.adjustment }),
-    ).toHaveAttribute('href', stockAdjustEntryPath(9001));
+      within(closedRegion()).getByRole('button', { name: t.actions.adjustment }),
+    ).toBeInTheDocument();
+    /* 왜 이 마감에만 버튼이 있는지 — 서버가 준 건수를 그대로 인용한다. */
+    expect(within(closedRegion()).getByText(t.result.adjustmentNote(3))).toBeInTheDocument();
   });
 
-  /*
-   * **링크는 이름-값 목록 밖에 선다**(부품 주석이 길게 논증한 배치 — 그 판단에 붙이는 잣대).
-   *
-   * `<dl>` 안으로 옮기면 보조기술이 링크를 **「차이」의 값**으로 읽거나 이름 없는 조각으로
-   * 목록에 섞어 읽는다. 건수·`href`·접근 이름은 셋 다 **위치와 무관**해서, 이 단언이 없으면
-   * 다음 사람이 간격·줄바꿈을 이유로 링크를 목록 안으로 옮겨도 아무도 울지 않는다.
-   * 이 부품에서는 특히 자연스러운 이동이다 — 링크를 감싼 `.field-cell`이 `<dl>` 안 칸과
-   * **같은 클래스 이름**이라 옮겨도 겉모습이 달라지지 않는다.
-   *
-   * 전례가 같은 자리에 같은 잣대를 세웠다(옛 `over-receipt-split/created-receipts-pane.test.tsx` — 2026-10 지움).
-   * 이번 회차가 그 주석 문면을 사본하면서 이 감지기를 빠뜨렸던 자리다(리뷰 R-1).
-   */
-  it('링크가 이름-값 목록 안에 있지 않다', () => {
+  /* 버튼은 이름-값 목록 밖에 선다 — 안에 두면 보조기술이 「차이」의 값으로 읽는다. */
+  it('조정 등록 버튼이 이름-값 목록 안에 있지 않다', () => {
     renderPane(CLOSED_WITH_VARIANCE);
 
     const region = closedRegion();
     const definitionList = region.querySelector('dl');
 
-    /* 짝 양성 — 목록도 링크도 실제로 있다. 둘 다 없으면 아래 0건은 뜻이 없다. */
     expect(definitionList).not.toBeNull();
-    expect(within(region).getAllByRole('link')).toHaveLength(1);
-    expect(definitionList?.querySelectorAll('a').length).toBe(0);
+    expect(within(region).getAllByRole('button')).toHaveLength(1);
+    expect(definitionList?.querySelectorAll('button').length).toBe(0);
   });
 
   /*
@@ -226,33 +199,18 @@ describe('ResultPane — 마감 갈래', () => {
     expect(within(closedRegion()).queryByText(t.result.adjustmentNote(0))).not.toBeInTheDocument();
   });
 
-  /*
-   * **차이 갈래에도 버튼은 없다** — 이동은 링크 하나로만 한다(주소를 갖는 이동이라야 새 탭·
-   * 주소 복사가 되고 히스토리가 한 칸만 는다). 링크 개수도 함께 세어 두 번째 길이 생기는 것을 막는다.
-   */
-  it('차이 갈래의 이동 수단은 링크 하나뿐이다', () => {
+  it('차이 갈래에는 조정 등록 버튼 하나만 있고 링크는 없다', () => {
     renderPane(CLOSED_WITH_VARIANCE);
 
-    expect(within(closedRegion()).queryAllByRole('link')).toHaveLength(1);
-    expect(within(closedRegion()).queryAllByRole('button')).toHaveLength(0);
+    expect(within(closedRegion()).queryAllByRole('button')).toHaveLength(1);
+    expect(within(closedRegion()).queryAllByRole('link')).toHaveLength(0);
   });
 
-  /*
-   * **#44 · 감지기 M57 갱신 — 「타입에 자리가 없다」에서 「받지만 주소로만 쓴다」로**(D-18).
-   *
-   * 앞 회차의 근거는 「받는 타입에 자리 자체가 없어 낼 값이 없다」였다. 주소를 만들려면 번호가
-   * 필요해 자리가 생겼으므로, **같은 잣대를 더 센 형태로** 다시 세운다 — 번호가 실제로 들어와
-   * 링크 주소에 실리는데도 **보이는 글자에는 0건**이다. 값이 없어서 통과하는 것이 아님을
-   * `href` 대조가 증명한다.
-   */
-  it('내부 번호를 주소에만 싣고 글자로는 내지 않는다', () => {
+  /* #44 — 내부 번호는 창에 넘길 뿐 보이는 글자에는 0건이다. */
+  it('내부 번호를 글자로 내지 않는다', () => {
     const { container } = renderPane(CLOSED_WITH_VARIANCE);
 
-    /* 짝 방향 — 업무 번호는 실제로 보이고, 내부 번호는 주소에 실제로 실렸다. */
     expect(within(closedRegion()).getByText('IC-2026-900011')).toBeInTheDocument();
-    expect(
-      within(closedRegion()).getByRole('link', { name: t.actions.adjustment }).getAttribute('href'),
-    ).toContain('9001');
 
     for (const internalId of ['9001', '9101', '9701']) {
       expect(container.textContent ?? '').not.toContain(internalId);

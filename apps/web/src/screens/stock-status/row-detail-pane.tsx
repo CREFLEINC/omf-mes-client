@@ -135,12 +135,14 @@ export const RowDetailPane = ({
       <DetailBlock
         title={t.rowDetail.info}
         actions={
-          /* [폐기 요청]은 「폐기 전표 관리」 탭에 둔다 — 여기는 [재등록]만(사용자 지시). */
-          <LotDispositionActions
-            target={{ warehouseId, itemId: row.itemId }}
-            scope={scope}
-            only="reinstate"
-          />
+          <div className="stock-status-detail-actions">
+            {/* [폐기 요청]은 「폐기 전표 관리」 탭에 둔다 — 여기는 [재등록]만(사용자 지시 · omf-all-around#395). */}
+            <LotDispositionActions
+              target={{ warehouseId, itemId: row.itemId }}
+              scope={scope}
+              only="reinstate"
+            />
+          </div>
         }
       >
         <InfoTable

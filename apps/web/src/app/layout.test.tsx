@@ -379,8 +379,8 @@ describe('AppLayout', () => {
    * **W-01-11과 갈리는 자리다** — 그 화면은 맥락 없는 진입이 요구사항 위반이라 메뉴에 두지
    * 않았는데, 재고조정은 직접 등록이 정상 경로라 탭으로 바로 연다.
    */
-  it('자재 재고 관리 탭 막대가 자재 현황 관리 → 재고실사 → 재고조정 → 재고 직접 등록 차례다', () => {
-    renderLayout('본문 내용', { route: '/logistics/stock-adjust' });
+  it('자재 재고 관리 탭 막대가 자재 현황 관리 → 재고실사 → 재고 직접 등록 차례다', () => {
+    renderLayout('본문 내용', { route: '/logistics/stocktaking' });
 
     const sidebar = navSidebar();
     const tabs = screen.getByRole('navigation', { name: '자재 재고 관리' });
@@ -389,14 +389,11 @@ describe('AppLayout', () => {
       'href',
       '/logistics/stock-status',
     );
-    expect(within(tabs).getByRole('link', { name: '재고조정' })).toHaveAttribute(
-      'href',
-      '/logistics/stock-adjust',
-    );
+    /* 재고조정 탭은 없앴다 — 조정은 현황 관리에서 한다(omf-all-around#394). */
+    expect(within(tabs).queryByRole('link', { name: '재고조정' })).toBeNull();
     expect(hubTabHrefs('자재 재고 관리')).toEqual([
       '/logistics/stock-status',
       '/logistics/stocktaking',
-      '/logistics/stock-adjust',
       '/logistics/stock-direct-registration',
     ]);
     expect(within(sidebar).queryByRole('link', { name: '재고실사·조정' })).toBeNull();
@@ -683,7 +680,7 @@ describe('AppLayout', () => {
     ]);
   });
 
-  it('제품 재고 관리 탭 막대가 제품 현황 관리 → 재고실사 → 재고조정 차례다', () => {
+  it('제품 재고 관리 탭 막대가 제품 현황 관리 → 재고실사 차례다', () => {
     renderLayout('본문 내용', { route: '/shipment/product-stock-status' });
 
     const tabs = screen.getByRole('navigation', { name: '제품 재고 관리' });
@@ -695,7 +692,6 @@ describe('AppLayout', () => {
     expect(hubTabHrefs('제품 재고 관리')).toEqual([
       '/shipment/product-stock-status',
       '/shipment/product-stocktaking',
-      '/shipment/product-stock-adjust',
     ]);
   });
 
@@ -1038,7 +1034,6 @@ describe('AppLayout', () => {
       '자재 재고 관리': [
         '/logistics/stock-status',
         '/logistics/stocktaking',
-        '/logistics/stock-adjust',
         '/logistics/stock-direct-registration',
       ],
       '출고 관리': [
@@ -1059,7 +1054,6 @@ describe('AppLayout', () => {
       '제품 재고 관리': [
         '/shipment/product-stock-status',
         '/shipment/product-stocktaking',
-        '/shipment/product-stock-adjust',
       ],
       '반품·클레임': ['/shipment/return-receipts', '/shipment/disposition-requests'],
       /* 연동 로그가 첫 탭, 그 뒤가 받은 데이터 — 기준 데이터 다음 전표 차례다. */
@@ -1538,7 +1532,6 @@ describe('AppLayout — 화면 검색', () => {
     expect(visibleLinkNames().filter((name) => name.includes('자재 재고 관리'))).toEqual([
       expect.stringContaining('자재 재고 관리'),
       expect.stringContaining('자재 재고 관리 › 재고실사'),
-      expect.stringContaining('자재 재고 관리 › 재고조정'),
       expect.stringContaining('자재 재고 관리 › 재고 직접 등록'),
     ]);
   });
@@ -2043,11 +2036,12 @@ describe('셸 — 기능 권한으로 사이드바 거르기', () => {
    * 탭이라 네 탭 묶음인 「자재 재고 관리」로 잰다.
    */
   it('탭 막대에는 볼 수 있는 탭만 선다', async () => {
-    await renderWithPermissions(['W-01-04', 'W-01-12'], { route: '/logistics/stocktaking' });
+    await renderWithPermissions(['W-01-04', 'W-01-07'], { route: '/logistics/stocktaking' });
 
+    /* 재고 직접 등록(W-01-17)은 권한이 없어 서지 않는다. 폐기 처리 탭은 현황 관리로 합쳐 없앴다(#395). */
     expect(hubTabHrefsOf('자재 재고 관리')).toEqual([
+      '/logistics/stock-status',
       '/logistics/stocktaking',
-      '/logistics/stock-adjust',
     ]);
   });
 
