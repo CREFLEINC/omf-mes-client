@@ -292,7 +292,8 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     noWarehouse: 'Không có kho nào chứa tồn kho này.',
     table: {
       label: 'Tồn kho cần điều chỉnh',
-      item: 'Mặt hàng',
+      itemCode: 'Mã mặt hàng',
+      itemName: 'Tên mặt hàng',
       location: 'Vị trí',
       lot: 'Số LOT',
       onHand: 'Tồn hiện tại',

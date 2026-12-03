@@ -47970,19 +47970,6 @@ dialog.stock-adjust-dialog [class*='_listbox_'] {
   margin-bottom: var(--space-2);
 }
 
-/* 재고조정 표 — 품목 한 칸 두 줄(코드 위 · 이름 아래 흐리게), (사용자 지시 2026-12-03 시안). */
-.stock-adjust-item {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.stock-adjust-item-name {
-  color: var(--on-surface-muted);
-  font-size: 13px;
-  line-height: 18px;
-}
-
 /* 실사 진행 중(없으면 창고 표) | 조정 사유 사이 세로 구분선(사용자 지시 2026-12-03). */
 .stock-adjust-top-row > .stock-adjust-header-form {
   padding-left: var(--space-6);

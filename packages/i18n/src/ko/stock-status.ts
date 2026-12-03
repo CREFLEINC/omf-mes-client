@@ -417,7 +417,8 @@ export const stockStatus = {
     noWarehouse: '이 재고가 있는 창고가 없습니다.',
     table: {
       label: '조정할 재고',
-      item: '품목',
+      itemCode: '품목코드',
+      itemName: '품목명',
       location: '위치',
       lot: 'LOT 번호',
       onHand: '현재 보유',

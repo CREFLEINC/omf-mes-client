@@ -332,18 +332,22 @@ export const AdjustDialog = ({
   };
 
   const columns: Column<AdjustRow>[] = [
-    /* 품목은 한 칸에 코드 위 · 이름 아래 두 줄(사용자 지시 2026-12-03 시안). 이름은 줄바꿈 없이 다 보인다. */
+    /* 품목은 품목코드 · 품목명 두 열(사용자 지시 2026-12-03 — 한 칸 두 줄로 합치지 않는다). */
     {
-      key: 'item',
-      header: t.table.item,
-      width: '260px',
+      key: 'itemCode',
+      header: t.table.itemCode,
+      width: '130px',
       render: (row) => (
-        <span className="stock-adjust-item">
-          <span className="stock-adjust-nowrap">{row.itemCode === '' ? EMPTY : row.itemCode}</span>
-          <span className="stock-adjust-nowrap stock-adjust-item-name">
-            {row.itemName === '' ? EMPTY : row.itemName}
-          </span>
-        </span>
+        <span className="stock-adjust-nowrap">{row.itemCode === '' ? EMPTY : row.itemCode}</span>
+      ),
+    },
+    {
+      key: 'itemName',
+      header: t.table.itemName,
+      width: '260px',
+      /* 이름은 줄바꿈 없이 다 보인다(사용자 지시 2026-12-03) — 넘치면 표가 옆으로 밀린다. */
+      render: (row) => (
+        <span className="stock-adjust-nowrap">{row.itemName === '' ? EMPTY : row.itemName}</span>
       ),
     },
     ...(target.kind === 'location'
