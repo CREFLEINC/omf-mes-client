@@ -33,7 +33,7 @@ type Client = ApiClient['client'];
  *
  * ```
  * issue     POST /app/document-issues                           발행 기록을 만든다(회차는 서버)
- * render    (화면)                                              80 × 30 라벨을 직접 짠다
+ * render    (화면)                                              80 × 40 라벨을 직접 짠다
  * print     window.pop.rendition.save(...)                      셸이 보낸다
  * report    POST /app/document-issues/{id}:report-print         결과를 보고한다
  * ```

@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
+import { locationLabelImage } from './location-label-image';
 import { LocationLabelIssueDialog } from './location-label-issue-dialog';
 import { locationLabelKeys, useLatestLocationLabel } from './queries';
 
@@ -13,8 +14,12 @@ type DocumentIssueBatchResponse = components['schemas']['DocumentIssueBatchRespo
 
 export interface LocationLabelSectionProps {
   locationId: number;
-  /** 그림 설명 · 내려받는 파일 이름에 쓴다. */
+  /** 그림 설명 · 내려받는 파일 이름 · QR 에 쓴다. */
   locationCode: string;
+  /** 라벨 첫 줄에 크게 찍는 별칭. 없으면 위치 코드를 크게 찍는다. */
+  aliasName: string | null;
+  /** 라벨 끝 줄의 창고 코드. */
+  warehouseCode: string;
   reasonOptions: { value: string; label: string }[];
 }
 
@@ -22,20 +27,21 @@ const t = messages.warehouseLocation.labelSection;
 
 /**
  * 위치 수정 창 안의 라벨(사용자 지시 2026-10-29) — 목록의 「라벨 이미지 생성」을 걷고 위치를 누르면 여기서 본다.
- * 마지막 회차의 서버 그림을 보이고, 없으면 발행 · 있으면 사유를 받아 재발행한다. 물리 인쇄는 이 화면의 범위가 아니다.
+ * 마지막 회차의 라벨을 POP 위치 라벨과 같은 양식으로 그려 보이고(사용자 결정 2026-12-03), 없으면 발행 · 있으면 사유를
+ * 받아 재발행한다. 물리 인쇄는 이 화면의 범위가 아니다.
  */
 export const LocationLabelSection = ({
   locationId,
   locationCode,
+  aliasName,
+  warehouseCode,
   reasonOptions,
 }: LocationLabelSectionProps) => {
-  const { client, baseUrl } = useApiClient();
+  const { client } = useApiClient();
   const toast = useToast();
   const latest = useLatestLocationLabel(locationId);
   const [reissueOpen, setReissueOpen] = useState(false);
   const [reasonCode, setReasonCode] = useState('');
-  const [imageFailed, setImageFailed] = useState(false);
-  const [retrySeq, setRetrySeq] = useState(0);
 
   /* 발행은 회차를 올리는 되돌릴 수 없는 쓰기다 — 끊긴 뒤 다시 눌러도 한 번만 발행되게 키를 붙들어 둔다. */
   const issueWrite = useMasterWrite<DocumentIssueCreate, DocumentIssueBatchResponse>({
@@ -50,7 +56,6 @@ export const LocationLabelSection = ({
     keyLifetime: 'until-applied',
     onSuccess: () => {
       setReissueOpen(false);
-      setImageFailed(false);
       toast.show({ variant: 'success', description: t.issued });
     },
   });
@@ -103,40 +108,31 @@ export const LocationLabelSection = ({
       );
     }
 
-    const src = `${baseUrl}/app/document-issues/${String(label.documentIssueLogId)}/rendition?format=png`;
+    const { src } = locationLabelImage({
+      warehouseCode,
+      locationCode,
+      aliasName,
+      issueSeq: label.issueSeq,
+    });
 
     return (
       <>
         <figure className="location-label-image">
-          {imageFailed ? (
+          {src === null ? (
             <div className="location-label-failed">
               <p>{t.imageFailed}</p>
-              <Button
-                variant="outlined"
-                size="sm"
-                onClick={() => {
-                  setImageFailed(false);
-                  setRetrySeq((current) => current + 1);
-                }}
-              >
-                {messages.common.retry}
-              </Button>
             </div>
           ) : (
-            <img
-              /* 다시 시도는 같은 주소를 새 요소로 다시 받는다. */
-              key={`${String(label.documentIssueLogId)}-${String(retrySeq)}`}
-              src={src}
-              alt={t.alt(locationCode, label.issueSeq)}
-              onError={() => setImageFailed(true)}
-            />
+            <img src={src} alt={t.alt(locationCode, label.issueSeq)} />
           )}
         </figure>
         <div className="location-label-actions">
-          <a className="location-label-download" href={src} download={`${locationCode}.png`}>
-            <Icon name="download" size={18} />
-            {t.download}
-          </a>
+          {src !== null && (
+            <a className="location-label-download" href={src} download={`${locationCode}.png`}>
+              <Icon name="download" size={18} />
+              {t.download}
+            </a>
+          )}
           <Button
             variant="outlined"
             leadingIcon={<Icon name="refresh" size={18} />}

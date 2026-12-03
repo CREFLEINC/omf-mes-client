@@ -1,10 +1,10 @@
 import { onlineManager } from '@tanstack/react-query';
 import { messages } from '@omf-mes/i18n';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { QueryClient } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { useNavigationType } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
 import {
@@ -22,6 +22,37 @@ import {
   warehouseFixtures,
 } from './fixtures';
 import { WarehouseLocationScreen } from './screen';
+
+/*
+ * ⭐ 라벨 그림은 POP 위치 라벨 명령을 Canvas 로 풀어 만든다(사용자 결정 2026-12-03). jsdom 에는 Canvas 가 없어,
+ *    그림 대신 «명령에 실린 글줄 · QR» 을 주소에 담아 무엇을 그렸는지 되읽는다.
+ */
+const labelCanvas = vi.hoisted(() => ({ canDraw: true }));
+
+vi.mock('../../patterns/label/tspl-preview', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../patterns/label/tspl-preview')>();
+
+  return {
+    ...actual,
+    renderTsplPreview: (bytes: Uint8Array): string | null => {
+      if (!labelCanvas.canDraw) return null;
+
+      const lines = actual
+        .parseTspl(bytes)
+        .flatMap((command) =>
+          command.kind === 'text' || command.kind === 'qr'
+            ? [`${command.kind}:${command.content}`]
+            : [],
+        );
+
+      return `data:image/png;label,${encodeURIComponent(lines.join('|'))}`;
+    },
+  };
+});
+
+/** 가짜 그림 주소에 담긴 글줄 · QR. */
+const drawnLines = (src: string | null): string[] =>
+  decodeURIComponent((src ?? '').replace('data:image/png;label,', '')).split('|');
 import type { Location, Warehouse } from './types';
 
 const ROUTE = '/master-data/warehouse-location';
@@ -2012,10 +2043,12 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     const dialog = screen.getByRole('dialog');
 
     const image = await within(dialog).findByRole('img', { name: 'B-01 라벨 2회차' });
-    expect(image).toHaveAttribute(
-      'src',
-      'http://api.test/app/document-issues/7002/rendition?format=png',
-    );
+    /* POP 위치 라벨 양식 — 별칭이 없으면 코드가 큰 줄, 끝 줄은 창고 · 회차, QR 은 코드. */
+    expect(drawnLines(image.getAttribute('src'))).toEqual([
+      'text:B-01',
+      'text:WH WH-01  #2',
+      'qr:B-01',
+    ]);
     expect(within(dialog).getByRole('link', { name: '이미지 내려받기' })).toHaveAttribute(
       'download',
       'B-01.png',
@@ -2031,7 +2064,11 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     });
   });
 
-  it('그림을 받지 못하면 실패를 알리고 다시 시도할 수 있다', async () => {
+  it('그림을 그리지 못하면(Canvas 없음) 실패를 알리고 내려받기를 숨긴다', async () => {
+    labelCanvas.canDraw = false;
+    onTestFinished(() => {
+      labelCanvas.canDraw = true;
+    });
     const { user } = renderScreen(
       locationWriteRoutes(locationDetailRoute(locationFixtures[3]!), {
         match: isLabelList,
@@ -2044,11 +2081,10 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     await user.click(within(panel).getByRole('button', { name: 'B-01' }));
     const dialog = screen.getByRole('dialog');
 
-    fireEvent.error(await within(dialog).findByRole('img', { name: 'B-01 라벨 1회차' }));
-    expect(within(dialog).getByText('라벨 이미지를 불러오지 못했습니다.')).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole('button', { name: '다시 시도' }));
-    expect(within(dialog).getByRole('img', { name: 'B-01 라벨 1회차' })).toBeInTheDocument();
+    expect(await within(dialog).findByText('라벨 그림을 만들지 못했습니다.')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('img', { name: 'B-01 라벨 1회차' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('link', { name: '이미지 내려받기' })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: '재발행' })).toBeInTheDocument();
   });
 
   it('발행한 적이 없으면 라벨 발행 단추만 있고, 누르면 사유 없이 발행해 그림을 보인다', async () => {
@@ -2075,10 +2111,8 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
 
     await user.click(await within(dialog).findByRole('button', { name: '라벨 발행' }));
 
-    expect(await within(dialog).findByRole('img', { name: 'B-01 라벨 1회차' })).toHaveAttribute(
-      'src',
-      'http://api.test/app/document-issues/7001/rendition?format=png',
-    );
+    const image = await within(dialog).findByRole('img', { name: 'B-01 라벨 1회차' });
+    expect(drawnLines(image.getAttribute('src'))).toContain('text:WH WH-01  #1');
     const post = requests.find(
       (request) => request.method === 'POST' && request.url.pathname === '/app/document-issues',
     );
@@ -2556,10 +2590,11 @@ describe('WarehouseLocationScreen — 라벨 일괄 출력', () => {
     await user.click(print);
 
     const preview = await screen.findByRole('dialog', { name: '라벨 출력' });
-    expect(within(preview).getByRole('img', { name: 'A-01-01-01-01 라벨 1회차' })).toHaveAttribute(
-      'src',
-      'http://api.test/app/document-issues/7100/rendition?format=png',
-    );
+    expect(
+      drawnLines(
+        within(preview).getByRole('img', { name: 'A-01-01-01-01 라벨 1회차' }).getAttribute('src'),
+      ),
+    ).toContain('qr:A-01-01-01-01');
     expect(within(preview).getAllByRole('img')).toHaveLength(3);
     expect(within(preview).getAllByRole('link', { name: '이미지 내려받기' })).toHaveLength(3);
     expect(within(preview).getByRole('button', { name: '인쇄' })).toBeEnabled();

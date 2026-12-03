@@ -135,7 +135,7 @@ const LABEL_BATCH_MAX = 1000;
 export const WarehouseLocationScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
-  const { client, etags, baseUrl } = useApiClient();
+  const { client, etags } = useApiClient();
   const canWriteLocations = useCanWriteLocations();
 
   const plant = useMasterDataPlant(searchParams.get('plant') ?? '');
@@ -402,13 +402,19 @@ export const WarehouseLocationScreen = () => {
     onSuccess: (result) => {
       setPendingLabelIds(null);
       setLabelPreviews(
-        result.items.map((issue) => ({
-          documentIssueLogId: issue.documentIssueLogId,
-          locationCode:
-            hierarchyItems.find((item) => item.locationId === issue.target.targetId)
-              ?.locationCode ?? String(issue.target.targetId),
-          issueSeq: issue.issueSeq,
-        })),
+        result.items.map((issue) => {
+          const location = hierarchyItems.find((item) => item.locationId === issue.target.targetId);
+
+          return {
+            documentIssueLogId: issue.documentIssueLogId,
+            fields: {
+              warehouseCode: detail.data?.warehouse.warehouseCode ?? '',
+              locationCode: location?.locationCode ?? String(issue.target.targetId),
+              aliasName: location?.aliasName ?? null,
+              issueSeq: issue.issueSeq,
+            },
+          };
+        }),
       );
     },
   });
@@ -1412,6 +1418,8 @@ export const WarehouseLocationScreen = () => {
               key={rackDialog.rack.locationId}
               locationId={rackDialog.rack.locationId}
               locationCode={rackDialog.rack.locationCode}
+              aliasName={rackDialog.rack.aliasName}
+              warehouseCode={detail.data?.warehouse.warehouseCode ?? ''}
               reasonOptions={formLookups.reissueReasons}
             />
           ) : null
@@ -1533,6 +1541,8 @@ export const WarehouseLocationScreen = () => {
               locationCode={
                 locationDetail.data?.location.locationCode ?? locationValues.locationCode
               }
+              aliasName={locationDetail.data?.location.aliasName ?? null}
+              warehouseCode={detail.data?.warehouse.warehouseCode ?? ''}
               reasonOptions={formLookups.reissueReasons}
             />
           ) : null
@@ -1559,11 +1569,7 @@ export const WarehouseLocationScreen = () => {
       />
 
       {labelPreviews !== null && (
-        <LocationLabelDialog
-          previews={labelPreviews}
-          baseUrl={baseUrl}
-          onClose={() => setLabelPreviews(null)}
-        />
+        <LocationLabelDialog previews={labelPreviews} onClose={() => setLabelPreviews(null)} />
       )}
 
       {pendingLabelIds !== null && (
