@@ -47904,3 +47904,23 @@ dialog.stock-adjust-dialog {
 .stock-adjust-dialog-table th .col-head-label:has(.info-tip-anchor) {
   overflow: visible;
 }
+
+/* 재고 잔액 목록은 본문칸 모두 가운데(사용자 지시 2026-12-03) — 위 「가운데로 둔 열만」 규칙을 목록 전체로 넓힌다. */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .stock-status-balance-table.stock-status-balance-table
+  table
+  > tbody
+  > tr
+  > td:nth-child(n):nth-child(n):nth-child(n) {
+  text-align: center !important;
+}
+
+/* 조정 줄 표 — 칸 글자가 두 줄로 꺾이지 않게(사용자 지시 2026-12-03). 넘치면 상자 안에서 옆으로 민다. */
+.stock-adjust-history .stock-status-row-detail-table {
+  overflow-x: auto;
+}
+
+.stock-adjust-history .stock-status-row-detail-table td {
+  white-space: nowrap;
+}

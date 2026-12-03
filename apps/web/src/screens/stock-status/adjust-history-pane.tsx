@@ -39,7 +39,7 @@ import {
 } from './adjust-queries';
 import { DetailBlock, InfoTable, PickEmpty } from './detail-block';
 import { LIST_PAGE_SIZES, PAGE_SIZE, type ListPageSize } from './filters';
-import { useItemNames } from './lookups';
+import { useItemNames, useUomOptions } from './lookups';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import { balanceKeys } from './queries';
@@ -414,6 +414,7 @@ const AdjustmentDetail = ({
         ]
       : [];
 
+  const uoms = useUomOptions();
   const lineColumns: Column<InventoryAdjustmentLine>[] = [
     /* 품목은 코드 · 이름 두 열(사용자 지시 2026-12-03). */
     {
@@ -433,7 +434,7 @@ const AdjustmentDetail = ({
       key: 'itemName',
       header: t.lines.itemName,
       width: '200px',
-      render: (line) => itemPartsOf(line.itemId)[1],
+      render: (line) => <span className="stock-adjust-nowrap">{itemPartsOf(line.itemId)[1]}</span>,
     },
     {
       key: 'location',
@@ -457,18 +458,27 @@ const AdjustmentDetail = ({
       header: t.lines.qty,
       width: '110px',
       align: 'end',
-      render: (line) =>
-        line.adjustmentQty > 0 ? `+${String(line.adjustmentQty)}` : String(line.adjustmentQty),
+      /* 수량에 단위를 붙인다(사용자 지시 2026-12-03). */
+      render: (line) => {
+        const qty =
+          line.adjustmentQty > 0 ? `+${String(line.adjustmentQty)}` : String(line.adjustmentQty);
+        const uom = uoms.entries.find((entry) => entry.value === String(line.uomId))?.label;
+
+        return uom === undefined ? qty : `${qty} ${uom}`;
+      },
     },
   ];
   const ordered = useColumnOrder('omf-mes:stock-status:columns:adjust-lines:order', lineColumns);
   const resizable = useColumnWidths('omf-mes:stock-status:columns:adjust-lines', ordered);
-  const fit = useFitColumns(resizable.columns);
+  /* 칸 글자가 두 줄로 꺾이지 않게(사용자 지시 2026-12-03) — 넘치면 표가 옆으로 밀린다. */
+  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   return (
     <>
+      {/* 목록과 전표 정보 사이 가는 선(사용자 지시 2026-12-03). */}
       <DetailBlock
         title={t.detail.info}
+        divided
         actions={
           <div className="stock-status-lot-actions">
             {(actions === 'submitOrPost' || actions === 'resubmit') && (
