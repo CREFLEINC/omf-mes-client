@@ -228,6 +228,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
         STOCK_TRANSFER: 'Chuyển kho',
         RECYCLE_ENTRY: 'Tái chế',
         LOT_SPLIT: 'Tách LOT',
+        STOCK_DIRECT_REGISTRATION: 'Đăng ký tồn kho trực tiếp',
       } as Readonly<Record<string, string>>,
       sourceDocumentType: {
         GOODS_RECEIPT: 'Phiếu nhập kho',
@@ -235,6 +236,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
         INVENTORY_ADJUSTMENT: 'Phiếu điều chỉnh',
         STOCK_TRANSFER: 'Phiếu chuyển kho',
         RECYCLE_ENTRY: 'Phiếu tái chế',
+        STOCK_DIRECT_REGISTRATION: 'Phiếu đăng ký tồn kho trực tiếp',
       } as Readonly<Record<string, string>>,
       status: { POSTED: 'Đã ghi sổ', CANCELLED: 'Đã hủy' } as Readonly<Record<string, string>>,
     },

@@ -337,6 +337,7 @@ export const stockStatus = {
         STOCK_TRANSFER: '재고이동',
         RECYCLE_ENTRY: '재생재',
         LOT_SPLIT: 'LOT 분할',
+        STOCK_DIRECT_REGISTRATION: '재고 직접 등록',
       } as Readonly<Record<string, string>>,
       sourceDocumentType: {
         GOODS_RECEIPT: '입고 전표',
@@ -344,6 +345,7 @@ export const stockStatus = {
         INVENTORY_ADJUSTMENT: '재고조정 전표',
         STOCK_TRANSFER: '재고이동 전표',
         RECYCLE_ENTRY: '재생재 전표',
+        STOCK_DIRECT_REGISTRATION: '재고 직접 등록 전표',
       } as Readonly<Record<string, string>>,
       status: { POSTED: '전기 완료', CANCELLED: '취소' } as Readonly<Record<string, string>>,
     },

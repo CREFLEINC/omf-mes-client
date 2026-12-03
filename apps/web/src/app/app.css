@@ -18362,6 +18362,11 @@ dialog.disposal-batch-dialog .po-board-split.inspection-split.is-stacked > .list
   overflow-x: auto;
 }
 
+/* 수불 이력 표도 한 줄 — 영업일이 「2026-12-」/「03」으로 꺾이지 않게(사용자 지시). */
+.stock-status-history-table :is(td, th) {
+  white-space: nowrap;
+}
+
 /* 「폐기 전표 목록 N건」 — 제목 바로 옆에 건수(재고 잔액 목록과 같은 모양). */
 .stock-status-detail-head.disposal-tab-list-head {
   justify-content: flex-start;
