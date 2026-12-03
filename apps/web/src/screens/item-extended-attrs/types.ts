@@ -25,6 +25,8 @@ export interface LookupEntry {
   value: string;
   label: string;
   isActive: boolean;
+  /** 코드만 따로 보일 때(예: 작업계획 BOM 표의 공정 코드). 주지 않는 목록도 있다. */
+  code?: string;
 }
 
 export interface SelectOption {

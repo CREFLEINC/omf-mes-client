@@ -20,6 +20,8 @@ export interface OrderWorkOrder {
   productionPlanId: number;
   productionLineId?: number | null;
   plannedEquipmentId?: number | null;
+  /** 계획 교대 — 배포 확인 목록의 교대 열(사용자 지시 2026-12-03). */
+  plannedShiftId?: number | null;
   processId?: number;
   operationName: string;
   orderQty: number;
@@ -44,6 +46,7 @@ const toOrderWorkOrder = (item: WorkOrder): OrderWorkOrder => ({
   productionPlanId: item.productionPlanId,
   productionLineId: item.productionLineId ?? null,
   plannedEquipmentId: item.plannedEquipmentId ?? null,
+  plannedShiftId: item.plannedShiftId ?? null,
   processId: item.processId,
   operationName: item.routingOperationName ?? '',
   orderQty: item.orderQty,

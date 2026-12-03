@@ -23,16 +23,17 @@ const renderFilter = (overrides: Partial<StatusFilterProps> = {}) => {
     />,
   );
 
-  const group = screen.getByRole('group', { name: t.statusLabel });
+  /* 라디오 묶음(사용자 지시 2026-12-03 「radio 로」). */
+  const group = screen.getByRole('radiogroup', { name: t.statusLabel });
 
   return {
     onSelect,
     user: userEvent.setup(),
     names: () =>
       within(group)
-        .getAllByRole('button')
-        .map((chip) => chip.textContent),
-    chip: (name: string) => within(group).getByRole('button', { name }),
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')?.textContent ?? ''),
+    chip: (name: string) => within(group).getByRole('radio', { name }),
   };
 };
 
@@ -54,17 +55,17 @@ describe('StatusFilter', () => {
     const { names, chip } = renderFilter({ selected: 'SYN_DONE' });
 
     expect(names()).toContain('완료 0');
-    expect(chip('완료 0')).toHaveAttribute('aria-pressed', 'true');
-    expect(chip('전체 5')).toHaveAttribute('aria-pressed', 'false');
+    expect(chip('완료 0')).toBeChecked();
+    expect(chip('전체 5')).not.toBeChecked();
   });
 
   it('고르지 않았으면 「전체」가 걸려 있다', () => {
     const { chip } = renderFilter();
 
-    expect(chip('전체 5')).toHaveAttribute('aria-pressed', 'true');
+    expect(chip('전체 5')).toBeChecked();
   });
 
-  it('칩을 누르면 그 상태를, 「전체」를 누르면 빈 값을 알린다', async () => {
+  it('상태를 고르면 그 상태를, 「전체」를 고르면 빈 값을 알린다', async () => {
     const { onSelect, user, chip } = renderFilter({ selected: 'SYN_RUN' });
 
     await user.click(chip('편성 3'));
@@ -74,16 +75,17 @@ describe('StatusFilter', () => {
     expect(onSelect).toHaveBeenLastCalledWith('');
   });
 
-  it('고른 칩을 다시 누르면 「전체」로 돌아간다', async () => {
+  /* 라디오는 고른 것을 다시 눌러도 그대로다 — 풀 때는 「전체」를 고른다. */
+  it('고른 상태를 다시 눌러도 조회를 다시 걸지 않는다', async () => {
     const { onSelect, user, chip } = renderFilter({ selected: 'SYN_RUN' });
 
     await user.click(chip('진행 2'));
 
-    expect(onSelect).toHaveBeenCalledWith('');
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   /* ⛔ G-8 — 상태 값 목록은 서버가 정한다. 마스터에 없는 코드도 칩에서 빠지지 않는다. */
-  it('⛔ 마스터에 없는 상태 코드도 받은 그대로 칩이 된다', () => {
+  it('⛔ 마스터에 없는 상태 코드도 받은 그대로 선택지가 된다', () => {
     const { names } = renderFilter({ counts: { SYN_RUN: 2, SYN_NEW: 1 }, total: 3 });
 
     expect(names()).toEqual(['전체 3', '진행 2', 'SYN_NEW 1']);
@@ -94,12 +96,5 @@ describe('StatusFilter', () => {
     const { names } = renderFilter({ counts: undefined, total: undefined, selected: 'SYN_RUN' });
 
     expect(names()).toEqual(['전체', '진행']);
-  });
-
-  it('색은 상태마다 정해진 것을 쓰고, 모르는 상태는 중립이다', () => {
-    const { chip } = renderFilter({ counts: { IN_PROGRESS: 1, SYN_RUN: 2 }, total: 3 });
-
-    expect(chip('IN_PROGRESS 1')).toHaveClass('count-chip-success');
-    expect(chip('진행 2')).toHaveClass('count-chip-idle');
   });
 });

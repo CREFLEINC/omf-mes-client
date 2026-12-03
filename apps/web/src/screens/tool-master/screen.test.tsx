@@ -1283,6 +1283,19 @@ describe('W-05-13 툴 마스터 — 저장', () => {
     expect(request.headers.get('Idempotency-Key')).not.toBeNull();
   });
 
+  /* 샷 환산 화면이 툴 목록을 제 키로 들고 있다 — 저장 뒤 함께 무효화한다(omf-all-around#388). */
+  it('저장에 성공하면 샷 환산 화면의 툴 목록도 무효화한다(#388)', async () => {
+    const { user, queryClient } = renderScreen();
+    const moldsKey = ['lookups', 'molds'];
+    queryClient.setQueryData(moldsKey, { items: [], page: { page: 1, size: 20, total: 0 } });
+
+    await openEditOf(user, 'TL-01');
+    await user.click(screen.getByRole('button', { name: messages.common.save }));
+    await screen.findByText(messages.common.saved);
+
+    expect(queryClient.getQueryState(moldsKey)?.isInvalidated).toBe(true);
+  });
+
   it('수정 본문에 공장을 싣지 않는다', async () => {
     const { user, writes } = renderScreen();
 

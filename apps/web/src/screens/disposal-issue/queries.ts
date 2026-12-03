@@ -609,6 +609,12 @@ export const useCreateGoodsIssue = (
   });
 };
 
+/**
+ * 결재함 · 사이드바 결재 숫자의 뿌리 키 — 위 `approvalKeys`(이 화면 몫)와 다른 키다.
+ * 상신하면 함께 새로 센다(omf-all-around#388).
+ */
+const APPROVAL_INBOX_KEY = ['approval-requests'] as const;
+
 export interface RequestApprovalOptions {
   /**
    * 상신할 전표. **연쇄에서는 방금 만든 전표**이고 이력 탭에서는 고른 품의다 —
@@ -668,7 +674,7 @@ export const useRequestApproval = (
       });
     },
     etagPath: options.goodsIssueId === null ? null : issueDetailPath(options.goodsIssueId),
-    invalidateKeys: [issueKeys.all, approvalKeys.all],
+    invalidateKeys: [issueKeys.all, approvalKeys.all, APPROVAL_INBOX_KEY],
     knownFields: SUBMIT_FORM_FIELDS,
     onSuccess: options.onSuccess,
   });

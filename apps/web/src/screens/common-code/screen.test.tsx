@@ -2254,6 +2254,26 @@ describe('CommonCodeScreen — 코드값 상세와 수정 (C30·C31·C32·C33·C
     });
   });
 
+  /* 다른 화면이 코드값을 오래 들고 있다 — 저장 뒤 함께 무효화한다(omf-all-around#388). */
+  it('저장에 성공하면 다른 화면의 코드값 조회도 무효화한다(#388)', async () => {
+    const { queryClient, user } = await openCodeValueForm([updateRoute]);
+    const lookupKeys = [
+      ['oa-access', 'plants-and-codes'],
+      ['iqc-inbound-lot', 'reinspection-reasons'],
+      ['stock-status', 'code-names', 'STOCK_STATUS'],
+      ['trace-tree', 'codes', 'LOT_STATUS'],
+    ];
+    for (const key of lookupKeys) queryClient.setQueryData(key, []);
+
+    await user.type(screen.getByLabelText('코드명'), 'X');
+    await user.click(within(codeValueFormPane()).getByRole('button', { name: '저장' }));
+    await screen.findByText('저장했습니다');
+
+    for (const key of lookupKeys) {
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    }
+  });
+
   it('409면 원인별 문구와 최신 불러오기가 나온다', async () => {
     const { user } = await openCodeValueForm([
       {
@@ -6791,6 +6811,23 @@ describe('CommonCodeScreen — 역할 체크와 저장 (C24·C29·C30)', () => {
   });
 
   /* C31 — 성공 알림이 없으면 사용자는 저장이 됐는지 화면을 다시 훑어 확인해야 한다. */
+  /* ERP 거래처 화면이 같은 거래처 역할을 5분 들고 있다 — 저장 뒤 함께 무효화한다(omf-all-around#388). */
+  it('저장에 성공하면 ERP 거래처 화면의 그 거래처 역할도 무효화한다(#388)', async () => {
+    const { queryClient, user } = renderScreen(
+      [...vocabularyPartnerRoutes(), rolesReplaceRoute(() => jsonResponse(replacedRoles))],
+      '?tab=partner&ptn=9001',
+    );
+    const erpRolesKey = ['erp-partner', 'roles', 9001];
+    queryClient.setQueryData(erpRolesKey, []);
+    await screen.findByText('고객사');
+
+    await user.click(roleCheckbox('공급사'));
+    await user.click(partnerSaveButton());
+    await screen.findByText('저장했습니다');
+
+    expect(queryClient.getQueryState(erpRolesKey)?.isInvalidated).toBe(true);
+  });
+
   it('저장에 성공하면 성공 알림이 뜬다', async () => {
     const { user } = renderScreen(
       [...vocabularyPartnerRoutes(), rolesReplaceRoute(() => jsonResponse(replacedRoles))],

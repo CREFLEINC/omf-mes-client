@@ -9,6 +9,7 @@ import {
   lineShiftItems,
   segmentCycleQty,
   expandSegment,
+  isRestDay,
   previewSegments,
   type DistributionSegment,
   type DistributionTarget,
@@ -436,6 +437,48 @@ describe('ERP W/O별 다중 구간 분배', () => {
   });
 });
 
+describe('작업 캘린더가 정해지지 않은 일요일(사용자 지시 2026-12-02 「휴일에 값 입력을 막고」)', () => {
+  const unset = new Map([
+    [
+      '1',
+      ['2026-11-07', '2026-11-08', '2026-11-09'].map((date) => ({
+        date,
+        statusCode: 'UNDETERMINED',
+      })),
+    ],
+  ]);
+  const weekend = segment({ start: '2026-11-07', end: '2026-11-09', quantity: '4' });
+
+  it('일요일은 휴일 칸이 되고 분배하지 않는다', () => {
+    expect(isRestDay('2026-11-08', { date: '2026-11-08', statusCode: 'UNDETERMINED' })).toBe(true);
+    expect(isRestDay('2026-11-08', { date: '2026-11-08', statusCode: 'WORKING' })).toBe(false);
+    expect(isRestDay('2026-11-07', { date: '2026-11-07', statusCode: 'UNDETERMINED' })).toBe(false);
+    expect(
+      distributionCells(targets, [weekend], [], unset).map((cell) => [cell.date, cell.holiday]),
+    ).toEqual([
+      ['2026-11-07', false],
+      ['2026-11-08', true],
+      ['2026-11-09', false],
+    ]);
+    expect(
+      previewSegments(targets, [weekend], [], unset).drafts.map((row) => [
+        row.planDate,
+        row.plannedQty,
+      ]),
+    ).toEqual([
+      ['2026-11-07', '2'],
+      ['2026-11-09', '2'],
+    ]);
+  });
+
+  it('조건의 휴일 포함을 켜면 일요일에도 분배한다', () =>
+    expect(
+      previewSegments(targets, [{ ...weekend, includeHolidays: true }], [], unset).drafts.map(
+        (row) => row.planDate,
+      ),
+    ).toEqual(['2026-11-07', '2026-11-08', '2026-11-09']));
+});
+
 describe('표준 C/T 자동 분배 상한', () => {
   const capped = [{ ...targets[0]!, bottleneckCycleTimeSec: 12 }];
   const calendar = new Map([
@@ -477,7 +520,7 @@ describe('표준 C/T 자동 분배 상한', () => {
       ['2026-11-02', '6'],
       ['2026-11-04', '6'],
     ]);
-    expect(result.shortages).toEqual([{ owner: 'A', quantity: 1, capacity: 12 }]);
+    expect(result.shortages).toEqual([{ owner: 'A', lineId: '1', quantity: 1, capacity: 12 }]);
   });
 });
 

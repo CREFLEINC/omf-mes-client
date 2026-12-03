@@ -25,11 +25,33 @@ import { CODE_VALUE_FORM_FIELDS, validateCodeValueForm } from './code-value-vali
 import { DeactivateDialog } from './deactivate-dialog';
 import { DisabledAction } from './disabled-action';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
+import { traceTreeKeys } from '../../patterns/trace-tree/queries';
 import { toPageView } from './pagination';
 
 type CodeValueDetailResponse = components['schemas']['CodeValueDetailResponse'];
 
 const t = messages.commonCode.codeValue;
+
+/*
+ * 코드값을 오래 들고 있는 다른 화면의 조회 — 코드값을 바꾸면 함께 무효화한다(omf-all-around#388).
+ * 화면끼리 모듈을 가져오지 않으므로 화면 소유 키는 뿌리를 글자 그대로 둔다.
+ */
+/** 소유: patterns/oa-access.ts `usePlantsAndOaCodes` (staleTime Infinity) */
+const OA_PLANTS_AND_CODES_KEY = ['oa-access', 'plants-and-codes'] as const;
+/** 소유: screens/parts-iqc-inspection/reinspection-reason-field.tsx `useReinspectionReasons` */
+const REINSPECTION_REASONS_KEY = ['iqc-inbound-lot', 'reinspection-reasons'] as const;
+/** 소유: screens/stock-status/code-names.ts */
+const STOCK_CODE_NAMES_KEY = ['stock-status', 'code-names'] as const;
+/** 소유: patterns/trace-tree/queries.ts `traceTreeKeys.codes` */
+const TRACE_CODE_NAMES_KEY = [...traceTreeKeys.all, 'codes'] as const;
+
+const CODE_VALUE_WRITE_KEYS = [
+  codeValueKeys.all,
+  OA_PLANTS_AND_CODES_KEY,
+  REINSPECTION_REASONS_KEY,
+  STOCK_CODE_NAMES_KEY,
+  TRACE_CODE_NAMES_KEY,
+] as const;
 
 /**
  * 폼의 현재 값과 그것이 어디서 나왔는지.
@@ -183,7 +205,7 @@ export const CodeValueSection = ({
      * 잠금 토큰은 상세 경로에 보관돼 있다. 보관 키가 요청 경로라 다른 경로로 꺼내면 언제나 비어 있다.
      */
     etagPath: selectedCodeValueId === null ? null : codeValueDetailPath(selectedCodeValueId),
-    invalidateKeys: [codeValueKeys.all],
+    invalidateKeys: CODE_VALUE_WRITE_KEYS,
     knownFields: CODE_VALUE_FORM_FIELDS,
     onSuccess: (saved) => {
       setFieldErrors({});
@@ -203,7 +225,7 @@ export const CodeValueSection = ({
       }),
     // 아직 없는 자원이라 잠글 대상이 없다. 201 응답에도 ETag가 없다(계약 실측).
     etagPath: null,
-    invalidateKeys: [codeValueKeys.all],
+    invalidateKeys: CODE_VALUE_WRITE_KEYS,
     knownFields: CODE_VALUE_FORM_FIELDS,
     onSuccess: (saved) => {
       setFieldErrors({});
@@ -239,7 +261,7 @@ export const CodeValueSection = ({
      * 요청 경로(`…:deactivate`)로 토큰을 꺼내면 언제나 비어 있어 사용 중지가 전부 실패한다.
      */
     etagPath: selectedCodeValueId === null ? null : codeValueDetailPath(selectedCodeValueId),
-    invalidateKeys: [codeValueKeys.all],
+    invalidateKeys: CODE_VALUE_WRITE_KEYS,
     // 대응하는 입력칸이 없다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: () => {

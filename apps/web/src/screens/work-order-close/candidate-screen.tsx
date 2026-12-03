@@ -79,9 +79,7 @@ import {
 } from './final-close-model';
 import { WorkOrderFinalClosePane } from './final-close-pane';
 import { SessionForceEndDialog } from './session-force-end-dialog';
-import { WorkOrderResultCorrectionWorkspace } from './result-correction-workspace';
 import {
-  isWorkOrderFinalized,
   useCanFinalizeWorkOrder,
   useWorkOrderCloseCandidates,
   useWorkOrderCloseCodeValues,
@@ -325,13 +323,13 @@ export const WorkOrderCloseCandidateScreen = () => {
   }, [state.selectedWorkOrderId]);
 
   const filters = toWorkOrderCloseCandidateFilters(state, -new Date().getTimezoneOffset());
-  /* 「마감」과 「최종 마감 전」(피처 017) 보기는 마감된 W/O 를 본다 — 상세가 마감 결과 · 최종 마감 · 정정으로 선다. */
-  const correctionMode = isClosedStatusView(state.appliedFilters.statusCode);
+  /* 「마감」과 「최종 마감 전」(피처 017) 보기는 마감된 W/O 를 본다 — 상세가 마감 결과 · 최종 마감 · 일자별 실적으로 선다. */
+  const closedView = isClosedStatusView(state.appliedFilters.statusCode);
   const notFinalizedView = state.appliedFilters.statusCode === NOT_FINALIZED_STATUS_FILTER;
   /* 「최종 마감 대기 · 소모 불일치」 보기(피처 020 FR-018). */
   const mismatchView = state.appliedFilters.statusCode === CONSUMPTION_MISMATCH_STATUS_FILTER;
   const canFinalize = useCanFinalizeWorkOrder();
-  const closeSelectedWorkOrderId = correctionMode ? null : state.selectedWorkOrderId;
+  const closeSelectedWorkOrderId = closedView ? null : state.selectedWorkOrderId;
   const candidate = useWorkOrderCloseCandidates(filters);
   const candidates = candidate.data?.items ?? [];
   const itemNames = useWorkOrderCloseItemNames(candidates.map((item) => item.itemId));
@@ -635,7 +633,7 @@ export const WorkOrderCloseCandidateScreen = () => {
                   ? messages.workOrderClose.consumptionMismatchCandidateList.pane
                   : notFinalizedView
                     ? messages.workOrderClose.notFinalizedCandidateList.pane
-                    : correctionMode
+                    : closedView
                       ? messages.workOrderClose.closedCandidateList.pane
                       : messages.workOrderClose.candidateList.pane
               }
@@ -655,8 +653,8 @@ export const WorkOrderCloseCandidateScreen = () => {
               ? 'consumptionMismatch'
               : notFinalizedView
                 ? 'notFinalized'
-                : correctionMode
-                  ? 'correction'
+                : closedView
+                  ? 'closed'
                   : 'close'
           }
           onSelect={(workOrderId) => {
@@ -685,7 +683,7 @@ export const WorkOrderCloseCandidateScreen = () => {
             collapse={listCollapse}
           />
         )}
-        {correctionMode ? (
+        {closedView ? (
           <div className="work-order-close-detail">
             {state.selectedWorkOrderId === null ? null : (
               <WorkOrderCloseResultPane
@@ -716,18 +714,6 @@ export const WorkOrderCloseCandidateScreen = () => {
               />
             )}
             {dailyResultsPane}
-            <WorkOrderResultCorrectionWorkspace
-              finalized={
-                detail.data !== undefined &&
-                detail.data.workOrderId === state.selectedWorkOrderId &&
-                isWorkOrderFinalized(detail.data)
-              }
-              workOrderId={state.selectedWorkOrderId}
-              workOrderNo={
-                candidates.find((item) => item.workOrderId === state.selectedWorkOrderId)
-                  ?.workOrderNo ?? ''
-              }
-            />
           </div>
         ) : (
           <div className="work-order-close-detail">

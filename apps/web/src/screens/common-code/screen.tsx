@@ -139,6 +139,12 @@ const leave = messages.common.unsavedLeave;
 const ORIENTATION_KEY = 'omf-mes:common-code:split-orientation';
 
 /**
+ * ERP 거래처 화면도 같은 거래처의 역할을 제 키로 5분 들고 있다 — 역할 저장 뒤 함께 무효화한다(omf-all-around#388).
+ * 소유: screens/erp-partner/queries.ts `partnerKeys.roles`
+ */
+const ERP_PARTNER_ROLES_KEY = ['erp-partner', 'roles'] as const;
+
+/**
  * 폼의 현재 값과 그것이 어디서 나왔는지.
  * 「고친 것이 있는가」는 둘의 비교로 판정하고, 출처가 바뀔 때만 폼을 다시 세운다 —
  * 사용자가 입력하는 동안 값이 되돌아가면 안 된다.
@@ -1432,7 +1438,7 @@ export const CommonCodeScreen = () => {
    * **요청을 만들지 않고 안내를 세운다.** 그것이 정직한 상태다 — 빈 `If-Match`를 지어 보내면
    * 서버가 400으로 되돌리고 사용자는 원인을 읽을 수 없다(공통 훅이 명시적으로 금지한 행위다).
    *
-   * **무효화는 역할 키 하나뿐이다.** 이 치환으로 거래처 본체가 바뀌지 않으므로 목록까지
+   * **무효화는 역할 키뿐이다(이 화면 · ERP 거래처 화면 · #388).** 이 치환으로 거래처 본체가 바뀌지 않으므로 목록까지
    * 무효화하면 아무것도 달라지지 않을 조회를 다시 낸다.
    */
   const partnerRoleWrite = useMasterWrite<readonly string[], PartnerRoleRow[]>({
@@ -1458,7 +1464,11 @@ export const CommonCodeScreen = () => {
       });
     },
     etagPath: selectedPartnerId === null ? null : partnerRolesPath(selectedPartnerId),
-    invalidateKeys: [partnerKeys.roles(selectedPartnerId ?? 0)],
+    // ERP 거래처 화면의 같은 거래처 역할도 함께 무효화한다(omf-all-around#388).
+    invalidateKeys: [
+      partnerKeys.roles(selectedPartnerId ?? 0),
+      [...ERP_PARTNER_ROLES_KEY, selectedPartnerId ?? 0],
+    ],
     // 체크칸에는 계약의 필드 이름이 붙지 않는다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: (saved) => {

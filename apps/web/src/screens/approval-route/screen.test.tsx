@@ -788,10 +788,10 @@ describe('ApprovalRouteScreen — 목록', () => {
 
     await user.click(screen.getByRole('combobox', { name: t.filters.approvalTypeSelect }));
 
-    expect(screen.getAllByRole('option')).toHaveLength(9); // 전체 + 승인 유형 8개(IQC·PQC 생략은 #353 폐지)
+    expect(screen.getAllByRole('option')).toHaveLength(9); // 전체 + 승인 유형 8개(IQC·PQC 생략 #353 폐지 · 재고 직접 등록 #376 추가 · 생산 실적 정정은 승인 없음)
     expect(screen.queryByRole('option', { name: 'PQC_SKIP' })).toBeNull();
     expect(screen.queryByRole('option', { name: 'IQC_SKIP' })).toBeNull();
-    expect(screen.getByRole('option', { name: '생산 실적 정정' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: '생산 실적 정정' })).toBeNull();
     expect(screen.queryByText(messages.pendingCode.note)).toBeNull();
   });
 });

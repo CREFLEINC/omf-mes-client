@@ -6,8 +6,8 @@ import type { WorklistFilters } from './worklist-queries';
 export const DEFAULT_WORKLIST_FILTERS: WorklistFilters = {
   state: DEFAULT_WORKLIST_FILTER,
   q: '',
-  dueFrom: '',
-  dueTo: '',
+  plannedFrom: '',
+  plannedTo: '',
   item: '',
   plant: '',
   order: 'oldest',
@@ -16,6 +16,11 @@ export const DEFAULT_WORKLIST_FILTERS: WorklistFilters = {
 };
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+const dateOf = (params: URLSearchParams, key: string): string => {
+  const value = params.get(key) ?? '';
+  return datePattern.test(value) ? value : '';
+};
 
 const positive = (value: string | null): number | null => {
   if (value === null || !/^[1-9]\d*$/.test(value)) return null;
@@ -41,8 +46,9 @@ export const readWorklistFilters = (params: URLSearchParams): WorklistFilters =>
   return {
     state: stateOf(params),
     q: (params.get('q') ?? '').trim(),
-    dueFrom: datePattern.test(params.get('dueFrom') ?? '') ? (params.get('dueFrom') ?? '') : '',
-    dueTo: datePattern.test(params.get('dueTo') ?? '') ? (params.get('dueTo') ?? '') : '',
+    /* 계획 시작일 기간. 옛 주소의 납기 기간(dueFrom · dueTo)은 뜻이 달라 읽지 않는다. */
+    plannedFrom: dateOf(params, 'plannedFrom'),
+    plannedTo: dateOf(params, 'plannedTo'),
     item: String(positive(params.get('item')) ?? ''),
     plant: String(positive(params.get('plant')) ?? ''),
     order: params.get('order') === 'newest' ? 'newest' : 'oldest',
@@ -55,8 +61,8 @@ export const toWorklistSearchParams = (filters: WorklistFilters): URLSearchParam
   const next = new URLSearchParams();
   if (filters.state !== DEFAULT_WORKLIST_FILTER) next.set('state', filters.state);
   if (filters.q !== '') next.set('q', filters.q);
-  if (filters.dueFrom !== '') next.set('dueFrom', filters.dueFrom);
-  if (filters.dueTo !== '') next.set('dueTo', filters.dueTo);
+  if (filters.plannedFrom !== '') next.set('plannedFrom', filters.plannedFrom);
+  if (filters.plannedTo !== '') next.set('plannedTo', filters.plannedTo);
   if (filters.item !== '') next.set('item', filters.item);
   if (filters.plant !== '') next.set('plant', filters.plant);
   if (filters.order !== 'oldest') next.set('order', filters.order);

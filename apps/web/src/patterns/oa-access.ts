@@ -67,12 +67,15 @@ export const plantsInScope = <T extends PlantRow>(
       ),
   );
 
+/** `usePlantsAndOaCodes` 조회 키 — 공통코드 화면이 값 저장 뒤 같은 글자로 무효화한다(omf-all-around#388). */
+export const PLANTS_AND_OA_CODES_KEY = ['oa-access', 'plants-and-codes'] as const;
+
 /** 공장 목록과 OA 공장 코드 — OA 판정과 부품 공장 고르기(omf-all-around#211)가 같은 조회를 나눠 쓴다. */
 export const usePlantsAndOaCodes = () => {
   const { client } = useApiClient();
   const { session } = useSession();
   return useQuery({
-    queryKey: ['oa-access', 'plants-and-codes'],
+    queryKey: PLANTS_AND_OA_CODES_KEY,
     enabled: session !== null && session !== undefined,
     staleTime: Infinity,
     queryFn: async () => {

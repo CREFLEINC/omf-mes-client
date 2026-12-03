@@ -33,6 +33,8 @@ import {
   useGoodsReceiptDetail,
   useGoodsReceipts,
   useOnHandBalances,
+  useRequestApproval,
+  issueDetailPath,
   type ReceiptListQuery,
 } from './queries';
 
@@ -653,5 +655,33 @@ describe('isIssueNotFound', () => {
     });
 
     expect(isIssueNotFound(result.current.error)).toBe(false);
+  });
+});
+
+/* 상신·재상신하면 결재함 · 사이드바 결재 숫자가 같은 뿌리 키를 다시 센다(omf-all-around#388). */
+describe('useRequestApproval', () => {
+  it('상신이 성공하면 결재함 숫자 캐시를 무효화한다', async () => {
+    const submitPath = '/logistics/goods-issues/9501:request-approval';
+    const { result, queryClient, apiClient } = renderHookWithProviders(
+      () => useRequestApproval({ goodsIssueId: 9501, onSuccess: () => undefined }),
+      {
+        fetch: createStubFetch([
+          {
+            match: (request) =>
+              request.method === 'POST' && new URL(request.url).pathname === submitPath,
+            respond: () => jsonResponse({ approvalRequestId: 7101 }, { status: 202 }),
+          },
+        ]),
+      },
+    );
+    const inboxCountKey = ['approval-requests', 'pending-count'];
+    queryClient.setQueryData(inboxCountKey, { items: [], page: { total: 0 } });
+    apiClient.etags.capture(issueDetailPath(9501), 'W/"gi-9501-1"');
+
+    result.current.write({ reason: '폐기 품의' });
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(inboxCountKey)?.isInvalidated).toBe(true);
+    });
   });
 });

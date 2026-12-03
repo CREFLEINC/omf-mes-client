@@ -6,7 +6,9 @@ import { createPortal } from 'react-dom';
 
 import { AdjustableNativeTable } from './adjustable-table';
 import { AssignEditor, type AssignRowHandle } from './assign-editor';
+import { MoldBulkApply, type MoldBulkLine } from './mold-bulk-apply';
 import { formatQty } from './process-model';
+import { useMoldSource } from './reference-sources';
 import type { OrderWorkOrder } from './queries';
 
 const t = messages.erpWorkOrderFlow.process.assign;
@@ -47,6 +49,7 @@ export const AssignStep = ({
   plantId,
   erpStorage,
   planDateOf,
+  lineNameOf,
   uomLabelOf,
   selectedId,
   onSelect,
@@ -55,6 +58,7 @@ export const AssignStep = ({
   const handles = useRef(new Map<number, AssignRowHandle>());
   const [dirtyIds, setDirtyIds] = useState<ReadonlySet<number>>(new Set());
   const [saving, setSaving] = useState(false);
+  const moldSource = useMoldSource(plantId);
   const [actionTarget, setActionTarget] = useState<HTMLElement | null>(null);
   useEffect(() => {
     setActionTarget(actionTargetId === undefined ? null : document.getElementById(actionTargetId));
@@ -112,6 +116,29 @@ export const AssignStep = ({
     readOnly ? t.columns.workOrderStatus : t.columns.check,
   ];
 
+  /* 금형 라인 일괄 적용(사용자 지시 2026-12-02) — 지금 초안의 라인으로 금형이 필요한 줄을 센다. */
+  const moldLines = (): MoldBulkLine[] => {
+    const counts = new Map<string, number>();
+    handles.current.forEach((handle) => {
+      const lineId = handle.lineId();
+      if (lineId !== '' && handle.moldNeeded()) counts.set(lineId, (counts.get(lineId) ?? 0) + 1);
+    });
+    return [...counts.entries()].map(([id, count]) => ({
+      id,
+      count,
+      name: lineNameOf?.(Number(id)) ?? `라인 ${id}`,
+    }));
+  };
+  const applyMoldToLine = (lineId: string, mold: { id: string; label: string }): number => {
+    let applied = 0;
+    handles.current.forEach((handle) => {
+      if (handle.lineId() !== lineId || !handle.moldNeeded()) return;
+      handle.applyMold(mold.id, mold.label);
+      applied += 1;
+    });
+    return applied;
+  };
+
   const saveAction = (
     <Button
       size="sm"
@@ -143,6 +170,12 @@ export const AssignStep = ({
         </h2>
         {!readOnly && (
           <div className="assign-editor-actions">
+            <MoldBulkApply
+              linesOf={moldLines}
+              source={moldSource}
+              disabled={saving || workOrders.length === 0}
+              onApply={applyMoldToLine}
+            />
             <Button
               size="sm"
               variant="outlined"

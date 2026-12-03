@@ -45,6 +45,12 @@ export const planKeys = {
   detail: (inspectionPlanId: number) => ['inspection-plans', 'detail', inspectionPlanId] as const,
   usageCounts: (filters: PlanFilters, plantId = '') =>
     ['inspection-plans', 'usage-counts', filters, plantId] as const,
+  /*
+   * 목록 · 칩 건수만 — 상태 조건이 걸리면 버전 상태로 화면이 거른 결과가 여기 담긴다.
+   * 버전 쓰기 뒤 이 둘만 다시 받는다(상세는 기준 수정 폼의 기준값이라 건드리지 않는다 · omf-all-around#388).
+   */
+  listsAll: ['inspection-plans', 'list'] as const,
+  usageCountsAll: ['inspection-plans', 'usage-counts'] as const,
 };
 
 /** 목록 질의의 공장 — 위 줄 사업부(`useMasterDataPlant`). 빈 값이면 공장으로 거르지 않는다. */

@@ -83,6 +83,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     requestDisposal: 'Yêu cầu hủy',
     batchDisposal: 'Hủy hàng loạt',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
+    notInDefectWarehouse: 'Tồn kho không ở kho hàng lỗi nên không thể đăng ký lại',
     noDisposition: 'Không có quyết định cần tái nhập · yêu cầu hủy',
     noReinstate: 'Không có quyết định cần tái nhập',
     select: 'Chọn',

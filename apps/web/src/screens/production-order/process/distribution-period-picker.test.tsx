@@ -46,7 +46,7 @@ describe('분배 기간 선택', () => {
     expect(change).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: '취소' }));
     expect(screen.getByRole('button', { name: '분배 기간' })).toHaveTextContent(
-      '2099-01-03 ~ 2099-01-09',
+      '99.01.03 ~ 99.01.09',
     );
   });
   it('두 날짜를 선택해야 반영하고 시작일보다 앞 날짜를 누르면 그 날짜부터 시작일까지로 정한다(사용자 지시 2026-12-02)', async () => {

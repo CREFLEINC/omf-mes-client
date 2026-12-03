@@ -20,11 +20,11 @@ const te = t.editor;
 
 const setup = (options: StubOptions = {}) => {
   const stub = workRecordStub(options);
-  renderWithProviders(<InboundWorkRecordScreen />, {
+  const { queryClient } = renderWithProviders(<InboundWorkRecordScreen />, {
     fetch: stub.fetch,
     route: `${ROUTE}&open=${String(READY.inboundLotId)}`,
   });
-  return { ...stub, user: userEvent.setup() };
+  return { ...stub, user: userEvent.setup(), queryClient };
 };
 
 /** [매칭 수정]을 눌러 편집을 연다. */
@@ -119,6 +119,29 @@ describe('W-01-16 매칭 수정', () => {
       expect(within(late).getByText('325')).toBeVisible();
     });
     expect(within(dialog).queryByRole('textbox')).toBeNull();
+  });
+
+  /* 같은 메뉴 다른 탭 · ERP 발주 화면도 받은 수량을 들고 있다 — 저장 뒤 함께 무효화한다(omf-all-around#388). */
+  it('저장에 성공하면 입고 예정 · 진행 · 미배정 탭과 ERP 발주 캐시도 무효화한다(#388)', async () => {
+    const { user, queryClient } = setup({
+      put: () => jsonResponse(detailOf({ ...READY, versionNo: 5 })),
+    });
+    const siblingKeys = [
+      ['inbound-schedule', 'list'],
+      ['inbound-progress', 'lots', 1],
+      ['inbound-unallocated', 'list'],
+      ['erp-purchase-order', 'detail', 1],
+    ];
+    for (const key of siblingKeys) queryClient.setQueryData(key, {});
+
+    const dialog = await startEdit(user);
+    await typeQty(user, dialog, '0077/10', '175');
+    await user.click(within(dialog).getByRole('button', { name: te.save }));
+    await screen.findByText(te.saved(READY.inboundLotNo));
+
+    for (const key of siblingKeys) {
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    }
   });
 
   it('US8-3 라인 한도를 넘으면 그 줄 문구가 바로 서고 저장할 수 없다', async () => {

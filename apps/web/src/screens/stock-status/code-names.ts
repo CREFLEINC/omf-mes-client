@@ -18,13 +18,16 @@ export type StockCodeKind = keyof typeof GROUPS;
 /** 코드 → 이름. 이름을 못 찾거나 못 받으면 코드를 그대로 보인다. */
 export type StockCodeNames = Record<StockCodeKind, (code: string) => string>;
 
+/** 코드 이름 조회 키 뿌리 — 공통코드 화면이 값 저장 뒤 같은 글자로 무효화한다(omf-all-around#388). */
+export const STOCK_CODE_NAMES_KEY = ['stock-status', 'code-names'] as const;
+
 /** 세 코드 묶음의 서버 코드 목록 — 이름과 상태 칩이 같은 조회를 쓴다. */
 const useCodeValueQueries = () => {
   const { client } = useApiClient();
   const kinds = Object.keys(GROUPS) as StockCodeKind[];
   const results = useQueries({
     queries: kinds.map((kind) => ({
-      queryKey: ['stock-status', 'code-names', GROUPS[kind]] as const,
+      queryKey: [...STOCK_CODE_NAMES_KEY, GROUPS[kind]] as const,
       queryFn: () =>
         runRequest(() =>
           client.GET('/mdm/code-values', {

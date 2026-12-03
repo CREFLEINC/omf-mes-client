@@ -1,4 +1,4 @@
-import { Button, Icon } from '@crefle/web-ui';
+import { Icon } from '@crefle/web-ui';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -62,6 +62,20 @@ export const MasterDetails = ({
   useEffect(() => setPreview(initial), [initial]);
   const candidate = options.find((option) => option.value === preview);
   const operations = useRoutingOperations(candidate ? Number(preview) : null);
+  /*
+   * 고른 Routing 개정은 공정이 있으면 바로 계획에 쓴다 — [이 작업 순서 적용] 단추는 없앴다(사용자 지시 2026-12-03). 공정이
+   * 없는 개정은 쓰지 않는다(표가 「공정이 없습니다」를 보인다).
+   */
+  useEffect(() => {
+    if (locked || disabled || !candidate || preview === routingId) return;
+    if (!operations.isError && (operations.data?.items.length ?? 0) > 0) onRoutingChange(preview);
+  }, [locked, disabled, candidate, preview, routingId, operations.data, operations.isError, onRoutingChange]);
+  const bomTitle = <h2 className="section-title">BOM 구성</h2>;
+  const bomNote = (locked || manualBom) && (
+    <span className="field-note erp-wo-bom-note">
+      {locked ? '편성 완료 계획 적용 개정' : '선택한 BOM 개정'}
+    </span>
+  );
   return (
     <AdjustableLayout
       storageKey="omf-mes:work-planning:bom-routing"
@@ -70,20 +84,26 @@ export const MasterDetails = ({
       className="erp-wo-master-details"
     >
       <section className="pane erp-wo-inline-revision" aria-label="BOM 상세 정보">
-        <div className="section-heading-row">
-          <h2 className="section-title">BOM 구성</h2>
-          <span className="field-note">
-            {locked
-              ? '확정 계획 적용 개정'
-              : manualBom
-                ? '선택한 BOM 개정'
-                : 'ERP 기본 개정 자동 적용'}
-          </span>
-        </div>
+        {/*
+         * 「ERP 기본 개정 자동 적용」 안내는 두지 않는다 — 다른 개정일 때만 알린다. 제목 바로 오른쪽에 「기준 수량 N EA」, BOM 코드 ·
+         * 개정 줄은 두지 않는다(사용자 지시 2026-12-03). 기준 수량은 BOM 표가 불러와 그 줄에 둔다.
+         */}
         {Number(bomId) > 0 ? (
-          <BomTable key={bomId} id={Number(bomId)} plantId={plantId} quantity={quantity} />
+          <BomTable
+            key={bomId}
+            id={Number(bomId)}
+            plantId={plantId}
+            quantity={quantity}
+            heading={bomTitle}
+            headingAside={bomNote}
+          />
         ) : (
-          manualBom ? <p>사용할 BOM 개정을 선택하세요.</p> : (
+          <>
+          <div className="section-heading-row erp-wo-bom-heading">
+            {bomTitle}
+            {bomNote}
+          </div>
+          {manualBom ? <p>사용할 BOM 개정을 선택하세요.</p> : (
           <MissingNotice
             title="ERP에서 받은 기본 BOM이 없습니다"
             action={
@@ -92,29 +112,37 @@ export const MasterDetails = ({
               </Link>
             }
           />
-          )
+          )}
+          </>
         )}
       </section>
       <section className="pane erp-wo-inline-revision" aria-label="Routing 상세 정보">
-        <div className="section-heading-row">
+        {/*
+         * Routing 개정 선택 칸은 카드 제목 바로 오른쪽(사용자 지시 2026-12-03) — 처음 값은 기본 개정이다(사용자 지시
+         * 2026-11-27). 확정 계획이 쓰는 개정이면 고를 수 없어 이름만 둔다.
+         */}
+        <div className="section-heading-row erp-wo-routing-heading">
           <h2 className="section-title">Routing</h2>
+          {!locked && options.length > 0 ? (
+            <div className="erp-wo-inline-routing-options">
+              <Select
+                aria-label="Routing 개정"
+                value={preview}
+                disabled={disabled}
+                placeholder="Routing을 선택하세요"
+                options={options.map((option) => ({
+                  value: option.value,
+                  label: `${readableRevision(option.label)}${option.isDefault ? ' (기본)' : ''}`,
+                }))}
+                onChange={setPreview}
+              />
+            </div>
+          ) : (
+            candidate && (
+              <span className="field-note">{readableRevision(candidate.label)}</span>
+            )
+          )}
         </div>
-        {!locked && options.length > 0 && (
-          /* Routing 개정은 선택 칸으로 고른다 — 처음 값은 기본 개정이다(사용자 지시 2026-11-27). */
-          <div className="erp-wo-inline-routing-options">
-            <Select
-              aria-label="Routing 개정"
-              value={preview}
-              disabled={disabled}
-              placeholder="Routing을 선택하세요"
-              options={options.map((option) => ({
-                value: option.value,
-                label: `${readableRevision(option.label)}${option.isDefault ? ' · 기본' : ''}`,
-              }))}
-              onChange={setPreview}
-            />
-          </div>
-        )}
         {candidate ? (
           <>
             <RoutingTable
@@ -122,20 +150,6 @@ export const MasterDetails = ({
               id={Number(preview)}
               hideHeading={!locked && options.length > 0}
             />
-            {/*
-             * 적용한 개정을 볼 때는 제목 옆 「현재 적용: …」이 이미 말하므로 비워 둔다 — 다른 개정을 보는 동안만
-             * 알린다(관리웹 정리 시안 A). 알림 자리는 숨겨 남겨 두어 바뀔 때 읽히게 한다.
-             */}
-            {!locked && (
-              <p
-                className={preview === routingId ? 'visually-hidden' : 'field-note'}
-                aria-live="polite"
-              >
-                {preview === routingId
-                  ? null
-                  : '확인 중인 작업 순서입니다. 적용하면 계획에 반영됩니다.'}
-              </p>
-            )}
             <div className="section-heading-row erp-wo-inline-routing-actions">
               {itemId != null && (
                 <Link
@@ -146,20 +160,6 @@ export const MasterDetails = ({
                 >
                   Routing 관리 화면 열기 ↗
                 </Link>
-              )}
-              {!locked && (
-                <Button
-                  size="sm"
-                  disabled={
-                    disabled ||
-                    preview === routingId ||
-                    !operations.data?.items.length ||
-                    operations.isError
-                  }
-                  onClick={() => onRoutingChange(preview)}
-                >
-                  이 작업 순서 적용
-                </Button>
               )}
             </div>
           </>

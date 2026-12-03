@@ -64,6 +64,9 @@ const conflictMessage = (error: ApiError | null): string | null => {
       return t.conflict.released;
     case 'DISPOSITION_NOT_REINSTATABLE':
       return t.conflict.notEligible;
+    /* 불량창고에 재고가 없거나 LOT 상태가 맞지 않음 — 「먼저 저장」이 아니다(omf-all-around#397). */
+    case 'INVALID_STATE':
+      return t.conflict.invalidState;
     default:
       return null;
   }

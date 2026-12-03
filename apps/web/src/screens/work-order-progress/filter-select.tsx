@@ -16,6 +16,8 @@ export interface FilterSelectProps {
   className?: string;
   /** 선택지가 5개 이하여도 펼친 목록 맨 위에 검색창을 둔다. 주지 않으면 공용 선택 칸의 규칙(5개 초과)을 따른다. */
   searchable?: boolean;
+  /** 「코드 · 이름」이 칸보다 길면 글자를 줄여 다 보인다(`Select` 의 같은 이름). */
+  fitValue?: boolean;
   onChange: (value: string) => void;
 }
 
@@ -35,6 +37,7 @@ export const FilterSelect = ({
   disabled,
   className,
   searchable = false,
+  fitValue = false,
   onChange,
 }: FilterSelectProps) => {
   const id = useId();
@@ -49,6 +52,7 @@ export const FilterSelect = ({
         id={id}
         options={[{ value: '', label: t.all }, ...options]}
         searchable={searchable}
+        fitValue={fitValue}
         value={value}
         onChange={onChange}
       />

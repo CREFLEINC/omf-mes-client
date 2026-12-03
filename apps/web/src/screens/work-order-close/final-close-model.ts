@@ -236,11 +236,8 @@ export const toReconcileBlockerBanners = (
   return banners;
 };
 
-/** 막힘(빨강, 단추를 막는다) — 승인 대기 실적 정정 · 열린 작업 세션(017). 대조 막힘은 `toReconcileBlockerBanners`. */
+/** 막힘(빨강, 단추를 막는다) — 열린 작업 세션(017). 대조 막힘은 `toReconcileBlockerBanners`. */
 export const toFinalCloseBlockers = (preview: WorkOrderFinalClosePreview): string[] => [
-  ...(preview.pendingCorrectionCount > 0
-    ? [t.blockers.pendingCorrection(preview.pendingCorrectionCount)]
-    : []),
   ...(preview.openSessionCount > 0 ? [t.blockers.openSession(preview.openSessionCount)] : []),
 ];
 
@@ -329,7 +326,6 @@ export const finalizedByText = (fact: WorkOrderCloseFact): string => {
 
 const FINALIZE_ERROR_CODES = [
   'ALREADY_FINALIZED',
-  'APPROVAL_IN_PROGRESS',
   'OPEN_SESSION_EXISTS',
   'FINAL_CLOSE_BLOCKED',
 ] as const;

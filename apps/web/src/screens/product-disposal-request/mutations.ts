@@ -22,6 +22,9 @@ import {
 type GoodsIssue = components['schemas']['GoodsIssue'];
 type PostRequest = components['schemas']['PostRequest'];
 
+/** 결재함 · 사이드바 결재 숫자의 뿌리 키 — [요청]이 결재를 올리면 함께 새로 센다(omf-all-around#388). */
+const APPROVAL_INBOX_KEY = ['approval-requests'] as const;
+
 /**
  * 전표는 만들어졌는데 **상신에 쓸 잠금 토큰이 응답에 없었다.**
  *
@@ -191,7 +194,7 @@ export const useDisposalRequestMutation = (
      * 존재하지 않는 리소스의 ETag 를 찾게 된다.
      */
     etagPath: null,
-    invalidateKeys: [disposalRequestKeys.all],
+    invalidateKeys: [disposalRequestKeys.all, APPROVAL_INBOX_KEY],
     /*
      * ⛔ **`knownFields` 는 「이 화면에 그 오류를 놓을 칸이 있다」는 선언이다.** 없는 칸을
      * 적으면 서버가 준 사유가 인라인 몫으로 빠지면서 **배너에서도 빠져 어디에도 표시되지
