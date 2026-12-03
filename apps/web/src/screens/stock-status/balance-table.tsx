@@ -1,6 +1,7 @@
 import {
   Button,
   Chip,
+  type ChipStatus,
   type Column,
   EmptyState,
   SkeletonText,
@@ -11,8 +12,12 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
-import { splitCodeName } from '../../patterns/split-code-name';
+import { useColumnOrder } from '../../patterns/column-grip-order';
+import { useFitColumns } from '../../patterns/column-fit';
+import { useColumnWidths } from '../../patterns/column-resize';
+import { locationOptionLabel } from '../../patterns/location-label';
 import { formatTransactionAt } from './as-of';
+import { inventoryTone, qualityTone } from './code-tone';
 import type { StockCodeNames } from './code-names';
 import type { InboundLotRef } from './filters';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
@@ -70,7 +75,8 @@ const t = messages.stockStatus;
  */
 const WIDTH = {
   axis: '200px',
-  itemCode: '120px',
+  /* 굵은 품목코드(13자 안팎)가 잘리지 않는 폭(사용자 지시 2026-12-02). */
+  itemCode: '152px',
   itemName: '160px',
   lot: '144px',
   onHandQty: '120px',
@@ -85,17 +91,10 @@ const WIDTH = {
 
 export interface BalanceColumnDeps {
   view: ViewAxis;
-  itemLookup: ReferenceSource;
-  /**
-   * 표에 선 품목의 이름 — 번호마다 상세로 푼 것(`useItemNames`). 선택칸 목록은 한 쪽만 받아
-   * 품목이 많은 곳에서는 정상 값이 「알 수 없음」이 된다(PICK-ISSUE-01 D2). 여기 없는 번호만
-   * 목록으로 푼다.
-   */
-  itemNames: ReadonlyMap<number, ReferenceSource>;
-  lotLookup: ReferenceSource;
-  locationLookup: ReferenceSource;
   uomLookup: ReferenceSource;
   partnerLookup: ReferenceSource;
+  /** 위치 목록 — 위치 칸이 별칭을 보이려고 쓴다(별칭이 없거나 아직 안 풀리면 응답 값). */
+  locationLookup?: ReferenceSource;
   /**
    * 품질 상태 · 재고 상태 · 소유 구분 코드의 이름(서버 코드 목록 · omf-all-around#360). 없으면 코드를 그대로 보인다.
    */
@@ -105,7 +104,17 @@ export interface BalanceColumnDeps {
   onToggleSelect: (lotId: number) => void;
   /** 005 FR-035 — 행의 입하 LOT 번호를 눌러 그 입하 LOT 으로 거른다. 없으면 번호를 글로만 보인다. */
   onFilterInboundLot?: (ref: InboundLotRef) => void;
+  /**
+   * 품목별 · 위치별 보기에서 고른 줄(`balanceRowKey`). 그 줄의 처리 대기 판정으로 [재등록] · [폐기 요청]을
+   * 연다(omf-all-around#375). 없으면 두 보기의 줄은 고르지 않는다.
+   */
+  pickedRowKey?: string | null;
+  onPickRow?: (row: BalanceView) => void;
 }
+
+/** 품목별 · 위치별 줄의 식별 — 같은 품목이 위치마다 따로 선다. */
+export const balanceRowKey = (row: BalanceView): string =>
+  `${String(row.itemId)}:${row.locationId === null ? '' : String(row.locationId)}`;
 
 /** 값이 없는 칸은 비워 두지 않는다 — 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
 const orEmptyMark = (value: string | null): ReactNode => value ?? t.values.empty;
@@ -117,17 +126,45 @@ const orEmptyMark = (value: string | null): ReactNode => value ?? t.values.empty
  * 것이고, 나중에 값이 확정됐을 때 화면이 이미 틀린 뜻을 말하고 있게 된다.
  * 글자는 서버 코드 목록의 이름(사용자 지시 2026-11-27 · omf-all-around#360) — 이름이 없으면 서버가 준 코드 그대로.
  */
-const codeChip = (code: string | null, nameOf?: (code: string) => string): ReactNode =>
+const codeChip = (
+  code: string | null,
+  nameOf?: (code: string) => string,
+  toneOf?: (code: string) => ChipStatus,
+): ReactNode =>
   code === null || code === '' ? (
     t.values.empty
   ) : (
-    <Chip variant="status" size="sm">
+    <Chip variant="status" size="sm" status={toneOf?.(code)}>
       {nameOf === undefined ? code : nameOf(code)}
     </Chip>
   );
 
-/** 수량은 우측 정렬한다 — 자릿수가 맞아야 크기를 눈으로 견줄 수 있다. */
-const QTY_ALIGN = 'end' as const;
+/** 품목 표기 「코드 · 이름」 — 응답의 값으로 만든다(omf-all-around#379). 조건 줄 선택칸과 같은 모양이다. */
+const itemLabelOf = (row: BalanceView): string =>
+  row.itemCode === null
+    ? t.values.empty
+    : row.itemName === null || row.itemName.trim() === ''
+      ? row.itemCode
+      : `${row.itemCode} · ${row.itemName}`;
+
+/**
+ * 위치 표기 — 조건 줄 선택칸과 같은 모양(`locationOptionLabel`)이다. 위치 목록에서 풀리면 그 이름(별칭이 있으면 별칭)을
+ * 쓰고, 아직 안 풀렸거나 목록에 없으면 응답의 위치코드 · 위치명으로 만든다(omf-all-around#379 — 잔액 응답에 별칭이 없다).
+ * 위치 무관 줄(품목별 · LOT별, 합쳐진 줄)은 비어 오므로 대시로 둔다 — 「(LOT 무관)」 같은 고유 표기를 만들지 않는다.
+ */
+export const locationLabelOf = (row: BalanceView, locationLookup?: ReferenceSource): string => {
+  if (row.locationId === null) return t.values.empty;
+  if (locationLookup !== undefined) {
+    const named = toReference(locationLookup, row.locationId);
+    if (named.kind === 'named') return named.label;
+  }
+  return row.locationCode === null
+    ? t.values.empty
+    : locationOptionLabel({ locationCode: row.locationCode, locationName: row.locationName });
+};
+
+/** 목록 칸은 모두 가운데 정렬한다(사용자 지시 2026-12-02 「목록도 중앙 정렬」).  */
+const QTY_ALIGN = 'center' as const;
 
 /**
  * 보기마다의 열 구성. **부품 밖으로 내보내 열 폭 합과 정렬 가능한 열을 값으로 검사한다.**
@@ -137,26 +174,24 @@ const QTY_ALIGN = 'end' as const;
  */
 export const buildBalanceColumns = ({
   view,
-  itemLookup,
-  itemNames,
-  lotLookup,
-  locationLookup,
   uomLookup,
   partnerLookup,
+  locationLookup,
   codeNames,
   selectedLotId,
   onToggleSelect,
   onFilterInboundLot,
+  pickedRowKey = null,
+  onPickRow,
 }: BalanceColumnDeps): Column<BalanceView>[] => {
   /*
    * **번호를 문자열로 바꾸는 자리가 없다**(#44). 이름으로 풀 수 없는 세 갈래(미도착·목록에
    * 없음·실패)는 전부 문구로 갈리며, 어느 갈래에도 원시 번호가 담기지 않는다.
    */
-  const itemCodeNameOf = (row: BalanceView): { code: string; name: string } =>
-    splitCodeName(
-      describeReference(toReference(itemNames.get(row.itemId) ?? itemLookup, row.itemId)),
-      t.values.empty,
-    );
+  const itemCodeNameOf = (row: BalanceView): { code: string; name: string } => ({
+    code: row.itemCode ?? t.values.empty,
+    name: row.itemName === null || row.itemName.trim() === '' ? t.values.empty : row.itemName,
+  });
 
   const itemColumn: Column<BalanceView> = {
     /*
@@ -167,7 +202,30 @@ export const buildBalanceColumns = ({
     key: 'itemCode',
     header: t.table.itemCode,
     width: WIDTH.itemCode,
-    render: (row) => itemCodeNameOf(row).code,
+    align: QTY_ALIGN,
+    render: (row) => {
+      const code = itemCodeNameOf(row).code;
+      /* 품목코드는 굵게 — 다른 목록과 같다(사용자 지시 2026-12-02). */
+      if (view === 'lot' || onPickRow === undefined)
+        return <strong className="stock-status-item-code">{code}</strong>;
+
+      /* 품목별 · 위치별 줄 고르기 — LOT 칸과 같은 손잡이(줄 아무 곳이나 누르면 이 단추로 넘어온다). */
+      const isPicked = balanceRowKey(row) === pickedRowKey;
+
+      return (
+        <button
+          type="button"
+          className={`link-cell stock-status-item-code ${ROW_PICK_CLASS}`}
+          aria-current={isPicked ? 'true' : undefined}
+          aria-label={isPicked ? t.actions.deselectRow(code) : t.actions.selectRow(code)}
+          onClick={() => {
+            onPickRow(row);
+          }}
+        >
+          {code}
+        </button>
+      );
+    },
   };
 
   /** 품목명 칸 — 품목코드와 나눠 둔다(사용자 지시 2026-11-24). 정렬 열거값이 없어 정렬하지 않는다. */
@@ -175,13 +233,19 @@ export const buildBalanceColumns = ({
     key: 'itemName',
     header: t.table.itemName,
     width: WIDTH.itemName,
-    render: (row) => itemCodeNameOf(row).name,
+    align: QTY_ALIGN,
+    /* 목록은 한 줄 — 넘치면 말줄임하고 전체 이름은 마우스를 올리면 보인다(사용자 지시 2026-12-02). */
+    render: (row) => {
+      const { name } = itemCodeNameOf(row);
+      return <span title={name}>{name}</span>;
+    },
   };
 
   const lotColumn: Column<BalanceView> = {
     key: 'lotNo',
     header: t.table.lot,
     width: WIDTH.lot,
+    align: QTY_ALIGN,
     /*
      * **`null`이 확정된 뜻을 갖는 자리다**(계획 결정 10) — `toReference`에 그냥 넘기면
      * 「알 수 없음」이 되어 *값이 잘못됐다*는 뜻으로 뒤집힌다. 넘기기 전에 갈라낸다.
@@ -190,7 +254,8 @@ export const buildBalanceColumns = ({
       if (row.lotId === null) return t.values.noLot;
 
       const lotId = row.lotId;
-      const name = describeReference(toReference(lotLookup, lotId));
+      /* 응답의 LOT 번호를 그대로 쓴다(omf-all-around#379). 번호가 비어 오면 「알 수 없음」 — 이름을 지어내지 않는다. */
+      const name = row.lotNo ?? t.values.unknown;
       const isSelected = lotId === selectedLotId;
 
       /*
@@ -220,14 +285,12 @@ export const buildBalanceColumns = ({
     key: 'locationCode',
     header: t.table.location,
     width: WIDTH.axis,
+    align: QTY_ALIGN,
     /*
      * 위치별 보기에서는 계약이 늘 채워 준다. 비는 것은 정상 형태가 아니므로
      * 「(LOT 무관)」 같은 고유 표기를 만들지 않고 대시로 둔다 — 뜻을 지어내지 않는다.
      */
-    render: (row) =>
-      row.locationId === null
-        ? t.values.empty
-        : describeReference(toReference(locationLookup, row.locationId)),
+    render: (row) => locationLabelOf(row, locationLookup),
   };
 
   /**
@@ -239,6 +302,7 @@ export const buildBalanceColumns = ({
     key: 'inboundLot',
     header: t.table.inboundLot,
     width: WIDTH.inboundLot,
+    align: QTY_ALIGN,
     render: (row) => {
       const { inboundLotId, inboundLotNo } = row;
 
@@ -275,7 +339,7 @@ export const buildBalanceColumns = ({
       width: WIDTH.onHandQty,
       align: QTY_ALIGN,
       render: (row) => (
-        <div className="field-cell">
+        <div className="stock-status-cell-inline">
           <span>{row.onHandQty}</span>
           {/*
            * **오류로 부르지 않는다.** 음수를 허용하는 품목인지 알 수 있는 필드가 계약에 없어
@@ -306,7 +370,7 @@ export const buildBalanceColumns = ({
       width: WIDTH.blocked,
       align: QTY_ALIGN,
       render: (row) => (
-        <div className="field-cell">
+        <div className="stock-status-cell-inline">
           <span>{row.blockedQty}</span>
           {/*
            * 계약이 「화면이 보류를 따로 세지 않게 한다」며 내려준 값이다 — 세지 말고 그대로 쓴다.
@@ -325,36 +389,39 @@ export const buildBalanceColumns = ({
       key: 'uom',
       header: t.table.uom,
       width: WIDTH.uom,
+      align: QTY_ALIGN,
       render: (row) => describeReference(toReference(uomLookup, row.uomId)),
     },
     {
       key: 'qualityStatusCode',
       header: t.table.qualityStatus,
       width: WIDTH.code,
-      render: (row) => codeChip(row.qualityStatusCode, codeNames?.quality),
+      align: QTY_ALIGN,
+      render: (row) => codeChip(row.qualityStatusCode, codeNames?.quality, qualityTone),
     },
     {
       key: 'inventoryStatusCode',
       header: t.table.inventoryStatus,
       width: WIDTH.code,
-      render: (row) => codeChip(row.inventoryStatusCode, codeNames?.inventory),
+      align: QTY_ALIGN,
+      render: (row) => codeChip(row.inventoryStatusCode, codeNames?.inventory, inventoryTone),
     },
     {
       key: 'ownership',
       header: t.table.ownership,
       width: WIDTH.ownership,
+      align: QTY_ALIGN,
       render: (row) => (
-        <div className="field-cell">
+        <div className="stock-status-cell-inline">
           {/*
            * **`null`이 확정된 뜻을 갖는 둘째 자리다**(계획 결정 10) — 계약이 소유처를
            * 「소유가 자사가 아닐 때의 거래처」로 두어 비는 것이 곧 자사 소유다.
            * 대시로 두면 자료 누락으로 읽힌다.
            */}
-          <span>
-            {row.ownerPartnerId === null
-              ? t.values.ownedBySelf
-              : describeReference(toReference(partnerLookup, row.ownerPartnerId))}
-          </span>
+          {/* 자사 소유는 라벨 하나만 — 「(자사 소유)」 글자와 겹쳐 보이지 않게(사용자 지시 2026-12-02). */}
+          {row.ownerPartnerId !== null && (
+            <span>{describeReference(toReference(partnerLookup, row.ownerPartnerId))}</span>
+          )}
           {codeChip(row.ownershipTypeCode, codeNames?.ownership)}
         </div>
       ),
@@ -363,6 +430,7 @@ export const buildBalanceColumns = ({
       key: 'lastTransactionAt',
       header: t.table.lastTransactionAt,
       width: WIDTH.lastTransactionAt,
+      align: QTY_ALIGN,
       render: (row) => orEmptyMark(formatTransactionAt(row.lastTransactionAt)),
     },
   ];
@@ -421,23 +489,31 @@ export const BalanceTable = ({
   onToggleSelect,
   onFilterInboundLot,
   onRetryReferences,
-  itemLookup,
-  itemNames,
-  lotLookup,
-  locationLookup,
   uomLookup,
   partnerLookup,
+  locationLookup,
   codeNames,
+  pickedRowKey,
+  onPickRow,
 }: BalanceTableProps) => {
-  const lookups = { itemLookup, itemNames, lotLookup, locationLookup, uomLookup, partnerLookup };
+  const lookups = { uomLookup, partnerLookup };
   const columns = buildBalanceColumns({
     view,
     ...lookups,
+    ...(locationLookup === undefined ? {} : { locationLookup }),
     codeNames,
     selectedLotId,
     onToggleSelect,
     ...(onFilterInboundLot === undefined ? {} : { onFilterInboundLot }),
+    ...(onPickRow === undefined ? {} : { onPickRow, pickedRowKey: pickedRowKey ?? null }),
   });
+  /* 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다(다른 목록과 같다 · 사용자 지시 2026-12-02). */
+  const ordered = useColumnOrder('omf-mes:stock-status:columns:balances:order', columns);
+  /* 열이 많아 표가 칸보다 넓다 — 상하 배치(좁은 창)에서도 열을 넓힐 수 있게 연다(사용자 지시 2026-12-02 「품목명 너비 조정」). */
+  const resizable = useColumnWidths('omf-mes:stock-status:columns:balances', ordered, {
+    freeGrow: true,
+  });
+  const fit = useFitColumns(resizable.columns, { scrollX: true });
   const groupAxis = groupAxisOf(view);
 
   if (isLoading) {
@@ -499,10 +575,8 @@ export const BalanceTable = ({
     if (first === undefined) return null;
 
     return groupAxis === 'item'
-      ? t.groupHeader.item(
-          describeReference(toReference(itemNames.get(first.itemId) ?? itemLookup, first.itemId)),
-        )
-      : t.groupHeader.location(describeReference(toReference(locationLookup, first.locationId)));
+      ? t.groupHeader.item(itemLabelOf(first))
+      : t.groupHeader.location(locationLabelOf(first, locationLookup));
   };
 
   /*
@@ -518,10 +592,15 @@ export const BalanceTable = ({
        * 스크롤 상자는 디자인 시스템 `Table`이 이미 갖고 있어 우리가 만들지 않는다.
        */}
       {/* 줄 아무 곳이나 누르면 그 LOT 의 상세를 연다(LOT별 보기 · 사용자 지시 2026-11-26). */}
-      <div className="wide-table" {...rowPickHandlers}>
+      <div
+        ref={fit.ref}
+        className="wide-table stock-status-balance-table"
+        style={resizable.style}
+        {...rowPickHandlers}
+      >
         <Table
           density="compact"
-          columns={columns}
+          columns={fit.columns}
           rows={rows}
           /*
            * `inventoryBalanceId`가 묶인 줄에는 없어 행을 가르는 축 전부를 이어 키를 만든다.

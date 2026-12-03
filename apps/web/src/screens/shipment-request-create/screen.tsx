@@ -726,7 +726,9 @@ export const ShipmentRequestCreateScreen = () => {
           className="dialog-icon-undo"
           open
           size="sm"
-          title={t.dialog.discardTitle}
+          /* 관리웹 공통 저장 안 한 변경 창(omf-all-around#378). */
+          title={messages.common.unsavedLeave.title}
+          showCloseButton={false}
           onClose={() => {
             setConfirmingDiscard(false);
           }}
@@ -738,7 +740,7 @@ export const ShipmentRequestCreateScreen = () => {
                   setConfirmingDiscard(false);
                 }}
               >
-                {t.actions.cancel}
+                {messages.common.unsavedLeave.keep}
               </Button>
               <Button
                 onClick={() => {
@@ -746,12 +748,12 @@ export const ShipmentRequestCreateScreen = () => {
                   closeStandalone();
                 }}
               >
-                {t.actions.discard}
+                {messages.common.unsavedLeave.confirm}
               </Button>
             </>
           }
         >
-          <p>{messages.common.discardChangesConfirm}</p>
+          <p>{messages.common.unsavedLeave.body}</p>
         </Dialog>
       )}
       {deselectConfirm.dialog}

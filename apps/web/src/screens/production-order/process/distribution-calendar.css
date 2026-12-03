@@ -161,7 +161,7 @@
 }
 .dist-condition-table {
   width: 100%;
-  min-width: 66rem;
+  min-width: 80.5rem;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -194,13 +194,13 @@
   text-align: center;
 }
 .dist-condition-line {
-  width: 13rem;
+  width: 12rem;
 }
 .dist-condition-period {
   width: 14rem;
 }
 .dist-condition-shift {
-  width: 12.5rem;
+  width: 11rem;
 }
 .dist-condition-ct {
   width: 5.5rem;
@@ -212,6 +212,13 @@
 }
 .dist-condition-qty {
   width: 7rem;
+}
+/* 금형 교체 · 퍼징 (분) — 칸 3자리 + 고쳤을 때 「기본 30」. 단위는 머리글에 둔다. */
+.dist-condition-changeover {
+  width: 7.5rem;
+}
+.dist-condition-changeover .dist-condition-cycle > :first-child {
+  flex-basis: 3.25rem;
 }
 .dist-condition-holiday {
   width: 3.5rem;
@@ -258,7 +265,8 @@
   font: var(--type-body-sm);
   white-space: nowrap;
 }
-.dist-condition-table td input[inputmode='decimal'] {
+.dist-condition-table td input[inputmode='decimal'],
+.dist-condition-table td input[inputmode='numeric'] {
   text-align: right;
 }
 

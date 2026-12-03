@@ -39,6 +39,8 @@ export const common = {
   filterMore: {
     open: '조건 더보기',
     close: '조건 접기',
+    /** 접힌 칸에 걸린 조건 수를 단추에 붙인다 — 「조건 더보기 2개」. */
+    withCount: (label: string, count: number): string => `${label} ${String(count)}개`,
     /** 접힌 칸에 걸린 조건 칩의 × 접근명. */
     remove: (label: string): string => `${label} 조건 제거`,
   },

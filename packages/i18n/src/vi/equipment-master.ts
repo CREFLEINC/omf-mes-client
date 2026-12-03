@@ -11,8 +11,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     addGroup: 'Thêm dây chuyền',
     addEquipment: 'Thêm thiết bị',
     disposeEquipment: 'Xử lý thanh lý',
-    keepEditing: 'Tiếp tục sửa',
-    discardChanges: 'Bỏ thay đổi',
     register: 'Đăng ký',
   },
   actionReasons: {
@@ -72,9 +70,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     equipment: 'Thiết bị',
     /** 부여(`gán`) 탭이다 — 마스터(`dữ liệu gốc`)는 화면 수준 탭이 따로 갖는다. */
     inspection: 'Gán hạng mục kiểm tra định kỳ',
-  },
-  dialog: {
-    discardTitle: 'Bỏ nội dung đã nhập?',
   },
   dispose: {
     title: 'Thanh lý thiết bị',

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { AlertBanner, Button, DatePicker, Dialog, TextField } from '@crefle/web-ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createIdempotencyKey } from '@omf-mes/api-client';
 import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -58,7 +59,7 @@ export function CreateInternalOrderDialog({
       row.warehouseTypeCode !== 'MATERIAL' && row.warehouseCode.length <= 7)
       .map((row) => ({ value: row.warehouseCode, label: `${row.warehouseName} (${row.warehouseCode})` })),
   });
-  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
+  const [requestKey, setRequestKey] = useState(() => createIdempotencyKey());
   const create = useMutation({
     mutationFn: () =>
       runRequest(() =>
@@ -106,7 +107,7 @@ export function CreateInternalOrderDialog({
               uomId: row.baseUomId,
               label: `${row.itemName} (${row.itemCode})`,
             });
-            setRequestKey(crypto.randomUUID());
+            setRequestKey(createIdempotencyKey());
           }
           setPicking(false);
         }}
@@ -148,7 +149,7 @@ export function CreateInternalOrderDialog({
                   setChosenPlant(value);
                   setItem(null);
                   setStorageLocationCode('');
-                  setRequestKey(crypto.randomUUID());
+                  setRequestKey(createIdempotencyKey());
                   create.reset();
                 }} />
             </div>
@@ -180,7 +181,7 @@ export function CreateInternalOrderDialog({
                 disabled={create.isPending}
                 onChange={(event) => {
                   setQty(event.target.value);
-                  setRequestKey(crypto.randomUUID());
+                  setRequestKey(createIdempotencyKey());
                 }}
               />
             </div>
@@ -193,7 +194,7 @@ export function CreateInternalOrderDialog({
                 disabled={create.isPending}
                 onChange={(value) => {
                   setPlannedStartDate(value);
-                  setRequestKey(crypto.randomUUID());
+                  setRequestKey(createIdempotencyKey());
                 }}
               />
             </div>
@@ -204,7 +205,7 @@ export function CreateInternalOrderDialog({
                 disabled={plantId === undefined || warehouses.isPending || create.isPending}
                 onChange={(value) => {
                   setStorageLocationCode(value);
-                  setRequestKey(crypto.randomUUID());
+                  setRequestKey(createIdempotencyKey());
                 }} />
               <OrderError error={warehouses.error} />
             </div>

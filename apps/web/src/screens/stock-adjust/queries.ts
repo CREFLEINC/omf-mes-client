@@ -4,6 +4,7 @@ import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tans
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest, toApiError } from '../../patterns/request';
+import { useStockScopeItemTypes } from '../../patterns/stock-scope';
 import { ADJUST_FORM_FIELDS } from './adjust-request';
 import type { Submission } from './approval-progress';
 import { toBalanceRow, type BalanceRow, type BalanceSource } from './balances';
@@ -97,8 +98,16 @@ export interface CountListResult {
   truncated: boolean;
 }
 
-const fetchCounts = async (client: Client): Promise<CountListResult> => {
-  const data = await runRequest(() => client.GET('/inventory/counts', {}));
+const fetchCounts = async (
+  client: Client,
+  itemTypeCode: string[] | undefined,
+): Promise<CountListResult> => {
+  const data = await runRequest(() =>
+    client.GET(
+      '/inventory/counts',
+      itemTypeCode === undefined ? {} : { params: { query: { itemTypeCode } } },
+    ),
+  );
 
   return {
     counts: data.items.map(toCountOptionView),
@@ -117,10 +126,12 @@ const isTruncated = (page: PageMeta, shown: number): boolean => page.total > sho
  */
 export const useInventoryCounts = (): UseQueryResult<CountListResult> => {
   const { client } = useApiClient();
+  /* 같은 범위(자재 / 제품)로 시작한 실사만 고른다(omf-all-around#375). */
+  const itemTypeCode = useStockScopeItemTypes();
 
   return useQuery({
-    queryKey: stockAdjustKeys.counts,
-    queryFn: () => fetchCounts(client),
+    queryKey: [...stockAdjustKeys.counts, itemTypeCode],
+    queryFn: () => fetchCounts(client, itemTypeCode),
   });
 };
 
@@ -212,11 +223,14 @@ const fetchLocationBalance = async (
   client: Client,
   warehouseId: number,
   locationId: number,
+  itemTypeCode: string[] | undefined,
 ): Promise<BalanceRow[]> => {
   const data = await runRequest(() =>
     client.GET('/inventory/balances', {
       params: {
         query: {
+          /* 메뉴 범위의 품목 재고만(omf-all-around#375) — 범위가 없으면 싣지 않는다. */
+          ...(itemTypeCode === undefined ? {} : { itemTypeCode }),
           /*
            * **창고가 필수다.** 계약이 「창고·품목·LOT 중 적어도 하나」를 요구하는데 위치는
            * 그 셋에 들지 않는다 — 위치만 실으면 400이다.
@@ -267,6 +281,7 @@ export const useLocationBalances = (
   locationIds: readonly number[],
 ): LocationBalancesResult => {
   const { client } = useApiClient();
+  const itemTypeCode = useStockScopeItemTypes();
 
   /* 같은 위치의 줄이 여럿이면 요청도 여러 번 나간다 — 중복을 먼저 없앤다. */
   const uniqueLocationIds = [...new Set(locationIds)].sort((left, right) => left - right);
@@ -274,14 +289,14 @@ export const useLocationBalances = (
 
   const results = useQueries({
     queries: uniqueLocationIds.map((locationId) => ({
-      queryKey: stockAdjustKeys.balances(warehouseId ?? 0, locationId),
+      queryKey: [...stockAdjustKeys.balances(warehouseId ?? 0, locationId), itemTypeCode],
       enabled,
       queryFn: () => {
         if (warehouseId === null) {
           throw new Error('대상 창고를 알기 전에는 장부를 조회하지 않습니다.');
         }
 
-        return fetchLocationBalance(client, warehouseId, locationId);
+        return fetchLocationBalance(client, warehouseId, locationId, itemTypeCode);
       },
     })),
   });
@@ -326,6 +341,8 @@ export const UNASKED_BALANCE: BalanceSource = {
  */
 export interface AdjustmentListQuery extends AdjustmentFilterQuery {
   page?: number;
+  /** 메뉴 범위의 품목유형 — 화면이 아니라 범위(`StockScopeContext`)가 싣는다(omf-all-around#375). */
+  itemTypeCode?: string[];
   /** 기본(50)이면 싣지 않는다 — 서버 기본값이 50이다(쪽 크기 선택 · #360). */
   size?: number;
 }
@@ -361,11 +378,14 @@ export const useStockAdjustments = (
   enabled: boolean,
 ): UseQueryResult<AdjustmentListResult> => {
   const { client } = useApiClient();
+  /* 메뉴 범위의 품목이 담긴 조정만(omf-all-around#375) — 범위가 없으면 싣지 않는다. */
+  const itemTypeCode = useStockScopeItemTypes();
+  const scoped = itemTypeCode === undefined ? query : { ...query, itemTypeCode };
 
   return useQuery({
-    queryKey: stockAdjustKeys.historyList(query),
+    queryKey: stockAdjustKeys.historyList(scoped),
     enabled,
-    queryFn: () => fetchAdjustments(client, query),
+    queryFn: () => fetchAdjustments(client, scoped),
   });
 };
 
@@ -463,12 +483,14 @@ export const useCreateStockAdjustment = (
   options: CreateStockAdjustmentOptions,
 ): MasterWriteResult<InventoryAdjustmentCreate> => {
   const { client } = useApiClient();
+  /* 범위 밖 품목이 섞이면 서버가 그 줄을 400 으로 알린다(omf-all-around#375). */
+  const itemTypeCode = useStockScopeItemTypes();
 
   return useMasterWrite<InventoryAdjustmentCreate, InventoryAdjustmentDetailResponse>({
     request: (body, headers) =>
       client.POST('/inventory/adjustments', {
         params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
-        body,
+        body: itemTypeCode === undefined ? body : { ...body, itemTypeCode },
       }),
     etagPath: null,
     invalidateKeys: [stockAdjustKeys.history],

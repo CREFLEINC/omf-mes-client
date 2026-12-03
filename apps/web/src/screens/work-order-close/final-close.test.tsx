@@ -172,18 +172,21 @@ const record = (extra: Partial<WorkOrderCloseAdjustment> = {}): WorkOrderCloseAd
 
 describe('소모 대조 — 순수 판정', () => {
   it('017-US4-5 「최종 마감 전」은 합성 보기 — statusCode=CLOSED · finalized=false 로 묻고 판정으로 거르지 않는다', () => {
-    const filters = toWorkOrderCloseCandidateFilters({
-      initializationKind: 'READY',
-      appliedFilters: {
-        productionOrderId: '',
-        plannedStartFrom: '',
-        plannedStartTo: '',
-        statusCode: NOT_FINALIZED_STATUS_FILTER,
-        judgmentCode: 'UNDER',
+    const filters = toWorkOrderCloseCandidateFilters(
+      {
+        initializationKind: 'READY',
+        appliedFilters: {
+          productionOrderId: '',
+          plannedStartFrom: '',
+          plannedStartTo: '',
+          statusCode: NOT_FINALIZED_STATUS_FILTER,
+          judgmentCode: 'UNDER',
+        },
+        page: 1,
+        selectedWorkOrderId: null,
       },
-      page: 1,
-      selectedWorkOrderId: null,
-    });
+      420,
+    );
     expect(filters.statusCode).toBe('CLOSED');
     expect(filters.finalized).toBe(false);
     expect(filters.consumptionMismatch).toBeUndefined();
@@ -192,18 +195,21 @@ describe('소모 대조 — 순수 판정', () => {
   });
 
   it('US5-3 「최종 마감 대기 · 소모 불일치」 — CLOSED · finalized=false · consumptionMismatch=true, 판정으로 거르지 않는다', () => {
-    const filters = toWorkOrderCloseCandidateFilters({
-      initializationKind: 'READY',
-      appliedFilters: {
-        productionOrderId: '',
-        plannedStartFrom: '',
-        plannedStartTo: '',
-        statusCode: CONSUMPTION_MISMATCH_STATUS_FILTER,
-        judgmentCode: 'UNDER',
+    const filters = toWorkOrderCloseCandidateFilters(
+      {
+        initializationKind: 'READY',
+        appliedFilters: {
+          productionOrderId: '',
+          plannedStartFrom: '',
+          plannedStartTo: '',
+          statusCode: CONSUMPTION_MISMATCH_STATUS_FILTER,
+          judgmentCode: 'UNDER',
+        },
+        page: 1,
+        selectedWorkOrderId: null,
       },
-      page: 1,
-      selectedWorkOrderId: null,
-    });
+      420,
+    );
     expect(filters).toMatchObject({
       statusCode: 'CLOSED',
       finalized: false,

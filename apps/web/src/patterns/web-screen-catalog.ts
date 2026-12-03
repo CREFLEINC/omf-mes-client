@@ -193,7 +193,12 @@ export const WEB_SCREENS: readonly WebScreen[] = [
    * 「04 는 판정하지 않는다」로 못박았다. 두 화면의 코드를 맞바꾸기 쉬운 자리다.
    */
   { path: '/shipment/disposition-requests', code: 'W-04-07', name: '재작업/폐기 판정 의뢰' },
+  /*
+   * ⚠ **예외 넷째 — 메뉴에서 뺐지만 목록에 남긴다**(omf-all-around#375). 재등록은 제품 재고 관리 › 제품 현황 관리의
+   * 단추로 옮겼고 옛 주소는 그 탭으로 넘긴다. 이 줄이 있어야 W-04-11 만 가진 역할에게 그 탭이 선다(`nav-tree.ts` 의 `alsoFor`).
+   */
   { path: '/shipment/stock-reinstatements', code: 'W-04-11', name: '재고 재등록' },
+  /* omf-all-around#375 — 제품 재고 관리의 「폐기 처리」 탭이 이 주소를 그대로 쓴다. */
   { path: '/shipment/product-disposal-request', code: 'W-04-10', name: '제품 폐기 요청' },
 
   /* ── 생산 ─────────────────────────────────────────────────────────────── */
@@ -364,4 +369,12 @@ export const WEB_SCREEN_TABS: readonly WebScreenTab[] = [
   { path: '/master-data/processes', ownerPath: '/master-data/routing' },
   /* LOT 변경 이력 — LOT 현황(W-03-01)의 「변경 이력」 검색 방식을 「LOT 상태」 탭 막대로 뗐다(사용자 지시 2026-10-30 · #210). */
   { path: '/quality/lot-status-history', ownerPath: '/quality/lot-status' },
+  /*
+   * 재고 관리 두 메뉴(omf-all-around#375) — 자재 재고 관리의 「폐기 처리」와 제품 재고 관리의 현황 관리 · 재고실사 · 재고조정은
+   * 설계 화면 코드가 아직 없다. 자재 · 제품 권한을 따로 두기 전까지(명세 6장) 같은 일을 하는 재고 관리 화면의 코드를 따른다.
+   */
+  { path: '/logistics/material-disposal', ownerPath: '/logistics/stock-status' },
+  { path: '/shipment/product-stock-status', ownerPath: '/logistics/stock-status' },
+  { path: '/shipment/product-stocktaking', ownerPath: '/logistics/stocktaking' },
+  { path: '/shipment/product-stock-adjust', ownerPath: '/logistics/stock-adjust' },
 ];

@@ -10,6 +10,7 @@ import { InfoTip } from '../../patterns/info-tip';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { requireIfMatch, useMasterWrite } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
+import { ProductStockShortcut } from '../../patterns/product-stock-shortcut';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { stageOf } from './codes';
@@ -352,6 +353,7 @@ export const DispositionRequestScreen = () => {
 
   return (
     <>
+      <ProductStockShortcut />
       <ScreenHeader
         title={t.title}
         breadcrumb={

@@ -55,8 +55,8 @@ describe('filterNavGroups — 탭 묶음 검색', () => {
   });
 
   /**
-   * ⭐ **묶음 이름으로 걸리면 묶음 그대로 선다** — 탭으로 펴지 않는다. 걸린 글자(「공구」)가 묶음
-   * 줄에 그대로 보인다.
+   * ⭐ **묶음 이름으로만 걸리면 묶음 그대로 선다** — 이름이 걸린 탭이 없으니 펼 탭도 없다. 걸린 글자(「공구」)가
+   * 묶음 줄에 그대로 보인다(탭도 걸리면 뒤에 함께 선다 — 아래 omf-all-around#387 시험).
    */
   it('묶음 이름으로 걸리면 묶음 줄이 탭을 품은 채 선다', () => {
     const result = filterNavGroups(GROUPS, '공구');
@@ -90,15 +90,36 @@ describe('filterNavGroups — 탭 묶음 검색', () => {
     ]);
   });
 
-  /** 묶음 이름과 탭 이름이 둘 다 걸리면 묶음이 이긴다 — 같은 화면이 두 줄로 서지 않는다. */
-  it('묶음 이름과 탭 이름이 함께 걸리면 묶음 하나만 선다', () => {
+  /**
+   * 묶음 이름과 탭 이름이 둘 다 걸리면 묶음 뒤에 걸린 탭이 함께 선다(omf-all-around#387 — 「재고」에
+   * 「자재 재고 관리 › 재고 직접 등록」이 숨지 않게).
+   */
+  it('묶음 이름과 탭 이름이 함께 걸리면 묶음 뒤에 걸린 탭이 함께 선다', () => {
     const both: NavEntry = { ...HUB, label: '환산 묶음' };
     const result = filterNavGroups(
       [{ label: '가 섹션', labelVi: 'A', icon: 'a', items: [both] }],
       '환산',
     );
 
-    expect(result[0]?.items).toEqual([both]);
+    expect(result[0]?.items.map((item) => [item.to, item.label])).toEqual([
+      ['/hub/first', '환산 묶음'],
+      ['/hub/second', '환산 묶음 › 둘째 환산'],
+      ['/hub/third', '환산 묶음 › 셋째 환산'],
+    ]);
+  });
+
+  /** 묶음과 주소가 같은 첫 탭도 이름이 걸리면 따로 선다(「자재」 → 「자재 재고 관리 › 자재 현황 관리」). */
+  it('묶음 이름이 걸려도 묶음과 같은 주소의 첫 탭이 따로 선다', () => {
+    const hub: NavEntry = { ...HUB, label: '마스터 묶음' };
+    const result = filterNavGroups(
+      [{ label: '가 섹션', labelVi: 'A', icon: 'a', items: [hub] }],
+      '마스터',
+    );
+
+    expect(result[0]?.items.map((item) => [item.to, item.label])).toEqual([
+      ['/hub/first', '마스터 묶음'],
+      ['/hub/first', '마스터 묶음 › 첫째 마스터'],
+    ]);
   });
 
   it('묶음 밖 항목은 종전대로 제 이름으로 걸린다', () => {

@@ -5,6 +5,7 @@ import { Navigate, Outlet, createBrowserRouter } from 'react-router';
 import { AppLayout } from '../app/layout';
 import { navMenuPath } from '../app/nav-tree';
 import { GuestOnly, RequireSession } from '../patterns/session';
+import { StockScopeContext } from '../patterns/stock-scope';
 import { ApprovalInboxScreen } from '../screens/approval-inbox/screen';
 import { ApprovalRouteScreen } from '../screens/approval-route/screen';
 import { AlarmRecipientSettingsScreen } from '../screens/alarm-recipient-settings/screen';
@@ -94,7 +95,6 @@ import { StockAdjustScreen } from '../screens/stock-adjust/screen';
 import { StockDirectRegistrationScreen } from '../screens/stock-direct-registration/screen';
 import { StockStatusScreen } from '../screens/stock-status/screen';
 import { StocktakingScreen } from '../screens/stocktaking/screen';
-import { StockReinstatementScreen } from '../screens/stock-reinstatement/screen';
 import { SuspiciousMaterialHoldScreen } from '../screens/suspicious-material-hold/screen';
 import { SupplierReturnScreen } from '../screens/supplier-return/screen';
 import { UsersRolesScreen } from '../screens/users-roles/screen';
@@ -272,7 +272,7 @@ export const appRouter = createBrowserRouter([
        * 화면은 「자재창고」 섹션에 들어간다. 한 섹션 안의 화면들이 서로 다른 앞머리를 가지면
        * 사용자와 개발자 모두 섹션과 주소를 대응시킬 수 없다.
        */
-      { path: 'logistics/stock-status', element: <StockStatusScreen /> },
+      { path: 'logistics/stock-status', element: <StockStatusScreen scope="material" /> },
       /*
        * W-01-04 — 같은 규칙(사이드바 섹션)이고 차례도 업무 순서다: 재고를 확인한 뒤
        * (재고 현황·상태 조회) 장부와 실물을 맞춘다(재고실사).
@@ -281,7 +281,14 @@ export const appRouter = createBrowserRouter([
        * 않았다 — 마감할 수 없는 「재고실사」 화면을 노출하면 마감 없는 전표가 쌓인다
        * (정책 §5.2 — 접근 불가능한 경계).
        */
-      { path: 'logistics/stocktaking', element: <StocktakingScreen /> },
+      {
+        path: 'logistics/stocktaking',
+        element: (
+          <StockScopeContext.Provider value="material">
+            <StocktakingScreen />
+          </StockScopeContext.Provider>
+        ),
+      },
       /*
        * W-01-12 — 같은 규칙(사이드바 섹션)이고 차례도 업무 순서다: 재고를 확인하고
        * (재고 현황) 장부와 실물을 맞춘 뒤(재고실사) **어긋난 것을 고친다**(재고조정).
@@ -296,7 +303,21 @@ export const appRouter = createBrowserRouter([
        * 링크. 메뉴에 두는 근거는 세 원천 중 **직접 등록**이 다른 화면을 거치지 않고 들어오는
        * 정상 경로라는 것이고(착수 이슈 §6), 링크가 이 주소를 가리키는지는 `index.test.tsx`가 잇는다.
        */
-      { path: 'logistics/stock-adjust', element: <StockAdjustScreen /> },
+      {
+        path: 'logistics/stock-adjust',
+        element: (
+          <StockScopeContext.Provider value="material">
+            <StockAdjustScreen />
+          </StockScopeContext.Provider>
+        ),
+      },
+      /*
+       * 자재 재고 관리 넷째 탭 「폐기 처리」(omf-all-around#375) — 제품 재고 관리의 폐기 처리와 같은 화면을 자재 범위로 연다.
+       */
+      {
+        path: 'logistics/material-disposal',
+        element: <ProductDisposalRequestScreen scope="material" />,
+      },
       /* W-01-17 재고 직접 등록 — 재고 관리 묶음의 마지막 탭(omf-all-around#376). */
       { path: 'logistics/stock-direct-registration', element: <StockDirectRegistrationScreen /> },
       /*
@@ -446,8 +467,35 @@ export const appRouter = createBrowserRouter([
       },
       /* W-03-13 — 제품 검사표 조회(omf-all-around#89 · 설계보다 앞선 화면). 시리얼별 OA 제품 검사표 조회·서명·승인. */
       { path: 'quality/inspection-sheets', element: <InspectionSheetScreen /> },
-      /* W-04-11 — 품질에서 정상 판정된 반품 LOT을 출하 가능 재고로 되돌린다. */
-      { path: 'shipment/stock-reinstatements', element: <StockReinstatementScreen /> },
+      /*
+       * W-04-11 — 재등록은 제품 재고 관리 › 제품 현황 관리의 [재등록] 단추로 옮겼다(omf-all-around#375). 옛 주소와
+       * 즐겨찾기는 그 탭을 「처리 대기만」으로 연다 — 반품·클레임의 바로가기와 같은 자리다.
+       */
+      {
+        path: 'shipment/stock-reinstatements',
+        element: <Navigate to="/shipment/product-stock-status?pending=true" replace />,
+      },
+      /*
+       * 제품 재고 관리(omf-all-around#375) — 자재 재고 관리의 세 화면을 제품 범위로 연다. 넷째 탭 「폐기 처리」는
+       * 아래 `shipment/product-disposal-request` 다(옛 「제품 폐기 요청」 주소를 그대로 쓴다).
+       */
+      { path: 'shipment/product-stock-status', element: <StockStatusScreen scope="product" /> },
+      {
+        path: 'shipment/product-stocktaking',
+        element: (
+          <StockScopeContext.Provider value="product">
+            <StocktakingScreen />
+          </StockScopeContext.Provider>
+        ),
+      },
+      {
+        path: 'shipment/product-stock-adjust',
+        element: (
+          <StockScopeContext.Provider value="product">
+            <StockAdjustScreen />
+          </StockScopeContext.Provider>
+        ),
+      },
       /*
        * W-CO-09 — 앞머리는 같은 규칙(사이드바 섹션)이고 계약 경로(`/app/**`)를 따르지 않는다.
        * 결재함은 기준정보도 시스템 운영도 아니라 **일하는 자리**여서 섹션을 새로 연다.
@@ -666,7 +714,10 @@ export const appRouter = createBrowserRouter([
        * W-04-10 — 출하가 아니라 «되돌아온 물건을 버리는» 일이라 확정 뒤에 둔다. 처분 판정이
        * 선행이고 결재를 타므로 만드는 화면들과 축이 다르다.
        */
-      { path: 'shipment/product-disposal-request', element: <ProductDisposalRequestScreen /> },
+      {
+        path: 'shipment/product-disposal-request',
+        element: <ProductDisposalRequestScreen scope="product" />,
+      },
       /*
        * W-04-08 — 같은 규칙(사이드바 섹션)이다. 계약 경로는 `/logistics/**`이지만
        * 완제품 재고·Lot Status 조회는 출하 섹션에 둔다 — W-04-02와 같은 선례를 따른다.

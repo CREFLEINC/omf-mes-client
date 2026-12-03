@@ -37,10 +37,13 @@ export const FilterMoreButton = ({
   open,
   controlsId,
   onToggle,
+  count = 0,
 }: {
   open: boolean;
   controlsId: string;
   onToggle: () => void;
+  /** 접힌 칸에 걸린 조건 수. 0 이면(기본) 종전처럼 글자만 — 넘기는 화면만 「조건 더보기 2개」가 된다. */
+  count?: number;
 }) => (
   <Button
     variant="text"
@@ -49,7 +52,7 @@ export const FilterMoreButton = ({
     aria-controls={controlsId}
     onClick={onToggle}
   >
-    {open ? t.close : t.open}
+    {count > 0 ? t.withCount(open ? t.close : t.open, count) : open ? t.close : t.open}
   </Button>
 );
 

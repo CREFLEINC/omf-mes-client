@@ -23,7 +23,7 @@ import type { SelectOption } from './types';
 const t = messages.stockStatus;
 
 /** 조건 줄에 보이는 칸(C-6) — 값이 칸에 보이므로 칩으로 겹쳐 적지 않는다. */
-const VISIBLE_KEYS: readonly (keyof BalanceFilters)[] = ['warehouse', 'item'];
+const VISIBLE_KEYS: readonly (keyof BalanceFilters)[] = ['warehouse', 'item', 'inboundLotNo'];
 /** 칸이 없는 조건 — 행에서 고른 입하 LOT. 펼쳐도 값이 보일 칸이 없어 칩이 늘 남는다. */
 const FIELDLESS_KEYS: readonly (keyof BalanceFilters)[] = ['inboundLot'];
 
@@ -69,10 +69,9 @@ export interface BalanceFilterBarProps {
  * **자유 입력칸을 두지 않는다.** 계약의 잔액 조회에 검색어 파라미터가 없어 칸을 만들면
  * 아무 데도 실리지 않는 입력이 된다.
  *
- * **보이는 칸은 둘이다**(C-6 · 관리웹 정리 시안 A, 2026-11-20) — 창고(필수) · 품목, 칸 폭은 C-19 보통. 입하 LOT 번호까지
- * 셋을 보통 폭으로 두면 조회 · 초기화 · 조건 더보기와 함께 1280 에서 한 줄에 들지 않는다(240×3 + 단추 셋 > 조건 줄 942px).
- * 입하 LOT 번호(창고 없이 조회하는 길) · 위치 · LOT(창고 · 품목에 매달린다) · 품질 상태 · 재고 상태 · 소유 구분 ·
- * 잔액 0 포함은 「조건 더보기」에 접는다. 접힌 칸에 걸린 조건과 행에서 고른 입하 LOT 은 칩으로만 알린다.
+ * **보이는 칸은 셋이다**(사용자 지시 2026-12-02 시안) — 창고(필수) · 품목 · 입하 LOT 번호, 칸 폭은 C-19 보통.
+ * 좁은 창에서는 단추 묶음이 다음 줄로 내려간다. 위치 · LOT 번호(창고 · 품목에 매달린다) · 품질 상태 · 재고 상태 · 소유 구분은
+ * 「조건 더보기」 첫 줄에, 확인칸 둘은 그 아래 줄에 접는다. 접힌 칸에 걸린 조건 수는 단추에, 조건은 칩으로 알린다.
  * 「초기화」는 바뀐 것이 있을 때만 보인다.
  *
  * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
@@ -118,6 +117,7 @@ export const BalanceFilterBar = ({
     inventoryStatus: appliedInventoryStatus,
     ownership: appliedOwnership,
     includeZero: appliedIncludeZero,
+    pendingOnly: appliedPendingOnly,
     inboundLotNo: appliedInboundLotNo,
     inboundLot: appliedInboundLot,
   } = appliedFilters;
@@ -132,6 +132,7 @@ export const BalanceFilterBar = ({
       inventoryStatus: appliedInventoryStatus,
       ownership: appliedOwnership,
       includeZero: appliedIncludeZero,
+      pendingOnly: appliedPendingOnly,
       inboundLotNo: appliedInboundLotNo,
       inboundLot: appliedInboundLot,
     });
@@ -144,6 +145,7 @@ export const BalanceFilterBar = ({
     appliedInventoryStatus,
     appliedOwnership,
     appliedIncludeZero,
+    appliedPendingOnly,
     appliedInboundLotNo,
     appliedInboundLot,
   ]);
@@ -194,6 +196,17 @@ export const BalanceFilterBar = ({
       !VISIBLE_KEYS.includes(chip.key) && (!more.isOpen || FIELDLESS_KEYS.includes(chip.key)),
   );
   const isChanged = hasChangedFilters(EMPTY_FILTERS, filters, appliedFilters);
+  /* 「조건 더보기」 안에 걸린 조건 수 — 접어도 몇 개로 걸렀는지 단추에서 보인다(사용자 지시 2026-12-02 시안). */
+  const moreCount =
+    [
+      appliedFilters.location,
+      appliedFilters.lot,
+      appliedFilters.qualityStatus,
+      appliedFilters.inventoryStatus,
+      appliedFilters.ownership,
+    ].filter((value) => value !== '').length +
+    Number(appliedFilters.includeZero) +
+    Number(appliedFilters.pendingOnly);
 
   /* 「전체」를 값이 빈 선택지로 둔다 — 두지 않으면 한 번 고른 뒤에 해제할 방법이 칸 안에 없어진다. */
   const withAll = (options: readonly SelectOption[]): SelectOption[] => [
@@ -223,7 +236,7 @@ export const BalanceFilterBar = ({
         <SelectField
           fixedWidth
           required
-          label={t.fields.warehouse}
+          label={t.filterLabels.warehouse}
           options={withAll(warehouseOptions)}
           value={filters.warehouse}
           /*
@@ -254,13 +267,31 @@ export const BalanceFilterBar = ({
         />
         <ItemSelectField
           fixedWidth
-          label={t.fields.item}
+          label={t.filterLabels.item}
           leadingOptions={withAll([])}
           value={filters.item}
           onChange={(value) => {
             setFilters((prev) => ({ ...prev, item: value }));
           }}
         />
+
+        {/* 005 FR-035 — 입하 LOT 번호(정확 일치). Enter 로 조회한다. */}
+        <div className="field-cell filter-field-md">
+          <SearchInput
+            label={t.filterLabels.inboundLotNo}
+            placeholder={t.fields.inboundLotNoPlaceholder}
+            value={filters.inboundLotNo}
+            clearLabel={messages.common.clear}
+            onChange={(event) => {
+              const inboundLotNo = event.target.value;
+              setFilters((prev) => ({ ...prev, inboundLotNo }));
+            }}
+            onSearch={searchInboundLotNo}
+            onClear={() => {
+              setFilters((prev) => ({ ...prev, inboundLotNo: '' }));
+            }}
+          />
+        </div>
 
         {/* 조회와 초기화는 짝이라 함께 줄바꿈되게 묶고(배치 규범 2-1), 조건 줄 오른쪽 끝에 세운다(#360). */}
         <div className="field-cell field-cell-unlabeled filter-actions-end">
@@ -277,35 +308,22 @@ export const BalanceFilterBar = ({
                 {messages.common.reset}
               </Button>
             )}
-            <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
+            <FilterMoreButton
+              open={more.isOpen}
+              controlsId={more.id}
+              onToggle={more.toggle}
+              count={moreCount}
+            />
           </div>
         </div>
       </div>
 
       {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}
-      <div id={more.id} hidden={!more.isOpen}>
+      <div id={more.id} className="stock-status-filter-more" hidden={!more.isOpen}>
         <div className="filter-bar">
-          {/* 005 FR-035 — 입하 LOT 번호(정확 일치). Enter 로 조회한다. */}
-          <div className="field-cell">
-            <SearchInput
-              label={t.fields.inboundLotNo}
-              placeholder={t.fields.inboundLotNoPlaceholder}
-              value={filters.inboundLotNo}
-              clearLabel={messages.common.clear}
-              onChange={(event) => {
-                const inboundLotNo = event.target.value;
-                setFilters((prev) => ({ ...prev, inboundLotNo }));
-              }}
-              onSearch={searchInboundLotNo}
-              onClear={() => {
-                setFilters((prev) => ({ ...prev, inboundLotNo: '' }));
-              }}
-            />
-          </div>
-
           <SelectField
             optionWidth="codeName"
-            label={t.fields.location}
+            label={t.filterLabels.location}
             options={withAll(locationOptions)}
             value={filters.location}
             onChange={(value) => {
@@ -314,7 +332,7 @@ export const BalanceFilterBar = ({
           />
           <SelectField
             optionWidth="codeName"
-            label={t.fields.lot}
+            label={t.filterLabels.lot}
             options={withAll(lotOptions)}
             value={filters.lot}
             onChange={(value) => {
@@ -324,7 +342,7 @@ export const BalanceFilterBar = ({
 
           <SelectField
             optionWidth="code"
-            label={t.fields.qualityStatus}
+            label={t.filterLabels.qualityStatus}
             options={codeOptions(qualityStatusOptions, codeNames?.quality)}
             value={filters.qualityStatus}
             onChange={(value) => {
@@ -333,7 +351,7 @@ export const BalanceFilterBar = ({
           />
           <SelectField
             optionWidth="code"
-            label={t.fields.inventoryStatus}
+            label={t.filterLabels.inventoryStatus}
             options={codeOptions(inventoryStatusOptions, codeNames?.inventory)}
             value={filters.inventoryStatus}
             onChange={(value) => {
@@ -342,16 +360,17 @@ export const BalanceFilterBar = ({
           />
           <SelectField
             optionWidth="code"
-            label={t.fields.ownership}
+            label={t.filterLabels.ownership}
             options={codeOptions(ownershipOptions, codeNames?.ownership)}
             value={filters.ownership}
             onChange={(value) => {
               setFilters((prev) => ({ ...prev, ownership: value }));
             }}
           />
-
-          {/* 확인칸은 라벨이 오른쪽에 붙어 라벨 층이 없다 — 윗선을 맞추려 라벨 없는 셀에 담는다. */}
-          <div className="field-cell field-cell-unlabeled">
+        </div>
+        {/* 확인칸 둘은 상세 조건 아래 한 줄(사용자 지시 2026-12-02 시안) — 라벨이 오른쪽에 붙어 라벨 층이 없다. */}
+        <div className="filter-bar stock-status-filter-checks">
+          <div className="field-cell">
             <Checkbox
               checked={filters.includeZero}
               onChange={(event) => {
@@ -359,6 +378,16 @@ export const BalanceFilterBar = ({
               }}
             >
               {t.fields.includeZero}
+            </Checkbox>
+          </div>
+          <div className="field-cell">
+            <Checkbox
+              checked={filters.pendingOnly}
+              onChange={(event) => {
+                setFilters((prev) => ({ ...prev, pendingOnly: event.target.checked }));
+              }}
+            >
+              {t.fields.pendingOnly}
             </Checkbox>
           </div>
         </div>

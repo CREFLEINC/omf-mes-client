@@ -11,8 +11,6 @@ export const equipmentMaster = {
     addGroup: '생산라인 추가',
     addEquipment: '설비 추가',
     disposeEquipment: '폐기 처리',
-    keepEditing: '계속 편집',
-    discardChanges: '변경 버리기',
     /** 설비 그룹 등록 팝업의 등록 단추. */
     register: '등록',
   },
@@ -93,9 +91,6 @@ export const equipmentMaster = {
     equipment: '설비',
     /** ⭐ **부여지 마스터가 아니다** — 마스터는 화면 수준 탭이 따로 갖는다(§5-1-1). */
     inspection: '점검 항목 부여',
-  },
-  dialog: {
-    discardTitle: '입력한 내용을 버릴까요?',
   },
   /**
    * 사용 중지 확인. **무엇이 일어나는지 먼저 밝힌다.**

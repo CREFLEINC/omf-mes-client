@@ -36,7 +36,7 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
   it('여덟 조건을 주소에서 읽는다', () => {
     const read = readFilters(
       params(
-        'wh=9101&item=9301&lot=9401&loc=9201&qs=SAMPLE_Q_A&is=SAMPLE_I_A&own=SAMPLE_O_A&zero=true',
+        'wh=9101&item=9301&lot=9401&loc=9201&qs=SAMPLE_Q_A&is=SAMPLE_I_A&own=SAMPLE_O_A&zero=true&pending=true',
       ),
     );
 
@@ -49,6 +49,8 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
       inventoryStatus: 'SAMPLE_I_A',
       ownership: 'SAMPLE_O_A',
       includeZero: true,
+      /* omf-all-around#375 — 「처리 대기만」. */
+      pendingOnly: true,
       /* FR-035 — 입하 LOT 조건 둘이 더해졌다(이 주소에는 없어 빈 값). */
       inboundLotNo: '',
       inboundLot: '',
@@ -188,11 +190,11 @@ describe('toSearchParams — 조건을 주소로', () => {
   });
 
   it('기본이 아닌 보기·쪽·정렬은 적는다', () => {
-    const next = toSearchParams('location', filters({ warehouse: '9101' }), 'onHandQty', 3);
+    const next = toSearchParams('location', filters({ warehouse: '9101' }), 'onHandQty,desc', 3);
 
     expect(next.get('view')).toBe('location');
     expect(next.get('page')).toBe('3');
-    expect(next.get('sort')).toBe('onHandQty');
+    expect(next.get('sort')).toBe('onHandQty,desc');
   });
 
   it('잔액 0 포함은 켜졌을 때만 적는다', () => {
@@ -210,7 +212,12 @@ describe('toSearchParams — 조건을 주소로', () => {
    * 고르는 쪽만 결과에 덧붙인다.
    */
   it('선택과 이력에 딸린 키를 만들지 않는다', () => {
-    const next = toSearchParams('lot', filters({ warehouse: '9101', item: '9301' }), 'lotNo', 2);
+    const next = toSearchParams(
+      'lot',
+      filters({ warehouse: '9101', item: '9301' }),
+      'lotNo,asc',
+      2,
+    );
 
     for (const key of ['sel', 'hfrom', 'hto', 'tx']) {
       expect(next.has(key)).toBe(false);
@@ -257,6 +264,20 @@ describe('toBalanceFilterQuery — 계약이 쓰는 쿼리', () => {
     expect(
       Object.hasOwn(toBalanceFilterQuery(filters({ includeZero: false })), 'includeZero'),
     ).toBe(false);
+  });
+
+  /* 「처리 대기만」(omf-all-around#375) — 켰을 때만 싣고, 주소에도 켰을 때만 남는다. */
+  it('처리 대기만은 켜졌을 때만 싣는다', () => {
+    expect(toBalanceFilterQuery(filters({ pendingOnly: true })).actionPendingOnly).toBe(true);
+    expect(
+      Object.hasOwn(toBalanceFilterQuery(filters({ pendingOnly: false })), 'actionPendingOnly'),
+    ).toBe(false);
+    expect(toSearchParams('item', filters({ pendingOnly: true }), null, 1).get('pending')).toBe(
+      'true',
+    );
+    expect(toSearchParams('item', filters({ pendingOnly: false }), null, 1).has('pending')).toBe(
+      false,
+    );
   });
 
   it('빈 조건은 키 자체를 만들지 않는다', () => {
@@ -424,7 +445,12 @@ describe('toSearchParams — 고르는 쪽의 키를 만들지 않는다', () =>
    * 새 결과에 없을 수 있고, 이력 기간·쪽·고른 거래는 그 LOT에 매달린 값이다.
    */
   it('sel·hfrom·hto·hpage·tx가 결과에 없다', () => {
-    const next = toSearchParams('lot', filters({ warehouse: '9101', item: '9301' }), 'itemCode', 3);
+    const next = toSearchParams(
+      'lot',
+      filters({ warehouse: '9101', item: '9301' }),
+      'itemCode,asc',
+      3,
+    );
 
     for (const key of Object.values(SELECTION_KEYS)) {
       expect(next.has(key)).toBe(false);

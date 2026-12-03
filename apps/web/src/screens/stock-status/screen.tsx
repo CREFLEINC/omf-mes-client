@@ -13,8 +13,14 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
+import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { usePageHub } from '../../patterns/page-hub';
-import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
+import {
+  PaneListHead,
+  PaneSplitter,
+  useFitToViewport,
+  usePaneSplit,
+} from '../../patterns/po-board';
 import {
   PaneHeightSplitter,
   SplitOrientationToggle,
@@ -22,8 +28,9 @@ import {
 } from '../../patterns/split-orientation';
 import { formatAsOf } from './as-of';
 import { BalanceFilterBar } from './balance-filter-bar';
-import { BalanceTable } from './balance-table';
-import { useStockCodeNames } from './code-names';
+import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
+import { useStockCodeList, useStockCodeNames } from './code-names';
+import { PickEmpty } from './detail-block';
 import {
   defaultBusinessPeriod,
   resolveBusinessPeriod,
@@ -69,29 +76,39 @@ import {
   useUomOptions,
   useWarehouseOptions,
   type LookupResult,
+  type ReferenceSource,
 } from './lookups';
 import { LotDetailPane } from './lot-detail-pane';
+import { LotDispositionActions } from './lot-disposition-actions';
+import { RowDetailPane } from './row-detail-pane';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import {
   useBalanceList,
+  useQualityStatusCounts,
   useLotDetail,
   useTransactionDetail,
   useTransactionList,
   type BalanceListQuery,
   type TransactionListQuery,
 } from './queries';
-import { defaultSortKey, nextSortKey, readSortKey, toSortQuery, type SortKey } from './sort';
+import {
+  DEFAULT_HISTORY_SORT,
+  defaultSortKey,
+  nextHistorySortKey,
+  nextSortKey,
+  readHistorySortKey,
+  readSortKey,
+  toSortQuery,
+  toSortState,
+  type HistorySortKey,
+  type SortKey,
+} from './sort';
+import { QualityStatusChips } from './status-chips';
 import { TransactionLineTable } from './transaction-line-table';
 import { TransactionPane } from './transaction-pane';
 import type { BalanceView, SelectOption, TransactionView } from './types';
-import {
-  readViewAxis,
-  resolveViewAxis,
-  toGroupByQuery,
-  VIEW_AXES,
-  type ViewAxis,
-} from './view-axis';
+import { readViewAxis, toGroupByQuery, VIEW_AXES, type ViewAxis } from './view-axis';
 
 const t = messages.stockStatus;
 
@@ -132,18 +149,27 @@ const toLookupId = (value: string): number | null => (value === '' ? null : Numb
  * | 정렬 | 표가 현재 쪽 안에서 정렬한다 | **서버가 전체를 정렬**하고 정렬 변경이 쪽을 되돌린다 |
  * | 참조 | 넷을 조건 없이 늘 부른다 | **둘이 조건에 매달린다**(위치←창고, LOT←품목+보기) |
  */
-export const StockStatusScreen = () => {
+export interface StockStatusScreenProps {
+  /**
+   * 메뉴 범위 — 자재 재고 관리 · 제품 재고 관리가 같은 화면을 범위만 달리해 연다(omf-all-around#375).
+   * 없으면 범위로 거르지 않고 재등록 · 폐기 요청 단추도 세우지 않는다(종전 화면과 같다).
+   */
+  scope?: StockScope;
+}
+
+export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const hub = usePageHub();
   const hubActionsTarget = useHubActionsTarget();
   /* 품질 상태 · 재고 상태 · 소유 구분은 서버 코드 목록의 이름으로 보인다(omf-all-around#360). */
   const codeNames = useStockCodeNames();
+  const codeList = useStockCodeList();
   /*
    * LOT별 보기의 목록 | 상세 — 다른 목록 · 상세 화면과 같은 공용 분할(가운데 폭 막대 · 상하 배치의 높이 막대 ·
    * 「⋯」 좌우/상하 배치 · 목록 접기 · #360). 다른 두 보기는 상세가 없어 종전처럼 목록 한 칸이다.
    * 감싸는 상자와 목록 상자는 보기와 상관없이 같은 자리에 둔다 — 보기를 바꿔도 조회 조건 줄이 다시 그려지지 않는다.
    */
-  const { splitRef } = useFitToViewport();
+  const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:stock-status:split', 0.5);
   const layout = useSplitOrientation('omf-mes:stock-status:split-orientation');
   const isStacked = layout.orientation === 'column';
@@ -227,17 +253,16 @@ export const StockStatusScreen = () => {
   const itemId = toLookupId(filters.item);
 
   /*
-   * **보기를 조건보다 뒤에 읽는다.** LOT별 보기가 품목에 매달리므로(계획 결정 11) 어느 보기를
-   * 열 수 있는지는 조건이 정한다 — 품목이 없으면 `view=lot`을 품목별로 읽는다.
-   * 파생이라 effect가 필요 없다: `itemId`도 같은 주소에서 나온 값이라 같은 렌더에서 정해진다.
+   * LOT별 보기는 품목 없이도 연다(omf-all-around#379) — 잔액 응답이 LOT 번호(`lotNo`)를 주므로
+   * 품목으로 LOT 이름을 풀 범위를 정할 필요가 없다.
    */
-  const view = resolveViewAxis(readViewParam(searchParams), itemId !== null);
+  const view = readViewAxis(readViewParam(searchParams));
   const sortKey = readSortKey(readSortParam(searchParams), view);
   const page = readPage(searchParams);
   const pageSize = readPageSize(searchParams);
 
   /*
-   * **고른 LOT도 읽는 자리에서 뜻을 판정한다**(`resolveFilters`·`resolveViewAxis`와 같은 갈래).
+   * **고른 LOT도 읽는 자리에서 뜻을 판정한다**(`resolveFilters`와 같은 갈래).
    * 가리킬 줄이 있으려면 **둘 다** 있어야 한다.
    *
    * - **LOT별 보기여야 한다.** 다른 보기의 줄은 LOT을 가리키지 않는다 — 그러지 않으면
@@ -284,10 +309,31 @@ export const StockStatusScreen = () => {
           ...scopeQuery,
           ...(page > 1 ? { page } : {}),
           ...(pageSize === PAGE_SIZE ? {} : { size: pageSize }),
+          ...(scope === undefined ? {} : { itemTypeCode: [...STOCK_SCOPE_ITEM_TYPES[scope]] }),
         };
 
   const list = useBalanceList(listQuery);
+  const qualityCounts = useQualityStatusCounts(listQuery, codeList.quality);
   const rows = list.data?.items ?? EMPTY_ROWS;
+
+  /*
+   * 품목별 · 위치별에서 고른 줄(omf-all-around#375) — [재등록] · [폐기 요청]이 그 줄의 창고 · 품목으로 처리 대기 판정을
+   * 찾는다. 주소에 두지 않는다(화면 안의 잠깐 고름). 지금 목록에 없는 줄이면 고르지 않은 것으로 본다.
+   */
+  const [pickedRowKey, setPickedRowKey] = useState<string | null>(null);
+  /* LOT별 아래 구획의 탭 — LOT 정보 · 수불 이력(사용자 지시 2026-12-02). 고른 LOT 이 바뀌어도 보던 탭을 둔다. */
+  /* 주소가 이력 기간 · 고른 거래를 담고 있으면(공유 · 새로고침) 수불 이력 탭으로 연다. */
+  const [detailTab, setDetailTab] = useState<'info' | 'history'>(() =>
+    searchParams.has(SELECTION_KEYS.historyFrom) || searchParams.has(SELECTION_KEYS.transaction)
+      ? 'history'
+      : 'info',
+  );
+  const pickedRow =
+    view === 'lot' ? null : (rows.find((row) => balanceRowKey(row) === pickedRowKey) ?? null);
+  const pickedTarget =
+    pickedRow === null || (pickedRow.warehouseId ?? warehouseId) === null
+      ? null
+      : { warehouseId: (pickedRow.warehouseId ?? warehouseId) as number, itemId: pickedRow.itemId };
   const pageView = toPageView(list.data?.page ?? { page, size: 0, total: 0 }, rows.length);
 
   /**
@@ -311,6 +357,7 @@ export const StockStatusScreen = () => {
   const historyPeriod = readHistoryPeriod(searchParams);
   const historyPage = readHistoryPage(searchParams);
   const historyPageSize = readHistoryPageSize(searchParams);
+  const historySort = readHistorySortKey(searchParams.get(SELECTION_KEYS.historySort));
   const resolvedPeriod = resolveBusinessPeriod(historyPeriod);
 
   /**
@@ -331,6 +378,7 @@ export const StockStatusScreen = () => {
           lotId: historyScope.lotId,
           ...(historyPage > 1 ? { page: historyPage } : {}),
           ...(historyPageSize === PAGE_SIZE ? {} : { size: historyPageSize }),
+          ...(historySort === DEFAULT_HISTORY_SORT ? {} : { sort: historySort }),
         };
 
   const history = useTransactionList(historyQuery);
@@ -371,14 +419,6 @@ export const StockStatusScreen = () => {
    */
   const asOf = formatAsOf(list.data === undefined ? null : list.dataUpdatedAt);
 
-  /*
-   * **LOT별 보기는 품목을 고른 뒤에만 연다**(계획 결정 11). 품목이 LOT 이름을 풀 범위를 정한다 —
-   * 열어 두면 표의 LOT 칸이 거의 전부 「알 수 없음」이 되어 정상 값이 잘못된 값으로 보인다(#47).
-   *
-   * 위치 선택칸이 창고에 매달리는 것(결정 5)과 **같은 갈래의 규칙**이다.
-   */
-  const canUseLotView = itemId !== null;
-
   const warehouses = useWarehouseOptions();
   /* 매달림은 `enabled`로만 표현한다 — 화면이 조건을 다시 계산하면 두 곳이 어긋난다. */
   const locations = useLocationOptions(warehouseId);
@@ -395,27 +435,44 @@ export const StockStatusScreen = () => {
   const draftLocations = useLocationOptions(draftWarehouseId);
   const items = useItemOptions();
   /*
-   * 표에 선 품목의 이름은 **번호마다 상세로 푼다.** 선택칸 목록은 한 쪽만 받아, 품목이 많은
-   * 곳에서는 표의 품목 열이 전부 「알 수 없음」이 된다(PICK-ISSUE-01 D2). 잔액 줄과 수불 라인의
-   * 번호를 함께 모아 한 번만 부른다 — 같은 품목이 두 표에 서도 요청은 하나다.
+   * 수불 라인 · 품목 조건 칩의 품목 이름은 **번호마다 상세로 푼다.** 선택칸 목록은 한 쪽만 받아, 품목이 많은
+   * 곳에서는 「알 수 없음」이 된다(PICK-ISSUE-01 D2). 잔액 표의 품목 칸은 응답의 품목코드 · 품목명을 그대로
+   * 그려 여기서 부르지 않는다(omf-all-around#379).
    */
   const shownItemIds = useMemo(
     () => [
-      ...rows.map((row) => row.itemId),
       ...(transactionDetail.data?.lines ?? []).map((line) => line.itemId),
       /* 품목 조건 칩도 — 선택칸은 쪽으로 받아 고른 품목이 첫 쪽 목록에 없을 수 있다. */
       ...(itemId === null ? [] : [itemId]),
     ],
-    [rows, transactionDetail.data, itemId],
+    [transactionDetail.data, itemId],
   );
   const itemNames = useItemNames(shownItemIds);
   /*
    * **LOT 이름을 내는 자리가 있으면 부른다.** 「쓰지 않으면 부르지 않는다」의 뒷면이며,
    * 한쪽만 지키면 부르지 않는 참조의 이름을 「알 수 없음」으로 확정 표시하게 된다.
-   * 자리는 둘이다 — LOT별 보기의 LOT 열, 그리고 **보기와 무관한 LOT 조건 칩**.
+   * 자리는 둘이다 — LOT별 보기의 수불 이력 라인 LOT 칸, 그리고 **보기와 무관한 LOT 조건 칩**.
+   * 잔액 표의 LOT 칸은 응답의 `lotNo`를 바로 그려 이 목록을 쓰지 않는다(omf-all-around#379).
    */
   const isLotNameShown = view === 'lot' || filters.lot !== '';
   const lots = useLotOptions(itemId, isLotNameShown);
+  /*
+   * 수불 이력 라인의 LOT 이름 — 품목 LOT 목록에 **LOT별 목록 줄의 번호(`lotNo`)를 더한다**. 품목 없이 연
+   * LOT별 보기(omf-all-around#379)에서는 품목 LOT 목록을 부르지 않으므로, 고른 LOT의 이력 라인이
+   * 「알 수 없음」이 되지 않게 목록 줄이 아는 번호로 채운다.
+   */
+  const lineLots: ReferenceSource = {
+    entries: [
+      ...lots.entries,
+      ...rows.flatMap((row) =>
+        row.lotId === null || row.lotNo === null
+          ? []
+          : [{ value: String(row.lotId), label: row.lotNo, isActive: true }],
+      ),
+    ],
+    isError: lots.isError,
+    isLoading: lots.isLoading,
+  };
   const uoms = useUomOptions();
   const partners = usePartnerOptions();
 
@@ -496,7 +553,12 @@ export const StockStatusScreen = () => {
    *
    * **잔액 쪽 조건은 하나도 건드리지 않는다.** 이력은 고른 LOT에 대한 다른 질문이다.
    */
-  const applyHistory = (period: BusinessPeriod, nextPage = 1, nextSize = historyPageSize): void => {
+  const applyHistory = (
+    period: BusinessPeriod,
+    nextPage = 1,
+    nextSize = historyPageSize,
+    nextSort: HistorySortKey = historySort,
+  ): void => {
     if (selectedLotId === null) return;
 
     const next = toSearchParams(view, filters, sortKey, page, pageSize);
@@ -507,6 +569,7 @@ export const StockStatusScreen = () => {
 
     if (nextPage > 1) next.set(SELECTION_KEYS.historyPage, String(nextPage));
     if (nextSize !== PAGE_SIZE) next.set(SELECTION_KEYS.historySize, String(nextSize));
+    if (nextSort !== DEFAULT_HISTORY_SORT) next.set(SELECTION_KEYS.historySort, nextSort);
 
     setSearchParams(next);
   };
@@ -630,6 +693,7 @@ export const StockStatusScreen = () => {
       <BalanceTable
         view={view}
         rows={rows}
+        locationLookup={locations}
         codeNames={codeNames}
         isLoading={list.isPending && listQuery !== null}
         hasQuery={listQuery !== null}
@@ -641,14 +705,19 @@ export const StockStatusScreen = () => {
           apply(view, filters, sortKey);
         }}
         onToggleSelect={toggleSelectLot}
+        {...(scope === undefined
+          ? {}
+          : {
+              pickedRowKey: pickedRow === null ? null : pickedRowKey,
+              onPickRow: (row: BalanceView) => {
+                const key = balanceRowKey(row);
+                setPickedRowKey((current) => (current === key ? null : key));
+              },
+            })}
         /* 005 FR-035 — 행의 입하 LOT 번호를 누르면 그 입하 LOT 으로 거른다. 다른 조건 · 보기 · 정렬은 그대로다. */
         onFilterInboundLot={(ref) => {
           apply(view, { ...filters, inboundLot: toInboundLotParam(ref) }, sortKey);
         }}
-        itemLookup={items}
-        itemNames={itemNames}
-        lotLookup={lots}
-        locationLookup={locations}
         uomLookup={uoms}
         partnerLookup={partners}
         onRetryReferences={retryListReferences}
@@ -672,8 +741,6 @@ export const StockStatusScreen = () => {
   const tabItems: TabItem[] = VIEW_AXES.map((axis) => ({
     value: axis,
     label: t.views[axis],
-    /* LOT별만 잠긴다. 사유는 탭 아래 안내가 밝힌다 — 잠긴 탭은 포커스를 받지 못한다. */
-    disabled: axis === 'lot' && !canUseLotView,
     content: axis === view ? balancePane : null,
   }));
 
@@ -685,8 +752,38 @@ export const StockStatusScreen = () => {
    * 실패한 것은 고른 LOT 한 벌뿐이다.
    */
   const detailPane = (): ReactNode => {
+    if (view !== 'lot') {
+      if (pickedRow === null || pickedTarget === null || scope === undefined) {
+        return (
+          <PickEmpty
+            title={t.rowDetail.noSelectionTitle}
+            description={t.rowDetail.noSelectionDescription}
+          />
+        );
+      }
+      /* 품목 · 위치는 표와 같이 응답의 값을 쓴다(omf-all-around#379). 위치가 응답에 비어 오면 위치 목록으로 푼다. */
+      return (
+        <RowDetailPane
+          key={balanceRowKey(pickedRow)}
+          row={pickedRow}
+          isStacked={isStacked}
+          warehouseId={pickedTarget.warehouseId}
+          scope={scope}
+          itemCode={pickedRow.itemCode ?? t.values.empty}
+          itemName={pickedRow.itemName ?? t.values.empty}
+          locationName={
+            pickedRow.locationId === null ? null : locationLabelOf(pickedRow, locations)
+          }
+          uomLookup={uoms}
+          codeNames={codeNames}
+        />
+      );
+    }
+
     if (selectedLotId === null) {
-      return <EmptyState size="sm" title={t.empty.noSelectionTitle} />;
+      return (
+        <PickEmpty title={t.empty.noSelectionTitle} description={t.empty.noSelectionDescription} />
+      );
     }
 
     if (lotDetail.isError) {
@@ -718,6 +815,7 @@ export const StockStatusScreen = () => {
         row={selectedRow}
         detail={lotDetail.data}
         codeNames={codeNames}
+        isStacked={isStacked}
         /*
          * **유효기한 판정의 「오늘」도 기준 시각이다.** 목록 응답이 도착한 시각을 쓴다 —
          * 이 구획의 수량이 그 응답에서 왔고 머리글의 「기준 …」이 그 시각을 말한다.
@@ -731,6 +829,15 @@ export const StockStatusScreen = () => {
         partnerLookup={partners}
         /* 이 구획이 이름을 내는 참조는 목록 구획과 같은 둘이다(위 표) — 같은 둘을 다시 부른다. */
         onRetryReferences={retryListReferences}
+        /* 처리 대기 판정이 있으면 재등록 · 폐기 요청 창을 연다(omf-all-around#375 · 명세 4장). */
+        actions={
+          scope === undefined ? undefined : (
+            <LotDispositionActions
+              target={selectedLotId === null ? null : { lotId: selectedLotId }}
+              scope={scope}
+            />
+          )
+        }
       />
     );
   };
@@ -744,7 +851,13 @@ export const StockStatusScreen = () => {
    */
   const transactionLinePane = (scopeWarehouseId: number): ReactNode => {
     if (selectedTransaction === null) {
-      return <EmptyState size="sm" title={t.history.empty.noSelectionTitle} />;
+      /* 고르기 전 안내 — 다른 상세 칸과 같은 아이콘 + 제목 + 보조 문구(사용자 지시 2026-12-02). */
+      return (
+        <PickEmpty
+          title={t.history.empty.noSelectionTitle}
+          description={t.history.empty.noSelectionDescription}
+        />
+      );
     }
 
     if (transactionDetail.isError) {
@@ -773,7 +886,7 @@ export const StockStatusScreen = () => {
         scopeWarehouseId={scopeWarehouseId}
         itemLookup={items}
         itemNames={itemNames}
-        lotLookup={lots}
+        lotLookup={lineLots}
         warehouseLookup={warehouses}
         locationLookup={locations}
         uomLookup={uoms}
@@ -830,10 +943,29 @@ export const StockStatusScreen = () => {
       >
         {t.actions.refresh}
       </Button>
+      {/*
+       * 품질 상태 칩 — 탭 줄 오른쪽, 「갱신」 뒤 · 배치 단추(⋯) 앞(사용자 지시 2026-12-02 「갱신 → 라벨 → 배치」 순).
+       * 누르면 그 품질 상태로 바로 조회한다. 조회 전에는 걸 대상이 없어 세우지 않는다.
+       */}
+      {listQuery !== null && (
+        <QualityStatusChips
+          codes={codeList.quality}
+          counts={qualityCounts}
+          nameOf={codeNames.quality}
+          selected={filters.qualityStatus}
+          onChange={(qualityStatus) => {
+            apply(view, { ...filters, qualityStatus }, sortKey);
+          }}
+        />
+      )}
     </>
   );
 
-  const hasLotDetail = view === 'lot' && !list.isError;
+  /*
+   * 품목별 · 위치별도 메뉴 범위가 있으면 LOT별처럼 오른쪽 상세 칸을 둔다(omf-all-around#375 · 사용자 지시 2026-12-02) —
+   * 고른 줄의 LOT 과 처리 대기 판정, [재등록] · [폐기 요청]. 범위 없이 연 화면은 종전처럼 LOT별에만 둔다.
+   */
+  const hasLotDetail = (view === 'lot' || scope !== undefined) && !list.isError;
 
   /*
    * **셋째 구획 — 고른 LOT을 골랐을 때만 낸다.** 이력은 「이 LOT이 언제 얼마나
@@ -876,6 +1008,11 @@ export const StockStatusScreen = () => {
           }}
           onChangePageSize={(nextSize) => {
             applyHistory(historyPeriod, 1, nextSize);
+          }}
+          /* 영업일 · 발생 일시 머리글 — 정렬이 바뀌면 첫 쪽으로(잔액 목록과 같은 규칙 · omf-all-around#379). */
+          sort={toSortState(historySort)}
+          onSortChange={(next) => {
+            applyHistory(historyPeriod, 1, historyPageSize, nextHistorySortKey(historySort, next));
           }}
         />
 
@@ -925,6 +1062,72 @@ export const StockStatusScreen = () => {
         <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       )}
 
+      {/* 조회 조건은 목록 위 별도 상자 — 수입검사 · 단말 관리와 같은 조회 묶음(filter-field-surface · 사용자 지시 2026-12-02). */}
+      <section
+        ref={aboveRef}
+        className="pane stock-status-search filter-field-surface"
+        aria-label={t.panes.search}
+      >
+        {/* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
+        <BalanceFilterBar
+          appliedFilters={filters}
+          warehouseOptions={toSelectOptions(warehouses)}
+          lotOptions={toSelectOptions(lots)}
+          locationOptions={toSelectOptions(draftLocations)}
+          qualityStatusOptions={toCodeOptions(
+            PLACEHOLDER_QUALITY_STATUS_CODES,
+            rows,
+            (row) => row.qualityStatusCode,
+            filters.qualityStatus,
+          )}
+          inventoryStatusOptions={toCodeOptions(
+            PLACEHOLDER_INVENTORY_STATUS_CODES,
+            rows,
+            (row) => row.inventoryStatusCode,
+            filters.inventoryStatus,
+          )}
+          ownershipOptions={toCodeOptions(
+            PLACEHOLDER_OWNERSHIP_TYPE_CODES,
+            rows,
+            (row) => row.ownershipTypeCode,
+            filters.ownership,
+          )}
+          chipNames={{
+            warehouse: describeReference(toReference(warehouses, warehouseId)),
+            item: describeReference(
+              toReference(itemId === null ? items : (itemNames.get(itemId) ?? items), itemId),
+            ),
+            lot: describeReference(toReference(lots, toLookupId(filters.lot))),
+            location: describeReference(toReference(locations, toLookupId(filters.location))),
+            qualityStatus: codeNames.quality(filters.qualityStatus),
+            inventoryStatus: codeNames.inventory(filters.inventoryStatus),
+            ownership: codeNames.ownership(filters.ownership),
+          }}
+          codeNames={codeNames}
+          /* 「창고를 고르면 채워집니다」 안내는 걷었다(사용자 지시 2026-11-18). */
+          onWarehouseChange={setDraftWarehouse}
+          referencesFailed={filterReferences.some((reference) => reference.isError)}
+          onRetryReferences={retryFilterReferences}
+          onSearch={(nextFilters) => {
+            apply(view, nextFilters, sortKey);
+          }}
+          onRemoveFilter={(key) => {
+            apply(
+              view,
+              { ...filters, [key]: typeof filters[key] === 'boolean' ? false : '' },
+              sortKey,
+            );
+          }}
+          /*
+           * **초기화는 정렬도 없앤다**(수명 표 3행 — 검증 1회차 F2 정정).
+           * 첫 진입과 같은 상태로 되돌린다: 주소에 `sort`가 없는 것이 곧 「정렬 없음」이다.
+           */
+          onReset={() => {
+            apply(view, EMPTY_FILTERS, null);
+          }}
+        />
+      </section>
+
       <div
         ref={splitRef}
         className={
@@ -939,61 +1142,13 @@ export const StockStatusScreen = () => {
           className={hasLotDetail ? 'pane list-detail-list' : 'pane'}
           aria-label={t.panes.list}
         >
-          {/* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
-          <BalanceFilterBar
-            appliedFilters={filters}
-            warehouseOptions={toSelectOptions(warehouses)}
-            lotOptions={toSelectOptions(lots)}
-            locationOptions={toSelectOptions(draftLocations)}
-            qualityStatusOptions={toCodeOptions(
-              PLACEHOLDER_QUALITY_STATUS_CODES,
-              rows,
-              (row) => row.qualityStatusCode,
-              filters.qualityStatus,
-            )}
-            inventoryStatusOptions={toCodeOptions(
-              PLACEHOLDER_INVENTORY_STATUS_CODES,
-              rows,
-              (row) => row.inventoryStatusCode,
-              filters.inventoryStatus,
-            )}
-            ownershipOptions={toCodeOptions(
-              PLACEHOLDER_OWNERSHIP_TYPE_CODES,
-              rows,
-              (row) => row.ownershipTypeCode,
-              filters.ownership,
-            )}
-            chipNames={{
-              warehouse: describeReference(toReference(warehouses, warehouseId)),
-              item: describeReference(
-                toReference(itemId === null ? items : (itemNames.get(itemId) ?? items), itemId),
-              ),
-              lot: describeReference(toReference(lots, toLookupId(filters.lot))),
-              location: describeReference(toReference(locations, toLookupId(filters.location))),
-              qualityStatus: codeNames.quality(filters.qualityStatus),
-              inventoryStatus: codeNames.inventory(filters.inventoryStatus),
-              ownership: codeNames.ownership(filters.ownership),
-            }}
-            codeNames={codeNames}
-            /* 「창고를 고르면 채워집니다」 안내는 걷었다(사용자 지시 2026-11-18). */
-            onWarehouseChange={setDraftWarehouse}
-            referencesFailed={filterReferences.some((reference) => reference.isError)}
-            onRetryReferences={retryFilterReferences}
-            onSearch={(nextFilters) => {
-              apply(view, nextFilters, sortKey);
-            }}
-            onRemoveFilter={(key) => {
-              apply(view, { ...filters, [key]: key === 'includeZero' ? false : '' }, sortKey);
-            }}
-            /*
-             * **초기화는 정렬도 없앤다**(수명 표 3행 — 검증 1회차 F2 정정).
-             * 첫 진입과 같은 상태로 되돌린다: 주소에 `sort`가 없는 것이 곧 「정렬 없음」이다.
-             */
-            onReset={() => {
-              apply(view, EMPTY_FILTERS, null);
-            }}
-          />
-
+          {/* 목록 제목 줄 — 다른 목록 · 상세 화면과 같은 「목록 N건 … [목록 접기]」(사용자 지시 2026-12-02). */}
+          {hasLotDetail && (
+            <PaneListHead
+              title={t.panes.list}
+              collapse={{ ...listCollapse, count: list.data?.page.total }}
+            />
+          )}
           <Tabs aria-label={t.views.label} items={tabItems} value={view} onChange={changeView} />
         </section>
         {hasLotDetail && (
@@ -1001,7 +1156,7 @@ export const StockStatusScreen = () => {
             label={messages.common.inspectionHub.splitter}
             ratio={split.ratio}
             onChange={split.commit}
-            collapse={listCollapse}
+            collapse={{ ...listCollapse, count: list.data?.page.total }}
           />
         )}
         {hasLotDetail && isStacked && (
@@ -1020,16 +1175,45 @@ export const StockStatusScreen = () => {
          * **목록이 실패하면 내지 않는다** — 상세의 수량 다섯이 목록의 줄에서 오므로 낼 것이 없고,
          * 배너가 이미 사유와 「다시 시도」를 냈다. 반대 방향(상세 실패)은 위 목록을 가리지 않는다.
          */}
+        {/* LOT 정보와 수불 이력은 위아래로 늘어놓지 않고 탭으로 나눈다(사용자 지시 2026-12-02 · LOT별만). */}
         {hasLotDetail && (
           <div
             className="list-detail-detail is-bare"
             role="region"
             aria-label={`${t.panes.detail} · ${t.panes.history}`}
           >
-            <section className="pane" aria-label={t.panes.detail}>
-              {detailPane()}
-            </section>
-            {historySection}
+            {/* 고른 LOT 이 없으면 탭을 세우지 않고 「선택한 재고가 없습니다」만 낸다(사용자 지시 2026-12-02). */}
+            {selectedLotId === null ? (
+              <section className="pane" aria-label={t.panes.detail}>
+                {detailPane()}
+              </section>
+            ) : (
+              <section className="pane stock-status-detail-tabs" aria-label={t.panes.detail}>
+                <Tabs
+                  aria-label={`${t.detailTabs.info} · ${t.detailTabs.history}`}
+                  items={[
+                    {
+                      value: 'info',
+                      label: t.detailTabs.info,
+                      content: detailTab === 'info' ? detailPane() : null,
+                    },
+                    {
+                      value: 'history',
+                      label: t.detailTabs.history,
+                      content:
+                        detailTab === 'history'
+                          ? /* 고른 LOT 이 없으면 LOT 정보 탭과 같은 「고르세요」를 낸다. */
+                            (historySection ?? detailPane())
+                          : null,
+                    },
+                  ]}
+                  value={detailTab}
+                  onChange={(next) => {
+                    setDetailTab(next === 'history' ? 'history' : 'info');
+                  }}
+                />
+              </section>
+            )}
           </div>
         )}
       </div>

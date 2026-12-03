@@ -598,7 +598,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                   >
                     {group.items.map((item) => (
                       <NavItem
-                        key={item.to}
+                        /* 검색 중에는 묶음 줄과 그 첫 탭 줄이 같은 주소라 이름까지 열쇠에 넣는다(omf-all-around#387). */
+                        key={`${item.to} ${item.label}`}
                         to={item.to}
                         paths={navEntryPaths(item)}
                         icon={item.icon}

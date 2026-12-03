@@ -310,7 +310,9 @@ main > * + * {
 }
 
 /* 안내가 있는 조회 줄은 라벨 줄을 안내 높이로 맞춘다 — 옆 칸(품목)과 선택칸 윗선이 같고, 안내와 선택칸 사이가 띈다. */
-.filter-bar:has(.stock-status-label-hint) .field-label {
+.filter-bar:has(.stock-status-label-hint) .field-label,
+/* 찾기 칸(입하 LOT 번호)은 디자인 시스템이 라벨을 그린다 — 같은 높이로 맞춰 칸 윗선이 어긋나지 않게(사용자 지시 2026-12-02). */
+.filter-bar:has(.stock-status-label-hint) > .field-cell > div > label:first-child {
   display: flex;
   align-items: center;
   min-height: 30px;
@@ -4860,9 +4862,18 @@ dialog.routing-history-dialog {
   text-align: end;
 }
 
+/*
+ * 칸을 대화 폭에 묶는다 — 기본(auto) 최소 폭이면 공백 없는 긴 LOT 번호 줄이 칸을 대화 밖으로 밀어,
+ * 경고 상자까지 잘리고 가로 스크롤이 생긴다. 긴 번호는 줄을 넘긴다.
+ */
 .work-order-final-close-dialog-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+}
+
+.work-order-final-close-summary > li {
+  overflow-wrap: anywhere;
 }
 
 .work-order-close-finalize-note {
@@ -17930,6 +17941,356 @@ dialog.layout-editor-dialog {
 }
 
 /* 재고 현황의 「갱신」 — 통합 대시보드 「갱신」과 같은 모서리 · 테두리 · 기본 글자색(#360). 높이는 탭 줄에 맞춘 sm 그대로. */
+/* 현황 관리 LOT 상세 맨 위 오른쪽의 [재등록] · [폐기 요청](omf-all-around#375). */
+.stock-status-lot-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/*
+ * 재고 현황 상세 칸 — 단말 관리 상세 카드와 같은 틀(omf-all-around#375 · 사용자 지시 2026-12-02).
+ * 구획마다 왼쪽 제목 · 오른쪽 위 단추, 구획 사이는 가는 선. 표 제목(caption)도 구획 제목처럼 왼쪽에 세운다.
+ */
+.stock-status-detail-block {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* 구획 사이는 여백만 둔다 — 가르는 선은 두지 않는다(사용자 지시 2026-12-02). */
+.stock-status-detail-block + .stock-status-detail-block {
+  padding-top: var(--space-4);
+}
+
+.stock-status-detail-block.is-divided {
+  /* 선이 위 표의 아래 테두리에 붙지 않게 띄운다(사용자 지시 2026-12-02). */
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--outline-variant);
+}
+
+.stock-status-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.stock-status-detail-title {
+  margin: 0;
+  font: var(--type-title-md);
+  letter-spacing: var(--type-title-md-tracking);
+}
+
+/* 표 제목도 구획 제목과 같은 크기 · 자리(제목 줄과 같은 16px). */
+.list-detail-detail .stock-status-history-table table > caption,
+.list-detail-detail .stock-status-detail-block table > caption {
+  caption-side: top;
+  padding: 0 0 var(--space-3);
+  color: var(--on-surface);
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+.stock-status-detail-head > .stock-status-lot-actions {
+  margin-left: auto;
+}
+
+/* 항목 | 값 | 항목 | 값 — 단말 관리 단말 정보 표와 같은 모양. */
+.stock-status-info-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  table-layout: fixed;
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
+}
+
+.stock-status-info-table th,
+.stock-status-info-table td {
+  height: 2rem;
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+  text-align: left;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 값 칸은 자르지 않는다 — 긴 품목명은 줄을 바꿔 다 보인다(사용자 지시 2026-12-02). 항목 칸은 한 줄 그대로. */
+.stock-status-info-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.stock-status-info-table tr:last-child > th,
+.stock-status-info-table tr:last-child > td {
+  border-bottom: 0;
+}
+
+.stock-status-info-label-col {
+  width: 6.5rem;
+}
+
+/* 값과 표식(유효기한 지남 등)을 한 줄에 — 줄 높이를 다른 줄과 같게(사용자 지시 2026-12-02). */
+.stock-status-info-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stock-status-info-table th {
+  width: 6.5rem;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  letter-spacing: var(--type-label-lg-tracking);
+}
+
+.stock-status-info-table td {
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+.stock-status-info-table th + td,
+.stock-status-info-table td + th {
+  border-left: 1px solid var(--outline-variant);
+}
+
+/* 재고 현황 조회 조건 상자 — 조건 줄 아래 여백을 상자 안쪽 여백에 맡긴다(단말 관리 조회 묶음과 같은 높이). */
+.stock-status-search > .filter-bar {
+  margin-bottom: 0;
+}
+
+/*
+ * 재고 잔액 표 — 열 폭을 끌어 바꾸면 그 폭을 그대로 따른다(다른 목록과 같다 · 사용자 지시 2026-12-02). 자동 배치는 정한 폭을
+ * 무시하고 내용에 맞춰 다시 나눈다. 표 폭은 열 폭 합(`--col-floor`)이고, 칸이 더 넓으면 칸을 채운다.
+ */
+.wide-table.stock-status-balance-table table {
+  table-layout: fixed;
+  width: max(100%, var(--col-floor, 0px));
+  min-width: 0;
+}
+
+/*
+ * 재고 현황 조회 조건 — 칸 폭을 고르게(사용자 지시 2026-12-02). 선택칸은 전 화면 조회 줄과 같은 176px 이 기본이고,
+ * 고른 값(창고 「S230 · 자재창고」 · 품목 「코드 · 이름」 등)이 더 길면 잘리지 않게 그 글만큼 넓어진다.
+ * 입하 LOT 번호 검색칸은 자리 표시 글(IL-YYYYMMDD-NNNN)이 다 들어가는 폭.
+ */
+.stock-status-search .filter-bar > .field-cell.filter-field-md:has([role='combobox']),
+.stock-status-filter-more .filter-bar > .field-cell.wide-select {
+  /* 전 화면 규칙이 칸 폭을 이 값(가장 긴 선택지)으로 건다 — 고른 값 폭으로 바꾼다. */
+  --reference-select-width: max-content;
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: 176px;
+  max-width: none;
+}
+
+/* 선택 상자는 가장 긴 선택지 폭(`--reference-select-width`) 대신 고른 값 폭을 따른다 — 「전체」인데 넓지 않게. */
+.stock-status-search .field-cell [data-reference-select] {
+  width: 100%;
+}
+
+.stock-status-search .field-cell:has([role='combobox']) > :not(.field-label) {
+  --reference-select-width: 100%;
+  width: 100%;
+}
+
+.stock-status-search .filter-bar > .field-cell.filter-field-md:has(input[type='search']) {
+  flex: 0 0 auto;
+  width: 14.5rem;
+}
+
+/* 조건 더보기 줄은 첫 줄과 사이를 띄운다(다른 화면 「조건 더보기」 둘째 줄과 같다). */
+.stock-status-filter-more > .filter-bar {
+  margin-top: 12px;
+}
+
+.stock-status-search .filter-bar > .field-cell > * {
+  width: 100%;
+  min-width: 0;
+}
+
+.stock-status-filter-checks {
+  gap: var(--space-5);
+}
+
+/* 재고 잔액 표는 한 줄 — 넘치는 글은 말줄임(사용자 지시 2026-12-02). */
+.wide-table.stock-status-balance-table :is(td, th) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 품목명 글만 칸 폭으로 말줄임 — 상태 칩(같은 span)은 글 폭 그대로 둔다(칸을 꽉 채우지 않게). */
+.wide-table.stock-status-balance-table td > span[title] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stock-status-item-code,
+.link-cell.stock-status-item-code {
+  font-weight: 700;
+}
+
+/* 수량 + 안내 칩 · 소유처 + 소유 칩을 한 줄로 가운데에. */
+.stock-status-cell-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+/*
+ * 재고 현황 · 상태 조회 — 가운데 열 머리글도 본문처럼 칸 한가운데(사용자 지시 2026-12-02). 숨은 끌기 손잡이와 정렬 화살표가
+ * 이름 오른쪽 자리를 먹어 이름이 왼쪽으로 밀리던 것을 칸 위에 띄운다(LOT 상태 · 부적합 처분 표와 같은 방식).
+ */
+.stock-status-balance-table thead th[data-align='center'] .col-head,
+.stock-status-row-detail-table thead th[data-align='center'] .col-head,
+.stock-status-history-table thead th[data-align='center'] .col-head {
+  position: relative;
+}
+
+.stock-status-balance-table thead th[data-align='center'] .col-grip,
+.stock-status-row-detail-table thead th[data-align='center'] .col-grip,
+.stock-status-history-table thead th[data-align='center'] .col-grip {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + var(--space-1));
+  transform: translateY(-50%);
+}
+
+.stock-status-balance-table thead th[data-align='center'] > button,
+.stock-status-row-detail-table thead th[data-align='center'] > button,
+.stock-status-history-table thead th[data-align='center'] > button {
+  padding-inline: 6px;
+}
+
+.stock-status-balance-table thead th[data-align='center'] > button > svg,
+.stock-status-row-detail-table thead th[data-align='center'] > button > svg,
+.stock-status-history-table thead th[data-align='center'] > button > svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+}
+
+/* 거래 라인 표 — 수불 이력 표와 같은 목록 모양, 칸은 한 줄(넘치면 말줄임 · 사용자 지시 2026-12-02). */
+/* 위 수불 이력의 쪽 넘김 줄과 「거래 품목」 제목 사이를 띄운다(사용자 지시 2026-12-02). */
+.stock-status-line-table {
+  margin-top: var(--space-6);
+}
+
+.stock-status-line-table table > tbody > tr > td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* LOT별 아래 구획 탭(LOT 정보 · 수불 이력) — 탭 안의 수불 이력은 바깥 구획 상자를 그대로 쓰고 한 겹 더 두르지 않는다. */
+.stock-status-detail-tabs .pane {
+  border: none;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* 폐기 요청 창 — 재등록 창과 같은 두 칸 배치(사용자 지시 2026-12-02). 자체 폐기는 옆 거래처 입력칸과 같은 줄 높이에. */
+.disposal-request-form > .disposal-request-self {
+  align-self: end;
+}
+
+.disposal-request-form > .disposal-request-self > * {
+  display: flex;
+  align-items: center;
+  min-height: var(--disposal-request-control-height, 40px);
+}
+
+/* 폐기 요청 창 아래줄 — 닫기 왼쪽의 되돌릴 수 없음 주의, 글 길이만큼(사용자 지시 2026-12-02). */
+.disposal-request-no-undo {
+  width: fit-content;
+  margin: 0;
+}
+
+/* 폐기 업체가 없을 때 — 체크와 안내를 한 줄에, 안내는 글 길이만큼만(사용자 지시 2026-12-02). */
+.disposal-request-form > .disposal-request-self.is-locked {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-4);
+}
+
+.disposal-request-form > .disposal-request-self.is-locked > .iqc-inspection-action-note {
+  min-height: 0;
+  width: fit-content;
+  margin: 0;
+}
+
+/* 사유 ⓘ 안내는 한 줄로(사용자 지시 2026-12-02). */
+.disposal-request-form .info-tip-anchor > [role='tooltip'] {
+  max-width: none;
+  white-space: nowrap;
+}
+
+/* 재등록 창의 주의 줄 — 제목 아래 바뀌는 것을 한 줄씩(공통 주의 줄 모양 · omf-all-around#378). */
+.iqc-inspection-action-note.users-roles-dialog-note.stock-reinstatement-caution[data-tone] {
+  align-items: flex-start;
+  /* 여러 줄이라 알약 모양 대신 둥근 모서리 상자 — 줄 폭은 창 너비에 맞춘다. */
+  border-radius: var(--radius-md);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.stock-reinstatement-caution-line {
+  display: block;
+}
+
+/* 수불 이력 영업일 기간 — 위 조회 조건과 같은 상자, [조회]는 오른쪽 끝(사용자 지시 2026-12-02). */
+.stock-status-history-search {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+}
+
+.stock-status-history-search > .filter-bar {
+  margin-bottom: 0;
+}
+
+/* 수불 이력 표의 제목(표 이름)은 왼쪽 — 상세 칸의 다른 표 제목과 같다. */
+.stock-status-history-table table > caption {
+  caption-side: top;
+  padding: 0 0 var(--space-3);
+  color: var(--on-surface);
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+/* LOT 상세의 외부 식별자 · 보류 표 — 상세 칸 폭에 맞춘다(넓은 표 하한으로 칸 밖으로 넘치지 않게). */
+.list-detail-detail .stock-status-detail-block .wide-table table {
+  table-layout: auto;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 품목별 · 위치별 줄 상세의 표 — 상세 칸 폭에 맞춘다(열이 적어 가로로 넘기지 않는다 · omf-all-around#375). */
+.stock-status-row-detail-table table {
+  table-layout: auto;
+  width: 100%;
+  min-width: 0;
+}
+
 button.stock-status-refresh-button {
   border-radius: var(--radius-sm);
   box-shadow: inset 0 0 0 1px var(--outline);
@@ -38082,6 +38443,10 @@ body:has(
   margin: 0;
   line-height: 1.6;
 }
+/* 한 구획 안 문단이 둘이면 사이를 띄운다(최대 생산 가능 수량 — 계산 · 생산 전환). */
+.erp-wo-distribution-help p + p {
+  margin-top: var(--space-2);
+}
 .erp-wo-distribution-help h3 {
   margin: 0 0 var(--space-3);
   font: var(--type-title-sm);
@@ -39425,8 +39790,9 @@ body:has(
   display: contents;
 }
 .erp-wo-distribution-dialog {
-  width: min(72rem, calc(100vw - 2rem));
-  max-width: 72rem;
+  /* 조건 표에 금형 교체 · 퍼징 칸이 더해져(2026-12-02) 넓힘 — 표 80.5rem + 여백. */
+  width: min(84rem, calc(100vw - 2rem));
+  max-width: 84rem;
 }
 .erp-wo-distribution-dialog .erp-wo-distribution-settings {
   min-width: 0;
@@ -42364,6 +42730,21 @@ body:has(
  * 탭 줄 오른쪽 — 송신 · 수신 칩 다음에 배치 「⋯」(단말 관리와 같은 순서). 칩은 건수를 받은 뒤에야 꽂혀 늦게 붙으므로
  * 차례를 CSS 로 정한다.
  */
+/*
+ * 자재 현황 관리 — 탭 줄 오른쪽은 「마지막 갱신 · 갱신 → 품질 상태 칩 → 배치 ⋯」 차례(사용자 지시 2026-12-02). 배치 단추는
+ * 따로 꽂혀 붙는 순서가 그때그때 달라 CSS 로 정한다.
+ */
+.hub-actions:has(> .stock-status-refresh-button) > .inspection-hub-counts {
+  order: 1;
+  /* [갱신]과 품질 상태 칩 사이 세로 구분선(사용자 지시 2026-12-02). */
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--outline-variant);
+}
+
+.hub-actions:has(> .stock-status-refresh-button) > .more-menu {
+  order: 2;
+}
+
 .hub-actions:has(> .erp-send-chips) > .more-menu,
 .hub-actions:has(> .erp-link-state) > .more-menu {
   order: 2;
@@ -45441,6 +45822,24 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
   > tbody
   > tr
   > td {
+  text-align: center !important;
+}
+
+/*
+ * 재고 현황 · 상태 조회 — 가운데로 둔 열(수량 · 단위 · 상태 · 소유, 상세의 LOT별 재고 · 처리 대기 판정, 수불 이력)은 본문칸도 가운데
+ * (사용자 지시 2026-12-02). 위 「본문칸 왼쪽」 규칙보다 무거워야 이긴다.
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  :is(
+      .stock-status-balance-table,
+      .stock-status-row-detail-table,
+      .stock-status-history-table
+    ):is(.stock-status-balance-table, .stock-status-row-detail-table, .stock-status-history-table)
+  table
+  > tbody
+  > tr
+  > td[data-align='center'] {
   text-align: center !important;
 }
 
