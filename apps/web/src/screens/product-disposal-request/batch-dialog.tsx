@@ -1,6 +1,6 @@
 import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { HistoryPane } from './history-pane';
@@ -8,6 +8,7 @@ import { useIssueReasonCodes } from './lookups';
 import {
   EMPTY_HISTORY_SEARCH,
   useApprovalStatuses,
+  useDisposalTargets,
   useIssueHistory,
   type IssueHistorySearch,
 } from './queries';
@@ -35,8 +36,19 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
   const [search, setSearch] = useState<IssueHistorySearch>(EMPTY_HISTORY_SEARCH);
   const [selectedIssueIds, setSelectedIssueIds] = useState<number[]>([]);
   const issueReasons = useIssueReasonCodes();
+  const noTargetsId = useId();
 
   const history = useIssueHistory(page, itemTypeCodes, search);
+  /*
+   * 처리를 기다리는 폐기 판정 — 없으면 [폐기 요청]을 잠그고 까닭을 옆에 적는다(빈 요청 창을 띄우지 않는다 · 사용자 지시).
+   * 요청 창의 첫 쪽과 같은 조회라 창을 열 때 다시 묻지 않는다. 다른 화면(결재 반려 · 처분 판정)에서 늘 수 있어 열 때 새로 읽는다.
+   */
+  const targets = useDisposalTargets(1, itemTypeCodes, null, true);
+  const hasNoTargets = targets.data?.items.length === 0;
+  const { refetch: refetchTargets } = targets;
+  useEffect(() => {
+    void refetchTargets();
+  }, [refetchTargets]);
   const rows = useMemo(() => history.data?.items ?? [], [history.data]);
   const approvals = useApprovalStatuses(
     rows.map((row) => row.approvalRequestId).filter((id): id is number => id !== null),
@@ -73,9 +85,17 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
         }
       >
         <div className="disposal-batch-head">
+          {hasNoTargets && (
+            <p className="iqc-inspection-action-note" data-tone="info" id={noTargetsId}>
+              <Icon name="info" size={16} aria-hidden />
+              {t.batch.noTargets}
+            </p>
+          )}
           <Button
             size="sm"
             leadingIcon={<Icon name="delete_sweep" size={18} />}
+            disabled={hasNoTargets}
+            aria-describedby={hasNoTargets ? noTargetsId : undefined}
             onClick={() => setIsRequesting(true)}
           >
             {t.request.open}

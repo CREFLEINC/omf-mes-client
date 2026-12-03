@@ -18227,6 +18227,8 @@ dialog.disposal-batch-dialog {
 
 .disposal-batch-head {
   display: flex;
+  align-items: center;
+  gap: var(--space-3);
   justify-content: flex-end;
   margin-bottom: var(--space-3);
 }

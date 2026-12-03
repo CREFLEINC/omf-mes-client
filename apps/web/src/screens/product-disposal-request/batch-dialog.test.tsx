@@ -689,6 +689,16 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
     expect(screen.queryByRole('button', { name: t.history.mixedNotice })).toBeNull();
   });
 
+  /* 처리를 기다리는 폐기 판정이 없으면 빈 요청 창을 띄우지 않는다 — 단추를 잠그고 까닭을 옆에 적는다(사용자 지시). */
+  it('요청할 판정이 없으면 [폐기 요청]이 잠기고 까닭이 보인다', async () => {
+    openScreen({ decisions: [] });
+
+    const note = await screen.findByText(t.batch.noTargets);
+    const button = screen.getByRole('button', { name: t.request.open });
+    expect(button).toBeDisabled();
+    expect(button.getAttribute('aria-describedby')).toBe(note.closest('p')?.id);
+  });
+
   /** 요청 창은 [폐기 요청]을 누를 때만 선다 — 열기 전에는 폐기 대상 목록이 없다. */
   it('창을 열기 전에는 폐기 대상 목록이 없다', async () => {
     openScreen();
