@@ -115,6 +115,31 @@ describe('useMaterialIssueRequestMutation', () => {
     });
   });
 
+  /* 발행하면 출고 예정이 늘어 남은 수량이 준다 — 남은 수량 캐시를 다시 받게 한다(omf-all-around#388). */
+  it('발행에 성공하면 기존 요청과 남은 수량 캐시를 무효화한다', async () => {
+    const capture: Capture = { keys: [], ifMatch: [] };
+
+    const { result, queryClient } = renderHookWithProviders(
+      () =>
+        useMaterialIssueRequestMutation({ onSuccess: vi.fn(), onPlannedStockConflict: vi.fn() }),
+      { fetch: createStubFetch(captureRoutes(capture, 201, createdRequestFixture)) },
+    );
+    const freeStockKey = ['material-issue-request', 'free-stock', [7201], [7401]];
+    const existingKey = ['material-issue-request', 'existing', 7101];
+    queryClient.setQueryData(freeStockKey, new Map([['7201:7401', 100]]));
+    queryClient.setQueryData(existingKey, { items: [] });
+
+    act(() => {
+      result.current.write(bodyOf(draft()));
+    });
+    await waitFor(() => {
+      expect(result.current.isSaving).toBe(false);
+    });
+
+    expect(queryClient.getQueryState(freeStockKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(existingKey)?.isInvalidated).toBe(true);
+  });
+
   it('ⓑ 같은 초안을 실패 뒤 다시 보내면 **같은 멱등 키**가 나간다', async () => {
     const capture: Capture = { keys: [], ifMatch: [] };
     const routes = captureRoutes(capture, 500, { message: '합성 서버 오류' });

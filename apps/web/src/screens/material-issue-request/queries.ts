@@ -34,6 +34,8 @@ export const materialIssueRequestKeys = {
   shortage: (workOrderId: number) => ['material-issue-request', 'shortage', workOrderId] as const,
   existingAll: ['material-issue-request', 'existing'] as const,
   existing: (workOrderId: number) => ['material-issue-request', 'existing', workOrderId] as const,
+  /* 요청을 발행하면 출고 예정이 늘어 남은 수량이 준다 — 발행 뒤 이 접두로 다시 받는다(omf-all-around#388). */
+  freeStockAll: ['material-issue-request', 'free-stock'] as const,
   workOrder: (workOrderId: number) =>
     ['material-issue-request', 'work-order', workOrderId] as const,
   item: (itemId: number) => ['material-issue-request', 'item', itemId] as const,

@@ -152,6 +152,9 @@ export const useConfirmRunner = (): ConfirmRunner => {
   return { ...state, run, reset };
 };
 
+/** 결재함 · 사이드바 결재 숫자의 뿌리 키 — [취소 요청]이 결재를 올리면 함께 새로 센다(omf-all-around#388). */
+const APPROVAL_INBOX_KEY = ['approval-requests'] as const;
+
 export interface CancelRequestOptions {
   /** 겨눈 출하. 잠금 토큰이 이 건의 상세에서 나온다 — 고르기 전에는 `null`이다. */
   shipmentId: number | null;
@@ -193,7 +196,7 @@ export const useCancelRequestMutation = (
     },
     /* ⭐ 토큰은 «그 출하의 상세»가 내린다(공유계약 B-1). 고르기 전에는 열지 않는다. */
     etagPath: shipmentId === null ? null : shipmentDetailPath(shipmentId),
-    invalidateKeys: [shipmentConfirmKeys.all],
+    invalidateKeys: [shipmentConfirmKeys.all, APPROVAL_INBOX_KEY],
     knownFields: ['reason'],
     keyLifetime: 'until-applied',
     onSuccess: options.onSuccess,

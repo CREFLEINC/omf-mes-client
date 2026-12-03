@@ -118,6 +118,9 @@ const useDayWrite = (workCalendarId: number | null, onDone: (appliedCount: numbe
   });
 };
 
+/** 설비 해석 미리보기 키 뿌리 — 소유: ./queries.ts `useEffectiveCalendar` */
+const EFFECTIVE_KEY = ['work-calendar-effective'] as const;
+
 /**
  * 적용 지정·해제.
  *
@@ -149,7 +152,8 @@ const useApplicationWrite = (onDone: () => void) => {
         },
       }),
     etagPath: null,
-    invalidateKeys: [applicationKeys.all],
+    // 해석 미리보기 · 캘린더 상세(적용 대상 수)도 바뀐다 — 함께 무효화한다(omf-all-around#388).
+    invalidateKeys: [applicationKeys.all, EFFECTIVE_KEY, calendarKeys.all],
     knownFields: ['targetId'],
     onSuccess: onDone,
   });
@@ -163,7 +167,10 @@ const useApplicationWrite = (onDone: () => void) => {
  * 「값이 바뀌면 새 키」가 성립하지 않아, 다른 화면에서 원인을 고치고 돌아와 다시 눌러도
  * 같은 키가 나가 **영영 성공할 수 없다.**
  */
-const useDeactivateWrite = (workCalendarId: number | null, onDone: () => void) => {
+const useDeactivateWrite = (
+  workCalendarId: number | null,
+  onDone: (saved: WorkCalendar) => void,
+) => {
   const { client } = useApiClient();
 
   return useMasterWrite<void, WorkCalendar>({
@@ -220,6 +227,10 @@ export const WorkCalendarScreen = ({
   const [retiring, setRetiring] = useState(false);
   /** 지금 고른 캘린더. 일자 그리드가 이것을 그린다 */
   const [selected, setSelected] = useState<WorkCalendar | null>(null);
+  /** 저장 응답이 고른 캘린더의 것이면 사본을 바꾼다(omf-all-around#388). */
+  const syncSelected = (saved: WorkCalendar): void => {
+    setSelected((current) => (current?.workCalendarId === saved.workCalendarId ? saved : current));
+  };
   const [yearMonth, setYearMonth] = useState<YearMonth>(initialMonth);
   /** 지금 고치는 날. 닫혀 있으면 `null` */
   const [editingDate, setEditingDate] = useState<string | null>(null);
@@ -321,7 +332,9 @@ export const WorkCalendarScreen = ({
     etagPath: editingId === null ? null : calendarDetailPath(editingId),
     invalidateKeys: [calendarKeys.all],
     knownFields: CALENDAR_FORM_FIELDS,
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      /* 고른 캘린더 사본도 저장 응답으로 바꾼다 — 머리글 · 다시 연 수정 창이 옛 이름을 내지 않게(omf-all-around#388). */
+      syncSelected(saved);
       setDialog(null);
       toast.show({ variant: 'success', description: messages.common.saved });
     },
@@ -341,7 +354,8 @@ export const WorkCalendarScreen = ({
     toast.show({ variant: 'success', description: t.bulk.applied(appliedCount) });
   });
 
-  const deactivateWrite = useDeactivateWrite(editingId, () => {
+  const deactivateWrite = useDeactivateWrite(editingId, (saved) => {
+    syncSelected(saved);
     /*
      * ⛔ **창도 함께 닫는다.** 중지된 캘린더는 목록에서 빠지므로(기본 조회가 유효한 것만
      * 내린다) 열린 폼을 남기면 사용자가 목록에 없는 것을 계속 고치게 된다.

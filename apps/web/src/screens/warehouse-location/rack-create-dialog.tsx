@@ -10,7 +10,12 @@ import { runRequest, toApiError } from '../../patterns/request';
 import { issueLocationCode } from './location-code';
 import { DialogSection, LocationFacts, LocationIdentity } from './location-identity';
 import { locationAliasOrCode, locationToFormValues, toLocationUpdate } from './mappers';
-import { locationDetailPath, locationKeys, useLocationDetail } from './queries';
+import {
+  locationDetailPath,
+  invalidateLayoutAfterLocationWrite,
+  locationKeys,
+  useLocationDetail,
+} from './queries';
 import {
   currentRackLayout,
   planRackLayout,
@@ -349,6 +354,8 @@ export const RackCreateDialog = ({
       setProgress(null);
     } finally {
       await queryClient.invalidateQueries({ queryKey: locationKeys.all });
+      // 창고 배치도 화면의 배치 · 위치 목록도 함께 무효화한다(omf-all-around#388).
+      invalidateLayoutAfterLocationWrite(queryClient);
     }
   };
 

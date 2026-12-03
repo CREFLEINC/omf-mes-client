@@ -538,6 +538,11 @@ export const isCancelResourceNotFound = (error: unknown): boolean => {
  * ────────────────────────────────────────────────────────────────────────── */
 
 const APPROVAL_KEY = ['document-progress-approval'] as const;
+/**
+ * 결재함 · 사이드바 결재 숫자의 뿌리 키 — 위 `APPROVAL_KEY`(이 화면 몫)와 다른 키다.
+ * 취소 요청을 상신하면 함께 새로 센다(omf-all-around#388).
+ */
+const APPROVAL_INBOX_KEY = ['approval-requests'] as const;
 
 /**
  * 승인 요청 쪽의 캐시 키.
@@ -679,7 +684,12 @@ export const useRequestDocumentCancel = (
       return requestDocumentCancel(client, target, body, headers);
     },
     etagPath: target === null ? null : cancelResourceDetailPath(target.resource, target.documentId),
-    invalidateKeys: [documentProgressKeys.all, cancelResourceKeys.all, approvalKeys.all],
+    invalidateKeys: [
+      documentProgressKeys.all,
+      cancelResourceKeys.all,
+      approvalKeys.all,
+      APPROVAL_INBOX_KEY,
+    ],
     knownFields: CANCEL_FORM_FIELDS,
     onSuccess: options.onSuccess,
   });

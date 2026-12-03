@@ -689,6 +689,21 @@ describe('useAdjustmentDetailFetcher · useRequestAdjustmentApproval', () => {
 
     expect(Object.keys(bodies[0] as Record<string, unknown>)).toEqual(['reason']);
   });
+
+  /* 상신하면 결재함 · 사이드바 결재 숫자가 같은 뿌리 키를 다시 센다(omf-all-around#388). */
+  it('상신이 성공하면 결재함 숫자 캐시를 무효화한다', async () => {
+    const { fetch } = recordingWriteFetch([detailRoute(), submitRoute()]);
+    const { result, queryClient } = renderSubmitHooks(fetch);
+    const inboxCountKey = ['approval-requests', 'pending-count'];
+    queryClient.setQueryData(inboxCountKey, { items: [], page: { total: 0 } });
+
+    await result.current.fetchDetail(9301);
+    result.current.submit.write({ reason: '실사 차이분 조정' });
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(inboxCountKey)?.isInvalidated).toBe(true);
+    });
+  });
 });
 
 /**

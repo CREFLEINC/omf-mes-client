@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { BulkStep } from './bulk-create-plan';
-import { locationDetailPath, locationKeys } from './queries';
+import { locationDetailPath, invalidateLayoutAfterLocationWrite, locationKeys } from './queries';
 import type { Location } from './types';
 
 /** 실패 한 건 — 그 단계의 코드와 사유. 구역이 실패하면 그 구역의 랙도 같은 사유로 실패다. */
@@ -194,6 +194,8 @@ export const useBulkCreate = (warehouseId: number) => {
       }
 
       await queryClient.invalidateQueries({ queryKey: locationKeys.all });
+      // 창고 배치도 화면의 배치 · 위치 목록도 함께 무효화한다(omf-all-around#388).
+      invalidateLayoutAfterLocationWrite(queryClient);
       if (failures.length === 0) {
         setState({ status: 'done' });
         return;

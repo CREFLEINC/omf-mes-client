@@ -8,7 +8,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { Select } from '../../patterns/select';
 import { ItemPickerDialog } from '../../patterns/item-picker';
 import { runRequest, toApiError } from '../../patterns/request';
-import { toProductionOrderFact } from './queries';
+import { productionOrderKeys, toProductionOrderFact } from './queries';
 import { receiptWarehouseLabel } from './process/work-order-overview';
 import type { ProductionOrderFact } from './types';
 import { useUomReferenceLookup } from './reference-lookups';
@@ -39,6 +39,7 @@ export function CreateInternalOrderDialog({
   onCreated: (orderNo: string) => void;
 }) {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   const [picking, setPicking] = useState(false);
   const units = useUomReferenceLookup();
   const [item, setItem] = useState<{ id: number; label: string; uomId: number } | null>(null);
@@ -71,7 +72,11 @@ export function CreateInternalOrderDialog({
           },
         }),
       ),
-    onSuccess: (order) => onCreated(order.productionOrderNo),
+    onSuccess: (order) => {
+      /* 새 오더가 작업 목록 · 상태별 건수에 바로 보이게(omf-all-around#388). */
+      void queryClient.invalidateQueries({ queryKey: productionOrderKeys.all });
+      onCreated(order.productionOrderNo);
+    },
   });
   const valid = Boolean(
     plantId !== undefined && item && Number.isFinite(Number(qty)) && Number(qty) > 0,

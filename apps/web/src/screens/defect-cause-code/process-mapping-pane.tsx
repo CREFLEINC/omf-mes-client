@@ -56,7 +56,7 @@ interface MappingToggle {
   intent: 'assign' | 'revoke';
 }
 
-const mappingKeys = {
+export const mappingKeys = {
   all: ['defect-process-mappings'] as const,
   defects: ['defect-process-mappings', 'defects'] as const,
   processes: ['defect-process-mappings', 'processes'] as const,
@@ -175,7 +175,8 @@ export const ProcessMappingPane = () => {
         ? assignMapping(client, input, headers['Idempotency-Key'])
         : revokeMapping(client, input, headers['Idempotency-Key']),
     etagPath: null,
-    invalidateKeys: [mappingKeys.all],
+    // 불량코드 탭 목록도 공정 조건으로 걸러 캐시하므로 함께 무효화한다(omf-all-around#388).
+    invalidateKeys: [mappingKeys.all, defectCodeAdapter.keys.all],
     knownFields: [],
     onSuccess: () => {
       toast.show({ variant: 'success', description: t.mapping.saved });

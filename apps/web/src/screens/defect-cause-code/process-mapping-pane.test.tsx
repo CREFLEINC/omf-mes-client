@@ -97,8 +97,11 @@ const baseRoutes = (defectTotal = defectCodeFixtures.length): StubRoute[] => [
 
 const renderMapping = (extraRoutes: StubRoute[] = [], defectTotal?: number) => {
   const { fetch, requests } = createRecordingFetch([...extraRoutes, ...baseRoutes(defectTotal)]);
-  renderWithProviders(<DefectCauseCodeScreen tab="mapping" />, { fetch, route: ROUTE });
-  return { requests, user: userEvent.setup() };
+  const { queryClient } = renderWithProviders(<DefectCauseCodeScreen tab="mapping" />, {
+    fetch,
+    route: ROUTE,
+  });
+  return { requests, user: userEvent.setup(), queryClient };
 };
 
 /** 불량코드 검색 칸을 펼쳐 검색어로 찾아 고른다(#226) — 창(팝업)을 거치지 않는다. */
@@ -362,6 +365,29 @@ describe('DefectCauseCodeScreen — 공정 매핑', () => {
     expect(post?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
     expect(post?.headers.has('If-Match')).toBe(false);
     expect(JSON.parse(post?.body ?? '{}')).toEqual({ processId: 3002 });
+  });
+
+  /* 불량코드 탭은 공정 조건으로 거른 목록을 따로 캐시한다 — 매핑을 바꾸면 함께 무효화한다(omf-all-around#388). */
+  it('매핑을 바꾸면 불량코드 탭의 공정 조건 목록도 무효화한다(#388)', async () => {
+    const { user, queryClient } = renderMapping([
+      {
+        match: (request) =>
+          request.method === 'POST' && new URL(request.url).pathname === mappingPath(1003),
+        respond: () =>
+          jsonResponse(
+            { defectCodeId: 1003, processId: 3002, processName: '조립' },
+            { status: 201 },
+          ),
+      },
+    ]);
+    const listKey = ['defect-codes', 'list', { processId: 3002 }];
+    queryClient.setQueryData(listKey, listBody([]));
+
+    await user.click(await screen.findByRole('button', { name: 'DF-12 · 조립 · 매핑 안 됨' }));
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
+    });
   });
 
   it('매핑된 셀을 누르면 해당 공정 매핑만 즉시 해제한다', async () => {

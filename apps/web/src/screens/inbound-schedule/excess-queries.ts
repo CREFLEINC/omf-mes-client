@@ -101,7 +101,7 @@ export interface LinkVariables {
 
 /**
  * 연결 뒤에 다시 읽을 것 — 초과분 목록·후보, 그리고 **P/O 라인의 받은 수량**이 바뀌므로 입고 관리의 두 표와
- * 다른 화면이 든 발주 라인(`purchase-orders`)까지. 연결한 발주의 LOT 줄에 그 입하 줄이 새로 서므로 진행도 다시 읽는다.
+ * 다른 화면이 든 발주 라인(`erp-purchase-order`)까지. 연결한 발주의 LOT 줄에 그 입하 줄이 새로 서므로 진행도 다시 읽는다.
  */
 const useInvalidateAfterLink = (): (() => Promise<void>) => {
   const queryClient = useQueryClient();
@@ -111,7 +111,8 @@ const useInvalidateAfterLink = (): (() => Promise<void>) => {
       queryClient.invalidateQueries({ queryKey: excessKeys.all }),
       queryClient.invalidateQueries({ queryKey: scheduleKeys.all }),
       queryClient.invalidateQueries({ queryKey: progressKeys.all }),
-      queryClient.invalidateQueries({ queryKey: ['purchase-orders'] }),
+      /* 받은 수량을 보이는 ERP 발주 화면 키 — 종전 `purchase-orders` 는 어느 조회와도 맞지 않았다(omf-all-around#388). */
+      queryClient.invalidateQueries({ queryKey: ['erp-purchase-order'] }),
     ]);
   };
 };

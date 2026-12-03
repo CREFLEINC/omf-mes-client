@@ -1,6 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { messages } from '@omf-mes/i18n';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { QueryClient } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { useNavigationType } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -134,16 +135,20 @@ const warehouseDetailRoute = (
 const renderScreen = (
   routes: StubRoute[],
   search = '',
-): { requests: RecordedRequest[]; user: ReturnType<typeof userEvent.setup> } => {
+): {
+  requests: RecordedRequest[];
+  user: ReturnType<typeof userEvent.setup>;
+  queryClient: QueryClient;
+} => {
   const { fetch, requests } = createRecordingFetch(routes);
-  renderWithProviders(
+  const { queryClient } = renderWithProviders(
     <SessionProvider>
       <WarehouseLocationScreen />
     </SessionProvider>,
     { session: null, fetch, route: `${ROUTE}${search}` },
   );
 
-  return { requests, user: userEvent.setup() };
+  return { requests, user: userEvent.setup(), queryClient };
 };
 
 const listRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
@@ -987,6 +992,22 @@ describe('WarehouseLocationScreen — 창고 수정 저장', () => {
       isDefect: true,
       businessUnitId: 21,
     });
+  });
+
+  /* 창고 배치도 화면이 창고 선택지를 제 키로 들고 있다 — 함께 무효화한다(omf-all-around#388). */
+  it('저장에 성공하면 창고 배치도 화면의 창고 선택지도 무효화한다(#388)', async () => {
+    const { user, queryClient } = renderScreen(
+      saveRoutes(putRoute(() => jsonResponse(warehouseFixtures[0]!, { headers: { ETag: '"8"' } }))),
+      '?wh=1001',
+    );
+    const lookupKey = ['warehouse-layout-lookups', 'warehouses', {}];
+    queryClient.setQueryData(lookupKey, []);
+
+    await editWarehouse(user);
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await screen.findByText('저장했습니다');
+
+    expect(queryClient.getQueryState(lookupKey)?.isInvalidated).toBe(true);
   });
 
   it('저장한 값이 새 기준값이 된다 — 곧바로 다시 저장할 수 없다', async () => {
@@ -1944,6 +1965,36 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
         ),
       ).toBe(true),
     );
+  });
+
+  /* 창고 배치도 화면이 배치 · 위치를 제 키로 들고 있다 — 함께 무효화한다(omf-all-around#388). */
+  it('Location 사용 중지에 성공하면 창고 배치도 화면의 배치 · 위치 목록도 무효화한다(#388)', async () => {
+    const { user, queryClient } = renderScreen(
+      locationWriteRoutes(locationDetailRoute(locationFixtures[0]!), {
+        match: (request) =>
+          request.method === 'POST' &&
+          new URL(request.url).pathname === '/mdm/locations/2001:deactivate',
+        respond: () => jsonResponse({ ...locationFixtures[0]!, isActive: false }),
+      }),
+      '?wh=1001',
+    );
+    const layoutKey = ['warehouse-layout', 'layout', 1001];
+    const layoutLocationsKey = ['warehouse-layout', 'locations', 1001, false];
+    queryClient.setQueryData(layoutKey, {});
+    queryClient.setQueryData(layoutLocationsKey, []);
+
+    const panel = await openLocationTab(user);
+    await user.click(within(panel).getByRole('button', { name: 'A-01' }));
+    const editDialog = screen.getByRole('dialog');
+    await within(editDialog).findByLabelText('위치 코드');
+    await user.click(within(editDialog).getByRole('button', { name: '사용 중지' }));
+    const confirmDialog = screen.getByRole('dialog', { name: '위치 사용 중지' });
+    await user.click(within(confirmDialog).getByRole('button', { name: '사용 중지' }));
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(layoutKey)?.isInvalidated).toBe(true);
+    });
+    expect(queryClient.getQueryState(layoutLocationsKey)?.isInvalidated).toBe(true);
   });
 
   it('위치를 누르면 창 안에 마지막 회차의 라벨 그림과 내려받기 · 재발행이 보인다', async () => {
