@@ -93,7 +93,7 @@ export const PickIssueEmpty = () => (
   />
 );
 
-interface PostConfirmDialogProps {
+export interface PostConfirmDialogProps {
   issueNo: string;
   lines: readonly GoodsIssueLine[] | null;
   isError: boolean;
@@ -103,7 +103,7 @@ interface PostConfirmDialogProps {
 }
 
 /** [기타출고 처리] 확인 창 — 전표 전체가 나간다는 사실과 그 전표의 모든 LOT · 수량(명세 4-1). */
-const PostConfirmDialog = ({
+export const PostConfirmDialog = ({
   issueNo,
   lines,
   isError,
@@ -262,6 +262,11 @@ export interface IssuePanelProps {
   issue: IssueRow | null;
   /** 출고 · 상신 뒤 — 부르는 쪽이 잔액 · 이력을 다시 부른다. */
   onChanged: () => void;
+  /**
+   * [기타출고 처리]를 세우는가(기본 세움). 현황 관리 「폐기 이력」은 세우지 않는다 — 그 일은 정보 탭 단추로 옮겼다
+   * (사용자 지시 2026-12-03).
+   */
+  canPost?: boolean;
 }
 
 /**
@@ -273,7 +278,7 @@ export interface IssuePanelProps {
  *
  * 승인 · 반려는 여기 없다 — 결재함 몫이다.
  */
-export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
+export const IssuePanel = ({ issue, onChanged, canPost = true }: IssuePanelProps) => {
   const toast = useToast();
   const [confirming, setConfirming] = useState<'post' | 'resubmit' | null>(null);
   const approval = useApprovalDetail(issue?.approvalRequestId ?? null);
@@ -390,7 +395,7 @@ export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
 
       <div className="pane-block">
         <SaveErrorBanner error={post.error} onReload={() => void detail.refetch()} />
-        {state === 'approved' && (
+        {state === 'approved' && canPost && (
           <>
             {tokenLock !== undefined && <Note text={tokenLock} />}
             <div className="form-actions">

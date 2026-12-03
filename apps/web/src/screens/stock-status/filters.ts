@@ -238,6 +238,20 @@ export const readPageSize = (params: URLSearchParams): ListPageSize =>
   LIST_PAGE_SIZES.find((size) => String(size) === params.get(SIZE_KEY)) ?? PAGE_SIZE;
 
 /**
+ * 옛 재고실사 주소(`/logistics/stocktaking?ct=…`)의 실사 번호 키(omf-all-around#393) — 넘겨받을 때 그 실사의 창고를 찾는 데만
+ * 읽는다. 현황 관리는 실사를 주소에 적지 않는다(사용자 지시 2026-12-03).
+ */
+export const COUNT_KEYS = {
+  count: 'ct',
+} as const;
+
+export const readCountId = (params: URLSearchParams): number | null => {
+  const raw = readNumberFilter(params.get(COUNT_KEYS.count) ?? '');
+
+  return raw === '' ? null : Number(raw);
+};
+
+/**
  * 고른 LOT의 번호. **잔액 요청에 실리지 않는다** — LOT 상세 경로의 조각으로만 쓴다.
  *
  * 주소에 두는 이유는 새로고침·뒤로가기·공유가 같은 LOT을 열어야 하기 때문이다.

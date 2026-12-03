@@ -10,6 +10,8 @@ export interface SaveErrorBannerProps {
   error: ApiError | null;
   /** 주면 충돌일 때만 「최신 불러오기」를 낸다. 재조회해도 풀리지 않는 오류에는 내지 않는다. */
   onReload?: () => void;
+  /** 주면 배너 오른쪽 위에 닫기를 낸다 — 화면 자리를 차지한 채 남는 실패 안내를 사용자가 걷을 수 있게. */
+  onDismiss?: () => void;
 }
 
 interface BannerContent {
@@ -73,7 +75,7 @@ const describeError = (error: ApiError): BannerContent => {
   }
 };
 
-export const SaveErrorBanner = ({ error, onReload }: SaveErrorBannerProps) => {
+export const SaveErrorBanner = ({ error, onReload, onDismiss }: SaveErrorBannerProps) => {
   if (error === null) return null;
 
   const { title, lines } = describeError(error);
@@ -85,6 +87,7 @@ export const SaveErrorBanner = ({ error, onReload }: SaveErrorBannerProps) => {
       <AlertBanner
         variant="error"
         title={title}
+        {...(onDismiss === undefined ? {} : { onDismiss })}
         action={
           canReload ? (
             <>

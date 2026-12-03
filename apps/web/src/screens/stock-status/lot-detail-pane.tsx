@@ -97,8 +97,12 @@ export interface LotDetailPaneProps {
   codeNames?: StockCodeNames;
   /** 목록 · 상세가 위아래로 놓였다 — 수량을 한 줄로 편다. */
   isStacked?: boolean;
-  /** 구획 맨 위 오른쪽의 일 단추 — 현황 관리의 [재등록] · [폐기 요청](omf-all-around#375). */
+  /** 구획 맨 위 오른쪽의 일 단추 — [실사 입력] · [재고 조정] · [재등록] · [폐기 요청](omf-all-around#375 · 사용자 지시 2026-12-03). */
   actions?: ReactNode;
+  /** 블라인드 실사를 고른 동안 수량을 가린다(omf-all-around#393 · 명세 2장). */
+  hideQuantities?: boolean;
+  /** LOT 정보 표 바로 아래 「실사 입력」 구획(열었을 때만 · 사용자 지시 2026-12-03). */
+  countInput?: ReactNode;
 }
 
 /**
@@ -124,6 +128,8 @@ export const LotDetailPane = ({
   codeNames,
   isStacked = false,
   actions,
+  hideQuantities = false,
+  countInput,
 }: LotDetailPaneProps) => {
   const { lot } = detail;
   const expiry = classifyExpiry(lot.expiryDate, today);
@@ -192,7 +198,14 @@ export const LotDetailPane = ({
       key: 'initialQty',
       label: t.detail.initialQty,
       /* 초기 수량은 LOT의 단위로 센다 — 잔액 줄의 단위와 같다는 보장이 계약에 없다. */
-      value: `${String(lot.initialQty)} ${describeReference(toReference(uomLookup, lot.uomId))}`,
+      /* 블라인드 실사 중에는 수량 대신 「블라인드」 표식(실사 목록 · 실사 정보와 같은 표식 · 사용자 지시 2026-12-03). */
+      value: hideQuantities ? (
+        <Chip variant="status" size="sm" status="idle">
+          {messages.stocktaking.inStatus.blindBadge}
+        </Chip>
+      ) : (
+        `${String(lot.initialQty)} ${describeReference(toReference(uomLookup, lot.uomId))}`
+      ),
     },
     { key: 'remarks', label: t.detail.remarks, value: orEmptyMark(lot.remarks), wide: true },
   ];
@@ -206,10 +219,19 @@ export const LotDetailPane = ({
         <InfoTable label={t.detail.attributes(lot.lotNo)} items={attributes} />
       </DetailBlock>
 
+      {countInput}
+
       {/* 유효기한 기준·수량 출처 안내문은 걷었다(사용자 지시 2026-11-18). */}
-      <DetailBlock title={t.detail.quantities} divided>
+      <DetailBlock
+        title={t.detail.quantities}
+        /* 블라인드 실사 중 안내는 제목 옆 ⓘ 말풍선으로(사용자 지시 2026-12-03). */
+        titleInfo={hideQuantities ? messages.stocktaking.inStatus.blindHidden : undefined}
+        divided
+      >
         {/* 상하 배치면 칸이 넓어 수량 여섯을 한 줄에 둔다(사용자 지시 2026-12-02). 좌우 배치는 두 짝씩. */}
-        <InfoTable label={t.detail.quantities} items={quantities} inline={isStacked} />
+        {!hideQuantities && (
+          <InfoTable label={t.detail.quantities} items={quantities} inline={isStacked} />
+        )}
       </DetailBlock>
 
       {/*
@@ -230,9 +252,11 @@ export const LotDetailPane = ({
         </div>
       </div>
 
-      <div className="stock-status-detail-block is-divided">
-        <LotHoldTable holds={detail.holds} uomLookup={uomLookup} />
-      </div>
+      {!hideQuantities && (
+        <div className="stock-status-detail-block is-divided">
+          <LotHoldTable holds={detail.holds} uomLookup={uomLookup} />
+        </div>
+      )}
 
       {hasReferenceError && (
         <div className="field-cell">

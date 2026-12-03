@@ -79,6 +79,18 @@ export const parseCountedQty = (raw: string): QtyParse => {
 };
 
 /**
+ * 실물 수량 칸이 받는 글자 — 숫자와 소수점 하나(사용자 지시 2026-12-03 · 음수를 칠 수 없게).
+ *
+ * 다른 수량 칸(공구 사용 `decimalOnly` · 생산 실적 정정 `sanitizeQty`)과 같이 숫자 · 점 밖의 글자를 떼어 `-`를 치거나
+ * 붙여 넣어도 음수가 되지 않는다. 그래도 음수가 들어오면(초안 등) `parseCountedQty`가 칸 오류를 내고 저장을 막는다.
+ */
+export const nonNegativeQtyText = (value: string): string => {
+  const [head, ...rest] = value.replace(/[^0-9.]/g, '').split('.');
+
+  return rest.length === 0 ? (head ?? '') : `${head ?? ''}.${rest.join('')}`;
+};
+
+/**
  * 고른 차이 사유의 해석 결과. 수량과 같은 형태로 **세 갈래**를 가른다 —
  * 「안 골랐다」가 오류가 아니어야 차이 없는 줄이 그대로 저장된다.
  */

@@ -13,7 +13,7 @@ import {
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
@@ -141,8 +141,6 @@ export interface AdjustHistoryPaneProps {
   /** [조정 이력에서 보기]로 들어오면 그 전표 하나를 바로 연다(명세 4-1 「전표번호로 열기」). */
   focus: { inventoryAdjustmentId: number; inventoryAdjustmentNo: string } | null;
   onClearFocus: () => void;
-  /** [재고조정] 단추 — 조정 관리 탭의 목록 제목 줄 오른쪽 끝에 둔다(사용자 지시 2026-12-03). */
-  adjustAction?: ReactNode;
 }
 
 export const AdjustHistoryPane = ({
@@ -150,7 +148,6 @@ export const AdjustHistoryPane = ({
   itemTypeCode,
   focus,
   onClearFocus,
-  adjustAction,
 }: AdjustHistoryPaneProps) => {
   const [pendingOnly, setPendingOnly] = useState(false);
   const [page, setPage] = useState(1);
@@ -288,12 +285,6 @@ export const AdjustHistoryPane = ({
                 {pendingCount === undefined ? t.pendingOnly : t.pendingOnlyCount(pendingCount)}
               </Chip>
             )}
-            {(pendingOnly || (pendingCount !== undefined && pendingCount > 0)) &&
-              adjustAction !== undefined &&
-              adjustAction !== null && (
-                <span className="stock-adjust-list-divider" aria-hidden="true" />
-              )}
-            {adjustAction}
           </span>
         </div>
         {list.isError ? (
@@ -410,6 +401,8 @@ const AdjustmentDetail = ({
     void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
     void queryClient.invalidateQueries({ queryKey: transactionKeys.listAll });
     void queryClient.invalidateQueries({ queryKey: ['stock-status-adjust'] });
+    /* 조정 상태가 실사의 마감 막힘 까닭 · 잠긴 줄을 바꾼다 — 실사 조회도 다시 읽는다(PR #1881 리뷰). */
+    void queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
     onRefresh();
   };
   const submit = useRequestAdjustmentApproval({

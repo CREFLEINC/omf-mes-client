@@ -1,12 +1,12 @@
 import { Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import type { ReactNode } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import type { StockCodeNames } from './code-names';
 import { qualityTone } from './code-tone';
 import { DetailBlock, InfoTable } from './detail-block';
 import {
-  LotDispositionActions,
   usePendingDecisions,
   type PendingDecision,
 } from './lot-disposition-actions';
@@ -18,8 +18,6 @@ const t = messages.stockStatus;
 
 export interface RowDetailPaneProps {
   row: BalanceView;
-  /** 상하 배치면 상세 칸이 넓어 품목코드 · 품목명을 한 줄에 둔다(사용자 지시 2026-12-02). */
-  isStacked?: boolean;
   warehouseId: number;
   scope: StockScope;
   itemCode: string;
@@ -28,16 +26,21 @@ export interface RowDetailPaneProps {
   locationName: string | null;
   uomLookup: ReferenceSource;
   codeNames: StockCodeNames;
+  /** 블라인드 실사를 고른 동안 수량을 가린다(omf-all-around#393 · 명세 2장). */
+  hideQuantities?: boolean;
+  /** 제목 줄 오른쪽 일 단추 — [실사 입력] · [재고 조정] · [재등록] · [폐기 요청](사용자 지시 2026-12-03). */
+  actions?: ReactNode;
+  /** 재고 정보 표 바로 아래 「실사 입력」 구획(열었을 때만). */
+  countInput?: ReactNode;
 }
 
 /**
  * 품목별 · 위치별에서 고른 줄의 상세(omf-all-around#375 · 사용자 지시 2026-12-02 「LOT별처럼 동작」).
- * 한 줄이 여러 LOT 의 합이라 LOT 상세 대신 **그 줄에 든 LOT** 과 **처리 대기 판정**을 보인다. 맨 위 [재등록] · [폐기 요청]은
- * 이 줄의 창고 · 품목으로 처리 대기 판정을 찾는다(여럿이면 고르는 창이 먼저 선다).
+ * 한 줄이 여러 LOT 의 합이라 LOT 상세 대신 **그 줄에 든 LOT** 과 **처리 대기 판정**을 보인다. 맨 위 일 단추는 화면이 넘긴다
+ * ([실사 입력] · [재고 조정] · [재등록] · [폐기 요청] · 사용자 지시 2026-12-03).
  */
 export const RowDetailPane = ({
   row,
-  isStacked = false,
   warehouseId,
   scope,
   itemCode,
@@ -45,7 +48,19 @@ export const RowDetailPane = ({
   locationName,
   uomLookup,
   codeNames,
+  hideQuantities = false,
+  actions,
+  countInput,
 }: RowDetailPaneProps) => {
+  /* 블라인드 실사 중에는 수량 대신 「블라인드」 표식(LOT 정보 초기 수량과 같다 · 사용자 지시 2026-12-03). */
+  const qty = (value: number): ReactNode =>
+    hideQuantities ? (
+      <Chip variant="status" size="sm" status="idle">
+        {messages.stocktaking.inStatus.blindBadge}
+      </Chip>
+    ) : (
+      value
+    );
   const lots = useBalanceList({
     groupBy: 'LOT',
     warehouseId,
@@ -134,43 +149,34 @@ export const RowDetailPane = ({
     <>
       <DetailBlock
         title={t.rowDetail.info}
-        actions={
-          <div className="stock-status-detail-actions">
-            {/* [폐기 요청]은 「폐기 전표 관리」 탭에 둔다 — 여기는 [재등록]만(사용자 지시 · omf-all-around#395). */}
-            <LotDispositionActions
-              target={{ warehouseId, itemId: row.itemId }}
-              scope={scope}
-              only="reinstate"
-            />
-          </div>
-        }
+        actions={actions}
       >
         <InfoTable
           label={t.rowDetail.summary}
           /*
            * 품목코드 · 품목명 · 위치는 한 줄씩(긴 품목명이 두 줄로 꺾이지 않게), 수량은 보유 · 단위 / 가용 · 보류로
-           * 짝짓는다. 상하 배치는 칸이 넓어 품목코드 · 품목명을 한 줄에 둔다(사용자 지시 2026-12-02).
+           * 짝짓는다. 칸 폭과 상관없이 같은 두 짝 칸 — 넓은 칸에서 줄마다 짝 수가 달라 세로선이 어긋나던 것(사용자 지시 2026-12-03).
            */
-          /* 상하 배치는 수량 넷(보유 · 단위 · 가용 · 보류)을 한 줄에 둔다(사용자 지시 2026-12-02). */
-          pairsPerRow={isStacked ? 4 : 2}
           items={[
             {
               key: 'itemCode',
               label: t.table.itemCode,
               value: <strong className="stock-status-item-code">{itemCode}</strong>,
-              wide: !isStacked,
+              wide: true,
             },
-            { key: 'itemName', label: t.table.itemName, value: itemName, wide: !isStacked },
+            { key: 'itemName', label: t.table.itemName, value: itemName, wide: true },
             ...(locationName === null
               ? []
               : [{ key: 'location', label: t.table.location, value: locationName, wide: true }]),
-            { key: 'onHand', label: t.detail.onHandQty, value: row.onHandQty, breakBefore: true },
+            { key: 'onHand', label: t.detail.onHandQty, value: qty(row.onHandQty), breakBefore: true },
             { key: 'uom', label: t.detail.uom, value: uom },
-            { key: 'available', label: t.detail.availableQty, value: row.availableQty },
-            { key: 'blocked', label: t.detail.blockedQty, value: row.blockedQty },
+            { key: 'available', label: t.detail.availableQty, value: qty(row.availableQty) },
+            { key: 'blocked', label: t.detail.blockedQty, value: qty(row.blockedQty) },
           ]}
         />
       </DetailBlock>
+
+      {countInput}
 
       <DetailBlock title={t.rowDetail.lots} divided>
         {lots.isPending ? (
@@ -182,7 +188,13 @@ export const RowDetailPane = ({
             <Table
               density="compact"
               aria-label={t.rowDetail.lots}
-              columns={lotColumns}
+              columns={
+                hideQuantities
+                  ? lotColumns.filter(
+                      (column) => !['onHand', 'available', 'blocked'].includes(column.key),
+                    )
+                  : lotColumns
+              }
               rows={lots.data?.items ?? []}
               getRowId={(lot) => String(lot.lotId ?? 'none')}
               empty={<EmptyState size="sm" title={t.rowDetail.noLots} />}
@@ -196,7 +208,12 @@ export const RowDetailPane = ({
           <Table
             density="compact"
             aria-label={t.rowDetail.pending}
-            columns={decisionColumns}
+            /* 블라인드 실사 동안 처리 대기 수량도 내지 않는다(다른 수량 칸과 같은 규칙 · 사용자 지시 2026-12-03). */
+            columns={
+              hideQuantities
+                ? decisionColumns.filter((column) => column.key !== 'qty')
+                : decisionColumns
+            }
             rows={pending.data ?? []}
             getRowId={(d) => String(d.dispositionDecisionId)}
             empty={<EmptyState size="sm" title={t.rowDetail.noPending} />}

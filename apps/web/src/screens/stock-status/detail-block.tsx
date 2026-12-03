@@ -1,16 +1,24 @@
 import { EmptyState, Icon } from '@crefle/web-ui';
 import { Fragment, type ReactNode } from 'react';
 
+import { InfoTip } from '../../patterns/info-tip';
+
 /**
  * 상세 칸의 한 구획 — 왼쪽 제목, 오른쪽 위 조작 단추. 단말 관리 상세 카드와 같은 틀이다(omf-all-around#375 · 사용자 지시 2026-12-02).
  */
 export const DetailBlock = ({
   title,
+  hideTitle = false,
+  titleInfo,
   actions,
   divided = false,
   children,
 }: {
   title: string;
+  /** 탭 이름이 이미 같은 말을 해 제목 줄을 보이지 않는다 — `title`은 구획의 접근 이름으로만 쓴다(omf-all-around#393). */
+  hideTitle?: boolean;
+  /** 제목 오른쪽 ⓘ — 올리거나 초점을 주면 이 글을 말풍선으로 보인다(사용자 지시 2026-12-03). */
+  titleInfo?: string;
   actions?: ReactNode;
   /** 앞 구획과 가는 선으로 가른다(상세 칸의 둘째 구획부터 · 사용자 지시 2026-12-02). */
   divided?: boolean;
@@ -20,10 +28,19 @@ export const DetailBlock = ({
     className={divided ? 'stock-status-detail-block is-divided' : 'stock-status-detail-block'}
     aria-label={title}
   >
-    <div className="stock-status-detail-head">
-      <h3 className="stock-status-detail-title">{title}</h3>
-      {actions}
-    </div>
+    {!hideTitle && (
+      <div className="stock-status-detail-head">
+        {titleInfo === undefined ? (
+          <h3 className="stock-status-detail-title">{title}</h3>
+        ) : (
+          <span className="info-label">
+            <h3 className="stock-status-detail-title">{title}</h3>
+            <InfoTip text={titleInfo} />
+          </span>
+        )}
+        {actions}
+      </div>
+    )}
     {children}
   </section>
 );

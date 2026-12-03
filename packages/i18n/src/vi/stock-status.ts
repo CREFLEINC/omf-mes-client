@@ -10,13 +10,14 @@ import type { Translated } from './translated';
 export const stockStatus: Translated<typeof ko.stockStatus> = {
   title: 'Tra cứu tồn kho · trạng thái',
   breadcrumbRoot: 'Quản lý mua hàng / vật tư',
+  productHeader: { title: 'Quản lý hiện trạng thành phẩm', breadcrumbRoot: 'Quản lý bán hàng / xuất hàng' },
   /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
   detailTabs: {
     info: 'Thông tin LOT',
     history: 'Lịch sử nhập xuất',
-    disposal: 'Quản lý phiếu hủy',
+    disposal: 'Lịch sử hủy',
     stockInfo: 'Thông tin tồn kho',
-    adjustHistory: 'Quản lý điều chỉnh',
+    adjustHistory: 'Lịch sử điều chỉnh',
   },
   panes: {
     search: 'Điều kiện tra cứu',
@@ -69,6 +70,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   pick: {
     reinstateTitle: 'Chọn quyết định để đăng ký lại',
     disposalTitle: 'Chọn quyết định để yêu cầu hủy',
+    postTitle: 'Chọn phiếu để xuất khác',
     close: 'Hủy bỏ',
     next: 'Tiếp',
     option: (lotNo: string, typeName: string, qty: number): string =>
