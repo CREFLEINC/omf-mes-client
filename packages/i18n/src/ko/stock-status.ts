@@ -424,6 +424,7 @@ export const stockStatus = {
       lot: 'LOT 번호',
       onHand: '현재 보유',
       reserved: '예약',
+      picked: '피킹',
       blocked: '보류',
       qty: '조정 수량',
       after: '조정 후 예상',

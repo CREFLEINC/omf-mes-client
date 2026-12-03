@@ -298,6 +298,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       lot: 'Số LOT',
       onHand: 'Tồn hiện tại',
       reserved: 'Đặt trước',
+      picked: 'Đã lấy',
       blocked: 'Tạm giữ',
       qty: 'SL điều chỉnh',
       after: 'Dự kiến sau điều chỉnh',

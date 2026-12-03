@@ -355,7 +355,9 @@ export const AdjustDialog = ({
             header: t.table.location,
             width: '140px',
             align: 'center' as const,
-            render: (row: AdjustRow) => row.locationLabel,
+            render: (row: AdjustRow) => (
+              <span className="stock-adjust-nowrap">{row.locationLabel}</span>
+            ),
           },
         ]),
     {
@@ -363,7 +365,7 @@ export const AdjustDialog = ({
       header: t.table.lot,
       width: '160px',
       align: 'center',
-      render: (row) => row.lotNo ?? EMPTY,
+      render: (row) => <span className="stock-adjust-nowrap">{row.lotNo ?? EMPTY}</span>,
     },
     {
       key: 'onHand',
@@ -378,6 +380,14 @@ export const AdjustDialog = ({
       width: '80px',
       align: 'end',
       render: (row) => withUom(String(row.reserved), row.uomId),
+    },
+    /* 피킹도 줄일 수 없는 수량이다 — 「예약 · 피킹 · 보류」 경고의 근거가 표에 보이게 둔다(클릭 시험에서 찾음). */
+    {
+      key: 'picked',
+      header: t.table.picked,
+      width: '80px',
+      align: 'end',
+      render: (row) => withUom(String(row.picked), row.uomId),
     },
     {
       key: 'blocked',
