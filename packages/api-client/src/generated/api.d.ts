@@ -53317,6 +53317,11 @@ export interface components {
       /** @example true */
       isActive: boolean;
       /**
+       * @description 어디서든 사용 가능한 단말(POP). 켜져 있으면 공정을 고르지 않고 모든 공정에서 모든 기능을 쓴다 — 나중에 새로 생기는 공정도 자동으로 포함된다(서버가 공정 구성 줄을 채워 둔다). 근거: omf-all-around#402(1단계)
+       * @example false
+       */
+      isAnyProcess: boolean;
+      /**
        * Format: date-time
        * @description 마지막으로 토큰을 발급한 시각
        * @example 2026-08-13T09:12:00+09:00
@@ -53359,6 +53364,11 @@ export interface components {
       terminalTypeCode: string;
       /** @description 값 = `RUNNING`·`STOPPED`. 값 목록은 `GET /mdm/code-values?codeGroupCode=TERMINAL_STATUS` 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
       statusCode: string;
+      /**
+       * @description 어디서든 사용 가능한 단말로 만든다(POP 만 — 다른 유형이면 400 isAnyProcess INVALID). 생략하면 false. 켜면 모든 공정의 구성 줄을 모든 기능 켬으로 채운다. 근거: omf-all-around#402
+       * @example false
+       */
+      isAnyProcess?: boolean;
     };
     /** @description ⛔ 단말 코드는 받지 않는다 — 키는 바꾸지 않는다(공유계약 B-4). */
     TerminalUpdate: {
@@ -53388,6 +53398,11 @@ export interface components {
       terminalTypeCode: string;
       /** @description 값 = `RUNNING`·`STOPPED`. 값 목록은 `GET /mdm/code-values?codeGroupCode=TERMINAL_STATUS` 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
       statusCode: string;
+      /**
+       * @description 어디서든 사용 가능한 단말(POP 만 — 다른 유형이면 400 isAnyProcess INVALID). 생략하면 지금 값을 둔다. 켜면 모든 공정의 구성 줄을 모든 기능 켬으로 채운다. 끄면 채워 둔 줄이 그대로 남는다 — 공정 구성 저장으로 줄인다. 근거: omf-all-around#402
+       * @example false
+       */
+      isAnyProcess?: boolean;
     };
     /** @description 기기에 넣을 등록용 토큰. ⭐ 관리웹이 이것을 받아 «QR 로 그려» 보이고 기기가 스캔해 읽는다 — 기기는 서버를 부르지 않는다. 그래서 토큰 없이 열리는 경로가 생기지 않는다. 근거: M-CO-01 §5-2 B안 */
     TerminalRegistrationToken: {

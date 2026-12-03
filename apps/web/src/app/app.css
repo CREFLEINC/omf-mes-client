@@ -19553,6 +19553,15 @@ dialog.terminal-map-wizard:has(.terminal-map-matrix) {
   max-width: min(66rem, calc(100vw - 2rem));
 }
 
+/* 어디서든 사용 가능한 단말 체크와 그 아래 안내(omf-all-around#402) — 단말 상세 · 단말 추가 창이 같이 쓴다. */
+.terminal-map-any-process-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
 /* 바닥글 왼쪽 — 둘째 단계의 [이전]. */
 .terminal-map-wizard [class*='_footer_'] > .terminal-map-wizard-back {
   margin-right: auto;

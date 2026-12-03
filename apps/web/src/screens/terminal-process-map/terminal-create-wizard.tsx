@@ -1,17 +1,13 @@
-import { Button, Dialog, EmptyState, Icon } from '@crefle/web-ui';
+import { Button, Checkbox, Dialog, EmptyState, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
-import type { FlagKey } from './flags';
 import {
   addProcess,
-  hasNoFlag,
   hasProcess,
   removeProcess,
-  setRow,
   splitRowErrors,
-  toggleFlag,
   toReplaceBody,
   type GridDraft,
 } from './grid-draft';
@@ -87,6 +83,8 @@ export const TerminalCreateWizard = ({
 
   const [step, setStep] = useState<Step>('info');
   const [grid, setGrid] = useState<GridDraft>([]);
+  /** 어디서든 사용 가능한 단말(omf-all-around#402) — 켜면 공정을 고르지 않는다. */
+  const [anyProcess, setAnyProcess] = useState(false);
   const [addTarget, setAddTarget] = useState('');
   const [gridNotice, setGridNotice] = useState<string | null>(null);
   const [created, setCreated] = useState<{ id: number; code: string } | null>(null);
@@ -147,7 +145,10 @@ export const TerminalCreateWizard = ({
     if (createdId === null) {
       rowsToSave.current = rows;
       processesSaved.current = false;
-      create.write(toCreateBody(draft));
+      create.write({
+        ...toCreateBody(draft),
+        ...(isPop && anyProcess ? { isAnyProcess: true } : {}),
+      });
       return;
     }
 
@@ -173,9 +174,7 @@ export const TerminalCreateWizard = ({
   };
 
   const serverRowErrors = splitRowErrors(replace.error, sentProcessIds.current);
-  const noFlagIds = grid.filter(hasNoFlag).map((row) => row.processId);
   const rowErrors = new Map(serverRowErrors.rows);
-  for (const processId of noFlagIds) rowErrors.set(processId, t.grid.noFlag);
 
   const addableProcesses = processes.entries.filter(
     (entry) => !grid.some((row) => String(row.processId) === entry.value),
@@ -268,7 +267,8 @@ export const TerminalCreateWizard = ({
           {t.wizard.back}
         </Button>
         {isBusy && <p className="field-note form-actions-secondary">{t.wizard.saving}</p>}
-        {createdId === null && (
+        {/* 어디서든 사용 가능한 단말이면 고를 공정이 없다 — 건너뛰기가 뜻이 없다. */}
+        {createdId === null && !anyProcess && (
           <Button
             variant="text"
             disabled={isBusy}
@@ -282,9 +282,9 @@ export const TerminalCreateWizard = ({
         )}
         <Button
           loading={isBusy}
-          disabled={isBusy || noFlagIds.length > 0}
+          disabled={isBusy}
           onClick={() => {
-            register(grid);
+            register(anyProcess ? [] : grid);
           }}
         >
           {registerLabel}
@@ -355,52 +355,65 @@ export const TerminalCreateWizard = ({
           {banners}
           <div className="terminal-map-settings-head terminal-map-grid-head">
             <h3 className="terminal-map-settings-title">
-              {t.wizard.summary(draft.terminalCode, grid.length)}
+              {anyProcess ? draft.terminalCode : t.wizard.summary(draft.terminalCode, grid.length)}
             </h3>
-            <SelectField
-              label={t.grid.add}
-              options={addableProcesses.map((entry) => ({
-                value: entry.value,
-                label: entry.label,
-              }))}
-              value={addTarget}
-              note={lookupNote(processes, t.grid.processLookupFailed)}
-              error={gridNotice ?? undefined}
-              placeholder={t.grid.addPlaceholder}
-              className="terminal-map-add-field"
-              disabled={isBusy || createdId !== null}
-              onChange={addRow}
-            />
+            {!anyProcess && (
+              <SelectField
+                label={t.grid.add}
+                options={addableProcesses.map((entry) => ({
+                  value: entry.value,
+                  label: entry.label,
+                }))}
+                value={addTarget}
+                note={lookupNote(processes, t.grid.processLookupFailed)}
+                error={gridNotice ?? undefined}
+                placeholder={t.grid.addPlaceholder}
+                className="terminal-map-add-field"
+                disabled={isBusy || createdId !== null}
+                onChange={addRow}
+              />
+            )}
           </div>
-          <div className="terminal-map-grid-table">
-            <ProcessGrid
-              rows={grid}
-              rowErrors={rowErrors}
-              processWidth="200px"
+          <div className="terminal-map-any-process-block">
+            <Checkbox
+              className="terminal-map-any-process"
+              checked={anyProcess}
               disabled={isBusy || createdId !== null}
-              onToggle={(processId, key: FlagKey) => {
-                setGrid(toggleFlag(grid, processId, key));
+              onChange={(event) => {
+                setAnyProcess(event.currentTarget.checked);
               }}
-              onToggleRow={(processId, rowOpen) => {
-                setGrid(setRow(grid, processId, rowOpen));
-              }}
-              onRemove={(processId) => {
-                setGrid(removeProcess(grid, processId));
-              }}
-              empty={
-                <EmptyState
-                  size="sm"
-                  className="terminal-map-grid-empty"
-                  icon={
-                    <span className="inspection-standard-empty-icon">
-                      <Icon name="checklist" size={20} />
-                    </span>
-                  }
-                  title={t.grid.emptyTitle}
-                />
-              }
-            />
+            >
+              {t.grid.anyProcess}
+            </Checkbox>
+            <p className="iqc-inspection-action-note" data-tone="info">
+              <Icon name="info" size={16} aria-hidden />
+              {anyProcess ? t.grid.anyProcessNote : t.grid.allFunctionsNote}
+            </p>
           </div>
+          {!anyProcess && (
+            <div className="terminal-map-grid-table">
+              <ProcessGrid
+                rows={grid}
+                rowErrors={rowErrors}
+                disabled={isBusy || createdId !== null}
+                onRemove={(processId) => {
+                  setGrid(removeProcess(grid, processId));
+                }}
+                empty={
+                  <EmptyState
+                    size="sm"
+                    className="terminal-map-grid-empty"
+                    icon={
+                      <span className="inspection-standard-empty-icon">
+                        <Icon name="checklist" size={20} />
+                      </span>
+                    }
+                    title={t.grid.emptyTitle}
+                  />
+                }
+              />
+            </div>
+          )}
         </>
       )}
 

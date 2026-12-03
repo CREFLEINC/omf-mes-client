@@ -13,7 +13,7 @@ export const terminalProcessMap = {
   panes: {
     list: '단말 목록',
     terminal: '단말 정보',
-    grid: '공정별 기능 구성',
+    grid: '사용 공정',
     /* 위 조회 묶음(사용자 역할 권한 관리와 같은 틀 · omf-all-around#333). */
     search: '단말 조회 조건',
     settings: '단말 설정',
@@ -127,7 +127,7 @@ export const terminalProcessMap = {
   wizard: {
     stepsLabel: '등록 단계',
     stepInfo: '단말 정보',
-    stepProcesses: '공정 기능',
+    stepProcesses: '사용 공정',
     stepConnect: '기기 연결',
     /** 창고에서 쓰는 단말은 공정이 뜻이 없다 — 공정 기능 단계 옆에 붙여 건너뜀을 알린다. */
     popOnly: '(POP만)',
@@ -165,6 +165,12 @@ export const terminalProcessMap = {
 
   grid: {
     process: '공정',
+    /** 어디서든 사용 가능한 단말(omf-all-around#402) — 켜면 공정을 고르지 않는다. */
+    anyProcess: '어디서든 사용 가능한 단말',
+    anyProcessNote: '모든 공정에서 모든 기능을 씁니다. 새로 생기는 공정도 자동으로 포함됩니다.',
+    /** 1단계(omf-all-around#402) — 공정별 기능 권한은 고르지 않는다. */
+    allFunctionsNote:
+      '배정한 공정에서는 모든 기능(작업 시작 · 투입 · 실적 · 마감 · 반납 등)을 씁니다.',
     /** 여덟 칸을 하나씩 누르지 않게 한 줄을 통째로 여닫는다. */
     openAll: '모든 기능',
     add: '공정 추가',
@@ -184,9 +190,9 @@ export const terminalProcessMap = {
     duplicate: '이미 추가된 공정입니다.',
     noFlag: '작업지시 마감 말고 기능을 하나 이상 켜세요',
     selectTerminalTitle: '단말을 선택해 주세요.',
-    selectTerminal: '선택한 단말의 정보와 공정별 기능을 확인할 수 있습니다.',
+    selectTerminal: '선택한 단말의 정보와 사용 공정을 확인할 수 있습니다.',
     noTerminalTitle: '단말이 없습니다.',
-    loadFailed: '기능 구성을 불러오지 못했습니다.',
+    loadFailed: '사용 공정을 불러오지 못했습니다.',
     processLookupFailed: '공정 목록을 불러오지 못해 지금은 공정을 추가할 수 없습니다.',
     lockLoading: '단말 구성을 불러오는 중입니다. 잠시 뒤 저장하세요.',
     lockFailed: '단말 구성을 불러오지 못해 저장할 수 없습니다. 다시 시도해 주세요.',
