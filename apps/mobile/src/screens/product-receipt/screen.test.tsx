@@ -52,9 +52,8 @@ vi.mock('../../patterns/plant', () => ({
 
 const page = { page: 1, size: 200, total: 1, totalElements: 1, totalPages: 1 };
 
-const UNIT_NO = 'HU-2026-000710';
 const LOT_NO = 'FG-2026-000311';
-/** 두 번째 생산 LOT(같은 품목). `secondLot` 을 켜면 찾을 수 있다. */
+/** 두 번째 생산 LOT. `secondLot` · `twoItems` 를 켜면 찾을 수 있다. */
 const LOT_NO_2 = 'FG-2026-000312';
 const LOC_CODE = 'FG-A-02-01';
 
@@ -65,29 +64,26 @@ interface Options {
   noWholeLocation?: boolean;
   /** LOT 이 아직 검사 대기다. */
   pending?: boolean;
-  /** LOT 번호를 받지 못한다 - 연결이 끊긴 자리를 흉내 낸다. */
+  /** LOT 상세를 받지 못한다 - 연결이 끊긴 자리를 흉내 낸다. */
   lotFailed?: boolean;
   /** 입고 응답이 적치 지시를 싣지 않는다. */
   noPutawayTask?: boolean;
   /** 적치 완료를 서버가 거절한다 - 입고는 섰고 적치만 되돌아온다. */
   putawayRejected?: boolean;
-  /** 인식표에 담긴 것이 없다. */
-  emptyUnit?: boolean;
   /** 보낸 요청을 모은다. */
   seen?: Request[];
   /** 물어본 주소를 모은다. */
   asked?: string[];
-  /** 스캔한 위치의 보관 품목. 기본은 이 인식표의 품목(2101) 하나, 빈 목록은 품목을 가리지 않는 위치다. */
+  /** 스캔한 위치의 보관 품목. 기본은 이 LOT 의 품목(2101) 하나, 빈 목록은 품목을 가리지 않는 위치다. */
   designated?: number[];
   /** 이 LOT 이 이미 재고로 서 있다 - 다른 기기가 먼저 입고한 갈래다. */
   alreadyStocked?: boolean;
   /** 재고 조회가 닿지 않는다 - 오프라인에서 이 판정을 할 수 없는 자리다. */
   stockUnreachable?: boolean;
-  /** 한 인식표에 품목이 둘이다 - 어느 규칙으로 재야 할지 정해진 것이 없는 자리다. */
+  /** 두 번째 생산 LOT 이 다른 품목(2102)이다 - 담은 줄의 품목이 둘이 된다. */
   twoItems?: boolean;
   /**
-   * 생산 LOT 라벨(FG-2026-000311)을 LOT 번호로 찾을 수 있다(omf-all-around#293). 기본은 생산 완료 ·
-   * 양품 480 인 생산 LOT 이다.
+   * 생산 LOT 라벨(FG-2026-000311)의 모양(omf-all-around#293). 기본은 생산 완료 · 양품 480 인 생산 LOT 이다.
    */
   scanLot?: {
     completed?: boolean;
@@ -96,7 +92,7 @@ interface Options {
     /** 공정 반제품(피처 016)이면 만든 공정 순번. */
     operationSeq?: number;
   };
-  /** 두 번째 생산 LOT(8202 · FG-2026-000312)도 찾을 수 있다. */
+  /** 두 번째 생산 LOT(8202 · FG-2026-000312, 같은 품목)도 찾을 수 있다. */
   secondLot?: boolean;
   /** 이 LOT 들만 이미 재고로 서 있다(`alreadyStocked` 는 전부). */
   stockedLotIds?: number[];
@@ -127,69 +123,26 @@ const routes = (options: Options = {}): StubRoute[] => [
         page,
       }),
   },
+  /* ⛔ 포장(HU)은 서버에서 걷어 낸다(사용자 결정 2026-12-03) — 묻기만 해도 기록해 시험이 잡는다. */
   {
-    match: (req) => new URL(req.url).pathname === '/inventory/handling-units',
+    match: (req) => new URL(req.url).pathname.startsWith('/inventory/handling-units'),
     respond: (req) => {
       options.asked?.push(req.url);
 
-      return jsonResponse({
-        items: [
-          /* 부분 검색이라 이웃 번호가 함께 온다. 화면이 정확 일치만 골라야 한다. */
-          {
-            handlingUnitId: 6002,
-            handlingUnitNo: `${UNIT_NO}-A`,
-            handlingUnitTypeCode: 'PALLET',
-            statusCode: 'ACTIVE',
-          },
-          {
-            handlingUnitId: 6001,
-            handlingUnitNo: UNIT_NO,
-            handlingUnitTypeCode: 'PALLET',
-            statusCode: 'ACTIVE',
-          },
-        ],
-        page,
-      });
+      return jsonResponse(
+        { code: 'NOT_FOUND', message: '없는 경로입니다.', errors: [] },
+        { status: 404 },
+      );
     },
-  },
-  {
-    match: (req) => /\/inventory\/handling-units\/\d+\/contents/.test(new URL(req.url).pathname),
-    respond: () =>
-      jsonResponse({
-        items:
-          options.emptyUnit === true
-            ? []
-            : [
-                {
-                  handlingUnitContentId: 6101,
-                  handlingUnitId: 6001,
-                  itemId: 2101,
-                  lotId: 8201,
-                  qty: 500,
-                  uomId: 1001,
-                },
-                ...(options.twoItems === true
-                  ? [
-                      {
-                        handlingUnitContentId: 6102,
-                        handlingUnitId: 6001,
-                        itemId: 2102,
-                        lotId: 8202,
-                        qty: 200,
-                        uomId: 1001,
-                      },
-                    ]
-                  : []),
-              ],
-      }),
   },
   {
     match: (req) => new URL(req.url).pathname === '/trace/lots',
     respond: (req) => {
       options.asked?.push(req.url);
       const lotNo = new URL(req.url).searchParams.get('lotNo');
-      const second = options.secondLot === true && lotNo === LOT_NO_2;
-      const found = options.scanLot !== undefined && (lotNo === LOT_NO || second);
+      const second =
+        (options.secondLot === true || options.twoItems === true) && lotNo === LOT_NO_2;
+      const found = lotNo === LOT_NO || second;
 
       return jsonResponse({
         items: found
@@ -197,7 +150,7 @@ const routes = (options: Options = {}): StubRoute[] => [
               {
                 lotId: second ? 8202 : 8201,
                 lotNo: second ? LOT_NO_2 : LOT_NO,
-                itemId: 2101,
+                itemId: second && options.twoItems === true ? 2102 : 2101,
                 lotTypeCode: options.scanLot?.lotTypeCode ?? 'PRODUCTION',
                 plantId: 1001,
                 initialQty: 500,
@@ -220,35 +173,31 @@ const routes = (options: Options = {}): StubRoute[] => [
         throw new TypeError('Failed to fetch');
       }
 
-      const scanLot = options.scanLot;
+      const scanLot = options.scanLot ?? {};
 
       return jsonResponse({
         lot: {
           lotId: second ? 8202 : 8201,
           lotNo: second ? LOT_NO_2 : LOT_NO,
-          itemId: 2101,
-          lotTypeCode: scanLot?.lotTypeCode ?? (scanLot === undefined ? 'PRODUCT' : 'PRODUCTION'),
-          ...(scanLot === undefined
+          itemId: second && options.twoItems === true ? 2102 : 2101,
+          lotTypeCode: scanLot.lotTypeCode ?? 'PRODUCTION',
+          completedAt: scanLot.completed === false ? null : '2026-11-17T09:00:00+07:00',
+          ...(scanLot.operationSeq === undefined
             ? {}
             : {
-                completedAt: scanLot.completed === false ? null : '2026-11-17T09:00:00+07:00',
-                ...(scanLot.operationSeq === undefined
-                  ? {}
-                  : {
-                      producedOperation: {
-                        workOrderId: 9001,
-                        operationSeq: scanLot.operationSeq,
-                        processCode: 'P10',
-                        processName: '가공',
-                      },
-                    }),
-                progress: {
-                  goodQty: scanLot.goodQty ?? 480,
-                  achievementRate: 0.96,
-                  varianceQty: -20,
-                  completionJudgmentCode: 'UNDER',
+                producedOperation: {
+                  workOrderId: 9001,
+                  operationSeq: scanLot.operationSeq,
+                  processCode: 'P10',
+                  processName: '가공',
                 },
               }),
+          progress: {
+            goodQty: scanLot.goodQty ?? 480,
+            achievementRate: 0.96,
+            varianceQty: -20,
+            completionJudgmentCode: 'UNDER',
+          },
           plantId: 1001,
           initialQty: 500,
           uomId: 1001,
@@ -421,7 +370,7 @@ const mount = (options: Options = {}) =>
   );
 
 const scanUnit = (value: string) => {
-  const field = screen.getByLabelText(/인식표 스캔/) as HTMLInputElement;
+  const field = screen.getByLabelText(/LOT 라벨 스캔/) as HTMLInputElement;
   field.focus();
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, value);
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
@@ -434,8 +383,8 @@ const pickWarehouse = async (user: ReturnType<typeof userEvent.setup>) => {
 
 const openUnit = async (user: ReturnType<typeof userEvent.setup>) => {
   await pickWarehouse(user);
-  scanUnit(UNIT_NO);
-  await screen.findByText(`인식표 ${UNIT_NO}`);
+  scanUnit(LOT_NO);
+  await screen.findByLabelText(/FG-1001 · FG-2026-000311 실물 수량/);
 };
 
 const pickLocation = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -461,61 +410,6 @@ beforeEach(() => {
 });
 
 describe('제품 입고·적치 화면', () => {
-  /* 계약에 정확 일치 축이 없어 부분 검색으로 받는다. 화면이 정확 일치만 골라야 한다. */
-  it('부분 검색 결과에서 정확히 일치하는 인식표만 고른다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await openUnit(user);
-
-    expect(await screen.findByLabelText(/FG-1001 · FG-2026-000311 실물 수량/)).toBeTruthy();
-  });
-
-  it('담긴 수량을 기본으로 채운다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await openUnit(user);
-
-    const field = (await screen.findByLabelText(
-      /FG-1001 · FG-2026-000311 실물 수량/,
-    )) as HTMLInputElement;
-
-    expect(field.value).toBe('500');
-  });
-
-  /*
-   * LOT 번호를 못 받으면 그 자리에 대리키가 들어가 있었다. 사람이 읽을 수 없는 숫자가 LOT
-   * 번호인 척해, 라벨에 찍힌 34자리와 견줄 것처럼 보인다.
-   */
-  it('LOT 번호를 못 받으면 대리키를 보이지 않는다', async () => {
-    const user = userEvent.setup();
-    mount({ lotFailed: true });
-    await openUnit(user);
-
-    const field = await screen.findByLabelText(/실물 수량/);
-
-    /* LOT 상세는 줄이 선 뒤에 묻는다(omf-all-around#293) — 실패가 돌아올 때까지 기다린다. */
-    await waitFor(() => {
-      expect(field.getAttribute('aria-label')).toContain('연결되면 표시됩니다');
-    });
-    expect(field.getAttribute('aria-label')).not.toContain('8201');
-    expect(screen.queryByText(/8201/)).toBeNull();
-  });
-
-  /* 실물이 다르면 실물대로 받는다. 사유를 담을 자리가 계약에 없다. */
-  it('인식표 수량과 다르면 말하되 막지 않는다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await openUnit(user);
-
-    const field = await screen.findByLabelText(/FG-1001 · FG-2026-000311 실물 수량/);
-    await user.clear(field);
-    await user.type(field, '498');
-    await pickLocation(user);
-
-    expect(await screen.findByText(/인식표 수량과 다릅니다/)).toBeTruthy();
-    await readyToSubmit();
-  });
-
   it('수량이 0 이면 완료할 수 없다', async () => {
     const user = userEvent.setup();
     mount();
@@ -683,14 +577,6 @@ describe('제품 입고·적치 화면', () => {
     expect(await screen.findByText('입고를 저장하지 못했습니다')).toBeTruthy();
   });
 
-  it('담긴 것이 없는 인식표는 그 사실을 말한다', async () => {
-    const user = userEvent.setup();
-    mount({ emptyUnit: true });
-    await openUnit(user);
-
-    expect(await screen.findByText(/담긴 물건이 없습니다/)).toBeTruthy();
-  });
-
   /*
    * 피처 009 T058 · FR-017b — 품목 지정은 안내다. 「지정 품목만 받기」를 켠 위치만 지정 밖 품목을 막고(서버 코어도 거절),
    * 꺼진 위치는 확인 한 번 뒤 받는다. 제품 입고는 보관 품목을 더하지 않는다.
@@ -789,17 +675,6 @@ describe('제품 입고·적치 화면', () => {
     expect(await screen.findByText('입고하고 적치했습니다')).toBeTruthy();
   });
 
-  /* 이 화면이 재고를 세우는 지점이다. 두 번 서면 같은 제품이 두 벌이 된다. */
-  it('다른 기기가 먼저 입고한 LOT 은 막는다', async () => {
-    const user = userEvent.setup();
-    mount({ alreadyStocked: true });
-    await openUnit(user);
-    await pickLocation(user);
-
-    expect(await screen.findByText('이미 입고 처리된 제품 LOT 입니다')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
-  });
-
   /* 확인하지 못한 것을 서 있지 않은 것으로 읽지 않는다. 다만 막지도 않는다. */
   it('이미 입고됐는지 확인하지 못하면 그 사실을 밝히되 막지는 않는다', async () => {
     const user = userEvent.setup();
@@ -820,7 +695,7 @@ describe('제품 입고·적치 화면', () => {
     await user.click(await screen.findByLabelText(/FG-1001 · FG-2026-000311 실물 수량/));
     await user.click(await screen.findByRole('button', { name: '8' }));
 
-    expect(await screen.findByDisplayValue('5008')).toBeTruthy();
+    expect(await screen.findByDisplayValue('4808')).toBeTruthy();
   });
 
   /*
@@ -831,8 +706,12 @@ describe('제품 입고·적치 화면', () => {
     const user = userEvent.setup();
     mount({ twoItems: true });
     await openUnit(user);
+    scanUnit(LOT_NO_2);
 
-    const fields = await screen.findAllByLabelText(/실물 수량/);
+    await waitFor(() => {
+      expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(2);
+    });
+    const fields = screen.getAllByLabelText(/실물 수량/);
     await user.click(fields[0] as HTMLInputElement);
 
     await user.click(screen.getByRole('button', { name: '다음 라인' }));
@@ -843,22 +722,26 @@ describe('제품 입고·적치 화면', () => {
   });
 
   /* 기기를 허리에 매단 채 읽는다. 화면에만 적으면 통과한 줄 알고 다음 동작으로 넘어간다. */
-  it('인식표를 찾지 못한 것을 소리로도 알린다', async () => {
+  it('LOT 을 찾지 못한 것을 소리로도 알린다', async () => {
     const user = userEvent.setup();
     mount();
     await pickWarehouse(user);
 
-    scanUnit('HU-2026-999999');
+    scanUnit('FG-2026-999999');
 
-    await screen.findByText('HU-2026-999999 에 맞는 LOT·인식표를 찾지 못했습니다');
+    await screen.findByText('FG-2026-999999 에 맞는 LOT을 찾지 못했습니다');
     expect(tone.played).toBeGreaterThan(0);
   });
 
-  /* 인식표에 품목이 여럿이면 전부 보관 품목이어야 한다. */
-  it('FR-017b·T058 한 인식표의 품목 중 하나라도 보관 품목이 아니면 확인을 묻는다', async () => {
+  /* 담은 줄의 품목이 여럿이면 전부 보관 품목이어야 한다. */
+  it('FR-017b·T058 담은 LOT 의 품목 중 하나라도 보관 품목이 아니면 확인을 묻는다', async () => {
     const user = userEvent.setup();
     mount({ twoItems: true });
     await openUnit(user);
+    scanUnit(LOT_NO_2);
+    await waitFor(() => {
+      expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(2);
+    });
     await pickLocation(user);
 
     /* T058 — 옵션이 꺼진 위치라 막지 않고 확인을 묻는다. 확인 전에는 입고하지 않는다. */
@@ -866,8 +749,32 @@ describe('제품 입고·적치 화면', () => {
     expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
   });
 
+  /* LOT 상세를 못 받으면 줄을 지어내지 않는다 — 대리키가 LOT 번호인 척하면 라벨과 견줄 것처럼 보인다. */
+  it('LOT 을 불러오지 못하면 담지 않고 그 사실을 말한다', async () => {
+    const user = userEvent.setup();
+    mount({ lotFailed: true });
+    await pickWarehouse(user);
+
+    scanUnit(LOT_NO);
+
+    expect(await screen.findByRole('region', { name: '담지 않음' })).toBeTruthy();
+    expect(screen.queryByLabelText(/실물 수량/)).toBeNull();
+    expect(screen.queryByText(/8201/)).toBeNull();
+  });
+
+  /* ⛔ 서버가 포장(HU) 경로를 지운다(사용자 결정 2026-12-03) — 조회가 남으면 404 로 입고가 막힌다. */
+  it('⛔ 상자(HU) 조회 없이 생산 LOT 으로 바로 찾는다', async () => {
+    const user = userEvent.setup();
+    const asked: string[] = [];
+    mount({ asked });
+    await openUnit(user);
+
+    expect(asked.some((url) => url.includes('/inventory/handling-units'))).toBe(false);
+    expect(asked.some((url) => url.includes('/trace/lots'))).toBe(true);
+  });
+
   /*
-   * 생산 포장을 없애 상자가 생기지 않는다 — 제품은 생산 LOT 라벨로 들어온다(omf-all-around#293).
+   * 포장을 없애 상자가 생기지 않는다 — 제품은 생산 LOT 라벨로 들어온다(omf-all-around#293).
    */
   describe('생산 LOT 라벨로 입고', () => {
     const scanLotLabel = async (user: ReturnType<typeof userEvent.setup>) => {

@@ -54,8 +54,7 @@ const location = (overrides: Partial<Location> = {}): Location => ({
 });
 
 const line = (overrides: Partial<DraftLine> = {}): DraftLine => ({
-  key: 'unit-6101',
-  from: 'unit',
+  key: 'lot-8201',
   itemId: 2101,
   lotId: 8201,
   uomId: 1001,
@@ -88,7 +87,7 @@ describe('실물 수량 검사', () => {
 });
 
 /* 생산이 500 을 넘겼는데 실물이 498 이면 실물대로 받는다. 사유를 담을 자리가 없다. */
-describe('인식표 수량과의 차이', () => {
+describe('양품 실적과의 차이', () => {
   it('다르면 다르다고 본다', () => {
     expect(differsFromExpected(line({ qty: '498' }))).toBe(true);
   });
@@ -322,7 +321,7 @@ describe('보낼 것', () => {
     expect(body.plantId).toBe(1001);
   });
 
-  /* 한쪽만 채우면 없는 행을 가리킨다. 인식표에서 생산 실적 식별자를 얻을 길이 없다. */
+  /* 한쪽만 채우면 없는 행을 가리킨다. LOT 라벨에서 생산 실적 식별자를 얻을 길이 없다. */
   it('원천 문서 두 칸을 함께 비운다', () => {
     const draft = toReceiptDraft(warehouse(), location(), [line()], 1001, now, '100028');
     const body = draft.body as {
@@ -382,7 +381,7 @@ describe('위치의 보관 품목', () => {
     expect(verdictOf([2003], [2003])).toBe(MATCHED);
   });
 
-  /* 인식표에 품목이 여럿이면 전부 보관 품목이어야 한다. */
+  /* 담은 줄의 품목이 여럿이면 전부 보관 품목이어야 한다. */
   /* T058 · FR-017b — 품목 지정은 안내. 막는 것은 「지정 품목만 받기」를 켠 위치뿐이다. */
   it('FR-017b·T058 하나라도 보관 품목이 아니면 옵션이 꺼진 위치는 확인, 켠 위치는 막는다', () => {
     expect(verdictOf([2003], [2003, 2004])).toBe(UNDESIGNATED);
@@ -473,7 +472,6 @@ describe('생산 LOT 라벨 입고 (omf-all-around#293)', () => {
   it('수량은 양품 실적으로 채운다', () => {
     expect(lotLineOf(lot)).toEqual({
       key: 'lot-8201',
-      from: 'lot',
       itemId: 2101,
       lotId: 8201,
       uomId: 1001,
@@ -482,13 +480,12 @@ describe('생산 LOT 라벨 입고 (omf-all-around#293)', () => {
     });
   });
 
-  it('LOT 줄은 이어 붙이고 같은 LOT 은 한 번만, 인식표 줄은 걷어 낸다', () => {
+  it('LOT 줄은 이어 붙이고 같은 LOT 은 한 번만', () => {
     const first = lotLineOf(lot);
     const second = lotLineOf({ ...lot, lotId: 8202 });
 
     expect(withLotLine([], first)).toEqual([first]);
     expect(withLotLine([first], second)).toEqual([first, second]);
     expect(withLotLine([first, second], first)).toEqual([first, second]);
-    expect(withLotLine([line()], first)).toEqual([first]);
   });
 });
