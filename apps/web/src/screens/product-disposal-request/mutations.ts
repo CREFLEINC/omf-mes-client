@@ -1,9 +1,16 @@
-import type { ApiError, components } from '@omf-mes/api-client';
+import { createIdempotencyKey, type ApiError, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
-import { ApiRequestError } from '../../patterns/request';
+import {
+  ApiRequestError,
+  runRequest,
+  runRequestWithResponse,
+  toApiError,
+} from '../../patterns/request';
 import { disposalRequestKeys, issueDetailPath } from './queries';
 import {
   toBusinessDate,
@@ -295,3 +302,244 @@ export interface DisposalPostOptions {
   goodsIssueId: number | null;
   onSuccess: () => void;
 }
+
+/**
+ * [다시 상신](omf-all-around#395 · 명세 5-2) — 등록은 됐는데 상신이 실패한 전표에 **같은 전표로** 결재를 올린다.
+ * 새 전표를 만들지 않는다. 잠금 토큰은 그 전표의 상세 경로에 앉은 것을 쓴다(훅이 `If-Match` 를 붙인다).
+ */
+export interface DisposalResubmitPayload {
+  goodsIssueId: number;
+  approval: ApprovalRequestCreate;
+}
+
+export const useDisposalResubmitMutation = (options: {
+  goodsIssueId: number | null;
+  onSuccess: () => void;
+}): MasterWriteResult<DisposalResubmitPayload> => {
+  const { client } = useApiClient();
+
+  return useMasterWrite<DisposalResubmitPayload, unknown>({
+    request: (body, headers) =>
+      client.POST('/logistics/goods-issues/{goodsIssueId}:request-approval', {
+        params: {
+          path: { goodsIssueId: body.goodsIssueId },
+          header: {
+            'Idempotency-Key': headers['Idempotency-Key'],
+            'If-Match': requireIfMatch(headers),
+          },
+        },
+        body: body.approval,
+      }),
+    etagPath: options.goodsIssueId === null ? null : issueDetailPath(options.goodsIssueId),
+    /* 재상신도 결재 요청을 만든다 — 결재함 건수도 다시 읽는다(리뷰 #1874). */
+    invalidateKeys: [disposalRequestKeys.all, APPROVAL_INBOX_KEY],
+    knownFields: INLINE_FIELDS,
+    keyLifetime: 'until-applied',
+    onSuccess: () => options.onSuccess(),
+  });
+};
+
+/** 여러 판정 요청의 한 건 — 판정 하나 = 전표 하나(명세 5-2). */
+export interface DisposalBatchItem {
+  decisionId: number;
+  /** 결과 목록에 보일 이름(LOT 번호 등). */
+  label: string;
+  payload: DisposalRequestPayload;
+}
+
+export type DisposalBatchOutcome =
+  | { decisionId: number; label: string; kind: 'done'; goodsIssueNo: string }
+  /** 전표를 못 만들었다 — 같은 판정을 다시 요청할 수 있다. */
+  | { decisionId: number; label: string; kind: 'createFailed'; error: ApiError }
+  /** 전표는 만들어졌고 상신만 실패했다 — 다시 요청하지 않고 그 전표에 [다시 상신]한다. */
+  | {
+      decisionId: number;
+      label: string;
+      kind: 'submitFailed';
+      goodsIssueNo: string;
+      error: ApiError;
+    };
+
+interface BatchKey {
+  signature: string;
+  key: string;
+  /** 처음 보낸 시각 — 같은 키로 다시 보낼 때 본문이 같아야 서버가 같은 요청으로 본다(명세 5-2). */
+  at: Date;
+}
+
+/**
+ * [일괄 폐기] 팝업의 여러 판정 요청(omf-all-around#395) — 판정마다 전표를 만들고 바로 상신한다. **차례로** 보낸다.
+ *
+ * 판정마다 멱등 키와 보낸 시각을 붙들어 둔다. 전표를 못 만든 판정을 다시 보내면 같은 키 · 같은 본문이 나가므로, 앞 요청이
+ * 실제로는 적용됐었다면 서버가 그 결과를 돌려주고 전표가 두 벌 생기지 않는다. 전표가 만들어지면 그 판정의 키를 버린다.
+ */
+export const useDisposalBatchRequest = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const keys = useRef(new Map<number, BatchKey>());
+  const [isRunning, setIsRunning] = useState(false);
+  const [outcomes, setOutcomes] = useState<DisposalBatchOutcome[] | null>(null);
+
+  const keyOf = (item: DisposalBatchItem): BatchKey => {
+    const signature = JSON.stringify(item.payload);
+    const kept = keys.current.get(item.decisionId);
+    if (kept !== undefined && kept.signature === signature) return kept;
+
+    const fresh = { signature, key: createIdempotencyKey(), at: new Date() };
+    keys.current.set(item.decisionId, fresh);
+    return fresh;
+  };
+
+  const sendOne = async (item: DisposalBatchItem): Promise<DisposalBatchOutcome> => {
+    const { key, at } = keyOf(item);
+    const base = { decisionId: item.decisionId, label: item.label };
+
+    let goodsIssue: GoodsIssue;
+    let ifMatch: string | null;
+    try {
+      const created = await runRequestWithResponse(() =>
+        client.POST('/logistics/goods-issues', {
+          params: { header: { 'Idempotency-Key': key } },
+          body: withOccurrence(item.payload.issue, at),
+        }),
+      );
+      goodsIssue = created.data.goodsIssue;
+      ifMatch = created.response.headers.get('etag');
+    } catch (cause) {
+      return { ...base, kind: 'createFailed', error: toApiError(cause) };
+    }
+
+    /* 전표가 생겼다 — 이 판정은 다시 «요청»하지 않는다(서버도 이미 요청한 판정으로 거절한다). */
+    keys.current.delete(item.decisionId);
+
+    try {
+      if (ifMatch === null) throw new ApiRequestError(missingSubmitTokenError());
+      await runRequest(() =>
+        client.POST('/logistics/goods-issues/{goodsIssueId}:request-approval', {
+          params: {
+            path: { goodsIssueId: goodsIssue.goodsIssueId },
+            header: { 'Idempotency-Key': approvalKeyOf(key), 'If-Match': ifMatch },
+          },
+          body: item.payload.approval,
+        }),
+      );
+    } catch (cause) {
+      return {
+        ...base,
+        kind: 'submitFailed',
+        goodsIssueNo: goodsIssue.goodsIssueNo,
+        error: toApiError(cause),
+      };
+    }
+
+    return { ...base, kind: 'done', goodsIssueNo: goodsIssue.goodsIssueNo };
+  };
+
+  const run = async (items: readonly DisposalBatchItem[]): Promise<DisposalBatchOutcome[]> => {
+    setIsRunning(true);
+    setOutcomes(null);
+    const results: DisposalBatchOutcome[] = [];
+    try {
+      for (const item of items) results.push(await sendOne(item));
+    } finally {
+      setIsRunning(false);
+      setOutcomes(results);
+      void queryClient.invalidateQueries({ queryKey: disposalRequestKeys.all });
+      /* 판정마다 결재 요청을 만든다 — 결재함 건수도 다시 읽는다(리뷰 #1874). */
+      void queryClient.invalidateQueries({ queryKey: APPROVAL_INBOX_KEY });
+    }
+    return results;
+  };
+
+  return {
+    run,
+    isRunning,
+    outcomes,
+    reset: () => {
+      setOutcomes(null);
+    },
+  };
+};
+
+/** 여러 전표 [기타출고 처리]의 한 전표 결과(omf-all-around#395). */
+export interface DisposalPostOutcome {
+  goodsIssueId: number;
+  goodsIssueNo: string;
+  error: ApiError | null;
+}
+
+/**
+ * 고른 전표 여럿을 차례로 기타출고한다(omf-all-around#395 · 처리 이력 여러 줄 선택).
+ *
+ * 전표마다 상세를 새로 읽어 잠금 토큰을 받고 `:post` 한다. 실패한 전표를 다시 보낼 때는 같은 멱등 키 · 같은 시각을 쓴다 —
+ * 응답만 잃고 실제로는 출고된 전표를 두 번 출고하지 않게. 하나가 실패해도 나머지는 이어 보낸다.
+ */
+export const useDisposalBatchPost = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const keys = useRef(new Map<number, { key: string; at: Date }>());
+  const [isRunning, setIsRunning] = useState(false);
+  const [outcomes, setOutcomes] = useState<DisposalPostOutcome[] | null>(null);
+
+  const sendOne = async (issue: {
+    goodsIssueId: number;
+    goodsIssueNo: string;
+  }): Promise<DisposalPostOutcome> => {
+    const { goodsIssueId, goodsIssueNo } = issue;
+    const kept = keys.current.get(goodsIssueId) ?? { key: createIdempotencyKey(), at: new Date() };
+    keys.current.set(goodsIssueId, kept);
+
+    try {
+      const detail = await runRequestWithResponse(() =>
+        client.GET('/logistics/goods-issues/{goodsIssueId}', {
+          params: { path: { goodsIssueId } },
+        }),
+      );
+      const ifMatch = detail.response.headers.get('etag');
+      if (ifMatch === null) {
+        throw new ApiRequestError({
+          kind: 'validation',
+          errors: [
+            {
+              scope: 'screen',
+              code: 'POST_TOKEN_MISSING',
+              message: messages.productDisposalRequest.issue.tokenFailed,
+            },
+          ],
+        });
+      }
+      await runRequest(() =>
+        client.POST('/logistics/goods-issues/{goodsIssueId}:post', {
+          params: {
+            path: { goodsIssueId },
+            header: { 'Idempotency-Key': kept.key, 'If-Match': ifMatch },
+          },
+          body: withPostOccurrence(kept.at),
+        }),
+      );
+    } catch (cause) {
+      return { goodsIssueId, goodsIssueNo, error: toApiError(cause) };
+    }
+
+    keys.current.delete(goodsIssueId);
+    return { goodsIssueId, goodsIssueNo, error: null };
+  };
+
+  const run = async (
+    issues: readonly { goodsIssueId: number; goodsIssueNo: string }[],
+  ): Promise<DisposalPostOutcome[]> => {
+    setIsRunning(true);
+    setOutcomes(null);
+    const results: DisposalPostOutcome[] = [];
+    try {
+      for (const issue of issues) results.push(await sendOne(issue));
+    } finally {
+      setIsRunning(false);
+      setOutcomes(results);
+      void queryClient.invalidateQueries({ queryKey: disposalRequestKeys.all });
+    }
+    return results;
+  };
+
+  return { run, isRunning, outcomes, reset: () => setOutcomes(null) };
+};

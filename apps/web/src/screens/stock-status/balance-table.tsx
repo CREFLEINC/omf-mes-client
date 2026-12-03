@@ -258,7 +258,8 @@ export const buildBalanceColumns = ({
     key: 'lotNo',
     header: t.table.lot,
     width: WIDTH.lot,
-    align: QTY_ALIGN,
+    /* LOT 번호는 왼쪽, 나머지는 가운데(사용자 지시 · omf-all-around#395). */
+    align: 'start',
     /*
      * **`null`이 확정된 뜻을 갖는 자리다**(계획 결정 10) — `toReference`에 그냥 넘기면
      * 「알 수 없음」이 되어 *값이 잘못됐다*는 뜻으로 뒤집힌다. 넘기기 전에 갈라낸다.
@@ -315,7 +316,7 @@ export const buildBalanceColumns = ({
     key: 'inboundLot',
     header: t.table.inboundLot,
     width: WIDTH.inboundLot,
-    align: QTY_ALIGN,
+    align: 'start',
     render: (row) => {
       const { inboundLotId, inboundLotNo } = row;
 

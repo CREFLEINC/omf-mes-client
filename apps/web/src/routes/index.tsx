@@ -3,7 +3,7 @@ import { Navigate, Outlet, createBrowserRouter, useSearchParams } from 'react-ro
 import { AppLayout } from '../app/layout';
 import { navMenuPath } from '../app/nav-tree';
 import { GuestOnly, RequireSession } from '../patterns/session';
-import { STOCK_SCOPE_PATHS, StockScopeContext, type StockScope } from '../patterns/stock-scope';
+import { STOCK_SCOPE_PATHS, type StockScope } from '../patterns/stock-scope';
 import { ApprovalInboxScreen } from '../screens/approval-inbox/screen';
 import { ApprovalRouteScreen } from '../screens/approval-route/screen';
 import { AlarmRecipientSettingsScreen } from '../screens/alarm-recipient-settings/screen';
@@ -84,13 +84,12 @@ import { DispositionLegacyRedirect } from '../screens/disposition-decision/legac
 import { PqcInspectionRegisterScreen } from '../screens/pqc-inspection-register/screen';
 import { RoutingScreen } from '../screens/routing/screen';
 import { ExpeditedShipmentScreen } from '../screens/expedited-shipment/screen';
-import { ProductDisposalRequestScreen } from '../screens/product-disposal-request/screen';
 import { ShipmentConfirmRedirect } from '../screens/shipment-schedule/shipment-confirm-redirect';
 import { ShipmentProcessingScreen } from '../screens/shipment-processing/screen';
 import { ShipmentRequestCreateScreen } from '../screens/shipment-request-create/screen';
 import { ShipmentScheduleScreen } from '../screens/shipment-schedule/screen';
 import { StockDirectRegistrationScreen } from '../screens/stock-direct-registration/screen';
-import { StockStatusScreen } from '../screens/stock-status/screen';
+import { StockStatusRoute } from '../screens/stock-status/route';
 import { StocktakingRedirect } from '../screens/stock-status/stocktaking-redirect';
 import { SuspiciousMaterialHoldScreen } from '../screens/suspicious-material-hold/screen';
 import { SupplierReturnScreen } from '../screens/supplier-return/screen';
@@ -289,7 +288,7 @@ export const appRouter = createBrowserRouter([
        * 화면은 「자재창고」 섹션에 들어간다. 한 섹션 안의 화면들이 서로 다른 앞머리를 가지면
        * 사용자와 개발자 모두 섹션과 주소를 대응시킬 수 없다.
        */
-      { path: 'logistics/stock-status', element: <StockStatusScreen scope="material" /> },
+      { path: 'logistics/stock-status', element: <StockStatusRoute scope="material" /> },
       /*
        * 옛 재고실사(W-01-04) 주소 — 재고실사는 현황 관리 안으로 합쳤다(omf-all-around#393). 북마크 · 알림 링크가
        * 끊기지 않게 현황 관리의 위치별 · 「실사 이력」으로 넘긴다(`ct`가 있으면 그 실사를 고른 채로).
@@ -314,11 +313,12 @@ export const appRouter = createBrowserRouter([
         element: <StockAdjustRedirect scope="material" />,
       },
       /*
-       * 자재 재고 관리 넷째 탭 「폐기 처리」(omf-all-around#375) — 제품 재고 관리의 폐기 처리와 같은 화면을 자재 범위로 연다.
+       * 옛 자재 「폐기 처리」 탭(omf-all-around#375) — 탭을 없애고 현황 관리 [일괄 폐기] 팝업으로 옮겼다(omf-all-around#395).
+       * 옛 주소 · 즐겨찾기는 자재 현황 관리를 열고 그 팝업을 바로 띄운다.
        */
       {
         path: 'logistics/material-disposal',
-        element: <ProductDisposalRequestScreen scope="material" />,
+        element: <Navigate to="/logistics/stock-status?disposal=open" replace />,
       },
       /* W-01-17 재고 직접 등록 — 재고 관리 묶음의 마지막 탭(omf-all-around#376). */
       { path: 'logistics/stock-direct-registration', element: <StockDirectRegistrationScreen /> },
@@ -466,10 +466,10 @@ export const appRouter = createBrowserRouter([
         element: <Navigate to="/shipment/product-stock-status?pending=true" replace />,
       },
       /*
-       * 제품 재고 관리(omf-all-around#375) — 자재 재고 관리의 세 화면을 제품 범위로 연다. 넷째 탭 「폐기 처리」는
-       * 아래 `shipment/product-disposal-request` 다(옛 「제품 폐기 요청」 주소를 그대로 쓴다).
+       * 제품 재고 관리(omf-all-around#375) — 자재 재고 관리의 세 화면을 제품 범위로 연다. 폐기 처리는 현황 관리의
+       * [일괄 폐기] 팝업 · 「폐기」 탭으로 옮겼다(omf-all-around#395).
        */
-      { path: 'shipment/product-stock-status', element: <StockStatusScreen scope="product" /> },
+      { path: 'shipment/product-stock-status', element: <StockStatusRoute scope="product" /> },
       { path: 'shipment/product-stocktaking', element: <StocktakingRedirect scope="product" /> },
       {
         path: 'shipment/product-stock-adjust',
@@ -694,8 +694,9 @@ export const appRouter = createBrowserRouter([
        * 선행이고 결재를 타므로 만드는 화면들과 축이 다르다.
        */
       {
+        /* 제품 「폐기 처리」 탭을 없앴다(omf-all-around#395) — 제품 현황 관리를 열고 [일괄 폐기] 팝업을 바로 띄운다. */
         path: 'shipment/product-disposal-request',
-        element: <ProductDisposalRequestScreen scope="product" />,
+        element: <Navigate to="/shipment/product-stock-status?disposal=open" replace />,
       },
       /*
        * W-04-08 — 같은 규칙(사이드바 섹션)이다. 계약 경로는 `/logistics/**`이지만

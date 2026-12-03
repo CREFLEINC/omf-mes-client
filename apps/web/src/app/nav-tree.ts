@@ -202,7 +202,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             label: '자재 현황 관리',
             labelVi: 'Quản lý hiện trạng vật tư',
           },
-          { to: '/logistics/material-disposal', label: '폐기 처리', labelVi: 'Xử lý hủy' },
           /* W-01-17 — 기초재고 이관 · 전산 누락 보정을 결재 받아 재고에 넣는다(omf-all-around#376). */
           {
             to: '/logistics/stock-direct-registration',
@@ -505,28 +504,17 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       /*
        * 제품 재고 관리 — 제품 · 상품만 다루는 재고 관리다(omf-all-around#375). 화면은 구매/자재의 「자재 재고 관리」
        * 넷을 범위만 바꿔 다시 쓴다. 반품 LOT 의 재등록 · 폐기 요청도 여기서 한다 — 반품·클레임에 있던 두 탭을 옮겼다.
-       * 폐기 처리 탭은 옛 「제품 폐기 요청」 주소를 그대로 쓴다(북마크가 그 탭으로 열린다). 옛 「재고 재등록」 권한(W-04-11)만
+       * 폐기 처리 탭은 없앴다 — 현황 관리의 [일괄 폐기] 팝업 · 「폐기」 탭이 맡는다(omf-all-around#395). 옛 「재고 재등록」 권한(W-04-11)만
        * 가진 역할도 현황 관리 탭을 본다 — 재등록 단추가 그 탭으로 옮겼다. 재고실사도 현황 관리 안으로 합쳐 탭이 없다
-       * (omf-all-around#393 — 옛 주소는 현황 관리의 「실사 이력」으로 넘긴다).
+       * (omf-all-around#393 — 옛 주소는 현황 관리의 「실사 이력」으로 넘긴다). 남은 탭이 현황 관리 하나라 탭 묶음이 아닌
+       * 메뉴 한 줄로 둔다(탭 하나짜리 묶음은 두지 않는다 — `nav-tree.test.ts`).
        */
       {
         to: '/shipment/product-stock-status',
         icon: 'inventory',
         label: '제품 재고 관리',
         labelVi: 'Quản lý tồn kho thành phẩm',
-        tabs: [
-          {
-            to: '/shipment/product-stock-status',
-            label: '제품 현황 관리',
-            labelVi: 'Quản lý hiện trạng thành phẩm',
-            alsoFor: ['/shipment/stock-reinstatements'],
-          },
-          {
-            to: '/shipment/product-disposal-request',
-            label: '폐기 처리',
-            labelVi: 'Xử lý hủy',
-          },
-        ],
+        alsoFor: ['/shipment/stock-reinstatements'],
       },
       /*
        * 반품·클레임 — 확정된 출하가 되돌아오는 한 흐름이다: 입고 등록 → 판정 의뢰(판정은 품질의

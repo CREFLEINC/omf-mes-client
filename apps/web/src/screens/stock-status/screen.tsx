@@ -23,6 +23,7 @@ import {
   StockScopeContext,
   type StockScope,
 } from '../../patterns/stock-scope';
+import { DisposalBatchDialog } from '../product-disposal-request/batch-dialog';
 import { DiscardConfirmDialog } from '../stocktaking/discard-confirm-dialog';
 import { hasAnyLineDraftValue } from '../stocktaking/line-draft';
 import { usePageHub } from '../../patterns/page-hub';
@@ -49,6 +50,7 @@ import { CountOpenDialog } from './count-open-dialog';
 import { CountPane, type CountSubTab, type CountTarget } from './count-pane';
 import { countFilterKey, useCountLineSets, useInProgressWarehouseIds } from './count-queries';
 import { PickEmpty } from './detail-block';
+import { DisposalTab, type DisposalTabTarget } from './disposal-tab';
 import {
   defaultBusinessPeriod,
   resolveBusinessPeriod,
@@ -100,11 +102,13 @@ import {
   type ReferenceSource,
 } from './lookups';
 import { LotDetailPane } from './lot-detail-pane';
-import { LotDispositionActions } from './lot-disposition-actions';
+import { LotDispositionActions, lotPendingKeys } from './lot-disposition-actions';
 import { RowDetailPane } from './row-detail-pane';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import {
+  balanceKeys,
+  lotKeys,
   useBalanceList,
   useQualityStatusCounts,
   useLotDetail,
@@ -161,7 +165,7 @@ const countCellText = (status: CountCellStatus): ReactNode => {
 };
 
 /** 상세 박스 탭 — 정보 · (LOT별만) 수불 이력 · 조정 이력(omf-all-around#394 · 재고조정 권한이 있을 때만). */
-type DetailTab = 'info' | 'history' | 'adjust';
+type DetailTab = 'info' | 'history' | 'adjust' | 'disposal';
 
 /** 참조가 매 렌더 새로 만들어지면 이 값을 의존성에 둔 계산이 멈추지 않는다. */
 const EMPTY_ROWS: BalanceView[] = [];
@@ -206,19 +210,30 @@ export interface StockStatusScreenProps {
    * 없으면 범위로 거르지 않고 재등록 · 폐기 요청 단추도 세우지 않는다(종전 화면과 같다).
    */
   scope?: StockScope;
+  /**
+   * 「폐기」 탭 · [일괄 폐기]를 세우는가(omf-all-around#395) — 없앤 「폐기 처리」 탭의 화면 권한. 주소 연결부
+   * (`StockStatusRoute`)가 세션으로 정해 넘긴다. 없으면 세우지 않는다(종전 화면과 같다).
+   */
+  canDisposal?: boolean;
 }
+
+/** 옛 「폐기 처리」 주소가 넘겨 주는 표시 — 있으면 [일괄 폐기] 팝업을 띄우고 주소에서 지운다(omf-all-around#395). */
+const DISPOSAL_POPUP_KEY = 'disposal';
 
 /**
  * 메뉴 범위를 화면 전체에 건다 — 실사 조회(진행 중 실사 · 실사 목록 · 개시)가 범위의 품목 유형으로 거른다(omf-all-around#393).
  * 화면 몸통의 훅도 범위를 읽어야 해서 몸통 바깥에서 감싼다.
  */
-export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => (
-  <StockScopeContext.Provider value={scope ?? null}>
-    <StockStatusBody {...(scope === undefined ? {} : { scope })} />
+export const StockStatusScreen = (props: StockStatusScreenProps) => (
+  <StockScopeContext.Provider value={props.scope ?? null}>
+    <StockStatusBody {...props} />
   </StockScopeContext.Provider>
 );
 
-const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
+const StockStatusBody = ({
+  scope,
+  canDisposal: isDisposalAllowed = false,
+}: StockStatusScreenProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const hub = usePageHub();
   const hubActionsTarget = useHubActionsTarget();
@@ -414,6 +429,28 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
       ? 'history'
       : 'info',
   );
+
+  /*
+   * [일괄 폐기](omf-all-around#395) — 없앤 「폐기 처리」 탭의 권한을 그대로 본다(두 범위 모두 현황 관리 탭의 권한 ·
+   * `StockStatusRoute`). 권한이 없으면 단추와 「폐기」 탭을 세우지 않는다. 옛 주소는 `?disposal=open` 으로 넘어와 팝업을 바로 띄운다.
+   */
+  const queryClient = useQueryClient();
+  const canDisposal = scope !== undefined && isDisposalAllowed;
+  const [isBatchOpen, setIsBatchOpen] = useState(false);
+  useEffect(() => {
+    if (searchParams.get(DISPOSAL_POPUP_KEY) !== 'open') return;
+    /* 권한이 없으면 주소로 와도 팝업을 띄우지 않는다(리뷰 #1874) — 표지는 지운다. */
+    if (canDisposal) setIsBatchOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete(DISPOSAL_POPUP_KEY);
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, canDisposal]);
+  /* 폐기 요청 · 상신 · 출고 뒤 — 잔액 목록 · 상세 박스 · 처리 대기 판정을 다시 부른다(명세 7장). */
+  const refreshAfterDisposal = (): void => {
+    void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
+    void queryClient.invalidateQueries({ queryKey: lotPendingKeys.all });
+    void queryClient.invalidateQueries({ queryKey: lotKeys.detail(selectedLotId) });
+  };
   const pickedRow =
     view === 'lot' ? null : (rows.find((row) => balanceRowKey(row) === pickedRowKey) ?? null);
   const pickedTarget =
@@ -461,7 +498,6 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
   const [pickedCountLocation, setPickedCountLocation] = useState<number | null>(null);
   const [isOpenDialogVisible, setOpenDialogVisible] = useState(false);
   const inProgressWarehouses = useInProgressWarehouseIds(canCount && isOpenDialogVisible);
-  const queryClient = useQueryClient();
   const toast = useToast();
 
   useEffect(() => {
@@ -584,6 +620,9 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
   const warehouses = useWarehouseOptions();
   /* 매달림은 `enabled`로만 표현한다 — 화면이 조건을 다시 계산하면 두 곳이 어긋난다. */
   const locations = useLocationOptions(warehouseId);
+  /* 「폐기」 탭(위치별)의 위치 칸 — 전표 줄의 출발 위치를 이 창고의 위치 이름으로 푼다. */
+  const locationNameOf = (locationId: number): string =>
+    describeReference(toReference(locations, locationId));
   /*
    * 조건 줄에서 **고르는 중인** 창고(omf-all-around#270). 위치 선택지는 이 창고로 채운다 — 안내가
    * 「창고를 고르면 위치 선택지가 채워집니다」인데 [조회]를 눌러야 채워지면 위치가 없는 것으로 읽힌다.
@@ -1173,9 +1212,11 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
         actions={
           scope === undefined ? undefined : (
             <div className="stock-status-detail-actions">
+              {/* [폐기 요청]은 「폐기 전표 관리」 탭에 둔다 — 여기는 [재등록]만(사용자 지시 · omf-all-around#395). */}
               <LotDispositionActions
                 target={selectedLotId === null ? null : { lotId: selectedLotId }}
                 scope={scope}
+                only="reinstate"
               />
             </div>
           )
@@ -1430,7 +1471,9 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
     }
 
     const leave = (): void => {
-      setDetailTab(next === 'history' ? 'history' : next === 'adjust' ? 'adjust' : 'info');
+      setDetailTab(
+        next === 'history' || next === 'adjust' || next === 'disposal' ? next : 'info',
+      );
       if (!isCountTab) return;
       setSearchParams((prev) => {
         const params = new URLSearchParams(prev);
@@ -1501,10 +1544,48 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
     );
 
   /*
-   * 상세 탭 — LOT별 「LOT 정보 | 수불 이력 | 조정 이력 | 실사 이력」, 품목별 · 위치별 「재고 정보 | 조정 이력 | 실사 이력」
-   * (명세 1-2 · omf-all-around#393 · #394). 메뉴 범위가 없으면 종전대로 LOT별에서 LOT을 골랐을 때만 「LOT 정보 | 수불 이력」.
-   * 블라인드 실사 동안 수량을 담은 수불 이력 · 조정 이력은 탭째 내지 않는다(명세 2장 · 사용자 지시 2026-12-03).
+   * 상세 탭 — LOT별 「LOT 정보 | 수불 이력 | 조정 관리 | 폐기 전표 관리 | 실사 이력」, 품목별 · 위치별 「재고 정보 | 조정 관리 |
+   * 폐기 전표 관리 | 실사 이력」(명세 1-2 · omf-all-around#393 · #394 · #395). 조정은 재고조정 권한, 폐기는 폐기 권한이 있을 때만이다.
+   * 메뉴 범위가 없으면 종전대로 LOT별에서 LOT을 골랐을 때만 「LOT 정보 | 수불 이력」.
+   * 블라인드 실사 동안 수량을 담은 수불 이력 · 조정 관리 · 폐기 전표 관리는 탭째 내지 않는다(명세 2장 · 사용자 지시 2026-12-03).
    */
+  const disposalTarget: DisposalTabTarget | null =
+    !canDisposal || scope === undefined
+      ? null
+      : view === 'lot'
+        ? selectedLotId === null
+          ? null
+          : { kind: 'lot', lotId: selectedLotId }
+        : pickedTarget === null
+          ? null
+          : {
+              kind: 'row',
+              warehouseId: pickedTarget.warehouseId,
+              itemId: pickedTarget.itemId,
+              isLocationView: view === 'location',
+            };
+  /* 그 줄 · LOT 의 폐기 전표 · 결재 진행 · [기타출고 처리](omf-all-around#395). 줄 · LOT 을 바꾸면 쪽 · 정렬 · 고름을 새로 시작한다. */
+  const disposalTabItem: TabItem | null =
+    disposalTarget === null || scope === undefined
+      ? null
+      : {
+          value: 'disposal',
+          label: t.detailTabs.disposal,
+          content:
+            !isCountTab && detailTab === 'disposal' ? (
+              <DisposalTab
+                key={
+                  disposalTarget.kind === 'lot'
+                    ? `lot:${String(disposalTarget.lotId)}`
+                    : `row:${String(disposalTarget.warehouseId)}:${String(disposalTarget.itemId)}`
+                }
+                target={disposalTarget}
+                scope={scope}
+                locationNameOf={locationNameOf}
+                onChanged={refreshAfterDisposal}
+              />
+            ) : null,
+        };
   const showDetailTabs = canCount || selectedLotId !== null;
   /* 실사 탭이 있으면 정보 탭들은 고른 줄이 있을 때만 선다(사용자 지시 2026-12-03). */
   const showInfoTabs = !canCount || hasRowPick;
@@ -1540,6 +1621,7 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
           },
         ]
       : []),
+    ...(disposalTabItem !== null && showInfoTabs && !hideQuantities ? [disposalTabItem] : []),
     ...(canCount
       ? [
           {
@@ -1551,7 +1633,7 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
       : []),
   ];
   const hasDetailTabs = showDetailTabs;
-  /* 보기에 없는 탭(품목별의 수불 이력, 블라인드 중 이력 등)을 가리키면 정보 탭으로 연다. */
+  /* 보기에 없는 탭(품목별의 수불 이력, 권한 없는 탭, 블라인드 중 수량 탭)을 가리키면 정보 탭으로 연다. */
   const detailTabValue = isCountTab
     ? COUNT_TAB
     : detailTabItems.some((item) => item.value === detailTab)
@@ -1727,6 +1809,21 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
               </Button>
             ) : undefined
           }
+          /* [일괄 폐기] — [조건 더보기] 오른쪽, 창고를 고르기 전에도 켜진다(omf-all-around#395 · 사용자 지시 2026-12-03). */
+          trailingAction={
+            /* 블라인드 실사 동안은 장부 수량을 보이는 폐기 창을 열지 않는다(명세 2장 · 수불 이력과 같은 규칙). */
+            canDisposal && !hideQuantities ? (
+              <Button
+                variant="outlined"
+                leadingIcon={<Icon name="delete_sweep" size={18} />}
+                onClick={() => {
+                  setIsBatchOpen(true);
+                }}
+              >
+                {t.actions.batchDisposal}
+              </Button>
+            ) : undefined
+          }
         />
       </section>
 
@@ -1850,6 +1947,16 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
         />
       )}
       {discardConfirm.dialog}
+      {/* 열 때만 세운다 — 닫으면 현황 관리의 조건 · 고른 줄 · 탭은 그대로다. */}
+      {isBatchOpen && canDisposal && scope !== undefined && (
+        <DisposalBatchDialog
+          scope={scope}
+          onClose={() => {
+            setIsBatchOpen(false);
+          }}
+          onChanged={refreshAfterDisposal}
+        />
+      )}
     </>
   );
 };
