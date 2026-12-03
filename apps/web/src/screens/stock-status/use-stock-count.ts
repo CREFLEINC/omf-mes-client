@@ -9,6 +9,7 @@ import {
 import { useInventoryCountDetail } from '../stocktaking/queries';
 import type { CountDetailView } from '../stocktaking/types';
 import { useWarehouseCounts } from './count-queries';
+import { lineStartOf, type CountLine, type LineStart, type LineStarts } from './count-lines';
 
 /**
  * 현황 관리 안의 재고실사 상태(omf-all-around#393) — 창고의 진행 중 실사 · 실물 수량 입력 · 이번에 마감한 실사.
@@ -36,14 +37,17 @@ export interface StockCountState {
   inProgress: readonly { inventoryCountId: number; inventoryCountNo: string }[];
   chooseCount: (inventoryCountId: number) => void;
   drafts: LineDrafts;
-  changeQty: (inventoryCountLineId: number, text: string) => void;
-  changeReason: (inventoryCountLineId: number, code: string) => void;
+  /** 고친 줄마다 처음 고칠 때의 서버 값 — 저장 직전 남의 변경을 가른다(PR #1881 리뷰). */
+  starts: LineStarts;
+  changeQty: (line: CountLine, text: string) => void;
+  changeReason: (line: CountLine, code: string) => void;
   clearDrafts: (lineIds?: readonly number[]) => void;
   markClosed: (inventoryCountId: number) => void;
 }
 
 /** 한 창고의 진행 중 실사를 고르는 선택지 수 — 서버는 겹쳐 열 수 있지만 화면은 하나만 열게 해 몇 개를 넘지 않는다. */
 const IN_PROGRESS_CHOICES = 20;
+const NO_STARTS: LineStarts = {};
 const NO_COUNTS: readonly { inventoryCountId: number; inventoryCountNo: string }[] = [];
 
 export const useStockCount = ({
@@ -70,10 +74,20 @@ export const useStockCount = ({
   const columnDetail = columnDetailQuery.data;
   const [closedCountId, setClosedCountId] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<LineDrafts>(EMPTY_LINE_DRAFTS);
+  const [starts, setStarts] = useState<LineStarts>(NO_STARTS);
+  /* 처음 고칠 때 한 번만 적는다 — 그 뒤 줄이 다시 읽혀도 기준이 바뀌지 않는다. */
+  const rememberStart = (line: CountLine) => {
+    setStarts((prev) =>
+      line.inventoryCountLineId in prev
+        ? prev
+        : { ...prev, [line.inventoryCountLineId]: lineStartOf(line) },
+    );
+  };
 
   /* 실사가 바뀌면 입력을 비운다 — 입력은 그 실사의 줄에 매인 값이다. */
   useEffect(() => {
     setDrafts(EMPTY_LINE_DRAFTS);
+    setStarts(NO_STARTS);
   }, [columnCountId]);
 
   const isColumnClosed =
@@ -96,18 +110,30 @@ export const useStockCount = ({
     inProgress,
     chooseCount: setChosenCountId,
     drafts,
-    changeQty: (inventoryCountLineId, text) => {
-      setDrafts((prev) => setDraftQty(prev, inventoryCountLineId, text));
+    starts,
+    changeQty: (line, text) => {
+      rememberStart(line);
+      setDrafts((prev) => setDraftQty(prev, line.inventoryCountLineId, text));
     },
-    changeReason: (inventoryCountLineId, code) => {
-      setDrafts((prev) => setDraftReason(prev, inventoryCountLineId, code));
+    changeReason: (line, code) => {
+      rememberStart(line);
+      setDrafts((prev) => setDraftReason(prev, line.inventoryCountLineId, code));
     },
     clearDrafts: (lineIds) => {
       if (lineIds === undefined) {
         setDrafts(EMPTY_LINE_DRAFTS);
+        setStarts(NO_STARTS);
 
         return;
       }
+
+      setStarts((prev) => {
+        const next: Record<number, LineStart> = { ...prev };
+
+        for (const id of lineIds) delete next[id];
+
+        return next;
+      });
 
       setDrafts((prev) => {
         const next: Record<number, LineDrafts[number]> = { ...prev };

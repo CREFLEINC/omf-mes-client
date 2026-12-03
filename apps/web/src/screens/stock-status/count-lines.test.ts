@@ -241,18 +241,19 @@ describe('toInputRows — 실물 수량 자릿수(QA C4 · A2)', () => {
   });
 });
 
-describe('hasForeignChange — 409 자동 재전송 판정(QA B3)', () => {
+describe('hasForeignChange — 남의 변경 판정(QA B3 · PR #1881 리뷰)', () => {
   const mine = line({ inventoryCountLineId: 1 });
   const other = line({ inventoryCountLineId: 2 });
+  const starts = { 1: { counted: false, countedQty: 0, varianceReasonCode: null } };
 
-  it('내가 고친 줄의 서버 값이 그대로면 남의 변경이 아니다(남의 줄만 바뀜)', () => {
-    expect(hasForeignChange([mine, other], [mine, { ...other, counted: true, countedQty: 5 }], [1])).toBe(false);
+  it('내가 고친 줄의 서버 값이 고치기 시작할 때와 같으면 남의 변경이 아니다(남의 줄만 바뀜)', () => {
+    expect(hasForeignChange(starts, [mine, { ...other, counted: true, countedQty: 5 }], [1])).toBe(false);
   });
 
-  it('내가 고친 줄의 셌음 · 수량 · 사유 중 하나라도 바뀌었거나 사라졌으면 남의 변경이다', () => {
-    expect(hasForeignChange([mine], [{ ...mine, counted: true, countedQty: 3 }], [1])).toBe(true);
-    expect(hasForeignChange([mine], [{ ...mine, varianceReasonCode: 'X' }], [1])).toBe(true);
-    expect(hasForeignChange([mine], [], [1])).toBe(true);
-    expect(hasForeignChange([], [mine], [1])).toBe(true);
+  it('셌음 · 수량 · 사유 중 하나라도 바뀌었거나 줄이 사라졌거나 시작 값을 모르면 남의 변경이다', () => {
+    expect(hasForeignChange(starts, [{ ...mine, counted: true, countedQty: 3 }], [1])).toBe(true);
+    expect(hasForeignChange(starts, [{ ...mine, varianceReasonCode: 'X' }], [1])).toBe(true);
+    expect(hasForeignChange(starts, [], [1])).toBe(true);
+    expect(hasForeignChange({}, [mine], [1])).toBe(true);
   });
 });

@@ -325,18 +325,34 @@ export const planLocationSave = ({
   };
 };
 
+/** 사용자가 그 줄을 처음 고칠 때 서버 값(셌는가 · 수량 · 사유) — 저장 직전에 남의 변경을 가르는 기준이다(PR #1881 리뷰). */
+export interface LineStart {
+  counted: boolean;
+  countedQty: number;
+  varianceReasonCode: string | null;
+}
+
+/** 실사 줄 번호마다의 시작 값. 초안과 같이 들고, 저장 · 버리기에 함께 거둔다. */
+export type LineStarts = Readonly<Record<number, LineStart>>;
+
+export const lineStartOf = (line: CountLine): LineStart => ({
+  counted: line.counted,
+  countedQty: line.countedQty,
+  varianceReasonCode: line.varianceReasonCode,
+});
+
 /**
- * 고친 줄이 그 사이 다른 사람 손을 탔는가(QA B3 · 사용자 지시 2026-12-03). 저장이 409(실사 버전이 바뀜)로 막히면 줄을 다시
- * 읽고, 내가 고친 줄의 서버 값(셌는가 · 수량 · 사유)이 내가 보고 시작한 값과 같으면 남의 저장은 다른 줄이었다 — 다시 보내도
- * 된다. 하나라도 다르거나 사라졌으면(또는 시작 값을 모르면) 진짜 충돌이다.
+ * 고친 줄이 그 사이 다른 사람 손을 탔는가(QA B3 · PR #1881 리뷰). 저장 직전에 그 위치 줄을 다시 읽어, 내가 고친 줄의 서버 값
+ * (셌는가 · 수량 · 사유)을 **내가 고치기 시작할 때의 값**과 견준다. 같으면 남의 저장은 다른 줄이었다 — 보내도 된다.
+ * 하나라도 다르거나 줄이 사라졌거나 시작 값을 모르면 남의 변경이다 — 덮어쓰지 않는다.
  */
 export const hasForeignChange = (
-  base: readonly CountLine[],
+  starts: LineStarts,
   fresh: readonly CountLine[],
   editedLineIds: readonly number[],
 ): boolean =>
   editedLineIds.some((id) => {
-    const before = base.find((line) => line.inventoryCountLineId === id);
+    const before = starts[id];
     const after = fresh.find((line) => line.inventoryCountLineId === id);
 
     return (

@@ -1,5 +1,6 @@
 import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -17,6 +18,7 @@ import {
   type CountLine,
   type CountLineFilter,
   type CountLineSet,
+  type LineStarts,
   type UomScaleOf,
 } from './count-lines';
 import { adjustKeys } from './adjust-queries';
@@ -339,8 +341,8 @@ export interface CountSaveInput {
   locationIds: readonly number[];
   drafts: LineDrafts;
   isBlind: boolean;
-  /** 사용자가 보고 입력을 시작한 줄(화면에 보이던 값) — 409 뒤 자동 재전송을 가를 때 견준다(QA B3). */
-  baseLines?: readonly CountLine[];
+  /** 고친 줄마다 고치기 시작할 때의 서버 값 — 위치마다 보내기 전에 남의 변경을 가른다(QA B3 · PR #1881 리뷰). */
+  starts: LineStarts;
 }
 
 export interface CountSaveOutcome {
@@ -354,12 +356,20 @@ export interface CountLocationSave {
   isSaving: boolean;
 }
 
+/** 내가 고친 줄을 남이 먼저 저장했다 — 서버 409 와 같은 안내(최신 불러오기)를 낸다. */
+const FOREIGN_CHANGE: ApiError = {
+  kind: 'conflict',
+  cause: 'user',
+  message: messages.conflict.user,
+};
+
 /**
  * 위치마다 차례로 저장한다(명세 2장 — 여러 위치 중 일부 실패).
  *
  * 1. 저장 직전에 그 위치의 줄을 **쪽 끝까지 다시 읽고**, 고친 줄만 덮어 위치 전체를 보낸다.
  * 2. 낙관적 잠금 토큰은 실사 상세의 것을 쓴다(재고실사 탭의 저장과 같다 — 있으면 실어 보낸다).
  *    저장 응답에는 토큰이 없어, **둘째 위치부터는 보내기 전에 상세를 다시 읽어** 새 토큰을 받는다.
+ *    그래서 409 에 기대지 않고, **보내기 전마다** 다시 읽은 줄로 내가 고친 줄을 남이 바꿨는지(`hasForeignChange`) 먼저 가른다.
  * 3. 한 위치가 실패해도 다음 위치를 이어서 보낸다 — 성공한 위치는 그대로 두고 결과를 위치마다 돌려준다.
  */
 export const useCountLocationSave = (inventoryCountId: number | null): CountLocationSave => {
@@ -371,7 +381,7 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
     locationIds,
     drafts,
     isBlind,
-    baseLines = [],
+    starts,
   }: CountSaveInput): Promise<CountSaveOutcome> => {
     if (inventoryCountId === null) return { results: [], savedLineIds: [] };
 
@@ -415,7 +425,18 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
             );
           };
 
+          /*
+           * 내가 고친 줄을 그 사이 남이 저장했으면 이 위치는 보내지 않는다 — 버전 표지가 새것이어도(둘째 위치부터 · 상세를
+           * 다시 읽은 뒤) 409 가 나지 않으므로, 방금 다시 읽은 줄로 먼저 가른다. 다른 위치는 이어서 보낸다.
+           */
+          if (hasForeignChange(starts, set.items, plan.savedLineIds)) {
+            results.push({ locationId, ok: false, error: FOREIGN_CHANGE });
+            continue;
+          }
+
           if (index > 0) await refreshVersion();
+
+          let sentLineIds = plan.savedLineIds;
 
           try {
             await put(plan.body);
@@ -431,17 +452,18 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
             await refreshVersion();
             const fresh = await fetchAllCountLines(client, inventoryCountId, { locationId });
 
-            if (hasForeignChange(baseLines, fresh.items, plan.savedLineIds)) throw cause;
+            if (hasForeignChange(starts, fresh.items, plan.savedLineIds)) throw cause;
 
             const retry = planLocationSave({ locationId, set: fresh, drafts, isBlind, now: new Date() });
 
             if (retry.kind === 'blocked') throw cause;
 
             await put(retry.body);
+            sentLineIds = retry.savedLineIds;
           }
 
           results.push({ locationId, ok: true });
-          savedLineIds.push(...plan.savedLineIds);
+          savedLineIds.push(...sentLineIds);
         } catch (cause) {
           results.push({ locationId, ok: false, error: toApiError(cause) });
         }

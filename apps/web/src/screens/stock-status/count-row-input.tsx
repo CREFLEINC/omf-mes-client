@@ -140,7 +140,12 @@ export const CountRowInput = ({
 
     setSaveResults([]);
 
-    const outcome = await save.save({ locationIds, drafts: state.drafts, isBlind, baseLines: targetLines });
+    const outcome = await save.save({
+      locationIds,
+      drafts: state.drafts,
+      isBlind,
+      starts: state.starts,
+    });
 
     state.clearDrafts(outcome.savedLineIds);
     setSaveResults(outcome.results);
@@ -229,8 +234,16 @@ export const CountRowInput = ({
               locationLabelOf={locationLabelOf}
               lotLabelOf={lotLabelOf}
               reasonOptions={codeOptions.varianceReason}
-              onChangeQty={state.changeQty}
-              onChangeReason={state.changeReason}
+              onChangeQty={(lineId, text) => {
+                const line = targetLines.find((entry) => entry.inventoryCountLineId === lineId);
+
+                if (line !== undefined) state.changeQty(line, text);
+              }}
+              onChangeReason={(lineId, code) => {
+                const line = targetLines.find((entry) => entry.inventoryCountLineId === lineId);
+
+                if (line !== undefined) state.changeReason(line, code);
+              }}
             />
           )}
         </>
@@ -266,7 +279,9 @@ export const CountRowInput = ({
           <Button
             variant="outlined"
             size="sm"
-            disabled={save.isSaving}
+            /* 다시 저장도 저장과 같은 화면 검사를 거친다 — 고쳐 넣은 값이 넘치면 막는다(PR #1881 리뷰). */
+            disabled={blockReason !== null || save.isSaving}
+            aria-describedby={blockReason === null ? undefined : saveReasonId}
             onClick={() => {
               void submitSave(failed.map((result) => result.locationId));
             }}
