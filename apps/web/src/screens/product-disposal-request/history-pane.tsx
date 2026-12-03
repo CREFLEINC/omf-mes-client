@@ -97,7 +97,7 @@ const SearchBar = ({
 };
 
 /** 결재 칸 라벨 색 — 승인(출고 완료 포함)은 초록, 대기는 노랑, 반려 · 못 읽음은 빨강, 나머지는 회색. */
-const APPROVAL_TONE: Record<IssueState, ChipStatus> = {
+export const APPROVAL_TONE: Record<IssueState, ChipStatus> = {
   posted: 'success',
   approved: 'success',
   waiting: 'warning',

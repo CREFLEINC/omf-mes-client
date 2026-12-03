@@ -1,10 +1,11 @@
-import { AlertBanner, Button, type Column, Icon, SkeletonText } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, type Column, Icon, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useState } from 'react';
 
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { PageNav } from '../../patterns/page-nav';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
+import { APPROVAL_TONE } from '../product-disposal-request/history-pane';
 import { approvalLabelOf, issueLabelOf } from '../product-disposal-request/issue-panel';
 import { IssueSelectionPanel } from '../product-disposal-request/issue-selection-panel';
 import { issueStateOf } from '../product-disposal-request/issue-state';
@@ -155,13 +156,18 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       header: t.tab.fields.approval,
       width: '96px',
       align: 'center',
-      render: (row) =>
-        approvalLabelOf(
-          issueStateOf(
-            row,
-            row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId),
-          ),
-        ),
+      /* 결재 칸은 [일괄 폐기] 팝업 처리 이력과 같은 라벨(사용자 지시). */
+      render: (row) => {
+        const state = issueStateOf(
+          row,
+          row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId),
+        );
+        return (
+          <Chip size="sm" status={APPROVAL_TONE[state]}>
+            {approvalLabelOf(state)}
+          </Chip>
+        );
+      },
     },
     {
       key: 'issue',
