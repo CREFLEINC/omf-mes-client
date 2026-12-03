@@ -147,8 +147,9 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
   },
   search: {
     label: 'Tìm lịch sử xử lý',
-    q: 'Tìm số phiếu',
-    qPlaceholder: 'Hãy nhập số phiếu',
+    listTitle: 'Danh sách phiếu hủy',
+    q: 'Tìm số xuất kho',
+    qPlaceholder: 'Hãy nhập số xuất kho',
     from: 'Chọn ngày xuất từ',
     to: 'Chọn ngày xuất đến',
     submit: 'Tra cứu',
@@ -202,7 +203,7 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     pickTitle: 'Chưa chọn phiếu',
     pickRow: 'Chọn phiếu sẽ thấy tiến độ phê duyệt và nút xử lý.',
     fields: {
-      no: 'Số phiếu',
+      no: 'Số xuất kho',
       lot: 'Số LOT',
       location: 'Vị trí',
       qty: 'Số lượng',

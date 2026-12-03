@@ -18256,15 +18256,6 @@ dialog.disposal-batch-dialog {
   margin: 0;
 }
 
-.disposal-approval-steps b[data-status='rejected'] {
-  color: var(--error);
-}
-
-.disposal-approval-steps b:is([data-status='pending'], [data-status='current']) {
-  font-weight: 400;
-  color: var(--on-surface-variant);
-}
-
 /* 결재 진행 — 이름 | 값 두 칸(처리 상태 · 결재 내역), 글자 크기를 맞춘다(사용자 지시). */
 .disposal-approval-summary {
   display: grid;

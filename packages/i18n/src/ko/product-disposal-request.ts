@@ -239,11 +239,13 @@ export const productDisposalRequest = {
     retryFailed: '실패한 것만 다시 요청',
     running: '요청하는 중입니다',
   },
-  /** 처리 이력 검색 — 전표 번호 · 출고 기간(omf-all-around#395). */
+  /** 처리 이력 검색 — 출고번호 · 출고 기간(omf-all-around#395). 용어는 앱 전체와 같은 「출고번호」(사용자 지시). */
   search: {
     label: '처리 이력 검색',
-    q: '전표 번호 검색',
-    qPlaceholder: '전표 번호를 입력하세요',
+    /** [일괄 폐기] 팝업 목록 상자 제목(사용자 지시). */
+    listTitle: '폐기 전표 목록',
+    q: '출고번호 검색',
+    qPlaceholder: '출고번호를 입력하세요',
     from: '출고 시작일 선택',
     to: '출고 종료일 선택',
     submit: '조회',
@@ -301,7 +303,7 @@ export const productDisposalRequest = {
     pickTitle: '선택한 전표가 없습니다',
     pickRow: '전표를 고르면 결재 진행과 처리 단추를 보입니다.',
     fields: {
-      no: '전표 번호',
+      no: '출고번호',
       lot: 'LOT 번호',
       location: '위치',
       qty: '수량',

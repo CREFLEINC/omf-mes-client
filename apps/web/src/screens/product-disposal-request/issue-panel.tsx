@@ -17,7 +17,7 @@ import { useId, useState } from 'react';
 import { InfoLabel } from '../../patterns/info-tip';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { SaveErrorBanner } from '../../patterns/master';
-import { toProgressRows } from './approval-progress';
+import { toProgressRows, type ProgressRow } from './approval-progress';
 import { issueStateOf, type ApprovalStatusQuery, type IssueState } from './issue-state';
 import { useUomLookup } from './lookups';
 import { useDisposalPostMutation, useDisposalResubmitMutation } from './mutations';
@@ -49,6 +49,14 @@ const STATE_TONE: Record<IssueState, ChipStatus> = {
   loading: 'idle',
   other: 'idle',
 };
+
+/** 결재 내역 한 단계의 결과 라벨 색 — 승인 초록 · 반려 빨강 · 지금 차례 노랑 · 아직 회색. */
+const DECISION_TONE: Record<ProgressRow['status'], ChipStatus> = {
+  complete: 'success',
+  rejected: 'error',
+  current: 'warning',
+  pending: 'idle',
+} as Record<ProgressRow['status'], ChipStatus>;
 
 export const issueLabelOf = (row: IssueRow): string =>
   row.statusCode === 'POSTED' ? t.state.posted : t.state.notPosted;
@@ -344,8 +352,9 @@ export const IssuePanel = ({ issue, onChanged, onRequest }: IssuePanelProps) => 
                   <li key={row.stepNo}>
                     <span className="disposal-approval-muted">{t.approval.stepNo(row.stepNo)}</span>
                     <span>{row.approver}</span>
-                    {/* 결과는 글자로 — 처리 상태 라벨과 같은 말이 라벨로 두 번 서지 않게(사용자 지시). */}
-                    <b data-status={row.status}>{row.decision}</b>
+                    <Chip size="sm" status={DECISION_TONE[row.status]}>
+                      {row.decision}
+                    </Chip>
                   </li>
                 ))}
               </ol>

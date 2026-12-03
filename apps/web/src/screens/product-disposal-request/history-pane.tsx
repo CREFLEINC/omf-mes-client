@@ -61,6 +61,16 @@ const SearchBar = ({
         submit();
       }}
     >
+      {/* 출고 시작일 · 종료일 · 전표 번호 차례(사용자 지시). */}
+      <DateRangeFields
+        from={draft.from}
+        to={draft.to}
+        clearable
+        startLabel={t.search.from}
+        endLabel={t.search.to}
+        placeholder={messages.common.selectDate}
+        onChange={(from, to) => setDraft((current) => ({ ...current, from, to }))}
+      />
       <div className="field-cell filter-field-md disposal-history-q">
         <SearchInput
           label={t.search.q}
@@ -72,15 +82,6 @@ const SearchBar = ({
           onClear={() => setDraft((current) => ({ ...current, q: '' }))}
         />
       </div>
-      <DateRangeFields
-        from={draft.from}
-        to={draft.to}
-        clearable
-        startLabel={t.search.from}
-        endLabel={t.search.to}
-        placeholder={messages.common.selectDate}
-        onChange={(from, to) => setDraft((current) => ({ ...current, from, to }))}
-      />
       <div className="field-cell field-cell-unlabeled filter-actions-end">
         <div className="filter-actions">
           <Button type="submit">{t.search.submit}</Button>
@@ -248,7 +249,8 @@ export const HistoryPane = ({
       }}
       list={{
         label: t.panes.history,
-        title: '',
+        title: t.search.listTitle,
+        count: page.total,
         content: body,
       }}
       detail={{
