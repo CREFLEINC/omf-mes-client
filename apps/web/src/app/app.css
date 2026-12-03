@@ -47975,12 +47975,6 @@ dialog.stock-adjust-dialog [class*='_listbox_'] {
   margin-bottom: var(--space-2);
 }
 
-.stock-adjust-list-count {
-  margin-left: var(--space-2);
-  color: var(--on-surface-variant);
-  font: var(--type-body-md);
-}
-
 /* 재고조정 표 — 품목 한 칸 두 줄(코드 위 · 이름 아래 흐리게), 수량 입력 요령은 입력칸 아래 작은 글씨(사용자 지시 2026-12-03 시안). */
 .stock-adjust-item {
   display: inline-flex;

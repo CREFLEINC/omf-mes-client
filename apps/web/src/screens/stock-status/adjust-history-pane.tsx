@@ -264,14 +264,12 @@ export const AdjustHistoryPane = ({
             {t.pendingOnly}
           </Checkbox>
         </div>
-        {/* 「조정 목록 N건」 제목(사용자 지시 2026-12-03 · 재고실사 「실사 목록」과 같은 자리). */}
-        <div className="stock-status-detail-head stock-adjust-list-head">
-          <h3 className="stock-status-detail-title">
-            {t.listTitle}
-            {list.data !== undefined && (
-              <span className="stock-adjust-list-count">{t.listCount(list.data.page.total)}</span>
-            )}
-          </h3>
+        {/* 「조정 목록 N건」 제목 — 「재고 잔액 목록 N건」과 같은 글꼴 · 건수 모양(사용자 지시 2026-12-03). */}
+        <div className="po-board-list-head stock-adjust-list-head">
+          <h3 className="pane-title">{t.listTitle}</h3>
+          {list.data !== undefined && (
+            <span className="po-board-list-count">{t.listCount(list.data.page.total)}</span>
+          )}
         </div>
         {list.isError ? (
           <LoadErrorBanner error={list.error} onRetry={() => void list.refetch()} />
