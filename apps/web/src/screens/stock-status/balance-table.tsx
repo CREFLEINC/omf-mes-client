@@ -120,8 +120,9 @@ export interface BalanceColumnDeps {
 }
 
 /** 품목별 · 위치별 줄의 식별 — 같은 품목이 위치마다 따로 선다. */
+/* 위치별 줄은 위치 · 품목 · LOT 하나다 — LOT 이 빠지면 같은 위치 · 품목의 LOT 줄이 함께 골라진다(omf-all-around#393). */
 export const balanceRowKey = (row: BalanceView): string =>
-  `${String(row.itemId)}:${row.locationId === null ? '' : String(row.locationId)}`;
+  `${String(row.itemId)}:${row.locationId === null ? '' : String(row.locationId)}:${row.lotId === null ? '' : String(row.lotId)}`;
 
 /** 값이 없는 칸은 비워 두지 않는다 — 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
 const orEmptyMark = (value: string | null): ReactNode => value ?? t.values.empty;
