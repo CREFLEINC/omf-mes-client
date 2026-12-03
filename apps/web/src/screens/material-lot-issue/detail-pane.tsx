@@ -140,7 +140,7 @@ export const DetailPane = ({
       ? lots.data.total
       : pair === null
         ? null
-        : pair.unprintedCount + (pair.defaultsStatus === 'OK' ? pair.creatableCount : 0);
+        : pair.unprintedCount + pair.creatableCount;
 
   const notice = (): ReactNode => {
     if (lots.isError) {
@@ -163,15 +163,16 @@ export const DetailPane = ({
       );
     }
     if (generation === null) return null;
-    if (generation.status === 'NO_DEFAULT') {
+    /* 기본값 · 환산이 없으면 서버가 P/O 줄마다 남은 양 전체를 LOT 하나로 만든다(#1204) — [수정]의 [나누기]로 나누게 한다. */
+    if (
+      (generation.status === 'NO_DEFAULT' || generation.status === 'NO_CONVERSION') &&
+      rows.length > 0
+    ) {
       return (
         <AlertBanner variant="warning">
-          <strong>{tp.notes.NO_DEFAULT}</strong> {tp.notes.noDefaultHint}
+          <strong>{tp.notes.wholeLot[generation.status]}</strong> {tp.notes.divideHint}
         </AlertBanner>
       );
-    }
-    if (generation.status === 'NO_CONVERSION') {
-      return <AlertBanner variant="error">{tp.notes.NO_CONVERSION}</AlertBanner>;
     }
     if (generation.status === 'NO_OPEN_PO' && rows.length === 0) {
       return <AlertBanner variant="warning">{tp.notes.NO_OPEN_PO}</AlertBanner>;
@@ -438,6 +439,10 @@ export const DetailPane = ({
           onSaved={(lotNo) => {
             setRevising(null);
             onRevised(tp.revise.saved(lotNo), 'success');
+          }}
+          onDivided={(count) => {
+            setRevising(null);
+            onRevised(tp.revise.divide.saved(count), 'success');
           }}
           onRejected={(message) => {
             setRevising(null);

@@ -213,10 +213,9 @@ export const MaterialLotIssueScreen = () => {
       header: tp.columns.creatable,
       width: '96px',
       align: 'end',
+      /* 기본값 · 환산이 없어도 서버가 P/O 줄마다 LOT 하나로 센다(#1204). */
       render: (pair) =>
-        pair.defaultsStatus !== 'OK' ? (
-          <span className="field-note">—</span>
-        ) : pair.creatableCount > 0 ? (
+        pair.creatableCount > 0 ? (
           <Chip size="sm" status="idle">
             {String(pair.creatableCount)}
           </Chip>

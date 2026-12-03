@@ -39566,6 +39566,38 @@ body:has(
   color: var(--semantic-success);
 }
 
+/* W-01-14 [수정] 창 [나누기](사용자 2026-12-02, POP 과 같은 안 C) — 나눈 뒤 모습을 한 줄로. */
+.mlot-divide-after {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.mlot-divide-title {
+  font-weight: 600;
+}
+
+.mlot-divide-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+}
+
+.mlot-divide-piece {
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mlot-divide-sum {
+  margin-left: auto;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+
 .mlot-issue-summary {
   display: grid;
   gap: var(--space-1);
