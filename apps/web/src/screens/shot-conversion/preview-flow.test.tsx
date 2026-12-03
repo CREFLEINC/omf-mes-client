@@ -138,6 +138,22 @@ describe('W-05-01 ⑤ — 판정을 서버에 묻는다', () => {
 
     expect(query.has('itemId')).toBe(false);
     expect(query.has('processId')).toBe(false);
+    expect(query.has('plantId')).toBe(false);
+  });
+
+  /* 공장 범위 비율은 질의에 공장이 있어야 맞는다 — 고른 툴의 공장으로 묻는다(omf-all-around#398). */
+  it('툴을 고르면 그 툴의 공장으로 묻는다', async () => {
+    const user = userEvent.setup();
+    const reads: Request[] = [];
+
+    renderScreen({ reads });
+    await within(pane()).findByText('0.25');
+
+    await user.click(within(pane()).getByRole('combobox', { name: tp.toolLabel }));
+    await user.click(await screen.findByRole('option', { name: /MLD-0207/ }));
+
+    await waitFor(() => expect(reads.length).toBeGreaterThan(1));
+    expect(new URL(only(reads, reads.length - 1).url).searchParams.get('plantId')).toBe('11');
   });
 
   it('고른 축을 그대로 싣는다', async () => {
