@@ -49,7 +49,6 @@ export const stockAdjust = {
   fields: {
     reasonCode: '조정 사유',
     reasonCodePlaceholder: '사유를 고르세요',
-    sendToErp: 'ERP 송신',
   },
   /**
    * 상신 사유 — **헤더 사유와 다른 값이다**(D-8 · 이 화면에서 가장 오독하기 쉬운 자리).
