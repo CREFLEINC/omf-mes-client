@@ -214,8 +214,6 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         lead: 'Nếu số lượng trên nhãn LOT đã dán bị thay đổi, hãy in lại với số lượng đã sửa.',
         lot: 'LOT',
         lotPlaceholder: 'Chọn LOT',
-        lotsLoading: 'Đang tải LOT.',
-        lotsFailed: 'Không tải được LOT. Kiểm tra kết nối rồi mở lại cửa sổ.',
         lotsEmpty: 'Không có LOT để in lại nhãn.',
         qty: (qty: string): string => `Số lượng trên nhãn ${qty}`,
         reason: 'Lý do in lại',

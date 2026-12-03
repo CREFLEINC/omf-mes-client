@@ -56,6 +56,9 @@ const result = (
             qty: defectQty,
           },
         ],
+  /* 양품은 지금 LOT 하나에 다 배분했다. */
+  lotAllocations:
+    goodQty === 0 ? [] : [{ lotId: LOT_ID, lotNo: 'LOT-SYN-0001', allocatedQty: goodQty }],
   ...(correctsProductionResultId === undefined ? {} : { correctsProductionResultId }),
 });
 
@@ -77,7 +80,7 @@ const DEFECT_CODES = [
   },
 ];
 
-/* 순번 1 은 순번 2 로 이미 정정됐다 — 정정할 수 있는 것은 체인 끝(2)과 순번 3 이다. */
+/* 순번 1 은 순번 2 로 이미 정정됐다 — 서버(`latestOnly`)가 체인 끝(2)과 순번 3 만 낸다. */
 const RESULTS = [result(5001, 1, 10, 0), result(5002, 2, 9, 0, 5001), result(5003, 3, 6, 1)];
 
 const codeValue = (code: string, codeName: string, displayOrder: number) => ({
@@ -110,15 +113,33 @@ interface Written {
 const screenError = (message: string) =>
   jsonResponse({ errors: [{ scope: 'screen', code: 'STATE_LOCKED', message }] }, { status: 400 });
 
+/** 정정 응답 — 양품을 고쳤으면 지금 LOT 배분이 그 수량이 된다(서버 규칙). */
+const corrected = (body: Record<string, unknown>) => {
+  const goodQty = typeof body.goodQty === 'number' ? body.goodQty : 6;
+  return jsonResponse(
+    {
+      ...result(5004, 4, goodQty, 1, 5003),
+      lotAllocations: [{ lotId: LOT_ID, lotNo: 'LOT-SYN-0001', allocatedQty: goodQty }],
+    },
+    { status: 201 },
+  );
+};
+
 const routes = (
   writes: Written[],
-  correctResponse: (body: Record<string, unknown>) => Response = (body) =>
-    jsonResponse({ ...result(5004, 4, 6, 1, 5003), ...body }, { status: 201 }),
+  correctResponse: (body: Record<string, unknown>) => Response = corrected,
+  results: ReturnType<typeof result>[] = RESULTS,
 ): StubRoute[] => [
   {
     match: (request) => pathOf(request) === '/production/production-results',
-    respond: () =>
-      jsonResponse({ items: RESULTS, page: { page: 1, size: 200, total: RESULTS.length } }),
+    respond: (request) => {
+      const latestOnly = new URL(request.url).searchParams.get('latestOnly') === 'true';
+      const replaced = new Set(results.map((row) => row.correctsProductionResultId));
+      const items = latestOnly
+        ? results.filter((row) => !replaced.has(row.productionResultId))
+        : results;
+      return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+    },
   },
   {
     match: (request) => pathOf(request) === '/quality/defect-codes',
@@ -135,17 +156,6 @@ const routes = (
       const items = group === 'REISSUE_REASON' ? REISSUE_REASONS : CORRECT_REASONS;
       return jsonResponse({ items, page: { page: 1, size: 100, total: items.length } });
     },
-  },
-  {
-    match: (request) => pathOf(request) === '/trace/lots',
-    respond: () =>
-      jsonResponse({
-        items: [
-          { lotId: LOT_ID, lotNo: 'LOT-SYN-0001', lifecycleStatusCode: 'ACTIVE' },
-          { lotId: 90102, lotNo: 'LOT-SYN-WAIT', lifecycleStatusCode: 'WAITING' },
-        ],
-        page: { page: 1, size: 50, total: 2 },
-      }),
   },
   {
     match: (request) => pathOf(request) === `/trace/lots/${String(LOT_ID)}`,
@@ -255,8 +265,9 @@ afterEach(() => {
 describe('ResultCorrectionAction — 정정', () => {
   it('정정 체인의 끝만 고르게 하고, 바꾼 수량과 사유를 작업자 번호와 함께 보낸다', async () => {
     const writes: Written[] = [];
+    const onCorrected = vi.fn();
     const user = userEvent.setup();
-    renderAction(routes(writes));
+    renderAction(routes(writes), { onCorrected });
 
     await user.click(screen.getByRole('button', { name: t.button }));
     const pick = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
@@ -292,6 +303,12 @@ describe('ResultCorrectionAction — 정정', () => {
     expect(corrections(writes)[0]?.body).toEqual({ reasonCode: 'MISENTRY', goodQty: 5 });
     expect(corrections(writes)[0]?.key).toBeTruthy();
     expect(await screen.findByText(t.done)).toBeVisible();
+    /* 본 화면이 들고 있는 LOT 값을 정정본으로 바꾸게 알린다. */
+    expect(onCorrected).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lotAllocations: [{ lotId: LOT_ID, lotNo: 'LOT-SYN-0001', allocatedQty: 5 }],
+      }),
+    );
   });
 
   it('불량을 고치면 원본 유형 줄을 처음 값으로 두고 고친 유형별 내역을 defects 로 보낸다', async () => {
@@ -455,6 +472,44 @@ describe('ResultCorrectionAction — 라벨 재출력', () => {
         true,
       ),
     );
+  });
+
+  it('수량이 바뀐 LOT 이 여럿이면 바뀐 LOT 만 목록에 두고, 지금 LOT 을 먼저 고른다', async () => {
+    const lots = (qty: [number, number, number]) => [
+      { lotId: LOT_ID, lotNo: 'LOT-SYN-0001', allocatedQty: qty[0] },
+      { lotId: 90103, lotNo: 'LOT-SYN-0003', allocatedQty: qty[1] },
+      { lotId: 90105, lotNo: 'LOT-SYN-0005', allocatedQty: qty[2] },
+    ];
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction(
+      routes(
+        writes,
+        () =>
+          jsonResponse(
+            { ...result(5004, 4, 6, 1, 5003), lotAllocations: lots([2, 1, 3]) },
+            { status: 201 },
+          ),
+        [{ ...result(5003, 3, 9, 1), lotAllocations: lots([4, 2, 3]) }],
+      ),
+    );
+
+    const dialog = await openEdit(user);
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: '6' }));
+    await chooseReason(user, dialog, '실수량 차이');
+    await user.click(submitOf(dialog));
+
+    const reprint = await screen.findByRole('region', { name: t.reprint.title });
+    const lot = await within(reprint).findByRole('combobox', { name: new RegExp(t.reprint.lot) });
+    expect(lot).toHaveTextContent('LOT-SYN-0001');
+    await user.click(lot);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'LOT-SYN-0001',
+      'LOT-SYN-0003',
+    ]);
   });
 
   it('라벨 출력이 꺼진 단말이면 재출력 단추를 막고 까닭을 보인다', async () => {

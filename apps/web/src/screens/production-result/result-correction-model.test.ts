@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildCorrectBody,
-  correctableResults,
+  changedLots,
   createCorrectionDraft,
   defectRowsOf,
+  newestFirst,
   type ProductionResult,
 } from './result-correction-model';
 
@@ -31,14 +32,37 @@ const result = (
   ...(correctsProductionResultId === undefined ? {} : { correctsProductionResultId }),
 });
 
-describe('correctableResults', () => {
-  it('정정된 실적을 빼고 최근 것을 위로 둔다', () => {
-    const rows = correctableResults([
+describe('newestFirst', () => {
+  it('최근 실적을 위로 둔다', () => {
+    const rows = newestFirst([
       result(1, 1, '2026-12-03T08:00:00+07:00'),
       result(2, 2, '2026-12-03T09:00:00+07:00'),
-      result(3, 3, '2026-12-03T08:00:00+07:00', 1),
+      result(3, 3, '2026-12-03T08:00:00+07:00'),
     ]);
-    expect(rows.map((row) => row.productionResultId)).toEqual([2, 3]);
+    expect(rows.map((row) => row.productionResultId)).toEqual([2, 3, 1]);
+  });
+});
+
+describe('changedLots', () => {
+  it('정정본 배분 중 원본과 수량이 다른 LOT 만 낸다 — 0 이 된 LOT 도 바뀐 LOT 이다', () => {
+    const original = {
+      ...result(1, 1, '2026-12-03T08:00:00+07:00'),
+      lotAllocations: [
+        { lotId: 11, lotNo: 'L-11', allocatedQty: 6 },
+        { lotId: 12, lotNo: 'L-12', allocatedQty: 4 },
+      ],
+    };
+    const corrected = {
+      ...result(2, 2, '2026-12-03T09:00:00+07:00', 1),
+      lotAllocations: [
+        { lotId: 11, lotNo: 'L-11', allocatedQty: 6 },
+        { lotId: 12, lotNo: 'L-12', allocatedQty: 0 },
+      ],
+    };
+    expect(changedLots(original, corrected).map((lot) => lot.lotNo)).toEqual(['L-12']);
+    expect(
+      changedLots(original, { ...corrected, lotAllocations: original.lotAllocations }),
+    ).toEqual([]);
   });
 });
 

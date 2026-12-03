@@ -10,7 +10,7 @@ import type { ProductionResult, ProductionResultCorrect } from './result-correct
 
 type CodeValue = components['schemas']['CodeValue'];
 
-/** 한 쪽 건수 — 계약이 상한을 두지 않아 기본값(50)보다 넉넉히 받고 남은 쪽은 이어 읽는다. */
+/** 한 쪽 건수 — 계약 기본값(50)보다 넉넉히 받는다. */
 const RESULT_PAGE_SIZE = 200;
 
 export const resultCorrectionKeys = {
@@ -48,7 +48,10 @@ export const useHasResultRows = (
   });
 };
 
-/** 이 작업지시의 실적 전부. 일부만 받으면 이미 정정된 실적을 끝으로 잘못 볼 수 있어 끝 쪽까지 읽는다. */
+/**
+ * 정정할 수 있는 실적 — 정정 체인의 끝만(`latestOnly`). 이미 정정된 실적은 서버가 거절하므로 받지 않는다.
+ * 한 작업지시의 실적은 한 쪽에 든다고 본다(계약 상한이 없어 넉넉히 받는다).
+ */
 export const useWorkOrderResults = (
   workOrderId: number,
   enabled: boolean,
@@ -60,19 +63,15 @@ export const useWorkOrderResults = (
     enabled,
     staleTime: 0,
     queryFn: async () => {
-      const read = (page: number) =>
-        runRequest(() =>
-          client.GET('/production/production-results', {
-            params: { query: { workOrderId, page, size: RESULT_PAGE_SIZE } },
-          }),
-        );
-      const first = await read(1);
-      const pages = Math.ceil(first.page.total / Math.max(1, first.page.size));
-      const rest = await Promise.all(
-        Array.from({ length: Math.max(0, pages - 1) }, (_, index) => read(index + 2)),
+      const data = await runRequest(() =>
+        client.GET('/production/production-results', {
+          params: {
+            query: { workOrderId, latestOnly: true, page: 1, size: RESULT_PAGE_SIZE },
+          },
+        }),
       );
 
-      return [first, ...rest].flatMap((response) => response.items);
+      return data.items;
     },
   });
 };

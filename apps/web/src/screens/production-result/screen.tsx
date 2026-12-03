@@ -66,6 +66,7 @@ import {
 import { useResultEntry } from './entry-context';
 import { UnderReasonDialog } from './under-reason-dialog';
 import { ResultCorrectionAction } from './result-correction';
+import type { ProductionResult } from './result-correction-model';
 import { useHasResultRows } from './result-correction-queries';
 import { blockedReason as closeBlockedReason, WorkOrderCloseAction } from './wo-close-action';
 import { CLOSABLE_STATUSES } from './wo-close';
@@ -1606,6 +1607,30 @@ export const ProductionFlowScreen = () => {
    * 실적 행이 하나라도 있을 때만 선다 — 0 으로 정정한 실적도 행이다. 라벨 재출력은 본 화면의 LOT 라벨과 같은 프린터·품목·단위를 쓴다.
    */
   const hasResults = progressQty > 0 || resultRows.data === true;
+  /*
+   * 정정된 실적이 지금 LOT 에 배분된 것이면, 왼쪽 「입력한 실적」·단말이 기억한 불량·라벨 수량 대체값을 정정본으로
+   * 바꾼다 — 서버 누계는 다시 읽어 오지만 이 셋은 화면이 들고 있는 값이라 옛 값으로 남는다. 실적을 이미 보낸 뒤
+   * (수량 칸이 잠긴 뒤)에만 화면의 입력값을 건드린다.
+   */
+  const applyCorrection = (corrected: ProductionResult): void => {
+    if (lot === null || outputPhase === 'idle') return;
+    const allocation = corrected.lotAllocations?.find((item) => item.lotId === lot.lotId);
+    if (allocation === undefined) return;
+    setActualQty(String(allocation.allocatedQty));
+    setAppliedLabelQty({ lotId: lot.lotId, qty: allocation.allocatedQty });
+    const typedSum = (corrected.defects ?? []).reduce((sum, defect) => sum + defect.qty, 0);
+    const untyped = Math.round((corrected.defectQty - typedSum) * 1e6) / 1e6;
+    const rows = [
+      ...(corrected.defects ?? []).map((defect) => ({
+        label:
+          defectLabelOf(defectMajors, defect.defectCodeId) ?? masterName(defect, defect.defectName),
+        qty: String(defect.qty),
+      })),
+      ...(untyped > 0 ? [{ label: '', qty: String(untyped) }] : []),
+    ];
+    setSentDefects(rows);
+    rememberSentDefects(lot.lotId, rows);
+  };
   const correctionAction =
     entry.workOrderId === null ||
     workOrder.data === undefined ||
@@ -1621,6 +1646,7 @@ export const ProductionFlowScreen = () => {
         uomLabel={uom.labelOf(workOrder.data.uomId) ?? ''}
         decimal={uom.decimalScaleOf(workOrder.data.uomId) > 0}
         processId={workOrder.data.processId ?? null}
+        onCorrected={applyCorrection}
         reprint={{
           gate: gates.print,
           currentLotId: lot?.lotId ?? null,

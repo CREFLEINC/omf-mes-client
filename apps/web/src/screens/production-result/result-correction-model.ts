@@ -26,24 +26,33 @@ export type CorrectionDraftErrors = Partial<
   Record<'goodQty' | 'defects' | 'reasonCode' | 'note', 'qty' | 'defects' | 'reason' | 'note'>
 >;
 
-/**
- * 정정할 수 있는 실적 — 정정 체인의 끝만 남긴다. 이미 정정된 실적은 서버가 거절하므로 고르게 두지 않는다.
- * 최근 것이 위다.
- */
-export const correctableResults = (results: readonly ProductionResult[]): ProductionResult[] => {
-  const corrected = new Set(
-    results
-      .map((result) => result.correctsProductionResultId)
-      .filter((id): id is number => id !== undefined && id !== null),
+type LotAllocation = NonNullable<ProductionResult['lotAllocations']>[number];
+
+/** 정정할 실적 목록의 차례 — 최근 것이 위다. 정정 체인의 끝만 고르는 것은 서버(`latestOnly`)가 한다. */
+export const newestFirst = (results: readonly ProductionResult[]): ProductionResult[] =>
+  [...results].sort(
+    (left, right) =>
+      right.occurredAt.localeCompare(left.occurredAt) || right.resultSequence - left.resultSequence,
   );
 
-  return results
-    .filter((result) => !corrected.has(result.productionResultId))
-    .sort(
-      (left, right) =>
-        right.occurredAt.localeCompare(left.occurredAt) ||
-        right.resultSequence - left.resultSequence,
-    );
+/**
+ * 정정으로 수량이 바뀐 LOT — 정정본의 배분(0 이 된 LOT 도 0 으로 실린다)을 원본 배분과 견준다. 라벨을 다시 낼
+ * 대상이다.
+ */
+export const changedLots = (
+  original: ProductionResult,
+  corrected: ProductionResult,
+): LotAllocation[] => {
+  const before = new Map(
+    (original.lotAllocations ?? []).map((allocation) => [
+      allocation.lotId,
+      allocation.allocatedQty,
+    ]),
+  );
+
+  return (corrected.lotAllocations ?? []).filter(
+    (allocation) => (before.get(allocation.lotId) ?? 0) !== allocation.allocatedQty,
+  );
 };
 
 const ORIGINAL_ROW_PREFIX = 'original-';

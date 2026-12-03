@@ -33,11 +33,12 @@ import { useLotDetail, useReissueReasons } from './flow-queries';
 import { buildLotIssue } from './flow-state';
 import { lotTargetsOf, type LotLabelSource } from './lot-label-targets';
 import { formatQty, GOOD_QTY_MAX_LENGTH } from './quantity-draft';
-import { useProcessDefectCodes, useTargetLots } from './queries';
+import { useProcessDefectCodes } from './queries';
 import {
   areDefectsChanged,
   buildCorrectBody,
-  correctableResults,
+  changedLots,
+  newestFirst,
   createCorrectionDraft,
   OTHER_CORRECT_REASON,
   RESULT_CORRECTION_REISSUE_REASON,
@@ -79,6 +80,8 @@ export interface ResultCorrectionActionProps {
   /** W/O 공정 — 불량 유형은 이 공정에 매핑된 것만 고른다(서버도 같은 기준으로 대조한다). */
   processId: number | null;
   reprint: ReprintContext;
+  /** 정정이 적용된 뒤 — 본 화면이 들고 있는 이 LOT 의 입력 실적·라벨 수량을 정정본으로 바꾼다. */
+  onCorrected?: (corrected: ProductionResult) => void;
 }
 
 /** 왜 지금 정정 창을 열 수 없는가. 없으면 null. */
@@ -124,7 +127,7 @@ interface PickProps {
 const PickStep = ({ workOrderId, title, uomLabel, initialId, onCancel, onPick }: PickProps) => {
   const results = useWorkOrderResults(workOrderId, true);
   const [selectedId, setSelectedId] = useState<number | null>(initialId);
-  const rows = correctableResults(results.data ?? []);
+  const rows = newestFirst(results.data ?? []);
   const selected = rows.find((row) => row.productionResultId === selectedId) ?? null;
 
   return (
@@ -547,7 +550,8 @@ const EditStep = ({
 };
 
 interface ReprintProps {
-  workOrderId: number;
+  original: ProductionResult;
+  corrected: ProductionResult;
   workOrderNo: string;
   workerNo: string;
   uomLabel: string;
@@ -558,15 +562,23 @@ interface ReprintProps {
  * 정정한 수량으로 LOT 라벨을 다시 낸다 — 새 발행 기록(재발행 사유 포함)을 만들고 본 화면과 같은 TSPL 로 찍는다.
  * 라벨 수량은 서버가 정정 체인의 현재 배분으로 센 LOT 양품 누계다.
  */
-const LabelReprint = ({ workOrderId, workOrderNo, workerNo, uomLabel, ctx }: ReprintProps) => {
+const LabelReprint = ({
+  original,
+  corrected,
+  workOrderNo,
+  workerNo,
+  uomLabel,
+  ctx,
+}: ReprintProps) => {
   const lotTitleId = useId();
   const reasonTitleId = useId();
-  const lots = useTargetLots(workOrderId);
   const reasons = useReissueReasons(true);
-  /* 번호 슬롯만 있거나 폐번된 LOT 에는 붙은 라벨이 없다. */
-  const lotList = (lots.data ?? []).filter(
-    (lot) => lot.lifecycleStatusCode !== 'WAITING' && lot.lifecycleStatusCode !== 'VOIDED',
-  );
+  /*
+   * 수량이 바뀐 LOT 을 먼저 보인다. 바뀐 LOT 이 없으면(사유·불량만 정정) 이 실적이 배분한 LOT 이고, 배분이
+   * 없는 실적(불량만)이면 라벨을 다시 낼 LOT 이 없다.
+   */
+  const changed = changedLots(original, corrected);
+  const lotList = changed.length > 0 ? changed : (corrected.lotAllocations ?? []);
   const [pickedLotId, setPickedLotId] = useState<number | null>(null);
   const [pickedReason, setPickedReason] = useState<string | null>(null);
   const [targets, setTargets] = useState<PrintTarget[]>([]);
@@ -626,13 +638,7 @@ const LabelReprint = ({ workOrderId, workOrderNo, workerNo, uomLabel, ctx }: Rep
       <h4 className="pr-sub">{t.reprint.title}</h4>
       <p className="pu-dialog-text">{t.reprint.lead}</p>
       <PuField label={t.reprint.lot} required labelId={lotTitleId}>
-        {lots.isPending ? (
-          <p role="status" className="pu-dialog-text">
-            {t.reprint.lotsLoading}
-          </p>
-        ) : lots.isError ? (
-          <PuNote tone="bad">{t.reprint.lotsFailed}</PuNote>
-        ) : lotList.length === 0 ? (
+        {lotList.length === 0 ? (
           <p className="pu-dialog-text">{t.reprint.lotsEmpty}</p>
         ) : (
           <PopSelect
@@ -723,7 +729,7 @@ const LabelReprint = ({ workOrderId, workOrderNo, workerNo, uomLabel, ctx }: Rep
 type Step =
   | { kind: 'pick'; selectedId: number | null }
   | { kind: 'edit'; result: ProductionResult }
-  | { kind: 'done'; result: ProductionResult };
+  | { kind: 'done'; original: ProductionResult; result: ProductionResult };
 
 /**
  * P-02-04 의 마감 전 실적 수량 정정 — 실적을 고르고, 수량·사유(필수)·내용을 넣어 정정한 뒤 그 자리에서 LOT 라벨을
@@ -775,7 +781,10 @@ export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
           processId={props.processId}
           onBack={() => setStep({ kind: 'pick', selectedId: step.result.productionResultId })}
           onCancel={close}
-          onDone={(corrected) => setStep({ kind: 'done', result: corrected })}
+          onDone={(corrected) => {
+            props.onCorrected?.(corrected);
+            setStep({ kind: 'done', original: step.result, result: corrected });
+          }}
         />
       )}
       {step?.kind === 'done' && props.workerNo !== null && (
@@ -793,7 +802,8 @@ export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
             )}
           </PuNote>
           <LabelReprint
-            workOrderId={workOrderId}
+            original={step.original}
+            corrected={step.result}
             workOrderNo={workOrderNo}
             workerNo={props.workerNo}
             uomLabel={uomLabel}

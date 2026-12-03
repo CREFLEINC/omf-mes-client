@@ -243,8 +243,6 @@ export const productionResult = {
         lead: '붙어 있는 LOT 라벨의 수량이 바뀌었으면 정정한 수량으로 다시 출력해 주세요.',
         lot: 'LOT',
         lotPlaceholder: 'LOT 을 선택하세요',
-        lotsLoading: 'LOT 을 불러오는 중입니다.',
-        lotsFailed: 'LOT 을 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',
         lotsEmpty: '라벨을 다시 낼 LOT 이 없습니다.',
         qty: (qty: string): string => `라벨 수량 ${qty}`,
         reason: '재발행 사유',
