@@ -98,7 +98,7 @@ export const expeditedShipment: Translated<typeof ko.expeditedShipment> = {
       'Lô xuất hàng vẫn ở trạng thái chưa xác nhận — màn hình này không xác nhận, việc xác nhận và hủy làm ở màn hình riêng.',
     rollback:
       'Chỉ cần một phần thất bại là mọi thứ quay lại như cũ. Không để lại trạng thái xử lý dở dang.',
-    skipped: 'Bỏ qua việc qua kho, lấy hàng và đóng gói.',
+    skipped: 'Bỏ qua việc qua kho và lấy hàng.',
     qualityGate:
       'Không bỏ qua việc đánh giá chất lượng — nếu Lot Status không ở trạng thái xuất hàng được thì không tiếp tục được.',
   },

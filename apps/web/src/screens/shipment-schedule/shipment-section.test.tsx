@@ -108,7 +108,6 @@ const shipmentBody = (stub: ShipmentStub) => ({
           allocatedQty: 110,
           uomId: 7001,
           oqcPassed: true,
-          packedQty: 0,
           managementCode: 'SYN-PLT-0007',
         },
       ],
