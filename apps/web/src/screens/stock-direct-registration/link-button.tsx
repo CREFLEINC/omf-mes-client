@@ -1,6 +1,6 @@
 import { Button, type ButtonProps } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useLinkCandidates } from './queries';
@@ -51,11 +51,13 @@ export interface LinkButtonProps {
  */
 export const LinkButton = ({ row, kind, size, onClick }: LinkButtonProps) => {
   const candidates = useLinkCandidates(kind, row);
+  const reasonId = useId();
   const boxRef = useRef<HTMLSpanElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const isPurchase = kind === 'purchaseOrder';
   const label = isPurchase ? t.actions.linkPurchaseOrder : t.actions.linkProductionOrder;
   const noCandidate = candidates.data !== undefined && candidates.data.length === 0;
+  const reason = isPurchase ? t.link.noPurchaseOrder : t.link.noProductionOrder;
 
   /* 열린 채 표 · 창을 굴리면 알림이 단추를 떠나 엉뚱한 자리에 남는다 — 닫는다. */
   useEffect(() => {
@@ -79,14 +81,15 @@ export const LinkButton = ({ row, kind, size, onClick }: LinkButtonProps) => {
       onMouseEnter={() => setIsOpen(true)}
       onMouseLeave={() => setIsOpen(false)}
     >
-      <Button size={size} disabled>
+      {/* 사유는 화면 낭독기에도 잇는다(C-4) — 마우스 알림은 눈으로 보는 사람의 것이다. */}
+      <Button size={size} disabled aria-describedby={reasonId}>
         {label}
       </Button>
+      <span id={reasonId} className="visually-hidden">
+        {reason}
+      </span>
       {isOpen && boxRef.current !== null && (
-        <DisabledReason
-          anchor={boxRef.current}
-          text={isPurchase ? t.link.noPurchaseOrder : t.link.noProductionOrder}
-        />
+        <DisabledReason anchor={boxRef.current} text={reason} />
       )}
     </span>
   );
