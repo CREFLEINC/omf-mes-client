@@ -1,0 +1,665 @@
+import type { ApiError } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
+import { useId, useState } from 'react';
+
+import { masterName } from '../../patterns/master-name';
+import { formatPlantDateTime } from '../../patterns/plant-time';
+import { PopSelect } from '../../patterns/pop-select';
+import {
+  applyKeypadKey,
+  PuButton,
+  PuChip,
+  PuDialog,
+  PuField,
+  PuInput,
+  PuKeypad,
+  PuNote,
+  PuTextKeyboard,
+  PuUnit,
+  type PuKey,
+} from '../../patterns/pop-uniform';
+import { serverReasonOf } from '../../patterns/server-reason';
+import type { FlowGateVerdict } from './flow-gating';
+import { useDocumentIssue } from './flow-mutations';
+import { useLabelPrintRunner, type PrintTarget } from './flow-print';
+import { useLotDetail, useReissueReasons } from './flow-queries';
+import { buildLotIssue } from './flow-state';
+import { lotTargetsOf, type LotLabelSource } from './lot-label-targets';
+import { formatQty, GOOD_QTY_MAX_LENGTH } from './quantity-draft';
+import { useTargetLots } from './queries';
+import {
+  buildCorrectBody,
+  correctableResults,
+  createCorrectionDraft,
+  OTHER_CORRECT_REASON,
+  RESULT_CORRECTION_REISSUE_REASON,
+  type CorrectionDraft,
+  type CorrectionDraftErrors,
+  type CorrectionQtyField,
+  type ProductionResult,
+} from './result-correction-model';
+import {
+  useCorrectReasons,
+  useResultCorrect,
+  useWorkOrderResults,
+} from './result-correction-queries';
+
+const t = messages.productionResult.flow.correction;
+
+/** 정정 뒤 라벨을 다시 낼 때 쓰는 이 화면의 값 — 본 화면의 LOT 라벨과 같은 프린터·품목·단위를 쓴다. */
+export interface ReprintContext {
+  gate: FlowGateVerdict;
+  currentLotId: number | null;
+  itemCode: string | undefined;
+  uomCodeOf: (uomId: number | undefined) => string | null;
+  /** 발행 기록에 남길 프린터. 없으면 출력할 수 없다. */
+  printerName: string | null;
+  /** 셸에게 «이 프린터로» 보낼 이름 — 셸이 고른 프린터를 받을 때만. */
+  shellPrinterName: string | null;
+}
+
+export interface ResultCorrectionActionProps {
+  workOrderId: number;
+  workOrderNo: string;
+  workerNo: string | null;
+  /** 실적 입력 기능 — 서버도 같은 공정 매핑으로 정정을 거른다. */
+  gate: FlowGateVerdict;
+  isOnline: boolean;
+  pendingCount: number;
+  uomLabel: string;
+  /** 단위가 소수를 받는가 — 숫자판의 「.」. */
+  decimal: boolean;
+  reprint: ReprintContext;
+}
+
+/** 왜 지금 정정 창을 열 수 없는가. 없으면 null. */
+export const correctionBlockedReason = (
+  props: Pick<ResultCorrectionActionProps, 'gate' | 'isOnline' | 'pendingCount' | 'workerNo'>,
+): string | null => {
+  if (props.gate === 'unidentified') return t.blocked.unidentified;
+  if (props.gate === 'denied') return t.blocked.denied(messages.terminalProcessMap.menuPath);
+  if (props.gate === 'checking') return t.blocked.checking;
+  if (props.gate === 'unavailable') return t.blocked.unavailable;
+  if (!props.isOnline) return t.blocked.offline;
+  /* 보내지 못한 실적은 목록에 없어 정정할 실적을 잘못 고를 수 있다. */
+  if (props.pendingCount > 0) return t.blocked.pending(props.pendingCount);
+  if (props.workerNo === null || props.workerNo.trim() === '')
+    return messages.popChrome.workerMissing;
+
+  return null;
+};
+
+/** 서버가 보인 까닭을 그대로 — 마감·이력 LOT 안내는 서버 문구가 정본이다. */
+const errorText = (error: ApiError): string => serverReasonOf(error) ?? t.failTitle;
+
+const withUnit = (qty: number, uomLabel: string): string => `${formatQty(qty)} ${uomLabel}`.trim();
+
+const atText = (value: string): string => formatPlantDateTime(value) ?? value;
+
+interface PickProps {
+  workOrderId: number;
+  title: string;
+  uomLabel: string;
+  initialId: number | null;
+  onCancel: () => void;
+  onPick: (result: ProductionResult) => void;
+}
+
+const PickStep = ({ workOrderId, title, uomLabel, initialId, onCancel, onPick }: PickProps) => {
+  const results = useWorkOrderResults(workOrderId, true);
+  const [selectedId, setSelectedId] = useState<number | null>(initialId);
+  const rows = correctableResults(results.data ?? []);
+  const selected = rows.find((row) => row.productionResultId === selectedId) ?? null;
+
+  return (
+    <PuDialog
+      title={title}
+      wide
+      onClose={onCancel}
+      footer={
+        <>
+          <PuButton onClick={onCancel}>{t.cancel}</PuButton>
+          <PuButton
+            variant="primary"
+            disabled={selected === null}
+            onClick={() => {
+              if (selected !== null) onPick(selected);
+            }}
+          >
+            {t.next}
+          </PuButton>
+        </>
+      }
+    >
+      <PuNote>{t.lead}</PuNote>
+      {results.isPending ? (
+        <p role="status" className="pu-dialog-text">
+          {t.loading}
+        </p>
+      ) : results.isError ? (
+        <PuNote
+          tone="bad"
+          action={
+            <PuButton size="sm" onClick={() => void results.refetch()}>
+              {messages.common.retry}
+            </PuButton>
+          }
+        >
+          {t.loadFailed}
+        </PuNote>
+      ) : rows.length === 0 ? (
+        <p className="pu-dialog-text">{t.empty}</p>
+      ) : (
+        <>
+          <p className="pu-dialog-text">{t.pickHint}</p>
+          <div className="pu-table-wrap pr-corr-results">
+            <table className="pu-table" aria-label={t.pickLabel}>
+              <thead>
+                <tr>
+                  <th scope="col" className="fit">
+                    {t.columns.sequence}
+                  </th>
+                  <th scope="col">{t.columns.occurredAt}</th>
+                  <th scope="col" className="num">
+                    {t.columns.goodQty}
+                  </th>
+                  <th scope="col" className="num">
+                    {t.columns.defectQty}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const isOn = row.productionResultId === selectedId;
+                  const choose = () => setSelectedId(row.productionResultId);
+                  return (
+                    <tr
+                      key={row.productionResultId}
+                      className={isOn ? 'is-pick is-selected' : 'is-pick'}
+                      aria-selected={isOn}
+                      onClick={choose}
+                    >
+                      <td className="fit mid">
+                        <button
+                          type="button"
+                          role="radio"
+                          className="pr-corr-pick"
+                          aria-checked={isOn}
+                          aria-label={t.pick(row.resultSequence)}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            choose();
+                          }}
+                        >
+                          {row.resultSequence}
+                        </button>
+                      </td>
+                      <td>
+                        {atText(row.occurredAt)}
+                        {(row.correctsProductionResultId ?? null) !== null && (
+                          <>
+                            {' '}
+                            <PuChip tone="info">{t.correctedChip}</PuChip>
+                          </>
+                        )}
+                      </td>
+                      <td className="num">{withUnit(row.goodQty, uomLabel)}</td>
+                      <td className="num">{withUnit(row.defectQty, uomLabel)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </PuDialog>
+  );
+};
+
+interface EditProps {
+  title: string;
+  result: ProductionResult;
+  workerNo: string;
+  uomLabel: string;
+  decimal: boolean;
+  onBack: () => void;
+  onCancel: () => void;
+  onDone: (corrected: ProductionResult) => void;
+}
+
+type ActiveField = CorrectionQtyField | 'note' | null;
+
+/** 쓰기 훅을 실적마다 새로 세운다(부르는 쪽 `key`) — 다른 실적의 정정이 앞 시도의 멱등 키를 물려받지 않는다. */
+const EditStep = ({
+  title,
+  result,
+  workerNo,
+  uomLabel,
+  decimal,
+  onBack,
+  onCancel,
+  onDone,
+}: EditProps) => {
+  const goodId = useId();
+  const defectId = useId();
+  const noteId = useId();
+  const reasonTitleId = useId();
+  const reasons = useCorrectReasons(true);
+  const [draft, setDraft] = useState<CorrectionDraft>(() => createCorrectionDraft(result));
+  const [errors, setErrors] = useState<CorrectionDraftErrors>({});
+  const [active, setActive] = useState<ActiveField>('goodQty');
+  const write = useResultCorrect({
+    productionResultId: result.productionResultId,
+    workerNo,
+    onSuccess: onDone,
+  });
+
+  const change = (field: keyof CorrectionDraft, value: string | null): void => {
+    setDraft((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+    write.clearFieldError(field);
+  };
+  const pressKey = (key: PuKey): void => {
+    if (active !== 'goodQty' && active !== 'defectQty') return;
+    const next = applyKeypadKey(draft[active], key, { decimal });
+    if (next.length <= GOOD_QTY_MAX_LENGTH) change(active, next);
+  };
+  const errorOf = (field: keyof CorrectionDraft): string | undefined => {
+    const local = errors[field];
+    return local === undefined ? write.fieldErrors[field] : t.errors[local];
+  };
+  const needsNote = draft.reasonCode === OTHER_CORRECT_REASON && draft.note.trim() === '';
+  const reasonList = reasons.data ?? [];
+  const submit = (): void => {
+    const built = buildCorrectBody(result, draft);
+    setErrors(built.errors);
+    if (built.body !== null) write.write(built.body);
+  };
+  const qtyField = (field: CorrectionQtyField, id: string) => (
+    <PuField label={t.fields[field]} required htmlFor={id}>
+      <div className="pu-row">
+        <PuInput
+          id={id}
+          aria-label={t.fields[field]}
+          numeric
+          value={draft[field]}
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0"
+          target={active === field}
+          need={draft[field].trim() === ''}
+          disabled={write.isSaving}
+          onFocus={() => setActive(field)}
+          onChange={(event) =>
+            change(field, event.target.value.replace(/[^\d.]/gu, '').slice(0, GOOD_QTY_MAX_LENGTH))
+          }
+        />
+        <PuUnit>{uomLabel}</PuUnit>
+        <span className="pu-help">{t.before(withUnit(result[field], uomLabel))}</span>
+      </div>
+      {errorOf(field) !== undefined && <p className="field-error">{errorOf(field)}</p>}
+    </PuField>
+  );
+
+  return (
+    <PuDialog
+      title={title}
+      wide
+      onClose={() => {
+        if (!write.isSaving) onCancel();
+      }}
+      keyboard={
+        active === 'note' ? (
+          <div className="pu-stack" role="group" aria-label={t.fields.note}>
+            <div className="pu-keypad-head">
+              <span className="pu-keypad-target">
+                <b>{t.fields.note}</b>
+              </span>
+            </div>
+            <PuTextKeyboard value={draft.note} onChange={(value) => change('note', value)} />
+          </div>
+        ) : active === null ? null : (
+          <PuKeypad
+            targetLabel={t.fields[active]}
+            decimal={decimal}
+            disabled={write.isSaving}
+            onKey={pressKey}
+            onClearAll={() => change(active, '')}
+          />
+        )
+      }
+      footer={
+        <>
+          <PuButton disabled={write.isSaving} onClick={onBack}>
+            {t.back}
+          </PuButton>
+          <PuButton
+            variant="primary"
+            disabled={write.isSaving || draft.reasonCode === null || needsNote}
+            aria-busy={write.isSaving || undefined}
+            onClick={submit}
+          >
+            {t.submit}
+          </PuButton>
+        </>
+      }
+    >
+      <p className="pu-dialog-text">
+        {t.selected(result.resultSequence, atText(result.occurredAt))}
+      </p>
+      {write.error !== null && (
+        <PuNote tone="bad">
+          <b>{t.failTitle}</b> {serverReasonOf(write.error) ?? ''}
+        </PuNote>
+      )}
+      {qtyField('goodQty', goodId)}
+      {qtyField('defectQty', defectId)}
+      <PuField label={t.fields.reason} required labelId={reasonTitleId}>
+        {reasons.isPending ? (
+          <p role="status" className="pu-dialog-text">
+            {t.reasonsLoading}
+          </p>
+        ) : reasons.isError ? (
+          <PuNote tone="bad">{t.reasonsFailed}</PuNote>
+        ) : reasonList.length === 0 ? (
+          <p className="pu-dialog-text">{t.reasonsEmpty}</p>
+        ) : (
+          <PopSelect
+            aria-labelledby={reasonTitleId}
+            placeholder={t.reasonPlaceholder}
+            options={reasonList.map((item) => ({
+              value: item.code,
+              label: masterName(item, item.codeName),
+            }))}
+            value={draft.reasonCode}
+            onChange={(value) => change('reasonCode', value)}
+          />
+        )}
+        {errorOf('reasonCode') !== undefined && (
+          <p className="field-error">{errorOf('reasonCode')}</p>
+        )}
+      </PuField>
+      <PuField
+        label={t.fields.note}
+        required={draft.reasonCode === OTHER_CORRECT_REASON}
+        htmlFor={noteId}
+      >
+        <PuInput
+          id={noteId}
+          value={draft.note}
+          autoComplete="off"
+          placeholder={t.notePlaceholder}
+          target={active === 'note'}
+          need={needsNote}
+          disabled={write.isSaving}
+          onFocus={() => setActive('note')}
+          onChange={(event) => change('note', event.target.value)}
+        />
+        {errorOf('note') !== undefined ? (
+          <p className="field-error">{errorOf('note')}</p>
+        ) : (
+          needsNote && <p className="field-note">{t.noteRequiredHint}</p>
+        )}
+      </PuField>
+    </PuDialog>
+  );
+};
+
+interface ReprintProps {
+  workOrderId: number;
+  workOrderNo: string;
+  workerNo: string;
+  uomLabel: string;
+  ctx: ReprintContext;
+}
+
+/**
+ * 정정한 수량으로 LOT 라벨을 다시 낸다 — 새 발행 기록(재발행 사유 포함)을 만들고 본 화면과 같은 TSPL 로 찍는다.
+ * 라벨 수량은 서버가 정정 체인의 현재 배분으로 센 LOT 양품 누계다.
+ */
+const LabelReprint = ({ workOrderId, workOrderNo, workerNo, uomLabel, ctx }: ReprintProps) => {
+  const lotTitleId = useId();
+  const reasonTitleId = useId();
+  const lots = useTargetLots(workOrderId);
+  const reasons = useReissueReasons(true);
+  /* 번호 슬롯만 있거나 폐번된 LOT 에는 붙은 라벨이 없다. */
+  const lotList = (lots.data ?? []).filter(
+    (lot) => lot.lifecycleStatusCode !== 'WAITING' && lot.lifecycleStatusCode !== 'VOIDED',
+  );
+  const [pickedLotId, setPickedLotId] = useState<number | null>(null);
+  const [pickedReason, setPickedReason] = useState<string | null>(null);
+  const [targets, setTargets] = useState<PrintTarget[]>([]);
+  const lotId =
+    pickedLotId ??
+    (lotList.some((lot) => lot.lotId === ctx.currentLotId)
+      ? ctx.currentLotId
+      : lotList.length === 1
+        ? (lotList[0]?.lotId ?? null)
+        : null);
+  const detail = useLotDetail(lotId);
+  const reasonList = reasons.data ?? [];
+  const reasonCode =
+    pickedReason ??
+    (reasonList.some((item) => item.code === RESULT_CORRECTION_REISSUE_REASON)
+      ? RESULT_CORRECTION_REISSUE_REASON
+      : null);
+  const print = useLabelPrintRunner(workerNo, ctx.shellPrinterName);
+  const lot = lotId === null || detail.data?.lot.lotId !== lotId ? null : detail.data.lot;
+  const source: LotLabelSource | null =
+    lot === null
+      ? null
+      : {
+          lotNo: lot.lotNo,
+          itemCode: ctx.itemCode,
+          workOrderNo,
+          qty: lot.progress?.goodQty ?? null,
+          uomCode: ctx.uomCodeOf(lot.uomId),
+          wip:
+            lot.lotTypeCode === 'WIP'
+              ? { operationSeq: lot.producedOperation?.operationSeq ?? null }
+              : null,
+        };
+  const issue = useDocumentIssue({
+    workerNo,
+    onSuccess: (result) => {
+      if (source === null) return;
+      const next = lotTargetsOf(result.items, source);
+      setTargets(next);
+      void print.run(next);
+    },
+  });
+  const phase = print.state.phase;
+  const isBusy = issue.isSaving || phase === 'sending';
+  const blocked =
+    ctx.gate !== 'allowed'
+      ? t.reprint.gate
+      : ctx.printerName === null
+        ? t.reprint.printerNone
+        : !print.isShellAvailable
+          ? t.reprint.shellUnavailable
+          : null;
+  const canPrint = blocked === null && source !== null && reasonCode !== null && !isBusy;
+
+  return (
+    <section className="pu-stack" aria-label={t.reprint.title}>
+      <h4 className="pr-sub">{t.reprint.title}</h4>
+      <p className="pu-dialog-text">{t.reprint.lead}</p>
+      <PuField label={t.reprint.lot} required labelId={lotTitleId}>
+        {lots.isPending ? (
+          <p role="status" className="pu-dialog-text">
+            {t.reprint.lotsLoading}
+          </p>
+        ) : lots.isError ? (
+          <PuNote tone="bad">{t.reprint.lotsFailed}</PuNote>
+        ) : lotList.length === 0 ? (
+          <p className="pu-dialog-text">{t.reprint.lotsEmpty}</p>
+        ) : (
+          <PopSelect
+            aria-labelledby={lotTitleId}
+            placeholder={t.reprint.lotPlaceholder}
+            options={lotList.map((item) => ({ value: String(item.lotId), label: item.lotNo }))}
+            value={lotId === null ? null : String(lotId)}
+            onChange={(value) => {
+              setPickedLotId(Number(value));
+              print.reset();
+            }}
+          />
+        )}
+        {source !== null && source.qty !== null && (
+          <p className="pu-help">{t.reprint.qty(withUnit(source.qty, uomLabel))}</p>
+        )}
+      </PuField>
+      <PuField label={t.reprint.reason} required labelId={reasonTitleId}>
+        {reasons.isError ? (
+          <PuNote tone="bad">{t.reprint.reasonsFailed}</PuNote>
+        ) : (
+          <PopSelect
+            aria-labelledby={reasonTitleId}
+            placeholder={t.reprint.reasonPlaceholder}
+            options={reasonList.map((item) => ({
+              value: item.code,
+              label: masterName(item, item.codeName),
+            }))}
+            value={reasonCode}
+            onChange={setPickedReason}
+          />
+        )}
+      </PuField>
+      {blocked !== null && <PuNote tone="warn">{blocked}</PuNote>}
+      {issue.error !== null && <PuNote tone="bad">{errorText(issue.error)}</PuNote>}
+      {phase === 'sending' && (
+        <p role="status" className="pu-dialog-text">
+          {t.reprint.sending}
+        </p>
+      )}
+      {phase === 'succeeded' && <PuNote tone="ok">{t.reprint.printed}</PuNote>}
+      {(phase === 'renditionFailed' || phase === 'printFailed') && (
+        <PuNote
+          tone="bad"
+          action={
+            <PuButton size="sm" onClick={() => void print.run(targets)}>
+              {t.reprint.retry}
+            </PuButton>
+          }
+        >
+          {t.reprint.failed(print.state.reason ?? '')}
+        </PuNote>
+      )}
+      {phase === 'reportFailed' && (
+        <PuNote
+          tone="warn"
+          action={
+            <PuButton size="sm" onClick={() => void print.retryReport()}>
+              {t.reprint.retryReport}
+            </PuButton>
+          }
+        >
+          {t.reprint.reportFailed}
+        </PuNote>
+      )}
+      {phase === 'shellUnavailable' && <PuNote tone="bad">{t.reprint.shellUnavailable}</PuNote>}
+      <div className="pu-row">
+        <PuButton
+          variant="primary"
+          disabled={!canPrint}
+          aria-busy={isBusy || undefined}
+          onClick={() => {
+            if (!canPrint || lotId === null || reasonCode === null) return;
+            print.reset();
+            issue.write({
+              ...buildLotIssue(lotId, ctx.printerName),
+              reissueReasonCode: reasonCode,
+            });
+          }}
+        >
+          {t.reprint.button}
+        </PuButton>
+      </div>
+    </section>
+  );
+};
+
+type Step =
+  | { kind: 'pick'; selectedId: number | null }
+  | { kind: 'edit'; result: ProductionResult }
+  | { kind: 'done'; result: ProductionResult };
+
+/**
+ * P-02-04 의 마감 전 실적 수량 정정 — 실적을 고르고, 수량·사유(필수)·내용을 넣어 정정한 뒤 그 자리에서 LOT 라벨을
+ * 다시 낸다. 마감된 작업지시는 부르는 쪽이 이 단추를 두지 않는다 — 그 사이 마감됐으면 서버 문구가 말한다.
+ */
+export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
+  const { workOrderId, workOrderNo, uomLabel } = props;
+  const reasonId = useId();
+  const [step, setStep] = useState<Step | null>(null);
+  const reason = correctionBlockedReason(props);
+  const title = t.title(workOrderNo);
+  const close = () => setStep(null);
+
+  return (
+    <>
+      {/* 작업 줄 버튼 — 잠기면 흐리게만 두고 까닭은 읽어 주는 설명에 잇는다(작업 줄에 글을 두지 않는다). */}
+      <PuButton
+        disabled={reason !== null}
+        aria-describedby={reason === null ? undefined : reasonId}
+        title={reason ?? undefined}
+        onClick={() => setStep({ kind: 'pick', selectedId: null })}
+      >
+        {t.button}
+      </PuButton>
+      {reason !== null && (
+        <span id={reasonId} className="visually-hidden">
+          {reason}
+        </span>
+      )}
+
+      {step?.kind === 'pick' && (
+        <PickStep
+          workOrderId={workOrderId}
+          title={title}
+          uomLabel={uomLabel}
+          initialId={step.selectedId}
+          onCancel={close}
+          onPick={(result) => setStep({ kind: 'edit', result })}
+        />
+      )}
+      {step?.kind === 'edit' && props.workerNo !== null && (
+        <EditStep
+          key={step.result.productionResultId}
+          title={title}
+          result={step.result}
+          workerNo={props.workerNo}
+          uomLabel={uomLabel}
+          decimal={props.decimal}
+          onBack={() => setStep({ kind: 'pick', selectedId: step.result.productionResultId })}
+          onCancel={close}
+          onDone={(corrected) => setStep({ kind: 'done', result: corrected })}
+        />
+      )}
+      {step?.kind === 'done' && props.workerNo !== null && (
+        <PuDialog
+          title={title}
+          wide
+          onClose={close}
+          footer={<PuButton onClick={close}>{t.close}</PuButton>}
+        >
+          <PuNote tone="ok">
+            <b>{t.done}</b>{' '}
+            {t.doneDetail(
+              withUnit(step.result.goodQty, uomLabel),
+              withUnit(step.result.defectQty, uomLabel),
+            )}
+          </PuNote>
+          <LabelReprint
+            workOrderId={workOrderId}
+            workOrderNo={workOrderNo}
+            workerNo={props.workerNo}
+            uomLabel={uomLabel}
+            ctx={props.reprint}
+          />
+        </PuDialog>
+      )}
+    </>
+  );
+};

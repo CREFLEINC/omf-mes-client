@@ -65,6 +65,7 @@ import {
 } from './defect-draft';
 import { useResultEntry } from './entry-context';
 import { UnderReasonDialog } from './under-reason-dialog';
+import { ResultCorrectionAction } from './result-correction';
 import { blockedReason as closeBlockedReason, WorkOrderCloseAction } from './wo-close-action';
 import { CLOSABLE_STATUSES } from './wo-close';
 import { useFlowGates, type FlowGateVerdict } from './flow-gating';
@@ -77,7 +78,6 @@ import {
   useOpenWorkSession,
   useWorkSessionEnd,
 } from './session';
-import { buildProductionLotLabel } from './label-tspl';
 import {
   COMPLETED_LOT_PAGE_SIZE,
   CurrentLotUnreliableError,
@@ -95,6 +95,7 @@ import {
   useSerials,
   useTagIssueSummary,
 } from './flow-queries';
+import { lotTargetsOf, type LotLabelSource } from './lot-label-targets';
 import { forgetSentDefects, rememberSentDefects, storedSentDefects } from './sent-defects';
 import {
   buildLotComplete,
@@ -193,52 +194,6 @@ const targetsOf = (
   issues.map((issue) => ({
     documentIssueLogId: issue.documentIssueLogId,
     label: issue.target.displayName,
-  }));
-
-/**
- * 라벨에 실을 값. **LOT 번호는 `lot.lotNo` 에서만 온다** — 마감 스캔이 대조하는 값과 같은
- * 자리라야 찍은 QR 이 그 스캔을 통과한다(`judgeLotScan`).
- */
-interface LotLabelSource {
-  lotNo: string;
-  itemCode: string | undefined;
-  workOrderNo: string | undefined;
-  qty: number | null;
-  uomCode: string | null;
-  /** 공정 반제품 LOT 이면 생산 공정 순번(피처 016) — 아니면 `null`. */
-  wip: { operationSeq: number | null } | null;
-}
-
-/**
- * 인쇄 대상에 **화면이 직접 짠 라벨 명령을 실어** 보낸다.
- *
- * ⭐ **서버 렌디션을 쓰지 않는다**(사용자 지시 2026-09-16 · `label-tspl` 머리말). 서버 판은
- *   100 × 60 mm 좌표라 현장 80 × 30 mm 라벨지에서 잘려 나왔다. 배치는 단말 진단 인쇄
- *   (`Ctrl+Alt+P`)·자재 LOT 라벨과 같은 자리를 쓴다.
- *
- * ⚠ **현재 LOT 을 모르면 부르지 않는다** — 부르는 세 자리 모두 그 LOT 의 발행 기록을 손에 쥐고
- *   있다. 그때만 라벨이 있을 수 있다.
- */
-const lotTargetsOf = (
-  issues: readonly {
-    documentIssueLogId: number;
-    issueSeq: number;
-    target: { displayName: string };
-  }[],
-  source: LotLabelSource,
-): PrintTarget[] =>
-  issues.map((issue) => ({
-    documentIssueLogId: issue.documentIssueLogId,
-    label: issue.target.displayName,
-    command: buildProductionLotLabel({
-      itemCode: source.itemCode ?? '-',
-      lotNo: source.lotNo,
-      qty: source.qty,
-      uomCode: source.uomCode,
-      issueSeq: issue.issueSeq,
-      workOrderNo: source.workOrderNo ?? '-',
-      wip: source.wip,
-    }),
   }));
 
 /** 저장 거부의 서버 이유 — 칸 오류와 서버 문구(`serverReasonOf`)를 함께 잇는다. */
@@ -632,10 +587,7 @@ export const ProductionFlowScreen = () => {
         (refreshed.progress?.goodQty ?? 0) === 0
           ? t.flow.scan.noAllocation
           : judgment === 'UNDER'
-            ? t.flow.scan.workOrderClosed(
-                messages.workOrderClose.menuPath,
-                messages.workOrderClose.correction.pane,
-              )
+            ? t.flow.scan.workOrderClosed
             : (items[0]?.message ?? t.flow.scan.failed),
       );
       return;
@@ -1640,6 +1592,36 @@ export const ProductionFlowScreen = () => {
       />
     );
   /*
+   * 수량 정정은 마감 전에만 받는다 — 마감된 W/O 에는 단추를 두지 않고, 그 사이 마감됐으면 서버 문구가 창에서 말한다.
+   * 이른 마감처럼 실적(양품·불량)이 하나라도 있을 때만 선다. 라벨 재출력은 본 화면의 LOT 라벨과 같은 프린터·품목·단위를 쓴다.
+   */
+  const hasResults =
+    (workOrder.data?.progress?.goodQty ?? 0) + (workOrder.data?.progress?.defectQty ?? 0) > 0;
+  const correctionAction =
+    entry.workOrderId === null ||
+    workOrder.data === undefined ||
+    !CLOSABLE_STATUSES.includes(workOrder.data.statusCode) ||
+    !hasResults ? null : (
+      <ResultCorrectionAction
+        workOrderId={entry.workOrderId}
+        workOrderNo={workOrder.data.workOrderNo}
+        workerNo={entry.workerNo}
+        gate={gates.input}
+        isOnline={outbox.isOnline}
+        pendingCount={outbox.pendingCount}
+        uomLabel={uom.labelOf(workOrder.data.uomId) ?? ''}
+        decimal={uom.decimalScaleOf(workOrder.data.uomId) > 0}
+        reprint={{
+          gate: gates.print,
+          currentLotId: lot?.lotId ?? null,
+          itemCode: item.data?.itemCode ?? workOrder.data.itemCode,
+          uomCodeOf: uom.labelOf,
+          printerName: lotPrinter?.printerName ?? null,
+          shellPrinterName,
+        }}
+      />
+    );
+  /*
    * 작업 세션 자동 종료가 **어긋났을 때만** 선다. 세션을 닫는 것은 마감 흐름의 끝이라 그 흐름이 끝나는
    * 자리(라벨 스캔 단계, 마지막 LOT을 마감한 뒤의 빈 단계 본문)에 둔다(사용자 지시 2026-09-16). 잘 닫힌
    * 것은 말하지 않는다. 서버 오류 원문을 싣지 않는다.
@@ -2252,6 +2234,7 @@ export const ProductionFlowScreen = () => {
           <PuActionBar lead={leadRetry} label={messages.screenPatterns.actionBar.region}>
             {isWorkOrderClosed ? null : (
               <>
+                {correctionAction}
                 {canCloseEarly && closeAction('outlined')}
                 {isCloseMode
                   ? (lot !== null || isDefectOnly) && stepButtons('outlined')

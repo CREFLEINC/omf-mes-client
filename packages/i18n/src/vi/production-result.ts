@@ -142,8 +142,84 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       alreadyCompleted: 'LOT này đã đóng. Đang tải lại trạng thái LOT hiện tại.',
       noAllocation:
         'LOT này chưa có kết quả đã lưu nên không đóng được. Vui lòng lưu kết quả trước.',
-      workOrderClosed: (menuPath: string, correction: string): string =>
-        `Lệnh sản xuất này đã đóng nên không đóng LOT thiếu được. Lệnh đã đóng không mở lại được, nếu cần sửa số lượng vui lòng nhờ quản trị viên dùng «${correction}» ở ${menuPath} trên web quản lý.`,
+      workOrderClosed:
+        'Lệnh sản xuất này đã đóng nên không đóng LOT thiếu được. Lệnh đã đóng không mở lại được và cũng không sửa số lượng được, vui lòng báo quản trị viên.',
+    },
+    correction: {
+      button: 'Sửa số lượng',
+      title: (workOrderNo: string): string => `Sửa số lượng ${workOrderNo}`,
+      lead: 'Kết quả gốc được giữ nguyên và thêm kết quả sửa. LOT đã nhập kho, đóng gói hoặc xuất hàng thì hủy nhập kho rồi mới sửa.',
+      pickLabel: 'Kết quả cần sửa',
+      pickHint: 'Hãy chạm vào kết quả cần sửa.',
+      loading: 'Đang tải kết quả.',
+      loadFailed: 'Không tải được kết quả. Kiểm tra kết nối rồi bấm «Thử lại».',
+      empty: 'Không có kết quả để sửa.',
+      columns: { sequence: 'STT', occurredAt: 'Giờ nhập', goodQty: 'Đạt', defectQty: 'Lỗi' },
+      correctedChip: 'Bản sửa',
+      pick: (sequence: number): string => `Chọn kết quả STT ${String(sequence)}`,
+      selected: (sequence: number, occurredAt: string): string =>
+        `STT ${String(sequence)}, ${occurredAt}`,
+      fields: {
+        goodQty: 'Đạt',
+        defectQty: 'Lỗi',
+        reason: 'Lý do sửa',
+        note: 'Nội dung',
+      },
+      before: (qty: string): string => `Đã nhập ${qty}`,
+      notePlaceholder: 'Ghi lại đã sửa gì',
+      noteRequiredHint: 'Chọn «Khác» thì phải ghi nội dung mới sửa được.',
+      reasonPlaceholder: 'Chọn lý do',
+      reasonsLoading: 'Đang tải lý do.',
+      reasonsFailed: 'Không tải được lý do. Kiểm tra kết nối rồi mở lại cửa sổ.',
+      reasonsEmpty: 'Không có lý do để chọn. Vui lòng nhờ quản trị viên đăng ký lý do.',
+      errors: {
+        qty: 'Hãy nhập số lượng từ 0 trở lên.',
+        reason: 'Hãy chọn lý do sửa.',
+        note: 'Chọn «Khác» thì hãy ghi nội dung.',
+      },
+      failTitle: 'Không sửa được.',
+      back: 'Trước',
+      next: 'Tiếp',
+      cancel: 'Hủy',
+      submit: 'Sửa',
+      close: 'Đóng',
+      done: 'Đã sửa số lượng.',
+      doneDetail: (good: string, defect: string): string => `Đạt ${good}, Lỗi ${defect}`,
+      blocked: {
+        denied: (terminalMenu: string): string =>
+          `Thiết bị này không được phép nhập kết quả nên không sửa số lượng được. Vui lòng nhờ quản trị viên bật «Nhập kết quả» ở ${terminalMenu}.`,
+        checking: 'Đang kiểm tra quyền nhập kết quả của thiết bị này.',
+        unavailable:
+          'Không kiểm tra được quyền nhập kết quả của thiết bị này. Kiểm tra kết nối rồi mở lại màn hình.',
+        unidentified:
+          'Không xác định được thiết bị hoặc công đoạn nên không sửa số lượng được. Vui lòng nhờ quản trị viên kiểm tra đăng ký thiết bị và gán công đoạn.',
+        offline: 'Mất kết nối nên không sửa số lượng được. Kiểm tra kết nối rồi bấm lại.',
+        pending: (count: number): string =>
+          `Còn ${String(count)} kết quả chưa gửi. Hãy sửa sau khi đã gửi hết kết quả.`,
+      },
+      reprint: {
+        title: 'In lại nhãn LOT',
+        lead: 'Nếu số lượng trên nhãn LOT đã dán bị thay đổi, hãy in lại với số lượng đã sửa.',
+        lot: 'LOT',
+        lotPlaceholder: 'Chọn LOT',
+        lotsLoading: 'Đang tải LOT.',
+        lotsFailed: 'Không tải được LOT. Kiểm tra kết nối rồi mở lại cửa sổ.',
+        lotsEmpty: 'Không có LOT để in lại nhãn.',
+        qty: (qty: string): string => `Số lượng trên nhãn ${qty}`,
+        reason: 'Lý do in lại',
+        reasonPlaceholder: 'Chọn lý do',
+        reasonsFailed: 'Không tải được lý do in lại. Kiểm tra kết nối rồi mở lại cửa sổ.',
+        button: 'In lại nhãn',
+        sending: 'Đang in nhãn.',
+        printed: 'Đã in lại nhãn LOT.',
+        failed: (reason: string): string => `Không in được nhãn. ${reason}`,
+        reportFailed: 'Nhãn đã in nhưng chưa gửi được kết quả in. Hãy bấm «Gửi lại».',
+        retry: 'In lại',
+        retryReport: 'Gửi lại',
+        shellUnavailable: 'Thiết bị này không in được nhãn.',
+        printerNone: 'Chưa kết nối máy in nên không in được nhãn.',
+        gate: 'Thiết bị này không được phép in nhãn. Vui lòng nhờ quản trị viên bật «In nhãn».',
+      },
     },
     woClose: {
       button: 'Đóng lệnh sản xuất',
@@ -170,7 +246,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       voidedTitle: 'LOT sẽ bị hủy số',
       openTitle: 'LOT chưa đóng',
       lotCount: (count: number): string => `${String(count)} mục`,
-      irreversible: 'Sau khi đóng không thể hủy. Kết quả ERP sẽ được đưa vào hàng đợi gửi.',
+      irreversible:
+        'Sau khi đóng không thể hủy, cũng không thêm kết quả hay sửa số lượng được. Kết quả ERP sẽ được đưa vào hàng đợi gửi.',
       wipShortage: (shortage: string): string =>
         `Lượng bán thành phẩm đã đưa vào ít hơn kết quả ${shortage}. Hãy đưa vào trước khi chốt cuối.`,
       wipShortageDetail: (produced: string, input: string, operation: string): string =>

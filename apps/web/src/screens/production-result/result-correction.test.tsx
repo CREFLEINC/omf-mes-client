@@ -1,0 +1,380 @@
+import { messages } from '@omf-mes/i18n';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  createStubFetch,
+  jsonResponse,
+  renderWithProviders,
+  type StubRoute,
+} from '../../test/api-harness';
+import { ResultCorrectionAction, type ResultCorrectionActionProps } from './result-correction';
+
+const t = messages.productionResult.flow.correction;
+const WORK_ORDER_ID = 701;
+const LOT_ID = 90101;
+const CORRECT = (id: number) => `/production/production-results/${String(id)}:correct`;
+const HISTORY_MESSAGE =
+  '이 LOT은 이미 입고되어 수량을 정정할 수 없습니다. 입고를 취소한 뒤 정정해 주세요.';
+const CLOSED_MESSAGE =
+  '이 작업지시는 마감되어 수량을 정정할 수 없습니다. ERP 생산입고가 이미 송신 대기 중입니다.';
+
+const pathOf = (request: Request): string => new URL(request.url).pathname;
+
+const result = (
+  productionResultId: number,
+  resultSequence: number,
+  goodQty: number,
+  defectQty: number,
+  correctsProductionResultId?: number,
+) => ({
+  productionResultId,
+  productionResultNo: `PR-SYN-${String(productionResultId)}`,
+  workOrderId: WORK_ORDER_ID,
+  resultSequence,
+  goodQty,
+  defectQty,
+  holdQty: 0,
+  scrapQty: 0,
+  reworkQty: 0,
+  uomId: 1,
+  resultSourceCode: 'MANUAL',
+  occurredAt: `2026-12-03T0${String(resultSequence)}:00:00+07:00`,
+  workerId: 1,
+  statusCode: 'RECORDED',
+  ...(correctsProductionResultId === undefined ? {} : { correctsProductionResultId }),
+});
+
+/* 순번 1 은 순번 2 로 이미 정정됐다 — 정정할 수 있는 것은 체인 끝(2)과 순번 3 이다. */
+const RESULTS = [result(5001, 1, 10, 0), result(5002, 2, 9, 0, 5001), result(5003, 3, 6, 1)];
+
+const codeValue = (code: string, codeName: string, displayOrder: number) => ({
+  code,
+  codeName,
+  displayOrder,
+  isActive: true,
+});
+
+const CORRECT_REASONS = [
+  codeValue('MISENTRY', '오기입', 1),
+  codeValue('ACTUAL_QTY_DIFF', '실수량 차이', 2),
+  codeValue('REJUDGE', '양품·불량 재판정', 3),
+  codeValue('DUPLICATE_ENTRY', '중복 입력', 4),
+  codeValue('OTHER', '기타', 5),
+];
+
+const REISSUE_REASONS = [
+  codeValue('PRINT_FAILURE', '인쇄 불량', 1),
+  codeValue('RESULT_CORRECTION', '수량 정정', 2),
+];
+
+interface Written {
+  path: string;
+  key: string | null;
+  workerNo: string | null;
+  body: unknown;
+}
+
+const screenError = (message: string) =>
+  jsonResponse({ errors: [{ scope: 'screen', code: 'STATE_LOCKED', message }] }, { status: 400 });
+
+const routes = (
+  writes: Written[],
+  correctResponse: (body: Record<string, unknown>) => Response = (body) =>
+    jsonResponse({ ...result(5004, 4, 6, 1, 5003), ...body }, { status: 201 }),
+): StubRoute[] => [
+  {
+    match: (request) => pathOf(request) === '/production/production-results',
+    respond: () =>
+      jsonResponse({ items: RESULTS, page: { page: 1, size: 200, total: RESULTS.length } }),
+  },
+  {
+    match: (request) => pathOf(request) === '/mdm/code-values',
+    respond: (request) => {
+      const group = new URL(request.url).searchParams.get('codeGroupCode');
+      const items = group === 'REISSUE_REASON' ? REISSUE_REASONS : CORRECT_REASONS;
+      return jsonResponse({ items, page: { page: 1, size: 100, total: items.length } });
+    },
+  },
+  {
+    match: (request) => pathOf(request) === '/trace/lots',
+    respond: () =>
+      jsonResponse({
+        items: [
+          { lotId: LOT_ID, lotNo: 'LOT-SYN-0001', lifecycleStatusCode: 'ACTIVE' },
+          { lotId: 90102, lotNo: 'LOT-SYN-WAIT', lifecycleStatusCode: 'WAITING' },
+        ],
+        page: { page: 1, size: 50, total: 2 },
+      }),
+  },
+  {
+    match: (request) => pathOf(request) === `/trace/lots/${String(LOT_ID)}`,
+    respond: () =>
+      jsonResponse(
+        {
+          lot: {
+            lotId: LOT_ID,
+            lotNo: 'LOT-SYN-0001',
+            uomId: 1,
+            lotTypeCode: 'PRODUCT',
+            progress: { goodQty: 4 },
+          },
+          externalIdentifiers: [],
+          holds: [],
+        },
+        { headers: { ETag: '"3"' } },
+      ),
+  },
+  {
+    match: (request) => request.method === 'POST',
+    respond: async (request) => {
+      const path = pathOf(request);
+      const body = path.endsWith(':report-print')
+        ? null
+        : ((await request.clone().json()) as Record<string, unknown>);
+      writes.push({
+        path,
+        key: request.headers.get('Idempotency-Key'),
+        workerNo: request.headers.get('X-Worker-No'),
+        body,
+      });
+      if (path.endsWith(':correct')) return correctResponse(body ?? {});
+      if (path === '/app/document-issues')
+        return jsonResponse(
+          {
+            items: [
+              {
+                documentIssueLogId: 7001,
+                issueSeq: 2,
+                target: { displayName: 'LOT-SYN-0001' },
+              },
+            ],
+          },
+          { status: 201 },
+        );
+      return new Response(null, { status: 204 });
+    },
+  },
+];
+
+const baseProps: ResultCorrectionActionProps = {
+  workOrderId: WORK_ORDER_ID,
+  workOrderNo: 'WO-SYN-1',
+  workerNo: '900028',
+  gate: 'allowed',
+  isOnline: true,
+  pendingCount: 0,
+  uomLabel: 'EA',
+  decimal: false,
+  reprint: {
+    gate: 'allowed',
+    currentLotId: LOT_ID,
+    itemCode: 'ITEM-SYN',
+    uomCodeOf: () => 'EA',
+    printerName: 'LP-SYN',
+    shellPrinterName: null,
+  },
+};
+
+const renderAction = (
+  routeList: StubRoute[],
+  overrides: Partial<ResultCorrectionActionProps> = {},
+) =>
+  renderWithProviders(<ResultCorrectionAction {...baseProps} {...overrides} />, {
+    fetch: createStubFetch(routeList),
+  });
+
+type User = ReturnType<typeof userEvent.setup>;
+
+/** 순번 3 을 골라 입력 창까지 간다. */
+const openEdit = async (user: User): Promise<HTMLElement> => {
+  await user.click(screen.getByRole('button', { name: t.button }));
+  const pick = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
+  await user.click(await within(pick).findByRole('radio', { name: t.pick(3) }));
+  await user.click(within(pick).getByRole('button', { name: t.next }));
+  return screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
+};
+
+const chooseReason = async (user: User, dialog: HTMLElement, name: string): Promise<void> => {
+  await user.click(
+    await within(dialog).findByRole('combobox', { name: new RegExp(t.fields.reason) }),
+  );
+  await user.click(await screen.findByRole('option', { name }));
+};
+
+const submitOf = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: t.submit });
+
+const corrections = (writes: Written[]) =>
+  writes.filter((write) => write.path.endsWith(':correct'));
+
+afterEach(() => {
+  Reflect.deleteProperty(window, 'pop');
+});
+
+describe('ResultCorrectionAction — 정정', () => {
+  it('정정 체인의 끝만 고르게 하고, 바꾼 수량과 사유를 작업자 번호와 함께 보낸다', async () => {
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes));
+
+    await user.click(screen.getByRole('button', { name: t.button }));
+    const pick = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
+    expect(await within(pick).findByRole('radio', { name: t.pick(2) })).toBeVisible();
+    expect(within(pick).queryByRole('radio', { name: t.pick(1) })).toBeNull();
+    expect(within(pick).getByText(t.correctedChip)).toBeVisible();
+    expect(within(pick).getByRole('button', { name: t.next })).toBeDisabled();
+    await user.click(within(pick).getByRole('radio', { name: t.pick(3) }));
+    await user.click(within(pick).getByRole('button', { name: t.next }));
+
+    const dialog = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
+    const good = within(dialog).getByRole('textbox', { name: t.fields.goodQty });
+    expect(good).toHaveValue('6');
+    /* 숫자판으로 양품을 고친다(오기입 6 → 5). 불량은 그대로라 싣지 않는다. */
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: '5' }));
+    expect(good).toHaveValue('5');
+    expect(submitOf(dialog)).toBeDisabled();
+
+    await chooseReason(user, dialog, '오기입');
+    await waitFor(() => expect(submitOf(dialog)).toBeEnabled());
+    await user.click(submitOf(dialog));
+
+    await waitFor(() => expect(corrections(writes)).toHaveLength(1));
+    expect(corrections(writes)[0]).toMatchObject({
+      path: CORRECT(5003),
+      workerNo: '900028',
+      body: { reasonCode: 'MISENTRY', goodQty: 5 },
+    });
+    expect(corrections(writes)[0]?.key).toBeTruthy();
+    expect(await screen.findByText(t.done)).toBeVisible();
+  });
+
+  it('「기타」는 내용을 적어야 정정이 열리고, 적은 내용을 함께 보낸다', async () => {
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes));
+
+    const dialog = await openEdit(user);
+    await chooseReason(user, dialog, '기타');
+    expect(within(dialog).getByText(t.noteRequiredHint)).toBeVisible();
+    expect(submitOf(dialog)).toBeDisabled();
+
+    await user.type(within(dialog).getByPlaceholderText(t.notePlaceholder), 'SYN memo');
+    await waitFor(() => expect(submitOf(dialog)).toBeEnabled());
+    await user.click(submitOf(dialog));
+
+    await waitFor(() => expect(corrections(writes)).toHaveLength(1));
+    expect(corrections(writes)[0]?.body).toEqual({ reasonCode: 'OTHER', note: 'SYN memo' });
+  });
+
+  it('사유를 고르지 않으면 정정을 보내지 않는다', async () => {
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes));
+
+    const dialog = await openEdit(user);
+    await within(dialog).findByRole('combobox', { name: new RegExp(t.fields.reason) });
+    expect(submitOf(dialog)).toBeDisabled();
+    await user.click(submitOf(dialog));
+    expect(corrections(writes)).toHaveLength(0);
+  });
+
+  it.each([
+    ['이력 있는 LOT', HISTORY_MESSAGE],
+    ['마감된 작업지시', CLOSED_MESSAGE],
+  ])('%s 이면 서버 문구를 그대로 보이고 창에 머문다', async (_case, message) => {
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes, () => screenError(message)));
+
+    const dialog = await openEdit(user);
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: '3' }));
+    await chooseReason(user, dialog, '실수량 차이');
+    await user.click(submitOf(dialog));
+
+    expect(await within(dialog).findByText(message, { exact: false })).toBeVisible();
+    expect(screen.queryByText(t.done)).toBeNull();
+    expect(screen.queryByRole('region', { name: t.reprint.title })).toBeNull();
+  });
+
+  it('보내지 못한 실적이 있으면 단추를 막고 까닭을 잇는다', () => {
+    renderAction(routes([]), { pendingCount: 2 });
+    expect(screen.getByRole('button', { name: t.button })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.button })).toHaveAccessibleDescription(
+      t.blocked.pending(2),
+    );
+  });
+});
+
+describe('ResultCorrectionAction — 라벨 재출력', () => {
+  it('정정 직후 현재 LOT 과 「수량 정정」 사유로 다시 발행하고 정정된 수량으로 찍는다', async () => {
+    const save = vi.fn(async (_bytes: Uint8Array) => '/tmp/lot.prn');
+    Object.defineProperty(window, 'pop', {
+      configurable: true,
+      value: {
+        rendition: { save },
+        printers: { capabilities: async () => ({ raw: true }) },
+      },
+    });
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes));
+
+    const dialog = await openEdit(user);
+    await chooseReason(user, dialog, '오기입');
+    await user.click(submitOf(dialog));
+
+    const reprint = await screen.findByRole('region', { name: t.reprint.title });
+    expect(
+      await within(reprint).findByRole('combobox', { name: new RegExp(t.reprint.lot) }),
+    ).toHaveTextContent('LOT-SYN-0001');
+    expect(
+      await within(reprint).findByRole('combobox', { name: new RegExp(t.reprint.reason) }),
+    ).toHaveTextContent('수량 정정');
+    expect(await within(reprint).findByText(t.reprint.qty('4 EA'))).toBeVisible();
+    const button = within(reprint).getByRole('button', { name: t.reprint.button });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const issue = writes.find((write) => write.path === '/app/document-issues');
+    expect(issue).toMatchObject({
+      workerNo: '900028',
+      body: {
+        documentTypeCode: 'PRODUCTION_LOT_LABEL',
+        targets: [{ targetTypeCode: 'LOT', targetId: LOT_ID, lotId: LOT_ID }],
+        reissueReasonCode: 'RESULT_CORRECTION',
+        printerName: 'LP-SYN',
+      },
+    });
+    /* 라벨 수량은 서버가 센 LOT 양품 누계(정정 반영)다. */
+    const bytes = save.mock.calls[0]?.[0] ?? new Uint8Array();
+    expect(new TextDecoder().decode(bytes)).toContain('QTY 4 EA');
+    expect(await within(reprint).findByText(t.reprint.printed)).toBeVisible();
+    await waitFor(() =>
+      expect(writes.some((write) => write.path === '/app/document-issues/7001:report-print')).toBe(
+        true,
+      ),
+    );
+  });
+
+  it('라벨 출력이 꺼진 단말이면 재출력 단추를 막고 까닭을 보인다', async () => {
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes), { reprint: { ...baseProps.reprint, gate: 'denied' } });
+
+    const dialog = await openEdit(user);
+    await chooseReason(user, dialog, '오기입');
+    await user.click(submitOf(dialog));
+
+    const reprint = await screen.findByRole('region', { name: t.reprint.title });
+    expect(within(reprint).getByText(t.reprint.gate)).toBeVisible();
+    expect(within(reprint).getByRole('button', { name: t.reprint.button })).toBeDisabled();
+  });
+});

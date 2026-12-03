@@ -3500,14 +3500,7 @@ describe('ProductionFlowScreen 미달 LOT 마감', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: '자재 부족' }),
     );
 
-    expect(
-      await screen.findByText(
-        t.flow.scan.workOrderClosed(
-          messages.workOrderClose.menuPath,
-          messages.workOrderClose.correction.pane,
-        ),
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(t.flow.scan.workOrderClosed)).toBeInTheDocument();
     expect(screen.queryByText(/마감 해제/)).toBeNull();
   });
 
@@ -3828,7 +3821,7 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
       within(bar())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([t.flow.woClose.button, CONFIRM]);
+    ).toEqual([t.flow.correction.button, t.flow.woClose.button, CONFIRM]);
     const lotPane = await findLotPane();
     expect(within(lotPane).queryByRole('button', { name: t.flow.woClose.button })).toBeNull();
   });
