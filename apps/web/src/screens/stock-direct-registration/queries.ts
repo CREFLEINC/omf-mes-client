@@ -367,6 +367,14 @@ export interface LinkCandidate {
   label: string;
 }
 
+/** 소수 수량을 더하고 뺀 끝자리 오차 — 꼭 맞는 한도를 «모자람»으로 보지 않는다. */
+const QTY_EPSILON = 1e-9;
+
+/** 받아 둔 후보 — `room` 은 P/O 라인이 더 받을 수 있는 수량(ERP W/O 는 없음). */
+interface RoomedCandidate extends LinkCandidate {
+  room?: number;
+}
+
 const purchaseOrderLabel = (line: PurchaseOrderLine): string =>
   messages.stockDirectRegistration.link.purchaseOrderOption(
     line.erpPurchaseOrderNo ?? '',
@@ -387,14 +395,22 @@ const productionOrderLabel = (order: ProductionOrder, uomCode: string): string =
  * - 발주: 남은 P/O 라인 중 ERP 발주번호가 있는 것.
  * - 작업지시: ERP W/O 번호 · 공정번호가 있고 취소가 아닌 것.
  * 둘 다 서버가 단위가 다르면 받지 않으므로 등록과 같은 단위만 남긴다.
+ * 발주는 서버와 같은 한도(발주 + 초과 허용치 − 받은 수량)가 등록 수량 이상인 라인만 — 고르면 막힐 라인은 후보가 아니다.
+ * 받아 둔 목록(공장 · 품목 하나)은 같이 쓰고, 수량 거르기는 등록마다 한다.
  */
 export const useLinkCandidates = (
   kind: LinkKind,
-  row: Pick<Registration, 'plantId' | 'itemId' | 'uomId' | 'uomCode'>,
+  row: Pick<Registration, 'plantId' | 'itemId' | 'uomId' | 'uomCode' | 'quantity'>,
 ): UseQueryResult<LinkCandidate[]> => {
   const { client } = useApiClient();
-  const { plantId, itemId, uomId, uomCode } = row;
+  const { plantId, itemId, uomId, uomCode, quantity } = row;
   return useQuery({
+    select: (candidates: RoomedCandidate[]): LinkCandidate[] =>
+      candidates
+        .filter(
+          (candidate) => candidate.room === undefined || candidate.room + QTY_EPSILON >= quantity,
+        )
+        .map(({ id, label }) => ({ id, label })),
     queryKey: registrationKeys.linkCandidates(kind, plantId, itemId),
     queryFn: async () => {
       if (kind === 'purchaseOrder') {
@@ -407,7 +423,11 @@ export const useLinkCandidates = (
         );
         return lines.items
           .filter((line) => line.erpPurchaseOrderNo !== null && line.uomId === uomId)
-          .map((line) => ({ id: line.purchaseOrderLineId, label: purchaseOrderLabel(line) }));
+          .map((line) => ({
+            id: line.purchaseOrderLineId,
+            label: purchaseOrderLabel(line),
+            room: line.orderedQty + line.toleranceOverQty - line.receivedQty,
+          }));
       }
       const orders = await fetchAllPages((page, size) =>
         runRequest(() =>

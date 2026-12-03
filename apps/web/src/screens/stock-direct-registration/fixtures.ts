@@ -158,7 +158,10 @@ export const linkRows: Registration[] = [
   },
 ];
 
-/** [발주 연결] 후보 — ERP 발주 라인 하나만 남는다(MES 발주 · 다른 단위는 빠진다). */
+/**
+ * [발주 연결] 후보(등록 100 EA) — MES 발주 · 다른 단위 · 더 받을 수 없는 라인(남은 50)은 빠지고,
+ * 남은 50 + 초과 허용 50 이 꼭 100 인 라인은 남는다(서버 한도와 같다).
+ */
 const poLine = (id: number, extra: Record<string, unknown>) => ({
   purchaseOrderLineId: id,
   purchaseOrderId: 9300,
@@ -184,6 +187,8 @@ const purchaseOrderLines = [
   poLine(9301, {}),
   poLine(9303, { purchaseOrderNo: 'PO-SYN-MES', erpPurchaseOrderNo: null, lineNo: 3 }),
   poLine(9304, { lineNo: 4, uomId: 7102, uomCode: 'BAG' }),
+  poLine(9305, { lineNo: 5, receivedQty: 450, remainingQty: 50 }),
+  poLine(9306, { lineNo: 6, receivedQty: 450, remainingQty: 50, toleranceOverQty: 50 }),
 ];
 
 /** [작업지시 연결] 후보 — 공정번호가 있고 취소되지 않은 ERP W/O 하나만 남는다. */

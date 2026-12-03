@@ -442,8 +442,13 @@ describe('StockDirectRegistrationScreen', () => {
       await waitFor(() => expect(field).toBeEnabled());
       await user.click(field);
       const options = await screen.findAllByRole('option');
-      /* MES 발주 라인 · 다른 단위 라인은 빠진다. */
-      expect(options).toHaveLength(1);
+      /* MES 발주 라인 · 다른 단위 라인 · 등록 수량만큼 더 받을 수 없는 라인은 빠진다. 허용치까지 꼭 맞는 라인은 남는다. */
+      expect(options).toHaveLength(2);
+      expect(
+        screen.getByRole('option', {
+          name: t.link.purchaseOrderOption('EPO-SYN-0001', '6', '50', 'EA'),
+        }),
+      ).toBeInTheDocument();
       await user.click(
         screen.getByRole('option', {
           name: t.link.purchaseOrderOption('EPO-SYN-0001', '1', '300', 'EA'),
