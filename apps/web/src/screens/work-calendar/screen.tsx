@@ -52,6 +52,7 @@ import {
   calendarDayKeys,
   calendarDetailPath,
   calendarKeys,
+  EFFECTIVE_CALENDAR_KEY,
   isTruncated,
   useCalendarApplications,
   useCalendarDays,
@@ -118,9 +119,6 @@ const useDayWrite = (workCalendarId: number | null, onDone: (appliedCount: numbe
   });
 };
 
-/** 설비 해석 미리보기 키 뿌리 — 소유: ./queries.ts `useEffectiveCalendar` */
-const EFFECTIVE_KEY = ['work-calendar-effective'] as const;
-
 /**
  * 적용 지정·해제.
  *
@@ -153,7 +151,7 @@ const useApplicationWrite = (onDone: () => void) => {
       }),
     etagPath: null,
     // 해석 미리보기 · 캘린더 상세(적용 대상 수)도 바뀐다 — 함께 무효화한다(omf-all-around#388).
-    invalidateKeys: [applicationKeys.all, EFFECTIVE_KEY, calendarKeys.all],
+    invalidateKeys: [applicationKeys.all, EFFECTIVE_CALENDAR_KEY, calendarKeys.all],
     knownFields: ['targetId'],
     onSuccess: onDone,
   });

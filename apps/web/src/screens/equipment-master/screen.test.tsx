@@ -2928,16 +2928,19 @@ describe('EquipmentMasterScreen — 설비 쓰기 뒤 그룹 캐시(#388)', () =
     expect(queryClient.getQueryState(GROUP_DETAIL_KEY)?.isInvalidated).toBe(true);
   });
 
-  it('그룹 폼을 고치는 중이면 그룹 상세를 다시 받지 않아 입력이 남는다', async () => {
+  it('그룹 폼을 고치는 중이면 그룹 상세를 낡음 표시만 해 입력이 남고, 편집을 되돌리면 다시 받는다', async () => {
     const user = userEvent.setup();
     /* 중지 뒤 상세는 소속 설비 수가 줄어 «다른» 응답이 된다 — 다시 받으면 폼이 다시 세워진다. */
     let memberEquipmentCount = 1;
+    let detailCalls = 0;
     const { queryClient } = renderScreen({
       respondEquipments: () => jsonResponse(equipmentsResponse([equipmentItems[0]!])),
-      respondDetail: () =>
-        jsonResponse(groupDetail(groupById(101)!, { memberEquipmentCount }), {
+      respondDetail: () => {
+        detailCalls += 1;
+        return jsonResponse(groupDetail(groupById(101)!, { memberEquipmentCount }), {
           headers: { ETag: '7' },
-        }),
+        });
+      },
       respondEquipmentDeactivate: () => {
         memberEquipmentCount = 0;
         return jsonResponse(equipmentItems[0]!);
@@ -2945,6 +2948,7 @@ describe('EquipmentMasterScreen — 설비 쓰기 뒤 그룹 캐시(#388)', () =
     });
 
     const nameInput = await openGroup(user);
+    const originalName = (nameInput as HTMLInputElement).value;
     await user.clear(nameInput);
     await user.type(nameInput, '고치는 중');
 
@@ -2953,10 +2957,18 @@ describe('EquipmentMasterScreen — 설비 쓰기 뒤 그룹 캐시(#388)', () =
     await user.click(within(detailTabs()).getByRole('tab', { name: t.tabs.equipment }));
     await deactivateFrom(user, await screen.findByRole('region', { name: t.tabs.equipment }));
 
-    expect(queryClient.getQueryState(GROUP_DETAIL_KEY)?.isInvalidated).toBe(false);
+    const callsWhileEditing = detailCalls;
+    expect(queryClient.getQueryState(GROUP_DETAIL_KEY)?.isInvalidated).toBe(true);
     await user.click(within(detailTabs()).getByRole('tab', { name: t.tabs.group }));
-    expect(form().getByRole('textbox', { name: new RegExp(t.fields.groupName) })).toHaveValue(
-      '고치는 중',
-    );
+    const groupName = form().getByRole('textbox', { name: new RegExp(t.fields.groupName) });
+    expect(groupName).toHaveValue('고치는 중');
+    expect(detailCalls).toBe(callsWhileEditing);
+
+    /* 편집을 되돌리면(고친 것 없음) 미뤄 둔 그룹 갱신을 그때 받는다. */
+    await user.clear(groupName);
+    await user.type(groupName, originalName);
+    await waitFor(() => {
+      expect(detailCalls).toBeGreaterThan(callsWhileEditing);
+    });
   });
 });

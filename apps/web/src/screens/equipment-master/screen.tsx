@@ -2,7 +2,7 @@ import { AlertBanner, Button, EmptyState, SkeletonText, Tabs, useToast } from '@
 import { createIdempotencyKey, type ApiError, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import './layout.css';
@@ -881,6 +881,18 @@ export const EquipmentMasterScreen = () => {
    * ⛔ 그룹 폼을 고치는 중이면 넣지 않는다 — 상세를 다시 받으면 폼이 서버 값으로 다시 세워져 입력이 사라진다.
    */
   const equipmentWriteKeys = isDirty ? [equipmentKeys.all] : [equipmentKeys.all, groupKeys.all];
+  /* 고치는 중에 빠진 그룹 갱신은 「낡음」 표시만 해 두고, 편집이 끝나면(저장 · 취소 · 되돌림) 다시 읽는다. */
+  const groupRefreshPending = useRef(false);
+  const markGroupsStaleWhileEditing = () => {
+    if (!isDirty) return;
+    groupRefreshPending.current = true;
+    void queryClient.invalidateQueries({ queryKey: groupKeys.all, refetchType: 'none' });
+  };
+  useEffect(() => {
+    if (isDirty || !groupRefreshPending.current) return;
+    groupRefreshPending.current = false;
+    void queryClient.invalidateQueries({ queryKey: groupKeys.all });
+  }, [isDirty, queryClient]);
 
   const equipmentWrite = useMasterWrite<EquipmentFormValues, Equipment>({
     request: (values, headers) =>
@@ -910,6 +922,7 @@ export const EquipmentMasterScreen = () => {
     invalidateKeys: equipmentWriteKeys,
     knownFields: EQUIPMENT_FORM_FIELDS,
     onSuccess: () => {
+      markGroupsStaleWhileEditing();
       setEquipmentDialog(null);
       setEquipmentFieldErrors({});
       toast.show({
@@ -946,6 +959,7 @@ export const EquipmentMasterScreen = () => {
     // 대응하는 입력칸이 없다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: () => {
+      markGroupsStaleWhileEditing();
       setDeactivateTarget(null);
       toast.show({ variant: 'success', description: messages.common.saved });
     },
@@ -988,6 +1002,7 @@ export const EquipmentMasterScreen = () => {
     // 대응하는 입력칸이 없다 — 필드 오류도 전부 배너로 올린다.
     knownFields: [],
     onSuccess: () => {
+      markGroupsStaleWhileEditing();
       setDisposeTarget(null);
       /*
        * ⛔ **창도 함께 닫는다.** 폐기된 자산은 편집이 풀리지 않으므로, 열린 폼을 남기면
@@ -1197,6 +1212,7 @@ export const EquipmentMasterScreen = () => {
     onSettled: () => {
       /* 설비 쓰기와 같은 규칙 — 그룹 폼을 고치는 중이면 그룹 키를 건드리지 않는다(omf-all-around#388). */
       for (const queryKey of equipmentWriteKeys) void queryClient.invalidateQueries({ queryKey });
+      markGroupsStaleWhileEditing();
     },
     onSuccess: (done) => {
       setPick(null);

@@ -23,6 +23,7 @@ import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { defectCodeAdapter } from './adapters';
 import { CodeSelect } from './code-select';
 import { defectToHierarchyCode } from './mappers';
+import { mappingKeys } from './queries';
 
 type DefectCode = components['schemas']['DefectCode'];
 type DefectCodeProcess = components['schemas']['DefectCodeProcess'];
@@ -55,13 +56,6 @@ interface MappingToggle {
   processId: number;
   intent: 'assign' | 'revoke';
 }
-
-export const mappingKeys = {
-  all: ['defect-process-mappings'] as const,
-  defects: ['defect-process-mappings', 'defects'] as const,
-  processes: ['defect-process-mappings', 'processes'] as const,
-  row: (defectCodeId: number) => ['defect-process-mappings', 'row', defectCodeId] as const,
-};
 
 const toToggleResult = <T,>(result: {
   data?: T;

@@ -26,15 +26,16 @@ export const workRecordKeys = {
  * 함께 무효화한다(omf-all-around#388). 초과분 연결(`inbound-schedule/excess-queries.ts` useInvalidateAfterLink)과 같은 범위다.
  * 화면끼리 모듈을 가져오지 않으므로 키 뿌리를 글자 그대로 둔다.
  */
-const SIBLING_KEYS = [
+export const SIBLING_KEYS = [
   /** 소유: screens/inbound-schedule/queries.ts `scheduleKeys` */
   ['inbound-schedule'],
   /** 소유: screens/inbound-schedule/progress-queries.ts `progressKeys` */
   ['inbound-progress'],
   /** 소유: screens/inbound-schedule/excess-queries.ts `excessKeys` */
   ['inbound-unallocated'],
-  /** 소유: screens/erp-purchase-order/queries.ts `purchaseOrderKeys` — 상세에 받은 수량이 보인다 */
-  ['erp-purchase-order'],
+  /** 소유: screens/erp-purchase-order/queries.ts `purchaseOrderKeys` — 목록·상세에 받은 수량이 보인다(선택지는 빼고) */
+  ['erp-purchase-order', 'list'],
+  ['erp-purchase-order', 'detail'],
 ] as const;
 
 export const invalidateInboundSiblings = (queryClient: QueryClient): void => {

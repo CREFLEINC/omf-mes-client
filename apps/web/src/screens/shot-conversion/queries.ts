@@ -199,12 +199,15 @@ export const useEffectivePolicy = (
   });
 };
 
+/** 툴 목록 조회 키 — 툴·금형 화면이 저장 뒤 같은 글자로 무효화한다(omf-all-around#388). */
+export const MOLD_LOOKUP_KEY = ['lookups', 'molds'] as const;
+
 /** 미리보기가 캐비티 수를 읽을 툴 목록. */
 export const useToolLookup = (): UseQueryResult<{ items: Mold[]; page: PageMeta }> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: ['lookups', 'molds'] as const,
+    queryKey: MOLD_LOOKUP_KEY,
     queryFn: () =>
       runRequest(() => client.GET('/mdm/molds', { params: { query: { includeInactive: true } } })),
   });

@@ -30,13 +30,14 @@ import {
 } from './mappers';
 import { UsageChips } from './usage-chips';
 import {
+  mappingKeys,
   useCodeDetail,
   useCodeList,
   useCodeOptions,
   useCodeReferenceCounts,
   useProcessLabels,
 } from './queries';
-import { ProcessMappingPane, mappingKeys } from './process-mapping-pane';
+import { ProcessMappingPane } from './process-mapping-pane';
 import { resolveTab } from './tabs';
 import type {
   CodeDetailResult,
