@@ -49762,7 +49762,16 @@ td:hover > .erp-wo-slot-add,
   color: var(--primary-text);
 }
 
-/* [실사 이력] 창 — 안의 넓은 표는 창을 넓히지 않고 표 안에서 옆으로 구른다(오른쪽 상세 칸의 규칙을 창에도). */
+/* [실사 이력] 창 — 재고조정 창 · 일괄 폐기 창과 같은 넓은 창(사용자 지시 2026-12-03). 실사 목록 표는 창 폭에 맞춘다. */
+dialog.stock-status-count-history-dialog {
+  width: min(80rem, calc(100vw - var(--space-8)));
+  max-width: min(80rem, calc(100vw - var(--space-8)));
+}
+
+dialog.stock-status-count-history-dialog .wide-table table {
+  min-width: 0;
+}
+
 dialog.stock-status-count-history-dialog .stock-status-detail-block,
 dialog.stock-status-count-history-dialog .stock-status-count-filter {
   min-width: 0;
