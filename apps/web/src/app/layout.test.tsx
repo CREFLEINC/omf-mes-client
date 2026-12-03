@@ -1527,6 +1527,26 @@ describe('AppLayout — 화면 검색', () => {
     ).toHaveAttribute('href', '/shipment/product-stocktaking');
   });
 
+  /**
+   * 묶음 이름이 걸려도 이름이 걸린 탭은 따로 선다(omf-all-around#387) — 「재고」에 「자재 재고 관리」만 서고
+   * 「재고 직접 등록」이 숨던 것을 막는다.
+   */
+  it('묶음 이름이 걸려도 이름이 걸린 탭이 따로 선다', async () => {
+    const { user } = renderLayout('본문 내용', { expandGroups: false });
+
+    await user.type(searchBox(), '재고');
+
+    expect(
+      within(navSidebar()).getByRole('link', { name: '자재 재고 관리 › 재고 직접 등록' }),
+    ).toHaveAttribute('href', '/logistics/stock-direct-registration');
+    expect(visibleLinkNames().filter((name) => name.includes('자재 재고 관리'))).toEqual([
+      expect.stringContaining('자재 재고 관리'),
+      expect.stringContaining('자재 재고 관리 › 재고실사'),
+      expect.stringContaining('자재 재고 관리 › 재고조정'),
+      expect.stringContaining('자재 재고 관리 › 재고 직접 등록'),
+    ]);
+  });
+
   /** 맞는 항목이 하나도 없는 묶음은 **이름도 서지 않는다** — 눌러도 빌 묶음을 남기지 않는다. */
   it('맞는 항목이 없는 묶음은 사라진다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });

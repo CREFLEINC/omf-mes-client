@@ -90,15 +90,33 @@ describe('filterNavGroups — 탭 묶음 검색', () => {
     ]);
   });
 
-  /** 묶음 이름과 탭 이름이 둘 다 걸리면 묶음이 이긴다 — 같은 화면이 두 줄로 서지 않는다. */
-  it('묶음 이름과 탭 이름이 함께 걸리면 묶음 하나만 선다', () => {
+  /**
+   * 묶음 이름과 탭 이름이 둘 다 걸리면 묶음 뒤에 걸린 탭이 함께 선다(omf-all-around#387 — 「재고」에
+   * 「자재 재고 관리 › 재고 직접 등록」이 숨지 않게).
+   */
+  it('묶음 이름과 탭 이름이 함께 걸리면 묶음 뒤에 걸린 탭이 함께 선다', () => {
     const both: NavEntry = { ...HUB, label: '환산 묶음' };
     const result = filterNavGroups(
       [{ label: '가 섹션', labelVi: 'A', icon: 'a', items: [both] }],
       '환산',
     );
 
-    expect(result[0]?.items).toEqual([both]);
+    expect(result[0]?.items.map((item) => [item.to, item.label])).toEqual([
+      ['/hub/first', '환산 묶음'],
+      ['/hub/second', '환산 묶음 › 둘째 환산'],
+      ['/hub/third', '환산 묶음 › 셋째 환산'],
+    ]);
+  });
+
+  /** 묶음과 주소가 같은 첫 탭은 묶음 줄과 같은 화면이라 따로 서지 않는다 — 같은 화면이 두 줄로 서지 않는다. */
+  it('묶음 이름이 걸리면 묶음과 같은 주소의 탭은 따로 서지 않는다', () => {
+    const hub: NavEntry = { ...HUB, label: '마스터 묶음' };
+    const result = filterNavGroups(
+      [{ label: '가 섹션', labelVi: 'A', icon: 'a', items: [hub] }],
+      '마스터',
+    );
+
+    expect(result[0]?.items).toEqual([hub]);
   });
 
   it('묶음 밖 항목은 종전대로 제 이름으로 걸린다', () => {
