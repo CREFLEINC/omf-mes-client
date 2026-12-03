@@ -154,9 +154,10 @@ describe('isLotNeeded', () => {
       isLotNeeded(
         { ...empty, lotAllocations: [{ lotId: 1, lotNo: 'L', allocatedQty: 0 }] },
         '3',
-        true,
+        'asked',
       ),
     ).toBe(true);
+    expect(isLotNeeded(empty, '3', 'refused')).toBe(false);
   });
 
   it('LOT 이 필요한데 고르지 않으면 본문을 만들지 않고, 필요 없으면 lotId 를 싣지 않는다', () => {

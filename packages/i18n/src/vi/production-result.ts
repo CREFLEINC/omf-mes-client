@@ -10,6 +10,9 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       enteredResult: 'Kết quả đã nhập',
       enteredGood: (qty: string, uom: string): string => `Đạt ${qty}${uom === '' ? '' : ` ${uom}`}`,
       untypedDefect: 'Chưa có loại',
+      correctionRereading: 'Đang kiểm tra số lượng LOT đã sửa.',
+      correctionRereadFailed:
+        'Không tải được số lượng LOT đã sửa. Hãy bấm «Thử lại». Đến lúc đó nhãn sẽ không in số lượng.',
       enteredDefect: (qty: string, uom: string): string =>
         `Lỗi ${qty}${uom === '' ? '' : ` ${uom}`}`,
       workOrderProgress: 'Tiến độ toàn lệnh',
@@ -227,6 +230,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         zeroed: (lotNos: string): string =>
           `LOT ${lotNos} có số lượng về 0, hãy gỡ nhãn ra và hủy.`,
         qty: (qty: string): string => `Số lượng trên nhãn ${qty}`,
+        qtyChecking: 'Đang kiểm tra số lượng LOT đã sửa.',
+        qtyFailed: 'Không tải được số lượng LOT đã sửa nên không in nhãn được. Hãy bấm «Thử lại».',
         reason: 'Lý do in lại',
         reasonPlaceholder: 'Chọn lý do',
         reasonsFailed: 'Không tải được lý do in lại. Kiểm tra kết nối rồi mở lại cửa sổ.',

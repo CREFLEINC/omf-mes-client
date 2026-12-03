@@ -19,6 +19,10 @@ export const productionResult = {
         `양품량 ${qty}${uom === '' ? '' : ` ${uom}`}`,
       /** 정정본에 유형 없이 남은 불량 몫의 이름표. */
       untypedDefect: '유형 없음',
+      /** 수량 정정 뒤 이 LOT 누계를 다시 읽는 동안·실패 — 그동안 라벨에는 수량을 싣지 않는다. */
+      correctionRereading: '정정한 LOT 수량을 확인하는 중입니다.',
+      correctionRereadFailed:
+        '정정한 LOT 수량을 불러오지 못했습니다. 「다시 시도」를 누르세요. 그때까지 라벨에는 수량이 찍히지 않습니다.',
       enteredDefect: (qty: string, uom: string): string =>
         `불량량 ${qty}${uom === '' ? '' : ` ${uom}`}`,
       workOrderProgress: '작업지시 전체 진행',
@@ -257,6 +261,10 @@ export const productionResult = {
         lotsEmpty: '라벨을 다시 낼 LOT 이 없습니다.',
         zeroed: (lotNos: string): string => `수량이 0이 된 LOT ${lotNos}의 라벨은 떼어 폐기하세요.`,
         qty: (qty: string): string => `라벨 수량 ${qty}`,
+        /** 정정 뒤 LOT 누계를 다시 읽는 동안·실패 — 정정 전 수량으로 찍지 않게 인쇄를 잠근다. */
+        qtyChecking: '정정한 LOT 수량을 확인하는 중입니다.',
+        qtyFailed:
+          '정정한 LOT 수량을 불러오지 못해 라벨을 출력할 수 없습니다. 「다시 시도」를 눌러 주세요.',
         reason: '재발행 사유',
         reasonPlaceholder: '사유를 선택하세요',
         reasonsFailed: '재발행 사유를 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',

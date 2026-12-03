@@ -619,6 +619,111 @@ describe('ProductionFlowScreen', () => {
     expect(screen.getByText(`${t.flow.work.untypedDefect} 2 EA`)).toBeInTheDocument();
   });
 
+  it('정정 뒤 LOT 누계를 다시 읽지 못하면 옛 누계를 남기지 않고 실패와 다시 시도를 보인다', async () => {
+    const save = vi.fn().mockResolvedValue('/tmp/lot.prn');
+    Object.defineProperty(window, 'pop', { configurable: true, value: { rendition: { save } } });
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    const row = {
+      productionResultId: 5003,
+      productionResultNo: 'PR-SYN-5003',
+      workOrderId: WORK_ORDER_ID,
+      resultSequence: 1,
+      goodQty: 12,
+      defectQty: 0,
+      holdQty: 0,
+      scrapQty: 0,
+      reworkQty: 0,
+      uomId: 1,
+      resultSourceCode: 'MANUAL',
+      occurredAt: '2026-12-03T08:00:00+07:00',
+      workerId: 1,
+      statusCode: 'RECORDED',
+      defects: [],
+      lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 12 }],
+    };
+    renderScreen(writes, [
+      {
+        match: (request) =>
+          request.method === 'GET' && pathOf(request) === '/production/production-results',
+        respond: () => jsonResponse({ items: [row], page: { page: 1, size: 200, total: 1 } }),
+      },
+      {
+        match: (request) =>
+          pathOf(request) === '/mdm/code-values' &&
+          new URL(request.url).searchParams.get('codeGroupCode') ===
+            'PRODUCTION_RESULT_CORRECT_REASON',
+        respond: () =>
+          jsonResponse({
+            items: [
+              { code: 'ACTUAL_QTY_DIFF', codeName: '실수량 차이', displayOrder: 1, isActive: true },
+            ],
+            page: { page: 1, size: 100, total: 1 },
+          }),
+      },
+      {
+        match: (request) => pathOf(request) === '/quality/defect-codes',
+        respond: () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }),
+      },
+      {
+        match: (request) => request.method === 'POST' && pathOf(request).endsWith(':correct'),
+        respond: (request) => {
+          writes.push(request.clone());
+          return jsonResponse(
+            {
+              ...row,
+              productionResultId: 5004,
+              resultSequence: 2,
+              correctsProductionResultId: 5003,
+              goodQty: 10,
+              defectQty: 2,
+              lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 10 }],
+            },
+            { status: 201 },
+          );
+        },
+      },
+      /* 정정 뒤 다시 읽기가 실패한다. */
+      {
+        match: (request) =>
+          request.method === 'GET' &&
+          pathOf(request) === `/trace/lots/${String(LOT_ID)}` &&
+          writes.some((write) => pathOf(write).endsWith(':correct')),
+        respond: () => jsonResponse({ message: 'failure' }, { status: 500 }),
+      },
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+    await waitFor(() => expect(screen.getByLabelText(t.flow.scan.label)).toBeEnabled());
+    expect(screen.getByText(t.flow.work.enteredGood('12', 'EA'))).toBeInTheDocument();
+
+    const c = t.flow.correction;
+    await user.click(within(actionBarNow()).getByRole('button', { name: c.button }));
+    const pick = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await user.click(await within(pick).findByRole('radio', { name: c.pick(1) }));
+    await user.click(within(pick).getByRole('button', { name: c.next }));
+    const edit = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await user.click(
+      within(edit).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(edit).getByRole('button', { name: '1' }));
+    await user.click(within(edit).getByRole('button', { name: '0' }));
+    await user.click(
+      await within(edit).findByRole('combobox', { name: new RegExp(c.fields.reason) }),
+    );
+    await user.click(await screen.findByRole('option', { name: '실수량 차이' }));
+    await user.click(within(edit).getByRole('button', { name: c.submit }));
+    const done = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await within(done).findByText(c.done);
+    await user.click(within(done).getByRole('button', { name: c.close }));
+
+    expect(await screen.findByText(t.flow.work.correctionRereadFailed)).toBeInTheDocument();
+    /* 정정 전 누계(12)를 정정된 값처럼 고쳐 쓰지 않는다 — 다시 읽기 전 그대로다. */
+    expect(screen.queryByText(t.flow.work.enteredGood('15', 'EA'), { exact: false })).toBeNull();
+  });
+
   it('재출력이 실패해도 이미 나온 라벨로 스캔해 LOT 을 마감할 수 있다', async () => {
     const save = vi
       .fn()

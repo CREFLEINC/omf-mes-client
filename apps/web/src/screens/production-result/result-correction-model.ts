@@ -103,17 +103,22 @@ export const areDefectsChanged = (
 /**
  * 정정 양품을 받을 LOT 을 골라야 하는가. 배분이 하나도 없던 실적(양품 0 · 불량만)에 양품을 넣으면 서버가 나눌 LOT 을
  * 모른다 — 그때만 `lotId` 를 받고, 그 밖에 실으면 서버가 거절한다. 배분이 0 이 된 행이 남은 실적은 그 LOT 들에 나눈다.
- * `serverAsked` — 서버가 LOT 을 요구했다(배분을 화면이 못 보는 옛 정정본).
+ * 판정은 정정 체인 전체를 보는 서버가 정본이라 `rule` 로 뒤집는다 — 서버가 LOT 을 요구했으면(`asked`) 받고, 거절했으면
+ * (`refused`, 조상에 배분이 있는 옛 정정본) 받지 않는다. 화면은 이 실적 행의 배분만 본다.
  */
+export type LotRule = 'auto' | 'asked' | 'refused';
+
 export const isLotNeeded = (
   original: ProductionResult,
   goodQtyText: string,
-  serverAsked = false,
+  rule: LotRule = 'auto',
 ): boolean => {
   const goodQty = parseQty(goodQtyText);
-  if (goodQty === null || goodQty <= 0) return false;
+  if (goodQty === null || goodQty <= 0 || rule === 'refused') return false;
 
-  return serverAsked || (original.goodQty === 0 && (original.lotAllocations ?? []).length === 0);
+  return (
+    rule === 'asked' || (original.goodQty === 0 && (original.lotAllocations ?? []).length === 0)
+  );
 };
 
 const parseQty = (text: string): number | null => {
@@ -134,7 +139,7 @@ const parseQty = (text: string): number | null => {
 export const buildCorrectBody = (
   original: ProductionResult,
   draft: CorrectionDraft,
-  lotAsked = false,
+  lotRule: LotRule = 'auto',
 ): { body: ProductionResultCorrect | null; errors: CorrectionDraftErrors } => {
   const errors: CorrectionDraftErrors = {};
   const reasonCode = draft.reasonCode ?? '';
@@ -147,7 +152,7 @@ export const buildCorrectBody = (
   const goodQty = parseQty(draft.goodQty);
   if (goodQty === null) errors.goodQty = 'qty';
   else if (goodQty !== original.goodQty) body.goodQty = goodQty;
-  if (isLotNeeded(original, draft.goodQty, lotAsked)) {
+  if (isLotNeeded(original, draft.goodQty, lotRule)) {
     if (draft.lotId === null) errors.lotId = 'lot';
     else body.lotId = draft.lotId;
   }

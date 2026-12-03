@@ -330,6 +330,14 @@ export const ProductionFlowScreen = () => {
   const [appliedLabelQty, setAppliedLabelQty] = useState<{ lotId: number; qty: number } | null>(
     null,
   );
+  /**
+   * 수량 정정 뒤 이 LOT 누계를 다시 읽는 중이거나 실패했다. 그동안 화면이 든 누계·라벨 수량은 정정 전 값이라
+   * 「입력한 실적」을 고치지 않고, 라벨에는 수량 줄을 싣지 않는다(옛 수량을 찍지 않는다).
+   */
+  const [correctionReread, setCorrectionReread] = useState<{
+    lotId: number;
+    phase: 'checking' | 'failed';
+  } | null>(null);
   const [lotPrintTargets, setLotPrintTargets] = useState<PrintTarget[]>([]);
   const [tagPrintTargets, setTagPrintTargets] = useState<PrintTarget[]>([]);
   const [pendingTagIssue, setPendingTagIssue] = useState<DocumentIssueCreate | null>(null);
@@ -481,7 +489,10 @@ export const ProductionFlowScreen = () => {
           itemCode: item.data?.itemCode ?? workOrder.data?.itemCode,
           workOrderNo: workOrder.data?.workOrderNo,
           qty:
-            serverAppliedQty ?? (appliedLabelQty?.lotId === lot.lotId ? appliedLabelQty.qty : null),
+            correctionReread?.lotId === lot.lotId
+              ? null
+              : (serverAppliedQty ??
+                (appliedLabelQty?.lotId === lot.lotId ? appliedLabelQty.qty : null)),
           uomCode: uom.labelOf(lot.uomId ?? workOrder.data?.uomId),
           wip:
             lot.lotTypeCode === 'WIP'
@@ -1612,18 +1623,32 @@ export const ProductionFlowScreen = () => {
    * 바꾼다 — 서버 누계는 다시 읽어 오지만 이 셋은 화면이 들고 있는 값이라 옛 값으로 남는다. 실적을 이미 보낸 뒤
    * (수량 칸이 잠긴 뒤)에만 화면의 입력값을 건드린다.
    */
+  /*
+   * 「입력한 실적」은 이 LOT 의 누계다 — 실적 한 건의 배분량이 아니라 정정 «뒤»에 다시 읽은 서버 누계로 세운다.
+   * 다시 읽기가 실패하면 옛 누계가 캐시에 남으므로 그 값을 쓰지 않고 실패로 알린다.
+   */
+  const rereadAfterCorrection = (lotId: number): void => {
+    const since = Date.now();
+    setCorrectionReread({ lotId, phase: 'checking' });
+    void lotDetail.refetch().then((reread) => {
+      const total =
+        !reread.isError && reread.dataUpdatedAt >= since && reread.data?.lot.lotId === lotId
+          ? reread.data.lot.progress?.goodQty
+          : undefined;
+      if (total === undefined) {
+        setCorrectionReread({ lotId, phase: 'failed' });
+        return;
+      }
+      setActualQty(String(total));
+      setAppliedLabelQty({ lotId, qty: total });
+      setCorrectionReread(null);
+    });
+  };
   const applyCorrection = (corrected: ProductionResult): void => {
     if (lot === null || outputPhase === 'idle') return;
     const lotId = lot.lotId;
     if (!(corrected.lotAllocations ?? []).some((item) => item.lotId === lotId)) return;
-    /* 「입력한 실적」은 이 LOT 의 누계다 — 실적 한 건의 배분량이 아니라 다시 읽은 서버 누계로 세운다. */
-    void lotDetail.refetch().then((reread) => {
-      const total =
-        reread.data?.lot.lotId === lotId ? reread.data.lot.progress?.goodQty : undefined;
-      if (total === undefined) return;
-      setActualQty(String(total));
-      setAppliedLabelQty({ lotId, qty: total });
-    });
+    rereadAfterCorrection(lotId);
     const typedSum = (corrected.defects ?? []).reduce((sum, defect) => sum + defect.qty, 0);
     const untyped = Math.round((corrected.defectQty - typedSum) * 1e6) / 1e6;
     const rows = [
@@ -2423,6 +2448,22 @@ export const ProductionFlowScreen = () => {
                       )}
                     </dd>
                   </dl>
+                )}
+                {lot !== null && correctionReread?.lotId === lot.lotId && (
+                  <PuNote
+                    tone={correctionReread.phase === 'failed' ? 'warn' : 'info'}
+                    action={
+                      correctionReread.phase === 'failed' ? (
+                        <PuButton size="sm" onClick={() => rereadAfterCorrection(lot.lotId)}>
+                          {t.flow.retry}
+                        </PuButton>
+                      ) : undefined
+                    }
+                  >
+                    {correctionReread.phase === 'failed'
+                      ? t.flow.work.correctionRereadFailed
+                      : t.flow.work.correctionRereading}
+                  </PuNote>
                 )}
 
                 <hr className="pu-sep" />

@@ -29,7 +29,7 @@ import {
 import type { FlowGateVerdict } from './flow-gating';
 import { useDocumentIssue } from './flow-mutations';
 import { useLabelPrintRunner, type PrintTarget } from './flow-print';
-import { useLotDetail, useReissueReasons } from './flow-queries';
+import { useReissueReasons } from './flow-queries';
 import { buildLotIssue } from './flow-state';
 import { lotTargetsOf, type LotLabelSource } from './lot-label-targets';
 import { formatQty, GOOD_QTY_MAX_LENGTH } from './quantity-draft';
@@ -40,6 +40,7 @@ import {
   changedLots,
   isLotNeeded,
   newestFirst,
+  type LotRule,
   createCorrectionDraft,
   OTHER_CORRECT_REASON,
   RESULT_CORRECTION_REISSUE_REASON,
@@ -50,7 +51,7 @@ import {
 import {
   RESULT_PAGE_SIZE,
   useCorrectReasons,
-  useLotGoodTotals,
+  useFreshLotDetails,
   useResultCorrect,
   useWorkOrderResults,
 } from './result-correction-queries';
@@ -300,13 +301,32 @@ const EditStep = ({
     workerNo,
     onSuccess: onDone,
   });
-  /* 서버가 LOT 을 요구했으면(화면이 못 보는 옛 정정 체인) 그때부터 LOT 칸을 둔다 — 칸 오류가 풀려도 칸은 남는다. */
-  const [lotAsked, setLotAsked] = useState(false);
-  const serverLotError = write.fieldErrors.lotId;
+  /*
+   * LOT 이 필요한지는 정정 체인 전체를 보는 서버가 정본이다. 서버가 요구하면(REQUIRED) LOT 칸을 두고 그 문구를 칸
+   * 아래에, 거절하면(INVALID — 조상에 배분이 있는 옛 정정본) 칸을 접고 다음 정정은 lotId 없이 보낸다(문구는 위 띠).
+   */
+  const [lotRule, setLotRule] = useState<LotRule>('auto');
+  const serverErrors =
+    write.error?.kind === 'validation' || write.error?.kind === 'stateLocked'
+      ? write.error.errors
+      : [];
+  const lotItem = serverErrors.find((item) => item.field === 'lotId');
+  const lotCode = lotItem?.code;
   useEffect(() => {
-    if (serverLotError !== undefined) setLotAsked(true);
-  }, [serverLotError]);
-  const needsLot = isLotNeeded(result, draft.goodQty, lotAsked);
+    if (lotCode === 'REQUIRED') setLotRule('asked');
+    else if (lotCode === 'INVALID') setLotRule('refused');
+  }, [lotCode]);
+  const lotRequiredMessage = lotCode === 'REQUIRED' ? lotItem?.message : undefined;
+  const bannerError: ApiError | null =
+    write.error === null || lotRequiredMessage === undefined
+      ? write.error
+      : serverErrors.length === 1
+        ? null
+        : ({
+            ...write.error,
+            errors: serverErrors.filter((item) => item !== lotItem),
+          } as ApiError);
+  const needsLot = isLotNeeded(result, draft.goodQty, lotRule);
   const lots = useTargetLots(needsLot ? workOrderId : null);
   /* 폐번 슬롯은 서버가 거절한다. 대기 슬롯은 고르면 서버가 활성으로 올린다. */
   const lotOptions = (lots.data ?? [])
@@ -382,7 +402,7 @@ const EditStep = ({
   const needsNote = draft.reasonCode === OTHER_CORRECT_REASON && draft.note.trim() === '';
   const reasonList = reasons.data ?? [];
   const submit = (): void => {
-    const built = buildCorrectBody(result, { ...draft, lotId }, lotAsked);
+    const built = buildCorrectBody(result, { ...draft, lotId }, lotRule);
     setErrors(built.errors);
     if (built.body !== null) write.write(built.body);
   };
@@ -433,9 +453,9 @@ const EditStep = ({
       <p className="pu-dialog-text">
         {t.selected(result.resultSequence, atText(result.occurredAt))}
       </p>
-      {write.error !== null && (
+      {bannerError !== null && (
         <PuNote tone="bad">
-          <b>{t.failTitle}</b> {writeErrorText(write.error)}
+          <b>{t.failTitle}</b> {writeErrorText(bannerError)}
         </PuNote>
       )}
       <PuField label={t.fields.goodQty} required htmlFor={goodId}>
@@ -482,11 +502,12 @@ const EditStep = ({
               onChange={(value) => {
                 setDraft((current) => ({ ...current, lotId: Number(value) }));
                 clearError('lotId');
+                write.reset();
               }}
             />
           )}
-          {localError('lotId') !== undefined && (
-            <p className="field-error">{localError('lotId')}</p>
+          {(localError('lotId') ?? lotRequiredMessage) !== undefined && (
+            <p className="field-error">{localError('lotId') ?? lotRequiredMessage}</p>
           )}
         </PuField>
       )}
@@ -608,6 +629,8 @@ const EditStep = ({
 interface ReprintProps {
   original: ProductionResult;
   corrected: ProductionResult;
+  /** 정정이 성공한 시각 — 이 뒤에 읽은 LOT 누계만 쓴다. */
+  correctedAt: number;
   workOrderNo: string;
   workerNo: string;
   uomLabel: string;
@@ -621,6 +644,7 @@ interface ReprintProps {
 const LabelReprint = ({
   original,
   corrected,
+  correctedAt,
   workOrderNo,
   workerNo,
   uomLabel,
@@ -639,9 +663,13 @@ const LabelReprint = ({
    * 누계가 0 이 된 LOT 은 찍지 않는다 — 수량 0 라벨을 붙여 둘 까닭이 없어 떼어 버리게 한다. 누계를 아직 모르는 LOT 은
    * 목록에 둔다(고르면 라벨 수량이 보인다).
    */
-  const totals = useLotGoodTotals(candidates.map((allocation) => allocation.lotId));
-  const zeroed = candidates.filter((allocation) => totals.get(allocation.lotId) === 0);
-  const lotList = candidates.filter((allocation) => totals.get(allocation.lotId) !== 0);
+  const fresh = useFreshLotDetails(
+    candidates.map((allocation) => allocation.lotId),
+    correctedAt,
+  );
+  const totalOf = (lotId: number): number | undefined => fresh.byId.get(lotId)?.progress?.goodQty;
+  const zeroed = candidates.filter((allocation) => totalOf(allocation.lotId) === 0);
+  const lotList = candidates.filter((allocation) => totalOf(allocation.lotId) !== 0);
   const [pickedLotId, setPickedLotId] = useState<number | null>(null);
   const [pickedReason, setPickedReason] = useState<string | null>(null);
   const [targets, setTargets] = useState<PrintTarget[]>([]);
@@ -652,7 +680,6 @@ const LabelReprint = ({
       : lotList.length === 1
         ? (lotList[0]?.lotId ?? null)
         : null);
-  const detail = useLotDetail(lotId);
   const reasonList = reasons.data ?? [];
   const reasonCode =
     pickedReason ??
@@ -660,7 +687,8 @@ const LabelReprint = ({
       ? RESULT_CORRECTION_REISSUE_REASON
       : null);
   const print = useLabelPrintRunner(workerNo, ctx.shellPrinterName);
-  const lot = lotId === null || detail.data?.lot.lotId !== lotId ? null : detail.data.lot;
+  /* 정정 뒤에 읽은 LOT 만 찍는다 — 아직이면 인쇄 단추가 잠기고 「확인하는 중」, 실패면 다시 시도. */
+  const lot = lotId === null ? null : (fresh.byId.get(lotId) ?? null);
   const source: LotLabelSource | null =
     lot === null
       ? null
@@ -722,6 +750,24 @@ const LabelReprint = ({
         )}
         {source !== null && source.qty !== null && (
           <p className="pu-help">{t.reprint.qty(withUnit(source.qty, uomLabel))}</p>
+        )}
+        {fresh.failed ? (
+          <PuNote
+            tone="bad"
+            action={
+              <PuButton size="sm" onClick={fresh.retry}>
+                {messages.common.retry}
+              </PuButton>
+            }
+          >
+            {t.reprint.qtyFailed}
+          </PuNote>
+        ) : (
+          fresh.checking && (
+            <p role="status" className="pu-dialog-text">
+              {t.reprint.qtyChecking}
+            </p>
+          )
         )}
       </PuField>
       <PuField label={t.reprint.reason} required labelId={reasonTitleId}>
@@ -797,7 +843,7 @@ const LabelReprint = ({
 type Step =
   | { kind: 'pick'; selectedId: number | null }
   | { kind: 'edit'; result: ProductionResult }
-  | { kind: 'done'; original: ProductionResult; result: ProductionResult };
+  | { kind: 'done'; original: ProductionResult; result: ProductionResult; correctedAt: number };
 
 /**
  * P-02-04 의 마감 전 실적 수량 정정 — 실적을 고르고, 수량·사유(필수)·내용을 넣어 정정한 뒤 그 자리에서 LOT 라벨을
@@ -853,7 +899,12 @@ export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
           onCancel={close}
           onDone={(corrected) => {
             props.onCorrected?.(corrected);
-            setStep({ kind: 'done', original: step.result, result: corrected });
+            setStep({
+              kind: 'done',
+              original: step.result,
+              result: corrected,
+              correctedAt: Date.now(),
+            });
           }}
         />
       )}
@@ -874,6 +925,7 @@ export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
           <LabelReprint
             original={step.original}
             corrected={step.result}
+            correctedAt={step.correctedAt}
             workOrderNo={workOrderNo}
             workerNo={props.workerNo}
             uomLabel={uomLabel}

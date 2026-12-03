@@ -1,5 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
@@ -82,13 +83,27 @@ export const useWorkOrderResults = (
   });
 };
 
+type FreshLot = components['schemas']['LotDetailResponse']['lot'];
+
+export interface FreshLotDetails {
+  /** 정정 «뒤»에 읽은 LOT 만 담는다 — 그 전에 읽은 값(정정 전 누계)은 판정에도 인쇄에도 쓰지 않는다. */
+  byId: Map<number, FreshLot>;
+  /** 아직 정정 뒤 값을 받지 못한 LOT 이 있고 읽는 중이다. */
+  checking: boolean;
+  /** 정정 뒤 다시 읽기가 실패한 LOT 이 있다. */
+  failed: boolean;
+  retry: () => void;
+}
+
 /**
- * LOT 마다 서버가 센 양품 누계 — 정정 체인의 현재 배분 합이다. 실적 한 건의 배분이 0 이 돼도 같은 LOT 의 다른 실적이
- * 있으면 누계는 0 이 아니라서, 라벨을 버릴지는 누계로 가른다. 아직 모르면 그 LOT 은 맵에 없다.
+ * LOT 마다 서버가 센 양품 누계(정정 체인의 현재 배분 합)를 정정 뒤 값으로만 낸다. 실적 한 건의 배분이 0 이 돼도 같은
+ * LOT 의 다른 실적이 있으면 누계는 0 이 아니라서, 라벨을 버릴지·찍을 수량은 누계로 가른다.
  *
+ * ⛔ 쓰기 훅은 무효화를 기다리지 않고 성공을 알리고, 비활성 캐시는 정정 전 누계를 먼저 낸다. 그래서 `since`(정정 성공
+ *    시각) 뒤에 받은 값만 쓴다 — 다시 읽기가 실패하면 옛 값이 남으므로 실패로 알리고 쓰지 않는다.
  * ⚠ 키·응답 모양이 `useLotDetail` 과 같아야 한다 — 같은 캐시를 나눠 쓴다.
  */
-export const useLotGoodTotals = (lotIds: readonly number[]): Map<number, number> => {
+export const useFreshLotDetails = (lotIds: readonly number[], since: number): FreshLotDetails => {
   const { client } = useApiClient();
   const results = useQueries({
     queries: lotIds.map((lotId) => ({
@@ -101,14 +116,43 @@ export const useLotGoodTotals = (lotIds: readonly number[]): Map<number, number>
         ),
     })),
   });
-  const totals = new Map<number, number>();
+  const byId = new Map<number, FreshLot>();
+  let checking = false;
+  let failed = false;
+  const idle: (() => void)[] = [];
   for (const [index, result] of results.entries()) {
     const lotId = lotIds[index];
-    const goodQty = result.data?.lot.progress?.goodQty;
-    if (lotId !== undefined && goodQty !== undefined) totals.set(lotId, goodQty);
+    const isFresh =
+      result.data !== undefined &&
+      result.dataUpdatedAt >= since &&
+      !result.isFetching &&
+      !result.isError;
+    if (lotId !== undefined && isFresh && result.data !== undefined) {
+      byId.set(lotId, result.data.lot);
+    } else if (result.isError && !result.isFetching) {
+      failed = true;
+    } else {
+      checking = true;
+      /* 정정 전 값이 아직 신선하다고 남아 다시 읽지 않는 LOT — 직접 다시 읽게 한다. */
+      if (!result.isFetching) idle.push(() => void result.refetch());
+    }
   }
+  const idleCount = idle.length;
+  useEffect(() => {
+    for (const refetch of idle) refetch();
+    /* 다시 읽을 LOT 수가 바뀔 때만 — 매 렌더 새로 만드는 함수 목록을 의존성으로 두면 렌더마다 다시 읽는다. */
+  }, [idleCount]);
 
-  return totals;
+  return {
+    byId,
+    checking,
+    failed,
+    retry: () => {
+      for (const result of results) {
+        if (!result.isFetching) void result.refetch();
+      }
+    },
+  };
 };
 
 /** 정정 사유 — 서버가 같은 코드 그룹으로 대조한다. */
@@ -134,7 +178,8 @@ export const useCorrectReasons = (enabled: boolean): UseQueryResult<CodeValue[]>
   });
 };
 
-const CORRECT_FIELDS = ['reasonCode', 'note', 'goodQty', 'defectQty', 'lotId'] as const;
+/* `lotId` 칸 오류는 칸 아래에 바로 두지 않는다 — 정정 창이 코드(REQUIRED·INVALID)로 LOT 칸을 열고 접는다. */
+const CORRECT_FIELDS = ['reasonCode', 'note', 'goodQty', 'defectQty'] as const;
 
 /**
  * 실적 정정 한 번. 같은 시도의 재전송이 두 번 정정되지 않게 멱등 키를 적용될 때까지 붙든다 —

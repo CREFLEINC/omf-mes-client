@@ -458,7 +458,7 @@ describe('ResultCorrectionAction — 정정', () => {
     });
   });
 
-  it('서버가 LOT 을 요구하면 그 문구를 LOT 칸 아래에 보이고, 고른 LOT 으로 다시 보낸다', async () => {
+  it('화면이 LOT 이 필요 없다고 본 정정을 서버가 REQUIRED 로 막으면 LOT 칸을 열고 그 문구를 칸 아래에 보인다', async () => {
     const writes: Written[] = [];
     const user = userEvent.setup();
     let attempts = 0;
@@ -483,7 +483,10 @@ describe('ResultCorrectionAction — 정정', () => {
               )
             : corrected(body);
         },
-        /* 배분 행(0)이 남아 화면은 LOT 이 필요 없다고 본다 — 서버만 아는 옛 정정 체인. */
+        /*
+         * 배분 행(0)이 남아 화면은 LOT 이 필요 없다고 본다. 판정의 정본은 체인 전체를 보는 서버라, 서버가 요구하면
+         * 화면이 따른다 — 화면 판정이 어긋날 때를 대비한 길이다.
+         */
         [
           {
             ...result(5006, 6, 0, 3),
@@ -515,6 +518,46 @@ describe('ResultCorrectionAction — 정정', () => {
       goodQty: 3,
       lotId: LOT_ID,
     });
+  });
+
+  it('서버가 lotId 를 INVALID 로 거절하면 LOT 칸을 접고 문구를 보이며, 다음 정정은 lotId 없이 보낸다', async () => {
+    const message = '이미 LOT 에 배분된 실적은 LOT 을 고르지 않습니다(서버)';
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    let attempts = 0;
+    renderAction(
+      routes(
+        writes,
+        (body) => {
+          attempts += 1;
+          return attempts === 1
+            ? jsonResponse(
+                { errors: [{ scope: 'field', field: 'lotId', code: 'INVALID', message }] },
+                { status: 400 },
+              )
+            : corrected(body);
+        },
+        /* 자기 배분 행은 없지만 조상에 배분이 있는 옛 정정본 — 화면은 LOT 이 필요하다고 본다. */
+        [defectOnly],
+      ),
+    );
+
+    const dialog = await openResult(user, 6);
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: '3' }));
+    await within(dialog).findByRole('combobox', { name: new RegExp(t.fields.lot) });
+    await chooseReason(user, dialog, '양품·불량 재판정');
+    await user.click(submitOf(dialog));
+
+    expect(await within(dialog).findByText(message, { exact: false })).toBeVisible();
+    expect(within(dialog).queryByRole('combobox', { name: new RegExp(t.fields.lot) })).toBeNull();
+    await user.click(submitOf(dialog));
+
+    await waitFor(() => expect(corrections(writes)).toHaveLength(2));
+    expect(corrections(writes)[0]?.body).toMatchObject({ lotId: LOT_ID });
+    expect(corrections(writes)[1]?.body).toEqual({ reasonCode: 'REJUDGE', goodQty: 3 });
   });
 
   it('사유를 고르지 않으면 정정을 보내지 않는다', async () => {
@@ -647,6 +690,61 @@ describe('ResultCorrectionAction — 라벨 재출력', () => {
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'LOT-SYN-0001',
     ]);
+  });
+
+  it('정정 뒤 LOT 누계를 다시 읽기 전에는 인쇄를 잠그고, 실패하면 다시 시도로 풀어 정정 뒤 수량을 찍는다', async () => {
+    Object.defineProperty(window, 'pop', {
+      configurable: true,
+      value: {
+        rendition: { save: vi.fn(async (_bytes: Uint8Array) => '/tmp/lot.prn') },
+        printers: { capabilities: async () => ({ raw: true }) },
+      },
+    });
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    let release: (response: Response) => void = () => undefined;
+    let reads = 0;
+    renderAction([
+      {
+        match: (request) => pathOf(request) === `/trace/lots/${String(LOT_ID)}`,
+        respond: () => {
+          reads += 1;
+          if (reads === 1)
+            return new Promise<Response>((resolve) => {
+              release = resolve;
+            });
+          return jsonResponse({
+            lot: { lotId: LOT_ID, lotNo: 'LOT-SYN-0001', uomId: 1, progress: { goodQty: 5 } },
+            externalIdentifiers: [],
+            holds: [],
+          });
+        },
+      },
+      ...routes(writes),
+    ]);
+
+    const dialog = await openEdit(user);
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: '5' }));
+    await chooseReason(user, dialog, '오기입');
+    await user.click(submitOf(dialog));
+
+    const reprint = await screen.findByRole('region', { name: t.reprint.title });
+    expect(await within(reprint).findByText(t.reprint.qtyChecking)).toBeVisible();
+    expect(within(reprint).getByRole('button', { name: t.reprint.button })).toBeDisabled();
+
+    release(jsonResponse({ message: 'failure' }, { status: 500 }));
+    expect(await within(reprint).findByText(t.reprint.qtyFailed)).toBeVisible();
+    expect(within(reprint).getByRole('button', { name: t.reprint.button })).toBeDisabled();
+    expect(writes.some((write) => write.path === '/app/document-issues')).toBe(false);
+
+    await user.click(within(reprint).getByRole('button', { name: messages.common.retry }));
+    expect(await within(reprint).findByText(t.reprint.qty('5 EA'))).toBeVisible();
+    await waitFor(() =>
+      expect(within(reprint).getByRole('button', { name: t.reprint.button })).toBeEnabled(),
+    );
   });
 
   it('라벨 출력이 꺼진 단말이면 재출력 단추를 막고 까닭을 보인다', async () => {
