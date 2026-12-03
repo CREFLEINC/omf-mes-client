@@ -110,6 +110,8 @@ export const stockStatus = {
     requestDisposal: '폐기 요청',
     /* 조회 조건 [조건 더보기] 오른쪽 — 메뉴 범위 전체 폐기 요청 · 처리 이력 팝업(omf-all-around#395). */
     batchDisposal: '일괄 폐기',
+    /* [일괄 폐기] · [재고 직접 등록]을 접어 둔 펼침 단추(omf-all-around#400). */
+    stockWork: '재고 작업',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
     notInDefectWarehouse: '재고가 불량창고에 없어 재등록할 수 없습니다',
     noDisposition: '재등록·폐기 요청할 판정이 없습니다',

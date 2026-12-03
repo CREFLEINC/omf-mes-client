@@ -19,6 +19,7 @@ import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { DisposalBatchDialog } from '../product-disposal-request/batch-dialog';
 import { usePageHub } from '../../patterns/page-hub';
+import { PopoverButton } from '../../patterns/popover-button';
 import {
   PaneListHead,
   PaneSplitter,
@@ -31,6 +32,7 @@ import {
   useSplitOrientation,
 } from '../../patterns/split-orientation';
 import { StockDirectRegistrationCreateDialog } from '../stock-direct-registration/create-dialog';
+import { RejectedRegistrationsDialog } from '../stock-direct-registration/rejected-dialog';
 import { AdjustDialog, type AdjustDoneNotice, type AdjustTarget } from './adjust-dialog';
 import { AdjustHistoryPane, type AdjustHistoryScope } from './adjust-history-pane';
 import type { AdjustBalanceQuery } from './adjust-queries';
@@ -196,6 +198,8 @@ export const StockStatusScreen = ({
    */
   const canDirectRegistration = scope !== undefined && isDirectRegistrationAllowed;
   const [isDirectRegistrationOpen, setIsDirectRegistrationOpen] = useState(false);
+  /* [반려 건 재상신] — 같은 권한(W-01-17). 반려된 등록만 모아 고쳐 다시 올린다(omf-all-around#400). */
+  const [isRejectedOpen, setIsRejectedOpen] = useState(false);
   useEffect(() => {
     if (searchParams.get(DIRECT_REGISTRATION_POPUP_KEY) !== 'open') return;
     const next = new URLSearchParams(searchParams);
@@ -1454,34 +1458,65 @@ export const StockStatusScreen = ({
             apply(view, EMPTY_FILTERS, null);
           }}
           /*
-           * [일괄 폐기] · [재고 직접 등록] — [조건 더보기] 오른쪽, 창고를 고르기 전에도 켜진다
-           * (omf-all-around#395 · #400 · 사용자 지시 2026-12-03). 권한이 없는 단추는 세우지 않는다.
+           * 「재고 작업」 펼침 — [재고 직접 등록] · [일괄 폐기]를 한 단추에 접는다(사용자 시안 2026-12-03 · omf-all-around#395 · #400).
+           * [조건 더보기] 오른쪽, 창고를 고르기 전에도 켜진다. 권한이 없는 항목은 세우지 않고, 둘 다 없으면 단추도 없다.
            */
           trailingAction={
             canDisposal || canDirectRegistration ? (
-              <>
-                {canDisposal && (
-                  <Button
-                    variant="outlined"
-                    leadingIcon={<Icon name="delete_sweep" size={18} />}
-                    onClick={() => {
-                      setIsBatchOpen(true);
-                    }}
-                  >
-                    {t.actions.batchDisposal}
-                  </Button>
+              <PopoverButton
+                className="stock-work-menu"
+                trigger={
+                  <>
+                    <Icon name="inventory_2" size={18} />
+                    {t.actions.stockWork}
+                    <Icon name="expand_more" size={18} className="stock-work-menu-chevron" />
+                  </>
+                }
+              >
+                {(close) => (
+                  <>
+                    {canDirectRegistration && (
+                      <button
+                        type="button"
+                        className="stock-work-menu-item"
+                        onClick={() => {
+                          close();
+                          setIsDirectRegistrationOpen(true);
+                        }}
+                      >
+                        <Icon name="add_box" size={20} />
+                        {messages.stockDirectRegistration.title}
+                      </button>
+                    )}
+                    {canDirectRegistration && (
+                      <button
+                        type="button"
+                        className="stock-work-menu-item"
+                        onClick={() => {
+                          close();
+                          setIsRejectedOpen(true);
+                        }}
+                      >
+                        <Icon name="replay" size={20} />
+                        {messages.stockDirectRegistration.actions.resubmitRejected}
+                      </button>
+                    )}
+                    {canDisposal && (
+                      <button
+                        type="button"
+                        className="stock-work-menu-item is-danger"
+                        onClick={() => {
+                          close();
+                          setIsBatchOpen(true);
+                        }}
+                      >
+                        <Icon name="delete" size={20} />
+                        {t.actions.batchDisposal}
+                      </button>
+                    )}
+                  </>
                 )}
-                {canDirectRegistration && (
-                  <Button
-                    leadingIcon={<Icon name="add" size={18} />}
-                    onClick={() => {
-                      setIsDirectRegistrationOpen(true);
-                    }}
-                  >
-                    {messages.stockDirectRegistration.title}
-                  </Button>
-                )}
-              </>
+              </PopoverButton>
             ) : undefined
           }
         />
@@ -1588,6 +1623,14 @@ export const StockStatusScreen = ({
           }}
           onDone={() => {
             setIsDirectRegistrationOpen(false);
+          }}
+        />
+      )}
+
+      {isRejectedOpen && (
+        <RejectedRegistrationsDialog
+          onClose={() => {
+            setIsRejectedOpen(false);
           }}
         />
       )}

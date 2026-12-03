@@ -98,6 +98,15 @@ export const stockDirectRegistration = {
     linkPurchaseOrder: '발주 연결',
     linkProductionOrder: '작업지시 연결',
     link: '연결',
+    /* 현황 관리 「재고 작업」의 반려 건 재상신 창(omf-all-around#400). */
+    resubmitRejected: '반려 건 재상신',
+  },
+  /** 반려 건 재상신 창 — 반려된 등록만 보이고 줄마다 [정보 조회] · [재상신](omf-all-around#400). */
+  rejected: {
+    title: '반려 건 재상신',
+    listLabel: '반려된 등록',
+    emptyTitle: '반려된 등록이 없습니다',
+    emptyDescription: '반려된 재고 직접 등록이 생기면 여기서 고쳐 다시 상신합니다',
   },
   dialog: {
     createTitle: '재고 직접 등록',
