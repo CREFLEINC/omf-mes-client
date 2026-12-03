@@ -18,6 +18,34 @@ export const resultCorrectionKeys = {
   results: (workOrderId: number) =>
     ['production-result-correction', 'results', workOrderId] as const,
   reasons: ['production-result-correction', 'reasons'] as const,
+  hasRows: (workOrderId: number) =>
+    ['production-result-correction', 'has-rows', workOrderId] as const,
+};
+
+/**
+ * 이 작업지시에 실적 행이 하나라도 있는가. 진척(양품·불량 합)이 0 이어도 0 으로 정정한 실적이 남아 있을 수 있다 —
+ * 그 실적을 다시 정정할 길이 사라지지 않게 행으로 센다.
+ */
+export const useHasResultRows = (
+  workOrderId: number | null,
+  enabled: boolean,
+): UseQueryResult<boolean> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: resultCorrectionKeys.hasRows(workOrderId ?? 0),
+    enabled: enabled && workOrderId !== null,
+    queryFn: async () => {
+      if (workOrderId === null) throw new Error('작업지시가 없으면 실적을 세지 않습니다.');
+      const data = await runRequest(() =>
+        client.GET('/production/production-results', {
+          params: { query: { workOrderId, page: 1, size: 1 } },
+        }),
+      );
+
+      return data.page.total > 0;
+    },
+  });
 };
 
 /** 이 작업지시의 실적 전부. 일부만 받으면 이미 정정된 실적을 끝으로 잘못 볼 수 있어 끝 쪽까지 읽는다. */

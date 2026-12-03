@@ -1,6 +1,6 @@
-import type { ApiError } from '@omf-mes/api-client';
+import { isForbidden, type ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useId, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 
 import { masterName } from '../../patterns/master-name';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -14,11 +14,18 @@ import {
   PuInput,
   PuKeypad,
   PuNote,
+  PuRemoveButton,
   PuTextKeyboard,
   PuUnit,
   type PuKey,
 } from '../../patterns/pop-uniform';
 import { serverReasonOf } from '../../patterns/server-reason';
+import {
+  checkDefectRows,
+  defectLabelOf,
+  groupDefectCodes,
+  type DefectRowDraft,
+} from './defect-draft';
 import type { FlowGateVerdict } from './flow-gating';
 import { useDocumentIssue } from './flow-mutations';
 import { useLabelPrintRunner, type PrintTarget } from './flow-print';
@@ -26,8 +33,9 @@ import { useLotDetail, useReissueReasons } from './flow-queries';
 import { buildLotIssue } from './flow-state';
 import { lotTargetsOf, type LotLabelSource } from './lot-label-targets';
 import { formatQty, GOOD_QTY_MAX_LENGTH } from './quantity-draft';
-import { useTargetLots } from './queries';
+import { useProcessDefectCodes, useTargetLots } from './queries';
 import {
+  areDefectsChanged,
   buildCorrectBody,
   correctableResults,
   createCorrectionDraft,
@@ -35,7 +43,6 @@ import {
   RESULT_CORRECTION_REISSUE_REASON,
   type CorrectionDraft,
   type CorrectionDraftErrors,
-  type CorrectionQtyField,
   type ProductionResult,
 } from './result-correction-model';
 import {
@@ -69,6 +76,8 @@ export interface ResultCorrectionActionProps {
   uomLabel: string;
   /** 단위가 소수를 받는가 — 숫자판의 「.」. */
   decimal: boolean;
+  /** W/O 공정 — 불량 유형은 이 공정에 매핑된 것만 고른다(서버도 같은 기준으로 대조한다). */
+  processId: number | null;
   reprint: ReprintContext;
 }
 
@@ -89,8 +98,15 @@ export const correctionBlockedReason = (
   return null;
 };
 
-/** 서버가 보인 까닭을 그대로 — 마감·이력 LOT 안내는 서버 문구가 정본이다. */
-const errorText = (error: ApiError): string => serverReasonOf(error) ?? t.failTitle;
+/**
+ * 쓰기 거절의 까닭. 권한 없음과 연결 끊김은 할 일이 달라 따로 말하고, 그 밖에는 서버 문구를 그대로 쓴다 —
+ * 마감·이력 LOT 안내는 서버 문구가 정본이다. 칸 아래에 선 칸 오류는 여기 오지 않는다(`useMasterWrite` 가 떼어 둔다).
+ */
+const writeErrorText = (error: ApiError): string => {
+  if (isForbidden(error)) return messages.httpError.forbidden;
+  if (error.kind === 'network') return messages.httpError.offline;
+  return serverReasonOf(error) ?? messages.httpError.description;
+};
 
 const withUnit = (qty: number, uomLabel: string): string => `${formatQty(qty)} ${uomLabel}`.trim();
 
@@ -223,12 +239,17 @@ interface EditProps {
   workerNo: string;
   uomLabel: string;
   decimal: boolean;
+  processId: number | null;
   onBack: () => void;
   onCancel: () => void;
   onDone: (corrected: ProductionResult) => void;
 }
 
-type ActiveField = CorrectionQtyField | 'note' | null;
+/** 숫자판·글자판이 넣는 칸 — 양품, 불량 줄(키), 내용. */
+type ActiveField = { kind: 'good' } | { kind: 'defect'; key: string } | { kind: 'note' };
+
+const sanitizeQty = (value: string): string =>
+  value.replace(/[^\d.]/gu, '').slice(0, GOOD_QTY_MAX_LENGTH);
 
 /** 쓰기 훅을 실적마다 새로 세운다(부르는 쪽 `key`) — 다른 실적의 정정이 앞 시도의 멱등 키를 물려받지 않는다. */
 const EditStep = ({
@@ -237,38 +258,97 @@ const EditStep = ({
   workerNo,
   uomLabel,
   decimal,
+  processId,
   onBack,
   onCancel,
   onDone,
 }: EditProps) => {
   const goodId = useId();
-  const defectId = useId();
   const noteId = useId();
   const reasonTitleId = useId();
+  const defectTitleId = useId();
   const reasons = useCorrectReasons(true);
+  const defectCodes = useProcessDefectCodes(processId);
+  const defectMajors = useMemo(() => groupDefectCodes(defectCodes.data ?? []), [defectCodes.data]);
+  const defectOptions = defectMajors.flatMap((major) =>
+    major.minors.map((code) => ({
+      value: String(code.defectCodeId),
+      label: `${major.name} › ${masterName(code, code.defectName)}`,
+    })),
+  );
   const [draft, setDraft] = useState<CorrectionDraft>(() => createCorrectionDraft(result));
   const [errors, setErrors] = useState<CorrectionDraftErrors>({});
-  const [active, setActive] = useState<ActiveField>('goodQty');
+  const [active, setActive] = useState<ActiveField>({ kind: 'good' });
+  const nextRowKey = useRef(0);
   const write = useResultCorrect({
     productionResultId: result.productionResultId,
     workerNo,
     onSuccess: onDone,
   });
 
-  const change = (field: keyof CorrectionDraft, value: string | null): void => {
-    setDraft((current) => ({ ...current, [field]: value }));
+  const clearError = (field: keyof CorrectionDraftErrors): void => {
     setErrors((current) => ({ ...current, [field]: undefined }));
     write.clearFieldError(field);
   };
+  const setGood = (value: string): void => {
+    setDraft((current) => ({ ...current, goodQty: value }));
+    clearError('goodQty');
+  };
+  const setNote = (value: string): void => {
+    setDraft((current) => ({ ...current, note: value }));
+    clearError('note');
+  };
+  const updateDefect = (key: string, patch: Partial<DefectRowDraft>): void => {
+    setDraft((current) => ({
+      ...current,
+      defects: current.defects.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+    }));
+    clearError('defects');
+  };
+  const addDefect = (): void => {
+    const key = `added-${String(nextRowKey.current)}`;
+    nextRowKey.current += 1;
+    setDraft((current) => ({
+      ...current,
+      defects: [...current.defects, { key, defectCodeId: null, qty: '' }],
+    }));
+    setActive({ kind: 'defect', key });
+    clearError('defects');
+  };
+  const removeDefect = (key: string): void => {
+    setDraft((current) => ({
+      ...current,
+      defects: current.defects.filter((row) => row.key !== key),
+    }));
+    if (active.kind === 'defect' && active.key === key) setActive({ kind: 'good' });
+    clearError('defects');
+  };
+  const activeDefect =
+    active.kind === 'defect' ? (draft.defects.find((row) => row.key === active.key) ?? null) : null;
+  const padValue = active.kind === 'good' ? draft.goodQty : (activeDefect?.qty ?? null);
+  const setPadValue = (value: string): void => {
+    if (active.kind === 'good') setGood(value);
+    else if (activeDefect !== null) updateDefect(activeDefect.key, { qty: value });
+  };
   const pressKey = (key: PuKey): void => {
-    if (active !== 'goodQty' && active !== 'defectQty') return;
-    const next = applyKeypadKey(draft[active], key, { decimal });
-    if (next.length <= GOOD_QTY_MAX_LENGTH) change(active, next);
+    if (padValue === null) return;
+    const next = applyKeypadKey(padValue, key, { decimal });
+    if (next.length <= GOOD_QTY_MAX_LENGTH) setPadValue(next);
   };
-  const errorOf = (field: keyof CorrectionDraft): string | undefined => {
-    const local = errors[field];
-    return local === undefined ? write.fieldErrors[field] : t.errors[local];
+  const rowName = (row: DefectRowDraft): string => t.defects.row(draft.defects.indexOf(row) + 1);
+  const padLabel =
+    active.kind === 'good'
+      ? t.fields.goodQty
+      : activeDefect === null
+        ? null
+        : (defectLabelOf(defectMajors, activeDefect.defectCodeId) ?? rowName(activeDefect));
+  const localError = (field: keyof CorrectionDraftErrors): string | undefined => {
+    const code = errors[field];
+    return code === undefined ? write.fieldErrors[field] : t.errors[code];
   };
+  const defectChecks = checkDefectRows(draft.defects);
+  const defectsChanged = areDefectsChanged(result, draft.defects);
+  const hasUntyped = draft.defects.some((row) => row.defectCodeId === null);
   const needsNote = draft.reasonCode === OTHER_CORRECT_REASON && draft.note.trim() === '';
   const reasonList = reasons.data ?? [];
   const submit = (): void => {
@@ -276,31 +356,6 @@ const EditStep = ({
     setErrors(built.errors);
     if (built.body !== null) write.write(built.body);
   };
-  const qtyField = (field: CorrectionQtyField, id: string) => (
-    <PuField label={t.fields[field]} required htmlFor={id}>
-      <div className="pu-row">
-        <PuInput
-          id={id}
-          aria-label={t.fields[field]}
-          numeric
-          value={draft[field]}
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="0"
-          target={active === field}
-          need={draft[field].trim() === ''}
-          disabled={write.isSaving}
-          onFocus={() => setActive(field)}
-          onChange={(event) =>
-            change(field, event.target.value.replace(/[^\d.]/gu, '').slice(0, GOOD_QTY_MAX_LENGTH))
-          }
-        />
-        <PuUnit>{uomLabel}</PuUnit>
-        <span className="pu-help">{t.before(withUnit(result[field], uomLabel))}</span>
-      </div>
-      {errorOf(field) !== undefined && <p className="field-error">{errorOf(field)}</p>}
-    </PuField>
-  );
 
   return (
     <PuDialog
@@ -310,22 +365,22 @@ const EditStep = ({
         if (!write.isSaving) onCancel();
       }}
       keyboard={
-        active === 'note' ? (
+        active.kind === 'note' ? (
           <div className="pu-stack" role="group" aria-label={t.fields.note}>
             <div className="pu-keypad-head">
               <span className="pu-keypad-target">
                 <b>{t.fields.note}</b>
               </span>
             </div>
-            <PuTextKeyboard value={draft.note} onChange={(value) => change('note', value)} />
+            <PuTextKeyboard value={draft.note} onChange={setNote} />
           </div>
-        ) : active === null ? null : (
+        ) : (
           <PuKeypad
-            targetLabel={t.fields[active]}
+            targetLabel={padLabel}
             decimal={decimal}
             disabled={write.isSaving}
             onKey={pressKey}
-            onClearAll={() => change(active, '')}
+            onClearAll={() => setPadValue('')}
           />
         )
       }
@@ -350,11 +405,93 @@ const EditStep = ({
       </p>
       {write.error !== null && (
         <PuNote tone="bad">
-          <b>{t.failTitle}</b> {serverReasonOf(write.error) ?? ''}
+          <b>{t.failTitle}</b> {writeErrorText(write.error)}
         </PuNote>
       )}
-      {qtyField('goodQty', goodId)}
-      {qtyField('defectQty', defectId)}
+      <PuField label={t.fields.goodQty} required htmlFor={goodId}>
+        <div className="pu-row">
+          <PuInput
+            id={goodId}
+            aria-label={t.fields.goodQty}
+            numeric
+            value={draft.goodQty}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0"
+            target={active.kind === 'good'}
+            need={draft.goodQty.trim() === ''}
+            disabled={write.isSaving}
+            onFocus={() => setActive({ kind: 'good' })}
+            onChange={(event) => setGood(sanitizeQty(event.target.value))}
+          />
+          <PuUnit>{uomLabel}</PuUnit>
+          <span className="pu-help">{t.before(withUnit(result.goodQty, uomLabel))}</span>
+        </div>
+        {localError('goodQty') !== undefined && (
+          <p className="field-error">{localError('goodQty')}</p>
+        )}
+      </PuField>
+      <section className="pu-stack pr-corr-defects" aria-labelledby={defectTitleId}>
+        <div className="pr-sub">
+          <h4 id={defectTitleId}>{t.fields.defects}</h4>
+          <span className="pu-help">{t.before(withUnit(result.defectQty, uomLabel))}</span>
+          <PuButton size="sm" disabled={write.isSaving || processId === null} onClick={addDefect}>
+            {t.defects.add}
+          </PuButton>
+        </div>
+        {defectCodes.isError && <PuNote tone="bad">{t.defects.loadFailed}</PuNote>}
+        {draft.defects.length === 0 ? (
+          <p className="pu-dialog-text">{t.defects.empty}</p>
+        ) : (
+          <ul className="pr-drows">
+            {draft.defects.map((row) => {
+              const check = defectChecks.get(row.key);
+              return (
+                <li key={row.key} className="pr-drow" aria-label={rowName(row)}>
+                  <PopSelect
+                    aria-label={t.defects.type}
+                    value={row.defectCodeId === null ? null : String(row.defectCodeId)}
+                    placeholder={t.defects.choose}
+                    options={defectOptions}
+                    invalid={row.defectCodeId === null || check?.duplicate === true}
+                    disabled={write.isSaving}
+                    onClick={() => setActive({ kind: 'defect', key: row.key })}
+                    onChange={(value) => {
+                      if (value !== null) updateDefect(row.key, { defectCodeId: Number(value) });
+                    }}
+                  />
+                  <div className="pu-row">
+                    <PuInput
+                      aria-label={t.defects.qty}
+                      numeric
+                      value={row.qty}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      disabled={write.isSaving}
+                      target={active.kind === 'defect' && active.key === row.key}
+                      need={check !== undefined && (check.qtyMissing || check.qtyInvalid)}
+                      onFocus={() => setActive({ kind: 'defect', key: row.key })}
+                      onChange={(event) =>
+                        updateDefect(row.key, { qty: sanitizeQty(event.target.value) })
+                      }
+                    />
+                    <PuUnit>{uomLabel}</PuUnit>
+                  </div>
+                  <PuRemoveButton
+                    label={t.defects.remove(rowName(row))}
+                    disabled={write.isSaving}
+                    onClick={() => removeDefect(row.key)}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {defectsChanged && hasUntyped && <PuNote tone="warn">{t.defects.untyped}</PuNote>}
+        {localError('defects') !== undefined && (
+          <p className="field-error">{localError('defects')}</p>
+        )}
+      </section>
       <PuField label={t.fields.reason} required labelId={reasonTitleId}>
         {reasons.isPending ? (
           <p role="status" className="pu-dialog-text">
@@ -373,11 +510,14 @@ const EditStep = ({
               label: masterName(item, item.codeName),
             }))}
             value={draft.reasonCode}
-            onChange={(value) => change('reasonCode', value)}
+            onChange={(value) => {
+              setDraft((current) => ({ ...current, reasonCode: value }));
+              clearError('reasonCode');
+            }}
           />
         )}
-        {errorOf('reasonCode') !== undefined && (
-          <p className="field-error">{errorOf('reasonCode')}</p>
+        {localError('reasonCode') !== undefined && (
+          <p className="field-error">{localError('reasonCode')}</p>
         )}
       </PuField>
       <PuField
@@ -390,14 +530,14 @@ const EditStep = ({
           value={draft.note}
           autoComplete="off"
           placeholder={t.notePlaceholder}
-          target={active === 'note'}
+          target={active.kind === 'note'}
           need={needsNote}
           disabled={write.isSaving}
-          onFocus={() => setActive('note')}
-          onChange={(event) => change('note', event.target.value)}
+          onFocus={() => setActive({ kind: 'note' })}
+          onChange={(event) => setNote(event.target.value)}
         />
-        {errorOf('note') !== undefined ? (
-          <p className="field-error">{errorOf('note')}</p>
+        {localError('note') !== undefined ? (
+          <p className="field-error">{localError('note')}</p>
         ) : (
           needsNote && <p className="field-note">{t.noteRequiredHint}</p>
         )}
@@ -527,7 +667,7 @@ const LabelReprint = ({ workOrderId, workOrderNo, workerNo, uomLabel, ctx }: Rep
         )}
       </PuField>
       {blocked !== null && <PuNote tone="warn">{blocked}</PuNote>}
-      {issue.error !== null && <PuNote tone="bad">{errorText(issue.error)}</PuNote>}
+      {issue.error !== null && <PuNote tone="bad">{writeErrorText(issue.error)}</PuNote>}
       {phase === 'sending' && (
         <p role="status" className="pu-dialog-text">
           {t.reprint.sending}
@@ -632,6 +772,7 @@ export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
           workerNo={props.workerNo}
           uomLabel={uomLabel}
           decimal={props.decimal}
+          processId={props.processId}
           onBack={() => setStep({ kind: 'pick', selectedId: step.result.productionResultId })}
           onCancel={close}
           onDone={(corrected) => setStep({ kind: 'done', result: corrected })}

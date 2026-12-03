@@ -3826,6 +3826,49 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
     expect(within(lotPane).queryByRole('button', { name: t.flow.woClose.button })).toBeNull();
   });
 
+  const workOrderWith = (statusCode: string, progress: Record<string, unknown>): StubRoute => ({
+    match: (request) => pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}`,
+    respond: () =>
+      jsonResponse({
+        workOrderId: WORK_ORDER_ID,
+        workOrderNo: 'WO-SYN-001',
+        productionPlanId: 1,
+        routingOperationId: 1,
+        itemId: 101,
+        itemCode: 'ITEM-SYN-01',
+        orderQty: 12,
+        uomId: 1,
+        workOrderTypeCode: 'NORMAL',
+        statusCode,
+        priorityNo: 1,
+        progress,
+      }),
+  });
+
+  it('양품·불량을 모두 0 으로 정정해도 실적 행이 있으면 [수량 정정]이 남는다', async () => {
+    renderScreen(
+      [],
+      [
+        workOrderWith('IN_PROGRESS', { goodQty: 0, defectQty: 0, varianceQty: 12 }),
+        {
+          match: (request) => pathOf(request) === '/production/production-results',
+          respond: () => jsonResponse({ items: [], page: { page: 1, size: 1, total: 1 } }),
+        },
+      ],
+    );
+
+    expect(
+      await within(await actionBar()).findByRole('button', { name: t.flow.correction.button }),
+    ).toBeInTheDocument();
+  });
+
+  it('마감된 작업지시에는 [수량 정정]을 두지 않는다', async () => {
+    renderScreen([], [workOrderWith('CLOSED', { goodQty: 5, defectQty: 1 })]);
+
+    await screen.findByText('WO-SYN-001');
+    expect(screen.queryByRole('button', { name: t.flow.correction.button })).toBeNull();
+  });
+
   it('마감된 LOT이 0건이면 건수 0과 빈 목록 안내를 보인다', async () => {
     renderScreen([]);
 

@@ -4,6 +4,7 @@ import {
   buildCorrectBody,
   correctableResults,
   createCorrectionDraft,
+  defectRowsOf,
   type ProductionResult,
 } from './result-correction-model';
 
@@ -41,13 +42,32 @@ describe('correctableResults', () => {
   });
 });
 
-describe('buildCorrectBody', () => {
-  const original = result(1, 1, '2026-12-03T08:00:00+07:00');
+describe('defectRowsOf', () => {
+  it('유형별 불량을 줄로 펴고, 유형 없이 남은 몫은 유형이 빈 줄 하나로 둔다', () => {
+    const original = {
+      ...result(1, 1, '2026-12-03T08:00:00+07:00'),
+      defectQty: 5,
+      defects: [
+        { defectRecordId: 1, defectCodeId: 31, defectCode: 'D31', defectName: 'A', qty: 3 },
+      ],
+    };
+    expect(defectRowsOf(original).map(({ defectCodeId, qty }) => ({ defectCodeId, qty }))).toEqual([
+      { defectCodeId: 31, qty: '3' },
+      { defectCodeId: null, qty: '2' },
+    ]);
+  });
+});
 
-  it('바뀐 수량만 싣고, 사유만 고쳐도 본문을 만든다', () => {
-    const draft = { ...createCorrectionDraft(original), reasonCode: 'REJUDGE', defectQty: '3' };
+describe('buildCorrectBody', () => {
+  const original = {
+    ...result(1, 1, '2026-12-03T08:00:00+07:00'),
+    defects: [{ defectRecordId: 1, defectCodeId: 31, defectCode: 'D31', defectName: 'A', qty: 2 }],
+  };
+
+  it('바뀐 양품만 싣고, 불량 줄이 그대로면 불량을 싣지 않는다', () => {
+    const draft = { ...createCorrectionDraft(original), reasonCode: 'MISENTRY', goodQty: '8' };
     expect(buildCorrectBody(original, draft)).toEqual({
-      body: { reasonCode: 'REJUDGE', defectQty: 3 },
+      body: { reasonCode: 'MISENTRY', goodQty: 8 },
       errors: {},
     });
     expect(
@@ -56,7 +76,21 @@ describe('buildCorrectBody', () => {
     ).toEqual({ reasonCode: 'MISENTRY' });
   });
 
-  it('사유 없음 · 「기타」 내용 없음 · 잘못된 수량은 본문을 만들지 않는다', () => {
+  it('불량 줄이 바뀌면 유형별 내역을, 다 지우면 불량수량 0 을 싣는다', () => {
+    const draft = createCorrectionDraft(original);
+    expect(
+      buildCorrectBody(original, {
+        ...draft,
+        reasonCode: 'REJUDGE',
+        defects: [{ key: 'a', defectCodeId: 32, qty: '2' }],
+      }).body,
+    ).toEqual({ reasonCode: 'REJUDGE', defects: [{ defectCodeId: 32, qty: 2 }] });
+    expect(
+      buildCorrectBody(original, { ...draft, reasonCode: 'REJUDGE', defects: [] }).body,
+    ).toEqual({ reasonCode: 'REJUDGE', defectQty: 0 });
+  });
+
+  it('사유 없음 · 「기타」 내용 없음 · 잘못된 수량 · 덜 찬 불량 줄은 본문을 만들지 않는다', () => {
     const draft = createCorrectionDraft(original);
     expect(buildCorrectBody(original, draft)).toEqual({
       body: null,
@@ -70,5 +104,12 @@ describe('buildCorrectBody', () => {
       body: null,
       errors: { goodQty: 'qty' },
     });
+    expect(
+      buildCorrectBody(original, {
+        ...draft,
+        reasonCode: 'MISENTRY',
+        defects: [...draft.defects, { key: 'b', defectCodeId: null, qty: '1' }],
+      }),
+    ).toEqual({ body: null, errors: { defects: 'defects' } });
   });
 });

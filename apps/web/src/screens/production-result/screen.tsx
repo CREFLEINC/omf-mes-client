@@ -66,6 +66,7 @@ import {
 import { useResultEntry } from './entry-context';
 import { UnderReasonDialog } from './under-reason-dialog';
 import { ResultCorrectionAction } from './result-correction';
+import { useHasResultRows } from './result-correction-queries';
 import { blockedReason as closeBlockedReason, WorkOrderCloseAction } from './wo-close-action';
 import { CLOSABLE_STATUSES } from './wo-close';
 import { useFlowGates, type FlowGateVerdict } from './flow-gating';
@@ -245,6 +246,15 @@ export const ProductionFlowScreen = () => {
     workOrder.data?.processId ?? soleProcessIdOf(identity.processes),
   );
   const uom = useUomLookup();
+  /* 진척이 0 일 때만 행을 센다 — 진척이 있으면 실적 행이 있다는 뜻이라 조회가 필요 없다. */
+  const progressQty =
+    (workOrder.data?.progress?.goodQty ?? 0) + (workOrder.data?.progress?.defectQty ?? 0);
+  const resultRows = useHasResultRows(
+    entry.workOrderId,
+    workOrder.data !== undefined &&
+      CLOSABLE_STATUSES.includes(workOrder.data.statusCode) &&
+      progressQty === 0,
+  );
 
   const [actualQty, setActualQty] = useState('');
   /*
@@ -1593,10 +1603,9 @@ export const ProductionFlowScreen = () => {
     );
   /*
    * 수량 정정은 마감 전에만 받는다 — 마감된 W/O 에는 단추를 두지 않고, 그 사이 마감됐으면 서버 문구가 창에서 말한다.
-   * 이른 마감처럼 실적(양품·불량)이 하나라도 있을 때만 선다. 라벨 재출력은 본 화면의 LOT 라벨과 같은 프린터·품목·단위를 쓴다.
+   * 실적 행이 하나라도 있을 때만 선다 — 0 으로 정정한 실적도 행이다. 라벨 재출력은 본 화면의 LOT 라벨과 같은 프린터·품목·단위를 쓴다.
    */
-  const hasResults =
-    (workOrder.data?.progress?.goodQty ?? 0) + (workOrder.data?.progress?.defectQty ?? 0) > 0;
+  const hasResults = progressQty > 0 || resultRows.data === true;
   const correctionAction =
     entry.workOrderId === null ||
     workOrder.data === undefined ||
@@ -1611,6 +1620,7 @@ export const ProductionFlowScreen = () => {
         pendingCount={outbox.pendingCount}
         uomLabel={uom.labelOf(workOrder.data.uomId) ?? ''}
         decimal={uom.decimalScaleOf(workOrder.data.uomId) > 0}
+        processId={workOrder.data.processId ?? null}
         reprint={{
           gate: gates.print,
           currentLotId: lot?.lotId ?? null,

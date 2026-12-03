@@ -1,5 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 
+import { areDefectRowsReady, toDefectInputs, type DefectRowDraft } from './defect-draft';
 import { GOOD_QTY_MAX_LENGTH } from './quantity-draft';
 
 export type ProductionResult = components['schemas']['ProductionResult'];
@@ -11,21 +12,18 @@ export const OTHER_CORRECT_REASON = 'OTHER';
 /** 정정한 뒤 라벨을 다시 낼 때 먼저 골라 두는 재발행 사유. 목록에 없으면 고르지 않은 채 둔다. */
 export const RESULT_CORRECTION_REISSUE_REASON = 'RESULT_CORRECTION';
 
-/** 이 화면이 고치는 수량 칸. 보류·스크랩·재작업은 POP 가 받지 않는 칸이라 보내지 않는다(원본 값 유지). */
-export const CORRECTION_QTY_FIELDS = ['goodQty', 'defectQty'] as const;
-export type CorrectionQtyField = (typeof CORRECTION_QTY_FIELDS)[number];
-
+/**
+ * 고치는 칸은 양품과 불량 유형 줄이다. 보류·스크랩·재작업은 POP 가 받지 않는 칸이라 보내지 않는다(원본 값 유지).
+ */
 export interface CorrectionDraft {
   goodQty: string;
-  defectQty: string;
+  defects: DefectRowDraft[];
   reasonCode: string | null;
   note: string;
 }
 
-export type CorrectionDraftField = keyof CorrectionDraft;
-
 export type CorrectionDraftErrors = Partial<
-  Record<CorrectionDraftField, 'qty' | 'reason' | 'note'>
+  Record<'goodQty' | 'defects' | 'reasonCode' | 'note', 'qty' | 'defects' | 'reason' | 'note'>
 >;
 
 /**
@@ -48,12 +46,44 @@ export const correctableResults = (results: readonly ProductionResult[]): Produc
     );
 };
 
+const ORIGINAL_ROW_PREFIX = 'original-';
+
+/**
+ * 원본의 유형별 불량을 줄로 편다. 유형 없이 수량만 남은 몫(합 < 불량수량)은 유형이 빈 줄 하나로 둔다 —
+ * 불량을 고치려면 그 몫에도 유형을 골라야 유형별 집계에서 빠지지 않는다.
+ */
+export const defectRowsOf = (result: ProductionResult): DefectRowDraft[] => {
+  const typed = (result.defects ?? []).map((defect, index) => ({
+    key: `${ORIGINAL_ROW_PREFIX}${String(index)}`,
+    defectCodeId: defect.defectCodeId,
+    qty: String(defect.qty),
+  }));
+  const typedSum = (result.defects ?? []).reduce((sum, defect) => sum + defect.qty, 0);
+  const untyped = Math.round((result.defectQty - typedSum) * 1e6) / 1e6;
+
+  return untyped > 0
+    ? [...typed, { key: `${ORIGINAL_ROW_PREFIX}untyped`, defectCodeId: null, qty: String(untyped) }]
+    : typed;
+};
+
 export const createCorrectionDraft = (result: ProductionResult): CorrectionDraft => ({
   goodQty: String(result.goodQty),
-  defectQty: String(result.defectQty),
+  defects: defectRowsOf(result),
   reasonCode: null,
   note: '',
 });
+
+/** 줄 순서·키와 무관한 불량 내용 — 원본과 같은지 가르는 데만 쓴다. */
+const defectSignature = (rows: readonly DefectRowDraft[]): string =>
+  rows
+    .map((row) => `${String(row.defectCodeId)}:${String(Number(row.qty))}`)
+    .sort()
+    .join('|');
+
+export const areDefectsChanged = (
+  original: ProductionResult,
+  rows: readonly DefectRowDraft[],
+): boolean => defectSignature(defectRowsOf(original)) !== defectSignature(rows);
 
 const parseQty = (text: string): number | null => {
   const trimmed = text.trim();
@@ -64,8 +94,11 @@ const parseQty = (text: string): number | null => {
 };
 
 /**
- * 정정 본문. 원본과 같은 수량은 싣지 않는다 — 서버가 «바뀐 칸»으로 LOT 수량 변경과 이력 검사를 가른다.
- * 사유만 고치는 정정(수량 그대로)도 보낸다.
+ * 정정 본문. 서버는 생략한 수량 칸을 원본 값으로 채운 뒤 양품 전·후로 LOT 배분을 가르므로, 원본과 같은 양품은
+ * 싣지 않아도 결과가 같다 — 바뀐 것만 실어 본문이 무엇을 고쳤는지 읽히게 한다.
+ *
+ * 불량은 줄이 원본과 다를 때만 싣는다. 실으면 `defects` 가 정정본의 유형별 내역이 되고 합이 불량수량이다 —
+ * 안 실으면 서버가 원본 내역을 옮긴다. 줄을 모두 지웠으면 불량수량 0 을 보낸다.
  */
 export const buildCorrectBody = (
   original: ProductionResult,
@@ -79,13 +112,14 @@ export const buildCorrectBody = (
 
   const body: ProductionResultCorrect = { reasonCode };
   if (note !== '') body.note = note;
-  for (const field of CORRECTION_QTY_FIELDS) {
-    const value = parseQty(draft[field]);
-    if (value === null) {
-      errors[field] = 'qty';
-      continue;
-    }
-    if (value !== original[field]) body[field] = value;
+  const goodQty = parseQty(draft.goodQty);
+  if (goodQty === null) errors.goodQty = 'qty';
+  else if (goodQty !== original.goodQty) body.goodQty = goodQty;
+
+  if (areDefectsChanged(original, draft.defects)) {
+    if (draft.defects.length === 0) body.defectQty = 0;
+    else if (!areDefectRowsReady(draft.defects)) errors.defects = 'defects';
+    else body.defects = toDefectInputs(draft.defects);
   }
 
   return { body: Object.keys(errors).length === 0 ? body : null, errors };

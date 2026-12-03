@@ -17,18 +17,18 @@ import {
  */
 
 describe('PLACEHOLDER_APPROVAL_TYPE_CODES', () => {
-  it('고정 OpenAPI의 승인 유형에서 IQC 생략(#353 폐지)을 뺀 8종에 재고 직접 등록(omf-all-around#376)을 더한 9종을 담는다', () => {
-    expect(PLACEHOLDER_APPROVAL_TYPE_CODES).toHaveLength(9);
+  it('고정 OpenAPI의 승인 유형에서 IQC 생략(#353 폐지)과 생산 실적 정정(승인 없음)을 뺀 8종을 담는다', () => {
+    expect(PLACEHOLDER_APPROVAL_TYPE_CODES).toHaveLength(8);
     expect(PLACEHOLDER_APPROVAL_TYPE_CODES).toContain('STOCK_DIRECT_REGISTRATION');
-    expect(PLACEHOLDER_APPROVAL_TYPE_CODES).toContain('PRODUCTION_RESULT_CORRECT');
+    expect(PLACEHOLDER_APPROVAL_TYPE_CODES).not.toContain('PRODUCTION_RESULT_CORRECT');
     expect(PLACEHOLDER_APPROVAL_TYPE_CODES).not.toContain('IQC_SKIP');
     expect(PLACEHOLDER_APPROVAL_TYPE_CODES).not.toContain('PQC_SKIP');
   });
 });
 
 describe('toApprovalTypeOptions', () => {
-  it('고정 목록은 9개 선택지가 된다', () => {
-    expect(toApprovalTypeOptions(PLACEHOLDER_APPROVAL_TYPE_CODES)).toHaveLength(9);
+  it('고정 목록은 8개 선택지가 된다', () => {
+    expect(toApprovalTypeOptions(PLACEHOLDER_APPROVAL_TYPE_CODES)).toHaveLength(8);
   });
 
   it('값은 코드 그대로, 라벨은 사람이 읽는 이름이다(#353)', () => {

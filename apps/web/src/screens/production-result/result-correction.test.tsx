@@ -43,8 +43,39 @@ const result = (
   occurredAt: `2026-12-03T0${String(resultSequence)}:00:00+07:00`,
   workerId: 1,
   statusCode: 'RECORDED',
+  /* 불량은 유형 「외관 › 긁힘」 한 줄이다. */
+  defects:
+    defectQty === 0
+      ? []
+      : [
+          {
+            defectRecordId: 1,
+            defectCodeId: 31,
+            defectCode: 'D31',
+            defectName: '긁힘',
+            qty: defectQty,
+          },
+        ],
   ...(correctsProductionResultId === undefined ? {} : { correctsProductionResultId }),
 });
+
+const DEFECT_CODES = [
+  { defectCodeId: 30, defectCode: 'D30', defectName: '외관', isActive: true },
+  {
+    defectCodeId: 31,
+    defectCode: 'D31',
+    defectName: '긁힘',
+    parentDefectCodeId: 30,
+    isActive: true,
+  },
+  {
+    defectCodeId: 32,
+    defectCode: 'D32',
+    defectName: '찍힘',
+    parentDefectCodeId: 30,
+    isActive: true,
+  },
+];
 
 /* 순번 1 은 순번 2 로 이미 정정됐다 — 정정할 수 있는 것은 체인 끝(2)과 순번 3 이다. */
 const RESULTS = [result(5001, 1, 10, 0), result(5002, 2, 9, 0, 5001), result(5003, 3, 6, 1)];
@@ -88,6 +119,14 @@ const routes = (
     match: (request) => pathOf(request) === '/production/production-results',
     respond: () =>
       jsonResponse({ items: RESULTS, page: { page: 1, size: 200, total: RESULTS.length } }),
+  },
+  {
+    match: (request) => pathOf(request) === '/quality/defect-codes',
+    respond: () =>
+      jsonResponse({
+        items: DEFECT_CODES,
+        page: { page: 1, size: 200, total: DEFECT_CODES.length },
+      }),
   },
   {
     match: (request) => pathOf(request) === '/mdm/code-values',
@@ -167,6 +206,7 @@ const baseProps: ResultCorrectionActionProps = {
   pendingCount: 0,
   uomLabel: 'EA',
   decimal: false,
+  processId: 20,
   reprint: {
     gate: 'allowed',
     currentLotId: LOT_ID,
@@ -248,8 +288,61 @@ describe('ResultCorrectionAction — 정정', () => {
       workerNo: '900028',
       body: { reasonCode: 'MISENTRY', goodQty: 5 },
     });
+    /* 불량 줄을 건드리지 않았으면 불량을 싣지 않는다 — 서버가 원본 유형별 내역을 옮긴다. */
+    expect(corrections(writes)[0]?.body).toEqual({ reasonCode: 'MISENTRY', goodQty: 5 });
     expect(corrections(writes)[0]?.key).toBeTruthy();
     expect(await screen.findByText(t.done)).toBeVisible();
+  });
+
+  it('불량을 고치면 원본 유형 줄을 처음 값으로 두고 고친 유형별 내역을 defects 로 보낸다', async () => {
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes));
+
+    const dialog = await openEdit(user);
+    const first = within(dialog).getByRole('listitem', { name: t.defects.row(1) });
+    expect(within(first).getByRole('combobox', { name: t.defects.type })).toHaveTextContent(
+      '외관 › 긁힘',
+    );
+    const firstQty = within(first).getByRole('textbox', { name: t.defects.qty });
+    expect(firstQty).toHaveValue('1');
+    await user.clear(firstQty);
+    await user.type(firstQty, '2');
+
+    await user.click(within(dialog).getByRole('button', { name: t.defects.add }));
+    const second = within(dialog).getByRole('listitem', { name: t.defects.row(2) });
+    await user.click(within(second).getByRole('combobox', { name: t.defects.type }));
+    await user.click(await screen.findByRole('option', { name: '외관 › 찍힘' }));
+    /* 새 줄을 고르면 숫자판이 그 줄에 넣는다. */
+    await user.click(within(dialog).getByRole('button', { name: '1' }));
+    expect(within(second).getByRole('textbox', { name: t.defects.qty })).toHaveValue('1');
+
+    await chooseReason(user, dialog, '양품·불량 재판정');
+    await user.click(submitOf(dialog));
+
+    await waitFor(() => expect(corrections(writes)).toHaveLength(1));
+    expect(corrections(writes)[0]?.body).toEqual({
+      reasonCode: 'REJUDGE',
+      defects: [
+        { defectCodeId: 31, qty: 2 },
+        { defectCodeId: 32, qty: 1 },
+      ],
+    });
+  });
+
+  it('불량 줄의 유형이 비었으면 보내지 않고 칸 아래에만 까닭을 보인다', async () => {
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes));
+
+    const dialog = await openEdit(user);
+    await user.click(within(dialog).getByRole('button', { name: t.defects.add }));
+    await chooseReason(user, dialog, '오기입');
+    await user.click(submitOf(dialog));
+
+    expect(within(dialog).getByText(t.errors.defects)).toBeVisible();
+    expect(within(dialog).queryByText(t.failTitle)).toBeNull();
+    expect(corrections(writes)).toHaveLength(0);
   });
 
   it('「기타」는 내용을 적어야 정정이 열리고, 적은 내용을 함께 보낸다', async () => {
