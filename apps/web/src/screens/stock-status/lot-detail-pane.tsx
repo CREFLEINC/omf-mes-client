@@ -1,4 +1,4 @@
-import { Button, Chip, type ChipStatus, type Column, EmptyState, Icon, Table } from '@crefle/web-ui';
+import { Button, Chip, type ChipStatus, type Column, EmptyState, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -194,9 +194,14 @@ export const LotDetailPane = ({
       key: 'initialQty',
       label: t.detail.initialQty,
       /* 초기 수량은 LOT의 단위로 센다 — 잔액 줄의 단위와 같다는 보장이 계약에 없다. */
-      value: hideQuantities
-        ? messages.stocktaking.inStatus.blindMark
-        : `${String(lot.initialQty)} ${describeReference(toReference(uomLookup, lot.uomId))}`,
+      /* 블라인드 실사 중에는 수량 대신 「블라인드」 표식(실사 목록 · 실사 정보와 같은 표식 · 사용자 지시 2026-12-03). */
+      value: hideQuantities ? (
+        <Chip variant="status" size="sm" status="idle">
+          {messages.stocktaking.inStatus.blindBadge}
+        </Chip>
+      ) : (
+        `${String(lot.initialQty)} ${describeReference(toReference(uomLookup, lot.uomId))}`
+      ),
     },
     { key: 'remarks', label: t.detail.remarks, value: orEmptyMark(lot.remarks), wide: true },
   ];
@@ -211,14 +216,14 @@ export const LotDetailPane = ({
       </DetailBlock>
 
       {/* 유효기한 기준·수량 출처 안내문은 걷었다(사용자 지시 2026-11-18). */}
-      <DetailBlock title={t.detail.quantities} divided>
+      <DetailBlock
+        title={t.detail.quantities}
+        /* 블라인드 실사 중 안내는 제목 옆 ⓘ 말풍선으로(사용자 지시 2026-12-03). */
+        titleInfo={hideQuantities ? messages.stocktaking.inStatus.blindHidden : undefined}
+        divided
+      >
         {/* 상하 배치면 칸이 넓어 수량 여섯을 한 줄에 둔다(사용자 지시 2026-12-02). 좌우 배치는 두 짝씩. */}
-        {hideQuantities ? (
-          <p className="iqc-inspection-action-note" data-tone="info" role="status">
-            <Icon name="info" size={16} aria-hidden />
-            {messages.stocktaking.inStatus.blindHidden}
-          </p>
-        ) : (
+        {!hideQuantities && (
           <InfoTable label={t.detail.quantities} items={quantities} inline={isStacked} />
         )}
       </DetailBlock>
