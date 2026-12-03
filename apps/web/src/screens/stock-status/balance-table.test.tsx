@@ -35,7 +35,7 @@ const source = (values: [number, string][], overrides: Partial<ReferenceSource> 
     ...overrides,
   }) satisfies ReferenceSource;
 
-/* 품목 · LOT · 위치 칸은 응답의 값을 그린다(omf-all-around#379) — 참조로 푸는 것은 단위 · 소유처뿐이다. */
+/* 품목 · LOT 칸은 응답의 값을 그린다(omf-all-around#379). 위치 칸은 위치 목록의 별칭을 먼저, 없으면 응답 값 — 단위 · 소유처는 참조로 푼다. */
 const UOMS = source([[9501, 'SAMPLE-EA']]);
 const PARTNERS = source([[9601, 'SAMPLE-PTR-01 · 합성 거래처 가']]);
 
