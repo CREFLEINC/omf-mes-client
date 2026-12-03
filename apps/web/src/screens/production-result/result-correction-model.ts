@@ -18,12 +18,17 @@ export const RESULT_CORRECTION_REISSUE_REASON = 'RESULT_CORRECTION';
 export interface CorrectionDraft {
   goodQty: string;
   defects: DefectRowDraft[];
+  /** 양품을 받을 LOT — 배분이 없던 실적에 양품을 넣을 때만 쓴다(`isLotNeeded`). */
+  lotId: number | null;
   reasonCode: string | null;
   note: string;
 }
 
 export type CorrectionDraftErrors = Partial<
-  Record<'goodQty' | 'defects' | 'reasonCode' | 'note', 'qty' | 'defects' | 'reason' | 'note'>
+  Record<
+    'goodQty' | 'defects' | 'lotId' | 'reasonCode' | 'note',
+    'qty' | 'defects' | 'lot' | 'reason' | 'note'
+  >
 >;
 
 type LotAllocation = NonNullable<ProductionResult['lotAllocations']>[number];
@@ -78,6 +83,7 @@ export const defectRowsOf = (result: ProductionResult): DefectRowDraft[] => {
 export const createCorrectionDraft = (result: ProductionResult): CorrectionDraft => ({
   goodQty: String(result.goodQty),
   defects: defectRowsOf(result),
+  lotId: null,
   reasonCode: null,
   note: '',
 });
@@ -93,6 +99,22 @@ export const areDefectsChanged = (
   original: ProductionResult,
   rows: readonly DefectRowDraft[],
 ): boolean => defectSignature(defectRowsOf(original)) !== defectSignature(rows);
+
+/**
+ * 정정 양품을 받을 LOT 을 골라야 하는가. 배분이 하나도 없던 실적(양품 0 · 불량만)에 양품을 넣으면 서버가 나눌 LOT 을
+ * 모른다 — 그때만 `lotId` 를 받고, 그 밖에 실으면 서버가 거절한다. 배분이 0 이 된 행이 남은 실적은 그 LOT 들에 나눈다.
+ * `serverAsked` — 서버가 LOT 을 요구했다(배분을 화면이 못 보는 옛 정정본).
+ */
+export const isLotNeeded = (
+  original: ProductionResult,
+  goodQtyText: string,
+  serverAsked = false,
+): boolean => {
+  const goodQty = parseQty(goodQtyText);
+  if (goodQty === null || goodQty <= 0) return false;
+
+  return serverAsked || (original.goodQty === 0 && (original.lotAllocations ?? []).length === 0);
+};
 
 const parseQty = (text: string): number | null => {
   const trimmed = text.trim();
@@ -112,6 +134,7 @@ const parseQty = (text: string): number | null => {
 export const buildCorrectBody = (
   original: ProductionResult,
   draft: CorrectionDraft,
+  lotAsked = false,
 ): { body: ProductionResultCorrect | null; errors: CorrectionDraftErrors } => {
   const errors: CorrectionDraftErrors = {};
   const reasonCode = draft.reasonCode ?? '';
@@ -124,6 +147,10 @@ export const buildCorrectBody = (
   const goodQty = parseQty(draft.goodQty);
   if (goodQty === null) errors.goodQty = 'qty';
   else if (goodQty !== original.goodQty) body.goodQty = goodQty;
+  if (isLotNeeded(original, draft.goodQty, lotAsked)) {
+    if (draft.lotId === null) errors.lotId = 'lot';
+    else body.lotId = draft.lotId;
+  }
 
   if (areDefectsChanged(original, draft.defects)) {
     if (draft.defects.length === 0) body.defectQty = 0;

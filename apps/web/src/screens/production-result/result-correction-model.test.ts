@@ -5,6 +5,7 @@ import {
   changedLots,
   createCorrectionDraft,
   defectRowsOf,
+  isLotNeeded,
   newestFirst,
   type ProductionResult,
 } from './result-correction-model';
@@ -135,5 +136,41 @@ describe('buildCorrectBody', () => {
         defects: [...draft.defects, { key: 'b', defectCodeId: null, qty: '1' }],
       }),
     ).toEqual({ body: null, errors: { defects: 'defects' } });
+  });
+});
+
+describe('isLotNeeded', () => {
+  const base = result(1, 1, '2026-12-03T08:00:00+07:00');
+
+  it('배분이 없던 양품 0 실적에 양품을 넣을 때만 LOT 을 고른다', () => {
+    const empty = { ...base, goodQty: 0, lotAllocations: [] };
+    expect(isLotNeeded(empty, '3')).toBe(true);
+    expect(isLotNeeded(empty, '0')).toBe(false);
+    expect(isLotNeeded({ ...base, lotAllocations: [] }, '3')).toBe(false);
+    expect(
+      isLotNeeded({ ...empty, lotAllocations: [{ lotId: 1, lotNo: 'L', allocatedQty: 0 }] }, '3'),
+    ).toBe(false);
+    expect(
+      isLotNeeded(
+        { ...empty, lotAllocations: [{ lotId: 1, lotNo: 'L', allocatedQty: 0 }] },
+        '3',
+        true,
+      ),
+    ).toBe(true);
+  });
+
+  it('LOT 이 필요한데 고르지 않으면 본문을 만들지 않고, 필요 없으면 lotId 를 싣지 않는다', () => {
+    const empty = { ...base, goodQty: 0, lotAllocations: [] };
+    const draft = { ...createCorrectionDraft(empty), goodQty: '3', reasonCode: 'REJUDGE' };
+    expect(buildCorrectBody(empty, draft).errors).toEqual({ lotId: 'lot' });
+    expect(buildCorrectBody(empty, { ...draft, lotId: 7 }).body).toEqual({
+      reasonCode: 'REJUDGE',
+      goodQty: 3,
+      lotId: 7,
+    });
+    expect(
+      buildCorrectBody(base, { ...createCorrectionDraft(base), reasonCode: 'MISENTRY', lotId: 7 })
+        .body,
+    ).toEqual({ reasonCode: 'MISENTRY' });
   });
 });

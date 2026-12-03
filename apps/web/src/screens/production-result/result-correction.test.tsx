@@ -161,6 +161,18 @@ const routes = (
     },
   },
   {
+    match: (request) => pathOf(request) === '/trace/lots',
+    respond: () =>
+      jsonResponse({
+        items: [
+          { lotId: LOT_ID, lotNo: 'LOT-SYN-0001', lifecycleStatusCode: 'ACTIVE' },
+          { lotId: 90102, lotNo: 'LOT-SYN-0002', lifecycleStatusCode: 'WAITING' },
+          { lotId: 90109, lotNo: 'LOT-SYN-0009', lifecycleStatusCode: 'VOIDED' },
+        ],
+        page: { page: 1, size: 50, total: 3 },
+      }),
+  },
+  {
     match: (request) => /^\/trace\/lots\/\d+$/u.test(pathOf(request)),
     respond: (request) => {
       const lotId = Number(pathOf(request).split('/').at(-1));
@@ -401,6 +413,108 @@ describe('ResultCorrectionAction — 정정', () => {
     await user.click(screen.getByRole('button', { name: t.button }));
     const pick = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
     expect(await within(pick).findByText(t.truncated(200))).toBeVisible();
+  });
+
+  /* 양품 0 · 불량 3 이던 실적 — 배분이 하나도 없어 정정 양품을 받을 LOT 을 골라야 한다. */
+  const defectOnly = { ...result(5006, 6, 0, 3), lotAllocations: [] };
+
+  const openResult = async (user: User, sequence: number): Promise<HTMLElement> => {
+    await user.click(screen.getByRole('button', { name: t.button }));
+    const pick = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
+    await user.click(await within(pick).findByRole('radio', { name: t.pick(sequence) }));
+    await user.click(within(pick).getByRole('button', { name: t.next }));
+    return screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
+  };
+
+  it('양품이 없던 실적에 양품을 넣으면 LOT 칸이 지금 LOT 으로 서고 lotId 를 함께 보낸다', async () => {
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes, corrected, [defectOnly]));
+
+    const dialog = await openResult(user, 6);
+    expect(within(dialog).queryByRole('combobox', { name: new RegExp(t.fields.lot) })).toBeNull();
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: '3' }));
+
+    const lot = await within(dialog).findByRole('combobox', { name: new RegExp(t.fields.lot) });
+    expect(lot).toHaveTextContent('LOT-SYN-0001');
+    await user.click(lot);
+    /* 폐번 슬롯은 고르지 못한다 — 대기 슬롯은 고를 수 있다. */
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'LOT-SYN-0001',
+      'LOT-SYN-0002',
+    ]);
+    await user.click(screen.getByRole('option', { name: 'LOT-SYN-0001' }));
+    await chooseReason(user, dialog, '양품·불량 재판정');
+    await user.click(submitOf(dialog));
+
+    await waitFor(() => expect(corrections(writes)).toHaveLength(1));
+    expect(corrections(writes)[0]?.body).toEqual({
+      reasonCode: 'REJUDGE',
+      goodQty: 3,
+      lotId: LOT_ID,
+    });
+  });
+
+  it('서버가 LOT 을 요구하면 그 문구를 LOT 칸 아래에 보이고, 고른 LOT 으로 다시 보낸다', async () => {
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    let attempts = 0;
+    renderAction(
+      routes(
+        writes,
+        (body) => {
+          attempts += 1;
+          return attempts === 1
+            ? jsonResponse(
+                {
+                  errors: [
+                    {
+                      scope: 'field',
+                      field: 'lotId',
+                      code: 'REQUIRED',
+                      message: '양품을 받을 LOT 이 필요합니다(서버)',
+                    },
+                  ],
+                },
+                { status: 400 },
+              )
+            : corrected(body);
+        },
+        /* 배분 행(0)이 남아 화면은 LOT 이 필요 없다고 본다 — 서버만 아는 옛 정정 체인. */
+        [
+          {
+            ...result(5006, 6, 0, 3),
+            lotAllocations: [{ lotId: LOT_ID, lotNo: 'LOT-SYN-0001', allocatedQty: 0 }],
+          },
+        ],
+      ),
+    );
+
+    const dialog = await openResult(user, 6);
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: '3' }));
+    expect(within(dialog).queryByRole('combobox', { name: new RegExp(t.fields.lot) })).toBeNull();
+    await chooseReason(user, dialog, '양품·불량 재판정');
+    await user.click(submitOf(dialog));
+
+    expect(await within(dialog).findByText('양품을 받을 LOT 이 필요합니다(서버)')).toBeVisible();
+    expect(corrections(writes)[0]?.body).toEqual({ reasonCode: 'REJUDGE', goodQty: 3 });
+    expect(
+      await within(dialog).findByRole('combobox', { name: new RegExp(t.fields.lot) }),
+    ).toHaveTextContent('LOT-SYN-0001');
+    await user.click(submitOf(dialog));
+
+    await waitFor(() => expect(corrections(writes)).toHaveLength(2));
+    expect(corrections(writes)[1]?.body).toEqual({
+      reasonCode: 'REJUDGE',
+      goodQty: 3,
+      lotId: LOT_ID,
+    });
   });
 
   it('사유를 고르지 않으면 정정을 보내지 않는다', async () => {

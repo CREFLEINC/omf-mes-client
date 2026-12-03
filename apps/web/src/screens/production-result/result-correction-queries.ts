@@ -134,7 +134,7 @@ export const useCorrectReasons = (enabled: boolean): UseQueryResult<CodeValue[]>
   });
 };
 
-const CORRECT_FIELDS = ['reasonCode', 'note', 'goodQty', 'defectQty'] as const;
+const CORRECT_FIELDS = ['reasonCode', 'note', 'goodQty', 'defectQty', 'lotId'] as const;
 
 /**
  * 실적 정정 한 번. 같은 시도의 재전송이 두 번 정정되지 않게 멱등 키를 적용될 때까지 붙든다 —

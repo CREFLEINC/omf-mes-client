@@ -1,6 +1,6 @@
 import { isForbidden, type ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { masterName } from '../../patterns/master-name';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -33,11 +33,12 @@ import { useLotDetail, useReissueReasons } from './flow-queries';
 import { buildLotIssue } from './flow-state';
 import { lotTargetsOf, type LotLabelSource } from './lot-label-targets';
 import { formatQty, GOOD_QTY_MAX_LENGTH } from './quantity-draft';
-import { useProcessDefectCodes } from './queries';
+import { useProcessDefectCodes, useTargetLots } from './queries';
 import {
   areDefectsChanged,
   buildCorrectBody,
   changedLots,
+  isLotNeeded,
   newestFirst,
   createCorrectionDraft,
   OTHER_CORRECT_REASON,
@@ -248,6 +249,9 @@ interface EditProps {
   uomLabel: string;
   decimal: boolean;
   processId: number | null;
+  workOrderId: number;
+  /** 본 화면의 지금 LOT — 양품을 받을 LOT 을 고를 때 먼저 고른다. */
+  currentLotId: number | null;
   onBack: () => void;
   onCancel: () => void;
   onDone: (corrected: ProductionResult) => void;
@@ -267,11 +271,14 @@ const EditStep = ({
   uomLabel,
   decimal,
   processId,
+  workOrderId,
+  currentLotId,
   onBack,
   onCancel,
   onDone,
 }: EditProps) => {
   const goodId = useId();
+  const lotTitleId = useId();
   const noteId = useId();
   const reasonTitleId = useId();
   const defectTitleId = useId();
@@ -293,6 +300,21 @@ const EditStep = ({
     workerNo,
     onSuccess: onDone,
   });
+  /* 서버가 LOT 을 요구했으면(화면이 못 보는 옛 정정 체인) 그때부터 LOT 칸을 둔다 — 칸 오류가 풀려도 칸은 남는다. */
+  const [lotAsked, setLotAsked] = useState(false);
+  const serverLotError = write.fieldErrors.lotId;
+  useEffect(() => {
+    if (serverLotError !== undefined) setLotAsked(true);
+  }, [serverLotError]);
+  const needsLot = isLotNeeded(result, draft.goodQty, lotAsked);
+  const lots = useTargetLots(needsLot ? workOrderId : null);
+  /* 폐번 슬롯은 서버가 거절한다. 대기 슬롯은 고르면 서버가 활성으로 올린다. */
+  const lotOptions = (lots.data ?? [])
+    .filter((lot) => lot.lifecycleStatusCode !== 'VOIDED')
+    .map((lot) => ({ value: String(lot.lotId), label: lot.lotNo }));
+  const lotId =
+    draft.lotId ??
+    (lotOptions.some((option) => option.value === String(currentLotId)) ? currentLotId : null);
 
   const clearError = (field: keyof CorrectionDraftErrors): void => {
     setErrors((current) => ({ ...current, [field]: undefined }));
@@ -360,7 +382,7 @@ const EditStep = ({
   const needsNote = draft.reasonCode === OTHER_CORRECT_REASON && draft.note.trim() === '';
   const reasonList = reasons.data ?? [];
   const submit = (): void => {
-    const built = buildCorrectBody(result, draft);
+    const built = buildCorrectBody(result, { ...draft, lotId }, lotAsked);
     setErrors(built.errors);
     if (built.body !== null) write.write(built.body);
   };
@@ -439,6 +461,35 @@ const EditStep = ({
           <p className="field-error">{localError('goodQty')}</p>
         )}
       </PuField>
+      {needsLot && (
+        <PuField label={t.fields.lot} required labelId={lotTitleId}>
+          <p className="pu-help">{t.lotHint}</p>
+          {lots.isPending ? (
+            <p role="status" className="pu-dialog-text">
+              {t.lotsLoading}
+            </p>
+          ) : lots.isError ? (
+            <PuNote tone="bad">{t.lotsFailed}</PuNote>
+          ) : lotOptions.length === 0 ? (
+            <p className="pu-dialog-text">{t.lotsEmpty}</p>
+          ) : (
+            <PopSelect
+              aria-labelledby={lotTitleId}
+              placeholder={t.lotPlaceholder}
+              options={lotOptions}
+              value={lotId === null ? null : String(lotId)}
+              disabled={write.isSaving}
+              onChange={(value) => {
+                setDraft((current) => ({ ...current, lotId: Number(value) }));
+                clearError('lotId');
+              }}
+            />
+          )}
+          {localError('lotId') !== undefined && (
+            <p className="field-error">{localError('lotId')}</p>
+          )}
+        </PuField>
+      )}
       <section className="pu-stack pr-corr-defects" aria-labelledby={defectTitleId}>
         <div className="pr-sub">
           <h4 id={defectTitleId}>{t.fields.defects}</h4>
@@ -796,6 +847,8 @@ export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
           uomLabel={uomLabel}
           decimal={props.decimal}
           processId={props.processId}
+          workOrderId={workOrderId}
+          currentLotId={props.reprint.currentLotId}
           onBack={() => setStep({ kind: 'pick', selectedId: step.result.productionResultId })}
           onCancel={close}
           onDone={(corrected) => {

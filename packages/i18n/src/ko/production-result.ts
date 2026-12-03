@@ -192,6 +192,7 @@ export const productionResult = {
       fields: {
         goodQty: '양품',
         defects: '불량',
+        lot: '양품 LOT',
         reason: '정정 사유',
         note: '내용',
       },
@@ -208,6 +209,12 @@ export const productionResult = {
         untyped: '유형 없이 남은 불량이 있습니다. 불량을 고치려면 그 줄의 유형도 골라 주세요.',
       },
       before: (qty: string): string => `입력값 ${qty}`,
+      /** 양품이 없던 실적에 양품을 넣을 때 — 서버가 나눌 LOT 을 모른다. */
+      lotHint: '양품이 없던 실적이라 정정한 양품을 받을 LOT 을 고릅니다.',
+      lotPlaceholder: 'LOT 을 선택하세요',
+      lotsLoading: 'LOT 을 불러오는 중입니다.',
+      lotsFailed: 'LOT 을 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',
+      lotsEmpty: '양품을 받을 LOT 이 없습니다. 관리자에게 LOT 발행을 요청해 주세요.',
       notePlaceholder: '무엇을 고쳤는지 적어 주세요',
       noteRequiredHint: '「기타」는 내용을 적어야 정정할 수 있습니다.',
       reasonPlaceholder: '사유를 선택하세요',
@@ -218,6 +225,7 @@ export const productionResult = {
         qty: '0 이상의 수량을 입력하세요.',
         reason: '정정 사유를 선택하세요.',
         note: '「기타」는 내용을 적어 주세요.',
+        lot: '양품을 받을 LOT 을 선택하세요.',
         defects: '불량 줄마다 유형과 0보다 큰 수량을 넣고, 같은 유형은 한 줄로 적어 주세요.',
       },
       failTitle: '정정하지 못했습니다.',
