@@ -42,6 +42,11 @@ export interface StockCountState {
   changeQty: (line: CountLine, text: string) => void;
   changeReason: (line: CountLine, code: string) => void;
   clearDrafts: (lineIds?: readonly number[]) => void;
+  /**
+   * 고친 줄의 시작 값을 방금 다시 읽은 서버 값으로 바꾼다 — 충돌 뒤 [최신 불러오기]로 남의 값을 확인했으면 친 값은 두고
+   * 다음 저장의 기준을 새로 잡는다(PR #1881 재리뷰). 고치지 않은 줄은 건드리지 않는다.
+   */
+  rebaseStarts: (lines: readonly CountLine[]) => void;
   markClosed: (inventoryCountId: number) => void;
 }
 
@@ -139,6 +144,17 @@ export const useStockCount = ({
         const next: Record<number, LineDrafts[number]> = { ...prev };
 
         for (const id of lineIds) delete next[id];
+
+        return next;
+      });
+    },
+    rebaseStarts: (lines) => {
+      setStarts((prev) => {
+        const next: Record<number, LineStart> = { ...prev };
+
+        for (const line of lines) {
+          if (line.inventoryCountLineId in prev) next[line.inventoryCountLineId] = lineStartOf(line);
+        }
 
         return next;
       });

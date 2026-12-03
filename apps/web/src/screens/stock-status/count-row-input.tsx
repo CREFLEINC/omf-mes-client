@@ -268,7 +268,12 @@ export const CountRowInput = ({
       <SaveErrorBanner
         error={firstErrorOf(saveResults)}
         onReload={() => {
-          void lineSet.refetch();
+          /* 최신 줄을 읽어 고친 줄의 저장 기준을 그 값으로 바꾼다 — 친 값은 둔다. 안 바꾸면 다시 저장할 때마다 충돌로 막힌다. */
+          void lineSet.refetch().then((fresh) => {
+            if (fresh.data === undefined) return;
+            state.rebaseStarts(fresh.data.items);
+            setSaveResults([]);
+          });
         }}
       />
       {failed.some((result) => result.error?.kind === 'network') && (

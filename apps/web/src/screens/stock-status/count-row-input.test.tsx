@@ -117,6 +117,15 @@ const Harness = ({ target, isReadOnly = false }: { target: CountTarget; isReadOn
         return next;
       });
     },
+    rebaseStarts: (lines) => {
+      setStarts((prev) => {
+        const next: Record<number, LineStart> = { ...prev };
+        for (const line of lines) {
+          if (line.inventoryCountLineId in prev) next[line.inventoryCountLineId] = lineStartOf(line);
+        }
+        return next;
+      });
+    },
     markClosed: () => undefined,
   };
 
@@ -248,6 +257,34 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
 
     expect(await screen.findByText(messages.conflict.user)).toBeInTheDocument();
     expect(server.puts.map((put) => put.locationId)).toEqual([LOC_A]);
+  });
+
+  it('충돌 뒤 [최신 불러오기]를 누르면 친 값은 남고 다시 저장이 된다(PR #1881 재리뷰)', async () => {
+    const server = twoLocationServer();
+    const user = renderInput(server);
+    const [qtyA, qtyB] = await qtyFields();
+
+    await user.type(qtyA as HTMLInputElement, '10');
+    await user.type(qtyB as HTMLInputElement, '10');
+    server.lines[LOC_B] = [
+      countLineResponse({ inventoryCountLineId: LINE_B, locationId: LOC_B, itemId: ITEM, systemQty: 10, countedQty: 7 }),
+    ];
+    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+    await user.click(await screen.findByRole('button', { name: messages.conflict.reloadAction }));
+
+    await waitFor(() => {
+      expect(screen.queryByText(messages.conflict.user)).not.toBeInTheDocument();
+    });
+    const [, fieldB] = await qtyFields();
+    expect(fieldB).toHaveValue('10');
+
+    server.puts.length = 0;
+    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+
+    await waitFor(() => {
+      expect(server.puts.map((put) => put.locationId)).toEqual([LOC_B]);
+    });
+    expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
   });
 });
 
