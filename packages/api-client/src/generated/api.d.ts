@@ -38058,6 +38058,8 @@ export interface paths {
     get: {
       parameters: {
         query?: {
+          /** @description true 면 정정 체인의 끝(다른 실적이 정정하지 않은 실적)만 낸다 — 누계(W/O 진척·마감)가 세는 실적과 같다. false 면 원본·정정본이 다 보인다. POP 실적 정정 화면이 W/O 실적을 끝까지 읽지 않으려고 쓴다 */
+          latestOnly?: boolean;
           workOrderId?: number;
           workSessionId?: number;
           shiftId?: number;
@@ -69943,6 +69945,8 @@ export interface components {
       terminalId?: number;
       /** @example 값 */
       statusCode: string;
+      /** @description 이 실적 행이 쓴 LOT 배분 — 늘 싣는다(없으면 빈 배열). 정정본이면 정정본의 배분 행이고 정정으로 0 이 된 LOT 도 0 으로 실린다(LOT id 순). POP 정정 뒤 라벨 재출력이 수량이 바뀐 LOT 을 고르는 데 쓴다. LOT 의 현재 수량은 정정 체인의 최신 실적 배분이다 */
+      lotAllocations?: components['schemas']['ProductionResultLotAllocation'][];
       /** @description 이 실적을 그 구간에 참여한 작업자에게 나눈 몫 — 늘 싣는다(없으면 빈 배열: 세션 없는 실적·참여자 없는 세션). 구간은 같은 세션의 직전 실적(정정본 제외 · 앞선 시각)부터 이 실적까지, 첫 실적이면 세션 시작부터. 같은 시각의 실적이 이미 있으면 그 비율을, 정정 실적은 원 실적의 비율을 쓴다. 그 구간에 일하지 않은 사람은 없다. 주작업자가 먼저다. 장부 P-88 */
       workerAllocations?: components['schemas']['ProductionResultWorkerAllocation'][];
       /** @description 이 실적의 불량 기록 — 늘 싣는다(없으면 빈 배열). 유형 없이 불량수량만 남은 실적이 있어 합이 defectQty 보다 작을 수 있다. 장부 P-95 */
@@ -70012,6 +70016,21 @@ export interface components {
        * @example 3
        */
       qty: number;
+    };
+    /** @description 생산 실적 한 건이 LOT 하나에 배분한 양품 */
+    ProductionResultLotAllocation: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+      /** @example 값 */
+      lotNo: string;
+      /**
+       * Format: double
+       * @example 120
+       */
+      allocatedQty: number;
     };
     /** @description 생산 실적 한 건의 작업자별 몫 — 실적 구간에 참여한 시간 비율로 다섯 수량을 나눴다(소수 여섯째 자리 반올림, 끝전은 몫이 가장 큰 사람 — 동률이면 주작업자). 개수 단위(단위의 소수 자리 0)는 정수로 — 내림 뒤 남은 개수를 소수 부분이 큰 사람부터 하나씩. 참여 시간이 모두 0 이면 주작업자가 전부다. 장부 P-88 */
     ProductionResultWorkerAllocation: {
