@@ -26,8 +26,13 @@ export interface OpenFormProps {
   onChangeWarehouse: (value: string) => void;
   onChangePlannedDate: (value: string) => void;
   onChangeBlindCount: (checked: boolean) => void;
-  /** 창고를 고정한다 — 현황 관리의 [실사 개시]는 조회 조건의 창고로만 연다(omf-all-around#393). */
-  isWarehouseFixed?: boolean;
+  /** 창고 라벨 옆 ⓘ 문장 — 현황 관리의 [실사 개시](omf-all-around#393). */
+  warehouseInfo?: string;
+  /**
+   * 칸 배치 — 현황 관리의 [실사 개시]는 1줄 블라인드 실사 · 실사 유형, 2줄 창고 · 계획일이다(사용자 지시 2026-12-03).
+   * 주지 않으면 종전 차례(실사 유형 · 창고 · 계획일 · 블라인드)다.
+   */
+  isBlindFirst?: boolean;
 }
 
 /**
@@ -63,11 +68,93 @@ export const OpenForm = ({
   onChangeWarehouse,
   onChangePlannedDate,
   onChangeBlindCount,
-  isWarehouseFixed = false,
+  warehouseInfo,
+  isBlindFirst = false,
 }: OpenFormProps) => {
   const plannedDateId = useId();
   const plannedDateErrorId = `${plannedDateId}-error`;
   const plannedDateError = fieldErrors[OPEN_FIELD_NAMES.plannedDate];
+
+  const countTypeField = (
+    <>
+      <SelectField
+        required
+        label={t.fields.countType}
+        options={countTypeOptions}
+        value={draft.countType}
+        error={fieldErrors[OPEN_FIELD_NAMES.countType]}
+        placeholder={codePlaceholder(t.fields.countType, countTypeOptions)}
+        disabled={isLocked}
+        onChange={onChangeCountType}
+      />
+    </>
+  );
+
+  const warehouseField = (
+    <>
+      {/*
+       * 규범 3-2 — 선택칸이 「코드 · 이름」을 고른다. 최소 폭을 주지 않으면 선택지 목록이
+       * 트리거 폭에 갇혀 잘리고, 무엇을 고르는지 읽을 수 없다.
+       */}
+      <SelectField
+        wide
+        required
+        label={t.fields.warehouse}
+        options={warehouseOptions}
+        value={draft.warehouse}
+        note={warehouseNote}
+        {...(warehouseInfo === undefined ? {} : { info: warehouseInfo })}
+        error={fieldErrors[OPEN_FIELD_NAMES.warehouse]}
+        placeholder={messages.screenPatterns.referencePicker.select(t.fields.warehouse)}
+        disabled={isLocked}
+        onChange={onChangeWarehouse}
+      />
+    </>
+  );
+
+  const plannedDateField = (
+    <>
+      {/* 계획일은 앱 공용 날짜 칸(`DatePicker`) — 브라우저 기본 「연도. 월. 일.」 칸 대신(사용자 지시 2026-11-27 · #360). */}
+      <div className="field-cell">
+        <FieldLabel htmlFor={plannedDateId} label={t.fields.plannedDate} required />
+        <DatePicker
+          id={plannedDateId}
+          mode="single"
+          placeholder={messages.common.selectDate}
+          value={draft.plannedDate === '' ? null : draft.plannedDate}
+          disabled={isLocked}
+          invalid={plannedDateError !== undefined}
+          aria-required
+          aria-describedby={plannedDateError === undefined ? undefined : plannedDateErrorId}
+          onChange={onChangePlannedDate}
+        />
+        {plannedDateError !== undefined && (
+          <span id={plannedDateErrorId} className="field-error">
+            {plannedDateError}
+          </span>
+        )}
+      </div>
+    </>
+  );
+
+  const blindField = (
+    <>
+      {/* 확인칸은 라벨 층이 없다 — 규범 2의 `.field-cell-unlabeled`가 줄을 맞춘다. */}
+      <div className="field-cell field-cell-unlabeled">
+        <div className="check-group">
+          <Checkbox
+            checked={draft.blindCount}
+            disabled={isLocked}
+            onChange={(event) => {
+              onChangeBlindCount(event.target.checked);
+            }}
+          >
+            {t.fields.blindCount}
+          </Checkbox>
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <>
@@ -77,69 +164,21 @@ export const OpenForm = ({
          * 세는가 → 언제 세는가. 확인 창의 나열 차례도 같다. 세 자리가 갈리면 사용자가
          * 무엇을 확인했는지 맞춰 보기 어렵다.
          */}
-        <SelectField
-          required
-          label={t.fields.countType}
-          options={countTypeOptions}
-          value={draft.countType}
-          error={fieldErrors[OPEN_FIELD_NAMES.countType]}
-          placeholder={codePlaceholder(t.fields.countType, countTypeOptions)}
-          disabled={isLocked}
-          onChange={onChangeCountType}
-        />
-
-        {/*
-         * 규범 3-2 — 선택칸이 「코드 · 이름」을 고른다. 최소 폭을 주지 않으면 선택지 목록이
-         * 트리거 폭에 갇혀 잘리고, 무엇을 고르는지 읽을 수 없다.
-         */}
-        <SelectField
-          wide
-          required
-          label={t.fields.warehouse}
-          options={warehouseOptions}
-          value={draft.warehouse}
-          note={warehouseNote}
-          error={fieldErrors[OPEN_FIELD_NAMES.warehouse]}
-          placeholder={messages.screenPatterns.referencePicker.select(t.fields.warehouse)}
-          disabled={isLocked || isWarehouseFixed}
-          onChange={onChangeWarehouse}
-        />
-
-        {/* 계획일은 앱 공용 날짜 칸(`DatePicker`) — 브라우저 기본 「연도. 월. 일.」 칸 대신(사용자 지시 2026-11-27 · #360). */}
-        <div className="field-cell">
-          <FieldLabel htmlFor={plannedDateId} label={t.fields.plannedDate} required />
-          <DatePicker
-            id={plannedDateId}
-            mode="single"
-            placeholder={messages.common.selectDate}
-            value={draft.plannedDate === '' ? null : draft.plannedDate}
-            disabled={isLocked}
-            invalid={plannedDateError !== undefined}
-            aria-required
-            aria-describedby={plannedDateError === undefined ? undefined : plannedDateErrorId}
-            onChange={onChangePlannedDate}
-          />
-          {plannedDateError !== undefined && (
-            <span id={plannedDateErrorId} className="field-error">
-              {plannedDateError}
-            </span>
-          )}
-        </div>
-
-        {/* 확인칸은 라벨 층이 없다 — 규범 2의 `.field-cell-unlabeled`가 줄을 맞춘다. */}
-        <div className="field-cell field-cell-unlabeled">
-          <div className="check-group">
-            <Checkbox
-              checked={draft.blindCount}
-              disabled={isLocked}
-              onChange={(event) => {
-                onChangeBlindCount(event.target.checked);
-              }}
-            >
-              {t.fields.blindCount}
-            </Checkbox>
-          </div>
-        </div>
+        {isBlindFirst ? (
+          <>
+            {blindField}
+            {countTypeField}
+            {warehouseField}
+            {plannedDateField}
+          </>
+        ) : (
+          <>
+            {countTypeField}
+            {warehouseField}
+            {plannedDateField}
+            {blindField}
+          </>
+        )}
       </div>
     </>
   );

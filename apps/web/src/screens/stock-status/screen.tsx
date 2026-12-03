@@ -1613,11 +1613,17 @@ const StockStatusBody = ({ scope }: StockStatusScreenProps) => {
       {isOpenDialogVisible && !inProgressWarehouses.isPending && (
         <CountOpenDialog
           warehouseOptions={openWarehouseOptions}
-          defaultWarehouse={
-            openWarehouseOptions.some((option) => option.value === filters.warehouse)
-              ? filters.warehouse
-              : ''
-          }
+          /*
+           * 조건 줄에서 고른 창고(아직 [조회] 전인 고르는 중 값이 먼저, 없으면 적용된 창고)를 미리 채운다.
+           * 진행 중 실사가 있어 고를 수 없는 창고면 비운다 — 이유는 창고 라벨 옆 ⓘ 가 말한다(사용자 지시 2026-12-03).
+           */
+          defaultWarehouse={((): string => {
+            const preferred = draftWarehouse !== '' ? draftWarehouse : filters.warehouse;
+
+            return openWarehouseOptions.some((option) => option.value === preferred)
+              ? preferred
+              : '';
+          })()}
           onOpened={(inventoryCountId, inventoryCountNo, openedWarehouseId) => {
             const nextWarehouse = String(openedWarehouseId);
             /* 연 창고를 조회 조건에 걸고(창고가 바뀌면 위치 조건은 비운다) 새 실사를 실사 이력에서 고른다. */
