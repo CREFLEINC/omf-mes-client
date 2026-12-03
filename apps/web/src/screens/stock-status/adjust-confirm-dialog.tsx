@@ -101,7 +101,12 @@ export const AdjustConfirmDialog = ({
         <div className="confirm-foot">
           <span />
           <span className="confirm-foot-actions">
-            <Button variant="outlined" disabled={isSaving} onClick={onClose}>
+            <Button
+              variant="outlined"
+              className="app-button-neutral"
+              disabled={isSaving}
+              onClick={onClose}
+            >
               {t.back}
             </Button>
             <Button loading={isSaving} disabled={isSaving} onClick={confirm}>
@@ -113,7 +118,7 @@ export const AdjustConfirmDialog = ({
     >
       {banner}
       {adjustmentNo !== null && <p className="stock-adjust-confirm-no">{adjustmentNo}</p>}
-      <p>{questionOf(kind, adjustmentNo !== null)}</p>
+      <p className="stock-adjust-confirm-question">{questionOf(kind, adjustmentNo !== null)}</p>
 
       {isSubmit ? (
         <TextArea
@@ -128,7 +133,7 @@ export const AdjustConfirmDialog = ({
           }}
         />
       ) : (
-        <div className="form-grid">
+        <div className="form-grid stock-adjust-post-form">
           <div className="field-cell">
             <FieldLabel htmlFor={dateId} label={t.businessDate} required />
             <DatePicker
@@ -152,9 +157,11 @@ export const AdjustConfirmDialog = ({
             )}
           </div>
           <div className="field-cell">
+            {/* 발생 일시는 날짜 · 시간을 한 칸에, 시간은 시계 아이콘(사용자 지시 2026-12-03 · 261125 팝업 시안). */}
             <DateTimeField
               label={t.occurredAt}
               required
+              timePicker
               value={post.occurredAtLocal}
               invalid={showError && postErrors.occurredAt !== undefined}
               aria-describedby={

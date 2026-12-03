@@ -7,6 +7,7 @@ import {
   PageHeader,
   SkeletonText,
   Tabs,
+  useToast,
   type TabItem,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
@@ -358,6 +359,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
   const canAdjust = scope !== undefined;
   const [adjustTarget, setAdjustTarget] = useState<AdjustTarget | null>(null);
   const [adjustNotice, setAdjustNotice] = useState<AdjustDoneNotice | null>(null);
+  const toast = useToast();
   const [adjustFocus, setAdjustFocus] = useState<{
     inventoryAdjustmentId: number;
     inventoryAdjustmentNo: string;
@@ -854,6 +856,7 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         onClearFocus={() => {
           setAdjustFocus(null);
         }}
+        adjustAction={adjustButton}
       />
     );
 
@@ -895,7 +898,6 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           }
           uomLookup={uoms}
           codeNames={codeNames}
-          adjustAction={adjustButton}
         />
       );
     }
@@ -953,7 +955,6 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
         actions={
           scope === undefined ? undefined : (
             <div className="stock-status-detail-actions">
-              {adjustButton}
               <LotDispositionActions
                 target={selectedLotId === null ? null : { lotId: selectedLotId }}
                 scope={scope}
@@ -1275,6 +1276,12 @@ export const StockStatusScreen = ({ scope }: StockStatusScreenProps) => {
           }}
           onDone={(notice) => {
             setAdjustTarget(null);
+            /* 성공은 오른쪽 아래 짧은 알림만, 이어서 할 일이 남은 경고만 위 배너로(사용자 지시 2026-12-03). */
+            if (notice.tone === 'success') {
+              setAdjustNotice(null);
+              toast.show({ variant: 'success', description: notice.message });
+              return;
+            }
             setAdjustNotice(notice);
           }}
         />

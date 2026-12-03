@@ -47821,8 +47821,11 @@ dialog.stock-adjust-dialog {
   box-shadow: inset 3px 0 0 var(--semantic-info);
 }
 
-/* 「재고 미반영만 보기」 라벨 — 조정 목록 제목 줄 오른쪽 끝(사용자 지시 2026-12-03). */
-.stock-adjust-list-head > .stock-adjust-pending-chip {
+/* 조정 목록 제목 줄 오른쪽 끝 — 「재고 미반영만 보기」 라벨 · [재고조정](사용자 지시 2026-12-03). */
+.stock-adjust-list-head > .stock-adjust-list-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
@@ -47980,4 +47983,59 @@ dialog.stock-adjust-dialog [class*='_listbox_'] {
 .stock-adjust-history .stock-status-info-label-col,
 .stock-adjust-history .stock-status-info-table th {
   width: 8.5rem;
+}
+
+/* [승인 없이 반영] 확인 창 — 문구 위 빈 칸을 없앤다(사용자 지시 2026-12-03). */
+.stock-adjust-confirm-question {
+  margin-top: 0;
+}
+
+/*
+ * 발생 일시 — 날짜 · 시간을 한 칸 안에 세로 줄로 나눠 둔다(261125 팝업 시안 「시간 입력」 · 사용자 지시 2026-12-03).
+ * 두 입력의 테두리를 걷고 바깥 상자 하나에 테두리를 준다.
+ */
+/* 창(md) 안에 두 칸이 다 들어가게 — 발생 일시 칸을 더 넓게 나누고, 칸은 제 몫을 넘지 않는다. */
+.stock-adjust-post-form {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+}
+
+.stock-adjust-post-form > .field-cell,
+.stock-adjust-post-form .date-time-field {
+  min-width: 0;
+}
+
+.stock-adjust-post-form .date-time-field-controls {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 40px;
+  box-sizing: border-box;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.stock-adjust-post-form .date-time-field-controls:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.stock-adjust-post-form .date-time-field-controls > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.stock-adjust-post-form .date-time-field-controls > :first-child button,
+.stock-adjust-post-form .date-time-field-controls .time-picker-trigger {
+  height: 38px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.stock-adjust-post-form .date-time-field-controls > .date-time-field-time {
+  flex: 0 0 6.5rem;
+  border-left: 1px solid var(--outline-variant);
 }

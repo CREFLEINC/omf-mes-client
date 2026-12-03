@@ -15,7 +15,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     info: 'Thông tin LOT',
     history: 'Lịch sử nhập xuất',
     stockInfo: 'Thông tin tồn kho',
-    adjustHistory: 'Lịch sử điều chỉnh',
+    adjustHistory: 'Quản lý điều chỉnh',
   },
   panes: {
     search: 'Điều kiện tra cứu',
@@ -339,13 +339,13 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       resubmitQuestion: 'Trình duyệt phiếu này. Số lượng tồn phải được phản ánh riêng.',
       businessDate: 'Ngày nghiệp vụ',
       occurredAt: 'Thời điểm phát sinh',
-      back: 'Quay lại',
+      back: 'Hủy',
       confirmSubmit: 'Trình',
       confirmPost: 'Phản ánh',
     },
     done: {
-      submitted: (no: string): string => `Đã trình duyệt phiếu ${no}.`,
-      posted: (no: string): string => `Đã phản ánh phiếu ${no} vào tồn kho.`,
+      submitted: 'Đã trình duyệt.',
+      posted: 'Đã phản ánh vào tồn kho.',
       submitFailed: (no: string): string =>
         `Phiếu ${no} đã đăng ký nhưng chưa trình được — hãy tiếp tục ở lịch sử điều chỉnh.`,
       postFailed: (no: string): string =>
@@ -355,6 +355,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   },
   adjustHistory: {
     pendingOnly: 'Chỉ xem chưa ghi sổ',
+    pendingOnlyCount: (count: number): string => `Chỉ xem chưa ghi sổ ${String(count)}`,
     listTitle: 'Danh sách điều chỉnh',
     listCount: (count: number): string => `${count.toLocaleString('vi-VN')} phiếu`,
     table: {
@@ -400,7 +401,8 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       uom: 'Đơn vị',
       matched: 'Dòng tồn kho đã chọn',
     },
-    waiting: 'Đang chờ phê duyệt trong hộp phê duyệt.',
+    waiting: 'Đang chờ phê duyệt.',
+    openInbox: 'Đến hộp phê duyệt',
   },
   asOf: (at: string): string => `Cập nhật lần cuối ${at}`,
 };

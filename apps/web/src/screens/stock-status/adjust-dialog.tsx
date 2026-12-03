@@ -95,10 +95,7 @@ export const toDoneNotice = (result: AdjustAndFollowResult): AdjustDoneNotice =>
   if (followUpError === null) {
     return {
       tone: 'success',
-      message:
-        followUp === 'submit'
-          ? t.done.submitted(inventoryAdjustmentNo)
-          : t.done.posted(inventoryAdjustmentNo),
+      message: followUp === 'submit' ? t.done.submitted : t.done.posted,
       inventoryAdjustmentId,
       inventoryAdjustmentNo,
     };

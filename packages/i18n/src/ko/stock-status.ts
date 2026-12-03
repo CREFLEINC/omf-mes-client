@@ -24,7 +24,7 @@ export const stockStatus = {
     history: '수불 이력',
     /* 품목별 · 위치별 첫 탭과 조정 이력 탭(omf-all-around#394). */
     stockInfo: '재고 정보',
-    adjustHistory: '조정 이력',
+    adjustHistory: '조정 관리',
   },
   panes: {
     search: '조회 조건',
@@ -463,13 +463,14 @@ export const stockStatus = {
       resubmitQuestion: '이 전표를 결재에 올립니다. 재고 수량은 별도로 반영해야 합니다.',
       businessDate: '영업일',
       occurredAt: '발생 일시',
-      back: '돌아가기',
+      back: '취소',
       confirmSubmit: '상신',
       confirmPost: '반영',
     },
     done: {
-      submitted: (no: string): string => `전표 ${no} — 결재에 올렸습니다.`,
-      posted: (no: string): string => `전표 ${no} — 재고에 반영했습니다.`,
+      /* 성공은 오른쪽 아래 짧은 알림으로만(사용자 지시 2026-12-03). */
+      submitted: '결재에 올렸습니다.',
+      posted: '재고에 반영되었습니다.',
       submitFailed: (no: string): string =>
         `전표 ${no} — 등록했지만 상신하지 못했습니다. 조정 이력에서 이어서 하세요.`,
       postFailed: (no: string): string =>
@@ -479,6 +480,9 @@ export const stockStatus = {
   },
   adjustHistory: {
     pendingOnly: '재고 미반영만 보기',
+    /* 라벨 건수는 숫자만(사용자 지시 2026-12-03 — 다른 화면 필터 라벨과 같게). */
+    pendingOnlyCount: (count: number): string =>
+      `재고 미반영만 보기 ${count.toLocaleString('ko-KR')}`,
     listTitle: '조정 목록',
     listCount: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
     table: {
@@ -524,7 +528,9 @@ export const stockStatus = {
       uom: '단위',
       matched: '고른 재고 줄',
     },
-    waiting: '결재함에서 승인을 기다리고 있습니다.',
+    waiting: '승인 대기중입니다.',
+    /** 지금 결재할 차례인 사람에게만 — 그 결재 건을 결재함에서 바로 연다(사용자 지시 2026-12-03). */
+    openInbox: '결재함 이동',
   },
   asOf: (at: string): string => `마지막 갱신 ${at}`,
 } as const;

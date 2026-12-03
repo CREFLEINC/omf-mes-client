@@ -7,12 +7,16 @@ import {
   SkeletonText,
   Table,
   type Column,
+  useToast,
   type SortState,
 } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
+
+import { APPROVAL_INBOX_PATH } from '../../app/inbox-pending';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useFitColumns } from '../../patterns/column-fit';
@@ -139,6 +143,8 @@ export interface AdjustHistoryPaneProps {
   /** [조정 이력에서 보기]로 들어오면 그 전표 하나를 바로 연다(명세 4-1 「전표번호로 열기」). */
   focus: { inventoryAdjustmentId: number; inventoryAdjustmentNo: string } | null;
   onClearFocus: () => void;
+  /** [재고조정] 단추 — 조정 관리 탭의 목록 제목 줄 오른쪽 끝에 둔다(사용자 지시 2026-12-03). */
+  adjustAction?: ReactNode;
 }
 
 export const AdjustHistoryPane = ({
@@ -146,6 +152,7 @@ export const AdjustHistoryPane = ({
   itemTypeCode,
   focus,
   onClearFocus,
+  adjustAction,
 }: AdjustHistoryPaneProps) => {
   const [pendingOnly, setPendingOnly] = useState(false);
   const [page, setPage] = useState(1);
@@ -167,6 +174,10 @@ export const AdjustHistoryPane = ({
           ...(size === PAGE_SIZE ? {} : { size }),
         };
   const list = useAdjustHistoryList(query);
+  /* 「재고 미반영만 보기 N건」의 건수 — 같은 범위의 미반영 전표 수(사용자 지시 2026-12-03). */
+  const pendingCount = useAdjustHistoryList(
+    focus !== null ? null : { ...scope, itemTypeCode, statusCode: 'REGISTERED' },
+  ).data?.page.total;
   const items = list.data?.items ?? [];
   const reasons = useAdjustReasonLookup();
   const detail = useAdjustHistoryDetail(selectedId);
@@ -261,20 +272,26 @@ export const AdjustHistoryPane = ({
           {list.data !== undefined && (
             <span className="po-board-list-count">{t.listCount(list.data.page.total)}</span>
           )}
-          <Chip
-            className="stock-adjust-pending-chip"
-            variant="filter"
-            size="sm"
-            selected={pendingOnly}
-            aria-pressed={pendingOnly}
-            onSelectedChange={() => {
-              setPendingOnly((current) => !current);
-              setPage(1);
-              setPickedId(null);
-            }}
-          >
-            {t.pendingOnly}
-          </Chip>
+          <span className="stock-adjust-list-actions">
+            {/* 0건이면 라벨을 두지 않는다 — 켜 둔 채 0건이 되면 끌 수 있게 남긴다(사용자 지시 2026-12-03). */}
+            {(pendingOnly || (pendingCount !== undefined && pendingCount > 0)) && (
+              <Chip
+                className="stock-adjust-pending-chip"
+                variant="filter"
+                size="sm"
+                selected={pendingOnly}
+                aria-pressed={pendingOnly}
+                onSelectedChange={() => {
+                  setPendingOnly((current) => !current);
+                  setPage(1);
+                  setPickedId(null);
+                }}
+              >
+                {pendingCount === undefined ? t.pendingOnly : t.pendingOnlyCount(pendingCount)}
+              </Chip>
+            )}
+            {adjustAction}
+          </span>
         </div>
         {list.isError ? (
           <LoadErrorBanner error={list.error} onRetry={() => void list.refetch()} />
@@ -375,12 +392,14 @@ const AdjustmentDetail = ({
   onRefresh,
 }: AdjustmentDetailProps) => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [confirming, setConfirming] = useState<ConfirmKind | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
   const id = adjustment.inventoryAdjustmentId;
   const done = (message: string): void => {
     setConfirming(null);
-    setNotice(message);
+    /* 성공은 오른쪽 아래 짧은 알림으로(사용자 지시 2026-12-03). */
+    toast.show({ variant: 'success', description: message });
     /* 전기는 재고를 움직인다 — 현황 목록 · 상세도 다시 읽는다. */
     void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
     void queryClient.invalidateQueries({ queryKey: ['stock-status-adjust'] });
@@ -389,13 +408,13 @@ const AdjustmentDetail = ({
   const submit = useRequestAdjustmentApproval({
     inventoryAdjustmentId: id,
     onSuccess: () => {
-      done(ta.done.submitted(adjustment.inventoryAdjustmentNo));
+      done(ta.done.submitted);
     },
   });
   const post = usePostStockAdjustment({
     inventoryAdjustmentId: id,
     onSuccess: () => {
-      done(ta.done.posted(adjustment.inventoryAdjustmentNo));
+      done(ta.done.posted);
     },
   });
   const isSaving = submit.isSaving || post.isSaving;
@@ -420,7 +439,6 @@ const AdjustmentDetail = ({
   const open = (kind: ConfirmKind): void => {
     submit.reset();
     post.reset();
-    setNotice(null);
     setConfirming(kind);
   };
 
@@ -567,14 +585,25 @@ const AdjustmentDetail = ({
                 {t.waiting}
               </p>
             )}
+            {/* 지금 결재할 차례인 사람에게만 [결재함 이동](사용자 지시 2026-12-03). */}
+            {actions === 'waiting' &&
+              approval.kind === 'ready' &&
+              approval.detail.request.isMyTurn && (
+                <Button
+                  size="sm"
+                  variant="outlined"
+                  onClick={() => {
+                    void navigate(
+                      `${APPROVAL_INBOX_PATH}?rq=${String(approval.detail.request.approvalRequestId)}`,
+                    );
+                  }}
+                >
+                  {t.openInbox}
+                </Button>
+              )}
           </div>
         }
       >
-        {notice !== null && (
-          <div className="banner-slot">
-            <AlertBanner variant="success">{notice}</AlertBanner>
-          </div>
-        )}
         {/* 전기 거절 · 상신 거절 — 서버 문구를 그대로 상세에 보인다(명세 4-2 「전기 거절」 · 4-3). */}
         {confirming === null && writeError !== null && (
           <div className="banner-slot">
