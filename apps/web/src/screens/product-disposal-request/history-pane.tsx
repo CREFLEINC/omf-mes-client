@@ -14,6 +14,7 @@ import { InfoTip } from '../../patterns/info-tip';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
+import type { StockScope } from '../../patterns/stock-scope';
 import { approvalLabelOf, issueLabelOf } from './issue-panel';
 import { IssueSelectionPanel } from './issue-selection-panel';
 import {
@@ -34,6 +35,8 @@ import { formatDateTime, isProductDisposal, type IssueRow } from './types';
 const t = messages.productDisposalRequest;
 
 export interface HistoryPaneProps {
+  /** 메뉴 범위 — 원천 칸을 「자재 폐기」 · 「제품 폐기」로 가른다(실검증 · 자재 메뉴에 「제품 폐기」가 섰다). */
+  scope: StockScope;
   rows: readonly IssueRow[];
   page: PageNavMeta;
   onChangePage: (page: number) => void;
@@ -130,6 +133,7 @@ export const APPROVAL_TONE: Record<IssueState, ChipStatus> = {
  * 승인 · 반려는 여기 없다 — 결재함 몫이다. 결재 칸은 전표마다 결재 요청을 읽어 정한다(명세 6장).
  */
 export const HistoryPane = ({
+  scope,
   rows,
   page,
   onChangePage,
@@ -162,7 +166,11 @@ export const HistoryPane = ({
       align: 'center',
       render: (row) => (
         <Chip size="sm" status={isProductDisposal(row) ? 'info' : 'idle'}>
-          {isProductDisposal(row) ? t.history.sourceProduct : t.history.sourceOther}
+          {isProductDisposal(row)
+            ? scope === 'material'
+              ? t.history.sourceMaterial
+              : t.history.sourceProduct
+            : t.history.sourceOther}
         </Chip>
       ),
     },

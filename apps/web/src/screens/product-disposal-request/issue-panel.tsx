@@ -292,7 +292,10 @@ export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
     onSuccess: () => {
       setConfirming(null);
       toast.show({ variant: 'success', description: t.resubmit.done });
-      void approval.refetch();
+      /*
+       * 결재 상세를 여기서 다시 읽지 않는다 — 재상신 전 전표는 결재 번호가 없어 없는 번호(0)를 물었다(실검증 · 404).
+       * 목록을 다시 읽으면 새 결재 번호로 결재 진행을 읽는다.
+       */
       onChanged();
     },
   });

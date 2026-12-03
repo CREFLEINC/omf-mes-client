@@ -102,6 +102,7 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     mixedNotice:
       'Hiển thị toàn bộ phiếu xuất kho khác. Có lẫn phiếu hủy vật tư nên hãy xem cột nguồn gốc.',
     sourceProduct: 'Hủy thành phẩm',
+    sourceMaterial: 'Hủy vật tư',
     sourceOther: 'Khác',
     fields: {
       no: 'Số xuất kho',

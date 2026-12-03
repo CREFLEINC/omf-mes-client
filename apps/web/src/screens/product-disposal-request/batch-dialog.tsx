@@ -101,6 +101,7 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
           )}
         </div>
         <HistoryPane
+          scope={scope}
           rows={rows}
           page={history.data?.page ?? { page, size: view.size, total: 0 }}
           onChangePage={(next) => {

@@ -183,6 +183,7 @@ export const productDisposalRequest = {
     mixedNotice:
       '기타출고 전표를 모두 보입니다. 자재 폐기 전표가 섞여 있으니 원천 열을 확인하세요.',
     sourceProduct: '제품 폐기',
+    sourceMaterial: '자재 폐기',
     sourceOther: '그 밖',
     fields: {
       no: '출고번호',
