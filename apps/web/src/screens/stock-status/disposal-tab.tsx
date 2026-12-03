@@ -6,7 +6,11 @@ import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { PageNav } from '../../patterns/page-nav';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { APPROVAL_TONE } from '../product-disposal-request/history-pane';
-import { approvalLabelOf, issueLabelOf } from '../product-disposal-request/issue-panel';
+import {
+  approvalLabelOf,
+  issueLabelOf,
+  type ReRequestTarget,
+} from '../product-disposal-request/issue-panel';
 import { IssueSelectionPanel } from '../product-disposal-request/issue-selection-panel';
 import { issueStateOf } from '../product-disposal-request/issue-state';
 import { IssueTable } from '../product-disposal-request/issue-table';
@@ -14,7 +18,6 @@ import { DisposalRequestDialog } from '../product-disposal-request/request-dialo
 import { useUomLookup } from '../product-disposal-request/lookups';
 import {
   useApprovalStatuses,
-  useDisposalTargets,
   useIssueLines,
   useLotIssues,
   useScrapDecisionLots,
@@ -64,10 +67,8 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   const issues = useLotIssues(lotIds, itemTypeCodes);
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  /* 반려 전표의 [폐기 요청] — [일괄 폐기] 팝업과 같은 요청 창(처리 대기 판정에서 고른다 · 사용자 지시). 요청할 판정이 없으면 세우지 않는다. */
-  const [isRequesting, setIsRequesting] = useState(false);
-  const targets = useDisposalTargets(1, itemTypeCodes, null, true);
-  const canRequest = targets.isError || (targets.data?.items.length ?? 0) > 0;
+  /* 반려 전표의 [폐기 요청] — 그 전표를 만든 판정 하나로 요청 창을 연다(사용자 지시). */
+  const [reRequest, setReRequest] = useState<ReRequestTarget | null>(null);
 
   /* 출고 일시 정렬 — 이 탭은 전표를 모두 받아 화면이 쪽을 나누므로 화면에서 정렬해도 쪽을 넘겨 이어진다(사용자 지시). */
   const [issuedAtOrder, setIssuedAtOrder] = useState<'desc' | 'asc'>('desc');
@@ -269,24 +270,21 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
                 issues={selected}
                 approvalOf={approvalOf}
                 onChanged={onChanged}
-                {...(canRequest ? { onRequest: () => setIsRequesting(true) } : {})}
+                onRequest={setReRequest}
               />
             </section>
           )}
         </>
       )}
-      {isRequesting && (
+      {reRequest !== null && (
         <DisposalRequestDialog
           open
           itemTypeCodes={itemTypeCodes}
-          onClose={() => setIsRequesting(false)}
-          onChanged={() => {
-            issues.refetch();
-            onChanged();
-          }}
+          decisionId={reRequest.decisionId}
+          lotId={reRequest.lotId}
+          onClose={() => setReRequest(null)}
           onDone={() => {
-            setIsRequesting(false);
-            void targets.refetch();
+            setReRequest(null);
             issues.refetch();
             onChanged();
           }}

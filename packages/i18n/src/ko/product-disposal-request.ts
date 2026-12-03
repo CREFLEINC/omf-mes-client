@@ -267,6 +267,7 @@ export const productDisposalRequest = {
     notSubmitted: '상신하지 못한 전표입니다. [다시 상신]으로 이어 가세요',
     waiting: '승인이 끝나면 [기타출고 처리]가 생깁니다',
     rejected: '반려된 전표입니다. [폐기 요청]으로 다시 요청하세요',
+    reRequested: '반려된 전표입니다. 이 판정은 이미 다시 요청했습니다',
     failed: '결재 상태를 확인하지 못했습니다',
     other: '이 전표는 여기서 이어 갈 처리가 없습니다',
   },

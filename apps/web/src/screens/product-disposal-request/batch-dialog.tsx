@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { HistoryPane } from './history-pane';
+import type { ReRequestTarget } from './issue-panel';
 import { useIssueReasonCodes } from './lookups';
 import {
   DEFAULT_HISTORY_VIEW,
@@ -41,6 +42,7 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
   const issueReasons = useIssueReasonCodes();
   /* 조회 상자 위 오른쪽 줄 — [폐기 요청] 오른쪽에 「⋯」(배치)를 넣는다(사용자 지시). 그려진 뒤에야 잡힌다. */
   const [headRow, setHeadRow] = useState<HTMLDivElement | null>(null);
+  const [reRequest, setReRequest] = useState<ReRequestTarget | null>(null);
 
   const history = useIssueHistory(page, itemTypeCodes, search, view);
   /*
@@ -142,10 +144,24 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
             row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId)
           }
           onChanged={changed}
-          {...(canRequest ? { onRequest: () => setIsRequesting(true) } : {})}
+          onRequest={setReRequest}
         />
       </Dialog>
       {/* 요청 창은 열 때만 세운다 — 창이 쓰는 참조(거래처 · 결재선 · 코드)를 이력만 보는 동안 부르지 않게. */}
+      {/* 반려 전표의 [폐기 요청] — 그 전표를 만든 판정 하나로 연다(사용자 지시). */}
+      {reRequest !== null && (
+        <DisposalRequestDialog
+          open
+          itemTypeCodes={itemTypeCodes}
+          decisionId={reRequest.decisionId}
+          lotId={reRequest.lotId}
+          onClose={() => setReRequest(null)}
+          onDone={() => {
+            setReRequest(null);
+            changed();
+          }}
+        />
+      )}
       {isRequesting && (
         <DisposalRequestDialog
           open

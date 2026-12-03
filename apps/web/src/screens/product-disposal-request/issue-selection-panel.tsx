@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { apiErrorText } from './error-text';
-import { IssuePanel, PickIssueEmpty } from './issue-panel';
+import { IssuePanel, PickIssueEmpty, type ReRequestTarget } from './issue-panel';
 import { issueStateOf, type ApprovalStatusQuery } from './issue-state';
 import { useUomLookup } from './lookups';
 import { useDisposalBatchPost } from './mutations';
@@ -171,8 +171,8 @@ export interface IssueSelectionPanelProps {
   issues: readonly IssueRow[];
   approvalOf: (row: IssueRow) => ApprovalStatusQuery | null;
   onChanged: () => void;
-  /** 반려된 전표 하나를 골랐을 때 [폐기 요청] — 주면 단추를 세운다. */
-  onRequest?: () => void;
+  /** 반려된 전표 하나를 골랐을 때 [폐기 요청] — 그 전표의 판정으로 요청 창을 연다. 주면 단추를 세운다. */
+  onRequest?: (target: ReRequestTarget) => void;
 }
 
 /**

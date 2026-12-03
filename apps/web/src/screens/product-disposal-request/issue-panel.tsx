@@ -18,10 +18,20 @@ import { InfoLabel } from '../../patterns/info-tip';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { SaveErrorBanner } from '../../patterns/master';
 import { toProgressRows, type ProgressRow } from './approval-progress';
-import { issueStateOf, type ApprovalStatusQuery, type IssueState } from './issue-state';
+import {
+  ISSUE_STATUS_POSTED,
+  issueStateOf,
+  type ApprovalStatusQuery,
+  type IssueState,
+} from './issue-state';
 import { useUomLookup } from './lookups';
 import { useDisposalPostMutation, useDisposalResubmitMutation } from './mutations';
-import { useApprovalDetail, useIssueDetail, type GoodsIssueLine } from './queries';
+import {
+  useApprovalDetail,
+  useDisposalTargets,
+  useIssueDetail,
+  type GoodsIssueLine,
+} from './queries';
 import { REASON_MAX, reasonError } from './request-draft';
 import type { IssueRow } from './types';
 
@@ -252,8 +262,16 @@ export interface IssuePanelProps {
   issue: IssueRow | null;
   /** 출고 · 상신 뒤 — 부르는 쪽이 잔액 · 이력을 다시 부른다. */
   onChanged: () => void;
-  /** 반려된 전표 옆 [폐기 요청] — 새로 요청하는 창을 연다([일괄 폐기] 팝업). 없으면 단추를 세우지 않는다. */
-  onRequest?: () => void;
+  /**
+   * 반려된 전표의 [폐기 요청] — 그 전표를 만든 판정 하나로 요청 창을 연다(사용자 지시). 없으면 단추를 세우지 않는다.
+   */
+  onRequest?: (target: ReRequestTarget) => void;
+}
+
+/** 반려 전표를 다시 요청할 판정 — 전표의 원천 판정과 그 LOT. */
+export interface ReRequestTarget {
+  decisionId: number;
+  lotId: number;
 }
 
 /**
@@ -289,6 +307,24 @@ export const IssuePanel = ({ issue, onChanged, onRequest }: IssuePanelProps) => 
     },
   });
 
+  /*
+   * 반려 전표 — 원천 판정이 아직 처리 대기면 [폐기 요청], 이미 다시 요청했으면(대기에서 빠짐) 그렇다고 알린다.
+   * 판정 · LOT 은 전표 상세에서 읽는다(목록 응답에는 원천 번호가 없다).
+   */
+  const reTarget: ReRequestTarget | null =
+    detail.data === undefined || detail.data.lines[0] === undefined
+      ? null
+      : { decisionId: detail.data.goodsIssue.sourceDocumentId, lotId: detail.data.lines[0].lotId };
+  const pendingOfLot = useDisposalTargets(
+    1,
+    undefined,
+    reTarget?.lotId ?? null,
+    /* 결재가 걸린 출고 전 전표만 — 반려인지는 결재를 읽은 뒤 가른다. */
+    reTarget !== null &&
+      (issue?.approvalRequestId ?? null) !== null &&
+      issue?.statusCode !== ISSUE_STATUS_POSTED,
+  );
+
   if (issue === null) return <PickIssueEmpty />;
 
   const approvalQuery: ApprovalStatusQuery | null =
@@ -300,11 +336,21 @@ export const IssuePanel = ({ issue, onChanged, onRequest }: IssuePanelProps) => 
           ? { kind: 'failed' }
           : { kind: 'loaded', statusCode: approval.data.request.statusCode };
   const state = issueStateOf(issue, approvalQuery);
+  const reRequestable =
+    reTarget !== null &&
+    (pendingOfLot.data?.items.some(
+      (target) => target.dispositionDecisionId === reTarget.decisionId,
+    ) ??
+      false);
+  const alreadyReRequested =
+    state === 'rejected' && pendingOfLot.data !== undefined && !reRequestable;
   const isBusy = post.isSaving || resubmit.isSaving;
   const stateNote =
-    state === 'notSubmitted' || state === 'waiting' || state === 'rejected' || state === 'other'
-      ? t.stateNote[state]
-      : undefined;
+    alreadyReRequested
+      ? t.stateNote.reRequested
+      : state === 'notSubmitted' || state === 'waiting' || state === 'rejected' || state === 'other'
+        ? t.stateNote[state]
+        : undefined;
   const tokenLock = detail.isPending
     ? t.issue.tokenLoading
     : detail.isError
@@ -391,9 +437,12 @@ export const IssuePanel = ({ issue, onChanged, onRequest }: IssuePanelProps) => 
             </div>
           </>
         )}
-        {state === 'rejected' && onRequest !== undefined && (
+        {state === 'rejected' && onRequest !== undefined && reRequestable && (
           <div className="form-actions">
-            <Button leadingIcon={<Icon name="delete_sweep" size={18} />} onClick={onRequest}>
+            <Button
+              leadingIcon={<Icon name="delete_sweep" size={18} />}
+              onClick={() => onRequest(reTarget)}
+            >
               {t.request.open}
             </Button>
           </div>

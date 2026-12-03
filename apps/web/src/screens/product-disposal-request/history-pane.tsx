@@ -6,7 +6,7 @@ import { DateRangeFields } from '../../patterns/date-range-fields';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
-import { approvalLabelOf, issueLabelOf } from './issue-panel';
+import { approvalLabelOf, issueLabelOf, type ReRequestTarget } from './issue-panel';
 import { IssueSelectionPanel } from './issue-selection-panel';
 import { issueStateOf, type ApprovalStatusQuery, type IssueState } from './issue-state';
 import { EMPTY_HISTORY_SEARCH, type IssueHistorySearch, type IssueHistoryView } from './queries';
@@ -35,8 +35,8 @@ export interface HistoryPaneProps {
   approvalOf: (row: IssueRow) => ApprovalStatusQuery | null;
   /** 출고 · 상신 뒤. */
   onChanged: () => void;
-  /** 반려된 전표를 골랐을 때 [폐기 요청] — 없으면 세우지 않는다(요청할 판정이 없을 때). */
-  onRequest?: () => void;
+  /** 반려된 전표를 골랐을 때 [폐기 요청] — 그 전표의 판정으로 요청 창을 연다. */
+  onRequest?: (target: ReRequestTarget) => void;
 }
 
 /** 전표 번호 · 출고 기간 조회 상자(omf-all-around#395) — [조회]를 눌러야 건다. 다른 화면의 조회 상자와 같은 모양이다. */

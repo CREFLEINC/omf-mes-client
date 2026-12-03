@@ -170,6 +170,7 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     notSubmitted: 'Phiếu chưa trình được. Hãy tiếp tục bằng [Trình lại]',
     waiting: 'Khi duyệt xong sẽ có [Xử lý xuất khác]',
     rejected: 'Phiếu đã bị từ chối. Hãy yêu cầu lại bằng [Yêu cầu hủy]',
+    reRequested: 'Phiếu đã bị từ chối. Quyết định này đã được yêu cầu lại',
     failed: 'Không kiểm tra được trạng thái phê duyệt',
     other: 'Phiếu này không có xử lý nào để tiếp tục ở đây',
   },
