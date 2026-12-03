@@ -154,37 +154,68 @@ describe('WorkOrderTable', () => {
     expect(onSelect).toHaveBeenCalledWith(7001);
   });
 
-  describe('지연', () => {
-    it('지연을 칩으로 보이고 넘긴 계획 종료를 같은 색으로 짚는다', () => {
+  /* 지연 열은 없다 — 넘긴 계획 종료를 빨강으로 적어 늦은 줄을 짚는다(사용자 지시 2026-12-03). */
+  describe('계획 종료 · 지연', () => {
+    it('계획 종료는 「YY.MM.DD HH:mm」 가운데이고, 넘겼으면 빨강으로 짚는다', () => {
       const { region } = renderTable({ rows: [row({ delay: 'delayed' })] });
       const line = within(region).getByRole('row', { name: /SYN-WO-0007/ });
+      const end = within(line).getByText('26.08.04 18:00');
 
-      expect(within(line).getByText(t.delayed)).toBeInTheDocument();
-      expect(within(line).getByText('2026-08-04 18:00')).toHaveClass('work-order-progress-late');
+      expect(end).toHaveClass('work-order-progress-late');
+      expect(end.closest('td')).toHaveAttribute('data-align', 'center');
+      expect(within(region).queryByRole('columnheader', { name: '지연' })).toBeNull();
+      expect(within(line).queryByText(t.delayed)).not.toBeInTheDocument();
     });
 
-    /* 정상은 표시하지 않고 예외만 보인다 — 「—」는 값이 빠진 것으로 읽힌다. */
-    it('정상인 줄은 지연 칸을 비운다', () => {
+    it('넘기지 않은 계획 종료는 빨강이 아니다', () => {
       const { region } = renderTable({ rows: [row({ delay: 'onTime' })] });
       const line = within(region).getByRole('row', { name: /SYN-WO-0007/ });
 
-      expect(within(line).queryByText(t.delayed)).not.toBeInTheDocument();
-      expect(within(line).queryByText(t.delayUnknown)).not.toBeInTheDocument();
-      expect(within(line).getByText('2026-08-04 18:00')).not.toHaveClass(
-        'work-order-progress-late',
-      );
+      expect(within(line).getByText('26.08.04 18:00')).not.toHaveClass('work-order-progress-late');
+    });
+  });
+
+  /* 교대 열 — 공정 뒤, 값은 왼쪽(사용자 지시 2026-12-03). 숫자 칸은 오른쪽. */
+  describe('교대 · 정렬', () => {
+    it('교대는 공정 뒤에 이름으로 왼쪽, 교대가 없으면 「—」 · 번호 머리는 「MES W/O 번호」', () => {
+      const { region } = renderTable({
+        rows: [row(), row({ workOrderId: 7002, workOrderNo: 'SYN-WO-0008', shiftIdText: '36' })],
+        shiftLabel: (id) => (id === '36' ? '주간' : id),
+      });
+      const headers = within(region)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent);
+      expect(headers.indexOf(t.columns.shift)).toBe(headers.indexOf(t.columns.process) + 1);
+      expect(headers).toContain('생산라인');
+
+      const shiftCell = (no: RegExp) =>
+        within(within(region).getByRole('row', { name: no })).getAllByRole('cell')[
+          headers.indexOf(t.columns.shift)
+        ];
+      expect(shiftCell(/SYN-WO-0008/)).toHaveTextContent('주간');
+      /* 값은 왼쪽 — 열 정렬 표식이 없어 화면 공용 「본문칸 왼쪽」을 따른다(사용자 지시 2026-12-03). */
+      expect(shiftCell(/SYN-WO-0008/)).not.toHaveAttribute('data-align', 'center');
+      expect(headers).toContain('MES W/O 번호');
+      expect(shiftCell(/SYN-WO-0007/)).toHaveTextContent(t.blank);
     });
 
-    /*
-     * ⛔ 「모름」을 빈칸으로 두면 「정상」으로 읽힌다. 계획 종료가 없는 지시는 늦었는지
-     * 아닌지 **판정할 수 없는** 것이라 그 뜻을 값 자리에 적는다.
-     */
-    it('⛔ 「모름」을 빈칸으로 두지 않는다 — 「정상」과 다르게 보인다', () => {
-      const { region } = renderTable({ rows: [row({ delay: 'unknown' })] });
-      const line = within(region).getByRole('row', { name: /SYN-WO-0007/ });
-
-      expect(line).toHaveTextContent(t.delayUnknown);
-      expect(t.delayUnknown).not.toBe(t.blank);
+    it('지시 · 양품 · 불량 · 달성률 칸은 오른쪽 맞춤 표식(data-align end)이다', () => {
+      const { region } = renderTable();
+      const headers = within(region)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent);
+      const cells = within(within(region).getByRole('row', { name: /SYN-WO-0007/ })).getAllByRole(
+        'cell',
+      );
+      for (const name of [
+        t.columns.orderQty,
+        t.columns.goodQty,
+        t.columns.defectQty,
+        t.columns.achievementRate,
+      ]) {
+        const index = headers.findIndex((header) => header?.startsWith(name));
+        expect(cells[index]).toHaveAttribute('data-align', 'end');
+      }
     });
   });
 

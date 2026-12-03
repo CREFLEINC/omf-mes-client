@@ -1,7 +1,5 @@
 import { displayErpOrderNo } from './types';
 import { CreateInternalOrderDialog } from './internal-order-dialog';
-import { AutoPlanHelp } from './auto-plan-help';
-import { AUTO_PLAN_RESULT_PATH } from './auto-plan-result-page';
 /**
  * W-02-01 작업지시 목록 작업함
  * 유형: T-W-C 처리형 (작업함: ProductionOrderScreen, 처리 화면: ProductionOrderProcessScreen)
@@ -21,6 +19,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
+import { formatShortDate } from '../../patterns/date-display';
 import { FitLine } from '../../patterns/fit-line';
 import { BulkResult, type BulkResultFilter } from '../../patterns/bulk-result';
 import { PopoverButton } from '../../patterns/popover-button';
@@ -46,17 +45,17 @@ import {
 import { WorklistFilterBar } from './worklist-filter-bar';
 import { deriveWorklistState, type WorklistDerived } from './worklist-model';
 import { useWorklist, useWorklistCount, type WorklistFilters } from './worklist-queries';
-import { ProcessStateChip, ReasonChips } from './worklist-chips';
+import { ProcessStateChip } from './worklist-chips';
 
 const t = messages.erpWorkOrderFlow;
 
 const NO_SCOPES: readonly DataScope[] = [];
 
-/** 조회 조건 칸(번호, 납기, 품목, 고른 공장)에 값이 있는가. 처리 상태와 정해진 공장은 조건으로 치지 않는다. */
+/** 조회 조건 칸(번호, 계획 시작일, 품목, 고른 공장)에 값이 있는가. 처리 상태와 정해진 공장은 조건으로 치지 않는다. */
 const hasSearchConditions = (filters: WorklistFilters): boolean =>
   filters.q !== '' ||
-  filters.dueFrom !== '' ||
-  filters.dueTo !== '' ||
+  filters.plannedFrom !== '' ||
+  filters.plannedTo !== '' ||
   filters.item !== '' ||
   filters.plant !== '';
 
@@ -71,7 +70,6 @@ export interface WorklistRow {
   itemName: string;
   /** 품목 유형 이름(제품 · 반제품). 품목을 아직 못 받았으면 빈 값. */
   itemType: string;
-  qtyLabel: string;
 }
 
 export interface ProductionOrderScreenProps {
@@ -128,7 +126,6 @@ export const ProductionOrderScreen = ({
   const [checked, setChecked] = useState<string[]>([]);
   const [dialog, setDialog] = useState<{ kind: BulkKind; targets: BulkTarget[] } | null>(null);
   const [createInternalOpen, setCreateInternalOpen] = useState(false);
-  const [autoPlanHelpOpen, setAutoPlanHelpOpen] = useState(false);
   const [resultFilter, setResultFilter] = useState<BulkResultFilter>(null);
   /* 실행 당시의 행. 결과로 목록을 좁힐 때 다음 조회에서 빠진 건도 보이게 한다(C-18). */
   const [runRows, setRunRows] = useState<WorklistRow[]>([]);
@@ -148,7 +145,6 @@ export const ProductionOrderScreen = ({
       itemCode: item?.itemCode ?? '',
       itemName: item?.itemName ?? '',
       itemType: item === undefined ? '' : itemTypeNameOf(item.itemTypeCode),
-      qtyLabel: `${quantity(fact.orderQty)} ${uom}`.trim(),
     };
   };
   const liveRows = facts.map(toRow);
@@ -200,7 +196,25 @@ export const ProductionOrderScreen = ({
       fact.remainingQty !== undefined,
   );
 
+  /* 계획 시작일이 맨 앞 열이다(사용자 지시 2026-12-02) — 정렬도 이 열 머리에서 한다. */
   const columns: Column<WorklistRow>[] = [
+    {
+      key: 'plannedStartDate',
+      header: t.list.columns.plannedStartDate,
+      /* 값은 가운데(사용자 지시 2026-12-03). */
+      align: 'center',
+      /* 정렬은 이 열 머리를 눌러 바꾼다(사용자 지시 2026-12-02) — 오래된순 ↔ 최신순, 서버가 줄 세운다. */
+      sortable: true,
+      /* 표기는 YY.MM.DD(사용자 지시 2026-12-03) — 기계 값은 dateTime 에 그대로 둔다. */
+      render: (row) =>
+        row.fact.plannedStartDate ? (
+          <time className="nowrap-cell mes-order-date" dateTime={row.fact.plannedStartDate}>
+            {formatShortDate(row.fact.plannedStartDate)}
+          </time>
+        ) : (
+          '—'
+        ),
+    },
     {
       key: 'orderNo',
       header: t.list.columns.orderNo,
@@ -226,35 +240,46 @@ export const ProductionOrderScreen = ({
       header: t.list.columns.itemType,
       render: (row) => <span className="nowrap-cell">{row.itemType}</span>,
     },
+    /* 단위는 품목 유형 바로 뒤 자기 열에 한 번 — 수량 칸은 값만(사용자 지시 2026-12-03). */
+    {
+      key: 'uom',
+      header: t.list.columns.uom,
+      render: (row) => <span className="nowrap-cell">{row.uom}</span>,
+    },
     {
       key: 'orderQty',
       header: '생산 오더 수량',
       align: 'end',
-      render: (row) => <span className="nowrap-cell">{row.qtyLabel}</span>,
+      render: (row) => <span className="nowrap-cell">{quantity(row.fact.orderQty)}</span>,
     },
-    ...(['confirmedPlanQty', 'draftPlanQty', 'remainingQty'] as const).map(
-      (key): Column<WorklistRow> => ({
-        key,
-        header: t.list.columns[key],
-        align: 'end',
-        render: (row) => (
-          <span className="nowrap-cell">
-            {typeof row.fact[key] === 'number' ? quantity(row.fact[key] as number) : '—'}
-          </span>
-        ),
-      }),
-    ),
+    /*
+     * 편성 수량 = 편성 완료 + 편성 중(사용자 결정 2026-12-03 「편성 수량 하나로 합치기」) — 서버 남은 수량이 둘을 함께 빼므로
+     * 「생산 오더 = 편성 + 남은」이 늘 맞는다. 처리 화면 위 수량 칸과 같은 낱말. 편성 중인 건은 처리 상태가 「조치 필요」다.
+     */
     {
-      key: 'plannedStartDate',
-      header: t.list.columns.plannedStartDate,
-      render: (row) =>
-        row.fact.plannedStartDate ? (
-          <time className="nowrap-cell mes-order-date" dateTime={row.fact.plannedStartDate}>
-            {row.fact.plannedStartDate}
-          </time>
-        ) : (
-          '—'
-        ),
+      key: 'planQty',
+      header: t.list.columns.planQty,
+      align: 'end',
+      render: (row) => {
+        const parts = [row.fact.confirmedPlanQty, row.fact.draftPlanQty].filter(
+          (value): value is number => typeof value === 'number',
+        );
+        return (
+          <span className="nowrap-cell">
+            {parts.length === 0 ? '—' : quantity(parts.reduce((sum, value) => sum + value, 0))}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'remainingQty',
+      header: t.list.columns.remainingQty,
+      align: 'end',
+      render: (row) => (
+        <span className="nowrap-cell">
+          {typeof row.fact.remainingQty === 'number' ? quantity(row.fact.remainingQty) : '—'}
+        </span>
+      ),
     },
     {
       key: 'dueDate',
@@ -287,22 +312,12 @@ export const ProductionOrderScreen = ({
     {
       key: 'status',
       header: t.list.columns.status,
+      /* 값은 가운데(사용자 지시 2026-12-03). */
+      align: 'center',
       /* 일괄 동작 결과를 여기 대신 보이면 오더의 실제 상태(예: 조치 필요)가 가려진다. 건별 결과와 사유는 결과 영역(C-18)이 보인다. */
       render: (row) => <ProcessStateChip state={row.derived.state} />,
     },
-    {
-      key: 'reasons',
-      header: t.list.columns.reasons,
-      render: (row) => (
-        <ReasonChips
-          reasons={row.derived.reasons}
-          detail={{
-            orderQty: quantity(row.fact.orderQty),
-            uom: row.uom,
-          }}
-        />
-      ),
-    },
+    /* 「필요한 조치」 열은 뺐다(사용자 지시 2026-12-03) — 까닭은 처리 화면에서 본다. */
     {
       key: 'open',
       width: '2rem',
@@ -322,7 +337,7 @@ export const ProductionOrderScreen = ({
        * 탐색 경로만 두고 큰 제목은 세우지 않는다(사용자 지시 2026-11-27 「작업계획 타이틀 제거」 · 「크럼블은 놔둬야지」).
        * `PageHeader` 는 제목이 필수라 쓰지 않고 경로를 그대로 둔다 — 머리 안에서도 경로는 블록 하나라 모양이 같다.
        */}
-      <div className="section-heading-row">
+      <div className="section-heading-row production-order-heading">
       <Breadcrumb
         items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
         aria-label={messages.common.shell.breadcrumb}
@@ -392,38 +407,18 @@ export const ProductionOrderScreen = ({
           }}
         />
       )}
-      <section className="erp-wo-selection-toolbar" aria-label={t.bulk.selectionActions}>
-        <div className="erp-wo-selection-lead">
-          {multiSelect && (
+      {/*
+       * 계획 시작일 정렬 단추는 걷었다 — 표의 「계획 시작일」 머리를 눌러 바꾼다(사용자 지시 2026-12-02). 여러 건 고르기를
+       * 숨기면 이 줄은 비므로 그리지 않는다.
+       */}
+      {multiSelect && (
+        <section className="erp-wo-selection-toolbar" aria-label={t.bulk.selectionActions}>
+          <div className="erp-wo-selection-lead">
             <div className="erp-wo-selection-info" id={bulkReasonId}>
               <strong>{t.bulk.selected(checkedRows.length)}</strong>
               {bulk.isRunning && <p>{bulkReason}</p>}
             </div>
-          )}
-          {/*
-           * 계획 시작일 정렬 — 누를 때마다 오래된순 ↔ 최신순, 보이는 글자가 지금 차례다(사용자 지시 2026-11-27
-           * 「토글 형태로」). 알림센터 정렬 단추와 같은 모양이다. 누르면 바로 걸리고 첫 쪽부터 다시 받는다.
-           */}
-          <Button
-            variant="outlined"
-            size="sm"
-            className="erp-wo-list-order-button"
-            aria-label={`${t.list.order.label}: ${
-              filters.order === 'newest' ? t.list.order.newest : t.list.order.oldest
-            }`}
-            leadingIcon={<Icon name="swap_vert" size={16} />}
-            onClick={() =>
-              apply({
-                ...filters,
-                order: filters.order === 'newest' ? 'oldest' : 'newest',
-                page: 1,
-              })
-            }
-          >
-            {filters.order === 'newest' ? t.list.order.newest : t.list.order.oldest}
-          </Button>
-        </div>
-        {multiSelect && (
+          </div>
           <div className="erp-wo-bulk-actions">
             <div className="erp-wo-action-choice">
               <Button
@@ -443,35 +438,6 @@ export const ProductionOrderScreen = ({
               </Button>
             </div>
             <div className="erp-wo-action-choice">
-              <div className="erp-wo-auto-plan-help-actions">
-                <Button
-                  variant="outlined"
-                  title={t.bulk.autoPlanHelp}
-                  disabled={bulkReason !== null}
-                  aria-describedby={bulkReason === null ? undefined : bulkReasonId}
-                  onClick={() => {
-                    setChecked([]);
-                    rememberWorklistSearch(searchParams);
-                    void navigate(
-                      `${AUTO_PLAN_RESULT_PATH}?ids=${targets.map((target) => target.productionOrderId).join(',')}`,
-                    );
-                  }}
-                >
-                  {t.bulk.autoPlan}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="text"
-                  className="erp-wo-distribution-help-trigger"
-                  aria-label="생산계획 자동 전개 도움말"
-                  aria-haspopup="dialog"
-                  onClick={() => setAutoPlanHelpOpen(true)}
-                >
-                  ?
-                </Button>
-              </div>
-            </div>
-            <div className="erp-wo-action-choice">
               <Button
                 variant="outlined"
                 title={t.bulk.releaseHelp}
@@ -484,8 +450,8 @@ export const ProductionOrderScreen = ({
               </Button>
             </div>
           </div>
-        )}
-      </section>
+        </section>
+      )}
       <section className="pane erp-wo-list-pane" aria-label={t.list.pane}>
         {showingResultRows && (
           <div className="section-heading-row erp-wo-result-scope">
@@ -535,11 +501,26 @@ export const ProductionOrderScreen = ({
               caption={<span className="visually-hidden">{t.list.caption}</span>}
               columns={columns.filter((column) =>
                 hasPlanQuantities
-                  ? !['dueDate', 'itemCode', 'pending'].includes(column.key)
-                  : !['confirmedPlanQty', 'draftPlanQty', 'remainingQty'].includes(column.key),
+                  ? !['dueDate', 'pending'].includes(column.key)
+                  : !['planQty', 'remainingQty'].includes(column.key),
               )}
               rows={rows}
               getRowId={(row) => String(row.fact.productionOrderId)}
+              /*
+               * 계획 시작일 머리 — 누를 때마다 오래된순 ↔ 최신순(표의 「정렬 해제」는 처음 차례인 오래된순으로 돌린다).
+               * 누르면 바로 걸리고 첫 쪽부터 다시 받는다.
+               */
+              sort={{
+                key: 'plannedStartDate',
+                direction: filters.order === 'newest' ? 'descending' : 'ascending',
+              }}
+              onSortChange={(next) =>
+                apply({
+                  ...filters,
+                  order: next?.direction === 'descending' ? 'newest' : 'oldest',
+                  page: 1,
+                })
+              }
               rowLabel={(row) => t.list.openRow(displayErpOrderNo(row.fact))}
               rowRole="link"
               onActivate={(row) => {
@@ -604,7 +585,6 @@ export const ProductionOrderScreen = ({
           </>
         )}
       </section>
-      {autoPlanHelpOpen && <AutoPlanHelp onClose={() => setAutoPlanHelpOpen(false)} />}
       {dialog !== null && (
         <WorklistBulkDialog
           kind={dialog.kind}
@@ -617,10 +597,7 @@ export const ProductionOrderScreen = ({
             setRunRows(checkedRows);
             setResultFilter(null);
             rememberWorklistSearch(searchParams);
-            void bulk.start(kind, chosen, materials).then(() => {
-              setChecked([]);
-              if (kind === 'autoPlan') void navigate(AUTO_PLAN_RESULT_PATH);
-            });
+            void bulk.start(kind, chosen, materials).then(() => setChecked([]));
           }}
         />
       )}

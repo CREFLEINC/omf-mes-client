@@ -1,45 +1,78 @@
 .erp-wo-release-result {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--space-2);
+}
+/* 한 줄 카드 — 제목 뒤에 배포 상태 · 건수를 이름표 값으로 잇는다(사용자 지시 2026-12-03 「compact · 상단」). */
+.erp-wo-release-result-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+}
+.erp-wo-release-result-bar > h2 {
+  margin: 0;
 }
 .erp-wo-release-result-summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem 2.5rem;
-  padding: 1rem;
-  background: var(--surface-container-low);
-  border: 1px solid var(--outline-variant);
-  border-radius: 0.5rem;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
 }
 .erp-wo-release-result-summary > div {
-  display: grid;
-  gap: 0.35rem;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
 }
-.erp-wo-release-result-summary span {
-  font-size: 0.875rem;
+.erp-wo-release-result-summary dt,
+.erp-wo-release-result-label {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
 }
-.erp-wo-release-result-summary strong {
-  font-size: 1.125rem;
+.erp-wo-release-result-summary dd {
+  margin: 0;
   font-weight: 600;
 }
-.erp-wo-release-result-plan,
-.erp-wo-release-result-detail {
+/* 고른 작업지시의 연결 문서 — 있을 때만, 유형별 묶음(「자재 출고요청 2건」 뒤에 문서). 많으면 묶음이 접힌다. */
+.erp-wo-release-result-docs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  font: var(--type-body-sm);
+}
+.erp-wo-release-result-doc-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+details.erp-wo-release-result-doc-group {
+  display: block;
+}
+.erp-wo-release-result-doc-group > summary,
+.erp-wo-release-result-doc-type {
+  font-weight: 500;
+}
+.erp-wo-release-result-doc-group > summary {
+  cursor: pointer;
+}
+.erp-wo-release-result-doc-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+details.erp-wo-release-result-doc-group[open] ul {
+  margin-top: var(--space-1);
+}
+.erp-wo-release-result-plan {
   display: grid;
   gap: 1rem;
   min-width: 0;
-}
-.erp-wo-release-result-detail {
-  border-top: 1px solid var(--outline-variant);
-  padding-top: 1.25rem;
-}
-.erp-wo-release-result-detail-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
-}
-.erp-wo-release-result-detail h4 {
-  margin: 0 0 0.75rem;
-  font-size: 0.875rem;
 }
 .erp-wo-release-result-pick {
   background: transparent;
@@ -67,24 +100,4 @@
   gap: 0.75rem;
   flex-wrap: wrap;
   justify-content: flex-end;
-}
-@media (max-width: 800px) {
-  .erp-wo-release-result-detail-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.erp-wo-release-result-heading {
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.erp-wo-release-result.is-stacked .erp-wo-release-result-detail-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.erp-wo-release-result-detail-grid > section:only-child {
-  grid-column: 1 / -1;
 }

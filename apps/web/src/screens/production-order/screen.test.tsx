@@ -13,12 +13,6 @@ import { reasonHelpText, reasonLabel } from './worklist-chips';
 
 const t = messages.erpWorkOrderFlow;
 const path = (request: Request) => new URL(request.url).pathname;
-/** ERP W/O 단위 사유 — 서버가 workOrderCount 를 0 으로 준다. */
-const PLAN_LEVEL_REASONS = new Set([
-  'DRAFT_PLAN_PENDING',
-  'PLAN_QTY_REMAINING',
-  'NO_LIVE_WORK_ORDER',
-]);
 /** 펼친 선택지의 이름. 선택지마다 앞에 붙는 선택 표시 아이콘 글자(check)는 뺀다. */
 const optionNames = (): string[] =>
   screen.getAllByRole('option').map((option) => (option.textContent ?? '').replace(/^check/, ''));
@@ -235,10 +229,6 @@ const render = (
           path="/production/production-orders"
           element={<ProductionOrderScreen multiSelect={multiSelect} />}
         />
-        <Route
-          path="/production/production-orders/auto-plan-results"
-          element={<div>제안 검토 경로</div>}
-        />
         <Route path="/production/production-orders/:id" element={<div />} />
       </Routes>
       <Location />
@@ -277,40 +267,72 @@ const countPlantIds = (requests: Request[]) =>
   listQueries(requests, '1').map((query) => query.get('plantId'));
 
 describe('작업지시 목록 작업함', () => {
-  it('ERP 계획 시작일을 납기일과 별도 열로 표시한다', async () => {
+  it('ERP 계획 시작일(YY.MM.DD)을 납기일과 별도 열로 표시한다', async () => {
     render({ orders: [REVIEW] });
     const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
     const row = link.closest('tr')!;
     expect(screen.getByRole('columnheader', { name: '계획 시작일' })).toBeVisible();
-    expect(within(row).getByText('2026-10-20', { exact: true })).toBeVisible();
+    const date = within(row).getByText('26.10.20', { exact: true });
+    expect(date).toHaveAttribute('datetime', '2026-10-20');
+    /* 계획 시작일 · 처리 상태 값은 가운데(사용자 지시 2026-12-03). */
+    expect(date.closest('td')).toHaveAttribute('data-align', 'center');
+    expect(within(row).getByText(t.status.ACTION_REQUIRED).closest('td')).toHaveAttribute(
+      'data-align',
+      'center',
+    );
     expect(within(row).getByText('2026-10-31', { exact: true })).toBeVisible();
   });
-  it('선택 대상 없이도 자동 전개 도움말을 읽고 닫으며 실행 요청은 보내지 않는다', async () => {
-    const user = userEvent.setup();
-    const { requests } = render({ orders: [REVIEW] });
-    await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    expect(screen.getByRole('button', { name: t.bulk.autoPlan })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: '생산계획 자동 전개 도움말' }));
-    const dialog = screen.getByRole('dialog', { name: '생산계획 자동 전개 도움말' });
-    expect(
-      within(dialog).getByRole('heading', { name: '준비할 ERP 데이터와 MES 기준정보' }),
-    ).toBeVisible();
-    expect(within(dialog).getByText(/기본 BOM 개정이 정확히 1개/)).toBeVisible();
-    expect(within(dialog).getByText(/저장된 미확정 계획 전부/)).toBeVisible();
-    expect(
-      requests.some((request) => request.method === 'POST' && request.url.includes('auto-plan')),
-    ).toBe(false);
-    await user.click(within(dialog).getAllByRole('button', { name: '닫기' }).at(-1)!);
-    expect(screen.queryByRole('dialog', { name: '생산계획 자동 전개 도움말' })).toBeNull();
+
+  it('단위는 품목 유형 뒤 자기 열에 두고 생산 오더 수량은 값만 보인다 · 필요한 조치 열은 없다', async () => {
+    render({ orders: [REVIEW] });
+    const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
+    const row = link.closest('tr')!;
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+    expect(headers.slice(headers.indexOf(t.list.columns.itemCode))).toEqual(
+      expect.arrayContaining([
+        t.list.columns.itemCode,
+        t.list.columns.itemName,
+        t.list.columns.itemType,
+        t.list.columns.uom,
+        '생산 오더 수량',
+      ]),
+    );
+    expect(headers.indexOf(t.list.columns.itemCode)).toBe(
+      headers.indexOf(t.list.columns.itemName) - 1,
+    );
+    expect(headers.indexOf(t.list.columns.uom)).toBe(headers.indexOf(t.list.columns.itemType) + 1);
+    expect(headers).not.toContain('필요한 조치');
+    expect(within(row).getByText('EA', { exact: true })).toBeVisible();
+    expect(within(row).getByText('500', { exact: true }).closest('td')).toHaveAttribute(
+      'data-align',
+      'end',
+    );
+    expect(within(row).queryByText('500 EA')).toBeNull();
+    expect(within(row).queryByText(t.reasons.BOM_MISSING)).toBeNull();
   });
 
-  it('기본 조건은 「전체」이고 사유를 첫 칩과 「외 N」으로 목록에 보인다(C-17)', async () => {
+  it('편성 수량은 편성 완료와 편성 중을 더한 한 열이다 — 생산 오더 = 편성 + 남은', async () => {
+    render({
+      orders: [{ ...REVIEW, confirmedPlanQty: 200, draftPlanQty: 100, remainingQty: 200 }],
+    });
+    const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
+    const row = link.closest('tr')!;
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+    expect(headers).toContain(t.list.columns.planQty);
+    expect(headers).not.toContain('편성 중 수량');
+    expect(headers).not.toContain('편성 완료 수량');
+    const cells = within(row).getAllByRole('cell');
+    const at = (name: string) => cells[headers.indexOf(name)]?.textContent;
+    expect(at('생산 오더 수량')).toBe('500');
+    expect(at(t.list.columns.planQty)).toBe('300');
+    expect(at(t.list.columns.remainingQty)).toBe('200');
+  });
+
+  it('기본 조건은 「전체」이고 처리 상태를 목록에 보인다(C-17)', async () => {
     const { requests } = render({ orders: [REVIEW, DONE_BLOCKED, DONE_READY] });
 
     const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
     expect(within(row).getByText(t.status.ACTION_REQUIRED)).toBeVisible();
-    expect(within(row).getByText(t.reasons.BOM_MISSING)).toBeVisible();
-    expect(within(row).getByText(t.reasons.more(1))).toBeVisible();
     expect(await screen.findByRole('link', { name: t.list.openRow('SYN-PO-703') })).toBeVisible();
     const queries = requests
       .filter((request) => path(request) === '/planning/production-orders')
@@ -373,7 +395,7 @@ describe('작업지시 목록 작업함', () => {
       const user = userEvent.setup();
       const { requests } = render(
         { orders: [REVIEW, order(731, 'SYN-PO-731', null, 0, state)] },
-        '/production/production-orders?q=SYN&dueFrom=2026-10-01&dueTo=2026-10-31',
+        '/production/production-orders?q=SYN&plannedFrom=2026-10-01&plannedTo=2026-10-31',
       );
       const select = screen.getByLabelText(t.filters.state);
       await user.click(select);
@@ -405,8 +427,8 @@ describe('작업지시 목록 작업함', () => {
       for (const request of counts) {
         const query = new URL(request.url).searchParams;
         expect(query.get('q')).toBe('SYN');
-        expect(query.get('dueDateFrom')).toBe('2026-10-01');
-        expect(query.get('dueDateTo')).toBe('2026-10-31');
+        expect(query.get('plannedStartDateFrom')).toBe('2026-10-01');
+        expect(query.get('plannedStartDateTo')).toBe('2026-10-31');
       }
 
       /* 고른 상태는 선택 칸에 남고, [초기화]로 전체로 돌아간다. */
@@ -422,7 +444,7 @@ describe('작업지시 목록 작업함', () => {
     },
   );
 
-  it('정렬은 토글 단추라 누를 때마다 오래된순 ↔ 최신순이 주소와 조회에 실리고, 처음은 오래된순이다', async () => {
+  it('정렬은 「계획 시작일」 열 머리를 눌러 오래된순 ↔ 최신순으로 바꾸고, 처음은 오래된순이다(사용자 지시 2026-12-02)', async () => {
     const user = userEvent.setup();
     const { requests } = render({ orders: [REVIEW] });
     const sorts = () =>
@@ -433,25 +455,24 @@ describe('작업지시 목록 작업함', () => {
         .map((query) => query.get('sort'));
 
     await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    /* 선택 칸이 아니다 — 펼칠 목록 없이 단추 하나다. */
-    expect(screen.queryByRole('combobox', { name: t.list.order.label })).toBeNull();
-    const order = screen.getByRole('button', {
-      name: `${t.list.order.label}: ${t.list.order.oldest}`,
-    });
-    expect(order).toHaveTextContent(t.list.order.oldest);
+    /* 따로 둔 정렬 단추는 없다. */
+    expect(screen.queryByRole('button', { name: /오래된순|최신순/ })).toBeNull();
+    const header = screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate });
+    expect(header).toHaveAttribute('aria-sort', 'ascending');
     expect(sorts().at(-1)).toBe('plannedStartDate,asc');
 
-    await user.click(order);
-
+    await user.click(within(header).getByRole('button'));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('order=newest'));
     await waitFor(() => expect(sorts().at(-1)).toBe('plannedStartDate,desc'));
     expect(
-      screen.getByRole('button', { name: `${t.list.order.label}: ${t.list.order.newest}` }),
-    ).toHaveTextContent(t.list.order.newest);
+      screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate }),
+    ).toHaveAttribute('aria-sort', 'descending');
 
-    /* 다시 누르면 오래된순으로 돌아온다 — 기본값이라 주소에서 빠진다. */
+    /* 다시 누르면 오래된순으로 돌아온다 — 기본값이라 주소에서 빠진다(정렬을 끄는 차례는 없다). */
     await user.click(
-      screen.getByRole('button', { name: `${t.list.order.label}: ${t.list.order.newest}` }),
+      within(screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate })).getByRole(
+        'button',
+      ),
     );
     await waitFor(() =>
       expect(screen.getByTestId('location')).not.toHaveTextContent('order=newest'),
@@ -522,73 +543,6 @@ describe('작업지시 목록 작업함', () => {
       const row = await screen.findByRole('link', { name: t.list.openRow(no) });
       expect(within(row).getByText(text)).toBeVisible();
     }
-  });
-
-  it.each([
-    [
-      'WORK_ORDER_LINE_MISSING',
-      'W/O 생산 라인 지정 필요',
-      '배포 전 W/O 2건에 생산 라인이 없습니다. 4M 배정 단계에서 생산 라인을 지정해야 합니다.',
-    ],
-    [
-      'WORK_ORDER_LOCATION_MISSING',
-      '생산품 입고 위치 지정 필요',
-      '배포 전 W/O 2건에 생산품 입고 위치가 지정되지 않았습니다. 4M 배정 단계에서 입고 위치를 확인하세요.',
-    ],
-    [
-      'LINE_PLANT_MISMATCH',
-      'W/O 생산 라인 변경 필요',
-      '배포 전 W/O 2건의 생산 라인이 이 ERP W/O와 다른 공장의 라인입니다. 4M 배정 단계에서 이 공장의 생산 라인으로 바꿔야 합니다.',
-    ],
-    [
-      'NO_LIVE_WORK_ORDER',
-      '계획 추가 필요',
-      '확정한 계획의 W/O가 없거나 모두 취소되었습니다. 생산계획 단계에서 [수동 분배]로 필요한 수량을 다시 계획하고 [계획 확정 후 4M 배정]을 눌러야 합니다.',
-    ],
-    [
-      'DRAFT_PLAN_PENDING',
-      '생산계획 확정 필요',
-      '작성 중인 생산계획이 있습니다. 생산계획 단계에서 계획을 확정해야 합니다.',
-    ],
-    [
-      'PLAN_QTY_REMAINING',
-      '남은 수량 계획 필요',
-      '확정한 계획 수량이 주문 수량보다 적습니다. 생산계획 단계에서 남은 수량을 계획해야 합니다.',
-    ],
-    ['NEW_CODE', '조치 필요(NEW_CODE)', '처리 화면을 열어 남은 일을 확인해야 합니다.'],
-  ])(
-    '생산계획 자동 전개가 끝났는데 막힌 사유 %s는 칩 「%s」와 도움말로 보인다',
-    async (code, label, help) => {
-      const blocked = order(
-        720,
-        'SYN-PO-720',
-        { status: 'DONE', reasons: [] },
-        2,
-        'ACTION_REQUIRED',
-        [{ code, workOrderCount: PLAN_LEVEL_REASONS.has(code) ? 0 : 2 }],
-      );
-      render({ orders: [blocked] });
-
-      const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-720') });
-      expect(within(row).getByText(t.status.ACTION_REQUIRED)).toBeVisible();
-      const chip = within(row).getByText(label);
-      expect(chip).toBeVisible();
-      expect(chip.closest('button')).toHaveAccessibleDescription(help);
-    },
-  );
-
-  it('생산계획 자동 전개 확인 필요의 새 사유 AUTO_PLAN_RERUN_NEEDED는 다시 실행하라고 말한다', async () => {
-    const rerun = order(721, 'SYN-PO-721', {
-      status: 'NEEDS_REVIEW',
-      reasons: ['AUTO_PLAN_RERUN_NEEDED'],
-    });
-    render({ orders: [rerun] });
-
-    const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-721') });
-    const chip = within(row).getByText('생산계획 자동 전개 다시 실행 필요');
-    expect(chip.closest('button')).toHaveAccessibleDescription(
-      '기준정보가 갖춰졌거나 생산계획 자동 전개가 실패했습니다. 처리 화면 오른쪽 위 [생산계획 자동 전개 다시 실행]을 눌러야 합니다.',
-    );
   });
 
   it('옛 주소 ?autoPlan=DONE은 「배포 대기」 조건으로 연다', async () => {
@@ -666,23 +620,6 @@ describe('작업지시 목록 작업함', () => {
     expect(within(listPane).queryByRole('button', { name: messages.common.reset })).toBeNull();
   });
 
-  it('사유 칩은 키보드로 닿고, 초점을 두면 도움말 툴팁이 열린다', async () => {
-    const user = userEvent.setup();
-    render({ orders: [DONE_BLOCKED] });
-
-    const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-702') });
-    const trigger = within(row).getByRole('button', {
-      name: new RegExp(t.reasons.WORK_ORDER_LINE_MISSING),
-    });
-    const help =
-      '배포 전 W/O 1건에 생산 라인이 없습니다. 4M 배정 단계에서 생산 라인을 지정해야 합니다.';
-    expect(trigger).toHaveAccessibleDescription(help);
-    await user.click(within(row).getByRole('checkbox'));
-    await user.tab();
-    expect(trigger).toHaveFocus();
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(help);
-  });
-
   it('행을 누르면 업무 번호 주소의 처리 화면으로 간다. 체크박스 칸은 이동하지 않는다(C-1, T-W-C)', async () => {
     const user = userEvent.setup();
     render({ orders: [REVIEW] });
@@ -705,7 +642,15 @@ describe('작업지시 목록 작업함', () => {
     expect(screen.queryByText(t.bulk.selected(0))).not.toBeInTheDocument();
     for (const name of [t.bulk.plan, t.bulk.autoPlan, t.bulk.release])
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: new RegExp(t.list.order.label) })).toBeVisible();
+    /* 고르기 줄 자체가 없다 — 정렬은 표의 「계획 시작일」 머리에서 한다. */
+    expect(screen.queryByRole('region', { name: t.bulk.selectionActions })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate }),
+    ).toHaveAttribute('aria-sort', 'ascending');
+    /* 계획 시작일이 맨 앞 열이다(사용자 지시 2026-12-02). */
+    expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent(
+      t.list.columns.plannedStartDate,
+    );
     await user.click(within(row).getByText('SYN-PO-701'));
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/production/production-orders/SYN-PO-701',
@@ -721,32 +666,6 @@ describe('작업지시 목록 작업함', () => {
     expect(release).toHaveAccessibleDescription(t.bulk.selected(0));
   });
 
-  it('자동 전개는 즉시 처리 없이 선택한 ERP W/O의 제안 검토로 이동한다', async () => {
-    const user = userEvent.setup();
-    const { requests } = render({ orders: [REVIEW] });
-    const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    await user.click(within(row).getByRole('checkbox'));
-    await user.click(screen.getByRole('button', { name: t.bulk.autoPlan }));
-    await waitFor(() =>
-      expect(screen.getByTestId('location')).toHaveTextContent('/auto-plan-results?ids=701'),
-    );
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(requests.some((request) => request.method === 'POST')).toBe(false);
-  });
-  it('복수 ERP W/O도 저장 요청 없이 선택 ID로 제안 화면에 이동한다', async () => {
-    const user = userEvent.setup();
-    const { requests } = render(
-      { orders: [REVIEW, DONE_BLOCKED] },
-      '/production/production-orders?state=ALL',
-    );
-    for (const no of ['SYN-PO-701', 'SYN-PO-702']) {
-      const row = await screen.findByRole('link', { name: t.list.openRow(no) });
-      await user.click(within(row).getByRole('checkbox'));
-    }
-    await user.click(screen.getByRole('button', { name: t.bulk.autoPlan }));
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('ids=701,702'));
-    expect(requests.some((request) => request.method === 'POST')).toBe(false);
-  });
   it('일괄 배포는 실행과 같은 판정으로 예고하고, 일부 처리를 따로 세며, 처리 상태 칸은 결과가 아니라 실제 상태를 보인다(C-16, C-18)', async () => {
     const user = userEvent.setup();
     render({ orders: [DONE_BLOCKED, DONE_READY] }, '/production/production-orders?state=ALL');
@@ -977,7 +896,7 @@ describe('사유 칩 도움말', () => {
       '주문 1,000 EA 중 600 EA만 계획되었습니다. 생산계획 단계에서 남은 수량을 계획해야 합니다.',
     );
     expect(reasonHelpText([{ code: 'QTY_REMAINING' }])).toBe(
-      '확정한 계획 수량이 주문 수량보다 적습니다. 생산계획 단계에서 남은 수량을 계획해야 합니다.',
+      '편성을 마친 수량이 주문 수량보다 적습니다. 생산계획 단계에서 남은 수량을 계획해야 합니다.',
     );
   });
 

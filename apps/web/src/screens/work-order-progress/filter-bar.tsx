@@ -1,4 +1,4 @@
-import { Button, SearchInput } from '@crefle/web-ui';
+import { Button, Checkbox, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 
@@ -23,6 +23,8 @@ export interface ProgressFilterBarProps {
   initialFilters: ProgressFilters;
   lineLookup: NameLookup;
   processLookup: NameLookup;
+  /** 교대 선택지(이름만). 주지 않으면 교대 칸이 비어 있다. */
+  shiftLookup?: NameLookup;
   onSearch: (filters: ProgressFilters) => void;
   onReset: () => void;
 }
@@ -37,7 +39,7 @@ export interface ProgressFilterBarProps {
  * ⛔ **기간을 비운 채로는 조회할 수 없다**(L-3). 무제한 조회를 허용하면 실적이 쌓인 뒤
  * 목록이 멎는다. 다만 **넓은 기간은 막지 않고 경고만 한다** — 넓게 봐야 하는 일이 실제로 있다.
  *
- * **보이는 조건은 셋이다**(C-6) — 기간 · 라인 · W/O 번호. 공정은 「조건 더보기」에 접고,
+ * **보이는 조건은 넷이다**(C-6) — 기간 · 라인 · W/O 번호 · 품목코드. 공정 · 교대 · 취소 포함은 「조건 더보기」에 접고,
  * 접힌 칸에 걸린 조건은 칩으로만 알린다. 「초기화」는 처음 값과 다를 때만 보인다.
  * 조건 칸과 [조회] [초기화] [조건 더보기]는 한 줄에 놓인다 — 단추는 줄 오른쪽 끝이다.
  * 펼친 칸도 줄을 바꾸지 않고 W/O 번호 바로 뒤에 이어진다.
@@ -55,6 +57,7 @@ export const ProgressFilterBar = ({
   initialFilters,
   lineLookup,
   processLookup,
+  shiftLookup,
   onSearch,
   onReset,
 }: ProgressFilterBarProps) => {
@@ -62,11 +65,41 @@ export const ProgressFilterBar = ({
   const periodNoteId = useId();
   const more = useFilterMore();
 
-  const { from, to, productionLineId, statusCode, processId, keyword } = appliedFilters;
+  const {
+    from,
+    to,
+    productionLineId,
+    statusCode,
+    processId,
+    keyword,
+    itemQ,
+    shiftId,
+    includeCancelled,
+  } = appliedFilters;
 
   useEffect(() => {
-    setDraft({ from, to, productionLineId, statusCode, processId, keyword });
-  }, [from, to, productionLineId, statusCode, processId, keyword]);
+    setDraft({
+      from,
+      to,
+      productionLineId,
+      statusCode,
+      processId,
+      keyword,
+      itemQ,
+      shiftId,
+      includeCancelled,
+    });
+  }, [
+    from,
+    to,
+    productionLineId,
+    statusCode,
+    processId,
+    keyword,
+    itemQ,
+    shiftId,
+    includeCancelled,
+  ]);
 
   /* 오프셋은 「막을지」와 「경고할지」에 영향을 주지 않는다 — 경계 문자열을 만들 때만 쓴다. */
   const period = resolvePeriod(draft, 0);
@@ -78,11 +111,16 @@ export const ProgressFilterBar = ({
   };
 
   const isChanged = hasChangedFilters(initialFilters, draft, appliedFilters);
-  /* 접힌 칸(공정)의 조건만 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다. */
-  const hiddenChips =
-    processId === ''
+  /* 접힌 칸(공정 · 교대 · 취소 포함)의 조건만 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다. */
+  const hiddenChips = [
+    ...(processId === ''
       ? []
-      : [{ key: 'processId' as const, label: t.chipProcess(processLookup.labelOf(processId)) }];
+      : [{ key: 'processId' as const, label: t.chipProcess(processLookup.labelOf(processId)) }]),
+    ...(shiftId === '' || shiftLookup === undefined
+      ? []
+      : [{ key: 'shiftId' as const, label: t.chipShift(shiftLookup.labelOf(shiftId)) }]),
+    ...(includeCancelled ? [{ key: 'includeCancelled' as const, label: t.includeCancelled }] : []),
+  ];
 
   return (
     <form
@@ -105,10 +143,14 @@ export const ProgressFilterBar = ({
         }}
       />
 
-      {/* 라인은 선택지가 몇 개든 검색창을 둔다(사용자 지시 2026-11-28) — 공장마다 라인 수가 달라도 쓰는 법이 같다. */}
+      {/*
+       * 라인은 선택지가 몇 개든 검색창을 둔다(사용자 지시 2026-11-28) — 공장마다 라인 수가 달라도 쓰는 법이 같다.
+       * 선택지는 생산라인명만, 선택 칸은 칸 폭을 다 쓰고 아주 긴 이름은 글자를 줄인다(사용자 지시 2026-12-03 「안 잘리게」).
+       */}
       <FilterSelect
         searchable
-        className="filter-field-md"
+        fitValue
+        className="filter-field-md work-order-progress-line"
         label={t.productionLine}
         disabled={lineLookup.isError}
         options={lineLookup.options}
@@ -133,6 +175,21 @@ export const ProgressFilterBar = ({
         }}
       />
 
+      {/* 품목코드(· 이름) 검색 — 서버가 부분 일치로 거른다(omf-mes-server#1232, 사용자 지시 2026-12-03). */}
+      <SearchInput
+        clearLabel={messages.common.clear}
+        containerClassName="filter-field-md work-order-progress-search"
+        label={t.itemQ}
+        placeholder={t.itemQPlaceholder}
+        value={draft.itemQ}
+        onChange={(event) => {
+          setDraft((current) => ({ ...current, itemQ: event.target.value }));
+        }}
+        onClear={() => {
+          setDraft((current) => ({ ...current, itemQ: '' }));
+        }}
+      />
+
       {/*
        * 「조건 더보기」로 펼친 칸은 줄을 바꾸지 않고 W/O 번호 바로 뒤에 잇는다(사용자 지시 2026-11-28).
        * `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다.
@@ -149,6 +206,29 @@ export const ProgressFilterBar = ({
               setDraft((current) => ({ ...current, processId: nextProcessId }));
             }}
           />
+          {/* 교대(이름만) — 계획 교대로 거른다(omf-mes-server#1232, 사용자 지시 2026-12-03). */}
+          <FilterSelect
+            className="filter-field-sm"
+            label={t.shift}
+            disabled={shiftLookup === undefined || shiftLookup.isError}
+            options={shiftLookup?.options ?? []}
+            value={draft.shiftId}
+            onChange={(nextShiftId) => {
+              setDraft((current) => ({ ...current, shiftId: nextShiftId }));
+            }}
+          />
+          {/* 취소 W/O 는 기본으로 빼고, 켜고 [조회]하면 넣는다(사용자 지시 2026-12-03 「조건 더보기에, 평시엔 안 보이게」). */}
+          <div className="work-order-progress-filter-check">
+            <Checkbox
+              checked={draft.includeCancelled}
+              onChange={(event) => {
+                const { checked } = event.target;
+                setDraft((current) => ({ ...current, includeCancelled: checked }));
+              }}
+            >
+              {t.includeCancelled}
+            </Checkbox>
+          </div>
         </div>
       </div>
 
@@ -172,7 +252,11 @@ export const ProgressFilterBar = ({
         open={more.isOpen}
         chips={hiddenChips}
         onRemove={(key) => {
-          onSearch({ ...appliedFilters, [key]: '' });
+          onSearch(
+            key === 'includeCancelled'
+              ? { ...appliedFilters, includeCancelled: false }
+              : { ...appliedFilters, [key]: '' },
+          );
         }}
       />
 

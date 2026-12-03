@@ -104,6 +104,8 @@ export interface SkippedLineDay {
 /** 표준 C/T 상한으로 다 넣지 못한 수량 — 기간 안 교대 칸의 최대 수량을 다 썼다. */
 export interface CapacityShortage {
   owner: string;
+  /** 모자란 조건의 생산 라인 — 안내에 라인 이름을 적는다(사용자 지시 2026-12-02). */
+  lineId: string;
   /** 넣지 못한 수량. */
   quantity: number;
   /** 그 조건이 쓸 수 있던 최대 수량 합. */
@@ -147,6 +149,14 @@ export interface CalendarDay {
   shifts?: readonly { shiftId: number; availableSeconds: number; capacityQty?: number }[];
 }
 export type CalendarDays = ReadonlyMap<string, readonly CalendarDay[]>;
+
+/**
+ * 쉬는 날 — 작업 캘린더가 휴일로 본 날. 캘린더가 정해지지 않은 날(UNDETERMINED)은 일요일을 휴일로 본다(달력 머리의 빨간 날과
+ * 같게 — 사용자 지시 2026-12-02 「휴일에 값 입력을 막고 빗금으로 비활성화」).
+ */
+export const isRestDay = (date: string, day: CalendarDay | undefined) =>
+  day?.statusCode === 'HOLIDAY' ||
+  (day?.statusCode === 'UNDETERMINED' && new Date(`${date}T00:00:00Z`).getUTCDay() === 0);
 
 /** 그 라인에서 한 품목의 기본 금형과 생산 전환 시간(서버 #1218 · #1222). */
 export interface LineChangeover {
@@ -552,7 +562,7 @@ const slotsOf = (
         shiftId,
         order: orderOf(shiftId),
         takenBy: lineShiftTakenBy(occupied, date, segment.lineId, shiftId),
-        holiday: !segment.includeHolidays && day?.statusCode === 'HOLIDAY',
+        holiday: !segment.includeHolidays && isRestDay(date, day),
         availableSeconds:
           day === undefined
             ? undefined
@@ -862,6 +872,7 @@ export const previewSegments = (
           if (remaining > 0)
             result.shortages.push({
               owner: target.id,
+              lineId: segment.lineId,
               quantity: remaining / SCALE,
               capacity: capacityTotal / SCALE,
             });
@@ -903,7 +914,10 @@ export const previewSegments = (
         timeline.add(segment.lineId, { date: slot.date, order: slot.order, itemId: target.itemId });
       const holidayIncluded =
         segment.includeHolidays &&
-        calendar?.some((day) => day.date === slot.date && day.statusCode === 'HOLIDAY');
+        isRestDay(
+          slot.date,
+          calendar?.find((day) => day.date === slot.date),
+        );
       generated.set(key, {
         owner: target.id,
         date: slot.date,

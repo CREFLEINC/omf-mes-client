@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Dialog, Icon } from '@crefle/web-ui';
 import { plantToday } from '../../../patterns/plant-time';
+import { formatShortDate } from '../../../patterns/date-display';
 
 const monthOf = (date: string) => date.slice(0, 7);
 const shiftMonth = (month: string, offset: number) => {
@@ -57,7 +58,12 @@ export const DistributionPeriodPicker = ({
           setOpen(true);
         }}
       >
-        <span>{value[0] && value[1] ? `${value[0]} ~ ${value[1]}` : placeholder}</span>
+        {/* 자동 분배 창의 날짜는 YY.MM.DD(사용자 지시 2026-12-02). */}
+        <span>
+          {value[0] && value[1]
+            ? `${formatShortDate(value[0])} ~ ${formatShortDate(value[1])}`
+            : placeholder}
+        </span>
         <Icon name="calendar_today" size={20} />
       </button>
       {open && (
