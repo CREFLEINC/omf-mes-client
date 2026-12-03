@@ -14,7 +14,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   detailTabs: {
     info: 'Thông tin LOT',
     history: 'Lịch sử nhập xuất',
-    disposal: 'Hủy',
+    disposal: 'Phiếu hủy',
   },
   panes: {
     search: 'Điều kiện tra cứu',
