@@ -1,3 +1,4 @@
+import { ToastProvider } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -33,12 +34,14 @@ const CLOSED_WITH_VARIANCE: ResultView = {
   summary: { plannedCount: 40, countedCount: 40, uncountedCount: 0, varianceCount: 3 },
 };
 
-/** 링크가 생겨 라우터가 필요하다 — 앱과 같은 라우터 문맥 없이는 `Link`가 서지 못한다. */
+/** 앱과 같은 문맥 — 라우터, 그리고 조정 완료를 알리는 짧은 알림(`useToast`)의 공급자. */
 const renderPane = (result: ResultView = OPENED) =>
   render(
-    <MemoryRouter>
-      <ResultPane result={result} />
-    </MemoryRouter>,
+    <ToastProvider>
+      <MemoryRouter>
+        <ResultPane result={result} />
+      </MemoryRouter>
+    </ToastProvider>,
   );
 
 const resultRegion = (): HTMLElement => screen.getByRole('status', { name: t.result.label });

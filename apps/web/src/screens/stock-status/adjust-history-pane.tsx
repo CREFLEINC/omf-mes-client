@@ -16,8 +16,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
-import { APPROVAL_INBOX_PATH } from '../../app/inbox-pending';
-
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
@@ -46,7 +44,7 @@ import { LIST_PAGE_SIZES, PAGE_SIZE, type ListPageSize } from './filters';
 import { useItemNames, useUomOptions } from './lookups';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
-import { balanceKeys } from './queries';
+import { balanceKeys, transactionKeys } from './queries';
 
 const t = messages.stockStatus.adjustHistory;
 const ta = messages.stockStatus.adjust;
@@ -410,6 +408,7 @@ const AdjustmentDetail = ({
     toast.show({ variant: 'success', description: message });
     /* 전기는 재고를 움직인다 — 현황 목록 · 상세도 다시 읽는다. */
     void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
+    void queryClient.invalidateQueries({ queryKey: transactionKeys.listAll });
     void queryClient.invalidateQueries({ queryKey: ['stock-status-adjust'] });
     onRefresh();
   };
@@ -601,8 +600,9 @@ const AdjustmentDetail = ({
                   size="sm"
                   variant="outlined"
                   onClick={() => {
+                    /* 화면은 app/ 을 가져오지 않는다(의존 규칙) — 알림 센터 `target-link` 와 같은 주소다. */
                     void navigate(
-                      `${APPROVAL_INBOX_PATH}?rq=${String(approval.detail.request.approvalRequestId)}`,
+                      `/approval/inbox?rq=${String(approval.detail.request.approvalRequestId)}`,
                     );
                   }}
                 >

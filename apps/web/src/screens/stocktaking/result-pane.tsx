@@ -1,4 +1,4 @@
-import { AlertBanner, Button } from '@crefle/web-ui';
+import { AlertBanner, Button, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useContext, useState, type ReactNode } from 'react';
 
@@ -150,6 +150,7 @@ export const ResultPane = ({ result }: ResultPaneProps): ReactNode => {
   const scope = useContext(StockScopeContext);
   const [isAdjusting, setIsAdjusting] = useState(false);
   const [notice, setNotice] = useState<AdjustDoneNotice | null>(null);
+  const toast = useToast();
 
   return (
     /* 사용자가 부르지 않은 시점에 나타나는 내용이라 살아 있는 영역으로 알린다. */
@@ -221,6 +222,12 @@ export const ResultPane = ({ result }: ResultPaneProps): ReactNode => {
           }}
           onDone={(done) => {
             setIsAdjusting(false);
+            /* 현황 관리와 같다 — 성공은 오른쪽 아래 짧은 알림만, 이어서 할 일이 남은 경고만 배너로(사용자 지시 2026-12-03). */
+            if (done.tone === 'success') {
+              setNotice(null);
+              toast.show({ variant: 'success', description: done.message });
+              return;
+            }
             setNotice(done);
           }}
         />

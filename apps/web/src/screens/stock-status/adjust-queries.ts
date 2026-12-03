@@ -12,7 +12,7 @@ import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { approvalKeyOf } from '../product-disposal-request/mutations';
 import { stockAdjustKeys } from '../stock-adjust/queries';
-import { balanceKeys } from './queries';
+import { balanceKeys, transactionKeys } from './queries';
 import type { BalanceFilterQuery } from './filters';
 import { lookupKeys } from './lookups';
 import { toAdjustRows, type AdjustRow } from './adjust-rows';
@@ -215,7 +215,13 @@ export const useAdjustAndFollow = (options: {
       return { data: result(null), response: created.response };
     },
     etagPath: null,
-    invalidateKeys: [stockAdjustKeys.history, balanceKeys.all, ['stock-status-adjust']],
+    /* 재고 이력도 다시 받는다 — 반영한 조정이 이력 탭에 바로 보이게(재등록 · 폐기 요청과 같다 · #388). */
+    invalidateKeys: [
+      stockAdjustKeys.history,
+      balanceKeys.all,
+      transactionKeys.listAll,
+      ['stock-status-adjust'],
+    ],
     /* 창에서 사용자가 고칠 칸은 사유 하나다 — 나머지 오류는 배너로 올린다. */
     knownFields: ['reasonCode'],
     keyLifetime: 'until-applied',
