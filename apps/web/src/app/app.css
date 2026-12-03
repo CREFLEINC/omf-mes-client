@@ -47964,26 +47964,6 @@ dialog.stock-adjust-dialog {
   padding-top: var(--space-4);
 }
 
-/* 「조정 수량」 ⓘ 말풍선 — 표 상자에 잘리지 않게 고정 위치로 ⓘ 오른쪽에 한 줄로 띄운다(모양은 DS 툴팁과 같게). */
-.stock-adjust-guide-tip {
-  position: fixed;
-  z-index: 30;
-  transform: translateY(-50%);
-  padding: 4px 8px;
-  border: 1px solid var(--outline);
-  border-radius: 8px;
-  background: var(--surface-container-high);
-  color: var(--on-surface);
-  box-shadow:
-    0 2px 6px rgb(31 33 37 / 10%),
-    0 1px 2px rgb(31 33 37 / 6%);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 20px;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 /* 이 창의 펼침 목록 — 사유 이름이 말줄임으로 잘리지 않게 글 길이만큼 넓힌다(사용자 지시 2026-12-03). */
 dialog.stock-adjust-dialog [class*='_listbox_'] {
   width: max-content !important;
@@ -47999,4 +47979,32 @@ dialog.stock-adjust-dialog [class*='_listbox_'] {
   margin-left: var(--space-2);
   color: var(--on-surface-variant);
   font: var(--type-body-md);
+}
+
+/* 재고조정 표 — 품목 한 칸 두 줄(코드 위 · 이름 아래 흐리게), 수량 입력 요령은 입력칸 아래 작은 글씨(사용자 지시 2026-12-03 시안). */
+.stock-adjust-item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stock-adjust-item-name {
+  color: var(--on-surface-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.stock-adjust-qty-hint {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* 조정 사유 | ERP 송신 사이 세로 구분선. */
+.stock-adjust-header-form > .field-cell:last-child {
+  padding-left: var(--space-6);
+  border-left: 1px solid var(--outline-variant);
 }

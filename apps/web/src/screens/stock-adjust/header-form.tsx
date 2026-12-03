@@ -78,6 +78,7 @@ export const HeaderForm = ({
     <div className="field-cell">
       <Switch
         label={t.fields.sendToErp}
+        labelPlacement="start"
         checked={values.sendToErp}
         disabled={isLocked}
         onChange={(event) => {

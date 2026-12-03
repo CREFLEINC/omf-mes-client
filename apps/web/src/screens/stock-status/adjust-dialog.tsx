@@ -11,8 +11,7 @@ import {
 } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useMemo, useState, type SyntheticEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { useId, useMemo, useState } from 'react';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useFitColumns } from '../../patterns/column-fit';
@@ -24,7 +23,7 @@ import { HeaderForm } from '../stock-adjust/header-form';
 
 import { InfoTable } from './detail-block';
 import { useCountVarianceLines } from '../stock-adjust/queries';
-import { useAdjustReasonLookup } from '../stock-adjust/reason-options';
+import { adjustReasonName, useAdjustReasonLookup } from '../stock-adjust/reason-options';
 import { SelectField } from '../stock-adjust/select-field';
 import { emptyHeaderDraft, type AdjustHeaderDraft } from '../stock-adjust/types';
 import { AdjustConfirmDialog, type ConfirmPayload } from './adjust-confirm-dialog';
@@ -126,65 +125,6 @@ export interface AdjustDialogProps {
   onClose: () => void;
   onDone: (notice: AdjustDoneNotice) => void;
 }
-
-/**
- * 「조정 수량」 머리의 ⓘ — 마우스를 올리거나 초점을 주면 오른쪽에 안내가 뜬다(사용자 지시 2026-12-03).
- * 공용 `InfoTip`(DS 툴팁)은 표의 가로 스크롤 상자 안에 갇혀 위 · 오른쪽이 잘리고 옆 머리칸에 가렸다. 그래서 말풍선을
- * 표 밖 — 창(`dialog`) 바로 아래 — 에 붙이고 고정 위치로 띄운다(이 창은 변환이 없어 화면 기준 좌표가 맞다).
- * 표를 굴리면 자리를 떠나므로 닫는다.
- */
-const QtyGuideTip = ({ text }: { text: string }) => {
-  const [anchor, setAnchor] = useState<{
-    top: number;
-    left: number;
-    host: HTMLElement;
-  } | null>(null);
-  const show = (event: SyntheticEvent<HTMLElement>): void => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const host = event.currentTarget.closest('dialog') ?? document.body;
-
-    setAnchor({ top: rect.top + rect.height / 2, left: rect.right + 8, host });
-  };
-  const hide = (): void => {
-    setAnchor(null);
-  };
-
-  useEffect(() => {
-    if (anchor === null) return undefined;
-    window.addEventListener('scroll', hide, true);
-
-    return () => {
-      window.removeEventListener('scroll', hide, true);
-    };
-  }, [anchor]);
-
-  return (
-    <>
-      <button
-        type="button"
-        className="info-tip"
-        aria-label={text}
-        onMouseEnter={show}
-        onMouseLeave={hide}
-        onFocus={show}
-        onBlur={hide}
-      >
-        <Icon name="info" size={16} aria-hidden />
-      </button>
-      {anchor !== null &&
-        createPortal(
-          <span
-            role="tooltip"
-            className="stock-adjust-guide-tip"
-            style={{ top: anchor.top, left: anchor.left }}
-          >
-            {text}
-          </span>,
-          anchor.host,
-        )}
-    </>
-  );
-};
 
 const qtyText = (qty: number | null): string => (qty === null ? EMPTY : String(qty));
 
@@ -328,9 +268,10 @@ export const AdjustDialog = ({
   }));
   const [showReasonError, setShowReasonError] = useState(false);
   const reasonLookup = useAdjustReasonLookup();
+  /* 사유는 이름만 보인다(사용자 시안 2026-12-03 「전산 오류 정정」) — 코드까지 붙이면 선택칸에서 잘린다. */
   const reasonOptions = reasonLookup.entries.map((entry) => ({
     value: entry.value,
-    label: entry.label,
+    label: adjustReasonName(reasonLookup, entry.value),
   }));
   const hasOpenCount = useHasOpenCount(isCount ? null : warehouseId);
 
@@ -382,29 +323,27 @@ export const AdjustDialog = ({
 
   /* 수량에는 단위를 붙인다(사용자 지시 2026-12-03) — 단위를 아직 모르면 숫자만. */
   const uoms = useUomOptions();
+  const uomOf = (uomId: number): string | undefined =>
+    uoms.entries.find((entry) => entry.value === String(uomId))?.label;
   const withUom = (text: string, uomId: number): string => {
-    const uom = uoms.entries.find((entry) => entry.value === String(uomId))?.label;
+    const uom = uomOf(uomId);
 
     return text === EMPTY || uom === undefined ? text : `${text} ${uom}`;
   };
 
   const columns: Column<AdjustRow>[] = [
-    /* 품목은 코드 · 이름 두 열(사용자 지시 2026-12-03). */
+    /* 품목은 한 칸에 코드 위 · 이름 아래 두 줄(사용자 지시 2026-12-03 시안). 이름은 줄바꿈 없이 다 보인다. */
     {
-      key: 'itemCode',
-      header: t.table.itemCode,
-      width: '130px',
-      render: (row) => (
-        <span className="stock-adjust-nowrap">{row.itemCode === '' ? EMPTY : row.itemCode}</span>
-      ),
-    },
-    {
-      key: 'itemName',
-      header: t.table.itemName,
+      key: 'item',
+      header: t.table.item,
       width: '260px',
-      /* 이름은 줄바꿈 없이 다 보인다(사용자 지시 2026-12-03) — 넘치면 표가 옆으로 밀린다. */
       render: (row) => (
-        <span className="stock-adjust-nowrap">{row.itemName === '' ? EMPTY : row.itemName}</span>
+        <span className="stock-adjust-item">
+          <span className="stock-adjust-nowrap">{row.itemCode === '' ? EMPTY : row.itemCode}</span>
+          <span className="stock-adjust-nowrap stock-adjust-item-name">
+            {row.itemName === '' ? EMPTY : row.itemName}
+          </span>
+        </span>
       ),
     },
     ...(target.kind === 'location'
@@ -448,14 +387,13 @@ export const AdjustDialog = ({
     },
     {
       key: 'qty',
-      /* 입력 요령은 머리의 ⓘ 에 마우스를 올리면 뜬다(사용자 지시 2026-12-03). */
+      /* 입력 요령은 입력칸 아래 작은 글씨로(사용자 지시 2026-12-03 시안) — ⓘ 말풍선은 걷었다. */
       header: (
         <span className="info-label">
           {t.table.qty}
           <span className="required-mark" aria-hidden="true">
             *
           </span>
-          <QtyGuideTip text={t.guide} />
         </span>
       ),
       width: '240px',
@@ -501,7 +439,7 @@ export const AdjustDialog = ({
                 size="sm"
                 inputMode="decimal"
                 aria-label={t.qtyLabel(qtyTarget)}
-                placeholder={t.qtyPlaceholder}
+                placeholder={uomOf(row.uomId)}
                 value={qtyTextOf(row)}
                 disabled={isQtyLocked}
                 onChange={(event) => {
@@ -521,6 +459,7 @@ export const AdjustDialog = ({
                 }}
               />
             </span>
+            <span className="stock-adjust-qty-hint">{t.guide}</span>
             {check?.error !== null && check?.error !== undefined && (
               <span className="field-error">{check.error}</span>
             )}
@@ -533,7 +472,9 @@ export const AdjustDialog = ({
       header: t.table.after,
       width: '100px',
       align: 'end',
-      render: (row, index) => withUom(qtyText(checks[index]?.after ?? null), row.uomId),
+      render: (row, index) => (
+        <strong>{withUom(qtyText(checks[index]?.after ?? null), row.uomId)}</strong>
+      ),
     },
   ];
   const ordered = useColumnOrder('omf-mes:stock-status:columns:adjust-dialog:order', columns);
