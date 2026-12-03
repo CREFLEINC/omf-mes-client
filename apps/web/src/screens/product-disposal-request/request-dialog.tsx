@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
+import { apiErrorText } from './error-text';
 import { useIssueReasonCodes, useIssueTypeCodes, useItemNames, useUomLookup } from './lookups';
 import {
   useDisposalBatchRequest,
@@ -44,19 +45,7 @@ const failureText = (outcome: DisposalBatchOutcome): string => {
   if (outcome.kind === 'submitFailed') return t.batch.submitFailed(outcome.goodsIssueNo);
   const { error } = outcome;
   if (isAlreadyRequested(error)) return t.errors.alreadyRequested;
-  switch (error.kind) {
-    case 'conflict':
-      return messages.conflict[error.cause];
-    case 'validation':
-    case 'stateLocked':
-      return error.errors.map((item) => item.message).join(' ') || t.batch.createFailed;
-    case 'http':
-      return error.message === undefined || error.message === ''
-        ? t.batch.createFailed
-        : error.message;
-    case 'network':
-      return messages.httpError.offline;
-  }
+  return apiErrorText(error, t.batch.createFailed);
 };
 
 export interface DisposalRequestDialogProps {

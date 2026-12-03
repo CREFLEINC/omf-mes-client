@@ -33,7 +33,7 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
   const [isRequesting, setIsRequesting] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState<IssueHistorySearch>(EMPTY_HISTORY_SEARCH);
-  const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null);
+  const [selectedIssueIds, setSelectedIssueIds] = useState<number[]>([]);
   const issueReasons = useIssueReasonCodes();
 
   const history = useIssueHistory(page, itemTypeCodes, search);
@@ -46,7 +46,10 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
   useEffect(() => {
     if (history.data === undefined) return;
     const present = new Set(rows.map((row) => row.goodsIssueId));
-    setSelectedIssueId((current) => (current !== null && present.has(current) ? current : null));
+    setSelectedIssueIds((current) => {
+      const kept = current.filter((id) => present.has(id));
+      return kept.length === current.length ? current : kept;
+    });
   }, [rows, history.data]);
 
   const changed = (): void => {
@@ -83,15 +86,15 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
           page={history.data?.page ?? { page, size: 50, total: 0 }}
           onChangePage={(next) => {
             setPage(next);
-            setSelectedIssueId(null);
+            setSelectedIssueIds([]);
           }}
           search={search}
           onSearch={(next) => {
             setSearch(next);
             setPage(1);
-            setSelectedIssueId(null);
+            setSelectedIssueIds([]);
           }}
-          selectedId={selectedIssueId}
+          selectedIds={selectedIssueIds}
           isLoading={history.isPending}
           error={
             history.isError ? (
@@ -108,7 +111,7 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
             ) : null
           }
           reasons={issueReasons}
-          onSelect={setSelectedIssueId}
+          onSelect={setSelectedIssueIds}
           approvalOf={(row) =>
             row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId)
           }

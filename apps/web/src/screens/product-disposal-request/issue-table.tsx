@@ -14,21 +14,22 @@ export interface IssueTableProps {
   label: string;
   columns: Column<IssueRow>[];
   rows: readonly IssueRow[];
-  selectedId: number | null;
-  onSelect: (goodsIssueId: number | null) => void;
+  /** 고른 전표들 — 여럿을 고를 수 있다(머리줄 선택칸은 이 쪽 전체). */
+  selectedIds: readonly number[];
+  onSelect: (goodsIssueIds: number[]) => void;
   emptyTitle: string;
 }
 
 /**
- * 폐기 전표 목록 표 — 「폐기」 탭과 [일괄 폐기] 팝업 처리 이력(omf-all-around#395). 한 줄만 고르고, 같은 줄을 다시 누르면
- * 고름이 풀린다. 열 폭 끌기 · 순서 바꾸기는 다른 표와 같다.
+ * 폐기 전표 목록 표 — 「폐기」 탭과 [일괄 폐기] 팝업 처리 이력(omf-all-around#395). 여러 줄을 고를 수 있고(머리줄은 쪽 전체),
+ * 한 줄이면 그 전표의 결재 진행, 여럿이면 한꺼번에 기타출고한다. 열 폭 끌기 · 순서 바꾸기는 다른 표와 같다.
  */
 export const IssueTable = ({
   storageKey,
   label,
   columns,
   rows,
-  selectedId,
+  selectedIds,
   onSelect,
   emptyTitle,
 }: IssueTableProps) => {
@@ -45,10 +46,9 @@ export const IssueTable = ({
         rows={[...rows]}
         getRowId={(row) => String(row.goodsIssueId)}
         selectable
-        selectedIds={selectedId === null ? [] : [String(selectedId)]}
+        selectedIds={selectedIds.map(String)}
         onSelectionChange={(ids) => {
-          const last = ids.at(-1);
-          onSelect(last === undefined ? null : Number(last));
+          onSelect(ids.map(Number));
         }}
         empty={<EmptyState size="sm" live title={emptyTitle} />}
       />

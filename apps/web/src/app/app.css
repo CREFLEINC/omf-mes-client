@@ -18231,8 +18231,25 @@ dialog.disposal-batch-dialog {
   margin-bottom: var(--space-3);
 }
 
-.disposal-history-search {
-  margin-bottom: var(--space-3);
+/*
+ * [일괄 폐기] 팝업 안의 목록 | 상세 — 높이를 창이 아니라 팝업 바닥에 맞춘다(창 크기를 바꾸면 다시 잰다). 팝업 아래 단추 줄 ·
+ * 바깥 여백만큼 더 뺀다 — 그러지 않으면 두 상자의 아랫부분이 단추 줄 뒤로 잘린다.
+ */
+dialog.disposal-batch-dialog .po-board-split.po-board-split.po-board-split.po-board-split.list-detail-split {
+  height: max(16rem, calc(100dvh - var(--split-top, 20rem) - 8rem));
+  min-height: 16rem;
+}
+
+/* 좁은 창(위아래로 쌓임) — 팝업 높이로는 두 상자를 다 담지 못한다. 상자마다 제 높이를 두고 팝업 본문이 구른다. */
+@media (max-width: 1439.98px) {
+  dialog.disposal-batch-dialog
+    .po-board-split.po-board-split.po-board-split.po-board-split.list-detail-split[style*='--split-top'] {
+    height: auto;
+  }
+
+  dialog.disposal-batch-dialog .list-detail-split > .list-detail-list {
+    height: min(28rem, 60dvh);
+  }
 }
 
 /* 현황 관리 상세 박스 「폐기」 탭 — 안내 · 표 · 결재 진행을 위아래로(omf-all-around#395). */

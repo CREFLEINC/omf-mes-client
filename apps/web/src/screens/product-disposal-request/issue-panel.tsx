@@ -2,6 +2,7 @@ import {
   AlertBanner,
   Button,
   Dialog,
+  EmptyState,
   Icon,
   SkeletonText,
   Stepper,
@@ -44,6 +45,21 @@ const Note = ({ text }: { text: string }) => (
     <Icon name="info" size={16} aria-hidden />
     {text}
   </p>
+);
+
+/** 고르기 전 안내 — 옅은 원 바탕 아이콘 + 제목 + 보조 문구(현황 관리 상세 박스와 같다). */
+export const PickIssueEmpty = () => (
+  <EmptyState
+    size="sm"
+    className="users-roles-pick-empty"
+    icon={
+      <span className="inspection-standard-empty-icon">
+        <Icon name="receipt_long" size={20} />
+      </span>
+    }
+    title={t.tab.pickTitle}
+    description={t.tab.pickRow}
+  />
 );
 
 interface PostConfirmDialogProps {
@@ -250,7 +266,7 @@ export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
     },
   });
 
-  if (issue === null) return <p className="field-note">{t.tab.pickRow}</p>;
+  if (issue === null) return <PickIssueEmpty />;
 
   const approvalQuery: ApprovalStatusQuery | null =
     issue.approvalRequestId === null

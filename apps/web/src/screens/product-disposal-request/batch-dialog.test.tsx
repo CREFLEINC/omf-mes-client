@@ -679,22 +679,21 @@ describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
   });
 
   /** 처리 이력이 본문이다 — 탭 없이 화면에 들어오면 바로 선다(omf-all-around#375). */
-  it('처리 이력이 본문으로 선다', async () => {
+  /* 처리 이력 제목 · 안내 없이 조회 상자와 목록이 선다 — 다른 화면의 조회 상자와 같은 모양(omf-all-around#395 사용자 지시). */
+  it('조회 상자와 전표 목록이 따로 서고 처리 이력 제목 · 안내는 없다', async () => {
     openScreen();
 
-    expect(
-      await screen.findByRole('heading', { name: titled(t.panes.history) }),
-    ).toBeInTheDocument();
-    /* 목록 위에 늘 서던 띠는 제목 옆 ⓘ 로 읽힌다(관리웹 정리 시안 A). */
-    expect(screen.getByRole('button', { name: t.history.mixedNotice })).toBeInTheDocument();
-    expect(screen.queryByText(t.history.mixedNotice)).toBeNull();
+    expect(await screen.findByRole('table', { name: t.panes.history })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: t.search.label })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: titled(t.panes.history) })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.history.mixedNotice })).toBeNull();
   });
 
   /** 요청 창은 [폐기 요청]을 누를 때만 선다 — 열기 전에는 폐기 대상 목록이 없다. */
   it('창을 열기 전에는 폐기 대상 목록이 없다', async () => {
     openScreen();
 
-    await screen.findByRole('heading', { name: titled(t.panes.history) });
+    await screen.findByRole('table', { name: t.panes.history });
 
     expect(
       screen.queryByRole('heading', { name: titled(t.panes.targets) }),
@@ -841,6 +840,57 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
 
     expect(screen.queryByRole('dialog', { name: t.postConfirm.title })).toBeNull();
     expect(posts).toHaveLength(0);
+  });
+
+  /* 여러 줄을 고르면 승인이 끝난 출고 전 전표만 한꺼번에 출고한다 — 전표마다 따로 잠금 토큰 · 멱등 키(사용자 지시). */
+  it('여러 전표를 고르면 확인 창을 거쳐 전표마다 전기 요청이 나간다', async () => {
+    const user = userEvent.setup();
+    const posts: Request[] = [];
+    const rows = [51, 52].map((id) => ({
+      ...DETAIL.goodsIssue,
+      goodsIssueId: id,
+      goodsIssueNo: `GI-0000-00${String(id)}`,
+    }));
+    openScreen({ historyRows: rows, onPost: (r) => posts.push(r) });
+
+    const boxes = await screen.findAllByRole('checkbox', { name: '행 선택' });
+    for (const box of boxes) await user.click(box);
+    expect(await screen.findByText(t.batchPost.selected(2))).toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: t.batchPost.submit(2) }));
+    const dialog = await screen.findByRole('dialog', { name: t.batchPost.confirmTitle });
+    expect(posts).toHaveLength(0);
+    await within(dialog).findAllByText(/FG-0288 · 40/);
+    await user.click(within(dialog).getByRole('button', { name: t.postConfirm.submit }));
+
+    await waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts.map((r) => new URL(r.url).pathname)).toEqual([
+      '/logistics/goods-issues/51:post',
+      '/logistics/goods-issues/52:post',
+    ]);
+    expect(posts[0]?.headers.get('Idempotency-Key')).not.toBe(
+      posts[1]?.headers.get('Idempotency-Key'),
+    );
+    expect(posts[0]?.headers.get('If-Match')).toBe('W/"9"');
+  });
+
+  it('머리줄 선택칸은 쪽의 전표를 모두 고르고, 승인 안 된 전표는 출고에서 뺀다', async () => {
+    const user = userEvent.setup();
+    const rows = [61, 62].map((id) => ({
+      ...DETAIL.goodsIssue,
+      goodsIssueId: id,
+      goodsIssueNo: `GI-0000-00${String(id)}`,
+    }));
+    openScreen({ historyRows: rows, approvalStatus: 'PENDING' });
+
+    await screen.findAllByRole('checkbox', { name: '행 선택' });
+    const [header] = screen.getAllByRole('checkbox');
+    if (header === undefined) throw new Error('머리줄 선택칸이 없습니다');
+    await user.click(header);
+
+    expect(await screen.findByText(t.batchPost.selected(2))).toBeInTheDocument();
+    expect(screen.getByText(t.batchPost.nonePostable)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.batchPost.submit(0) })).toBeDisabled();
   });
 
   it('전기가 실패한 뒤 다시 눌러도 같은 멱등 키로 나간다', async () => {

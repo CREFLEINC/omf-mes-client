@@ -200,6 +200,7 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
     loadFailed: 'Không tải được lịch sử hủy',
     empty: 'Không có lịch sử hủy',
     locationNotice: 'LOT ở vị trí khác của cùng kho · mặt hàng cũng hiện ra',
+    pickTitle: 'Chưa chọn phiếu',
     pickRow: 'Chọn phiếu sẽ thấy tiến độ phê duyệt và nút xử lý.',
     fields: {
       no: 'Số phiếu',
@@ -210,6 +211,22 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
       issue: 'Xuất kho',
       issuedAt: 'Thời điểm xuất',
     },
+  },
+  batchPost: {
+    selected: (count: number): string => `Đã chọn ${String(count)} phiếu`,
+    postable: (count: number): string => `${String(count)} phiếu có thể xuất`,
+    excluded: (count: number): string =>
+      `Bỏ qua ${String(count)} phiếu chưa duyệt xong hoặc đã xuất`,
+    nonePostable: 'Không có phiếu nào có thể xuất trong các phiếu đã chọn',
+    submit: (count: number): string => `Xuất khác (${String(count)} phiếu)`,
+    confirmTitle: 'Xuất khác',
+    question: (count: number): string => `Xuất ${String(count)} phiếu?`,
+    running: 'Đang xuất',
+    allDone: (count: number): string => `Đã xuất ${String(count)} phiếu`,
+    summary: (done: number, failed: number): string =>
+      `Đã xuất ${String(done)} · thất bại ${String(failed)}`,
+    failedTitle: 'Phiếu chưa xuất được',
+    retryFailed: 'Chỉ xuất lại phần thất bại',
   },
   confirm: {
     title: 'Yêu cầu hủy',

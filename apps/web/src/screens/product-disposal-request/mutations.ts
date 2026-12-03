@@ -454,3 +454,86 @@ export const useDisposalBatchRequest = () => {
     },
   };
 };
+
+/** 여러 전표 [기타출고 처리]의 한 전표 결과(omf-all-around#395). */
+export interface DisposalPostOutcome {
+  goodsIssueId: number;
+  goodsIssueNo: string;
+  error: ApiError | null;
+}
+
+/**
+ * 고른 전표 여럿을 차례로 기타출고한다(omf-all-around#395 · 처리 이력 여러 줄 선택).
+ *
+ * 전표마다 상세를 새로 읽어 잠금 토큰을 받고 `:post` 한다. 실패한 전표를 다시 보낼 때는 같은 멱등 키 · 같은 시각을 쓴다 —
+ * 응답만 잃고 실제로는 출고된 전표를 두 번 출고하지 않게. 하나가 실패해도 나머지는 이어 보낸다.
+ */
+export const useDisposalBatchPost = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const keys = useRef(new Map<number, { key: string; at: Date }>());
+  const [isRunning, setIsRunning] = useState(false);
+  const [outcomes, setOutcomes] = useState<DisposalPostOutcome[] | null>(null);
+
+  const sendOne = async (issue: {
+    goodsIssueId: number;
+    goodsIssueNo: string;
+  }): Promise<DisposalPostOutcome> => {
+    const { goodsIssueId, goodsIssueNo } = issue;
+    const kept = keys.current.get(goodsIssueId) ?? { key: createIdempotencyKey(), at: new Date() };
+    keys.current.set(goodsIssueId, kept);
+
+    try {
+      const detail = await runRequestWithResponse(() =>
+        client.GET('/logistics/goods-issues/{goodsIssueId}', {
+          params: { path: { goodsIssueId } },
+        }),
+      );
+      const ifMatch = detail.response.headers.get('etag');
+      if (ifMatch === null) {
+        throw new ApiRequestError({
+          kind: 'validation',
+          errors: [
+            {
+              scope: 'screen',
+              code: 'POST_TOKEN_MISSING',
+              message: messages.productDisposalRequest.issue.tokenFailed,
+            },
+          ],
+        });
+      }
+      await runRequest(() =>
+        client.POST('/logistics/goods-issues/{goodsIssueId}:post', {
+          params: {
+            path: { goodsIssueId },
+            header: { 'Idempotency-Key': kept.key, 'If-Match': ifMatch },
+          },
+          body: withPostOccurrence(kept.at),
+        }),
+      );
+    } catch (cause) {
+      return { goodsIssueId, goodsIssueNo, error: toApiError(cause) };
+    }
+
+    keys.current.delete(goodsIssueId);
+    return { goodsIssueId, goodsIssueNo, error: null };
+  };
+
+  const run = async (
+    issues: readonly { goodsIssueId: number; goodsIssueNo: string }[],
+  ): Promise<DisposalPostOutcome[]> => {
+    setIsRunning(true);
+    setOutcomes(null);
+    const results: DisposalPostOutcome[] = [];
+    try {
+      for (const issue of issues) results.push(await sendOne(issue));
+    } finally {
+      setIsRunning(false);
+      setOutcomes(results);
+      void queryClient.invalidateQueries({ queryKey: disposalRequestKeys.all });
+    }
+    return results;
+  };
+
+  return { run, isRunning, outcomes, reset: () => setOutcomes(null) };
+};

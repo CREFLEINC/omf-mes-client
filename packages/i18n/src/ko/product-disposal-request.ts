@@ -302,6 +302,7 @@ export const productDisposalRequest = {
     loadFailed: '폐기 이력을 불러오지 못했습니다',
     empty: '폐기 이력이 없습니다',
     locationNotice: '같은 창고 · 품목의 다른 위치 LOT도 함께 보입니다',
+    pickTitle: '선택한 전표가 없습니다',
     pickRow: '전표를 고르면 결재 진행과 처리 단추를 보입니다.',
     fields: {
       no: '전표 번호',
@@ -312,6 +313,23 @@ export const productDisposalRequest = {
       issue: '출고',
       issuedAt: '출고 일시',
     },
+  },
+  /** 여러 전표를 고르면 — 승인이 끝난 출고 전 전표를 한 번에 기타출고한다(omf-all-around#395). */
+  batchPost: {
+    selected: (count: number): string => `전표 ${String(count)}건 선택`,
+    postable: (count: number): string => `출고할 수 있는 전표 ${String(count)}건`,
+    excluded: (count: number): string =>
+      `승인이 끝나지 않았거나 이미 출고한 전표 ${String(count)}건은 빼고 출고합니다`,
+    nonePostable: '고른 전표 중 출고할 수 있는 전표가 없습니다',
+    submit: (count: number): string => `기타출고 처리 (${String(count)}건)`,
+    confirmTitle: '기타출고 처리',
+    question: (count: number): string => `전표 ${String(count)}건을 출고하시겠습니까?`,
+    running: '출고하는 중입니다',
+    allDone: (count: number): string => `전표 ${String(count)}건을 출고했습니다`,
+    summary: (done: number, failed: number): string =>
+      `${String(done)}건 출고 · 실패 ${String(failed)}건`,
+    failedTitle: '출고하지 못한 전표',
+    retryFailed: '실패한 것만 다시 출고',
   },
   confirm: {
     title: '폐기 요청',

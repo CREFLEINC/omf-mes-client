@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { PageNav } from '../../patterns/page-nav';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
-import { approvalLabelOf, IssuePanel, issueLabelOf } from '../product-disposal-request/issue-panel';
+import { approvalLabelOf, issueLabelOf } from '../product-disposal-request/issue-panel';
+import { IssueSelectionPanel } from '../product-disposal-request/issue-selection-panel';
 import { issueStateOf } from '../product-disposal-request/issue-state';
 import { IssueTable } from '../product-disposal-request/issue-table';
 import { useUomLookup } from '../product-disposal-request/lookups';
@@ -58,7 +59,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   );
   const issues = useLotIssues(lotIds, itemTypeCodes);
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   const total = issues.rows.length;
   const lastPage = Math.max(1, Math.ceil(total / TAB_PAGE_SIZE));
@@ -74,9 +75,10 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   /* 다시 읽은 목록에 고른 전표가 없으면 고름을 푼다. */
   useEffect(() => {
     if (issues.isPending) return;
-    setSelectedId((id) =>
-      id !== null && issues.rows.some((row) => row.goodsIssueId === id) ? id : null,
-    );
+    setSelectedIds((ids) => {
+      const kept = ids.filter((id) => issues.rows.some((row) => row.goodsIssueId === id));
+      return kept.length === ids.length ? ids : kept;
+    });
   }, [issues.isPending, issues.rows]);
 
   const lotSet = new Set(lotIds);
@@ -143,7 +145,9 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
 
   const isLoading = (target.kind === 'row' && decisionLots.isPending) || issues.isPending;
   const isError = decisionLots.isError || issues.isError;
-  const selected = issues.rows.find((row) => row.goodsIssueId === selectedId) ?? null;
+  const selected = issues.rows.filter((row) => selectedIds.includes(row.goodsIssueId));
+  const approvalOf = (row: IssueRow) =>
+    row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId);
 
   return (
     <div className="stock-status-disposal-tab">
@@ -182,8 +186,8 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
             label={messages.stockStatus.detailTabs.disposal}
             columns={columns}
             rows={visible}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
+            selectedIds={selectedIds}
+            onSelect={setSelectedIds}
             emptyTitle={t.tab.empty}
           />
           {total > TAB_PAGE_SIZE && (
@@ -191,11 +195,13 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
               meta={{ page: current, size: TAB_PAGE_SIZE, total }}
               onChangePage={(next) => {
                 setPage(next);
-                setSelectedId(null);
+                setSelectedIds([]);
               }}
             />
           )}
-          {total > 0 && <IssuePanel issue={selected} onChanged={onChanged} />}
+          {total > 0 && (
+            <IssueSelectionPanel issues={selected} approvalOf={approvalOf} onChanged={onChanged} />
+          )}
         </>
       )}
     </div>
