@@ -18229,13 +18229,15 @@ dialog.layout-editor-dialog {
  */
 .stock-status-balance-table thead th[data-align='center'] .col-head,
 .stock-status-row-detail-table thead th[data-align='center'] .col-head,
-.stock-status-history-table thead th[data-align='center'] .col-head {
+.stock-status-history-table thead th[data-align='center'] .col-head,
+.stock-status-count-table thead th[data-align='center'] .col-head {
   position: relative;
 }
 
 .stock-status-balance-table thead th[data-align='center'] .col-grip,
 .stock-status-row-detail-table thead th[data-align='center'] .col-grip,
-.stock-status-history-table thead th[data-align='center'] .col-grip {
+.stock-status-history-table thead th[data-align='center'] .col-grip,
+.stock-status-count-table thead th[data-align='center'] .col-grip {
   position: absolute;
   top: 50%;
   left: calc(100% + var(--space-1));
@@ -18244,13 +18246,15 @@ dialog.layout-editor-dialog {
 
 .stock-status-balance-table thead th[data-align='center'] > button,
 .stock-status-row-detail-table thead th[data-align='center'] > button,
-.stock-status-history-table thead th[data-align='center'] > button {
+.stock-status-history-table thead th[data-align='center'] > button,
+.stock-status-count-table thead th[data-align='center'] > button {
   padding-inline: 6px;
 }
 
 .stock-status-balance-table thead th[data-align='center'] > button > svg,
 .stock-status-row-detail-table thead th[data-align='center'] > button > svg,
-.stock-status-history-table thead th[data-align='center'] > button > svg {
+.stock-status-history-table thead th[data-align='center'] > button > svg,
+.stock-status-count-table thead th[data-align='center'] > button > svg {
   position: absolute;
   top: 50%;
   right: 12px;
@@ -45912,6 +45916,20 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
   > tbody
   > tr
   > td[data-align='center'] {
+  text-align: center !important;
+}
+
+/*
+ * 현황 관리 「실사 이력」의 실사 목록 — 본문칸도 모두 가운데(omf-all-around#393 · 사용자 지시 2026-12-03).
+ * 위 「본문칸 왼쪽」 규칙보다 무거워야 이긴다(계측기 마스터 목록과 같은 방식).
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  .stock-status-count-table.stock-status-count-table.stock-status-count-table.stock-status-count-table
+  table
+  > tbody
+  > tr
+  > td {
   text-align: center !important;
 }
 

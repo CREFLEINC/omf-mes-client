@@ -200,7 +200,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     notFoundDescription: 'Đã bị xóa hoặc số trên địa chỉ không đúng.',
     openWarehouseNote: 'Không thể chọn kho đang có kiểm kê đang tiến hành.',
     openNoWarehouse: 'Không có kho nào có thể mở kiểm kê — tất cả kho đều có kiểm kê đang tiến hành.',
-    subTabs: { detail: 'Chi tiết kiểm kê', uncounted: 'Vị trí chưa kiểm', input: 'Nhập kiểm kê' },
+    subTabs: { detail: 'Chi tiết kiểm kê', input: 'Nhập kiểm kê' },
     plannedFromPlaceholder: 'Nhập ngày bắt đầu kế hoạch',
     plannedToPlaceholder: 'Nhập ngày kết thúc kế hoạch',
     blindColumn: 'Kiểm kê mù',
@@ -217,7 +217,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     noCountsDescription: 'Bắt đầu bằng nút [Mở kiểm kê] ở phía trên.',
     noSelectionTitle: 'Chọn một kiểm kê để xem chi tiết',
     pickRowTitle: 'Chọn một dòng ở danh sách bên trái để nhập kiểm kê',
-    pickRowDescription: 'Cũng có thể chọn vị trí trong danh sách vị trí chưa kiểm kê.',
     closeReasons: {
       COUNT_REMAINING: (remaining: number): string =>
         `Không thể chốt — còn ${String(remaining)} dòng chưa kiểm kê`,

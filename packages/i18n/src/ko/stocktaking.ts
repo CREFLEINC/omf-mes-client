@@ -410,7 +410,7 @@ export const stocktaking = {
     notFoundDescription: '지워졌거나 주소의 번호가 잘못됐습니다.',
     openWarehouseNote: '진행 중 실사가 있는 창고는 고를 수 없습니다.',
     openNoWarehouse: '실사를 열 수 있는 창고가 없습니다 — 모든 창고에 진행 중 실사가 있습니다.',
-    subTabs: { detail: '실사 상세', uncounted: '미실사 위치', input: '실사 입력' },
+    subTabs: { detail: '실사 상세', input: '실사 입력' },
     plannedFromPlaceholder: '계획일 시작 날짜를 입력하세요',
     plannedToPlaceholder: '계획일 종료 날짜를 입력하세요',
     blindColumn: '블라인드 유무',
@@ -427,7 +427,6 @@ export const stocktaking = {
     noCountsDescription: '위쪽 [실사 개시]로 시작합니다.',
     noSelectionTitle: '실사를 고르면 상세가 보입니다',
     pickRowTitle: '왼쪽 목록에서 줄을 고르면 실사 입력이 보입니다',
-    pickRowDescription: '미실사 위치 목록에서 위치를 골라도 됩니다.',
     closeReasons: {
       COUNT_REMAINING: (remaining: number): string =>
         `마감할 수 없음 — 실사하지 않은 줄 ${String(remaining)}건`,

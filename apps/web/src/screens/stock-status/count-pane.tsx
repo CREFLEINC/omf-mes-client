@@ -98,7 +98,7 @@ const nextCountSort = (next: SortState | null): CountSortKey =>
     : 'plannedDate,asc';
 
 /** 「실사 이력」 안의 작은 탭(사용자 지시 2026-12-03). */
-export type CountSubTab = 'detail' | 'uncounted' | 'input';
+export type CountSubTab = 'detail' | 'input';
 
 export interface CountPaneProps {
   scope: StockScope;
@@ -434,7 +434,7 @@ export const CountPane = ({
         </div>
       ) : (
         <>
-          <div ref={fitList.ref} className="wide-table" style={resizableList.style}>
+          <div ref={fitList.ref} className="wide-table stock-status-count-table" style={resizableList.style}>
             <SelectableTable
               columns={fitList.columns}
               rows={listRows}
@@ -632,7 +632,7 @@ export const CountPane = ({
     );
   };
 
-  /* ---------- 미실사 위치 ---------- */
+  /* ---------- 미실사 위치 목록 — 실사 입력에서 위치를 아직 고르지 않았을 때 위치 고르기 아래에 보인다(사용자 지시 2026-12-03). ---------- */
   const uncountedBlock = (): ReactNode => {
     if (detail === undefined) return null;
 
@@ -743,9 +743,13 @@ export const CountPane = ({
       return (
         <>
           {locationPicker}
-          <DetailBlock title={ts.inputTitle} hideTitle>
-            <PickEmpty title={ts.pickRowTitle} description={ts.pickRowDescription} />
-          </DetailBlock>
+          {state.isActive ? (
+            uncountedBlock()
+          ) : (
+            <DetailBlock title={ts.inputTitle} hideTitle>
+              <PickEmpty title={ts.pickRowTitle} description={ts.closedReadOnly} />
+            </DetailBlock>
+          )}
         </>
       );
     }
@@ -902,13 +906,13 @@ export const CountPane = ({
   return (
     <>
       {listBlock}
-      {/* 실사 상세 · 미실사 위치 · 실사 입력은 작은 탭으로 나눈다(사용자 지시 2026-12-03). */}
+      {/* 실사 상세 · 실사 입력은 작은 탭으로 나눈다 — 미실사 위치는 실사 입력 안으로 합쳤다(사용자 지시 2026-12-03). */}
       {(countId !== null || state.isNotFound) && (
         /* 위 목록 쪽 넘기기와 줄로 갈라 두고, 탭 막대는 다른 탭과 같은 공용 Tabs 밑줄을 쓴다(사용자 지시 2026-12-03). */
         <div className="stock-status-detail-block is-divided stock-status-count-subtabs">
         {countHead()}
         <Tabs
-          aria-label={`${ts.subTabs.detail} · ${ts.subTabs.uncounted} · ${ts.subTabs.input}`}
+          aria-label={`${ts.subTabs.detail} · ${ts.subTabs.input}`}
           items={[
             {
               value: 'detail',
@@ -916,8 +920,8 @@ export const CountPane = ({
               content: subTab === 'detail' ? detailBlock() : null,
             },
             {
-              value: 'uncounted',
-              label: ts.subTabs.uncounted,
+              value: 'input',
+              label: ts.subTabs.input,
               ...(detail !== undefined && state.isActive && detail.summary.uncountedCount > 0
                 ? {
                     badge: (
@@ -927,18 +931,12 @@ export const CountPane = ({
                     ),
                   }
                 : {}),
-              content: subTab === 'uncounted' ? uncountedBlock() : null,
-            },
-            {
-              value: 'input',
-              label: ts.subTabs.input,
               content: subTab === 'input' ? inputBlock() : null,
             },
           ]}
           value={subTab}
           onChange={(next) => {
-            const nextTab: CountSubTab =
-              next === 'uncounted' ? 'uncounted' : next === 'input' ? 'input' : 'detail';
+            const nextTab: CountSubTab = next === 'input' ? 'input' : 'detail';
 
             if (nextTab === subTab) return;
             /* 실사 입력을 떠날 때 저장하지 않은 입력이 있으면 버릴지 묻는다(부록 A). */
