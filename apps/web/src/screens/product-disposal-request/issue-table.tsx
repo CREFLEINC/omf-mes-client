@@ -1,9 +1,26 @@
 import { type Column, EmptyState, type SortState, Table } from '@crefle/web-ui';
+import type { MouseEvent } from 'react';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 import type { IssueRow } from './types';
+
+/** 줄 안에서 제 일을 받는 것 — 여기를 누른 것은 줄 고르기로 넘기지 않는다. */
+const INTERACTIVE =
+  'button, a, input, select, textarea, label, [role="checkbox"], [role="combobox"], [role="button"]';
+
+/**
+ * 줄 아무 곳이나 누르면 그 줄의 선택칸을 누른다(사용자 지시 · omf-all-around#395) — 고르기 · 풀기는 선택칸의 것 그대로다.
+ */
+const toggleRowCheckbox = (event: MouseEvent<HTMLDivElement>): void => {
+  const target = event.target;
+  if (!(target instanceof Element) || target.closest(INTERACTIVE) !== null) return;
+  target
+    .closest('tbody tr')
+    ?.querySelector<HTMLInputElement>('input[type="checkbox"]:not(:disabled)')
+    ?.click();
+};
 
 /** 선택칸이 쓰는 폭 — 열 목록 밖이라 맞출 때 뺀다. */
 const SELECT_COLUMN_WIDTH = 48;
@@ -43,7 +60,12 @@ export const IssueTable = ({
   const fit = useFitColumns(resizable.columns, { scrollX: true, reserve: SELECT_COLUMN_WIDTH });
 
   return (
-    <div ref={fit.ref} className="wide-table" style={resizable.style}>
+    <div
+      ref={fit.ref}
+      className="wide-table disposal-issue-table"
+      style={resizable.style}
+      onClick={toggleRowCheckbox}
+    >
       <Table
         density="compact"
         aria-label={label}

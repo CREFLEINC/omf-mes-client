@@ -317,6 +317,10 @@ export const BalanceFilterBar = ({
               onToggle={more.toggle}
               count={moreCount}
             />
+            {/* [조건 더보기] | [일괄 폐기] — 조회 단추 묶음과 다른 일이라 선으로 가른다(사용자 지시 · omf-all-around#395). */}
+            {trailingAction !== undefined && (
+              <span className="inspection-standard-filter-divider" aria-hidden />
+            )}
             {trailingAction}
           </div>
         </div>

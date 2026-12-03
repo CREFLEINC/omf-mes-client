@@ -1,6 +1,6 @@
 import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { HistoryPane } from './history-pane';
@@ -39,6 +39,11 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
   const [view, setView] = useState<IssueHistoryView>(DEFAULT_HISTORY_VIEW);
   const [selectedIssueIds, setSelectedIssueIds] = useState<number[]>([]);
   const issueReasons = useIssueReasonCodes();
+  /* 팝업 제목 줄 — 「⋯」(배치)를 그 오른쪽 끝에 넣는다(사용자 지시). 팝업이 그려진 뒤에야 잡힌다. */
+  const [titleBar, setTitleBar] = useState<HTMLElement | null>(null);
+  const dialogRef = useCallback((dialog: HTMLDialogElement | null) => {
+    setTitleBar(dialog?.querySelector<HTMLElement>("[class*='_header_']") ?? null);
+  }, []);
 
   const history = useIssueHistory(page, itemTypeCodes, search, view);
   /*
@@ -75,7 +80,8 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
   return (
     <>
       <Dialog
-        className="disposal-batch-dialog"
+        ref={dialogRef}
+        className="disposal-batch-dialog dialog-icon-delete-sweep"
         open={!isRequesting}
         size="lg"
         onClose={onClose}
@@ -87,6 +93,17 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
           </Button>
         }
       >
+        {canRequest && (
+          <div className="disposal-batch-head">
+            <Button
+              size="sm"
+              leadingIcon={<Icon name="delete_sweep" size={18} />}
+              onClick={() => setIsRequesting(true)}
+            >
+              {t.request.open}
+            </Button>
+          </div>
+        )}
         <HistoryPane
           rows={rows}
           page={history.data?.page ?? { page, size: view.size, total: 0 }}
@@ -100,17 +117,7 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
             setPage(1);
             setSelectedIssueIds([]);
           }}
-          toolbar={
-            canRequest ? (
-              <Button
-                size="sm"
-                leadingIcon={<Icon name="delete_sweep" size={18} />}
-                onClick={() => setIsRequesting(true)}
-              >
-                {t.request.open}
-              </Button>
-            ) : undefined
-          }
+          layoutTarget={titleBar}
           search={search}
           onSearch={(next) => {
             setSearch(next);

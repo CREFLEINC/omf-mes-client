@@ -18225,8 +18225,27 @@ dialog.disposal-batch-dialog {
   max-width: min(120rem, calc(100vw - var(--space-8)));
 }
 
-dialog.disposal-batch-dialog .list-detail-toolbar {
+/* 위 줄 오른쪽 [폐기 요청]. */
+.disposal-batch-head {
+  display: flex;
+  justify-content: flex-end;
   margin-bottom: var(--space-3);
+}
+
+/* 제목 줄 — 제목 왼쪽, 「⋯」(배치)는 오른쪽 끝(뒤 화면의 탭 줄 「⋯」과 같은 자리 · 사용자 지시). */
+dialog.disposal-batch-dialog [class*='_header_'] {
+  display: flex;
+  align-items: center;
+}
+
+dialog.disposal-batch-dialog [class*='_header_'] > .more-menu,
+dialog.disposal-batch-dialog [class*='_header_'] > :last-child:not([class*='_title_']) {
+  margin-left: auto;
+}
+
+/* 폐기 전표 표 — 줄 아무 곳이나 누르면 고른다(사용자 지시). */
+.disposal-issue-table tbody tr {
+  cursor: pointer;
 }
 
 /* 처리 이력 표 — 공용 최소 폭(58rem)이 목록 칸보다 넓어 사유 칸이 잘렸다. 열 폭 합만큼만 둔다. */
@@ -47321,6 +47340,10 @@ dialog[class*='dialog-icon-'] [class*='_header_'] > [class*='_title_'] {
 
 .dialog-icon-delete {
   --dialog-title-icon: 'delete';
+}
+
+.dialog-icon-delete-sweep {
+  --dialog-title-icon: 'delete_sweep';
 }
 
 .dialog-icon-undo {

@@ -22,8 +22,8 @@ export interface HistoryPaneProps {
   /** 한 쪽 건수(10 · 20 · 50) · 출고일시 정렬 — 바꾸면 서버가 다시 준다. */
   view: IssueHistoryView;
   onChangeView: (view: IssueHistoryView) => void;
-  /** 조회 상자 위 오른쪽 줄 — 「⋯」(배치) 왼쪽에 선다([폐기 요청]). */
-  toolbar?: ReactNode;
+  /** 「⋯」(배치)를 둘 상자 — 팝업 제목 줄. 아직 없으면(`null`) 조회 상자 위에 잠깐 선다. */
+  layoutTarget: HTMLElement | null;
   search: IssueHistorySearch;
   onSearch: (search: IssueHistorySearch) => void;
   selectedIds: readonly number[];
@@ -116,7 +116,7 @@ export const HistoryPane = ({
   onChangePage,
   view,
   onChangeView,
-  toolbar,
+  layoutTarget,
   search,
   onSearch,
   selectedIds,
@@ -237,9 +237,8 @@ export const HistoryPane = ({
       storageKey="omf-mes:disposal-batch:history"
       /* [일괄 폐기] 팝업(75rem) 안이라 종전 화면의 4:6 으로는 전표 번호 칸이 밀려난다 — 목록을 넓게 둔다. */
       initialRatio={0.68}
-      /* 팝업 안 — 「⋯」(배치)를 뒤 화면 탭 줄로 보내지 않고 팝업 위 줄에 세운다. */
-      hubActions={false}
-      toolbar={toolbar}
+      /* 팝업 안 — 「⋯」(배치)를 뒤 화면 탭 줄로 보내지 않고 팝업 제목 줄 오른쪽 끝에 세운다(사용자 지시). */
+      actionsTarget={layoutTarget}
       filter={{
         label: t.search.label,
         content: <SearchBar applied={search} onSearch={onSearch} />,

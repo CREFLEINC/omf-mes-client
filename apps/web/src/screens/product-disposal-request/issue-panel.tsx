@@ -13,7 +13,7 @@ import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
-import { InfoLabel, InfoTip } from '../../patterns/info-tip';
+import { InfoLabel } from '../../patterns/info-tip';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { SaveErrorBanner } from '../../patterns/master';
 import { progressSummary, toProgressSteps } from './approval-progress';
@@ -288,10 +288,7 @@ export const IssuePanel = ({ issue, onChanged }: IssuePanelProps) => {
     <>
       <div className="pane-block">
         <h3>
-          <span className="info-label">
-            {t.approval.title}
-            <InfoTip text={t.approvalWhere} />
-          </span>
+          {t.approval.title}
         </h3>
         {issue.approvalRequestId === null ? (
           <p className="field-note">{t.approval.notSubmitted}</p>

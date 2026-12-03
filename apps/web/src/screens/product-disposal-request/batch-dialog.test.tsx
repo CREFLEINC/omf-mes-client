@@ -1072,8 +1072,23 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     expect(lists.at(-1)).toContain('sort=issuedAt,asc');
   });
 
+  it('줄 아무 곳이나 누르면 그 줄이 골라지고, 다시 누르면 풀린다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <DisposalBatchDialog scope="product" onClose={() => undefined} onChanged={() => undefined} />,
+      { fetch: buildFetch({ historyRows: [DETAIL.goodsIssue] }) },
+    );
+
+    const table = await screen.findByRole('table', { name: t.panes.history });
+    const row = within(table).getAllByRole('row')[1]!;
+    await user.click(within(row).getAllByRole('cell').at(-1)!);
+    expect(within(row).getByRole('checkbox')).toBeChecked();
+    await user.click(within(row).getAllByRole('cell').at(-1)!);
+    expect(within(row).getByRole('checkbox')).not.toBeChecked();
+  });
+
   /* 팝업 안 「⋯」(배치)는 뒤 화면 탭 줄로 가지 않는다 — 뒤 화면에 「⋯」이 하나 더 생기던 결함(사용자 지시). */
-  it('배치 「⋯」은 탭 줄이 있어도 팝업 안에 선다', async () => {
+  it('배치 「⋯」은 탭 줄이 있어도 팝업 안(제목 줄)에 선다', async () => {
     const hub = document.createElement('div');
     hub.id = 'hub-actions';
     document.body.append(hub);
@@ -1086,7 +1101,7 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
       const dialog = await screen.findByRole('dialog', { name: t.batch.title });
       await screen.findByRole('table', { name: t.panes.history });
       expect(hub.childElementCount).toBe(0);
-      expect(dialog.querySelector('.list-detail-toolbar button')).not.toBeNull();
+      expect(dialog.querySelector('button[aria-expanded]')).not.toBeNull();
     } finally {
       hub.remove();
     }

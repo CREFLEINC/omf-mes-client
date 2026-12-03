@@ -43,10 +43,10 @@ export interface ListDetailWorkspaceProps {
    */
   visible?: boolean;
   /**
-   * `false` 면 칩 · 「⋯」을 탭 줄로 보내지 않고 조회 조건 위 오른쪽 줄에 세운다 — 팝업 안 목록 | 상세처럼 뒤 화면의 탭 줄에
-   * 끼면 안 될 때(omf-all-around#395). 주지 않으면 종전과 같다.
+   * 칩 · 「⋯」을 탭 줄 대신 둘 상자 — 팝업 안 목록 | 상세처럼 뒤 화면의 탭 줄에 끼면 안 될 때(omf-all-around#395 · 팝업 제목 줄).
+   * `null`(아직 없음)이면 조회 조건 위 오른쪽 줄에 선다. 주지 않으면 종전과 같다(탭 줄).
    */
-  hubActions?: boolean;
+  actionsTarget?: HTMLElement | null;
 }
 
 /**
@@ -64,13 +64,13 @@ export const ListDetailWorkspace = ({
   list,
   detail,
   visible = true,
-  hubActions = true,
+  actionsTarget,
 }: ListDetailWorkspaceProps) => {
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit(`${storageKey}:split`, initialRatio);
   const layout = useSplitOrientation(orientationKey ?? `${storageKey}:split-orientation`);
   const foundHubTarget = useHubActionsTarget();
-  const hubTarget = hubActions ? foundHubTarget : null;
+  const hubTarget = actionsTarget === undefined ? foundHubTarget : actionsTarget;
   const rootRef = useRef<HTMLDivElement>(null);
   /*
    * 처음 그릴 때는 탭 줄 자리를 아직 못 찾아 「⋯」 · 칩이 조회 상자 위에 잠깐 섰다가 탭 줄로 옮겨 간다 — 목록 | 상세가
@@ -110,7 +110,7 @@ export const ListDetailWorkspace = ({
       orientation={layout.orientation}
       onChange={layout.change}
       inline
-      {...(hubActions ? {} : { hub: false })}
+      {...(actionsTarget === undefined ? {} : { target: actionsTarget })}
     />
   );
 
