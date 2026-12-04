@@ -4,6 +4,10 @@ import {
   MANAGEMENT_CODE_MAX,
   activeLots,
   canReplace,
+  canUnpick,
+  unpickReasonProblem,
+  UNPICK_REASONS,
+  DEFAULT_UNPICK_REASON,
   chooseLine,
   codeProblem,
   lineTiles,
@@ -58,6 +62,7 @@ const line = (overrides: Partial<ShipmentRequestLine> = {}): ShipmentRequestLine
   lots: [],
   /* 피처 012 — 줄 출고 창고. 옛 줄(창고 미지정)과 같다. */
   warehouse: null,
+  unpickedLots: [],
   ...overrides,
 });
 
@@ -164,6 +169,33 @@ describe('[교체]', () => {
 
   it('US2-2 빠져도 목표 이상이면 다시 받지 않는다', () => {
     expect(replaceEffect(line({ pickedQty: 150 }), lot({ pickedQty: 30 })).receive).toBe(0);
+  });
+});
+
+describe('[빼기](omf-all-around#403)', () => {
+  it('피킹 중이고 불합격이 아닌 LOT 에만 있다 — 합격·보류·검사 전은 뺄 수 있다', () => {
+    expect(canUnpick(lot())).toBe(true);
+    expect(canUnpick(lot({ oqcLotStatus: 'ACCEPTED' }))).toBe(true);
+    expect(canUnpick(lot({ oqcLotStatus: 'HELD' }))).toBe(true);
+    expect(canUnpick(lot({ oqcLotStatus: 'REJECTED' }))).toBe(false);
+  });
+
+  it('출하된 LOT 이나 교체한 LOT 에는 없다', () => {
+    expect(canUnpick(lot({ statusCode: 'SHIPPED' }))).toBe(false);
+    expect(canUnpick(lot({ statusCode: 'REPLACED' }))).toBe(false);
+  });
+
+  it('사유는 「잘못 스캔」이 맨 앞이고 미리 골라져 있다', () => {
+    expect(UNPICK_REASONS[0]).toBe('WRONG_SCAN');
+    expect(DEFAULT_UNPICK_REASON).toBe('WRONG_SCAN');
+  });
+
+  it('기타만 글이 있어야 하고, 글은 200자까지다', () => {
+    expect(unpickReasonProblem('WRONG_SCAN', '')).toBeNull();
+    expect(unpickReasonProblem('OTHER', '  ')).toBe('required');
+    expect(unpickReasonProblem('OTHER', '고객 요청')).toBeNull();
+    expect(unpickReasonProblem('OTHER', 'ㄱ'.repeat(200))).toBeNull();
+    expect(unpickReasonProblem('OTHER', 'ㄱ'.repeat(201))).toBe('tooLong');
   });
 });
 

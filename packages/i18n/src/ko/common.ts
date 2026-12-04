@@ -159,8 +159,9 @@ export const common = {
     listCollapse: '목록 접기',
     listExpand: '목록 펼치기',
     layoutLabel: '목록·상세 배치', // ui-check-ignore: C-13 사용자 지시 문구(2026-10-26 · #185)
-    layoutSideBySide: '좌우 배치',
-    layoutStacked: '상하 배치',
+    /** 배치 붙임 단추의 칸 — 묶음 이름(layoutLabel)이 「배치」를 말하므로 짧게(사용자 지시 2026-12-04). */
+    layoutSide: '좌우',
+    layoutStack: '상하',
     /** 검사 입력 단계(PQC · OQC · #197) — IQC 와 같은 말. */
     stepConfirm: '확정',
     stepChange: '펼쳐서 수정',

@@ -463,3 +463,41 @@
 .picking-lot__split {
   color: var(--on-surface-variant);
 }
+
+/*
+ * 피킹 빼기 사유(omf-all-around#403) — 네 값이라 두 칸씩 서는 칸(임시 적치 사유와 같은 생김새). 장갑 낀 손이 짚을 48px,
+ * 고른 칸은 굵은 차콜 테두리. 라디오는 그대로 두고 생김새만 바꾼다.
+ */
+.picking-unpick__reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  margin-top: var(--space-3, 12px);
+}
+
+.picking-unpick__label {
+  font: var(--type-label-lg);
+  color: var(--on-surface-muted);
+}
+
+.picking-unpick__reasons [role='radiogroup'] {
+  display: grid;
+  /* 한 줄에 하나 — 두 칸이면 390px 폭에서 「선입선출 어김」이 「어 / 김」으로 끊긴다(셸이 아무 데서나 접는다). */
+  grid-template-columns: 1fr;
+  gap: var(--space-2, 8px);
+}
+
+.picking-unpick__reasons label:has(> input[type='radio']) {
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.picking-unpick__reasons label:has(> input[type='radio']:checked) {
+  border: 2px solid var(--on-surface);
+  padding: calc(var(--space-2, 8px) - 1px) calc(var(--space-3, 12px) - 1px);
+  font-weight: 600;
+}

@@ -27,8 +27,11 @@ export interface SortState {
   direction: SortDirection;
 }
 
-/** 계약의 기본값과 같다 — 화면이 아무것도 고르지 않았을 때 서버가 쓰는 순서다. */
-export const DEFAULT_SORT: SortState = { key: 'priorityNo', direction: 'asc' };
+/**
+ * 화면의 기본 순서 — 계획 시작이 이른 것부터(사용자 지시 2026-12-04 「W/O 번호 말고 계획 시작일로 정렬」).
+ * 조회 기간도 계획 시작일이라 기간 첫날의 W/O 가 맨 위에 온다. 일정 보기와 같은 순서다.
+ */
+export const DEFAULT_SORT: SortState = { key: 'plannedStartAt', direction: 'asc' };
 
 /**
  * 기간이 넓은가 — 달성률 정렬을 허용할지 가르는 값이다.

@@ -110,6 +110,7 @@ export const RequestView = ({
   onShowProgress,
 }: RequestViewProps) => {
   const noteId = useId();
+  const warehouseFieldId = useId();
   const [warehouse, setWarehouse] = useState(String(productionWarehouses[0]?.warehouseId ?? ''));
   const [remarks, setRemarks] = useState('');
   const [lines, setLines] = useState<DraftLine[]>(() => [emptyLine()]);
@@ -208,35 +209,44 @@ export const RequestView = ({
     String(itemId);
 
   return (
-    <section className="replenishment-request" aria-label={tr.title}>
-      {/* 만들면 바로 피킹 목록에 나간다는 것은 제목 옆 ⓘ 로 — 늘 펼쳐 둘 문장은 아니다(관리웹 정리 시안 A). */}
-      <header className="replenishment-section-head">
-        <h2 className="subsection-title">{tr.title}</h2>
-        <InfoTip text={tr.lead} />
-      </header>
-      <div className="replenishment-filter-row filter-field-surface">
-        <Select
-          aria-label={tr.productionWarehouse}
-          value={warehouse}
-          options={productionWarehouses.map((row) => ({
-            value: String(row.warehouseId),
-            label: row.warehouseName,
-          }))}
-          onChange={(value) => {
-            create.reset();
-            setWarehouse(value);
-            setLines([emptyLine()]);
-          }}
-        />
-        <TextField
-          aria-label={tr.remarks}
-          placeholder={tr.remarks}
-          value={remarks}
-          onChange={(event) => setRemarks(event.target.value)}
-        />
+    <section className="pane replenishment-request" aria-label={tr.title}>
+      {/*
+       * 머리 한 줄 — 생산 창고 · 메모(칸 위에 이름, 조회 줄과 같은 모양). 구획 제목은 두지 않는다 — 탭 막대의 [요청] 보기가
+       * 이름을 대신한다(사용자 지시 2026-12-04 「compact 하게」). 만들면 바로 피킹 목록에 나간다는 것은 생산 창고 이름 옆 ⓘ.
+       */}
+      <div className="filter-bar replenishment-request-head filter-field-surface">
+        <div className="field-cell filter-field-place">
+          <span className="info-label">
+            <label className="field-label" htmlFor={warehouseFieldId}>
+              {tr.productionWarehouse}
+            </label>
+            <InfoTip text={tr.lead} />
+          </span>
+          <Select
+            id={warehouseFieldId}
+            aria-label={tr.productionWarehouse}
+            value={warehouse}
+            options={productionWarehouses.map((row) => ({
+              value: String(row.warehouseId),
+              label: row.warehouseName,
+            }))}
+            onChange={(value) => {
+              create.reset();
+              setWarehouse(value);
+              setLines([emptyLine()]);
+            }}
+          />
+        </div>
+        <div className="field-cell filter-field-lg">
+          <TextField
+            label={tr.remarks}
+            value={remarks}
+            onChange={(event) => setRemarks(event.target.value)}
+          />
+        </div>
       </div>
       {errorBanner}
-      <div className="replenishment-table-scroll">
+      <div className="replenishment-table-scroll replenishment-box">
         <table className="replenishment-table" aria-label={tr.title}>
           <thead>
             <tr>

@@ -38003,6 +38003,8 @@ export interface paths {
           plannedShiftId?: number;
           /** @description 품목 코드·이름 부분 일치(대소문자 무시). 앞뒤 공백은 떼고, 비면 걸지 않는다. W/O 진행현황 조회의 품목 검색 칸(omf-mes-server#1232) */
           itemQ?: string;
+          /** @description itemQ 와 함께 쓴다 — 참이면 itemQ 에 맞는 품목에 더해 그 품목 BOM 의 하위 품목(자식 · 손자 … 모든 단계) W/O 도 낸다. itemQ 가 없거나 비면 무시한다. 펼치는 BOM 은 지금 쓸 수 있는 개정(BOM 목록 usableOnly 와 같은 판정)이고 공장은 가리지 않는다. 다른 조건과 AND 로 걸리고 쪽 수 · 요약(withSummary)도 같은 조건으로 센다. 순환 BOM 은 이미 본 품목을 다시 펼치지 않는다. W/O 진행현황 조회의 「BOM 하위 품목 포함」(omf-mes-server#1252) */
+          includeBomChildren?: boolean;
           /** @description 작업지시 유형으로 거른다 — NORMAL(양산) · EMERGENCY(긴급) · REWORK(재작업). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=WORK_ORDER_TYPE 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. ⛔ 시스템 소유다 — 고객이 W-06-06 공통코드 마스터에서 이 값을 편집하면 안 된다. 계약 자신이 「이 값으로 갈리는 것이 셋」이라 적어 두었다. */
           workOrderTypeCode?: string;
           /** @description 이 작업지시 유형을 뺀다 — workOrderTypeCode 의 반대쪽이다. POP 작업 시작 화면(P-02-01)의 「전체 작업지시」 탭이 EMERGENCY 를 빼고 묻는다 — 긴급은 「긴급 작업지시」 탭에만 보인다(사용자 지시 2026-11-19). ⛔ 응답을 화면이 거르는 것으로는 성립하지 않는다 — 목록이 쪽 단위다. 근거: omf-all-around#330 */
@@ -46609,6 +46611,104 @@ export interface paths {
           };
         };
         /** @description 충돌 — LOT_NOT_REJECTED(판정이 불합격이 아님 · PICKED 아님 · 출하 완료 뒤) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ShipmentConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/shipment-request-lots/{shipmentRequestLotId}:unpick': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 피킹 LOT 빼기
+     * @description PDA [빼기](M-04-01) — 잘못 집은 LOT 을 지시서에서 뺀다. 한 트랜잭션에서 그 LOT 의 예약을 모두 풀고(잔액 피킹분 → 가용, 예약 released) 피킹 LOT 행을 UNPICKED(시각·작업자·사유)로 둔다. LOT 품질 상태·OQC 결과·출하 관리 코드는 바꾸지 않는다 — 같은 LOT 을 같은 지시서에 다시 집으면 그 판정이 다시 적용된다. 라인은 다시 피킹을 받는다. 근거: omf-all-around#403
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 관리웹도 같은 오퍼레이션을 부르는 자리에서는 선택이다 — 관리웹은 계정 토큰으로 오므로 서버가 인증 주체에서 행위자를 푼다. 단말 토큰으로 온 요청에 이 헤더가 없으면 서버가 거부한다. 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No'?: components['parameters']['WorkerNoOptional'];
+        };
+        path: {
+          shipmentRequestLotId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ShipmentLotUnpick'];
+        };
+      };
+      responses: {
+        /** @description 뺌 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ShipmentLotUnpickResult'];
+          };
+        };
+        /** @description 본문이 잘못됐다 — 사유 없음·기타인데 글 없음·200자 초과 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한이 없다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 피킹 LOT 이 없다 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 충돌 — LOT_NOT_UNPICKABLE(PICKED 아님 · OQC 불합격 → [교체]) */
         409: {
           headers: {
             [name: string]: unknown;
@@ -74185,6 +74285,8 @@ export interface components {
       overQty: number;
       /** @description 피킹 LOT 행(교체 이력 포함 · 피처 010). picks 는 예약 행 그대로다. */
       lots: components['schemas']['ShipmentRequestLot'][];
+      /** @description 피킹에서 뺀 LOT 이력(omf-all-around#403) — 오래된 것부터. 관리웹 지시서 상세가 읽기 전용으로 보인다. */
+      unpickedLots: components['schemas']['ShipmentLotUnpickRecord'][];
       /**
        * @description 품목 코드(표시용 · 피처 010)
        * @example FG-A100
@@ -74295,6 +74397,7 @@ export interface components {
         | 'LOT_ALREADY_PICKED'
         | 'NO_LINE_FOR_ITEM'
         | 'LOT_NOT_REJECTED'
+        | 'LOT_NOT_UNPICKABLE'
         | 'COMPLETION_BLOCKED'
         | 'ALREADY_COMPLETED'
         | 'ERP_ALREADY_SENT'
@@ -74735,6 +74838,84 @@ export interface components {
       replacedLot: components['schemas']['ShipmentRequestLot'];
       /** @example NC-20261118-0001 */
       nonconformanceNo: string | null;
+      line: components['schemas']['ShipmentRequestLine'];
+    };
+    /** @description 피킹 빼기 본문(omf-all-around#403) — 사유는 늘 보낸다. PDA 는 「잘못 스캔」을 미리 골라 둔다. 기타(OTHER)는 사유 글 필수. */
+    ShipmentLotUnpick: {
+      /**
+       * @description WRONG_SCAN 잘못 스캔 · FIFO_VIOLATION 선입선출 어김 · CUSTOMER_LOT_MISMATCH 고객 지정 LOT 아님 · OTHER 기타. ⛔ 고객이 늘리는 공통코드가 아니다(설계가 정하는 업무 코드).
+       * @example WRONG_SCAN
+       * @enum {string}
+       */
+      reasonCode: 'WRONG_SCAN' | 'FIFO_VIOLATION' | 'CUSTOMER_LOT_MISMATCH' | 'OTHER';
+      /**
+       * @description 사유 글(≤200자) — 기타일 때 필수, 다른 사유엔 덧붙임
+       * @example 값
+       */
+      reasonText?: string | null;
+    };
+    /** @description 피킹에서 뺀 LOT(logistics.shipment_request_lot · UNPICKED) — 누가·언제·사유. 라인 `lots` 에는 싣지 않는다. */
+    ShipmentLotUnpickRecord: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      shipmentRequestLotId: number;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+      /** @example LOT-0001 */
+      lotNo: string;
+      /**
+       * Format: double
+       * @description 뺄 때까지 잡혀 있던 수량(피킹 때 통째 수량)
+       * @example 40
+       */
+      pickedQty: number;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      uomId: number;
+      /**
+       * @description 뺄 때의 출하 관리 코드(이력) — 다시 집으면 새 행은 빈칸
+       * @example 값
+       */
+      managementCode: string | null;
+      /**
+       * Format: date-time
+       * @example 2026-12-03T03:00:00Z
+       */
+      pickedAt: string;
+      /**
+       * Format: date-time
+       * @example 2026-12-03T03:10:00Z
+       */
+      unpickedAt: string;
+      worker: {
+        /**
+         * Format: int64
+         * @example 1001
+         */
+        workerId: number;
+        /** @example W-001 */
+        workerNo: string;
+        /** @example 작업자 */
+        workerName: string;
+      } | null;
+      /**
+       * @example WRONG_SCAN
+       * @enum {string}
+       */
+      reasonCode: 'WRONG_SCAN' | 'FIFO_VIOLATION' | 'CUSTOMER_LOT_MISMATCH' | 'OTHER';
+      /** @example 값 */
+      reasonText: string | null;
+    };
+    /** @description 피킹 빼기 결과 — 뺀 행(이력)과 다시 피킹을 받는 라인. */
+    ShipmentLotUnpickResult: {
+      unpickedLot: components['schemas']['ShipmentLotUnpickRecord'];
       line: components['schemas']['ShipmentRequestLine'];
     };
     /** @description 출하 관리 코드(FR-020) — 최대 100자, 중복·형식 검사 없음. null·빈 글자는 지운다. */

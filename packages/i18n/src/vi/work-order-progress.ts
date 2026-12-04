@@ -17,8 +17,8 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
   filters: {
     legend: 'Điều kiện tra cứu',
     period: 'Kỳ',
-    from: 'Ngày bắt đầu',
-    to: 'Ngày kết thúc',
+    from: 'Từ ngày bắt đầu kế hoạch',
+    to: 'Đến ngày bắt đầu kế hoạch',
     productionLine: 'Dòng',
     keyword: 'Số W/O',
     keywordPlaceholder: 'Nhập số W/O',
@@ -31,13 +31,14 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     shift: 'Ca',
     chipShift: (value: string): string => `Ca: ${value}`,
     includeCancelled: 'Gồm đã hủy',
+    includeBomChildren: 'Gồm thành phần BOM',
 
     /** ⛔ 「고르지 않음」이 아니라 무엇이 조회되는지를 적는다. */
     all: 'Tất cả',
 
-    periodRequired: 'Tra cứu: Hãy điền kỳ. Cần cả ngày bắt đầu và ngày kết thúc.',
+    periodRequired: 'Tra cứu: Hãy chọn cả hai ngày của kỳ bắt đầu kế hoạch.',
     periodInvalid: 'Tra cứu: Ngày này không có trên lịch. Hãy chọn lại.',
-    periodReversed: 'Tra cứu: Ngày bắt đầu ở sau ngày kết thúc. Hãy đổi chỗ hai ngày.',
+    periodReversed: 'Tra cứu: Ngày "từ" ở sau ngày "đến". Hãy đổi chỗ hai ngày.',
 
     /** ⛔ 넓은 기간을 막지 않는다 — 예고이지 금지가 아니다. */
     periodWide: 'Kỳ vượt quá 3 tháng. Tra cứu có thể chậm.',
@@ -64,6 +65,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
       reworkQty: 'Làm lại',
       achievementRate: 'Tỷ lệ đạt',
       statusCode: 'Trạng thái',
+      plannedStartAt: 'Bắt đầu kế hoạch',
       plannedEndAt: 'Kết thúc kế hoạch',
     },
 

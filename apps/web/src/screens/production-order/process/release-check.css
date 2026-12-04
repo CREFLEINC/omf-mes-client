@@ -276,6 +276,38 @@
   margin-left: var(--space-2);
 }
 
+/* 「연결 문서」 줄 — 문서 유형(표 이름) 아래 요청번호 · 출발 생산 창고 · 상태 · 출고 예정일. 연결 단말기 표와 같은 모양. */
+.release-check-docs {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.release-check-docs table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body-sm);
+}
+.release-check-docs caption {
+  text-align: left;
+  padding-bottom: var(--space-2);
+  font: var(--type-label-sm);
+  color: var(--on-surface-variant);
+}
+.release-check-docs th,
+.release-check-docs td {
+  text-align: left;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--outline-variant);
+  white-space: nowrap;
+}
+.release-check-docs th {
+  background: var(--surface-container);
+}
+.release-check-doc-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+
 @container release-check (max-width: 64rem) {
   .release-check-panes {
     grid-template-columns: minmax(0, 1fr);

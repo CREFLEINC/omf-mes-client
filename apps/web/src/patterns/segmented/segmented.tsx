@@ -5,6 +5,10 @@ export interface SegmentedOption<T extends string> {
   label: string;
   /** Material Symbols 아이콘 이름. 글자 앞에 놓인다. */
   icon?: string;
+  /** 이 칸만 누를 수 없을 때(예: 창이 좁아 좌우 배치를 고를 수 없음). */
+  disabled?: boolean;
+  /** 마우스를 올리면 보일 까닭 — 누를 수 없는 칸에 준다. */
+  title?: string;
 }
 
 export interface SegmentedProps<T extends string> {
@@ -26,7 +30,7 @@ export interface SegmentedProps<T extends string> {
  *
  * 고른 칸을 다시 눌러도 알리지 않는다 — 늘 하나가 골라져 있고, 푸는 동작이 없다.
  *
- * 쓰는 화면: W-02-08 W/O 진행현황 조회. DS 에 같은 부품이 생기면 걷어 낸다(규범 6장 DS 요청 목록).
+ * 쓰는 화면: W-02-08 W/O 진행현황 조회 · 작업계획 · 구매 / 자재 관리와 품질 관리의 목록 · 상세 배치. DS 에 같은 부품이 생기면 걷어 낸다(규범 6장 DS 요청 목록).
  */
 export const Segmented = <T extends string>({
   label,
@@ -45,7 +49,8 @@ export const Segmented = <T extends string>({
           aria-pressed={selected}
           className={selected ? 'segmented-option is-selected' : 'segmented-option'}
           type="button"
-          disabled={disabled}
+          disabled={disabled || option.disabled === true}
+          title={option.title}
           onClick={() => {
             if (!selected) onChange(option.value);
           }}

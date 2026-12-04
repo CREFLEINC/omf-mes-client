@@ -19,6 +19,7 @@ const APPLIED: ProgressFilters = {
   itemQ: '',
   shiftId: '',
   includeCancelled: false,
+  includeBomChildren: false,
 };
 
 const lookup = (overrides: Partial<NameLookup> = {}): NameLookup => ({
@@ -163,6 +164,48 @@ describe('ProgressFilterBar', () => {
       );
 
       expect(onSearch).toHaveBeenCalledWith({ ...applied, includeCancelled: false });
+    });
+
+    /* 품목코드에 맞는 품목의 BOM 하위 품목 W/O 도 넣는다(omf-mes-server#1252, 사용자 지시 2026-12-04). */
+    it('「BOM 하위 품목 포함」은 품목코드가 있어야 켤 수 있고, 켜고 [조회]하면 넘긴다', async () => {
+      const { onSearch, user } = renderBar();
+      const check = screen.getByRole('checkbox', { name: t.includeBomChildren, hidden: true });
+
+      await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+      expect(check).toBeDisabled();
+      await user.type(screen.getByLabelText(t.itemQ), 'SMHAADTA251001');
+      expect(check).toBeEnabled();
+      await user.click(check);
+      await user.click(searchButton());
+
+      expect(onSearch).toHaveBeenCalledWith(
+        expect.objectContaining({ itemQ: 'SMHAADTA251001', includeBomChildren: true }),
+      );
+    });
+
+    it('켠 뒤 품목코드를 비우면 「BOM 하위 품목 포함」을 싣지 않는다', async () => {
+      const applied = { ...APPLIED, itemQ: 'SMHAADTA251001', includeBomChildren: true };
+      const { onSearch, user } = renderBar({ appliedFilters: applied });
+
+      await user.clear(screen.getByLabelText(t.itemQ));
+      await user.click(searchButton());
+
+      expect(onSearch).toHaveBeenCalledWith(
+        expect.objectContaining({ itemQ: '', includeBomChildren: false }),
+      );
+    });
+
+    it('접혀 있을 때 켜진 「BOM 하위 품목 포함」은 칩이 되고 ×가 끈다', async () => {
+      const applied = { ...APPLIED, itemQ: 'SMHAADTA251001', includeBomChildren: true };
+      const { onSearch, user } = renderBar({ appliedFilters: applied });
+
+      await user.click(
+        screen.getByRole('button', {
+          name: messages.common.filterMore.remove(t.includeBomChildren),
+        }),
+      );
+
+      expect(onSearch).toHaveBeenCalledWith({ ...applied, includeBomChildren: false });
     });
 
     it('접힌 칸(공정)에 걸린 조건만 칩이 되고 ×가 그 조건만 풀어 조회한다', async () => {

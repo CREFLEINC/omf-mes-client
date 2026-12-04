@@ -44,6 +44,7 @@ export const productionWarehouseReplenishment: Translated<
     cancel: 'Hủy',
     reload: 'Tải lại',
     none: '—',
+    datePlaceholder: 'Chọn ngày',
   },
   request: {
     title: 'Yêu cầu bổ sung kho',

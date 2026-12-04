@@ -2,6 +2,7 @@ import { Button, Checkbox, Chip, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
+import { FilterField } from '../../patterns/filter-field';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { ItemSelect } from '../../patterns/item-select';
 import { Select } from '../../patterns/select';
@@ -82,54 +83,73 @@ export const ItemsView = ({
   const list = useItemList(plantId, filters, page, true, pageSize);
   const warehouses = useWarehouses(plantId);
 
+  /* 조회 줄 — 칸 위에 이름(출고 요청 현황 · W/O 진행현황과 같은 모양, 사용자 지시 2026-12-04). [관리 품목 추가]는 줄 오른쪽 끝. */
   const filterBar = (
-    <section className="replenishment-filters" aria-label={ti.filters.label}>
-      <div className="replenishment-filter-row filter-field-surface">
-        <Select
-          aria-label={ti.filters.productionWarehouse}
-          value={draft.warehouse}
-          options={[
-            { value: '', label: t.common.all },
-            ...settings.warehouses.map((row) => ({
-              value: String(row.warehouseId),
-              label: row.warehouseName,
-            })),
-          ]}
-          onChange={(value) => setDraft({ ...draft, warehouse: value })}
-        />
-        <ItemSelect
-          aria-label={ti.filters.item}
-          placeholder={ti.filters.item}
-          includeInactive
-          value={draft.item === '' ? null : draft.item}
-          onChange={(value) => setDraft({ ...draft, item: value })}
-        />
-        <Select
-          aria-label={ti.filters.source}
-          value={draft.source}
-          options={[
-            { value: '', label: t.common.all },
-            ...sourceOptions(warehouses.data ?? [], ''),
-          ]}
-          onChange={(value) => setDraft({ ...draft, source: value })}
-        />
-        <Checkbox
-          checked={draft.belowOnly}
-          onChange={(event) => onSearch({ ...draft, belowOnly: event.target.checked })}
-        >
-          {ti.filters.belowOnly}
-        </Checkbox>
-        <Button onClick={() => onSearch(draft)}>{t.common.search}</Button>
-        {isChanged && (
-          <Button variant="outlined" onClick={reset}>
-            {t.common.reset}
-          </Button>
-        )}
-        <span className="replenishment-actions-end">
+    <section
+      className="pane replenishment-filters filter-field-surface"
+      aria-label={ti.filters.label}
+    >
+      <div className="filter-bar replenishment-filter-row">
+        <FilterField label={ti.filters.productionWarehouse} className="filter-field-place">
+          {(id) => (
+            <Select
+              id={id}
+              value={draft.warehouse}
+              options={[
+                { value: '', label: t.common.all },
+                ...settings.warehouses.map((row) => ({
+                  value: String(row.warehouseId),
+                  label: row.warehouseName,
+                })),
+              ]}
+              onChange={(value) => setDraft({ ...draft, warehouse: value })}
+            />
+          )}
+        </FilterField>
+        <FilterField label={ti.filters.item} className="filter-field-lg">
+          {(id) => (
+            <ItemSelect
+              id={id}
+              aria-label={ti.filters.item}
+              placeholder={t.common.all}
+              includeInactive
+              value={draft.item === '' ? null : draft.item}
+              onChange={(value) => setDraft({ ...draft, item: value })}
+            />
+          )}
+        </FilterField>
+        <FilterField label={ti.filters.source} className="filter-field-place">
+          {(id) => (
+            <Select
+              id={id}
+              value={draft.source}
+              options={[
+                { value: '', label: t.common.all },
+                ...sourceOptions(warehouses.data ?? [], ''),
+              ]}
+              onChange={(value) => setDraft({ ...draft, source: value })}
+            />
+          )}
+        </FilterField>
+        <div className="replenishment-filter-check">
+          <Checkbox
+            checked={draft.belowOnly}
+            onChange={(event) => onSearch({ ...draft, belowOnly: event.target.checked })}
+          >
+            {ti.filters.belowOnly}
+          </Checkbox>
+        </div>
+        <div className="filter-actions replenishment-filter-buttons">
+          <Button onClick={() => onSearch(draft)}>{t.common.search}</Button>
+          {isChanged && (
+            <Button variant="outlined" onClick={reset}>
+              {t.common.reset}
+            </Button>
+          )}
           <Button variant="tonal" onClick={() => setEditing('new')}>
             {ti.add}
           </Button>
-        </span>
+        </div>
       </div>
     </section>
   );
@@ -143,7 +163,7 @@ export const ItemsView = ({
     const total = list.data.page.total;
     return (
       <>
-        <div className="replenishment-table-scroll">
+        <div className="replenishment-table-scroll replenishment-box">
           <table
             className="replenishment-table is-sticky-first is-wrap-head"
             aria-label={ti.listLabel}

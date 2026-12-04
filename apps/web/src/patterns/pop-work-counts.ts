@@ -45,14 +45,16 @@ export const usePopWorkCounts = (enabled: boolean): PopWorkCounts => {
  * - 자재 관리 LOT 라벨: 공장 전체 이미 만든 미출력 자재 관리 LOT 수(`material-lot-pairs` 의 `summary.unprintedCount` —
  *   피처 014 D-9). 아직 아무도 고르지 않은 조합의 「생성 예정」 몫은 세지 않는다(가벼운 집계).
  * - 분할 LOT 라벨: 라벨 안 찍은 분할 LOT 수(`unprintedCount` — 화면 「발행 대기 N」과 같다)
+ * - 수량 변경 라벨: 단말 창고의 출력 대기 LOT 수(`pendingCount` — 화면 「출력 대기 N」과 같다 · omf-all-around#408)
  * 갈 수 없는 화면(`paths` 에 없음)은 부르지 않는다. 실패하거나 아직이면 그 화면 수는 없다.
  */
 const POP_TAB_COUNT_PATHS = {
   materialLotLabel: '/pop/material-lot-label',
   splitLotLabel: '/pop/goods-issue-qr',
+  adjustedLotLabel: '/pop/adjusted-lot-label',
 } as const;
 
-const popTabCountKeys = { all: ['pop-tab-counts'] as const };
+export const popTabCountKeys = { all: ['pop-tab-counts'] as const };
 
 export const usePopTabCounts = (
   enabled: boolean,
@@ -91,11 +93,25 @@ export const usePopTabCounts = (
       return data.unprintedCount;
     },
   });
+  const adjusted = useQuery({
+    ...common,
+    queryKey: [...popTabCountKeys.all, 'adjusted-lot-label'],
+    enabled: can(POP_TAB_COUNT_PATHS.adjustedLotLabel),
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/inventory/adjusted-lot-labels', {
+          params: { query: { labelState: 'PENDING', page: 1, size: 1 } },
+        }),
+      );
+      return data.pendingCount;
+    },
+  });
   const valueOf = (query: { isError: boolean; data: number | undefined }) =>
     query.isError ? undefined : query.data;
 
   return {
     [POP_TAB_COUNT_PATHS.materialLotLabel]: valueOf(material),
     [POP_TAB_COUNT_PATHS.splitLotLabel]: valueOf(split),
+    [POP_TAB_COUNT_PATHS.adjustedLotLabel]: valueOf(adjusted),
   };
 };

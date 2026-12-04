@@ -243,6 +243,7 @@ export const requestRow = (overrides: Partial<ShipmentRequestRow> = {}): Shipmen
   lines: [
     {
       shipmentRequestLineId: 601,
+      unpickedLots: [],
       lineNo: 1,
       itemId: 3001,
       itemCode: 'FG-A100',
@@ -267,6 +268,7 @@ export const requestRow = (overrides: Partial<ShipmentRequestRow> = {}): Shipmen
     },
     {
       shipmentRequestLineId: 602,
+      unpickedLots: [],
       lineNo: 2,
       itemId: 3002,
       itemCode: 'FG-B200',

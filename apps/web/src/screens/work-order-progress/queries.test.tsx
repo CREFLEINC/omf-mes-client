@@ -24,6 +24,7 @@ const filters = (overrides: Partial<ProgressFilters> = {}): ProgressFilters => (
   itemQ: '',
   shiftId: '',
   includeCancelled: false,
+  includeBomChildren: false,
   ...overrides,
 });
 
@@ -108,7 +109,7 @@ describe('useWorkOrderProgressList', () => {
     expect(params.get('plannedStartFrom')).toBe('2026-08-01T00:00:00+09:00');
     expect(params.get('plannedStartTo')).toBe('2026-08-31T00:00:00+09:00');
     expect(params.get('productionLineId')).toBe('7');
-    expect(params.get('sort')).toBe('priorityNo,asc');
+    expect(params.get('sort')).toBe('plannedStartAt,asc');
     expect(params.get('size')).toBe('50');
   });
 

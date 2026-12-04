@@ -2,7 +2,7 @@ import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
-import { MoreMenu } from './popover-button';
+import { Segmented } from './segmented';
 
 /**
  * 발주 목록 · 발주 상세 두 표 배치(W-01-09 입하 예정)가 함께 쓰는 조각.
@@ -360,58 +360,30 @@ export const usePaneLayout = (storageKey: string) => {
   return { layout, change, className };
 };
 
-/** 배치 그림 — 검사 조회·판정의 배치 단추(`patterns/split-orientation.tsx`)와 같은 아이콘이다(#193). */
-const LAYOUT_ICONS: Record<PaneLayout, string> = { side: 'view_column_2', stack: 'view_agenda' };
-
 /**
- * 배치 고르기 — 「좌우 배치 | 상하 배치」 두 단추 중 지금 배치가 강조돼 보인다(사용자 지시 2026-10-26). 탭 줄
- * 오른쪽, 상태 칩 뒤의 「⋯」(더보기) 안에 접어 둔다(관리웹 화면 정리 시안 A · 2026-11-20). 창이 좁아 늘 위아래로 쌓일 때는
- * CSS 가 감춘다 — 눌러도 바뀌는 것이 없다.
- * ⭐ 모양은 검사 조회·판정의 배치 단추와 같다 — 그 클래스(`split-orientation-*`)를 함께 쓴다(사용자 지시 2026-10-27 · #193).
+ * 배치 고르기 — [좌우 | 상하] 붙임 단추(검사 조회·판정 등 목록 · 상세 화면의 배치 단추 `split-orientation.tsx` 와 같은 모양 ·
+ * 사용자 지시 2026-10-27 · #193). 예전에는 「⋯」(더보기) 안에 접어 두었는데(관리웹 화면 정리 시안 A · 2026-11-20) 접기를
+ * 걷고 늘 보인다(사용자 지시 2026-12-04). 창이 좁아 늘 위아래로 쌓일 때는 CSS 가 감춘다 — 눌러도 바뀌는 것이 없다.
  */
 export const PaneLayoutToggle = ({
   layout,
   onChange,
   labels,
-  menuLabel,
-  expanded = false,
 }: {
   layout: PaneLayout;
   onChange: (next: PaneLayout) => void;
+  /** 묶음 이름(「목록·상세 배치」)과 칸 글자(「좌우」 · 「상하」). */
   labels: { group: string; side: string; stack: string };
-  /** 「⋯」 단추 이름 — 한 화면에 배치 고르기가 둘 이상일 때만 준다. 주지 않으면 「더보기」. */
-  menuLabel?: string;
-  /** 「⋯」에 접지 않고 두 단추를 그 자리에 늘 보인다(작업계획 · 사용자 지시 2026-11-27). */
-  expanded?: boolean;
-}) => {
-  const group = (close?: () => void) => (
-    <div
-      className="po-board-layout-toggle split-orientation-toggle"
-      role="group"
-      aria-label={labels.group}
-    >
-      {(['side', 'stack'] as const).map((value) => (
-        <button
-          key={value}
-          type="button"
-          className="split-orientation-option"
-          aria-pressed={layout === value}
-          onClick={() => {
-            if (layout !== value) onChange(value);
-            close?.();
-          }}
-        >
-          <Icon name={LAYOUT_ICONS[value]} size={16} />
-          {labels[value]}
-        </button>
-      ))}
-    </div>
-  );
-  return expanded ? (
-    group()
-  ) : (
-    <MoreMenu className="po-board-layout-more" label={menuLabel}>
-      {(close) => group(close)}
-    </MoreMenu>
-  );
-};
+}) => (
+  <div className="po-board-layout-toggle split-orientation-switch">
+    <Segmented
+      label={labels.group}
+      options={[
+        { value: 'side', icon: 'view_column_2', label: labels.side },
+        { value: 'stack', icon: 'view_agenda', label: labels.stack },
+      ]}
+      value={layout}
+      onChange={onChange}
+    />
+  </div>
+);

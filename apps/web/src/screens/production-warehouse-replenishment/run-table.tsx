@@ -91,7 +91,7 @@ export const RunTable = ({ plantId, settings }: RunTableProps) => {
       {runs.isPending ? (
         <Skeleton variant="rect" height="4rem" />
       ) : (
-        <div className="replenishment-table-scroll">
+        <div className="replenishment-table-scroll replenishment-box">
           <table className="replenishment-table" aria-label={tu.listLabel}>
             <thead>
               <tr>

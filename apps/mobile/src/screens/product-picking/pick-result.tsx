@@ -8,6 +8,7 @@ import {
   type PickRejection,
   type ShipmentLotPickResult,
   type ShipmentLotReplaceResult,
+  type ShipmentLotUnpickResult,
   type ShipmentRequestLine,
 } from './picking';
 import '../../patterns/scan-result.css';
@@ -26,7 +27,10 @@ export type PickNotice =
       rejection: PickRejection | { kind: 'notFound' | 'noLine' | 'outOfScope' };
     }
   | { kind: 'replaced'; lotNo: string; result: ShipmentLotReplaceResult }
-  | { kind: 'replaceRefused'; lotNo: string; notRejected: boolean };
+  | { kind: 'replaceRefused'; lotNo: string; notRejected: boolean }
+  /** 피킹 빼기(omf-all-around#403). 물린 이유는 서버 문구 — 없으면(연결 실패) 다시 누르라고 한다. */
+  | { kind: 'unpicked'; lotNo: string; result: ShipmentLotUnpickResult }
+  | { kind: 'unpickRefused'; lotNo: string; message: string | null };
 
 interface PickResultProps {
   notice: PickNotice;
@@ -150,6 +154,44 @@ export const PickResult = ({ notice, itemOf, uomOf, onRetry }: PickResultProps) 
               {t.replace.receiveMore(line.lineNo, String(tiles.value), uomOf(replacedLot.uomId))}
             </p>
           ) : null}
+        </div>
+      </section>
+    );
+  }
+
+  if (notice.kind === 'unpicked') {
+    const { line, unpickedLot } = notice.result;
+    const tiles = lineTiles(line);
+
+    return (
+      <section className="last-scan" data-kind="ok" aria-label={t.result.unpicked}>
+        <p className="last-scan__bar">
+          <Icon name="check_circle" size={22} />
+          <span>{t.result.unpicked}</span>
+        </p>
+        <div className="last-scan__body">
+          <p className="last-scan__why">{t.unpick.done(notice.lotNo)}</p>
+          {tiles.kind === 'remaining' ? (
+            <p className="last-scan__note">
+              {t.unpick.receiveMore(line.lineNo, String(tiles.value), uomOf(unpickedLot.uomId))}
+            </p>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
+  if (notice.kind === 'unpickRefused') {
+    return (
+      <section className="last-scan" data-kind="reject" aria-label={t.result.unpickRefused}>
+        <p className="last-scan__bar">
+          <Icon name="block" size={22} />
+          <span>{t.result.unpickRefused}</span>
+        </p>
+        <div className="last-scan__body" role="alert">
+          <p className="last-scan__why">{notice.message === null ? t.unpick.failed : t.unpick.refused}</p>
+          <p className="last-scan__lot">{notice.lotNo}</p>
+          {notice.message === null ? null : <p className="last-scan__sub">{notice.message}</p>}
         </div>
       </section>
     );

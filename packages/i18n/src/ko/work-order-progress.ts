@@ -17,8 +17,9 @@ export const workOrderProgress = {
   filters: {
     legend: '조회 조건',
     period: '기간',
-    from: '시작일',
-    to: '종료일',
+    /** 기간은 W/O 의 계획 시작일이다(계약의 `plannedStartFrom` · `plannedStartTo`, 사용자 지시 2026-12-04). W/O 마감 · ERP W/O 와 같은 이름. */
+    from: '계획 시작일(부터)',
+    to: '계획 시작일(까지)',
     productionLine: '라인',
     keyword: 'W/O 번호',
     keywordPlaceholder: 'W/O 번호를 입력하세요',
@@ -36,14 +37,19 @@ export const workOrderProgress = {
     chipShift: (value: string): string => `교대: ${value}`,
     /** 취소 W/O 를 조회에 넣는다 — 기본은 빼고, 「조건 더보기」 안에 둔다(사용자 지시 2026-12-03). 접히면 같은 이름의 칩. */
     includeCancelled: '취소 포함',
+    /**
+     * 품목코드에 맞는 품목의 BOM 하위 품목(모든 단계) W/O 도 넣는다 — 계약의 `includeBomChildren`(omf-mes-server#1252).
+     * 「조건 더보기」 안에 두고, 품목코드가 비면 켤 수 없다. 접히면 같은 이름의 칩.
+     */
+    includeBomChildren: 'BOM 하위 품목 포함',
 
     /** 고르지 않은 상태. ⛔ 「선택 안 함」이 아니라 **무엇이 조회되는지**를 적는다. */
     all: '전체',
 
     /** L-3 — 비울 수 없다. 그래서 「왜 막혔나」가 아니라 「무엇을 채우면 되나」를 적는다. */
-    periodRequired: '시작일과 종료일을 모두 고르세요.',
+    periodRequired: '계획 시작일 기간의 두 날짜를 모두 고르세요.',
     periodInvalid: '달력에 없는 날짜입니다. 다시 고르세요.',
-    periodReversed: '시작일이 종료일보다 뒤입니다. 두 날짜를 바꿔 주세요.',
+    periodReversed: '계획 시작일(부터)이 (까지)보다 뒤입니다. 두 날짜를 바꿔 주세요.',
 
     /**
      * ⛔ 넓은 기간을 **막지 않는다** — 넓게 봐야 하는 일이 실제로 있다. 느려질 수 있다는
@@ -88,6 +94,8 @@ export const workOrderProgress = {
       reworkQty: '재작업',
       achievementRate: '달성률',
       statusCode: '상태',
+      /* 계획 시작 — 계획 종료 앞, 표의 기본 순서(사용자 지시 2026-12-04 「W/O 번호 말고 계획 시작일로 정렬」). */
+      plannedStartAt: '계획 시작',
       plannedEndAt: '계획 종료',
     },
 

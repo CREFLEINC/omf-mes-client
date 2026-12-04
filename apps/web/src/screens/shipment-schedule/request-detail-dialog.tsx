@@ -11,6 +11,7 @@ import {
   linesOf,
   portionText,
   replacementsOf,
+  unpicksOf,
   salesOrderRemainingOf,
   uomOfDetail,
   warehouseSummary,
@@ -520,6 +521,46 @@ export const RequestDetailDialog = ({
                       </td>
                       <td>{row.nonconformanceNo ?? t.values.empty}</td>
                       <td>{row.nextLotNo ?? t.values.empty}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <h3 className="field-label">{t.detail.unpicks}</h3>
+          {unpicksOf(detail).length === 0 ? (
+            <p className="field-note">{t.detail.noUnpicks}</p>
+          ) : (
+            <div className="wide-table">
+              <table className="ship-history-lines" aria-label={t.detail.unpicks}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t.detail.unpickColumns.at}</th>
+                    <th scope="col">{t.detail.unpickColumns.worker}</th>
+                    <th scope="col">{t.detail.unpickColumns.line}</th>
+                    <th scope="col">{t.detail.unpickColumns.lot}</th>
+                    <th scope="col">{t.detail.unpickColumns.reason}</th>
+                    <th scope="col">{t.detail.unpickColumns.managementCode}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {unpicksOf(detail).map(({ lineNo, itemId, lot }) => (
+                    <tr key={lot.shipmentRequestLotId}>
+                      <td>{dateTime(lot.unpickedAt)}</td>
+                      <td>
+                        {lot.worker === null
+                          ? t.values.empty
+                          : `${lot.worker.workerName} ${lot.worker.workerNo}`}
+                      </td>
+                      <td>{`${String(lineNo)}, ${item(itemId)}`}</td>
+                      <td>{`${lot.lotNo}, ${String(lot.pickedQty)}`}</td>
+                      <td>
+                        {lot.reasonText === null
+                          ? t.detail.unpickReasons[lot.reasonCode]
+                          : `${t.detail.unpickReasons[lot.reasonCode]}, ${lot.reasonText}`}
+                      </td>
+                      <td>{lot.managementCode ?? t.values.empty}</td>
                     </tr>
                   ))}
                 </tbody>

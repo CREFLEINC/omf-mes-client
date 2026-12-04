@@ -21,6 +21,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
     productionDateTo: 'Đến ngày sản xuất',
     workOrder: 'W/O',
     workOrderPlaceholder: 'Số W/O',
+    datePlaceholder: 'Chọn ngày',
     sourceWarehouse: 'Kho sản xuất xuất đi',
     all: 'Tất cả',
     status: 'Trạng thái',

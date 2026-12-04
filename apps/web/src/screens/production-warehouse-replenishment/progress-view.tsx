@@ -3,7 +3,9 @@ import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 
+import { CheckFilter, RadioFilter } from '../../patterns/check-filter';
 import { DateRangeFields } from '../../patterns/date-range-fields';
+import { FilterField } from '../../patterns/filter-field';
 import { ItemSelect } from '../../patterns/item-select';
 import { Select } from '../../patterns/select';
 import type { ReplenishmentOriginCode, ReplenishmentSettings } from './api-types';
@@ -132,85 +134,83 @@ export const ProgressView = ({
     onReset();
   };
 
-  const toggleOrigin = (origin: ReplenishmentOriginCode): void =>
-    onSearch({ ...filters, origin: filters.origin === origin ? '' : origin });
-  const toggleStatus = (status: ReplenishmentStatus): void =>
-    onSearch({
-      ...filters,
-      statuses: filters.statuses.includes(status)
-        ? filters.statuses.filter((value) => value !== status)
-        : [...filters.statuses, status],
-    });
-
+  /*
+   * 조회 줄 — 출고 요청 현황 · W/O 진행현황과 같은 모양(사용자 지시 2026-12-04 「compact 하게」): 칸 위에 이름, 폭이 정해진
+   * 칸 한 줄, 줄 오른쪽 끝에 [조회] [초기화]. 구분 · 상태는 표 바로 위 한 줄(누르면 바로 조회).
+   */
   const filterBar = (
-    <section className="replenishment-filters" aria-label={tp.filters.label}>
-      <div className="replenishment-filter-row filter-field-surface">
-        <Select
-          aria-label={tp.filters.productionWarehouse}
-          value={draft.warehouse}
-          options={[
-            { value: '', label: t.common.all },
-            ...productionWarehouses.map((row) => ({
-              value: String(row.warehouseId),
-              label: row.warehouseName,
-            })),
-          ]}
-          onChange={(value) => setDraft({ ...draft, warehouse: value })}
-        />
-        <ItemSelect
-          aria-label={tp.filters.item}
-          placeholder={tp.filters.item}
-          includeInactive
-          value={draft.item === '' ? null : draft.item}
-          onChange={(value) => setDraft({ ...draft, item: value })}
-        />
+    <section
+      className="pane replenishment-filters filter-field-surface"
+      aria-label={tp.filters.label}
+    >
+      <div className="filter-bar replenishment-filter-row">
+        <FilterField label={tp.filters.productionWarehouse} className="filter-field-place">
+          {(id) => (
+            <Select
+              id={id}
+              value={draft.warehouse}
+              options={[
+                { value: '', label: t.common.all },
+                ...productionWarehouses.map((row) => ({
+                  value: String(row.warehouseId),
+                  label: row.warehouseName,
+                })),
+              ]}
+              onChange={(value) => setDraft({ ...draft, warehouse: value })}
+            />
+          )}
+        </FilterField>
+        <FilterField label={tp.filters.item} className="filter-field-lg">
+          {(id) => (
+            <ItemSelect
+              id={id}
+              aria-label={tp.filters.item}
+              placeholder={t.common.all}
+              includeInactive
+              value={draft.item === '' ? null : draft.item}
+              onChange={(value) => setDraft({ ...draft, item: value })}
+            />
+          )}
+        </FilterField>
         <DateRangeFields
-          hideLabels
           clearable
+          className="filter-field-sm"
+          placeholder={t.common.datePlaceholder}
           startLabel={tp.filters.periodFrom}
           endLabel={tp.filters.periodTo}
           from={draft.from}
           to={draft.to}
           onChange={(from, to) => setDraft({ ...draft, from, to })}
         />
-        <Button onClick={() => search(draft)}>{t.common.search}</Button>
-        {isChanged && (
-          <Button variant="outlined" onClick={reset}>
-            {t.common.reset}
-          </Button>
-        )}
-      </div>
-      <div className="replenishment-filter-row filter-field-surface">
-        <span className="field-note">{tp.filters.origin}</span>
-        <span role="group" aria-label={tp.filters.origin} className="replenishment-chips">
-          {ORIGINS.map((origin) => (
-            <Button
-              key={origin}
-              size="sm"
-              variant={filters.origin === origin ? 'tonal' : 'outlined'}
-              aria-pressed={filters.origin === origin}
-              onClick={() => toggleOrigin(origin)}
-            >
-              {t.origin[origin]}
+        <div className="filter-actions replenishment-filter-buttons">
+          <Button onClick={() => search(draft)}>{t.common.search}</Button>
+          {isChanged && (
+            <Button variant="outlined" onClick={reset}>
+              {t.common.reset}
             </Button>
-          ))}
-        </span>
-        <span className="field-note">{tp.filters.status}</span>
-        <span role="group" aria-label={tp.filters.status} className="replenishment-chips">
-          {FILTER_STATUSES.map((status) => (
-            <Button
-              key={status}
-              size="sm"
-              variant={filters.statuses.includes(status) ? 'tonal' : 'outlined'}
-              aria-pressed={filters.statuses.includes(status)}
-              onClick={() => toggleStatus(status)}
-            >
-              {t.status[status]}
-            </Button>
-          ))}
-        </span>
+          )}
+        </div>
       </div>
     </section>
+  );
+
+  const checkRow = (
+    <div className="check-filter-row">
+      <RadioFilter
+        label={tp.filters.origin}
+        allLabel={t.common.all}
+        options={ORIGINS.map((origin) => ({ value: origin, label: t.origin[origin] }))}
+        value={filters.origin}
+        onChange={(origin) => onSearch({ ...filters, origin })}
+      />
+      <CheckFilter
+        label={tp.filters.status}
+        allLabel={t.common.all}
+        options={FILTER_STATUSES.map((status) => ({ value: status, label: t.status[status] }))}
+        selected={filters.statuses}
+        onChange={(statuses) => onSearch({ ...filters, statuses })}
+      />
+    </div>
   );
 
   const body = (): ReactNode => {
@@ -222,7 +222,7 @@ export const ProgressView = ({
     const total = list.data.page.total;
     return (
       <>
-        <div className="replenishment-table-scroll" {...rowPickHandlers}>
+        <div className="replenishment-table-scroll replenishment-box" {...rowPickHandlers}>
           <table className="replenishment-table is-sticky-first" aria-label={tp.listLabel}>
             <thead>
               <tr>
@@ -311,6 +311,7 @@ export const ProgressView = ({
   return (
     <>
       {filterBar}
+      {checkRow}
       {body()}
       <RunTable plantId={plantId} settings={settings} />
       {selectedId !== null && <DetailPanel requestId={selectedId} onClose={() => onSelect(null)} />}

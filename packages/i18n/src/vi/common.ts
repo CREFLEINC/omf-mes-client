@@ -121,8 +121,9 @@ export const common: Translated<typeof ko.common> = {
     listCollapse: 'Thu gọn danh sách',
     listExpand: 'Mở rộng danh sách',
     layoutLabel: 'Bố cục danh sách · chi tiết',
-    layoutSideBySide: 'Trái phải',
-    layoutStacked: 'Trên dưới',
+    /** 배치 붙임 단추의 칸 — 묶음 이름(layoutLabel)이 「배치」를 말하므로 짧게(사용자 지시 2026-12-04). */
+    layoutSide: 'Trái phải',
+    layoutStack: 'Trên dưới',
     stepConfirm: 'Xác nhận',
     stepChange: 'Mở để sửa',
     qtyTotalOf: (total: string): string => `Trong tổng ${total},`,

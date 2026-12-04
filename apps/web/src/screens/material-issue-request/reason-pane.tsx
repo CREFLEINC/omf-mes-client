@@ -58,8 +58,6 @@ export const ReasonPane = ({
 
   return (
     <section className="pane material-issue-request-pane" aria-label={t.panes.reason}>
-      <h2 className="pane-title">{t.panes.reason}</h2>
-
       <div className="field-cell">
         {info === undefined ? (
           <span className="field-label">{t.formFields.reason}</span>

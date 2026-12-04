@@ -59,12 +59,12 @@ describe('W-02-12 생산 창고 보충 — 진행 보기', () => {
     expect(query?.searchParams.get('plantId')).toBe('8401');
   });
 
-  it('조건: 구분 · 상태 버튼이 계약 조건으로 나간다 — 상태는 replenishmentStatus(마감 = REMAINDER_CLOSED)로 서버가 거른다', async () => {
+  it('조건: 구분 라디오 · 상태 확인칸이 계약 조건으로 나간다 — 상태는 replenishmentStatus(마감 = REMAINDER_CLOSED)로 서버가 거른다', async () => {
     const { user, gets } = setupScreen({ route: PROGRESS });
     await listTable();
 
     await user.click(
-      within(screen.getByRole('group', { name: tp.filters.origin })).getByRole('button', {
+      within(screen.getByRole('radiogroup', { name: tp.filters.origin })).getByRole('radio', {
         name: t.origin.AUTO,
       }),
     );
@@ -74,7 +74,7 @@ describe('W-02-12 생산 창고 보충 — 진행 보기', () => {
 
     for (const status of [t.status.RELEASED, t.status.CLOSED]) {
       await user.click(
-        within(screen.getByRole('group', { name: tp.filters.status })).getByRole('button', {
+        within(screen.getByRole('group', { name: tp.filters.status })).getByRole('checkbox', {
           name: status,
         }),
       );
@@ -95,7 +95,7 @@ describe('W-02-12 생산 창고 보충 — 진행 보기', () => {
     expect(filters.queryByRole('button', { name: t.common.reset })).toBeNull();
 
     await user.click(
-      within(screen.getByRole('group', { name: tp.filters.origin })).getByRole('button', {
+      within(screen.getByRole('radiogroup', { name: tp.filters.origin })).getByRole('radio', {
         name: t.origin.AUTO,
       }),
     );

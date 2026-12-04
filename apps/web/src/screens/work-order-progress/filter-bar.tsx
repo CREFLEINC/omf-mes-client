@@ -10,7 +10,7 @@ import {
   useFilterMore,
 } from '../../patterns/filter-more';
 import { FilterSelect } from './filter-select';
-import type { ProgressFilters } from './filters';
+import { hasBomChildren, type ProgressFilters } from './filters';
 import type { NameLookup } from './lookups';
 import { resolvePeriod } from './period';
 
@@ -39,7 +39,7 @@ export interface ProgressFilterBarProps {
  * ⛔ **기간을 비운 채로는 조회할 수 없다**(L-3). 무제한 조회를 허용하면 실적이 쌓인 뒤
  * 목록이 멎는다. 다만 **넓은 기간은 막지 않고 경고만 한다** — 넓게 봐야 하는 일이 실제로 있다.
  *
- * **보이는 조건은 넷이다**(C-6) — 기간 · 라인 · W/O 번호 · 품목코드. 공정 · 교대 · 취소 포함은 「조건 더보기」에 접고,
+ * **보이는 조건은 넷이다**(C-6) — 기간 · 라인 · W/O 번호 · 품목코드. 공정 · 교대 · 취소 포함 · BOM 하위 품목 포함은 「조건 더보기」에 접고,
  * 접힌 칸에 걸린 조건은 칩으로만 알린다. 「초기화」는 처음 값과 다를 때만 보인다.
  * 조건 칸과 [조회] [초기화] [조건 더보기]는 한 줄에 놓인다 — 단추는 줄 오른쪽 끝이다.
  * 펼친 칸도 줄을 바꾸지 않고 W/O 번호 바로 뒤에 이어진다.
@@ -75,6 +75,7 @@ export const ProgressFilterBar = ({
     itemQ,
     shiftId,
     includeCancelled,
+    includeBomChildren,
   } = appliedFilters;
 
   useEffect(() => {
@@ -88,6 +89,7 @@ export const ProgressFilterBar = ({
       itemQ,
       shiftId,
       includeCancelled,
+      includeBomChildren,
     });
   }, [
     from,
@@ -99,6 +101,7 @@ export const ProgressFilterBar = ({
     itemQ,
     shiftId,
     includeCancelled,
+    includeBomChildren,
   ]);
 
   /* 오프셋은 「막을지」와 「경고할지」에 영향을 주지 않는다 — 경계 문자열을 만들 때만 쓴다. */
@@ -107,11 +110,14 @@ export const ProgressFilterBar = ({
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (blockedReason === null) onSearch({ ...draft });
+    /* 품목코드를 비운 채 「BOM 하위 품목 포함」만 남지 않게 — 켜 둔 뒤 품목코드를 지워도 조건에 싣지 않는다. */
+    if (blockedReason === null) onSearch({ ...draft, includeBomChildren: hasBomChildren(draft) });
   };
 
   const isChanged = hasChangedFilters(initialFilters, draft, appliedFilters);
-  /* 접힌 칸(공정 · 교대 · 취소 포함)의 조건만 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다. */
+  /* 품목코드가 있어야 BOM 을 펼칠 품목이 정해진다 — 비면 칸을 막는다. */
+  const bomChildrenDisabled = draft.itemQ.trim() === '';
+  /* 접힌 칸(공정 · 교대 · 취소 포함 · BOM 하위 품목 포함)의 조건만 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다. */
   const hiddenChips = [
     ...(processId === ''
       ? []
@@ -120,6 +126,9 @@ export const ProgressFilterBar = ({
       ? []
       : [{ key: 'shiftId' as const, label: t.chipShift(shiftLookup.labelOf(shiftId)) }]),
     ...(includeCancelled ? [{ key: 'includeCancelled' as const, label: t.includeCancelled }] : []),
+    ...(hasBomChildren(appliedFilters)
+      ? [{ key: 'includeBomChildren' as const, label: t.includeBomChildren }]
+      : []),
   ];
 
   return (
@@ -229,6 +238,19 @@ export const ProgressFilterBar = ({
               {t.includeCancelled}
             </Checkbox>
           </div>
+          {/* 품목코드에 맞는 품목의 BOM 하위 품목(모든 단계) W/O 도 넣는다(omf-mes-server#1252, 사용자 지시 2026-12-04). */}
+          <div className="work-order-progress-filter-check">
+            <Checkbox
+              checked={!bomChildrenDisabled && draft.includeBomChildren}
+              disabled={bomChildrenDisabled}
+              onChange={(event) => {
+                const { checked } = event.target;
+                setDraft((current) => ({ ...current, includeBomChildren: checked }));
+              }}
+            >
+              {t.includeBomChildren}
+            </Checkbox>
+          </div>
         </div>
       </div>
 
@@ -253,8 +275,8 @@ export const ProgressFilterBar = ({
         chips={hiddenChips}
         onRemove={(key) => {
           onSearch(
-            key === 'includeCancelled'
-              ? { ...appliedFilters, includeCancelled: false }
+            key === 'includeCancelled' || key === 'includeBomChildren'
+              ? { ...appliedFilters, [key]: false }
               : { ...appliedFilters, [key]: '' },
           );
         }}

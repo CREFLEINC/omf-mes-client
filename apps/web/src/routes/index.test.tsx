@@ -1120,11 +1120,14 @@ describe('appRouter — Lot Status 현황·변경이력 조회의 진입 경로'
     /* 조회 줄 안내문은 걷었다(#1822) — 첫 상태는 LOT 조회 조건 줄이 서는 것으로 본다. */
     expect(await screen.findByRole('region', { name: 'LOT 조회 조건' })).toBeVisible();
     expect(hubTab('LOT 상태', 'LOT 현황')).toHaveAttribute('aria-current', 'page');
-    /* 현재 상태 단추는 탭 막대 오른쪽, 배치 단추를 접은 「⋯」 왼쪽이다(사용자 2026-10-30 · 시안 A). */
+    /*
+     * 현재 상태 단추는 탭 막대 오른쪽, 배치 단추 왼쪽이다(사용자 2026-10-30 · 시안 A). 배치 단추는 「⋯」에 접지 않은
+     * [좌우 | 상하] 붙임 단추다(사용자 지시 2026-12-04).
+     */
     const hubActions = document.getElementById('hub-actions');
     const statusGroup = await screen.findByRole('group', { name: '현재 상태' });
-    const layoutMenu = await screen.findByRole('button', {
-      name: messages.common.shell.moreActions,
+    const layoutMenu = await screen.findByRole('group', {
+      name: messages.common.inspectionHub.layoutLabel,
     });
     expect(hubActions).toContainElement(statusGroup);
     expect(hubActions).toContainElement(layoutMenu);

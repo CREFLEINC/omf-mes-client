@@ -173,14 +173,13 @@ describe('TerminalProcessMapScreen 조회 조건', () => {
     expect(screen.getByRole('button', { name: t.filters.clear })).toBeInTheDocument();
   });
 
-  it('위 줄 「⋯」 에서 상하 배치를 고르면 위아래로 쌓인다', async () => {
+  it('위 줄 [좌우 | 상하] 에서 상하를 고르면 위아래로 쌓인다', async () => {
     const user = userEvent.setup();
     renderScreen();
     await screen.findByRole('button', { name: 'SYN-TERM-01' });
 
-    await user.click(screen.getByRole('button', { name: messages.common.shell.moreActions }));
     const stacked = screen.getByRole('button', {
-      name: messages.common.inspectionHub.layoutStacked,
+      name: messages.common.inspectionHub.layoutStack,
     });
     await user.click(stacked);
 

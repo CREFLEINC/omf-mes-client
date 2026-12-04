@@ -14,7 +14,6 @@ import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { splitCodeName } from '../../patterns/split-code-name';
 
 import type { PeriodInput } from './period';
-import { RateCell } from './rate-cell';
 import type { WorkOrderRow } from './row-view';
 import { isSortKeyAllowed, type SortKey, type SortState } from './sort';
 import { StatusChip } from './status-chips';
@@ -91,6 +90,17 @@ export const WorkOrderTable = ({
   const sortable = (key: SortKey): boolean => isSortKeyAllowed(key, period);
 
   const columns: Column<WorkOrderRow>[] = [
+    /*
+     * 계획 시작 — 첫 열이자 표의 기본 순서(사용자 지시 2026-12-04 「계획시작 컬럼을 첫번째 컬럼으로」).
+     * 머리를 눌러 방향을 바꾼다. 모양은 계획 종료와 같은 「YY.MM.DD HH:mm」 가운데.
+     */
+    {
+      key: 'plannedStartAt',
+      header: t.columns.plannedStartAt,
+      align: 'center',
+      sortable: sortable('plannedStartAt'),
+      render: (row) => formatPlantShortDateTime(row.plannedStartAt) ?? row.plannedStartAtText,
+    },
     {
       key: 'workOrderNo',
       header: t.columns.workOrderNo,
@@ -207,13 +217,8 @@ export const WorkOrderTable = ({
       header: t.columns.achievementRate,
       align: 'end',
       sortable: sortable('achievementRate'),
-      render: (row) => (
-        <RateCell
-          label={t.columns.achievementRate}
-          percent={row.achievementPercent}
-          text={row.achievementRateText}
-        />
-      ),
+      /* 숫자만 — 막대는 뺐다(사용자 지시 2026-12-04 「달성률 컬럼의 프로그레스바는 제거」). */
+      render: (row) => row.achievementRateText,
     },
     {
       key: 'statusCode',
@@ -266,8 +271,13 @@ export const WorkOrderTable = ({
           rows={rows}
           getRowId={(row) => String(row.workOrderId)}
           sort={toTableSort(sort)}
+          /*
+           * DS 표는 같은 머리를 오름 → 내림 → 「정렬 없음」(null)으로 돌린다. null 은 지금 내림차순인 머리를 다시 누른 것이라
+           * 그 열로 넘겨 오름차순으로 되돌린다 — 버리면 표에 걸린 순서가 내림차순에 머물러 그 머리를 더 눌러도 늘 null 이
+           * 오고 정렬이 멎는다(사용자 제보 2026-12-04 「몇 번 누르고 나면 정렬이 안 됨」).
+           */
           onSortChange={(next) => {
-            if (next !== null) onSort(next.key as SortKey);
+            onSort(next === null ? sort.key : (next.key as SortKey));
           }}
           empty={<EmptyState title={t.empty} />}
         />

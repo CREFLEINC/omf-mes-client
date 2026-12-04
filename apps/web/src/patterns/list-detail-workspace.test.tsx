@@ -91,12 +91,12 @@ describe('ListDetailWorkspace — 목록 제목 줄 · 접기(#350)', () => {
 });
 
 describe('ListDetailWorkspace — 배치 · 탭 줄(#350)', () => {
-  it('셸 탭 줄이 없으면 칩 · 「⋯」이 조회 조건 위 한 줄에 서고, 있으면 「⋯」이 탭 줄로 간다', async () => {
+  it('셸 탭 줄이 없으면 칩 · 배치 단추가 조회 조건 위 한 줄에 서고, 있으면 배치 단추가 탭 줄로 간다', async () => {
     const { unmount } = renderWorkspace({ toolbar: <span>합성 칩</span> });
     const toolbar = document.querySelector('.list-detail-toolbar');
 
     expect(toolbar).toContainElement(screen.getByText('합성 칩'));
-    expect(toolbar).toContainElement(screen.getByRole('button', { name: '더보기' }));
+    expect(toolbar).toContainElement(screen.getByRole('group', { name: '목록·상세 배치' }));
     expect(screen.getByRole('region', { name: '합성 조회 조건' })).toBeInTheDocument();
 
     unmount();
@@ -105,7 +105,7 @@ describe('ListDetailWorkspace — 배치 · 탭 줄(#350)', () => {
     document.body.append(slot);
     renderWorkspace();
 
-    expect(slot).toContainElement(await screen.findByRole('button', { name: '더보기' }));
+    expect(slot).toContainElement(await screen.findByRole('group', { name: '목록·상세 배치' }));
     expect(document.querySelector('.list-detail-toolbar')).toBeNull();
   });
 
@@ -115,8 +115,7 @@ describe('ListDetailWorkspace — 배치 · 탭 줄(#350)', () => {
     const { unmount } = renderWorkspace({ orientationKey: shared });
     expect(split()).not.toHaveClass('is-stacked');
 
-    await user.click(screen.getByRole('button', { name: '더보기' }));
-    await user.click(screen.getByRole('button', { name: '상하 배치' }));
+    await user.click(screen.getByRole('button', { name: '상하' }));
     expect(split()).toHaveClass('is-stacked');
     expect(window.localStorage.getItem(shared)).toBe('column');
     expect(window.localStorage.getItem(`${STORAGE_KEY}:split-orientation`)).toBeNull();
@@ -137,8 +136,7 @@ describe('ListDetailWorkspace — 배치 · 탭 줄(#350)', () => {
     const user = userEvent.setup();
     renderWorkspace();
 
-    await user.click(screen.getByRole('button', { name: '더보기' }));
-    await user.click(screen.getByRole('button', { name: '상하 배치' }));
+    await user.click(screen.getByRole('button', { name: '상하' }));
     expect(window.localStorage.getItem(`${STORAGE_KEY}:split-orientation`)).toBe('column');
   });
 

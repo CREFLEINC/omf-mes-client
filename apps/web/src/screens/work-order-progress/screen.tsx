@@ -63,6 +63,7 @@ const EMPTY_CONDITIONS = {
   itemQ: '',
   shiftId: '',
   includeCancelled: false,
+  includeBomChildren: false,
 };
 
 /** 일정 보기의 줄 순서 — 계획 시작이 이른 것부터. 날짜 축을 왼쪽에서 오른쪽으로 읽는 순서와 같다. */

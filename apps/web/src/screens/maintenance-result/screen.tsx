@@ -212,7 +212,7 @@ export const MaintenanceResultScreen = () => {
         />
       )}
 
-      {/* 실적 목록 | 실적 등록 — 다른 목록 · 상세 화면과 같은 공용 분할(가운데 막대 · 「⋯」 좌우/상하 배치 · #360). */}
+      {/* 실적 목록 | 실적 등록 — 다른 목록 · 상세 화면과 같은 공용 분할(가운데 막대 · [좌우 | 상하] 배치 단추 · #360). */}
       <ListDetailWorkspace
         storageKey="omf-mes:maintenance-result"
         list={{

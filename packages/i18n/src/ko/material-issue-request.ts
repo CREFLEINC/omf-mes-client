@@ -25,8 +25,10 @@ export const materialIssueRequest = {
     remarks: '비고',
   },
   placeholders: {
-    workOrderSearch: 'W/O 번호로 검색한 뒤 Enter',
+    workOrderSearch: 'W/O 번호를 입력하세요',
     select: '선택하세요',
+    /** 필요 일자 칸의 흐린 글 — 칸이 좁아(160px) 짧게 쓴다(작업계획 조회 줄과 같은 말). */
+    date: '날짜 선택',
   },
   lineTable: {
     item: '품목',

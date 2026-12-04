@@ -1010,6 +1010,60 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
     expect(row).toHaveTextContent('SAMPLE-LOT-0004');
   });
 
+  it('#403 「피킹에서 뺀 LOT」 — PDA 가 뺀 LOT 을 시각·작업자·라인·사유·관리 코드로 읽기만 보인다', async () => {
+    const base = pickingRequest();
+    const line = (base.lines as Record<string, unknown>[])[0] as Record<string, unknown>;
+    const request = {
+      ...base,
+      lines: [
+        {
+          ...line,
+          unpickedLots: [
+            {
+              shipmentRequestLotId: 9805,
+              lotId: 9905,
+              lotNo: 'SAMPLE-LOT-0005',
+              pickedQty: 20,
+              uomId: 920001,
+              managementCode: 'SAMPLE-MC-05',
+              pickedAt: '2026-11-18T10:00:00+07:00',
+              unpickedAt: '2026-11-18T10:05:00+07:00',
+              worker: { workerId: 9601, workerNo: 'SAMPLE-W-01', workerName: '합성 작업자' },
+              reasonCode: 'OTHER',
+              reasonText: '합성 사유',
+            },
+          ],
+        },
+      ],
+    };
+    const { user } = renderScreen(
+      [listRoute([request]), detailOf(request), itemRoute(), ...partnerRoutes()],
+      SHIP_DATE_FROM,
+    );
+
+    const dialog = await openDetail(user);
+    const history = await within(dialog).findByRole('table', { name: t.detail.unpicks });
+    const row = within(history).getByText(/SAMPLE-LOT-0005/).closest('tr') as HTMLElement;
+
+    expect(row).toHaveTextContent('SAMPLE-LOT-0005, 20');
+    expect(row).toHaveTextContent('합성 작업자 SAMPLE-W-01');
+    expect(row).toHaveTextContent(`${t.detail.unpickReasons.OTHER}, 합성 사유`);
+    expect(row).toHaveTextContent('SAMPLE-MC-05');
+    expect(within(dialog).queryByRole('button', { name: /빼기/ })).toBeNull();
+  });
+
+  it('#403 뺀 LOT 이 없으면 「피킹에서 뺀 LOT 이 없습니다」', async () => {
+    const request = pickingRequest();
+    const { user } = renderScreen(
+      [listRoute([request]), detailOf(request), itemRoute(), ...partnerRoutes()],
+      SHIP_DATE_FROM,
+    );
+
+    const dialog = await openDetail(user);
+
+    expect(await within(dialog).findByText(t.detail.noUnpicks)).toBeInTheDocument();
+  });
+
   it('US2-7 피킹 전 지시서 상세는 시안의 안내 띠를 보이고, [지시서 인쇄]는 창 머리에 있다', async () => {
     const request = shipmentRequest({
       shipmentRequestId: 9010,
