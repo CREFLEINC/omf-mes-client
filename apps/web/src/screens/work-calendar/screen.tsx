@@ -520,7 +520,7 @@ export const WorkCalendarScreen = ({
       ? codeLockMessage(detail.data.editability)
       : null;
 
-  /* 목록 | 상세 배치 — 처음엔 위아래(달력 폭 · 아래 주석), 「⋯」에서 좌우로 바꾼다(#360). */
+  /* 목록 | 상세 배치 — 처음엔 위아래(달력 폭 · 아래 주석), [좌우 | 상하]에서 좌우로 바꾼다(#360). */
   const hubTarget = useHubActionsTarget();
   const { splitRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:work-calendar:split', 0.4);
@@ -547,7 +547,7 @@ export const WorkCalendarScreen = ({
       )}
 
       {/*
-       * 목록 | 상세(달력 · 적용 대상) — 다른 목록 · 상세 화면과 같은 공용 분할(가운데 막대 · 「⋯」 좌우/상하 배치 · #360).
+       * 목록 | 상세(달력 · 적용 대상) — 다른 목록 · 상세 화면과 같은 공용 분할(가운데 막대 · [좌우 | 상하] 배치 단추 · #360).
        * ⭐ **처음 배치는 위아래다.** 달력은 일곱 칸이 한 줄에 서야 하는데, 2단 배치의 우 칸(약 670px)에서는 칸마다
        * 91px밖에 못 가져 「부분 가동」 배지가 접힌다 — 브라우저 실측으로 확인하고 정한 자리다. 좌우는 「⋯」에서 고른다.
        */}

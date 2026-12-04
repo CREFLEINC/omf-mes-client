@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaneLayoutToggle, PaneSplitter, usePaneLayout } from './po-board';
 
 const STORAGE_KEY = 'test:pane-layout';
-const LABELS = { group: '목록·상세 배치', side: '좌우 배치', stack: '상하 배치' };
+const LABELS = { group: '목록·상세 배치', side: '좌우', stack: '상하' };
 
 const Harness = () => {
   const layout = usePaneLayout(STORAGE_KEY);
@@ -27,8 +27,8 @@ describe('usePaneLayout · PaneLayoutToggle(#186)', () => {
     const user = userEvent.setup();
     const { unmount } = render(<Harness />);
 
-    expect(screen.queryByRole('group', { name: LABELS.group })).toBeNull();
-    await user.click(screen.getByRole('button', { name: '더보기' }));
+    /* 「⋯」에 접지 않고 늘 보인다(사용자 지시 2026-12-04). */
+    expect(screen.queryByRole('button', { name: '더보기' })).toBeNull();
     expect(screen.getByRole('group', { name: LABELS.group })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: LABELS.side })).toHaveAttribute(
       'aria-pressed',
@@ -42,7 +42,6 @@ describe('usePaneLayout · PaneLayoutToggle(#186)', () => {
     expect(screen.getByTestId('split')).not.toHaveClass('is-stacked');
 
     await user.click(screen.getByRole('button', { name: LABELS.stack }));
-    await user.click(screen.getByRole('button', { name: '더보기' }));
     expect(screen.getByRole('button', { name: LABELS.stack })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -55,7 +54,6 @@ describe('usePaneLayout · PaneLayoutToggle(#186)', () => {
     render(<Harness />);
 
     expect(screen.getByTestId('split')).toHaveClass('is-stacked');
-    await user.click(screen.getByRole('button', { name: '더보기' }));
     await user.click(screen.getByRole('button', { name: LABELS.side }));
     expect(screen.getByTestId('split')).not.toHaveClass('is-stacked');
     expect(globalThis.localStorage.getItem(STORAGE_KEY)).toBe('side');

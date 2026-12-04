@@ -35,8 +35,6 @@ export const ResultPane = ({ publishBlockReason, banner, created, onPublish }: R
 
   return (
     <section className="pane material-issue-request-pane" aria-label={t.panes.result}>
-      <h2 className="pane-title">{t.panes.result}</h2>
-
       {created !== null && (
         <div className="banner-slot">
           {/* 출발 생산 창고별로 나뉘면 여러 장이다(계약 §1 배열 응답, screens/W-02-10.md 「발행 흐름」). */}

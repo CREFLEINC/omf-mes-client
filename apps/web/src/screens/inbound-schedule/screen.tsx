@@ -137,7 +137,7 @@ export const InboundScheduleScreen = () => {
   const { splitRef, aboveRef } = useFitToViewport();
   const { session } = useSession();
   const split = usePaneSplit('omf-mes:inbound-schedule:split', 0.4);
-  /* 좌우 · 상하 배치(「⋯」)와 상하 배치의 목록 높이 — 다른 목록 · 상세 화면과 같은 공용 부품이다(#360). */
+  /* [좌우 | 상하] 배치 단추와 상하 배치의 목록 높이 — 다른 목록 · 상세 화면과 같은 공용 부품이다(#360). */
   const layout = useSplitOrientation('omf-mes:inbound-schedule:split-orientation');
   const isStacked = layout.orientation === 'column';
 

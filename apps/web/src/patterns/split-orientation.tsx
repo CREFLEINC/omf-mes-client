@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore, type CSSProperties } from 'react';
 
 import { HubActions, useHubActionsTarget } from './hub-actions';
 import type { PaneCollapse } from './po-board';
-import { MoreMenu } from './popover-button';
+import { Segmented } from './segmented';
 
 const t = messages.common.inspectionHub;
 
@@ -16,11 +16,6 @@ export const QUALITY_STANDARD_ORIENTATION_KEY = 'omf-mes:quality-standard-hub:sp
 
 /** 목록 · 상세 배치 — 좌우(`row`) 또는 상하(`column`). */
 export type SplitOrientation = 'row' | 'column';
-
-const OPTIONS: readonly { value: SplitOrientation; icon: string; label: string }[] = [
-  { value: 'row', icon: 'view_column_2', label: t.layoutSideBySide },
-  { value: 'column', icon: 'view_agenda', label: t.layoutStacked },
-];
 
 /**
  * 목록 · 상세 배치를 고르고 브라우저에 남긴다(사용자 지시 2026-10-26 · omf-all-around#185).
@@ -186,10 +181,16 @@ export const useSideBySideFits = (): boolean =>
     () => true,
   );
 
+/** 붙임 단추의 칸 — 묶음 이름이 「목록·상세 배치」라 칸은 「좌우」 · 「상하」만(작업계획 배치 단추와 같다). */
+const OPTIONS: readonly { value: SplitOrientation; icon: string; label: string }[] = [
+  { value: 'row', icon: 'view_column_2', label: t.layoutSide },
+  { value: 'column', icon: 'view_agenda', label: t.layoutStack },
+];
+
 /**
- * 배치 단추 둘 — 아이콘 + 「좌우 배치」 · 「상하 배치」. 고른 배치는 붉은 톤으로 눌린 상태다.
- * 탭 줄 오른쪽 「⋯」(더보기) 안에 접어 둔다 — 한 번 고르면 브라우저에 남아 다시 누를 일이 드물어, 탭 줄에 늘 세우지 않는다
- * (관리웹 화면 정리 시안 A · 2026-11-20).
+ * 배치 단추 — [좌우 | 상하] 붙임 단추(W/O 진행현황 조회의 [표 | 일정]과 같은 연한 회색 모양)로 탭 줄 오른쪽에 늘 선다.
+ * 예전에는 「⋯」(더보기) 안에 접어 두었는데(관리웹 화면 정리 시안 A · 2026-11-20) 접기를 걷었다(사용자 지시 2026-12-04
+ * 「접기 처리 제거 · 표/일정 보기 선택 형태로」 — 구매 / 자재 관리 · 품질 관리에 먼저, 같은 날 모든 메뉴로).
  * 탭 묶음 밖(탭 막대가 없는 계정 · 화면만 그린 시험)에서는 자리가 없어 그리지 않는다 — 배치는 좌우다.
  */
 export const SplitOrientationToggle = ({
@@ -217,29 +218,18 @@ export const SplitOrientationToggle = ({
   if (target === null && !inline) return null;
   const shown: SplitOrientation = fits ? orientation : 'column';
   const group = (
-    <MoreMenu>
-      {(close) => (
-        <div className="split-orientation-toggle" role="group" aria-label={t.layoutLabel}>
-          {OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              className="split-orientation-option"
-              aria-pressed={shown === option.value}
-              disabled={!fits && option.value === 'row'}
-              title={!fits && option.value === 'row' ? t.layoutNarrow : undefined}
-              onClick={() => {
-                onChange(option.value);
-                close();
-              }}
-            >
-              <Icon name={option.icon} size={16} />
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </MoreMenu>
+    <div className="split-orientation-switch">
+      <Segmented
+        label={t.layoutLabel}
+        options={OPTIONS.map((option) =>
+          !fits && option.value === 'row'
+            ? { ...option, disabled: true, title: t.layoutNarrow }
+            : option,
+        )}
+        value={shown}
+        onChange={onChange}
+      />
+    </div>
   );
 
   return target === null ? group : <HubActions target={target}>{group}</HubActions>;

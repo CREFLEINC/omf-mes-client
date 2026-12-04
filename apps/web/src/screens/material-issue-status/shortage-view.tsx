@@ -77,7 +77,7 @@ export const ShortageView = ({ data, isPending, isError, error, onRetry }: Short
   const workOrderCount = new Set(unsourced.map((row) => row.workOrderId)).size;
 
   return (
-    <>
+    <div className="material-issue-status-box">
       <table className="material-issue-status-table" aria-label={t.shortage.tableLabel}>
         <thead>
           <tr>
@@ -238,6 +238,6 @@ export const ShortageView = ({ data, isPending, isError, error, onRetry }: Short
           )}
         </tbody>
       </table>
-    </>
+    </div>
   );
 };

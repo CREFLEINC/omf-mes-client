@@ -135,7 +135,7 @@ type WorkerQualificationListResponse = components['schemas']['WorkerQualificatio
 const t = messages.commonCode;
 const leave = messages.common.unsavedLeave;
 
-/** 좌우 · 상하 배치는 네 탭(공통코드 · 조직 · 작업자 · 거래처)이 함께 쓴다 — 「⋯」 이 같은 탭 줄에 선다(#350 리뷰). */
+/** 좌우 · 상하 배치는 네 탭(공통코드 · 조직 · 작업자 · 거래처)이 함께 쓴다 — 배치 단추가 같은 탭 줄에 선다(#350 리뷰). */
 const ORIENTATION_KEY = 'omf-mes:common-code:split-orientation';
 
 /**
@@ -2611,7 +2611,7 @@ export const CommonCodeScreen = () => {
       {/* 화면 제목 줄은 두지 않는다 — 탭마다 조회 조건 · 목록 · 상세 통일 배치(검사 조회·판정과 같다 · #350). */}
       {/*
        * 탭 줄 — 다른 탭 묶음 화면(검사 조회·판정 등)의 탭 막대와 같은 모양(`hub-bar` · `hub-tab`)이고, 오른쪽 끝 일 단추
-       * 자리에 「⋯」(좌우 · 상하 배치)가 선다(#350 사용자 지시). 이 화면은 셸 탭 묶음 밖이라 그 자리를 여기서 세운다.
+       * 자리에 [좌우 | 상하] 배치 단추가 선다(#350 사용자 지시). 이 화면은 셸 탭 묶음 밖이라 그 자리를 여기서 세운다.
        */}
       <div className="hub-bar common-code-tab-bar">
         <div

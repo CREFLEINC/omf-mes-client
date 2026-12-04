@@ -340,7 +340,7 @@ export const WorkOrderCloseCandidateScreen = () => {
   const openLots = useWorkOrderCloseOpenLots(closeSelectedWorkOrderId);
   const [forceEndTarget, setForceEndTarget] = useState<WorkOrderCloseOpenSessionView | null>(null);
   const listSplit = usePaneSplit('omf-mes:work-order-close:list', 0.4);
-  /* 목록 | 상세 공용 분할 — 「⋯」 좌우/상하 배치와 상하일 때 목록 높이 막대(입고 관리와 같은 짜임 · #360). */
+  /* 목록 | 상세 공용 분할 — [좌우 | 상하] 배치 단추와 상하일 때 목록 높이 막대(입고 관리와 같은 짜임 · #360). */
   const { splitRef, aboveRef } = useFitToViewport();
   const layout = useSplitOrientation('omf-mes:work-order-close:split-orientation');
   const isStacked = layout.orientation === 'column';

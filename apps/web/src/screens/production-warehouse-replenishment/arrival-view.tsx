@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 
 import { DateRangeFields } from '../../patterns/date-range-fields';
+import { FilterField } from '../../patterns/filter-field';
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
 import { plantToday } from '../../patterns/plant-time';
@@ -115,45 +116,56 @@ export const ArrivalView = ({
       return next;
     });
 
+  /* 조회 줄 — 칸 위에 이름(출고 요청 현황 · W/O 진행현황과 같은 모양, 사용자 지시 2026-12-04). */
   const filterBar = (
-    <section className="replenishment-filters" aria-label={ta.filters.label}>
-      <div className="replenishment-filter-row filter-field-surface">
-        <Select
-          aria-label={ta.filters.productionWarehouse}
-          value={draft.warehouse}
-          options={[
-            { value: '', label: t.common.all },
-            ...productionWarehouses.map((row) => ({
-              value: String(row.warehouseId),
-              label: row.warehouseName,
-            })),
-          ]}
-          onChange={(value) => setDraft({ ...draft, warehouse: value })}
-        />
+    <section
+      className="pane replenishment-filters filter-field-surface"
+      aria-label={ta.filters.label}
+    >
+      <div className="filter-bar replenishment-filter-row">
+        <FilterField label={ta.filters.productionWarehouse} className="filter-field-place">
+          {(id) => (
+            <Select
+              id={id}
+              value={draft.warehouse}
+              options={[
+                { value: '', label: t.common.all },
+                ...productionWarehouses.map((row) => ({
+                  value: String(row.warehouseId),
+                  label: row.warehouseName,
+                })),
+              ]}
+              onChange={(value) => setDraft({ ...draft, warehouse: value })}
+            />
+          )}
+        </FilterField>
         <DateRangeFields
-          hideLabels
           clearable
+          className="filter-field-sm"
+          placeholder={t.common.datePlaceholder}
           startLabel={ta.filters.periodFrom}
           endLabel={ta.filters.periodTo}
           from={draft.from}
           to={draft.to}
           onChange={(from, to) => setDraft({ ...draft, from, to })}
         />
-        <Button
-          onClick={() => {
-            refresh();
-            onSearch(draft);
-          }}
-        >
-          {t.common.search}
-        </Button>
-        {isChanged && (
-          <Button variant="outlined" onClick={reset}>
-            {t.common.reset}
+        <div className="filter-actions replenishment-filter-buttons">
+          {/* 어떤 출고가 이 목록에 오는지는 조회 단추 앞 ⓘ 로 둔다(관리웹 정리 시안 A). */}
+          <InfoTip text={ta.lead} />
+          <Button
+            onClick={() => {
+              refresh();
+              onSearch(draft);
+            }}
+          >
+            {t.common.search}
           </Button>
-        )}
-        {/* 어떤 출고가 이 목록에 오는지는 조회 줄 끝 ⓘ 로 둔다(관리웹 정리 시안 A). */}
-        <InfoTip text={ta.lead} />
+          {isChanged && (
+            <Button variant="outlined" onClick={reset}>
+              {t.common.reset}
+            </Button>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -213,7 +225,7 @@ export const ArrivalView = ({
     const blocked = selected.length === 0 || selected.length > BULK_LIMIT;
     return (
       <>
-        <div className="replenishment-table-scroll">
+        <div className="replenishment-table-scroll replenishment-box">
           <table className="replenishment-table is-wrap-head" aria-label={ta.listLabel}>
             <thead>
               <tr>

@@ -92,7 +92,7 @@ export const PopoverButton = ({ trigger, label, className, children }: PopoverBu
   );
 };
 
-/** 탭 막대 끝 「⋯」 — 그 화면에서 드물게 쓰는 기능(배치 바꾸기 등)을 모은다. */
+/** 탭 막대 끝 「⋯」 — 그 화면에서 드물게 쓰는 기능을 모은다. 배치 단추는 접지 않는다(사용자 지시 2026-12-04). */
 export const MoreMenu = ({
   className,
   label = messages.common.shell.moreActions,

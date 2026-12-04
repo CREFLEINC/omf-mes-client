@@ -18,7 +18,7 @@ export interface ListDetailWorkspaceProps {
   orientationKey?: string;
   /** 나란히 설 때 목록 몫(0~1). */
   initialRatio?: number;
-  /** 탭 줄 오른쪽, 「⋯」(배치) 왼쪽에 둘 것 — 상태 칩 등. 탭 묶음 밖이면 조회 조건 위 오른쪽 줄에 선다. */
+  /** 탭 줄 오른쪽, 배치 단추 왼쪽에 둘 것 — 상태 칩 등. 탭 묶음 밖이면 조회 조건 위 오른쪽 줄에 선다. */
   toolbar?: ReactNode;
   /** 조회 조건 상자 — 목록 · 상세와 따로 선다. */
   filter?: { label: string; content: ReactNode };
@@ -38,7 +38,7 @@ export interface ListDetailWorkspaceProps {
   /** 상세 상자. `bare` 면 상자를 씌우지 않는다(안에서 여러 상자를 쌓는 상세). */
   detail: { label: string; content: ReactNode; className?: string; bare?: boolean };
   /**
-   * 화면 안 탭에 숨어 있는 동안 `false` — 탭 줄의 칩 · 「⋯」을 내려 보이는 탭의 것으로 읽히지 않게 한다. 배치 자체는
+   * 화면 안 탭에 숨어 있는 동안 `false` — 탭 줄의 칩 · 배치 단추를 내려 보이는 탭의 것으로 읽히지 않게 한다. 배치 자체는
    * 그대로 두어(내리지 않는다) 적어 둔 조회 값 · 스크롤이 탭을 오가도 남는다. 주지 않으면 늘 보인다.
    */
   visible?: boolean;
@@ -52,7 +52,7 @@ export interface ListDetailWorkspaceProps {
 /**
  * 조회 조건 · 목록 · 상세의 통일 배치(omf-all-around#350 · 검사 조회·판정과 같다).
  *
- * 위에 조회 조건 상자, 아래에 목록 | 상세 — 가운데 막대로 폭을 끌고, 탭 줄 오른쪽 「⋯」 에서 좌우 · 상하 배치를 고른다.
+ * 위에 조회 조건 상자, 아래에 목록 | 상세 — 가운데 막대로 폭을 끌고, 탭 줄 오른쪽 [좌우 | 상하] 붙임 단추로 배치를 고른다.
  * 목록은 제목 줄의 「목록 접기」로 접고 왼쪽 「목록 N건」 탭으로 다시 편다.
  */
 export const ListDetailWorkspace = ({

@@ -607,7 +607,7 @@ export const ShipmentRequestCreateScreen = () => {
 
   return (
     <>
-      {/* 통일 배치(#350) — 제목 줄 없이 조회 조건 상자 · ERP S/O 목록 | 편성 상세 · 「⋯」 배치 · 목록 접기. */}
+      {/* 통일 배치(#350) — 제목 줄 없이 조회 조건 상자 · ERP S/O 목록 | 편성 상세 · [좌우 | 상하] 배치 · 목록 접기. */}
       <ListDetailWorkspace
         storageKey="omf-mes:shipment-request-create"
         filter={{

@@ -24,8 +24,9 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
     remarks: 'Ghi chú',
   },
   placeholders: {
-    workOrderSearch: 'Tìm theo số W/O rồi nhấn Enter',
+    workOrderSearch: 'Nhập số W/O',
     select: 'Hãy chọn',
+    date: 'Chọn ngày',
   },
   lineTable: {
     item: 'Mặt hàng',

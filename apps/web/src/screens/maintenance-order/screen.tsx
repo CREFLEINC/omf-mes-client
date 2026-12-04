@@ -242,7 +242,7 @@ export const MaintenanceOrderScreen = () => {
       )}
 
       <div className="maintenance-order-workspace">
-        {/* 트리거 목록 | 발행 폼 공용 분할 — 가운데 막대로 폭, 「⋯」로 좌우/상하 배치, 상하일 때 높이 막대(#360). */}
+        {/* 트리거 목록 | 발행 폼 공용 분할 — 가운데 막대로 폭, [좌우 | 상하]로 배치, 상하일 때 높이 막대(#360). */}
         <ListDetailWorkspace
           storageKey="omf-mes:maintenance-order"
           list={{
