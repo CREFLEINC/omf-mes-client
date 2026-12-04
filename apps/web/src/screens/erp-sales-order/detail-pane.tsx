@@ -156,6 +156,7 @@ export const ErpSalesOrderDetailPane = ({
     },
     {
       key: 'requestedDeliveryDate',
+      align: 'center',
       header: t.fields.requestedDeliveryDate,
       width: '104px',
       render: (row) => displayOr(row.requestedDeliveryDate),
@@ -168,6 +169,7 @@ export const ErpSalesOrderDetailPane = ({
     },
     {
       key: 'cancelledAt',
+      align: 'center',
       header: t.fields.cancelled,
       width: '184px',
       render: (row) => renderCancelled(row.cancelledAt),

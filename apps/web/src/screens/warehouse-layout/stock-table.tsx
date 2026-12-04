@@ -58,6 +58,7 @@ export const StockTable = ({ label, rows, uomLookup, qualityStatusName }: StockT
     {
       key: 'quality',
       header: t.stock.qualityStatus,
+      align: 'center',
       width: '7rem',
       render: (row) =>
         row.qualityStatusCode === null

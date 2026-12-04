@@ -122,6 +122,7 @@ export const LotTable = ({
     },
     {
       key: 'receivingDate',
+      align: 'center',
       header: tl.columns.receivingDate,
       width: '72px',
       render: (lot) => shortDate(lot.receivingDate),
@@ -163,6 +164,7 @@ export const LotTable = ({
     },
     {
       key: 'last',
+      align: 'center',
       header: lastHead(view),
       width: '136px',
       render: (lot) => lastCell(view, lot),

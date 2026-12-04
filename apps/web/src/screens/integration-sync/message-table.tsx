@@ -80,14 +80,12 @@ export const MessageTable = ({
     {
       key: 'interfaceCode',
       header: t.table.interfaceCode,
-      align: 'center',
       width: '112px',
       render: (row) => <OneLine text={interfaceName(row.interfaceCode)} />,
     },
     {
       key: 'messageKey',
       header: t.table.messageKey,
-      align: 'center',
       /* 폭을 지정하지 않는 유일한 열 — 남는 폭을 문서 번호가 가져간다(#358 · 오류 내용 · 재처리 열은 상세로). */
       /* 상세를 여는 단추 자리(`BoardTable` 의 `pick`) — 줄 어디를 눌러도 연다(체크 · 재처리 단추는 그쪽이 받는다). */
       render: (row) => <OneLine text={documentNoOf(row)} />,
@@ -111,7 +109,7 @@ export const MessageTable = ({
     {
       key: 'retryCount',
       header: t.table.retryCount,
-      align: 'center',
+      align: 'end',
       width: '112px',
       /* 「0회」처럼 단위를 붙인다(#358). */
       render: (row) => t.table.retryTimes(row.retryCount),

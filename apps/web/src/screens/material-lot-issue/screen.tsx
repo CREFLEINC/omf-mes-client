@@ -191,6 +191,7 @@ export const MaterialLotIssueScreen = () => {
     {
       key: 'packageQty',
       header: tl.columns.packageQty,
+      align: 'end',
       width: '112px',
       render: (pair) => cut(pairDefaultCells(pair).packageQty),
     },
@@ -226,6 +227,7 @@ export const MaterialLotIssueScreen = () => {
     {
       key: 'lastIssued',
       header: tl.columns.lastIssued,
+      align: 'center',
       width: '104px',
       render: (pair) => formatAt(pair.lastIssuedAt) ?? '—',
     },

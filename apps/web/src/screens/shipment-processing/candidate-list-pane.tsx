@@ -93,10 +93,11 @@ export const ShipmentProcessingCandidateListPane = ({
       header: t.fields.customer,
       render: (row) => customerLabel(row.customerLabel),
     },
-    { key: 'requestedShipDate', header: t.fields.requestedShipDate },
+    { key: 'requestedShipDate', header: t.fields.requestedShipDate, align: 'center' },
     {
       key: 'status',
       header: t.fields.status,
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm">
           {shipmentProgressLabel(row.shipmentProgressCode)}
@@ -106,6 +107,7 @@ export const ShipmentProcessingCandidateListPane = ({
     {
       key: 'gate',
       header: t.fields.gate,
+      align: 'center',
       render: (row) => <GateBadge blockers={row.blockers} />,
     },
   ];

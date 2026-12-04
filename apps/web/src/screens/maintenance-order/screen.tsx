@@ -194,15 +194,23 @@ export const MaintenanceOrderScreen = () => {
         </span>
       ),
     },
-    { key: 'plannedDate', header: t.list.plannedDate, render: (row) => row.plannedDate },
+    {
+      key: 'plannedDate',
+      header: t.list.plannedDate,
+      align: 'center',
+      render: (row) => row.plannedDate,
+    },
     {
       key: 'statusCode',
       header: t.list.status,
+      align: 'center',
       render: (row) => <Chip size="sm">{orderStatusLabel(row.statusCode)}</Chip>,
     },
     {
       key: 'cancel',
       header: '',
+      align: 'center',
+
       render: (row) => (
         <Button
           size="sm"

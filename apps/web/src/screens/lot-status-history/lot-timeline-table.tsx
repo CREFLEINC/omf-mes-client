@@ -152,7 +152,6 @@ export const LotTimelineTable = ({
           {
             key: 'lotNo',
             header: t.history.columns.lot,
-            align: 'center' as const,
             render: (entry: LotTimelineEntry) => {
               const typeLabel = lotTypeLabel?.(entry) ?? null;
               return typeLabel === null ? (
@@ -214,14 +213,12 @@ export const LotTimelineTable = ({
     {
       key: 'actor',
       header: isDetail ? detailHeader.actor : t.history.columns.actor,
-      align: 'center',
       width: isDetail ? '140px' : undefined,
       render: actorName,
     },
     {
       key: 'reason',
       header: isDetail ? detailHeader.reason : t.history.columns.reason,
-      align: 'center',
       width: isDetail ? '160px' : '224px',
       render: (entry) => reasonText(entry, reasons.data?.items),
     },

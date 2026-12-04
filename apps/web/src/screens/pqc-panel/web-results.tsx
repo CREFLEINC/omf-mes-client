@@ -45,7 +45,7 @@ export const PqcWebResults = ({
   const baseColumns: Column<InspectionResultResponse>[] = [
     {
       key: 'round',
-      align: 'center',
+      align: 'end',
       header: t.columns.round,
       width: '100px',
       render: (row) => t.round(row.inspectionRound),
@@ -63,28 +63,28 @@ export const PqcWebResults = ({
     },
     {
       key: 'inspectedQty',
-      align: 'center',
+      align: 'end',
       header: t.columns.inspectedQty,
       width: '100px',
       render: (row) => qty(row.inspectedQty),
     },
     {
       key: 'accepted',
-      align: 'center',
+      align: 'end',
       header: t.columns.accepted,
       width: '100px',
       render: (row) => qty(row.acceptedQty),
     },
     {
       key: 'rejected',
-      align: 'center',
+      align: 'end',
       header: t.columns.rejected,
       width: '100px',
       render: (row) => qty(row.rejectedQty),
     },
     {
       key: 'held',
-      align: 'center',
+      align: 'end',
       header: t.columns.held,
       width: '100px',
       render: (row) => qty(row.heldQty),
@@ -98,7 +98,6 @@ export const PqcWebResults = ({
     },
     {
       key: 'inspector',
-      align: 'center',
       header: t.columns.inspector,
       width: '110px',
       render: (row) => row.inspectorName ?? '-',

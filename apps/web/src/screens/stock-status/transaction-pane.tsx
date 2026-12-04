@@ -97,7 +97,6 @@ export const buildTransactionColumns = ({
     key: 'transactionNo',
     header: t.history.table.transactionNo,
     width: WIDTH.transactionNo,
-    align: 'center',
     /*
      * 거래 번호가 곧 라인을 여는 손잡이다(사용자 지시 2026-12-02 · 종전 「선택」 열의 [라인 보기] 단추). 줄 아무 곳이나
      * 누르면 표 상자의 `rowPickHandlers` 가 이 단추로 넘긴다 — 재고 잔액 목록의 LOT 칸과 같다. 고른 거래를 다시 누르면 닫는다.

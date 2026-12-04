@@ -203,6 +203,7 @@ export const ToolPmOrderScreen = () => {
     {
       key: 'shotUsage',
       header: t.table.shotUsage,
+      align: 'end',
       /*
        * ⭐ 초과율은 100을 넘을 수 있다. 막대는 100에서 멈추고 **넘었다는 사실은 글자와 색이**
        * 말한다 — 막대만 길게 두면 다른 줄과 견줄 수 없고, 색만 두면 색을 못 보는 사람에게
@@ -251,12 +252,14 @@ export const ToolPmOrderScreen = () => {
     {
       key: 'nextPm',
       header: t.table.nextPm,
+      align: 'center',
       /* ⛔ 기준일이나 주기가 없으면 「기준 없음」이다 — 빈 칸으로 두면 자료가 빠진 것으로 읽힌다. */
       render: (row) => row.nextPmDate ?? t.table.noBaseline,
     },
     {
       key: 'dueAxis',
       header: t.table.dueAxis,
+      align: 'center',
       render: (row) => <Chip size="sm">{dueAxisLabel(row)}</Chip>,
     },
   ];

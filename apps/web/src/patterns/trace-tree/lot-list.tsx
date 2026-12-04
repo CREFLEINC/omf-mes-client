@@ -94,6 +94,7 @@ export const TraceLotList = ({
     },
     {
       key: 'date',
+      align: 'center',
       header: mode === 'CONDITION' ? words.conditionDate : words.recentDate,
       width: direction === 'BACKWARD' ? '152px' : '112px',
       render: (entry) => {
@@ -113,6 +114,7 @@ export const TraceLotList = ({
     },
     {
       key: 'status',
+      align: 'center',
       header: t.list.columns.status,
       width: '96px',
       render: (entry) => (

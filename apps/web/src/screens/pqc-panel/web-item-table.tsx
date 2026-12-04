@@ -100,6 +100,7 @@ export const WebItemTable = ({
     {
       key: 'no',
       header: t.columns.no,
+      align: 'end',
       width: '6%',
       render: (row) => String(row.displayNo),
     },
@@ -174,6 +175,7 @@ export const WebItemTable = ({
     {
       key: 'judgment',
       header: t.columns.judgment,
+      align: 'center',
       width: '18%',
       render: (row) => {
         const draft = drafts[row.key] ?? EMPTY_MEASUREMENT_DRAFT;

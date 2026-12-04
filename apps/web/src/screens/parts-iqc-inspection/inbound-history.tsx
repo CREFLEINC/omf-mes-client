@@ -280,12 +280,14 @@ export const InboundHistory = ({
     {
       key: 'when',
       header: t.columns.when,
+      align: 'center',
       width: '132px',
       render: (row) => formatPlantShortDateTime(row.occurredAt) ?? row.occurredAt,
     },
     {
       key: 'what',
       header: t.columns.what,
+      align: 'center',
       width: '172px',
       render: (row) => (
         <span className="iqc-history-what">{t.events[row.eventCode] ?? row.eventCode}</span>

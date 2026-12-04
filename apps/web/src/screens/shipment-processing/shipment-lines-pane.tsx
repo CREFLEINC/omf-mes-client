@@ -106,6 +106,7 @@ export const ShipmentLinesPane = ({
     {
       key: 'manage',
       header: t.fields.manage,
+      align: 'center',
       render: (row) =>
         row.isPlaceholder ? null : (
           <IconButton

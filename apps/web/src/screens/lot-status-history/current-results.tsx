@@ -140,7 +140,6 @@ export const CurrentResults = ({
     {
       key: 'lotNo',
       header: t.current.columns.lot,
-      align: 'center',
       width: '260px',
       sortable: true,
       render: (row) => (
@@ -166,7 +165,6 @@ export const CurrentResults = ({
     {
       key: 'itemCode',
       header: t.current.columns.itemCode,
-      align: 'center',
       width: '140px',
       sortable: true,
       render: (row) => <OneLine text={itemCodeText(row.itemId)} />,
@@ -174,7 +172,6 @@ export const CurrentResults = ({
     {
       key: 'itemName',
       header: t.current.columns.itemName,
-      align: 'center',
       width: '200px',
       render: (row) => <OneLine text={itemNameText(row.itemId)} />,
     },
@@ -192,7 +189,7 @@ export const CurrentResults = ({
     {
       key: 'onHandQty',
       header: t.current.columns.onHand,
-      align: 'center',
+      align: 'end',
       width: '120px',
       /*
        * 피처 018 FR-016 — 반제품 줄은 재고 잔액이 없어 이 칸이 비었다. 그 줄만 남은 수량(서버 셈)을 보인다. 칸 이름 「보유
@@ -208,7 +205,6 @@ export const CurrentResults = ({
     {
       key: 'latestReasonCode',
       header: t.current.columns.reason,
-      align: 'center',
       width: '160px',
       render: (row) => (
         <OneLine
@@ -227,7 +223,6 @@ export const CurrentResults = ({
     {
       key: 'inboundLot',
       header: t.current.columns.inboundLot,
-      align: 'center',
       width: '168px',
       render: (row) => {
         const { inboundLotId, inboundLotNo } = row;

@@ -68,6 +68,7 @@ export const WarehouseListPane = ({
     {
       key: 'warehouseTypeCode',
       header: t.fields.warehouseType,
+      align: 'center',
       width: '110px',
       render: (row) => codeLabel(row.warehouseTypeCode, warehouseTypeOptions),
     },

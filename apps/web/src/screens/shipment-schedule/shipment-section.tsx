@@ -232,7 +232,9 @@ const ShipmentCard = ({
             status={row.cancelRequestPending && flow !== 'cancelled' ? 'warning' : FLOW_TONE[flow]}
             size="sm"
           >
-            {row.cancelRequestPending && flow !== 'cancelled' ? tc.flow.cancelPending : tc.flow[flow]}
+            {row.cancelRequestPending && flow !== 'cancelled'
+              ? tc.flow.cancelPending
+              : tc.flow[flow]}
           </Chip>
           {erpStatus === null ? null : (
             <Chip status={ERP_TONE[erpStatus]} size="sm">
@@ -268,7 +270,9 @@ const ShipmentCard = ({
       {row.cancelRequestPending && (
         <AlertBanner variant="warning">{tc.detail.cancelPendingBanner}</AlertBanner>
       )}
-      {flow === 'legacyUnconfirmed' && <AlertBanner variant="info">{tc.detail.legacyBanner}</AlertBanner>}
+      {flow === 'legacyUnconfirmed' && (
+        <AlertBanner variant="info">{tc.detail.legacyBanner}</AlertBanner>
+      )}
       {flow === 'expeditedUnconfirmed' && (
         <AlertBanner variant="info">{tc.detail.expeditedBanner}</AlertBanner>
       )}
@@ -317,7 +321,9 @@ const ShipmentCard = ({
                     </td>
                     <td>{warehouse.warehouseName}</td>
                     <td>{plantOf(warehouse.warehouseId) ?? tc.detail.noValue}</td>
-                    <td className="ship-history-num">{warehouse.qty ?? tc.detail.noValue}</td>
+                    <td className="ship-history-num" data-align="end">
+                      {warehouse.qty ?? tc.detail.noValue}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -346,7 +352,7 @@ const ShipmentCard = ({
                   line.lots.map((lot) => (
                     <tr key={`${String(line.lineNo)}-${String(lot.lotId)}`}>
                       <td>{lot.lotNo}</td>
-                      <td>{line.lineNo}</td>
+                      <td data-align="end">{line.lineNo}</td>
                       <td>
                         <span className="ship-history-places">
                           {lot.places.map((place) => (
@@ -354,8 +360,10 @@ const ShipmentCard = ({
                           ))}
                         </span>
                       </td>
-                      <td className="ship-history-num">{lot.qty}</td>
-                      <td>
+                      <td className="ship-history-num" data-align="end">
+                        {lot.qty}
+                      </td>
+                      <td data-align="center">
                         {lot.oqcLotStatus === null ? (
                           tc.detail.noValue
                         ) : (

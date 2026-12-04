@@ -218,7 +218,6 @@ export const CodeListPane = ({
     },
     {
       key: 'name',
-      align: 'center',
       header: adapter.labels.listName,
       /*
        * 폭을 정한다(#209 버그 수정) — 정하지 않으면 좁은 화면에서 가로 넘김이 생길 때 이 열이 0 폭으로 사라졌다.
@@ -230,14 +229,12 @@ export const CodeListPane = ({
     /* 서버가 목록에 주는 값을 모두 싣는다(사용자 지시 · #209) — 한국어명 · 베트남어명 · 처분 유형 · 공정. */
     {
       key: 'nameKo',
-      align: 'center',
       header: t.fields.nameKo,
       width: '140px',
       render: cell((row) => <span title={row.nameKo ?? undefined}>{orEmpty(row.nameKo)}</span>),
     },
     {
       key: 'nameVi',
-      align: 'center',
       header: t.fields.nameVi,
       width: '140px',
       render: cell((row) => <span title={row.nameVi ?? undefined}>{orEmpty(row.nameVi)}</span>),
@@ -266,7 +263,6 @@ export const CodeListPane = ({
       : []),
     {
       key: 'processId',
-      align: 'center',
       header: t.fields.process,
       width: '160px',
       render: cell((row) => {
@@ -288,8 +284,9 @@ export const CodeListPane = ({
     /* 상세 카드에 있던 「사용된 기록」 · 사용 중지/재사용 · 수정을 목록으로 옮겼다(사용자 지시 · #360). */
     {
       key: 'referenceCount',
-      align: 'center',
+      align: 'end',
       header: t.fields.referenceCount,
+
       width: '104px',
       render: cell((row) => {
         const count = referenceCountOf(row.id);

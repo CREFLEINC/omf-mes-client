@@ -130,7 +130,6 @@ const HISTORY_COLUMNS = (names: Map<string, string>): Column<PrecheckTarget>[] =
     header: t.history.columnDetail,
     /* ⚠ 값이 비는 일이 잦은 열이다 — 폭을 줄여 앞의 두 열에 넘긴다(사용자 지시). */
     width: '35%',
-    align: 'center',
     render: (row) =>
       row.latest === null
         ? ''

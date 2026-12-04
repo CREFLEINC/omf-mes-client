@@ -230,13 +230,12 @@ export const InboundDetail = ({
     /* 시안(사용자 지시 2026-11-16 · #274) — 품질 상태는 글자만(자물쇠 없음). 패키징은 있을 때만. */
     {
       key: 'lotNo',
-      align: 'center',
       header: t.columns.lotNo,
       render: (row) => <LotNo lotNo={row.lotNo} />,
     },
     {
       key: 'qty',
-      align: 'center',
+      align: 'end',
       header: t.columns.qty,
       render: (row) => {
         const pack = formatPackage(row.package);

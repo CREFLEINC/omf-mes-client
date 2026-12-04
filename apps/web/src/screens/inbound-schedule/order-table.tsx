@@ -104,6 +104,7 @@ export const OrderTable = ({
       key: 'receiptStatusCode',
       sortable: true,
       header: t.table.receiptStatus,
+      align: 'center',
       width: '64px',
       render: (row) => (
         <OrderStateCell code={row.receiptStatusCode} overdue={isOrderOverdue(row, today)} />
@@ -113,6 +114,7 @@ export const OrderTable = ({
       key: 'expectedReceiptDate',
       sortable: true,
       header: t.table.expectedReceiptDate,
+      align: 'center',
       width: '104px',
       render: (row) =>
         row.expectedReceiptDate == null ? t.values.noDueDate : formatDate(row.expectedReceiptDate),
@@ -130,6 +132,7 @@ export const OrderTable = ({
       key: 'inboundStage',
       sortable: true,
       header: t.table.progress,
+      align: 'center',
       width: '132px',
       render: (row) => <ProgressCell row={row} />,
     },
@@ -154,6 +157,7 @@ export const OrderTable = ({
       key: 'orderDate',
       sortable: true,
       header: t.table.orderDate,
+      align: 'center',
       width: '104px',
       render: (row) => formatDate(row.orderDate),
     },

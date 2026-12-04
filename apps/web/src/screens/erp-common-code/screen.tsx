@@ -214,6 +214,7 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
     {
       key: 'effectivePeriod',
       header: t.values.effectivePeriod,
+      align: 'center',
       width: '200px',
       render: (row) =>
         row.effectiveFrom == null && row.effectiveTo == null

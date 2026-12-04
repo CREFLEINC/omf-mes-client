@@ -63,6 +63,7 @@ export const LineTable = ({
     },
     {
       key: 'return',
+      align: 'end',
       /* 한 줄 이상 반품 수량이 있어야 등록된다(잠금 noQty) — 열 제목에 필수 표시. */
       header: (
         <>
@@ -93,6 +94,7 @@ export const LineTable = ({
     },
     {
       key: 'remove',
+      align: 'center',
       header: '',
       width: '56px',
       render: (row) =>

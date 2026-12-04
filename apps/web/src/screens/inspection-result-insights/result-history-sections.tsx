@@ -120,6 +120,7 @@ const DecisionTable = ({
     {
       key: 'dispositionType',
       header: t.rejections.columns.dispositionType,
+      align: 'center',
       render: (row) => DISPOSITION_TYPES[row.dispositionTypeCode] ?? row.dispositionTypeCode,
     },
     {
@@ -132,6 +133,7 @@ const DecisionTable = ({
     {
       key: 'decidedAt',
       header: t.rejections.columns.decidedAt,
+      align: 'center',
       render: (row) => dateTime(row.decidedAt),
     },
     { key: 'reason', header: t.rejections.columns.reason, render: (row) => row.reason },

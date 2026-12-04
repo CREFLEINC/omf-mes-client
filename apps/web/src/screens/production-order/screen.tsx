@@ -244,6 +244,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'itemType',
       header: t.list.columns.itemType,
+      align: 'center',
       render: (row) => <span className="nowrap-cell">{row.itemType}</span>,
     },
     /* 단위는 품목 유형 바로 뒤 자기 열에 한 번 — 수량 칸은 값만(사용자 지시 2026-12-03). */
@@ -290,6 +291,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'dueDate',
       header: t.list.columns.dueDate,
+      align: 'center',
       render: (row) =>
         row.fact.dueDate ? (
           <time className="nowrap-cell mes-order-date" dateTime={row.fact.dueDate}>

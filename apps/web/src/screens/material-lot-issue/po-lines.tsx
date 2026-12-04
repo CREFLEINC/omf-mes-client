@@ -53,12 +53,16 @@ export const PoLines = ({ plantId, group, uomId }: PoLinesProps) => {
             {lines.data.map((line) => (
               <tr key={line.purchaseOrderLineId}>
                 <td className="mlot-issue-code">{line.purchaseOrderNo}</td>
-                <td className="is-number">{line.lineNo}</td>
-                <td>{formatDotDate(line.orderDate)}</td>
-                <td>
+                <td className="is-number" data-align="end">
+                  {line.lineNo}
+                </td>
+                <td data-align="center">{formatDotDate(line.orderDate)}</td>
+                <td data-align="center">
                   {line.expectedReceiptDate == null ? '—' : formatDotDate(line.expectedReceiptDate)}
                 </td>
-                <td className="is-number">{formatBaseQty(line.remainingQty, group.uomCode)}</td>
+                <td className="is-number" data-align="end">
+                  {formatBaseQty(line.remainingQty, group.uomCode)}
+                </td>
               </tr>
             ))}
           </tbody>

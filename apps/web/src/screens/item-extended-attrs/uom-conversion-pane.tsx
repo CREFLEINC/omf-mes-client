@@ -115,12 +115,14 @@ export const UomConversionPane = ({
     {
       key: 'validPeriod',
       header: t.fields.validPeriod,
+      align: 'center',
       width: '200px',
       render: (row) => periodLabel(row),
     },
     {
       key: 'edit',
       header: t.fields.edit,
+      align: 'center',
       width: '96px',
       render: (row) => (
         <>

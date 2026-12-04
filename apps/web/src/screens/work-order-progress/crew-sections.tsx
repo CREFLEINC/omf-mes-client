@@ -36,13 +36,24 @@ const minutesText = (minutes: number | null): string =>
 
 const participantColumns: Column<ParticipantRow>[] = [
   { key: 'worker', header: t.sessions.columns.worker, render: workerText },
-  { key: 'role', header: t.sessions.columns.role, render: (row) => roleText(row.role) },
+  {
+    key: 'role',
+    header: t.sessions.columns.role,
+    align: 'center',
+    render: (row) => roleText(row.role),
+  },
   {
     key: 'joinedAt',
     header: t.sessions.columns.joinedAt,
+    align: 'center',
     render: (row) => timeText(row.joinedAt),
   },
-  { key: 'leftAt', header: t.sessions.columns.leftAt, render: (row) => timeText(row.leftAt) },
+  {
+    key: 'leftAt',
+    header: t.sessions.columns.leftAt,
+    align: 'center',
+    render: (row) => timeText(row.leftAt),
+  },
   {
     key: 'minutes',
     header: t.sessions.columns.minutes,
@@ -90,7 +101,12 @@ export const CrewSections = ({ crew, isLoading, isError }: CrewSectionsProps) =>
 
   const resultColumns: Column<WorkerResultRow>[] = [
     { key: 'worker', header: t.workerResults.columns.worker, render: workerText },
-    { key: 'role', header: t.workerResults.columns.role, render: (row) => roleText(row.role) },
+    {
+      key: 'role',
+      header: t.workerResults.columns.role,
+      align: 'center',
+      render: (row) => roleText(row.role),
+    },
     ...shownQtyKeys(crew.workerResults).map((key): Column<WorkerResultRow> => ({
       key,
       header: t.workerResults.columns[key],

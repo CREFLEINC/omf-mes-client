@@ -36,7 +36,7 @@ const useElementWidth = (element: HTMLElement | null): number => {
   return width;
 };
 type TrendPoint = DefectRateTrend['points'][number];
-/* 검사 결과 목록과 같은 표 — px 폭 · 끌어 폭 바꾸기 · 순서 옮기기, 값은 가운데(사용자 2026-10-30). */
+/* 검사 결과 목록과 같은 표 — px 폭 · 끌어 폭 바꾸기 · 순서 옮기기, 기간은 가운데 · 수는 오른쪽(표 정렬 규칙 2026-12-05). */
 const withUnit = (value: number, unit: string | null): string =>
   unit === null ? String(value) : `${String(value)} ${unit}`;
 const trendColumns = (unit: string | null): Column<TrendPoint>[] => [
@@ -44,21 +44,22 @@ const trendColumns = (unit: string | null): Column<TrendPoint>[] => [
   {
     key: 'inspectedQty',
     header: t.columns.inspectedQty,
-    align: 'center',
+    align: 'end',
     width: '140px',
     render: (point) => withUnit(point.inspectedQty, unit),
   },
   {
     key: 'rejectedQty',
     header: t.columns.rejectedQty,
-    align: 'center',
+    align: 'end',
     width: '140px',
     render: (point) => withUnit(point.rejectedQty, unit),
   },
   {
     key: 'defectRate',
     header: t.columns.defectRate,
-    align: 'center',
+    align: 'end',
+
     width: '120px',
     /* 소수 둘째 자리까지(서버 원값은 긴 소수 · 사용자 2026-11-02). */
     render: (point) => `${rate(point.defectRate)}%`,

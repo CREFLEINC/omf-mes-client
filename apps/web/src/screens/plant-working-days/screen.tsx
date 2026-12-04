@@ -155,6 +155,7 @@ export const PlantWorkingDaysScreen = () => {
     },
     {
       key: 'days',
+      align: 'center',
       /* 주 5일제 · 주 6일제 고르개가 잘리지 않는 폭(#358 — 열 폭 끌기를 단 뒤 기본 폭). */
       width: '340px',
       header: t.columns.days,
@@ -173,6 +174,7 @@ export const PlantWorkingDaysScreen = () => {
     },
     {
       key: 'off',
+      align: 'center',
       width: '110px',
       header: t.columns.off,
       render: (row) =>
@@ -182,6 +184,7 @@ export const PlantWorkingDaysScreen = () => {
     },
     {
       key: 'example',
+      align: 'center',
       header: t.columns.example,
       /* 날짜만 굵게 · 건너뛴 휴일은 옆 흐린 보조 글(사용자 지시 2026-11-26). 계산은 종전 그대로. */
       render: (row) => {
@@ -200,6 +203,7 @@ export const PlantWorkingDaysScreen = () => {
     },
     {
       key: 'lastChanged',
+      align: 'center',
       width: '140px',
       header: t.columns.lastChanged,
       /* 지금 적용 중인 설정을 저장한 날(저장하면 그날부터 적용된다). 서버가 시각은 주지 않아 날짜까지만. */

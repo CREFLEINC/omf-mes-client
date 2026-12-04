@@ -115,15 +115,13 @@ export const StepPane = ({
       key: 'stepNo',
       header: t.fields.stepNo,
       width: STEP_COLUMN_WIDTH.stepNo,
-      /* 표의 모든 열은 가운데 맞춤(사용자 지시 2026-11-25). */
-      align: 'center',
+      align: 'end',
       /* 순서는 **배열의 위치**다. 서버가 준 값을 그리면 행을 옮긴 뒤 표시와 자료가 어긋난다. */
       render: (_step, index) => String(index + 1),
     },
     {
       key: 'approver',
       header: t.fields.approver,
-      align: 'center',
       render: (step) => (
         <>
           <span>{describeApprover(step)}</span>

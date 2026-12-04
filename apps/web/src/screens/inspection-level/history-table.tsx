@@ -89,7 +89,6 @@ const baseColumns = (reasonWidth: number): Column<ItemInspectionLevelHistory>[] 
   {
     key: 'changedBy',
     header: t.history.itemColumns.changedBy,
-    align: 'center',
     width: '110px',
     render: (row) => row.changedByName ?? '',
   },

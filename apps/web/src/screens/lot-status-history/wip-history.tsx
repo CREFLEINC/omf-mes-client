@@ -67,11 +67,13 @@ export const WipHistory = ({
     {
       key: 'at',
       header: h.columns.at,
+      align: 'center',
       render: (row) => formatPlantDateTime(row.at) ?? row.at,
     },
     {
       key: 'kind',
       header: h.columns.kind,
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm" status={KIND_TONE[row.kind]}>
           {h.kinds[row.kind]}

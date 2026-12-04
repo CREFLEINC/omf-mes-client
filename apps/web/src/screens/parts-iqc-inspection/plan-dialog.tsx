@@ -169,9 +169,9 @@ export const PlanDialog = ({
                       value === '-' ? value : withUom(value, unit);
                     return (
                       <tr key={spec.inspectionItemSpecId}>
-                        <td>{index + 1}</td>
+                        <td data-align="end">{index + 1}</td>
                         <td>{spec.inspectionItemName}</td>
-                        <td>
+                        <td data-align="center">
                           <Chip
                             variant="status"
                             size="sm"
@@ -188,8 +188,8 @@ export const PlanDialog = ({
                             : t.plan.okNg}
                         </td>
                         {/* 「차수」 — 항목마다 정한 측정 횟수를 숫자만(사용자 지시 2026-11-19 · omf-all-around#296). */}
-                        <td>{spec.measurementCount}</td>
-                        <td>{spec.acceptanceNumber ?? '—'}</td>
+                        <td data-align="end">{spec.measurementCount}</td>
+                        <td data-align="end">{spec.acceptanceNumber ?? '—'}</td>
                       </tr>
                     );
                   })}

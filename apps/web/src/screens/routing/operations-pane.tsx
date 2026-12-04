@@ -14,7 +14,6 @@ import { useId, useState, type ReactNode } from 'react';
 import { DisabledAction } from './disabled-action';
 import { SHOWN_OPERATION_FLAG_KEYS } from './operation-order';
 import type { OperationDraft } from './types';
-import { centerColumns } from './table-align';
 
 const t = messages.routing;
 
@@ -206,6 +205,7 @@ export const OperationsPane = ({
     {
       key: 'rowActions',
       header: t.fields.rowActions,
+      align: 'center',
       width: '96px',
       /*
        * 잠긴 Rev 에서는 아이콘마다 까닭을 붙인다 — 화면 위 안내만 두면 아이콘을 누르려던 사람은 왜
@@ -280,9 +280,7 @@ export const OperationsPane = ({
         <Table
           density="compact"
           /* 잠긴 Rev 에는 고칠 수 없는 편집 칸을 두지 않는다 — 조회할 정보 칸만(사용자 지시 · #231). */
-          columns={centerColumns(
-            isEditable ? columns : columns.filter((column) => column.key !== 'rowActions'),
-          )}
+          columns={isEditable ? columns : columns.filter((column) => column.key !== 'rowActions')}
           rows={drafts}
           getRowId={(row) => row.draftId}
           /*

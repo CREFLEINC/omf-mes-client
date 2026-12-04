@@ -186,7 +186,6 @@ export const SheetDetail = ({
     {
       key: 'step',
       header: d.stepColumns.step,
-      align: 'center',
       render: (step) => masterName(step, step.nameKo),
     },
     /* 서명 필요 여부는 칸으로 따로(공정 이름 옆 표식 대신 · 사용자 지시 2026-11-02). */
@@ -217,7 +216,6 @@ export const SheetDetail = ({
     {
       key: 'inspector',
       header: d.stepColumns.inspector,
-      align: 'center',
       render: (step) => step.result?.inspectedWorkerName ?? d.none,
     },
     {
@@ -230,7 +228,6 @@ export const SheetDetail = ({
     {
       key: 'sign',
       header: d.stepColumns.sign,
-      align: 'center',
       render: (step) =>
         step.result?.signedAt
           ? `${step.result.signedByName ?? ''}, ${when(step.result.signedAt)}`
@@ -287,25 +284,21 @@ export const SheetDetail = ({
     {
       key: 'item',
       header: d.fourMColumns.itemCode,
-      align: 'center',
       render: (change) => change.itemCode,
     },
     {
       key: 'itemName',
       header: d.fourMColumns.itemName,
-      align: 'center',
       render: (change) => change.itemName,
     },
     {
       key: 'lot',
       header: d.fourMColumns.lot,
-      align: 'center',
       render: (change) => change.lotNo,
     },
     {
       key: 'remarks',
       header: d.fourMColumns.remarks,
-      align: 'center',
       render: (change) => change.remarks ?? d.none,
     },
   ];
@@ -314,14 +307,13 @@ export const SheetDetail = ({
     {
       key: 'no',
       header: d.ngColumns.no,
-      align: 'center',
+      align: 'end',
       width: '56px',
       render: (ng) => ng.sequenceNo,
     },
     {
       key: 'found',
       header: d.ngColumns.found,
-      align: 'center',
       render: (ng) =>
         [
           ng.foundDepartmentCode &&
@@ -335,7 +327,6 @@ export const SheetDetail = ({
     {
       key: 'content',
       header: d.ngColumns.content,
-      align: 'center',
       render: (ng) => (
         <>
           {ng.ngContent}
@@ -348,7 +339,6 @@ export const SheetDetail = ({
     {
       key: 'repair',
       header: d.ngColumns.repair,
-      align: 'center',
       render: (ng) =>
         [
           ng.repairDepartmentCode &&
@@ -362,7 +352,6 @@ export const SheetDetail = ({
     {
       key: 'recheck',
       header: d.ngColumns.recheck,
-      align: 'center',
       render: (ng) =>
         [ng.recheckResultCode, ng.recheckWorkerName, ng.recheckedAt && when(ng.recheckedAt)]
           .filter(Boolean)
@@ -500,21 +489,19 @@ export const SheetDetail = ({
     {
       key: 'sequenceNo',
       header: d.itemColumns.sequenceNo,
-      align: 'center',
+      align: 'end',
       width: '64px',
       render: (item) => item.sequenceNo,
     },
     {
       key: 'code',
       header: d.itemColumns.code,
-      align: 'center',
       width: '100px',
       render: (item) => item.checkItemCode,
     },
     {
       key: 'name',
       header: d.itemColumns.name,
-      align: 'center',
       render: (item) => masterName(item, item.nameKo),
     },
     {
@@ -558,7 +545,6 @@ export const SheetDetail = ({
     {
       key: 'step',
       header: d.eventColumns.step,
-      align: 'center',
       render: (event) =>
         event.stepCode
           ? (sheet.steps.find((s) => s.stepCode === event.stepCode)?.nameKo ?? event.stepCode)
@@ -567,13 +553,11 @@ export const SheetDetail = ({
     {
       key: 'actor',
       header: d.eventColumns.actor,
-      align: 'center',
       render: (event) => event.actedByName ?? d.none,
     },
     {
       key: 'reason',
       header: d.eventColumns.reason,
-      align: 'center',
       render: (event) => event.reason ?? d.none,
     },
   ];
@@ -724,7 +708,7 @@ export const SheetDetail = ({
             columns={itemColumns.map((column) => ({
               ...column,
               align:
-                column.key === 'judgment'
+                column.key === 'judgment' || column.key === 'method'
                   ? 'center'
                   : column.key === 'sequenceNo'
                     ? 'end'

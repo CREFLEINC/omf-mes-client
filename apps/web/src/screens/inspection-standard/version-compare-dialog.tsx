@@ -123,17 +123,15 @@ export const VersionCompareDialog = ({
       );
 
     const settingColumns: Column<SettingRow>[] = [
-      { key: 'label', header: t.compare.fieldColumn, align: 'center', width: '30%' },
+      { key: 'label', header: t.compare.fieldColumn, width: '30%' },
       {
         key: 'base',
         header: versionLabel(baseId),
-        align: 'center',
         render: (row) => cell(row.base),
       },
       {
         key: 'target',
         header: versionLabel(targetId),
-        align: 'center',
         render: (row) => cell(row.target, row.changed ? 'changed' : undefined),
       },
     ];
@@ -142,12 +140,11 @@ export const VersionCompareDialog = ({
       {
         key: 'code',
         header: t.compare.itemColumn,
-        align: 'center',
         width: '34%',
         render: (row) => t.values.itemLabel(row.code, row.name),
       },
-      { key: 'baseValue', header: versionLabel(baseId), align: 'center', width: '22%' },
-      { key: 'targetValue', header: versionLabel(targetId), align: 'center', width: '22%' },
+      { key: 'baseValue', header: versionLabel(baseId), width: '22%' },
+      { key: 'targetValue', header: versionLabel(targetId), width: '22%' },
       {
         key: 'status',
         header: t.compare.changesColumn,

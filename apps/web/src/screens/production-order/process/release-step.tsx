@@ -798,7 +798,7 @@ export const ReleaseStep = ({
       key: 'rowNo',
       header: 'No',
       width: '40px',
-      align: 'center',
+      align: 'end',
       render: (_row, rowIndex) => rowIndex + 1,
     },
     /* 작업일 — 그 작업지시의 생산계획 계획일(사용자 지시 2026-12-03). 상세 「생산계획」 줄과 같은 「MM-DD」. */
@@ -821,11 +821,12 @@ export const ReleaseStep = ({
         <span className="release-check-operation">{line.workOrder.operationName}</span>
       ),
     },
-    /* 교대 — 공정 뒤, 값은 왼쪽(사용자 지시 2026-12-03). 교대가 없는 작업지시는 「—」. */
+    /* 교대 — 공정 뒤(사용자 지시 2026-12-03). 교대가 없는 작업지시는 「—」. */
     {
       key: 'shift',
       header: '교대',
       width: '64px',
+      align: 'center',
       render: ({ line }) => (
         <span className="nowrap-cell">
           {line.workOrder.plannedShiftId == null

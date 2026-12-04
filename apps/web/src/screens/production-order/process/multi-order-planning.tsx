@@ -169,6 +169,7 @@ const ErpWorkOrderList = ({
     {
       key: 'quantity',
       header: 'ERP W/O 수량',
+      align: 'end',
       width: '112px',
       render: (entry) => `${entry.order.orderQty} ${entry.unit}`,
     },
@@ -183,6 +184,7 @@ const ErpWorkOrderList = ({
           {
             key: 'dueDate',
             header: '납기일',
+            align: 'center' as const,
             width: '112px',
             render: (entry: Controller) => entry.order.dueDate || '—',
           },
@@ -193,6 +195,7 @@ const ErpWorkOrderList = ({
           {
             key: 'readiness',
             header: '기준 확인',
+            align: 'center' as const,
             width: '120px',
             render: (entry: Controller) => (entry.ready ? '완료' : '필요'),
           },
@@ -980,19 +983,19 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                       <td>{displayErpOrderNo(entry.order)}</td>
                       <td>{entry.itemCode}</td>
                       <td>{entry.itemName}</td>
-                      <td>
+                      <td data-align="end">
                         {formatQty(entry.order.orderQty)} {entry.unit}
                       </td>
-                      <td>
+                      <td data-align="end">
                         {formatQty(confirmedOf(entry))} {entry.unit}
                       </td>
-                      <td>
+                      <td data-align="end">
                         {formatQty(draftOf(entry))} {entry.unit}
                       </td>
-                      <td>
+                      <td data-align="end">
                         {formatQty(getRemaining(entry))} {entry.unit}
                       </td>
-                      <td>
+                      <td data-align="end">
                         <input
                           className="erp-wo-batch-qty"
                           aria-label={`${displayErpOrderNo(entry.order)} 이번 계획 수량`}

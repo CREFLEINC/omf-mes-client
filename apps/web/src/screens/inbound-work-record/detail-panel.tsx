@@ -92,10 +92,10 @@ const LotsSection = ({ detail }: { detail: WorkRecordDetail }) => (
             return (
               <tr key={lot.lotId}>
                 <td className="iwr-code">{lot.lotNo}</td>
-                <td className="is-number">
+                <td className="is-number" data-align="end">
                   {formatQty(lot.lotQty)} <span className="iwr-unit">{detail.uomCode}</span>
                 </td>
-                <td>
+                <td data-align="center">
                   <Chip size="sm" status={status.status}>
                     {status.label}
                   </Chip>

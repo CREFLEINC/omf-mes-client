@@ -257,6 +257,7 @@ export const ShipmentOqcDetail = ({
     {
       key: 'judgment',
       header: s.lots.columns.judgment,
+      align: 'center',
       render: (row) =>
         row.kind === 'active' ? (
           <span className="iqc-inbound-chips">
@@ -273,6 +274,7 @@ export const ShipmentOqcDetail = ({
     {
       key: 'applied',
       header: s.lots.columns.applied,
+      align: 'center',
       render: (row) =>
         row.kind === 'replaced'
           ? '—'

@@ -63,10 +63,15 @@ export const LotRows = ({
         </td>
         {Array.from({ length: columns - 2 }, (_, index) => {
           const column = index + 2;
-          if (column === qtyColumn) return <td key={column}>{formatQty(lot.qty)}</td>;
+          if (column === qtyColumn)
+            return (
+              <td key={column} data-align="end">
+                {formatQty(lot.qty)}
+              </td>
+            );
           if (column === columns - 1) {
             return (
-              <td key={column}>
+              <td key={column} data-align="center">
                 {lot.issued ? (
                   <Chip size="sm" status="success">
                     {t.issuedChip}

@@ -211,10 +211,14 @@ export const AllocationSection = ({
                       </>
                     )}
                   </td>
-                  <td>{shortDate(candidate.orderDate)}</td>
-                  <td className="is-number">{formatQty(candidate.orderedQty)}</td>
-                  <td className="is-number">{formatQty(previousOf(candidate))}</td>
-                  <td className="is-number">
+                  <td data-align="center">{shortDate(candidate.orderDate)}</td>
+                  <td className="is-number" data-align="end">
+                    {formatQty(candidate.orderedQty)}
+                  </td>
+                  <td className="is-number" data-align="end">
+                    {formatQty(previousOf(candidate))}
+                  </td>
+                  <td className="is-number" data-align="end">
                     {values === null ? (
                       <>
                         {formatQty(candidate.thisLotQty)}
@@ -244,9 +248,12 @@ export const AllocationSection = ({
                       />
                     )}
                   </td>
-                  <td className="is-number">+{formatQty(candidate.toleranceQty)}</td>
+                  <td className="is-number" data-align="end">
+                    +{formatQty(candidate.toleranceQty)}
+                  </td>
                   <td
                     className="is-number"
+                    data-align="end"
                     data-invalid={remaining !== null && remaining < 0 ? true : undefined}
                   >
                     {remaining === null ? '—' : formatQty(remaining)}
@@ -259,7 +266,7 @@ export const AllocationSection = ({
                 <mark className="iwr-mark is-unallocated">{td.unallocatedRow}</mark>
               </td>
               <td colSpan={3} />
-              <td className="is-number">
+              <td className="is-number" data-align="end">
                 {unallocated > 0 ? (
                   <mark className="iwr-mark is-unallocated">{formatQty(unallocated)}</mark>
                 ) : (
@@ -271,7 +278,7 @@ export const AllocationSection = ({
             <tr className="iwr-total-row">
               <td>{td.totalLabel}</td>
               <td colSpan={3} />
-              <td className="is-number">
+              <td className="is-number" data-align="end">
                 {td.total(
                   formatQty(sum + Math.max(0, unallocated)),
                   formatQty(detail.receivedQty),

@@ -195,9 +195,9 @@ describe('WorkOrderTable', () => {
     expect(start.closest('td')).toHaveAttribute('data-align', 'center');
   });
 
-  /* 교대 열 — 공정 뒤, 값은 왼쪽(사용자 지시 2026-12-03). 숫자 칸은 오른쪽. */
+  /* 교대 열 — 공정 뒤, 값은 가운데(표 정렬 규칙 2026-12-05). 숫자 칸은 오른쪽. */
   describe('교대 · 정렬', () => {
-    it('교대는 공정 뒤에 이름으로 왼쪽, 교대가 없으면 「—」 · 번호 머리는 「MES W/O 번호」', () => {
+    it('교대는 공정 뒤에 이름으로 가운데, 교대가 없으면 「—」 · 번호 머리는 「MES W/O 번호」', () => {
       const { region } = renderTable({
         rows: [row(), row({ workOrderId: 7002, workOrderNo: 'SYN-WO-0008', shiftIdText: '36' })],
         shiftLabel: (id) => (id === '36' ? '주간' : id),
@@ -213,8 +213,8 @@ describe('WorkOrderTable', () => {
           headers.indexOf(t.columns.shift)
         ];
       expect(shiftCell(/SYN-WO-0008/)).toHaveTextContent('주간');
-      /* 값은 왼쪽 — 열 정렬 표식이 없어 화면 공용 「본문칸 왼쪽」을 따른다(사용자 지시 2026-12-03). */
-      expect(shiftCell(/SYN-WO-0008/)).not.toHaveAttribute('data-align', 'center');
+      /* 교대는 유형 값이라 가운데(표 정렬 규칙 2026-12-05). */
+      expect(shiftCell(/SYN-WO-0008/)).toHaveAttribute('data-align', 'center');
       expect(headers).toContain('MES W/O 번호');
       expect(shiftCell(/SYN-WO-0007/)).toHaveTextContent(t.blank);
     });

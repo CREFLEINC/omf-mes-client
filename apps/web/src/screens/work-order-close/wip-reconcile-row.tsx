@@ -84,11 +84,13 @@ export const WipReconcileTable = ({
                   </span>
                 </span>
               </td>
-              <td className="is-number">{formatQtyNumber(wip.producedQty)}</td>
-              <td className="is-number">
+              <td className="is-number" data-align="end">
+                {formatQtyNumber(wip.producedQty)}
+              </td>
+              <td className="is-number" data-align="end">
                 <b>{formatQtyNumber(wip.wipInputQty)}</b>
               </td>
-              <td className="is-number">
+              <td className="is-number" data-align="end">
                 {diff === null ? (
                   '—'
                 ) : (
@@ -97,7 +99,7 @@ export const WipReconcileTable = ({
                   </Chip>
                 )}
               </td>
-              <td>
+              <td data-align="center">
                 {canConfirm && (
                   <Button size="sm" variant="outlined" onClick={onConfirm}>
                     {w.confirmAction}

@@ -382,17 +382,17 @@ export const MaterialIssueStatusScreen = () => {
         </button>
       </td>
       <td>{request.workOrderNo}</td>
-      <td>{formatDay(request.productionDate)}</td>
-      <td>{formatDay(request.issueWorkDate)}</td>
-      <td>
+      <td data-align="center">{formatDay(request.productionDate)}</td>
+      <td data-align="center">{formatDay(request.issueWorkDate)}</td>
+      <td data-align="center">
         {request.issueCompletedDate === null || request.issueCompletedDate === undefined
           ? ''
           : formatDay(request.issueCompletedDate)}
       </td>
       <td>{request.sourceWarehouseName ?? '—'}</td>
       <td>{request.destinationLabel}</td>
-      <td>{String(request.lineCount)}</td>
-      <td>
+      <td data-align="end">{String(request.lineCount)}</td>
+      <td data-align="center">
         <span className="material-issue-status-chips">
           <Chip size="sm" status={STATUS_TONE[request.displayStatus]}>
             {statusLabel(request)}
@@ -404,7 +404,7 @@ export const MaterialIssueStatusScreen = () => {
           )}
         </span>
       </td>
-      <td>
+      <td data-align="end">
         {requestShortage(request) > 0 && (
           <Chip size="sm" status="warning">
             {t.shortageChip(formatQty(requestShortage(request)))}

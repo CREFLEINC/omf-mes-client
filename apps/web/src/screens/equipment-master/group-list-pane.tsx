@@ -158,6 +158,7 @@ export const useGroupListPane = ({
     {
       key: 'groupTypeCode',
       header: t.fields.groupType,
+      align: 'center',
       render: (row) => groupTypeLabel(row.group.groupTypeCode),
     },
     {
@@ -169,6 +170,7 @@ export const useGroupListPane = ({
     {
       key: 'isActive',
       header: t.fields.isActive,
+      align: 'center',
       render: (row) => <UsageChip isActive={row.group.isActive} />,
     },
   ];

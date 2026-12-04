@@ -99,7 +99,7 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
   );
 
   const listColumns: Column<CountView>[] = [
-    { key: 'inventoryCountNo', header: t.table.inventoryCountNo, width: '168px', align: 'center' },
+    { key: 'inventoryCountNo', header: t.table.inventoryCountNo, width: '168px' },
     {
       key: 'countTypeCode',
       header: t.table.countType,

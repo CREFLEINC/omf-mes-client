@@ -281,7 +281,6 @@ export const NoticeScreen = () => {
     {
       key: 'title',
       header: t.list.title,
-      align: 'center',
       width: '280px',
       /* 제목은 글자만 — 줄 아무 곳이나 눌러 고른다(#361). 고른 줄 표시는 이 칸의 `data-selected` 로 건다. */
       render: (row) => (
@@ -329,7 +328,7 @@ export const NoticeScreen = () => {
     {
       key: 'ack',
       header: t.list.ack,
-      align: 'center',
+      align: 'end',
       width: '120px',
       /* ⛔ 분모를 셀 수 없으면 분자만 낸다 — 0으로 채우면 「아무도 안 봤음」과 같아 보인다. */
       render: ackSummary,

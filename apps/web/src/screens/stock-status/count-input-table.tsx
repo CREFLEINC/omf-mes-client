@@ -118,7 +118,6 @@ export const CountInputTable = ({
     key: 'target',
     header: firstColumnHeader(),
     width: '160px',
-    align: 'center',
     /* 고른 줄은 맨 앞에 둘 뿐 색으로 강조하지 않는다(사용자 지시 · omf-all-around#405). */
     render: (entry) => (
       <span title={targetTitleOf(entry.row)}>
@@ -132,7 +131,7 @@ export const CountInputTable = ({
     key: 'systemQty',
     header: ts.columns.systemQty,
     width: '96px',
-    align: 'center',
+    align: 'end',
     render: lineCell((row) =>
       row.line.systemQty === null ? t.values.empty : withUom(row.line.systemQty, row),
     ),
@@ -142,7 +141,7 @@ export const CountInputTable = ({
     key: 'variance',
     header: ts.columns.variance,
     width: '120px',
-    align: 'center',
+    align: 'end',
     /* 입력한 수량 − 장부를 바로 보인다 — 「저장하면 다시 계산됩니다」 안내는 두지 않는다(사용자 지시 · omf-all-around#405). */
     render: lineCell((row) =>
       row.liveVariance === null ? (
@@ -172,7 +171,7 @@ export const CountInputTable = ({
       ),
       /* 흐린 문구(「수량을 입력하세요」)와 칸 안 단위가 함께 잘리지 않는 폭(사용자 지시 2026-12-03 · omf-all-around#405). */
       width: '224px',
-      align: 'center',
+      align: 'end',
       render: lineCell((row) => {
         if (isReadOnly)
           return row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty;
@@ -228,7 +227,6 @@ export const CountInputTable = ({
       ),
       /* 흐린 문구(「차이 사유를 선택하세요」)가 잘리지 않는 폭. */
       width: '224px',
-      align: 'center',
       render: lineCell((row) => {
         if (isReadOnly || isSavedRow(row)) {
           return row.line.varianceReasonCode === null

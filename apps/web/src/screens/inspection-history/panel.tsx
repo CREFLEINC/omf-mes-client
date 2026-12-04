@@ -130,7 +130,7 @@ const HistoryTable = ({
       key: 'round',
       header: t.columns.round,
       width: '80px',
-      align: 'center',
+      align: 'end',
       render: (row) => (row.inspectionRound === undefined ? t.empty : t.round(row.inspectionRound)),
     },
     {
@@ -147,7 +147,7 @@ const HistoryTable = ({
       key: 'actor',
       header: t.columns.actor,
       width: '110px',
-      align: 'center',
+
       render: (row) => row.actorName ?? t.empty,
     },
     {

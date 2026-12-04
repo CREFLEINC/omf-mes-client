@@ -33,7 +33,6 @@ export const TemplateVersionListDialog = ({
     {
       key: 'version',
       header: t.columns.version,
-      align: 'center',
       render: (row) => (
         <button
           type="button"

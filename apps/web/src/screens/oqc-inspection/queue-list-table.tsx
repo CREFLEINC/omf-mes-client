@@ -44,7 +44,6 @@ const columnsOf = (
 ): Column<InspectionQueueRow>[] => [
   {
     key: 'serialNo',
-    align: 'start',
     header: t.serialColumn,
     /* 열 폭은 시리얼 15 · 품목 28 · 의뢰 22 · 수량 11 · 상태 9 · 일시 15(%)로 고정한다 — 값 길이로 폭이 흔들리지 않는다(#136). */
     width: '140px',
@@ -59,7 +58,6 @@ const columnsOf = (
    */
   {
     key: 'itemCode',
-    align: 'start',
     header: t.columns.itemCode,
     width: '140px',
     render: (row) => {
@@ -74,7 +72,6 @@ const columnsOf = (
   },
   {
     key: 'itemName',
-    align: 'start',
     header: t.columns.itemName,
     width: '220px',
     render: (row) => {
@@ -89,7 +86,6 @@ const columnsOf = (
   },
   {
     key: 'inspectionRequestNo',
-    align: 'start',
     header: t.columns.inspectionRequestNo,
     width: '220px',
     /*
@@ -117,7 +113,7 @@ const columnsOf = (
   },
   {
     key: 'targetQty',
-    align: 'center',
+    align: 'end',
     /* 출하 OQC 새 흐름은 검사 수량 대신 피킹 LOT 수(피처 010) — 수량은 서버가 매칭 LOT 합으로 채운다. */
     header: shipmentT.pickedLotsColumn,
     width: '100px',

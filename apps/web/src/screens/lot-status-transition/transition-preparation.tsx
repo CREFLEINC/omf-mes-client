@@ -263,6 +263,7 @@ export const LotStatusTransitionPreparation = ({
     {
       key: 'heldAt',
       header: t.holds.heldAt,
+      align: 'center',
       width: '170px',
       render: (item) => (
         <time className="lot-status-transition-nowrap" dateTime={item.heldAt}>
@@ -273,6 +274,7 @@ export const LotStatusTransitionPreparation = ({
     {
       key: 'quantity',
       header: t.holds.quantity,
+      align: 'end',
       width: '130px',
       render: (item) => <span className="lot-status-transition-nowrap">{holdQtyText(item)}</span>,
     },

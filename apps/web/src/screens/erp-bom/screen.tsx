@@ -275,6 +275,7 @@ const BomTreePane = ({ root, uomNameOf }: BomTreePaneProps) => {
     {
       key: 'isMandatory',
       header: t.componentTable.isMandatory,
+      align: 'center',
       /* 머리글 「필수 여부」와 끌기 손잡이가 잘리지 않는 폭(사용자 지시 2026-11-24). */
       width: '120px',
       render: (row) =>
@@ -428,6 +429,7 @@ export const ErpBomScreen = () => {
     {
       key: 'itemTypeCode',
       header: t.parent.itemType,
+      align: 'center',
       width: '96px',
       render: (row) => typeNameOf(row.itemTypeCode),
     },

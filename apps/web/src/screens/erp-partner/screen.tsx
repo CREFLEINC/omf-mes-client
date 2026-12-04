@@ -234,12 +234,14 @@ export const ErpPartnerScreen = () => {
     {
       key: 'roles',
       header: t.table.roles,
+      align: 'center',
       width: '160px',
       render: (row) => <OneLine text={rolesText(roles.get(row.partnerId))} />,
     },
     {
       key: 'isActive',
       header: t.table.isActive,
+      align: 'center',
       width: '72px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },

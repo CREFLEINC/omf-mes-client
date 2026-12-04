@@ -34,6 +34,7 @@ export const DispatchTable = ({ rows, selectedId, eventName, onSelect }: Dispatc
   const columns: Column<Dispatch>[] = [
     {
       key: 'occurredAt',
+      align: 'center',
       header: t.columns.occurredAt,
       render: (row) => formatPlantDateTime(row.occurredAt) ?? row.occurredAt,
     },
@@ -56,6 +57,7 @@ export const DispatchTable = ({ rows, selectedId, eventName, onSelect }: Dispatc
     { key: 'target', header: t.columns.target, render: (row) => row.targetLabel ?? '—' },
     {
       key: 'result',
+      align: 'center',
       header: t.columns.result,
       render: (row) => (
         <Chip size="sm" status={row.dispatchStatus === 'NOTIFIED' ? 'success' : 'warning'}>

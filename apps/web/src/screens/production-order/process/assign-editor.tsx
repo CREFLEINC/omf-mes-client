@@ -990,7 +990,9 @@ const EditorSession = ({
           </th>
           {/* 공정명은 자르지 않는다 — 칸 폭을 넘으면 줄을 바꾼다. */}
           <td className="erp-wo-assign-operation">{row.operationName}</td>
-          <td className="nowrap-cell erp-wo-assign-qty">{row.quantity}</td>
+          <td className="nowrap-cell erp-wo-assign-qty" data-align="end">
+            {row.quantity}
+          </td>
           <td title={labelOf('productionLineId') || undefined}>
             {selectCell('productionLineId', t.fields.productionLineId, lineSource)}
             {errorLine('productionLineId')}
@@ -1026,7 +1028,7 @@ const EditorSession = ({
               : selectCell('defaultFgLocationId', '입고 위치', fgSource)}
             {errorLine('defaultFgLocationId')}
           </td>
-          <td>
+          <td data-align="center">
             <DateTimeCell
               label={t.fields.plannedStartAtLocal}
               value={draft.plannedStartAtLocal}
@@ -1035,7 +1037,7 @@ const EditorSession = ({
               onChange={(value) => patch({ plannedStartAtLocal: value })}
             />
           </td>
-          <td>
+          <td data-align="center">
             <DateTimeCell
               label={t.fields.plannedEndAtLocal}
               value={draft.plannedEndAtLocal}
@@ -1045,7 +1047,7 @@ const EditorSession = ({
             />
             {errorLine('plannedEndAtLocal')}
           </td>
-          <td className="nowrap-cell">
+          <td className="nowrap-cell" data-align="center">
             {row.status ?? (
               <Chip variant="status" size="sm" status={checkTone}>
                 {checkLabel}

@@ -155,6 +155,7 @@ export const ChannelPane = ({
     {
       key: 'isActive',
       header: t.fields.activation,
+      align: 'center',
       width: '100px',
       /*
        * ⭐ **줄마다 방향이 다르다** — 켜져 있으면 끄는 단추, 꺼져 있으면 켜는 단추다.

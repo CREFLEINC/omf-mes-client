@@ -102,7 +102,6 @@ export const PartnerListPane = ({
   const baseColumns: Column<Partner>[] = [
     {
       key: 'partnerCode',
-      align: 'center',
       header: t.partner.fields.partnerCode,
       width: '160px',
       render: (row) => (
@@ -118,7 +117,6 @@ export const PartnerListPane = ({
     },
     {
       key: 'partnerName',
-      align: 'center',
       header: t.partner.fields.partnerName,
       render: (row) => <UsageName isActive={row.isActive}>{row.partnerName}</UsageName>,
     },

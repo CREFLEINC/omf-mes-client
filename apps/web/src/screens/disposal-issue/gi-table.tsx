@@ -103,11 +103,12 @@ export const buildGiColumns = ({
   },
   {
     key: 'issuedAt',
+    align: 'center',
     header: t.historyTable.issuedAt,
     width: '168px',
     render: (row) => formatDateTime(row.issuedAt),
   },
-  { key: 'statusCode', header: t.historyTable.status, width: '128px' },
+  { key: 'statusCode', align: 'center', header: t.historyTable.status, width: '128px' },
 ];
 
 export interface GiTableProps extends GiColumnsInput {

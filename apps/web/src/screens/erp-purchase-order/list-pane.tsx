@@ -84,6 +84,7 @@ export const ErpPurchaseOrderListPane = ({
     {
       key: 'erpOrderTypeCode',
       header: t.fields.orderType,
+      align: 'center',
       width: '96px',
       render: (row) => <OneLine text={orderTypeNameOf(row.erpOrderTypeCode)} />,
     },
@@ -93,10 +94,17 @@ export const ErpPurchaseOrderListPane = ({
       width: '96px',
       render: (row) => <OneLine text={purchaseGroupNameOf(row.erpPurchaseGroupCode)} />,
     },
-    { key: 'orderDate', header: t.fields.orderDate, width: '112px', sortable: true },
+    {
+      key: 'orderDate',
+      header: t.fields.orderDate,
+      align: 'center',
+      width: '112px',
+      sortable: true,
+    },
     {
       key: 'expectedReceiptDate',
       header: t.fields.expectedReceiptDate,
+      align: 'center',
       width: '128px',
       sortable: true,
       render: (row) => displayOr(row.expectedReceiptDate),
@@ -104,12 +112,14 @@ export const ErpPurchaseOrderListPane = ({
     {
       key: 'receiptStatusCode',
       header: t.fields.progress,
+      align: 'center',
       width: '96px',
       render: (row) => <ProgressChip code={row.receiptStatusCode} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
+      align: 'center',
       width: '88px',
       render: (row) => (
         <Chip variant="status" size="sm">

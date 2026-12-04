@@ -95,19 +95,17 @@ export const DataScopePane = ({
 
   /*
    * 열 비율 — 사업부·공장은 같은 무게(각 40%), 편집은 아이콘 둘이 여유 있게 드는 20%
-   * (사용자 요청 2026-09-18). 사용자 목록 표와 같은 규칙으로 가운데 정렬한다.
+   * (사용자 요청 2026-09-18). 사업부·공장 칸은 왼쪽(표 정렬 규칙 2026-12-05).
    */
   const columns: Column<DataScopeDraft>[] = [
     {
       key: 'businessUnitId',
-      align: 'center',
       header: t.scope.fields.businessUnit,
       width: '40%',
       render: (row) => axisLabel(businessUnitEntries, row.businessUnitId),
     },
     {
       key: 'plantId',
-      align: 'center',
       header: t.scope.fields.plant,
       width: '40%',
       render: (row) => axisLabel(plantEntries, row.plantId),

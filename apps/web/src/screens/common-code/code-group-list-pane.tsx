@@ -102,7 +102,6 @@ export const CodeGroupListPane = ({
   const baseColumns: Column<CodeGroup>[] = [
     {
       key: 'groupCode',
-      align: 'center',
       header: t.codeGroup.fields.groupCode,
       width: '160px',
       render: (row) => (
@@ -118,7 +117,6 @@ export const CodeGroupListPane = ({
     },
     {
       key: 'groupName',
-      align: 'center',
       header: t.codeGroup.fields.groupName,
       render: (row) => <UsageName isActive={row.isActive}>{row.groupName}</UsageName>,
     },

@@ -84,6 +84,7 @@ export const buildGrColumns = ({
   {
     key: 'receiptTypeCode',
     header: t.table.receiptType,
+    align: 'center',
     width: '128px',
     /*
      * **값에 따라 변형을 가르지 않는다.** 값 집합이 확정되지 않아 색을 가르면 뜻을 지어내는
@@ -96,12 +97,14 @@ export const buildGrColumns = ({
   {
     key: 'receiptDatetime',
     header: t.table.receiptDatetime,
+    align: 'center',
     width: '168px',
     render: (row) => formatDateTime(row.receiptDatetime),
   },
   {
     key: 'statusCode',
     header: t.table.status,
+    align: 'center',
     width: '128px',
     render: (row) => statusName(row.statusCode),
   },

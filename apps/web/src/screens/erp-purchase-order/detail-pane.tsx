@@ -203,6 +203,7 @@ export const ErpPurchaseOrderDetailPane = ({
     {
       key: 'cancelledAt',
       header: t.fields.cancelled,
+      align: 'center',
       width: '184px',
       render: (row) => renderCancelled(row.cancelledAt),
     },

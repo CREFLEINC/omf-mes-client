@@ -376,7 +376,6 @@ const InspectionSheetScreenBody = () => {
     {
       key: 'serial',
       header: t.columns.serialNo,
-      align: 'center',
       width: '170px',
       /* 줄 아무 곳이나 눌러 상세를 연다(「보기」 단추 없음 · 사용자 2026-11-02). 시리얼은 키보드로도 여는 글자 단추. */
       render: (row) => (
@@ -394,28 +393,24 @@ const InspectionSheetScreenBody = () => {
     {
       key: 'model',
       header: t.columns.modelCode,
-      align: 'center',
       width: '120px',
       render: (row) => <Ellipsis text={row.itemCode} />,
     },
     {
       key: 'modelName',
       header: t.columns.modelName,
-      align: 'center',
       width: '160px',
       render: (row) => <Ellipsis text={row.itemName} />,
     },
     {
       key: 'lot',
       header: t.columns.lotNo,
-      align: 'center',
       width: '260px',
       render: (row) => <Ellipsis text={row.lotNo} />,
     },
     {
       key: 'workOrder',
       header: t.columns.workOrder,
-      align: 'center',
       width: '160px',
       render: (row) => <Ellipsis text={row.workOrderNo ?? '—'} />,
     },
@@ -423,14 +418,14 @@ const InspectionSheetScreenBody = () => {
       key: 'progress',
       header: t.columns.progress,
       width: '100px',
-      align: 'center',
+      align: 'end',
       render: (row) => `${row.recordedStepCount}/${row.stepCount}`,
     },
     {
       key: 'ng',
       header: t.columns.ng,
       width: '100px',
-      align: 'center',
+      align: 'end',
       render: (row) => row.ngStepCount,
     },
     {

@@ -462,8 +462,8 @@ export const PlanSplitDialog = ({
                         : '미설정';
                   return (
                     <tr key={day ? `holiday-${day.date}` : i}>
-                      <td>{sequence ?? '—'}</td>
-                      <td>
+                      <td data-align="end">{sequence ?? '—'}</td>
+                      <td data-align="end">
                         <TextField
                           containerClassName="erp-wo-split-input"
                           size="md"
@@ -487,7 +487,7 @@ export const PlanSplitDialog = ({
                           }
                         />
                       </td>
-                      <td>
+                      <td data-align="center">
                         <DatePicker
                           min={plantToday()}
                           size="md"
@@ -514,12 +514,12 @@ export const PlanSplitDialog = ({
                           }
                         />
                       </td>
-                      <td>
+                      <td data-align="center">
                         <Chip variant="status" size="sm" status={holiday ? 'warning' : 'idle'}>
                           {label}
                         </Chip>
                       </td>
-                      <td>
+                      <td data-align="center">
                         <Button
                           size="md"
                           variant="outlined"

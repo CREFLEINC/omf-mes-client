@@ -63,7 +63,6 @@ export const VersionHistoryTable = ({
     {
       key: 'performedBy',
       header: t.history.performedBy,
-      align: 'center',
       width: '120px',
       render: (row) =>
         row.performedBy === null
@@ -74,7 +73,6 @@ export const VersionHistoryTable = ({
     {
       key: 'changes',
       header: t.history.changes,
-      align: 'center',
       /* 바뀐 칸마다 한 줄 — 이름은 왼쪽, 「전 → 후」는 오른쪽, 바뀐 뒤 값은 초록(사용자 시안 · #196). */
       render: (row): ReactNode =>
         row.changes.length === 0 ? (

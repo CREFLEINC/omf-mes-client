@@ -171,6 +171,7 @@ export const StepEditor = ({ step, readOnly, errors, onChange }: StepEditorProps
           {
             key: 'remove',
             header: '',
+            align: 'center' as const,
             width: '64px',
             render: (item: ItemDraft) => (
               <Button

@@ -78,12 +78,13 @@ export const InsightTabs = ({
       width: '220px',
       render: (node) => (node.parentDefectCodeId === undefined ? EMPTY : node.label),
     },
-    { key: 'recordCount', header: t.columns.recordCount, align: 'center', width: '100px' },
-    { key: 'defectQty', header: t.columns.defectQty, align: 'center', width: '120px' },
+    { key: 'recordCount', header: t.columns.recordCount, align: 'end', width: '100px' },
+    { key: 'defectQty', header: t.columns.defectQty, align: 'end', width: '120px' },
     {
       key: 'share',
       header: t.columns.share,
-      align: 'center',
+      align: 'end',
+
       width: '100px',
       /* 비중은 소수 한 자리(서버 원값은 긴 소수 · 사용자 실검증 2026-10-30). */
       render: (node) => (node.share === undefined ? EMPTY : `${node.share.toFixed(1)}%`),
@@ -123,7 +124,7 @@ export const InsightTabs = ({
       )}
       {!distribution.isError && distribution.data !== undefined && (
         <>
-          {/* 검사 결과 목록과 같은 표 — 대분류 · 상세는 왼쪽, 수는 가운데(사용자 2026-10-30). */}
+          {/* 검사 결과 목록과 같은 표 — 대분류 · 상세는 왼쪽, 수는 오른쪽(표 정렬 규칙 2026-12-05). */}
           <ManagedTable
             storageKey="omf-mes:inspection-results:columns:distribution"
             className="inspection-results-table"

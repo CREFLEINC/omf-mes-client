@@ -86,7 +86,7 @@ export const ReconcileTable = ({
                       <span className="field-note">{material.itemName}</span>
                     </span>
                   </td>
-                  <td colSpan={COLUMN_COUNT - 1}>
+                  <td colSpan={COLUMN_COUNT - 1} data-align="center">
                     <Chip variant="status" size="sm" status="idle">
                       {t.judgements.NOT_RECONCILED}
                     </Chip>
@@ -139,15 +139,25 @@ export const ReconcileTable = ({
                       </span>
                     </span>
                   </td>
-                  <td className="is-number">{qty(material.expectedQty)}</td>
-                  <td className="is-number">{qty(material.issuedQty)}</td>
-                  <td className="is-number">{qty(material.returnedQty)}</td>
-                  <td className="is-number">{qty(material.scrappedQty)}</td>
-                  <td className="is-number">{qty(material.filledQty)}</td>
-                  <td className="is-number">
+                  <td className="is-number" data-align="end">
+                    {qty(material.expectedQty)}
+                  </td>
+                  <td className="is-number" data-align="end">
+                    {qty(material.issuedQty)}
+                  </td>
+                  <td className="is-number" data-align="end">
+                    {qty(material.returnedQty)}
+                  </td>
+                  <td className="is-number" data-align="end">
+                    {qty(material.scrappedQty)}
+                  </td>
+                  <td className="is-number" data-align="end">
+                    {qty(material.filledQty)}
+                  </td>
+                  <td className="is-number" data-align="end">
                     <b>{qty(material.actualQty)}</b>
                   </td>
-                  <td className="is-number">
+                  <td className="is-number" data-align="end">
                     <Chip variant="status" size="sm" status={judgement.tone}>
                       {judgement.text}
                     </Chip>

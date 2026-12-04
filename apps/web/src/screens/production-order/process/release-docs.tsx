@@ -162,8 +162,8 @@ export const LinkedDocsRow = ({
                       </Link>
                     </td>
                     <td>{doc.warehouse ?? '—'}</td>
-                    <td>{issueStatus(doc.status)}</td>
-                    <td>{doc.issueWorkDate ?? '미지정'}</td>
+                    <td data-align="center">{issueStatus(doc.status)}</td>
+                    <td data-align="center">{doc.issueWorkDate ?? '미지정'}</td>
                   </tr>
                 ))}
               </tbody>

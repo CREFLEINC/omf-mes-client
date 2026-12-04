@@ -141,12 +141,12 @@ export const ErpInboundScreen = () => {
   ): Column<SyncTableStatus> => ({
     key,
     header,
-    align: 'center',
+    align: 'end',
     width: '72px',
     render: (item) => orEmptyMark(item[key]),
   });
   const columns: Column<SyncTableStatus>[] = [
-    { key: 'name', header: t.table.name, align: 'center', width: '112px' },
+    { key: 'name', header: t.table.name, width: '112px' },
     { key: 'laneName', header: t.table.lane, align: 'center', width: '88px' },
     {
       key: 'state',
@@ -176,7 +176,6 @@ export const ErpInboundScreen = () => {
     {
       key: 'lastErrorMessage',
       header: t.table.lastErrorMessage,
-      align: 'center',
       width: '160px',
       render: (item) => <OneLine text={item.lastErrorMessage ?? t.values.empty} />,
     },

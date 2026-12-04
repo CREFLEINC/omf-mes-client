@@ -356,7 +356,9 @@ export const ProcessMappingPane = () => {
                     <td
                       key={process.processId}
                       aria-label={label}
+                      data-align="center"
                       data-status={assigned ? 'success' : undefined}
+
                       onClick={() => toggle(defect.id, process.processId)}
                     >
                       <button

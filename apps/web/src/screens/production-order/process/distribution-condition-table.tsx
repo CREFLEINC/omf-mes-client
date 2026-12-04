@@ -245,6 +245,7 @@ export const DistributionConditionTable = ({
                   />
                 </td>
                 <td
+                  data-align="center"
                   className={`erp-wo-distribution-period${!row.start || !row.end ? ' erp-wo-required-empty' : ''}`}
                 >
                   <DistributionPeriodPicker
@@ -254,7 +255,7 @@ export const DistributionConditionTable = ({
                     onChange={([start, end]) => onChange(row.id, { start, end })}
                   />
                 </td>
-                <td className={chosen ? undefined : 'erp-wo-required-empty'}>
+                <td data-align="center" className={chosen ? undefined : 'erp-wo-required-empty'}>
                   {shifts === undefined ? (
                     <span className="dist-condition-muted">하루 전체</span>
                   ) : (
@@ -269,7 +270,7 @@ export const DistributionConditionTable = ({
                     />
                   )}
                 </td>
-                <td className="dist-condition-ct">
+                <td className="dist-condition-ct" data-align="end">
                   {row.applied ? (
                     <span className="dist-condition-muted">반영됨</span>
                   ) : target?.cycleTimeUnavailable ? (
@@ -280,7 +281,7 @@ export const DistributionConditionTable = ({
                     `${formatQty(cycleTime)}초`
                   )}
                 </td>
-                <td className="dist-condition-cycle-qty">
+                <td className="dist-condition-cycle-qty" data-align="end">
                   {!row.applied && target && cycleTime != null ? (
                     <CycleQtyCell
                       n={n}
@@ -295,7 +296,7 @@ export const DistributionConditionTable = ({
                   )}
                 </td>
                 {(['moldChangeMinutes', 'purgeMinutes'] as const).map((field) => (
-                  <td key={field} className="dist-condition-changeover">
+                  <td key={field} className="dist-condition-changeover" data-align="end">
                     {!row.applied &&
                       target &&
                       cycleTime != null &&
@@ -313,6 +314,7 @@ export const DistributionConditionTable = ({
                   </td>
                 ))}
                 <td
+                  data-align="end"
                   className={
                     row.quantity.trim() === ''
                       ? 'erp-wo-required-empty'
@@ -343,7 +345,7 @@ export const DistributionConditionTable = ({
                     }
                   />
                 </td>
-                <td className="dist-condition-remove">
+                <td className="dist-condition-remove" data-align="center">
                   <IconButton
                     icon="delete"
                     size="sm"

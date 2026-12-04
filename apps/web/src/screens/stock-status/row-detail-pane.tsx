@@ -81,7 +81,6 @@ export const RowDetailPane = ({
       header: t.rowDetail.lotNo,
       width: '200px',
       /* LOT 번호는 왼쪽, 나머지는 가운데(사용자 지시 · omf-all-around#395). */
-      align: 'start',
       render: (lot) =>
         /* 응답의 LOT 번호를 그대로 쓴다(omf-all-around#379). */
         lot.lotId === null ? t.values.noLot : (lot.lotNo ?? t.values.unknown),
@@ -90,21 +89,21 @@ export const RowDetailPane = ({
       key: 'onHand',
       header: t.table.onHandQty,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (lot) => withUom(lot.onHandQty, lot.uomId),
     },
     {
       key: 'available',
       header: t.table.availableQty,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (lot) => withUom(lot.availableQty, lot.uomId),
     },
     {
       key: 'blocked',
       header: t.table.blockedQty,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (lot) => withUom(lot.blockedQty, lot.uomId),
     },
     {
@@ -129,7 +128,6 @@ export const RowDetailPane = ({
       header: t.rowDetail.lotNo,
       width: '200px',
       /* LOT 번호는 왼쪽, 나머지는 가운데(사용자 지시 · omf-all-around#395). */
-      align: 'start',
       render: (d) => d.lotNo ?? t.values.noLot,
     },
     {
@@ -144,7 +142,7 @@ export const RowDetailPane = ({
       key: 'qty',
       header: t.rowDetail.decisionQty,
       width: '120px',
-      align: 'center',
+      align: 'end',
       /* 판정은 이 줄 품목의 것이라 단위도 이 줄의 단위다. */
       render: (d) => withUom(d.decisionQty, row.uomId),
     },

@@ -204,7 +204,9 @@ export const WorkOrderTimeline = ({
 
                 return (
                   <tr key={row.workOrderId}>
-                    <td className="work-order-progress-tl-no">{rowOffset + index + 1}</td>
+                    <td className="work-order-progress-tl-no" data-align="end">
+                      {rowOffset + index + 1}
+                    </td>
                     <td>
                       <Button
                         aria-current={row.workOrderId === selectedWorkOrderId ? 'true' : undefined}
@@ -222,24 +224,26 @@ export const WorkOrderTimeline = ({
                     <td>
                       <FitLine text={item.name} />
                     </td>
-                    <td>{row.processText}</td>
-                    <td>
+                    <td data-align="center">{row.processText}</td>
+                    <td data-align="center">
                       {row.shiftIdText != null && shiftLabel
                         ? shiftLabel(row.shiftIdText)
                         : list.blank}
                     </td>
-                    <td>
+                    <td data-align="center">
                       <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
                     </td>
-                    <td className="work-order-progress-tl-num">{row.orderQtyText}</td>
-                    <td className="work-order-progress-tl-num">
+                    <td className="work-order-progress-tl-num" data-align="end">
+                      {row.orderQtyText}
+                    </td>
+                    <td className="work-order-progress-tl-num" data-align="end">
                       {row.defectQtyText === '0' ? (
                         <span className="work-order-progress-zero">{row.defectQtyText}</span>
                       ) : (
                         row.defectQtyText
                       )}
                     </td>
-                    <td>{row.achievementRateText}</td>
+                    <td data-align="end">{row.achievementRateText}</td>
                     <td className="work-order-progress-tl-track" title={text}>
                       <span className="visually-hidden">
                         {row.delay === 'delayed' ? `${text} ${list.delayed}` : text}

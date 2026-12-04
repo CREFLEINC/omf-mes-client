@@ -53,17 +53,21 @@ export const RecipientTable = ({ storageKey, rows, onRemove }: RecipientTablePro
     {
       key: 'phone',
       header: t.recipientTable.phone,
+      align: 'center',
       width: '140px',
       render: (row) =>
         row.hasPhone ? (
           t.values.hasPhone
         ) : (
-          <Chip size="sm" status="warning">{t.values.noPhone}</Chip>
+          <Chip size="sm" status="warning">
+            {t.values.noPhone}
+          </Chip>
         ),
     },
     {
       key: 'manage',
       header: t.recipientTable.manage,
+      align: 'center',
       width: '80px',
       render: (row) => (
         <IconButton

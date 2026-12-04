@@ -14,11 +14,12 @@ const t = messages.oqcInspection.serials;
 const columns: Column<OqcSerialRecord>[] = [
   { key: 'serialNo', header: t.recordColumns.serialNo, width: '168px' },
   { key: 'lotNo', header: t.recordColumns.lotNo },
-  { key: 'firstJudgmentCode', header: t.recordColumns.first, width: '96px' },
-  { key: 'finalJudgmentCode', header: t.recordColumns.final, width: '96px' },
+  { key: 'firstJudgmentCode', header: t.recordColumns.first, width: '96px', align: 'center' },
+  { key: 'finalJudgmentCode', header: t.recordColumns.final, width: '96px', align: 'center' },
   {
     key: 'inspectionRound',
     header: t.recordColumns.round,
+    align: 'end',
     width: '96px',
     render: (row) => (row.inspectionRound === undefined ? '' : t.round(row.inspectionRound)),
   },
@@ -30,6 +31,7 @@ const columns: Column<OqcSerialRecord>[] = [
   {
     key: 'inspectedAt',
     header: t.recordColumns.inspectedAt,
+    align: 'center',
     render: (row) => formatDateTime(row.inspectedAt),
   },
 ];

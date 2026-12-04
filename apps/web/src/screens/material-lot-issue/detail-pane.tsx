@@ -255,36 +255,38 @@ export const DetailPane = ({
                     )}
                   </td>
                 )}
-                {tab === 'UNPRINTED' && <td>{lot.seq}</td>}
+                {tab === 'UNPRINTED' && <td data-align="end">{lot.seq}</td>}
                 <td className="mlot-issue-lot-no">{lot.lotNo}</td>
-                <td className="is-number">{formatBaseQty(lot.lotQty, lot.uomCode)}</td>
-                <td>{formatPackage(lot.package) ?? '—'}</td>
+                <td className="is-number" data-align="end">
+                  {formatBaseQty(lot.lotQty, lot.uomCode)}
+                </td>
+                <td data-align="end">{formatPackage(lot.package) ?? '—'}</td>
                 <td>{poText(lot)}</td>
                 {tab === 'RECEIVED' ? (
                   <>
                     <td>{lot.supplierLotNo ?? '—'}</td>
-                    <td>{statusChip(lot)}</td>
-                    <td>{formatAt(lot.receivedAt) ?? '—'}</td>
-                    <td>{labelCell(lot)}</td>
+                    <td data-align="center">{statusChip(lot)}</td>
+                    <td data-align="center">{formatAt(lot.receivedAt) ?? '—'}</td>
+                    <td data-align="center">{labelCell(lot)}</td>
                   </>
                 ) : (
-                  <td>{modeChip(lot)}</td>
+                  <td data-align="center">{modeChip(lot)}</td>
                 )}
                 {tab === 'PRINTED' && (
                   <>
-                    <td>{labelCell(lot)}</td>
-                    <td>{formatAt(lot.lastLabelIssue?.issuedAt) ?? '—'}</td>
+                    <td data-align="center">{labelCell(lot)}</td>
+                    <td data-align="center">{formatAt(lot.lastLabelIssue?.issuedAt) ?? '—'}</td>
                   </>
                 )}
                 {tab === 'VOIDED' && (
                   <>
-                    <td>{statusChip(lot)}</td>
-                    <td>{formatAt(lot.voidedAt) ?? '—'}</td>
-                    <td>{labelCell(lot)}</td>
+                    <td data-align="center">{statusChip(lot)}</td>
+                    <td data-align="center">{formatAt(lot.voidedAt) ?? '—'}</td>
+                    <td data-align="center">{labelCell(lot)}</td>
                   </>
                 )}
                 {tab === 'UNPRINTED' && (
-                  <td>
+                  <td data-align="center">
                     {lot.lifecycleStatusCode === 'WAITING' && lot.lastLabelIssue === null && (
                       <Button
                         size="sm"

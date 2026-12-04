@@ -186,7 +186,6 @@ export const AdjustHistoryPane = ({
       key: 'no',
       header: t.table.no,
       width: '170px',
-      align: 'center',
       sortable: true,
       render: (row) => (
         <button
@@ -208,7 +207,6 @@ export const AdjustHistoryPane = ({
       header: t.table.reason,
       width: '160px',
       /* 조정 사유만 왼쪽, 나머지는 가운데(사용자 지시 2026-12-03). */
-      align: 'start',
       sortable: true,
       render: (row) => adjustReasonName(reasons, row.reasonCode),
     },
@@ -497,14 +495,12 @@ export const AdjustmentDetail = ({
       key: 'location',
       header: t.lines.location,
       width: '130px',
-      align: 'center',
       render: (line) => names.locations.get(line.locationId) ?? EMPTY,
     },
     {
       key: 'lot',
       header: t.lines.lot,
       width: '160px',
-      align: 'center',
       render: (line) =>
         line.lotId === null || line.lotId === undefined
           ? EMPTY

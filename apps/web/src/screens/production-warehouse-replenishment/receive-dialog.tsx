@@ -196,7 +196,9 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                     <td className="replenishment-code">{line.itemCode}</td>
                     <td className="is-wrap">{line.itemName}</td>
                     <td className="replenishment-code">{line.lotNo}</td>
-                    <td className="is-number">{qtyWithUom(line.issueQty, line.uomCode)}</td>
+                    <td data-align="end" className="is-number">
+                      {qtyWithUom(line.issueQty, line.uomCode)}
+                    </td>
                     <td>
                       <TextField
                         size="sm"

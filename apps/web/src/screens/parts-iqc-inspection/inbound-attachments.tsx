@@ -146,7 +146,6 @@ export const InboundAttachmentTable = ({
   const baseColumns: Column<FileRow>[] = [
     {
       key: 'fileName',
-      align: 'center',
       header: t.columns.fileName,
       width: '280px',
       render: (row) => (
@@ -168,7 +167,6 @@ export const InboundAttachmentTable = ({
       key: 'lots',
       header: t.columns.lots,
       width: '220px',
-      align: 'center',
       render: (row) =>
         /* LOT 을 고르지 않고 올린 파일 — 연결 LOT 없음. */
         row.lotNos.length === 0 ? (
@@ -196,7 +194,7 @@ export const InboundAttachmentTable = ({
       key: 'size',
       header: t.columns.size,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (row) => sizeText(row.first.byteSize),
     },
   ];

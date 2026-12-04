@@ -135,7 +135,6 @@ export const PqcQueueTable = ({
     },
     {
       key: 'workOrder',
-      align: 'center',
       header: t.columns.workOrder,
       width: '160px',
       render: (row) => <WorkOrderCell row={row} />,
@@ -156,7 +155,7 @@ export const PqcQueueTable = ({
     },
     {
       key: 'qty',
-      align: 'center',
+      align: 'end',
       header: t.columns.targetQty,
       width: '96px',
       render: (row) => {

@@ -302,7 +302,6 @@ const InspectionSheetTemplateScreenBody = ({
   const columns: Column<InspectionSheetTemplate>[] = [
     {
       key: 'model',
-      align: 'center',
       header: t.columns.itemCode,
       width: '140px',
       render: (row) => (
@@ -332,7 +331,6 @@ const InspectionSheetTemplateScreenBody = ({
     },
     {
       key: 'itemName',
-      align: 'center',
       header: t.columns.itemName,
       /* 폭을 정하지 않는다 — 남는 폭을 품목명 열이 맡는다(검사 기준 탭과 같다 · #208). */
       render: (row) => <span title={row.itemName}>{row.itemName}</span>,
@@ -366,14 +364,12 @@ const InspectionSheetTemplateScreenBody = ({
     /* 재료 · 확정자 — 목록에서 모델을 가르고 누가 확정했는지 본다(사용자 지시 · #208). */
     {
       key: 'material',
-      align: 'center',
       header: t.columns.material,
       width: '120px',
       render: (row) => row.materialText ?? '',
     },
     {
       key: 'confirmedBy',
-      align: 'center',
       header: t.columns.confirmedBy,
       width: '112px',
       render: (row) =>

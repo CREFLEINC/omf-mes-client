@@ -251,16 +251,19 @@ export const HandoverAlertSettingsScreen = () => {
     {
       key: 'enabled',
       header: t.columns.enabled,
+      align: 'center',
       render: (type) => onOffChip(summaryOf(type.alertTypeCode).enabled),
     },
     {
       key: 'zalo',
       header: t.columns.zalo,
+      align: 'center',
       render: (type) => onOffChip(summaryOf(type.alertTypeCode).zaloEnabled),
     },
     {
       key: 'recipients',
       header: t.columns.recipients,
+      align: 'end',
       render: (type) => {
         const item = summaryOf(type.alertTypeCode);
         return (

@@ -108,7 +108,7 @@ export const ResultList = ({
   const baseColumns: Column<InspectionResultSummaryForward>[] = [
     {
       key: 'seq',
-      align: 'center',
+      align: 'end',
       header: text.columns.seq,
       width: '110px',
       render: (row) => text.seq(row.seqNo),
@@ -127,7 +127,9 @@ export const ResultList = ({
               {judgmentText(row.overallJudgmentCode)}
             </Chip>
             {/* 불합격 · 보류를 덮은 결과의 재검 사유(FR-023a · 2026-11-12). */}
-            {reason === null ? null : <span className="parts-iqc-muted">{text.reason(reason)}</span>}
+            {reason === null ? null : (
+              <span className="parts-iqc-muted">{text.reason(reason)}</span>
+            )}
           </span>
         );
       },
@@ -136,12 +138,11 @@ export const ResultList = ({
       key: 'inspectedQty',
       header: text.columns.inspectedQty ?? '',
       width: '110px',
-      align: 'center',
+      align: 'end',
       render: (row) => `${formatQty(row.inspectedQty)} ${uomCode}`,
     },
     {
       key: 'defects',
-      align: 'center',
       header: text.columns.defects ?? '',
       width: '180px',
       render: (row) =>
@@ -151,7 +152,6 @@ export const ResultList = ({
     },
     {
       key: 'matched',
-      align: 'center',
       header: text.columns.matched,
       width: '300px',
       render: (row) =>
@@ -175,7 +175,6 @@ export const ResultList = ({
     },
     {
       key: 'inspector',
-      align: 'center',
       header: text.columns.inspector,
       width: '110px',
       render: (row) => row.inspectorName ?? '—',

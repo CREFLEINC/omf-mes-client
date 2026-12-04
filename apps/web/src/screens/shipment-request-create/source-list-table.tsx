@@ -69,12 +69,14 @@ export const SourceListTable = ({
     {
       key: 'orderDate',
       header: t.table.orderDate,
+      align: 'center',
       width: WIDTH.orderDate,
       render: (row) => row.orderDate,
     },
     {
       key: 'statusCode',
       header: t.table.status,
+      align: 'center',
       width: WIDTH.status,
       /* 값 목록이 확정되지 않아(omf-mes#145) 중립 배지 하나로만 낸다 — 뜻을 지어내지 않는다. */
       render: (row) => (

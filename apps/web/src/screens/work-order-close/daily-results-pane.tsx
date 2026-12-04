@@ -193,6 +193,7 @@ export const WorkOrderCloseDailyResultsPane = ({
   const columns: Column<WorkOrderCloseDailyRow>[] = [
     {
       key: 'workDate',
+      align: 'center',
       header: (
         <span className="work-order-close-daily-cell">
           {t.fields.workDate}
@@ -236,6 +237,7 @@ export const WorkOrderCloseDailyResultsPane = ({
     {
       key: 'shift',
       header: t.fields.shift,
+      align: 'center',
       render: (row) =>
         row.kind === 'shift'
           ? row.shiftName
@@ -250,6 +252,7 @@ export const WorkOrderCloseDailyResultsPane = ({
     {
       key: 'correctedCount',
       header: t.fields.corrected,
+      align: 'center',
       render: (row) => <CorrectedChip count={row.correctedCount} />,
     },
   ];

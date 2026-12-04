@@ -90,11 +90,10 @@ export const UserListPane = ({
   loadError,
   head,
 }: UserListPaneProps) => {
-  /* 머리글과 셀을 가운데로 맞춘다(사용자 요청 2026-09-18) — 열 정렬은 DS `Column.align` 으로만 한다. */
+  /* 칸 정렬은 표 정렬 규칙(2026-12-05) — 열 정렬은 DS `Column.align` 으로만 한다. */
   const baseColumns: Column<AppUser>[] = [
     {
       key: 'loginId',
-      align: 'center',
       header: t.user.fields.loginId,
       width: '160px',
       /*
@@ -114,13 +113,11 @@ export const UserListPane = ({
     },
     {
       key: 'userName',
-      align: 'center',
       header: t.user.fields.userName,
       render: (row) => <UsageName isActive={row.isActive}>{row.userName}</UsageName>,
     },
     {
       key: 'departmentId',
-      align: 'center',
       header: t.user.fields.department,
       width: '140px',
       render: (row) => departmentNameOf(row.departmentId),

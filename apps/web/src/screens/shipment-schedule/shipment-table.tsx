@@ -199,7 +199,6 @@ export const ShipmentTable = ({
     },
     {
       key: 'shipmentRequestNo',
-      align: 'center',
       header: t.table.shipmentRequestNo,
       width: '11%',
       sortable: SORTABLE_KEYS.has('shipmentRequestNo'),
@@ -221,7 +220,6 @@ export const ShipmentTable = ({
     },
     {
       key: 'customerId',
-      align: 'center',
       width: '14%',
       header: t.table.customer,
       sortable: SORTABLE_KEYS.has('customerId'),
@@ -230,7 +228,6 @@ export const ShipmentTable = ({
     },
     {
       key: 'shipToPartnerId',
-      align: 'center',
       width: '14%',
       header: t.table.shipToPartner,
       render: (row) => describeReference(toReference(shipToPartnerLookup, row.shipToPartnerId)),
@@ -239,7 +236,7 @@ export const ShipmentTable = ({
       key: 'qty',
       header: t.table.qty,
       width: '12%',
-      align: 'center',
+      align: 'end',
       render: (row) => renderQty(row.lineTotals, row.overQty),
     },
     {
@@ -273,7 +270,6 @@ export const ShipmentTable = ({
        * 옛 지시서(줄 창고 없음)는 「창고 미지정」(US6-1).
        */
       key: 'lineWarehouses',
-      align: 'center',
       header: t.bu012.lineWarehouse,
       width: '11%',
       render: (row) =>
@@ -323,7 +319,6 @@ export const ShipmentTable = ({
     {
       /* 피처 012 FR-007 — 「출하 담당 공장」 → 「사업부」. 사업부 없는 공장의 옛 지시서는 배지(빈 곳 ⑨). */
       key: 'businessUnit',
-      align: 'center',
       width: '9%',
       header: t.bu012.businessUnit,
       render: (row) =>

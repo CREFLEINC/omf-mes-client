@@ -147,9 +147,9 @@ export const PlannedStockDialog = ({
                       ? t.values.empty
                       : warehouseLabel(detail.sourceWarehouseId)}
                 </td>
-                <td>{detail.requestedQty.toLocaleString('ko-KR')}</td>
-                <td>{detail.freeQty.toLocaleString('ko-KR')}</td>
-                <td>{detail.takeFromPlannedQty.toLocaleString('ko-KR')}</td>
+                <td data-align="end">{detail.requestedQty.toLocaleString('ko-KR')}</td>
+                <td data-align="end">{detail.freeQty.toLocaleString('ko-KR')}</td>
+                <td data-align="end">{detail.takeFromPlannedQty.toLocaleString('ko-KR')}</td>
                 <td>
                   {/* 늦은 출고 작업일부터 가져간다(계약 §1) — 서버가 준 차례 그대로. */}
                   {(detail.affectedRequests ?? [])

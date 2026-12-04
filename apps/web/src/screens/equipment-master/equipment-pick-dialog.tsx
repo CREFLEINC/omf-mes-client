@@ -67,6 +67,7 @@ export const EquipmentPickDialog = ({
     {
       key: 'equipmentTypeCode',
       header: t.fields.equipmentType,
+      align: 'center',
       render: (row) => typeLabelOf(row.equipmentTypeCode),
     },
     {

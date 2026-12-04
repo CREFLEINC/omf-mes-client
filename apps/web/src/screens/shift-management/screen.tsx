@@ -117,13 +117,12 @@ export const ShiftManagementScreen = () => {
           {
             key: 'plant',
             header: t.columns.plant,
-            align: 'center' as const,
             render: (row: Shift) => plantName.get(row.plantId) ?? '',
           },
         ]
       : []),
-    { key: 'code', header: t.columns.code, align: 'center', render: (row) => row.shiftCode },
-    { key: 'name', header: t.columns.name, align: 'center', render: (row) => row.shiftName },
+    { key: 'code', header: t.columns.code, render: (row) => row.shiftCode },
+    { key: 'name', header: t.columns.name, render: (row) => row.shiftName },
     {
       key: 'start',
       header: t.columns.start,
@@ -141,7 +140,7 @@ export const ShiftManagementScreen = () => {
       /* 휴식 합(서버 #1215) — 자동 분배가 교대 가동 시간에서 뺀다. 없으면 흐린 「없음」. */
       key: 'breaks',
       header: t.columns.breaks,
-      align: 'center',
+      align: 'end',
       render: (row) => {
         const minutes = Math.round(breakSeconds(row) / 60);
         return minutes > 0 ? (

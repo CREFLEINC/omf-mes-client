@@ -44,6 +44,7 @@ export const EffectivePane = ({
     {
       key: 'levelCode',
       header: t.pathTitle,
+      align: 'center',
       width: '160px',
       render: (row) => levelLabel(row.levelCode),
     },
@@ -52,6 +53,7 @@ export const EffectivePane = ({
     {
       key: 'hasApplication',
       header: '',
+      align: 'center',
       width: '140px',
       render: stepNote,
     },

@@ -15,7 +15,6 @@ import { PagedSelect } from '../../patterns/select';
 import { type ItemRevisionSummary } from './queries';
 import type { Item, ItemFilters } from './types';
 import { resolveRoutingStatus } from './routing-status';
-import { centerColumns } from './table-align';
 
 const t = messages.routing;
 
@@ -234,6 +233,7 @@ export const ItemPane = ({
     {
       key: 'progressStatus',
       header: t.fields.progressStatus,
+      align: 'center',
       width: '88px',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);
@@ -258,6 +258,7 @@ export const ItemPane = ({
     {
       key: 'revisionCount',
       header: t.fields.revisionCount,
+      align: 'end',
       width: '80px',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);
@@ -278,7 +279,7 @@ export const ItemPane = ({
   ];
 
   /* 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다(표 공통 · #231). */
-  const ordered = useColumnOrder('omf-mes:routing:item-columns:order', centerColumns(columns));
+  const ordered = useColumnOrder('omf-mes:routing:item-columns:order', columns);
   const resizable = useColumnWidths('omf-mes:routing:item-columns', ordered, { fitContent: true });
   /* 상자 폭을 넘지 않는다 — 넓혀 둔 열이 많으면 비율대로 줄여 맞춘다. 더 넓히면 표 안에서 가로로 구른다. */
   const fit = useFitColumns(resizable.columns, { scrollX: true });

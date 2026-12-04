@@ -92,6 +92,7 @@ export const ImportDialog = ({
     {
       key: 'observedAt',
       header: t.fields.observedAt,
+      align: 'center',
       /* 날짜와 시각이 한 줄에 들어갈 만큼 준다 — 접히면 두 값이 서로 다른 것처럼 읽힌다. */
       width: '168px',
       /* ⚠ 보는 사람의 시간대로 옮기지 않는다 — 이것은 «설비가 있는 곳»의 시각이다. */

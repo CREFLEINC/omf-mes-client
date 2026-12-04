@@ -186,6 +186,7 @@ export const useEquipmentListPane = ({
     {
       key: 'equipmentTypeCode',
       header: t.fields.equipmentType,
+      align: 'center',
       render: (row) => typeLabelOf(row.equipmentTypeCode),
     },
     {
@@ -200,16 +201,19 @@ export const useEquipmentListPane = ({
        */
       key: 'statusCode',
       header: t.fields.status,
+      align: 'center',
       render: (row) => statusLabel(row.statusCode, statusOptions),
     },
     {
       key: 'isActive',
       header: t.fields.isActive,
+      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
     {
       key: 'inspection',
       header: t.inspection.equipmentPaneTitle,
+      align: 'center',
       width: '132px',
       /*
        * ⭐ **설비마다 다른 자원이다** — 설비 상세와 부여가 다른 경로를 쓰고 잠금 토큰도

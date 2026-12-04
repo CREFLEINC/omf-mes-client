@@ -38,17 +38,18 @@ export const CalibrationHistoryPane = ({
   isError,
 }: CalibrationHistoryPaneProps) => {
   const columns: Column<Calibration>[] = [
-    { key: 'performedOn', header: t.fields.performedOn },
+    { key: 'performedOn', header: t.fields.performedOn, align: 'center' },
     /*
      * ⚠ **구분·결과의 값 목록이 아직 없다**(설계 추적 `omf-mes#145`). 이름을 지어내지 않고
      * 코드를 그대로 보인다 — 「알 수 없음」으로 그리면 모르는 값과 없는 값이 같은 모양이
      * 된다(공유계약 G-9). 목록이 확정되면 여기 두 칸만 이름 풀이를 얹으면 된다.
      */
-    { key: 'historyTypeCode', header: t.fields.historyType },
-    { key: 'resultCode', header: t.fields.result },
+    { key: 'historyTypeCode', header: t.fields.historyType, align: 'center' },
+    { key: 'resultCode', header: t.fields.result, align: 'center' },
     {
       key: 'nextDueOn',
       header: t.fields.nextDueOn,
+      align: 'center',
       render: (row) => orNotRecorded(row.nextDueOn),
     },
     {

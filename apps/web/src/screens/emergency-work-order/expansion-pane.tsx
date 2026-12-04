@@ -38,17 +38,16 @@ export const ExpansionPane = ({
 
   /* 세 열 모두 가운데 정렬이다(사용자 결정 2026-09-21) — 값이 짧아 끝에 붙으면 흩어져 보인다. */
   const columns: Column<RoutingOperation>[] = [
-    { key: 'seq', header: t.columns.seq, align: 'center', render: (row) => row.operationSeq },
+    { key: 'seq', header: t.columns.seq, align: 'end', render: (row) => row.operationSeq },
     {
       key: 'operation',
       header: t.columns.operation,
-      align: 'center',
       render: (row) => row.operationName,
     },
     {
       key: 'qty',
       header: t.columns.qty,
-      align: 'center',
+      align: 'end',
       render: () => (uomLabel === '' ? orderQtyText : `${orderQtyText} ${uomLabel}`),
     },
   ];

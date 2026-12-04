@@ -96,7 +96,6 @@ export const RevisionHistoryDialog = ({
       {
         key: 'performedBy',
         header: t.history.performedBy,
-        align: 'center',
         width: '120px',
         render: (row) =>
           row.performedBy === null

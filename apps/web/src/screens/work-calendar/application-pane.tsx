@@ -39,6 +39,7 @@ export const ApplicationPane = ({
     {
       key: 'targetTypeCode',
       header: t.targetType,
+      align: 'center',
       width: '140px',
       render: (row) => targetTypeLabel(row.targetTypeCode, t.types),
     },
@@ -46,6 +47,7 @@ export const ApplicationPane = ({
     {
       key: 'release',
       header: t.release,
+      align: 'center',
       width: '120px',
       render: (row) => (
         <Button

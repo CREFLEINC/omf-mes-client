@@ -46,6 +46,7 @@ export const InspectionItemsPane = ({
     {
       key: 'inspectionTypeCode',
       header: t.fields.inspectionType,
+      align: 'center',
       width: '108px',
       /* ⛔ 이름을 모르면 코드를 그대로 쓴다 — 지어내지 않는다(G-9). */
       render: (row) => typeLabels.get(row.inspectionTypeCode) ?? row.inspectionTypeCode,
@@ -53,12 +54,14 @@ export const InspectionItemsPane = ({
     {
       key: 'cycle',
       header: t.fields.cycle,
+      align: 'center',
       width: '116px',
       render: (row) => cycleText(row, cycleLabels),
     },
     {
       key: 'isActive',
       header: t.fields.activation,
+      align: 'center',
       width: '84px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },

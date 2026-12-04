@@ -115,7 +115,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       key: 'no',
       header: t.tab.fields.no,
       width: '170px',
-      align: 'center',
       render: (row) => row.goodsIssueNo,
     },
     ...(target.kind === 'row'
@@ -124,7 +123,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
             key: 'lot',
             header: t.tab.fields.lot,
             width: '160px',
-            align: 'start' as const,
             render: (row: IssueRow) => joined(row, (line) => line.lotNo),
           },
         ]
@@ -135,7 +133,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
             key: 'location',
             header: t.tab.fields.location,
             width: '140px',
-            align: 'center' as const,
             render: (row: IssueRow) => joined(row, (line) => locationNameOf(line.sourceLocationId)),
           },
         ]
@@ -144,7 +141,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       key: 'qty',
       header: t.tab.fields.qty,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (row) =>
         joined(
           row,

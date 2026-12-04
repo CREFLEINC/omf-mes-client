@@ -54,7 +54,6 @@ import {
   useProcessTypeOptions,
 } from './queries';
 import type { Process, ProcessDetailResponse, ProcessFilters, ProcessFormValues } from './types';
-import { centerColumns } from './table-align';
 import './layout.css';
 
 const t = messages.routing;
@@ -295,6 +294,7 @@ export const ProcessMasterPane = () => {
     {
       key: 'processTypeCode',
       header: t.fields.processType,
+      align: 'center',
       render: (process) =>
         typeOptions.data?.find((option) => option.value === process.processTypeCode)?.label ??
         process.processTypeCode,
@@ -302,6 +302,7 @@ export const ProcessMasterPane = () => {
     {
       key: 'isActive',
       header: t.fields.isActive,
+      align: 'center',
       /* 사용 여부는 작은 라벨 — 공정 경로 목록의 상태 라벨과 같은 모양(사용자 지시 · #231). */
       render: (process) => (
         <Chip variant="status" size="sm" status={process.isActive ? 'success' : 'idle'}>
@@ -313,6 +314,7 @@ export const ProcessMasterPane = () => {
     {
       key: 'manage',
       header: t.fields.manage,
+      align: 'center',
       width: '208px',
       render: (process) => (
         <span className="defect-cause-row-actions">
@@ -607,7 +609,7 @@ const ProcessListPane = ({
   head,
 }: ProcessListPaneProps) => {
   /* 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다(표 공통 · #231). */
-  const ordered = useColumnOrder('omf-mes:routing:process-columns:order', centerColumns(columns));
+  const ordered = useColumnOrder('omf-mes:routing:process-columns:order', columns);
   const resizable = useColumnWidths('omf-mes:routing:process-columns', ordered, {
     fitContent: true,
   });

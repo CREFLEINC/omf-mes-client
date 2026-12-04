@@ -326,7 +326,6 @@ export const SuspiciousMaterialCandidatePane = ({
     {
       key: 'lot',
       header: t.fields.lotNo,
-      align: 'center',
       width: '260px',
       render: (row) => {
         const text = row.fullyHeld ? t.values.fullyHeld(row.lotNo) : row.lotNo;
@@ -346,28 +345,25 @@ export const SuspiciousMaterialCandidatePane = ({
     {
       key: 'itemCode',
       header: t.fields.itemCode,
-      align: 'center',
       width: '140px',
       render: (row) => <OneLine text={itemParts(row.itemId).code} />,
     },
     {
       key: 'itemName',
       header: t.fields.itemName,
-      align: 'center',
       width: '200px',
       render: (row) => <OneLine text={itemParts(row.itemId).name} />,
     },
     {
       key: 'location',
       header: t.fields.location,
-      align: 'center',
       width: '280px',
       render: (row) => <OneLine text={locationLabel(row)} />,
     },
     {
       key: 'quantity',
       header: t.fields.quantity,
-      align: 'center',
+      align: 'end',
       width: '120px',
       render: (row) => (
         <OneLine

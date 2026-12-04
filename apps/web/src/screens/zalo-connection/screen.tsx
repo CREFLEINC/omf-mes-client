@@ -485,7 +485,6 @@ export const ZaloConnectionScreen = () => {
        * 사용자 지시 2026-11-26). 복사하는 값은 종전 그대로 이 줄의 변수명이다.
        */
       key: 'params',
-      align: 'center',
       header: t.fields.params,
       width: '420px',
       render: (row) => (
@@ -507,7 +506,6 @@ export const ZaloConnectionScreen = () => {
     },
     {
       key: 'templateId',
-      align: 'center',
       header: w.templateId,
       width: '360px',
       render: (row) => {

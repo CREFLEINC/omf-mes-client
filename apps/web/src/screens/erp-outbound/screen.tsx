@@ -102,7 +102,6 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
     {
       key: 'outboundItemName',
       header: t.table.item,
-      align: 'center',
       /* 폭 — 항목 이름은 짧고 송신 시점 글이 길어 남는 폭을 송신 시점에 준다(사용자 지시 2026-11-24). */
       width: '96px',
       /* 고르는 단추 자리(`BoardTable` 의 `pick`). */
@@ -112,7 +111,6 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
     {
       key: 'sendTiming',
       header: t.table.sendTiming,
-      align: 'center',
       render: (item) => <OneLine text={item.sendTimingNote ?? t.values.empty} />,
     },
     {
@@ -130,7 +128,7 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
       key: 'pending',
       header: t.table.pending,
       width: '80px',
-      align: 'center',
+      align: 'end',
       render: (item) =>
         countText(
           item.interfaceCode === null
@@ -143,7 +141,7 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
       key: 'failed',
       header: t.table.failed,
       width: '80px',
-      align: 'center',
+      align: 'end',
       render: (item) =>
         countText(
           item.interfaceCode === null
@@ -186,7 +184,6 @@ const PendingTable = ({ rows }: { rows: IntegrationMessageRow[] }) => {
     {
       key: 'messageKey',
       header: t.table.messageKey,
-      align: 'center',
       width: '184px',
       render: (row) => <OneLine text={documentNoOf(row)} />,
     },
@@ -208,13 +205,12 @@ const PendingTable = ({ rows }: { rows: IntegrationMessageRow[] }) => {
       key: 'retryCount',
       header: t.table.retryCount,
       width: '128px',
-      align: 'center',
+      align: 'end',
       render: (row) => t.times(row.retryCount),
     },
     {
       key: 'lastErrorMessage',
       header: t.table.lastErrorMessage,
-      align: 'center',
       render: (row) => <OneLine text={row.lastErrorMessage ?? t.values.empty} />,
     },
   ];

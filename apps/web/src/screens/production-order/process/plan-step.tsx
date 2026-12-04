@@ -570,6 +570,7 @@ export const PlanStep = ({
     {
       key: 'planDate',
       header: t.columns.planDate,
+      align: 'center',
       width: '6rem',
       render: (row) => formatShortDate(row.draft.planDate),
     },
@@ -585,6 +586,7 @@ export const PlanStep = ({
     {
       key: 'shift',
       header: t.columns.shift,
+      align: 'center',
       render: (row) => (
         <span className="nowrap-cell">{planShifts.shiftName(row.draft.plannedShiftId)}</span>
       ),
@@ -641,6 +643,7 @@ export const PlanStep = ({
     {
       key: 'status',
       header: t.columns.status,
+      align: 'center',
       width: '6rem',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.confirmed ? 'success' : 'idle'}>

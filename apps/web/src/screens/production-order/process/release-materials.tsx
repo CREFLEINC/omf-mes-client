@@ -248,10 +248,10 @@ export const ReleaseMaterials = ({
                       <tr key={row.bomComponentId}>
                         <td>{row.itemCode}</td>
                         <td>{row.itemName}</td>
-                        <td>
+                        <td data-align="end">
                           {quantityText(row.bomQty)} {row.bomUomCode}
                         </td>
-                        <td>
+                        <td data-align="end">
                           {choice.rate !== null
                             ? rate !== null
                               ? stockQuantity(row.bomQty, rate, row.stockUomScale)
@@ -261,13 +261,13 @@ export const ReleaseMaterials = ({
                               : quantityText(row.stockQty)}{' '}
                           {row.stockUomCode}
                         </td>
-                        <td>
+                        <td data-align="end">
                           <AvailableCell
                             availability={review.availability}
                             request={availabilityRequestOf(target, row)}
                           />
                         </td>
-                        <td>
+                        <td data-align="center">
                           <AvailabilityStatusCell
                             availability={review.availability}
                             request={availabilityRequestOf(target, row)}

@@ -105,11 +105,13 @@ export const ShipmentRequestSheet = ({
         <tbody>
           {linesOf(detail).map((line) => (
             <tr key={line.shipmentRequestLineId}>
-              <td>{line.lineNo}</td>
+              <td data-align="end">{line.lineNo}</td>
               <td>{names.item(line.itemId)}</td>
               <td>{line.uomCode}</td>
-              <td className="ship-print__num">{line.allocatedQty}</td>
-              <td>
+              <td className="ship-print__num" data-align="end">
+                {line.allocatedQty}
+              </td>
+              <td data-align="center">
                 {line.shippingInspectionRequired ? l.inspectionRequired : l.inspectionNotRequired}
               </td>
               <td>
@@ -146,16 +148,20 @@ export const ShipmentRequestSheet = ({
                 <Fragment key={line.shipmentRequestLineId}>
                   {mine.map((lot) => (
                     <tr key={lot.shipmentRequestLotId}>
-                      <td>{line.lineNo}</td>
+                      <td data-align="end">{line.lineNo}</td>
                       <td>{lot.lotNo}</td>
-                      <td className="ship-print__num">{lot.pickedQty}</td>
+                      <td className="ship-print__num" data-align="end">
+                        {lot.pickedQty}
+                      </td>
                       <td>{lot.portions.map((portion) => portionText(portion)).join(', ')}</td>
                       <td>{lot.managementCode ?? ''}</td>
-                      <td>{lot.oqcLotStatus === null ? '' : l.oqcStatus[lot.oqcLotStatus]}</td>
+                      <td data-align="center">
+                        {lot.oqcLotStatus === null ? '' : l.oqcStatus[lot.oqcLotStatus]}
+                      </td>
                     </tr>
                   ))}
                   <tr className="ship-print__total">
-                    <td>{line.lineNo}</td>
+                    <td data-align="end">{line.lineNo}</td>
                     <td colSpan={5}>
                       {l.lineTotal(total, Math.max(0, total - line.allocatedQty))}
                     </td>

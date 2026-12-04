@@ -256,7 +256,7 @@ export const MeasurementTable = ({
                     className={state === 'err' ? 'parts-iqc-row-ng' : undefined}
                   >
                     {/* 치수 항목 차례(①②…) — 도면 풍선 번호와 맞춘다. 기준서 순번은 외관 등 앞 항목까지 세어 어긋난다. */}
-                    <th scope="row" title={t.dimension.state[state]}>
+                    <th scope="row" title={t.dimension.state[state]} data-align="end">
                       {position + 1}
                     </th>
                     <td className="parts-iqc-name">
@@ -272,7 +272,7 @@ export const MeasurementTable = ({
                         return <td key={i} className="parts-iqc-cell-off" aria-hidden="true" />;
                       const cellNg = judgeValue(numbers[i] ?? null, item) === 'REJECTED';
                       return (
-                        <td key={i}>
+                        <td key={i} data-align="end">
                           <input
                             className={
                               cellNg ? 'parts-iqc-cell parts-iqc-cell-ng' : 'parts-iqc-cell'
@@ -294,6 +294,7 @@ export const MeasurementTable = ({
                       );
                     })}
                     <td
+                      data-align="center"
                       className={
                         state === 'err'
                           ? 'parts-iqc-verdict parts-iqc-verdict-ng'
@@ -337,7 +338,9 @@ export const MeasurementTable = ({
                     key={item.inspectionItemSpecId}
                     className={picked === 'REJECTED' ? 'parts-iqc-row-ng' : undefined}
                   >
-                    <th scope="row">{items.length + index + 1}</th>
+                    <th scope="row" data-align="end">
+                      {items.length + index + 1}
+                    </th>
                     <td className="parts-iqc-name">
                       <ItemNameCell item={item} />
                     </td>
@@ -378,7 +381,7 @@ export const MeasurementTable = ({
                           )}
                       </div>
                     </td>
-                    <td className="parts-iqc-verdict">
+                    <td className="parts-iqc-verdict" data-align="center">
                       <JudgmentChips
                         item={item}
                         picked={picked}

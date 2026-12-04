@@ -593,15 +593,16 @@ describe('StepPane — 표의 경계', () => {
     expect(sum).toBeLessThan(60);
   });
 
-  /* 모든 열은 가운데 맞춤(사용자 지시 2026-11-25) — 결재자 열 포함. */
-  it('표의 머리 칸이 모두 가운데 맞춤이다', () => {
+  /* 열 정렬은 값의 종류로(사용자 지시 2026-12-05) — 순서는 숫자(오른쪽), 결재자는 글자(왼쪽), 상태 · 관리는 가운데. */
+  it('열 정렬이 값의 종류를 따른다', () => {
     renderPane();
 
     const headers = screen.getAllByRole('columnheader');
 
     expect(headers).toHaveLength(4);
-    for (const header of headers) {
-      expect(header).toHaveAttribute('data-align', 'center');
-    }
+    expect(headers[0]).toHaveAttribute('data-align', 'end');
+    expect(headers[1]).not.toHaveAttribute('data-align');
+    expect(headers[2]).toHaveAttribute('data-align', 'center');
+    expect(headers[3]).toHaveAttribute('data-align', 'center');
   });
 });

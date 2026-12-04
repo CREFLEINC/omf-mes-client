@@ -69,6 +69,7 @@ export const TriggerPicker = ({
     {
       key: 'pick',
       header: '',
+      align: 'center',
       render: (row) => {
         const key = triggerKey(BREAKDOWN_TRIGGER, row.breakdownId);
         const lockedRow = isLockedFor(row.equipmentId);
@@ -109,6 +110,7 @@ export const TriggerPicker = ({
     {
       key: 'reportedAt',
       header: t.triggers.reportedAt,
+      align: 'center',
       render: (row) => formatMoment(row.reportedAt),
     },
   ];
@@ -117,6 +119,7 @@ export const TriggerPicker = ({
     {
       key: 'pick',
       header: '',
+      align: 'center',
       render: (row) => {
         const key = triggerKey(INSPECTION_NG_TRIGGER, row.inspectionId);
         const lockedRow = isLockedFor(row.equipmentId);
@@ -156,6 +159,7 @@ export const TriggerPicker = ({
     {
       key: 'inspectedAt',
       header: t.triggers.inspectedAt,
+      align: 'center',
       render: (row) => formatMoment(row.inspectedAt),
     },
     { key: 'inspector', header: t.triggers.inspector, render: (row) => row.inspectorWorkerNo },

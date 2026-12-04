@@ -170,13 +170,13 @@ export const useGaugeListPane = ({
       (appliedFilters.usage !== 'inactive' || !gauge.isActive),
   );
 
-  /* 모든 열은 가운데 정렬(#369 사용자 지시). 공장은 사용자 데이터 범위로 정해져 열로 두지 않는다. */
+  /* 코드 · 이름은 왼쪽, 유형 · 상태 · 단추 칸은 가운데(표 정렬 규칙 2026-12-05). 공장은
+ 사용자 데이터 범위로 정해져 열로 두지 않는다. */
   const columns: Column<Equipment>[] = [
     {
       key: 'equipmentCode',
       header: t.fields.gaugeCode,
       width: '100px',
-      align: 'center',
       /* 줄 아무 곳이나 눌러 고른다(#369 사용자 지시). 고른 줄 표시는 이 칸의 `data-selected` 로 건다. */
       render: (row) => (
         <span data-selected={row.equipmentId === selectedId ? 'true' : undefined}>
@@ -184,7 +184,7 @@ export const useGaugeListPane = ({
         </span>
       ),
     },
-    { key: 'equipmentName', header: t.fields.gaugeName, width: '120px', align: 'center' },
+    { key: 'equipmentName', header: t.fields.gaugeName, width: '120px' },
     {
       key: 'equipmentTypeCode',
       header: t.fields.gaugeType,

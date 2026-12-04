@@ -166,6 +166,7 @@ const columns = (
     {
       key: 'fate',
       header: c.fate,
+      align: 'center',
       /*
        * 지금 목록에 실제로 나온 운명들 기준 — 모든 운명의 최장(vi 「Xuất hàng, tồn kho」 등)으로 잡으면 상세 창(1440)에서
        * 행선지 칸이 밀려 머리가 글자 단위로 끊겼다(2차 확인 2026-11-26).
@@ -194,6 +195,7 @@ const columns = (
     {
       key: 'shippedAt',
       header: c.shippedAt,
+      align: 'center',
       width: '72px',
       render: (row) => shortDateTime(row.shipments[0]?.shippedAt ?? null, true),
     },
@@ -207,6 +209,7 @@ const columns = (
     {
       key: 'status',
       header: c.status,
+      align: 'center',
       width: '64px',
       render: (row) => (
         <Chip variant="status" size="sm" status={lotStatusTone(row.lot.statusCode)}>

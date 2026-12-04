@@ -215,7 +215,13 @@ export const InboundExcessScreen = () => {
 
   /* ── 열 ── */
   const excessColumns: Column<UnallocatedLine>[] = [
-    { key: 'receiptDate', header: t.table.receiptDate, width: '104px', render: receiptDateOf },
+    {
+      key: 'receiptDate',
+      header: t.table.receiptDate,
+      align: 'center',
+      width: '104px',
+      render: receiptDateOf,
+    },
     {
       key: 'supplier',
       header: t.table.supplier,
@@ -292,12 +298,14 @@ export const InboundExcessScreen = () => {
     {
       key: 'orderDate',
       header: t.candidates.orderDate,
+      align: 'center',
       width: '96px',
       render: (row) => formatDate(row.orderDate),
     },
     {
       key: 'dueDate',
       header: t.candidates.dueDate,
+      align: 'center',
       width: '96px',
       render: (row) =>
         row.expectedReceiptDate === null ? orEmpty(null) : formatDate(row.expectedReceiptDate),

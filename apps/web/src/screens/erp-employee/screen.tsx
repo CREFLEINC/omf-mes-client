@@ -248,10 +248,11 @@ export const ErpEmployeeScreen = () => {
       width: '72px',
       render: (row) => orEmpty(row.departmentId),
     },
-    { key: 'statusCode', header: t.table.statusCode, width: '96px' },
+    { key: 'statusCode', header: t.table.statusCode, align: 'center', width: '96px' },
     {
       key: 'isActive',
       header: t.table.isActive,
+      align: 'center',
       width: '96px',
       render: (row) => <ActiveChip isActive={row.isActive} />,
     },

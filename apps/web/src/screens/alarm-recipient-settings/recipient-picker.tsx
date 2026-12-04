@@ -119,6 +119,7 @@ export const RecipientPicker = ({
     {
       key: 'pick',
       header: '',
+      align: 'center',
       /* 이미 수신자인 사람은 체크 칸을 두지 않는다 — 빈 칸은 남겨 열 줄을 맞춘다. */
       render: (row) =>
         existingIds.has(row.appUserId) ? null : (
@@ -151,6 +152,7 @@ export const RecipientPicker = ({
     {
       key: 'phone',
       header: t.columns.phone,
+      align: 'center',
       /* 없으면 그 사람만 Zalo 를 건너뛴다(알림센터로는 받는다) — 추가는 막지 않고 보조 글로만 알린다. */
       render: (row) =>
         row.hasPhone ? (

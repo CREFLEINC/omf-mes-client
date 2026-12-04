@@ -25,7 +25,6 @@ import {
 } from './dependency-validation';
 import { routingKeys, useDependencyTypeOptions, useOperationDependencies } from './queries';
 import type { SelectOption } from './types';
-import { centerColumns } from './table-align';
 
 const t = messages.routing;
 const ROW_FIELDS = ['.predecessorOperationId', '.successorOperationId', '.dependencyTypeCode'];
@@ -195,7 +194,12 @@ export const DependencyDialog = ({
       render: (row) => operationLabel(row.predecessorId),
     },
     { key: 'successor', header: td.successor, render: (row) => operationLabel(row.successorId) },
-    { key: 'type', header: td.type, render: (row) => typeLabel(row.typeCode) },
+    {
+      key: 'type',
+      header: td.type,
+      align: 'center',
+      render: (row) => typeLabel(row.typeCode),
+    },
   ];
 
   /*
@@ -273,6 +277,7 @@ export const DependencyDialog = ({
     {
       key: 'type',
       header: td.type,
+      align: 'center',
       /* 관계 값(「선행 완료 후 착수」)이 잘리지 않는 폭 — 선행 · 후행 칸이 남는 폭을 나눠 갖는다(#231). */
       width: '13rem',
       render: (row, rowIndex) => (
@@ -290,6 +295,7 @@ export const DependencyDialog = ({
       key: 'remove',
       /* 삭제 단추 하나뿐인 칸 — 최소 폭(사용자 지시 · #231). */
       header: td.removeColumn,
+      align: 'center',
       width: '56px',
       render: (row, rowIndex) => (
         <IconButton
@@ -344,7 +350,7 @@ export const DependencyDialog = ({
       <div className="routing-dependency-rows">
         <Table
           density="compact"
-          columns={centerColumns(isEditable ? editColumns : readOnlyColumns)}
+          columns={isEditable ? editColumns : readOnlyColumns}
           /* 잠긴 Rev 는 서버 값만 보인다 — 저장되지 못한 편집이 남아 있어도 그것은 이 Rev 의 관계가 아니다. */
           rows={rows}
           getRowId={(row) => row.draftId}

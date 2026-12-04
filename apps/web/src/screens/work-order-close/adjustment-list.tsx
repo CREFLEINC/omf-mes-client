@@ -100,14 +100,16 @@ export const AdjustmentList = ({ workOrderId, canWrite }: AdjustmentListProps): 
                       key={record.adjustmentId}
                       className={cancelled ? 'is-cancelled' : undefined}
                     >
-                      <td>{r.kinds[record.kind]}</td>
+                      <td data-align="center">{r.kinds[record.kind]}</td>
                       <td className="is-mono">{record.lotNo}</td>
-                      <td className="is-number">{qtyText(record)}</td>
+                      <td className="is-number" data-align="end">
+                        {qtyText(record)}
+                      </td>
                       <td>
                         <DetailCell record={record} />
                       </td>
-                      <td>{createdText(record)}</td>
-                      <td>
+                      <td data-align="center">{createdText(record)}</td>
+                      <td data-align="center">
                         {cancelled ? (
                           <Chip variant="status" size="sm" status="idle">
                             {r.cancelled}

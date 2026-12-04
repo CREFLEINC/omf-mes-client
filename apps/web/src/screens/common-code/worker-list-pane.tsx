@@ -96,7 +96,6 @@ export const WorkerListPane = ({
   const baseColumns: Column<Worker>[] = [
     {
       key: 'workerNo',
-      align: 'center',
       header: t.worker.fields.workerNo,
       width: '140px',
       render: (row) => (
@@ -112,7 +111,6 @@ export const WorkerListPane = ({
     },
     {
       key: 'workerName',
-      align: 'center',
       header: t.worker.fields.workerName,
       render: (row) => <UsageName isActive={row.isActive}>{row.workerName}</UsageName>,
     },

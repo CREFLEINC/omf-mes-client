@@ -350,27 +350,31 @@ export const BomTable = ({
                 <td className="fixed-name">
                   {item?.itemName ?? itemFallback(row.componentItemId)}
                 </td>
-                <td className="numeric">{row.requiredQty}</td>
+                <td className="numeric" data-align="end">
+                  {row.requiredQty}
+                </td>
                 <td>{unit(row.uomId)}</td>
                 {withAvailability && (
                   <>
-                    <td className="numeric">
+                    <td className="numeric" data-align="end">
                       <RequiredCell availability={availability} request={request} />
                     </td>
-                    <td className="numeric">
+                    <td className="numeric" data-align="end">
                       <AvailableCell availability={availability} request={request} />
                     </td>
-                    <td>
+                    <td data-align="center">
                       <AvailabilityStatusCell availability={availability} request={request} />
                     </td>
                   </>
                 )}
-                <td className="numeric">{Number((row.scrapRate * 100).toFixed(6))}%</td>
-                <td>{mode(row.isMandatory, '필수', '선택')}</td>
+                <td className="numeric" data-align="end">
+                  {Number((row.scrapRate * 100).toFixed(6))}%
+                </td>
+                <td data-align="center">{mode(row.isMandatory, '필수', '선택')}</td>
                 <td>{operationCodeOf(row.routingOperationId)}</td>
                 <td>{actualCodeOf(row.actualUseProcessId)}</td>
-                <td>{mode(row.lotTraceRequired)}</td>
-                <td>{mode(row.backflushAllowed)}</td>
+                <td data-align="center">{mode(row.lotTraceRequired)}</td>
+                <td data-align="center">{mode(row.backflushAllowed)}</td>
               </tr>
             );
           })}
@@ -456,22 +460,24 @@ export const RoutingTable = ({
             <tr key={row.routingOperationId}>
               <td className="fixed-code">{processCode(row.processId)}</td>
               <td className="fixed-name">{row.operationName}</td>
-              <td className="numeric">{index + 1}</td>
-              <td>{yesNo(row.equipmentRequired)}</td>
-              <td>{yesNo(row.moldRequired)}</td>
-              <td>{yesNo(row.materialInputManaged)}</td>
-              <td>{yesNo(row.productionResultManaged)}</td>
-              <td>{yesNo(row.isOutsourced)}</td>
-              <td>{yesNo(row.outputLotRequired)}</td>
-              <td className="numeric">
+              <td className="numeric" data-align="end">
+                {index + 1}
+              </td>
+              <td data-align="center">{yesNo(row.equipmentRequired)}</td>
+              <td data-align="center">{yesNo(row.moldRequired)}</td>
+              <td data-align="center">{yesNo(row.materialInputManaged)}</td>
+              <td data-align="center">{yesNo(row.productionResultManaged)}</td>
+              <td data-align="center">{yesNo(row.isOutsourced)}</td>
+              <td data-align="center">{yesNo(row.outputLotRequired)}</td>
+              <td className="numeric" data-align="end">
                 {row.standardCycleTimeSec == null ? '미설정' : `${row.standardCycleTimeSec}초`}
               </td>
-              <td className="numeric">
+              <td className="numeric" data-align="end">
                 {row.standardYieldRate == null
                   ? '미설정'
                   : `${Number((row.standardYieldRate * 100).toFixed(6))}%`}
               </td>
-              <td>{yesNo(row.mesManaged)}</td>
+              <td data-align="center">{yesNo(row.mesManaged)}</td>
               <td>{row.nameKo ?? '미설정'}</td>
               <td>{row.nameVi ?? '미설정'}</td>
             </tr>

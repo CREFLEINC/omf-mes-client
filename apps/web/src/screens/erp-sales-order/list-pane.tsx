@@ -68,6 +68,7 @@ export const ErpSalesOrderListPane = ({
     /* 수주 유형 · 영업 그룹 — 목록에서도 본다(되살림 · 사용자 지시 2026-11-24). */
     {
       key: 'erpOrderTypeCode',
+      align: 'center',
       header: t.fields.orderType,
       width: '96px',
       render: (row) => <OneLine text={orderTypeNameOf(row.erpOrderTypeCode)} />,
@@ -78,15 +79,17 @@ export const ErpSalesOrderListPane = ({
       width: '96px',
       render: (row) => <OneLine text={salesGroupNameOf(row.erpSalesGroupCode)} />,
     },
-    { key: 'orderDate', header: t.fields.orderDate, width: '104px' },
+    { key: 'orderDate', align: 'center', header: t.fields.orderDate, width: '104px' },
     {
       key: 'shipStatusCode',
+      align: 'center',
       header: t.fields.progress,
       width: '96px',
       render: (row) => <ProgressChip code={row.shipStatusCode} />,
     },
     {
       key: 'statusCode',
+      align: 'center',
       header: t.fields.status,
       width: '88px',
       render: (row) => (

@@ -131,24 +131,28 @@ export const EquipmentOccupancy = ({
     {
       key: 'start',
       header: '배정 시작',
+      align: 'center',
       width: '150px',
       render: (row) => <Time value={row.plannedStartAt} />,
     },
     {
       key: 'end',
       header: '배정 종료',
+      align: 'center',
       width: '150px',
       render: (row) => <Time value={row.plannedEndAt} />,
     },
     {
       key: 'status',
       header: '상태',
+      align: 'center',
       width: '95px',
       render: (row) => <Chip size="sm">{codeNames.workOrderStatus(row.statusCode)}</Chip>,
     },
     {
       key: 'overlap',
       header: '중복 시간',
+      align: 'center',
       width: '190px',
       render: (row) => {
         if (!validAllocationWindow(row.plannedStartAt ?? '', row.plannedEndAt ?? ''))
@@ -304,6 +308,7 @@ export const EquipmentAssignmentPicker = ({
     {
       key: 'status',
       header: '배정 상태',
+      align: 'center',
       width: '230px',
       render: (row) => <EquipmentStatus id={row.id} selfId={selfId} start={start} end={end} />,
     },

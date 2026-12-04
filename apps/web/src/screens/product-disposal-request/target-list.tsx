@@ -110,11 +110,13 @@ export const TargetList = ({
       /* ⭐ 질의가 좁혀 주지만 «무엇으로 판정된 것인지»는 보인다 — 값이 닫혔으니 표시명을 붙인다. */
       key: 'disposition',
       header: t.targets.fields.disposition,
+      align: 'center',
       render: (row) => dispositionLabel(row.dispositionTypeCode),
     },
     {
       key: 'decidedAt',
       header: t.targets.fields.decidedAt,
+      align: 'center',
       render: (row) => formatDateTime(row.decidedAt),
     },
     {

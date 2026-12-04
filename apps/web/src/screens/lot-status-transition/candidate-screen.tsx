@@ -310,7 +310,6 @@ export const LotStatusTransitionCandidateScreen = () => {
     {
       key: 'lotNo',
       header: t.fields.lotNo,
-      align: 'center',
       width: '260px',
       render: (row) => (
         <span className="lot-no-with-type">
@@ -338,7 +337,6 @@ export const LotStatusTransitionCandidateScreen = () => {
     {
       key: 'itemCode',
       header: t.fields.itemCode,
-      align: 'center',
       width: '140px',
       render: (row) => {
         const { code } = itemParts(row.itemId);
@@ -353,7 +351,6 @@ export const LotStatusTransitionCandidateScreen = () => {
     {
       key: 'itemName',
       header: t.fields.itemName,
-      align: 'center',
       width: '200px',
       render: (row) => {
         const { name } = itemParts(row.itemId);
@@ -380,14 +377,14 @@ export const LotStatusTransitionCandidateScreen = () => {
     {
       key: 'onHand',
       header: t.fields.onHand,
-      align: 'center',
+      align: 'end',
       width: '120px',
       render: (row) => quantityWithUnit(row.onHandQty, row.uomId),
     },
     {
       key: 'held',
       header: t.fields.held,
-      align: 'center',
+      align: 'end',
       width: '120px',
       render: (row) => quantityWithUnit(row.heldQty, row.uomId),
     },
