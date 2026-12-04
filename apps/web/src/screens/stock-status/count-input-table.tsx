@@ -109,6 +109,13 @@ export const CountInputTable = ({
   const lineCell = (render: (row: CountInputRow) => ReactNode) => (entry: TableRow) =>
     entry.kind === 'line' ? render(entry.row) : null;
 
+  /* 수량 옆 단위 — 단위를 아직 모르면 수량만(omf-all-around#405). */
+  const withUom = (qty: number | string, row: CountInputRow): string =>
+    row.uomCode === null ? String(qty) : `${String(qty)} ${row.uomCode}`;
+
+  /* 차이 사유가 필요한 줄이 하나라도 있으면 열 이름에 필수 표시(omf-all-around#405). */
+  const isReasonColumnRequired = !isReadOnly && rows.some((row) => row.isReasonRequired);
+
   const firstColumn: Column<TableRow> = {
     key: 'target',
     header: isSingleLot
@@ -119,6 +126,7 @@ export const CountInputTable = ({
         ? ts.columns.itemLot
         : ts.columns.locationLot,
     width: '160px',
+    align: 'center',
     render: (entry) =>
       entry.kind === 'more' ? (
         <Button
@@ -150,7 +158,9 @@ export const CountInputTable = ({
     header: ts.columns.systemQty,
     width: '96px',
     align: 'center',
-    render: lineCell((row) => (row.line.systemQty === null ? t.values.empty : row.line.systemQty)),
+    render: lineCell((row) =>
+      row.line.systemQty === null ? t.values.empty : withUom(row.line.systemQty, row),
+    ),
   };
 
   const varianceColumn: Column<TableRow> = {
@@ -166,7 +176,7 @@ export const CountInputTable = ({
           <span
             className={row.line.varianceQty < 0 ? 'stock-status-count-variance-minus' : undefined}
           >
-            {String(row.line.varianceQty)}
+            {withUom(row.line.varianceQty, row)}
           </span>
         )}
         {row.isVarianceStale && <span className="field-note">{t.lineTable.varianceStale}</span>}
@@ -193,10 +203,14 @@ export const CountInputTable = ({
       width: '184px',
       align: 'center',
       render: lineCell((row) => {
-        if (isReadOnly) return row.line.counted ? row.line.countedQty : t.values.empty;
+        if (isReadOnly) return row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty;
 
         return (
-          <div className="field-cell stock-status-count-qty-cell">
+          <div
+            className="field-cell stock-status-count-qty-cell"
+            /* 필수 칸이 비었으면 붉은 바탕(앱 공통 빈 필수 칸 규칙 · omf-all-around#405). */
+            data-required-empty={row.qtyText.trim() === '' ? 'true' : undefined}
+          >
             <TextField
               size="sm"
               fullWidth
@@ -205,6 +219,11 @@ export const CountInputTable = ({
               aria-required="true"
               placeholder={ts.qtyPlaceholder}
               value={row.qtyText}
+              trailingIcon={
+                row.uomCode === null ? undefined : (
+                  <span className="stock-status-count-uom">{row.uomCode}</span>
+                )
+              }
               disabled={isLocked || row.isLocked}
               error={row.qty.kind === 'invalid' ? row.qty.message : undefined}
               onChange={(event) => {
@@ -220,7 +239,16 @@ export const CountInputTable = ({
     ...(isBlind ? [] : [varianceColumn]),
     {
       key: 'reason',
-      header: ts.columns.reason,
+      header: (
+        <>
+          {ts.columns.reason}
+          {isReasonColumnRequired && (
+            <span className="required-mark" aria-hidden="true">
+              {' *'}
+            </span>
+          )}
+        </>
+      ),
       /* 흐린 문구(「차이 사유를 선택하세요」)가 잘리지 않는 폭. */
       width: '224px',
       align: 'center',
@@ -232,11 +260,17 @@ export const CountInputTable = ({
                 ?.label ?? row.line.varianceReasonCode);
         }
 
+        const isRequiredEmpty = row.isReasonRequired && row.reason.kind === 'none';
+
         return (
-          <div className="field-cell">
+          <div
+            className="field-cell stock-status-count-reason-cell"
+            data-required-empty={isRequiredEmpty ? 'true' : undefined}
+          >
             <Select
               size="sm"
               aria-label={ts.reasonLabel(targetLabelOf(row))}
+              aria-required={row.isReasonRequired ? true : undefined}
               options={reasonOptions}
               value={row.reasonCode === '' ? null : row.reasonCode}
               placeholder={codePlaceholder(t.lineTable.reason, reasonOptions)}

@@ -302,7 +302,7 @@ describe('CountRowInput — 권한 없음(QA B4)', () => {
       failPutAt: null,
     }, { isReadOnly: true });
 
-    expect(await screen.findByText('8')).toBeInTheDocument();
+    expect(await screen.findByText('8 EA')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /실물 수량/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: ts.saveCounted })).not.toBeInTheDocument();
   });

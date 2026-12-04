@@ -148,6 +148,8 @@ export interface CountInputRow {
   isEdited: boolean;
   /** 취소되지 않은 차이 조정이 걸려 있어 고칠 수 없다(명세 10-2). */
   isLocked: boolean;
+  /** 줄 단위 코드(장부 · 차이 · 실물 수량 옆에 붙인다 · omf-all-around#405). 아직 모르면 `null`. */
+  uomCode: string | null;
 }
 
 export interface InputRowsInput {
@@ -196,7 +198,8 @@ export const toInputRows = ({
   lines.map((line) => {
     const qtyText = qtyTextOf(drafts, line);
     const reasonCode = reasonCodeOf(drafts, line);
-    const qty = limitCountedQty(parseCountedQty(qtyText), qtyText, uomOf?.(line.uomId));
+    const uom = uomOf?.(line.uomId);
+    const qty = limitCountedQty(parseCountedQty(qtyText), qtyText, uom);
 
     return {
       line,
@@ -208,6 +211,7 @@ export const toInputRows = ({
       isVarianceStale: isVarianceStale({ savedQty: line.countedQty, counted: line.counted, qty }),
       isEdited: isLineEdited(drafts, line),
       isLocked: lockedLineIds.has(line.inventoryCountLineId),
+      uomCode: uom?.code ?? null,
     };
   });
 

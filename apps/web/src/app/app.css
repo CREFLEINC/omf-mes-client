@@ -49665,6 +49665,33 @@ dialog.stock-rejected-dialog {
   padding-top: var(--space-3);
 }
 
+/* 실사 입력 표 — 비어 있는 필수 칸(실물 수량 · 사유가 필요한 줄의 차이 사유)은 붉은 바탕, 단위는 입력칸 안 오른쪽(omf-all-around#405). */
+.stock-status-count-input-table [data-required-empty='true'] [class*='_inputWrap_'],
+.stock-status-count-input-table [data-required-empty='true'] [role='combobox'] {
+  background: var(--semantic-error-container);
+}
+
+.stock-status-count-input-table .stock-status-count-uom {
+  color: var(--on-surface-variant);
+  font-size: var(--font-size-sm, 0.875rem);
+  white-space: nowrap;
+}
+
+/* 실사 입력 표 — 칸 · 묶음 머리 줄 모두 가운데(omf-all-around#405). 업무 화면 표 본문을 왼쪽에 두는 공통 규칙보다 무겁게(조정 이력 표와 같은 방식). */
+:is([data-nav-group])[data-nav-group][data-nav-group][data-nav-group]
+  main
+  .stock-status-count-input-table
+  table
+  > tbody
+  > tr
+  > :is(td, th):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
+  text-align: center !important;
+}
+
+.stock-status-count-input-table tr[data-group-header] .stock-status-cell-inline {
+  justify-content: center;
+}
+
 /* 정보 탭 「실사 입력」(위치별) — 왼쪽에서 고른 줄의 LOT 을 굵게 · 강조색으로(그 위치의 다른 줄과 가른다 · 사용자 지시 2026-12-03). */
 .stock-status-count-input-table .stock-status-count-focus {
   font-weight: 600;

@@ -297,3 +297,18 @@ describe('patchLineDraft — 한쪽만 고쳐도 저장된 다른 값이 남는�
   });
 });
 
+describe('toInputRows — 단위 코드(omf-all-around#405)', () => {
+  it('줄 단위의 코드를 싣고, 모르면 null', () => {
+    const uomOf: UomScaleOf = (uomId) => (uomId === 3 ? { code: 'KG', scale: 2 } : undefined);
+    const [known, unknown] = toInputRows({
+      lines: [line(), line({ inventoryCountLineId: 2, uomId: 4 })],
+      drafts: {},
+      isBlind: false,
+      lockedLineIds: new Set(),
+      uomOf,
+    });
+
+    expect(known?.uomCode).toBe('KG');
+    expect(unknown?.uomCode).toBeNull();
+  });
+});

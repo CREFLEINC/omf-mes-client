@@ -1,0 +1,111 @@
+import { messages } from '@omf-mes/i18n';
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { CountInputTable } from './count-input-table';
+import { toInputRows, type CountLine } from './count-lines';
+
+/* 실사 입력 표 — 필수 표시 · 빈 필수 칸 · 단위(omf-all-around#405). */
+const ts = messages.stocktaking.inStatus;
+
+const line = (overrides: Partial<CountLine> = {}): CountLine => ({
+  inventoryCountLineId: 1,
+  lineNo: 1,
+  locationId: 70,
+  itemId: 500,
+  lotId: 900,
+  systemQty: 25,
+  counted: false,
+  countedQty: 0,
+  varianceQty: null,
+  uomId: 3,
+  varianceReasonCode: null,
+  countedAt: null,
+  ...overrides,
+});
+
+const renderTable = (
+  lines: CountLine[],
+  drafts: Parameters<typeof toInputRows>[0]['drafts'] = {},
+  options: { isReadOnly?: boolean; isBlind?: boolean } = {},
+) => {
+  const rows = toInputRows({
+    lines,
+    drafts,
+    isBlind: options.isBlind ?? false,
+    lockedLineIds: new Set(),
+    uomOf: () => ({ code: 'KG', scale: 2 }),
+  });
+
+  render(
+    <CountInputTable
+      rows={rows}
+      groupAxis="location"
+      isSingleLot={false}
+      isBlind={options.isBlind ?? false}
+      isReadOnly={options.isReadOnly ?? false}
+      isLocked={false}
+      focusLineIds={new Set()}
+      itemLabelOf={() => 'ITEM'}
+      locationLabelOf={() => 'LOC'}
+      lotLabelOf={(lotId) => `LOT-${String(lotId)}`}
+      reasonOptions={[{ value: 'DAMAGED', label: '파손' }]}
+      onChangeQty={vi.fn()}
+      onChangeReason={vi.fn()}
+    />,
+  );
+};
+
+const reasonHeader = () => screen.getByRole('columnheader', { name: new RegExp(ts.columns.reason) });
+
+describe('CountInputTable — 차이 사유 필수 표시(omf-all-around#405)', () => {
+  it('사유가 필요한 줄이 있으면 열 이름에 *, 그 칸은 aria-required · 빈 필수 칸 표시', () => {
+    renderTable([line({ counted: true, countedQty: 20, varianceQty: -5 })]);
+
+    expect(within(reasonHeader()).getByText('*')).toBeInTheDocument();
+    const reason = screen.getByRole('combobox', { name: ts.reasonLabel('LOT-900') });
+    expect(reason).toHaveAttribute('aria-required', 'true');
+    expect(reason.closest('[data-required-empty]')).toHaveAttribute('data-required-empty', 'true');
+  });
+
+  it('사유가 필요 없으면 * · 빈 필수 표시가 없다', () => {
+    renderTable([line({ counted: true, countedQty: 25, varianceQty: 0 })]);
+
+    expect(within(reasonHeader()).queryByText('*')).toBeNull();
+    const reason = screen.getByRole('combobox', { name: ts.reasonLabel('LOT-900') });
+    expect(reason.closest('[data-required-empty]')).toBeNull();
+  });
+
+  it('조회만이면 * 를 내지 않는다', () => {
+    renderTable([line({ counted: true, countedQty: 20, varianceQty: -5 })], {}, { isReadOnly: true });
+
+    expect(within(reasonHeader()).queryByText('*')).toBeNull();
+  });
+
+  it('실물 수량이 비면 빈 필수 칸 표시, 넣으면 없다', () => {
+    renderTable([line(), line({ inventoryCountLineId: 2, lotId: 901, counted: true, countedQty: 25, varianceQty: 0 })]);
+
+    const empty = screen.getByRole('textbox', { name: ts.countedQtyLabel('LOT-900') });
+    const filled = screen.getByRole('textbox', { name: ts.countedQtyLabel('LOT-901') });
+    expect(empty.closest('[data-required-empty]')).not.toBeNull();
+    expect(filled.closest('[data-required-empty]')).toBeNull();
+  });
+});
+
+describe('CountInputTable — 수량 단위(omf-all-around#405)', () => {
+  it('장부 수량 · 차이에 단위를 붙이고 실물 수량 칸 안에 단위를 둔다', () => {
+    renderTable([line({ counted: true, countedQty: 20, varianceQty: -5 })]);
+
+    expect(screen.getByText('25 KG')).toBeInTheDocument();
+    expect(screen.getByText('-5 KG')).toBeInTheDocument();
+    const field = screen.getByRole('textbox', { name: ts.countedQtyLabel('LOT-900') });
+    expect(field.closest('.stock-status-count-qty-cell')).toHaveTextContent('KG');
+  });
+
+  it('블라인드면 장부 · 차이 열이 없다', () => {
+    renderTable([line({ systemQty: null })], {}, { isBlind: true });
+
+    expect(screen.queryByText('25 KG')).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: ts.columns.systemQty })).toBeNull();
+  });
+});
