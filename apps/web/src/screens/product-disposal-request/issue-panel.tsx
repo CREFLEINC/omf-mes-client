@@ -182,6 +182,8 @@ export interface ResubmitDialogProps {
   isSaving: boolean;
   error: ApiError | null;
   reasonFieldError: string | undefined;
+  /** 있으면 [상신]을 잠그고 이 안내를 보인다 — 잠금 토큰(전표 상세)을 못 읽었을 때(`t.issue.tokenFailed`). */
+  lockNote?: string;
   onConfirm: (reason: string) => void;
   onClose: () => void;
 }
@@ -192,12 +194,12 @@ export const ResubmitDialog = ({
   isSaving,
   error: saveError,
   reasonFieldError,
+  lockNote,
   onConfirm,
   onClose,
 }: ResubmitDialogProps) => {
   const id = useId();
   const [reason, setReason] = useState('');
-  const [showError, setShowError] = useState(false);
   const error = reasonError(reason);
 
   return (
@@ -216,9 +218,8 @@ export const ResubmitDialog = ({
           </Button>
           {/* 상신 사유를 넣기 전에는 잠근다(omf-all-around#405). */}
           <Button
-            disabled={isSaving || error !== undefined}
+            disabled={isSaving || error !== undefined || lockNote !== undefined}
             onClick={() => {
-              setShowError(true);
               if (error === undefined) onConfirm(reason.trim());
             }}
           >
@@ -233,6 +234,7 @@ export const ResubmitDialog = ({
           <Icon name="info" size={16} aria-hidden />
           {t.resubmit.note}
         </p>
+        {lockNote !== undefined && <Note text={lockNote} />}
         <div className="field-cell">
           <InfoLabel
             htmlFor={id}
@@ -248,7 +250,7 @@ export const ResubmitDialog = ({
             rows={3}
             maxLength={REASON_MAX}
             placeholder={t.resubmit.reasonPlaceholder}
-            error={(showError ? error : undefined) ?? reasonFieldError}
+            error={reasonFieldError}
             onChange={(event) => setReason(event.target.value)}
           />
         </div>

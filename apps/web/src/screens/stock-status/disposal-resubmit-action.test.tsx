@@ -81,6 +81,31 @@ describe('DisposalResubmitAction — 정보 탭 [재상신](omf-all-around#405)'
     expect(sent[0]?.headers.get('If-Match')).toBe('W/"7"');
   });
 
+  it('전표 상세(잠금 토큰)를 못 읽으면 종전 안내를 보이고 [상신]을 잠근다', async () => {
+    const user = userEvent.setup();
+    const failingDetail = createStubFetch([
+      {
+        match: (r) => /\/logistics\/goods-issues\/\d+$/.test(new URL(r.url).pathname),
+        respond: () => jsonResponse({ message: '' }, { status: 500 }),
+      },
+      {
+        match: (r) => new URL(r.url).pathname === '/logistics/goods-issues',
+        respond: () => jsonResponse({ items: [issue(51)], page: { ...page, total: 1 } }),
+      },
+      { match: (r) => r.method === 'GET', respond: () => jsonResponse({ items: [], page }) },
+    ]);
+    renderWithProviders(
+      <DisposalResubmitAction target={{ kind: 'lot', lotId: 9001 }} scope="product" onChanged={() => {}} />,
+      { fetch: failingDetail },
+    );
+
+    await user.click(await screen.findByRole('button', { name: t.resubmit.open }));
+    const dialog = await screen.findByRole('dialog', { name: t.resubmit.title });
+    expect(await within(dialog).findByText(t.issue.tokenFailed)).toBeInTheDocument();
+    await user.type(within(dialog).getByRole('textbox', { name: new RegExp(t.resubmit.reasonLabel) }), '다시 올림');
+    expect(within(dialog).getByRole('button', { name: t.resubmit.submit })).toBeDisabled();
+  });
+
   it('여럿이면 고르는 창에서 고른 전표의 사유 창을 연다', async () => {
     const user = userEvent.setup();
     renderAction([issue(51), issue(52)]);

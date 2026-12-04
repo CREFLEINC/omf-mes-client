@@ -108,15 +108,17 @@ export const CountInputTable = ({
   const isReasonColumnRequired =
     !isReadOnly && rows.some((row) => row.isReasonRequired && !isSavedRow(row));
 
+  /* 첫 열 이름 — LOT 하나면 위치, 묶음이 없으면 LOT, 아니면 묶는 축 + LOT. */
+  const firstColumnHeader = (): string => {
+    if (isSingleLot) return ts.columns.location;
+    if (isFlat) return ts.columns.lot;
+
+    return groupAxis === 'item' ? ts.columns.itemLot : ts.columns.locationLot;
+  };
+
   const firstColumn: Column<TableRow> = {
     key: 'target',
-    header: isSingleLot
-      ? ts.columns.location
-      : isFlat
-        ? ts.columns.lot
-        : groupAxis === 'item'
-        ? ts.columns.itemLot
-        : ts.columns.locationLot,
+    header: firstColumnHeader(),
     width: '160px',
     align: 'center',
     /* 고른 줄은 맨 앞에 둘 뿐 색으로 강조하지 않는다(사용자 지시 · omf-all-around#405). */

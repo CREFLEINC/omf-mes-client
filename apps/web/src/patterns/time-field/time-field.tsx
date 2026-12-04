@@ -173,12 +173,15 @@ export const TimeField = ({
       return;
     }
     const popup = popupRef.current;
-    if (popup === null || rootRef.current?.closest('dialog') == null) return;
+    const root = rootRef.current;
+    if (popup === null || root === null || root.closest('dialog') === null) return;
     const rect = popup.getBoundingClientRect();
     setPinned({ position: 'fixed', top: rect.top, left: rect.left, right: 'auto', bottom: 'auto', width: rect.width });
   }, [isOpen, opensUp]);
 
-  /* 고정한 창은 바깥이 굴러가면 칸을 떠나 엉뚱한 자리에 남는다 — 닫는다(창 안 목록을 굴리는 것은 그대로). */
+  /*
+   * 고정한 창은 바깥이 굴러가거나 창 크기가 바뀌면 칸을 떠나 엉뚱한 자리에 남는다 — 닫는다(창 안 목록을 굴리는 것은 그대로).
+   */
   useEffect(() => {
     if (pinned === null) return undefined;
     const anchor = rootRef.current?.getBoundingClientRect();
@@ -188,9 +191,14 @@ export const TimeField = ({
       if (anchor === undefined || now === undefined) return;
       if (Math.abs(now.top - anchor.top) > 1 || Math.abs(now.left - anchor.left) > 1) setOpen(false);
     };
+    const onResize = (): void => {
+      setOpen(false);
+    };
     window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onResize);
     return () => {
       window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
     };
   }, [pinned]);
 

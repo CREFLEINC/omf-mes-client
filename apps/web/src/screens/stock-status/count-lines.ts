@@ -40,8 +40,10 @@ export interface CountLine extends CountLineView {
   countedAt: string | null;
 }
 
-/** 실사 줄을 무엇으로 좁혀 읽는가 — 위치 하나 · 품목 하나(서버 조건 그대로). */
-/** `wholeCount` — 실사 전체 줄(실사 입력의 「이 실사의 다른 줄」 · omf-all-around#405). 서버에는 조건 없이 묻는다. */
+/**
+ * 실사 줄을 무엇으로 좁혀 읽는가 — 위치 하나 · 품목 하나(서버 조건 그대로). `wholeCount` 는 실사 전체 줄(실사 입력 ·
+ * omf-all-around#405)이며 서버에는 조건 없이 묻는다.
+ */
 export type CountLineFilter = { locationId: number } | { itemId: number } | { wholeCount: true };
 
 /** 한 조건의 실사 줄 전부. `isComplete`가 거짓이면 쪽을 끝까지 읽지 못했다(저장을 막는다). */

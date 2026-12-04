@@ -93,20 +93,27 @@ export const CountRowInput = ({
   const codeLists = useStocktakingCodeLists();
   const codeOptions = toCodeOptionSets(codeLists.values, codeLists.names);
 
-  const lineFilter =
-    target.kind === 'location' ? { locationId: target.locationId } : { itemId: target.itemId };
-  const lineSet = useCountLineSet(inventoryCountId, lineFilter);
-  /* 위치별에서 고른 줄(품목 · LOT 이 없으면 그 품목의 LOT 전부) — 그 위치의 줄 가운데 맨 앞에 두고 강조한다. */
+  /*
+   * 실사 줄은 실사마다 한 번만 읽는다(PR #1893 리뷰) — 실사 전체 줄을 받아 고른 줄을 화면에서 가른다. 왼쪽 행을 바꿔도 조회 키가
+   * 같아 다시 부르지 않는다(저장하면 실사 줄 캐시를 거둬 다시 읽는다).
+   */
+  const lineSet = useCountLineSet(inventoryCountId, WHOLE_COUNT);
+  /* 위치별에서 고른 줄(품목 · LOT 이 없으면 그 품목의 LOT 전부) — 그 위치의 줄 가운데 맨 앞에 둔다. */
   const isFocusLine = (line: CountLine): boolean =>
     target.kind === 'location' &&
     target.focus !== null &&
     line.itemId === target.focus.itemId &&
     (target.focus.lotId === null || line.lotId === target.focus.lotId);
+  const isTargetLine = (line: CountLine): boolean =>
+    target.kind === 'location'
+      ? line.locationId === target.locationId
+      : line.itemId === target.itemId && (target.kind === 'item' || line.lotId === target.lotId);
   const loadedLines = lineSet.data?.items ?? [];
-  const targetLines: CountLine[] =
-    target.kind === 'lot'
-      ? loadedLines.filter((line) => line.lotId === target.lotId)
-      : [...loadedLines.filter(isFocusLine), ...loadedLines.filter((line) => !isFocusLine(line))];
+  const matchedLines = loadedLines.filter(isTargetLine);
+  const targetLines: CountLine[] = [
+    ...matchedLines.filter(isFocusLine),
+    ...matchedLines.filter((line) => !isFocusLine(line)),
+  ];
 
   const locked = useLockedCountLineIds(inventoryCountId);
   const lockedIds = locked.data ?? EMPTY_LOCKED;
@@ -114,13 +121,9 @@ export const CountRowInput = ({
   /*
    * 고른 줄 밖의 이 실사의 다른 줄(사용자 결정 · omf-all-around#405) — 같은 자리에서 마저 세어 마감이 막힌 「실사하지 않은 항목」을
    * 풀 수 있게 같은 표 뒤쪽에 둔다. 센 줄도 함께 둬 저장한 뒤에도 줄이 빠지거나 자리를 바꾸지 않는다(순서는 서버 순서 —
-   * 위치 · 품목 · LOT). 저장 권한이 없으면 부르지 않는다(입력할 수 없다).
+   * 위치 · 품목 · LOT). 저장 권한이 없으면 두지 않는다(입력할 수 없다).
    */
-  const otherSet = useCountLineSet(isReadOnly ? null : inventoryCountId, WHOLE_COUNT);
-  const targetIds = new Set(targetLines.map((line) => line.inventoryCountLineId));
-  const otherLines = (otherSet.data?.items ?? []).filter(
-    (line) => !targetIds.has(line.inventoryCountLineId),
-  );
+  const otherLines = isReadOnly ? [] : loadedLines.filter((line) => !isTargetLine(line));
   const shownLines = [...targetLines, ...otherLines];
 
   const itemIds = [...new Set(shownLines.map((line) => line.itemId))];

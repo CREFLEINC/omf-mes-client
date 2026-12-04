@@ -128,7 +128,7 @@ export const useInProgressWarehouseIds = (enabled: boolean): UseQueryResult<InPr
 const lineSetKey = (inventoryCountId: number | null, filter: CountLineFilter | null) =>
   [...countKeys.linesOf(inventoryCountId), 'all', filter] as const;
 
-/** 한 조건(위치 · 품목)의 실사 줄 전부 — ③ 실사 입력이 쓴다. */
+/** 한 조건의 실사 줄 전부 — ③ 실사 입력은 실사 전체(`wholeCount`)로 한 번 읽어 고른 줄을 화면에서 가른다. */
 export const useCountLineSet = (
   inventoryCountId: number | null,
   filter: CountLineFilter | null,
@@ -150,7 +150,7 @@ export const useCountLineSet = (
 
 /**
  * 여러 조건의 실사 줄 — 왼쪽 목록 「실사」 칸이 **지금 쪽에 보이는 행만** 부른다(명세 1-1).
- * 같은 조건은 ③과 캐시를 함께 쓴다.
+ * 같은 조건은 캐시를 함께 쓴다.
  */
 export const useCountLineSets = (
   inventoryCountId: number | null,

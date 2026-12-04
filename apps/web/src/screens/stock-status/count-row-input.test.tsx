@@ -45,6 +45,10 @@ interface Server {
   failPutAt: number | null;
   /** 참이면 저장한 값을 서버 줄에 반영한다(저장 뒤 다시 읽기를 흉내). */
   applyPuts?: boolean;
+  /** 이 위치의 저장에 409(남이 먼저 바꿈)로 답한다. */
+  conflictPutAt?: number;
+  /** 실사 줄 조회(GET …/lines) 횟수 — 위치 저장 전 다시 읽기는 위치 조건이 붙어 따로 센다. */
+  wholeLineGets?: number;
 }
 
 const routesOf = (server: Server): StubRoute[] => [
@@ -58,6 +62,7 @@ const routesOf = (server: Server): StubRoute[] => [
       const query = new URL(request.url).searchParams;
       const locationId = query.get('locationId');
       const itemId = query.get('itemId');
+      if (locationId === null && itemId === null) server.wholeLineGets = (server.wholeLineGets ?? 0) + 1;
       const items = (
         locationId === null
           ? Object.values(server.lines).flat()
@@ -88,6 +93,10 @@ const routesOf = (server: Server): StubRoute[] => [
                 countedQty: sent.countedQty,
               });
         });
+      }
+
+      if (server.conflictPutAt === body.locationId) {
+        return jsonResponse({ message: '' }, { status: 409 });
       }
 
       if (server.failPutAt === body.locationId) {
@@ -377,7 +386,7 @@ describe('CountRowInput — 저장한 줄은 글자 · [수정]으로 다시 입
     expect(screen.getByRole('button', { name: ts.editSaved })).toBeInTheDocument();
   });
 
-  it('[수정] → 저장된 값이 든 입력칸 → 고쳐 저장하면 그 위치만 보내고 다시 글자로 돌아간다', async () => {
+  it('[수정] → 저장된 값이 든 입력칸 → 고쳐 저장하면 장부로 채운 다른 위치의 미실사 줄과 함께 보내고(의도한 동작) 다시 글자로 돌아간다', async () => {
     const server = savedServer();
     const user = renderInput(server);
     await savedCell();
@@ -396,7 +405,10 @@ describe('CountRowInput — 저장한 줄은 글자 · [수정]으로 다시 입
     const save = screen.getByRole('button', { name: ts.saveCounted });
     await user.click(save);
 
-    /* 미실사 줄(LOC_B)은 장부 수량으로 채워져 있어 함께 보낸다(사용자 결정 · omf-all-around#405). */
+    /*
+     * 의도한 동작(사용자 결정 · omf-all-around#405 · PR #1893 리뷰 Major 1에 답함) — 미실사 줄(LOC_B)은 장부 수량으로
+     * 채워져 있어 고친 줄이 한 위치뿐이어도 함께 「센 것」으로 보낸다. 확인 창은 두지 않는다.
+     */
     await waitFor(() => {
       expect(server.puts.map((put) => put.locationId).sort()).toEqual([LOC_A, LOC_B]);
     });
@@ -437,7 +449,7 @@ describe('CountRowInput — 이 실사의 다른 줄 · 장부 수량 채움(사
     failPutAt: null,
   });
 
-  it('고른 줄 뒤에 이 실사의 다른 줄이 같은 표로 붙고(센 줄은 글자), 미실사 줄은 장부 수량으로 채워져 바로 저장할 수 있다', async () => {
+  it('고른 줄 뒤에 이 실사의 다른 줄이 같은 표로 붙고(센 줄은 글자), 미실사 줄은 장부 수량으로 채워져 바로 저장할 수 있다(의도한 동작 — 모든 위치의 채운 줄을 센 것으로 보낸다)', async () => {
     const srv = server();
     const user = renderInput(srv);
 
@@ -491,5 +503,73 @@ describe('CountRowInput — 이 실사의 다른 줄 · 장부 수량 채움(사
       ).toEqual(['10 EA', '4 EA', '3 EA']);
     });
     expect(within(table).queryAllByRole('textbox', { name: /실물 수량/ })).toHaveLength(0);
+  });
+
+  it('손대지 않은 채운 줄도 위치마다 남의 변경을 확인한다 — 남이 먼저 센 위치는 보내지 않고 충돌을 알린다', async () => {
+    const srv = server();
+    const user = renderInput(srv);
+
+    await qtyFields();
+    /* 화면을 연 뒤 남이 위치 C 의 미실사 줄을 5 로 셌다. */
+    srv.lines[LOC_C] = [
+      countLineResponse({ inventoryCountLineId: LINE_OTHER, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 4, countedQty: 5 }),
+      countLineResponse({ inventoryCountLineId: LINE_OTHER + 1, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 3, countedQty: 3 }),
+    ];
+    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+
+    expect(await screen.findByText(messages.conflict.user)).toBeInTheDocument();
+    expect(srv.puts.map((put) => put.locationId)).toEqual([LOC_A]);
+  });
+
+  it('채운 줄을 보낸 위치가 409로 거절되면 그 위치만 실패로 알린다', async () => {
+    const srv: Server = { ...server(), conflictPutAt: LOC_C };
+    const user = renderInput(srv);
+
+    await qtyFields();
+    const save = screen.getByRole('button', { name: ts.saveCounted });
+    await waitFor(() => {
+      expect(save).toBeEnabled();
+    });
+    await user.click(save);
+
+    expect(await screen.findByText(ts.failedAt('LOC-C'), { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(ts.savedAt('LOC-A'))).toBeInTheDocument();
+  });
+});
+
+describe('CountRowInput — 실사 줄은 실사마다 한 번만 읽는다(PR #1893 리뷰 Major 2)', () => {
+  it('왼쪽에서 다른 행을 골라도 실사 줄을 다시 부르지 않고, 고른 줄을 앞으로 옮긴다', async () => {
+    const srv: Server = {
+      lines: {
+        [LOC_A]: [uncountedLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, systemQty: 10 })],
+        [LOC_C]: [uncountedLineResponse({ inventoryCountLineId: LINE_OTHER, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 4 })],
+      },
+      puts: [],
+      failPutAt: null,
+    };
+    const Switcher = () => {
+      const [target, setTarget] = useState<CountTarget>(ITEM_TARGET);
+
+      return (
+        <>
+          <button type="button" onClick={() => { setTarget({ kind: 'location', locationId: LOC_C, focus: null }); }}>
+            switch
+          </button>
+          <Harness target={target} />
+        </>
+      );
+    };
+    renderWithProviders(<Switcher />, { fetch: createStubFetch(routesOf(srv)) });
+    const user = userEvent.setup();
+
+    expect((await qtyFields()).map((field) => field.value)).toEqual(['10', '4']);
+    expect(srv.wholeLineGets).toBe(1);
+
+    await user.click(screen.getByRole('button', { name: 'switch' }));
+
+    await waitFor(async () => {
+      expect((await qtyFields()).map((field) => field.value)).toEqual(['4', '10']);
+    });
+    expect(srv.wholeLineGets).toBe(1);
   });
 });

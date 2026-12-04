@@ -128,6 +128,10 @@ export const useBalanceList = (
 /**
  * 한 조건의 잔액을 **끝까지** 읽는다(사용자 지시 · omf-all-around#405) — 재고 상세의 「LOT별 재고」처럼 쪽 없이 다 보여야 하는 자리.
  * 서버 상한(200)씩 쪽을 넘겨 받는다. 첫 쪽만 받으면 51번째 LOT 부터 말없이 빠진다.
+ *
+ * 상한: `fetchAllPages` 기본값(200건 × 25쪽 = 5,000건)까지만 받는다 — 넘으면 `truncated` 가 참이 되지만 화면에 따로
+ * 알리지 않는다(앱에 공용 「일부만 보입니다」 표시가 없고, 사용자 지시로 새 문구를 넣지 않는다 · PR #1893 리뷰 Minor 3).
+ * 한 창고 · 품목의 LOT 이 5,000건을 넘는 경우는 없다고 본다.
  */
 export const useAllBalances = (query: BalanceListQuery): UseQueryResult<BalanceView[]> => {
   const { client } = useApiClient();

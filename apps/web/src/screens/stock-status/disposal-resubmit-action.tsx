@@ -46,6 +46,7 @@ const SingleResubmit = ({
       isSaving={resubmit.isSaving || detail.isPending}
       error={resubmit.error}
       reasonFieldError={resubmit.fieldErrors.reason}
+      lockNote={detail.isError ? t.issue.tokenFailed : undefined}
       onClose={() => {
         resubmit.reset();
         onClose();
