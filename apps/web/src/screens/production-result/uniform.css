@@ -131,7 +131,8 @@
   color: var(--pu-text-2);
 }
 
-.pr-uniform .pr-sub {
+.pr-uniform .pr-sub,
+.pr-corr-defects > .pr-sub {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -140,14 +141,16 @@
   font-weight: 700;
 }
 
-.pr-uniform .pr-sub h3 {
+.pr-uniform .pr-sub h3,
+.pr-corr-defects > .pr-sub h4 {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
 }
 
 .pr-uniform .pr-sub > .pu-btn,
-.pr-uniform .pr-sub > .pu-count {
+.pr-uniform .pr-sub > .pu-count,
+.pr-corr-defects > .pr-sub > .pu-btn {
   margin-left: auto;
 }
 
@@ -186,9 +189,13 @@
   white-space: nowrap;
 }
 
-/* 가운데 불량 줄: 유형 고르기 | 수량 | 빼기 */
+/*
+ * 가운데 불량 줄: 유형 고르기 | 수량 | 빼기. 수량 정정 창(`.pr-corr-defects`)은 `PuDialog` 가 본문 밖(body)에
+ * 그려 `.pr-uniform` 아래가 아니다 — 같은 줄 모양을 그 창에도 건다.
+ */
 .pr-uniform .pr-dhead,
-.pr-uniform .pr-drow {
+.pr-uniform .pr-drow,
+.pr-corr-defects .pr-drow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px 48px;
   gap: 8px;
@@ -201,7 +208,8 @@
   color: var(--pu-text-2);
 }
 
-.pr-uniform .pr-drows {
+.pr-uniform .pr-drows,
+.pr-corr-defects .pr-drows {
   display: grid;
   gap: 8px;
   align-content: start;
@@ -210,29 +218,35 @@
   list-style: none;
 }
 
-.pr-uniform .pr-drow .pop-select {
+.pr-uniform .pr-drow .pop-select,
+.pr-corr-defects .pr-drow .pop-select {
   min-width: 0;
 }
 
-.pr-uniform .pr-drow .pop-select > .pu-input {
+.pr-uniform .pr-drow .pop-select > .pu-input,
+.pr-corr-defects .pr-drow .pop-select > .pu-input {
   width: 100%;
 }
 
-.pr-uniform .pr-drow .pu-row .pu-input {
+.pr-uniform .pr-drow .pu-row .pu-input,
+.pr-corr-defects .pr-drow .pu-row .pu-input {
   padding: 0 10px;
 }
 
-.pr-uniform .pr-drow .pu-unit {
+.pr-uniform .pr-drow .pu-unit,
+.pr-corr-defects .pr-drow .pu-unit {
   min-width: 0;
 }
 
-.pr-uniform .pr-drow .pu-btn.x {
+.pr-uniform .pr-drow .pu-btn.x,
+.pr-corr-defects .pr-drow .pu-btn.x {
   width: 48px;
   height: 48px;
 }
 
 /* 가운데 구획이 좁으면(1024 화면) 한 줄을 두 단으로 — 위는 유형, 아래는 수량·빼기. 칸 이름 줄은 거둔다. */
-.pr-uniform .pr-defects {
+.pr-uniform .pr-defects,
+.pr-corr-defects {
   container-type: inline-size;
 }
 
@@ -241,13 +255,15 @@
     display: none;
   }
 
-  .pr-uniform .pr-drow {
+  .pr-uniform .pr-drow,
+  .pr-corr-defects .pr-drow {
     grid-template-columns: minmax(0, 1fr) 48px;
     padding-bottom: 8px;
     border-bottom: 1px solid var(--pu-line-2);
   }
 
-  .pr-uniform .pr-drow > .pop-select {
+  .pr-uniform .pr-drow > .pop-select,
+  .pr-corr-defects .pr-drow > .pop-select {
     grid-column: 1 / -1;
   }
 }
@@ -331,6 +347,14 @@
 .pr-corr-results {
   max-height: 360px;
   overflow-y: auto;
+}
+
+/*
+ * 정정 창 본문은 창 높이에 맞춰 줄을 줄이는 grid 다. 불량 줄 묶음이 `.pu-stack` 의 `min-height: 0` 을 받으면 줄이
+ * 늘 때 눌려 아래 정정 사유·내용 칸과 겹친다 — 줄 수만큼 높이를 갖게 해 본문이 스크롤하게 한다.
+ */
+.pu-stack.pr-corr-defects {
+  min-height: auto;
 }
 
 .pr-corr-results .pr-corr-pick {
