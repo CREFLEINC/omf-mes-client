@@ -2,6 +2,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import type { BusinessPeriodQuery } from './business-period';
 import type { BalanceFilterQuery } from './filters';
@@ -12,6 +13,7 @@ import {
   toTransactionDetailView,
   toTransactionView,
   type BalanceListResult,
+  type BalanceView,
   type LotDetailView,
   type TransactionDetailView,
   type TransactionListResult,
@@ -77,6 +79,7 @@ export const balanceKeys = {
   /** 재등록 · 폐기 요청을 저장하면 이 묶음을 다시 부른다(omf-all-around#375). */
   all: ['inventory-balances'] as const,
   list: (query: BalanceListQuery | null) => ['inventory-balances', 'list', query] as const,
+  whole: (query: BalanceListQuery) => ['inventory-balances', 'whole', query] as const,
 };
 
 const fetchBalances = async (
@@ -118,6 +121,25 @@ export const useBalanceList = (
       }
 
       return fetchBalances(client, query);
+    },
+  });
+};
+
+/**
+ * 한 조건의 잔액을 **끝까지** 읽는다(사용자 지시 · omf-all-around#405) — 재고 상세의 「LOT별 재고」처럼 쪽 없이 다 보여야 하는 자리.
+ * 서버 상한(200)씩 쪽을 넘겨 받는다. 첫 쪽만 받으면 51번째 LOT 부터 말없이 빠진다.
+ */
+export const useAllBalances = (query: BalanceListQuery): UseQueryResult<BalanceView[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: balanceKeys.whole(query),
+    queryFn: async () => {
+      const all = await fetchAllPages((page, size) =>
+        runRequest(() => client.GET('/inventory/balances', { params: { query: { ...query, page, size } } })),
+      );
+
+      return all.items.map(toBalanceView);
     },
   });
 };

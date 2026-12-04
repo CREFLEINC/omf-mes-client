@@ -46,17 +46,21 @@ export const usePendingDecisions = (target: DispositionTarget, scope: StockScope
     queryKey: lotPendingKeys.of(target, scope),
     enabled: target !== null,
     queryFn: async (): Promise<PendingDecision[]> => {
-      const data = await runRequest(() =>
-        client.GET('/quality/disposition-decisions', {
-          params: {
-            query: {
-              ...target,
-              actionPending: true,
-              itemTypeCode: [...STOCK_SCOPE_ITEM_TYPES[scope]],
-              size: 50,
+      /* 쪽을 끝까지 받는다 — 첫 50건만 받으면 그 뒤 판정이 말없이 빠진다(사용자 지시 · omf-all-around#405). */
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/disposition-decisions', {
+            params: {
+              query: {
+                ...target,
+                actionPending: true,
+                itemTypeCode: [...STOCK_SCOPE_ITEM_TYPES[scope]],
+                page,
+                size,
+              },
             },
-          },
-        }),
+          }),
+        ),
       );
 
       return data.items.map((item) => ({

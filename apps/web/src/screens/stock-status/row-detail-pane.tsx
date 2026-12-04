@@ -11,7 +11,7 @@ import {
   type PendingDecision,
 } from './lot-disposition-actions';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
-import { useBalanceList } from './queries';
+import { useAllBalances } from './queries';
 import type { BalanceView } from './types';
 
 const t = messages.stockStatus;
@@ -52,6 +52,12 @@ export const RowDetailPane = ({
   actions,
   countInput,
 }: RowDetailPaneProps) => {
+  /* 수량 옆 단위 — 실사 입력 표와 같이 「500 EA」, 단위를 모르면 수량만(사용자 지시 · omf-all-around#405). */
+  const withUom = (value: number, uomId: number | null): string => {
+    const ref = toReference(uomLookup, uomId);
+
+    return ref.kind === 'named' ? `${String(value)} ${ref.label}` : String(value);
+  };
   /* 블라인드 실사 중에는 수량 대신 「블라인드」 표식(LOT 정보 초기 수량과 같다 · 사용자 지시 2026-12-03). */
   const qty = (value: number): ReactNode =>
     hideQuantities ? (
@@ -59,9 +65,10 @@ export const RowDetailPane = ({
         {messages.stocktaking.inStatus.blindBadge}
       </Chip>
     ) : (
-      value
+      withUom(value, row.uomId)
     );
-  const lots = useBalanceList({
+  /* 그 줄의 LOT 전부 — 쪽을 끝까지 받는다(첫 50건에서 잘리지 않게 · 사용자 지시 omf-all-around#405). */
+  const lots = useAllBalances({
     groupBy: 'LOT',
     warehouseId,
     itemId: row.itemId,
@@ -87,21 +94,21 @@ export const RowDetailPane = ({
       header: t.table.onHandQty,
       width: '96px',
       align: 'center',
-      render: (lot) => lot.onHandQty,
+      render: (lot) => withUom(lot.onHandQty, lot.uomId),
     },
     {
       key: 'available',
       header: t.table.availableQty,
       width: '96px',
       align: 'center',
-      render: (lot) => lot.availableQty,
+      render: (lot) => withUom(lot.availableQty, lot.uomId),
     },
     {
       key: 'blocked',
       header: t.table.blockedQty,
       width: '96px',
       align: 'center',
-      render: (lot) => lot.blockedQty,
+      render: (lot) => withUom(lot.blockedQty, lot.uomId),
     },
     {
       key: 'quality',
@@ -141,7 +148,8 @@ export const RowDetailPane = ({
       header: t.rowDetail.decisionQty,
       width: '120px',
       align: 'center',
-      render: (d) => d.decisionQty,
+      /* 판정은 이 줄 품목의 것이라 단위도 이 줄의 단위다. */
+      render: (d) => withUom(d.decisionQty, row.uomId),
     },
   ];
 
@@ -195,7 +203,7 @@ export const RowDetailPane = ({
                     )
                   : lotColumns
               }
-              rows={lots.data?.items ?? []}
+              rows={lots.data ?? []}
               getRowId={(lot) => String(lot.lotId ?? 'none')}
               empty={<EmptyState size="sm" title={t.rowDetail.noLots} />}
             />
