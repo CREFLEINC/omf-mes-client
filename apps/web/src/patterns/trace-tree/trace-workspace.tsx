@@ -541,6 +541,7 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
        */}
       {/* 탐색 경로 — W/O 진행현황 조회와 같이 맨 위에(사용자 지시 2026-12-05). */}
       <Breadcrumb
+        className="page-crumb"
         aria-label={messages.common.shell.breadcrumb}
         items={[
           { label: messages.workOrderClose.breadcrumbRoot },

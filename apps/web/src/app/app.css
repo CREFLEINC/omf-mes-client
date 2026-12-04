@@ -21382,13 +21382,39 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
 }
 
 /*
- * 탭 없는 단일 화면의 탐색 경로(셸 · 사용자 지시 2026-12-05) — 탭 막대와 같은 자리 · 같은 높이라 탭 화면과 본문 시작
- * 줄이 맞는다.
+ * 탭 없는 단일 화면의 탐색 경로(셸 · 사용자 지시 2026-12-05) — 위아래 여백은 「생산 관리 › 작업계획」과 같다: 본문 맨 위에
+ * 바로 붙고(위 0) 아래 블록과는 8px(블록 사이 공용 10px 대신).
  */
 .page-crumb-bar {
   display: flex;
   align-items: center;
-  min-height: 36px;
+  margin-bottom: var(--space-2);
+}
+
+main > .page-crumb-bar + * {
+  margin-top: 0;
+}
+
+/*
+ * 화면이 직접 그리는 탐색 경로(`.page-crumb` — 생산 관리의 추적 · W/O 마감 · W/O 진행현황)도 같은 위아래 여백으로 맞춘다.
+ * 감싼 짜임이 화면마다 달라(본문 바로 아래 · 묶음 간격 10px · 오른쪽 단추가 선 줄) 자리마다 되받는다.
+ */
+main > .page-crumb + * {
+  margin-top: var(--space-2);
+}
+
+.work-order-close-workspace > .page-crumb,
+main:has(> .notification-center-pane) > .page-crumb-bar {
+  margin-bottom: calc(var(--space-2) - var(--app-block-gap));
+}
+
+/* 오른쪽 갱신 단추(32px)가 줄을 높이지 않게 위아래로 겹친다 — 줄 높이는 경로 글자(20px) 그대로. */
+.work-order-progress-head:has(> .page-crumb) {
+  margin-bottom: calc(var(--space-2) - var(--space-3));
+}
+
+.work-order-progress-head:has(> .page-crumb) > :not(.page-crumb) {
+  margin-block: -6px;
 }
 
 .hub-bar > .hub-tabs {

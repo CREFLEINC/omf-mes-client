@@ -235,6 +235,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
          */}
         <div className="work-order-progress-head">
           <Breadcrumb
+            className="page-crumb"
             aria-label={messages.common.shell.breadcrumb}
             items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
           />
