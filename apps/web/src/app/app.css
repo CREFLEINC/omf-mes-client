@@ -39298,6 +39298,11 @@ body:has(
   grid-template-columns: auto auto;
 }
 
+/* 스캔 칸을 감싼 상자도 칸 + [검색] 폭 그대로 — 고정 바탕 폭(20~32rem)이면 [검색]이 상자를 넘쳐 「종합 판정」에 붙는다. */
+.oqc-inspection-search > .oqc-inspection-scan {
+  flex: 0 0 auto;
+}
+
 /* LOT 스캔 [검색] 단추 폭 — 세 화면 같게. */
 :is(.pqc-web-search, .oqc-inspection-search, .iqc-inspection-search) form.form-actions > button {
   min-width: 3.75rem;
