@@ -7,7 +7,7 @@ import {
   resolveLabelRenditionFormat,
 } from '../../patterns/pop-label-rendition';
 import { renditionShell } from '../../patterns/pop-print';
-import { runRequest } from '../../patterns/request';
+import { ApiRequestError, runRequest } from '../../patterns/request';
 
 export interface PrintTarget {
   documentIssueLogId: number;
@@ -50,6 +50,18 @@ const commandBytes = (command: string): ArrayBuffer => {
 
 const reasonOf = (error: unknown): string =>
   error instanceof Error && error.message.trim() !== '' ? error.message : '인쇄 실패';
+
+/**
+ * 서버가 「이미 인쇄 성공으로 보고된 발행」이라 새 보고를 거절했는가(`outcome` 칸의 `STATE_LOCKED`).
+ *
+ * ⭐ 그 발행은 이미 성공으로 남아 있으니 보고는 끝난 것이다. 거절은 서버에 기록되지 않아 같은 키로
+ *    다시 보내도 같은 거절이 되풀이되므로, 실패로 두면 화면이 「결과만 다시 보내 주세요」에서 빠져나오지
+ *    못한다. 화면을 다시 열어 멱등 키가 새로 뽑힌 뒤 같은 발행을 다시 보고할 때 생긴다.
+ */
+const isAlreadyReportedSucceeded = (error: unknown): boolean =>
+  error instanceof ApiRequestError &&
+  error.apiError.kind === 'stateLocked' &&
+  error.apiError.errors.some((item) => item.field === 'outcome' && item.code === 'STATE_LOCKED');
 
 /** 셸 인쇄의 다섯째 인자 — 고른 프린터가 있을 때만 싣는다(`pop-material-lot-label/mutations` 와 같은 꼴). */
 const printerArgs = (name: string | null): [] | [string] => (name === null ? [] : [name]);
@@ -130,21 +142,26 @@ export const useLabelPrintRunner = (
     async (target: PrintTarget, failureReason: string | null): Promise<void> => {
       if (workerNo === null) throw new Error('사번이 없어 인쇄 결과를 보고할 수 없습니다.');
 
-      await runRequest(() =>
-        client.POST('/app/document-issues/{documentIssueLogId}:report-print', {
-          params: {
-            path: { documentIssueLogId: target.documentIssueLogId },
-            header: {
-              'Idempotency-Key': reportKeyFor(target.documentIssueLogId, failureReason),
-              'X-Worker-No': workerNo,
+      try {
+        await runRequest(() =>
+          client.POST('/app/document-issues/{documentIssueLogId}:report-print', {
+            params: {
+              path: { documentIssueLogId: target.documentIssueLogId },
+              header: {
+                'Idempotency-Key': reportKeyFor(target.documentIssueLogId, failureReason),
+                'X-Worker-No': workerNo,
+              },
             },
-          },
-          body:
-            failureReason === null
-              ? { outcome: 'SUCCEEDED' }
-              : { outcome: 'FAILED', failureReason },
-        }),
-      );
+            body:
+              failureReason === null
+                ? { outcome: 'SUCCEEDED' }
+                : { outcome: 'FAILED', failureReason },
+          }),
+        );
+      } catch (error) {
+        if (isAlreadyReportedSucceeded(error)) return;
+        throw error;
+      }
     },
     [client, reportKeyFor, workerNo],
   );
