@@ -1766,9 +1766,15 @@ describe('appRouter — 작업 캘린더 설정의 진입 경로', () => {
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/work-calendar', workCalendarRoutes());
 
-    /* 탭 묶음 밖 한 화면이라 경로가 선다 — 큰 제목은 세우지 않는다(다른 단독 화면과 같다). */
-    /* 크럼블은 두지 않는다(사용자 지시 2026-12-05). */
-    expect(screen.queryByRole('navigation', { name: messages.common.shell.breadcrumb })).toBeNull();
+    /*
+     * 탭 묶음 밖 한 화면이라 셸이 탐색 경로를 세운다(사용자 지시 2026-12-05 「탭이 없는 단일 화면에는 크럼블」 — 같은 날 앞선
+     * 「크럼블은 두지 않는다」를 바꿨다). 큰 제목은 세우지 않는다.
+     */
+    const crumb = await screen.findByRole('navigation', {
+      name: messages.common.shell.breadcrumb,
+    });
+    expect(crumb).toHaveTextContent('기준정보 관리');
+    expect(crumb).toHaveTextContent('작업 캘린더 설정');
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 

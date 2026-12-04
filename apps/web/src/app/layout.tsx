@@ -1,6 +1,7 @@
 import {
   AppShell,
   Badge,
+  Breadcrumb,
   Button,
   Icon,
   SearchInput,
@@ -106,6 +107,23 @@ const currentTabOnly = (
     hub: { ...found.hub, tabs: found.hub.tabs.filter((tab) => tab.to === found.activePath) },
     activePath: found.activePath,
   };
+};
+
+/**
+ * 탭 없는 단일 화면의 탐색 경로 — 「묶음 › 항목」. 탭 묶음 화면 · 사이드바에 없는 주소 · 경로를 화면이 직접 그리는
+ * 항목(`ownCrumb`)이면 `null`. 묶음 밖 통합 대시보드는 화면 안에 탭이 있어 세우지 않는다. 이름은 `nav-tree.ts` 에서 읽는다.
+ */
+const findSingleCrumb = (pathname: string): string[] | null => {
+  for (const group of NAV_GROUPS) {
+    for (const item of group.items) {
+      if (item.tabs !== undefined || item.ownCrumb === true) continue;
+      const paths = [item.to, ...(item.alsoFor ?? [])];
+      if (paths.some((path) => isPathActive(pathname, path))) {
+        return [localizedLabel(group), localizedLabel(item)];
+      }
+    }
+  }
+  return null;
 };
 
 interface NavItemProps {
@@ -475,6 +493,20 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     activeHub !== null && activeHub.hub.tabs.length > 0 && activeHub.hub.inlineTabs !== true ? (
       <HubTabs hub={activeHub.hub} activePath={activeHub.activePath} badgeOf={tabBadgeOf} />
     ) : null;
+  /*
+   * 탭이 없는 단일 화면은 탭 막대 자리에 탐색 경로(크럼블)를 세운다(사용자 지시 2026-12-05) — 어느 메뉴의 화면인지
+   * 탭 화면과 같은 자리에서 읽힌다. 화면에는 알리지 않는다(`pageHub` 는 탭 막대일 때만) — 화면 머리는 그대로다.
+   */
+  const singleCrumb = hubTabs === null ? findSingleCrumb(pathname) : null;
+  const pageCrumb =
+    singleCrumb === null ? null : (
+      <div className="page-crumb-bar">
+        <Breadcrumb
+          aria-label={messages.common.shell.breadcrumb}
+          items={singleCrumb.map((label) => ({ label }))}
+        />
+      </div>
+    );
   /* 탭 막대가 섰으면 화면에 알린다 — 그 화면은 경로·제목을 따로 세우지 않는다(`patterns/page-hub.tsx`). */
   const pageHub: PageHub | null =
     hubTabs !== null && activeHub !== null ? { title: localizedLabel(activeHub.hub) } : null;
@@ -626,7 +658,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         </Sidebar>
       }
     >
-      {hubTabs}
+      {hubTabs ?? pageCrumb}
       <PageHubContext.Provider value={pageHub}>{children}</PageHubContext.Provider>
     </AppShell>
   );

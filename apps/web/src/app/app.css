@@ -21381,6 +21381,16 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
   box-shadow: inset 0 -1px 0 var(--outline-variant);
 }
 
+/*
+ * 탭 없는 단일 화면의 탐색 경로(셸 · 사용자 지시 2026-12-05) — 탭 막대와 같은 자리 · 같은 높이라 탭 화면과 본문 시작
+ * 줄이 맞는다.
+ */
+.page-crumb-bar {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+
 .hub-bar > .hub-tabs {
   flex: 1;
   min-width: 0;
