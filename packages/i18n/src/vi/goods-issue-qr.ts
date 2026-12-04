@@ -44,16 +44,18 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
   table: {
     label: 'LOT tách',
     select: 'Chọn',
-    lotNo: 'Số LOT tách',
+    lotNo: 'Số LOT',
     parentLot: 'Số LOT gốc',
     item: 'Mặt hàng',
-    qty: 'Số lượng',
+    qty: 'SL trên nhãn',
     issue: 'Số phiếu xuất',
     destination: 'Kho đến',
     splitAt: 'Thời điểm tách',
     labelColumn: 'Trạng thái in',
     issueLine: (issueNo: string, lineNo: number) => `${issueNo} · dòng ${String(lineNo)}`,
     choose: (lotNo: string) => `Chọn ${lotNo}`,
+    kindSplit: 'Tách',
+    kindRemaining: 'Gốc còn lại',
   },
   status: {
     unissued: 'Chờ in',
@@ -97,6 +99,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     title: 'Xem trước nhãn',
     reprintTitle: 'Xem trước in lại',
     kind: 'LOT tách',
+    kindRemaining: 'LOT gốc còn lại',
     qty: 'Số lượng',
     reissue: (seq: number) => `In lại lượt ${String(seq)}`,
     close: 'Đóng',
@@ -104,6 +107,10 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     bagValue: (qty: string, issueNo: string, lineNo: number, destination: string) =>
       `${qty} · phiếu xuất ${issueNo} dòng ${String(lineNo)}${destination === '' ? '' : ` · nơi đến ${destination}`}`,
     parent: 'LOT gốc',
+    remainBag: 'Nơi dán',
+    remainValue: (qty: string, issueNo: string, lineNo: number) =>
+      `LOT gốc còn lại trong kho ${qty} (đã tách một phần theo phiếu xuất ${issueNo} dòng ${String(lineNo)})`,
+    lotSplitReason: 'Lý do: tách LOT',
     prev: '◀ Trước',
     next: 'Sau ▶',
     page: (index: number, total: number) => `${String(index)} / ${String(total)} nhãn`,
@@ -121,5 +128,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     issueFailed: (count: number, reason: string) =>
       `Không phát hành được ${String(count)} nhãn${reason === '' ? '' : ` — ${reason}`}.`,
     showPrinted: 'Xem phát hành lại',
+    remainingHint: (count: number) =>
+      ` ${String(count)} nhãn LOT gốc còn lại: hãy bóc nhãn cũ và dán nhãn mới.`,
   },
 };

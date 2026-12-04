@@ -45,6 +45,7 @@ export const lot = (lotId: number, over: Partial<MaterialLotSummary> = {}): Mate
   lotId,
   lotNo: `SYN-ITEM-01|1000|261111|SYN-P-01|${String(lotId % 1000).padStart(4, '0')}`,
   lotQty: 1000,
+  labelQty: 1000,
   package: BAG,
   supplierLotNo: null,
   lifecycleStatusCode: 'WAITING',

@@ -104,6 +104,15 @@
   max-width: 340px;
 }
 
+/* 줄 종류(분할 · 남은 원래 · #407) 표시와 LOT 번호를 한 칸에 위아래로. */
+.giq-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
 .giq-lotno {
   display: block;
   font-weight: 700;

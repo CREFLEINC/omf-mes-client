@@ -11,6 +11,7 @@ export const directLot = (
   documentTypeCode: 'MATERIAL_LOT_LABEL',
   item: { itemId: 8201, itemCode: 'SYN-ITEM-M', itemName: '합성 자재' },
   qty: 500,
+  labelQty: 500,
   uomCode: 'EA',
   registrationNo: 'SDR-SYN-0001',
   manufacturedOn: null,

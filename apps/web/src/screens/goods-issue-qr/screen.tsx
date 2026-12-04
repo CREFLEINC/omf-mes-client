@@ -43,9 +43,13 @@ import { ReasonPicker } from '../pop-material-lot-label/reason-picker';
 import {
   PRINTED_PERIODS,
   PRINT_FAILED,
+  comparePrintOrder,
+  isRemainingParent,
+  isServerReasoned,
   matchesSplitLot,
   needsReissueReason,
   nextIssueSeq,
+  siblingIds,
   toLabelLot,
   useSplitMaterialLots,
   type LabelState,
@@ -169,9 +173,10 @@ export const GoodsIssueQrScreen = () => {
       keepsServerOrder
         ? (current.data?.items ?? [])
         : [...(current.data?.items ?? [])].sort((left, right) =>
+            /* 같은 출고로 함께 생긴 분할 · 남은 원래 줄은 어느 정렬에서도 붙어 있고 분할이 먼저다(#407). */
             order === 'oldest'
-              ? left.splitAt.localeCompare(right.splitAt)
-              : right.splitAt.localeCompare(left.splitAt),
+              ? comparePrintOrder(left, right)
+              : right.splitAt.localeCompare(left.splitAt) || comparePrintOrder(left, right),
           ),
     [current.data, order, keepsServerOrder],
   );
@@ -215,12 +220,22 @@ export const GoodsIssueQrScreen = () => {
     if (!keepQuery) setQuery('');
   };
 
+  /*
+   * 발행 대기에서 하나를 고르면 같은 부분 출고로 함께 생긴 짝(분할 LOT · 남은 원래 LOT)도 함께 고른다 — 두 장을 이어
+   * 찍게(#407). 끄는 것은 그 줄만이라 한 장만 찍을 수도 있다.
+   */
   const toggle = (lotId: number): void => {
+    const lot = lotById.get(lotId);
+    const pair =
+      tab === 'UNPRINTED' && lot !== undefined
+        ? siblingIds(current.data?.items ?? [], lot)
+        : [lotId];
+
     setSelected((previous) => {
       const next = new Set(previous);
 
       if (next.has(lotId)) next.delete(lotId);
-      else next.add(lotId);
+      else for (const id of pair) next.add(id);
 
       return next;
     });
@@ -259,7 +274,7 @@ export const GoodsIssueQrScreen = () => {
   };
 
   /* 찍는 차례는 오래된 순 — 봉지를 쌓아 둔 차례와 같다. */
-  const printList = [...chosen].sort((left, right) => left.splitAt.localeCompare(right.splitAt));
+  const printList = [...chosen].sort(comparePrintOrder);
 
   const startPrint = async (): Promise<void> => {
     const lots = printList;
@@ -274,7 +289,16 @@ export const GoodsIssueQrScreen = () => {
 
     setSelected(new Set());
     setReasonCode(null);
-    const view = toResultView(results, isReprint);
+    const remainingPrinted = results.filter(
+      (each) =>
+        each.outcome === 'printed' &&
+        lots.some((lot) => lot.lotId === each.lotId && isRemainingParent(lot)),
+    ).length;
+    const result = toResultView(results, isReprint);
+    const view =
+      remainingPrinted > 0 && !isReprint
+        ? { ...result, text: result.text + t.result.remainingHint(remainingPrinted) }
+        : result;
 
     if (view.tone === 'ok' && !isReprint) setPrintedNote(view.text);
     else {
@@ -681,10 +705,19 @@ const SplitTable = ({
                   </button>
                 </td>
                 <td className="fit giq-lotcol">
-                  <LotNoText className="pu-mono giq-lotno" lotNo={lot.lotNo} />
+                  <span className="giq-kind">
+                    <PuChip tone={isRemainingParent(lot) ? 'warn' : 'info'}>
+                      {isRemainingParent(lot) ? t.table.kindRemaining : t.table.kindSplit}
+                    </PuChip>
+                    <LotNoText className="pu-mono giq-lotno" lotNo={lot.lotNo} />
+                  </span>
                 </td>
                 <td className="fit giq-lotcol">
-                  <LotNoText className="pu-mono giq-one" lotNo={lot.parentLot.lotNo} />
+                  {lot.parentLot === null ? (
+                    '—'
+                  ) : (
+                    <LotNoText className="pu-mono giq-one" lotNo={lot.parentLot.lotNo} />
+                  )}
                 </td>
                 <td title={`${lot.item.itemCode} ${lot.item.itemName}`}>
                   <span className="giq-one">
@@ -863,7 +896,7 @@ const PreviewDialog = ({
     >
       <div className="giq-preview">
         <figure className="pu-label-preview giq-label" aria-label={label.lotNo}>
-          <b>{`${t.preview.kind} · ${plantToday()}`}</b>
+          <b>{`${isRemainingParent(lot) ? t.preview.kindRemaining : t.preview.kind} · ${plantToday()}`}</b>
           <div className="qr" aria-hidden="true" />
           <b className="giq-label-code">{label.itemCode}</b>
           <span>{label.itemName}</span>
@@ -875,24 +908,47 @@ const PreviewDialog = ({
             <span>{`${label.supplierName} (${label.supplierCode})`}</span>
           )}
           <span className="pu-mono giq-label-lot">{label.lotNo}</span>
-          {isReprint ? (
-            <span className="giq-label-reissue">{t.preview.reissue(nextIssueSeq(lot))}</span>
+          {isReprint || isServerReasoned(lot) ? (
+            <span className="giq-label-reissue">
+              {isServerReasoned(lot)
+                ? `${t.preview.reissue(nextIssueSeq(lot))} (${t.preview.lotSplitReason})`
+                : t.preview.reissue(nextIssueSeq(lot))}
+            </span>
           ) : null}
         </figure>
         <dl className="giq-meta">
-          <dt>{t.preview.bag}</dt>
-          <dd>
-            {t.preview.bagValue(
-              formatBaseQty(lot.qty, lot.uomCode),
-              lot.goodsIssue.goodsIssueNo,
-              lot.goodsIssue.lineNo,
-              destinationOf(lot),
-            )}
-          </dd>
-          <dt>{t.preview.parent}</dt>
-          <dd className="pu-mono">
-            <LotNoText lotNo={lot.parentLot.lotNo} />
-          </dd>
+          {isRemainingParent(lot) ? (
+            <>
+              <dt>{t.preview.remainBag}</dt>
+              <dd>
+                {t.preview.remainValue(
+                  formatBaseQty(lot.qty, lot.uomCode),
+                  lot.goodsIssue.goodsIssueNo,
+                  lot.goodsIssue.lineNo,
+                )}
+              </dd>
+            </>
+          ) : (
+            <>
+              <dt>{t.preview.bag}</dt>
+              <dd>
+                {t.preview.bagValue(
+                  formatBaseQty(lot.qty, lot.uomCode),
+                  lot.goodsIssue.goodsIssueNo,
+                  lot.goodsIssue.lineNo,
+                  destinationOf(lot),
+                )}
+              </dd>
+            </>
+          )}
+          {lot.parentLot === null ? null : (
+            <>
+              <dt>{t.preview.parent}</dt>
+              <dd className="pu-mono">
+                <LotNoText lotNo={lot.parentLot.lotNo} />
+              </dd>
+            </>
+          )}
         </dl>
         {lots.length > 1 ? (
           <nav className="giq-preview-pager" aria-label={t.preview.page(index + 1, lots.length)}>

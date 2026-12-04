@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   NO_SHELL_REASON,
+  materialLotLabelFieldsOf,
   printMaterialLotLabel,
   toDocumentIssueBody,
   toPrintReportBody,
@@ -107,5 +108,29 @@ describe('printMaterialLotLabel — 셸 인쇄', () => {
     await expect(printMaterialLotLabel(shell, BYTES, 'lot-1')).resolves.toBe(
       '프린터가 응답하지 않습니다.',
     );
+  });
+});
+
+describe('materialLotLabelFieldsOf — 라벨 수량 (omf-all-around#407)', () => {
+  const lot = {
+    itemCode: 'SYN-ITEM-A',
+    itemName: '합성 자재',
+    lotNo: 'SYN-ITEM-A|300|261117|100330|0001',
+    lotQty: 300,
+    uomCode: 'EA',
+    supplierCode: null,
+    supplierName: null,
+    package: { uomId: 1, uomCode: 'BAG', uomName: '봉지', count: 3, qtyPerPackage: 100 },
+  };
+
+  it('부분 출고로 떼어 낸 LOT 은 남은 수량을 찍고 패키징 줄을 뺀다 — LOT 번호는 그대로', () => {
+    const fields = materialLotLabelFieldsOf({ ...lot, labelQty: 200 }, 2);
+
+    expect(fields).toMatchObject({ qty: 200, lotNo: lot.lotNo, receipt: null });
+  });
+
+  it('떼어 낸 적 없는 LOT 은 처음 수량과 패키징 그대로다', () => {
+    expect(materialLotLabelFieldsOf({ ...lot, labelQty: 300 }, 1)).toMatchObject({ qty: 300 });
+    expect(materialLotLabelFieldsOf(lot, 1).receipt).not.toBeNull();
   });
 });

@@ -817,6 +817,7 @@ export const PopMaterialLotLabelScreen = () => {
           itemName: picked.ref.itemName,
           uomCode: picked.ref.uomCode,
           lotQty: each.lotQty,
+          labelQty: each.labelQty,
           package: each.package,
           supplierLotNo: each.supplierLotNo,
           lifecycleStatusCode: each.lifecycleStatusCode,

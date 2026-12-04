@@ -873,6 +873,8 @@ export interface components {
       };
       /** @description 등록 수량 */
       qty: number;
+      /** @description 라벨에 찍을 수량 — 자재 LOT 은 MaterialLotSummary.labelQty 와 같은 식, 생산·반제품 LOT 은 qty. 근거: omf-all-around#407 */
+      labelQty: number;
       uomCode: string;
       registrationNo: string;
       /** Format: date */

@@ -55621,6 +55621,8 @@ export interface components {
       };
       /** @description 등록 수량 */
       qty: number;
+      /** @description 라벨에 찍을 수량 — 자재 LOT 은 MaterialLotSummary.labelQty 와 같은 식, 생산·반제품 LOT 은 qty. 근거: omf-all-around#407 */
+      labelQty: number;
       uomCode: string;
       registrationNo: string;
       /** Format: date */
@@ -61447,6 +61449,8 @@ export interface components {
       lotNo: string;
       /** @description 자재 관리 LOT 하나의 재고 수량(품목 기본 단위) */
       lotQty: number;
+      /** @description 라벨에 찍을 수량 — 반납이 없으면 lotQty − 부분 출고로 떼어 낸 직속 분할 자식 수량, 반납 입고된 LOT 은 실물 수량. 부분 출고가 없으면 lotQty 와 같다. 근거: omf-all-around#407 */
+      labelQty: number;
       package: components['schemas']['MaterialPackage'] | null;
       /** @description 공급사 LOT 번호(lot_external_identifier SUPPLIER_LOT · 여러 LOT 이 같은 값일 수 있다) */
       supplierLotNo: string | null;
@@ -62074,6 +62078,11 @@ export interface components {
     };
     /** @description 부분 출고 분할 LOT 한 줄(P-01-02 라벨 대상). 라벨 면 값은 자재 LOT 라벨과 같다 — 수량은 qty(반납이 없으면 분할 수량 initial_qty, 반납 입고된 LOT 은 실물 수량), 패키징 줄은 없다. */
     SplitMaterialLot: {
+      /**
+       * @description SPLIT = 부분 출고가 만든 분할 LOT(원천 GOODS_ISSUE_SPLIT) · REMAINING_PARENT = 직속 분할 자식이 난 LOT 중 첫 자재 LOT 라벨이 마지막 분할보다 앞선 것(남은 수량으로 다시 찍어야 한다). 근거: omf-all-around#407
+       * @enum {string}
+       */
+      rowKind: 'SPLIT' | 'REMAINING_PARENT';
       /** Format: int64 */
       lotId: number;
       /** @example 040101-00022S|300|260731|100019|0001-S1 */
@@ -62098,11 +62107,12 @@ export interface components {
         supplierCode: string;
         supplierName: string;
       } | null;
+      /** @description 분할 LOT 의 부모 LOT. REMAINING_PARENT 줄은 그 LOT 의 부모(원천 LOT 이면 null) */
       parentLot: {
         /** Format: int64 */
         lotId: number;
         lotNo: string;
-      };
+      } | null;
       /**
        * Format: date-time
        * @description 분할 시각(출고 occurredAt)

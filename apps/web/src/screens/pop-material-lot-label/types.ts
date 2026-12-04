@@ -62,6 +62,8 @@ export interface LabelLot {
   /** 품목 기본 단위. */
   uomCode: string;
   lotQty: number;
+  /** 라벨에 찍을 수량 — 부분 출고로 떼어 낸 양을 뺀 값(omf-all-around#407). */
+  labelQty: number;
   package: MaterialPackage | null;
   supplierLotNo: string | null;
   lifecycleStatusCode: MaterialLotSummary['lifecycleStatusCode'];
@@ -109,6 +111,7 @@ export const toLabelLotFromRow = (row: MaterialLotTabRow, pair: PairRef): LabelL
   itemName: pair.itemName,
   uomCode: row.uomCode,
   lotQty: row.lotQty,
+  labelQty: row.labelQty,
   package: row.package,
   supplierLotNo: row.supplierLotNo,
   lifecycleStatusCode: row.lifecycleStatusCode,
@@ -140,6 +143,7 @@ export const toLabelLots = (group: WaitingMaterialLotGroup): LabelLot[] =>
     itemName: group.itemName,
     uomCode: group.uomCode,
     lotQty: lot.lotQty,
+    labelQty: lot.labelQty,
     package: lot.package,
     supplierLotNo: lot.supplierLotNo,
     lifecycleStatusCode: lot.lifecycleStatusCode,

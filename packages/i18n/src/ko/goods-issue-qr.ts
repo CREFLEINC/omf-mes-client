@@ -51,16 +51,18 @@ export const goodsIssueQr = {
   table: {
     label: '분할 LOT',
     select: '선택',
-    lotNo: '분할 LOT 번호',
+    lotNo: 'LOT 번호',
     parentLot: '기존 LOT 번호',
     item: '품목',
-    qty: '분할량',
+    qty: '라벨 수량',
     issue: '출고번호',
     destination: '도착 창고',
     splitAt: '분할일시',
     labelColumn: '출력 유무',
     issueLine: (issueNo: string, lineNo: number) => `${issueNo} · 라인 ${String(lineNo)}`,
     choose: (lotNo: string) => `${lotNo} 고르기`,
+    kindSplit: '분할',
+    kindRemaining: '남은 원래',
   },
   status: {
     unissued: '인쇄 대기',
@@ -106,6 +108,7 @@ export const goodsIssueQr = {
     title: '라벨 미리보기',
     reprintTitle: '재인쇄 미리 보기',
     kind: '분할 LOT',
+    kindRemaining: '남은 원래 LOT',
     qty: '수량',
     reissue: (seq: number) => `재인쇄 ${String(seq)}회`,
     close: '닫기',
@@ -113,6 +116,10 @@ export const goodsIssueQr = {
     bagValue: (qty: string, issueNo: string, lineNo: number, destination: string) =>
       `${qty} · 출고 ${issueNo} 라인 ${String(lineNo)}${destination === '' ? '' : ` · 도착 창고 ${destination}`}`,
     parent: '기존 LOT 번호',
+    remainBag: '붙일 곳',
+    remainValue: (qty: string, issueNo: string, lineNo: number) =>
+      `창고에 남은 원래 LOT ${qty} (출고 ${issueNo} 라인 ${String(lineNo)}로 일부를 떼어 냄)`,
+    lotSplitReason: '사유: LOT 분리',
     prev: '◀ 이전',
     next: '다음 ▶',
     page: (index: number, total: number) => `${String(index)} / ${String(total)}장`,
@@ -130,5 +137,7 @@ export const goodsIssueQr = {
     issueFailed: (count: number, reason: string) =>
       `${String(count)}장은 발행하지 못했습니다${reason === '' ? '' : ` — ${reason}`}.`,
     showPrinted: '재발행 보기',
+    remainingHint: (count: number) =>
+      ` 남은 원래 LOT ${String(count)}장은 기존 라벨을 떼고 새 라벨을 붙이세요.`,
   },
 } as const;
