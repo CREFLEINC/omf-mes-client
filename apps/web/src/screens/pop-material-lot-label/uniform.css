@@ -1188,3 +1188,41 @@
   color: var(--pu-text-2);
   white-space: nowrap;
 }
+
+/*
+ * 1024 × 768 단말 · P/O 흐름(사용자 지시 2026-12-04 — 1920 · 1024 둘 다 찌그러지지 않게). 세 칸이 300 · 260 으로
+ * 좁아 P/O 표는 품목 · 미출력 칸이 밖으로 밀려 안 보였고, 발주 품목 표는 품목명이 몇 픽셀로 줄어 읽히지 않았다.
+ * ① P/O 표: 발주일 · 품목 수 칸을 접는다 — 고를 때 보는 것은 공급사 · 발주번호 · 납기 · 미출력이다.
+ * ② 발주 품목 표 · 공급사 품목 표: 품목명 칸을 접는다(공급사 품목 표는 출력됨 · 최근 발행도 — 출력됨은 오른쪽
+ *    [출력됨] 탭에 있다) — 품목코드 칸 힌트에 이름이 있고, 줄을 열면 오른쪽 머리에 이름이 선다
+ *    (재발행 표가 1024 에서 품목명 칸을 접은 것과 같다).
+ * ③ 오른쪽 LOT 탭 줄: 넷이 칸 폭(약 380)에 들게 글자 · 여백을 줄인다 — 「폐기 LOT」이 잘렸다.
+ */
+@media (max-width: 1100px) {
+  .mll-pos .pu-table .mll-po-ordercol,
+  .mll-pos .pu-table .mll-po-linescol,
+  .mll-po-lines .pu-table .mll-itemcol,
+  .mll-sup-items .pu-table .mll-itemcol,
+  .mll-sup-items .pu-table .mll-printedcol,
+  .mll-sup-items .pu-table .mll-lastcol {
+    display: none;
+  }
+
+  /* 공급사 목록 쪽 넘김 — 220 칸에 「총 17건」이 왼쪽에서 잘렸다. */
+  .mll-left .pu-pager {
+    gap: 4px;
+  }
+
+  .mll-pos .pu-table th,
+  .mll-pos .pu-table td,
+  .mll-po-lines .pu-table th,
+  .mll-po-lines .pu-table td {
+    padding-inline: 6px;
+  }
+
+  .mll-right .mll-tabs .pu-seg button {
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 14px;
+  }
+}

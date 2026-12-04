@@ -264,4 +264,37 @@
   .giq-lotno {
     font-size: 12px;
   }
+
+  /*
+   * 1024 에서 칸 아홉이 956 을 120 넘겨 품목 칸이 「A…」로 줄고 끝 칸(출력 유무)이 잘렸다(사용자 지시 2026-12-04 —
+   * 1920 · 1024 둘 다 찌그러지지 않게). LOT 번호도 기존 LOT 처럼 `|` 뒤에서 접어 끝까지 읽히게 하고(자재 관리
+   * LOT 라벨 1024 와 같다), 남는 폭을 품목 · 도착이 갖는다. 칸 폭을 정해 두 줄로만 접는다 — 마디마다 접으면
+   * 네 줄이 되어 한 쪽에 두 줄밖에 들지 않았다.
+   */
+  .giq-lotno wbr {
+    display: inline;
+  }
+
+  /* 분할 일시 칸은 접는다 — 품목 칸이 품목코드도 못 보일 만큼 줄었다. 순서는 [최신순 | 오래된순]이 그대로 정한다. */
+  .giq-table .pu-table .giq-splitcol {
+    display: none;
+  }
+
+  /* 도착 창고는 「창고 / 위치」가 길어 품목 칸 폭을 가져갔다 — 110 으로 두고 넘치면 말줄임(전체는 힌트). */
+  .giq-table .pu-table .giq-destcol {
+    width: 110px;
+    max-width: 110px;
+  }
+
+  .giq-table .pu-table td.giq-lotcol:has(.giq-lotno) {
+    width: 180px;
+    min-width: 180px;
+    max-width: 180px;
+    white-space: normal;
+  }
+
+  .giq-table .pu-table th,
+  .giq-table .pu-table td {
+    padding-inline: 6px;
+  }
 }

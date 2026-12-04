@@ -267,3 +267,33 @@
   font-size: 20px;
   color: var(--pu-text);
 }
+
+@media (max-width: 1100px) {
+  /*
+   * 1024 × 768(사용자 지시 2026-12-04 — 1920 · 1024 둘 다 찌그러지지 않게): 창고 칸이 300 을 가져가 스캔 칸 이름이
+   * 두 줄로 접히고 스캔 칸은 아이콘만 남았다. 창고 칸을 220 으로 줄인다.
+   */
+  .psi-findbar {
+    grid-template-columns: 220px minmax(0, 1fr) auto;
+  }
+
+  .psi-findbar .pu-label {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  /* 오른쪽 LOT 번호는 줄이지 않고 `|` 뒤에서 접는다 — 칸이 좁아 「AD0303-000…」로 잘렸다. */
+  .psi-table .pu-table td.psi-lot {
+    min-width: 116px;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: keep-all;
+    font-size: 13px;
+    line-height: 17px;
+  }
+}
+
+/* LOT 번호 마디는 한 덩어리 — `-` 뒤에서 끊기지 않게. */
+.psi-lotseg {
+  white-space: nowrap;
+}

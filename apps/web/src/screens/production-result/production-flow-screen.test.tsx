@@ -1733,7 +1733,8 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
     const output = await findOutput();
     expect(output).toBeDisabled();
     /* 프린터가 없다는 사실은 공통 메뉴 맨 위 줄 프린터 칩 한 곳만 말한다(#291) — 하단에 같은 말을 두지 않는다. */
-    expect(screen.getAllByText(t.flow.work.printerNone)).toHaveLength(1);
+    expect(screen.getAllByTitle(t.flow.work.printerNone)).toHaveLength(1);
+    expect(screen.queryByText(t.flow.work.printerNone)).not.toBeInTheDocument();
     expect(output).not.toHaveAccessibleDescription();
   });
 

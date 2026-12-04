@@ -244,7 +244,6 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       title: 'Kết nối máy chủ',
       current: 'Địa chỉ hiện tại',
       source: { saved: 'Địa chỉ đã đổi trong cài đặt', build: 'Địa chỉ trong bộ cài' },
-      status: 'Trạng thái',
       checking: 'Đang kiểm tra',
       connected: 'Đã kết nối',
       disconnected: 'Chưa kết nối',
@@ -269,7 +268,6 @@ export const popChrome: Translated<typeof ko.popChrome> = {
   },
   printerPicker: {
     title: 'Chọn máy in',
-    change: 'Đổi',
     cancel: 'Hủy',
     select: 'Chọn',
     defaultMark: 'Mặc định',

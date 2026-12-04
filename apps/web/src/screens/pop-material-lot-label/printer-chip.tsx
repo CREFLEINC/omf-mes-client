@@ -1,4 +1,4 @@
-import { Button, Chip } from '@crefle/web-ui';
+import { Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
@@ -6,11 +6,9 @@ import { chooseTerminalPrinter } from '../../patterns/pop-printer-choice';
 import { PopPrinterPicker } from '../../patterns/pop-printer-picker';
 import { PuIcon } from '../../patterns/pop-uniform';
 import { isServerBaselineBuild } from '../../patterns/pop-server-baseline';
-import { popTouchClass } from '../../patterns/pop-touch';
 import type { PrinterStatus, PrinterView } from './types';
 
 const t = messages.popMaterialLotLabel.printer;
-const pickerText = messages.popChrome.printerPicker;
 
 const CHIP_STATUS: Record<PrinterStatus, 'success' | 'warning' | 'error'> = {
   READY: 'success',
@@ -18,6 +16,9 @@ const CHIP_STATUS: Record<PrinterStatus, 'success' | 'warning' | 'error'> = {
   OFFLINE: 'error',
   ERROR: 'error',
 };
+
+/** 맨 위 줄 아이콘 단추와 같은 모양(`pop.css` `.pop-nav-top__icon-button`). */
+const ICON_BUTTON_CLASS = 'pop-logout pop-nav-top__icon-button pop-nav-top__printer-button';
 
 /*
  * ⭐ 서버 기준 빌드에서는 「꺼짐」을 경고로 낮춘다 — 그 빌드는 셸이 단말 프린터를 대신 답하지 않아 서버
@@ -68,14 +69,22 @@ export const PrinterChip = ({
 }: PrinterChipProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
+  /* 못 읽었으면 회색 점 — 누르면 다시 읽는다(「없다」와 「모른다」를 가른다, G-9). */
   if (isError) {
     return (
-      <div className="pop-mlot-printer">
-        <Chip status="error">{unknownLabel}</Chip>
-        <Button className={popTouchClass('normal')} variant="outlined" size="xl" onClick={onRetry}>
-          {retryLabel}
-        </Button>
-      </div>
+      <Button
+        className={ICON_BUTTON_CLASS}
+        variant="outlined"
+        size="md"
+        aria-label={`${unknownLabel}, ${retryLabel}`}
+        title={unknownLabel}
+        onClick={onRetry}
+      >
+        <PuIcon name="print" className="pop-nav-icon" />
+        <span className="prn-chip__dot" data-status="unknown" aria-hidden="true">
+          ●
+        </span>
+      </Button>
     );
   }
 
@@ -83,13 +92,13 @@ export const PrinterChip = ({
   if (selected === null && !showNone) return null;
 
   /*
-   * ⭐ 맨 위 줄 사번 칩(「👥 이름 (사번) | 전환」)과 같은 단추·같은 클래스(`pop-logout`)다 — 「🖨 이름 | 변경」
-   *    (사용자 지시 2026-11-19). 칩 자체는 초록이 아니고, 상태 색은 이름 앞 작은 점으로만 보인다.
+   * ⭐ 맨 위 줄 기본 프린터(`HeaderPrinter`)와 같은 모양 — 아이콘과 상태 점만(사용자 지시 2026-12-04: 머리 줄에
+   *    프린터 이름을 보이지 않는다). 이름은 접근 이름 · 힌트로 남고, 누르면 「프린터 선택」 창이 이름을 보인다.
    */
   return (
     <>
       <Button
-        className="pop-logout"
+        className={ICON_BUTTON_CLASS}
         variant="outlined"
         size="md"
         aria-haspopup="dialog"
@@ -107,10 +116,6 @@ export const PrinterChip = ({
           aria-hidden="true"
         >
           ●
-        </span>
-        {selected === null ? noneLabel : selected.displayName}
-        <span className="pop-nav-top__switch" aria-hidden>
-          {pickerText.change}
         </span>
       </Button>
       {isOpen ? (
