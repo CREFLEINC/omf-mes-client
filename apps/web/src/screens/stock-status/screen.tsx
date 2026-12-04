@@ -27,6 +27,7 @@ import { DisposalBatchDialog } from '../product-disposal-request/batch-dialog';
 import { DiscardConfirmDialog } from '../stocktaking/discard-confirm-dialog';
 import { hasAnyLineDraftValue } from '../stocktaking/line-draft';
 import { usePageHub } from '../../patterns/page-hub';
+import { PopoverButton } from '../../patterns/popover-button';
 import {
   PaneListHead,
   PaneSplitter,
@@ -38,10 +39,12 @@ import {
   SplitOrientationToggle,
   useSplitOrientation,
 } from '../../patterns/split-orientation';
+import { StockDirectRegistrationCreateDialog } from '../stock-direct-registration/create-dialog';
 import { AdjustDialog, type AdjustDoneNotice, type AdjustTarget } from './adjust-dialog';
 import { AdjustHistoryPane, type AdjustHistoryScope } from './adjust-history-pane';
 import type { AdjustBalanceQuery } from './adjust-queries';
 import { formatAsOf } from './as-of';
+import { RejectedResubmitDialog } from './rejected-resubmit-dialog';
 import { BalanceFilterBar } from './balance-filter-bar';
 import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
 import { useStockCodeList, useStockCodeNames } from './code-names';
@@ -216,10 +219,15 @@ export interface StockStatusScreenProps {
    * (`StockStatusRoute`)가 세션으로 정해 넘긴다. 없으면 세우지 않는다(종전 화면과 같다).
    */
   canDisposal?: boolean;
+  /** [재고 직접 등록] 팝업을 열 수 있는가 — 세션 권한으로 `StockStatusRoute` 가 정한다(omf-all-around#400). */
+  canDirectRegistration?: boolean;
 }
 
 /** 옛 「폐기 처리」 주소가 넘겨 주는 표시 — 있으면 [일괄 폐기] 팝업을 띄우고 주소에서 지운다(omf-all-around#395). */
 const DISPOSAL_POPUP_KEY = 'disposal';
+
+/** 옛 「재고 직접 등록」 주소가 넘겨 주는 표시 — 있으면 [재고 직접 등록] 창을 띄우고 주소에서 지운다(omf-all-around#400). */
+const DIRECT_REGISTRATION_POPUP_KEY = 'direct';
 
 /**
  * 메뉴 범위를 화면 전체에 건다 — 실사 조회(진행 중 실사 · 실사 목록 · 개시)가 범위의 품목 유형으로 거른다(omf-all-around#393).
@@ -234,8 +242,24 @@ export const StockStatusScreen = (props: StockStatusScreenProps) => (
 const StockStatusBody = ({
   scope,
   canDisposal: isDisposalAllowed = false,
+  canDirectRegistration: isDirectRegistrationAllowed = false,
 }: StockStatusScreenProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
+  /*
+   * [재고 직접 등록](omf-all-around#400) — 자재 · 제품 두 메뉴의 현황 관리에 둔다. 권한이 없으면 단추를 세우지 않고,
+   * 범위가 없는 화면(종전 화면 · 시험)에도 두지 않는다.
+   */
+  const canDirectRegistration = scope !== undefined && isDirectRegistrationAllowed;
+  const [isDirectRegistrationOpen, setIsDirectRegistrationOpen] = useState(false);
+  /* [반려 건 재상신] — 이 화면 기능(재고 직접 등록 · 재고조정 · 폐기)의 반려 건을 한 창에서 다시 올린다(omf-all-around#400). */
+  const [isRejectedOpen, setIsRejectedOpen] = useState(false);
+  useEffect(() => {
+    if (searchParams.get(DIRECT_REGISTRATION_POPUP_KEY) !== 'open') return;
+    const next = new URLSearchParams(searchParams);
+    next.delete(DIRECT_REGISTRATION_POPUP_KEY);
+    setSearchParams(next, { replace: true });
+    if (canDirectRegistration) setIsDirectRegistrationOpen(true);
+  }, [searchParams, setSearchParams, canDirectRegistration]);
   const hub = usePageHub();
   /* 제품 메뉴는 탭 묶음이 없어 이 제목이 그대로 보인다 — 자재 쪽 이름을 쓰지 않는다(QA C1). */
   const header = scope === 'product' ? t.productHeader : t;
@@ -1798,19 +1822,66 @@ const StockStatusBody = ({
               </Button>
             ) : undefined
           }
-          /* [일괄 폐기] — [조건 더보기] 오른쪽, 창고를 고르기 전에도 켜진다(omf-all-around#395 · 사용자 지시 2026-12-03). */
+          /*
+           * 「재고 작업」 펼침 — [재고 직접 등록] · [반려 건 재상신] · [일괄 폐기]를 한 단추에 접는다(사용자 시안 2026-12-03 ·
+           * omf-all-around#395 · #400). [조건 더보기] 오른쪽, 창고를 고르기 전에도 켜진다. 권한이 없는 항목은 세우지 않는다.
+           * 블라인드 실사 동안은 장부 수량을 보이는 [일괄 폐기]를 세우지 않는다(omf-all-around#393 — 명세 2장).
+           */
           trailingAction={
-            /* 블라인드 실사 동안은 장부 수량을 보이는 폐기 창을 열지 않는다(명세 2장 · 수불 이력과 같은 규칙). */
-            canDisposal && !isAnyBlind ? (
-              <Button
-                variant="outlined"
-                leadingIcon={<Icon name="delete_sweep" size={18} aria-hidden="true" />}
-                onClick={() => {
-                  setIsBatchOpen(true);
-                }}
+            scope !== undefined ? (
+              <PopoverButton
+                className="stock-work-menu"
+                trigger={
+                  <>
+                    <Icon name="inventory_2" size={18} />
+                    {t.actions.stockWork}
+                    <Icon name="expand_more" size={18} className="stock-work-menu-chevron" />
+                  </>
+                }
               >
-                {t.actions.batchDisposal}
-              </Button>
+                {(close) => (
+                  <>
+                    {canDirectRegistration && (
+                      <button
+                        type="button"
+                        className="stock-work-menu-item"
+                        onClick={() => {
+                          close();
+                          setIsDirectRegistrationOpen(true);
+                        }}
+                      >
+                        <Icon name="add_box" size={20} />
+                        {messages.stockDirectRegistration.title}
+                      </button>
+                    )}
+                    {/* 재고조정은 현황 관리를 여는 누구나 하므로 늘 선다 — 탭은 권한 따라(omf-all-around#400). */}
+                    <button
+                      type="button"
+                      className="stock-work-menu-item"
+                      onClick={() => {
+                        close();
+                        setIsRejectedOpen(true);
+                      }}
+                    >
+                      <Icon name="replay" size={20} />
+                      {messages.stockDirectRegistration.actions.resubmitRejected}
+                    </button>
+                    {canDisposal && !isAnyBlind && (
+                      <button
+                        type="button"
+                        className="stock-work-menu-item is-danger"
+                        onClick={() => {
+                          close();
+                          setIsBatchOpen(true);
+                        }}
+                      >
+                        <Icon name="delete" size={20} />
+                        {t.actions.batchDisposal}
+                      </button>
+                    )}
+                  </>
+                )}
+              </PopoverButton>
             ) : undefined
           }
         />
@@ -1962,6 +2033,30 @@ const StockStatusBody = ({
           scope={scope}
           onClose={() => {
             setIsBatchOpen(false);
+          }}
+          onChanged={refreshAfterDisposal}
+        />
+      )}
+
+      {/* 열 때만 세운다 — 등록 · 결재 상신 창. 닫아도 현황 관리의 조건 · 고른 줄은 그대로다. */}
+      {isDirectRegistrationOpen && (
+        <StockDirectRegistrationCreateDialog
+          onClose={() => {
+            setIsDirectRegistrationOpen(false);
+          }}
+          onDone={() => {
+            setIsDirectRegistrationOpen(false);
+          }}
+        />
+      )}
+
+      {isRejectedOpen && scope !== undefined && (
+        <RejectedResubmitDialog
+          scope={scope}
+          canDirectRegistration={canDirectRegistration}
+          canDisposal={canDisposal && !isAnyBlind}
+          onClose={() => {
+            setIsRejectedOpen(false);
           }}
           onChanged={refreshAfterDisposal}
         />

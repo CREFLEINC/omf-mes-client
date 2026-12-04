@@ -2033,7 +2033,6 @@ export const createSeed = (now = new Date()) => {
     uomId: 1001,
     oqcPassed: true,
     ...allocation,
-    packedQty: allocation.packedQty ?? 0,
   });
   const shipments = [
     {
@@ -2068,7 +2067,6 @@ export const createSeed = (now = new Date()) => {
               lotId: 8202,
               lotNo: 'FLOT-2026-0305',
               allocatedQty: 80,
-              packedQty: 30,
             }),
           ],
         },
@@ -2107,7 +2105,6 @@ export const createSeed = (now = new Date()) => {
               lotId: 8202,
               lotNo: 'FLOT-2026-0305',
               allocatedQty: 120,
-              packedQty: 60,
               /* 출하검사 미합격 한 건. */
               oqcPassed: false,
             }),

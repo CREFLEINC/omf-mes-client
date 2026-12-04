@@ -56,7 +56,7 @@ export interface BalanceFilterBarProps {
   codeNames?: StockCodeNames;
   /** [조건 더보기] 오른쪽에 붙는 일 단추 — 현황 관리의 [실사 개시](omf-all-around#393). */
   extraActions?: ReactNode;
-  /** [조건 더보기] 오른쪽 단추 — 현황 관리의 [일괄 폐기](omf-all-around#395). 없으면 세우지 않는다. */
+  /** [조건 더보기] 오른쪽 단추 — 현황 관리의 「재고 작업」 펼침(omf-all-around#395 · #400). 없으면 세우지 않는다. */
   trailingAction?: ReactNode;
 }
 
@@ -320,7 +320,7 @@ export const BalanceFilterBar = ({
               onToggle={more.toggle}
               count={moreCount}
             />
-            {/* [조건 더보기] | [일괄 폐기] · [실사 개시] — 조회 단추 묶음과 다른 일이라 선으로 가른다(사용자 지시 · omf-all-around#395 · #393). */}
+            {/* [조건 더보기] | 「재고 작업」 · [실사 개시] — 조회 단추 묶음과 다른 일이라 선으로 가른다(사용자 지시 · omf-all-around#395 · #393 · #400). */}
             {(trailingAction !== undefined || extraActions !== undefined) && (
               <span className="inspection-standard-filter-divider" aria-hidden />
             )}

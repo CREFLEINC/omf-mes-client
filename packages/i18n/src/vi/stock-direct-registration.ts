@@ -101,6 +101,12 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     linkPurchaseOrder: 'Liên kết đơn mua',
     linkProductionOrder: 'Liên kết lệnh sản xuất',
     link: 'Liên kết',
+    resubmitRejected: 'Gửi lại phiếu bị từ chối',
+  },
+  rejected: {
+    listLabel: 'Phiếu đăng ký bị từ chối',
+    emptyTitle: 'Không có phiếu bị từ chối',
+    emptyDescription: 'Khi có phiếu đăng ký trực tiếp bị từ chối, hãy sửa và gửi lại tại đây',
   },
   dialog: {
     createTitle: 'Đăng ký tồn kho trực tiếp',

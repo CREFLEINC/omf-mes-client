@@ -219,7 +219,6 @@ describe('주 메뉴 트리', () => {
       '/logistics/material-lot-issue → local_shipping',
       '/logistics/inbound-work-record → local_shipping',
       '/logistics/stock-status → inventory',
-      '/logistics/stock-direct-registration → inventory',
       '/production/material-issue-requests → outbox',
       '/production/material-issue-status → outbox',
       '/production/warehouse-replenishment → outbox',

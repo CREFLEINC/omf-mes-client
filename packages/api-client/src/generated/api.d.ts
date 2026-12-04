@@ -22665,7 +22665,7 @@ export interface paths {
           warehouseId?: number;
           /** @description 현재 단계(하위 사슬에서 가장 멀리 간 단계)로 거른다 — 여럿을 쉼표로 */
           currentStageCode?: (
-            'RECEIVED' | 'CONSUMED' | 'PRODUCED' | 'PRODUCTION_RECEIVED' | 'PACKED' | 'SHIPPED'
+            'RECEIVED' | 'CONSUMED' | 'PRODUCED' | 'PRODUCTION_RECEIVED' | 'SHIPPED'
           )[];
           page?: number;
           size?: number;
@@ -22703,11 +22703,6 @@ export interface paths {
                     productionReceived: {
                       lotCount: number;
                     };
-                    /** @description 포장 확정(PACKED) 취급 단위만 */
-                    packed: {
-                      lotCount: number;
-                      handlingUnitCount: number;
-                    };
                     shipped: {
                       lotCount: number;
                       shipmentCount: number;
@@ -22721,7 +22716,6 @@ export interface paths {
                     | 'CONSUMED'
                     | 'PRODUCED'
                     | 'PRODUCTION_RECEIVED'
-                    | 'PACKED'
                     | 'SHIPPED';
                   /** @description 추정 이음이 있을 때만 값 — 이어진 생산 LOT 이 하나라도 W/O 단위 추정이면 WORK_ORDER_ESTIMATE, 아니면 LOT_GENEALOGY_ESTIMATE. 이어진 생산 LOT 이 없으면(투입 없음·투입만) null. 장부 P-119 */
                   basis: components['schemas']['LotFlowBasis'] | null;
@@ -22733,7 +22727,6 @@ export interface paths {
                 CONSUMED: number;
                 PRODUCED: number;
                 PRODUCTION_RECEIVED: number;
-                PACKED: number;
                 SHIPPED: number;
               };
             };
@@ -22810,7 +22803,7 @@ export interface paths {
           /** @description 그 고객사로 출하된 LOT */
           customerId?: number;
           /** @description 현재 단계(하위 사슬에서 가장 멀리 간 단계)로 거른다 — 여럿을 쉼표로 */
-          currentStageCode?: ('PRODUCED' | 'PRODUCTION_RECEIVED' | 'PACKED' | 'SHIPPED')[];
+          currentStageCode?: ('PRODUCED' | 'PRODUCTION_RECEIVED' | 'SHIPPED')[];
           page?: number;
           size?: number;
         };
@@ -22847,10 +22840,6 @@ export interface paths {
                     count: number;
                     qty: number;
                   };
-                  packed: {
-                    handlingUnitCount: number;
-                    qty: number;
-                  };
                   shipped: {
                     shipmentCount: number;
                     qty: number;
@@ -22862,14 +22851,13 @@ export interface paths {
                   };
                 };
                 /** @enum {string} */
-                currentStageCode: 'PRODUCED' | 'PRODUCTION_RECEIVED' | 'PACKED' | 'SHIPPED';
+                currentStageCode: 'PRODUCED' | 'PRODUCTION_RECEIVED' | 'SHIPPED';
               })[];
               page: components['schemas']['PageMeta'];
               /** @description 단계별 LOT 수 — 필터 전체를 세되 currentStageCode 조건만 빼고 센다(조건 칩 건수) */
               stageCounts: {
                 PRODUCED: number;
                 PRODUCTION_RECEIVED: number;
-                PACKED: number;
                 SHIPPED: number;
               };
             };
@@ -30793,7 +30781,7 @@ export interface paths {
      *
      *     미리보기와 인쇄가 같은 경로다. 미리 보고 인쇄한 것과 실제 인쇄물이 다르면 안 된다.
      *
-     *     서버 구현 기준: MATERIAL_LOT_LABEL·IQC_LABEL·PRODUCTION_LOT_LABEL·LOCATION_LABEL 네 유형만 그린다(PNG·TSPL 둘 다). 다른 문서 유형은 422다 — DELIVERY_LABEL도 422다(서버가 그리지 않고 POP이 출하 단위 상세의 값으로 그린다). 산출물을 저장하지 않으므로 호출할 때마다 다시 그린다. 피처 013(omf-all-around#303): 생산 LOT 라벨 수량 = LOT 수량(배분 누계, 없으면 처음 수량) − 제품 분리(PRODUCT_LOT_SPLIT)로 떼어 낸 수량 — 위치별이 아니라 LOT 하나의 값이다. 분리 자식 LOT 의 W/O·생산일은 분할 뿌리(원천 W/O LOT)의 것이다.
+     *     서버 구현 기준: MATERIAL_LOT_LABEL·PRODUCTION_LOT_LABEL·LOCATION_LABEL 세 유형만 그린다(PNG·TSPL 둘 다). 다른 문서 유형은 422다. 산출물을 저장하지 않으므로 호출할 때마다 다시 그린다. 피처 013(omf-all-around#303): 생산 LOT 라벨 수량 = LOT 수량(배분 누계, 없으면 처음 수량) − 제품 분리(PRODUCT_LOT_SPLIT)로 떼어 낸 수량 — 위치별이 아니라 LOT 하나의 값이다. 분리 자식 LOT 의 W/O·생산일은 분할 뿌리(원천 W/O LOT)의 것이다.
      */
     get: operations['getDocumentRendition'];
     put?: never;
@@ -56118,7 +56106,7 @@ export interface components {
       receipts: components['schemas']['LotFlowReceipt'][];
       receivedQty: number;
     };
-    /** @description 출하(취소 제외) — 출하·취급 단위마다 한 줄. 포장 없이 LOT 을 직접 배분했으면 handlingUnitNo 가 null */
+    /** @description 출하(취소 제외) — 출하마다 한 줄 */
     LotFlowShipment: {
       /** Format: int64 */
       shipmentId: number;
@@ -61485,7 +61473,7 @@ export interface components {
        */
       uomId: number;
       uomCode: string;
-      /** @description IQC 대상 품목 — 자재 관리 LOT 라벨 뒤에 IQC 라벨을 함께 찍는다 */
+      /** @description IQC 대상 품목 */
       inspectionRequired: boolean;
       waitingCount: number;
       /** @description 대기 LOT 수량 합(기본 단위) */
@@ -62522,7 +62510,6 @@ export interface components {
         | 'SPLIT_LOT'
         | 'WORK_ORDER'
         | 'PRODUCTION_LOT'
-        | 'PACKAGE'
         | 'SHIPMENT'
         | 'STOCK'
         | 'SERIAL'
@@ -62629,7 +62616,6 @@ export interface components {
         | 'SPLIT'
         | 'CONSUMED'
         | 'PRODUCED'
-        | 'PACKED'
         | 'SHIPPED'
         | 'STOCKED'
         | 'PRODUCED_BY'
@@ -63510,8 +63496,7 @@ export interface components {
         | 'IDENTIFICATION_TAG'
         | 'CERTIFICATE_OF_ANALYSIS'
         | 'TOOL_LABEL'
-        | 'LOCATION_LABEL'
-        | 'IQC_LABEL';
+        | 'LOCATION_LABEL';
       target: components['schemas']['DocumentTarget'];
       /**
        * Format: int64
@@ -63578,8 +63563,7 @@ export interface components {
         | 'IDENTIFICATION_TAG'
         | 'CERTIFICATE_OF_ANALYSIS'
         | 'TOOL_LABEL'
-        | 'LOCATION_LABEL'
-        | 'IQC_LABEL';
+        | 'LOCATION_LABEL';
       /** @description 한 트랜잭션으로 처리한다. 하나라도 실패하면 전건 실패다. */
       targets: {
         /**
@@ -63672,7 +63656,6 @@ export interface components {
         | 'CERTIFICATE_OF_ANALYSIS'
         | 'TOOL_LABEL'
         | 'LOCATION_LABEL'
-        | 'IQC_LABEL'
       )[];
     };
     PrinterListResponse: {
@@ -73880,12 +73863,6 @@ export interface components {
        */
       oqcPassed: boolean;
       /**
-       * Format: double
-       * @description 이미 포장에 담긴 수량. 배분 잔여 = allocatedQty − packedQty 를 서버가 파생한다(L-2) ⛔ 없으면 화면이 잔여를 계산할 수 없다 — 항상 내린다(P-04-01 §5-6).
-       * @example 120
-       */
-      packedQty: number;
-      /**
        * @description 출하 관리 코드(피처 010 FR-020) — 출하 상세에서만 싣는다(조회만)
        * @example BOX-0001
        */
@@ -76796,8 +76773,7 @@ export interface operations {
           | 'IDENTIFICATION_TAG'
           | 'CERTIFICATE_OF_ANALYSIS'
           | 'TOOL_LABEL'
-          | 'LOCATION_LABEL'
-          | 'IQC_LABEL';
+          | 'LOCATION_LABEL';
         /** @description targetId 와 함께 준다. 하나만 주면 400 이다. 대상 유형. 이 값이 targetId 의 해석을 정한다 — LOT → 자재·생산·제품 로트 · SERIAL_NUMBER → 개체 일련번호 · HANDLING_UNIT → 취급 단위(포장) · GOODS_ISSUE_LINE → 출고 전표 라인 · MOLD → 툴·금형 마스터 · LOCATION → 위치 마스터 · INSPECTION_RESULT → 검사 결과. ⭐ 값 문자열을 확정했다(2026-09-02) — 뜻 일곱은 §3-7 대응표가 이미 못박았고 남은 것은 문자열뿐이었다(공유계약 §G — 확정된 뜻을 영문 SNAKE 로). ⚠ 대응표에 없는 유형은 화면이 「대상으로 이동」을 열지 않는다 — 어디로 갈지 모른다 */
         targetTypeCode?:
           | 'LOT'
@@ -77088,8 +77064,7 @@ export interface operations {
           | 'IDENTIFICATION_TAG'
           | 'CERTIFICATE_OF_ANALYSIS'
           | 'TOOL_LABEL'
-          | 'LOCATION_LABEL'
-          | 'IQC_LABEL';
+          | 'LOCATION_LABEL';
       };
       header?: never;
       path?: never;
@@ -77151,8 +77126,7 @@ export interface operations {
           | 'IDENTIFICATION_TAG'
           | 'CERTIFICATE_OF_ANALYSIS'
           | 'TOOL_LABEL'
-          | 'LOCATION_LABEL'
-          | 'IQC_LABEL';
+          | 'LOCATION_LABEL';
       };
       header?: never;
       path?: never;

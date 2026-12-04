@@ -16,11 +16,39 @@
  * 빈 상태 설명을 걷었고 비활성 사유는 첫 문장만 남겼다.
  */
 export const stockStatus = {
-  title: '재고 현황·상태 조회',
+  /** 자재 재고 관리 › 자재 현황 관리 — 메뉴 한 줄이 되어(omf-all-around#400) 화면이 제목 · 경로를 직접 세운다. 제품과 같은 이름 짓기. */
+  title: '자재 현황 관리',
   breadcrumbRoot: '구매 / 자재 관리',
   /** 영업/출하 › 제품 재고 관리 — 탭 묶음이 아닌 메뉴 한 줄이라 화면이 제목 · 경로를 직접 세운다(QA C1). */
   productHeader: { title: '제품 현황 관리', breadcrumbRoot: '영업 / 출하 관리' },
   /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
+  /** 「재고 작업」 › [반려 건 재상신] 창 — 이 화면 기능의 반려 건을 모아 다시 올린다(omf-all-around#400). */
+  rejected: {
+    title: '반려 건 재상신',
+    tabs: { direct: '재고 직접 등록', adjust: '재고조정', disposal: '폐기' },
+    adjust: {
+      listLabel: '반려된 재고조정',
+      no: '전표번호',
+      kind: '구분',
+      kindCount: '실사 차이 조정',
+      kindAdjust: '재고조정',
+      reason: '조정 사유',
+      empty: '반려된 재고조정이 없습니다',
+      pickTitle: '선택한 전표가 없습니다',
+      pick: '전표를 선택하면 반려 의견과 [조정 상신]이 보입니다',
+    },
+    disposal: {
+      listLabel: '반려된 폐기 전표',
+      no: '전표번호',
+      lot: 'LOT 번호',
+      qty: '수량',
+      actions: '관리',
+      request: '폐기 요청',
+      empty: '반려된 폐기 전표가 없습니다',
+      pickTitle: '선택한 전표가 없습니다',
+      pick: '전표를 선택하면 결재 진행과 반려 의견이 보입니다',
+    },
+  },
   detailTabs: {
     info: 'LOT 정보',
     history: '수불 이력',
@@ -114,6 +142,8 @@ export const stockStatus = {
     requestDisposal: '폐기 요청',
     /* 조회 조건 [조건 더보기] 오른쪽 — 메뉴 범위 전체 폐기 요청 · 처리 이력 팝업(omf-all-around#395). */
     batchDisposal: '일괄 폐기',
+    /* [일괄 폐기] · [재고 직접 등록]을 접어 둔 펼침 단추(omf-all-around#400). */
+    stockWork: '재고 작업',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
     notInDefectWarehouse: '재고가 불량창고에 없어 재등록할 수 없습니다',
     noDisposition: '재등록·폐기 요청할 판정이 없습니다',

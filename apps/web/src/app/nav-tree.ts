@@ -186,29 +186,17 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         ],
       },
       /*
-       * 자재 재고 관리 — **가장 자주 여는 현황 관리가 첫 탭이다**(사이드바 한 번에 그 화면). 실사로 장부와
-       * 실물을 맞추고(실사는 현황 관리 정보 탭의 「실사 정보」 · 「실사 입력」, 지난 실사는 [실사 이력] 창 · omf-all-around#393), 어긋난 것을 조정으로 고친다. 조정은 직접 등록도 정상 경로라(착수 이슈 §6)
-       * 탭으로 바로 연다. 원자재 · 부자재만 다룬다 — 제품은 영업/출하의 「제품 재고 관리」가 같은 네 탭으로
-       * 다룬다(omf-all-around#375 · `patterns/stock-scope.ts`).
+       * 자재 재고 관리 — 원자재 · 부자재만 다룬다. 제품은 영업/출하의 「제품 재고 관리」가 같은 화면을 범위만 바꿔
+       * 쓴다(omf-all-around#375 · `patterns/stock-scope.ts`). 재고실사는 현황 관리 정보 탭 · [실사 이력] 창으로
+       * (omf-all-around#393), 재고 직접 등록(W-01-17)은 현황 관리 「재고 작업」 › [재고 직접 등록]으로 합쳤다
+       * (omf-all-around#400 — 옛 주소는 현황 관리를 열고 등록 창을 띄운다). 남은 탭이 현황 관리 하나라 탭 묶음이
+       * 아닌 메뉴 한 줄로 둔다(탭 하나짜리 묶음은 두지 않는다 — `nav-tree.test.ts`).
        */
       {
         to: '/logistics/stock-status',
         icon: 'inventory',
         label: '자재 재고 관리',
         labelVi: 'Quản lý tồn kho vật tư',
-        tabs: [
-          {
-            to: '/logistics/stock-status',
-            label: '자재 현황 관리',
-            labelVi: 'Quản lý hiện trạng vật tư',
-          },
-          /* W-01-17 — 기초재고 이관 · 전산 누락 보정을 결재 받아 재고에 넣는다(omf-all-around#376). */
-          {
-            to: '/logistics/stock-direct-registration',
-            label: '재고 직접 등록',
-            labelVi: 'Đăng ký tồn kho trực tiếp',
-          },
-        ],
       },
       /*
        * 출고 관리 — 셋 다 **출고 전표를 만든다**: 생산으로 내보내고(자재 불출) · 공급사로 되돌려

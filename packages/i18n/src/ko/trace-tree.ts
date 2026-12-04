@@ -183,7 +183,6 @@ export const traceTree = {
       WORK_ORDER: 'W/O',
       PRODUCTION_LOT: '생산 LOT',
       SEMI_LOT: '반제품 LOT',
-      PACKAGE: '포장',
       SHIPMENT: '출하',
       STOCK: '재고',
       SERIAL: '시리얼',
