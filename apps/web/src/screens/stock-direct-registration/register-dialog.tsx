@@ -356,7 +356,7 @@ export const RegisterDialog = ({
       >
         {detailError && <AlertBanner variant="error">{t.detailLoadError}</AlertBanner>}
         <SaveErrorBanner error={write.error} />
-        <div className="form-grid">
+        <div className="form-grid stock-direct-register-form">
           <SelectField
             label={t.fields.lotType}
             required

@@ -42441,6 +42441,17 @@ body:has(
   box-shadow: var(--focus-ring);
 }
 
+/*
+ * 재고 직접 등록 창 — 「LOT 종류 * ⓘ」 라벨 줄이 ⓘ(24px) 때문에 높아져 옆 「품목」 칸보다 8px 내려앉던 것을 맞춘다.
+ * ⓘ 자리는 높이 0 으로 두고 아이콘만 위아래로 넘치게 한다(omf-all-around#405).
+ */
+.stock-direct-register-form .field-label .info-tip-anchor {
+  display: inline-flex;
+  height: 0;
+  align-items: center;
+  vertical-align: middle;
+}
+
 /* 칸 라벨 + ⓘ(patterns/info-tip.tsx `InfoLabel`) — 라벨 줄 높이를 늘리지 않게 ⓘ 를 가운데 맞춘다. */
 .info-label {
   display: inline-flex;
