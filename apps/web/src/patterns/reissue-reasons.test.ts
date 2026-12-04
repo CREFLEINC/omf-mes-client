@@ -15,6 +15,6 @@ describe('재발행 사유 — 사람이 고르는 목록', () => {
       'PRINT_FAILURE',
       'DAMAGED',
     ]);
-    expect([...SYSTEM_REISSUE_REASON_CODES]).toEqual(['LOT_SPLIT']);
+    expect([...SYSTEM_REISSUE_REASON_CODES]).toEqual(['LOT_SPLIT', 'STOCK_ADJUSTMENT']);
   });
 });

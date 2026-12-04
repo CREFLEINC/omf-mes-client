@@ -153,6 +153,17 @@ export const POP_SCREENS: readonly PopScreen[] = [
       return messages.popDirectLotLabel.title;
     },
   },
+  /*
+   * omf-all-around#408 — 재고 조정·실사로 수량이 바뀐 LOT 라벨을 다시 찍는다. 창고가 지정된 POP 단말에만 서버가 준다.
+   */
+  {
+    path: '/pop/adjusted-lot-label',
+    code: 'P-06-04',
+    group: 'warehouse',
+    get name(): string {
+      return messages.popAdjustedLotLabel.title;
+    },
+  },
   {
     path: '/pop/work-start',
     code: 'P-02-01',

@@ -1,0 +1,229 @@
+/* P-06-04 수량 변경 라벨 — 직접 등록 LOT 라벨(P-06-03 `pdl-*`)과 같은 모양에 오른쪽 미리보기를 더했다(화면 전용 `pal-*`).
+ * 공통 모양은 `app/pop-uniform.css`. */
+
+.pal-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* 두 칸 — 왼쪽 찾기 + 목록, 오른쪽 미리보기(위에서부터 전체 높이). 1100 아래는 미리보기를 좁힌다. */
+.pal-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+}
+
+@media (max-width: 1100px) {
+  .pal-cols {
+    grid-template-columns: minmax(0, 1fr) 240px;
+  }
+}
+
+.pal-main {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ── 위 구획: 창고(고정) | 스캔 칸 ── */
+.pal-top > .pu-card-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.pal-wh {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  min-width: 180px;
+}
+
+.pal-wh-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--pu-line-2);
+  border-radius: 10px;
+  background: var(--pu-field);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.pal-scan {
+  flex: 1;
+  min-width: 0;
+}
+
+.pal-scan .pu-help {
+  margin: 0;
+}
+
+/* ── 아래 구획: 탭 머리 + 표 + 쪽 넘김 ── */
+.pal-list .pu-card-head > .pu-seg {
+  flex: none;
+  width: 380px;
+}
+
+.pal-list > .pu-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pal-list > .pu-card-body > * {
+  flex: none;
+}
+
+.pal-list > .pu-card-body > .pal-table,
+.pal-list > .pu-card-body > .pu-empty {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.pal-table {
+  overflow: hidden;
+}
+
+.pal-table > .pu-table-wrap {
+  max-height: 100%;
+}
+
+.pal-table tbody tr {
+  cursor: pointer;
+}
+
+/* LOT 번호 — 생산 LOT 은 34자라 한 줄이면 표가 넘친다. 번호 글꼴 17자 폭 = 두 줄로 접는다(잘라 숨기지 않는다). */
+.pal-lotno {
+  display: block;
+  width: 17.5ch;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 조정 사유 — 「실사」 꼬리표 + 사유 이름. 잘라 숨기지 않고 두 줄까지 접는다. */
+.pal-one {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.pal-one > .pu-chip {
+  margin-right: 6px;
+}
+
+/* 라벨 수량 — 예전 라벨 수량에 줄을 긋고, 새로 찍힐 수량을 굵게. */
+.pal-qty {
+  white-space: nowrap;
+}
+
+.pal-old {
+  margin-right: 8px;
+  color: var(--pu-text-3);
+  font-size: 13px;
+}
+
+.pal-table .pal-box.pal-box {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--pu-line);
+  border-radius: 6px;
+  background: var(--pu-field);
+  color: var(--pu-on-primary);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.pal-table .pal-box.pal-box[aria-checked='true'] {
+  background: var(--pu-primary);
+  border-color: var(--pu-primary);
+}
+
+.pal-box .pu-ic {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+
+/* ── 오른쪽: 라벨 미리보기 ── */
+.pal-preview {
+  min-width: 0;
+  min-height: 0;
+}
+
+.pal-preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pal-preview-lot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.pal-preview-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--pu-line-2);
+  border-radius: 8px;
+}
+
+/* 재출력 사유 — 직접 등록 LOT 라벨과 같은 배치. */
+.pal-reasons .pu-tiles {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.pal-reasons .pu-tiles > .pu-tile {
+  flex: 1 1 auto;
+  min-width: min(100%, max-content);
+}
+
+/* 1024 단말: 보기 바꿈과 미리보기를 좁힌다. */
+@media (max-width: 1100px) {
+  .pal-list .pu-card-head > .pu-seg {
+    width: 300px;
+  }
+
+  /* 표가 남는 폭 안에 들어오게 칸 여백을 줄인다(1024 단말 실측). */
+  .pal-table .pu-table th,
+  .pal-table .pu-table td {
+    padding-inline: 6px;
+  }
+
+  /* 예전 라벨 수량은 새 수량 위 줄로 — 같은 줄이면 1024 에서 표가 넘친다. */
+  .pal-old {
+    display: block;
+    margin-right: 0;
+    line-height: 1.2;
+  }
+}

@@ -42,6 +42,7 @@ import { expeditedShipment } from './expedited-shipment';
 import { gaugeCalibration } from './gauge-calibration';
 import { gaugeMaster } from './gauge-master';
 import { goodsIssueQr } from './goods-issue-qr';
+import { popAdjustedLotLabel } from './pop-adjusted-lot-label';
 import { popDirectLotLabel } from './pop-direct-lot-label';
 import { stockDirectRegistration } from './stock-direct-registration';
 import { goodsReceipt } from './goods-receipt';
@@ -212,6 +213,7 @@ export const vi: Translated<Messages> = {
   gaugeMaster,
   goodsIssueQr,
   popDirectLotLabel,
+  popAdjustedLotLabel,
   stockDirectRegistration,
   goodsReceipt,
   httpError,
