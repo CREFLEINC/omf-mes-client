@@ -150,6 +150,25 @@ export const isZeroVariance = ({
   qty: QtyParse;
 }): boolean => !isBlind && systemQty !== null && qty.kind === 'qty' && qty.value === systemQty;
 
+/**
+ * 입력한 실물 수량 − 장부 수량(사용자 지시 · omf-all-around#405) — 저장 전에도 바로 보인다. 장부를 모르거나(블라인드)
+ * 수량이 비었거나 잘못이면 `null`. 소수 빼기의 끝자리 찌꺼기(0.3 − 0.1)는 서버 자릿수(소수 6자리)로 반올림한다.
+ * 사유 필요 여부(`isReasonRequired`) · 「수량 차이가 없습니다」(`isZeroVariance`)와 같은 두 값으로 계산한다.
+ */
+export const liveVarianceOf = ({
+  isBlind,
+  systemQty,
+  qty,
+}: {
+  isBlind: boolean;
+  systemQty: number | null;
+  qty: QtyParse;
+}): number | null => {
+  if (isBlind || systemQty === null || qty.kind !== 'qty') return null;
+
+  return Math.round((qty.value - systemQty) * 1e6) / 1e6;
+};
+
 /** ③ 실사 입력 표의 한 줄 — 표가 그리는 값과 보낼 값이 같은 재료에서 나온다. */
 export interface CountInputRow {
   line: CountLine;
@@ -158,9 +177,11 @@ export interface CountInputRow {
   reasonCode: string;
   reason: ReasonParse;
   isReasonRequired: boolean;
-  /** 차이가 없어 사유를 받지 않는다 — 사유 칸을 잠그고 「차이 없음」으로 보인다. */
+  /** 차이가 없어 사유를 받지 않는다 — 사유 칸을 잠그고 「수량 차이가 없습니다」로 보인다. */
   isReasonNotNeeded: boolean;
   isVarianceStale: boolean;
+  /** 입력한 수량으로 계산한 차이 — 표의 「차이」 칸이 이것을 보인다(`liveVarianceOf`). */
+  liveVariance: number | null;
   isEdited: boolean;
   /** 취소되지 않은 차이 조정이 걸려 있어 고칠 수 없다(명세 10-2). */
   isLocked: boolean;
@@ -228,6 +249,7 @@ export const toInputRows = ({
       isReasonNotNeeded,
       isReasonRequired: isReasonRequired({ isBlind, systemQty: line.systemQty, qty }),
       isVarianceStale: isVarianceStale({ savedQty: line.countedQty, counted: line.counted, qty }),
+      liveVariance: liveVarianceOf({ isBlind, systemQty: line.systemQty, qty }),
       isEdited: isLineEdited(drafts, line),
       isLocked: lockedLineIds.has(line.inventoryCountLineId),
       uomCode: uom?.code ?? null,

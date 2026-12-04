@@ -313,9 +313,9 @@ export const stocktaking = {
       unknown: '마감할 수 없음 — 서버가 마감을 막았습니다. 갱신 뒤 다시 확인하세요.',
     },
     columns: {
-      itemLot: '품목 / LOT',
-      locationLot: '위치 / LOT',
-      lot: 'LOT',
+      itemLot: '품목 / LOT 번호',
+      locationLot: '위치 / LOT 번호',
+      lot: 'LOT 번호',
       location: '위치',
       systemQty: '장부 수량',
       countedQty: '실물 수량',
@@ -326,7 +326,7 @@ export const stocktaking = {
     groupCounted: (qty: number): string => `실물 ${String(qty)}`,
     groupVariance: '차이',
     /** 차이가 없는 줄의 사유 칸 — 잠그고 이 문구를 흐리게 보인다(서버가 사유를 받지 않는다 · omf-all-around#405). */
-    reasonNotNeeded: '차이 없음',
+    reasonNotNeeded: '수량 차이가 없습니다',
     countedQtyLabel: (target: string): string => `${target} 실물 수량`,
     reasonLabel: (target: string): string => `${target} 차이 사유`,
     lockedNote: '재고 조정이 등록돼 고칠 수 없습니다',

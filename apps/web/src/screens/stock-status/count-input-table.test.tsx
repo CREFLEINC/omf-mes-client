@@ -128,3 +128,36 @@ describe('CountInputTable — 수량 단위(omf-all-around#405)', () => {
     expect(screen.getByText('차이 -5 KG')).toBeInTheDocument();
   });
 });
+
+describe('CountInputTable — 차이를 입력하는 대로 보인다(omf-all-around#405)', () => {
+  const varianceCell = () => {
+    const header = screen.getByRole('columnheader', { name: ts.columns.variance });
+    const index = within(header.closest('tr')!).getAllByRole('columnheader').indexOf(header);
+    const row = screen.getAllByRole('row').find((r) => r.textContent?.includes('LOT-900'))!;
+    return within(row).getAllByRole('cell')[index]!;
+  };
+
+  it('입력한 실물 수량 − 장부를 저장 전에 바로 보이고 「저장하면 다시 계산됩니다」는 없다', () => {
+    renderTable([line({ counted: true, countedQty: 25, varianceQty: 0 })], {
+      1: { countedQty: '20.5', varianceReason: '' },
+    });
+
+    expect(varianceCell()).toHaveTextContent('-4.5 KG');
+    expect(varianceCell().querySelector('.stock-status-count-variance-minus')).not.toBeNull();
+    expect(screen.queryByText(messages.stocktaking.lineTable.varianceStale)).not.toBeInTheDocument();
+  });
+
+  it('빈칸이거나 잘못 적으면 「—」', () => {
+    renderTable([line()], { 1: { countedQty: 'abc', varianceReason: '' } });
+
+    expect(varianceCell()).toHaveTextContent(messages.stockStatus.values.empty);
+  });
+
+  it('첫 열 이름은 「LOT 번호」 묶음 표기', () => {
+    renderTable([line()]);
+
+    /* 묶음이 하나면 「LOT 번호」, 여럿이면 「위치 / LOT 번호」 · 「품목 / LOT 번호」. */
+    expect(screen.getByRole('columnheader', { name: new RegExp(`^${ts.columns.lot}`) })).toBeInTheDocument();
+    expect([ts.columns.lot, ts.columns.locationLot, ts.columns.itemLot].every((label) => label.endsWith('LOT 번호'))).toBe(true);
+  });
+});

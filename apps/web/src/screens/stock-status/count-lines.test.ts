@@ -11,6 +11,7 @@ import {
   patchLineDraft,
   planLocationSave,
   toInputRows,
+  liveVarianceOf,
   type CountLine,
   type CountLineSet,
   type UomScaleOf,
@@ -366,5 +367,18 @@ describe('차이 없는 줄의 사유(사용자 보고 · omf-all-around#405)', 
     expect(row?.isReasonNotNeeded).toBe(true);
     expect(row?.reasonCode).toBe('');
     expect(row?.isReasonRequired).toBe(false);
+  });
+});
+
+describe('liveVarianceOf — 입력한 대로 계산하는 차이(omf-all-around#405)', () => {
+  it('입력 − 장부, 소수 찌꺼기는 반올림', () => {
+    expect(liveVarianceOf({ isBlind: false, systemQty: 0.1, qty: { kind: 'qty', value: 0.3 } })).toBe(0.2);
+    expect(liveVarianceOf({ isBlind: false, systemQty: 490, qty: { kind: 'qty', value: 49 } })).toBe(-441);
+  });
+
+  it('블라인드 · 장부 없음 · 빈칸 · 잘못된 값이면 없다', () => {
+    expect(liveVarianceOf({ isBlind: true, systemQty: 490, qty: { kind: 'qty', value: 49 } })).toBeNull();
+    expect(liveVarianceOf({ isBlind: false, systemQty: null, qty: { kind: 'qty', value: 49 } })).toBeNull();
+    expect(liveVarianceOf({ isBlind: false, systemQty: 490, qty: { kind: 'empty' } })).toBeNull();
   });
 });

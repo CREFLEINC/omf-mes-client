@@ -168,20 +168,16 @@ export const CountInputTable = ({
     header: ts.columns.variance,
     width: '120px',
     align: 'center',
-    render: lineCell((row) => (
-      <>
-        {row.line.varianceQty === null ? (
-          t.values.empty
-        ) : (
-          <span
-            className={row.line.varianceQty < 0 ? 'stock-status-count-variance-minus' : undefined}
-          >
-            {withUom(row.line.varianceQty, row)}
-          </span>
-        )}
-        {row.isVarianceStale && <span className="field-note">{t.lineTable.varianceStale}</span>}
-      </>
-    )),
+    /* 입력한 수량 − 장부를 바로 보인다 — 「저장하면 다시 계산됩니다」 안내는 두지 않는다(사용자 지시 · omf-all-around#405). */
+    render: lineCell((row) =>
+      row.liveVariance === null ? (
+        t.values.empty
+      ) : (
+        <span className={row.liveVariance < 0 ? 'stock-status-count-variance-minus' : undefined}>
+          {withUom(row.liveVariance, row)}
+        </span>
+      ),
+    ),
   };
 
   const columns: Column<TableRow>[] = [
