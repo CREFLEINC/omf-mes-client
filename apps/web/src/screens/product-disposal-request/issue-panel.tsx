@@ -199,6 +199,7 @@ export const ResubmitDialog = ({
   const [reason, setReason] = useState('');
   const [showError, setShowError] = useState(false);
   const error = reasonError(reason);
+  const lockId = useId();
 
   return (
     <Dialog
@@ -214,8 +215,15 @@ export const ResubmitDialog = ({
           <Button variant="outlined" disabled={isSaving} onClick={onClose}>
             {t.resubmit.cancel}
           </Button>
+          {/* 상신 사유를 넣기 전에는 잠근다 — 까닭은 단추에 이어 둔다(omf-all-around#405). */}
+          {error !== undefined && (
+            <span id={lockId} className="field-note">
+              {error}
+            </span>
+          )}
           <Button
-            disabled={isSaving}
+            disabled={isSaving || error !== undefined}
+            aria-describedby={error === undefined ? undefined : lockId}
             onClick={() => {
               setShowError(true);
               if (error === undefined) onConfirm(reason.trim());
