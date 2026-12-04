@@ -7,7 +7,7 @@ import {
   type SortState,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useId, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { DateRangeFields } from '../../patterns/date-range-fields';
@@ -152,9 +152,7 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
   }).data?.page.total;
   const listTitle = `${ts.listTitle}${list.data === undefined ? '' : ` ${messages.common.paneList.count(list.data.page.total)}`}`;
 
-  const searchReasonId = useId();
-  const searchReason =
-    draftFilters.from === '' || draftFilters.to === '' ? ts.listSearchNeedsPeriod : null;
+  const isPeriodMissing = draftFilters.from === '' || draftFilters.to === '';
 
   /* 조건 상자 → 목록 제목(「진행」 칩) → 표 — 현황 관리 본 화면의 조건 줄 → 목록 제목 → 표와 같은 차례(사용자 지시 2026-12-03). */
   const listBlock = (
@@ -182,8 +180,7 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
             <div className="filter-actions">
               {/* 기간 두 칸을 다 골라야 [조회] — 열 때는 기간 없이 전체 목록 그대로(사용자 지시 · omf-all-around#405). */}
               <Button
-                disabled={searchReason !== null}
-                aria-describedby={searchReason === null ? undefined : searchReasonId}
+                disabled={isPeriodMissing}
                 onClick={() => {
                   setListFilters(draftFilters);
                   setListPage(1);
@@ -204,11 +201,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
                 </Button>
               )}
             </div>
-            {searchReason !== null && (
-              <span id={searchReasonId} className="field-note">
-                {searchReason}
-              </span>
-            )}
           </div>
         </div>
       </section>

@@ -27,13 +27,13 @@ const line = (overrides: Partial<CountLine> = {}): CountLine => ({
 const renderTable = (
   lines: CountLine[],
   drafts: Parameters<typeof toInputRows>[0]['drafts'] = {},
-  options: { isReadOnly?: boolean; isBlind?: boolean } = {},
+  options: { isReadOnly?: boolean; isBlind?: boolean; lockedLineIds?: ReadonlySet<number> } = {},
 ) => {
   const rows = toInputRows({
     lines,
     drafts,
     isBlind: options.isBlind ?? false,
-    lockedLineIds: new Set(),
+    lockedLineIds: options.lockedLineIds ?? new Set(),
     uomOf: () => ({ code: 'KG', scale: 2 }),
   });
 
@@ -171,5 +171,14 @@ describe('CountInputTable — 줄을 접지 않는다(사용자 지시 · omf-al
 
     expect(screen.getAllByRole('textbox', { name: /실물 수량/ })).toHaveLength(8);
     expect(screen.queryByRole('button', { name: /외 LOT/ })).toBeNull();
+  });
+});
+
+describe('CountInputTable — 조정이 걸린 줄(omf-all-around#405)', () => {
+  it('입력칸은 잠그되 「재고 조정이 등록돼 고칠 수 없습니다」 글은 내지 않는다', () => {
+    renderTable([line({ counted: true, countedQty: 20, varianceQty: -5 })], {}, { lockedLineIds: new Set([1]) });
+
+    expect(screen.getByRole('textbox', { name: ts.countedQtyLabel('LOT-900') })).toBeDisabled();
+    expect(screen.queryByText('재고 조정이 등록돼 고칠 수 없습니다')).toBeNull();
   });
 });

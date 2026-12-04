@@ -161,7 +161,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     countChoiceLabel: 'Chọn phiếu kiểm kê đang tiến hành',
     plannedFromLabel: 'Chọn ngày bắt đầu kế hoạch',
     plannedToLabel: 'Chọn ngày kết thúc kế hoạch',
-    listSearchNeedsPeriod: 'Hãy chọn cả ngày bắt đầu và ngày kết thúc kế hoạch.',
     listFilterLabel: 'Điều kiện tra cứu danh sách kiểm kê',
     inProgressChip: 'Đang tiến hành',
     savedToast: 'Đã lưu số lượng kiểm kê.',
@@ -192,7 +191,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     reasonNotNeeded: 'Không có chênh lệch số lượng',
     countedQtyLabel: (target: string): string => `Số lượng thực tế ${target}`,
     reasonLabel: (target: string): string => `Lý do chênh lệch ${target}`,
-    lockedNote: 'Đã đăng ký điều chỉnh chênh lệch nên không sửa được',
     lockedFailed:
       'Không tải được danh sách điều chỉnh nên chưa khóa trước được các dòng đã điều chỉnh.',
     arrivedAfterOpen: 'Tồn kho nhập sau khi mở kiểm kê không có trong lần kiểm kê này.',

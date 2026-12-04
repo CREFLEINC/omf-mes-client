@@ -206,7 +206,6 @@ export const CountInputTable = ({
                 onChangeQty(row.line.inventoryCountLineId, nonNegativeQtyText(event.target.value));
               }}
             />
-            {row.isLocked && <span className="field-note">{ts.lockedNote}</span>}
           </div>
         );
       }),

@@ -19,12 +19,12 @@ const renderPane = () => {
 };
 
 describe('CountPane — 기간을 다 골라야 [조회]', () => {
-  it('열 때는 기간이 비어 [조회]가 잠기고 까닭이 이어진다 · 목록은 그대로 부른다', async () => {
+  it('열 때는 기간이 비어 [조회]가 잠긴다(까닭 문구 없음) · 목록은 그대로 부른다', async () => {
     renderPane();
 
     const search = screen.getByRole('button', { name: SEARCH });
     expect(search).toBeDisabled();
-    expect(search).toHaveAccessibleDescription(ts.listSearchNeedsPeriod);
+    expect(search).not.toHaveAccessibleDescription(/.+/);
     await waitFor(() => {
       expect(screen.getByText(ts.listTitle)).toBeInTheDocument();
     });

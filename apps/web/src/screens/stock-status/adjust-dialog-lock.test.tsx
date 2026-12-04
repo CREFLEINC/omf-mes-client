@@ -36,18 +36,18 @@ const renderDialog = () =>
   );
 
 describe('AdjustDialog — 필수 칸을 채우기 전에는 잠근다(omf-all-around#405)', () => {
-  it('조정 사유 · 조정 수량이 비면 두 단추가 잠기고 까닭이 이어진다', async () => {
+  it('조정 사유 · 조정 수량이 비면 두 단추가 잠긴다 — 잠긴 까닭 문구는 따로 내지 않는다', async () => {
     renderDialog();
 
     await screen.findByRole('textbox', { name: /SAMPLE-LOT-0001/ });
     for (const name of [t.postWithoutApproval, t.submit]) {
       const button = screen.getByRole('button', { name });
       expect(button).toBeDisabled();
-      expect(button).toHaveAccessibleDescription(`${t.errors.qtyRequired} · ${t.errors.reasonRequired}`);
     }
+    expect(screen.queryByText(t.errors.reasonRequired)).toBeNull();
   });
 
-  it('조정 수량을 넣어도 사유가 없으면 잠긴 채 사유 까닭만 남는다', async () => {
+  it('조정 수량을 넣어도 사유가 없으면 잠긴 채다', async () => {
     const user = userEvent.setup();
     renderDialog();
 
@@ -55,6 +55,6 @@ describe('AdjustDialog — 필수 칸을 채우기 전에는 잠근다(omf-all-a
 
     const submit = screen.getByRole('button', { name: t.submit });
     expect(submit).toBeDisabled();
-    expect(submit).toHaveAccessibleDescription(new RegExp(t.errors.reasonRequired));
+    expect(screen.queryByText(t.errors.reasonRequired)).toBeNull();
   });
 });

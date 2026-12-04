@@ -298,8 +298,6 @@ export const stocktaking = {
     countChoiceLabel: '진행 중 실사 고르기',
     plannedFromLabel: '계획일 시작 선택',
     plannedToLabel: '계획일 종료 선택',
-    /** 실사 이력 [조회]가 잠긴 까닭 — 기간 두 칸을 다 고르기 전(omf-all-around#405). */
-    listSearchNeedsPeriod: '계획일 시작과 종료를 모두 선택하세요.',
     listFilterLabel: '실사 목록 조회 조건',
     inProgressChip: '진행',
     savedToast: '실사 수량을 저장했습니다.',
@@ -331,7 +329,6 @@ export const stocktaking = {
     reasonNotNeeded: '수량 차이가 없습니다',
     countedQtyLabel: (target: string): string => `${target} 실물 수량`,
     reasonLabel: (target: string): string => `${target} 차이 사유`,
-    lockedNote: '재고 조정이 등록돼 고칠 수 없습니다',
     lockedFailed: '재고 조정 목록을 불러오지 못해 조정이 걸린 줄을 미리 잠그지 못했습니다.',
     arrivedAfterOpen: '실사 개시 뒤 들어온 재고는 이번 실사에 없습니다.',
     noLinesAtLocation: '이 위치에는 실사할 줄이 없습니다 — 실사 개시 때 재고가 없던 위치입니다.',

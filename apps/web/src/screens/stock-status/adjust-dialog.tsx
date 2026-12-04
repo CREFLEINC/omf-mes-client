@@ -297,7 +297,7 @@ export const AdjustDialog = ({
     rows,
     checks,
   });
-  /* 조정 사유를 고르기 전에는 [승인 없이 반영] · [조정 상신]을 잠근다 — 까닭은 아래 줄(사용자 지시 · omf-all-around#405). */
+  /* 조정 사유를 고르기 전에는 [승인 없이 반영] · [조정 상신]을 잠근다(사용자 지시 · omf-all-around#405). */
   const needsReason = header.reasonCode.trim() === '';
   const isLocked = summary.includedCount === 0 || summary.errorCount > 0 || needsReason;
   const summaryId = useId();
@@ -574,16 +574,11 @@ export const AdjustDialog = ({
         footer={
           <div className="confirm-foot">
             <p id={summaryId} className="field-note stock-adjust-summary" role="status">
-              {[
-                summary.includedCount === 0 && summary.errorCount === 0
-                  ? t.errors.qtyRequired
-                  : summary.errorCount > 0
-                    ? `${t.summary(summary.includedCount)}, ${t.fixCount(summary.errorCount)}`
-                    : t.summary(summary.includedCount),
-                needsReason ? t.errors.reasonRequired : null,
-              ]
-                .filter((text) => text !== null)
-                .join(' · ') || null}
+              {summary.includedCount === 0 && summary.errorCount === 0
+                ? null
+                : summary.errorCount > 0
+                  ? `${t.summary(summary.includedCount)}, ${t.fixCount(summary.errorCount)}`
+                  : t.summary(summary.includedCount)}
             </p>
             <span className="confirm-foot-actions">
               <Button

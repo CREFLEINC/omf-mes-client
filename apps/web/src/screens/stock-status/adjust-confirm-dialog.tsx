@@ -67,13 +67,12 @@ export const AdjustConfirmDialog = ({
   const dateId = useId();
   const dateErrorId = useId();
   const occurredErrorId = useId();
-  const lockId = useId();
   const [reason, setReason] = useState('');
   const [post, setPost] = useState<PostDraft>(() => seedPostDraft(new Date()));
   const [showError, setShowError] = useState(false);
   const reasonState = readReason(reason);
   const postErrors = validatePostDraft(post);
-  /* 상신 사유를 넣기 전에는 [상신]을 잠근다 — 까닭은 아래 줄(사용자 지시 · omf-all-around#405). */
+  /* 상신 사유를 넣기 전에는 [상신]을 잠근다(사용자 지시 · omf-all-around#405). */
   const isReasonMissing = isSubmit && reasonState.kind !== 'ready';
 
   const confirm = (): void => {
@@ -102,13 +101,7 @@ export const AdjustConfirmDialog = ({
       title={titleOf(kind)}
       footer={
         <div className="confirm-foot">
-          {isReasonMissing ? (
-            <span id={lockId} className="field-note">
-              {t.reasonRequired}
-            </span>
-          ) : (
-            <span />
-          )}
+          <span />
           <span className="confirm-foot-actions">
             <Button
               variant="outlined"
@@ -121,7 +114,6 @@ export const AdjustConfirmDialog = ({
             <Button
               loading={isSaving}
               disabled={isSaving || isReasonMissing}
-              aria-describedby={isReasonMissing ? lockId : undefined}
               onClick={confirm}
             >
               {isSubmit ? t.confirmSubmit : t.confirmPost}

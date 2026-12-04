@@ -1023,8 +1023,8 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
 
     await user.click(await screen.findByRole('button', { name: t.resubmit.open }));
     const dialog = await screen.findByRole('dialog', { name: t.resubmit.title });
-    await user.click(within(dialog).getByRole('button', { name: t.resubmit.submit }));
-    expect(await within(dialog).findByText(t.request.reasonRequired)).toBeInTheDocument();
+    /* 사유를 넣기 전에는 [상신]이 잠겨 있다(omf-all-around#405). */
+    expect(within(dialog).getByRole('button', { name: t.resubmit.submit })).toBeDisabled();
     expect(submits).toHaveLength(0);
 
     await user.type(within(dialog).getByRole('textbox'), '상신 다시');
