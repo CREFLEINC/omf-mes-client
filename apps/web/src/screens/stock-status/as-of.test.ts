@@ -10,11 +10,16 @@ const at = (text: string): number => new Date(text).getTime();
 
 describe('formatAsOf — 조회 시점 표기', () => {
   it('분까지만 낸다', () => {
-    expect(formatAsOf(at('2026-08-08T09:12:34'))).toBe('2026-08-08 09:12');
+    expect(formatAsOf(at('2026-08-08T02:12:34Z'))).toBe('2026-08-08 09:12');
   });
 
   it('한 자리 수를 0으로 채운다', () => {
-    expect(formatAsOf(at('2026-01-02T03:04:00'))).toBe('2026-01-02 03:04');
+    expect(formatAsOf(at('2026-01-01T20:04:00Z'))).toBe('2026-01-02 03:04');
+  });
+
+  /* 공장 시각(UTC+7)으로 낸다 — 보는 PC의 시간대와 무관하다(omf-all-around#405). */
+  it('공장 시각으로 낸다', () => {
+    expect(formatAsOf(at('2026-08-08T09:12:00+09:00'))).toBe('2026-08-08 07:12');
   });
 
   /*
@@ -66,6 +71,12 @@ describe('formatTransactionAt — 표의 최근 거래 표기', () => {
 
     expect(shortened).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
     expect(shortened).not.toContain('T');
+  });
+
+  /* 조정 · 폐기 이력과 같은 공장 시각(UTC+7) — 한국 시각 09:12 는 공장 07:12 다(omf-all-around#405). */
+  it('공장 시각으로 낸다', () => {
+    expect(formatTransactionAt('2026-08-06T09:12:00+09:00')).toBe('2026-08-06 07:12');
+    expect(formatTransactionAt('2026-08-06T00:12:00Z')).toBe('2026-08-06 07:12');
   });
 
   it('값이 없으면 표기하지 않는다 — 호출부가 대시로 둔다', () => {

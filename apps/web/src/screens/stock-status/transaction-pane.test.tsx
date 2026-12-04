@@ -174,10 +174,11 @@ describe('TransactionPane — 표시', () => {
   });
 
   /* 25자 원본을 그대로 그리면 좁은 열에서 여러 줄로 접힌다 — `as-of.ts`가 줄인 형태를 쓴다. */
-  it('발생 시각을 yyyy-MM-dd HH:mm으로 줄여 낸다', () => {
+  it('발생 시각을 yyyy-MM-dd HH:mm으로 줄여 낸다 — 공장 시각(UTC+7)', () => {
     renderPane();
 
-    expect(within(table()).getByText('2026-08-06 09:12')).toBeInTheDocument();
+    /* 09:12(+09:00)는 공장 시각 07:12 — 조정 · 폐기 이력과 같은 기준(omf-all-around#405). */
+    expect(within(table()).getByText('2026-08-06 07:12')).toBeInTheDocument();
     expect(within(table()).queryByText('2026-08-06T09:12:00+09:00')).not.toBeInTheDocument();
   });
 
