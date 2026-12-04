@@ -204,6 +204,14 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
     expect(list?.search.get('plantId')).toBe(String(PLANT_ID));
   });
 
+  it('omf-all-around#407 수량 칸은 라벨에 찍힐 수량 — 부분 출고로 떼어 낸 양을 뺀 값', async () => {
+    render({ unprinted: [directLot({ lotId: 1, lotNo: 'SYN-DR-M-0001', qty: 80, labelQty: 50 })] });
+
+    const row = (await loaded()).closest('tr') as HTMLElement;
+    expect(row).toHaveTextContent('50 EA');
+    expect(row).not.toHaveTextContent('80 EA');
+  });
+
   it('미출력이 없으면 건수 0 과 빈 안내를 보인다', async () => {
     render({ unprinted: [] });
 

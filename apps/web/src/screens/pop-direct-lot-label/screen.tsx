@@ -555,7 +555,7 @@ const DirectLotTable = ({
                 <td title={lot.item.itemName}>
                   <span className="pdl-one">{lot.item.itemName}</span>
                 </td>
-                <td className="fit mid">{formatBaseQty(lot.qty, lot.uomCode)}</td>
+                <td className="fit mid">{formatBaseQty(lot.labelQty, lot.uomCode)}</td>
                 <td title={lot.place ?? ''}>
                   <span className="pdl-one">{lot.place ?? '—'}</span>
                 </td>

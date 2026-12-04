@@ -11,7 +11,8 @@ export const directLot = (
   documentTypeCode: 'MATERIAL_LOT_LABEL',
   item: { itemId: 8201, itemCode: 'SYN-ITEM-M', itemName: '합성 자재' },
   qty: 500,
-  labelQty: 500,
+  /* 서버처럼 — 떼어 낸 양이 없으면 라벨 수량은 LOT 수량이다(omf-all-around#407). */
+  labelQty: overrides.labelQty ?? overrides.qty ?? 500,
   uomCode: 'EA',
   registrationNo: 'SDR-SYN-0001',
   manufacturedOn: null,
