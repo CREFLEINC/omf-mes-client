@@ -221,10 +221,9 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       ) : (
         <>
           {/* 「재고 정보」 탭과 같은 틀 — 구획 제목 · 표 · 가는 선으로 가른 결재 진행(사용자 지시 — 디자인 통일). */}
-          {/* 목록 제목은 「재고 잔액 목록 N건」과 같은 글꼴 · 건수(사용자 지시). */}
+          {/* 이력 탭은 제목 없이 건수만(사용자 지시 2026-12-04). */}
           <section className="stock-status-detail-block" aria-label={t.search.listTitle}>
             <div className="stock-status-detail-head disposal-tab-list-head">
-              <h3 className="pane-title">{t.search.listTitle}</h3>
               <span className="po-board-list-count">
                 {messages.common.paneList.count(total)}
               </span>

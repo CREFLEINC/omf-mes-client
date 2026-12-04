@@ -391,7 +391,6 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   adjustHistory: {
     pendingOnly: 'Chỉ xem chưa ghi sổ',
     pendingOnlyCount: (count: number): string => `Chỉ xem chưa ghi sổ ${String(count)}`,
-    listTitle: 'Danh sách điều chỉnh',
     listCount: (count: number): string => `${count.toLocaleString('vi-VN')} phiếu`,
     table: {
       label: 'Phiếu điều chỉnh',

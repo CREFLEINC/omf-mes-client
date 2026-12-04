@@ -49708,3 +49708,17 @@ dialog.stock-status-count-history-dialog .wide-table {
   background: transparent;
   border-color: transparent;
 }
+
+/* 현황 관리 이력 탭(수불 · 폐기) — 표 이름은 읽기 도구에만, 화면에는 제목을 두지 않는다(사용자 지시 2026-12-04). */
+.stock-status-history-table caption,
+.stock-status-row-detail-table .disposal-issue-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
