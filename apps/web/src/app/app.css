@@ -46591,129 +46591,6 @@ dialog
   text-align: center !important;
 }
 
-/*
- * 목록 표 글자는 머리칸 · 본문칸 모두 가운데(사용자 지시 2026-11-27 「목록은 모두 중앙 정렬」 · omf-all-around#360) —
- * 숫자 칸 포함. 화면마다 칸별 정렬 규칙이 있어 `!important` 로 한 번에 맞춘다. 묶음 머리 줄(`scope=rowgroup`)은 그대로.
- * 제외: 품질 관리 화면 본문(팝업 · 서랍 밖은 종전 그대로 · 사용자 지시 2026-11-27), POP 단말, 통합 대시보드(카드 요약 표는 이미 가운데).
- * 품질 화면은 화면에만 있는 묶음(검사 조회·판정 · 검사 기준 · 품질 코드 · 검사 실적 · 제품 검사표 · LOT 상태 탭)으로 가린다.
- */
-main:not(
-    :has(
-      .iqc-inspection-panes,
-      .pqc-web-list,
-      .oqc-inspection-panes,
-      .inspection-standard-list-pane:not(.routing-item-pane, .routing-process-list-pane),
-      .defect-process-mapping-pane,
-      .inspection-standard-type-filter,
-      .inspection-sheet-template-list-pane,
-      .inspection-sheet-list-pane,
-      .lot-status-workspace,
-      .lot-status-transition-screen,
-      .suspicious-material-hold-workspace,
-      .inspection-results-screen
-    )
-  )
-  table:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog *)
-  > :is(thead, tbody, tfoot)
-  > tr
-  > :is(th, td):not([scope='rowgroup']),
-dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash-detail-head))
-  table
-  > :is(thead, tbody, tfoot)
-  > tr
-  > :is(th, td):not([scope='rowgroup']) {
-  text-align: center !important;
-}
-
-/*
- * 구매 / 자재 · 생산 · 영업 / 출하 · 기준정보 · 시스템 관리 화면의 표 — 머리칸은 가운데, 본문칸은 왼쪽(사용자 지시 2026-11-30). 위 「모두 가운데」 규칙보다 뒤에 두고
- * 무게를 높여 이긴다. 선택 체크칸 · 빈 목록 안내 줄(칸 하나뿐인 줄)은 가운데로 둔다. 날짜 고르기 달력(DS 팝업
- * `role=dialog aria-modal`)의 날짜 칸은 빼 둔다 — 왼쪽으로 쏠려 오늘 · 고른 날 동그라미가 숫자와 어긋났다(omf-all-around#376).
- */
-:is(
-    [data-nav-group='구매 / 자재 관리'],
-    [data-nav-group='생산 관리'],
-    [data-nav-group='영업 / 출하 관리'],
-    [data-nav-group='기준정보 관리'],
-    [data-nav-group='시스템 관리']
-  )[data-nav-group][data-nav-group][data-nav-group]
-  main
-  table:not(.pop-ui *, [role='dialog'][aria-modal='true'] *)
-  > :is(tbody, tfoot)
-  > tr:not([class*='emptyCell'])
-  > td:not(
-    :only-child,
-    [scope='rowgroup'],
-    [class*='selectCell'],
-    :has(> input[type='checkbox'], > label > input[type='checkbox'])
-  ) {
-  text-align: left !important;
-}
-
-/*
- * 계측기 마스터 목록만 예외 — 본문칸도 가운데(사용자 지시 2026-12-01 · omf-all-around#369).
- * 위 「본문칸 왼쪽」 규칙보다 무거워야 이긴다.
- */
-[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
-  main
-  .gauge-master-table.gauge-master-table.gauge-master-table.gauge-master-table
-  table
-  > tbody
-  > tr
-  > td {
-  text-align: center !important;
-}
-
-/*
- * 재고 현황 · 상태 조회 — 가운데로 둔 열(수량 · 단위 · 상태 · 소유, 상세의 LOT별 재고 · 처리 대기 판정, 수불 이력)은 본문칸도 가운데
- * (사용자 지시 2026-12-02). 위 「본문칸 왼쪽」 규칙보다 무거워야 이긴다.
- */
-/*
- * ⚠ 「본문칸 왼쪽」 규칙이 :has() · :not() 인자만큼 무거워 이 규칙을 이기고 있었다(가운데로 둔 열이 왼쪽에 섰다 ·
- * omf-all-around#395 실검증). 속성 하나를 더 얹어 확실히 이긴다. 「폐기」 탭 표도 같다.
- */
-[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
-  main
-  :is(
-    .stock-status-balance-table,
-    .stock-status-row-detail-table,
-    .stock-status-history-table,
-    .disposal-issue-table
-  ):is(
-    .stock-status-balance-table,
-    .stock-status-row-detail-table,
-    .stock-status-history-table,
-    .disposal-issue-table
-  )
-  table
-  > tbody
-  > tr
-  > td[data-align='center'] {
-  text-align: center !important;
-}
-
-/*
- * 현황 관리 「실사 이력」의 실사 목록 · 왼쪽 「재고 잔액 목록」 · 오른쪽 재고 정보의 LOT별 재고 · 처리 대기 표 — 본문칸도 모두 가운데(omf-all-around#393 · 사용자 지시 2026-12-03).
- * 위 「본문칸 왼쪽」 규칙보다 무거워야 이긴다(계측기 마스터 목록과 같은 방식).
- */
-[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
-  main
-  :is(.stock-status-count-table, .stock-status-balance-table, .stock-status-row-detail-table):is(
-    .stock-status-count-table,
-    .stock-status-balance-table,
-    .stock-status-row-detail-table
-  ):is(.stock-status-count-table, .stock-status-balance-table, .stock-status-row-detail-table):is(
-    .stock-status-count-table,
-    .stock-status-balance-table,
-    .stock-status-row-detail-table
-  )
-  table
-  > tbody
-  > tr
-  > td {
-  text-align: center !important;
-}
-
 /* 정보 표시 팝업 공용 상자 · 표(patterns/info-facts.tsx · #360) */
 /*
  * 정보 표시 팝업(입력란 없음)의 상세 정보 상자 — 팝업 디자인 시안 2026-11-27 「3. 정보 표시 팝업」(omf-all-around#360).
@@ -50493,4 +50370,50 @@ nav[class*='_sidebar_'] > [class*='_list_'] {
 .filter-bar.erp-wo-filter-bar > .date-range-fields > .field-cell > :not(.field-label) > button {
   width: 100%;
   min-width: 0;
+}
+
+/*
+ * ⭐ 표 · 목록 정렬 — 전 화면 하나의 규칙(사용자 지시 2026-12-05). 머리칸은 가운데. 본문칸은 값의 종류로 —
+ * 숫자(열 align 'end' · `data-align='end'`)는 오른쪽, 유형 · 상태 · 날짜시간(align 'center' · `data-align='center'`)은 가운데,
+ * 그 밖의 글자는 왼쪽. 선택 체크칸 · 칸 하나뿐인 안내 줄(빈 목록)은 가운데.
+ * 종전 「목록 모두 가운데」(11-27) · 「본문칸 왼쪽」(11-30) · 화면별 예외(계측기 마스터 · 재고 현황 · 품질 관리 등)를 이 규칙이 대신한다.
+ * 화면마다 남은 `!important` 칸 정렬을 모두 이기도록 ID 무게(`:not(#_)`)를 얹는다. 열의 종류는 열 정의의 `align` 이
+ * 정한다 — 직접 그린 `<table>` 은 칸에 `data-align` 을 단다.
+ * 제외: POP 단말 · 통합 대시보드 카드 · 날짜 고르기 달력(DS `role=dialog aria-modal`).
+ */
+:is(main, dialog)
+  table:not(#_):not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog *, [role='dialog'][aria-modal='true'] *)
+  > thead
+  > tr
+  > th:not([scope='rowgroup']) {
+  text-align: center !important;
+}
+
+:is(main, dialog)
+  table:not(#_):not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog *, [role='dialog'][aria-modal='true'] *)
+  > :is(tbody, tfoot)
+  > tr
+  > :is(td, th):not([scope='rowgroup']) {
+  text-align: left !important;
+}
+
+:is(main, dialog)
+  table:not(#_):not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog *, [role='dialog'][aria-modal='true'] *)
+  > :is(tbody, tfoot)
+  > tr
+  > :is(td, th):is([data-align='end'], [data-align='right']):not([scope='rowgroup']) {
+  text-align: right !important;
+}
+
+:is(main, dialog)
+  table:not(#_):not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog *, [role='dialog'][aria-modal='true'] *)
+  > :is(tbody, tfoot)
+  > tr
+  > :is(td, th):is(
+    [data-align='center'],
+    :only-child,
+    [class*='selectCell'],
+    :has(> input[type='checkbox'], > label > input[type='checkbox'])
+  ):not([scope='rowgroup']) {
+  text-align: center !important;
 }
