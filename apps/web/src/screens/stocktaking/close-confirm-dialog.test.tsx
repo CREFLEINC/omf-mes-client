@@ -107,17 +107,14 @@ describe('CloseConfirmDialog — 마감할 대상과 진행 요약을 다시 보
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  /*
-   * 문구가 「확인/취소」가 아니다 — 무엇을 누르는지 창을 다시 읽지 않아도 알아야 한다.
-   * 개시 창의 「계속 입력」을 재사용하지 않는 이유는 **마감 창에 고칠 입력이 없기** 때문이다.
-   */
-  it('두 버튼이 무엇을 하는지 이름으로 밝힌다', async () => {
+  /* 실행 단추는 「실사 마감 실행」, 닫는 단추는 공용 「취소」(사용자 지시 · omf-all-around#405). */
+  it('[실사 마감 실행]은 마감하고 [취소]는 창만 닫는다', async () => {
     const { onConfirm, onClose, user } = renderDialog();
 
     await user.click(screen.getByRole('button', { name: t.actions.confirmClose }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole('button', { name: t.actions.keepCounting }));
+    await user.click(screen.getByRole('button', { name: messages.common.cancel }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

@@ -45,7 +45,6 @@ const renderTable = (
       isBlind={options.isBlind ?? false}
       isReadOnly={options.isReadOnly ?? false}
       isLocked={false}
-      focusLineIds={new Set()}
       itemLabelOf={() => 'ITEM'}
       locationLabelOf={() => 'LOC'}
       lotLabelOf={(lotId) => `LOT-${String(lotId)}`}
@@ -159,5 +158,18 @@ describe('CountInputTable — 차이를 입력하는 대로 보인다(omf-all-ar
     /* 묶음이 하나면 「LOT 번호」, 여럿이면 「위치 / LOT 번호」 · 「품목 / LOT 번호」. */
     expect(screen.getByRole('columnheader', { name: new RegExp(`^${ts.columns.lot}`) })).toBeInTheDocument();
     expect([ts.columns.lot, ts.columns.locationLot, ts.columns.itemLot].every((label) => label.endsWith('LOT 번호'))).toBe(true);
+  });
+});
+
+describe('CountInputTable — 줄을 접지 않는다(사용자 지시 · omf-all-around#405)', () => {
+  it('한 묶음에 줄이 많아도 모두 펴 보이고 「외 LOT」 단추가 없다', () => {
+    renderTable(
+      Array.from({ length: 8 }, (_, index) =>
+        line({ inventoryCountLineId: index + 1, lotId: 900 + index }),
+      ),
+    );
+
+    expect(screen.getAllByRole('textbox', { name: /실물 수량/ })).toHaveLength(8);
+    expect(screen.queryByRole('button', { name: /외 LOT/ })).toBeNull();
   });
 });

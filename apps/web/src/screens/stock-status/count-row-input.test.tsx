@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -29,6 +29,9 @@ const LOC_A = 9701;
 const LOC_B = 9702;
 const LINE_A = 9401;
 const LINE_B = 9411;
+const LOC_C = 9703;
+const ITEM_OTHER = 9302;
+const LINE_OTHER = 9421;
 
 const listBody = (items: unknown[]) => ({ items, page: { page: 1, size: 200, total: items.length } });
 
@@ -40,6 +43,8 @@ interface Server {
   lines: Record<number, ReturnType<typeof countLineResponse>[]>;
   puts: { locationId: number; lines: { inventoryCountLineId: number; countedQty: number }[] }[];
   failPutAt: number | null;
+  /** 참이면 저장한 값을 서버 줄에 반영한다(저장 뒤 다시 읽기를 흉내). */
+  applyPuts?: boolean;
 }
 
 const routesOf = (server: Server): StubRoute[] => [
@@ -52,10 +57,13 @@ const routesOf = (server: Server): StubRoute[] => [
     respond: (request) => {
       const query = new URL(request.url).searchParams;
       const locationId = query.get('locationId');
-      const items =
+      const itemId = query.get('itemId');
+      const items = (
         locationId === null
           ? Object.values(server.lines).flat()
-          : (server.lines[Number(locationId)] ?? []);
+          : (server.lines[Number(locationId)] ?? [])
+      )
+        .filter((line) => itemId === null || String(line.itemId) === itemId);
 
       return jsonResponse(listBody(items));
     },
@@ -65,6 +73,22 @@ const routesOf = (server: Server): StubRoute[] => [
     respond: async (request) => {
       const body = (await request.json()) as Server['puts'][number];
       server.puts.push(body);
+
+      if (server.applyPuts === true) {
+        server.lines[body.locationId] = (server.lines[body.locationId] ?? []).map((line) => {
+          const sent = body.lines.find((entry) => entry.inventoryCountLineId === line.inventoryCountLineId);
+
+          return sent === undefined
+            ? line
+            : countLineResponse({
+                inventoryCountLineId: line.inventoryCountLineId,
+                locationId: line.locationId,
+                itemId: line.itemId,
+                systemQty: line.systemQty,
+                countedQty: sent.countedQty,
+              });
+        });
+      }
 
       if (server.failPutAt === body.locationId) {
         return jsonResponse({ message: '' }, { status: 500 });
@@ -136,6 +160,7 @@ const Harness = ({ target, isReadOnly = false }: { target: CountTarget; isReadOn
         entries: [
           { value: String(LOC_A), label: 'LOC-A', isActive: true },
           { value: String(LOC_B), label: 'LOC-B', isActive: true },
+          { value: String(LOC_C), label: 'LOC-C', isActive: true },
         ],
         isError: false,
         isLoading: false,
@@ -170,15 +195,17 @@ const qtyFields = async (): Promise<HTMLInputElement[]> =>
   (await screen.findAllByRole('textbox', { name: /실물 수량/ })) as HTMLInputElement[];
 
 describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () => {
-  it('고친 줄이 없으면 저장 단추가 막혀 있고, 넣으면 열려 위치마다 저장한다', async () => {
+  it('미실사 줄은 장부 수량으로 채워져 저장 단추가 열리고, 위치마다 저장한다', async () => {
     const server = twoLocationServer();
     const user = renderInput(server);
     const save = await screen.findByRole('button', { name: ts.saveCounted });
 
-    expect(save).toBeDisabled();
-
     const [qtyA, qtyB] = await qtyFields();
+    expect(qtyA).toHaveValue('10');
+    expect(qtyB).toHaveValue('10');
+    await user.clear(qtyA as HTMLInputElement);
     await user.type(qtyA as HTMLInputElement, '10');
+    await user.clear(qtyB as HTMLInputElement);
     await user.type(qtyB as HTMLInputElement, '10');
     await waitFor(() => {
       expect(save).toBeEnabled();
@@ -195,6 +222,7 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     const user = renderInput(twoLocationServer());
     const [qtyA] = await qtyFields();
 
+    await user.clear(qtyA as HTMLInputElement);
     await user.type(qtyA as HTMLInputElement, '1.5');
 
     expect(await screen.findByText('이 품목 단위(EA)는 소수 0자리까지 입력할 수 있습니다.')).toBeInTheDocument();
@@ -206,7 +234,9 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     const user = renderInput(server);
     const [qtyA, qtyB] = await qtyFields();
 
+    await user.clear(qtyA as HTMLInputElement);
     await user.type(qtyA as HTMLInputElement, '10');
+    await user.clear(qtyB as HTMLInputElement);
     await user.type(qtyB as HTMLInputElement, '10');
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
@@ -227,7 +257,9 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     const user = renderInput(server);
     const [qtyA, qtyB] = await qtyFields();
 
+    await user.clear(qtyA as HTMLInputElement);
     await user.type(qtyA as HTMLInputElement, '10');
+    await user.clear(qtyB as HTMLInputElement);
     await user.type(qtyB as HTMLInputElement, '10');
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
     const retry = await screen.findByRole('button', { name: ts.retryFailed });
@@ -244,7 +276,9 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     const user = renderInput(server);
     const [qtyA, qtyB] = await qtyFields();
 
+    await user.clear(qtyA as HTMLInputElement);
     await user.type(qtyA as HTMLInputElement, '10');
+    await user.clear(qtyB as HTMLInputElement);
     await user.type(qtyB as HTMLInputElement, '10');
     /* 내가 입력하는 사이 남이 위치 B 의 그 줄을 7 로 셌다. */
     server.lines[LOC_B] = [
@@ -257,11 +291,13 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
   });
 
   it('충돌 뒤 [최신 불러오기]를 누르면 남이 바꾼 줄의 입력을 거두고 서버 값을 보이며, 다시 쳐서 저장하면 된다(PR #1881 재리뷰)', async () => {
-    const server = twoLocationServer();
+    const server: Server = { ...twoLocationServer(), applyPuts: true };
     const user = renderInput(server);
     const [qtyA, qtyB] = await qtyFields();
 
+    await user.clear(qtyA as HTMLInputElement);
     await user.type(qtyA as HTMLInputElement, '10');
+    await user.clear(qtyB as HTMLInputElement);
     await user.type(qtyB as HTMLInputElement, '10');
     server.lines[LOC_B] = [
       countLineResponse({ inventoryCountLineId: LINE_B, locationId: LOC_B, itemId: ITEM, systemQty: 10, countedQty: 7 }),
@@ -272,12 +308,17 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     await waitFor(() => {
       expect(screen.queryByText(messages.conflict.user)).not.toBeInTheDocument();
     });
-    /* 남이 바꾼 위치 B 의 줄은 입력이 거둬져 서버 값(7)이 보이고, 저장된 위치 A 는 그대로다. */
+    /*
+     * 남이 바꾼 위치 B 의 줄은 입력이 거둬져 서버 값(7)이 글자로 보이고, 저장된 위치 A 도 글자다 — 고칠 것이 없어
+     * [실사 수량 저장]은 꺼진다. [수정]을 눌러 다시 입력칸으로 연다(사용자 결정 · omf-all-around#405).
+     */
+    expect(await screen.findByText('7 EA')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ts.saveCounted })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: ts.editSaved }));
     await waitFor(async () => {
       const [, fieldB] = await qtyFields();
       expect(fieldB).toHaveValue('7');
     });
-    expect(screen.getByRole('button', { name: ts.saveCounted })).toBeDisabled();
 
     const [, fieldB] = await qtyFields();
     await user.clear(fieldB as HTMLInputElement);
@@ -305,5 +346,150 @@ describe('CountRowInput — 권한 없음(QA B4)', () => {
     expect(await screen.findByText('8 EA')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /실물 수량/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: ts.saveCounted })).not.toBeInTheDocument();
+  });
+});
+
+describe('CountRowInput — 저장한 줄은 글자 · [수정]으로 다시 입력(사용자 결정 · omf-all-around#405)', () => {
+  const savedServer = (): Server => ({
+    lines: {
+      [LOC_A]: [countLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, systemQty: 10, countedQty: 10 })],
+      [LOC_B]: [uncountedLineResponse({ inventoryCountLineId: LINE_B, locationId: LOC_B, itemId: ITEM, systemQty: 10 })],
+    },
+    puts: [],
+    failPutAt: null,
+  });
+  const inputTable = () => screen.findByRole('table', { name: ts.inputTitle });
+  /** 저장한 줄의 실물 수량 칸(글자만). */
+  const savedCell = async () => {
+    const table = await inputTable();
+    await waitFor(() => {
+      expect(table.querySelector('.stock-status-count-saved')).not.toBeNull();
+    });
+    return table.querySelector('.stock-status-count-saved');
+  };
+
+  it('저장한 줄은 실물 수량이 글자로만 보이고 입력칸은 미실사 줄에만 있다', async () => {
+    renderInput(savedServer());
+
+    const table = await inputTable();
+    expect(await savedCell()).toHaveTextContent('10 EA');
+    expect(within(table).getAllByRole('textbox', { name: /실물 수량/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: ts.editSaved })).toBeInTheDocument();
+  });
+
+  it('[수정] → 저장된 값이 든 입력칸 → 고쳐 저장하면 그 위치만 보내고 다시 글자로 돌아간다', async () => {
+    const server = savedServer();
+    const user = renderInput(server);
+    await savedCell();
+
+    await user.click(screen.getByRole('button', { name: ts.editSaved }));
+    const [fieldA] = await qtyFields();
+    expect(fieldA).toHaveValue('10');
+    expect(screen.queryByRole('button', { name: ts.editSaved })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ts.cancelEditSaved })).toBeInTheDocument();
+
+    await user.clear(fieldA as HTMLInputElement);
+    await user.type(fieldA as HTMLInputElement, '9');
+    server.lines[LOC_A] = [
+      countLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, systemQty: 10, countedQty: 10 }),
+    ];
+    const save = screen.getByRole('button', { name: ts.saveCounted });
+    await user.click(save);
+
+    /* 미실사 줄(LOC_B)은 장부 수량으로 채워져 있어 함께 보낸다(사용자 결정 · omf-all-around#405). */
+    await waitFor(() => {
+      expect(server.puts.map((put) => put.locationId).sort()).toEqual([LOC_A, LOC_B]);
+    });
+    expect(server.puts.find((put) => put.locationId === LOC_A)?.lines.map((line) => line.countedQty)).toEqual([9]);
+    expect(await screen.findByRole('button', { name: ts.editSaved })).toBeInTheDocument();
+    expect(within(await inputTable()).getAllByRole('textbox', { name: /실물 수량/ })).toHaveLength(1);
+  });
+
+  it('[취소] — 고친 값이 있으면 버릴지 묻고, 버리면 다시 글자로 돌아간다', async () => {
+    const user = renderInput(savedServer());
+    await savedCell();
+
+    await user.click(screen.getByRole('button', { name: ts.editSaved }));
+    const [fieldA] = await qtyFields();
+    await user.clear(fieldA as HTMLInputElement);
+    await user.type(fieldA as HTMLInputElement, '9');
+    await user.click(screen.getByRole('button', { name: ts.cancelEditSaved }));
+
+    const leave = messages.common.unsavedLeave;
+    const confirm = await screen.findByRole('dialog', { name: leave.title });
+    await user.click(within(confirm).getByRole('button', { name: leave.confirm }));
+
+    expect(await savedCell()).toHaveTextContent('10 EA');
+    expect(screen.getByRole('button', { name: ts.editSaved })).toBeInTheDocument();
+  });
+});
+
+describe('CountRowInput — 이 실사의 다른 줄 · 장부 수량 채움(사용자 결정 · omf-all-around#405)', () => {
+  const server = (): Server => ({
+    lines: {
+      [LOC_A]: [uncountedLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, systemQty: 10 })],
+      [LOC_C]: [
+        uncountedLineResponse({ inventoryCountLineId: LINE_OTHER, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 4 }),
+        countLineResponse({ inventoryCountLineId: LINE_OTHER + 1, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 3, countedQty: 3 }),
+      ],
+    },
+    puts: [],
+    failPutAt: null,
+  });
+
+  it('고른 줄 뒤에 이 실사의 다른 줄이 같은 표로 붙고(센 줄은 글자), 미실사 줄은 장부 수량으로 채워져 바로 저장할 수 있다', async () => {
+    const srv = server();
+    const user = renderInput(srv);
+
+    const fields = await qtyFields();
+    expect(fields.map((field) => field.value)).toEqual(['10', '4']);
+    expect(screen.getAllByRole('table', { name: ts.inputTitle })).toHaveLength(1);
+    const save = screen.getByRole('button', { name: ts.saveCounted });
+    await waitFor(() => {
+      expect(save).toBeEnabled();
+    });
+
+    await user.click(save);
+    await waitFor(() => {
+      expect(srv.puts.map((put) => put.locationId).sort()).toEqual([LOC_A, LOC_C]);
+    });
+    /* 위치 하나를 통째로 바꾸는 저장 — 장부로 채운 줄(4)과 그 위치의 센 줄(3)을 함께 싣는다. */
+    expect(
+      srv.puts.find((put) => put.locationId === LOC_C)?.lines.map((line) => [line.inventoryCountLineId, line.countedQty]),
+    ).toEqual([
+      [LINE_OTHER, 4],
+      [LINE_OTHER + 1, 3],
+    ]);
+  });
+
+  it('남은 미실사 줄을 고쳐 넣으면 그 값으로 보낸다', async () => {
+    const srv = server();
+    const user = renderInput(srv);
+
+    const [, other] = await qtyFields();
+    await user.clear(other as HTMLInputElement);
+    await user.type(other as HTMLInputElement, '4');
+    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+
+    await waitFor(() => {
+      expect(srv.puts.find((put) => put.locationId === LOC_C)?.lines[0]?.countedQty).toBe(4);
+    });
+  });
+
+  it('저장해도 다른 줄이 표에서 빠지지 않고 같은 순서로 글자가 된다', async () => {
+    const srv: Server = { ...server(), applyPuts: true };
+    const user = renderInput(srv);
+
+    await qtyFields();
+    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+    expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
+
+    const table = await screen.findByRole('table', { name: ts.inputTitle });
+    await waitFor(() => {
+      expect(
+        [...table.querySelectorAll('.stock-status-count-saved')].map((cell) => cell.textContent),
+      ).toEqual(['10 EA', '4 EA', '3 EA']);
+    });
+    expect(within(table).queryAllByRole('textbox', { name: /실물 수량/ })).toHaveLength(0);
   });
 });

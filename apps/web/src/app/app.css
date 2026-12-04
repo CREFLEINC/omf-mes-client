@@ -49736,11 +49736,6 @@ dialog.stock-rejected-dialog {
 }
 
 /* 정보 탭 「실사 입력」(위치별) — 왼쪽에서 고른 줄의 LOT 을 굵게 · 강조색으로(그 위치의 다른 줄과 가른다 · 사용자 지시 2026-12-03). */
-.stock-status-count-input-table .stock-status-count-focus {
-  font-weight: 600;
-  color: var(--primary-text);
-}
-
 /* [실사 이력] 창 — 재고조정 창 · 일괄 폐기 창과 같은 넓은 창(사용자 지시 2026-12-03). 실사 목록 표는 창 폭에 맞춘다. */
 dialog.stock-status-count-history-dialog {
   width: min(80rem, calc(100vw - var(--space-8)));

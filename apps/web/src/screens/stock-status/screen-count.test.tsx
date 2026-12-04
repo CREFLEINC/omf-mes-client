@@ -349,8 +349,12 @@ describe('현황 관리 — 저장 안 한 실사 입력 버리기 확인(PR #18
     const table = await screen.findByRole('table');
     const rows = await within(table).findAllByRole('row');
     await user.click(within(rows[1] as HTMLElement).getAllByRole('cell')[1] as HTMLElement);
-    const qty = await screen.findByRole('textbox', { name: /실물 수량/ });
-    await user.type(qty, '5');
+    /* 실사 입력 표에는 이 실사의 다른 줄도 뒤에 붙는다 — 맨 앞(고른 줄)의 칸에 넣는다(omf-all-around#405). */
+    const inputTable = () =>
+      screen.findByRole('table', { name: messages.stocktaking.inStatus.inputTitle });
+    const [qty] = await within(await inputTable()).findAllByRole('textbox', { name: /실물 수량/ });
+    await user.clear(qty as HTMLElement);
+    await user.type(qty as HTMLElement, '5');
 
     await user.click(within(rows[2] as HTMLElement).getAllByRole('cell')[1] as HTMLElement);
     const leave = messages.common.unsavedLeave;
@@ -360,6 +364,6 @@ describe('현황 관리 — 저장 안 한 실사 입력 버리기 확인(PR #18
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: leave.title })).not.toBeInTheDocument();
     });
-    expect(screen.getByRole('textbox', { name: /실물 수량/ })).toHaveValue('5');
+    expect(within(await inputTable()).getAllByRole('textbox', { name: /실물 수량/ })[0]).toHaveValue('5');
   });
 });

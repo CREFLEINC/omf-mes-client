@@ -181,7 +181,11 @@ export const useCountLineSets = (
 };
 
 export const countFilterKey = (filter: CountLineFilter): string =>
-  'locationId' in filter ? `loc:${String(filter.locationId)}` : `item:${String(filter.itemId)}`;
+  'locationId' in filter
+    ? `loc:${String(filter.locationId)}`
+    : 'itemId' in filter
+      ? `item:${String(filter.itemId)}`
+      : 'whole';
 
 /** 조정 목록 한 쪽 크기 — 실사 하나에 걸린 조정은 많지 않다. */
 const ADJUSTMENT_PAGE_SIZE = 100;

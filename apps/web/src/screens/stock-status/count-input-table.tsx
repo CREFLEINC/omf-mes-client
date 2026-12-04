@@ -1,6 +1,6 @@
-import { Button, type Column, EmptyState, Table, TextField } from '@crefle/web-ui';
+import { type Column, EmptyState, Table, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useFitColumns } from '../../patterns/column-fit';
@@ -14,16 +14,11 @@ import type { CountInputRow } from './count-lines';
 const t = messages.stocktaking;
 const ts = t.inStatus;
 
-/** 묶음 하나에 이보다 줄이 많으면 앞 몇 줄만 펴 두고 나머지를 접는다(명세 7장 — 제품은 LOT이 많다). */
-const COLLAPSE_OVER = 5;
-const COLLAPSED_SHOWN = 3;
-
 /** ③ 실사 입력 표의 묶는 축 — 위치별은 품목, 품목별 · LOT별은 위치(명세 1-2). */
 export type InputGroupAxis = 'item' | 'location';
 
-type TableRow =
-  | { kind: 'line'; groupKey: string; row: CountInputRow }
-  | { kind: 'more'; groupKey: string; hidden: number };
+/** 표의 한 줄 — 줄은 접지 않고 모두 펴 보인다(사용자 지시 · omf-all-around#405). */
+type TableRow = { groupKey: string; row: CountInputRow };
 
 export interface CountInputTableProps {
   rows: readonly CountInputRow[];
@@ -34,8 +29,11 @@ export interface CountInputTableProps {
   /** 마감한 실사 — 입력칸 대신 저장된 값을 글자로 보인다. */
   isReadOnly: boolean;
   isLocked: boolean;
-  /** 왼쪽에서 고른 줄 — 접혀 있어도 늘 보인다. */
-  focusLineIds: ReadonlySet<number>;
+  /**
+   * 저장한 줄 — 입력칸 대신 실물 수량 · 차이 사유를 글자로만 보인다. [수정]을 누르면 비워 넘겨 다시 입력칸이 된다
+   * (사용자 결정 · omf-all-around#405).
+   */
+  savedLineIds?: ReadonlySet<number>;
   itemLabelOf: (itemId: number) => string;
   locationLabelOf: (locationId: number) => string;
   lotLabelOf: (lotId: number | null) => string;
@@ -60,7 +58,7 @@ export const CountInputTable = ({
   isBlind,
   isReadOnly,
   isLocked,
-  focusLineIds,
+  savedLineIds,
   itemLabelOf,
   locationLabelOf,
   lotLabelOf,
@@ -68,7 +66,8 @@ export const CountInputTable = ({
   onChangeQty,
   onChangeReason,
 }: CountInputTableProps) => {
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const isSavedRow = (row: CountInputRow): boolean =>
+    savedLineIds?.has(row.line.inventoryCountLineId) === true;
 
   const groups = new Map<string, CountInputRow[]>();
 
@@ -83,19 +82,7 @@ export const CountInputTable = ({
   const tableRows: TableRow[] = [];
 
   for (const [groupKey, list] of groups) {
-    const isCollapsed = list.length > COLLAPSE_OVER && !expanded.has(groupKey);
-    const shown = isCollapsed
-      ? list.filter(
-          (row, index) =>
-            index < COLLAPSED_SHOWN || row.isEdited || focusLineIds.has(row.line.inventoryCountLineId),
-        )
-      : list;
-
-    for (const row of shown) tableRows.push({ kind: 'line', groupKey, row });
-
-    if (isCollapsed && shown.length < list.length) {
-      tableRows.push({ kind: 'more', groupKey, hidden: list.length - shown.length });
-    }
+    for (const row of list) tableRows.push({ groupKey, row });
   }
 
   /* 묶음이 하나뿐이면(위치 하나 · 품목 하나) 묶음 머리 줄 없이 LOT만 펴 보인다 — 무엇의 줄인지는 위 고르기 · 안내 줄이 말한다(사용자 시안 2026-12-03). */
@@ -106,15 +93,20 @@ export const CountInputTable = ({
       ? locationLabelOf(row.line.locationId)
       : lotLabelOf(row.line.lotId);
 
+  /* 첫 칸은 LOT 번호만 — 품목(코드 · 이름)은 칸에 올리면 보이는 풀이로 둔다(남은 미실사 줄이 섞여도 · 사용자 지시 omf-all-around#405). */
+  const targetTitleOf = (row: CountInputRow): string =>
+    `${itemLabelOf(row.line.itemId)} · ${targetLabelOf(row)}`;
+
   const lineCell = (render: (row: CountInputRow) => ReactNode) => (entry: TableRow) =>
-    entry.kind === 'line' ? render(entry.row) : null;
+    render(entry.row);
 
   /* 수량 옆 단위 — 단위를 아직 모르면 수량만(omf-all-around#405). */
   const withUom = (qty: number | string, row: CountInputRow): string =>
     row.uomCode === null ? String(qty) : `${String(qty)} ${row.uomCode}`;
 
   /* 차이 사유가 필요한 줄이 하나라도 있으면 열 이름에 필수 표시(omf-all-around#405). */
-  const isReasonColumnRequired = !isReadOnly && rows.some((row) => row.isReasonRequired);
+  const isReasonColumnRequired =
+    !isReadOnly && rows.some((row) => row.isReasonRequired && !isSavedRow(row));
 
   const firstColumn: Column<TableRow> = {
     key: 'target',
@@ -127,30 +119,13 @@ export const CountInputTable = ({
         : ts.columns.locationLot,
     width: '160px',
     align: 'center',
-    render: (entry) =>
-      entry.kind === 'more' ? (
-        <Button
-          variant="text"
-          size="sm"
-          onClick={() => {
-            setExpanded((prev) => new Set([...prev, entry.groupKey]));
-          }}
-        >
-          {ts.moreLots(entry.hidden)}
-        </Button>
-      ) : (
-        <span
-          title={targetLabelOf(entry.row)}
-          className={
-            focusLineIds.has(entry.row.line.inventoryCountLineId)
-              ? 'stock-status-count-focus'
-              : undefined
-          }
-        >
-          {isSingleLot || isFlat ? '' : '└ '}
-          {targetLabelOf(entry.row)}
-        </span>
-      ),
+    /* 고른 줄은 맨 앞에 둘 뿐 색으로 강조하지 않는다(사용자 지시 · omf-all-around#405). */
+    render: (entry) => (
+      <span title={targetTitleOf(entry.row)}>
+        {isSingleLot || isFlat ? '' : '└ '}
+        {targetLabelOf(entry.row)}
+      </span>
+    ),
   };
 
   const systemColumn: Column<TableRow> = {
@@ -200,6 +175,10 @@ export const CountInputTable = ({
       align: 'center',
       render: lineCell((row) => {
         if (isReadOnly) return row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty;
+        if (isSavedRow(row)) {
+          /* 저장한 값은 글자로만(「저장됨」 표시 없이 · 사용자 지시 omf-all-around#405). */
+          return <span className="stock-status-count-saved">{withUom(row.line.countedQty, row)}</span>;
+        }
 
         return (
           <div
@@ -249,7 +228,7 @@ export const CountInputTable = ({
       width: '224px',
       align: 'center',
       render: lineCell((row) => {
-        if (isReadOnly) {
+        if (isReadOnly || isSavedRow(row)) {
           return row.line.varianceReasonCode === null
             ? t.values.empty
             : (reasonOptions.find((option) => option.value === row.line.varianceReasonCode)
@@ -352,11 +331,7 @@ export const CountInputTable = ({
         aria-label={ts.inputTitle}
         columns={fit.columns}
         rows={tableRows}
-        getRowId={(entry) =>
-          entry.kind === 'line'
-            ? String(entry.row.line.inventoryCountLineId)
-            : `more:${entry.groupKey}`
-        }
+        getRowId={(entry) => String(entry.row.line.inventoryCountLineId)}
         groupBy={isSingleLot || isFlat ? undefined : (entry) => entry.groupKey}
         renderGroupHeader={isSingleLot || isFlat ? undefined : (key) => groupHeader(key)}
         empty={<EmptyState size="sm" title={t.empty.noLinesTitle} />}

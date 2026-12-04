@@ -3,19 +3,23 @@ import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
+import { useDeselectConfirm } from '../../patterns/deselect-confirm';
 import { SaveErrorBanner } from '../../patterns/master';
 import {
   isVarianceReasonListPending,
   toCodeOptionSets,
   useStocktakingCodeLists,
 } from '../stocktaking/code-options';
+import { DiscardConfirmDialog } from '../stocktaking/discard-confirm-dialog';
 import { useItemNames } from '../stocktaking/lookups';
 import { CountInputTable, type InputGroupAxis } from './count-input-table';
 import {
   editedLocationIds,
+  hasEditedLine,
   hasForeignChange,
   inputBlockReason,
   toInputRows,
+  withPrefillDrafts,
   type CountLine,
 } from './count-lines';
 import {
@@ -46,6 +50,7 @@ export type CountTarget =
   | { kind: 'lot'; itemId: number; lotId: number | null };
 
 const EMPTY_LOCKED: ReadonlySet<number> = new Set();
+const WHOLE_COUNT = { wholeCount: true } as const;
 
 const firstErrorOf = (results: readonly LocationSaveResult[]): ApiError | null =>
   results.find((result) => result.error !== undefined)?.error ?? null;
@@ -106,23 +111,57 @@ export const CountRowInput = ({
   const locked = useLockedCountLineIds(inventoryCountId);
   const lockedIds = locked.data ?? EMPTY_LOCKED;
 
-  const itemIds = [...new Set(targetLines.map((line) => line.itemId))];
+  /*
+   * 고른 줄 밖의 이 실사의 다른 줄(사용자 결정 · omf-all-around#405) — 같은 자리에서 마저 세어 마감이 막힌 「실사하지 않은 항목」을
+   * 풀 수 있게 같은 표 뒤쪽에 둔다. 센 줄도 함께 둬 저장한 뒤에도 줄이 빠지거나 자리를 바꾸지 않는다(순서는 서버 순서 —
+   * 위치 · 품목 · LOT). 저장 권한이 없으면 부르지 않는다(입력할 수 없다).
+   */
+  const otherSet = useCountLineSet(isReadOnly ? null : inventoryCountId, WHOLE_COUNT);
+  const targetIds = new Set(targetLines.map((line) => line.inventoryCountLineId));
+  const otherLines = (otherSet.data?.items ?? []).filter(
+    (line) => !targetIds.has(line.inventoryCountLineId),
+  );
+  const shownLines = [...targetLines, ...otherLines];
+
+  const itemIds = [...new Set(shownLines.map((line) => line.itemId))];
   const itemNames = useItemNames(itemIds, itemIds.length > 0);
   const uomScales = useUomScales();
-  const lotNumberOf = useLotNumbers(targetLines);
+  const lotNumberOf = useLotNumbers(shownLines);
 
-  const inputRows = toInputRows({
-    lines: targetLines,
+  /*
+   * 저장한 줄은 글자로 보인다 — [수정]을 누르면 이 입력의 저장한 줄이 다시 입력칸이 된다(저장된 값을 채워 둔다). 저장하면 다시
+   * 글자로 돌아간다(사용자 결정 · omf-all-around#405). 조정에 쓰여 잠긴 줄은 종전대로 잠근 칸으로 둔다.
+   */
+  const [isEditingSaved, setEditingSaved] = useState(false);
+  const savedLines = shownLines.filter(
+    (line) => line.counted && !lockedIds.has(line.inventoryCountLineId),
+  );
+  const savedLineIds: ReadonlySet<number> = isEditingSaved
+    ? EMPTY_LOCKED
+    : new Set(
+        savedLines
+          .filter((line) => !(line.inventoryCountLineId in state.drafts))
+          .map((line) => line.inventoryCountLineId),
+      );
+  const discardConfirm = useDeselectConfirm((props) => <DiscardConfirmDialog {...props} />);
+
+  /*
+   * 고른 줄(앞) + 이 실사의 다른 줄(뒤)을 한 표에 — 묶음 규칙은 그대로, 줄은 접지 않는다. 미실사 줄은 장부 수량으로 채워 둔다
+   * (블라인드 제외 · 사용자 결정 omf-all-around#405).
+   */
+  const allRows = toInputRows({
+    lines: shownLines,
     drafts: state.drafts,
     isBlind,
     lockedLineIds: lockedIds,
     uomOf: uomScales,
+    prefillBook: !isReadOnly,
   });
   const save = useCountLocationSave(inventoryCountId);
   const blockReason =
     lineSet.data !== undefined && !lineSet.data.isComplete
       ? t.actionReasons.saveTruncated
-      : inputBlockReason(inputRows, isVarianceReasonListPending(codeOptions));
+      : inputBlockReason(allRows, isVarianceReasonListPending(codeOptions));
 
   /* 저장 결과는 그 실사 · 대상에 매인 사실이다 — 바뀌면 거둔다. */
   const [saveResults, setSaveResults] = useState<LocationSaveResult[]>([]);
@@ -130,6 +169,7 @@ export const CountRowInput = ({
 
   useEffect(() => {
     setSaveResults([]);
+    setEditingSaved(false);
   }, [inventoryCountId, targetKey]);
 
   const locationLabelOf = (locationId: number): string =>
@@ -146,11 +186,13 @@ export const CountRowInput = ({
 
     setSaveResults([]);
 
+    /* 장부로 채워 둔 줄도 친 줄과 같이 보낸다 — 화면의 입력 상태(버리기 확인)에는 넣지 않는다. */
+    const sending = withPrefillDrafts(allRows, state.drafts, state.starts);
     const outcome = await save.save({
       locationIds,
-      drafts: state.drafts,
+      drafts: sending.drafts,
       isBlind,
-      starts: state.starts,
+      starts: sending.starts,
     });
 
     state.clearDrafts(outcome.savedLineIds);
@@ -158,16 +200,14 @@ export const CountRowInput = ({
 
     if (outcome.results.every((result) => result.ok)) {
       toast.show({ variant: 'success', description: ts.savedToast });
+      setEditingSaved(false);
     }
   };
 
   const failed = saveResults.filter((result) => !result.ok);
   const groupAxis: InputGroupAxis = target.kind === 'location' ? 'item' : 'location';
-  const focusIds = new Set(
-    targetLines.filter(isFocusLine).map((line) => line.inventoryCountLineId),
-  );
   const isFocusMissing =
-    target.kind === 'location' && target.focus !== null && focusIds.size === 0;
+    target.kind === 'location' && target.focus !== null && !targetLines.some(isFocusLine);
   const saveReasonId = `${idRoot}-save`;
   const title = targetTitle === null ? ts.inputTitle : ts.inputTitleOf(targetTitle);
 
@@ -180,11 +220,41 @@ export const CountRowInput = ({
         loading={save.isSaving}
         aria-describedby={blockReason === null ? undefined : saveReasonId}
         onClick={() => {
-          void submitSave(editedLocationIds(inputRows));
+          void submitSave(editedLocationIds(allRows));
         }}
       >
         {ts.saveCounted}
       </Button>
+      {!isEditingSaved && savedLineIds.size > 0 && (
+        <Button
+          size="sm"
+          variant="outlined"
+          leadingIcon={<Icon name="edit" size={18} aria-hidden="true" />}
+          disabled={save.isSaving}
+          onClick={() => {
+            setEditingSaved(true);
+          }}
+        >
+          {ts.editSaved}
+        </Button>
+      )}
+      {isEditingSaved && (
+        <Button
+          size="sm"
+          variant="outlined"
+          className="app-button-neutral"
+          disabled={save.isSaving}
+          onClick={() => {
+            /* 고친 값이 있으면 버릴지 묻는다(다른 줄로 옮길 때와 같은 확인). */
+            discardConfirm.request(hasEditedLine(state.drafts, savedLines), () => {
+              state.clearDrafts(savedLines.map((line) => line.inventoryCountLineId));
+              setEditingSaved(false);
+            });
+          }}
+        >
+          {ts.cancelEditSaved}
+        </Button>
+      )}
       {blockReason !== null && (
         <span id={saveReasonId} className="visually-hidden">
           {blockReason}
@@ -196,7 +266,14 @@ export const CountRowInput = ({
   return (
     <DetailBlock
       title={title}
-      titleInfo={[targetTitle, ts.inputNote].filter((part) => part !== null).join(' · ')}
+      titleInfo={[
+        targetTitle,
+        ts.inputNote,
+        isBlind || isReadOnly ? null : ts.prefillNote,
+        otherLines.length > 0 ? ts.remainingNote : null,
+      ]
+        .filter((part) => part !== null)
+        .join(' · ')}
       divided
       actions={isReadOnly ? undefined : saveButton}
     >
@@ -227,26 +304,26 @@ export const CountRowInput = ({
             </p>
           )}
           {locked.isError && <p className="field-note">{ts.lockedFailed}</p>}
-          {targetLines.length > 0 && (
+          {shownLines.length > 0 && (
             <CountInputTable
-              rows={inputRows}
+              rows={allRows}
               groupAxis={groupAxis}
-              isSingleLot={target.kind === 'lot'}
+              isSingleLot={target.kind === 'lot' && otherLines.length === 0}
               isBlind={isBlind}
               isReadOnly={isReadOnly}
               isLocked={save.isSaving}
-              focusLineIds={focusIds}
+              savedLineIds={savedLineIds}
               itemLabelOf={itemLabelOf}
               locationLabelOf={locationLabelOf}
               lotLabelOf={lotLabelOf}
               reasonOptions={codeOptions.varianceReason}
               onChangeQty={(lineId, text) => {
-                const line = targetLines.find((entry) => entry.inventoryCountLineId === lineId);
+                const line = shownLines.find((entry) => entry.inventoryCountLineId === lineId);
 
                 if (line !== undefined) state.changeQty(line, text);
               }}
               onChangeReason={(lineId, code) => {
-                const line = targetLines.find((entry) => entry.inventoryCountLineId === lineId);
+                const line = shownLines.find((entry) => entry.inventoryCountLineId === lineId);
 
                 if (line !== undefined) state.changeReason(line, code);
               }}
@@ -254,6 +331,7 @@ export const CountRowInput = ({
           )}
         </>
       )}
+      {discardConfirm.dialog}
 
       {saveResults.length > 0 && (saveResults.length > 1 || failed.length > 0) && (
         <div role="status" aria-label={ts.saveResultTitle} className="inspection-hub-counts">

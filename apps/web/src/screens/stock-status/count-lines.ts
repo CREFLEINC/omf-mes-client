@@ -5,6 +5,7 @@ import { runRequest } from '../../patterns/request';
 import {
   parseCountedQty,
   parseVarianceReason,
+  type LineDraftEntry,
   type LineDrafts,
   type QtyParse,
   type ReasonParse,
@@ -40,7 +41,8 @@ export interface CountLine extends CountLineView {
 }
 
 /** 실사 줄을 무엇으로 좁혀 읽는가 — 위치 하나 · 품목 하나(서버 조건 그대로). */
-export type CountLineFilter = { locationId: number } | { itemId: number };
+/** `wholeCount` — 실사 전체 줄(실사 입력의 「이 실사의 다른 줄」 · omf-all-around#405). 서버에는 조건 없이 묻는다. */
+export type CountLineFilter = { locationId: number } | { itemId: number } | { wholeCount: true };
 
 /** 한 조건의 실사 줄 전부. `isComplete`가 거짓이면 쪽을 끝까지 읽지 못했다(저장을 막는다). */
 export interface CountLineSet {
@@ -67,7 +69,7 @@ export const fetchAllCountLines = async (
       client.GET('/inventory/counts/{inventoryCountId}/lines', {
         params: {
           path: { inventoryCountId },
-          query: { ...filter, page, size: LOCATION_LINE_PAGE_SIZE },
+          query: { ...('wholeCount' in filter ? {} : filter), page, size: LOCATION_LINE_PAGE_SIZE },
         },
       }),
     );
@@ -195,6 +197,11 @@ export interface CountInputRow {
   /** 입력한 수량으로 계산한 차이 — 표의 「차이」 칸이 이것을 보인다(`liveVarianceOf`). */
   liveVariance: number | null;
   isEdited: boolean;
+  /**
+   * 미실사 줄에 장부 수량을 처음 값으로 채워 둔 줄(블라인드 아님 · 사용자가 아직 손대지 않음 · omf-all-around#405).
+   * 저장하면 보낸다(장부대로 센 것으로 남는다) — 버리기 확인은 띄우지 않는다(초안이 없다).
+   */
+  isPrefilled: boolean;
   /** 취소되지 않은 차이 조정이 걸려 있어 고칠 수 없다(명세 10-2). */
   isLocked: boolean;
   /** 줄 단위 코드(장부 · 차이 · 실물 수량 옆에 붙인다 · omf-all-around#405). 아직 모르면 `null`. */
@@ -206,6 +213,8 @@ export interface InputRowsInput {
   drafts: LineDrafts;
   isBlind: boolean;
   lockedLineIds: ReadonlySet<number>;
+  /** 미실사 줄을 장부 수량으로 채워 보인다(블라인드는 장부를 몰라 채우지 않는다). */
+  prefillBook?: boolean;
   /** 줄 단위의 코드 · 소수 자릿수 — 넘친 수량을 서버에 보내기 전에 칸 오류로 막는다(QA C4). */
   uomOf?: UomScaleOf;
 }
@@ -237,15 +246,61 @@ export const limitCountedQty = (
     : qty;
 };
 
+const isPrefillLine = ({
+  line,
+  drafts,
+  isBlind,
+  lockedLineIds,
+  prefillBook,
+}: {
+  line: CountLine;
+  drafts: LineDrafts;
+  isBlind: boolean;
+  lockedLineIds: ReadonlySet<number>;
+  prefillBook: boolean;
+}): boolean =>
+  prefillBook &&
+  !isBlind &&
+  !line.counted &&
+  line.systemQty !== null &&
+  drafts[line.inventoryCountLineId] === undefined &&
+  !lockedLineIds.has(line.inventoryCountLineId);
+
+/**
+ * 저장할 때 장부로 채워 둔 줄을 초안 · 시작 값으로 올린다 — 사용자가 친 줄과 같은 길(`planLocationSave` · 남의 변경 확인)로
+ * 보내지게(omf-all-around#405). 화면의 입력 상태(버리기 확인)에는 넣지 않는다.
+ */
+export const withPrefillDrafts = (
+  rows: readonly CountInputRow[],
+  drafts: LineDrafts,
+  starts: LineStarts,
+): { drafts: LineDrafts; starts: LineStarts } => {
+  const prefilled = rows.filter((row) => row.isPrefilled);
+
+  if (prefilled.length === 0) return { drafts, starts };
+
+  const nextDrafts: Record<number, LineDraftEntry> = { ...drafts };
+  const nextStarts: Record<number, LineStart> = { ...starts };
+
+  for (const { line, qtyText } of prefilled) {
+    nextDrafts[line.inventoryCountLineId] = { countedQty: qtyText, varianceReason: '' };
+    nextStarts[line.inventoryCountLineId] ??= lineStartOf(line);
+  }
+
+  return { drafts: nextDrafts, starts: nextStarts };
+};
+
 export const toInputRows = ({
   lines,
   drafts,
   isBlind,
   lockedLineIds,
   uomOf,
+  prefillBook = false,
 }: InputRowsInput): CountInputRow[] =>
   lines.map((line) => {
-    const qtyText = qtyTextOf(drafts, line);
+    const isPrefilled = isPrefillLine({ line, drafts, isBlind, lockedLineIds, prefillBook });
+    const qtyText = isPrefilled ? String(line.systemQty) : qtyTextOf(drafts, line);
     const reasonCode = reasonCodeOf(drafts, line);
     const uom = uomOf?.(line.uomId);
     const qty = limitCountedQty(parseCountedQty(qtyText), qtyText, uom);
@@ -262,7 +317,8 @@ export const toInputRows = ({
       isReasonRequired: isReasonRequired({ isBlind, systemQty: line.systemQty, qty }),
       isVarianceStale: isVarianceStale({ savedQty: line.countedQty, counted: line.counted, qty }),
       liveVariance: liveVarianceOf({ isBlind, systemQty: line.systemQty, qty }),
-      isEdited: isLineToSave(drafts, line),
+      isEdited: isPrefilled || isLineToSave(drafts, line),
+      isPrefilled,
       isLocked: lockedLineIds.has(line.inventoryCountLineId),
       uomCode: uom?.code ?? null,
     };
