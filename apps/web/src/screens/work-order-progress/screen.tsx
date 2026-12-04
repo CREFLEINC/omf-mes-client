@@ -27,6 +27,7 @@ import {
 } from './filters';
 import { useItemNames, useProcessLookup, useProductionLineLookup, useShiftLookup } from './lookups';
 import { PageNav } from './page-nav';
+import { useFitToViewport } from '../../patterns/po-board';
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { readPageSizeParam, toPageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
 import { toPageView } from './pagination';
@@ -224,6 +225,13 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
     };
   };
   /* 상태 선택지를 받는 동안 미룬 조회도 받는 중으로 본다 — 빈 목록 안내가 번쩍 보이지 않게. */
+  /*
+   * 목록 묶음(상태 줄 · 표 · 쪽 이동)은 창 아래 끝에서 멈추고 줄은 표 안에서 구른다(사용자 지시 2026-12-05 — 다른 화면과
+   * 같게). 보기(표 · 일정)나 「마지막 쪽 너머」 안내가 바뀌면 다시 잰다.
+   */
+  const { splitRef: listGroupRef, aboveRef: filterPaneRef } = useFitToViewport(
+    `${view}-${String(pageView.isBeyondLast)}`,
+  );
   const isListLoading = (list.isPending && list.fetchStatus !== 'idle') || statusCodes === null;
 
   return (
@@ -247,7 +255,11 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
           />
         </div>
 
-        <section className="pane work-order-progress-pane" aria-label={t.filters.legend}>
+        <section
+          ref={filterPaneRef}
+          className="pane work-order-progress-pane"
+          aria-label={t.filters.legend}
+        >
           {/* ⛔ 결과가 없어도 조건 줄을 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
           <ProgressFilterBar
             appliedFilters={filters}
@@ -280,7 +292,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
           </div>
         )}
 
-        <div className="work-order-progress-list-group">
+        <div ref={listGroupRef} className="work-order-progress-list-group">
           {/* 상태 조건 칩(C-17)과 보기 전환을 한 줄에 — 칩은 왼쪽, 전환은 오른쪽 끝. */}
           <div className="work-order-progress-list-head">
             <StatusFilter

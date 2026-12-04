@@ -40,6 +40,7 @@ import {
   rememberWorklistSearch,
   toWorklistSearchParams,
 } from './worklist-filters';
+import { useFitToViewport } from '../../patterns/po-board';
 import { WorklistFilterBar } from './worklist-filter-bar';
 import { deriveWorklistState, type WorklistDerived } from './worklist-model';
 import { useWorklist, useWorklistCount, type WorklistFilters } from './worklist-queries';
@@ -147,6 +148,13 @@ export const ProductionOrderScreen = ({
   };
   const liveRows = facts.map(toRow);
   const showingResultRows = resultFilter !== null;
+  /*
+   * 목록 상자는 창 아래 끝에서 멈추고 줄은 상자 안에서 구른다(사용자 지시 2026-12-05 — 다른 화면과 같게). 고르기 줄 ·
+   * 배포 결과 줄이 생기거나 없어지면 상자 윗변이 바뀌어 다시 잰다.
+   */
+  const { splitRef: listPaneRef, aboveRef: filterPaneRef } = useFitToViewport(
+    `${String(multiSelect)}-${String(checked.length > 0)}-${String(showingResultRows)}`,
+  );
   const activeResultFilter = resultFilter;
   const rows =
     resultFilter === null
@@ -362,7 +370,11 @@ export const ProductionOrderScreen = ({
           }}
         />
       )}
-      <section className="pane erp-wo-filter-pane filter-field-surface" aria-label={t.filters.pane}>
+      <section
+        ref={filterPaneRef}
+        className="pane erp-wo-filter-pane filter-field-surface"
+        aria-label={t.filters.pane}
+      >
         <WorklistFilterBar
           applied={{ ...filters, plant }}
           /* 처리 상태 선택지는 이름만 — 이름 뒤 건수는 달지 않는다(사용자 지시 2026-12-05). */
@@ -431,7 +443,7 @@ export const ProductionOrderScreen = ({
           </div>
         </section>
       )}
-      <section className="pane erp-wo-list-pane" aria-label={t.list.pane}>
+      <section ref={listPaneRef} className="pane erp-wo-list-pane" aria-label={t.list.pane}>
         {showingResultRows && (
           <div className="section-heading-row erp-wo-result-scope">
             <h2 className="section-title">
