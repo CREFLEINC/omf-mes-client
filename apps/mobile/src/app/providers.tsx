@@ -5,6 +5,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useMemo, type ReactNode } from 'react';
 
 import { ApiClientProvider } from '../patterns/api-context';
+import { useProbeWhileSilent } from '../patterns/online-status';
 import { DeviceRegistrationProvider } from '../patterns/device-registration';
 import { LocalNetworkProvider } from '../patterns/local-network';
 import { OutboxProvider } from '../patterns/outbox';
@@ -50,12 +51,20 @@ const RegainWatch = () => {
   return null;
 };
 
+/* 못 닿은 뒤 다시 닿는지 본다. 보낼 요청이 없는 화면(기기 등록)에서도 표시가 돌아오게 한다. */
+const ServerProbe = ({ baseUrl }: { baseUrl: string }) => {
+  useProbeWhileSilent(baseUrl);
+
+  return null;
+};
+
 export const AppProviders = ({ apiClient, children }: AppProvidersProps) => {
   const sendOutboxEntry = useMemo(() => createOutboxTransport(apiClient), [apiClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <RegainWatch />
+      <ServerProbe baseUrl={apiClient.baseUrl} />
       <ApiClientProvider client={apiClient}>
         <DeviceRegistrationProvider>
           <LocalNetworkProvider>

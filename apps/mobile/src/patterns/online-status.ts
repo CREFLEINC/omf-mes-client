@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 const listeners = new Set<() => void>();
 
@@ -79,8 +79,9 @@ export const useOnlineStatus = (): boolean =>
  * 정의). 랜선이 빠져도 같은 기기의 서버에는 닿고, 반대로 기기가 망에 붙어 있어도 우리
  * 서버에는 못 닿을 수 있다 - 방화벽, 평문 차단, 주소 오설정, 서버 정지. 실측으로 겪었다.
  *
- * ⛔ 주기적으로 찔러 보지 않는다. 앱이 늘 요청을 보내 신호가 저절로 갱신되고, 찌르기가
- * 성공해도 업무 쓰기는 권한·범위 때문에 실패할 수 있어 같은 오해가 되풀이된다.
+ * ⛔ 닿을 때는 찔러 보지 않는다. 앱이 보내는 요청으로 신호가 저절로 갱신된다. 못 닿은 뒤에만
+ * `useProbeWhileSilent` 가 상태 확인을 보낸다 - 그 화면이 더 보낼 요청이 없으면 오프라인에서
+ * 영영 못 돌아온다(기기 등록 화면, 2026-12-04).
  *
  * ⛔ 화면 갈래를 가르는 데 쓰지 않는다. 이 값은 보이기만 한다.
  */
@@ -90,3 +91,100 @@ export const useServerReachable = (): boolean =>
     () => navigator.onLine && answered,
     () => true,
   );
+
+/**
+ * 연결 표시의 세 갈래(사용자 지시 2026-12-04).
+ *
+ * - `online` 서버에 닿는다
+ * - `offline` 기기가 망에 붙어 있지 않다 - 와이파이를 볼 일이다
+ * - `server-down` 기기는 망에 붙어 있는데 서버가 답하지 않는다 - 서버 · 주소를 볼 일이다
+ *
+ * 둘을 하나의 「오프라인」으로 보이면, 와이파이는 멀쩡한데 서버가 멈춘 것을 작업자가 기기 탓으로
+ * 읽는다.
+ */
+export type Connection = 'online' | 'offline' | 'server-down';
+
+const connectionNow = (): Connection =>
+  !navigator.onLine ? 'offline' : answered ? 'online' : 'server-down';
+
+/** 연결 표시에 쓰는 값. `useServerReachable` 과 같은 신호를 갈래로 나눠 보인다. */
+export const useConnection = (): Connection =>
+  useSyncExternalStore(subscribe, connectionNow, () => 'online');
+
+/** 못 닿는 동안 상태 확인을 보내는 간격. 등록 화면에서 기다리는 사람이 답답하지 않을 만큼. */
+const PROBE_INTERVAL_MS = 5_000;
+
+/** 한 번의 상태 확인을 기다리는 한도. 넘으면 다음 차례에 다시 보낸다. */
+const PROBE_TIMEOUT_MS = 5_000;
+
+/**
+ * 상태 확인 경로(`/health`)를 한 번 부른다. 답이 오면(상태 코드와 상관없이) 닿은 것이다.
+ *
+ * 업무 요청과 같은 방식(cors)으로 부른다 - 서버가 CORS 를 주지 않아 업무 요청이 막히는데
+ * 여기서만 닿았다고 하면 표시가 온라인 · 오프라인을 오간다.
+ */
+export const probeServer = async (
+  baseUrl: string,
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs: number = PROBE_TIMEOUT_MS,
+): Promise<void> => {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  /* 네이티브 요청(CapacitorHttp)은 중단 신호를 받지 않을 수 있어 한도를 따로 건다. */
+  const timedOut = new Promise<false>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(false);
+    }, timeoutMs);
+  });
+
+  const reached = fetchImpl(`${baseUrl}/health`, {
+    cache: 'no-store',
+    signal: controller.signal,
+  }).then(
+    () => true,
+    () => false,
+  );
+
+  try {
+    if (await Promise.race([reached, timedOut])) {
+      noteServerAnswered();
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/**
+ * 서버에 못 닿는 동안만 몇 초마다 상태 확인을 보낸다. 답이 오면 표시가 온라인으로 돌아오고,
+ * 그 신호로 멈춘 조회도 다시 받는다(`useRefetchOnRegain`).
+ *
+ * 기기가 망에서 떨어져 있으면 보내지 않는다 - 다시 붙으면 `online` 신호가 따로 온다. 앞선 확인이
+ * 아직 안 끝났으면 겹쳐 보내지 않는다.
+ */
+export const useProbeWhileSilent = (
+  baseUrl: string,
+  options: { intervalMs?: number; fetchImpl?: typeof fetch } = {},
+): void => {
+  const reachable = useServerReachable();
+  const { intervalMs = PROBE_INTERVAL_MS, fetchImpl } = options;
+
+  useEffect(() => {
+    if (reachable) return;
+
+    let running = false;
+    const id = setInterval(() => {
+      if (running || !navigator.onLine) return;
+
+      running = true;
+      void probeServer(baseUrl, fetchImpl).finally(() => {
+        running = false;
+      });
+    }, intervalMs);
+
+    return () => {
+      clearInterval(id);
+    };
+  }, [baseUrl, fetchImpl, intervalMs, reachable]);
+};

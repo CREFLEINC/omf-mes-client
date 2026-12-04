@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { noteServerAnswered } from '../../patterns/online-status';
 import { currentPlantId } from '../../patterns/plant';
 import type { QrCamera } from '../../patterns/qr-camera';
 import { DeviceRegistrationScreen } from './screen';
@@ -566,6 +567,41 @@ describe('기기 등록 화면', () => {
     expect(await screen.findByText('연결되지 않아 등록할 수 없습니다')).toBeInTheDocument();
     expect(screen.queryByText('모바일 기기용 등록 코드가 아닙니다')).not.toBeInTheDocument();
     expect(keystore.token).toBeNull();
+  });
+
+  /* 한 번 못 닿았다고 「연결 안 됨」에 갇히면 연결이 돌아와도 다시 넣을 수 없다(2026-12-04). */
+  it('못 닿은 뒤 다시 닿으면 「연결 안 됨」을 풀고 다시 넣게 한다', async () => {
+    renderWithProviders(<DeviceRegistrationScreen camera={stubCamera()} />, {
+      fetch: createStubFetch([
+        {
+          match: (request: Request) =>
+            new URL(request.url).pathname === `/mdm/terminals/${TERMINAL_ID}`,
+          respond: () => {
+            throw new TypeError('Failed to fetch');
+          },
+        },
+      ]),
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: '등록 코드 직접 입력' }));
+    fireEvent.change(screen.getByLabelText('등록 코드'), {
+      target: { value: REGISTRATION_TOKEN },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '등록 코드로 등록' }));
+
+    expect(await screen.findByText('연결되지 않아 등록할 수 없습니다')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '등록 코드로 등록' })).toBeDisabled();
+
+    /* 셸의 상태 확인이 답을 받은 자리다. */
+    act(() => {
+      noteServerAnswered();
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByText('연결되지 않아 등록할 수 없습니다')).not.toBeInTheDocument();
+    });
+    expect(screen.getByLabelText('등록 코드')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '등록 코드로 등록' })).toBeEnabled();
   });
 
   it('끊긴 상태에서는 카메라를 열지 않고 이유를 말한다', async () => {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useDeviceRegistration } from '../../patterns/device-registration';
-import { useOnlineStatus } from '../../patterns/online-status';
+import { useOnlineStatus, useServerReachable } from '../../patterns/online-status';
 import { toApiError } from '../../patterns/request';
 import { rememberPlant } from '../../patterns/plant';
 import { createMlkitQrCamera, type QrCamera } from '../../patterns/qr-camera';
@@ -39,6 +39,7 @@ export interface RegistrationFlowOptions {
 
 export const useRegistrationFlow = ({ camera }: RegistrationFlowOptions = {}): RegistrationFlow => {
   const online = useOnlineStatus();
+  const reachable = useServerReachable();
   const { register } = useDeviceRegistration();
   const { client } = useApiClient();
 
@@ -47,6 +48,8 @@ export const useRegistrationFlow = ({ camera }: RegistrationFlowOptions = {}): R
   const [attempt, setAttempt] = useState(0);
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const busyRef = useRef(false);
+  /** 등록 요청이 서버에 못 닿아 「연결 안 됨」이 됐다. 기기 연결이 끊겨 된 것과 가른다. */
+  const unreachedRef = useRef(false);
   const closeRef = useRef<(() => Promise<void>) | null>(null);
   const cameraRef = useRef<QrCamera | null>(null);
   cameraRef.current ??= camera ?? createMlkitQrCamera();
@@ -60,6 +63,7 @@ export const useRegistrationFlow = ({ camera }: RegistrationFlowOptions = {}): R
   const retry = useCallback(() => {
     stopCamera();
     busyRef.current = false;
+    unreachedRef.current = false;
     setTerminal(null);
     setPhase('preparing');
     setCameraEnabled(true);
@@ -141,7 +145,9 @@ export const useRegistrationFlow = ({ camera }: RegistrationFlowOptions = {}): R
     })().catch((error: unknown) => {
       busyRef.current = false;
       setTerminal(null);
-      setPhase(toApiError(error).kind === 'network' ? 'offline' : 'rejected');
+      const unreached = toApiError(error).kind === 'network';
+      unreachedRef.current = unreached;
+      setPhase(unreached ? 'offline' : 'rejected');
     });
   }, [client, online, register, stopCamera]);
 
@@ -200,6 +206,25 @@ export const useRegistrationFlow = ({ camera }: RegistrationFlowOptions = {}): R
       stopCamera();
     };
   }, [acceptCode, attempt, cameraEnabled, online, stopCamera]);
+
+  /*
+   * 다시 닿으면 「연결 안 됨」을 푼다. 풀지 않으면 연결이 돌아와도 [등록 코드로 등록]이 잠긴 채
+   * 남는다(2026-12-04). 닿는지는 셸이 못 닿은 동안 보내는 상태 확인이 알려 준다.
+   *
+   * 기기 연결이 끊겨 된 「연결 안 됨」은 카메라 쪽이 다시 붙을 때 스스로 연다 - 직접 입력 중이면
+   * 열 카메라가 없어 여기서 푼다. 등록 요청이 못 닿아 된 것은 카메라가 이미 닫혀 있어 다시 연다.
+   */
+  useEffect(() => {
+    if (!online || !reachable || phase !== 'offline' || busyRef.current) return;
+
+    if (cameraEnabled) {
+      if (!unreachedRef.current) return;
+      setAttempt((count) => count + 1);
+    }
+
+    unreachedRef.current = false;
+    setPhase('preparing');
+  }, [cameraEnabled, online, phase, reachable]);
 
   return { phase, terminal, retry, submitCode, startCamera, showManualEntry, cameraEnabled };
 };
