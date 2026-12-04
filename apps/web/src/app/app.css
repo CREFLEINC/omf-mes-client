@@ -49700,7 +49700,12 @@ dialog.stock-rejected-dialog {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding-top: var(--space-3);
+  /* 탭 줄과 표 사이는 「재고 직접 등록」 탭과 같게 — 탭 본문 여백만 둔다(omf-all-around#405). */
+}
+
+/* 목록 아래 선과 「조정 전표 상세」 제목 · [조정 상신] 사이를 띄운다 — 조정 이력 탭과 같은 여백(omf-all-around#405). */
+.stock-rejected-panel > .stock-status-detail-block.is-divided {
+  padding-top: var(--space-4);
 }
 
 /* 실사 입력 표 — 비어 있는 필수 칸(실물 수량 · 사유가 필요한 줄의 차이 사유)은 붉은 바탕, 단위는 입력칸 안 오른쪽(omf-all-around#405). */

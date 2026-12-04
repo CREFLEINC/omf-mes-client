@@ -4,7 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
-import { PageNav } from '../../patterns/page-nav';
+import { PageNav, type PageSize } from '../../patterns/page-nav';
 import { ErpListTable } from '../erp-item/erp-data-parts';
 import { adjustReasonName, useAdjustReasonLookup } from '../stock-adjust/reason-options';
 import { AdjustmentDetail } from './adjust-history-pane';
@@ -22,6 +22,8 @@ type InventoryAdjustment = components['schemas']['InventoryAdjustment'];
 
 /** 재고 미반영 전표를 한 번에 넉넉히 읽는다 — 반려 여부는 전표마다 결재를 읽어야 알 수 있어 화면이 거른다(서버 쪽 크기 상한 200). */
 const SCAN_SIZE = 200;
+/** 보이는 목록의 한 쪽 줄 수 — 「재고 직접 등록」 탭과 같다(omf-all-around#405). */
+const DEFAULT_VIEW_SIZE: PageSize = 20;
 
 /**
  * [반려 건 재상신] 창의 「재고조정」 탭(omf-all-around#400) — 메뉴 범위(품목유형)의 재고 미반영 조정 전표 중 마지막 결재가
@@ -33,6 +35,9 @@ const SCAN_SIZE = 200;
 export const RejectedAdjustPanel = ({ itemTypeCode }: { itemTypeCode: string[] }) => {
   const [page, setPage] = useState(1);
   const [pickedId, setPickedId] = useState<number | null>(null);
+  /* 반려 여부는 화면이 거르므로 쪽 넘김도 거른 목록 위에서 한다 — 「재고 직접 등록」 탭과 같은 쪽 넘김 줄(omf-all-around#405). */
+  const [viewPage, setViewPage] = useState(1);
+  const [viewSize, setViewSize] = useState<PageSize>(DEFAULT_VIEW_SIZE);
   const list = useAdjustHistoryList({
     itemTypeCode,
     statusCode: 'REGISTERED',
@@ -54,7 +59,10 @@ export const RejectedAdjustPanel = ({ itemTypeCode }: { itemTypeCode: string[] }
   const isReading = items.some(
     (row) => approvalStateOf(approvals, row.approvalRequestId).kind === 'loading',
   );
-  const rows = items.filter(isRejected);
+  const rejectedRows = items.filter(isRejected);
+  const lastViewPage = Math.max(1, Math.ceil(rejectedRows.length / viewSize));
+  const shownPage = Math.min(viewPage, lastViewPage);
+  const rows = rejectedRows.slice((shownPage - 1) * viewSize, shownPage * viewSize);
 
   const columns: Column<InventoryAdjustment>[] = [
     { key: 'inventoryAdjustmentNo', header: t.no, width: '170px', align: 'center' },
@@ -101,13 +109,27 @@ export const RejectedAdjustPanel = ({ itemTypeCode }: { itemTypeCode: string[] }
           onPick: (row) => setPickedId(row.inventoryAdjustmentId),
           onUnpick: () => setPickedId(null),
         }}
-        empty={<EmptyState size="sm" title={t.empty} />}
+        empty={<EmptyState size="sm" title={t.empty} description={t.emptyDescription} />}
+      />
+      <PageNav
+        buttonSize="md"
+        meta={{ page: shownPage, size: viewSize, total: rejectedRows.length }}
+        onChangePage={(next) => {
+          setViewPage(next);
+          setPickedId(null);
+        }}
+        onChangeSize={(next) => {
+          setViewSize(next as PageSize);
+          setViewPage(1);
+          setPickedId(null);
+        }}
       />
       {list.data.page.total > SCAN_SIZE && (
         <PageNav
           meta={list.data.page}
           onChangePage={(next) => {
             setPage(next);
+            setViewPage(1);
             setPickedId(null);
           }}
         />

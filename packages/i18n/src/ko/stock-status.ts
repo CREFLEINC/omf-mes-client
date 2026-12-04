@@ -29,6 +29,7 @@ export const stockStatus = {
       kindAdjust: '재고 조정',
       reason: '조정 사유',
       empty: '반려된 재고 조정이 없습니다',
+      emptyDescription: '반려된 재고 조정이 생기면 여기서 다시 상신합니다',
       pickTitle: '선택한 전표가 없습니다',
       pick: '목록에서 전표를 선택하면 반려 의견과 [조정 상신]을 볼 수 있습니다.',
     },

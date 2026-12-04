@@ -20,6 +20,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       kindAdjust: 'Điều chỉnh tồn kho',
       reason: 'Lý do điều chỉnh',
       empty: 'Không có phiếu điều chỉnh bị từ chối',
+      emptyDescription: 'Phiếu điều chỉnh bị từ chối sẽ hiện ở đây để trình lại',
       pickTitle: 'Chưa chọn phiếu',
       pick: 'Chọn phiếu để xem ý kiến từ chối và [Gửi duyệt điều chỉnh]',
     },
