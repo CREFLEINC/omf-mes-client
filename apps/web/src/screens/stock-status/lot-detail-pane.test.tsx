@@ -157,6 +157,19 @@ describe('LotDetailPane — 외부 식별자', () => {
     expect(screen.getByText('SAMPLE-PTR-01 · 합성 거래처 가')).toBeInTheDocument();
   });
 
+  /* 아는 유형 코드는 이름으로, 모르는 코드는 코드 그대로(omf-all-around#405). */
+  it('SUPPLIER_LOT 은 「공급사 LOT」으로, 모르는 코드는 코드 그대로 낸다', () => {
+    const detail = heldLotDetail(TODAY);
+    const [first, ...rest] = detail.externalIdentifiers;
+    renderPane({
+      detail: { ...detail, externalIdentifiers: [{ ...first!, identifierTypeCode: 'SUPPLIER_LOT' }, ...rest] },
+    });
+
+    expect(screen.getByText(t.detail.identifierTypeNames.SUPPLIER_LOT!)).toBeInTheDocument();
+    expect(screen.queryByText('SUPPLIER_LOT')).not.toBeInTheDocument();
+    expect(screen.getByText('SAMPLE_EXT_T_B')).toBeInTheDocument();
+  });
+
   it('외부 식별자가 없으면 그 사실을 낸다', () => {
     renderPane({ detail: plainLotDetail() });
 

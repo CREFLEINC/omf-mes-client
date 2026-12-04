@@ -327,6 +327,8 @@ export const stockStatus = {
     expirySoon: '유효기한 임박',
     externalIdentifiers: '외부 식별자',
     identifierType: '식별자 유형',
+    /** 외부 식별자 유형 이름 — 아는 코드만(사용자 결정 · omf-all-around#405). 모르는 코드는 코드 그대로 보인다. */
+    identifierTypeNames: { SUPPLIER_LOT: '공급사 LOT' } as Readonly<Record<string, string>>,
     externalIdentifier: '식별자',
     issuedBy: '발급처',
     externalSystem: '외부 시스템',

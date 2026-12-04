@@ -232,6 +232,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     expirySoon: 'Sắp hết hạn sử dụng',
     externalIdentifiers: 'Mã định danh bên ngoài',
     identifierType: 'Loại mã định danh',
+    identifierTypeNames: { SUPPLIER_LOT: 'LOT nhà cung cấp' } as Readonly<Record<string, string>>,
     externalIdentifier: 'Mã định danh',
     issuedBy: 'Nơi cấp',
     externalSystem: 'Hệ thống bên ngoài',
