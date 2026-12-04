@@ -7,6 +7,7 @@ import {
   countCellStatus,
   hasForeignChange,
   editedLocationIds,
+  hasEditedLine,
   inputBlockReason,
   patchLineDraft,
   planLocationSave,
@@ -380,5 +381,36 @@ describe('liveVarianceOf — 입력한 대로 계산하는 차이(omf-all-around
     expect(liveVarianceOf({ isBlind: true, systemQty: 490, qty: { kind: 'qty', value: 49 } })).toBeNull();
     expect(liveVarianceOf({ isBlind: false, systemQty: null, qty: { kind: 'qty', value: 49 } })).toBeNull();
     expect(liveVarianceOf({ isBlind: false, systemQty: 490, qty: { kind: 'empty' } })).toBeNull();
+  });
+});
+
+describe('장부와 같은 수량도 저장한다(사용자 보고 · omf-all-around#405)', () => {
+  const rowsOf = (lines: CountLine[], drafts: Parameters<typeof toInputRows>[0]['drafts']) =>
+    toInputRows({ lines, drafts, isBlind: false, lockedLineIds: new Set() });
+
+  it('미실사 줄에 장부와 같은 수량을 넣으면 저장할 수 있고 본문에 실린다', () => {
+    const uncounted = line({ systemQty: 500 });
+    const drafts = patchLineDraft({}, uncounted, { countedQty: '500' });
+
+    expect(inputBlockReason(rowsOf([uncounted], drafts), false)).toBeNull();
+    const plan = planLocationSave({ locationId: 70, set: setOf([uncounted]), drafts, isBlind: false, now: NOW });
+    expect(plan.kind === 'ready' && plan.body.lines[0]?.countedQty).toBe(500);
+  });
+
+  it('센 줄에 같은 수량을 다시 넣으면 저장할 수 있다 — 새 계수 시각으로', () => {
+    const counted = line({ systemQty: 500, counted: true, countedQty: 500, varianceQty: 0, countedAt: '2026-12-03T09:00:00.000Z' });
+    const drafts = patchLineDraft({}, counted, { countedQty: '500' });
+
+    expect(inputBlockReason(rowsOf([counted], drafts), false)).toBeNull();
+    const plan = planLocationSave({ locationId: 70, set: setOf([counted]), drafts, isBlind: false, now: NOW });
+    expect(plan.kind === 'ready' && plan.savedLineIds).toEqual([counted.inventoryCountLineId]);
+    expect(plan.kind === 'ready' && plan.body.lines[0]?.countedAt).not.toBe('2026-12-03T09:00:00.000Z');
+  });
+
+  it('손대지 않은 줄은 저장할 것이 아니다 · 같은 값은 버리기 확인을 띄우지 않는다', () => {
+    const counted = line({ systemQty: 500, counted: true, countedQty: 500, varianceQty: 0 });
+
+    expect(inputBlockReason(rowsOf([counted], {}), false)).not.toBeNull();
+    expect(hasEditedLine(patchLineDraft({}, counted, { countedQty: '500' }), [counted])).toBe(false);
   });
 });

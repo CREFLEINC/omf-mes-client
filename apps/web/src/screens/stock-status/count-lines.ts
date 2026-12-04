@@ -132,6 +132,18 @@ export const isLineEdited = (drafts: LineDrafts, line: CountLine): boolean => {
   return !(sameQty && sameReason);
 };
 
+/**
+ * 저장할 줄인가 — 값이 달라진 줄(`isLineEdited`)에 더해, 사용자가 칸에 수량을 직접 넣은 줄은 저장된 값과 같아도 저장한다
+ * (같은 수량을 다시 세어 확인한 것 · 사용자 보고 omf-all-around#405). 버리기 확인(`hasEditedLine`)은 값이 달라진 줄만 본다.
+ */
+export const isLineToSave = (drafts: LineDrafts, line: CountLine): boolean => {
+  if (isLineEdited(drafts, line)) return true;
+
+  const entry = drafts[line.inventoryCountLineId];
+
+  return entry !== undefined && parseCountedQty(entry.countedQty).kind === 'qty';
+};
+
 /** 고친 줄이 하나라도 있는가 — 다른 줄 · 실사 · 창고 · 탭 · 보기로 옮길 때 버리기 확인을 띄운다. */
 export const hasEditedLine = (drafts: LineDrafts, lines: readonly CountLine[]): boolean =>
   lines.some((line) => isLineEdited(drafts, line));
@@ -250,7 +262,7 @@ export const toInputRows = ({
       isReasonRequired: isReasonRequired({ isBlind, systemQty: line.systemQty, qty }),
       isVarianceStale: isVarianceStale({ savedQty: line.countedQty, counted: line.counted, qty }),
       liveVariance: liveVarianceOf({ isBlind, systemQty: line.systemQty, qty }),
-      isEdited: isLineEdited(drafts, line),
+      isEdited: isLineToSave(drafts, line),
       isLocked: lockedLineIds.has(line.inventoryCountLineId),
       uomCode: uom?.code ?? null,
     };
@@ -328,7 +340,7 @@ export const planLocationSave = ({
   const savedLineIds: number[] = [];
 
   for (const line of set.items) {
-    if (!isLineEdited(drafts, line)) {
+    if (!isLineToSave(drafts, line)) {
       if (line.counted) {
         lines.push({
           inventoryCountLineId: line.inventoryCountLineId,
