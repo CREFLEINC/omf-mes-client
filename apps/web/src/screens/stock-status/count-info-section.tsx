@@ -154,23 +154,26 @@ const CountInfoSectionBody = ({
         )}
         {showActions && (
           <div className="filter-actions stock-status-count-head-actions">
-            <Button
-              variant="outlined"
-              size="sm"
-              disabled={!canAdjust || isWorking}
-              onClick={() => {
-                actions.guard(() => {
-                  actions.onAdjust({
-                    inventoryCountId: countId,
-                    warehouseId: detail.count.warehouseId,
-                    countNo: detail.count.inventoryCountNo,
-                    isBlind: detail.count.blindCount,
+            {/* 조정할 차이가 없으면 [재고 조정]을 잠가 두지 않고 감춘다 — [마감]만(사용자 지시 · omf-all-around#405). */}
+            {canAdjust && (
+              <Button
+                variant="outlined"
+                size="sm"
+                disabled={isWorking}
+                onClick={() => {
+                  actions.guard(() => {
+                    actions.onAdjust({
+                      inventoryCountId: countId,
+                      warehouseId: detail.count.warehouseId,
+                      countNo: detail.count.inventoryCountNo,
+                      isBlind: detail.count.blindCount,
+                    });
                   });
-                });
-              }}
-            >
-              {ts.adjustVariance}
-            </Button>
+                }}
+              >
+                {ts.adjustVariance}
+              </Button>
+            )}
             <Button
               size="sm"
               disabled={!canClose || isWorking}

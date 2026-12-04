@@ -56,6 +56,14 @@ describe('CountInfoSection — [마감] · 막힌 까닭', () => {
     expect(screen.queryByText(ts.closeReasons.VARIANCE_UNADJUSTED)).not.toBeInTheDocument();
   });
 
+  /* 조정할 차이가 없으면 [재고 조정]을 잠가 두지 않고 감춘다 — [마감]만(omf-all-around#405). */
+  it('조정할 차이가 없으면 [재고 조정]은 없고 [마감]만 있다', () => {
+    renderSection({ ...CLOSABLE_SUMMARY, closeBlockedReasonCode: null });
+
+    expect(screen.queryByRole('button', { name: ts.adjustVariance })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: CLOSE })).toBeInTheDocument();
+  });
+
   it('조정이 끝나지 않은 차이가 있으면 까닭을 내고 [마감]은 막히며 [재고 조정]이 켜진다', () => {
     renderSection({ closable: false, closeBlockedReasonCode: 'VARIANCE_UNADJUSTED', uncountedCount: 0 });
 
