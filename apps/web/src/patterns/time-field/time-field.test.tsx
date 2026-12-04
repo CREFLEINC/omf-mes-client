@@ -160,7 +160,7 @@ describe('TimeField — 팝업(창) 안에서는 고르기 창이 창 위에 뜬
     const user = userEvent.setup();
     render(
       <dialog open>
-        <TimeField labels={LABELS} hour="09" minute="00" onChange={vi.fn()} />
+        <TimeField labels={LABELS} hour="09" minute="00" disabled={false} invalid={false} onChange={vi.fn()} />
       </dialog>,
     );
 
@@ -171,7 +171,7 @@ describe('TimeField — 팝업(창) 안에서는 고르기 창이 창 위에 뜬
 
   it('창 밖이면 종전대로 칸에 붙는다(고정하지 않는다)', async () => {
     const user = userEvent.setup();
-    render(<TimeField labels={LABELS} hour="09" minute="00" onChange={vi.fn()} />);
+    render(<TimeField labels={LABELS} hour="09" minute="00" disabled={false} invalid={false} onChange={vi.fn()} />);
 
     await user.click(screen.getByRole('button', { name: /시작 시간/ }));
 
