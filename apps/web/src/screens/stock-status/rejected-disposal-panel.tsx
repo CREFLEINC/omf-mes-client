@@ -81,7 +81,19 @@ export const RejectedDisposalPanel = ({
     row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId);
   const rejectedRows = items.filter((row) => issueStateOf(row, approvalOf(row)) === 'rejected');
   const decisions = useDecisionsRequested(rejectedRows.map((row) => row.sourceDocumentId));
-  const rows = rejectedRows.filter((row) => decisions.requestedOf(row.sourceDocumentId) === false);
+  /* 같은 판정이 여러 번 반려됐으면 마지막 전표 하나만 — 다시 요청은 판정 단위라 한 줄이면 된다. */
+  const latestOf = new Map<number, number>();
+  for (const row of rejectedRows) {
+    latestOf.set(
+      row.sourceDocumentId,
+      Math.max(latestOf.get(row.sourceDocumentId) ?? 0, row.goodsIssueId),
+    );
+  }
+  const rows = rejectedRows.filter(
+    (row) =>
+      latestOf.get(row.sourceDocumentId) === row.goodsIssueId &&
+      decisions.requestedOf(row.sourceDocumentId) === false,
+  );
   const isReading =
     items.some((row) => issueStateOf(row, approvalOf(row)) === 'loading') ||
     rejectedRows.some((row) => decisions.requestedOf(row.sourceDocumentId) === null);

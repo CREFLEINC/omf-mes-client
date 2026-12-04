@@ -20,9 +20,17 @@ const issue = (goodsIssueId: number, decisionId: number, approvalRequestId: numb
   approvalRequestId,
 });
 
-/** 1: 반려 · 다시 요청 전 → 보인다 / 2: 반려 · 이미 다시 요청 → 빠진다 / 3: 결재 중 → 빠진다. */
-const ISSUES = [issue(1, 101, 501), issue(2, 102, 502), issue(3, 103, 503)];
-const APPROVAL: Record<string, string> = { '501': 'REJECTED', '502': 'REJECTED', '503': 'PENDING' };
+/**
+ * 4: 반려 · 다시 요청 전 → 보인다 / 1: 같은 판정의 앞선 반려 → 마지막(4) 하나만 / 2: 반려 · 이미 다시 요청 → 빠진다 /
+ * 3: 결재 중 → 빠진다.
+ */
+const ISSUES = [issue(1, 101, 501), issue(2, 102, 502), issue(3, 103, 503), issue(4, 101, 504)];
+const APPROVAL: Record<string, string> = {
+  '501': 'REJECTED',
+  '502': 'REJECTED',
+  '503': 'PENDING',
+  '504': 'REJECTED',
+};
 const REQUESTED: Record<string, boolean> = { '101': false, '102': true, '103': false };
 
 const sent: URL[] = [];
@@ -67,7 +75,8 @@ describe('[반려 건 재상신] 「폐기」 탭(omf-all-around#400)', () => {
     });
 
     const table = await screen.findByRole('table', { name: t.listLabel });
-    expect(await within(table).findByText('GI-SYN-1')).toBeInTheDocument();
+    expect(await within(table).findByText('GI-SYN-4')).toBeInTheDocument();
+    expect(within(table).queryByText('GI-SYN-1')).toBeNull();
     expect(within(table).queryByText('GI-SYN-2')).toBeNull();
     expect(within(table).queryByText('GI-SYN-3')).toBeNull();
     expect(await within(table).findByText('LOT-SYN-1')).toBeInTheDocument();
