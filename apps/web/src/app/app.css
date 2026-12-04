@@ -48312,11 +48312,6 @@ dialog.stock-status-count-open-dialog
   background: var(--semantic-error-container);
 }
 
-/* 블라인드 실사 확인칸 — 칸 격자 위 한 줄, 왼쪽 맞춤. */
-.stocktaking-open-blind-row {
-  margin-bottom: var(--space-3);
-}
-
 .dialog-icon-send {
   --dialog-title-icon: 'send';
 }
