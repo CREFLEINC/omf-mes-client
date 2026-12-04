@@ -15,6 +15,7 @@ import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
+import { CutHint } from '../../patterns/cut-hint';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { formatTransactionAt } from './as-of';
 import { inventoryTone, qualityTone } from './code-tone';
@@ -253,10 +254,17 @@ export const buildBalanceColumns = ({
     header: t.table.itemName,
     width: WIDTH.itemName,
     align: QTY_ALIGN,
-    /* 목록은 한 줄 — 넘치면 말줄임하고 전체 이름은 마우스를 올리면 보인다(사용자 지시 2026-12-02). */
+    /*
+     * 목록은 한 줄 — 넘치면 말줄임하고 전체 이름은 마우스를 올리면 보인다(사용자 지시 2026-12-02). 브라우저 기본 힌트(`title`)는
+     * 뜨지 않을 때가 있어 잘렸을 때만 뜨는 공용 힌트로 띄운다(omf-all-around#405).
+     */
     render: (row) => {
       const { name } = itemCodeNameOf(row);
-      return <span title={name}>{name}</span>;
+      return (
+        <CutHint className="cut-hint-text" text={name}>
+          {name}
+        </CutHint>
+      );
     },
   };
 
@@ -310,7 +318,15 @@ export const buildBalanceColumns = ({
      * 위치별 보기에서는 계약이 늘 채워 준다. 비는 것은 정상 형태가 아니므로
      * 「(LOT 무관)」 같은 고유 표기를 만들지 않고 대시로 둔다 — 뜻을 지어내지 않는다.
      */
-    render: (row) => locationLabelOf(row, locationLookup),
+    /* 「코드 · 이름」이 길면 말줄임 — 잘렸을 때만 마우스를 올리면 전체가 뜬다(omf-all-around#405). */
+    render: (row) => {
+      const label = locationLabelOf(row, locationLookup);
+      return (
+        <CutHint className="cut-hint-text" text={label}>
+          {label}
+        </CutHint>
+      );
+    },
   };
 
   /**

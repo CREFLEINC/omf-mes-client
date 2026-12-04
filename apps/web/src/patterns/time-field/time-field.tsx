@@ -1,6 +1,6 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
 const steps = (count: number, step: number): string[] =>
   Array.from({ length: count }, (_, index) => String(index * step).padStart(2, '0'));
@@ -106,6 +106,9 @@ export const TimeField = ({
   const clockRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setOpen] = useState(false);
   const [opensUp, setOpensUp] = useState(false);
+  const popupRef = useRef<HTMLDivElement>(null);
+  /** 팝업(창) 안에서 연 고르기 창의 화면 고정 자리 — 창 본문의 넘침 가림 · 굴림에 갇히지 않게(omf-all-around#405). */
+  const [pinned, setPinned] = useState<CSSProperties | null>(null);
   const [draftHour, setDraftHour] = useState(hour);
   const [draftMinute, setDraftMinute] = useState(minute);
 
@@ -159,6 +162,53 @@ export const TimeField = ({
       document.removeEventListener('pointerdown', onPointerDown);
     };
   }, [isOpen]);
+
+  /*
+   * 팝업(창) 안이면 고르기 창을 그린 자리 그대로 화면에 고정한다 — 창 본문(overflow)이 잘라 내거나 굴림 막대를 만들지 않게
+   * 창 위에 뜬다(omf-all-around#405). 창 밖(화면 본문)은 종전대로 칸에 붙어 함께 굴러간다.
+   */
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      setPinned(null);
+      return;
+    }
+    const popup = popupRef.current;
+    const root = rootRef.current;
+    if (popup === null || root === null || root.closest('dialog') === null) return;
+    const rect = popup.getBoundingClientRect();
+    setPinned({
+      position: 'fixed',
+      top: rect.top,
+      left: rect.left,
+      right: 'auto',
+      bottom: 'auto',
+      width: rect.width,
+    });
+  }, [isOpen, opensUp]);
+
+  /*
+   * 고정한 창은 바깥이 굴러가거나 창 크기가 바뀌면 칸을 떠나 엉뚱한 자리에 남는다 — 닫는다(창 안 목록을 굴리는 것은 그대로).
+   */
+  useEffect(() => {
+    if (pinned === null) return undefined;
+    const anchor = rootRef.current?.getBoundingClientRect();
+    /* 칸이 실제로 움직였을 때만 닫는다 — 창 안 목록 굴림이나 자리가 그대로인 굴림 신호는 넘긴다. */
+    const onScroll = (): void => {
+      const now = rootRef.current?.getBoundingClientRect();
+      if (anchor === undefined || now === undefined) return;
+      if (Math.abs(now.top - anchor.top) > 1 || Math.abs(now.left - anchor.left) > 1)
+        setOpen(false);
+    };
+    const onResize = (): void => {
+      setOpen(false);
+    };
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [pinned]);
 
   /* 열면 고른 시(없으면 첫 칸)에 포커스를 둔다. */
   useEffect(() => {
@@ -278,10 +328,12 @@ export const TimeField = ({
 
       {isOpen && (
         <div
+          ref={popupRef}
           id={popupId}
           role="dialog"
           aria-label={labels.field}
           className="time-picker-popup"
+          style={pinned ?? undefined}
           data-placement={opensUp ? 'up' : 'down'}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {

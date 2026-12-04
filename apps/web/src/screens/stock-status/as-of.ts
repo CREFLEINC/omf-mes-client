@@ -1,4 +1,4 @@
-import { formatLocalDateTime } from '../../patterns/date-display';
+import { formatPlantDateTime } from '../../patterns/plant-time';
 
 /**
  * 시각 표기 둘 — 머리글의 **기준 시각**과 표의 **최근 거래**.
@@ -18,8 +18,7 @@ import { formatLocalDateTime } from '../../patterns/date-display';
 /**
  * 응답이 도착한 시각을 「YYYY-MM-DD HH:mm」으로 옮긴다.
  *
- * **현지 시각으로 읽는다**(`toISOString`을 쓰지 않는다). 한국 시간대에서 UTC로 읽으면
- * 아홉 시간 전으로 보여 「낡은 자료」로 오인된다.
+ * **공장 시각(베트남)으로 읽는다** — UTC 글자를 잘라 내면 일곱 시간 전으로 보여 「낡은 자료」로 오인된다.
  *
  * `dataUpdatedAt`은 아직 받은 자료가 없으면 0이다. 그때 1970년을 내면 사용자가
  * 그 시각의 재고를 본 것으로 읽으므로 표기 자체를 내지 않는다.
@@ -27,7 +26,8 @@ import { formatLocalDateTime } from '../../patterns/date-display';
 export const formatAsOf = (updatedAt: number | null): string | null => {
   if (updatedAt === null || updatedAt === 0) return null;
 
-  return formatLocalDateTime(updatedAt);
+  /* 공장 시각(베트남)으로 — 이 화면의 다른 일시(조정 · 폐기 이력 등)와 같은 기준(사용자 결정 · omf-all-around#405). */
+  return formatPlantDateTime(new Date(updatedAt).toISOString());
 };
 
 /**
@@ -37,15 +37,15 @@ export const formatAsOf = (updatedAt: number | null): string | null => {
  * `2026-08-06T09:12:00+09:00` 형태(25자)라, 그대로 내면 열에서 여러 줄로 접히고
  * 사람이 읽을 형태도 아니다 — 브라우저 확인 F-B2가 드러낸 열 폭 문제의 한 축이다.
  *
- * **현지 시각으로 읽는다**(`formatAsOf`와 같은 이유 — UTC로 읽으면 아홉 시간이 밀린다).
+ * **공장 시각으로 읽는다**(`formatAsOf`와 같은 기준).
  * 깨진 값에는 표기를 지어내지 않고 `null`을 돌려 대시로 두게 한다.
  */
 export const formatTransactionAt = (at: string | null): string | null => {
   if (at === null || at === '') return null;
 
-  const parsed = new Date(at);
-
-  if (Number.isNaN(parsed.getTime())) return null;
-
-  return formatLocalDateTime(parsed);
+  /*
+   * 공장 시각(베트남)으로 읽는다 — 보는 PC의 시간대로 읽으면 한국 PC에서 조정 · 폐기 이력(공장 시각)과 2시간 어긋난다
+   * (사용자 결정 · omf-all-around#405).
+   */
+  return formatPlantDateTime(at);
 };

@@ -54,8 +54,8 @@ export interface DisposalTabProps {
 }
 
 /**
- * 현황 관리 상세 박스의 「폐기 이력」 탭(omf-all-around#395) — 그 줄의 폐기 전표(반려 · 출고 완료 포함)와 고른 전표의 결재 진행 ·
- * [재상신]. [기타출고 처리]는 정보 탭으로 옮겼다(사용자 지시 2026-12-03). 같은 전표가 여러 LOT 에 걸치면 한 줄로 합치고, 출고일 최신 순으로 50건씩 보인다.
+ * 현황 관리 상세 박스의 「폐기 이력」 탭(omf-all-around#395) — 그 줄의 폐기 전표(반려 · 출고 완료 포함)와 고른 전표의 결재 진행을
+ * 조회만 한다. [기타출고 처리](사용자 지시 2026-12-03) · [재상신](omf-all-around#405)은 정보 탭으로 옮겼다. 같은 전표가 여러 LOT 에 걸치면 한 줄로 합치고, 출고일 최신 순으로 50건씩 보인다.
  */
 export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: DisposalTabProps) => {
   const itemTypeCodes = STOCK_SCOPE_ITEM_TYPES[scope];
@@ -221,20 +221,20 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       ) : (
         <>
           {/* 「재고 정보」 탭과 같은 틀 — 구획 제목 · 표 · 가는 선으로 가른 결재 진행(사용자 지시 — 디자인 통일). */}
-          {/* 목록 제목은 「재고 잔액 목록 N건」과 같은 글꼴 · 건수(사용자 지시). */}
+          {/* 이력 탭은 제목 · 건수를 두지 않는다(사용자 지시 2026-12-04). */}
           <section className="stock-status-detail-block" aria-label={t.search.listTitle}>
-            <div className="stock-status-detail-head disposal-tab-list-head">
-              <h3 className="pane-title">{t.search.listTitle}</h3>
-              <span className="po-board-list-count">
-                {messages.common.paneList.count(total)}
-              </span>
-              {/* 위치별이면 다른 위치 LOT 도 보인다는 안내 — 아이콘에 마우스를 올리면 뜬다(사용자 지시). */}
-              {target.kind === 'row' && target.isLocationView && (
+            {/* 위치별이면 다른 위치 LOT 도 보인다는 안내 — 아이콘에 마우스를 올리면 뜬다(사용자 지시). */}
+            {target.kind === 'row' && target.isLocationView && (
+              <div className="stock-status-detail-head disposal-tab-list-head">
                 <InfoTip text={t.tab.locationNotice} />
-              )}
-            </div>
+              </div>
+            )}
             <div className="stock-status-row-detail-table">
-              <div ref={fit.ref} className="wide-table disposal-issue-table" style={resizable.style}>
+              <div
+                ref={fit.ref}
+                className="wide-table disposal-issue-table"
+                style={resizable.style}
+              >
                 <SelectableTable
                   caption={messages.stockStatus.detailTabs.disposal}
                   columns={fit.columns}
@@ -279,7 +279,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
           </section>
           {total > 0 && (
             <section className="stock-status-detail-block is-divided" aria-label={t.approval.title}>
-              {/* 고른 전표의 결재 진행(조회) — [기타출고 처리]는 정보 탭에 있다. [재상신]은 이 전표에 거는 일이라 그대로 둔다. */}
+              {/* 고른 전표의 결재 진행(조회만) — [기타출고 처리] · [재상신]은 정보 탭에 있다(omf-all-around#405). */}
               {selected === null ? (
                 <PickIssueEmpty />
               ) : (
@@ -288,6 +288,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
                   issue={selected}
                   onChanged={onChanged}
                   canPost={false}
+                  canResubmit={false}
                 />
               )}
             </section>

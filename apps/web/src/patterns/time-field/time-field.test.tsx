@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { completeTime, sanitizeTime, TimeField, type TimeFieldLabels } from './time-field';
 
@@ -152,5 +152,101 @@ describe('TimeField', () => {
     expect(screen.queryByRole('button', { name: '비우기' })).toBeNull();
     await user.click(screen.getByRole('button', { name: '확인' }));
     expect(onChange).toHaveBeenLastCalledWith('10:15');
+  });
+});
+
+describe('TimeField — 팝업(창) 안에서는 고르기 창이 창 위에 뜬다(omf-all-around#405)', () => {
+  it('<dialog> 안이면 고정 자리(position: fixed)로 그려 창 본문에 갇히지 않는다', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open>
+        <TimeField
+          labels={LABELS}
+          hour="09"
+          minute="00"
+          disabled={false}
+          invalid={false}
+          onChange={vi.fn()}
+        />
+      </dialog>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /시작 시간/ }));
+
+    expect(screen.getByRole('dialog', { name: LABELS.field })).toHaveStyle({ position: 'fixed' });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /* 칸 자리를 바꿔 「바깥이 굴러갔다」를 흉내 낸다 — jsdom 은 자리를 재지 않는다. */
+  const openPinned = async (anchorTop: { value: number }) => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () =>
+        ({
+          top: anchorTop.value,
+          left: 0,
+          right: 100,
+          bottom: anchorTop.value + 20,
+          width: 100,
+          height: 20,
+          x: 0,
+          y: anchorTop.value,
+          toJSON: () => ({}),
+        }) as DOMRect,
+    );
+    const user = userEvent.setup();
+    render(
+      <dialog open>
+        <TimeField
+          labels={LABELS}
+          hour="09"
+          minute="00"
+          disabled={false}
+          invalid={false}
+          onChange={vi.fn()}
+        />
+      </dialog>,
+    );
+    await user.click(screen.getByRole('button', { name: /시작 시간/ }));
+    expect(screen.getByRole('dialog', { name: LABELS.field })).toHaveStyle({ position: 'fixed' });
+  };
+
+  it('고정한 창은 칸이 움직인 굴림에 닫히고, 칸이 그대로인 굴림에는 남는다', async () => {
+    const anchorTop = { value: 100 };
+    await openPinned(anchorTop);
+
+    fireEvent.scroll(window);
+    expect(screen.getByRole('dialog', { name: LABELS.field })).toBeInTheDocument();
+
+    anchorTop.value = 60;
+    fireEvent.scroll(window);
+    expect(screen.queryByRole('dialog', { name: LABELS.field })).toBeNull();
+  });
+
+  it('고정한 창은 창 크기가 바뀌면 닫힌다', async () => {
+    await openPinned({ value: 100 });
+
+    fireEvent(window, new Event('resize'));
+    expect(screen.queryByRole('dialog', { name: LABELS.field })).toBeNull();
+  });
+
+  it('창 밖이면 종전대로 칸에 붙는다(고정하지 않는다)', async () => {
+    const user = userEvent.setup();
+    render(
+      <TimeField
+        labels={LABELS}
+        hour="09"
+        minute="00"
+        disabled={false}
+        invalid={false}
+        onChange={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /시작 시간/ }));
+
+    expect(screen.getByRole('dialog', { name: LABELS.field }).style.position).toBe('');
   });
 });

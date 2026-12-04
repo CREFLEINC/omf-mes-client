@@ -16,26 +16,22 @@
  * 빈 상태 설명을 걷었고 비활성 사유는 첫 문장만 남겼다.
  */
 export const stockStatus = {
-  /** 자재 재고 관리 › 자재 현황 관리 — 메뉴 한 줄이 되어(omf-all-around#400) 화면이 제목 · 경로를 직접 세운다. 제품과 같은 이름 짓기. */
-  title: '자재 현황 관리',
-  breadcrumbRoot: '구매 / 자재 관리',
-  /** 영업/출하 › 제품 재고 관리 — 탭 묶음이 아닌 메뉴 한 줄이라 화면이 제목 · 경로를 직접 세운다(QA C1). */
-  productHeader: { title: '제품 현황 관리', breadcrumbRoot: '영업 / 출하 관리' },
   /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
   /** 「재고 작업」 › [반려 건 재상신] 창 — 이 화면 기능의 반려 건을 모아 다시 올린다(omf-all-around#400). */
   rejected: {
     title: '반려 건 재상신',
-    tabs: { direct: '재고 직접 등록', adjust: '재고조정', disposal: '폐기' },
+    tabs: { direct: '재고 직접 등록', adjust: '재고 조정', disposal: '폐기' },
     adjust: {
-      listLabel: '반려된 재고조정',
+      listLabel: '반려된 재고 조정',
       no: '전표번호',
       kind: '구분',
       kindCount: '실사 차이 조정',
-      kindAdjust: '재고조정',
+      kindAdjust: '재고 조정',
       reason: '조정 사유',
-      empty: '반려된 재고조정이 없습니다',
+      empty: '반려된 재고 조정이 없습니다',
+      emptyDescription: '반려된 재고 조정이 생기면 여기서 다시 상신합니다',
       pickTitle: '선택한 전표가 없습니다',
-      pick: '전표를 선택하면 반려 의견과 [조정 상신]이 보입니다',
+      pick: '목록에서 전표를 선택하면 반려 의견과 [조정 상신]을 볼 수 있습니다.',
     },
     disposal: {
       listLabel: '반려된 폐기 전표',
@@ -46,7 +42,7 @@ export const stockStatus = {
       request: '폐기 요청',
       empty: '반려된 폐기 전표가 없습니다',
       pickTitle: '선택한 전표가 없습니다',
-      pick: '전표를 선택하면 결재 진행과 반려 의견이 보입니다',
+      pick: '목록에서 전표를 선택하면 결재 진행과 반려 의견을 볼 수 있습니다.',
     },
   },
   detailTabs: {
@@ -55,7 +51,7 @@ export const stockStatus = {
     /* 그 줄의 폐기 전표 · 결재 진행 · [기타출고 처리](omf-all-around#395). */
     disposal: '폐기 이력',
     /* 품목별 · 위치별 첫 탭과 조정 이력 탭(omf-all-around#394). */
-    stockInfo: '재고 정보',
+    stockInfo: '재고 상세',
     adjustHistory: '조정 이력',
   },
   panes: {
@@ -106,7 +102,7 @@ export const stockStatus = {
   /** 품목별 · 위치별에서 고른 줄에 처리 대기 판정이 여럿일 때 고르는 창(omf-all-around#375). */
   /** 품목별 · 위치별에서 고른 줄의 상세(omf-all-around#375). */
   rowDetail: {
-    info: '재고 정보',
+    info: '재고 요약',
     summary: '고른 줄',
     lots: 'LOT별 재고',
     lotNo: 'LOT 번호',
@@ -122,6 +118,7 @@ export const stockStatus = {
     reinstateTitle: '재등록할 판정 고르기',
     disposalTitle: '폐기 요청할 판정 고르기',
     postTitle: '기타출고 처리할 전표 고르기',
+    resubmitTitle: '재상신할 전표 고르기',
     close: '취소',
     next: '다음',
     option: (lotNo: string, typeName: string, qty: number): string =>
@@ -141,6 +138,7 @@ export const stockStatus = {
     requestDisposal: '폐기 요청',
     /* 조회 조건 [조건 더보기] 오른쪽 — 메뉴 범위 전체 폐기 요청 · 처리 이력 팝업(omf-all-around#395). */
     batchDisposal: '일괄 폐기',
+    batchDisposalBlind: '블라인드 실사 중에는 일괄 폐기할 수 없습니다',
     /* [일괄 폐기] · [재고 직접 등록]을 접어 둔 펼침 단추(omf-all-around#400). */
     stockWork: '재고 작업',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
@@ -259,8 +257,8 @@ export const stockStatus = {
     beyondLastTitle: '이 쪽에는 결과가 없습니다',
     noResultTitle: '조건에 맞는 재고가 없습니다',
     /* 목록이 계속 보이는 자리라 「무엇을 하면 채워지는가」만 말한다. */
-    noSelectionTitle: '고른 LOT이 없습니다',
-    noSelectionDescription: '목록에서 LOT을 고르면 정보와 재등록·폐기 요청을 볼 수 있습니다.',
+    noSelectionTitle: '선택한 LOT이 없습니다',
+    noSelectionDescription: '목록에서 LOT을 선택하면 정보와 재등록·폐기 요청을 볼 수 있습니다.',
   },
   values: {
     /** 값이 없는 칸. 빈 칸으로 두면 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
@@ -330,6 +328,8 @@ export const stockStatus = {
     expirySoon: '유효기한 임박',
     externalIdentifiers: '외부 식별자',
     identifierType: '식별자 유형',
+    /** 외부 식별자 유형 이름 — 아는 코드만(사용자 결정 · omf-all-around#405). 모르는 코드는 코드 그대로 보인다. */
+    identifierTypeNames: { SUPPLIER_LOT: '공급사 LOT' } as Readonly<Record<string, string>>,
     externalIdentifier: '식별자',
     issuedBy: '발급처',
     externalSystem: '외부 시스템',
@@ -371,7 +371,7 @@ export const stockStatus = {
       transactionType: {
         GOODS_RECEIPT: '입고',
         GOODS_ISSUE: '출고',
-        INVENTORY_ADJUSTMENT: '재고조정',
+        INVENTORY_ADJUSTMENT: '재고 조정',
         STOCK_TRANSFER: '재고이동',
         RECYCLE_ENTRY: '재생재',
         LOT_SPLIT: 'LOT 분할',
@@ -380,7 +380,7 @@ export const stockStatus = {
       sourceDocumentType: {
         GOODS_RECEIPT: '입고 전표',
         GOODS_ISSUE: '출고 전표',
-        INVENTORY_ADJUSTMENT: '재고조정 전표',
+        INVENTORY_ADJUSTMENT: '재고 조정 전표',
         STOCK_TRANSFER: '재고이동 전표',
         RECYCLE_ENTRY: '재생재 전표',
         STOCK_DIRECT_REGISTRATION: '재고 직접 등록 전표',
@@ -411,8 +411,8 @@ export const stockStatus = {
       notQueriedTitle: '아직 조회하지 않았습니다',
       beyondLastTitle: '이 쪽에는 이력이 없습니다',
       noResultTitle: '이 기간에 움직인 기록이 없습니다',
-      noSelectionTitle: '고른 거래가 없습니다',
-      noSelectionDescription: '수불 이력에서 거래 줄을 누르면 그 거래의 품목을 볼 수 있습니다.',
+      noSelectionTitle: '선택한 거래가 없습니다',
+      noSelectionDescription: '수불 이력에서 거래를 선택하면 그 거래의 품목을 볼 수 있습니다.',
     },
     lines: {
       /** 고른 거래에서 움직인 품목 줄 — 「라인」은 전표 용어라 「거래 품목」으로(사용자 지적 2026-12-02). */
@@ -443,9 +443,9 @@ export const stockStatus = {
    * 단추 이름은 [재고조정] · [승인 없이 반영] · [조정 상신] · [재고 전기](승인 없이 반영은 사용자 개선 지시 2026-12-03).
    */
   adjust: {
-    /** 조정 관리 탭의 단추 — 전표를 새로 만든다는 뜻을 이름에 담는다(사용자 지시 2026-12-03). */
-    open: '조정 전표 등록',
-    title: '재고조정',
+    /** 정보 탭 줄 단추 — 실사 정보의 [재고 조정]과 이름을 맞춘다(omf-all-around#405). */
+    open: '재고 조정',
+    title: '재고 조정',
     target: {
       label: '조정 대상',
       location: '위치',
@@ -526,8 +526,6 @@ export const stockStatus = {
     /* 라벨 건수는 숫자만(사용자 지시 2026-12-03 — 다른 화면 필터 라벨과 같게). */
     pendingOnlyCount: (count: number): string =>
       `재고 미반영만 보기 ${count.toLocaleString('ko-KR')}`,
-    listTitle: '조정 목록',
-    listCount: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
     table: {
       label: '조정 전표',
       no: '조정 전표번호',
@@ -547,8 +545,8 @@ export const stockStatus = {
     } as Readonly<Record<string, string>>,
     empty: '이 재고에 걸린 조정 전표가 없습니다',
     emptyPending: '재고 미반영 조정 전표가 없습니다',
-    pickTitle: '고른 전표가 없습니다',
-    pickDescription: '목록에서 전표를 누르면 결재와 조정 품목을 볼 수 있습니다.',
+    pickTitle: '선택한 전표가 없습니다',
+    pickDescription: '목록에서 전표를 선택하면 결재와 조정 품목을 볼 수 있습니다.',
     focusOnly: (no: string): string => `${no}만 보는 중`,
     clearFocus: '해제',
     detail: {

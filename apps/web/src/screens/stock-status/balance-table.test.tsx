@@ -1,6 +1,6 @@
 import type { Column, SortState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -737,5 +737,58 @@ describe('BalanceTable — LOT 고르기', () => {
     renderTable({ view: 'lot', rows: lotViewFixtures });
 
     expect(sortableHeaderNames()).not.toContain(t.table.select);
+  });
+});
+
+describe('BalanceTable — 잘린 품목명 · 위치 전체 보기(omf-all-around#405)', () => {
+  const hoverCut = (text: string): void => {
+    const box = screen.getAllByText(text)[0]!;
+    Object.defineProperty(box, 'clientWidth', { configurable: true, value: 60 });
+    Object.defineProperty(box, 'scrollWidth', { configurable: true, value: 240 });
+    fireEvent.mouseEnter(box);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+  };
+
+  it('품목명이 잘렸으면 마우스를 올려 전체 이름을 본다', () => {
+    vi.useFakeTimers();
+    try {
+      renderTable();
+      const name = itemViewFixtures[0]!.itemName!;
+      hoverCut(name);
+      expect(screen.getByRole('tooltip')).toHaveTextContent(name);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('위치가 잘렸으면 마우스를 올려 「코드 · 이름」 전체를 본다', () => {
+    vi.useFakeTimers();
+    try {
+      renderTable({ view: 'location', rows: locationViewFixtures });
+      const cell = document.querySelector('tbody tr:not([data-group-header]) td .cut-hint-text');
+      const label = cell?.textContent ?? '';
+      expect(label).not.toBe('');
+      hoverCut(label);
+      expect(screen.getByRole('tooltip')).toHaveTextContent(label);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('다 보이면 띄우지 않는다', () => {
+    vi.useFakeTimers();
+    try {
+      renderTable();
+      const box = screen.getAllByText(itemViewFixtures[0]!.itemName!)[0]!;
+      fireEvent.mouseEnter(box);
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

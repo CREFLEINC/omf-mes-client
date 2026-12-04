@@ -176,3 +176,16 @@ describe('OpenForm — 오류와 잠금', () => {
     expect(screen.getByRole('checkbox', { name: t.fields.blindCount })).not.toBeDisabled();
   });
 });
+
+describe('OpenForm — 현황 관리 배치(isBlindFirst · omf-all-around#405)', () => {
+  it('첫 줄은 실사 유형 · 블라인드 실사, 다음 줄은 창고 · 계획일 차례다', () => {
+    renderForm({ isBlindFirst: true });
+
+    const grid = document.querySelector('.form-grid')!;
+    const cells = [...grid.children].map((cell) => cell.textContent ?? '');
+    expect(cells[0]).toContain(t.fields.countType);
+    expect(cells[1]).toContain(t.fields.blindCount);
+    expect(cells[2]).toContain(t.fields.warehouse);
+    expect(cells[3]).toContain(t.fields.plannedDate);
+  });
+});

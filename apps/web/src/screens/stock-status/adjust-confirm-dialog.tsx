@@ -72,6 +72,8 @@ export const AdjustConfirmDialog = ({
   const [showError, setShowError] = useState(false);
   const reasonState = readReason(reason);
   const postErrors = validatePostDraft(post);
+  /* 상신 사유를 넣기 전에는 [상신]을 잠근다(사용자 지시 · omf-all-around#405). */
+  const isReasonMissing = isSubmit && reasonState.kind !== 'ready';
 
   const confirm = (): void => {
     setShowError(true);
@@ -109,7 +111,7 @@ export const AdjustConfirmDialog = ({
             >
               {t.back}
             </Button>
-            <Button loading={isSaving} disabled={isSaving} onClick={confirm}>
+            <Button loading={isSaving} disabled={isSaving || isReasonMissing} onClick={confirm}>
               {isSubmit ? t.confirmSubmit : t.confirmPost}
             </Button>
           </span>

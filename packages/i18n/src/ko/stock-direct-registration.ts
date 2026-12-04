@@ -35,7 +35,7 @@ export const stockDirectRegistration = {
     registrationNo: '등록번호',
     lotType: '종류',
     itemCode: '품목코드',
-    itemName: '품명',
+    itemName: '품목명',
     quantity: '수량',
     uom: '단위',
     place: '창고/위치 또는 투입할 공정',

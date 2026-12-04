@@ -31,7 +31,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     open: 'Mở kiểm kê',
     close: 'Chốt',
     confirmClose: 'Thực hiện chốt kiểm kê',
-    keepCounting: 'Không chốt',
   },
   actionReasons: {
     openCodeListPending: 'Mở kiểm kê: lựa chọn loại kiểm kê chưa sẵn sàng nên chưa mở được.',
@@ -144,6 +143,10 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     detailTitle: 'Chi tiết kiểm kê',
     inputTitle: 'Nhập kiểm kê',
     inputTitleOf: (target: string): string => `Nhập kiểm kê · ${target}`,
+    editSaved: 'Sửa',
+    cancelEditSaved: 'Hủy',
+    remainingNote: 'Các dòng khác của đợt kiểm kê cũng được hiển thị',
+    prefillNote: 'Dòng chưa kiểm được điền sẵn số lượng sổ sách; khi lưu sẽ ghi nhận đã kiểm theo số đó',
     inputNote: 'Số lượng sổ sách tính tại thời điểm mở kiểm kê',
     saveCounted: 'Lưu số lượng kiểm kê',
     adjustVariance: 'Điều chỉnh tồn kho',
@@ -162,7 +165,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     inProgressChip: 'Đang tiến hành',
     savedToast: 'Đã lưu số lượng kiểm kê.',
     noCountsTitle: 'Kho này chưa có kiểm kê',
-    noCountsDescription: 'Bắt đầu bằng nút [Mở kiểm kê] ở phía trên.',
+    noCountsDescription: 'Bắt đầu bằng [Mở kiểm kê] trong menu 「Thao tác tồn kho」.',
     closeReasons: {
       COUNT_REMAINING: (remaining: number): string =>
         `Còn ${String(remaining)} mục chưa kiểm kê nên không thể chốt.`,
@@ -173,9 +176,9 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
       unknown: 'Không thể chốt — máy chủ đã chặn. Hãy làm mới rồi kiểm tra lại.',
     },
     columns: {
-      itemLot: 'Mặt hàng / LOT',
-      locationLot: 'Vị trí / LOT',
-      lot: 'LOT',
+      itemLot: 'Mặt hàng / Số LOT',
+      locationLot: 'Vị trí / Số LOT',
+      lot: 'Số LOT',
       location: 'Vị trí',
       systemQty: 'Số lượng sổ sách',
       countedQty: 'Số lượng thực tế',
@@ -185,12 +188,11 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     groupSystem: (qty: number): string => `Sổ sách ${String(qty)}`,
     groupCounted: (qty: number): string => `Thực tế ${String(qty)}`,
     groupVariance: 'Chênh lệch',
+    reasonNotNeeded: 'Không có chênh lệch số lượng',
     countedQtyLabel: (target: string): string => `Số lượng thực tế ${target}`,
     reasonLabel: (target: string): string => `Lý do chênh lệch ${target}`,
-    lockedNote: 'Đã đăng ký điều chỉnh chênh lệch nên không sửa được',
     lockedFailed:
       'Không tải được danh sách điều chỉnh nên chưa khóa trước được các dòng đã điều chỉnh.',
-    moreLots: (count: number): string => `Còn ${String(count)} LOT khác`,
     arrivedAfterOpen: 'Tồn kho nhập sau khi mở kiểm kê không có trong lần kiểm kê này.',
     noLinesAtLocation:
       'Vị trí này không có dòng kiểm kê — lúc mở kiểm kê vị trí này không có tồn kho.',

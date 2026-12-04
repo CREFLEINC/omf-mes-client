@@ -64,13 +64,6 @@ export const stocktaking = {
      */
     close: '마감',
     confirmClose: '실사 마감 실행',
-    /**
-     * 마감 확인 창을 닫는 버튼.
-     *
-     * **개시 창의 「계속 입력」을 재사용하지 않는다.** 마감 창에는 고칠 입력이 하나도 없어
-     * (보내는 값은 영업일 하나이고 화면이 파생한다) 「계속 입력」은 없는 입력칸을 가리킨다.
-     */
-    keepCounting: '마감하지 않음',
   },
   /**
    * 비활성 사유. **버튼 이름으로 시작한다**(배치 규범 4) — 사유가 시각적으로 끊겼을 때
@@ -285,6 +278,13 @@ export const stocktaking = {
     inputTitleOf: (target: string): string => `실사 입력 · ${target}`,
     inputNote: '장부 수량은 실사 개시 시점 기준',
     saveCounted: '실사 수량 저장',
+    /** 저장한 줄은 글자로 보이고 [수정]을 눌러야 다시 고친다(사용자 결정 · omf-all-around#405). */
+    editSaved: '수정',
+    cancelEditSaved: '취소',
+    /** 고른 줄 밖의 남은 미실사 줄도 같은 표에서 센다 — 제목 옆 정보 아이콘 풀이(사용자 결정 · omf-all-around#405). */
+    remainingNote: '이 실사의 다른 줄도 함께 보입니다',
+    /** 미실사 줄은 장부 수량을 처음 값으로 채운다(블라인드 제외) — 제목 옆 정보 아이콘 풀이. */
+    prefillNote: '미실사 줄은 장부 수량으로 채워 두며, 저장하면 그 수량으로 센 것으로 남습니다',
     adjustVariance: '재고 조정',
     qtyPlaceholder: '수량을 입력하세요',
     openedToast: (countNo: string): string => `${countNo} 실사를 개시했습니다.`,
@@ -302,7 +302,7 @@ export const stocktaking = {
     inProgressChip: '진행',
     savedToast: '실사 수량을 저장했습니다.',
     noCountsTitle: '이 창고의 실사가 없습니다',
-    noCountsDescription: '위쪽 [실사 개시]로 시작합니다.',
+    noCountsDescription: '「재고 작업」 메뉴의 [실사 개시]로 시작합니다.',
     closeReasons: {
       COUNT_REMAINING: (remaining: number): string =>
         `실사하지 않은 항목 ${String(remaining)}건이 존재하여 마감할 수 없습니다.`,
@@ -313,9 +313,9 @@ export const stocktaking = {
       unknown: '마감할 수 없음 — 서버가 마감을 막았습니다. 갱신 뒤 다시 확인하세요.',
     },
     columns: {
-      itemLot: '품목 / LOT',
-      locationLot: '위치 / LOT',
-      lot: 'LOT',
+      itemLot: '품목 / LOT 번호',
+      locationLot: '위치 / LOT 번호',
+      lot: 'LOT 번호',
       location: '위치',
       systemQty: '장부 수량',
       countedQty: '실물 수량',
@@ -325,11 +325,11 @@ export const stocktaking = {
     groupSystem: (qty: number): string => `장부 ${String(qty)}`,
     groupCounted: (qty: number): string => `실물 ${String(qty)}`,
     groupVariance: '차이',
+    /** 차이가 없는 줄의 사유 칸 — 잠그고 이 문구를 흐리게 보인다(서버가 사유를 받지 않는다 · omf-all-around#405). */
+    reasonNotNeeded: '수량 차이가 없습니다',
     countedQtyLabel: (target: string): string => `${target} 실물 수량`,
     reasonLabel: (target: string): string => `${target} 차이 사유`,
-    lockedNote: '재고 조정이 등록돼 고칠 수 없습니다',
     lockedFailed: '재고 조정 목록을 불러오지 못해 조정이 걸린 줄을 미리 잠그지 못했습니다.',
-    moreLots: (count: number): string => `외 LOT ${String(count)}개`,
     arrivedAfterOpen: '실사 개시 뒤 들어온 재고는 이번 실사에 없습니다.',
     noLinesAtLocation: '이 위치에는 실사할 줄이 없습니다 — 실사 개시 때 재고가 없던 위치입니다.',
     saveResultTitle: '위치별 저장 결과',

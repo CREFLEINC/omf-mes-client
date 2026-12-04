@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { pickDate } from '../../test/date-picker';
 import { sameNumberTransactionFixtures, transactionFixtures } from './fixtures';
 import { toPageView } from './pagination';
 import {
@@ -128,8 +129,19 @@ describe('TransactionPane — 열 구성', () => {
     renderPane();
 
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    expect(screen.getByLabelText(t.history.periodFrom)).toHaveAttribute('type', 'date');
-    expect(screen.getByLabelText(t.history.periodTo)).toHaveAttribute('type', 'date');
+    expect(screen.getByLabelText(t.history.periodFrom)).toHaveTextContent(PERIOD.from);
+    expect(screen.getByLabelText(t.history.periodTo)).toHaveTextContent(PERIOD.to);
+  });
+
+  /* 조회 조건 상자에는 빨간 * 를 달지 않는다 — 비면 [조회]가 잠기고 이유가 보인다(omf-all-around#405). */
+  it('기간 칸 이름에 빨간 * 가 없다', () => {
+    renderPane();
+
+    expect(document.querySelector('.stock-status-history-search .required-mark')).toBeNull();
+    expect(
+      document.querySelector('.stock-status-history-search [aria-required="true"]'),
+    ).toBeNull();
+    expect(screen.getByText(t.history.periodFrom).textContent).toBe(t.history.periodFrom);
   });
 
   /*
@@ -164,10 +176,11 @@ describe('TransactionPane — 표시', () => {
   });
 
   /* 25자 원본을 그대로 그리면 좁은 열에서 여러 줄로 접힌다 — `as-of.ts`가 줄인 형태를 쓴다. */
-  it('발생 시각을 yyyy-MM-dd HH:mm으로 줄여 낸다', () => {
+  it('발생 시각을 yyyy-MM-dd HH:mm으로 줄여 낸다 — 공장 시각(UTC+7)', () => {
     renderPane();
 
-    expect(within(table()).getByText('2026-08-06 09:12')).toBeInTheDocument();
+    /* 09:12(+09:00)는 공장 시각 07:12 — 조정 · 폐기 이력과 같은 기준(omf-all-around#405). */
+    expect(within(table()).getByText('2026-08-06 07:12')).toBeInTheDocument();
     expect(within(table()).queryByText('2026-08-06T09:12:00+09:00')).not.toBeInTheDocument();
   });
 
@@ -262,14 +275,11 @@ describe('TransactionPane — 기간 조건', () => {
   it('같은 값의 새 객체를 다시 받아도 고치던 날짜가 남는다', async () => {
     const { rerender, user } = renderPane();
 
-    const from = screen.getByLabelText(t.history.periodFrom);
-
-    await user.clear(from);
-    await user.type(from, '2026-05-01');
+    await pickDate(user, screen.getByLabelText(t.history.periodFrom), '2026-05-01');
 
     rerender({ appliedPeriod: { ...PERIOD } });
 
-    expect(screen.getByLabelText(t.history.periodFrom)).toHaveValue('2026-05-01');
+    expect(screen.getByLabelText(t.history.periodFrom)).toHaveTextContent('2026-05-01');
   });
 
   /* 주소가 정본이다 — 값이 실제로 달라지면 고치던 값도 그 값으로 되돌아간다. */
@@ -278,7 +288,7 @@ describe('TransactionPane — 기간 조건', () => {
 
     rerender({ appliedPeriod: { from: '2026-01-01', to: '2026-01-31' } });
 
-    expect(screen.getByLabelText(t.history.periodFrom)).toHaveValue('2026-01-01');
+    expect(screen.getByLabelText(t.history.periodFrom)).toHaveTextContent('2026-01-01');
   });
 });
 
@@ -335,8 +345,7 @@ describe('TransactionPane — 조회 실패', () => {
   it('실패 상태에서 기간을 고쳐 다시 조회할 수 있다', async () => {
     const { onSearch, user } = renderPane({ isError: true, error: undefined, rows: [] });
 
-    await user.clear(screen.getByLabelText(t.history.periodFrom));
-    await user.type(screen.getByLabelText(t.history.periodFrom), '2026-08-01');
+    await pickDate(user, screen.getByLabelText(t.history.periodFrom), '2026-08-01');
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
     expect(onSearch).toHaveBeenCalledWith({ from: '2026-08-01', to: PERIOD.to });

@@ -1,11 +1,9 @@
 import {
   AlertBanner,
-  Breadcrumb,
   Button,
   Chip,
   EmptyState,
   Icon,
-  PageHeader,
   SkeletonText,
   Tabs,
   useToast,
@@ -52,6 +50,7 @@ import { countCellStatus, type CountCellStatus, type CountLineFilter } from './c
 import { CountOpenDialog } from './count-open-dialog';
 import { CountHistoryDialog } from './count-history-dialog';
 import { DisposalPostAction } from './disposal-post-action';
+import { DisposalResubmitAction } from './disposal-resubmit-action';
 import { CountInfoSection } from './count-info-section';
 import { CountRowInput, type CountTarget } from './count-row-input';
 import { countFilterKey, useCountLineSets, useInProgressWarehouseIds } from './count-queries';
@@ -260,8 +259,6 @@ const StockStatusBody = ({
     if (canDirectRegistration) setIsDirectRegistrationOpen(true);
   }, [searchParams, setSearchParams, canDirectRegistration]);
   const hub = usePageHub();
-  /* 제품 메뉴는 탭 묶음이 없어 이 제목이 그대로 보인다 — 자재 쪽 이름을 쓰지 않는다(QA C1). */
-  const header = scope === 'product' ? t.productHeader : t;
   const hubActionsTarget = useHubActionsTarget();
   /* 품질 상태 · 재고 상태 · 소유 구분은 서버 코드 목록의 이름으로 보인다(omf-all-around#360). */
   const codeNames = useStockCodeNames();
@@ -1068,7 +1065,7 @@ const StockStatusBody = ({
 
   /* 블라인드 실사 동안은 장부 수량을 보이는 재고조정 창을 줄에서 열지 않는다(명세 2장 · 수불 이력과 같은 규칙). */
   /*
-   * 조정 전표 등록(`POST /inventory/adjustments`)은 서버가 W-01-07 로 막는다 — [일괄 폐기]와 같이 그 권한(`canDisposal`)이
+   * 줄의 [재고 조정](`POST /inventory/adjustments`)은 서버가 W-01-07 로 막는다 — [일괄 폐기]와 같이 그 권한(`canDisposal`)이
    * 없으면 세우지 않는다(QA B4). 「조정 이력」 탭(조회)은 그대로 둔다.
    */
   const adjustButton =
@@ -1108,7 +1105,8 @@ const StockStatusBody = ({
   /*
    * 정보 탭 제목 줄의 일 단추(사용자 지시 2026-12-03) — 고른 줄에 할 일은 모두 여기 있고, 다른 탭은 이력만 보인다.
    * [재고 조정]은 블라인드 중 숨김, [기타출고 처리]는 승인 끝난 출고 전 폐기 전표가 있을 때만, [재등록] · [폐기 요청]은
-   * 처리 대기 판정이 있을 때만(폐기 쪽은 폐기 권한 · 블라인드 아닐 때만 — 옛 폐기 탭과 같다).
+   * 처리 대기 판정이 있을 때만, [재상신]은 결재를 올리지 못한 폐기 전표가 있을 때만(폐기 쪽은 폐기 권한 · 블라인드 아닐
+   * 때만 — 옛 폐기 탭과 같다).
    */
   const rowWarehouseId = view === 'lot' ? (selectedRow?.warehouseId ?? null) : (pickedTarget?.warehouseId ?? null);
   const rowCountId =
@@ -1136,6 +1134,14 @@ const StockStatusBody = ({
           scope={scope}
           {...(canDisposal && !hideQuantities ? {} : { only: 'reinstate' as const })}
         />
+        {/* [재상신] — [폐기 요청] 옆. 결재를 올리지 못한 폐기 전표가 있을 때만(옛 「폐기 이력」 단추 · omf-all-around#405). */}
+        {canDisposal && !hideQuantities && disposalTarget !== null && (
+          <DisposalResubmitAction
+            target={disposalTarget}
+            scope={scope}
+            onChanged={refreshAfterDisposal}
+          />
+        )}
       </div>
     );
   /*
@@ -1177,12 +1183,13 @@ const StockStatusBody = ({
               canCountWrite
                 ? {
                     guard: guardDrafts,
-                    onAdjust: ({ inventoryCountId, warehouseId: countWarehouseId, countNo }) => {
+                    onAdjust: ({ inventoryCountId, warehouseId: countWarehouseId, countNo, isBlind }) => {
                       setAdjustTarget({
                         kind: 'count',
                         warehouseId: countWarehouseId,
                         inventoryCountId,
                         label: countNo,
+                        isBlind,
                       });
                     },
                     onClosed: (inventoryCountId) => {
@@ -1634,16 +1641,16 @@ const StockStatusBody = ({
        * 그 자리가 없으면 화면 맨 위에 그대로 둔다.
        */}
       {hub === null ? (
-        <PageHeader
-          title={header.title}
-          breadcrumb={
-            <Breadcrumb
-              items={[{ label: header.breadcrumbRoot }, { label: header.title }]}
-              aria-label={messages.common.shell.breadcrumb}
-            />
-          }
-          actions={headerActions}
-        />
+        /*
+         * 탭 묶음 밖(자재 · 제품 현황 관리 모두 — #400 으로 탭 하나만 남아 묶음이 빠졌다)도 경로 · 제목을 세우지 않는다 —
+         * 사이드바가 위치를 말한다. 위 줄 오른쪽에 기준 시각 · 새로고침과 좌우 · 상하 배치 「⋯」를 둔다(사용자 지시 2026-12-04).
+         */
+        <div className="stock-status-top-actions">
+          {headerActions}
+          {hasLotDetail && (
+            <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} inline />
+          )}
+        </div>
       ) : hubActionsTarget === null ? (
         <div className="filter-actions">{headerActions}</div>
       ) : (
@@ -1727,7 +1734,7 @@ const StockStatusBody = ({
         />
       )}
 
-      {hasLotDetail && (
+      {hub !== null && hasLotDetail && (
         <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       )}
 
@@ -1794,27 +1801,11 @@ const StockStatusBody = ({
           onReset={() => {
             apply(view, EMPTY_FILTERS, null, 1, pageSize);
           }}
-          /* [실사 개시] — 늘 켜져 있고, 창에서 진행 중 실사가 없는 창고를 고른다(사용자 지시 2026-12-03). */
-          extraActions={
-            canCount && canCountWrite ? (
-              /* 앞 아이콘은 클립보드 · 체크(사용자 시안 「재고작업 버튼 UI」 · [일괄 폐기] 휴지통과 같은 크기 · 2026-12-03). */
-              <Button
-                leadingIcon={<Icon name="assignment_turned_in" size={18} aria-hidden="true" />}
-                loading={isOpenDialogVisible && inProgressWarehouses.isPending}
-                onClick={() => {
-                  guardDrafts(() => {
-                    setOpenDialogVisible(true);
-                  });
-                }}
-              >
-                {messages.stocktaking.actions.open}
-              </Button>
-            ) : undefined
-          }
           /*
-           * 「재고 작업」 펼침 — [재고 직접 등록] · [반려 건 재상신] · [일괄 폐기]를 한 단추에 접는다(사용자 시안 2026-12-03 ·
-           * omf-all-around#395 · #400). [조건 더보기] 오른쪽, 창고를 고르기 전에도 켜진다. 권한이 없는 항목은 세우지 않는다.
-           * 블라인드 실사 동안은 장부 수량을 보이는 [일괄 폐기]를 세우지 않는다(omf-all-around#393 — 명세 2장).
+           * 「재고 작업」 펼침 — [실사 개시] · [재고 직접 등록] · [반려 건 재상신] · [일괄 폐기]를 한 단추에 접는다(사용자 시안
+           * 2026-12-03 · omf-all-around#395 · #400 · 실사 개시 · 폐기는 늘 이 안에 · 사용자 지시 2026-12-04). [조건 더보기] 오른쪽,
+           * 창고를 고르기 전에도 켜진다. 권한이 없는 항목은 세우지 않는다. 블라인드 실사 동안 [일괄 폐기]는 장부 수량을 보이므로
+           * 끈 채로 두고 까닭을 단다(omf-all-around#393 — 명세 2장).
            */
           trailingAction={
             scope !== undefined ? (
@@ -1830,6 +1821,21 @@ const StockStatusBody = ({
               >
                 {(close) => (
                   <>
+                    {canCount && canCountWrite && (
+                      <button
+                        type="button"
+                        className="stock-work-menu-item"
+                        onClick={() => {
+                          close();
+                          guardDrafts(() => {
+                            setOpenDialogVisible(true);
+                          });
+                        }}
+                      >
+                        <Icon name="assignment_turned_in" size={20} aria-hidden="true" />
+                        {messages.stocktaking.actions.open}
+                      </button>
+                    )}
                     {canDirectRegistration && (
                       <button
                         type="button"
@@ -1855,10 +1861,12 @@ const StockStatusBody = ({
                       <Icon name="replay" size={20} />
                       {messages.stockDirectRegistration.actions.resubmitRejected}
                     </button>
-                    {canDisposal && !isAnyBlind && (
+                    {canDisposal && (
                       <button
                         type="button"
                         className="stock-work-menu-item is-danger"
+                        disabled={isAnyBlind}
+                        title={isAnyBlind ? t.actions.batchDisposalBlind : undefined}
                         onClick={() => {
                           close();
                           setIsBatchOpen(true);

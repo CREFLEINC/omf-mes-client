@@ -177,27 +177,29 @@ export const PostConfirmDialog = ({
   );
 };
 
-interface ResubmitDialogProps {
+export interface ResubmitDialogProps {
   issueNo: string;
   isSaving: boolean;
   error: ApiError | null;
   reasonFieldError: string | undefined;
+  /** 있으면 [상신]을 잠그고 이 안내를 보인다 — 잠금 토큰(전표 상세)을 못 읽었을 때(`t.issue.tokenFailed`). */
+  lockNote?: string;
   onConfirm: (reason: string) => void;
   onClose: () => void;
 }
 
 /** [다시 상신] 확인 창 — 상신 사유를 받아 같은 전표에 올린다(명세 5-2). */
-const ResubmitDialog = ({
+export const ResubmitDialog = ({
   issueNo,
   isSaving,
   error: saveError,
   reasonFieldError,
+  lockNote,
   onConfirm,
   onClose,
 }: ResubmitDialogProps) => {
   const id = useId();
   const [reason, setReason] = useState('');
-  const [showError, setShowError] = useState(false);
   const error = reasonError(reason);
 
   return (
@@ -214,10 +216,10 @@ const ResubmitDialog = ({
           <Button variant="outlined" disabled={isSaving} onClick={onClose}>
             {t.resubmit.cancel}
           </Button>
+          {/* 상신 사유를 넣기 전에는 잠근다(omf-all-around#405). */}
           <Button
-            disabled={isSaving}
+            disabled={isSaving || error !== undefined || lockNote !== undefined}
             onClick={() => {
-              setShowError(true);
               if (error === undefined) onConfirm(reason.trim());
             }}
           >
@@ -232,6 +234,7 @@ const ResubmitDialog = ({
           <Icon name="info" size={16} aria-hidden />
           {t.resubmit.note}
         </p>
+        {lockNote !== undefined && <Note text={lockNote} />}
         <div className="field-cell">
           <InfoLabel
             htmlFor={id}
@@ -247,7 +250,7 @@ const ResubmitDialog = ({
             rows={3}
             maxLength={REASON_MAX}
             placeholder={t.resubmit.reasonPlaceholder}
-            error={(showError ? error : undefined) ?? reasonFieldError}
+            error={reasonFieldError}
             onChange={(event) => setReason(event.target.value)}
           />
         </div>
@@ -267,6 +270,8 @@ export interface IssuePanelProps {
    * (사용자 지시 2026-12-03).
    */
   canPost?: boolean;
+  /** [재상신]을 세우는가(기본 세움). 현황 관리 「폐기 이력」은 조회만이다 — 정보 탭으로 옮겼다(omf-all-around#405). */
+  canResubmit?: boolean;
 }
 
 /**
@@ -278,7 +283,12 @@ export interface IssuePanelProps {
  *
  * 승인 · 반려는 여기 없다 — 결재함 몫이다.
  */
-export const IssuePanel = ({ issue, onChanged, canPost = true }: IssuePanelProps) => {
+export const IssuePanel = ({
+  issue,
+  onChanged,
+  canPost = true,
+  canResubmit = true,
+}: IssuePanelProps) => {
   const toast = useToast();
   const [confirming, setConfirming] = useState<'post' | 'resubmit' | null>(null);
   const approval = useApprovalDetail(issue?.approvalRequestId ?? null);
@@ -408,7 +418,7 @@ export const IssuePanel = ({ issue, onChanged, canPost = true }: IssuePanelProps
             </div>
           </>
         )}
-        {state === 'notSubmitted' && (
+        {state === 'notSubmitted' && canResubmit && (
           <>
             {tokenLock !== undefined && <Note text={tokenLock} />}
             <div className="form-actions">

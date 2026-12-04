@@ -100,9 +100,9 @@ export const CloseConfirmDialog = ({ summary, onConfirm, onClose }: CloseConfirm
     title={t.dialog.closeTitle}
     footer={
       <>
-        {/* 문구가 「확인/취소」가 아니다 — 무엇을 누르는지 창을 다시 읽지 않아도 알아야 한다. */}
+        {/* 닫는 단추는 공용 「취소」(사용자 지시 · omf-all-around#405) — 실행 단추는 「실사 마감 실행」으로 무엇을 하는지 밝힌다. */}
         <Button variant="outlined" onClick={onClose}>
-          {t.actions.keepCounting}
+          {messages.common.cancel}
         </Button>
         <Button onClick={onConfirm}>{t.actions.confirmClose}</Button>
       </>

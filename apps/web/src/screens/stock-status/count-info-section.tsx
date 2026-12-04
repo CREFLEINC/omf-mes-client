@@ -28,7 +28,12 @@ export interface CountInfoActions {
   /** 저장 안 한 입력이 있으면 버릴지 먼저 묻는다. */
   guard: (action: () => void) => void;
   /** [재고 조정] — 재고조정 창을 이 실사(차이 있는 줄)로 연다(omf-all-around#394). */
-  onAdjust: (count: { inventoryCountId: number; warehouseId: number; countNo: string }) => void;
+  onAdjust: (count: {
+    inventoryCountId: number;
+    warehouseId: number;
+    countNo: string;
+    isBlind: boolean;
+  }) => void;
   /** 마감했다 — 화면이 이 실사를 마감으로 여기게 한다. */
   onClosed: (inventoryCountId: number) => void;
   /** 마감 실패 뒤 [다시 읽기]. */
@@ -109,10 +114,6 @@ const CountInfoSectionBody = ({
             : reasonCode === 'ALREADY_CLOSED'
               ? ts.closeReasons.ALREADY_CLOSED
               : ts.closeReasons.unknown;
-  /*
-   * 블라인드 실사에서도 실사 단위 [재고 조정]은 낸다 — 다 센 뒤 관리자가 차이를 조정하는 자리이고, 그 창이 장부 수량을 보이는
-   * 것을 막을지는 사용자가 후속 UI/UX 이슈로 미뤘다(QA B1 · PR #1881 리뷰).
-   */
   /* 실사하지 않은 항목이 남았으면 할 수 있는 일이 실사 입력뿐이다 — [재고 조정] · [마감]을 내지 않는다(사용자 지시 2026-12-03). */
   const showActions = actions !== undefined && isActive && reasonCode !== 'COUNT_REMAINING';
   /* 이 화면에서 막 마감했으면 서버 상태를 다시 읽기 전에도 마감으로 보인다. */
@@ -153,22 +154,26 @@ const CountInfoSectionBody = ({
         )}
         {showActions && (
           <div className="filter-actions stock-status-count-head-actions">
-            <Button
-              variant="outlined"
-              size="sm"
-              disabled={!canAdjust || isWorking}
-              onClick={() => {
-                actions.guard(() => {
-                  actions.onAdjust({
-                    inventoryCountId: countId,
-                    warehouseId: detail.count.warehouseId,
-                    countNo: detail.count.inventoryCountNo,
+            {/* 조정할 차이가 없으면 [재고 조정]을 잠가 두지 않고 감춘다 — [마감]만(사용자 지시 · omf-all-around#405). */}
+            {canAdjust && (
+              <Button
+                variant="outlined"
+                size="sm"
+                disabled={isWorking}
+                onClick={() => {
+                  actions.guard(() => {
+                    actions.onAdjust({
+                      inventoryCountId: countId,
+                      warehouseId: detail.count.warehouseId,
+                      countNo: detail.count.inventoryCountNo,
+                      isBlind: detail.count.blindCount,
+                    });
                   });
-                });
-              }}
-            >
-              {ts.adjustVariance}
-            </Button>
+                }}
+              >
+                {ts.adjustVariance}
+              </Button>
+            )}
             <Button
               size="sm"
               disabled={!canClose || isWorking}

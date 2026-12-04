@@ -6,7 +6,6 @@ import {
   SkeletonText,
   type SortState,
   Table,
-  TextField,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
@@ -17,6 +16,7 @@ import { LIST_PAGE_SIZES, type ListPageSize } from './filters';
 import { LoadErrorBanner } from './load-error-banner';
 import { PageNav } from './page-nav';
 import type { PageView } from './pagination';
+import { DateRangeFields } from '../../patterns/date-range-fields';
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { toTransactionRowKey, type TransactionRef, type TransactionView } from './types';
 
@@ -307,25 +307,17 @@ export const TransactionPane = ({
       <div className="stock-status-history-search filter-field-surface">
         <div className="filter-bar">
           {/*
-           * 네이티브 날짜 입력이다 — 달력이 브라우저의 것이라 구획이 잘라 낼 펼침 목록이 없다.
-           * 이 구획에 `Select`를 두지 않는 것과 함께 #45가 걸릴 자리를 없앤다.
+           * 다른 화면 기간 칸과 같은 달력 칸(「YYYY-MM-DD」 · 「날짜를 선택하세요」). 조회 조건 상자라 빨간 * 는 달지 않는다 —
+           * 비었으면 [조회]가 잠기고 이유가 아래에 보인다(omf-all-around#405).
            */}
-          <TextField
-            type="date"
-            label={t.history.periodFrom}
-            required
-            value={period.from}
-            onChange={(event) => {
-              setPeriod((prev) => ({ ...prev, from: event.target.value }));
-            }}
-          />
-          <TextField
-            type="date"
-            label={t.history.periodTo}
-            required
-            value={period.to}
-            onChange={(event) => {
-              setPeriod((prev) => ({ ...prev, to: event.target.value }));
+          <DateRangeFields
+            startLabel={t.history.periodFrom}
+            endLabel={t.history.periodTo}
+            placeholder={messages.common.selectDate}
+            from={period.from}
+            to={period.to}
+            onChange={(from, to) => {
+              setPeriod((prev) => ({ ...prev, from, to }));
             }}
           />
 

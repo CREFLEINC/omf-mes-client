@@ -158,23 +158,6 @@ export const OpenForm = ({
 
   return (
     <>
-      {/*
-       * 블라인드 먼저(현황 관리의 실사 개시 창) — 확인칸은 칸 격자 밖 한 줄로 위에 둔다. 격자 반 칸을 홀로 차지해 옆이 비던 것을
-       * 없앤다(재고조정 창의 켜고 끄는 선택처럼 짧은 한 줄 · 사용자 지시 2026-12-03).
-       */}
-      {isBlindFirst && (
-        <div className="check-group stocktaking-open-blind-row">
-          <Checkbox
-            checked={draft.blindCount}
-            disabled={isLocked}
-            onChange={(event) => {
-              onChangeBlindCount(event.target.checked);
-            }}
-          >
-            {t.fields.blindCount}
-          </Checkbox>
-        </div>
-      )}
       <div className="form-grid">
         {/*
          * 칸 차례가 버튼 사유의 차례와 같다(`openBlockReason`) — 무엇을 세는가 → 어디를
@@ -182,8 +165,13 @@ export const OpenForm = ({
          * 무엇을 확인했는지 맞춰 보기 어렵다.
          */}
         {isBlindFirst ? (
+          /*
+           * 현황 관리의 실사 개시 창 — 첫 줄 실사 유형 옆에 블라인드 실사 확인칸(입력칸 줄에 맞춤), 다음 줄 창고 · 계획일
+           * (사용자 지시 · omf-all-around#405).
+           */
           <>
             {countTypeField}
+            {blindField}
             {warehouseField}
             {plannedDateField}
           </>

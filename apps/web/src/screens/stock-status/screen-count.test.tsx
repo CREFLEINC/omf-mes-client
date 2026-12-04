@@ -144,9 +144,11 @@ describe('현황 관리 — 블라인드 실사 수량 가림(PR #1881 리뷰 Ma
       expect(await firstRowCells()).toContain(BLIND);
     });
     expect(await firstRowCells()).not.toContain('120');
-    /* [일괄 폐기] 창은 여러 창고 LOT을 고르므로 블라인드 실사가 진행 중이면 세우지 않는다. */
+    /* [일괄 폐기] 창은 여러 창고 LOT을 고르므로 블라인드 실사가 진행 중이면 메뉴에 두되 끈다(사용자 지시 2026-12-04). */
     await openStockWork(user);
-    expect(screen.queryByRole('button', { name: /일괄 폐기/ })).not.toBeInTheDocument();
+    const batch = screen.getByRole('button', { name: /일괄 폐기/ });
+    expect(batch).toBeDisabled();
+    expect(batch).toHaveAttribute('title', messages.stockStatus.actions.batchDisposalBlind);
   });
 
   it('블라인드 실사가 다른 창고에만 있으면 그 줄의 수량은 그대로 보인다', async () => {
@@ -213,7 +215,7 @@ describe('현황 관리 — 블라인드 실사 수량 가림(PR #1881 리뷰 Ma
       expect(await firstRowCells()).toContain(BLIND);
     });
     await openStockWork(user);
-    expect(screen.queryByRole('button', { name: /일괄 폐기/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /일괄 폐기/ })).toBeDisabled();
   });
 
   it('진행 중 실사를 못 읽으면 가린 채 다시 읽기를 낸다 — 다시 읽어 성공하면 풀린다', async () => {
@@ -269,6 +271,13 @@ describe('현황 관리 — 블라인드 창고 줄의 상세(PR #1881 리뷰 Ma
 
     expect(await screen.findByRole('tab', { name: tabs.adjustHistory })).toBeInTheDocument();
   });
+
+  it('줄 단추 이름은 「재고 조정」이다 — 옛 「조정 전표 등록」(omf-all-around#405)', async () => {
+    await openFirstRow(false);
+
+    expect(await screen.findByRole('button', { name: '재고 조정' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '조정 전표 등록' })).not.toBeInTheDocument();
+  });
 });
 
 describe('현황 관리 — [실사 개시] 창(PR #1881 리뷰 Major 3)', () => {
@@ -278,13 +287,9 @@ describe('현황 관리 — [실사 개시] 창(PR #1881 리뷰 Major 3)', () =>
       NO_WAREHOUSE,
     );
 
-    const openButton = await screen.findByRole('button', {
-      name: messages.stocktaking.actions.open,
-    });
-    await waitFor(() => {
-      expect(openButton).toBeEnabled();
-    });
-    await user.click(openButton);
+    /* [실사 개시]는 「재고 작업」 펼침 안에 있다(사용자 지시 2026-12-04). */
+    await openStockWork(user);
+    await user.click(screen.getByRole('button', { name: messages.stocktaking.actions.open }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('combobox', { name: /창고/ }));
 
@@ -344,8 +349,12 @@ describe('현황 관리 — 저장 안 한 실사 입력 버리기 확인(PR #18
     const table = await screen.findByRole('table');
     const rows = await within(table).findAllByRole('row');
     await user.click(within(rows[1] as HTMLElement).getAllByRole('cell')[1] as HTMLElement);
-    const qty = await screen.findByRole('textbox', { name: /실물 수량/ });
-    await user.type(qty, '5');
+    /* 실사 입력 표에는 이 실사의 다른 줄도 뒤에 붙는다 — 맨 앞(고른 줄)의 칸에 넣는다(omf-all-around#405). */
+    const inputTable = () =>
+      screen.findByRole('table', { name: messages.stocktaking.inStatus.inputTitle });
+    const [qty] = await within(await inputTable()).findAllByRole('textbox', { name: /실물 수량/ });
+    await user.clear(qty as HTMLElement);
+    await user.type(qty as HTMLElement, '5');
 
     await user.click(within(rows[2] as HTMLElement).getAllByRole('cell')[1] as HTMLElement);
     const leave = messages.common.unsavedLeave;
@@ -355,6 +364,8 @@ describe('현황 관리 — 저장 안 한 실사 입력 버리기 확인(PR #18
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: leave.title })).not.toBeInTheDocument();
     });
-    expect(screen.getByRole('textbox', { name: /실물 수량/ })).toHaveValue('5');
+    expect(
+      within(await inputTable()).getAllByRole('textbox', { name: /실물 수량/ })[0],
+    ).toHaveValue('5');
   });
 });

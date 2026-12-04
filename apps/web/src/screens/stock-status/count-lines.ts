@@ -5,6 +5,7 @@ import { runRequest } from '../../patterns/request';
 import {
   parseCountedQty,
   parseVarianceReason,
+  type LineDraftEntry,
   type LineDrafts,
   type QtyParse,
   type ReasonParse,
@@ -39,8 +40,11 @@ export interface CountLine extends CountLineView {
   countedAt: string | null;
 }
 
-/** 실사 줄을 무엇으로 좁혀 읽는가 — 위치 하나 · 품목 하나(서버 조건 그대로). */
-export type CountLineFilter = { locationId: number } | { itemId: number };
+/**
+ * 실사 줄을 무엇으로 좁혀 읽는가 — 위치 하나 · 품목 하나(서버 조건 그대로). `wholeCount` 는 실사 전체 줄(실사 입력 ·
+ * omf-all-around#405)이며 서버에는 조건 없이 묻는다.
+ */
+export type CountLineFilter = { locationId: number } | { itemId: number } | { wholeCount: true };
 
 /** 한 조건의 실사 줄 전부. `isComplete`가 거짓이면 쪽을 끝까지 읽지 못했다(저장을 막는다). */
 export interface CountLineSet {
@@ -67,7 +71,7 @@ export const fetchAllCountLines = async (
       client.GET('/inventory/counts/{inventoryCountId}/lines', {
         params: {
           path: { inventoryCountId },
-          query: { ...filter, page, size: LOCATION_LINE_PAGE_SIZE },
+          query: { ...('wholeCount' in filter ? {} : filter), page, size: LOCATION_LINE_PAGE_SIZE },
         },
       }),
     );
@@ -92,6 +96,24 @@ export const fetchAllCountLines = async (
 export const qtyTextOf = (drafts: LineDrafts, line: CountLine): string =>
   drafts[line.inventoryCountLineId]?.countedQty ?? (line.counted ? String(line.countedQty) : '');
 
+/**
+ * 한 줄의 입력을 바꾼다. 그 줄을 처음 고칠 때는 **저장된 수량 · 사유를 먼저 채운다** — 비워 두면 사유만 골라도 저장된
+ * 실물 수량이 칸에서 사라지고(빈 초안 값이 저장된 값을 가린다), 그대로 저장하면 그 줄이 미실사로 돌아간다(사용자 보고 · omf-all-around#405).
+ */
+export const patchLineDraft = (
+  drafts: LineDrafts,
+  line: CountLine,
+  patch: { countedQty?: string; varianceReason?: string },
+): LineDrafts => {
+  const id = line.inventoryCountLineId;
+  const base = drafts[id] ?? {
+    countedQty: line.counted ? String(line.countedQty) : '',
+    varianceReason: line.varianceReasonCode ?? '',
+  };
+
+  return { ...drafts, [id]: { ...base, ...patch } };
+};
+
 /** 선택칸에 보일 차이 사유 — 고친 값, 없으면 저장된 값. */
 export const reasonCodeOf = (drafts: LineDrafts, line: CountLine): string =>
   drafts[line.inventoryCountLineId]?.varianceReason ?? line.varianceReasonCode ?? '';
@@ -114,9 +136,54 @@ export const isLineEdited = (drafts: LineDrafts, line: CountLine): boolean => {
   return !(sameQty && sameReason);
 };
 
+/**
+ * 저장할 줄인가 — 값이 달라진 줄(`isLineEdited`)에 더해, 사용자가 칸에 수량을 직접 넣은 줄은 저장된 값과 같아도 저장한다
+ * (같은 수량을 다시 세어 확인한 것 · 사용자 보고 omf-all-around#405). 버리기 확인(`hasEditedLine`)은 값이 달라진 줄만 본다.
+ */
+export const isLineToSave = (drafts: LineDrafts, line: CountLine): boolean => {
+  if (isLineEdited(drafts, line)) return true;
+
+  const entry = drafts[line.inventoryCountLineId];
+
+  return entry !== undefined && parseCountedQty(entry.countedQty).kind === 'qty';
+};
+
 /** 고친 줄이 하나라도 있는가 — 다른 줄 · 실사 · 창고 · 탭 · 보기로 옮길 때 버리기 확인을 띄운다. */
 export const hasEditedLine = (drafts: LineDrafts, lines: readonly CountLine[]): boolean =>
   lines.some((line) => isLineEdited(drafts, line));
+
+/**
+ * 장부와 실물이 같은가(블라인드 아님 · 장부를 알 때만). 그러면 차이 사유가 필요 없고 보내서도 안 된다 — 서버가
+ * 「차이가 없으면 차이 사유를 보내지 않습니다」로 거절한다(omf-all-around#405). 블라인드는 장부를 몰라 가를 수 없다.
+ */
+export const isZeroVariance = ({
+  isBlind,
+  systemQty,
+  qty,
+}: {
+  isBlind: boolean;
+  systemQty: number | null;
+  qty: QtyParse;
+}): boolean => !isBlind && systemQty !== null && qty.kind === 'qty' && qty.value === systemQty;
+
+/**
+ * 입력한 실물 수량 − 장부 수량(사용자 지시 · omf-all-around#405) — 저장 전에도 바로 보인다. 장부를 모르거나(블라인드)
+ * 수량이 비었거나 잘못이면 `null`. 소수 빼기의 끝자리 찌꺼기(0.3 − 0.1)는 서버 자릿수(소수 6자리)로 반올림한다.
+ * 사유 필요 여부(`isReasonRequired`) · 「수량 차이가 없습니다」(`isZeroVariance`)와 같은 두 값으로 계산한다.
+ */
+export const liveVarianceOf = ({
+  isBlind,
+  systemQty,
+  qty,
+}: {
+  isBlind: boolean;
+  systemQty: number | null;
+  qty: QtyParse;
+}): number | null => {
+  if (isBlind || systemQty === null || qty.kind !== 'qty') return null;
+
+  return Math.round((qty.value - systemQty) * 1e6) / 1e6;
+};
 
 /** ③ 실사 입력 표의 한 줄 — 표가 그리는 값과 보낼 값이 같은 재료에서 나온다. */
 export interface CountInputRow {
@@ -126,10 +193,21 @@ export interface CountInputRow {
   reasonCode: string;
   reason: ReasonParse;
   isReasonRequired: boolean;
+  /** 차이가 없어 사유를 받지 않는다 — 사유 칸을 잠그고 「수량 차이가 없습니다」로 보인다. */
+  isReasonNotNeeded: boolean;
   isVarianceStale: boolean;
+  /** 입력한 수량으로 계산한 차이 — 표의 「차이」 칸이 이것을 보인다(`liveVarianceOf`). */
+  liveVariance: number | null;
   isEdited: boolean;
+  /**
+   * 미실사 줄에 장부 수량을 처음 값으로 채워 둔 줄(블라인드 아님 · 사용자가 아직 손대지 않음 · omf-all-around#405).
+   * 저장하면 보낸다(장부대로 센 것으로 남는다) — 버리기 확인은 띄우지 않는다(초안이 없다).
+   */
+  isPrefilled: boolean;
   /** 취소되지 않은 차이 조정이 걸려 있어 고칠 수 없다(명세 10-2). */
   isLocked: boolean;
+  /** 줄 단위 코드(장부 · 차이 · 실물 수량 옆에 붙인다 · omf-all-around#405). 아직 모르면 `null`. */
+  uomCode: string | null;
 }
 
 export interface InputRowsInput {
@@ -137,6 +215,8 @@ export interface InputRowsInput {
   drafts: LineDrafts;
   isBlind: boolean;
   lockedLineIds: ReadonlySet<number>;
+  /** 미실사 줄을 장부 수량으로 채워 보인다(블라인드는 장부를 몰라 채우지 않는다). */
+  prefillBook?: boolean;
   /** 줄 단위의 코드 · 소수 자릿수 — 넘친 수량을 서버에 보내기 전에 칸 오류로 막는다(QA C4). */
   uomOf?: UomScaleOf;
 }
@@ -168,28 +248,81 @@ export const limitCountedQty = (
     : qty;
 };
 
+const isPrefillLine = ({
+  line,
+  drafts,
+  isBlind,
+  lockedLineIds,
+  prefillBook,
+}: {
+  line: CountLine;
+  drafts: LineDrafts;
+  isBlind: boolean;
+  lockedLineIds: ReadonlySet<number>;
+  prefillBook: boolean;
+}): boolean =>
+  prefillBook &&
+  !isBlind &&
+  !line.counted &&
+  line.systemQty !== null &&
+  drafts[line.inventoryCountLineId] === undefined &&
+  !lockedLineIds.has(line.inventoryCountLineId);
+
+/**
+ * 저장할 때 장부로 채워 둔 줄을 초안 · 시작 값으로 올린다 — 사용자가 친 줄과 같은 길(`planLocationSave` · 남의 변경 확인)로
+ * 보내지게(omf-all-around#405). 화면의 입력 상태(버리기 확인)에는 넣지 않는다.
+ */
+export const withPrefillDrafts = (
+  rows: readonly CountInputRow[],
+  drafts: LineDrafts,
+  starts: LineStarts,
+): { drafts: LineDrafts; starts: LineStarts } => {
+  const prefilled = rows.filter((row) => row.isPrefilled);
+
+  if (prefilled.length === 0) return { drafts, starts };
+
+  const nextDrafts: Record<number, LineDraftEntry> = { ...drafts };
+  const nextStarts: Record<number, LineStart> = { ...starts };
+
+  for (const { line, qtyText } of prefilled) {
+    nextDrafts[line.inventoryCountLineId] = { countedQty: qtyText, varianceReason: '' };
+    nextStarts[line.inventoryCountLineId] ??= lineStartOf(line);
+  }
+
+  return { drafts: nextDrafts, starts: nextStarts };
+};
+
 export const toInputRows = ({
   lines,
   drafts,
   isBlind,
   lockedLineIds,
   uomOf,
+  prefillBook = false,
 }: InputRowsInput): CountInputRow[] =>
   lines.map((line) => {
-    const qtyText = qtyTextOf(drafts, line);
+    const isPrefilled = isPrefillLine({ line, drafts, isBlind, lockedLineIds, prefillBook });
+    const qtyText = isPrefilled ? String(line.systemQty) : qtyTextOf(drafts, line);
     const reasonCode = reasonCodeOf(drafts, line);
-    const qty = limitCountedQty(parseCountedQty(qtyText), qtyText, uomOf?.(line.uomId));
+    const uom = uomOf?.(line.uomId);
+    const qty = limitCountedQty(parseCountedQty(qtyText), qtyText, uom);
+
+    const isReasonNotNeeded = isZeroVariance({ isBlind, systemQty: line.systemQty, qty });
 
     return {
       line,
       qtyText,
       qty,
-      reasonCode,
-      reason: parseVarianceReason(reasonCode),
+      reasonCode: isReasonNotNeeded ? '' : reasonCode,
+      reason: parseVarianceReason(isReasonNotNeeded ? '' : reasonCode),
+      isReasonNotNeeded,
       isReasonRequired: isReasonRequired({ isBlind, systemQty: line.systemQty, qty }),
       isVarianceStale: isVarianceStale({ savedQty: line.countedQty, counted: line.counted, qty }),
-      isEdited: isLineEdited(drafts, line),
+      liveVariance: liveVarianceOf({ isBlind, systemQty: line.systemQty, qty }),
+      isEdited: isPrefilled || isLineToSave(drafts, line),
+      isPrefilled,
       isLocked: lockedLineIds.has(line.inventoryCountLineId),
+      uomCode: uom?.code ?? null,
     };
   });
 
@@ -265,7 +398,7 @@ export const planLocationSave = ({
   const savedLineIds: number[] = [];
 
   for (const line of set.items) {
-    if (!isLineEdited(drafts, line)) {
+    if (!isLineToSave(drafts, line)) {
       if (line.counted) {
         lines.push({
           inventoryCountLineId: line.inventoryCountLineId,
@@ -275,7 +408,12 @@ export const planLocationSave = ({
           countedQty: line.countedQty,
           uomId: line.uomId,
           countedAt: line.countedAt ?? countedAt,
-          ...(line.varianceReasonCode === null
+          /*
+           * 차이가 없는 줄에 사유가 남아 있으면(예전 저장분) 싣지 않는다 — 실으면 「차이가 없으면 차이 사유를 보내지 않습니다」로
+           * 위치 전체가 막힌다(omf-all-around#405).
+           */
+          ...(line.varianceReasonCode === null ||
+          isZeroVariance({ isBlind, systemQty: line.systemQty, qty: { kind: 'qty', value: line.countedQty } })
             ? {}
             : { varianceReasonCode: line.varianceReasonCode }),
         });
@@ -287,12 +425,17 @@ export const planLocationSave = ({
     savedLineIds.push(line.inventoryCountLineId);
 
     const qty = parseCountedQty(qtyTextOf(drafts, line));
-    const reason = parseVarianceReason(reasonCodeOf(drafts, line));
 
     if (qty.kind === 'empty') continue;
     if (qty.kind === 'invalid') {
       return { kind: 'blocked', reason: t.actionReasons.saveInvalidQty(1) };
     }
+
+    /* 차이가 없으면 사유를 보내지 않는다 — 서버가 거절한다(「차이가 없으면 차이 사유를 보내지 않습니다」 · omf-all-around#405). */
+    const reason = isZeroVariance({ isBlind, systemQty: line.systemQty, qty })
+      ? parseVarianceReason('')
+      : parseVarianceReason(reasonCodeOf(drafts, line));
+
     if (reason.kind === 'invalid') return { kind: 'blocked', reason: t.actionReasons.saveInvalidReason };
     if (
       isReasonRequired({ isBlind, systemQty: line.systemQty, qty }) &&

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 
-import {
-  EMPTY_LINE_DRAFTS,
-  setDraftQty,
-  setDraftReason,
-  type LineDrafts,
-} from '../stocktaking/line-draft';
+import { EMPTY_LINE_DRAFTS, type LineDrafts } from '../stocktaking/line-draft';
 import { useInventoryCountDetail } from '../stocktaking/queries';
 import type { CountDetailView } from '../stocktaking/types';
 import { useWarehouseCounts } from './count-queries';
-import { lineStartOf, type CountLine, type LineStart, type LineStarts } from './count-lines';
+import {
+  lineStartOf,
+  patchLineDraft,
+  type CountLine,
+  type LineStart,
+  type LineStarts,
+} from './count-lines';
 
 /**
  * 현황 관리 안의 재고실사 상태(omf-all-around#393) — 창고의 진행 중 실사 · 실물 수량 입력 · 이번에 마감한 실사.
@@ -113,11 +114,11 @@ export const useStockCount = ({
     starts,
     changeQty: (line, text) => {
       rememberStart(line);
-      setDrafts((prev) => setDraftQty(prev, line.inventoryCountLineId, text));
+      setDrafts((prev) => patchLineDraft(prev, line, { countedQty: text }));
     },
     changeReason: (line, code) => {
       rememberStart(line);
-      setDrafts((prev) => setDraftReason(prev, line.inventoryCountLineId, code));
+      setDrafts((prev) => patchLineDraft(prev, line, { varianceReason: code }));
     },
     clearDrafts: (lineIds) => {
       if (lineIds === undefined) {

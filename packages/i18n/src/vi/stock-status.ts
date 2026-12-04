@@ -8,9 +8,6 @@ import type { Translated } from './translated';
  * 정렬 안내는 W-01-09 와 반대로 **전체 결과 기준**이다.
  */
 export const stockStatus: Translated<typeof ko.stockStatus> = {
-  title: 'Quản lý hiện trạng vật tư',
-  breadcrumbRoot: 'Quản lý mua hàng / vật tư',
-  productHeader: { title: 'Quản lý hiện trạng thành phẩm', breadcrumbRoot: 'Quản lý bán hàng / xuất hàng' },
   /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
   rejected: {
     title: 'Gửi lại phiếu bị từ chối',
@@ -23,6 +20,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       kindAdjust: 'Điều chỉnh tồn kho',
       reason: 'Lý do điều chỉnh',
       empty: 'Không có phiếu điều chỉnh bị từ chối',
+      emptyDescription: 'Phiếu điều chỉnh bị từ chối sẽ hiện ở đây để trình lại',
       pickTitle: 'Chưa chọn phiếu',
       pick: 'Chọn phiếu để xem ý kiến từ chối và [Gửi duyệt điều chỉnh]',
     },
@@ -42,7 +40,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     info: 'Thông tin LOT',
     history: 'Lịch sử nhập xuất',
     disposal: 'Lịch sử hủy',
-    stockInfo: 'Thông tin tồn kho',
+    stockInfo: 'Chi tiết tồn kho',
     adjustHistory: 'Lịch sử điều chỉnh',
   },
   panes: {
@@ -81,7 +79,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
   },
   rowDetail: {
-    info: 'Thông tin tồn kho',
+    info: 'Tóm tắt tồn kho',
     summary: 'Dòng đã chọn',
     lots: 'Tồn kho theo LOT',
     lotNo: 'Số LOT',
@@ -97,6 +95,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     reinstateTitle: 'Chọn quyết định để đăng ký lại',
     disposalTitle: 'Chọn quyết định để yêu cầu hủy',
     postTitle: 'Chọn phiếu để xuất khác',
+    resubmitTitle: 'Chọn phiếu để trình duyệt lại',
     close: 'Hủy bỏ',
     next: 'Tiếp',
     option: (lotNo: string, typeName: string, qty: number): string =>
@@ -112,6 +111,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     reinstate: 'Đăng ký lại',
     requestDisposal: 'Yêu cầu hủy',
     batchDisposal: 'Hủy hàng loạt',
+    batchDisposalBlind: 'Không thể hủy hàng loạt khi đang kiểm kê mù',
     stockWork: 'Thao tác tồn kho',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
     notInDefectWarehouse: 'Tồn kho không ở kho hàng lỗi nên không thể đăng ký lại',
@@ -233,6 +233,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     expirySoon: 'Sắp hết hạn sử dụng',
     externalIdentifiers: 'Mã định danh bên ngoài',
     identifierType: 'Loại mã định danh',
+    identifierTypeNames: { SUPPLIER_LOT: 'LOT nhà cung cấp' } as Readonly<Record<string, string>>,
     externalIdentifier: 'Mã định danh',
     issuedBy: 'Nơi cấp',
     externalSystem: 'Hệ thống bên ngoài',
@@ -312,7 +313,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     },
   },
   adjust: {
-    open: 'Tạo phiếu điều chỉnh',
+    open: 'Điều chỉnh tồn kho',
     title: 'Điều chỉnh tồn kho',
     target: {
       label: 'Đối tượng điều chỉnh',
@@ -392,8 +393,6 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   adjustHistory: {
     pendingOnly: 'Chỉ xem chưa ghi sổ',
     pendingOnlyCount: (count: number): string => `Chỉ xem chưa ghi sổ ${String(count)}`,
-    listTitle: 'Danh sách điều chỉnh',
-    listCount: (count: number): string => `${count.toLocaleString('vi-VN')} phiếu`,
     table: {
       label: 'Phiếu điều chỉnh',
       no: 'Số phiếu điều chỉnh',

@@ -1,13 +1,18 @@
 import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
+import { setDraftReason } from '../stocktaking/line-draft';
+
 import {
   countCellStatus,
   hasForeignChange,
   editedLocationIds,
+  hasEditedLine,
   inputBlockReason,
+  patchLineDraft,
   planLocationSave,
   toInputRows,
+  liveVarianceOf,
   type CountLine,
   type CountLineSet,
   type UomScaleOf,
@@ -255,5 +260,157 @@ describe('hasForeignChange — 남의 변경 판정(QA B3 · PR #1881 리뷰)', 
     expect(hasForeignChange(starts, [{ ...mine, varianceReasonCode: 'X' }], [1])).toBe(true);
     expect(hasForeignChange(starts, [], [1])).toBe(true);
     expect(hasForeignChange({}, [mine], [1])).toBe(true);
+  });
+});
+
+describe('patchLineDraft — 한쪽만 고쳐도 저장된 다른 값이 남는다(사용자 보고 · omf-all-around#405)', () => {
+  const counted = line({ counted: true, countedQty: 8, varianceQty: -2, varianceReasonCode: 'MISPLACED' });
+  const rowsOf = (drafts: Parameters<typeof toInputRows>[0]['drafts']) =>
+    toInputRows({ lines: [counted], drafts, isBlind: false, lockedLineIds: new Set() });
+
+  it('옛 방식(빈 초안에 사유만)은 저장된 실물 수량을 칸에서 지운다 — 고친 원인', () => {
+    const [row] = rowsOf(setDraftReason({}, counted.inventoryCountLineId, 'DAMAGED'));
+
+    expect(row?.qtyText).toBe('');
+  });
+
+  it('센 줄에서 차이 사유만 고르면 저장된 실물 수량이 그대로 보이고 저장 본문에도 실린다', () => {
+    const drafts = patchLineDraft({}, counted, { varianceReason: 'DAMAGED' });
+    const [row] = rowsOf(drafts);
+
+    expect(row?.qtyText).toBe('8');
+    expect(row?.reasonCode).toBe('DAMAGED');
+    const plan = planLocationSave({ locationId: 70, set: setOf([counted]), drafts, isBlind: false, now: NOW });
+    expect(plan.kind === 'ready' && plan.body.lines[0]?.countedQty).toBe(8);
+  });
+
+  it('실물 수량만 고치면 저장된 차이 사유가 남는다', () => {
+    const [row] = rowsOf(patchLineDraft({}, counted, { countedQty: '7' }));
+
+    expect(row?.qtyText).toBe('7');
+    expect(row?.reasonCode).toBe('MISPLACED');
+  });
+
+  it('이미 고친 줄은 저장된 값으로 덮지 않는다', () => {
+    const typed = patchLineDraft({}, counted, { countedQty: '5' });
+    const [row] = rowsOf(patchLineDraft(typed, counted, { varianceReason: 'DAMAGED' }));
+
+    expect(row?.qtyText).toBe('5');
+  });
+});
+
+describe('toInputRows — 단위 코드(omf-all-around#405)', () => {
+  it('줄 단위의 코드를 싣고, 모르면 null', () => {
+    const uomOf: UomScaleOf = (uomId) => (uomId === 3 ? { code: 'KG', scale: 2 } : undefined);
+    const [known, unknown] = toInputRows({
+      lines: [line(), line({ inventoryCountLineId: 2, uomId: 4 })],
+      drafts: {},
+      isBlind: false,
+      lockedLineIds: new Set(),
+      uomOf,
+    });
+
+    expect(known?.uomCode).toBe('KG');
+    expect(unknown?.uomCode).toBeNull();
+  });
+});
+
+describe('차이 없는 줄의 사유(사용자 보고 · omf-all-around#405)', () => {
+  const plan = (lines: CountLine[], drafts: Parameters<typeof planLocationSave>[0]['drafts'], isBlind = false) =>
+    planLocationSave({ locationId: 70, set: setOf(lines), drafts, isBlind, now: NOW });
+  const bodyLine = (result: ReturnType<typeof plan>) =>
+    result.kind === 'ready' ? result.body.lines[0] : undefined;
+
+  it('장부와 같은 수량에 사유를 골라도 보내지 않는다', () => {
+    const uncounted = line({ systemQty: 490 });
+    const drafts = patchLineDraft(patchLineDraft({}, uncounted, { countedQty: '490' }), uncounted, {
+      varianceReason: 'MISPLACED',
+    });
+
+    const sent = bodyLine(plan([uncounted], drafts));
+    expect(sent?.countedQty).toBe(490);
+    expect(sent).not.toHaveProperty('varianceReasonCode');
+  });
+
+  it('차이 없는 줄에 사유가 저장돼 있으면 다시 저장할 때 빼고 보낸다', () => {
+    const stored = line({ inventoryCountLineId: 1, systemQty: 490, counted: true, countedQty: 490, varianceQty: 0, varianceReasonCode: 'MISPLACED', countedAt: '2026-12-03T09:00:00.000Z' });
+    const other = line({ inventoryCountLineId: 2, lotId: 901 });
+    const drafts = patchLineDraft({}, other, { countedQty: '10' });
+
+    const result = plan([stored, other], drafts);
+    expect(result.kind === 'ready' && result.body.lines.find((l) => l.inventoryCountLineId === 1)).not.toHaveProperty(
+      'varianceReasonCode',
+    );
+  });
+
+  it('차이가 있는 줄의 저장된 사유는 그대로 보낸다', () => {
+    const stored = line({ inventoryCountLineId: 1, systemQty: 490, counted: true, countedQty: 480, varianceQty: -10, varianceReasonCode: 'MISPLACED', countedAt: '2026-12-03T09:00:00.000Z' });
+    const other = line({ inventoryCountLineId: 2, lotId: 901 });
+
+    const result = plan([stored, other], patchLineDraft({}, other, { countedQty: '10' }));
+    expect(result.kind === 'ready' && result.body.lines.find((l) => l.inventoryCountLineId === 1)?.varianceReasonCode).toBe(
+      'MISPLACED',
+    );
+  });
+
+  it('블라인드는 장부를 몰라 가를 수 없다 — 고른 사유를 보낸다', () => {
+    const blind = line({ systemQty: null });
+    const drafts = patchLineDraft({}, blind, { countedQty: '5', varianceReason: 'MISPLACED' });
+
+    expect(bodyLine(plan([blind], drafts, true))?.varianceReasonCode).toBe('MISPLACED');
+  });
+
+  it('표 줄은 차이가 없으면 사유가 필요 없고 고른 사유도 비워 보인다', () => {
+    const uncounted = line({ systemQty: 490 });
+    const drafts = patchLineDraft({}, uncounted, { countedQty: '490', varianceReason: 'MISPLACED' });
+    const [row] = toInputRows({ lines: [uncounted], drafts, isBlind: false, lockedLineIds: new Set() });
+
+    expect(row?.isReasonNotNeeded).toBe(true);
+    expect(row?.reasonCode).toBe('');
+    expect(row?.isReasonRequired).toBe(false);
+  });
+});
+
+describe('liveVarianceOf — 입력한 대로 계산하는 차이(omf-all-around#405)', () => {
+  it('입력 − 장부, 소수 찌꺼기는 반올림', () => {
+    expect(liveVarianceOf({ isBlind: false, systemQty: 0.1, qty: { kind: 'qty', value: 0.3 } })).toBe(0.2);
+    expect(liveVarianceOf({ isBlind: false, systemQty: 490, qty: { kind: 'qty', value: 49 } })).toBe(-441);
+  });
+
+  it('블라인드 · 장부 없음 · 빈칸 · 잘못된 값이면 없다', () => {
+    expect(liveVarianceOf({ isBlind: true, systemQty: 490, qty: { kind: 'qty', value: 49 } })).toBeNull();
+    expect(liveVarianceOf({ isBlind: false, systemQty: null, qty: { kind: 'qty', value: 49 } })).toBeNull();
+    expect(liveVarianceOf({ isBlind: false, systemQty: 490, qty: { kind: 'empty' } })).toBeNull();
+  });
+});
+
+describe('장부와 같은 수량도 저장한다(사용자 보고 · omf-all-around#405)', () => {
+  const rowsOf = (lines: CountLine[], drafts: Parameters<typeof toInputRows>[0]['drafts']) =>
+    toInputRows({ lines, drafts, isBlind: false, lockedLineIds: new Set() });
+
+  it('미실사 줄에 장부와 같은 수량을 넣으면 저장할 수 있고 본문에 실린다', () => {
+    const uncounted = line({ systemQty: 500 });
+    const drafts = patchLineDraft({}, uncounted, { countedQty: '500' });
+
+    expect(inputBlockReason(rowsOf([uncounted], drafts), false)).toBeNull();
+    const plan = planLocationSave({ locationId: 70, set: setOf([uncounted]), drafts, isBlind: false, now: NOW });
+    expect(plan.kind === 'ready' && plan.body.lines[0]?.countedQty).toBe(500);
+  });
+
+  it('센 줄에 같은 수량을 다시 넣으면 저장할 수 있다 — 새 계수 시각으로', () => {
+    const counted = line({ systemQty: 500, counted: true, countedQty: 500, varianceQty: 0, countedAt: '2026-12-03T09:00:00.000Z' });
+    const drafts = patchLineDraft({}, counted, { countedQty: '500' });
+
+    expect(inputBlockReason(rowsOf([counted], drafts), false)).toBeNull();
+    const plan = planLocationSave({ locationId: 70, set: setOf([counted]), drafts, isBlind: false, now: NOW });
+    expect(plan.kind === 'ready' && plan.savedLineIds).toEqual([counted.inventoryCountLineId]);
+    expect(plan.kind === 'ready' && plan.body.lines[0]?.countedAt).not.toBe('2026-12-03T09:00:00.000Z');
+  });
+
+  it('손대지 않은 줄은 저장할 것이 아니다 · 같은 값은 버리기 확인을 띄우지 않는다', () => {
+    const counted = line({ systemQty: 500, counted: true, countedQty: 500, varianceQty: 0 });
+
+    expect(inputBlockReason(rowsOf([counted], {}), false)).not.toBeNull();
+    expect(hasEditedLine(patchLineDraft({}, counted, { countedQty: '500' }), [counted])).toBe(false);
   });
 });
