@@ -1764,7 +1764,7 @@ const listPane = (): HTMLElement => screen.getByRole('region', { name: t.panes.l
 
 describe('StockStatusScreen — LOT 고르기', () => {
   /* 고르기 전에는 부를 대상이 없다 — 화면에 들어온 것만으로 생기는 조회가 아니다. */
-  it('고르기 전에는 상세를 부르지 않고 「고른 LOT이 없습니다」를 낸다', async () => {
+  it('고르기 전에는 상세를 부르지 않고 「선택한 LOT이 없습니다」를 낸다', async () => {
     const { requests } = renderScreen(
       [balanceRoute(), lotDetailRoute(heldLotDetail(TODAY)), ...lookupRoutes()],
       LOT_VIEW,
@@ -2372,7 +2372,7 @@ describe('StockStatusScreen — 이력 쪽과 고른 거래', () => {
   });
 
   /* 고르기 전에는 부를 대상이 없다 — 화면에 들어온 것만으로 생기는 조회가 아니다. */
-  it('고르기 전에는 라인을 부르지 않고 「고른 거래가 없습니다」를 낸다', async () => {
+  it('고르기 전에는 라인을 부르지 않고 「선택한 거래가 없습니다」를 낸다', async () => {
     const { requests } = renderScreen(
       [balanceRoute(), lotDetailRoute(heldLotDetail(TODAY)), ...historyRoutes(), ...lookupRoutes()],
       WITH_HISTORY,

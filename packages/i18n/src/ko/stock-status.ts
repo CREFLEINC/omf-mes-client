@@ -30,7 +30,7 @@ export const stockStatus = {
       reason: '조정 사유',
       empty: '반려된 재고 조정이 없습니다',
       pickTitle: '선택한 전표가 없습니다',
-      pick: '전표를 선택하면 반려 의견과 [조정 상신]이 보입니다',
+      pick: '목록에서 전표를 선택하면 반려 의견과 [조정 상신]을 볼 수 있습니다.',
     },
     disposal: {
       listLabel: '반려된 폐기 전표',
@@ -41,7 +41,7 @@ export const stockStatus = {
       request: '폐기 요청',
       empty: '반려된 폐기 전표가 없습니다',
       pickTitle: '선택한 전표가 없습니다',
-      pick: '전표를 선택하면 결재 진행과 반려 의견이 보입니다',
+      pick: '목록에서 전표를 선택하면 결재 진행과 반려 의견을 볼 수 있습니다.',
     },
   },
   detailTabs: {
@@ -256,8 +256,8 @@ export const stockStatus = {
     beyondLastTitle: '이 쪽에는 결과가 없습니다',
     noResultTitle: '조건에 맞는 재고가 없습니다',
     /* 목록이 계속 보이는 자리라 「무엇을 하면 채워지는가」만 말한다. */
-    noSelectionTitle: '고른 LOT이 없습니다',
-    noSelectionDescription: '목록에서 LOT을 고르면 정보와 재등록·폐기 요청을 볼 수 있습니다.',
+    noSelectionTitle: '선택한 LOT이 없습니다',
+    noSelectionDescription: '목록에서 LOT을 선택하면 정보와 재등록·폐기 요청을 볼 수 있습니다.',
   },
   values: {
     /** 값이 없는 칸. 빈 칸으로 두면 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
@@ -408,8 +408,8 @@ export const stockStatus = {
       notQueriedTitle: '아직 조회하지 않았습니다',
       beyondLastTitle: '이 쪽에는 이력이 없습니다',
       noResultTitle: '이 기간에 움직인 기록이 없습니다',
-      noSelectionTitle: '고른 거래가 없습니다',
-      noSelectionDescription: '수불 이력에서 거래 줄을 누르면 그 거래의 품목을 볼 수 있습니다.',
+      noSelectionTitle: '선택한 거래가 없습니다',
+      noSelectionDescription: '수불 이력에서 거래를 선택하면 그 거래의 품목을 볼 수 있습니다.',
     },
     lines: {
       /** 고른 거래에서 움직인 품목 줄 — 「라인」은 전표 용어라 「거래 품목」으로(사용자 지적 2026-12-02). */
@@ -542,8 +542,8 @@ export const stockStatus = {
     } as Readonly<Record<string, string>>,
     empty: '이 재고에 걸린 조정 전표가 없습니다',
     emptyPending: '재고 미반영 조정 전표가 없습니다',
-    pickTitle: '고른 전표가 없습니다',
-    pickDescription: '목록에서 전표를 누르면 결재와 조정 품목을 볼 수 있습니다.',
+    pickTitle: '선택한 전표가 없습니다',
+    pickDescription: '목록에서 전표를 선택하면 결재와 조정 품목을 볼 수 있습니다.',
     focusOnly: (no: string): string => `${no}만 보는 중`,
     clearFocus: '해제',
     detail: {
