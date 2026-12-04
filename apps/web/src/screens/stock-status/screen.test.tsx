@@ -12,6 +12,7 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
+import { pickDate } from '../../test/date-picker';
 import { defaultBusinessPeriod } from './business-period';
 import {
   expiredLotDetail,
@@ -2311,8 +2312,7 @@ describe('StockStatusScreen — 이력 기간의 수명', () => {
 
     const balanceBefore = requestsTo(requests, BALANCES_PATH).length;
 
-    await user.clear(screen.getByLabelText(t.history.periodFrom));
-    await user.type(screen.getByLabelText(t.history.periodFrom), '2026-05-01');
+    await pickDate(user, screen.getByLabelText(t.history.periodFrom), '2026-05-01');
     await user.click(within(historyPane()).getByRole('button', { name: messages.common.search }));
 
     await waitFor(() => {
@@ -2445,8 +2445,7 @@ describe('StockStatusScreen — 이력 쪽과 고른 거래', () => {
 
     await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
-    await user.clear(screen.getByLabelText(t.history.periodTo));
-    await user.type(screen.getByLabelText(t.history.periodTo), '2026-08-20');
+    await pickDate(user, screen.getByLabelText(t.history.periodTo), '2026-08-20');
     await user.click(within(historyPane()).getByRole('button', { name: messages.common.search }));
 
     await waitFor(() => {
@@ -2675,8 +2674,7 @@ describe('StockStatusScreen — 이력의 빈 상태와 실패', () => {
     const before = historyRequests(requests).length;
 
     /* 조건 줄이 남아 있다 — 없으면 이 조작 자체를 할 수 없다. */
-    await user.clear(screen.getByLabelText(t.history.periodFrom));
-    await user.type(screen.getByLabelText(t.history.periodFrom), '2026-08-01');
+    await pickDate(user, screen.getByLabelText(t.history.periodFrom), '2026-08-01');
     await user.click(within(historyPane()).getByRole('button', { name: messages.common.search }));
 
     await waitFor(() => {
