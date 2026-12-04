@@ -15,9 +15,11 @@ import {
   onlyOutOfScope,
   type ShipmentLotPickResult,
   type ShipmentLotReplaceResult,
+  type ShipmentLotUnpickResult,
   type ShipmentRequest,
   type ShipmentRequestLine,
   type ShipmentRequestLot,
+  type UnpickReasonCode,
 } from './picking';
 
 export const pickingKeys = {
@@ -195,6 +197,48 @@ export const useReplaceLot = (): UseMutationResult<
       writeLine(queries, shipmentRequestId, result.line);
     },
     /* 물렸으면(재검 합격이 먼저 들어옴) 화면이 옛 판정을 들고 있다. 다시 받는다. */
+    onError: () => {
+      void queries.invalidateQueries({ queryKey: ['picking-requests'] });
+    },
+  });
+};
+
+export interface UnpickVariables {
+  idempotencyKey: string;
+  shipmentRequestId: number;
+  lot: ShipmentRequestLot;
+  reasonCode: UnpickReasonCode;
+  reasonText: string;
+  workerNo: string;
+}
+
+/** 피킹 빼기(`:unpick` · omf-all-around#403) — 예약만 풀고 LOT 상태는 그대로다. 라인이 다시 받는다. */
+export const useUnpickLot = (): UseMutationResult<
+  ShipmentLotUnpickResult,
+  Error,
+  UnpickVariables
+> => {
+  const { client } = useApiClient();
+  const queries = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ lot, reasonCode, reasonText, workerNo, idempotencyKey }: UnpickVariables) => {
+      const trimmed = reasonText.trim();
+
+      return runRequest(() =>
+        client.POST('/logistics/shipment-request-lots/{shipmentRequestLotId}:unpick', {
+          params: {
+            path: { shipmentRequestLotId: lot.shipmentRequestLotId },
+            header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo },
+          },
+          body: { reasonCode, reasonText: trimmed === '' ? null : trimmed },
+        }),
+      );
+    },
+    onSuccess: (result, { shipmentRequestId }) => {
+      writeLine(queries, shipmentRequestId, result.line);
+    },
+    /* 물렸으면(그 사이 출하 완료 · 불합격) 화면이 옛 상태를 들고 있다. 다시 받는다. */
     onError: () => {
       void queries.invalidateQueries({ queryKey: ['picking-requests'] });
     },

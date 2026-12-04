@@ -5,6 +5,9 @@ export type ShipmentRequestLine = components['schemas']['ShipmentRequestLine'];
 export type ShipmentRequestLot = components['schemas']['ShipmentRequestLot'];
 export type ShipmentLotPickResult = components['schemas']['ShipmentLotPickResult'];
 export type ShipmentLotReplaceResult = components['schemas']['ShipmentLotReplaceResult'];
+export type ShipmentLotUnpickResult = components['schemas']['ShipmentLotUnpickResult'];
+export type ShipmentLotUnpickRecord = components['schemas']['ShipmentLotUnpickRecord'];
+export type UnpickReasonCode = components['schemas']['ShipmentLotUnpick']['reasonCode'];
 export type ShipmentCompletionBlocker = components['schemas']['ShipmentCompletionBlocker'];
 export type OqcLotStatus = NonNullable<ShipmentRequestLot['oqcLotStatus']>;
 
@@ -99,6 +102,42 @@ export const replacedLots = (line: ShipmentRequestLine): ShipmentRequestLot[] =>
 /** [교체]는 판정이 불합격인 피킹 LOT 에만 선다(FR-013). 보류는 막기만 한다. */
 export const canReplace = (lot: ShipmentRequestLot): boolean =>
   lot.statusCode === 'PICKED' && lot.oqcLotStatus === 'REJECTED';
+
+/**
+ * [빼기]는 출하 완료 전 · 교체 전 피킹 LOT 에 선다(omf-all-around#403). 불합격은 [교체]만 — 빼면 부적합 없이 정상 재고로
+ * 돌아가서다(서버도 409 로 막는다).
+ */
+export const canUnpick = (lot: ShipmentRequestLot): boolean =>
+  lot.statusCode === 'PICKED' && lot.oqcLotStatus !== 'REJECTED';
+
+/** 빼는 사유 — 맨 앞 「잘못 스캔」을 미리 골라 둔다(사용자 결정 2026-12-03: 고르는 동작을 필수로 하지 않는다). */
+export const UNPICK_REASONS: readonly UnpickReasonCode[] = [
+  'WRONG_SCAN',
+  'FIFO_VIOLATION',
+  'CUSTOMER_LOT_MISMATCH',
+  'OTHER',
+];
+export const DEFAULT_UNPICK_REASON: UnpickReasonCode = 'WRONG_SCAN';
+/** 사유 글 상한. 서버도 같은 값으로 400 을 낸다. */
+export const UNPICK_REASON_TEXT_MAX = 200;
+
+/** 기타는 글이 있어야 하고, 글은 200자까지다. */
+export const unpickReasonProblem = (
+  code: UnpickReasonCode,
+  text: string,
+): 'required' | 'tooLong' | null => {
+  const trimmed = text.trim();
+
+  if (trimmed.length > UNPICK_REASON_TEXT_MAX) {
+    return 'tooLong';
+  }
+
+  return code === 'OTHER' && trimmed === '' ? 'required' : null;
+};
+
+/** 뺀 LOT 이력 — 서버가 오래된 것부터 싣는다. 옛 응답(칸 없음)은 빈 목록. */
+export const unpickedLotsOf = (line: ShipmentRequestLine): ShipmentLotUnpickRecord[] =>
+  line.unpickedLots ?? [];
 
 export interface ReplaceEffect {
   before: number;
@@ -202,6 +241,17 @@ export const pickRejectionOf = (error: ApiError): PickRejection => {
 /** 교체를 서버가 물렸는가(재검 합격이 먼저 들어옴 등) — 다시 눌러도 풀리지 않는다. */
 export const isNotRejected = (error: ApiError): boolean =>
   error.kind !== 'network' && 'code' in error && error.code === 'LOT_NOT_REJECTED';
+
+/** 빼기를 서버가 물렸는가(출하 · 교체 · 이미 뺌 · 그 사이 불합격) — 다시 눌러도 풀리지 않는다. 이유는 서버 문구다. */
+export const unpickRefusalOf = (error: ApiError): { message: string | null } => {
+  if (error.kind === 'network') {
+    return { message: null };
+  }
+
+  const message = 'message' in error ? error.message : undefined;
+
+  return { message: message === undefined || message === '' ? null : message };
+};
 
 /** 카드·코드 화면의 「고객, 납품처」 — 납품처가 없거나 고객과 같으면 고객만 쓴다(가운뎃점 대신 쉼표, C-13). */
 export const partiesText = (customer: string, shipTo: string | null): string =>

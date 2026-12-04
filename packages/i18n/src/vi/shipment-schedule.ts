@@ -226,6 +226,22 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
       next: 'LOT lấy tiếp theo',
     },
     noReplacements: 'Chưa thay LOT nào.',
+    unpicks: 'LOT đã bỏ khỏi lấy hàng',
+    unpickColumns: {
+      at: 'Thời điểm bỏ',
+      worker: 'Người thao tác',
+      line: 'Dòng',
+      lot: 'LOT, số lượng',
+      reason: 'Lý do',
+      managementCode: 'Mã quản lý xuất hàng',
+    },
+    unpickReasons: {
+      WRONG_SCAN: 'Quét nhầm',
+      FIFO_VIOLATION: 'Sai nhập trước xuất trước',
+      CUSTOMER_LOT_MISMATCH: 'Không phải LOT khách chỉ định',
+      OTHER: 'Khác',
+    },
+    noUnpicks: 'Chưa bỏ LOT nào khỏi lấy hàng.',
   },
   printPreview: {
     title: 'Xem trước bản in lệnh xuất hàng',

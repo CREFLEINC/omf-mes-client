@@ -71,6 +71,10 @@ export const productPicking: Translated<typeof ko.productPicking> = {
       nonconformanceNo === null
         ? `Lỗi, ${worker} ${at}`
         : `Lỗi, phiếu không phù hợp ${nonconformanceNo}, ${worker} ${at}`,
+    unpick: 'Bỏ ra',
+    unpicked: 'Đã bỏ khỏi lấy hàng',
+    unpickedDetail: (reason: string, worker: string, at: string) =>
+      worker === '' ? `${reason}, ${at}` : `${reason}, ${worker} ${at}`,
   },
   oqc: {
     NOT_INSPECTED: 'Chưa kiểm tra',
@@ -157,6 +161,31 @@ export const productPicking: Translated<typeof ko.productPicking> = {
       'Trước khi thay thế đã có kết quả kiểm tra lại đạt cho LOT này nên không cần thay thế. LOT vẫn ở trạng thái đã lấy',
     failed: 'Không thay thế được. Hãy kiểm tra kết nối rồi bấm lại',
   },
+  unpick: {
+    confirmTitle: (lotNo: string) => `Bỏ ${lotNo} khỏi phần đã lấy?`,
+    effectPicked: (qty: string, uom: string, lineNo: number, before: string, after: string) =>
+      `Bớt ${qty} ${uom} khỏi phần đã lấy (dòng ${String(lineNo)}: ${before} → ${after})`,
+    effectStock: 'Trạng thái LOT giữ nguyên và trở lại tồn kho',
+    effectReceive: (lineNo: number, qty: string, uom: string) =>
+      `Dòng ${String(lineNo)} sẽ nhận lại ${qty} ${uom}`,
+    reasonLabel: 'Lý do bỏ ra',
+    reasons: {
+      WRONG_SCAN: 'Quét nhầm',
+      FIFO_VIOLATION: 'Sai nhập trước xuất trước',
+      CUSTOMER_LOT_MISMATCH: 'Không phải LOT khách chỉ định',
+      OTHER: 'Khác',
+    },
+    otherLabel: 'Lý do khác, tối đa 200 ký tự',
+    otherRequired: 'Hãy nhập lý do khác',
+    tooLong: 'Tối đa 200 ký tự',
+    cancel: 'Hủy',
+    proceed: 'Bỏ ra',
+    done: (lotNo: string) => `Đã bỏ ${lotNo} khỏi phần đã lấy`,
+    receiveMore: (lineNo: number, qty: string, uom: string) =>
+      `Dòng ${String(lineNo)} nhận thêm ${qty} ${uom}. Hãy quét LOT khác`,
+    refused: 'Chưa bỏ ra',
+    failed: 'Không bỏ ra được. Hãy kiểm tra kết nối rồi bấm lại',
+  },
   code: {
     label: 'Mã quản lý xuất hàng (không bắt buộc)',
     labelLimit: 'Mã quản lý xuất hàng (không bắt buộc), tối đa 100 ký tự',
@@ -177,6 +206,8 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     rejected: 'Không lấy',
     replaced: 'Đã thay thế',
     replaceRefused: 'Không thay thế',
+    unpicked: 'Đã bỏ ra',
+    unpickRefused: 'Chưa bỏ ra',
   },
   tally: {
     title: 'Dòng lấy hàng',

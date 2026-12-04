@@ -12,6 +12,7 @@ import {
 
 const LINE = {
   shipmentRequestLineId: 1,
+  unpickedLots: [],
   lineNo: 1,
   itemId: 9301,
   itemCode: 'SAMPLE-ITEM-01',

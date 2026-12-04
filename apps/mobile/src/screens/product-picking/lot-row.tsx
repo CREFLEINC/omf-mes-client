@@ -3,7 +3,14 @@ import { messages } from '@omf-mes/i18n';
 
 import { Button } from '../../patterns/button';
 import { plantClock } from '../../patterns/plant-time';
-import { canReplace, codeProblem, oqcTone, type ShipmentRequestLot } from './picking';
+import {
+  canReplace,
+  canUnpick,
+  codeProblem,
+  oqcTone,
+  type ShipmentLotUnpickRecord,
+  type ShipmentRequestLot,
+} from './picking';
 
 const t = messages.productPicking;
 
@@ -23,6 +30,8 @@ interface LotRowProps {
   uom: string;
   code: CodeFieldState;
   onReplace: () => void;
+  /** 피킹 빼기(omf-all-around#403) — 불합격이 아닌 피킹 LOT 에만 단추가 선다. */
+  onUnpick: () => void;
   onCodeEdit: () => void;
   onCodeDraft: (value: string) => void;
   onCodeCancel: () => void;
@@ -44,6 +53,7 @@ export const LotRow = ({
   otherWarehouseQty,
   code,
   onReplace,
+  onUnpick,
   onCodeEdit,
   onCodeDraft,
   onCodeCancel,
@@ -153,6 +163,17 @@ export const LotRow = ({
               {t.lot.replace}
             </Button>
           ) : null}
+          {canUnpick(lot) ? (
+            <Button
+              className="picking-lot__unpick"
+              variant="outlined"
+              size="sm"
+              aria-label={`${lot.lotNo} ${t.lot.unpick}`}
+              onClick={onUnpick}
+            >
+              {t.lot.unpick}
+            </Button>
+          ) : null}
         </div>
       )}
 
@@ -178,5 +199,25 @@ export const ReplacedRow = ({ lot, uom }: { lot: ShipmentRequestLot; uom: string
         )}
       </p>
     )}
+  </li>
+);
+
+/** 피킹에서 뺀 LOT(omf-all-around#403) — 교체 이력처럼 라인 맨 아래 흐린 줄. 사유 · 작업자 · 시각. */
+export const UnpickedRow = ({ lot, uom }: { lot: ShipmentLotUnpickRecord; uom: string }) => (
+  <li className="picking-lot picking-lot--replaced">
+    <div className="picking-lot__head">
+      <strong className="picking-lot__no">{lot.lotNo}</strong>
+      <Chip status="idle">{t.lot.unpicked}</Chip>
+      <span className="picking-lot__qty">{t.lot.qty(String(lot.pickedQty), uom)}</span>
+    </div>
+    <p className="picking__note">
+      {t.lot.unpickedDetail(
+        lot.reasonCode === 'OTHER' && lot.reasonText !== null
+          ? lot.reasonText
+          : t.unpick.reasons[lot.reasonCode],
+        lot.worker?.workerName ?? '',
+        plantClock(lot.unpickedAt),
+      )}
+    </p>
   </li>
 );

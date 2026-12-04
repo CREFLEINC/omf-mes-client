@@ -10,6 +10,14 @@ export type ShipmentRequestDetail = components['schemas']['ShipmentRequest'];
 type RequestLine = components['schemas']['ShipmentRequestLine'];
 type RequestLot = components['schemas']['ShipmentRequestLot'];
 type Blocker = components['schemas']['ShipmentCompletionBlocker'];
+type UnpickRecord = components['schemas']['ShipmentLotUnpickRecord'];
+
+/** 피킹에서 뺀 LOT 한 줄(omf-all-around#403) — PDA 가 빼고, 관리웹은 읽기만 한다. */
+export interface UnpickRow {
+  lineNo: number;
+  itemId: number;
+  lot: UnpickRecord;
+}
 
 export interface ReplacementRow {
   lineNo: number;
@@ -74,6 +82,14 @@ export const replacementsOf = (detail: ShipmentRequestDetail): ReplacementRow[] 
       ),
     )
     .sort((a, b) => a.replacedAt.localeCompare(b.replacedAt));
+
+/** 지시서 전체의 피킹 빼기 이력 — 시간순. */
+export const unpicksOf = (detail: ShipmentRequestDetail): UnpickRow[] =>
+  linesOf(detail)
+    .flatMap((line) =>
+      (line.unpickedLots ?? []).map((lot) => ({ lineNo: line.lineNo, itemId: line.itemId, lot })),
+    )
+    .sort((a, b) => a.lot.unpickedAt.localeCompare(b.lot.unpickedAt));
 
 /** 막는 이유 하나를 가리키는 값 — 라인 번호 또는 LOT 번호. */
 export const blockerTarget = (blocker: Blocker): string =>
