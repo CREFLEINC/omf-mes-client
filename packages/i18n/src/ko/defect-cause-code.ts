@@ -205,7 +205,6 @@ export const defectCauseCode = {
     confirm: '재사용',
   },
   mapping: {
-    description: '선택하면 연결되고, 다시 선택하면 해제됩니다.',
     assigned: '매핑됨',
     notAssigned: '매핑 안 됨',
     saved: '공정 매핑을 반영했습니다',

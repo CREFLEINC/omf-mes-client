@@ -1,10 +1,10 @@
-import { Chip, Icon } from '@crefle/web-ui';
+import { Chip, type Column, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { Fragment, type ReactNode } from 'react';
 
-import { ListEmptyRow } from '../../patterns/list-empty';
+import { BoardTable } from '../../patterns/board-table';
+import { ListEmpty } from '../../patterns/list-empty';
 import { OneLine } from '../../patterns/po-board';
-import { ROW_PICK_CLASS } from '../../patterns/row-pick';
 import type { WorkRecordLot } from './forward-contract';
 import { formatAt, formatQty, matchParts, reasonOf, shortDate, type View } from './types';
 
@@ -70,97 +70,122 @@ const lastHead = (view: View): string =>
   view === 'final' ? tl.columns.finalized : view === 'prog' ? tl.columns.reason : tl.columns.status;
 
 /**
- * 입하 LOT 목록(시안 W0116-After). 넓은 표라 1280 폭에서는 표 상자 안에서 가로로 민다(`.wide-table`).
- * 행 어디를 눌러도 상세가 열린다 — 키보드는 입하 LOT 칸의 단추(보통 글자 모양 `.row-pick`)가 맡는다.
- * 행은 한 줄이다(사용자 지시 2026-11-18) — 수량 · 단위, 품목 코드 · 이름, 칩 둘을 한 줄에 두고 긴 이름 · 매칭은 말줄임.
+ * 입하 LOT 목록(시안 W0116-After). 입고 관리 탭의 목록과 같은 표 부품(`BoardTable` — 열 폭 끌기 · 머리줄 고정 · 줄 고르기)을
+ * 쓴다(사용자 지시 2026-12-05). 행 어디를 눌러도 상세가 열리고, 키보드는 입하 LOT 칸의 단추가 맡는다. 행은 한 줄이다
+ * (사용자 지시 2026-11-18) — 수량 · 단위, 칩 둘을 한 줄에 두고 긴 품목명 · 매칭은 말줄임.
  */
 export const LotTable = ({
   view,
   rows,
   openId,
   onOpen,
+  onClose,
   emptyTitle,
 }: {
   view: View;
   rows: readonly WorkRecordLot[];
   openId: number | null;
   onOpen: (inboundLotId: number) => void;
-  /** 줄이 없을 때 머리줄 아래 빈 줄에 내는 안내. */
+  /** 고른 줄을 다시 누르면 상세를 닫는다. */
+  onClose: () => void;
+  /** 줄이 없을 때 머리줄 아래에 내는 안내. */
   emptyTitle: string;
-}) => (
-  <div className="wide-table iwr-table-scroll">
-    <table className="iwr-table" aria-label={tl.label}>
-      <thead>
-        <tr>
-          <th scope="col">{tl.columns.inboundLot}</th>
-          <th scope="col">{tl.columns.supplier}</th>
-          <th scope="col">{tl.columns.itemCode}</th>
-          <th scope="col">{tl.columns.itemName}</th>
-          <th scope="col">{tl.columns.receivingDate}</th>
-          <th scope="col" className="is-number">
-            {tl.columns.lotCount}
-          </th>
-          <th scope="col" className="is-number">
-            {tl.columns.receivedQty}
-          </th>
-          <th scope="col" className="is-number">
-            {tl.columns.goodsReceivedQty}
-          </th>
-          <th scope="col">{tl.columns.match}</th>
-          <th scope="col">{lastHead(view)}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.length === 0 ? <ListEmptyRow colSpan={10} title={emptyTitle} /> : null}
-        {rows.map((lot) => {
-          const open = (): void => onOpen(lot.inboundLotId);
-          return (
-            <tr
-              key={lot.inboundLotId}
-              className="is-clickable"
-              aria-selected={openId === lot.inboundLotId ? true : undefined}
-              onClick={open}
-            >
-              <td>
-                {/* 보통 글자 — 링크 모양 없이 행 클릭으로 연다(사용자 지시 2026-11-27). 키보드 자리로만 남는다. */}
-                <button
-                  type="button"
-                  className={ROW_PICK_CLASS}
-                  aria-label={tl.open(lot.inboundLotNo)}
-                  aria-current={openId === lot.inboundLotId ? true : undefined}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    open();
-                  }}
-                >
-                  <span className="iwr-code">{lot.inboundLotNo}</span>
-                </button>
-              </td>
-              <td>{lot.supplierName}</td>
-              <td>
-                <span className="iwr-code">{lot.itemCode}</span>
-              </td>
-              <td>
-                <span className="iwr-item">
-                  <OneLine text={lot.itemName} />
-                </span>
-              </td>
-              <td>{shortDate(lot.receivingDate)}</td>
-              <td className="is-number">{String(lot.lotCount)}</td>
-              <td className="is-number">
-                {formatQty(lot.receivedQty)} <span className="iwr-unit">{lot.uomCode}</span>
-              </td>
-              <td className="is-number">
-                {formatQty(lot.goodsReceivedQty)} <span className="iwr-unit">{lot.uomCode}</span>
-              </td>
-              <td>
-                <MatchSummary lot={lot} />
-              </td>
-              <td>{lastCell(view, lot)}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  </div>
-);
+}) => {
+  const columns: Column<WorkRecordLot>[] = [
+    {
+      key: 'inboundLot',
+      header: tl.columns.inboundLot,
+      width: '172px',
+      render: (lot) => <span className="iwr-code">{lot.inboundLotNo}</span>,
+    },
+    {
+      key: 'supplier',
+      header: tl.columns.supplier,
+      width: '128px',
+      render: (lot) => <OneLine text={lot.supplierName} />,
+    },
+    {
+      key: 'itemCode',
+      header: tl.columns.itemCode,
+      width: '136px',
+      render: (lot) => <span className="iwr-code">{lot.itemCode}</span>,
+    },
+    {
+      key: 'itemName',
+      header: tl.columns.itemName,
+      width: '176px',
+      render: (lot) => (
+        <span className="iwr-item">
+          <OneLine text={lot.itemName} />
+        </span>
+      ),
+    },
+    {
+      key: 'receivingDate',
+      header: tl.columns.receivingDate,
+      width: '72px',
+      render: (lot) => shortDate(lot.receivingDate),
+    },
+    {
+      key: 'lotCount',
+      header: tl.columns.lotCount,
+      width: '112px',
+      align: 'end',
+      render: (lot) => String(lot.lotCount),
+    },
+    {
+      key: 'receivedQty',
+      header: tl.columns.receivedQty,
+      width: '104px',
+      align: 'end',
+      render: (lot) => (
+        <>
+          {formatQty(lot.receivedQty)} <span className="iwr-unit">{lot.uomCode}</span>
+        </>
+      ),
+    },
+    {
+      key: 'goodsReceivedQty',
+      header: tl.columns.goodsReceivedQty,
+      width: '104px',
+      align: 'end',
+      render: (lot) => (
+        <>
+          {formatQty(lot.goodsReceivedQty)} <span className="iwr-unit">{lot.uomCode}</span>
+        </>
+      ),
+    },
+    {
+      key: 'match',
+      header: tl.columns.match,
+      width: '176px',
+      render: (lot) => <MatchSummary lot={lot} />,
+    },
+    {
+      key: 'last',
+      header: lastHead(view),
+      width: '136px',
+      render: (lot) => lastCell(view, lot),
+    },
+  ];
+
+  return (
+    <BoardTable
+      label={tl.label}
+      className="iwr-lot-board"
+      widthKey="omf-mes:inbound-work-record:columns:lots"
+      minWidth="82rem"
+      columns={columns}
+      rows={[...rows]}
+      getRowId={(lot) => String(lot.inboundLotId)}
+      empty={<ListEmpty title={emptyTitle} />}
+      pick={{
+        columnKey: 'inboundLot',
+        label: (lot) => tl.open(lot.inboundLotNo),
+        currentId: openId === null ? null : String(openId),
+        onPick: (lot) => onOpen(lot.inboundLotId),
+        onUnpick: onClose,
+      }}
+    />
+  );
+};

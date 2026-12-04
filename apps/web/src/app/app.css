@@ -663,11 +663,6 @@ dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-ed
 }
 
 /* 공정 매핑 탭(#209) — 불량코드 탭과 같은 카드 짜임. 표는 테두리 상자 안에서 가로로 구른다. */
-/* 안내 문구는 제목 줄 맨 오른쪽에 붙인다(사용자 지시 2026-10-29). */
-.defect-process-mapping-pane .defect-cause-mapping-note {
-  margin: 0 0 0 auto;
-}
-
 .defect-mapping-box {
   overflow-x: auto;
   border: 1px solid var(--outline-variant);
@@ -39288,6 +39283,19 @@ body:has(
 :is(.pqc-web-search, .oqc-inspection-search, .iqc-inspection-search) form.form-actions {
   /* LOT 스캔이 잰 흐린 안내 글 폭이 있으면 그 폭(사용자 지시 2026-11-16 · omf-all-around#274). */
   grid-template-columns: var(--lot-scan-width, minmax(0, 17.5rem)) auto;
+  /*
+   * 묶음 폭은 칸 + [검색] 단추 폭 그대로 — 고정 바탕 폭(21rem)이면 잰 칸 폭이 길 때 [검색]이 옆 「종합 판정」 칸 밑으로
+   * 밀려 겹친다(사용자 지시 2026-12-05).
+   */
+  flex: 0 0 auto;
+}
+
+/*
+ * OQC 스캔 칸은 잰 폭을 칸에 바로 적는다(useFitPlaceholderWidth — `--lot-scan-width` 가 없다). 칸 자리를 그 폭 그대로 두어
+ * 칸이 기본 자리(17.5rem)를 넘쳐 [검색]에 붙지 않게 한다(사용자 지시 2026-12-05).
+ */
+.oqc-inspection-search form.form-actions {
+  grid-template-columns: auto auto;
 }
 
 /* LOT 스캔 [검색] 단추 폭 — 세 화면 같게. */
@@ -39828,37 +39836,14 @@ body:has(
   font-family: var(--font-mono);
 }
 
-/* W-01-16 입하/입고 작업 기록(005) */
-.iwr {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--app-block-gap);
-}
-
-/* 조건 상자 — 보이는 줄 · 「조건 더보기」에 접힌 줄 · 접힌 조건 칩을 위아래로 담는다(C-6). */
-.iwr-filters {
-  display: grid;
-  gap: var(--space-2);
-  margin-bottom: 0;
-}
-
-.iwr-filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.iwr-filters .filter-more-chips {
-  margin-bottom: 0;
-}
-
-.iwr-tab-count {
-  margin-inline-start: var(--space-1);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container-high);
-  font: var(--type-body-sm);
+/* W-01-16 입하/입고 작업 기록(005) — 입고 관리 짜임(BoardFrame · 사용자 지시 2026-12-05). */
+/* 표 칸은 말줄임 — 매칭 · 품목명이 열 폭을 넘으면 「…」. */
+.iwr-lot-board .iwr-match,
+.iwr-lot-board .iwr-item {
+  display: block;
+  max-width: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .iwr-table-scroll {
@@ -39899,10 +39884,9 @@ body:has(
   min-width: 10ch;
 }
 
-.iwr-query {
-  flex: 1 1 18rem;
+.iwr-filter-bar > .iwr-query {
+  flex: 0 1 20rem;
   min-width: 16rem;
-  max-width: 28rem;
 }
 
 .iwr-table tr.is-clickable {

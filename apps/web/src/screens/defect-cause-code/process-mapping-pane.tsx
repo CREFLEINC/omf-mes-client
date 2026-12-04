@@ -470,11 +470,7 @@ export const ProcessMappingPane = () => {
               </span>
             )}
           </div>
-          {/* 안내 문구는 제목 줄 맨 오른쪽(사용자 지시 2026-10-29 · #209). 둥근 표시가 연결 여부를 보여 범례는 두지 않는다. */}
-          <p className="iqc-inspection-action-note defect-cause-mapping-note" data-tone="info">
-            <Icon name="info" size={14} aria-hidden />
-            {t.mapping.description}
-          </p>
+          {/* 안내 문구는 뺐다(사용자 지시 2026-12-05). 둥근 표시가 연결 여부를 보여 범례도 두지 않는다. */}
         </div>
         {truncated && (
           <div className="banner-slot">

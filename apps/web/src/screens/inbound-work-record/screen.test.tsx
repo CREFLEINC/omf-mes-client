@@ -5,13 +5,24 @@ import { describe, expect, it } from 'vitest';
 
 import { renderWithProviders } from '../../test/api-harness';
 import { FINAL, IQC_PENDING, PLANT, READY, RECEIVING, ROUTE, workRecordStub } from './fixtures';
+import { SessionProvider } from '../../patterns/session';
+import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { InboundWorkRecordScreen } from './screen';
 
 const t = messages.inboundWorkRecord;
 
 const setup = (route = ROUTE) => {
   const stub = workRecordStub();
-  renderWithProviders(<InboundWorkRecordScreen />, { fetch: stub.fetch, route });
+  renderWithProviders(
+    <SessionProvider>
+      <InboundWorkRecordScreen />
+    </SessionProvider>,
+    {
+      session: SYNTHETIC_SESSION,
+      fetch: stub.fetch,
+      route,
+    },
+  );
   return { ...stub, user: userEvent.setup() };
 };
 
@@ -82,7 +93,16 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
 
   it('US8-1 보기에 입하 LOT 이 없으면 빈 상태 문구', async () => {
     const stub = workRecordStub({ rows: [IQC_PENDING] });
-    renderWithProviders(<InboundWorkRecordScreen />, { fetch: stub.fetch, route: ROUTE });
+    renderWithProviders(
+      <SessionProvider>
+        <InboundWorkRecordScreen />
+      </SessionProvider>,
+      {
+        session: SYNTHETIC_SESSION,
+        fetch: stub.fetch,
+        route: ROUTE,
+      },
+    );
 
     expect(await screen.findByText(t.list.empty(t.views.ready))).toBeVisible();
   });
@@ -182,52 +202,49 @@ describe('W-01-16 입하/입고 작업 기록 — 조회 조건', () => {
   const PLANT_2 = { ...PLANT, plantId: 8402, plantCode: 'G2', plantName: '합성 2공장' };
   const setupPlants = (route = ROUTE) => {
     const stub = workRecordStub({ plants: [PLANT, PLANT_2] });
-    renderWithProviders(<InboundWorkRecordScreen />, { fetch: stub.fetch, route });
+    renderWithProviders(
+      <SessionProvider>
+        <InboundWorkRecordScreen />
+      </SessionProvider>,
+      {
+        session: SYNTHETIC_SESSION,
+        fetch: stub.fetch,
+        route,
+      },
+    );
     return { ...stub, user: userEvent.setup() };
   };
 
-  it('공장이 하나면 공장 칸도 「조건 더보기」도 없다', async () => {
-    setup();
+  /* 공장 칸은 뺐다(사용자 지시 2026-12-05) — 공장이 여럿이어도 칸 · 「조건 더보기」가 없고, 첫 공장으로 조회한다. */
+  it('공장이 여럿이어도 공장 칸 · 「조건 더보기」가 없고 첫 공장으로 조회한다', async () => {
+    const { recorded } = setupPlants();
 
     await rowOf(READY.inboundLotNo);
-    expect(screen.queryByRole('combobox', { name: t.filters.plant })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: '공장' })).toBeNull();
     expect(screen.queryByRole('button', { name: messages.common.filterMore.open })).toBeNull();
+    expect(
+      recorded
+        .filter((call) => call.url.pathname === '/logistics/inbound-lots')
+        .every((call) => call.url.searchParams.get('plantId') === '8401'),
+    ).toBe(true);
   });
 
-  /* C-6 — 보이는 칸은 입하일 · 공급사 · 품목·입하 LOT 셋이다. 공장은 접혀 있고, 첫 공장이 아니면 칩으로 알린다. */
-  it('공장은 「조건 더보기」에 접혀 있고, 첫 공장이 아닌 공장은 칩으로 보이며 ×로 첫 공장으로 돌린다', async () => {
-    const { recorded, user } = setupPlants(`${ROUTE}&plant=8402`);
+  /* 조건은 [조회]를 눌러야 걸린다(사용자 지시 2026-12-05 — 종전 즉시 적용). 찾기 칸에서 Enter 도 같다. */
+  it('찾기 칸에 친 값은 [조회]를 눌러야 목록에 걸린다', async () => {
+    const { user } = setup();
 
-    await screen.findByText(t.filters.chipPlant('합성 2공장'));
-    expect(screen.queryByRole('combobox', { name: t.filters.plant })).toBeNull();
+    await rowOf(READY.inboundLotNo);
+    await user.type(screen.getByRole('searchbox', { name: t.filters.query }), 'zzz-없는-값');
+    expect(await rowOf(READY.inboundLotNo)).toBeVisible();
 
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+    await user.click(screen.getByRole('button', { name: messages.common.search }));
 
-    expect(screen.getByRole('combobox', { name: t.filters.plant })).toBeVisible();
-    // 펼치면 칸에 값이 보이므로 칩을 거둔다.
-    expect(screen.queryByText(t.filters.chipPlant('합성 2공장'))).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
-    await user.click(screen.getByRole('button', { name: t.filters.chipRemovePlant }));
-
-    await waitFor(() => {
-      expect(screen.queryByText(t.filters.chipPlant('합성 2공장'))).toBeNull();
-    });
     await waitFor(() => {
       expect(
-        recorded
-          .filter((call) => call.url.pathname === '/logistics/inbound-lots')
-          .at(-1)
-          ?.url.searchParams.get('plantId'),
-      ).toBe('8401');
+        within(screen.getByRole('table', { name: t.list.label })).queryByRole('button', {
+          name: t.list.open(READY.inboundLotNo),
+        }),
+      ).toBeNull();
     });
-  });
-
-  it('첫 공장이면 칩이 없다', async () => {
-    setupPlants();
-
-    await rowOf(READY.inboundLotNo);
-    expect(screen.getByRole('button', { name: messages.common.filterMore.open })).toBeVisible();
-    expect(screen.queryByRole('button', { name: t.filters.chipRemovePlant })).toBeNull();
   });
 });

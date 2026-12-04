@@ -20,7 +20,6 @@ export const inboundWorkRecord = {
   noPlant: '쓰는 공장이 없습니다.',
   filters: {
     label: '조회 조건',
-    plant: '공장',
     periodFrom: '입하 시작일',
     periodTo: '입하 종료일',
     supplier: '공급사',
@@ -28,9 +27,6 @@ export const inboundWorkRecord = {
     query: '품목 · 입하 LOT', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-16.md)
     /** 흐린 문구는 「~을/를 입력하세요」(사용자 지시 2026-11-27 · #360). */
     queryPlaceholder: '품목 코드·이름 또는 IL 번호를 입력하세요',
-    /** 「조건 더보기」에 접힌 공장이 첫 공장이 아닐 때의 칩(C-6). */
-    chipPlant: (value: string): string => `공장: ${value}`,
-    chipRemovePlant: '공장 조건 제거',
   },
   views: {
     label: '보기',

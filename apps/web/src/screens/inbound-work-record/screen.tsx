@@ -1,16 +1,12 @@
-import { EmptyState, Icon, Skeleton, TextField, useToast } from '@crefle/web-ui';
+import { Button, EmptyState, Icon, Skeleton, TextField, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
-import {
-  FilterMoreButton,
-  HiddenFilterChips,
-  useFilterMore,
-  type HiddenFilterChip,
-} from '../../patterns/filter-more';
+import { BoardFrame } from '../../patterns/board-frame';
 import { DateRangeFields } from '../../patterns/date-range-fields';
+import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { plantToday, toPlantDateTimeParts } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
@@ -48,19 +44,20 @@ const viewName = (view: View): string => t.views[view];
  * 않는다(FR-051). 관리자가 P/O 매칭을 고치고 「마감 승인 대기」 건을 최종 마감한다(US8).
  *
  * ⛔ 시안의 「ERP 송신 상태」(보냄 · 반영 대기 / ERP 반영) 표시와 [ERP 반영] 흉내는 만들지 않는다 — #265.
- * 주소: 공장(`plant`) · 입하일(`from` · `to`) · 공급사(`supplier`) · 찾기(`q`) · 보기(`view`) · 연 입하 LOT(`open`).
+ * 주소: 입하일(`from` · `to`) · 공급사(`supplier`) · 찾기(`q`) · 보기(`view`) · 연 입하 LOT(`open`).
  *
- * 조건은 바꾸는 즉시 적용한다(조회 · 초기화 단추가 없다). **보이는 칸은 셋이다**(C-6 · 관리웹 정리 시안 A, 2026-11-20) —
- * 입하일 · 공급사 · 품목·입하 LOT. 공장은 둘 이상일 때만 고를 수 있어 「조건 더보기」에 접고, 첫 공장이 아닌 공장을 골랐으면
- * 접혀 있는 동안 칩으로 알린다(×는 첫 공장으로 돌린다).
+ * 조건 칸은 입하일 · 공급사 · 품목·입하 LOT 셋이고 [조회]를 눌러야 걸린다(사용자 지시 2026-12-05 — 종전 즉시 적용).
+ * 공장 칸은 뺐다(같은 날) — 공장은 위 줄에서 고른 사업부의 공장이다(`useMasterDataPlant`, 기준정보와 같다).
+ * 짜임은 입고 관리 탭과 같다 — 위 조회 조건 상자, 아래 목록 구획(`BoardFrame` · `BoardTable`). 상세는 덮개 창 그대로다.
  */
 export const InboundWorkRecordScreen = () => {
   const toast = useToast();
   const queryClient = useQueryClient();
-  const more = useFilterMore();
   const [searchParams, setSearchParams] = useSearchParams();
   const today = plantToday();
-  const plantParam = searchParams.get('plant') ?? '';
+  const viewFieldId = useId();
+  const supplierFieldId = useId();
+  const queryFieldId = useId();
   const from = searchParams.get('from') ?? daysBefore(today, DEFAULT_DAYS);
   const to = searchParams.get('to') ?? today;
   const supplierParam = searchParams.get('supplier') ?? '';
@@ -71,10 +68,20 @@ export const InboundWorkRecordScreen = () => {
 
   const [finalizing, setFinalizing] = useState<WorkRecordDetail | null>(null);
 
+  /* 조건 칸에 친 값 — [조회]를 눌러야 주소(= 걸린 조건)로 간다. 주소가 바뀌면(뒤로가기 · 다른 화면 링크) 따라간다. */
+  const [draft, setDraft] = useState({ from, to, supplier: supplierParam, q: query });
+  useEffect(() => {
+    setDraft({ from, to, supplier: supplierParam, q: query });
+  }, [from, to, supplierParam, query]);
+
+  /* 공장 — 위 줄 사업부의 공장. 사업부로 정할 근거가 없으면 첫 공장. */
   const plants = usePlants();
-  const plant =
-    plants.data?.find((row) => String(row.plantId) === plantParam) ?? plants.data?.[0] ?? null;
-  const plantId = plant?.plantId ?? null;
+  const scopedPlant = useMasterDataPlant();
+  const plantId = scopedPlant.isChecking
+    ? null
+    : scopedPlant.plantId !== ''
+      ? Number(scopedPlant.plantId)
+      : (plants.data?.[0]?.plantId ?? null);
   const lists: Record<View, ReturnType<typeof useWorkRecordList>> = {
     ready: useWorkRecordList('ready', plantId, from, to),
     prog: useWorkRecordList('prog', plantId, from, to),
@@ -91,7 +98,7 @@ export const InboundWorkRecordScreen = () => {
   };
 
   /*
-   * 다른 화면이 `?open=` 만 넘기면(W-01-09 「매칭 조정」 링크) 연 입하 LOT 의 공장 · 보기 · 입하일로 목록을 맞춘다 — 빠지면 다른 공장 ·
+   * 다른 화면이 `?open=` 만 넘기면(W-01-09 「매칭 조정」 링크) 연 입하 LOT 의 보기 · 입하일로 목록을 맞춘다 — 빠지면 다른
    * 보기 목록 위에 덮개만 열린다(G2 L4). 주소에 이미 있는 값은 건드리지 않는다.
    */
   const opened = useWorkRecordDetail(openId);
@@ -99,7 +106,6 @@ export const InboundWorkRecordScreen = () => {
   useEffect(() => {
     if (openedLot === undefined || openedLot.inboundLotId !== openId) return;
     const patch: Record<string, string> = {};
-    if (!searchParams.has('plant')) patch.plant = String(openedLot.plantId);
     if (!searchParams.has('view')) patch.view = viewOf(openedLot);
     const day = toPlantDateTimeParts(openedLot.firstRegisteredAt)?.date;
     if (!searchParams.has('from') && day !== undefined && day < from) patch.from = day;
@@ -136,46 +142,44 @@ export const InboundWorkRecordScreen = () => {
       ?.finalizeBlockers;
   };
 
-  /* 공장을 바꾸면 공급사 · 연 입하 LOT 을 걷는다 — 다른 공장의 것이 조건에 남지 않게. */
-  const changePlant = (value: string | null): void => {
-    update({ plant: value, supplier: null, open: null });
+  /* [조회] — 친 조건을 걸고, 같은 조건이어도 목록을 다시 받는다(그사이 들어온 입하가 보이게). */
+  const search = (event?: FormEvent): void => {
+    event?.preventDefault();
+    update({ from: draft.from, to: draft.to, supplier: draft.supplier, q: draft.q, open: null });
+    void queryClient.invalidateQueries({ queryKey: workRecordKeys.lists });
   };
-  const hasPlantChoice = (plants.data?.length ?? 0) > 1;
-  const firstPlantId = plants.data?.[0]?.plantId ?? null;
-  const hiddenChips: HiddenFilterChip<'plant'>[] =
-    plant !== null && plant.plantId !== firstPlantId
-      ? [
-          {
-            key: 'plant',
-            label: t.filters.chipPlant(plant.plantName),
-            removeLabel: t.filters.chipRemovePlant,
-          },
-        ]
-      : [];
 
   const filters = (
-    <section className="pane iwr-filters filter-field-surface" aria-label={t.filters.label}>
-      <div className="iwr-filter-row">
-        {/* 마감 승인 대기 · 진행 · 최종 마감 — 탭이 아니라 조회 조건에서 고른다(사용자 지시 2026-12-05). 건수는 달지 않는다. */}
+    <form className="filter-bar iwr-filter-bar" onSubmit={search}>
+      {/* 마감 승인 대기 · 진행 · 최종 마감 — 탭이 아니라 조회 조건에서 고른다(사용자 지시 2026-12-05). 고르면 바로 바뀐다. */}
+      <div className="field-cell iwr-view">
+        <label className="field-label" htmlFor={viewFieldId}>
+          {t.views.label}
+        </label>
         <Select
-          fitValue
-          aria-label={t.views.label}
+          id={viewFieldId}
           value={view}
           options={VIEWS.map((key) => ({ value: key, label: viewName(key) }))}
           onChange={(value) => update({ view: value, open: null })}
         />
-        <DateRangeFields
-          hideLabels
-          startLabel={t.filters.periodFrom}
-          endLabel={t.filters.periodTo}
-          from={from}
-          to={to}
-          onChange={(nextFrom, nextTo) => update({ from: nextFrom, to: nextTo, open: null })}
-        />
+      </div>
+      <DateRangeFields
+        startLabel={t.filters.periodFrom}
+        endLabel={t.filters.periodTo}
+        from={draft.from}
+        to={draft.to}
+        onChange={(nextFrom, nextTo) =>
+          setDraft((prev) => ({ ...prev, from: nextFrom, to: nextTo }))
+        }
+      />
+      <div className="field-cell iwr-supplier">
+        <label className="field-label" htmlFor={supplierFieldId}>
+          {t.filters.supplier}
+        </label>
         <Select
+          id={supplierFieldId}
           fitValue
-          aria-label={t.filters.supplier}
-          value={supplierParam}
+          value={draft.supplier}
           options={[
             { value: '', label: t.filters.supplierAll },
             ...suppliers.map((lot) => ({
@@ -183,50 +187,30 @@ export const InboundWorkRecordScreen = () => {
               label: `${lot.supplierName} ${lot.supplierCode}`,
             })),
           ]}
-          onChange={(value) => update({ supplier: value })}
+          onChange={(value) => setDraft((prev) => ({ ...prev, supplier: value ?? '' }))}
         />
-        {/* 베트남어 placeholder 가 잘리지 않는 폭(G2 L7). */}
-        <div className="iwr-query">
-          <TextField
-            leadingIcon={<Icon name="search" size={18} />}
-            fullWidth
-            aria-label={t.filters.query}
-            placeholder={t.filters.queryPlaceholder}
-            type="search"
-            value={query}
-            onChange={(event) => update({ q: event.target.value })}
-          />
-        </div>
-        {hasPlantChoice && (
-          <div className="filter-actions filter-actions-end">
-            <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
-          </div>
-        )}
       </div>
-      {/* `hidden` 은 감싸는 상자에 둔다 — 줄의 display 가 속성을 덮는다. */}
-      {hasPlantChoice && (
-        <div id={more.id} hidden={!more.isOpen}>
-          <div className="iwr-filter-row">
-            <Select
-              aria-label={t.filters.plant}
-              value={plantId === null ? null : String(plantId)}
-              options={(plants.data ?? []).map((row) => ({
-                value: String(row.plantId),
-                label: row.plantName,
-              }))}
-              onChange={changePlant}
-            />
-          </div>
+      {/* 베트남어 placeholder 가 잘리지 않는 폭(G2 L7). */}
+      <div className="field-cell iwr-query">
+        <label className="field-label" htmlFor={queryFieldId}>
+          {t.filters.query}
+        </label>
+        <TextField
+          id={queryFieldId}
+          leadingIcon={<Icon name="search" size={18} />}
+          fullWidth
+          placeholder={t.filters.queryPlaceholder}
+          type="search"
+          value={draft.q}
+          onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
+        />
+      </div>
+      <div className="field-cell field-cell-unlabeled filter-actions-end">
+        <div className="filter-actions">
+          <Button type="submit">{messages.common.search}</Button>
         </div>
-      )}
-      <HiddenFilterChips
-        open={more.isOpen}
-        chips={hiddenChips}
-        onRemove={() => {
-          changePlant(null);
-        }}
-      />
-    </section>
+      </div>
+    </form>
   );
 
   const table = (): ReactNode => {
@@ -244,24 +228,35 @@ export const InboundWorkRecordScreen = () => {
         emptyTitle={t.list.empty(viewName(view))}
         openId={openId}
         onOpen={(inboundLotId) => update({ open: String(inboundLotId) })}
+        onClose={() => update({ open: null })}
       />
     );
   };
 
   return (
     <div className="iwr">
-      {filters}
-      <section className="pane iwr-list-pane" aria-label={t.list.label}>
-        <div className="po-board-list-head">
-          <h2 className="pane-title">{t.list.label}</h2>
-          {current.data !== undefined && (
-            <span className="po-board-list-count">
-              {messages.common.paneList.count(rows.length)}
-            </span>
-          )}
-        </div>
-        {table()}
-      </section>
+      <BoardFrame
+        above={{
+          label: t.filters.label,
+          content: <div className="pane po-board-filter">{filters}</div>,
+        }}
+        list={{
+          label: t.list.label,
+          content: (
+            <>
+              <div className="po-board-list-head">
+                <h2 className="pane-title">{t.list.label}</h2>
+                {current.data !== undefined && (
+                  <span className="po-board-list-count">
+                    {messages.common.paneList.count(rows.length)}
+                  </span>
+                )}
+              </div>
+              {table()}
+            </>
+          ),
+        }}
+      />
 
       {openId !== null && finalizing === null && (
         <DetailPanel

@@ -192,7 +192,6 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     confirm: 'Dùng lại',
   },
   mapping: {
-    description: 'Chọn để liên kết, chọn lại để hủy liên kết.',
     assigned: 'Đã ánh xạ',
     notAssigned: 'Chưa ánh xạ',
     saved: 'Đã áp dụng ánh xạ công đoạn',

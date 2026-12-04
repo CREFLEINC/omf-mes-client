@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { detailOf, lotRow, READY, ROUTE, workRecordStub, type StubOptions } from './fixtures';
 import type { WorkRecordLot } from './forward-contract';
+import { SessionProvider } from '../../patterns/session';
+import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { InboundWorkRecordScreen } from './screen';
 
 const t = messages.inboundWorkRecord;
@@ -32,10 +34,16 @@ const CLEAN: WorkRecordLot = lotRow(9011, {
 
 const setup = (row: WorkRecordLot, options: StubOptions = {}) => {
   const stub = workRecordStub({ rows: [row], ...options });
-  const { queryClient } = renderWithProviders(<InboundWorkRecordScreen />, {
-    fetch: stub.fetch,
-    route: `${ROUTE}&open=${String(row.inboundLotId)}`,
-  });
+  const { queryClient } = renderWithProviders(
+    <SessionProvider>
+      <InboundWorkRecordScreen />
+    </SessionProvider>,
+    {
+      session: SYNTHETIC_SESSION,
+      fetch: stub.fetch,
+      route: `${ROUTE}&open=${String(row.inboundLotId)}`,
+    },
+  );
   return { ...stub, user: userEvent.setup(), queryClient };
 };
 
