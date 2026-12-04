@@ -42,7 +42,7 @@ export const notificationCenter = {
   },
   actions: {
     goFirstPage: '첫 페이지로',
-    markAllRead: '모두 확인',
+    markAllRead: '모두 읽음',
     /**
      * 「대상으로 이동」 **링크**의 접근 이름.
      *
@@ -72,7 +72,7 @@ export const notificationCenter = {
   actionReasons: {
     /** 판정은 **전용 조회**에서 온다 — 지금 쪽의 안 읽음으로 재면 다른 쪽에 있어도 잠긴다. */
     nothingUnread: '미확인 알림이 없습니다.',
-    markingAllRead: '모두 확인 처리 중입니다.',
+    markingAllRead: '모두 읽음 처리 중입니다.',
   },
   toast: {
     /** 몇 건이 바뀌었는지 **서버가 준 수**로 말한다 — 화면이 세면 다른 쪽의 건이 빠진다. */
@@ -84,7 +84,7 @@ export const notificationCenter = {
    */
   writeError: {
     readTitle: '읽음 처리하지 못했습니다',
-    allReadTitle: '모두 확인 처리하지 못했습니다',
+    allReadTitle: '모두 읽음 처리하지 못했습니다',
     /**
      * ⭐ **쓰기는 됐는데 화면이 그 결과를 반영하지 못한 자리.**
      *
@@ -93,7 +93,7 @@ export const notificationCenter = {
      * 서버 값을 받는 것뿐이므로 그 길만 말한다.
      */
     readFeedbackTitle: '읽음 처리는 됐지만 화면에 반영되지 않았습니다',
-    allReadFeedbackTitle: '모두 확인 처리는 됐지만 화면에 반영되지 않았습니다',
+    allReadFeedbackTitle: '모두 읽음 처리는 됐지만 화면에 반영되지 않았습니다',
     feedbackDescription: '[조회]를 누르면 최신 상태로 보입니다.',
     /** 없는 알림. 목록이 낡았을 때 나므로 「기간을 다시 조회」가 실제로 푸는 조치다. */
     notFound: '알림을 찾을 수 없습니다. [조회]를 눌러 목록을 새로 고치세요.',
@@ -102,7 +102,6 @@ export const notificationCenter = {
    * 기준 시각(공유계약 L-5). 이 화면은 저 혼자 갱신되지 않으므로(L-6) 지금 보이는 목록이
    * 언제의 것인지 밝히지 않으면 사용자가 실시간으로 읽는다.
    */
-  asOf: (at: string): string => `조회 시각 ${at}`,
   /**
    * 조회를 멈춘 사유. 화면이 기본값을 채우는 것은 **주소에 기간 키가 아예 없을 때뿐**이므로,
    * 여기 있는 셋은 전부 **사용자가 기간에 손을 댄 뒤**의 사태다.

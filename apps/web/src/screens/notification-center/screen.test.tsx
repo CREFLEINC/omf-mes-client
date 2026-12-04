@@ -765,38 +765,14 @@ describe('NotificationCenterScreen — 쪽 이동', () => {
   });
 });
 
+/* 「조회 시각 …」 글자는 걷었다(사용자 지시 2026-12-05). */
 describe('NotificationCenterScreen — 기준 시각', () => {
-  it('응답이 도착하면 기준 시각이 선다', async () => {
+  it('응답이 도착해도 조회 시각 글자를 내지 않는다', async () => {
     renderScreen('/?from=2026-08-01&to=2026-08-07');
 
     await waitForCards();
 
-    expect(screen.getByText(/^조회 시각 \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)).toBeInTheDocument();
-  });
-
-  /** ⭐ 아직 받은 자료가 없으면 `dataUpdatedAt`이 `0`이다 — 그리면 1970년이 선다. */
-  it('조회가 끝나기 전에는 기준 시각을 내지 않는다', async () => {
-    const { release } = renderScreen(
-      '/?from=2026-08-01&to=2026-08-07',
-      routesWith(listRoute()),
-      '',
-      isList,
-    );
-
-    /* 짝 양성 — 대기 구간을 실제로 잡았다. */
-    expect(await screen.findByRole('status', { name: t.loading.list })).toBeInTheDocument();
-    expect(screen.queryByText(/^기준 /)).not.toBeInTheDocument();
-
-    release();
-    await waitForCards();
-  });
-
-  it('조회에 실패하면 기준 시각을 내지 않는다', async () => {
-    renderScreen('/?from=2026-08-01&to=2026-08-07', routesWith(failingRoute()));
-
-    await screen.findByText('합성 서버 사유');
-
-    expect(screen.queryByText(/^기준 /)).not.toBeInTheDocument();
+    expect(screen.queryByText(/조회 시각/)).not.toBeInTheDocument();
   });
 });
 

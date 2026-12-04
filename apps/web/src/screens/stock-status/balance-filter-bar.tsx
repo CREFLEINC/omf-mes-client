@@ -58,6 +58,8 @@ export interface BalanceFilterBarProps {
   extraActions?: ReactNode;
   /** [조건 더보기] 오른쪽 단추 — 현황 관리의 「재고 작업」 펼침(omf-all-around#395 · #400). 없으면 세우지 않는다. */
   trailingAction?: ReactNode;
+  /** 조회 줄 오른쪽 끝 — 마지막 갱신 시각 + 갱신 아이콘(사용자 지시 2026-12-05). */
+  refreshSlot?: ReactNode;
 }
 
 /**
@@ -98,6 +100,7 @@ export const BalanceFilterBar = ({
   codeNames,
   extraActions,
   trailingAction,
+  refreshSlot,
 }: BalanceFilterBarProps) => {
   const reasonId = useId();
   const more = useFilterMore();
@@ -246,17 +249,12 @@ export const BalanceFilterBar = ({
           options={withAll(warehouseOptions)}
           value={filters.warehouse}
           /*
-           * 조회를 잠근 사유는 창고 이름 오른쪽 같은 줄의 안내 칩(정보 아이콘 + 파란 바탕)으로 둔다(사용자 지시 2026-11-27 · #360).
-           * 늘 보이는 DOM 텍스트로 그려 조회 단추의 aria-describedby 로 잇는다 — 비활성 단추는 포커스를 받지 못한다.
+           * 조회를 잠근 사유 「창고를 선택하세요」는 눈에 보이지 않게 한다(사용자 지시 2026-12-05) — 조회 단추가 꺼져 있는 것으로 충분하다.
+           * 화면 낭독용 DOM 텍스트로 남겨 조회 단추의 aria-describedby 로 잇는다 — 비활성 단추는 포커스를 받지 못한다.
            */
           labelHint={
             searchReason === null ? undefined : (
-              <span
-                id={reasonId}
-                className="iqc-inspection-action-note stock-status-label-hint"
-                data-tone="info"
-              >
-                <Icon name="info" size={14} aria-hidden />
+              <span id={reasonId} className="visually-hidden">
                 {searchReason}
               </span>
             )
@@ -328,6 +326,9 @@ export const BalanceFilterBar = ({
             {extraActions}
           </div>
         </div>
+        {refreshSlot !== undefined && (
+          <div className="stock-status-refresh-slot">{refreshSlot}</div>
+        )}
       </div>
 
       {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}

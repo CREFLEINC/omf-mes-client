@@ -154,6 +154,8 @@ body {
 :root {
   --app-main-pad: var(--space-3);
   --app-pane-pad: var(--space-3);
+  /* 본문 최상위 블록 사이(탭 줄 · 조회 상자 · 목록 상자) 10px — 20px 에서 줄였다(사용자 지시 2026-12-05). */
+  --app-block-gap: 10px;
 }
 
 main {
@@ -163,10 +165,16 @@ main {
 /*
  * 규범 1 — DS 컴포넌트는 바깥 여백을 갖지 않으므로 블록 사이 이음매는 화면 셸이 소유한다.
  * 이음매를 한 곳에서 한 번만 정의해 화면이 무엇을 렌더하든 자동으로 생기게 한다.
- * 값 20px 근거: 블록의 내부 최대 간격(16px)보다 커야 블록 경계가 읽힌다.
+ * 값 10px(`--app-block-gap`) — 20px 에서 줄였다(사용자 지시 2026-12-05). 블록은 테두리 상자라 경계가 선으로 읽힌다.
  */
 main > * + * {
-  margin-top: var(--space-5);
+  margin-top: var(--app-block-gap);
+}
+
+/* 본문 최상위의 배너 아래 이음매도 같은 값 — 구획 · 창 안의 배너(아래 `.banner-slot`)는 20px 그대로. */
+main > .banner-slot.banner-slot,
+main > * > .banner-slot.banner-slot {
+  margin-bottom: var(--app-block-gap);
 }
 
 /*
@@ -240,7 +248,8 @@ main > * + * {
  * 기준 정보 · Rev 정보 · 검사 항목이 아래로 쌓인다. 목록은 표 안에서 · 상세는 칸 안에서 구른다.
  */
 .inspection-standard-search {
-  margin-bottom: var(--space-4);
+  /* 조회 상자 아래 10px(사용자 지시 2026-12-05) — 검사 기준 · 품질 코드 · 라우팅 관리. */
+  margin-bottom: var(--app-block-gap);
 }
 
 .inspection-standard-search > .filter-bar:last-child,
@@ -2248,7 +2257,7 @@ h2:has(> .inspection-standard-dialog-title) {
 
 .pane-stack {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--app-block-gap);
   align-content: start;
   min-width: 0;
 }
@@ -4562,6 +4571,11 @@ dialog.routing-history-dialog {
   min-width: 0;
 }
 
+/* 조회 상자 ↔ 목록 · 상세 사이는 본문 블록 간격(사용자 지시 2026-12-05). 상세 안 구획 사이는 그대로 20px. */
+.work-order-close-workspace {
+  gap: var(--app-block-gap);
+}
+
 .work-order-close-filter-pane,
 .work-order-close-list-pane,
 .work-order-close-summary-pane,
@@ -5703,38 +5717,45 @@ dialog.routing-history-dialog {
  * 달성률도 막대 없이 숫자만. 지연이 있으면 그 타일만 연한 빨강(이 화면에서 빨강은 지연 하나다).
  * 높이 · 글자는 낮게(같은 날 「높이와 font-size 줄여」) — 이름 12px · 숫자 20px, 타일 약 58px.
  */
+.work-order-progress-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* 상태 라디오와 같은 줄에 나란히(사용자 지시 2026-12-05) — 이름 · 숫자를 가로로, 글자는 라디오와 같은 body-sm. */
 .work-order-progress-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
   margin: 0;
 }
 .work-order-progress-kpi {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-1);
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--outline-variant);
   border-radius: 8px;
   background: var(--surface);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 .work-order-progress-kpi > dt {
   color: var(--on-surface-variant);
-  font: var(--type-label-sm);
+  font: inherit;
 }
 .work-order-progress-kpi > dd {
   margin: 0;
-  font-size: 1.25rem;
+  font: inherit;
   font-weight: 700;
-  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .work-order-progress-kpi > dd > small {
   margin-left: 2px;
   color: var(--on-surface-variant);
-  font-size: 0.75rem;
+  font-size: inherit;
   font-weight: 500;
 }
 .work-order-progress-kpi.is-alert {
@@ -6162,7 +6183,7 @@ dialog.routing-history-dialog {
 .lot-status-workspace {
   display: grid;
   align-content: start;
-  gap: var(--space-5);
+  gap: var(--app-block-gap);
   min-width: 0;
 }
 
@@ -6839,7 +6860,7 @@ dialog.routing-history-dialog {
 .suspicious-material-hold-flow {
   display: grid;
   align-content: start;
-  gap: var(--space-5);
+  gap: var(--app-block-gap);
   min-width: 0;
 }
 
@@ -7718,7 +7739,7 @@ dialog.routing-history-dialog {
 .inspection-results-workspace {
   display: grid;
   align-content: start;
-  gap: var(--space-5);
+  gap: var(--app-block-gap);
   min-width: 0;
 }
 
@@ -11190,7 +11211,7 @@ dialog.routing-history-dialog {
    * 상태 칸은 탭 줄 칩에서 옮겨 왔다(사용자 지시 2026-12-04) — 선택칸은 전 화면 조회 줄과 같은 176px.
    * 입력칸은 흐린 문구가 다 보이는 폭으로 두고 왼쪽부터 붙여 세운다.
    */
-  grid-template-columns: repeat(2, auto) 176px 176px 172px max-content minmax(0, 1fr);
+  grid-template-columns: repeat(2, auto) 176px 176px max-content max-content minmax(0, 1fr);
   gap: var(--space-4);
   margin-bottom: 0;
 }
@@ -11601,7 +11622,7 @@ dialog.routing-history-dialog {
    * 남은 높이에서 바닥 여백을 빼고, 넘치는 줄은 각 표 안에서 스크롤한다(머리줄은 고정).
    */
   .po-board-split {
-    height: calc(100dvh - var(--split-top, 20rem) - var(--space-6));
+    height: calc(100dvh - var(--split-top, 20rem) - var(--app-main-pad));
     min-height: 20rem;
     align-items: stretch;
   }
@@ -12368,8 +12389,9 @@ th:hover > .col-drag {
  */
 .board-frame-above {
   display: grid;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
+  gap: var(--app-block-gap);
+  /* 조회 상자 아래 10px(사용자 지시 2026-12-05) — 품목 · BOM 등 BoardFrame 화면. */
+  margin-bottom: var(--app-block-gap);
 }
 
 /*
@@ -13825,7 +13847,7 @@ a.erp-send-chips:focus-visible {
 /* 탭 목록의 아래 여백 · 진한 선을 걷고 옅은 선 하나만 — 켜진 탭 밑줄이 그 선 위에 바로 붙는다(선 두 줄 방지). */
 /* 탭 줄 ↔ 조회 상자 사이 — 다른 탭 화면(hub-bar)과 같게(omf-all-around#358). */
 .users-roles-tab-strip {
-  gap: var(--space-5);
+  gap: var(--app-block-gap);
 }
 
 .users-roles-tab-strip [role='tablist'] {
@@ -13865,7 +13887,7 @@ a.erp-send-chips:focus-visible {
 .users-roles-workspace {
   display: grid;
   /* 조회 상자 ↔ 목록 사이 — ListDetailWorkspace 와 같게(omf-all-around#358). */
-  gap: var(--space-5);
+  gap: var(--app-block-gap);
   min-width: 0;
 }
 
@@ -13924,7 +13946,7 @@ a.erp-send-chips:focus-visible {
   gap: var(--space-3);
   min-width: 0;
   /* 창 바닥에서 멈춘다 — `--split-top` 은 목록 | 상세 구획의 창 안 윗변(useFitToViewport · #358). */
-  max-height: max(12rem, calc(100dvh - var(--split-top, 20rem) - var(--space-6)));
+  max-height: max(12rem, calc(100dvh - var(--split-top, 20rem) - var(--app-main-pad)));
   min-height: 12rem;
   overflow: hidden;
 }
@@ -43136,7 +43158,7 @@ body:has(
 .list-detail-workspace {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--app-block-gap);
   min-width: 0;
 }
 
@@ -43189,7 +43211,7 @@ body:has(
 @media (max-width: 1439.98px) {
   .list-detail-split > .list-detail-list {
     box-sizing: border-box;
-    max-height: max(12rem, calc(100dvh - var(--split-top, 20rem) - var(--space-6)));
+    max-height: max(12rem, calc(100dvh - var(--split-top, 20rem) - var(--app-main-pad)));
   }
 }
 
@@ -43786,7 +43808,7 @@ body:has(
 .plant-working-days-workspace {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--app-block-gap);
   min-width: 0;
 }
 
@@ -43796,7 +43818,7 @@ body:has(
   gap: var(--space-3);
   box-sizing: border-box;
   /* 창 바닥까지 채운다 — 다른 시스템 관리 화면과 같은 아래 여백(`--split-top` · useFitToViewport · #358). */
-  height: max(12rem, calc(100dvh - var(--split-top, 15rem) - var(--space-6)));
+  height: max(12rem, calc(100dvh - var(--split-top, 15rem) - var(--app-main-pad)));
   min-width: 0;
   margin: 0;
 }
@@ -45640,7 +45662,7 @@ body:has(
 .shift-management-list-pane {
   display: grid;
   gap: var(--space-3);
-  margin-top: var(--space-4);
+  margin-top: var(--app-block-gap);
 }
 
 .shift-management-list-pane .po-board-list-head {
@@ -45812,7 +45834,7 @@ body:has(
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    height: max(20rem, calc(100dvh - var(--split-top, 20rem) - var(--space-6)));
+    height: max(20rem, calc(100dvh - var(--split-top, 20rem) - var(--app-main-pad)));
     min-width: 0;
     max-width: 100%;
     min-height: 0;
@@ -45906,7 +45928,7 @@ main .po-board-split.po-board-split.po-board-split.is-stacked[style*='--split-to
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  height: max(20rem, calc(100dvh - var(--split-top, 20rem) - var(--space-6)));
+  height: max(20rem, calc(100dvh - var(--split-top, 20rem) - var(--app-main-pad)));
   min-height: 0;
 }
 
@@ -46965,7 +46987,7 @@ dialog
 main:has(> .notification-center-pane) {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--app-block-gap);
 }
 
 main:has(> .notification-center-pane) > * {
@@ -50003,7 +50025,8 @@ td:hover > .erp-wo-slot-add,
  * 상자 아이콘 · 글 · 꺾쇠. 열리면 꺾쇠가 위로 돈다.
  */
 .stock-work-menu > .popover-trigger {
-  height: 40px;
+  /* 조회 줄 칸 · 단추 높이(32px)와 같게(사용자 지시 2026-12-05). */
+  height: var(--control-height-md);
   padding: 0 var(--space-3) 0 var(--space-4);
   gap: var(--space-2);
   border: 1px solid var(--outline);
@@ -50184,7 +50207,7 @@ dialog.stock-status-count-history-dialog .wide-table {
 }
 
 main .po-board-split.po-board-split:has(> :first-child .po-board-list-head[data-detail-collapsed]) {
-  height: max(20rem, calc(100dvh - var(--split-top, 20rem) - var(--space-6))) !important;
+  height: max(20rem, calc(100dvh - var(--split-top, 20rem) - var(--app-main-pad))) !important;
 }
 
 .po-board-split.po-board-split:has(> :first-child .po-board-list-head[data-detail-collapsed])
@@ -50242,4 +50265,86 @@ main .po-board-split.po-board-split:has(> :first-child .po-board-list-head[data-
   margin-inline-start: 0 !important;
   justify-content: flex-start !important;
   justify-self: start !important;
+}
+
+/*
+ * 사이드바 메뉴 검색 줄 — 아래 여백 0(사용자 지시 2026-12-05). 줄 높이를 정하던 접기 단추(40px)가 검색칸(32px)보다 커
+ * 검색칸 아래에 4px 가 남았다 — 단추의 위아래를 4px 씩 되받아 검색칸 높이에 맞춘다.
+ */
+nav[class*='_sidebar_'] > [class*='_header_'] {
+  align-items: center;
+  padding-bottom: 0;
+}
+
+nav[class*='_sidebar_'] > [class*='_header_'] > button {
+  margin-block: -4px;
+}
+
+/*
+ * 조회 상자 안 마지막 조회 줄의 아래 여백은 0 — 상자 안쪽 여백(12px) 위에 16px 가 더 얹혀 상자가 94px 가 되던 것을 78px 로
+ * (자재 기준 생산 추적 · 제품 기준 역추적 · W/O 마감 · 연동 현황·이력 · 알림 발송 이력 · 사용자 지시 2026-12-05).
+ */
+main .pane > .filter-bar:last-child,
+main .pane > .filter-bar:has(+ [hidden]:last-child) {
+  margin-bottom: 0;
+}
+
+/* 생산라인 관리 맨 위 탭 줄 — 위아래 여백 0(사용자 지시 2026-12-05). */
+.equipment-master-view-tabs > [role='tablist'] {
+  padding: 0;
+}
+
+/* 「마지막 갱신 …」 글자 12px(사용자 지시 2026-12-05) — W/O 진행현황 · 제품 재고 관리 공용. */
+.dashboard-refresh-status {
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--on-surface-muted);
+}
+
+/* 자재 기준 생산 추적 · 제품 기준 역추적 — 목록 상자도 상세 상자와 같이 창 바닥까지(끝단 맞춤 · 사용자 지시 2026-12-05). */
+@media (min-width: 1440px) {
+  .po-board-split.inspection-split:not(.is-stacked) > .trace-tree-list-pane {
+    height: auto;
+    max-height: none;
+    align-self: stretch;
+  }
+}
+
+/* 제품 재고 관리 — 조회 줄 오른쪽 끝의 「마지막 갱신」 글자 + 갱신 아이콘(사용자 지시 2026-12-05). */
+.stock-status-refresh-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  align-self: flex-end;
+  height: var(--control-height-md);
+}
+
+/* 알림센터 목록 제목 줄 오른쪽 — [모두 읽음] [최신순] 같은 모양 · 크기로 나란히(사용자 지시 2026-12-05). */
+.notification-list-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 계측기 마스터 조회 줄 — 체크칸이 40px 로 높아 검색칸이 6px 내려앉던 것을 칸 높이(32px)에 맞춘다(사용자 지시 2026-12-05). */
+.filter-bar.gauge-master-filter {
+  align-items: flex-start;
+}
+
+.filter-bar.gauge-master-filter > .field-cell-unlabeled {
+  min-height: var(--control-height-md);
+  height: var(--control-height-md);
+  align-items: center;
+}
+
+.gauge-master-filter > .field-cell-unlabeled > * {
+  min-height: 0;
+}
+
+/* 고른 항목이 없을 때의 상세 상자도 목록 상자와 끝단을 맞춘다 — 창 바닥까지(공지 전달 등 · 사용자 지시 2026-12-05). */
+.list-detail-detail.is-bare > .pane:only-child {
+  flex: 1 1 auto;
 }

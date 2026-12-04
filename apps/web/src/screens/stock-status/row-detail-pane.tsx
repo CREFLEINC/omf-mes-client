@@ -6,10 +6,7 @@ import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-sc
 import type { StockCodeNames } from './code-names';
 import { qualityTone } from './code-tone';
 import { DetailBlock, InfoTable } from './detail-block';
-import {
-  usePendingDecisions,
-  type PendingDecision,
-} from './lot-disposition-actions';
+import { usePendingDecisions, type PendingDecision } from './lot-disposition-actions';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { useAllBalances } from './queries';
 import type { BalanceView } from './types';
@@ -155,10 +152,7 @@ export const RowDetailPane = ({
 
   return (
     <>
-      <DetailBlock
-        title={t.rowDetail.info}
-        actions={actions}
-      >
+      <DetailBlock title={t.rowDetail.info} actions={actions}>
         <InfoTable
           label={t.rowDetail.summary}
           /*
@@ -176,7 +170,12 @@ export const RowDetailPane = ({
             ...(locationName === null
               ? []
               : [{ key: 'location', label: t.table.location, value: locationName, wide: true }]),
-            { key: 'onHand', label: t.detail.onHandQty, value: qty(row.onHandQty), breakBefore: true },
+            {
+              key: 'onHand',
+              label: t.detail.onHandQty,
+              value: qty(row.onHandQty),
+              breakBefore: true,
+            },
             { key: 'uom', label: t.detail.uom, value: uom },
             { key: 'available', label: t.detail.availableQty, value: qty(row.availableQty) },
             { key: 'blocked', label: t.detail.blockedQty, value: qty(row.blockedQty) },

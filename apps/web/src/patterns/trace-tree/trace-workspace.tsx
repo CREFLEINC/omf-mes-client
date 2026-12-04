@@ -537,10 +537,10 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
     <>
       {/*
        * 화면 제목 줄(경로 · 큰 제목)은 두지 않는다 — 다른 목록 · 상세 화면(\`ListDetailWorkspace\`)과 같다(#360).
-       * 공장 · 엑셀 내보내기 · [좌우 | 상하] 배치 단추은 그 화면들처럼 조회 조건 위 오른쪽 한 줄에 선다.
+       * 공장 선택(공장이 둘 이상일 때)은 조회 조건 위 오른쪽 한 줄에 서고, 엑셀 내보내기는 조회 조건 상자 안으로 옮겼다(사용자 지시 2026-12-05).
        */}
-      <div className="list-detail-toolbar">
-        {plantList.length > 1 && (
+      {plantList.length > 1 && (
+        <div className="list-detail-toolbar">
           <span className="trace-tree-plant filter-field-surface" title={plantLabel}>
             <Select
               aria-label={t.plant}
@@ -558,15 +558,8 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
               }}
             />
           </span>
-        )}
-        <TraceExportButton
-          scanMode={list.mode === 'SCAN'}
-          direction={direction}
-          entries={entries}
-          total={list.mode === 'CONDITION' ? conditionTotal : null}
-          run={run}
-        />
-      </div>
+        </div>
+      )}
       <section
         ref={aboveRef}
         className="pane trace-tree-filter-pane filter-field-surface"
@@ -582,6 +575,15 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
           onSearch={search}
           canReset={list.mode !== 'RECENT' || lotId !== null}
           onReset={reset}
+          trailing={
+            <TraceExportButton
+              scanMode={list.mode === 'SCAN'}
+              direction={direction}
+              entries={entries}
+              total={list.mode === 'CONDITION' ? conditionTotal : null}
+              run={run}
+            />
+          }
         />
         {notice !== null && (
           <NoticeBanner

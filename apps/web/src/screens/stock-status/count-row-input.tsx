@@ -363,7 +363,9 @@ export const CountRowInput = ({
            * (안내 문구 「입력한 내용은 사라집니다」 · PR #1881 재리뷰). 다른 줄 · 다른 위치의 입력은 둔다.
            */
           const conflictedLocations = new Set(
-            failed.filter((result) => result.error?.kind === 'conflict').map((result) => result.locationId),
+            failed
+              .filter((result) => result.error?.kind === 'conflict')
+              .map((result) => result.locationId),
           );
 
           void lineSet.refetch().then((fresh) => {

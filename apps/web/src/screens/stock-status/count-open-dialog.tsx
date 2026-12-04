@@ -152,7 +152,9 @@ export const CountOpenDialog = ({
               draft={draft}
               warehouseOptions={warehouseOptions}
               /* 고를 수 없는 창고의 규칙은 라벨 옆 ⓘ 로(사용자 지시 2026-12-03). 고를 창고가 하나도 없을 때만 칸 아래에 적는다. */
-              {...(warehouseOptions.length === 0 ? { warehouseNote: t.inStatus.openNoWarehouse } : {})}
+              {...(warehouseOptions.length === 0
+                ? { warehouseNote: t.inStatus.openNoWarehouse }
+                : {})}
               warehouseInfo={t.inStatus.openWarehouseNote}
               isBlindFirst
               countTypeOptions={codeOptions.countType}

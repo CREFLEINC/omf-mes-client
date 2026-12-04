@@ -73,7 +73,12 @@ const renderPane = () => {
       uomLookup={{ entries: [], isError: false, isLoading: false }}
       codeNames={{ quality: (c) => c, inventory: (c) => c, ownership: (c) => c, lotType: (c) => c }}
       /* 화면이 넘기는 일 단추 — 폐기 권한이 있으면 [재등록] · [폐기 요청] 둘 다(사용자 지시 2026-12-03). */
-      actions={<LotDispositionActions target={{ warehouseId: 9101, itemId: row.itemId }} scope="material" />}
+      actions={
+        <LotDispositionActions
+          target={{ warehouseId: 9101, itemId: row.itemId }}
+          scope="material"
+        />
+      }
     />,
     {
       fetch: async (request) => {
@@ -94,7 +99,9 @@ describe('RowDetailPane — 품목별 · 위치별 줄 상세(omf-all-around#375
     expect(await within(lots).findByText('LOT-ROW-1')).toBeInTheDocument();
     const pending = screen.getByRole('table', { name: t.rowDetail.pending });
     expect(await within(pending).findByText(t.pick.types.SCRAP)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: t.actions.requestDisposal })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: t.actions.requestDisposal }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.actions.reinstate })).toBeNull();
 
     const balance = sent.find((r) => new URL(r.url).pathname === '/inventory/balances');
@@ -134,7 +141,10 @@ describe('RowDetailPane — LOT · 처리 대기 판정을 쪽 끝까지, 수량
     const index = Number(query.get('page') ?? '1');
     const total = pages.flat().length;
 
-    return { items: pages[index - 1] ?? [], page: { page: index, size: Number(query.get('size')), total } };
+    return {
+      items: pages[index - 1] ?? [],
+      page: { page: index, size: Number(query.get('size')), total },
+    };
   };
 
   it('둘째 쪽의 LOT · 판정까지 다 보이고, 보유 · 가용 · 판정 수량에 단위를 붙인다', async () => {
@@ -147,7 +157,14 @@ describe('RowDetailPane — LOT · 처리 대기 판정을 쪽 끝까지, 수량
         respond: (r) =>
           jsonResponse({
             ...lotPages(r),
-            summary: { itemCount: 1, lotCount: 3, onHandQty: 550, availableQty: 550, blockedQty: 0, asOf: '2026-12-02T00:00:00Z' },
+            summary: {
+              itemCount: 1,
+              lotCount: 3,
+              onHandQty: 550,
+              availableQty: 550,
+              blockedQty: 0,
+              asOf: '2026-12-02T00:00:00Z',
+            },
             expiryUnknownCount: 0,
           }),
       },
@@ -164,8 +181,17 @@ describe('RowDetailPane — LOT · 처리 대기 판정을 쪽 끝까지, 수량
         itemCode="RM-1"
         itemName="합성 원자재"
         locationName={null}
-        uomLookup={{ entries: [{ value: String(row.uomId), label: 'EA', isActive: true }], isError: false, isLoading: false }}
-        codeNames={{ quality: (c) => c, inventory: (c) => c, ownership: (c) => c, lotType: (c) => c }}
+        uomLookup={{
+          entries: [{ value: String(row.uomId), label: 'EA', isActive: true }],
+          isError: false,
+          isLoading: false,
+        }}
+        codeNames={{
+          quality: (c) => c,
+          inventory: (c) => c,
+          ownership: (c) => c,
+          lotType: (c) => c,
+        }}
       />,
       {
         fetch: async (request) => {
@@ -186,7 +212,10 @@ describe('RowDetailPane — LOT · 처리 대기 판정을 쪽 끝까지, 수량
     /* 서버 상한(200)으로 쪽을 넘긴다. */
     const balancePages = sent
       .filter((r) => new URL(r.url).pathname === '/inventory/balances')
-      .map((r) => [new URL(r.url).searchParams.get('page'), new URL(r.url).searchParams.get('size')]);
+      .map((r) => [
+        new URL(r.url).searchParams.get('page'),
+        new URL(r.url).searchParams.get('size'),
+      ]);
     expect(balancePages).toEqual([
       ['1', '200'],
       ['2', '200'],

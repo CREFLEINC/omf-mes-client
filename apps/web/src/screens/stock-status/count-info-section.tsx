@@ -195,7 +195,9 @@ const CountInfoSectionBody = ({
           {
             key: 'no',
             label: t.table.inventoryCountNo,
-            value: <strong className="stock-status-item-code">{detail.count.inventoryCountNo}</strong>,
+            value: (
+              <strong className="stock-status-item-code">{detail.count.inventoryCountNo}</strong>
+            ),
             wide: !isStacked,
           },
           { key: 'warehouse', label: t.table.warehouse, value: warehouseLabel, wide: !isStacked },
@@ -223,9 +225,7 @@ const CountInfoSectionBody = ({
       {actions !== undefined && (
         <>
           <SaveErrorBanner error={close.error} onReload={actions.onReload} />
-          {close.error?.kind === 'network' && (
-            <p className="field-error">{t.notes.closeRecheck}</p>
-          )}
+          {close.error?.kind === 'network' && <p className="field-error">{t.notes.closeRecheck}</p>}
         </>
       )}
 

@@ -279,9 +279,6 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
           </div>
         )}
 
-        {/* 요약 — 조건에 맞는 W/O 전체 기준(쪽과 무관). 받지 못했으면 줄째 없다. */}
-        <SummaryBar summary={list.data?.summary} />
-
         <div className="work-order-progress-list-group">
           {/* 상태 조건 칩(C-17)과 보기 전환을 한 줄에 — 칩은 왼쪽, 전환은 오른쪽 끝. */}
           <div className="work-order-progress-list-head">
@@ -295,6 +292,8 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
                 apply({ ...filters, statusCode });
               }}
             />
+            {/* 요약 — 조건에 맞는 W/O 전체 기준(쪽과 무관). 상태 라디오와 같은 줄(사용자 지시 2026-12-05). 받지 못했으면 칸째 없다. */}
+            <SummaryBar summary={list.data?.summary} />
             <ViewToggle
               view={view}
               onChange={(next) => {

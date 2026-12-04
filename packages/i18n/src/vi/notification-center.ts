@@ -68,7 +68,6 @@ export const notificationCenter: Translated<typeof ko.notificationCenter> = {
     feedbackDescription: 'Tra cứu lại khoảng thời gian thì sẽ thấy trạng thái mới nhất.',
     notFound: 'Không tìm thấy thông báo đó. Hãy tra cứu lại khoảng thời gian.',
   },
-  asOf: (at: string): string => `Cơ sở ${at}`,
   reasons: {
     periodInvalid:
       'Khoảng thời gian không phải ngày hợp lệ. Hãy chọn lại ngày bắt đầu và ngày kết thúc.',

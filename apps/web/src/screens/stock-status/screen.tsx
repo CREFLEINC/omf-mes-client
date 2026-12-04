@@ -4,6 +4,7 @@ import {
   Chip,
   EmptyState,
   Icon,
+  IconButton,
   SkeletonText,
   Tabs,
   useToast,
@@ -15,7 +16,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
-import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import {
   STOCK_SCOPE_ITEM_TYPES,
   StockScopeContext,
@@ -256,7 +256,6 @@ const StockStatusBody = ({
     if (canDirectRegistration) setIsDirectRegistrationOpen(true);
   }, [searchParams, setSearchParams, canDirectRegistration]);
   const hub = usePageHub();
-  const hubActionsTarget = useHubActionsTarget();
   /* 품질 상태 · 재고 상태 · 소유 구분은 서버 코드 목록의 이름으로 보인다(omf-all-around#360). */
   const codeNames = useStockCodeNames();
   const codeList = useStockCodeList();
@@ -1377,7 +1376,7 @@ const StockStatusBody = ({
     );
   };
 
-  const headerActions = (
+  const refreshSlot = (
     <>
       {/*
        * 조회 시점 스냅샷임을 밝힌다 — 이 화면은 자동으로 갱신되지 않는다.
@@ -1393,12 +1392,12 @@ const StockStatusBody = ({
           {t.asOf(asOf)}
         </span>
       )}
-      {/* 갱신 단추 · 마지막 갱신 시각은 통합 대시보드의 「갱신」과 같은 모양(#360). */}
-      <Button
-        variant="outlined"
-        size="sm"
-        className="stock-status-refresh-button"
-        leadingIcon={<Icon name="refresh" size={18} aria-hidden="true" />}
+      {/* 갱신은 아이콘만(사용자 지시 2026-12-05). 접근 이름은 「갱신」 그대로다. */}
+      <IconButton
+        icon="refresh"
+        aria-label={t.actions.refresh}
+        title={t.actions.refresh}
+        className="stock-status-refresh-button is-plain"
         disabled={listQuery === null}
         onClick={() => {
           /*
@@ -1424,9 +1423,7 @@ const StockStatusBody = ({
           /* 실사 정보 · 실사 입력 · 「실사」 칸도 함께 다시 읽는다(부록 A — 화면 위 [갱신]). */
           if (canCount) void queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
         }}
-      >
-        {t.actions.refresh}
-      </Button>
+      />
     </>
   );
 
@@ -1632,18 +1629,7 @@ const StockStatusBody = ({
        * 2026-11-18 · `patterns/page-hub.tsx`), 기준 시각과 새로고침은 탭 막대 오른쪽 자리로 옮긴다.
        * 그 자리가 없으면 화면 맨 위에 그대로 둔다.
        */}
-      {hub === null ? (
-        /*
-         * 탭 묶음 밖(자재 · 제품 현황 관리 모두 — #400 으로 탭 하나만 남아 묶음이 빠졌다)도 경로 · 제목을 세우지 않는다 —
-         * 사이드바가 위치를 말한다. 위 줄 오른쪽에 기준 시각 · 새로고침을 둔다. 좌우 · 상하 배치는 목록 제목 줄
-         * 「목록 접기」 왼쪽이다(사용자 지시 2026-12-04).
-         */
-        <div className="stock-status-top-actions">{headerActions}</div>
-      ) : hubActionsTarget === null ? (
-        <div className="filter-actions">{headerActions}</div>
-      ) : (
-        <HubActions target={hubActionsTarget}>{headerActions}</HubActions>
-      )}
+      {/* 기준 시각 · 갱신 아이콘은 조회 상자 오른쪽 끝으로 옮겼다(사용자 지시 2026-12-05). */}
 
       {/* 조회 실패는 빈 상태로 오인시키지 않는다 — 「없습니다」로 내면 자료가 없는 줄 안다. */}
       {list.isError && (
@@ -1766,6 +1752,7 @@ const StockStatusBody = ({
           codeNames={codeNames}
           /* 「창고를 고르면 채워집니다」 안내는 걷었다(사용자 지시 2026-11-18). */
           onWarehouseChange={setDraftWarehouse}
+          refreshSlot={refreshSlot}
           referencesFailed={filterReferences.some((reference) => reference.isError)}
           onRetryReferences={retryFilterReferences}
           onSearch={(nextFilters) => {

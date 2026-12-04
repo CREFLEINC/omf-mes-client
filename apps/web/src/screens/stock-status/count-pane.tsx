@@ -188,7 +188,11 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
               >
                 {messages.common.search}
               </Button>
-              {hasChangedFilters(EMPTY_DATE_FILTERS, toDateFilters(draftFilters), toDateFilters(listFilters)) && (
+              {hasChangedFilters(
+                EMPTY_DATE_FILTERS,
+                toDateFilters(draftFilters),
+                toDateFilters(listFilters),
+              ) && (
                 <Button
                   variant="outlined"
                   onClick={() => {
@@ -253,7 +257,11 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
         </div>
       ) : (
         <>
-          <div ref={fitList.ref} className="wide-table stock-status-count-table" style={resizableList.style}>
+          <div
+            ref={fitList.ref}
+            className="wide-table stock-status-count-table"
+            style={resizableList.style}
+          >
             <SelectableTable
               columns={fitList.columns}
               rows={listRows}
@@ -282,9 +290,7 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
               empty={
                 <EmptyState
                   size="sm"
-                  title={
-                    listPageView.isBeyondLast ? t.empty.beyondLastTitle : ts.noCountsTitle
-                  }
+                  title={listPageView.isBeyondLast ? t.empty.beyondLastTitle : ts.noCountsTitle}
                   description={listPageView.isBeyondLast ? undefined : ts.noCountsDescription}
                 />
               }
@@ -388,8 +394,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
           {detailBlock()}
         </div>
       )}
-
     </>
   );
 };
-
