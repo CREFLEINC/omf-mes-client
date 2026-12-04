@@ -136,6 +136,20 @@ export const isLineEdited = (drafts: LineDrafts, line: CountLine): boolean => {
 export const hasEditedLine = (drafts: LineDrafts, lines: readonly CountLine[]): boolean =>
   lines.some((line) => isLineEdited(drafts, line));
 
+/**
+ * 장부와 실물이 같은가(블라인드 아님 · 장부를 알 때만). 그러면 차이 사유가 필요 없고 보내서도 안 된다 — 서버가
+ * 「차이가 없으면 차이 사유를 보내지 않습니다」로 거절한다(omf-all-around#405). 블라인드는 장부를 몰라 가를 수 없다.
+ */
+export const isZeroVariance = ({
+  isBlind,
+  systemQty,
+  qty,
+}: {
+  isBlind: boolean;
+  systemQty: number | null;
+  qty: QtyParse;
+}): boolean => !isBlind && systemQty !== null && qty.kind === 'qty' && qty.value === systemQty;
+
 /** ③ 실사 입력 표의 한 줄 — 표가 그리는 값과 보낼 값이 같은 재료에서 나온다. */
 export interface CountInputRow {
   line: CountLine;
@@ -144,6 +158,8 @@ export interface CountInputRow {
   reasonCode: string;
   reason: ReasonParse;
   isReasonRequired: boolean;
+  /** 차이가 없어 사유를 받지 않는다 — 사유 칸을 잠그고 「차이 없음」으로 보인다. */
+  isReasonNotNeeded: boolean;
   isVarianceStale: boolean;
   isEdited: boolean;
   /** 취소되지 않은 차이 조정이 걸려 있어 고칠 수 없다(명세 10-2). */
@@ -201,12 +217,15 @@ export const toInputRows = ({
     const uom = uomOf?.(line.uomId);
     const qty = limitCountedQty(parseCountedQty(qtyText), qtyText, uom);
 
+    const isReasonNotNeeded = isZeroVariance({ isBlind, systemQty: line.systemQty, qty });
+
     return {
       line,
       qtyText,
       qty,
-      reasonCode,
-      reason: parseVarianceReason(reasonCode),
+      reasonCode: isReasonNotNeeded ? '' : reasonCode,
+      reason: parseVarianceReason(isReasonNotNeeded ? '' : reasonCode),
+      isReasonNotNeeded,
       isReasonRequired: isReasonRequired({ isBlind, systemQty: line.systemQty, qty }),
       isVarianceStale: isVarianceStale({ savedQty: line.countedQty, counted: line.counted, qty }),
       isEdited: isLineEdited(drafts, line),
@@ -297,7 +316,12 @@ export const planLocationSave = ({
           countedQty: line.countedQty,
           uomId: line.uomId,
           countedAt: line.countedAt ?? countedAt,
-          ...(line.varianceReasonCode === null
+          /*
+           * 차이가 없는 줄에 사유가 남아 있으면(예전 저장분) 싣지 않는다 — 실으면 「차이가 없으면 차이 사유를 보내지 않습니다」로
+           * 위치 전체가 막힌다(omf-all-around#405).
+           */
+          ...(line.varianceReasonCode === null ||
+          isZeroVariance({ isBlind, systemQty: line.systemQty, qty: { kind: 'qty', value: line.countedQty } })
             ? {}
             : { varianceReasonCode: line.varianceReasonCode }),
         });
@@ -309,12 +333,17 @@ export const planLocationSave = ({
     savedLineIds.push(line.inventoryCountLineId);
 
     const qty = parseCountedQty(qtyTextOf(drafts, line));
-    const reason = parseVarianceReason(reasonCodeOf(drafts, line));
 
     if (qty.kind === 'empty') continue;
     if (qty.kind === 'invalid') {
       return { kind: 'blocked', reason: t.actionReasons.saveInvalidQty(1) };
     }
+
+    /* 차이가 없으면 사유를 보내지 않는다 — 서버가 거절한다(「차이가 없으면 차이 사유를 보내지 않습니다」 · omf-all-around#405). */
+    const reason = isZeroVariance({ isBlind, systemQty: line.systemQty, qty })
+      ? parseVarianceReason('')
+      : parseVarianceReason(reasonCodeOf(drafts, line));
+
     if (reason.kind === 'invalid') return { kind: 'blocked', reason: t.actionReasons.saveInvalidReason };
     if (
       isReasonRequired({ isBlind, systemQty: line.systemQty, qty }) &&

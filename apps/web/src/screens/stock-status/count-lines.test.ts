@@ -312,3 +312,59 @@ describe('toInputRows — 단위 코드(omf-all-around#405)', () => {
     expect(unknown?.uomCode).toBeNull();
   });
 });
+
+describe('차이 없는 줄의 사유(사용자 보고 · omf-all-around#405)', () => {
+  const plan = (lines: CountLine[], drafts: Parameters<typeof planLocationSave>[0]['drafts'], isBlind = false) =>
+    planLocationSave({ locationId: 70, set: setOf(lines), drafts, isBlind, now: NOW });
+  const bodyLine = (result: ReturnType<typeof plan>) =>
+    result.kind === 'ready' ? result.body.lines[0] : undefined;
+
+  it('장부와 같은 수량에 사유를 골라도 보내지 않는다', () => {
+    const uncounted = line({ systemQty: 490 });
+    const drafts = patchLineDraft(patchLineDraft({}, uncounted, { countedQty: '490' }), uncounted, {
+      varianceReason: 'MISPLACED',
+    });
+
+    const sent = bodyLine(plan([uncounted], drafts));
+    expect(sent?.countedQty).toBe(490);
+    expect(sent).not.toHaveProperty('varianceReasonCode');
+  });
+
+  it('차이 없는 줄에 사유가 저장돼 있으면 다시 저장할 때 빼고 보낸다', () => {
+    const stored = line({ inventoryCountLineId: 1, systemQty: 490, counted: true, countedQty: 490, varianceQty: 0, varianceReasonCode: 'MISPLACED', countedAt: '2026-12-03T09:00:00.000Z' });
+    const other = line({ inventoryCountLineId: 2, lotId: 901 });
+    const drafts = patchLineDraft({}, other, { countedQty: '10' });
+
+    const result = plan([stored, other], drafts);
+    expect(result.kind === 'ready' && result.body.lines.find((l) => l.inventoryCountLineId === 1)).not.toHaveProperty(
+      'varianceReasonCode',
+    );
+  });
+
+  it('차이가 있는 줄의 저장된 사유는 그대로 보낸다', () => {
+    const stored = line({ inventoryCountLineId: 1, systemQty: 490, counted: true, countedQty: 480, varianceQty: -10, varianceReasonCode: 'MISPLACED', countedAt: '2026-12-03T09:00:00.000Z' });
+    const other = line({ inventoryCountLineId: 2, lotId: 901 });
+
+    const result = plan([stored, other], patchLineDraft({}, other, { countedQty: '10' }));
+    expect(result.kind === 'ready' && result.body.lines.find((l) => l.inventoryCountLineId === 1)?.varianceReasonCode).toBe(
+      'MISPLACED',
+    );
+  });
+
+  it('블라인드는 장부를 몰라 가를 수 없다 — 고른 사유를 보낸다', () => {
+    const blind = line({ systemQty: null });
+    const drafts = patchLineDraft({}, blind, { countedQty: '5', varianceReason: 'MISPLACED' });
+
+    expect(bodyLine(plan([blind], drafts, true))?.varianceReasonCode).toBe('MISPLACED');
+  });
+
+  it('표 줄은 차이가 없으면 사유가 필요 없고 고른 사유도 비워 보인다', () => {
+    const uncounted = line({ systemQty: 490 });
+    const drafts = patchLineDraft({}, uncounted, { countedQty: '490', varianceReason: 'MISPLACED' });
+    const [row] = toInputRows({ lines: [uncounted], drafts, isBlind: false, lockedLineIds: new Set() });
+
+    expect(row?.isReasonNotNeeded).toBe(true);
+    expect(row?.reasonCode).toBe('');
+    expect(row?.isReasonRequired).toBe(false);
+  });
+});

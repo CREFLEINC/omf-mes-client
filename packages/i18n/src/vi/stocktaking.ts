@@ -185,6 +185,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     groupSystem: (qty: number): string => `Sổ sách ${String(qty)}`,
     groupCounted: (qty: number): string => `Thực tế ${String(qty)}`,
     groupVariance: 'Chênh lệch',
+    reasonNotNeeded: 'Không chênh lệch',
     countedQtyLabel: (target: string): string => `Số lượng thực tế ${target}`,
     reasonLabel: (target: string): string => `Lý do chênh lệch ${target}`,
     lockedNote: 'Đã đăng ký điều chỉnh chênh lệch nên không sửa được',

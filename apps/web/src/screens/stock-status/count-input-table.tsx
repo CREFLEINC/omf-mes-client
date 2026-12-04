@@ -199,8 +199,8 @@ export const CountInputTable = ({
           )}
         </>
       ),
-      /* 흐린 문구(「수량을 입력하세요」)가 잘리지 않는 폭(사용자 지시 2026-12-03). */
-      width: '184px',
+      /* 흐린 문구(「수량을 입력하세요」)와 칸 안 단위가 함께 잘리지 않는 폭(사용자 지시 2026-12-03 · omf-all-around#405). */
+      width: '224px',
       align: 'center',
       render: lineCell((row) => {
         if (isReadOnly) return row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty;
@@ -273,8 +273,13 @@ export const CountInputTable = ({
               aria-required={row.isReasonRequired ? true : undefined}
               options={reasonOptions}
               value={row.reasonCode === '' ? null : row.reasonCode}
-              placeholder={codePlaceholder(t.lineTable.reason, reasonOptions)}
-              disabled={isLocked || row.isLocked}
+              placeholder={
+                row.isReasonNotNeeded
+                  ? ts.reasonNotNeeded
+                  : codePlaceholder(t.lineTable.reason, reasonOptions)
+              }
+              /* 차이가 없으면 사유를 받지 않는다 — 고를 수 없게 잠근다(omf-all-around#405). */
+              disabled={isLocked || row.isLocked || row.isReasonNotNeeded}
               invalid={
                 row.reason.kind === 'invalid' ||
                 (row.isEdited && row.isReasonRequired && row.reason.kind === 'none')

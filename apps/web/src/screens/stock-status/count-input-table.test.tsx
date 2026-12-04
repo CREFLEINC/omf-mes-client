@@ -76,6 +76,14 @@ describe('CountInputTable — 차이 사유 필수 표시(omf-all-around#405)', 
     expect(reason.closest('[data-required-empty]')).toBeNull();
   });
 
+  it('차이가 없으면 사유 칸을 잠그고 「차이 없음」을 보인다', () => {
+    renderTable([line({ counted: true, countedQty: 25, varianceQty: 0 })]);
+
+    const reason = screen.getByRole('combobox', { name: ts.reasonLabel('LOT-900') });
+    expect(reason).toBeDisabled();
+    expect(reason).toHaveTextContent(ts.reasonNotNeeded);
+  });
+
   it('조회만이면 * 를 내지 않는다', () => {
     renderTable([line({ counted: true, countedQty: 20, varianceQty: -5 })], {}, { isReadOnly: true });
 

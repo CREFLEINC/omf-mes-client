@@ -325,6 +325,8 @@ export const stocktaking = {
     groupSystem: (qty: number): string => `장부 ${String(qty)}`,
     groupCounted: (qty: number): string => `실물 ${String(qty)}`,
     groupVariance: '차이',
+    /** 차이가 없는 줄의 사유 칸 — 잠그고 이 문구를 흐리게 보인다(서버가 사유를 받지 않는다 · omf-all-around#405). */
+    reasonNotNeeded: '차이 없음',
     countedQtyLabel: (target: string): string => `${target} 실물 수량`,
     reasonLabel: (target: string): string => `${target} 차이 사유`,
     lockedNote: '재고 조정이 등록돼 고칠 수 없습니다',
