@@ -33,6 +33,7 @@ const filters = (overrides: Partial<ProgressFilters> = {}): ProgressFilters => (
   itemQ: '',
   shiftId: '',
   includeCancelled: false,
+  includeBomChildren: false,
   ...overrides,
 });
 
@@ -59,6 +60,7 @@ describe('readFilters', () => {
       itemQ: 'SYN-IT',
       shiftId: '42',
       includeCancelled: false,
+      includeBomChildren: false,
     });
     expect(readFilters(params('from=2026-08-01&to=2026-08-30&cancel=1'), TODAY)).toMatchObject({
       includeCancelled: true,
@@ -123,6 +125,44 @@ describe('readFilters', () => {
     /* 비우면 보내지도, 적지도 않는다. */
     expect(toProgressListQuery(filters(), DEFAULT_SORT, 1, KST)).not.toHaveProperty('itemQ');
     expect(toAppliedSearchParams(params('item=X&shift=1'), filters(), 1).has('item')).toBe(false);
+  });
+
+  /* BOM 하위 품목 포함(omf-mes-server#1252) — 품목코드가 있을 때만 걸리고, 목록과 상태 칩 건수가 같은 조건으로 묻는다. */
+  describe('BOM 하위 품목 포함', () => {
+    it('품목코드와 함께 켜면 includeBomChildren 을 보내고 주소에 bom=1 을 싣는다', () => {
+      const applied = filters({ itemQ: 'SYN-IT', includeBomChildren: true, statusCode: 'SYN_RUN' });
+
+      expect(toProgressListQuery(applied, DEFAULT_SORT, 1, KST)).toMatchObject({
+        itemQ: 'SYN-IT',
+        includeBomChildren: true,
+      });
+      expect(toStatusCountQuery(applied, KST)).toMatchObject({ includeBomChildren: true });
+      expect(toAppliedSearchParams(params(''), applied, 1).get('bom')).toBe('1');
+      expect(
+        readFilters(params('from=2026-08-01&to=2026-08-30&item=SYN-IT&bom=1'), TODAY),
+      ).toMatchObject({ itemQ: 'SYN-IT', includeBomChildren: true });
+    });
+
+    it('품목코드가 비면 켜 두어도 걸지 않는다', () => {
+      const applied = filters({ includeBomChildren: true });
+
+      expect(toProgressListQuery(applied, DEFAULT_SORT, 1, KST)).not.toHaveProperty(
+        'includeBomChildren',
+      );
+      expect(toAppliedSearchParams(params('bom=1'), applied, 1).has('bom')).toBe(false);
+      expect(readFilters(params('from=2026-08-01&to=2026-08-30&bom=1'), TODAY)).toMatchObject({
+        includeBomChildren: false,
+      });
+    });
+
+    it('끄면 보내지도, 적지도 않는다', () => {
+      const applied = filters({ itemQ: 'SYN-IT' });
+
+      expect(toProgressListQuery(applied, DEFAULT_SORT, 1, KST)).not.toHaveProperty(
+        'includeBomChildren',
+      );
+      expect(toAppliedSearchParams(params('item=SYN-IT&bom=1'), applied, 1).has('bom')).toBe(false);
+    });
   });
 
   /* P/O 조건은 걷었다(사용자 지시 2026-11-28) — 옛 주소에 남은 `po` 는 읽지 않는다. */
