@@ -8,10 +8,36 @@ import type { Translated } from './translated';
  * 정렬 안내는 W-01-09 와 반대로 **전체 결과 기준**이다.
  */
 export const stockStatus: Translated<typeof ko.stockStatus> = {
-  title: 'Tra cứu tồn kho · trạng thái',
+  title: 'Quản lý hiện trạng vật tư',
   breadcrumbRoot: 'Quản lý mua hàng / vật tư',
   productHeader: { title: 'Quản lý hiện trạng thành phẩm', breadcrumbRoot: 'Quản lý bán hàng / xuất hàng' },
   /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
+  rejected: {
+    title: 'Gửi lại phiếu bị từ chối',
+    tabs: { direct: 'Đăng ký tồn kho trực tiếp', adjust: 'Điều chỉnh tồn kho', disposal: 'Hủy' },
+    adjust: {
+      listLabel: 'Phiếu điều chỉnh bị từ chối',
+      no: 'Số phiếu',
+      kind: 'Loại',
+      kindCount: 'Điều chỉnh chênh lệch kiểm kê',
+      kindAdjust: 'Điều chỉnh tồn kho',
+      reason: 'Lý do điều chỉnh',
+      empty: 'Không có phiếu điều chỉnh bị từ chối',
+      pickTitle: 'Chưa chọn phiếu',
+      pick: 'Chọn phiếu để xem ý kiến từ chối và [Gửi duyệt điều chỉnh]',
+    },
+    disposal: {
+      listLabel: 'Phiếu hủy bị từ chối',
+      no: 'Số phiếu',
+      lot: 'Số LOT',
+      qty: 'Số lượng',
+      actions: 'Quản lý',
+      request: 'Yêu cầu hủy',
+      empty: 'Không có phiếu hủy bị từ chối',
+      pickTitle: 'Chưa chọn phiếu',
+      pick: 'Chọn phiếu để xem tiến trình phê duyệt và ý kiến từ chối',
+    },
+  },
   detailTabs: {
     info: 'Thông tin LOT',
     history: 'Lịch sử nhập xuất',
@@ -86,6 +112,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     reinstate: 'Đăng ký lại',
     requestDisposal: 'Yêu cầu hủy',
     batchDisposal: 'Hủy hàng loạt',
+    stockWork: 'Thao tác tồn kho',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
     notInDefectWarehouse: 'Tồn kho không ở kho hàng lỗi nên không thể đăng ký lại',
     noDisposition: 'Không có quyết định cần tái nhập · yêu cầu hủy',

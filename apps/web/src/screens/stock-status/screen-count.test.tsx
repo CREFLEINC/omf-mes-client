@@ -68,12 +68,30 @@ const baseRoutes = (): StubRoute[] => [
     match: (request) => isGet(request, '/inventory/balances'),
     respond: () => jsonResponse(listBody(itemViewFixtures)),
   },
-  { match: (request) => isGet(request, '/mdm/warehouses'), respond: () => jsonResponse(listBody(warehouseFixtures)) },
-  { match: (request) => isGet(request, '/mdm/locations'), respond: () => jsonResponse(listBody(locationFixtures)) },
-  { match: (request) => isGet(request, '/mdm/items'), respond: () => jsonResponse(listBody(itemFixtures)) },
-  { match: (request) => isGet(request, '/trace/lots'), respond: () => jsonResponse(listBody(lotFixtures)) },
-  { match: (request) => isGet(request, '/mdm/uoms'), respond: () => jsonResponse(listBody(uomFixtures)) },
-  { match: (request) => isGet(request, '/mdm/partners'), respond: () => jsonResponse(listBody(partnerFixtures)) },
+  {
+    match: (request) => isGet(request, '/mdm/warehouses'),
+    respond: () => jsonResponse(listBody(warehouseFixtures)),
+  },
+  {
+    match: (request) => isGet(request, '/mdm/locations'),
+    respond: () => jsonResponse(listBody(locationFixtures)),
+  },
+  {
+    match: (request) => isGet(request, '/mdm/items'),
+    respond: () => jsonResponse(listBody(itemFixtures)),
+  },
+  {
+    match: (request) => isGet(request, '/trace/lots'),
+    respond: () => jsonResponse(listBody(lotFixtures)),
+  },
+  {
+    match: (request) => isGet(request, '/mdm/uoms'),
+    respond: () => jsonResponse(listBody(uomFixtures)),
+  },
+  {
+    match: (request) => isGet(request, '/mdm/partners'),
+    respond: () => jsonResponse(listBody(partnerFixtures)),
+  },
 ];
 
 /** 다루지 않는 조회는 빈 목록 — 빠진 스텁이 화면 전체를 실패로 만들지 않게 한다. */
@@ -94,11 +112,17 @@ const renderScoped = (routes: StubRoute[], search: string, canDisposal = true) =
 /* 품목별 · LOT별에서 여러 창고에 걸친 줄은 서버가 창고 칸을 비워 보낸다. */
 const collapsedRoute: StubRoute = {
   match: (request) => isGet(request, '/inventory/balances'),
-  respond: () => jsonResponse(listBody(itemViewFixtures.map((row) => ({ ...row, warehouseId: null })))),
+  respond: () =>
+    jsonResponse(listBody(itemViewFixtures.map((row) => ({ ...row, warehouseId: null })))),
 };
 
 /* 창고 조건 없이 입하 LOT 번호로 조회한다 — 줄이 여러 창고에서 올 수 있는 조회다. */
 const NO_WAREHOUSE = '?view=item&ilno=SAMPLE-INBOUND';
+
+/** [일괄 폐기]는 「재고 작업」 펼침 안에 있다(omf-all-around#400) — 펼친 뒤 그 항목을 찾는다. */
+const openStockWork = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+  await user.click(screen.getByRole('button', { name: messages.stockStatus.actions.stockWork }));
+};
 
 const firstRowCells = async (): Promise<string[]> => {
   const table = await screen.findByRole('table');
@@ -111,18 +135,25 @@ const firstRowCells = async (): Promise<string[]> => {
 
 describe('현황 관리 — 블라인드 실사 수량 가림(PR #1881 리뷰 Major 2)', () => {
   it('창고 조건이 없어도 블라인드 실사가 진행 중인 창고의 줄은 수량 칸에 「블라인드」를 낸다', async () => {
-    renderScoped([countListRoute([{ inventoryCountId: 1, warehouseId: 9101, blindCount: true }])], NO_WAREHOUSE);
+    const user = renderScoped(
+      [countListRoute([{ inventoryCountId: 1, warehouseId: 9101, blindCount: true }])],
+      NO_WAREHOUSE,
+    );
 
     await waitFor(async () => {
       expect(await firstRowCells()).toContain(BLIND);
     });
     expect(await firstRowCells()).not.toContain('120');
     /* [일괄 폐기] 창은 여러 창고 LOT을 고르므로 블라인드 실사가 진행 중이면 세우지 않는다. */
+    await openStockWork(user);
     expect(screen.queryByRole('button', { name: /일괄 폐기/ })).not.toBeInTheDocument();
   });
 
   it('블라인드 실사가 다른 창고에만 있으면 그 줄의 수량은 그대로 보인다', async () => {
-    renderScoped([countListRoute([{ inventoryCountId: 1, warehouseId: 9102, blindCount: true }])], NO_WAREHOUSE);
+    renderScoped(
+      [countListRoute([{ inventoryCountId: 1, warehouseId: 9102, blindCount: true }])],
+      NO_WAREHOUSE,
+    );
 
     await waitFor(async () => {
       expect(await firstRowCells()).toContain('120');
@@ -160,20 +191,28 @@ describe('현황 관리 — 블라인드 실사 수량 가림(PR #1881 리뷰 Ma
   });
 
   it('범위 안에 블라인드 실사가 없으면 [일괄 폐기]가 선다', async () => {
-    renderScoped([countListRoute([{ inventoryCountId: 1, warehouseId: 9101, blindCount: false }])], NO_WAREHOUSE);
+    const user = renderScoped(
+      [countListRoute([{ inventoryCountId: 1, warehouseId: 9101, blindCount: false }])],
+      NO_WAREHOUSE,
+    );
 
     await waitFor(async () => {
       expect(await firstRowCells()).toContain('120');
     });
+    await openStockWork(user);
     expect(screen.getByRole('button', { name: /일괄 폐기/ })).toBeInTheDocument();
   });
 
   it('진행 중 실사를 읽기 전에는 가린다(판정 전 — 가리는 쪽)', async () => {
-    renderScoped([countListRoute([], () => new Promise<Response>(() => undefined))], NO_WAREHOUSE);
+    const user = renderScoped(
+      [countListRoute([], () => new Promise<Response>(() => undefined))],
+      NO_WAREHOUSE,
+    );
 
     await waitFor(async () => {
       expect(await firstRowCells()).toContain(BLIND);
     });
+    await openStockWork(user);
     expect(screen.queryByRole('button', { name: /일괄 폐기/ })).not.toBeInTheDocument();
   });
 
@@ -182,9 +221,7 @@ describe('현황 관리 — 블라인드 실사 수량 가림(PR #1881 리뷰 Ma
     const user = renderScoped(
       [
         countListRoute([], () =>
-          fail
-            ? jsonResponse({ message: '' }, { status: 500 })
-            : jsonResponse(listBody([])),
+          fail ? jsonResponse({ message: '' }, { status: 500 }) : jsonResponse(listBody([])),
         ),
       ],
       NO_WAREHOUSE,
@@ -241,7 +278,9 @@ describe('현황 관리 — [실사 개시] 창(PR #1881 리뷰 Major 3)', () =>
       NO_WAREHOUSE,
     );
 
-    const openButton = await screen.findByRole('button', { name: messages.stocktaking.actions.open });
+    const openButton = await screen.findByRole('button', {
+      name: messages.stocktaking.actions.open,
+    });
     await waitFor(() => {
       expect(openButton).toBeEnabled();
     });
@@ -249,7 +288,9 @@ describe('현황 관리 — [실사 개시] 창(PR #1881 리뷰 Major 3)', () =>
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('combobox', { name: /창고/ }));
 
-    const options = (await screen.findAllByRole('option')).map((option) => option.textContent ?? '');
+    const options = (await screen.findAllByRole('option')).map(
+      (option) => option.textContent ?? '',
+    );
     expect(options.some((text) => text.includes('SAMPLE-WH-02'))).toBe(true);
     expect(options.some((text) => text.includes('SAMPLE-WH-01'))).toBe(false);
   });
@@ -268,28 +309,35 @@ describe('현황 관리 — 저장 안 한 실사 입력 버리기 확인(PR #18
               return asked === null || asked === String(itemId);
             })
             .map((itemId) => ({
-            ...uncountedLineResponse({
-              inventoryCountLineId: 9800 + itemId - 9301,
-              locationId: 9201,
-              itemId,
-              systemQty: 5,
-              lotId: null,
-            }),
-          })),
+              ...uncountedLineResponse({
+                inventoryCountLineId: 9800 + itemId - 9301,
+                locationId: 9201,
+                itemId,
+                systemQty: 5,
+                lotId: null,
+              }),
+            })),
         ),
       ),
   };
   const detailRoute: StubRoute = {
     match: (request) => isGet(request, `/inventory/counts/${String(COUNT_ID)}`),
     respond: () =>
-      jsonResponse(countDetailBody({ inventoryCountId: COUNT_ID, warehouseId: 9101, blindCount: false }), {
-        headers: { ETag: '1' },
-      }),
+      jsonResponse(
+        countDetailBody({ inventoryCountId: COUNT_ID, warehouseId: 9101, blindCount: false }),
+        {
+          headers: { ETag: '1' },
+        },
+      ),
   };
 
   it('입력한 채 다른 줄을 고르면 확인을 받고, [계속 편집]이면 입력이 남는다', async () => {
     const user = renderScoped(
-      [countListRoute([{ inventoryCountId: COUNT_ID, warehouseId: 9101, blindCount: false }]), detailRoute, linesRoute],
+      [
+        countListRoute([{ inventoryCountId: COUNT_ID, warehouseId: 9101, blindCount: false }]),
+        detailRoute,
+        linesRoute,
+      ],
       '?view=item&wh=9101',
     );
 

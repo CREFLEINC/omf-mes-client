@@ -380,7 +380,7 @@ interface AdjustmentDetailProps {
   onRefresh: () => void;
 }
 
-const AdjustmentDetail = ({
+export const AdjustmentDetail = ({
   adjustment,
   lines,
   approval,

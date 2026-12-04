@@ -379,22 +379,20 @@ describe('AppLayout', () => {
    * **W-01-11과 갈리는 자리다** — 그 화면은 맥락 없는 진입이 요구사항 위반이라 메뉴에 두지
    * 않았는데, 재고조정은 직접 등록이 정상 경로라 탭으로 바로 연다.
    */
-  it('자재 재고 관리 탭 막대가 자재 현황 관리 → 재고 직접 등록 차례다', () => {
+  /*
+   * 재고실사(omf-all-around#393) · 재고 직접 등록(omf-all-around#400)을 현황 관리 안으로 합쳐 남은 탭이 하나다 —
+   * 탭 묶음이 아닌 메뉴 한 줄로 서고 탭 막대가 없다(「제품 재고 관리」와 같은 모양).
+   */
+  it('자재 재고 관리는 탭 막대 없는 메뉴 한 줄이다', () => {
     renderLayout('본문 내용', { route: '/logistics/stock-status' });
 
     const sidebar = navSidebar();
-    const tabs = screen.getByRole('navigation', { name: '자재 재고 관리' });
 
-    expect(within(tabs).getByRole('link', { name: '자재 현황 관리' })).toHaveAttribute(
+    expect(within(sidebar).getByRole('link', { name: '자재 재고 관리' })).toHaveAttribute(
       'href',
       '/logistics/stock-status',
     );
-    /* 재고조정 탭은 없앴다 — 조정은 현황 관리에서 한다(omf-all-around#394). */
-    expect(within(tabs).queryByRole('link', { name: '재고조정' })).toBeNull();
-    expect(hubTabHrefs('자재 재고 관리')).toEqual([
-      '/logistics/stock-status',
-      '/logistics/stock-direct-registration',
-    ]);
+    expect(screen.queryByRole('navigation', { name: '자재 재고 관리' })).toBeNull();
     expect(within(sidebar).queryByRole('link', { name: '재고실사·조정' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: '재고실사·조정' })).toBeNull();
   });
@@ -1026,10 +1024,6 @@ describe('AppLayout', () => {
     const HUBS: Record<string, string[]> = {
       '툴·금형': ['/equipment/tool-master', '/equipment/shot-conversion'],
       '창고·위치': ['/master-data/warehouse-location', '/master-data/warehouse-layout'],
-      '자재 재고 관리': [
-        '/logistics/stock-status',
-        '/logistics/stock-direct-registration',
-      ],
       '출고 관리': [
         '/production/material-issue-requests',
         '/production/material-issue-status',
@@ -1482,7 +1476,7 @@ describe('AppLayout — 화면 검색', () => {
     await user.type(searchBox(), '재고 관리');
 
     /* 아이콘 리가처가 링크의 글자에 함께 들어오므로 이름이 **포함**되는지로 본다. */
-    /* 자재 재고 관리(탭 묶음) · 제품 재고 관리(메뉴 한 줄) 둘 다 걸린다(omf-all-around#375). */
+    /* 자재 재고 관리 · 제품 재고 관리(둘 다 메뉴 한 줄) 둘 다 걸린다(omf-all-around#375 · #400). */
     expect(visibleLinkNames().filter((name) => name.includes('재고 관리'))).toHaveLength(2);
     expect(visibleLinkNames().filter((name) => name.includes('창고·위치'))).toHaveLength(0);
   });
@@ -1499,41 +1493,40 @@ describe('AppLayout — 화면 검색', () => {
     await user.type(searchBox(), '재고 관리');
 
     /* 묶음 이름 · 메뉴 이름으로 걸렸으므로 접힌 섹션 안이어도 그 줄이 선다(`nav-filter.ts`). */
-    expect(
-      within(navSidebar()).getByRole('link', { name: '자재 재고 관리' }),
-    ).toHaveAttribute('href', '/logistics/stock-status');
-    expect(
-      within(navSidebar()).getByRole('link', { name: '제품 재고 관리' }),
-    ).toHaveAttribute('href', '/shipment/product-stock-status');
+    expect(within(navSidebar()).getByRole('link', { name: '자재 재고 관리' })).toHaveAttribute(
+      'href',
+      '/logistics/stock-status',
+    );
+    expect(within(navSidebar()).getByRole('link', { name: '제품 재고 관리' })).toHaveAttribute(
+      'href',
+      '/shipment/product-stock-status',
+    );
   });
 
   /**
    * 묶음 이름이 걸려도 이름이 걸린 탭은 따로 선다(omf-all-around#387) — 「재고」에 「자재 재고 관리」만 서고
-   * 「재고 직접 등록」이 숨던 것을 막는다.
+   * 그 안의 탭이 숨던 것을 막는다. 「재고 직접 등록」 탭은 없앴다(omf-all-around#400).
    */
   it('묶음 이름이 걸려도 이름이 걸린 탭이 따로 선다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
 
-    await user.type(searchBox(), '재고');
+    await user.type(searchBox(), '출고');
 
     expect(
-      within(navSidebar()).getByRole('link', { name: '자재 재고 관리 › 재고 직접 등록' }),
-    ).toHaveAttribute('href', '/logistics/stock-direct-registration');
-    expect(visibleLinkNames().filter((name) => name.includes('자재 재고 관리'))).toEqual([
-      expect.stringContaining('자재 재고 관리'),
-      expect.stringContaining('자재 재고 관리 › 재고 직접 등록'),
-    ]);
+      within(navSidebar()).getByRole('link', { name: '출고 관리 › 출고 요청 현황' }),
+    ).toHaveAttribute('href', '/production/material-issue-status');
+    expect(visibleLinkNames()).toContainEqual(expect.stringContaining('출고 관리'));
   });
 
-  /** 첫 탭도 이름이 걸리면 따로 선다 — 「자재」에 「자재 재고 관리 › 자재 현황 관리」(omf-all-around#387). */
+  /** 첫 탭도 이름이 걸리면 따로 선다 — 「출고」에 「출고 관리 › 추가 출고 요청」(omf-all-around#387). */
   it('묶음 이름이 걸려도 이름이 걸린 첫 탭이 따로 선다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
 
-    await user.type(searchBox(), '자재');
+    await user.type(searchBox(), '출고');
 
     expect(
-      within(navSidebar()).getByRole('link', { name: '자재 재고 관리 › 자재 현황 관리' }),
-    ).toHaveAttribute('href', '/logistics/stock-status');
+      within(navSidebar()).getByRole('link', { name: '출고 관리 › 추가 출고 요청' }),
+    ).toHaveAttribute('href', '/production/material-issue-requests');
   });
 
   /** 맞는 항목이 하나도 없는 묶음은 **이름도 서지 않는다** — 눌러도 빌 묶음을 남기지 않는다. */
@@ -1616,7 +1609,10 @@ describe('AppLayout — 화면 검색', () => {
  */
 describe('AppLayout — 현재 묶음', () => {
   it('들어온 화면이 속한 묶음은 처음부터 펼쳐져 있다', () => {
-    renderLayout('본문 내용', { expandGroups: false, route: '/logistics/stock-direct-registration' });
+    renderLayout('본문 내용', {
+      expandGroups: false,
+      route: '/logistics/stock-status',
+    });
 
     expect(groupToggle('구매 / 자재 관리')).toHaveAttribute('aria-expanded', 'true');
     expect(within(navSidebar()).getByRole('link', { name: '자재 재고 관리' })).toBeInTheDocument();
@@ -1624,7 +1620,10 @@ describe('AppLayout — 현재 묶음', () => {
 
   /** 다른 묶음은 여전히 접혀 있다 — 하나가 열리는 것이 전부 열리는 것이 되면 소용이 없다. */
   it('다른 묶음은 그대로 접혀 있다', () => {
-    renderLayout('본문 내용', { expandGroups: false, route: '/logistics/stock-direct-registration' });
+    renderLayout('본문 내용', {
+      expandGroups: false,
+      route: '/logistics/stock-status',
+    });
 
     expect(groupToggle('기준정보 관리')).toHaveAttribute('aria-expanded', 'false');
   });
@@ -1636,7 +1635,7 @@ describe('AppLayout — 현재 묶음', () => {
   it('현재 묶음도 접을 수 있다', async () => {
     const { user } = renderLayout('본문 내용', {
       expandGroups: false,
-      route: '/logistics/stock-direct-registration',
+      route: '/logistics/stock-status',
     });
 
     await user.click(groupToggle('구매 / 자재 관리'));
@@ -2021,15 +2020,17 @@ describe('셸 — 기능 권한으로 사이드바 거르기', () => {
   });
 
   /**
-   * 탭 막대에도 볼 수 없는 탭은 서지 않는다 — 누르는 순간 막힌 화면이 서는 탭을 두지 않는다. 「창고·위치」가 두
-   * 탭이라 네 탭 묶음인 「자재 재고 관리」로 잰다.
+   * 탭 막대에도 볼 수 없는 탭은 서지 않는다 — 누르는 순간 막힌 화면이 서는 탭을 두지 않는다. 「자재 재고 관리」는
+   * 메뉴 한 줄이 되어(omf-all-around#400) 탭이 여럿인 「출고 관리」로 잰다.
    */
   it('탭 막대에는 볼 수 있는 탭만 선다', async () => {
-    await renderWithPermissions(['W-01-07'], { route: '/logistics/stock-status' });
+    await renderWithPermissions(['W-02-11', 'W-02-12'], {
+      route: '/production/material-issue-status',
+    });
 
-    /* 재고 직접 등록(W-01-17)은 권한이 없어 서지 않는다. 폐기 처리 탭은 현황 관리로 합쳐 없앴다(#395). */
-    expect(hubTabHrefsOf('자재 재고 관리')).toEqual([
-      '/logistics/stock-status',
+    expect(hubTabHrefsOf('출고 관리')).toEqual([
+      '/production/material-issue-status',
+      '/production/warehouse-replenishment',
     ]);
   });
 
@@ -2133,10 +2134,13 @@ describe('AppLayout — 탭 막대', () => {
 
   /** 들어온 화면이 묶음의 둘째 탭이어도 그 묶음이 든 섹션은 처음부터 펼쳐져 있다. */
   it('묶음의 둘째 탭으로 들어오면 그 섹션이 처음부터 펼쳐져 있다', () => {
-    renderLayout('본문 내용', { expandGroups: false, route: '/logistics/stock-direct-registration' });
+    renderLayout('본문 내용', {
+      expandGroups: false,
+      route: '/production/material-issue-status',
+    });
 
     expect(groupToggle('구매 / 자재 관리')).toHaveAttribute('aria-expanded', 'true');
-    expect(within(navSidebar()).getByRole('link', { name: '자재 재고 관리' })).toHaveAttribute(
+    expect(within(navSidebar()).getByRole('link', { name: '출고 관리' })).toHaveAttribute(
       'aria-current',
       'page',
     );

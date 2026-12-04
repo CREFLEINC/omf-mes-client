@@ -49578,6 +49578,93 @@ td:hover > .erp-wo-slot-add,
   margin: 0;
 }
 
+/*
+ * 현황 관리 「재고 작업」 펼침(omf-all-around#400 · 사용자 시안 2026-12-03) — 조회 줄의 다른 단추와 같은 높이 · 둥근 테두리 단추에
+ * 상자 아이콘 · 글 · 꺾쇠. 열리면 꺾쇠가 위로 돈다.
+ */
+.stock-work-menu > .popover-trigger {
+  height: 40px;
+  padding: 0 var(--space-3) 0 var(--space-4);
+  gap: var(--space-2);
+  border: 1px solid var(--outline);
+  background: var(--surface);
+}
+
+.stock-work-menu-chevron {
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+
+.stock-work-menu > .popover-trigger[aria-expanded='true'] .stock-work-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.stock-work-menu > .popover-panel {
+  align-items: stretch;
+  min-width: 180px;
+  gap: var(--space-2);
+}
+
+/* 판 안 항목 — 「⋯」 배치 고르기 칸(`.split-orientation-option`)과 같은 둥근 네모 · 테두리 · 바탕(사용자 시안 2026-12-03). */
+.stock-work-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font: var(--type-label-lg);
+  letter-spacing: var(--type-label-lg-tracking);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.stock-work-menu-item > :first-child {
+  color: var(--on-surface-variant);
+}
+
+.stock-work-menu-item:hover {
+  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.stock-work-menu-item:hover > :first-child {
+  color: var(--primary);
+}
+
+.stock-work-menu-item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* 일괄 폐기 — 되돌리기 어려운 일이라 글 · 아이콘을 오류 색으로(시안). */
+.stock-work-menu-item.is-danger,
+.stock-work-menu-item.is-danger > :first-child {
+  color: var(--semantic-error-text);
+}
+
+/*
+ * [반려 건 재상신] 창(omf-all-around#400) — 탭(재고 직접 등록 · 재고조정 · 폐기)마다 반려 목록, 고른 전표의 상세가 그 아래.
+ * 처리 열까지 한눈에 보이게 넓게 연다.
+ */
+dialog.stock-rejected-dialog {
+  width: min(96rem, calc(100vw - var(--space-8)));
+  max-width: min(96rem, calc(100vw - var(--space-8)));
+}
+
+.stock-rejected-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
 /* 정보 탭 「실사 입력」(위치별) — 왼쪽에서 고른 줄의 LOT 을 굵게 · 강조색으로(그 위치의 다른 줄과 가른다 · 사용자 지시 2026-12-03). */
 .stock-status-count-input-table .stock-status-count-focus {
   font-weight: 600;

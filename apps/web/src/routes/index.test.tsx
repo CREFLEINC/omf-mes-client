@@ -651,15 +651,12 @@ describe('appRouter', () => {
     renderOldStocktaking('/shipment/product-stocktaking', '/shipment/product-stocktaking?ct=7', [
       {
         match: (request) => new URL(request.url).pathname.endsWith('/inventory/counts/7'),
-        respond: () =>
-          jsonResponse(countDetailBody({ inventoryCountId: 7, warehouseId: 10 })),
+        respond: () => jsonResponse(countDetailBody({ inventoryCountId: 7, warehouseId: 10 })),
       },
     ]);
 
     await waitFor(() => {
-      expect(currentLocation()).toBe(
-        '/shipment/product-stock-status?wh=10&view=location',
-      );
+      expect(currentLocation()).toBe('/shipment/product-stock-status?wh=10&view=location');
     });
   });
 
@@ -813,12 +810,28 @@ describe('appRouter — 옛 적치 규칙 주소', () => {
  * 메뉴에 탭이 없고, 옛 주소(북마크 · 옛 실사 링크)는 그 메뉴의 현황 관리 · 재고실사로 넘어간다.
  */
 describe('appRouter — 없앤 재고조정 탭', () => {
-  it('자재 재고 관리 묶음에 재고조정 탭이 없다', async () => {
-    const links = await hubTabLinks('자재 재고 관리');
+  /* 자재 재고 관리는 탭 없는 메뉴 한 줄이 됐다(omf-all-around#400) — 메뉴 어디에도 재고조정 주소가 없다. */
+  it('메뉴에 재고조정 탭이 없다', () => {
+    renderWithProviders(
+      <SessionProvider>
+        <AppLayout>본문</AppLayout>
+      </SessionProvider>,
+      { session: SYNTHETIC_SESSION },
+    );
 
-    /* 짝 양성 — 묶음 탭은 실제로 읽혔다. */
-    expect(links).toContainEqual({ name: '자재 현황 관리', href: '/logistics/stock-status' });
-    expect(links.map((link) => link.href)).not.toContain('/logistics/stock-adjust');
+    expandAllNavGroups();
+    const menu = screen.getByRole('navigation', { name: '주 메뉴' });
+
+    /* 짝 양성 — 메뉴는 실제로 읽혔다. */
+    expect(within(menu).getByRole('link', { name: '자재 재고 관리' })).toHaveAttribute(
+      'href',
+      '/logistics/stock-status',
+    );
+    expect(
+      within(menu)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).not.toContain('/logistics/stock-adjust');
   });
 
   it('옛 주소로 들어가면 자재 현황 관리로 넘어간다', async () => {
