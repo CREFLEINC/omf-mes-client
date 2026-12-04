@@ -108,4 +108,15 @@ describe('CountInputTable — 수량 단위(omf-all-around#405)', () => {
     expect(screen.queryByText('25 KG')).toBeNull();
     expect(screen.queryByRole('columnheader', { name: ts.columns.systemQty })).toBeNull();
   });
+
+  it('묶음 머리 줄의 장부 · 실물 · 차이 합계에도 단위를 붙인다', () => {
+    renderTable([
+      line({ counted: true, countedQty: 20, varianceQty: -5 }),
+      line({ inventoryCountLineId: 2, locationId: 71, lotId: 901, counted: true, countedQty: 25, varianceQty: 0 }),
+    ]);
+
+    expect(screen.getAllByText('장부 25 KG')).toHaveLength(2);
+    expect(screen.getByText('실물 20 KG')).toBeInTheDocument();
+    expect(screen.getByText('차이 -5 KG')).toBeInTheDocument();
+  });
 });

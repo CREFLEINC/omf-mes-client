@@ -317,16 +317,26 @@ export const CountInputTable = ({
         : [],
     );
     const system = sumOf(list.map((row) => row.line.systemQty ?? 0));
+    /* 묶음은 품목 하나라 단위도 하나다 — 줄마다 다르면(혹시라도) 단위를 붙이지 않는다(omf-all-around#405). */
+    const uomCodes = new Set(list.map((row) => row.uomCode));
+    const unit = uomCodes.size === 1 && first.uomCode !== null ? ` ${first.uomCode}` : '';
 
     return (
       <span className="stock-status-cell-inline">
         <strong>{label}</strong>
-        <span>{ts.groupSystem(system)}</span>
+        <span>
+          {ts.groupSystem(system)}
+          {unit}
+        </span>
         {withQty.length > 0 && (
           <>
-            <span>{ts.groupCounted(sumOf(withQty.map((entry) => entry.qty)))}</span>
+            <span>
+              {ts.groupCounted(sumOf(withQty.map((entry) => entry.qty)))}
+              {unit}
+            </span>
             <span>
               {ts.groupVariance} {sumOf(withQty.map((entry) => entry.qty - entry.system))}
+              {unit}
             </span>
           </>
         )}
