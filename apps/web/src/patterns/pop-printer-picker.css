@@ -31,3 +31,8 @@
 .prn-chip__dot[data-status='error'] {
   color: var(--semantic-error);
 }
+
+/* 조회 중 · 조회 실패 — 「없다」와 「모른다」를 가른다(G-9). */
+.prn-chip__dot[data-status='unknown'] {
+  color: var(--pop-nav-band-muted, #9aa0a6);
+}

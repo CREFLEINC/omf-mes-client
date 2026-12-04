@@ -66,11 +66,14 @@ export const LABEL_MEDIA_LIMITS = {
 
 export type LabelMediaField = keyof typeof LABEL_MEDIA_LIMITS;
 
-/** 자주 쓰는 크기 — 현장 라벨지(80 × 40 · 2026-11-24 사용자 확인) · 100 × 60 · 100 × 50. */
+/**
+ * 라벨지 규격 — 자재 LOT 100 × 100 · 100 × 50, 생산 LOT · 위치 50 × 30(LOT 라벨 규격 2026-12-04). 설정 › 프린터에서
+ * 이 셋 중 하나를 바로 고른다(사용자 지시 2026-12-04).
+ */
 export const LABEL_SIZE_PRESETS: readonly LabelSize[] = [
-  { widthMm: 80, heightMm: 40 },
-  { widthMm: 100, heightMm: 60 },
+  { widthMm: 100, heightMm: 100 },
   { widthMm: 100, heightMm: 50 },
+  { widthMm: 50, heightMm: 30 },
 ];
 
 interface ShellCarrier {

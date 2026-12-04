@@ -1,0 +1,104 @@
+/* POP 설정(사용자 지시 2026-12-04) — 통일 본문(`pu-*`) 위의 작은 보탬만. */
+
+/* 메뉴 아래 남은 높이를 다 갖는다(홈과 같다). */
+.pu-screen.settings-u {
+  height: 100%;
+}
+
+.settings-u .pop-settings__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.settings-u .pop-settings__stack {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}
+
+.settings-u .pop-settings__source {
+  color: var(--on-surface-variant);
+  font-size: 13px;
+}
+
+/* 서버 IP 는 넓게, 포트는 좁게, 끝에 [연결 시험]. */
+.settings-u .pop-settings__server-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px auto;
+  align-items: start;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+}
+
+/* [연결 시험]은 칸 줄(이름 아래 입력)과 높이를 맞춘다. */
+.settings-u .pop-settings__test-button {
+  align-self: start;
+  margin-block-start: calc(14px * 1.45 + 6px);
+}
+
+.settings-u .pop-settings__error {
+  color: var(--semantic-error);
+  font-size: 13px;
+}
+
+.settings-u .pop-settings__test[data-ok='true'] {
+  color: var(--semantic-success);
+  font-weight: 700;
+}
+
+.settings-u .pop-settings__test[data-ok='false'] {
+  color: var(--semantic-error);
+  font-weight: 700;
+}
+
+/* 작업 줄은 구획 맨 아래에 붙인다. */
+.settings-u .pu-card-body > .pu-actionbar {
+  margin-block-start: auto;
+}
+
+/* 라벨지 판: 설정 본문(1fr) + 키패드 340(규칙 8). */
+.settings-u .pop-label-media-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 12px;
+  min-height: 0;
+}
+
+/*
+ * 단말 탭(사용자 지시 2026-12-04 — 단말 · 서버 연결 · 프로그램 종료를 합침):
+ * 왼쪽 320 단말 정보 | 가운데 소속 창고 위 · 서버 연결 아래 | 오른쪽 340 숫자 키패드(규칙 8).
+ * 왼쪽을 320 으로 줄여 창고 타일 네 칸에 「이름 (코드)」가 잘리지 않게 한다.
+ */
+.settings-u .settings-terminal {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr) 340px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'info warehouse keypad'
+    'info server keypad';
+  gap: 12px;
+  min-height: 0;
+}
+
+.settings-u .settings-terminal__info {
+  grid-area: info;
+}
+
+.settings-u .settings-terminal__warehouse {
+  grid-area: warehouse;
+}
+
+.settings-u .settings-terminal__server {
+  grid-area: server;
+}
+
+.settings-u .settings-terminal__keypad {
+  grid-area: keypad;
+}
+
+/* 프로그램 종료는 단말 정보 구획 맨 아래. */
+.settings-u .settings-terminal__exit {
+  margin-block-start: auto;
+}

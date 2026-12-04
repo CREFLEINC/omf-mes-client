@@ -18,6 +18,7 @@ import { ProductionFlowScreen } from '../screens/production-result/screen';
 import { ReworkResultRegisterScreen } from '../screens/rework-result-register/screen';
 import { RunningChangeScreen } from '../screens/running-change/screen';
 import { PopHomeScreen } from '../screens/pop-home/screen';
+import { PopSettingsScreen } from '../screens/pop-settings/screen';
 import { ToolUsageScreen } from '../screens/tool-usage/screen';
 import { WorkHoldRegisterScreen } from '../screens/work-hold-register/screen';
 import { WorkStartScreen } from '../screens/work-start/screen';
@@ -61,6 +62,11 @@ export const popRoutes: RouteObject[] = [
    * 안내 화면이라 이동 후보(`patterns/pop-screen-catalog` 의 `POP_SCREENS`)에는 담지 않는다.
    */
   { path: '/pop/home', element: <PopHomeScreen /> },
+  /*
+   * 설정(사용자 지시 2026-12-04) — 프린터 · 단말 · 서버 연결. 사번 없이 열리는 단말 설정이라 이동 후보
+   * (`POP_SCREENS`)에 담지 않고 묶음 줄 [설정]으로만 간다.
+   */
+  { path: '/pop/settings', element: <PopSettingsScreen /> },
   /*
    * P-02-03 — **POP(현장 단말) 화면의 첫 라우트다.** 로그인과 같이 관리웹 셸 배열의 형제로
    * 서서 `AppLayout`을 지나지 않는다.

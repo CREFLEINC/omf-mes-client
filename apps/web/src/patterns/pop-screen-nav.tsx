@@ -11,13 +11,15 @@ import {
   POP_ENTRY_SCREEN_PATH,
   POP_HOME_PATH,
   POP_SCREEN_GROUPS,
+  POP_SETTINGS_PATH,
+  POP_SETTINGS_TABS,
   POP_WORK_ENTRY_PATH,
+  popSettingsPath,
+  popSettingsTabOf,
   type PopScreen,
   type PopScreenGroupKey,
 } from './pop-screen-catalog';
-import { PopLabelMediaDialog } from './pop-label-media-dialog';
-import { labelMediaShell } from './pop-label-media';
-import { PuConfirm } from './pop-uniform';
+import { useTerminalWarehouse } from './pop-terminal-warehouse';
 import { usePopTabCounts, usePopWorkCounts, type PopWorkCounts } from './pop-work-counts';
 import { PopWorkSteps } from './pop-work-steps';
 import { setWorkerSession, useWorkerSession } from './worker-session';
@@ -26,6 +28,7 @@ const nav = messages.popChrome.nav;
 const remainingText = messages.popChrome.remaining;
 const headerText = messages.popChrome.header;
 const common = messages.common.connection;
+const settingsText = messages.popChrome.settingsScreen;
 
 /** 한 화면의 남은 수. 셀 수 없는 화면이거나 수를 모르면 0 — 0 은 어디에도 그리지 않는다. */
 export const countOf = (screen: PopScreen, counts: PopWorkCounts['counts']): number =>
@@ -189,33 +192,11 @@ const REFRESH_ICON = navIcon(
   </>,
 );
 
-/* 종료 — 전원 단추(#295 시안). */
-/* 단말 재등록 — 사번 입력 카드에 있던 것과 같은 되돌림 화살표(`PuIcon` reset). */
-const RE_REGISTER_ICON = navIcon(
-  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5" />,
-);
-
-/* 설정 — 톱니바퀴. [단말 재등록] · [종료]를 이 안에 모은다(사용자 지시 2026-11-23). */
+/* 설정 — 톱니바퀴. 묶음 줄 오른쪽 [설정](사용자 지시 2026-12-04). */
 const SETTINGS_ICON = navIcon(
   <>
     <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
     <circle cx="12" cy="12" r="3" />
-  </>,
-);
-
-/** 라벨지 — 프린터에서 나오는 라벨 한 장. */
-const LABEL_MEDIA_ICON = navIcon(
-  <>
-    <path d="M6 9V3h12v6" />
-    <rect x="3" y="9" width="18" height="8" rx="2" />
-    <path d="M7 17v4h10v-4" />
-  </>,
-);
-
-const POWER_ICON = navIcon(
-  <>
-    <path d="M12 3v8" />
-    <path d="M6.4 6.4a8 8 0 1 0 11.2 0" />
   </>,
 );
 
@@ -242,59 +223,38 @@ export const quitPopScreen = (): void => {
   window.close();
 };
 
-/** 맨 위 줄 — 제품 이름 · 단말 | 온라인 · 프린터 · [사번(누르면 사용자 전환)] · [새로고침] 갱신 시각 · [종료]. */
+/**
+ * 맨 위 줄 — 연결 · 제품 이름 · 단말 · 소속 창고 · 설비 | [사번(누르면 사용자 전환)] · 프린터(아이콘 · 점) · [새로고침] 갱신 시각.
+ *
+ * ⭐ 톱니 메뉴는 없앴다(사용자 지시 2026-12-04) — [라벨지 설정] · [단말 재등록] · [종료]는 묶음 줄 [설정] 화면으로
+ *    옮겼다. 프린터와 새로고침은 아이콘만 남기고 이름은 접근 이름이 읽어 준다.
+ */
 const TopBar = ({
   terminalCode,
   printer,
   statusRef,
   printerRef,
-  onReRegister,
   onLogin,
 }: {
   terminalCode: string | null;
   printer: ReactNode;
   statusRef?: (element: HTMLElement | null) => void;
   printerRef?: (element: HTMLElement | null) => void;
-  onReRegister?: () => void;
   onLogin?: () => void;
 }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { workerNo, equipment } = usePopIdentity();
+  const warehouse = useTerminalWarehouse();
   const session = useWorkerSession();
   const isOnline = usePopOnline();
   const queryClient = useQueryClient();
   /* 화면 자료를 마지막으로 받은 때 — 화면을 열 때와 [새로고침]이 끝날 때 적는다. */
   const [refreshedAt, setRefreshedAt] = useState(() => new Date());
-  const [isExitOpen, setExitOpen] = useState(false);
-  const [isSettingsOpen, setSettingsOpen] = useState(false);
-  const [isLabelMediaOpen, setLabelMediaOpen] = useState(false);
-  /* 라벨지 설정은 셸에 통로가 있을 때만 선다 — 브라우저 · 옛 설치본에서는 눌러도 할 수 있는 것이 없다. */
-  const [canSetLabelMedia] = useState(() => labelMediaShell() !== null);
-  const settingsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setRefreshedAt(new Date());
   }, [pathname]);
-
-  /* 설정 메뉴는 바깥을 누르거나 Esc 로 닫는다(관리웹 「⋯」 메뉴와 같은 규칙). */
-  useEffect(() => {
-    if (!isSettingsOpen) return undefined;
-    const handlePointerDown = (event: PointerEvent): void => {
-      if (event.target instanceof Node && settingsRef.current?.contains(event.target) === true)
-        return;
-      setSettingsOpen(false);
-    };
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setSettingsOpen(false);
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isSettingsOpen]);
 
   /* 이름은 지금 사번과 같은 사람의 세션일 때만 붙인다 — 다른 사번의 이름을 빌려 오지 않는다. */
   const workerName =
@@ -313,6 +273,20 @@ const TopBar = ({
           ? headerText.terminalUnknown
           : headerText.terminalLabel(terminalCode)}
       </span>
+      {/*
+       * 소속 창고는 단말 바로 오른쪽 — 「창고 이름 (코드)」(사용자 지시 2026-12-04). 목록을 받기 전에는 번호만 알아
+       * 칩을 비워 둔다. 단말 확인 전에는 「미지정」이라 단정하지 않는다(G-9).
+       */}
+      {warehouse.kind === 'unset' && (
+        <span className="pop-nav-top__chip pop-nav-top__warehouse">
+          {headerText.warehouseUnset}
+        </span>
+      )}
+      {warehouse.kind === 'set' && warehouse.code !== null && (
+        <span className="pop-nav-top__chip pop-nav-top__warehouse">
+          {headerText.warehouseLabel(warehouse.code, warehouse.name)}
+        </span>
+      )}
       {/* 설비는 단말 옆에 늘 보인다 — 홈 포함(POP 통일 시안 #295 · 사용자 지시 2026-11-19). */}
       {equipment !== null && (
         <span
@@ -330,9 +304,6 @@ const TopBar = ({
       )}
       {/* 화면이 보내는 미전송 표시(`PopTopStatus`) 자리 — 미전송이 있을 때만 선다. */}
       <span className="pop-nav-top__status" ref={statusRef} />
-      {/* 화면이 보내는 프린터 칩(`PopTopPrinter`) 자리 — 서면 아래 기본 프린터 표시는 감춘다. */}
-      <span className="pop-nav-top__screen-printer" ref={printerRef} />
-      {printer !== null && <span className="pop-nav-top__printer">{printer}</span>}
       {/*
        * 사번 — 있으면 「이름 (사번) | 전환」: 누르면 작업자 변경(교대 · 사용자 지시 2026-11-17 · #291). 현재 활성 사번만 지우고
        * 홈으로 간다. 저장 기록과 오프라인 큐의 사번은 바꾸지 않는다(G-34 · D-5).
@@ -367,13 +338,20 @@ const TopBar = ({
         </span>
       </Button>
       {/*
-       * [새로고침] — 모든 화면 같은 자리(사용자 지시 2026-11-17 · #291). 지금 화면이 보이는 자료만 서버에서
-       * 다시 받는다. ⛔ 페이지를 다시 읽지 않는다 — 그러면 입력 중이던 수량·스캔이 사라진다.
+       * 프린터는 사번 단추 오른쪽(사용자 지시 2026-12-04). 화면이 보내는 프린터 칩(`PopTopPrinter`) 자리가 서면
+       * 바로 뒤 기본 프린터 표시는 감춘다.
+       */}
+      <span className="pop-nav-top__screen-printer" ref={printerRef} />
+      {printer !== null && <span className="pop-nav-top__printer">{printer}</span>}
+      {/*
+       * [새로고침] — 아이콘만(사용자 지시 2026-12-04). 지금 화면이 보이는 자료만 서버에서 다시 받는다.
+       * ⛔ 페이지를 다시 읽지 않는다 — 그러면 입력 중이던 수량·스캔이 사라진다.
        */}
       <Button
-        className="pop-logout"
+        className="pop-logout pop-nav-top__icon-button"
         variant="outlined"
         size="md"
+        aria-label={messages.popChrome.refresh}
         onClick={() => {
           void queryClient.invalidateQueries().then(() => {
             setRefreshedAt(new Date());
@@ -381,112 +359,38 @@ const TopBar = ({
         }}
       >
         {REFRESH_ICON}
-        {messages.popChrome.refresh}
       </Button>
       {/* 날짜와 시각을 나눠 두어, 좁은 폭(1024)에서는 두 줄로 접어 단말·설비 칩 자리를 남긴다. */}
       <span className="pop-nav-top__refreshed">
         <span>{messages.popChrome.refreshedAt(formatRefreshedAt(refreshedAt).slice(0, 5))}</span>{' '}
         <span>{formatRefreshedAt(refreshedAt).slice(6)}</span>
       </span>
-      {/*
-       * [설정] — 맨 위 줄 오른쪽 끝의 톱니 단추 하나(사용자 지시 2026-11-23). 드물게 쓰는 [라벨지 설정] · [단말 재등록] · [종료]를
-       * 이 안에 모은다. [단말 재등록]은 설치 담당자용 보조 조작이라 전처럼 사번 입력 전에만 선다(#334).
-       */}
-      <div className="pop-nav-top__settings" ref={settingsRef}>
-        <Button
-          className="pop-logout pop-nav-top__settings-button"
-          variant="outlined"
-          size="md"
-          aria-label={messages.popChrome.settings}
-          title={messages.popChrome.settings}
-          aria-expanded={isSettingsOpen}
-          aria-haspopup="menu"
-          onClick={() => {
-            setSettingsOpen((open) => !open);
-          }}
-        >
-          {SETTINGS_ICON}
-        </Button>
-        {isSettingsOpen && (
-          <div
-            className="pop-nav-top__settings-menu"
-            role="menu"
-            aria-label={messages.popChrome.settings}
-          >
-            {/*
-             * [라벨지 설정] — 크기가 다른 라벨지로 갈아 끼웠을 때 앱을 끄지 않고 맞춘다(사용자 지시 2026-11-24).
-             * 숨은 단축키(보정 · 견본)를 대신한다. 서버와 무관하다 — 사번 · 연결과 상관없이 늘 선다.
-             */}
-            {canSetLabelMedia && (
-              <Button
-                className="pop-logout"
-                variant="outlined"
-                size="md"
-                role="menuitem"
-                onClick={() => {
-                  setSettingsOpen(false);
-                  setLabelMediaOpen(true);
-                }}
-              >
-                {LABEL_MEDIA_ICON}
-                {messages.popChrome.labelMedia.button}
-              </Button>
-            )}
-            {workerNo === null && onReRegister !== undefined && (
-              <Button
-                className="pop-logout"
-                variant="outlined"
-                size="md"
-                role="menuitem"
-                onClick={() => {
-                  setSettingsOpen(false);
-                  onReRegister();
-                }}
-              >
-                {RE_REGISTER_ICON}
-                {messages.workerAssignment.registration.reRegister}
-              </Button>
-            )}
-            {/* [종료] — 확인 창을 거친다(#295 시안 규칙 17). */}
-            <Button
-              className="pop-logout pop-nav-top__exit"
-              variant="outlined"
-              size="md"
-              role="menuitem"
-              onClick={() => {
-                setSettingsOpen(false);
-                setExitOpen(true);
-              }}
-            >
-              {POWER_ICON}
-              {messages.popChrome.exit.button}
-            </Button>
-          </div>
-        )}
-      </div>
-      {isLabelMediaOpen && (
-        <PopLabelMediaDialog
-          onClose={() => {
-            setLabelMediaOpen(false);
-          }}
-        />
-      )}
-      {isExitOpen && (
-        <PuConfirm
-          title={messages.popChrome.exit.title}
-          confirmLabel={messages.popChrome.exit.confirm}
-          onCancel={() => {
-            setExitOpen(false);
-          }}
-          onConfirm={() => {
-            setExitOpen(false);
-            quitPopScreen();
-          }}
-        >
-          {messages.popChrome.exit.body}
-        </PuConfirm>
-      )}
     </div>
+  );
+};
+
+/** 설정 화면의 탭 줄 — [프린터] [단말](사용자 지시 2026-12-04). [프로그램 종료]는 단말 탭 안에 있다. */
+const SettingsTabs = ({ search }: { search: string }) => {
+  const navigate = useNavigate();
+  const current = popSettingsTabOf(search);
+
+  return (
+    <nav className="pop-nav-tabs pop-nav-tabs--settings" aria-label={settingsText.tabsLabel}>
+      {POP_SETTINGS_TABS.map((tab) => (
+        <button
+          key={tab}
+          type="button"
+          className="pop-nav-tab"
+          aria-current={tab === current ? 'page' : undefined}
+          data-on={tab === current ? 'true' : undefined}
+          onClick={() => {
+            if (tab !== current) void navigate(popSettingsPath(tab), { replace: true });
+          }}
+        >
+          {settingsText.tabs[tab]}
+        </button>
+      ))}
+    </nav>
   );
 };
 
@@ -502,6 +406,9 @@ const TopBar = ({
  * ⚠ 못 갈 때는 감추지 않고 사유를 보인다(G-2). 묶음이 통째로 사라지면 「원래 이동이 안 되는
  *    단말인가」와 「지금 확인이 안 되는가」를 구별할 수 없다.
  *
+ * ⭐ 묶음 줄 오른쪽 [설정](사용자 지시 2026-12-04)은 사번이 없어도 열린다 — 서버 주소 · 프린터를 맞추는 자리라
+ *    사번보다 먼저 쓴다. 설정 화면에서는 탭 줄이 [프린터] [단말]로 바뀐다.
+ *
  * ⛔ 사번이 없으면(맨 위 줄 [로그인]으로 넣기 전) 묶음 · 홈 · [남은 작업]을 잠근다(감추지 않음 · G-2) — 사번 없이 다른 화면으로
  *    가는 길이 생기지 않게(omf-all-around#334). 주소로 직접 들어와도 셸(`app/pop-main`)이 홈으로 돌려보낸다.
  *
@@ -513,7 +420,6 @@ export const PopScreenNav = ({
   printer = null,
   statusRef,
   printerRef,
-  onReRegister,
   onLogin,
 }: {
   terminalCode: string | null;
@@ -521,8 +427,6 @@ export const PopScreenNav = ({
   /** 맨 위 줄 화면 상태 자리를 셸에 알린다(`PopTopStatusTarget`). */
   statusRef?: (element: HTMLElement | null) => void;
   printerRef?: (element: HTMLElement | null) => void;
-  /** [단말 재등록] — 셸이 단말 등록의 `restart` 를 넘긴다. 없으면 단추를 두지 않는다. */
-  onReRegister?: () => void;
   /** 「사번 미입력 | 로그인」 — 셸이 사번 입력 창을 연다. 없으면 사번 칩이 눌리지 않는다. */
   onLogin?: () => void;
 }): ReactNode => {
@@ -556,6 +460,7 @@ export const PopScreenNav = ({
   }, [open]);
 
   const isHome = pathname === POP_HOME_PATH;
+  const isSettings = pathname === POP_SETTINGS_PATH;
   /*
    * ⭐ 작업지시를 고른 뒤 거치는 화면(`workFlow`)은 탭에 두지 않는다(#291 · 사용자 승인 2026-11-17) —
    *    「작업지시 목록」 탭 아래 작업 단계 줄이 연다. 그 화면에 있을 때는 생산 묶음·작업지시 목록 탭이 켜진다.
@@ -584,7 +489,6 @@ export const PopScreenNav = ({
         printer={printer}
         statusRef={statusRef}
         printerRef={printerRef}
-        onReRegister={onReRegister}
         onLogin={onLogin}
       />
       <div className="pop-nav-groups">
@@ -626,6 +530,19 @@ export const PopScreenNav = ({
           ))}
           {reason !== null && <span className="pop-nav-groups__reason">{reason}</span>}
         </nav>
+        {/* [설정] — 묶음 줄 오른쪽, [남은 작업] 앞. 사번이 없어도 열린다(사용자 지시 2026-12-04). */}
+        <button
+          type="button"
+          className="pop-nav-group pop-nav-group--settings"
+          aria-current={isSettings ? 'page' : undefined}
+          data-on={isSettings ? 'true' : undefined}
+          onClick={() => {
+            if (!isSettings) void navigate(POP_SETTINGS_PATH);
+          }}
+        >
+          {SETTINGS_ICON}
+          {settingsText.title}
+        </button>
         <div className="pop-remaining">
           <button
             type="button"
@@ -707,6 +624,7 @@ export const PopScreenNav = ({
           )}
         </div>
       </div>
+      {isSettings && <SettingsTabs search={search} />}
       {tabs !== null && (
         <nav className="pop-nav-tabs" aria-label={nav.screensLabel(tabs.name)}>
           {tabs.screens.map((screen) => {

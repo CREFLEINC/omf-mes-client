@@ -11,16 +11,16 @@ import {
   type LabelMediaState,
   type LabelSettings,
 } from './pop-label-media';
-import { terminalPrinterName } from './pop-printer-choice';
 import { printSampleLotLabel } from './pop-sample-label';
 import {
+  PuActionBar,
   PuButton,
-  PuDialog,
   PuField,
   PuInput,
   PuKeypad,
   PuKv,
   PuNote,
+  PuSection,
   PuTiles,
   PuUnit,
   applyKeypadKey,
@@ -29,6 +29,7 @@ import {
 } from './pop-uniform';
 
 const t = messages.popChrome.labelMedia;
+const settingsText = messages.popChrome.settingsScreen;
 
 /** 칸 차례 — 키패드가 이 차례로 이름을 말한다. */
 const FIELDS: readonly LabelMediaField[] = [
@@ -58,9 +59,19 @@ const fieldLabel = (field: LabelMediaField): string =>
 interface Draft {
   /** 크기를 직접 정하는가(아니면 프린터 설정을 따른다). */
   manual: boolean;
+  /** 크기를 칸에 직접 넣는가. 아니면 규격(`LABEL_SIZE_PRESETS`) 하나를 고른 것이다. */
+  custom: boolean;
   kind: LabelMediaKind;
   values: Record<LabelMediaField, string>;
 }
+
+/** 규격 타일 값 — 「가로x세로」. 규격이 아니면 `null`. */
+const presetKeyOf = (size: { widthMm: number; heightMm: number }): string | null =>
+  LABEL_SIZE_PRESETS.some(
+    (preset) => preset.widthMm === size.widthMm && preset.heightMm === size.heightMm,
+  )
+    ? `${String(size.widthMm)}x${String(size.heightMm)}`
+    : null;
 
 /** 크기 칸 — 직접 정할 때만 쓴다. */
 const SIZE_FIELDS: readonly LabelMediaField[] = ['widthMm', 'heightMm', 'linerWidthMm'];
@@ -80,6 +91,7 @@ const draftOf = (state: LabelMediaState): Draft => {
 
   return {
     manual: source !== null && source.size !== null,
+    custom: source !== null && source.size !== null && presetKeyOf(source.size) === null,
     kind: rest.kind,
     values: {
       widthMm: String(size.widthMm),
@@ -138,18 +150,17 @@ const reasonOf = (cause: unknown): string =>
   cause instanceof Error ? cause.message : String(cause);
 
 /**
- * **라벨지 설정 창**(톱니 설정 → 라벨지 설정 · 사용자 지시 2026-11-24).
+ * **라벨지 설정**(설정 › 프린터 오른쪽 · 사용자 지시 2026-12-04 — 톱니 메뉴의 창을 옮겼다).
  *
  * ⭐ 크기가 다른 라벨지로 갈아 끼웠을 때 앱을 끄지 않고 맞춘다 — [저장]하면 셸이 단말에 남기고 다음 인쇄부터
- *    바로 따른다. 숨은 단축키(Ctrl+Alt+G 보정 · Ctrl+Alt+P 견본)를 이 창의 단추로 옮겼다.
+ *    바로 따른다. 숨은 단축키(Ctrl+Alt+G 보정 · Ctrl+Alt+P 견본)를 이 판의 단추로 옮겼다.
  * ⛔ **서버를 부르지 않는다** — 셸 통로(`labelMedia`)와 셸 인쇄 통로만 쓴다. 서버가 죽어 있어도 맞출 수 있다.
  * ⚠ [보정] · [견본 인쇄]는 **저장한 값**으로 찍는다 — 바꾼 채 저장하지 않았으면 꺼 두고 「저장한 뒤」를 알린다.
  *   찍어 본 값과 실제 발행 값이 갈리지 않게 하려는 것이다.
+ * ⚠ 프린터를 바꾸면 부르는 쪽이 `key` 로 판을 새로 세운다 — 프린터마다 읽는 값이 다르다.
  */
-export const PopLabelMediaDialog = ({ onClose }: { onClose: () => void }) => {
+export const PopLabelMediaPanel = ({ printerName }: { printerName: string | undefined }) => {
   const [shell] = useState(labelMediaShell);
-  /* 발행 화면과 같은 프린터로 읽고 · 보정하고 · 찍는다(머리줄 프린터 칩이 고른 것). */
-  const [printerName] = useState(() => terminalPrinterName() ?? undefined);
   const [state, setState] = useState<LabelMediaState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -270,166 +281,126 @@ export const PopLabelMediaDialog = ({ onClose }: { onClose: () => void }) => {
 
   const sizeText = (width: number, height: number): string => t.sizeValue(width, height);
 
-  return (
-    <PuDialog
-      wide
-      title={t.title}
-      onClose={onClose}
-      /* 키패드는 창 밖 화면 아래 판에(사용자 지시 2026-11-24 · `PuDialog` `keyboard`). */
-      keyboard={
-        state === null || draft === null ? null : (
-          <PuKeypad
-            targetLabel={target === null ? null : fieldLabel(target)}
-            decimal={target === null || !isWhole(target)}
-            disabled={busy}
-            onKey={pressKey}
-            onClearAll={() => {
-              if (target !== null) setValue(target, '');
-            }}
-          />
-        )
-      }
-      footer={
-        <>
-          <PuButton disabled={busy} onClick={onClose}>
-            {isDirty ? t.cancel : t.close}
-          </PuButton>
-          <PuButton
-            variant="primary"
-            disabled={!canSave}
-            onClick={() => {
-              if (draftSettings !== null) void save(draftSettings, t.saved);
-            }}
-          >
-            {t.save}
-          </PuButton>
-        </>
-      }
-    >
-      {loadError !== null ? (
-        <PuNote tone="bad">{loadError}</PuNote>
-      ) : state === null || draft === null ? (
-        <PuNote live>{t.loading}</PuNote>
-      ) : (
-        <div className="pop-label-media">
-          {/*
-           * 위: 지금 쓰는 값(창 폭 전체) / 왼쪽: 용지 크기 / 오른쪽: 장 구분 · 인쇄 설정 · 시험 인쇄 — 키패드 판 위
-           * 높이에 스크롤 없이 든다.
-           */}
-          <div className="pop-label-media__current">
-            <PuKv
-              cols2
-              items={[
-                {
-                  label: t.printer,
-                  value:
-                    state.printer === null
-                      ? t.noPrinter
-                      : state.printer === '(OS 기본)'
-                        ? t.printerDefault
-                        : state.printer,
-                },
-                {
-                  label: t.size,
-                  value: (
-                    <>
-                      {sizeText(state.media.widthMm, state.media.heightMm)}{' '}
-                      <span className="pop-label-media__source">{t.source[state.sizeSource]}</span>
-                      {state.media.linerWidthMm !== null && (
-                        <span className="pop-label-media__source">
-                          {t.linerValue(state.media.linerWidthMm)}
-                        </span>
-                      )}
-                    </>
-                  ),
-                },
-                {
-                  label: t.kind,
-                  value: t.separatorValue(
-                    t.kinds[state.media.kind],
-                    t.mm(state.media.gapMm),
-                    t.mm(state.media.offsetMm),
-                  ),
-                },
-                {
-                  label: t.printSettings,
-                  value: t.printValue(state.media.speed, state.media.density),
-                },
-              ]}
-            />
-            {state.saved !== null && (
-              <PuButton
-                size="sm"
-                disabled={busy}
-                onClick={() => {
-                  void save(null, t.cleared);
-                }}
-              >
-                {t.clear}
-              </PuButton>
-            )}
-          </div>
+  const isReady = state !== null && draft !== null;
 
-          <div className="pop-label-media__form">
-            <PuField label={t.size}>
-              <PuTiles
-                label={t.sizeMode}
-                cols={2}
-                disabled={busy}
-                value={draft.manual ? 'manual' : 'driver'}
-                options={[
+  return (
+    <div className="pop-label-media-panel" role="region" aria-label={t.title}>
+      <PuSection title={t.title} bodyClassName="pop-label-media-panel__body">
+        {loadError !== null ? (
+          <PuNote tone="bad">{loadError}</PuNote>
+        ) : state === null || draft === null ? (
+          <PuNote live>{t.loading}</PuNote>
+        ) : (
+          <div className="pop-label-media">
+            {/*
+             * 위: 지금 쓰는 값(창 폭 전체) / 왼쪽: 용지 크기 / 오른쪽: 장 구분 · 인쇄 설정 · 시험 인쇄 — 키패드 판 위
+             * 높이에 스크롤 없이 든다.
+             */}
+            <div className="pop-label-media__current">
+              <PuKv
+                cols2
+                items={[
                   {
-                    value: 'driver',
-                    label:
-                      state.driver === null
-                        ? t.followDriver
-                        : `${t.followDriver} (${sizeText(state.driver.widthMm, state.driver.heightMm)})`,
+                    label: t.printer,
+                    value:
+                      state.printer === null
+                        ? t.noPrinter
+                        : state.printer === '(OS 기본)'
+                          ? t.printerDefault
+                          : state.printer,
                   },
-                  { value: 'manual', label: t.manual },
+                  {
+                    label: t.size,
+                    value: (
+                      <>
+                        {sizeText(state.media.widthMm, state.media.heightMm)}{' '}
+                        <span className="pop-label-media__source">
+                          {t.source[state.sizeSource]}
+                        </span>
+                        {state.media.linerWidthMm !== null && (
+                          <span className="pop-label-media__source">
+                            {t.linerValue(state.media.linerWidthMm)}
+                          </span>
+                        )}
+                      </>
+                    ),
+                  },
+                  {
+                    label: t.kind,
+                    value: t.separatorValue(
+                      t.kinds[state.media.kind],
+                      t.mm(state.media.gapMm),
+                      t.mm(state.media.offsetMm),
+                    ),
+                  },
+                  {
+                    label: t.printSettings,
+                    value: t.printValue(state.media.speed, state.media.density),
+                  },
                 ]}
-                onChange={(mode) => {
-                  setDraft({ ...draft, manual: mode === 'manual' });
-                  if (mode === 'driver' && (target === 'widthMm' || target === 'heightMm')) {
-                    setTarget(null);
-                  }
-                }}
               />
-            </PuField>
-            {!draft.manual && state.driver === null && (
-              <PuNote tone="warn">{t.driverUnknown}</PuNote>
-            )}
-            {!draft.manual && state.envPinned && <PuNote>{t.envPinned}</PuNote>}
-            {draft.manual && (
-              <>
-                <div className="pop-label-media__row">
-                  {input('widthMm')}
-                  {input('heightMm')}
-                  {input('linerWidthMm')}
-                </div>
-                <PuNote>{t.linerHint}</PuNote>
+              {state.saved !== null && (
+                <PuButton
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => {
+                    void save(null, t.cleared);
+                  }}
+                >
+                  {t.clear}
+                </PuButton>
+              )}
+            </div>
+
+            <div className="pop-label-media__form">
+              {/*
+               * 라벨지 규격 — 100 × 100 · 100 × 50 · 50 × 30 을 바로 고른다(사용자 지시 2026-12-04). 프린터 설정을
+               * 따르거나 규격 밖 크기를 직접 넣는 길도 남긴다.
+               */}
+              <PuField label={t.size}>
                 <PuTiles
-                  label={t.presets}
-                  cols={LABEL_SIZE_PRESETS.length}
+                  label={t.sizeMode}
+                  cols={3}
                   disabled={busy}
                   value={
-                    LABEL_SIZE_PRESETS.find(
-                      (preset) =>
-                        String(preset.widthMm) === draft.values.widthMm &&
-                        String(preset.heightMm) === draft.values.heightMm,
-                    ) === undefined
-                      ? null
-                      : `${draft.values.widthMm}x${draft.values.heightMm}`
+                    !draft.manual
+                      ? 'driver'
+                      : draft.custom
+                        ? 'manual'
+                        : (presetKeyOf({
+                            widthMm: Number(draft.values.widthMm),
+                            heightMm: Number(draft.values.heightMm),
+                          }) ?? 'manual')
                   }
-                  options={LABEL_SIZE_PRESETS.map((preset) => ({
-                    value: `${String(preset.widthMm)}x${String(preset.heightMm)}`,
-                    label: sizeText(preset.widthMm, preset.heightMm),
-                  }))}
-                  onChange={(value) => {
-                    const [width = '', height = ''] = value.split('x');
+                  options={[
+                    ...LABEL_SIZE_PRESETS.map((preset) => ({
+                      value: `${String(preset.widthMm)}x${String(preset.heightMm)}`,
+                      label: sizeText(preset.widthMm, preset.heightMm),
+                    })),
+                    {
+                      value: 'driver',
+                      label:
+                        state.driver === null
+                          ? t.followDriver
+                          : `${t.followDriver} (${sizeText(state.driver.widthMm, state.driver.heightMm)})`,
+                    },
+                    { value: 'manual', label: t.manual },
+                  ]}
+                  onChange={(mode) => {
+                    if (mode === 'driver' || mode === 'manual') {
+                      setDraft({ ...draft, manual: mode === 'manual', custom: mode === 'manual' });
+                      if (mode === 'driver' && (target === 'widthMm' || target === 'heightMm')) {
+                        setTarget(null);
+                      }
+                      return;
+                    }
+                    const [width = '', height = ''] = mode.split('x');
                     /* 이형지가 새 라벨보다 좁으면 비운다 — 라벨 가로와 같게 본다. */
                     const liner = draft.values.linerWidthMm;
                     setDraft({
                       ...draft,
+                      manual: true,
+                      custom: false,
                       values: {
                         ...draft.values,
                         widthMm: width,
@@ -437,75 +408,123 @@ export const PopLabelMediaDialog = ({ onClose }: { onClose: () => void }) => {
                         linerWidthMm: liner !== '' && Number(liner) < Number(width) ? '' : liner,
                       },
                     });
+                    if (target === 'widthMm' || target === 'heightMm') setTarget(null);
                   }}
                 />
-              </>
-            )}
-          </div>
-          <div className="pop-label-media__form">
-            <PuField label={t.kind}>
-              <PuTiles
-                label={t.kind}
-                cols={3}
-                disabled={busy}
-                value={draft.kind}
-                options={(['gap', 'bline', 'continuous'] as const).map((kind) => ({
-                  value: kind,
-                  label: t.kinds[kind],
-                }))}
-                onChange={(kind) => {
-                  setDraft({ ...draft, kind });
-                }}
-              />
-            </PuField>
-            <div className="pop-label-media__row is-pairs">
-              {input('gapMm')}
-              {input('offsetMm')}
-              {input('speed')}
-              {input('density')}
+              </PuField>
+              {!draft.manual && state.driver === null && (
+                <PuNote tone="warn">{t.driverUnknown}</PuNote>
+              )}
+              {!draft.manual && state.envPinned && <PuNote>{t.envPinned}</PuNote>}
+              {draft.manual && (
+                <>
+                  <div className="pop-label-media__row">
+                    {draft.custom && input('widthMm')}
+                    {draft.custom && input('heightMm')}
+                    {input('linerWidthMm')}
+                  </div>
+                </>
+              )}
             </div>
-            {invalidField !== null && (
-              <PuNote tone="bad">
-                {invalidField === 'linerWidthMm' &&
-                isInLabelMediaRange('linerWidthMm', Number(draft.values.linerWidthMm))
-                  ? t.linerNarrow
-                  : t.outOfRange(
-                      fieldLabel(invalidField),
-                      LABEL_MEDIA_LIMITS[invalidField].min,
-                      LABEL_MEDIA_LIMITS[invalidField].max,
-                    )}
-              </PuNote>
-            )}
-
-            <PuField label={t.test}>
-              <div className="pop-label-media__test">
-                <PuButton
-                  icon="reset"
-                  disabled={!canTest}
-                  onClick={() => {
-                    void runTest('calibrate');
+            <div className="pop-label-media__form">
+              <PuField label={t.kind}>
+                <PuTiles
+                  label={t.kind}
+                  cols={3}
+                  disabled={busy}
+                  value={draft.kind}
+                  options={(['gap', 'bline', 'continuous'] as const).map((kind) => ({
+                    value: kind,
+                    label: t.kinds[kind],
+                  }))}
+                  onChange={(kind) => {
+                    setDraft({ ...draft, kind });
                   }}
-                >
-                  {t.calibrate}
-                </PuButton>
-                <span>{t.calibrateHint}</span>
-                <PuButton
-                  icon="print"
-                  disabled={!canTest}
-                  onClick={() => {
-                    void runTest('sample');
-                  }}
-                >
-                  {t.sample}
-                </PuButton>
-                <span>{t.sampleHint}</span>
+                />
+              </PuField>
+              <div className="pop-label-media__row is-pairs">
+                {input('gapMm')}
+                {input('offsetMm')}
+                {input('speed')}
+                {input('density')}
               </div>
-            </PuField>
-            {isDirty && <PuNote tone="warn">{t.saveFirst}</PuNote>}
-            {!state.hasPrinter && <PuNote tone="warn">{t.noPrinter}</PuNote>}
+              {invalidField !== null && (
+                <PuNote tone="bad">
+                  {invalidField === 'linerWidthMm' &&
+                  isInLabelMediaRange('linerWidthMm', Number(draft.values.linerWidthMm))
+                    ? t.linerNarrow
+                    : t.outOfRange(
+                        fieldLabel(invalidField),
+                        LABEL_MEDIA_LIMITS[invalidField].min,
+                        LABEL_MEDIA_LIMITS[invalidField].max,
+                      )}
+                </PuNote>
+              )}
+
+              <PuField label={t.test}>
+                <div className="pop-label-media__test">
+                  <PuButton
+                    icon="reset"
+                    disabled={!canTest}
+                    onClick={() => {
+                      void runTest('calibrate');
+                    }}
+                  >
+                    {t.calibrate}
+                  </PuButton>
+                  <PuButton
+                    icon="print"
+                    disabled={!canTest}
+                    onClick={() => {
+                      void runTest('sample');
+                    }}
+                  >
+                    {t.sample}
+                  </PuButton>
+                </div>
+              </PuField>
+              {isDirty && <PuNote tone="warn">{t.saveFirst}</PuNote>}
+              {!state.hasPrinter && <PuNote tone="warn">{t.noPrinter}</PuNote>}
+            </div>
           </div>
-        </div>
-      )}
-    </PuDialog>
+        )}
+        {state !== null && draft !== null && (
+          <PuActionBar>
+            {isDirty && (
+              <PuButton
+                disabled={busy}
+                onClick={() => {
+                  setDraft(draftOf(state));
+                  setTarget(null);
+                }}
+              >
+                {t.cancel}
+              </PuButton>
+            )}
+            <PuButton
+              variant="primary"
+              disabled={!canSave}
+              onClick={() => {
+                if (draftSettings !== null) void save(draftSettings, t.saved);
+              }}
+            >
+              {t.save}
+            </PuButton>
+          </PuActionBar>
+        )}
+      </PuSection>
+      {/* 숫자 키패드는 맨 오른쪽 340(POP 통일 규칙 8). */}
+      <PuSection title={settingsText.keypad}>
+        <PuKeypad
+          targetLabel={target === null ? null : fieldLabel(target)}
+          decimal={target === null || !isWhole(target)}
+          disabled={busy || !isReady}
+          onKey={pressKey}
+          onClearAll={() => {
+            if (target !== null) setValue(target, '');
+          }}
+        />
+      </PuSection>
+    </div>
   );
 };

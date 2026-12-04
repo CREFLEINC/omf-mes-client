@@ -131,7 +131,7 @@ export const popChrome = {
       label: '라벨 기본 크기',
       default: '기본값',
     },
-    sizeMode: '크기 정하기',
+    sizeMode: '라벨지 규격',
     followDriver: '프린터 설정 따르기',
     manual: '직접 정하기',
     driverSize: (text: string): string => `프린터 설정: ${text}`,
@@ -139,7 +139,6 @@ export const popChrome = {
     envPinned: '단말 환경값으로 정한 크기가 프린터 설정보다 먼저 쓰입니다.',
     width: '가로',
     height: '세로',
-    presets: '자주 쓰는 크기',
     kind: '장 구분',
     kinds: { gap: '틈(갭)', bline: '검은 표시', continuous: '연속지' },
     gap: '장 사이 간격',
@@ -149,8 +148,6 @@ export const popChrome = {
     /** 라벨이 붙은 밑종이의 가로폭 — 셸이 `SIZE` 가로로 보낸다. */
     linerWidth: '이형지 가로폭',
     linerValue: (value: number): string => `이형지 ${String(value)} mm`,
-    linerHint:
-      '이형지(밑종이) 가로폭을 자로 재어 넣습니다. 프린터는 이형지 폭에 맞춰 자리를 잡습니다. 비우면 라벨 가로와 같게 봅니다.',
     linerNarrow: '이형지 가로폭은 라벨 가로보다 좁을 수 없습니다.',
     separatorValue: (kind: string, gap: string, offset: string): string =>
       `${kind}, 간격 ${gap}, 보정 ${offset}`,
@@ -162,10 +159,7 @@ export const popChrome = {
       `${label}은(는) ${String(min)}~${String(max)} 사이로 넣어 주세요.`,
     test: '시험 인쇄',
     calibrate: '라벨지 보정',
-    calibrateHint:
-      '라벨지를 갈아 끼운 뒤 한 번 돌립니다. 빈 라벨 한두 장이 밀려 나온 뒤 멈추면 정상입니다.',
     sample: '견본 인쇄',
-    sampleHint: '실제 자재 관리 LOT 라벨과 같은 모양으로 한 장 찍습니다.',
     saveFirst: '바꾼 값을 저장한 뒤 찍을 수 있습니다.',
     calibrated: '보정 명령을 보냈습니다.',
     sampled: '견본 라벨을 보냈습니다.',
@@ -192,6 +186,12 @@ export const popChrome = {
   header: {
     terminalUnknown: '단말 확인 전',
     terminalLabel: (code: string): string => `단말 ${code}`,
+    /** 이 단말의 소속 창고 — 「창고 이름 (코드)」(사용자 지시 2026-12-04). */
+    warehouseLabel: (code: string, name: string | null): string => `창고 ${named(name, code)}`,
+    warehouseUnset: '창고 미지정',
+    /** 프린터 아이콘 단추의 이름 — 머리 줄에는 아이콘과 상태 점만 보인다. */
+    printerLabel: (name: string | null): string =>
+      name === null ? '프린터 없음, 설정 열기' : `프린터 ${name}, 설정 열기`,
     /** 머리줄은 1024 폭에 고정 항목이 다 들어가게 설비 이름만 보인다. 코드는 툴팁(`equipmentTitle`). */
     equipmentLabel: (code: string, name: string): string =>
       `설비 ${name.trim() === '' ? code : name}`,
@@ -270,6 +270,74 @@ export const popChrome = {
     scanPlaceholder: '스캔하거나 목록에서 검색',
     clearSearch: '검색어 지우기',
     empty: '표시할 항목이 없습니다.',
+  },
+  /**
+   * POP 설정 탭(사용자 지시 2026-12-04) — 프린터 · 단말(서버 연결 · 프로그램 종료 포함). 사번 없이도 열린다.
+   * 창고 · 서버 주소는 사번을 넣기 전에만 바꾼다.
+   */
+  settingsScreen: {
+    title: '설정',
+    tabsLabel: '설정 화면',
+    tabs: { printer: '프린터', terminal: '단말' },
+    exit: '프로그램 종료',
+    keypad: '숫자 입력',
+    lockedHint: '사번을 넣기 전에만 바꿀 수 있습니다.',
+    printer: {
+      title: '프린터',
+      refresh: '다시 찾기',
+      loading: '프린터를 찾는 중입니다.',
+      loadFailed: '프린터 목록을 불러오지 못했습니다.',
+      chosen: (name: string): string => `프린터를 ${name}(으)로 바꿨습니다.`,
+    },
+    terminal: {
+      infoTitle: '단말 정보',
+      code: '단말 코드',
+      type: '단말 유형',
+      plant: '공장',
+      processes: '공정',
+      equipment: '설비',
+      none: '없음',
+      warehouseTitle: '소속 창고',
+      current: (label: string): string => `지금 ${label}`,
+      unset: '지정 안 함',
+      loading: '창고 목록을 불러오는 중입니다.',
+      loadFailed: '창고 목록을 불러오지 못했습니다.',
+      empty: '이 공장에 고를 수 있는 창고가 없습니다.',
+      save: '저장',
+      confirmTitle: '소속 창고를 바꿀까요?',
+      confirmBody: (from: string, to: string): string => `${from} → ${to}`,
+      confirm: '바꾸기',
+      cancel: '취소',
+      saved: '소속 창고를 바꿨습니다.',
+      saveFailed: '소속 창고를 바꾸지 못했습니다.',
+      notReady: '소속 창고는 지금 관리웹 단말 관리에서만 바꿀 수 있습니다.',
+    },
+    server: {
+      title: '서버 연결',
+      current: '지금 주소',
+      source: { saved: '설정에서 바꾼 주소', build: '설치 파일에 들어 있는 주소' },
+      status: '상태',
+      checking: '확인 중',
+      connected: '연결됨',
+      disconnected: '연결 안 됨',
+      ip: '서버 IP',
+      port: '포트',
+      test: '연결 시험',
+      testOk: '연결됩니다.',
+      testFailed: (reason: string): string => `연결하지 못했습니다. ${reason}`,
+      save: '저장하고 다시 시작',
+      reset: '설치 파일 주소로 되돌리기',
+      warn: '다른 서버로 바꾸면 그 서버에서 발급한 토큰으로 단말을 다시 등록해야 합니다.',
+      invalidIp: 'IP 는 0~255 숫자 네 개를 점으로 이어 넣어 주세요.',
+      invalidPort: '포트는 1~65535 사이로 넣어 주세요.',
+      unavailable: '이 설치본은 서버 주소를 바꿀 수 없습니다.',
+      confirmTitle: '서버 주소를 바꾸고 다시 시작할까요?',
+      confirmBody: (target: string): string =>
+        `${target} 에 연결합니다. 입력 중이던 내용은 저장되지 않습니다.`,
+      confirm: '다시 시작',
+      cancel: '취소',
+      saveFailed: '서버 주소를 저장하지 못했습니다.',
+    },
   },
   /**
    * 맨 위 줄 프린터 칩을 누르면 뜨는 창(사용자 지시 2026-11-19). 고른 프린터는 이 단말의 모든 발행이 따른다

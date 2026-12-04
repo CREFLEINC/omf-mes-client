@@ -8,6 +8,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { LabelMedia } from '../main/label-media';
 import type { LabelSettings, LabelSize, LabelSizeSource } from '../main/label-settings';
+import type { ServerTargetState, ServerTestResult } from '../main/server-target';
 
 /** 라벨지 설정 창이 받는 지금 상태(`label-media:read`). */
 interface LabelMediaState {
@@ -112,6 +113,17 @@ const api = {
    * 라벨지 설정(톱니 설정 → 라벨지 설정). 값은 단말에만 남고 다음 인쇄부터 바로 따른다 — 서버와 무관하다.
    * 모양은 셸 `label-settings` 가 정본이다. `printerName` 은 화면이 고른 프린터(`printers.list` 의 `name`)다.
    */
+  /**
+   * 서버 주소(설정 탭 › 서버 연결). 모양은 셸 `server-target` 이 정본이다. `save` 는 저장한 뒤 앱을 다시 띄운다 —
+   * `null` 이면 설치 파일 주소로 되돌린다.
+   */
+  serverTarget: {
+    read: (): Promise<ServerTargetState> => ipcRenderer.invoke('server-target:read'),
+    test: (target: string): Promise<ServerTestResult> =>
+      ipcRenderer.invoke('server-target:test', target),
+    save: (target: string | null): Promise<void> =>
+      ipcRenderer.invoke('server-target:save', target),
+  },
   labelMedia: {
     read: (printerName?: string): Promise<LabelMediaState> =>
       ipcRenderer.invoke('label-media:read', printerName),

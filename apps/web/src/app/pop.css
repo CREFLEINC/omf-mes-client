@@ -3230,9 +3230,20 @@
   margin-inline-end: auto;
 }
 
-/* 설비 칩이 서면 그 뒤로 빈자리를 민다(#295). */
-.pop-nav-top__terminal:has(+ .pop-nav-top__equipment) {
+/* 창고 · 설비 칩이 서면 그 뒤로 빈자리를 민다(#295 · 창고 칩 사용자 지시 2026-12-04). */
+.pop-nav-top__terminal:has(+ .pop-nav-top__warehouse),
+.pop-nav-top__terminal:has(+ .pop-nav-top__equipment),
+.pop-nav-top__warehouse:has(+ .pop-nav-top__equipment) {
   margin-inline-end: 0;
+}
+
+.pop-nav-top__warehouse {
+  margin-inline-end: auto;
+}
+
+/* 창고는 「이름 (코드)」라 단말 칩보다 길다. */
+.pop-nav-top__chip.pop-nav-top__warehouse {
+  max-inline-size: 360px;
 }
 
 .pop-nav-top__equipment {
@@ -3505,6 +3516,38 @@
 .pop-remaining__move {
   color: var(--primary);
   font: 700 15px / 1 var(--font-sans);
+}
+
+/* 묶음 줄 오른쪽 [설정](사용자 지시 2026-12-04) — 업무 묶음과 같은 모양, [남은 작업] 바로 앞. */
+.pop-nav-group.pop-nav-group--settings {
+  flex: 0 0 auto;
+}
+
+/* 설정 화면의 탭 줄 — [프린터] [단말] [서버 연결] … 오른쪽 끝 [프로그램 종료]. */
+.pop-nav-tabs.pop-nav-tabs--settings {
+  align-items: flex-end;
+}
+
+.pop-nav-tabs__exit {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: center;
+  block-size: 40px;
+  margin-inline-start: auto;
+  padding-inline: 16px;
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--semantic-error);
+  font: 700 15px / 1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pop-nav-tabs__exit:hover {
+  background: var(--surface-container-high);
 }
 
 /* 화면 탭 줄 — 위쪽만 둥근 폴더 탭(시안). 지금 화면 탭은 빨강으로 채우고 조금 높게 선다. */
@@ -3810,7 +3853,7 @@
   white-space: nowrap;
 }
 
-/* 맨 위 줄 갱신 시각 · [종료] — POP 통일 시안 #295(규칙 17). [새로고침] 오른쪽 작은 흐린 글, [종료]는 맨 오른쪽. */
+/* 맨 위 줄 갱신 시각 — POP 통일 시안 #295(규칙 17). [새로고침] 오른쪽 작은 흐린 글, 줄 맨 오른쪽. */
 .pop-nav-top__refreshed {
   flex: 0 0 auto;
   margin-inline-start: var(--space-1);
@@ -3820,73 +3863,32 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pop-nav-top__exit {
+/*
+ * 맨 위 줄 아이콘 단추 — [새로고침] · 프린터(아이콘 + 상태 점). 글자를 지웠다(사용자 지시 2026-12-04).
+ * 글자 단추용 아이콘 오른쪽 여백(6px)을 걷어 가운데에 둔다(omf-all-around#376).
+ */
+.pop-nav-top .pop-nav-top__icon-button {
   flex: 0 0 auto;
-}
-
-/* 맨 위 줄 오른쪽 끝 [설정](톱니) — 누르면 아래로 [단말 재등록] · [종료] 메뉴가 열린다(사용자 지시 2026-11-23). */
-.pop-nav-top__settings {
-  position: relative;
-  flex: 0 0 auto;
-}
-
-.pop-nav-top .pop-nav-top__settings-button {
   min-width: 0;
-  padding-inline: 12px;
-}
-
-/* 글자 없는 톱니 단추 — 글자 단추용 아이콘 오른쪽 여백(6px)을 걷어 가운데에 둔다(omf-all-around#376 · 왼쪽으로 치우쳤다). */
-.pop-nav-top .pop-nav-top__settings-button .pop-nav-icon {
-  margin-inline-end: 0;
-}
-
-/* 톱니 단추는 높이와 같은 폭의 동그라미 — 좁은 화면(1024)에서 옆 여백이 줄어 타원이 되던 것도 막는다. */
-.pop-nav-top .pop-nav-top__settings-button {
   aspect-ratio: 1;
   padding-inline: 0;
 }
 
-.pop-nav-top__settings-menu {
-  position: absolute;
-  inset-block-start: calc(100% + var(--space-2));
-  inset-inline-end: 0;
-  z-index: 30;
-  display: grid;
-  gap: var(--space-2);
-  min-width: 14rem;
-  padding: var(--space-2);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--elevation-2);
+.pop-nav-top .pop-nav-top__icon-button .pop-nav-icon {
+  margin-inline-end: 0;
 }
 
-.pop-nav-top__settings-menu > button {
-  justify-content: flex-start;
-  width: 100%;
-}
-
-/* 메뉴는 밝은 판 위라 머리줄의 어두운 단추 모양을 걷고 밝은 테두리 단추로 — 손가락 높이(48px). */
-.pop-nav-top .pop-nav-top__settings-menu .pop-logout {
-  min-height: 48px;
-  border-color: var(--outline-variant);
-  background: var(--surface);
-  color: var(--on-surface);
-  font-size: 16px;
-}
-
-.pop-nav-top .pop-nav-top__settings-menu .pop-logout:hover {
-  background: var(--surface-container);
+/* 프린터는 아이콘 + 점이라 동그라미보다 조금 넓다. */
+.pop-nav-top .pop-nav-top__printer-button {
+  aspect-ratio: auto;
+  gap: 4px;
+  padding-inline: 12px;
 }
 
 /*
- * 라벨지 설정 창(톱니 설정 → 라벨지 설정 · 사용자 지시 2026-11-24) — 입력을 두 단으로. 숫자 키패드는 창 밖
- * 화면 아래 판에 뜬다(`PuDialog` `keyboard`) — 판 위 남은 높이(1080 에서 약 680)에 스크롤 없이 든다.
+ * 라벨지 설정(설정 › 프린터 · 사용자 지시 2026-12-04 — 톱니 메뉴의 창을 옮겼다) — 입력을 두 단으로.
+ * 숫자 키패드는 판 오른쪽 340(`.pop-label-media-panel`).
  */
-
-.pu-dialog.wide:has(.pop-label-media) {
-  width: min(1120px, calc(100vw - 32px));
-}
 
 .pop-label-media {
   display: grid;
@@ -3947,8 +3949,8 @@
 }
 
 .pop-label-media__test {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
   color: var(--pu-text-2);
@@ -3966,8 +3968,8 @@
     padding-inline: 10px;
   }
 
-  /* 사번·새로고침 단추는 글자만 — 아이콘 자리를 단말·설비 칩에 준다. [종료]는 전원 아이콘을 둔다. */
-  .pop-nav-top > .pop-logout:not(.pop-nav-top__exit) .pop-nav-icon {
+  /* 사번 단추는 글자만 — 아이콘 자리를 단말·설비 칩에 준다. 아이콘만 있는 단추(새로고침)는 아이콘을 둔다. */
+  .pop-nav-top > .pop-logout:not(.pop-nav-top__icon-button) .pop-nav-icon {
     display: none;
   }
 
