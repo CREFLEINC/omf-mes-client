@@ -111,12 +111,13 @@ const currentTabOnly = (
 
 /**
  * 탭 없는 단일 화면의 탐색 경로 — 「묶음 › 항목」. 탭 묶음 화면 · 사이드바에 없는 주소 · 경로를 화면이 직접 그리는
- * 항목(`ownCrumb`)이면 `null`. 묶음 밖 통합 대시보드는 화면 안에 탭이 있어 세우지 않는다. 이름은 `nav-tree.ts` 에서 읽는다.
+ * 항목(`ownCrumb`) · 화면 맨 위에 자체 탭이 있는 항목(`screenTabs`)이면 `null`. 묶음 밖 통합 대시보드도 화면 안에 탭이
+ * 있어 세우지 않는다. 이름은 `nav-tree.ts` 에서 읽는다.
  */
 const findSingleCrumb = (pathname: string): string[] | null => {
   for (const group of NAV_GROUPS) {
     for (const item of group.items) {
-      if (item.tabs !== undefined || item.ownCrumb === true) continue;
+      if (item.tabs !== undefined || item.ownCrumb === true || item.screenTabs === true) continue;
       const paths = [item.to, ...(item.alsoFor ?? [])];
       if (paths.some((path) => isPathActive(pathname, path))) {
         return [localizedLabel(group), localizedLabel(item)];

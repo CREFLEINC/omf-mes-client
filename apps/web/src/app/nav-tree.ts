@@ -55,6 +55,11 @@ export interface NavEntry extends LocalizedLabel {
    */
   readonly ownCrumb?: true;
   /**
+   * 화면 맨 위에 **화면이 직접 그린 탭**이 있다 — 탭이 어느 화면인지 말하므로 셸이 탐색 경로(크럼블)를 세우지 않는다
+   * (사용자 지시 2026-12-05 「생산라인 관리는 탭이 있으니 크럼블 제거」 · 사용자 역할 권한 관리 · 공통코드·조직·작업자도).
+   */
+  readonly screenTabs?: true;
+  /**
    * 이 화면이 **품은 옛 화면의 주소**(탭 없는 항목만). 그중 하나라도 볼 수 있으면 항목을 세운다 — 옛 화면 권한만 가진
    * 사람이 합친 뒤에 메뉴를 잃지 않게. 권한 코드가 아니라 주소다(코드는 `web-screen-catalog` 한 곳이 안다).
    */
@@ -624,6 +629,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
        */
       {
         to: '/equipment/master',
+        screenTabs: true,
         icon: 'precision_manufacturing',
         label: '생산라인 관리',
         labelVi: 'Quản lý dây chuyền sản xuất',
@@ -760,6 +766,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       },
       {
         to: '/system/users-roles',
+        screenTabs: true,
         icon: 'manage_accounts',
         label: '사용자 역할 권한 관리',
         labelVi: 'Quản lý người dùng · vai trò · quyền',
@@ -801,6 +808,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       },
       {
         to: '/master-data/common-code',
+        screenTabs: true,
         icon: 'list_alt',
         label: '공통코드·조직·작업자',
         labelVi: 'Mã chung · tổ chức · nhân viên',
