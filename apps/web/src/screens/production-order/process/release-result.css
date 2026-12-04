@@ -23,51 +23,13 @@
   align-items: baseline;
   gap: var(--space-2);
 }
-.erp-wo-release-result-summary dt,
-.erp-wo-release-result-label {
+.erp-wo-release-result-summary dt {
   color: var(--on-surface-variant);
   font: var(--type-label-sm);
 }
 .erp-wo-release-result-summary dd {
   margin: 0;
   font-weight: 600;
-}
-/* 고른 작업지시의 연결 문서 — 있을 때만, 유형별 묶음(「자재 출고요청 2건」 뒤에 문서). 많으면 묶음이 접힌다. */
-.erp-wo-release-result-docs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-5);
-  margin: 0;
-  font: var(--type-body-sm);
-}
-.erp-wo-release-result-doc-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  min-width: 0;
-}
-details.erp-wo-release-result-doc-group {
-  display: block;
-}
-.erp-wo-release-result-doc-group > summary,
-.erp-wo-release-result-doc-type {
-  font-weight: 500;
-}
-.erp-wo-release-result-doc-group > summary {
-  cursor: pointer;
-}
-.erp-wo-release-result-doc-group ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-details.erp-wo-release-result-doc-group[open] ul {
-  margin-top: var(--space-1);
 }
 .erp-wo-release-result-plan {
   display: grid;

@@ -1,16 +1,13 @@
 import { AlertBanner, Button, SkeletonText } from '@crefle/web-ui';
-import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
-import { useApiClient } from '../../../patterns/api-context';
-import { fetchAllPages } from '../../../patterns/fetch-all-pages';
-import { runRequest } from '../../../patterns/request';
 import { toPlantDateTimeParts } from '../../../patterns/plant-time';
 import type { ProductionPlanFact } from '../../production-plan/types';
 import type { ReleaseAttempt } from '../release-runner';
 import type { OrderWorkOrder } from './queries';
 import { AdjustableNativeTable } from './adjustable-table';
 import { formatQty } from './process-model';
+import { useLinkedDocTotal } from './release-docs';
 import { MATERIAL_ISSUE_SHORTAGE_PATH } from './release-step';
 import './release-result.css';
 
@@ -46,112 +43,20 @@ const dateTime = (value?: string | null) => {
   const parts = toPlantDateTimeParts(value);
   return parts ? `${parts.date} ${parts.time}` : value;
 };
-const issueStatus = (status: string) =>
-  ({
-    WAITING: '대기',
-    RELEASED: '배포',
-    IN_PROGRESS: '진행',
-    DONE: '완료',
-    CANCELLED: '취소',
-    REGISTERED: '등록',
-    POSTED: '전기 완료',
-    CANCEL_REQUESTED: '취소 요청',
-  })[status] ?? status;
-
-/** 연결 문서 한 유형의 묶음. */
-interface DocGroup {
-  type: string;
-  items: { key: string; text: string }[];
-}
-/** 한 유형의 문서가 이만큼 이상이면 묶음을 접어 둔다. */
-const DOC_FOLD_AT = 4;
-
 /**
- * 고른 작업지시에서 카드에 남기는 것 — 배포 실패 · 보류 사유와 연결 문서(자재 출고요청)만.
- * 작업지시 번호 · 공정 · 배포 일시 · 상태 · LOT 은 위 머리와 배포 확인 상세에 이미 있어 두지 않는다(사용자 지시 2026-12-03).
- * 연결 문서는 있을 때만 한 줄로 — 없으면 줄을 두지 않는다.
+ * 고른 작업지시에서 카드에 남기는 것 — 배포 실패 · 보류 사유만. 작업지시 번호 · 공정 · 배포 일시 · 상태 · LOT 은 위 머리와
+ * 배포 확인 상세에 이미 있어 두지 않는다(사용자 지시 2026-12-03). 그 작업지시의 연결 문서는 오른쪽 상세의 「연결 문서」 줄이
+ * 보인다 — 카드는 ERP W/O 전체 건수만(사용자 지시 2026-12-04).
  */
-const SelectedNotes = ({ row, attempt }: { row: OrderWorkOrder; attempt?: ReleaseAttempt }) => {
-  const { client } = useApiClient();
-  const requests = useQuery({
-    queryKey: ['work-orders', 'release-result-requests', row.workOrderId],
-    retry: false,
-    queryFn: () =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/logistics/material-issue-requests', {
-            params: { query: { workOrderId: row.workOrderId, page, size } },
-          }),
-        ),
-      ),
-  });
-  const docs = requests.data?.items ?? attempt?.materialIssueRequests;
-  /* 연결 문서는 유형별로 묶는다(사용자 지시 2026-12-03) — 지금 유형은 자재 출고요청 하나, 늘면 묶음이 늘어난다. */
-  const docGroups: DocGroup[] =
-    docs === undefined || docs.length === 0
-      ? []
-      : [
-          {
-            type: '자재 출고요청',
-            items: docs.map((doc) => ({
-              key: String(doc.materialIssueRequestId),
-              text: [
-                doc.issueRequestNo,
-                issueStatus(
-                  'displayStatus' in doc
-                    ? String(doc.displayStatus ?? doc.statusCode)
-                    : doc.statusCode,
-                ),
-                doc.issueWorkDate ?? '작업일 미지정',
-              ].join(' '),
-            })),
-          },
-        ];
-  return (
-    <>
-      {attempt && attempt.status !== 'released' && (
-        <AlertBanner
-          variant="warning"
-          title={`${row.workOrderNo} ${attempt.status === 'skipped' ? '배포 보류' : '배포 실패'}`}
-        >
-          {attempt.reason}
-        </AlertBanner>
-      )}
-      {requests.isError && (
-        <AlertBanner variant="warning" title="자재 출고요청 조회 실패">
-          {docs ? '배포 응답 기준 정보를 표시합니다.' : '문서 생성 여부를 확인하지 못했습니다.'}
-        </AlertBanner>
-      )}
-      {docGroups.length > 0 && (
-        <div className="erp-wo-release-result-docs">
-          <span className="erp-wo-release-result-label">연결 문서</span>
-          {docGroups.map((group) => {
-            const items = (
-              <ul>
-                {group.items.map((item) => (
-                  <li key={item.key}>{item.text}</li>
-                ))}
-              </ul>
-            );
-            const title = `${group.type} ${group.items.length}건`;
-            /* 문서가 많으면 유형 묶음을 접어 둔다(사용자 지시 2026-12-03 「많아지면 기본은 접기」). */
-            return group.items.length >= DOC_FOLD_AT ? (
-              <details key={group.type} className="erp-wo-release-result-doc-group">
-                <summary>{title}</summary>
-                {items}
-              </details>
-            ) : (
-              <div key={group.type} className="erp-wo-release-result-doc-group">
-                <span className="erp-wo-release-result-doc-type">{title}</span>
-                {items}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </>
-  );
-};
+const SelectedNotes = ({ row, attempt }: { row: OrderWorkOrder; attempt?: ReleaseAttempt }) =>
+  attempt && attempt.status !== 'released' ? (
+    <AlertBanner
+      variant="warning"
+      title={`${row.workOrderNo} ${attempt.status === 'skipped' ? '배포 보류' : '배포 실패'}`}
+    >
+      {attempt.reason}
+    </AlertBanner>
+  ) : null;
 
 export const ReleaseResult = (props: Props) => {
   const retryReasonId = useId();
@@ -174,6 +79,8 @@ export const ReleaseResult = (props: Props) => {
     (entry) => releasePresence(entry.statusCode, entry.releasedAt) === '미배포',
   );
   const successes = props.attempts.filter((entry) => entry.status === 'released').length;
+  /* 「자재 출고요청 N건」은 고른 작업지시가 아니라 이 ERP W/O 전체 합이다 — 한 작업지시 것만 보여 전체로 읽혔다(2026-12-04). */
+  const docs = useLinkedDocTotal(props.workOrders.map((entry) => entry.workOrderId));
   const plans = props.plans.filter((plan) =>
     props.workOrders.some((entry) => entry.productionPlanId === plan.productionPlanId),
   );
@@ -212,6 +119,16 @@ export const ReleaseResult = (props: Props) => {
           <div>
             <dt>{immediate ? '실패 / 보류' : '미배포 작업지시'}</dt>
             <dd>{immediate ? failures.length : pending.length}건</dd>
+          </div>
+          <div>
+            <dt>자재 출고요청</dt>
+            <dd>
+              {props.pending || docs.pending
+                ? '조회 중'
+                : docs.failed
+                  ? '조회 실패'
+                  : `${docs.total}건`}
+            </dd>
           </div>
         </dl>
       </div>

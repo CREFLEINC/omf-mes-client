@@ -817,6 +817,11 @@ export const ProcessWorkspace = ({
       onLotSizeChange={(workOrderId, value) =>
         setLotSizeTexts((current) => ({ ...current, [workOrderId]: value }))
       }
+      linkedDocs={readOnly}
+      releasedRequestsOf={(workOrderId) =>
+        releaseAttempts.find((attempt) => attempt.workOrderId === workOrderId)
+          ?.materialIssueRequests
+      }
     />
   );
 

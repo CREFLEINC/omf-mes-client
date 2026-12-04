@@ -1347,8 +1347,50 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(assign).not.toHaveTextContent('생산품 입고 창고');
   });
 
-  /* 연결 문서는 유형별 묶음 — 많으면(4건 이상) 묶음을 접어 둔다(사용자 지시 2026-12-03). */
-  it('배포 완료 내역의 연결 문서는 유형별로 묶고, 많으면 접어 둔다', async () => {
+  /*
+   * 카드는 ERP W/O 전체 출고 요청 수, 작업지시별 요청은 오른쪽 상세의 「연결 문서」 줄(사용자 지시 2026-12-04) — 카드에
+   * 고른 작업지시 것만 보여 「W/O 7건에 문서 2건」으로 읽혔다.
+   */
+  it('배포 완료 내역은 출고 요청 전체 건수를, 상세는 고른 작업지시의 연결 문서를 보인다', async () => {
+    const user = userEvent.setup();
+    const state = world({
+      autoPlan: { status: 'DONE', reasons: [] },
+      plans: [{ ...CONFIRMED_PLAN }],
+      workOrders: [
+        { workOrderId: 9001, productionLineId: 31, located: true },
+        { workOrderId: 9002, productionLineId: 31, located: true },
+      ],
+      released: [9001, 9002],
+      issueRequests: 2,
+    });
+    renderAt(`${WORKLIST}/${ORDER_NO}`, state);
+    await screen.findByRole('heading', { name: '배포 완료 내역', level: 2 });
+    await waitFor(() =>
+      expect(
+        screen.getByText('자재 출고요청', { selector: 'dt' }).nextElementSibling,
+      ).toHaveTextContent('4건'),
+    );
+    const detail = screen.getByRole('region', { name: '선택 작업지시 배포 상세' });
+    const docs = await within(detail).findByRole('table', { name: '자재 출고요청 2건' });
+    const first = within(docs).getAllByRole('link');
+    expect(first).toHaveLength(2);
+    expect(first[0]).toHaveAttribute(
+      'href',
+      '/production/material-issue-status?q=SYN-WO-9001&id=90010',
+    );
+    const list = screen.getByRole('region', { name: '배포 작업지시' });
+    await user.click(within(list).getByRole('row', { name: 'SYN-WO-9002 배포 상세' }));
+    await waitFor(() =>
+      expect(within(detail).getAllByRole('link')[0]).toHaveAttribute(
+        'href',
+        '/production/material-issue-status?q=SYN-WO-9002&id=90020',
+      ),
+    );
+  });
+
+  /* 문서가 많으면(4건 이상) 「연결 문서」 줄을 접어 둔다(사용자 지시 2026-12-03 「많아지면 기본은 접기」). */
+  it('작업지시의 연결 문서가 많으면 줄을 접어 둔다', async () => {
+    const user = userEvent.setup();
     const state = world({
       autoPlan: { status: 'DONE', reasons: [] },
       plans: [{ ...CONFIRMED_PLAN }],
@@ -1357,10 +1399,13 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       issueRequests: 4,
     });
     renderAt(`${WORKLIST}/${ORDER_NO}`, state);
-    const group = await screen.findByText('자재 출고요청 4건');
-    expect(group.tagName).toBe('SUMMARY');
-    expect(group.closest('details')).not.toHaveAttribute('open');
-    expect(screen.getAllByText(/^SYN-MIR-\d/)).toHaveLength(4);
+    const detail = await screen.findByRole('region', { name: '선택 작업지시 배포 상세' });
+    const row = await within(detail).findByRole('button', { name: /연결 문서/ });
+    await waitFor(() => expect(row).toHaveTextContent('자재 출고요청 4건'));
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    expect(within(detail).queryAllByText(/^SYN-MIR-\d/)).toHaveLength(0);
+    await user.click(row);
+    expect(within(detail).getAllByText(/^SYN-MIR-\d/)).toHaveLength(4);
   });
 
   it('일부 배포된 건을 다시 열면 미배포 작업지시를 구분한다', async () => {
