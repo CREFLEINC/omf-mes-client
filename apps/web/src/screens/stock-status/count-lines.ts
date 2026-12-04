@@ -92,6 +92,24 @@ export const fetchAllCountLines = async (
 export const qtyTextOf = (drafts: LineDrafts, line: CountLine): string =>
   drafts[line.inventoryCountLineId]?.countedQty ?? (line.counted ? String(line.countedQty) : '');
 
+/**
+ * 한 줄의 입력을 바꾼다. 그 줄을 처음 고칠 때는 **저장된 수량 · 사유를 먼저 채운다** — 비워 두면 사유만 골라도 저장된
+ * 실물 수량이 칸에서 사라지고(빈 초안 값이 저장된 값을 가린다), 그대로 저장하면 그 줄이 미실사로 돌아간다(사용자 보고 · omf-all-around#405).
+ */
+export const patchLineDraft = (
+  drafts: LineDrafts,
+  line: CountLine,
+  patch: { countedQty?: string; varianceReason?: string },
+): LineDrafts => {
+  const id = line.inventoryCountLineId;
+  const base = drafts[id] ?? {
+    countedQty: line.counted ? String(line.countedQty) : '',
+    varianceReason: line.varianceReasonCode ?? '',
+  };
+
+  return { ...drafts, [id]: { ...base, ...patch } };
+};
+
 /** 선택칸에 보일 차이 사유 — 고친 값, 없으면 저장된 값. */
 export const reasonCodeOf = (drafts: LineDrafts, line: CountLine): string =>
   drafts[line.inventoryCountLineId]?.varianceReason ?? line.varianceReasonCode ?? '';

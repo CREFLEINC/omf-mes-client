@@ -1,11 +1,14 @@
 import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
+import { setDraftReason } from '../stocktaking/line-draft';
+
 import {
   countCellStatus,
   hasForeignChange,
   editedLocationIds,
   inputBlockReason,
+  patchLineDraft,
   planLocationSave,
   toInputRows,
   type CountLine,
@@ -257,3 +260,40 @@ describe('hasForeignChange — 남의 변경 판정(QA B3 · PR #1881 리뷰)', 
     expect(hasForeignChange({}, [mine], [1])).toBe(true);
   });
 });
+
+describe('patchLineDraft — 한쪽만 고쳐도 저장된 다른 값이 남는다(사용자 보고 · omf-all-around#405)', () => {
+  const counted = line({ counted: true, countedQty: 8, varianceQty: -2, varianceReasonCode: 'MISPLACED' });
+  const rowsOf = (drafts: Parameters<typeof toInputRows>[0]['drafts']) =>
+    toInputRows({ lines: [counted], drafts, isBlind: false, lockedLineIds: new Set() });
+
+  it('옛 방식(빈 초안에 사유만)은 저장된 실물 수량을 칸에서 지운다 — 고친 원인', () => {
+    const [row] = rowsOf(setDraftReason({}, counted.inventoryCountLineId, 'DAMAGED'));
+
+    expect(row?.qtyText).toBe('');
+  });
+
+  it('센 줄에서 차이 사유만 고르면 저장된 실물 수량이 그대로 보이고 저장 본문에도 실린다', () => {
+    const drafts = patchLineDraft({}, counted, { varianceReason: 'DAMAGED' });
+    const [row] = rowsOf(drafts);
+
+    expect(row?.qtyText).toBe('8');
+    expect(row?.reasonCode).toBe('DAMAGED');
+    const plan = planLocationSave({ locationId: 70, set: setOf([counted]), drafts, isBlind: false, now: NOW });
+    expect(plan.kind === 'ready' && plan.body.lines[0]?.countedQty).toBe(8);
+  });
+
+  it('실물 수량만 고치면 저장된 차이 사유가 남는다', () => {
+    const [row] = rowsOf(patchLineDraft({}, counted, { countedQty: '7' }));
+
+    expect(row?.qtyText).toBe('7');
+    expect(row?.reasonCode).toBe('MISPLACED');
+  });
+
+  it('이미 고친 줄은 저장된 값으로 덮지 않는다', () => {
+    const typed = patchLineDraft({}, counted, { countedQty: '5' });
+    const [row] = rowsOf(patchLineDraft(typed, counted, { varianceReason: 'DAMAGED' }));
+
+    expect(row?.qtyText).toBe('5');
+  });
+});
+

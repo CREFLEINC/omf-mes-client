@@ -11,8 +11,8 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { countDetailBody, countLineResponse, uncountedLineResponse } from '../stocktaking/fixtures';
-import { EMPTY_LINE_DRAFTS, setDraftQty, setDraftReason, type LineDrafts } from '../stocktaking/line-draft';
-import { lineStartOf, type LineStart, type LineStarts } from './count-lines';
+import { EMPTY_LINE_DRAFTS, type LineDrafts } from '../stocktaking/line-draft';
+import { lineStartOf, patchLineDraft, type LineStart, type LineStarts } from './count-lines';
 import { CountRowInput, type CountTarget } from './count-row-input';
 import type { StockCountState } from './use-stock-count';
 
@@ -103,11 +103,11 @@ const Harness = ({ target, isReadOnly = false }: { target: CountTarget; isReadOn
     starts,
     changeQty: (line, text) => {
       remember(line);
-      setDrafts((prev) => setDraftQty(prev, line.inventoryCountLineId, text));
+      setDrafts((prev) => patchLineDraft(prev, line, { countedQty: text }));
     },
     changeReason: (line, code) => {
       remember(line);
-      setDrafts((prev) => setDraftReason(prev, line.inventoryCountLineId, code));
+      setDrafts((prev) => patchLineDraft(prev, line, { varianceReason: code }));
     },
     clearDrafts: (lineIds) => {
       setStarts((prev) => {
