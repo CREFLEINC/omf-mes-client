@@ -9,15 +9,11 @@ export const deviceRegistration = {
   checking: '등록 상태를 확인하는 중입니다',
   unregistered: {
     title: '이 기기는 아직 등록되지 않았습니다',
-    description: '관리자 화면의 등록 QR을 스캔하세요. 촬영이 어렵다면 등록 코드를 직접 입력하세요.',
-    /** 어디서 만드는지 알아야 작업자가 관리자에게 무엇을 요청할지 안다. */
-    where: '등록 코드는 관리자가 관리웹 「시스템 관리 › 단말 관리」에서 [등록 토큰 발급]으로 만듭니다.',
   },
   code: {
     label: '등록 코드',
     submit: '등록 코드로 등록',
     switch: '등록 코드 직접 입력',
-    help: '관리웹에서 복사한 등록 코드를 붙여넣거나 입력하세요.',
   },
   camera: {
     start: 'QR 촬영으로 돌아가기',
@@ -25,7 +21,6 @@ export const deviceRegistration = {
     /** 일체형 단말이라 카메라가 없을 수는 없다. 모듈 오류·설정 미적용 쪽이다. */
     unsupported: '이 기기에서 카메라 인식을 쓸 수 없습니다',
     denied: '카메라 권한이 없어 등록 QR을 읽을 수 없습니다',
-    grant: '권한을 허용한 뒤 다시 시도해 주세요.',
   },
   /*
    * 로컬 네트워크 권한이 거절됐을 때. 앱은 이 권한이 실제로 필요한지 모른다 — 도메인 주소도
@@ -36,20 +31,15 @@ export const deviceRegistration = {
    */
   localNetwork: {
     denied: '근처 기기 권한이 없어 사내망에서는 연결되지 않을 수 있습니다',
-    grant: '사내망에서 쓰는 기기라면 권한을 허용한 뒤 다시 시도해 주세요.',
   },
   offline: {
-    title: '연결된 상태에서 등록해야 합니다',
-    description: '등록은 보내서 확인을 받아야 끝납니다. 연결을 확인하고 다시 시도하세요.',
+    title: '연결되지 않아 등록할 수 없습니다',
   },
   receiving: {
     title: '작업자 정보를 받는 중입니다',
-    /** 받기 전에 현장으로 들어가면 오프라인에서 사번을 확인할 수 없다. */
-    description: '작업자 목록을 받고 있습니다. 끝날 때까지 기다려 주세요.',
   },
   rejected: {
     title: '등록 코드를 확인할 수 없습니다',
-    description: '코드를 확인하거나 관리자에게 새 등록 코드를 요청하세요.',
   },
   /*
    * 서버가 받은 코드지만 이 앱용이 아닐 때(POP 단말의 코드). POP 화면의 「POP 단말용 토큰이
@@ -57,7 +47,6 @@ export const deviceRegistration = {
    */
   wrongType: {
     title: '모바일 기기용 등록 코드가 아닙니다',
-    description: '관리자에게 이 기기에 맞는 등록 코드를 요청하세요.',
   },
   retry: '다시 시도',
   terminal: {
@@ -72,8 +61,6 @@ export const deviceRegistration = {
    */
   registered: {
     title: '등록되었습니다',
-    /* 관리웹이 이 값을 단말 코드로 보인다. 여기서만 기기 코드로 부르면 안내와 어긋난다. */
-    confirm: '관리자가 안내한 단말 코드와 같은지 확인하세요',
   },
   signIn: {
     title: '사번 확인',

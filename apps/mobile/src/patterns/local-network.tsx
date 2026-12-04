@@ -122,8 +122,6 @@ export const LocalNetworkNotice = () => {
           {t.retry}
         </Button>
       }
-    >
-      {t.localNetwork.grant}
-    </AlertBanner>
+    />
   );
 };

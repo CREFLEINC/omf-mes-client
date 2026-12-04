@@ -7,42 +7,32 @@ export const deviceRegistration: Translated<typeof ko.deviceRegistration> = {
   checking: 'Đang kiểm tra trạng thái đăng ký',
   unregistered: {
     title: 'Máy này chưa được đăng ký',
-    description:
-      'Quét mã QR đăng ký trên màn hình quản trị. Nếu không quét được, hãy nhập mã đăng ký.',
-    where: 'Quản trị viên tạo mã đăng ký tại Web quản trị 「Quản trị hệ thống › Quản lý thiết bị đầu cuối」 bằng [Phát hành token đăng ký].',
   },
   code: {
     label: 'Mã đăng ký',
     submit: 'Đăng ký bằng mã',
     switch: 'Nhập mã đăng ký trực tiếp',
-    help: 'Dán hoặc nhập mã đăng ký đã sao chép từ Web quản trị.',
   },
   camera: {
     start: 'Quay lại quét QR',
     preparing: 'Đang chuẩn bị camera',
     unsupported: 'Máy này không dùng được nhận dạng camera',
     denied: 'Không có quyền camera nên không đọc được mã QR đăng ký',
-    grant: 'Hãy cấp quyền rồi thử lại.',
   },
   localNetwork: {
     denied: 'Không có quyền Thiết bị ở gần nên có thể không kết nối được trong mạng nội bộ',
-    grant: 'Nếu máy dùng trong mạng nội bộ, hãy cấp quyền rồi thử lại.',
   },
   offline: {
-    title: 'Phải đăng ký khi đang kết nối',
-    description: 'Đăng ký chỉ xong khi gửi đi và được xác nhận. Hãy kiểm tra kết nối rồi thử lại.',
+    title: 'Không có kết nối nên không thể đăng ký',
   },
   receiving: {
     title: 'Đang nhận thông tin nhân viên',
-    description: 'Đang nhận danh sách nhân viên. Hãy đợi cho đến khi xong.',
   },
   rejected: {
     title: 'Không xác nhận được mã đăng ký',
-    description: 'Kiểm tra mã hoặc yêu cầu quản trị viên cấp mã đăng ký mới.',
   },
   wrongType: {
     title: 'Không phải mã đăng ký dành cho máy di động',
-    description: 'Hãy yêu cầu quản trị viên cấp mã đăng ký phù hợp với máy này.',
   },
   retry: 'Thử lại',
   terminal: {
@@ -50,7 +40,6 @@ export const deviceRegistration: Translated<typeof ko.deviceRegistration> = {
   },
   registered: {
     title: 'Đã đăng ký',
-    confirm: 'Hãy đối chiếu với mã máy mà quản trị viên đã báo',
   },
   signIn: {
     title: 'Xác nhận mã nhân viên',

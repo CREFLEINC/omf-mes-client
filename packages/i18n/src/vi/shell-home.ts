@@ -39,6 +39,18 @@ export const shellHome: Translated<typeof ko.shellHome> = {
   settings: {
     label: 'Cài đặt',
     device: 'Thiết bị',
+    server: {
+      label: 'Địa chỉ máy chủ',
+      change: 'Đổi địa chỉ',
+      placeholder: 'IP:cổng',
+      cancel: 'Hủy',
+      save: 'Lưu',
+      saveAnyway: 'Vẫn lưu',
+      checking: 'Đang thử kết nối đến địa chỉ này.',
+      invalid: 'Không đọc được địa chỉ',
+      unreachable: 'Không kết nối được đến địa chỉ này',
+      restore: (address: string) => `Trở về địa chỉ ban đầu (${address})`,
+    },
   },
   resume: {
     label: 'Làm tiếp',

@@ -8,10 +8,12 @@ import { readDeviceModel } from '../../patterns/device-model';
 import { LocalNetworkNotice } from '../../patterns/local-network';
 import { useScreenTitle } from '../../patterns/screen-title';
 import type { QrCamera } from '../../patterns/qr-camera';
+import { ServerAddressSetting } from '../settings/server-address';
 import { useRegistrationFlow } from './registration';
 import './screen.css';
 
 const t = messages.deviceRegistration;
+const server = messages.shellHome.settings.server;
 
 const DeviceInfo = () => {
   const { model, platform } = readDeviceModel(navigator.userAgent);
@@ -24,6 +26,26 @@ const DeviceInfo = () => {
     </section>
   );
 };
+
+/**
+ * 붙은 서버 주소. 등록 전 단말은 설정 화면에 갈 수 없어 여기서 바꾼다 - 서버에 닿지 않으면
+ * 등록 코드도 받을 수 없다.
+ */
+const ServerInfo = () => (
+  <ServerAddressSetting
+    trigger={(open, current) => (
+      <section className="device-registration__info device-registration__server">
+        <div>
+          <h2>{server.label}</h2>
+          <p>{current}</p>
+        </div>
+        <Button variant="outlined" onClick={open}>
+          {server.change}
+        </Button>
+      </section>
+    )}
+  />
+);
 
 /**
  * 미리보기는 웹 화면 뒤에 그려진다. 이 자리를 비워 두지 않으면 카메라가 켜져 있어도
@@ -74,9 +96,7 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
               {t.retry}
             </Button>
           }
-        >
-          {t.offline.description}
-        </AlertBanner>
+        />
       ) : null}
 
       {phase === 'denied' ? (
@@ -88,50 +108,34 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
               {t.retry}
             </Button>
           }
-        >
-          {t.camera.grant}
-        </AlertBanner>
+        />
       ) : null}
 
       {phase === 'unsupported' ? (
         <AlertBanner variant="error" title={t.camera.unsupported} />
       ) : null}
 
-      {phase === 'rejected' ? (
-        <AlertBanner variant="error" title={t.rejected.title}>
-          {t.rejected.description}
-        </AlertBanner>
-      ) : null}
+      {phase === 'rejected' ? <AlertBanner variant="error" title={t.rejected.title} /> : null}
 
-      {phase === 'wrong-type' ? (
-        <AlertBanner variant="error" title={t.wrongType.title}>
-          {t.wrongType.description}
-        </AlertBanner>
-      ) : null}
+      {phase === 'wrong-type' ? <AlertBanner variant="error" title={t.wrongType.title} /> : null}
 
       {/* 등록 자체가 맞았는지를 먼저 본다. 기준정보 수신 표시보다 앞에 둔다. */}
       {phase === 'receiving' && terminal !== null ? (
         <AlertBanner variant="success" title={t.registered.title}>
           {/*
             관리자에게 들은 코드와 눈으로 맞춰 보는 값이다. 문장에 묻히지 않게 둔다.
-            코드가 안 실려 오면 대조할 것이 없으므로 빈 칸과 안내를 함께 숨긴다.
+            코드가 안 실려 오면 대조할 것이 없으므로 빈 칸을 숨긴다. 맞춰 보라는 안내 문장은 두지
+            않는다(사용자 지시 2026-12-04).
           */}
           {terminal.terminalCode === null ? null : (
-            <>
-              <p>
-                <strong>{terminal.terminalCode}</strong>
-              </p>
-              <p>{t.registered.confirm}</p>
-            </>
+            <p>
+              <strong>{terminal.terminalCode}</strong>
+            </p>
           )}
         </AlertBanner>
       ) : null}
 
-      {phase === 'receiving' ? (
-        <AlertBanner variant="info" title={t.receiving.title}>
-          {t.receiving.description}
-        </AlertBanner>
-      ) : null}
+      {phase === 'receiving' ? <AlertBanner variant="info" title={t.receiving.title} /> : null}
 
       {phase !== 'receiving' && !cameraEnabled ? (
         <form
@@ -152,7 +156,6 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
           <Button type="submit" disabled={code.trim() === '' || phase === 'offline'}>
             {t.code.submit}
           </Button>
-          <p>{t.code.help}</p>
         </form>
       ) : null}
 
@@ -169,10 +172,7 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
       ) : null}
 
       {cameraEnabled && (phase === 'preparing' || scanning) ? (
-        <>
-          <CameraWindow scanning={scanning} />
-          <p className="device-registration__guide">{t.unregistered.description}</p>
-        </>
+        <CameraWindow scanning={scanning} />
       ) : null}
 
       {/* 받는 중에는 위 등록 표시가 같은 코드를 보인다. 두 번 보이면 어느 쪽을 볼지 갈린다. */}
@@ -184,8 +184,8 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
         </Card>
       )}
 
-      <p className="device-registration__where">{t.unregistered.where}</p>
       <DeviceInfo />
+      <ServerInfo />
     </div>
   );
 };

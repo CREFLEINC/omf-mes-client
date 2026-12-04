@@ -152,7 +152,9 @@ describe('기기 등록 화면', () => {
     const isSupported = vi.fn(() => Promise.resolve(true));
     const requestPermission = vi.fn(() => Promise.resolve('granted' as const));
     const camera = stubCamera({ isSupported, requestPermission });
-    renderWithProviders(<DeviceRegistrationScreen camera={camera} />, { fetch: createStubFetch([]) });
+    renderWithProviders(<DeviceRegistrationScreen camera={camera} />, {
+      fetch: createStubFetch([]),
+    });
 
     await waitFor(() => expect(camera.opened()).toBe(1));
     expect(isSupported).toHaveBeenCalledTimes(1);
@@ -163,7 +165,9 @@ describe('기기 등록 화면', () => {
 
   it('QR 촬영에서 직접 입력으로 전환하면 카메라를 닫고, 다시 QR로 돌아간다', async () => {
     const camera = stubCamera();
-    renderWithProviders(<DeviceRegistrationScreen camera={camera} />, { fetch: createStubFetch([]) });
+    renderWithProviders(<DeviceRegistrationScreen camera={camera} />, {
+      fetch: createStubFetch([]),
+    });
     await waitFor(() => expect(camera.opened()).toBe(1));
 
     fireEvent.click(screen.getByRole('button', { name: '등록 코드 직접 입력' }));
@@ -179,17 +183,26 @@ describe('기기 등록 화면', () => {
   it('카메라 열림을 기다리는 중 직접 입력으로 바꾸면 늦게 열린 카메라를 닫는다', async () => {
     let finishOpen: ((close: () => Promise<void>) => void) | undefined;
     const close = vi.fn(async () => undefined);
-    const open = vi.fn(() => new Promise<() => Promise<void>>((resolve) => { finishOpen = resolve; }));
+    const open = vi.fn(
+      () =>
+        new Promise<() => Promise<void>>((resolve) => {
+          finishOpen = resolve;
+        }),
+    );
     const camera: QrCamera = {
       isSupported: async () => true,
       requestPermission: async () => 'granted',
       open,
     };
-    renderWithProviders(<DeviceRegistrationScreen camera={camera} />, { fetch: createStubFetch([]) });
+    renderWithProviders(<DeviceRegistrationScreen camera={camera} />, {
+      fetch: createStubFetch([]),
+    });
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole('button', { name: '등록 코드 직접 입력' }));
-    await act(async () => { finishOpen?.(close); });
+    await act(async () => {
+      finishOpen?.(close);
+    });
     await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
     expect(screen.getByLabelText('등록 코드')).toBeInTheDocument();
   });
@@ -197,10 +210,9 @@ describe('기기 등록 화면', () => {
   it('붙여넣은 현재 등록 코드로 명부 저장 뒤 서버 확인을 보낸다', async () => {
     const requestPermission = vi.fn(() => Promise.resolve('granted' as const));
     const confirmations: Request[] = [];
-    renderWithProviders(
-      <DeviceRegistrationScreen camera={stubCamera({ requestPermission })} />,
-      { fetch: createStubFetch(registrationRoutes([worker], [], confirmations)) },
-    );
+    renderWithProviders(<DeviceRegistrationScreen camera={stubCamera({ requestPermission })} />, {
+      fetch: createStubFetch(registrationRoutes([worker], [], confirmations)),
+    });
 
     fireEvent.click(screen.getByRole('button', { name: '등록 코드 직접 입력' }));
     fireEvent.change(screen.getByLabelText('등록 코드'), {
@@ -217,10 +229,9 @@ describe('기기 등록 화면', () => {
 
   it('잘못 붙여넣은 코드는 미등록으로 남기고 카메라를 열지 않는다', async () => {
     const requestPermission = vi.fn(() => Promise.resolve('granted' as const));
-    renderWithProviders(
-      <DeviceRegistrationScreen camera={stubCamera({ requestPermission })} />,
-      { fetch: createStubFetch([]) },
-    );
+    renderWithProviders(<DeviceRegistrationScreen camera={stubCamera({ requestPermission })} />, {
+      fetch: createStubFetch([]),
+    });
     fireEvent.click(screen.getByRole('button', { name: '등록 코드 직접 입력' }));
     fireEvent.change(screen.getByLabelText('등록 코드'), {
       target: { value: '잘못된 등록 코드' },
@@ -237,15 +248,6 @@ describe('기기 등록 화면', () => {
     });
 
     expect(screen.getByRole('heading', { name: '이 기기는 아직 등록되지 않았습니다' }));
-    expect(screen.getByText(/관리웹/)).toBeInTheDocument();
-  });
-
-  it('카메라가 열리면 무엇을 스캔하라고 안내한다', async () => {
-    renderWithProviders(<DeviceRegistrationScreen camera={stubCamera()} />, {
-      fetch: createStubFetch([]),
-    });
-
-    expect(await screen.findByText('관리자 화면의 등록 QR을 스캔하세요. 촬영이 어렵다면 등록 코드를 직접 입력하세요.')).toBeInTheDocument();
   });
 
   it('읽은 QR이 가리키는 단말을 보인다', async () => {
@@ -264,9 +266,10 @@ describe('기기 등록 화면', () => {
 
   /*
    * 미등록 단말에는 대조할 기대값이 없어 틀린 QR 을 기계가 잡을 수 없다. 잡을 수 있는 것은
-   * 사람뿐이고, 사람이 잡으려면 무엇으로 등록됐는지와 무엇과 맞춰 보라는 말이 함께 있어야 한다.
+   * 사람뿐이고, 사람이 잡으려면 무엇으로 등록됐는지 보여야 한다. 맞춰 보라는 안내 문장은 두지
+   * 않는다(사용자 지시 2026-12-04).
    */
-  it('무엇으로 등록됐는지와 확인하라는 말을 함께 보인다', async () => {
+  it('무엇으로 등록됐는지 보인다', async () => {
     const camera = stubCamera();
     renderWithProviders(<DeviceRegistrationScreen camera={camera} />, {
       fetch: createStubFetch(registrationRoutes([worker])),
@@ -277,7 +280,6 @@ describe('기기 등록 화면', () => {
 
     expect(await screen.findByText('등록되었습니다')).toBeInTheDocument();
     expect(screen.getByText('SYN-TERM-01')).toBeInTheDocument();
-    expect(screen.getByText('관리자가 안내한 단말 코드와 같은지 확인하세요')).toBeInTheDocument();
   });
 
   /* 등록 자체가 맞았는지를 먼저 본다. 기준정보를 받는 표시보다 앞에 온다. */
@@ -378,7 +380,7 @@ describe('기기 등록 화면', () => {
     await waitFor(() => expect(camera.opened()).toBe(1));
     camera.read('https://example.test/not-a-token');
 
-    expect(screen.getByText('관리자 화면의 등록 QR을 스캔하세요. 촬영이 어렵다면 등록 코드를 직접 입력하세요.')).toBeInTheDocument();
+    expect(screen.queryByText('등록되었습니다')).not.toBeInTheDocument();
     expect(camera.closed()).toBe(0);
   });
 
@@ -478,7 +480,7 @@ describe('기기 등록 화면', () => {
     await waitFor(() => expect(camera.opened()).toBe(1));
     camera.read(REGISTRATION_TOKEN);
 
-    expect(await screen.findByText('연결된 상태에서 등록해야 합니다')).toBeInTheDocument();
+    expect(await screen.findByText('연결되지 않아 등록할 수 없습니다')).toBeInTheDocument();
     expect(screen.queryByText('등록 코드를 확인할 수 없습니다')).not.toBeInTheDocument();
     expect(keystore.token).toBeNull();
   });
@@ -561,7 +563,7 @@ describe('기기 등록 화면', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: '등록 코드로 등록' }));
 
-    expect(await screen.findByText('연결된 상태에서 등록해야 합니다')).toBeInTheDocument();
+    expect(await screen.findByText('연결되지 않아 등록할 수 없습니다')).toBeInTheDocument();
     expect(screen.queryByText('모바일 기기용 등록 코드가 아닙니다')).not.toBeInTheDocument();
     expect(keystore.token).toBeNull();
   });
@@ -574,8 +576,7 @@ describe('기기 등록 화면', () => {
       fetch: createStubFetch([]),
     });
 
-    expect(await screen.findByText('연결된 상태에서 등록해야 합니다')).toBeInTheDocument();
-    expect(screen.queryByText('관리자 화면의 등록 QR을 스캔하세요. 촬영이 어렵다면 등록 코드를 직접 입력하세요.')).not.toBeInTheDocument();
+    expect(await screen.findByText('연결되지 않아 등록할 수 없습니다')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '등록 코드 직접 입력' }));
     expect(screen.getByLabelText('등록 코드')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '등록 코드로 등록' })).toBeDisabled();
@@ -606,9 +607,7 @@ describe('기기 등록 화면', () => {
     await waitFor(() => expect(camera.opened()).toBe(1));
     camera.fail('카메라를 쓸 수 없습니다');
 
-    expect(
-      await screen.findByText('이 기기에서 카메라 인식을 쓸 수 없습니다'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('이 기기에서 카메라 인식을 쓸 수 없습니다')).toBeInTheDocument();
     /* 쓸 수 없다고 말해 놓고 카메라만 계속 돌면 배터리와 카메라 표시등이 그대로 남는다. */
     expect(camera.closed()).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: '등록 코드 직접 입력' }));

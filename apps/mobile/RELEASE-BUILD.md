@@ -3,23 +3,23 @@
 배포용 APK 를 빌드할 때 참고한다. 디버그 APK 는 개발 기기에서만 동작하므로, 배포에는
 서명된 릴리스 APK 를 사용한다.
 
-| 항목 | 값 |
-| --- | --- |
-| 산출물 | `apps/mobile/android/app/build/outputs/apk/release/app-release.apk` |
-| 패키지 | `com.crefle.omfmes.mobile` |
-| 서명 별칭 | `omf-mes-mobile` |
-| 서명 방식 | v2 + v3 |
-| 지원 단말 | Android 13+ (`minSdk 33`) |
+| 항목      | 값                                                                  |
+| --------- | ------------------------------------------------------------------- |
+| 산출물    | `apps/mobile/android/app/build/outputs/apk/release/app-release.apk` |
+| 패키지    | `com.crefle.omfmes.mobile`                                          |
+| 서명 별칭 | `omf-mes-mobile`                                                    |
+| 서명 방식 | v2 + v3                                                             |
+| 지원 단말 | Android 13+ (`minSdk 33`)                                           |
 
 ## 준비물
 
-| 항목 | 위치 | 구분 |
-| --- | --- | --- |
-| 빌드 스크립트 | `apps/mobile/scripts/release-build.sh` | 저장소 포함 (macOS 전용) |
-| 서명 설정 | `apps/mobile/android/app/build.gradle` | 저장소 포함 |
-| 키스토어 파일 | `~/.secrets/omf-mes-client-android-release.jks` | **별도 준비** |
-| 키스토어 비밀번호 | macOS Keychain `omf-mes-client-android-release-storepass` | **별도 준비** |
-| API 주소 | `apps/mobile/.env.local` | **별도 준비** |
+| 항목              | 위치                                                      | 구분                     |
+| ----------------- | --------------------------------------------------------- | ------------------------ |
+| 빌드 스크립트     | `apps/mobile/scripts/release-build.sh`                    | 저장소 포함 (macOS 전용) |
+| 서명 설정         | `apps/mobile/android/app/build.gradle`                    | 저장소 포함              |
+| 키스토어 파일     | `~/.secrets/omf-mes-client-android-release.jks`           | **별도 준비**            |
+| 키스토어 비밀번호 | macOS Keychain `omf-mes-client-android-release-storepass` | **별도 준비**            |
+| API 주소          | `apps/mobile/.env.local`                                  | **별도 준비**            |
 
 ⛔ **서명 키와 비밀번호를 이 저장소에 두지 않는다.** 공개 저장소다. 키가 유출되면 제3자가
 동일한 서명으로 앱을 배포할 수 있으며, 한 번 push 되면 회수할 수 없다. `build.gradle` 은
@@ -116,16 +116,16 @@ keytool -list -v -keystore omf-mes-client-android-release.jks | grep SHA256
 
 최초 1회만 설치한다. 버전 조합이 맞지 않으면 원인을 파악하기 어려운 빌드 오류가 발생한다.
 
-| 항목 | 버전 | 정의된 위치 |
-| --- | --- | --- |
-| Node.js | 20.19 이상 | `package.json` · `engines` |
-| pnpm | 11.20.0 | `package.json` · `packageManager` |
-| JDK | 21 | 지정 파일 없음 |
-| Gradle | 9.5.0 | wrapper 가 자동 설치 |
-| Android Gradle Plugin | 9.3.2 | `android/build.gradle` |
-| Capacitor | 8.5.0 | `apps/mobile/package.json` |
-| `compileSdk` · `targetSdk` | 37 | `android/variables.gradle` |
-| `minSdk` | 33 | `android/variables.gradle` |
+| 항목                       | 버전       | 정의된 위치                       |
+| -------------------------- | ---------- | --------------------------------- |
+| Node.js                    | 20.19 이상 | `package.json` · `engines`        |
+| pnpm                       | 11.20.0    | `package.json` · `packageManager` |
+| JDK                        | 21         | 지정 파일 없음                    |
+| Gradle                     | 9.5.0      | wrapper 가 자동 설치              |
+| Android Gradle Plugin      | 9.3.2      | `android/build.gradle`            |
+| Capacitor                  | 8.5.0      | `apps/mobile/package.json`        |
+| `compileSdk` · `targetSdk` | 37         | `android/variables.gradle`        |
+| `minSdk`                   | 33         | `android/variables.gradle`        |
 
 ```bash
 # macOS 기준
@@ -155,15 +155,16 @@ VITE_API_BASE_URL=http://<IP>:<PORT>/api
 
 빌드 스크립트와 웹 빌드가 모두 이 값을 참조한다. 명령에 직접 지정하면 그 값이 우선한다.
 
-| 항목 | 위치 |
-| --- | --- |
-| IP · PORT | `apps/mobile/.env.local` 의 `VITE_API_BASE_URL` (예시는 `.env.example`) |
-| 경로 접두 | 동일 값의 끝부분(`/api`). 서버에 접두가 없으면 생략한다 |
-| 버전 | `android/app/build.gradle` 의 `versionCode` · `versionName` |
-| 키스토어 경로 | 환경변수 `OMF_RELEASE_KEYSTORE` (기본 `~/.secrets/...jks`) |
+| 항목          | 위치                                                                    |
+| ------------- | ----------------------------------------------------------------------- |
+| IP · PORT     | `apps/mobile/.env.local` 의 `VITE_API_BASE_URL` (예시는 `.env.example`) |
+| 경로 접두     | 동일 값의 끝부분(`/api`). 서버에 접두가 없으면 생략한다                 |
+| 버전          | `android/app/build.gradle` 의 `versionCode` · `versionName`             |
+| 키스토어 경로 | 환경변수 `OMF_RELEASE_KEYSTORE` (기본 `~/.secrets/...jks`)              |
 
-⚠ **이 값은 빌드 시점에 APK 에 고정된다.** 설치 후에는 변경할 수 없으므로, 주소가 변경되면
-다시 빌드한다. 값을 지정하지 않으면 스크립트가 중단된다. 기본값 `127.0.0.1` 은 단말 자신을
+이 값은 앱의 **처음 서버 주소**다. 설치 후 주소가 바뀌면 다시 빌드하지 않고 단말의
+「설정 › 서버 주소」에서 바꾼다(등록 전 단말은 기기 등록 화면 아래 「주소 바꾸기」). 저장하기 전에
+그 주소로 연결해 보고, 저장하면 앱이 다시 시작된다. 값을 지정하지 않으면 스크립트가 중단된다. 기본값 `127.0.0.1` 은 단말 자신을
 가리키므로 빌드와 설치는 성공하고 조회만 모두 실패한다.
 
 앱 설치 전에 서버 상태를 먼저 확인한다. 인증 없이 호출할 수 있는 경로는 상태 확인 하나다.
@@ -190,7 +191,7 @@ apps/mobile/scripts/release-build.sh
 실행한다. `build.gradle` 은 환경변수만 참조하므로 운영체제 제약이 없다.
 
 ```bash
-# ① 웹 빌드 — 이 시점에 API 주소가 APK 에 고정된다
+# ① 웹 빌드 — 이 시점의 API 주소가 앱의 처음 서버 주소가 된다
 VITE_API_BASE_URL=http://<IP>:<PORT>/api pnpm --filter @omf-mes/mobile build
 
 # ② 평문 HTTP 설정 — http 주소인 경우에만 생성된다. https 면 기존 설정을 지운다
@@ -212,17 +213,22 @@ OMF_RELEASE_KEYSTORE_PASSWORD='<비밀번호>' \
 ⚠ ③을 생략하고 ④만 실행하면 **이전 웹 화면이 포함된 APK** 가 생성된다. 웹 자산과 Capacitor
 플러그인은 저장소에 없고 ③에서 생성된다.
 
-| 환경변수 | 용도 | 기본값 |
-| --- | --- | --- |
-| `OMF_RELEASE_KEYSTORE` | 키스토어 경로 | `~/.secrets/omf-mes-client-android-release.jks` |
-| `OMF_RELEASE_KEY_ALIAS` | 키 별칭 | `omf-mes-mobile` |
-| `OMF_RELEASE_KEYSTORE_PASSWORD` | 키스토어 비밀번호 | 필수 |
-| `VITE_API_BASE_URL` | API 주소·포트 | 필수 |
+| 환경변수                        | 용도              | 기본값                                          |
+| ------------------------------- | ----------------- | ----------------------------------------------- |
+| `OMF_RELEASE_KEYSTORE`          | 키스토어 경로     | `~/.secrets/omf-mes-client-android-release.jks` |
+| `OMF_RELEASE_KEY_ALIAS`         | 키 별칭           | `omf-mes-mobile`                                |
+| `OMF_RELEASE_KEYSTORE_PASSWORD` | 키스토어 비밀번호 | 필수                                            |
+| `VITE_API_BASE_URL`             | API 주소·포트     | 필수                                            |
 
 ## 평문 HTTP
 
 릴리스 빌드는 기본적으로 평문 HTTP 를 차단한다. 설계 결정 20 ① 이 운영 통신을 사내망 전용
-평문으로 정했으므로 허용이 필요하다. 다만 **주소 전체가 아니라 해당 호스트 하나만** 허용한다.
+평문으로 정했으므로 허용이 필요하다.
+
+⚠ 전에는 빌드 주소의 호스트 하나만 허용했다. 서버 주소를 단말에서 바꿀 수 있게 되면서
+**호스트를 가리지 않고 허용한다** — 하나만 열면 단말에서 바꾼 새 IP 가 시스템 정책에 막힌다.
+`network_security_config` 는 IP 대역을 적을 수 없어 좁힐 방법이 없다. 앱이 부르는 곳은 빌드
+주소나 관리자가 단말에서 넣은 주소뿐이다.
 
 `release-network-config.mjs` 가 `VITE_API_BASE_URL` 의 프로토콜을 확인해 `http` 인 경우에만
 아래를 생성한다. `https` 이면 생성하지 않으며 평문은 차단 상태로 유지된다. 이 판정이 릴리스
@@ -230,7 +236,7 @@ OMF_RELEASE_KEYSTORE_PASSWORD='<비밀번호>' \
 
 ```
 android/app/src/release/AndroidManifest.xml
-android/app/src/release/res/xml/network_security_config.xml   ← 호스트 하나만
+android/app/src/release/res/xml/network_security_config.xml   ← 평문 허용
 ```
 
 ⛔ **이 파일들을 커밋하지 않는다.** 사내 호스트가 포함되며 저장소는 공개다.
@@ -251,10 +257,7 @@ node apps/mobile/scripts/release-network-config.mjs \
 ```xml
 <!-- res/xml/network_security_config.xml -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false"><IP></domain>
-    </domain-config>
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>
 ```
 
@@ -269,14 +272,12 @@ node apps/mobile/scripts/release-network-config.mjs \
 </manifest>
 ```
 
-`<domain>` 에는 호스트만 입력한다. 포트는 포함하지 않는다.
-
 ### 허용 계층
 
-| 계층 | 설정 | 범위 제한 |
-| --- | --- | --- |
-| 시스템 정책 | `network_security_config` | **호스트 단위로 제한된다.** 나머지 주소는 차단된다 |
-| WebView 정책 | `allowMixedContent` (`CAP_ALLOW_CLEARTEXT_HTTP`) | 불가. WebView 전체에 적용된다 |
+| 계층         | 설정                                             | 범위 제한                                                                |
+| ------------ | ------------------------------------------------ | ------------------------------------------------------------------------ |
+| 시스템 정책  | `network_security_config`                        | 호스트 단위로 좁힐 수 있지만, 단말에서 주소를 바꿀 수 있어 좁히지 않는다 |
+| WebView 정책 | `allowMixedContent` (`CAP_ALLOW_CLEARTEXT_HTTP`) | 불가. WebView 전체에 적용된다                                            |
 
 앱이 `https://localhost` 에서 동작하므로 두 계층을 모두 허용해야 통신된다. 시스템 정책만
 허용하면 혼합 콘텐츠로 차단되고, WebView 만 허용하면 시스템 정책에서 차단된다.
@@ -316,12 +317,12 @@ $APKSIGNER verify --print-certs $APK
 키는 하나다. `v1`~`v4` 는 **동일한 키를 APK 에 기록하는 형식**의 차이이며, 안드로이드 버전마다
 읽을 수 있는 형식이 다르다. 네 가지를 `build.gradle` 에 모두 명시한다.
 
-| | 사용 | 이유 |
-| --- | :-: | --- |
-| v1 (JAR) | ✗ | `minSdk 33` 미만을 위한 하위 호환이라 대상이 없다 |
-| v2 | ✓ | APK 전체를 서명한다 |
-| v3 | ✓ | **키 교체 계보**를 기록한다. 없으면 이후 키를 교체할 수 없다 |
-| v4 | ✗ | `adb --incremental` 전용. 사내 반입 설치와 무관하다 |
+|          | 사용 | 이유                                                         |
+| -------- | :--: | ------------------------------------------------------------ |
+| v1 (JAR) |  ✗   | `minSdk 33` 미만을 위한 하위 호환이라 대상이 없다            |
+| v2       |  ✓   | APK 전체를 서명한다                                          |
+| v3       |  ✓   | **키 교체 계보**를 기록한다. 없으면 이후 키를 교체할 수 없다 |
+| v4       |  ✗   | `adb --incremental` 전용. 사내 반입 설치와 무관하다          |
 
 ⚠ **네 가지를 모두 명시해야 한다.** AGP 는 아무것도 지정하지 않으면 `minSdk` 를 기준으로
 자동 결정하는데, 하나라도 명시하면 자동 결정을 중단하고 나머지를 비활성화한다.
@@ -340,10 +341,10 @@ $APKSIGNER verify -v --min-sdk-version 33 $APK   # 실제 사용 형식 → v3 �
 
 설계 결정 20 에서 확정된 내용을 따른다.
 
-| | 항목 | 확정 내용 |
-| :-: | --- | --- |
-| ② | 배포 경로 | 사내 반입 설치. USB 로 옮겨 수동 설치하며, 단말에서 「알 수 없는 출처 설치」를 허용해야 한다 |
-| ④ | 갱신 | 덮어쓰기 보존형. **갱신 전 미전송 0건을 확인**한다 |
+|     | 항목      | 확정 내용                                                                                    |
+| :-: | --------- | -------------------------------------------------------------------------------------------- |
+|  ②  | 배포 경로 | 사내 반입 설치. USB 로 옮겨 수동 설치하며, 단말에서 「알 수 없는 출처 설치」를 허용해야 한다 |
+|  ④  | 갱신      | 덮어쓰기 보존형. **갱신 전 미전송 0건을 확인**한다                                           |
 
 덮어쓰기 갱신은 **동일한 키로 서명하고 `versionCode` 를 상향해야** 성립한다. 현재 값은 `1` 이며
 배포할 때마다 `android/app/build.gradle` 에서 올린다. 키가 다르면 설치가 거부되고,
@@ -352,7 +353,7 @@ $APKSIGNER verify -v --min-sdk-version 33 $APK   # 실제 사용 형식 → v3 �
 
 ## 참고
 
-| 항목 | 현재 상태 |
-| --- | --- |
-| 난독화 | `minifyEnabled` 비활성. 설계에 결정이 없다. 활성화하면 Capacitor 플러그인 리플렉션에 영향을 줄 수 있어 별도 확인이 필요하다 |
-| 실기 통신 | APK 에 기록된 네트워크 정책까지 확인했다. 실제 사내 서버와의 통신은 확인하지 않았다 |
+| 항목      | 현재 상태                                                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 난독화    | `minifyEnabled` 비활성. 설계에 결정이 없다. 활성화하면 Capacitor 플러그인 리플렉션에 영향을 줄 수 있어 별도 확인이 필요하다 |
+| 실기 통신 | APK 에 기록된 네트워크 정책까지 확인했다. 실제 사내 서버와의 통신은 확인하지 않았다                                         |

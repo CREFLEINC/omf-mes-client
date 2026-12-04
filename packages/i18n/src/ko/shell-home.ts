@@ -52,6 +52,22 @@ export const shellHome = {
   settings: {
     label: '설정',
     device: '기기',
+    /**
+     * 서버 주소. 빌드 주소가 처음 값이고 단말에서 바꿀 수 있다. 설정 · 기기 등록 · 사번 확인
+     * 화면(서버에 못 닿을 때)에서 연다.
+     */
+    server: {
+      label: '서버 주소',
+      change: '주소 바꾸기',
+      placeholder: 'IP:포트',
+      cancel: '취소',
+      save: '저장',
+      saveAnyway: '그래도 저장',
+      checking: '이 주소로 연결해 보는 중입니다.',
+      invalid: '주소를 읽을 수 없습니다',
+      unreachable: '이 주소로 연결하지 못했습니다',
+      restore: (address: string) => `처음 주소로 되돌리기 (${address})`,
+    },
   },
   /** 적다가 나간 작업. 홈 맨 위에 서서 그 자리로 바로 돌아간다. */
   resume: {

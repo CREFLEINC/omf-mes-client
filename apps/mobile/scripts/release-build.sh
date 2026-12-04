@@ -51,7 +51,7 @@ echo "[1/5] 평문 HTTP 설정"
 CLEARTEXT_HOST="$(node "$HERE/release-network-config.mjs" "$API_BASE_URL" "$MOBILE/android/app/src/release")"
 
 if [ -n "$CLEARTEXT_HOST" ]; then
-  echo "      평문 허용 — $CLEARTEXT_HOST 하나만"
+  echo "      평문 허용 — 모든 호스트(단말에서 서버 주소를 바꿀 수 있어서). 빌드 주소 $CLEARTEXT_HOST"
 else
   echo "      평문 허용 없음 — https 라 열 것이 없다"
 fi
@@ -86,6 +86,6 @@ fi
 echo
 echo "만들었습니다: $APK"
 if [ -n "$CLEARTEXT_HOST" ]; then
-  echo "평문 HTTP 는 $CLEARTEXT_HOST 에만 열려 있습니다. 다른 주소는 막힙니다."
+  echo "처음 서버 주소는 $CLEARTEXT_HOST 입니다. 단말의 설정 › 서버 주소에서 바꿀 수 있습니다."
   echo "그 서버가 CORS 응답 헤더를 주지 않으면 CAP_NATIVE_HTTP=1 도 함께 필요합니다."
 fi

@@ -35,9 +35,7 @@ describe('parseApiUrl', () => {
   });
 
   it('포트와 경로는 호스트에 섞이지 않는다', () => {
-    expect(parseApiUrl('https://mes.example.invalid:8443/api/v2').host).toBe(
-      'mes.example.invalid',
-    );
+    expect(parseApiUrl('https://mes.example.invalid:8443/api/v2').host).toBe('mes.example.invalid');
   });
 
   it.each([
@@ -59,21 +57,15 @@ describe('parseApiUrl', () => {
 });
 
 describe('writeReleaseNetworkConfig — http', () => {
-  it('그 호스트 하나만 평문으로 연다', () => {
+  it('호스트를 가리지 않고 평문을 연다 - 단말에서 서버 주소를 바꿀 수 있다', () => {
     const result = writeReleaseNetworkConfig('http://10.0.2.2:4010/api', releaseSrc);
 
     expect(result).toEqual({ cleartext: true, host: '10.0.2.2' });
 
     const xml = readFileSync(configPath(), 'utf8');
-    expect(xml).toContain('<domain includeSubdomains="false">10.0.2.2</domain>');
-    // 나머지 주소가 함께 열리면 이 단언이 깨진다.
-    expect(xml).toContain('<base-config cleartextTrafficPermitted="false" />');
-    expect(xml.match(/<domain /g)).toHaveLength(1);
-  });
-
-  it('포트는 도메인에 넣지 않는다', () => {
-    writeReleaseNetworkConfig('http://10.0.2.2:4010/api', releaseSrc);
-    expect(readFileSync(configPath(), 'utf8')).not.toContain('4010');
+    // 호스트 하나로 좁히면 단말에서 바꾼 새 IP 가 시스템 정책에 막힌다.
+    expect(xml).toContain('<base-config cleartextTrafficPermitted="true" />');
+    expect(xml).not.toContain('<domain ');
   });
 
   it('매니페스트가 전면 허용 플래그를 지운다', () => {
@@ -104,14 +96,13 @@ describe('writeReleaseNetworkConfig — https', () => {
 });
 
 describe('writeReleaseNetworkConfig — 주소가 바뀔 때', () => {
-  it('앞선 호스트가 남지 않는다', () => {
+  it('앞선 빌드 주소가 남지 않는다', () => {
     writeReleaseNetworkConfig('http://10.0.2.2:4010/api', releaseSrc);
     writeReleaseNetworkConfig('http://10.0.2.99:4010/api', releaseSrc);
 
     const xml = readFileSync(configPath(), 'utf8');
     expect(xml).toContain('10.0.2.99');
-    expect(xml).not.toContain('10.0.2.2<');
-    expect(xml.match(/<domain /g)).toHaveLength(1);
+    expect(xml).not.toContain('10.0.2.2\n');
   });
 });
 
