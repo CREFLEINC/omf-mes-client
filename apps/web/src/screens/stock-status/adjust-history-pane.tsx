@@ -259,33 +259,32 @@ export const AdjustHistoryPane = ({
     return (
       <>
         {/*
-         * 이력 탭은 제목 없이 건수만(사용자 지시 2026-12-04). 「재고 미반영만 보기」는 이 줄 오른쪽 끝의
+         * 이력 탭은 제목 · 건수를 두지 않는다(사용자 지시 2026-12-04). 「재고 미반영만 보기」는 이 줄 오른쪽 끝의
          * 라벨로 누르는 즉시 건다(사용자 지시 2026-12-03 — 검사 조회 판정 라벨과 같은 모양).
+         * 0건이면 라벨을 두지 않는다 — 켜 둔 채 0건이 되면 끌 수 있게 남긴다(사용자 지시 2026-12-03). 라벨이 없으면 줄도 없다.
          */}
-        <div className="po-board-list-head stock-adjust-list-head">
-          {list.data !== undefined && (
-            <span className="po-board-list-count">{t.listCount(list.data.page.total)}</span>
-          )}
-          <span className="stock-adjust-list-actions">
-            {/* 0건이면 라벨을 두지 않는다 — 켜 둔 채 0건이 되면 끌 수 있게 남긴다(사용자 지시 2026-12-03). */}
-            {(pendingOnly || (pendingCount !== undefined && pendingCount > 0)) && (
-              <Chip
-                className="stock-adjust-pending-chip"
-                variant="filter"
-                size="sm"
-                selected={pendingOnly}
-                aria-pressed={pendingOnly}
-                onSelectedChange={() => {
-                  setPendingOnly((current) => !current);
-                  setPage(1);
-                  setPickedId(null);
-                }}
-              >
-                {pendingCount === undefined ? t.pendingOnly : t.pendingOnlyCount(pendingCount)}
-              </Chip>
-            )}
-          </span>
-        </div>
+        {(pendingOnly || (pendingCount !== undefined && pendingCount > 0)) && (
+          <div className="po-board-list-head stock-adjust-list-head">
+            <span className="stock-adjust-list-actions">
+              {
+                <Chip
+                  className="stock-adjust-pending-chip"
+                  variant="filter"
+                  size="sm"
+                  selected={pendingOnly}
+                  aria-pressed={pendingOnly}
+                  onSelectedChange={() => {
+                    setPendingOnly((current) => !current);
+                    setPage(1);
+                    setPickedId(null);
+                  }}
+                >
+                  {pendingCount === undefined ? t.pendingOnly : t.pendingOnlyCount(pendingCount)}
+                </Chip>
+              }
+            </span>
+          </div>
+        )}
         {list.isError ? (
           <LoadErrorBanner error={list.error} onRetry={() => void list.refetch()} />
         ) : list.isPending ? (

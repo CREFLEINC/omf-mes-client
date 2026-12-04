@@ -221,19 +221,20 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       ) : (
         <>
           {/* 「재고 정보」 탭과 같은 틀 — 구획 제목 · 표 · 가는 선으로 가른 결재 진행(사용자 지시 — 디자인 통일). */}
-          {/* 이력 탭은 제목 없이 건수만(사용자 지시 2026-12-04). */}
+          {/* 이력 탭은 제목 · 건수를 두지 않는다(사용자 지시 2026-12-04). */}
           <section className="stock-status-detail-block" aria-label={t.search.listTitle}>
-            <div className="stock-status-detail-head disposal-tab-list-head">
-              <span className="po-board-list-count">
-                {messages.common.paneList.count(total)}
-              </span>
-              {/* 위치별이면 다른 위치 LOT 도 보인다는 안내 — 아이콘에 마우스를 올리면 뜬다(사용자 지시). */}
-              {target.kind === 'row' && target.isLocationView && (
+            {/* 위치별이면 다른 위치 LOT 도 보인다는 안내 — 아이콘에 마우스를 올리면 뜬다(사용자 지시). */}
+            {target.kind === 'row' && target.isLocationView && (
+              <div className="stock-status-detail-head disposal-tab-list-head">
                 <InfoTip text={t.tab.locationNotice} />
-              )}
-            </div>
+              </div>
+            )}
             <div className="stock-status-row-detail-table">
-              <div ref={fit.ref} className="wide-table disposal-issue-table" style={resizable.style}>
+              <div
+                ref={fit.ref}
+                className="wide-table disposal-issue-table"
+                style={resizable.style}
+              >
                 <SelectableTable
                   caption={messages.stockStatus.detailTabs.disposal}
                   columns={fit.columns}

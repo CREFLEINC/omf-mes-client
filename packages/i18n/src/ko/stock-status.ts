@@ -523,7 +523,6 @@ export const stockStatus = {
     /* 라벨 건수는 숫자만(사용자 지시 2026-12-03 — 다른 화면 필터 라벨과 같게). */
     pendingOnlyCount: (count: number): string =>
       `재고 미반영만 보기 ${count.toLocaleString('ko-KR')}`,
-    listCount: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
     table: {
       label: '조정 전표',
       no: '조정 전표번호',
