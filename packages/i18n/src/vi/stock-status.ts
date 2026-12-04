@@ -39,7 +39,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     info: 'Thông tin LOT',
     history: 'Lịch sử nhập xuất',
     disposal: 'Lịch sử hủy',
-    stockInfo: 'Thông tin tồn kho',
+    stockInfo: 'Chi tiết tồn kho',
     adjustHistory: 'Lịch sử điều chỉnh',
   },
   panes: {
@@ -78,7 +78,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
   },
   rowDetail: {
-    info: 'Thông tin tồn kho',
+    info: 'Tóm tắt tồn kho',
     summary: 'Dòng đã chọn',
     lots: 'Tồn kho theo LOT',
     lotNo: 'Số LOT',

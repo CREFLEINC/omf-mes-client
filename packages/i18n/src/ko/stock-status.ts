@@ -50,7 +50,7 @@ export const stockStatus = {
     /* 그 줄의 폐기 전표 · 결재 진행 · [기타출고 처리](omf-all-around#395). */
     disposal: '폐기 이력',
     /* 품목별 · 위치별 첫 탭과 조정 이력 탭(omf-all-around#394). */
-    stockInfo: '재고 정보',
+    stockInfo: '재고 상세',
     adjustHistory: '조정 이력',
   },
   panes: {
@@ -101,7 +101,7 @@ export const stockStatus = {
   /** 품목별 · 위치별에서 고른 줄에 처리 대기 판정이 여럿일 때 고르는 창(omf-all-around#375). */
   /** 품목별 · 위치별에서 고른 줄의 상세(omf-all-around#375). */
   rowDetail: {
-    info: '재고 정보',
+    info: '재고 요약',
     summary: '고른 줄',
     lots: 'LOT별 재고',
     lotNo: 'LOT 번호',
