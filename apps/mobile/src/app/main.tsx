@@ -7,6 +7,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
+import { loadServerAddress } from '../patterns/server-address';
+import { createAppApiClient } from './api';
 import { AppProviders } from './providers';
 
 const container = document.getElementById('root');
@@ -25,9 +27,12 @@ document.title = messages.common.shell.brand;
 
 const { appRouter } = await import('../routes');
 
+/* 단말 설정에서 바꾼 서버 주소가 있으면 그것으로 붙는다. 없으면 빌드 주소. */
+const apiClient = createAppApiClient(await loadServerAddress());
+
 createRoot(container).render(
   <StrictMode>
-    <AppProviders>
+    <AppProviders apiClient={apiClient}>
       <RouterProvider router={appRouter} />
     </AppProviders>
   </StrictMode>,

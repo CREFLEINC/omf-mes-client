@@ -33,11 +33,6 @@
   background: var(--surface-container, transparent);
 }
 
-.device-registration__guide {
-  text-align: center;
-}
-
-.device-registration__where,
 .device-registration__info {
   color: var(--on-surface-muted, inherit);
 }
@@ -51,6 +46,22 @@
 .device-registration__info p {
   margin: 0;
   word-break: break-all;
+}
+
+/* 서버 주소와 바꾸는 단추를 한 줄에 둔다 - 무엇을 바꾸는지 바로 옆에 보인다. */
+.device-registration__server {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+}
+
+.device-registration__server > div {
+  min-width: 0;
+}
+
+.device-registration__server > button {
+  flex: none;
 }
 
 /*
@@ -101,9 +112,4 @@
 .device-registration__code-form {
   display: grid;
   gap: var(--space-2, 8px);
-}
-
-.device-registration__code-form p {
-  margin: 0;
-  color: var(--on-surface-muted, inherit);
 }

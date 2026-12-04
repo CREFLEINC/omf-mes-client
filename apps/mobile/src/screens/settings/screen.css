@@ -44,6 +44,15 @@
   font-weight: 600;
 }
 
+/* 지금 붙은 서버 주소. 이름 칸이 남은 폭을 가져가고 값은 줄이지 않는다 - 주소는 잘리면 못 쓴다. */
+.settings__value {
+  flex: 0 0 auto;
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
+  color: var(--on-surface-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .settings__icon {
   flex: 0 0 auto;
   display: grid;

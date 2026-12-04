@@ -1,7 +1,8 @@
 import { ThemeProvider, ToastProvider } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import type { ApiClient } from '@omf-mes/api-client';
+import { useMemo, type ReactNode } from 'react';
 
 import { ApiClientProvider } from '../patterns/api-context';
 import { DeviceRegistrationProvider } from '../patterns/device-registration';
@@ -11,7 +12,6 @@ import { useRefetchOnRegain } from '../patterns/refetch-on-regain';
 import { TaskDraftProvider } from '../patterns/task-draft';
 import { WorkerSessionProvider } from '../patterns/worker-session';
 import { createOutboxTransport } from './outbox-transport';
-import { apiClient } from './api';
 
 /**
  * 서버 상태 캐시의 기본값.
@@ -35,10 +35,10 @@ export const appQueryDefaults: DefaultOptions = {
 const queryClient = new QueryClient({ defaultOptions: appQueryDefaults });
 
 interface AppProvidersProps {
+  /** 띄울 때 정한 서버 주소로 만든 클라이언트(`main.tsx`). */
+  apiClient: ApiClient;
   children: ReactNode;
 }
-
-const sendOutboxEntry = createOutboxTransport(apiClient);
 
 /*
  * 끊겼다 붙는 자리는 모든 화면에 있다. 조회 캐시 안에서 한 번 듣고 멈춘 것을 다시 받는다 - 화면마다
@@ -50,7 +50,9 @@ const RegainWatch = () => {
   return null;
 };
 
-export const AppProviders = ({ children }: AppProvidersProps) => {
+export const AppProviders = ({ apiClient, children }: AppProvidersProps) => {
+  const sendOutboxEntry = useMemo(() => createOutboxTransport(apiClient), [apiClient]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <RegainWatch />

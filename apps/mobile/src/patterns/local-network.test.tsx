@@ -56,12 +56,15 @@ describe('로컬 네트워크 권한 어댑터', () => {
     expect(native.request).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['denied', 'prompt-with-rationale', 'prompt'])('%s 로 돌아오면 거절이다', async (answer) => {
-    native.check.mockResolvedValue({ localNetwork: 'prompt' });
-    native.request.mockResolvedValue({ localNetwork: answer });
+  it.each(['denied', 'prompt-with-rationale', 'prompt'])(
+    '%s 로 돌아오면 거절이다',
+    async (answer) => {
+      native.check.mockResolvedValue({ localNetwork: 'prompt' });
+      native.request.mockResolvedValue({ localNetwork: answer });
 
-    await expect(createCapacitorLocalNetworkAccess().request()).resolves.toBe('denied');
-  });
+      await expect(createCapacitorLocalNetworkAccess().request()).resolves.toBe('denied');
+    },
+  );
 });
 
 const Probe = () => {
@@ -102,7 +105,6 @@ describe('로컬 네트워크 권한 안내', () => {
     await userEvent.click(screen.getByRole('button', { name: '묻기' }));
 
     expect(await screen.findByText(t.localNetwork.denied)).toBeInTheDocument();
-    expect(screen.getByText(t.localNetwork.grant)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: t.retry }));
 

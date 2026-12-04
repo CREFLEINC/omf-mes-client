@@ -1,0 +1,15 @@
+/* 창 본문의 간격. 디자인 시스템의 본문은 자식 사이를 비워 둔다. */
+.server-address__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.server-address__body p {
+  margin: 0;
+}
+
+/* 되돌리기는 칸 바로 아래 왼쪽에 붙는다 - 글자 단추가 가운데 뜨면 본문과 떨어져 보인다. */
+.server-address__body > button {
+  align-self: flex-start;
+}
