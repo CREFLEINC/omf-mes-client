@@ -121,22 +121,29 @@ describe('WorkOrderTable', () => {
     expect(within(region).getByText('10')).not.toHaveClass('work-order-progress-zero');
   });
 
+  /* 달성률은 숫자만 — 막대는 뺐다(사용자 지시 2026-12-04). 숫자는 서버가 준 값 그대로(L-2). */
   describe('달성률', () => {
-    /* ⛔ 숫자는 서버가 준 값을 그대로 — 막대 길이에서 다시 만들지 않는다(L-2). */
-    it('막대와 서버가 준 숫자를 한 칸에 보인다', () => {
+    it('서버가 준 숫자만 보이고 막대는 그리지 않는다', () => {
       const { region } = renderTable();
-      const bar = within(region).getByRole('progressbar', { name: t.columns.achievementRate });
 
-      expect(bar).toHaveAttribute('aria-valuenow', '95');
       expect(within(region).getByText('95%')).toBeInTheDocument();
+      expect(within(region).queryByRole('progressbar')).not.toBeInTheDocument();
     });
 
-    it('⛔ 받지 못한 달성률에는 막대를 그리지 않는다 — 0% 로 읽히지 않게', () => {
+    it('받지 못한 달성률은 「—」다 — 0% 로 읽히지 않게', () => {
       const { region } = renderTable({
         rows: [row({ achievementPercent: null, achievementRateText: t.blank })],
       });
+      const headers = within(region)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent);
+      const cells = within(within(region).getByRole('row', { name: /SYN-WO-0007/ })).getAllByRole(
+        'cell',
+      );
 
-      expect(within(region).queryByRole('progressbar')).not.toBeInTheDocument();
+      expect(
+        cells[headers.findIndex((header) => header?.startsWith(t.columns.achievementRate))],
+      ).toHaveTextContent(t.blank);
     });
   });
 
@@ -173,6 +180,19 @@ describe('WorkOrderTable', () => {
 
       expect(within(line).getByText('26.08.04 18:00')).not.toHaveClass('work-order-progress-late');
     });
+  });
+
+  /* 계획 시작 열 — 첫 열, 표의 기본 순서(사용자 지시 2026-12-04). */
+  it('계획 시작은 첫 열 「YY.MM.DD HH:mm」 가운데이고, 기본 순서로 오름차순이 걸려 있다', () => {
+    const { region } = renderTable();
+    const headers = within(region).getAllByRole('columnheader');
+
+    expect(headers[0]).toHaveTextContent(t.columns.plannedStartAt);
+    expect(headers[0]).toHaveAttribute('aria-sort', 'ascending');
+    const start = within(within(region).getByRole('row', { name: /SYN-WO-0007/ })).getByText(
+      '26.08.04 08:00',
+    );
+    expect(start.closest('td')).toHaveAttribute('data-align', 'center');
   });
 
   /* 교대 열 — 공정 뒤, 값은 왼쪽(사용자 지시 2026-12-03). 숫자 칸은 오른쪽. */
@@ -228,6 +248,22 @@ describe('WorkOrderTable', () => {
       );
 
       expect(onSort).toHaveBeenCalledWith('workOrderNo');
+    });
+
+    /* DS 표는 내림차순인 머리를 다시 누르면 null 을 준다 — 버리면 그 뒤로 정렬이 멎는다(사용자 제보 2026-12-04). */
+    it('내림차순인 머리를 다시 누르면 그 열을 넘긴다 — 몇 번을 눌러도 정렬이 멎지 않는다', async () => {
+      const { onSort, user, region } = renderTable({
+        sort: { key: 'plannedStartAt', direction: 'desc' },
+      });
+      const header = within(region).getByRole('button', {
+        name: new RegExp(t.columns.plannedStartAt),
+      });
+
+      await user.click(header);
+      await user.click(header);
+
+      expect(onSort).toHaveBeenNthCalledWith(1, 'plannedStartAt');
+      expect(onSort).toHaveBeenNthCalledWith(2, 'plannedStartAt');
     });
 
     it('지금 걸린 순서를 표에 알린다', () => {
@@ -318,9 +354,14 @@ describe('WorkOrderTable', () => {
 
     it('라인이 정해지지 않은 지시는 「—」다', () => {
       const { region } = renderTable({ rows: [row({ productionLineIdText: null })] });
+      const headers = within(region)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent?.trim());
       const line = within(region).getByRole('row', { name: /SYN-WO-0007/ });
 
-      expect(within(line).getAllByRole('cell')[1]).toHaveTextContent(t.blank);
+      expect(
+        within(line).getAllByRole('cell')[headers.indexOf(t.columns.productionLine)],
+      ).toHaveTextContent(t.blank);
     });
   });
 

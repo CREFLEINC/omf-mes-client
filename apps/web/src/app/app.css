@@ -5584,6 +5584,11 @@ dialog.routing-history-dialog {
   width: auto;
 }
 
+/* 흐린 문구는 13px — 「W/O 번호를 입력하세요」 · 「품목코드를 입력하세요」가 칸 폭(약 144px)에 다 든다(사용자 지시 2026-12-04). 입력한 글자는 그대로다. */
+.work-order-progress-filter input::placeholder {
+  font-size: 13px;
+}
+
 /*
  * 라인 선택 칸 — 생산라인명만이라 15rem 고정(사용자 지시 2026-12-03). 조회 줄 선택 칸 공용 176px 규칙과 글자 줄임 표식이 거는
  * 참조 선택 칸 규칙(24rem)보다 무거워야 이긴다. 이보다 긴 이름은 글자를 줄인다.
@@ -5779,29 +5784,6 @@ dialog.routing-history-dialog {
 /* 넘긴 계획 종료 · 지연 건수 — 이 화면에서 빨강은 지연 하나를 가리킨다(C-19). */
 .work-order-progress-late {
   color: var(--semantic-error-text);
-}
-
-/*
- * 달성률 한 칸 — 막대와 숫자를 한 줄에(C-16). 숫자 자리는 고정해 막대 끝이 줄마다 맞는다. 막대와 숫자 사이는 좁게
- * (사용자 지시 2026-12-03) — 숫자 자리도 「100%」가 겨우 드는 폭.
- */
-.work-order-progress-rate {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  vertical-align: middle;
-}
-
-.work-order-progress-rate-bar {
-  flex: 0 0 auto;
-  width: 4.5rem;
-}
-
-/* 숫자는 막대 바로 옆 — 짧은 값(0%)도 막대와 떨어지지 않는다. 자리 폭은 「100%」만큼 잡아 칸 끝이 줄마다 같다. */
-.work-order-progress-rate-text {
-  min-width: 2.5rem;
-  font-variant-numeric: tabular-nums;
-  text-align: start;
 }
 
 /* 일정 보기 — 범례. */

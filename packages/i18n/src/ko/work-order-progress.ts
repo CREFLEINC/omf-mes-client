@@ -17,8 +17,9 @@ export const workOrderProgress = {
   filters: {
     legend: '조회 조건',
     period: '기간',
-    from: '시작일',
-    to: '종료일',
+    /** 기간은 W/O 의 계획 시작일이다(계약의 `plannedStartFrom` · `plannedStartTo`, 사용자 지시 2026-12-04). W/O 마감 · ERP W/O 와 같은 이름. */
+    from: '계획 시작일(부터)',
+    to: '계획 시작일(까지)',
     productionLine: '라인',
     keyword: 'W/O 번호',
     keywordPlaceholder: 'W/O 번호를 입력하세요',
@@ -41,9 +42,9 @@ export const workOrderProgress = {
     all: '전체',
 
     /** L-3 — 비울 수 없다. 그래서 「왜 막혔나」가 아니라 「무엇을 채우면 되나」를 적는다. */
-    periodRequired: '시작일과 종료일을 모두 고르세요.',
+    periodRequired: '계획 시작일 기간의 두 날짜를 모두 고르세요.',
     periodInvalid: '달력에 없는 날짜입니다. 다시 고르세요.',
-    periodReversed: '시작일이 종료일보다 뒤입니다. 두 날짜를 바꿔 주세요.',
+    periodReversed: '계획 시작일(부터)이 (까지)보다 뒤입니다. 두 날짜를 바꿔 주세요.',
 
     /**
      * ⛔ 넓은 기간을 **막지 않는다** — 넓게 봐야 하는 일이 실제로 있다. 느려질 수 있다는
@@ -88,6 +89,8 @@ export const workOrderProgress = {
       reworkQty: '재작업',
       achievementRate: '달성률',
       statusCode: '상태',
+      /* 계획 시작 — 계획 종료 앞, 표의 기본 순서(사용자 지시 2026-12-04 「W/O 번호 말고 계획 시작일로 정렬」). */
+      plannedStartAt: '계획 시작',
       plannedEndAt: '계획 종료',
     },
 

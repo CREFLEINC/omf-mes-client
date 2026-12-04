@@ -42,8 +42,8 @@ describe('정렬 키 제한 — L-4', () => {
     expect(parseSort(raw, NARROW)).toEqual({ key: 'workOrderNo', direction: 'asc' });
   });
 
-  it('기본 순서가 계약의 기본값과 같다', () => {
-    expect(DEFAULT_SORT).toEqual({ key: 'priorityNo', direction: 'asc' });
+  it('기본 순서는 계획 시작이 이른 것부터다(사용자 지시 2026-12-04)', () => {
+    expect(DEFAULT_SORT).toEqual({ key: 'plannedStartAt', direction: 'asc' });
   });
 });
 
@@ -86,7 +86,9 @@ describe('toSortParam', () => {
 
   /* 문이 둘이어야 하나가 무너져도 남는다 — 주소를 손으로 고쳐 넣는 길이 있다. */
   it('⛔ 넓은 기간에 달성률 정렬이 들어와도 기본 순서로 나간다', () => {
-    expect(toSortParam({ key: 'achievementRate', direction: 'desc' }, WIDE)).toBe('priorityNo,asc');
+    expect(toSortParam({ key: 'achievementRate', direction: 'desc' }, WIDE)).toBe(
+      'plannedStartAt,asc',
+    );
   });
 
   it('기간이 좁으면 달성률 정렬을 그대로 내보낸다', () => {
