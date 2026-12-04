@@ -12,16 +12,9 @@ import { type MasterDataPlant, plantIdQuery } from '../../patterns/master-data-p
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
 import { PagedSelect } from '../../patterns/select';
-import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
-import {
-  type ItemRevisionSummary,
-  type ItemStatusChip,
-  toStatusFilters,
-  useItemStatusCounts,
-} from './queries';
+import { type ItemRevisionSummary } from './queries';
 import type { Item, ItemFilters } from './types';
 import { resolveRoutingStatus } from './routing-status';
-import { centerColumns } from './table-align';
 
 const t = messages.routing;
 
@@ -184,66 +177,6 @@ export const ItemFilterBar = ({
   );
 };
 
-const STATUS_CHIPS: readonly { value: ItemStatusChip; label: string }[] = [
-  { value: 'DRAFT', label: t.values.draft },
-  { value: 'CONFIRMED', label: t.values.confirmed },
-  { value: 'OBSOLETE', label: t.values.obsolete },
-  { value: 'NONE', label: t.values.unregistered },
-];
-
-const selectedStatusChip = (filters: ItemFilters): ItemStatusChip =>
-  filters.onlyWithoutRouting ? 'NONE' : filters.latestStatus;
-
-/**
- * 진행 상태 칩 「작성중 N · 확정 N · 폐기 N · 미등록 N」(사용자 지시 · #231) — 검사 조회·판정의 판정 칩과 같은 자리 · 모양.
- * 누르면 그 상태로 바로 거르고, 고른 칩을 다시 누르면 거르기를 푼다. 건수는 지금 검색어로 센다. 탭 묶음 밖이면 조회 상자 위에 선다.
- */
-export const ItemStatusChips = ({
-  appliedFilters,
-  onApplyFilters,
-  plant = UNRESTRICTED,
-}: ItemFilterBarProps) => {
-  const target = useHubActionsTarget();
-  const counts = useItemStatusCounts(
-    appliedFilters.q,
-    STATUS_CHIPS.map((chip) => chip.value),
-    plant.plantId,
-    !plant.isChecking,
-  );
-  const selected = selectedStatusChip(appliedFilters);
-  const group = (
-    <div className="inspection-hub-counts" role="group" aria-label={t.fields.progressStatus}>
-      {STATUS_CHIPS.map((chip, index) => {
-        const isActive = selected === chip.value;
-        const count = counts[index];
-        /* 0건 칩은 감춘다 — 걸린 칩은 남겨 풀 수 있게(사용자 지시 2026-11-24). */
-        if (count === 0 && !isActive) return null;
-        return (
-          <Chip
-            key={chip.value}
-            variant="filter"
-            size="sm"
-            selected={isActive}
-            aria-pressed={isActive}
-            /* 고른 칩을 한 번 더 누르면 거르기를 푼다 — 「전체」 칩을 두지 않는다(사용자 지시 · #231). */
-            onSelectedChange={() =>
-              onApplyFilters({
-                ...appliedFilters,
-                ...toStatusFilters(isActive ? '' : chip.value),
-              })
-            }
-          >
-            {count === undefined
-              ? chip.label
-              : messages.common.inspectionHub.count(chip.label, count)}
-          </Chip>
-        );
-      })}
-    </div>
-  );
-  return target === null ? group : <HubActions target={target}>{group}</HubActions>;
-};
-
 /** 품목 목록 — Routing은 품목에 매달리므로 이 선택이 화면 전체의 출발점이다. */
 export const ItemPane = ({
   items,
@@ -300,6 +233,7 @@ export const ItemPane = ({
     {
       key: 'progressStatus',
       header: t.fields.progressStatus,
+      align: 'center',
       width: '88px',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);
@@ -324,6 +258,7 @@ export const ItemPane = ({
     {
       key: 'revisionCount',
       header: t.fields.revisionCount,
+      align: 'end',
       width: '80px',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);
@@ -344,7 +279,7 @@ export const ItemPane = ({
   ];
 
   /* 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다(표 공통 · #231). */
-  const ordered = useColumnOrder('omf-mes:routing:item-columns:order', centerColumns(columns));
+  const ordered = useColumnOrder('omf-mes:routing:item-columns:order', columns);
   const resizable = useColumnWidths('omf-mes:routing:item-columns', ordered, { fitContent: true });
   /* 상자 폭을 넘지 않는다 — 넓혀 둔 열이 많으면 비율대로 줄여 맞춘다. 더 넓히면 표 안에서 가로로 구른다. */
   const fit = useFitColumns(resizable.columns, { scrollX: true });

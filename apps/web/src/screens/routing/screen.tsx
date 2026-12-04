@@ -28,18 +28,14 @@ import {
   useFitToViewport,
   usePaneSplit,
 } from '../../patterns/po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { useSession } from '../../patterns/session';
 import { toWebAccess } from '../../patterns/web-access';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { DependencyDialog } from './dependency-dialog';
 import { HeaderPane } from './header-pane';
 import { ROUTING_HEADER_FORM_FIELDS, validateRoutingHeader } from './header-validation';
-import { ItemFilterBar, ItemPane, ItemStatusChips } from './item-pane';
+import { ItemFilterBar, ItemPane } from './item-pane';
 import { DiscardDialog, LeaveGuard } from './leave-guard';
 import {
   emptyHeaderFormValues,
@@ -1210,6 +1206,8 @@ const RoutingWorkspace = () => {
     onToggle: split.toggleCollapsed,
     collapseLabel: hubText.listCollapse,
     expandLabel: hubText.listExpand,
+    detail: split.detail,
+    layout: layout.control,
     count: itemList.data?.page.total,
   };
   return (
@@ -1230,9 +1228,6 @@ const RoutingWorkspace = () => {
           }}
         />
       )}
-      {/* 진행 상태 칩은 탭 줄에서 배치 단추 왼쪽 — 먼저 그려야 같은 자리에서 앞에 선다(사용자 지시 · #231). */}
-      <ItemStatusChips appliedFilters={filters} onApplyFilters={handleApplyFilters} plant={plant} />
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
 
       {/* 조회 조건 — 검사 조회·판정처럼 목록과 다른 상자에 둔다(#231). */}
       <section

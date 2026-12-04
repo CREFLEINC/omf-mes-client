@@ -35,7 +35,6 @@ import {
 import {
   PaneHeightSplitter,
   QUALITY_STANDARD_ORIENTATION_KEY,
-  SplitOrientationToggle,
   useSplitOrientation,
 } from '../../patterns/split-orientation';
 import { runRequest, toApiError } from '../../patterns/request';
@@ -111,7 +110,6 @@ import {
   useInspectionPlanDetail,
   useInspectionPlanList,
   useLatestVersionStatuses,
-  usePlanUsageCounts,
   useInspectionPlanVersionDetail,
   useInspectionPlanVersionList,
   useCodeValueOptions,
@@ -143,7 +141,6 @@ import {
 } from './version-mappers';
 import type { CompareLabels } from './version-compare';
 import { VersionCompareDialog } from './version-compare-dialog';
-import { UsageChips, usageOf, withUsage } from './usage-chips';
 import { useVersionDrawingDraft, VersionDrawings } from './version-drawings';
 import { VersionHistoryTable } from './version-history-table';
 import { VersionBar } from './version-bar';
@@ -309,6 +306,8 @@ export const InspectionStandardScreen = () => {
     onToggle: split.toggleCollapsed,
     collapseLabel: t.panes.listCollapse,
     expandLabel: t.panes.listExpand,
+    detail: split.detail,
+    layout: layout.control,
   };
   /* 「기본 정보 수정」 창 · 버전 내용 탭(검사 항목 / 버전 설정 / 이력) — omf-all-around#196. */
   const [isPlanEditOpen, setIsPlanEditOpen] = useState(false);
@@ -352,7 +351,6 @@ export const InspectionStandardScreen = () => {
   const plant = useMasterDataPlant();
   const planList = useInspectionPlanList(filters, page, pageSize, plant);
   /* 사용 여부 칩은 탭 막대가 있든 없든 선다(omf-all-around#357) — 건수도 늘 센다. */
-  const usageCounts = usePlanUsageCounts(filters, true, plant);
 
   /** 엑셀 올리기 창. `null` 이면 닫혀 있다 — 파일과 결과는 창이 닫히면 함께 버린다. */
   const [importState, setImportState] = useState<{
@@ -2552,33 +2550,6 @@ export const InspectionStandardScreen = () => {
           }}
         />
       )}
-      {/* 탭 줄 오른쪽 — 사용 여부 칩 다음에 좌우 · 상하 배치(사용자 지시 · #208). 그린 순서대로 선다. */}
-      <UsageChips
-        counts={usageCounts.data ?? null}
-        value={usageOf(filters)}
-        onChange={(usage) => applyFilters(withUsage(filters, usage))}
-      />
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
-      {/*
-       * 탭 막대가 없으면 사용 여부 칩 · 배치 단추만 오른쪽 끝 한 줄에 둔다(omf-all-around#357).
-       * 화면 제목 · 경로(「품질 관리 > 검사기준 등록」)는 두지 않는다 — 사이드바 「검사 기준 관리」가 말한다(사용자 지시).
-       */}
-      {hub === null && (
-        <div className="inspection-standard-head-actions">
-          <UsageChips
-            counts={usageCounts.data ?? null}
-            value={usageOf(filters)}
-            onChange={(usage) => applyFilters(withUsage(filters, usage))}
-            inline
-          />
-          <SplitOrientationToggle
-            orientation={layout.orientation}
-            onChange={layout.change}
-            inline
-          />
-        </div>
-      )}
-
       {/* 조회 조건 — 검사 조회·판정처럼 목록과 다른 카드에 둔다. */}
       <section ref={aboveRef} className="pane inspection-standard-search" role="search">
         <PlanFilterBar

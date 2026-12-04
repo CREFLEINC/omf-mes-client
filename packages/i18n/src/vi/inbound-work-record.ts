@@ -6,15 +6,12 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
   noPlant: 'Không có nhà máy đang dùng.',
   filters: {
     label: 'Điều kiện tra cứu',
-    plant: 'Nhà máy',
     periodFrom: 'Từ ngày nhập hàng',
     periodTo: 'Đến ngày nhập hàng',
     supplier: 'Nhà cung cấp',
     supplierAll: 'Tất cả',
     query: 'Mặt hàng · LOT nhập hàng',
     queryPlaceholder: 'Mã · tên mặt hàng, số IL',
-    chipPlant: (value: string): string => `Nhà máy: ${value}`,
-    chipRemovePlant: 'Bỏ điều kiện nhà máy',
   },
   views: {
     label: 'Chế độ xem',

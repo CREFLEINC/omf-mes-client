@@ -271,7 +271,7 @@ export const ArrivalView = ({
                     aria-selected={checked.has(row.goodsIssueId)}
                     onClick={() => setReceiving(row)}
                   >
-                    <td onClick={(event) => event.stopPropagation()}>
+                    <td data-align="center" onClick={(event) => event.stopPropagation()}>
                       <Checkbox
                         aria-label={ta.selectRow(row.goodsIssueNo)}
                         checked={checked.has(row.goodsIssueId)}
@@ -280,7 +280,7 @@ export const ArrivalView = ({
                     </td>
                     <td className="replenishment-code">{row.goodsIssueNo}</td>
                     <td className="replenishment-code">{row.issueRequestNo}</td>
-                    <td>
+                    <td data-align="center">
                       <OriginChip origin={row.replenishmentOriginCode} />
                     </td>
                     <td>{row.productionWarehouseName}</td>
@@ -288,7 +288,7 @@ export const ArrivalView = ({
                       {locationNames.get(row.destinationLocationId) ?? row.destinationLocationCode}
                     </td>
                     <td className="is-wrap">{itemCell(row)}</td>
-                    <td className="is-number">
+                    <td data-align="end" className="is-number">
                       {/* 한 품목(여러 LOT 포함)이면 출고 수량 합, 여러 품목이면 단위가 갈려 더하지 않는다. */}
                       {distinctItems(row) === 1 && only !== undefined
                         ? qtyWithUom(
@@ -297,11 +297,11 @@ export const ArrivalView = ({
                           )
                         : t.common.none}
                     </td>
-                    <td>{plantMinute(row.issuedAt)}</td>
-                    <td className={late ? 'replenishment-late' : undefined}>
+                    <td data-align="center">{plantMinute(row.issuedAt)}</td>
+                    <td data-align="end" className={late ? 'replenishment-late' : undefined}>
                       {ta.elapsed(row.elapsedDays)}
                     </td>
-                    <td>
+                    <td data-align="center">
                       <Button
                         variant="outlined"
                         size="sm"

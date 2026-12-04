@@ -110,7 +110,6 @@ export const RouteListPane = ({
     },
     {
       key: 'businessUnit',
-      align: 'center',
       header: t.fields.businessUnit,
       width: ROUTE_COLUMN_WIDTH.businessUnit,
       render: (row) => businessUnitLabel(row.businessUnitId),
@@ -119,7 +118,7 @@ export const RouteListPane = ({
       key: 'stepCount',
       header: t.fields.stepCount,
       width: ROUTE_COLUMN_WIDTH.stepCount,
-      align: 'center',
+      align: 'end',
       /* 단계가 0이면 그 유형의 상신이 거부된다 — 수치가 아니라 사실로 읽혀야 한다. */
       render: (row) => (row.stepCount === 0 ? t.values.noSteps : String(row.stepCount)),
     },
@@ -127,7 +126,7 @@ export const RouteListPane = ({
       key: 'inProgressCount',
       header: t.fields.inProgressCount,
       width: ROUTE_COLUMN_WIDTH.inProgressCount,
-      align: 'center',
+      align: 'end',
       render: (row) => String(row.inProgressCount),
     },
     {

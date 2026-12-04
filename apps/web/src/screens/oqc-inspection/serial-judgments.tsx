@@ -83,6 +83,7 @@ export const SerialJudgments = ({
     {
       key: 'previous',
       header: j.columns.previous,
+      align: 'center',
       render: (row) =>
         row.previous === undefined ? (
           ''
@@ -95,6 +96,7 @@ export const SerialJudgments = ({
     {
       key: 'judgment',
       header: j.columns.judgment,
+      align: 'center',
       width: '200px',
       render: (row) => (
         <span className="form-actions">

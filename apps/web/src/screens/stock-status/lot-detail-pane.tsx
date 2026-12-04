@@ -43,6 +43,7 @@ const buildIdentifierColumns = (
 ): Column<LotExternalIdentifierView>[] => [
   {
     key: 'identifierTypeCode',
+    align: 'center',
     header: t.detail.identifierType,
     width: IDENTIFIER_WIDTH.type,
     /* 아는 코드는 이름으로(「공급사 LOT」), 모르는 코드는 지어내지 않고 코드 그대로(omf-all-around#405). */

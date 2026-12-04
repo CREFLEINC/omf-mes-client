@@ -11,7 +11,12 @@ const optional = (value: string | null): string =>
   value === null || value.trim() === '' ? t.table.notAvailable : value;
 
 const columns: Column<CalibrationView>[] = [
-  { key: 'performedOn', header: t.table.performedOn, render: (row) => row.performedOn },
+  {
+    key: 'performedOn',
+    header: t.table.performedOn,
+    align: 'center',
+    render: (row) => row.performedOn,
+  },
   {
     key: 'equipmentCode',
     header: t.table.equipment,
@@ -20,15 +25,22 @@ const columns: Column<CalibrationView>[] = [
   {
     key: 'historyTypeCode',
     header: t.table.historyType,
+    align: 'center',
     /* 이름을 못 찾으면 코드를 그대로 보인다 — 「알 수 없음」은 담당자에게 전할 단서를 지운다. */
     render: (row) => codeLabel(row.historyTypeCode, PLACEHOLDER_HISTORY_TYPES),
   },
   {
     key: 'resultCode',
     header: t.table.result,
+    align: 'center',
     render: (row) => codeLabel(row.resultCode, PLACEHOLDER_RESULT_CODES),
   },
-  { key: 'nextDueOn', header: t.table.nextDueOn, render: (row) => optional(row.nextDueOn) },
+  {
+    key: 'nextDueOn',
+    header: t.table.nextDueOn,
+    align: 'center',
+    render: (row) => optional(row.nextDueOn),
+  },
   {
     key: 'certificateNo',
     header: t.table.certificateNo,

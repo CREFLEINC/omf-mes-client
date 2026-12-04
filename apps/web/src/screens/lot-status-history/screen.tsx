@@ -3,14 +3,9 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { usePageHub } from '../../patterns/page-hub';
 import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import {
   ALL_LOT_TYPES,
   EMPTY_HISTORY_FILTERS,
@@ -41,8 +36,7 @@ import { LotDetailPane } from './lot-detail-pane';
 import { LotFilterBar, type FilterOption } from './lot-filter-bar';
 import { useLotStatusOptions, useLotTypeOptions, type LotCodeOption } from './options';
 import { useWarehouseReferenceOptions, type ReferenceOption } from './reference-options';
-import { useLotActorOptions, useLotHistoryTimeline, useLotStatusSummary } from './queries';
-import { entryStatusCode } from './timeline';
+import { useLotActorOptions, useLotHistoryTimeline } from './queries';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 
 const t = messages.lotStatusHistory;
@@ -53,61 +47,6 @@ const MODES: readonly ScreenMode[] = ['lot', 'history'];
 /* 좌우 · 상하 배치는 검사 조회·판정 묶음과 따로 기억한다. */
 const LOT_STATUS_ORIENTATION_KEY = 'omf-mes:lot-status:split-orientation';
 const LOT_STATUS_HISTORY_ORIENTATION_KEY = 'omf-mes:lot-status-history:split-orientation';
-
-interface StatusChipsProps {
-  options: readonly FilterOption[];
-  /** 상태별 LOT 건수(상태 조건을 뺀 같은 조회). 아직 모르면 `undefined` — 건수 없이 이름만. */
-  counts: ReadonlyMap<string, number> | undefined;
-  value: string;
-  note?: string;
-  /** 잠근다 — LOT 상태 변경 탭이 확인 창을 띄운 동안. */
-  disabled?: boolean;
-  onChange: (status: string) => void;
-}
-
-/**
- * 현재 상태 단추 — 조회 카드 위쪽 줄에서 누르면 바로 그 상태로 거른다(사용자 2026-10-30). 조건 줄의 현재 상태 칸을
- * 대신한다. 「전체」 단추는 두지 않는다 — 고른 단추를 다시 누르면 상태 조건을 푼다. 0건 단추는 감춘다(고른 단추는 남긴다 ·
- * 사용자 지시 2026-11-24).
- */
-export const StatusChips = ({
-  options,
-  counts,
-  value,
-  note,
-  disabled,
-  onChange,
-}: StatusChipsProps) => (
-  /* 눈에 보이는 「현재 상태」 글자는 두지 않는다(사용자 2026-10-30) — 이름은 화면 읽기용으로만 남긴다. */
-  <div className="lot-status-status-chips" role="group" aria-label={t.lotFilter.fields.status}>
-    {options
-      .filter(
-        (option) =>
-          value === option.value || counts === undefined || (counts.get(option.value) ?? 0) > 0,
-      )
-      .map((option) => (
-        <Chip
-          key={option.value}
-          variant="filter"
-          size="sm"
-          selected={value === option.value}
-          disabled={disabled}
-          onSelectedChange={() => {
-            onChange(value === option.value ? '' : option.value);
-          }}
-        >
-          {option.label}
-          {/* 건수도 함께(사용자 2026-10-30) — 「N건」(사용자 지시 2026-11-24). */}
-          {counts !== undefined && (
-            <span className="lot-status-chip-count">
-              {t.values.chipCount(counts.get(option.value) ?? 0)}
-            </span>
-          )}
-        </Chip>
-      ))}
-    {note !== undefined && <span className="field-note">{note}</span>}
-  </div>
-);
 
 interface ModeSwitchProps {
   mode: ScreenMode;
@@ -163,19 +102,6 @@ const toReferenceOptions = (items: readonly ReferenceOption[] | undefined): Filt
     label: inactiveLabel(item.label, item.isActive),
   })) ?? [];
 
-interface OptionState {
-  isPending: boolean;
-  isError: boolean;
-  data?: { isTruncated: boolean };
-}
-
-const optionNote = (state: OptionState, name: string): string | undefined => {
-  if (state.isPending) return t.optionNotes.loading(name);
-  if (state.isError) return t.optionNotes.failed(name);
-  if (state.data?.isTruncated === true) return t.optionNotes.truncated(name);
-  return undefined;
-};
-
 interface LotModeProps {
   modeSwitch: ReactNode;
   filters: LotFilters;
@@ -212,66 +138,19 @@ const LotMode = ({
   const [listTotal, setListTotal] = useState<number | undefined>(undefined);
   const layout = useSplitOrientation(LOT_STATUS_ORIENTATION_KEY);
 
-  const lotStatusNote =
-    lotStatuses.data?.isSeeded === false
-      ? t.lotFilter.notes.lotStatusUnseeded
-      : optionNote(lotStatuses, t.lotFilter.fields.status);
-
-  /* 칩 건수는 상태 조건만 뺀 같은 조회의 요약이다 — 한 상태를 골라도 다른 상태 건수가 0 이 되지 않게. */
-  const chipSummary = useLotStatusSummary({
-    ...filters,
-    status: '',
-    lotType: filters.lotType === '' ? ALL_LOT_TYPES : filters.lotType,
-  });
-  const chipCounts = useMemo(() => {
-    if (chipSummary.data === undefined) return undefined;
-    const counts = new Map<string, number>();
-    for (const row of chipSummary.data.counts) {
-      counts.set(row.statusCode, (counts.get(row.statusCode) ?? 0) + row.lotCount);
-    }
-    return counts;
-  }, [chipSummary.data]);
-  const hubTarget = useHubActionsTarget();
-  const statusChips = (
-    <StatusChips
-      options={toCodeOptions(lotStatuses.data?.items)}
-      counts={chipCounts}
-      value={filters.status}
-      note={lotStatusNote}
-      onChange={(status) =>
-        onSearch({
-          ...filters,
-          status,
-          /* 아직 조회 전이면 유형은 「전체」로 조회한다 — 조회 단추와 같다. */
-          lotType: filters.lotType === '' ? ALL_LOT_TYPES : filters.lotType,
-        })
-      }
-    />
-  );
-
   const listCollapse = {
     collapsed: split.collapsed,
     onToggle: split.toggleCollapsed,
     collapseLabel: hubText.listCollapse,
     expandLabel: hubText.listExpand,
+    detail: split.detail,
+    layout: layout.control,
     count: listTotal,
   };
   return (
     <div className="lot-status-workspace">
-      {/*
-       * 현재 상태 단추는 탭 막대 오른쪽, 좌우 · 상하 배치 단추 왼쪽이다(사용자 2026-10-30). 탭 막대가 없으면(묶음 밖)
-       * 조회 카드 위쪽 줄에 둔다.
-       */}
-      {hubTarget !== null && <HubActions target={hubTarget}>{statusChips}</HubActions>}
-      {/* 좌우 · 상하 배치 단추 — 탭 막대 오른쪽 끝(검사 조회·판정과 같다 · 사용자 2026-10-30). */}
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       <section ref={aboveRef} className="pane lot-status-search" aria-label={t.lotFilter.pane}>
-        {(modeSwitch !== null || hubTarget === null) && (
-          <div className="lot-status-search-head">
-            {modeSwitch}
-            {hubTarget === null && statusChips}
-          </div>
-        )}
+        {modeSwitch !== null && <div className="lot-status-search-head">{modeSwitch}</div>}
         <LotFilterBar
           appliedFilters={filters}
           lotTypeOptions={toCodeOptions(lotTypes.data?.items)}
@@ -390,54 +269,23 @@ const HistoryMode = ({
   const [listTotal, setListTotal] = useState<number | undefined>(undefined);
   const layout = useSplitOrientation(LOT_STATUS_HISTORY_ORIENTATION_KEY);
   const [selected, setSelected] = useState<{ key: string; lotId: number } | null>(null);
-  /*
-   * 상태 칩 — LOT 현황처럼 탭 막대 오른쪽에서 상태로 거른다(사용자 2026-11-02). 받은 이력 안에서 거르므로 다시 부르지
-   * 않는다. 건수는 줄이 말하는 상태(상태 변경은 바뀐 뒤, 보류는 그 뒤 LOT 상태)별이다.
-   */
-  const [statusFilter, setStatusFilter] = useState('');
+  /* 이력을 상태로 거르던 탭 줄 칩은 걷었다(사용자 지시 2026-12-04) — 받은 이력을 다 보인다. */
+  const statusFilter = '';
   const offsetMinutes = -new Date().getTimezoneOffset();
   const history = useLotHistoryTimeline(filters, offsetMinutes);
-  const statusCounts = useMemo(() => {
-    if (history.data === undefined) return undefined;
-    const counts = new Map<string, number>();
-    for (const entry of history.data.entries) {
-      const code = entryStatusCode(entry);
-      if (code !== null) counts.set(code, (counts.get(code) ?? 0) + 1);
-    }
-    return counts;
-  }, [history.data]);
-  const hubTarget = useHubActionsTarget();
-  const statusChips = (
-    <StatusChips
-      options={toCodeOptions(lotStatuses.data?.items)}
-      counts={statusCounts}
-      value={statusFilter}
-      onChange={(status) => {
-        setStatusFilter(status);
-        setSelected(null);
-        onPageChange(1);
-      }}
-    />
-  );
-
   const listCollapse = {
     collapsed: split.collapsed,
     onToggle: split.toggleCollapsed,
     collapseLabel: hubText.listCollapse,
     expandLabel: hubText.listExpand,
+    detail: split.detail,
+    layout: layout.control,
     count: listTotal,
   };
   return (
     <div className="lot-status-workspace">
-      {hubTarget !== null && <HubActions target={hubTarget}>{statusChips}</HubActions>}
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       <section ref={aboveRef} className="pane lot-status-search" aria-label={t.historyFilter.pane}>
-        {(modeSwitch !== null || hubTarget === null) && (
-          <div className="lot-status-search-head">
-            {modeSwitch}
-            {hubTarget === null && statusChips}
-          </div>
-        )}
+        {modeSwitch !== null && <div className="lot-status-search-head">{modeSwitch}</div>}
         <HistoryFilterBar
           appliedFilters={filters}
           actorOptions={actorOptions}

@@ -30,6 +30,8 @@ export interface ShipmentProcessingCandidateListPaneProps {
   /** 쪽 크기 — 주면 쪽 이동 줄에 「N건 ▾」를 그린다(#360). */
   pageSizes?: readonly number[];
   onChangePageSize?: (size: number) => void;
+  /** 목록 맨 위 제목 줄(「이름 · 건수 · [좌우 | 상하] [목록 접기 | 상세 접기]」) — 화면이 `PaneListHead` 로 넘긴다. */
+  head?: ReactNode;
 }
 
 const customerLabel = (value: ShipmentProcessingCandidateRow['customerLabel']): string =>
@@ -66,6 +68,7 @@ export const ShipmentProcessingCandidateListPane = ({
   onChangePage,
   pageSizes,
   onChangePageSize,
+  head,
 }: ShipmentProcessingCandidateListPaneProps) => {
   const columns: Column<ShipmentProcessingCandidateRow>[] = [
     {
@@ -90,10 +93,11 @@ export const ShipmentProcessingCandidateListPane = ({
       header: t.fields.customer,
       render: (row) => customerLabel(row.customerLabel),
     },
-    { key: 'requestedShipDate', header: t.fields.requestedShipDate },
+    { key: 'requestedShipDate', header: t.fields.requestedShipDate, align: 'center' },
     {
       key: 'status',
       header: t.fields.status,
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm">
           {shipmentProgressLabel(row.shipmentProgressCode)}
@@ -103,6 +107,7 @@ export const ShipmentProcessingCandidateListPane = ({
     {
       key: 'gate',
       header: t.fields.gate,
+      align: 'center',
       render: (row) => <GateBadge blockers={row.blockers} />,
     },
   ];
@@ -110,6 +115,7 @@ export const ShipmentProcessingCandidateListPane = ({
   if (loadError !== null && loadError !== undefined) {
     return (
       <section className="pane" aria-label={t.pane}>
+        {head}
         {loadError}
       </section>
     );
@@ -118,6 +124,7 @@ export const ShipmentProcessingCandidateListPane = ({
   if (isLoading) {
     return (
       <section className="pane" aria-label={t.pane}>
+        {head}
         <div role="status" aria-label={t.loading}>
           <SkeletonText lines={3} />
         </div>
@@ -127,6 +134,7 @@ export const ShipmentProcessingCandidateListPane = ({
 
   return (
     <section className="pane" aria-label={t.pane}>
+      {head}
       <div className="wide-table" {...rowPickHandlers}>
         <Table
           density="compact"

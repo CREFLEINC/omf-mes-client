@@ -251,6 +251,7 @@ export const inspectionStandard = {
     chipInspectionType: (label: string): string => `검사 유형: ${label}`,
     chipRemoveKeyword: '검색어 조건 제거',
     chipRemoveInspectionType: '검사 유형 조건 제거',
+    usageSelect: '사용 유무 선택',
     usageLabel: '사용 유무',
     usageActive: '사용',
     usageInactive: '미사용',

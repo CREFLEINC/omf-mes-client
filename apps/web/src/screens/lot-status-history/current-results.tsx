@@ -140,7 +140,6 @@ export const CurrentResults = ({
     {
       key: 'lotNo',
       header: t.current.columns.lot,
-      align: 'center',
       width: '260px',
       sortable: true,
       render: (row) => (
@@ -166,7 +165,6 @@ export const CurrentResults = ({
     {
       key: 'itemCode',
       header: t.current.columns.itemCode,
-      align: 'center',
       width: '140px',
       sortable: true,
       render: (row) => <OneLine text={itemCodeText(row.itemId)} />,
@@ -174,7 +172,6 @@ export const CurrentResults = ({
     {
       key: 'itemName',
       header: t.current.columns.itemName,
-      align: 'center',
       width: '200px',
       render: (row) => <OneLine text={itemNameText(row.itemId)} />,
     },
@@ -192,7 +189,7 @@ export const CurrentResults = ({
     {
       key: 'onHandQty',
       header: t.current.columns.onHand,
-      align: 'center',
+      align: 'end',
       width: '120px',
       /*
        * 피처 018 FR-016 — 반제품 줄은 재고 잔액이 없어 이 칸이 비었다. 그 줄만 남은 수량(서버 셈)을 보인다. 칸 이름 「보유
@@ -208,7 +205,6 @@ export const CurrentResults = ({
     {
       key: 'latestReasonCode',
       header: t.current.columns.reason,
-      align: 'center',
       width: '160px',
       render: (row) => (
         <OneLine
@@ -227,7 +223,6 @@ export const CurrentResults = ({
     {
       key: 'inboundLot',
       header: t.current.columns.inboundLot,
-      align: 'center',
       width: '168px',
       render: (row) => {
         const { inboundLotId, inboundLotNo } = row;
@@ -275,33 +270,6 @@ export const CurrentResults = ({
     </Button>
   );
   const rows = [...(list.data?.rows ?? [])];
-  /*
-   * 유형 「전체」로 조회하면 서버가 상태×유형별로 센다. 요약 칸은 상태별 한 칸이라 유형을 더한다
-   * (사용자 지시 2026-09-19 — 유형 없이 조회). 한 유형으로 조회하면 행이 상태마다 하나라 그대로다.
-   */
-  const countOf = (statusCode: string): number | null => {
-    const matched = summary.data?.counts.filter((count) => count.statusCode === statusCode) ?? [];
-    return matched.length === 0 ? null : matched.reduce((sum, count) => sum + count.lotCount, 0);
-  };
-  const unknownStatusCodes = [
-    ...new Set(
-      (summary.data?.counts ?? [])
-        .map((count) => count.statusCode)
-        .filter((code) => knownLabel(statusOptions, code) === undefined),
-    ),
-  ];
-  const summaryCells = [
-    ...statusOptions.map((option) => ({
-      key: option.value,
-      label: option.label,
-      value: countOf(option.value),
-    })),
-    ...unknownStatusCodes.map((code) => ({
-      key: code,
-      label: statusLabel(statusOptions, code),
-      value: countOf(code),
-    })),
-  ];
   const meta = list.data?.page;
   const currentPage = meta !== undefined && meta.page > 0 ? meta.page : page;
   const pageSize = meta !== undefined && meta.size > 0 ? meta.size : requestedPageSize;
@@ -319,7 +287,7 @@ export const CurrentResults = ({
     <section className="pane lot-status-pane" aria-labelledby="lot-current-results-title">
       <PaneListHead
         className="lot-status-pane-head"
-        title={t.current.pane}
+        title={t.current.list.title}
         titleId="lot-current-results-title"
         collapse={{ ...collapse, count: listTotal }}
       >
@@ -331,55 +299,10 @@ export const CurrentResults = ({
           </p>
         )}
       </PaneListHead>
-      {summary.isPending && (
-        <div role="status" aria-label={t.current.summary.loading}>
-          <SkeletonText lines={1} />
-        </div>
-      )}
-      {summary.isError && (
-        <AlertBanner
-          variant="error"
-          title={t.current.summary.failed}
-          action={retry(summary, t.current.summary.pane)}
-        />
-      )}
-      {summary.data !== undefined && (
-        <>
-          {/*
-           * 상태별 건수는 상자 없이 한 줄로 편다 — 이름 아래 큰 숫자 · 단위(2026-10-30 시안). 집계를 못 낸 상태는
-           * 「미확정」 글만 보인다.
-           */}
-          <div className="lot-status-summary-grid" role="group" aria-label={t.current.summary.pane}>
-            {summaryCells.map((cell) => (
-              <div
-                key={cell.key}
-                className="lot-status-stat"
-                role="group"
-                aria-label={cell.label}
-                /* 숫자 색 — 정상 초록 · 검사 대기 노랑 · 불량 빨강(사용자 2026-10-30). */
-                data-tone={lotStatusTone(cell.key)}
-              >
-                <span className="lot-status-stat-label">{cell.label}</span>
-                <span className="lot-status-stat-value">
-                  {cell.value === null ? (
-                    <span className="lot-status-stat-unit">{t.current.summary.unknownCount}</span>
-                  ) : (
-                    <>
-                      {quantity(cell.value)}
-                      <span className="lot-status-stat-unit">{t.current.summary.unit}</span>
-                    </>
-                  )}
-                </span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      <div className="lot-status-pane-head">
-        {/* 「총 N건」은 표 아래 쪽 이동 줄에 둔다(사용자 2026-10-30) — 목록 제목 줄에는 「N건」(#350). */}
-        <h3 className="lot-status-list-title">{t.current.list.title}</h3>
-      </div>
+      {/*
+       * 상태별 건수 줄(정상 · 검사 대기 · 불량 · 폐기)과 「LOT 현황」 제목은 뺐다 — 탭 이름과 겹친다(사용자 지시 2026-12-05).
+       * 제목 줄은 「LOT 목록 N건」 하나다. 요약 조회는 권한 밖 제외 안내 · 갱신 시각에만 쓴다.
+       */}
       {list.isPending && (
         <div role="status" aria-label={t.current.list.loading}>
           <SkeletonText lines={3} />

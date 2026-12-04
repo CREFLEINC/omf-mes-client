@@ -169,6 +169,7 @@ export const LineTable = ({
     {
       key: 'requestedQty',
       header: t.lineTable.requestedQty,
+      align: 'end',
       width: WIDTH.requestedQty,
       render: (row, rowIndex) => (
         <TextField
@@ -258,6 +259,7 @@ export const LineTable = ({
     {
       key: 'rowActions',
       header: t.lineTable.rowActions,
+      align: 'center',
       width: WIDTH.rowActions,
       render: (row, rowIndex) => (
         <IconButton

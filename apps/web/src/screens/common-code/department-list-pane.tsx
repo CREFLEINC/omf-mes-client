@@ -126,7 +126,6 @@ export const DepartmentListPane = ({
   const baseColumns: Column<DepartmentRow>[] = [
     {
       key: 'departmentCode',
-      align: 'center',
       header: t.department.fields.departmentCode,
       width: '160px',
       render: (row) => (
@@ -142,7 +141,6 @@ export const DepartmentListPane = ({
     },
     {
       key: 'departmentName',
-      align: 'center',
       header: t.department.fields.departmentName,
       render: (row) => <UsageName isActive={row.isActive}>{row.departmentName}</UsageName>,
     },

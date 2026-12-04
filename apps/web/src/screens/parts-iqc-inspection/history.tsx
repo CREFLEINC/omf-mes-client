@@ -48,12 +48,14 @@ const HISTORY_COLUMNS: Column<InspectionResultRow>[] = [
   {
     key: 'round',
     header: t.history.round,
+    align: 'end',
     width: '80px',
     render: (row) => t.history.roundNo(row.inspectionRound),
   },
   {
     key: 'inspectedAt',
     header: t.history.inspectedAt,
+    align: 'center',
     width: '160px',
     render: (row) => formatPlantDateTime(row.inspectedAt) ?? '-',
   },
@@ -61,18 +63,21 @@ const HISTORY_COLUMNS: Column<InspectionResultRow>[] = [
   {
     key: 'inspectedQty',
     header: t.history.inspectedQty,
+    align: 'end',
     width: '100px',
     render: (row) => <QtyCell qty={row.inspectedQty} uomId={row.uomId} />,
   },
   {
     key: 'rejectedQty',
     header: t.history.rejectedQty,
+    align: 'end',
     width: '100px',
     render: (row) => <QtyCell qty={row.rejectedQty} uomId={row.uomId} />,
   },
   {
     key: 'judgment',
     header: t.history.judgment,
+    align: 'center',
     width: '96px',
     /* 판정 전 회차(작성 중)는 빈 라벨 대신 「-」(#247 · 사용자 지시 2026-11-10). */
     render: (row) =>
@@ -87,6 +92,7 @@ const HISTORY_COLUMNS: Column<InspectionResultRow>[] = [
   {
     key: 'status',
     header: t.history.status,
+    align: 'center',
     width: '96px',
     /* 상태도 라벨로 — 작성 중은 파랑, 확정은 회색(#247 · 사용자 지시 2026-11-10). */
     render: (row) => (
@@ -155,7 +161,16 @@ export const InspectionHistory = ({ inspectionRequestId, specs, defectCodes }: H
                     }}
                   >
                     {fit.columns.map((column, index) => (
-                      <td key={column.key}>{column.render?.(row, index)}</td>
+                      <td
+                        key={column.key}
+                        data-align={
+                          column.align === 'end' || column.align === 'center'
+                            ? column.align
+                            : undefined
+                        }
+                      >
+                        {column.render?.(row, index)}
+                      </td>
                     ))}
                   </tr>
                   {open && (
@@ -290,7 +305,7 @@ const RoundDetail = ({
                   const judgment = itemJudgmentOf(samples);
                   return (
                     <tr key={id}>
-                      <td>{position + 1}</td>
+                      <td data-align="end">{position + 1}</td>
                       <td>{nameOf(id)}</td>
                       <td className="parts-iqc-spec">
                         {spec === undefined ? (
@@ -309,6 +324,7 @@ const RoundDetail = ({
                         return (
                           <td
                             key={index}
+                            data-align={sample.numericValue != null ? 'end' : 'center'}
                             className={
                               sample.judgmentCode === 'REJECTED'
                                 ? 'parts-iqc-history-cell-ng'
@@ -319,7 +335,7 @@ const RoundDetail = ({
                           </td>
                         );
                       })}
-                      <td className="parts-iqc-verdict">
+                      <td className="parts-iqc-verdict" data-align="center">
                         {judgment === '' ? '-' : (tm.judgmentNames[judgment] ?? judgment)}
                       </td>
                     </tr>
@@ -345,8 +361,10 @@ const RoundDetail = ({
               <tbody>
                 {(defects.data ?? []).map((record) => (
                   <tr key={record.defectRecordId}>
-                    <td>{defectName(record.defectCodeId)}</td>
-                    <td>{withUom(String(record.defectQty), uoms.codeOf(uomId))}</td>
+                    <td data-align="center">{defectName(record.defectCodeId)}</td>
+                    <td data-align="end">
+                      {withUom(String(record.defectQty), uoms.codeOf(uomId))}
+                    </td>
                     <td>{record.defectDescription ?? '-'}</td>
                   </tr>
                 ))}

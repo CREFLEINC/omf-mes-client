@@ -102,7 +102,6 @@ export const RequestListPane = ({
     {
       key: 'approvalRequestNo',
       header: t.fields.approvalRequestNo,
-      align: 'center',
       width: REQUEST_COLUMN_WIDTH.approvalRequestNo,
       /* 요청번호는 글자만 — 줄 아무 곳이나 눌러 고르고, 고른 줄을 한 번 더 누르면 푼다(#361). */
       render: (row) => (
@@ -121,7 +120,6 @@ export const RequestListPane = ({
     {
       key: 'requester',
       header: t.fields.requestedByName,
-      align: 'center',
       width: REQUEST_COLUMN_WIDTH.requester,
       render: (row) => row.requesterName,
     },
@@ -150,7 +148,6 @@ export const RequestListPane = ({
       key: 'reason',
       header: t.fields.reason,
       /* 머리는 가운데, 사유 글은 왼쪽부터 읽히게(#361). */
-      align: 'center',
       /* 남는 폭을 흡수하는 유일한 열. 예산은 `REASON_COLUMN_BUDGET_PX`가 갖는다. */
       render: (row) => <span className="approval-inbox-reason-text">{row.reasonFirstLine}</span>,
     },

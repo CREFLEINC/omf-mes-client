@@ -131,6 +131,11 @@ export const common = {
   paneList: {
     filter: '조회 조건',
     collapse: '목록 접기',
+    /** 「목록 접기」 단추의 오른쪽 반(사용자 지시 2026-12-04) — 상세를 접고 편다. */
+    detailTab: '상세',
+    detailCollapse: '상세 접기',
+    detailExpand: '상세 펼치기',
+    foldGroup: '목록과 상세 접기',
     tab: '목록',
     /* 쉼표 없이 — 쪽 이동 줄 「총 N건」 등 앱 전체 건수 표기와 같다(#350 리뷰). */
     count: (count: number): string => `${String(count)}건`,

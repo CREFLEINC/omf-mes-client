@@ -74,7 +74,6 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     {
       key: 'reasonCode',
       header: t.holdDocuments.columns.reason,
-      align: 'center',
       render: (row) => codeName(reasons.data?.items, row.reasonCode),
     },
     {
@@ -96,7 +95,7 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     {
       key: 'holdQty',
       header: t.holdDocuments.columns.holdQty,
-      align: 'center',
+      align: 'end',
       render: (row) =>
         row.holdQty === null
           ? t.holdDocuments.fullQty
@@ -105,7 +104,6 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     {
       key: 'releaseCondition',
       header: t.holdDocuments.columns.releaseCondition,
-      align: 'center',
       render: (row) => row.releaseCondition ?? EMPTY,
     },
   ];

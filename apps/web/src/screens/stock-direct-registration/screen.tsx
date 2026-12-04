@@ -235,10 +235,10 @@ export const StockDirectRegistrationScreen = () => {
       key: 'quantity',
       header: t.columns.quantity,
       width: '90px',
-      align: 'center',
+      align: 'end',
       render: (row) => formatQty(row.quantity),
     },
-    { key: 'uomCode', header: t.columns.uom, width: '70px', align: 'center' },
+    { key: 'uomCode', header: t.columns.uom, width: '70px' },
     { key: 'place', header: t.columns.place, width: '180px', render: placeOf },
     {
       key: 'reason',
@@ -299,6 +299,7 @@ export const StockDirectRegistrationScreen = () => {
     },
     {
       key: 'createdAt',
+      align: 'center',
       header: t.columns.createdAt,
       width: '140px',
       sortable: true,

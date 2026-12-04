@@ -119,6 +119,7 @@ export const CodeValueListPane = ({
     {
       key: 'effectivePeriod',
       header: t.fields.effectivePeriod,
+      align: 'center',
       width: '180px',
       render: (row) => formatPeriod(row.effectiveFrom, row.effectiveTo),
     },
@@ -129,6 +130,7 @@ export const CodeValueListPane = ({
        */
       key: 'manage',
       header: t.fields.manage,
+      align: 'center',
       width: '190px',
       render: (row) => (
         <span className="common-code-value-actions">

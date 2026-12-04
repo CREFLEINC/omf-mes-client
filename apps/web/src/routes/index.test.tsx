@@ -1121,24 +1121,16 @@ describe('appRouter — Lot Status 현황·변경이력 조회의 진입 경로'
     expect(await screen.findByRole('region', { name: 'LOT 조회 조건' })).toBeVisible();
     expect(hubTab('LOT 상태', 'LOT 현황')).toHaveAttribute('aria-current', 'page');
     /*
-     * 현재 상태 단추는 탭 막대 오른쪽, 배치 단추 왼쪽이다(사용자 2026-10-30 · 시안 A). 배치 단추는 「⋯」에 접지 않은
-     * [좌우 | 상하] 붙임 단추다(사용자 지시 2026-12-04).
+     * 탭 막대 오른쪽에는 상태 건수 칩을 두지 않는다(사용자 지시 2026-12-04). 배치 단추([좌우 | 상하])는 목록 제목 줄
+     * 「목록 접기」 왼쪽이다.
      */
     const hubActions = document.getElementById('hub-actions');
-    const statusGroup = await screen.findByRole('group', { name: '현재 상태' });
-    const layoutMenu = await screen.findByRole('group', {
+    const layoutGroup = await screen.findByRole('group', {
       name: messages.common.inspectionHub.layoutLabel,
     });
-    expect(hubActions).toContainElement(statusGroup);
-    expect(hubActions).toContainElement(layoutMenu);
-    expect(
-      statusGroup.compareDocumentPosition(layoutMenu) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      within(screen.getByRole('region', { name: 'LOT 조회 조건' })).queryByRole('group', {
-        name: '현재 상태',
-      }),
-    ).toBeNull();
+    expect(screen.queryByRole('group', { name: '현재 상태' })).toBeNull();
+    expect(hubActions).not.toContainElement(layoutGroup);
+    expect(layoutGroup.closest('.po-board-list-head')).not.toBeNull();
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
     expect(screen.queryByRole('navigation', { name: '탐색 경로' })).toBeNull();
   });
@@ -1285,7 +1277,7 @@ describe('appRouter — 재고 재등록의 진입 경로', () => {
   });
 });
 
-describe('appRouter — W/O 마감·ERP 실적 송신의 진입 경로', () => {
+describe('appRouter — W/O 마감의 진입 경로', () => {
   it('생산 메뉴를 키보드로 열면 실제 마감 화면의 첫 상태가 선다', async () => {
     const user = userEvent.setup();
     renderRoutedApp('/quality/lot-status', [...workOrderCloseRoutes(), ...lotStatusRoutes()]);
@@ -1299,7 +1291,10 @@ describe('appRouter — W/O 마감·ERP 실적 송신의 진입 경로', () => {
     expect(
       screen.queryByRole('heading', { level: 1, name: messages.workOrderClose.title }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: '탐색 경로' })).not.toBeInTheDocument();
+    /* 탐색 경로는 W/O 진행현황 조회와 같이 맨 위에 둔다(사용자 지시 2026-12-05). */
+    expect(screen.getByRole('navigation', { name: '탐색 경로' })).toHaveTextContent(
+      messages.workOrderClose.title,
+    );
     const pane = screen.getByRole('region', { name: messages.workOrderClose.candidateList.pane });
     expect(await within(pane).findByRole('button', { name: 'SYN-WO-9701 선택' })).toBeVisible();
     expect(await within(pane).findByText(/합성 마감 품목/)).toBeVisible();
@@ -1771,10 +1766,15 @@ describe('appRouter — 작업 캘린더 설정의 진입 경로', () => {
   it('그 주소로 들어가면 화면이 첫 상태로 선다', async () => {
     renderRoutedApp('/equipment/work-calendar', workCalendarRoutes());
 
-    /* 탭 묶음 밖 한 화면이라 경로가 선다 — 큰 제목은 세우지 않는다(다른 단독 화면과 같다). */
-    expect(
-      await screen.findByRole('navigation', { name: messages.common.shell.breadcrumb }),
-    ).toHaveTextContent('작업 캘린더 설정');
+    /*
+     * 탭 묶음 밖 한 화면이라 셸이 탐색 경로를 세운다(사용자 지시 2026-12-05 「탭이 없는 단일 화면에는 크럼블」 — 같은 날 앞선
+     * 「크럼블은 두지 않는다」를 바꿨다). 큰 제목은 세우지 않는다.
+     */
+    const crumb = await screen.findByRole('navigation', {
+      name: messages.common.shell.breadcrumb,
+    });
+    expect(crumb).toHaveTextContent('기준정보 관리');
+    expect(crumb).toHaveTextContent('작업 캘린더 설정');
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 

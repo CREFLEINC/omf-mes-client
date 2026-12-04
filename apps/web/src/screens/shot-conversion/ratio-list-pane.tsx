@@ -97,6 +97,7 @@ export const RatioListPane = ({
     {
       key: 'period',
       header: t.fields.period,
+      align: 'center',
       width: '240px',
       /*
        * ⭐ **끝난 정책을 감추지 않고 표식을 붙인다** — 이 화면에는 지우는 길이 없어
@@ -130,6 +131,7 @@ export const RatioListPane = ({
     {
       key: 'end',
       header: '',
+      align: 'center',
       width: '116px',
       /*
        * ⭐ **못 하면 감추지 않고 사유와 함께 잠근다**(공유계약 G-2) — 감추면 「왜 이 줄에는

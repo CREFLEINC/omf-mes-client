@@ -50,14 +50,14 @@ export const EventTable = ({
     {
       key: 'occurredAt',
       header: t.table.occurredAt,
+      align: 'center',
       width: '148px',
       render: (row) => orEmptyMark(formatDateTime(row.occurredAt)),
     },
-    { key: 'targetTypeCode', header: t.table.targetType, width: '132px' },
+    { key: 'targetTypeCode', header: t.table.targetType, align: 'center', width: '132px' },
     {
       key: 'targetId',
       header: t.table.targetId,
-      align: 'end',
       width: '112px',
       /*
        * 번호를 그대로 낸다. 계약이 이 값을 FK로 두지 않았고 유형→표의 지도도 없어
@@ -65,11 +65,11 @@ export const EventTable = ({
        */
       render: (row) => String(row.targetId),
     },
-    { key: 'eventTypeCode', header: t.table.eventType, width: '132px' },
+    { key: 'eventTypeCode', header: t.table.eventType, align: 'center', width: '132px' },
     {
       key: 'performedBy',
       header: t.table.performedBy,
-      align: 'end',
+
       width: '96px',
       // 계약이 「FK 없음 · 이름 표시는 애플리케이션 조인」이라 적었으나 그 조인을 줄 경로가 없다.
       render: (row) => orEmptyMark(row.performedBy === null ? null : String(row.performedBy)),
@@ -96,6 +96,7 @@ export const EventTable = ({
     {
       key: 'diff',
       header: t.table.diff,
+      align: 'center',
       width: '88px',
       render: (row) => (
         // 접근 이름에 발생 시각을 넣는다 — 「보기」가 행마다 되풀이되면 어느 건인지 알 수 없다.

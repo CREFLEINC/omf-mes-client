@@ -43,7 +43,7 @@ interface ResultTableProps {
 /**
  * 검사 결과 목록 — 검사 조회·판정의 대기 목록과 같은 표(사용자 2026-10-30 · #217).
  * 열 폭은 px 로 두고 머리 경계를 끌어 바꾸며, 손잡이로 열 순서를 옮긴다(둘 다 브라우저에 남는다).
- * 의뢰번호 · 품목 · LOT 번호는 왼쪽, 나머지는 가운데. 줄 아무 곳이나 눌러 상세를 연다(키보드는 의뢰번호 단추 하나로).
+ * 의뢰번호 · 품목 · LOT 번호 · 검사자는 왼쪽, 수량은 오른쪽, 유형 · 판정 · 일시는 가운데. 줄 아무 곳이나 눌러 상세를 연다(키보드는 의뢰번호 단추 하나로).
  */
 export const ResultTable = ({
   rows,
@@ -59,8 +59,7 @@ export const ResultTable = ({
   const itemNames = useItemNames(rows.map((row) => row.result.itemId));
   /* 품목코드 · 품목명 두 칸 — 단건으로 못 받으면 조회 조건 목록의 「코드 · 이름」을 나눈다. */
   const itemPartsOf = (row: InspectionResultTreeRow): { code: string; name: string } => {
-    const named =
-      row.result.itemId === undefined ? undefined : itemNames.get(row.result.itemId);
+    const named = row.result.itemId === undefined ? undefined : itemNames.get(row.result.itemId);
     return named === undefined
       ? splitCodeName(lookupDisplayLabelWithInactive(labels.item, row.result.itemId), EMPTY)
       : { code: named.code, name: named.name };
@@ -117,7 +116,7 @@ export const ResultTable = ({
     {
       key: 'rejectedQty',
       header: t.columns.quantities,
-      align: 'center',
+      align: 'end',
       width: '200px',
       sortable: true,
       /* 수량 뒤에 그 줄의 단위(예: 100 / 98 / 2 EA) — 단위를 못 풀면 수량만(사용자 2026-10-30). */
@@ -138,7 +137,7 @@ export const ResultTable = ({
     {
       key: 'inspector',
       header: t.columns.inspector,
-      align: 'center',
+
       width: '150px',
       render: (row) => row.result.inspectorName ?? EMPTY,
     },

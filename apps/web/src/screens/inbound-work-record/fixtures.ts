@@ -262,6 +262,11 @@ export const workRecordStub = (options: StubOptions = {}) => {
       match: (r) => r.method === 'GET' && pathOf(r) === '/mdm/plants',
       respond: () => jsonResponse(page(options.plants ?? [PLANT])),
     },
+    /* 위 줄 사업부의 공장을 가르는 OA 공장 코드(`useMasterDataPlant`) — 시험은 비워 둔다(첫 공장으로 조회). */
+    {
+      match: (r) => r.method === 'GET' && pathOf(r) === '/mdm/code-values',
+      respond: () => jsonResponse(page([])),
+    },
     {
       match: (r) => r.method === 'GET' && pathOf(r) === '/logistics/inbound-lots',
       respond: async (r) => {

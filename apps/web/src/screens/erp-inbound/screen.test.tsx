@@ -167,24 +167,6 @@ describe('ErpInboundScreen — 배치(#358)', () => {
 });
 
 describe('ErpInboundScreen — 탭 막대 칩', () => {
-  it('받는 표 전체의 반영 · 보류 건수를 칩으로 내고, 0건(실패)은 세우지 않는다(#358)', async () => {
-    const { fetch } = createServer([
-      result([ITEM, syncTable({ interfaceCode: 'IF-B', name: '거래처' })]),
-    ]);
-    renderWithProviders(
-      <>
-        <div id="hub-actions" data-testid="hub-actions" />
-        <ErpInboundScreen />
-      </>,
-      { fetch },
-    );
-
-    const hub = within(screen.getByTestId('hub-actions'));
-    expect(await hub.findByText('수신 반영 22')).toBeInTheDocument();
-    expect(hub.getByText('수신 보류 2')).toBeInTheDocument();
-    expect(hub.queryByText(/^수신 실패 /)).toBeNull();
-  });
-
   it.each([
     [true, '수신 ON'],
     [false, '수신 OFF'],

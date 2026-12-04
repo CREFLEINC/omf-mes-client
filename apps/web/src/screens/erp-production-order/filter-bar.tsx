@@ -84,7 +84,7 @@ export interface ErpProductionOrderFilterBarProps {
 /**
  * 조건 줄. 고치는 동안은 초안(`draft`)에만 담고 「조회」를 눌러야 주소로 간다 —
  * 칸 하나를 바꿀 때마다 조회가 나가면 기간을 다 고르기도 전에 엉뚱한 결과가 뜬다.
- * 진행은 탭 줄 위 라벨(`ProgressHubChips`)이 누르는 즉시 건다 — 걸린 조건에 진행만 바꿔 얹는다(#358).
+ * 진행은 걸린 조건 값을 그대로 이어 간다(#358 — 탭 줄 위 진행 라벨은 2026-12-04 사용자 지시로 걷었다).
  *
  * **보이는 칸은 셋이다**(C-6) — 계획 시작일 · 품목 · ERP W/O 번호. 계획 시작일은 흐린 문구 길이만큼, 선택칸(품목 · 상태)은
  * 같은 폭, 번호는 좁음이다(구매발주 탭과 같다 · 사용자 지시 2026-11-24).
@@ -150,7 +150,10 @@ export const ErpProductionOrderFilterBar = ({
           className="erp-wo-period-field"
           startLabel={t.filters.plannedStartDateFrom}
           endLabel={t.filters.plannedStartDateTo}
-          placeholders={[t.filters.plannedStartDateFromPlaceholder, t.filters.plannedStartDateToPlaceholder]}
+          placeholders={[
+            t.filters.plannedStartDateFromPlaceholder,
+            t.filters.plannedStartDateToPlaceholder,
+          ]}
           from={draft.from}
           to={draft.to}
           onChange={(from, to) => setDraft((current) => ({ ...current, from, to }))}

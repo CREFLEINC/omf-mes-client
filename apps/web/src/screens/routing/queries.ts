@@ -101,39 +101,6 @@ export const toStatusFilters = (
     ? { onlyWithoutRouting: true, latestStatus: '' }
     : { onlyWithoutRouting: false, latestStatus: chip };
 
-/**
- * 진행 상태 칩의 건수(#231) — 지금 검색어로, 칩마다 한 줄만 받아 쪽 정보의 전체 건수를 쓴다(검사 조회·판정 판정 칩과 같은 방식).
- */
-export const useItemStatusCounts = (
-  q: string,
-  chips: readonly ItemStatusChip[],
-  plantId = '',
-  enabled = true,
-): (number | undefined)[] => {
-  const { client } = useApiClient();
-  const results = useQueries({
-    queries: chips.map((chip) => ({
-      queryKey: ['routing-items', 'status-count', q, chip, plantId] as const,
-      enabled,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/mdm/items', {
-            params: {
-              query: {
-                ...(q === '' ? {} : { q }),
-                ...itemStatusQuery(toStatusFilters(chip)),
-                ...plantIdQuery(plantId),
-                page: 1,
-                size: 1,
-              },
-            },
-          }),
-        ).then((list) => list.page.total),
-    })),
-  });
-  return results.map((result) => result.data);
-};
-
 /** 받은 건수가 전체보다 적으면 목록이 잘린 것이다. 이 화면이 갖는다 — 짧아도 공유하지 않는다. */
 export const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;
 
@@ -385,35 +352,6 @@ export const processListScope = (
   state: ProcessActiveState,
 ): { includeInactive?: boolean; isActive?: boolean } =>
   state === '' ? { includeInactive: true } : processActiveQuery(state);
-
-/** 사용 · 미사용 라벨의 건수 — 지금 검색어로, 라벨마다 한 줄만 받아 전체 건수를 쓴다(공정 경로 상태 라벨과 같다 · #231). */
-export const useProcessActiveCounts = (
-  q: string,
-  processTypeCode: string,
-  states: readonly Exclude<ProcessActiveState, ''>[],
-): (number | undefined)[] => {
-  const { client } = useApiClient();
-  const results = useQueries({
-    queries: states.map((state) => ({
-      queryKey: [...processKeys.all, 'active-count', q, processTypeCode, state] as const,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/mdm/processes', {
-            params: {
-              query: {
-                ...(q === '' ? {} : { q }),
-                ...(processTypeCode === '' ? {} : { processTypeCode }),
-                ...processActiveQuery(state),
-                page: 1,
-                size: 1,
-              },
-            },
-          }),
-        ).then((list) => list.page.total),
-    })),
-  });
-  return results.map((result) => result.data);
-};
 
 export const useProcessDetail = (
   processId: number | null,

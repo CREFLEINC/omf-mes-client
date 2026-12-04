@@ -371,7 +371,6 @@ export const AdjustDialog = ({
             key: 'location',
             header: t.table.location,
             width: '140px',
-            align: 'center' as const,
             render: (row: AdjustRow) => (
               <span className="stock-adjust-nowrap">{row.locationLabel}</span>
             ),
@@ -381,7 +380,6 @@ export const AdjustDialog = ({
       key: 'lot',
       header: t.table.lot,
       width: '160px',
-      align: 'center',
       render: (row) => <span className="stock-adjust-nowrap">{row.lotNo ?? EMPTY}</span>,
     },
     {
@@ -415,6 +413,7 @@ export const AdjustDialog = ({
     },
     {
       key: 'qty',
+      align: 'end',
       header: (
         <span className="info-label">
           {t.table.qty}

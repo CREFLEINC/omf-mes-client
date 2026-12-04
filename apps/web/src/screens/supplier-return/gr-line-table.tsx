@@ -90,6 +90,7 @@ export const buildGrLineColumns = ({
     {
       key: 'select',
       header: t.lineTable.select,
+      align: 'center',
       width: '56px',
       /*
        * **디자인 시스템 `Table`의 `selectable`을 쓰지 않는다**(계획 §5.5). 그 prop은 행마다

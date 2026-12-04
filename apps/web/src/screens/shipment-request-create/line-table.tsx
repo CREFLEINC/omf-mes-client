@@ -290,8 +290,7 @@ export const LineTable = ({
     {
       key: 'allocatedQty',
       header: t.lineTable.allocatedQty,
-      /* 단독 생성 팝업은 수량 열을 모두 오른쪽 정렬한다(#360). S/O 편성 폼은 종전 그대로. */
-      align: isFromOrder ? undefined : 'end',
+      align: 'end',
       width: WIDTH.allocatedQty,
       render: (row, rowIndex) => (
         <div className="field-cell">
@@ -387,6 +386,7 @@ export const LineTable = ({
       key: 'shippingInspectionRequired',
       /* 단독 생성 팝업은 「검사 요청」(이 줄을 출하검사에 넘길지 · #360). */
       header: isFromOrder ? t.lineTable.inspection : t.dialog.inspection,
+      align: 'center',
       width: WIDTH.inspection,
       render: (row, rowIndex) => (
         <Checkbox
@@ -403,6 +403,7 @@ export const LineTable = ({
       ? ({
           key: 'rowActions',
           header: t.lineTable.rowActions,
+          align: 'center',
           width: WIDTH.rowActionsSplit,
           /*
            * S/O 경유 — 원 줄은 [나누기](FR-005), 나눈 줄은 [삭제]로 되돌린다. 원 줄은 지울 수 없다(S/O 가 정한 줄).
@@ -435,6 +436,7 @@ export const LineTable = ({
       : ({
           key: 'rowActions',
           header: t.dialog.rowActions,
+          align: 'center',
           width: WIDTH.rowActions,
           render: (row: ShipmentRequestLineDraft) => (
             <IconButton

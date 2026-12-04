@@ -143,11 +143,10 @@ describe('RoutingScreen — 품목 검색·선택', () => {
     expect(screen.getByRole('button', { name: 'ITM-003' })).toBeInTheDocument();
   });
 
-  it('검색어와 진행 상태 「미등록」이 요청 쿼리에 실린다', async () => {
-    const { requests, user } = renderScreen([itemListRoute()]);
+  it('검색어와 주소의 진행 상태 「미등록」이 요청 쿼리에 실린다', async () => {
+    const { requests, user } = renderScreen([itemListRoute()], '?noRouting=1');
     await screen.findByRole('button', { name: 'ITM-001' });
 
-    await user.click(screen.getByRole('button', { name: /^미등록/ }));
     /* 품목은 칸에서 바로 검색해 고른다 — 고른 품목코드가 검색어가 된다(#231). */
     await user.click(screen.getByLabelText('품목 검색'));
     await user.click(await screen.findByRole('option', { name: 'ITM-002 · 브래킷' }));
@@ -170,23 +169,6 @@ describe('RoutingScreen — 품목 검색·선택', () => {
     expect(first?.url.searchParams.has('latestRoutingStatus')).toBe(false);
   });
 
-  /* 진행 상태 칩(#231) — 작성중 · 확정 · 폐기는 가장 최근 Rev 의 상태로 서버가 거른다. 칩은 주소(status)에 남는다. */
-  it('진행 상태 칩 「작성중」을 누르면 latestRoutingStatus=DRAFT 로 조회하고 주소에 남는다', async () => {
-    const { requests, router, user } = renderScreen([itemListRoute()]);
-    await screen.findByRole('button', { name: 'ITM-001' });
-
-    await user.click(screen.getByRole('button', { name: /^작성중/ }));
-
-    await waitFor(() => {
-      expect(itemRequests(requests).at(-1)?.url.searchParams.get('latestRoutingStatus')).toBe(
-        'DRAFT',
-      );
-    });
-    expect(itemRequests(requests).at(-1)?.url.searchParams.has('hasRouting')).toBe(false);
-    expect(router?.state.location.search).toContain('status=DRAFT');
-    expect(screen.getByRole('button', { name: /^작성중/ })).toHaveAttribute('aria-pressed', 'true');
-  });
-
   it('조회 조건은 URL에 남는다 — 새로고침·공유가 같은 결과를 낸다', async () => {
     const { requests } = renderScreen([itemListRoute()], '?q=ITM&noRouting=1');
     await screen.findByRole('button', { name: 'ITM-001' });
@@ -194,7 +176,6 @@ describe('RoutingScreen — 품목 검색·선택', () => {
     const first = itemRequests(requests)[0];
     expect(first?.url.searchParams.get('q')).toBe('ITM');
     expect(first?.url.searchParams.get('hasRouting')).toBe('false');
-    expect(screen.getByRole('button', { name: /^미등록/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('조회에 실패하면 표와 빈 상태 대신 오류 배너와 다시 시도가 뜬다', async () => {

@@ -89,9 +89,7 @@ export const CountInputTable = ({
   const isFlat = !isSingleLot && groups.size <= 1;
 
   const targetLabelOf = (row: CountInputRow): string =>
-    isSingleLot
-      ? locationLabelOf(row.line.locationId)
-      : lotLabelOf(row.line.lotId);
+    isSingleLot ? locationLabelOf(row.line.locationId) : lotLabelOf(row.line.lotId);
 
   /* 첫 칸은 LOT 번호만 — 품목(코드 · 이름)은 칸에 올리면 보이는 풀이로 둔다(남은 미실사 줄이 섞여도 · 사용자 지시 omf-all-around#405). */
   const targetTitleOf = (row: CountInputRow): string =>
@@ -120,7 +118,6 @@ export const CountInputTable = ({
     key: 'target',
     header: firstColumnHeader(),
     width: '160px',
-    align: 'center',
     /* 고른 줄은 맨 앞에 둘 뿐 색으로 강조하지 않는다(사용자 지시 · omf-all-around#405). */
     render: (entry) => (
       <span title={targetTitleOf(entry.row)}>
@@ -134,7 +131,7 @@ export const CountInputTable = ({
     key: 'systemQty',
     header: ts.columns.systemQty,
     width: '96px',
-    align: 'center',
+    align: 'end',
     render: lineCell((row) =>
       row.line.systemQty === null ? t.values.empty : withUom(row.line.systemQty, row),
     ),
@@ -144,7 +141,7 @@ export const CountInputTable = ({
     key: 'variance',
     header: ts.columns.variance,
     width: '120px',
-    align: 'center',
+    align: 'end',
     /* 입력한 수량 − 장부를 바로 보인다 — 「저장하면 다시 계산됩니다」 안내는 두지 않는다(사용자 지시 · omf-all-around#405). */
     render: lineCell((row) =>
       row.liveVariance === null ? (
@@ -174,12 +171,15 @@ export const CountInputTable = ({
       ),
       /* 흐린 문구(「수량을 입력하세요」)와 칸 안 단위가 함께 잘리지 않는 폭(사용자 지시 2026-12-03 · omf-all-around#405). */
       width: '224px',
-      align: 'center',
+      align: 'end',
       render: lineCell((row) => {
-        if (isReadOnly) return row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty;
+        if (isReadOnly)
+          return row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty;
         if (isSavedRow(row)) {
           /* 저장한 값은 글자로만(「저장됨」 표시 없이 · 사용자 지시 omf-all-around#405). */
-          return <span className="stock-status-count-saved">{withUom(row.line.countedQty, row)}</span>;
+          return (
+            <span className="stock-status-count-saved">{withUom(row.line.countedQty, row)}</span>
+          );
         }
 
         return (
@@ -227,7 +227,6 @@ export const CountInputTable = ({
       ),
       /* 흐린 문구(「차이 사유를 선택하세요」)가 잘리지 않는 폭. */
       width: '224px',
-      align: 'center',
       render: lineCell((row) => {
         if (isReadOnly || isSavedRow(row)) {
           return row.line.varianceReasonCode === null
@@ -287,10 +286,13 @@ export const CountInputTable = ({
     if (first === undefined) return null;
 
     const label =
-      groupAxis === 'item' ? itemLabelOf(first.line.itemId) : locationLabelOf(first.line.locationId);
+      groupAxis === 'item'
+        ? itemLabelOf(first.line.itemId)
+        : locationLabelOf(first.line.locationId);
 
     /* 블라인드면 합계를 가린다. 장부가 하나도 오지 않은 묶음(마감한 블라인드 실사)도 「장부 0」으로 보이지 않게 이름만 둔다. */
-    if (isBlind || list.every((row) => row.line.systemQty === null)) return <strong>{label}</strong>;
+    if (isBlind || list.every((row) => row.line.systemQty === null))
+      return <strong>{label}</strong>;
 
     const withQty = list.flatMap((row) =>
       row.qty.kind === 'qty' && row.line.systemQty !== null
@@ -326,7 +328,11 @@ export const CountInputTable = ({
   };
 
   return (
-    <div ref={fit.ref} className="wide-table stock-status-count-input-table" style={resizable.style}>
+    <div
+      ref={fit.ref}
+      className="wide-table stock-status-count-input-table"
+      style={resizable.style}
+    >
       <Table
         density="compact"
         aria-label={ts.inputTitle}

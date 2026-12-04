@@ -335,6 +335,7 @@ export const LineTable = ({
       key: 'receiptStatusCode',
       sortable: true,
       header: t.table.receiptStatus,
+      align: 'center',
       width: '92px',
       /*
        * **지연 칩을 두지 않는다.** 납기는 발주 헤더의 값이라 한 발주의 라인은 모두 같이 늦다 — 줄마다
@@ -447,6 +448,7 @@ export const LineTable = ({
           {
             key: 'excess',
             header: te.lineColumn,
+            align: 'center',
             width: '120px',
             render: (row: LineTableRow) =>
               row.kind === 'line' ? (

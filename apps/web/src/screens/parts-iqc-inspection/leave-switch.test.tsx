@@ -104,10 +104,6 @@ vi.mock('../inspection-documents/attachment-panel', async (importOriginal) => ({
 }));
 
 vi.mock('../../patterns/inspection-guide', () => ({ InspectionGuideNotice: () => null }));
-vi.mock('../../patterns/inspection-hub-counts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../patterns/inspection-hub-counts')>()),
-  InspectionHubCounts: () => null,
-}));
 vi.mock('../inspection-documents/lot-scan', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../inspection-documents/lot-scan')>()),
   LotScan: () => null,

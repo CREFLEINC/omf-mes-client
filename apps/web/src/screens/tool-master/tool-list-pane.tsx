@@ -225,7 +225,7 @@ export const useToolListPane = ({
    * ⭐ 공장은 **거르는 축으로 남기고** 칸은 두지 않는다 — 조회 조건과 칩이 그 값을 말한다.
    * ⭐ 사용 여부는 칸이 아니라 **이름에 붙는 표식**이다(아래 `nameCell`).
    *
-   * ⭐ **사용자 지정 배치(2026-09-22) — 다음 작업자가 되돌리지 않는다.** 모든 칸을 가운데 정렬하고,
+   * ⭐ **사용자 지정 배치(2026-09-22) — 다음 작업자가 되돌리지 않는다.** 칸 정렬은 표 정렬 규칙(2026-12-05)을 따르고,
    *   폭을 백분율로 나눠 툴명이 표를 독차지하지 않게 한다(합 100%). 툴명이 남는 폭을 다 받으면
    *   넓은 화면에서 툴명과 나머지 칸 사이가 크게 벌어져 한 줄로 읽히지 않았다(실측 캡처).
    *   툴명은 값이 길어 조금 더 받되 다른 칸과 크게 차이 나지 않게 둔다.
@@ -234,7 +234,6 @@ export const useToolListPane = ({
     {
       key: 'moldCode',
       header: t.fields.toolCode,
-      align: 'center',
       width: '14%',
       /*
        * 줄 아무 곳이나 눌러 고른다(사용자 지시 2026-11-27 · #360 — 공용 row-pick). 코드 칸 단추는 보통 글자로 보이고
@@ -251,7 +250,7 @@ export const useToolListPane = ({
         </button>
       ),
     },
-    { key: 'moldName', header: t.fields.toolName, align: 'center', width: '18%', render: nameCell },
+    { key: 'moldName', header: t.fields.toolName, width: '18%', render: nameCell },
     {
       key: 'toolTypeCode',
       header: t.fields.toolType,
@@ -275,14 +274,15 @@ export const useToolListPane = ({
     {
       key: 'availableShotCount',
       header: t.fields.availableShotCount,
-      align: 'center',
+      align: 'end',
       width: '15%',
       render: (row) => figureCell(availableShots(row), countText),
     },
     {
       key: 'shotUsageRatio',
       header: t.fields.shotUsageRatio,
-      align: 'center',
+      align: 'end',
+
       width: '13%',
       render: usageCell,
     },

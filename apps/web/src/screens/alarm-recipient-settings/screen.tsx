@@ -232,16 +232,19 @@ export const AlarmRecipientSettingsScreen = () => {
     {
       key: 'enabled',
       header: t.columns.enabled,
+      align: 'center',
       render: (event) => onOffChip(summaryOf(event.eventCode).enabled),
     },
     {
       key: 'zalo',
       header: t.columns.zalo,
+      align: 'center',
       render: (event) => onOffChip(summaryOf(event.eventCode).zaloEnabled),
     },
     {
       key: 'recipients',
       header: t.columns.recipients,
+      align: 'end',
       render: (event) => {
         if (isApproverEvent(event)) return t.values.approver;
         const item = summaryOf(event.eventCode);

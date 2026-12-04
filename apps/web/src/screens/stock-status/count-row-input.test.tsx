@@ -33,7 +33,10 @@ const LOC_C = 9703;
 const ITEM_OTHER = 9302;
 const LINE_OTHER = 9421;
 
-const listBody = (items: unknown[]) => ({ items, page: { page: 1, size: 200, total: items.length } });
+const listBody = (items: unknown[]) => ({
+  items,
+  page: { page: 1, size: 200, total: items.length },
+});
 
 const isGet = (request: Request, pathname: string): boolean =>
   request.method === 'GET' && new URL(request.url).pathname === pathname;
@@ -54,7 +57,8 @@ interface Server {
 const routesOf = (server: Server): StubRoute[] => [
   {
     match: (request) => isGet(request, DETAIL_PATH),
-    respond: () => jsonResponse(countDetailBody({ inventoryCountId: COUNT_ID }), { headers: { ETag: '1' } }),
+    respond: () =>
+      jsonResponse(countDetailBody({ inventoryCountId: COUNT_ID }), { headers: { ETag: '1' } }),
   },
   {
     match: (request) => isGet(request, LINES_PATH),
@@ -62,13 +66,13 @@ const routesOf = (server: Server): StubRoute[] => [
       const query = new URL(request.url).searchParams;
       const locationId = query.get('locationId');
       const itemId = query.get('itemId');
-      if (locationId === null && itemId === null) server.wholeLineGets = (server.wholeLineGets ?? 0) + 1;
+      if (locationId === null && itemId === null)
+        server.wholeLineGets = (server.wholeLineGets ?? 0) + 1;
       const items = (
         locationId === null
           ? Object.values(server.lines).flat()
           : (server.lines[Number(locationId)] ?? [])
-      )
-        .filter((line) => itemId === null || String(line.itemId) === itemId);
+      ).filter((line) => itemId === null || String(line.itemId) === itemId);
 
       return jsonResponse(listBody(items));
     },
@@ -81,7 +85,9 @@ const routesOf = (server: Server): StubRoute[] => [
 
       if (server.applyPuts === true) {
         server.lines[body.locationId] = (server.lines[body.locationId] ?? []).map((line) => {
-          const sent = body.lines.find((entry) => entry.inventoryCountLineId === line.inventoryCountLineId);
+          const sent = body.lines.find(
+            (entry) => entry.inventoryCountLineId === line.inventoryCountLineId,
+          );
 
           return sent === undefined
             ? line
@@ -109,11 +115,16 @@ const routesOf = (server: Server): StubRoute[] => [
   {
     match: (request) => isGet(request, '/mdm/uoms'),
     respond: () =>
-      jsonResponse(listBody([{ uomId: 9501, uomCode: 'EA', uomName: '개', decimalScale: 0, isActive: true }])),
+      jsonResponse(
+        listBody([{ uomId: 9501, uomCode: 'EA', uomName: '개', decimalScale: 0, isActive: true }]),
+      ),
   },
   {
     match: (request) => /^\/mdm\/items\/\d+$/.test(new URL(request.url).pathname),
-    respond: () => jsonResponse({ item: { itemId: ITEM, itemCode: 'SAMPLE-ITEM-01', itemName: '합성 품목 가' } }),
+    respond: () =>
+      jsonResponse({
+        item: { itemId: ITEM, itemCode: 'SAMPLE-ITEM-01', itemName: '합성 품목 가' },
+      }),
   },
   /* 코드 목록 · 조정 · LOT 은 빈 목록 — 사유는 코드 목록이 비어 있어도 차이가 없으면 필요 없다. */
   { match: (request) => request.method === 'GET', respond: () => jsonResponse(listBody([])) },
@@ -125,11 +136,20 @@ const Harness = ({ target, isReadOnly = false }: { target: CountTarget; isReadOn
   const [starts, setStarts] = useState<LineStarts>({});
   const remember = (line: Parameters<StockCountState['changeQty']>[0]) => {
     setStarts((prev): Record<number, LineStart> =>
-      line.inventoryCountLineId in prev ? prev : { ...prev, [line.inventoryCountLineId]: lineStartOf(line) },
+      line.inventoryCountLineId in prev
+        ? prev
+        : { ...prev, [line.inventoryCountLineId]: lineStartOf(line) },
     );
   };
   const state: StockCountState = {
-    column: { countId: COUNT_ID, isActive: true, isBlind: false, detail: undefined, isClosed: false, refetch: () => undefined },
+    column: {
+      countId: COUNT_ID,
+      isActive: true,
+      isBlind: false,
+      detail: undefined,
+      isClosed: false,
+      refetch: () => undefined,
+    },
     inProgress: [],
     chooseCount: () => undefined,
     drafts,
@@ -185,8 +205,22 @@ const ITEM_TARGET: CountTarget = { kind: 'item', itemId: ITEM };
 
 const twoLocationServer = (): Server => ({
   lines: {
-    [LOC_A]: [uncountedLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, systemQty: 10 })],
-    [LOC_B]: [uncountedLineResponse({ inventoryCountLineId: LINE_B, locationId: LOC_B, itemId: ITEM, systemQty: 10 })],
+    [LOC_A]: [
+      uncountedLineResponse({
+        inventoryCountLineId: LINE_A,
+        locationId: LOC_A,
+        itemId: ITEM,
+        systemQty: 10,
+      }),
+    ],
+    [LOC_B]: [
+      uncountedLineResponse({
+        inventoryCountLineId: LINE_B,
+        locationId: LOC_B,
+        itemId: ITEM,
+        systemQty: 10,
+      }),
+    ],
   },
   puts: [],
   failPutAt: null,
@@ -234,7 +268,9 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     await user.clear(qtyA as HTMLInputElement);
     await user.type(qtyA as HTMLInputElement, '1.5');
 
-    expect(await screen.findByText('이 품목 단위(EA)는 소수 0자리까지 입력할 수 있습니다.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('이 품목 단위(EA)는 소수 0자리까지 입력할 수 있습니다.'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: ts.saveCounted })).toBeDisabled();
   });
 
@@ -291,7 +327,13 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     await user.type(qtyB as HTMLInputElement, '10');
     /* 내가 입력하는 사이 남이 위치 B 의 그 줄을 7 로 셌다. */
     server.lines[LOC_B] = [
-      countLineResponse({ inventoryCountLineId: LINE_B, locationId: LOC_B, itemId: ITEM, systemQty: 10, countedQty: 7 }),
+      countLineResponse({
+        inventoryCountLineId: LINE_B,
+        locationId: LOC_B,
+        itemId: ITEM,
+        systemQty: 10,
+        countedQty: 7,
+      }),
     ];
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
@@ -309,7 +351,13 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     await user.clear(qtyB as HTMLInputElement);
     await user.type(qtyB as HTMLInputElement, '10');
     server.lines[LOC_B] = [
-      countLineResponse({ inventoryCountLineId: LINE_B, locationId: LOC_B, itemId: ITEM, systemQty: 10, countedQty: 7 }),
+      countLineResponse({
+        inventoryCountLineId: LINE_B,
+        locationId: LOC_B,
+        itemId: ITEM,
+        systemQty: 10,
+        countedQty: 7,
+      }),
     ];
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
     await user.click(await screen.findByRole('button', { name: messages.conflict.reloadAction }));
@@ -344,13 +392,23 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
 
 describe('CountRowInput — 권한 없음(QA B4)', () => {
   it('센 값만 보이고 입력칸 · 저장 단추가 없다', async () => {
-    renderInput({
-      lines: {
-        [LOC_A]: [countLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, countedQty: 8 })],
+    renderInput(
+      {
+        lines: {
+          [LOC_A]: [
+            countLineResponse({
+              inventoryCountLineId: LINE_A,
+              locationId: LOC_A,
+              itemId: ITEM,
+              countedQty: 8,
+            }),
+          ],
+        },
+        puts: [],
+        failPutAt: null,
       },
-      puts: [],
-      failPutAt: null,
-    }, { isReadOnly: true });
+      { isReadOnly: true },
+    );
 
     expect(await screen.findByText('8 EA')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /실물 수량/ })).not.toBeInTheDocument();
@@ -360,8 +418,22 @@ describe('CountRowInput — 권한 없음(QA B4)', () => {
   it('실사 전체 줄을 읽지 않고 고른 품목의 줄만 읽으며, 다른 품목 이름도 부르지 않는다(PR #1893 재리뷰)', async () => {
     const srv: Server = {
       lines: {
-        [LOC_A]: [countLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, countedQty: 8 })],
-        [LOC_C]: [uncountedLineResponse({ inventoryCountLineId: LINE_OTHER, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 4 })],
+        [LOC_A]: [
+          countLineResponse({
+            inventoryCountLineId: LINE_A,
+            locationId: LOC_A,
+            itemId: ITEM,
+            countedQty: 8,
+          }),
+        ],
+        [LOC_C]: [
+          uncountedLineResponse({
+            inventoryCountLineId: LINE_OTHER,
+            locationId: LOC_C,
+            itemId: ITEM_OTHER,
+            systemQty: 4,
+          }),
+        ],
       },
       puts: [],
       failPutAt: null,
@@ -378,7 +450,11 @@ describe('CountRowInput — 권한 없음(QA B4)', () => {
     expect(await screen.findByText('8 EA')).toBeInTheDocument();
     expect(screen.queryByText('4 EA')).not.toBeInTheDocument();
     expect(srv.wholeLineGets ?? 0).toBe(0);
-    expect(requested.some((path) => path.startsWith(LINES_PATH) && path.includes(`itemId=${String(ITEM)}`))).toBe(true);
+    expect(
+      requested.some(
+        (path) => path.startsWith(LINES_PATH) && path.includes(`itemId=${String(ITEM)}`),
+      ),
+    ).toBe(true);
     expect(requested.some((path) => path === `/mdm/items/${String(ITEM_OTHER)}`)).toBe(false);
   });
 });
@@ -386,8 +462,23 @@ describe('CountRowInput — 권한 없음(QA B4)', () => {
 describe('CountRowInput — 저장한 줄은 글자 · [수정]으로 다시 입력(사용자 결정 · omf-all-around#405)', () => {
   const savedServer = (): Server => ({
     lines: {
-      [LOC_A]: [countLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, systemQty: 10, countedQty: 10 })],
-      [LOC_B]: [uncountedLineResponse({ inventoryCountLineId: LINE_B, locationId: LOC_B, itemId: ITEM, systemQty: 10 })],
+      [LOC_A]: [
+        countLineResponse({
+          inventoryCountLineId: LINE_A,
+          locationId: LOC_A,
+          itemId: ITEM,
+          systemQty: 10,
+          countedQty: 10,
+        }),
+      ],
+      [LOC_B]: [
+        uncountedLineResponse({
+          inventoryCountLineId: LINE_B,
+          locationId: LOC_B,
+          itemId: ITEM,
+          systemQty: 10,
+        }),
+      ],
     },
     puts: [],
     failPutAt: null,
@@ -425,7 +516,13 @@ describe('CountRowInput — 저장한 줄은 글자 · [수정]으로 다시 입
     await user.clear(fieldA as HTMLInputElement);
     await user.type(fieldA as HTMLInputElement, '9');
     server.lines[LOC_A] = [
-      countLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, systemQty: 10, countedQty: 10 }),
+      countLineResponse({
+        inventoryCountLineId: LINE_A,
+        locationId: LOC_A,
+        itemId: ITEM,
+        systemQty: 10,
+        countedQty: 10,
+      }),
     ];
     const save = screen.getByRole('button', { name: ts.saveCounted });
     await user.click(save);
@@ -437,9 +534,13 @@ describe('CountRowInput — 저장한 줄은 글자 · [수정]으로 다시 입
     await waitFor(() => {
       expect(server.puts.map((put) => put.locationId).sort()).toEqual([LOC_A, LOC_B]);
     });
-    expect(server.puts.find((put) => put.locationId === LOC_A)?.lines.map((line) => line.countedQty)).toEqual([9]);
+    expect(
+      server.puts.find((put) => put.locationId === LOC_A)?.lines.map((line) => line.countedQty),
+    ).toEqual([9]);
     expect(await screen.findByRole('button', { name: ts.editSaved })).toBeInTheDocument();
-    expect(within(await inputTable()).getAllByRole('textbox', { name: /실물 수량/ })).toHaveLength(1);
+    expect(within(await inputTable()).getAllByRole('textbox', { name: /실물 수량/ })).toHaveLength(
+      1,
+    );
   });
 
   it('[취소] — 고친 값이 있으면 버릴지 묻고, 버리면 다시 글자로 돌아간다', async () => {
@@ -464,10 +565,28 @@ describe('CountRowInput — 저장한 줄은 글자 · [수정]으로 다시 입
 describe('CountRowInput — 이 실사의 다른 줄 · 장부 수량 채움(사용자 결정 · omf-all-around#405)', () => {
   const server = (): Server => ({
     lines: {
-      [LOC_A]: [uncountedLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, systemQty: 10 })],
+      [LOC_A]: [
+        uncountedLineResponse({
+          inventoryCountLineId: LINE_A,
+          locationId: LOC_A,
+          itemId: ITEM,
+          systemQty: 10,
+        }),
+      ],
       [LOC_C]: [
-        uncountedLineResponse({ inventoryCountLineId: LINE_OTHER, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 4 }),
-        countLineResponse({ inventoryCountLineId: LINE_OTHER + 1, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 3, countedQty: 3 }),
+        uncountedLineResponse({
+          inventoryCountLineId: LINE_OTHER,
+          locationId: LOC_C,
+          itemId: ITEM_OTHER,
+          systemQty: 4,
+        }),
+        countLineResponse({
+          inventoryCountLineId: LINE_OTHER + 1,
+          locationId: LOC_C,
+          itemId: ITEM_OTHER,
+          systemQty: 3,
+          countedQty: 3,
+        }),
       ],
     },
     puts: [],
@@ -492,7 +611,9 @@ describe('CountRowInput — 이 실사의 다른 줄 · 장부 수량 채움(사
     });
     /* 위치 하나를 통째로 바꾸는 저장 — 장부로 채운 줄(4)과 그 위치의 센 줄(3)을 함께 싣는다. */
     expect(
-      srv.puts.find((put) => put.locationId === LOC_C)?.lines.map((line) => [line.inventoryCountLineId, line.countedQty]),
+      srv.puts
+        .find((put) => put.locationId === LOC_C)
+        ?.lines.map((line) => [line.inventoryCountLineId, line.countedQty]),
     ).toEqual([
       [LINE_OTHER, 4],
       [LINE_OTHER + 1, 3],
@@ -537,8 +658,20 @@ describe('CountRowInput — 이 실사의 다른 줄 · 장부 수량 채움(사
     await qtyFields();
     /* 화면을 연 뒤 남이 위치 C 의 미실사 줄을 5 로 셌다. */
     srv.lines[LOC_C] = [
-      countLineResponse({ inventoryCountLineId: LINE_OTHER, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 4, countedQty: 5 }),
-      countLineResponse({ inventoryCountLineId: LINE_OTHER + 1, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 3, countedQty: 3 }),
+      countLineResponse({
+        inventoryCountLineId: LINE_OTHER,
+        locationId: LOC_C,
+        itemId: ITEM_OTHER,
+        systemQty: 4,
+        countedQty: 5,
+      }),
+      countLineResponse({
+        inventoryCountLineId: LINE_OTHER + 1,
+        locationId: LOC_C,
+        itemId: ITEM_OTHER,
+        systemQty: 3,
+        countedQty: 3,
+      }),
     ];
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
@@ -566,8 +699,22 @@ describe('CountRowInput — 실사 줄은 실사마다 한 번만 읽는다(PR #
   it('왼쪽에서 다른 행을 골라도 실사 줄을 다시 부르지 않고, 고른 줄을 앞으로 옮긴다', async () => {
     const srv: Server = {
       lines: {
-        [LOC_A]: [uncountedLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, systemQty: 10 })],
-        [LOC_C]: [uncountedLineResponse({ inventoryCountLineId: LINE_OTHER, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 4 })],
+        [LOC_A]: [
+          uncountedLineResponse({
+            inventoryCountLineId: LINE_A,
+            locationId: LOC_A,
+            itemId: ITEM,
+            systemQty: 10,
+          }),
+        ],
+        [LOC_C]: [
+          uncountedLineResponse({
+            inventoryCountLineId: LINE_OTHER,
+            locationId: LOC_C,
+            itemId: ITEM_OTHER,
+            systemQty: 4,
+          }),
+        ],
       },
       puts: [],
       failPutAt: null,
@@ -577,7 +724,12 @@ describe('CountRowInput — 실사 줄은 실사마다 한 번만 읽는다(PR #
 
       return (
         <>
-          <button type="button" onClick={() => { setTarget({ kind: 'location', locationId: LOC_C, focus: null }); }}>
+          <button
+            type="button"
+            onClick={() => {
+              setTarget({ kind: 'location', locationId: LOC_C, focus: null });
+            }}
+          >
             switch
           </button>
           <Harness target={target} />

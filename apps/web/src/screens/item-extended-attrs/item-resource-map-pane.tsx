@@ -79,6 +79,7 @@ export const ItemResourceMapPane = ({
     {
       key: 'isDefault',
       header: t.fields.isDefault,
+      align: 'center',
       width: '64px',
       /* 기호만 두면 보조기술이 「별」로 읽는다 — 뜻은 숨김 글로 낸다. */
       render: (row) =>
@@ -99,7 +100,7 @@ export const ItemResourceMapPane = ({
       key: 'cavity',
       header: t.fields.cavity,
       width: '72px',
-      align: 'center',
+      align: 'end',
       render: (row) =>
         row.moldCavityCount == null
           ? shared.values.empty
@@ -135,6 +136,7 @@ export const ItemResourceMapPane = ({
     {
       key: 'isActive',
       header: t.fields.isActive,
+      align: 'center',
       width: '88px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
@@ -146,6 +148,7 @@ export const ItemResourceMapPane = ({
     {
       key: 'actions',
       header: t.fields.actions,
+      align: 'center',
       width: '240px',
       render: (row) => {
         const name = resourceMapRowName(row);

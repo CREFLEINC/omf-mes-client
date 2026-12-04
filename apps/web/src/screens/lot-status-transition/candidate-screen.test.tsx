@@ -293,43 +293,6 @@ describe('Lot Status 전이 후보', () => {
     expect(screen.queryByText('자재: SYN-ITEM-A · 합성 자재')).toBeNull();
   });
 
-  it('상태 칩은 상태를 뺀 같은 조건의 요약 한 번으로 건수를 보이고, 누르면 그 상태로 서버에서 거른다', async () => {
-    const { urls, user } = renderScreen([listRoute()]);
-    await screen.findByRole('button', { name: 'SYN-LOT-ALPHA 선택' });
-    const chips = screen.getByRole('group', { name: '현재 상태' });
-    expect(await within(chips).findByRole('button', { name: /^정상\s*3건$/ })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    /* 「전체」 단추는 두지 않는다(사용자 지시 2026-11-24). */
-    expect(within(chips).queryByRole('button', { name: /^전체/ })).toBeNull();
-    const defaultBounds = toTransitionPeriodBounds(
-      defaultTransitionPeriod(new Date()),
-      -new Date().getTimezoneOffset(),
-    );
-    expect(summaryRequests(urls)).toHaveLength(1);
-    expect(Object.fromEntries(summaryRequests(urls)[0]!.searchParams)).toEqual(defaultBounds);
-
-    await user.click(within(chips).getByRole('button', { name: /^정상\s*3건$/ }));
-    await waitFor(() => expect(lotRequests(urls)).toHaveLength(2));
-    expect(Object.fromEntries(lotRequests(urls)[1]!.searchParams)).toEqual({
-      ...defaultBounds,
-      lotStatusCode: 'NORMAL',
-      size: '20',
-    });
-    expect(within(chips).getByRole('button', { name: /^정상\s*3건$/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    /* 칩만 바꾸면 건수 요약은 다시 부르지 않는다. */
-    expect(summaryRequests(urls)).toHaveLength(1);
-
-    /* 고른 단추를 다시 누르면 상태 조건이 풀린다. */
-    await user.click(within(chips).getByRole('button', { name: /^정상\s*3건$/ }));
-    await waitFor(() => expect(lotRequests(urls)).toHaveLength(3));
-    expect(lotRequests(urls)[2]!.searchParams.has('lotStatusCode')).toBe(false);
-  });
-
   it('필터 초안을 조회·초기화하고 요청에 heldOnly를 보내지 않는다', async () => {
     const { urls, user } = renderScreen([listRoute()]);
     await screen.findByRole('button', { name: 'SYN-LOT-ALPHA 선택' });
@@ -343,30 +306,18 @@ describe('Lot Status 전이 후보', () => {
       defaultTransitionPeriod(new Date()),
       -new Date().getTimezoneOffset(),
     );
-    /* 건수 요약도 같은 조건(상태 · 쪽 크기 없이)으로 다시 부른다. */
-    await waitFor(() => expect(summaryRequests(urls)).toHaveLength(2));
-    expect(Object.fromEntries(summaryRequests(urls)[1]!.searchParams)).toEqual({
+    expect(Object.fromEntries(lotRequests(urls)[1]!.searchParams)).toEqual({
       ...defaultBounds,
-      itemId: '801',
-      q: 'SYN-LOT',
-    });
-    await user.click(
-      within(screen.getByRole('group', { name: '현재 상태' })).getByRole('button', {
-        name: /^정상/,
-      }),
-    );
-    await waitFor(() => expect(lotRequests(urls)).toHaveLength(3));
-    expect(Object.fromEntries(lotRequests(urls)[2]!.searchParams)).toEqual({
-      ...defaultBounds,
-      lotStatusCode: 'NORMAL',
       itemId: '801',
       q: 'SYN-LOT',
       size: '20',
     });
-    expect(lotRequests(urls)[2]!.searchParams.has('heldOnly')).toBe(false);
+    expect(lotRequests(urls)[1]!.searchParams.has('heldOnly')).toBe(false);
+    /* 상태 건수 칩(요약 조회)은 걷었다(사용자 지시 2026-12-04) — 요약은 부르지 않는다. */
+    expect(summaryRequests(urls)).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: '초기화' }));
-    await waitFor(() => expect(lotRequests(urls)).toHaveLength(4));
-    expect(Object.fromEntries(lotRequests(urls)[3]!.searchParams)).toEqual({
+    await waitFor(() => expect(lotRequests(urls)).toHaveLength(3));
+    expect(Object.fromEntries(lotRequests(urls)[2]!.searchParams)).toEqual({
       ...toTransitionPeriodBounds(
         defaultLotStatusCandidateFilters(new Date()),
         -new Date().getTimezoneOffset(),

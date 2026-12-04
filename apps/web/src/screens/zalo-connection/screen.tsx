@@ -106,8 +106,6 @@ export const ZaloConnectionScreen = () => {
   /* 템플릿 이름 검색 — 화면 안에서만 거른다(#358). 입력 중인 글과 [조회]로 건 글을 따로 든다. */
   const [search, setSearch] = useState('');
   const [keyword, setKeyword] = useState('');
-  /* 구분 거르기 라벨 — 누르면 바로 걸리고, 다시 누르면 풀린다(사용자 지시 2026-11-25). */
-  const [kindFilter, setKindFilter] = useState<TemplateRow['kind'] | null>(null);
   /* 오류 안내 줄 오른쪽 「오류 상세」 — 처음엔 접힘. */
   const [errorDetailOpen, setErrorDetailOpen] = useState(false);
   /* 앱 ID · 변수 값 길이 제한 — 처음엔 값만 보이고 [수정]을 눌러야 입력 칸이 열린다(사용자 지시 2026-11-25). */
@@ -459,9 +457,7 @@ export const ZaloConnectionScreen = () => {
     row.name.toLowerCase().includes(needle) ||
     paramsOfRow(row).toLowerCase().includes(needle) ||
     savedTemplateIdOf(row).toLowerCase().includes(needle);
-  const shownTemplates = allTemplates.filter(
-    (row) => matches(row) && (kindFilter === null || row.kind === kindFilter),
-  );
+  const shownTemplates = allTemplates.filter(matches);
   const templatePage = useClientPage(shownTemplates);
 
   const templateIdOf = (row: TemplateRow): string =>
@@ -489,7 +485,6 @@ export const ZaloConnectionScreen = () => {
        * 사용자 지시 2026-11-26). 복사하는 값은 종전 그대로 이 줄의 변수명이다.
        */
       key: 'params',
-      align: 'center',
       header: t.fields.params,
       width: '420px',
       render: (row) => (
@@ -511,7 +506,6 @@ export const ZaloConnectionScreen = () => {
     },
     {
       key: 'templateId',
-      align: 'center',
       header: w.templateId,
       width: '360px',
       render: (row) => {
@@ -524,21 +518,21 @@ export const ZaloConnectionScreen = () => {
           const dirty = isDirty(section);
           return (
             <span className="zalo-row-actions zalo-template-id-cell">
-            <TextField
-              aria-label={t.fields.templateIdFor(row.name)}
-              aria-describedby={TEMPLATE_ID_HELP}
-              value={templateIdOf(row)}
-              onChange={(event) => {
-                if (row.kind === 'event') {
-                  change({
-                    templates: { ...(values?.templates ?? {}), [row.code]: event.target.value },
-                  });
-                } else {
-                  changeHandover(row.code, event.target.value);
-                }
-              }}
-              error={templateErrorOf(row)}
-            />
+              <TextField
+                aria-label={t.fields.templateIdFor(row.name)}
+                aria-describedby={TEMPLATE_ID_HELP}
+                value={templateIdOf(row)}
+                onChange={(event) => {
+                  if (row.kind === 'event') {
+                    change({
+                      templates: { ...(values?.templates ?? {}), [row.code]: event.target.value },
+                    });
+                  } else {
+                    changeHandover(row.code, event.target.value);
+                  }
+                }}
+                error={templateErrorOf(row)}
+              />
               <Button
                 variant="outlined"
                 size="sm"
@@ -788,30 +782,6 @@ export const ZaloConnectionScreen = () => {
     </div>
   );
 
-  /*
-   * 구분 거르기 라벨 — 화면 위 줄 「⋯」 바로 왼쪽(사용자 지시 2026-11-25).
-   * 누르면 바로 걸리고 다시 누르면 풀린다. 건수는 검색어로 거른 뒤의 수다.
-   */
-  const kindChips = (
-    <div className="inspection-hub-counts" role="group" aria-label={w.kind}>
-      {(['event', 'handover'] as const).map((kind) => (
-        <Chip
-          key={kind}
-          variant="filter"
-          size="sm"
-          selected={kindFilter === kind}
-          aria-pressed={kindFilter === kind}
-          onSelectedChange={() => setKindFilter(kindFilter === kind ? null : kind)}
-        >
-          {w.kindWithCount(
-            w.kinds[kind],
-            allTemplates.filter((row) => row.kind === kind && matches(row)).length,
-          )}
-        </Chip>
-      ))}
-    </div>
-  );
-
   /* 어느 상자든 저장하지 않은 값이 있으면 다른 화면으로 가기 전에 묻는다(#358). */
   const hasUnsavedChanges =
     values !== null &&
@@ -830,7 +800,6 @@ export const ZaloConnectionScreen = () => {
         size="sm"
       />
       {/* 머리글(경로 · 화면 이름)은 두지 않는다 — 사이드바가 위치를 말한다(단말 관리와 같은 틀 · #358). */}
-      <div className="list-detail-toolbar">{kindChips}</div>
 
       {/*
        * 템플릿 조회 — 템플릿명 검색 · [조회]만(길이 제한은 Zalo 발송 설정 상자로 옮겼다 · 사용자 지시 2026-11-25).

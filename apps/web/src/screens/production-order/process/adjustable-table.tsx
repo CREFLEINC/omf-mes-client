@@ -13,7 +13,6 @@ export const AdjustableTable = <T,>({
     storageKey,
     columns.map((col) => ({
       ...col,
-      align: 'start' as const,
       width: col.width?.endsWith('rem') ? `${Number.parseFloat(col.width) * 16}px` : col.width,
     })),
   );

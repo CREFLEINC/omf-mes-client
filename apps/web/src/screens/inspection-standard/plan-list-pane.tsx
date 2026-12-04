@@ -104,7 +104,6 @@ export const PlanListPane = ({
      */
     {
       key: 'itemCode',
-      align: 'center',
       header: t.listColumns.itemCode,
       /* 품목코드가 잘리지 않는 폭 — 품목 마스터 9,277건의 99%가 이 안에 든다(사용자 지시 2026-11-27). 더 긴 코드만 말줄임 · title. */
       width: '160px',
@@ -121,7 +120,6 @@ export const PlanListPane = ({
     },
     {
       key: 'itemName',
-      align: 'center',
       header: t.listColumns.itemName,
       /*
        * 폭을 정하지 않는다 — 남는 폭을 이 열이 맡는다(검사 조회·판정 표와 같다 · 사용자 지시 #196).

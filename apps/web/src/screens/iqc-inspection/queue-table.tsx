@@ -191,7 +191,6 @@ const columnsOf = (
     : [
         {
           key: 'lotId',
-          align: 'center',
           header: t.columns.lotId,
           width: '260px',
           /*
@@ -226,7 +225,6 @@ const columnsOf = (
       ]),
   {
     key: 'itemCode',
-    align: 'center',
     header: t.columns.itemCode,
     width: '140px',
     /*
@@ -265,7 +263,6 @@ const columnsOf = (
   },
   {
     key: 'itemName',
-    align: 'center',
     header: t.columns.itemName,
     width: '200px',
     render: (row) => {
@@ -283,7 +280,6 @@ const columnsOf = (
   {
     /* 공급사(사용자 지시 2026-10-29 · #197) — 한 줄, 넘치면 말줄임 · 잘린 이름은 커서를 두면 전체가 뜬다. */
     key: 'supplier',
-    align: 'center',
     header: t.columns.supplier,
     width: '150px',
     render: (row) => {
@@ -303,7 +299,7 @@ const columnsOf = (
         {
           /* 자재 관리 LOT 「N개 / 합계」(005) — 이전 데이터 줄은 「—」. */
           key: 'lotCount',
-          align: 'center',
+          align: 'end',
           header: ti.columns.lotCount,
           width: '140px',
           render: (row) =>

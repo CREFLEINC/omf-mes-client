@@ -149,6 +149,7 @@ const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] =>
     {
       key: 'iqc',
       header: c.iqc,
+      align: 'center',
       width: '76px',
       render: (row) => {
         const code = row.inboundLot?.iqcJudgmentCode ?? null;

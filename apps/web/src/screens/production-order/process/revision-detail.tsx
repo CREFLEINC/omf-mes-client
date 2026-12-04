@@ -239,12 +239,14 @@ export const BomContents = ({
                         {items.get(row.componentItemId)?.itemCode ?? '자재 정보 확인 중'}
                       </td>
                       <td data-label="품목명">{items.get(row.componentItemId)?.itemName ?? '—'}</td>
-                      <td data-label="필요 수량">
+                      <td data-label="필요 수량" data-align="end">
                         <strong>
                           {row.requiredQty} {unit(row.uomId)}
                         </strong>
                       </td>
-                      <td data-label="필수 여부">{row.isMandatory ? '필수' : '선택'}</td>
+                      <td data-label="필수 여부" data-align="center">
+                        {row.isMandatory ? '필수' : '선택'}
+                      </td>
                     </tr>
                   ))}
               </tbody>
@@ -413,23 +415,23 @@ export const BomContents = ({
                         (name?.status === 'loading' ? '자재 조회 중' : '자재 정보 확인 필요'))
                       )}
                     </td>
-                    <td className="numeric">
+                    <td className="numeric" data-align="end">
                       {row.requiredQty} {unit(row.uomId)}
                     </td>
                     {withAvailability && (
                       <>
-                        <td className="numeric">
+                        <td className="numeric" data-align="end">
                           <RequiredCell availability={availability} request={request} />
                         </td>
-                        <td className="numeric">
+                        <td className="numeric" data-align="end">
                           <AvailableCell availability={availability} request={request} />
                         </td>
-                        <td>
+                        <td data-align="center">
                           <AvailabilityStatusCell availability={availability} request={request} />
                         </td>
                       </>
                     )}
-                    <td>
+                    <td data-align="center">
                       <IconButton
                         icon={open ? 'expand_less' : 'expand_more'}
                         size="sm"
@@ -697,7 +699,7 @@ export const RoutingContents = ({
                   const processName = processNameOf(processNames, row.processId);
                   return (
                     <tr key={row.routingOperationId}>
-                      <td>{row.operationSeq}</td>
+                      <td data-align="end">{row.operationSeq}</td>
                       <td className="is-start erp-wo-routing-operation">
                         <strong>{row.operationName}</strong>
                         {[processName, row.nameKo, row.nameVi]
@@ -706,18 +708,22 @@ export const RoutingContents = ({
                             <span key={part}>{part}</span>
                           ))}
                       </td>
-                      <td className="is-end is-group-start">
+                      <td className="is-end is-group-start" data-align="end">
                         {row.standardCycleTimeSec == null
                           ? '미설정'
                           : `${row.standardCycleTimeSec}초`}
                       </td>
-                      <td className="is-end">
+                      <td className="is-end" data-align="end">
                         {row.standardYieldRate == null
                           ? '미설정'
                           : `${Number((row.standardYieldRate * 100).toFixed(6))}%`}
                       </td>
                       {ROUTING_FLAGS.map(({ key }, index) => (
-                        <td key={key} className={startsGroup(index) ? 'is-group-start' : undefined}>
+                        <td
+                          key={key}
+                          className={startsGroup(index) ? 'is-group-start' : undefined}
+                          data-align="center"
+                        >
                           <FlagMark value={row[key]} />
                         </td>
                       ))}

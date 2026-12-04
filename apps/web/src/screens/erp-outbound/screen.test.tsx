@@ -200,8 +200,8 @@ describe('ErpOutboundScreen — 상태 선택', () => {
   });
 });
 
-describe('ErpOutboundScreen — 탭 막대 칩', () => {
-  it('송신이 꺼진 서버면 「송신 OFF」 칩을 맨 앞에 세운다', async () => {
+describe('ErpOutboundScreen — 탭 막대 송신 켜짐 · 꺼짐', () => {
+  it('송신이 꺼진 서버면 「송신 OFF」를 세우고, 대기 · 실패 건수 칩은 두지 않는다(사용자 지시 2026-12-04)', async () => {
     renderScreen([
       {
         match: (request) =>
@@ -213,14 +213,14 @@ describe('ErpOutboundScreen — 탭 막대 칩', () => {
 
     const hub = within(screen.getByTestId('hub-actions'));
     expect(await hub.findByText('송신 OFF')).toBeInTheDocument();
-    expect(await hub.findByText(/^송신 대기 /)).toBeInTheDocument();
+    expect(hub.queryByText(/^송신 (대기|실패) /)).toBeNull();
   });
 
-  it('켜짐을 모르는 서버(응답에 없음)면 켜짐 칩을 세우지 않는다', async () => {
+  it('켜짐을 모르는 서버(응답에 없음)면 켜짐 · 꺼짐을 세우지 않는다', async () => {
     renderScreen([settingsRoute, messagesRoute()]);
+    await itemsPane().findByRole('button', { name: '입고 (G/R) 선택' });
 
     const hub = within(screen.getByTestId('hub-actions'));
-    expect(await hub.findByText(/^송신 대기 /)).toBeInTheDocument();
     expect(hub.queryByText(/^송신 (ON|OFF)$/)).toBeNull();
   });
 });
@@ -538,11 +538,14 @@ describe('ErpOutboundScreen — 조회 상자 · 배치(#358)', () => {
     expect(itemsPane().getByText('조건에 맞는 송신 항목이 없습니다')).toBeInTheDocument();
   });
 
-  it('탭 줄 오른쪽에 [좌우 | 상하] 배치 단추가 선다', async () => {
+  it('[좌우 | 상하] 배치 단추는 목록 제목 줄 「목록 접기」 왼쪽에 선다(사용자 지시 2026-12-04)', async () => {
     renderScreen([settingsRoute, messagesRoute()]);
     await itemsPane().findByRole('button', { name: '입고 (G/R) 선택' });
 
     const hub = within(screen.getByTestId('hub-actions'));
-    expect(hub.getByRole('group', { name: '목록·상세 배치' })).toBeInTheDocument();
+    expect(hub.queryByRole('group', { name: '목록·상세 배치' })).toBeNull();
+    expect(
+      screen.getByRole('group', { name: '목록·상세 배치' }).closest('.po-board-list-head'),
+    ).not.toBeNull();
   });
 });

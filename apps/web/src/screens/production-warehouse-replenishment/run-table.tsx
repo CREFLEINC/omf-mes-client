@@ -125,12 +125,12 @@ export const RunTable = ({ plantId, settings }: RunTableProps) => {
                 return (
                   <tr key={row.warehouseId}>
                     <td>{row.warehouseName}</td>
-                    <td>
+                    <td data-align="center">
                       {row.runTime === null
                         ? tu.runTimePlant(row.effectiveRunTime)
                         : tu.runTimeWarehouse(row.runTime)}
                     </td>
-                    <td>{when}</td>
+                    <td data-align="center">{when}</td>
                     <td className="is-wrap">
                       {failed ? (
                         <Chip size="sm" status="error">
@@ -140,7 +140,7 @@ export const RunTable = ({ plantId, settings }: RunTableProps) => {
                         result
                       )}
                     </td>
-                    <td>
+                    <td data-align="center">
                       <Button
                         variant="outlined"
                         size="sm"

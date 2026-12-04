@@ -396,8 +396,8 @@ export function InternalOrderLinkDialog({
                         {row.productionOrderNo}
                       </label>
                     </td>
-                    <td className="numeric">{format(row.orderQty)}</td>
-                    <td className="numeric">{format(row.orderQty - plannedQty)}</td>
+                    <td className="numeric" data-align="end">{format(row.orderQty)}</td>
+                    <td className="numeric" data-align="end">{format(row.orderQty - plannedQty)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -439,11 +439,11 @@ export function InternalOrderLinkDialog({
               <table className="erp-wo-dense-table" aria-labelledby="mes-link-comparison-title">
                 <thead><tr><th>항목</th><th>현재</th><th>연결 후</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">오더 수량</th><td>{format(current.orderQty)}</td><td>{target ? format(target.orderQty) : '—'}</td></tr>
+                  <tr><th scope="row">오더 수량</th><td data-align="end">{format(current.orderQty)}</td><td data-align="end">{target ? format(target.orderQty) : '—'}</td></tr>
                   <tr>
                     <th scope="row">계획 시작일</th>
-                    <td>{dateLabel(current.plannedStartDate)}</td>
-                    <td>{target ? dateLabel(target.plannedStartDate) : '—'}</td>
+                    <td data-align="center">{dateLabel(current.plannedStartDate)}</td>
+                    <td data-align="center">{target ? dateLabel(target.plannedStartDate) : '—'}</td>
                   </tr>
                   <tr>
                     <th scope="row">생산품 입고 창고</th>
@@ -470,7 +470,7 @@ export function InternalOrderLinkDialog({
               <tbody>
                 {review.data.receipts.map((receipt) => (
                   <tr key={receipt.workOrderId}>
-                    <td>
+                    <td data-align="center">
                       {receipt.status === 'AWAITING_APPROVAL' && (
                         <input
                           type="checkbox"
@@ -490,8 +490,8 @@ export function InternalOrderLinkDialog({
                       )}
                     </td>
                     <td>{receipt.workOrderNo}</td>
-                    <td><time className="nowrap-cell" dateTime={receipt.closedAt}>{new Date(receipt.closedAt).toLocaleString('ko-KR')}</time></td>
-                    <td>
+                    <td data-align="center"><time className="nowrap-cell" dateTime={receipt.closedAt}>{new Date(receipt.closedAt).toLocaleString('ko-KR')}</time></td>
+                    <td data-align="center">
                       {receiptStatusLabel[receipt.status]}
                       {receipt.error && <p className="mes-link-note">{receipt.error}</p>}
                     </td>

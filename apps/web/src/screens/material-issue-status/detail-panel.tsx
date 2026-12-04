@@ -445,7 +445,7 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
                     <span className="material-issue-status-code">{itemText(line)}</span>
                   </td>
                   <td>{line.itemName}</td>
-                  <td>
+                  <td data-align="end">
                     {scope === 'none' || qtyLocked ? (
                       formatQty(line.requestedQty)
                     ) : (
@@ -464,23 +464,23 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
                       />
                     )}
                   </td>
-                  <td>{formatQty(line.pickedQty ?? 0)}</td>
+                  <td data-align="end">{formatQty(line.pickedQty ?? 0)}</td>
                   {wholeLot ? (
                     <>
-                      <td>{formatQty(issueQtyOf(line, issued))}</td>
-                      <td>{formatQty(line.excessQty ?? 0)}</td>
+                      <td data-align="end">{formatQty(issueQtyOf(line, issued))}</td>
+                      <td data-align="end">{formatQty(line.excessQty ?? 0)}</td>
                     </>
                   ) : (
                     <>
-                      <td>{formatQty(line.issuedQty)}</td>
-                      <td>
+                      <td data-align="end">{formatQty(line.issuedQty)}</td>
+                      <td data-align="end">
                         {formatQty(
                           line.outstandingQty ?? Math.max(0, line.requestedQty - line.issuedQty),
                         )}
                       </td>
                     </>
                   )}
-                  <td>
+                  <td data-align="end">
                     {lineShortage(line) > 0 && (
                       <Chip size="sm" status="warning">
                         {formatQty(lineShortage(line))}

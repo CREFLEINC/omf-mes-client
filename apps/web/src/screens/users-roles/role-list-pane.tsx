@@ -41,7 +41,7 @@ export interface RoleListPaneProps {
 
 /**
  * 좌 칸 — 역할을 찾아 고르는 자리. 사용자 목록과 같은 모양이다(사용자 지시 2026-11-20 · #333):
- * 머리·칸 가운데 정렬, 열 폭·순서 조절, 줄 아무 곳이나 눌러 고르고 다시 누르면 풀린다, 아래 건수 · 쪽 이동.
+ * 머리 가운데 · 칸은 표 정렬 규칙(2026-12-05), 열 폭·순서 조절, 줄 아무 곳이나 눌러 고르고 다시 누르면 풀린다, 아래 건수 · 쪽 이동.
  *
  * **열은 셋이다**(역할 코드·역할명·상태). 상태 열이 사용 여부를 낸다 — 계약이 역할에 준 필드가 `isActive` 하나뿐이다.
  *
@@ -66,7 +66,6 @@ export const RoleListPane = ({
   const baseColumns: Column<Role>[] = [
     {
       key: 'roleCode',
-      align: 'center',
       header: t.role.fields.roleCode,
       width: '176px',
       /* 링크처럼 보이지 않는다 — 줄 아무 곳이나 눌러 고른다. 이 단추는 키보드·화면 낭독기의 자리다. */
@@ -83,7 +82,6 @@ export const RoleListPane = ({
     },
     {
       key: 'roleName',
-      align: 'center',
       header: t.role.fields.roleName,
       render: (row) => row.roleName,
     },

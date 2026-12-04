@@ -3,12 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
 import { DateRangeFields } from '../../patterns/date-range-fields';
-import {
-  FilterMoreButton,
-  HiddenFilterChips,
-  hasChangedFilters,
-  useFilterMore,
-} from '../../patterns/filter-more';
+import { hasChangedFilters } from '../../patterns/filter-more';
 import { ItemSelect } from '../../patterns/item-select';
 import { Select } from '../../patterns/select';
 import { DEFAULT_WORKLIST_FILTER, isWorklistFilter } from './worklist-model';
@@ -22,10 +17,10 @@ export interface WorklistFilterBarProps {
   applied: Draft;
   /** 처리 상태 선택지. 「전체」부터 처리 순서대로이고, 이름 뒤 건수는 화면이 붙여 넘긴다. */
   stateOptions: SelectOption[];
-  /** 세션 데이터 범위 안 공장. 「전체」는 이 컴포넌트가 앞에 붙인다. */
-  plantOptions: SelectOption[];
-  /** 범위 안 공장이 하나뿐이라 그 공장으로 정해져 있고 바꿀 수 없다. */
+  /** 범위 안 공장이 하나뿐이라 그 공장으로 정해져 있다 — 공장 칸은 걷었다(사용자 지시 2026-12-05). */
   plantLocked: boolean;
+  /** 조회 줄 끝의 [생산 오더 직접 등록] — 위쪽 「더보기」 메뉴에서 옮겨 왔다(사용자 지시 2026-12-05). */
+  onCreateInternal: () => void;
   onSearch: (draft: Draft) => void;
   onReset: () => void;
 }
@@ -52,15 +47,13 @@ const initialDraft = (plant: string): Draft => ({
 export const WorklistFilterBar = ({
   applied,
   stateOptions,
-  plantOptions,
   plantLocked,
+  onCreateInternal,
   onSearch,
   onReset,
 }: WorklistFilterBarProps) => {
   const [draft, setDraft] = useState<Draft>(applied);
-  const more = useFilterMore();
   const stateId = useId();
-  const plantId = useId();
   const itemId = useId();
   const { state, q, plannedFrom, plannedTo, item, plant } = applied;
   useEffect(
@@ -75,10 +68,6 @@ export const WorklistFilterBar = ({
     item,
     plant,
   });
-  const plantLabel = plantOptions.find((option) => option.value === plant)?.label ?? plant;
-  /* 접힌 칸(공장)의 조건만 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다. */
-  const hiddenChips =
-    plantLocked || plant === '' ? [] : [{ key: 'plant' as const, label: t.plantChip(plantLabel) }];
 
   return (
     <>
@@ -94,8 +83,10 @@ export const WorklistFilterBar = ({
           <label className="field-label" htmlFor={stateId}>
             {t.state}
           </label>
+          {/* 검색창 없이 순수 선택지만(사용자 지시 2026-12-05) — 선택지가 5개를 넘어도 검색을 켜지 않는다. */}
           <Select
             id={stateId}
+            plain
             value={draft.state}
             options={stateOptions}
             onChange={(value) => {
@@ -150,36 +141,12 @@ export const WorklistFilterBar = ({
               </Button>
             )}
             <Button type="submit">{messages.common.search}</Button>
-            <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
+            <Button type="button" variant="outlined" onClick={onCreateInternal}>
+              생산 오더 직접 등록
+            </Button>
           </div>
         </div>
       </form>
-
-      {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}
-      <div id={more.id} hidden={!more.isOpen}>
-        <div className="filter-bar erp-wo-filter-bar erp-wo-filter-more">
-          <div className="field-cell filter-field-sm">
-            <label className="field-label" htmlFor={plantId}>
-              {t.plant}
-            </label>
-            <Select
-              id={plantId}
-              value={draft.plant}
-              disabled={plantLocked}
-              options={
-                plantLocked ? plantOptions : [{ value: '', label: t.allPlants }, ...plantOptions]
-              }
-              onChange={(value) => setDraft((current) => ({ ...current, plant: value }))}
-            />
-          </div>
-        </div>
-      </div>
-
-      <HiddenFilterChips
-        open={more.isOpen}
-        chips={hiddenChips}
-        onRemove={() => onSearch({ state, q, plannedFrom, plannedTo, item, plant: '' })}
-      />
     </>
   );
 };

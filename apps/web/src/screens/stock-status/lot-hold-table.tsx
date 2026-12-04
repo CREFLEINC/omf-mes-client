@@ -65,6 +65,7 @@ export const buildHoldColumns = (uomLookup: ReferenceSource): Column<LotHoldView
   },
   {
     key: 'statusCode',
+    align: 'center',
     header: t.detail.holds.status,
     width: WIDTH.status,
     render: (hold) => codeChip(hold.statusCode),
@@ -91,6 +92,7 @@ export const buildHoldColumns = (uomLookup: ReferenceSource): Column<LotHoldView
   },
   {
     key: 'heldAt',
+    align: 'center',
     header: t.detail.holds.heldAt,
     width: WIDTH.heldAt,
     render: (hold) => orEmptyMark(formatTransactionAt(hold.heldAt)),

@@ -710,7 +710,7 @@ describe('AppLayout', () => {
     expect(links).not.toContain('/production/work-order-assignments');
     /* W-02-04(확정, 배포)는 「작업계획」 작업함의 일괄 배포와 처리 화면 마지막 단계로 합쳐 메뉴에 «없다». */
     expect(links).not.toContain('/production/work-order-release');
-    expect(within(sidebar).getByRole('link', { name: 'W/O 마감·ERP 실적 송신' })).toHaveAttribute(
+    expect(within(sidebar).getByRole('link', { name: 'W/O 마감' })).toHaveAttribute(
       'href',
       '/production/work-order-close',
     );

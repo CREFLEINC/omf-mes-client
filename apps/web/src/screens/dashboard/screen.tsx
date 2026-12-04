@@ -1,6 +1,6 @@
-import { Breadcrumb, PageHeader, Tabs } from '@crefle/web-ui';
+import { Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { AlertCenterButton, AlertPanel } from './alert-panel';
@@ -11,6 +11,7 @@ import {
   isLivePeriod,
   isSingleDay,
   plantToday,
+  quickPeriodOf,
   readFilters,
   toDrilldownParams,
   toFilterQuery,
@@ -18,12 +19,11 @@ import {
   type DashboardFilters,
 } from './filters';
 import { ItemGroupPanel } from './item-group-panel';
-import { formatLastUpdated } from './last-updated';
 import { LoadErrorBanner, periodErrorOf } from './load-error-banner';
 import { OverviewKpis } from './overview-kpis';
 import { FilterQueryContext, PeriodRangeContext, SingleDayContext } from './period';
 import { ShipmentPanel } from './shipment-panel';
-import { plantNote, usePlantOptions, type DataScope } from './lookups';
+import { usePlantOptions, type DataScope } from './lookups';
 import {
   IqcTab,
   NonconformanceTab,
@@ -40,7 +40,7 @@ import { useDashboardSummary } from './queries';
 import { TrendPanel } from './trend-panel';
 import { useFillHeight } from './use-fill-height';
 import { useTipInside } from './use-tip-inside';
-import type { DashboardAlertView, DashboardCardView, SelectOption } from './types';
+import type { DashboardAlertView, DashboardCardView } from './types';
 import { Panel } from './viz';
 
 const t = messages.dashboard;
@@ -110,11 +110,37 @@ const NO_SCOPES: readonly DataScope[] = [];
 export const DashboardScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const filters = useMemo<DashboardFilters>(() => readFilters(searchParams), [searchParams]);
+  const urlFilters = useMemo<DashboardFilters>(() => readFilters(searchParams), [searchParams]);
+
+  /* 출하 현황 칸을 눌러 갈 화면 — 사이드바와 같은 권한 판정(세션 권한)으로 링크 여부를 정한다. */
+  const { session } = useSession();
+  const access = toWebAccess(session?.permissions);
+  const tab = readTab(searchParams);
+  const scopes = session?.scopes ?? NO_SCOPES;
+  const plants = usePlantOptions(scopes);
+  /*
+   * 공장 칸은 걷었다(사용자 지시 2026-12-05) — 공장은 고르지 않고 데이터 범위가 정한다. 범위가 공장 하나뿐이면 그
+   * 공장으로 묻고(omf-all-around#120), 아니면 전체다. 예전 주소의 `plant` 는 읽지 않는다 — 보이지 않는 조건이
+   * 숫자를 좁히면 안 된다.
+   */
+  const onlyPlant =
+    scopes.length > 0 && plants.entries.length === 1 ? plants.entries[0]?.value : undefined;
+  /* 공장 시각의 오늘 — 빠른 선택 · 미래 막기 · 자동 갱신 판단 · 기본 기간에 쓴다. */
+  const today = plantToday();
+  /*
+   * 기본 기간은 「이번 달」(1일 ~ 오늘 · 사용자 지시 2026-12-05). 주소에는 적지 않는다 — 기간을 고른 주소만
+   * `from` · `to` 를 갖는다.
+   */
+  const [monthFrom, monthTo] = quickPeriodOf('thisMonth', today);
+  const filters = useMemo<DashboardFilters>(
+    () => ({
+      ...(urlFilters.dateFrom === '' ? { dateFrom: monthFrom, dateTo: monthTo } : urlFilters),
+      plant: onlyPlant ?? '',
+    }),
+    [urlFilters, onlyPlant, monthFrom, monthTo],
+  );
   const query = useMemo(() => toFilterQuery(filters), [filters]);
 
-  /* 공장 시각의 오늘 — 빠른 선택 · 미래 막기 · 자동 갱신 판단에만 쓴다(조회 기본값은 서버가 정한다). */
-  const today = plantToday();
   const isLive = isLivePeriod(filters, today);
   const summary = useDashboardSummary(query, { live: isLive });
   /* 2 · 3행이 화면 아래까지 남은 높이를 나눠 갖는다(3행 생산 추이가 먼저 · `.dash-overview`). */
@@ -127,23 +153,6 @@ export const DashboardScreen = () => {
   const alertEvents = useNotificationEventOptions();
   /* 인계 작업 10종(피처 002) — 알림센터와 같은 풀이로 기존 6종 뒤에 더한다. */
   const handoverEvents = useHandoverEventEntries();
-  /* 출하 현황 칸을 눌러 갈 화면 — 사이드바와 같은 권한 판정(세션 권한)으로 링크 여부를 정한다. */
-  const { session } = useSession();
-  const access = toWebAccess(session?.permissions);
-  const tab = readTab(searchParams);
-  const scopes = session?.scopes ?? NO_SCOPES;
-  const plants = usePlantOptions(scopes);
-  /* 데이터 범위가 공장 하나뿐이면 그 공장을 기본으로 고른다(omf-all-around#120) — 주소에 적어 조회·공유가 같은 공장을 본다. */
-  const onlyPlant =
-    scopes.length > 0 && plants.entries.length === 1 ? plants.entries[0]?.value : undefined;
-  useEffect(() => {
-    if (onlyPlant !== undefined && filters.plant === '') {
-      setSearchParams(withTab(toSearchParams({ ...filters, plant: onlyPlant }), tab), {
-        replace: true,
-      });
-    }
-  }, [onlyPlant, filters, tab, setSearchParams]);
-
   const view = summary.data;
   const cards = view?.cards ?? EMPTY_CARDS;
   const alerts = view?.alerts ?? EMPTY_ALERTS;
@@ -157,24 +166,12 @@ export const DashboardScreen = () => {
     [filters, view?.baseDate],
   );
 
-  const plantOptions: SelectOption[] = plants.entries.map((entry) => ({
-    value: entry.value,
-    label: entry.label,
-  }));
-
   /*
    * ⭐ **갱신에 실패해도 직전 값을 지우지 않는다.** 회색 화면만 남기면 사용자는 방금까지 보던
-   * 숫자마저 잃는다 — 대신 배너로 실패를 알리고 값 옆에 낡았다는 사실을 적는다.
+   * 숫자마저 잃는다 — 대신 배너로 실패를 알린다. 첫 조회가 실패해 보일 값이 없을 때만 패널마다
+   * 「섹션이 오지 않았다」와 가른다.
    */
-  const hasStaleData = summary.isError && view !== undefined;
-  /* 첫 조회가 실패해 보일 값이 없다 — 패널마다 「섹션이 오지 않았다」와 가른다. */
   const isFailed = summary.isError && view === undefined;
-
-  /*
-   * ⭐ 「마지막 갱신」 = 조회가 **성공한** 시각(`dataUpdatedAt` · 사용자 지시 2026-10-16). 서버 집계 시각이
-   * 아니다. 실패하면 이 값이 바뀌지 않아 마지막 성공 시각이 남는다. KPI 띠 「최근 갱신」도 같은 값이다.
-   */
-  const lastUpdatedText = formatLastUpdated(summary.dataUpdatedAt);
 
   /*
    * ⭐ 대시보드 안의 탭(omf-all-around#113). 탭은 **같은 응답을 나눠 보인다** — 품질은 summary 의
@@ -264,16 +261,7 @@ export const DashboardScreen = () => {
   return (
     <SingleDayContext.Provider value={isSingleDay(filters)}>
       <FilterQueryContext.Provider value={query}>
-        <PageHeader
-          title={t.title}
-          breadcrumb={
-            <Breadcrumb
-              items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
-              aria-label={messages.common.shell.breadcrumb}
-            />
-          }
-        />
-
+        {/* 경로 · 화면 이름(「공통 > 통합 대시보드」 · 「통합 대시보드」)은 두지 않는다 — 사이드바가 위치를 말한다(사용자 지시 2026-12-05). */}
         {summary.isError && periodError === undefined && (
           <LoadErrorBanner
             error={summary.error}
@@ -283,85 +271,84 @@ export const DashboardScreen = () => {
           />
         )}
 
-        <section className="pane" aria-label={t.panes.filters}>
-          <DashboardFilterBar
-            filters={filters}
-            plantOptions={plantOptions}
-            allowAllPlants={onlyPlant === undefined}
-            plantNote={plantNote(plants)}
-            isRefreshing={summary.isFetching}
-            lastUpdatedText={lastUpdatedText}
-            isStale={hasStaleData}
-            today={today}
-            isLive={isLive}
-            periodError={periodError}
-            onChange={(next) => {
-              /* 조건을 바꿔도 보던 탭은 그대로. */
-              setSearchParams(withTab(toSearchParams(next), tab));
-            }}
-            onRefresh={() => {
-              void summary.refetch();
-              /* 공장 목록이 실패한 채로 남아 있으면 갱신이 그것도 함께 다시 묻는다. */
-              if (plants.isError) plants.refetch();
-            }}
-          />
-        </section>
+        <div className="dash-screen">
+          {/*
+           * 조건은 탭 줄 오른쪽 끝의 접힌 기간 단추 + 갱신 아이콘(사용자 지시 2026-12-05) — 조회 줄 한 칸을 따로 쓰지 않는다.
+           */}
+          <section className="dashboard-filter-pane" aria-label={t.panes.filters}>
+            <DashboardFilterBar
+              filters={filters}
+              isRefreshing={summary.isFetching}
+              today={today}
+              periodError={periodError}
+              onChange={(next) => {
+                /* 조건을 바꿔도 보던 탭은 그대로. 공장은 주소에 적지 않는다(데이터 범위가 정한다). */
+                setSearchParams(withTab(toSearchParams({ ...next, plant: '' }), tab));
+              }}
+              onRefresh={() => {
+                void summary.refetch();
+                /* 공장 목록이 실패한 채로 남아 있으면 갱신이 그것도 함께 다시 묻는다. */
+                if (plants.isError) plants.refetch();
+              }}
+            />
+          </section>
 
-        <Tabs
-          className="dash-tabs"
-          aria-label={t.tabs.label}
-          value={tab}
-          onChange={(next) => {
-            /* 탭 전환은 기록을 쌓지 않는다(replace) — 뒤로 가기가 탭을 하나씩 되짚지 않고 이전 화면으로 간다. */
-            setSearchParams((current) => withTab(current, next as DashboardTab), {
-              replace: true,
-            });
-          }}
-          items={[
-            { value: 'overview', label: t.tabs.overview, content: overview },
-            ...QUALITY_TABS.map(({ value, label, TabBody }) => ({
-              value,
-              label,
-              content: (
-                <QualityGate
-                  quality={view?.quality ?? null}
-                  isLoading={summary.isPending}
-                  isFailed={isFailed}
-                >
-                  {(quality) =>
-                    value === 'quality' ? (
-                      /* 품질 종합만 — 기간 이름표에 실제 날짜 범위(사용자 지시 2026-10-19). */
-                      <PeriodRangeContext.Provider
-                        value={
-                          view === undefined || view === null
-                            ? null
-                            : {
-                                baseDate: view.baseDate,
-                                dateFrom: query.dateFrom ?? null,
-                                dateTo: query.dateTo ?? null,
-                              }
-                        }
-                      >
-                        <TabBody quality={quality} allows={access.allows} />
-                      </PeriodRangeContext.Provider>
-                    ) : value === 'iqc' ? (
-                      /* 최근 IQC 판정 줄 → 검사결과 상세(사용자 지시 2026-10-19) — 그 화면 권한을 본다. */
-                      <IqcTab quality={quality} allows={access.allows} />
-                    ) : value === 'pqc' ? (
-                      /* PQC · OQC 도 IQC 와 같이 최근 판정 줄 → 검사결과 상세(사용자 지시 2026-10-19). */
-                      <PqcTab quality={quality} allows={access.allows} />
-                    ) : value === 'oqc' ? (
-                      <OqcTab quality={quality} allows={access.allows} />
-                    ) : (
-                      /* 부적합 — 미종결 부적합 줄 → 처분 판정 처리(사용자 지시 2026-10-19) · 그 화면 권한을 본다. */
-                      <NonconformanceTab quality={quality} allows={access.allows} />
-                    )
-                  }
-                </QualityGate>
-              ),
-            })),
-          ]}
-        />
+          <Tabs
+            className="dash-tabs"
+            aria-label={t.tabs.label}
+            value={tab}
+            onChange={(next) => {
+              /* 탭 전환은 기록을 쌓지 않는다(replace) — 뒤로 가기가 탭을 하나씩 되짚지 않고 이전 화면으로 간다. */
+              setSearchParams((current) => withTab(current, next as DashboardTab), {
+                replace: true,
+              });
+            }}
+            items={[
+              { value: 'overview', label: t.tabs.overview, content: overview },
+              ...QUALITY_TABS.map(({ value, label, TabBody }) => ({
+                value,
+                label,
+                content: (
+                  <QualityGate
+                    quality={view?.quality ?? null}
+                    isLoading={summary.isPending}
+                    isFailed={isFailed}
+                  >
+                    {(quality) =>
+                      value === 'quality' ? (
+                        /* 품질 종합만 — 기간 이름표에 실제 날짜 범위(사용자 지시 2026-10-19). */
+                        <PeriodRangeContext.Provider
+                          value={
+                            view === undefined || view === null
+                              ? null
+                              : {
+                                  baseDate: view.baseDate,
+                                  dateFrom: query.dateFrom ?? null,
+                                  dateTo: query.dateTo ?? null,
+                                }
+                          }
+                        >
+                          <TabBody quality={quality} allows={access.allows} />
+                        </PeriodRangeContext.Provider>
+                      ) : value === 'iqc' ? (
+                        /* 최근 IQC 판정 줄 → 검사결과 상세(사용자 지시 2026-10-19) — 그 화면 권한을 본다. */
+                        <IqcTab quality={quality} allows={access.allows} />
+                      ) : value === 'pqc' ? (
+                        /* PQC · OQC 도 IQC 와 같이 최근 판정 줄 → 검사결과 상세(사용자 지시 2026-10-19). */
+                        <PqcTab quality={quality} allows={access.allows} />
+                      ) : value === 'oqc' ? (
+                        <OqcTab quality={quality} allows={access.allows} />
+                      ) : (
+                        /* 부적합 — 미종결 부적합 줄 → 처분 판정 처리(사용자 지시 2026-10-19) · 그 화면 권한을 본다. */
+                        <NonconformanceTab quality={quality} allows={access.allows} />
+                      )
+                    }
+                  </QualityGate>
+                ),
+              })),
+            ]}
+          />
+        </div>
       </FilterQueryContext.Provider>
     </SingleDayContext.Provider>
   );

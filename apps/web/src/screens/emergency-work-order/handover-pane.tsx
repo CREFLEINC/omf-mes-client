@@ -62,6 +62,7 @@ export const HandoverPane = ({
     {
       key: 'action',
       header: t.retry,
+      align: 'center',
       render: (row) => (
         <Button
           size="sm"

@@ -33,10 +33,11 @@ export const buildProgressColumns = ({
   statusName,
   subTypeName,
 }: ProgressColumnsInput): Column<DocumentProgressView>[] => [
-  { key: 'documentDate', header: t.table.documentDate, width: '104px' },
+  { key: 'documentDate', header: t.table.documentDate, width: '104px', align: 'center' },
   {
     key: 'documentSubTypeCode',
     header: t.table.subType,
+    align: 'center',
     width: '96px',
     /* 없이 오는 문서가 실재한다 — 빈 칸으로 두면 화면이 빠뜨린 것과 구분되지 않는다. */
     render: (row) =>
@@ -45,6 +46,7 @@ export const buildProgressColumns = ({
   {
     key: 'statusCode',
     header: t.table.status,
+    align: 'center',
     width: '88px',
     render: (row) => statusName(row.statusCode),
   },
@@ -80,6 +82,7 @@ export const buildProgressColumns = ({
   {
     key: 'cancelAvailability',
     header: t.table.cancelAvailability,
+    align: 'center',
     /*
      * 가능하면 「취소 요청 가능」, 막혔으면 사유 한 줄. 「취소 불가」를 따로 앞에 붙이지 않는다 — 사유가 곧
      * 불가의 뜻이다. 사유 코드가 문면을 갖지 않으면 코드 문자열 그대로다(`describeCancelBlockReason`).

@@ -22,11 +22,7 @@ import {
   useFitToViewport,
   usePaneSplit,
 } from '../../patterns/po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { sessionKeys } from '../../patterns/session';
@@ -107,12 +103,10 @@ import {
   useRoleDetail,
   useRoleList,
   useRolePermissions,
-  useRoleStatusCounts,
 } from './role-queries';
 import { ROLE_FORM_FIELDS, validateRoleForm } from './role-validation';
 import { USERS_ROLES_TABS, resolveTab, tabSearchParams } from './tabs';
 import { UserFormPane } from './user-form-pane';
-import { StatusChips } from './status-chips';
 import { UserFilterBar } from './user-filter-bar';
 import { UserListPane } from './user-list-pane';
 import {
@@ -127,14 +121,12 @@ import {
   useUserDetail,
   useUserList,
   useUserRoles,
-  useUserStatusCounts,
   userDetailPath,
   userKeys,
 } from './user-queries';
 import { USER_CREATE_FORM_FIELDS, USER_FORM_FIELDS, validateUserForm } from './user-validation';
 import type {
   AppUser,
-  LookupEntry,
   Role,
   RoleFilters,
   RoleFormValues,
@@ -157,12 +149,6 @@ type RoleDetailResponse = components['schemas']['RoleDetailResponse'];
 type RolePermissionListResponse = components['schemas']['RolePermissionListResponse'];
 
 const t = messages.usersRoles;
-
-/** 역할 탭 줄의 사용 · 미사용 라벨(#333). 값은 주소 `status` 에 실린다. */
-const ROLE_STATUS_ENTRIES: LookupEntry[] = [
-  { value: 'active', label: t.values.active, isActive: true },
-  { value: 'inactive', label: t.values.inactive, isActive: false },
-];
 
 /**
  * 폼의 현재 값과 그것이 어디서 나왔는지.
@@ -314,12 +300,6 @@ export const UsersRolesScreen = () => {
 
   const departmentOptions = useDepartmentOptions(isUsersTab);
   const userStatusOptions = useUserStatusOptions(isUsersTab);
-  /* 탭 줄 재직 상태 칩의 건수 — 걸린 다른 조건은 그대로 두고 상태만 바꿔 센다(omf-all-around#333). */
-  const statusCounts = useUserStatusCounts(
-    filters,
-    userStatusOptions.entries.map((entry) => entry.value),
-    isUsersTab,
-  );
   /* 수입검사 화면과 같은 배치 — 위 조회 묶음 · 아래 목록 | 상세(좌우 · 상하 배치, 폭 · 높이 끌기, 목록 접기). */
   /* 탭마다 목록 · 상세 구획이 따로 서서, 탭이 바뀌면 새 구획을 다시 잰다(높이가 줄던 문제 · #333). */
   const { splitRef, aboveRef } = useFitToViewport(tab.id);
@@ -330,6 +310,8 @@ export const UsersRolesScreen = () => {
     onToggle: split.toggleCollapsed,
     collapseLabel: messages.common.inspectionHub.listCollapse,
     expandLabel: messages.common.inspectionHub.listExpand,
+    detail: split.detail,
+    layout: layout.control,
   };
 
   const [formState, setFormState] = useState<UserFormState | null>(null);
@@ -530,7 +512,6 @@ export const UsersRolesScreen = () => {
 
   const selectedRoleParam = isRolesTab ? readSelectedRoleId(searchParams) : null;
   const roleList = useRoleList(roleFilters, page, isRolesTab, pageSize);
-  const roleStatusCounts = useRoleStatusCounts(roleFilters, isRolesTab);
   const roleListForbidden = roleList.isError && isForbiddenLoadError(roleList.error);
   /** 사용자 탭과 같이 목록 접근 확인 전에는 지난 역할의 상세를 조회하지 않는다. */
   const selectedRoleId =
@@ -2312,48 +2293,7 @@ export const UsersRolesScreen = () => {
   return (
     <>
       {/* 머리글(경로 · 화면 이름)은 두지 않는다 — 탭부터 선다(사용자 지시 2026-11-20 · omf-all-around#333). */}
-      {/*
-       * 탭 줄 오른쪽 — 재직 상태 칩 · 좌우 / 상하 배치(수입검사 탭 줄과 같은 자리 · omf-all-around#333).
-       * DS `Tabs` 에 오른쪽 자리가 없어 탭 줄 위에 겹쳐 세운다.
-       */}
       <div className="users-roles-tabs">
-        {isRolesTab && !roleListForbidden && (
-          /* 역할 탭도 같은 자리에 사용 · 미사용 라벨과 좌우 / 상하 배치를 둔다(#333). */
-          <div className="users-roles-tab-actions">
-            <StatusChips
-              label={t.filters.roleStatusChipsLabel}
-              statuses={ROLE_STATUS_ENTRIES}
-              counts={roleStatusCounts}
-              active={roleFilters.status}
-              onChange={(status) => {
-                applyRoleFilters({
-                  ...roleFilters,
-                  status: status === 'active' || status === 'inactive' ? status : '',
-                });
-              }}
-            />
-            <SplitOrientationToggle
-              orientation={layout.orientation}
-              onChange={layout.change}
-              inline
-            />
-          </div>
-        )}
-        {isUsersTab && !userListForbidden && (
-          <div className="users-roles-tab-actions">
-            <StatusChips
-              statuses={userStatusOptions.entries}
-              counts={statusCounts}
-              active={filters.statusCode}
-              onChange={(statusCode) => applyFilters({ ...filters, statusCode })}
-            />
-            <SplitOrientationToggle
-              orientation={layout.orientation}
-              onChange={layout.change}
-              inline
-            />
-          </div>
-        )}
         <Tabs
           className="users-roles-tab-strip"
           aria-label={t.tabs.label}

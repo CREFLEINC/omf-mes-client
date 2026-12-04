@@ -116,42 +116,39 @@ describe('NoticeScreen — 조회 조건(C-6)', () => {
   });
 });
 
-/* #361 — 「게시 중만」 체크 · 상태 선택칸 대신 맨 위 상태 라벨. 기본은 종전과 같은 「게시 중」 조회다. */
-describe('NoticeScreen — 상태 라벨', () => {
-  it('처음에는 「게시 중」 라벨이 골라져 있고 종전과 같은 조건(activeOnly)으로 조회한다', async () => {
+/*
+ * 상태는 조회 줄의 「상태 선택」 칸이다 — 탭 줄 오른쪽 라벨에서 옮겼다(사용자 지시 2026-12-04). 기본은 종전과 같은
+ * 「게시 중」 조회다.
+ */
+describe('NoticeScreen — 상태 선택', () => {
+  it('처음에는 「게시 중」이 골라져 있고 종전과 같은 조건(activeOnly)으로 조회한다', async () => {
     const { listQueries } = setup();
 
-    expect(
-      await screen.findByRole('button', { name: statusChip(t.status.PUBLISHED), pressed: true }),
-    ).toBeVisible();
+    expect(await screen.findByRole('combobox', { name: t.filters.statusSelect })).toHaveTextContent(
+      t.status.PUBLISHED,
+    );
+    expect(screen.queryByRole('button', { name: statusChip(t.status.PUBLISHED) })).toBeNull();
     await waitFor(() => {
       expect(listQueries.at(-1)?.searchParams.get('activeOnly')).toBe('true');
     });
     expect(listQueries.at(-1)?.searchParams.get('statusCode')).toBeNull();
   });
 
-  it('라벨마다 건수가 붙고, 건수는 지금 조건에 상태만 바꿔 센다', async () => {
-    const { countQueries } = setup('/notification/notices?q=점검');
-
-    expect(await screen.findByRole('button', { name: `${t.status.DRAFT} 3` })).toBeVisible();
-    const draft = countQueries.find((url) => url.searchParams.get('statusCode') === 'DRAFT');
-    expect(draft?.searchParams.get('q')).toBe('점검');
-    const published = countQueries.find((url) => url.searchParams.get('activeOnly') === 'true');
-    expect(published?.searchParams.get('statusCode')).toBeNull();
-  });
-
-  it('다른 라벨은 그 상태로, 고른 라벨을 다시 누르면 상태 조건 없이 조회한다', async () => {
+  it('다른 상태를 고르면 그 상태로, 「전체」를 고르면 상태 조건 없이 조회한다', async () => {
     const { listQueries, user } = setup();
+    const pick = async (label: string): Promise<void> => {
+      await user.click(screen.getByRole('combobox', { name: t.filters.statusSelect }));
+      await user.click(await screen.findByRole('option', { name: label }));
+    };
 
-    await user.click(await screen.findByRole('button', { name: statusChip(t.status.DRAFT) }));
+    await screen.findByRole('combobox', { name: t.filters.statusSelect });
+    await pick(t.status.DRAFT);
     await waitFor(() => {
       expect(listQueries.at(-1)?.searchParams.get('statusCode')).toBe('DRAFT');
     });
     expect(listQueries.at(-1)?.searchParams.get('activeOnly')).toBeNull();
 
-    await user.click(
-      screen.getByRole('button', { name: statusChip(t.status.DRAFT), pressed: true }),
-    );
+    await pick(t.filters.statusAll);
     await waitFor(() => {
       expect(listQueries.at(-1)?.searchParams.get('statusCode')).toBeNull();
     });

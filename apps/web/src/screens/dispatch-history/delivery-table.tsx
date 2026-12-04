@@ -26,6 +26,7 @@ export const DeliveryTable = ({ rows }: { rows: Delivery[] }) => {
     { key: 'phone', header: t.columns.phone, render: (row) => row.phoneMasked },
     {
       key: 'status',
+      align: 'center',
       header: t.columns.status,
       render: (row) => {
         const view = toDeliveryView(row.status);
@@ -52,6 +53,7 @@ export const DeliveryTable = ({ rows }: { rows: Delivery[] }) => {
     },
     {
       key: 'sentAt',
+      align: 'center',
       header: t.columns.sentAt,
       render: (row) =>
         row.sentAt === null ? '—' : (formatPlantDateTime(row.sentAt) ?? row.sentAt),

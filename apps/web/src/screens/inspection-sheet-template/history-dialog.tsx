@@ -113,7 +113,6 @@ export const TemplateHistoryDialog = ({ events, onClose }: TemplateHistoryDialog
     {
       key: 'performedBy',
       header: h.performedBy,
-      align: 'center',
       width: '120px',
       render: (row) =>
         row.performedBy === null
@@ -124,7 +123,6 @@ export const TemplateHistoryDialog = ({ events, onClose }: TemplateHistoryDialog
     {
       key: 'changes',
       header: h.changes,
-      align: 'center',
       render: (row): ReactNode =>
         row.changes.length === 0 ? (
           '—'

@@ -158,6 +158,7 @@ export const ToolPmResultScreen = () => {
     {
       key: 'period',
       header: t.table.startedAt,
+      align: 'center',
       render: (row) => (
         <span className="stacked-cell">
           <span>{formatMoment(row.startedAt)}</span>
@@ -169,6 +170,7 @@ export const ToolPmResultScreen = () => {
     {
       key: 'reset',
       header: t.table.reset,
+      align: 'center',
       render: (row) =>
         row.resetCounter ? <Chip size="sm">{t.table.reset}</Chip> : t.table.notAvailable,
     },
@@ -194,6 +196,7 @@ export const ToolPmResultScreen = () => {
     {
       key: 'closed',
       header: t.table.closed,
+      align: 'center',
       render: (row) =>
         row.closed ? <Chip size="sm">{t.table.closed}</Chip> : t.table.notAvailable,
     },

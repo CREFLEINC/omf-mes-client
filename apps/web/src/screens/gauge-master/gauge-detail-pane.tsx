@@ -133,33 +133,33 @@ export const GaugeDetailPane = ({
           </tr>
           <tr>
             <th scope="row">{t.fields.calibrationRequired}</th>
-            <td>
+            <td data-align="center">
               <CalibrationBadge judgment={judgeCalibration(gauge, today)} />
             </td>
             <th scope="row">{t.fields.gaugeType}</th>
-            <td>{codeLabel(gauge.equipmentTypeCode, typeOptions)}</td>
+            <td data-align="center">{codeLabel(gauge.equipmentTypeCode, typeOptions)}</td>
           </tr>
           <tr>
             <th scope="row">{t.fields.status}</th>
-            <td>
+            <td data-align="center">
               <StatusChip statusCode={gauge.statusCode} statusOptions={statusOptions} />
             </td>
             <th scope="row">{t.fields.usageColumn}</th>
-            <td>
+            <td data-align="center">
               <UsageChip isActive={gauge.isActive} />
             </td>
           </tr>
           <tr>
             <th scope="row">{t.fields.precision}</th>
-            <td>{orNotRecorded(precision)}</td>
+            <td data-align="end">{orNotRecorded(precision)}</td>
             <th scope="row">{t.fields.calibrationCycle}</th>
-            <td>{orNotRecorded(cycle)}</td>
+            <td data-align="end">{orNotRecorded(cycle)}</td>
           </tr>
           <tr>
             <th scope="row">{t.fields.lastCalibrationDate}</th>
-            <td>{orNotRecorded(gauge.lastCalibrationDate)}</td>
+            <td data-align="center">{orNotRecorded(gauge.lastCalibrationDate)}</td>
             <th scope="row">{t.fields.calibrationDueDate}</th>
-            <td>{orNotRecorded(gauge.calibrationDueDate)}</td>
+            <td data-align="center">{orNotRecorded(gauge.calibrationDueDate)}</td>
           </tr>
         </tbody>
       </table>

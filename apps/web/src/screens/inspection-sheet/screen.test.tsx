@@ -314,63 +314,6 @@ describe('제품 검사표 조회', () => {
     expect(screen.getByRole('table', { name: t.detail.stepsCaption })).toBeInTheDocument();
   });
 
-  /* 검사 실적 화면과 같은 짜임(#217) — 상태 칩이 「상태」 선택을 대신하고, 조회 줄은 [조회] [초기화]. */
-  it('상태 칩은 건수를 보이고 누르면 그 상태로 바로 거르며, 초기화는 조건을 비운다', async () => {
-    const { user, requests } = setup(['W-03-13']);
-    const listCalls = () =>
-      requests
-        .filter((r) => r.method === 'GET' && r.path.endsWith('/quality/inspection-sheets'))
-        .map((r) => r.query);
-    const chips = await screen.findByRole('group', { name: t.list.statuses });
-    expect(await within(chips).findByRole('button', { name: '완료 1' })).toBeInTheDocument();
-    // 「전체」 칩은 두지 않는다(사용자 지시 2026-11-24).
-    expect(within(chips).queryByRole('button', { name: /^전체/ })).not.toBeInTheDocument();
-
-    await user.click(within(chips).getByRole('button', { name: /^완료/ }));
-    await waitFor(() =>
-      expect(
-        listCalls().some((q) => q.get('statusCode') === 'COMPLETED' && q.get('size') === '50'),
-      ).toBe(true),
-    );
-    expect(within(chips).getByRole('button', { name: /^완료/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    // 고른 칩을 다시 누르면 상태 조건이 풀린다.
-    await user.click(within(chips).getByRole('button', { name: /^완료/ }));
-    expect(within(chips).getByRole('button', { name: /^완료/ })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    await user.click(within(chips).getByRole('button', { name: /^완료/ }));
-
-    // 스캔 칸 하나 — 그 LOT 의 검사표가 있으면 LOT 번호로, 없으면 시리얼로 거른다(사용자 지시 2026-11-02).
-    await user.type(screen.getByLabelText(t.list.scan), 'PL-001');
-    await user.click(screen.getByRole('button', { name: t.list.search }));
-    await waitFor(() =>
-      expect(listCalls().some((q) => q.get('lotNo') === 'PL-001' && q.get('size') === '50')).toBe(
-        true,
-      ),
-    );
-    await user.clear(screen.getByLabelText(t.list.scan));
-    await user.type(screen.getByLabelText(t.list.scan), 'SN-9');
-    await user.click(screen.getByRole('button', { name: t.list.search }));
-    await waitFor(() =>
-      expect(listCalls().some((q) => q.get('serialNo') === 'SN-9' && q.get('size') === '50')).toBe(
-        true,
-      ),
-    );
-    expect(listCalls().some((q) => q.get('lotNo') === 'SN-9' && q.get('size') === '50')).toBe(
-      false,
-    );
-    await user.click(screen.getByRole('button', { name: t.list.reset }));
-    expect(screen.getByLabelText(t.list.scan)).toHaveValue('');
-    expect(within(chips).getByRole('button', { name: /^완료/ })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-  });
-
   it('조건 더보기로 작업지시 번호를 적으면 그 작업지시의 번호(id)로 거른다', async () => {
     const { user, requests } = setup(['W-03-13']);
     await screen.findByRole('table', { name: t.list.caption });

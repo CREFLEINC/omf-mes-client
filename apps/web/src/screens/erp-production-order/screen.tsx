@@ -6,7 +6,6 @@ import { useSearchParams } from 'react-router';
 import { PageNav } from '../../patterns/page-nav';
 import { useFitToViewport } from '../../patterns/po-board';
 import { ErpProductionOrderFilterBar } from './filter-bar';
-import { ProgressHubChips } from './progress';
 import {
   DEFAULT_FILTERS,
   LIST_PAGE_SIZE,
@@ -44,15 +43,6 @@ export const ErpProductionOrderScreen = () => {
   const { splitRef, aboveRef } = useFitToViewport();
 
   const list = useErpProductionOrderList(toListQuery(filters, page, size));
-  /* 진행 라벨의 건수 — 같은 조건에 진행만 바꿔 총 건수만 읽는다(한 줄만 받는다 · 사용자 지시 2026-11-24). */
-  const openCount = useErpProductionOrderList({
-    ...toListQuery({ ...filters, progress: 'open' }, 1),
-    size: 1,
-  });
-  const doneCount = useErpProductionOrderList({
-    ...toListQuery({ ...filters, progress: 'done' }, 1),
-    size: 1,
-  });
   const status = useStatusLookup();
   const storageLocationOf = useStorageLocationNames();
   const uoms = useUomLookup();
@@ -80,14 +70,6 @@ export const ErpProductionOrderScreen = () => {
         className="pane po-board-filter list-detail-filter"
         aria-label={t.panes.filters}
       >
-        {/* 진행 「미완료 N · 완료 N」은 탭 줄 위 라벨(사용자 지시 2026-11-24). */}
-        <ProgressHubChips
-          value={filters.progress}
-          counts={{ open: openCount.data?.page.total, done: doneCount.data?.page.total }}
-          onChange={(progress) =>
-            setSearchParams(toSearchParams({ ...filters, progress }, 1, size))
-          }
-        />
         <ErpProductionOrderFilterBar
           appliedFilters={filters}
           statusOptions={status.options}

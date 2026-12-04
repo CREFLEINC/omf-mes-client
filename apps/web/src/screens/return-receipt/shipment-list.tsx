@@ -67,12 +67,14 @@ export const ShipmentList = ({
     },
     {
       key: 'shippedAt',
+      align: 'center',
       header: t.fields.shippedAt,
       width: '104px',
       render: (row) => (row.shippedAtText === '' ? t.values.notAvailable : row.shippedAtText),
     },
     {
       key: 'status',
+      align: 'center',
       header: t.fields.status,
       width: '96px',
       render: (row) => (

@@ -32,17 +32,16 @@ export const DecisionHistory = ({ rows, uoms, isLoading, isError }: DecisionHist
     },
     {
       key: 'qty',
-      align: 'center',
+      align: 'end',
       header: t.fields.decisionQty,
       render: (row) => row.decisionQtyText,
     },
     {
       key: 'uom',
-      align: 'center',
       header: t.fields.uom,
       render: (row) => lookupDisplayLabel(uoms, row.uomId),
     },
-    { key: 'reason', align: 'center', header: t.fields.reason, render: (row) => row.reason },
+    { key: 'reason', header: t.fields.reason, render: (row) => row.reason },
   ];
 
   /*

@@ -76,7 +76,6 @@ export const NonconformanceList = ({
   const columns: Column<NonconformanceRow>[] = [
     {
       key: 'nonconformanceNo',
-      align: 'center',
       /* 번호가 잘리지 않는 폭 — 끌어 바꿀 수 있다(omf-all-around#275). 입하 LOT 은 상세에서 본다(#286). */
       width: '180px',
       header: t.fields.nonconformanceNo,
@@ -96,7 +95,6 @@ export const NonconformanceList = ({
       : [
           {
             key: 'source',
-            align: 'center',
             width: '150px',
             header: t.inboundLot.sourceColumn,
             render: (row: NonconformanceRow) => sourceTexts.get(row.nonconformanceId) ?? '—',
@@ -104,7 +102,6 @@ export const NonconformanceList = ({
         ]),
     {
       key: 'item',
-      align: 'center',
       /* 품목 이름이 덜 잘리게(omf-all-around#275). */
       width: '260px',
       header: t.fields.itemName,
@@ -113,7 +110,6 @@ export const NonconformanceList = ({
     },
     {
       key: 'itemCode',
-      align: 'center',
       width: '140px',
       header: t.fields.itemCode,
       render: (row) => itemCodeOf(lookupDisplayLabel(items, row.itemId)),
@@ -122,7 +118,7 @@ export const NonconformanceList = ({
       key: 'qty',
       width: '110px',
       header: t.detail.affectedQty,
-      align: 'center',
+      align: 'end',
       /* 수량을 모르는 행(「—」)과 단위 이름을 아직 못 읽은 때(불러오는 중 · 알 수 없음)는 단위를 붙이지 않는다. */
       render: (row) => {
         const uom = toLookupDisplayState(uoms, row.uomId);

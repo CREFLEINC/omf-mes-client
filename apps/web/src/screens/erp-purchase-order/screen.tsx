@@ -11,7 +11,6 @@ import { CustomsClearanceAction } from './customs-clearance-action';
 import { ERP_DATA_ORIENTATION_KEY } from '../erp-item/erp-data-parts';
 import { ErpPurchaseOrderDetailPane, type DetailState } from './detail-pane';
 import { ErpPurchaseOrderFilterBar } from './filter-bar';
-import { ProgressHubChips } from './progress';
 import {
   DEFAULT_FILTERS,
   LIST_PAGE_SIZE,
@@ -62,15 +61,6 @@ export const ErpPurchaseOrderScreen = () => {
   const list = usePurchaseOrderList({
     ...toListQuery(filters, page, size),
     ...(sort === null ? {} : { sort }),
-  });
-  /* 진행 라벨의 건수 — 같은 조건에 진행만 바꿔 총 건수만 읽는다(한 줄만 받는다 · 사용자 지시 2026-11-24). */
-  const openCount = usePurchaseOrderList({
-    ...toListQuery({ ...filters, progress: 'open' }, 1),
-    size: 1,
-  });
-  const doneCount = usePurchaseOrderList({
-    ...toListQuery({ ...filters, progress: 'done' }, 1),
-    size: 1,
   });
   /* 조건 · 쪽을 다시 적어도 정렬은 이어 간다. */
   const go = (params: URLSearchParams): void => {
@@ -124,12 +114,6 @@ export const ErpPurchaseOrderScreen = () => {
                 {t.loadFailedDescription}
               </AlertBanner>
             )}
-            {/* 진행 「미완료 N건 · 완료 N건」은 탭 줄 위 라벨(사용자 지시 2026-11-24). */}
-            <ProgressHubChips
-              value={filters.progress}
-              counts={{ open: openCount.data?.page.total, done: doneCount.data?.page.total }}
-              onChange={(progress) => go(toSearchParams({ ...filters, progress }, 1, size))}
-            />
             <ErpPurchaseOrderFilterBar
               appliedFilters={filters}
               plantOptions={plants.options}

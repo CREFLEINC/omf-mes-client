@@ -21,6 +21,7 @@ import { PaneListHead } from '../../../patterns/po-board';
 import {
   AdjustableLayout,
   useAdjustableCollapse,
+  useAdjustableLayoutTools,
   useAdjustableOrientation,
 } from './adjustable-layout';
 import { MasterDetails } from './master-details';
@@ -129,6 +130,7 @@ const ErpWorkOrderList = ({
 }) => {
   const side = useAdjustableOrientation() === 'side';
   const collapse = useAdjustableCollapse();
+  const layoutTools = useAdjustableLayoutTools();
   const columns: Column<Controller>[] = [
     {
       key: 'number',
@@ -137,14 +139,18 @@ const ErpWorkOrderList = ({
       render: (entry) => displayErpOrderNo(entry.order),
     },
     ...(entries.some(
-      (entry) => !entry.order.isMesInternal && entry.order.erpOrderNo && entry.order.erpOrderNo !== entry.order.productionOrderNo,
+      (entry) =>
+        !entry.order.isMesInternal &&
+        entry.order.erpOrderNo &&
+        entry.order.erpOrderNo !== entry.order.productionOrderNo,
     )
       ? [
           {
             key: 'erpNo',
             header: 'ERP 원번호',
             width: '168px',
-            render: (entry: Controller) => (!entry.order.isMesInternal && entry.order.erpOrderNo) || '—',
+            render: (entry: Controller) =>
+              (!entry.order.isMesInternal && entry.order.erpOrderNo) || '—',
           },
         ]
       : []),
@@ -163,6 +169,7 @@ const ErpWorkOrderList = ({
     {
       key: 'quantity',
       header: 'ERP W/O 수량',
+      align: 'end',
       width: '112px',
       render: (entry) => `${entry.order.orderQty} ${entry.unit}`,
     },
@@ -177,6 +184,7 @@ const ErpWorkOrderList = ({
           {
             key: 'dueDate',
             header: '납기일',
+            align: 'center' as const,
             width: '112px',
             render: (entry: Controller) => entry.order.dueDate || '—',
           },
@@ -187,6 +195,7 @@ const ErpWorkOrderList = ({
           {
             key: 'readiness',
             header: '기준 확인',
+            align: 'center' as const,
             width: '120px',
             render: (entry: Controller) => (entry.ready ? '완료' : '필요'),
           },
@@ -200,7 +209,9 @@ const ErpWorkOrderList = ({
           ERP W/O 목록 <span className="field-note">{entries.length}건</span>
         </h2>
       ) : (
-        <PaneListHead title="ERP W/O 목록" collapse={collapse} />
+        <PaneListHead title="ERP W/O 목록" collapse={collapse}>
+          {layoutTools}
+        </PaneListHead>
       )}
       <BoardTable
         label="ERP W/O 목록"
@@ -444,7 +455,9 @@ const ReadyOrderSession = ({
     publish,
   ]);
   if (boms.isError || routings.isError || lines.isError)
-    return <AlertBanner variant="error" title={`${displayErpOrderNo(order)} 기준 정보 조회 실패`} />;
+    return (
+      <AlertBanner variant="error" title={`${displayErpOrderNo(order)} 기준 정보 조회 실패`} />
+    );
   return null;
 };
 
@@ -841,9 +854,18 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                         'ERP W/O 수량',
                         entries.reduce((sum, entry) => sum + entry.order.orderQty, 0),
                       ],
-                      [qtyNames.confirmedPlanQty, entries.reduce((sum, entry) => sum + confirmedOf(entry), 0)],
-                      [qtyNames.draftPlanQty, entries.reduce((sum, entry) => sum + draftOf(entry), 0)],
-                      [ui.remainingQty, entries.reduce((sum, entry) => sum + getRemaining(entry), 0)],
+                      [
+                        qtyNames.confirmedPlanQty,
+                        entries.reduce((sum, entry) => sum + confirmedOf(entry), 0),
+                      ],
+                      [
+                        qtyNames.draftPlanQty,
+                        entries.reduce((sum, entry) => sum + draftOf(entry), 0),
+                      ],
+                      [
+                        ui.remainingQty,
+                        entries.reduce((sum, entry) => sum + getRemaining(entry), 0),
+                      ],
                     ].map(([label, value]) => (
                       <div key={String(label)}>
                         <dt>{label}</dt>
@@ -961,19 +983,19 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                       <td>{displayErpOrderNo(entry.order)}</td>
                       <td>{entry.itemCode}</td>
                       <td>{entry.itemName}</td>
-                      <td>
+                      <td data-align="end">
                         {formatQty(entry.order.orderQty)} {entry.unit}
                       </td>
-                      <td>
+                      <td data-align="end">
                         {formatQty(confirmedOf(entry))} {entry.unit}
                       </td>
-                      <td>
+                      <td data-align="end">
                         {formatQty(draftOf(entry))} {entry.unit}
                       </td>
-                      <td>
+                      <td data-align="end">
                         {formatQty(getRemaining(entry))} {entry.unit}
                       </td>
-                      <td>
+                      <td data-align="end">
                         <input
                           className="erp-wo-batch-qty"
                           aria-label={`${displayErpOrderNo(entry.order)} 이번 계획 수량`}
@@ -1250,20 +1272,20 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                       : slotGuidance !== null
                         ? slotGuidance
                         : !validTargets
-                        ? '이번 계획 수량은 계획 가능한 수량과 단위의 소수 자릿수에 맞게 입력하세요.'
-                        : !fullyAllocated && editable
-                          ? 'ERP W/O별 미계획 수량을 모두 편성하세요.'
-                          : dirty
-                            ? '미저장 계획이 있습니다.'
-                            : !editable && !enough
-                              ? planView === 'grid'
-                                ? ''
-                                : '수동 분배 또는 자동 분배로 편성하세요.'
-                              : !confirmInputComplete && editable
-                                ? '계획일, 생산 라인, 생산량, 개정을 확인하세요.'
-                                : enough && !editable
-                                  ? '편성을 마친 계획의 4M 배정을 진행하세요.'
-                                  : '편성 내용을 확인하세요.'
+                          ? '이번 계획 수량은 계획 가능한 수량과 단위의 소수 자릿수에 맞게 입력하세요.'
+                          : !fullyAllocated && editable
+                            ? 'ERP W/O별 미계획 수량을 모두 편성하세요.'
+                            : dirty
+                              ? '미저장 계획이 있습니다.'
+                              : !editable && !enough
+                                ? planView === 'grid'
+                                  ? ''
+                                  : '수동 분배 또는 자동 분배로 편성하세요.'
+                                : !confirmInputComplete && editable
+                                  ? '계획일, 생산 라인, 생산량, 개정을 확인하세요.'
+                                  : enough && !editable
+                                    ? '편성을 마친 계획의 4M 배정을 진행하세요.'
+                                    : '편성 내용을 확인하세요.'
           }
           leading={
             <>

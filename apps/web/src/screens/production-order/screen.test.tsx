@@ -354,7 +354,7 @@ describe('작업지시 목록 작업함', () => {
     expect(requests.some((request) => path(request) === '/production/work-orders')).toBe(false);
   });
 
-  it('처리 상태는 조회 조건 줄의 선택 칸으로 고르며, 「전체」부터 처리 순서대로 건수와 함께 보인다(C-17)', async () => {
+  it('처리 상태는 조회 조건 줄의 선택 칸으로 고르며, 「전체」부터 처리 순서대로 이름만 보인다(C-17 · 건수와 검색창은 걷음 2026-12-05)', async () => {
     const user = userEvent.setup();
     render({
       orders: [
@@ -369,22 +369,21 @@ describe('작업지시 목록 작업함', () => {
 
     const filterPane = screen.getByRole('region', { name: t.filters.pane });
     const select = within(filterPane).getByLabelText(t.filters.state);
-    await waitFor(() =>
-      expect(select).toHaveTextContent(new RegExp(`^${t.counts.allName} \\d+건`)),
-    );
+    await waitFor(() => expect(select).toHaveTextContent(new RegExp(`^${t.counts.allName}`)));
     /* 페이지 머리의 상태 탭은 없다(사용자 지시 2026-11-27). */
     expect(
       screen.queryByRole('button', { name: new RegExp(`^${t.status.BEFORE_PLAN}`) }),
     ).toBeNull();
     await user.click(select);
+    expect(screen.queryByLabelText(messages.common.selectSearch)).toBeNull();
     await waitFor(() =>
       expect(optionNames()).toEqual([
-        expect.stringMatching(new RegExp(`^${t.counts.allName} \\d+건`)),
-        expect.stringMatching(new RegExp(`^${t.status.BEFORE_PLAN} \\d+건`)),
-        expect.stringMatching(new RegExp(`^${t.status.ACTION_REQUIRED} \\d+건`)),
-        expect.stringMatching(new RegExp(`^${t.status.RELEASE_PENDING} \\d+건`)),
-        expect.stringMatching(new RegExp(`^${t.status.RELEASED} \\d+건`)),
-        expect.stringMatching(new RegExp(`^${t.status.CANCELLED} \\d+건`)),
+        t.counts.allName,
+        t.status.BEFORE_PLAN,
+        t.status.ACTION_REQUIRED,
+        t.status.RELEASE_PENDING,
+        t.status.RELEASED,
+        t.status.CANCELLED,
       ]),
     );
   });
@@ -400,7 +399,7 @@ describe('작업지시 목록 작업함', () => {
       const select = screen.getByLabelText(t.filters.state);
       await user.click(select);
       await user.click(
-        await screen.findByRole('option', { name: new RegExp(`^${t.status[state]}(?: |$)`) }),
+        await screen.findByRole('option', { name: new RegExp(`^${t.status[state]}`) }),
       );
       /* 다른 조건 칸처럼 [조회]를 눌러야 걸린다. */
       expect(screen.getByTestId('location')).not.toHaveTextContent(`state=${state}`);
@@ -432,9 +431,7 @@ describe('작업지시 목록 작업함', () => {
       }
 
       /* 고른 상태는 선택 칸에 남고, [초기화]로 전체로 돌아간다. */
-      await waitFor(() =>
-        expect(select).toHaveTextContent(new RegExp(`^${t.status[state]}(?: |$)`)),
-      );
+      await waitFor(() => expect(select).toHaveTextContent(new RegExp(`^${t.status[state]}`)));
       await user.click(screen.getByRole('button', { name: messages.common.reset }));
       await waitFor(() =>
         expect(screen.getByTestId('location')).toHaveTextContent(
@@ -555,7 +552,7 @@ describe('작업지시 목록 작업함', () => {
     expect(screen.queryByRole('link', { name: t.list.openRow('SYN-PO-701') })).toBeNull();
     await waitFor(() =>
       expect(screen.getByLabelText(t.filters.state)).toHaveTextContent(
-        new RegExp(`^${t.status.RELEASE_PENDING} `),
+        new RegExp(`^${t.status.RELEASE_PENDING}`),
       ),
     );
     const list = requests.find(
@@ -737,40 +734,7 @@ describe('작업지시 목록 작업함', () => {
     ).toBeVisible();
   });
 
-  it('범위가 없으면 공장은 「전체」로 열려 고를 수 있고, 고른 공장은 주소와 조회에 실린다', async () => {
-    const user = userEvent.setup();
-    const { requests } = render({
-      orders: [{ ...REVIEW, plantId: 8402 }],
-      plants: SYN_PLANTS,
-    });
-
-    const row = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    /* 목록에는 공장 열이 없다. 품목은 코드와 이름을 열로 나눠 보인다. */
-    expect(screen.queryByRole('columnheader', { name: '공장' })).toBeNull();
-    expect(screen.getByRole('columnheader', { name: t.list.columns.itemCode })).toBeVisible();
-    expect(screen.getByRole('columnheader', { name: t.list.columns.itemName })).toBeVisible();
-    expect(within(row).getByText('SYN-ITEM')).toBeVisible();
-    expect(within(row).getByText('합성 품목')).toBeVisible();
-    /* 품목 유형(제품 · 반제품)은 코드값 이름으로 보인다. */
-    expect(screen.getByRole('columnheader', { name: t.list.columns.itemType })).toBeVisible();
-    expect(await within(row).findByText('반제품')).toBeVisible();
-    /* 공장은 「조건 더보기」에 접혀 있다(C-6). */
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    const plant = screen.getByLabelText(t.filters.plant);
-    expect(plant).toBeVisible();
-    expect(plant).toBeEnabled();
-    expect(plant).toHaveTextContent(t.filters.allPlants);
-
-    await user.click(plant);
-    await user.click(await screen.findByRole('option', { name: '합성 공장 나' }));
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
-
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('plant=8402'));
-    await waitFor(() => expect(listPlantIds(requests)).toContain('8402'));
-    expect(listPlantIds(requests)[0]).toBeNull();
-  });
-
-  it('범위 안 공장이 하나면 그 공장으로 정해지고 바꿀 수 없으며, 공장 열과 주소 값은 없다', async () => {
+  it('범위 안 공장이 하나면 그 공장으로 정해지고 공장 칸 · 공장 열 · 주소 값은 없다', async () => {
     const { requests } = render(
       { orders: [{ ...REVIEW, plantId: 8401 }], plants: SYN_PLANTS },
       '/production/production-orders',
@@ -778,9 +742,8 @@ describe('작업지시 목록 작업함', () => {
     );
 
     await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    const plant = screen.getByLabelText(t.filters.plant);
-    await waitFor(() => expect(plant).toHaveTextContent('합성 공장 가'));
-    expect(plant).toBeDisabled();
+    /* 공장 칸은 걷었다(사용자 지시 2026-12-05) — 범위 안 공장으로 정해져 조회만 그 공장으로 걸린다. */
+    expect(screen.queryByLabelText(t.filters.plant)).toBeNull();
     expect(screen.queryByRole('columnheader', { name: '공장' })).toBeNull();
     expect(screen.getByTestId('location')).not.toHaveTextContent('plant=');
     /* 바꿀 수 없는 범위라 접힌 칸의 칩도, 「초기화」도 세우지 않는다. */
@@ -793,57 +756,6 @@ describe('작업지시 목록 작업함', () => {
     /* 목록과 칩 건수가 모두 그 공장으로 걸린다. */
     await waitFor(() => expect(listPlantIds(requests).at(-1)).toBe('8401'));
     expect(countPlantIds(requests).slice(-3)).toEqual(['8401', '8401', '8401']);
-  });
-
-  it('접힌 공장 조건만 칩이 되고, ×는 공장만 풀어 다시 조회한다 — 보이는 칸(번호)은 칩이 없다', async () => {
-    const user = userEvent.setup();
-    const { requests } = render(
-      { orders: [{ ...REVIEW, plantId: 8402 }], plants: SYN_PLANTS },
-      '/production/production-orders?q=SYN&plant=8402',
-    );
-
-    const filterPane = screen.getByRole('region', { name: t.filters.pane });
-    expect(await within(filterPane).findByText(t.filters.plantChip('합성 공장 나'))).toBeVisible();
-    /* 칩은 공장 하나뿐이다 — 보이는 칸의 번호는 칩으로 겹쳐 적지 않는다. */
-    expect(within(filterPane).getAllByRole('button', { name: /조건 제거$/ })).toHaveLength(1);
-    expect(screen.getByLabelText(t.filters.plant)).not.toBeVisible();
-
-    await user.click(
-      within(filterPane).getByRole('button', {
-        name: messages.common.filterMore.remove(t.filters.plantChip('합성 공장 나')),
-      }),
-    );
-
-    await waitFor(() =>
-      expect(screen.getByTestId('location')).toHaveTextContent(
-        /^\/production\/production-orders\?q=SYN$/,
-      ),
-    );
-    await waitFor(() => expect(listPlantIds(requests).at(-1)).toBeNull());
-    expect(within(filterPane).queryByText(t.filters.plantChip('합성 공장 나'))).toBeNull();
-  });
-
-  it('「초기화」는 조건 줄의 칸이 처음 값과 다를 때만 보이고, 펼치면 칩을 거둔다', async () => {
-    const user = userEvent.setup();
-    render({ orders: [REVIEW], plants: SYN_PLANTS }, '/production/production-orders?plant=8402');
-
-    const filterPane = screen.getByRole('region', { name: t.filters.pane });
-    /* 걸린 공장이 있으니 처음 값과 다르다. */
-    expect(within(filterPane).getByRole('button', { name: messages.common.reset })).toBeVisible();
-    await user.click(
-      within(filterPane).getByRole('button', { name: messages.common.filterMore.open }),
-    );
-    expect(within(filterPane).queryByText(t.filters.plantChip('합성 공장 나'))).toBeNull();
-    expect(screen.getByLabelText(t.filters.plant)).toBeVisible();
-    await user.click(within(filterPane).getByRole('button', { name: messages.common.reset }));
-
-    await waitFor(() =>
-      expect(screen.getByTestId('location')).toHaveTextContent(/^\/production\/production-orders$/),
-    );
-    expect(within(filterPane).queryByRole('button', { name: messages.common.reset })).toBeNull();
-
-    await user.type(within(filterPane).getByLabelText(t.filters.q), 'S');
-    expect(within(filterPane).getByRole('button', { name: messages.common.reset })).toBeVisible();
   });
 
   it('일괄 배포 중에 다른 화면으로 갔다 돌아와도 결과가 남는다', async () => {

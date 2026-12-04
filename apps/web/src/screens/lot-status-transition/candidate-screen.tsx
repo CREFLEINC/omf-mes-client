@@ -12,7 +12,7 @@ import {
 import type { components, paths } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import {
@@ -21,18 +21,13 @@ import {
   hasChangedFilters,
   useFilterMore,
 } from '../../patterns/filter-more';
-import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import {
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
   usePaneSplit,
 } from '../../patterns/po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
 import { runRequest } from '../../patterns/request';
 import {
@@ -47,7 +42,6 @@ import {
   LOT_PAGE_SIZES,
   type LotPageSize,
 } from '../lot-status-history/filters';
-import { StatusChips } from '../lot-status-history/screen';
 import { useUomCodeOf, withUom } from '../lot-status-history/uoms';
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useFitColumns } from '../../patterns/column-fit';
@@ -67,9 +61,6 @@ import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 
 type LotStatusCandidateQuery = NonNullable<
   NonNullable<paths['/quality/lot-statuses']['get']>['parameters']['query']
->;
-type LotStatusSummaryQuery = NonNullable<
-  NonNullable<paths['/quality/lot-status-summary']['get']>['parameters']['query']
 >;
 export type LotStatusCandidate = components['schemas']['LotQualityStatus'];
 
@@ -134,36 +125,6 @@ export const lotStatusTransitionKeys = {
     offsetMinutes: number,
     size?: number,
   ) => ['lot-status-transition', 'candidates', { ...filters }, page, size, offsetMinutes] as const,
-  statusCounts: (filters: LotStatusCandidateFilters, offsetMinutes: number) =>
-    ['lot-status-transition', 'status-counts', { ...filters }, offsetMinutes] as const,
-};
-
-/**
- * 상태 칩 건수 — 목록과 같은 조건(LOT 번호 · 자재 · 기간)에서 상태만 뺀 요약 한 번이다. 요약은 목록과 같은 WHERE 로
- * LOT 하나를 한 건으로 센다(서버 lot-status.service.ts) — 칩을 눌러도 키가 같아 다시 부르지 않는다.
- */
-export const toLotStatusCountsQuery = (
-  filters: LotStatusCandidateFilters,
-  offsetMinutes: number,
-): LotStatusSummaryQuery =>
-  /* 1쪽 · 크기 없음이라 page · size 가 붙지 않는다 — 남는 것은 요약도 받는 조건뿐이다. */
-  toLotStatusCandidateQuery({ ...filters, lotStatusCode: '' }, 1, offsetMinutes);
-
-const useStatusCounts = (
-  filters: LotStatusCandidateFilters,
-  offsetMinutes: number,
-  enabled: boolean,
-) => {
-  const { client } = useApiClient();
-  const withoutStatus = { ...filters, lotStatusCode: '' };
-  const query = toLotStatusCountsQuery(withoutStatus, offsetMinutes);
-  return useQuery({
-    queryKey: lotStatusTransitionKeys.statusCounts(withoutStatus, offsetMinutes),
-    enabled,
-    placeholderData: keepPreviousData,
-    queryFn: () =>
-      runRequest(() => client.GET('/quality/lot-status-summary', { params: { query } })),
-  });
 };
 
 const ROOT_KEY = ['lot-status-transition'] as const;
@@ -302,17 +263,6 @@ export const LotStatusTransitionCandidateScreen = () => {
         {statusLabel(selected.lotStatusCode)}
       </Chip>
     );
-  /* 상태 칩 — 탭 막대 오른쪽(LOT 상태 이력 · LOT 현황과 같다). 누르면 그 상태로 서버에서 다시 거른다. */
-  const statusCounts = useStatusCounts(filters, offsetMinutes, !confirmationPinned);
-  const chipCounts = useMemo(() => {
-    if (statusCounts.data === undefined) return undefined;
-    const counts = new Map<string, number>();
-    for (const row of statusCounts.data.counts) {
-      counts.set(row.statusCode, (counts.get(row.statusCode) ?? 0) + row.lotCount);
-    }
-    return counts;
-  }, [statusCounts.data]);
-  const hubTarget = useHubActionsTarget();
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit(SPLIT_KEY, 0.5);
   const layout = useSplitOrientation(SPLIT_ORIENTATION_KEY);
@@ -331,21 +281,6 @@ export const LotStatusTransitionCandidateScreen = () => {
     setFilters({ ...draft });
     changePage(1);
   };
-  const changeStatus = (lotStatusCode: string): void => {
-    if (confirmationPinned) return;
-    setDraft((current) => ({ ...current, lotStatusCode }));
-    setFilters((current) => ({ ...current, lotStatusCode }));
-    changePage(1);
-  };
-  const statusChips = (
-    <StatusChips
-      options={statusOptions}
-      counts={chipCounts}
-      value={filters.lotStatusCode}
-      disabled={confirmationPinned}
-      onChange={changeStatus}
-    />
-  );
   const reset = (): void => {
     if (confirmationPinned) return;
     const next = defaultLotStatusCandidateFilters(new Date());
@@ -353,7 +288,7 @@ export const LotStatusTransitionCandidateScreen = () => {
     setFilters(next);
     changePage(1);
   };
-  /* 「초기화」는 바뀐 것이 있을 때만(C-6) — 편집 중인 값이나 조회에 쓰인 값(상태 칩 포함)이 처음 값(최근 30일)과 다를 때. */
+  /* 「초기화」는 바뀐 것이 있을 때만(C-6) — 편집 중인 값이나 조회에 쓰인 값이 처음 값(최근 30일)과 다를 때. */
   const isChanged = hasChangedFilters(defaultLotStatusCandidateFilters(new Date()), draft, filters);
   const removeItem = (): void => {
     if (confirmationPinned) return;
@@ -375,7 +310,6 @@ export const LotStatusTransitionCandidateScreen = () => {
     {
       key: 'lotNo',
       header: t.fields.lotNo,
-      align: 'center',
       width: '260px',
       render: (row) => (
         <span className="lot-no-with-type">
@@ -403,7 +337,6 @@ export const LotStatusTransitionCandidateScreen = () => {
     {
       key: 'itemCode',
       header: t.fields.itemCode,
-      align: 'center',
       width: '140px',
       render: (row) => {
         const { code } = itemParts(row.itemId);
@@ -418,7 +351,6 @@ export const LotStatusTransitionCandidateScreen = () => {
     {
       key: 'itemName',
       header: t.fields.itemName,
-      align: 'center',
       width: '200px',
       render: (row) => {
         const { name } = itemParts(row.itemId);
@@ -445,14 +377,14 @@ export const LotStatusTransitionCandidateScreen = () => {
     {
       key: 'onHand',
       header: t.fields.onHand,
-      align: 'center',
+      align: 'end',
       width: '120px',
       render: (row) => quantityWithUnit(row.onHandQty, row.uomId),
     },
     {
       key: 'held',
       header: t.fields.held,
-      align: 'center',
+      align: 'end',
       width: '120px',
       render: (row) => quantityWithUnit(row.heldQty, row.uomId),
     },
@@ -472,20 +404,18 @@ export const LotStatusTransitionCandidateScreen = () => {
     onToggle: split.toggleCollapsed,
     collapseLabel: messages.common.inspectionHub.listCollapse,
     expandLabel: messages.common.inspectionHub.listExpand,
+    detail: split.detail,
+    layout: layout.control,
     count: meta?.total,
   };
   return (
     <div className="lot-status-transition-flow">
-      {/* 상태 칩은 탭 막대 오른쪽, 좌우 · 상하 배치 단추 왼쪽이다. 탭 막대가 없으면(묶음 밖) 조회 카드 위쪽 줄에 둔다. */}
-      {hubTarget !== null && <HubActions target={hubTarget}>{statusChips}</HubActions>}
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       {/* 조회 조건 카드 — LOT 상태 이력과 같은 짜임(기간 · LOT 스캔 · 조회 · 초기화 · 조건 더보기). */}
       <section
         ref={aboveRef}
         className="pane lot-status-search"
         aria-label={tHistory.lotFilter.pane}
       >
-        {hubTarget === null && <div className="lot-status-search-head">{statusChips}</div>}
         <div className="filter-bar lot-status-filter lot-status-transition-filter">
           {/* 기간 — 「기간」 한 이름 아래 [시작일] [종료일] 두 달력 칸. 기준(최근 전이일)과 처음 값(최근 30일)은 종전 그대로다. */}
           <div

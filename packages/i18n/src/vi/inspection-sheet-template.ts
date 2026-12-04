@@ -37,6 +37,7 @@ export const inspectionSheetTemplate = {
     chipStatus: (label: string): string => `Trạng thái: ${label}`,
     chipRemoveLayout: 'Bỏ điều kiện mẫu',
     chipRemoveStatus: 'Bỏ điều kiện trạng thái',
+    usageSelect: 'Chọn trạng thái sử dụng',
     usageLabel: 'Sử dụng',
     usageActive: 'Đang dùng',
     usageInactive: 'Ngừng dùng',

@@ -122,7 +122,7 @@ describe('검사 결과 요약·목록', () => {
     }
     // 「기준 …」은 빼고 머리 오른쪽에 마지막 갱신 + [갱신](사용자 2026-10-30).
     expect(screen.queryByText(/^기준 /)).not.toBeInTheDocument();
-    expect(screen.getByText(/^마지막 갱신 /)).toBeInTheDocument();
+    expect(screen.queryByText(/^마지막 갱신 /)).not.toBeInTheDocument(); // 2026-12-05 걷음
     expect(screen.getByRole('button', { name: '갱신' })).toBeInTheDocument();
     // 불량률 분모 안내는 「집계 기준」 말풍선 — 누르면 뜨고 3초 뒤 닫힌다.
     expect(screen.queryByText(/불량률의 분모는 검사수량/)).not.toBeInTheDocument();

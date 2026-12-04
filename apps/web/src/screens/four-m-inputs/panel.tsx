@@ -123,6 +123,7 @@ export const FourMInputsPanel = ({ workOrderId }: FourMInputsPanelProps) => {
             {
               key: 'changeType',
               header: t.columns.changeType,
+              align: 'center',
               render: (row) => changeTypeLabel(row.fourMChange?.changeTypeCode ?? ''),
             },
             {

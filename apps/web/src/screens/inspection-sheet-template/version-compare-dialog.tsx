@@ -89,23 +89,21 @@ export const TemplateVersionCompareDialog = ({
     const itemRows = hideSame ? allItemRows.filter((row) => row.change !== 'same') : allItemRows;
 
     const settingColumns: Column<CompareRow>[] = [
-      { key: 'label', header: t.compare.fieldColumn, align: 'center', width: '30%' },
-      { key: 'base', header: versionLabel(baseId), align: 'center', render: (row) => row.base },
+      { key: 'label', header: t.compare.fieldColumn, width: '30%' },
+      { key: 'base', header: versionLabel(baseId), render: (row) => row.base },
       {
         key: 'target',
         header: versionLabel(targetId),
-        align: 'center',
         render: (row) => cell(row.target, row.changed ? 'changed' : undefined),
       },
     ];
     const itemColumns: Column<ItemCompareRow>[] = [
-      { key: 'step', header: t.compare.stepColumn, align: 'center', width: '16%' },
-      { key: 'code', header: t.compare.codeColumn, align: 'center', width: '14%' },
-      { key: 'base', header: versionLabel(baseId), align: 'center', width: '26%' },
+      { key: 'step', header: t.compare.stepColumn, width: '16%' },
+      { key: 'code', header: t.compare.codeColumn, width: '14%' },
+      { key: 'base', header: versionLabel(baseId), width: '26%' },
       {
         key: 'target',
         header: versionLabel(targetId),
-        align: 'center',
         width: '26%',
         render: (row) =>
           cell(

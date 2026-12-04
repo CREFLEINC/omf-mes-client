@@ -69,6 +69,7 @@ export const TargetList = ({
     {
       key: 'source',
       header: t.fields.sourceCode,
+      align: 'center',
       render: (row) => sourceCodeLabel(row.sourceCode),
     },
     {
@@ -82,6 +83,7 @@ export const TargetList = ({
     {
       key: 'stage',
       header: t.fields.stage,
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm">
           {stageLabel(row.stage, row.stageCodeText)}

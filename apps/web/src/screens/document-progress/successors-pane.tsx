@@ -29,6 +29,7 @@ export const buildSuccessorColumns = (
     {
       key: 'successorTypeCode',
       header: t.successors.typeCode,
+      align: 'center',
       width: '144px',
       render: (successor) => documentTypeName(successor.successorTypeCode),
     },
@@ -57,6 +58,7 @@ const openColumn = (
 ): Column<DocumentSuccessorView> => ({
   key: 'open',
   header: t.successors.open,
+  align: 'center',
   width: '96px',
   render: (successor) => {
     const state = judgeScreenOpen(successor.screenId ?? '', routes);

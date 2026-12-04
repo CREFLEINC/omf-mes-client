@@ -11,7 +11,6 @@ import {
   Breadcrumb,
   Button,
   EmptyState,
-  Icon,
   SkeletonText,
   type Column,
 } from '@crefle/web-ui';
@@ -22,7 +21,6 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { formatShortDate } from '../../patterns/date-display';
 import { FitLine } from '../../patterns/fit-line';
 import { BulkResult, type BulkResultFilter } from '../../patterns/bulk-result';
-import { PopoverButton } from '../../patterns/popover-button';
 import { PageNav } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { SelectableTable } from '../../patterns/selectable-table';
@@ -42,6 +40,7 @@ import {
   rememberWorklistSearch,
   toWorklistSearchParams,
 } from './worklist-filters';
+import { useFitToViewport } from '../../patterns/po-board';
 import { WorklistFilterBar } from './worklist-filter-bar';
 import { deriveWorklistState, type WorklistDerived } from './worklist-model';
 import { useWorklist, useWorklistCount, type WorklistFilters } from './worklist-queries';
@@ -149,6 +148,13 @@ export const ProductionOrderScreen = ({
   };
   const liveRows = facts.map(toRow);
   const showingResultRows = resultFilter !== null;
+  /*
+   * 목록 상자는 창 아래 끝에서 멈추고 줄은 상자 안에서 구른다(사용자 지시 2026-12-05 — 다른 화면과 같게). 고르기 줄 ·
+   * 배포 결과 줄이 생기거나 없어지면 상자 윗변이 바뀌어 다시 잰다.
+   */
+  const { splitRef: listPaneRef, aboveRef: filterPaneRef } = useFitToViewport(
+    `${String(multiSelect)}-${String(checked.length > 0)}-${String(showingResultRows)}`,
+  );
   const activeResultFilter = resultFilter;
   const rows =
     resultFilter === null
@@ -238,6 +244,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'itemType',
       header: t.list.columns.itemType,
+      align: 'center',
       render: (row) => <span className="nowrap-cell">{row.itemType}</span>,
     },
     /* 단위는 품목 유형 바로 뒤 자기 열에 한 번 — 수량 칸은 값만(사용자 지시 2026-12-03). */
@@ -284,6 +291,7 @@ export const ProductionOrderScreen = ({
     {
       key: 'dueDate',
       header: t.list.columns.dueDate,
+      align: 'center',
       render: (row) =>
         row.fact.dueDate ? (
           <time className="nowrap-cell mes-order-date" dateTime={row.fact.dueDate}>
@@ -338,34 +346,18 @@ export const ProductionOrderScreen = ({
        * `PageHeader` 는 제목이 필수라 쓰지 않고 경로를 그대로 둔다 — 머리 안에서도 경로는 블록 하나라 모양이 같다.
        */}
       <div className="section-heading-row production-order-heading">
-      <Breadcrumb
-        items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
-        aria-label={messages.common.shell.breadcrumb}
-      />
-          <PopoverButton
-            className="production-order-more"
-            trigger={
-              <>
-                더보기 <Icon name="expand_more" size={16} aria-hidden />
-              </>
-            }
-          >
-            {(close) => (
-              <Button
-                variant="text"
-                onClick={() => {
-                  close();
-                  setCreateInternalOpen(true);
-                }}
-              >
-                생산 오더 직접 등록
-              </Button>
-            )}
-          </PopoverButton>
+        <Breadcrumb
+          items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
+          aria-label={messages.common.shell.breadcrumb}
+        />
       </div>
       {createInternalOpen && (
         <CreateInternalOrderDialog
-          plants={session?.scopes.length && !plants.truncated ? plants.entries.filter((entry) => entry.isActive !== false) : []}
+          plants={
+            session?.scopes.length && !plants.truncated
+              ? plants.entries.filter((entry) => entry.isActive !== false)
+              : []
+          }
           plantUnavailableMessage={
             plants.isLoading
               ? '담당 공장을 확인하고 있습니다.'
@@ -380,16 +372,17 @@ export const ProductionOrderScreen = ({
           }}
         />
       )}
-      <section className="pane erp-wo-filter-pane filter-field-surface" aria-label={t.filters.pane}>
+      <section
+        ref={filterPaneRef}
+        className="pane erp-wo-filter-pane filter-field-surface"
+        aria-label={t.filters.pane}
+      >
         <WorklistFilterBar
           applied={{ ...filters, plant }}
-          stateOptions={stateFilters.map((entry) => ({
-            value: entry.state,
-            label:
-              entry.count === undefined ? entry.name : `${entry.name} ${quantity(entry.count)}건`,
-          }))}
-          plantOptions={plants.entries.map(({ value, label }) => ({ value, label }))}
+          /* 처리 상태 선택지는 이름만 — 이름 뒤 건수는 달지 않는다(사용자 지시 2026-12-05). */
+          stateOptions={stateFilters.map((entry) => ({ value: entry.state, label: entry.name }))}
           plantLocked={lockedPlant !== undefined}
+          onCreateInternal={() => setCreateInternalOpen(true)}
           onSearch={(draft) => apply({ ...filters, ...draft, page: 1 })}
           onReset={() => apply({ ...DEFAULT_WORKLIST_FILTERS, order: filters.order })}
         />
@@ -452,7 +445,7 @@ export const ProductionOrderScreen = ({
           </div>
         </section>
       )}
-      <section className="pane erp-wo-list-pane" aria-label={t.list.pane}>
+      <section ref={listPaneRef} className="pane erp-wo-list-pane" aria-label={t.list.pane}>
         {showingResultRows && (
           <div className="section-heading-row erp-wo-result-scope">
             <h2 className="section-title">

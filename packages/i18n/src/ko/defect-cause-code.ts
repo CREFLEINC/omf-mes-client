@@ -72,6 +72,7 @@ export const defectCauseCode = {
   filters: {
     defectSearchLabel: '불량코드 검색',
     defectSearchPlaceholder: '불량코드 또는 불량명을 입력하세요',
+    usage: '사용 유무 선택',
     chipRemoveIncludeInactive: '미사용 포함 조건 제거',
     /** 처분 유형 · 공정 조건(불량코드 탭 · #209) */
     disposition: '처분 유형 선택',
@@ -204,7 +205,6 @@ export const defectCauseCode = {
     confirm: '재사용',
   },
   mapping: {
-    description: '선택하면 연결되고, 다시 선택하면 해제됩니다.',
     assigned: '매핑됨',
     notAssigned: '매핑 안 됨',
     saved: '공정 매핑을 반영했습니다',

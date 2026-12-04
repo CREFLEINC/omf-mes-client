@@ -1,6 +1,6 @@
 import { Button, DatePicker, Icon, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import { PartnerSelect } from '../partner-select';
 import type { ListCondition } from './lot-list-state';
@@ -24,6 +24,8 @@ export interface TraceFilterBarProps {
   /** [최근 목록으로]를 쓸 수 있는가 — 목록이 이미 최근이고 고른 LOT 이 없으면 막는다. */
   canReset: boolean;
   onReset: () => void;
+  /** [최근 목록으로] 바로 뒤에 잇는 단추(엑셀 내보내기 · 사용자 지시 2026-12-05). */
+  trailing?: ReactNode;
 }
 
 /**
@@ -42,6 +44,7 @@ export const TraceFilterBar = ({
   onSearch,
   canReset,
   onReset,
+  trailing,
 }: TraceFilterBarProps) => {
   const words = direction === 'FORWARD' ? t.material : t.product;
   const [q, setQ] = useState('');
@@ -175,6 +178,7 @@ export const TraceFilterBar = ({
           >
             {t.backToRecent}
           </Button>
+          {trailing}
         </div>
       </div>
     </div>

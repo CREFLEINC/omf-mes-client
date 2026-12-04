@@ -211,6 +211,7 @@ export const ItemListPane = ({
     {
       key: 'itemTypeCode',
       header: t.origin.fields.itemType,
+      align: 'center',
       width: '80px',
       render: (row) => codeValueName(itemTypeOptions, row.itemTypeCode),
     },

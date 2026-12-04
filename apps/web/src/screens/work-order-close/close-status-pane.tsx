@@ -39,11 +39,13 @@ const SESSION_COLUMNS: Column<WorkOrderCloseOpenSessionView>[] = [
   {
     key: 'startedAt',
     header: sessionText.startedAt,
+    align: 'center',
     render: (row) => formatPlantDateTime(row.startedAt) ?? sessionText.unknown,
   },
   {
     key: 'state',
     header: sessionText.state,
+    align: 'center',
     render: (row) =>
       row.statusCode === 'RUNNING' || row.statusCode === 'STOPPED'
         ? sessionText[row.statusCode]
@@ -65,6 +67,7 @@ export const WorkOrderCloseStatusPane = ({
           {
             key: 'actions',
             header: sessionText.actions,
+            align: 'center',
             render: (row) => (
               <Button
                 variant="outlined"

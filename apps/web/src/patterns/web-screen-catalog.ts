@@ -215,7 +215,7 @@ export const WEB_SCREENS: readonly WebScreen[] = [
     code: 'W-02-04',
     name: 'W/O 확정과 배포',
   },
-  { path: '/production/work-order-close', code: 'W-02-05', name: 'W/O 마감·ERP 실적 송신' },
+  { path: '/production/work-order-close', code: 'W-02-05', name: 'W/O 마감' },
   /*
    * ⚠ **POP 에도 같은 이름의 화면이 있다**(`P-02-12` 긴급 W/O). 이쪽은 **발행**(관리웹)이고
    * 그쪽은 **현장 투입·실적**(POP)이다. 코드의 프로그램 글자(W/P)가 그 갈림을 진다.

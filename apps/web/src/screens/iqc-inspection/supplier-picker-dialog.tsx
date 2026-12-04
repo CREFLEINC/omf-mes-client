@@ -95,7 +95,6 @@ export const SupplierPickerDialog = ({ onClose, onConfirm }: SupplierPickerDialo
       key: 'partnerCode',
       header: t.columns.code,
       /* 코드는 가운데(#133 · 담당자 지시). */
-      align: 'center',
       width: '160px',
       render: (row) => row.partnerCode,
     },

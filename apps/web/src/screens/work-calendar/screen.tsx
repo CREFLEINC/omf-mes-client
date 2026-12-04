@@ -1,4 +1,4 @@
-import { AlertBanner, Breadcrumb, useToast } from '@crefle/web-ui';
+import { AlertBanner, useToast } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
@@ -8,13 +8,13 @@ import { usePlantsAndOaCodes } from '../../patterns/oa-access';
 import { useApiClient } from '../../patterns/api-context';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
-import { useHubActionsTarget } from '../../patterns/hub-actions';
-import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
 import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+  PaneListHead,
+  PaneSplitter,
+  useFitToViewport,
+  usePaneSplit,
+} from '../../patterns/po-board';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { calendarCodeBase } from './calendar-code';
 import { CalendarFormDialog } from './calendar-form-dialog';
 import { CalendarListPane } from './calendar-list-pane';
@@ -521,22 +521,24 @@ export const WorkCalendarScreen = ({
       : null;
 
   /* 목록 | 상세 배치 — 처음엔 위아래(달력 폭 · 아래 주석), [좌우 | 상하]에서 좌우로 바꾼다(#360). */
-  const hubTarget = useHubActionsTarget();
   const { splitRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:work-calendar:split', 0.4);
   const layout = useSplitOrientation('omf-mes:work-calendar:split-orientation', 'column');
   const isStacked = layout.orientation === 'column';
+  /* 목록 제목 줄 「이름 · 건수 · [좌우 | 상하] [목록 접기 | 상세 접기]」(사용자 지시 2026-12-04 — 다른 목록 · 상세 화면과 같다). */
+  const listCollapse = {
+    collapsed: split.collapsed,
+    onToggle: split.toggleCollapsed,
+    collapseLabel: messages.common.inspectionHub.listCollapse,
+    expandLabel: messages.common.inspectionHub.listExpand,
+    count: calendars.data?.page.total,
+    detail: split.detail,
+    layout: layout.control,
+  };
 
   return (
     <div className="screen">
-      {/*
-       * 탐색 경로만 두고 큰 제목은 세우지 않는다 — 탭 묶음 밖 한 화면(2026-11-30 생산라인 관리 탭에서 옮김)이라 다른 단독
-       * 화면(작업계획 · 교대 관리)과 같은 머리다.
-       */}
-      <Breadcrumb
-        items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
-        aria-label={messages.common.shell.breadcrumb}
-      />
+      {/* 경로(크럼블)도 두지 않는다 — 사이드바가 위치를 말한다(사용자 지시 2026-12-05). */}
 
       {listTruncated && (
         <div className="banner-slot">
@@ -549,25 +551,16 @@ export const WorkCalendarScreen = ({
       {/*
        * 목록 | 상세(달력 · 적용 대상) — 다른 목록 · 상세 화면과 같은 공용 분할(가운데 막대 · [좌우 | 상하] 배치 단추 · #360).
        * ⭐ **처음 배치는 위아래다.** 달력은 일곱 칸이 한 줄에 서야 하는데, 2단 배치의 우 칸(약 670px)에서는 칸마다
-       * 91px밖에 못 가져 「부분 가동」 배지가 접힌다 — 브라우저 실측으로 확인하고 정한 자리다. 좌우는 「⋯」에서 고른다.
+       * 91px밖에 못 가져 「부분 가동」 배지가 접힌다 — 브라우저 실측으로 확인하고 정한 자리다. 좌우는 목록 제목 줄 [좌우 | 상하]에서 고른다.
        */}
-      {hubTarget === null ? (
-        <div className="list-detail-toolbar">
-          <SplitOrientationToggle
-            orientation={layout.orientation}
-            onChange={layout.change}
-            inline
-          />
-        </div>
-      ) : (
-        <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
-      )}
       <div
         ref={splitRef}
         className={`po-board-split work-calendar-split${isStacked ? ' is-stacked' : ''}`}
         style={{ ...split.style, ...layout.style }}
+        data-left-collapsed={split.collapsed ? 'true' : undefined}
       >
         <CalendarListPane
+          head={<PaneListHead title={t.listTitle} collapse={listCollapse} />}
           items={items}
           isLoading={calendars.isLoading || isPlantPending}
           appliedFilters={filters}
@@ -592,12 +585,14 @@ export const WorkCalendarScreen = ({
           label={messages.common.inspectionHub.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          collapse={listCollapse}
         />
         {isStacked && (
           <PaneHeightSplitter
             label={messages.common.inspectionHub.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            collapse={listCollapse}
           />
         )}
 

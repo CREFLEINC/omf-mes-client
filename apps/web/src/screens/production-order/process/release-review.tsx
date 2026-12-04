@@ -284,7 +284,7 @@ const ReviewPlan = ({
               const fact = details[index]?.data;
               return (
                 <tr key={line.workOrder.workOrderId}>
-                  <td>
+                  <td data-align="end">
                     {fact
                       ? (operations.data?.items.find(
                           (operation) => operation.routingOperationId === fact.routingOperationId,
@@ -293,7 +293,7 @@ const ReviewPlan = ({
                   </td>
                   <td className="nowrap-cell">{line.workOrder.workOrderNo}</td>
                   <td>{line.workOrder.operationName}</td>
-                  <td>
+                  <td data-align="end">
                     {formatQty(line.workOrder.orderQty)} {uomLabelOf(line.workOrder.uomId)}
                   </td>
                   <td>
@@ -301,14 +301,14 @@ const ReviewPlan = ({
                       fact?.productionLineId ?? line.workOrder.productionLineId ?? null,
                     ) ?? '—'}
                   </td>
-                  <td>
+                  <td data-align="center">
                     {fact
                       ? dateTime(fact.plannedStartAt)
                       : details[index]?.isError
                         ? '조회 실패'
                         : '조회 중'}
                   </td>
-                  <td>
+                  <td data-align="center">
                     {fact
                       ? dateTime(fact.plannedEndAt)
                       : details[index]?.isError

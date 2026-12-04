@@ -52,14 +52,12 @@ const columnsOf = (statusLabel: (code: string) => string): Column<AffectedRow>[]
   {
     key: 'lotNo',
     header: messages.suspiciousMaterialHold.defect.columns.lotNo,
-    align: 'center',
     width: '300px',
     render: (row) => <span title={row.lotNo}>{row.lotNo}</span>,
   },
   {
     key: 'workOrderNo',
     header: messages.suspiciousMaterialHold.defect.columns.workOrderNo,
-    align: 'center',
     width: '180px',
     render: (row) => <span title={row.workOrderNo}>{row.workOrderNo}</span>,
   },

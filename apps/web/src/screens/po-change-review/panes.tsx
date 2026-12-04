@@ -89,6 +89,7 @@ export const NotificationList = ({
     {
       key: 'receivedAt',
       header: t.list.fields.receivedAt,
+      align: 'center',
       render: (row) =>
         row.lastChange === null
           ? messages.common.reference.unknown

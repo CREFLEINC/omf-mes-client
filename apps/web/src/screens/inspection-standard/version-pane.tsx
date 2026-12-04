@@ -145,7 +145,6 @@ export const VersionPane = ({
   const columns: Column<InspectionPlanVersion>[] = [
     {
       key: 'planVersion',
-      align: 'center',
       header: t.fields.planVersion,
       render: (row) => (
         /* 링크 모양 없이 본문 글자 — 줄 아무 곳이나 눌러 고른다(기준 목록과 같다 · omf-all-around#196). */

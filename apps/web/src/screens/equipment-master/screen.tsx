@@ -1650,6 +1650,7 @@ export const EquipmentMasterScreen = () => {
       {lookupNotice}
 
       <Tabs
+        className="equipment-master-view-tabs"
         aria-label={t.title}
         value={activeView}
         onChange={(value) => updateParams({ view: value === 'assets' ? null : value })}

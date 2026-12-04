@@ -87,7 +87,11 @@ const renderAction = (ids: number[], approval: string, posts: Request[]) => {
   ]);
 
   renderWithProviders(
-    <DisposalPostAction target={{ kind: 'lot', lotId: 9001 }} scope="product" onChanged={() => {}} />,
+    <DisposalPostAction
+      target={{ kind: 'lot', lotId: 9001 }}
+      scope="product"
+      onChanged={() => {}}
+    />,
     { fetch: stub },
   );
 };

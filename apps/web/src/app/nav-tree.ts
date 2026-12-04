@@ -50,6 +50,16 @@ export interface NavEntry extends LocalizedLabel {
   /** 탭 묶음의 탭을 **화면이 직접 그린다** — 셸 탭 막대를 세우지 않는다(사이드바 선택·권한은 묶음 그대로). */
   readonly inlineTabs?: true;
   /**
+   * 탭 없는 화면의 탐색 경로(크럼블)를 **화면이 직접 그린다** — 셸이 세우지 않는다. 경로 옆 같은 줄에 갱신 단추 같은
+   * 화면 일을 두는 화면이다(작업계획 · W/O 진행현황 조회 등). 없으면 셸이 본문 맨 위에 「묶음 › 항목」을 세운다.
+   */
+  readonly ownCrumb?: true;
+  /**
+   * 화면 맨 위에 **화면이 직접 그린 탭**이 있다 — 탭이 어느 화면인지 말하므로 셸이 탐색 경로(크럼블)를 세우지 않는다
+   * (사용자 지시 2026-12-05 「생산라인 관리는 탭이 있으니 크럼블 제거」 · 사용자 역할 권한 관리 · 공통코드·조직·작업자도).
+   */
+  readonly screenTabs?: true;
+  /**
    * 이 화면이 **품은 옛 화면의 주소**(탭 없는 항목만). 그중 하나라도 볼 수 있으면 항목을 세운다 — 옛 화면 권한만 가진
    * 사람이 합친 뒤에 메뉴를 잃지 않게. 권한 코드가 아니라 주소다(코드는 `web-screen-catalog` 한 곳이 안다).
    */
@@ -409,6 +419,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
        */
       {
         to: '/production/production-orders',
+        ownCrumb: true,
         icon: 'account_tree',
         label: '작업계획',
         labelVi: 'Kế hoạch sản xuất',
@@ -428,6 +439,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
        */
       {
         to: '/production/work-order-progress',
+        ownCrumb: true,
         icon: 'monitoring',
         label: 'W/O 진행현황 조회',
         labelVi: 'Tra cứu tiến độ W/O',
@@ -438,12 +450,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
        */
       {
         to: '/production/material-trace',
+        ownCrumb: true,
         icon: 'timeline',
         label: '자재 기준 생산 추적',
         labelVi: 'Truy vết sản xuất theo vật tư',
       },
       {
         to: '/production/product-trace',
+        ownCrumb: true,
         icon: 'manage_search',
         label: '제품 기준 역추적',
         labelVi: 'Truy vết ngược theo sản phẩm',
@@ -451,9 +465,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       /* W-02-05 — 진행을 본 뒤 닫는다. 생산 흐름의 끝이다. */
       {
         to: '/production/work-order-close',
+        ownCrumb: true,
         icon: 'archive',
-        label: 'W/O 마감·ERP 실적 송신',
-        labelVi: 'Đóng W/O · gửi kết quả sang ERP',
+        /* 사이드바 폭을 줄이려 「W/O 마감·ERP 실적 송신」에서 줄였다(사용자 지시 2026-12-05). */
+        label: 'W/O 마감',
+        labelVi: 'Đóng W/O',
       },
     ],
   },
@@ -613,6 +629,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
        */
       {
         to: '/equipment/master',
+        screenTabs: true,
         icon: 'precision_manufacturing',
         label: '생산라인 관리',
         labelVi: 'Quản lý dây chuyền sản xuất',
@@ -749,6 +766,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       },
       {
         to: '/system/users-roles',
+        screenTabs: true,
         icon: 'manage_accounts',
         label: '사용자 역할 권한 관리',
         labelVi: 'Quản lý người dùng · vai trò · quyền',
@@ -790,6 +808,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       },
       {
         to: '/master-data/common-code',
+        screenTabs: true,
         icon: 'list_alt',
         label: '공통코드·조직·작업자',
         labelVi: 'Mã chung · tổ chức · nhân viên',

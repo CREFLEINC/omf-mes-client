@@ -196,10 +196,10 @@ export const ReleaseResult = (props: Props) => {
                           </button>
                         </td>
                         <td>{entry.operationName}</td>
-                        <td>
+                        <td data-align="end">
                           {formatQty(entry.orderQty)} {props.uomLabelOf(entry.uomId)}
                         </td>
-                        <td>
+                        <td data-align="center">
                           <span className="erp-wo-release-result-status">
                             {attempt
                               ? attempt.status === 'released'
@@ -210,8 +210,8 @@ export const ReleaseResult = (props: Props) => {
                               : releasePresence(entry.statusCode, entry.releasedAt)}
                           </span>
                         </td>
-                        <td>{props.statusName(entry.statusCode)}</td>
-                        <td>{dateTime(entry.releasedAt)}</td>
+                        <td data-align="center">{props.statusName(entry.statusCode)}</td>
+                        <td data-align="center">{dateTime(entry.releasedAt)}</td>
                       </tr>
                     );
                   })}

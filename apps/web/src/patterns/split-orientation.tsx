@@ -76,7 +76,15 @@ export const useSplitOrientation = (
   const fits = useSideBySideFits();
   const effective: SplitOrientation = fits ? orientation : 'column';
 
-  return { orientation: effective, change, listHeight, changeListHeight, style };
+  return {
+    orientation: effective,
+    change,
+    listHeight,
+    changeListHeight,
+    style,
+    /** 목록 제목 줄 [좌우 | 상하]에 넘길 것(`PaneCollapse.layout`). */
+    control: { orientation: effective, onChange: change },
+  };
 };
 
 /** 상하 배치에서 목록이 이보다 낮아지지 않는다(머리줄 + 두어 줄). */

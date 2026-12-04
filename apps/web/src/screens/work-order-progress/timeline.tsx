@@ -1,6 +1,6 @@
 import { AlertBanner, Button, EmptyState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { type CSSProperties, useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
 
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { FitLine } from '../../patterns/fit-line';
@@ -36,6 +36,8 @@ export interface WorkOrderTimelineProps {
   selectedWorkOrderId?: number | null;
   /** 앞 쪽까지의 줄 수 — 행번호가 쪽을 넘어 이어진다. */
   rowOffset?: number;
+  /** 목록 상자 맨 아래 줄 — 쪽 이동(작업계획 목록처럼 상자 안 · 사용자 지시 2026-12-05). */
+  footer?: ReactNode;
 }
 
 const spanStyle = (span: TimelineSpan): CSSProperties => ({
@@ -94,6 +96,7 @@ export const WorkOrderTimeline = ({
   selectedWorkOrderId = null,
   rowOffset = 0,
   shiftLabel,
+  footer,
 }: WorkOrderTimelineProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const basisMs = basisAt.getTime();
@@ -201,7 +204,9 @@ export const WorkOrderTimeline = ({
 
                 return (
                   <tr key={row.workOrderId}>
-                    <td className="work-order-progress-tl-no">{rowOffset + index + 1}</td>
+                    <td className="work-order-progress-tl-no" data-align="end">
+                      {rowOffset + index + 1}
+                    </td>
                     <td>
                       <Button
                         aria-current={row.workOrderId === selectedWorkOrderId ? 'true' : undefined}
@@ -219,24 +224,26 @@ export const WorkOrderTimeline = ({
                     <td>
                       <FitLine text={item.name} />
                     </td>
-                    <td>{row.processText}</td>
-                    <td>
+                    <td data-align="center">{row.processText}</td>
+                    <td data-align="center">
                       {row.shiftIdText != null && shiftLabel
                         ? shiftLabel(row.shiftIdText)
                         : list.blank}
                     </td>
-                    <td>
+                    <td data-align="center">
                       <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
                     </td>
-                    <td className="work-order-progress-tl-num">{row.orderQtyText}</td>
-                    <td className="work-order-progress-tl-num">
+                    <td className="work-order-progress-tl-num" data-align="end">
+                      {row.orderQtyText}
+                    </td>
+                    <td className="work-order-progress-tl-num" data-align="end">
                       {row.defectQtyText === '0' ? (
                         <span className="work-order-progress-zero">{row.defectQtyText}</span>
                       ) : (
                         row.defectQtyText
                       )}
                     </td>
-                    <td>{row.achievementRateText}</td>
+                    <td data-align="end">{row.achievementRateText}</td>
                     <td className="work-order-progress-tl-track" title={text}>
                       <span className="visually-hidden">
                         {row.delay === 'delayed' ? `${text} ${list.delayed}` : text}
@@ -271,6 +278,7 @@ export const WorkOrderTimeline = ({
           </table>
         </div>
       )}
+      {footer}
     </section>
   );
 };

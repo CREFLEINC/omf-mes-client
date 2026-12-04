@@ -33,6 +33,7 @@ export const buildStepColumns = (stepName: CodeNameOf): Column<DocumentProgressS
   {
     key: 'stepCode',
     header: t.steps.stepCode,
+    align: 'center',
     width: '136px',
     /*
      * 단계는 전표 상태와 **같은 값집합**이다(계약 `DocumentProgressStep.stepCode` — `LOGISTICS_DOCUMENT_STATUS`).
@@ -43,6 +44,7 @@ export const buildStepColumns = (stepName: CodeNameOf): Column<DocumentProgressS
   {
     key: 'occurredAt',
     header: t.steps.occurredAt,
+    align: 'center',
     width: '152px',
     render: (step) => formatStepAt(step.occurredAt),
   },

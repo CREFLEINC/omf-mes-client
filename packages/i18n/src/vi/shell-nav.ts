@@ -10,7 +10,7 @@ import type { Translated } from './translated';
 export const shellNav: Translated<typeof ko.shellNav> = {
   search: {
     label: 'Tìm màn hình',
-    placeholder: 'Tìm theo tên màn hình',
+    placeholder: 'Tìm menu',
     empty: 'Không có màn hình nào khớp. Hãy thử nhập một phần của tên.',
   },
   iqcPending: (count: number) => `IQC chờ ${String(count)}`,

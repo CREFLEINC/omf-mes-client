@@ -174,13 +174,11 @@ export const MaterialLotUsage = ({
     {
       key: 'lotNo',
       header: t.usage.lotColumns.lotNo,
-      align: 'center',
       render: (row) => row.lotNo,
     },
     {
       key: 'workOrderNo',
       header: t.usage.lotColumns.workOrderNo,
-      align: 'center',
       render: (row) => row.workOrderNo,
     },
   ];
@@ -280,13 +278,11 @@ export const MaterialLotUsage = ({
                       {
                         key: 'serialNo',
                         header: t.usage.serialColumns.serialNo,
-                        align: 'center',
                         render: (row) => row.serialNo,
                       },
                       {
                         key: 'lotNo',
                         header: t.usage.serialColumns.lotNo,
-                        align: 'center',
                         render: (row) => row.lotNo,
                       },
                       {

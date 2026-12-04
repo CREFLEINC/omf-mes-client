@@ -111,6 +111,7 @@ export const buildIssueLineColumns = ({
   },
   {
     key: 'issueQty',
+    align: 'end',
     header: t.issueLineTable.issueQty,
     width: '120px',
     /* 단위를 수량에 붙인다 — 열을 늘리는 것보다 줄이는 것이 먼저다. */
@@ -122,6 +123,7 @@ export const buildIssueLineColumns = ({
   },
   {
     key: 'posted',
+    align: 'center',
     header: t.issueLineTable.posted,
     width: '112px',
     /*

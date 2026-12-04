@@ -70,10 +70,10 @@ export const ProgressPane = ({ view, isMyTurn = false }: ProgressPaneProps) => {
                   data-status={step.status}
                   aria-current={step.status === 'current' ? 'step' : undefined}
                 >
-                  <td>{t.progress.stepNo(step.stepNo)}</td>
+                  <td data-align="end">{t.progress.stepNo(step.stepNo)}</td>
                   {/* 승인자 이름. 비어 오면 그 사실을 적은 글자가 오고 **번호가 오지 않는다**. */}
                   <td>{step.approverLabel}</td>
-                  <td>
+                  <td data-align="center">
                     <Chip size="sm" status={STEP_TONE[step.status]}>
                       {/* 결정 코드(APPROVED 등)는 상태 이름으로 — 모르는 코드는 그대로(#360). */}
                       {step.decisionCode === null
@@ -81,7 +81,7 @@ export const ProgressPane = ({ view, isMyTurn = false }: ProgressPaneProps) => {
                         : requestStatusLabelOf(step.decisionCode)}
                     </Chip>
                   </td>
-                  <td>{step.decisionAtText ?? '-'}</td>
+                  <td data-align="center">{step.decisionAtText ?? '-'}</td>
                 </tr>
               ))}
             </tbody>

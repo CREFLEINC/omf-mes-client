@@ -173,37 +173,6 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
     expect(listQueries[0]?.searchParams.get('includeInactive')).toBe('true');
   });
 
-  it('사용 유무 라벨 — 누르면 그 상태만 보이고, 0건인 라벨은 보이지 않는다', async () => {
-    const { user } = setup({
-      shifts: [
-        ...SHIFTS,
-        { ...shift(3, 'X', '합성 폐지', '06:00:00', '14:00:00'), isActive: false },
-      ],
-    });
-    await table();
-    const chips = within(screen.getByRole('group', { name: t.chips.label }));
-    await user.click(chips.getByRole('button', { name: t.chips.filterOn(t.chips.inactive) }));
-    const rows = (await table()).getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(1);
-    /* 사용 중지한 교대는 관리 단추가 없다. */
-    /* 미사용 줄은 [재사용] 단추 하나만 있다. */
-    expect(
-      within(rows[0] as HTMLElement)
-        .getAllByRole('button')
-        .map((button) => button.getAttribute('aria-label')),
-    ).toEqual([t.activateRow('합성 폐지')]);
-  });
-
-  it('미사용이 0건이면 미사용 라벨은 보이지 않는다', async () => {
-    setup();
-    await table();
-    const chips = within(screen.getByRole('group', { name: t.chips.label }));
-    expect(
-      chips.getByRole('button', { name: t.chips.filterOn(t.chips.active) }),
-    ).toBeInTheDocument();
-    expect(chips.queryByRole('button', { name: t.chips.filterOn(t.chips.inactive) })).toBeNull();
-  });
-
   it('추가 — 코드를 미리 채우고, 필수 칸이 다 차야 [저장]이 켜지며, 공장과 HH:MM:SS 시간을 보낸다', async () => {
     const { user, writes } = setup();
     await user.click(await screen.findByRole('button', { name: t.add }));

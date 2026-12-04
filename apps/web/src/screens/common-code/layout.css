@@ -12,9 +12,9 @@
   background: var(--state-hover-neutral);
 }
 
-/* 탭 줄 아래 내용 — 탭 묶음 화면(검사 조회·판정)의 탭 막대와 조회 상자 사이 간격과 같다. */
+/* 탭 줄 아래 내용 — 탭 묶음 화면(검사 조회·판정)의 탭 막대와 조회 상자 사이 간격과 같다(본문 블록 간격 · 2026-12-05). */
 .common-code-tab-panel {
-  margin-top: var(--space-5);
+  margin-top: var(--app-block-gap);
 }
 
 /*

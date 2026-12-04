@@ -156,7 +156,6 @@ export const HistoryPane = ({
       key: 'no',
       header: t.history.fields.no,
       width: '160px',
-      align: 'center',
       render: (row) => row.goodsIssueNo,
     },
     {

@@ -103,14 +103,13 @@ export const ItemPane = ({
     {
       key: 'displayNo',
       header: t.fields.sequence,
-      align: 'center',
+      align: 'end',
       width: '64px',
       render: (_row, rowIndex) => String(rowIndex + 1),
     },
     {
       key: 'inspectionItemCode',
       header: t.fields.itemSpec,
-      align: 'center',
       /*
        * 「필수」는 이름 앞 라벨 — 검사 조회·판정의 검사 항목별 결과 표와 같다(#196).
        * 칸 글은 왼쪽 정렬이고(머리글은 다른 열처럼 가운데 · 사용자 지시 2026-11-27), 이름이 잘렸을 때만 커서를 두면 힌트로 다 보인다.
@@ -141,7 +140,7 @@ export const ItemPane = ({
     {
       key: 'targetValue',
       header: t.fields.target,
-      align: 'center',
+      align: 'end',
       /* 「1000.00 mm」까지 다 보이는 폭. 범위도 「1000.00~2000.00 mm」까지 — 더 긴 값만 말줄임이고 열 끝을 끌어 넓힌다. */
       width: '112px',
       render: (row) => targetLabel(row, uomLabel),
@@ -149,14 +148,14 @@ export const ItemPane = ({
     {
       key: 'limitRange',
       header: t.fields.limitRange,
-      align: 'center',
+      align: 'end',
       width: '160px',
       render: (row) => limitRangeLabel(row, uomLabel),
     },
     {
       key: 'measurementCount',
       header: t.fields.measurementCount,
-      align: 'center',
+      align: 'end',
       width: '96px',
     },
     {

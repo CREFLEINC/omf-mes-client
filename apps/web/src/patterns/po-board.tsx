@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { Segmented } from './segmented';
+import { SplitOrientationToggle, type SplitOrientation } from './split-orientation';
 
 /**
  * 발주 목록 · 발주 상세 두 표 배치(W-01-09 입하 예정)가 함께 쓰는 조각.
@@ -132,24 +133,61 @@ export const usePaneSplit = (storageKey: string, initial = 1 / 3) => {
    * 위아래로 쌓여도 접힌다 — 목록 자리에 가로 「목록 N건」 탭이 선다(#350 · app.css).
    */
   const collapseKey = `${storageKey}:collapsed`;
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem(collapseKey) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [collapsed, setCollapsed] = useState<boolean>(() => readFlag(collapseKey));
+  /*
+   * 상세도 접는다(사용자 지시 2026-12-04 「목록 접기 단추를 반으로 나눠 상세 접기도」). 접으면 목록이 폭(상하 배치면 높이)을
+   * 다 쓴다. 목록 접기와 함께 걸리지 않는다 — 한쪽을 접으면 다른 쪽은 펴진다.
+   */
+  const detailKey = `${storageKey}:detail-collapsed`;
+  const [detailCollapsed, setDetailCollapsed] = useState<boolean>(
+    () => !readFlag(collapseKey) && readFlag(detailKey),
+  );
   const toggleCollapsed = (): void => {
     const next = !collapsed;
     setCollapsed(next);
-    try {
-      window.localStorage.setItem(collapseKey, next ? '1' : '0');
-    } catch {
-      /* 저장하지 못해도 이번 화면에서는 그대로 쓴다. */
+    writeFlag(collapseKey, next);
+    if (next && detailCollapsed) {
+      setDetailCollapsed(false);
+      writeFlag(detailKey, false);
+    }
+  };
+  const toggleDetailCollapsed = (): void => {
+    const next = !detailCollapsed;
+    setDetailCollapsed(next);
+    writeFlag(detailKey, next);
+    if (next && collapsed) {
+      setCollapsed(false);
+      writeFlag(collapseKey, false);
     }
   };
 
-  return { ratio, commit, style, collapsed, toggleCollapsed };
+  return {
+    ratio,
+    commit,
+    style,
+    collapsed,
+    toggleCollapsed,
+    detailCollapsed,
+    toggleDetailCollapsed,
+    /** 목록 제목 줄 「상세 접기」 반쪽에 넘길 것(`PaneCollapse.detail`). */
+    detail: { collapsed: detailCollapsed, onToggle: toggleDetailCollapsed },
+  };
+};
+
+const readFlag = (key: string): boolean => {
+  try {
+    return window.localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const writeFlag = (key: string, value: boolean): void => {
+  try {
+    window.localStorage.setItem(key, value ? '1' : '0');
+  } catch {
+    /* 저장하지 못해도 이번 화면에서는 그대로 쓴다. */
+  }
 };
 
 /** 목록 접기 — 상태 · 바꾸기와 단추 이름(접기 · 펼치기). `count` 가 있으면 제목 줄 · 접힌 탭에 건수가 선다. */
@@ -159,11 +197,83 @@ export interface PaneCollapse {
   collapseLabel: string;
   expandLabel: string;
   count?: number;
+  /** 상세 접기 — 있으면 「목록 접기」 단추가 반으로 나뉘어 오른쪽 반이 상세를 접고 편다(`usePaneSplit().detail`). */
+  detail?: { collapsed: boolean; onToggle: () => void };
+  /** 목록 · 상세 배치 — 있으면 「목록 접기」 왼쪽에 [좌우 | 상하] 붙임 단추가 선다(사용자 지시 2026-12-04). */
+  layout?: { orientation: SplitOrientation; onChange: (next: SplitOrientation) => void };
 }
 
+const paneText = messages.common.paneList;
+
 /**
- * 목록 제목 줄(omf-all-around#350 시안) — 「수주 목록 12건 … [목록 접기]」. 목록 구획 맨 위에 둔다.
- * 「목록 접기」는 늘 보이고, 이 줄이 있는 두 구획에서는 막대 위 작은 원 접기 단추를 감춘다(app.css).
+ * 제목 줄 오른쪽 끝 — [좌우 | 상하] 배치 단추와 [목록 | 상세] 접기 단추(사용자 지시 2026-12-04). 예전엔 배치 단추가
+ * 탭 막대 오른쪽에 따로 섰다. 접기 단추는 배치 단추와 같은 붙임 단추 모양이고, 보이는 글자는 「목록」 · 「상세」뿐이다 —
+ * 하는 일(접기 · 펼치기)은 아이콘과 접근 이름 · 마우스 올림 글이 말한다. 상하 배치면 아이콘이 위 · 아래 칸 모양이다.
+ * 제목 줄을 따로 그리는 화면도 이것을 쓴다.
+ */
+export const PaneListTools = ({ collapse }: { collapse: PaneCollapse }) => {
+  const stacked = collapse.layout?.orientation === 'column';
+  const detail = collapse.detail;
+  const detailLabel = detail?.collapsed === true ? paneText.detailExpand : paneText.detailCollapse;
+
+  return (
+    <div className="po-board-list-tools">
+      {collapse.layout !== undefined && (
+        <SplitOrientationToggle
+          orientation={collapse.layout.orientation}
+          onChange={collapse.layout.onChange}
+          inline
+          target={null}
+        />
+      )}
+      {/* `split-orientation-switch` — 배치 단추와 같은 연한 붙임 단추 모양을 그대로 빌린다(app.css). */}
+      <div className="po-board-list-fold split-orientation-switch">
+        <div className="segmented" role="group" aria-label={paneText.foldGroup}>
+          <button
+            type="button"
+            className="segmented-option po-board-list-collapse"
+            aria-label={collapse.collapseLabel}
+            aria-expanded={!collapse.collapsed}
+            title={collapse.collapseLabel}
+            onClick={collapse.onToggle}
+          >
+            <Icon name={stacked ? 'top_panel_close' : 'left_panel_close'} size={18} />
+            {paneText.tab}
+          </button>
+          {detail !== undefined && (
+            <button
+              type="button"
+              className="segmented-option po-board-detail-collapse"
+              aria-label={detailLabel}
+              aria-expanded={!detail.collapsed}
+              title={detailLabel}
+              onClick={detail.onToggle}
+            >
+              <Icon
+                name={
+                  stacked
+                    ? detail.collapsed
+                      ? 'bottom_panel_open'
+                      : 'bottom_panel_close'
+                    : detail.collapsed
+                      ? 'right_panel_open'
+                      : 'right_panel_close'
+                }
+                size={18}
+              />
+              {paneText.detailTab}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 목록 제목 줄(omf-all-around#350 시안) — 「수주 목록 12건 … [좌우 | 상하] [목록 | 상세]」. 목록 구획 맨 위에 둔다.
+ * 「목록 접기」는 늘 보이고, 이 줄이 있는 두 구획에서는 막대 위 작은 원 접기 단추를 감춘다(app.css). 상세를 접으면
+ * 줄에 `data-detail-collapsed` 가 붙고 app.css 가 그 분할의 막대 · 상세를 감춘다.
  */
 export const PaneListHead = ({
   title,
@@ -184,6 +294,7 @@ export const PaneListHead = ({
 }) => (
   <div
     className={className === undefined ? 'po-board-list-head' : `po-board-list-head ${className}`}
+    data-detail-collapsed={collapse.detail?.collapsed === true ? 'true' : undefined}
   >
     {title !== '' && (
       <h2 className="pane-title" id={titleId}>
@@ -191,26 +302,16 @@ export const PaneListHead = ({
       </h2>
     )}
     {collapse.count !== undefined && (
-      <span className="po-board-list-count">{messages.common.paneList.count(collapse.count)}</span>
+      <span className="po-board-list-count">{paneText.count(collapse.count)}</span>
     )}
     {children}
-    <button
-      type="button"
-      className="po-board-list-collapse"
-      aria-label={collapse.collapseLabel}
-      aria-expanded={!collapse.collapsed}
-      title={collapse.collapseLabel}
-      onClick={collapse.onToggle}
-    >
-      <Icon name="left_panel_close" size={18} />
-      {messages.common.paneList.collapse}
-    </button>
+    <PaneListTools collapse={collapse} />
   </div>
 );
 
 /**
  * 끌기 막대가 없는 좌우 두 칸 화면의 접힌 「목록」 탭(#350). 목록 구획 바로 뒤에 둔다 — 접혀 있을 때만 선다.
- * 그 두 칸 상자에 `list-collapsible` 과 `data-left-collapsed` 를 달면 app.css 가 왼쪽 48px 탭 + 상세로 바꾼다.
+ * 그 두 칸 상자에 `list-collapsible` 과 `data-left-collapsed` 를 달면 app.css 가 왼쪽 28px 탭 + 상세로 바꾼다.
  */
 export const ListCollapseTab = ({ collapse }: { collapse: PaneCollapse }) =>
   collapse.collapsed ? (
@@ -219,11 +320,19 @@ export const ListCollapseTab = ({ collapse }: { collapse: PaneCollapse }) =>
       className="po-board-list-tab"
       aria-label={collapse.expandLabel}
       aria-expanded={false}
-      title={collapse.expandLabel}
+      /* 좌우로 설 때는 세로 탭이 좁아 건수를 감춘다 — 마우스를 올리면 함께 읽힌다(app.css). */
+      title={
+        collapse.count === undefined
+          ? collapse.expandLabel
+          : `${collapse.expandLabel} (${messages.common.paneList.count(collapse.count)})`
+      }
       onClick={collapse.onToggle}
     >
       <span className="po-board-list-tab-body">
-        <Icon name="left_panel_open" size={18} />
+        <Icon
+          name={collapse.layout?.orientation === 'column' ? 'top_panel_open' : 'left_panel_open'}
+          size={16}
+        />
         <b>{messages.common.paneList.tab}</b>
         {collapse.count !== undefined && (
           <span className="po-board-list-count">

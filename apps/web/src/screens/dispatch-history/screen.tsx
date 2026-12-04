@@ -31,15 +31,7 @@ import {
   type DispatchFilters,
 } from './filters';
 import { defaultPeriod, toPeriodQuery, validatePeriod, type PeriodInput } from './period';
-import {
-  PAGE_SIZE,
-  useDeliveries,
-  useDepartments,
-  useDispatchResultCounts,
-  useDispatches,
-  useEvents,
-} from './queries';
-import { RESULTS, ResultChips } from './result-chips';
+import { PAGE_SIZE, useDeliveries, useDepartments, useDispatches, useEvents } from './queries';
 import './layout.css';
 
 const t = messages.dispatchHistory;
@@ -96,13 +88,6 @@ export const DispatchHistoryScreen = () => {
       : null;
 
   const dispatches = useDispatches(query);
-  /* 결과 칩 건수 — 결과만 빼고 지금 걸린 조건 그대로 센다. */
-  const resultCounts = useDispatchResultCounts(
-    periodQuery === null
-      ? null
-      : { ...periodQuery, ...toFilterQuery({ ...appliedFilters, result: '' }) },
-    RESULTS,
-  );
   const deliveries = useDeliveries(selected, periodQuery);
   const events = useEvents();
   /* 인계 작업 10종(피처 002) — 이름 풀이와 이벤트 거르기에 기존 6종 뒤로 더한다. 못 받으면 코드 그대로. */
@@ -169,12 +154,6 @@ export const DispatchHistoryScreen = () => {
             removeLabel: messages.common.filterMore.remove(t.filters.department),
           },
         ];
-
-  /* 칩은 곧바로 다시 조회한다 — 종전 「결과 선택」 + [조회]와 같은 주소 키(`result`). 편집 중인 칸도 맞춘다. */
-  const changeResult = (result: string): void => {
-    setFilters((prev) => ({ ...prev, result }));
-    setSearchParams(toSearchParams(applied, { ...appliedFilters, result }));
-  };
 
   /* × 는 부서만 풀어 곧바로 다시 조회한다. 편집 중인 칸도 함께 비워야 다음 [조회]가 되살리지 않는다. */
   const removeDepartment = (): void => {
@@ -426,9 +405,6 @@ export const DispatchHistoryScreen = () => {
     <ListDetailWorkspace
       storageKey="omf-mes:dispatch-history"
       initialRatio={0.55}
-      toolbar={
-        <ResultChips counts={resultCounts} value={appliedFilters.result} onChange={changeResult} />
-      }
       filter={{ label: w.filter, content: filter }}
       list={{
         label: w.list,

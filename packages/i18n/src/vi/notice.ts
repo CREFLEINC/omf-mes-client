@@ -26,6 +26,8 @@ export const notice: Translated<typeof ko.notice> = {
     searchPlaceholder: 'Nhập tiêu đề',
     datePlaceholder: 'Hãy chọn ngày',
     status: 'Trạng thái',
+    statusSelect: 'Chọn trạng thái',
+    statusAll: 'Tất cả',
     scope: 'Phạm vi đối tượng',
     scopeAll: 'Tất cả phạm vi',
     unacknowledgedByMe: 'Chỉ những cái tôi chưa xác nhận',

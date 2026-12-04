@@ -225,17 +225,27 @@ export const ItemsView = ({
                     </button>
                   </td>
                   <td className="is-wrap">{row.itemName}</td>
-                  <td className="is-number">{formatQty(row.reorderPointQty)}</td>
-                  <td className="is-number">{formatQty(row.targetQty)}</td>
+                  <td data-align="end" className="is-number">
+                    {formatQty(row.reorderPointQty)}
+                  </td>
+                  <td data-align="end" className="is-number">
+                    {formatQty(row.targetQty)}
+                  </td>
                   <td>{row.uomCode}</td>
                   <td className="is-wrap">{`${row.sourceWarehouseCode} ${row.sourceWarehouseName}`}</td>
-                  <td className="is-number">{formatQty(row.availableQty)}</td>
-                  <td className="is-number">{formatQty(row.plannedQty)}</td>
-                  <td className="is-number">{formatQty(row.usableQty)}</td>
-                  <td className="is-number">
+                  <td data-align="end" className="is-number">
+                    {formatQty(row.availableQty)}
+                  </td>
+                  <td data-align="end" className="is-number">
+                    {formatQty(row.plannedQty)}
+                  </td>
+                  <td data-align="end" className="is-number">
+                    {formatQty(row.usableQty)}
+                  </td>
+                  <td data-align="end" className="is-number">
                     {row.inProgressQty > 0 ? formatQty(row.inProgressQty) : t.common.none}
                   </td>
-                  <td>
+                  <td data-align="center">
                     <StatusChip row={row} />
                   </td>
                 </tr>

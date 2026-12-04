@@ -402,7 +402,9 @@ describe('Lot Status 화면 shell', () => {
     expect(within(modes).getByRole('button', { name: 'LOT 번호', pressed: true })).toBeVisible();
     expect(within(modes).getByRole('button', { name: '변경 이력', pressed: false })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'LOT 조회 조건' })).toBeNull();
-    expect(screen.getByRole('heading', { level: 2, name: 'LOT 현황' })).toBeVisible();
+    /* 목록 상자 제목은 「LOT 목록」 — 「LOT 현황」 제목 · 상태별 건수 줄은 뺐다(사용자 지시 2026-12-05). */
+    expect(screen.getByRole('heading', { level: 2, name: 'LOT 목록' })).toBeVisible();
+    expect(screen.queryByRole('group', { name: '현재 상태 요약' })).toBeNull();
     /* 조회를 누르지 않아도 목록이 바로 선다(사용자 2026-10-30) — 주소에는 아직 조건이 없다. */
     expect(await screen.findByRole('table', { name: 'LOT 현황' })).toBeVisible();
     expect(locationSearch().get('lotType')).toBeNull();
@@ -426,30 +428,12 @@ describe('Lot Status 화면 shell', () => {
     expect(locationSearch().get('lotType')).toBe('SAMPLE_MATERIAL');
     expect(locationSearch().get('q')).toBe('SAMPLE-LOT-001');
     expect(locationSearch().get('status')).toBeNull();
-    /* 현재 상태는 카드 위쪽 단추로 고르고, 누르면 바로 거른다(사용자 2026-10-30). 조건 줄에는 칸이 없다. */
-    expect(screen.getByLabelText('현재 상태')).toHaveAttribute('role', 'group');
-    const statuses = within(screen.getByRole('group', { name: '현재 상태' }));
-    /* 「전체」 단추는 없다 — 아무 단추도 눌려 있지 않으면 전체다(사용자 지시 2026-11-24). */
-    expect(statuses.queryByRole('button', { name: /^전체/ })).toBeNull();
-    expect(statuses.queryByRole('button', { pressed: true })).toBeNull();
-    await user.click(
-      await statuses.findByRole('button', { name: /^합성 정상 \(미사용\)\s*\d*건?$/ }),
-    );
-    await waitFor(() => expect(locationSearch().get('status')).toBe('SAMPLE_NORMAL'));
-    expect(
-      statuses.getByRole('button', { name: /^합성 정상 \(미사용\)\s*\d*건?$/, pressed: true }),
-    ).toBeVisible();
+    /* 현재 상태로 거르던 탭 줄 단추는 걷었다(사용자 지시 2026-12-04). */
+    expect(screen.queryByRole('group', { name: '현재 상태' })).toBeNull();
     expect(locationSearch().get('lotType')).toBe('SAMPLE_MATERIAL');
     expect(locationSearch().get('q')).toBe('SAMPLE-LOT-001');
     expect(locationSearch().get('warehouse')).toBe('101');
     expect(locationSearch().get('from')).toBe('2026-08-01');
-    expect((await screen.findAllByText('7'))[0]).toBeVisible();
-    const summary = within(screen.getByRole('group', { name: '현재 상태 요약' }));
-    expect(summary.getAllByText('건')).toHaveLength(3);
-    const cardLabels = summary.getAllByRole('group').map((card) => card.getAttribute('aria-label'));
-    expect(cardLabels.join()).toBe('합성 정상 (미사용),합성 불량,합성 대기,합성 폐기');
-    expect(summary.getByText('0')).toBeVisible();
-    expect(summary.getByText('집계 불가')).toBeVisible();
     expect(screen.getByText('SAMPLE_UNKNOWN (목록 미확정)')).toBeVisible();
     /* 품목은 코드 · 이름 두 칸이다(#1728). */
     expect(screen.getAllByText('SAMPLE-ITEM-01').length).toBeGreaterThan(0);
@@ -741,25 +725,7 @@ describe('Lot Status 화면 shell', () => {
     expect(screen.getByRole('button', { name: '조회' })).toBeEnabled();
   });
 
-  it('유형 「전체」 요약은 상태마다 유형별 건수를 더한다', async () => {
-    renderScreen('/quality/lot-status?lotType=ALL', 'ready', [
-      route('/quality/lot-statuses', () => jsonResponse(list([statusRow]))),
-      route('/quality/lot-status-summary', () =>
-        jsonResponse({
-          counts: [
-            { statusCode: 'SAMPLE_DEFECTIVE', lotCount: 3, lotTypeCode: 'SAMPLE_MATERIAL' },
-            { statusCode: 'SAMPLE_DEFECTIVE', lotCount: 4, lotTypeCode: 'SAMPLE_PRODUCT' },
-          ],
-          asOf: '2026-08-21T12:34:00+09:00',
-        }),
-      ),
-    ]);
-    const group = await screen.findByRole('group', { name: '현재 상태 요약' });
-
-    expect(within(group).getByText('7')).toBeVisible();
-  });
-
-  it('목록 실패가 요약 카드를 가리지 않는다', async () => {
+  it('목록 실패 때 [다시 시도]는 목록만 다시 부른다', async () => {
     const { urls } = renderScreen(
       '/quality/lot-status?lotType=SAMPLE_MATERIAL',
       'ready',
@@ -768,30 +734,21 @@ describe('Lot Status 화면 shell', () => {
     const user = userEvent.setup();
 
     expect(await screen.findByText('LOT 목록을 불러오지 못했습니다.')).toBeVisible();
-    expect(screen.getAllByText('7')[0]).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'LOT 목록 다시 시도' }));
     await waitFor(() => expect(requestCount(urls, '/quality/lot-statuses')).toBe(2));
     expect(requestCount(urls, '/quality/lot-status-summary')).toBe(1);
   });
 
+  /* 상태별 건수 줄을 뺐다(사용자 지시 2026-12-05) — 요약 조회가 실패해도 목록 상자에는 아무 안내도 서지 않는다. */
   it('요약 실패가 LOT 목록을 가리지 않는다', async () => {
-    const { urls } = renderScreen(
-      '/quality/lot-status?lotType=SAMPLE_MATERIAL',
-      'ready',
-      qualityRoutes(200, 500),
-    );
-    const user = userEvent.setup();
+    renderScreen('/quality/lot-status?lotType=SAMPLE_MATERIAL', 'ready', qualityRoutes(200, 500));
 
-    expect(await screen.findByText('현재 상태 요약을 불러오지 못했습니다.')).toBeVisible();
-    expect(screen.getByText('SAMPLE-LOT-001')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: '현재 상태 요약 다시 시도' }));
-    await waitFor(() => expect(requestCount(urls, '/quality/lot-status-summary')).toBe(2));
-    expect(requestCount(urls, '/quality/lot-statuses')).toBe(1);
+    expect(await screen.findByText('SAMPLE-LOT-001')).toBeVisible();
+    expect(screen.queryByText('현재 상태 요약을 불러오지 못했습니다.')).not.toBeInTheDocument();
   });
 
   it.each([
     ['/quality/lot-statuses', 'LOT 목록을 불러오는 중', '조회 권한이 없는 LOT 2건을 제외했습니다.'],
-    ['/quality/lot-status-summary', '현재 상태 요약을 불러오는 중', 'SAMPLE-LOT-001'],
   ])('한쪽만 로딩 중이어도 %s 상태를 독립 표시한다', async (pendingPath, label, success) => {
     const resolvedFetch = fetchFor();
     renderWithProviders(<ScreenWithSession />, {
@@ -1394,7 +1351,7 @@ describe('Lot Status 화면 — 목록 접기(#350)', () => {
     ]);
     const user = userEvent.setup();
     const table = await screen.findByRole('table', { name: 'LOT 현황' });
-    const list = screen.getByRole('region', { name: 'LOT 현황' });
+    const list = screen.getByRole('region', { name: 'LOT 목록' });
     const split = list.closest('.lot-status-split');
     /* 받은 줄(1건)이 아니라 응답의 전체 건수다. */
     await waitFor(() =>

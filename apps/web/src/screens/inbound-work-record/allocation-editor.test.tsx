@@ -13,6 +13,8 @@ import {
   workRecordStub,
   type StubOptions,
 } from './fixtures';
+import { SessionProvider } from '../../patterns/session';
+import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { InboundWorkRecordScreen } from './screen';
 
 const t = messages.inboundWorkRecord;
@@ -20,10 +22,16 @@ const te = t.editor;
 
 const setup = (options: StubOptions = {}) => {
   const stub = workRecordStub(options);
-  const { queryClient } = renderWithProviders(<InboundWorkRecordScreen />, {
-    fetch: stub.fetch,
-    route: `${ROUTE}&open=${String(READY.inboundLotId)}`,
-  });
+  const { queryClient } = renderWithProviders(
+    <SessionProvider>
+      <InboundWorkRecordScreen />
+    </SessionProvider>,
+    {
+      session: SYNTHETIC_SESSION,
+      fetch: stub.fetch,
+      route: `${ROUTE}&open=${String(READY.inboundLotId)}`,
+    },
+  );
   return { ...stub, user: userEvent.setup(), queryClient };
 };
 

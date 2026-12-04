@@ -997,7 +997,7 @@ export const DistributionControls = ({
                             <td className="erp-wo-distribution-owner-number">
                               {order.orderNo ?? order.label}
                             </td>
-                            <td>
+                            <td data-align="end">
                               {formatQty(order.availableQty ?? order.pending)} {order.unit}
                               {order.availableQty !== undefined &&
                                 order.pending < order.availableQty && (
@@ -1006,10 +1006,13 @@ export const DistributionControls = ({
                                   </span>
                                 )}
                             </td>
-                            <td>
+                            <td data-align="end">
                               {formatQty(placed)} {order.unit}
                             </td>
-                            <td className={left < 0 ? 'dist-owner-over' : undefined}>
+                            <td
+                              data-align="end"
+                              className={left < 0 ? 'dist-owner-over' : undefined}
+                            >
                               {left < 0 ? '초과 ' : ''}
                               {formatQty(Math.abs(left))} {order.unit}
                             </td>

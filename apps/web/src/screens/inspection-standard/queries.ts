@@ -146,51 +146,6 @@ export interface PlanUsageCounts {
   inactive: number;
 }
 
-/**
- * 사용 여부 칩마다 붙일 건수 — 지금 걸린 다른 조건(검색어 · 유형 · 품목 · 미승인)을 그대로 따른다(사용자 지시 · #208).
- * 미승인이 꺼져 있으면 서버 건수 두 번(전체 · 사용)으로 센다. 켜져 있으면 서버 조건이 없어 전부 받아 센다.
- */
-export const usePlanUsageCounts = (
-  filters: PlanFilters,
-  /** 칩이 없으면 요청도 없다. */
-  enabled: boolean,
-  /** 목록과 같은 공장으로 센다. */
-  plant: PlanListPlant = UNRESTRICTED,
-): UseQueryResult<PlanUsageCounts> => {
-  const { client } = useApiClient();
-  const base: PlanFilters = { ...filters, includeInactive: false, inactiveOnly: false };
-  const plantQuery = plantIdQuery(plant.plantId);
-
-  return useQuery({
-    queryKey: planKeys.usageCounts(base, plant.plantId),
-    enabled: enabled && !plant.isChecking,
-    queryFn: async () => {
-      const list = (query: PlanListQuery & { size?: number }) =>
-        runRequest(() => client.GET('/quality/inspection-plans', { params: { query } }));
-
-      if (!needsClientFilter(base)) {
-        const [all, active] = await Promise.all([
-          list({ ...toListQuery({ ...base, includeInactive: true }, 1), ...plantQuery, size: 1 }),
-          list({ ...toListQuery(base, 1), ...plantQuery, size: 1 }),
-        ]);
-        return {
-          all: all.page.total,
-          active: active.page.total,
-          inactive: all.page.total - active.page.total,
-        };
-      }
-
-      const plans = await fetchFilteredPlans(
-        client,
-        { ...base, includeInactive: true },
-        plantQuery,
-      );
-      const active = plans.filter((plan) => plan.isActive).length;
-      return { all: plans.length, active, inactive: plans.length - active };
-    },
-  });
-};
-
 /** 화면이 거를 때 한 번에 받는 쪽 크기. */
 const ALL_PAGE_SIZE = 100;
 

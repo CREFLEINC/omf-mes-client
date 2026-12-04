@@ -6,10 +6,7 @@ import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-sc
 import type { StockCodeNames } from './code-names';
 import { qualityTone } from './code-tone';
 import { DetailBlock, InfoTable } from './detail-block';
-import {
-  usePendingDecisions,
-  type PendingDecision,
-} from './lot-disposition-actions';
+import { usePendingDecisions, type PendingDecision } from './lot-disposition-actions';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { useAllBalances } from './queries';
 import type { BalanceView } from './types';
@@ -84,7 +81,6 @@ export const RowDetailPane = ({
       header: t.rowDetail.lotNo,
       width: '200px',
       /* LOT 번호는 왼쪽, 나머지는 가운데(사용자 지시 · omf-all-around#395). */
-      align: 'start',
       render: (lot) =>
         /* 응답의 LOT 번호를 그대로 쓴다(omf-all-around#379). */
         lot.lotId === null ? t.values.noLot : (lot.lotNo ?? t.values.unknown),
@@ -93,21 +89,21 @@ export const RowDetailPane = ({
       key: 'onHand',
       header: t.table.onHandQty,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (lot) => withUom(lot.onHandQty, lot.uomId),
     },
     {
       key: 'available',
       header: t.table.availableQty,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (lot) => withUom(lot.availableQty, lot.uomId),
     },
     {
       key: 'blocked',
       header: t.table.blockedQty,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (lot) => withUom(lot.blockedQty, lot.uomId),
     },
     {
@@ -132,7 +128,6 @@ export const RowDetailPane = ({
       header: t.rowDetail.lotNo,
       width: '200px',
       /* LOT 번호는 왼쪽, 나머지는 가운데(사용자 지시 · omf-all-around#395). */
-      align: 'start',
       render: (d) => d.lotNo ?? t.values.noLot,
     },
     {
@@ -147,7 +142,7 @@ export const RowDetailPane = ({
       key: 'qty',
       header: t.rowDetail.decisionQty,
       width: '120px',
-      align: 'center',
+      align: 'end',
       /* 판정은 이 줄 품목의 것이라 단위도 이 줄의 단위다. */
       render: (d) => withUom(d.decisionQty, row.uomId),
     },
@@ -155,10 +150,7 @@ export const RowDetailPane = ({
 
   return (
     <>
-      <DetailBlock
-        title={t.rowDetail.info}
-        actions={actions}
-      >
+      <DetailBlock title={t.rowDetail.info} actions={actions}>
         <InfoTable
           label={t.rowDetail.summary}
           /*
@@ -176,7 +168,12 @@ export const RowDetailPane = ({
             ...(locationName === null
               ? []
               : [{ key: 'location', label: t.table.location, value: locationName, wide: true }]),
-            { key: 'onHand', label: t.detail.onHandQty, value: qty(row.onHandQty), breakBefore: true },
+            {
+              key: 'onHand',
+              label: t.detail.onHandQty,
+              value: qty(row.onHandQty),
+              breakBefore: true,
+            },
             { key: 'uom', label: t.detail.uom, value: uom },
             { key: 'available', label: t.detail.availableQty, value: qty(row.availableQty) },
             { key: 'blocked', label: t.detail.blockedQty, value: qty(row.blockedQty) },

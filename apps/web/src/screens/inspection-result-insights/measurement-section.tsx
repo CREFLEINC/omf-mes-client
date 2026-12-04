@@ -44,7 +44,8 @@ export const MeasurementSection = ({
       header: t.columns.item,
       render: (row) => itemNames.get(row.inspectionItemSpecId) ?? t.itemNameUnknown,
     },
-    { key: 'sampleNo', header: t.columns.sampleNo, align: 'center' },
+    { key: 'sampleNo', header: t.columns.sampleNo, align: 'end' },
+
     { key: 'value', header: t.columns.value, align: 'end', render: measuredValue },
     {
       key: 'judgmentCode',
@@ -69,6 +70,7 @@ export const MeasurementSection = ({
     {
       key: 'measuredAt',
       header: t.columns.measuredAt,
+      align: 'center',
       render: (row) => formatPlantDateTime(row.measuredAt) ?? row.measuredAt,
     },
     {

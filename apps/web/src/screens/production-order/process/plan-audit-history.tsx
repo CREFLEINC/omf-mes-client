@@ -80,8 +80,12 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
                     const detail = object(after.detail);
                     return (
                       <tr key={event.auditEventId}>
-                        <td>{formatPlantDateTime(event.occurredAt) ?? event.occurredAt}</td>
-                        <td>{eventLabels[String(after.eventCode)] ?? '계획 변경'}</td>
+                        <td data-align="center">
+                          {formatPlantDateTime(event.occurredAt) ?? event.occurredAt}
+                        </td>
+                        <td data-align="center">
+                          {eventLabels[String(after.eventCode)] ?? '계획 변경'}
+                        </td>
                         <td>{typeof detail.planNo === 'string' ? detail.planNo : '—'}</td>
                         <td>{event.reason ?? '—'}</td>
                         <td>{event.performedBy ?? '시스템'}</td>

@@ -137,7 +137,10 @@ export const WipInputDialog = ({
     const recheckFacts: InfoFact[] = [
       { label: d.workOrder, value: workOrderNo, isKey: true },
       { label: r.lot, value: picked.lotNo },
-      { label: r.producedOn, value: r.producedOnValue(picked.producedOn, noWorkOrder(picked.workOrderNo)) },
+      {
+        label: r.producedOn,
+        value: r.producedOnValue(picked.producedOn, noWorkOrder(picked.workOrderNo)),
+      },
       {
         label: r.qty,
         value: r.qtyValue(
@@ -301,7 +304,7 @@ export const WipInputDialog = ({
                           {item.lotNo}
                         </button>
                       </td>
-                      <td>{item.producedOn}</td>
+                      <td data-align="center">{item.producedOn}</td>
                       <td>
                         <span className="work-order-final-close-item">
                           <span className="is-mono">{noWorkOrder(item.workOrderNo)}</span>
@@ -310,7 +313,7 @@ export const WipInputDialog = ({
                           )}
                         </span>
                       </td>
-                      <td className="is-number">
+                      <td className="is-number" data-align="end">
                         <b>{formatQtyNumber(item.remainingQty)}</b> {item.uomCode}
                       </td>
                     </tr>

@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { detailOf, lotRow, READY, ROUTE, workRecordStub, type StubOptions } from './fixtures';
 import type { WorkRecordLot } from './forward-contract';
+import { SessionProvider } from '../../patterns/session';
+import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { InboundWorkRecordScreen } from './screen';
 
 const t = messages.inboundWorkRecord;
@@ -32,10 +34,16 @@ const CLEAN: WorkRecordLot = lotRow(9011, {
 
 const setup = (row: WorkRecordLot, options: StubOptions = {}) => {
   const stub = workRecordStub({ rows: [row], ...options });
-  const { queryClient } = renderWithProviders(<InboundWorkRecordScreen />, {
-    fetch: stub.fetch,
-    route: `${ROUTE}&open=${String(row.inboundLotId)}`,
-  });
+  const { queryClient } = renderWithProviders(
+    <SessionProvider>
+      <InboundWorkRecordScreen />
+    </SessionProvider>,
+    {
+      session: SYNTHETIC_SESSION,
+      fetch: stub.fetch,
+      route: `${ROUTE}&open=${String(row.inboundLotId)}`,
+    },
+  );
   return { ...stub, user: userEvent.setup(), queryClient };
 };
 
@@ -67,9 +75,8 @@ describe('W-01-16 최종 마감', () => {
     expect(post?.body).toEqual({ versionNo: READY.versionNo, acknowledgeUnallocated: true });
     /* 결과: 「최종 마감」 보기로 옮긴다. */
     await waitFor(() =>
-      expect(screen.getByRole('tab', { name: new RegExp(t.views.final) })).toHaveAttribute(
-        'aria-selected',
-        'true',
+      expect(screen.getByRole('combobox', { name: t.views.label })).toHaveTextContent(
+        t.views.final,
       ),
     );
   });

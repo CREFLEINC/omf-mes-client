@@ -75,6 +75,7 @@ export const ErpProductionOrderListPane = ({
     {
       key: 'plannedStartDate',
       header: t.fields.plannedStartDate,
+      align: 'center',
       width: '104px',
       render: (row) => displayOr(row.plannedStartDate),
     },
@@ -87,6 +88,7 @@ export const ErpProductionOrderListPane = ({
           {
             key: 'dueDate',
             header: t.fields.dueDate,
+            align: 'center' as const,
             width: '104px',
             render: (row: ErpProductionOrder) => displayOr(row.dueDate),
           },
@@ -107,18 +109,21 @@ export const ErpProductionOrderListPane = ({
     {
       key: 'erpReworkFlag',
       header: t.fields.rework,
+      align: 'center',
       width: '96px',
       render: (row) => reworkLabel(row.erpReworkFlag),
     },
     {
       key: 'progressStatusCode',
       header: t.fields.progress,
+      align: 'center',
       width: '96px',
       render: (row) => <ProgressChip code={row.progressStatusCode} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
+      align: 'center',
       width: '88px',
       render: (row) => <StatusChip label={names.statusNameOf(row.statusCode)} />,
     },

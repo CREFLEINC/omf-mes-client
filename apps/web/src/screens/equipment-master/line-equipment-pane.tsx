@@ -52,16 +52,19 @@ export const LineEquipmentPane = ({
     {
       key: 'equipmentTypeCode',
       header: t.fields.equipmentType,
+      align: 'center',
       render: (row) => typeLabelOf(row.equipmentTypeCode),
     },
     {
       key: 'statusCode',
       header: t.fields.status,
+      align: 'center',
       render: (row) => statusLabel(row.statusCode, statusOptions),
     },
     {
       key: 'isActive',
       header: t.fields.isActive,
+      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];

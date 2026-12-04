@@ -4,6 +4,7 @@ import {
   Chip,
   EmptyState,
   Icon,
+  IconButton,
   SkeletonText,
   Tabs,
   useToast,
@@ -15,7 +16,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
-import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import {
   STOCK_SCOPE_ITEM_TYPES,
   StockScopeContext,
@@ -32,11 +32,7 @@ import {
   useFitToViewport,
   usePaneSplit,
 } from '../../patterns/po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { StockDirectRegistrationCreateDialog } from '../stock-direct-registration/create-dialog';
 import { AdjustDialog, type AdjustDoneNotice, type AdjustTarget } from './adjust-dialog';
 import { AdjustHistoryPane, type AdjustHistoryScope } from './adjust-history-pane';
@@ -112,7 +108,6 @@ import {
   balanceKeys,
   lotKeys,
   useBalanceList,
-  useQualityStatusCounts,
   useLotDetail,
   useTransactionDetail,
   useTransactionList,
@@ -131,7 +126,6 @@ import {
   type HistorySortKey,
   type SortKey,
 } from './sort';
-import { QualityStatusChips } from './status-chips';
 import { TransactionLineTable } from './transaction-line-table';
 import { TransactionPane } from './transaction-pane';
 import type { BalanceView, SelectOption, TransactionView } from './types';
@@ -145,7 +139,10 @@ const tc = messages.stocktaking.inStatus;
  * 「실사」 칸(명세 1-1) — 실사 목록 상태 칸과 같은 상태 표식으로 보인다(사용자 지시 2026-12-03). 값은 그대로이고 색만 붙인다:
  * 완료 초록 · 일부 파랑 · 미실사 회색 · 입력 중(저장 안 한 줄) 주황. 실사 줄이 없는 칸(—)은 표식 없이 둔다.
  */
-const countCellBadge = (status: 'success' | 'info' | 'idle' | 'warning', label: string): ReactNode => (
+const countCellBadge = (
+  status: 'success' | 'info' | 'idle' | 'warning',
+  label: string,
+): ReactNode => (
   <Chip variant="status" status={status} size="sm">
     {label}
   </Chip>
@@ -259,7 +256,6 @@ const StockStatusBody = ({
     if (canDirectRegistration) setIsDirectRegistrationOpen(true);
   }, [searchParams, setSearchParams, canDirectRegistration]);
   const hub = usePageHub();
-  const hubActionsTarget = useHubActionsTarget();
   /* 품질 상태 · 재고 상태 · 소유 구분은 서버 코드 목록의 이름으로 보인다(omf-all-around#360). */
   const codeNames = useStockCodeNames();
   const codeList = useStockCodeList();
@@ -277,6 +273,8 @@ const StockStatusBody = ({
     onToggle: split.toggleCollapsed,
     collapseLabel: messages.common.inspectionHub.listCollapse,
     expandLabel: messages.common.inspectionHub.listExpand,
+    detail: split.detail,
+    layout: layout.control,
   };
 
   /**
@@ -419,7 +417,6 @@ const StockStatusBody = ({
         };
 
   const list = useBalanceList(listQuery);
-  const qualityCounts = useQualityStatusCounts(listQuery, codeList.quality);
   const rows = list.data?.items ?? EMPTY_ROWS;
 
   /*
@@ -928,7 +925,9 @@ const StockStatusBody = ({
 
     /* 칸 가운데 — 전 화면 「본문칸 왼쪽」 규칙이 칸 정렬을 덮어서 칸 안 상자로 가운데에 둔다(사용자 지시 2026-12-03). */
     return (
-      <div className="stock-status-count-cell">{countCellText(countCellStatus(rowLines, count.drafts))}</div>
+      <div className="stock-status-count-cell">
+        {countCellText(countCellStatus(rowLines, count.drafts))}
+      </div>
     );
   };
 
@@ -1108,7 +1107,8 @@ const StockStatusBody = ({
    * 처리 대기 판정이 있을 때만, [재상신]은 결재를 올리지 못한 폐기 전표가 있을 때만(폐기 쪽은 폐기 권한 · 블라인드 아닐
    * 때만 — 옛 폐기 탭과 같다).
    */
-  const rowWarehouseId = view === 'lot' ? (selectedRow?.warehouseId ?? null) : (pickedTarget?.warehouseId ?? null);
+  const rowWarehouseId =
+    view === 'lot' ? (selectedRow?.warehouseId ?? null) : (pickedTarget?.warehouseId ?? null);
   const rowCountId =
     canCount &&
     count.column.isActive &&
@@ -1117,7 +1117,9 @@ const StockStatusBody = ({
     rowWarehouseId === warehouseId
       ? count.column.countId
       : null;
-  const rowActions = (dispositionTarget: { lotId: number } | { warehouseId: number; itemId: number }): ReactNode =>
+  const rowActions = (
+    dispositionTarget: { lotId: number } | { warehouseId: number; itemId: number },
+  ): ReactNode =>
     scope === undefined ? undefined : (
       <div className="stock-status-detail-actions">
         {adjustButton}
@@ -1183,7 +1185,12 @@ const StockStatusBody = ({
               canCountWrite
                 ? {
                     guard: guardDrafts,
-                    onAdjust: ({ inventoryCountId, warehouseId: countWarehouseId, countNo, isBlind }) => {
+                    onAdjust: ({
+                      inventoryCountId,
+                      warehouseId: countWarehouseId,
+                      countNo,
+                      isBlind,
+                    }) => {
                       setAdjustTarget({
                         kind: 'count',
                         warehouseId: countWarehouseId,
@@ -1369,7 +1376,7 @@ const StockStatusBody = ({
     );
   };
 
-  const headerActions = (
+  const refreshSlot = (
     <>
       {/*
        * 조회 시점 스냅샷임을 밝힌다 — 이 화면은 자동으로 갱신되지 않는다.
@@ -1385,12 +1392,12 @@ const StockStatusBody = ({
           {t.asOf(asOf)}
         </span>
       )}
-      {/* 갱신 단추 · 마지막 갱신 시각은 통합 대시보드의 「갱신」과 같은 모양(#360). */}
-      <Button
-        variant="outlined"
-        size="sm"
-        className="stock-status-refresh-button"
-        leadingIcon={<Icon name="refresh" size={18} aria-hidden="true" />}
+      {/* 갱신은 아이콘만(사용자 지시 2026-12-05). 접근 이름은 「갱신」 그대로다. */}
+      <IconButton
+        icon="refresh"
+        aria-label={t.actions.refresh}
+        title={t.actions.refresh}
+        className="stock-status-refresh-button is-plain"
         disabled={listQuery === null}
         onClick={() => {
           /*
@@ -1416,24 +1423,7 @@ const StockStatusBody = ({
           /* 실사 정보 · 실사 입력 · 「실사」 칸도 함께 다시 읽는다(부록 A — 화면 위 [갱신]). */
           if (canCount) void queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
         }}
-      >
-        {t.actions.refresh}
-      </Button>
-      {/*
-       * 품질 상태 칩 — 탭 줄 오른쪽, 「갱신」 뒤 · 배치 단추(⋯) 앞(사용자 지시 2026-12-02 「갱신 → 라벨 → 배치」 순).
-       * 누르면 그 품질 상태로 바로 조회한다. 조회 전에는 걸 대상이 없어 세우지 않는다.
-       */}
-      {listQuery !== null && (
-        <QualityStatusChips
-          codes={codeList.quality}
-          counts={qualityCounts}
-          nameOf={codeNames.quality}
-          selected={filters.qualityStatus}
-          onChange={(qualityStatus) => {
-            apply(view, { ...filters, qualityStatus }, sortKey);
-          }}
-        />
-      )}
+      />
     </>
   );
 
@@ -1442,7 +1432,6 @@ const StockStatusBody = ({
    * 고른 줄의 LOT 과 처리 대기 판정, [재등록] · [폐기 요청]. 범위 없이 연 화면은 종전처럼 LOT별에만 둔다.
    */
   const hasLotDetail = (view === 'lot' || scope !== undefined) && !list.isError;
-
 
   /*
    * **셋째 구획 — 고른 LOT을 골랐을 때만 낸다.** 이력은 「이 LOT이 언제 얼마나
@@ -1508,20 +1497,20 @@ const StockStatusBody = ({
    */
   const countTarget: CountTarget | null =
     view === 'lot'
-        ? selectedRow === null
-          ? null
-          : { kind: 'lot', itemId: selectedRow.itemId, lotId: selectedRow.lotId }
-        : pickedRow === null
-          ? null
-          : view === 'item'
-            ? { kind: 'item', itemId: pickedRow.itemId }
-            : pickedRow.locationId === null
-              ? null
-              : {
-                  kind: 'location',
-                  locationId: pickedRow.locationId,
-                  focus: { itemId: pickedRow.itemId, lotId: pickedRow.lotId },
-                };
+      ? selectedRow === null
+        ? null
+        : { kind: 'lot', itemId: selectedRow.itemId, lotId: selectedRow.lotId }
+      : pickedRow === null
+        ? null
+        : view === 'item'
+          ? { kind: 'item', itemId: pickedRow.itemId }
+          : pickedRow.locationId === null
+            ? null
+            : {
+                kind: 'location',
+                locationId: pickedRow.locationId,
+                focus: { itemId: pickedRow.itemId, lotId: pickedRow.lotId },
+              };
   const countTargetTitle = (): string | null => {
     if (countTarget === null) return null;
 
@@ -1640,22 +1629,7 @@ const StockStatusBody = ({
        * 2026-11-18 · `patterns/page-hub.tsx`), 기준 시각과 새로고침은 탭 막대 오른쪽 자리로 옮긴다.
        * 그 자리가 없으면 화면 맨 위에 그대로 둔다.
        */}
-      {hub === null ? (
-        /*
-         * 탭 묶음 밖(자재 · 제품 현황 관리 모두 — #400 으로 탭 하나만 남아 묶음이 빠졌다)도 경로 · 제목을 세우지 않는다 —
-         * 사이드바가 위치를 말한다. 위 줄 오른쪽에 기준 시각 · 새로고침과 좌우 · 상하 배치 「⋯」를 둔다(사용자 지시 2026-12-04).
-         */
-        <div className="stock-status-top-actions">
-          {headerActions}
-          {hasLotDetail && (
-            <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} inline />
-          )}
-        </div>
-      ) : hubActionsTarget === null ? (
-        <div className="filter-actions">{headerActions}</div>
-      ) : (
-        <HubActions target={hubActionsTarget}>{headerActions}</HubActions>
-      )}
+      {/* 기준 시각 · 갱신 아이콘은 조회 상자 오른쪽 끝으로 옮겼다(사용자 지시 2026-12-05). */}
 
       {/* 조회 실패는 빈 상태로 오인시키지 않는다 — 「없습니다」로 내면 자료가 없는 줄 안다. */}
       {list.isError && (
@@ -1734,10 +1708,6 @@ const StockStatusBody = ({
         />
       )}
 
-      {hub !== null && hasLotDetail && (
-        <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
-      )}
-
       {/* 조회 조건은 목록 위 별도 상자 — 수입검사 · 단말 관리와 같은 조회 묶음(filter-field-surface · 사용자 지시 2026-12-02). */}
       <section
         ref={aboveRef}
@@ -1782,6 +1752,7 @@ const StockStatusBody = ({
           codeNames={codeNames}
           /* 「창고를 고르면 채워집니다」 안내는 걷었다(사용자 지시 2026-11-18). */
           onWarehouseChange={setDraftWarehouse}
+          refreshSlot={refreshSlot}
           referencesFailed={filterReferences.some((reference) => reference.isError)}
           onRetryReferences={retryFilterReferences}
           onSearch={(nextFilters) => {

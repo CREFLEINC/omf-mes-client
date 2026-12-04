@@ -70,7 +70,6 @@ import {
   useNoticeDetail,
   useNoticePublish,
   useNotices,
-  useNoticeStatusCounts,
   useNoticeUpdate,
   useUnacknowledgedByMe,
 } from './queries';
@@ -257,10 +256,10 @@ export const NoticeScreen = () => {
 
   /*
    * 쪽은 조건이 아니다 — 견줄 때 첫 쪽으로 맞춘다. 제목 칸은 조회 전에도 편집 중인 값으로 본다.
-   * 상태는 목록 위 탭이 맡아 조회 상자의 [초기화] 대상이 아니다(#361).
+   * 상태도 조회 상자의 칸이라(사용자 지시 2026-12-04 — 탭 줄 칩에서 옮김) [초기화]가 처음 값(게시 중)으로 되돌린다.
    */
   const statusTab = statusTabOf(filters);
-  const baseFilters = { ...EMPTY_FILTERS, ...withStatusTab(statusTab) };
+  const baseFilters = EMPTY_FILTERS;
   const isFilterChanged = hasChangedFilters(
     baseFilters,
     { ...filters, q: search, page: 1 },
@@ -282,7 +281,6 @@ export const NoticeScreen = () => {
     {
       key: 'title',
       header: t.list.title,
-      align: 'center',
       width: '280px',
       /* 제목은 글자만 — 줄 아무 곳이나 눌러 고른다(#361). 고른 줄 표시는 이 칸의 `data-selected` 로 건다. */
       render: (row) => (
@@ -330,7 +328,7 @@ export const NoticeScreen = () => {
     {
       key: 'ack',
       header: t.list.ack,
-      align: 'center',
+      align: 'end',
       width: '120px',
       /* ⛔ 분모를 셀 수 없으면 분자만 낸다 — 0으로 채우면 「아무도 안 봤음」과 같아 보인다. */
       render: ackSummary,
@@ -338,42 +336,6 @@ export const NoticeScreen = () => {
   ];
 
   const editable = selected !== null && isEditable(selected.statusCode);
-
-  /**
-   * 상태 라벨 필터(#361) — 화면 맨 위 줄, 「⋯」 왼쪽. 품질 화면(검사 조회·판정)의 상태 칩과 같은 자리 · 모양이다.
-   * 누르면 그 상태로 바로 거르고, 고른 라벨을 다시 누르면 거르기를 풀어 전체를 본다. 「전체」 라벨은 두지 않는다.
-   */
-  const chipStatuses = STATUS_TABS.filter(
-    (value): value is Exclude<StatusTab, 'ALL'> => value !== 'ALL',
-  );
-  const statusCounts = useNoticeStatusCounts(filters, chipStatuses);
-  /* 0건 라벨은 감춘다 — 고른 라벨은 남긴다(품질 화면 판정 칩과 같다). */
-  const statusChips = (
-    <div className="inspection-hub-counts" role="group" aria-label={t.filters.status}>
-      {chipStatuses.map((value, index) => {
-        const isActive = statusTab === value;
-        const count = statusCounts[index];
-        if (count === 0 && !isActive) return null;
-
-        return (
-          <Chip
-            key={value}
-            variant="filter"
-            size="sm"
-            selected={isActive}
-            aria-pressed={isActive}
-            onSelectedChange={() => {
-              apply(withStatusTab(isActive ? 'ALL' : value));
-            }}
-          >
-            {count === undefined
-              ? statusLabel(value)
-              : messages.common.inspectionHub.count(statusLabel(value), count)}
-          </Chip>
-        );
-      })}
-    </div>
-  );
 
   const listContent = (
     <>
@@ -548,7 +510,6 @@ export const NoticeScreen = () => {
       {/* 화면 제목 줄은 두지 않는다 — 조회 조건 · 목록 · 상세 통일 배치(검사 조회·판정과 같다 · #350). */}
       <ListDetailWorkspace
         storageKey="omf-mes:notice"
-        toolbar={statusChips}
         filter={{
           label: messages.common.paneList.filter,
           content: (
@@ -588,6 +549,19 @@ export const NoticeScreen = () => {
                     <span className="field-error">{invalidPeriod}</span>
                   )}
                 </div>
+
+                {/* 상태 — 처음은 「게시 중」. 고르면 바로 조회한다(탭 줄 오른쪽 칩에서 옮김 · 사용자 지시 2026-12-04). */}
+                <SelectField
+                  label={t.filters.statusSelect}
+                  options={STATUS_TABS.map((value) => ({
+                    value,
+                    label: value === 'ALL' ? t.filters.statusAll : statusLabel(value),
+                  }))}
+                  value={statusTab}
+                  onChange={(value) => {
+                    apply(withStatusTab(value as StatusTab));
+                  }}
+                />
 
                 <SelectField
                   label={t.filters.scope}

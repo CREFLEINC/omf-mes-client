@@ -7,6 +7,7 @@ import {
   Table,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import type { ReactNode } from 'react';
 
 import { FitLine } from '../../patterns/fit-line';
 import { formatPlantShortDateTime } from '../../patterns/plant-time';
@@ -42,6 +43,8 @@ export interface WorkOrderTableProps {
   onSelect: (workOrderId: number) => void;
   /** 상세를 연 작업지시 — 그 줄을 파랗게 칠한다(#360). */
   selectedWorkOrderId?: number | null;
+  /** 목록 상자 맨 아래 줄 — 쪽 이동(작업계획 목록처럼 상자 안 · 사용자 지시 2026-12-05). */
+  footer?: ReactNode;
 }
 
 /** DS 의 정렬 표기와 이 화면의 표기를 잇는다 — 방향 낱말이 서로 다르다. */
@@ -84,6 +87,7 @@ export const WorkOrderTable = ({
   onSort,
   onSelect,
   selectedWorkOrderId = null,
+  footer,
 }: WorkOrderTableProps) => {
   const t = messages.workOrderProgress.list;
 
@@ -157,11 +161,17 @@ export const WorkOrderTable = ({
         />
       ),
     },
-    { key: 'process', header: t.columns.process, render: (row) => row.processText },
+    {
+      key: 'process',
+      header: t.columns.process,
+      align: 'center',
+      render: (row) => row.processText,
+    },
     /* 교대 — 공정 뒤, 값은 왼쪽(사용자 지시 2026-12-03). 교대가 없는 지시는 「—」다. */
     {
       key: 'shift',
       header: t.columns.shift,
+      align: 'center',
       render: (row) => (row.shiftIdText == null ? t.blank : shiftLabel(row.shiftIdText)),
     },
     {
@@ -282,6 +292,7 @@ export const WorkOrderTable = ({
           empty={<EmptyState title={t.empty} />}
         />
       </div>
+      {footer}
     </section>
   );
 };

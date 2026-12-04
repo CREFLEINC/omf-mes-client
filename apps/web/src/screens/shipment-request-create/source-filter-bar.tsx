@@ -123,6 +123,8 @@ export const SourceFilterBar = ({
           wide
           fitValue
           label={t.filters.customer}
+          /* 고르기 전(전체) 흐린 문구(사용자 지시 2026-12-05). */
+          placeholder={messages.shipmentRequestCreate.fields.customerPlaceholder}
           options={withAll(customerOptions)}
           value={filters.customer}
           onChange={(value) => {

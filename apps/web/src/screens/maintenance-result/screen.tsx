@@ -151,6 +151,7 @@ export const MaintenanceResultScreen = () => {
     {
       key: 'period',
       header: t.table.startedAt,
+      align: 'center',
       render: (row) => (
         <span className="stacked-cell">
           <span>{formatMoment(row.startedAt)}</span>
@@ -180,6 +181,7 @@ export const MaintenanceResultScreen = () => {
     {
       key: 'closed',
       header: t.table.closed,
+      align: 'center',
       render: (row) =>
         row.closed ? <Chip size="sm">{t.table.closed}</Chip> : t.table.notAvailable,
     },

@@ -44,7 +44,14 @@ const renderSection = (
       isStacked={false}
       {...(withActions ? { actions: given } : {})}
     />,
-    { fetch: createStubFetch([{ match: () => true, respond: () => jsonResponse({ items: [], page: { page: 1, size: 50, total: 0 } }) }]) },
+    {
+      fetch: createStubFetch([
+        {
+          match: () => true,
+          respond: () => jsonResponse({ items: [], page: { page: 1, size: 50, total: 0 } }),
+        },
+      ]),
+    },
   );
 };
 
@@ -65,7 +72,11 @@ describe('CountInfoSection — [마감] · 막힌 까닭', () => {
   });
 
   it('조정이 끝나지 않은 차이가 있으면 까닭을 내고 [마감]은 막히며 [재고 조정]이 켜진다', () => {
-    renderSection({ closable: false, closeBlockedReasonCode: 'VARIANCE_UNADJUSTED', uncountedCount: 0 });
+    renderSection({
+      closable: false,
+      closeBlockedReasonCode: 'VARIANCE_UNADJUSTED',
+      uncountedCount: 0,
+    });
 
     expect(screen.getByText(ts.closeReasons.VARIANCE_UNADJUSTED)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: CLOSE })).toBeDisabled();
@@ -73,7 +84,11 @@ describe('CountInfoSection — [마감] · 막힌 까닭', () => {
   });
 
   it('실사하지 않은 항목이 남았으면 건수 까닭만 내고 [재고 조정] · [마감]을 내지 않는다', () => {
-    renderSection({ closable: false, closeBlockedReasonCode: 'COUNT_REMAINING', uncountedCount: 3 });
+    renderSection({
+      closable: false,
+      closeBlockedReasonCode: 'COUNT_REMAINING',
+      uncountedCount: 3,
+    });
 
     expect(screen.getByText(ts.closeReasons.COUNT_REMAINING(3))).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: CLOSE })).not.toBeInTheDocument();
@@ -81,7 +96,10 @@ describe('CountInfoSection — [마감] · 막힌 까닭', () => {
   });
 
   it('권한이 없어 조작을 넘기지 않으면 단추와 까닭을 내지 않는다(QA B4)', () => {
-    renderSection({ closable: false, closeBlockedReasonCode: 'VARIANCE_UNADJUSTED' }, { withActions: false });
+    renderSection(
+      { closable: false, closeBlockedReasonCode: 'VARIANCE_UNADJUSTED' },
+      { withActions: false },
+    );
 
     expect(screen.queryByRole('button', { name: CLOSE })).not.toBeInTheDocument();
     expect(screen.queryByText(ts.closeReasons.VARIANCE_UNADJUSTED)).not.toBeInTheDocument();

@@ -1,4 +1,3 @@
-import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -6,7 +5,8 @@ import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
 
 /**
- * 이 화면이 푸는 참조는 **공장 하나**다. 축이 둘뿐이고 하나는 날짜라 목록이 필요한 것은 이것뿐이다.
+ * 이 화면이 푸는 참조는 **공장 하나**다. 공장 칸은 걷었고(사용자 지시 2026-12-05), 데이터 범위가 공장 하나뿐인지
+ * 가리는 데만 쓴다 — 그러면 화면이 그 공장으로 묻는다.
  *
  * ⚠ **선택지는 사용자의 데이터 범위 안이어야 한다**(설계 D-5 · omf-all-around#120). 계약에 「내 범위
  * 공장만」을 뜻하는 질의가 없어 전체 목록을 받고, 세션의 데이터 범위(`scopes` — 범위 줄 전부)로 거른다.
@@ -18,8 +18,6 @@ import type { LookupEntry, PageMeta } from './types';
  *
  * 이 화면이 소유한다 — 다른 화면 슬라이스의 같은 이름 파일을 참조하지 않는다.
  */
-
-const t = messages.dashboard;
 
 export interface PlantLookupResult {
   entries: LookupEntry[];
@@ -51,20 +49,6 @@ export const inDataScope = (
       ? scope.plantId === plant.plantId
       : scope.businessUnitId === plant.businessUnitId,
   );
-
-/**
- * 선택칸 아래에 붙일 안내. 밝히지 않으면 사용자가 불완전한 목록을 완전한 것으로 읽고
- * 찾는 공장이 없으면 「그런 공장이 없다」고 결론짓는다.
- *
- * **실패가 잘림보다 앞선다** — 첫 조회가 잘린 목록을 주고 다시 부르기가 실패하면 낡은 자료와
- * 실패가 함께 참이 된다. 그때 「일부만 보인다」고만 말하면 지금 목록이 낡았다는 사실이 가려진다.
- */
-export const plantNote = (lookup: PlantLookupResult): string | undefined => {
-  if (lookup.isError) return t.filters.plantLookupFailed;
-  if (lookup.truncated) return t.filters.plantLookupTruncated;
-
-  return undefined;
-};
 
 export const lookupKeys = {
   plants: ['dashboard-lookups', 'plants'] as const,

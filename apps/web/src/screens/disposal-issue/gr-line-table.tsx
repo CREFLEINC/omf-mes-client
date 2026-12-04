@@ -106,6 +106,7 @@ export const buildGrLineColumns = ({
   return [
     {
       key: 'select',
+      align: 'center',
       header: t.lineTable.select,
       width: '56px',
       /*
@@ -192,6 +193,7 @@ export const buildGrLineColumns = ({
     },
     {
       key: 'disposalQty',
+      align: 'end',
       header: (
         <>
           {t.lineTable.disposalQty}

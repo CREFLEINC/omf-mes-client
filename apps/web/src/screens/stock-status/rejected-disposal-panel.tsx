@@ -108,7 +108,7 @@ export const RejectedDisposalPanel = ({
   };
 
   const columns: Column<IssueRow>[] = [
-    { key: 'goodsIssueNo', header: t.no, width: '170px', align: 'center' },
+    { key: 'goodsIssueNo', header: t.no, width: '170px' },
     {
       key: 'lot',
       header: t.lot,
@@ -119,7 +119,7 @@ export const RejectedDisposalPanel = ({
       key: 'qty',
       header: t.qty,
       width: '110px',
-      align: 'center',
+      align: 'end',
       render: (row) =>
         joined(
           row,

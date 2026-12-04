@@ -376,6 +376,7 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
     {
       key: 'edit',
       header: t.component.fields.edit,
+      align: 'center',
       width: '56px',
       render: (row) => {
         const { component, parentItemId } = row;
@@ -454,6 +455,7 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
     {
       key: 'isMandatory',
       header: tb.columns.isMandatory,
+      align: 'center',
       width: '52px',
       render: (row) =>
         row.component === null
@@ -477,6 +479,7 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
     {
       key: 'extensions',
       header: t.component.fields.extensions,
+      align: 'center',
       width: '80px',
       render: (row) => {
         const labels = row.component === null ? [] : extensionLabels(row.component);
@@ -800,6 +803,7 @@ export const ItemBomScreen = () => {
     {
       key: 'itemTypeCode',
       header: t.origin.fields.itemType,
+      align: 'center',
       /* 머리 「품목유형」과 「반제품」이 잘리지 않는 폭(사용자 지시 2026-11-30). */
       width: '104px',
       render: (row) => <OneLine text={typeName(row.itemTypeCode)} />,

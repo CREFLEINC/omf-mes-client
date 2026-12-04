@@ -77,6 +77,7 @@ export const ResultPane = ({
     {
       key: 'type',
       header: t.fields.dispositionType,
+      align: 'center',
       render: (row) => dispositionTypeLabel(row.dispositionTypeCode),
     },
     {
@@ -89,6 +90,7 @@ export const ResultPane = ({
     {
       key: 'decidedAt',
       header: t.fields.decidedAt,
+      align: 'center',
       render: (row) =>
         row.hasApproval ? `${row.decidedAtText} · ${t.result.approvalPending}` : row.decidedAtText,
     },

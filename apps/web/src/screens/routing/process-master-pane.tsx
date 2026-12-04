@@ -28,7 +28,6 @@ import {
   useMasterWrite,
 } from '../../patterns/master';
 import { TAB_PAGE_SIZES, type TabPageSize } from '../../patterns/client-page';
-import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 import { useFitToViewport } from '../../patterns/po-board';
@@ -50,19 +49,11 @@ import {
   processDetailPath,
   processKeys,
   processListScope,
-  useProcessActiveCounts,
   useProcessDetail,
   useProcessList,
   useProcessTypeOptions,
 } from './queries';
-import type {
-  Process,
-  ProcessActiveState,
-  ProcessDetailResponse,
-  ProcessFilters,
-  ProcessFormValues,
-} from './types';
-import { centerColumns } from './table-align';
+import type { Process, ProcessDetailResponse, ProcessFilters, ProcessFormValues } from './types';
 import './layout.css';
 
 const t = messages.routing;
@@ -71,12 +62,6 @@ const t = messages.routing;
 const PROCESS_EDIT_TARGET_PARAMS = ['mode'] as const;
 
 const DEFAULT_FILTERS: ProcessFilters = { q: '', processTypeCode: '', activeState: '' };
-
-/** 사용 여부 라벨(#231) — 「전체」는 두지 않는다. 고른 라벨을 한 번 더 누르면 거르기를 푼다(공정 경로 상태 라벨과 같다). */
-const ACTIVE_CHIPS: { value: Exclude<ProcessActiveState, ''>; label: string }[] = [
-  { value: 'ACTIVE', label: t.values.active },
-  { value: 'INACTIVE', label: t.values.inactive },
-];
 
 /** 공정 검색 칸이 한 번에 받는 건수 — 목록 끝에 닿으면 다음 쪽을 받는다. */
 const PROCESS_SEARCH_PAGE_SIZE = 20;
@@ -309,6 +294,7 @@ export const ProcessMasterPane = () => {
     {
       key: 'processTypeCode',
       header: t.fields.processType,
+      align: 'center',
       render: (process) =>
         typeOptions.data?.find((option) => option.value === process.processTypeCode)?.label ??
         process.processTypeCode,
@@ -316,6 +302,7 @@ export const ProcessMasterPane = () => {
     {
       key: 'isActive',
       header: t.fields.isActive,
+      align: 'center',
       /* 사용 여부는 작은 라벨 — 공정 경로 목록의 상태 라벨과 같은 모양(사용자 지시 · #231). */
       render: (process) => (
         <Chip variant="status" size="sm" status={process.isActive ? 'success' : 'idle'}>
@@ -327,6 +314,7 @@ export const ProcessMasterPane = () => {
     {
       key: 'manage',
       header: t.fields.manage,
+      align: 'center',
       width: '208px',
       render: (process) => (
         <span className="defect-cause-row-actions">
@@ -365,8 +353,6 @@ export const ProcessMasterPane = () => {
         watchedParams={PROCESS_EDIT_TARGET_PARAMS}
         bypassRef={savedMoveRef}
       />
-      {/* 사용 여부 라벨은 탭 줄 오른쪽(#231). 목록만 남아 좌우·상하 배치 「⋯」는 걷었다(#360). */}
-      <ProcessActiveChips filters={filters} onApplyFilters={applyFilters} />
 
       {/* 조회 조건 — 목록과 다른 상자에 둔다. 「공정 추가」는 조회 · 초기화 뒤 구분선 너머에 선다(#231). */}
       <section
@@ -477,49 +463,6 @@ export const ProcessMasterPane = () => {
       />
     </>
   );
-};
-
-/** 사용 · 미사용 라벨 — 누르면 그 값만, 고른 라벨을 다시 누르면 푼다. 건수는 지금 검색어 기준(#231). */
-const ProcessActiveChips = ({
-  filters,
-  onApplyFilters,
-}: {
-  filters: ProcessFilters;
-  onApplyFilters: (filters: ProcessFilters) => void;
-}) => {
-  const target = useHubActionsTarget();
-  const counts = useProcessActiveCounts(
-    filters.q,
-    filters.processTypeCode,
-    ACTIVE_CHIPS.map((chip) => chip.value),
-  );
-  const group = (
-    <div className="inspection-hub-counts" role="group" aria-label={t.fields.isActive}>
-      {ACTIVE_CHIPS.map((chip, index) => {
-        const isSelected = filters.activeState === chip.value;
-        const count = counts[index];
-        /* 0건 칩은 감춘다 — 걸린 칩은 남겨 풀 수 있게(사용자 지시 2026-11-24). */
-        if (count === 0 && !isSelected) return null;
-        return (
-          <Chip
-            key={chip.value}
-            variant="filter"
-            size="sm"
-            selected={isSelected}
-            aria-pressed={isSelected}
-            onSelectedChange={() =>
-              onApplyFilters({ ...filters, activeState: isSelected ? '' : chip.value })
-            }
-          >
-            {count === undefined
-              ? chip.label
-              : messages.common.inspectionHub.count(chip.label, count)}
-          </Chip>
-        );
-      })}
-    </div>
-  );
-  return target === null ? group : <HubActions target={target}>{group}</HubActions>;
 };
 
 interface ProcessFilterBarProps {
@@ -666,7 +609,7 @@ const ProcessListPane = ({
   head,
 }: ProcessListPaneProps) => {
   /* 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다(표 공통 · #231). */
-  const ordered = useColumnOrder('omf-mes:routing:process-columns:order', centerColumns(columns));
+  const ordered = useColumnOrder('omf-mes:routing:process-columns:order', columns);
   const resizable = useColumnWidths('omf-mes:routing:process-columns', ordered, {
     fitContent: true,
   });

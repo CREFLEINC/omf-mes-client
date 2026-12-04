@@ -221,13 +221,19 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
                 <tr key={line.id}>
                   <td className="replenishment-code">{line.itemCode}</td>
                   <td>{line.itemName}</td>
-                  <td className="is-number">{qtyWithUom(line.requested, line.uomCode)}</td>
-                  <td className="is-number">{formatQty(line.picked)}</td>
-                  <td className="is-number">{formatQty(line.issued)}</td>
-                  <td className="is-number">
+                  <td data-align="end" className="is-number">
+                    {qtyWithUom(line.requested, line.uomCode)}
+                  </td>
+                  <td data-align="end" className="is-number">
+                    {formatQty(line.picked)}
+                  </td>
+                  <td data-align="end" className="is-number">
+                    {formatQty(line.issued)}
+                  </td>
+                  <td data-align="end" className="is-number">
                     {closedQty > 0 ? formatQty(closedQty) : t.common.none}
                   </td>
-                  <td className="is-number">
+                  <td data-align="end" className="is-number">
                     {line.shortage > 0 ? formatQty(line.shortage) : t.common.none}
                   </td>
                 </tr>
@@ -253,8 +259,8 @@ export const DetailPanel = ({ requestId, onClose }: DetailPanelProps) => {
                 {request.goodsIssues.map((issue) => (
                   <tr key={issue.goodsIssueId}>
                     <td className="replenishment-code">{issue.goodsIssueNo}</td>
-                    <td>{plantMinute(issue.issuedAt)}</td>
-                    <td>
+                    <td data-align="center">{plantMinute(issue.issuedAt)}</td>
+                    <td data-align="center">
                       <Chip size="sm" status={issue.received ? 'success' : 'info'}>
                         {issue.received ? td.goodsIssues.receivedYes : td.goodsIssues.receivedNo}
                       </Chip>

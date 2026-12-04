@@ -3,11 +3,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 import { useHubActionsTarget } from './hub-actions';
 import { PaneListHead, PaneSplitter, useFitToViewport, usePaneSplit } from './po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from './split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from './split-orientation';
 
 const hubText = messages.common.inspectionHub;
 
@@ -18,7 +14,10 @@ export interface ListDetailWorkspaceProps {
   orientationKey?: string;
   /** 나란히 설 때 목록 몫(0~1). */
   initialRatio?: number;
-  /** 탭 줄 오른쪽, 배치 단추 왼쪽에 둘 것 — 상태 칩 등. 탭 묶음 밖이면 조회 조건 위 오른쪽 줄에 선다. */
+  /**
+   * 탭 줄 오른쪽에 둘 것 — 화면 일 단추 등. 탭 묶음 밖이면 조회 조건 위 오른쪽 줄에 선다. 상태 건수 칩은 두지 않는다
+   * (사용자 지시 2026-12-04 — 모든 화면에서 걷었다). 배치 단추는 목록 제목 줄 「목록 접기」 왼쪽이다.
+   */
   toolbar?: ReactNode;
   /** 조회 조건 상자 — 목록 · 상세와 따로 선다. */
   filter?: { label: string; content: ReactNode };
@@ -38,12 +37,12 @@ export interface ListDetailWorkspaceProps {
   /** 상세 상자. `bare` 면 상자를 씌우지 않는다(안에서 여러 상자를 쌓는 상세). */
   detail: { label: string; content: ReactNode; className?: string; bare?: boolean };
   /**
-   * 화면 안 탭에 숨어 있는 동안 `false` — 탭 줄의 칩 · 배치 단추를 내려 보이는 탭의 것으로 읽히지 않게 한다. 배치 자체는
+   * 화면 안 탭에 숨어 있는 동안 `false` — 탭 줄의 `toolbar` 를 내려 보이는 탭의 것으로 읽히지 않게 한다. 배치 자체는
    * 그대로 두어(내리지 않는다) 적어 둔 조회 값 · 스크롤이 탭을 오가도 남는다. 주지 않으면 늘 보인다.
    */
   visible?: boolean;
   /**
-   * 칩 · 「⋯」을 탭 줄 대신 둘 상자 — 팝업 안 목록 | 상세처럼 뒤 화면의 탭 줄에 끼면 안 될 때(omf-all-around#395 · 팝업 제목 줄).
+   * `toolbar` 를 탭 줄 대신 둘 상자 — 팝업 안 목록 | 상세처럼 뒤 화면의 탭 줄에 끼면 안 될 때(omf-all-around#395 · 팝업 제목 줄).
    * `null`(아직 없음)이면 조회 조건 위 오른쪽 줄에 선다. 주지 않으면 종전과 같다(탭 줄).
    */
   actionsTarget?: HTMLElement | null;
@@ -52,8 +51,9 @@ export interface ListDetailWorkspaceProps {
 /**
  * 조회 조건 · 목록 · 상세의 통일 배치(omf-all-around#350 · 검사 조회·판정과 같다).
  *
- * 위에 조회 조건 상자, 아래에 목록 | 상세 — 가운데 막대로 폭을 끌고, 탭 줄 오른쪽 [좌우 | 상하] 붙임 단추로 배치를 고른다.
- * 목록은 제목 줄의 「목록 접기」로 접고 왼쪽 「목록 N건」 탭으로 다시 편다.
+ * 위에 조회 조건 상자, 아래에 목록 | 상세 — 가운데 막대로 폭을 끌고, 목록 제목 줄의 [좌우 | 상하] 붙임 단추로 배치를 고른다.
+ * 목록은 제목 줄의 「목록 접기」로 접고 왼쪽 「목록 N건」 탭으로 다시 편다. 그 단추의 오른쪽 반 「상세 접기」는 상세를 접어
+ * 목록이 폭을 다 쓰게 한다(사용자 지시 2026-12-04).
  */
 export const ListDetailWorkspace = ({
   storageKey,
@@ -103,30 +103,18 @@ export const ListDetailWorkspace = ({
     collapseLabel: hubText.listCollapse,
     expandLabel: hubText.listExpand,
     count: list.count,
+    detail: split.detail,
+    layout: { orientation: layout.orientation, onChange: layout.change },
   };
   const isStacked = layout.orientation === 'column';
-  const toggle = (
-    <SplitOrientationToggle
-      orientation={layout.orientation}
-      onChange={layout.change}
-      inline
-      {...(actionsTarget === undefined ? {} : { target: actionsTarget })}
-    />
-  );
 
   return (
     <div ref={rootRef} className="list-detail-workspace">
-      {/* 탭 묶음 안이면 칩 · 「⋯」은 탭 줄로 간다(그 자리에 그대로). 밖이면 조회 조건 위 오른쪽 한 줄. */}
-      {!visible ? null : hubTarget === null ? (
-        <div className="list-detail-toolbar">
-          {toolbar}
-          {toggle}
-        </div>
+      {/* 탭 묶음 안이면 `toolbar` 는 탭 줄로 간다(그 자리에 그대로). 밖이면 조회 조건 위 오른쪽 한 줄. */}
+      {!visible || toolbar === undefined ? null : hubTarget === null ? (
+        <div className="list-detail-toolbar">{toolbar}</div>
       ) : (
-        <>
-          {toolbar}
-          {toggle}
-        </>
+        toolbar
       )}
 
       {filter !== undefined && (

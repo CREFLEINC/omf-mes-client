@@ -18,6 +18,8 @@ export const notice = {
     searchPlaceholder: '공지 제목을 입력하세요',
     datePlaceholder: '날짜를 선택하세요',
     status: '상태',
+    statusSelect: '상태 선택',
+    statusAll: '전체',
     scope: '대상 범위 선택',
     scopeAll: '범위 전체',
     unacknowledgedByMe: '미확인 공지 포함',

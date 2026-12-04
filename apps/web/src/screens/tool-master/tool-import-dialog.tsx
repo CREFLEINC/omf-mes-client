@@ -63,6 +63,7 @@ export const ToolImportDialog = ({
     {
       key: 'index',
       header: t.fields.row,
+      align: 'end',
       width: '140px',
       render: (row) => t.rowLabel(dataRowNumber(row.index)),
     },

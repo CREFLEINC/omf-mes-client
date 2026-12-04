@@ -7,7 +7,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { useMasterWrite } from '../../patterns/master';
 import { PageNav } from '../../patterns/page-nav';
-import { ErpSendChips } from '../erp-outbound/send-chips';
+import { ErpSendState } from '../erp-outbound/send-chips';
 import { ERP_LINK_ORIENTATION_KEY } from './erp-link-layout';
 import { toBatchResultView, type BatchResultView, type RequestedMessage } from './batch-result';
 import { BatchRetryDialog } from './batch-retry-dialog';
@@ -373,7 +373,7 @@ export const IntegrationSyncScreen = () => {
     <>
       {/*
        * 조회 조건 · 목록 | 상세(공용 목록 · 상세 틀 · #358). 줄을 누르면 오른쪽 상세 상자에 그 건이 선다(사용자 지시
-       * 2026-11-24 — 창으로 띄우지 않는다). 탭 막대 오른쪽에 송신 대기 · 실패 칩과 송수신 구분 라벨.
+       * 2026-11-24 — 창으로 띄우지 않는다). 탭 막대 오른쪽에 송신 켜짐 · 꺼짐.
        */}
       <ListDetailWorkspace
         storageKey="omf-mes:integration-sync"
@@ -381,7 +381,7 @@ export const IntegrationSyncScreen = () => {
         initialRatio={0.65}
         toolbar={
           /* 송수신 구분 라벨(전체 · 수신 · 송신)은 두지 않는다 — 구분은 조회 상자의 선택칸이 거른다(사용자 지시 2026-11-24). */
-          <ErpSendChips linkToTab />
+          <ErpSendState />
         }
         filter={{
           label: t.panes.filter,

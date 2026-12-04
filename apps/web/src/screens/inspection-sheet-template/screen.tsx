@@ -39,7 +39,6 @@ import { useScopeBusinessUnitIds } from '../../patterns/oa-access';
 import {
   PaneHeightSplitter,
   QUALITY_STANDARD_ORIENTATION_KEY,
-  SplitOrientationToggle,
   useSplitOrientation,
 } from '../../patterns/split-orientation';
 import {
@@ -53,7 +52,6 @@ import {
 import type { StepDraft } from './draft';
 import { TemplateBasicDialog, type TemplateBasics } from './basic-dialog';
 import { TemplateEditor, TemplateStatusChip } from './template-editor';
-import { UsageChips, type UsageChipValue } from './usage-chips';
 import { usePageHub } from '../../patterns/page-hub';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 import './layout.css';
@@ -67,8 +65,11 @@ const STATUSES: readonly InspectionSheetTemplate['statusCode'][] = [
   'OBSOLETE',
 ];
 
-/** 사용 여부로 거르기 — 전체 · 사용(기본) · 미사용(#208). */
-type TemplateUsage = UsageChipValue;
+/**
+ * 사용 여부로 거르기 — 전체 · 사용(기본) · 미사용(#208). 조회 조건의 「사용 유무」 선택 칸이 고른다(사용자 지시 2026-12-04 —
+ * 탭 줄 오른쪽 칩에서 옮겼다).
+ */
+type TemplateUsage = 'all' | 'active' | 'inactive';
 
 /** 작성중 · 확정 판은 사용, 폐기된 판은 미사용이다(#208). */
 const isInUse = (row: InspectionSheetTemplate): boolean => row.statusCode !== 'OBSOLETE';
@@ -131,15 +132,18 @@ const InspectionSheetTemplateScreenBody = ({
   /* 좌우 · 상하 배치 · 폭/높이 손잡이 · 창 높이 맞춤 — 검사 기준 탭과 같다(사용자 지시 · #208). 배치는 탭 묶음이 함께 쓴다. */
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:inspection-sheet-template:split', 0.4);
-  /* 목록 접기 단추 — 검사 기준 화면과 같은 모양 · 같은 자리(#252 · #255 사용자 지시). */
+  const layout = useSplitOrientation(QUALITY_STANDARD_ORIENTATION_KEY);
+  /* 목록 접기 단추 — 검사 기준 화면과 같은 모양 · 같은 자리(#252 · #255 사용자 지시). 왼쪽에 배치 단추 · 오른쪽 반은 상세 접기. */
   const listCollapse = {
     collapsed: split.collapsed,
     onToggle: split.toggleCollapsed,
     collapseLabel: messages.inspectionStandard.panes.listCollapse,
     expandLabel: messages.inspectionStandard.panes.listExpand,
+    detail: split.detail,
+    layout: layout.control,
   };
-  const layout = useSplitOrientation(QUALITY_STANDARD_ORIENTATION_KEY);
   const statusId = useId();
+  const usageId = useId();
   const more = useFilterMore();
   const [statusInput, setStatusInput] = useState<TemplateStatusFilter>('');
   /* 모델 · 양식 · 재료 조건(사용자 지시 · #208). 모델은 칸에서 바로 검색해서 고른다(#226) — 검사 기준 탭의 품목 검색과 같다. */
@@ -238,7 +242,7 @@ const InspectionSheetTemplateScreenBody = ({
     else setStatusInput('');
     setFilter((prev) => ({ ...prev, [key]: '', page: 1 }));
   };
-  /* 「초기화」는 편집 중인 값이나 걸린 조건이 처음과 다를 때만(사용 여부 칩 포함 — 초기화가 「사용」으로 되돌린다). */
+  /* 「초기화」는 편집 중인 값이나 걸린 조건이 처음과 다를 때만(사용 유무 포함 — 초기화가 「사용」으로 되돌린다). */
   const isChanged = hasChangedFilters(
     conditionsOf(INITIAL_FILTER),
     {
@@ -275,11 +279,6 @@ const InspectionSheetTemplateScreenBody = ({
         (row.materialText ?? '').toLowerCase().includes(materialKeyword)) &&
       (filter.status === '' || row.statusCode === filter.status),
   );
-  const usageCounts: Record<TemplateUsage, number> = {
-    all: itemRows.length,
-    active: itemRows.filter(isInUse).length,
-    inactive: itemRows.filter((row) => !isInUse(row)).length,
-  };
   const filtered = itemRows.filter(
     (row) => filter.usage === 'all' || (filter.usage === 'active') === isInUse(row),
   );
@@ -303,7 +302,6 @@ const InspectionSheetTemplateScreenBody = ({
   const columns: Column<InspectionSheetTemplate>[] = [
     {
       key: 'model',
-      align: 'center',
       header: t.columns.itemCode,
       width: '140px',
       render: (row) => (
@@ -333,7 +331,6 @@ const InspectionSheetTemplateScreenBody = ({
     },
     {
       key: 'itemName',
-      align: 'center',
       header: t.columns.itemName,
       /* 폭을 정하지 않는다 — 남는 폭을 품목명 열이 맡는다(검사 기준 탭과 같다 · #208). */
       render: (row) => <span title={row.itemName}>{row.itemName}</span>,
@@ -367,14 +364,12 @@ const InspectionSheetTemplateScreenBody = ({
     /* 재료 · 확정자 — 목록에서 모델을 가르고 누가 확정했는지 본다(사용자 지시 · #208). */
     {
       key: 'material',
-      align: 'center',
       header: t.columns.material,
       width: '120px',
       render: (row) => row.materialText ?? '',
     },
     {
       key: 'confirmedBy',
-      align: 'center',
       header: t.columns.confirmedBy,
       width: '112px',
       render: (row) =>
@@ -405,13 +400,6 @@ const InspectionSheetTemplateScreenBody = ({
 
   return (
     <>
-      {/* 탭 줄 오른쪽 — 사용 여부 칩 다음에 좌우 · 상하 배치(사용자 지시 · #208). */}
-      <UsageChips
-        counts={list.data === undefined ? null : usageCounts}
-        value={filter.usage}
-        onChange={(usage) => setFilter((prev) => ({ ...prev, usage, page: 1 }))}
-      />
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       {/* 탭 묶음(품질 기준 정보) 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않는다(#208 · 검사 기준 탭과 같다). */}
       {hub === null && (
         <PageHeader
@@ -485,6 +473,25 @@ const InspectionSheetTemplateScreenBody = ({
             onSearch={() => setFilter((prev) => ({ ...prev, material: materialInput, page: 1 }))}
             onClear={() => setMaterialInput('')}
           />
+          {/* 사용 유무 — 처음은 「사용」(폐기한 기준은 숨김). 고르면 바로 조회한다(탭 줄 칩에서 옮김 · 사용자 지시 2026-12-04). */}
+          <div className="field-cell inspection-sheet-template-status-filter">
+            <label className="field-label" htmlFor={usageId}>
+              {t.list.usageSelect}
+            </label>
+            <Select
+              id={usageId}
+              options={[
+                { value: 'all', label: t.list.statusAll },
+                { value: 'active', label: t.list.usageActive },
+                { value: 'inactive', label: t.list.usageInactive },
+              ]}
+              value={filter.usage}
+              onChange={(value) => {
+                const usage = value as TemplateUsage;
+                setFilter((prev) => ({ ...prev, usage, page: 1 }));
+              }}
+            />
+          </div>
           <div className="filter-actions field-cell-unlabeled">
             <Button type="submit" variant="filled">
               {messages.common.search}

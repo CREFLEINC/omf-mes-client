@@ -27,6 +27,7 @@ import {
 } from './filters';
 import { useItemNames, useProcessLookup, useProductionLineLookup, useShiftLookup } from './lookups';
 import { PageNav } from './page-nav';
+import { useFitToViewport } from '../../patterns/po-board';
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { readPageSizeParam, toPageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
 import { toPageView } from './pagination';
@@ -224,7 +225,33 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
     };
   };
   /* 상태 선택지를 받는 동안 미룬 조회도 받는 중으로 본다 — 빈 목록 안내가 번쩍 보이지 않게. */
+  /*
+   * 목록 묶음(상태 줄 · 표 · 쪽 이동)은 창 아래 끝에서 멈추고 줄은 표 안에서 구른다(사용자 지시 2026-12-05 — 다른 화면과
+   * 같게). 보기(표 · 일정)나 「마지막 쪽 너머」 안내가 바뀌면 다시 잰다.
+   */
+  const { splitRef: listGroupRef, aboveRef: filterPaneRef } = useFitToViewport(
+    `${view}-${String(pageView.isBeyondLast)}`,
+  );
   const isListLoading = (list.isPending && list.fetchStatus !== 'idle') || statusCodes === null;
+
+  /*
+   * 쪽 이동 — 목록 상자 맨 아래 줄(작업계획 목록처럼 상자 안 · 사용자 지시 2026-12-05).
+   * ⛔ 받지 못했으면 세우지 않는다. 세우면 「0건」이라고 **단언하게 되는데**, 실제로는 몇 건인지 모른다 — 실패를 「결과
+   * 없음」으로 바꿔 읽게 만든다.
+   */
+  const pageNavRow =
+    list.data === undefined ? null : (
+      <PageNav
+        view={pageView}
+        onChange={(next) => {
+          setSearchParams(withPage(searchParams, next));
+        }}
+        sizes={PAGE_SIZES}
+        onChangeSize={(size) => {
+          setSearchParams(toPageSizeSearchParams(searchParams, size, PAGE_SIZE));
+        }}
+      />
+    );
 
   return (
     <>
@@ -235,6 +262,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
          */}
         <div className="work-order-progress-head">
           <Breadcrumb
+            className="page-crumb"
             aria-label={messages.common.shell.breadcrumb}
             items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
           />
@@ -246,7 +274,11 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
           />
         </div>
 
-        <section className="pane work-order-progress-pane" aria-label={t.filters.legend}>
+        <section
+          ref={filterPaneRef}
+          className="pane work-order-progress-pane"
+          aria-label={t.filters.legend}
+        >
           {/* ⛔ 결과가 없어도 조건 줄을 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
           <ProgressFilterBar
             appliedFilters={filters}
@@ -279,10 +311,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
           </div>
         )}
 
-        {/* 요약 — 조건에 맞는 W/O 전체 기준(쪽과 무관). 받지 못했으면 줄째 없다. */}
-        <SummaryBar summary={list.data?.summary} />
-
-        <div className="work-order-progress-list-group">
+        <div ref={listGroupRef} className="work-order-progress-list-group">
           {/* 상태 조건 칩(C-17)과 보기 전환을 한 줄에 — 칩은 왼쪽, 전환은 오른쪽 끝. */}
           <div className="work-order-progress-list-head">
             <StatusFilter
@@ -295,6 +324,8 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
                 apply({ ...filters, statusCode });
               }}
             />
+            {/* 요약 — 조건에 맞는 W/O 전체 기준(쪽과 무관). 상태 라디오와 같은 줄(사용자 지시 2026-12-05). 받지 못했으면 칸째 없다. */}
+            <SummaryBar summary={list.data?.summary} />
             <ViewToggle
               view={view}
               onChange={(next) => {
@@ -316,6 +347,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
               rowOffset={(page - 1) * pageSize}
               shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
               onSelect={select}
+              footer={pageNavRow}
             />
           ) : (
             <WorkOrderTable
@@ -333,23 +365,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
               onSort={(key) => {
                 setSearchParams(withSort(searchParams, nextSort(sort, key)));
               }}
-            />
-          )}
-
-          {/*
-           * ⛔ 받지 못했으면 쪽 이동을 세우지 않는다. 세우면 「0건」이라고 **단언하게 되는데**,
-           * 실제로는 몇 건인지 모른다 — 실패를 「결과 없음」으로 바꿔 읽게 만든다.
-           */}
-          {list.data === undefined ? null : (
-            <PageNav
-              view={pageView}
-              onChange={(next) => {
-                setSearchParams(withPage(searchParams, next));
-              }}
-              sizes={PAGE_SIZES}
-              onChangeSize={(size) => {
-                setSearchParams(toPageSizeSearchParams(searchParams, size, PAGE_SIZE));
-              }}
+              footer={pageNavRow}
             />
           )}
         </div>

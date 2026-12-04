@@ -46,6 +46,7 @@ export const CodeFilterBar = ({
   const dispositionId = useId();
   const codeSelectId = useId();
   const processSelectId = useId();
+  const usageSelectId = useId();
   const { client } = useApiClient();
   /* 처분 유형은 처분 값이 있는 코드에만, 공정 검색은 늘(사용자 지시 · #209). */
   const showDisposition = adapter.hasDisposition;
@@ -84,7 +85,7 @@ export const CodeFilterBar = ({
   ]);
 
   /*
-   * 「초기화」는 바뀐 것이 있을 때만 보인다(C-6) — 사용 여부 칩도 초기화가 되돌리므로 함께 견준다.
+   * 「초기화」는 바뀐 것이 있을 때만 보인다(C-6) — 사용 유무도 초기화가 되돌리므로 함께 견준다.
    * 조건 칸이 모두 줄에 보여 칩을 따로 두지 않는다.
    */
   const isChanged = hasChangedFilters(
@@ -96,7 +97,7 @@ export const CodeFilterBar = ({
   return (
     <>
       <div className="filter-bar">
-        {/* 순서: 처분 유형 · 불량코드 검색 · 공정 검색 · 미사용 포함(사용자 지시 2026-10-29 · #209). */}
+        {/* 순서: 처분 유형 · 불량코드 검색 · 공정 검색 · 사용 유무(사용자 지시 2026-10-29 · #209 · 2026-12-04). */}
         {showDisposition && (
           <div className="field-cell defect-cause-filter-select">
             <span className="field-label">
@@ -173,7 +174,38 @@ export const CodeFilterBar = ({
             onChange={(value) => setDraft((prev) => ({ ...prev, processId: value }))}
           />
         </div>
-        {/* 「미사용 포함」 확인칸은 두지 않는다 — 탭 줄의 사용 여부 칩(전체 · 사용 · 미사용)이 맡는다(사용자 지시 · #209). */}
+        {/*
+         * 사용 유무 — 처음은 「사용」. 고르면 바로 조회한다(탭 줄 오른쪽 「사용 N · 미사용 N」 칩에서 옮김 · 사용자 지시 2026-12-04).
+         * 「미사용 포함」 확인칸은 두지 않는다(#209) — 이 칸이 전체 · 사용 · 미사용을 고른다.
+         */}
+        <div className="field-cell defect-cause-filter-select">
+          <span className="field-label">
+            <label htmlFor={usageSelectId}>{t.filters.usage}</label>
+          </span>
+          <Select
+            id={usageSelectId}
+            options={[
+              { value: 'all', label: t.filters.all },
+              { value: 'active', label: t.usage.active },
+              { value: 'inactive', label: t.usage.inactive },
+            ]}
+            value={
+              appliedFilters.inactiveOnly
+                ? 'inactive'
+                : appliedFilters.includeInactive
+                  ? 'all'
+                  : 'active'
+            }
+            onChange={(value) => {
+              const usage = {
+                includeInactive: value !== 'active',
+                inactiveOnly: value === 'inactive',
+              };
+              setDraft((prev) => ({ ...prev, ...usage }));
+              onApplyFilters({ ...appliedFilters, ...usage });
+            }}
+          />
+        </div>
         {/*
          * 조회와 초기화는 짝이라 함께 줄바꿈되게 묶는다(배치 규범 2-1).
          * 조회는 이 줄의 주 동작(채운 빨강), 초기화는 테두리 단추 — 검사 기준 탭과 같다(#196).

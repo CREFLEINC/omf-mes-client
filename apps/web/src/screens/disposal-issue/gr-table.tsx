@@ -79,6 +79,7 @@ export const buildGrColumns = ({
   },
   {
     key: 'receiptTypeCode',
+    align: 'center',
     header: t.table.receiptType,
     width: '128px',
     /*
@@ -88,11 +89,12 @@ export const buildGrColumns = ({
   },
   {
     key: 'receiptDatetime',
+    align: 'center',
     header: t.table.receiptDatetime,
     width: '168px',
     render: (row) => formatDateTime(row.receiptDatetime),
   },
-  { key: 'statusCode', header: t.table.status, width: '128px' },
+  { key: 'statusCode', align: 'center', header: t.table.status, width: '128px' },
 ];
 
 export interface GrTableProps extends GrColumnsInput {

@@ -177,9 +177,6 @@ export const locationLabelOf = (row: BalanceView, locationLookup?: ReferenceSour
     : locationOptionLabel({ locationCode: row.locationCode, locationName: row.locationName });
 };
 
-/** 목록 칸은 모두 가운데 정렬한다(사용자 지시 2026-12-02 「목록도 중앙 정렬」).  */
-const QTY_ALIGN = 'center' as const;
-
 /** 블라인드 실사 동안 가리는 수량 칸(명세 2장 — 보유 · 가용 · 보류). */
 const QUANTITY_KEYS: ReadonlySet<string> = new Set(['onHandQty', 'availableQty', 'blockedQty']);
 
@@ -222,7 +219,6 @@ export const buildBalanceColumns = ({
     key: 'itemCode',
     header: t.table.itemCode,
     width: WIDTH.itemCode,
-    align: QTY_ALIGN,
     render: (row) => {
       const code = itemCodeNameOf(row).code;
       /* 품목코드는 굵게 — 다른 목록과 같다(사용자 지시 2026-12-02). */
@@ -253,7 +249,6 @@ export const buildBalanceColumns = ({
     key: 'itemName',
     header: t.table.itemName,
     width: WIDTH.itemName,
-    align: QTY_ALIGN,
     /*
      * 목록은 한 줄 — 넘치면 말줄임하고 전체 이름은 마우스를 올리면 보인다(사용자 지시 2026-12-02). 브라우저 기본 힌트(`title`)는
      * 뜨지 않을 때가 있어 잘렸을 때만 뜨는 공용 힌트로 띄운다(omf-all-around#405).
@@ -273,7 +268,6 @@ export const buildBalanceColumns = ({
     header: t.table.lot,
     width: WIDTH.lot,
     /* LOT 번호는 왼쪽, 나머지는 가운데(사용자 지시 · omf-all-around#395). */
-    align: 'start',
     /*
      * **`null`이 확정된 뜻을 갖는 자리다**(계획 결정 10) — `toReference`에 그냥 넘기면
      * 「알 수 없음」이 되어 *값이 잘못됐다*는 뜻으로 뒤집힌다. 넘기기 전에 갈라낸다.
@@ -313,7 +307,6 @@ export const buildBalanceColumns = ({
     key: 'locationCode',
     header: t.table.location,
     width: WIDTH.axis,
-    align: QTY_ALIGN,
     /*
      * 위치별 보기에서는 계약이 늘 채워 준다. 비는 것은 정상 형태가 아니므로
      * 「(LOT 무관)」 같은 고유 표기를 만들지 않고 대시로 둔다 — 뜻을 지어내지 않는다.
@@ -338,7 +331,6 @@ export const buildBalanceColumns = ({
     key: 'inboundLot',
     header: t.table.inboundLot,
     width: WIDTH.inboundLot,
-    align: 'start',
     render: (row) => {
       const { inboundLotId, inboundLotNo } = row;
 
@@ -387,7 +379,7 @@ export const buildBalanceColumns = ({
       key: 'onHandQty',
       header: t.table.onHandQty,
       width: WIDTH.onHandQty,
-      align: QTY_ALIGN,
+      align: 'end',
       render: (row) => (
         <div className="stock-status-cell-inline">
           <span>{row.onHandQty}</span>
@@ -407,7 +399,7 @@ export const buildBalanceColumns = ({
       key: 'availableQty',
       header: t.table.availableQty,
       width: WIDTH.availableQty,
-      align: QTY_ALIGN,
+      align: 'end',
       /*
        * **서버가 계산해 내려준 값을 그대로 그린다**(계약에서 `readonly`). 보유−예약−피킹−보류를
        * 화면이 다시 빼면 서버와 다른 답을 낼 수 있다 — 이슈 #21 §6의 금지 항목이다.
@@ -418,7 +410,7 @@ export const buildBalanceColumns = ({
       key: 'blockedQty',
       header: t.table.blockedQty,
       width: WIDTH.blocked,
-      align: QTY_ALIGN,
+      align: 'end',
       render: (row) => (
         <div className="stock-status-cell-inline">
           <span>{row.blockedQty}</span>
@@ -439,28 +431,26 @@ export const buildBalanceColumns = ({
       key: 'uom',
       header: t.table.uom,
       width: WIDTH.uom,
-      align: QTY_ALIGN,
       render: (row) => describeReference(toReference(uomLookup, row.uomId)),
     },
     {
       key: 'qualityStatusCode',
       header: t.table.qualityStatus,
       width: WIDTH.code,
-      align: QTY_ALIGN,
+      align: 'center',
       render: (row) => codeChip(row.qualityStatusCode, codeNames?.quality, qualityTone),
     },
     {
       key: 'inventoryStatusCode',
       header: t.table.inventoryStatus,
       width: WIDTH.code,
-      align: QTY_ALIGN,
+      align: 'center',
       render: (row) => codeChip(row.inventoryStatusCode, codeNames?.inventory, inventoryTone),
     },
     {
       key: 'ownership',
       header: t.table.ownership,
       width: WIDTH.ownership,
-      align: QTY_ALIGN,
       render: (row) => (
         <div className="stock-status-cell-inline">
           {/*
@@ -480,7 +470,7 @@ export const buildBalanceColumns = ({
       key: 'lastTransactionAt',
       header: t.table.lastTransactionAt,
       width: WIDTH.lastTransactionAt,
-      align: QTY_ALIGN,
+      align: 'center',
       render: (row) => orEmptyMark(formatTransactionAt(row.lastTransactionAt)),
     },
   ];

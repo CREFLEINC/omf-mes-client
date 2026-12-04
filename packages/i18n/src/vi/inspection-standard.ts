@@ -224,6 +224,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     chipInspectionType: (label: string): string => `Loại kiểm tra: ${label}`,
     chipRemoveKeyword: 'Bỏ điều kiện từ khóa',
     chipRemoveInspectionType: 'Bỏ điều kiện loại kiểm tra',
+    usageSelect: 'Chọn trạng thái sử dụng',
     usageLabel: 'Sử dụng',
     usageActive: 'Đang dùng',
     usageInactive: 'Ngừng dùng',

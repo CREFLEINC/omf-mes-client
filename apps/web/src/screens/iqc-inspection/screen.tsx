@@ -12,10 +12,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import {
-  InspectionHubCounts,
-  type InspectionHubStatus,
-} from '../../patterns/inspection-hub-counts';
 import { useScopedPlants } from '../../patterns/oa-access';
 import { OaOnlyGate } from '../../patterns/oa-only-gate';
 import { PageNav } from '../../patterns/page-nav';
@@ -28,13 +24,9 @@ import {
 } from '../../patterns/po-board';
 import { toApiError } from '../../patterns/request';
 import { sessionKeys } from '../../patterns/session';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { LotScan } from '../inspection-documents/lot-scan';
-import { withDraft, withJudgmentFilter, withStatus } from '../oqc-inspection/filters';
+import { withDraft, withJudgmentFilter } from '../oqc-inspection/filters';
 import { JudgmentFilter } from '../oqc-inspection/judgment-filter';
 import { InspectionDetail } from '../parts-iqc-inspection/inspection-detail';
 import { useScanOpen } from '../parts-iqc-inspection/scan-open';
@@ -43,7 +35,6 @@ import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
 import {
   LIST_PAGE_SIZES,
   PAGE_SIZE,
-  QUEUE_STATUSES,
   readFilters,
   readPage,
   readPageSize,
@@ -141,9 +132,6 @@ const IqcInspectionScreenBody = () => {
     setSearchParams(keep(toSearchParams(next)));
   };
 
-  const applyStatus = (statusCode: InspectionHubStatus | null): void =>
-    setSearchParams(keep(toSearchParams(withStatus(filters, statusCode))));
-
   const goToPage = (next: number): void => setSearchParams(toPageParams(searchParams, next));
 
   const openRequest = (inspectionRequestId: number | null): void => {
@@ -193,6 +181,8 @@ const IqcInspectionScreenBody = () => {
     onToggle: split.toggleCollapsed,
     collapseLabel: hubText.listCollapse,
     expandLabel: hubText.listExpand,
+    detail: split.detail,
+    layout: layout.control,
   };
 
   const emptyContent = queue.isError ? (
@@ -222,14 +212,6 @@ const IqcInspectionScreenBody = () => {
 
   return (
     <>
-      {/* 탭 줄 오른쪽 건수 칩(#185) — 탭 묶음 안에서만 선다. */}
-      <InspectionHubCounts
-        inspectionTypeCode="IQC"
-        statuses={QUEUE_STATUSES}
-        active={filters.statusCode}
-        onChange={applyStatus}
-      />
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       {/* 탭 묶음(검사 조회·판정) 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않는다. */}
       {hub === null && (
         <PageHeader

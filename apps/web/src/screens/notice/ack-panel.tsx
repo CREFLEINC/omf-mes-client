@@ -58,7 +58,7 @@ export const AckPanel = ({
   }
 
   const columns: Column<AckView>[] = [
-    { key: 'who', header: t.ack.who, align: 'center', render: (row) => row.who },
+    { key: 'who', header: t.ack.who, render: (row) => row.who },
     {
       key: 'state',
       header: t.ack.state,

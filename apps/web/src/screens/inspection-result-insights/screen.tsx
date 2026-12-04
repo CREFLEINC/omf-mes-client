@@ -6,11 +6,7 @@ import { useSearchParams } from 'react-router';
 import { selectableLookupOptions } from '../../patterns/lookup-display';
 import { plantToday } from '../../patterns/plant-time';
 import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { InspectionInsightFilterBar } from './filter-bar';
 import {
   EMPTY_INSPECTION_INSIGHT_FILTERS,
@@ -22,7 +18,6 @@ import {
   type InspectionResultSort,
 } from './filters';
 import { InsightTabs } from './insight-tabs';
-import { JudgmentChips } from './judgment-chips';
 import type { InspectionLookup } from './lookups';
 import { ResultDetailDialog } from './result-detail-dialog';
 import { ResultOverview } from './result-overview';
@@ -103,6 +98,15 @@ export const InspectionResultInsightsScreen = ({
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:inspection-results:split', 0.55);
   const layout = useSplitOrientation('omf-mes:inspection-results:split-orientation');
+  /* 요약 제목 줄 오른쪽 끝 [좌우 | 상하] [목록 접기 | 상세 접기](사용자 지시 2026-12-04 — 다른 목록 · 상세 화면과 같다). */
+  const listCollapse = {
+    collapsed: split.collapsed,
+    onToggle: split.toggleCollapsed,
+    collapseLabel: hubText.listCollapse,
+    expandLabel: hubText.listExpand,
+    detail: split.detail,
+    layout: layout.control,
+  };
   const filterState = readInspectionInsightFilters(searchParams, {
     inspectionTypeCodes: new Set(lookups.inspectionType.entries.map(({ value }) => value)),
     judgmentCodes: new Set(lookups.judgment.entries.map(({ value }) => value)),
@@ -152,20 +156,6 @@ export const InspectionResultInsightsScreen = ({
 
   return (
     <section className="inspection-results-workspace" aria-label={t.title}>
-      {/*
-       * 좌우 · 상하 배치 단추 — 탭 묶음 안이면 탭 줄 오른쪽(검사 조회·판정과 같다), 밖이면(볼 수 있는 탭이 하나) 조회 조건 위
-       * 오른쪽 끝에 선다(#217).
-       */}
-      {/* 종합 판정 칩 — 배치 단추 왼쪽(검사 조회·판정의 상태 칩과 같은 자리 · #217). */}
-      <JudgmentChips
-        filters={filters}
-        options={options.judgment.filter((option) => option.value !== '')}
-        isEnabled={queriesEnabled}
-        onChange={(overallJudgmentCode) =>
-          setSearchParams((current) => withFilters(current, { ...filters, overallJudgmentCode }))
-        }
-      />
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} inline />
       <section ref={aboveRef} className="pane inspection-results-pane" aria-label={t.filter.pane}>
         <InspectionInsightFilterBar
           appliedFilters={filters}
@@ -179,8 +169,10 @@ export const InspectionResultInsightsScreen = ({
         ref={splitRef}
         className={`po-board-split inspection-split inspection-results-split${layout.orientation === 'column' ? ' is-stacked' : ''}`}
         style={{ ...split.style, ...layout.style }}
+        data-left-collapsed={split.collapsed ? 'true' : undefined}
       >
         <ResultOverview
+          collapse={listCollapse}
           filters={filters}
           queriesEnabled={queriesEnabled}
           validationPending={filterState.kind === 'PENDING'}
@@ -218,12 +210,18 @@ export const InspectionResultInsightsScreen = ({
           summaryType={summaryType}
           onSummaryTypeChange={setSummaryType}
         />
-        <PaneSplitter label={hubText.splitter} ratio={split.ratio} onChange={split.commit} />
+        <PaneSplitter
+          label={hubText.splitter}
+          ratio={split.ratio}
+          onChange={split.commit}
+          collapse={listCollapse}
+        />
         {layout.orientation === 'column' && (
           <PaneHeightSplitter
             label={hubText.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            collapse={listCollapse}
           />
         )}
         <section

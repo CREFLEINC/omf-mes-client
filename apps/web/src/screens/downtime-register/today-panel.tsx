@@ -176,8 +176,12 @@ export const TodayPanel = ({
           <tbody>
             {paged.items.map((row) => (
               <tr key={row.key}>
-                <td className="fit">{toRangeLabel(row.startedAt, row.endedAt)}</td>
-                <td className="fit">{durationCell(row)}</td>
+                <td className="fit" data-align="center">
+                  {toRangeLabel(row.startedAt, row.endedAt)}
+                </td>
+                <td className="fit" data-align="end">
+                  {durationCell(row)}
+                </td>
                 <td className="fit dt-reason" title={row.reasonLabel}>
                   {row.reasonLabel}
                 </td>

@@ -1,12 +1,4 @@
-import {
-  AlertBanner,
-  Button,
-  Chip,
-  EmptyState,
-  Icon,
-  SkeletonText,
-  useToast,
-} from '@crefle/web-ui';
+import { AlertBanner, Button, EmptyState, Icon, SkeletonText, useToast } from '@crefle/web-ui';
 import type { ApiClient, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -15,7 +7,6 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { hasChangedFilters } from '../../patterns/filter-more';
-import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { runRequest, type ApiCallResult } from '../../patterns/request';
 import { Select } from '../../patterns/select';
@@ -192,7 +183,6 @@ export const ProcessMappingPane = () => {
    * 조회 카드 조건(#209) — 화면에 받은 목록 안에서 거른다. 매핑 저장과 무관하다.
    * 공정을 고르면 그 공정 열만 보이고, 연결 상태도 보이는 공정 기준으로 판단한다.
    */
-  const hubTarget = useHubActionsTarget();
   const categoryFieldId = useId();
   const processFieldId = useId();
   const [link, setLink] = useState<MappingLink>('all');
@@ -220,7 +210,7 @@ export const ProcessMappingPane = () => {
     const mapped = mappedByDefect.get(defectId);
     return shownProcesses.some((process) => mapped?.has(process.processId) === true);
   };
-  /* 칩 건수는 조회 조건까지 거른 코드 기준이다 — 칩끼리 더하면 「전체」가 된다. */
+  /* 조회 조건(대분류 · 검색어)으로 거른 코드. */
   const searchedDefects = defects.filter((defect) => {
     if (applied.categoryId !== '' && String(defect.parentId) !== applied.categoryId) return false;
     if (needle === '') return true;
@@ -229,12 +219,6 @@ export const ProcessMappingPane = () => {
       .toLowerCase()
       .includes(needle);
   });
-  const linkedCount = searchedDefects.filter((defect) => isLinked(defect.id)).length;
-  const linkCounts: Record<MappingLink, number> = {
-    all: searchedDefects.length,
-    linked: linkedCount,
-    unlinked: searchedDefects.length - linkedCount,
-  };
   const shownDefects =
     link === 'all'
       ? searchedDefects
@@ -372,7 +356,9 @@ export const ProcessMappingPane = () => {
                     <td
                       key={process.processId}
                       aria-label={label}
+                      data-align="center"
                       data-status={assigned ? 'success' : undefined}
+
                       onClick={() => toggle(defect.id, process.processId)}
                     >
                       <button
@@ -394,49 +380,8 @@ export const ProcessMappingPane = () => {
       );
   }
 
-  /* 「전체」 라벨은 두지 않는다 — 고른 라벨을 다시 누르면 전체로, 0건 라벨은 감춘다(고른 라벨은 남긴다 · 사용자 지시 2026-11-24). */
-  const linkOptions: readonly { value: Exclude<MappingLink, 'all'>; label: string }[] = [
-    { value: 'linked', label: t.mappingView.linked },
-    { value: 'unlinked', label: t.mappingView.unlinked },
-  ];
-
   return (
     <>
-      {/* 연결 상태 칩 — 불량코드 탭의 사용 여부 칩과 같은 자리 · 모양(사용자 지시 2026-10-29 · #209). */}
-      {hubTarget !== null && (
-        <HubActions target={hubTarget}>
-          <div
-            className="inspection-hub-counts defect-cause-usage"
-            role="group"
-            aria-label={t.mappingView.linkLabel}
-          >
-            {linkOptions
-              .filter(
-                (option) =>
-                  link === option.value ||
-                  isLoading ||
-                  loadError !== null ||
-                  linkCounts[option.value] !== 0,
-              )
-              .map((option) => (
-                <Chip
-                  key={option.value}
-                  variant="filter"
-                  size="sm"
-                  selected={link === option.value}
-                  aria-pressed={link === option.value}
-                  onSelectedChange={() => {
-                    setLink(link === option.value ? 'all' : option.value);
-                  }}
-                >
-                  {isLoading || loadError !== null
-                    ? option.label
-                    : t.usage.count(option.label, linkCounts[option.value])}
-                </Chip>
-              ))}
-          </div>
-        </HubActions>
-      )}
       {/* 조회 조건 — 불량코드 탭처럼 표와 다른 카드에 둔다(#209). */}
       <section className="pane inspection-standard-search defect-cause-search" role="search">
         <div className="filter-bar">
@@ -527,11 +472,7 @@ export const ProcessMappingPane = () => {
               </span>
             )}
           </div>
-          {/* 안내 문구는 제목 줄 맨 오른쪽(사용자 지시 2026-10-29 · #209). 둥근 표시가 연결 여부를 보여 범례는 두지 않는다. */}
-          <p className="iqc-inspection-action-note defect-cause-mapping-note" data-tone="info">
-            <Icon name="info" size={14} aria-hidden />
-            {t.mapping.description}
-          </p>
+          {/* 안내 문구는 뺐다(사용자 지시 2026-12-05). 둥근 표시가 연결 여부를 보여 범례도 두지 않는다. */}
         </div>
         {truncated && (
           <div className="banner-slot">

@@ -11,7 +11,6 @@ import { Select } from '../../patterns/select';
 import { DisabledAction } from './disabled-action';
 import { resolveRoutingStatus } from './routing-status';
 import type { Routing } from './types';
-import { centerColumns } from './table-align';
 
 const t = messages.routing;
 
@@ -139,6 +138,7 @@ export const RevisionPane = ({
     {
       key: 'statusCode',
       header: t.fields.status,
+      align: 'center',
       width: '96px',
       render: (row) => {
         const status = resolveRoutingStatus(row.statusCode);
@@ -155,13 +155,14 @@ export const RevisionPane = ({
     {
       key: 'confirmedAt',
       header: t.fields.confirmedAt,
+      align: 'center',
       width: '160px',
       render: (row) => formatPlantDateTime(row.confirmedAt) ?? t.values.empty,
     },
   ];
 
   /* 열 순서·폭은 사용자가 바꾸고 브라우저에 남는다(표 공통 · #231). */
-  const ordered = useColumnOrder('omf-mes:routing:revision-columns:order', centerColumns(columns));
+  const ordered = useColumnOrder('omf-mes:routing:revision-columns:order', columns);
   const resizable = useColumnWidths('omf-mes:routing:revision-columns', ordered, {
     fitContent: true,
   });

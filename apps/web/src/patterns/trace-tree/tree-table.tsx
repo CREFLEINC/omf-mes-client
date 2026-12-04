@@ -431,6 +431,7 @@ export const TraceTreeTable = ({
     },
     {
       key: 'at',
+      align: 'center',
       header: t.columns.at,
       width: '124px',
       render: (row) => {
@@ -446,6 +447,7 @@ export const TraceTreeTable = ({
     },
     {
       key: 'status',
+      align: 'center',
       header: t.columns.status,
       width: '96px',
       render: (row) => (row.type === 'node' ? <StatusCell line={row.line} names={names} /> : ''),

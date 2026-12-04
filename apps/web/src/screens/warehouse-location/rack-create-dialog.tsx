@@ -487,7 +487,11 @@ export const RackCreateDialog = ({
                         <th scope="row">{t.rackLayout.rowHeader(row.levelNo)}</th>
                         {/* 셀이 0 이면 층이 맨 아래 위치다 — 층 자체를 칸으로 보인다. */}
                         {levelOnly && (
-                          <td title={row.locationCode} className={cellClass(row)}>
+                          <td
+                            title={row.locationCode}
+                            className={cellClass(row)}
+                            data-align="center"
+                          >
                             {lastSegment(row.locationCode)}
                           </td>
                         )}
@@ -500,6 +504,7 @@ export const RackCreateDialog = ({
                               key={cell.locationCode}
                               title={cell.locationCode}
                               className={cellClass(cell)}
+                              data-align="center"
                             >
                               {lastSegment(cell.locationCode)}
                             </td>

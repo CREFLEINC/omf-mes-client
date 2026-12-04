@@ -264,29 +264,31 @@ export const ProgressView = ({
                       {request.no}
                     </button>
                   </td>
-                  <td>
+                  <td data-align="center">
                     <OriginChip origin={request.origin} />
                   </td>
                   <td>{request.productionWarehouseName}</td>
                   <td>{request.sourceWarehouseName}</td>
-                  <td className="is-number">{String(request.lineCount)}</td>
+                  <td data-align="end" className="is-number">
+                    {String(request.lineCount)}
+                  </td>
                   {qtyCells(request).map((text, index) => (
-                    <td key={String(index)} className="is-number">
+                    <td key={String(index)} data-align="end" className="is-number">
                       {text}
                     </td>
                   ))}
-                  <td className="is-number">
+                  <td data-align="end" className="is-number">
                     {request.shortage > 0 ? formatQty(request.shortage) : t.common.none}
                   </td>
-                  <td>
+                  <td data-align="end">
                     {request.receipt === null || request.receipt.issuedCount === 0
                       ? t.common.none
                       : tp.receipt(request.receipt.receivedCount, request.receipt.issuedCount)}
                   </td>
-                  <td>
+                  <td data-align="center">
                     <StatusChips request={request} />
                   </td>
-                  <td>{plantMinute(request.requestedAt)}</td>
+                  <td data-align="center">{plantMinute(request.requestedAt)}</td>
                 </tr>
               ))}
             </tbody>

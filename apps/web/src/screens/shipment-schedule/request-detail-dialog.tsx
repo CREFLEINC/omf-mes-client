@@ -358,26 +358,34 @@ export const RequestDetailDialog = ({
                   </thead>
                   <tbody>
                     <tr>
-                      <td>{line.lineNo}</td>
+                      <td data-align="end">{line.lineNo}</td>
                       <td>{itemCodeName(line.itemId).code}</td>
                       <td>{itemCodeName(line.itemId).name}</td>
                       <td>{line.uomCode === '' ? t.values.empty : line.uomCode}</td>
-                      <td>
+                      <td data-align="center">
                         {line.shippingInspectionRequired
                           ? t.detail.inspectionRequired
                           : t.detail.inspectionNotRequired}
                       </td>
-                      <td className="ship-history-num">{line.requestedQty}</td>
-                      <td className="ship-history-num">{line.allocatedQty}</td>
-                      <td className="ship-history-num">{line.pickedQty}</td>
-                      <td>
+                      <td className="ship-history-num" data-align="end">
+                        {line.requestedQty}
+                      </td>
+                      <td className="ship-history-num" data-align="end">
+                        {line.allocatedQty}
+                      </td>
+                      <td className="ship-history-num" data-align="end">
+                        {line.pickedQty}
+                      </td>
+                      <td data-align="end">
                         {line.overQty > 0
                           ? t.values.over(line.overQty)
                           : line.pickedQty < line.allocatedQty
                             ? t.detail.short(line.allocatedQty - line.pickedQty)
                             : t.values.empty}
                       </td>
-                      <td className="ship-history-num">{line.shippedQty}</td>
+                      <td className="ship-history-num" data-align="end">
+                        {line.shippedQty}
+                      </td>
                       <td>
                         {line.warehouse === null || line.warehouse === undefined
                           ? t.bu012.warehouseUnassigned
@@ -394,7 +402,7 @@ export const RequestDetailDialog = ({
                               line.salesOrderLine.lineNo,
                             )}
                       </td>
-                      <td>
+                      <td data-align="end">
                         <SalesOrderRemainingCell line={line} />
                       </td>
                     </tr>
@@ -426,7 +434,9 @@ export const RequestDetailDialog = ({
                           }
                         >
                           <td>{lot.lotNo}</td>
-                          <td className="ship-history-num">{lot.pickedQty}</td>
+                          <td className="ship-history-num" data-align="end">
+                            {lot.pickedQty}
+                          </td>
                           <td>
                             <span className="ship-history-places">
                               {lot.portions.map((portion) => (
@@ -438,8 +448,8 @@ export const RequestDetailDialog = ({
                               ))}
                             </span>
                           </td>
-                          <td>{t.detail.lotStatus[lot.statusCode]}</td>
-                          <td>
+                          <td data-align="center">{t.detail.lotStatus[lot.statusCode]}</td>
+                          <td data-align="center">
                             {lot.oqcLotStatus === null ? (
                               t.values.empty
                             ) : (
@@ -503,7 +513,7 @@ export const RequestDetailDialog = ({
                 <tbody>
                   {replacementsOf(detail).map((row) => (
                     <tr key={`${row.lotNo}-${row.replacedAt}`}>
-                      <td>{dateTime(row.replacedAt)}</td>
+                      <td data-align="center">{dateTime(row.replacedAt)}</td>
                       <td>
                         {row.workerName === null
                           ? t.values.empty
@@ -547,7 +557,7 @@ export const RequestDetailDialog = ({
                 <tbody>
                   {unpicksOf(detail).map(({ lineNo, itemId, lot }) => (
                     <tr key={lot.shipmentRequestLotId}>
-                      <td>{dateTime(lot.unpickedAt)}</td>
+                      <td data-align="center">{dateTime(lot.unpickedAt)}</td>
                       <td>
                         {lot.worker === null
                           ? t.values.empty

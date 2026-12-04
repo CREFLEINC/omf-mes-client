@@ -23,11 +23,13 @@ const columns: Column<DowntimeIntervalView>[] = [
   {
     key: 'startedAt',
     header: t.intervals.startedAt,
+    align: 'center',
     render: (row) => formatMoment(row.startedAt),
   },
   {
     key: 'endedAt',
     header: t.intervals.endedAt,
+    align: 'center',
     /* ⭐ 비어 있음이 곧 「진행 중」이다 — 빈 칸으로 두면 자료가 빠진 것으로 읽힌다. */
     render: (row) => (row.endedAt === null ? t.intervals.ongoing : formatMoment(row.endedAt)),
   },

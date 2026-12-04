@@ -199,6 +199,7 @@ export const ErpItemScreen = () => {
     {
       key: 'itemTypeCode',
       header: t.table.itemType,
+      align: 'center',
       width: '112px',
       render: (row) => itemTypes.nameOf(row.itemTypeCode),
     },
@@ -229,6 +230,7 @@ export const ErpItemScreen = () => {
     {
       key: 'isActive',
       header: t.table.isActive,
+      align: 'center',
       width: '72px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },

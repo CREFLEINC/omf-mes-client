@@ -5,7 +5,6 @@ import { useSearchParams } from 'react-router';
 
 import { ListEmpty } from '../../patterns/list-empty';
 import { PageNav, type PageSize } from '../../patterns/page-nav';
-import { formatAsOf } from './as-of';
 import { NotificationFilterBar } from './filter-bar';
 import {
   DEFAULT_FILTERS,
@@ -230,7 +229,6 @@ export const NotificationCenterScreen = () => {
    * 기준 시각은 **응답이 도착한 시각**이다(`dataUpdatedAt`) — 렌더 시각이 아니다.
    * 아직 받은 자료가 없으면 그 값이 `0`이고, 그때는 표기 자체를 내지 않는다(공유계약 L-5).
    */
-  const asOf = formatAsOf(list.data === undefined ? null : list.dataUpdatedAt);
 
   /**
    * 조건을 주소에 반영한다. 주소가 정본이라 조회는 주소가 바뀐 결과로 일어난다.
@@ -397,9 +395,7 @@ export const NotificationCenterScreen = () => {
           }}
         >
           {/*
-           * 오른쪽 묶음 — 기준 시각 + 「모두 읽음」. 대시보드의 갱신 안내 · 「갱신」과 같은 모양(#361).
-           * 기준 시각은 **live 영역으로 두지 않는다** — 조건을 바꿀 때마다 낭독되는데, 조회가 끝났다는
-           * 사실은 목록 · 빈 상태가 이미 알린다.
+           * 조회 · 초기화 묶음. 「조회 시각」 글자는 걷었고(사용자 지시 2026-12-05) 「모두 읽음」은 목록 제목 줄로 옮겼다.
            */}
           <div className="filter-actions dashboard-filter-actions">
             {/* [조회] → [초기화]도 오른쪽 끝 묶음에 함께 선다(#361 사용자 지시). */}
@@ -413,32 +409,6 @@ export const NotificationCenterScreen = () => {
               >
                 {messages.common.reset}
               </Button>
-            )}
-            <span className="inspection-standard-filter-divider" aria-hidden />
-            {asOf !== null && <p className="dashboard-refresh-status">{t.asOf(asOf)}</p>}
-            {/*
-             * ⭐ **활성 판정이 전용 조회에서 온다**(`useUnreadCount`) — 지금 쪽의 안 읽음으로
-             * 재면 다른 쪽에 안 읽음이 있어도 잠긴다. 「모두」라는 말과 어긋나는 틀린 판정이다.
-             * 아직 그 수를 받지 못했으면 **잠근 채로 둔다**.
-             *
-             * 잠긴 사유는 화면에 글로 늘 세워 두지 않는다(사용자 지시 · #361). 보조기술에는 그대로
-             * 잇는다 — 비활성 단추는 포커스를 받지 못해 사유를 따로 읽힐 길이 없다.
-             */}
-            <Button
-              variant="outlined"
-              className="dashboard-refresh-button"
-              leadingIcon={<Icon name="done_all" size={18} />}
-              disabled={markAllReadReason !== undefined}
-              loading={markAllRead.isSubmitting}
-              aria-describedby={markAllReadReason === undefined ? undefined : markAllReasonId}
-              onClick={markAllRead.markAllRead}
-            >
-              {t.actions.markAllRead}
-            </Button>
-            {markAllReadReason !== undefined && (
-              <span id={markAllReasonId} className="visually-hidden">
-                {markAllReadReason}
-              </span>
             )}
           </div>
         </NotificationFilterBar>
@@ -477,19 +447,49 @@ export const NotificationCenterScreen = () => {
           <h2 id="notification-list-title" className="pane-title">
             {t.panes.list}
           </h2>
-          {/* 누를 때마다 최신순 ↔ 오래된순. 보이는 글자가 지금 차례다. */}
-          <Button
-            variant="outlined"
-            size="sm"
-            aria-label={`${t.sort.label}: ${order === 'desc' ? t.sort.newest : t.sort.oldest}`}
-            className="notification-sort-button"
-            leadingIcon={<Icon name="swap_vert" size={16} />}
-            onClick={() => {
-              setOrder((current) => (current === 'desc' ? 'asc' : 'desc'));
-            }}
-          >
-            {order === 'desc' ? t.sort.newest : t.sort.oldest}
-          </Button>
+          <div className="notification-list-head-actions">
+            {/*
+             * ⭐ **활성 판정이 전용 조회에서 온다**(`useUnreadCount`) — 지금 쪽의 안 읽음으로
+             * 재면 다른 쪽에 안 읽음이 있어도 잠긴다. 「모두」라는 말과 어긋나는 틀린 판정이다.
+             * 아직 그 수를 받지 못했으면 **잠근 채로 둔다**.
+             *
+             * 잠긴 사유는 화면에 글로 늘 세워 두지 않는다(사용자 지시 · #361). 보조기술에는 그대로
+             * 잇는다 — 비활성 단추는 포커스를 받지 못해 사유를 따로 읽힐 길이 없다.
+             *
+             * 위치: 목록 제목 줄 오른쪽, 최신순 단추 왼쪽(같은 모양 · 크기 · 사용자 지시 2026-12-05).
+             */}
+            <Button
+              variant="outlined"
+              size="sm"
+              className="notification-sort-button"
+              leadingIcon={<Icon name="done_all" size={16} />}
+              disabled={markAllReadReason !== undefined}
+              loading={markAllRead.isSubmitting}
+              aria-describedby={markAllReadReason === undefined ? undefined : markAllReasonId}
+              onClick={markAllRead.markAllRead}
+            >
+              {t.actions.markAllRead}
+            </Button>
+            {markAllReadReason !== undefined && (
+              <span id={markAllReasonId} className="visually-hidden">
+                {markAllReadReason}
+              </span>
+            )}
+
+            {/* 누를 때마다 최신순 ↔ 오래된순. 보이는 글자가 지금 차례다. */}
+            <Button
+              variant="outlined"
+              size="sm"
+              aria-label={`${t.sort.label}: ${order === 'desc' ? t.sort.newest : t.sort.oldest}`}
+              className="notification-sort-button"
+              leadingIcon={<Icon name="swap_vert" size={16} />}
+              onClick={() => {
+                setOrder((current) => (current === 'desc' ? 'asc' : 'desc'));
+              }}
+            >
+              {order === 'desc' ? t.sort.newest : t.sort.oldest}
+            </Button>
+          </div>
         </div>
         {/* 실패했으면 목록도 빈 상태도 내지 않는다 — 위 배너가 그 자리를 맡는다. */}
         {!list.isError && (

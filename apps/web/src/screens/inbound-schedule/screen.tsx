@@ -2,7 +2,6 @@ import { messages } from '@omf-mes/i18n';
 import { useMemo } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
-import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { plantToday } from '../../patterns/plant-time';
 import {
   PaneListHead,
@@ -11,11 +10,7 @@ import {
   usePaneSplit,
 } from '../../patterns/po-board';
 import { useSession } from '../../patterns/session';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { toWebAccess } from '../../patterns/web-access';
 import { excessTabHref, readLegacyExcessEntry, type ExcessEntry } from './excess-entry';
 import { excessesByLine } from './excess-match';
@@ -55,7 +50,6 @@ import {
   isProgressUnavailable,
   useInboundLotFirstLot,
   useInboundProgress,
-  useInboundStageCounts,
 } from './progress-queries';
 import { QuickLookupBar, QuickToggles } from './quick-lookup-bar';
 import { toPageView } from './pagination';
@@ -70,7 +64,6 @@ import { LineTable } from './line-table';
 import { OrderTable } from './order-table';
 import { usePurchaseOrderLines, usePurchaseOrderSummaries } from './queries';
 import { progressByLine } from './stage';
-import { StageChips } from './stage-chips';
 import type {
   InboundScheduleLine,
   PurchaseOrderSummary,
@@ -189,23 +182,12 @@ export const InboundScheduleScreen = () => {
     onToggle: split.toggleCollapsed,
     collapseLabel: t.listCollapse,
     expandLabel: t.listExpand,
+    detail: split.detail,
+    layout: layout.control,
     count: list.data?.page.total,
   };
   const rows = list.data?.items ?? EMPTY_ROWS;
 
-  /*
-   * 탭 줄 칩의 묶음별 LOT 수(C-17 머리 건수) — 목록과 같은 조건이되 **쪽과 단계 조건은 빼고** 센다. 칩은 조건 전체의 수를
-   * 말해야 하고, 단계 칩을 눌러 좁힌 뒤에도 다른 칩의 수가 남아 있어야 옮겨 갈 수 있다. 서버가 모르면(404) 칩을 세우지 않는다.
-   */
-  const stageCounts = useInboundStageCounts(
-    lotEntry === null && periodReason === null
-      ? {
-          ...(filters.overdueOnly ? {} : toPeriodQuery(period)),
-          ...toFilterQuery({ ...filters, stage: '', sort: null }),
-        }
-      : null,
-  );
-  const stageAvailable = stageCounts.isSuccess && !isProgressUnavailable(stageCounts.error);
   const pageView = toPageView(list.data?.page ?? { page, size: 0, total: 0 }, rows.length);
 
   /*
@@ -280,24 +262,6 @@ export const InboundScheduleScreen = () => {
     );
   };
 
-  /*
-   * 단계 칩 — 탭 막대 오른쪽(셸의 일 단추 자리). 누르면 그 묶음의 LOT 이 있는 발주만 남는다(조건이 바뀌니 첫 쪽으로).
-   * 서버가 묶음 수를 셀 수 없으면(404·403) 세우지 않는다 — 조건·머리 건수·행 칩은 같은 기준이어야 한다(C-17).
-   */
-  const hubActions = useHubActionsTarget();
-  const stageChips =
-    stageAvailable && stageCounts.data !== undefined ? (
-      <div className="po-board-bar-tools">
-        <StageChips
-          counts={stageCounts.data.counts}
-          active={filters.stage}
-          onChange={(next) => {
-            applyQuery(period, { ...filters, stage: next });
-          }}
-        />
-      </div>
-    ) : null;
-
   /** 발주를 고른다 — 조건·쪽은 그대로 두고 `po` 만 바꾼다. 앞 발주의 입고 결과·실패는 걷는다. */
   const selectOrder = (purchaseOrderId: number): void => {
     const next = toSearchParams(period, filters, page, fallbackPeriod, pageSize);
@@ -318,15 +282,6 @@ export const InboundScheduleScreen = () => {
 
   return (
     <>
-      {/*
-       * 이름 「입고 관리」와 「초과분 발주 연결」은 셸의 탭 막대가 세운다(2026-10-28 탭 묶음). 단계 칩은 그 막대 오른쪽 자리에
-       * 넣는다 — 셸이 자리를 그리지 않았으면(화면만 그린 시험) 서지 않는다.
-       */}
-      {hubActions !== null && stageChips !== null && (
-        <HubActions target={hubActions}>{stageChips}</HubActions>
-      )}
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
-
       {/* 조회 실패는 빈 상태로 오인시키지 않는다 — 「없습니다」로 내면 자료가 없는 줄 안다. */}
       {list.isError && (
         <LoadErrorBanner

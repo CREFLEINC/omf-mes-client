@@ -336,13 +336,13 @@ export const RequestView = ({
                     />
                   </td>
                   <td>{line.uomCode}</td>
-                  <td className="is-number">
+                  <td data-align="end" className="is-number">
                     {usable === null ? t.common.none : formatQty(usable)}
                   </td>
-                  <td className="is-number">
+                  <td data-align="end" className="is-number">
                     {free === undefined ? t.common.none : formatQty(free)}
                   </td>
-                  <td>
+                  <td data-align="center">
                     <Button
                       variant="text"
                       size="sm"

@@ -65,14 +65,13 @@ export const DetailPane = ({
   const columns: Column<NonconformanceLotRow>[] = [
     {
       key: 'lotNo',
-      align: 'center',
       width: '260px',
       header: t.fields.lotNo,
       render: (row) => row.lotNoText,
     },
     {
       key: 'qty',
-      align: 'center',
+      align: 'end',
       width: '110px',
       header: t.fields.qty,
       render: (row) => `${row.affectedQtyText}${unitOf(row.uomId)}`,

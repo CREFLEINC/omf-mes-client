@@ -110,9 +110,9 @@ export const ShortageView = ({ data, isPending, isError, error, onRetry }: Short
                 <span className="material-issue-status-code">{row.itemCode}</span>
               </td>
               <td>{row.itemName}</td>
-              <td>0</td>
-              <td>—</td>
-              <td>
+              <td data-align="end">0</td>
+              <td data-align="end">—</td>
+              <td data-align="end">
                 <Chip size="sm" status="error">
                   {`${formatQty(row.shortageQty)} ${row.uomCode}`}
                 </Chip>
@@ -163,9 +163,9 @@ export const ShortageView = ({ data, isPending, isError, error, onRetry }: Short
                 <span className="material-issue-status-code">{row.itemCode}</span>
               </td>
               <td>{row.itemName}</td>
-              <td>{formatQty(row.availableQty)}</td>
-              <td>{formatQty(row.plannedQty)}</td>
-              <td>
+              <td data-align="end">{formatQty(row.availableQty)}</td>
+              <td data-align="end">{formatQty(row.plannedQty)}</td>
+              <td data-align="end">
                 <Chip size="sm" status="warning">
                   {formatQty(row.shortageQty)}
                 </Chip>

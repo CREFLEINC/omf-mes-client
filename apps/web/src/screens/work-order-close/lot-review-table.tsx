@@ -71,15 +71,23 @@ export const LotReviewTable = ({
         return (
           <tr key={lot.lotId}>
             <td className="is-mono">{lot.lotNo}</td>
-            <td className="is-number">{formatQtyNumber(lot.issuedQty)}</td>
-            <td className="is-number">{formatQtyNumber(lot.fieldReturnQty)}</td>
-            <td className="is-number">{formatQtyNumber(lot.warehouseReturnQty)}</td>
-            <td className="is-number">{formatQtyNumber(lot.scrappedQty)}</td>
-            <td className="is-number">
+            <td className="is-number" data-align="end">
+              {formatQtyNumber(lot.issuedQty)}
+            </td>
+            <td className="is-number" data-align="end">
+              {formatQtyNumber(lot.fieldReturnQty)}
+            </td>
+            <td className="is-number" data-align="end">
+              {formatQtyNumber(lot.warehouseReturnQty)}
+            </td>
+            <td className="is-number" data-align="end">
+              {formatQtyNumber(lot.scrappedQty)}
+            </td>
+            <td className="is-number" data-align="end">
               <b>{formatQtyNumber(lot.remainingQty)}</b>
             </td>
             {scanProcess && (
-              <td>
+              <td data-align="center">
                 <Chip
                   variant="status"
                   size="sm"
@@ -95,7 +103,7 @@ export const LotReviewTable = ({
                 </Chip>
               </td>
             )}
-            <td>
+            <td data-align="center">
               <span className="work-order-final-close-acts">
                 {actions.map((action) => (
                   <Button

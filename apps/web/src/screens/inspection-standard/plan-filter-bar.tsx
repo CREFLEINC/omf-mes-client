@@ -16,6 +16,7 @@ import { FieldLabel } from './field-label';
 import { clearFilter, toFilterChips } from './filters';
 import { useItemNameLabels } from './queries';
 import type { PlanFilters } from './types';
+import { usageOf, withUsage, type PlanUsage } from './usage';
 
 const t = messages.inspectionStandard;
 
@@ -56,6 +57,7 @@ export const PlanFilterBar = ({
   const typeSelectId = useId();
   const statusSelectId = useId();
   const itemSelectId = useId();
+  const usageSelectId = useId();
   /*
    * 품목은 위 줄 사업부의 공장 것에서만 찾는다(사용자 지시 2026-11-27) — 목록(서버 #1169) · 품목 · BOM · 라우팅과 같다.
    * 사업부를 바꾸면 고른 품목 조건은 화면이 푼다(`screen.tsx`).
@@ -107,7 +109,7 @@ export const PlanFilterBar = ({
   /* 보이지 않는 칸(검색어 · 상태)의 조건만, 차례대로 칩으로 — 보이는 칸의 값을 칩으로 겹쳐 적지 않는다. */
   const appliedChips = toFilterChips(appliedFilters);
   const hiddenChips = FOLDED_KEYS.flatMap((key) => appliedChips.filter((chip) => chip.key === key));
-  /* 사용 여부 칩도 초기화가 되돌리므로 함께 견준다. */
+  /* 사용 유무도 초기화가 되돌리므로 함께 견준다. */
   const isChanged = hasChangedFilters(DEFAULT_PLAN_FILTERS, draft, appliedFilters);
 
   return (
@@ -154,6 +156,27 @@ export const PlanFilterBar = ({
             value={draft.itemId}
             placeholder={t.filters.all}
             onChange={(value) => applyNow({ itemId: value })}
+          />
+        </div>
+
+        {/*
+         * 사용 유무 — 처음은 「사용」(사용 중지한 기준은 숨김). 고르면 바로 조회한다. 탭 줄 오른쪽 「사용 N · 미사용 N」 칩에서
+         * 옮겼다(사용자 지시 2026-12-04 — 모든 화면의 상태 건수 칩을 걷고 거르기는 조회 조건으로).
+         */}
+        <div className="field-cell">
+          <FieldLabel htmlFor={usageSelectId} label={t.filters.usageSelect} />
+          <Select
+            id={usageSelectId}
+            options={[
+              { value: 'all', label: t.filters.all },
+              { value: 'active', label: t.filters.usageActive },
+              { value: 'inactive', label: t.filters.usageInactive },
+            ]}
+            value={usageOf(draft)}
+            onChange={(value) => {
+              const next = withUsage(draft, value as PlanUsage);
+              applyNow({ includeInactive: next.includeInactive, inactiveOnly: next.inactiveOnly });
+            }}
           />
         </div>
 

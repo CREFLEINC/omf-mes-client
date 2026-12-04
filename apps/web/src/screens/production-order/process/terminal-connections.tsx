@@ -200,7 +200,7 @@ export const TerminalConnections = ({
                   {links.map(({ terminal, process }) => (
                     <tr key={terminal.terminalId}>
                       <td>{terminal.terminalCode}</td>
-                      <td>
+                      <td data-align="center">
                         {terminal.terminalTypeCode === 'POP'
                           ? '고정 단말 (POP)'
                           : terminal.terminalTypeCode === 'MOBILE'
@@ -238,7 +238,7 @@ export const TerminalConnections = ({
                           '미연결'
                         )}
                       </td>
-                      <td>
+                      <td data-align="center">
                         <UsageChip isActive={terminal.isActive} /> /{' '}
                         {terminalStatusText(terminal.statusCode)}
                       </td>
