@@ -265,13 +265,25 @@ describe('AppLayout', () => {
   });
 
   /* 못 닿는 사정은 patterns/online-status.ts 에 적어 두었다. */
-  it('망이 붙어 있어도 서버가 답하지 않으면 오프라인으로 보인다', () => {
+  it('망이 붙어 있어도 서버가 답하지 않으면 서버 연결 오류로 보인다', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     noteServerSilent();
 
     renderLayout('본문 자리');
 
+    expect(screen.getByRole('banner')).toHaveTextContent('서버 연결 오류');
+    expect(screen.getByRole('banner')).not.toHaveTextContent('오프라인');
+  });
+
+  /* 기기 망이 끊기면 서버 쪽 사정과 상관없이 오프라인이다 - 와이파이부터 볼 일이다. */
+  it('기기 망이 끊기면 서버가 답하지 않았어도 오프라인으로 보인다', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    noteServerSilent();
+
+    renderLayout('본문 자리');
+
     expect(screen.getByRole('banner')).toHaveTextContent('오프라인');
+    expect(screen.getByRole('banner')).not.toHaveTextContent('서버 연결 오류');
   });
 
   /*

@@ -7,7 +7,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { exitApp, listenBackButton, runBackStep, useHasBackStep } from '../patterns/back-step';
 import { ConfirmDialog } from '../patterns/confirm-dialog';
 import { keepListboxesInSafeArea } from '../patterns/listbox-safe-area';
-import { useServerReachable } from '../patterns/online-status';
+import { useConnection } from '../patterns/online-status';
 import { ScanFlashHost } from '../patterns/scan-feedback';
 import { ScreenNoticeSlotProvider } from '../patterns/screen-notice';
 import {
@@ -31,7 +31,7 @@ const settings = messages.shellHome.settings;
 const HOME_PATH = '/screens';
 
 const ShellTopbar = () => {
-  const online = useServerReachable();
+  const connection = useConnection();
   const title = useCurrentScreenTitle();
   const compact = useCompactTopbar();
   const { pathname } = useLocation();
@@ -155,13 +155,21 @@ const ShellTopbar = () => {
             />
           )}
           {/* 글자만으로는 멀리서 안 읽힌다. 점의 색이 먼저, 글자가 확인이다. */}
+          {/* 기기 망이 끊긴 것과 서버가 답하지 않는 것을 가른다 - 볼 곳이 다르다(사용자 지시 2026-12-04). */}
           <span
             className={
-              online ? 'mobile-shell__net' : 'mobile-shell__net mobile-shell__net--offline'
+              connection === 'online'
+                ? 'mobile-shell__net'
+                : 'mobile-shell__net mobile-shell__net--offline'
             }
+            data-connection={connection}
           >
             <span className="mobile-shell__net-dot" aria-hidden="true" />
-            {online ? t.online : t.offline}
+            {connection === 'online'
+              ? t.online
+              : connection === 'offline'
+                ? t.offline
+                : t.serverDown}
           </span>
           {/* 한 줄 앱바에는 아래 줄이 없다. 보내지 못한 건수는 제목 줄 끝에 붙인다. */}
           {compact ? <QueueLinks pending={pending} rejected={rejected.length} /> : null}

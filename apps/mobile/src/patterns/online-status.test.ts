@@ -5,6 +5,7 @@ import {
   noteServerAnswered,
   noteServerSilent,
   useOnlineStatus,
+  useProbeWhileSilent,
   useServerReachable,
 } from './online-status';
 
@@ -111,5 +112,107 @@ describe('연결 상태', () => {
     });
 
     expect(result.current).toBe(true);
+  });
+});
+
+describe('못 닿는 동안의 상태 확인', () => {
+  const BASE = 'http://192.168.1.75:3110/api';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setOnline(true);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('닿는 동안에는 보내지 않는다', () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response(null)));
+    renderHook(() =>
+      useProbeWhileSilent(BASE, {
+        intervalMs: 100,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      }),
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  /* 등록 화면처럼 보낼 요청이 없는 화면이 오프라인에 갇히던 자리(2026-12-04). */
+  it('못 닿은 뒤 상태 확인이 답을 받으면 다시 닿는 것으로 돌아온다', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response(null, { status: 503 })));
+    const { result } = renderHook(() => {
+      useProbeWhileSilent(BASE, {
+        intervalMs: 100,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      });
+      return useServerReachable();
+    });
+
+    act(() => {
+      noteServerSilent();
+    });
+    expect(result.current).toBe(false);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+
+    expect(fetchImpl).toHaveBeenCalledWith(`${BASE}/health`, expect.anything());
+    expect(result.current).toBe(true);
+
+    /* 돌아온 뒤에는 더 보내지 않는다. */
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('상태 확인도 못 닿으면 그대로 두고 다음 차례에 다시 보낸다', async () => {
+    const fetchImpl = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+    const { result } = renderHook(() => {
+      useProbeWhileSilent(BASE, {
+        intervalMs: 100,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      });
+      return useServerReachable();
+    });
+
+    act(() => {
+      noteServerSilent();
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(result.current).toBe(false);
+  });
+
+  it('기기가 망에서 떨어져 있으면 보내지 않는다', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response(null)));
+    renderHook(() =>
+      useProbeWhileSilent(BASE, {
+        intervalMs: 100,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      }),
+    );
+
+    act(() => {
+      noteServerSilent();
+    });
+    setOnline(false);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

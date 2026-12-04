@@ -74,6 +74,7 @@ export const common: Translated<typeof ko.common> = {
   connection: {
     online: 'Trực tuyến',
     offline: 'Ngoại tuyến',
+    serverDown: 'Mất kết nối máy chủ',
     unsent: (count: number) => `Chờ gửi ${String(count)}`,
     returned: (count: number) => `Gửi thất bại ${String(count)}`,
     stalledTitle: 'Bản ghi đã gửi vẫn chưa được đăng ký',
