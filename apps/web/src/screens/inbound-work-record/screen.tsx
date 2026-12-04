@@ -1,4 +1,4 @@
-import { EmptyState, Icon, Skeleton, Tabs, TextField, useToast } from '@crefle/web-ui';
+import { EmptyState, Icon, Skeleton, TextField, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -154,8 +154,16 @@ export const InboundWorkRecordScreen = () => {
       : [];
 
   const filters = (
-    <section className="iwr-filters filter-field-surface" aria-label={t.filters.label}>
+    <section className="pane iwr-filters filter-field-surface" aria-label={t.filters.label}>
       <div className="iwr-filter-row">
+        {/* 마감 승인 대기 · 진행 · 최종 마감 — 탭이 아니라 조회 조건에서 고른다(사용자 지시 2026-12-05). 건수는 달지 않는다. */}
+        <Select
+          fitValue
+          aria-label={t.views.label}
+          value={view}
+          options={VIEWS.map((key) => ({ value: key, label: viewName(key) }))}
+          onChange={(value) => update({ view: value, open: null })}
+        />
         <DateRangeFields
           hideLabels
           startLabel={t.filters.periodFrom}
@@ -243,22 +251,17 @@ export const InboundWorkRecordScreen = () => {
   return (
     <div className="iwr">
       {filters}
-      <Tabs
-        className="iwr-view-tabs"
-        aria-label={t.views.label}
-        value={view}
-        onChange={(next) => update({ view: next, open: null })}
-        items={VIEWS.map((key) => ({
-          value: key,
-          label: viewName(key),
-          badge:
-            lists[key].data === undefined ? undefined : (
-              <span className="iwr-tab-count">{String(rowsOf(key).length)}</span>
-            ),
-          content: null,
-        }))}
-      />
-      {table()}
+      <section className="pane iwr-list-pane" aria-label={t.list.label}>
+        <div className="po-board-list-head">
+          <h2 className="pane-title">{t.list.label}</h2>
+          {current.data !== undefined && (
+            <span className="po-board-list-count">
+              {messages.common.paneList.count(rows.length)}
+            </span>
+          )}
+        </div>
+        {table()}
+      </section>
 
       {openId !== null && finalizing === null && (
         <DetailPanel

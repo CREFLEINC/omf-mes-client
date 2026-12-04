@@ -1291,7 +1291,10 @@ describe('appRouter — W/O 마감의 진입 경로', () => {
     expect(
       screen.queryByRole('heading', { level: 1, name: messages.workOrderClose.title }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: '탐색 경로' })).not.toBeInTheDocument();
+    /* 탐색 경로는 W/O 진행현황 조회와 같이 맨 위에 둔다(사용자 지시 2026-12-05). */
+    expect(screen.getByRole('navigation', { name: '탐색 경로' })).toHaveTextContent(
+      messages.workOrderClose.title,
+    );
     const pane = screen.getByRole('region', { name: messages.workOrderClose.candidateList.pane });
     expect(await within(pane).findByRole('button', { name: 'SYN-WO-9701 선택' })).toBeVisible();
     expect(await within(pane).findByText(/합성 마감 품목/)).toBeVisible();
@@ -1764,9 +1767,8 @@ describe('appRouter — 작업 캘린더 설정의 진입 경로', () => {
     renderRoutedApp('/equipment/work-calendar', workCalendarRoutes());
 
     /* 탭 묶음 밖 한 화면이라 경로가 선다 — 큰 제목은 세우지 않는다(다른 단독 화면과 같다). */
-    expect(
-      await screen.findByRole('navigation', { name: messages.common.shell.breadcrumb }),
-    ).toHaveTextContent('작업 캘린더 설정');
+    /* 크럼블은 두지 않는다(사용자 지시 2026-12-05). */
+    expect(screen.queryByRole('navigation', { name: messages.common.shell.breadcrumb })).toBeNull();
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
   });
 

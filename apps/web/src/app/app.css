@@ -5721,12 +5721,15 @@ dialog.routing-history-dialog {
   flex: 1 1 auto;
   min-width: 0;
 }
-/* 상태 라디오와 같은 줄에 나란히(사용자 지시 2026-12-05) — 이름 · 숫자를 가로로, 글자는 라디오와 같은 body-sm. */
+/*
+ * 상태 라디오 바로 뒤에 붙여 한 줄로(사용자 지시 2026-12-05) — 외곽선 · 바탕 없이, 라디오 묶음과 KPI 사이 · KPI 사이를
+ * 세로 구분선으로 가른다. 이름 · 숫자는 가로, 글자는 라디오와 같은 body-sm.
+ */
 .work-order-progress-kpis {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
+  justify-content: flex-start;
+  gap: var(--space-2) 0;
   margin: 0;
 }
 .work-order-progress-kpi {
@@ -5735,10 +5738,11 @@ dialog.routing-history-dialog {
   align-items: baseline;
   gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--outline-variant);
-  border-radius: 8px;
-  background: var(--surface);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-left: 1px solid var(--outline-variant);
+  border-radius: 0;
+  background: none;
   font: var(--type-body-sm);
   letter-spacing: var(--type-body-sm-tracking);
 }
@@ -5758,10 +5762,7 @@ dialog.routing-history-dialog {
   font-size: inherit;
   font-weight: 500;
 }
-.work-order-progress-kpi.is-alert {
-  border-color: var(--semantic-error);
-  background: var(--semantic-error-container);
-}
+
 .work-order-progress-kpi.is-alert > dt,
 .work-order-progress-kpi.is-alert > dd > small {
   color: var(--semantic-error-text);
@@ -7999,7 +8000,9 @@ dialog.routing-history-dialog {
   border-radius: var(--radius-sm);
   background: none;
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  /* 집계 기준 글자 12px(사용자 지시 2026-12-05). */
+  font-size: 12px;
+  line-height: 1.5;
   cursor: pointer;
 }
 
@@ -8037,10 +8040,7 @@ dialog.routing-history-dialog {
 }
 
 .inspection-results-refresh .inspection-results-refresh-button {
-  height: var(--control-height-md);
-  border-radius: var(--radius-sm);
-  color: var(--on-surface);
-  box-shadow: inset 0 0 0 1px var(--outline);
+  color: var(--on-surface-muted);
 }
 
 /* 합격 수량 초록 · 불합격 수량 빨강(2026-10-30 시안). */
@@ -39832,17 +39832,14 @@ body:has(
 .iwr {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
+  gap: var(--app-block-gap);
 }
 
 /* 조건 상자 — 보이는 줄 · 「조건 더보기」에 접힌 줄 · 접힌 조건 칩을 위아래로 담는다(C-6). */
 .iwr-filters {
   display: grid;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  padding: var(--space-3);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
+  margin-bottom: 0;
 }
 
 .iwr-filter-row {
@@ -44262,8 +44259,8 @@ body:has(
 .inspection-standard-search
   > .filter-bar:first-child
   > .field-cell.inspection-standard-item-filter {
-  flex: 1 1 176px;
-  max-width: 30rem;
+  /* 늘어나지 않는다 — 칸 사이 간격이 일정하게(사용자 지시 2026-12-05). */
+  flex: 0 0 15rem;
 }
 
 /*
@@ -49104,7 +49101,7 @@ dialog.replenishment-receive-dialog {
  * 공통 윗여백(24px)에서 12px 를 당기고, 조회 상자와는 8px.
  */
 .section-heading-row.production-order-heading {
-  margin-top: calc(var(--space-3) * -1);
+  margin-top: 0;
   margin-bottom: var(--space-2);
 }
 .production-order-heading .production-order-more > .popover-trigger {
@@ -50347,4 +50344,73 @@ main .pane > .filter-bar:has(+ [hidden]:last-child) {
 /* 고른 항목이 없을 때의 상세 상자도 목록 상자와 끝단을 맞춘다 — 창 바닥까지(공지 전달 등 · 사용자 지시 2026-12-05). */
 .list-detail-detail.is-bare > .pane:only-child {
   flex: 1 1 auto;
+}
+
+/* ===== 2026-12-05 세 번째 묶음 ===== */
+
+/* 조회 줄이 두 줄로 접힐 때 줄 사이 위아래 간격 0(사용자 지시 2026-12-05). */
+main .filter-bar.filter-bar.filter-bar {
+  row-gap: 0;
+}
+
+/* 사이드바 메뉴 사이 간격을 2px 씩 줄인다(묶음 사이 8 → 6, 묶음 안 항목 4 → 2). */
+nav[class*='_sidebar_'] > [class*='_list_'] {
+  gap: 6px;
+}
+
+.nav-group-items:not(:empty) {
+  gap: 2px;
+}
+
+/* 통합 대시보드 탭 위 여백 4 → 0. 오른쪽 조건 단추 줄 높이도 같이 줄인다. */
+.dash-tabs > [role='tablist'] {
+  padding-top: 0;
+}
+
+.dashboard-filter-pane {
+  height: var(--control-height-md);
+}
+
+/* 생산라인 관리 맨 위 탭 — 라우팅 관리의 탭 줄(`.hub-tab`)과 같은 모양: 글자 label-lg, 켜진 탭은 굵은 밑줄 · primary 글자. */
+.equipment-master-view-tabs > [role='tablist'] {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: inset 0 -1px 0 var(--outline-variant);
+}
+
+.equipment-master-view-tabs > [role='tablist'] > [role='tab'] {
+  height: auto;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: none;
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  letter-spacing: var(--type-label-lg-tracking);
+  box-shadow: none;
+}
+
+.equipment-master-view-tabs > [role='tablist'] > [role='tab'][aria-selected='true'] {
+  color: var(--primary-text);
+  box-shadow: inset 0 -2px 0 var(--primary-text);
+}
+
+/* 검사 조회·판정(IQC · PQC · OQC) 조회 상자 — 칸 · 단추 32px, 상자 78px(사용자 지시 2026-12-05). */
+.pane.iqc-inspection-search,
+.pane.pqc-web-search,
+.pane.oqc-inspection-search {
+  --control-height-md: var(--control-height-sm);
+  padding: var(--app-pane-pad);
+}
+
+/* 자재 관리 LOT 발행 조회 상자 아래 여백 0(사용자 지시 2026-12-05) — 품목 · BOM 정보(10px)는 그대로. */
+.board-frame-above:has(> .po-board-filter:only-child):not(:has(.item-master-filter)) {
+  margin-bottom: 0;
+}
+
+/* 작업계획 기간 두 칸 — 날짜를 고르기 전 · 후에 폭이 달라지지 않게 선택기를 칸 폭(156px)에 꽉 채운다(사용자 지시 2026-12-05). */
+.filter-bar.erp-wo-filter-bar > .date-range-fields > .field-cell > :not(.field-label),
+.filter-bar.erp-wo-filter-bar > .date-range-fields > .field-cell > :not(.field-label) > button {
+  width: 100%;
+  min-width: 0;
 }

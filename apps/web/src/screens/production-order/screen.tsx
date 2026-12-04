@@ -11,7 +11,6 @@ import {
   Breadcrumb,
   Button,
   EmptyState,
-  Icon,
   SkeletonText,
   type Column,
 } from '@crefle/web-ui';
@@ -22,7 +21,6 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { formatShortDate } from '../../patterns/date-display';
 import { FitLine } from '../../patterns/fit-line';
 import { BulkResult, type BulkResultFilter } from '../../patterns/bulk-result';
-import { PopoverButton } from '../../patterns/popover-button';
 import { PageNav } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { SelectableTable } from '../../patterns/selectable-table';
@@ -338,34 +336,18 @@ export const ProductionOrderScreen = ({
        * `PageHeader` 는 제목이 필수라 쓰지 않고 경로를 그대로 둔다 — 머리 안에서도 경로는 블록 하나라 모양이 같다.
        */}
       <div className="section-heading-row production-order-heading">
-      <Breadcrumb
-        items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
-        aria-label={messages.common.shell.breadcrumb}
-      />
-          <PopoverButton
-            className="production-order-more"
-            trigger={
-              <>
-                더보기 <Icon name="expand_more" size={16} aria-hidden />
-              </>
-            }
-          >
-            {(close) => (
-              <Button
-                variant="text"
-                onClick={() => {
-                  close();
-                  setCreateInternalOpen(true);
-                }}
-              >
-                생산 오더 직접 등록
-              </Button>
-            )}
-          </PopoverButton>
+        <Breadcrumb
+          items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
+          aria-label={messages.common.shell.breadcrumb}
+        />
       </div>
       {createInternalOpen && (
         <CreateInternalOrderDialog
-          plants={session?.scopes.length && !plants.truncated ? plants.entries.filter((entry) => entry.isActive !== false) : []}
+          plants={
+            session?.scopes.length && !plants.truncated
+              ? plants.entries.filter((entry) => entry.isActive !== false)
+              : []
+          }
           plantUnavailableMessage={
             plants.isLoading
               ? '담당 공장을 확인하고 있습니다.'
@@ -383,13 +365,10 @@ export const ProductionOrderScreen = ({
       <section className="pane erp-wo-filter-pane filter-field-surface" aria-label={t.filters.pane}>
         <WorklistFilterBar
           applied={{ ...filters, plant }}
-          stateOptions={stateFilters.map((entry) => ({
-            value: entry.state,
-            label:
-              entry.count === undefined ? entry.name : `${entry.name} ${quantity(entry.count)}건`,
-          }))}
-          plantOptions={plants.entries.map(({ value, label }) => ({ value, label }))}
+          /* 처리 상태 선택지는 이름만 — 이름 뒤 건수는 달지 않는다(사용자 지시 2026-12-05). */
+          stateOptions={stateFilters.map((entry) => ({ value: entry.state, label: entry.name }))}
           plantLocked={lockedPlant !== undefined}
+          onCreateInternal={() => setCreateInternalOpen(true)}
           onSearch={(draft) => apply({ ...filters, ...draft, page: 1 })}
           onReset={() => apply({ ...DEFAULT_WORKLIST_FILTERS, order: filters.order })}
         />

@@ -67,9 +67,8 @@ describe('W-01-16 최종 마감', () => {
     expect(post?.body).toEqual({ versionNo: READY.versionNo, acknowledgeUnallocated: true });
     /* 결과: 「최종 마감」 보기로 옮긴다. */
     await waitFor(() =>
-      expect(screen.getByRole('tab', { name: new RegExp(t.views.final) })).toHaveAttribute(
-        'aria-selected',
-        'true',
+      expect(screen.getByRole('combobox', { name: t.views.label })).toHaveTextContent(
+        t.views.final,
       ),
     );
   });

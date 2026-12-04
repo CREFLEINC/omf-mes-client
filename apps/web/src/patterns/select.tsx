@@ -119,16 +119,18 @@ export const Select = forwardRef<
      * (`patterns/fit-select-value.ts` · 사용자 지시 2026-11-30).
      */
     fitValue?: boolean;
+    /** 선택지가 5개를 넘어도 검색창을 켜지 않는 순수 선택 칸(작업계획 처리 상태 · 사용자 지시 2026-12-05). */
+    plain?: boolean;
   }
 >(function Select(
-  { searchable = false, searchPlaceholder, fitValue = false, ...props },
+  { searchable = false, searchPlaceholder, fitValue = false, plain = false, ...props },
   forwardedRef,
 ) {
   const ref = useFitSelectValue(forwardedRef, fitValue);
   const fallbackId = useId();
   const triggerId = props.id ?? fallbackId;
   useCloseOnTriggerMove(triggerId);
-  return searchable || countOptions(props.options) > SEARCH_THRESHOLD ? (
+  return searchable || (!plain && countOptions(props.options) > SEARCH_THRESHOLD) ? (
     <SearchableSelect
       {...props}
       id={triggerId}

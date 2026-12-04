@@ -24,16 +24,12 @@ const rowOf = async (inboundLotNo: string) => {
 const drawer = (inboundLotNo: string) => screen.findByRole('dialog', { name: inboundLotNo });
 
 describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
-  it('US8-1 보기 탭 셋에 수가 서고, 마감 승인 대기 행에 P/O 매칭 요약 · 초과 · P/O 없음 강조 · 자동 마감 · 입하/입고 수량이 선다', async () => {
+  it('US8-1 보기 선택칸에 마감 승인 대기가 서고, 마감 승인 대기 행에 P/O 매칭 요약 · 초과 · P/O 없음 강조 · 자동 마감 · 입하/입고 수량이 선다', async () => {
     setup();
 
     const row = await rowOf(READY.inboundLotNo);
-    expect(screen.getByRole('tab', { name: new RegExp(`${t.views.ready}\\s*1`) })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(screen.getByRole('tab', { name: new RegExp(`${t.views.prog}\\s*2`) })).toBeVisible();
-    expect(screen.getByRole('tab', { name: new RegExp(`${t.views.final}\\s*1`) })).toBeVisible();
+    /* 마감 승인 대기 · 진행 · 최종 마감은 조회 조건 선택칸이다(사용자 지시 2026-12-05). */
+    expect(screen.getByRole('combobox', { name: t.views.label })).toHaveTextContent(t.views.ready);
 
     expect(within(row).getByText('0031/10: 300')).toBeVisible();
     const excess = within(row).getByText('0012/10: 1,575 (초과 75)');
@@ -73,7 +69,8 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
     );
     expect(readyCall).toBeDefined();
 
-    await user.click(screen.getByRole('tab', { name: new RegExp(t.views.prog) }));
+    await user.click(screen.getByRole('combobox', { name: t.views.label }));
+    await user.click(screen.getByRole('option', { name: t.views.prog }));
 
     const row = await rowOf(IQC_PENDING.inboundLotNo);
     expect(within(row).getByText(t.blockers.IQC_IN_PROGRESS(2))).toBeVisible();
@@ -139,7 +136,7 @@ describe('W-01-16 입하/입고 작업 기록 — 상세', () => {
 
     expect(await drawer(IQC_PENDING.inboundLotNo)).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(t.views.prog),
+      expect(screen.getByRole('combobox', { name: t.views.label })).toHaveTextContent(t.views.prog),
     );
   });
 

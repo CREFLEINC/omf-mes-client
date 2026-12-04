@@ -196,13 +196,13 @@ export const ResultOverview = ({
         <div className="inspection-results-pane-head">
           {head()}
           {hasPeriod && <AggregationBasis />}
-          <RefreshStatus updatedAt={list.dataUpdatedAt} />
+          <RefreshStatus />
         </div>
       ) : (
         head(
           <>
             {hasPeriod && <AggregationBasis />}
-            <RefreshStatus updatedAt={list.dataUpdatedAt} />
+            <RefreshStatus />
           </>,
         )
       )}

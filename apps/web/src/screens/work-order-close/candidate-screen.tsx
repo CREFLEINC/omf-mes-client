@@ -1,4 +1,4 @@
-import { AlertBanner, Button, EmptyState } from '@crefle/web-ui';
+import { AlertBanner, Breadcrumb, Button, EmptyState } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useReducer, useState, type RefObject } from 'react';
@@ -568,6 +568,14 @@ export const WorkOrderCloseCandidateScreen = () => {
   };
   return (
     <div className="work-order-close-workspace">
+      {/* 탐색 경로 — W/O 진행현황 조회와 같이 맨 위에(사용자 지시 2026-12-05). */}
+      <Breadcrumb
+        aria-label={messages.common.shell.breadcrumb}
+        items={[
+          { label: messages.workOrderClose.breadcrumbRoot },
+          { label: messages.workOrderClose.title },
+        ]}
+      />
       <div ref={aboveRef as RefObject<HTMLDivElement>}>
         <WorkOrderCloseFilterBar
           appliedFilters={state.appliedFilters}
