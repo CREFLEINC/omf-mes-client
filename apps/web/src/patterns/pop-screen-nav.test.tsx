@@ -16,6 +16,7 @@ type TerminalWorkCounts = components['schemas']['TerminalWorkCounts'];
 const nav = messages.popChrome.nav;
 const remaining = messages.popChrome.remaining;
 const header = messages.popChrome.header;
+const settingsText = messages.popChrome.settingsScreen;
 
 const SESSION = {
   userId: 1001,
@@ -50,7 +51,6 @@ const setup = (
     route?: string;
     plantId?: number | null;
     extra?: Parameters<typeof createStubFetch>[0];
-    onReRegister?: () => void;
     onLogin?: () => void;
   } = {},
 ) => {
@@ -63,11 +63,7 @@ const setup = (
         plantId: options.plantId ?? null,
       }}
     >
-      <PopScreenNav
-        terminalCode="POP-OA-01"
-        onReRegister={options.onReRegister}
-        onLogin={options.onLogin}
-      />
+      <PopScreenNav terminalCode="POP-OA-01" onLogin={options.onLogin} />
       <Here />
     </PopIdentityProvider>,
     {
@@ -384,52 +380,30 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(stamp()).toBeInTheDocument();
   });
 
-  it('[종료]는 설정 메뉴 안에 있고 확인 창을 거친다 — [취소]는 닫기만, [종료]는 POP 앱이면 앱 종료, 아니면 창 닫기', async () => {
-    const user = userEvent.setup();
-    setup();
-    const exit = messages.popChrome.exit;
-    const close = vi.spyOn(window, 'close').mockImplementation(() => undefined);
-    const openExit = async () => {
-      await user.click(screen.getByRole('button', { name: messages.popChrome.settings }));
-      await user.click(screen.getByRole('menuitem', { name: exit.button }));
-    };
+  it('맨 위 줄에는 톱니도 [종료]도 없다 — [프로그램 종료]는 설정 › 단말에 있다', () => {
+    setup({ route: '/pop/settings' });
 
-    /* 맨 위 줄에는 [종료]가 바로 서지 않는다 — 톱니 [설정] 안에 있다(사용자 지시 2026-11-23). */
-    expect(screen.queryByRole('button', { name: exit.button })).toBeNull();
-    await openExit();
-    const dialog = screen.getByRole('dialog', { name: exit.title });
-    expect(within(dialog).getByText(exit.body)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: '취소' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(close).not.toHaveBeenCalled();
+    expect(document.querySelector('.pop-nav-top [aria-haspopup="menu"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: messages.popChrome.exit.button })).toBeNull();
+    expect(screen.queryByRole('button', { name: settingsText.exit })).toBeNull();
+  });
 
-    /* 브라우저 — 셸 통로가 없으면 창 닫기. */
-    await openExit();
-    await user.click(
-      within(screen.getByRole('dialog', { name: exit.title })).getByRole('button', {
-        name: exit.confirm,
-      }),
+  it('프린터 아이콘은 사번 단추 바로 오른쪽, 새로고침 왼쪽에 선다', () => {
+    renderWithProviders(
+      <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, workerNo: null }}>
+        <PopScreenNav terminalCode="POP-OA-01" printer={<button type="button">프린터</button>} />
+      </PopIdentityProvider>,
+      { fetch: createStubFetch([]) },
     );
-    expect(close).toHaveBeenCalledTimes(1);
 
-    /* POP 앱(Electron) — 셸의 앱 종료를 부르고 창 닫기는 하지 않는다. */
-    const quit = vi.fn(() => Promise.resolve());
-    const carrier = globalThis as { pop?: unknown };
-    const before = carrier.pop;
-    carrier.pop = { app: { quit } };
-    try {
-      await openExit();
-      await user.click(
-        within(screen.getByRole('dialog', { name: exit.title })).getByRole('button', {
-          name: exit.confirm,
-        }),
-      );
-      expect(quit).toHaveBeenCalledTimes(1);
-      expect(close).toHaveBeenCalledTimes(1);
-    } finally {
-      carrier.pop = before;
-      close.mockRestore();
-    }
+    const top = document.querySelector('.pop-nav-top');
+    const order = [...(top?.children ?? [])].map((element) => element.className);
+    const login = order.findIndex((name) => name.includes('pop-nav-top__login'));
+    const printer = order.findIndex((name) => name === 'pop-nav-top__printer');
+    const refresh = order.findIndex((name) => name.includes('pop-nav-top__icon-button'));
+    expect(login).toBeGreaterThanOrEqual(0);
+    expect(printer).toBeGreaterThan(login);
+    expect(refresh).toBeGreaterThan(printer);
   });
 
   /*
@@ -544,81 +518,50 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(screen.getByText('지금: /pop/home')).toBeInTheDocument();
   });
 
-  /*
-   * 사용자 지시 2026-11-20(#334) — [단말 재등록]은 사번 입력 중에만 · 잠그지 않는다.
-   * 사용자 지시 2026-11-23 — 맨 위 줄에 바로 두지 않고 톱니 [설정] 메뉴 안, [종료] 바로 위에 둔다.
-   */
-  it('사번이 없으면 설정 메뉴 안 [종료] 바로 위에 [단말 재등록]이 서고 눌린다', async () => {
+  /* 사용자 지시 2026-12-04 — 톱니 메뉴를 없애고 묶음 줄 오른쪽 [설정]으로. 사번이 없어도 열린다. */
+  it('묶음 줄 [설정]은 사번이 없어도 눌리고 설정 화면(프린터 탭)으로 간다', async () => {
     const user = userEvent.setup();
-    const onReRegister = vi.fn();
-    setup({ route: '/pop/home', workerNo: null, onReRegister });
+    setup({ route: '/pop/home', workerNo: null });
 
+    const settings = screen.getByRole('button', { name: settingsText.title });
+    expect(settings).toBeEnabled();
+    await user.click(settings);
+    expect(screen.getByText('지금: /pop/settings')).toBeInTheDocument();
+    expect(settings).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('설정 화면의 탭 줄은 [프린터] [단말]이고, 누르면 그 탭으로 바꾼다', async () => {
+    const user = userEvent.setup();
+    setup({ route: '/pop/settings' });
+
+    const tabs = screen.getByRole('navigation', { name: settingsText.tabsLabel });
+    const names = within(tabs)
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+    expect(names).toEqual([settingsText.tabs.printer, settingsText.tabs.terminal]);
+    expect(within(tabs).getByRole('button', { name: settingsText.tabs.printer })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await user.click(within(tabs).getByRole('button', { name: settingsText.tabs.terminal }));
+    expect(screen.getByText('지금: /pop/settings?tab=terminal')).toBeInTheDocument();
+    expect(within(tabs).getByRole('button', { name: settingsText.tabs.terminal })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('맨 위 줄에 톱니 · [단말 재등록] · [라벨지 설정]이 없다 — 설정 화면으로 옮겼다', () => {
+    setup({ route: '/pop/home', workerNo: null });
+
+    /* 「설정」 단추는 묶음 줄의 것 하나뿐이다. */
+    expect(screen.getAllByRole('button', { name: settingsText.title })).toHaveLength(1);
+    expect(document.querySelector('.pop-nav-top [aria-haspopup="menu"]')).toBeNull();
     expect(
       screen.queryByRole('button', { name: messages.workerAssignment.registration.reRegister }),
     ).toBeNull();
-    await user.click(screen.getByRole('button', { name: messages.popChrome.settings }));
-    const button = screen.getByRole('menuitem', {
-      name: messages.workerAssignment.registration.reRegister,
-    });
-    expect(button).toBeEnabled();
-    const exit = screen.getByRole('menuitem', {
-      name: new RegExp(messages.popChrome.exit.button, 'u'),
-    });
-    expect(button.nextElementSibling).toBe(exit);
-    /* 보조 동작 — [종료]와 같은 테두리 버튼(C-3 · C-19: 채움은 주 동작 하나에만). */
-    const look = (element: HTMLElement) =>
-      [...element.classList].filter((name) => name !== 'pop-nav-top__exit').sort();
-    expect(look(button)).toEqual(look(exit));
-    await user.click(button);
-    expect(onReRegister).toHaveBeenCalledOnce();
-    /* 고르면 메뉴가 닫힌다. */
-    expect(screen.queryByRole('menu')).toBeNull();
-  });
-
-  it('사번이 확인되면 설정 메뉴에 [단말 재등록]을 두지 않는다', async () => {
-    const user = userEvent.setup();
-    setup({ onReRegister: vi.fn() });
-
-    await user.click(screen.getByRole('button', { name: messages.popChrome.settings }));
-    expect(
-      screen.queryByRole('menuitem', { name: messages.workerAssignment.registration.reRegister }),
-    ).toBeNull();
-    expect(screen.getByRole('menuitem', { name: messages.popChrome.exit.button })).toBeVisible();
-  });
-
-  /* 사용자 지시 2026-11-24 — 라벨지 설정은 창고 탭이 아니라 톱니 설정 메뉴에, 서버와 무관하게. */
-  it('셸에 라벨지 통로가 있으면 설정 메뉴 맨 위 [라벨지 설정]이 서고 창을 연다', async () => {
-    const user = userEvent.setup();
-    const read = vi.fn(() => new Promise(() => undefined));
-    (window as unknown as { pop: unknown }).pop = {
-      rendition: { save: vi.fn() },
-      labelMedia: { read, save: vi.fn(), calibrate: vi.fn() },
-    };
-    try {
-      setup({ route: '/pop/home', workerNo: null });
-
-      await user.click(screen.getByRole('button', { name: messages.popChrome.settings }));
-      const items = screen.getAllByRole('menuitem');
-      expect(items[0]).toHaveAccessibleName(messages.popChrome.labelMedia.button);
-
-      await user.click(items[0] as HTMLElement);
-      expect(
-        screen.getByRole('dialog', { name: messages.popChrome.labelMedia.title }),
-      ).toBeInTheDocument();
-      expect(read).toHaveBeenCalledOnce();
-    } finally {
-      delete (window as unknown as { pop?: unknown }).pop;
-    }
-  });
-
-  it('셸에 라벨지 통로가 없으면(브라우저) [라벨지 설정]을 두지 않는다', async () => {
-    const user = userEvent.setup();
-    setup({});
-
-    await user.click(screen.getByRole('button', { name: messages.popChrome.settings }));
-    expect(
-      screen.queryByRole('menuitem', { name: messages.popChrome.labelMedia.button }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: messages.popChrome.labelMedia.button })).toBeNull();
   });
 });
 

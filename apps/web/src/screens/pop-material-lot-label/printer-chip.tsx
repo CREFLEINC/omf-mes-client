@@ -23,7 +23,7 @@ const CHIP_STATUS: Record<PrinterStatus, 'success' | 'warning' | 'error'> = {
  * ⭐ 서버 기준 빌드에서는 「꺼짐」을 경고로 낮춘다 — 그 빌드는 셸이 단말 프린터를 대신 답하지 않아 서버
  *    목록의 상태가 실제 프린터와 다를 수 있다(`pop-server-baseline`).
  */
-const chipStatusOf = (status: PrinterStatus): 'success' | 'warning' | 'error' =>
+export const chipStatusOf = (status: PrinterStatus): 'success' | 'warning' | 'error' =>
   status === 'OFFLINE' && isServerBaselineBuild() ? 'warning' : CHIP_STATUS[status];
 
 export interface PrinterChipProps {

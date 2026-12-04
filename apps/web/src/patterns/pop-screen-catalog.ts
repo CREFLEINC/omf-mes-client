@@ -285,3 +285,21 @@ export const POP_ENTRY_SCREEN_PATH = '/pop/home';
  * 거르는 이동 후보)에 담지 않고, 공통 메뉴의 [홈] 단추로만 간다.
  */
 export const POP_HOME_PATH = '/pop/home';
+
+/**
+ * 설정(사용자 지시 2026-12-04) — 프린터 · 단말(서버 연결 · 프로그램 종료 포함). 권한 코드가 없는 단말 설정 화면이라 `POP_SCREENS` 에
+ * 담지 않고, 묶음 줄 오른쪽 [설정]으로만 간다. ⭐ 사번 없이도 열린다 — 서버 주소가 틀리면 사번도 넣을 수 없다.
+ */
+export const POP_SETTINGS_PATH = '/pop/settings';
+
+/** 설정 화면의 하위 탭. 주소의 `?tab=` 값이다 — 없거나 모르는 값이면 첫 탭(프린터). */
+export const POP_SETTINGS_TABS = ['printer', 'terminal'] as const;
+export type PopSettingsTab = (typeof POP_SETTINGS_TABS)[number];
+
+export const popSettingsTabOf = (search: string): PopSettingsTab => {
+  const value = new URLSearchParams(search).get('tab');
+  return POP_SETTINGS_TABS.find((tab) => tab === value) ?? 'printer';
+};
+
+export const popSettingsPath = (tab: PopSettingsTab): string =>
+  tab === 'printer' ? POP_SETTINGS_PATH : `${POP_SETTINGS_PATH}?tab=${tab}`;

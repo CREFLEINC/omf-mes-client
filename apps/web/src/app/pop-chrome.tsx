@@ -12,6 +12,7 @@ import {
   usePopRegistration,
   useRefreshPopTerminalOnScreenEntry,
 } from '../patterns/pop-registration';
+import { POP_SETTINGS_PATH } from '../patterns/pop-screen-catalog';
 import { PopScreenNav } from '../patterns/pop-screen-nav';
 import { PopTopPrinterTarget, PopTopStatusTarget } from '../patterns/pop-top-status';
 import { PuToastHost } from '../patterns/pop-uniform';
@@ -37,7 +38,7 @@ export const POP_ENTRY_PATH = '/pop/home';
 export const PopChrome = () => {
   /* ⭐ 관리웹에서 바꾼 단말 공정·설비가 단말을 다시 켜지 않아도 보이게 한다(#1202). */
   useRefreshPopTerminalOnScreenEntry();
-  const { terminal, restart } = usePopRegistration();
+  const { terminal } = usePopRegistration();
   /* 맨 위 줄에서 고른 프린터는 단말 코드마다 기억한다 — 발행 화면이 읽기 전에 알려 둔다. */
   setPrinterTerminal(terminal?.terminalCode ?? null);
   const { workerNo } = usePopIdentity();
@@ -55,7 +56,8 @@ export const PopChrome = () => {
    *    공통 메뉴로 사번 없이 다른 화면에 들어가면 「사번이 확인되지 않았습니다」 띠만 서고 할 일이
    *    없었다. 사번은 처음부터 동기로 읽히므로(`worker-session`) 확인 중에 튕기지 않는다.
    */
-  if (workerNo === null && pathname !== POP_ENTRY_PATH) {
+  /* ⭐ 설정은 사번 없이 열린다(사용자 지시 2026-12-04) — 서버 주소 · 프린터를 사번보다 먼저 맞춘다. */
+  if (workerNo === null && pathname !== POP_ENTRY_PATH && pathname !== POP_SETTINGS_PATH) {
     return <Navigate to={POP_ENTRY_PATH} replace />;
   }
 
@@ -70,7 +72,6 @@ export const PopChrome = () => {
         printer={<HeaderPrinter />}
         statusRef={setStatusSlot}
         printerRef={setPrinterSlot}
-        onReRegister={restart}
         onLogin={() => {
           setLoginOpen(true);
         }}

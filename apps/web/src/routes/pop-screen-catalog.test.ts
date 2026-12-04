@@ -2,7 +2,12 @@ import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { POP_LEGACY_REDIRECTS, popRoutes } from './pop';
-import { POP_ENTRY_SCREEN_PATH, POP_HOME_PATH, POP_SCREENS } from '../patterns/pop-screen-catalog';
+import {
+  POP_ENTRY_SCREEN_PATH,
+  POP_HOME_PATH,
+  POP_SCREENS,
+  POP_SETTINGS_PATH,
+} from '../patterns/pop-screen-catalog';
 
 /**
  * 업무용 [화면 이동](G-34)의 후보 목록이 라우트 표와 어긋나지 않는지 잰다.
@@ -20,7 +25,10 @@ describe('POP 화면 이름표', () => {
   it('진입 화면·홈을 뺀 POP 라우트를 하나도 빠뜨리지 않는다', () => {
     const routed = popRoutes
       .map((route) => route.path)
-      .filter((path) => path !== POP_ENTRY_SCREEN_PATH && path !== POP_HOME_PATH)
+      .filter(
+        (path) =>
+          path !== POP_ENTRY_SCREEN_PATH && path !== POP_HOME_PATH && path !== POP_SETTINGS_PATH,
+      )
       /* 합쳐서 없어진 화면의 옛 주소는 새 자리로 보내는 길일 뿐 화면이 아니다(#295). */
       .filter((path) => path === undefined || !(path in POP_LEGACY_REDIRECTS))
       .sort();

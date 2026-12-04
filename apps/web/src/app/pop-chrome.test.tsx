@@ -43,6 +43,7 @@ const renderChrome = (route: string) =>
         <Route element={<PopChrome />}>
           <Route path="/pop/home" element={<p>홈 화면</p>} />
           <Route path="/pop/work-start" element={<p>생산 작업 화면</p>} />
+          <Route path="/pop/settings" element={<p>설정 화면</p>} />
         </Route>
       </Routes>
       <Here />
@@ -89,6 +90,14 @@ describe('PopChrome — 맨 위 줄 로그인 · 사번 없을 때', () => {
     await waitFor(() => expect(path()).toHaveTextContent('/pop/home'));
     expect(screen.getByText('홈 화면')).toBeInTheDocument();
     expect(screen.queryByText('생산 작업 화면')).toBeNull();
+  });
+
+  /* 사용자 지시 2026-12-04 — 서버 주소 · 프린터는 사번보다 먼저 맞춘다. */
+  it('⭐ 설정 화면은 사번 없이도 열린다', async () => {
+    renderChrome('/pop/settings');
+
+    expect(await screen.findByText('설정 화면')).toBeInTheDocument();
+    expect(path()).toHaveTextContent('/pop/settings');
   });
 
   it('칩을 누르면 사번 입력 창이 열리고, 확인하면 닫히며 작업자로 풀린다', async () => {

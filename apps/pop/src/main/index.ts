@@ -21,6 +21,13 @@ import { BrowserWindow, Menu, app, dialog, ipcMain, net, protocol, safeStorage }
 import initSqlJs from 'sql.js';
 
 import { normalizeTarget, relayToApi, shouldRelay } from './api-relay';
+import {
+  normalizeServerTarget,
+  readServerTarget,
+  serverTargetState,
+  testServerTarget,
+  writeServerTarget,
+} from './server-target';
 import { createFileBlobStore } from './file-blob-store';
 import {
   isAllowedNavigation,
@@ -150,7 +157,14 @@ protocol.registerSchemesAsPrivileged([
  * ⚠ **기본은 꺼짐이다.** 값이 없으면 중계가 서지 않고, 화면이 절대 주소를 그대로 부르던
  *   지금까지의 동작이 남는다. 값은 굽는 사람이 `POP_API_TARGET` 으로 준다.
  */
-const API_TARGET = normalizeTarget(process.env.POP_API_TARGET);
+const BUILD_API_TARGET = normalizeTarget(process.env.POP_API_TARGET);
+
+/**
+ * 지금 중계가 보내는 원점 — 처음 값은 굽는 값이고, 설정 탭에서 바꾼 주소가 있으면 켤 때 그것으로 바꾼다
+ * (`server-target` · 사용자 지시 2026-12-04). 요청마다 읽으므로 켜는 중에 바뀌어도 다음 요청부터 따른다.
+ */
+let apiTarget = BUILD_API_TARGET;
+let serverTargetPath: string | null = null;
 
 function registerRendererProtocol(): void {
   protocol.handle(APP_SCHEME, async (request) => {
@@ -165,8 +179,8 @@ function registerRendererProtocol(): void {
      * ⭐ 던진 채로 두면 화면의 fetch 가 실패하고 「서버에 연결하지 못했습니다」로 간다.
      *    그래서 이 분기는 `try` **밖**에 있다 — 옮기면 그 구분이 조용히 사라진다.
      */
-    if (shouldRelay(pathname, API_TARGET)) {
-      return await relayToApi(net.fetch, API_TARGET, request, pathname, search);
+    if (shouldRelay(pathname, apiTarget)) {
+      return await relayToApi(net.fetch, apiTarget, request, pathname, search);
     }
 
     try {
@@ -645,6 +659,12 @@ async function main(): Promise<void> {
   const userData = app.getPath('userData');
   /* 라벨지 설정 창이 저장하는 값 — 인쇄할 때마다 읽는다(`label-settings`). */
   labelSettingsPath = join(userData, 'label-settings.json');
+  /* 설정 탭에서 바꾼 서버 주소 — 있으면 굽는 값 대신 쓴다(`server-target`). */
+  serverTargetPath = join(userData, 'server-target.json');
+  apiTarget = serverTargetState(
+    BUILD_API_TARGET,
+    readServerTarget(serverTargetPath, BUILD_API_TARGET),
+  ).target;
   const secureStore = new SecureStore(safeStorage, createFileBlobStore(join(userData, 'secure')));
   const dbPath = join(userData, 'pop.sqlite');
   const localDb = await openLocalDb(dbPath);
@@ -812,6 +832,34 @@ async function main(): Promise<void> {
    * `before-quit` 을 거치므로 대기열 저장(persist)과 키오스크 빗장 풀기가 정상 종료와 같다.
    */
   ipcMain.handle('app:quit', () => {
+    app.quit();
+  });
+
+  /*
+   * 설정 탭 › 서버 연결(사용자 지시 2026-12-04). 저장하면 앱을 다시 띄운다 — 단말 등록 확인부터 새 서버로
+   * 다시 시작해야 옛 서버의 화면 자료가 남지 않는다.
+   */
+  const currentServerTarget = () =>
+    serverTargetState(
+      BUILD_API_TARGET,
+      serverTargetPath === null ? null : readServerTarget(serverTargetPath, BUILD_API_TARGET),
+    );
+  ipcMain.handle('server-target:read', () => ({ ...currentServerTarget(), target: apiTarget }));
+  ipcMain.handle('server-target:test', (_e, value: unknown) =>
+    testServerTarget((input, init) => net.fetch(input, init), value),
+  );
+  ipcMain.handle('server-target:save', (_e, value: unknown) => {
+    if (!currentServerTarget().editable || serverTargetPath === null) {
+      throw new Error('이 설치본은 서버 주소를 바꿀 수 없다');
+    }
+    const target = value === null ? null : normalizeServerTarget(value);
+    if (value !== null && target === null) throw new Error('서버 주소가 원점이 아니다');
+    writeServerTarget(
+      serverTargetPath,
+      target === BUILD_API_TARGET ? null : target,
+      BUILD_API_TARGET,
+    );
+    app.relaunch();
     app.quit();
   });
 
