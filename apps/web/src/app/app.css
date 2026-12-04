@@ -5611,7 +5611,7 @@ dialog.routing-history-dialog {
  */
 .work-order-progress-list-group[style*='--split-top'] {
   height: max(16rem, calc(100dvh - var(--split-top) - var(--app-main-pad)));
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   align-content: stretch;
 }
 
@@ -5619,13 +5619,24 @@ dialog.routing-history-dialog {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
 }
 
-.work-order-progress-list-group[style*='--split-top'] .work-order-progress-table {
+.work-order-progress-list-group[style*='--split-top'] > .work-order-progress-pane > * {
+  flex: none;
+}
+
+.work-order-progress-list-group[style*='--split-top']
+  > .work-order-progress-pane
+  > :is(.work-order-progress-table, .work-order-progress-tl-scroll) {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+
+/* 쪽 이동은 상자 맨 아래 줄 — 줄이 적어도 바닥에 붙는다(작업계획 목록과 같다 · 사용자 지시 2026-12-05). */
+.work-order-progress-pane > .page-nav {
+  margin-top: auto;
 }
 
 .work-order-progress-workspace > .banner-slot,

@@ -234,6 +234,25 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
   );
   const isListLoading = (list.isPending && list.fetchStatus !== 'idle') || statusCodes === null;
 
+  /*
+   * 쪽 이동 — 목록 상자 맨 아래 줄(작업계획 목록처럼 상자 안 · 사용자 지시 2026-12-05).
+   * ⛔ 받지 못했으면 세우지 않는다. 세우면 「0건」이라고 **단언하게 되는데**, 실제로는 몇 건인지 모른다 — 실패를 「결과
+   * 없음」으로 바꿔 읽게 만든다.
+   */
+  const pageNavRow =
+    list.data === undefined ? null : (
+      <PageNav
+        view={pageView}
+        onChange={(next) => {
+          setSearchParams(withPage(searchParams, next));
+        }}
+        sizes={PAGE_SIZES}
+        onChangeSize={(size) => {
+          setSearchParams(toPageSizeSearchParams(searchParams, size, PAGE_SIZE));
+        }}
+      />
+    );
+
   return (
     <>
       <div className="work-order-progress-workspace">
@@ -328,6 +347,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
               rowOffset={(page - 1) * pageSize}
               shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
               onSelect={select}
+              footer={pageNavRow}
             />
           ) : (
             <WorkOrderTable
@@ -345,23 +365,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
               onSort={(key) => {
                 setSearchParams(withSort(searchParams, nextSort(sort, key)));
               }}
-            />
-          )}
-
-          {/*
-           * ⛔ 받지 못했으면 쪽 이동을 세우지 않는다. 세우면 「0건」이라고 **단언하게 되는데**,
-           * 실제로는 몇 건인지 모른다 — 실패를 「결과 없음」으로 바꿔 읽게 만든다.
-           */}
-          {list.data === undefined ? null : (
-            <PageNav
-              view={pageView}
-              onChange={(next) => {
-                setSearchParams(withPage(searchParams, next));
-              }}
-              sizes={PAGE_SIZES}
-              onChangeSize={(size) => {
-                setSearchParams(toPageSizeSearchParams(searchParams, size, PAGE_SIZE));
-              }}
+              footer={pageNavRow}
             />
           )}
         </div>
