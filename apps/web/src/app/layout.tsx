@@ -490,6 +490,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       onCollapsedChange={setIsSidebarCollapsed}
       topbar={
         <Topbar
+          /* 높이는 app.css `.app-topbar` 가 줄인다(사용자 지시 2026-12-04 · DS 64px → 48px). */
+          className="app-topbar"
           brand={
             <span className="topbar-brand">
               <strong>{localizedLabel(SHELL_BRAND)}</strong>

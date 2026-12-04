@@ -21535,6 +21535,11 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
  * ⚠ **뱃지가 이름을 밀어내지 않게 한다.** 이름이 길어지는 로케일에서도 뱃지는 제 크기를 지키고
  *   줄이 넘치면 뱃지 쪽이 먼저 줄어든다 — 이름이 잘리면 무슨 시스템인지 읽을 수 없다.
  */
+/* 화면 맨 위 상단 바 — DS 기본 64px(`--space-10`)을 48px 로 낮춘다(사용자 지시 2026-12-04 「헤더 높이를 줄여줘」). */
+.app-topbar {
+  height: var(--space-9);
+}
+
 .topbar-brand {
   display: inline-flex;
   gap: var(--space-2);
@@ -42831,7 +42836,8 @@ body:has(
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  min-height: 32px;
+  /* 붙임 단추 한 칸 높이(28px)에 맞춘다(사용자 지시 2026-12-04 「헤더 높이를 줄여줘」 · 종전 32px). */
+  min-height: 28px;
   flex: 0 0 auto;
 }
 
