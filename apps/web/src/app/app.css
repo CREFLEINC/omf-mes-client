@@ -42903,10 +42903,10 @@ body:has(
     display: none;
   }
 
-  /* 접힘 — 왼쪽 48px 탭 + 상세. */
+  /* 접힘 — 왼쪽 28px 세로 탭 + 상세(사용자 지시 2026-12-04 「좀 더 compact」 · 종전 48px). */
   .po-board-split:has(.po-board-list-head)[data-left-collapsed]:not(.is-stacked) {
-    grid-template-columns: 48px minmax(0, 1fr);
-    column-gap: var(--space-4);
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: var(--space-3);
   }
 
   .po-board-split:has(.po-board-list-head)[data-left-collapsed]:not(.is-stacked)
@@ -42926,50 +42926,52 @@ body:has(
     align-items: center;
     padding: 0;
     border: 0;
-    border-radius: 12px;
     background: transparent;
     color: var(--on-surface-variant);
     font: inherit;
     cursor: pointer;
-    transition: background 0.15s;
   }
 }
 
-/* 접힌 「목록」 탭 모양 — 보일지는 위 규칙이 정한다. */
-.po-board-list-tab:hover {
-  background: var(--state-hover-neutral);
-}
-
+/*
+ * 접힌 「목록」 탭 모양 — 보일지는 위 규칙이 정한다. [좌우 | 상하] · [목록 | 상세] 붙임 단추와 같은 연한 테두리 · 작은 글자로
+ * 작게 둔다(사용자 지시 2026-12-04 「좀 더 compact」). 좌우로 설 때는 28px 폭 세로 탭(아이콘 + 세로 「목록」, 건수는
+ * 마우스 올림 글로), 쌓일 때는 「목록 N건」 한 줄 단추다(아래 규칙).
+ */
 .po-board-list-tab-body {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 48px;
-  padding: 10px 0 12px;
-  border: 1px solid var(--outline);
-  border-radius: 12px;
+  box-sizing: border-box;
+  width: 28px;
+  padding: 6px 0 8px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--elevation-1);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
   transition:
-    border-color 0.15s,
+    background 0.15s,
     color 0.15s;
 }
 
 .po-board-list-tab:hover .po-board-list-tab-body {
-  border-color: var(--semantic-info);
+  background:
+    linear-gradient(var(--state-hover-neutral), var(--state-hover-neutral)), var(--surface);
   color: var(--on-surface);
 }
 
 .po-board-list-tab b {
   color: var(--on-surface);
-  font-size: 13px;
+  font: inherit;
   font-weight: 500;
-  line-height: 1.2;
+  writing-mode: vertical-rl;
+  letter-spacing: 0.1em;
 }
 
 .po-board-list-tab .po-board-list-count {
-  font-size: 12px;
+  display: none;
 }
 
 /*
@@ -42981,8 +42983,8 @@ body:has(
 }
 
 .erp-wo-adjustable-grid.is-side[data-left-collapsed='true']:has(.po-board-list-tab) {
-  grid-template-columns: 48px minmax(0, 1fr);
-  column-gap: var(--space-4);
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: var(--space-3);
 }
 
 .erp-wo-adjustable-grid.is-side > .po-board-gutter > .po-board-list-tab {
@@ -43002,16 +43004,16 @@ body:has(
 
 .erp-wo-adjustable-grid.is-side > .po-board-gutter:has(> .po-board-list-tab) {
   position: relative;
-  width: 48px;
+  width: 28px;
 }
 
 /*
  * 끌기 막대 없는 좌우 두 칸 화면의 목록 접기(#350) — 상자에 `list-collapsible` · `data-left-collapsed`, 목록 맨 위에
- * `PaneListHead`, 목록 뒤에 `ListCollapseTab`. 넓은 창(1440px~)은 왼쪽 48px 세로 탭 + 상세, 그보다 좁으면 상세 위 가로 탭(아래 규칙).
+ * `PaneListHead`, 목록 뒤에 `ListCollapseTab`. 넓은 창(1440px~)은 왼쪽 28px 세로 탭 + 상세, 그보다 좁으면 상세 위 가로 탭(아래 규칙).
  */
 @media (min-width: 1440px) {
   .list-collapsible[data-left-collapsed] {
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: 28px minmax(0, 1fr);
   }
 
   .list-collapsible[data-left-collapsed] > :first-child:has(> .po-board-list-head) {
@@ -43120,7 +43122,7 @@ body:has(
  */
 /* 목록 접기 단추 — 모양은 이 한 벌이다(#350). 보이는 자리는 두 구획 · 끌기 막대 없는 두 칸 · ERP W/O 좌우 배치. */
 /*
- * 제목 줄 오른쪽 끝(`PaneListTools`) — [좌우 | 상하] 배치 단추 + [목록 접기 | 상세 접기] 반쪽 단추(사용자 지시 2026-12-04).
+ * 제목 줄 오른쪽 끝(`PaneListTools`) — [좌우 | 상하] 배치 단추 + [목록 | 상세] 접기 단추(사용자 지시 2026-12-04).
  * 배치 단추는 예전에 탭 막대 오른쪽에 따로 섰다.
  */
 .po-board-list-tools {
@@ -43133,47 +43135,16 @@ body:has(
 
 .po-board-list-fold {
   display: none;
-  height: 32px;
-  overflow: hidden;
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-full);
 }
 
+/*
+ * [목록 | 상세] 접기 단추 — 모양은 [좌우 | 상하] 배치 단추와 같은 연한 붙임 단추(`.split-orientation-switch .segmented`)를
+ * 그대로 쓴다(사용자 지시 2026-12-04). 보이는 자리만 여기서 정한다 — 두 구획 · 끌기 막대 없는 두 칸 · ERP W/O 좌우 배치.
+ */
 .po-board-split .po-board-list-head .po-board-list-fold,
 .list-collapsible .po-board-list-head .po-board-list-fold,
 .erp-wo-adjustable-grid.is-side .po-board-list-fold {
-  display: inline-flex;
-}
-
-.po-board-list-fold > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 100%;
-  padding: 0 12px 0 10px;
-  border: 0;
-  background: transparent;
-  color: var(--on-surface-variant);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.po-board-list-fold > button + button {
-  border-left: 1px solid var(--outline);
-}
-
-.po-board-list-fold > button:hover {
-  background: var(--state-hover-neutral);
-  color: var(--on-surface);
-}
-
-/* 초점 고리는 칸 안쪽에 — 묶음이 넘침을 잘라(overflow) 바깥 고리는 보이지 않는다. */
-.po-board-list-fold > button:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: -2px;
+  display: block;
 }
 
 .po-board-list-tab:focus-visible {
@@ -43229,23 +43200,34 @@ body:has(
 .po-board-split.is-stacked[data-left-collapsed]:has(.po-board-list-head)
   > .po-board-gutter
   > .po-board-list-tab {
-  display: flex;
-  width: 100%;
+  display: inline-flex;
+  width: auto;
   padding: 0;
   border: 0;
-  border-radius: 12px;
   background: transparent;
   color: var(--on-surface-variant);
   font: inherit;
   cursor: pointer;
 }
 
+/* 쌓였을 때 — 「목록 N건」 한 줄 단추(붙임 단추 한 칸 높이 28px · 사용자 지시 2026-12-04 「좀 더 compact」). */
 .po-board-split.is-stacked[data-left-collapsed]:has(.po-board-list-head) .po-board-list-tab-body {
   flex-direction: row;
-  justify-content: flex-start;
-  gap: 8px;
-  width: 100%;
-  padding: 10px 16px;
+  gap: 4px;
+  width: auto;
+  height: 28px;
+  padding: 0 var(--space-2);
+}
+
+.po-board-split.is-stacked[data-left-collapsed]:has(.po-board-list-head) .po-board-list-tab b {
+  writing-mode: horizontal-tb;
+  letter-spacing: normal;
+}
+
+.po-board-split.is-stacked[data-left-collapsed]:has(.po-board-list-head)
+  .po-board-list-tab
+  .po-board-list-count {
+  display: inline;
 }
 
 @media (max-width: 1439.98px) {
@@ -43279,11 +43261,10 @@ body:has(
     > .po-board-list-tab,
   .list-collapsible[data-left-collapsed] > .po-board-list-tab {
     position: static;
-    display: flex;
-    width: 100%;
+    display: inline-flex;
+    width: auto;
     padding: 0;
     border: 0;
-    border-radius: 12px;
     background: transparent;
     color: var(--on-surface-variant);
     font: inherit;
@@ -43293,10 +43274,23 @@ body:has(
   .po-board-split[data-left-collapsed]:has(.po-board-list-head) .po-board-list-tab-body,
   .list-collapsible[data-left-collapsed] .po-board-list-tab-body {
     flex-direction: row;
-    justify-content: flex-start;
-    gap: 8px;
-    width: 100%;
-    padding: 10px 16px;
+    gap: 4px;
+    width: auto;
+    height: 28px;
+    padding: 0 var(--space-2);
+  }
+
+  .po-board-split[data-left-collapsed]:has(.po-board-list-head) .po-board-list-tab b,
+  .list-collapsible[data-left-collapsed] .po-board-list-tab b {
+    writing-mode: horizontal-tb;
+    letter-spacing: normal;
+  }
+
+  .po-board-split[data-left-collapsed]:has(.po-board-list-head)
+    .po-board-list-tab
+    .po-board-list-count,
+  .list-collapsible[data-left-collapsed] .po-board-list-tab .po-board-list-count {
+    display: inline;
   }
 
   /*

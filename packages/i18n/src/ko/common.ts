@@ -132,6 +132,7 @@ export const common = {
     filter: '조회 조건',
     collapse: '목록 접기',
     /** 「목록 접기」 단추의 오른쪽 반(사용자 지시 2026-12-04) — 상세를 접고 편다. */
+    detailTab: '상세',
     detailCollapse: '상세 접기',
     detailExpand: '상세 펼치기',
     foldGroup: '목록과 상세 접기',

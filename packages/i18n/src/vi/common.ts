@@ -95,6 +95,7 @@ export const common: Translated<typeof ko.common> = {
   paneList: {
     filter: 'Điều kiện tra cứu',
     collapse: 'Thu gọn danh sách',
+    detailTab: 'Chi tiết',
     detailCollapse: 'Thu gọn chi tiết',
     detailExpand: 'Mở rộng chi tiết',
     foldGroup: 'Thu gọn danh sách và chi tiết',

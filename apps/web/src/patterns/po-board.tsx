@@ -206,8 +206,10 @@ export interface PaneCollapse {
 const paneText = messages.common.paneList;
 
 /**
- * 제목 줄 오른쪽 끝 — [좌우 | 상하] 배치 단추와 [목록 접기 | 상세 접기] 반쪽 단추(사용자 지시 2026-12-04). 예전엔 배치 단추가
- * 탭 막대 오른쪽에 따로 섰다. 상하 배치면 아이콘이 위 · 아래 칸 모양이다. 제목 줄을 따로 그리는 화면도 이것을 쓴다.
+ * 제목 줄 오른쪽 끝 — [좌우 | 상하] 배치 단추와 [목록 | 상세] 접기 단추(사용자 지시 2026-12-04). 예전엔 배치 단추가
+ * 탭 막대 오른쪽에 따로 섰다. 접기 단추는 배치 단추와 같은 붙임 단추 모양이고, 보이는 글자는 「목록」 · 「상세」뿐이다 —
+ * 하는 일(접기 · 펼치기)은 아이콘과 접근 이름 · 마우스 올림 글이 말한다. 상하 배치면 아이콘이 위 · 아래 칸 모양이다.
+ * 제목 줄을 따로 그리는 화면도 이것을 쓴다.
  */
 export const PaneListTools = ({ collapse }: { collapse: PaneCollapse }) => {
   const stacked = collapse.layout?.orientation === 'column';
@@ -224,49 +226,52 @@ export const PaneListTools = ({ collapse }: { collapse: PaneCollapse }) => {
           target={null}
         />
       )}
-      <div className="po-board-list-fold" role="group" aria-label={paneText.foldGroup}>
-        <button
-          type="button"
-          className="po-board-list-collapse"
-          aria-label={collapse.collapseLabel}
-          aria-expanded={!collapse.collapsed}
-          title={collapse.collapseLabel}
-          onClick={collapse.onToggle}
-        >
-          <Icon name={stacked ? 'top_panel_close' : 'left_panel_close'} size={18} />
-          {paneText.collapse}
-        </button>
-        {detail !== undefined && (
+      {/* `split-orientation-switch` — 배치 단추와 같은 연한 붙임 단추 모양을 그대로 빌린다(app.css). */}
+      <div className="po-board-list-fold split-orientation-switch">
+        <div className="segmented" role="group" aria-label={paneText.foldGroup}>
           <button
             type="button"
-            className="po-board-detail-collapse"
-            aria-label={detailLabel}
-            aria-expanded={!detail.collapsed}
-            title={detailLabel}
-            onClick={detail.onToggle}
+            className="segmented-option po-board-list-collapse"
+            aria-label={collapse.collapseLabel}
+            aria-expanded={!collapse.collapsed}
+            title={collapse.collapseLabel}
+            onClick={collapse.onToggle}
           >
-            <Icon
-              name={
-                stacked
-                  ? detail.collapsed
-                    ? 'bottom_panel_open'
-                    : 'bottom_panel_close'
-                  : detail.collapsed
-                    ? 'right_panel_open'
-                    : 'right_panel_close'
-              }
-              size={18}
-            />
-            {detailLabel}
+            <Icon name={stacked ? 'top_panel_close' : 'left_panel_close'} size={18} />
+            {paneText.tab}
           </button>
-        )}
+          {detail !== undefined && (
+            <button
+              type="button"
+              className="segmented-option po-board-detail-collapse"
+              aria-label={detailLabel}
+              aria-expanded={!detail.collapsed}
+              title={detailLabel}
+              onClick={detail.onToggle}
+            >
+              <Icon
+                name={
+                  stacked
+                    ? detail.collapsed
+                      ? 'bottom_panel_open'
+                      : 'bottom_panel_close'
+                    : detail.collapsed
+                      ? 'right_panel_open'
+                      : 'right_panel_close'
+                }
+                size={18}
+              />
+              {paneText.detailTab}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 };
 
 /**
- * 목록 제목 줄(omf-all-around#350 시안) — 「수주 목록 12건 … [좌우 | 상하] [목록 접기 | 상세 접기]」. 목록 구획 맨 위에 둔다.
+ * 목록 제목 줄(omf-all-around#350 시안) — 「수주 목록 12건 … [좌우 | 상하] [목록 | 상세]」. 목록 구획 맨 위에 둔다.
  * 「목록 접기」는 늘 보이고, 이 줄이 있는 두 구획에서는 막대 위 작은 원 접기 단추를 감춘다(app.css). 상세를 접으면
  * 줄에 `data-detail-collapsed` 가 붙고 app.css 가 그 분할의 막대 · 상세를 감춘다.
  */
@@ -306,7 +311,7 @@ export const PaneListHead = ({
 
 /**
  * 끌기 막대가 없는 좌우 두 칸 화면의 접힌 「목록」 탭(#350). 목록 구획 바로 뒤에 둔다 — 접혀 있을 때만 선다.
- * 그 두 칸 상자에 `list-collapsible` 과 `data-left-collapsed` 를 달면 app.css 가 왼쪽 48px 탭 + 상세로 바꾼다.
+ * 그 두 칸 상자에 `list-collapsible` 과 `data-left-collapsed` 를 달면 app.css 가 왼쪽 28px 탭 + 상세로 바꾼다.
  */
 export const ListCollapseTab = ({ collapse }: { collapse: PaneCollapse }) =>
   collapse.collapsed ? (
@@ -315,11 +320,19 @@ export const ListCollapseTab = ({ collapse }: { collapse: PaneCollapse }) =>
       className="po-board-list-tab"
       aria-label={collapse.expandLabel}
       aria-expanded={false}
-      title={collapse.expandLabel}
+      /* 좌우로 설 때는 세로 탭이 좁아 건수를 감춘다 — 마우스를 올리면 함께 읽힌다(app.css). */
+      title={
+        collapse.count === undefined
+          ? collapse.expandLabel
+          : `${collapse.expandLabel} (${messages.common.paneList.count(collapse.count)})`
+      }
       onClick={collapse.onToggle}
     >
       <span className="po-board-list-tab-body">
-        <Icon name="left_panel_open" size={18} />
+        <Icon
+          name={collapse.layout?.orientation === 'column' ? 'top_panel_open' : 'left_panel_open'}
+          size={16}
+        />
         <b>{messages.common.paneList.tab}</b>
         {collapse.count !== undefined && (
           <span className="po-board-list-count">
