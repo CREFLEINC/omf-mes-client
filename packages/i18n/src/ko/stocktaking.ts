@@ -298,6 +298,8 @@ export const stocktaking = {
     countChoiceLabel: '진행 중 실사 고르기',
     plannedFromLabel: '계획일 시작 선택',
     plannedToLabel: '계획일 종료 선택',
+    /** 실사 이력 [조회]가 잠긴 까닭 — 기간 두 칸을 다 고르기 전(omf-all-around#405). */
+    listSearchNeedsPeriod: '계획일 시작과 종료를 모두 선택하세요.',
     listFilterLabel: '실사 목록 조회 조건',
     inProgressChip: '진행',
     savedToast: '실사 수량을 저장했습니다.',
