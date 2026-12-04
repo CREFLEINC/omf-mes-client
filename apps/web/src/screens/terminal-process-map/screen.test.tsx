@@ -107,7 +107,7 @@ describe('TerminalProcessMapScreen 표시', () => {
     const table = await screen.findByRole('table');
     await within(table).findAllByText('합성 유형');
 
-    /* 열 순서: 단말 코드 · 단말 유형 · 사용 상태 · 등록 상태 · 설치 설비 · 창고(용어 정리 2026-11-20 · #333) */
+    /* 열 순서: 단말 코드 · 단말 유형 · 사용 · 등록 · 설치 설비 · 창고(용어 정리 2026-11-20 · #333, 2026-12-04) */
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((cell) => (cell.textContent ?? '').replace('drag_indicator', ''));
@@ -121,7 +121,9 @@ describe('TerminalProcessMapScreen 표시', () => {
 
     const firstRow = within(table).getByRole('button', { name: 'SYN-TERM-01' }).closest('tr');
     if (firstRow === null) throw new Error('행 없음');
-    expect(firstRow.children[2]?.textContent).toBe(t.list.active);
+    /* 사용 · 등록 값은 Y · N(사용자 지시 2026-12-04) — SYN-TERM-01 은 사용 중 · 미등록. */
+    expect(firstRow.children[2]?.textContent).toBe(t.list.yes);
+    expect(firstRow.children[3]?.textContent).toBe(t.list.no);
     expect(within(table).queryByText('SYN-TYPE')).not.toBeInTheDocument();
   });
 
@@ -134,6 +136,26 @@ describe('TerminalProcessMapScreen 표시', () => {
     /* 단말 정보 표 — 항목 칸(th) 바로 옆 값 칸(td). */
     const label = await screen.findByRole('rowheader', { name: t.terminal.status });
     await waitFor(() => expect(label.nextElementSibling?.textContent).toBe(t.list.notAvailable));
+  });
+
+  it('단말 정보 표는 한 줄에 정보 하나만 — 항목 칸 하나와 값 칸 하나', async () => {
+    renderScreen('/system/terminal-process-map?terminal=701');
+    const registration = await screen.findByRole('rowheader', { name: t.terminal.registration });
+    await waitFor(() => expect(registration.nextElementSibling?.textContent).toBe(t.list.no));
+
+    const table = registration.closest('table');
+    if (table === null) throw new Error('표 없음');
+    const rows = within(table).getAllByRole('row');
+    expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual([
+      t.terminal.code,
+      t.terminal.type,
+      t.terminal.status,
+      t.terminal.registration,
+      t.terminal.registeredAt,
+      t.terminal.equipment,
+      t.terminal.warehouse,
+    ]);
+    for (const row of rows) expect(row.children).toHaveLength(2);
   });
 
   it('고른 단말은 목록에서 aria-current 로 표시되고, 제목 옆 안내 문구는 없다', async () => {

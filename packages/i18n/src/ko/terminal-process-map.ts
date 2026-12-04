@@ -34,19 +34,21 @@ export const terminalProcessMap = {
 
   list: {
     code: '단말 코드',
-    type: '단말 유형',
+    type: '유형',
     status: '운영 상태',
-    registration: '등록 유무',
+    registration: '등록',
+    /** 위 「등록 · 미등록」 라벨 글자. 표 칸 값은 아래 Y · N 이다. */
     registrationPending: '미등록',
     registrationComplete: '등록',
     registrationUnknown: '확인 전',
+    /** 목록 · 단말 정보 표의 등록 · 사용 값(사용자 지시 2026-12-04). */
+    yes: 'Y',
+    no: 'N',
     equipment: '설치 설비',
     /** 피처 002 — 단말 창고. 없으면 공장 전체 기준이다. */
     warehouse: '창고',
     warehouseAll: '공장 전체',
-    active: '사용',
-    activeHeader: '사용 유무',
-    inactive: '미사용',
+    activeHeader: '사용',
     notAvailable: '—',
     emptyTitle: '단말이 없습니다',
     empty: '조건에 맞는 단말이 없습니다. 조건을 넓히거나 새 단말을 등록하세요.',
@@ -70,7 +72,7 @@ export const terminalProcessMap = {
     plant: '공장',
     type: '단말 유형',
     status: '운영 상태',
-    registration: '등록 상태',
+    registration: '등록',
     /** 단말 정보 카드 — 설비 · 창고를 정하지 않았을 때(사용자 지시 2026-11-20 · #333). */
     unassigned: '미지정',
     registeredAt: '등록 일시',

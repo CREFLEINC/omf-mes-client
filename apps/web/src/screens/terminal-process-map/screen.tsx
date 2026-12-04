@@ -157,7 +157,11 @@ export const TerminalProcessMapScreen = () => {
 
   /* 사용자 역할 권한 관리와 같은 배치 — 위 조회 묶음 · 아래 목록 | 상세(좌우 · 상하 배치, 폭 · 높이 끌기, 목록 접기). */
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:terminal-process-map:split', 0.45);
+  /*
+   * 목록을 넓게 — 설치 설비 · 창고 이름까지 가로로 굴리지 않고 보이게. 단말 정보는 한 줄 한 정보라 좁아도 된다
+   * (사용자 지시 2026-12-04). 기본 비율을 바꾸며 저장 열쇠를 v2 로 — 예전에 끌어 둔 비율이 덮지 않게.
+   */
+  const split = usePaneSplit('omf-mes:terminal-process-map:split:v2', 0.69);
   const layout = useSplitOrientation('omf-mes:terminal-process-map:split-orientation');
   const listCollapse = {
     collapsed: split.collapsed,
@@ -336,7 +340,7 @@ export const TerminalProcessMapScreen = () => {
 
   /*
    * 운영 상태 — 등록을 확인하기 전에는 가동으로 보이지 않게 한다(statusTextOf).
-   * 미등록은 「등록 상태」 열이 이미 말하므로 여기서는 같은 말을 되풀이하지 않고 비워 둔다.
+   * 미등록은 「등록」 열이 이미 말하므로 여기서는 같은 말을 되풀이하지 않고 비워 둔다.
    */
   const operatingStatusOf = (terminal: TerminalView): string => {
     const text = statusTextOf(terminal, {
@@ -347,11 +351,12 @@ export const TerminalProcessMapScreen = () => {
     return terminal.registrationStatusCode === 'REGISTERED' ? codeNames.status(text) : text;
   };
 
+  /* 등록 · 사용 값은 Y · N 으로(사용자 지시 2026-12-04). 등록을 아직 확인하지 못했으면 「확인 전」. */
   const registrationText = (terminal: TerminalView): string =>
     terminal.registrationStatusCode === 'REGISTERED'
-      ? t.list.registrationComplete
+      ? t.list.yes
       : terminal.registrationStatusCode === 'UNREGISTERED'
-        ? t.list.registrationPending
+        ? t.list.no
         : t.list.registrationUnknown;
 
   const registrationChip = (terminal: TerminalView) => (
@@ -374,7 +379,7 @@ export const TerminalProcessMapScreen = () => {
     {
       key: 'code',
       header: t.list.code,
-      width: '172px',
+      width: '152px',
       /* 링크처럼 보이지 않는다 — 줄 아무 곳이나 눌러 고른다. 이 단추는 키보드·화면 낭독기의 자리다. */
       render: (row) => (
         <button
@@ -393,17 +398,17 @@ export const TerminalProcessMapScreen = () => {
       key: 'type',
       align: 'center',
       header: t.list.type,
-      width: '96px',
+      width: '64px',
       render: (row) => codeNames.type(row.terminalTypeCode),
     },
     {
       key: 'active',
       align: 'center',
       header: t.list.activeHeader,
-      width: '96px',
+      width: '60px',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
-          {row.isActive ? t.list.active : t.list.inactive}
+          {row.isActive ? t.list.yes : t.list.no}
         </Chip>
       ),
     },
@@ -411,19 +416,19 @@ export const TerminalProcessMapScreen = () => {
       key: 'registration',
       align: 'center',
       header: t.list.registration,
-      width: '96px',
+      width: '60px',
       render: (row) => registrationChip(row),
     },
     {
       key: 'equipment',
       header: t.list.equipment,
-      width: '240px',
+      width: '216px',
       render: (row) => row.equipmentLabel ?? t.list.notAvailable,
     },
     {
       key: 'warehouse',
       header: t.list.warehouse,
-      width: '288px',
+      width: '260px',
       /* 창고를 정하지 않았으면 유형과 관계없이 설치 설비 칸처럼 「—」(사용자 지시 2026-11-24). */
       render: (row) => row.warehouseName ?? t.list.notAvailable,
     },
@@ -431,11 +436,12 @@ export const TerminalProcessMapScreen = () => {
   /*
    * 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다(사용자 역할 권한 관리 목록과 같다).
    * 글자 열(코드 · 설비 · 창고)은 왼쪽 정렬에 넓게, 라벨 열은 라벨 폭만(사용자 지시 2026-11-24).
-   * 폭은 지금 자료(MOBILE-002-WH31 · 설비 이름 · 베트남어 창고 이름)가 잘리지 않는 만큼 — 목록 구획이 좁으면 표가 가로로 구른다.
-   * 폭 기본값을 바꾸며 저장 열쇠를 v2 로 — 예전에 끌어 둔 폭이 새 기본값을 덮지 않게.
+   * 폭은 지금 자료(MOBILE-002-WH31 · 설비 이름 · 베트남어 창고 이름)가 13px 글자로 잘리지 않는 만큼, 라벨 열은 Y · N 폭만
+   * (사용자 지시 2026-12-04) — 목록 구획이 좁으면 표가 가로로 구른다.
+   * 폭 기본값을 바꾸며 저장 열쇠를 v3 으로 — 예전에 끌어 둔 폭이 새 기본값을 덮지 않게.
    */
   const ordered = useColumnOrder('omf-mes:terminal-process-map:columns:order', baseColumns);
-  const resizable = useColumnWidths('omf-mes:terminal-process-map:columns:v2', ordered);
+  const resizable = useColumnWidths('omf-mes:terminal-process-map:columns:v3', ordered);
   const fit = useFitColumns(resizable.columns);
 
   const serverRowErrors = splitRowErrors(replace.error, sentProcessIds.current);
@@ -561,38 +567,44 @@ export const TerminalProcessMapScreen = () => {
           <SaveErrorBanner error={deactivate.error} />
           <SaveErrorBanner error={activate.error} />
           {/*
-           * 단말 정보 표 — 항목 | 값 | 항목 | 값 네 칸(사용자 지시 2026-11-24). 한 줄에 짝 하나씩:
-           * 코드 · 유형 / 운영 상태 · 등록 상태 / 등록 일시 · 설치 설비 / 창고(이름이 길어 한 줄을 다 쓴다).
+           * 단말 정보 표 — 항목 | 값 두 칸, 한 줄에 정보 하나(사용자 지시 2026-12-04).
+           * 코드 / 유형 / 운영 상태 / 등록 / 등록 일시 / 설치 설비 / 창고.
            */}
           <table className="terminal-map-info-table">
             <tbody>
               <tr>
                 <th scope="row">{t.terminal.code}</th>
                 <td className="terminal-map-info-key">{selected.terminalCode}</td>
+              </tr>
+              <tr>
                 <th scope="row">{t.terminal.type}</th>
                 <td>{codeNames.type(selected.terminalTypeCode)}</td>
               </tr>
               <tr>
                 <th scope="row">{t.terminal.status}</th>
                 <td>{operatingStatusOf(selected)}</td>
+              </tr>
+              <tr>
                 <th scope="row">{t.terminal.registration}</th>
                 {/* 표 안에서는 라벨 없이 글자로 — 다른 칸과 같게(사용자 지시 2026-11-24). */}
                 <td>{registrationText(selected)}</td>
               </tr>
               <tr>
-                {/* 등록 상태와 등록 일시를 나눈다(사용자 지시 2026-11-20 · #333). */}
+                {/* 등록과 등록 일시를 나눈다(사용자 지시 2026-11-20 · #333). */}
                 <th scope="row">{t.terminal.registeredAt}</th>
                 <td>
                   {selected.registrationConfirmedAt === null
                     ? t.list.notAvailable
                     : formatMoment(selected.registrationConfirmedAt)}
                 </td>
+              </tr>
+              <tr>
                 <th scope="row">{t.terminal.equipment}</th>
                 <td>{selected.equipmentLabel ?? t.terminal.unassigned}</td>
               </tr>
               <tr>
                 <th scope="row">{t.terminal.warehouse}</th>
-                <td colSpan={3}>{selected.warehouseName ?? t.list.notAvailable}</td>
+                <td>{selected.warehouseName ?? t.list.notAvailable}</td>
               </tr>
             </tbody>
           </table>
