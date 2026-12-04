@@ -29,16 +29,8 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     periodOrder: 'Ngày bắt đầu muộn hơn ngày kết thúc.',
     periodTooLong: (days: number): string => `Chỉ chọn được tối đa ${String(days)} ngày.`,
     periodFuture: 'Không chọn được ngày sau hôm nay.',
-    autoRefreshOff: 'Khoảng thời gian đã qua · không tự làm mới',
-    plant: 'Nhà máy',
-    allPlants: 'Tất cả',
     refresh: 'Làm mới',
-    autoRefresh: (minutes: number): string => `Tự làm mới mỗi ${String(minutes)} phút`,
-    lastUpdated: (at: string): string => `Cập nhật lần cuối ${at}`,
-    refreshFailed: 'Làm mới thất bại — đang hiển thị số liệu trước',
-    plantLookupFailed: 'Không tải được danh sách nhà máy nên hiện chưa chọn được. Hãy thử lại.',
-    plantLookupTruncated:
-      'Chỉ hiển thị một phần danh sách nhà máy. Không thấy nhà máy cần tìm thì hãy hỏi người phụ trách.',
+    periodButton: (value: string): string => `Khoảng thời gian ${value}`,
   },
 
   cards: {

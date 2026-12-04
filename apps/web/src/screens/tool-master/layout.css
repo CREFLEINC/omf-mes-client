@@ -53,7 +53,8 @@
 /* 위 줄 사업부가 공장을 정하면 공장 칸이 없다 — 검색 · 유형 · 단추 세 칸을 한 줄로. */
 @container (width > 36rem) {
   .filter-bar.tool-master-filter.is-no-plant {
-    grid-template-columns: minmax(14rem, 1.6fr) minmax(10rem, 1fr) auto;
+    /* 유형은 제 폭(176px), 조회 · 조건 더보기는 그 바로 뒤에(사용자 지시 2026-12-05) — 남는 폭은 단추 칸이 갖는다. */
+    grid-template-columns: minmax(14rem, 1.6fr) 176px minmax(max-content, 1fr);
     grid-template-areas: 'search type actions';
   }
 

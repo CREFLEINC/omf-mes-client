@@ -452,8 +452,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         to: '/production/work-order-close',
         icon: 'archive',
-        label: 'W/O 마감·ERP 실적 송신',
-        labelVi: 'Đóng W/O · gửi kết quả sang ERP',
+        /* 사이드바 폭을 줄이려 「W/O 마감·ERP 실적 송신」에서 줄였다(사용자 지시 2026-12-05). */
+        label: 'W/O 마감',
+        labelVi: 'Đóng W/O',
       },
     ],
   },

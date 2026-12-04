@@ -7,6 +7,7 @@ import { SessionProvider } from '../../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { quality } from './quality.fixture';
+import { plantToday } from './filters';
 import { DashboardScreen, readTab, TAB_PARAM } from './screen';
 
 const t = messages.dashboard;
@@ -68,6 +69,40 @@ describe('DashboardScreen — 탭', () => {
     /* 조건 줄은 탭 밖에 있다. */
     expect(screen.getByRole('button', { name: t.filters.refresh })).toBeInTheDocument();
     expect(summaryCalls()).toBe(before);
+  });
+});
+
+/* 기본 기간은 「이번 달」(사용자 지시 2026-12-05) — 주소에 기간이 없으면 이번 달 1일 ~ 오늘로 묻는다. */
+describe('DashboardScreen — 기본 기간', () => {
+  it('주소에 기간이 없으면 이번 달로 묻고, 접힌 기간 단추에 「이번 달」이 보인다', async () => {
+    const fetch = vi.fn(
+      createStubFetch([
+        { match: isSummary, respond: () => jsonResponse(summaryBody) },
+        {
+          match: (request) => new URL(request.url).pathname === '/mdm/plants',
+          respond: () => jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
+        },
+      ]),
+    );
+
+    renderWithProviders(
+      <SessionProvider>
+        <DashboardScreen />
+      </SessionProvider>,
+      { fetch, session: SYNTHETIC_SESSION },
+    );
+
+    const today = plantToday();
+    expect(
+      screen.getByRole('button', { name: t.filters.periodButton(t.filters.quick.thisMonth) }),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      const request = fetch.mock.calls.map(([call]) => call).find(isSummary);
+      expect(request).toBeDefined();
+      const query = new URL(request?.url ?? 'http://x').searchParams;
+      expect(query.get('dateFrom')).toBe(`${today.slice(0, 8)}01`);
+      expect(query.get('dateTo')).toBe(today);
+    });
   });
 });
 

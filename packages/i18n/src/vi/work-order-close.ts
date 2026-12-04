@@ -13,9 +13,9 @@ import type { Translated } from './translated';
  * ⚠ **`상신`(`trình duyệt`)과 `승인`(`phê duyệt`)을 가른다** — 올리는 일과 판단하는 일이다.
  */
 export const workOrderClose: Translated<typeof ko.workOrderClose> = {
-  title: 'Đóng W/O · gửi kết quả sang ERP',
+  title: 'Đóng W/O',
   breadcrumbRoot: 'Quản lý sản xuất',
-  menuPath: 'Quản lý sản xuất › Đóng W/O · gửi kết quả sang ERP',
+  menuPath: 'Quản lý sản xuất › Đóng W/O',
   detailSummary: {
     pane: 'Tóm tắt chi tiết đóng lệnh sản xuất',
     heading: 'Chi tiết đóng lệnh sản xuất',

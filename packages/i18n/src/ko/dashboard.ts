@@ -24,25 +24,9 @@ export const dashboard = {
     periodOrder: '시작일이 종료일보다 늦습니다.',
     periodTooLong: (days: number): string => `기간은 최대 ${String(days)}일까지 고를 수 있습니다.`,
     periodFuture: '오늘 이후 날짜는 고를 수 없습니다.',
-    /** 지난 기간 — 값이 바뀌지 않아 자동 갱신을 하지 않는다(「갱신」은 그대로). */
-    autoRefreshOff: '지난 기간 · 자동 갱신 안 함',
-    plant: '공장',
-    allPlants: '전체',
     refresh: '갱신',
-    /**
-     * 자동 갱신 주기를 조건 줄에 상시로 적는다(omf-all-around#115). 주기는 화면의 상수에서 받는다 —
-     * 숫자를 여기 박으면 주기를 바꿀 때 문구만 남는다.
-     */
-    autoRefresh: (minutes: number): string => `${String(minutes)}분마다 자동 갱신`,
-    /**
-     * 마지막으로 **조회가 성공한** 시각(서버 집계 시각이 아니다 · 사용자 지시 2026-10-16). ⛔ 「기준」이라는
-     * 말을 쓰지 않는다 — 조건 줄의 「기준 날짜」와 헷갈린다.
-     */
-    lastUpdated: (at: string): string => `마지막 갱신 ${at}`,
-    /** 갱신이 실패해 마지막 성공 값을 그대로 보이고 있을 때. 값을 지우지 않는다. */
-    refreshFailed: '갱신 실패 — 직전 값 표시 중',
-    plantLookupFailed: '공장 목록을 불러오지 못해 지금은 고를 수 없습니다. 다시 시도해 주세요.',
-    plantLookupTruncated: '공장 목록의 일부만 보입니다. 찾는 공장이 없으면 담당자에게 문의하세요.',
+    /** 접힌 기간 단추의 접근 이름(사용자 지시 2026-12-05) — 보이는 글은 「이번 달」처럼 값만. */
+    periodButton: (value: string): string => `기간 ${value}`,
   },
 
   cards: {

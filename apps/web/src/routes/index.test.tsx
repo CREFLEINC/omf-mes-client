@@ -1277,7 +1277,7 @@ describe('appRouter — 재고 재등록의 진입 경로', () => {
   });
 });
 
-describe('appRouter — W/O 마감·ERP 실적 송신의 진입 경로', () => {
+describe('appRouter — W/O 마감의 진입 경로', () => {
   it('생산 메뉴를 키보드로 열면 실제 마감 화면의 첫 상태가 선다', async () => {
     const user = userEvent.setup();
     renderRoutedApp('/quality/lot-status', [...workOrderCloseRoutes(), ...lotStatusRoutes()]);

@@ -482,6 +482,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
 
   return (
     <AppShell
+      /* 사이드바 폭은 app.css `.app-shell` 이 줄인다(사용자 지시 2026-12-04 · 12-05 · DS 256px → 200px). */
+      className="app-shell"
       /* 지금 화면의 메뉴 묶음 — 묶음 단위 화면 규칙(예: 구매 / 자재 관리 표 정렬, `app.css`)이 이 표식으로 고른다. */
       data-nav-group={activeGroupLabel ?? undefined}
       mainLabel={shell.main}

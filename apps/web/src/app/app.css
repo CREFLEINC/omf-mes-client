@@ -147,8 +147,17 @@ body {
   overflow-wrap: break-word;
 }
 
+/*
+ * 본문 · 구획 안쪽 여백 12px(사용자 지시 2026-12-05 — 24 · 16px 에서 줄임). 여백을 되받아 끝까지 붙는 규칙(아래 고정
+ * 단추 줄 · 표 머리줄)이 같은 값을 쓰도록 변수로 둔다.
+ */
+:root {
+  --app-main-pad: var(--space-3);
+  --app-pane-pad: var(--space-3);
+}
+
 main {
-  padding: var(--space-6);
+  padding: var(--app-main-pad);
 }
 
 /*
@@ -2265,7 +2274,7 @@ h2:has(> .inspection-standard-dialog-title) {
   background: var(--surface-container-low);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
-  padding: var(--space-4);
+  padding: var(--app-pane-pad);
   min-width: 0;
 }
 
@@ -4563,7 +4572,7 @@ dialog.routing-history-dialog {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
 }
 
 .work-order-close-filter-pane > .pane-title,
@@ -5596,7 +5605,7 @@ dialog.routing-history-dialog {
   display: grid;
   align-content: start;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--app-pane-pad);
 }
 
 .work-order-progress-pane > .pane-title {
@@ -7125,7 +7134,7 @@ dialog.routing-history-dialog {
   display: grid;
   align-content: start;
   gap: var(--space-5);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
   min-width: 0;
 }
 
@@ -7597,7 +7606,7 @@ dialog.routing-history-dialog {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
   min-width: 0;
 }
 
@@ -7726,7 +7735,7 @@ dialog.routing-history-dialog {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
   min-width: 0;
 }
 
@@ -8345,7 +8354,7 @@ dialog.routing-history-dialog {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
 }
 
 .disposition-pane > .pane-title {
@@ -9197,7 +9206,7 @@ dialog.routing-history-dialog {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
 }
 
 .equipment-master-pane > .pane-title {
@@ -9360,7 +9369,7 @@ dialog.routing-history-dialog {
   display: grid;
   align-content: start;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--app-pane-pad);
   min-width: 0;
   /* 접는 기준을 화면이 아니라 이 카드의 폭으로 — 옆 메뉴가 열리면 둘이 달라진다. */
   container-type: inline-size;
@@ -9590,7 +9599,7 @@ dialog.routing-history-dialog {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
 }
 
 .work-calendar-pane > .pane-title,
@@ -9619,7 +9628,7 @@ dialog.routing-history-dialog {
   gap: var(--space-3);
 }
 
-.work-calendar-filter-footer,
+/* 조회 줄 아래 줄(미사용 포함 · 조회)은 왼쪽부터 붙인다 — 조회는 마지막 칸 바로 뒤(사용자 지시 2026-12-05). */
 .work-calendar-pane-heading,
 .work-calendar-month-toolbar {
   justify-content: space-between;
@@ -9884,7 +9893,7 @@ dialog.routing-history-dialog {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
 }
 
 .shot-conversion-pane > .pane-title {
@@ -10921,7 +10930,7 @@ dialog.routing-history-dialog {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
 }
 
 .approval-inbox-pane > * {
@@ -11080,7 +11089,7 @@ dialog.routing-history-dialog {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
 }
 
 .notification-center-pane > * {
@@ -11155,7 +11164,7 @@ dialog.routing-history-dialog {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
 }
 
 .notice-pane > * {
@@ -11625,7 +11634,7 @@ dialog.routing-history-dialog {
    * 비쳐 보였다(창고 · Location 목록 — 사용자 보고 2026-11-19). 머리줄을 구획 윗변에 붙인다.
    */
   .po-board-pane.po-board-scroll .po-board-table thead th {
-    top: calc(-1 * var(--space-4));
+    top: calc(-1 * var(--app-pane-pad));
   }
 
   .po-board-split {
@@ -12645,7 +12654,7 @@ dd > .bom-tree-code,
 
 /* 품목 · BOM 탭 조건 카드 — 여백을 줄여 낮게(사용자 지시 2026-11-24 「필터 카드를 compact 하게」). */
 .pane.po-board-filter.item-master-filter {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--app-pane-pad);
 }
 
 .item-master-filter > .filter-bar {
@@ -15561,7 +15570,7 @@ dialog.layout-editor-dialog {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
 }
 
 .zalo-pane > .pane-title {
@@ -16310,6 +16319,11 @@ dialog.layout-editor-dialog {
   padding: var(--space-4);
 }
 
+/* 패널 바탕 — DS 카드 바탕(#EFEDF1)을 #F5F2F7 로(사용자 지시 2026-12-05 · `--surface-container-low`). DS 카드 규칙을 이긴다. */
+.dash-panel.dash-panel {
+  background: var(--surface-container-low);
+}
+
 .dash-panel-head {
   display: flex;
   align-items: flex-start;
@@ -16490,7 +16504,8 @@ dialog.layout-editor-dialog {
 
 .dash-kpis > * {
   min-width: 0;
-  background: var(--surface);
+  /* 대시보드 카드 바탕 #F5F2F7(사용자 지시 2026-12-05). */
+  background: var(--surface-container-low);
 }
 
 .dash-kpis:has(> :nth-child(3):last-child) {
@@ -16642,7 +16657,7 @@ dialog.layout-editor-dialog {
 
 .dash-kpi-main > * {
   min-width: 0;
-  background: var(--surface);
+  background: var(--surface-container-low);
 }
 
 .dash-kpi-main > .kpi-card-link > .dash-kpi {
@@ -18228,7 +18243,7 @@ dialog.layout-editor-dialog {
  */
 .filter-bar.dashboard-filter-bar {
   align-items: flex-end;
-  /* 기간 묶음 · 공장 · 갱신 묶음 사이는 넉넉히, 줄이 바뀔 때의 위아래 간격은 그대로(사용자 지시 2026-10-16). */
+  /* 기간 묶음 · 갱신 사이는 넉넉히, 줄이 바뀔 때의 위아래 간격은 그대로(사용자 지시 2026-10-16). */
   column-gap: var(--space-5);
   margin-bottom: 0;
 }
@@ -18252,19 +18267,74 @@ dialog.layout-editor-dialog {
   margin-inline-start: auto;
 }
 
-.filter-bar .dashboard-refresh-button {
-  height: var(--control-height-md);
-  border-radius: var(--radius-sm);
-  color: var(--on-surface);
-  box-shadow: inset 0 0 0 1px var(--outline);
+/*
+ * 조건 — 탭 줄 오른쪽 끝에 접힌 기간 단추 + 갱신 아이콘(사용자 지시 2026-12-05). 조회 줄을 따로 두지 않고 탭 줄
+ * 높이에 맞춰 얹는다. 탭 줄은 오른쪽을 비워 두어 좁아져도 단추와 겹치지 않는다.
+ */
+.dash-screen {
+  position: relative;
 }
 
-.dashboard-refresh-status {
-  min-width: 0;
+.dash-screen .dash-tabs [role='tablist'] {
+  padding-inline-end: 17rem;
+}
+
+.dashboard-filter-pane {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  /* 탭 줄 높이(DS 탭 md 40px + 아래 여백 8px)와 같게 — 단추가 탭 글자와 같은 가운뎃줄에 선다(브라우저 실측). */
+  height: calc(var(--control-height-md) + var(--space-2));
+}
+
+.dashboard-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.dashboard-period-fold {
+  position: relative;
+}
+
+.dashboard-period-toggle {
+  color: var(--on-surface);
+}
+
+/* 펼친 기간 칸 — 단추 아래로 떠서 내용을 밀지 않는다. */
+.filter-bar.dashboard-period-panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-end: 0;
+  z-index: 30;
+  flex-wrap: nowrap;
+  width: max-content;
   margin: 0;
-  font: var(--type-body-sm);
-  letter-spacing: var(--type-body-sm-tracking);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-2);
+}
+
+/* 「갱신」은 테두리 · 글자 없이 아이콘만(사용자 지시 2026-12-05). 재조회 중에는 아이콘이 돈다. */
+.dashboard-refresh-button {
   color: var(--on-surface-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-refresh-button[aria-busy='true'] {
+    animation: dashboard-refresh-spin 0.9s linear infinite;
+  }
+}
+
+@keyframes dashboard-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* 재고 현황의 「갱신」 — 통합 대시보드 「갱신」과 같은 모서리 · 테두리 · 기본 글자색(#360). 높이는 탭 줄에 맞춘 sm 그대로. */
@@ -20831,7 +20901,7 @@ dialog.terminal-map-wizard:has(.terminal-map-matrix) {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--app-pane-pad);
 }
 
 .disposition-request-pane > .pane-title {
@@ -21398,7 +21468,8 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  padding: var(--space-3);
+  /* 오른쪽은 8px — 사이드바 200px 에서 「구매 / 자재 관리」 · 「영업 / 출하 관리」가 잘리지 않게(사용자 지시 2026-12-05). */
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
   border: 0;
   border-radius: var(--radius-md);
   background: none;
@@ -21459,7 +21530,8 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
   left: calc(var(--space-3) + 12px);
   /* 항목 위에 그린다 — 선택된 항목의 배경이 선을 덮어 끊기지 않게 한다. */
   z-index: 1;
-  width: var(--space-3);
+  /* 갈고리 끝(32px)과 항목 글자(36px) 사이 4px — 들여쓰기를 줄여(사용자 지시 2026-12-05) 갈고리도 짧게. */
+  width: var(--space-2);
   border-bottom: 1px solid var(--outline-variant);
   border-left: 1px solid var(--outline-variant);
   border-bottom-left-radius: var(--radius-sm);
@@ -21476,7 +21548,8 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
  */
 .nav-group-items .nav-child {
   height: var(--control-height-md);
-  padding: 0 var(--space-3) 0 calc(var(--space-3) * 2 + 24px);
+  /* 들여쓰기 36px — 48px 에서 줄였다(사용자 지시 2026-12-05 · 사이드바 폭 200px). */
+  padding: 0 var(--space-3) 0 calc(var(--space-3) + 24px);
   color: var(--on-surface-variant);
   font: var(--type-body-sm);
   letter-spacing: var(--type-body-sm-tracking);
@@ -21535,6 +21608,15 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
  * ⚠ **뱃지가 이름을 밀어내지 않게 한다.** 이름이 길어지는 로케일에서도 뱃지는 제 크기를 지키고
  *   줄이 넘치면 뱃지 쪽이 먼저 줄어든다 — 이름이 잘리면 무슨 시스템인지 읽을 수 없다.
  */
+/*
+ * 사이드바 폭 — DS 기본 256px 을 200px 로 줄인다(사용자 지시 2026-12-04 · 12-05). 12-05 에 하위 메뉴 들여쓰기를
+ * 48 → 36px 로 줄이고, 가장 긴 메뉴 「W/O 마감·ERP 실적 송신」을 「W/O 마감」으로, 검색창 흐린 글 「화면 이름으로
+ * 찾기」를 「메뉴 검색」으로 줄여 들어간다. 다음으로 긴 「공통코드·조직·작업자」가 이 폭에 맞는다(브라우저 실측).
+ */
+.app-shell {
+  --sidebar-width: 200px;
+}
+
 /* 화면 맨 위 상단 바 — DS 기본 64px(`--space-10`)을 48px 로 낮춘다(사용자 지시 2026-12-04 「헤더 높이를 줄여줘」). */
 .app-topbar {
   height: var(--space-9);
@@ -22074,8 +22156,8 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
  * 저장 · 확정 — 판정 카드 아래 한 줄로 뗀다. 화면 아래에 붙이지 않는다 — 붙은 줄이 판정 칸을 가렸다(사용자 지시 2026-10-27 · #185).
  */
 .iqc-inspection-detail form > .iqc-inspection-action-area {
-  margin-inline: calc(-1 * var(--space-4));
-  padding: var(--space-3) var(--space-4);
+  margin-inline: calc(-1 * var(--app-pane-pad));
+  padding: var(--space-3) var(--app-pane-pad);
   background: var(--surface-container-low);
 }
 
@@ -23785,8 +23867,8 @@ main:has(> .oqc-inspection-panes) {
  * 붙은 줄이 수량 칸을 가린다.
  */
 .oqc-inspection-detail form > .oqc-inspection-action-area {
-  margin-inline: calc(-1 * var(--space-4));
-  padding: var(--space-3) var(--space-4);
+  margin-inline: calc(-1 * var(--app-pane-pad));
+  padding: var(--space-3) var(--app-pane-pad);
   background: var(--surface-container-low);
 }
 
@@ -23798,10 +23880,10 @@ main:has(> .oqc-inspection-panes) {
    */
   .oqc-inspection-detail form > .oqc-inspection-action-area {
     position: sticky;
-    bottom: calc(-1 * var(--space-6));
+    bottom: calc(-1 * var(--app-main-pad));
     z-index: 1;
-    margin-bottom: calc(-1 * var(--space-4));
-    padding-bottom: calc(var(--space-3) + var(--space-4));
+    margin-bottom: calc(-1 * var(--app-pane-pad));
+    padding-bottom: calc(var(--space-3) + var(--app-pane-pad));
     border-end-start-radius: var(--radius-lg);
     border-end-end-radius: var(--radius-lg);
   }
@@ -25870,13 +25952,13 @@ body:has(.page-nav-size [aria-expanded='true']) [role='listbox'] > [role='option
 /* C-3, C-5 ActionBar — 화면 아래 고정, 본문 스크롤과 따로 */
 .action-bar {
   position: sticky;
-  bottom: calc(-1 * var(--space-6));
+  bottom: calc(-1 * var(--app-main-pad));
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  margin: 0 calc(-1 * var(--app-main-pad)) calc(-1 * var(--app-main-pad));
   padding: var(--space-3) var(--space-6);
   border-top: 1px solid var(--outline-variant);
   background: var(--surface);
@@ -28911,8 +28993,8 @@ dialog.reference-picker-wide {
  * 화면 높이가 낮으면(1024×768 등) 붙이지 않는다 — 붙은 줄이 수량 칸을 가린다.
  */
 .pqc-web-detail .pqc-web-actions {
-  margin-inline: calc(-1 * var(--space-4));
-  padding: var(--space-3) var(--space-4);
+  margin-inline: calc(-1 * var(--app-pane-pad));
+  padding: var(--space-3) var(--app-pane-pad);
   background: var(--surface-container-low);
 }
 
@@ -28923,7 +29005,7 @@ dialog.reference-picker-wide {
    */
   .pqc-web-detail .pqc-web-actions {
     position: sticky;
-    bottom: calc(-1 * var(--space-6));
+    bottom: calc(-1 * var(--app-main-pad));
     z-index: 1;
     border-top: 1px solid var(--outline-variant);
   }
@@ -34135,8 +34217,8 @@ dialog.layout-editor-dialog .layout-editor-body {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-inline: calc(-1 * var(--space-4));
-  padding: var(--space-3) var(--space-4);
+  margin-inline: calc(-1 * var(--app-pane-pad));
+  padding: var(--space-3) var(--app-pane-pad);
   border-top: 1px solid var(--outline-variant);
   background: var(--surface-container-low);
 }
@@ -34148,10 +34230,10 @@ dialog.layout-editor-dialog .layout-editor-body {
    */
   .parts-iqc-footer {
     position: sticky;
-    bottom: calc(-1 * var(--space-6));
+    bottom: calc(-1 * var(--app-main-pad));
     z-index: 1;
-    margin-bottom: calc(-1 * var(--space-4));
-    padding-bottom: calc(var(--space-3) + var(--space-4));
+    margin-bottom: calc(-1 * var(--app-pane-pad));
+    padding-bottom: calc(var(--space-3) + var(--app-pane-pad));
     border-end-start-radius: var(--radius-lg);
     border-end-end-radius: var(--radius-lg);
   }
@@ -37693,6 +37775,10 @@ body:has(.erp-wo-plan-add-form [aria-expanded='true']) [role='option'] > span:la
   padding-block: var(--space-2);
   text-align: left;
 }
+/* 조회 줄 선택칸은 한 줄이면 32px(사용자 지시 2026-12-05) — 긴 이름은 지금처럼 줄을 바꿔 늘어난다. */
+.filter-bar.erp-wo-filter-bar [role='combobox'] {
+  padding-block: var(--space-1);
+}
 :is(.erp-wo-filter-bar, .erp-wo-multi-page, .process-page:has(.erp-wo-summary))
   [role='combobox']
   > span:not([aria-hidden='true']) {
@@ -39275,10 +39361,11 @@ body:has(
 
 /*
  * 검사 실적·결과(검사 실적·결과 · 제품 검사표) 조회 조건 — 검사 조회·판정과 같은 모양(omf-all-around#228).
- * 상자 여백 16 · 칸 사이 12 · 칸 글자 14px, 칸은 제 글자 폭, [조회] [초기화] [상세 보기 펼치기] 는 첫 줄 오른쪽 끝.
+ * 상자 여백 12(사용자 지시 2026-12-05) · 칸 사이 12 · 칸 글자 14px, 칸은 제 글자 폭, [조회] [초기화] [상세 보기 펼치기] 는
+ * 마지막 칸 바로 뒤.
  */
 .pane.inspection-results-pane:has(> .inspection-results-filter) {
-  padding: var(--space-4);
+  padding: var(--app-pane-pad);
 }
 
 :is(.inspection-results-pane, .inspection-sheet-search) > .inspection-results-filter {
@@ -44731,7 +44818,7 @@ body:has(
  */
 .zalo-connection-box,
 .zalo-template-box {
-  padding: var(--space-4);
+  padding: var(--app-pane-pad);
 }
 
 .zalo-field-row > .field-label {
@@ -50136,4 +50223,23 @@ main .po-board-split.po-board-split:has(> :first-child .po-board-list-head[data-
   )
   > :not(.erp-wo-adjustable-first) {
   display: none;
+}
+
+/*
+ * 조회 줄 — 모든 화면 공통(사용자 지시 2026-12-05).
+ * - 칸 · 단추 높이 40 → 32px. 라벨은 칸 위 그대로 둔다. DS 칸 · 단추는 `--control-height-md` 를 읽는다.
+ * - [조회] · [초기화] · [조건 더보기] 는 줄 오른쪽 끝으로 밀지 않고 마지막 조건 칸 바로 뒤에 둔다. 화면마다 오른쪽 끝으로
+ *   밀던 규칙(margin-left: auto · justify-content: flex-end)이 60곳이 넘어 여기서 한 번에 되돌린다.
+ */
+.filter-bar,
+.po-board-filter {
+  --control-height-md: var(--control-height-sm);
+}
+
+:is(.filter-bar, .po-board-filter) :is(.filter-actions, [class*='filter-actions']):nth-child(n),
+:is(.filter-bar, .po-board-filter) .field-cell:has(> .filter-actions):nth-child(n) {
+  margin-left: 0 !important;
+  margin-inline-start: 0 !important;
+  justify-content: flex-start !important;
+  justify-self: start !important;
 }
