@@ -18324,6 +18324,13 @@ dialog.layout-editor-dialog {
   overflow-wrap: anywhere;
 }
 
+/* 차이 사유 선택칸 — 칸 가운데에(이 표는 모두 가운데 · omf-all-around#405). */
+.stock-status-count-reason-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 /* 실물 수량 입력칸 — 긴 LOT 번호가 열 폭을 가져가도 흐린 문구(「수량을 입력하세요」)와 칸 안 단위가 다 보이는 폭은 지킨다. */
 .stock-status-count-qty-cell {
   min-width: 192px;
@@ -18444,14 +18451,18 @@ dialog.layout-editor-dialog {
 .stock-status-balance-table thead th[data-align='center'] .col-head,
 .stock-status-row-detail-table thead th[data-align='center'] .col-head,
 .stock-status-history-table thead th[data-align='center'] .col-head,
-.stock-status-count-table thead th[data-align='center'] .col-head {
+.stock-status-count-table thead th[data-align='center'] .col-head,
+.stock-status-count-input-table thead th[data-align='center'] .col-head,
+.stock-adjust-history-table thead th[data-align='center'] .col-head {
   position: relative;
 }
 
 .stock-status-balance-table thead th[data-align='center'] .col-grip,
 .stock-status-row-detail-table thead th[data-align='center'] .col-grip,
 .stock-status-history-table thead th[data-align='center'] .col-grip,
-.stock-status-count-table thead th[data-align='center'] .col-grip {
+.stock-status-count-table thead th[data-align='center'] .col-grip,
+.stock-status-count-input-table thead th[data-align='center'] .col-grip,
+.stock-adjust-history-table thead th[data-align='center'] .col-grip {
   position: absolute;
   top: 50%;
   left: calc(100% + var(--space-1));
@@ -18461,18 +18472,35 @@ dialog.layout-editor-dialog {
 .stock-status-balance-table thead th[data-align='center'] > button,
 .stock-status-row-detail-table thead th[data-align='center'] > button,
 .stock-status-history-table thead th[data-align='center'] > button,
-.stock-status-count-table thead th[data-align='center'] > button {
+.stock-status-count-table thead th[data-align='center'] > button,
+.stock-status-count-input-table thead th[data-align='center'] > button,
+.stock-adjust-history-table thead th[data-align='center'] > button {
   padding-inline: 6px;
 }
 
 .stock-status-balance-table thead th[data-align='center'] > button > svg,
 .stock-status-row-detail-table thead th[data-align='center'] > button > svg,
 .stock-status-history-table thead th[data-align='center'] > button > svg,
-.stock-status-count-table thead th[data-align='center'] > button > svg {
+.stock-status-count-table thead th[data-align='center'] > button > svg,
+.stock-status-count-input-table thead th[data-align='center'] > button > svg,
+.stock-adjust-history-table thead th[data-align='center'] > button > svg {
   position: absolute;
   top: 50%;
   right: 12px;
   transform: translateY(-50%);
+}
+
+/*
+ * [반려 건 재상신] › 재고 조정 표 — 가운데로 정한 칸(전표번호 · 구분)이 공용 「본문칸 왼쪽」 규칙에 밀려 왼쪽으로 가던 것을
+ * 가운데로(이 화면 표는 가운데 · omf-all-around#405). 「조정 사유」는 조정 이력과 같이 왼쪽 그대로(사용자 지시 2026-12-03).
+ */
+:is([data-nav-group])[data-nav-group][data-nav-group][data-nav-group]
+  .stock-rejected-panel
+  table
+  > tbody
+  > tr
+  > td[data-align='center']:nth-child(n):nth-child(n):nth-child(n) {
+  text-align: center !important;
 }
 
 /* 거래 라인 표 — 수불 이력 표와 같은 목록 모양, 칸은 한 줄(넘치면 말줄임 · 사용자 지시 2026-12-02). */
