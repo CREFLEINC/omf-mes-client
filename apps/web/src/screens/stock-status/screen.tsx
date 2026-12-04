@@ -146,10 +146,7 @@ const tc = messages.stocktaking.inStatus;
  * 「실사」 칸(명세 1-1) — 실사 목록 상태 칸과 같은 상태 표식으로 보인다(사용자 지시 2026-12-03). 값은 그대로이고 색만 붙인다:
  * 완료 초록 · 일부 파랑 · 미실사 회색 · 입력 중(저장 안 한 줄) 주황. 실사 줄이 없는 칸(—)은 표식 없이 둔다.
  */
-const countCellBadge = (
-  status: 'success' | 'info' | 'idle' | 'warning',
-  label: string,
-): ReactNode => (
+const countCellBadge = (status: 'success' | 'info' | 'idle' | 'warning', label: string): ReactNode => (
   <Chip variant="status" status={status} size="sm">
     {label}
   </Chip>
@@ -934,9 +931,7 @@ const StockStatusBody = ({
 
     /* 칸 가운데 — 전 화면 「본문칸 왼쪽」 규칙이 칸 정렬을 덮어서 칸 안 상자로 가운데에 둔다(사용자 지시 2026-12-03). */
     return (
-      <div className="stock-status-count-cell">
-        {countCellText(countCellStatus(rowLines, count.drafts))}
-      </div>
+      <div className="stock-status-count-cell">{countCellText(countCellStatus(rowLines, count.drafts))}</div>
     );
   };
 
@@ -1115,8 +1110,7 @@ const StockStatusBody = ({
    * [재고 조정]은 블라인드 중 숨김, [기타출고 처리]는 승인 끝난 출고 전 폐기 전표가 있을 때만, [재등록] · [폐기 요청]은
    * 처리 대기 판정이 있을 때만(폐기 쪽은 폐기 권한 · 블라인드 아닐 때만 — 옛 폐기 탭과 같다).
    */
-  const rowWarehouseId =
-    view === 'lot' ? (selectedRow?.warehouseId ?? null) : (pickedTarget?.warehouseId ?? null);
+  const rowWarehouseId = view === 'lot' ? (selectedRow?.warehouseId ?? null) : (pickedTarget?.warehouseId ?? null);
   const rowCountId =
     canCount &&
     count.column.isActive &&
@@ -1125,9 +1119,7 @@ const StockStatusBody = ({
     rowWarehouseId === warehouseId
       ? count.column.countId
       : null;
-  const rowActions = (
-    dispositionTarget: { lotId: number } | { warehouseId: number; itemId: number },
-  ): ReactNode =>
+  const rowActions = (dispositionTarget: { lotId: number } | { warehouseId: number; itemId: number }): ReactNode =>
     scope === undefined ? undefined : (
       <div className="stock-status-detail-actions">
         {adjustButton}
@@ -1444,6 +1436,7 @@ const StockStatusBody = ({
    */
   const hasLotDetail = (view === 'lot' || scope !== undefined) && !list.isError;
 
+
   /*
    * **셋째 구획 — 고른 LOT을 골랐을 때만 낸다.** 이력은 「이 LOT이 언제 얼마나
    * 움직였나」라는 물음이라 가리킬 LOT이 없으면 물음 자체가 성립하지 않는다.
@@ -1508,20 +1501,20 @@ const StockStatusBody = ({
    */
   const countTarget: CountTarget | null =
     view === 'lot'
-      ? selectedRow === null
-        ? null
-        : { kind: 'lot', itemId: selectedRow.itemId, lotId: selectedRow.lotId }
-      : pickedRow === null
-        ? null
-        : view === 'item'
-          ? { kind: 'item', itemId: pickedRow.itemId }
-          : pickedRow.locationId === null
-            ? null
-            : {
-                kind: 'location',
-                locationId: pickedRow.locationId,
-                focus: { itemId: pickedRow.itemId, lotId: pickedRow.lotId },
-              };
+        ? selectedRow === null
+          ? null
+          : { kind: 'lot', itemId: selectedRow.itemId, lotId: selectedRow.lotId }
+        : pickedRow === null
+          ? null
+          : view === 'item'
+            ? { kind: 'item', itemId: pickedRow.itemId }
+            : pickedRow.locationId === null
+              ? null
+              : {
+                  kind: 'location',
+                  locationId: pickedRow.locationId,
+                  focus: { itemId: pickedRow.itemId, lotId: pickedRow.lotId },
+                };
   const countTargetTitle = (): string | null => {
     if (countTarget === null) return null;
 

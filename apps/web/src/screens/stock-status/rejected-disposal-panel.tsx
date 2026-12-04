@@ -19,6 +19,7 @@ import {
   useApprovalStatuses,
   useDecisionsRequested,
   useIssueLines,
+  type GoodsIssueLine,
 } from '../product-disposal-request/queries';
 import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
 import { toIssueRow, type IssueRow } from '../product-disposal-request/types';
@@ -100,10 +101,7 @@ export const RejectedDisposalPanel = ({
   const lines = useIssueLines(rows.map((row) => row.goodsIssueId));
   const uoms = useUomLookup();
 
-  const joined = (
-    row: IssueRow,
-    pick: (line: { lotNo: string; issueQty: number; uomId: number }) => string,
-  ) => {
+  const joined = (row: IssueRow, pick: (line: GoodsIssueLine) => string): string => {
     const found = lines.linesOf(row.goodsIssueId);
     if (found === null) return lines.isError ? messages.common.reference.unknown : '…';
     return [...new Set(found.map(pick))].join(', ');
