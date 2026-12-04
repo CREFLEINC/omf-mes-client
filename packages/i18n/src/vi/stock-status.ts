@@ -346,6 +346,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     errors: {
       notNumber: 'Hãy nhập số.',
       reasonRequired: 'Hãy chọn lý do điều chỉnh.',
+      qtyRequired: 'Hãy nhập số lượng điều chỉnh.',
       belowProtected: 'Không thể để lại ít hơn lượng đặt trước · đã lấy · tạm giữ.',
       negativeWithProtected: 'Có lượng đặt trước · đã lấy · tạm giữ nên không thể âm tồn.',
       negativeNotAllowed: 'Mặt hàng này không cho phép tồn âm.',

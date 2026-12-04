@@ -478,6 +478,8 @@ export const stockStatus = {
     errors: {
       notNumber: '숫자를 입력하세요.',
       reasonRequired: '조정 사유를 선택하세요.',
+      /** 조정 수량을 하나도 넣지 않아 단추가 잠긴 까닭(omf-all-around#405). */
+      qtyRequired: '조정 수량을 입력하세요.',
       belowProtected: '예약 · 피킹 · 보류된 수량보다 적게 남길 수 없습니다.',
       negativeWithProtected: '예약 · 피킹 · 보류된 수량이 있어 음수 재고로 갈 수 없습니다.',
       negativeNotAllowed: '이 품목은 음수 재고를 허용하지 않습니다.',
