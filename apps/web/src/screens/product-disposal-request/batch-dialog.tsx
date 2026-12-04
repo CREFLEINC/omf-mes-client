@@ -40,7 +40,7 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
   const [view, setView] = useState<IssueHistoryView>(DEFAULT_HISTORY_VIEW);
   const [selectedIssueIds, setSelectedIssueIds] = useState<number[]>([]);
   const issueReasons = useIssueReasonCodes();
-  /* 조회 상자 위 오른쪽 줄 — [폐기 요청] 오른쪽에 「⋯」(배치)를 넣는다(사용자 지시). 그려진 뒤에야 잡힌다. */
+  /* 조회 상자 위 오른쪽 줄 — [폐기 요청] 오른쪽에 배치 단추를 넣는다(사용자 지시). 그려진 뒤에야 잡힌다. */
   const [headRow, setHeadRow] = useState<HTMLDivElement | null>(null);
 
   const history = useIssueHistory(page, itemTypeCodes, search, view);

@@ -13,8 +13,8 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
   box: { title: 'Xử lý không phù hợp' },
   layout: {
     group: 'Bố cục danh sách·chi tiết',
-    side: 'Bố cục trái phải',
-    stack: 'Bố cục trên dưới',
+    side: 'Trái phải',
+    stack: 'Trên dưới',
   },
   listCollapse: 'Thu gọn danh sách',
   listExpand: 'Mở rộng danh sách',

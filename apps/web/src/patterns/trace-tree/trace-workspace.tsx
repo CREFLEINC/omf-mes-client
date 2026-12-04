@@ -539,7 +539,7 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
     <>
       {/*
        * 화면 제목 줄(경로 · 큰 제목)은 두지 않는다 — 다른 목록 · 상세 화면(\`ListDetailWorkspace\`)과 같다(#360).
-       * 공장 · 엑셀 내보내기 · 「⋯」(좌우/상하 배치)은 그 화면들처럼 조회 조건 위 오른쪽 한 줄에 선다.
+       * 공장 · 엑셀 내보내기 · [좌우 | 상하] 배치 단추은 그 화면들처럼 조회 조건 위 오른쪽 한 줄에 선다.
        */}
       <div className="list-detail-toolbar">
         {plantList.length > 1 && (

@@ -56,7 +56,7 @@ export type BoardFrameProps = BoardFrameSplit | BoardFrameSingle;
 /**
  * **입고 관리 짜임의 화면 틀**(사용자 지시 2026-10-27 — ERP 데이터 탭이 입고 관리와 같은 배치를 쓴다). 위에 조회 조건,
  * 아래에 왼쪽 목록 | 오른쪽 상세. 두 구획은 창 바닥에서 멈추고, 가운데 막대를 끌어 폭을 나누며, 막대 위 단추로 왼쪽을
- * 접는다. 창이 1440px 보다 좁거나 「⋯」에서 상하 배치를 고르면 위아래로 쌓이고, 가운데 높이 막대로 목록 높이를 정한다.
+ * 접는다. 창이 1440px 보다 좁거나 [좌우 | 상하]에서 상하를 고르면 위아래로 쌓이고, 가운데 높이 막대로 목록 높이를 정한다.
  *
  * 상세가 없으면(`detail` 을 주지 않으면) 목록 한 구획이 전체 폭을 쓴다.
  *
@@ -75,7 +75,7 @@ export const BoardFrame = ({
   const split = usePaneSplit(splitKey ?? 'omf-mes:board-frame:single', initialRatio);
   const isSingle = detail === undefined || splitter === undefined;
   /*
-   * 두 구획이면 좌우 · 상하 배치(「⋯」)와 상하 배치의 목록 높이 막대를 단다 — 다른 목록 · 상세 화면(ListDetailWorkspace)과
+   * 두 구획이면 [좌우 | 상하] 배치 단추와 상하 배치의 목록 높이 막대를 단다 — 다른 목록 · 상세 화면(ListDetailWorkspace)과
    * 같은 공용 부품이다(#360). 열쇠는 폭 비율 열쇠 뒤에 `-orientation` 을 붙여 화면마다 다르다.
    */
   const layout = useSplitOrientation(`${splitKey ?? 'omf-mes:board-frame:single'}-orientation`);

@@ -150,7 +150,7 @@ describe('ErpInboundScreen — 배치(#358)', () => {
     expect(list().getByRole('heading', { name: 'ERP 수신 목록' })).toBeInTheDocument();
   });
 
-  it('탭 줄 오른쪽에 수신 칩이 선다 — 상세가 없어 배치 「⋯」 메뉴는 두지 않는다', async () => {
+  it('탭 줄 오른쪽에 수신 칩이 선다 — 상세가 없어 배치 단추는 두지 않는다', async () => {
     const { fetch } = createServer([result([ITEM])]);
     renderWithProviders(
       <>
@@ -162,7 +162,7 @@ describe('ErpInboundScreen — 배치(#358)', () => {
 
     const hub = within(screen.getByTestId('hub-actions'));
     expect(await hub.findByText('수신 ON')).toBeInTheDocument();
-    expect(hub.queryByRole('button', { name: '더보기' })).toBeNull();
+    expect(hub.queryByRole('group', { name: '목록·상세 배치' })).toBeNull();
   });
 });
 

@@ -7718,7 +7718,7 @@ dialog.routing-history-dialog {
   justify-self: end;
 }
 
-.inspection-results-workspace > .more-menu {
+.inspection-results-workspace > .split-orientation-switch {
   justify-self: end;
 }
 
@@ -11761,22 +11761,9 @@ dialog.routing-history-dialog {
   }
 }
 
-/*
- * 배치 고르기(#186) — 탭 줄 오른쪽, 상태 칩 뒤. 모양은 검사 조회·판정의 배치 단추(`.split-orientation-*`)를 그대로
- * 쓴다(사용자 지시 2026-10-27 · #193). 여기서는 탭 줄 높이에 맞춰 가운데로 세운다.
- */
-.po-board-layout-toggle {
-  align-items: center;
-}
-
-/* 지금 배치는 다시 눌러도 바뀌지 않는다 — 이 화면 묶음에만(검사 조회·판정은 그대로). */
-.po-board-layout-toggle > .split-orientation-option[aria-pressed='true'] {
-  cursor: default;
-}
-
-/* 창이 좁으면 늘 위아래로 쌓인다 — 배치 고르기와 그 앞 구분선은 눌러도 바뀌는 것이 없어 감춘다. */
+/* 창이 좁으면 늘 위아래로 쌓인다 — 배치 고르기(`PaneLayoutToggle`)는 눌러도 바뀌는 것이 없어 감춘다. */
 @media (max-width: 1439px) {
-  .po-board-layout-more {
+  .po-board-layout-toggle {
     display: none;
   }
 }
@@ -13860,10 +13847,6 @@ a.erp-send-chips:focus-visible {
   align-items: center;
   gap: var(--space-3);
   height: 36px; /* 탭 줄 높이(밑줄 맞춤 뒤 36px)와 같게 */
-}
-
-.users-roles-tab-actions > .split-orientation-toggle {
-  margin-left: 0;
 }
 
 .users-roles-workspace {
@@ -19548,11 +19531,6 @@ button.stock-status-refresh-button.is-plain {
 
 /* 상단 바의 OA·부품 동작 단추 둘 — 가로로 나란히(omf-all-around#336). */
 .split-orientation-toggle.topbar-plant-mode {
-  flex-direction: row;
-  align-items: center;
-}
-
-.split-orientation-toggle.terminal-map-layout-toggle {
   flex-direction: row;
   align-items: center;
 }
@@ -29503,23 +29481,11 @@ body.col-reordering * {
   text-align: left;
 }
 
-/* 목록 · 상세 배치 단추(`patterns/split-orientation.tsx`) — 「⋯」 판 안에 위아래로 선다. */
+/* 위아래로 서는 단추 묶음 — 상단 바의 OA · 부품 동작 단추(`app/layout.tsx`)가 쓴다(가로로 덮는다). */
 .split-orientation-toggle {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-}
-
-/* 「⋯」 판 안에서는 한 줄씩 판 폭을 채운다(품질 승인 처리 등의 `.po-board-layout-toggle` 가운데 정렬도 덮는다). */
-.more-menu .split-orientation-toggle {
-  align-items: stretch;
-}
-
-.more-menu .split-orientation-option {
-  justify-content: flex-start;
-  height: 36px;
-  font: var(--type-label-lg);
-  letter-spacing: var(--type-label-lg-tracking);
 }
 
 /*
@@ -43298,11 +43264,11 @@ body:has(
 }
 
 /*
- * 탭 줄 오른쪽 — 송신 · 수신 칩 다음에 배치 「⋯」(단말 관리와 같은 순서). 칩은 건수를 받은 뒤에야 꽂혀 늦게 붙으므로
+ * 탭 줄 오른쪽 — 송신 · 수신 칩 다음에 배치 [좌우 | 상하](단말 관리와 같은 순서). 칩은 건수를 받은 뒤에야 꽂혀 늦게 붙으므로
  * 차례를 CSS 로 정한다.
  */
 /*
- * 자재 현황 관리 — 탭 줄 오른쪽은 「마지막 갱신 · 갱신 → 품질 상태 칩 → 배치 ⋯」 차례(사용자 지시 2026-12-02). 배치 단추는
+ * 자재 현황 관리 — 탭 줄 오른쪽은 「마지막 갱신 · 갱신 → 품질 상태 칩 → 배치 [좌우 | 상하]」 차례(사용자 지시 2026-12-02). 배치 단추는
  * 따로 꽂혀 붙는 순서가 그때그때 달라 CSS 로 정한다.
  */
 .hub-actions:has(> .stock-status-refresh-button) > .inspection-hub-counts {
@@ -43312,12 +43278,12 @@ body:has(
   border-left: 1px solid var(--outline-variant);
 }
 
-.hub-actions:has(> .stock-status-refresh-button) > .more-menu {
+.hub-actions:has(> .stock-status-refresh-button) > .split-orientation-switch {
   order: 2;
 }
 
-.hub-actions:has(> .erp-send-chips) > .more-menu,
-.hub-actions:has(> .erp-link-state) > .more-menu {
+.hub-actions:has(> .erp-send-chips) > .split-orientation-switch,
+.hub-actions:has(> .erp-link-state) > .split-orientation-switch {
   order: 2;
 }
 
@@ -47915,7 +47881,8 @@ main > .pane.notification-center-pane {
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
-    .hub-view-switch
+    .hub-view-switch,
+    .split-orientation-switch
   )
   .segmented {
   border-color: var(--outline-variant);
@@ -47925,7 +47892,8 @@ main > .pane.notification-center-pane {
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
-    .hub-view-switch
+    .hub-view-switch,
+    .split-orientation-switch
   )
   .segmented-option {
   min-height: 28px;
@@ -47938,7 +47906,8 @@ main > .pane.notification-center-pane {
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
-    .hub-view-switch
+    .hub-view-switch,
+    .split-orientation-switch
   )
   .segmented-option
   + .segmented-option {
@@ -47949,7 +47918,8 @@ main > .pane.notification-center-pane {
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
-    .hub-view-switch
+    .hub-view-switch,
+    .split-orientation-switch
   )
   .segmented-option.is-selected,
 :is(
@@ -47957,7 +47927,8 @@ main > .pane.notification-center-pane {
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
-    .hub-view-switch
+    .hub-view-switch,
+    .split-orientation-switch
   )
   .segmented-option.is-selected:hover {
   background: var(--surface-container-high);
@@ -47969,7 +47940,8 @@ main > .pane.notification-center-pane {
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
-    .hub-view-switch
+    .hub-view-switch,
+    .split-orientation-switch
   )
   .segmented-option
   [class*='_icon_'] {

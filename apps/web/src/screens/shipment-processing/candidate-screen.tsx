@@ -139,7 +139,7 @@ export const ShipmentProcessingCandidateScreen = () => {
     undefined,
     createShipmentProcessingCandidateScreenState,
   );
-  /* 목록 | 상세 공용 분할 — 폭 비율 · 「⋯」 좌우/상하 배치 · 상하일 때 목록 높이(#360). */
+  /* 목록 | 상세 공용 분할 — 폭 비율 · [좌우 | 상하] 배치 단추 · 상하일 때 목록 높이(#360). */
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:shipment-processing:split', 0.4);
   const layout = useSplitOrientation('omf-mes:shipment-processing:split-orientation');
@@ -340,7 +340,7 @@ export const ShipmentProcessingCandidateScreen = () => {
           }}
         />
       </div>
-      {/* 목록 | 상세 공용 분할 — 가운데 막대로 폭, 「⋯」로 좌우/상하 배치, 상하일 때 높이 막대(입고 관리와 같은 짜임 · #360). */}
+      {/* 목록 | 상세 공용 분할 — 가운데 막대로 폭, [좌우 | 상하]로 배치, 상하일 때 높이 막대(입고 관리와 같은 짜임 · #360). */}
       <div
         ref={splitRef}
         className={`po-board-split shipment-processing-split${isStacked ? ' is-stacked' : ''}`}

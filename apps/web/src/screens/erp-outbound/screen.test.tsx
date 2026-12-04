@@ -538,11 +538,11 @@ describe('ErpOutboundScreen — 조회 상자 · 배치(#358)', () => {
     expect(itemsPane().getByText('조건에 맞는 송신 항목이 없습니다')).toBeInTheDocument();
   });
 
-  it('탭 줄 오른쪽에 배치 「⋯」 메뉴가 선다', async () => {
+  it('탭 줄 오른쪽에 [좌우 | 상하] 배치 단추가 선다', async () => {
     renderScreen([settingsRoute, messagesRoute()]);
     await itemsPane().findByRole('button', { name: '입고 (G/R) 선택' });
 
     const hub = within(screen.getByTestId('hub-actions'));
-    expect(hub.getByRole('button', { name: '더보기' })).toBeInTheDocument();
+    expect(hub.getByRole('group', { name: '목록·상세 배치' })).toBeInTheDocument();
   });
 });
