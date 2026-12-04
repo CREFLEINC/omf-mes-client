@@ -144,9 +144,11 @@ describe('현황 관리 — 블라인드 실사 수량 가림(PR #1881 리뷰 Ma
       expect(await firstRowCells()).toContain(BLIND);
     });
     expect(await firstRowCells()).not.toContain('120');
-    /* [일괄 폐기] 창은 여러 창고 LOT을 고르므로 블라인드 실사가 진행 중이면 세우지 않는다. */
+    /* [일괄 폐기] 창은 여러 창고 LOT을 고르므로 블라인드 실사가 진행 중이면 메뉴에 두되 끈다(사용자 지시 2026-12-04). */
     await openStockWork(user);
-    expect(screen.queryByRole('button', { name: /일괄 폐기/ })).not.toBeInTheDocument();
+    const batch = screen.getByRole('button', { name: /일괄 폐기/ });
+    expect(batch).toBeDisabled();
+    expect(batch).toHaveAttribute('title', messages.stockStatus.actions.batchDisposalBlind);
   });
 
   it('블라인드 실사가 다른 창고에만 있으면 그 줄의 수량은 그대로 보인다', async () => {
@@ -213,7 +215,7 @@ describe('현황 관리 — 블라인드 실사 수량 가림(PR #1881 리뷰 Ma
       expect(await firstRowCells()).toContain(BLIND);
     });
     await openStockWork(user);
-    expect(screen.queryByRole('button', { name: /일괄 폐기/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /일괄 폐기/ })).toBeDisabled();
   });
 
   it('진행 중 실사를 못 읽으면 가린 채 다시 읽기를 낸다 — 다시 읽어 성공하면 풀린다', async () => {
@@ -285,13 +287,9 @@ describe('현황 관리 — [실사 개시] 창(PR #1881 리뷰 Major 3)', () =>
       NO_WAREHOUSE,
     );
 
-    const openButton = await screen.findByRole('button', {
-      name: messages.stocktaking.actions.open,
-    });
-    await waitFor(() => {
-      expect(openButton).toBeEnabled();
-    });
-    await user.click(openButton);
+    /* [실사 개시]는 「재고 작업」 펼침 안에 있다(사용자 지시 2026-12-04). */
+    await openStockWork(user);
+    await user.click(screen.getByRole('button', { name: messages.stocktaking.actions.open }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('combobox', { name: /창고/ }));
 

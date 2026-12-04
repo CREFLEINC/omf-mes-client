@@ -8,9 +8,6 @@ import type { Translated } from './translated';
  * 정렬 안내는 W-01-09 와 반대로 **전체 결과 기준**이다.
  */
 export const stockStatus: Translated<typeof ko.stockStatus> = {
-  title: 'Quản lý hiện trạng vật tư',
-  breadcrumbRoot: 'Quản lý mua hàng / vật tư',
-  productHeader: { title: 'Quản lý hiện trạng thành phẩm', breadcrumbRoot: 'Quản lý bán hàng / xuất hàng' },
   /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
   rejected: {
     title: 'Gửi lại phiếu bị từ chối',
@@ -113,6 +110,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     reinstate: 'Đăng ký lại',
     requestDisposal: 'Yêu cầu hủy',
     batchDisposal: 'Hủy hàng loạt',
+    batchDisposalBlind: 'Không thể hủy hàng loạt khi đang kiểm kê mù',
     stockWork: 'Thao tác tồn kho',
     /** 처리 대기 판정이 없을 때 단추 대신 내는 안내(사용자 지시 2026-12-02). */
     notInDefectWarehouse: 'Tồn kho không ở kho hàng lỗi nên không thể đăng ký lại',

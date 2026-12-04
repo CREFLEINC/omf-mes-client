@@ -49691,3 +49691,20 @@ dialog.stock-status-count-history-dialog .wide-table {
   max-width: 100%;
   overflow-x: auto;
 }
+
+/* 현황 관리 위 줄 — 경로 · 제목 없이 기준 시각 · 새로고침 · 배치 「⋯」만 오른쪽에(사용자 지시 2026-12-04). */
+.stock-status-top-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+/* 블라인드 실사 중 [일괄 폐기] — 메뉴에 두되 끈다(까닭은 title · 사용자 지시 2026-12-04). */
+.stock-work-menu-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  background: transparent;
+  border-color: transparent;
+}
