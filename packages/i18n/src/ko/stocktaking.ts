@@ -302,7 +302,7 @@ export const stocktaking = {
     inProgressChip: '진행',
     savedToast: '실사 수량을 저장했습니다.',
     noCountsTitle: '이 창고의 실사가 없습니다',
-    noCountsDescription: '위쪽 [실사 개시]로 시작합니다.',
+    noCountsDescription: '「재고 작업」 메뉴의 [실사 개시]로 시작합니다.',
     closeReasons: {
       COUNT_REMAINING: (remaining: number): string =>
         `실사하지 않은 항목 ${String(remaining)}건이 존재하여 마감할 수 없습니다.`,

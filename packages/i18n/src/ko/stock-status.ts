@@ -20,15 +20,15 @@ export const stockStatus = {
   /** 「재고 작업」 › [반려 건 재상신] 창 — 이 화면 기능의 반려 건을 모아 다시 올린다(omf-all-around#400). */
   rejected: {
     title: '반려 건 재상신',
-    tabs: { direct: '재고 직접 등록', adjust: '재고조정', disposal: '폐기' },
+    tabs: { direct: '재고 직접 등록', adjust: '재고 조정', disposal: '폐기' },
     adjust: {
-      listLabel: '반려된 재고조정',
+      listLabel: '반려된 재고 조정',
       no: '전표번호',
       kind: '구분',
       kindCount: '실사 차이 조정',
-      kindAdjust: '재고조정',
+      kindAdjust: '재고 조정',
       reason: '조정 사유',
-      empty: '반려된 재고조정이 없습니다',
+      empty: '반려된 재고 조정이 없습니다',
       pickTitle: '선택한 전표가 없습니다',
       pick: '전표를 선택하면 반려 의견과 [조정 상신]이 보입니다',
     },
@@ -368,7 +368,7 @@ export const stockStatus = {
       transactionType: {
         GOODS_RECEIPT: '입고',
         GOODS_ISSUE: '출고',
-        INVENTORY_ADJUSTMENT: '재고조정',
+        INVENTORY_ADJUSTMENT: '재고 조정',
         STOCK_TRANSFER: '재고이동',
         RECYCLE_ENTRY: '재생재',
         LOT_SPLIT: 'LOT 분할',
@@ -377,7 +377,7 @@ export const stockStatus = {
       sourceDocumentType: {
         GOODS_RECEIPT: '입고 전표',
         GOODS_ISSUE: '출고 전표',
-        INVENTORY_ADJUSTMENT: '재고조정 전표',
+        INVENTORY_ADJUSTMENT: '재고 조정 전표',
         STOCK_TRANSFER: '재고이동 전표',
         RECYCLE_ENTRY: '재생재 전표',
         STOCK_DIRECT_REGISTRATION: '재고 직접 등록 전표',
@@ -442,7 +442,7 @@ export const stockStatus = {
   adjust: {
     /** 정보 탭 줄 단추 — 실사 정보의 [재고 조정]과 이름을 맞춘다(omf-all-around#405). */
     open: '재고 조정',
-    title: '재고조정',
+    title: '재고 조정',
     target: {
       label: '조정 대상',
       location: '위치',
