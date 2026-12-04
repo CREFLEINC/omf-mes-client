@@ -11,11 +11,7 @@ import { ApiRequestError, runRequest } from '../request';
 import { Select } from '../select';
 import { useSession } from '../session';
 import { toWebAccess } from '../web-access';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../split-orientation';
 import { TraceExportButton, useTraceExportRun } from './export';
 import { TraceFilterBar } from './filter-bar';
 import { buildLineage, firstView, locate, type LineageStage, type TreeView } from './graph-rows';
@@ -479,6 +475,8 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
     onToggle: split.toggleCollapsed,
     collapseLabel: messages.common.inspectionHub.listCollapse,
     expandLabel: messages.common.inspectionHub.listExpand,
+    detail: split.detail,
+    layout: layout.control,
   };
 
   const partial =
@@ -568,7 +566,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
           total={list.mode === 'CONDITION' ? conditionTotal : null}
           run={run}
         />
-        <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} inline />
       </div>
       <section
         ref={aboveRef}

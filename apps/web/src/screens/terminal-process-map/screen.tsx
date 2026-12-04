@@ -31,11 +31,7 @@ import {
   useFitToViewport,
   usePaneSplit,
 } from '../../patterns/po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import {
   EMPTY_FILTERS,
   LIST_PAGE_SIZES,
@@ -53,7 +49,6 @@ import {
   toReplaceBody,
   type GridDraft,
 } from './grid-draft';
-import { ActiveChips } from './active-chips';
 import { LoadErrorBanner } from './load-error-banner';
 import {
   codeSelectOptions,
@@ -74,7 +69,6 @@ import {
   useTerminalProcesses,
   useTerminals,
   useNextTerminalCode,
-  useTerminalRegistrationCounts,
   useTerminalActivate,
   useTerminalDeactivate,
   useTerminalUpdate,
@@ -168,6 +162,8 @@ export const TerminalProcessMapScreen = () => {
     onToggle: split.toggleCollapsed,
     collapseLabel: messages.common.inspectionHub.listCollapse,
     expandLabel: messages.common.inspectionHub.listExpand,
+    detail: split.detail,
+    layout: layout.control,
   };
   /** 서버 오류의 `items[i]` 를 공정으로 되짚을 «보낸» 순서 */
   const sentProcessIds = useRef<number[]>([]);
@@ -199,7 +195,6 @@ export const TerminalProcessMapScreen = () => {
   }
 
   const terminals = useTerminals(filters);
-  const registrationCounts = useTerminalRegistrationCounts(filters);
   const fetchEquipments = useEquipmentPages();
   const equipmentFilterLabel = useEquipmentLabel(filters.equipment);
   const fetchWarehouses = useWarehousePages();
@@ -776,20 +771,6 @@ export const TerminalProcessMapScreen = () => {
        * 사용자 역할 권한 관리와 같은 틀(omf-all-around#333) — 위 조회 묶음, 아래 목록 | 고른 단말의 한 카드.
        * 머리글(경로 · 화면 이름)은 두지 않는다 — 사이드바가 위치를 말한다.
        */}
-      {/* 위 줄 오른쪽 — 등록 · 미등록 라벨과 좌우 · 상하 배치 단추(사용자 지시 2026-11-20 · #333). */}
-      <div className="terminal-map-top-actions">
-        <ActiveChips
-          counts={registrationCounts}
-          active={filters.registration}
-          onChange={(registration) => {
-            leaveSafely(() => {
-              apply({ registration }, true);
-            });
-          }}
-        />
-        <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} inline />
-      </div>
-
       <div className="users-roles-workspace">
         {/* 조건 칸 바탕은 품목 · BOM 조회 묶음과 같은 공용 규칙(filter-field-surface · 사용자 지시 2026-11-24). */}
         <section

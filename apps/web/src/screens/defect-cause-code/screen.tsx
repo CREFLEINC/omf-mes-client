@@ -28,7 +28,6 @@ import {
   toFormFieldErrors,
   toServerFieldName,
 } from './mappers';
-import { UsageChips } from './usage-chips';
 import {
   mappingKeys,
   useCodeDetail,
@@ -391,15 +390,6 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       : 0;
   const deactivateChildCount = activeChildCount > 0 ? activeChildCount : null;
 
-  /* 탭 줄 사용 여부 칩의 건수(사용자 지시 · #209) — 미사용까지 받은 전체 목록으로 센다. 받기 전이면 건수 없이 낸다. */
-  const usageCounts = options.isLoading
-    ? null
-    : {
-        all: options.items.length,
-        active: options.items.filter((item) => item.isActive).length,
-        inactive: options.items.filter((item) => !item.isActive).length,
-      };
-
   /* 「사용된 기록」 열 — 보이는 줄과 그 대분류 머리 줄의 상세를 읽는다(#360). */
   const referenceIds = useMemo(
     () => [
@@ -530,19 +520,6 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
 
   return (
     <>
-      {/* 탭 줄 오른쪽 — 사용 여부 칩(사용자 지시 · #209). 목록만 남아 좌우·상하 배치는 걷었다(#360). */}
-      <UsageChips
-        counts={usageCounts}
-        value={filters.inactiveOnly ? 'inactive' : filters.includeInactive ? 'all' : 'active'}
-        onChange={(usage) =>
-          handleApplyFilters({
-            ...filters,
-            includeInactive: usage !== 'active',
-            inactiveOnly: usage === 'inactive',
-          })
-        }
-      />
-
       {/* 조회 조건 — 검사 기준 탭처럼 목록과 다른 카드에 둔다(#209). */}
       <section
         ref={aboveRef}

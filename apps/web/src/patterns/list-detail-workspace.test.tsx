@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -91,22 +91,67 @@ describe('ListDetailWorkspace — 목록 제목 줄 · 접기(#350)', () => {
 });
 
 describe('ListDetailWorkspace — 배치 · 탭 줄(#350)', () => {
-  it('셸 탭 줄이 없으면 칩 · 배치 단추가 조회 조건 위 한 줄에 서고, 있으면 배치 단추가 탭 줄로 간다', async () => {
-    const { unmount } = renderWorkspace({ toolbar: <span>합성 칩</span> });
+  it('배치 단추는 목록 제목 줄 「목록 접기」 왼쪽에 서고, 탭 줄에는 가지 않는다 — toolbar 만 탭 줄(없으면 조회 조건 위 한 줄)로 간다', async () => {
+    const { unmount } = renderWorkspace({ toolbar: <span>합성 일 단추</span> });
     const toolbar = document.querySelector('.list-detail-toolbar');
+    const head = screen
+      .getByRole('region', { name: '합성 목록' })
+      .querySelector('.po-board-list-head');
+    const layout = screen.getByRole('group', { name: '목록·상세 배치' });
 
-    expect(toolbar).toContainElement(screen.getByText('합성 칩'));
-    expect(toolbar).toContainElement(screen.getByRole('group', { name: '목록·상세 배치' }));
+    expect(toolbar).toContainElement(screen.getByText('합성 일 단추'));
+    expect(toolbar).not.toContainElement(layout);
+    expect(head).toContainElement(layout);
+    /* 배치 단추 → 목록 접기 순서(왼쪽에서 오른쪽). */
+    expect(
+      layout.compareDocumentPosition(
+        within(head as HTMLElement).getByRole('button', { name: '목록 접기' }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByRole('region', { name: '합성 조회 조건' })).toBeInTheDocument();
 
     unmount();
     const slot = document.createElement('div');
     slot.id = HUB_ACTIONS_ID;
     document.body.append(slot);
-    renderWorkspace();
+    renderWorkspace({ toolbar: <span>합성 일 단추</span> });
 
-    expect(slot).toContainElement(await screen.findByRole('group', { name: '목록·상세 배치' }));
+    /* 탭 줄이 있으면 조회 조건 위 줄을 두지 않는다 — toolbar 는 스스로 탭 줄로 옮겨 가는 부품을 넣는다. */
+    await waitFor(() => {
+      expect(document.querySelector('.list-detail-toolbar')).toBeNull();
+    });
+    expect(slot).not.toContainElement(screen.getByRole('group', { name: '목록·상세 배치' }));
+  });
+
+  it('toolbar 가 없으면 조회 조건 위 한 줄을 두지 않는다', () => {
+    renderWorkspace();
     expect(document.querySelector('.list-detail-toolbar')).toBeNull();
+  });
+
+  it('「상세 접기」는 상세를 접고(제목 줄 표식 · 브라우저에 남음) 목록 접기와 함께 걸리지 않는다', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWorkspace();
+    const head = (): Element | null => document.querySelector('.po-board-list-head');
+
+    await user.click(screen.getByRole('button', { name: '상세 접기' }));
+    expect(head()).toHaveAttribute('data-detail-collapsed', 'true');
+    expect(screen.getByRole('button', { name: '상세 펼치기' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(window.localStorage.getItem(`${STORAGE_KEY}:split:detail-collapsed`)).toBe('1');
+    /* 접어도 상세에 적어 둔 값이 남도록 감추기만 한다. */
+    expect(screen.getByRole('textbox', { name: '합성 메모' })).toBeInTheDocument();
+
+    unmount();
+    renderWorkspace();
+    expect(head()).toHaveAttribute('data-detail-collapsed', 'true');
+
+    /* 목록을 접으면 상세는 다시 펴진다. */
+    await user.click(screen.getAllByRole('button', { name: '목록 접기' })[0]!);
+    expect(split()).toHaveAttribute('data-left-collapsed', 'true');
+    expect(head()).not.toHaveAttribute('data-detail-collapsed');
+    expect(window.localStorage.getItem(`${STORAGE_KEY}:split:detail-collapsed`)).toBe('0');
   });
 
   it('상하 배치를 고르면 쌓이고, 같은 orientationKey 를 쓰는 다른 화면도 그 배치로 열린다', async () => {

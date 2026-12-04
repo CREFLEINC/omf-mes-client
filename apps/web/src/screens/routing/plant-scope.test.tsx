@@ -25,7 +25,7 @@ const EMPTY_PAGE = { page: 1, size: 20, total: 0 };
 describe('라우팅 — 사업부의 공장 품목만(서버 #1156)', () => {
   afterEach(() => globalThis.localStorage.clear());
 
-  it('품목 목록과 진행 상태 칩 건수를 OA 공장으로 부른다', async () => {
+  it('품목 목록을 OA 공장으로 부른다', async () => {
     const urls: URL[] = [];
     renderWithProviders(
       <SessionProvider>
@@ -51,8 +51,8 @@ describe('라우팅 — 사업부의 공장 품목만(서버 #1156)', () => {
 
     const items = () => urls.filter((url) => url.pathname === '/mdm/items');
     await waitFor(() => {
-      /* 목록 한 번 + 칩 넷(작성중 · 확정 · 폐기 · 미등록). */
-      expect(items().length).toBeGreaterThanOrEqual(5);
+      /* 목록(진행 상태 건수 칩은 걷었다 · 사용자 지시 2026-12-04). */
+      expect(items().length).toBeGreaterThanOrEqual(1);
     });
     for (const url of items()) {
       expect(url.searchParams.get('plantId')).toBe('12');

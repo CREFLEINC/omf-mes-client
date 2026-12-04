@@ -628,26 +628,6 @@ describe('UsersRolesScreen 조건과 주소', () => {
     expect(url?.href).not.toContain('NaN');
   });
 
-  it('상태 조건을 선택하면 주소와 사용자 목록 쿼리에 반영한다', async () => {
-    const { requests, user } = renderScreen(
-      [userListRoute(), departmentsRoute()],
-      '?q=syn&dept=3001&inactive=1&page=2',
-    );
-
-    await waitForUserList(requests);
-
-    /* 재직 상태는 탭 줄 칩이 맡는다 — 누르는 즉시 적용한다(수입검사 상태 칩과 같다 · #333). */
-    await user.click(await screen.findByRole('button', { name: '휴직만 보기' }));
-
-    await waitFor(() => {
-      expect(requestsTo(requests, USERS_PATH).at(-1)?.url.searchParams.get('statusCode')).toBe(
-        'ON_LEAVE',
-      );
-    });
-
-    expect(new URLSearchParams(probeSearch).get('status')).toBe('ON_LEAVE');
-  });
-
   /** 보이는 행이 달라지는데 선택이 남으면 우 칸의 폼이 어디서 온 것인지 알 수 없다. */
   it('조건이 바뀌면 쪽과 선택이 주소에서 사라진다', async () => {
     const { requests, search, user } = renderScreen(
@@ -3824,27 +3804,6 @@ describe('UsersRolesScreen 역할 상세 열기', () => {
     expect(roleCodeField()).toHaveValue('ROLE_CUSTOM');
   });
 
-  /* 탭 줄 사용 · 미사용 라벨 — 누르면 서버에 isActive 로 묻는다(#333). */
-  it('사용 상태 라벨을 누르면 그 상태만 조회한다', async () => {
-    const { requests, search, user } = renderScreen([roleListRoute()], ROLES_TAB);
-
-    await waitForRoleList(requests);
-    const group = await screen.findByRole('group', { name: '사용 유무' });
-    await user.click(within(group).getByRole('button', { name: /^사용/ }));
-
-    await waitFor(() => {
-      expect(new URLSearchParams(search()).get('status')).toBe('active');
-    });
-    expect(
-      requests.some(
-        (request) =>
-          request.url.pathname === ROLES_PATH &&
-          request.url.searchParams.get('isActive') === 'true' &&
-          request.url.searchParams.get('page') === null,
-      ),
-    ).toBe(true);
-  });
-
   /* 목록에서 고른 채로 역할 추가를 눌러도 선택이 풀리지 않는다(사용자 지시 2026-11-20 · #333). */
   it('역할 추가 팝업을 열어도 고른 역할이 그대로 남는다', async () => {
     const { requests, search, user } = renderScreen(
@@ -4335,24 +4294,6 @@ describe('UsersRolesScreen 역할 초안·창의 수명', () => {
     await waitForRoleList(requests);
 
     expect(screen.queryByRole('dialog', { name: '역할 추가' })).not.toBeInTheDocument();
-  });
-
-  it('편집 중에 사용 상태 라벨을 누르면 먼저 묻고, 계속 편집이면 그대로 둔다', async () => {
-    const { requests, search, user } = renderScreen(routesFor(5001), '?tab=roles&rol=5001');
-
-    await waitForRoleList(requests);
-    await waitForRoleForm('SYN-ROLE-01');
-    await user.type(roleNameField(), 'X');
-
-    const group = await screen.findByRole('group', { name: '사용 유무' });
-    await user.click(within(group).getByRole('button', { name: /^사용/ }));
-
-    const dialog = await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' });
-    await user.click(within(dialog).getByRole('button', { name: '계속 편집' }));
-
-    expect(new URLSearchParams(search()).get('status')).toBeNull();
-    expect(new URLSearchParams(search()).get('rol')).toBe('5001');
-    expect(roleNameField()).toHaveValue('합성 역할 AX');
   });
 
   it('편집 중에 사용자 관리 탭으로 옮기면 먼저 묻고, 나가기를 고르면 옮긴다', async () => {

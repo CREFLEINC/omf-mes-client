@@ -40,7 +40,7 @@ import {
   usePendingMessages,
   type OutboundCounts,
 } from './queries';
-import { ErpSendChips } from './send-chips';
+import { ErpSendState } from './send-chips';
 import './layout.css';
 
 const t = messages.erpOutbound;
@@ -413,7 +413,7 @@ export const ErpOutboundScreen = () => {
       orientationKey={ERP_LINK_ORIENTATION_KEY}
       /* 목록 아래 공용 쪽 넘김(처음 ~ 마지막)이 한 줄에 들어가는 폭(#358 — 종전 0.35). */
       initialRatio={0.42}
-      toolbar={<ErpSendChips />}
+      toolbar={<ErpSendState />}
       filter={{
         label: t.filters.label,
         content: (

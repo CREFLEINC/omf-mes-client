@@ -11,10 +11,6 @@ import { messages } from '@omf-mes/i18n';
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import {
-  InspectionHubCounts,
-  type InspectionHubStatus,
-} from '../../patterns/inspection-hub-counts';
 import type { ScopedPlant } from '../../patterns/oa-access';
 import { PageNav } from '../../patterns/page-nav';
 import { usePageHub } from '../../patterns/page-hub';
@@ -26,16 +22,11 @@ import {
 } from '../../patterns/po-board';
 import { toApiError } from '../../patterns/request';
 import { Select } from '../../patterns/select';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { LotScan } from '../inspection-documents/lot-scan';
 import {
   LIST_PAGE_SIZES,
   PAGE_SIZE,
-  QUEUE_STATUSES,
   URL_KEYS,
   readFilters,
   readPage,
@@ -52,7 +43,7 @@ import { toPageView } from '../iqc-inspection/pagination';
 import { QueueDetailFilters } from '../iqc-inspection/queue-detail-filters';
 import { QueueTable } from '../iqc-inspection/queue-table';
 import { useItemNames, useLotNumbers, useLotSuppliers } from '../iqc-inspection/reference-lookup';
-import { withDraft, withJudgmentFilter, withStatus } from '../oqc-inspection/filters';
+import { withDraft, withJudgmentFilter } from '../oqc-inspection/filters';
 import { JudgmentFilter } from '../oqc-inspection/judgment-filter';
 import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
 import { InspectionDetail } from './inspection-detail';
@@ -137,9 +128,6 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
     setSearchParams(keep(toSearchParams(next)));
   };
 
-  const applyStatus = (statusCode: InspectionHubStatus | null): void =>
-    setSearchParams(keep(toSearchParams(withStatus(filters, statusCode))));
-
   const goToPage = (next: number): void => setSearchParams(toPageParams(searchParams, next));
 
   const changePlant = (next: number): void => {
@@ -197,6 +185,8 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
     onToggle: split.toggleCollapsed,
     collapseLabel: hubText.listCollapse,
     expandLabel: hubText.listExpand,
+    detail: split.detail,
+    layout: layout.control,
   };
 
   const emptyContent = queue.isError ? (
@@ -226,14 +216,6 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
 
   return (
     <>
-      <InspectionHubCounts
-        inspectionTypeCode="IQC"
-        statuses={QUEUE_STATUSES}
-        active={filters.statusCode}
-        onChange={applyStatus}
-        plantId={plantId}
-      />
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       {hub === null && (
         <PageHeader
           title={t.title}

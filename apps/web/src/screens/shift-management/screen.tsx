@@ -79,13 +79,11 @@ export const ShiftManagementScreen = () => {
   const [query, setQuery] = useState('');
   /* [초기화]는 조건이 처음과 다를 때만(C-6). */
   const isChanged = searchDraft !== '' || query !== '' || pickedPlant !== null;
-  /** 사용 유무 라벨 — `null` 이면 둘 다 보인다. 공장을 바꾸면 풀린다. */
-  const [statusFilter, setStatusFilter] = useState<'active' | 'inactive' | null>(null);
   /* 목록은 한 번에 다 받으므로 쪽 넘김은 화면에서 자른다. 조건이 바뀌면 첫 쪽으로. */
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<ShiftPageSize>(20);
   const [conditionKey, setConditionKey] = useState('');
-  const currentKey = `${String(plantId)}|${query}|${String(statusFilter)}`;
+  const currentKey = `${String(plantId)}|${query}`;
   if (conditionKey !== currentKey) {
     setConditionKey(currentKey);
     setPage(1);
@@ -216,7 +214,7 @@ export const ShiftManagementScreen = () => {
   const plantRows = (list.data ?? []).filter((row) => plantName.has(row.plantId));
   const needle = query.trim().toLowerCase();
   /* 검색은 받은 목록에서 거른다 — 사용 유무 라벨 건수도 검색 결과 기준이다. */
-  const allRows =
+  const rows =
     needle === ''
       ? plantRows
       : plantRows.filter(
@@ -224,19 +222,9 @@ export const ShiftManagementScreen = () => {
             row.shiftCode.toLowerCase().includes(needle) ||
             row.shiftName.toLowerCase().includes(needle),
         );
-  const activeCount = allRows.filter((row) => row.isActive).length;
-  const counts = { active: activeCount, inactive: allRows.length - activeCount };
-  const rows =
-    statusFilter === null
-      ? allRows
-      : allRows.filter((row) => row.isActive === (statusFilter === 'active'));
   const lastPage = Math.max(1, Math.ceil(rows.length / pageSize));
   const shownPage = Math.min(page, lastPage);
   const pageRows = rows.slice((shownPage - 1) * pageSize, shownPage * pageSize);
-  /* 0건 라벨은 숨긴다 — 걸려 있는 라벨은 0건이어도 남겨 풀 수 있게 한다. */
-  const chips = (['active', 'inactive'] as const).filter(
-    (status) => list.data !== undefined && (statusFilter === status || counts[status] > 0),
-  );
 
   const listBody = (): ReactNode => {
     if (plants.isError)
@@ -266,29 +254,6 @@ export const ShiftManagementScreen = () => {
 
   return (
     <>
-      {chips.length > 0 && (
-        <div className="shift-management-top-actions">
-          <div className="inspection-hub-counts" role="group" aria-label={t.chips.label}>
-            {chips.map((status) => {
-              const label = t.chips[status];
-              const isOn = statusFilter === status;
-              return (
-                <Chip
-                  key={status}
-                  variant="filter"
-                  size="sm"
-                  selected={isOn}
-                  aria-pressed={isOn}
-                  aria-label={isOn ? t.chips.filterOff(label) : t.chips.filterOn(label)}
-                  onSelectedChange={(selected) => setStatusFilter(selected ? status : null)}
-                >
-                  {messages.common.inspectionHub.count(label, counts[status])}
-                </Chip>
-              );
-            })}
-          </div>
-        </div>
-      )}
       {/* 조회 상자는 단말 관리 · 사용자 역할 권한 관리와 같은 틀 — 칸 바닥 맞춤, 추가 단추는 줄 오른쪽 끝. */}
       <section
         className="pane users-roles-search filter-field-surface"
@@ -315,7 +280,6 @@ export const ShiftManagementScreen = () => {
                 ]}
                 onChange={(value) => {
                   setPickedPlant(value === '' ? null : Number(value));
-                  setStatusFilter(null);
                 }}
               />
             </div>
@@ -328,7 +292,6 @@ export const ShiftManagementScreen = () => {
             onChange={(event) => setSearchDraft(event.target.value)}
             onSearch={(value) => {
               setQuery(value);
-              setStatusFilter(null);
             }}
             clearLabel={messages.common.clear}
           />
@@ -337,7 +300,6 @@ export const ShiftManagementScreen = () => {
             <Button
               onClick={() => {
                 setQuery(searchDraft);
-                setStatusFilter(null);
               }}
             >
               {t.filters.apply}
@@ -349,7 +311,6 @@ export const ShiftManagementScreen = () => {
                   setSearchDraft('');
                   setQuery('');
                   setPickedPlant(null);
-                  setStatusFilter(null);
                 }}
               >
                 {t.filters.clear}

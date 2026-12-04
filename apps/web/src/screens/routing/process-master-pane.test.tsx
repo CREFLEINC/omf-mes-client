@@ -181,39 +181,6 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     expect(recorded.some((request) => request.url.pathname === '/mdm/items')).toBe(false);
   });
 
-  /* 사용 여부 라벨(#231) — 탭 줄에 「사용 N · 미사용 N」, 누르면 서버 조건 isActive 로 거르고 다시 누르면 푼다. */
-  it('사용 · 미사용 라벨은 서버가 센 건수를 보이고, 누르면 isActive 로 거르고 다시 누르면 푼다', async () => {
-    const { recorded, user } = renderScreen();
-
-    const inactive = await screen.findByRole('button', { name: /^미사용/ });
-    expect(screen.queryByRole('button', { name: /^전체/ })).toBeNull();
-    await user.click(inactive);
-    await waitFor(() => {
-      expect(processListRequests(recorded).at(-1)?.url.searchParams.get('isActive')).toBe('false');
-    });
-    expect(screen.getByRole('button', { name: /^미사용/ })).toHaveAttribute('aria-pressed', 'true');
-
-    await user.click(screen.getByRole('button', { name: /^미사용/ }));
-    await waitFor(() => {
-      expect(processListRequests(recorded).at(-1)?.url.searchParams.has('isActive')).toBe(false);
-    });
-  });
-
-  /* C-6 — 초기화는 처음 조건과 다를 때만 보인다. 사용 여부 라벨도 초기화가 되돌리므로 함께 견준다. */
-  it('초기화는 조건을 바꾼 뒤에만 보이고 누르면 다시 사라진다', async () => {
-    const { user } = renderScreen();
-    await screen.findByText('OP-INJ');
-
-    expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: /^미사용/ }));
-    await user.click(await screen.findByRole('button', { name: messages.common.reset }));
-
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
-    });
-  });
-
   it('줄 끝 [수정]은 상세를 받아 수정 팝업을 열고, 코드만 잠그며 수정에는 상세 ETag를 보낸다(#360)', async () => {
     const { recorded, user } = renderScreen();
     await user.click(await findRowButton('OP-INJ', '수정'));

@@ -3,14 +3,14 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useReducer, useState, type RefObject } from 'react';
 
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
-import { useHubActionsTarget } from '../../patterns/hub-actions';
 import { SaveErrorBanner } from '../../patterns/master';
-import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
 import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+  PaneListHead,
+  PaneSplitter,
+  useFitToViewport,
+  usePaneSplit,
+} from '../../patterns/po-board';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { shipmentGateBlockers, type ShipmentGateBlocker } from './candidate-gate';
 import { ShipmentProcessingCandidateListPane } from './candidate-list-pane';
@@ -144,7 +144,6 @@ export const ShipmentProcessingCandidateScreen = () => {
   const split = usePaneSplit('omf-mes:shipment-processing:split', 0.4);
   const layout = useSplitOrientation('omf-mes:shipment-processing:split-orientation');
   const isStacked = layout.orientation === 'column';
-  const hubTarget = useHubActionsTarget();
 
   const filters = toShipmentProcessingCandidateFilters(state);
   const candidateQuery = useShipmentRequestCandidates(filters);
@@ -316,19 +315,19 @@ export const ShipmentProcessingCandidateScreen = () => {
     blockers: shipmentGateBlockers(candidate),
   }));
 
+  /* 목록 제목 줄 「이름 · 건수 · [좌우 | 상하] [목록 접기 | 상세 접기]」(사용자 지시 2026-12-04 — 다른 목록 · 상세 화면과 같다). */
+  const listCollapse = {
+    collapsed: split.collapsed,
+    onToggle: split.toggleCollapsed,
+    collapseLabel: messages.common.inspectionHub.listCollapse,
+    expandLabel: messages.common.inspectionHub.listExpand,
+    count: candidateQuery.data?.page.total,
+    detail: split.detail,
+    layout: layout.control,
+  };
+
   return (
     <>
-      {hubTarget === null ? (
-        <div className="list-detail-toolbar">
-          <SplitOrientationToggle
-            orientation={layout.orientation}
-            onChange={layout.change}
-            inline
-          />
-        </div>
-      ) : (
-        <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
-      )}
       <div ref={aboveRef as RefObject<HTMLDivElement>}>
         <ShipmentProcessingFilterBar
           appliedFilters={state.appliedFilters}
@@ -345,8 +344,10 @@ export const ShipmentProcessingCandidateScreen = () => {
         ref={splitRef}
         className={`po-board-split shipment-processing-split${isStacked ? ' is-stacked' : ''}`}
         style={{ ...split.style, ...layout.style }}
+        data-left-collapsed={split.collapsed ? 'true' : undefined}
       >
         <ShipmentProcessingCandidateListPane
+          head={<PaneListHead title={t.list.pane} collapse={listCollapse} />}
           rows={rows}
           selectedShipmentRequestId={state.selectedShipmentRequestId}
           isLoading={candidateQuery.isFetching}
@@ -373,12 +374,14 @@ export const ShipmentProcessingCandidateScreen = () => {
           label={messages.common.inspectionHub.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          collapse={listCollapse}
         />
         {isStacked && (
           <PaneHeightSplitter
             label={messages.common.inspectionHub.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            collapse={listCollapse}
           />
         )}
         <div className="shipment-processing-detail">

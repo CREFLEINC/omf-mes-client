@@ -6,18 +6,13 @@ import { useEffect, useMemo, useReducer, useState, type RefObject } from 'react'
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { PAGE_SIZES } from '../../patterns/page-nav';
-import { useHubActionsTarget } from '../../patterns/hub-actions';
 import {
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
   usePaneSplit,
 } from '../../patterns/po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { toWorkOrderPageView } from '../work-order/pagination';
 import { WorkOrderCloseCandidateListPane } from './candidate-list-pane';
 import {
@@ -344,7 +339,6 @@ export const WorkOrderCloseCandidateScreen = () => {
   const { splitRef, aboveRef } = useFitToViewport();
   const layout = useSplitOrientation('omf-mes:work-order-close:split-orientation');
   const isStacked = layout.orientation === 'column';
-  const hubTarget = useHubActionsTarget();
   const snapshot = useMemo(
     () =>
       toWorkOrderCloseCandidateSnapshot({
@@ -569,20 +563,11 @@ export const WorkOrderCloseCandidateScreen = () => {
     collapseLabel: messages.common.inspectionHub.listCollapse,
     expandLabel: messages.common.inspectionHub.listExpand,
     count: candidate.data?.page.total,
+    detail: listSplit.detail,
+    layout: layout.control,
   };
   return (
     <div className="work-order-close-workspace">
-      {hubTarget === null ? (
-        <div className="list-detail-toolbar">
-          <SplitOrientationToggle
-            orientation={layout.orientation}
-            onChange={layout.change}
-            inline
-          />
-        </div>
-      ) : (
-        <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
-      )}
       <div ref={aboveRef as RefObject<HTMLDivElement>}>
         <WorkOrderCloseFilterBar
           appliedFilters={state.appliedFilters}

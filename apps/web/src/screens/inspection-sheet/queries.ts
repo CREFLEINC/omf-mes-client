@@ -1,5 +1,5 @@
 import type { InspectionSheet, InspectionSheetStepCode, paths } from '@omf-mes/api-client';
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { requireIfMatch, useMasterWrite } from '../../patterns/master';
@@ -87,33 +87,6 @@ export const useWorkOrderFilter = (
     (order) => order.workOrderNo.toLowerCase() === value.toLowerCase(),
   );
   return { workOrderId: match?.workOrderId ?? 0 };
-};
-
-/**
- * 상태 칩 건수 — 지금 조건에서 상태만 바꿔 한 줄씩 받아 전체 건수만 쓴다(검사 실적 판정 칩과 같은 방식 · #217).
- * 못 센 칩은 `undefined`(숫자 없이 이름만).
- */
-export const useSheetCounts = (
-  query: InspectionSheetListQuery,
-  statuses: readonly (InspectionSheet['statusCode'] | undefined)[],
-  enabled = true,
-): (number | undefined)[] => {
-  const { client } = useApiClient();
-  return useQueries({
-    queries: statuses.map((statusCode) => {
-      const countQuery: InspectionSheetListQuery = { ...query, page: 1, size: 1 };
-      if (statusCode === undefined) delete countQuery.statusCode;
-      else countQuery.statusCode = statusCode;
-      return {
-        queryKey: [...sheetKeys.all, 'count', countQuery] as const,
-        enabled,
-        queryFn: () =>
-          runRequest(() =>
-            client.GET('/quality/inspection-sheets', { params: { query: countQuery } }),
-          ),
-      };
-    }),
-  }).map((result) => result.data?.page.total);
 };
 
 /** 관리자 결정 — 단계 서명·승인·확인·승인 취소. 모두 검사표 한 장의 If-Match 로 잠근다. */

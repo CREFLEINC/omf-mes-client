@@ -657,28 +657,6 @@ describe('조회 조건', () => {
     expect(lastListQuery(requests)?.get('requestedByMe')).toBe('true');
   });
 
-  /* #361 — 상태는 맨 위 라벨이 맡는다. 고른 라벨을 다시 누르면 상태만 풀린다. */
-  it('고른 상태 라벨을 다시 누르면 그 조건만 푼다', async () => {
-    const { requests, user } = renderScreen(defaultRoutes(), '?q=SYNTH&st=APPROVED');
-
-    await waitForList();
-    const approved = await screen.findByRole('button', { name: /^승인 \d+$/, pressed: true });
-    /* 라벨 건수는 지금 조건에 상태만 바꿔 센다. */
-    const countQuery = requests.find(
-      (request) =>
-        request.url.searchParams.get('size') === '1' &&
-        request.url.searchParams.get('statusCode') === 'PENDING',
-    );
-    expect(countQuery?.url.searchParams.get('q')).toBe('SYNTH');
-
-    await user.click(approved);
-
-    await waitFor(() => {
-      expect(currentLocation()).not.toContain('st=');
-    });
-    expect(currentLocation()).toContain('q=SYNTH');
-  });
-
   it('뜻이 없는 주소 값은 요청에 실리지 않는다', async () => {
     const { requests } = renderScreen(
       defaultRoutes(),

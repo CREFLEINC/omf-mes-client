@@ -13,7 +13,7 @@ import {
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import {
@@ -23,18 +23,13 @@ import {
   useFilterMore,
   type HiddenFilterChip,
 } from '../../patterns/filter-more';
-import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import {
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
   usePaneSplit,
 } from '../../patterns/po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { runRequest } from '../../patterns/request';
 import { Select } from '../../patterns/select';
 import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
@@ -60,7 +55,6 @@ import {
   useLotTypeOptions,
 } from '../lot-status-history/options';
 import { ItemFilterField } from '../lot-status-history/item-filter-field';
-import { StatusChips } from '../lot-status-history/screen';
 import { useUomCodeOf, withUom } from '../lot-status-history/uoms';
 import { useWorkOrderCloseUomLookup } from '../work-order-close/candidate-references';
 import {
@@ -146,29 +140,6 @@ export const SuspiciousMaterialCandidatePane = ({
         }),
       ),
   });
-  /*
-   * 상태 칩 건수 — 목록과 같은 조건(LOT 번호 · 품목 · 창고)에서 상태만 뺀 요약 한 번이다. 칩을 눌러도 키가 같아 다시
-   * 부르지 않는다(LOT 상태 변경 탭과 같다).
-   */
-  const countQuery = toSuspiciousMaterialQuery({ ...filters, lotStatusCode: '' }, 1);
-  const statusCounts = useQuery({
-    queryKey: ['suspicious-material-hold', 'status-counts', countQuery],
-    placeholderData: keepPreviousData,
-    enabled: !isLocked,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/quality/lot-status-summary', { params: { query: countQuery } }),
-      ),
-  });
-  const chipCounts = useMemo(() => {
-    if (statusCounts.data === undefined) return undefined;
-    const counts = new Map<string, number>();
-    for (const row of statusCounts.data.counts) {
-      counts.set(row.statusCode, (counts.get(row.statusCode) ?? 0) + row.lotCount);
-    }
-    return counts;
-  }, [statusCounts.data]);
-  const hubTarget = useHubActionsTarget();
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit(SPLIT_KEY, 0.6);
   const layout = useSplitOrientation(SPLIT_ORIENTATION_KEY);
@@ -246,11 +217,6 @@ export const SuspiciousMaterialCandidatePane = ({
   const apply = (): void => {
     if (periodError !== null) return;
     move({ ...draft }, 1);
-  };
-  const changeStatus = (lotStatusCode: string): void => {
-    if (isLocked) return;
-    setDraft((current) => ({ ...current, lotStatusCode }));
-    move({ ...filters, lotStatusCode }, 1);
   };
   const reset = (): void => {
     if (isLocked) return;
@@ -489,17 +455,6 @@ export const SuspiciousMaterialCandidatePane = ({
           ),
         ]),
   ];
-  const statusOptions =
-    statuses.data?.items.map((item) => ({ value: item.code, label: item.label })) ?? [];
-  const statusChips = (
-    <StatusChips
-      options={statusOptions}
-      counts={chipCounts}
-      value={filters.lotStatusCode}
-      disabled={isLocked}
-      onChange={changeStatus}
-    />
-  );
   const meta = candidates.data?.page;
   const currentPage = meta !== undefined && meta.page > 0 ? meta.page : page;
   /* 고를 수 없는 크기(10 · 20 · 50 밖)를 서버가 돌려주면 크기 칸이 비므로 고른 크기를 보인다. */
@@ -510,20 +465,18 @@ export const SuspiciousMaterialCandidatePane = ({
     onToggle: split.toggleCollapsed,
     collapseLabel: messages.common.inspectionHub.listCollapse,
     expandLabel: messages.common.inspectionHub.listExpand,
+    detail: split.detail,
+    layout: layout.control,
     count: meta?.total,
   };
   return (
     <div className="suspicious-material-hold-flow">
-      {/* 상태 칩은 탭 막대 오른쪽, 좌우 · 상하 배치 단추 왼쪽이다. 탭 막대가 없으면(묶음 밖) 조회 카드 위쪽 줄에 둔다. */}
-      {hubTarget !== null && <HubActions target={hubTarget}>{statusChips}</HubActions>}
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       {/* 조회 조건 카드 — LOT 상태 이력 · 변경과 같은 짜임(LOT 스캔 · 조회 · 초기화 · 상세 검색). */}
       <section
         ref={aboveRef}
         className="pane lot-status-search"
         aria-label={tHistory.lotFilter.pane}
       >
-        {hubTarget === null && <div className="lot-status-search-head">{statusChips}</div>}
         <div className="filter-bar lot-status-filter lot-status-transition-filter">
           {/*
            * 최종 변경 시작일 · 종료일 — 칸마다 제 이름을 위에 두고, 칸 안 흐린 글자는 두지 않는다(사용자 2026-11-02).

@@ -1,5 +1,5 @@
 import type { ApiClient } from '@omf-mes/api-client';
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -148,42 +148,6 @@ export const useAllBalances = (query: BalanceListQuery): UseQueryResult<BalanceV
       return all.items.map(toBalanceView);
     },
   });
-};
-
-/**
- * 탭 줄 품질 상태 칩의 건수(사용자 지시 2026-12-02) — 지금 목록과 같은 조건에서 품질 상태만 빼고, 상태마다 한 줄만 받아
- * 쪽 정보의 전체 건수를 쓴다(검사 조회 · 판정 상태 칩과 같은 방식). 정렬 · 쪽은 건수와 무관해 뺀다 — 쪽을 넘겨도 다시 세지 않는다.
- * 조회 전(`null`)이면 세지 않는다. 아직 못 받았거나 실패한 상태는 `undefined`.
- */
-export const useQualityStatusCounts = (
-  query: BalanceListQuery | null,
-  codes: readonly string[],
-): Record<string, number | undefined> => {
-  const { client } = useApiClient();
-  const base =
-    query === null
-      ? null
-      : (({ qualityStatusCode: _quality, sort: _sort, page: _page, size: _size, ...rest }) => rest)(
-          query,
-        );
-  const results = useQueries({
-    queries: codes.map((code) => {
-      const countQuery =
-        base === null ? null : { ...base, qualityStatusCode: code, page: 1, size: 1 };
-
-      return {
-        /* 조회 전(`null`)에도 코드마다 키가 달라야 한다 — 같으면 「Duplicate Queries」 경고가 난다(QA C5). */
-        queryKey: [...balanceKeys.all, 'quality-count', code, countQuery] as const,
-        enabled: countQuery !== null,
-        queryFn: () => {
-          if (countQuery === null) throw new Error('조회 전에는 세지 않습니다.');
-          return fetchBalances(client, countQuery).then((result) => result.page.total);
-        },
-      };
-    }),
-  });
-
-  return Object.fromEntries(codes.map((code, index) => [code, results[index]?.data]));
 };
 
 export const lotKeys = {

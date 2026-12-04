@@ -2,7 +2,6 @@ import {
   AlertBanner,
   Button,
   Checkbox,
-  Chip,
   type Column,
   EmptyState,
   Icon,
@@ -47,11 +46,6 @@ export interface GaugeListPaneProps {
   isTruncated: boolean;
   onAdd: () => void;
   onEdit: (gauge: Equipment) => void;
-  /**
-   * 위 줄 라벨 건수를 셀 목록 — 사용 여부 · 검교정 조건만 뺀 같은 조회. 불러오는 중 · 실패 · 잘림이면 `undefined`
-   * (그때는 건수 없이 이름만 보인다).
-   */
-  countItems: Equipment[] | undefined;
   /** 고른 계측기. 없으면 `null` */
   selectedId: number | null;
   /** 줄을 누르면 고른다 — 고른 줄을 다시 누르면 `null` 로 푼다 */
@@ -81,7 +75,8 @@ const draftOf = (filters: GaugeFilters): DraftFilters => ({
 });
 
 /** 사용 여부 라벨 — 「사용」이 눌린 것이 처음 값(사용 중인 것만). 눌린 라벨을 다시 누르면 풀려 전체가 된다. */
-const USAGE_CHIPS: readonly { value: Exclude<GaugeUsageFilter, 'all'>; label: string }[] = [
+const USAGE_OPTIONS: readonly { value: GaugeUsageFilter; label: string }[] = [
+  { value: 'all', label: t.filters.usageAll },
   { value: 'active', label: t.filters.usageActive },
   { value: 'inactive', label: t.filters.usageInactive },
 ];
@@ -118,12 +113,10 @@ export const useGaugeListPane = ({
   isTruncated,
   onAdd,
   onEdit,
-  countItems,
   selectedId,
   onSelect,
   loadError,
 }: GaugeListPaneProps): {
-  toolbar: ReactNode;
   filter: ReactNode;
   list: ReactNode;
   /** 목록 제목 건수 — 화면이 거르는 조건(검교정 밀림 · 미사용)이 걸리면 보이는 줄 수, 아니면 `undefined` */
@@ -295,8 +288,9 @@ export const useGaugeListPane = ({
   const filter =
     (
       /*
-       * 차례: 공장 · 계측기 유형 · 계측기 검색 · 폐기 포함, 단추 묶음은 줄 오른쪽 끝(#369 사용자 지시).
-       * 검교정 밀림 · 사용 여부는 위 줄 라벨로 건다(`toolbar` · 사용자 지시).
+       * 차례: 공장 · 계측기 유형 · 계측기 검색 · 사용 여부 · 폐기 포함 · 검교정 밀림만, 단추 묶음은 줄 오른쪽 끝(#369 사용자 지시).
+       * 사용 여부 · 검교정 밀림은 위 줄 라벨에서 옮겼다(사용자 지시 2026-12-04 — 상태 건수 칩을 걷고 거르기는 조회 조건으로).
+       * 둘 다 고르면 바로 조회한다(종전 라벨과 같다).
        */
       <div className="filter-bar gauge-master-filter">
         {/* 공장은 사용자 데이터 범위로 정해진다 — 고를 공장이 하나뿐이면 칸을 두지 않는다(툴 마스터와 같다). */}
@@ -324,6 +318,14 @@ export const useGaugeListPane = ({
           onSearch={(value) => applyDraft({ q: value })}
           clearLabel={messages.common.clear}
         />
+        <SelectField
+          label={t.filters.usageLabel}
+          options={USAGE_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+          value={appliedFilters.usage}
+          onChange={(value) =>
+            onApplyFilters({ ...appliedFilters, usage: value as GaugeUsageFilter })
+          }
+        />
         {/* 해제 축이라 변경 즉시 적용한다 — 접지 않고 늘 보인다(#369 사용자 지시 · 공통코드의 「미사용 포함」과 같은 자리). */}
         <div className="field-cell field-cell-unlabeled gauge-master-disposed">
           <Checkbox
@@ -333,6 +335,16 @@ export const useGaugeListPane = ({
             }
           >
             {t.filters.includeDisposed}
+          </Checkbox>
+        </div>
+        <div className="field-cell field-cell-unlabeled gauge-master-disposed">
+          <Checkbox
+            checked={appliedFilters.overdueOnly}
+            onChange={(event) =>
+              onApplyFilters({ ...appliedFilters, overdueOnly: event.target.checked })
+            }
+          >
+            {t.filters.overdueOnly}
           </Checkbox>
         </div>
         <div className="field-cell field-cell-unlabeled gauge-master-filter-actions">
@@ -370,69 +382,10 @@ export const useGaugeListPane = ({
     </>
   );
 
-  /*
-   * 위 줄 라벨 건수 — 다른 축의 고른 값은 걸고 센다(사용 라벨은 검교정 밀림을, 밀림 라벨은 사용 여부를 따른다).
-   * 0건 라벨은 걸려 있지 않으면 감춘다(공정 관리 · 단말 관리와 같다).
-   */
-  const usageMatches = (gauge: Equipment, usage: GaugeUsageFilter): boolean =>
-    usage === 'all' || (usage === 'active') === gauge.isActive;
-  const usageCount = (usage: GaugeUsageFilter): number | undefined =>
-    countItems?.filter(
-      (gauge) =>
-        usageMatches(gauge, usage) && (!appliedFilters.overdueOnly || isOverdue(gauge, today)),
-    ).length;
-  const overdueCount = countItems?.filter(
-    (gauge) => usageMatches(gauge, appliedFilters.usage) && isOverdue(gauge, today),
-  ).length;
-  const chipText = (label: string, count: number | undefined): string =>
-    count === undefined ? label : messages.common.inspectionHub.count(label, count);
-
-  const toolbar = (
-    <>
-      {(appliedFilters.overdueOnly || overdueCount !== 0) && (
-        <div className="inspection-hub-counts" role="group" aria-label={t.filters.calibrationLabel}>
-          <Chip
-            variant="filter"
-            size="sm"
-            selected={appliedFilters.overdueOnly}
-            aria-pressed={appliedFilters.overdueOnly}
-            onSelectedChange={(selected) =>
-              onApplyFilters({ ...appliedFilters, overdueOnly: selected })
-            }
-          >
-            {chipText(t.filters.chipOverdue, overdueCount)}
-          </Chip>
-        </div>
-      )}
-      <div className="inspection-hub-counts" role="group" aria-label={t.filters.usageLabel}>
-        {USAGE_CHIPS.map((chip) => {
-          const isSelected = appliedFilters.usage === chip.value;
-          const count = usageCount(chip.value);
-          if (count === 0 && !isSelected) return null;
-          return (
-            <Chip
-              key={chip.value}
-              variant="filter"
-              size="sm"
-              selected={isSelected}
-              aria-pressed={isSelected}
-              onSelectedChange={() =>
-                onApplyFilters({ ...appliedFilters, usage: isSelected ? 'all' : chip.value })
-              }
-            >
-              {chipText(chip.label, count)}
-            </Chip>
-          );
-        })}
-      </div>
-    </>
-  );
-
   /* 서버 건수는 화면이 거르기 전 수라, 화면이 거를 때는 보이는 줄 수로 센다(잘렸으면 위 안내가 따로 알린다). */
   const isScreenFiltered = appliedFilters.overdueOnly || appliedFilters.usage === 'inactive';
 
   return {
-    toolbar,
     filter,
     list,
     visibleCount: isScreenFiltered && !isLoading ? visible.length : undefined,

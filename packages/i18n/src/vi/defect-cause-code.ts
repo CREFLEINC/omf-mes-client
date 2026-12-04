@@ -62,6 +62,7 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
   filters: {
     defectSearchLabel: 'Tìm mã lỗi',
     defectSearchPlaceholder: 'Nhập mã lỗi hoặc tên lỗi',
+    usage: 'Chọn trạng thái sử dụng',
     chipRemoveIncludeInactive: 'Bỏ điều kiện gồm cả mục ngừng dùng',
     disposition: 'Chọn loại xử lý',
     process: 'Tìm công đoạn',

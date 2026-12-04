@@ -1121,24 +1121,16 @@ describe('appRouter — Lot Status 현황·변경이력 조회의 진입 경로'
     expect(await screen.findByRole('region', { name: 'LOT 조회 조건' })).toBeVisible();
     expect(hubTab('LOT 상태', 'LOT 현황')).toHaveAttribute('aria-current', 'page');
     /*
-     * 현재 상태 단추는 탭 막대 오른쪽, 배치 단추 왼쪽이다(사용자 2026-10-30 · 시안 A). 배치 단추는 「⋯」에 접지 않은
-     * [좌우 | 상하] 붙임 단추다(사용자 지시 2026-12-04).
+     * 탭 막대 오른쪽에는 상태 건수 칩을 두지 않는다(사용자 지시 2026-12-04). 배치 단추([좌우 | 상하])는 목록 제목 줄
+     * 「목록 접기」 왼쪽이다.
      */
     const hubActions = document.getElementById('hub-actions');
-    const statusGroup = await screen.findByRole('group', { name: '현재 상태' });
-    const layoutMenu = await screen.findByRole('group', {
+    const layoutGroup = await screen.findByRole('group', {
       name: messages.common.inspectionHub.layoutLabel,
     });
-    expect(hubActions).toContainElement(statusGroup);
-    expect(hubActions).toContainElement(layoutMenu);
-    expect(
-      statusGroup.compareDocumentPosition(layoutMenu) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      within(screen.getByRole('region', { name: 'LOT 조회 조건' })).queryByRole('group', {
-        name: '현재 상태',
-      }),
-    ).toBeNull();
+    expect(screen.queryByRole('group', { name: '현재 상태' })).toBeNull();
+    expect(hubActions).not.toContainElement(layoutGroup);
+    expect(layoutGroup.closest('.po-board-list-head')).not.toBeNull();
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
     expect(screen.queryByRole('navigation', { name: '탐색 경로' })).toBeNull();
   });

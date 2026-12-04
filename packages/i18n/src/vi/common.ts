@@ -94,7 +94,10 @@ export const common: Translated<typeof ko.common> = {
   columnOrderHandle: 'Kéo để đổi thứ tự cột',
   paneList: {
     filter: 'Điều kiện tra cứu',
-    collapse: 'Thu gọn',
+    collapse: 'Thu gọn danh sách',
+    detailCollapse: 'Thu gọn chi tiết',
+    detailExpand: 'Mở rộng chi tiết',
+    foldGroup: 'Thu gọn danh sách và chi tiết',
     tab: 'Danh sách',
     count: (count: number): string => `${String(count)} mục`,
   },

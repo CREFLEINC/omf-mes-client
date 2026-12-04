@@ -43,6 +43,7 @@ export const inspectionSheetTemplate = {
     chipStatus: (label: string): string => `상태: ${label}`,
     chipRemoveLayout: '양식 조건 제거',
     chipRemoveStatus: '상태 조건 제거',
+    usageSelect: '사용 유무 선택',
     usageLabel: '사용 유무',
     usageActive: '사용',
     usageInactive: '미사용',

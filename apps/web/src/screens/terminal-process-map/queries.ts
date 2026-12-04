@@ -1,5 +1,5 @@
 import type { components } from '@omf-mes/api-client';
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
@@ -140,32 +140,6 @@ export const useNextTerminalCode = (typeCode: string): string | null => {
     typeCode,
     data.items.map((item) => item.terminalCode),
   );
-};
-
-/**
- * 등록 · 미등록 라벨의 건수 — 걸린 다른 조건은 두고 등록 여부만 바꿔 센다(#333).
- * 반환 순서는 [등록, 미등록]이다.
- */
-export const useTerminalRegistrationCounts = (filters: TerminalFilters): (number | undefined)[] => {
-  const { client } = useApiClient();
-  const results = useQueries({
-    queries: (['registered', 'unregistered'] as const).map((registration) => {
-      const next: TerminalFilters = { ...filters, registration, page: 1 };
-
-      return {
-        queryKey: [...terminalKeys.list(next), 'count'] as const,
-        staleTime: 30_000,
-        queryFn: () =>
-          runRequest(() =>
-            client.GET('/mdm/terminals', {
-              params: { query: { ...toListQuery(next), size: COUNT_PAGE_SIZE } },
-            }),
-          ),
-      };
-    }),
-  });
-
-  return results.map((result) => result.data?.page.total);
 };
 
 /** 고른 단말의 상세. 단말을 고치는 쓰기가 실을 잠금 토큰이 여기서 온다. */

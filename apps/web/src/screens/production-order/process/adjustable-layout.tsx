@@ -19,9 +19,17 @@ import { useObservedWidth } from './observed-width';
 
 const LayoutOrientation = createContext<PaneLayout>('side');
 export const useAdjustableOrientation = () => useContext(LayoutOrientation);
-/** 좌우로 설 때 목록 접기(#350) — 목록이 제목 줄에 「목록 접기」를 단다. 접을 수 없으면 `null`. */
+/**
+ * 목록 접기(#350) — 목록이 제목 줄에 「목록 접기 | 상세 접기」를 단다(좌우로 설 때만 보인다 · app.css). 접을 수 없으면 `null`.
+ */
 const LayoutCollapse = createContext<PaneCollapse | null>(null);
 export const useAdjustableCollapse = () => useContext(LayoutCollapse);
+/**
+ * 접을 수 있는 목록이면 [좌우 | 상하] 배치 단추를 목록 제목 줄 「목록 접기」 왼쪽에 둔다(사용자 지시 2026-12-04) — 목록이 이것을
+ * 제목 줄에 넣는다. 그 밖이면 `null`(배치 단추는 틀 위 · 도구 자리에 그대로 선다).
+ */
+const LayoutTools = createContext<ReactNode>(null);
+export const useAdjustableLayoutTools = () => useContext(LayoutTools);
 
 /** 배치와 비율만 바꾼다. 저장 중인 편집 상태와 선택 대상은 그대로 유지한다. */
 export const AdjustableLayout = ({
@@ -64,16 +72,18 @@ export const AdjustableLayout = ({
   const grid = useObservedWidth<HTMLDivElement>();
   const fits = grid.width === 0 || grid.width >= 720;
   const side = layout === 'side' && fits;
-  const collapse: PaneCollapse | null =
-    side && collapsible
-      ? {
-          collapsed: split.collapsed,
-          onToggle: split.toggleCollapsed,
-          collapseLabel: '목록 접기',
-          expandLabel: '목록 펼치기',
-          count,
-        }
-      : null;
+  const collapse: PaneCollapse | null = collapsible
+    ? {
+        collapsed: split.collapsed,
+        onToggle: split.toggleCollapsed,
+        collapseLabel: '목록 접기',
+        expandLabel: '목록 펼치기',
+        count,
+        detail: split.detail,
+      }
+    : null;
+  const listCollapsed = side && collapsible && split.collapsed;
+  const detailCollapsed = side && collapsible && split.detailCollapsed;
   const panes = Children.toArray(children);
   const layoutTools = (
     <div className="erp-wo-layout-tools" hidden={!fits}>
@@ -99,45 +109,48 @@ export const AdjustableLayout = ({
   );
   return (
     <section className="erp-wo-adjustable" aria-label={label}>
-      {toolsTarget ? createPortal(layoutTools, toolsTarget) : layoutTools}
+      {collapsible ? null : toolsTarget ? createPortal(layoutTools, toolsTarget) : layoutTools}
       <LayoutOrientation.Provider value={side ? 'side' : 'stack'}>
         <LayoutCollapse.Provider value={collapse}>
-          <div
-            ref={grid.ref}
-            data-left-collapsed={side && collapsible && split.collapsed ? 'true' : undefined}
-            className={`erp-wo-adjustable-grid ${side ? 'is-side' : 'is-stacked'} ${className}`}
-            style={{ ...split.style, ...height.style }}
-          >
+          <LayoutTools.Provider value={collapsible ? layoutTools : null}>
             <div
-              className="erp-wo-adjustable-first"
-              hidden={side && collapsible && split.collapsed}
+              ref={grid.ref}
+              data-left-collapsed={listCollapsed ? 'true' : undefined}
+              className={`erp-wo-adjustable-grid ${side ? 'is-side' : 'is-stacked'} ${className}`}
+              style={{ ...split.style, ...height.style }}
             >
-              {panes[0]}
+              <div className="erp-wo-adjustable-first" hidden={listCollapsed}>
+                {panes[0]}
+              </div>
+              {side ? (
+                <PaneSplitter
+                  label={`${label} 너비 조절`}
+                  ratio={split.ratio}
+                  onChange={split.commit}
+                  collapse={collapse ?? undefined}
+                />
+              ) : (
+                <PaneHeightSplitter
+                  label={`${label} 높이 조절`}
+                  height={height.listHeight}
+                  /* 위 영역이 이미 다 보이면 그보다 더 늘리지 않는다(사용자 지시 2026-11-27). */
+                  onChange={(next) => {
+                    const first = grid.element.current?.firstElementChild;
+                    const content = Array.from(first?.children ?? []).reduce(
+                      (sum, child) => sum + child.getBoundingClientRect().height,
+                      0,
+                    );
+                    height.changeListHeight(
+                      content > 0 ? Math.min(next, Math.ceil(content)) : next,
+                    );
+                  }}
+                />
+              )}
+              <div className="erp-wo-adjustable-second" hidden={detailCollapsed}>
+                {panes[1]}
+              </div>
             </div>
-            {side ? (
-              <PaneSplitter
-                label={`${label} 너비 조절`}
-                ratio={split.ratio}
-                onChange={split.commit}
-                collapse={collapse ?? undefined}
-              />
-            ) : (
-              <PaneHeightSplitter
-                label={`${label} 높이 조절`}
-                height={height.listHeight}
-                /* 위 영역이 이미 다 보이면 그보다 더 늘리지 않는다(사용자 지시 2026-11-27). */
-                onChange={(next) => {
-                  const first = grid.element.current?.firstElementChild;
-                  const content = Array.from(first?.children ?? []).reduce(
-                    (sum, child) => sum + child.getBoundingClientRect().height,
-                    0,
-                  );
-                  height.changeListHeight(content > 0 ? Math.min(next, Math.ceil(content)) : next);
-                }}
-              />
-            )}
-            <div className="erp-wo-adjustable-second">{panes[1]}</div>
-          </div>
+          </LayoutTools.Provider>
         </LayoutCollapse.Provider>
       </LayoutOrientation.Provider>
     </section>

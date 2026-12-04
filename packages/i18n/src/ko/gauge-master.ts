@@ -52,6 +52,8 @@ export const gaugeMaster = {
     /** 위 줄 라벨(#369 사용자 지시) — 누르면 걸리고 다시 누르면 풀린다. 묶음 이름은 읽기 도구용. */
     calibrationLabel: '검교정',
     chipOverdue: '검교정 밀림',
+    usageAll: '전체',
+    overdueOnly: '검교정 밀림만',
     usageLabel: '사용 여부',
     usageActive: '사용',
     usageInactive: '미사용',

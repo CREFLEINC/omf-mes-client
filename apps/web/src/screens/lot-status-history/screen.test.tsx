@@ -426,19 +426,8 @@ describe('Lot Status 화면 shell', () => {
     expect(locationSearch().get('lotType')).toBe('SAMPLE_MATERIAL');
     expect(locationSearch().get('q')).toBe('SAMPLE-LOT-001');
     expect(locationSearch().get('status')).toBeNull();
-    /* 현재 상태는 카드 위쪽 단추로 고르고, 누르면 바로 거른다(사용자 2026-10-30). 조건 줄에는 칸이 없다. */
-    expect(screen.getByLabelText('현재 상태')).toHaveAttribute('role', 'group');
-    const statuses = within(screen.getByRole('group', { name: '현재 상태' }));
-    /* 「전체」 단추는 없다 — 아무 단추도 눌려 있지 않으면 전체다(사용자 지시 2026-11-24). */
-    expect(statuses.queryByRole('button', { name: /^전체/ })).toBeNull();
-    expect(statuses.queryByRole('button', { pressed: true })).toBeNull();
-    await user.click(
-      await statuses.findByRole('button', { name: /^합성 정상 \(미사용\)\s*\d*건?$/ }),
-    );
-    await waitFor(() => expect(locationSearch().get('status')).toBe('SAMPLE_NORMAL'));
-    expect(
-      statuses.getByRole('button', { name: /^합성 정상 \(미사용\)\s*\d*건?$/, pressed: true }),
-    ).toBeVisible();
+    /* 현재 상태로 거르던 탭 줄 단추는 걷었다(사용자 지시 2026-12-04). */
+    expect(screen.queryByRole('group', { name: '현재 상태' })).toBeNull();
     expect(locationSearch().get('lotType')).toBe('SAMPLE_MATERIAL');
     expect(locationSearch().get('q')).toBe('SAMPLE-LOT-001');
     expect(locationSearch().get('warehouse')).toBe('101');

@@ -3,7 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { ApiRequestError, runRequest } from '../../patterns/request';
-import type { InboundProgressResult, InboundStageCountsResult } from './types';
+import type { InboundProgressResult } from './types';
 
 /**
  * 입고 진행의 읽기 둘(omf-mes-server#805 · 장부 P-110 · 규범 C-15).
@@ -54,28 +54,6 @@ export const useInboundProgress = (
         client.GET('/logistics/purchase-orders/{purchaseOrderId}/inbound-progress', {
           params: { path: { purchaseOrderId } },
         }),
-      );
-    },
-  });
-};
-
-/** 탭 줄 칩의 묶음별 수. 목록을 조회하지 않을 때(`null`)는 세지도 않는다. */
-export const useInboundStageCounts = (
-  query: StageCountsQuery | null,
-): UseQueryResult<InboundStageCountsResult> => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: progressKeys.counts(query),
-    enabled: query !== null,
-    retry: false,
-    queryFn: () => {
-      if (query === null) {
-        throw new Error('보낼 수 없는 기간에서는 단계 건수를 조회하지 않습니다.');
-      }
-
-      return runRequest(() =>
-        client.GET('/logistics/purchase-orders:inbound-stage-counts', { params: { query } }),
       );
     },
   });

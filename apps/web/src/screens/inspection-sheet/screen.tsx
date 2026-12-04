@@ -23,7 +23,6 @@ import {
   useFilterMore,
   type HiddenFilterChip,
 } from '../../patterns/filter-more';
-import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
 import { ManagedTable } from '../../patterns/managed-table';
@@ -40,11 +39,7 @@ import {
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { useSession } from '../../patterns/session';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { useOpenSheet, useSheet } from './sheet-queries';
 import {
   type Decision,
@@ -52,7 +47,6 @@ import {
   PAGE_SIZE,
   useDecision,
   useScanFilter,
-  useSheetCounts,
   useSheetList,
   useWorkOrderFilter,
 } from './queries';
@@ -164,9 +158,6 @@ const decideBlockOf = (sheet: InspectionSheet): string | null => {
 
 type CancelKind = 'all' | 'approve' | 'check';
 
-/** 상태 칩 차례 — 작성중 · 완료. 「전체」 칩은 두지 않는다(사용자 지시 2026-11-24). */
-const CHIP_STATUSES = ['IN_PROGRESS', 'COMPLETED'] as const;
-
 /** 상태 표식 색 — 완료 초록, 작성중 주황(검사 실적의 판정 표식과 같은 모양 · #217). */
 const StatusChip = ({ status }: { status: InspectionSheet['statusCode'] }) => (
   <Chip variant="status" size="sm" status={status === 'COMPLETED' ? 'success' : 'warning'}>
@@ -214,47 +205,6 @@ const SheetProgress = ({ sheet }: { sheet: InspectionSheet }) => {
       </ol>
     </div>
   );
-};
-
-/**
- * 상태 칩 「작성중 N건 · 완료 N건」 — 조회 조건의 「상태」 선택을 대신한다(검사 실적의 판정 칩과 같은 자리 · 모양 · #217).
- * 누르면 그 상태로 바로 거르고, 고른 칩을 다시 누르면 거르기를 푼다. 건수는 지금 조건에서 상태만 바꿔 센다.
- * 「전체」 칩은 두지 않고 0건 칩은 감춘다(고른 칩은 남긴다 · 사용자 지시 2026-11-24).
- */
-const StatusChips = ({
-  filter,
-  onChange,
-}: {
-  filter: Filter;
-  onChange: (status: Filter['status']) => void;
-}) => {
-  const target = useHubActionsTarget();
-  const scan = useListFilter(filter);
-  const counts = useSheetCounts(toQuery(filter, scan ?? {}), CHIP_STATUSES, scan !== null);
-  const group = (
-    <div className="inspection-hub-counts" role="group" aria-label={t.list.statuses}>
-      {CHIP_STATUSES.map((status, index) => {
-        const label = t.statuses[status] ?? status;
-        const count = counts[index];
-        const isActive = filter.status === status;
-        if (count === 0 && !isActive) return null;
-        return (
-          <Chip
-            key={status}
-            variant="filter"
-            size="sm"
-            selected={isActive}
-            aria-pressed={isActive}
-            onSelectedChange={() => onChange(isActive ? '' : status)}
-          >
-            {count === undefined ? label : hubText.count(label, count)}
-          </Chip>
-        );
-      })}
-    </div>
-  );
-
-  return target === null ? group : <HubActions target={target}>{group}</HubActions>;
 };
 
 /**
@@ -327,6 +277,8 @@ const InspectionSheetScreenBody = () => {
     collapseLabel: hubText.listCollapse,
     expandLabel: hubText.listExpand,
     count: list.data?.page.total,
+    detail: split.detail,
+    layout: layout.control,
   };
   /*
    * 모델 · 작업지시는 「조건 더보기」로 접어 둔다(사용자 지시 2026-11-02 · #217 · C-6). 늘 접힌 채로 들어오고, 걸린 조건은
@@ -510,27 +462,10 @@ const InspectionSheetScreenBody = () => {
 
   return (
     <>
-      {/* 상태 칩 — 배치 단추 왼쪽(검사 실적의 판정 칩과 같은 자리 · #217). */}
-      <StatusChips
-        filter={filter}
-        onChange={(status) => {
-          setDraft((prev) => ({ ...prev, status }));
-          setFilter((prev) => ({ ...prev, status, page: 1 }));
-        }}
-      />
-      {/* 좌우 · 상하 배치 단추 — 탭 묶음 안이면 탭 줄 오른쪽(검사 조회·판정과 같다), 밖이면 머리 오른쪽(#217). */}
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       {/* 탭 묶음 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않는다(omf-all-around#210 · #217). */}
       {hub === null && (
         <PageHeader
           title={t.title}
-          actions={
-            <SplitOrientationToggle
-              orientation={layout.orientation}
-              onChange={layout.change}
-              inline
-            />
-          }
           breadcrumb={
             <Breadcrumb
               items={[{ label: t.breadcrumbRoot }, { label: t.title }]}

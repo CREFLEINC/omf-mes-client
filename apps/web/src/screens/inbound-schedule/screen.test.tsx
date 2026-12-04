@@ -1377,20 +1377,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(lotRow('SAMPLE|LOT|0031')).not.toHaveTextContent(t.lot.defective);
   });
 
-  it('「입고 대기」 칩은 흐리게 남는다 — 구매 입고는 PDA 적치로 한다', async () => {
-    renderScreen(progressRoutes(), '?po=7101');
-
-    const group = await screen.findByRole('group', { name: t.stage.label });
-    const receipt = within(group).getByRole('button', {
-      name: t.stage.filterOn(t.stage.group.RECEIPT),
-    });
-    const putaway = within(group).getByRole('button', {
-      name: t.stage.filterOn(t.stage.group.PUTAWAY),
-    });
-    expect(receipt.outerHTML).toContain('po-board-stage-chip--retired');
-    expect(putaway.outerHTML).not.toContain('po-board-stage-chip--retired');
-  });
-
   it('진행 조회가 다른 이유로 실패하면 라인은 그대로 두고 한 줄로 알린다', async () => {
     renderScreen(
       [failingProgressRoute(500), stageCountsRoute(), listRoute(), ...lookupRoutes()],
@@ -1468,12 +1454,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(row).toHaveTextContent(t.lot.receivedOn('2026.10.22'));
     expect(row).toHaveTextContent(t.lot.issueLabelOnPop);
     expect(within(row).queryByRole('button')).toBeNull();
-
-    /* 칩 줄 맨 앞에 라벨 발행 대기가 선다. */
-    const chips = screen.getByRole('group', { name: t.stage.label });
-    expect(within(chips).getAllByRole('button')[0]).toHaveTextContent(
-      t.stage.chipCount(t.stage.group.LABEL, 1),
-    );
   });
 
   it('라인의 손잡이는 그 라인의 LOT 만, 머리의 손잡이는 전부를 접고 편다', async () => {
@@ -1685,43 +1665,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent(t.stage.group.RECEIPT);
     expect(rowOf('SAMPLE-PO-0005')).toHaveTextContent(t.stage.beforeReceipt);
     expect(rowOf('SAMPLE-PO-0002')).not.toHaveTextContent(t.stage.beforeReceipt);
-  });
-
-  it('탭 줄 단계 칩을 누르면 stage 조건이 주소와 목록 요청에 실리고(건수 요청에는 안 실린다) 다시 누르면 풀린다', async () => {
-    const { requests, user } = renderScreen(progressRoutes(), '');
-
-    const chips = await screen.findByRole('group', { name: t.stage.label });
-    expect(chips).toHaveTextContent(t.stage.chipCount(t.stage.group.RECEIPT, 5));
-    expect(chips).toHaveTextContent(t.stage.chipCount(t.stage.group.HELD, 2));
-    /* 앞선 서버는 라벨 발행 대기를 세지 않는다 — 그 칩만 빠진다. */
-    expect(chips).not.toHaveTextContent(t.stage.group.LABEL);
-
-    await user.click(
-      within(chips).getByRole('button', { name: t.stage.filterOn(t.stage.group.RECEIPT) }),
-    );
-
-    await waitFor(() => {
-      expect(currentLocation()).toContain('stage=RECEIPT');
-    });
-    await waitFor(() => {
-      expect(
-        requestsTo(requests, LIST_PATH).some(
-          (request) => request.url.searchParams.get('inboundStage') === 'RECEIPT',
-        ),
-      ).toBe(true);
-    });
-    expect(
-      requestsTo(requests, STAGE_COUNTS_PATH).every(
-        (request) => !request.url.searchParams.has('inboundStage'),
-      ),
-    ).toBe(true);
-
-    await user.click(
-      within(chips).getByRole('button', { name: t.stage.filterOff(t.stage.group.RECEIPT) }),
-    );
-    await waitFor(() => {
-      expect(currentLocation()).not.toContain('stage=');
-    });
   });
 
   it('발주 표의 머리칸을 누르면 정렬이 주소와 목록 요청에 실리고(건수 요청에는 안 실린다) 첫 쪽부터 다시 받는다', async () => {

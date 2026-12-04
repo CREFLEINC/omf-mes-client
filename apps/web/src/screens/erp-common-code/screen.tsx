@@ -14,7 +14,6 @@ import { useSearchParams } from 'react-router';
 
 import { useClientPage } from '../../patterns/client-page';
 import { hasChangedFilters } from '../../patterns/filter-more';
-import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
@@ -54,53 +53,6 @@ const ActiveChip = ({ isActive }: { isActive: boolean }) => (
     {activeLabel(isActive)}
   </Chip>
 );
-
-/** 코드그룹 목록의 사용 여부 거르기 — 받은 그룹 안에서 화면이 거른다(서버 조회는 그대로). */
-type ActiveFilter = 'all' | 'active' | 'inactive';
-
-/* 「전체」 라벨은 두지 않는다 — 고른 라벨을 다시 누르면 전체로 돌아간다(사용자 지시 2026-11-24). */
-const ACTIVE_FILTERS: readonly Exclude<ActiveFilter, 'all'>[] = ['active', 'inactive'];
-
-/**
- * 사용 여부 라벨 「사용 N건 · 미사용 N건」을 탭 줄 위 오른쪽에 낸다(사용자 지시 2026-11-24) — 누르는 즉시 건다.
- * 건수는 지금 그룹 검색어에 맞는 받은 그룹에서 센다. 0건 라벨은 감추고(고른 라벨은 남긴다), 받기 전에는 이름만 낸다.
- */
-const ActiveFilterChips = ({
-  value,
-  counts,
-  onChange,
-}: {
-  value: ActiveFilter;
-  counts: Record<Exclude<ActiveFilter, 'all'>, number> | null;
-  onChange: (next: ActiveFilter) => void;
-}) => {
-  const target = useHubActionsTarget();
-  const group = (
-    <div className="inspection-hub-counts" role="group" aria-label={t.groups.isActive}>
-      {ACTIVE_FILTERS.filter(
-        (option) => value === option || counts === null || counts[option] !== 0,
-      ).map((option) => {
-        const label = option === 'active' ? t.display.active : t.display.inactive;
-        return (
-          <Chip
-            key={option}
-            variant="filter"
-            size="sm"
-            selected={value === option}
-            aria-pressed={value === option}
-            onSelectedChange={() => {
-              onChange(value === option ? 'all' : option);
-            }}
-          >
-            {counts === null ? label : t.display.withCount(label, counts[option])}
-          </Chip>
-        );
-      })}
-    </div>
-  );
-
-  return target === null ? group : <HubActions target={target}>{group}</HubActions>;
-};
 
 /** 코드값 조건. 그룹·조건·쪽은 전부 주소가 소유한다 — 새로고침·뒤로가기·공유가 같은 결과를 낸다. */
 interface ValueFilters {
@@ -387,18 +339,7 @@ export const ErpCommonCodeScreen = () => {
 
   const groups = useErpCodeGroups();
   const allGroups = groups.data ?? NO_GROUPS;
-  const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
-  const searchedGroups = allGroups.filter((row) => matchesGroup(row, appliedGroupSearch));
-  const shownGroups = searchedGroups.filter(
-    (row) => activeFilter === 'all' || row.isActive === (activeFilter === 'active'),
-  );
-  const activeCounts =
-    groups.data === undefined
-      ? null
-      : {
-          active: searchedGroups.filter((row) => row.isActive).length,
-          inactive: searchedGroups.filter((row) => !row.isActive).length,
-        };
+  const shownGroups = allGroups.filter((row) => matchesGroup(row, appliedGroupSearch));
   const groupPage = useClientPage(shownGroups);
   const selected = allGroups.find((row) => row.groupCode === group) ?? null;
 
@@ -465,12 +406,6 @@ export const ErpCommonCodeScreen = () => {
         /* 조회에 실패했으면 표도 빈 상태도 내지 않는다 — 실패를 「없습니다」로 보이면 안 된다. */
         content: (
           <>
-            {/* 탭 줄 위 「⋯」 왼쪽으로 옮겨진다 — 목록을 불러오기 전에 세워 사원 탭과 같은 순서가 되게 한다. */}
-            <ActiveFilterChips
-              value={activeFilter}
-              counts={activeCounts}
-              onChange={setActiveFilter}
-            />
             {groups.isError ? (
               <LoadErrorBanner error={groups.error} onRetry={() => void groups.refetch()} />
             ) : groups.isPending ? (

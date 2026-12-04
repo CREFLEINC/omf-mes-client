@@ -31,6 +31,8 @@ export interface CalendarListPaneProps {
   /** 지금 고른 캘린더. 없으면 `null` */
   selectedId: number | null;
   loadError: ReactNode;
+  /** 제목 대신 둘 제목 줄(「이름 · 건수 · [좌우 | 상하] [목록 접기 | 상세 접기]」) — 화면이 `PaneListHead` 로 넘긴다. */
+  head?: ReactNode;
 }
 
 const t = messages.workCalendar;
@@ -59,6 +61,7 @@ export const CalendarListPane = ({
   onSelect,
   selectedId,
   loadError,
+  head,
 }: CalendarListPaneProps) => {
   // 트리거 모델: 편집은 모아서 적용, 해제는 즉시.
   const [draft, setDraft] = useState<DraftFilters>(draftOf(appliedFilters));
@@ -162,7 +165,7 @@ export const CalendarListPane = ({
 
   return (
     <section className="pane work-calendar-pane" aria-label={t.listTitle}>
-      <h2 className="pane-title">{t.listTitle}</h2>
+      {head ?? <h2 className="pane-title">{t.listTitle}</h2>}
       <div className="filter-bar work-calendar-filter">
         <SearchInput
           label={t.filters.searchLabel}

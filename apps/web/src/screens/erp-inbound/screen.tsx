@@ -76,14 +76,6 @@ export const ErpInboundScreen = () => {
 
   const items = status.data?.items ?? [];
   const enabled = status.data?.enabled ?? false;
-  /* 탭 막대 칩의 건수 — 받는 표마다 최근 수신의 반영 · 실패 · 보류를 더한다(#358). */
-  const totalOf = (key: 'lastAppliedCount' | 'lastFailedCount' | 'lastHeldCount'): number =>
-    items.reduce((sum, item) => sum + (item[key] ?? 0), 0);
-  const chipCounts = [
-    { key: 'applied', count: totalOf('lastAppliedCount'), tone: 'info', text: t.chips.applied },
-    { key: 'failed', count: totalOf('lastFailedCount'), tone: 'error', text: t.chips.failed },
-    { key: 'held', count: totalOf('lastHeldCount'), tone: 'warning', text: t.chips.held },
-  ] as const;
   useEffect(() => {
     const waits = Object.entries(pending);
     if (status.data === undefined || waits.length === 0) return;
@@ -251,23 +243,15 @@ export const ErpInboundScreen = () => {
 
   return (
     <>
-      {/* 탭 막대 오른쪽 — 이 서버의 수신 켜짐 · 꺼짐(사용자 지시 2026-10-28)과 반영 · 실패 · 보류 건수(#358). 받기 전에는 세우지 않는다. */}
+      {/*
+       * 탭 막대 오른쪽 — 이 서버의 수신 켜짐 · 꺼짐(사용자 지시 2026-10-28). 칩이 아니라 「● 수신 ON」 점 + 글자(2026-11-24).
+       * 곁에 서던 반영 · 실패 · 보류 건수 칩은 걷었다(사용자 지시 2026-12-04). 받기 전에는 세우지 않는다.
+       */}
       {hubTarget !== null && status.data !== undefined && (
         <HubActions target={hubTarget}>
-          {/* 켜짐 · 꺼짐 — 칩이 아니라 「● 수신 ON」 점 + 글자로 건수 칩 바로 오른쪽에(사용자 지시 2026-11-24). */}
           <span className="erp-link-state" data-on={enabled ? 'true' : 'false'}>
             {enabled ? t.chips.receiveOn : t.chips.receiveOff}
           </span>
-          <div className="erp-send-chips" role="group" aria-label={t.chips.label}>
-            {/* 반영 · 실패 · 보류 — 0건인 칩은 세우지 않는다(ERP 송신의 대기 · 실패 칩과 같다). */}
-            {chipCounts
-              .filter((chip) => chip.count > 0)
-              .map((chip) => (
-                <Chip key={chip.key} variant="status" size="sm" status={chip.tone}>
-                  {chip.text(chip.count)}
-                </Chip>
-              ))}
-          </div>
         </HubActions>
       )}
       {/*

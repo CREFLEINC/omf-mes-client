@@ -50,6 +50,8 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     includeDisposed: 'Gồm cả mục đã thanh lý',
     calibrationLabel: 'Hiệu chuẩn',
     chipOverdue: 'Trễ hiệu chuẩn',
+    usageAll: 'Tất cả',
+    overdueOnly: 'Chỉ trễ hiệu chuẩn',
     usageLabel: 'Trạng thái sử dụng',
     usageActive: 'Đang dùng',
     usageInactive: 'Ngừng dùng',

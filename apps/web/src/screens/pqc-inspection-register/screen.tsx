@@ -8,21 +8,14 @@ import { LeaveGuardProvider } from '../../patterns/leave-guard';
 import { PageNav } from '../../patterns/page-nav';
 import { toApiError } from '../../patterns/request';
 import { usePageHub } from '../../patterns/page-hub';
-import {
-  InspectionHubCounts,
-  type InspectionHubStatus,
-} from '../../patterns/inspection-hub-counts';
+import { type InspectionHubStatus } from '../../patterns/inspection-hub-counts';
 import {
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
   usePaneSplit,
 } from '../../patterns/po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import {
   FilterMoreButton,
   HiddenFilterChips,
@@ -32,12 +25,7 @@ import {
 import { DiscardDialog } from '../routing/leave-guard';
 import { LotScan } from '../inspection-documents/lot-scan';
 import { plantTodayRange } from '../parts-iqc-inspection/today';
-import {
-  LIST_PAGE_SIZES,
-  PAGE_SIZE,
-  QUEUE_STATUSES,
-  type ListPageSize,
-} from '../oqc-inspection/filters';
+import { LIST_PAGE_SIZES, PAGE_SIZE, type ListPageSize } from '../oqc-inspection/filters';
 import { JudgmentFilter } from '../oqc-inspection/judgment-filter';
 import { QueueLoadErrorBanner } from '../oqc-inspection/load-error-banner';
 import { useInspectionQueue } from '../oqc-inspection/queries';
@@ -227,15 +215,17 @@ export const PqcInspectionRegisterScreen = () => {
   /* 목록 · 상세 배치 — 입하 예정 조회와 같은 좌우 분할, 가운데 막대로 폭을 나눈다(비율은 브라우저에 남는다). */
   const { splitRef, aboveRef } = useFitToViewport();
   const split = usePaneSplit('omf-mes:pqc-inspection-register:split', 0.45);
+  /* 좌우 · 상하 배치(사용자 지시 2026-10-26) — 세 탭이 같은 고름을 쓴다. */
+  const layout = useSplitOrientation('omf-mes:inspection-hub:split-orientation');
   const listCollapse = {
     collapsed: split.collapsed,
     onToggle: split.toggleCollapsed,
     collapseLabel: hubText.listCollapse,
     expandLabel: hubText.listExpand,
     count: queue.data?.page.total,
+    detail: split.detail,
+    layout: layout.control,
   };
-  /* 좌우 · 상하 배치(사용자 지시 2026-10-26) — 세 탭이 같은 고름을 쓴다. */
-  const layout = useSplitOrientation('omf-mes:inspection-hub:split-orientation');
 
   const emptyContent = queue.isError ? (
     <p className="field-note">{t.queue.unavailable}</p>
@@ -270,21 +260,6 @@ export const PqcInspectionRegisterScreen = () => {
 
   return (
     <>
-      {/* 탭 줄 오른쪽 건수 칩(#185) — 탭 묶음 안에서만 선다. */}
-      <InspectionHubCounts
-        inspectionTypeCode="PQC"
-        statuses={QUEUE_STATUSES}
-        active={statusCode}
-        onChange={(next) => {
-          /* 「완료」는 「대기·진행만 보기」를 함께 끈다 — 서버가 두 조건을 AND 로 묶어 그대로 두면 늘 빈 목록이다. */
-          if (next === 'COMPLETED') setPendingOnly(false);
-          /* 「대기」 · 「진행」은 종합 판정을 푼다 — 판정은 확정 건에만 있다(#356). */
-          if (next === 'REQUESTED' || next === 'IN_PROGRESS') setJudgmentCode(null);
-          setStatusCode(next);
-          setPage(1);
-        }}
-      />
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       {/* 탭 묶음(검사 조회·판정) 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않는다(입하 예정 조회와 같다). */}
       {hub === null && (
         <PageHeader

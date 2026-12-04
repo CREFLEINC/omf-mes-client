@@ -10,20 +10,12 @@ import { PageNav } from '../../patterns/page-nav';
 import { toApiError } from '../../patterns/request';
 import { usePageHub } from '../../patterns/page-hub';
 import {
-  InspectionHubCounts,
-  type InspectionHubStatus,
-} from '../../patterns/inspection-hub-counts';
-import {
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
   usePaneSplit,
 } from '../../patterns/po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from '../../patterns/split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { DiscardDialog } from '../routing/leave-guard';
 import { DispositionDecisionScreen } from '../disposition-decision/screen';
 import { CODE_GROUPS, labelOfCode, toCodeOptions } from './code-options';
@@ -31,10 +23,8 @@ import { OqcKindSelect, readKind, withKind } from './kind';
 import {
   LIST_PAGE_SIZES,
   PAGE_SIZE,
-  QUEUE_STATUSES,
   withDraft,
   withJudgmentFilter,
-  withStatus,
   readFilters,
   readPage,
   readPageSize,
@@ -370,18 +360,6 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     setSearchParams(next);
   };
 
-  /**
-   * 탭 줄 상태 칩(#185). 첫 쪽으로 가지만 **고른 의뢰는 그대로 둔다** — 상세에서 눌러도 쓰던 판정 입력을
-   * 잃지 않고, 목록으로 돌아가면 거른 결과가 선다.
-   */
-  const applyStatus = (statusCode: InspectionHubStatus | null): void => {
-    const next = toSearchParams(withStatus(filters, statusCode));
-    if (selectedId !== null) next.set(URL_KEYS.selected, String(selectedId));
-    if (pageSize !== PAGE_SIZE) next.set(URL_KEYS.size, String(pageSize));
-    if (todayOnly) next.set(TODAY_KEY, '1');
-    setSearchParams(next);
-  };
-
   /** 쪽만 옮긴다 — 조건과 고른 의뢰는 그대로다. */
   const goToPage = (next: number): void => {
     setSearchParams(toPageParams(searchParams, next));
@@ -464,6 +442,8 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     onToggle: split.toggleCollapsed,
     collapseLabel: hubText.listCollapse,
     expandLabel: hubText.listExpand,
+    detail: split.detail,
+    layout: layout.control,
   };
 
   /* 고른 줄을 다시 누르면 고르지 않은 상태로 — 상세가 닫힌다(저장 안 한 입력이 있으면 먼저 묻는다 · 사용자 지시 2026-10-28 · #197). */
@@ -1062,14 +1042,6 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
 
   return (
     <>
-      {/* 탭 줄 오른쪽 건수 칩(#185) — 탭 묶음 안에서만 선다. */}
-      <InspectionHubCounts
-        inspectionTypeCode="OQC"
-        statuses={QUEUE_STATUSES}
-        active={filters.statusCode}
-        onChange={applyStatus}
-      />
-      <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
       {/* 탭 묶음(검사 조회·판정) 안이면 탭 막대가 화면 이름을 말한다 — 경로·제목을 세우지 않는다(입하 예정 조회와 같다). */}
       {hub === null && (
         <PageHeader

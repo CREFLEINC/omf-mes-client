@@ -215,7 +215,7 @@ describe('ErpSalesOrderScreen', () => {
     expect(screen.queryByText(/수정할 수 없습니다/)).not.toBeInTheDocument();
   });
 
-  it('진행은 기본 전체라 조건을 싣지 않고, 미완료·완료는 누르는 즉시 다른 조건을 지킨 채 목록 요청과 주소에 싣는다', async () => {
+  it('진행은 기본 전체라 조건을 싣지 않고, 진행 라벨(칩)은 두지 않는다', async () => {
     const { fetch, requests } = recordingFetch(normalRoutes);
     renderWithProviders(
       <>
@@ -224,91 +224,10 @@ describe('ErpSalesOrderScreen', () => {
       </>,
       { fetch, route: '/?customer=4101&unassigned=1&page=2' },
     );
-    const user = userEvent.setup();
-
     await screen.findByRole('button', { name: 'SYN-SO-801' });
     expect(listUrls(requests)[0]?.searchParams.has('progress')).toBe(false);
-    /* 진행은 위 줄 라벨 「미완료 N건 · 완료 N건」이다 — 「전체」 라벨은 없다(사용자 지시 2026-11-24). */
-    const group = screen.getByRole('group', { name: t.progress.group });
-    const button = (name: string) =>
-      within(group).getByRole('button', { name: new RegExp(`^${name}`) });
-    expect(within(group).queryByRole('button', { name: t.progress.all })).toBeNull();
-    expect(button(t.progress.open)).toHaveAttribute('aria-pressed', 'false');
-
-    await user.click(button(t.progress.open));
-    await waitFor(() =>
-      expect(listUrls(requests).at(-1)?.searchParams.get('progress')).toBe('OPEN'),
-    );
-    const open = listUrls(requests).at(-1);
-    expect(open?.searchParams.get('customerId')).toBe('4101');
-    expect(open?.searchParams.get('unassignedOnly')).toBe('true');
-    expect(open?.searchParams.get('page')).toBe('1');
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      /^\?customer=4101&unassigned=1&progress=open$/,
-    );
-    expect(button(t.progress.open)).toHaveAttribute('aria-pressed', 'true');
-
-    await user.click(button(t.progress.done));
-    await waitFor(() =>
-      expect(listUrls(requests).at(-1)?.searchParams.get('progress')).toBe('COMPLETED'),
-    );
-    expect(screen.getByTestId('location')).toHaveTextContent(/progress=done$/);
-  });
-
-  it('진행은 위 줄 라벨로 고르고, 고른 라벨을 다시 누르면 진행 조건을 풀어 다시 조회한다', async () => {
-    const { fetch, requests } = recordingFetch(normalRoutes);
-    renderWithProviders(
-      <>
-        <ErpSalesOrderScreen />
-        <LocationProbe />
-      </>,
-      { fetch, route: '/?q=SYN&progress=done' },
-    );
-    const user = userEvent.setup();
-
-    await screen.findByRole('button', { name: 'SYN-SO-801' });
-    const group = screen.getByRole('group', { name: t.progress.group });
-    expect(within(group).getByRole('button', { name: /^완료/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    /* 위 줄 라벨이 보여 주므로 「조건 더보기」 칩으로 다시 알리지 않는다. */
-    expect(screen.queryByText(t.filters.chip(t.fields.progress, t.progress.done))).toBeNull();
-
-    await user.click(within(group).getByRole('button', { name: /^완료/ }));
-
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\?q=SYN$/));
-    expect(listUrls(requests).at(-1)?.searchParams.has('progress')).toBe(false);
-  });
-
-  /* 사용자 지시 2026-11-24 — 진행 라벨에 같은 조건의 미완료 · 완료 건수를 싣고, 0건 라벨은 감춘다. */
-  it('진행 라벨은 같은 조건의 미완료 · 완료 건수를 보이고 0건 라벨은 감춘다', async () => {
-    const routes: StubRoute[] = [
-      ...references,
-      {
-        match: (request) => exact(request, '/logistics/sales-orders'),
-        respond: (request) => {
-          const progress = new URL(request.url).searchParams.get('progress');
-          const total = progress === 'OPEN' ? 3 : progress === 'COMPLETED' ? 0 : 3;
-          return jsonResponse({ items: [order], page: { page: 1, size: 20, total } });
-        },
-      },
-    ];
-    const { fetch, requests } = recordingFetch(routes);
-    renderWithProviders(<ErpSalesOrderScreen />, { fetch, route: '/?customer=4101' });
-
-    const group = await screen.findByRole('group', { name: t.progress.group });
-    expect(await within(group).findByRole('button', { name: '미완료 3' })).toBeInTheDocument();
-    expect(within(group).queryByRole('button', { name: /^완료/ })).toBeNull();
-    /* 건수 요청도 지금 조건(고객사)을 지킨다. */
-    const counts = requests
-      .map((request) => new URL(request.url))
-      .filter((url) => url.searchParams.get('size') === '1');
-    expect(counts.map((url) => url.searchParams.get('progress')).sort()).toEqual([
-      'COMPLETED',
-      'OPEN',
-    ]);
-    expect(counts.every((url) => url.searchParams.get('customerId') === '4101')).toBe(true);
+    /* 진행 라벨 「미완료 N · 완료 N」은 탭 줄에서 걷었다(사용자 지시 2026-12-04) — 진행은 주소의 값으로만 이어 간다. */
+    expect(screen.queryByRole('group', { name: t.progress.group })).toBeNull();
   });
 
   it('진행 열은 출하 진행을 표지로 보이고, 칸이 없는 응답은 「-」로 보인다', async () => {

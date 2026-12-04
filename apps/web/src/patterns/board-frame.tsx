@@ -1,13 +1,8 @@
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { useHubActionsTarget } from './hub-actions';
 import { PaneListHead, PaneSplitter, useFitToViewport, usePaneSplit } from './po-board';
-import {
-  PaneHeightSplitter,
-  SplitOrientationToggle,
-  useSplitOrientation,
-} from './split-orientation';
+import { PaneHeightSplitter, useSplitOrientation } from './split-orientation';
 
 /** 한 구획 — 접근 이름(보이지 않아도 구획을 부르는 이름)과 내용. */
 export interface BoardFramePane {
@@ -55,8 +50,9 @@ export type BoardFrameProps = BoardFrameSplit | BoardFrameSingle;
 
 /**
  * **입고 관리 짜임의 화면 틀**(사용자 지시 2026-10-27 — ERP 데이터 탭이 입고 관리와 같은 배치를 쓴다). 위에 조회 조건,
- * 아래에 왼쪽 목록 | 오른쪽 상세. 두 구획은 창 바닥에서 멈추고, 가운데 막대를 끌어 폭을 나누며, 막대 위 단추로 왼쪽을
- * 접는다. 창이 1440px 보다 좁거나 [좌우 | 상하]에서 상하를 고르면 위아래로 쌓이고, 가운데 높이 막대로 목록 높이를 정한다.
+ * 아래에 왼쪽 목록 | 오른쪽 상세. 두 구획은 창 바닥에서 멈추고, 가운데 막대를 끌어 폭을 나누며, 목록 제목 줄의
+ * [목록 접기 | 상세 접기]로 한쪽을 접는다. 창이 1440px 보다 좁거나 그 왼쪽 [좌우 | 상하]에서 상하를 고르면 위아래로 쌓이고,
+ * 가운데 높이 막대로 목록 높이를 정한다.
  *
  * 상세가 없으면(`detail` 을 주지 않으면) 목록 한 구획이 전체 폭을 쓴다.
  *
@@ -80,31 +76,18 @@ export const BoardFrame = ({
    */
   const layout = useSplitOrientation(`${splitKey ?? 'omf-mes:board-frame:single'}-orientation`);
   const isStacked = layout.orientation === 'column';
-  const hubTarget = useHubActionsTarget();
   const collapse = {
     collapsed: split.collapsed,
     onToggle: split.toggleCollapsed,
     collapseLabel: splitter?.collapseLabel ?? '',
     expandLabel: splitter?.expandLabel ?? '',
     count: list.count,
+    detail: split.detail,
+    layout: { orientation: layout.orientation, onChange: layout.change },
   };
 
   return (
     <>
-      {/* 탭 묶음 안이면 「⋯」은 탭 줄로 간다. 밖이면 조회 조건 위 오른쪽 한 줄(ListDetailWorkspace 와 같다). */}
-      {!isSingle &&
-        (hubTarget === null ? (
-          <div className="list-detail-toolbar">
-            <SplitOrientationToggle
-              orientation={layout.orientation}
-              onChange={layout.change}
-              inline
-            />
-          </div>
-        ) : (
-          <SplitOrientationToggle orientation={layout.orientation} onChange={layout.change} />
-        ))}
-
       {above !== undefined && (
         <section ref={aboveRef} className="board-frame-above" aria-label={above.label}>
           {above.content}

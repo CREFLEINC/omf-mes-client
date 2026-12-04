@@ -122,20 +122,6 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     expect(first[0]?.url.search).toBe('');
   });
 
-  it('사용 여부 칩에 건수가 붙는다 — 탭 막대가 없어도 센다(omf-all-around#357)', async () => {
-    renderScreen([planListRoute()]);
-
-    const chips = await screen.findByRole('group', {
-      name: messages.inspectionStandard.filters.usageLabel,
-    });
-    /* 「전체」 라벨은 없다 — 처음엔 「사용 N건」이 켜져 있다(사용자 지시 2026-11-24 · #358). */
-    await waitFor(() => {
-      expect(
-        within(chips).getByRole('button', { pressed: true, name: /^사용 \d+/ }),
-      ).toBeInTheDocument();
-    });
-  });
-
   it('서버 응답의 기준을 표에 그린다', async () => {
     renderScreen([planListRoute()]);
 
@@ -2687,22 +2673,18 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
     ).toBeGreaterThan(before.list);
   });
 
-  /* 상태 조건이 걸린 목록 · 칩 건수는 버전 상태로 거른 것이라 함께 다시 받는다 — 기준 상세는 다시 받지 않는다(omf-all-around#388). */
-  it('상태 조건이 걸린 채 확정하면 기준 목록과 칩 건수를 다시 받고 기준 상세는 다시 받지 않는다', async () => {
+  /* 상태 조건이 걸린 목록은 버전 상태로 거른 것이라 다시 받는다 — 기준 상세는 다시 받지 않는다(omf-all-around#388). */
+  it('상태 조건이 걸린 채 확정하면 기준 목록을 다시 받고 기준 상세는 다시 받지 않는다', async () => {
     const { requests, user } = renderSelectedVersion(
       [versionTransitionRoute('confirm')],
       '?plan=3001&ver=4002&vstatus=draft',
     );
 
     await awaitVersionForm();
-    /* 상태 조건이면 둘 다 전부 받아 거른다 — 칩 건수는 미사용 포함(includeInactive=true)으로 받는다. */
     const listRequests = () =>
       planRequests(requests).filter((r) => !r.url.searchParams.has('includeInactive'));
-    const countRequests = () =>
-      planRequests(requests).filter((r) => r.url.searchParams.get('includeInactive') === 'true');
     const before = {
       list: listRequests().length,
-      counts: countRequests().length,
       detail: requestsTo(requests, `${PLANS_PATH}/3001`).length,
     };
 
@@ -2712,9 +2694,6 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
 
     await waitFor(() => {
       expect(listRequests().length).toBeGreaterThan(before.list);
-    });
-    await waitFor(() => {
-      expect(countRequests().length).toBeGreaterThan(before.counts);
     });
     expect(requestsTo(requests, `${PLANS_PATH}/3001`)).toHaveLength(before.detail);
   });

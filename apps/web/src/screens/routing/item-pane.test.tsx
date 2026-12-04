@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { itemFixtures } from './fixtures';
-import { ItemFilterBar, ItemPane, type ItemPaneProps, ItemStatusChips } from './item-pane';
+import { ItemFilterBar, ItemPane, type ItemPaneProps } from './item-pane';
 import type { ItemFilters } from './types';
 
 const NO_FILTERS: ItemFilters = {
@@ -42,7 +42,6 @@ const renderPane = (overrides: Partial<ItemPaneProps> = {}) => {
     setApplied = setAppliedState;
     return (
       <>
-        <ItemStatusChips appliedFilters={applied} onApplyFilters={props.onApplyFilters} />
         <ItemFilterBar appliedFilters={applied} onApplyFilters={props.onApplyFilters} />
         <ItemPane {...props} appliedFilters={applied} />
       </>
@@ -182,56 +181,6 @@ describe('ItemPane', () => {
     },
   );
 
-  /* 진행 상태 칩(#231) — 「공정 경로 미등록」 체크는 칩 「미등록」으로 옮겼다. */
-  it('진행 상태 칩마다 서버가 센 건수를 보이고, 고른 칩이 눌린 상태다', async () => {
-    renderPane({ appliedFilters: { ...NO_FILTERS, latestStatus: 'CONFIRMED' } });
-
-    expect(screen.queryByRole('button', { name: /^전체/ })).not.toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: '작성중 1' })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: '확정 2' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    /* 0건 칩은 감춘다(사용자 지시 2026-11-24). */
-    expect(screen.queryByRole('button', { name: /^폐기/ })).not.toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: '미등록 4' })).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: '공정 경로 미등록' })).not.toBeInTheDocument();
-  });
-
-  it('칩을 누르면 바로 적용된다 — 미등록은 Routing 없음, 나머지는 최근 Rev 상태 조건이다', async () => {
-    const { onApplyFilters, user } = renderPane({
-      appliedFilters: { ...NO_FILTERS, q: 'ITM' },
-    });
-
-    await user.click(await screen.findByRole('button', { name: /^작성중/ }));
-    expect(onApplyFilters).toHaveBeenLastCalledWith({
-      q: 'ITM',
-      onlyWithoutRouting: false,
-      latestStatus: 'DRAFT',
-    });
-
-    await user.click(screen.getByRole('button', { name: /^미등록/ }));
-    expect(onApplyFilters).toHaveBeenLastCalledWith({
-      q: 'ITM',
-      onlyWithoutRouting: true,
-      latestStatus: '',
-    });
-  });
-
-  it('고른 칩을 한 번 더 누르면 거르기를 푼다', async () => {
-    const { onApplyFilters, user } = renderPane({
-      appliedFilters: { ...NO_FILTERS, latestStatus: 'DRAFT' },
-    });
-
-    await user.click(await screen.findByRole('button', { name: /^작성중/ }));
-
-    expect(onApplyFilters).toHaveBeenLastCalledWith({
-      q: '',
-      onlyWithoutRouting: false,
-      latestStatus: '',
-    });
-  });
-
   /* C-6 — 검색어는 품목 검색 칸에 보이므로 칩으로 겹쳐 적지 않는다. 초기화는 바뀐 것이 있을 때만 보인다. */
   it('적용된 검색어는 칸에만 보이고 칩으로 겹쳐 적지 않는다', () => {
     renderPane({ appliedFilters: { q: 'ITM', onlyWithoutRouting: true, latestStatus: '' } });
@@ -241,7 +190,7 @@ describe('ItemPane', () => {
     expect(screen.queryByRole('button', { name: /조건 제거$/ })).not.toBeInTheDocument();
   });
 
-  it('초기화는 처음 조건과 다를 때만 보이고 누르면 진행 상태 칩까지 되돌린다', async () => {
+  it('초기화는 처음 조건과 다를 때만 보이고 누르면 진행 상태 조건까지 되돌린다', async () => {
     const { onApplyFilters, user } = renderPane({
       appliedFilters: { ...NO_FILTERS, latestStatus: 'DRAFT' },
     });

@@ -245,46 +245,6 @@ describe('DefectCauseCodeScreen — 공정 매핑', () => {
     expect(screen.queryByRole('rowheader', { name: /DF-11/ })).not.toBeInTheDocument();
   });
 
-  it('탭 줄 오른쪽 연결 상태 칩으로 바로 거른다(#209)', async () => {
-    const { fetch } = createRecordingFetch(baseRoutes());
-    renderWithProviders(
-      <>
-        <div id={HUB_ACTIONS_ID} />
-        <DefectCauseCodeScreen tab="mapping" />
-      </>,
-      { fetch, route: ROUTE },
-    );
-    const user = userEvent.setup();
-    await screen.findByRole('rowheader', { name: /DF-11 · 스크래치/ });
-
-    // 상세 코드 4개 중 DF-11 만 사출에 연결돼 있다. 「전체」 칩은 없고 아무 칩도 눌려 있지 않다(사용자 지시 2026-11-24).
-    expect(await screen.findByRole('button', { name: '매핑 1' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    expect(screen.queryByRole('button', { name: /^전체/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '매핑 1' }));
-    expect(screen.getByRole('rowheader', { name: /DF-11 · 스크래치/ })).toBeInTheDocument();
-    expect(screen.queryByRole('rowheader', { name: /DF-12/ })).not.toBeInTheDocument();
-
-    // 고른 칩을 다시 누르면 전체로 풀린다.
-    await user.click(screen.getByRole('button', { name: '매핑 1' }));
-    expect(screen.getByRole('button', { name: '매핑 1' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('rowheader', { name: /DF-12/ })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: '매핑 해제 3' }));
-    expect(screen.queryByRole('rowheader', { name: /DF-11 · 스크래치/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('rowheader', { name: /DF-12/ })).toBeInTheDocument();
-
-    // 초기화는 칩도 전체로 되돌린다(#209 버그 수정).
-    await user.click(screen.getByRole('button', { name: '초기화' }));
-    expect(screen.getByRole('button', { name: '매핑 해제 3' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    expect(screen.getByRole('rowheader', { name: /DF-11 · 스크래치/ })).toBeInTheDocument();
-  });
-
   it('상위 대분류만 미사용이어도 상세 코드 줄에 대분류 이름을 낸다(#209)', async () => {
     const { requests } = renderMapping([
       {
