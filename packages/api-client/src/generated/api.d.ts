@@ -38003,6 +38003,8 @@ export interface paths {
           plannedShiftId?: number;
           /** @description 품목 코드·이름 부분 일치(대소문자 무시). 앞뒤 공백은 떼고, 비면 걸지 않는다. W/O 진행현황 조회의 품목 검색 칸(omf-mes-server#1232) */
           itemQ?: string;
+          /** @description itemQ 와 함께 쓴다 — 참이면 itemQ 에 맞는 품목에 더해 그 품목 BOM 의 하위 품목(자식 · 손자 … 모든 단계) W/O 도 낸다. itemQ 가 없거나 비면 무시한다. 펼치는 BOM 은 지금 쓸 수 있는 개정(BOM 목록 usableOnly 와 같은 판정)이고 공장은 가리지 않는다. 다른 조건과 AND 로 걸리고 쪽 수 · 요약(withSummary)도 같은 조건으로 센다. 순환 BOM 은 이미 본 품목을 다시 펼치지 않는다. W/O 진행현황 조회의 「BOM 하위 품목 포함」(omf-mes-server#1252) */
+          includeBomChildren?: boolean;
           /** @description 작업지시 유형으로 거른다 — NORMAL(양산) · EMERGENCY(긴급) · REWORK(재작업). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=WORK_ORDER_TYPE 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. ⛔ 시스템 소유다 — 고객이 W-06-06 공통코드 마스터에서 이 값을 편집하면 안 된다. 계약 자신이 「이 값으로 갈리는 것이 셋」이라 적어 두었다. */
           workOrderTypeCode?: string;
           /** @description 이 작업지시 유형을 뺀다 — workOrderTypeCode 의 반대쪽이다. POP 작업 시작 화면(P-02-01)의 「전체 작업지시」 탭이 EMERGENCY 를 빼고 묻는다 — 긴급은 「긴급 작업지시」 탭에만 보인다(사용자 지시 2026-11-19). ⛔ 응답을 화면이 거르는 것으로는 성립하지 않는다 — 목록이 쪽 단위다. 근거: omf-all-around#330 */

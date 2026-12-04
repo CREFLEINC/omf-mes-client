@@ -31,6 +31,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     shift: 'Ca',
     chipShift: (value: string): string => `Ca: ${value}`,
     includeCancelled: 'Gồm đã hủy',
+    includeBomChildren: 'Gồm thành phần BOM',
 
     /** ⛔ 「고르지 않음」이 아니라 무엇이 조회되는지를 적는다. */
     all: 'Tất cả',

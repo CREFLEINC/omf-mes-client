@@ -37,6 +37,11 @@ export const workOrderProgress = {
     chipShift: (value: string): string => `교대: ${value}`,
     /** 취소 W/O 를 조회에 넣는다 — 기본은 빼고, 「조건 더보기」 안에 둔다(사용자 지시 2026-12-03). 접히면 같은 이름의 칩. */
     includeCancelled: '취소 포함',
+    /**
+     * 품목코드에 맞는 품목의 BOM 하위 품목(모든 단계) W/O 도 넣는다 — 계약의 `includeBomChildren`(omf-mes-server#1252).
+     * 「조건 더보기」 안에 두고, 품목코드가 비면 켤 수 없다. 접히면 같은 이름의 칩.
+     */
+    includeBomChildren: 'BOM 하위 품목 포함',
 
     /** 고르지 않은 상태. ⛔ 「선택 안 함」이 아니라 **무엇이 조회되는지**를 적는다. */
     all: '전체',

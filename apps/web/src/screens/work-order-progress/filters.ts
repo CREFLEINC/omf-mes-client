@@ -20,6 +20,11 @@ export interface ProgressFilters extends PeriodInput {
   shiftId: string;
   /** 취소 W/O 를 넣는가 — 기본은 뺀다(사용자 지시 2026-12-03 「취소 건은 체크박스로, 기본 미포함」). 주소 `cancel=1`. */
   includeCancelled: boolean;
+  /**
+   * 품목코드에 맞는 품목의 BOM 하위 품목(모든 단계) W/O 도 넣는가. 계약의 `includeBomChildren`(omf-mes-server#1252).
+   * 품목코드가 비면 뜻이 없어 늘 거짓이다. 주소 `bom=1`.
+   */
+  includeBomChildren: boolean;
 }
 
 /** 취소 상태 코드 — 「취소 포함」을 끄면 이 상태만 빼고 조회한다. */
@@ -39,6 +44,7 @@ export interface ProgressListQuery {
   processId?: number;
   q?: string;
   itemQ?: string;
+  includeBomChildren?: true;
   plannedShiftId?: number;
   sort: ReturnType<typeof toSortParam>;
   page?: number;
@@ -62,6 +68,7 @@ export interface StatusCountQuery {
   processId?: number;
   q?: string;
   itemQ?: string;
+  includeBomChildren?: true;
   plannedShiftId?: number;
   /** 취소를 뺄 때만 — 취소 아닌 상태들을 쉼표로 묶는다. */
   statusCode?: string;
@@ -79,6 +86,7 @@ const KEYS = {
   itemQ: 'item',
   shiftId: 'shift',
   includeCancelled: 'cancel',
+  includeBomChildren: 'bom',
   sort: 'sort',
   page: 'page',
   selected: 'workOrderId',
@@ -121,6 +129,7 @@ export const readFilters = (params: URLSearchParams, today: Date): ProgressFilte
   const to = dateOf(params.get(KEYS.to));
   const fallback = defaultPeriod(today);
   const period = periodLockReason({ from, to }) === null ? { from, to } : fallback;
+  const itemQ = params.get(KEYS.itemQ)?.trim() ?? '';
 
   return {
     ...period,
@@ -128,9 +137,10 @@ export const readFilters = (params: URLSearchParams, today: Date): ProgressFilte
     statusCode: params.get(KEYS.statusCode)?.trim() ?? '',
     processId: identifierOf(params.get(KEYS.processId)),
     keyword: params.get(KEYS.keyword)?.trim() ?? '',
-    itemQ: params.get(KEYS.itemQ)?.trim() ?? '',
+    itemQ,
     shiftId: identifierOf(params.get(KEYS.shiftId)),
     includeCancelled: params.get(KEYS.includeCancelled) === '1',
+    includeBomChildren: itemQ !== '' && params.get(KEYS.includeBomChildren) === '1',
   };
 };
 
@@ -156,12 +166,17 @@ const optionalNumber = (raw: string): number | undefined => (raw === '' ? undefi
 
 const optionalText = (raw: string): string | undefined => (raw === '' ? undefined : raw);
 
+/** 「BOM 하위 품목 포함」이 걸렸는가 — 품목코드가 비면 서버도 무시하므로 걸지 않는다. */
+export const hasBomChildren = (
+  filters: Pick<ProgressFilters, 'itemQ' | 'includeBomChildren'>,
+): boolean => filters.includeBomChildren && filters.itemQ.trim() !== '';
+
 /** 상태를 뺀 나머지 조건 — 목록 조회와 상태 칩 건수 조회가 함께 쓴다. */
 const scopeOf = (
   filters: ProgressFilters,
 ): Pick<
   ProgressListQuery,
-  'productionLineId' | 'processId' | 'q' | 'itemQ' | 'plannedShiftId'
+  'productionLineId' | 'processId' | 'q' | 'itemQ' | 'includeBomChildren' | 'plannedShiftId'
 > => ({
   ...(optionalNumber(filters.productionLineId) === undefined
     ? {}
@@ -171,6 +186,7 @@ const scopeOf = (
     : { processId: Number(filters.processId) }),
   ...(optionalText(filters.keyword) === undefined ? {} : { q: filters.keyword }),
   ...(optionalText(filters.itemQ) === undefined ? {} : { itemQ: filters.itemQ }),
+  ...(hasBomChildren(filters) ? { includeBomChildren: true as const } : {}),
   ...(optionalNumber(filters.shiftId) === undefined
     ? {}
     : { plannedShiftId: Number(filters.shiftId) }),
@@ -275,6 +291,7 @@ export const toAppliedSearchParams = (
   replace(next, KEYS.itemQ, filters.itemQ.trim());
   replace(next, KEYS.shiftId, filters.shiftId.trim());
   replace(next, KEYS.includeCancelled, filters.includeCancelled ? '1' : '');
+  replace(next, KEYS.includeBomChildren, hasBomChildren(filters) ? '1' : '');
   replace(next, KEYS.page, page > 1 ? String(page) : '');
   // 조건이 바뀌면 앞서 고른 W/O는 목록에 없을 수 있다 — 고른 것을 지우고 다시 고르게 한다.
   next.delete(KEYS.selected);
