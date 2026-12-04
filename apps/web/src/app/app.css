@@ -5378,11 +5378,15 @@ dialog.routing-history-dialog {
   }
 }
 
-/* 추가 자재 출고 요청 — 대상·품목·사유·발행의 단계와 액션 위치를 분명히 한다. */
+/*
+ * 추가 자재 출고 요청 — 대상 · 품목 · 사유 · 발행. 2026-12-04 W/O 진행현황 · 작업계획 · 입고 관리처럼 줄였다(사용자 지시
+ * 「참고해서 compact 하게」): 대상은 칸 위에 이름이 붙는 한 줄 막대, 품목 구획은 제목 · 지시수량 · 단추가 한 줄,
+ * 사유 · 비고 · [요청 발행]은 아래 한 줄 막대.
+ */
 .material-issue-request-workspace {
   display: grid;
   align-content: start;
-  gap: var(--space-5);
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -5394,39 +5398,78 @@ dialog.routing-history-dialog {
 .material-issue-request-pane {
   display: grid;
   align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
 }
 
 .material-issue-request-pane > .pane-title,
 .material-issue-request-pane-heading > .pane-title {
   margin: 0;
   color: var(--on-surface);
-  font: var(--type-title-lg);
-  letter-spacing: var(--type-title-lg-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
-.material-issue-request-target-search {
+/* 대상 막대 — 칸 폭은 값과 상관없이 고정. 두 묶음이 한 줄에 들지 않으면 묶음째 다음 줄로 내려간다. */
+.material-issue-request-target-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-5);
+}
+
+.filter-bar.material-issue-request-target-group {
+  flex-wrap: nowrap;
+  gap: var(--space-3);
   margin-bottom: 0;
 }
 
-.material-issue-request-target-search > .field-cell {
-  flex: 1 1 24rem;
-  max-width: 32rem;
+.material-issue-request-wo-search {
+  flex: 0 0 15rem;
+  width: 15rem;
 }
 
-.material-issue-request-target-search > .field-cell > * {
+.material-issue-request-wo-search > * {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.material-issue-request-time {
+  flex: 0 0 8.5rem;
+  width: 8.5rem;
+}
+
+.material-issue-request-time > * {
   width: 100%;
 }
 
 .material-issue-request-pane-heading,
-.material-issue-request-line-footer,
 .material-issue-request-publish-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+/* 품목 구획 머리 — 제목 · 지시수량 · 유형은 왼쪽에 붙이고, 단추 둘은 오른쪽 끝. */
+.material-issue-request-pane-heading {
+  justify-content: flex-start;
+}
+
+.material-issue-request-wo-facts {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.material-issue-request-pane-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 
 .material-issue-request-table {
@@ -5437,6 +5480,12 @@ dialog.routing-history-dialog {
 
 .material-issue-request-table table {
   min-width: 58rem;
+}
+
+/* 품목 칸의 선택 칸은 열 폭을 채운다 — 칸이 내용 폭으로 줄어 고르기 전에는 ▾ 하나만 보였다(main 에서도 같던 것, 2026-12-04 함께 고침). */
+.material-issue-request-table td:first-child > .field-cell {
+  align-items: stretch;
+  min-width: 18rem;
 }
 
 .material-issue-request-table caption {
@@ -5451,24 +5500,57 @@ dialog.routing-history-dialog {
   border: 0;
 }
 
-.material-issue-request-line-footer {
-  justify-content: flex-end;
-}
-
+/*
+ * 아래 막대 — 사유 · 비고(왼쪽)와 [요청 발행](오른쪽 끝)이 한 상자 한 줄. 두 구획의 테두리는 걷고 바깥 상자 하나만 남긴다.
+ * 발행 결과 · 오류 알림이 서면 발행 구획은 다음 줄 폭 전체로 내려간다.
+ */
 .material-issue-request-footer {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr);
-  gap: var(--space-5);
-  align-items: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
   min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
 }
 
 .material-issue-request-footer > .material-issue-request-pane {
   min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
 }
 
-.material-issue-request-publish-row {
-  align-self: end;
+.material-issue-request-footer > .material-issue-request-pane:first-child {
+  display: flex;
+  flex: 1 1 40rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
+}
+
+.material-issue-request-footer > .material-issue-request-pane:first-child > .field-cell:last-child {
+  flex: 1 1 16rem;
+}
+
+.material-issue-request-footer
+  > .material-issue-request-pane:first-child
+  > .field-cell:last-child
+  > * {
+  width: 100%;
+}
+
+.material-issue-request-footer > .material-issue-request-pane:last-child {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.material-issue-request-footer
+  > .material-issue-request-pane:last-child:has(.banner-slot, [role='alert']) {
+  flex-basis: 100%;
 }
 
 .material-issue-request-publish-row > .field-note {
@@ -5477,26 +5559,13 @@ dialog.routing-history-dialog {
   margin: 0;
 }
 
-.material-issue-request-empty-pane {
-  min-height: 14rem;
-}
-
-@media (max-width: 1280px) {
-  .material-issue-request-footer {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (max-width: 720px) {
   .material-issue-request-pane-heading,
-  .material-issue-request-line-footer,
   .material-issue-request-publish-row {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .material-issue-request-pane-heading > button,
-  .material-issue-request-line-footer > button,
   .material-issue-request-publish-row > button {
     align-self: flex-end;
   }
@@ -15018,39 +15087,64 @@ dialog.layout-editor-dialog {
   margin: 0;
 }
 
-/* W-02-11 출고 요청 현황(003) — 보기 전환 · 조건 · 표 · 오른쪽 상세(screens/W-02-11.md). */
-.material-issue-status-views {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.material-issue-status-views > [role='group'] {
-  display: flex;
-  gap: var(--space-2);
-}
-
+/*
+ * W-02-11 출고 요청 현황(003) — 조회 줄 · 상태 줄 · 표 · 오른쪽 상세(screens/W-02-11.md).
+ * 2026-12-04 W/O 진행현황 · 작업계획 · 입고 관리와 같은 모양으로 줄였다(사용자 지시 「참고해서 compact 하게」) — 보기 전환과
+ * 기준일은 탭 막대 오른쪽(.hub-view-switch), 조회 줄은 칸 위에 이름이 붙는 한 줄, 표는 회색 머리줄의 테두리 상자.
+ */
 .material-issue-status-filters {
   display: grid;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
 }
 
-.material-issue-status-filter-row {
+.filter-bar.material-issue-status-filter-row {
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: 0;
+}
+
+.material-issue-status-filter-row > .date-range-fields,
+.material-issue-status-filter-row .date-range-fields > .field-cell {
+  flex: 0 0 auto;
+}
+
+/* 「조건 더보기」로 펼친 칸은 줄을 바꾸지 않고 W/O 칸 뒤에 잇는다(W/O 진행현황과 같다). */
+.material-issue-status-filter-more {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+/* 확인칸 · 스위치는 이름이 위에 붙는 칸들과 바닥을 맞춘다. */
+.material-issue-status-filter-check {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  min-height: 2.5rem;
 }
 
-/* 「조건 더보기」에 접힌 칸에 걸린 조건 칩 — 조건 줄 사이 간격(grid gap)만 둔다(C-6). */
+.material-issue-status-filter-buttons {
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* 「조건 더보기」에 접힌 칸에 걸린 조건 칩(C-6) — 조건 줄 사이 간격(grid gap)만 둔다. */
 .material-issue-status-filters > .filter-more-chips {
   margin: 0;
+}
+
+/* 표 상자 — 테두리 · 둥근 모서리 안에 표, 좁으면 상자 안에서 가로로 민다. 아래 쪽 이동 줄과는 간격 하나. */
+.material-issue-status-box {
+  min-width: 0;
+  max-width: 100%;
+  margin-bottom: var(--space-2);
+  overflow-x: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 
 .material-issue-status-table,
@@ -15068,6 +15162,27 @@ dialog.layout-editor-dialog {
   border-bottom: 1px solid var(--outline-variant);
   text-align: start;
   vertical-align: middle;
+}
+
+/* 목록 · 부족 표 — DS 표(compact)와 같은 회색 머리줄 · 칸 여백, 줄은 한 줄. */
+.material-issue-status-table th,
+.material-issue-status-table td {
+  padding: 6px var(--space-3);
+  white-space: nowrap;
+}
+
+.material-issue-status-table thead th {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+}
+
+.material-issue-status-table tbody tr:last-child > :is(td, th) {
+  border-bottom: 0;
+}
+
+.material-issue-status-table tbody tr:hover > td {
+  background: var(--surface-container-high);
 }
 
 .material-issue-status-table tr[aria-selected='true'] > td {
@@ -15162,24 +15277,11 @@ dialog.layout-editor-dialog {
   gap: var(--space-2);
 }
 
-/* W-02-12 생산 창고 보충(004) — W-02-11 과 같은 구성: 보기 전환 · 조건 · 표 · 오른쪽 상세(screens/W-02-12.md). */
-.replenishment-views {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.replenishment-views > [role='group'],
-.replenishment-plant {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
+/*
+ * W-02-12 생산 창고 보충(004) — W-02-11 과 같은 구성: 보기 전환 · 조건 · 표 · 오른쪽 상세(screens/W-02-12.md).
+ * 2026-12-04 W-02-11 과 함께 줄였다(사용자 지시 「참고해서 compact 하게」) — 보기 전환 · 공장 · 기준일은 탭 막대 오른쪽
+ * (.hub-view-switch), 조회 줄은 칸 위에 이름이 붙는 한 줄, 표는 회색 머리줄의 테두리 상자(.replenishment-box).
+ */
 .replenishment-request,
 .replenishment-run-time,
 .replenishment-filters {
@@ -15188,9 +15290,68 @@ dialog.layout-editor-dialog {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin-bottom: var(--space-3);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+}
+
+/* 조회 줄 · 요청 머리 줄 — 칸 위에 이름, 칸 바닥을 맞추고 단추 묶음은 줄 오른쪽 끝. */
+.filter-bar.replenishment-filter-row,
+.filter-bar.replenishment-request-head {
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: 0;
+}
+
+.replenishment-filter-row > .date-range-fields,
+.replenishment-filter-row .date-range-fields > .field-cell {
+  flex: 0 0 auto;
+}
+
+.replenishment-filter-buttons {
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* 확인칸은 이름이 위에 붙는 칸들과 바닥을 맞춘다. */
+.replenishment-filter-check {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+/* 표 상자 — 테두리 · 둥근 모서리 안에 표(출고 요청 현황 목록과 같은 모양). */
+.replenishment-box {
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.replenishment-box > .replenishment-table tbody:last-child > tr:last-child > td,
+.replenishment-box > .replenishment-table > tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+/* 자동 보충일시 — 제목 · 시각 칸 · [시각 저장]을 한 줄에, 안내 · 알림만 아래 줄. */
+.replenishment-run-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.replenishment-run-time > :not(.replenishment-section-head, .replenishment-filter-row) {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+/* 자동 보충 실행 표 제목 — 조회 줄 이름과 같은 크기로 낮춘다. */
+.replenishment-run-table > .subsection-title {
+  margin: var(--space-3) 0 var(--space-2);
+  font: var(--type-title-sm);
 }
 
 /* 구획 제목 + ⓘ(patterns/info-tip.tsx) — 늘 펴 두던 구획 설명을 제목 옆으로 옮긴 자리(관리웹 정리 시안 A). */
@@ -15290,11 +15451,22 @@ dialog.layout-editor-dialog {
 
 .replenishment-table th,
 .replenishment-table td {
-  padding: var(--space-2);
+  padding: 6px var(--space-3);
   border-bottom: 1px solid var(--outline-variant);
   text-align: start;
   vertical-align: middle;
   white-space: nowrap;
+}
+
+/* 머리줄 — DS 표(compact)와 같은 회색 바탕 · 글자(출고 요청 현황 목록과 같다). */
+.replenishment-table thead th {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+}
+
+.replenishment-box .replenishment-table tbody tr:not(.replenishment-note-row):hover > td {
+  background: var(--surface-container-high);
 }
 
 .replenishment-table .is-number {
@@ -15310,6 +15482,10 @@ dialog.layout-editor-dialog {
   position: sticky;
   inset-inline-start: 0;
   background: var(--surface);
+}
+
+.replenishment-table.is-sticky-first thead th:first-child {
+  background: var(--surface-container);
 }
 
 .replenishment-banner-line,
@@ -43888,6 +44064,28 @@ body:has(
 }
 
 /*
+ * 창고 · 공장 선택 칸은 위 176px 의 예외 — 「MFG SUBSIDIARY MAT WH」 같은 창고 이름이 잘렸다(출고 관리 탭 정리, 사용자 지시
+ * 2026-12-04 「compact 하게」). 값과 상관없이 16rem 고정 — 「MFG SUBSIDIARY MAT WH」(약 190px)가 다 보인다. 위 규칙과 무게가 같아
+ * 뒤에 둔다.
+ */
+:is(.filter-bar, .material-issue-status-filter-row, .replenishment-filter-row)
+  > .field-cell.filter-field-place:has(> * > [role='combobox']) {
+  flex: 0 0 16rem;
+  width: 16rem;
+  max-width: 16rem;
+}
+
+/*
+ * 추가 출고 요청 대상 막대 — W/O 선택지는 「번호 · 공정 · 품목코드」라 넓게(30rem, 긴 선택지 글 약 420px 이 다 보인다).
+ * 창고 · 도착 위치는 위 창고 칸 폭(사용자 지시 2026-12-04).
+ */
+.filter-bar > .field-cell.material-issue-request-wo:has(> * > [role='combobox']) {
+  flex: 0 0 30rem;
+  width: 30rem;
+  max-width: 30rem;
+}
+
+/*
  * 검사 기준 관리 조회 줄의 품목 칸은 위 176px 의 예외다(사용자 지시 2026-11-27) — 「품목명 (품목코드)」가 잘리지 않게 넓힌다.
  * 176px 에서 시작해 줄에 남는 폭만큼 30rem 까지 늘어난다. 처음부터 넓게 두면 좁은 창에서 조회 · 추가 단추가 아랫줄로 밀린다.
  * 30rem 이면 품목 마스터의 95%가 다 보인다. 그보다 긴 이름만 말줄임이고, 펼친 목록에서는 끝까지 보인다.
@@ -44358,7 +44556,8 @@ body:has(
     .maintenance-result-part-row,
     .maintenance-result-part-picker,
     .tool-pm-order-item-row,
-    .tool-pm-result-tool-grid
+    .tool-pm-result-tool-grid,
+    .material-issue-request-target-group
   )
   :is(.required-mark, [class*='requiredMark']) {
   display: revert;
@@ -47715,7 +47914,8 @@ main > .pane.notification-center-pane {
     .erp-wo-plan-view-switch,
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
-    .work-order-progress-view-switch
+    .work-order-progress-view-switch,
+    .hub-view-switch
   )
   .segmented {
   border-color: var(--outline-variant);
@@ -47724,7 +47924,8 @@ main > .pane.notification-center-pane {
     .erp-wo-plan-view-switch,
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
-    .work-order-progress-view-switch
+    .work-order-progress-view-switch,
+    .hub-view-switch
   )
   .segmented-option {
   min-height: 28px;
@@ -47736,7 +47937,8 @@ main > .pane.notification-center-pane {
     .erp-wo-plan-view-switch,
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
-    .work-order-progress-view-switch
+    .work-order-progress-view-switch,
+    .hub-view-switch
   )
   .segmented-option
   + .segmented-option {
@@ -47746,14 +47948,16 @@ main > .pane.notification-center-pane {
     .erp-wo-plan-view-switch,
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
-    .work-order-progress-view-switch
+    .work-order-progress-view-switch,
+    .hub-view-switch
   )
   .segmented-option.is-selected,
 :is(
     .erp-wo-plan-view-switch,
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
-    .work-order-progress-view-switch
+    .work-order-progress-view-switch,
+    .hub-view-switch
   )
   .segmented-option.is-selected:hover {
   background: var(--surface-container-high);
@@ -47764,12 +47968,95 @@ main > .pane.notification-center-pane {
     .erp-wo-plan-view-switch,
     .erp-wo-layout-tools,
     .erp-wo-board-unit,
-    .work-order-progress-view-switch
+    .work-order-progress-view-switch,
+    .hub-view-switch
   )
   .segmented-option
   [class*='_icon_'] {
   font-size: 16px !important;
 }
+/*
+ * 표 바로 위 조건 줄(patterns/check-filter.tsx) — 묶음 이름 + 작은 확인칸 · 라디오(W/O 진행현황 상태 줄과 같은 16px · 14px).
+ * 출고 요청 현황 · 생산 창고 보충(사용자 지시 2026-12-04). DS 기본(20px · 16px)은 표 위 한 줄에 크다.
+ */
+.check-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-6);
+  margin-bottom: var(--space-2);
+}
+
+.check-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.check-filter-row > .check-filter {
+  margin-bottom: 0;
+}
+
+.check-filter-label {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+
+.check-filter label {
+  gap: 6px;
+  font: var(--type-body-sm);
+}
+
+.check-filter [role='radiogroup'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.check-filter [class*='_box_'] {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* 라디오는 W/O 진행현황 상태 줄과 같은 크기 — 동그라미 16px · 점 6px. */
+.check-filter [role='radiogroup'] label [class*='_control_'] {
+  width: 1rem;
+  height: 1rem;
+}
+
+.check-filter [role='radiogroup'] label [class*='_control_']::before {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.check-filter [role='radiogroup'] label [class*='_dot_'] {
+  width: 6px;
+  height: 6px;
+}
+
+.check-filter [role='radiogroup'] label [class*='_label_'] {
+  font: var(--type-body-sm);
+}
+
+/*
+ * 탭 막대 오른쪽의 보기 전환 · 기준일(patterns/hub-slot.tsx) — 출고 관리의 출고 요청 현황 · 생산 창고 보충(사용자 지시
+ * 2026-12-04). 붙임 단추 모양은 위 공용 규칙(연한 회색 28px)을 쓴다.
+ */
+.hub-view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hub-view-switch-today {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  white-space: nowrap;
+}
+
 /* 좌우 배치에서 주간 편성 판도 줄 높이를 채워 선택 계획 편집 카드와 높이가 같다(사용자 지시 2026-12-02). */
 .erp-wo-plan-layout.is-side > .erp-wo-adjustable-first {
   display: flex;

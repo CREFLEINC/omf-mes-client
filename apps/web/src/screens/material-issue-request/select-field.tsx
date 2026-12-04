@@ -21,6 +21,8 @@ export interface SelectFieldProps {
   disabled?: boolean;
   /** 「코드 · 이름」처럼 값이 긴 선택지에 최소 폭을 준다(배치 규범 3-2의 옵트인) */
   wide?: boolean;
+  /** 칸 폭 클래스 등 — 한 줄 조건 막대에서 칸 폭을 정한다. */
+  className?: string;
 }
 
 /**
@@ -45,6 +47,7 @@ export const SelectField = ({
   error,
   disabled = false,
   wide = false,
+  className,
 }: SelectFieldProps) => {
   const id = useId();
   const noteId = `${id}-note`;
@@ -55,7 +58,11 @@ export const SelectField = ({
     .join(' ');
 
   return (
-    <div className={wide ? 'field-cell wide-select' : 'field-cell'}>
+    <div
+      className={['field-cell', wide ? 'wide-select' : null, className ?? null]
+        .filter((name): name is string => name !== null)
+        .join(' ')}
+    >
       <FieldLabel htmlFor={id} label={label} required={required} info={info} />
       <Select
         id={id}

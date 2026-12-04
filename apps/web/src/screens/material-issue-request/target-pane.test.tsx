@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { LookupResult } from './lookups';
-import { TargetPane } from './target-pane';
+import { TargetPane, WorkOrderFacts } from './target-pane';
 import { toWorkOrderView } from './types';
 import { workOrderFixtures } from './fixtures';
 
@@ -33,8 +33,6 @@ const renderPane = (override: Partial<Parameters<typeof TargetPane>[0]> = {}) =>
       ]}
       workOrderId="7101"
       onSelectWorkOrder={vi.fn()}
-      selectedWorkOrder={workOrder}
-      uomLookup={uomLookup}
       warehouseOptions={[{ value: '7201', label: 'SAMPLE-WH-01 · 합성 자재창고' }]}
       warehouseId="7201"
       onChangeWarehouse={vi.fn()}
@@ -52,10 +50,10 @@ const renderPane = (override: Partial<Parameters<typeof TargetPane>[0]> = {}) =>
   );
 
 describe('TargetPane', () => {
-  it('대상 입력을 제목이 있는 구획으로 구분한다', () => {
+  it('대상 입력을 이름이 있는 구획으로 구분한다', () => {
     renderPane();
 
-    expect(screen.getByRole('heading', { level: 2, name: t.panes.target })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: t.panes.target })).toBeInTheDocument();
   });
 
   it('W/O 검색칸·선택칸·창고·도착 위치·필요 일자·필요 시각 라벨이 선다', () => {
@@ -83,7 +81,7 @@ describe('TargetPane', () => {
   });
 
   it('고른 W/O 의 지시수량과 유형 글자를 서버가 준 그대로 보인다', () => {
-    renderPane();
+    render(<WorkOrderFacts workOrder={workOrder} uomLookup={uomLookup} />);
 
     expect(screen.getByText(t.values.orderQty('120', 'SAMPLE-UOM-EA · 개'))).toBeInTheDocument();
     expect(

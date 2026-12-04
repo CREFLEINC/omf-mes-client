@@ -20,9 +20,6 @@ export interface TargetPaneProps {
   workOrderNote?: string;
   workOrderId: string;
   onSelectWorkOrder: (value: string) => void;
-  /** 고른 W/O 의 요약. 선택칸 라벨에 담기지 않는 값(지시수량·유형)을 아래에 편다 */
-  selectedWorkOrder: WorkOrderView | null;
-  uomLookup: LookupResult;
   warehouseOptions: SelectOption[];
   warehouseNote?: string;
   warehouseId: string;
@@ -73,8 +70,6 @@ export const TargetPane = ({
   workOrderNote,
   workOrderId,
   onSelectWorkOrder,
-  selectedWorkOrder,
-  uomLookup,
   warehouseOptions,
   warehouseNote,
   warehouseId,
@@ -96,144 +91,149 @@ export const TargetPane = ({
   const requiredAtError = headerErrors.requiredAt;
 
   return (
-    <section className="pane material-issue-request-pane" aria-label={t.panes.target}>
-      <h2 className="pane-title">{t.panes.target}</h2>
-
-      <div className="filter-bar material-issue-request-target-search">
-        <div className="field-cell">
-          <SearchInput
-            label={t.formFields.workOrderSearch}
-            placeholder={t.placeholders.workOrderSearch}
-            value={searchDraft}
-            loading={isSearching}
-            disabled={isLocked}
-            onChange={(event) => {
-              onChangeSearchDraft(event.target.value);
-            }}
-            onSearch={onSearch}
-            clearLabel={messages.common.clear}
-          />
-        </div>
-      </div>
-
-      <div className="form-grid">
-        <SelectField
-          wide
-          required
-          label={t.formFields.workOrder}
-          options={workOrderOptions}
-          value={workOrderId}
-          placeholder={t.placeholders.select}
-          note={workOrderNote}
-          error={headerErrors.workOrderId}
-          disabled={isLocked}
-          onChange={onSelectWorkOrder}
-        />
-
-        {selectedWorkOrder !== null && (
-          <div className="field-cell field-cell-unlabeled">
-            {/*
-             * ⚠ **래퍼를 두는 이유가 있다.** `.form-grid .field-cell` 은 `align-items: stretch` 다
-             * (배치 규범 3-1 — 선택칸이 칸 폭을 받게 하려는 규칙). 그 밑에 `Chip` 을 바로 놓으면
-             * **칩이 칸 폭 전체로 늘어나 파란 띠가 된다**(브라우저에서 851px 로 실측). 블록 래퍼
-             * 안에서는 칩이 인라인 상자라 제 내용 폭을 갖는다.
-             */}
-            <div>
-              <span>
-                {t.values.orderQty(
-                  String(selectedWorkOrder.orderQty),
-                  lookupDisplayLabel(uomLookup, selectedWorkOrder.uomId),
-                )}
-              </span>{' '}
-              {/* 유형 글자를 서버가 준 그대로 보인다 — 값으로 분기하지 않는다(공유계약 G-2). */}
-              <Chip variant="status" status="info" size="sm">
-                {t.values.workOrderType(selectedWorkOrder.workOrderTypeCode)}
-              </Chip>
-            </div>
+    /*
+     * 한 줄 조건 막대 — 칸 위에 이름이 붙는 칸을 한 줄에(W/O 진행현황 · 작업계획 · 입고 관리 조회 줄과 같은 모양, 사용자 지시
+     * 2026-12-04 「참고해서 compact 하게」). 구획 제목은 두지 않는다 — 칸 이름이 무엇을 고르는지 말한다. 고른 W/O 의 지시수량 ·
+     * 유형은 요청 품목 머리에 보인다(`WorkOrderFacts`).
+     */
+    <section
+      className="pane material-issue-request-pane material-issue-request-target filter-field-surface"
+      aria-label={t.panes.target}
+    >
+      <div className="material-issue-request-target-row">
+        {/* 두 묶음 — 넓은 창(1,920)에서는 한 줄, 1,728 에서는 「무엇을(W/O)」 「어디로 · 언제」 두 줄로 나뉜다. */}
+        <div className="filter-bar material-issue-request-target-group">
+          <div className="field-cell material-issue-request-wo-search">
+            <SearchInput
+              label={t.formFields.workOrderSearch}
+              placeholder={t.placeholders.workOrderSearch}
+              value={searchDraft}
+              loading={isSearching}
+              disabled={isLocked}
+              onChange={(event) => {
+                onChangeSearchDraft(event.target.value);
+              }}
+              onSearch={onSearch}
+              clearLabel={messages.common.clear}
+            />
           </div>
-        )}
 
-        {sourceWarehouse !== undefined && (
           <SelectField
-            wide
-            label={t.sourceWarehouse.label}
-            options={sourceWarehouse.options}
-            value={sourceWarehouse.value}
-            note={sourceWarehouse.note}
-            info={sourceWarehouse.info}
-            disabled={isLocked}
-            onChange={sourceWarehouse.onChange}
-          />
-        )}
-
-        {sourceWarehouse === undefined && (
-          <SelectField
-            wide
-            label={t.formFields.warehouse}
-            options={warehouseOptions}
-            value={warehouseId}
-            placeholder={t.placeholders.select}
-            note={warehouseNote}
-            disabled={isLocked}
-            onChange={onChangeWarehouse}
-          />
-        )}
-
-        {sourceWarehouse === undefined && (
-          <SelectField
-            wide
             required
-            label={t.formFields.destinationLocation}
-            options={locationOptions}
-            value={destinationLocationId}
+            className="material-issue-request-wo"
+            label={t.formFields.workOrder}
+            options={workOrderOptions}
+            value={workOrderId}
             placeholder={t.placeholders.select}
-            note={locationNote}
-            error={headerErrors.destinationLocationId}
+            note={workOrderNote}
+            error={headerErrors.workOrderId}
             disabled={isLocked}
-            onChange={onChangeDestination}
-          />
-        )}
-
-        {/*
-         * `DatePicker`에는 `label`·`error` prop이 없다(설치본 실측) — 라벨을 직접 만들고 오류는
-         * 항상 보이는 DOM 텍스트로 렌더해 `aria-describedby`로 잇는다(배치 규범 3).
-         *
-         * 필요 시각은 **선택**이지만 반쪽으로 두지 않는다 — 오류 문구는 시각 칸 아래 한 자리에서만
-         * 그린다. 두 칸이 각자 그리면 같은 문장이 두 번 서고 `id`가 갈린다.
-         */}
-        <div className="field-cell">
-          <FieldLabel htmlFor={dateId} label={t.formFields.requiredDate} />
-          <DatePicker
-            id={dateId}
-            mode="single"
-            placeholder={messages.common.selectDate}
-            value={requiredDate === '' ? null : requiredDate}
-            disabled={isLocked}
-            invalid={requiredAtError !== undefined}
-            aria-describedby={requiredAtError === undefined ? undefined : requiredAtErrorId}
-            onChange={onChangeRequiredDate}
+            onChange={onSelectWorkOrder}
           />
         </div>
 
-        <div className="field-cell">
-          <TextField
-            type="time"
-            label={t.formFields.requiredTime}
-            value={requiredTime}
-            disabled={isLocked}
-            aria-invalid={requiredAtError !== undefined}
-            aria-describedby={requiredAtError === undefined ? undefined : requiredAtErrorId}
-            onChange={(event) => {
-              onChangeRequiredTime(event.target.value);
-            }}
-          />
-          {requiredAtError !== undefined && (
-            <span id={requiredAtErrorId} className="field-error">
-              {requiredAtError}
-            </span>
+        <div className="filter-bar material-issue-request-target-group">
+          {sourceWarehouse !== undefined && (
+            <SelectField
+              className="filter-field-place"
+              label={t.sourceWarehouse.label}
+              options={sourceWarehouse.options}
+              value={sourceWarehouse.value}
+              note={sourceWarehouse.note}
+              info={sourceWarehouse.info}
+              disabled={isLocked}
+              onChange={sourceWarehouse.onChange}
+            />
           )}
+
+          {sourceWarehouse === undefined && (
+            <SelectField
+              className="filter-field-place"
+              label={t.formFields.warehouse}
+              options={warehouseOptions}
+              value={warehouseId}
+              placeholder={t.placeholders.select}
+              note={warehouseNote}
+              disabled={isLocked}
+              onChange={onChangeWarehouse}
+            />
+          )}
+
+          {sourceWarehouse === undefined && (
+            <SelectField
+              required
+              className="filter-field-place"
+              label={t.formFields.destinationLocation}
+              options={locationOptions}
+              value={destinationLocationId}
+              placeholder={t.placeholders.select}
+              note={locationNote}
+              error={headerErrors.destinationLocationId}
+              disabled={isLocked}
+              onChange={onChangeDestination}
+            />
+          )}
+
+          {/*
+           * 「필요 일시」는 날짜와 시각 두 칸이지만 **오류는 하나**다(`requiredAt`) — 둘 다 같은 오류 문장에 이어 둔다.
+           */}
+          <div className="field-cell filter-field-sm">
+            <FieldLabel htmlFor={dateId} label={t.formFields.requiredDate} />
+            <DatePicker
+              id={dateId}
+              mode="single"
+              placeholder={t.placeholders.date}
+              value={requiredDate === '' ? null : requiredDate}
+              disabled={isLocked}
+              invalid={requiredAtError !== undefined}
+              aria-describedby={requiredAtError === undefined ? undefined : requiredAtErrorId}
+              onChange={onChangeRequiredDate}
+            />
+          </div>
+
+          <div className="field-cell material-issue-request-time">
+            <TextField
+              type="time"
+              label={t.formFields.requiredTime}
+              value={requiredTime}
+              disabled={isLocked}
+              aria-invalid={requiredAtError !== undefined}
+              aria-describedby={requiredAtError === undefined ? undefined : requiredAtErrorId}
+              onChange={(event) => {
+                onChangeRequiredTime(event.target.value);
+              }}
+            />
+            {requiredAtError !== undefined && (
+              <span id={requiredAtErrorId} className="field-error">
+                {requiredAtError}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </section>
   );
 };
+
+export interface WorkOrderFactsProps {
+  workOrder: WorkOrderView;
+  uomLookup: LookupResult;
+}
+
+/**
+ * 고른 W/O 의 지시수량 · 유형 — 요청 품목 머리에 한 줄로 보인다(BOM 소요량이 지시수량에서 나온다).
+ * 유형 글자는 서버가 준 그대로 보인다 — 값으로 분기하지 않는다(공유계약 G-2).
+ */
+export const WorkOrderFacts = ({ workOrder, uomLookup }: WorkOrderFactsProps) => (
+  <span className="material-issue-request-wo-facts">
+    <span>
+      {t.values.orderQty(
+        String(workOrder.orderQty),
+        lookupDisplayLabel(uomLookup, workOrder.uomId),
+      )}
+    </span>
+    <Chip variant="status" status="info" size="sm">
+      {t.values.workOrderType(workOrder.workOrderTypeCode)}
+    </Chip>
+  </span>
+);

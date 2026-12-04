@@ -632,7 +632,7 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     await waitFor(() => expect(lists.at(-1)?.searchParams.get('hasShortage')).toBe('true'));
     expect(lists.at(-1)?.searchParams.get('plantId')).toBe('8401');
 
-    await user.click(screen.getByRole('button', { name: t.status.WAITING }));
+    await user.click(screen.getByRole('checkbox', { name: t.status.WAITING }));
     await waitFor(() =>
       expect(lists.at(-1)?.searchParams.getAll('displayStatus')).toEqual(['WAITING']),
     );
@@ -1229,7 +1229,7 @@ describe('W-02-11 출고 요청 현황 — 004 뒤 불변', () => {
     expect(lists.length).toBeGreaterThan(0);
     expect(lists.every((url) => !url.searchParams.has('requestTypeCode'))).toBe(true);
 
-    await user.click(screen.getByRole('button', { name: t.status.WAITING }));
+    await user.click(screen.getByRole('checkbox', { name: t.status.WAITING }));
     await waitFor(() =>
       expect(lists.at(-1)?.searchParams.getAll('displayStatus')).toEqual(['WAITING']),
     );

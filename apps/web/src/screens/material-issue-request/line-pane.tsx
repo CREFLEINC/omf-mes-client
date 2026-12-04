@@ -37,6 +37,8 @@ export interface LinePaneProps {
   onRemoveLine: (key: string) => void;
   /** 생산 창고 공장이면 줄마다 출발 생산 창고 · 남은 수량(`LineTable`). */
   sourceOf?: LineTableProps['sourceOf'];
+  /** 제목 옆에 붙는 것 — 고른 W/O 의 지시수량 · 유형. */
+  aside?: ReactNode;
 }
 
 /**
@@ -66,6 +68,7 @@ export const LinePane = ({
   onPatchLine,
   onRemoveLine,
   sourceOf,
+  aside,
 }: LinePaneProps) => {
   const outsideBomCount = countOutsideBomLines(rows);
   const linesErrorId = useId();
@@ -81,15 +84,23 @@ export const LinePane = ({
       aria-label={t.panes.lines}
       aria-describedby={linesError === undefined ? undefined : linesErrorId}
     >
+      {/* 머리 한 줄 — 제목 · 고른 W/O 의 지시수량(`aside`) · 오른쪽 끝에 [BOM 소요량 불러오기] [+ 품목 추가](사용자 지시 2026-12-04 「compact 하게」). */}
       <div className="material-issue-request-pane-heading">
         <h2 className="pane-title">{t.panes.lines}</h2>
-        <Button
-          variant="outlined"
-          disabled={isLocked || isLoadingShortage}
-          onClick={onLoadShortage}
-        >
-          {t.actions.loadShortage}
-        </Button>
+        {aside}
+        <span className="material-issue-request-pane-actions">
+          <Button
+            variant="outlined"
+            size="sm"
+            disabled={isLocked || isLoadingShortage}
+            onClick={onLoadShortage}
+          >
+            {t.actions.loadShortage}
+          </Button>
+          <Button variant="outlined" size="sm" disabled={isLocked} onClick={onAddLine}>
+            {t.actions.addLine}
+          </Button>
+        </span>
       </div>
 
       {shortageErrorBanner}
@@ -118,12 +129,6 @@ export const LinePane = ({
           {...(sourceOf === undefined ? {} : { sourceOf })}
         />
       )}
-
-      <div className="material-issue-request-line-footer">
-        <Button variant="outlined" disabled={isLocked} onClick={onAddLine}>
-          {t.actions.addLine}
-        </Button>
-      </div>
 
       {outsideBomCount > 0 && (
         <div className="banner-slot">

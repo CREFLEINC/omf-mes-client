@@ -6,7 +6,6 @@ import {
   DatePicker,
   EmptyState,
   Icon,
-  PageHeader,
   Skeleton,
   Switch,
   TextField,
@@ -21,13 +20,17 @@ import {
   hasChangedFilters,
   useFilterMore,
 } from '../../patterns/filter-more';
+import { CheckFilter } from '../../patterns/check-filter';
 import { DateRangeFields } from '../../patterns/date-range-fields';
+import { FilterField } from '../../patterns/filter-field';
+import { HubSlot } from '../../patterns/hub-slot';
 import { plantToday } from '../../patterns/plant-time';
 import { InfoTip } from '../../patterns/info-tip';
 import { ListEmptyRow } from '../../patterns/list-empty';
 import { PageNav } from '../../patterns/page-nav';
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { ScreenHeader } from '../../patterns/screen-header';
+import { Segmented } from '../../patterns/segmented';
 import { Select } from '../../patterns/select';
 import { DetailPanel } from './detail-panel';
 import {
@@ -226,55 +229,114 @@ export const MaterialIssueStatusScreen = () => {
     }
   };
 
-  const toggleStatus = (status: (typeof DISPLAY_STATUSES)[number]): void => {
-    const statuses = draft.statuses.includes(status)
-      ? draft.statuses.filter((value) => value !== status)
-      : [...draft.statuses, status];
-    go(view, { ...filters, statuses });
-  };
-
+  /*
+   * 조회 줄 — W/O 진행현황 · 작업계획 · 입고 관리와 같은 모양(사용자 지시 2026-12-04 「참고해서 compact 하게」): 칸 위에 이름,
+   * 폭이 정해진 칸 한 줄, 줄 오른쪽 끝에 [조회] [초기화] [조건 더보기]. 펼친 칸은 줄을 바꾸지 않고 W/O 칸 뒤에 잇는다.
+   * 상태는 이 줄이 아니라 표 바로 위 확인칸 줄이 맡는다(누르면 바로 조회).
+   */
   const filterBar = (
     <section
-      className="material-issue-status-filters filter-field-surface"
+      className="pane material-issue-status-filters filter-field-surface"
       aria-label={t.filters.label}
     >
-      <div className="material-issue-status-filter-row">
+      <div className="filter-bar material-issue-status-filter-row">
         {/* FR-023 — 출고 예정일 하나(범위 아님). 비우면 날짜로 거르지 않는다. */}
-        <DatePicker
-          clearable
-          aria-label={t.filters.issueWorkDate}
-          placeholder={t.filters.issueWorkDate}
-          value={draft.workDate === '' ? null : draft.workDate}
-          onChange={(value) => setDraft({ ...draft, workDate: value ?? '' })}
-        />
+        <FilterField label={t.filters.issueWorkDate} className="filter-field-sm">
+          {(id) => (
+            <DatePicker
+              clearable
+              id={id}
+              placeholder={t.filters.datePlaceholder}
+              value={draft.workDate === '' ? null : draft.workDate}
+              onChange={(value) => setDraft({ ...draft, workDate: value ?? '' })}
+            />
+          )}
+        </FilterField>
         {/* FR-023b — 출고 완료일 하나. 비우면 날짜로 거르지 않는다. */}
-        <DatePicker
-          clearable
-          aria-label={t.filters.issueCompletedDate}
-          placeholder={t.filters.issueCompletedDate}
-          value={draft.doneDate === '' ? null : draft.doneDate}
-          onChange={(value) => setDraft({ ...draft, doneDate: value ?? '' })}
-        />
+        <FilterField label={t.filters.issueCompletedDate} className="filter-field-sm">
+          {(id) => (
+            <DatePicker
+              clearable
+              id={id}
+              placeholder={t.filters.datePlaceholder}
+              value={draft.doneDate === '' ? null : draft.doneDate}
+              onChange={(value) => setDraft({ ...draft, doneDate: value ?? '' })}
+            />
+          )}
+        </FilterField>
         <DateRangeFields
-          hideLabels
           clearable
+          className="filter-field-sm"
+          placeholder={t.filters.datePlaceholder}
           startLabel={t.filters.productionDateFrom}
           endLabel={t.filters.productionDateTo}
           from={draft.prodFrom}
           to={draft.prodTo}
           onChange={(prodFrom, prodTo) => setDraft({ ...draft, prodFrom, prodTo })}
         />
-        <TextField
-          leadingIcon={<Icon name="search" size={18} />}
-          aria-label={t.filters.workOrder}
-          placeholder={t.filters.workOrderPlaceholder}
-          value={draft.q}
-          onChange={(event) => setDraft({ ...draft, q: event.target.value })}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') search();
-          }}
-        />
-        <div className="filter-actions filter-actions-end">
+        <div className="field-cell filter-field-md">
+          <TextField
+            leadingIcon={<Icon name="search" size={18} />}
+            label={t.filters.workOrder}
+            placeholder={t.filters.workOrderPlaceholder}
+            value={draft.q}
+            onChange={(event) => setDraft({ ...draft, q: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') search();
+            }}
+          />
+        </div>
+        {/* `hidden` 은 감싸는 상자에 둔다 — 줄의 display 가 속성을 덮는다. */}
+        <div id={more.id} className="material-issue-status-filter-more" hidden={!more.isOpen}>
+          <div className="filter-bar material-issue-status-filter-row">
+            <FilterField label={t.filters.plant} className="filter-field-place">
+              {(id) => (
+                <Select
+                  id={id}
+                  /* 처음 열 때(주소에 공장이 없거나 목록을 받기 전)도 실제 조회 중인 공장을 보인다(G2 2). */
+                  value={draft.plant === '' ? filters.plant : draft.plant}
+                  options={(plants.data ?? []).map((plant) => ({
+                    value: String(plant.plantId),
+                    label: plant.plantName,
+                  }))}
+                  onChange={(value) => setDraft({ ...draft, plant: value, warehouse: '' })}
+                />
+              )}
+            </FilterField>
+            <FilterField label={t.filters.sourceWarehouse} className="filter-field-place">
+              {(id) => (
+                <Select
+                  id={id}
+                  value={draft.warehouse}
+                  options={[{ value: '', label: t.filters.all }, ...(warehouses.data ?? [])]}
+                  onChange={(value) => setDraft({ ...draft, warehouse: value })}
+                />
+              )}
+            </FilterField>
+            <div className="material-issue-status-filter-check">
+              <Checkbox
+                checked={filters.shortageOnly}
+                onChange={(event) => go(view, { ...filters, shortageOnly: event.target.checked })}
+              >
+                {t.filters.hasShortage}
+              </Checkbox>
+              <Checkbox
+                checked={filters.failedOnly}
+                onChange={(event) => go(view, { ...filters, failedOnly: event.target.checked })}
+              >
+                {t.filters.releaseFailed}
+              </Checkbox>
+              <Switch
+                label={t.filters.groupByPlan}
+                checked={filters.groupByPlan}
+                onChange={(event) =>
+                  go(view, { ...filters, groupByPlan: event.target.checked }, page)
+                }
+              />
+            </div>
+          </div>
+        </div>
+        <div className="filter-actions material-issue-status-filter-buttons">
           <Button onClick={search}>{t.filters.search}</Button>
           {isChanged && (
             <Button variant="outlined" onClick={reset}>
@@ -284,60 +346,19 @@ export const MaterialIssueStatusScreen = () => {
           <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
         </div>
       </div>
-      {/* `hidden` 은 감싸는 상자에 둔다 — 줄의 display 가 속성을 덮는다. */}
-      <div id={more.id} hidden={!more.isOpen}>
-        <div className="material-issue-status-filter-row">
-          <Select
-            aria-label={t.filters.plant}
-            /* 처음 열 때(주소에 공장이 없거나 목록을 받기 전)도 실제 조회 중인 공장을 보인다(G2 2). */
-            value={draft.plant === '' ? filters.plant : draft.plant}
-            options={(plants.data ?? []).map((plant) => ({
-              value: String(plant.plantId),
-              label: plant.plantName,
-            }))}
-            onChange={(value) => setDraft({ ...draft, plant: value, warehouse: '' })}
-          />
-          <Select
-            aria-label={t.filters.sourceWarehouse}
-            value={draft.warehouse}
-            options={[{ value: '', label: t.filters.all }, ...(warehouses.data ?? [])]}
-            onChange={(value) => setDraft({ ...draft, warehouse: value })}
-          />
-          <Checkbox
-            checked={filters.shortageOnly}
-            onChange={(event) => go(view, { ...filters, shortageOnly: event.target.checked })}
-          >
-            {t.filters.hasShortage}
-          </Checkbox>
-          <Checkbox
-            checked={filters.failedOnly}
-            onChange={(event) => go(view, { ...filters, failedOnly: event.target.checked })}
-          >
-            {t.filters.releaseFailed}
-          </Checkbox>
-          <Switch
-            label={t.filters.groupByPlan}
-            checked={filters.groupByPlan}
-            onChange={(event) => go(view, { ...filters, groupByPlan: event.target.checked }, page)}
-          />
-        </div>
-      </div>
       <HiddenFilterChips open={more.isOpen} chips={hiddenChips} onRemove={removeHidden} />
-      <div className="material-issue-status-filter-row" role="group" aria-label={t.filters.status}>
-        <span className="field-note">{t.filters.status}</span>
-        {DISPLAY_STATUSES.map((status) => (
-          <Button
-            key={status}
-            variant={filters.statuses.includes(status) ? 'tonal' : 'outlined'}
-            size="sm"
-            aria-pressed={filters.statuses.includes(status)}
-            onClick={() => toggleStatus(status)}
-          >
-            {t.status[status]}
-          </Button>
-        ))}
-      </div>
     </section>
+  );
+
+  /* 상태 — 표 바로 위 한 줄(W/O 진행현황의 상태 줄과 같은 자리). 여럿 고를 수 있고, 누르면 바로 조회한다. */
+  const statusChecks = (
+    <CheckFilter
+      label={t.filters.status}
+      allLabel={t.filters.all}
+      options={DISPLAY_STATUSES.map((status) => ({ value: status, label: t.status[status] }))}
+      selected={filters.statuses}
+      onChange={(statuses) => go(view, { ...filters, statuses })}
+    />
   );
 
   const row = (request: MaterialIssueRequestView): ReactNode => (
@@ -406,83 +427,90 @@ export const MaterialIssueStatusScreen = () => {
 
     return (
       <>
-        <table
-          className="material-issue-status-table"
-          aria-label={t.views.list}
-          {...rowPickHandlers}
-        >
-          <thead>
-            <tr>
-              <th scope="col">{t.columns.requestNo}</th>
-              <th scope="col">{t.columns.workOrder}</th>
-              <th scope="col">{t.columns.productionDate}</th>
-              <th scope="col">{t.columns.issueWorkDate}</th>
-              <th
-                scope="col"
-                aria-sort={
-                  filters.sort === 'cd-desc'
-                    ? 'descending'
-                    : filters.sort === 'cd-asc'
-                      ? 'ascending'
-                      : 'none'
-                }
-              >
-                <button
-                  type="button"
-                  className="material-issue-status-sort"
-                  aria-label={
-                    filters.sort === ''
-                      ? t.sort.issueCompletedDate.toDesc
-                      : filters.sort === 'cd-desc'
-                        ? t.sort.issueCompletedDate.toAsc
-                        : t.sort.issueCompletedDate.toNone
+        {/* 표는 테두리 상자 안(W/O 진행현황 · 작업계획과 같은 회색 머리줄) — 좁으면 상자 안에서 가로로 민다. */}
+        <div className="material-issue-status-box">
+          <table
+            className="material-issue-status-table"
+            aria-label={t.views.list}
+            {...rowPickHandlers}
+          >
+            <thead>
+              <tr>
+                <th scope="col">{t.columns.requestNo}</th>
+                <th scope="col">{t.columns.workOrder}</th>
+                <th scope="col">{t.columns.productionDate}</th>
+                <th scope="col">{t.columns.issueWorkDate}</th>
+                <th
+                  scope="col"
+                  aria-sort={
+                    filters.sort === 'cd-desc'
+                      ? 'descending'
+                      : filters.sort === 'cd-asc'
+                        ? 'ascending'
+                        : 'none'
                   }
-                  onClick={sortCompleted}
                 >
-                  {t.columns.issueCompletedDate}
-                  <Icon
-                    name={
-                      filters.sort === 'cd-desc'
-                        ? 'arrow_downward'
-                        : filters.sort === 'cd-asc'
-                          ? 'arrow_upward'
-                          : 'unfold_more'
+                  <button
+                    type="button"
+                    className="material-issue-status-sort"
+                    aria-label={
+                      filters.sort === ''
+                        ? t.sort.issueCompletedDate.toDesc
+                        : filters.sort === 'cd-desc'
+                          ? t.sort.issueCompletedDate.toAsc
+                          : t.sort.issueCompletedDate.toNone
                     }
-                    size={16}
-                  />
-                </button>
-              </th>
-              <th scope="col">{t.columns.sourceWarehouse}</th>
-              <th scope="col">{t.columns.destination}</th>
-              <th scope="col">{t.columns.lineCount}</th>
-              <th scope="col">{t.columns.status}</th>
-              <th scope="col">{t.columns.shortage}</th>
-            </tr>
-          </thead>
-          {items.length === 0 ? (
-            <tbody>
-              <ListEmptyRow colSpan={10} title={t.empty.title} description={t.empty.description} />
-            </tbody>
-          ) : null}
-          {groups.map((group) => (
-            <tbody key={group.key}>
-              {filters.groupByPlan && (
-                <tr className="material-issue-status-group">
-                  <th scope="rowgroup" colSpan={10}>
-                    <strong>{group.title}</strong>{' '}
-                    <span className="field-note">
-                      {t.planGroup.meta(
-                        group.rows.length,
-                        group.rows.filter((request) => requestShortage(request) > 0).length,
-                      )}
-                    </span>
-                  </th>
-                </tr>
-              )}
-              {group.rows.map(row)}
-            </tbody>
-          ))}
-        </table>
+                    onClick={sortCompleted}
+                  >
+                    {t.columns.issueCompletedDate}
+                    <Icon
+                      name={
+                        filters.sort === 'cd-desc'
+                          ? 'arrow_downward'
+                          : filters.sort === 'cd-asc'
+                            ? 'arrow_upward'
+                            : 'unfold_more'
+                      }
+                      size={16}
+                    />
+                  </button>
+                </th>
+                <th scope="col">{t.columns.sourceWarehouse}</th>
+                <th scope="col">{t.columns.destination}</th>
+                <th scope="col">{t.columns.lineCount}</th>
+                <th scope="col">{t.columns.status}</th>
+                <th scope="col">{t.columns.shortage}</th>
+              </tr>
+            </thead>
+            {items.length === 0 ? (
+              <tbody>
+                <ListEmptyRow
+                  colSpan={10}
+                  title={t.empty.title}
+                  description={t.empty.description}
+                />
+              </tbody>
+            ) : null}
+            {groups.map((group) => (
+              <tbody key={group.key}>
+                {filters.groupByPlan && (
+                  <tr className="material-issue-status-group">
+                    <th scope="rowgroup" colSpan={10}>
+                      <strong>{group.title}</strong>{' '}
+                      <span className="field-note">
+                        {t.planGroup.meta(
+                          group.rows.length,
+                          group.rows.filter((request) => requestShortage(request) > 0).length,
+                        )}
+                      </span>
+                    </th>
+                  </tr>
+                )}
+                {group.rows.map(row)}
+              </tbody>
+            ))}
+          </table>
+        </div>
         {/* 공용 쪽 이동 줄 — 1쪽 · 0건이어도 늘 보인다. 쪽 크기를 바꾸면 첫 쪽부터 다시 받는다(#360). */}
         <PageNav
           meta={{ page, size: pageSize, total }}
@@ -515,6 +543,7 @@ export const MaterialIssueStatusScreen = () => {
     return (
       <>
         {filterBar}
+        {statusChecks}
         {listBody()}
       </>
     );
@@ -535,29 +564,27 @@ export const MaterialIssueStatusScreen = () => {
           />
         }
       />
-      <div className="material-issue-status-views">
-        <div role="group" aria-label={t.views.label}>
-          <Button
-            variant={view === 'list' ? 'filled' : 'outlined'}
-            size="sm"
-            aria-pressed={view === 'list'}
-            onClick={() => go('list', filters)}
-          >
-            {t.views.list}
-          </Button>
-          <Button
-            variant={view === 'shortage' ? 'filled' : 'outlined'}
-            size="sm"
-            aria-pressed={view === 'shortage'}
-            onClick={() => go('shortage', filters)}
-          >
-            {shortageCount > 0 ? t.views.shortageCount(shortageCount) : t.views.shortage}
-          </Button>
-          {/* 「부족」 보기의 두 묶음과 보충 방법은 보기 단추 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */}
-          {view === 'shortage' && <InfoTip text={t.shortage.intro} />}
-        </div>
-        <span className="field-note">{t.today(formatDay(plantToday()))}</span>
-      </div>
+      {/*
+       * 보기 전환 · 기준일은 탭 막대 오른쪽에 둔다(입고 관리 탭의 「⋯ · 적치 대기」 자리) — 조회 조건 위에 줄 하나를 따로
+       * 쓰지 않는다. 모양은 W/O 진행현황의 [표 | 일정]과 같은 연한 붙임 단추다(사용자 지시 2026-12-04).
+       */}
+      <HubSlot className="hub-view-switch">
+        <Segmented
+          label={t.views.label}
+          options={[
+            { value: 'list', label: t.views.list },
+            {
+              value: 'shortage',
+              label: shortageCount > 0 ? t.views.shortageCount(shortageCount) : t.views.shortage,
+            },
+          ]}
+          value={view}
+          onChange={(next) => go(next, filters)}
+        />
+        {/* 「부족」 보기의 두 묶음과 보충 방법은 보기 단추 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */}
+        {view === 'shortage' && <InfoTip text={t.shortage.intro} />}
+        <span className="hub-view-switch-today">{t.today(formatDay(plantToday()))}</span>
+      </HubSlot>
       {body()}
       {view === 'list' && selectedId !== null && (
         <DetailPanel requestId={selectedId} onClose={() => select(null)} />

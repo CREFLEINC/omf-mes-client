@@ -12,7 +12,6 @@ import { LinePane } from './line-pane';
 import type { LineSource } from './line-table';
 import { LoadErrorBanner } from './load-error-banner';
 import {
-  isTruncated,
   lookupNote,
   useItemNameSources,
   useItemOptions,
@@ -40,7 +39,7 @@ import {
 import { ReasonPane } from './reason-pane';
 import { useReasonOptions } from './reason-options';
 import { ResultPane } from './result-pane';
-import { TargetPane } from './target-pane';
+import { TargetPane, WorkOrderFacts } from './target-pane';
 import {
   toWorkOrderView,
   type CreatedRequestView,
@@ -611,11 +610,17 @@ export const MaterialIssueRequestScreen = () => {
      */
     if (workOrderRows.length === 0) return t.empty.noWorkOrderOption;
 
-    /* 잘림 판정은 선택 목록들과 같은 함수를 쓴다 — 「전체가 첫 쪽보다 많은가」 하나다. */
-    return isTruncated(page, workOrderRows.length) ? t.filters.workOrderTruncated : undefined;
+    /*
+     * 「앞쪽 일부만 보입니다」 같은 잘림 안내는 두지 않는다 — 조회 칸 아래 안내문을 걷은 관리웹 규칙(사용자 지시 2026-11-29)을
+     * 한 줄 조건 막대에도 따른다(2026-12-04). 찾는 W/O 가 없으면 W/O 검색으로 좁힌다. 실패 · 0건은 할 일이 달라 남긴다.
+     */
+    return undefined;
   };
 
-  const warehouseNote = (): string | undefined => lookupNote(warehouses);
+  /* 창고 · 도착 위치도 잘림 안내는 빼고 조회 실패만 알린다(위와 같은 규칙). */
+  const failureNote = (lookup: LookupResult): string | undefined =>
+    lookup.isError ? lookupNote(lookup) : undefined;
+  const warehouseNote = (): string | undefined => failureNote(warehouses);
 
   return (
     <>
@@ -655,8 +660,6 @@ export const MaterialIssueRequestScreen = () => {
           workOrderNote={workOrderNote()}
           workOrderId={workOrderId}
           onSelectWorkOrder={selectWorkOrder}
-          selectedWorkOrder={selectedWorkOrder}
-          uomLookup={uoms}
           warehouseOptions={toSelectOptions(warehouses)}
           warehouseNote={warehouseNote()}
           warehouseId={form.warehouseId}
@@ -670,7 +673,7 @@ export const MaterialIssueRequestScreen = () => {
             ]);
           }}
           locationOptions={toSelectOptions(locations)}
-          locationNote={lookupNote(locations)}
+          locationNote={failureNote(locations)}
           destinationLocationId={form.destinationLocationId}
           onChangeDestination={(value) => {
             changeForm({ destinationLocationId: value });
@@ -727,6 +730,7 @@ export const MaterialIssueRequestScreen = () => {
           >
             <h2 className="pane-title">{t.panes.lines}</h2>
             <EmptyState
+              size="sm"
               title={t.empty.noWorkOrderTitle}
               description={t.empty.noWorkOrderDescription}
             />
@@ -734,6 +738,7 @@ export const MaterialIssueRequestScreen = () => {
         ) : (
           <>
             <LinePane
+              aside={<WorkOrderFacts workOrder={selectedWorkOrder} uomLookup={uoms} />}
               rows={resolvedLines}
               errors={lineErrors}
               itemLookup={items}

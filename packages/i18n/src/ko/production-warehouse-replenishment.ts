@@ -43,6 +43,8 @@ export const productionWarehouseReplenishment = {
     cancel: '취소',
     reload: '다시 불러오기',
     none: '—',
+    /** 조회 줄 날짜 칸의 흐린 글 — 칸이 좁아(160px) 짧게 쓴다(작업계획 조회 줄과 같은 말). */
+    datePlaceholder: '날짜 선택',
   },
   request: {
     title: '창고 보충 요청',

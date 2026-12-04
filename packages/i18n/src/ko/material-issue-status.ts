@@ -24,6 +24,8 @@ export const materialIssueStatus = {
     productionDateTo: '생산 종료일',
     workOrder: 'W/O',
     workOrderPlaceholder: 'W/O 번호',
+    /** 조회 줄 날짜 칸의 흐린 글 — 칸이 좁아(160px) 짧게 쓴다(작업계획 조회 줄과 같은 말). */
+    datePlaceholder: '날짜 선택',
     sourceWarehouse: '출발 생산 창고',
     all: '전체',
     status: '상태',
