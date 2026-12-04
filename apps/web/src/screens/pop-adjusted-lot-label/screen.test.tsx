@@ -80,14 +80,6 @@ const render = (options: RenderOptions = {}) => {
       },
     },
     {
-      match: (request) => new URL(request.url).pathname === '/mdm/warehouses',
-      respond: () =>
-        jsonResponse({
-          items: [{ warehouseId: 12, warehouseCode: 'WH-SYN', warehouseName: '합성 창고' }],
-          page: { page: 1, size: 50, total: 1 },
-        }),
-    },
-    {
       match: (request) => new URL(request.url).pathname === '/app/printers',
       respond: () =>
         jsonResponse({
@@ -210,11 +202,10 @@ const issues = (sent: Sent[]) =>
   sent.filter((each) => each.path === 'issue').map((each) => each.body);
 
 describe('P-06-04 수량 변경 라벨', () => {
-  it('단말 창고를 고정으로 보이고, 출력 대기 LOT 을 예전 → 지금 수량과 조정 사유로 보인다', async () => {
+  it('출력 대기 LOT 을 예전 → 지금 수량과 조정 사유로 보인다', async () => {
     const { sent } = render();
 
     await loaded();
-    expect(await screen.findByText('WH-SYN')).toBeTruthy();
     expect(within(pendingTab()).getByText('2')).toBeTruthy();
     expect(screen.getAllByRole('checkbox').map((row) => row.getAttribute('aria-label'))).toEqual([
       t.table.choose(MATERIAL.lotNo),

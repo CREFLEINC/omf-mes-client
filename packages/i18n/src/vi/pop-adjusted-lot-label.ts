@@ -6,7 +6,6 @@ export const popAdjustedLotLabel: Translated<typeof ko.popAdjustedLotLabel> = {
   title: 'Nhãn đổi số lượng',
 
   warehouse: {
-    label: 'Kho',
     missingTitle: 'POP này chưa được gán kho.',
     missingBody:
       'Khi gán kho cho POP này ở mục quản lý thiết bị trên web, các LOT đổi số lượng sẽ hiện ở đây.',

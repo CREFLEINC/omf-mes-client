@@ -40,7 +40,6 @@ import {
   useShellSelectsPrinter,
 } from '../pop-material-lot-label/queries';
 import { ReasonPicker } from '../pop-material-lot-label/reason-picker';
-import { useWarehouses } from '../pop-stock-inquiry/queries';
 import {
   findAdjustedLot,
   matchesAdjustedLot,
@@ -115,7 +114,7 @@ export const toResultView = (
  * `P-06-04` 수량 변경 라벨 (창고 POP) — omf-all-around#408.
  *
  * ```
- * ┌ 위: 창고(단말 고정) · LOT 번호 스캔 [직접 입력] ─────────────┬ 오른쪽: 라벨 미리보기 ┐
+ * ┌ 위: LOT 번호 스캔 [직접 입력] ────────────────────────────────┬ 오른쪽: 라벨 미리보기 ┐
  * ├ [출력 대기 N | 출력 완료]            [전체 선택] [선택 해제] │  고른 LOT 이 찍힐 모양  │
  * │ 표: 선택 · 구분 · 품목 코드 · LOT 번호 · 라벨 수량(예전→지금) │                        │
  * │     · 위치 · 조정 사유 · 바뀐 시각 (출력 완료: 최근 출력)      │                        │
@@ -124,14 +123,12 @@ export const toResultView = (
  *
  * ⭐ 출력 대기는 여러 줄을 골라 사유를 묻지 않고 찍는다 — 서버가 실사·조정 사유로 이력을 남긴다.
  *    출력 완료는 한 줄을 골라 사람이 고른 재출력 사유(훼손·분실 등)로 다시 찍는다.
- * ⭐ 창고는 단말의 것만 본다. 창고가 없는 POP 은 안내만 보이고 목록을 부르지 않는다.
+ * ⭐ 창고는 단말의 것만 본다(화면에 따로 표시하지 않는다 — 사용자 지시 2026-12-04). 창고가 없는 POP 은 안내만 보이고 목록을 부르지 않는다.
  */
 export const PopAdjustedLotLabelScreen = () => {
   const { client } = useApiClient();
   const { workerNo, warehouseId = null } = usePopIdentity();
   const hasWarehouse = warehouseId !== null;
-  const warehouses = useWarehouses();
-  const warehouse = warehouses.data?.find((each) => each.warehouseId === warehouseId);
   const printing = useAdjustedLabelPrint(workerNo);
 
   const [tab, setTab] = useState<LabelState>('PENDING');
@@ -344,19 +341,6 @@ export const PopAdjustedLotLabelScreen = () => {
           <div className="pal-cols">
             <PuStack fill className="pal-main">
               <PuSection className="pal-top" grow={false}>
-                <div className="pal-wh" aria-label={t.warehouse.label}>
-                  <span className="pu-label">{t.warehouse.label}</span>
-                  <span className="pal-wh-value">
-                    {warehouse === undefined ? (
-                      String(warehouseId)
-                    ) : (
-                      <>
-                        <b className="pu-mono">{warehouse.warehouseCode}</b>{' '}
-                        {warehouse.warehouseName}
-                      </>
-                    )}
-                  </span>
-                </div>
                 <div className="pal-scan">
                   <PuScanField
                     label={t.search.label}

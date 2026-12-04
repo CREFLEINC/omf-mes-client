@@ -3,7 +3,6 @@ export const popAdjustedLotLabel = {
   title: '수량 변경 라벨',
 
   warehouse: {
-    label: '창고',
     missingTitle: '이 POP에 창고가 지정되지 않았습니다.',
     missingBody: '관리웹 단말 관리에서 이 POP에 창고를 지정하면 수량이 바뀐 LOT이 나옵니다.',
   },

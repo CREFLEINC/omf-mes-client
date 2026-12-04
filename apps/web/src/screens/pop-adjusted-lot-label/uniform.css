@@ -31,34 +31,13 @@
   min-height: 0;
 }
 
-/* ── 위 구획: 창고(고정) | 스캔 칸 ── */
+/* ── 위 구획: 스캔 칸 ── */
 .pal-top > .pu-card-body {
   display: flex;
   align-items: flex-start;
   gap: 16px;
   padding-top: 12px;
   padding-bottom: 12px;
-}
-
-.pal-wh {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: none;
-  min-width: 180px;
-}
-
-.pal-wh-value {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 12px;
-  border: 1px solid var(--pu-line-2);
-  border-radius: 10px;
-  background: var(--pu-field);
-  font-size: 15px;
-  white-space: nowrap;
 }
 
 .pal-scan {
