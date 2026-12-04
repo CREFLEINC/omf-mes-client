@@ -667,8 +667,8 @@ const SplitTable = ({
             <th>{t.table.item}</th>
             <th className="num fit">{t.table.qty}</th>
             <th className="fit">{t.table.issue}</th>
-            <th>{t.table.destination}</th>
-            <th className="fit">{t.table.splitAt}</th>
+            <th className="giq-destcol">{t.table.destination}</th>
+            <th className="fit giq-splitcol">{t.table.splitAt}</th>
             <th className="fit mid">{t.table.labelColumn}</th>
           </tr>
         </thead>
@@ -728,12 +728,12 @@ const SplitTable = ({
                 <td className="fit">
                   {t.table.issueLine(lot.goodsIssue.goodsIssueNo, lot.goodsIssue.lineNo)}
                 </td>
-                <td title={destinationOf(lot)}>
+                <td className="giq-destcol" title={destinationOf(lot)}>
                   <span className="giq-one">
                     {destinationOf(lot) === '' ? '—' : destinationOf(lot)}
                   </span>
                 </td>
-                <td className="fit">{shortAt(lot.splitAt)}</td>
+                <td className="fit giq-splitcol">{shortAt(lot.splitAt)}</td>
                 <td className="fit mid">
                   <LabelStatus lot={lot} />
                 </td>

@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { useRef, useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -44,6 +44,25 @@ type Filter =
   | { kind: 'location'; locationCode: string; label: string };
 
 const qty = (value: number): string => value.toLocaleString('ko-KR');
+
+/**
+ * LOT 번호 — `|` 뒤마다 줄바꿈 자리(`<wbr>`)를 둔다(자재 관리 LOT 라벨 표와 같다). 넓은 화면은 한 줄, 1024 의
+ * 좁은 오른쪽 칸에서는 마디 단위로 접혀 끝까지 읽힌다. 마디 안(`AD0303-00037`의 `-` 뒤 등)에서는 끊지 않는다.
+ */
+const LotNoText = ({ lotNo }: { lotNo: string }) => (
+  <>
+    {lotNo.split('|').map((part, index) => (
+      <Fragment key={index}>
+        {index === 0 ? null : (
+          <>
+            |<wbr />
+          </>
+        )}
+        <span className="psi-lotseg">{part}</span>
+      </Fragment>
+    ))}
+  </>
+);
 
 /** 품질 상태 칩 색(규칙 10) — 정상 초록 · 검사 대기 회색 · 불량 · 폐기 빨강. */
 const qualityTone = (code: string | null | undefined): PuChipTone =>
@@ -523,7 +542,11 @@ export const PopStockInquiryScreen = () => {
                     </>
                   ) : null}
                   <td className={puCx(view === 'item' ? 'psi-lot' : 'fit psi-lot')}>
-                    {row.lotNo ?? t.detail.noLot}
+                    {row.lotNo === null || row.lotNo === undefined ? (
+                      t.detail.noLot
+                    ) : (
+                      <LotNoText lotNo={row.lotNo} />
+                    )}
                   </td>
                   {view === 'item' ? <td className="fit">{row.locationCode ?? t.none}</td> : null}
                   <td className="num fit">

@@ -222,6 +222,7 @@ describe('설정 › 단말', () => {
     ]);
 
   it('사내 창고만 코드 순으로 고르게 하고, 지금 소속 창고를 표시한다', async () => {
+    const user = userEvent.setup();
     renderWithProviders(
       withIdentity(
         {},
@@ -230,16 +231,20 @@ describe('설정 › 단말', () => {
       { fetch: fetch() },
     );
 
-    const group = await screen.findByRole('radiogroup', { name: t.terminal.warehouseTitle });
-    const names = within(group)
-      .getAllByRole('radio')
-      .map((radio) => radio.textContent);
+    /* 소속 창고는 선택 칸(사용자 지시 2026-12-04) — 누르면 POP 선택 창에 목록이 뜬다. */
+    const select = await screen.findByRole('combobox', { name: t.terminal.warehouseTitle });
+    await waitFor(() => expect(select).toHaveTextContent('원자재 창고 (SYN-WH21)'));
+    expect(screen.getByText(t.terminal.current('원자재 창고 (SYN-WH21)'))).toBeInTheDocument();
+    await user.click(select);
+    const list = await screen.findByRole('listbox');
+    const names = within(list)
+      .getAllByRole('option')
+      .map((option) => option.textContent);
     expect(names).toEqual([t.terminal.unset, '원자재 창고 (SYN-WH21)', '부자재 창고 (SYN-WH22)']);
-    expect(within(group).getByRole('radio', { name: '원자재 창고 (SYN-WH21)' })).toHaveAttribute(
-      'aria-checked',
+    expect(within(list).getByRole('option', { name: '원자재 창고 (SYN-WH21)' })).toHaveAttribute(
+      'aria-selected',
       'true',
     );
-    expect(screen.getByText(t.terminal.current('원자재 창고 (SYN-WH21)'))).toBeInTheDocument();
     expect(screen.getByText('SYN-POP-9')).toBeInTheDocument();
   });
 
@@ -276,8 +281,7 @@ describe('설정 › 단말', () => {
       ),
       { fetch: fetch() },
     );
-    const group = await screen.findByRole('radiogroup', { name: t.terminal.warehouseTitle });
-    for (const radio of within(group).getAllByRole('radio')) expect(radio).toBeDisabled();
+    expect(await screen.findByRole('combobox', { name: t.terminal.warehouseTitle })).toBeDisabled();
     expect(
       screen.getByRole('button', { name: messages.workerAssignment.registration.reRegister }),
     ).toBeDisabled();

@@ -166,17 +166,17 @@ export interface ItemTableProps {
  * ⭐ 줄 어디를 눌러도 고른다 — 품목코드 칸의 단추가 읽어 주는 도구의 이름을 갖는다.
  */
 export const ItemTable = ({ pairs, selectedKey, isLocked, onSelect, fitRef }: ItemTableProps) => (
-  <div ref={fitRef} className="mll-items" role="group" aria-label={tc.items}>
+  <div ref={fitRef} className="mll-items mll-sup-items" role="group" aria-label={tc.items}>
     <div className="pu-table-wrap">
       <table className="pu-table">
         <thead>
           <tr>
             <th className="fit">{tc.columns.itemCode}</th>
-            <th>{tc.columns.itemName}</th>
+            <th className="mll-itemcol">{tc.columns.itemName}</th>
             <th className="num fit">{tc.columns.unprinted}</th>
-            <th className="num fit">{tc.columns.printed}</th>
+            <th className="num fit mll-printedcol">{tc.columns.printed}</th>
             <th className="fit mid">{tc.columns.iqc}</th>
-            <th className="fit">{tc.columns.lastIssued}</th>
+            <th className="fit mll-lastcol">{tc.columns.lastIssued}</th>
           </tr>
         </thead>
         <tbody>
@@ -203,7 +203,7 @@ export const ItemTable = ({ pairs, selectedKey, isLocked, onSelect, fitRef }: It
                       }
                 }
               >
-                <td className="fit">
+                <td className="fit" title={pair.item.name}>
                   <button
                     type="button"
                     className="mll-item-code"
@@ -217,7 +217,7 @@ export const ItemTable = ({ pairs, selectedKey, isLocked, onSelect, fitRef }: It
                     {pair.item.code}
                   </button>
                 </td>
-                <td className="mll-item-name-cell">
+                <td className="mll-item-name-cell mll-itemcol">
                   <FitItemName name={pair.item.name} />
                 </td>
                 <td className={puCx('num fit', unprinted > 0 && 'mll-unprinted-cell')}>
@@ -233,13 +233,13 @@ export const ItemTable = ({ pairs, selectedKey, isLocked, onSelect, fitRef }: It
                     </>
                   )}
                 </td>
-                <td className="num fit">
+                <td className="num fit mll-printedcol">
                   {pair.printedCount === 0 ? t.pairs.none : pair.printedCount}
                 </td>
                 <td className="fit mid">
                   {pair.inspectionRequired ? tc.iqcRequired : t.pairs.none}
                 </td>
-                <td className="fit">
+                <td className="fit mll-lastcol">
                   {pair.lastIssuedAt === null ? t.pairs.none : shortWhen(pair.lastIssuedAt)}
                 </td>
               </tr>

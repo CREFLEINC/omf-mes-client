@@ -316,7 +316,6 @@ export const popChrome = {
       title: '서버 연결',
       current: '지금 주소',
       source: { saved: '설정에서 바꾼 주소', build: '설치 파일에 들어 있는 주소' },
-      status: '상태',
       checking: '확인 중',
       connected: '연결됨',
       disconnected: '연결 안 됨',
@@ -345,8 +344,6 @@ export const popChrome = {
    */
   printerPicker: {
     title: '프린터 선택',
-    /** 맨 위 줄 칩 끝 세로선 뒤 글 — 사번 칩의 「전환」과 같은 자리. */
-    change: '변경',
     cancel: '취소',
     select: '선택',
     /** 기본 프린터 표시. */

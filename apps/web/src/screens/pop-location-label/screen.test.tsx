@@ -526,8 +526,9 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
   it('프린터가 없으면 맨 위 줄 프린터 칩이 미연결이라 말하고, 본문에 프린터 칸은 없다', async () => {
     renderScreen({ printers: [] });
 
+    /* 맨 위 줄은 아이콘 + 점만 보인다(사용자 지시 2026-12-04) — 「미연결」은 힌트로 남는다. */
     expect(
-      await screen.findByText(messages.productionResult.flow.work.printerNone),
+      await screen.findByTitle(messages.productionResult.flow.work.printerNone),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('combobox', { name: messages.popLocationLabel.printer.label }),

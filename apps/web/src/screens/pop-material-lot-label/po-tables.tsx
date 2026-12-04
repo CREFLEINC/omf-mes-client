@@ -39,9 +39,9 @@ export const PoTable = ({ orders, selectedId, isLocked, onSelect, fitRef }: PoTa
           <tr>
             <th>{tpo.columns.supplier}</th>
             <th className="fit">{tpo.columns.poNo}</th>
-            <th className="fit">{tpo.columns.orderDate}</th>
+            <th className="fit mll-po-ordercol">{tpo.columns.orderDate}</th>
             <th className="fit">{tpo.columns.dueDate}</th>
-            <th className="num fit">{tpo.columns.lines}</th>
+            <th className="num fit mll-po-linescol">{tpo.columns.lines}</th>
             <th className="num fit">{tpo.columns.unprinted}</th>
           </tr>
         </thead>
@@ -83,9 +83,9 @@ export const PoTable = ({ orders, selectedId, isLocked, onSelect, fitRef }: PoTa
                     {po.purchaseOrderNo}
                   </button>
                 </td>
-                <td className="fit">{shortDate(po.orderDate)}</td>
+                <td className="fit mll-po-ordercol">{shortDate(po.orderDate)}</td>
                 <td className="fit">{shortDate(po.expectedReceiptDate)}</td>
-                <td className="num fit">{po.lineCount}</td>
+                <td className="num fit mll-po-linescol">{po.lineCount}</td>
                 <td className={puCx('num fit', unprinted > 0 && 'mll-unprinted-cell')}>
                   {unprinted === 0 ? t.pairs.none : unprinted}
                 </td>
@@ -141,7 +141,7 @@ export const PoLineTable = ({
           <tr>
             <th className="fit mid">{tpo.lineColumns.check}</th>
             <th className="fit">{tpo.lineColumns.itemCode}</th>
-            <th>{tpo.lineColumns.itemName}</th>
+            <th className="mll-itemcol">{tpo.lineColumns.itemName}</th>
             <th className="num fit">{tpo.lineColumns.unprinted}</th>
           </tr>
         </thead>
@@ -195,10 +195,10 @@ export const PoLineTable = ({
                     <span className="mll-box is-off" aria-hidden="true" />
                   )}
                 </td>
-                <td className="fit">
+                <td className="fit" title={line.item.name}>
                   <span className="mll-item-code">{line.item.code}</span>
                 </td>
-                <td className="mll-item-name-cell">
+                <td className="mll-item-name-cell mll-itemcol">
                   <FitItemName name={line.item.name} />
                 </td>
                 <td className={puCx('num fit', unprinted > 0 && 'mll-unprinted-cell')}>

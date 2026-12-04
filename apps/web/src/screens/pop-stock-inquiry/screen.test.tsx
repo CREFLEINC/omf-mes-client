@@ -235,6 +235,10 @@ const renderScreen = (options: Options = {}) =>
     { fetch: createStubFetch(routes(options)), route: '/pop/stock' },
   );
 
+/** LOT 번호 칸 — 글자는 `|` 마디마다 나뉘어 그려진다(1024 에서 접히도록). 칸 전체 글로 찾는다. */
+const findLotCell = (lotNo: string): Promise<HTMLElement> =>
+  screen.findByText((_, element) => element?.tagName === 'TD' && element.textContent === lotNo);
+
 const scan = async (user: ReturnType<typeof userEvent.setup>, value: string): Promise<void> => {
   await user.type(screen.getByLabelText(t.scan.label), `${value}{Enter}`);
 };
@@ -270,7 +274,7 @@ describe('P-06-02 재고 조회', () => {
 
     await user.click(await screen.findByRole('button', { name: 'SYN-ITEM-A' }));
 
-    expect(await screen.findByText('SYN-ITEM-A|1000|261201|SYN-P|0001')).toBeInTheDocument();
+    expect(await findLotCell('SYN-ITEM-A|1000|261201|SYN-P|0001')).toBeInTheDocument();
     expect(screen.getByText('SYN-Z01-R001')).toBeInTheDocument();
     expect(screen.getByText('정상')).toBeInTheDocument();
     expect(screen.getByText('검사 대기')).toBeInTheDocument();
@@ -287,7 +291,7 @@ describe('P-06-02 재고 조회', () => {
 
     await scan(user, 'SYN-ITEM-A|1000|261201|SYN-P|0002');
 
-    const lotCell = await screen.findByText('SYN-ITEM-A|1000|261201|SYN-P|0002');
+    const lotCell = await findLotCell('SYN-ITEM-A|1000|261201|SYN-P|0002');
     expect(lotCell.closest('tr')).toHaveClass('is-selected');
     expect(screen.queryByText('합성 품목 B')).not.toBeInTheDocument();
     const chip = screen.getByRole('button', {
@@ -309,7 +313,7 @@ describe('P-06-02 재고 조회', () => {
       'aria-selected',
       'true',
     );
-    expect(await screen.findByText('SYN-ITEM-A|1000|261201|SYN-P|0002')).toBeInTheDocument();
+    expect(await findLotCell('SYN-ITEM-A|1000|261201|SYN-P|0002')).toBeInTheDocument();
     expect(screen.getByText(t.summary.items(1))).toBeInTheDocument();
     expect(screen.queryByText('1열 1단')).not.toBeInTheDocument();
   });
