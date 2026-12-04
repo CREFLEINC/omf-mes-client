@@ -152,7 +152,6 @@ export const WEB_SCREENS: readonly WebScreen[] = [
     code: 'W-01-07',
     name: '재고 현황·상태 조회(위치별 분포 포함)',
   },
-  { path: '/logistics/stocktaking', code: 'W-01-04', name: '재고실사' },
   /* omf-all-around#376 — 재고 관리 탭 묶음의 마지막 탭(권한 W-01-17). */
   { path: '/logistics/stock-direct-registration', code: 'W-01-17', name: '재고 직접 등록' },
   { path: '/logistics/supplier-return', code: 'W-01-05', name: '공급사 반품 처리' },
@@ -363,7 +362,7 @@ export const WEB_SCREEN_TABS: readonly WebScreenTab[] = [
   /* LOT 변경 이력 — LOT 현황(W-03-01)의 「변경 이력」 검색 방식을 「LOT 상태」 탭 막대로 뗐다(사용자 지시 2026-10-30 · #210). */
   { path: '/quality/lot-status-history', ownerPath: '/quality/lot-status' },
   /*
-   * 재고 관리 두 메뉴(omf-all-around#375) — 자재 재고 관리의 「폐기 처리」와 제품 재고 관리의 현황 관리 · 재고실사 · 재고조정은
+   * 재고 관리 두 메뉴(omf-all-around#375) — 자재 재고 관리의 「폐기 처리」와 제품 재고 관리의 현황 관리 · 재고조정은
    * 설계 화면 코드가 아직 없다. 자재 · 제품 권한을 따로 두기 전까지(명세 6장) 같은 일을 하는 재고 관리 화면의 코드를 따른다.
    */
   { path: '/logistics/material-disposal', ownerPath: '/logistics/stock-status' },
@@ -373,5 +372,4 @@ export const WEB_SCREEN_TABS: readonly WebScreenTab[] = [
    */
   { path: '/shipment/product-disposal-request', ownerPath: '/logistics/stock-status' },
   { path: '/shipment/product-stock-status', ownerPath: '/logistics/stock-status' },
-  { path: '/shipment/product-stocktaking', ownerPath: '/logistics/stocktaking' },
 ];

@@ -1,6 +1,7 @@
 import { type SelectItems } from '@crefle/web-ui';
 import { useId } from 'react';
 
+import { InfoLabel } from '../../patterns/info-tip';
 import { Select } from '../../patterns/select';
 import { FieldLabel } from './field-label';
 
@@ -27,6 +28,8 @@ export interface SelectFieldProps {
   disabled?: boolean;
   /** 필수 칸 — 라벨 옆 빨간 *. 검증은 부르는 쪽이 한다. */
   required?: boolean;
+  /** 라벨 옆 ⓘ 에 띄울 규칙 문장 — 늘 펼쳐 둘 문장이 아닐 때(현황 관리 [실사 개시]의 창고 · omf-all-around#393). */
+  info?: string;
 }
 
 /** 그룹 안까지 훑는다 — 빈 값 선택지는 그룹 안에 들어 있을 수도 있다. */
@@ -63,6 +66,7 @@ export const SelectField = ({
   wide = false,
   disabled = false,
   required = false,
+  info,
 }: SelectFieldProps) => {
   const id = useId();
   const noteId = `${id}-note`;
@@ -79,7 +83,11 @@ export const SelectField = ({
 
   return (
     <div className={wide ? 'field-cell wide-select' : 'field-cell'}>
-      <FieldLabel htmlFor={id} label={label} required={required} />
+      {info === undefined ? (
+        <FieldLabel htmlFor={id} label={label} required={required} />
+      ) : (
+        <InfoLabel htmlFor={id} label={label} info={info} required={required} />
+      )}
       <Select
         id={id}
         options={options}

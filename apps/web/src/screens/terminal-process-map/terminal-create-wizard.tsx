@@ -1,17 +1,12 @@
-import { Button, Dialog, EmptyState, Icon } from '@crefle/web-ui';
+import { Button, Checkbox, Dialog, EmptyState, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
-import type { FlagKey } from './flags';
 import {
-  addProcess,
-  hasNoFlag,
-  hasProcess,
+  addProcesses,
   removeProcess,
-  setRow,
   splitRowErrors,
-  toggleFlag,
   toReplaceBody,
   type GridDraft,
 } from './grid-draft';
@@ -24,7 +19,7 @@ import {
   useTerminalProcesses,
   useTokenIssue,
 } from './queries';
-import { SelectField } from './select-field';
+import { ProcessPickerDialog } from './process-picker-dialog';
 import { toCreateBody, type TerminalDraft, type TerminalErrors } from './terminal-draft';
 import { TerminalForm } from './terminal-form';
 import { TokenPanel } from './token-dialog';
@@ -87,8 +82,10 @@ export const TerminalCreateWizard = ({
 
   const [step, setStep] = useState<Step>('info');
   const [grid, setGrid] = useState<GridDraft>([]);
-  const [addTarget, setAddTarget] = useState('');
-  const [gridNotice, setGridNotice] = useState<string | null>(null);
+  /** 어디서든 사용 가능한 단말(omf-all-around#402) — 켜면 공정을 고르지 않는다. */
+  const [anyProcess, setAnyProcess] = useState(false);
+  /** 공정 추가 창(여러 공정을 한 번에 — omf-all-around#402). */
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [created, setCreated] = useState<{ id: number; code: string } | null>(null);
   const [issued, setIssued] = useState<TokenView | null>(null);
   /** 단말을 만든 뒤 구성 조회를 기다려 기능 구성을 보낼 차례인가. */
@@ -147,7 +144,10 @@ export const TerminalCreateWizard = ({
     if (createdId === null) {
       rowsToSave.current = rows;
       processesSaved.current = false;
-      create.write(toCreateBody(draft));
+      create.write({
+        ...toCreateBody(draft),
+        ...(isPop && anyProcess ? { isAnyProcess: true } : {}),
+      });
       return;
     }
 
@@ -173,29 +173,11 @@ export const TerminalCreateWizard = ({
   };
 
   const serverRowErrors = splitRowErrors(replace.error, sentProcessIds.current);
-  const noFlagIds = grid.filter(hasNoFlag).map((row) => row.processId);
   const rowErrors = new Map(serverRowErrors.rows);
-  for (const processId of noFlagIds) rowErrors.set(processId, t.grid.noFlag);
 
   const addableProcesses = processes.entries.filter(
     (entry) => !grid.some((row) => String(row.processId) === entry.value),
   );
-
-  const addRow = (value: string): void => {
-    setAddTarget('');
-    if (value === '') return;
-
-    const processId = Number(value);
-    const entry = processes.entries.find((item) => item.value === value);
-
-    if (hasProcess(grid, processId)) {
-      setGridNotice(t.grid.duplicate);
-      return;
-    }
-
-    setGridNotice(null);
-    setGrid(addProcess(grid, processId, entry?.label ?? value));
-  };
 
   /* 단말은 만들었는데 이어지는 쓰기가 멈췄다 — 띠는 하나만(무엇이 멈췄는지는 아래 띠가 말한다). */
   const unfinished =
@@ -268,7 +250,8 @@ export const TerminalCreateWizard = ({
           {t.wizard.back}
         </Button>
         {isBusy && <p className="field-note form-actions-secondary">{t.wizard.saving}</p>}
-        {createdId === null && (
+        {/* 어디서든 사용 가능한 단말이면 고를 공정이 없다 — 건너뛰기가 뜻이 없다. */}
+        {createdId === null && !anyProcess && (
           <Button
             variant="text"
             disabled={isBusy}
@@ -282,9 +265,9 @@ export const TerminalCreateWizard = ({
         )}
         <Button
           loading={isBusy}
-          disabled={isBusy || noFlagIds.length > 0}
+          disabled={isBusy}
           onClick={() => {
-            register(grid);
+            register(anyProcess ? [] : grid);
           }}
         >
           {registerLabel}
@@ -355,53 +338,82 @@ export const TerminalCreateWizard = ({
           {banners}
           <div className="terminal-map-settings-head terminal-map-grid-head">
             <h3 className="terminal-map-settings-title">
-              {t.wizard.summary(draft.terminalCode, grid.length)}
+              {anyProcess ? draft.terminalCode : t.wizard.summary(draft.terminalCode, grid.length)}
             </h3>
-            <SelectField
-              label={t.grid.add}
-              options={addableProcesses.map((entry) => ({
-                value: entry.value,
-                label: entry.label,
-              }))}
-              value={addTarget}
-              note={lookupNote(processes, t.grid.processLookupFailed)}
-              error={gridNotice ?? undefined}
-              placeholder={t.grid.addPlaceholder}
-              className="terminal-map-add-field"
-              disabled={isBusy || createdId !== null}
-              onChange={addRow}
-            />
-          </div>
-          <div className="terminal-map-grid-table">
-            <ProcessGrid
-              rows={grid}
-              rowErrors={rowErrors}
-              processWidth="200px"
-              disabled={isBusy || createdId !== null}
-              onToggle={(processId, key: FlagKey) => {
-                setGrid(toggleFlag(grid, processId, key));
-              }}
-              onToggleRow={(processId, rowOpen) => {
-                setGrid(setRow(grid, processId, rowOpen));
-              }}
-              onRemove={(processId) => {
-                setGrid(removeProcess(grid, processId));
-              }}
-              empty={
-                <EmptyState
-                  size="sm"
-                  className="terminal-map-grid-empty"
-                  icon={
-                    <span className="inspection-standard-empty-icon">
-                      <Icon name="checklist" size={20} />
-                    </span>
+            {!anyProcess && (
+              <div className="terminal-map-add-field">
+                <Button
+                  variant="outlined"
+                  leadingIcon={<Icon name="add" size={18} aria-hidden />}
+                  disabled={
+                    isBusy || createdId !== null || processes.isLoading || processes.isError
                   }
-                  title={t.grid.emptyTitle}
-                />
-              }
-            />
+                  onClick={() => {
+                    setPickerOpen(true);
+                  }}
+                >
+                  {t.grid.add}
+                </Button>
+                {lookupNote(processes, t.grid.processLookupFailed) !== undefined && (
+                  <p className="field-note">{lookupNote(processes, t.grid.processLookupFailed)}</p>
+                )}
+              </div>
+            )}
           </div>
+          <div className="terminal-map-any-process-block">
+            <Checkbox
+              className="terminal-map-any-process"
+              checked={anyProcess}
+              disabled={isBusy || createdId !== null}
+              onChange={(event) => {
+                setAnyProcess(event.currentTarget.checked);
+              }}
+            >
+              {t.grid.anyProcess}
+            </Checkbox>
+            <p className="iqc-inspection-action-note" data-tone="info">
+              <Icon name="info" size={16} aria-hidden />
+              {anyProcess ? t.grid.anyProcessNote : t.grid.allFunctionsNote}
+            </p>
+          </div>
+          {!anyProcess && (
+            <div className="terminal-map-grid-table">
+              <ProcessGrid
+                rows={grid}
+                rowErrors={rowErrors}
+                disabled={isBusy || createdId !== null}
+                onRemove={(processId) => {
+                  setGrid(removeProcess(grid, processId));
+                }}
+                empty={
+                  <EmptyState
+                    size="sm"
+                    className="terminal-map-grid-empty"
+                    icon={
+                      <span className="inspection-standard-empty-icon">
+                        <Icon name="checklist" size={20} />
+                      </span>
+                    }
+                    title={t.grid.emptyTitle}
+                  />
+                }
+              />
+            </div>
+          )}
         </>
+      )}
+
+      {pickerOpen && (
+        <ProcessPickerDialog
+          entries={addableProcesses}
+          onClose={() => {
+            setPickerOpen(false);
+          }}
+          onConfirm={(entries) => {
+            setPickerOpen(false);
+            setGrid(addProcesses(grid, entries));
+          }}
+        />
       )}
 
       {step === 'connect' && issued !== null && created !== null && (

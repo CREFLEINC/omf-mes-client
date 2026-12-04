@@ -339,6 +339,37 @@ const setup = (
         const text = await r.clone().text();
         const body: unknown = text === '' ? null : JSON.parse(text);
         writes.push({ method: r.method, path: pathOf(r), headers: r.headers, body });
+        if (pathOf(r).endsWith(':divide')) {
+          if (options.reviseFail !== undefined) {
+            return jsonResponse(
+              {
+                errors: [
+                  {
+                    scope: 'screen',
+                    code: options.reviseFail.code,
+                    message: options.reviseFail.code,
+                  },
+                ],
+              },
+              { status: options.reviseFail.status },
+            );
+          }
+          /* 서버 #1206 흉내 — 1000 을 lotQty 씩, 남는 양 하나. 원래 LOT 이 맨 앞. */
+          const unit = (body as { lotQty: number }).lotQty;
+          const full = Math.floor(1000 / unit);
+          const rest = 1000 - full * unit;
+          const qtys = [...Array.from({ length: full }, () => unit), ...(rest > 0 ? [rest] : [])];
+          return jsonResponse({
+            items: qtys.map((qty, index) =>
+              row(
+                lot(index === 0 ? 5 : 90 + index, {
+                  lotNo: `SYN-CAP|${String(qty)}|261123|SYN-S1|${String(index + 2).padStart(4, '0')}`,
+                  lotQty: qty,
+                }),
+              ),
+            ),
+          });
+        }
         if (pathOf(r).endsWith(':revise')) {
           if (options.reviseFail !== undefined) {
             return jsonResponse(
@@ -547,12 +578,21 @@ describe('W-01-14 상세 — 탭 넷(피처 014 Q17)', () => {
     await waitFor(() => expect(pane.queryByText(tp.loading)).toBeNull());
   });
 
-  it('US1-4 SC-005 기본값이 없으면 「기본 단위 설정이 안되어있습니다…」, 발행 단추는 그대로', async () => {
-    const { user } = setup();
-    const pane = await openDetail(user, 'SYN-RES');
+  it('US1-4 SC-005 기본값이 없으면 남은 양을 LOT 하나로 만든다고 알리고 [수정]의 [나누기]를 가리킨다(서버 #1204) — 발행 단추는 그대로', async () => {
+    const { user } = setup({ generation: 'NO_DEFAULT' });
+    const pane = await openDetail(user, 'SYN-CAP');
 
-    expect(await pane.findByText(tp.notes.NO_DEFAULT)).toBeInTheDocument();
+    expect(await pane.findByText(tp.notes.wholeLot.NO_DEFAULT)).toBeInTheDocument();
+    expect(pane.getByText(tp.notes.divideHint)).toBeInTheDocument();
     expect(pane.getByRole('button', { name: t.detail.issue })).toBeEnabled();
+  });
+
+  it('US1-4 환산이 없어도 같은 안내 — 「LOT 을 만들 수 없습니다」는 더 없다', async () => {
+    const { user } = setup({ generation: 'NO_CONVERSION' });
+    const pane = await openDetail(user, 'SYN-CAP');
+
+    expect(await pane.findByText(tp.notes.wholeLot.NO_CONVERSION)).toBeInTheDocument();
+    expect(pane.getByText(tp.notes.divideHint)).toBeInTheDocument();
   });
 
   it('가정-W0114 T050 품목 기본 보관 단위가 기본 단위와 같으면 「없음」이 아니라 그 단위(TON)를 적는다', async () => {
@@ -744,6 +784,71 @@ describe('W-01-14 [수정](피처 014 FR-016 · FR-017)', () => {
     expect(
       await screen.findByText(tp.revise.saved('SYN-CAP|800|261123|SYN-S1|0002')),
     ).toBeInTheDocument();
+  });
+
+  it('[나누기] 300 을 넣으면 「300 EA × 3개 · 100 EA × 1개」, 누르면 :divide 로(사번 없이) 보내 4개로 나눈다', async () => {
+    const { user, writes } = setup();
+    const dialog = await openRevise(user);
+
+    await user.click(
+      within(dialog.getByRole('group', { name: tp.revise.modes.label })).getByRole('button', {
+        name: tp.revise.modes.divide,
+      }),
+    );
+    expect(
+      dialog
+        .getAllByRole('button', { name: tp.revise.divide.saveIdle })
+        .find((button) => !button.hasAttribute('aria-pressed')),
+    ).toBeDisabled();
+    await user.type(dialog.getByLabelText(tp.revise.divide.unit, { exact: false }), '300');
+    expect(dialog.getByText(tp.revise.divide.pieces('300 EA', 3))).toBeInTheDocument();
+    expect(dialog.getByText(tp.revise.divide.pieces('100 EA', 1))).toBeInTheDocument();
+    expect(dialog.getByText(tp.revise.divide.sum(4, '1,000 EA'))).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: tp.revise.divide.save(4) }));
+
+    await waitFor(() => expect(writes.filter((w) => w.path.endsWith(':divide'))).toHaveLength(1));
+    const sent = writes.find((w) => w.path.endsWith(':divide'));
+    expect(sent?.path).toBe('/logistics/material-lots/5:divide');
+    expect(sent?.body).toEqual({ lotQty: 300 });
+    expect(sent?.headers.get('X-Worker-No')).toBeNull();
+    expect(sent?.headers.get('Idempotency-Key')).not.toBeNull();
+    expect(await screen.findByText(tp.revise.divide.saved(4))).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: tp.revise.title })).toBeNull();
+  });
+
+  it('[나누기] LOT 수량 이상이면 까닭을 보이고 단추가 꺼진다', async () => {
+    const { user } = setup();
+    const dialog = await openRevise(user);
+
+    await user.click(
+      within(dialog.getByRole('group', { name: tp.revise.modes.label })).getByRole('button', {
+        name: tp.revise.modes.divide,
+      }),
+    );
+    await user.type(dialog.getByLabelText(tp.revise.divide.unit, { exact: false }), '1000');
+    expect(dialog.getByRole('alert')).toHaveTextContent(
+      tp.revise.divide.problems.range('1,000 EA'),
+    );
+    expect(
+      dialog
+        .getAllByRole('button', { name: tp.revise.divide.saveIdle })
+        .find((button) => !button.hasAttribute('aria-pressed')),
+    ).toBeDisabled();
+  });
+
+  it('[나누기] 이미 출력한 LOT 이면(409) 창을 닫고 알린다', async () => {
+    const { user } = setup({ reviseFail: { status: 409, code: 'ALREADY_PRINTED' } });
+    const dialog = await openRevise(user);
+
+    await user.click(
+      within(dialog.getByRole('group', { name: tp.revise.modes.label })).getByRole('button', {
+        name: tp.revise.modes.divide,
+      }),
+    );
+    await user.type(dialog.getByLabelText(tp.revise.divide.unit, { exact: false }), '500');
+    await user.click(dialog.getByRole('button', { name: tp.revise.divide.save(2) }));
+    expect(await screen.findByText(tp.revise.alreadyPrinted)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: tp.revise.title })).toBeNull();
   });
 
   it('US3-2 곱이 맞지 않으면 저장이 잠긴다', async () => {

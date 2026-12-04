@@ -214,23 +214,6 @@ describe('작업 목록', () => {
     expect(hiddenScreens.map((each) => each.to)).not.toContain('/wip-handover');
   });
 
-  it('Q21 재포장은 제품 출하 업무에 없고 라우트는 남는다', () => {
-    render(
-      <Shell path="/screens/shipping">
-        <HomeRoutes />
-      </Shell>,
-    );
-
-    expect(linkedPaths()).not.toContain('/packing-repack');
-    expect(screenOf('/packing-repack')).toBeUndefined();
-    expect(hiddenScreens.map((hidden) => hidden.to)).toContain('/packing-repack');
-    expect(
-      (appRoutes[0]?.children ?? []).some(
-        (child) => 'path' in child && child.path === 'packing-repack',
-      ),
-    ).toBe(true);
-  });
-
   it('걸린 곳이 모두 라우트에 있다', () => {
     const routed = new Set(routedPaths().map((path) => `/${path}`));
 

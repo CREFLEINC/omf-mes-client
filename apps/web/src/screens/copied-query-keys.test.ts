@@ -9,7 +9,6 @@ import { progressKeys } from './inbound-schedule/progress-queries';
 import { scheduleKeys } from './inbound-schedule/queries';
 import { SIBLING_KEYS } from './inbound-work-record/queries';
 import { REINSPECTION_REASONS_KEY } from './parts-iqc-inspection/reinspection-reason-field';
-import { labelKeys } from './shipping-packing-label/queries';
 import { MOLD_LOOKUP_KEY } from './shot-conversion/queries';
 import { STOCK_CODE_NAMES_KEY } from './stock-status/code-names';
 import { lookupKeys } from './warehouse-layout/lookups';
@@ -41,10 +40,6 @@ describe('다른 화면에서 글자로 베낀 조회 키가 소유 화면의 �
 
   it('툴 저장 → 타발수 환산 툴 목록', () => {
     expect(MOLD_LOOKUP_KEY).toEqual(['lookups', 'molds']);
-  });
-
-  it('출하 단위 마감 → 포장 라벨', () => {
-    startsWith(labelKeys.shipment(1), ['shipping-packing-label']);
   });
 
   it('창고 위치 · 창고 저장 → 창고 배치도', () => {

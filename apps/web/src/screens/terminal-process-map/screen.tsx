@@ -45,16 +45,11 @@ import {
   type ListPageSize,
 } from './filters';
 import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
-import type { FlagKey } from './flags';
 import {
-  addProcess,
-  hasNoFlag,
-  hasProcess,
+  addProcesses,
   isDirty,
   removeProcess,
-  setRow,
   splitRowErrors,
-  toggleFlag,
   toReplaceBody,
   type GridDraft,
 } from './grid-draft';
@@ -85,6 +80,7 @@ import {
   useTerminalUpdate,
   useTokenIssue,
 } from './queries';
+import { ProcessPickerDialog } from './process-picker-dialog';
 import { SelectField } from './select-field';
 import {
   EMPTY_TERMINAL,
@@ -148,8 +144,8 @@ export const TerminalProcessMapScreen = () => {
   const [terminalDraft, setTerminalDraft] = useState<TerminalDraft>(EMPTY_TERMINAL);
   const [terminalErrors, setTerminalErrors] = useState<TerminalErrors>({});
   const [grid, setGrid] = useState<GridDraft>(EMPTY_GRID);
-  const [gridNotice, setGridNotice] = useState<string | null>(null);
-  const [addTarget, setAddTarget] = useState('');
+  /** 공정 추가 창(여러 공정을 한 번에 — omf-all-around#402). */
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [token, setToken] = useState<TokenView | null>(null);
   /* 저장 · 중지 결과는 오른쪽 아래 알림으로(사용자 지시 2026-11-20 · #333). */
   const toast = useToast();
@@ -218,8 +214,7 @@ export const TerminalProcessMapScreen = () => {
    */
   useEffect(() => {
     setGrid(original);
-    setGridNotice(null);
-    setAddTarget('');
+    setPickerOpen(false);
   }, [original]);
 
   /** 단말 추가 창을 열 때마다 새로 — 지난 등록의 단계 · 표 · 오류를 들고 오지 않는다. */
@@ -244,6 +239,11 @@ export const TerminalProcessMapScreen = () => {
     notify(t.terminal.deactivated);
   });
 
+  /* 어디서든 사용 가능한 단말 켬 · 끔(omf-all-around#402) — 단말 수정으로 보낸다. 구성 조회도 함께 다시 읽힌다. */
+  const anyProcess = useTerminalUpdate(selectedId, () => {
+    notify(t.terminal.saved);
+  });
+
   const replace = useProcessesReplace(selectedId, () => {
     notify(t.grid.saved);
     /* 저장한 구성을 다시 읽는다 — 새 잠금 토큰이 그 조회에 실려 온다. */
@@ -266,7 +266,6 @@ export const TerminalProcessMapScreen = () => {
 
   const resetGrid = (): void => {
     setGrid(original);
-    setGridNotice(null);
     replace.reset();
   };
 
@@ -287,6 +286,7 @@ export const TerminalProcessMapScreen = () => {
     setSearchParams(toSearchParams(filters, terminalId));
     setFormMode('closed');
     update.reset();
+    anyProcess.reset();
     replace.reset();
     issueToken.reset();
   };
@@ -330,20 +330,8 @@ export const TerminalProcessMapScreen = () => {
     );
   };
 
-  const addRow = (value: string): void => {
-    setAddTarget('');
-    if (value === '') return;
-
-    const processId = Number(value);
-    const entry = processes.entries.find((item) => item.value === value);
-
-    if (hasProcess(grid, processId)) {
-      setGridNotice(t.grid.duplicate);
-      return;
-    }
-
-    setGridNotice(null);
-    setGrid(addProcess(grid, processId, entry?.label ?? value));
+  const addRows = (entries: readonly { value: string; label: string }[]): void => {
+    setGrid(addProcesses(grid, entries));
   };
 
   /*
@@ -371,9 +359,6 @@ export const TerminalProcessMapScreen = () => {
       {registrationText(terminal)}
     </Chip>
   );
-
-  const toOptions = (entries: { value: string; label: string }[]): SelectOption[] =>
-    entries.map((entry) => ({ value: entry.value, label: entry.label }));
 
   /*
    * 고른 줄을 다시 누르면 선택이 풀린다(사용자 역할 권한 관리 목록과 같다 · #333).
@@ -454,22 +439,12 @@ export const TerminalProcessMapScreen = () => {
   const fit = useFitColumns(resizable.columns);
 
   const serverRowErrors = splitRowErrors(replace.error, sentProcessIds.current);
-  const noFlagIds = grid.filter(hasNoFlag).map((row) => row.processId);
   const rowErrors = new Map(
     [...serverRowErrors.rows].filter(([processId]) => !editedSinceSave.has(processId)),
   );
-  for (const processId of noFlagIds) rowErrors.set(processId, t.grid.noFlag);
-  const markEdited = (processId: number): void => {
-    setEditedSinceSave((current) => new Set(current).add(processId));
-  };
-
   /* 잠금 토큰이 아직 없으면 구성을 보내도 막힌다 — 누르기 전에 잠근다. */
   const canSaveGrid =
-    selectedId !== null &&
-    !processRows.isPending &&
-    !processRows.isError &&
-    !replace.isSaving &&
-    noFlagIds.length === 0;
+    selectedId !== null && !processRows.isPending && !processRows.isError && !replace.isSaving;
 
   const isGridDirty = selectedId !== null && isDirty(grid, original);
   /* 이미 표에 있는 공정은 고를 거리에서 뺀다(사용자 지시 2026-11-20 · #333). */
@@ -633,7 +608,8 @@ export const TerminalProcessMapScreen = () => {
               <div className="terminal-map-settings-head terminal-map-grid-head">
                 <h3 className="terminal-map-settings-title">{t.panes.grid}</h3>
                 {/* 공정 추가는 같은 줄 오른쪽 끝, 칸 이름은 선택칸 왼쪽(사용자 지시 2026-11-20 · #333). */}
-                {!processRows.isError &&
+                {!selected.isAnyProcess &&
+                  !processRows.isError &&
                   !processRows.isPending &&
                   (addableProcesses.length === 0 && !processes.isLoading && !processes.isError ? (
                     /* 다 추가했으면 빈 선택칸 대신 안내 라벨(사용자 지시 2026-11-20 · #333). */
@@ -645,21 +621,67 @@ export const TerminalProcessMapScreen = () => {
                       {t.grid.nothingToAdd}
                     </p>
                   ) : (
-                    <SelectField
-                      label={t.grid.add}
-                      /* 이미 표에 있는 공정은 고를 거리에서 뺀다(사용자 지시 2026-11-20 · #333). */
-                      options={toOptions(addableProcesses)}
-                      value={addTarget}
-                      note={lookupNote(processes, t.grid.processLookupFailed)}
-                      error={gridNotice ?? undefined}
-                      placeholder={t.grid.addPlaceholder}
-                      className="terminal-map-add-field"
-                      onChange={addRow}
-                    />
+                    <div className="terminal-map-add-field">
+                      <Button
+                        variant="outlined"
+                        leadingIcon={<Icon name="add" size={18} aria-hidden />}
+                        disabled={processes.isLoading || processes.isError}
+                        onClick={() => {
+                          setPickerOpen(true);
+                        }}
+                      >
+                        {t.grid.add}
+                      </Button>
+                      {lookupNote(processes, t.grid.processLookupFailed) !== undefined && (
+                        <p className="field-note">
+                          {lookupNote(processes, t.grid.processLookupFailed)}
+                        </p>
+                      )}
+                    </div>
                   ))}
               </div>
 
-              {processRows.isError ? (
+              {pickerOpen && (
+                <ProcessPickerDialog
+                  entries={addableProcesses}
+                  onClose={() => {
+                    setPickerOpen(false);
+                  }}
+                  onConfirm={(entries) => {
+                    setPickerOpen(false);
+                    addRows(entries);
+                  }}
+                />
+              )}
+
+              {/*
+               * 어디서든 사용 가능한 단말(omf-all-around#402) — 켜면 공정을 고르지 않는다. 새 공정도 서버가 자동으로 붙인다.
+               * 1단계 — 공정별 기능 권한은 고르지 않는다. 배정한 공정에서는 모든 기능을 쓴다.
+               */}
+              <div className="terminal-map-any-process-block">
+                <Checkbox
+                  className="terminal-map-any-process"
+                  checked={selected.isAnyProcess}
+                  disabled={anyProcess.isSaving || replace.isSaving}
+                  onChange={(event) => {
+                    const next = event.currentTarget.checked;
+                    leaveSafely(() => {
+                      anyProcess.write({
+                        ...toUpdateBody(toTerminalDraft(selected)),
+                        isAnyProcess: next,
+                      });
+                    });
+                  }}
+                >
+                  {t.grid.anyProcess}
+                </Checkbox>
+                <SaveErrorBanner error={anyProcess.error} />
+                <p className="iqc-inspection-action-note" data-tone="info">
+                  <Icon name="info" size={16} aria-hidden />
+                  {selected.isAnyProcess ? t.grid.anyProcessNote : t.grid.allFunctionsNote}
+                </p>
+              </div>
+              {selected.isAnyProcess ? null : processRows.isError ? (
                 <LoadErrorBanner
                   error={processRows.error}
                   onRetry={() => {
@@ -684,14 +706,6 @@ export const TerminalProcessMapScreen = () => {
                       rows={grid}
                       rowErrors={rowErrors}
                       disabled={replace.isSaving}
-                      onToggle={(processId, key: FlagKey) => {
-                        markEdited(processId);
-                        setGrid(toggleFlag(grid, processId, key));
-                      }}
-                      onToggleRow={(processId, open) => {
-                        markEdited(processId);
-                        setGrid(setRow(grid, processId, open));
-                      }}
                       onRemove={(processId) => {
                         setGrid(removeProcess(grid, processId));
                       }}
@@ -714,28 +728,30 @@ export const TerminalProcessMapScreen = () => {
               )}
             </section>
 
-            <div className="form-actions terminal-map-settings-footer">
-              {replace.isSaving && (
-                <p className="field-note form-actions-secondary">{t.grid.saving}</p>
-              )}
-              <Button
-                variant="outlined"
-                disabled={replace.isSaving || !isGridDirty}
-                onClick={resetGrid}
-              >
-                {t.grid.reset}
-              </Button>
-              <Button
-                disabled={!canSaveGrid || !isGridDirty}
-                onClick={() => {
-                  sentProcessIds.current = grid.map((row) => row.processId);
-                  setEditedSinceSave(new Set());
-                  replace.write(toReplaceBody(grid));
-                }}
-              >
-                {t.grid.save}
-              </Button>
-            </div>
+            {!selected.isAnyProcess && (
+              <div className="form-actions terminal-map-settings-footer">
+                {replace.isSaving && (
+                  <p className="field-note form-actions-secondary">{t.grid.saving}</p>
+                )}
+                <Button
+                  variant="outlined"
+                  disabled={replace.isSaving || !isGridDirty}
+                  onClick={resetGrid}
+                >
+                  {t.grid.reset}
+                </Button>
+                <Button
+                  disabled={!canSaveGrid || !isGridDirty}
+                  onClick={() => {
+                    sentProcessIds.current = grid.map((row) => row.processId);
+                    setEditedSinceSave(new Set());
+                    replace.write(toReplaceBody(grid));
+                  }}
+                >
+                  {t.grid.save}
+                </Button>
+              </div>
+            )}
           </>
         )}
       </>

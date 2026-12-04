@@ -4,8 +4,6 @@ import {
   DEFAULT_FILTERS,
   readFilters,
   readPage,
-  readSelectedCountId,
-  readSelectedLocationId,
   SELECTION_KEYS,
   toFilterQuery,
   toSearchParams,
@@ -84,16 +82,6 @@ describe('readPage', () => {
     expect(readPage(params('page=0'))).toBe(1);
     expect(readPage(params('page=-1'))).toBe(1);
     expect(readPage(params('page=xyz'))).toBe(1);
-  });
-});
-
-describe('readSelectedCountId · readSelectedLocationId', () => {
-  it('고른 번호를 읽고 이상한 값은 고르지 않은 것으로 본다', () => {
-    expect(readSelectedCountId(params('ct=9001'))).toBe(9001);
-    expect(readSelectedCountId(params('ct=xyz'))).toBeNull();
-    expect(readSelectedCountId(params(''))).toBeNull();
-    expect(readSelectedLocationId(params('loc=9701'))).toBe(9701);
-    expect(readSelectedLocationId(params('loc=0'))).toBeNull();
   });
 });
 

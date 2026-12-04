@@ -61,7 +61,6 @@ const ENTRIES = [
   ['M-02-01 다음 공정', '/production/work-orders?successorOfWorkOrderId=11001', 2],
   ['M-02-02 불량 기록', '/quality/defect-records?lotId=8102', 2],
   ['M-02-02 불량 코드', '/quality/defect-codes', 2],
-  ['M-04-03 재구성 이력', '/inventory/handling-units/13001/repack-events', 1],
   /* 완제품 입고는 스캔한 위치의 보관 품목을 묻는다(서버 #901) — 적치 규칙이 가리키던 자리다. */
   ['M-04-04 위치 보관 품목', '/mdm/locations/3004/items', 1],
   [
@@ -70,18 +69,9 @@ const ENTRIES = [
     1,
   ],
   ['M-04-01 제품 재고', '/inventory/balances?itemId=2003&includeZero=true', 2],
-  ['M-04-03 포장 검색', '/inventory/handling-units?q=HU-2026-000058', 1],
-  ['M-04-03 라벨 미발행 포장', '/inventory/handling-units?labelIssued=false', 2],
   ['W-02-05 마감 상태', '/mdm/code-values?codeGroupCode=WORK_ORDER_STATUS', 4],
   ['W-03-02 해제 사유', '/mdm/code-values?codeGroupCode=LOT_HOLD_RELEASE_REASON', 4],
   ['W-04-06 원 출하', '/logistics/shipments?customerId=4002', 2],
-  ['P-04-01 출하번호 정확 일치', '/logistics/shipments?shipmentNo=SH-2026-0455', 1],
-  [
-    'P-04-01 당일 피킹 완료 출하',
-    `/logistics/shipments?pickedOnly=true&shipDateFrom=${today()}&shipDateTo=${today()}`,
-    1,
-  ],
-  ['P-04-01 납품 라벨 재진입', '/logistics/shipment-lot-allocations?q=DL-SH-2026-0455-9921', 1],
   ['W-04-06 불량창고 위치', '/mdm/locations?warehouseId=1003', 2],
   ['W-04-06 반품 사유', '/mdm/code-values?codeGroupCode=GOODS_RECEIPT_REASON', 1],
   ['W-04-07 판정 대기 대상', '/quality/disposition-candidates?warehouseId=1003', 2],
@@ -131,7 +121,6 @@ const DETAILS = [
       body.assigned.length >= 3 &&
       body.effective.length >= 3,
   ],
-  ['M-04-03 포장 내용물', '/inventory/handling-units/13001', (body) => body.contents.length >= 2],
   [
     'P-02-04 현재 생산LOT 형태',
     '/trace/lots?workOrderId=11002&currentOnly=true&withProgress=true',
@@ -140,14 +129,6 @@ const DETAILS = [
       body.items[0].workOrderSequenceNo === 1 &&
       body.items[0].workOrderLotCount === 1 &&
       typeof body.items[0].progress === 'object',
-  ],
-  [
-    'P-04-01 출하 배분 상세',
-    '/logistics/shipment-lot-allocations/9921',
-    (body) =>
-      body.shipmentRequestNo === 'SR-2026-0820-0112' &&
-      typeof body.customerName === 'string' &&
-      body.shippingInspectionStatusCode === 'PASSED',
   ],
   [
     'M-01-04 품목 계약 필드',
@@ -616,35 +597,7 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} P-02-04 현재 LOT 작업지시 필수`);
 }
 
-{
-  const createResponse = await fetch(`${BASE}/inventory/handling-units`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ handlingUnitTypeCode: 'BOX' }),
-  });
-  const created = await createResponse.json();
-  const handlingUnitId = created.handlingUnit?.handlingUnitId;
-  const deleteResponse = await fetch(`${BASE}/inventory/handling-units/${String(handlingUnitId)}`, {
-    method: 'DELETE',
-  });
-  const ok = createResponse.status === 201 && deleteResponse.status === 204;
 
-  if (!ok) failed += 1;
-  console.log(`${ok ? '✔' : '✘'} P-02-08 빈 포장 단위 취소`);
-}
-
-{
-  const response = await fetch(`${BASE}/logistics/shipment-lot-allocations/9921`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ handlingUnitId: 13001 }),
-  });
-  const body = await response.json();
-  const ok = response.ok && body.handlingUnitId === 13001;
-
-  if (!ok) failed += 1;
-  console.log(`${ok ? '✔' : '✘'} P-04-01 출하 배분 포장 연결`);
-}
 
 {
   const occurredAt = new Date().toISOString();
@@ -826,29 +779,6 @@ for (const [name, path, check] of DETAILS) {
   console.log(`${ok ? '✔' : '✘'} M-02-02 불량 기록이 코드와 검출 시각을 들고 온다`);
 }
 
-/*
- * 구성을 치환하면 이력이 남는가. 계약이 그것을 이 치환에 묶어 두었다 - 남지 않으면 되돌리기가
- * 없는 화면에서 수량이 왜 달라졌는지를 되짚을 자리가 없다.
- */
-{
-  const before = await (await fetch(`${BASE}/inventory/handling-units/13002/repack-events`)).json();
-  await fetch(`${BASE}/inventory/handling-units/13002/contents`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      'Idempotency-Key': 'seed-smoke-repack',
-      'X-Worker-No': '100027',
-    },
-    body: JSON.stringify({ items: [{ itemId: 2003, lotId: 8201, qty: 100, uomId: 1001 }] }),
-  });
-  const after = await (await fetch(`${BASE}/inventory/handling-units/13002/repack-events`)).json();
-  const added = after.items.length - before.items.length;
-  const line = after.items.at(-1)?.lines.find((row) => row.lotId === 8201);
-  const ok = added === 1 && line?.qtyBefore === 120 && line.qtyAfter === 100;
-
-  if (!ok) failed += 1;
-  console.log(`${ok ? '✔' : '✘'} M-04-03 구성을 치환하면 재구성 이력이 남는다`);
-}
 
 /*
  * 점검 항목이 계약 모양인가. 이름과 순번이 다른 이름으로 실려 있으면 화면이 항목 자리에

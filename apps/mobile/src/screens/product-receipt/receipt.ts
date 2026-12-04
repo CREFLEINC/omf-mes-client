@@ -5,8 +5,6 @@ import { isDividingLocation, isWarehouseWhole } from '../../patterns/locations';
 import { createIdempotencyKey, type OutboxDraft } from '../../patterns/outbox';
 import { businessDateOf } from '../putaway/putaway';
 
-export type HandlingUnit = components['schemas']['HandlingUnit'];
-export type HandlingUnitContent = components['schemas']['HandlingUnitContent'];
 export type Warehouse = components['schemas']['Warehouse'];
 export type Location = components['schemas']['Location'];
 export type Lot = components['schemas']['Lot'];
@@ -18,7 +16,7 @@ export type PutawayTaskComplete = components['schemas']['PutawayTaskComplete'];
  * 담는 경로의 이름.
  *
  * 담는 쪽과 세는 쪽이 이 상수를 함께 쓴다. 문자열을 양쪽에 적으면 한쪽만 고쳐졌을 때 셈이
- * 조용히 0 이 되고, 같은 인식표를 두 번 입고하는 것을 막지 못한다.
+ * 조용히 0 이 되고, 같은 LOT 을 두 번 입고하는 것을 막지 못한다.
  */
 export const RECEIPT_LABEL = messages.productReceipt.record.received;
 export const PUTAWAY_LABEL = messages.productReceipt.record.putaway;
@@ -35,24 +33,19 @@ export const AVAILABLE = 'AVAILABLE';
 /**
  * 화면이 든 한 줄.
  *
- * 수량은 실물대로 받는다 - 인식표가 말하는 수량과 달라도 막지 않는다. 다만 차이를 담을 자리가
+ * 수량은 실물대로 받는다 - 양품 실적과 달라도 막지 않는다. 다만 차이를 담을 자리가
  * 계약에 없어 사유를 지어내지 않는다.
  */
 export interface DraftLine {
-  /** 줄 이름. 인식표 구성 줄은 `unit-<구성 id>`, 생산 LOT 라벨로 넣은 줄은 `lot-<LOT id>` 다. */
+  /** 줄 이름 `lot-<LOT id>`. */
   key: string;
-  /** 어디서 온 줄인가 — 인식표(상자) 구성인가, 생산 LOT 라벨 스캔인가(omf-all-around#293). */
-  from: 'unit' | 'lot';
   itemId: number;
   lotId: number;
   uomId: number;
-  /** 인식표가 말하는 수량 또는 LOT 의 양품 실적. 실물과 다를 수 있다. */
+  /** LOT 의 양품 실적. 실물과 다를 수 있다. */
   expectedQty: number;
   qty: string;
 }
-
-export const unitLineKey = (handlingUnitContentId: number): string =>
-  `unit-${String(handlingUnitContentId)}`;
 
 /**
  * 생산 LOT 라벨로 받는 LOT 유형. 생산이 만드는 LOT 은 `PRODUCTION` 이고, `PRODUCT` 는 앞선 데이터에
@@ -76,8 +69,8 @@ export const goodQtyOf = (lot: Pick<Lot, 'progress'>): number => lot.progress?.g
  * 생산 LOT 라벨로 입고할 수 있는가(omf-all-around#293 — 생산 포장을 없애 상자가 생기지 않는다).
  *
  * 양품 실적이 들어온 생산 LOT 을 받는다 — 생산 LOT 라벨은 POP 실적 입력 때 나오므로 LOT 완료(라벨 스캔
- * 마감)를 기다리지 않는다(사용자 지시 2026-11-18). 이미 재고로 선 LOT 은 여기서 가리지 않는다 — 인식표
- * 줄과 같은 재고 확인(`stockedLines`)이 막는다.
+ * 마감)를 기다리지 않는다(사용자 지시 2026-11-18). 이미 재고로 선 LOT 은 여기서 가리지 않는다 — 재고
+ * 확인(`stockedLines`)이 막는다.
  */
 export const lotRefusalOf = (
   lot: Pick<Lot, 'lotTypeCode' | 'lifecycleStatusCode' | 'progress'>,
@@ -104,7 +97,6 @@ export const lotLineOf = (lot: Pick<Lot, 'lotId' | 'itemId' | 'uomId' | 'progres
 
   return {
     key: `lot-${String(lot.lotId)}`,
-    from: 'lot',
     itemId: lot.itemId,
     lotId: lot.lotId,
     uomId: lot.uomId,
@@ -115,13 +107,9 @@ export const lotLineOf = (lot: Pick<Lot, 'lotId' | 'itemId' | 'uomId' | 'progres
 
 /**
  * 생산 LOT 줄을 더한다. LOT 라벨은 하나씩 이어 스캔해 줄을 늘리고, 같은 LOT 을 다시 읽으면 그대로 둔다.
- * 앞서 인식표로 펼친 줄이 있으면 걷어 낸다 — 인식표 스캔이 줄을 통째로 바꾸는 것과 같은 규칙이다.
  */
-export const withLotLine = (lines: DraftLine[], line: DraftLine): DraftLine[] => {
-  const lotLines = lines.filter((each) => each.from === 'lot');
-
-  return lotLines.some((each) => each.key === line.key) ? lotLines : [...lotLines, line];
-};
+export const withLotLine = (lines: DraftLine[], line: DraftLine): DraftLine[] =>
+  lines.some((each) => each.key === line.key) ? lines : [...lines, line];
 
 export type QtyProblem = 'notNumber' | 'negative' | 'zero';
 
@@ -151,7 +139,7 @@ export const qtyProblemOf = (line: DraftLine): QtyProblem | null => {
   return value === 0 ? 'zero' : null;
 };
 
-/** 인식표(또는 양품 실적)가 말한 것과 실물이 다른가. 막지 않고 보이기만 한다. */
+/** 양품 실적과 실물이 다른가. 막지 않고 보이기만 한다. */
 export const differsFromExpected = (line: DraftLine): boolean => {
   const trimmed = line.qty.trim();
 
@@ -198,7 +186,7 @@ export const destinationOf = (
  * 위치는 받되, 품목이 다른 위치를 보관 위치로 갖고 있으면 적치 완료를 서버가 막는다(그 지시는 적치
  * 화면이 되찾는다).
  *
- * 인식표에 품목이 여럿이면 전부 보관 품목이어야 한다.
+ * 담은 줄의 품목이 여럿이면 전부 보관 품목이어야 한다.
  *
  * `designated` 가 undefined 면 아직 묻는 중이다 - 모르는 채 통과시키면 막아야 할 자리가 잠깐 열린다.
  */
@@ -329,11 +317,8 @@ export const canSubmit = ({
 /**
  * 이 LOT 들을 이 단말이 이미 입고해 큐에 담아 두었는가.
  *
- * 서버 응답에는 아직 안 간 건이 없다. 오프라인에서 같은 인식표를 두 번 스캔하면 둘 다
+ * 서버 응답에는 아직 안 간 건이 없다. 오프라인에서 같은 LOT 을 두 번 스캔하면 둘 다
  * 통과하고, 같은 LOT 이 두 번 재고로 선다.
- *
- * 인식표가 아니라 LOT 으로 센다 - 담기는 본문에 인식표가 없고, 두 번 서면 안 되는 것도
- * 인식표가 아니라 LOT 이다. 같은 LOT 이 다른 인식표에 담겨 와도 걸린다.
  */
 export const queuedForLotsOf = (entries: { body?: unknown }[], lotIds: number[]): number =>
   entries.filter((entry) => {
@@ -347,7 +332,7 @@ export const queuedForLotsOf = (entries: { body?: unknown }[], lotIds: number[])
 /**
  * 입고 전표를 만든다.
  *
- * 원천 문서를 비워 보낸다 - 인식표에서 생산 실적 식별자를 얻을 길이 없고, 계약이 유형과
+ * 원천 문서를 비워 보낸다 - LOT 라벨에서 생산 실적 식별자를 얻을 길이 없고, 계약이 유형과
  * 식별자를 함께 비우는 것을 허용한다. 한쪽만 채우면 없는 행을 가리킨다.
  */
 export const toReceiptDraft = (

@@ -18252,6 +18252,106 @@ dialog.layout-editor-dialog {
 }
 
 /*
+ * 「실사 이력」 ① 실사 목록의 조회 조건 상자 — 다른 조회 묶음과 같은 테두리 상자(omf-all-around#393 · 사용자 지시 2026-12-03).
+ */
+.stock-status-count-filter {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+}
+
+.stock-status-count-filter > .filter-bar {
+  margin-bottom: 0;
+}
+
+/* 「실사 이력」 작은 탭 — 안의 넓은 표가 탭 상자를 넓히지 않고 표 안에서 가로로 넘기게(상세 칸 밖으로 밀려 잘리던 것). */
+.stock-status-count-subtabs,
+.stock-status-count-subtabs > *,
+.stock-status-count-subtabs [role='tabpanel'] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/*
+ * 「실사 이력」 조회 상자의 두 날짜 칸 — 같은 폭, 흐린 문구(「날짜를 선택하세요」) + 달력 아이콘이 잘리지 않는 만큼만(사용자 지시 2026-12-03).
+ * 줄이 좁으면 [조회] · [초기화] 묶음이 다음 줄로 내려간다(조회 줄 `flex-wrap`).
+ */
+.stock-status-count-filter .field-cell.stock-status-count-date {
+  flex: 0 0 auto;
+  width: 12rem;
+  min-width: 0;
+}
+
+.stock-status-count-filter .field-cell.stock-status-count-date > * {
+  width: 100%;
+}
+
+/* 「실사 목록」 제목 옆 건수 — 다른 목록 제목처럼 작은 글씨로 붙인다(omf-all-around#393). */
+.stock-status-count-list-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* 고른 실사 머리 줄 — 작은 탭 막대 바로 위, 항목 | 값 표 아래 왼쪽 안내 · 오른쪽 [차이 조정] · [마감](omf-all-around#393). */
+.stock-status-count-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* 「실사 정보」 제목 줄 — 제목 · 까닭 띠는 왼쪽부터, 단추는 오른쪽 끝. 좁으면 줄바꿈. */
+.stock-status-detail-head.stock-status-count-head-title {
+  justify-content: flex-start;
+}
+
+.stock-status-count-head-actions {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+/* 마감이 막힌 까닭 — 글 길이만큼(안내 띠와 같다), 칸보다 길면 칸 안에서 줄바꿈 · 넘치지 않는다(사용자 지시 2026-12-03). */
+.iqc-inspection-action-note.stock-status-count-head-note {
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 실물 수량 입력칸 — 긴 LOT 번호가 열 폭을 가져가도 흐린 문구(「수량을 입력하세요」)가 다 보이는 폭은 지킨다. */
+.stock-status-count-qty-cell {
+  min-width: 152px;
+}
+
+/* 실사 입력 표 — 열 폭 합보다 좁으면 줄이지 않고 표 안에서 옆으로 구른다(입력칸 흐린 문구가 잘리지 않게). 상세 칸의 `min-width: 0` 규칙보다 무겁게. */
+.list-detail-detail .stock-status-detail-block .wide-table.stock-status-count-input-table table {
+  min-width: var(--col-floor, 0px);
+}
+
+/* 왼쪽 재고 표 「실사」 칸 — 표식을 칸 가운데에. */
+.stock-status-count-cell {
+  text-align: center;
+}
+
+/* 실사 입력 차이 — 모자라면(음수) 빨강. */
+.stock-status-count-variance-minus {
+  color: var(--semantic-error-text);
+  font-weight: 700;
+}
+
+/* 구획은 격자라 자동 열이 표의 최소 폭만큼 커진다 — 열을 칸 폭으로 묶는다. */
+.stock-status-count-subtabs.stock-status-detail-block,
+.stock-status-count-subtabs .stock-status-detail-block {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/*
  * 재고 잔액 표 — 열 폭을 끌어 바꾸면 그 폭을 그대로 따른다(다른 목록과 같다 · 사용자 지시 2026-12-02). 자동 배치는 정한 폭을
  * 무시하고 내용에 맞춰 다시 나눈다. 표 폭은 열 폭 합(`--col-floor`)이고, 칸이 더 넓으면 칸을 채운다.
  */
@@ -18339,13 +18439,15 @@ dialog.layout-editor-dialog {
  */
 .stock-status-balance-table thead th[data-align='center'] .col-head,
 .stock-status-row-detail-table thead th[data-align='center'] .col-head,
-.stock-status-history-table thead th[data-align='center'] .col-head {
+.stock-status-history-table thead th[data-align='center'] .col-head,
+.stock-status-count-table thead th[data-align='center'] .col-head {
   position: relative;
 }
 
 .stock-status-balance-table thead th[data-align='center'] .col-grip,
 .stock-status-row-detail-table thead th[data-align='center'] .col-grip,
-.stock-status-history-table thead th[data-align='center'] .col-grip {
+.stock-status-history-table thead th[data-align='center'] .col-grip,
+.stock-status-count-table thead th[data-align='center'] .col-grip {
   position: absolute;
   top: 50%;
   left: calc(100% + var(--space-1));
@@ -18354,13 +18456,15 @@ dialog.layout-editor-dialog {
 
 .stock-status-balance-table thead th[data-align='center'] > button,
 .stock-status-row-detail-table thead th[data-align='center'] > button,
-.stock-status-history-table thead th[data-align='center'] > button {
+.stock-status-history-table thead th[data-align='center'] > button,
+.stock-status-count-table thead th[data-align='center'] > button {
   padding-inline: 6px;
 }
 
 .stock-status-balance-table thead th[data-align='center'] > button > svg,
 .stock-status-row-detail-table thead th[data-align='center'] > button > svg,
-.stock-status-history-table thead th[data-align='center'] > button > svg {
+.stock-status-history-table thead th[data-align='center'] > button > svg,
+.stock-status-count-table thead th[data-align='center'] > button > svg {
   position: absolute;
   top: 50%;
   right: 12px;
@@ -19553,6 +19657,15 @@ dialog.terminal-map-wizard:has(.terminal-map-matrix) {
   max-width: min(66rem, calc(100vw - 2rem));
 }
 
+/* 어디서든 사용 가능한 단말 체크와 그 아래 안내(omf-all-around#402) — 단말 상세 · 단말 추가 창이 같이 쓴다. */
+.terminal-map-any-process-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
 /* 바닥글 왼쪽 — 둘째 단계의 [이전]. */
 .terminal-map-wizard [class*='_footer_'] > .terminal-map-wizard-back {
   margin-right: auto;
@@ -20726,225 +20839,6 @@ dialog.terminal-map-wizard:has(.terminal-map-matrix) {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
-}
-
-/*
- * ─────────────────────────────────────────────────────────────────────────────
- * P-04-01 Packing 실적 등록 — POP 1024×768
- *
- * ⭐ **머리·스캔 줄·터치 하한은 이미 있는 것을 쓴다** — `.pop-header`·`.pop-title`·
- * `.pop-context`·`.pop-context-right`·`.scan-row`·`.scan-manual`·`.scan-outcome`·
- * `.pane-title`·`.pop-touch-target` 은 먼저 선 POP 화면이 세웠다. 같은 이름을 다시
- * 선언하면 **뒤에 온 선언이 앞 화면의 값을 조용히 바꾼다.**
- *
- * ⛔ **`.pop-shell`·`.pop-panes` 를 쓰지 않는다.** 그쪽은 좌우 두 구획 배치인데 이 화면은
- * 스펙 §3 이 **위아래 네 구획 + 바닥 액션바**로 그려져 있다. 스캔이 «순서»라서 그렇다 —
- * 좌우로 나누면 ①과 ②의 선후가 사라진다.
- * ─────────────────────────────────────────────────────────────────────────────
- */
-
-/*
- * 세로 예산(§3-1) — 헤더 64 + 본문 616 + 액션바 88 = 768, **슬랙 0**.
- * 그래서 셸이 뷰포트 높이를 잡고 **본문만** 남는 높이를 갖는다. 화면 전체가 늘어나면
- * 액션바가 아래로 밀려 [포장 확정]이 화면 밖으로 나간다.
- */
-.packing-shell {
-  box-sizing: border-box;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: var(--space-3);
-  /*
-   * ⛔ **`min-height` 가 아니라 `height` 다.** 최소 높이로 두면 안이 커질 때 셸이 함께 늘어
-   * 액션바가 화면 «밖»으로 나간다 — 담을 것을 다 담고도 [포장 확정]이 보이지 않는다.
-   * 실측으로 그렇게 밀렸다(판정 배너가 떴을 때).
-   *
-   * ⛔ **`vh` 가 아니라 `%` 다.** POP 화면은 `pop-fit` 이 배율(`zoom`)로 줄이는데 `vh` 는 그
-   * 배율을 되돌려 주지 않아, 예산이 배율만큼 짧게 잡히고 바닥이 잘린다(`pop.css` 의 `.pop-ui`
-   * 가 같은 이유로 `%` 다). `html`·`body`·`#root` 가 이미 `height: 100%` 사슬이다.
-   */
-  height: 100%;
-  padding: var(--space-4);
-}
-
-/*
- * ⛔ **행 수를 바꾸지 않는다.** 라벨 모드에서도 헤더·본문·액션바 셋이다(E-4 — 주 액션을
- * 화면 «안»에 유지한다). 한때 두 행으로 줄이고 액션바를 숨겼는데, 라벨 모드에서 되돌아가는
- * 단추가 그 안에 있어 현장 단말의 작업자가 갇혔다(#1092).
- */
-.packing-shell--labels > .packing-body {
-  display: none;
-}
-
-.packing-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-height: 0;
-  /*
-   * 마지막 안전망 — 구획들이 각자의 최소를 더해도 안 들어가는 화면(더 낮은 단말·큰 글꼴)에서는
-   * **본문이** 스크롤한다. 머리와 액션바는 자리를 지킨다. 평소에는 ③ 표가 먼저 삼키므로 여기는
-   * 돌지 않는다(스펙 §3-1).
-   */
-  overflow-y: auto;
-}
-
-/*
- * ⛔ **남는 높이를 «자리»가 아니라 «구획»에 준다.** 행 순서로 주면 배너가 뜨는 순간 자식이
- * 하나 늘어 남는 높이가 ② 스캔 칸으로 옮겨 가고, ③ 포장 구성이 화면 아래로 밀린다 —
- * 실측으로 그렇게 깨졌다.
- */
-.packing-body > .packing-compose {
-  flex: 1 1 auto;
-}
-
-/*
- * ② 아래 판정 자리 — **배너가 없어도 자리를 비워 둔다.** 뜰 때마다 아래가 밀리면 담긴 줄을
- * 누르려던 손가락이 빗나간다(스펙 §3 의 ② 구획 안이다).
- */
-.packing-verdict {
-  min-height: 48px;
-}
-
-/*
- * ①·② 스캔 구획 — 예산이 88씩이다(§3-1). 안내는 «한 줄»로 두고 대체 경로 버튼은 스캔 줄에
- * 함께 세운다. 여기서 한 줄이 늘 때마다 ③ 포장 구성이 그만큼 줄어 표가 접힌다.
- */
-.packing-scan > .field-note {
-  margin-block: var(--space-1) 0;
-}
-
-/*
- * ③ 포장 구성 — **표는 왼쪽, 수량 키패드는 오른쪽.** 세로로 쌓으면 예산이 깨진다.
- * `minmax(0, …)` 이 없으면 표의 내용이 열 폭을 밀어 키패드가 화면 밖으로 나간다.
- */
-.packing-compose {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
-  gap: var(--space-4);
-  align-items: stretch;
-  min-height: 0;
-  /*
-   * ⛔ **구획 밖으로 흘러나오지 않게 막는다.** 짧은 화면에서 표가 자기 자리보다 커지면 아래
-   * 구획(④ 진행)과 액션바 «위에 겹쳐 그려진다» — 화면은 멀쩡해 보이는데 확정 버튼이 글자에
-   * 덮여 눌리지 않는다. 넘치는 것은 표 자신이 스크롤로 삼킨다.
-   */
-  overflow: hidden;
-}
-
-.packing-compose-main {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: var(--space-2);
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* 포장 번호 — 표제 옆에 값으로 선다(스펙 ③ 「포장 단위 CTN-…」). */
-.packing-unit-no {
-  margin: 0;
-  font: var(--type-body-lg);
-  letter-spacing: var(--type-body-lg-tracking);
-  color: var(--on-surface-muted);
-}
-
-/* 구획 표제와 유형 선택이 한 줄에 — 스펙 ③ 의 「포장 단위 … 유형 [ ▾ ]」 줄이다. */
-.packing-compose-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.packing-compose-head > .pane-title {
-  margin: 0;
-}
-
-.packing-keypad {
-  display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  min-height: 0;
-  overflow-y: auto;
-}
-
-/*
- * 친 값을 보이는 한 줄 — 키패드 «위»에 둔다. 아래에 두면 키를 누르는 손이 값을 가린다.
- * 세로 88 안에서 캡션·값·남은 수량이 한 줄로 선다.
- */
-.packing-qty-readout {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.packing-qty-caption {
-  font: var(--type-body-sm);
-  letter-spacing: var(--type-body-sm-tracking);
-  color: var(--on-surface-muted);
-}
-
-/* 값은 크게 — 장갑 낀 손이 키패드를 보는 거리에서 읽힌다. */
-.packing-qty-value {
-  margin-inline-end: auto;
-  font: var(--type-title-lg);
-  letter-spacing: var(--type-title-lg-tracking);
-  font-variant-numeric: tabular-nums;
-}
-
-.packing-qty-room {
-  font: var(--type-body-sm);
-  letter-spacing: var(--type-body-sm-tracking);
-  color: var(--on-surface-muted);
-}
-
-/*
- * ⭐ **③ 구획 «안에서» 스크롤한다**(§3-1). 화면 전체가 스크롤하면 액션바가 밀려 담을 것을
- * 다 담고도 확정할 수 없는 상태가 된다.
- */
-.packing-contents {
-  /*
-   * 바닥을 둔다 — 표가 0까지 눌리면 「담긴 것이 없습니다」가 잘려 **아무 말도 없는 빈 칸**이
-   * 된다. 담긴 것이 없는 것과 화면이 덜 그려진 것을 사용자가 구분할 수 없게 된다.
-   */
-  min-height: 4.5rem;
-  overflow-y: auto;
-}
-
-/* 합계는 표 바로 아래 붙는다 — 떨어뜨리면 어느 표의 합인지 눈이 다시 찾는다. */
-.packing-total {
-  margin: var(--space-2) 0 0;
-  font: var(--type-title-sm);
-  letter-spacing: var(--type-title-sm-tracking);
-  text-align: end;
-}
-
-/* ④ 진행 — 상시 사실이라 배너가 아니라 글자로 둔다(「예상 N」이 없어 막대도 없다). */
-.packing-progress {
-  display: flex;
-  gap: var(--space-5);
-  font: var(--type-body-lg);
-  letter-spacing: var(--type-body-lg-tracking);
-  color: var(--on-surface-muted);
-}
-
-/* 액션바 88 — 오른쪽 끝에 [다시 스캔] [포장 확정]. 잠긴 사유는 그 왼쪽에 선다. */
-.packing-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  min-height: 88px;
-  border-top: 1px solid var(--outline-variant, currentColor);
-}
-
-/* 사유가 버튼을 밀어내지 않게 남는 폭만 쓴다 — 버튼 자리가 흔들리면 손가락이 빗나간다. */
-.packing-lock {
-  flex: 1;
-  margin: 0;
-  font: var(--type-body-sm);
-  letter-spacing: var(--type-body-sm-tracking);
-  color: var(--on-surface-muted);
 }
 
 /* ---------------------------------------------------------------------------
@@ -39566,6 +39460,38 @@ body:has(
   color: var(--semantic-success);
 }
 
+/* W-01-14 [수정] 창 [나누기](사용자 2026-12-02, POP 과 같은 안 C) — 나눈 뒤 모습을 한 줄로. */
+.mlot-divide-after {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.mlot-divide-title {
+  font-weight: 600;
+}
+
+.mlot-divide-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+}
+
+.mlot-divide-piece {
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mlot-divide-sum {
+  margin-left: auto;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+
 .mlot-issue-summary {
   display: grid;
   gap: var(--space-1);
@@ -46340,6 +46266,24 @@ dialog:not(.pop-ui *, .dash-tab *, .dash-tabs *, .dash-eq-all-dialog, :has(.dash
   text-align: center !important;
 }
 
+/*
+ * 현황 관리 「실사 이력」의 실사 목록 · 왼쪽 「재고 잔액 목록」 · 오른쪽 재고 정보의 LOT별 재고 · 처리 대기 표 — 본문칸도 모두 가운데(omf-all-around#393 · 사용자 지시 2026-12-03).
+ * 위 「본문칸 왼쪽」 규칙보다 무거워야 이긴다(계측기 마스터 목록과 같은 방식).
+ */
+[data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
+  main
+  :is(.stock-status-count-table, .stock-status-balance-table, .stock-status-row-detail-table):is(
+      .stock-status-count-table, .stock-status-balance-table, .stock-status-row-detail-table
+    ):is(.stock-status-count-table, .stock-status-balance-table, .stock-status-row-detail-table):is(
+      .stock-status-count-table, .stock-status-balance-table, .stock-status-row-detail-table
+    )
+  table
+  > tbody
+  > tr
+  > td {
+  text-align: center !important;
+}
+
 /* 정보 표시 팝업 공용 상자 · 표(patterns/info-facts.tsx · #360) */
 /*
  * 정보 표시 팝업(입력란 없음)의 상세 정보 상자 — 팝업 디자인 시안 2026-11-27 「3. 정보 표시 팝업」(omf-all-around#360).
@@ -48305,6 +48249,31 @@ dialog[class*='dialog-icon-'] [class*='_header_'] > [class*='_title_'] {
   --dialog-title-icon: 'edit';
 }
 
+/* 실사 이력 — 여는 단추 [실사 이력]과 같은 그림(사용자 지시 2026-12-03). */
+.dialog-icon-count-history {
+  --dialog-title-icon: 'history';
+}
+
+/* 실사 개시 — 여는 단추 [실사 개시]의 클립보드 · 체크와 같은 그림(omf-all-around#393 · 사용자 지시 2026-12-03). */
+.dialog-icon-count-open {
+  --dialog-title-icon: 'assignment_turned_in';
+}
+
+/*
+ * 실사 개시 창 — 이름 옆 ⓘ 가 붙은 필수 창고 칸도 고르기 전에는 다른 필수 칸(실사 유형 · 계획일)과 같은 연한 빨간 바탕
+ * (재고조정 창의 필수 칸과 같다 · 사용자 지시 2026-12-03). 공용 규칙은 이름 바로 안의 * 만 보아 ⓘ 라벨을 놓친다.
+ */
+dialog.stock-status-count-open-dialog
+  .field-cell:has(> .info-label .required-mark)
+  button[role='combobox']:not(:disabled):has(> [class*='_placeholder_']) {
+  background: var(--semantic-error-container);
+}
+
+/* 블라인드 실사 확인칸 — 칸 격자 위 한 줄, 왼쪽 맞춤. */
+.stocktaking-open-blind-row {
+  margin-bottom: var(--space-3);
+}
+
 .dialog-icon-send {
   --dialog-title-icon: 'send';
 }
@@ -48880,14 +48849,6 @@ dialog.stock-adjust-dialog {
   align-items: center;
   gap: var(--space-2);
   margin-left: auto;
-}
-
-/* 라벨 | [재고조정] 사이 세로 구분선 — 라벨이 있을 때만(사용자 지시 2026-12-03). */
-.stock-adjust-list-divider {
-  align-self: stretch;
-  width: 1px;
-  margin: var(--space-1) var(--space-1);
-  background: var(--outline-variant);
 }
 
 .stock-adjust-history tbody tr:has([data-matched='true']) > td {
@@ -49702,4 +49663,31 @@ dialog.stock-rejected-dialog {
   flex-direction: column;
   gap: var(--space-3);
   padding-top: var(--space-3);
+}
+
+/* 정보 탭 「실사 입력」(위치별) — 왼쪽에서 고른 줄의 LOT 을 굵게 · 강조색으로(그 위치의 다른 줄과 가른다 · 사용자 지시 2026-12-03). */
+.stock-status-count-input-table .stock-status-count-focus {
+  font-weight: 600;
+  color: var(--primary-text);
+}
+
+/* [실사 이력] 창 — 재고조정 창 · 일괄 폐기 창과 같은 넓은 창(사용자 지시 2026-12-03). 실사 목록 표는 창 폭에 맞춘다. */
+dialog.stock-status-count-history-dialog {
+  width: min(80rem, calc(100vw - var(--space-8)));
+  max-width: min(80rem, calc(100vw - var(--space-8)));
+}
+
+dialog.stock-status-count-history-dialog .wide-table table {
+  min-width: 0;
+}
+
+dialog.stock-status-count-history-dialog .stock-status-detail-block,
+dialog.stock-status-count-history-dialog .stock-status-count-filter {
+  min-width: 0;
+  max-width: 100%;
+}
+
+dialog.stock-status-count-history-dialog .wide-table {
+  max-width: 100%;
+  overflow-x: auto;
 }

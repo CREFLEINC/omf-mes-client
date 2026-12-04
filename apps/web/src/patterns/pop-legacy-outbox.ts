@@ -8,19 +8,20 @@ import { runRequest, toApiError } from './request';
 /**
  * 없앤 POP 화면이 남긴 오프라인 큐를 비운다(omf-all-around#293).
  *
- * 생산 포장(P-02-08)·PQC 제품 검사(P-02-13) 화면은 확정을 단말 저장소에 담고 «그 화면이 떠 있을 때»
+ * PQC 제품 검사(P-02-13) 화면은 확정을 단말 저장소에 담고 «그 화면이 떠 있을 때»
  * 보냈다. 화면을 없앤 뒤에는 보낼 곳이 없어, 배포 때 단말에 남아 있던 확정이 조용히 사라진다 —
  * 작업자는 이미 「저장했습니다」를 봤다. POP 이 켜져 있는 동안 여기서 같은 멱등 키로 마저 보낸다.
  *
  * - 서버가 받았거나 거부한 건은 내린다(거부는 다시 보내도 풀리지 않는다 — 공유계약 C-2).
  * - 통신·일시 장애는 그 건부터 남겨 두고, 인증(401)은 그 건만 남겨 두고 다음 기회(연결 회복·다시 켜기)에 보낸다.
  * - 모양이 깨진 건은 버린다 — 남기면 그 뒤의 정상 건까지 막는다.
+ *
+ * 생산 포장(P-02-08) 큐(`omf-mes.packing-work.outbox`)는 보내지 않고 지운다 — 서버가 포장(HU) 경로를 걷어 냈다
+ * (사용자 결정 2026-12-03).
  */
 
 type Client = ApiClient['client'];
 type InspectionResultCreate = components['schemas']['InspectionResultCreate'];
-type HandlingUnitCreate = components['schemas']['HandlingUnitCreate'];
-type HandlingUnitPack = components['schemas']['HandlingUnitPack'];
 
 interface LegacyQueue<Entry> {
   storageKey: string;
@@ -84,57 +85,6 @@ export const pqcQueue: LegacyQueue<PqcEntry> = {
     ),
 };
 
-type PackingEntry =
-  | (Attributed & { kind: 'pack'; handlingUnitId: number; body: HandlingUnitPack })
-  | (Attributed & { kind: 'create'; body: HandlingUnitCreate });
-
-/**
- * 생산 포장 큐(`omf-mes.packing-work.outbox`). `kind` 가 없으면 그보다 앞선 판(포장 생성)이 담은 것이다.
- * 확정은 시각 두 칸이 없으면 보내지 않는다 — 서버가 받은 때로 잡히면 원장이 두 건이 된다(C-8).
- */
-export const packingQueue: LegacyQueue<PackingEntry> = {
-  storageKey: 'omf-mes.packing-work.outbox',
-  parse: (value) => {
-    const entry = record(value);
-    const body = record(entry?.body);
-    const attributed = entry === null ? null : attributionOf(entry);
-
-    if (attributed === null || body === null) return null;
-    if (!Array.isArray(body.contents) || body.contents.length === 0) return null;
-
-    if (entry?.kind === 'pack') {
-      if (typeof entry.handlingUnitId !== 'number') return null;
-      if (!filled(body.businessDate) || !filled(body.occurredAt)) return null;
-
-      return {
-        ...attributed,
-        kind: 'pack',
-        handlingUnitId: entry.handlingUnitId,
-        body: body as unknown as HandlingUnitPack,
-      };
-    }
-
-    if (entry?.kind !== undefined && entry.kind !== 'create') return null;
-    if (!filled(body.handlingUnitTypeCode)) return null;
-
-    return { ...attributed, kind: 'create', body: body as unknown as HandlingUnitCreate };
-  },
-  send: (client, entry) =>
-    entry.kind === 'pack'
-      ? runRequest(() =>
-          client.POST('/inventory/handling-units/{handlingUnitId}:pack', {
-            params: { path: { handlingUnitId: entry.handlingUnitId }, header: headerOf(entry) },
-            body: entry.body,
-          }),
-        )
-      : runRequest(() =>
-          client.POST('/inventory/handling-units', {
-            params: { header: headerOf(entry) },
-            body: entry.body,
-          }),
-        ),
-};
-
 const readQueue = (storageKey: string): unknown[] => {
   try {
     const raw = globalThis.localStorage.getItem(storageKey);
@@ -168,6 +118,21 @@ const failureOf = (error: unknown): 'wait' | 'keep' | 'drop' => {
   if (apiError.kind === 'http' && apiError.status === 401) return 'keep';
 
   return isRejected(error) ? 'drop' : 'wait';
+};
+
+/**
+ * 보낼 곳이 없어진 큐 — 단말 저장소에서 지운다(사용자 결정 2026-12-03). 남겨 두면 저장소에 영영 남는다.
+ */
+export const RETIRED_QUEUE_KEYS: readonly string[] = ['omf-mes.packing-work.outbox'];
+
+export const forgetRetiredQueues = (): void => {
+  for (const storageKey of RETIRED_QUEUE_KEYS) {
+    try {
+      globalThis.localStorage.removeItem(storageKey);
+    } catch {
+      /* 저장소를 못 쓰면 다음에 켤 때 다시 지운다. */
+    }
+  }
 };
 
 /** 큐 하나를 앞에서부터 한 건씩 보낸다. */
@@ -217,16 +182,18 @@ export const useLegacyOutboxDrain = (registered: boolean): void => {
   const draining = useRef(false);
 
   useEffect(() => {
+    forgetRetiredQueues();
+  }, []);
+
+  useEffect(() => {
     if (!registered) return;
 
     const drain = (): void => {
       if (draining.current) return;
       draining.current = true;
-      void drainLegacyQueue(client, pqcQueue)
-        .then(() => drainLegacyQueue(client, packingQueue))
-        .finally(() => {
-          draining.current = false;
-        });
+      void drainLegacyQueue(client, pqcQueue).finally(() => {
+        draining.current = false;
+      });
     };
 
     drain();

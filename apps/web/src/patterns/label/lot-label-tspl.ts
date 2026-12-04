@@ -1,5 +1,5 @@
 /**
- * 자재 LOT 라벨 — **POP 이 80 × 30 mm 규격으로 직접 짠다**(사용자 지시 2026-09-14).
+ * 자재 LOT 라벨 — **POP 이 큰 용지(80 × 40 mm)에 직접 짠다**(사용자 지시 2026-09-14 · 80 × 40 은 2026-12-03).
  *
  * ⭐ **왜 서버가 그린 것을 쓰지 않는가.** 서버 렌디션은 100 × 60 mm 좌표로 고정돼 있어, 현장에
  *   걸린 80 × 30 mm 라벨지에서는 QR 과 오른쪽·아래 줄이 라벨지 밖으로 나갔다(실기 HT800
@@ -26,8 +26,12 @@ import { tsplBitmapCommand } from './tspl-bitmap';
 /** 203 dpi 를 그대로 나눈 점 수. */
 const dots = (millimetres: number): number => Math.round((millimetres / 25.4) * 203);
 
+/**
+ * 큰 용지 80 × 40 mm(사용자 지시 2026-12-03 — 현장 라벨지 실측 80 × 40, 이형지 82.6). 자재 · 생산 LOT 라벨이 쓴다.
+ * ⚠ 그전 판은 80 × 30 좌표를 80 × 40 라벨지에 찍었다 — 아래 10 mm 가 비었다.
+ */
 const WIDTH = dots(80);
-const HEIGHT = dots(30);
+const HEIGHT = dots(40);
 /**
  * 사방 4 mm 는 비운다.
  *
@@ -80,10 +84,34 @@ const qrModules = (content: string): number => {
 };
 
 /** QR 한 변의 점 수(4 점 칸). */
-const qrSide = (content: string): number => qrModules(content) * QR_CELL;
+const qrSide = (content: string, cell: number): number => qrModules(content) * cell;
 
 /** 한 장의 첫 줄들 — 대지·갭·방향은 셸이 그 단말 용지로 갈아 끼운다(위 ⛔). */
-const HEADER = ['SIZE 80 mm,30 mm', 'GAP 2 mm,0 mm', 'DIRECTION 1', 'REFERENCE 0,0', 'CLS'];
+const HEADER = ['SIZE 80 mm,40 mm', 'GAP 2 mm,0 mm', 'DIRECTION 1', 'REFERENCE 0,0', 'CLS'];
+
+/**
+ * 라벨지 크기(mm). 라벨 용지는 두 가지다(사용자 결정 2026-12-03) — 큰 것 80 × 40(자재 · 생산 LOT)과
+ * 작은 것 50 × 30(위치 라벨). 한 단말이 두 용지를 함께 찍는 일은 omf-all-around#399 에서 다룬다.
+ *
+ * ⚠ 여백(`LEFT` · `RIGHT` · `TOP` · `BOTTOM`)은 용지가 달라도 같다 — HT800 실기에서 맞춘 값이다.
+ */
+export interface LabelPaper {
+  widthMm: number;
+  heightMm: number;
+  /** QR 한 칸 점 수 — 세로가 넉넉한 큰 용지는 크게 찍어 멀리서도 읽히게 한다. */
+  qrCell: number;
+}
+
+/** 큰 용지 — 이 파일의 기본값이다. */
+export const LARGE_LABEL_PAPER: LabelPaper = { widthMm: 80, heightMm: 40, qrCell: 6 };
+
+/** 작은 용지 — 위치 라벨이 쓴다. */
+export const SMALL_LABEL_PAPER: LabelPaper = { widthMm: 50, heightMm: 30, qrCell: QR_CELL };
+
+const headerOf = (paper: LabelPaper): string[] =>
+  paper.widthMm === LARGE_LABEL_PAPER.widthMm && paper.heightMm === LARGE_LABEL_PAPER.heightMm
+    ? HEADER
+    : [`SIZE ${String(paper.widthMm)} mm,${String(paper.heightMm)} mm`, ...HEADER.slice(1)];
 
 const qrCommand = (qr: { x: number; y: number; cell: number; content: string }): string =>
   `QRCODE ${String(qr.x)},${String(qr.y)},M,${String(qr.cell)},A,0,M2,"${escapeTspl(qr.content)}"`;
@@ -154,7 +182,7 @@ export interface LotLabelRow {
 }
 
 /**
- * 80 × 30 mm 한 장 — **여백·QR 자리·글줄 칸은 여기가 정본이다.**
+ * 한 장(기본 큰 용지 80 × 40 · 위치 라벨은 작은 용지 50 × 30) — **여백·QR 자리·글줄 칸은 여기가 정본이다.**
  *
  * ⭐ **라벨 종류가 달라도 배치는 같다**(사용자 지시 2026-09-16 — 생산 LOT 라벨을 「테스트 용지
  *   인쇄와 동일한 본문 배치」로). 위 상수들은 HT800 실기에서 사진을 보며 맞춘 값이라, 종류마다
@@ -182,20 +210,26 @@ export interface LotLabelLayout {
 }
 
 /**
- * 80 × 30 mm 한 장의 **자리** — TSPL 명령과 저장용 그림이 같은 자리를 쓴다.
+ * 한 장(`paper`)의 **자리** — TSPL 명령과 저장용 그림이 같은 자리를 쓴다.
  *
  * ⭐ 명령(`buildLotLabel`)과 그림(포장 라벨 `packing-label-image`)이 자리를 따로 셈하면
  *   「종이와 그림」이 갈린다(사용자 지시 2026-09-17 — 그림도 종이와 같은 배치로).
  */
-export const layoutLotLabel = (rows: readonly LotLabelRow[], qrContent: string): LotLabelLayout => {
-  const side = qrSide(qrContent);
-  const qrX = WIDTH - RIGHT - side;
-  const qrY = Math.round((HEIGHT - side) / 2) - SHIFT_UP;
+export const layoutLotLabel = (
+  rows: readonly LotLabelRow[],
+  qrContent: string,
+  paper: LabelPaper = LARGE_LABEL_PAPER,
+): LotLabelLayout => {
+  const width = dots(paper.widthMm);
+  const height = dots(paper.heightMm);
+  const side = qrSide(qrContent, paper.qrCell);
+  const qrX = width - RIGHT - side;
+  const qrY = Math.round((height - side) / 2) - SHIFT_UP;
   const column = qrX - LEFT - dots(2);
 
   /* 남는 세로 공간을 줄 사이에 고르게 나눈다 — 위아래 여백 안에서 끝난다. */
   const used = rows.reduce((sum, row) => sum + lineHeight(row.point), 0);
-  const spacing = Math.floor((HEIGHT - TOP - BOTTOM - used) / Math.max(rows.length - 1, 1));
+  const spacing = Math.floor((height - TOP - BOTTOM - used) / Math.max(rows.length - 1, 1));
 
   let y = TOP;
   const texts = rows.map((row) => {
@@ -206,17 +240,21 @@ export const layoutLotLabel = (rows: readonly LotLabelRow[], qrContent: string):
   });
 
   return {
-    width: WIDTH,
-    height: HEIGHT,
+    width,
+    height,
     texts,
-    qr: { x: qrX, y: qrY, side, cell: QR_CELL, content: qrContent },
+    qr: { x: qrX, y: qrY, side, cell: paper.qrCell, content: qrContent },
   };
 };
 
-export const buildLotLabel = (rows: readonly LotLabelRow[], qrContent: string): string => {
-  const { texts, qr } = layoutLotLabel(rows, qrContent);
+export const buildLotLabel = (
+  rows: readonly LotLabelRow[],
+  qrContent: string,
+  paper: LabelPaper = LARGE_LABEL_PAPER,
+): string => {
+  const { texts, qr } = layoutLotLabel(rows, qrContent, paper);
 
-  return [...HEADER, ...texts.map(text), qrCommand(qr), 'PRINT 1,1', ''].join('\r\n');
+  return [...headerOf(paper), ...texts.map(text), qrCommand(qr), 'PRINT 1,1', ''].join('\r\n');
 };
 
 /** 글 한 줄을 `fontPx` 높이로 그린 점판. 그릴 수 없으면 `null` — 그 줄은 TEXT(`?`)로 남는다. */
@@ -234,6 +272,8 @@ export interface LotLabelBytesOptions {
    *    자재 LOT 라벨도 그림을 쓰지만 이 함수가 아니라 자기 배치(`buildMaterialLotLabelBytes`)로 간다.
    */
   rasterizeNonAscii?: LotLabelRasterizer;
+  /** 라벨지 크기. 없으면 큰 용지(`LARGE_LABEL_PAPER`). */
+  paper?: LabelPaper;
 }
 
 const NON_ASCII = /[^\x20-\x7e]/u;
@@ -271,7 +311,7 @@ const rasterizeInColumn = (
 };
 
 /**
- * 80 × 30 mm 한 장을 **바이트로** 짠다 — `rasterizeNonAscii` 가 없거나 모든 줄이 ASCII 면
+ * 한 장(`paper`)을 **바이트로** 짠다 — `rasterizeNonAscii` 가 없거나 모든 줄이 ASCII 면
  * `buildLotLabel` 을 인코딩한 것과 **바이트까지 같다.**
  *
  * ⭐ 그림으로 바뀌는 것은 ASCII 밖 글자가 든 **그 줄만**이다. 여백·줄 자리·QR·TEXT 줄은
@@ -286,13 +326,14 @@ export const buildLotLabelBytes = (
   options: LotLabelBytesOptions = {},
 ): Uint8Array => {
   const rasterize = options.rasterizeNonAscii;
+  const paper = options.paper ?? LARGE_LABEL_PAPER;
 
-  if (rasterize === undefined) return encodeAscii(buildLotLabel(rows, qrContent));
+  if (rasterize === undefined) return encodeAscii(buildLotLabel(rows, qrContent, paper));
 
-  const { texts, qr } = layoutLotLabel(rows, qrContent);
+  const { texts, qr } = layoutLotLabel(rows, qrContent, paper);
   /* 글줄 칸의 폭 — `layoutLotLabel` 의 `column` 과 같은 식이다. */
   const available = qr.x - LEFT - dots(2);
-  const parts: Uint8Array[] = [encodeAscii([...HEADER, ''].join('\r\n'))];
+  const parts: Uint8Array[] = [encodeAscii([...headerOf(paper), ''].join('\r\n'))];
 
   texts.forEach((line, index) => {
     /* 그림은 «자르기 전» 글로 그린다 — TEXT 용 자르기는 내장 글꼴 폭 어림이라 한글에 맞지 않는다. */
@@ -430,27 +471,30 @@ export type MaterialLotLabelMeasure = (content: string, point: number) => number
 const measureText: MaterialLotLabelMeasure = (content, point) => Math.ceil(widthAt(content, point));
 
 /**
- * 자재 LOT 라벨 QR 한 칸 — **5 점**. LOT 번호(30자 안팎)면 버전 3 · 29칸이라 한 변 145 점(약 18 mm)
- * 이다(승인 도면 2026-10-24). 다른 라벨의 4 점(`QR_CELL`)보다 크게 찍어 멀리서도 읽히게 한다.
+ * 자재 LOT 라벨 QR 한 칸 — 큰 용지의 **6 점**. LOT 번호(30자 안팎)면 버전 3 · 29칸이라 한 변 174 점
+ * (약 22 mm)이다. 80 × 30 판(2026-10-24 승인 도면)은 5 점 · 18 mm 였고, 80 × 40 으로 늘어난 세로만큼
+ * 키웠다(사용자 지시 2026-12-03). 위치 라벨의 4 점(`QR_CELL`)보다 크게 찍어 멀리서도 읽히게 한다.
  *
- * ⚠ 5 점으로 세로 칸(위 2 mm ~ 아래 6 mm, 176 점)을 넘는 긴 내용(버전 5 이상 · 63자 이상)이면
- *   4 점으로 내린다 — 현장 스캐너가 읽는 값이고, 여백을 넘기지 않는 쪽을 고른다.
+ * ⚠ 6 점으로 세로 칸(위 2 mm ~ 아래 6 mm, 256 점)을 넘는 긴 내용이면 4 점으로 내린다 — 현장 스캐너가
+ *   읽는 값이고, 여백을 넘기지 않는 쪽을 고른다.
  */
-const MATERIAL_QR_CELL = 5;
+const MATERIAL_QR_CELL = LARGE_LABEL_PAPER.qrCell;
 
 /**
  * 줄마다 바라는 크기(pt). 칸을 넘치면 7pt 까지 줄이고 그래도 넘치면 자른다.
  *
  * 품번·수량은 현장이 먼저 읽는 줄이라 크게, LOT 번호는 QR 이 싣고 사람은 대조만 하므로 작게
  * 둔다(승인 도면 2026-10-24). 내장 글꼴 `"0"` 은 원래 굵은 글꼴이라 품번에 굵기를 따로 주지 않는다.
+ *
+ * ⭐ 80 × 40 에서 줄마다 한두 pt 키웠다(사용자 지시 2026-12-03). 줄 구성 · 순서는 승인 도면 그대로다.
  */
 const MATERIAL_POINT: Record<MaterialLotLabelField, number> = {
-  itemCode: 14,
-  issueSeq: 8,
-  itemName: 9,
-  qty: 14,
-  receipt: 8,
-  supplier: 8,
+  itemCode: 16,
+  issueSeq: 9,
+  itemName: 10,
+  qty: 16,
+  receipt: 9,
+  supplier: 9,
   lotNo: 8,
 };
 
@@ -563,14 +607,14 @@ const fitLotNoLine = (
 };
 
 /**
- * 자재 LOT 라벨 80 × 30 mm 한 장의 **자리** — TSPL 명령(`buildMaterialLotLabel`·`…Bytes`)과 화면
+ * 자재 LOT 라벨 80 × 40 mm 한 장의 **자리** — TSPL 명령(`buildMaterialLotLabel`·`…Bytes`)과 화면
  * 미리보기가 같은 자리를 쓴다.
  *
  * ```
- * ┌────┐ ITEM-0001 (품번 14pt)                      #1  ← 회차 8pt
- * │ QR │ 품명 (9pt)
- * │18mm│ 1,500 EA (수량 14pt)          입하 2026-10-22  ← 입하 8pt · 오른쪽 끝 · 바닥 맞춤
- * └────┘ 공급처 (100000) (8pt)
+ * ┌────┐ ITEM-0001 (품번 16pt)                      #1  ← 회차 9pt
+ * │ QR │ 품명 (10pt)
+ * │22mm│ 1,500 EA (수량 16pt)          봉지 10 × 150  ← 패키징 9pt · 오른쪽 끝 · 바닥 맞춤
+ * └────┘ 공급처 (100000) (9pt)
  *        ITEM-0001|1500|261022|100000|0001 (LOT 8pt)
  * ```
  *
@@ -674,7 +718,11 @@ export const layoutMaterialLotLabel = (
       {
         field: each.field,
         x: left,
-        y,
+        /*
+         * 칸에 맞춰 줄었으면 바닥을 그 줄 바닥에 맞춘다 — 오른쪽 맞춤 글(`hang`)과 같은 규칙이다. 80 × 40 에서
+         * 수량(16pt)이 패키징 글에 밀려 줄면 두 글의 바닥이 어긋났다.
+         */
+        y: y + lineHeight(each.point) - lineHeight(fitted.point),
         point: fitted.point,
         content: fitted.content,
         width: fitted.width,

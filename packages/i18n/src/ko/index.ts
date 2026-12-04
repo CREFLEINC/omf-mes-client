@@ -127,14 +127,12 @@ import { judgmentConfirm } from './judgment-confirm';
 import { expeditedShipment } from './expedited-shipment';
 import { shipmentConfirm } from './shipment-confirm';
 import { poChangeReview } from './po-change-review';
-import { packingResult } from './packing-result';
 import { repairRoundtrip } from './repair-roundtrip';
 import { productPicking } from './product-picking';
 import { productReceipt } from './product-receipt';
 import { inboundReceipt } from './inbound-receipt';
 import { inboundClose } from './inbound-close';
 import { iqcInboundLot } from './iqc-inbound-lot';
-import { packingRepack } from './packing-repack';
 import { putaway } from './putaway';
 import { recycleEntry } from './recycle-entry';
 import { inboundVariance } from './inbound-variance';
@@ -166,9 +164,6 @@ import { productionIssue } from './production-issue';
 import { fieldReturn } from './field-return';
 import { popMaterialLotLabel } from './pop-material-lot-label';
 import { reworkResultRegister } from './rework-result-register';
-import { shippingPackingLabel } from './shipping-packing-label';
-import { shippingUnit } from './shipping-unit';
-import { repackLabelIssue } from './repack-label-issue';
 import { runningChange } from './running-change';
 import { workHoldRegister } from './work-hold-register';
 import { shopfloorReceipt } from './shopfloor-receipt';
@@ -298,7 +293,6 @@ export const ko = {
   inboundReceipt,
   inboundClose,
   iqcInboundLot,
-  packingRepack,
   putaway,
   recycleEntry,
   inboundVariance,
@@ -333,12 +327,8 @@ export const ko = {
   workStart,
   workPrecheckGate,
   reworkResultRegister,
-  shippingPackingLabel,
-  shippingUnit,
-  repackLabelIssue,
   runningChange,
   workHoldRegister,
-  packingResult,
   shopfloorReceipt,
   stockTransfer,
   physicalCount,

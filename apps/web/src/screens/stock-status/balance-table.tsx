@@ -87,6 +87,7 @@ const WIDTH = {
   ownership: '128px',
   lastTransactionAt: '168px',
   inboundLot: '168px',
+  count: '96px',
 } as const;
 
 export interface BalanceColumnDeps {
@@ -110,11 +111,23 @@ export interface BalanceColumnDeps {
    */
   pickedRowKey?: string | null;
   onPickRow?: (row: BalanceView) => void;
+  /**
+   * 「실사」 칸(omf-all-around#393) — 진행 중 실사를 골랐을 때만 화면이 넘긴다. 품목명(LOT별은 LOT) 다음에 선다.
+   */
+  countCell?: (row: BalanceView) => ReactNode;
+  /**
+   * 블라인드 실사가 진행 중인 창고의 줄인가(명세 2장 · PR #1881 리뷰) — 그 줄의 보유 · 가용 · 보류 칸에 수량 대신 「블라인드」
+   * 표식을 낸다. 조회 조건의 창고와 상관없이 줄의 창고로 가른다. 판정 전 · 실패면 화면이 참을 돌려준다(가리는 쪽).
+   */
+  isRowBlind?: (row: BalanceView) => boolean;
+  /** 지금 쪽에 가린 줄이 있는가 — 있으면 수량 열 정렬을 닫는다(정렬 순서로 가린 수량이 드러난다). */
+  hasBlindRow?: boolean;
 }
 
 /** 품목별 · 위치별 줄의 식별 — 같은 품목이 위치마다 따로 선다. */
+/* 위치별 줄은 위치 · 품목 · LOT 하나다 — LOT 이 빠지면 같은 위치 · 품목의 LOT 줄이 함께 골라진다(omf-all-around#393). */
 export const balanceRowKey = (row: BalanceView): string =>
-  `${String(row.itemId)}:${row.locationId === null ? '' : String(row.locationId)}`;
+  `${String(row.itemId)}:${row.locationId === null ? '' : String(row.locationId)}:${row.lotId === null ? '' : String(row.lotId)}`;
 
 /** 값이 없는 칸은 비워 두지 않는다 — 자료가 없는 것인지 화면이 빠뜨린 것인지 구분되지 않는다. */
 const orEmptyMark = (value: string | null): ReactNode => value ?? t.values.empty;
@@ -166,6 +179,9 @@ export const locationLabelOf = (row: BalanceView, locationLookup?: ReferenceSour
 /** 목록 칸은 모두 가운데 정렬한다(사용자 지시 2026-12-02 「목록도 중앙 정렬」).  */
 const QTY_ALIGN = 'center' as const;
 
+/** 블라인드 실사 동안 가리는 수량 칸(명세 2장 — 보유 · 가용 · 보류). */
+const QUANTITY_KEYS: ReadonlySet<string> = new Set(['onHandQty', 'availableQty', 'blockedQty']);
+
 /**
  * 보기마다의 열 구성. **부품 밖으로 내보내 열 폭 합과 정렬 가능한 열을 값으로 검사한다.**
  *
@@ -183,6 +199,9 @@ export const buildBalanceColumns = ({
   onFilterInboundLot,
   pickedRowKey = null,
   onPickRow,
+  countCell,
+  isRowBlind,
+  hasBlindRow = false,
 }: BalanceColumnDeps): Column<BalanceView>[] => {
   /*
    * **번호를 문자열로 바꾸는 자리가 없다**(#44). 이름으로 풀 수 없는 세 갈래(미도착·목록에
@@ -326,10 +345,24 @@ export const buildBalanceColumns = ({
   };
 
   /** 축 열 — 보기가 정한다. 「코드 · 이름」이 한 줄에 들어가는 폭을 **지정한다**(위 표). */
+  const countColumn: Column<BalanceView>[] =
+    countCell === undefined
+      ? []
+      : [
+          {
+            key: 'count',
+            header: messages.stocktaking.inStatus.column,
+            width: WIDTH.count,
+            /* 실사 표식은 칸 가운데(사용자 지시 2026-12-03). */
+            align: 'center',
+            render: countCell,
+          },
+        ];
+
   const axisColumns: Column<BalanceView>[] = {
-    item: [itemColumn, itemNameColumn],
-    lot: [itemColumn, itemNameColumn, lotColumn, inboundLotColumn],
-    location: [locationColumn, itemColumn, itemNameColumn],
+    item: [itemColumn, itemNameColumn, ...countColumn],
+    lot: [itemColumn, itemNameColumn, lotColumn, ...countColumn, inboundLotColumn],
+    location: [locationColumn, itemColumn, itemNameColumn, ...countColumn],
   }[view];
 
   const columns: Column<BalanceView>[] = [
@@ -444,8 +477,29 @@ export const buildBalanceColumns = ({
    * `sortableKeysOf`가 유일한 정본이다 — 요청에 실을 열을 고르는 `sort.ts`와 같은 자리를 본다.
    */
   const sortable = new Set<string>(sortableKeysOf(view));
+  const shown =
+    isRowBlind === undefined
+      ? columns
+      : columns.map((column) =>
+          QUANTITY_KEYS.has(column.key)
+            ? {
+                ...column,
+                render: (row: BalanceView, index: number) =>
+                  isRowBlind(row) ? (
+                    <Chip variant="status" size="sm" status="idle">
+                      {messages.stocktaking.inStatus.blindBadge}
+                    </Chip>
+                  ) : (
+                    column.render?.(row, index)
+                  ),
+              }
+            : column,
+        );
 
-  return columns.map((column) => ({ ...column, sortable: sortable.has(column.key) }));
+  return shown.map((column) => ({
+    ...column,
+    sortable: sortable.has(column.key) && !(hasBlindRow && QUANTITY_KEYS.has(column.key)),
+  }));
 };
 
 export interface BalanceTableProps extends BalanceColumnDeps {
@@ -496,6 +550,9 @@ export const BalanceTable = ({
   codeNames,
   pickedRowKey,
   onPickRow,
+  countCell,
+  isRowBlind,
+  hasBlindRow,
 }: BalanceTableProps) => {
   const lookups = { uomLookup, partnerLookup };
   const columns = buildBalanceColumns({
@@ -507,6 +564,9 @@ export const BalanceTable = ({
     onToggleSelect,
     ...(onFilterInboundLot === undefined ? {} : { onFilterInboundLot }),
     ...(onPickRow === undefined ? {} : { onPickRow, pickedRowKey: pickedRowKey ?? null }),
+    ...(countCell === undefined ? {} : { countCell }),
+    ...(isRowBlind === undefined ? {} : { isRowBlind }),
+    ...(hasBlindRow === undefined ? {} : { hasBlindRow }),
   });
   /* 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다(다른 목록과 같다 · 사용자 지시 2026-12-02). */
   const ordered = useColumnOrder('omf-mes:stock-status:columns:balances:order', columns);

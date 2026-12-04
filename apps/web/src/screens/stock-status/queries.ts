@@ -144,7 +144,8 @@ export const useQualityStatusCounts = (
         base === null ? null : { ...base, qualityStatusCode: code, page: 1, size: 1 };
 
       return {
-        queryKey: [...balanceKeys.all, 'quality-count', countQuery] as const,
+        /* 조회 전(`null`)에도 코드마다 키가 달라야 한다 — 같으면 「Duplicate Queries」 경고가 난다(QA C5). */
+        queryKey: [...balanceKeys.all, 'quality-count', code, countQuery] as const,
         enabled: countQuery !== null,
         queryFn: () => {
           if (countQuery === null) throw new Error('조회 전에는 세지 않습니다.');

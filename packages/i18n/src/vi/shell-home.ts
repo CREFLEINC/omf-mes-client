@@ -35,7 +35,6 @@ export const shellHome: Translated<typeof ko.shellHome> = {
     productReceipt: 'Nhập kho · cất thành phẩm',
     productPicking: 'Lấy thành phẩm theo chỉ thị xuất hàng',
     productLotSplitConfirm: 'Quét hai nhãn đã tách trên POP để xác nhận',
-    packingRepack: 'Tách hoặc gộp kiện đóng gói',
   },
   settings: {
     label: 'Cài đặt',

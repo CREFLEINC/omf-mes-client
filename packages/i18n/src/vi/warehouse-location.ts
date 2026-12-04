@@ -248,7 +248,7 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     title: 'Nhãn',
     loading: 'Đang tải nhãn',
     listFailed: 'Không tải được nhãn.',
-    imageFailed: 'Không tải được ảnh nhãn.',
+    imageFailed: 'Không tạo được ảnh nhãn.',
     alt: (locationCode: string, issueSeq: number): string =>
       `Nhãn ${locationCode} lượt ${String(issueSeq)}`,
     issue: 'Phát hành nhãn',

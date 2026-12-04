@@ -32,14 +32,11 @@ const row = (processId: number, patch: Partial<ProcessRowView> = {}): ProcessRow
 });
 
 describe('addProcess', () => {
-  it('새 줄은 작업 시작과 기본이 열림인 작업지시 마감만 켜고 나머지는 닫는다', () => {
+  it('1단계(omf-all-around#402) — 새 줄은 모든 기능을 켠 채로 선다', () => {
     const [added] = addProcess([], 7, '사출');
 
     expect(added).toBeDefined();
-    expect(FLAG_KEYS.filter((key) => added?.[key] === true)).toEqual([
-      'canStartWork',
-      'canCloseWorkOrder',
-    ]);
+    expect(FLAG_KEYS.filter((key) => added?.[key] === true)).toEqual([...FLAG_KEYS]);
   });
 
   it('이미 있는 공정은 두 줄로 두지 않는다', () => {

@@ -152,7 +152,7 @@ describe('US1-4 라벨 발행 — 차례로 보낸다', () => {
     expect(within(dialog).getByRole('button', { name: t.preview.print(1) })).toBeInTheDocument();
   });
 
-  it('US1-4 셸에 80 × 30 TSPL 라벨을 넘기고 QR 에는 LOT 번호만, 수량 줄 옆에 패키징을 싣는다', async () => {
+  it('US1-4 셸에 80 × 40 TSPL 라벨을 넘기고 QR 에는 LOT 번호만, 수량 줄 옆에 패키징을 싣는다', async () => {
     const user = userEvent.setup();
     const save = vi.fn(async (..._args: unknown[]) => 'C:/syn/label.tspl');
     installShell(save);
@@ -165,7 +165,7 @@ describe('US1-4 라벨 발행 — 차례로 보낸다', () => {
     const commands = new TextDecoder('latin1').decode(bytes as Uint8Array);
 
     expect(format).toBe('tspl');
-    expect(commands.startsWith('SIZE 80 mm,30 mm')).toBe(true);
+    expect(commands.startsWith('SIZE 80 mm,40 mm')).toBe(true);
     expect(commands).toContain('QRCODE');
     expect(commands).toContain('"SYN-ITEM-01|1000|261111|SYN-P-01|0001"\r\n');
     expect(commands).toContain('"SYN-ITEM-01"');

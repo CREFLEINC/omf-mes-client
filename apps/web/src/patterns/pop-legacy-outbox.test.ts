@@ -2,15 +2,15 @@ import { waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../test/api-harness';
-import { packingQueue, pqcQueue, useLegacyOutboxDrain } from './pop-legacy-outbox';
+import { pqcQueue, useLegacyOutboxDrain } from './pop-legacy-outbox';
 
 /**
- * 없앤 생산 포장·PQC 제품 검사 화면이 단말에 남긴 확정을 마저 보낸다(omf-all-around#293).
+ * 없앤 PQC 제품 검사 화면이 단말에 남긴 확정을 마저 보낸다(omf-all-around#293). 생산 포장 큐는 서버가 포장(HU)
+ * 경로를 걷어 내 보내지 않고 지운다(사용자 결정 2026-12-03).
  * 작업자는 이미 「저장했습니다」를 봤으므로, 보낼 수 있는 것은 보내고 기다려야 하는 것은 남긴다.
  */
 
 const PQC_KEY = 'omf-mes.pqc-inspection.outbox';
-const PACK_KEY = 'omf-mes.packing-work.outbox';
 
 const pqcBody = {
   inspectionRequestId: 1001,
@@ -23,18 +23,6 @@ const pqcBody = {
   statusCode: 'CONFIRMED',
 };
 const pqcEntry = (key: string) => ({ idempotencyKey: key, workerNo: '900028', body: pqcBody });
-const packEntry = {
-  idempotencyKey: 'pack-1',
-  kind: 'pack',
-  handlingUnitId: 55,
-  workerNo: '900028',
-  body: {
-    contents: [{ lotId: 1, qty: 10 }],
-    businessDate: '2026-11-17',
-    occurredAt: '2026-11-17T09:00:00+07:00',
-  },
-};
-
 const stored = (key: string): unknown => {
   const raw = globalThis.localStorage.getItem(key);
 
@@ -72,35 +60,12 @@ describe('남은 큐의 모양 확인', () => {
     ).toBeNull();
     expect(pqcQueue.parse('broken')).toBeNull();
   });
-
-  it('포장 확정은 시각 두 칸이 없으면 보내지 않는다 — 원장이 두 건이 된다', () => {
-    expect(packingQueue.parse(packEntry)).toMatchObject({ kind: 'pack', handlingUnitId: 55 });
-    expect(
-      packingQueue.parse({ ...packEntry, body: { ...packEntry.body, occurredAt: '' } }),
-    ).toBeNull();
-    expect(
-      packingQueue.parse({ ...packEntry, body: { ...packEntry.body, contents: [] } }),
-    ).toBeNull();
-  });
-
-  it('`kind` 가 없는 앞선 판의 포장 생성도 보낸다', () => {
-    const legacy = {
-      idempotencyKey: 'old-1',
-      workerNo: '900028',
-      body: { handlingUnitTypeCode: 'BOX', contents: [{ lotId: 1, qty: 10 }] },
-    };
-
-    expect(packingQueue.parse(legacy)).toMatchObject({ kind: 'create' });
-    expect(packingQueue.parse({ ...legacy, body: { contents: legacy.body.contents } })).toBeNull();
-  });
 });
 
 describe('useLegacyOutboxDrain — 단말에 남은 확정을 마저 보낸다', () => {
   it('같은 멱등 키·사번으로 보내고, 받아지면 큐를 지운다', async () => {
     const pqcSeen: Request[] = [];
-    const packSeen: Request[] = [];
     globalThis.localStorage.setItem(PQC_KEY, JSON.stringify([pqcEntry('k-1')]));
-    globalThis.localStorage.setItem(PACK_KEY, JSON.stringify([packEntry]));
 
     renderHookWithProviders(() => useLegacyOutboxDrain(true), {
       fetch: createStubFetch([
@@ -109,21 +74,14 @@ describe('useLegacyOutboxDrain — 단말에 남은 확정을 마저 보낸다',
           () => jsonResponse({ inspectionResultId: 1 }, { status: 201 }),
           pqcSeen,
         ),
-        route(
-          '/inventory/handling-units/55:pack',
-          () => jsonResponse({ handlingUnitId: 55 }),
-          packSeen,
-        ),
       ]),
     });
 
     await waitFor(() => {
       expect(stored(PQC_KEY)).toBeNull();
-      expect(stored(PACK_KEY)).toBeNull();
     });
     expect(pqcSeen[0]?.headers.get('Idempotency-Key')).toBe('k-1');
     expect(pqcSeen[0]?.headers.get('X-Worker-No')).toBe('900028');
-    expect(packSeen[0]?.headers.get('Idempotency-Key')).toBe('pack-1');
   });
 
   it('서버가 잠시 못 받으면 그 건부터 남겨 두고 멈춘다', async () => {
@@ -210,5 +168,23 @@ describe('useLegacyOutboxDrain — 단말에 남은 확정을 마저 보낸다',
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(seen).toHaveLength(0);
     expect(stored(PQC_KEY)).toEqual([pqcEntry('k-1')]);
+  });
+
+  /* ⛔ 보낼 곳이 없어진 큐는 저장소에 영영 남는다 — 단말 등록과 상관없이 지운다(사용자 결정 2026-12-03). */
+  it('생산 포장 큐는 보내지 않고 지운다', async () => {
+    const seen: Request[] = [];
+    globalThis.localStorage.setItem(
+      'omf-mes.packing-work.outbox',
+      JSON.stringify([{ idempotencyKey: 'p-1', workerNo: '900028' }]),
+    );
+
+    renderHookWithProviders(() => useLegacyOutboxDrain(false), {
+      fetch: createStubFetch([route('/inventory/handling-units', () => jsonResponse({}), seen)]),
+    });
+
+    await waitFor(() => {
+      expect(stored('omf-mes.packing-work.outbox')).toBeNull();
+    });
+    expect(seen).toHaveLength(0);
   });
 });

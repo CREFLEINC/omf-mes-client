@@ -16,8 +16,11 @@
  * 빈 상태 설명을 걷었고 비활성 사유는 첫 문장만 남겼다.
  */
 export const stockStatus = {
-  title: '재고 현황·상태 조회',
+  /** 자재 재고 관리 › 자재 현황 관리 — 메뉴 한 줄이 되어(omf-all-around#400) 화면이 제목 · 경로를 직접 세운다. 제품과 같은 이름 짓기. */
+  title: '자재 현황 관리',
   breadcrumbRoot: '구매 / 자재 관리',
+  /** 영업/출하 › 제품 재고 관리 — 탭 묶음이 아닌 메뉴 한 줄이라 화면이 제목 · 경로를 직접 세운다(QA C1). */
+  productHeader: { title: '제품 현황 관리', breadcrumbRoot: '영업 / 출하 관리' },
   /** LOT별 아래 구획 탭(사용자 지시 2026-12-02). */
   /** 「재고 작업」 › [반려 건 재상신] 창 — 이 화면 기능의 반려 건을 모아 다시 올린다(omf-all-around#400). */
   rejected: {
@@ -50,10 +53,10 @@ export const stockStatus = {
     info: 'LOT 정보',
     history: '수불 이력',
     /* 그 줄의 폐기 전표 · 결재 진행 · [기타출고 처리](omf-all-around#395). */
-    disposal: '폐기 전표 관리',
+    disposal: '폐기 이력',
     /* 품목별 · 위치별 첫 탭과 조정 이력 탭(omf-all-around#394). */
     stockInfo: '재고 정보',
-    adjustHistory: '조정 관리',
+    adjustHistory: '조정 이력',
   },
   panes: {
     search: '조회 조건',
@@ -118,6 +121,7 @@ export const stockStatus = {
   pick: {
     reinstateTitle: '재등록할 판정 고르기',
     disposalTitle: '폐기 요청할 판정 고르기',
+    postTitle: '기타출고 처리할 전표 고르기',
     close: '취소',
     next: '다음',
     option: (lotNo: string, typeName: string, qty: number): string =>

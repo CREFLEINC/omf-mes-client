@@ -3,9 +3,7 @@
  * 화면 상태가 아니라 주소가 조건을 들고 있어야 한다.
  *
  * **고른 실사(`ct`)와 위치(`loc`)는 이 모듈이 만들지 않는다.** 조건·쪽이 바뀌면 그 둘이
- * 새 결과에 없을 수 있어 함께 비워져야 하고(수명 표 1~3행), 고르는 쪽만 이 결과에 덧붙인다.
- * 읽기(`readSelectedCountId`·`readSelectedLocationId`)는 여기 두되 쓰기는 두지 않는 비대칭이
- * 그 규칙이다(계획 결정 3의 구현 규칙 1).
+ * 새 결과에 없을 수 있어 함께 비워져야 한다(수명 표 1~3행 · `SELECTION_KEYS`).
  *
  * **초안은 주소에 싣지 않는다.** 글자마다 뒤로가기 기록이 쌓이고, 화면이 조회 조건과 입력을
  * 같은 통로로 다루게 된다. 이 화면의 초안은 둘(개시·라인)이며 PR ②·③에서 생긴다.
@@ -121,32 +119,6 @@ export const readPage = (params: URLSearchParams): number => {
   const raw = params.get(URL_KEYS.page) ?? '';
 
   return readNumberFilter(raw) === '' ? 1 : Number(raw);
-};
-
-/**
- * 고른 실사의 번호. **요청 쿼리에 실리지 않는다** — 상세·라인·쓰기 경로의 **조각**으로만 쓴다.
- *
- * 주소에 두는 이유는 새로고침·뒤로가기·공유가 같은 실사를 열어야 하기 때문이다.
- */
-export const readSelectedCountId = (params: URLSearchParams): number | null => {
-  const raw = readNumberFilter(params.get(SELECTION_KEYS.count) ?? '');
-
-  return raw === '' ? null : Number(raw);
-};
-
-/**
- * 고른 위치의 번호. 라인 조회의 `locationId`와 치환 요청이 쓰는 축이며 **그 소비처는 PR ③이다.**
- *
- * **이 PR에는 이 값을 읽는 화면 코드가 없다.** 그런데도 여기 두는 것은 `loc`가 **이미 살아 있는
- * 주소 키**이기 때문이다 — 화면이 404 정리와 실사 선택에서 이 키를 지우고(수명 표 4·6행),
- * C04·C05가 그 비움을 판정한다. 키는 사는데 그 키를 해석하는 규칙만 없으면, `ct`와 같아야 할
- * 규칙(양수 정수만 뜻이 있다)이 PR ③에서 따로 다시 세워지고 그때 갈릴 수 있다.
- * 읽는 규칙을 `ct`와 **한 자리에 나란히** 두고 단위 테스트로 고정해 둔다.
- */
-export const readSelectedLocationId = (params: URLSearchParams): number | null => {
-  const raw = readNumberFilter(params.get(SELECTION_KEYS.location) ?? '');
-
-  return raw === '' ? null : Number(raw);
 };
 
 /**

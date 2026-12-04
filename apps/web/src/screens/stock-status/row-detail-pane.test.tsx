@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { itemViewFixtures } from './fixtures';
+import { LotDispositionActions } from './lot-disposition-actions';
 import { RowDetailPane } from './row-detail-pane';
 
 const t = messages.stockStatus;
@@ -71,6 +72,8 @@ const renderPane = () => {
       locationName={null}
       uomLookup={{ entries: [], isError: false, isLoading: false }}
       codeNames={{ quality: (c) => c, inventory: (c) => c, ownership: (c) => c, lotType: (c) => c }}
+      /* 화면이 넘기는 일 단추 — 폐기 권한이 있으면 [재등록] · [폐기 요청] 둘 다(사용자 지시 2026-12-03). */
+      actions={<LotDispositionActions target={{ warehouseId: 9101, itemId: row.itemId }} scope="material" />}
     />,
     {
       fetch: async (request) => {
@@ -83,16 +86,15 @@ const renderPane = () => {
 };
 
 describe('RowDetailPane — 품목별 · 위치별 줄 상세(omf-all-around#375)', () => {
-  /* [폐기 요청]은 「폐기 전표 관리」 탭으로 옮겼다 — 정보 탭에는 [재등록]만, 폐기 판정뿐이면 재등록할 판정이 없다고 알린다(omf-all-around#395). */
-  it('고른 줄의 LOT 과 처리 대기 판정을 보이고, 폐기 판정뿐이면 단추 없이 재등록할 판정이 없다고 알린다', async () => {
+  /* 줄 조작은 정보 탭 제목 줄에 모은다 — 폐기 판정뿐이면 [폐기 요청]만 선다(사용자 지시 2026-12-03). */
+  it('고른 줄의 LOT 과 처리 대기 판정을 보이고, 폐기 판정뿐이면 제목 줄에 [폐기 요청]만 세운다', async () => {
     const sent = renderPane();
 
     const lots = await screen.findByRole('table', { name: t.rowDetail.lots });
     expect(await within(lots).findByText('LOT-ROW-1')).toBeInTheDocument();
     const pending = screen.getByRole('table', { name: t.rowDetail.pending });
     expect(await within(pending).findByText(t.pick.types.SCRAP)).toBeInTheDocument();
-    expect(await screen.findByText(t.actions.noReinstate)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.actions.requestDisposal })).toBeNull();
+    expect(await screen.findByRole('button', { name: t.actions.requestDisposal })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.actions.reinstate })).toBeNull();
 
     const balance = sent.find((r) => new URL(r.url).pathname === '/inventory/balances');

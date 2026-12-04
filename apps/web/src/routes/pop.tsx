@@ -2,7 +2,6 @@ import { Navigate, type RouteObject } from 'react-router';
 
 import { DowntimeRegisterScreen } from '../screens/downtime-register/screen';
 import { GoodsIssueQrScreen } from '../screens/goods-issue-qr/screen';
-import { ShippingUnitScreen } from '../screens/shipping-unit/screen';
 import { MaterialInputScanScreen } from '../screens/material-input-scan/screen';
 import { PopLocationLabelScreen } from '../screens/pop-location-label/screen';
 import { PopDirectLotLabelScreen } from '../screens/pop-direct-lot-label/screen';
@@ -14,11 +13,9 @@ import { PopMaterialDefectScreen } from '../screens/pop-material-defect/screen';
 import { PopOqcInspectionScreen } from '../screens/pop-oqc-inspection/screen';
 import { PopShipmentCompleteScreen } from '../screens/pop-shipment-complete/screen';
 import { ProductLotSplitScreen } from '../screens/product-lot-split/screen';
-import { RepackLabelIssueScreen } from '../screens/repack-label-issue/screen';
 import { ProductionFlowScreen } from '../screens/production-result/screen';
 import { ReworkResultRegisterScreen } from '../screens/rework-result-register/screen';
 import { RunningChangeScreen } from '../screens/running-change/screen';
-import { PackingResultScreen } from '../screens/packing-result/screen';
 import { PopHomeScreen } from '../screens/pop-home/screen';
 import { ToolUsageScreen } from '../screens/tool-usage/screen';
 import { WorkHoldRegisterScreen } from '../screens/work-hold-register/screen';
@@ -152,11 +149,6 @@ export const popRoutes: RouteObject[] = [
    */
   { path: '/pop/product-lot-split', element: <ProductLotSplitScreen /> },
   /*
-   * P-04-05 — 포장이 끝난 상자를 스캔해 **출하 단위**로 묶고, 마감하면 납품 라벨이 나간다
-   * (SHIP-UNIT-01 · 설계 §6). ⚠ 서버 경로가 아직 없어 조회·쓰기는 붙어 있지 않다(P4c).
-   */
-  { path: '/pop/shipping-units', element: <ShippingUnitScreen /> },
-  /*
    * P-02-01 — **POP 태스크의 시작점이다.** P-CO-01이 지정한 현재 작업자를 이어받고 이 설비에
    * 배포된 작업지시를 골라 세션을 연다. 작업자가 없을 때만 화면 안 입력을 보조 경로로 제공한다.
    * 다른 POP 화면(`/pop/material-input` 등)이 그 세션 위에서 돈다.
@@ -188,15 +180,6 @@ export const popRoutes: RouteObject[] = [
    */
   { path: '/pop/production-result', element: <ProductionFlowScreen /> },
   /*
-   * P-04-04 — 재구성 신규 라벨 발행.
-   *
-   * ⭐ `labelIssued=false` 발행 대기 목록에서 대상을 고르고, 재구성 결과로 신규 발번 대상과
-   * 원 번호를 유지할 잔량을 구분한다. 신규 라벨은 기본 발행하고 잔량 재출력은 사용자가 고른다.
-   * 대상 포장과 사번을 질의 문자열로 받지 않는다 — 사번은 셸 값 또는 P-CO-01 작업자 메모리를
-   * 쓰고, 대상은 화면의 발행 대기 목록에서만 정한다.
-   */
-  { path: '/pop/repack-label-issue', element: <RepackLabelIssueScreen /> },
-  /*
    * P-02-11 — 러닝체인지 부품 교체 등록. **설비를 멈추지 않고 같은 세션 안에서** 부품을 간다.
    *
    * ⚠ **진입 컨텍스트를 질의 문자열로 받는다**(`?workOrderId=`) — 프로세스상 진입은 메인
@@ -221,14 +204,6 @@ export const popRoutes: RouteObject[] = [
    * → P-CO-01의 `worker-session` 순으로 읽고, 둘 다 비면 기존 주소값을 본다.
    */
   { path: '/pop/work-hold', element: <WorkHoldRegisterScreen /> },
-  /*
-   * P-04-01 — 출하 선택·매칭·포장·라벨 발행을 한 흐름에서 처리한다. 관리웹 사이드바에
-   * 올리지 않는 이유는 앞의 둘과 같다.
-   *
-   * ⚠ **진입에 질의 문자열이 없다** — 이 화면은 출하번호 스캔·당일 목록으로 출하를 정한다.
-   * 앞 화면이 무엇을 실어 주지 않아도 서고, 그래서 독립 진입이다(스펙 §1 「범위」).
-   */
-  { path: '/pop/packing', element: <PackingResultScreen /> },
   /*
    * P-06-01 — 창고 적재 위치 QR 라벨 발행. 창고 작업자가 랙·셀에 붙일 **고정 표지**를 만든다.
    *

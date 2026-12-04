@@ -771,23 +771,6 @@ export const createSeed = (now = new Date()) => {
       ['RETURN', '반품 입고'],
       ['TRANSFER', '이고 입고'],
     ],
-    /*
-     * ⚠ **설계가 값을 확정했다**(P-02-08 §8 미결 1 · 2026-09-03) — `BOX`·`CART`·`PALLET` 셋이다.
-     *    씨앗이 `CARTON`(카톤)을 들고 있어 화면이 목록에 없는 유형을 그렸다(사용자 지적).
-     */
-    HANDLING_UNIT_TYPE: [
-      ['BOX', '박스'],
-      ['CART', '대차'],
-      ['PALLET', '팔레트'],
-    ],
-    /*
-     * 출하 단위 유형(P-04-05 · SHIP-UNIT-01). 서버 초기 씨앗(`prisma/seed.ts`)과 같은 둘이다 —
-     * 고객이 늘리는 코드라 화면은 값을 적어 두지 않는다.
-     */
-    SHIPPING_UNIT_TYPE: [
-      ['PALLET', '팔레트'],
-      ['BUNDLE', '번들'],
-    ],
     SUBSTITUTE_LOT_REASON: [
       ['NO_LABEL', '라벨 미부착'],
       ['LABEL_DAMAGED', '라벨 훼손'],
@@ -2050,15 +2033,8 @@ export const createSeed = (now = new Date()) => {
     uomId: 1001,
     oqcPassed: true,
     ...allocation,
-    /* ⚠ 기본은 «아직 안 담았다»(0)다 — 전량 담긴 값으로 두면 P-04-01 이 늘 「잔여 없음」이 된다. */
-    packedQty: allocation.packedQty ?? 0,
   });
   const shipments = [
-    /*
-     * ⚠ **번호가 14001 인 것에 뜻이 있다** — 화면 이동 메뉴가 한동안 이 번호를 가리켰고,
-     *   그 설치본이 현장에 남아 있다(실측 2026-09-08 · 출고 QR 과 같은 사정). 번호가 없으면
-     *   납품·포장 라벨 화면이 「없는 자원」으로 비어 뜬다.
-     */
     {
       shipmentId: 14001,
       shipmentNo: 'SH-2026-0461B',
@@ -2091,38 +2067,8 @@ export const createSeed = (now = new Date()) => {
               lotId: 8202,
               lotNo: 'FLOT-2026-0305',
               allocatedQty: 80,
-              packedQty: 30,
             }),
           ],
-        },
-        /*
-         * 출하 단위 구성(P-04-05)용 — 포장이 끝나(PACKED) 아직 어느 출하 단위에도 안 들어간
-         * 상자 셋(13011~13013). 배분이 상자를 이 출하에 잇는다(서버와 같은 근거). 전량 담긴
-         * 배분이라 P-04-01 의 잔여에는 영향이 없다.
-         */
-        {
-          shipmentLineId: 14012,
-          lineNo: 2,
-          shipmentRequestLineId: 9801,
-          itemId: 2003,
-          shippedQty: 90,
-          uomId: 1001,
-          allocations: [
-            [14023, 13011, 8201, 'FLOT-2026-0311', 40],
-            [14024, 13012, 8201, 'FLOT-2026-0311', 30],
-            [14025, 13013, 8202, 'FLOT-2026-0305', 20],
-          ].map(([shipmentLotAllocationId, handlingUnitId, lotId, lotNo, qty]) =>
-            shipmentAllocation({
-              shipmentLotAllocationId,
-              shipmentId: 14001,
-              shipmentLineId: 14012,
-              lotId,
-              lotNo,
-              allocatedQty: qty,
-              packedQty: qty,
-              handlingUnitId,
-            }),
-          ),
         },
       ],
       versionNo: 1,
@@ -2151,13 +2097,6 @@ export const createSeed = (now = new Date()) => {
               lotId: 8201,
               lotNo: 'FLOT-2026-0311',
               allocatedQty: 180,
-              /*
-               * ⭐ **포장 라벨의 대상은 이 값으로 정해진다** — 납품·포장 라벨 출력(P-04-02)이
-               *    배분의 `handlingUnitId` 를 모아 그 수만큼 취급 단위를 부른다. 비어 있으면
-               *    화면은 「이 출하에는 포장이 없습니다」로 서고 라벨을 한 장도 뽑을 수
-               *    없다(실측 2026-09-08 · 실기).
-               */
-              handlingUnitId: 13001,
             }),
             shipmentAllocation({
               shipmentLotAllocationId: 9922,
@@ -2166,14 +2105,7 @@ export const createSeed = (now = new Date()) => {
               lotId: 8202,
               lotNo: 'FLOT-2026-0305',
               allocatedQty: 120,
-              /* 일부만 담긴 배분 — 잔여 계산이 도는지 손으로 볼 수 있게 한 자리다. */
-              packedQty: 60,
-              handlingUnitId: 13002,
-              /*
-               * ⚠ **출하검사 미합격 한 건** — 납품 라벨은 합격한 배분만 뽑을 수 있어서,
-               *    이 줄이 있어야 「⛔ 발행 불가」 갈래를 손으로 볼 수 있다. 전부 합격으로
-               *    두면 화면의 잠금이 한 번도 서지 않는다.
-               */
+              /* 출하검사 미합격 한 건. */
               oqcPassed: false,
             }),
           ],
@@ -2363,117 +2295,6 @@ export const createSeed = (now = new Date()) => {
     ...workOrder,
   }));
 
-  const handlingUnits = [
-    {
-      handlingUnitId: 13001,
-      handlingUnitNo: 'HU-2026-000058',
-      handlingUnitTypeCode: 'BOX',
-      parentHandlingUnitId: null,
-      warehouseId: 1002,
-      locationId: 3004,
-      statusCode: 'ACTIVE',
-    },
-    {
-      handlingUnitId: 13002,
-      handlingUnitNo: 'HU-2026-000059',
-      handlingUnitTypeCode: 'BOX',
-      parentHandlingUnitId: null,
-      warehouseId: 1002,
-      locationId: 3004,
-      statusCode: 'ACTIVE',
-    },
-    /*
-     * 출고 라인의 LOT 을 실은 파렛트. **이것이 없으면 `P-01-02` 의 파렛트 발행을 손으로
-     * 확인할 수 없다** — 대상 목록이 `?lotId=` 로 좁혀지는데 위 둘은 출고와 무관한 LOT
-     * (8201·8202)만 담고 있어 언제나 빈 목록이 된다.
-     */
-    {
-      handlingUnitId: 13003,
-      handlingUnitNo: 'HU-2026-000060',
-      handlingUnitTypeCode: 'PALLET',
-      parentHandlingUnitId: null,
-      warehouseId: 1002,
-      locationId: 3004,
-      statusCode: 'ACTIVE',
-    },
-    /* P-04-05 출하 단위 구성용 — 출하 14001 에 배분된 포장 확정 상자 셋. */
-    ...[
-      [13011, 'HU-2026-000070'],
-      [13012, 'HU-2026-000071'],
-      [13013, 'HU-2026-000072'],
-    ].map(([handlingUnitId, handlingUnitNo]) => ({
-      handlingUnitId,
-      handlingUnitNo,
-      handlingUnitTypeCode: 'BOX',
-      parentHandlingUnitId: null,
-      warehouseId: 1002,
-      locationId: 3004,
-      statusCode: 'PACKED',
-    })),
-  ];
-
-  /* 두 포장에 같은 LOT 이 들어 있다 — 합병에서 합쳐지는 갈래를 이것으로 시험한다. */
-  const handlingUnitContents = [
-    {
-      handlingUnitContentId: 13101,
-      handlingUnitId: 13001,
-      itemId: 2003,
-      lotId: 8201,
-      qty: 180,
-      uomId: 1001,
-    },
-    {
-      handlingUnitContentId: 13102,
-      handlingUnitId: 13001,
-      itemId: 2003,
-      lotId: 8202,
-      qty: 60,
-      uomId: 1001,
-    },
-    /* 출고 전표 16401 라인 1 의 LOT(8001) — 파렛트 단위 발행의 대상이 된다. */
-    {
-      handlingUnitContentId: 13104,
-      handlingUnitId: 13003,
-      itemId: 2002,
-      lotId: 8001,
-      qty: 200,
-      uomId: 1001,
-    },
-    {
-      handlingUnitContentId: 13103,
-      handlingUnitId: 13002,
-      itemId: 2003,
-      lotId: 8201,
-      qty: 120,
-      uomId: 1001,
-    },
-    /* P-04-05 상자 13011~13013 의 내용물 — 배분 수량과 같다. */
-    {
-      handlingUnitContentId: 13111,
-      handlingUnitId: 13011,
-      itemId: 2003,
-      lotId: 8201,
-      qty: 40,
-      uomId: 1001,
-    },
-    {
-      handlingUnitContentId: 13112,
-      handlingUnitId: 13012,
-      itemId: 2003,
-      lotId: 8201,
-      qty: 30,
-      uomId: 1001,
-    },
-    {
-      handlingUnitContentId: 13113,
-      handlingUnitId: 13013,
-      itemId: 2003,
-      lotId: 8202,
-      qty: 20,
-      uomId: 1001,
-    },
-  ];
-
   /**
    * 불량 코드. 수리 왕복(M-02-02)이 어느 불량을 넣는지를 이 이름으로 말한다.
    *
@@ -2527,76 +2348,6 @@ export const createSeed = (now = new Date()) => {
       sourceCode: 'PQC',
       occurredAt: iso(-1, 16),
       detectedAt: iso(-1, 16),
-    },
-  ];
-
-  /**
-   * 포장 재구성 이력 하나. 이력 보기가 빈 목록만 보이면 그 길이 서는지 알 수 없다.
-   *
-   * 결과 쪽 줄을 함께 둔다 - 원본만 있으면 어디로 갔는지가 빠져 이력이 반쪽이 된다.
-   */
-  const repackEvents = [
-    {
-      repackEventId: 13501,
-      handlingUnitId: 13001,
-      repackTypeCode: 'SPLIT',
-      performedBy: 1001,
-      occurredAt: iso(-2, 11),
-      lines: [
-        {
-          handlingUnitId: 13001,
-          roleCode: 'SOURCE',
-          itemId: 2003,
-          lotId: 8201,
-          qtyBefore: 240,
-          qtyAfter: 180,
-        },
-        {
-          handlingUnitId: 13002,
-          roleCode: 'RESULT',
-          itemId: 2003,
-          lotId: 8201,
-          qtyBefore: 0,
-          qtyAfter: 60,
-        },
-      ],
-    },
-    /*
-     * 합병 한 건 — **분할과 나란히 두어야 목록이 둘을 가르는지 보인다.** 합병은 원 포장이
-     * 여럿이고(둘) 쓰고 남는 것이 없어 잔량 칸이 빈다(설계 P-04-04 §3 ① 도면의 둘째 줄).
-     */
-    {
-      repackEventId: 13502,
-      handlingUnitId: 13003,
-      repackTypeCode: 'MERGE',
-      performedBy: 1001,
-      occurredAt: iso(-2, 13),
-      lines: [
-        {
-          handlingUnitId: 13001,
-          roleCode: 'SOURCE',
-          itemId: 2003,
-          lotId: 8201,
-          qtyBefore: 40,
-          qtyAfter: 0,
-        },
-        {
-          handlingUnitId: 13002,
-          roleCode: 'SOURCE',
-          itemId: 2003,
-          lotId: 8201,
-          qtyBefore: 60,
-          qtyAfter: 0,
-        },
-        {
-          handlingUnitId: 13003,
-          roleCode: 'RESULT',
-          itemId: 2003,
-          lotId: 8201,
-          qtyBefore: 0,
-          qtyAfter: 100,
-        },
-      ],
     },
   ];
 
@@ -3110,9 +2861,6 @@ export const createSeed = (now = new Date()) => {
     shipments,
     goodsReceiptLines: [],
     workOrders,
-    handlingUnits,
-    handlingUnitContents,
-    repackEvents,
     defectCodes,
     defectRecords,
     repairExecutions: [],
@@ -3393,15 +3141,14 @@ export const createSeed = (now = new Date()) => {
     dispositionDecisions,
     /*
      * ⚠ **재출력 화면은 「이미 뽑은 것」이 있어야 볼 것이 있다**(사용자 지적 2026-09-10).
-     *    비워 두었더니 P-02-09 의 모든 대상이 「최초 발행」으로 서서, 회차와 사유를 받는
-     *    재발행 갈래를 화면에서 볼 수 없었다.
      *
      * ⭐ 한쪽(8201)만 이력을 준다 — 「재발행」과 「최초 발행」 두 갈래가 한 화면에 함께 선다.
+     *    포장 라벨이던 것을 생산 LOT 라벨로 바꿨다 — 포장은 서버와 함께 걷었다(2026-12-03).
      */
     documentIssues: [
       {
         documentIssueLogId: 44101,
-        documentTypeCode: 'PACKING_LABEL',
+        documentTypeCode: 'PRODUCTION_LOT_LABEL',
         targetTypeCode: 'LOT',
         targetId: 8201,
         lotId: 8201,
@@ -3410,25 +3157,6 @@ export const createSeed = (now = new Date()) => {
         issuedBy: 1001,
         issuedByName: '이수진',
         issuedAt: iso(-1, 14),
-        printOutcome: 'SUCCEEDED',
-      },
-      /*
-       * ⭐ **잔량 포장(13001)에 라벨 한 장을 이미 뽑아 둔다** — P-04-04 ③ 도면의 둘째 줄
-       *    「[ ] 잔량 라벨 재출력(회차 2 · 사유 필요)」이 서려면 그 포장에 «앞 회차»가 있어야
-       *    한다. 없으면 화면이 재출력할 것이 없다고 보고 그 줄을 세우지 않는다 —
-       *    비워 두었더니 도면의 두 줄 중 하나를 화면에서 볼 수 없었다(사용자 지적 2026-09-11).
-       */
-      {
-        documentIssueLogId: 44102,
-        documentTypeCode: 'PACKING_LABEL',
-        targetTypeCode: 'HANDLING_UNIT',
-        targetId: 13001,
-        lotId: null,
-        issueSeq: 1,
-        reissueReasonCode: null,
-        issuedBy: 1001,
-        issuedByName: '이수진',
-        issuedAt: iso(-2, 12),
         printOutcome: 'SUCCEEDED',
       },
     ],
@@ -3442,7 +3170,6 @@ export const createSeed = (now = new Date()) => {
       productLots: ['FLOT-2026-0311', 'FLOT-2026-0305'],
       locationCodes: ['A-01-03', 'A-01-04', 'TMP-01', 'FG-A-02-01'],
       equipmentCodes: ['PRS-01', 'EQ-03'],
-      handlingUnitNos: ['HU-2026-000058', 'HU-2026-000059'],
     },
   };
 };

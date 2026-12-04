@@ -64,6 +64,10 @@ export interface CountSummaryView {
   countedCount: number;
   uncountedCount: number;
   varianceCount: number;
+  /** 지금 마감할 수 있는가 — 서버가 판정한다(현황 관리 안의 실사 · omf-all-around#393). */
+  closable?: boolean;
+  /** 마감을 막는 이유 코드 — 화면은 이 값으로 안내 문구를 고른다(계약 G-3). */
+  closeBlockedReasonCode?: string | null;
 }
 
 export const toCountSummaryView = (data: InventoryCountSummaryResponse): CountSummaryView => ({
@@ -71,6 +75,8 @@ export const toCountSummaryView = (data: InventoryCountSummaryResponse): CountSu
   countedCount: data.countedCount,
   uncountedCount: data.uncountedCount,
   varianceCount: data.varianceCount,
+  closable: data.closable,
+  closeBlockedReasonCode: data.closeBlockedReasonCode ?? null,
 });
 
 /** 상세 응답 한 벌. 헤더와 요약이 **한 번의 조회로 함께 온다**. */
