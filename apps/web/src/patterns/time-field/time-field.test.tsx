@@ -154,3 +154,27 @@ describe('TimeField', () => {
     expect(onChange).toHaveBeenLastCalledWith('10:15');
   });
 });
+
+describe('TimeField — 팝업(창) 안에서는 고르기 창이 창 위에 뜬다(omf-all-around#405)', () => {
+  it('<dialog> 안이면 고정 자리(position: fixed)로 그려 창 본문에 갇히지 않는다', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open>
+        <TimeField labels={LABELS} hour="09" minute="00" onChange={vi.fn()} />
+      </dialog>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /시작 시간/ }));
+
+    expect(screen.getByRole('dialog', { name: LABELS.field })).toHaveStyle({ position: 'fixed' });
+  });
+
+  it('창 밖이면 종전대로 칸에 붙는다(고정하지 않는다)', async () => {
+    const user = userEvent.setup();
+    render(<TimeField labels={LABELS} hour="09" minute="00" onChange={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: /시작 시간/ }));
+
+    expect(screen.getByRole('dialog', { name: LABELS.field }).style.position).toBe('');
+  });
+});
