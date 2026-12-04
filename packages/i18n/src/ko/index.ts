@@ -43,6 +43,7 @@ import { usersRoles } from './users-roles';
 import { inboundSchedule } from './inbound-schedule';
 import { stockStatus } from './stock-status';
 import { goodsIssueQr } from './goods-issue-qr';
+import { popAdjustedLotLabel } from './pop-adjusted-lot-label';
 import { popDirectLotLabel } from './pop-direct-lot-label';
 import { stockDirectRegistration } from './stock-direct-registration';
 import { goodsReceipt } from './goods-receipt';
@@ -207,6 +208,7 @@ export const ko = {
   stockStatus,
   goodsIssueQr,
   popDirectLotLabel,
+  popAdjustedLotLabel,
   stockDirectRegistration,
   goodsReceipt,
   stocktaking,
