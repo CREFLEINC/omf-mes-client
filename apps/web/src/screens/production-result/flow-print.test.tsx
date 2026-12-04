@@ -295,4 +295,76 @@ describe('생산 라벨 인쇄 절차', () => {
     expect(reportKeys()).toHaveLength(2);
     expect(reportKeys()[0]).toBe(reportKeys()[1]);
   });
+
+  /*
+   * 화면을 다시 열면 멱등 키가 새로 뽑혀, 이미 성공으로 보고된 발행에 다시 보고하게 된다. 서버는 그것을
+   * `outcome` 칸의 STATE_LOCKED 로 거절하고 그 거절은 기록하지 않는다 — 같은 키로 다시 보내도 같은 거절이다.
+   */
+  const alreadySucceeded = (): Response =>
+    jsonResponse(
+      {
+        errors: [
+          {
+            scope: 'field',
+            field: 'outcome',
+            code: 'STATE_LOCKED',
+            message: '이미 인쇄 성공으로 보고된 발행 기록입니다.',
+          },
+        ],
+      },
+      { status: 400 },
+    );
+
+  it('이미 성공으로 보고된 발행이라는 거절은 보고가 끝난 것으로 본다', async () => {
+    const { result, reports } = setup({ reportResponse: () => alreadySucceeded() });
+
+    await act(async () => {
+      await result.current.run([TARGET, NEXT_TARGET]);
+    });
+
+    expect(result.current.state).toMatchObject({ phase: 'succeeded', printed: 2 });
+    expect(reports).toHaveLength(2);
+  });
+
+  it('보고 재시도가 「이미 성공으로 보고됨」을 받으면 성공으로 끝나고 남은 대상을 이어 찍는다', async () => {
+    const { result, reports, save } = setup({
+      reportResponse: (attempt) =>
+        attempt === 1
+          ? jsonResponse({ errors: [{ message: '보고 실패' }] }, { status: 500 })
+          : attempt === 2
+            ? alreadySucceeded()
+            : new Response(null, { status: 204 }),
+    });
+
+    await act(async () => {
+      await result.current.run([TARGET, NEXT_TARGET]);
+    });
+    expect(result.current.state).toMatchObject({ phase: 'reportFailed', printed: 1 });
+
+    await act(async () => {
+      await result.current.retryReport();
+    });
+
+    expect(result.current.state).toMatchObject({ phase: 'succeeded', printed: 2 });
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(reports).toHaveLength(3);
+  });
+
+  it('다른 칸의 잠김 거절은 그대로 보고 실패다', async () => {
+    const { result } = setup({
+      reportResponse: () =>
+        jsonResponse(
+          {
+            errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '취소된 발행 기록입니다.' }],
+          },
+          { status: 400 },
+        ),
+    });
+
+    await act(async () => {
+      await result.current.run([TARGET]);
+    });
+
+    expect(result.current.state).toMatchObject({ phase: 'reportFailed', printed: 1 });
+  });
 });
