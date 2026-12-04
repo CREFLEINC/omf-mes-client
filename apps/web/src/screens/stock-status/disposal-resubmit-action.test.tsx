@@ -50,7 +50,11 @@ const stubOf = (rows: ReturnType<typeof issue>[], sent: Request[]) =>
 
 const renderAction = (rows: ReturnType<typeof issue>[], sent: Request[] = []) => {
   renderWithProviders(
-    <DisposalResubmitAction target={{ kind: 'lot', lotId: 9001 }} scope="product" onChanged={() => {}} />,
+    <DisposalResubmitAction
+      target={{ kind: 'lot', lotId: 9001 }}
+      scope="product"
+      onChanged={() => {}}
+    />,
     { fetch: stubOf(rows, sent) },
   );
 };
@@ -71,7 +75,10 @@ describe('DisposalResubmitAction — 정보 탭 [재상신](omf-all-around#405)'
 
     await user.click(await screen.findByRole('button', { name: t.resubmit.open }));
     const dialog = await screen.findByRole('dialog', { name: t.resubmit.title });
-    await user.type(within(dialog).getByRole('textbox', { name: new RegExp(t.resubmit.reasonLabel) }), '다시 올림');
+    await user.type(
+      within(dialog).getByRole('textbox', { name: new RegExp(t.resubmit.reasonLabel) }),
+      '다시 올림',
+    );
     const submit = within(dialog).getByRole('button', { name: t.resubmit.submit });
     await waitFor(() => expect(submit).toBeEnabled());
     await user.click(submit);
@@ -95,14 +102,21 @@ describe('DisposalResubmitAction — 정보 탭 [재상신](omf-all-around#405)'
       { match: (r) => r.method === 'GET', respond: () => jsonResponse({ items: [], page }) },
     ]);
     renderWithProviders(
-      <DisposalResubmitAction target={{ kind: 'lot', lotId: 9001 }} scope="product" onChanged={() => {}} />,
+      <DisposalResubmitAction
+        target={{ kind: 'lot', lotId: 9001 }}
+        scope="product"
+        onChanged={() => {}}
+      />,
       { fetch: failingDetail },
     );
 
     await user.click(await screen.findByRole('button', { name: t.resubmit.open }));
     const dialog = await screen.findByRole('dialog', { name: t.resubmit.title });
     expect(await within(dialog).findByText(t.issue.tokenFailed)).toBeInTheDocument();
-    await user.type(within(dialog).getByRole('textbox', { name: new RegExp(t.resubmit.reasonLabel) }), '다시 올림');
+    await user.type(
+      within(dialog).getByRole('textbox', { name: new RegExp(t.resubmit.reasonLabel) }),
+      '다시 올림',
+    );
     expect(within(dialog).getByRole('button', { name: t.resubmit.submit })).toBeDisabled();
   });
 
@@ -122,9 +136,12 @@ describe('DisposalResubmitAction — 정보 탭 [재상신](omf-all-around#405)'
 
 describe('IssuePanel — 「폐기 이력」은 조회만(omf-all-around#405)', () => {
   it('canResubmit 을 끄면 상신 안 된 전표에도 [재상신]을 세우지 않는다', async () => {
-    renderWithProviders(<IssuePanel issue={issue(51)} onChanged={() => {}} canPost={false} canResubmit={false} />, {
-      fetch: stubOf([], []),
-    });
+    renderWithProviders(
+      <IssuePanel issue={issue(51)} onChanged={() => {}} canPost={false} canResubmit={false} />,
+      {
+        fetch: stubOf([], []),
+      },
+    );
 
     expect(await screen.findByText(t.state.notSubmitted)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.resubmit.open })).toBeNull();

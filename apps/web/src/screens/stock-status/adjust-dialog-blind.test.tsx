@@ -14,7 +14,10 @@ import { balance } from './fixtures';
 const BLIND = messages.stocktaking.inStatus.blindBadge;
 const COUNT_ID = 9001;
 
-const listBody = (items: unknown[]) => ({ items, page: { page: 1, size: 200, total: items.length } });
+const listBody = (items: unknown[]) => ({
+  items,
+  page: { page: 1, size: 200, total: items.length },
+});
 
 const routes = [
   {
@@ -43,13 +46,23 @@ const routes = [
     respond: () =>
       jsonResponse(
         listBody([
-          balance({ groupBy: 'LOT', inventoryBalanceId: 9551, locationId: 9201, lotId: 9401, lotNo: 'SAMPLE-LOT-0001', onHandQty: 120 }),
+          balance({
+            groupBy: 'LOT',
+            inventoryBalanceId: 9551,
+            locationId: 9201,
+            lotId: 9401,
+            lotNo: 'SAMPLE-LOT-0001',
+            onHandQty: 120,
+          }),
         ]),
       ),
   },
   {
     match: (request: Request) => /^\/mdm\/locations\/\d+$/.test(new URL(request.url).pathname),
-    respond: () => jsonResponse({ location: { locationId: 9201, locationCode: 'SAMPLE-LOC-01', locationName: '합성 위치' } }),
+    respond: () =>
+      jsonResponse({
+        location: { locationId: 9201, locationCode: 'SAMPLE-LOC-01', locationName: '합성 위치' },
+      }),
   },
   {
     match: (request: Request) => /^\/trace\/lots\/\d+$/.test(new URL(request.url).pathname),
@@ -64,7 +77,13 @@ const routes = [
 const renderDialog = (isBlind: boolean) =>
   renderWithProviders(
     <AdjustDialog
-      target={{ kind: 'count', warehouseId: 9101, inventoryCountId: COUNT_ID, label: 'IC-1', isBlind }}
+      target={{
+        kind: 'count',
+        warehouseId: 9101,
+        inventoryCountId: COUNT_ID,
+        label: 'IC-1',
+        isBlind,
+      }}
       filterQuery={{}}
       scope="material"
       onClose={vi.fn()}

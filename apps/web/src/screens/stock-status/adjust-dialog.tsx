@@ -73,7 +73,13 @@ export type AdjustTarget =
     }
   | { kind: 'item'; warehouseId: number | null; itemId: number; label: string }
   | { kind: 'lot'; warehouseId: number | null; lotId: number; label: string }
-  | { kind: 'count'; warehouseId: number; inventoryCountId: number; label: string; isBlind: boolean };
+  | {
+      kind: 'count';
+      warehouseId: number;
+      inventoryCountId: number;
+      label: string;
+      isBlind: boolean;
+    };
 
 export interface AdjustDoneNotice {
   tone: 'success' | 'warning';

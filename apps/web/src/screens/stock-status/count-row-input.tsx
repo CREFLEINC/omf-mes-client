@@ -94,10 +94,13 @@ export const CountRowInput = ({
   const codeOptions = toCodeOptionSets(codeLists.values, codeLists.names);
 
   /*
-   * 실사 줄은 실사마다 한 번만 읽는다(PR #1893 리뷰) — 실사 전체 줄을 받아 고른 줄을 화면에서 가른다. 왼쪽 행을 바꿔도 조회 키가
-   * 같아 다시 부르지 않는다(저장하면 실사 줄 캐시를 거둬 다시 읽는다).
+   * 입력할 수 있으면 실사 줄은 실사마다 한 번만 읽는다(PR #1893 리뷰) — 실사 전체 줄을 받아 고른 줄을 화면에서 가른다. 왼쪽 행을
+   * 바꿔도 조회 키가 같아 다시 부르지 않는다(저장하면 실사 줄 캐시를 거둬 다시 읽는다). 조회만 하는 사용자는 다른 줄을 보이지
+   * 않으므로 종전대로 고른 줄의 위치 · 품목만 읽는다.
    */
-  const lineSet = useCountLineSet(inventoryCountId, WHOLE_COUNT);
+  const targetFilter =
+    target.kind === 'location' ? { locationId: target.locationId } : { itemId: target.itemId };
+  const lineSet = useCountLineSet(inventoryCountId, isReadOnly ? targetFilter : WHOLE_COUNT);
   /* 위치별에서 고른 줄(품목 · LOT 이 없으면 그 품목의 LOT 전부) — 그 위치의 줄 가운데 맨 앞에 둔다. */
   const isFocusLine = (line: CountLine): boolean =>
     target.kind === 'location' &&

@@ -110,7 +110,9 @@ describe('[반려 건 재상신] 「재고조정」 탭(omf-all-around#400)', ()
   });
 
   it('거른 반려 목록 아래에 「재고 직접 등록」 탭과 같은 쪽 넘김 줄(총 건수 · 쪽 크기)이 선다(omf-all-around#405)', async () => {
-    renderWithProviders(<RejectedAdjustPanel itemTypeCode={['RAW_MATERIAL']} />, { fetch: fetchStub });
+    renderWithProviders(<RejectedAdjustPanel itemTypeCode={['RAW_MATERIAL']} />, {
+      fetch: fetchStub,
+    });
 
     await screen.findByRole('table', { name: t.listLabel });
     expect(screen.getByText(messages.screenPatterns.pageNav.total(2))).toBeInTheDocument();

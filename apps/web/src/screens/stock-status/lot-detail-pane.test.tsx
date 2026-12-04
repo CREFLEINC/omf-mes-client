@@ -162,7 +162,10 @@ describe('LotDetailPane — 외부 식별자', () => {
     const detail = heldLotDetail(TODAY);
     const [first, ...rest] = detail.externalIdentifiers;
     renderPane({
-      detail: { ...detail, externalIdentifiers: [{ ...first!, identifierTypeCode: 'SUPPLIER_LOT' }, ...rest] },
+      detail: {
+        ...detail,
+        externalIdentifiers: [{ ...first!, identifierTypeCode: 'SUPPLIER_LOT' }, ...rest],
+      },
     });
 
     expect(screen.getByText(t.detail.identifierTypeNames.SUPPLIER_LOT!)).toBeInTheDocument();

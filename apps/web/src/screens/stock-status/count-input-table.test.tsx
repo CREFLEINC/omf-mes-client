@@ -55,7 +55,8 @@ const renderTable = (
   );
 };
 
-const reasonHeader = () => screen.getByRole('columnheader', { name: new RegExp(ts.columns.reason) });
+const reasonHeader = () =>
+  screen.getByRole('columnheader', { name: new RegExp(ts.columns.reason) });
 
 describe('CountInputTable — 차이 사유 필수 표시(omf-all-around#405)', () => {
   it('사유가 필요한 줄이 있으면 열 이름에 *, 그 칸은 aria-required · 빈 필수 칸 표시', () => {
@@ -84,13 +85,20 @@ describe('CountInputTable — 차이 사유 필수 표시(omf-all-around#405)', 
   });
 
   it('조회만이면 * 를 내지 않는다', () => {
-    renderTable([line({ counted: true, countedQty: 20, varianceQty: -5 })], {}, { isReadOnly: true });
+    renderTable(
+      [line({ counted: true, countedQty: 20, varianceQty: -5 })],
+      {},
+      { isReadOnly: true },
+    );
 
     expect(within(reasonHeader()).queryByText('*')).toBeNull();
   });
 
   it('실물 수량이 비면 빈 필수 칸 표시, 넣으면 없다', () => {
-    renderTable([line(), line({ inventoryCountLineId: 2, lotId: 901, counted: true, countedQty: 25, varianceQty: 0 })]);
+    renderTable([
+      line(),
+      line({ inventoryCountLineId: 2, lotId: 901, counted: true, countedQty: 25, varianceQty: 0 }),
+    ]);
 
     const empty = screen.getByRole('textbox', { name: ts.countedQtyLabel('LOT-900') });
     const filled = screen.getByRole('textbox', { name: ts.countedQtyLabel('LOT-901') });
@@ -119,7 +127,14 @@ describe('CountInputTable — 수량 단위(omf-all-around#405)', () => {
   it('묶음 머리 줄의 장부 · 실물 · 차이 합계에도 단위를 붙인다', () => {
     renderTable([
       line({ counted: true, countedQty: 20, varianceQty: -5 }),
-      line({ inventoryCountLineId: 2, locationId: 71, lotId: 901, counted: true, countedQty: 25, varianceQty: 0 }),
+      line({
+        inventoryCountLineId: 2,
+        locationId: 71,
+        lotId: 901,
+        counted: true,
+        countedQty: 25,
+        varianceQty: 0,
+      }),
     ]);
 
     expect(screen.getAllByText('장부 25 KG')).toHaveLength(2);
@@ -143,7 +158,9 @@ describe('CountInputTable — 차이를 입력하는 대로 보인다(omf-all-ar
 
     expect(varianceCell()).toHaveTextContent('-4.5 KG');
     expect(varianceCell().querySelector('.stock-status-count-variance-minus')).not.toBeNull();
-    expect(screen.queryByText(messages.stocktaking.lineTable.varianceStale)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(messages.stocktaking.lineTable.varianceStale),
+    ).not.toBeInTheDocument();
   });
 
   it('빈칸이거나 잘못 적으면 「—」', () => {
@@ -156,8 +173,14 @@ describe('CountInputTable — 차이를 입력하는 대로 보인다(omf-all-ar
     renderTable([line()]);
 
     /* 묶음이 하나면 「LOT 번호」, 여럿이면 「위치 / LOT 번호」 · 「품목 / LOT 번호」. */
-    expect(screen.getByRole('columnheader', { name: new RegExp(`^${ts.columns.lot}`) })).toBeInTheDocument();
-    expect([ts.columns.lot, ts.columns.locationLot, ts.columns.itemLot].every((label) => label.endsWith('LOT 번호'))).toBe(true);
+    expect(
+      screen.getByRole('columnheader', { name: new RegExp(`^${ts.columns.lot}`) }),
+    ).toBeInTheDocument();
+    expect(
+      [ts.columns.lot, ts.columns.locationLot, ts.columns.itemLot].every((label) =>
+        label.endsWith('LOT 번호'),
+      ),
+    ).toBe(true);
   });
 });
 
@@ -176,7 +199,11 @@ describe('CountInputTable — 줄을 접지 않는다(사용자 지시 · omf-al
 
 describe('CountInputTable — 조정이 걸린 줄(omf-all-around#405)', () => {
   it('입력칸은 잠그되 「재고 조정이 등록돼 고칠 수 없습니다」 글은 내지 않는다', () => {
-    renderTable([line({ counted: true, countedQty: 20, varianceQty: -5 })], {}, { lockedLineIds: new Set([1]) });
+    renderTable(
+      [line({ counted: true, countedQty: 20, varianceQty: -5 })],
+      {},
+      { lockedLineIds: new Set([1]) },
+    );
 
     expect(screen.getByRole('textbox', { name: ts.countedQtyLabel('LOT-900') })).toBeDisabled();
     expect(screen.queryByText('재고 조정이 등록돼 고칠 수 없습니다')).toBeNull();

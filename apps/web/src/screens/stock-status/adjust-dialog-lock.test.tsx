@@ -9,7 +9,10 @@ import { balance } from './fixtures';
 
 /* [재고 조정] 창 — 조정 사유 · 조정 수량을 채우기 전에는 [승인 없이 반영] · [조정 상신]이 잠긴다(omf-all-around#405). */
 const t = messages.stockStatus.adjust;
-const listBody = (items: unknown[]) => ({ items, page: { page: 1, size: 200, total: items.length } });
+const listBody = (items: unknown[]) => ({
+  items,
+  page: { page: 1, size: 200, total: items.length },
+});
 
 const routes = [
   {
@@ -17,10 +20,22 @@ const routes = [
       request.method === 'GET' && new URL(request.url).pathname === '/inventory/balances',
     respond: () =>
       jsonResponse(
-        listBody([balance({ groupBy: 'LOT', inventoryBalanceId: 9551, locationId: 9201, lotId: 9401, lotNo: 'SAMPLE-LOT-0001', onHandQty: 120 })]),
+        listBody([
+          balance({
+            groupBy: 'LOT',
+            inventoryBalanceId: 9551,
+            locationId: 9201,
+            lotId: 9401,
+            lotNo: 'SAMPLE-LOT-0001',
+            onHandQty: 120,
+          }),
+        ]),
       ),
   },
-  { match: (request: Request) => request.method === 'GET', respond: () => jsonResponse(listBody([])) },
+  {
+    match: (request: Request) => request.method === 'GET',
+    respond: () => jsonResponse(listBody([])),
+  },
 ];
 
 const renderDialog = () =>

@@ -121,7 +121,11 @@ export interface DisposalResubmitActionProps {
  * 정보 탭의 [재상신](omf-all-around#405 — 「폐기 이력」 탭의 단추를 옮겼다). 고른 줄의 폐기 전표 중 결재를 올리지 못한
  * 전표(「상신 안 됨」 — 옛 탭에서 [재상신]이 서던 그 상태)가 대상이다. 하나면 바로 사유 창, 여럿이면 고르는 창, 없으면 세우지 않는다.
  */
-export const DisposalResubmitAction = ({ target, scope, onChanged }: DisposalResubmitActionProps) => {
+export const DisposalResubmitAction = ({
+  target,
+  scope,
+  onChanged,
+}: DisposalResubmitActionProps) => {
   const itemTypeCodes = STOCK_SCOPE_ITEM_TYPES[scope];
   const decisionLots = useScrapDecisionLots(
     target.kind === 'row' ? { warehouseId: target.warehouseId, itemId: target.itemId } : null,

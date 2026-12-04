@@ -13,7 +13,10 @@ const SEARCH = messages.common.search;
 
 const renderPane = () => {
   const fetch = createStubFetch([
-    { match: () => true, respond: () => jsonResponse({ items: [], page: { page: 1, size: 10, total: 0 } }) },
+    {
+      match: () => true,
+      respond: () => jsonResponse({ items: [], page: { page: 1, size: 10, total: 0 } }),
+    },
   ]);
   renderWithProviders(<CountPane warehouseId={10} warehouseLabel="WH10 · 시험 창고" />, { fetch });
 };

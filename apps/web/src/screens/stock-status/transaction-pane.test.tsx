@@ -138,7 +138,9 @@ describe('TransactionPane — 열 구성', () => {
     renderPane();
 
     expect(document.querySelector('.stock-status-history-search .required-mark')).toBeNull();
-    expect(document.querySelector('.stock-status-history-search [aria-required="true"]')).toBeNull();
+    expect(
+      document.querySelector('.stock-status-history-search [aria-required="true"]'),
+    ).toBeNull();
     expect(screen.getByText(t.history.periodFrom).textContent).toBe(t.history.periodFrom);
   });
 

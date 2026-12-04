@@ -140,7 +140,9 @@ export const useAllBalances = (query: BalanceListQuery): UseQueryResult<BalanceV
     queryKey: balanceKeys.whole(query),
     queryFn: async () => {
       const all = await fetchAllPages((page, size) =>
-        runRequest(() => client.GET('/inventory/balances', { params: { query: { ...query, page, size } } })),
+        runRequest(() =>
+          client.GET('/inventory/balances', { params: { query: { ...query, page, size } } }),
+        ),
       );
 
       return all.items.map(toBalanceView);

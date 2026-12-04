@@ -176,7 +176,14 @@ export const TimeField = ({
     const root = rootRef.current;
     if (popup === null || root === null || root.closest('dialog') === null) return;
     const rect = popup.getBoundingClientRect();
-    setPinned({ position: 'fixed', top: rect.top, left: rect.left, right: 'auto', bottom: 'auto', width: rect.width });
+    setPinned({
+      position: 'fixed',
+      top: rect.top,
+      left: rect.left,
+      right: 'auto',
+      bottom: 'auto',
+      width: rect.width,
+    });
   }, [isOpen, opensUp]);
 
   /*
@@ -189,7 +196,8 @@ export const TimeField = ({
     const onScroll = (): void => {
       const now = rootRef.current?.getBoundingClientRect();
       if (anchor === undefined || now === undefined) return;
-      if (Math.abs(now.top - anchor.top) > 1 || Math.abs(now.left - anchor.left) > 1) setOpen(false);
+      if (Math.abs(now.top - anchor.top) > 1 || Math.abs(now.left - anchor.left) > 1)
+        setOpen(false);
     };
     const onResize = (): void => {
       setOpen(false);

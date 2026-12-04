@@ -356,6 +356,31 @@ describe('CountRowInput — 권한 없음(QA B4)', () => {
     expect(screen.queryByRole('textbox', { name: /실물 수량/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: ts.saveCounted })).not.toBeInTheDocument();
   });
+
+  it('실사 전체 줄을 읽지 않고 고른 품목의 줄만 읽으며, 다른 품목 이름도 부르지 않는다(PR #1893 재리뷰)', async () => {
+    const srv: Server = {
+      lines: {
+        [LOC_A]: [countLineResponse({ inventoryCountLineId: LINE_A, locationId: LOC_A, itemId: ITEM, countedQty: 8 })],
+        [LOC_C]: [uncountedLineResponse({ inventoryCountLineId: LINE_OTHER, locationId: LOC_C, itemId: ITEM_OTHER, systemQty: 4 })],
+      },
+      puts: [],
+      failPutAt: null,
+    };
+    const requested: string[] = [];
+    const routes = routesOf(srv);
+    renderWithProviders(<Harness target={ITEM_TARGET} isReadOnly />, {
+      fetch: (request) => {
+        requested.push(new URL(request.url).pathname + new URL(request.url).search);
+        return createStubFetch(routes)(request);
+      },
+    });
+
+    expect(await screen.findByText('8 EA')).toBeInTheDocument();
+    expect(screen.queryByText('4 EA')).not.toBeInTheDocument();
+    expect(srv.wholeLineGets ?? 0).toBe(0);
+    expect(requested.some((path) => path.startsWith(LINES_PATH) && path.includes(`itemId=${String(ITEM)}`))).toBe(true);
+    expect(requested.some((path) => path === `/mdm/items/${String(ITEM_OTHER)}`)).toBe(false);
+  });
 });
 
 describe('CountRowInput — 저장한 줄은 글자 · [수정]으로 다시 입력(사용자 결정 · omf-all-around#405)', () => {

@@ -364,6 +364,8 @@ describe('현황 관리 — 저장 안 한 실사 입력 버리기 확인(PR #18
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: leave.title })).not.toBeInTheDocument();
     });
-    expect(within(await inputTable()).getAllByRole('textbox', { name: /실물 수량/ })[0]).toHaveValue('5');
+    expect(
+      within(await inputTable()).getAllByRole('textbox', { name: /실물 수량/ })[0],
+    ).toHaveValue('5');
   });
 });

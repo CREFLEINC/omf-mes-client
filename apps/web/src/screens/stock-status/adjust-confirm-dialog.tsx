@@ -111,11 +111,7 @@ export const AdjustConfirmDialog = ({
             >
               {t.back}
             </Button>
-            <Button
-              loading={isSaving}
-              disabled={isSaving || isReasonMissing}
-              onClick={confirm}
-            >
+            <Button loading={isSaving} disabled={isSaving || isReasonMissing} onClick={confirm}>
               {isSubmit ? t.confirmSubmit : t.confirmPost}
             </Button>
           </span>

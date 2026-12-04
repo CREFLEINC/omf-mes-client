@@ -14,7 +14,15 @@ describe('AdjustConfirmDialog — 상신 사유 전에는 [상신] 잠금', () =
   it('사유가 비면 잠기고(까닭 문구 없음) 넣으면 켜진다', async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
-    render(<AdjustConfirmDialog kind="submit" adjustmentNo={null} isSaving={false} onConfirm={onConfirm} onClose={vi.fn()} />);
+    render(
+      <AdjustConfirmDialog
+        kind="submit"
+        adjustmentNo={null}
+        isSaving={false}
+        onConfirm={onConfirm}
+        onClose={vi.fn()}
+      />,
+    );
 
     const submit = screen.getByRole('button', { name: t.confirmSubmit });
     expect(submit).toBeDisabled();
@@ -30,7 +38,15 @@ describe('AdjustConfirmDialog — 상신 사유 전에는 [상신] 잠금', () =
   });
 
   it('[승인 없이 반영] 확인 창은 사유가 없어 잠그지 않는다', () => {
-    render(<AdjustConfirmDialog kind="post" adjustmentNo={null} isSaving={false} onConfirm={vi.fn()} onClose={vi.fn()} />);
+    render(
+      <AdjustConfirmDialog
+        kind="post"
+        adjustmentNo={null}
+        isSaving={false}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
 
     expect(screen.getByRole('button', { name: t.confirmPost })).toBeEnabled();
   });
@@ -40,7 +56,14 @@ describe('ResubmitDialog(폐기 재상신) — 상신 사유 전에는 잠금', 
   it('사유가 비면 잠기고 넣으면 켜진다', async () => {
     const user = userEvent.setup();
     render(
-      <ResubmitDialog issueNo="GI-1" isSaving={false} error={null} reasonFieldError={undefined} onConfirm={vi.fn()} onClose={vi.fn()} />,
+      <ResubmitDialog
+        issueNo="GI-1"
+        isSaving={false}
+        error={null}
+        reasonFieldError={undefined}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
     );
 
     const submit = screen.getByRole('button', { name: tr.submit });
