@@ -45,6 +45,8 @@ export const lot = (lotId: number, over: Partial<MaterialLotSummary> = {}): Mate
   lotId,
   lotNo: `SYN-ITEM-01|1000|261111|SYN-P-01|${String(lotId % 1000).padStart(4, '0')}`,
   lotQty: 1000,
+  /* 서버처럼 — 떼어 낸 양이 없으면 라벨 수량은 LOT 수량이다(omf-all-around#407). */
+  labelQty: over.labelQty ?? over.lotQty ?? 1000,
   package: BAG,
   supplierLotNo: null,
   lifecycleStatusCode: 'WAITING',
@@ -921,6 +923,7 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
           found.lotNo = [parts[0], String(body.qty), parts[2], parts[3], '0001'].join('|');
         }
         found.lotQty = body.qty;
+        found.labelQty = body.qty;
         found.package =
           body.package === null
             ? null

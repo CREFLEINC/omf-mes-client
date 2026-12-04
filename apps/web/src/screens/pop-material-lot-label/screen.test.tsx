@@ -10,6 +10,7 @@ import { POP_SCREENS } from '../../patterns/pop-screen-catalog';
 import {
   HARNESS_NOW,
   PLANT_ID,
+  STANDARD_GROUPS,
   WORKER_NO,
   group,
   lot,
@@ -392,6 +393,21 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
     expect(rows[2]).toHaveTextContent('롤 10');
     expect(rows[2]).not.toHaveTextContent('× 10');
     expect(rows[2]).toHaveTextContent('100 EA');
+  });
+
+  it('omf-all-around#407 수량 칸은 라벨에 찍힐 수량 — 부분 출고로 떼어 낸 양을 뺀 값', async () => {
+    const user = userEvent.setup();
+    const groups = STANDARD_GROUPS();
+    const first = groups[0]?.lots[0];
+    if (first !== undefined) first.labelQty = 400;
+    renderLabelScreen(withShare(37, { groups }));
+
+    await pickPair(user);
+    await waitFor(() => expect(checkboxes().length).toBeGreaterThan(0));
+
+    const rows = bodyRows(tp.tabs.UNPRINTED);
+    expect(rows[0]).toHaveTextContent('400 EA');
+    expect(rows[0]).not.toHaveTextContent('1,000 EA');
   });
 
   it('FR-010 세 칸 1100px 이하 상세 표 — LOT 번호는 「|」 뒤마다 줄바꿈 자리를 두고 끝까지 적고, 줄일 칸 · 단추 칸에 이름을 단다', async () => {

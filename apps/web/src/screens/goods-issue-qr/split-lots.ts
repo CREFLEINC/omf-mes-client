@@ -9,6 +9,7 @@ import { runRequest } from '../../patterns/request';
 
 /**
  * P-01-02 분할 LOT 라벨 — 목록과 그 판정(008 · omf-all-around#289 · contracts §4).
+ * ⭐ 부분 출고 뒤 창고에 남은 원래 LOT 도 같은 목록에 「남은 원래」 줄로 온다(#407 · `rowKind`).
  *
  * ⭐ 부분 출고가 만든 분할 LOT(원천 `GOODS_ISSUE_SPLIT`)에 자재 LOT 라벨(`MATERIAL_LOT_LABEL`)을 찍는다. 미발행
  *    판정·건수는 서버가 준다(`GET /logistics/split-material-lots`) — 화면이 다시 세지 않는다.
@@ -98,11 +99,45 @@ export const useSplitMaterialLots = (
 export const isUnprinted = (lot: SplitMaterialLot): boolean =>
   lot.labelIssue === null || lot.labelIssue.lastPrintOutcomeCode === PRINT_FAILED;
 
+/** 부분 출고 뒤 창고에 남은 원래 LOT 줄인가(omf-all-around#407) — 수량만 남은 수량으로 바꿔 다시 찍는다. */
+export const isRemainingParent = (lot: SplitMaterialLot): boolean =>
+  lot.rowKind === 'REMAINING_PARENT';
+
+/**
+ * 서버가 재발행 사유 「LOT 분리」를 스스로 붙이는가 — 남은 원래 LOT 이고 마지막 라벨이 마지막 분할보다 앞선다
+ * (#407 · 서버 판정과 같다). 인쇄 실패 뒤 다시 찍을 때는 마지막 발행이 분할 뒤라 사람이 사유를 고른다.
+ */
+export const isServerReasoned = (lot: SplitMaterialLot): boolean =>
+  isRemainingParent(lot) &&
+  lot.labelIssue !== null &&
+  Date.parse(lot.labelIssue.lastIssuedAt) < Date.parse(lot.splitAt);
+
 /**
  * 찍으려면 재발행 사유가 필요한가 — 발행 기록이 한 번이라도 있으면 다음은 2회차 이상이다(FR-009 · 서버 422).
- * 인쇄 실패로 남은 것도 회차가 이미 올라 있다.
+ * 인쇄 실패로 남은 것도 회차가 이미 올라 있다. 서버가 사유를 붙이는 남은 원래 LOT 은 묻지 않는다(#407).
  */
-export const needsReissueReason = (lot: SplitMaterialLot): boolean => lot.labelIssue !== null;
+export const needsReissueReason = (lot: SplitMaterialLot): boolean =>
+  lot.labelIssue !== null && !isServerReasoned(lot);
+
+/**
+ * 같은 부분 출고로 함께 생긴 줄 — 분할 LOT 과 남은 원래 LOT 은 같은 출고 라인을 가리킨다(#407). 하나를 고르면
+ * 짝도 함께 골라 두 장을 이어 찍게 한다.
+ */
+export const siblingIds = (lots: readonly SplitMaterialLot[], lot: SplitMaterialLot): number[] =>
+  lots
+    .filter(
+      (each) =>
+        each.lotId === lot.lotId ||
+        (each.goodsIssue.goodsIssueLineId === lot.goodsIssue.goodsIssueLineId &&
+          isRemainingParent(each) !== isRemainingParent(lot)),
+    )
+    .map((each) => each.lotId);
+
+/** 찍는 차례 — 오래된 분할 먼저, 같은 출고면 분할 LOT 다음에 남은 원래 LOT. */
+export const comparePrintOrder = (left: SplitMaterialLot, right: SplitMaterialLot): number =>
+  left.splitAt.localeCompare(right.splitAt) ||
+  left.goodsIssue.goodsIssueLineId - right.goodsIssue.goodsIssueLineId ||
+  Number(isRemainingParent(left)) - Number(isRemainingParent(right));
 
 /** 다음에 찍힐 회차 — 라벨 오른쪽 위 `#n`(미리 보기). 실제 회차는 서버가 매긴다. */
 export const nextIssueSeq = (lot: SplitMaterialLot): number =>
@@ -116,7 +151,7 @@ export const matchesSplitLot = (lot: SplitMaterialLot, query: string): boolean =
 
   return [
     lot.lotNo,
-    lot.parentLot.lotNo,
+    lot.parentLot?.lotNo ?? '',
     lot.goodsIssue.goodsIssueNo,
     lot.item.itemCode,
     lot.item.itemName,
@@ -124,8 +159,9 @@ export const matchesSplitLot = (lot: SplitMaterialLot, query: string): boolean =
 };
 
 /**
- * 라벨 면에 실을 값 — 자재 LOT 라벨과 같은 양식(FR-007). 수량은 분할 수량, 공급사는 원조 입하 LOT 의 것.
- * ⛔ 패키징 줄은 없다 — 떼어 낸 봉지는 패키징 단위가 아니다.
+ * 라벨 면에 실을 값 — 자재 LOT 라벨과 같은 양식(FR-007). 수량은 서버 라벨 수량(분할 수량 · 남은 원래 LOT 은
+ * 남은 수량), 공급사는 원조 입하 LOT 의 것.
+ * ⛔ 패키징 줄은 없다 — 떼어 낸 봉지도, 일부를 떼어 낸 원래 LOT 도 처음 패키징 구성과 맞지 않는다.
  */
 export const toLabelLot = (lot: SplitMaterialLot): MaterialLotLabelLot => ({
   itemCode: lot.item.itemCode,

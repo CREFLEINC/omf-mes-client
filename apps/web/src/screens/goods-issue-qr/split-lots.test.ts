@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
 import {
+  comparePrintOrder,
+  isServerReasoned,
   isUnprinted,
   issuedRangeOf,
   matchesSplitLot,
   needsReissueReason,
   nextIssueSeq,
+  siblingIds,
   toLabelLot,
 } from './split-lots';
 
@@ -33,7 +36,7 @@ describe('분할 LOT 판정 (008 P-01-02)', () => {
 
     expect(matchesSplitLot(lot, '')).toBe(true);
     expect(matchesSplitLot(lot, lot.lotNo)).toBe(true);
-    expect(matchesSplitLot(lot, lot.parentLot.lotNo)).toBe(true);
+    expect(matchesSplitLot(lot, lot.parentLot!.lotNo)).toBe(true);
     expect(matchesSplitLot(lot, 'gi-syn-0003')).toBe(true);
     expect(matchesSplitLot(lot, 'syn-item-a')).toBe(true);
     expect(matchesSplitLot(lot, '하우징')).toBe(true);
@@ -72,6 +75,48 @@ describe('분할 LOT 판정 (008 P-01-02)', () => {
     expect(issuedRangeOf('month', now)).toEqual({
       issuedFrom: '2026-10-19',
       issuedTo: '2026-11-17',
+    });
+  });
+
+  describe('#407 남은 원래 LOT', () => {
+    const remain = splitLot({
+      rowKind: 'REMAINING_PARENT',
+      lotId: 7100,
+      lotNo: 'SYN-ITEM-A|1000|261117|100330|0001',
+      qty: 700,
+      parentLot: null,
+      destination: null,
+      labelIssue: { ...PRINTED_ISSUE, lastIssuedAt: '2026-11-10T00:00:00Z' },
+    });
+
+    it('마지막 라벨이 분할보다 앞서면 서버가 사유(LOT 분리)를 붙여 사유를 묻지 않는다', () => {
+      expect(isServerReasoned(remain)).toBe(true);
+      expect(needsReissueReason(remain)).toBe(false);
+    });
+
+    it('인쇄 실패 뒤(마지막 발행이 분할 뒤)에는 사람이 사유를 고른다', () => {
+      const failed = {
+        ...remain,
+        labelIssue: { ...FAILED_ISSUE, lastIssuedAt: '2026-11-17T02:00:00Z' },
+      };
+
+      expect(isServerReasoned(failed)).toBe(false);
+      expect(needsReissueReason(failed)).toBe(true);
+    });
+
+    it('같은 출고 라인의 분할 줄과 짝이고, 찍는 차례는 분할 LOT 다음이다', () => {
+      const split = splitLot();
+      const other = splitLot({
+        lotId: 9,
+        goodsIssue: { ...split.goodsIssue, goodsIssueLineId: 7602 },
+      });
+
+      expect(siblingIds([split, remain, other], remain)).toEqual([split.lotId, remain.lotId]);
+      expect([remain, split].sort(comparePrintOrder).map((lot) => lot.lotId)).toEqual([
+        split.lotId,
+        remain.lotId,
+      ]);
+      expect(toLabelLot(remain).lotQty).toBe(700);
     });
   });
 });

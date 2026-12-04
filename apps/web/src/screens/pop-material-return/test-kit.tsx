@@ -64,6 +64,7 @@ export const woLotOf = (overrides: Partial<ReturnWorkOrderLot> = {}): ReturnWork
 });
 
 export const splitLotOf = (lotId: number, lotNo: string): SplitMaterialLot => ({
+  rowKind: 'SPLIT',
   lotId,
   lotNo,
   statusCode: 'NORMAL',

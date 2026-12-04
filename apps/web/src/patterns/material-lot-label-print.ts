@@ -144,6 +144,11 @@ export interface MaterialLotLabelLot {
   itemName: string;
   lotNo: string;
   lotQty: number;
+  /**
+   * 라벨에 찍을 수량(서버 `labelQty` · omf-all-around#407) — 부분 출고로 일부를 떼어 낸 LOT 은 남은 수량이다.
+   * 없으면 `lotQty`. `lotQty` 와 다르면 처음 패키징 구성과 맞지 않아 패키징을 싣지 않는다.
+   */
+  labelQty?: number;
   /** 품목 기본 단위. */
   uomCode: string;
   /** 공급사 — 모르면(분할 LOT 의 원조 입하가 없음) 둘 다 `null` 이고 공급사 줄을 뺀다. */
@@ -167,20 +172,25 @@ export const materialLotLabelFieldsOf = (
   lot: MaterialLotLabelLot,
   issueSeq: number,
   lotNo: string = lot.lotNo,
-): MaterialLotLabelFields => ({
-  itemCode: lot.itemCode,
-  itemName: lot.itemName,
-  lotNo,
-  qty: lot.lotQty,
-  uomCode: lot.uomCode,
-  issueSeq,
-  supplier:
-    lot.supplierName === null || lot.supplierCode === null
-      ? null
-      : `${lot.supplierName} (${lot.supplierCode})`,
-  /* 라벨 인쇄는 코드 그대로 — 프린터 글꼴 · 칸 폭이 정해져 있다(화면 표기만 이름, G1 잔여). */
-  receipt: formatPackage(lot.package === null ? null : { ...lot.package, uomName: null }),
-});
+): MaterialLotLabelFields => {
+  const qty = lot.labelQty ?? lot.lotQty;
+  const pkg = qty === lot.lotQty ? lot.package : null;
+
+  return {
+    itemCode: lot.itemCode,
+    itemName: lot.itemName,
+    lotNo,
+    qty,
+    uomCode: lot.uomCode,
+    issueSeq,
+    supplier:
+      lot.supplierName === null || lot.supplierCode === null
+        ? null
+        : `${lot.supplierName} (${lot.supplierCode})`,
+    /* 라벨 인쇄는 코드 그대로 — 프린터 글꼴 · 칸 폭이 정해져 있다(화면 표기만 이름, G1 잔여). */
+    receipt: formatPackage(pkg === null ? null : { ...pkg, uomName: null }),
+  };
+};
 
 export const drawMaterialLotLabel = (input: {
   lot: MaterialLotLabelLot;

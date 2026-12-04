@@ -276,7 +276,7 @@ export const LabelTable = ({
                 lot.package === null
                   ? t.noPackage
                   : `${packageUnitName(lot.package)} ${formatQty(lot.package.count)}`;
-              const qtyText = `${formatQty(lot.lotQty)} ${lot.uomCode}`;
+              const qtyText = `${formatQty(lot.labelQty)} ${lot.uomCode}`;
               const isRemainder = tab === 'UNPRINTED' && remainders.has(lot.lotId);
 
               return (

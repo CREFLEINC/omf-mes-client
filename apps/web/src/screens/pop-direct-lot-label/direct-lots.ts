@@ -130,7 +130,7 @@ export const toMaterialLabelLot = (lot: DirectRegistrationLot): MaterialLotLabel
   itemCode: lot.item.itemCode,
   itemName: lot.item.itemName,
   lotNo: lot.lotNo,
-  lotQty: lot.qty,
+  lotQty: lot.labelQty,
   uomCode: lot.uomCode,
   supplierCode: null,
   supplierName: null,

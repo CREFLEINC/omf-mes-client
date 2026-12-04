@@ -15,6 +15,7 @@ const row = (lotId: number, seq: number, over: Partial<LabelLot> = {}): LabelLot
   itemName: '합성 품목',
   uomCode: 'EA',
   lotQty: 100,
+  labelQty: 100,
   package: null,
   supplierLotNo: null,
   lifecycleStatusCode: 'WAITING',
