@@ -8,6 +8,7 @@ export const toolMaster = {
   paneTitle: '툴 목록',
   actions: {
     addTool: '툴 생성',
+    addToolTarget: '툴',
     importTools: '엑셀 업로드',
   },
   /**

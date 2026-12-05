@@ -38,6 +38,7 @@ export const routing: Translated<typeof ko.routing> = {
     createRouting: 'Đăng ký Routing',
     addOperation: 'Thêm công đoạn',
     addProcess: 'Thêm công đoạn',
+    addProcessTarget: 'Công đoạn',
     editProcess: 'Sửa',
     activateProcess: 'Dùng lại',
     /** 공정 수정 팝업 제목 — 목록 행 끝 [수정]으로 연다(#360). */

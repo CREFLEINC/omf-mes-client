@@ -9,6 +9,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
 import {
+  ListAddButton,
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
@@ -560,12 +561,17 @@ export const WorkCalendarScreen = ({
         data-left-collapsed={split.collapsed ? 'true' : undefined}
       >
         <CalendarListPane
-          head={<PaneListHead title={t.listTitle} collapse={listCollapse} />}
+          head={
+            <PaneListHead
+              title={t.listTitle}
+              collapse={listCollapse}
+              action={<ListAddButton label={t.actions.addCalendarTarget} onClick={openCreate} />}
+            />
+          }
           items={items}
           isLoading={calendars.isLoading || isPlantPending}
           appliedFilters={filters}
           onApplyFilters={setFilters}
-          onAdd={openCreate}
           /* 고른 줄을 한 번 더 누르면 고르기를 푼다(사용자 지시 2026-11-24). */
           onSelect={(row) =>
             setSelected((current) => (current?.workCalendarId === row.workCalendarId ? null : row))

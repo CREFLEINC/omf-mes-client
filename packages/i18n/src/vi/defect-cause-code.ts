@@ -21,6 +21,7 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
   },
   actions: {
     addCategory: 'Thêm cấp lớn',
+    addCategoryTarget: 'Cấp lớn',
     addChild: 'Thêm mã cấp dưới',
   },
   actionReasons: {

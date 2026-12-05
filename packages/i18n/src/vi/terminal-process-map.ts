@@ -66,6 +66,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
 
   terminal: {
     create: 'Thêm máy quét',
+    addTarget: 'Máy quét',
     edit: 'Sửa máy quét',
     code: 'Mã máy quét',
     /** ⛔ 등록 뒤에는 못 바꾼다 — 키다. */

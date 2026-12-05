@@ -15,7 +15,6 @@ const renderPane = (overrides: Partial<Parameters<typeof DepartmentListPane>[0]>
   const onApplyFilters = vi.fn<(next: ScopedFilters) => void>();
   const onSelect = vi.fn<(departmentId: number) => void>();
   const onChangePage = vi.fn<(page: number) => void>();
-  const onAddDepartment = vi.fn<() => void>();
 
   const { rows: givenRows, byId: givenById, ...rest } = overrides;
   const sourceRows = givenRows ?? defaultRows;
@@ -37,14 +36,12 @@ const renderPane = (overrides: Partial<Parameters<typeof DepartmentListPane>[0]>
       onChangePageSize={vi.fn()}
       selectedDepartmentId={null}
       onSelect={onSelect}
-      isCreating={false}
-      onAddDepartment={onAddDepartment}
       loadError={null}
       {...rest}
     />,
   );
 
-  return { onApplyFilters, onSelect, onChangePage, onAddDepartment, user: userEvent.setup() };
+  return { onApplyFilters, onSelect, onChangePage, user: userEvent.setup() };
 };
 
 const row = (
@@ -264,26 +261,5 @@ describe('DepartmentListPane — 빈 상태와 실패', () => {
 
     expect(screen.getByRole('status', { name: '부서 목록을 불러오는 중' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  });
-});
-
-describe('DepartmentListPane — 부서 추가', () => {
-  it('부서 추가를 누르면 알린다', async () => {
-    const { onAddDepartment, user } = renderPane();
-
-    await user.click(
-      within(screen.getByRole('region', { name: '부서' })).getByRole('button', {
-        name: '부서 추가',
-      }),
-    );
-
-    expect(onAddDepartment).toHaveBeenCalledTimes(1);
-  });
-
-  /* 같은 폼을 두 번 열 이유가 없다. */
-  it('등록 폼이 이미 열려 있으면 부서 추가가 비활성이다', () => {
-    renderPane({ isCreating: true });
-
-    expect(screen.getByRole('button', { name: '부서 추가' })).toBeDisabled();
   });
 });

@@ -47,8 +47,6 @@ export interface GroupListPaneProps {
    * 실패를 「등록된 설비 그룹이 없습니다」로 보이면 사실과 다른 안내가 된다.
    */
   loadError: ReactNode;
-  /** 조회 · 초기화 뒤 구분선 너머에 둘 화면 단추(그룹 추가 등) — 조회 조건 상자에 선다(#350). */
-  filterActions?: ReactNode;
 }
 
 const t = messages.equipmentMaster;
@@ -91,7 +89,6 @@ export const useGroupListPane = ({
   onSelect,
   onAddGroup,
   loadError,
-  filterActions,
 }: GroupListPaneProps): { filter: ReactNode; list: ReactNode } => {
   // 트리거 모델: 편집은 모아서 적용, 해제는 즉시.
   // 편집 중인 값은 draft에만 있다 — 「조회」를 눌러야 적용된다.
@@ -276,12 +273,6 @@ export const useGroupListPane = ({
             <Button variant="outlined" onClick={resetAll}>
               {messages.common.reset}
             </Button>
-          )}
-          {filterActions !== undefined && (
-            <>
-              <span className="inspection-standard-filter-divider" aria-hidden />
-              {filterActions}
-            </>
           )}
         </div>
       </div>

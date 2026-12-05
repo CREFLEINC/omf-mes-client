@@ -9,6 +9,7 @@ export const workCalendar = {
   breadcrumbRoot: '기준정보 관리',
   actions: {
     addCalendar: '캘린더 등록',
+    addCalendarTarget: '캘린더',
     editCalendar: '캘린더 수정',
   },
   loading: {

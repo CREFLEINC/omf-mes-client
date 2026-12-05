@@ -1,4 +1,4 @@
-import { Icon } from '@crefle/web-ui';
+import { Button, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
@@ -281,6 +281,7 @@ export const PaneListHead = ({
   titleId,
   className,
   children,
+  action,
 }: {
   /** 빈 글이면 제목을 두지 않는다(제목을 걷은 목록 — 건수 · 단추만). */
   title: string;
@@ -291,6 +292,11 @@ export const PaneListHead = ({
   className?: string;
   /** 제목 줄에 함께 두던 것(안내 · 갱신 등) — 건수 뒤, 「목록 접기」 앞에 선다. */
   children?: ReactNode;
+  /**
+   * 목록에 새 줄을 더하는 단추(「+ 단말 추가」 등) — 제목 줄 맨 오른쪽, 배치 · 접기 단추 뒤 세로선 너머에 선다
+   * (사용자 결정 2026-12-05 시안 C). 조회 줄에는 두지 않는다.
+   */
+  action?: ReactNode;
 }) => (
   <div
     className={className === undefined ? 'po-board-list-head' : `po-board-list-head ${className}`}
@@ -306,7 +312,35 @@ export const PaneListHead = ({
     )}
     {children}
     <PaneListTools collapse={collapse} />
+    {action !== undefined && <div className="po-board-list-action">{action}</div>}
   </div>
+);
+
+/**
+ * 목록에 새 줄을 더하는 단추 — 「+ 단말」처럼 + 뒤에 만들 대상만 적는다(+ 가 추가의 뜻 · 사용자 결정 2026-12-05).
+ * `PaneListHead` 의 `action` 에 넣는다 — 모든 메뉴가 같은 작은 빨간 채운 단추다.
+ */
+export const ListAddButton = ({
+  label,
+  onClick,
+  disabled,
+  className,
+}: {
+  /** 만들 대상 이름만(「단말」 · 「사용자」). */
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  className?: string;
+}) => (
+  <Button
+    size="sm"
+    className={className}
+    leadingIcon={<Icon name="add" size={18} aria-hidden />}
+    disabled={disabled}
+    onClick={onClick}
+  >
+    {label}
+  </Button>
 );
 
 /**

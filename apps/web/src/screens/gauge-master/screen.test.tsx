@@ -769,7 +769,7 @@ describe('W-05-11 계측기 마스터 — 고르기·상세', () => {
   it('등록 창은 필수 칸을 채우기 전까지 저장을 잠근다', async () => {
     const { user } = renderScreen();
 
-    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
+    await user.click(screen.getByRole('button', { name: '계측기' }));
 
     expect(
       within(await screen.findByRole('dialog')).getByRole('button', {
@@ -799,7 +799,7 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
+    await user.click(screen.getByRole('button', { name: '계측기' }));
 
     expect(within(form()).getByLabelText(/계측기번호/)).toHaveValue('');
   });
@@ -984,7 +984,7 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
+    await user.click(screen.getByRole('button', { name: '계측기' }));
 
     expect(within(form()).getByRole('combobox', { name: /공장/ })).toBeInTheDocument();
   });
@@ -1219,7 +1219,7 @@ describe('W-05-11 계측기 마스터 — 등록·수정', () => {
     const { user, writes } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
+    await user.click(screen.getByRole('button', { name: '계측기' }));
 
     await user.type(within(form()).getByLabelText(/계측기번호/), 'GA-77');
     await user.type(within(form()).getByLabelText(/계측기명/), '새 계측기');
@@ -1579,7 +1579,7 @@ describe('W-05-11 계측기 마스터 — 사용 중지·폐기', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
+    await user.click(screen.getByRole('button', { name: '계측기' }));
     const create = await screen.findByRole('dialog');
     expect(
       within(create).queryByRole('button', { name: t.retire.deactivateConfirm }),
@@ -1802,7 +1802,7 @@ describe('W-05-11 계측기 마스터 — 검교정 이력', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('cell', { name: 'GA-01' });
-    await user.click(within(filterPane()).getByRole('button', { name: t.actions.addGauge }));
+    await user.click(screen.getByRole('button', { name: '계측기' }));
     const create = await screen.findByRole('dialog');
     expect(within(create).queryByRole('region', { name: t.history.title })).not.toBeInTheDocument();
     await user.click(within(create).getByRole('button', { name: messages.common.cancel }));

@@ -9,7 +9,9 @@ export const equipmentMaster = {
   title: '생산라인 관리',
   actions: {
     addGroup: '생산라인 추가',
+    addGroupTarget: '생산라인',
     addEquipment: '설비 추가',
+    addEquipmentTarget: '설비',
     disposeEquipment: '폐기 처리',
     /** 설비 그룹 등록 팝업의 등록 단추. */
     register: '등록',
@@ -350,6 +352,7 @@ export const equipmentMaster = {
     noMatchTitle: '조건에 맞는 점검 항목이 없습니다',
     noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 보세요.',
     addAction: '점검 항목 추가',
+    addTarget: '점검 항목',
     createTitle: '점검 항목 등록',
     editTitle: '점검 항목 수정',
     searchLabel: '점검 항목 검색',

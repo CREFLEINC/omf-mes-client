@@ -27,6 +27,7 @@ import { Select } from '../../patterns/select';
 import { EditDialog } from './edit-dialog';
 import { usePlants, useShiftDetail, useShifts, useToggleShift, type Shift } from './queries';
 import { breakSeconds } from './shift-time';
+import { ListAddButton } from '../../patterns/po-board';
 
 type SessionScope = components['schemas']['SessionScope'];
 
@@ -316,16 +317,6 @@ export const ShiftManagementScreen = () => {
               </Button>
             )}
           </div>
-          {/* 볼 수 있는 공장이 없으면 목록이 그 사유를 말한다 — 추가 단추는 두지 않는다. */}
-          {defaultPlant !== null && (
-            <Button
-              className="shift-management-add"
-              leadingIcon={<Icon name="add" size={18} />}
-              onClick={() => setEditing('new')}
-            >
-              {t.add}
-            </Button>
-          )}
         </div>
       </section>
       <section className="pane shift-management-list-pane" aria-label={t.tableLabel}>
@@ -338,6 +329,12 @@ export const ShiftManagementScreen = () => {
           )}
           {/* 안내는 아이콘만 — 마우스를 올리면 문장이 뜬다(사용자 지시 2026-11-25). */}
           <InfoTip text={t.intro} />
+          {/* 볼 수 있는 공장이 없으면 목록이 그 사유를 말한다 — 추가 단추는 두지 않는다. 자리는 제목 줄 맨 오른쪽(사용자 결정 2026-12-05). */}
+          {defaultPlant !== null && (
+            <div className="po-board-list-action">
+              <ListAddButton label={t.addTarget} onClick={() => setEditing('new')} />
+            </div>
+          )}
         </div>
         {listBody()}
         {list.data !== undefined && (

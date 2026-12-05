@@ -16,6 +16,7 @@ import { formatQty } from './types';
 import { ListEmptyRow } from '../../patterns/list-empty';
 import { PageNav } from '../../patterns/page-nav';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
+import { ListAddButton } from '../../patterns/po-board';
 
 const t = messages.productionWarehouseReplenishment;
 const ti = t.items;
@@ -146,9 +147,6 @@ export const ItemsView = ({
               {t.common.reset}
             </Button>
           )}
-          <Button variant="tonal" onClick={() => setEditing('new')}>
-            {ti.add}
-          </Button>
         </div>
       </div>
     </section>
@@ -273,6 +271,18 @@ export const ItemsView = ({
     <>
       <RunTimePanel plantId={plantId} settings={settings} />
       {filterBar}
+      {/* 목록 제목 줄 — 「관리 품목 목록 N건 … [+ 관리 품목]」. 새 줄 추가는 제목 줄 맨 오른쪽(사용자 결정 2026-12-05). */}
+      <div className="po-board-list-head replenishment-list-head">
+        <h2 className="pane-title">{ti.listLabel}</h2>
+        {list.data !== undefined && !list.isError && (
+          <span className="po-board-list-count">
+            {messages.common.paneList.count(list.data.page.total)}
+          </span>
+        )}
+        <div className="po-board-list-action">
+          <ListAddButton label={ti.addTarget} onClick={() => setEditing('new')} />
+        </div>
+      </div>
       {body()}
       {editing !== null && (
         <ItemDialog

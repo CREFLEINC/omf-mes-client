@@ -389,11 +389,12 @@ describe('W-05-13 툴 마스터 — 목록', () => {
     renderScreen();
 
     const search = await within(filterBox()).findByRole('button', { name: messages.common.search });
-    const add = within(filterBox()).getByRole('button', { name: t.actions.addTool });
+    const add = screen.getByRole('button', { name: t.actions.addToolTarget });
     const upload = within(filterBox()).getByRole('button', { name: t.actions.importTools });
 
-    expect(add.parentElement).toBe(upload.parentElement);
-    expect(add.parentElement).not.toBe(search.parentElement);
+    /* 한 건 추가는 목록 제목 줄 「+ 툴」, 엑셀 올리기는 조회 줄 구분선 너머(사용자 결정 2026-12-05). */
+    expect(filterBox().contains(add)).toBe(false);
+    expect(upload.parentElement).not.toBe(search.parentElement);
   });
 
   /*
@@ -854,7 +855,7 @@ const openEditOf = async (
 
 const openCreate = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await screen.findByRole('cell', { name: 'TL-01' });
-  await user.click(within(filterBox()).getByRole('button', { name: t.actions.addTool }));
+  await user.click(screen.getByRole('button', { name: t.actions.addToolTarget }));
   await screen.findByRole('dialog', { name: t.form.createTitle });
 };
 

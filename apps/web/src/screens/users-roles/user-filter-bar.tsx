@@ -1,4 +1,4 @@
-import { Button, Checkbox, Icon, SearchInput } from '@crefle/web-ui';
+import { Button, Checkbox, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
 
@@ -29,9 +29,6 @@ export interface UserFilterBarProps {
   departmentOptions: SelectOption[];
   /** 선택 목록이 잘렸거나 실패했다는 안내 슬롯 */
   optionsNotice: ReactNode;
-  /** 등록 폼이 이미 열려 있으면 참. 같은 폼을 두 번 열지 않는다 */
-  isCreating: boolean;
-  onAddUser: () => void;
 }
 
 /**
@@ -44,8 +41,6 @@ export const UserFilterBar = ({
   onApplyFilters,
   departmentOptions,
   optionsNotice,
-  isCreating,
-  onAddUser,
 }: UserFilterBarProps) => {
   /*
    * 트리거 모델: 편집은 모아서 적용, 해제는 즉시.
@@ -127,17 +122,6 @@ export const UserFilterBar = ({
             </Button>
           )}
         </div>
-
-        {/* 다른 화면의 추가 단추와 같은 모양(채운 단추 + 더하기 아이콘) — 구분선 없이 줄 오른쪽 끝(사용자 지시 2026-11-20). */}
-        <Button
-          variant="filled"
-          className="users-roles-add-user"
-          leadingIcon={<Icon name="add" size={18} />}
-          disabled={isCreating}
-          onClick={onAddUser}
-        >
-          {t.actions.addUser}
-        </Button>
       </div>
     </>
   );

@@ -31,7 +31,6 @@ export interface RatioListPaneProps {
   lookups: ScopeLookups;
   /** 종료 여부를 재는 기준. **밖에서 받는다** — 안에서 읽으면 시험이 붙들 수 없다 */
   today: string;
-  onAdd: () => void;
   onEdit: (policy: OperationPolicy) => void;
   /** 정책을 끝낸다 — 지우는 것이 아니라 유효 종료일을 정하는 일이다 */
   onEnd: (policy: OperationPolicy) => void;
@@ -52,7 +51,6 @@ export const RatioListPane = ({
   onApplyFilters,
   lookups,
   today,
-  onAdd,
   onEdit,
   onEnd,
   loadError,
@@ -240,10 +238,6 @@ export const RatioListPane = ({
                 {messages.common.reset}
               </Button>
             )}
-            <span className="inspection-standard-filter-divider" aria-hidden />
-            <Button variant="outlined" onClick={onAdd}>
-              {t.actions.addPolicy}
-            </Button>
             {/*
              * ⭐ **겹치는 것이 정상이다** — 공장 기본 위에 품목 예외를 얹는 것이 이 표의 쓰임이다.
              * 겹칠 때의 규칙은 ⓘ 로 둔다(관리웹 정리 시안 A). 제목은 목록 제목 줄로 갔으니 이 줄 끝에 선다.

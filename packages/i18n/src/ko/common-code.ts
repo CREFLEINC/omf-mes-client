@@ -31,7 +31,9 @@ export const commonCode = {
   actions: {
     goFirstPage: '첫 쪽으로',
     addCodeGroup: '그룹 추가',
+    addCodeGroupTarget: '코드그룹',
     addDepartment: '부서 추가',
+    addDepartmentTarget: '부서',
   },
   /** 비활성 사유는 배치 규범 4의 문형을 따른다 — 컨트롤 이름으로 시작한다. */
   actionReasons: {

@@ -77,6 +77,7 @@ export const notice: Translated<typeof ko.notice> = {
 
   form: {
     create: 'Viết thông cáo mới',
+    addTarget: 'Thông cáo',
     edit: 'Sửa thông cáo',
     title: 'Tiêu đề',
     body: 'Nội dung',

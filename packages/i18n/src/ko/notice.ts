@@ -72,6 +72,7 @@ export const notice = {
 
   form: {
     create: '공지 등록',
+    addTarget: '공지',
     edit: '공지 수정',
     title: '공지 제목',
     body: '본문',

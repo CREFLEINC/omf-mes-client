@@ -162,7 +162,7 @@ describe('W-05-12 점검 항목 마스터 — 목록', () => {
     await pane();
 
     expect(screen.queryByRole('button', { name: t.actions.addGroup })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: ti.addAction })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ti.addTarget })).toBeInTheDocument();
   });
 
   it('마스터 목록이 선다', async () => {
@@ -226,7 +226,7 @@ describe('W-05-12 점검 항목 마스터 — 만든다', () => {
   ): Promise<void> => {
     renderAt(options);
     await within(await pane()).findByText('벨트 장력');
-    await user.click(within(filterBox()).getByRole('button', { name: ti.addAction }));
+    await user.click(screen.getByRole('button', { name: ti.addTarget }));
   };
 
   it('등록 창이 열린다', async () => {

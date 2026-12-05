@@ -26,6 +26,7 @@ import {
 import { SaveErrorBanner } from '../../patterns/master';
 import { PageNav } from '../../patterns/page-nav';
 import {
+  ListAddButton,
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
@@ -886,13 +887,6 @@ export const TerminalProcessMapScreen = () => {
                 </Button>
               )}
             </div>
-            <Button
-              className="users-roles-add-user"
-              leadingIcon={<Icon name="add" size={18} />}
-              onClick={openCreate}
-            >
-              {t.terminal.create}
-            </Button>
           </div>
         </section>
 
@@ -906,6 +900,7 @@ export const TerminalProcessMapScreen = () => {
             <PaneListHead
               title={t.panes.list}
               collapse={{ ...listCollapse, count: terminals.data?.page.total }}
+              action={<ListAddButton label={t.terminal.addTarget} onClick={openCreate} />}
             />
             <div className="users-roles-list-body">{listSlot()}</div>
             {terminals.data !== undefined && (

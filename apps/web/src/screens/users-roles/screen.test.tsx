@@ -659,7 +659,7 @@ describe('UsersRolesScreen 조건과 주소', () => {
 
     await waitForUserList(requests);
 
-    await user.click(within(userSearchPane()).getByRole('button', { name: '사용자 추가' }));
+    await user.click(screen.getByRole('button', { name: '사용자' }));
 
     await waitFor(() => {
       expect(new URLSearchParams(search()).get('new')).toBe('user');
@@ -967,7 +967,7 @@ describe('UsersRolesScreen 상세 열기', () => {
       within(userListPane()).getByRole('button', { name: 'SYN-LOGIN-01', hidden: true });
     expect(row()).toHaveAttribute('aria-current', 'true');
 
-    await user.click(within(userSearchPane()).getByRole('button', { name: '사용자 추가' }));
+    await user.click(screen.getByRole('button', { name: '사용자' }));
     await screen.findByRole('dialog', { name: '사용자 추가' });
     // 팝업이 열려 있는 동안에도 목록의 고른 줄 표시와 뒤의 상세가 그대로다.
     expect(row()).toHaveAttribute('aria-current', 'true');
@@ -1066,7 +1066,7 @@ describe('UsersRolesScreen 상세 열기', () => {
     ]);
 
     await waitForUserList(requests);
-    await user.click(within(userSearchPane()).getByRole('button', { name: '사용자 추가' }));
+    await user.click(screen.getByRole('button', { name: '사용자' }));
 
     expect(
       await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' }),
@@ -1117,7 +1117,7 @@ describe('UsersRolesScreen 로그인 ID 잠금', () => {
     ]);
 
     await waitForUserList(requests);
-    await user.click(within(userSearchPane()).getByRole('button', { name: '사용자 추가' }));
+    await user.click(screen.getByRole('button', { name: '사용자' }));
 
     expect(
       await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' }),
@@ -1419,9 +1419,7 @@ describe('UsersRolesScreen 등록', () => {
     ]);
 
     await waitForUserList(rendered.requests);
-    await rendered.user.click(
-      within(userSearchPane()).getByRole('button', { name: '사용자 추가' }),
-    );
+    await rendered.user.click(screen.getByRole('button', { name: '사용자' }));
     await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' });
 
     await rendered.user.type(
@@ -1460,7 +1458,7 @@ describe('UsersRolesScreen 등록', () => {
       const { requests, user } = renderScreen([userListRoute(), departmentsRoute()]);
 
       await waitForUserList(requests);
-      await user.click(within(userSearchPane()).getByRole('button', { name: '사용자 추가' }));
+      await user.click(screen.getByRole('button', { name: '사용자' }));
       const dialog = await screen.findByRole('dialog', { name: '사용자 추가' });
 
       expect(within(dialog).getByRole('button', { name: '사용자 추가' })).toBeDisabled();
@@ -1618,9 +1616,7 @@ describe('UsersRolesScreen 등록', () => {
       const rendered = renderScreen([userListRoute(), departmentsRoute(), userDetailRoute()]);
 
       await waitForUserList(rendered.requests);
-      await rendered.user.click(
-        within(userSearchPane()).getByRole('button', { name: '사용자 추가' }),
-      );
+      await rendered.user.click(screen.getByRole('button', { name: '사용자' }));
       await within(userFormPane()).findByLabelText('초기 비밀번호');
 
       return rendered;
@@ -1743,7 +1739,7 @@ describe('UsersRolesScreen 등록', () => {
         expect(within(settingsPane()).queryByLabelText('초기 비밀번호')).not.toBeInTheDocument();
       });
 
-      await user.click(within(userSearchPane()).getByRole('button', { name: '사용자 추가' }));
+      await user.click(screen.getByRole('button', { name: '사용자' }));
       const reopened = await within(userFormPane()).findByLabelText('초기 비밀번호');
 
       expect(reopened).toHaveValue(SYNTHETIC_DEFAULT_PASSWORD);
@@ -1787,9 +1783,7 @@ describe('UsersRolesScreen 등록 저장 실패', () => {
     ]);
 
     await waitForUserList(rendered.requests);
-    await rendered.user.click(
-      within(userSearchPane()).getByRole('button', { name: '사용자 추가' }),
-    );
+    await rendered.user.click(screen.getByRole('button', { name: '사용자' }));
     await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' });
 
     await rendered.user.type(
@@ -2424,7 +2418,7 @@ describe('UsersRolesScreen 창·오류의 수명', () => {
     ]);
 
     await waitForUserList(requests);
-    await user.click(within(userSearchPane()).getByRole('button', { name: '사용자 추가' }));
+    await user.click(screen.getByRole('button', { name: '사용자' }));
 
     await user.type(
       await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' }),
@@ -2435,7 +2429,7 @@ describe('UsersRolesScreen 창·오류의 수명', () => {
     await within(userFormPane()).findByText('등록이 막혔습니다.');
 
     await user.click(within(createDialog()).getByRole('button', { name: '취소' }));
-    await user.click(within(userSearchPane()).getByRole('button', { name: '사용자 추가' }));
+    await user.click(screen.getByRole('button', { name: '사용자' }));
 
     await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' });
     expect(screen.queryByText('등록이 막혔습니다.')).not.toBeInTheDocument();
@@ -3731,7 +3725,7 @@ describe('UsersRolesScreen 역할 상세 열기', () => {
     const { requests, user } = renderScreen([roleListRoute()], ROLES_TAB);
 
     await waitForRoleList(requests);
-    await user.click(within(roleSearchPane()).getByRole('button', { name: '역할 추가' }));
+    await user.click(screen.getByRole('button', { name: '역할' }));
 
     const addButton = within(await screen.findByRole('dialog', { name: '역할 추가' })).getByRole(
       'button',
@@ -3760,7 +3754,7 @@ describe('UsersRolesScreen 역할 상세 열기', () => {
 
     await waitForRoleList(requests);
 
-    await user.click(within(roleSearchPane()).getByRole('button', { name: '역할 추가' }));
+    await user.click(screen.getByRole('button', { name: '역할' }));
 
     await screen.findByRole('dialog', { name: '역할 추가' });
     await waitFor(() => {
@@ -3792,7 +3786,7 @@ describe('UsersRolesScreen 역할 상세 열기', () => {
     const { requests, user } = renderScreen([roleListRoute()], ROLES_TAB);
 
     await waitForRoleList(requests);
-    await user.click(within(roleSearchPane()).getByRole('button', { name: '역할 추가' }));
+    await user.click(screen.getByRole('button', { name: '역할' }));
 
     await screen.findByRole('dialog', { name: '역할 추가' });
     await waitFor(() => {
@@ -3814,7 +3808,7 @@ describe('UsersRolesScreen 역할 상세 열기', () => {
     await waitForRoleList(requests);
 
     await waitForRoleForm('SYN-ROLE-01');
-    await user.click(within(roleSearchPane()).getByRole('button', { name: '역할 추가' }));
+    await user.click(screen.getByRole('button', { name: '역할' }));
 
     const dialog = await screen.findByRole('dialog', { name: '역할 추가' });
     await waitFor(() => {
@@ -4040,7 +4034,7 @@ describe('UsersRolesScreen 역할 등록', () => {
     const rendered = renderScreen(routes, ROLES_TAB);
 
     await waitForRoleList(rendered.requests);
-    await rendered.user.click(within(roleSearchPane()).getByRole('button', { name: '역할 추가' }));
+    await rendered.user.click(screen.getByRole('button', { name: '역할' }));
 
     /* 미리 채운 역할 코드를 지우고 고친다(#333). */
     await waitFor(() => {
@@ -4259,7 +4253,7 @@ describe('UsersRolesScreen 역할 초안·창의 수명', () => {
     await waitForRoleForm('SYN-ROLE-01');
     await user.type(roleNameField(), 'X');
 
-    await user.click(within(roleSearchPane()).getByRole('button', { name: '역할 추가' }));
+    await user.click(screen.getByRole('button', { name: '역할' }));
     await user.click(
       within(await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' })).getByRole(
         'button',
@@ -4283,7 +4277,7 @@ describe('UsersRolesScreen 역할 초안·창의 수명', () => {
     );
 
     await waitForRoleList(requests);
-    await user.click(within(roleSearchPane()).getByRole('button', { name: '역할 추가' }));
+    await user.click(screen.getByRole('button', { name: '역할' }));
     await screen.findByRole('dialog', { name: '역할 추가' });
 
     goTo(`${ROUTE}?tab=users`);
@@ -5035,7 +5029,7 @@ describe('UsersRolesScreen 역할 쓰기가 사용자 탭의 선택 목록을 �
 
     goTo(`${ROUTE}?tab=roles`);
     await waitForRoleList(requests);
-    await user.click(within(roleSearchPane()).getByRole('button', { name: '역할 추가' }));
+    await user.click(screen.getByRole('button', { name: '역할' }));
 
     await waitFor(() => {
       expect(roleCodeField()).toHaveValue('ROLE_001');

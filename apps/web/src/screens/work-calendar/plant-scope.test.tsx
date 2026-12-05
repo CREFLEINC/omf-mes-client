@@ -96,7 +96,7 @@ describe('작업 캘린더 — 사업부의 공장 것만', () => {
 
     await screen.findByText('CAL-FREE');
     await user.click(
-      screen.getByRole('button', { name: messages.workCalendar.actions.addCalendar }),
+      screen.getByRole('button', { name: messages.workCalendar.actions.addCalendarTarget }),
     );
     const dialog = await screen.findByRole('dialog');
 

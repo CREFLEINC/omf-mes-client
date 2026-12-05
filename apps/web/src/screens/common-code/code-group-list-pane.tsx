@@ -46,9 +46,6 @@ export interface CodeGroupListPaneProps {
   onChangePageSize: (size: ListPageSize) => void;
   selectedCodeGroupId: number | null;
   onSelect: (codeGroupId: number) => void;
-  /** 등록 폼이 이미 열려 있으면 참. 같은 폼을 두 번 열지 않는다 */
-  isCreating: boolean;
-  onAddCodeGroup: () => void;
   /**
    * 조회 실패 표시. null이 아니면 표·빈 상태 대신 이것을 낸다 —
    * 실패를 「등록된 코드그룹이 없습니다」로 보이면 사실과 다른 안내가 된다.
@@ -81,8 +78,6 @@ export const CodeGroupListPane = ({
   onChangePageSize,
   selectedCodeGroupId,
   onSelect,
-  isCreating,
-  onAddCodeGroup,
   loadError,
   layout,
 }: CodeGroupListPaneProps) => {
@@ -280,14 +275,6 @@ export const CodeGroupListPane = ({
               {messages.common.reset}
             </Button>
           )}
-          <span className="inspection-standard-filter-divider" aria-hidden />
-          <Button
-            leadingIcon={<Icon name="add" size={18} />}
-            disabled={isCreating}
-            onClick={onAddCodeGroup}
-          >
-            {t.actions.addCodeGroup}
-          </Button>
         </div>
       </div>
     </>

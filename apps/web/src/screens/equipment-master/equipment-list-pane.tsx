@@ -319,9 +319,6 @@ export const useEquipmentListPane = ({
               </Button>
             )}
             <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
-            <span className="inspection-standard-filter-divider" aria-hidden />
-            {/* 등록 단추는 빨간 바탕 — [생산라인 추가] · [점검 항목 추가]와 같은 모양. */}
-            <Button onClick={onAdd}>{t.actions.addEquipment}</Button>
           </div>
         </div>
       </div>

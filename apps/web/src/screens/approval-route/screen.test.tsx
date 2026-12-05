@@ -1309,7 +1309,7 @@ describe('ApprovalRouteScreen — 등록 폼', () => {
 
     await waitForForm();
     await screen.findByRole('region', { name: t.panes.steps });
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
 
     await waitFor(() => {
       expect(locationText()).toContain('new=1');
@@ -1331,7 +1331,7 @@ describe('ApprovalRouteScreen — 등록 폼', () => {
     const { user } = renderScreen(allRoutes(), '?q=SAMPLE&ar=9001');
 
     await dirtyForm(user, '77');
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
 
     const dialog = await screen.findByRole('dialog', { name: t.panes.create });
     // 뒤의 고친 값은 팝업이 열려 있는 동안에도 남아 있다 — 팝업의 칸은 비어 있다.
@@ -1358,7 +1358,7 @@ describe('ApprovalRouteScreen — 등록 폼', () => {
     const { user } = renderScreen(allRoutes(), SELECTED);
 
     await waitForForm();
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
     const dialog = await screen.findByRole('dialog', { name: t.panes.create });
 
     // Esc는 native `<dialog>`의 `cancel`로 온다(jsdom은 키를 그 이벤트로 옮기지 않는다).
@@ -1379,7 +1379,7 @@ describe('ApprovalRouteScreen — 등록 폼', () => {
     const { requests, user } = renderScreen(allRoutes());
 
     await waitForList();
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
 
     expect(await screen.findByRole('dialog', { name: t.panes.create })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: t.panes.steps })).toBeNull();
@@ -1391,7 +1391,7 @@ describe('ApprovalRouteScreen — 등록 폼', () => {
     const { requests, user } = renderScreen(allRoutes());
 
     await waitForList();
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
 
     const createPane = await screen.findByRole('dialog', { name: t.panes.create });
     const approvalType = within(createPane).getByRole('combobox', {
@@ -1419,7 +1419,7 @@ describe('ApprovalRouteScreen — 등록 폼', () => {
     const { user } = renderScreen(allRoutes(), '?q=SAMPLE&ar=9001');
 
     await waitForForm();
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
     await waitFor(() => {
       expect(locationText()).toContain('new=1');
     });
@@ -1439,11 +1439,11 @@ describe('ApprovalRouteScreen — 등록 폼', () => {
     const { user } = renderScreen(allRoutes(), '?q=SAMPLE');
 
     await waitForList();
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
     await waitFor(() => {
       expect(locationText()).toContain('new=1');
     });
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
 
     await user.click(screen.getByRole('button', { name: '뒤로' }));
 
@@ -1457,7 +1457,7 @@ describe('ApprovalRouteScreen — 등록 폼', () => {
     const { user } = renderScreen(allRoutes(), SELECTED);
 
     await dirtyForm(user, '77');
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
 
     const pane = await screen.findByRole('dialog', { name: t.panes.create });
 
@@ -1470,7 +1470,7 @@ describe('ApprovalRouteScreen — 등록 폼', () => {
     const { user } = renderScreen(allRoutes());
 
     await waitForList();
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
     await screen.findByRole('dialog', { name: t.panes.create });
 
     await user.click(screen.getByRole('button', { name: messages.common.cancel }));
@@ -1492,7 +1492,7 @@ describe('ApprovalRouteScreen — 등록 폼', () => {
     await waitForList();
     expect(screen.queryByRole('dialog', { name: t.panes.create })).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
 
     const dialog = await screen.findByRole('dialog', { name: t.panes.create });
     const detail = await findDetailPane();
@@ -2111,7 +2111,7 @@ describe('ApprovalRouteScreen — 전송 중', () => {
     expect(screen.getByLabelText(t.fields.maxValue)).toBeDisabled();
     expect(saveButton()).toBeDisabled();
     expect(screen.getByRole('button', { name: messages.common.deactivate })).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.actions.create })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '결재선' })).toBeDisabled();
 
     await user.click(saveButton());
 
@@ -2372,7 +2372,7 @@ describe('ApprovalRouteScreen — 전송 중 바깥 주소 이동', () => {
   const holdDeactivate = (request: Request): boolean =>
     request.method === 'POST' && isActionPath(new URL(request.url).pathname, 'deactivate');
 
-  const createButton = (): HTMLElement => screen.getByRole('button', { name: t.actions.create });
+  const createButton = (): HTMLElement => screen.getByRole('button', { name: '결재선' });
 
   it('수정이 나가는 중에 대상이 바뀌어도 잠금·무효화·성공 알림이 살아 있다', async () => {
     const { requests, release, user } = renderScreen(
@@ -2598,7 +2598,7 @@ describe('ApprovalRouteScreen — 전송 중 확인 창에서 나가기', () => 
     });
 
     /* ① 공동 잠금이 살아 있다 — 요청은 아직 날아가는 중이다. */
-    expect(screen.getByRole('button', { name: t.actions.create })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '결재선' })).toBeDisabled();
 
     const beforeDetail = detailRequests(requests).length;
 
@@ -2685,7 +2685,7 @@ describe('ApprovalRouteScreen — 되먹임의 매임은 실패에도 같은 축
 
     release();
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: t.actions.create })).toBeEnabled();
+      expect(screen.getByRole('button', { name: '결재선' })).toBeEnabled();
     });
 
     // 선행 단언 — 9003의 폼이 실제로 서 있다.
@@ -3277,7 +3277,7 @@ describe('ApprovalRouteScreen — 단계 저장이 나가는 중', () => {
       expect(stepsReplaceRequests(requests)).toHaveLength(1);
     });
 
-    expect(screen.getByRole('button', { name: t.actions.create })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '결재선' })).toBeDisabled();
     expect(screen.getByLabelText(t.fields.minValue)).toBeDisabled();
 
     release();
@@ -3342,7 +3342,7 @@ describe('ApprovalRouteScreen — 단계 저장이 나가는 중', () => {
     });
 
     /* ① 공동 잠금이 살아 있다 — 요청은 아직 날아가는 중이다. */
-    expect(screen.getByRole('button', { name: t.actions.create })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '결재선' })).toBeDisabled();
 
     const beforeDetail = detailRequests(requests).length;
 
@@ -3451,7 +3451,7 @@ describe('ApprovalRouteScreen — 저장하지 않은 편집을 두고 다른 �
     const rendered = renderScreen(allRoutes());
 
     await screen.findByText('재고 조정');
-    await rendered.user.click(screen.getByRole('button', { name: t.actions.create }));
+    await rendered.user.click(screen.getByRole('button', { name: '결재선' }));
     const pane = await screen.findByRole('dialog', { name: t.panes.create });
     await rendered.user.type(within(pane).getByLabelText(t.fields.minValue), '5');
 

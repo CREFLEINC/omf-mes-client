@@ -9,6 +9,7 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
   paneTitle: 'Danh sách công cụ',
   actions: {
     addTool: 'Tạo công cụ',
+    addToolTarget: 'Công cụ',
     importTools: 'Tải lên Excel',
   },
   import: {

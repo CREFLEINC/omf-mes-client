@@ -25,7 +25,6 @@ export interface InspectionItemPaneProps {
   onApplyFilters: (next: InspectionItemFilters) => void;
   typeOptions: CodeOption[];
   methodOptions: CodeOption[];
-  onAdd: () => void;
   onEdit: (item: EquipmentInspectionItem) => void;
   loadError: ReactNode;
 }
@@ -52,7 +51,6 @@ export const useInspectionItemPane = ({
   onApplyFilters,
   typeOptions,
   methodOptions,
-  onAdd,
   onEdit,
   loadError,
 }: InspectionItemPaneProps): { filter: ReactNode; list: ReactNode } => {
@@ -189,9 +187,6 @@ export const useInspectionItemPane = ({
       <div className="field-cell field-cell-unlabeled filter-actions-end">
         <div className="filter-actions">
           <Button onClick={() => applyDraft()}>{messages.common.search}</Button>
-          <span className="inspection-standard-filter-divider" aria-hidden />
-          {/* 등록 단추는 빨간 바탕(사용자 지시 · #360) — [그룹 추가]와 같은 모양. */}
-          <Button onClick={onAdd}>{t.addAction}</Button>
         </div>
       </div>
     </div>

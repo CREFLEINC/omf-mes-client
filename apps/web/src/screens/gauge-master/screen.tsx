@@ -45,6 +45,7 @@ import {
 } from './queries';
 import { todayIso } from './today';
 import type { CarriedGaugeValues, Equipment, GaugeFilters, GaugeFormValues } from './types';
+import { ListAddButton } from '../../patterns/po-board';
 
 const t = messages.gaugeMaster;
 
@@ -348,7 +349,6 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
     typeOptions,
     typeOptionsNote,
     isTruncated: listTruncated,
-    onAdd: openCreate,
     onEdit: openEdit,
     selectedId,
     onSelect: setSelectedId,
@@ -408,6 +408,8 @@ export const GaugeMasterScreen = ({ today = todayIso() }: GaugeMasterScreenProps
            * 실패일 때는 셀 수 없으니 세우지 않는다.
            */
           count: gauges.isError ? undefined : (listPane.visibleCount ?? gauges.data?.page.total),
+          /* 등록은 목록 제목 줄 「+ 계측기」(사용자 결정 2026-12-05). */
+          add: <ListAddButton label={t.actions.addTarget} onClick={openCreate} />,
           content: listPane.list,
         }}
         detail={{

@@ -97,9 +97,12 @@ describe('TerminalProcessMapScreen 표시', () => {
 
     expect(screen.getAllByText(t.grid.selectTerminalTitle)).toHaveLength(1);
     expect(screen.queryByRole('heading', { name: t.panes.grid })).not.toBeInTheDocument();
-    /* 머리글(경로 · 화면 이름)은 두지 않는다 — 단말 추가는 조회 줄 오른쪽 끝이다. */
+    /* 머리글(경로 · 화면 이름)은 두지 않는다 — 단말 추가는 목록 제목 줄 맨 오른쪽 「+ 단말」이다(사용자 결정 2026-12-05). */
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.terminal.create })).toBeInTheDocument();
+    const listPane = screen.getByRole('region', { name: t.panes.list });
+    expect(
+      within(listPane).getByRole('button', { name: t.terminal.addTarget }),
+    ).toBeInTheDocument();
   });
 
   it('목록은 단말 유형을 공통코드 이름으로, 사용 상태를 운영 상태 자리에 보인다', async () => {
@@ -213,7 +216,7 @@ describe('TerminalProcessMapScreen 조회 조건', () => {
     renderScreen();
     await screen.findByRole('button', { name: 'SYN-TERM-01' });
 
-    await user.click(screen.getByRole('button', { name: t.terminal.create }));
+    await user.click(screen.getByRole('button', { name: '단말' }));
     const dialog = await screen.findByRole('dialog', { name: t.terminal.create });
     expect(within(dialog).queryByRole('button', { name: /닫기|close/i })).not.toBeInTheDocument();
 
@@ -352,7 +355,7 @@ describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-1
 
   const fillInfo = async (user: ReturnType<typeof userEvent.setup>, type: RegExp) => {
     await screen.findByRole('button', { name: 'SYN-TERM-01' });
-    await user.click(screen.getByRole('button', { name: t.terminal.create }));
+    await user.click(screen.getByRole('button', { name: '단말' }));
     const dialog = await screen.findByRole('dialog', { name: t.terminal.create });
     await user.click(within(dialog).getByRole('radio', { name: type }));
     await user.click(within(dialog).getByRole('combobox', { name: t.terminal.plant }));

@@ -20,6 +20,7 @@ export const approvalRoute: Translated<typeof ko.approvalRoute> = {
     list: 'Danh sách luồng phê duyệt',
     detail: 'Luồng đã chọn',
     create: 'Đăng ký luồng phê duyệt',
+    addTarget: 'Luồng phê duyệt',
     steps: 'Bước phê duyệt',
   },
   fields: {
@@ -47,6 +48,7 @@ export const approvalRoute: Translated<typeof ko.approvalRoute> = {
   actions: {
     goFirstPage: 'Về trang đầu',
     create: 'Luồng phê duyệt mới',
+    addTarget: 'Luồng phê duyệt',
     /** 등록의 주 액션. 수정의 「저장」과 갈라 적는다 — 없던 것이 생기는 일이다. */
     submitCreate: 'Đăng ký',
     discardChanges: 'Hủy',

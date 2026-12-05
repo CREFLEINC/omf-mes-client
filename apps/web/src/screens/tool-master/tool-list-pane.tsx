@@ -50,7 +50,6 @@ export interface ToolListPaneProps {
   /** 유형 선택지의 한계 안내(값 없음·조회 실패). 없으면 붙이지 않는다 */
   typeNote?: string;
   statusOptions: CodeOption[];
-  onAdd: () => void;
   /** 고른 줄(파랑). 고른 줄이 없으면 `null`. */
   selectedId: number | null;
   /** 줄을 누르거나 Enter · Space — 고른 줄을 다시 누르면 푸는 것도 이 함수가 가른다. */
@@ -109,7 +108,6 @@ export const useToolListPane = ({
   typeSource,
   typeNote,
   statusOptions,
-  onAdd,
   selectedId,
   onPick,
   onImport,
@@ -394,14 +392,9 @@ export const useToolListPane = ({
           <span className="inspection-standard-filter-divider" aria-hidden />
           <div className="tool-master-manage-actions">
             {/*
-             * ⭐ **사용자 지정(2026-09-22) — 되돌리지 않는다.** 두 관리 액션의 무게를 가른다.
-             *   「툴 생성」은 이 화면의 주 액션이라 채움 + 더하기 표식, 「엑셀 업로드」는 일괄 등록이라
-             *   외곽선 + 올리기 표식. 둘이 같은 채움이면 무엇이 먼저인지 읽히지 않았다(실측 캡처).
-             * 차례는 생성이 먼저다 — 형제 화면(검사 기준 목록)의 「추가 → 엑셀」 차례와 맞춘다.
+             * 「엑셀 업로드」는 일괄 등록이라 외곽선 + 올리기 표식. 한 건 만들기는 목록 제목 줄 「+ 툴」이다
+             * (사용자 결정 2026-12-05 — 새 줄 추가는 모든 메뉴에서 제목 줄 맨 오른쪽).
              */}
-            <Button leadingIcon={<Icon name="add" size={18} />} onClick={onAdd}>
-              {t.actions.addTool}
-            </Button>
             <Button
               variant="outlined"
               leadingIcon={<Icon name="upload" size={18} />}

@@ -349,7 +349,7 @@ describe('W-05-01 ① — 이름 풀이의 한계', () => {
 
     renderScreen({ truncateLookup: '/mdm/plants' });
     await within(pane()).findByText(t.scope.all);
-    await user.click(within(pane()).getByRole('button', { name: t.actions.addPolicy }));
+    await user.click(screen.getByRole('button', { name: '정책' }));
 
     const dialog = within(await screen.findByRole('dialog'));
 
@@ -364,7 +364,7 @@ describe('W-05-01 ① — 이름 풀이의 한계', () => {
 
     renderScreen();
     await within(pane()).findByText(t.scope.all);
-    await user.click(within(pane()).getByRole('button', { name: t.actions.addPolicy }));
+    await user.click(screen.getByRole('button', { name: '정책' }));
 
     const dialog = within(await screen.findByRole('dialog'));
 

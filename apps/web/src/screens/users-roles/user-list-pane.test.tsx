@@ -17,7 +17,6 @@ const renderPane = (overrides: Partial<PaneProps> = {}) => {
   const onApplyFilters = vi.fn<(next: UserFilters) => void>();
   const onChangePage = vi.fn<(page: number) => void>();
   const onSelect = vi.fn<(appUserId: number) => void>();
-  const onAddUser = vi.fn<() => void>();
   const props: PaneProps = {
     users: appUserFixtures,
     isLoading: false,
@@ -41,8 +40,6 @@ const renderPane = (overrides: Partial<PaneProps> = {}) => {
     onChangePage,
     selectedAppUserId: null,
     onSelect,
-    isCreating: false,
-    onAddUser,
     loadError: null,
     ...overrides,
   };
@@ -54,19 +51,17 @@ const renderPane = (overrides: Partial<PaneProps> = {}) => {
     </>,
   );
 
-  return { onApplyFilters, onChangePage, onSelect, onAddUser, user: userEvent.setup() };
+  return { onApplyFilters, onChangePage, onSelect, user: userEvent.setup() };
 };
 
 const table = (): HTMLElement => screen.getByRole('table');
 
 describe('UserListPane 표', () => {
-  /** 수입검사 검색 묶음처럼 조회 줄 한 줄에 선다 — 목록 아래에는 더 없다. */
-  it('사용자 추가가 조회 줄에 선다', () => {
+  /* 사용자 추가는 목록 제목 줄 「+ 사용자」로 옮겼다(사용자 결정 2026-12-05) — 조회 줄에는 없다. */
+  it('조회 줄에는 사용자 추가가 없다', () => {
     renderPane();
 
-    expect(screen.getByRole('button', { name: '조회' }).closest('.filter-bar')).toContainElement(
-      screen.getByRole('button', { name: '사용자 추가' }),
-    );
+    expect(screen.queryByRole('button', { name: '사용자 추가' })).not.toBeInTheDocument();
   });
 
   it('열이 넷이다 — 로그인 ID · 이름 · 부서 · 상태', () => {
@@ -298,20 +293,6 @@ describe('UserListPane 상태별 표시', () => {
     await user.click(screen.getByRole('button', { name: '첫 쪽으로' }));
 
     expect(onChangePage).toHaveBeenCalledWith(1);
-  });
-
-  it('사용자 추가를 누르면 상위에 알린다', async () => {
-    const { onAddUser, user } = renderPane();
-
-    await user.click(screen.getByRole('button', { name: '사용자 추가' }));
-
-    expect(onAddUser).toHaveBeenCalledTimes(1);
-  });
-
-  it('등록 폼이 이미 열려 있으면 사용자 추가를 다시 누를 수 없다', () => {
-    renderPane({ isCreating: true });
-
-    expect(screen.getByRole('button', { name: '사용자 추가' })).toBeDisabled();
   });
 
   it('선택 목록 안내 슬롯을 그대로 낸다', () => {

@@ -54,9 +54,6 @@ export interface DepartmentListPaneProps {
   onChangePageSize: (size: ListPageSize) => void;
   selectedDepartmentId: number | null;
   onSelect: (departmentId: number) => void;
-  /** 등록 폼이 이미 열려 있으면 참. 같은 폼을 두 번 열지 않는다 */
-  isCreating: boolean;
-  onAddDepartment: () => void;
   /**
    * 조회 실패 표시. null이 아니면 표·빈 상태 대신 이것을 낸다 —
    * 실패를 「등록된 부서가 없습니다」로 보이면 사실과 다른 안내가 된다.
@@ -92,8 +89,6 @@ export const DepartmentListPane = ({
   onChangePageSize,
   selectedDepartmentId,
   onSelect,
-  isCreating,
-  onAddDepartment,
   loadError,
   layout,
 }: DepartmentListPaneProps) => {
@@ -317,14 +312,6 @@ export const DepartmentListPane = ({
               {messages.common.reset}
             </Button>
           )}
-          <span className="inspection-standard-filter-divider" aria-hidden />
-          <Button
-            leadingIcon={<Icon name="add" size={18} />}
-            disabled={isCreating}
-            onClick={onAddDepartment}
-          >
-            {t.actions.addDepartment}
-          </Button>
         </div>
       </div>
     </>

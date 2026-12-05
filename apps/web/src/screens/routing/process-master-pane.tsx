@@ -30,7 +30,7 @@ import {
 import { TAB_PAGE_SIZES, type TabPageSize } from '../../patterns/client-page';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
-import { useFitToViewport } from '../../patterns/po-board';
+import { ListAddButton, useFitToViewport } from '../../patterns/po-board';
 import { runRequest } from '../../patterns/request';
 import { PagedSelect, Select } from '../../patterns/select';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
@@ -364,7 +364,6 @@ export const ProcessMasterPane = () => {
           filters={filters}
           typeOptions={typeOptions.data ?? []}
           onApplyFilters={applyFilters}
-          onAdd={() => updateParams({ mode: 'create' })}
         />
       </section>
 
@@ -393,6 +392,12 @@ export const ProcessMasterPane = () => {
                   {messages.common.paneList.count(listTotal)}
                 </span>
               )}
+              <div className="po-board-list-action">
+                <ListAddButton
+                  label={t.actions.addProcessTarget}
+                  onClick={() => updateParams({ mode: 'create' })}
+                />
+              </div>
             </div>
           }
           processes={processes}
@@ -470,16 +475,10 @@ interface ProcessFilterBarProps {
   /** 공정 유형 선택지(공통코드 PROCESS_TYPE). 앞에 「전체」를 붙인다. */
   typeOptions: { value: string; label: string }[];
   onApplyFilters: (filters: ProcessFilters) => void;
-  onAdd: () => void;
 }
 
-/** 공정 조회 조건 — 검색 · 공정 유형 · 조회 · 초기화 | 공정 추가. */
-const ProcessFilterBar = ({
-  filters,
-  typeOptions,
-  onApplyFilters,
-  onAdd,
-}: ProcessFilterBarProps) => {
+/** 공정 조회 조건 — 검색 · 공정 유형 · 조회 · 초기화. 공정 추가는 목록 제목 줄 「+ 공정」(사용자 결정 2026-12-05). */
+const ProcessFilterBar = ({ filters, typeOptions, onApplyFilters }: ProcessFilterBarProps) => {
   const { client } = useApiClient();
   const searchId = useId();
   const typeId = useId();
@@ -576,8 +575,6 @@ const ProcessFilterBar = ({
             {messages.common.reset}
           </Button>
         )}
-        <span className="inspection-standard-filter-divider" aria-hidden />
-        <Button onClick={onAdd}>{t.actions.addProcess}</Button>
       </div>
     </div>
   );

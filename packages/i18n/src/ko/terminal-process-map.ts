@@ -65,6 +65,7 @@ export const terminalProcessMap = {
 
   terminal: {
     create: '단말 추가',
+    addTarget: '단말',
     edit: '단말 수정',
     code: '단말 코드',
     /** ⛔ 등록 뒤에는 못 바꾼다 — 키다. */

@@ -40,6 +40,7 @@ export const routing = {
     createRouting: 'Routing 등록',
     addOperation: '공정 추가',
     addProcess: '공정 추가',
+    addProcessTarget: '공정',
     editProcess: '수정',
     activateProcess: '재사용',
     /** 공정 수정 팝업 제목 — 목록 행 끝 [수정]으로 연다(#360). */

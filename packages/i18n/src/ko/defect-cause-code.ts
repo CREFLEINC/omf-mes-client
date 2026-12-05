@@ -34,6 +34,7 @@ export const defectCauseCode = {
   },
   actions: {
     addCategory: '대분류 추가',
+    addCategoryTarget: '대분류',
     addChild: '하위 코드 추가',
   },
   actionReasons: {

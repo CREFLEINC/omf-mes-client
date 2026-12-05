@@ -635,7 +635,7 @@ describe('EquipmentMasterScreen — 그룹 등록·수정', () => {
     renderScreen();
 
     await screen.findByRole('button', { name: 'GRP-A' });
-    await user.click(screen.getAllByRole('button', { name: t.actions.addGroup })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: '생산라인' })[0] as HTMLElement);
 
     await screen.findByRole('region', { name: t.form.createTitle });
     expect(
@@ -652,7 +652,7 @@ describe('EquipmentMasterScreen — 그룹 등록·수정', () => {
     renderScreen();
 
     await openGroup(user);
-    await user.click(screen.getAllByRole('button', { name: t.actions.addGroup })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: '생산라인' })[0] as HTMLElement);
 
     await screen.findByRole('region', { name: t.form.createTitle });
     expect(form('create').getByRole('combobox', { name: t.fields.plant })).not.toHaveTextContent(
@@ -823,7 +823,7 @@ describe('EquipmentMasterScreen — 그룹 등록·수정', () => {
     });
 
     await screen.findByRole('button', { name: 'GRP-A' });
-    await user.click(screen.getAllByRole('button', { name: t.actions.addGroup })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: '생산라인' })[0] as HTMLElement);
 
     await screen.findByRole('region', { name: t.form.createTitle });
     await user.type(
@@ -868,7 +868,7 @@ describe('EquipmentMasterScreen — 그룹 등록·수정', () => {
     renderScreen();
 
     await screen.findByRole('button', { name: 'GRP-A' });
-    await user.click(screen.getAllByRole('button', { name: t.actions.addGroup })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: '생산라인' })[0] as HTMLElement);
 
     const register = createDialog().getByRole('button', { name: t.actions.register });
     expect(register).toBeDisabled();
@@ -898,7 +898,7 @@ describe('EquipmentMasterScreen — 그룹 등록·수정', () => {
     renderScreen();
 
     await openGroup(user);
-    await user.click(screen.getAllByRole('button', { name: t.actions.addGroup })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: '생산라인' })[0] as HTMLElement);
     await screen.findByRole('dialog', { name: t.form.createTitle });
 
     expect(screen.getByRole('button', { name: 'GRP-A', hidden: true })).toHaveAttribute(
@@ -918,7 +918,7 @@ describe('EquipmentMasterScreen — 그룹 등록·수정', () => {
     const { writes } = renderScreen();
 
     await openGroup(user);
-    await user.click(screen.getAllByRole('button', { name: t.actions.addGroup })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: '생산라인' })[0] as HTMLElement);
     await user.click(createDialog().getByRole('button', { name: messages.common.cancel }));
 
     expect(screen.queryByRole('dialog', { name: messages.common.unsavedLeave.title })).toBeNull();
@@ -938,7 +938,7 @@ describe('EquipmentMasterScreen — 그룹 등록·수정', () => {
     const { writes } = renderScreen();
 
     await screen.findByRole('button', { name: 'GRP-A' });
-    await user.click(screen.getAllByRole('button', { name: t.actions.addGroup })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: '생산라인' })[0] as HTMLElement);
     const codeInput = form('create').getByRole('textbox', {
       name: new RegExp(t.fields.groupCode),
     });
@@ -1071,7 +1071,7 @@ describe('EquipmentMasterScreen — 그룹 등록·수정', () => {
     const nameInput = await openGroup(user);
     await user.clear(nameInput);
     await user.type(nameInput, '고친 이름');
-    await user.click(screen.getAllByRole('button', { name: t.actions.addGroup })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: '생산라인' })[0] as HTMLElement);
 
     expect(
       await screen.findByRole('dialog', { name: messages.common.unsavedLeave.title }),
@@ -2138,9 +2138,7 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
     const { writes } = renderScreen({ route: '/?plant=11&eqline=101' });
 
     const pane = within(await openEquipmentTab(user));
-    await user.click(
-      pane.getAllByRole('button', { name: t.actions.addEquipment })[0] as HTMLElement,
-    );
+    await user.click(screen.getAllByRole('button', { name: '설비' })[0] as HTMLElement);
     await screen.findByRole('dialog', { name: t.equipmentForm.createTitle });
 
     await user.type(
@@ -2183,9 +2181,7 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
     const { writes } = renderScreen();
 
     const pane = within(await openEquipmentTab(user));
-    await user.click(
-      pane.getAllByRole('button', { name: t.actions.addEquipment })[0] as HTMLElement,
-    );
+    await user.click(screen.getAllByRole('button', { name: '설비' })[0] as HTMLElement);
     await screen.findByRole('dialog', { name: t.equipmentForm.createTitle });
 
     expect(equipmentForm('create').queryByText(messages.pendingCode.note)).toBeNull();
@@ -2220,9 +2216,7 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
     renderScreen();
 
     const pane = within(await openEquipmentTab(user));
-    await user.click(
-      pane.getAllByRole('button', { name: t.actions.addEquipment })[0] as HTMLElement,
-    );
+    await user.click(screen.getAllByRole('button', { name: '설비' })[0] as HTMLElement);
     await screen.findByRole('dialog', { name: t.equipmentForm.createTitle });
 
     expect(equipmentForm('create').queryByText(t.fields.hierarchy)).toBeNull();
@@ -2297,9 +2291,7 @@ describe('EquipmentMasterScreen — 설비 등록·수정', () => {
     renderScreen();
 
     const pane = within(await openEquipmentTab(user));
-    await user.click(
-      pane.getAllByRole('button', { name: t.actions.addEquipment })[0] as HTMLElement,
-    );
+    await user.click(screen.getAllByRole('button', { name: '설비' })[0] as HTMLElement);
     await screen.findByRole('dialog', { name: t.equipmentForm.createTitle });
 
     expect(
@@ -2756,9 +2748,7 @@ describe('EquipmentMasterScreen — 설비 사용 중지·폐기', () => {
     renderScreen();
 
     const pane = within(await openEquipmentTab(user));
-    await user.click(
-      pane.getAllByRole('button', { name: t.actions.addEquipment })[0] as HTMLElement,
-    );
+    await user.click(screen.getAllByRole('button', { name: '설비' })[0] as HTMLElement);
     const dialog = within(await screen.findByRole('dialog', { name: t.equipmentForm.createTitle }));
 
     expect(dialog.queryByRole('button', { name: t.actions.disposeEquipment })).toBeNull();
