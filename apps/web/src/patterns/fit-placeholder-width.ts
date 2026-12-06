@@ -34,13 +34,40 @@ const measurePlaceholder = (input: HTMLInputElement): number => {
   return width;
 };
 
+/**
+ * 검색 칸(`type="search"`)이 칸 안에 남겨 두는 지우기 단추 자리(#1912). Chrome 은 값이 없을 때도 이 단추를 투명하게만
+ * 두고 자리는 차지해, 흐린 문구가 그만큼 잘렸다. 같은 칸을 `search` · `text` 로 복제해 같은 글을 넣고 넘치는 폭의
+ * 차이로 잰다. 복제 칸은 글보다 좁되(넘쳐야 잰다) 단추가 들어갈 만큼 둔다 — 1px 로 두면 단추가 접혀 0 으로 잰다.
+ * 검색 칸이 아니면 0 — 다른 칸의 계산은 그대로다.
+ */
+const searchClearReserve = (input: HTMLInputElement, text: number): number => {
+  const parent = input.parentElement;
+  if (input.type !== 'search' || parent === null) return 0;
+  const overflow = (type: 'search' | 'text'): number => {
+    const probe = input.cloneNode(false) as HTMLInputElement;
+    probe.removeAttribute('id');
+    probe.type = type;
+    probe.value = input.placeholder;
+    probe.tabIndex = -1;
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.position = 'absolute';
+    probe.style.visibility = 'hidden';
+    probe.style.width = `${String(Math.max(32, Math.floor(text / 2)))}px`;
+    parent.append(probe);
+    const over = probe.scrollWidth - probe.clientWidth;
+    probe.remove();
+    return over;
+  };
+  return Math.max(0, overflow('search') - overflow('text'));
+};
+
 const fit = (input: HTMLInputElement): void => {
   const box = input.closest<HTMLElement>(`.${FIT_PLACEHOLDER_CLASS}`);
   if (box === null || input.placeholder === '') return;
   const text = measurePlaceholder(input);
   if (text === 0) return;
 
-  let width = text + sides(getComputedStyle(input));
+  let width = text + sides(getComputedStyle(input)) + searchClearReserve(input, text);
   // 칸에서 바깥 상자까지 올라가며 안쪽 여백과, 가로 줄에서 칸 앞에 놓인 것(돋보기 아이콘)과 그 사이 간격을 더한다.
   for (let node: Element = input; node !== box;) {
     const parent = node.parentElement;
