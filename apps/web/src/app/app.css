@@ -36162,30 +36162,39 @@ dialog.iqc-result-dialog > div {
 }
 
 /*
- * 입력 값 표 — dx-vina IQC 치수 측정 표 짜임(사용자 지시 2026-12-07). 격자선 없이 줄 아래 선만, 번호 칸 바탕색이 줄의 형편
- * (초록 다 잼 · 빨강 규격 밖/덜 적음), 규격은 오른쪽 두 층, 시료 칸은 좁게 같은 폭, 판정은 글(OK · NG · 잰 수).
+ * 입력 값 표 — 시안 A(정돈된 표) + B(규격 막대)(사용자 결정 2026-12-07 「A, B 섞어서」). 머리줄은 옅은 회색 띠, 줄은 아래 선만,
+ * 번호 칸 왼쪽 4px 막대가 줄의 형편(초록 다 잼 · 빨강 규격 밖 · 노랑 덜 잼 · 회색 안 잼), 시료 값은 작은 상자(규격 밖 빨강 채움 ·
+ * 안 잰 칸 점선), 치수 항목만 분포 막대. 상자가 좁으면 분포 칸을 먼저 접는다. 정렬은 칸의 data-align(전역 표 규칙).
  */
 .iqc-values {
   display: grid;
   gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  /* 상세 창 바탕이 옅은 회색이라 상자는 흰 바탕 — 머리줄 띠와 값 상자가 묻히지 않게. */
+  background: var(--surface);
+  container-type: inline-size;
 }
 
 .iqc-values-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
 .iqc-values-head h4 {
   margin: 0;
-  font: var(--type-label-lg);
+  font: var(--type-title-sm);
+  font-weight: 700;
 }
 
-.iqc-values-count {
-  color: var(--on-surface-muted);
-  font: var(--type-body-sm);
-  font-variant-numeric: tabular-nums;
+.iqc-values-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-inline-start: auto;
 }
 
 .iqc-values-scroll {
@@ -36196,58 +36205,68 @@ dialog.iqc-result-dialog > div {
   width: 100%;
   border-collapse: collapse;
   font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .iqc-values-table th {
-  padding: var(--space-1) 6px;
-  border-bottom: 1px solid var(--outline-variant);
+  padding: var(--space-2) 6px;
+  background: var(--surface-container-low);
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
   white-space: nowrap;
 }
 
 .iqc-values-table td {
-  height: 32px;
+  height: 40px;
   padding: 4px 6px;
   border-bottom: 1px solid var(--outline-variant);
   vertical-align: middle;
 }
 
+.iqc-values-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
 .iqc-values-table .is-no {
-  width: 46px;
-  min-width: 46px;
+  width: 34px;
+  min-width: 34px;
   padding-inline: 4px;
 }
 
-/* 남는 폭은 검사 내용이 먹는다 — 규격 · 시료 · 판정은 제 폭만. 정렬은 칸의 data-align(전역 표 규칙). */
-.iqc-values-table .is-item {
-  width: auto;
-}
-
 .iqc-values-table td.is-no {
-  background: var(--surface-container-low);
+  box-shadow: inset 4px 0 0 var(--outline-variant);
   color: var(--on-surface-variant);
-  font-family: var(--font-mono);
   font-weight: 700;
 }
 
 .iqc-values-table td.is-no[data-state='done'] {
-  background: var(--semantic-success);
-  color: var(--on-primary);
+  box-shadow: inset 4px 0 0 var(--semantic-success);
 }
 
-.iqc-values-table td.is-no[data-state='err'],
+.iqc-values-table td.is-no[data-state='err'] {
+  box-shadow: inset 4px 0 0 var(--semantic-error);
+  color: var(--semantic-error-text);
+}
+
 .iqc-values-table td.is-no[data-state='wait'] {
-  background: var(--semantic-error);
-  color: var(--on-primary);
+  box-shadow: inset 4px 0 0 var(--semantic-warning);
+  color: var(--on-semantic-warning-container);
+}
+
+.iqc-values-table td.is-item[data-state='empty'] {
+  color: var(--on-surface-muted);
+}
+
+/* 남는 폭은 검사 내용이 먹는다 — 규격 · 분포 · 시료 · 판정은 제 폭만. */
+.iqc-values-table .is-item {
+  width: auto;
 }
 
 .iqc-values-table .is-spec {
   width: 1%;
   min-width: 116px;
-  padding-inline: 12px;
+  padding-inline: 10px;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 .iqc-values-table td.is-spec {
@@ -36261,56 +36280,129 @@ dialog.iqc-result-dialog > div {
   font: var(--type-label-sm);
 }
 
+.iqc-values-table .is-dist {
+  width: 150px;
+  min-width: 150px;
+  padding-inline: 10px;
+}
+
+/* 분포 막대 — 회색 축 위 연초록 띠(규격 안), 초록 세로선(기준치), 검은 점(시료) · 빨간 점(규격 밖). */
+.iqc-values-dist {
+  position: relative;
+  display: block;
+  height: 18px;
+  background: linear-gradient(var(--outline-variant), var(--outline-variant)) no-repeat 0 50% / 100% 2px;
+}
+
+.iqc-values-dist-band {
+  position: absolute;
+  top: 5px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--semantic-success);
+  border-radius: 4px;
+  background: var(--semantic-success-container);
+  opacity: 0.8;
+}
+
+.iqc-values-dist-nominal {
+  position: absolute;
+  top: 2px;
+  width: 1px;
+  height: 14px;
+  background: var(--semantic-success);
+}
+
+.iqc-values-dist-dot {
+  position: absolute;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--on-surface);
+}
+
+.iqc-values-dist-dot.is-ng {
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: var(--semantic-error);
+  box-shadow: 0 0 0 2px var(--semantic-error-container);
+}
+
 .iqc-values-table .is-sample {
-  width: 60px;
-  min-width: 60px;
-  font-variant-numeric: tabular-nums;
+  width: 56px;
+  min-width: 56px;
+  padding-inline: 4px;
 }
 
 .iqc-values-table td.is-off {
-  background: var(--surface-container);
+  background: var(--surface-container-low);
 }
 
-.iqc-values-table td.is-ng {
-  color: var(--semantic-error-text);
+.iqc-values-box {
+  display: inline-block;
+  min-width: 44px;
+  box-sizing: border-box;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--surface-container-low);
+}
+
+.iqc-values-box.is-ng {
+  background: var(--semantic-error);
+  color: var(--on-primary);
   font-weight: 700;
+}
+
+.iqc-values-box.is-missing {
+  border: 1px dashed var(--outline);
+  background: transparent;
+  color: var(--on-surface-muted);
 }
 
 .iqc-values-table .is-verdict {
-  width: 60px;
-  min-width: 60px;
-}
-
-.iqc-values-table td.is-verdict[data-state='done'] {
-  color: var(--semantic-success-text);
-  font-weight: 700;
-}
-
-/* 규격 밖인 줄은 판정 칸이 혼자 말해야 해 면을 깐다. OK 는 글색만 — 모든 줄이 초록이면 NG 한 줄이 묻힌다. */
-.iqc-values-table td.is-verdict[data-state='err'] {
-  background: var(--semantic-error-container);
-  box-shadow: inset 0 0 0 1px var(--semantic-error);
-  color: var(--semantic-error-text);
-  font-weight: 700;
+  width: 64px;
+  min-width: 64px;
 }
 
 .iqc-values-table td.is-verdict[data-state='wait'] {
-  color: var(--semantic-error-text);
+  color: var(--on-semantic-warning-container);
   font-weight: 700;
 }
 
-.iqc-values-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+.iqc-values-table td.is-verdict[data-state='empty'] {
+  color: var(--on-surface-muted);
+}
+
+/* 좁은 상자(1024 화면 등) — 분포 칸을 먼저 접고 A 표만 남긴다. */
+@container (max-width: 640px) {
+  .iqc-values-table .is-dist {
+    display: none;
+  }
+}
+
+.iqc-values-foot {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
   gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--outline-variant);
   font: var(--type-body-sm);
 }
 
-.iqc-values-label {
-  min-width: 5rem;
+.iqc-values-foot dt {
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
+}
+
+.iqc-values-foot dd {
+  margin: 0;
 }
 
 .iqc-values-chips {

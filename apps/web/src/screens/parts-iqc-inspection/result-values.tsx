@@ -16,10 +16,10 @@ const t = messages.iqcInboundLot.results.values;
 const tm = messages.iqcInspection.measurements;
 
 /**
- * 줄의 형편 — 번호 칸 바탕색과 칸 이름(`title`)으로 말한다(dx-vina IQC 치수 측정 표와 같은 규칙). 판정 칸이 글로도 적는다.
- * 규격 밖(err) · 덜 적음(wait)은 붉게, 다 잼(done)은 초록, 안 잼(empty)은 바탕 그대로.
+ * 줄의 형편 — 번호 칸 왼쪽 막대 색과 칸 이름(`title`)으로 말하고, 판정 칸이 글로도 적는다.
+ * 다 잼(done) 초록 · 규격 밖(err) 빨강 · 덜 잼(wait) 노랑 · 안 잼(empty) 회색.
  */
-type RowState = 'err' | 'empty' | 'wait' | 'done';
+export type RowState = 'err' | 'empty' | 'wait' | 'done';
 
 interface ValueRow {
   id: number;
@@ -44,6 +44,76 @@ const stateOf = (row: ValueRow): RowState => {
   return put === 0 ? 'empty' : put < row.count ? 'wait' : 'done';
 };
 
+/** 공차 막대 한 칸 — 0~100 의 자리(%). */
+export interface Distribution {
+  band: { start: number; end: number };
+  nominal: number | null;
+  dots: { at: number; ng: boolean }[];
+}
+
+const clamp = (value: number): number => Math.min(98, Math.max(2, value));
+
+/**
+ * 분포 칸(사용자 결정 2026-12-07 「A, B 섞어서」) — 규격 안을 연초록 띠, 기준치를 세로선, 시료를 점으로. 하한 · 상한이 둘 다
+ * 있으면 띠는 20~80%, 한쪽만 있으면 띠를 그쪽 막대 끝까지 늘린다(「≤ 0.5」면 0~80%). 숫자 항목에 한계가 하나도 없으면 그리지 않는다.
+ * 막대 밖으로 나간 값은 끝(2 · 98%)에 붙인다.
+ */
+export const distributionOf = (
+  spec: ItemSpec | undefined,
+  samples: readonly Measurement[],
+): Distribution | null => {
+  if (spec === undefined || spec.dataTypeCode !== 'NUMERIC') return null;
+  const lower = spec.lowerLimit ?? null;
+  const upper = spec.upperLimit ?? null;
+  if (lower === null && upper === null) return null;
+  const values = samples
+    .filter((m) => m.numericValue != null)
+    .map((m) => ({ value: m.numericValue as number, ng: m.judgmentCode === 'REJECTED' }));
+
+  let at: (value: number) => number;
+  let band: Distribution['band'];
+  if (lower !== null && upper !== null && upper > lower) {
+    at = (value) => 20 + ((value - lower) / (upper - lower)) * 60;
+    band = { start: 20, end: 80 };
+  } else {
+    /* 한쪽 한계 — 한계에서 가장 먼 값이 막대 반대쪽 20% 자리에 오게 눈금을 잡는다. */
+    const limit = (upper ?? lower) as number;
+    const far = values.reduce((max, each) => Math.max(max, Math.abs(each.value - limit)), 0);
+    const span = far > 0 ? far : Math.abs(limit) > 0 ? Math.abs(limit) : 1;
+    at =
+      upper !== null
+        ? (value) => 80 - ((upper - value) / span) * 60
+        : (value) => 20 + ((value - (lower as number)) / span) * 60;
+    band = upper !== null ? { start: 0, end: 80 } : { start: 20, end: 100 };
+  }
+  const target = spec.targetValue ?? null;
+
+  return {
+    band,
+    nominal: target === null ? null : clamp(at(target)),
+    dots: values.map((each) => ({ at: clamp(at(each.value)), ng: each.ng })),
+  };
+};
+
+const DistributionBar = ({ dist }: { dist: Distribution }) => (
+  <span className="iqc-values-dist" aria-hidden="true">
+    <span
+      className="iqc-values-dist-band"
+      style={{ left: `${dist.band.start}%`, width: `${dist.band.end - dist.band.start}%` }}
+    />
+    {dist.nominal === null ? null : (
+      <span className="iqc-values-dist-nominal" style={{ left: `${dist.nominal}%` }} />
+    )}
+    {dist.dots.map((dot, index) => (
+      <span
+        key={index}
+        className={`iqc-values-dist-dot${dot.ng ? ' is-ng' : ''}`}
+        style={{ left: `${dot.at}%` }}
+      />
+    ))}
+  </span>
+);
+
 /** 규격 두 층 — 위는 도면 표기(6.76 ±0.1, 단위), 아래는 판정에 쓰는 한계값. 같은 말이면 한 층. */
 const SpecCell = ({ spec, unit }: { spec: ItemSpec | undefined; unit: string | null }) => {
   if (spec === undefined) return <>-</>;
@@ -59,6 +129,13 @@ const SpecCell = ({ spec, unit }: { spec: ItemSpec | undefined; unit: string | n
   );
 };
 
+const SUMMARY: readonly { state: RowState; status: 'success' | 'error' | 'idle' }[] = [
+  { state: 'done', status: 'success' },
+  { state: 'err', status: 'error' },
+  { state: 'wait', status: 'idle' },
+  { state: 'empty', status: 'idle' },
+];
+
 export interface ResultValuesProps {
   inspectionResultId: number;
   seqNo: number;
@@ -70,9 +147,10 @@ export interface ResultValuesProps {
 }
 
 /**
- * 검사 결과 한 건의 입력 값(읽기 전용) — dx-vina IQC 작성 화면의 치수 측정 표 짜임(사용자 지시 2026-12-07): 제목 오른쪽 「n/전체
- * 항목」, 번호 칸 바탕색이 줄의 형편, 규격 두 층, 시료 n1…n, 판정(OK · NG · 덜 잰 수). 아래에 불량 유형 칩 · 비고.
- * 재지 않은 항목도 줄로 둔다 — 무엇을 안 쟀는지가 보여야 한다.
+ * 검사 결과 한 건의 입력 값(읽기 전용) — 시안 A(정돈된 표) + B(규격 막대)(사용자 결정 2026-12-07 「A, B 섞어서」).
+ * 제목 오른쪽 판정 요약 칩, 번호 칸 왼쪽 상태 막대, 규격 두 층, 치수 항목만 분포 막대, 시료 값 상자(규격 밖은 빨강 채움 · 안 잰
+ * 칸은 점선), 판정 칩(덜 잰 줄은 「1/3」). 아래 불량 유형 칩 · 비고. 재지 않은 항목도 줄로 둔다 — 무엇을 안 쟀는지가 보여야 한다.
+ * 상자가 좁으면(1024 화면) 분포 칸을 먼저 접는다(app.css 컨테이너 질의).
  */
 export const ResultValues = ({
   inspectionResultId,
@@ -96,26 +174,30 @@ export const ResultValues = ({
       ),
   });
 
-  const head = (count: string | null) => (
+  const head = (summary: readonly { state: RowState; count: number }[]) => (
     <div className="iqc-values-head">
       <h4>{t.caption(seqNo)}</h4>
-      {count === null ? null : <span className="iqc-values-count">{count}</span>}
+      {summary.length === 0 ? null : (
+        <span className="iqc-values-summary">
+          {summary.map((each) => (
+            <Chip
+              key={each.state}
+              size="sm"
+              status={SUMMARY.find((item) => item.state === each.state)?.status ?? 'idle'}
+            >
+              {t.summary[each.state](each.count)}
+            </Chip>
+          ))}
+        </span>
+      )}
     </div>
   );
 
-  if (measurements.isPending) {
+  if (measurements.isPending || measurements.isError) {
     return (
       <div className="iqc-values">
-        {head(null)}
-        <p className="field-note">{t.loading}</p>
-      </div>
-    );
-  }
-  if (measurements.isError) {
-    return (
-      <div className="iqc-values">
-        {head(null)}
-        <p className="field-note">{t.failed}</p>
+        {head([])}
+        <p className="field-note">{measurements.isPending ? t.loading : t.failed}</p>
       </div>
     );
   }
@@ -152,15 +234,23 @@ export const ResultValues = ({
     ...rows.map((row) => row.count),
     ...measurements.data.map((m) => m.sampleNo),
   );
-  const filled = rows.filter((row) => row.samples.length > 0).length;
+  const states = rows.map(stateOf);
+  const summary = SUMMARY.map(({ state }) => ({
+    state,
+    count: states.filter((each) => each === state).length,
+  })).filter((each) => each.count > 0);
+  /* 치수 항목이 하나도 없으면 분포 칸째 두지 않는다. */
+  const dists = rows.map((row) => distributionOf(row.spec, row.samples));
+  const showDist = dists.some((each) => each !== null);
   const defectName = (id: number) =>
     defectCodes.find((code) => code.defectCodeId === id)?.defectName ?? `#${String(id)}`;
   const unit = uoms.codeOf(uomId);
   const remarks = full.data?.remarks ?? '';
+  const defectRows = defects.data ?? [];
 
   return (
     <div className="iqc-values">
-      {head(rows.length === 0 ? null : t.filled(filled, rows.length))}
+      {head(summary)}
       {rows.length === 0 ? (
         <p className="field-note">{t.none}</p>
       ) : (
@@ -177,6 +267,11 @@ export const ResultValues = ({
                 <th scope="col" className="is-spec">
                   {t.columns.spec}
                 </th>
+                {showDist ? (
+                  <th scope="col" className="is-dist">
+                    {t.columns.dist}
+                  </th>
+                ) : null}
                 {Array.from({ length: columns }, (_, index) => (
                   <th key={index} scope="col" className="is-sample">
                     {t.columns.sample(index + 1)}
@@ -188,9 +283,9 @@ export const ResultValues = ({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
-                const state = stateOf(row);
-                const put = row.samples.length;
+              {rows.map((row, rowIndex) => {
+                const state = states[rowIndex] ?? 'empty';
+                const dist = dists[rowIndex] ?? null;
                 return (
                   <tr key={row.id}>
                     <td
@@ -201,7 +296,9 @@ export const ResultValues = ({
                     >
                       {row.no}
                     </td>
-                    <td className="is-item">{row.name}</td>
+                    <td className="is-item" data-state={state}>
+                      {row.name}
+                    </td>
                     <td className="is-spec" data-align="end">
                       <SpecCell
                         spec={row.spec}
@@ -210,29 +307,46 @@ export const ResultValues = ({
                         }
                       />
                     </td>
+                    {showDist ? (
+                      <td className="is-dist">
+                        {dist === null ? null : <DistributionBar dist={dist} />}
+                      </td>
+                    ) : null}
                     {Array.from({ length: columns }, (_, index) => {
                       if (index >= row.count) {
                         return <td key={index} className="is-sample is-off" aria-hidden="true" />;
                       }
                       const sample = row.samples.find((m) => m.sampleNo === index + 1);
                       return (
-                        <td
-                          key={index}
-                          data-align="end"
-                          className={`is-sample${sample?.judgmentCode === 'REJECTED' ? ' is-ng' : ''}`}
-                        >
-                          {sample === undefined ? '' : valueText(sample)}
+                        <td key={index} className="is-sample" data-align="center">
+                          <span
+                            className={`iqc-values-box${
+                              sample === undefined
+                                ? ' is-missing'
+                                : sample.judgmentCode === 'REJECTED'
+                                  ? ' is-ng'
+                                  : ''
+                            }`}
+                          >
+                            {sample === undefined ? '—' : valueText(sample)}
+                          </span>
                         </td>
                       );
                     })}
                     <td className="is-verdict" data-align="center" data-state={state}>
-                      {state === 'empty'
-                        ? '-'
-                        : state === 'err'
-                          ? t.ng
-                          : state === 'wait'
-                            ? t.partial(put, row.count)
-                            : t.ok}
+                      {state === 'done' ? (
+                        <Chip size="sm" status="success">
+                          {t.accepted}
+                        </Chip>
+                      ) : state === 'err' ? (
+                        <Chip size="sm" status="error">
+                          {t.rejected}
+                        </Chip>
+                      ) : state === 'wait' ? (
+                        t.partial(row.samples.length, row.count)
+                      ) : (
+                        '-'
+                      )}
                     </td>
                   </tr>
                 );
@@ -241,31 +355,37 @@ export const ResultValues = ({
           </table>
         </div>
       )}
-      {(defects.data ?? []).length === 0 ? null : (
-        <div className="iqc-values-line">
-          <span className="iqc-values-label">{t.defects}</span>
-          <span className="iqc-values-chips">
-            {(defects.data ?? []).map((record) => (
-              <Chip
-                key={record.defectRecordId}
-                size="sm"
-                status="error"
-                title={record.defectDescription ?? undefined}
-              >
-                {t.defect(
-                  defectName(record.defectCodeId),
-                  unit === null ? String(record.defectQty) : `${String(record.defectQty)} ${unit}`,
-                )}
-              </Chip>
-            ))}
-          </span>
-        </div>
-      )}
-      {remarks === '' ? null : (
-        <div className="iqc-values-line">
-          <span className="iqc-values-label">{t.remarks}</span>
-          <span>{remarks}</span>
-        </div>
+      {defectRows.length === 0 && remarks === '' ? null : (
+        <dl className="iqc-values-foot">
+          {defectRows.length === 0 ? null : (
+            <>
+              <dt>{t.defects}</dt>
+              <dd className="iqc-values-chips">
+                {defectRows.map((record) => (
+                  <Chip
+                    key={record.defectRecordId}
+                    size="sm"
+                    status="error"
+                    title={record.defectDescription ?? undefined}
+                  >
+                    {t.defect(
+                      defectName(record.defectCodeId),
+                      unit === null
+                        ? String(record.defectQty)
+                        : `${String(record.defectQty)} ${unit}`,
+                    )}
+                  </Chip>
+                ))}
+              </dd>
+            </>
+          )}
+          {remarks === '' ? null : (
+            <>
+              <dt>{t.remarks}</dt>
+              <dd>{remarks}</dd>
+            </>
+          )}
+        </dl>
       )}
     </div>
   );

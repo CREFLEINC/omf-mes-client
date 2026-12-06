@@ -167,24 +167,31 @@ export const iqcInboundLot = {
     },
     /**
      * 최종 결과의 입력 값 — 결과 표 아래 결과마다(사용자 지시 2026-12-06 「검사 결과 탭에서 입력 값을 볼 수 있어야」). 표 짜임은
-     * dx-vina IQC 치수 측정 표(2026-12-07).
+     * 시안 A(정돈된 표) + B(규격 막대)(사용자 결정 2026-12-07 「A, B 섞어서」).
      */
     values: {
       caption: (seqNo: number) => `${seqNo}회차 입력 값`,
-      filled: (filled: number, total: number) => `${filled}/${total} 항목`,
+      /** 제목 오른쪽 요약 칩 — 줄의 형편별 항목 수. */
+      summary: {
+        done: (count: number) => `합격 ${count}`,
+        err: (count: number) => `불합격 ${count}`,
+        wait: (count: number) => `덜 잼 ${count}`,
+        empty: (count: number) => `미입력 ${count}`,
+      },
       loading: '입력 값을 불러오는 중입니다.',
       failed: '입력 값을 불러오지 못했습니다.',
       none: '검사 기준에 항목이 없습니다.',
       columns: {
-        no: '항목',
+        no: 'No',
         item: '검사 내용',
         spec: '규격',
+        dist: '분포',
         sample: (index: number) => `n${index}`,
         judgment: '판정',
       },
       state: { err: '규격 밖', empty: '미입력', wait: '덜 적음', done: '완료' },
-      ok: 'OK',
-      ng: 'NG',
+      accepted: '합격',
+      rejected: '불합격',
       partial: (put: number, count: number) => `${put}/${count}`,
       defects: '불량 유형',
       defect: (name: string, qty: string) => `${name} ${qty}`,
