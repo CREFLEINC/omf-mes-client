@@ -25677,6 +25677,44 @@ main:has(> .oqc-inspection-panes) {
   font-size: 1rem;
 }
 
+/* 후보 표 제목 줄 — 제목 · 건수 · (오른쪽) 요약문 + [연결](사용자 결정 2026-12-06 안 A). */
+.excess-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.excess-section-head > .excess-section-title {
+  margin: 0;
+}
+
+.excess-section-count,
+.iwr-section-count {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+
+.excess-section-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/*
+ * 상자 없는 상세 머리(초과분 연결 · 작업 기록, 사용자 결정 2026-12-06) — 구획 안 회색 상자를 걷고 밑줄 하나만 둔다
+ * (겹친 테두리 덜기). 입고 관리 발주 머리(`.po-board-order-head`)는 그대로다.
+ */
+.po-board-order-head.is-flat {
+  padding: 0 0 var(--space-2);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--outline-variant);
+  border-radius: 0;
+}
+
 /* ─────────────────────────────────────────────────────────────────────────
  * 공용 부품 — 화면 구성 규범(docs/screen-composition.md) 6장. 부품 이름 접두로 둔다.
  * 화면 CSS가 이 클래스를 덮어쓰지 않는다. 값은 DS 토큰으로만 정한다(C-19).
@@ -40250,6 +40288,41 @@ body:has(
 }
 
 .iwr-section-actions {
+  margin-inline-start: auto;
+}
+
+.iwr-head-no {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 마감 점검 줄 — 입하 = P/O 매칭 = 입고 + [최종 마감](사용자 결정 2026-12-06 안 B). 어긋나면 노란 바탕, 어긋난 숫자만 빨강. */
+.iwr-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--semantic-success-container);
+  font: var(--type-label-lg);
+}
+
+.iwr-check[data-state='mismatch'] {
+  background: var(--semantic-warning-container);
+}
+
+.iwr-check strong[data-invalid] {
+  color: var(--semantic-error-text);
+}
+
+.iwr-check-eq,
+.iwr-check-note {
+  color: var(--on-surface-variant);
+}
+
+.iwr-check-action {
   margin-inline-start: auto;
 }
 

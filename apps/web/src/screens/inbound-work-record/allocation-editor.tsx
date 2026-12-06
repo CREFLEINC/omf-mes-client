@@ -156,6 +156,12 @@ export const AllocationSection = ({
   };
 
   const badLines = new Set(errors.map((error) => error.purchaseOrderLineId));
+  /*
+   * 허용치 · 남은 한도 열과 합계 줄은 [매칭 수정] 중에만 — 평소 합계는 머리 아래 마감 점검 줄이 진다(사용자 결정 2026-12-06 안 B).
+   * 「P/O 없음」 줄은 그 수량이 있거나 고치는 중일 때만(0 인데 빨강으로 서면 문제가 있는 줄로 보인다).
+   */
+  const isEditing = values !== null;
+  const showUnallocated = isEditing || unallocated > 0;
 
   const table = () => {
     if (candidates.isError)
@@ -182,12 +188,16 @@ export const AllocationSection = ({
                   </span>
                 )}
               </th>
-              <th scope="col" className="is-number">
-                {td.matchColumns.tolerance}
-              </th>
-              <th scope="col" className="is-number">
-                {td.matchColumns.remaining}
-              </th>
+              {isEditing && (
+                <>
+                  <th scope="col" className="is-number">
+                    {td.matchColumns.tolerance}
+                  </th>
+                  <th scope="col" className="is-number">
+                    {td.matchColumns.remaining}
+                  </th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -248,45 +258,53 @@ export const AllocationSection = ({
                       />
                     )}
                   </td>
-                  <td className="is-number" data-align="end">
-                    +{formatQty(candidate.toleranceQty)}
-                  </td>
-                  <td
-                    className="is-number"
-                    data-align="end"
-                    data-invalid={remaining !== null && remaining < 0 ? true : undefined}
-                  >
-                    {remaining === null ? '—' : formatQty(remaining)}
-                  </td>
+                  {isEditing && (
+                    <>
+                      <td className="is-number" data-align="end">
+                        +{formatQty(candidate.toleranceQty)}
+                      </td>
+                      <td
+                        className="is-number"
+                        data-align="end"
+                        data-invalid={remaining !== null && remaining < 0 ? true : undefined}
+                      >
+                        {remaining === null ? '—' : formatQty(remaining)}
+                      </td>
+                    </>
+                  )}
                 </tr>
               );
             })}
-            <tr>
-              <td>
-                <mark className="iwr-mark is-unallocated">{td.unallocatedRow}</mark>
-              </td>
-              <td colSpan={3} />
-              <td className="is-number" data-align="end">
-                {unallocated > 0 ? (
-                  <mark className="iwr-mark is-unallocated">{formatQty(unallocated)}</mark>
-                ) : (
-                  formatQty(Math.max(0, unallocated))
-                )}
-              </td>
-              <td colSpan={2} />
-            </tr>
-            <tr className="iwr-total-row">
-              <td>{td.totalLabel}</td>
-              <td colSpan={3} />
-              <td className="is-number" data-align="end">
-                {td.total(
-                  formatQty(sum + Math.max(0, unallocated)),
-                  formatQty(detail.receivedQty),
-                  uom,
-                )}
-              </td>
-              <td colSpan={2} />
-            </tr>
+            {showUnallocated && (
+              <tr>
+                <td>
+                  <mark className="iwr-mark is-unallocated">{td.unallocatedRow}</mark>
+                </td>
+                <td colSpan={3} />
+                <td className="is-number" data-align="end">
+                  {unallocated > 0 ? (
+                    <mark className="iwr-mark is-unallocated">{formatQty(unallocated)}</mark>
+                  ) : (
+                    formatQty(Math.max(0, unallocated))
+                  )}
+                </td>
+                {isEditing && <td colSpan={2} />}
+              </tr>
+            )}
+            {isEditing && (
+              <tr className="iwr-total-row">
+                <td>{td.totalLabel}</td>
+                <td colSpan={3} />
+                <td className="is-number" data-align="end">
+                  {td.total(
+                    formatQty(sum + Math.max(0, unallocated)),
+                    formatQty(detail.receivedQty),
+                    uom,
+                  )}
+                </td>
+                {isEditing && <td colSpan={2} />}
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

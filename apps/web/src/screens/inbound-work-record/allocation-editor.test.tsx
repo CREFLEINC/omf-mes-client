@@ -124,11 +124,15 @@ describe('W-01-16 매칭 수정', () => {
     const after = await within(dialog).findByRole('table', { name: t.detail.matchLabel });
     await waitFor(() => {
       const late = within(after).getByText('PO-SYN-0077 · 10').closest('tr') as HTMLElement;
-      /* 이번 매칭 175 · 남은 한도 500 − 175 = 325. */
+      /* 이번 매칭 175 — 남은 한도 열은 [매칭 수정] 중에만 선다(사용자 결정 2026-12-06 안 B). */
       expect(within(late).getByText('175')).toBeVisible();
-      expect(within(late).getByText('325')).toBeVisible();
     });
     expect(within(dialog).queryByRole('textbox')).toBeNull();
+    expect(
+      within(after).queryByRole('columnheader', { name: t.detail.matchColumns.remaining }),
+    ).toBeNull();
+    /* P/O 없음이 0 이면 그 줄도 감춘다. */
+    expect(within(after).queryByText(t.detail.unallocatedRow)).toBeNull();
   });
 
   /* 같은 메뉴 다른 탭 · ERP 발주 화면도 받은 수량을 들고 있다 — 저장 뒤 함께 무효화한다(omf-all-around#388). */

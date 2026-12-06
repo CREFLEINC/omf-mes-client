@@ -111,33 +111,46 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
 });
 
 describe('W-01-16 입하/입고 작업 기록 — 상세', () => {
-  it('US8-1 상세에 P/O 라인 발주량 · 이전 받은 양 · 이번 매칭 · 허용치 · 남은 한도, P/O 없음, 자재 관리 LOT 가 선다', async () => {
+  it('US8-1 상세에 마감 점검 줄 · P/O 라인 발주량 · 이전 받은 양 · 이번 매칭, P/O 없음, 자재 관리 LOT 가 서고 허용치 · 남은 한도 · 합계는 [매칭 수정] 중에만', async () => {
     const { user } = setup();
 
     await user.click(within(await rowOf(READY.inboundLotNo)).getByRole('button'));
 
     const dialog = await drawer(READY.inboundLotNo);
+    /* 마감 점검 줄 — 입하 2,050 ≠ P/O 매칭 1,875(P/O 없음 175) · [최종 마감]이 줄 끝(사용자 결정 2026-12-06 안 B). */
+    const check = within(dialog).getByRole('group', { name: t.detail.check.label });
+    expect(check).toHaveAttribute('data-state', 'mismatch');
+    expect(within(check).getByText('1,875')).toBeVisible();
+    expect(within(check).getByText(t.detail.check.unallocated('175'))).toBeVisible();
+    expect(within(check).getByRole('button', { name: t.detail.finalize })).toBeEnabled();
+
     const match = await within(dialog).findByRole('table', { name: t.detail.matchLabel });
-    for (const name of Object.values(t.detail.matchColumns))
+    const { tolerance, remaining, ...shown } = t.detail.matchColumns;
+    for (const name of Object.values(shown))
       expect(within(match).getByRole('columnheader', { name })).toBeVisible();
+    for (const name of [tolerance, remaining])
+      expect(within(match).queryByRole('columnheader', { name })).toBeNull();
     const over = within(match).getByText('PO-SYN-0012 · 10').closest('tr') as HTMLElement;
     expect(within(over).getByText('1,500')).toBeVisible();
     expect(within(over).getByText('0')).toBeVisible();
     expect(within(over).getByText(t.detail.excessChip('75'))).toBeVisible();
-    expect(within(over).getByText('+100')).toBeVisible();
-    expect(within(over).getByText('25')).toBeVisible();
     const late = within(match).getByText('PO-SYN-0077 · 10').closest('tr') as HTMLElement;
     expect(within(late).getByText(t.detail.openedAfterClose)).toBeVisible();
     expect(within(match).getByText('175')).toBeVisible();
-    expect(within(match).getByText(t.detail.total('2,050', '2,050', 'EA'))).toBeVisible();
+    expect(within(match).queryByText(t.detail.totalLabel)).toBeNull();
 
     const lots = within(dialog).getByRole('table', { name: t.detail.lotsLabel });
     expect(within(lots).getAllByText(t.detail.lotStatus.received)).toHaveLength(3);
-    expect(within(dialog).getByRole('button', { name: t.detail.editMatch })).toBeVisible();
-    expect(within(dialog).getByRole('button', { name: t.detail.finalize })).toBeEnabled();
+
+    await user.click(within(dialog).getByRole('button', { name: t.detail.editMatch }));
+    for (const name of [tolerance, remaining])
+      expect(within(match).getByRole('columnheader', { name })).toBeVisible();
+    expect(within(over).getByText('+100')).toBeVisible();
+    expect(within(over).getByText('25')).toBeVisible();
+    expect(within(match).getByText(t.detail.total('2,050', '2,050', 'EA'))).toBeVisible();
   });
 
-  it('US8-2 진행 중 상세는 finalizeBlockers 문구로 최종 마감할 수 없는 이유를 말하고 [최종 마감]이 없다', async () => {
+  it('US8-2 진행 중 상세는 finalizeBlockers 문구로 최종 마감할 수 없는 이유를 말하고 [최종 마감]이 꺼져 있다', async () => {
     const { user } = setup(`${ROUTE}&view=prog&open=${String(IQC_PENDING.inboundLotId)}`);
 
     const dialog = await drawer(IQC_PENDING.inboundLotNo);
@@ -145,7 +158,7 @@ describe('W-01-16 입하/입고 작업 기록 — 상세', () => {
       await within(dialog).findByText(t.detail.blocked(t.blockers.IQC_IN_PROGRESS(2))),
     ).toBeVisible();
     expect(within(dialog).getAllByText(t.detail.lotStatus.iqcInProgress)).toHaveLength(2);
-    expect(within(dialog).queryByRole('button', { name: t.detail.finalize })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: t.detail.finalize })).toBeDisabled();
     /* 입하 완료면 「마감 승인 대기」가 아니어도 매칭을 고칠 수 있다(plan 확인할 것 11). */
     expect(await within(dialog).findByRole('button', { name: t.detail.editMatch })).toBeVisible();
     /* 닫기 단추는 없다 — 목록에서 고른 줄을 다시 누르면 고르기가 풀린다. */

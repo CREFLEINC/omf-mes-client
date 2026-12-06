@@ -85,14 +85,14 @@ export const inboundWorkRecord = {
     supplier: '공급사',
     itemCode: '품목코드',
     itemName: '품목명',
+    /** 머리 — 품목코드와 품목명을 한 칸에(사용자 결정 2026-12-06 안 B). */
+    item: '품목',
     receivingDate: '입하일',
     receiptClosed: '입하 마감',
     notClosed: '마감 전',
     autoClosedSuffix: ' (날짜 바뀜 자동)',
     receivedQty: '입하 수량',
     goodsReceivedQty: '입고 수량',
-    receivedValue: (qty: string, uom: string, count: number) =>
-      `${qty} ${uom} · 자재 관리 LOT ${String(count)}개`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-16.md)
     blocked: (reason: string) => `최종 마감할 수 없습니다 — ${reason}.`,
     finalized: (at: string, by: string) => `최종 마감 ${at} · ${by}`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-16.md)
     finalizedNoName: (at: string) => `최종 마감 ${at}`,
@@ -115,10 +115,19 @@ export const inboundWorkRecord = {
     total: (sum: string, need: string, uom: string) => `${sum} / ${need} ${uom}`,
     excessChip: (qty: string) => `초과 ${qty}`,
     openedAfterClose: '초과분 발주 · 마감 뒤 생김', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-16.md)
-    lotsTitle: (count: number) => `자재 관리 LOT ${String(count)}`,
+    lotsTitle: '자재 관리 LOT',
+    lotsCount: (count: number) => `${String(count)}건`,
+    /** 머리 아래 마감 점검 줄 — 입하 = P/O 매칭 = 입고(사용자 결정 2026-12-06 안 B). */
+    check: {
+      label: '마감 점검',
+      received: '입하',
+      matched: 'P/O 매칭',
+      goods: '입고',
+      unallocated: (qty: string) => `P/O 없음 ${qty}`,
+    },
     lotsLabel: '자재 관리 LOT 표',
     lotColumns: {
-      lotNo: '자재 관리 LOT 번호',
+      lotNo: 'LOT No.',
       qty: '수량',
       status: '상태',
     },

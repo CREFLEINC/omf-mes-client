@@ -320,16 +320,7 @@ export const InboundExcessScreen = () => {
         </span>
       ),
     },
-    /*
-     * 후보는 서버가 고른 초과분과 **같은 품목**의 라인만 준다(같은 공장·공급사·품목·단위) — 응답에 품목코드가 없어
-     * 고른 초과분의 것을 쓴다.
-     */
-    {
-      key: 'itemCode',
-      header: t.candidates.itemCode,
-      width: '112px',
-      render: () => <OneLine text={selectedExcess?.itemCode ?? orEmpty(null)} />,
-    },
+    /* 품목코드 열은 두지 않는다 — 후보는 모두 고른 초과분과 같은 품목이다(사용자 결정 2026-12-06 안 A). */
     {
       key: 'orderDate',
       header: t.candidates.orderDate,
@@ -484,9 +475,9 @@ export const InboundExcessScreen = () => {
     return (
       <BoardTable
         label={t.candidates.title}
-        /* `:v2` — 열 폭을 값 길이에 맞춰 다시 잡아(사용자 지시 2026-12-06) 앞서 끌어 둔 폭을 버린다. */
-        widthKey="omf-mes:inbound-excess:columns:candidates:v2"
-        minWidth="940px"
+        /* `:v3` — 품목코드 열을 뺐다(사용자 결정 2026-12-06 안 A). 앞서 끌어 둔 폭을 버린다. */
+        widthKey="omf-mes:inbound-excess:columns:candidates:v3"
+        minWidth="800px"
         columns={candidateColumns}
         rows={candidateRows}
         getRowId={(row) => String(row.purchaseOrderLineId)}
@@ -532,23 +523,18 @@ export const InboundExcessScreen = () => {
 
     return (
       <>
-        <header className="po-board-order-head">
+        {/* 머리 — 상자 없이 밑줄 하나. 공급사 · 입하일은 왼쪽 목록 줄에 있어 뺐다(사용자 결정 2026-12-06 안 A). */}
+        <header className="po-board-order-head is-flat">
           <div className="po-board-order-title">
             <span className="po-board-order-eyebrow">{t.table.receiptNo}</span>
             <span className="po-board-order-no">{selectedExcess.inboundReceiptNo}</span>
           </div>
           <dl className="po-board-order-facts">
             <div>
-              <dt>{t.table.supplier}</dt>
-              <dd>{orEmpty(selectedExcess.supplierName)}</dd>
-            </div>
-            <div>
-              <dt>{t.table.itemCode}</dt>
-              <dd>{selectedExcess.itemCode}</dd>
-            </div>
-            <div>
-              <dt>{t.table.itemName}</dt>
-              <dd>{selectedExcess.itemName}</dd>
+              <dt>{t.table.item}</dt>
+              <dd>
+                {selectedExcess.itemCode} <strong>{selectedExcess.itemName}</strong>
+              </dd>
             </div>
             <div>
               <dt>{t.table.excessQty}</dt>
@@ -557,19 +543,23 @@ export const InboundExcessScreen = () => {
               </dd>
             </div>
             <div>
-              <dt>{t.table.receiptDate}</dt>
-              <dd>{receiptDateOf(selectedExcess)}</dd>
+              <dt>{t.table.sourceOrder}</dt>
+              <dd>{allocatedOrdersText(selectedExcess.allocations)}</dd>
             </div>
             <div>
               <dt>{t.table.lot}</dt>
               <dd>{orEmpty(selectedExcess.lotNo)}</dd>
             </div>
-            <div>
-              <dt>{t.table.sourceOrder}</dt>
-              <dd>{allocatedOrdersText(selectedExcess.allocations)}</dd>
-            </div>
           </dl>
-          <div className="po-board-order-actions">
+        </header>
+        {feedback}
+        {/* [연결]은 후보 표 제목 줄 오른쪽 — 줄을 고르는 자리와 누르는 자리를 붙인다(사용자 결정 2026-12-06 안 A). */}
+        <div className="excess-section-head">
+          <h3 className="excess-section-title">{t.candidates.title}</h3>
+          {candidates.data !== undefined && (
+            <span className="excess-section-count">{t.candidates.count(candidateRows.length)}</span>
+          )}
+          <span className="excess-section-actions">
             <span id={confirmId} className="po-board-checked-count" aria-live="polite">
               {sentence}
             </span>
@@ -582,10 +572,8 @@ export const InboundExcessScreen = () => {
             >
               {t.actions.link}
             </Button>
-          </div>
-        </header>
-        {feedback}
-        <h3 className="excess-section-title">{t.candidates.title}</h3>
+          </span>
+        </div>
         {candidateBody()}
       </>
     );

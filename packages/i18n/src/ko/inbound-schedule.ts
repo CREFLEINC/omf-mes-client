@@ -219,13 +219,16 @@ export const inboundSchedule = {
       supplier: '공급사',
       itemCode: '품목코드',
       itemName: '품목명',
-      lot: 'LOT',
+      lot: 'LOT No.',
+      /** 상세 머리 — 품목코드와 품목명을 한 칸에(사용자 결정 2026-12-06 안 A). */
+      item: '품목',
       excessQty: '초과 수량',
       /** 이 입하 줄이 이미 들어간 발주 라인(들). 다 초과분이면 「—」. */
       sourceOrder: '원 발주',
     },
     candidates: {
       title: '연결할 발주 라인',
+      count: (count: number): string => `${String(count)}건`,
       purchaseOrderNo: '발주번호',
       itemCode: '품목코드',
       orderDate: '발주일',
