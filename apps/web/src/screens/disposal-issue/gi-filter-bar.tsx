@@ -24,6 +24,8 @@ import type { SelectOption } from './types';
 const t = messages.disposalIssue;
 
 export interface GiFilterBarProps {
+  /** 폐기 요청 | 처리 이력 보기 단추 — 조회 상자 맨 앞 칸(사용자 지시 2026-12-07, 예전엔 탭 막대 오른쪽). */
+  viewSwitch?: ReactNode;
   /** 주소에 반영된(= 조회에 쓰인) 조건. 편집 중인 값은 이 부품 안에만 있다. */
   appliedFilters: IssueFilters;
   /**
@@ -67,6 +69,7 @@ export interface GiFilterBarProps {
  * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
  */
 export const GiFilterBar = ({
+  viewSwitch,
   appliedFilters,
   issueTypeOptions,
   reasonOptions,
@@ -150,6 +153,7 @@ export const GiFilterBar = ({
   return (
     <>
       <div className="filter-bar">
+        {viewSwitch}
         <DateRangeFields
           clearable
           startLabel={t.historyFields.periodFrom}

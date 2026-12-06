@@ -16,6 +16,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     historyDetail: 'Yêu cầu hủy đã chọn',
   },
   tabs: {
+    viewLabel: 'Chế độ xem',
     label: 'Yêu cầu hủy · lịch sử xử lý',
     disposal: 'Yêu cầu hủy',
     history: 'Lịch sử xử lý',

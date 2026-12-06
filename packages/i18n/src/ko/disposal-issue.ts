@@ -41,6 +41,7 @@ export const disposalIssue = {
    * 이 저장소의 다른 탭 줄 이름 넷도 전부 접미사가 없다(실측).
    */
   tabs: {
+    viewLabel: '보기',
     label: '폐기 요청·처리 이력',
     disposal: '폐기 요청',
     history: '처리 이력',

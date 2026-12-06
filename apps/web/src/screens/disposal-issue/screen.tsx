@@ -14,7 +14,6 @@ import { useDeselectConfirm } from '../../patterns/deselect-confirm';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { SaveErrorBanner } from '../../patterns/master';
 import { plantNowLocal } from '../../patterns/plant-time';
-import { HubSlot } from '../../patterns/hub-slot';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { Segmented } from '../../patterns/segmented';
 import { splitCodeName } from '../../patterns/split-code-name';
@@ -1907,6 +1906,28 @@ export const DisposalIssueScreen = () => {
    */
   const hasLineReferenceError = items.isError || uoms.isError || lots.isError || locations.isError;
 
+  /*
+   * 폐기 요청 | 처리 이력 보기 단추는 조회 상자 맨 앞 칸(사용자 지시 2026-12-07 「필터 카드로」) — 예전엔 탭 막대 오른쪽이었다.
+   * 모양은 생산 창고 보충의 보기 단추와 같다.
+   */
+  const viewSwitch = (
+    <div className="field-cell replenishment-view-switch">
+      <span className="field-label" aria-hidden="true">
+        {t.tabs.viewLabel}
+      </span>
+      <Segmented
+        label={t.tabs.label}
+        options={DISPOSAL_ISSUE_TABS.map((value) => ({
+          value,
+          label: tabLabel(value),
+          disabled: isLocked && value !== tab,
+        }))}
+        value={tab}
+        onChange={changeTab}
+      />
+    </div>
+  );
+
   const disposalTabContent: ReactNode = (
     <>
       {/* 조회 실패는 빈 상태로 오인시키지 않는다 — 「없습니다」로 내면 자료가 없는 줄 안다. */}
@@ -1931,6 +1952,7 @@ export const DisposalIssueScreen = () => {
           /* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */
           content: (
             <GrFilterBar
+              viewSwitch={viewSwitch}
               refreshSlot={
                 <IconButton
                   icon="refresh"
@@ -2299,6 +2321,7 @@ export const DisposalIssueScreen = () => {
           label: t.panes.filter,
           content: (
             <GiFilterBar
+              viewSwitch={viewSwitch}
               refreshSlot={
                 <IconButton
                   icon="refresh"
@@ -2599,22 +2622,6 @@ export const DisposalIssueScreen = () => {
         }
       />
       {/* 탭 줄 위 상시 안내(승인 기록 정정 1-2)는 걷었다 — 필수가 아닌 문장은 두지 않는다(사용자 지시 2026-11-20). */}
-      {/*
-       * 폐기 요청 | 처리 이력은 탭 막대 오른쪽 보기 단추 — 안쪽 탭 줄이 탭 막대 밑에 선을 하나 더 긋고 줄을 하나 더
-       * 썼다(사용자 지시 2026-12-06). 모양은 출고 요청 현황 [요청 목록 | 부족]과 같다.
-       */}
-      <HubSlot className="hub-view-switch">
-        <Segmented
-          label={t.tabs.label}
-          options={DISPOSAL_ISSUE_TABS.map((value) => ({
-            value,
-            label: tabLabel(value),
-            disabled: isLocked && value !== tab,
-          }))}
-          value={tab}
-          onChange={changeTab}
-        />
-      </HubSlot>
       {isDisposalTab ? disposalTabContent : historyTabContent}
       {deselectConfirm.dialog}
     </>
