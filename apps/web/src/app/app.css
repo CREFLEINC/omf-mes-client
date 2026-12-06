@@ -50687,3 +50687,12 @@ nav[class*='_sidebar_'] > [class*='_list_']::-webkit-scrollbar-thumb:hover {
 dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   box-shadow: inset 0 0 0 2px var(--primary);
 }
+
+/*
+ * 탭 막대의 탭 높이 20px(사용자 지시 2026-12-06 — 종전 36px). 글자 줄 18px + 밑줄 자리 2px — 켜진 탭의 2px 밑줄(안쪽 그림자)이
+ * 글자에 겹치지 않게 아래 여백으로 비운다. 모든 탭 묶음(입고 관리 · 출고 관리 · 라우팅 관리 …)이 같은 막대를 쓴다.
+ */
+.hub-tab {
+  padding-block: 0 2px;
+  line-height: 18px;
+}
