@@ -88,6 +88,8 @@ export const dashboard = {
     /** ⭐ 「실시간」 · 「현재」를 「갱신 시점」으로 통일(사용자 지시 2026-10-19) — 마지막 갱신 시각의 상태. */
     tagLive: '갱신 시점',
     countUnit: '대',
+    /** 숫자 + 대 — 한국어는 붙여 쓰고 베트남어는 띄어 쓴다(omf-all-around#429). */
+    countOf: (count: string): string => `${count}대`,
     line: '생산 라인',
     allLines: '전체',
     shownOf: (total: string, shown: string): string => `전체 ${total}대 중 ${shown}대 표시`,
@@ -343,6 +345,8 @@ export const dashboard = {
     qtyUnit: 'EA',
     lotUnit: 'LOT',
     countUnit: '건',
+    /** 숫자 + 건 — 붙여 쓸지 띄어 쓸지는 언어마다 다르다(omf-all-around#429). */
+    countOf: (count: string): string => `${count}건`,
     dailyTitleAll: 'IQC · PQC · OQC 일별 합격률',
     dailyTitleOf: (kind: string): string => `${kind} 일별 합격률`,
     /** ⭐ 「검사가 없는 날은 선을 끊음」 안내 제거(사용자 지시 2026-10-19) — 그날은 툴팁이 「검사 실적 없음」. */

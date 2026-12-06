@@ -861,10 +861,7 @@ export const StoppedPanel = (props: EquipmentPanelProps) => {
                  */}
                 <div className="dash-stopped-head">
                   <StatusChip statusCode={code} />
-                  <span className="dash-stopped-count">
-                    {formatFigure(rows.length)}
-                    {t.countUnit}
-                  </span>
+                  <span className="dash-stopped-count">{t.countOf(formatFigure(rows.length))}</span>
                 </div>
                 {rows.length > 0 && (
                   <ul

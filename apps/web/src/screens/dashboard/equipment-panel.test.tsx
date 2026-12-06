@@ -1,5 +1,5 @@
 import type { DashboardEquipmentDetail, DashboardEquipmentItem } from '@omf-mes/api-client';
-import { messages } from '@omf-mes/i18n';
+import { ko, messages, vi } from '@omf-mes/i18n';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
@@ -330,7 +330,7 @@ describe('StoppedPanel', () => {
     render(<StoppedPanel view={view} isLoading={false} isFailed={false} />);
 
     const stoppedGroup = screen.getByRole('region', { name: t.status.STOPPED });
-    expect(within(stoppedGroup).getByText(`1${t.countUnit}`)).toBeInTheDocument();
+    expect(within(stoppedGroup).getByText(t.countOf('1'))).toBeInTheDocument();
     const row = within(stoppedGroup).getByRole('listitem');
     /* 코드 굵게 · 설비 종류는 작은 보조 글로 따로. */
     expect(within(row).getByText('EQ-02')).toHaveClass('dash-stopped-code');
@@ -340,7 +340,7 @@ describe('StoppedPanel', () => {
 
     expect(screen.getByRole('region', { name: t.status.WAITING })).toBeInTheDocument();
     const empty = screen.getByRole('region', { name: t.status.CHANGEOVER });
-    expect(within(empty).getByText(`0${t.countUnit}`)).toBeInTheDocument();
+    expect(within(empty).getByText(t.countOf('0'))).toBeInTheDocument();
     expect(within(empty).queryByRole('listitem')).not.toBeInTheDocument();
   });
 
@@ -382,7 +382,7 @@ describe('StoppedPanel', () => {
     render(<StoppedPanel view={five} isLoading={false} isFailed={false} />);
 
     const group = screen.getByRole('region', { name: t.status.STOPPED });
-    expect(within(group).getByText(`5${t.countUnit}`)).toBeInTheDocument();
+    expect(within(group).getByText(t.countOf('5'))).toBeInTheDocument();
     const rows = within(group).getAllByRole('listitem');
     expect(rows).toHaveLength(STOPPED_GROUP_SHOWN);
     expect(rows[0]).toHaveTextContent('S-5');
@@ -497,5 +497,15 @@ describe('EquipmentBoard — 8대 표시 · 전체 보기', () => {
 
     expect(screen.getByRole('button', { name: 'PERF · 3 1' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'PERF · 7 1' })).toBeInTheDocument();
+  });
+});
+
+/* omf-all-around#429 — 숫자와 단위: 한국어는 붙여 쓰고(「0대」) 베트남어는 띄어 쓴다(「0 máy」). */
+describe('숫자 + 단위 띄어쓰기', () => {
+  it('설비 대수 · 부적합 건수가 언어마다 맞게 붙는다', () => {
+    expect(ko.dashboard.equipment.countOf('0')).toBe('0대');
+    expect(vi.dashboard.equipment.countOf('0')).toBe('0 máy');
+    expect(ko.dashboard.quality.countOf('3')).toBe('3건');
+    expect(vi.dashboard.quality.countOf('3')).toBe('3 yêu cầu');
   });
 });
