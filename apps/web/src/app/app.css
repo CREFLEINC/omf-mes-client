@@ -35347,48 +35347,79 @@ dialog.layout-editor-dialog .layout-editor-body {
 
 /*
  * IQC 판정 띠(사용자 결정 2026-12-06 시안 D) — 판정 · 확정 일시 · 적용 회차 · 검사자(· 부적합 번호)와 다음 할 일을 한 줄에.
- * 확정 전(대기 · 진행)은 회색 바탕에 상태 칩 · 결과 건수 · 마지막 결과 · [검사 결과 추가]. 값 사이는 옅은 세로선, 좁으면 줄을 바꾼다.
+ * 생김새는 입하/입고 작업 기록 상세의 마감 점검 줄(`.iwr-check`)과 같다(같은 날 사용자 지시 「최종 마감처럼」): 테두리 · 연한 바탕 ·
+ * 16px 글, 판정은 상태 아이콘 + 굵은 글 뒤 세로선. 합격 초록 · 불합격 빨강 · 보류 노랑, 확정 전(대기 · 진행)은 회색 테두리에 상태 칩과
+ * [검사 결과 추가](32px — [최종 마감]과 같다). 좁으면 줄을 바꾼다.
  */
 .iqc-verdict-band {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-3);
-  min-height: 44px;
-  padding: var(--space-2) var(--space-4);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--outline-variant);
   border-radius: var(--radius-md);
-  background: var(--surface-container);
+  background: var(--surface-container-low);
   color: var(--on-surface);
-  font: var(--type-body-sm);
+  font: var(--type-title-sm);
 }
 
 .iqc-verdict-band[data-tone='success'] {
+  border-color: var(--semantic-success);
   background: var(--semantic-success-container);
-  color: var(--on-semantic-success-container);
 }
 
 .iqc-verdict-band[data-tone='error'] {
+  border-color: var(--semantic-error);
   background: var(--semantic-error-container);
-  color: var(--on-semantic-error-container);
 }
 
 .iqc-verdict-band[data-tone='warning'] {
+  border-color: var(--semantic-warning);
   background: var(--semantic-warning-container);
-  color: var(--on-semantic-warning-container);
 }
 
-.iqc-verdict-band > strong {
+.iqc-verdict-band-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-inline-end: var(--space-3);
+  border-inline-end: 1px solid var(--outline-variant);
   font-weight: 700;
 }
 
+.iqc-verdict-band[data-tone='success'] .iqc-verdict-band-state {
+  color: var(--semantic-success-text);
+}
+
+.iqc-verdict-band[data-tone='error'] .iqc-verdict-band-state {
+  color: var(--semantic-error-text);
+}
+
+.iqc-verdict-band[data-tone='warning'] .iqc-verdict-band-state {
+  color: var(--on-semantic-warning-container);
+}
+
 .iqc-verdict-band-item {
-  padding-inline-start: var(--space-3);
-  border-inline-start: 1px solid color-mix(in srgb, currentColor 30%, transparent);
   white-space: nowrap;
+}
+
+/* 값 사이 — 마감 점검 줄의 「=」 자리처럼 흐린 세로선 하나. */
+.iqc-verdict-band-item + .iqc-verdict-band-item {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--outline-variant);
 }
 
 .iqc-verdict-band-end {
   margin-inline-start: auto;
+  /* [검사 결과 추가]는 [최종 마감] · [조회]와 같은 32px — 같은 md 단추에 높이만 줄인다. */
+  --control-height-md: var(--control-height-sm);
+}
+
+/* 다음 할 일 글 — 마감 점검 줄의 덧붙임 글(`.iwr-check-note`)처럼 작은 흐린 글. */
+.iqc-verdict-band-end.is-note {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
 }
 
 /* LOT 표의 품질 상태 칩(「정상」 · 「입고 완료」)은 한 줄 — 위아래로 쌓지 않는다. */

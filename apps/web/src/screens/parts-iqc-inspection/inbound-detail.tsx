@@ -347,25 +347,36 @@ export const InboundDetail = ({
 
     return (
       <div className="iqc-verdict-band" data-tone={tone} role="group" aria-label={t.band.label}>
+        {/*
+         * 판정 글은 작업 기록 상세의 마감 점검 줄처럼 상태 아이콘 + 굵은 글, 뒤에 세로선(사용자 지시 2026-12-06 「최종 마감처럼」).
+         * 확정 전에는 상태 칩.
+         */}
         {confirmed ? (
-          <strong>
+          <span className="iqc-verdict-band-state">
+            <Icon
+              name={code === 'REJECTED' ? 'cancel' : code === 'HELD' ? 'error' : 'check_circle'}
+              size={20}
+              aria-hidden
+            />
             {code === 'REJECTED'
               ? t.band.rejected
               : code === 'HELD'
                 ? t.band.held
                 : t.band.accepted}
-          </strong>
+          </span>
         ) : (
-          <Chip size="sm" status={statusKey === 'IN_PROGRESS' ? 'info' : 'idle'}>
-            {t.status[statusKey]}
-          </Chip>
+          <span className="iqc-verdict-band-state">
+            <Chip size="sm" status={statusKey === 'IN_PROGRESS' ? 'info' : 'idle'}>
+              {t.status[statusKey]}
+            </Chip>
+          </span>
         )}
         {items.map((item) => (
           <span key={item} className="iqc-verdict-band-item">
             {item}
           </span>
         ))}
-        <span className="iqc-verdict-band-end">
+        <span className={`iqc-verdict-band-end${confirmed ? ' is-note' : ''}`}>
           {confirmed ? (
             code === 'REJECTED' ? (
               t.band.rejectedNext
@@ -376,8 +387,8 @@ export const InboundDetail = ({
             )
           ) : (
             <Button
-              size="sm"
-              leadingIcon={<Icon name="add" size={16} aria-hidden />}
+              size="md"
+              leadingIcon={<Icon name="add" size={18} aria-hidden />}
               onClick={() => setDrawer({ editing: null })}
             >
               {tr.add}
