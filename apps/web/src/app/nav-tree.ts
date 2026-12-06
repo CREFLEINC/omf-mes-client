@@ -104,7 +104,7 @@ export const NAV_LEAD: NavEntry = {
   to: '/dashboard',
   icon: 'dashboard',
   label: '통합 대시보드',
-  labelVi: 'Bảng điều khiển tổng hợp',
+  labelVi: 'Bảng điều khiển',
 };
 
 /**
