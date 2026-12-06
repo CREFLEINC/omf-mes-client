@@ -120,7 +120,7 @@ export const ShipmentOqcDetail = ({
     return (
       <div className="parts-iqc-detail-body iqc-inbound-detail oqc-shipment-detail">
         <SkippedOverview
-          title={messages.partsIqcInspection.skipped.titleOqc}
+          label={messages.partsIqcInspection.skipped.titleOqc}
           {...(skippedTabs === undefined ? {} : { tabs: skippedTabs })}
           itemLabels={{
             code: messages.partsIqcInspection.skipped.itemCode,

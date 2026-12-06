@@ -14,8 +14,11 @@ export interface SkippedOverviewFact {
 }
 
 export interface SkippedOverviewProps {
-  /** PQC · OQC 는 제목 줄을 이 부품이 그린다. IQC 는 생략 건에 제목을 두지 않는다(사용자 지시 2026-12-07). */
-  title?: string;
+  /**
+   * 탭 묶음의 접근 이름(화면에 보이지 않는다) — 「PQC 공정검사」 등. IQC · PQC · OQC 모두 생략 건에는 제목 줄을 두지 않는다
+   * (사용자 지시 2026-12-07 「IQC 수입검사 타이틀 제거」 · 「PQC, OQC 생략 건 제목도 제거」). 생략은 맨 위 띠가 말한다.
+   */
+  label?: string;
   /** 품목코드 · 품목명 두 칸의 이름(품목 표기 분리). */
   itemLabels: { code: string; name: string };
   itemParts: { code: string; name: string } | null;
@@ -70,18 +73,13 @@ export const SkippedOverview = (props: SkippedOverviewProps) => {
   );
   return (
     <>
-      {props.title !== undefined && (
-        <div className="parts-iqc-detail-head">
-          <h2 className="pane-title">{props.title}</h2>
-        </div>
-      )}
       {props.tabs === undefined ? (
         cards
       ) : (
         <Tabs
           className="parts-iqc-detail-tabs"
           size="md"
-          aria-label={props.title ?? t.dialog.title}
+          aria-label={props.label ?? t.dialog.title}
           items={[
             { value: 'input', label: t.skipped.detailTab, content: cards },
             /* 이력 탭은 아래 참고 상자와 같은 모양(이력 줄 · 숨긴 부품 제목)으로 — 그 상자의 틀을 그대로 쓴다. */

@@ -183,6 +183,7 @@ export const partsIqcInspection = {
     /** 품목은 품목코드 · 품목명 두 칸으로 나눠 보인다(품목 표기 분리). */
     itemCode: '품목코드',
     itemName: '품목명',
+    /** 생략 건 탭 묶음의 접근 이름 — 화면에는 제목 줄이 없다(사용자 지시 2026-12-07). */
     titlePqc: 'PQC 공정검사',
     titleOqc: 'OQC 출하검사',
   },

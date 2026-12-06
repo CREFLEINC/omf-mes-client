@@ -44,7 +44,7 @@ export const PqcSkippedOverview = ({
 
   return (
     <SkippedOverview
-      title={tp.skipped.titlePqc}
+      label={tp.skipped.titlePqc}
       {...(tabs === undefined ? {} : { tabs })}
       itemLabels={{ code: tp.skipped.itemCode, name: tp.skipped.itemName }}
       itemParts={

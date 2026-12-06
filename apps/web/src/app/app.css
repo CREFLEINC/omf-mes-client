@@ -34533,10 +34533,6 @@ dialog.layout-editor-dialog .layout-editor-body {
   border-top: 1px solid var(--outline-variant);
 }
 
-/* PQC · OQC 생략 요약(탭 없이 설 때) — 제목 줄과 생략 띠 사이를 띄운다(사용자 지시 2026-11-23 · #353). */
-.parts-iqc-detail-head + .iqc-inbound-detail:has(> .iqc-verdict-band[data-tone='skip']) {
-  margin-top: var(--space-4);
-}
 
 /* 생략 요약의 자재명 — 이름과 코드를 한 줄에. */
 .parts-iqc-fact-key.parts-iqc-fact-inline {
