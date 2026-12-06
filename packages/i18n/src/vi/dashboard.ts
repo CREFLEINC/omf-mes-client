@@ -77,6 +77,7 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     boardSub: (count: number): string => `${String(count)} máy · Toàn bộ thiết bị`,
     tagLive: 'Thời điểm làm mới',
     countUnit: 'máy',
+    countOf: (count: string): string => `${count} máy`,
     line: 'Chuyền sản xuất',
     allLines: 'Tất cả',
     shownOf: (total: string, shown: string): string => `Đang hiển thị ${shown}/${total} máy`,
@@ -291,6 +292,7 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     qtyUnit: 'EA',
     lotUnit: 'LOT',
     countUnit: 'yêu cầu',
+    countOf: (count: string): string => `${count} yêu cầu`,
     dailyTitleAll: 'Tỷ lệ đạt theo ngày IQC · PQC · OQC',
     dailyTitleOf: (kind: string): string => `Tỷ lệ đạt theo ngày ${kind}`,
     /** ⭐ 「검사가 없는 날은 선을 끊음」 안내 제거(사용자 지시 2026-10-19) — 그날은 툴팁이 「검사 실적 없음」. */

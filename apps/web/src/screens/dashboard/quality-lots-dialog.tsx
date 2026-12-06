@@ -239,7 +239,9 @@ export const RepeatedItemsDialog = ({
                   </span>
                   <span className="dash-lots-info" />
                   <span className="dash-lots-qty">
-                    <span className="dash-lots-qty-value">{`${formatFigure(row.ncCount)}${t.countUnit}`}</span>
+                    <span className="dash-lots-qty-value">
+                      {t.countOf(formatFigure(row.ncCount))}
+                    </span>
                     <time className="dash-lots-time" dateTime={row.lastOpenedAt}>
                       {t.lastOpenedOn(
                         toPlantDateTimeParts(row.lastOpenedAt)?.date ?? row.lastOpenedAt,

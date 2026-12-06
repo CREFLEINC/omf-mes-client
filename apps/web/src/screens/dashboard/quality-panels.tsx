@@ -1643,7 +1643,7 @@ const RepeatedItemsPanel = ({
           {
             key: 'count',
             header: t.column.ncCount,
-            render: (row) => `${formatFigure(row.ncCount)}${t.countUnit}`,
+            render: (row) => t.countOf(formatFigure(row.ncCount)),
           },
           {
             key: 'last',
