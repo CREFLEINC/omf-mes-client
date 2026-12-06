@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../test/api-harness';
@@ -9,7 +10,12 @@ import {
   type LookupResult,
   type TerminalCodeNames,
 } from './lookups';
-import { EMPTY_TERMINAL, nextTerminalCode, terminalCodePrefix } from './terminal-draft';
+import {
+  EMPTY_TERMINAL,
+  nextTerminalCode,
+  terminalCodePrefix,
+  type TerminalDraft,
+} from './terminal-draft';
 import { TerminalForm } from './terminal-form';
 
 const emptyLookup: LookupResult = {
@@ -180,5 +186,55 @@ describe('단말 코드 자동 채움 (사용자 지시 2026-11-20 · #333)', ()
     expect(nextTerminalCode(terminalCodePrefix('MOBILE'), ['PDA-002', 'MOBILE-009'])).toBe(
       'PDA-003',
     );
+  });
+});
+
+describe('POP 을 고르면 커서가 다음 칸으로 (omf-all-around#431)', () => {
+  const popCodes: TerminalCodeNames = (() => {
+    const typeLookup = codeLookup([
+      { value: 'POP', label: '합성 POP', isActive: true },
+      { value: 'MOBILE', label: '합성 모바일', isActive: true },
+    ]);
+    return { ...syntheticCodes, type: typeLookup.nameOf, typeLookup };
+  })();
+  const plants: LookupResult = {
+    ...emptyLookup,
+    entries: [{ value: '1', label: 'PL01 · 합성 공장', isActive: true }],
+  };
+
+  const Harness = ({ plant }: { plant: string }) => {
+    const [draft, setDraft] = useState<TerminalDraft>({ ...EMPTY_TERMINAL, plant });
+    return (
+      <TerminalForm
+        draft={draft}
+        errors={{}}
+        isNew
+        saveError={null}
+        fieldErrors={{}}
+        plants={plants}
+        codeNames={popCodes}
+        onChange={(patch) => {
+          setDraft((current) => ({ ...current, ...patch }));
+        }}
+      />
+    );
+  };
+
+  it('공장이 비었으면 공장 칸으로 간다 — 설치 설비가 아니다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Harness plant="" />);
+
+    await user.click(screen.getByRole('radio', { name: /합성 POP/ }));
+
+    expect(screen.getByRole('combobox', { name: /공장/ })).toHaveFocus();
+  });
+
+  it('공장이 이미 골라져 있으면 설치 설비 칸으로 간다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Harness plant="1" />);
+
+    await user.click(screen.getByRole('radio', { name: /합성 POP/ }));
+
+    expect(screen.getByRole('combobox', { name: '설치 설비' })).toHaveFocus();
   });
 });

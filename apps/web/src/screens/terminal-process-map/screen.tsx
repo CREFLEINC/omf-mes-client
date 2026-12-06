@@ -256,6 +256,18 @@ export const TerminalProcessMapScreen = () => {
 
   const rows = terminals.data?.items ?? EMPTY_ROWS;
   const selected = detail.data ?? null;
+  /*
+   * 상세 표의 공장 · 창고 — 단말 응답에는 공장 번호와 창고 이름만 있다. 공장은 이미 받은 공장 목록에서,
+   * 창고는 창고 단건 조회로 「코드 이름」을 채운다(omf-all-around#431). 못 받으면 단말 응답 값 그대로.
+   */
+  const selectedPlantLabel =
+    selected === null
+      ? ''
+      : (plants.entries.find((entry) => entry.value === String(selected.plantId))?.label ??
+        String(selected.plantId));
+  const selectedWarehouseLabel = useWarehouseLabel(
+    selected?.warehouseId == null ? '' : String(selected.warehouseId),
+  );
 
   const apply = (next: Partial<typeof filters>, keepSelection: boolean): void => {
     /* 조건이 바뀌면 첫 쪽으로 돌아간다 — 3쪽을 보던 채로 조건만 좁히면 빈 쪽이 나온다. */
@@ -573,7 +585,8 @@ export const TerminalProcessMapScreen = () => {
           <SaveErrorBanner error={activate.error} />
           {/*
            * 단말 정보 표 — 항목 | 값 두 칸, 한 줄에 정보 하나(사용자 지시 2026-12-04).
-           * 코드 / 유형 / 운영 상태 / 등록 / 등록 일시 / 설치 설비 / 창고.
+           * 코드 / 유형 / 운영 상태 / 등록 / 등록 일시 / 공장 / 설치 설비 / 창고.
+           * 공장은 설계 「기본 정보」에 있다(omf-all-around#431).
            */}
           <table className="terminal-map-info-table">
             <tbody>
@@ -604,12 +617,22 @@ export const TerminalProcessMapScreen = () => {
                 </td>
               </tr>
               <tr>
+                <th scope="row">{t.terminal.plant}</th>
+                <td>{selectedPlantLabel}</td>
+              </tr>
+              <tr>
                 <th scope="row">{t.terminal.equipment}</th>
                 <td>{selected.equipmentLabel ?? t.terminal.unassigned}</td>
               </tr>
               <tr>
                 <th scope="row">{t.terminal.warehouse}</th>
-                <td>{selected.warehouseName ?? t.list.notAvailable}</td>
+                <td>
+                  {selected.warehouseId === null
+                    ? t.list.notAvailable
+                    : selectedWarehouseLabel !== ''
+                      ? selectedWarehouseLabel
+                      : (selected.warehouseName ?? t.list.notAvailable)}
+                </td>
               </tr>
             </tbody>
           </table>
