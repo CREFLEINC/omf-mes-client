@@ -12036,6 +12036,15 @@ body.po-board-resizing.is-row-resize {
   cursor: pointer;
 }
 
+/*
+ * 라인 표 — 품목 줄은 흰 바탕, LOT 줄은 짝수 줄 바탕(아래 `[data-lot-row]` 규칙)으로 가른다(사용자 지시 2026-12-06).
+ * 줄무늬(짝수 줄 바탕)를 품목 줄에서 끈다 — 짝수 품목 줄이 LOT 줄과 같은 색이 되어 갈리지 않았다. 구획 바탕도 같은 색이라
+ * 투명으로 두지 않고 흰색을 칠한다. 마우스를 올린 줄은 표 부품의 hover 색을 그대로 둔다. 일치 · 받는 중 줄은 뒤 규칙이 이긴다.
+ */
+.po-board-lines tbody tr:not(:has([data-lot-row])):not(:hover) > td {
+  background: var(--app-field-surface);
+}
+
 .po-board-lines tbody tr:has([data-matched]) > td {
   background: var(--surface-container-high);
 }
@@ -25877,10 +25886,22 @@ button.row-pick:focus-visible {
 /* C-8 PageNav */
 .page-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   margin-top: var(--space-3);
+}
+
+/* 칸이 좁으면 쪽 이동 단추 묶음이 칸 밖으로 튀어나가지 않고 다음 줄 오른쪽으로 내려간다(사용자 지시 2026-12-06). */
+.page-nav-right {
+  margin-inline-start: auto;
+}
+
+/* 이전 · 다음 아이콘 단추 — 글자 단추와 같은 높이의 정사각형. */
+.page-nav-step {
+  min-width: 0;
+  padding-inline: var(--space-1);
 }
 
 .page-nav-left,

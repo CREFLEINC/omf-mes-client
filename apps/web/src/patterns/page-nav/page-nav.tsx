@@ -1,4 +1,4 @@
-import { Button } from '@crefle/web-ui';
+import { Button, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { Select } from '../select';
@@ -31,6 +31,8 @@ export interface PageNavProps<S extends number = PageSize> {
   controlSize?: 'sm' | 'md';
   /** 저장 중 등 쪽을 옮기면 안 될 때 단추 · 크기 선택을 모두 끈다(#197). */
   disabled?: boolean;
+  /** 이전 · 다음을 글자 대신 화살표 아이콘으로 — 좁은 칸의 목록(입고 관리 발주 목록 · 사용자 지시 2026-12-06). 이름은 그대로 읽힌다. */
+  iconSteps?: boolean;
 }
 
 export const totalPagesOf = (meta: PageNavMeta): number => {
@@ -47,6 +49,7 @@ export const PageNav = <S extends number = PageSize>({
   buttonSize,
   controlSize = 'sm',
   disabled = false,
+  iconSteps = false,
 }: PageNavProps<S>) => {
   const totalPages = totalPagesOf(meta);
   const page = Math.min(Math.max(1, meta.page), totalPages);
@@ -88,8 +91,10 @@ export const PageNav = <S extends number = PageSize>({
           variant="outlined"
           disabled={disabled || page <= 1}
           onClick={() => onChangePage(page - 1)}
+          className={iconSteps ? 'page-nav-step' : undefined}
+          aria-label={iconSteps ? t.prev : undefined}
         >
-          {t.prev}
+          {iconSteps ? <Icon name="chevron_left" size={18} aria-hidden /> : t.prev}
         </Button>
         <span className="page-nav-position" aria-live="polite">
           {t.position(page, totalPages)}
@@ -99,8 +104,10 @@ export const PageNav = <S extends number = PageSize>({
           variant="outlined"
           disabled={disabled || page >= totalPages}
           onClick={() => onChangePage(page + 1)}
+          className={iconSteps ? 'page-nav-step' : undefined}
+          aria-label={iconSteps ? t.next : undefined}
         >
-          {t.next}
+          {iconSteps ? <Icon name="chevron_right" size={18} aria-hidden /> : t.next}
         </Button>
         <Button
           size={buttonSize ?? controlSize}

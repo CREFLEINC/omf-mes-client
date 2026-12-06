@@ -142,7 +142,8 @@ export const LotNoCell = ({ lot, shortNo }: { lot: InboundLotProgress; shortNo?:
   }
 
   return (
-    <CutHint className="po-board-lot-no" text={lot.lotNo} always={shortNo !== undefined}>
+    /* 커서를 올리면 바로 뜬다(사용자 지시 2026-12-06) — 줄인 번호라 전체를 보려고 올리는 자리다. */
+    <CutHint className="po-board-lot-no" text={lot.lotNo} always={shortNo !== undefined} delay={0}>
       {/* 화면 낭독기 · 찾기는 번호 전체를 읽는다 — 줄인 표시는 눈으로 보는 사람의 것이다. */}
       <span
         data-cut-text
