@@ -271,19 +271,21 @@ export const ItemsView = ({
     <>
       <RunTimePanel plantId={plantId} settings={settings} />
       {filterBar}
-      {/* 목록 제목 줄 — 「관리 품목 목록 N건 … [+ 관리 품목]」. 새 줄 추가는 제목 줄 맨 오른쪽(사용자 결정 2026-12-05). */}
-      <div className="po-board-list-head replenishment-list-head">
-        <h2 className="pane-title">{ti.listLabel}</h2>
-        {list.data !== undefined && !list.isError && (
-          <span className="po-board-list-count">
-            {messages.common.paneList.count(list.data.page.total)}
-          </span>
-        )}
-        <div className="po-board-list-action">
-          <ListAddButton label={ti.addTarget} onClick={() => setEditing('new')} />
+      {/* 목록 상자 — 「관리 품목 목록 N건 … [+ 관리 품목]」 제목 줄과 표. 입고 관리 목록과 같은 짜임(사용자 지시 2026-12-06). */}
+      <section className="pane list-only-pane" aria-label={ti.listLabel}>
+        <div className="po-board-list-head replenishment-list-head">
+          <h2 className="pane-title">{ti.listLabel}</h2>
+          {list.data !== undefined && !list.isError && (
+            <span className="po-board-list-count">
+              {messages.common.paneList.count(list.data.page.total)}
+            </span>
+          )}
+          <div className="po-board-list-action">
+            <ListAddButton label={ti.addTarget} onClick={() => setEditing('new')} />
+          </div>
         </div>
-      </div>
-      {body()}
+        {body()}
+      </section>
       {editing !== null && (
         <ItemDialog
           item={editing === 'new' ? null : editing}

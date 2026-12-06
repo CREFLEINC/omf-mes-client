@@ -9,6 +9,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
   title: 'Đề nghị hủy · xuất khác',
   breadcrumbRoot: 'Mua / vật tư',
   panes: {
+    filter: 'Điều kiện tra cứu',
     list: 'Danh sách phiếu nhập kho có thể hủy',
     lines: 'Phiếu nhập kho đã chọn',
     historyList: 'Danh sách lịch sử xử lý',

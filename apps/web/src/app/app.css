@@ -21554,6 +21554,19 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
   row-gap: var(--space-1);
 }
 
+/*
+ * 탭 줄의 밑줄은 막대 밑줄과 겹쳐 하나로 보여야 한다 — 오른쪽 보기 단추(30px)가 막대를 탭(24px)보다 높이면 두 선이
+ * 3px 떨어져 두 줄로 보였다(출고 관리 · 사용자 지시 2026-12-06). 탭을 막대 바닥에 붙여 두 선을 포갠다. 막대가 두 줄로
+ * 접히면 탭 줄 밑줄은 첫 줄 끝에, 막대 밑줄은 둘째 줄 아래에 긋는다.
+ */
+.hub-bar {
+  align-items: flex-end;
+}
+
+.hub-bar > .hub-actions {
+  align-self: center;
+}
+
 .hub-bar > .hub-tabs {
   flex: 1 1 auto;
   box-shadow: inset 0 -1px 0 var(--outline-variant);

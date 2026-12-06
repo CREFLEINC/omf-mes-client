@@ -9,6 +9,7 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
   title: 'Xử lý trả hàng nhà cung cấp',
   breadcrumbRoot: 'Mua / vật tư',
   panes: {
+    filter: 'Điều kiện tra cứu',
     list: 'Danh sách phiếu nhập kho',
     lines: 'Các dòng của phiếu nhập kho đã chọn',
     form: 'Thông tin trả hàng',

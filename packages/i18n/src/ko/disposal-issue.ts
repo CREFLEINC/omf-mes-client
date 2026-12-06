@@ -16,6 +16,7 @@ export const disposalIssue = {
   title: '폐기 품의·기타출고',
   breadcrumbRoot: '구매 / 자재 관리',
   panes: {
+    filter: '조회 조건',
     list: '폐기 대상 입고 전표 목록',
     /** 고른 전표의 제목줄과 라인 표가 함께 서는 구획. 폐기 정보 구획은 뒤 회차에 생긴다. */
     lines: '고른 입고 전표',
@@ -215,7 +216,7 @@ export const disposalIssue = {
     beyondLastTitle: '이 쪽에는 결과가 없습니다',
     beyondLastDescription: '앞 쪽으로 돌아가면 결과를 볼 수 있습니다.',
     noSelectionTitle: '아직 입고 전표를 고르지 않았습니다',
-    noSelectionDescription: '위 목록에서 폐기할 자재가 들어 있는 입고 전표를 고르세요.',
+    noSelectionDescription: '목록에서 폐기할 자재가 들어 있는 입고 전표를 고르세요.',
     noLinesTitle: '이 입고 전표에는 라인이 없습니다',
     noLinesDescription: '다른 입고 전표를 고르거나 담당자에게 확인해 주세요.',
     /**
@@ -236,7 +237,7 @@ export const disposalIssue = {
     historyBeyondLastTitle: '이 쪽에는 결과가 없습니다',
     historyBeyondLastDescription: '앞 쪽으로 돌아가면 결과를 볼 수 있습니다.',
     historyNoSelectionTitle: '아직 폐기 요청을 고르지 않았습니다',
-    historyNoSelectionDescription: '위 목록에서 내용과 결재 진행을 볼 폐기 요청을 고르세요.',
+    historyNoSelectionDescription: '목록에서 내용과 결재 진행을 볼 폐기 요청을 고르세요.',
     noIssueLinesTitle: '이 폐기 요청에는 라인이 없습니다',
     noIssueLinesDescription: '다른 폐기 요청을 고르거나 담당자에게 확인해 주세요.',
     issueNotFoundTitle: '고른 폐기 요청을 찾을 수 없습니다',

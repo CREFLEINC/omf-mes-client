@@ -364,7 +364,18 @@ export const ArrivalView = ({
   return (
     <>
       {filterBar}
-      {body()}
+      {/* 목록 상자 — 맨 위 「이름 · 건수」 제목 줄. 입고 관리 목록과 같은 짜임(사용자 지시 2026-12-06). */}
+      <section className="pane list-only-pane" aria-label={ta.listLabel}>
+        <div className="po-board-list-head">
+          <h2 className="pane-title">{ta.listLabel}</h2>
+          {list.data !== undefined && !list.isError && (
+            <span className="po-board-list-count">
+              {messages.common.paneList.count(list.data.page.total)}
+            </span>
+          )}
+        </div>
+        {body()}
+      </section>
       {receiving !== null && (
         <ReceiveDialog
           arrival={receiving}

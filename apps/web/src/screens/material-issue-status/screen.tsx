@@ -540,11 +540,22 @@ export const MaterialIssueStatusScreen = () => {
         />
       );
     }
+    /* 조회 상자 아래 목록 상자 — 맨 위 「이름 · 건수」 제목 줄, 상태 줄, 표. 입고 관리 목록과 같은 짜임(사용자 지시 2026-12-06). */
     return (
       <>
         {filterBar}
-        {statusChecks}
-        {listBody()}
+        <section className="pane list-only-pane" aria-label={t.listTitle}>
+          <div className="po-board-list-head">
+            <h2 className="pane-title">{t.listTitle}</h2>
+            {list.data !== undefined && (
+              <span className="po-board-list-count">
+                {messages.common.paneList.count(list.data.page.total)}
+              </span>
+            )}
+          </div>
+          {statusChecks}
+          {listBody()}
+        </section>
       </>
     );
   };

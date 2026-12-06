@@ -1194,35 +1194,40 @@ export const SupplierReturnScreen = () => {
        */}
       <ListDetailWorkspace
         storageKey="omf-mes:supplier-return"
+        /* 조회 조건은 목록 상자 밖 위 한 줄 — 입고 관리와 같은 짜임(사용자 지시 2026-12-06). */
+        filter={{
+          label: t.panes.filter,
+          /* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */
+          content: (
+            <GrFilterBar
+              appliedFilters={filters}
+              warehouseOptions={toSelectOptions(warehouses)}
+              receiptTypeOptions={codeOptions.receiptType}
+              statusOptions={codeOptions.status}
+              chipNames={{
+                warehouse: describeReference(warehouseReference),
+                receiptTypeName,
+                statusName,
+              }}
+              isLocked={isLocked}
+              onSearch={(nextFilters) => {
+                applyQuery(nextFilters);
+              }}
+              onRemoveFilter={(key: RemovableChipKey) => {
+                applyQuery(clearFilter(filters, key));
+              }}
+              onReset={() => {
+                applyQuery(DEFAULT_FILTERS);
+              }}
+            />
+          ),
+        }}
         list={{
           label: t.panes.list,
           title: t.panes.list,
           count: list.data?.page.total,
           content: (
             <>
-              {/* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
-              <GrFilterBar
-                appliedFilters={filters}
-                warehouseOptions={toSelectOptions(warehouses)}
-                receiptTypeOptions={codeOptions.receiptType}
-                statusOptions={codeOptions.status}
-                chipNames={{
-                  warehouse: describeReference(warehouseReference),
-                  receiptTypeName,
-                  statusName,
-                }}
-                isLocked={isLocked}
-                onSearch={(nextFilters) => {
-                  applyQuery(nextFilters);
-                }}
-                onRemoveFilter={(key: RemovableChipKey) => {
-                  applyQuery(clearFilter(filters, key));
-                }}
-                onReset={() => {
-                  applyQuery(DEFAULT_FILTERS);
-                }}
-              />
-
               {!list.isError && (
                 <>
                   <GrTable

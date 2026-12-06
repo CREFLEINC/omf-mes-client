@@ -2258,7 +2258,9 @@ const selectIssue = async (
 };
 
 const openTab = async (user: ReturnType<typeof userEvent.setup>, label: string): Promise<void> => {
-  await user.click(screen.getByRole('tab', { name: label }));
+  await user.click(
+    within(screen.getByRole('group', { name: t.tabs.label })).getByRole('button', { name: label }),
+  );
 };
 
 /** 고른 품의의 라인이 실제로 그려질 때까지 기다린다. */
@@ -2272,9 +2274,19 @@ describe('DisposalIssueScreen — 탭 둘', () => {
 
     await waitForList();
 
-    expect(screen.getAllByRole('tab')).toHaveLength(2);
-    expect(screen.getByRole('tab', { name: t.tabs.disposal })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: t.tabs.history })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: t.tabs.label })).getAllByRole('button'),
+    ).toHaveLength(2);
+    expect(
+      within(screen.getByRole('group', { name: t.tabs.label })).getByRole('button', {
+        name: t.tabs.disposal,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: t.tabs.label })).getByRole('button', {
+        name: t.tabs.history,
+      }),
+    ).toBeInTheDocument();
   });
 
   /** 탭 줄 위 상시 안내(승인 기록 정정 1-2)는 걷었다(사용자 지시 2026-11-20). */
@@ -2301,7 +2313,12 @@ describe('DisposalIssueScreen — 탭 둘', () => {
 
     renderScreen(allRoutes(), HISTORY_SEARCH);
 
-    expect(screen.getAllByRole('tab', { selected: true })[0]).toHaveAccessibleName(t.tabs.history);
+    /* 앞 렌더도 문서에 남아 보기 묶음이 둘이다 — 둘 다 처리 이력이 눌려 있다(앞 것은 주소를 따라 옮겨 갔다). */
+    for (const group of screen.getAllByRole('group', { name: t.tabs.label })) {
+      expect(within(group).getByRole('button', { pressed: true })).toHaveAccessibleName(
+        t.tabs.history,
+      );
+    }
   });
 
   /** 기본값을 주소에 적으면 같은 화면의 주소가 두 가지가 된다. */
@@ -3754,10 +3771,11 @@ describe('DisposalIssueScreen — 전송 중 잠금', () => {
      * **탭은 `aria-disabled`로 잠긴다**(디자인 시스템 구현 실측 — `disabled` 속성이 아니다).
      * 그래도 잠금이다: 클릭·키보드 로빙에서 건너뛴다. 잣대를 실물에 맞춘다.
      */
-    expect(screen.getByRole('tab', { name: t.tabs.history })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(
+      within(screen.getByRole('group', { name: t.tabs.label })).getByRole('button', {
+        name: t.tabs.history,
+      }),
+    ).toBeDisabled();
 
     release();
   });
@@ -3802,7 +3820,11 @@ describe('DisposalIssueScreen — 전송 중 잠금', () => {
 
     const before = currentLocation();
 
-    await user.click(screen.getByRole('tab', { name: t.tabs.history }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.tabs.label })).getByRole('button', {
+        name: t.tabs.history,
+      }),
+    );
 
     expect(currentLocation()).toBe(before);
 
@@ -4559,10 +4581,11 @@ describe('DisposalIssueScreen — 연쇄 가운데의 틈', () => {
     });
 
     expect(writesTo(requests, CREATED_APPROVAL_PATH)).toHaveLength(0);
-    expect(screen.getByRole('tab', { name: t.tabs.history })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(
+      within(screen.getByRole('group', { name: t.tabs.label })).getByRole('button', {
+        name: t.tabs.history,
+      }),
+    ).toBeDisabled();
     expect(screen.getByRole('button', { name: messages.common.search })).toBeDisabled();
     expect(screen.getByRole('button', { name: t.actions.refresh })).toBeDisabled();
 
@@ -4687,7 +4710,11 @@ describe('DisposalIssueScreen — 복구 경로를 끝까지 밟은 뒤', () => 
     });
 
     /* 발의 탭으로 돌아온다. */
-    await user.click(screen.getByRole('tab', { name: t.tabs.disposal }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.tabs.label })).getByRole('button', {
+        name: t.tabs.disposal,
+      }),
+    );
     await waitForLines();
 
     /* 짝 방향 — 결과 구획은 서 있고(전표를 만든 사실은 남는다) 문면만 달라진다. */
@@ -4721,7 +4748,11 @@ describe('DisposalIssueScreen — 복구 경로를 끝까지 밟은 뒤', () => 
     await screen.findByText(t.result.partialTitle('GI-2026-950004'));
 
     /* 이력 탭에서 **다른** 미상신 전표(9502)를 골라 올린다. */
-    fireEvent.click(screen.getByRole('tab', { name: t.tabs.history }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: t.tabs.label })).getByRole('button', {
+        name: t.tabs.history,
+      }),
+    );
     await screen.findByText('GI-2026-950002');
     await user.click(screen.getByRole('row', { name: t.actions.selectIssueRow('GI-2026-950002') }));
     await screen.findByRole('region', { name: t.resubmit.label });
@@ -4733,7 +4764,11 @@ describe('DisposalIssueScreen — 복구 경로를 끝까지 밟은 뒤', () => 
       expect(screen.getByLabelText(t.formFields.submitReason)).toHaveValue('');
     });
 
-    await user.click(screen.getByRole('tab', { name: t.tabs.disposal }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.tabs.label })).getByRole('button', {
+        name: t.tabs.disposal,
+      }),
+    );
     await waitForLines();
 
     expect(
@@ -5598,10 +5633,11 @@ describe('DisposalIssueScreen — 처리 전송 중 잠금', () => {
 
     expect(postButton()).toHaveAccessibleDescription(t.actionReasons.postLocked);
     expect(screen.getByRole('button', { name: t.actions.refresh })).toBeDisabled();
-    expect(screen.getByRole('tab', { name: t.tabs.disposal })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(
+      within(screen.getByRole('group', { name: t.tabs.label })).getByRole('button', {
+        name: t.tabs.disposal,
+      }),
+    ).toBeDisabled();
 
     release();
   });
@@ -5692,7 +5728,11 @@ describe('DisposalIssueScreen — 처리 전송 중 잠금', () => {
 
     const before = currentLocation();
 
-    await user.click(screen.getByRole('tab', { name: t.tabs.disposal }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.tabs.label })).getByRole('button', {
+        name: t.tabs.disposal,
+      }),
+    );
 
     expect(currentLocation()).toBe(before);
 
