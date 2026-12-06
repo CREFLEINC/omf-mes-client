@@ -1,6 +1,15 @@
-import { Chip, type Column, EmptyState, Icon, Skeleton, TextField, useToast } from '@crefle/web-ui';
+import {
+  Button,
+  Chip,
+  type Column,
+  EmptyState,
+  Icon,
+  Skeleton,
+  TextField,
+  useToast,
+} from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import {
@@ -15,6 +24,7 @@ import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { useUomOptions } from '../../patterns/material-lot-batch';
 import { useMaterialLotPairs } from '../../patterns/material-lot-precreate';
 import { PageNav } from '../../patterns/page-nav';
+import { PartnerSelect } from '../../patterns/partner-select';
 import { Select } from '../../patterns/select';
 import { useSession } from '../../patterns/session';
 import { pairDefaultCells } from './defaults-text';
@@ -51,13 +61,15 @@ const NO_SCOPES: never[] = [];
  *    맞는 모든 조합, 할 일 있는 조합이 위(서버 정렬). 공급사 고르기 · 「대기 있는 것만」은 없앴다(시안 확인 거리 3).
  * ⭐ 오른쪽 상세는 POP P-01-01 과 같은 규칙으로 탭 넷을 받는다 — 미출력 탭은 P/O 몫을 만들면서(`DetailPane`).
  * ⛔ **라벨은 여기서 찍지 않는다** — POP 「자재 관리 LOT 라벨」에서만. 일괄 출력도 없다.
- * 주소: 공장(`plant`) · 찾기(`q`) · 쪽(`page`) · 쪽 크기(`size`) · 연 공급사·품목(`open`).
+ * 주소: 공장(`plant`) · 공급사(`supplier`) · 품목 찾기(`q`) · 쪽(`page`) · 쪽 크기(`size`) · 연 공급사·품목(`open`).
  */
 export const MaterialLotIssueScreen = () => {
   const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const plantParam = searchParams.get('plant') ?? '';
   const query = searchParams.get('q') ?? '';
+  const supplierParam = searchParams.get('supplier') ?? '';
+  const supplierId = /^\d+$/.test(supplierParam) ? Number(supplierParam) : null;
   const pageParam = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
   const pageSize =
     LIST_PAGE_SIZES.find((size) => String(size) === searchParams.get('size')) ?? LIST_PAGE_SIZE;
@@ -70,13 +82,27 @@ export const MaterialLotIssueScreen = () => {
   const { session } = useSession();
   const plants = usePlants(session?.scopes ?? NO_SCOPES);
   const plantFieldId = useId();
+  const supplierFieldId = useId();
   const searchFieldId = useId();
-  const fitSearchRef = useFitPlaceholderWidth(tp.searchPlaceholder);
+  const fitSearchRef = useFitPlaceholderWidth(t.filters.itemPlaceholder);
+  /* 칸에 친 값 — [조회]를 눌러야 주소(= 걸린 조건)로 간다(다른 탭과 같다). 주소가 바뀌면 따라간다. */
+  const [draft, setDraft] = useState({ supplier: supplierParam, q: query });
+  useEffect(() => {
+    setDraft({ supplier: supplierParam, q: query });
+  }, [supplierParam, query]);
   const plant =
     plants.data?.find((row) => String(row.plantId) === plantParam) ?? plants.data?.[0] ?? null;
   const plantId = plant?.plantId ?? null;
   const pairs = useMaterialLotPairs(
-    plantId === null ? null : { plantId, q: query, page: pageParam, size: pageSize },
+    plantId === null
+      ? null
+      : {
+          plantId,
+          ...(supplierId === null ? {} : { supplierId }),
+          q: query,
+          page: pageParam,
+          size: pageSize,
+        },
   );
   const uoms = useUomOptions();
 
@@ -100,9 +126,18 @@ export const MaterialLotIssueScreen = () => {
             row.supplier.supplierId === openPair.supplierId && row.item.itemId === openPair.itemId,
         ) ?? (openedPair !== null && pairKey(openedPair) === openKey ? openedPair : null));
 
-  /* 조건은 공장 · 찾기 하나(시안 W0114 W2 — 공급사 고르기 · 「대기 있는 것만」을 뺐다). */
+  /*
+   * 조건은 공장 · 공급사 · 품목(사용자 지시 2026-12-06 — 종전 「찾기」 한 칸을 공급사와 품목으로 나누고 [조회]를 붙였다).
+   * 공급사는 서버 `supplierId`, 품목 코드 · 이름은 서버 `q`(부분 일치)로 간다. 공장은 고르면 바로 바뀐다.
+   */
+  const search = (event: FormEvent): void => {
+    event.preventDefault();
+    update({ supplier: draft.supplier, q: draft.q, page: null, open: null });
+    void pairs.refetch();
+  };
+
   const filters = (
-    <div className="filter-bar">
+    <form className="filter-bar" onSubmit={search}>
       {(plants.data?.length ?? 0) > 1 && (
         <div className="field-cell">
           <label className="field-label" htmlFor={plantFieldId}>
@@ -119,21 +154,38 @@ export const MaterialLotIssueScreen = () => {
           />
         </div>
       )}
+      <div className="field-cell">
+        <label className="field-label" htmlFor={supplierFieldId}>
+          {t.filters.supplier}
+        </label>
+        <PartnerSelect
+          id={supplierFieldId}
+          roleTypeCode="SUPPLIER"
+          leadingOptions={[{ value: '', label: t.filters.supplierAll }]}
+          value={draft.supplier}
+          onChange={(value) => setDraft((prev) => ({ ...prev, supplier: value ?? '' }))}
+        />
+      </div>
       <div className={`field-cell mlot-issue-search ${FIT_PLACEHOLDER_CLASS}`}>
         <label className="field-label" htmlFor={searchFieldId}>
-          {tp.search}
+          {t.filters.item}
         </label>
         <TextField
           leadingIcon={<Icon name="search" size={18} />}
           ref={fitSearchRef}
           id={searchFieldId}
-          placeholder={tp.searchPlaceholder}
+          placeholder={t.filters.itemPlaceholder}
           type="search"
-          value={query}
-          onChange={(event) => update({ q: event.target.value, page: null })}
+          value={draft.q}
+          onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
         />
       </div>
-    </div>
+      <div className="field-cell field-cell-unlabeled filter-actions-end">
+        <div className="filter-actions">
+          <Button type="submit">{messages.common.search}</Button>
+        </div>
+      </div>
+    </form>
   );
 
   /* 잘린 글은 커서를 올리면 전체를 힌트로 보인다(patterns/cut-hint). */
@@ -331,7 +383,7 @@ export const MaterialLotIssueScreen = () => {
           count: plantId === null || pairs.isPending || pairs.isError ? undefined : total,
           content: table(),
         }}
-        detail={{ label: t.detail.label, content: detail() }}
+        detail={{ label: t.detail.label, content: detail(), openKey }}
       />
 
       {issueOpen !== null && plantId !== null && (

@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 import { PaneListHead, PaneSplitter, useFitToViewport, usePaneSplit } from './po-board';
 import { PaneHeightSplitter, useSplitOrientation } from './split-orientation';
@@ -30,7 +30,14 @@ interface BoardFrameSplit extends BoardFrameBase {
    * 오른쪽 — 고른 건. 기본은 구획을 통째로 스크롤한다(사실 칸 · 라인 표가 이어진다). 표 하나만 서는 구획은
    * `scroll: false` 로 표가 구획 안에서 스크롤하게 한다(머리줄 고정).
    */
-  detail: BoardFramePane & { scroll?: boolean };
+  detail: BoardFramePane & {
+    scroll?: boolean;
+    /**
+     * 고른 건의 열쇠 — 상세를 접어 둔 채 목록에서 줄을 고르면(열쇠가 새 값으로 바뀌면) 상세를 저절로 편다(사용자 보고
+     * 2026-12-06 「행을 선택해도 상세화면이 나타나지 않아」). 고르기를 풀면(`null`) 그대로 둔다.
+     */
+    openKey?: string | null;
+  };
   /** 막대 이름과 접기 단추 이름 — 업무 이름이 들어가 부르는 화면이 넘긴다. */
   splitter: { label: string; collapseLabel: string; expandLabel: string };
 }
@@ -76,6 +83,13 @@ export const BoardFrame = ({
    */
   const layout = useSplitOrientation(`${splitKey ?? 'omf-mes:board-frame:single'}-orientation`);
   const isStacked = layout.orientation === 'column';
+  const openKey = detail?.openKey ?? null;
+  const { detailCollapsed, toggleDetailCollapsed } = split;
+  useEffect(() => {
+    if (openKey !== null && detailCollapsed) toggleDetailCollapsed();
+    // 고른 건이 바뀔 때만 — 접기 단추를 누른 직후에는 다시 펴지 않는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openKey]);
   const collapse = {
     collapsed: split.collapsed,
     onToggle: split.toggleCollapsed,

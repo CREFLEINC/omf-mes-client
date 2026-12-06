@@ -1,6 +1,6 @@
 import { AlertBanner, Button, Chip, EmptyState, Icon, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { AllocationSection } from './allocation-editor';
@@ -38,18 +38,18 @@ const StatusChips = ({ detail }: { detail: WorkRecordDetail }) => {
 };
 
 /**
- * 고른 입하 LOT 머리 — 입고 관리 상세의 발주 머리와 같은 모양(이름표 + 값 칸, 사용자 지시 2026-12-06).
- * 할 일([최종 마감])은 칸들과 같은 줄의 오른쪽 끝.
+ * 고른 입하 LOT 머리 — 이름표 | 값 격자 표(품목·BOM 정보 상세와 같은 모양, 사용자 지시 2026-12-06). 수량은 아래 마감
+ * 점검 줄(`CheckLine`)이 진다.
  */
-const Head = ({ detail, action }: { detail: WorkRecordDetail; action: ReactNode }) => {
+const Head = ({ detail }: { detail: WorkRecordDetail }) => {
   const closedAt = formatAt(detail.receivedClosedAt);
   return (
-    <header className="po-board-order-head">
-      <div className="po-board-order-title">
-        <span className="po-board-order-eyebrow">{td.inboundLot}</span>
-        <span className="po-board-order-no">{detail.inboundLotNo}</span>
-      </div>
-      <dl className="po-board-order-facts">
+    <div className="bom-parent-box inbound-head iwr-head">
+      <dl className="bom-parent-grid" aria-label={td.inboundLot}>
+        <div>
+          <dt>{td.inboundLot}</dt>
+          <dd>{detail.inboundLotNo}</dd>
+        </div>
         <div>
           <dt>{td.statusLabel}</dt>
           <dd>
@@ -62,9 +62,9 @@ const Head = ({ detail, action }: { detail: WorkRecordDetail; action: ReactNode 
         </div>
         <div>
           <dt>{td.itemCode}</dt>
-          <dd>{detail.itemCode}</dd>
+          <dd className="bom-tree-code">{detail.itemCode}</dd>
         </div>
-        <div>
+        <div data-wide className="inbound-head-full">
           <dt>{td.itemName}</dt>
           <dd>{detail.itemName}</dd>
         </div>
@@ -72,7 +72,7 @@ const Head = ({ detail, action }: { detail: WorkRecordDetail; action: ReactNode 
           <dt>{td.receivingDate}</dt>
           <dd>{detail.receivingDate}</dd>
         </div>
-        <div>
+        <div data-wide>
           <dt>{td.receiptClosed}</dt>
           <dd>
             {closedAt === null
@@ -80,27 +80,67 @@ const Head = ({ detail, action }: { detail: WorkRecordDetail; action: ReactNode 
               : `${closedAt}${detail.closedAutomatically ? td.autoClosedSuffix : ''}`}
           </dd>
         </div>
-        <div>
-          <dt>{td.receivedQty}</dt>
-          <dd>
-            {td.receivedValue(formatQty(detail.receivedQty), detail.uomCode, detail.lotCount)}
-          </dd>
-        </div>
-        <div>
-          <dt>{td.goodsReceivedQty}</dt>
-          <dd>
-            {formatQty(detail.goodsReceivedQty)} {detail.uomCode}
-          </dd>
-        </div>
       </dl>
+    </div>
+  );
+};
+
+/**
+ * 마감 점검 줄 — 입하 = P/O 매칭 = 입고(사용자 결정 2026-12-06 안 B). 마감해도 되는지를 숫자 셋으로 본다. 어긋나면 노란 바탕에
+ * 어긋난 숫자만 빨강, P/O 없음 수량이 있으면 그 수량을 덧붙인다. [최종 마감]은 줄 끝에 선다(부르는 쪽이 넘긴다).
+ */
+const CheckLine = ({ detail, action }: { detail: WorkRecordDetail; action: ReactNode }) => {
+  const matched = detail.receivedQty - Math.max(0, detail.unallocatedQty);
+  const matchedOk = matched === detail.receivedQty;
+  const goodsOk = detail.goodsReceivedQty === detail.receivedQty;
+  const ok = matchedOk && goodsOk;
+  return (
+    <div
+      className="iwr-check"
+      role="group"
+      aria-label={td.check.label}
+      data-state={ok ? 'ok' : 'mismatch'}
+    >
+      <span className="iwr-check-state">
+        <Icon name={ok ? 'check_circle' : 'error'} size={20} aria-hidden />
+        {ok ? td.check.ok : td.check.mismatch}
+      </span>
+      <span>
+        {td.check.received} <strong>{formatQty(detail.receivedQty)}</strong>
+      </span>
+      <span className="iwr-check-eq" aria-hidden="true">
+        {matchedOk ? '=' : '≠'}
+      </span>
+      <span>
+        {td.check.matched}{' '}
+        <strong data-invalid={matchedOk ? undefined : true}>{formatQty(matched)}</strong>
+      </span>
+      <span className="iwr-check-eq" aria-hidden="true">
+        {goodsOk ? '=' : '≠'}
+      </span>
+      <span>
+        {td.check.goods}{' '}
+        <strong data-invalid={goodsOk ? undefined : true}>
+          {formatQty(detail.goodsReceivedQty)}
+        </strong>{' '}
+        {detail.uomCode}
+      </span>
+      {detail.unallocatedQty > 0 && (
+        <span className="iwr-check-note">
+          {td.check.unallocated(formatQty(detail.unallocatedQty))}
+        </span>
+      )}
       {action}
-    </header>
+    </div>
   );
 };
 
 const LotsSection = ({ detail }: { detail: WorkRecordDetail }) => (
   <section className="iwr-section" aria-label={td.lotsLabel}>
-    <h3 className="iwr-section-title">{td.lotsTitle(detail.lots.length)}</h3>
+    <div className="iwr-section-head">
+      <h3 className="iwr-section-title">{td.lotsTitle}</h3>
+      <span className="iwr-section-count">{td.lotsCount(detail.lots.length)}</span>
+    </div>
     <div className="iwr-table-scroll">
       <table className="iwr-table" aria-label={td.lotsLabel}>
         <thead>
@@ -161,6 +201,7 @@ const DetailBody = ({
 }) => {
   const detail = useWorkRecordDetail(inboundLotId);
   const [editing, setEditing] = useState(false);
+  const blockedId = useId();
 
   if (detail.isError)
     return <LoadErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />;
@@ -169,23 +210,26 @@ const DetailBody = ({
 
   const view = viewOf(data);
   const finalizedAt = formatAt(data.finalizedAt) ?? '—';
+  /* 마감 승인 대기면 [최종 마감], 진행 중이면 꺼진 단추(막힌 이유는 아래 알림), 최종 마감이면 단추 없음. */
   const action =
-    view === 'ready' ? (
-      <div className="po-board-order-actions">
+    view === 'final' ? null : (
+      <span className="iwr-check-action">
         <Button
-          size="sm"
-          disabled={editing}
+          disabled={view !== 'ready' || editing}
+          /* 진행 중이면 꺼진 까닭은 아래 막힘 알림이다(C-4). */
+          aria-describedby={view === 'prog' ? blockedId : undefined}
           leadingIcon={<Icon name="lock" size={16} aria-hidden />}
           onClick={() => onFinalize(data)}
         >
           {td.finalize}
         </Button>
-      </div>
-    ) : null;
+      </span>
+    );
 
   return (
     <div className="iwr-drawer-body">
-      <Head detail={data} action={action} />
+      <Head detail={data} />
+      <CheckLine detail={data} action={action} />
       {view === 'final' && (
         <AlertBanner variant="info" icon="lock" className="iwr-lock-banner">
           {data.finalizedByName == null
@@ -194,11 +238,13 @@ const DetailBody = ({
         </AlertBanner>
       )}
       {view === 'prog' && (
-        <AlertBanner
-          variant="warning"
-          icon="hourglass_top"
-          title={td.blocked(reasonOf(data, data.finalizeBlockers))}
-        />
+        <div id={blockedId}>
+          <AlertBanner
+            variant="warning"
+            icon="hourglass_top"
+            title={td.blocked(reasonOf(data, data.finalizeBlockers))}
+          />
+        </div>
       )}
       <AllocationSection key={data.versionNo} detail={data} onEditingChange={setEditing} />
       <LotsSection detail={data} />

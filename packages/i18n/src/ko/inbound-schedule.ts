@@ -203,19 +203,30 @@ export const inboundSchedule = {
     listExpand: '초과분 목록 펼치기',
     /** 목록 이름 — 연결할 초과분만 보인다(연결한 것은 아직 보이지 않는다 · 사용자 결정 2026-10-27). */
     listTitle: '미연결 초과분',
+    /** 목록 위 조회 조건 상자(사용자 지시 2026-12-06) — [조회]를 눌러야 걸린다. 공급사 선택지는 초과분이 남은 공급사만. */
+    filters: {
+      label: '조회 조건',
+      supplier: '공급사',
+      supplierAll: '전체',
+      itemCode: '품목코드',
+      /** 흐린 문구는 「~을/를 입력하세요」(사용자 지시 2026-11-27 · #360). */
+      itemCodePlaceholder: '품목코드를 입력하세요',
+      empty: '조건에 맞는 초과분이 없습니다',
+    },
     table: {
       receiptNo: '입하번호',
       receiptDate: '입하일',
       supplier: '공급사',
       itemCode: '품목코드',
       itemName: '품목명',
-      lot: 'LOT',
+      lot: 'LOT No.',
       excessQty: '초과 수량',
       /** 이 입하 줄이 이미 들어간 발주 라인(들). 다 초과분이면 「—」. */
       sourceOrder: '원 발주',
     },
     candidates: {
       title: '연결할 발주 라인',
+      count: (count: number): string => `${String(count)}건`,
       purchaseOrderNo: '발주번호',
       itemCode: '품목코드',
       orderDate: '발주일',

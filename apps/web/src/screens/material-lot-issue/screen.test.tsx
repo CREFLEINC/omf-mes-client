@@ -484,15 +484,17 @@ describe('W-01-14 자재 관리 LOT 발행 — 목록(피처 014 · 서버 쪽)'
     expect(screen.queryByRole('button', { name: /라벨|인쇄/ })).not.toBeInTheDocument();
   });
 
-  it('가정-W0114 조건은 공장 · 찾기 하나 — 공급사 고르기 · 「대기 있는 것만」은 없고, 찾기는 서버 q 로', async () => {
+  it('조건은 공장 · 공급사 · 품목 — 「대기 있는 것만」은 없고, 품목 찾기는 [조회]를 눌러야 서버 q 로', async () => {
     const { user } = setup();
     await listTable();
 
     const bar = within(screen.getByRole('region', { name: t.filters.label }));
-    expect(bar.queryByRole('combobox', { name: t.filters.supplier })).toBeNull();
+    expect(bar.getByRole('combobox', { name: t.filters.supplier })).toBeVisible();
     expect(bar.queryByRole('checkbox', { name: t.filters.waitingOnly })).toBeNull();
-    await user.type(bar.getByRole('searchbox', { name: tp.search }), '레진');
+    await user.type(bar.getByRole('searchbox', { name: t.filters.item }), '레진');
+    expect(pairQueries.some((query) => query.get('q') === '레진')).toBe(false);
 
+    await user.click(bar.getByRole('button', { name: messages.common.search }));
     await waitFor(() => expect(pairQueries.at(-1)?.get('q')).toBe('레진'));
     await waitFor(() => expect(screen.queryByText('SYN-CAP')).not.toBeInTheDocument());
   });
@@ -550,9 +552,7 @@ describe('W-01-14 상세 — 탭 넷(피처 014 Q17)', () => {
       tab: 'UNPRINTED',
       page: '1',
     });
-    expect(
-      pane.getByText(tp.headDefault(tp.defaultPackaged('1,000 EA', 'BAG 10 × 100'))),
-    ).toBeInTheDocument();
+    expect(pane.getByText(tp.headPackaged('1,000 EA', 'BAG 10 × 100 EA'))).toBeInTheDocument();
     expect(pane.queryByRole('button', { name: /라벨|인쇄/ })).not.toBeInTheDocument();
   });
 
@@ -600,7 +600,7 @@ describe('W-01-14 상세 — 탭 넷(피처 014 Q17)', () => {
     const { user } = setup();
     const pane = await openDetail(user, 'SYN-RES');
 
-    const term = await pane.findByText(t.detail.storageUom);
+    const term = await pane.findByText(t.detail.baseStorageUom);
     await waitFor(() => expect(term.nextElementSibling).toHaveTextContent('TON'));
     expect(term.nextElementSibling).not.toHaveTextContent(t.detail.storageNone);
   });

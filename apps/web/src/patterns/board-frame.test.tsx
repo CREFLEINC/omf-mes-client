@@ -112,4 +112,21 @@ describe('BoardFrame', () => {
     expect(split).not.toHaveAttribute('data-left-collapsed');
     expect(split!.querySelector('.po-board-list-tab')).toBeNull();
   });
+
+  it('상세를 접어 둔 채 고른 건이 바뀌면 상세를 편다 — 고르기를 풀면 그대로', () => {
+    window.localStorage.setItem(`${SPLIT_KEY}:detail-collapsed`, '1');
+    const frame = (openKey: string | null) => (
+      <BoardFrame
+        splitKey={SPLIT_KEY}
+        splitter={SPLITTER}
+        list={{ label: '합성 목록', content: <p>목록 내용</p> }}
+        detail={{ label: '합성 상세', content: <p>상세 내용</p>, openKey }}
+      />
+    );
+    const { rerender } = render(frame(null));
+    expect(window.localStorage.getItem(`${SPLIT_KEY}:detail-collapsed`)).toBe('1');
+
+    rerender(frame('7'));
+    expect(window.localStorage.getItem(`${SPLIT_KEY}:detail-collapsed`)).toBe('0');
+  });
 });

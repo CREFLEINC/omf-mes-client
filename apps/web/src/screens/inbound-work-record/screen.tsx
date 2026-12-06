@@ -234,7 +234,7 @@ export const InboundWorkRecordScreen = () => {
   };
 
   return (
-    <div className="iwr">
+    <>
       {/* 목록 | 상세 두 구획 — 입고 관리 탭과 같은 짜임(사용자 지시 2026-12-06, 종전 상세는 오른쪽 덮개 창). */}
       <BoardFrame
         splitKey="omf-mes:inbound-work-record:split"
@@ -253,6 +253,7 @@ export const InboundWorkRecordScreen = () => {
         detail={{
           label: t.detail.label,
           content: <DetailPane inboundLotId={openId} onFinalize={setFinalizing} />,
+          openKey: openId === null ? null : String(openId),
         }}
       />
       {finalizing !== null && (
@@ -273,6 +274,6 @@ export const InboundWorkRecordScreen = () => {
           }}
         />
       )}
-    </div>
+    </>
   );
 };

@@ -9,7 +9,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import { InboundExcessScreen } from './excess-screen';
+import { filterExcesses, InboundExcessScreen } from './excess-screen';
 import type { UnallocatedLine } from './excess-types';
 import { candidateFixture, excessFixture } from './fixtures';
 
@@ -231,7 +231,7 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
     expect(await within(detailPane()).findByText('SAMPLE-IR-0001')).toBeInTheDocument();
   });
 
-  it('후보 표는 발주번호만(줄 번호 없이) 싣고 고른 초과분의 품목코드를 함께 보인다', async () => {
+  it('후보 표는 발주번호만(줄 번호 없이) 싣고 품목코드 열은 없다(모두 고른 초과분의 품목)', async () => {
     renderTab([excessListRoute([excessFixture()]), candidatesRoute([candidateFixture()])]);
 
     const pick = await within(detailPane()).findByRole('button', {
@@ -240,10 +240,10 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
     const row = pick.closest('tr') as HTMLElement;
 
     expect(pick).toHaveTextContent(/^SAMPLE-PO-0001$/);
-    expect(within(row).getByText('SAMPLE-ITEM-01')).toBeInTheDocument();
+    expect(within(row).queryByText('SAMPLE-ITEM-01')).toBeNull();
     expect(
-      within(detailPane()).getByRole('columnheader', { name: te.candidates.itemCode }),
-    ).toBeInTheDocument();
+      within(detailPane()).queryByRole('columnheader', { name: te.candidates.itemCode }),
+    ).toBeNull();
   });
 
   it('후보가 없으면 연결할 발주 라인이 없다고 말한다', async () => {
@@ -359,5 +359,24 @@ describe('FR-035 InboundExcessScreen — 초과분 탭은 이전 데이터만, �
     expect(
       await within(detailPane()).findByText('합성 사유 — W-01-16 에서 조정하세요'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('filterExcesses — 조회 조건(공급사 · 품목코드)', () => {
+  const rows = [
+    excessFixture({ inboundReceiptLineId: 1, supplierId: 10, itemCode: 'AB-100' }),
+    excessFixture({ inboundReceiptLineId: 2, supplierId: 20, itemCode: 'AB-200' }),
+    excessFixture({ inboundReceiptLineId: 3, supplierId: 10, itemCode: 'cd-300' }),
+  ];
+  const ids = (filtered: UnallocatedLine[]) => filtered.map((row) => row.inboundReceiptLineId);
+
+  it('빈 조건이면 모두, 공급사는 번호가 같은 줄만', () => {
+    expect(ids(filterExcesses(rows, { supplier: '', itemCode: '' }))).toEqual([1, 2, 3]);
+    expect(ids(filterExcesses(rows, { supplier: '10', itemCode: '' }))).toEqual([1, 3]);
+  });
+
+  it('품목코드는 일부만 쳐도, 대소문자 없이 걸리고 공급사와 함께 걸린다', () => {
+    expect(ids(filterExcesses(rows, { supplier: '', itemCode: ' CD ' }))).toEqual([3]);
+    expect(ids(filterExcesses(rows, { supplier: '20', itemCode: 'ab' }))).toEqual([2]);
   });
 });
