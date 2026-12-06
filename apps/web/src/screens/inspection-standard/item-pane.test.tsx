@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { inspectionItemSpecFixtures } from './fixtures';
 import { toItemDrafts } from './item-order';
-import { ItemPane } from './item-pane';
+import { ItemPane, specPatch, tolMinusOf, tolPlusOf } from './item-pane';
+import type { ItemDraft } from './types';
 
 const renderPane = (overrides: Partial<Parameters<typeof ItemPane>[0]> = {}) => {
   const onEdit = vi.fn<(draftId: string) => void>();
@@ -181,5 +182,44 @@ describe('ItemPane — 편집', () => {
     expect(
       screen.queryByText('검사 항목을 추가하려면 신규 버전을 발행하세요.'),
     ).not.toBeInTheDocument();
+  });
+});
+
+/* 규격 다섯 칸(기준값 · 공차 + · 공차 − · 하한 · 상한) — 저장 값은 기준값 · 하한 · 상한, 공차는 셈한다(시안 B · dx-vina 검사 기준서). */
+describe('규격 칸 셈 — specPatch', () => {
+  const spec = (target: string, lower: string, upper: string) =>
+    ({ targetValue: target, lowerLimit: lower, upperLimit: upper }) as ItemDraft;
+
+  it('공차를 고치면 기준값 ± 공차로 상한 · 하한을 정한다', () => {
+    expect(specPatch(spec('6.76', '6.66', '6.86'), 'tolPlus', '0.2')).toEqual({
+      upperLimit: '6.96',
+    });
+    expect(specPatch(spec('6.76', '6.66', '6.86'), 'tolMinus', '0.05')).toEqual({
+      lowerLimit: '6.71',
+    });
+    expect(specPatch(spec('6.76', '6.66', '6.86'), 'tolPlus', '')).toEqual({ upperLimit: '' });
+  });
+
+  it('기준값을 고치면 공차를 그대로 두고 상한 · 하한을 옮긴다', () => {
+    expect(specPatch(spec('6.76', '6.66', '6.86'), 'targetValue', '7')).toEqual({
+      targetValue: '7',
+      upperLimit: '7.1',
+      lowerLimit: '6.9',
+    });
+  });
+
+  it('숫자로 읽히지 않는 중간 글이면 셈하지 않는다', () => {
+    expect(specPatch(spec('6.76', '6.66', '6.86'), 'tolPlus', '-')).toEqual({});
+    expect(specPatch(spec('6.76', '6.66', '6.86'), 'targetValue', '-')).toEqual({
+      targetValue: '-',
+    });
+    /* 기준값이 없으면 공차로 한계를 셈할 수 없다. */
+    expect(specPatch(spec('', '1', '2'), 'tolPlus', '0.1')).toEqual({});
+  });
+
+  it('공차는 상한 − 기준값 · 기준값 − 하한이고, 한쪽이 비면 빈 글', () => {
+    expect(tolPlusOf(spec('6.76', '6.66', '6.86'))).toBe('0.1');
+    expect(tolMinusOf(spec('6.76', '6.66', '6.86'))).toBe('0.1');
+    expect(tolPlusOf(spec('6.76', '6.66', ''))).toBe('');
   });
 });

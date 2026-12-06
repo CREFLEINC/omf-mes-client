@@ -69,11 +69,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
      */
     versionLocked:
       'Hạng mục kiểm tra chỉ sửa được ở phiên bản đang soạn. Muốn thay đổi thì hãy phát hành phiên bản mới.',
-    /* 항목을 저장하면 버전 정보도 다시 불러온다 — 저장하지 않은 버전 편집을 조용히 잃지 않도록 먼저 막는다. */
-    itemsSaveBlockedByHeader:
-      'Việc lưu hạng mục không thực hiện được khi thông tin phiên bản còn thay đổi chưa lưu. Hãy lưu hoặc hủy trước.',
-    itemsSaveBlockedByInvalid:
-      'Việc lưu hạng mục không thực hiện được khi còn lẫn hạng mục không thể lưu. Hãy sửa hạng mục đó trong bảng.',
   },
   /**
    * 서버가 코드로만 알려 주는 거부 사유의 화면 문구.
@@ -268,7 +263,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     conditionsTitle: 'Điều kiện kiểm tra',
     /* 검사 안내 문구(#252). */
     guideText: 'Hướng dẫn',
-    editGuide: (label: string): string => `Sửa ${label.toLowerCase()}`,
     guideTooLong: (max: number): string => `Tối đa ${max.toLocaleString()} ký tự.`,
     samplingByRatio: 'Tỷ lệ (%)',
     samplingByQty: 'Số lượng',
@@ -283,7 +277,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     noEnd: 'Chưa chỉ định ngày kết thúc',
     itemsTitle: (count: number): string => `Hạng mục kiểm tra (${String(count)})`,
     tabItems: 'Hạng mục kiểm tra',
-    editSettings: 'Sửa cài đặt phiên bản',
     settingsTitle: 'Thiết lập theo phiên bản',
     settingsBlockTitle: 'Cài đặt phiên bản',
     rowItemsCount: (count: number): string => `Đã đăng ký ${String(count)} hạng mục`,
@@ -291,7 +284,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     rowDrawingsCount: (count: number): string => `Đã đăng ký ${String(count)} bản vẽ`,
     rowGuide: 'Chỉ thị kiểm tra',
     guideNoneTitle: 'Chưa có chỉ thị',
-    guideEditAction: 'Sửa chỉ thị',
     history: 'Lịch sử phiên bản',
     drawingsLoading: 'Đang tải bản vẽ',
     drawingsNone: 'Chưa có bản vẽ',
@@ -374,6 +366,22 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     noneDescription: 'Được ghi lại khi lưu · xác nhận · ngừng dùng · sử dụng lại phiên bản.',
     loading: 'Đang tải lịch sử thay đổi',
     range: '1 năm gần nhất',
+  },
+  editMode: {
+    start: 'Sửa',
+    editing: 'Đang sửa',
+    changed: (count: number) => `${count} chỗ đã đổi`,
+    invalid: 'Hãy sửa các ô màu đỏ rồi lưu tạm.',
+    guideLabel: 'Chỉ thị kiểm tra',
+  },
+  inline: {
+    cellLabel: (no: number, field: string) => `Hạng mục ${no} ${field}`,
+    tolPlus: 'Dung sai +',
+    tolMinus: 'Dung sai −',
+    count: 'Đo',
+    judgmentAuto: 'Tự động',
+    judgmentManual: 'Thủ công',
+    details: 'Chi tiết',
   },
   versionBar: {
     label: 'Phiên bản',

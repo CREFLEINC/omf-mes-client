@@ -4,17 +4,20 @@ import {
   EmptyState,
   Icon,
   IconButton,
+  Select,
   SkeletonText,
   Table,
+  TextField,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { CutHint } from '../../patterns/cut-hint';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 
+import { NUMERIC_DATA_TYPE } from './item-validation';
 import type { ItemDraft } from './types';
 
 const t = messages.inspectionStandard;
@@ -41,6 +44,20 @@ export interface ItemPaneProps {
   onRemove: (draftId: string) => void;
   /** 초안 배열의 위치 기준 이동. **여기서 서버를 부르지 않는다** */
   onReorder: (from: number, to: number) => void;
+  /**
+   * 줄에서 바로 고치기(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서의 [수정]) — 주면 표가 입력 칸으로 바뀐다. 항목명 ·
+   * 기준값 · 공차 · 하한 · 상한 · 측정 횟수 · 판정을 칸에서 고치고, 그 밖(코드 · 유형 · 단위 · 방법 · 장비 · 필수)은 「자세히」 창.
+   */
+  inlineEdit?: InlineEdit;
+}
+
+export interface InlineEdit {
+  /** 저장된 초안 — 바뀐 칸을 노랗게 짚는다. */
+  baseline: readonly ItemDraft[];
+  /** 줄의 검증 오류(칸 이름 → 문구). 임시 저장을 눌러 걸렸을 때만 빨갛게 보인다. */
+  errorsOf: (draft: ItemDraft) => Record<string, string>;
+  showErrors: boolean;
+  onChange: (draftId: string, patch: Partial<ItemDraft>) => void;
 }
 
 /** 숫자 글 — 소수 끝 0 을 떼지 않는다(입력한 그대로). 빈 값은 빈 글. */
@@ -74,6 +91,87 @@ export const specLayers = (draft: ItemDraft, unit: string | null): [string, stri
   return [withUnit(nominal), range];
 };
 
+/** 위 공차(상한 − 기준값) · 아래 공차(기준값 − 하한) — 둘 중 하나라도 없으면 빈 글. */
+export const tolPlusOf = (draft: ItemDraft): string => {
+  const target = num(draft.targetValue);
+  const upper = num(draft.upperLimit);
+  return target === null || upper === null || Number.isNaN(target) || Number.isNaN(upper)
+    ? ''
+    : fmt(upper - target);
+};
+
+export const tolMinusOf = (draft: ItemDraft): string => {
+  const target = num(draft.targetValue);
+  const lower = num(draft.lowerLimit);
+  return target === null || lower === null || Number.isNaN(target) || Number.isNaN(lower)
+    ? ''
+    : fmt(target - lower);
+};
+
+export type SpecField = 'targetValue' | 'tolPlus' | 'tolMinus' | 'lowerLimit' | 'upperLimit';
+
+/**
+ * 규격 칸 하나를 고친 결과(dx-vina 검사 기준서와 같은 다섯 칸) — 저장되는 값은 기준값 · 하한 · 상한이고 공차는 거기서 셈한다.
+ * 공차를 고치면 기준값 ± 공차로 하한 · 상한을, 기준값을 고치면 공차를 그대로 두고 하한 · 상한을 옮긴다. 하한 · 상한은 그대로 받는다.
+ * 숫자로 읽히지 않는 중간 글(「-」 · 「.」)이면 셈하지 않는다.
+ */
+export const specPatch = (draft: ItemDraft, field: SpecField, text: string): Partial<ItemDraft> => {
+  const value = text.trim();
+  const parsed = value === '' ? null : Number(value);
+  const valid = parsed === null || !Number.isNaN(parsed);
+  if (field === 'lowerLimit' || field === 'upperLimit') return { [field]: value };
+  const target = num(draft.targetValue);
+  if (field === 'targetValue') {
+    if (!valid || parsed === null) return { targetValue: value };
+    const plus = tolPlusOf(draft);
+    const minus = tolMinusOf(draft);
+    return {
+      targetValue: value,
+      ...(plus === '' ? {} : { upperLimit: fmt(parsed + Number(plus)) }),
+      ...(minus === '' ? {} : { lowerLimit: fmt(parsed - Number(minus)) }),
+    };
+  }
+  if (!valid || target === null || Number.isNaN(target)) return {};
+  const limit = field === 'tolPlus' ? 'upperLimit' : 'lowerLimit';
+  if (parsed === null) return { [limit]: '' };
+  return { [limit]: fmt(field === 'tolPlus' ? target + parsed : target - parsed) };
+};
+
+/**
+ * 셈한 값 칸(공차) — 고치는 동안은 친 글을 그대로 두고(「0.」이 「0」으로 바뀌지 않게), 칸을 떠나면 셈한 값으로 돌아간다.
+ */
+const DerivedField = ({
+  value,
+  onChange,
+  disabled,
+  label,
+  changed,
+}: {
+  value: string;
+  onChange: (text: string) => void;
+  disabled: boolean;
+  label: string;
+  changed: boolean;
+}) => {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <TextField
+      size="sm"
+      inputMode="decimal"
+      aria-label={label}
+      disabled={disabled}
+      value={text ?? value}
+      containerClassName={`inspection-standard-cell-input${changed ? ' is-changed' : ''}`}
+      onFocus={() => setText(value)}
+      onBlur={() => setText(null)}
+      onChange={(event) => {
+        setText(event.target.value);
+        onChange(event.target.value);
+      }}
+    />
+  );
+};
+
 /** 판정 방식 — 자동판정이면 그 이름, 아니면 「없음」. 필수 여부는 항목 칸 앞 라벨이 말한다(검사 조회·판정 표와 같다 · #196). */
 const judgmentLabel = (draft: ItemDraft): string =>
   draft.automaticJudgment ? t.fields.automaticJudgment : t.values.none;
@@ -103,6 +201,7 @@ export const ItemPane = ({
   onEdit,
   onRemove,
   onReorder,
+  inlineEdit,
 }: ItemPaneProps) => {
   /*
    * 값 칸(목표 · 범위 · 유형 · 횟수 · 판정)은 값이 잘리지 않는 고정 폭이고, 「항목」만 폭을 정하지 않아 남는 폭을 맡는다
@@ -206,6 +305,189 @@ export const ItemPane = ({
   ];
 
   /*
+   * 줄에서 바로 고치기(사용자 결정 2026-12-07 시안 B) — 칸이 곧 입력이다. 바뀐 칸은 노랗게, 임시 저장에서 걸린 칸은 빨갛게.
+   * 열 폭은 고정이고(입력 칸이 잘리지 않게) 사용자가 바꾼 읽기 표의 순서 · 폭과 섞지 않는다. 숫자 항목이 아니면 규격 칸을 잠근다.
+   */
+  const editColumns: Column<ItemDraft>[] | null =
+    inlineEdit === undefined
+      ? null
+      : (() => {
+          const ti = t.inline;
+          const baseOf = (row: ItemDraft) =>
+            inlineEdit.baseline.find((base) => base.draftId === row.draftId);
+          const isChanged = (row: ItemDraft, key: keyof ItemDraft): boolean => {
+            const base = baseOf(row);
+            return base === undefined || base[key] !== row[key];
+          };
+          const errorsOf = (row: ItemDraft): Record<string, string> =>
+            inlineEdit.showErrors ? inlineEdit.errorsOf(row) : {};
+          const isNumeric = (row: ItemDraft): boolean =>
+            row.dataTypeCode === '' || row.dataTypeCode === NUMERIC_DATA_TYPE;
+          const box = (changed: boolean, error: string | undefined): string =>
+            `inspection-standard-cell-input${error !== undefined ? ' is-invalid' : changed ? ' is-changed' : ''}`;
+          const input = (
+            row: ItemDraft,
+            rowIndex: number,
+            field:
+              | 'inspectionItemName'
+              | 'targetValue'
+              | 'lowerLimit'
+              | 'upperLimit'
+              | 'measurementCount',
+            header: string,
+            options: { numeric?: boolean; disabled?: boolean } = {},
+          ) => {
+            const error = errorsOf(row)[field];
+            return (
+              <TextField
+                size="sm"
+                aria-label={ti.cellLabel(rowIndex + 1, header)}
+                aria-invalid={error !== undefined || undefined}
+                title={error}
+                inputMode={options.numeric === true ? 'decimal' : undefined}
+                disabled={options.disabled === true}
+                value={options.disabled === true ? '' : row[field]}
+                containerClassName={box(isChanged(row, field), error)}
+                onChange={(event) =>
+                  inlineEdit.onChange(
+                    row.draftId,
+                    field === 'inspectionItemName' || field === 'measurementCount'
+                      ? { [field]: event.target.value }
+                      : specPatch(row, field, event.target.value),
+                  )
+                }
+              />
+            );
+          };
+          const derived = (
+            row: ItemDraft,
+            rowIndex: number,
+            field: 'tolPlus' | 'tolMinus',
+            header: string,
+          ) => (
+            <DerivedField
+              label={ti.cellLabel(rowIndex + 1, header)}
+              disabled={!isNumeric(row) || row.targetValue === ''}
+              value={field === 'tolPlus' ? tolPlusOf(row) : tolMinusOf(row)}
+              changed={isChanged(row, field === 'tolPlus' ? 'upperLimit' : 'lowerLimit')}
+              onChange={(text) => inlineEdit.onChange(row.draftId, specPatch(row, field, text))}
+            />
+          );
+          const numberCol = (
+            key: 'targetValue' | 'lowerLimit' | 'upperLimit',
+            header: string,
+          ): Column<ItemDraft> => ({
+            key,
+            header,
+            width: '84px',
+            render: (row, rowIndex) =>
+              input(row, rowIndex, key, header, { numeric: true, disabled: !isNumeric(row) }),
+          });
+          return [
+            {
+              key: 'displayNo',
+              header: t.fields.sequence,
+              align: 'end',
+              width: '56px',
+              render: (_row, rowIndex) => String(rowIndex + 1),
+            },
+            {
+              key: 'inspectionItemName',
+              header: t.fields.itemSpec,
+              width: '180px',
+              render: (row, rowIndex) =>
+                input(row, rowIndex, 'inspectionItemName', t.fields.itemSpec),
+            },
+            numberCol('targetValue', t.fields.targetValue),
+            {
+              key: 'tolPlus',
+              header: ti.tolPlus,
+              width: '72px',
+              render: (row, rowIndex) => derived(row, rowIndex, 'tolPlus', ti.tolPlus),
+            },
+            {
+              key: 'tolMinus',
+              header: ti.tolMinus,
+              width: '72px',
+              render: (row, rowIndex) => derived(row, rowIndex, 'tolMinus', ti.tolMinus),
+            },
+            numberCol('lowerLimit', t.fields.lowerLimit),
+            numberCol('upperLimit', t.fields.upperLimit),
+            {
+              key: 'measurementCount',
+              header: ti.count,
+              width: '64px',
+              render: (row, rowIndex) =>
+                input(row, rowIndex, 'measurementCount', ti.count, { numeric: true }),
+            },
+            {
+              key: 'judgment',
+              header: t.fields.judgment,
+              width: '112px',
+              render: (row, rowIndex) => (
+                <span className={box(isChanged(row, 'automaticJudgment'), undefined)}>
+                  <Select
+                    size="sm"
+                    aria-label={ti.cellLabel(rowIndex + 1, t.fields.judgment)}
+                    options={[
+                      { value: 'auto', label: ti.judgmentAuto },
+                      { value: 'manual', label: ti.judgmentManual },
+                    ]}
+                    value={row.automaticJudgment ? 'auto' : 'manual'}
+                    onChange={(value) =>
+                      inlineEdit.onChange(row.draftId, { automaticJudgment: value === 'auto' })
+                    }
+                  />
+                </span>
+              ),
+            },
+            {
+              key: 'rowActions',
+              header: t.fields.rowActions,
+              align: 'center',
+              width: '88px',
+              render: (row, rowIndex) => {
+                /* 칸에 없는 값(코드 · 유형 · 단위 · 방법 · 장비)의 오류는 「자세히」 단추가 빨갛게 말한다. */
+                const hidden = Object.entries(errorsOf(row)).filter(
+                  ([field]) =>
+                    ![
+                      'inspectionItemName',
+                      'targetValue',
+                      'lowerLimit',
+                      'upperLimit',
+                      'measurementCount',
+                    ].includes(field),
+                );
+                return (
+                  <>
+                    <IconButton
+                      icon="tune"
+                      size="sm"
+                      className={
+                        hidden.length > 0 ? 'inspection-standard-details-invalid' : undefined
+                      }
+                      title={
+                        hidden.length > 0
+                          ? hidden.map(([, message]) => message).join('\n')
+                          : ti.details
+                      }
+                      aria-label={t.actions.editItem(rowIndex + 1)}
+                      onClick={() => onEdit(row.draftId)}
+                    />
+                    <IconButton
+                      icon="delete"
+                      size="sm"
+                      aria-label={t.actions.removeItem(rowIndex + 1)}
+                      onClick={() => onRemove(row.draftId)}
+                    />
+                  </>
+                );
+              },
+            },
+          ];
+        })();
+
+  /*
    * 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다 — 검사 기준 목록 · 검사 조회·판정 표와 같다(omf-all-around#196).
    * 고칠 수 없는 버전에는 편집 열을 두지 않는다 — 누를 수 없는 단추만 줄마다 남는다.
    */
@@ -251,6 +533,30 @@ export const ItemPane = ({
       return (
         <div role="status" aria-label={t.loading.items}>
           <SkeletonText lines={3} />
+        </div>
+      );
+    }
+
+    if (editColumns !== null) {
+      return (
+        <div className="inspection-queue-table inspection-standard-table-box inspection-standard-item-rows is-editing is-reorderable">
+          <Table
+            density="compact"
+            columns={editColumns}
+            rows={drafts}
+            getRowId={(row) => row.draftId}
+            reorderable
+            onRowReorder={onReorder}
+            empty={
+              <EmptyState
+                size="sm"
+                live
+                icon={<Icon name="content_paste_off" size={32} />}
+                title={t.empty.itemNoneTitle}
+                description={t.empty.itemNoneDescription}
+              />
+            }
+          />
         </div>
       );
     }

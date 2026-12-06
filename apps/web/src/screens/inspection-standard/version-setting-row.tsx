@@ -1,4 +1,4 @@
-import { Button, Icon } from '@crefle/web-ui';
+import { TextArea } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -49,46 +49,47 @@ export const VersionSettingRow = ({
   </div>
 );
 
+/** 지시문 글자 한도 — 서버 칸 길이(#252). */
+export const GUIDE_TEXT_MAX = 3000;
+
 /**
- * 「검사 지시문」 줄(#252 · 줄 모양은 #258) — 화면 언어의 칸 하나만 보이고 고친다(사용자 지시).
- * 고칠 수 있는 버전(작성중)에서만 「지시문 수정」을 둔다. 줄 아래에 문구 또는 빈 상태 — 검사 항목 · 도면과 같은 모양(사용자 지시 · #258).
+ * 「검사 지시문」 줄(#252 · 줄 모양은 #258) — 한 칸이다(#261). 읽을 때는 글(비었으면 흐린 한 줄), 수정 모드에서는 같은 자리가 입력
+ * 칸이 된다(사용자 결정 2026-12-07 시안 B — 종전 「지시문 수정」 창). 저장은 바닥 줄 [임시 저장]이 버전 설정과 함께 한다.
  */
 export const VersionGuideRow = ({
   values,
-  onEditGuide,
+  edit,
   banner,
 }: {
-  /** 보일 값 — 「확인」으로 담아 두고 아직 임시 저장하지 않은 지시문이면 그 글이다. */
+  /** 보일 값 — 수정 모드에서 고친 글이면 그 글이다. */
   values: VersionFormValues;
-  onEditGuide?: (field: GuideTextField) => void;
-  /** 담아 둔 지시문의 저장 실패 알림 */
+  /** 수정 모드 — 주면 입력 칸. 한도를 넘으면 칸이 알리고 임시 저장이 막힌다. */
+  edit?: { onChange: (text: string) => void };
+  /** 지시문 저장 실패 알림 */
   banner?: ReactNode;
 }) => {
   const field: GuideTextField = 'guideText';
-  const text = values[field].trim();
+  const text = values[field];
+  const isTooLong = text.trim().length > GUIDE_TEXT_MAX;
 
   return (
-    <VersionSettingRow
-      title={t.versionSection.rowGuide}
-      action={
-        onEditGuide === undefined ? undefined : (
-          <Button
-            variant="outlined"
-            leadingIcon={<Icon name="edit" size={18} />}
-            aria-label={t.versionSection.editGuide(t.fields[field])}
-            onClick={() => onEditGuide(field)}
-          >
-            {t.versionSection.guideEditAction}
-          </Button>
-        )
-      }
-    >
+    <VersionSettingRow title={t.versionSection.rowGuide}>
       {banner}
-      {/* 비었으면 흐린 한 줄 — 큰 빈 화면이 자리를 차지했다(사용자 결정 2026-12-07 시안 B). */}
-      {text === '' ? (
+      {edit !== undefined ? (
+        <TextArea
+          aria-label={t.fields[field]}
+          value={text}
+          rows={4}
+          maxLength={GUIDE_TEXT_MAX}
+          fullWidth
+          onChange={(event) => edit.onChange(event.target.value)}
+          error={isTooLong ? t.versionSection.guideTooLong(GUIDE_TEXT_MAX) : undefined}
+        />
+      ) : text.trim() === '' ? (
+        /* 비었으면 흐린 한 줄 — 큰 빈 화면이 자리를 차지했다(사용자 결정 2026-12-07 시안 B). */
         <p className="inspection-standard-setting-empty">{t.versionSection.guideNoneTitle}</p>
       ) : (
-        <p className="inspection-standard-guide-text">{values[field]}</p>
+        <p className="inspection-standard-guide-text">{text}</p>
       )}
     </VersionSettingRow>
   );

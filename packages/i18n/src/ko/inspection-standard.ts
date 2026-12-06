@@ -86,10 +86,6 @@ export const inspectionStandard = {
      * 항목을 저장하면 버전 정보도 다시 불러온다 — 그때 저장하지 않은 버전 편집이
      * 서버 값으로 되돌아간다. 조용히 잃지 않도록 먼저 막는다.
      */
-    itemsSaveBlockedByHeader:
-      '항목 저장은 버전 정보에 저장하지 않은 변경이 있으면 할 수 없습니다. 먼저 저장하거나 취소하세요.',
-    itemsSaveBlockedByInvalid:
-      '항목 저장은 저장할 수 없는 항목이 섞여 있으면 할 수 없습니다. 표에서 그 항목을 수정하세요.',
   },
   /**
    * 서버가 코드로만 알려 주는 거부 사유의 화면 문구.
@@ -308,7 +304,6 @@ export const inspectionStandard = {
     /* 검사 안내 문구(#252). */
     guideText: '지시문',
     /** 「검사 지시문」 줄의 수정 단추 접근 이름 · 그 창 제목(#252). */
-    editGuide: (label: string): string => `${label} 수정`,
     guideTooLong: (max: number): string => `${max.toLocaleString()}자까지 적을 수 있습니다.`,
     /* 샘플을 비율 · 개수 중 무엇으로 받을지 고르는 칩(#196). */
     samplingByRatio: '비율(%)',
@@ -326,7 +321,6 @@ export const inspectionStandard = {
     noEnd: '종료일 미설정',
     itemsTitle: (count: number): string => `검사 항목 (${String(count)})`,
     tabItems: '검사 항목',
-    editSettings: '버전 설정 수정',
     /* 버전 카드의 「버전별 설정」 세 줄 · 「버전 이력」 창(사용자 시안 · omf-all-around#258). */
     settingsTitle: '버전별 설정',
     /** 버전 카드의 「버전 설정」 묶음 제목 — 검사 방식 · 주기 · AQL 등(사용자 시안 · omf-all-around#258). */
@@ -337,7 +331,6 @@ export const inspectionStandard = {
     rowGuide: '검사 지시문',
     /* 지시문 · 도면 빈 상태 — 검사 항목 빈 상태와 같은 모양(사용자 지시 · #258). */
     guideNoneTitle: '등록된 지시문이 없습니다',
-    guideEditAction: '지시문 수정',
     history: '버전 이력',
     drawingsLoading: '도면을 불러오는 중',
     drawingsNone: '등록된 도면이 없습니다',
@@ -425,6 +418,27 @@ export const inspectionStandard = {
     noneDescription: '버전 저장 · 확정 · 사용 중지 · 재사용 시 기록됩니다.',
     loading: '변경 이력을 불러오는 중',
     range: '최근 1년',
+  },
+  /**
+   * 수정 모드(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서의 [수정]) — [수정]을 누르면 검사 조건 · 검사 항목 · 도면 · 지시문이
+   * 같은 자리에서 입력 칸으로 바뀌고, 바닥 줄 [취소] · [임시 저장]으로 끝낸다.
+   */
+  editMode: {
+    start: '수정',
+    editing: '수정 중',
+    changed: (count: number) => `바뀐 곳 ${count}`,
+    invalid: '빨간 칸을 고친 뒤 임시 저장하세요.',
+    guideLabel: '검사 지시문',
+  },
+  /** 검사 항목 표의 줄에서 고치기(시안 B). */
+  inline: {
+    cellLabel: (no: number, field: string) => `${no}번 항목 ${field}`,
+    tolPlus: '공차 +',
+    tolMinus: '공차 −',
+    count: '측정',
+    judgmentAuto: '자동',
+    judgmentManual: '수동',
+    details: '자세히',
   },
   versionBar: {
     label: '버전',
