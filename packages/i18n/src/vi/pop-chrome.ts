@@ -256,7 +256,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       testFailed: (reason: string): string => `Không kết nối được. ${reason}`,
       save: 'Lưu và khởi động lại',
       reset: 'Trở về địa chỉ trong bộ cài',
-      warn: 'Khi đổi sang máy chủ khác, phải đăng ký lại máy trạm bằng token do máy chủ đó cấp.',
+      warn: 'Khi đổi sang máy chủ khác, phải đăng ký lại máy trạm bằng mã đăng ký do máy chủ đó cấp.',
       invalidIp: 'IP gồm bốn số từ 0~255 nối bằng dấu chấm.',
       invalidPort: 'Cổng phải từ 1~65535.',
       unavailable: 'Bộ cài này không đổi được địa chỉ máy chủ.',

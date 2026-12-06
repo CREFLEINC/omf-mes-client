@@ -140,7 +140,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
   },
 
   token: {
-    issue: 'Phát hành token đăng ký',
+    issue: 'Phát hành lại mã đăng ký',
     title: 'Đăng ký thiết bị',
     lead: 'Quét mã QR trên thiết bị cần đăng ký.',
     imageLabel: 'Hình mã dùng để đăng ký máy quét',
@@ -154,7 +154,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     expiresAt: 'Thời điểm hết hạn',
     noExpiry: 'Không hết hạn',
     close: 'Đóng',
-    failed: 'Không phát hành được token đăng ký. Hãy thử lại.',
+    failed: 'Không phát hành được mã đăng ký. Hãy thử lại.',
     textOmitted: 'Dán mã đã sao chép vào màn hình đăng ký của thiết bị.',
   },
 

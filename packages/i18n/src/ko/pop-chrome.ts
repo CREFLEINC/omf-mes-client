@@ -329,7 +329,7 @@ export const popChrome = {
       testFailed: (reason: string): string => `연결하지 못했습니다. ${reason}`,
       save: '저장하고 다시 시작',
       reset: '설치 파일 주소로 되돌리기',
-      warn: '다른 서버로 바꾸면 그 서버에서 발급한 토큰으로 단말을 다시 등록해야 합니다.',
+      warn: '다른 서버로 바꾸면 그 서버에서 발급한 등록 코드로 단말을 다시 등록해야 합니다.',
       invalidIp: 'IP 는 0~255 숫자 네 개를 점으로 이어 넣어 주세요.',
       invalidPort: '포트는 1~65535 사이로 넣어 주세요.',
       unavailable: '이 설치본은 서버 주소를 바꿀 수 없습니다.',
