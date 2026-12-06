@@ -68,9 +68,9 @@ export const ErpSalesOrderListPane = ({
     /* 수주 유형 · 영업 그룹 — 목록에서도 본다(되살림 · 사용자 지시 2026-11-24). */
     {
       key: 'erpOrderTypeCode',
-      align: 'center',
+      /* 정렬 표시 없음 — 수주 유형은 글자째 왼쪽(사용자 지시 2026-12-06). */
       header: t.fields.orderType,
-      width: '96px',
+      width: '144px',
       render: (row) => <OneLine text={orderTypeNameOf(row.erpOrderTypeCode)} />,
     },
     {

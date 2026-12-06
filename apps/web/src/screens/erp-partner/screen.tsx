@@ -218,13 +218,7 @@ export const ErpPartnerScreen = () => {
       width: '180px',
       render: (row) => <OneLine text={row.partnerName} />,
     },
-    /* ERP 거래처 코드 · 국가 — 레이아웃 통일(055c65e62)에서 빠졌던 열을 종전 모양 그대로 되살린다(사용자 지시 2026-11-24). */
-    {
-      key: 'erpPartnerCode',
-      header: t.table.erpPartnerCode,
-      width: '140px',
-      render: (row) => orEmpty(row.erpPartnerCode),
-    },
+    /* 국가 — 레이아웃 통일(055c65e62)에서 빠졌던 열을 되살린다(2026-11-24). ERP 거래처 코드 열은 뺐다(사용자 지시 2026-12-06). */
     {
       key: 'countryCode',
       header: t.table.countryCode,

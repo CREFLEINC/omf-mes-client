@@ -347,7 +347,7 @@ export const TerminalProcessMapScreen = () => {
     return terminal.registrationStatusCode === 'REGISTERED' ? codeNames.status(text) : text;
   };
 
-  /* 등록 · 사용 값은 Y · N 으로(사용자 지시 2026-12-04). 등록을 아직 확인하지 못했으면 「확인 전」. */
+  /* 등록 · 사용 값은 Y · N 으로(사용자 지시 2026-12-04). N 칩은 빨강(2026-12-06). 등록을 아직 확인하지 못했으면 「확인 전」. */
   const registrationText = (terminal: TerminalView): string =>
     terminal.registrationStatusCode === 'REGISTERED'
       ? t.list.yes
@@ -356,7 +356,16 @@ export const TerminalProcessMapScreen = () => {
         : t.list.registrationUnknown;
 
   const registrationChip = (terminal: TerminalView) => (
-    <Chip size="sm" status={terminal.registrationStatusCode === 'REGISTERED' ? 'success' : 'idle'}>
+    <Chip
+      size="sm"
+      status={
+        terminal.registrationStatusCode === 'REGISTERED'
+          ? 'success'
+          : terminal.registrationStatusCode === 'UNREGISTERED'
+            ? 'error'
+            : 'idle'
+      }
+    >
       {registrationText(terminal)}
     </Chip>
   );
@@ -403,7 +412,7 @@ export const TerminalProcessMapScreen = () => {
       header: t.list.activeHeader,
       width: '60px',
       render: (row) => (
-        <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
+        <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'error'}>
           {row.isActive ? t.list.yes : t.list.no}
         </Chip>
       ),
