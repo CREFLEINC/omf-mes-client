@@ -259,6 +259,8 @@ const TopBar = ({
   /* 이름은 지금 사번과 같은 사람의 세션일 때만 붙인다 — 다른 사번의 이름을 빌려 오지 않는다. */
   const workerName =
     session !== null && session.worker.workerNo === workerNo ? session.worker.workerName : null;
+  const terminalText =
+    terminalCode === null ? headerText.terminalUnknown : headerText.terminalLabel(terminalCode);
 
   return (
     <div className="pop-nav-top">
@@ -268,10 +270,9 @@ const TopBar = ({
       </Chip>
       <span className="pop-nav-top__brand">{nav.brand}</span>
       {/* 단말은 제품 이름 바로 오른쪽(사용자 지시 2026-11-17). 나머지 상태·작업자는 오른쪽 끝에 모은다. */}
-      <span className="pop-nav-top__chip pop-nav-top__terminal">
-        {terminalCode === null
-          ? headerText.terminalUnknown
-          : headerText.terminalLabel(terminalCode)}
+      {/* 칩은 폭이 모자라면 「…」로 줄 수 있다 — 눌러 대면 전체 문구가 보이게 title 을 단다(omf-all-around#435). */}
+      <span className="pop-nav-top__chip pop-nav-top__terminal" title={terminalText}>
+        {terminalText}
       </span>
       {/*
        * 소속 창고는 단말 바로 오른쪽 — 「창고 이름 (코드)」(사용자 지시 2026-12-04). 목록을 받기 전에는 번호만 알아
@@ -283,7 +284,10 @@ const TopBar = ({
         </span>
       )}
       {warehouse.kind === 'set' && warehouse.code !== null && (
-        <span className="pop-nav-top__chip pop-nav-top__warehouse">
+        <span
+          className="pop-nav-top__chip pop-nav-top__warehouse"
+          title={headerText.warehouseLabel(warehouse.code, warehouse.name)}
+        >
           {headerText.warehouseLabel(warehouse.code, warehouse.name)}
         </span>
       )}
@@ -437,6 +441,10 @@ export const PopScreenNav = ({
   const [open, setOpen] = useState(false);
   const currentTab = useRef<HTMLButtonElement | null>(null);
 
+  const tabsRow = useRef<HTMLElement | null>(null);
+  /** 탭 줄이 넘쳐 왼쪽 · 오른쪽 밖에 탭이 더 있는가 — 그쪽 끝을 흐리게 해 밀 수 있다고 알린다(omf-all-around#435). */
+  const [tabsMore, setTabsMore] = useState({ start: false, end: false });
+
   /* 탭이 줄 폭을 넘으면 지금 화면 탭이 오른쪽 밖에 숨는다 — 보이는 자리로 당긴다. */
   useEffect(() => {
     currentTab.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
@@ -479,6 +487,34 @@ export const PopScreenNav = ({
     return { ...group, screens, count };
   }).filter((group) => group.screens.length > 0);
   const tabs = groups.find((group) => group.key === shownGroup) ?? null;
+  const tabsKey = tabs === null ? '' : tabs.screens.map((screen) => screen.path).join('|');
+
+  /*
+   * 탭 줄 넘침 — 밀 때 · 줄이나 탭 폭(건수 표시)이 바뀔 때 다시 잰다. 1px 은 반올림 오차로 본다.
+   */
+  useEffect(() => {
+    const row = tabsRow.current;
+
+    if (row === null) return;
+
+    const measure = () => {
+      const max = row.scrollWidth - row.clientWidth;
+      const start = row.scrollLeft > 1;
+      const end = row.scrollLeft < max - 1;
+      setTabsMore((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+    };
+
+    measure();
+    row.addEventListener('scroll', measure, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(row);
+    for (const tab of Array.from(row.children)) observer?.observe(tab);
+
+    return () => {
+      row.removeEventListener('scroll', measure);
+      observer?.disconnect();
+    };
+  }, [tabsKey]);
   const reason =
     access.state === 'unknown' ? nav.unknown : access.state === 'empty' ? nav.empty : null;
 
@@ -626,7 +662,13 @@ export const PopScreenNav = ({
       </div>
       {isSettings && <SettingsTabs search={search} />}
       {tabs !== null && (
-        <nav className="pop-nav-tabs" aria-label={nav.screensLabel(tabs.name)}>
+        <nav
+          ref={tabsRow}
+          className="pop-nav-tabs"
+          aria-label={nav.screensLabel(tabs.name)}
+          data-more-start={tabsMore.start ? 'true' : undefined}
+          data-more-end={tabsMore.end ? 'true' : undefined}
+        >
           {tabs.screens.map((screen) => {
             const count = tabCount(screen);
             const on = screen.path === tabPath;
