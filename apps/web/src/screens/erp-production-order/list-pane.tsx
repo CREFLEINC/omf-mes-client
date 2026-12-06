@@ -46,13 +46,16 @@ export const ErpProductionOrderListPane = ({
 }: ErpProductionOrderListPaneProps) => {
   const hasDueDate = rows.some((row) => row.dueDate !== undefined && row.dueDate !== '');
   const columns: Column<ErpProductionOrder>[] = [
-    /* 번호 끝이 「…」로 잘리지 않는 폭(사용자 지시 2026-11-25 목록만 보이게 바꾸며). */
-    { key: 'productionOrderNo', header: t.fields.productionOrderNo, width: '184px' },
+    /*
+     * 열 폭은 값 길이에 맞춘다 — 남는 폭은 품목명이 가장 많이 받아 잘리지 않게(사용자 지시 2026-12-06).
+     * 표가 화면보다 넓으면 비율대로 늘고, 좁으면 가로로 구른다.
+     */
+    { key: 'productionOrderNo', header: t.fields.productionOrderNo, width: '144px' },
     /* 품목코드 · 품목명은 두 열(사용자 지시 2026-11-24 — 구매발주 상세 품목 표와 같은 모양). */
     {
       key: 'itemId',
       header: t.fields.itemCode,
-      width: '120px',
+      width: '152px',
       render: (row) => (
         <OneLine text={splitCodeName(names.itemNameOf(row.itemId), t.values.missing).code} />
       ),
@@ -60,7 +63,7 @@ export const ErpProductionOrderListPane = ({
     {
       key: 'itemName',
       header: t.fields.itemName,
-      width: '160px',
+      width: '320px',
       render: (row) => (
         <OneLine text={splitCodeName(names.itemNameOf(row.itemId), t.values.missing).name} />
       ),
@@ -68,7 +71,7 @@ export const ErpProductionOrderListPane = ({
     {
       key: 'orderQty',
       header: t.fields.orderQty,
-      width: '112px',
+      width: '104px',
       align: 'end',
       render: (row) => t.values.qtyWithUom(formatQty(row.orderQty), names.uomNameOf(row.uomId)),
     },
@@ -97,13 +100,13 @@ export const ErpProductionOrderListPane = ({
     {
       key: 'erpOperationNo',
       header: t.fields.operationNo,
-      width: '88px',
+      width: '80px',
       render: (row) => displayOr(row.erpOperationNo),
     },
     {
       key: 'erpStorageLocationCode',
       header: t.fields.storageLocation,
-      width: '128px',
+      width: '160px',
       render: (row) => <OneLine text={storageLocationLabel(row, names)} />,
     },
     {
@@ -117,14 +120,14 @@ export const ErpProductionOrderListPane = ({
       key: 'progressStatusCode',
       header: t.fields.progress,
       align: 'center',
-      width: '96px',
+      width: '88px',
       render: (row) => <ProgressChip code={row.progressStatusCode} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
       align: 'center',
-      width: '88px',
+      width: '72px',
       render: (row) => <StatusChip label={names.statusNameOf(row.statusCode)} />,
     },
   ];

@@ -44172,6 +44172,18 @@ body:has(
   text-align: center;
 }
 
+/*
+ * ERP 연동 현황·이력(받은 데이터 · ERP 송신) 목록 — 정렬 표시가 없는 글자 칸은 안의 글자 상자도 왼쪽으로.
+ * 바로 위 「칸 안 상자 가운데」 규칙이 표 정렬 규칙(2026-12-05)을 가리던 것(사용자 지시 2026-12-06).
+ */
+:is(.erp-data-list, .list-detail-list:has(> .erp-link-list-body))
+  table
+  td:not([data-align])
+  > :is(div, span, button) {
+  justify-content: flex-start;
+  text-align: left;
+}
+
 /* 머리글 글자를 칸 한가운데로 — 끌기 손잡이(안 보일 때도 자리를 차지한다)를 글자 흐름에서 빼 칸 오른쪽 끝에 띄운다(#358). */
 :is(
     .list-detail-list.integration-sync-list,

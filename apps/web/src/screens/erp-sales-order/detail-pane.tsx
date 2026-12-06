@@ -2,6 +2,7 @@ import { AlertBanner, Chip, type Column, EmptyState, SkeletonText } from '@crefl
 import { messages } from '@omf-mes/i18n';
 
 import { useClientPage, type TabPageSize } from '../../patterns/client-page';
+import { FitLine } from '../../patterns/fit-line';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { OneLine } from '../../patterns/po-board';
@@ -119,38 +120,42 @@ export const ErpSalesOrderDetailPane = ({
   /* 미출하 수량은 서버가 내리지 않는다 — 수주에서 출하를 뺀 값을 표시로만 보인다(0 아래로 내리지 않는다). */
   /* 수량은 단위를 붙여 보인다 — 단위 칸은 따로 두지 않는다(사용자 지시 2026-11-24). */
   const withUom = (qty: number, uomId: number): string => `${formatQty(qty)} ${uomNameOf(uomId)}`;
+  /*
+   * 열 폭은 값 길이에 맞추고 남는 폭은 품목명에 준다. 그래도 긴 품목명은 글자를 줄여 한 줄에 다 보인다
+   * (FitLine · 사용자 지시 2026-12-06).
+   */
   const columns: Column<SalesOrderLine>[] = [
-    { key: 'lineNo', header: t.fields.lineNo, width: '72px', align: 'end' },
+    { key: 'lineNo', header: t.fields.lineNo, width: '56px', align: 'end' },
     {
       key: 'itemId',
       header: t.fields.itemCode,
-      width: '120px',
+      width: '152px',
       render: (row) => <OneLine text={splitCodeName(itemNameOf(row.itemId)).code} />,
     },
     {
       key: 'itemName',
       header: t.fields.itemName,
-      width: '160px',
-      render: (row) => <OneLine text={splitCodeName(itemNameOf(row.itemId)).name} />,
+      width: '256px',
+      render: (row) => <FitLine text={splitCodeName(itemNameOf(row.itemId)).name} />,
     },
     {
       key: 'orderedQty',
       header: t.fields.orderedQty,
-      width: '104px',
+      width: '96px',
       align: 'end',
       render: (row) => withUom(row.orderedQty, row.uomId),
     },
     {
       key: 'shippedQty',
       header: t.fields.shippedQty,
-      width: '104px',
+      width: '96px',
       align: 'end',
       render: (row) => withUom(row.shippedQty, row.uomId),
     },
     {
       key: 'remainingQty',
       header: t.fields.remainingQty,
-      width: '112px',
+      width: '104px',
       align: 'end',
       render: (row) => withUom(Math.max(0, row.orderedQty - row.shippedQty), row.uomId),
     },
@@ -171,7 +176,7 @@ export const ErpSalesOrderDetailPane = ({
       key: 'cancelledAt',
       align: 'center',
       header: t.fields.cancelled,
-      width: '184px',
+      width: '160px',
       render: (row) => renderCancelled(row.cancelledAt),
     },
   ];
