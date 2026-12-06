@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { noteServerAnswered, noteServerSilent } from '../online-status';
 import { ApiRequestError } from '../request';
 import { OutboxProvider, useOutbox } from './context';
 import type { OutboxDraft } from './queue';
@@ -416,6 +417,45 @@ describe('outbox', () => {
 
     await waitFor(() => {
       expect(seen).toEqual(['k-1']);
+    });
+  });
+
+  /*
+   * 연결 사건 직후 첫 시도가 망이 덜 붙어 실패하면 그 뒤 계기가 없었다(실증 U15, omf-all-around#440).
+   * 서버에 다시 닿았다는 신호(셸 상태 확인)에도 보낸다.
+   */
+  it('서버에 다시 닿으면 스스로 보낸다', async () => {
+    const seen: string[] = [];
+    let reachable = false;
+    const send: OutboxTransport = (entry) => {
+      if (!reachable) {
+        return Promise.reject(new ApiRequestError({ kind: 'network' }));
+      }
+      seen.push(entry.idempotencyKey);
+      return Promise.resolve();
+    };
+    const { result } = mount(send);
+
+    await act(async () => {
+      await result.current.enqueue(draft('k-1'));
+      await result.current.flush();
+      noteServerSilent();
+    });
+
+    expect(result.current.pending).toBe(1);
+    expect(seen).toEqual([]);
+
+    reachable = true;
+    await act(async () => {
+      noteServerAnswered();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    await waitFor(() => {
+      expect(seen).toEqual(['k-1']);
+    });
+    await waitFor(() => {
+      expect(result.current.pending).toBe(0);
     });
   });
 

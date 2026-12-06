@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { removeLocal } from '../local-store';
+import { useServerReachable } from '../online-status';
 import {
   OUTBOX_BROKEN_KEY,
   appendEntry,
@@ -332,7 +333,12 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
    * 아예 오지 않아 큐가 앱을 켜 둔 내내 갇힌다. 화면이 다시 앞으로 나오는 것도 신호로 쓴다 -
    * 단말을 내려놓았다 집어 드는 것이 현장에서 가장 흔한 재시도 시점이다.
    *
-   * 되풀이해 두드리지는 않는다. 못 닿는 동안 계속 보내면 배터리만 쓴다.
+   * 서버에 「다시 닿음」(앱바 「서버 연결 오류」 → 「온라인」) 신호도 계기로 쓴다 — 연결 사건 직후 첫 시도가
+   * 망이 덜 붙어 실패하면 그 뒤 계기가 없어, 「연결되면 저절로 보냅니다」라 해 놓고 [지금 보내기]로만 나갔다
+   * (실증 U15 2026-12-06, omf-all-around#440). 조회 캐시의 `useRefetchOnRegain` 과 같은 신호다.
+   *
+   * 되풀이해 두드리지는 않는다. 못 닿는 동안 계속 보내면 배터리만 쓴다 — 「다시 닿음」은 셸의 상태 확인이
+   * 내는 신호라 새 타이머를 두지 않는다.
    */
   const flushRef = useRef(flush);
   flushRef.current = flush;
@@ -361,6 +367,18 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [loaded]);
+
+  const reachable = useServerReachable();
+  const reachableBefore = useRef(reachable);
+
+  useEffect(() => {
+    const regained = !reachableBefore.current && reachable;
+    reachableBefore.current = reachable;
+
+    if (loaded && regained) {
+      void flushRef.current().catch(() => undefined);
+    }
+  }, [loaded, reachable]);
 
   const pendingBytes = loaded
     ? entries.reduce((total, entry) => total + (entry.file?.data.length ?? 0), 0)
