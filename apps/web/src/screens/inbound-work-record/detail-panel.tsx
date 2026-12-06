@@ -38,32 +38,41 @@ const StatusChips = ({ detail }: { detail: WorkRecordDetail }) => {
 };
 
 /**
- * 고른 입하 LOT 머리 — 회색 상자 없이 밑줄 하나(사용자 결정 2026-12-06 안 B). 상태 칩은 번호 옆, 사실 칸은 품목 · 입하일 ·
- * 입하 마감 셋이다. 공급사는 목록 줄에 있어 뺐고, 수량은 아래 마감 점검 줄(`CheckLine`)이 진다.
+ * 고른 입하 LOT 머리 — 이름표 | 값 격자 표(품목·BOM 정보 상세와 같은 모양, 사용자 지시 2026-12-06). 수량은 아래 마감
+ * 점검 줄(`CheckLine`)이 진다.
  */
 const Head = ({ detail }: { detail: WorkRecordDetail }) => {
   const closedAt = formatAt(detail.receivedClosedAt);
   return (
-    <header className="po-board-order-head is-flat">
-      <div className="po-board-order-title">
-        <span className="po-board-order-eyebrow">{td.inboundLot}</span>
-        <span className="iwr-head-no">
-          <span className="po-board-order-no">{detail.inboundLotNo}</span>
-          <StatusChips detail={detail} />
-        </span>
-      </div>
-      <dl className="po-board-order-facts">
+    <div className="bom-parent-box inbound-head iwr-head">
+      <dl className="bom-parent-grid" aria-label={td.inboundLot}>
         <div>
-          <dt>{td.item}</dt>
+          <dt>{td.inboundLot}</dt>
+          <dd>{detail.inboundLotNo}</dd>
+        </div>
+        <div>
+          <dt>{td.statusLabel}</dt>
           <dd>
-            {detail.itemCode} <strong>{detail.itemName}</strong>
+            <StatusChips detail={detail} />
           </dd>
+        </div>
+        <div>
+          <dt>{td.supplier}</dt>
+          <dd>{detail.supplierName}</dd>
+        </div>
+        <div>
+          <dt>{td.itemCode}</dt>
+          <dd className="bom-tree-code">{detail.itemCode}</dd>
+        </div>
+        <div data-wide className="inbound-head-full">
+          <dt>{td.itemName}</dt>
+          <dd>{detail.itemName}</dd>
         </div>
         <div>
           <dt>{td.receivingDate}</dt>
           <dd>{detail.receivingDate}</dd>
         </div>
-        <div>
+        <div data-wide>
           <dt>{td.receiptClosed}</dt>
           <dd>
             {closedAt === null
@@ -72,7 +81,7 @@ const Head = ({ detail }: { detail: WorkRecordDetail }) => {
           </dd>
         </div>
       </dl>
-    </header>
+    </div>
   );
 };
 

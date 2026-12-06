@@ -157,7 +157,6 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       lot: 'LOT No.',
-      item: 'Mặt hàng',
       excessQty: 'Số lượng vượt',
       sourceOrder: 'P/O gốc',
     },

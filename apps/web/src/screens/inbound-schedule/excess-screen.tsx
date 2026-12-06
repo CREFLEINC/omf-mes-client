@@ -523,18 +523,28 @@ export const InboundExcessScreen = () => {
 
     return (
       <>
-        {/* 머리 — 상자 없이 밑줄 하나. 공급사 · 입하일은 왼쪽 목록 줄에 있어 뺐다(사용자 결정 2026-12-06 안 A). */}
-        <header className="po-board-order-head is-flat">
-          <div className="po-board-order-title">
-            <span className="po-board-order-eyebrow">{t.table.receiptNo}</span>
-            <span className="po-board-order-no">{selectedExcess.inboundReceiptNo}</span>
-          </div>
-          <dl className="po-board-order-facts">
+        {/* 머리 — 이름표 | 값 격자 표(품목·BOM 정보 상세와 같은 모양, 사용자 지시 2026-12-06). */}
+        <div className="bom-parent-box inbound-head">
+          <dl className="bom-parent-grid" aria-label={t.table.receiptNo}>
             <div>
-              <dt>{t.table.item}</dt>
-              <dd>
-                {selectedExcess.itemCode} <strong>{selectedExcess.itemName}</strong>
-              </dd>
+              <dt>{t.table.receiptNo}</dt>
+              <dd>{selectedExcess.inboundReceiptNo}</dd>
+            </div>
+            <div>
+              <dt>{t.table.receiptDate}</dt>
+              <dd>{receiptDateOf(selectedExcess)}</dd>
+            </div>
+            <div>
+              <dt>{t.table.supplier}</dt>
+              <dd>{orEmpty(selectedExcess.supplierName)}</dd>
+            </div>
+            <div>
+              <dt>{t.table.itemCode}</dt>
+              <dd className="bom-tree-code">{selectedExcess.itemCode}</dd>
+            </div>
+            <div className="inbound-head-full">
+              <dt>{t.table.itemName}</dt>
+              <dd>{selectedExcess.itemName}</dd>
             </div>
             <div>
               <dt>{t.table.excessQty}</dt>
@@ -546,12 +556,12 @@ export const InboundExcessScreen = () => {
               <dt>{t.table.sourceOrder}</dt>
               <dd>{allocatedOrdersText(selectedExcess.allocations)}</dd>
             </div>
-            <div>
+            <div data-wide className="inbound-head-full">
               <dt>{t.table.lot}</dt>
               <dd>{orEmpty(selectedExcess.lotNo)}</dd>
             </div>
           </dl>
-        </header>
+        </div>
         {feedback}
         {/* [연결]은 후보 표 제목 줄 오른쪽 — 줄을 고르는 자리와 누르는 자리를 붙인다(사용자 결정 2026-12-06 안 A). */}
         <div className="excess-section-head">

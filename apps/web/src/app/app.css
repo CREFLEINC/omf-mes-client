@@ -25703,18 +25703,6 @@ main:has(> .oqc-inspection-panes) {
   margin-inline-start: auto;
 }
 
-/*
- * 상자 없는 상세 머리(초과분 연결 · 작업 기록, 사용자 결정 2026-12-06) — 구획 안 회색 상자를 걷고 밑줄 하나만 둔다
- * (겹친 테두리 덜기). 입고 관리 발주 머리(`.po-board-order-head`)는 그대로다.
- */
-.po-board-order-head.is-flat {
-  padding: 0 0 var(--space-2);
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--outline-variant);
-  border-radius: 0;
-}
-
 /* ─────────────────────────────────────────────────────────────────────────
  * 공용 부품 — 화면 구성 규범(docs/screen-composition.md) 6장. 부품 이름 접두로 둔다.
  * 화면 CSS가 이 클래스를 덮어쓰지 않는다. 값은 DS 토큰으로만 정한다(C-19).
@@ -40291,10 +40279,18 @@ body:has(
   margin-inline-start: auto;
 }
 
-.iwr-head-no {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+.iwr-drawer-body > .iwr-head {
+  margin-bottom: 0;
+}
+
+/*
+ * 입고 관리 상세 머리 격자 표(초과분 연결 · 작업 기록) — 두 짝씩 접히는 폭에서는 품목명 · LOT No. 가 한 줄을 다 쓴다.
+ * 칸이 짝수로 맞고 긴 값이 덜 접힌다.
+ */
+@container (max-width: 54rem) {
+  .bom-parent-box.inbound-head .bom-parent-grid > div.inbound-head-full {
+    grid-column: span 2;
+  }
 }
 
 /* 마감 점검 줄 — 입하 = P/O 매칭 = 입고 + [최종 마감](사용자 결정 2026-12-06 안 B). 어긋나면 노란 바탕, 어긋난 숫자만 빨강. */

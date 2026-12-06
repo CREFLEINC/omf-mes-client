@@ -65,7 +65,6 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     supplier: 'Nhà cung cấp',
     itemCode: 'Mã mặt hàng',
     itemName: 'Tên mặt hàng',
-    item: 'Mặt hàng',
     receivingDate: 'Ngày nhập hàng',
     receiptClosed: 'Chốt nhập hàng',
     notClosed: 'Chưa chốt',
