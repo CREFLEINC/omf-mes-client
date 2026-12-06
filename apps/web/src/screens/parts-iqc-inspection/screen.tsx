@@ -329,6 +329,7 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
           label={hubText.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          onReset={split.reset}
           collapse={{ ...listCollapse, count: queue.data?.page.total }}
         />
         {layout.orientation === 'column' && (
@@ -336,6 +337,7 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
             label={hubText.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
             collapse={listCollapse}
           />
         )}

@@ -130,6 +130,7 @@ export const AdjustableLayout = ({
                   label={`${label} 너비 조절`}
                   ratio={split.ratio}
                   onChange={split.commit}
+                  onReset={split.reset}
                   collapse={collapse ?? undefined}
                 />
               ) : (
@@ -147,6 +148,7 @@ export const AdjustableLayout = ({
                       content > 0 ? Math.min(next, Math.ceil(content)) : next,
                     );
                   }}
+                  onReset={height.resetListHeight}
                 />
               )}
               <div className="erp-wo-adjustable-second" hidden={detailCollapsed}>

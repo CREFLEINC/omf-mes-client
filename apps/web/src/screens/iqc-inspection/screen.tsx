@@ -315,6 +315,7 @@ const IqcInspectionScreenBody = () => {
           label={hubText.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          onReset={split.reset}
           collapse={{ ...listCollapse, count: queue.data?.page.total }}
         />
         {layout.orientation === 'column' && (
@@ -322,6 +323,7 @@ const IqcInspectionScreenBody = () => {
             label={hubText.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
             collapse={listCollapse}
           />
         )}

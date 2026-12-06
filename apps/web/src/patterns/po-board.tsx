@@ -162,9 +162,13 @@ export const usePaneSplit = (storageKey: string, initial = 1 / 3) => {
     }
   };
 
+  /** 막대를 두 번 누르면 화면의 기본 비율로 돌아간다(사용자 선택 2026-12-06 · 손잡이 B안). */
+  const reset = (): void => commit(initial);
+
   return {
     ratio,
     commit,
+    reset,
     style,
     collapsed,
     toggleCollapsed,
@@ -525,12 +529,15 @@ export const PaneSplitter = ({
   label,
   ratio,
   onChange,
+  onReset,
   orientation = 'vertical',
   collapse,
 }: {
   label: string;
   ratio: number;
   onChange: (ratio: number) => void;
+  /** 있으면 막대를 두 번 눌러 기본 비율로 돌아간다(`usePaneSplit().reset`). */
+  onReset?: () => void;
   orientation?: 'vertical' | 'horizontal';
   /** 있으면 접기 단추가 선다. 이름은 단추가 할 일(접기 · 펼치기)이다. */
   collapse?: PaneCollapse;
@@ -573,6 +580,7 @@ export const PaneSplitter = ({
           const container = event.currentTarget.parentElement?.parentElement;
           if (container == null) return;
           event.preventDefault();
+          const handle = event.currentTarget;
           const rect = container.getBoundingClientRect();
           const move = (moveEvent: PointerEvent): void => {
             onChange(
@@ -585,12 +593,16 @@ export const PaneSplitter = ({
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
             document.body.classList.remove('po-board-resizing', 'is-row-resize');
+            handle.classList.remove('is-dragging');
           };
           document.body.classList.add('po-board-resizing');
+          /* 끄는 동안 커서가 한계(20% · 75%)를 넘어 막대를 벗어나도 강조가 꺼지지 않는다(app.css `.is-dragging`). */
+          handle.classList.add('is-dragging');
           if (orientation === 'horizontal') document.body.classList.add('is-row-resize');
           window.addEventListener('pointermove', move);
           window.addEventListener('pointerup', up);
         }}
+        onDoubleClick={onReset}
         onKeyDown={(event) => {
           const [less, more] =
             orientation === 'horizontal' ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];

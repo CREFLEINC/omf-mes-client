@@ -667,6 +667,7 @@ export const WorkOrderCloseCandidateScreen = () => {
           label={messages.common.inspectionHub.splitter}
           ratio={listSplit.ratio}
           onChange={listSplit.commit}
+          onReset={listSplit.reset}
           collapse={listCollapse}
         />
         {isStacked && (
@@ -674,6 +675,7 @@ export const WorkOrderCloseCandidateScreen = () => {
             label={messages.common.inspectionHub.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
             collapse={listCollapse}
           />
         )}

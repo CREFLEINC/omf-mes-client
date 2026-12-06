@@ -239,6 +239,7 @@ export const DispositionDecisionScreen = ({
           label={t.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          onReset={split.reset}
           orientation={paneLayout.layout === 'stack' ? 'horizontal' : 'vertical'}
           collapse={listCollapse}
         />

@@ -646,6 +646,7 @@ const InspectionSheetScreenBody = () => {
           label={hubText.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          onReset={split.reset}
           collapse={listCollapse}
         />
         {layout.orientation === 'column' && (
@@ -653,6 +654,7 @@ const InspectionSheetScreenBody = () => {
             label={hubText.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
             collapse={listCollapse}
           />
         )}

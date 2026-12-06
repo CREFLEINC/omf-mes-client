@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PaneLayoutToggle, PaneSplitter, usePaneLayout } from './po-board';
+import { PaneLayoutToggle, PaneSplitter, usePaneLayout, usePaneSplit } from './po-board';
+import { PaneHeightSplitter, useSplitOrientation } from './split-orientation';
 
 const STORAGE_KEY = 'test:pane-layout';
 const LABELS = { group: '목록·상세 배치', side: '좌우', stack: '상하' };
@@ -93,5 +94,76 @@ describe('PaneSplitter — 가로 막대(#193)', () => {
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.keyDown(bar, { key: 'ArrowRight' });
     expect(onChange).toHaveBeenLastCalledWith(expect.closeTo(0.42));
+  });
+});
+
+/* 손잡이 B안(사용자 선택 2026-12-06) — 두 번 눌러 기본 비율로, 끄는 동안 강조 유지. */
+const SPLIT_KEY = 'test:pane-split';
+
+const SplitHarness = () => {
+  const split = usePaneSplit(SPLIT_KEY, 0.4);
+
+  return (
+    <div>
+      <PaneSplitter
+        label="막대"
+        ratio={split.ratio}
+        onChange={split.commit}
+        onReset={split.reset}
+      />
+    </div>
+  );
+};
+
+describe('PaneSplitter — 손잡이 B안', () => {
+  it('막대를 두 번 누르면 화면의 기본 비율로 돌아가고 저장값도 바뀐다', () => {
+    globalThis.localStorage.setItem(SPLIT_KEY, '0.7');
+    render(<SplitHarness />);
+    const bar = screen.getByRole('separator', { name: '막대' });
+
+    expect(bar).toHaveAttribute('aria-valuenow', '70');
+    fireEvent.doubleClick(bar);
+    expect(bar).toHaveAttribute('aria-valuenow', '40');
+    expect(globalThis.localStorage.getItem(SPLIT_KEY)).toBe('0.4');
+  });
+
+  it('끄는 동안만 막대에 is-dragging 이 붙는다 — 커서가 막대를 벗어나도 강조가 남는다', () => {
+    render(<SplitHarness />);
+    const bar = screen.getByRole('separator', { name: '막대' });
+
+    expect(bar).not.toHaveClass('is-dragging');
+    fireEvent.pointerDown(bar, { button: 0, clientX: 10 });
+    expect(bar).toHaveClass('is-dragging');
+    fireEvent.pointerUp(window);
+    expect(bar).not.toHaveClass('is-dragging');
+  });
+});
+
+describe('PaneHeightSplitter — 손잡이 B안', () => {
+  const HeightHarness = () => {
+    const layout = useSplitOrientation('test:height');
+
+    return (
+      <div>
+        <div>목록</div>
+        <PaneHeightSplitter
+          label="높이 막대"
+          height={layout.listHeight}
+          onChange={layout.changeListHeight}
+          onReset={layout.resetListHeight}
+        />
+        <output data-testid="height">{String(layout.listHeight)}</output>
+      </div>
+    );
+  };
+
+  it('두 번 누르면 정한 높이를 지워 기본 높이로 돌아간다', () => {
+    globalThis.localStorage.setItem('test:height:list-height', '320');
+    render(<HeightHarness />);
+
+    expect(screen.getByTestId('height')).toHaveTextContent('320');
+    fireEvent.doubleClick(screen.getByRole('separator', { name: '높이 막대' }));
+    expect(screen.getByTestId('height')).toHaveTextContent('null');
+    expect(globalThis.localStorage.getItem('test:height:list-height')).toBeNull();
   });
 });

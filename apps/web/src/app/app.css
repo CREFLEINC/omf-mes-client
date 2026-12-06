@@ -8283,7 +8283,7 @@ dialog.routing-history-dialog {
   .po-board-split.is-stacked.disposition-split:has(
       > .po-board-gutter > .po-board-splitter[aria-orientation='horizontal']
     ) {
-    grid-template-rows: auto var(--space-5) minmax(0, 1fr);
+    grid-template-rows: auto var(--pane-gutter) minmax(0, 1fr);
   }
 
   .po-board-split.is-stacked.disposition-split > .disposition-list-pane {
@@ -11695,6 +11695,17 @@ dialog.routing-history-dialog {
   background: var(--surface-container);
 }
 
+/*
+ * 목록 · 상세 사이 틈과 손잡이(사용자 선택 2026-12-06 · 손잡이 B안 「짧은 막대」). 틈은 다른 블록 간격과 같은 10px,
+ * 손잡이는 가운데 짧은 회색 막대 하나다 — 카드 테두리 둘 사이에 선을 하나 더 긋지 않는다. 잡히는 폭(16px)은 틈보다 넓어
+ * 양쪽 카드 가장자리에 3px 씩 겹친다. 회색은 두 테두리 색의 가운데라 다크 모드에서도 따라간다.
+ */
+:root {
+  --pane-gutter: 10px;
+  --pane-grip-hit: 16px;
+  --pane-grip: color-mix(in srgb, var(--outline) 55%, var(--outline-variant));
+}
+
 /* 끌기 막대 · 접기 단추는 두 표가 나란히 설 때만 — 위아래로 쌓이면 감춘다(접힘도 그때는 뜻이 없다). */
 .po-board-gutter,
 .po-board-splitter {
@@ -11753,14 +11764,14 @@ dialog.routing-history-dialog {
 
   .po-board-split:has(> .po-board-gutter) {
     grid-template-columns:
-      minmax(0, var(--split-left, 1fr)) var(--space-5)
+      minmax(0, var(--split-left, 1fr)) var(--pane-gutter)
       minmax(0, var(--split-right, 2fr));
     column-gap: 0;
   }
 
   /*
-   * 끌기 막대 — **늘 보인다**(사용자 지시 2026-10-21). 가는 세로선 가운데에 잡는 손잡이(점 세 개)를 둬
-   * 끌어서 폭을 바꿀 수 있다는 것이 마우스를 올리기 전에도 읽힌다. 올리거나 초점이 오면 진해진다.
+   * 끌기 손잡이 — **늘 보인다**(사용자 지시 2026-10-21). 틈 가운데 짧은 회색 막대(4×36)라 끌어서 폭을 바꿀 수 있다는 것이
+   * 마우스를 올리기 전에도 읽힌다. 올리거나 초점이 오면 파랗게 길어지고(56px), 끄는 동안은 틈 전체에 파란 선이 선다.
    */
   /*
    * 막대 자리 — 끌기 막대와 접기 단추가 겹쳐 선다(po-board.tsx `PaneSplitter`). 쌓일 때 감추는 기본 규칙(`.po-board-gutter`)이
@@ -11777,8 +11788,9 @@ dialog.routing-history-dialog {
     top: 0;
     bottom: 0;
     left: 50%;
+    z-index: 2;
     display: block;
-    width: var(--space-4);
+    width: var(--pane-grip-hit);
     transform: translateX(-50%);
     cursor: col-resize;
     touch-action: none;
@@ -11825,58 +11837,64 @@ dialog.routing-history-dialog {
   .po-board-split[data-left-collapsed] > .po-board-pane:first-child {
     display: none;
   }
+}
 
-  .po-board-gutter > .po-board-splitter::before {
-    content: '';
-    position: absolute;
-    top: var(--space-2);
-    bottom: var(--space-2);
-    left: 50%;
-    width: 2px;
-    transform: translateX(-50%);
-    border-radius: var(--radius-full);
-    background: var(--outline-variant);
-  }
+/*
+ * 손잡이 모양 — 넓은 창 밖에서도 막대를 보이는 분할(ERP W/O 작업계획 `.erp-wo-adjustable-grid`)이 같은 모양을 쓰도록
+ * 미디어 질의 밖에 둔다. 막대 자체는 넓은 창에서만 보인다(`.po-board-splitter { display: none }`).
+ * `::before` 는 끄는 동안만 서는 파란 선이다 — 평소에는 카드 테두리 둘 사이에 선을 더 긋지 않는다.
+ */
+.po-board-gutter > .po-board-splitter::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--semantic-info);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
 
-  .po-board-gutter > .po-board-splitter::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 12px;
-    height: 40px;
-    transform: translate(-50%, -50%);
-    border: 1px solid var(--outline);
-    border-radius: var(--radius-full);
-    background:
-      radial-gradient(circle, var(--on-surface-variant) 1.5px, transparent 2px) center / 4px 8px
-        repeat-y,
-      var(--surface);
-    box-shadow: var(--elevation-1);
-  }
+/* 짧은 막대 손잡이. */
+.po-board-gutter > .po-board-splitter::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border-radius: var(--radius-full);
+  background: var(--pane-grip);
+  pointer-events: none;
+  transition:
+    height 0.14s ease,
+    background-color 0.12s;
+}
 
-  .po-board-gutter > .po-board-splitter:hover::before,
-  .po-board-gutter > .po-board-splitter:focus-visible::before {
-    width: 4px;
-    background: var(--semantic-info);
-  }
+.po-board-gutter > .po-board-splitter:is(:hover, :focus-visible, .is-dragging)::after {
+  height: 56px;
+  background: var(--semantic-info);
+}
 
-  .po-board-gutter > .po-board-splitter:hover::after,
-  .po-board-gutter > .po-board-splitter:focus-visible::after {
-    border-color: var(--semantic-info);
-  }
+.po-board-gutter > .po-board-splitter.is-dragging::before {
+  opacity: 1;
+}
 
-  .po-board-gutter > .po-board-splitter:focus-visible {
-    outline: none;
-  }
+/* 초점은 파랗게 길어진 막대가 보여 준다 — 16px 띠 전체를 칠하지 않는다. */
+.po-board-gutter > .po-board-splitter:focus-visible {
+  outline: none;
+}
 
-  .po-board-gutter > .po-board-splitter:focus-visible::after {
-    box-shadow: var(--focus-ring);
-  }
-
-  .po-board-gutter > .po-board-splitter:focus-visible {
-    box-shadow: var(--focus-ring);
-    outline: none;
+@media (prefers-reduced-motion: reduce) {
+  .po-board-gutter > .po-board-splitter::before,
+  .po-board-gutter > .po-board-splitter::after,
+  .inspection-height-splitter::before,
+  .inspection-height-splitter::after {
+    transition: none;
   }
 }
 
@@ -12833,12 +12851,13 @@ dd > .bom-tree-code,
   /*
    * 위아래 배치에서도 목록 | 상세 높이를 끌어 나눈다(사용자 지시 2026-10-27 · #193) — 가로 막대(`orientation="horizontal"`)
    * 를 두는 화면만이다. 비율은 `usePaneSplit` 의 `--split-upper`·`--split-lower`. 막대는 막대 자리(gutter) 안에 선다.
+   * 모양은 좌우 손잡이(짧은 막대)를 눕힌 것이다(손잡이 B안 2026-12-06).
    */
   .po-board-split.is-stacked:has(
       > .po-board-gutter > .po-board-splitter[aria-orientation='horizontal']
     ) {
     grid-template-rows:
-      minmax(0, var(--split-upper, 2fr)) var(--space-5)
+      minmax(0, var(--split-upper, 2fr)) var(--pane-gutter)
       minmax(0, var(--split-lower, 3fr));
     row-gap: 0;
   }
@@ -12854,11 +12873,14 @@ dd > .bom-tree-code,
     > .po-board-gutter
     > .po-board-splitter[aria-orientation='horizontal'] {
     position: absolute;
-    inset: 0;
+    top: 50%;
+    bottom: auto;
+    left: 0;
+    right: 0;
     display: block;
     width: auto;
-    height: auto;
-    transform: none;
+    height: var(--pane-grip-hit);
+    transform: translateY(-50%);
     cursor: row-resize;
     touch-action: none;
   }
@@ -12866,56 +12888,30 @@ dd > .bom-tree-code,
   .po-board-split.is-stacked
     > .po-board-gutter
     > .po-board-splitter[aria-orientation='horizontal']::before {
-    content: '';
-    position: absolute;
     top: 50%;
     bottom: auto;
-    left: var(--space-2);
-    right: var(--space-2);
+    left: 0;
+    right: 0;
     width: auto;
     height: 2px;
     transform: translateY(-50%);
-    border-radius: var(--radius-full);
-    background: var(--outline-variant);
   }
 
   .po-board-split.is-stacked
     > .po-board-gutter
     > .po-board-splitter[aria-orientation='horizontal']::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    bottom: auto;
-    left: 50%;
-    width: 40px;
-    height: 12px;
-    transform: translate(-50%, -50%);
-    border: 1px solid var(--outline);
-    border-radius: var(--radius-full);
-    background:
-      radial-gradient(circle, var(--on-surface-variant) 1.5px, transparent 2px) center / 8px 4px
-        repeat-x,
-      var(--surface);
-    box-shadow: var(--elevation-1);
-  }
-
-  .po-board-split.is-stacked
-    > .po-board-gutter
-    > .po-board-splitter[aria-orientation='horizontal']:hover::before,
-  .po-board-split.is-stacked
-    > .po-board-gutter
-    > .po-board-splitter[aria-orientation='horizontal']:focus-visible::before {
+    width: 36px;
     height: 4px;
-    background: var(--semantic-info);
+    transition:
+      width 0.14s ease,
+      background-color 0.12s;
   }
 
   .po-board-split.is-stacked
     > .po-board-gutter
-    > .po-board-splitter[aria-orientation='horizontal']:hover::after,
-  .po-board-split.is-stacked
-    > .po-board-gutter
-    > .po-board-splitter[aria-orientation='horizontal']:focus-visible::after {
-    border-color: var(--semantic-info);
+    > .po-board-splitter[aria-orientation='horizontal']:is(:hover, :focus-visible, .is-dragging)::after {
+    width: 56px;
+    height: 4px;
   }
 }
 
@@ -30059,12 +30055,15 @@ body.col-reordering * {
 }
 
 /*
- * 상하 배치의 가운데 가로 막대 — 끌어 목록 높이를 바꾼다(사용자 지시 2026-10-26). 좌우 배치의 세로 막대와 같은 모양
- * (가는 선 + 가운데 점 손잡이)을 눕혔다. 올리거나 초점이 오면 파랗다.
+ * 상하 배치의 가운데 가로 막대 — 끌어 목록 높이를 바꾼다(사용자 지시 2026-10-26). 좌우 손잡이(짧은 막대)를 눕힌 모양이다
+ * (손잡이 B안 2026-12-06). 자리는 틈(10px)만큼 차지하고, 잡히는 높이(16px)는 위아래 카드 가장자리에 3px 씩 겹친다.
+ * 올리거나 초점이 오면 파랗게 길어지고, 끄는 동안은 가로 파란 선이 선다.
  */
 .inspection-height-splitter {
   position: relative;
-  height: var(--space-5);
+  z-index: 2;
+  height: var(--pane-grip-hit);
+  margin-block: calc((var(--pane-gutter) - var(--pane-grip-hit)) / 2);
   cursor: row-resize;
   touch-action: none;
 }
@@ -30073,12 +30072,14 @@ body.col-reordering * {
   content: '';
   position: absolute;
   top: 50%;
-  left: var(--space-2);
-  right: var(--space-2);
+  left: 0;
+  right: 0;
   height: 2px;
   transform: translateY(-50%);
-  border-radius: var(--radius-full);
-  background: var(--outline-variant);
+  background: var(--semantic-info);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
 }
 
 .inspection-height-splitter::after {
@@ -30086,31 +30087,33 @@ body.col-reordering * {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 40px;
-  height: 12px;
+  width: 36px;
+  height: 4px;
   transform: translate(-50%, -50%);
-  border: 1px solid var(--outline);
   border-radius: var(--radius-full);
-  background:
-    radial-gradient(circle, var(--on-surface-variant) 1.5px, transparent 2px) center / 8px 4px
-      repeat-x,
-    var(--surface);
-  box-shadow: var(--elevation-1);
+  background: var(--pane-grip);
+  pointer-events: none;
+  transition:
+    width 0.14s ease,
+    background-color 0.12s;
 }
 
-.inspection-height-splitter:hover::before,
-.inspection-height-splitter:focus-visible::before {
-  height: 4px;
+.inspection-height-splitter:is(:hover, :focus-visible, .is-dragging)::after {
+  width: 56px;
   background: var(--semantic-info);
 }
 
-.inspection-height-splitter:hover::after,
-.inspection-height-splitter:focus-visible::after {
-  border-color: var(--semantic-info);
+.inspection-height-splitter.is-dragging::before {
+  opacity: 1;
 }
 
 .inspection-height-splitter:focus-visible {
   outline: none;
+}
+
+/* 막대가 틈을 맡으니 상자의 줄 간격은 없앤다 — 남겨 두면 목록과 상세 사이가 16 + 10 + 16px 로 벌어진다. */
+.po-board-split.po-board-split.is-stacked:has(> .inspection-height-splitter) {
+  row-gap: 0;
 }
 
 body.row-resizing,
@@ -38905,7 +38908,7 @@ body:has(
   align-items: start;
 }
 .erp-wo-adjustable-grid.is-side {
-  grid-template-columns: minmax(0, var(--split-left)) 12px minmax(0, var(--split-right));
+  grid-template-columns: minmax(0, var(--split-left)) var(--pane-gutter) minmax(0, var(--split-right));
 }
 .erp-wo-adjustable-grid.is-stacked {
   grid-template-columns: minmax(0, 1fr);
@@ -38981,28 +38984,26 @@ body:has(
 }
 .erp-wo-adjustable-grid > .po-board-gutter {
   position: relative;
-  width: 12px;
+  width: var(--pane-gutter);
   min-height: 100px;
 }
-/* 막대는 입고 관리와 같은 가는 선(2px)이다 — 띠로 칠하지 않는다(사용자 지시 2026-11-27). */
+/* 막대는 공용 손잡이(짧은 막대 · 손잡이 B안 2026-12-06)와 같다 — 잡히는 폭 16px 이 틈 밖으로 3px 씩 겹친다. */
 .erp-wo-adjustable-grid > .po-board-gutter > .po-board-splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: 2;
   display: block;
-  width: 12px;
-  height: 100%;
+  width: var(--pane-grip-hit);
   min-height: 100px;
+  transform: translateX(-50%);
   cursor: col-resize;
-  /* 폭 12px 안에 테두리를 넣어야 가운데 2px 만 칠해진다. */
-  box-sizing: border-box;
-  border-inline: 5px solid transparent;
-  background: var(--outline-variant);
-  background-clip: content-box;
+  touch-action: none;
 }
-/* 상하 막대는 공용 모양(가는 선 + 가운데 손잡이) 그대로 쓴다. */
+/* 상하 막대는 공용 모양 그대로, 다만 자리를 틈만큼만 — 이 상자는 칸 사이 간격이 0 이다. */
 .erp-wo-adjustable-grid > .inspection-height-splitter {
-  margin: 0;
-}
-.erp-wo-adjustable-grid > .po-board-gutter > .po-board-splitter:hover {
-  background-color: var(--semantic-info);
+  margin-block: calc((var(--pane-gutter) - var(--pane-grip-hit)) / 2);
 }
 .erp-wo-plan-workspace .erp-wo-week-table {
   min-width: max(56rem, var(--col-floor, 0px));

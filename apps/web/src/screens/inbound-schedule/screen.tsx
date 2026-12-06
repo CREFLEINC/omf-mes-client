@@ -411,6 +411,7 @@ export const InboundScheduleScreen = () => {
           label={t.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          onReset={split.reset}
           collapse={listCollapse}
         />
         {isStacked && (
@@ -418,6 +419,7 @@ export const InboundScheduleScreen = () => {
             label={messages.common.inspectionHub.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
             collapse={listCollapse}
           />
         )}

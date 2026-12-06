@@ -63,6 +63,15 @@ export const useSplitOrientation = (
       /* 저장하지 못해도 이번 화면에서는 그대로 쓴다. */
     }
   };
+  /** 막대를 두 번 누르면 정한 높이를 지워 기본 높이(CSS)로 돌아간다(사용자 선택 2026-12-06 · 손잡이 B안). */
+  const resetListHeight = (): void => {
+    setListHeight(null);
+    try {
+      window.localStorage.removeItem(heightKey);
+    } catch {
+      /* 지우지 못해도 이번 화면에서는 기본 높이로 돌아간다. */
+    }
+  };
   /** 분할 상자에 싣는다 — 상하 배치의 목록 상자가 읽는다(app.css `--stacked-list-height`). */
   const style = (
     listHeight === null ? {} : { '--stacked-list-height': `${String(listHeight)}px` }
@@ -81,6 +90,7 @@ export const useSplitOrientation = (
     change,
     listHeight,
     changeListHeight,
+    resetListHeight,
     style,
     /** 목록 제목 줄 [좌우 | 상하]에 넘길 것(`PaneCollapse.layout`). */
     control: { orientation: effective, onChange: change },
@@ -99,11 +109,14 @@ export const PaneHeightSplitter = ({
   label,
   height,
   onChange,
+  onReset,
   collapse,
 }: {
   label: string;
   height: number | null;
   onChange: (height: number) => void;
+  /** 있으면 막대를 두 번 눌러 기본 높이로 돌아간다(`useSplitOrientation().resetListHeight`). */
+  onReset?: () => void;
   /**
    * 있으면 막대 왼쪽 끝에 목록 접기 단추가 선다 — 좌우 배치 막대(`PaneSplitter`)의 단추와 같은 모양(사용자 지시 · #252).
    * 접혀 있으면 끌어도 높이를 바꾸지 않는다(목록이 없다).
@@ -122,6 +135,7 @@ export const PaneHeightSplitter = ({
       if (!(list instanceof HTMLElement) || event.button !== 0 || collapse?.collapsed === true)
         return;
       event.preventDefault();
+      const handle = event.currentTarget;
       const startY = event.clientY;
       const startHeight = list.getBoundingClientRect().height;
       const move = (moveEvent: PointerEvent): void => {
@@ -131,10 +145,16 @@ export const PaneHeightSplitter = ({
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         document.body.classList.remove('row-resizing');
+        handle.classList.remove('is-dragging');
       };
       document.body.classList.add('row-resizing');
+      /* 끄는 동안 커서가 막대를 벗어나도 강조가 꺼지지 않는다(app.css `.is-dragging`). */
+      handle.classList.add('is-dragging');
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
+    }}
+    onDoubleClick={() => {
+      if (collapse?.collapsed !== true) onReset?.();
     }}
     onKeyDown={(event) => {
       const list = event.currentTarget.parentElement?.firstElementChild;
