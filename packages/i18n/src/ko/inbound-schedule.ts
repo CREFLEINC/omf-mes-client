@@ -203,12 +203,6 @@ export const inboundSchedule = {
     listExpand: '초과분 목록 펼치기',
     /** 목록 이름 — 연결할 초과분만 보인다(연결한 것은 아직 보이지 않는다 · 사용자 결정 2026-10-27). */
     listTitle: '미연결 초과분',
-    /**
-     * 005 — 이 탭은 이전 데이터(`PER_RECEIPT`)만 다룬다. 새 흐름의 P/O 없음은 W-01-16 에서 매칭한다 — 화면에는 「새 흐름」 ·
-     * 화면 코드 같은 개발 낱말을 적지 않는다(사용자 지시 2026-11-18). 뒤에 그 화면 링크가 붙는다.
-     */
-    newFlowNotice: '입하 LOT의 P/O 없음 수량 매칭:',
-    newFlowLink: '입하/입고 작업 기록',
     table: {
       receiptNo: '입하번호',
       receiptDate: '입하일',

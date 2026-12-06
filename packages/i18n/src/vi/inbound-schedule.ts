@@ -142,8 +142,6 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     listCollapse: 'Thu gọn danh sách phần vượt',
     listExpand: 'Mở rộng danh sách phần vượt',
     listTitle: 'Phần vượt chưa liên kết',
-    newFlowNotice: 'Khớp số lượng không có P/O của LOT nhập hàng:',
-    newFlowLink: 'Nhật ký công việc nhập hàng / nhập kho',
     table: {
       receiptNo: 'Số nhập hàng',
       receiptDate: 'Ngày nhập hàng',
