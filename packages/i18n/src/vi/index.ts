@@ -176,6 +176,8 @@ import { productionWarehouseReplenishment } from './production-warehouse-repleni
 import { materialLotIssue } from './material-lot-issue';
 import { inboundWorkRecord } from './inbound-work-record';
 import { shiftManagement } from './shift-management';
+import { screenPatterns } from './screen-patterns';
+import { erpWorkOrderFlow } from './erp-work-order-flow';
 
 export const vi: Translated<Messages> = {
   ...ko,
@@ -187,6 +189,8 @@ export const vi: Translated<Messages> = {
   materialLotIssue,
   inboundWorkRecord,
   shiftManagement,
+  screenPatterns,
+  erpWorkOrderFlow,
   approvalInbox,
   approvalRoute,
   collectionChannel,

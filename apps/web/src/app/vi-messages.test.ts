@@ -151,6 +151,10 @@ const TRANSLATED = [
    *   틀린다. 부품이 늘면 이 묶음에 한 줄을 더한다.
    */
   'itemPicker',
+  /* #1908 — 목록 화면 전부의 쪽 이동 · 하단 동작 바 등 화면 구성 공용 부품. */
+  'screenPatterns',
+  /* #1908 — W-02-01 작업계획(작업함 · 처리 화면). */
+  'erpWorkOrderFlow',
 ] as const satisfies readonly (keyof Messages)[];
 
 const HANGUL = /[가-힣]/;
