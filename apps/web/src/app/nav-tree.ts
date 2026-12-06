@@ -22,6 +22,8 @@
  * 이름을 읽는 쪽에서만 드러난다. 새 항목은 `label` 과 `labelVi` 를 **함께** 적는다.
  */
 
+import { activeLocale } from '@omf-mes/i18n';
+
 import { localizedLabel, type LocalizedLabel } from '../patterns/localized-label';
 
 /**
@@ -64,7 +66,25 @@ export interface NavEntry extends LocalizedLabel {
    * 사람이 합친 뒤에 메뉴를 잃지 않게. 권한 코드가 아니라 주소다(코드는 `web-screen-catalog` 한 곳이 안다).
    */
   readonly alsoFor?: readonly string[];
+  /**
+   * **사이드바에서만** 쓰는 짧은 베트남어 이름(사용자 결정 2026-12-06 · omf-all-around#449).
+   *
+   * 사이드바 2단 이름 칸은 약 136px(배지가 서는 항목은 약 102px)이라 긴 `labelVi` 는 「…」로 잘린다.
+   * 화면 제목·탭·탐색 경로·안내 문구는 계속 `labelVi`(긴 이름)를 쓴다 — 짧은 이름은 사이드바 글자뿐이고,
+   * 전체 이름은 항목의 툴팁(`title`)과 메뉴 검색에 남는다. 없으면 `labelVi` 를 그린다. 한국어는 늘 `label`.
+   */
+  readonly sidebarLabelVi?: string;
 }
+
+/**
+ * 사이드바 항목이 **그리는** 이름 — vi 이고 `sidebarLabelVi` 가 있으면 그것, 아니면 `localizedLabel`.
+ *
+ * ⛔ 화면 제목·탭·경로에는 쓰지 않는다. 거기는 `localizedLabel`(긴 이름)이다.
+ */
+export const navSidebarLabel = (entry: NavEntry): string =>
+  activeLocale() === 'vi' && entry.sidebarLabelVi !== undefined
+    ? entry.sidebarLabelVi
+    : localizedLabel(entry);
 
 /**
  * 이름 붙은 업무 묶음. 섹션 라벨은 DS 가 `role="group"` 의 접근명으로도 쓴다.
@@ -212,6 +232,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'inventory',
         label: '자재 재고 관리',
         labelVi: 'Quản lý tồn kho vật tư',
+        sidebarLabelVi: 'Tồn kho vật tư',
       },
       /*
        * 출고 관리 — 셋 다 **출고 전표를 만든다**: 생산으로 내보내고(자재 불출) · 공급사로 되돌려
@@ -269,6 +290,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'manage_search',
         label: '물류 전표 조회·취소',
         labelVi: 'Tra cứu · hủy chứng từ logistics',
+        sidebarLabelVi: 'Chứng từ logistics',
       },
     ],
   },
@@ -293,6 +315,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'troubleshoot',
         label: '검사 조회·판정',
         labelVi: 'Tra cứu · đánh giá kiểm tra',
+        sidebarLabelVi: 'Kiểm tra',
         tabs: [
           {
             to: '/logistics/iqc-inspection',
@@ -321,6 +344,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'rule_settings',
         label: '검사 기준 관리',
         labelVi: 'Quản lý tiêu chuẩn kiểm tra',
+        sidebarLabelVi: 'Tiêu chuẩn kiểm tra',
       },
       /*
        * 품질 코드 관리 — 검사 판정 때 고르는 코드 목록(불량·원인코드 · 판정 유형 코드)을 한 묶음으로(사용자 지시 2026-10-29 · omf-all-around#208).
@@ -332,6 +356,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'report',
         label: '품질 코드 관리',
         labelVi: 'Quản lý mã chất lượng',
+        sidebarLabelVi: 'Mã chất lượng',
         tabs: [
           /*
            * 불량·원인코드 화면 안 하위 탭(불량코드 · 원인코드 · 공정 매핑)을 탭 막대 한 줄로 폈다(사용자 지시 · #208).
@@ -357,6 +382,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         // 「검사 결과 조회」 → 「검사 실적·결과」(사용자 지시 2026-11-02 · #217)
         label: '검사 실적·결과',
         labelVi: 'Tra cứu kết quả kiểm tra',
+        sidebarLabelVi: 'Kết quả kiểm tra',
         tabs: [
           {
             to: '/quality/inspection-results',
@@ -459,6 +485,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'timeline',
         label: '자재 기준 생산 추적',
         labelVi: 'Truy vết sản xuất theo vật tư',
+        sidebarLabelVi: 'Truy vết theo vật tư',
       },
       {
         to: '/production/product-trace',
@@ -466,6 +493,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'manage_search',
         label: '제품 기준 역추적',
         labelVi: 'Truy vết ngược theo sản phẩm',
+        sidebarLabelVi: 'Truy ngược theo SP',
       },
       /* W-02-05 — 진행을 본 뒤 닫는다. 생산 흐름의 끝이다. */
       {
@@ -492,12 +520,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'assignment',
         label: '출하작업지시 생성',
         labelVi: 'Import lệnh xuất hàng · tạo lệnh sản xuất',
+        sidebarLabelVi: 'Tạo lệnh xuất hàng',
       },
       {
         to: '/shipment/shipment-schedule',
         icon: 'event_note',
         label: '출하 예정 목록',
         labelVi: 'Danh sách kế hoạch xuất hàng',
+        sidebarLabelVi: 'Kế hoạch xuất hàng',
         /*
          * 피처 012 T064 · FR-024 — 「출하 취소(송신 전)」(W-04-12)만 가진 역할도 이 화면에서 취소 · 확정을 한다.
          * 역할 저장값을 바꾸지 않고 메뉴를 세운다.
@@ -523,6 +553,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'inventory',
         label: '제품 재고 관리',
         labelVi: 'Quản lý tồn kho thành phẩm',
+        sidebarLabelVi: 'Tồn kho thành phẩm',
         alsoFor: ['/shipment/stock-reinstatements'],
       },
       /*
@@ -570,6 +601,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'notifications',
         label: '알림센터',
         labelVi: 'Trung tâm thông báo',
+        sidebarLabelVi: 'Hộp thông báo',
       },
       /* W-CO-04 — 알림센터가 받는 자리이고 이쪽이 보내는 자리다. */
       {
@@ -577,6 +609,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'campaign',
         label: '공지·전달',
         labelVi: 'Thông cáo · truyền đạt',
+        sidebarLabelVi: 'Thông cáo',
       },
     ],
   },
@@ -603,6 +636,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'category',
         label: '품목·BOM 정보',
         labelVi: 'Thông tin mặt hàng · BOM',
+        sidebarLabelVi: 'Mặt hàng · BOM',
         tabs: [
           { to: '/master-data/item-extended-attrs', label: '품목', labelVi: 'Mặt hàng' },
           { to: '/master-data/item-boms', label: 'BOM', labelVi: 'BOM' },
@@ -617,6 +651,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'account_tree',
         label: '라우팅 관리',
         labelVi: 'Quản lý lộ trình công đoạn',
+        sidebarLabelVi: 'Lộ trình công đoạn',
         tabs: [
           { to: '/master-data/routing', label: '라우팅', labelVi: 'Lộ trình công đoạn' },
           { to: '/master-data/processes', label: '공정 관리', labelVi: 'Quản lý công đoạn' },
@@ -638,6 +673,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'precision_manufacturing',
         label: '생산라인 관리',
         labelVi: 'Quản lý dây chuyền sản xuất',
+        sidebarLabelVi: 'Dây chuyền sản xuất',
       },
       /* ⭐ 툴·금형 — 캐비티 수는 툴 마스터가, 환산 비율은 타발수 환산이 갖는 **한 계산의 두 입력**이다. */
       {
@@ -667,6 +703,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'straighten',
         label: '계측기 마스터',
         labelVi: 'Dữ liệu gốc thiết bị đo',
+        sidebarLabelVi: 'Thiết bị đo',
       },
       /*
        * 창고·위치 — 창고·Location → 창고 배치도(위치를 도면에 얹음).
@@ -699,6 +736,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'calendar_month',
         label: '작업 캘린더 설정',
         labelVi: 'Thiết lập lịch làm việc',
+        sidebarLabelVi: 'Lịch làm việc',
       },
       /* W-06-26 교대 관리(omf-all-around#318) — 공장별 주간·야간 교대 시간. 생산계획·작업 시간 판정이 쓰는 기준이다. */
       {
@@ -746,6 +784,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'sync_alt',
         label: 'ERP 연동 현황·이력',
         labelVi: 'Tình trạng · lịch sử liên kết ERP',
+        sidebarLabelVi: 'Liên kết ERP',
         tabs: [
           {
             to: '/master-data/integration-sync',
@@ -775,6 +814,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'manage_accounts',
         label: '사용자 역할 권한 관리',
         labelVi: 'Quản lý người dùng · vai trò · quyền',
+        sidebarLabelVi: 'Người dùng · quyền',
       },
       /* W-06-15 — 승인자를 정할 수 있게 된 다음에 결재선을 세운다. */
       {
@@ -782,6 +822,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'approval',
         label: '결재선 정의',
         labelVi: 'Định nghĩa luồng phê duyệt',
+        sidebarLabelVi: 'Luồng phê duyệt',
       },
       /* W-CO-11 — 결재선처럼 **누가 받을지**를 관리자가 정한다. 그래서 결재선 바로 뒤다. */
       {
@@ -789,6 +830,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'notifications_active',
         label: '알림 수신자 설정',
         labelVi: 'Thiết lập người nhận thông báo',
+        sidebarLabelVi: 'Nơi nhận thông báo',
       },
       /* W-CO-14 — 인계 작업(피처 002)의 담당자. 「알림」 묶음이 없어 W-CO-11 바로 다음 줄이다(확정 2026-10-27). */
       {
@@ -796,6 +838,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'assignment_ind',
         label: '인계작업 알림 설정',
         labelVi: 'Thiết lập thông báo công việc bàn giao',
+        sidebarLabelVi: 'Thông báo bàn giao',
       },
       /* W-CO-12 — 알림이 «어디로» 나가는지. 받을 사람을 정한 다음이다(001). */
       {
@@ -803,6 +846,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'link',
         label: '알림 연결 설정',
         labelVi: 'Thiết lập kết nối thông báo',
+        sidebarLabelVi: 'Kết nối thông báo',
       },
       /* W-CO-13 — 나간 결과를 본다. 연결 설정 다음이다(001). */
       {
@@ -810,6 +854,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'history',
         label: '알림 발송 이력',
         labelVi: 'Lịch sử gửi thông báo',
+        sidebarLabelVi: 'Lịch sử thông báo',
       },
       {
         to: '/master-data/common-code',
@@ -817,6 +862,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'list_alt',
         label: '공통코드·조직·작업자',
         labelVi: 'Mã chung · tổ chức · nhân viên',
+        sidebarLabelVi: 'Mã · tổ chức · NV',
       },
       /* W-CO-15 — 출고 작업일을 셀 공장별 주간 근무일(피처 003). 공통코드·조직·작업자 다음 줄이다(검토 7 확정 2026-11-03). */
       {
@@ -824,6 +870,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'event_available',
         label: '공장 근무일 설정',
         labelVi: 'Thiết lập ngày làm việc nhà máy',
+        sidebarLabelVi: 'Ngày làm việc xưởng',
       },
       /* W-CO-06 — 단말은 시스템 관리의 자원이다. */
       {
@@ -831,6 +878,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: 'tablet_android',
         label: '단말 관리',
         labelVi: 'Quản lý thiết bị đầu cuối',
+        sidebarLabelVi: 'Thiết bị đầu cuối',
       },
     ],
   },
