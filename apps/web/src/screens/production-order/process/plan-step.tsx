@@ -889,15 +889,10 @@ export const PlanStep = ({
                 </div>
               ))}
             </dl>
-            {/* 보기 · 배치 전환은 수량 칸과 같은 줄 오른쪽 끝(사용자 지시 2026-12-02). */}
-            {viewInSummary && viewSwitch && (
-              <div className="erp-wo-plan-progress-view">{viewSwitch}</div>
-            )}
           </div>
         )}
         {!hideTools && (
           <PlanCreationTools
-            viewControl={viewInSummary ? undefined : viewSwitch}
             context={
               hideTotals &&
               distributionCycle !== undefined && (
@@ -1004,7 +999,6 @@ export const PlanStep = ({
           </ul>
         </AlertBanner>
       )}
-      {hideTools && viewSwitch}
       <AdjustableLayout
         storageKey="omf-mes:work-planning:plan-layout"
         label="생산계획"
@@ -1092,10 +1086,14 @@ export const PlanStep = ({
                 >
                   ›
                 </Button>
+                {viewSwitch}
               </div>
             </div>
           ) : (
-            <h2 className="section-title erp-wo-plan-board-title">{ui.gridHeading}</h2>
+            <div className="erp-wo-week-heading">
+              <h2 className="section-title erp-wo-plan-board-title">{ui.gridHeading}</h2>
+              {viewSwitch && <div className="erp-wo-week-actions">{viewSwitch}</div>}
+            </div>
           )}
           {/*
            * 제목 아래 줄 — 품목코드 · 품목명을 이름표와 함께 굵게(사용자 지시 2026-12-02 「강조 · 명시적으로」), 오른쪽 끝에

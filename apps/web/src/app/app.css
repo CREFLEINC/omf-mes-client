@@ -47566,6 +47566,13 @@ main > .pane.notification-center-pane {
     var(--surface-container-low);
   vertical-align: middle;
 }
+/* 빗금 칸이 오늘이면 빗금 바탕도 오늘 파랑(사용자 지시 2026-12-06). */
+.erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-holiday-day.is-today,
+.erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-past-day.is-today {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 7px, var(--outline-variant) 7px 8px),
+    var(--semantic-info-container);
+}
 .erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-holiday-day > .erp-wo-holiday-day-label {
   margin: 0;
   color: var(--on-surface-variant);
@@ -47637,6 +47644,8 @@ main > .pane.notification-center-pane {
   white-space: nowrap;
 }
 .erp-wo-plan-facts-table td {
+  /* 값 칸은 흰 바탕(사용자 지시 2026-12-06). */
+  background: var(--surface);
   color: var(--on-surface);
   font-weight: 500;
   word-break: keep-all;
@@ -49648,6 +49657,11 @@ dialog.stock-adjust-dialog [class*='_listbox_'] {
     repeating-linear-gradient(135deg, transparent 0 5px, var(--outline-variant) 5px 6px),
     var(--surface-container-low);
 }
+.erp-wo-month-table tbody td.is-today:is(.is-holiday, .is-past) {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 5px, var(--outline-variant) 5px 6px),
+    var(--semantic-info-container);
+}
 .erp-wo-month-table .is-week-start {
   border-left: 2px solid var(--outline);
 }
@@ -50001,7 +50015,8 @@ td:hover > .erp-wo-slot-add,
   font-size: 14px;
 }
 /* 자동 분배 알림의 [균등 분배]는 알림 문장 끝(같은 줄 오른쪽)에 둔다(사용자 지시 2026-12-03). */
-.erp-wo-distribution-dialog [role='alert'] [class*='_content_']:has(> [class*='_action_']) {
+/* 생산계획 단계 알림(계획일 지남 등)의 단추도 같은 줄 오른쪽(사용자 지시 2026-12-06). */
+:is(.erp-wo-distribution-dialog, .erp-wo-plan-workspace) :is([role='alert'], [role='status']) [class*='_content_']:has(> [class*='_action_']) {
   display: flex;
   flex-direction: row;
   flex: 1 1 auto;
@@ -50009,8 +50024,8 @@ td:hover > .erp-wo-slot-add,
   gap: var(--space-3);
   min-width: 0;
 }
-.erp-wo-distribution-dialog
-  [role='alert']
+:is(.erp-wo-distribution-dialog, .erp-wo-plan-workspace)
+  :is([role='alert'], [role='status'])
   [class*='_content_']:has(> [class*='_action_'])
   > [class*='_title_'] {
   flex: 1 1 0;
@@ -50018,7 +50033,7 @@ td:hover > .erp-wo-slot-add,
   margin: 0;
   text-align: left;
 }
-.erp-wo-distribution-dialog [role='alert'] [class*='_content_'] > [class*='_action_'] {
+:is(.erp-wo-distribution-dialog, .erp-wo-plan-workspace) :is([role='alert'], [role='status']) [class*='_content_'] > [class*='_action_'] {
   flex: none;
   margin: 0;
 }

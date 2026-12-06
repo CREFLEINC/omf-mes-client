@@ -63,9 +63,11 @@ export const AdjustableLayout = ({
     }
   });
   const [toolsTarget, setToolsTarget] = useState<HTMLElement | null>(null);
+  /* 자리(보기 전환 옆)는 보기를 바꾸면 새로 그려진다 — 그릴 때마다 다시 찾는다(같으면 상태는 그대로). */
   useLayoutEffect(() => {
-    setToolsTarget(toolsTargetId ? document.getElementById(toolsTargetId) : null);
-  }, [toolsTargetId]);
+    const next = toolsTargetId ? document.getElementById(toolsTargetId) : null;
+    setToolsTarget((current) => (current === next ? current : next));
+  });
   const split = usePaneSplit(`${storageKey}:ratio`, ratio);
   const height = useSplitOrientation(`${storageKey}:height`);
   /* 좌우로 설 만큼 넓은가 — 재지 못하면(폭 0) 넓다고 본다. 요소가 새로 그려져도 다시 잰다(`useObservedWidth`). */
@@ -90,6 +92,7 @@ export const AdjustableLayout = ({
       {/* 배치 전환은 보기 전환과 같은 공용 붙임 단추(사용자 결정 2026-12-02 「A」). */}
       <Segmented
         label={`${label} 배치`}
+        iconOnly
         options={[
           /* 묶음 이름이 「… 배치」라 칸은 「좌우」 · 「상하」만(사용자 지시 2026-12-02). */
           { value: 'side', label: '좌우', icon: 'view_column_2' },

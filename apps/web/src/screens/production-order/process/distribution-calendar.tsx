@@ -11,6 +11,13 @@ import { changeoverTag } from './distribution-summary';
 import { formatShortDate } from '../../../patterns/date-display';
 import type { DistributionCell } from './segmented-distribution-model';
 
+/** 「2026-12-08」 + n 일 — 날짜만 다루므로 UTC 로 센다. */
+const addDays = (date: string, days: number) => {
+  const next = new Date(`${date}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next.toISOString().slice(0, 10);
+};
+
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const DAYS_PER_PAGE = 7;
 
@@ -78,6 +85,16 @@ export const DistributionCalendar = ({
   const [page, setPage] = useState(0);
   const current = Math.min(page, pages - 1);
   const visible = dates.slice(current * DAYS_PER_PAGE, (current + 1) * DAYS_PER_PAGE);
+  /*
+   * 분배 기간이 7일보다 짧아도 표를 창 폭으로 늘리지 않는다 — 기간 뒤 날짜를 빈 칸으로 채워 늘 7칸(사용자 지시 2026-12-06).
+   */
+  const filler = visible.length
+    ? Array.from({ length: DAYS_PER_PAGE - visible.length }, (_, index) =>
+        addDays(visible.at(-1)!, index + 1),
+      )
+    : [];
+  const fillerDates = new Set(filler);
+  const shown = [...visible, ...filler];
   /*
    * 보이지 않는 앞 · 뒤 주에 분배 수량이 있으면 그쪽 화살표를 파랗게 채운다 — 다음 쪽에도 값이 있다는 표시(사용자 지시
    * 2026-12-02 「화살표 색을 확실히 눈에 띄게」).
@@ -157,7 +174,7 @@ export const DistributionCalendar = ({
           <colgroup>
             <col className="dist-calendar-line-col" />
             <col className="dist-calendar-label-col" />
-            {visible.map((date) => (
+            {shown.map((date) => (
               <col key={date} />
             ))}
           </colgroup>
@@ -165,12 +182,16 @@ export const DistributionCalendar = ({
             <tr>
               <th scope="col">생산 라인</th>
               <th scope="col">교대</th>
-              {visible.map((date) => (
+              {shown.map((date) => (
                 <th
                   key={date}
                   scope="col"
                   className={
-                    holidayDates.has(date) || weekday(date) === '일' ? 'is-rest' : undefined
+                    fillerDates.has(date)
+                      ? 'is-outside'
+                      : holidayDates.has(date) || weekday(date) === '일'
+                        ? 'is-rest'
+                        : undefined
                   }
                 >
                   <time dateTime={date}>
@@ -186,7 +207,7 @@ export const DistributionCalendar = ({
              * 편성과 같게(사용자 지시 2026-12-02).
              */
             const mergedHolidays = new Set(
-              visible.filter(
+              shown.filter(
                 (date) =>
                   line.shifts.length > 1 &&
                   line.shifts.every((shift) => {
@@ -217,7 +238,7 @@ export const DistributionCalendar = ({
                     <th scope="row">
                       <span>{shift.label}</span>
                     </th>
-                    {visible.map((date) => {
+                    {shown.map((date) => {
                       if (mergedHolidays.has(date))
                         return index === 0 ? (
                           <td
@@ -320,14 +341,18 @@ export const DistributionCalendar = ({
               <th scope="row" colSpan={2}>
                 일 합계
               </th>
-              {visible.map((date) => (
-                <td key={date}>
-                  {/* 숫자는 오른쪽 — 화면 공용 칸 정렬(왼쪽 · !important)을 피해 안쪽 글에 건다. */}
-                  <span className="dist-calendar-total">
-                    {formatQty(dayTotal(date))} {unit}
-                  </span>
-                </td>
-              ))}
+              {shown.map((date) =>
+                fillerDates.has(date) ? (
+                  <td key={date} className="is-outside" />
+                ) : (
+                  <td key={date}>
+                    {/* 숫자는 오른쪽 — 화면 공용 칸 정렬(왼쪽 · !important)을 피해 안쪽 글에 건다. */}
+                    <span className="dist-calendar-total">
+                      {formatQty(dayTotal(date))} {unit}
+                    </span>
+                  </td>
+                ),
+              )}
             </tr>
           </tfoot>
         </table>

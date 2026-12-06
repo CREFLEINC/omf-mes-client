@@ -100,6 +100,20 @@ const Grid = ({
       const codeWidth = code?.getBoundingClientRect().width ?? 104;
       const nameWidth = name?.getBoundingClientRect().width ?? 180;
       element.style.setProperty('--revision-code-width', `${codeWidth}px`);
+      /*
+       * BOM 구성 · Routing 의 코드 · 이름 열은 같은 폭(사용자 지시 2026-12-06) — 두 표가 함께 선 칸에 넓은 쪽 폭을 적어 두고,
+       * 두 표의 열이 그 폭보다 좁아지지 않게 한다(열 폭은 줄지 않고 넓은 쪽으로만 맞춘다).
+       */
+      const host = element.parentElement?.closest<HTMLElement>('.erp-wo-master-details');
+      if (host && codeWidth > 0 && nameWidth > 0) {
+        for (const [key, width] of [
+          ['--revision-code-min', codeWidth],
+          ['--revision-name-min', nameWidth],
+        ] as const) {
+          const current = Number.parseFloat(host.style.getPropertyValue(key)) || 0;
+          if (width > current + 0.5) host.style.setProperty(key, `${Math.ceil(width)}px`);
+        }
+      }
       if (element.clientWidth > 0)
         element.dataset.freezeName = String(codeWidth + nameWidth + 80 <= element.clientWidth);
     };
@@ -131,7 +145,17 @@ const Grid = ({
           <caption className="visually-hidden">{label}</caption>
           <colgroup>
             {resized.columns.map((column, index) => (
-              <col key={index} style={{ width: column.width }} />
+              <col
+                key={index}
+                style={{
+                  width:
+                    index === 0
+                      ? `max(${column.width}, var(--revision-code-min, 0px))`
+                      : index === 1
+                        ? `max(${column.width}, var(--revision-name-min, 0px))`
+                        : column.width,
+                }}
+              />
             ))}
           </colgroup>
           <thead>

@@ -18,6 +18,7 @@ export const PlanViewSwitch = ({
   <div className="erp-wo-plan-view-switch">
     <Segmented
       label={t.views}
+      iconOnly
       options={[
         { value: 'week', label: t.week, icon: 'calendar_month' },
         { value: 'grid', label: t.grid, icon: 'view_list' },
