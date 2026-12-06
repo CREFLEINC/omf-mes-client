@@ -17,7 +17,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     queryPlaceholder: 'Mã · tên mặt hàng, số IL',
   },
   views: {
-    label: 'Chế độ xem',
+    label: 'Trạng thái',
     ready: 'Chờ duyệt chốt',
     prog: 'Đang xử lý',
     final: 'Chốt cuối cùng',
@@ -101,6 +101,8 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       matched: 'Khớp P/O',
       goods: 'Nhập kho',
       unallocated: (qty: string) => `Không P/O ${qty}`,
+      ok: 'Số lượng khớp',
+      mismatch: 'Cần kiểm tra số lượng',
     },
     lotsLabel: 'Bảng LOT quản lý vật tư',
     lotColumns: {

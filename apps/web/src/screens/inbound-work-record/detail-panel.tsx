@@ -101,6 +101,10 @@ const CheckLine = ({ detail, action }: { detail: WorkRecordDetail; action: React
       aria-label={td.check.label}
       data-state={ok ? 'ok' : 'mismatch'}
     >
+      <span className="iwr-check-state">
+        <Icon name={ok ? 'check_circle' : 'error'} size={20} aria-hidden />
+        {ok ? td.check.ok : td.check.mismatch}
+      </span>
       <span>
         {td.check.received} <strong>{formatQty(detail.receivedQty)}</strong>
       </span>
@@ -211,7 +215,6 @@ const DetailBody = ({
     view === 'final' ? null : (
       <span className="iwr-check-action">
         <Button
-          size="sm"
           disabled={view !== 'ready' || editing}
           /* 진행 중이면 꺼진 까닭은 아래 막힘 알림이다(C-4). */
           aria-describedby={view === 'prog' ? blockedId : undefined}

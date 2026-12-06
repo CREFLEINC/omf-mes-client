@@ -33,7 +33,8 @@ export const inboundWorkRecord = {
     queryPlaceholder: '품목 코드·이름 또는 IL 번호를 입력하세요',
   },
   views: {
-    label: '보기',
+    /** 조회 줄 칸 이름 — 「보기」에서 바꿈(사용자 지시 2026-12-06). */
+    label: '상태',
     ready: '마감 승인 대기',
     prog: '진행',
     final: '최종 마감',
@@ -122,6 +123,9 @@ export const inboundWorkRecord = {
       matched: 'P/O 매칭',
       goods: '입고',
       unallocated: (qty: string) => `P/O 없음 ${qty}`,
+      /** 줄 머리 — 숫자 셋이 맞으면 「수량 일치」, 어긋나면 「수량 확인 필요」. */
+      ok: '수량 일치',
+      mismatch: '수량 확인 필요',
     },
     lotsLabel: '자재 관리 LOT 표',
     lotColumns: {

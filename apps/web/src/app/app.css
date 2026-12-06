@@ -40113,6 +40113,11 @@ body:has(
  * 공급사 · 품목/입하 LOT 칸은 좁게(사용자 지시 2026-12-06) — 공용 참조 선택 칸 폭(24rem)과 찾기 칸 20rem 이 조회 줄을 넓게
  * 차지했다. 고른 공급사 이름이 길면 선택 칸이 글자를 줄인다. 찾기 칸은 13px 흐린 문구(약 224px)가 다 드는 폭이다.
  */
+/* 「상태」 칸 — 선택지(「마감 승인 대기」 등)가 다 드는 폭으로 줄인다(사용자 지시 2026-12-06, 공용 176px 보다 좁게). */
+.filter-bar.iwr-filter-bar > .field-cell.iwr-view:has(> * > [role='combobox']) {
+  width: 9.5rem;
+  max-width: 9.5rem;
+}
 .iwr-filter-bar > .field-cell.iwr-supplier {
   --reference-select-width: 16rem;
 }
@@ -40180,6 +40185,12 @@ body:has(
 
 .iwr-drawer-body .iwr-table td {
   padding: 10px var(--space-3);
+  /* 줄 바탕은 입하 LOT 목록의 홀수 줄과 같게(사용자 지시 2026-12-06) — 그대로 두면 구획의 회색이 비쳤다. */
+  background: var(--surface);
+}
+
+.iwr-drawer-body .iwr-table .iwr-total-row > td {
+  background: var(--surface-container-low);
 }
 
 .iwr-drawer-body .iwr-table .iwr-code {
@@ -40320,20 +40331,39 @@ body:has(
   }
 }
 
-/* 마감 점검 줄 — 입하 = P/O 매칭 = 입고 + [최종 마감](사용자 결정 2026-12-06 안 B). 어긋나면 노란 바탕, 어긋난 숫자만 빨강. */
+/*
+ * 마감 점검 줄 — 입하 = P/O 매칭 = 입고 + [최종 마감](사용자 결정 2026-12-06 안 B). 「눈에 안 띈다」(같은 날)로 키웠다 —
+ * 테두리 · 상태 아이콘과 글 · 숫자 16px · 보통 크기 단추. 어긋나면 노란 바탕 · 노란 테두리, 어긋난 숫자만 빨강.
+ */
 .iwr-check {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--semantic-success);
   border-radius: var(--radius-md);
   background: var(--semantic-success-container);
-  font: var(--type-label-lg);
+  font: var(--type-title-sm);
 }
 
 .iwr-check[data-state='mismatch'] {
+  border-color: var(--semantic-warning);
   background: var(--semantic-warning-container);
+}
+
+.iwr-check-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-inline-end: var(--space-3);
+  border-inline-end: 1px solid var(--outline-variant);
+  color: var(--semantic-success-text);
+  font-weight: 700;
+}
+
+.iwr-check[data-state='mismatch'] .iwr-check-state {
+  color: var(--on-semantic-warning-container);
 }
 
 .iwr-check strong[data-invalid] {
@@ -40343,6 +40373,10 @@ body:has(
 .iwr-check-eq,
 .iwr-check-note {
   color: var(--on-surface-variant);
+}
+
+.iwr-check-note {
+  font: var(--type-body-sm);
 }
 
 .iwr-check-action {
