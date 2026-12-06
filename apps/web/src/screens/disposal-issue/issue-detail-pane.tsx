@@ -75,11 +75,12 @@ export const IssueDetailPane = ({ issue, warehouseName }: IssueDetailPaneProps) 
      * 값 표기다 — 폼 컨트롤을 잠그지 않는다(배치 규범 3). `role="group"`을 명시해
      * 제목줄 전체가 하나의 이름을 갖게 한다.
      */
-    <div role="group" aria-label={t.issueSummary.label}>
-      <dl className="filter-bar">
+    /* 이름표 | 값 격자 표 — 입고 관리 발주 머리와 같은 모양(사용자 지시 2026-12-06). */
+    <div className="bom-parent-box inbound-head" role="group" aria-label={t.issueSummary.label}>
+      <dl className="bom-parent-grid">
         {summary.map((item) => (
-          <div className="field-cell" key={item.key}>
-            <dt className="field-label">{item.label}</dt>
+          <div key={item.key}>
+            <dt>{item.label}</dt>
             <dd>{item.value}</dd>
           </div>
         ))}

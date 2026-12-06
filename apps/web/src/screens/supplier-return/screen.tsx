@@ -1273,17 +1273,17 @@ export const SupplierReturnScreen = () => {
           label: `${t.panes.lines} · ${t.panes.form}`,
           bare: true,
           content: (
-            <>
-              <section className="pane" aria-label={t.panes.lines}>
-                {detailPane()}
-              </section>
+            /* 한 상자 — 머리 표 · 라인 표 · 반품 정보 · 결과를 입고 관리 상세처럼 한 상자 안에 잇는다(사용자 지시 2026-12-06). */
+            <section className="pane outbound-detail">
+              <section aria-label={t.panes.lines}>{detailPane()}</section>
 
               {/*
                * 반품 정보는 **라인 표가 그려지는 조건과 같은 조건**으로 연다 — 갈리면 표는 없는데
                * 폼만 있는 상태가 생기고, 사용자는 무엇에 대한 입력인지 모른 채 값을 넣는다.
                */}
               {returnTarget !== null && (
-                <section className="pane" aria-label={t.panes.form}>
+                <section className="outbound-detail-part" aria-label={t.panes.form}>
+                  <h3 className="outbound-detail-title">{t.panes.form}</h3>
                   {returnPane(returnTarget)}
                 </section>
               )}
@@ -1294,7 +1294,7 @@ export const SupplierReturnScreen = () => {
                * 붙이면 두 번 읽힌다.
                */}
               {result !== null && (
-                <section className="pane">
+                <section className="outbound-detail-part">
                   <ResultPane
                     result={result}
                     lines={resultLines}
@@ -1302,7 +1302,7 @@ export const SupplierReturnScreen = () => {
                   />
                 </section>
               )}
-            </>
+            </section>
           ),
         }}
       />

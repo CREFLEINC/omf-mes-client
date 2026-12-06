@@ -2019,7 +2019,7 @@ export const DisposalIssueScreen = () => {
                * 둘뿐이고(실측) **403이 없다** — 만들면 닿을 수 없는 가지가 된다. 네트워크 끊김은
                * 골격이 서 있는 동안 화면이 조용히 기다리고, 사용자가 「다시 조회」로 되살린다.
                */}
-              <section className="pane" aria-label={t.panes.lines}>
+              <section className="pane outbound-detail" aria-label={t.panes.lines}>
                 {hasNotFoundNotice && selectedReceiptId === null && (
                   <EmptyState
                     size="sm"
@@ -2084,6 +2084,7 @@ export const DisposalIssueScreen = () => {
                      * 이유는 선택칸이 여럿이라 창에 넣으면 펼침 목록이 잘리는 결함(`omf-mes#45`)에
                      * 걸리기 때문이다. 고칠 수 없는 결함은 **걸릴 자리를 만들지 않는 것**으로 피한다.
                      */}
+                    <h3 className="outbound-detail-title">{t.form.label}</h3>
                     <DisposalForm
                       values={disposalDraft}
                       codeOptions={codeOptions}
@@ -2377,6 +2378,7 @@ export const DisposalIssueScreen = () => {
         }}
         detail={{
           label: t.panes.historyDetail,
+          className: 'outbound-detail',
           content: (
             <>
               {/* 아래 구획 — 미선택·404·그 밖의 실패·로딩·정상의 다섯 갈래다. */}

@@ -50957,3 +50957,39 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   display: flex;
   margin-left: auto;
 }
+
+/*
+ * 공급사 반품 · 폐기 품의 상세 — 입고 관리 상세와 같은 짜임(사용자 지시 2026-12-06): 격자 머리 표 · 목록 표 생김새의 라인 표 ·
+ * 그 아래 입력 묶음을 한 상자에 잇는다. 라인 표 머리줄은 옅은 회색 띠 · 칸은 한 줄(넘치면 표 안에서 가로로 민다).
+ */
+.outbound-detail .wide-table th {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.outbound-detail .wide-table td {
+  padding: 6px var(--space-3);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.outbound-detail .wide-table td .field-note {
+  white-space: normal;
+}
+
+.outbound-detail > .bom-parent-box,
+.outbound-detail > section > .bom-parent-box {
+  margin-bottom: var(--space-3);
+}
+
+.outbound-detail-title {
+  margin: var(--space-4) 0 var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--outline-variant);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+}
