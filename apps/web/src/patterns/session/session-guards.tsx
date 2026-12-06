@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 
-import { LOGIN_PATH, resolveReturnPath, type SessionRedirectState } from './return-path';
+import { LOGIN_PATH, resolveSignedInPath, type SessionRedirectState } from './return-path';
 import { useSession } from './session-context';
 
 const t = messages.session;
@@ -106,9 +106,13 @@ export const GuestOnly = ({ children }: { children: ReactNode }) => {
   /*
    * 이미 로그인한 사람이 주소창으로 `/login`을 열었을 때다. 로그인 화면을 보이면 자기가
    * 로그인된 줄 모르고 자격을 한 번 더 친다.
+   *
+   * ⭐ **로그인 화면이 막 로그인시킨 순간에도 여기를 지난다**(#1903). 세션이 담기는 렌더에서 라우터는
+   * 아직 `/login` 을 그리고 있어, 여기서 건 이동이 로그인 화면의 이동을 덮어쓴다. 그래서 갈 곳을
+   * 로그인 화면과 같은 함수로 정한다 — 비밀번호를 바꿔야 하는 사람이 첫 화면으로 새지 않게.
    */
   if (status === 'authenticated' && session !== null)
-    return <Navigate to={resolveReturnPath(location.state, session.userId)} replace />;
+    return <Navigate to={resolveSignedInPath(location.state, session)} replace />;
 
   return children;
 };

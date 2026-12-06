@@ -20,6 +20,7 @@ export {
   PASSWORD_CHANGE_PATH,
   readReturnPath,
   resolveReturnPath,
+  resolveSignedInPath,
   type SessionRedirectState,
 } from './return-path';
 export { useSignOut, type SignOutAction } from './use-sign-out';

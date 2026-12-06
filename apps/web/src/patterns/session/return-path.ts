@@ -87,3 +87,25 @@ export const resolveReturnPath = (state: unknown, signedInUserId: number): strin
 
   return owner === null || owner === signedInUserId ? path : HOME_PATH;
 };
+
+/**
+ * 로그인해 있는 사람이 **로그인 화면을 떠나 갈 곳** — 로그인 화면과 그 라우트의 가드(`GuestOnly`)가
+ * 함께 쓴다.
+ *
+ * ⭐ **두 자리가 같은 답을 내야 한다**(omf-mes-client#1903 재발). 로그인에 성공하면 화면이 이동을
+ * 걸고, 같은 순간 세션이 담기면서 가드도 「이미 로그인한 사람」으로 보고 자기 이동을 건다.
+ * 라우터의 위치 갱신이 세션 갱신보다 늦게 그려지므로 **가드의 이동이 나중에 걸려 이긴다.**
+ * 그래서 화면만 비밀번호 변경으로 보내면 가드가 첫 화면으로 덮어쓴다 — 갈 곳을 한 자리에서 정한다.
+ *
+ * - `mustChangePassword` 가 true 면 비밀번호 변경(W-CO-10). 계약 `Session.mustChangePassword` 가
+ *   「true면 화면은 곧바로 비밀번호 변경으로 보낸다」로 정했다. 돌아갈 주소보다 앞선다.
+ * - 아니면 지금까지와 같다(`resolveReturnPath`).
+ *
+ * ⚠ **보내기만 한다.** 바꾸기 전까지 다른 화면을 막는 겹은 없다 — 서버도 막지 않아 화면만 막으면
+ * 우회되므로, 막을지는 서버 가드와 함께 따로 정한다.
+ */
+export const resolveSignedInPath = (
+  state: unknown,
+  session: { userId: number; mustChangePassword: boolean },
+): string =>
+  session.mustChangePassword ? PASSWORD_CHANGE_PATH : resolveReturnPath(state, session.userId);

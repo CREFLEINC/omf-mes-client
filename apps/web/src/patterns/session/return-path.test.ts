@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { HOME_PATH, readReturnPath, resolveReturnPath } from './return-path';
+import {
+  HOME_PATH,
+  PASSWORD_CHANGE_PATH,
+  readReturnPath,
+  resolveReturnPath,
+  resolveSignedInPath,
+} from './return-path';
 
 describe('readReturnPath — 돌아갈 수 있는 주소만 꺼낸다', () => {
   it('앱 안의 주소는 그대로 꺼낸다', () => {
@@ -94,5 +100,40 @@ describe('resolveReturnPath — 보던 사람이 다르면 첫 화면으로(omf-
     expect(resolveReturnPath({ from: '/system/users-roles', userId: '8102' }, SIGNED_IN)).toBe(
       '/system/users-roles',
     );
+  });
+});
+
+/**
+ * 로그인 화면과 그 라우트의 가드가 함께 쓰는 「갈 곳」(omf-mes-client#1903 재발). 두 자리가 다른
+ * 답을 내면 가드의 답이 나중에 걸려 이긴다.
+ */
+describe('resolveSignedInPath — 비밀번호를 바꿔야 하면 변경 화면이 먼저', () => {
+  const USER = 8101;
+
+  it('mustChangePassword 가 true 면 비밀번호 변경으로 간다', () => {
+    expect(resolveSignedInPath(null, { userId: USER, mustChangePassword: true })).toBe(
+      PASSWORD_CHANGE_PATH,
+    );
+  });
+
+  it('true 면 같은 사람이 보던 주소가 있어도 비밀번호 변경이 먼저다', () => {
+    expect(
+      resolveSignedInPath(
+        { from: '/system/users-roles', userId: USER },
+        { userId: USER, mustChangePassword: true },
+      ),
+    ).toBe(PASSWORD_CHANGE_PATH);
+  });
+
+  it('false 면 지금까지처럼 돌아갈 주소를 고른다', () => {
+    const state = { from: '/system/users-roles', userId: USER };
+
+    expect(resolveSignedInPath(state, { userId: USER, mustChangePassword: false })).toBe(
+      resolveReturnPath(state, USER),
+    );
+    expect(resolveSignedInPath(state, { userId: USER + 1, mustChangePassword: false })).toBe(
+      HOME_PATH,
+    );
+    expect(resolveSignedInPath(null, { userId: USER, mustChangePassword: false })).toBe(HOME_PATH);
   });
 });
