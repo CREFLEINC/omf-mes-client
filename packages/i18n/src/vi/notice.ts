@@ -54,7 +54,6 @@ export const notice: Translated<typeof ko.notice> = {
     EQUIPMENT_GROUP: 'Dây chuyền',
     WORK_SHIFT: 'Ca làm việc',
     /** ⚠ 선택칸 이름 **뒤**에 붙는 꼬리다 — 앞 공백까지가 이 값이다. */
-    unsupportedSuffix: ' (đợt 1 chưa hỗ trợ)',
     companyNote: 'Tài khoản mới tạo cũng tự động vào diện đối tượng.',
   },
 

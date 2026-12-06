@@ -23,16 +23,13 @@ export interface NoticeFormProps {
 }
 
 /**
- * ⚠ **쓸 수 없는 범위를 감추지 않는다.** 다섯 중 셋은 1차에서 서버가 거부하는데, 목록에서
- * 빼 버리면 「왜 없는가」를 물을 자리가 사라지고 나중에 열렸을 때 무엇이 열렸는지도 모른다.
- * 고를 수는 있게 두되 고르면 저장 전에 막고 사유를 낸다.
+ * 쓸 수 있는 범위(전사 · 작업지시)만 보인다 — 설계 W-CO-04 §8-2 「(사업부 · 생산라인 · 근무조는) 화면에
+ * 보이지 않는다(G-24)」(#1918). 고를 수 있게 두었더니 고르면 「저장」이 흐려질 뿐 이유가 보이지 않았다.
  */
 const scopeOptions = (): SelectOption[] =>
-  SCOPE_CODES.map((code) => ({
+  SCOPE_CODES.filter(isSupportedScope).map((code) => ({
     value: code,
-    label: isSupportedScope(code)
-      ? scopeLabel(code)
-      : `${scopeLabel(code)}${t.scope.unsupportedSuffix}`,
+    label: scopeLabel(code),
   }));
 
 export const NoticeForm = ({
