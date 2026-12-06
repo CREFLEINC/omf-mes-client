@@ -79,7 +79,8 @@ import { useItemNames, useLotNumbers } from '../iqc-inspection/reference-lookup'
 import { sampleQtyOf } from '../iqc-inspection/sample-qty';
 import { latestRound } from '../iqc-inspection/types';
 import { WorkerConnectDialog } from '../iqc-inspection/worker-connect-dialog';
-import { InspectionHistory, ResultValues } from './history';
+import { InspectionHistory } from './history';
+import { ResultValues } from './result-values';
 import { InboundDetail, type InboundDetailProps } from './inbound-detail';
 import { splitRuleErrors } from './lot-judgment';
 import { iqcInboundKeys, useInboundFourM, useInboundInspection } from './inbound-queries';
@@ -513,11 +514,10 @@ export const InspectionDetail = ({
           renderValues={(result) => (
             <ResultValues
               inspectionResultId={result.inspectionResultId}
+              seqNo={result.seqNo}
               uomId={detail.data.uomId}
-              specs={[...(specs.data ?? [])].sort((a, b) => a.sequenceNo - b.sequenceNo)}
+              specs={specs.data ?? []}
               defectCodes={(defectCodes.data ?? []) as DefectCode[]}
-              caption={messages.iqcInboundLot.results.valuesCaption(result.seqNo)}
-              emptyNote={messages.iqcInboundLot.results.noValues}
             />
           )}
         />

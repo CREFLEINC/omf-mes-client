@@ -36166,6 +36166,164 @@ dialog.iqc-result-dialog > div {
   margin-top: var(--space-4);
 }
 
+/*
+ * 입력 값 표 — dx-vina IQC 치수 측정 표 짜임(사용자 지시 2026-12-07). 격자선 없이 줄 아래 선만, 번호 칸 바탕색이 줄의 형편
+ * (초록 다 잼 · 빨강 규격 밖/덜 적음), 규격은 오른쪽 두 층, 시료 칸은 좁게 같은 폭, 판정은 글(OK · NG · 잰 수).
+ */
+.iqc-values {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.iqc-values-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.iqc-values-head h4 {
+  margin: 0;
+  font: var(--type-label-lg);
+}
+
+.iqc-values-count {
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.iqc-values-scroll {
+  overflow-x: auto;
+}
+
+.iqc-values-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body-sm);
+}
+
+.iqc-values-table th {
+  padding: var(--space-1) 6px;
+  border-bottom: 1px solid var(--outline-variant);
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  white-space: nowrap;
+}
+
+.iqc-values-table td {
+  height: 32px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--outline-variant);
+  vertical-align: middle;
+}
+
+.iqc-values-table .is-no {
+  width: 46px;
+  min-width: 46px;
+  padding-inline: 4px;
+}
+
+/* 남는 폭은 검사 내용이 먹는다 — 규격 · 시료 · 판정은 제 폭만. 정렬은 칸의 data-align(전역 표 규칙). */
+.iqc-values-table .is-item {
+  width: auto;
+}
+
+.iqc-values-table td.is-no {
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.iqc-values-table td.is-no[data-state='done'] {
+  background: var(--semantic-success);
+  color: var(--on-primary);
+}
+
+.iqc-values-table td.is-no[data-state='err'],
+.iqc-values-table td.is-no[data-state='wait'] {
+  background: var(--semantic-error);
+  color: var(--on-primary);
+}
+
+.iqc-values-table .is-spec {
+  width: 1%;
+  min-width: 116px;
+  padding-inline: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.iqc-values-table td.is-spec {
+  color: var(--on-surface-variant);
+}
+
+.iqc-values-limit {
+  display: block;
+  margin-top: 1px;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+.iqc-values-table .is-sample {
+  width: 60px;
+  min-width: 60px;
+  font-variant-numeric: tabular-nums;
+}
+
+.iqc-values-table td.is-off {
+  background: var(--surface-container);
+}
+
+.iqc-values-table td.is-ng {
+  color: var(--semantic-error-text);
+  font-weight: 700;
+}
+
+.iqc-values-table .is-verdict {
+  width: 60px;
+  min-width: 60px;
+}
+
+.iqc-values-table td.is-verdict[data-state='done'] {
+  color: var(--semantic-success-text);
+  font-weight: 700;
+}
+
+/* 규격 밖인 줄은 판정 칸이 혼자 말해야 해 면을 깐다. OK 는 글색만 — 모든 줄이 초록이면 NG 한 줄이 묻힌다. */
+.iqc-values-table td.is-verdict[data-state='err'] {
+  background: var(--semantic-error-container);
+  box-shadow: inset 0 0 0 1px var(--semantic-error);
+  color: var(--semantic-error-text);
+  font-weight: 700;
+}
+
+.iqc-values-table td.is-verdict[data-state='wait'] {
+  color: var(--semantic-error-text);
+  font-weight: 700;
+}
+
+.iqc-values-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-body-sm);
+}
+
+.iqc-values-label {
+  min-width: 5rem;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+.iqc-values-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
 /* 불합격 확정 안내 — 글 · 오른쪽 이동 단추(사용자 시안 2026-11-16 · #274). */
 .iqc-inbound-banner-row {
   display: flex;

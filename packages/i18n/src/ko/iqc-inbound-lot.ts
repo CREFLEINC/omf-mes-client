@@ -165,9 +165,31 @@ export const iqcInboundLot = {
       cancel: '취소',
       confirm: '추가 검사',
     },
-    /** 최종 결과의 입력 값 — 결과 표 아래 결과마다(사용자 지시 2026-12-06 「검사 결과 탭에서 입력 값을 볼 수 있어야」). */
-    valuesCaption: (seqNo: number) => `${seqNo}회차 입력 값`,
-    noValues: '입력한 측정값이 없습니다.',
+    /**
+     * 최종 결과의 입력 값 — 결과 표 아래 결과마다(사용자 지시 2026-12-06 「검사 결과 탭에서 입력 값을 볼 수 있어야」). 표 짜임은
+     * dx-vina IQC 치수 측정 표(2026-12-07).
+     */
+    values: {
+      caption: (seqNo: number) => `${seqNo}회차 입력 값`,
+      filled: (filled: number, total: number) => `${filled}/${total} 항목`,
+      loading: '입력 값을 불러오는 중입니다.',
+      failed: '입력 값을 불러오지 못했습니다.',
+      none: '검사 기준에 항목이 없습니다.',
+      columns: {
+        no: '항목',
+        item: '검사 내용',
+        spec: '규격',
+        sample: (index: number) => `n${index}`,
+        judgment: '판정',
+      },
+      state: { err: '규격 밖', empty: '미입력', wait: '덜 적음', done: '완료' },
+      ok: 'OK',
+      ng: 'NG',
+      partial: (put: number, count: number) => `${put}/${count}`,
+      defects: '불량 유형',
+      defect: (name: string, qty: string) => `${name} ${qty}`,
+      remarks: '비고',
+    },
     /** 결과 행의 재검 사유. */
     reason: (name: string) => `재검 사유: ${name}`,
   },
