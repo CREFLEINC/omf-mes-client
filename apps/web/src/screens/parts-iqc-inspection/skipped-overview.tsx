@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { Icon, Tabs } from '@crefle/web-ui';
 import type { ReactNode } from 'react';
 
+import { DetailHead } from '../../patterns/detail-head';
 import { useInspectionPlan, usePlanVersion } from './queries';
 
 const t = messages.partsIqcInspection;
@@ -86,44 +87,43 @@ export const SkippedOverview = (props: SkippedOverviewProps) => {
   );
 };
 
+/**
+ * 생략 건 머리 격자 표 — IQC · PQC · OQC 상세와 같은 모양(사용자 지시 2026-12-06 「검사 조회·판정 상세를 입고 관리 상세처럼」).
+ * 품목코드 · 품목명 / LOT 번호(여러 개면 한 줄 전체) / 의뢰번호 · 검사별 칸 / 검사 기준 + [기준 조회] 한 줄. 종전에는 품목 상자와
+ * 「LOT 정보」 상자 두 개였다.
+ */
 const SkippedCards = (props: SkippedOverviewProps) => (
-  <section className="parts-iqc-block parts-iqc-skipped" aria-label={t.target.heading}>
-    <dl className="parts-iqc-facts">
-      {/* 품목은 코드 · 이름 두 칸(품목 표기 분리). */}
-      <div className="parts-iqc-fact">
-        <dt className="field-label">{props.itemLabels.code}</dt>
-        <dd className="parts-iqc-fact-key">{props.itemParts?.code ?? '-'}</dd>
-      </div>
-      <div className="parts-iqc-fact">
-        <dt className="field-label">{props.itemLabels.name}</dt>
-        <dd className="parts-iqc-fact-key">{props.itemParts?.name ?? '-'}</dd>
-      </div>
-      <div className="parts-iqc-fact">
-        <dt className="field-label">{t.target.plan}</dt>
-        <dd className="parts-iqc-plan-cell">
-          {props.planCode}
-          {props.planAction}
-        </dd>
-      </div>
-      <div className="parts-iqc-fact">
-        <dt className="field-label">{t.skipped.requestNo}</dt>
-        <dd>{props.requestNo}</dd>
-      </div>
-    </dl>
-    <div className="parts-iqc-lot-box" role="group" aria-label={t.lot.heading}>
-      <h4>{t.lot.heading}</h4>
-      <dl className="parts-iqc-facts">
-        <div className="parts-iqc-fact">
-          <dt className="field-label">{t.lot.lotNo}</dt>
-          <dd className="parts-iqc-lot-no">{props.lotNo}</dd>
-        </div>
-        {props.lotFacts.map((fact) => (
-          <div className="parts-iqc-fact" key={fact.key}>
-            <dt className="field-label">{fact.label}</dt>
-            <dd>{fact.value}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  </section>
+  <DetailHead
+    label={t.target.heading}
+    className="parts-iqc-skipped"
+    cells={[
+      {
+        key: 'itemCode',
+        label: props.itemLabels.code,
+        value: props.itemParts?.code ?? '-',
+        code: true,
+      },
+      {
+        key: 'itemName',
+        label: props.itemLabels.name,
+        value: props.itemParts?.name ?? '-',
+        size: 'wide',
+      },
+      { key: 'lotNo', label: t.lot.lotNo, value: props.lotNo, size: 'row' },
+      { key: 'requestNo', label: t.skipped.requestNo, value: props.requestNo },
+      ...props.lotFacts.map((fact) => ({ key: fact.key, label: fact.label, value: fact.value })),
+      {
+        key: 'plan',
+        label: t.target.plan,
+        size: 'row',
+        valueClassName: 'detail-head-action',
+        value: (
+          <>
+            <span>{props.planCode}</span>
+            {props.planAction}
+          </>
+        ),
+      },
+    ]}
+  />
 );

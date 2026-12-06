@@ -558,9 +558,8 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
 
     expect(await screen.findByText(messages.partsIqcInspection.skipped.notice)).toBeInTheDocument();
     expect(screen.getByText(messages.partsIqcInspection.skipped.titleOqc)).toBeInTheDocument();
-    expect(
-      screen.getByRole('group', { name: messages.partsIqcInspection.lot.heading }),
-    ).toBeInTheDocument();
+    /* 생략 요약은 머리 격자 표 하나 — LOT 번호 칸이 그 안에 있다(사용자 지시 2026-12-06). */
+    expect(screen.getByText(messages.partsIqcInspection.lot.lotNo)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: s.results.add })).toBeNull();
     expect(screen.queryByRole('table', { name: s.lots.heading(4) })).toBeNull();
   });

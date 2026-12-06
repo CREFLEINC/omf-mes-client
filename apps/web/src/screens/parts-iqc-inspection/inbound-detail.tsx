@@ -14,6 +14,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { DispositionBox } from '../disposition-decision/disposition-box';
 import { iqcInspectionKeys } from '../iqc-inspection/queries';
 import { formatPackage, formatQty } from '../../patterns/package-qty';
@@ -329,6 +330,76 @@ export const InboundDetail = ({
   })();
 
   const splitLock = confirmed ? ts.lockedConfirmed : lots.length < 2 ? ts.lockedSingle : null;
+  /* 머리 격자 표 칸 — 빈칸은 공용 부품이 앞 칸을 늘려 메운다(분리 원천이 없으면 의뢰 일시가 줄 끝까지). */
+  const headCells: DetailHeadCell[] = [
+    { key: 'inboundLot', label: t.facts.inboundLot, value: inboundLotNo },
+    {
+      key: 'status',
+      label: t.facts.status,
+      value: (
+        <Chip
+          size="sm"
+          status={confirmed ? 'success' : statusKey === 'IN_PROGRESS' ? 'info' : 'idle'}
+        >
+          {t.status[statusKey]}
+        </Chip>
+      ),
+    },
+    {
+      /* 종합 판정 — 확정된 것만 라벨, 확정 전은 「-」(사용자 지시 2026-11-16 · #274). */
+      key: 'judgment',
+      label: t.facts.judgment,
+      value: confirmed ? (
+        <Chip size="sm" status={judgmentStatus(inspection.overallJudgmentCode ?? null)}>
+          {judgmentText(inspection.overallJudgmentCode ?? null)}
+        </Chip>
+      ) : (
+        '-'
+      ),
+    },
+    { key: 'itemCode', label: t.facts.itemCode, value: itemParts?.code ?? '-', code: true },
+    { key: 'itemName', label: t.facts.itemName, value: itemParts?.name ?? '-', size: 'wide' },
+    { key: 'supplier', label: t.facts.supplier, value: inspection.supplierName ?? '-' },
+    { key: 'qty', label: t.facts.inspectedQty, value: qty(inspection.targetQty) },
+    { key: 'request', label: t.facts.request, value: inspection.inspectionRequestNo },
+    /* 입하 일시만 — 입하 경로(WEB · PDA)는 보이지 않는다(사용자 지시 2026-11-19 · omf-all-around#296). */
+    {
+      key: 'received',
+      label: t.facts.received,
+      value: formatPlantDateTime(inspection.receivedAt ?? null) ?? '-',
+    },
+    {
+      key: 'requestedAt',
+      label: t.facts.requestedAt,
+      value: formatPlantDateTime(inspection.requestedAt) ?? '-',
+    },
+    ...(inspection.splitFromInboundLotNo == null
+      ? []
+      : [
+          {
+            key: 'splitFrom',
+            label: t.facts.splitFrom,
+            value: inspection.splitFromInboundLotNo,
+          },
+        ]),
+    /* 검사 기준 — 기준서 코드 뒤 AQL 조건은 흐린 글, [기준 조회]는 같은 줄 오른쪽 끝(사용자 결정 2026-11-30 시안 B). */
+    {
+      key: 'plan',
+      label: t.facts.plan,
+      size: 'row',
+      valueClassName: 'detail-head-action',
+      value: (
+        <>
+          <span>{planText}</span>
+          {planNote == null || planNote === '' ? null : (
+            <span className="parts-iqc-muted">{planNote}</span>
+          )}
+          {planAction}
+        </>
+      ),
+    },
+  ];
+
   const allocations = inspection.poAllocations ?? [];
   const unallocated = inspection.unallocatedQty ?? 0;
 
@@ -355,100 +426,10 @@ export const InboundDetail = ({
                   {/*
                    * 머리 — 이름표 | 값 격자 표(입고 관리 · 입하/입고 작업 기록 상세와 같은 모양, 사용자 지시 2026-12-06. 종전
                    * 2026-11-30 시안 B 의 회색 요약 상자). 세 짝 폭: 입하 LOT · 상태 · 종합 판정 / 품목코드 · 품목명 / 공급사 · 검사
-                   * 수량 · 검사 의뢰 / 입하 일시 · 의뢰 일시(· 분리 원천) / 검사 기준 한 줄. 두 짝 폭에서도 빈칸 없이 채워지게 놓았다.
-                   * 입하 LOT 번호는 강조하지 않는다 — 굵게는 품목코드만(사용자 지시 2026-11-30).
+                   * 수량 · 검사 의뢰 / 입하 일시 · 의뢰 일시(· 분리 원천) / 검사 기준 한 줄. 입하 LOT 번호는 강조하지 않는다 —
+                   * 굵게는 품목코드만(사용자 지시 2026-11-30).
                    */}
-                  <div className="bom-parent-box inbound-head iqc-inbound-head">
-                    <dl className="bom-parent-grid" aria-label={t.summaryLabel}>
-                      <div>
-                        <dt>{t.facts.inboundLot}</dt>
-                        <dd>{inboundLotNo}</dd>
-                      </div>
-                      <div>
-                        <dt>{t.facts.status}</dt>
-                        <dd>
-                          <Chip
-                            size="sm"
-                            status={
-                              confirmed ? 'success' : statusKey === 'IN_PROGRESS' ? 'info' : 'idle'
-                            }
-                          >
-                            {t.status[statusKey]}
-                          </Chip>
-                        </dd>
-                      </div>
-                      <div>
-                        {/* 종합 판정 — 확정된 것만 라벨, 확정 전은 「-」(사용자 지시 2026-11-16 · #274). */}
-                        <dt>{t.facts.judgment}</dt>
-                        <dd>
-                          {confirmed ? (
-                            <Chip
-                              size="sm"
-                              status={judgmentStatus(inspection.overallJudgmentCode ?? null)}
-                            >
-                              {judgmentText(inspection.overallJudgmentCode ?? null)}
-                            </Chip>
-                          ) : (
-                            '-'
-                          )}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{t.facts.itemCode}</dt>
-                        <dd className="bom-tree-code">{itemParts?.code ?? '-'}</dd>
-                      </div>
-                      <div data-wide className="inbound-head-full">
-                        <dt>{t.facts.itemName}</dt>
-                        <dd>{itemParts?.name ?? '-'}</dd>
-                      </div>
-                      <div>
-                        <dt>{t.facts.supplier}</dt>
-                        <dd>{inspection.supplierName ?? '-'}</dd>
-                      </div>
-                      <div>
-                        <dt>{t.facts.inspectedQty}</dt>
-                        <dd>{qty(inspection.targetQty)}</dd>
-                      </div>
-                      <div>
-                        <dt>{t.facts.request}</dt>
-                        <dd>{inspection.inspectionRequestNo}</dd>
-                      </div>
-                      <div>
-                        {/* 입하 일시만 — 입하 경로(WEB · PDA)는 보이지 않는다(사용자 지시 2026-11-19 · omf-all-around#296). */}
-                        <dt>{t.facts.received}</dt>
-                        <dd>{formatPlantDateTime(inspection.receivedAt ?? null) ?? '-'}</dd>
-                      </div>
-                      {/* 분리 원천이 없으면 의뢰 일시가 줄 끝까지 — 세 짝 · 두 짝 모두 빈칸이 남지 않는다. */}
-                      {inspection.splitFromInboundLotNo == null ? (
-                        <div data-wide className="inbound-head-full">
-                          <dt>{t.facts.requestedAt}</dt>
-                          <dd>{formatPlantDateTime(inspection.requestedAt) ?? '-'}</dd>
-                        </div>
-                      ) : (
-                        <>
-                          <div>
-                            <dt>{t.facts.requestedAt}</dt>
-                            <dd>{formatPlantDateTime(inspection.requestedAt) ?? '-'}</dd>
-                          </div>
-                          <div>
-                            <dt>{t.facts.splitFrom}</dt>
-                            <dd>{inspection.splitFromInboundLotNo}</dd>
-                          </div>
-                        </>
-                      )}
-                      {/* 검사 기준 — 기준서 코드 뒤 AQL 조건은 흐린 글, [기준 조회]는 같은 줄 오른쪽 끝(사용자 결정 2026-11-30 시안 B). */}
-                      <div className="inbound-head-row">
-                        <dt>{t.facts.plan}</dt>
-                        <dd className="iqc-inbound-head-plan">
-                          <span>{planText}</span>
-                          {planNote == null || planNote === '' ? null : (
-                            <span className="parts-iqc-muted">{planNote}</span>
-                          )}
-                          {planAction}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
+                  <DetailHead label={t.summaryLabel} cells={headCells} />
 
                   {banner}
                   {writeError === null ? null : (
@@ -479,11 +460,11 @@ export const InboundDetail = ({
                    * 구획 — 테두리 상자 없이 제목 줄(제목 · 건수 · 오른쪽 값이나 단추)과 표만(입하/입고 작업 기록 상세와 같다,
                    * 사용자 지시 2026-12-06). 종전에는 구획마다 테두리 상자(`.parts-iqc-card`)였다.
                    */}
-                  <section className="iqc-inbound-section" aria-label={t.lotsHeading(lots.length)}>
-                    <div className="iqc-inbound-section-head">
+                  <section className="detail-section" aria-label={t.lotsHeading(lots.length)}>
+                    <div className="detail-section-head">
                       <h3>{t.lotsTitle}</h3>
-                      <span className="iqc-inbound-section-count">{t.lotsCount(lots.length)}</span>
-                      <span className="iqc-inbound-section-end parts-iqc-muted">
+                      <span className="detail-section-count">{t.lotsCount(lots.length)}</span>
+                      <span className="detail-section-end parts-iqc-muted">
                         {t.lotsTotal(qty(inspection.targetQty))}
                       </span>
                     </div>
@@ -514,13 +495,13 @@ export const InboundDetail = ({
                     </p>
                   </section>
 
-                  <section className="iqc-inbound-section" aria-label={tr.heading(results.length)}>
-                    <div className="iqc-inbound-section-head">
+                  <section className="detail-section" aria-label={tr.heading(results.length)}>
+                    <div className="detail-section-head">
                       <h3>{tr.title}</h3>
-                      <span className="iqc-inbound-section-count">{tr.count(results.length)}</span>
+                      <span className="detail-section-count">{tr.count(results.length)}</span>
                       {/* 확정 뒤에는 단추만 감춘다 — 확정은 위 배너가 알린다(omf-all-around#286). */}
                       {confirmed ? null : (
-                        <span className="iqc-inbound-section-end">
+                        <span className="detail-section-end">
                           <Button
                             size="md"
                             leadingIcon={<Icon name="add" size={18} aria-hidden />}
@@ -547,7 +528,7 @@ export const InboundDetail = ({
                   </section>
 
                   {/* 첨부 파일 — 검사 결과 상자 안에 있던 것을 같은 높이의 구획으로 뗐다(사용자 지시 2026-12-06). */}
-                  <section className="iqc-inbound-section">
+                  <section className="detail-section">
                     <InboundAttachmentTable
                       inspectionRequestId={inspectionRequestId}
                       lots={lots}
