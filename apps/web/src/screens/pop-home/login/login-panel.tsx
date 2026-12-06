@@ -178,7 +178,9 @@ export const PopLoginDialog = ({ onClose }: { onClose: () => void }) => {
         <KeypadPanel
           workerNo={workerNo}
           onChange={(value) => {
+            /* 값이 바뀌면 지난 확인 결과(오류 문구)는 새 값의 것이 아니다 — 지운다(omf-all-around#433). */
             setUnusualShown(false);
+            setError(null);
             setWorkerNo(value);
           }}
           onSubmit={() => {

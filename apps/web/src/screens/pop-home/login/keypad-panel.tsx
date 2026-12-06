@@ -96,6 +96,16 @@ export const KeypadPanel = ({
             onChange={(event) => {
               onChange(event.target.value.replace(/\D/gu, ''));
             }}
+            /*
+             * ⭐ **Enter 는 [사번 확인]과 같다**(omf-all-around#433). 사번 카드 스캐너는 읽은 숫자 끝에 Enter 를
+             * 보낸다 — 스캔 한 번으로 확인까지 간다. 단추가 눌리지 않는 때(빈 칸 · 확인 중)는 Enter 도 아무 일 없다.
+             */
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              if (isConfirmed || !canSubmit(workerNo) || isChecking) return;
+              onSubmit();
+            }}
           />
         </PuField>
 

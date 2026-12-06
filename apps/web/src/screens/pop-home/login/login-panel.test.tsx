@@ -181,6 +181,42 @@ describe('홈 사번 입력 — 확인', () => {
     expect(current()).toHaveTextContent('');
   });
 
+  /* omf-all-around#433 — 사번 카드 스캐너는 읽은 숫자 끝에 Enter 를 보낸다. */
+  it('사번 칸에 치고 Enter 를 누르면 [사번 확인]처럼 확인한다', async () => {
+    const { queries } = renderLogin();
+
+    await userEvent.type(screen.getByLabelText(t.input.workerNo), '900028{Enter}');
+
+    await waitFor(() => expect(current()).toHaveTextContent('김작업'));
+    expect(queries).toHaveLength(1);
+    expect(queries[0]?.searchParams.get('workerNo')).toBe('900028');
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it('사번 칸이 비었으면 Enter 로 아무것도 묻지 않는다', async () => {
+    const { queries } = renderLogin();
+
+    await userEvent.type(screen.getByLabelText(t.input.workerNo), '{Enter}');
+
+    expect(queries).toHaveLength(0);
+    expect(screen.queryByText(t.input.unusual)).not.toBeInTheDocument();
+  });
+
+  /* omf-all-around#433 — 지난 확인 결과는 새로 치는 사번의 것이 아니다. */
+  it('틀린 사번 문구는 사번을 고치면 사라진다', async () => {
+    renderLogin([]);
+
+    await typeWorkerNo('900028');
+    await submit();
+    expect(await screen.findByText(t.error.unknown)).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+
+    expect(screen.queryByText(t.error.unknown)).not.toBeInTheDocument();
+  });
+
   /* ⚠ 다른 공장 소속은 막지 않는다(§6) — 정하되 표시가 남는다. */
   it('다른 공장 소속이어도 막지 않고 그 사실을 남긴다', async () => {
     renderWithProviders(
