@@ -2390,7 +2390,7 @@ describe('InspectionStandardScreen — 버전 저장', () => {
 
     const form = await openVersionForm();
     fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '40' } });
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     await screen.findByText('저장했습니다');
 
@@ -2413,7 +2413,7 @@ describe('InspectionStandardScreen — 버전 저장', () => {
 
     const form = await openVersionForm();
     fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '40' } });
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     await screen.findByText('저장했습니다');
 
@@ -2429,7 +2429,7 @@ describe('InspectionStandardScreen — 버전 저장', () => {
 
     const form = await openVersionForm();
     fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '30.5' } });
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     await screen.findByText('저장했습니다');
 
@@ -2470,7 +2470,7 @@ describe('InspectionStandardScreen — 버전 저장', () => {
     const form = await openVersionForm();
     const input = within(form).getByLabelText('샘플 비율(%)');
     fireEvent.change(input, { target: { value: '40' } });
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     await screen.findByText('합성 샘플 비율 서버 오류');
     expect(input).toHaveAccessibleDescription('합성 샘플 비율 서버 오류');
@@ -2490,7 +2490,7 @@ describe('InspectionStandardScreen — 버전 저장', () => {
     expect(within(form).queryByLabelText('불합격 판정 불량 수')).not.toBeInTheDocument();
     fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '0' } });
     fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '0' } });
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     expect(
       await screen.findByText('샘플 비율(%)은 0보다 크고 100 이하인 값이어야 합니다.'),
@@ -2512,7 +2512,7 @@ describe('InspectionStandardScreen — 버전 저장', () => {
 
     const form = await openVersionForm();
     fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '40' } });
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     expect(
       await screen.findByText(
@@ -2592,7 +2592,7 @@ describe('InspectionStandardScreen — 지시문 저장', () => {
     /* 수정 중에는 확정이 없다 — 저장한 뒤 읽기에서 확정한다. */
     expect(screen.queryByRole('button', { name: '확정' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: t.actions.tempSave }));
+    await user.click(screen.getAllByRole('button', { name: t.actions.tempSave })[0]!);
     await waitFor(() => expect(guidePuts(requests)).toHaveLength(1));
     expect(JSON.parse(guidePuts(requests)[0]?.body ?? '{}').guideText).toBe('장갑 착용');
     await waitFor(() =>
@@ -2604,7 +2604,7 @@ describe('InspectionStandardScreen — 지시문 저장', () => {
     const { requests, user } = renderSelectedVersion([versionSaveRoute()]);
 
     await editGuide(user, '장갑 착용');
-    await user.click(screen.getByRole('button', { name: '취소' }));
+    await user.click(screen.getAllByRole('button', { name: '취소' })[0]!);
 
     expect(screen.queryByRole('region', { name: '버전 정보' })).not.toBeInTheDocument();
     expect(screen.queryByText('장갑 착용')).not.toBeInTheDocument();
@@ -2623,13 +2623,13 @@ describe('InspectionStandardScreen — 지시문 저장', () => {
     ]);
 
     await editGuide(user, '장갑 착용');
-    await user.click(screen.getByRole('button', { name: t.actions.tempSave }));
+    await user.click(screen.getAllByRole('button', { name: t.actions.tempSave })[0]!);
     await waitFor(() => expect(guidePuts(requests)).toHaveLength(1));
     expect(await screen.findByRole('region', { name: '버전 정보' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: t.fields.guideText })).toHaveValue('장갑 착용');
 
     fail = false;
-    await user.click(screen.getByRole('button', { name: t.actions.tempSave }));
+    await user.click(screen.getAllByRole('button', { name: t.actions.tempSave })[0]!);
     await waitFor(() => expect(guidePuts(requests)).toHaveLength(2));
     expect(requestsTo(requests, `${VERSIONS_PATH}/4002:confirm`)).toHaveLength(0);
   });
@@ -2740,18 +2740,19 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
 
   /* 확정하면 되돌릴 수 없다 — 저장하지 않은 편집은 그 순간 영영 사라진다. */
   /* 수정 중에는 확정이 없다 — 저장하지 않은 편집을 확정할 길이 없다(시안 B · 바닥 줄은 [취소] · [임시 저장]). */
-  it('수정 중에는 확정 · 신규 버전 발행이 없다', async () => {
+  it('수정 중에는 확정 · 신규 버전 발행 · 버전 띠가 없고, 제목 옆에 「버전 2 수정 중」이 선다', async () => {
     renderSelectedVersion();
 
     const form = await openVersionForm();
     fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '40' } });
 
     expect(screen.queryByRole('button', { name: '확정' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '임시 저장' })).toBeEnabled();
-    /* 작성중 버전을 고치는 중이라 발행 단추는 아예 없다(#196). */
-    expect(
-      within(await versionPane()).queryByRole('button', { name: '신규 버전 발행' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '신규 버전 발행' })).not.toBeInTheDocument();
+    /* 버전 띠(시안 B) 대신 제목 옆 칩 — [취소] · [임시 저장]은 제목 줄과 바닥 줄 두 곳. */
+    expect(screen.queryByRole('button', { name: '버전' })).not.toBeInTheDocument();
+    expect(screen.getByText(t.editMode.chip(2))).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: '임시 저장' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: '임시 저장' })[0]).toBeEnabled();
   });
 
   /* 작성중 버전은 「작성 취소」가 그 길이라 폐기를 두지 않는다(사용자 지시 · #196). */
@@ -3302,7 +3303,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     await user.click(screen.getByRole('option', { name: 'EA · 개' }));
     await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
 
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
     await screen.findByText('저장했습니다');
 
     const put = requests.find(
@@ -3349,7 +3350,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     await user.click(screen.getByRole('option', { name: '측정' }));
     await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
 
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
     await screen.findByText('저장했습니다');
 
     const put = requests.find(
@@ -3385,7 +3386,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
     await user.click(within(itemPane()).getByRole('button', { name: '2번 항목 삭제' }));
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     await waitFor(() => {
       expect(
@@ -3400,16 +3401,15 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
   });
 
   /* 이동은 초안만 바꾼다 — 순서 컬럼에 유일 제약이 있어 행 단위 저장이 성립하지 않는다. */
-  it('순서를 바꿔도 서버 요청이 나가지 않는다', async () => {
-    const { requests, user } = renderItems([itemsSaveRoute()]);
+  /* 수정 모드 표는 시안 B 그대로 — 줄 끝은 ✕ 하나, 순서 이동 단추는 없다. */
+  it('수정 모드 표에는 순서 이동 단추가 없고 줄 끝은 ✕ 하나다', async () => {
+    renderItems([itemsSaveRoute()]);
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-
     await startEditing();
-    const moveButtons = within(itemPane()).getAllByRole('button', { name: /아래로|위로/ });
-    await user.click(moveButtons[0]!);
 
-    expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(0);
+    expect(within(itemPane()).queryByRole('button', { name: /아래로|위로/ })).toBeNull();
+    expect(within(itemPane()).getByRole('button', { name: '1번 항목 삭제' })).toBeInTheDocument();
   });
 
   /* 채번 방식은 서버 재량이라 보낸 값과 다를 수 있다 — 서버가 정본이다. */
@@ -3425,7 +3425,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
     await user.click(within(itemPane()).getByRole('button', { name: '2번 항목 삭제' }));
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     expect(await screen.findByText('SYN-ITEM-CODE-01 · 서버가 고친 이름')).toBeInTheDocument();
     // 서버 채번 값(100)이 아니라 목록 안의 위치를 낸다.
@@ -3448,7 +3448,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
 
     await screen.findAllByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     expect(await screen.findByText(t.editMode.invalid)).toBeInTheDocument();
     expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(0);
@@ -3470,7 +3470,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     });
     expect(screen.getByText(t.editMode.changed(2))).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '임시 저장' }));
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
     await waitFor(() =>
       expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(2),
     );

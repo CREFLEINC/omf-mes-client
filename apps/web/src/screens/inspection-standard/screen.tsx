@@ -69,7 +69,7 @@ import {
   toItemsPayload,
   upsertItemDraft,
 } from './item-order';
-import { ItemPane } from './item-pane';
+import { ItemPane, tolMinusOf, tolPlusOf } from './item-pane';
 import { hasInvalidItemDraft, validateItemDraft, warnItemDraft } from './item-validation';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { toPageView } from './pagination';
@@ -145,6 +145,7 @@ import { useVersionDrawingDraft, VersionDrawings } from './version-drawings';
 import { VersionHistoryTable } from './version-history-table';
 import { VersionBar } from './version-bar';
 import { GUIDE_TEXT_MAX, VersionGuideRow, VersionSettingRow } from './version-setting-row';
+import { VersionConditionsEdit } from './version-conditions-edit';
 import { VersionSummary, periodText } from './version-summary';
 import { VersionTransitionDialog, type VersionTransitionKind } from './version-transition-dialog';
 import { VERSION_FORM_FIELDS, validateVersionForm } from './version-validation';
@@ -1630,7 +1631,24 @@ export const InspectionStandardScreen = () => {
     let count = 0;
     for (const draft of drafts) {
       const base = baseline.find((each) => each.draftId === draft.draftId);
-      count += base === undefined ? 1 : itemFields.filter((key) => base[key] !== draft[key]).length;
+      if (base === undefined) {
+        count += 1;
+        continue;
+      }
+      /*
+       * 기준값이 있으면 하한 · 상한은 기준값 ± 공차로 따라 움직인다 — 사용자가 친 칸(기준값 · 공차)만 센다(시안 B 「바뀐 칸 1」).
+       * 기준값이 없으면 하한 · 상한이 곧 입력 칸이라 그대로 센다.
+       */
+      const follows = base.targetValue !== '' && draft.targetValue !== '';
+      count += itemFields.filter((key) =>
+        follows && (key === 'lowerLimit' || key === 'upperLimit')
+          ? false
+          : base[key] !== draft[key],
+      ).length;
+      if (follows) {
+        if (tolPlusOf(base) !== tolPlusOf(draft)) count += 1;
+        if (tolMinusOf(base) !== tolMinusOf(draft)) count += 1;
+      }
     }
     count += baseline.filter(
       (base) => !drafts.some((draft) => draft.draftId === base.draftId),
@@ -1645,14 +1663,9 @@ export const InspectionStandardScreen = () => {
     return count === 0 && isEditDirty ? 1 : count;
   })();
 
-  /** 수정 모드 바닥 줄 — 「바뀐 곳 n」 · [취소] · [임시 저장](사용자 결정 2026-12-07 시안 B). 확정은 저장한 뒤 읽기에서. */
-  const renderEditActions = (): ReactNode => (
+  /** 수정 모드 [취소] · [임시 저장] — 제목 줄 오른쪽과 바닥 줄 두 곳(사용자 결정 2026-12-07 시안 B 그대로). */
+  const renderEditButtons = (): ReactNode => (
     <>
-      {editChangedCount > 0 && (
-        <span className="inspection-standard-edit-changed">
-          {t.editMode.changed(editChangedCount)}
-        </span>
-      )}
       <div className="field-cell">
         <Button variant="outlined" disabled={isEditSaving} onClick={cancelEditing}>
           {messages.common.cancel}
@@ -1668,6 +1681,18 @@ export const InspectionStandardScreen = () => {
           {t.actions.tempSave}
         </Button>
       </div>
+    </>
+  );
+
+  /** 수정 모드 바닥 줄 — 왼쪽 「바뀐 칸 n — 노란 줄」, 오른쪽 [취소] · [임시 저장]. 확정은 저장한 뒤 읽기에서. */
+  const renderEditActions = (): ReactNode => (
+    <>
+      {editChangedCount > 0 && (
+        <span className="inspection-standard-edit-changed">
+          {t.editMode.changed(editChangedCount)}
+        </span>
+      )}
+      {renderEditButtons()}
     </>
   );
 
@@ -1984,6 +2009,14 @@ export const InspectionStandardScreen = () => {
       <section className="pane inspection-standard-detail-card" aria-label={t.detail.title}>
         <PlanDetailHead
           plan={planDetail.data.inspectionPlan}
+          {...(isEditing && versionDetail.data !== undefined
+            ? {
+                editing: {
+                  label: t.editMode.chip(versionDetail.data.inspectionPlanVersion.planVersion),
+                  actions: renderEditButtons(),
+                },
+              }
+            : {})}
           itemParts={itemPartsOf(planDetail.data.inspectionPlan.itemId)}
           /* IQC 기준이면 품목의 검사 수준을 보인다 — 변경은 「기본 정보 수정」 창에서 한다(omf-all-around#357). */
           itemLevel={(() => {
@@ -2075,7 +2108,8 @@ export const InspectionStandardScreen = () => {
          * 변경 이력」 탭(#357)의 이력은 기본 정보 「검사 수준」 칸의 「변경 이력」 창으로 옮겼다.
          */}
         <div className="inspection-standard-version-card">
-          {renderVersionBar()}
+          {/* 수정 중에는 버전 띠를 두지 않는다 — 제목 옆 「버전 2 수정 중」이 말한다(시안 B). */}
+          {isEditing ? null : renderVersionBar()}
 
           {renderVersionBody()}
         </div>
@@ -2244,32 +2278,16 @@ export const InspectionStandardScreen = () => {
     return (
       <>
         {isEditing ? (
-          /* 수정 모드 — 검사 조건 표 자리에 같은 칸들이 입력으로(시안 B). 저장은 바닥 줄 [임시 저장]. */
-          <section
-            className="detail-section inspection-standard-version-settings-block"
-            aria-label={t.versionSection.settingsBlockTitle}
-          >
-            <div className="detail-section-head">
-              <h3>{t.versionSection.conditionsTitle}</h3>
-            </div>
-            <VersionFormPane
-              inline
-              mode="edit"
-              planVersion={versionDetail.data.inspectionPlanVersion.planVersion}
-              status={versionStatus}
-              values={versionFormState.values}
-              onChange={handleChangeVersionValues}
-              fieldErrors={{ ...guideWrite.fieldErrors, ...versionFieldErrors }}
-              banner={
-                <PlanActionBanner error={guideWrite.error} onReload={handleReloadVersionDetail} />
-              }
-              isDirty={isVersionDirty}
-              isSaving={guideWrite.isSaving}
-              onSave={handleTempSave}
-              onCancel={cancelEditing}
-              showAql={planDetail.data?.inspectionPlan.inspectionTypeCode === 'IQC'}
-            />
-          </section>
+          /* 수정 모드 — 검사 조건 표의 값 칸이 입력으로(시안 B). 저장은 [임시 저장]. */
+          <VersionConditionsEdit
+            values={versionFormState.values}
+            onChange={handleChangeVersionValues}
+            fieldErrors={{ ...guideWrite.fieldErrors, ...versionFieldErrors }}
+            banner={
+              <PlanActionBanner error={guideWrite.error} onReload={handleReloadVersionDetail} />
+            }
+            showAql={planDetail.data?.inspectionPlan.inspectionTypeCode === 'IQC'}
+          />
         ) : (
           <VersionSummary
             values={versionFormState.baseline}
@@ -2310,19 +2328,15 @@ export const InspectionStandardScreen = () => {
             plain
             title={t.versionSection.tabItems}
             summary={t.versionSection.rowItemsCount(itemDrafts.length)}
-            action={
-              isEditable ? (
-                <Button
-                  variant="outlined"
-                  leadingIcon={<Icon name="add" size={18} />}
-                  onClick={handleAddItem}
-                >
-                  {t.actions.addItem}
-                </Button>
-              ) : undefined
-            }
           >
             {renderItemPane()}
+            {/* 줄 더하기는 표 바로 아래 점선 단추(시안 B) — 새 항목은 코드 · 유형 · 단위가 필요해 항목 창으로 받는다. */}
+            {isEditable && (
+              <button type="button" className="inspection-standard-add-row" onClick={handleAddItem}>
+                <span aria-hidden="true">+</span>
+                {t.actions.addItem}
+              </button>
+            )}
           </VersionSettingRow>
           {/*
            * 검사 도면은 폭을 꽉 채워 바로 읽고, 검사 지시문은 그 아래(사용자 결정 2026-12-07 시안 B · dx-vina 기준 이미지). 종전에는

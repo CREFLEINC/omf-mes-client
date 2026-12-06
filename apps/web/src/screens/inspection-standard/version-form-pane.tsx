@@ -44,11 +44,6 @@ export interface VersionFormPaneProps {
   inDialog?: boolean;
   /** AQL 은 IQC 기준에서만 쓴다 — 아니면 AQL 샘플링 · AQL 칸을 내지 않는다(사용자 지시 · omf-all-around#264). */
   showAql: boolean;
-  /**
-   * 상세의 수정 모드 안에 칸만 둔다(사용자 결정 2026-12-07 시안 B) — 취소 · 저장은 바닥 줄 [취소] · [임시 저장]이 함께 한다.
-   * 판 번호 · 상태도 버전 띠가 말해 두지 않는다.
-   */
-  inline?: boolean;
 }
 
 /**
@@ -75,7 +70,6 @@ export const VersionFormPane = ({
   transitionActions,
   inDialog = false,
   showAql,
-  inline = false,
 }: VersionFormPaneProps) => {
   const versionLabelId = useId();
   const statusLabelId = useId();
@@ -142,7 +136,7 @@ export const VersionFormPane = ({
          * 등록 전에는 판 번호가 없다 — 서버가 채우는 값을 미리 지어내 보이지 않는다.
          * 「버전 설정 수정」 창에서는 판 번호 · 상태를 창 제목 줄 오른쪽 라벨로 낸다(사용자 지시 · #196).
          */}
-        {!inDialog && !inline && planVersion !== null && (
+        {!inDialog && planVersion !== null && (
           <div>
             <span className="field-label" id={versionLabelId}>
               {t.fields.planVersion}
@@ -152,7 +146,7 @@ export const VersionFormPane = ({
         )}
 
         {/* 상태 값은 공통 코드의 확정된 표시명을 쓴다. */}
-        {!inDialog && !inline && status !== null && (
+        {!inDialog && status !== null && (
           <div className="field-cell">
             <span className="field-label" id={statusLabelId}>
               {t.fields.status}
@@ -300,25 +294,23 @@ export const VersionFormPane = ({
         {/* 불합격 판정 불량 수는 받지 않는다 — 「합격 허용 불량 수 + 1」로 저장된다(사용자 지시 2026-11-30 · version-mappers). */}
       </div>
 
-      {inline ? null : (
-        <div className="form-actions">
-          {transitionActions}
+      <div className="form-actions">
+        {transitionActions}
 
-          <Button
-            variant="outlined"
-            /* 등록 폼의 「취소」는 폼을 닫는 길이라 늘 누를 수 있다(사용자 지시 2026-11-04). */
-            disabled={mode !== 'create' && !inDialog && (!isDirty || isLocked)}
-            onClick={onCancel}
-          >
-            {messages.common.cancel}
-          </Button>
+        <Button
+          variant="outlined"
+          /* 등록 폼의 「취소」는 폼을 닫는 길이라 늘 누를 수 있다(사용자 지시 2026-11-04). */
+          disabled={mode !== 'create' && !inDialog && (!isDirty || isLocked)}
+          onClick={onCancel}
+        >
+          {messages.common.cancel}
+        </Button>
 
-          {/* 잠긴 상태에서는 고칠 수도 없지만, 잠금 직전에 고친 값이 남아 있을 수 있어 함께 막는다. */}
-          <Button disabled={!isDirty || isSaving || isLocked} loading={isSaving} onClick={onSave}>
-            {mode === 'create' ? t.actions.createVersion : messages.common.save}
-          </Button>
-        </div>
-      )}
+        {/* 잠긴 상태에서는 고칠 수도 없지만, 잠금 직전에 고친 값이 남아 있을 수 있어 함께 막는다. */}
+        <Button disabled={!isDirty || isSaving || isLocked} loading={isSaving} onClick={onSave}>
+          {mode === 'create' ? t.actions.createVersion : messages.common.save}
+        </Button>
+      </div>
     </section>
   );
 };

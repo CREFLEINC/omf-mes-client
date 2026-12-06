@@ -27,6 +27,11 @@ export interface PlanDetailHeadProps {
   onCopy?: () => void;
   /** 품목이 있는 IQC 기준에만 — 「검사 수준」 칸의 값(칸 `dd` 는 머리 표가 그린다) · omf-all-around#357. */
   itemLevel?: ReactNode;
+  /**
+   * 수정 모드(사용자 결정 2026-12-07 시안 B) — 제목 옆 노란 칩(「버전 2 수정 중」), 오른쪽 단추 자리에 [취소] · [임시 저장].
+   * 기준 단위 단추(사용 중지 · 복사 · 기본 정보 수정)는 수정 중에 두지 않는다.
+   */
+  editing?: { label: string; actions: ReactNode };
 }
 
 /**
@@ -44,6 +49,7 @@ export const PlanDetailHead = ({
   isActivating = false,
   onCopy,
   itemLevel,
+  editing,
 }: PlanDetailHeadProps) => {
   const skip = (plan.defaultSkip ?? plan.pqcSkipAllowed) === true;
   /*
@@ -122,20 +128,26 @@ export const PlanDetailHead = ({
       <div className="inspection-standard-plan-head">
         <div className="inspection-standard-plan-chips">
           <h2 className="pane-title">{t.detail.title}</h2>
+          {editing === undefined ? null : (
+            <Chip variant="status" size="sm" status="warning">
+              {editing.label}
+            </Chip>
+          )}
         </div>
         {/* 「라우팅 조회」는 걷었다(사용자 지시 2026-11-27) — 라우팅은 라우팅 화면에서 본다. */}
         <div className="inspection-standard-plan-head-actions">
-          {onDeactivate !== undefined && (
+          {editing !== undefined ? editing.actions : null}
+          {editing === undefined && onDeactivate !== undefined && (
             <Button variant="outlined" disabled={isDeactivating} onClick={onDeactivate}>
               {messages.common.deactivate}
             </Button>
           )}
-          {onActivate !== undefined && (
+          {editing === undefined && onActivate !== undefined && (
             <Button variant="outlined" disabled={isActivating} onClick={onActivate}>
               {t.actions.reactivate}
             </Button>
           )}
-          {onCopy !== undefined && (
+          {editing === undefined && onCopy !== undefined && (
             <Button
               variant="outlined"
               leadingIcon={<Icon name="content_copy" size={18} />}
@@ -144,9 +156,15 @@ export const PlanDetailHead = ({
               {t.actions.copy}
             </Button>
           )}
-          <Button variant="outlined" leadingIcon={<Icon name="edit" size={18} />} onClick={onEdit}>
-            {t.detail.editBasic}
-          </Button>
+          {editing === undefined && (
+            <Button
+              variant="outlined"
+              leadingIcon={<Icon name="edit" size={18} />}
+              onClick={onEdit}
+            >
+              {t.detail.editBasic}
+            </Button>
+          )}
         </div>
       </div>
       {/*

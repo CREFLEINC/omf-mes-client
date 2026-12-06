@@ -325,9 +325,10 @@ export const inspectionStandard = {
     settingsTitle: '버전별 설정',
     /** 버전 카드의 「버전 설정」 묶음 제목 — 검사 방식 · 주기 · AQL 등(사용자 시안 · omf-all-around#258). */
     settingsBlockTitle: '버전 설정',
-    rowItemsCount: (count: number): string => `등록된 항목 ${String(count)}건`,
+    /* 제목 옆 건수 「(3건)」 — 입고 관리 · 검사 조회·판정 구획과 같다(시안 B). */
+    rowItemsCount: (count: number): string => `(${String(count)}건)`,
     rowDrawings: '검사 도면',
-    rowDrawingsCount: (count: number): string => `등록된 도면 ${String(count)}건`,
+    rowDrawingsCount: (count: number): string => `(${String(count)}건)`,
     rowGuide: '검사 지시문',
     /* 지시문 · 도면 빈 상태 — 검사 항목 빈 상태와 같은 모양(사용자 지시 · #258). */
     guideNoneTitle: '등록된 지시문이 없습니다',
@@ -339,8 +340,8 @@ export const inspectionStandard = {
     drawingNext: '다음 도면',
     /* 도면 추가·수정·제거 — 작성 중 버전만(omf-all-around#227). */
     drawingAdd: '도면 추가',
-    drawingReplace: '도면 수정',
     drawingRemove: '도면 제거',
+    drawingRemoveOf: (index: number): string => `도면 ${String(index)} 제거`,
     drawingFileInvalid: 'PNG·JPEG 그림만 올릴 수 있습니다.',
     drawingFileTooLarge: '10MB 이하 그림만 올릴 수 있습니다.',
     /* 이미 붙은 도면과 내용이 같은 그림(#227). */
@@ -349,10 +350,6 @@ export const inspectionStandard = {
       `${name} 파일은 이미 등록되어 있어 추가할 수 없습니다.`,
     /* 그림이 아니거나 큰 파일 — 제목이 까닭을 말한다. */
     drawingRejectedFile: (name: string): string => `${name} 파일은 추가할 수 없습니다.`,
-    drawingRemoveTitle: '도면 제거',
-    drawingRemoveBody: '현재 보고 있는 도면을 제거하시겠습니까?',
-    drawingRemoveNote: '현재 작성 중인 버전에서만 제거되며, 다른 버전에는 영향을 주지 않습니다.',
-    drawingRemoveConfirm: '제거',
     notSet: '미설정',
   },
   /* 검사 기준 목록 표의 추가 열(omf-all-around#196). */
@@ -426,9 +423,9 @@ export const inspectionStandard = {
   editMode: {
     start: '수정',
     editing: '수정 중',
-    changed: (count: number) => `바뀐 곳 ${count}`,
+    chip: (version: number) => `버전 ${version} 수정 중`,
+    changed: (count: number) => `바뀐 칸 ${count} — 노란 줄`,
     invalid: '빨간 칸을 고친 뒤 임시 저장하세요.',
-    guideLabel: '검사 지시문',
   },
   /** 검사 항목 표의 줄에서 고치기(시안 B). */
   inline: {
@@ -438,7 +435,13 @@ export const inspectionStandard = {
     count: '측정',
     judgmentAuto: '자동',
     judgmentManual: '수동',
-    details: '자세히',
+    details: '자세히 — 코드 · 유형 · 단위 · 방법 · 장비',
+    no: 'No',
+    item: '검사 항목',
+    lower: '하한',
+    upper: '상한',
+    okNg: 'OK / NG',
+    noSpec: (kind: string) => `${kind} 항목 — 규격 없음`,
   },
   versionBar: {
     label: '버전',
