@@ -209,7 +209,10 @@ describe('W-01-01 상세의 갈림길 — 이전 데이터 IQC 와 새 흐름', 
     detailOf.value = { ...request('INBOUND_LOT'), statusCode: 'SKIPPED', skipBasisCode: 'DEFAULT' };
     mount();
 
-    expect(await screen.findByText(tp.skipped.notice)).toBeInTheDocument();
+    /* 생략 띠(합격 확정 띠와 같은 생김새) · 제목 줄 「IQC 수입검사」 없음(사용자 지시 2026-12-07). */
+    const band = await screen.findByRole('group', { name: tp.skipped.band });
+    expect(band).toHaveTextContent(tp.skipped.notice);
+    expect(screen.queryByRole('heading', { name: tp.dialog.title })).toBeNull();
     expect(screen.queryByRole('button', { name: t.results.add })).toBeNull();
     expect(screen.queryByRole('button', { name: t.confirm.open })).toBeNull();
   });

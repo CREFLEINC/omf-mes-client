@@ -14,7 +14,7 @@ export interface SkippedOverviewFact {
 }
 
 export interface SkippedOverviewProps {
-  /** PQC · OQC 는 제목 줄(제목 + 안내)을 이 부품이 그린다. IQC 는 상세 머리줄에 이미 있어 비운다. */
+  /** PQC · OQC 는 제목 줄을 이 부품이 그린다. IQC 는 생략 건에 제목을 두지 않는다(사용자 지시 2026-12-07). */
   title?: string;
   /** 품목코드 · 품목명 두 칸의 이름(품목 표기 분리). */
   itemLabels: { code: string; name: string };
@@ -35,12 +35,18 @@ export interface SkippedOverviewTab {
   content: ReactNode;
 }
 
-/** 생략 안내 줄 — IQC · PQC · OQC 상세 공통(사용자 지시 2026-11-23 · omf-all-around#353). */
-export const SkippedNotice = () => (
-  <p className="iqc-inspection-action-note inspection-skip-note" data-tone="warning">
-    <Icon name="warning" size={16} aria-hidden />
-    {t.skipped.notice}
-  </p>
+/**
+ * 생략 띠 — IQC 판정 띠(합격 확정)와 같은 생김새: 상태 아이콘 + 굵은 「검사 생략」, 세로선 뒤 까닭(사용자 지시 2026-12-07 「합격
+ * 확정 표시처럼」). 색은 판정(초록 · 빨강 · 노랑)과 겹치지 않는 파랑. IQC · PQC · OQC 상세 공통(종전 안내 줄 · #353).
+ */
+export const SkippedBand = () => (
+  <div className="iqc-verdict-band" data-tone="skip" role="group" aria-label={t.skipped.band}>
+    <span className="iqc-verdict-band-state">
+      <Icon name="skip_next" size={20} aria-hidden />
+      {t.skipped.band}
+    </span>
+    <span className="iqc-verdict-band-item">{t.skipped.notice}</span>
+  </div>
 );
 
 /** 검사 기준서 관리번호 — 기준 버전 → 기준. 못 읽으면 「-」. */
@@ -55,13 +61,18 @@ export const usePlanCode = (versionId: number | null): string => {
  * ① 품목 · 검사 기준서(+기준 조회) · 의뢰번호 ② LOT 정보(LOT 번호 + 검사별 칸).
  */
 export const SkippedOverview = (props: SkippedOverviewProps) => {
-  const cards = <SkippedCards {...props} />;
+  /* 띠가 맨 위, 그 아래 머리 표 — IQC 상세 정보 탭과 같은 차례(사용자 지시 2026-12-06 「중요도 순으로」). */
+  const cards = (
+    <div className="parts-iqc-detail-body iqc-inbound-detail">
+      <SkippedBand />
+      <SkippedCards {...props} />
+    </div>
+  );
   return (
     <>
       {props.title !== undefined && (
         <div className="parts-iqc-detail-head">
           <h2 className="pane-title">{props.title}</h2>
-          <SkippedNotice />
         </div>
       )}
       {props.tabs === undefined ? (

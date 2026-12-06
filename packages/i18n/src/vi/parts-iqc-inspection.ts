@@ -158,7 +158,8 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
 
   judgment: { ACCEPTED: 'Đạt', REJECTED: 'Không đạt', HELD: 'Giữ lại' },
   skipped: {
-    notice: 'Đã bỏ qua kiểm tra theo thiết lập mặc định.',
+    band: 'Bỏ qua kiểm tra',
+    notice: 'Bỏ qua theo thiết lập mặc định',
     requestNo: 'Số yêu cầu',
     detailTab: 'Chi tiết kiểm tra',
     itemCode: 'Mã mặt hàng',

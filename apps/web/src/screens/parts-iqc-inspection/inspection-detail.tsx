@@ -85,7 +85,7 @@ import { InboundDetail, type InboundDetailProps } from './inbound-detail';
 import { splitRuleErrors } from './lot-judgment';
 import { iqcInboundKeys, useInboundFourM, useInboundInspection } from './inbound-queries';
 import { DrawingImages, PlanDialog } from './plan-dialog';
-import { SkippedNotice, SkippedOverview } from './skipped-overview';
+import { SkippedOverview } from './skipped-overview';
 import { VerdictButtons } from './verdict-buttons';
 import { useUomLookup, withUom } from '../iqc-inspection/uom-lookup';
 import {
@@ -552,48 +552,45 @@ export const InspectionDetail = ({
   /* 목록 아래(또는 옆) 상세 구획에 선다 — 기존 검사 조회·판정과 같은 배치(팝업이 아니다 · 사용자 지시 2026-10-29). */
   return (
     <div className="parts-iqc-detail-body">
-      <div className="parts-iqc-detail-head">
-        <h2 className="pane-title">{t.dialog.title}</h2>
-        {/* 생략 건은 상태 라벨 대신 안내 줄을 제목 바로 오른쪽에(사용자 지시 2026-11-23 · #353). */}
-        {detail.data?.statusCode === 'SKIPPED' ? (
-          <SkippedNotice />
-        ) : (
-          detail.data !== undefined &&
-          t.requestStatus[detail.data.statusCode] !== undefined && (
+      {/* 생략 건은 제목 줄이 없다 — 생략은 본문 맨 위 띠가 말한다(사용자 지시 2026-12-07 「IQC 수입검사 타이틀 제거」). */}
+      {detail.data?.statusCode === 'SKIPPED' ? null : (
+        <div className="parts-iqc-detail-head">
+          <h2 className="pane-title">{t.dialog.title}</h2>
+          {detail.data !== undefined && t.requestStatus[detail.data.statusCode] !== undefined && (
             <Chip size="sm" status={detail.data.statusCode === 'IN_PROGRESS' ? 'info' : 'idle'}>
               {t.requestStatus[detail.data.statusCode]}
             </Chip>
-          )
-        )}
-        {isReinspecting ? (
-          <Button
-            variant="outlined"
-            size="sm"
-            className="parts-iqc-reinspect"
-            onClick={() => {
-              setReinspectingFrom(null);
-              changeDirty(false);
-            }}
-          >
-            {tResult.reinspectCancel}
-          </Button>
-        ) : (
-          confirmed &&
-          followUp.data?.isInspectionPending === true && (
+          )}
+          {isReinspecting ? (
             <Button
               variant="outlined"
               size="sm"
               className="parts-iqc-reinspect"
               onClick={() => {
-                setReinspectingFrom(latestRoundId);
-                setPicked({ requestId: inspectionRequestId, tab: 'input' });
+                setReinspectingFrom(null);
+                changeDirty(false);
               }}
             >
-              {tResult.reinspect}
+              {tResult.reinspectCancel}
             </Button>
-          )
-        )}
-      </div>
+          ) : (
+            confirmed &&
+            followUp.data?.isInspectionPending === true && (
+              <Button
+                variant="outlined"
+                size="sm"
+                className="parts-iqc-reinspect"
+                onClick={() => {
+                  setReinspectingFrom(latestRoundId);
+                  setPicked({ requestId: inspectionRequestId, tab: 'input' });
+                }}
+              >
+                {tResult.reinspect}
+              </Button>
+            )
+          )}
+        </div>
+      )}
       {confirmed && followUp.data?.isDefective === true && (
         <RejectedLotGuide nonconformanceId={followUp.data.nonconformanceId} />
       )}

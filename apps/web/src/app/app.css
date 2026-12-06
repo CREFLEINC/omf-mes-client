@@ -34533,23 +34533,8 @@ dialog.layout-editor-dialog .layout-editor-body {
   border-top: 1px solid var(--outline-variant);
 }
 
-/* 생략 안내 줄(IQC · PQC · OQC 상세 공통 · omf-all-around#353) — 글 폭만큼만, 위 카드와 띄운다. */
-.iqc-inspection-action-note.inspection-skip-note {
-  justify-self: start;
-  align-self: start;
-  width: fit-content;
-  max-width: 100%;
-  box-sizing: border-box;
-  font: var(--type-body-lg);
-}
-
-/* IQC 는 제목 바로 오른쪽에 붙인다(머리줄 양 끝 배치를 이 줄만 풀기). */
-.parts-iqc-detail-head > .iqc-inspection-action-note.inspection-skip-note {
-  margin-right: auto;
-}
-
-/* PQC · OQC 생략 요약(탭 없이 설 때) — 제목 · 안내 줄과 머리 격자 표 사이를 띄운다(사용자 지시 2026-11-23 · #353). */
-.parts-iqc-detail-head + .detail-head.parts-iqc-skipped {
+/* PQC · OQC 생략 요약(탭 없이 설 때) — 제목 줄과 생략 띠 사이를 띄운다(사용자 지시 2026-11-23 · #353). */
+.parts-iqc-detail-head + .iqc-inbound-detail:has(> .iqc-verdict-band[data-tone='skip']) {
   margin-top: var(--space-4);
 }
 
@@ -35375,6 +35360,12 @@ dialog.layout-editor-dialog .layout-editor-body {
   background: var(--semantic-warning-container);
 }
 
+/* 검사 생략(사용자 지시 2026-12-07 「합격 확정 표시처럼」) — 판정 색(초록 · 빨강 · 노랑)과 겹치지 않게 파랑. */
+.iqc-verdict-band[data-tone='skip'] {
+  border-color: var(--semantic-info);
+  background: var(--semantic-info-container);
+}
+
 .iqc-verdict-band-state {
   display: inline-flex;
   align-items: center;
@@ -35394,6 +35385,10 @@ dialog.layout-editor-dialog .layout-editor-body {
 
 .iqc-verdict-band[data-tone='warning'] .iqc-verdict-band-state {
   color: var(--on-semantic-warning-container);
+}
+
+.iqc-verdict-band[data-tone='skip'] .iqc-verdict-band-state {
+  color: var(--on-semantic-info-container);
 }
 
 .iqc-verdict-band-item {
