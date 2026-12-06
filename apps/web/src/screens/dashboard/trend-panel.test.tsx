@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DS_AXIS_LABEL_SELECTOR,
   TrendPanel,
+  gapNoteRuns,
   labelStepOf,
   placeTip,
   toPointPositions,
@@ -171,5 +172,60 @@ describe('TrendPanel 기록 없는 날', () => {
       <TrendPanel view={view} baseDate="2026-10-16" isLoading={false} />,
     );
     expect(container.querySelector('.dash-trend-gapped')).toBeNull();
+  });
+});
+
+/** #1910 — 실적이 하나도 없는 기간(실증 U06). */
+describe('TrendPanel 실적 없는 기간', () => {
+  const empty: DashboardTrendView = {
+    ...view,
+    seriesName: '서버 계열 이름',
+    points: [
+      { label: '12-01', value: null },
+      { label: '12-02', value: null },
+      { label: '12-03', value: null },
+    ],
+  };
+
+  it('세로축이 소수가 아니라 정수 눈금', () => {
+    const { container } = render(
+      <TrendPanel view={empty} baseDate="2026-12-03" isLoading={false} />,
+    );
+    /* DS 세로축 눈금 글자(가로축 날짜는 `_axisText_`). */
+    const ticks = [...container.querySelectorAll('svg [class*="_tickText_"]')].map(
+      (node) => node.textContent ?? '',
+    );
+
+    expect(ticks).toEqual(['0', '1', '2', '3', '4']);
+  });
+
+  it('기간 전체가 비면 「실적 없음」 한 번, 그림 가운데', () => {
+    const { container } = render(
+      <TrendPanel view={empty} baseDate="2026-12-03" isLoading={false} />,
+    );
+    const notes = [...container.querySelectorAll('.dash-gap-note')];
+
+    expect(notes).toHaveLength(1);
+    expect(notes[0]?.getAttribute('text-anchor')).toBe('middle');
+    /* 띠는 그대로 날마다. */
+    expect(container.querySelectorAll('.dash-gap-band')).toHaveLength(3);
+  });
+
+  it('이어진 빈 날은 한 묶음 — 왼쪽 끝 묶음은 왼쪽 맞춤, 오른쪽 끝은 오른쪽, 가운데는 가운데', () => {
+    const values = [null, null, 5, null, 7, null].map((value) => ({ value }));
+
+    expect(gapNoteRuns(values)).toEqual([
+      { first: 0, last: 1, anchor: 'start' },
+      { first: 3, last: 3, anchor: 'middle' },
+      { first: 5, last: 5, anchor: 'end' },
+    ]);
+  });
+
+  it('계열 이름은 서버 이름이 아니라 화면 문구', () => {
+    render(<TrendPanel view={empty} baseDate="2026-12-03" isLoading={false} />);
+
+    expect(
+      screen.getByRole('img', { name: /^일일 생산실적: 12-01 실적 없음/ }),
+    ).toBeInTheDocument();
   });
 });

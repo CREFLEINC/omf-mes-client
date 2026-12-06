@@ -107,6 +107,9 @@ export const auxLabelOf = (card: DashboardCardView): string => {
     /* 실제 의미는 로그인 사용자의 안 읽은 알림 수다 — 「미처리 알람」으로 두면 공장 전체 알람으로 읽힌다. */
     case 'UNHANDLED_ALARM':
       return k.myUnreadAlerts;
+    /* 서버 이름은 한국어 고정 — 언어를 따라가도록 화면 문구(#1910). */
+    case 'YIELD_RATE':
+      return k.yieldRate;
     default:
       return card.label;
   }
@@ -130,8 +133,12 @@ export const auxInfoOf = (card: DashboardCardView): string | undefined => {
   }
 };
 
-const unitOf = (card: DashboardCardView | undefined): string | undefined =>
-  card === undefined || card.valueStatusCode === 'NOT_YET' ? undefined : (card.unit ?? undefined);
+/** 단위. 「%」「EA」는 그대로, 서버가 한국어로 보내는 알림 단위(「건」)만 화면 문구로 바꾼다(#1910). */
+const unitOf = (card: DashboardCardView | undefined): string | undefined => {
+  if (card === undefined || card.valueStatusCode === 'NOT_YET') return undefined;
+  if (card.cardCode === 'UNHANDLED_ALARM') return k.alertUnit;
+  return card.unit ?? undefined;
+};
 
 /** 카드에 소유 화면이 있으면 링크로 감싼다(지금은 표가 비어 있어 감싸지 않는다 — `card-routes.ts`). */
 const Linked = ({
@@ -248,9 +255,9 @@ export const OverviewKpis = ({
           )}
         </KpiTile>
 
-        <Linked path={pathOf(availability)} label={availability?.label ?? k.availability}>
+        <Linked path={pathOf(availability)} label={k.availability}>
           <KpiTile
-            label={availability?.label ?? k.availability}
+            label={k.availability}
             info={calendarMissing ? k.availabilityCalendarMissingTip : k.availabilityTip}
             tag={dayTag}
             value={calendarMissing ? k.availabilityCalendarMissing : cardValueText(availability)}
@@ -270,9 +277,9 @@ export const OverviewKpis = ({
           </KpiTile>
         </Linked>
 
-        <Linked path={pathOf(productionQty)} label={productionQty?.label ?? k.productionQty}>
+        <Linked path={pathOf(productionQty)} label={k.productionQty}>
           <KpiTile
-            label={productionQty?.label ?? k.productionQty}
+            label={k.productionQty}
             info={serverNoteOf(productionQty)}
             tag={dayTag}
             value={cardValueText(productionQty)}
