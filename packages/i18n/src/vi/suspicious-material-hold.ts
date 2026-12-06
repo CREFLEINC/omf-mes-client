@@ -11,7 +11,7 @@ export const suspiciousMaterialHold: Translated<typeof ko.suspiciousMaterialHold
   title: 'Tạm giữ vật tư nghi ngờ',
   /** 보류 · 불량 등록이 끝나면 오른쪽 아래 알림(사용자 2026-11-02). */
   registered: 'Đã đăng ký.',
-  breadcrumbRoot: 'Quản lý chất lượng',
+  breadcrumbRoot: 'Chất lượng',
   candidate: {
     pane: 'Ứng viên vật tư nghi ngờ',
     fields: {

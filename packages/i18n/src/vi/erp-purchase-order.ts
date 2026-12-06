@@ -6,7 +6,7 @@ import type { Translated } from './translated';
  */
 export const erpPurchaseOrder: Translated<typeof ko.erpPurchaseOrder> = {
   title: 'Tra cứu đơn mua hàng (ERP)',
-  breadcrumbRoot: 'Quản trị hệ thống',
+  breadcrumbRoot: 'Hệ thống',
   fields: {
     purchaseOrderNo: 'Số P/O',
     supplier: 'Nhà cung cấp',

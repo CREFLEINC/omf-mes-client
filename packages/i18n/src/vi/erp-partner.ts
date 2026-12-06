@@ -4,7 +4,7 @@ import type { Translated } from './translated';
 /** Tra cứu đối tác (ERP). Chỉ đọc — dữ liệu nhận từ ERP. */
 export const erpPartner: Translated<typeof ko.erpPartner> = {
   title: 'Tra cứu đối tác (ERP)',
-  breadcrumbRoot: 'Quản trị hệ thống',
+  breadcrumbRoot: 'Hệ thống',
   panes: {
     filter: 'Điều kiện tra cứu',
     list: 'Danh sách đối tác',

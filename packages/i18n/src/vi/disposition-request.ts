@@ -4,7 +4,7 @@ import type { Translated } from './translated';
 /** W-04-07 재작업/폐기 판정 의뢰. 이 화면은 의뢰만 한다 — 판정은 품질 화면 몫이다. */
 export const dispositionRequest: Translated<typeof ko.dispositionRequest> = {
   title: 'Yêu cầu đánh giá làm lại hoặc hủy',
-  breadcrumbRoot: 'Quản lý bán hàng / xuất hàng',
+  breadcrumbRoot: 'Xuất hàng',
   periodContractBlocked:
     'Vẫn chưa tải được danh sách theo trạng thái điểm không phù hợp. Máy chủ bắt buộc phải có khoảng thời gian tra cứu mà màn hình này lại không có điều kiện thời gian, nên sẽ mở sau khi đội máy chủ xác nhận. Trong lúc đó hãy để trống điều kiện trạng thái và dùng danh sách đối tượng chờ đánh giá.',
   panes: {

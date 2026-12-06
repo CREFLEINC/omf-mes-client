@@ -18,7 +18,7 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
   },
   listCollapse: 'Thu gọn danh sách',
   listExpand: 'Mở rộng danh sách',
-  breadcrumbRoot: 'Quản lý chất lượng',
+  breadcrumbRoot: 'Chất lượng',
   /** 탭 줄 오른쪽 상태 칩 — 「판정 대기 3」. 건수를 아직 모르면 이름만(#223). */
   statusChip: (label: string, count: number | undefined): string =>
     count === undefined ? label : `${label} ${String(count)}`,

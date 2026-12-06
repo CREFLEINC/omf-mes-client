@@ -12,7 +12,7 @@ import type { Translated } from './translated';
  */
 export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
   title: 'Tra cứu tiến độ W/O',
-  breadcrumbRoot: 'Quản lý sản xuất',
+  breadcrumbRoot: 'Sản xuất',
 
   filters: {
     legend: 'Điều kiện tra cứu',

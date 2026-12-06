@@ -6,7 +6,7 @@ import type { Translated } from './translated';
  */
 export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = {
   title: 'Yêu cầu xuất kho bổ sung',
-  breadcrumbRoot: 'Quản lý mua hàng / vật tư',
+  breadcrumbRoot: 'Mua / vật tư',
   panes: {
     target: 'W/O đích',
     lines: 'Mặt hàng yêu cầu',

@@ -4,7 +4,7 @@ import type { Translated } from './translated';
 /** W-04-12 Lịch sử xuất hàng (tính năng 010). Chỉ hủy được trước khi gửi sang ERP. */
 export const shipmentConfirm: Translated<typeof ko.shipmentConfirm> = {
   title: 'Lịch sử xuất hàng',
-  breadcrumbRoot: 'Quản lý bán hàng / xuất hàng',
+  breadcrumbRoot: 'Xuất hàng',
   flowRule:
     'Việc xuất hàng kết thúc ở màn hình POP 「Hoàn tất xuất hàng」. Chỉ những lô xuất hàng chưa xác nhận được tạo theo luồng cũ hoặc xuất thẳng khẩn mới được xác nhận tại đây.',
   panes: {

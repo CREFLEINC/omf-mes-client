@@ -104,7 +104,7 @@ export const NAV_LEAD: NavEntry = {
   to: '/dashboard',
   icon: 'dashboard',
   label: '통합 대시보드',
-  labelVi: 'Bảng điều khiển tổng hợp',
+  labelVi: 'Bảng điều khiển',
 };
 
 /**
@@ -127,6 +127,11 @@ export const NAV_LEAD: NavEntry = {
  *
  * ⭐ **ERP 에서 받은 것을 보기만 하는 화면은 업무 묶음에 두지 않는다** — 「시스템 관리 > ERP
  * 연동 현황·이력」의 탭으로 모았다(사용자 2026-10-20). 업무 묶음에는 MES 가 일하는 화면만 선다.
+ *
+ * ⚠ **묶음의 `labelVi` 는 「Quản lý …」를 떼고 짧게 쓴다**(사용자 결정 2026-12-06). 사이드바 200px 에서 묶음 이름
+ * 칸은 약 92px(한국어 「구매 / 자재 관리」가 딱 맞는 폭)이라, 「Quản lý mua hàng / vật tư」처럼 쓰면 모두
+ * 「Quản lý …」로 잘려 묶음끼리 구별되지 않았다. 새 묶음도 이 칸에 들어가는 이름으로 짓는다. 화면들의 vi
+ * 탐색 경로(`breadcrumbRoot` · `menuPath`)도 같은 짧은 이름을 쓴다 — 사이드바와 경로가 같은 말을 해야 한다.
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
   /*
@@ -143,7 +148,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
    */
   {
     label: '구매 / 자재 관리',
-    labelVi: 'Quản lý mua hàng / vật tư',
+    labelVi: 'Mua / vật tư',
     icon: 'inventory_2',
     items: [
       /*
@@ -276,7 +281,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
    */
   {
     label: '품질 관리',
-    labelVi: 'Quản lý chất lượng',
+    labelVi: 'Chất lượng',
     icon: 'verified',
     items: [
       /*
@@ -401,7 +406,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
    */
   {
     label: '생산 관리',
-    labelVi: 'Quản lý sản xuất',
+    labelVi: 'Sản xuất',
     icon: 'factory',
     items: [
       /*
@@ -479,7 +484,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
    */
   {
     label: '영업 / 출하 관리',
-    labelVi: 'Quản lý bán hàng / xuất hàng',
+    labelVi: 'Xuất hàng',
     icon: 'local_shipping',
     items: [
       {
@@ -556,7 +561,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
    */
   {
     label: '업무함',
-    labelVi: 'Hộp công việc',
+    labelVi: 'Công việc',
     icon: 'inbox',
     items: [
       { to: '/approval/inbox', icon: 'inbox', label: '결재함', labelVi: 'Hộp phê duyệt' },
@@ -582,7 +587,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
    */
   {
     label: '기준정보 관리',
-    labelVi: 'Quản lý dữ liệu gốc',
+    labelVi: 'Dữ liệu gốc',
     icon: 'database',
     items: [
       /*
@@ -723,7 +728,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
    */
   {
     label: '시스템 관리',
-    labelVi: 'Quản trị hệ thống',
+    labelVi: 'Hệ thống',
     icon: 'settings',
     items: [
       /*

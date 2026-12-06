@@ -7,7 +7,7 @@ import type { Translated } from './translated';
  */
 export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
   title: 'Thông tin mặt hàng · BOM',
-  breadcrumbRoot: 'Quản lý dữ liệu gốc',
+  breadcrumbRoot: 'Dữ liệu gốc',
   tabs: {
     label: 'Khu vực chi tiết mặt hàng',
     attrs: 'Thuộc tính mở rộng',

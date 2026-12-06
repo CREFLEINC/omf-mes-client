@@ -22,7 +22,7 @@ export const productionWarehouseReplenishment: Translated<
   noProductionWarehouse: {
     title: 'Nhà máy này không có kho sản xuất nên không dùng được',
     description:
-      'Khi đặt loại kho là kho sản xuất (Quản lý dữ liệu gốc › Kho · vị trí), có thể yêu cầu bổ sung từ kho vật tư trên màn hình này. Trong lúc đó, yêu cầu xuất kho vẫn tạo ở màn hình yêu cầu xuất kho bổ sung như hiện tại.',
+      'Khi đặt loại kho là kho sản xuất (Dữ liệu gốc › Kho · vị trí), có thể yêu cầu bổ sung từ kho vật tư trên màn hình này. Trong lúc đó, yêu cầu xuất kho vẫn tạo ở màn hình yêu cầu xuất kho bổ sung như hiện tại.',
     action: 'Mở Kho · vị trí',
   },
   noPlant: 'Không có nhà máy đang sử dụng.',

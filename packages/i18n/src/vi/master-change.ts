@@ -9,7 +9,7 @@ import type { Translated } from './translated';
  */
 export const masterChange: Translated<typeof ko.masterChange> = {
   title: 'Quản lý thay đổi dữ liệu gốc',
-  breadcrumbRoot: 'Quản lý dữ liệu gốc',
+  breadcrumbRoot: 'Dữ liệu gốc',
   fields: {
     /* 기간은 시작일 · 종료일 두 칸이다(사용자 지시 2026-11-25) — 칸마다 이름이 있다. */
     periodFrom: 'Ngày bắt đầu tra cứu',

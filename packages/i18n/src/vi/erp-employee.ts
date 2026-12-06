@@ -4,7 +4,7 @@ import type { Translated } from './translated';
 /** Tra cứu thông tin nhân viên (ERP). Chỉ đọc — dữ liệu nhận từ ERP. */
 export const erpEmployee: Translated<typeof ko.erpEmployee> = {
   title: 'Tra cứu thông tin nhân viên (ERP)',
-  breadcrumbRoot: 'Quản trị hệ thống',
+  breadcrumbRoot: 'Hệ thống',
   panes: {
     filter: 'Điều kiện tra cứu',
     list: 'Danh sách nhân viên',

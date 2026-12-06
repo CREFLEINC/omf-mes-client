@@ -9,7 +9,7 @@ import type { Translated } from './translated';
  */
 export const routing: Translated<typeof ko.routing> = {
   title: 'Routing (công đoạn)',
-  breadcrumbRoot: 'Quản lý dữ liệu gốc',
+  breadcrumbRoot: 'Dữ liệu gốc',
   panes: {
     itemList: 'Danh sách mặt hàng',
     revision: 'Danh sách Rev',

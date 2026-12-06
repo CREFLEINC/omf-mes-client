@@ -6,7 +6,7 @@ const num = (value: number): string => value.toLocaleString('vi-VN');
 
 export const lotTrace: Translated<typeof ko.lotTrace> = {
   title: 'Tra cứu lịch sử sản xuất LOT',
-  breadcrumbRoot: 'Quản lý sản xuất',
+  breadcrumbRoot: 'Sản xuất',
   kinds: {
     label: 'Loại',
     ALL: 'Tất cả',

@@ -69,7 +69,7 @@ export const handoverAlertSettings: Translated<typeof ko.handoverAlertSettings> 
   types: {
     IQC_INSPECTION_REQUESTED: {
       when: 'Khi tạo yêu cầu kiểm tra IQC — gửi 1 lần cho mỗi phiếu nhập, thông báo ghi số LOT',
-      where: 'Quản lý chất lượng › Tra cứu · đánh giá kiểm tra › IQC',
+      where: 'Chất lượng › Tra cứu · đánh giá kiểm tra › IQC',
     },
     IQC_INSPECTION_REJECTED: {
       when: 'Khi kết quả IQC được xác nhận là không đạt — 1 lần cho mỗi LOT không đạt',

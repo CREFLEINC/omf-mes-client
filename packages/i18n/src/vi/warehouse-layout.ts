@@ -9,7 +9,7 @@ import type { Translated } from './translated';
  */
 export const warehouseLayout: Translated<typeof ko.warehouseLayout> = {
   title: 'Sơ đồ bố trí kho',
-  breadcrumbRoot: 'Quản lý dữ liệu gốc',
+  breadcrumbRoot: 'Dữ liệu gốc',
 
   splitter: 'Kéo để chỉnh độ rộng danh sách · sơ đồ',
   listCollapse: 'Thu gọn danh sách vị trí',

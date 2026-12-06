@@ -1,7 +1,7 @@
 /** Tra cứu phiếu kiểm tra sản phẩm (web quản trị · Quản lý chất lượng). */
 export const inspectionSheet = {
   title: 'Tra cứu phiếu kiểm tra sản phẩm',
-  breadcrumbRoot: 'Quản lý chất lượng',
+  breadcrumbRoot: 'Chất lượng',
 
   statuses: { IN_PROGRESS: 'Đang soạn', COMPLETED: 'Hoàn tất' } as Record<string, string>,
 

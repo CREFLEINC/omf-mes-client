@@ -6,7 +6,7 @@ import type { Translated } from './translated';
  * 「어디로 가면 되는가」를 말한다 - 그 성질을 옮긴 말에서도 지킨다.
  */
 export const dashboard: Translated<typeof ko.dashboard> = {
-  title: 'Bảng điều khiển tổng hợp',
+  title: 'Bảng điều khiển',
   breadcrumbRoot: 'Chung',
 
   panes: {

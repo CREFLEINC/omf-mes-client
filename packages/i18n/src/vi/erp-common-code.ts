@@ -4,7 +4,7 @@ import type { Translated } from './translated';
 /** Tra cứu mã chung (ERP). Chỉ đọc — dữ liệu nhận từ ERP. */
 export const erpCommonCode: Translated<typeof ko.erpCommonCode> = {
   title: 'Tra cứu mã chung (ERP)',
-  breadcrumbRoot: 'Quản trị hệ thống',
+  breadcrumbRoot: 'Hệ thống',
   panes: {
     filter: 'Điều kiện tra cứu',
     detail: 'Chi tiết nhóm mã',

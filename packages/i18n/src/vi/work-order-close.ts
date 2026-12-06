@@ -14,8 +14,8 @@ import type { Translated } from './translated';
  */
 export const workOrderClose: Translated<typeof ko.workOrderClose> = {
   title: 'Đóng W/O',
-  breadcrumbRoot: 'Quản lý sản xuất',
-  menuPath: 'Quản lý sản xuất › Đóng W/O',
+  breadcrumbRoot: 'Sản xuất',
+  menuPath: 'Sản xuất › Đóng W/O',
   detailSummary: {
     pane: 'Tóm tắt chi tiết đóng lệnh sản xuất',
     heading: 'Chi tiết đóng lệnh sản xuất',

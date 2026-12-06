@@ -9,7 +9,7 @@ import type { Translated } from './translated';
  */
 export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsights> = {
   title: 'Tra cứu thực hiện · kết quả kiểm tra',
-  breadcrumbRoot: 'Quản lý chất lượng',
+  breadcrumbRoot: 'Chất lượng',
   inspectionTypes: {
     IQC: 'Kiểm tra đầu vào',
     PQC: 'Kiểm tra công đoạn',
