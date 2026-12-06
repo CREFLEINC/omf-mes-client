@@ -31,6 +31,7 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router';
 
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { FitLine } from '../../patterns/fit-line';
 import { InfoTip } from '../../patterns/info-tip';
 import { formatQty } from '../../patterns/package-qty';
@@ -1373,141 +1374,176 @@ const InspectionForm = (props: FormProps) => {
   );
 
   /*
-   * 결과 입력 창(사용자 결정 2026-11-30 · 시안 C) — 가운데 넓은 창을 두 단으로 나눈다. 왼쪽은 읽는 곳(검사 대상 · 자재 관리 LOT
-   * 매칭 · 기준서 도면 · 검사 안내), 오른쪽은 적는 곳(검사일시 · 검사 수량 · 검사 항목 · 종합 판정 · 비고)이다.
-   * 종합 판정은 펼침 목록 대신 단추 셋으로 한 번에 누른다.
+   * 결과 입력 창 — dx-vina IQC 검사 작성처럼 위에서 아래로 한 장(사용자 지시 2026-12-07): 검사 대상(이름 | 값 표) → LOT 정보(칸) ·
+   * 자재 관리 LOT 매칭 → 검사 항목 · 기준서 도면 · 검사 안내 → 종합 판정 → 4M → 비고 → 첨부. 구획마다 흰 상자, 창 바탕은 회색.
+   * 종전 두 단(왼쪽 읽기 · 오른쪽 입력, 2026-11-30 시안 C)을 걷었다. 종합 판정은 펼침 목록 대신 단추 셋.
    */
   if (props.drawer != null) {
     const seqLabel = messages.iqcInboundLot.results.seq(props.drawer.seqNo);
+    const conditionText =
+      aqlPlan !== null
+        ? t.target.conditionAqlPlan(
+            aqlPlan.aqlValue,
+            messages.inspectionStandard.values.aqlLevels[aqlPlan.aqlInspectionLevelCode] ??
+              aqlPlan.aqlInspectionLevelCode,
+            aqlPlan.sampleSize,
+            aqlPlan.acceptanceNumber,
+            aqlPlan.rejectionNumber,
+          )
+        : version?.aqlValue == null
+          ? t.target.conditionNone
+          : t.target.conditionAql(version.aqlValue);
+    const targetCells: DetailHeadCell[] = [
+      {
+        key: 'itemCode',
+        label: t.target.itemCode,
+        value: props.itemParts?.code ?? '-',
+        code: true,
+      },
+      {
+        key: 'itemName',
+        label: t.target.itemName,
+        /* 품목명은 한 줄 — 길면 글자를 줄여 다 보인다(사용자 지시 2026-11-30). */
+        value: <FitLine text={props.itemParts?.name ?? '-'} />,
+      },
+      {
+        key: 'plan',
+        label: t.target.plan,
+        valueClassName: 'detail-head-action',
+        value: (
+          <>
+            {props.planLabel}
+            {!noPlan && (
+              <Button variant="outlined" size="sm" onClick={() => setPlanOpen(true)}>
+                {t.plan.open}
+              </Button>
+            )}
+          </>
+        ),
+      },
+      { key: 'condition', label: t.target.condition, value: conditionText },
+      ...(dimensions.length > 0
+        ? [
+            {
+              key: 'sample',
+              label: aqlPlan === null ? t.target.sample : t.target.sampleDimension,
+              value: t.target.sampleValue(maxN, versionAcceptance ?? 0),
+            },
+          ]
+        : []),
+      ...(noPlan
+        ? []
+        : [{ key: 'count', label: t.target.dimensionCount, value: String(specs.length) }]),
+      ...(props.oa !== null
+        ? [
+            {
+              key: 'level',
+              label: messages.iqcInspection.detail.fields.inspectionLevel,
+              value: (
+                <ItemLevel
+                  key={props.oa.itemId}
+                  itemId={props.oa.itemId}
+                  item={props.oa.levelItem}
+                />
+              ),
+            },
+          ]
+        : []),
+      { key: 'inspector', label: t.target.inspector, value: props.inspector?.workerName ?? '-' },
+    ];
+    /* 입하에서 정해진 값 — 고칠 수 없는 칸으로 같은 줄에 둔다(dx-vina 「로트」 칸 짜임). */
+    const fixedField = (id: string, label: string, value: string) => (
+      <div className="field-cell">
+        <FieldLabel htmlFor={id} label={label} />
+        <TextField id={id} readOnly value={value} />
+      </div>
+    );
     return (
-      <div className="parts-iqc-form iqc-result-form">
+      <div className="parts-iqc-form iqc-result-form is-single">
         {workerAlert}
         {sideDialogs}
-        <div className="iqc-result-panes">
-          <div className="iqc-result-ref">
-            <section className="iqc-result-sec" aria-labelledby="iqc-result-target">
-              <div className="iqc-result-sec-head">
-                <h3 id="iqc-result-target" className="parts-iqc-sub-title">
-                  {t.target.heading}
-                </h3>
-                <Chip size="sm" status="info">
-                  {seqLabel}
-                </Chip>
-              </div>
-              <dl className="iqc-result-kv">
-                <dt>{tFacts.itemCode}</dt>
-                <dd className="iqc-result-key">{props.itemParts?.code ?? '-'}</dd>
-                <dt>{tFacts.itemName}</dt>
-                {/* 품목명은 한 줄 — 길면 글자를 줄여 다 보인다(사용자 지시 2026-11-30). */}
-                <dd className="iqc-result-key">
-                  <FitLine text={props.itemParts?.name ?? '-'} />
-                </dd>
-                <dt>{tFacts.inboundLot}</dt>
-                <dd>{props.lotNo}</dd>
-                <dt>{tFacts.supplier}</dt>
-                <dd>{props.inbound?.supplierLabel ?? '-'}</dd>
-                <dt>{t.lot.qty}</dt>
-                <dd>{props.qtyLabel}</dd>
-                <dt>{t.lot.receivedAt}</dt>
-                <dd>{formatPlantDateTime(props.inbound?.receivedAt ?? null) ?? '-'}</dd>
-                <dt>{t.target.plan}</dt>
-                <dd className="parts-iqc-plan-cell">
-                  {props.planLabel}
-                  {!noPlan && (
-                    <Button variant="outlined" size="sm" onClick={() => setPlanOpen(true)}>
-                      {t.plan.open}
-                    </Button>
-                  )}
-                </dd>
-                {aqlPlan !== null && (
-                  <>
-                    <dt>{t.target.condition}</dt>
-                    <dd>
-                      {t.target.conditionAqlPlan(
-                        aqlPlan.aqlValue,
-                        messages.inspectionStandard.values.aqlLevels[
-                          aqlPlan.aqlInspectionLevelCode
-                        ] ?? aqlPlan.aqlInspectionLevelCode,
-                        aqlPlan.sampleSize,
-                        aqlPlan.acceptanceNumber,
-                        aqlPlan.rejectionNumber,
-                      )}
-                    </dd>
-                  </>
-                )}
-                {dimensions.length > 0 && (
-                  <>
-                    {aqlPlan === null && (
-                      <>
-                        <dt>{t.target.condition}</dt>
-                        <dd>
-                          {version?.aqlValue == null
-                            ? t.target.conditionNone
-                            : t.target.conditionAql(version.aqlValue)}
-                        </dd>
-                      </>
-                    )}
-                    <dt>{aqlPlan === null ? t.target.sample : t.target.sampleDimension}</dt>
-                    <dd>{t.target.sampleValue(maxN, versionAcceptance ?? 0)}</dd>
-                  </>
-                )}
-                {props.oa !== null && (
-                  <>
-                    <dt>{messages.iqcInspection.detail.fields.inspectionLevel}</dt>
-                    <dd>
-                      <ItemLevel
-                        key={props.oa.itemId}
-                        itemId={props.oa.itemId}
-                        item={props.oa.levelItem}
-                      />
-                    </dd>
-                  </>
-                )}
-                <dt>{t.target.inspector}</dt>
-                <dd>{props.inspector?.workerName ?? '-'}</dd>
-              </dl>
-            </section>
-            {props.drawer.matchField(changeMatch)}
-            <DrawingImages drawings={props.drawings} />
-            <InspectionGuideNotice inspectionRequestId={request.inspectionRequestId} />
-          </div>
+        <div className="iqc-result-input iqc-result-single">
+          <section className="iqc-result-card" aria-labelledby="iqc-result-target">
+            <div className="iqc-result-sec-head">
+              <h3 id="iqc-result-target" className="parts-iqc-sub-title">
+                {t.target.heading}
+              </h3>
+              <Chip size="sm" status="info">
+                {seqLabel}
+              </Chip>
+            </div>
+            <DetailHead
+              label={t.target.heading}
+              className="iqc-result-target"
+              cells={targetCells}
+            />
+          </section>
 
-          <div className="iqc-result-input">
-            {inspectedFields}
+          <section className="iqc-result-card" aria-labelledby="iqc-result-lot">
+            <h3 id="iqc-result-lot" className="parts-iqc-sub-title">
+              {t.lot.heading}
+            </h3>
+            <div className="iqc-result-lot-grid">
+              {fixedField(
+                'iqc-result-supplier',
+                t.lot.supplier,
+                props.inbound?.supplierLabel ?? '-',
+              )}
+              {fixedField('iqc-result-inbound-lot', tFacts.inboundLot, props.lotNo)}
+              {fixedField('iqc-result-qty', t.lot.qty, props.qtyLabel)}
+              {fixedField(
+                'iqc-result-received-at',
+                t.lot.receivedAt,
+                formatPlantDateTime(props.inbound?.receivedAt ?? null) ?? '-',
+              )}
+              {inspectedFields}
+            </div>
+            {props.drawer.matchField(changeMatch)}
+          </section>
+
+          <section className="iqc-result-card" aria-label={t.dimension.heading}>
             {measurementBlock}
             {noPlanBlock}
-            <section className="iqc-result-sec" aria-labelledby="parts-iqc-verdict">
-              <div className="iqc-result-verdict">
-                <h3 id="parts-iqc-verdict" className="parts-iqc-sub-title">
-                  {t.verdict.overall}
-                  <span className="required-mark" aria-hidden="true">
-                    {' *'}
-                  </span>
-                </h3>
-                <VerdictButtons
-                  label={t.verdict.overall}
-                  value={overall}
-                  disabled={(suggested === null && !noPlan) || submit.isSaving}
-                  onChange={setChosen}
-                />
-                {/* 자동 판정 결과 — 판정이 나왔을 때만 보인다. 「검사 항목 입력 후 … 확인하세요」 안내는 뺐다(사용자 지시 2026-11-30). */}
-                {suggested === null ? null : (
-                  <span className="iqc-result-auto">
-                    <span className="parts-iqc-auto-label">{t.verdict.suggested}</span>
-                    <Chip size="sm" status={suggested === 'REJECTED' ? 'error' : 'success'}>
-                      {t.judgment[suggested] ?? suggested}
-                    </Chip>
-                    <span className="parts-iqc-muted">{t.verdict.rejectedQty(rejectedQty)}</span>
-                  </span>
-                )}
-              </div>
-              {reasonField}
-            </section>
-            {fourMBlock}
-            {remarksBlock}
-            {props.drawer.attachments}
-            {saveError}
-          </div>
+            <DrawingImages drawings={props.drawings} />
+            <InspectionGuideNotice inspectionRequestId={request.inspectionRequestId} />
+          </section>
+
+          <section className="iqc-result-card" aria-labelledby="parts-iqc-verdict">
+            <div className="iqc-result-verdict">
+              <h3 id="parts-iqc-verdict" className="parts-iqc-sub-title">
+                {t.verdict.overall}
+                <span className="required-mark" aria-hidden="true">
+                  {' *'}
+                </span>
+              </h3>
+              <VerdictButtons
+                label={t.verdict.overall}
+                value={overall}
+                disabled={(suggested === null && !noPlan) || submit.isSaving}
+                onChange={setChosen}
+              />
+              {/* 자동 판정 결과 — 판정이 나왔을 때만 보인다(사용자 지시 2026-11-30). */}
+              {suggested === null ? null : (
+                <span className="iqc-result-auto">
+                  <span className="parts-iqc-auto-label">{t.verdict.suggested}</span>
+                  <Chip size="sm" status={suggested === 'REJECTED' ? 'error' : 'success'}>
+                    {t.judgment[suggested] ?? suggested}
+                  </Chip>
+                  <span className="parts-iqc-muted">{t.verdict.rejectedQty(rejectedQty)}</span>
+                </span>
+              )}
+            </div>
+            {reasonField}
+          </section>
+
+          {props.oa !== null && props.oa.hasLot && (
+            <div className="iqc-result-card">{fourMBlock}</div>
+          )}
+          <div className="iqc-result-card">{remarksBlock}</div>
+          {props.drawer.attachments == null ? null : (
+            <div className="iqc-result-card">{props.drawer.attachments}</div>
+          )}
+          {saveError}
         </div>
 
         <div className="parts-iqc-footer parts-iqc-drawer-footer">

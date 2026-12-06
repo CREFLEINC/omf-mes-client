@@ -36014,6 +36014,96 @@ dialog.iqc-result-dialog > div {
   width: 7.5rem;
 }
 
+/*
+ * IQC 결과 입력 창 한 장 짜임(사용자 지시 2026-12-07 「dx-vina IQC 입력처럼」) — 회색 창 바탕 위에 구획마다 흰 상자를 위에서 아래로.
+ * 검사 대상은 이름 | 값 두 짝 표, LOT 정보는 칸 세 개씩. PQC · 출하 OQC 결과 창은 종전 두 단 그대로(`is-single` 없음).
+ */
+.iqc-result-dialog:has(.iqc-result-form.is-single) {
+  --dialog-max-lg: 64rem;
+}
+
+.iqc-result-input.iqc-result-single {
+  flex: 1 1 auto;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--surface-container);
+}
+
+.iqc-result-input.iqc-result-single > .iqc-result-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--app-field-surface);
+}
+
+.iqc-result-card > * {
+  flex: none;
+  min-width: 0;
+}
+
+/* 첨부 표가 제 최소 폭으로 상자를 넘지 않게 — 격자 칸을 상자 폭에 묶는다. */
+.iqc-result-card > .iqc-inbound-attachments {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 상자 안 구획 사이 선은 걷는다 — 상자가 구획을 가른다(4M · 첨부처럼 상자 하나에 든 것도 같다). */
+.iqc-result-card :is(.parts-iqc-card, .parts-iqc-card-pair, .field-cell, .iqc-inbound-attachments) {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.iqc-result-card h3.parts-iqc-sub-title {
+  margin: 0;
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+}
+
+/* 검사 대상 — 창 폭이 넓어도 두 짝씩(그림과 같게). 이름표는 「자재 코드 No.」가 한 줄에 드는 폭. */
+.iqc-result-single .detail-head .bom-parent-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.iqc-result-single .detail-head .bom-parent-grid > div {
+  grid-template-columns: 8rem minmax(0, 1fr);
+  grid-column: span var(--head-span-2, 1);
+}
+
+/* LOT 정보 — 세 칸씩: 공급업체 · 입하 LOT · LOT 수량 / 입하일시 · 검사일시 · 검사 수량. 검사일시 · 검사 수량 묶음은 풀어 같은 격자에 넣는다. */
+.iqc-result-lot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.iqc-result-lot-grid > .parts-iqc-lot-inspected {
+  display: contents;
+}
+
+.iqc-result-lot-grid > *,
+.iqc-result-lot-grid > .parts-iqc-lot-inspected > * {
+  min-width: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.iqc-result-lot-grid :is(.field-cell, .date-time-field-controls) > div {
+  width: 100%;
+}
+
+.iqc-result-lot-grid .date-time-field-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 7rem);
+  gap: var(--space-2);
+}
+
+/* 고칠 수 없는 칸 — 흰 바탕을 주지 않고 흐린 바탕(입하에서 정해진 값). */
+.iqc-result-single .iqc-result-lot-grid div:has(> input[readonly]) {
+  background-color: var(--surface-container);
+}
+
 /* 종합 판정 — 제목 · 단추 셋 · 자동 판정 결과를 한 줄에. */
 .iqc-result-verdict {
   display: flex;

@@ -341,7 +341,8 @@ describe('#356 결과 창 되돌리기 · 다시 실행과 LOT 매칭', () => {
 });
 
 /* 같은 가짜 위에서 — 결과 입력 창의 두 단 배치 · 판정 단추 · [전체 OK](사용자 결정 2026-11-30 시안 C). */
-describe('결과 입력 창 두 단 배치', () => {
+/* 결과 입력 창은 한 장 짜임(사용자 지시 2026-12-07 「dx-vina IQC 입력처럼」) — 검사 대상 표 → LOT 정보 칸 → … */
+describe('결과 입력 창 한 장 배치', () => {
   const p = messages.partsIqcInspection;
   const checkSpec = (id: number, inspectionItemName: string) => ({
     inspectionItemSpecId: id,
@@ -358,16 +359,15 @@ describe('결과 입력 창 두 단 배치', () => {
     uomId: null,
   });
 
-  it('왼쪽 단에 검사 대상을 줄 목록으로 보이고 입하 LOT 번호 · 회차를 싣는다', async () => {
+  it('검사 대상 표 아래 LOT 정보 칸에 입하 LOT 번호를 싣고, 회차를 제목 옆에 보인다', async () => {
     mount(false, null);
     const drawer = within(await openAdd());
 
     expect(await drawer.findByRole('heading', { name: p.target.heading })).toBeInTheDocument();
-    expect(drawer.getByText(t.detail.facts.inboundLot)).toBeInTheDocument();
-    expect(drawer.getByText('IL-20991111-0003')).toBeInTheDocument();
+    expect(drawer.getByRole('heading', { name: p.lot.heading })).toBeInTheDocument();
+    expect(drawer.getByLabelText(t.detail.facts.inboundLot)).toHaveValue('IL-20991111-0003');
+    expect(drawer.getByLabelText(t.detail.facts.inboundLot)).toHaveAttribute('readonly');
     expect(drawer.getByText(t.results.seq(1))).toBeInTheDocument();
-    /* 요약 상자 둘(기본 정보 · LOT 정보)은 없다 — 한 목록으로 합쳤다. */
-    expect(drawer.queryByText(p.lot.heading)).toBeNull();
     expect(drawer.queryByText(p.target.planName)).toBeNull();
   });
 
