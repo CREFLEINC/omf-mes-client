@@ -1032,9 +1032,10 @@ export const PlanStep = ({
                 )}
               </span>
               <div className="erp-wo-week-actions">
-                <Button
-                  size="sm"
-                  variant="outlined"
+                {/* 머리 줄 단추는 옆 붙임 단추(보기 · 배치)와 같은 모양(사용자 지시 2026-12-06). */}
+                <button
+                  type="button"
+                  className="erp-wo-week-action"
                   aria-pressed={showAll}
                   disabled={plantId === null}
                   onClick={() => {
@@ -1043,7 +1044,7 @@ export const PlanStep = ({
                   }}
                 >
                   전체 편성 보기
-                </Button>
+                </button>
                 {/*
                  * 주 ↔ 월 — 주에서 월로는 그 주 목요일이 든 달, 월에서 주로는 오늘이 그 달이면 이번 주, 아니면 그 달 첫 주.
                  */}
@@ -1067,25 +1068,33 @@ export const PlanStep = ({
                     }
                   />
                 </div>
-                <Button size="sm" variant="outlined" onClick={() => showPeriod(today)}>
+                <button
+                  type="button"
+                  className="erp-wo-week-action"
+                  onClick={() => showPeriod(today)}
+                >
                   {ui.today}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outlined"
-                  aria-label={boardUnit === 'month' ? ui.previousMonth : ui.previousWeek}
-                  onClick={() => shiftPeriod(-1)}
-                >
-                  ‹
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outlined"
-                  aria-label={boardUnit === 'month' ? ui.nextMonth : ui.nextWeek}
-                  onClick={() => shiftPeriod(1)}
-                >
-                  ›
-                </Button>
+                </button>
+                <div className="erp-wo-week-step">
+                  <button
+                    type="button"
+                    className="erp-wo-week-action is-icon"
+                    aria-label={boardUnit === 'month' ? ui.previousMonth : ui.previousWeek}
+                    title={boardUnit === 'month' ? ui.previousMonth : ui.previousWeek}
+                    onClick={() => shiftPeriod(-1)}
+                  >
+                    <Icon name="chevron_left" size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="erp-wo-week-action is-icon"
+                    aria-label={boardUnit === 'month' ? ui.nextMonth : ui.nextWeek}
+                    title={boardUnit === 'month' ? ui.nextMonth : ui.nextWeek}
+                    onClick={() => shiftPeriod(1)}
+                  >
+                    <Icon name="chevron_right" size={18} />
+                  </button>
+                </div>
                 {viewSwitch}
               </div>
             </div>

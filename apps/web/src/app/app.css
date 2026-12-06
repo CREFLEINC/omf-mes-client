@@ -41104,10 +41104,67 @@ body:has(
   max-width: 18rem;
 }
 
-.erp-wo-plan-workspace .erp-wo-week-actions > button[aria-pressed='true'] {
-  background: var(--planning-current);
-  border-color: var(--planning-accent);
-  color: var(--planning-accent);
+/*
+ * 주간 편성 머리 줄 단추([전체 편성 보기] [오늘] [‹ ›])는 옆 붙임 단추(보기 · 배치)와 같은 모양 — 옅은 테두리 · 흰 바탕 · 회색
+ * 글자 · 30px. 켠 [전체 편성 보기]는 고른 붙임 칸처럼 회색 바탕 · 굵은 글자(사용자 지시 2026-12-06).
+ */
+.erp-wo-week-actions {
+  align-items: center;
+}
+.erp-wo-week-action {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.erp-wo-week-action:hover:not(:disabled) {
+  background: var(--state-hover-neutral);
+}
+.erp-wo-week-action:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.erp-wo-week-action:disabled {
+  color: var(--on-surface-muted);
+  cursor: default;
+}
+.erp-wo-week-action[aria-pressed='true'],
+.erp-wo-week-action[aria-pressed='true']:hover {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  font-weight: 700;
+}
+/* [‹ ›]는 한 덩어리 붙임 단추 — 칸 사이 선 하나. */
+.erp-wo-week-step {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+}
+.erp-wo-week-step > .erp-wo-week-action {
+  height: 28px;
+  min-width: 30px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 0;
+}
+.erp-wo-week-step > .erp-wo-week-action + .erp-wo-week-action {
+  border-left: 1px solid var(--outline-variant);
+}
+/* 주 · 월 붙임 단추도 같은 30px. */
+.erp-wo-week-actions .erp-wo-board-unit .segmented-option {
+  min-height: 28px;
+  height: 28px;
 }
 
 /* 좌우 배치는 목록과 페이지 위치를 유지한 채 편집 영역만 화면을 따라온다. */

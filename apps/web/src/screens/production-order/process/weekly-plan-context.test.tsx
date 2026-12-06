@@ -71,6 +71,31 @@ describe('주간 전체 편성 조회', () => {
     expect(screen.queryByText(/PP-1|PP-3|PP-4/)).toBeNull();
     expect(requests.every((request) => request.method === 'GET')).toBe(true);
   });
+  it('[편성 수정]으로 다시 편성 중이 된 계획은 작업지시가 모두 취소돼도 칸을 차지한다(2026-12-06)', async () => {
+    renderWithProviders(<Probe />, {
+      fetch: async (request) => {
+        const url = new URL(request.url);
+        const page = (items: unknown[]) =>
+          jsonResponse({ items, page: { page: 1, size: 100, total: items.length } });
+        if (url.pathname === '/planning/production-plans')
+          return page([{ ...plan(5, 105), statusCode: 'DRAFT', confirmedAt: null }]);
+        if (url.pathname.startsWith('/planning/production-orders/'))
+          return jsonResponse({
+            productionOrderId: 105,
+            productionOrderNo: 'ERP-105',
+            plantId: 1,
+            itemId: 1,
+            statusCode: 'RECEIVED',
+          });
+        if (url.pathname.startsWith('/mdm/items/'))
+          return jsonResponse({ item: { itemCode: 'ITEM-1', itemName: '시험 품목' } });
+        if (url.pathname === '/production/work-orders')
+          return page([{ productionPlanId: 5, statusCode: 'CANCELLED' }]);
+        throw new Error(url.pathname);
+      },
+    });
+    expect(await screen.findByText('PP-5 ERP-105')).toBeVisible();
+  });
   it('전체 보기 전에는 조회하지 않는다', () => {
     let count = 0;
     renderWithProviders(<Probe enabled={false} />, {
