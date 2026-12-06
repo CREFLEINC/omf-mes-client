@@ -866,8 +866,9 @@ describe('ProductionFlowScreen', () => {
     const [bytes] = save.mock.calls[0] as [Uint8Array];
     const command = new TextDecoder().decode(bytes);
 
-    expect(command).toContain('"QTY 7 EA"');
-    expect(command).not.toContain('"QTY 12 EA"');
+    /* 50 × 30 표 — 이름표 `QTY` 옆 칸에 값만 적는다(12-04 규격). */
+    expect(command).toContain('"7 EA"');
+    expect(command).not.toContain('"12 EA"');
   });
 
   /*
@@ -908,9 +909,10 @@ describe('ProductionFlowScreen', () => {
 
     /* ⛔ 바이트가 TSPL 이면 형식도 TSPL 이다 — 셸 사정이 정하지 않는다. */
     expect(format).toBe('tspl');
-    expect(command.startsWith('SIZE 80 mm,40 mm')).toBe(true);
+    expect(command.startsWith('SIZE 50 mm,30 mm')).toBe(true);
     expect(command).toContain(`,M2,"${LOT_NO}"`);
-    expect(command).toContain('"LOT ' + LOT_NO + '"');
+    /* 생산 LOT 번호는 맨 아래 줄에 그 글 그대로(12-04 규격). */
+    expect(command).toContain(`"${LOT_NO}"\r\n`);
   });
 
   /* 피처 016 — 현재 LOT 이 공정 반제품이면 라벨 첫 줄에 공정 순번을 적는다(D-8). */
@@ -965,8 +967,8 @@ describe('ProductionFlowScreen', () => {
     const [bytes] = save.mock.calls[0] as [Uint8Array];
     const command = new TextDecoder().decode(bytes);
 
-    expect(command).toContain('"WIP LOT OP10  #');
-    expect(command).not.toContain('"PROD LOT');
+    expect(command).toContain('"WIP LOT OP10"');
+    expect(command).not.toContain('"PRODUCTION LOT"');
   });
 
   /*

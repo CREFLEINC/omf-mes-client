@@ -4,6 +4,8 @@ import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/r
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
+import { readLabelPaper } from '../../patterns/label/label-paper';
+import { LabelOverflowError } from '../../patterns/label/sheet';
 import { hasPrintBridge, sendToPrinter, type PrintAttempt } from '../../patterns/pop-print';
 import { buildLocationLabelBytes, type LocationLabelFields } from './label-tspl';
 import { popLocationLabelKeys } from './queries';
@@ -131,7 +133,7 @@ const printLabel = (record: DocumentIssue): string =>
   `${record.documentTypeCode}-${String(record.target.targetId)}-${String(record.issueSeq)}`;
 
 /**
- * ⭐ **라벨은 POP 이 80 × 30 mm 로 짠다**(사용자 지시 2026-09-18 · #1344 · `label-tspl` 머리말).
+ * ⭐ **라벨은 POP 이 걸린 라벨지(100 × 50 · 50 × 30)에 맞춰 짠다**(12-04 LOT 라벨 출력 규격 · `label-tspl` 머리말).
  *    서버 렌디션은 100 × 60 mm 좌표라 현장 라벨지에 맞지 않았다 — 그래서 렌디션을 부르지 않는다.
  *
  * ⛔ **형식은 언제나 `tspl` 이다.** 형식은 바이트가 정하지 셸 사정이 정하지 않는다 — 셸이 고른
@@ -147,7 +149,21 @@ const printOne = async (
   /* 값을 모르면 짜지 못한다 — 종이는 나오지 않았고, 발행 기록은 남아 있다. */
   if (fields === null) return { kind: 'failed', reason: '위치 정보를 찾지 못했습니다' };
 
-  return sendToPrinter(buildLocationLabelBytes(fields), printLabel(record), 'tspl');
+  /*
+   * 판은 걸린 라벨지가 정한다(100 × 50 · 50 × 30 · 12-04 규격). 프린터 이름 없이 보내므로(셸 기본 프린터)
+   * 라벨지도 이름 없이 읽는다 — 보내는 프린터와 같은 셈이다.
+   */
+  let bytes: Uint8Array;
+
+  try {
+    bytes = buildLocationLabelBytes(fields, await readLabelPaper());
+  } catch (cause) {
+    /* ⛔ 칸에 들지 않는 라벨은 찍지 않는다 — 찍히지 않은 것으로 보고한다. */
+    if (cause instanceof LabelOverflowError) return { kind: 'failed', reason: cause.message };
+    throw cause;
+  }
+
+  return sendToPrinter(bytes, printLabel(record), 'tspl');
 };
 
 /**

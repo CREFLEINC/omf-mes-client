@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useRef, useState, type RefObject } from 'react';
 
-import { formatPlantDateTime, plantToday } from '../../patterns/plant-time';
+import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
@@ -28,6 +28,10 @@ import {
   type PuToastTone,
 } from '../../patterns/pop-uniform';
 import { formatBaseQty } from '../../patterns/package-qty';
+import { useLabelPaper } from '../../patterns/label/label-paper';
+import { materialLotLabelFieldsOf } from '../../patterns/material-lot-label-print';
+import { terminalPrinterName } from '../../patterns/pop-printer-choice';
+import { LabelPreview } from '../pop-material-lot-label/label-preview';
 import { PrinterChip } from '../pop-material-lot-label/printer-chip';
 import {
   choosePrinter,
@@ -873,6 +877,8 @@ const PreviewDialog = ({
   onPrint: () => void;
 }) => {
   const lot = lots[Math.min(index, lots.length - 1)];
+  /* 판은 프린터에 걸린 라벨지가 정한다 — 인쇄(`printMaterialLotLabel`)와 같은 프린터의 라벨지를 읽는다. */
+  const paper = useLabelPaper(terminalPrinterName());
 
   if (lot === undefined) return null;
 
@@ -895,19 +901,14 @@ const PreviewDialog = ({
       }
     >
       <div className="giq-preview">
-        <figure className="pu-label-preview giq-label" aria-label={label.lotNo}>
-          <b>{`${isRemainingParent(lot) ? t.preview.kindRemaining : t.preview.kind} · ${plantToday()}`}</b>
-          <div className="qr" aria-hidden="true" />
-          <b className="giq-label-code">{label.itemCode}</b>
-          <span>{label.itemName}</span>
-          <span>
-            {`${t.preview.qty} `}
-            <b className="giq-label-qty">{formatBaseQty(label.lotQty, label.uomCode)}</b>
-          </span>
-          {label.supplierName === null || label.supplierCode === null ? null : (
-            <span>{`${label.supplierName} (${label.supplierCode})`}</span>
-          )}
-          <span className="pu-mono giq-label-lot">{label.lotNo}</span>
+        {/* 종이와 같은 자리 · 같은 값(`materialLotLabelFieldsOf` · `layoutMaterialSheet`) — 회차는 다음 회차. */}
+        <figure className="giq-label">
+          <b>{isRemainingParent(lot) ? t.preview.kindRemaining : t.preview.kind}</b>
+          <LabelPreview
+            fields={materialLotLabelFieldsOf(label, nextIssueSeq(lot))}
+            paper={paper}
+            className="giq-label-svg"
+          />
           {isReprint || isServerReasoned(lot) ? (
             <span className="giq-label-reissue">
               {isServerReasoned(lot)

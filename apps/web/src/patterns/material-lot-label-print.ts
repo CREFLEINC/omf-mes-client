@@ -1,8 +1,11 @@
 import type { ApiClient, components, MaterialPackage } from '@omf-mes/api-client';
 import { createIdempotencyKey } from '@omf-mes/api-client';
 
-import { buildMaterialLotLabelBytes, type MaterialLotLabelFields } from './label/lot-label-tspl';
+import { readLabelPaper } from './label/label-paper';
+import { buildMaterialLotLabelBytes, type MaterialLotLabelFields } from './label/material-sheet';
+import { LabelOverflowError, type LabelPaperSize } from './label/sheet';
 import { formatPackage } from './package-qty';
+import { formatPlantDateTime } from './plant-time';
 import type { renditionShell } from './pop-print';
 import { runRequest } from './request';
 
@@ -154,19 +157,21 @@ export interface MaterialLotLabelLot {
   /** 공급사 — 모르면(분할 LOT 의 원조 입하가 없음) 둘 다 `null` 이고 공급사 줄을 뺀다. */
   supplierCode: string | null;
   supplierName: string | null;
-  /** 패키징 — 없으면 수량 줄 오른쪽이 빈다(분할 LOT 은 늘 없다 · 008 FR-007). */
+  /** 패키징 — 없으면 포장 구성 칸을 뺀다(분할 LOT 은 늘 없다 · 008 FR-007). */
   package: MaterialPackage | null;
+  /** 공급사 LOT — LOT 을 만들 때 넣은 값. 없으면 칸을 뺀다(값을 지어내지 않는다). */
+  supplierLotNo?: string | null;
+  /** LOT 생성 일시(서버 시각) — 라벨의 `DATE`. 입하 전에 찍으므로 입하 일시가 아니다. 없으면 칸을 뺀다. */
+  createdAt?: string | null;
 }
 
 /**
- * 인쇄할 라벨을 **POP 이 직접 짠다**(사용자 지시 2026-09-14 · `label/lot-label-tspl` 머리말).
- *
- * ⭐ 라벨 양식은 2026-10-24 개편안 승인본이다(omf-all-around#184) — QR 왼쪽, 품목코드·수량을 크게, 품명·공급사.
- * ⭐ 005 — 수량 줄 오른쪽 끝에 패키징(있으면 「봉지 10 × 100」)을 싣는다(FR-007). 입하 전에 찍으므로 옛 「입하일」은
- *    없다. 품목·공급사·수량·패키징은 목록 응답이 이미 싣고, LOT 번호는 발행 기록(없으면 줄)의 값이다.
- */
-/**
  * 라벨에 싣는 값 — 인쇄(`drawMaterialLotLabel`)와 화면 미리보기가 **같은 값**을 쓴다(따로 짜면 본 것과 나온 것이 갈린다).
+ *
+ * ⭐ 12-04 LOT 라벨 출력 규격(`label/material-sheet`) — 품목코드 · 품명 · LOT 번호 · 수량 · 포장 구성 · 공급사 ·
+ *    공급사 LOT · 생성 일시 · 회차. 품목 · 공급사 · 수량 · 패키징은 목록 응답이 이미 싣고, LOT 번호는 발행 기록(없으면 줄)의 값이다.
+ * ⭐ 부분 출고로 수량이 줄어든 LOT(`labelQty ≠ lotQty` · omf-all-around#407)은 「최초 수량」이 아니라 `QTY` 로 적고,
+ *    처음 패키징 구성과 맞지 않아 포장 구성을 싣지 않는다.
  */
 export const materialLotLabelFieldsOf = (
   lot: MaterialLotLabelLot,
@@ -182,26 +187,40 @@ export const materialLotLabelFieldsOf = (
     lotNo,
     qty,
     uomCode: lot.uomCode,
+    qtyKind: qty === lot.lotQty ? 'initial' : 'current',
     issueSeq,
     supplier:
       lot.supplierName === null || lot.supplierCode === null
         ? null
         : `${lot.supplierName} (${lot.supplierCode})`,
+    supplierLotNo: lot.supplierLotNo ?? null,
+    createdAt: formatPlantDateTime(lot.createdAt ?? null),
     /* 라벨 인쇄는 코드 그대로 — 프린터 글꼴 · 칸 폭이 정해져 있다(화면 표기만 이름, G1 잔여). */
-    receipt: formatPackage(pkg === null ? null : { ...pkg, uomName: null }),
+    packing: formatPackage(pkg === null ? null : { ...pkg, uomName: null }),
   };
 };
 
-export const drawMaterialLotLabel = (input: {
-  lot: MaterialLotLabelLot;
-  issue: IssueView;
-}): Uint8Array => {
+/**
+ * 라벨 한 장의 바이트 — `paper` 는 프린터에 걸린 라벨지(`readLabelPaper`). 모르면 `null`(기본 판 100 × 50).
+ * ⛔ 칸에 들지 않으면 던진다(`LabelOverflowError`) — `printMaterialLotLabel` 에 함수로 넘기면 실패 사유로 바뀐다.
+ */
+export const drawMaterialLotLabel = (
+  input: { lot: MaterialLotLabelLot; issue: IssueView },
+  paper: LabelPaperSize | null = null,
+): Uint8Array => {
   const { lot, issue } = input;
 
   return buildMaterialLotLabelBytes(
     materialLotLabelFieldsOf(lot, issue.issueSeq, issue.lotNo ?? lot.lotNo),
+    paper,
   );
 };
+
+/**
+ * 걸린 라벨지를 받아 바이트를 짜는 함수 — 인쇄 직전에 라벨지 크기를 읽어 부른다(`printMaterialLotLabel`).
+ * 칸에 안 들면 `LabelOverflowError` 를 던진다.
+ */
+export type LabelDraw = (paper: LabelPaperSize | null) => Uint8Array;
 
 /** 인쇄를 못 한 사유 — 서버 보고에 그대로 실린다. `FAILED` 인데 사유가 없으면 422 다. */
 export const NO_SHELL_REASON = '셸 인쇄 통로가 없는 단말에서 실행됐습니다.';
@@ -213,14 +232,28 @@ export const NO_SHELL_REASON = '셸 인쇄 통로가 없는 단말에서 실행�
  *    「나오지 않은 라벨」이 나온 것으로 남지 않는다.
  *
  * `shellPrinterName` — 셸에게 «이 프린터로 보내라»고 실을 이름. 없거나 `null` 이면 싣지 않는다(옛 호출 모양 그대로).
+ * `label` — 짠 바이트, 또는 걸린 라벨지를 받아 짜는 함수(`LabelDraw`). 함수면 그 프린터의 라벨지 크기를 읽어 부른다.
  */
 export const printMaterialLotLabel = async (
   shell: ReturnType<typeof renditionShell>,
-  bytes: Uint8Array,
+  label: Uint8Array | LabelDraw,
   name: string,
   shellPrinterName?: string | null,
 ): Promise<string | null> => {
   if (shell === null) return NO_SHELL_REASON;
+
+  let bytes: Uint8Array;
+
+  if (typeof label === 'function') {
+    /* 판은 걸린 라벨지가 정한다(100 × 100 · 100 × 50) — 셸이 `SIZE` 로 보낼 값과 같은 셈이다. */
+    try {
+      bytes = label(await readLabelPaper(shellPrinterName));
+    } catch (cause) {
+      /* ⛔ 칸에 들지 않는 라벨은 찍지 않는다 — 잘린 라벨 대신 사유를 인쇄 실패로 보고한다. */
+      if (cause instanceof LabelOverflowError) return cause.message;
+      throw cause;
+    }
+  } else bytes = label;
 
   const printerArgs: [] | [string] =
     shellPrinterName === null || shellPrinterName === undefined ? [] : [shellPrinterName];

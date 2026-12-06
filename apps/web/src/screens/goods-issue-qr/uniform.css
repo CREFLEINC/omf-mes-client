@@ -204,22 +204,18 @@
   gap: 12px;
 }
 
-.giq-label > span {
-  grid-column: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
+.giq-label {
+  display: grid;
+  gap: 8px;
+  margin: 0;
 }
 
-.giq-label-code {
-  font-size: 18px;
-}
-
-.giq-label-qty {
-  font-size: 18px;
-}
-
-.giq-label-lot {
-  font-size: 11px;
+/* 라벨 미리보기 — 걸린 라벨지 비율 그대로(viewBox), 100 × 100 판이 창 밖으로 길어지지 않게. */
+.giq-label-svg {
+  display: block;
+  width: min(100%, 640px);
+  height: auto;
+  max-height: 56vh;
 }
 
 .giq-label-reissue {

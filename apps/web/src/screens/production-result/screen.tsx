@@ -487,7 +487,7 @@ export const ProductionFlowScreen = () => {
       : {
           lotNo: lot.lotNo,
           itemCode: item.data?.itemCode ?? workOrder.data?.itemCode,
-          workOrderNo: workOrder.data?.workOrderNo,
+          producedAt: lot.manufacturedAt,
           qty:
             correctionReread?.lotId === lot.lotId
               ? null

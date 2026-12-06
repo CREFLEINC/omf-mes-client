@@ -254,7 +254,7 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
         printerName: 'syn-label-printer',
       },
     ]);
-    expect(printed[1]).toContain('PROD LOT');
+    expect(printed[1]).toContain('"PRODUCTION LOT"');
     expect(printed[1]).toContain('SYN-DR-P-0001');
     expect(sent.filter((each) => each.path === 'report').map((each) => each.body)).toEqual([
       { outcome: 'SUCCEEDED' },

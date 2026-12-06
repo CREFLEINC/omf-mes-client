@@ -22,7 +22,7 @@
  * | --- | --- | --- |
  * | `POP_LABEL_WIDTH_MM` · `POP_LABEL_HEIGHT_MM` | 한 장의 크기 | 100 × 60 |
  * | `POP_LABEL_MEDIA` | `gap`(라벨지) · `bline`(검은 표시) · `continuous`(연속지) | `gap` |
- * | `POP_LABEL_GAP_MM` | 장 사이 간격(또는 검은 표시 높이) | 2 |
+ * | `POP_LABEL_GAP_MM` | 장 사이 간격(또는 검은 표시 높이) | 3 |
  * | `POP_LABEL_OFFSET_MM` | 경계 보정 | 0 |
  * | `POP_LABEL_SPEED` · `POP_LABEL_DENSITY` | 속도 · 농도 | 4 · 8 |
  */
@@ -69,7 +69,8 @@ export const readLabelMedia = (): LabelMedia => ({
   widthMm: numberFromEnv('POP_LABEL_WIDTH_MM', 100),
   heightMm: numberFromEnv('POP_LABEL_HEIGHT_MM', 60),
   kind: mediaKind(),
-  gapMm: numberFromEnv('POP_LABEL_GAP_MM', 2),
+  /* 3 mm — 12-04 LOT 라벨 출력 규격(스펙 라벨지 Gap 3 mm). 라벨지 설정 창 · 보정(`GAPDETECT`)이 먼저다. */
+  gapMm: numberFromEnv('POP_LABEL_GAP_MM', 3),
   offsetMm: numberFromEnv('POP_LABEL_OFFSET_MM', 0),
   speed: numberFromEnv('POP_LABEL_SPEED', 4),
   density: numberFromEnv('POP_LABEL_DENSITY', 8),

@@ -1,12 +1,41 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createBitmap } from './label/bitmap';
-
-import { buildMaterialLotLabel, buildMaterialLotLabelBytes } from './label/lot-label-tspl';
-import { SAMPLE_LOT_LABEL, printSampleLotLabel } from './pop-sample-label';
+import { buildMaterialLotLabelBytes } from './label/material-sheet';
+import { PAPER_100X100, PAPER_100X50, PAPER_50X30 } from './label/sheet';
+import { SAMPLE_LOT_LABEL, printSampleLotLabel, sampleLabelBytes } from './pop-sample-label';
 
 afterEach(() => {
   delete window.pop;
+});
+
+const latin1 = (bytes: Uint8Array): string =>
+  Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
+
+describe('sampleLabelBytes — 걸린 라벨지에 맞는 견본', () => {
+  it('100 × 100 · 100 × 50 이면 자재 LOT 라벨을 그 판으로 찍는다 — 실제 발행과 같은 함수', () => {
+    for (const paper of [PAPER_100X100, PAPER_100X50]) {
+      const bytes = sampleLabelBytes(paper);
+
+      expect(Array.from(bytes)).toEqual(
+        Array.from(buildMaterialLotLabelBytes(SAMPLE_LOT_LABEL, paper)),
+      );
+      expect(latin1(bytes)).toContain(
+        `SIZE ${String(paper.widthMm)} mm,${String(paper.heightMm)} mm`,
+      );
+      expect(latin1(bytes)).toContain('"MATERIAL LOT"');
+    }
+  });
+
+  it('50 × 30 이면 생산 LOT 라벨 견본을 찍는다', () => {
+    const text = latin1(sampleLabelBytes(PAPER_50X30));
+
+    expect(text).toContain('SIZE 50 mm,30 mm');
+    expect(text).toContain('"PRODUCTION LOT"');
+  });
+
+  it('라벨지를 모르면 자재 LOT 라벨 기본 판(100 × 50)이다', () => {
+    expect(latin1(sampleLabelBytes(null))).toContain('SIZE 100 mm,50 mm');
+  });
 });
 
 describe('printSampleLotLabel', () => {
@@ -18,24 +47,10 @@ describe('printSampleLotLabel', () => {
 
     const [bytes, label, , format] = save.mock.calls[0] as [Uint8Array, string, string, string];
 
-    expect(new TextDecoder().decode(bytes)).toBe(buildMaterialLotLabel(SAMPLE_LOT_LABEL));
+    /* 라벨지 통로(`labelMedia`)가 없으면 라벨지를 모른다 — 기본 판. */
+    expect(Array.from(bytes)).toEqual(Array.from(sampleLabelBytes(null)));
     expect(label).toBe('lot-sample');
     expect(format).toBe('tspl');
-  });
-
-  /* 견본은 TEXT 판으로 짠다 — 값이 전부 ASCII 라야 실제 발행(그림 판)과 같은 바이트다. */
-  it('⭐ 견본은 실제 발행 바이트(그림 판)와 같다 — 그림으로 바뀌는 줄이 없다', () => {
-    const drawAnything = (content: string, fontPx: number) =>
-      createBitmap(content.length * fontPx, fontPx);
-
-    expect(Array.from(buildMaterialLotLabelBytes(SAMPLE_LOT_LABEL, drawAnything))).toEqual(
-      Array.from(new TextEncoder().encode(buildMaterialLotLabel(SAMPLE_LOT_LABEL))),
-    );
-    /* 새 양식의 칸이 다 찍힌다 — 견본으로 줄 자리를 실기에서 본다. */
-    expect(buildMaterialLotLabel(SAMPLE_LOT_LABEL)).toContain('"TEST ITEM"');
-    expect(buildMaterialLotLabel(SAMPLE_LOT_LABEL)).toContain('"10,000 EA"');
-    expect(buildMaterialLotLabel(SAMPLE_LOT_LABEL)).toContain('"TEST SUPPLIER (000000)"');
-    expect(buildMaterialLotLabel(SAMPLE_LOT_LABEL)).toContain('"RCV 2026-01-01"');
   });
 
   it('셸 통로가 없으면 성공으로 넘기지 않는다', async () => {

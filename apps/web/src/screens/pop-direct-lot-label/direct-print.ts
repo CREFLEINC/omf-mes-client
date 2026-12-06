@@ -146,8 +146,8 @@ const drawProductionLotLabel = (lot: DirectRegistrationLot, issue: IssueView): U
       qty: lot.qty,
       uomCode: lot.uomCode,
       issueSeq: issue.issueSeq,
-      /* 직접 등록은 작업지시를 거치지 않는다 — 생산 LOT 라벨 화면과 같은 자리 표시. */
-      workOrderNo: '-',
+      /* 직접 등록 목록에는 생산일이 없다 — 날짜 자리를 비운다. */
+      producedOn: null,
       /* 반제품은 첫 줄이 `WIP LOT` — 공정 순번은 이 목록에 없다. */
       wip: lot.lotTypeCode === 'WIP' ? { operationSeq: null } : null,
     }),
@@ -185,12 +185,11 @@ const printOne = async (
     };
   }
 
-  const bytes = isMaterial
-    ? drawMaterialLotLabel({ lot: toMaterialLabelLot(lot), issue })
-    : drawProductionLotLabel(lot, issue);
   const failureReason = await printMaterialLotLabel(
     renditionShell(),
-    bytes,
+    isMaterial
+      ? (paper) => drawMaterialLotLabel({ lot: toMaterialLabelLot(lot), issue }, paper)
+      : drawProductionLotLabel(lot, issue),
     `lot-${String(issue.documentIssueLogId)}`,
     options.shellPrinterName,
   );

@@ -38,7 +38,7 @@ afterEach(() => {
 
 describe('라벨지 설정', () => {
   it('주지 않으면 100 × 60 라벨지로 본다', () => {
-    expect(readLabelMedia()).toMatchObject({ widthMm: 100, heightMm: 60, kind: 'gap', gapMm: 2 });
+    expect(readLabelMedia()).toMatchObject({ widthMm: 100, heightMm: 60, kind: 'gap', gapMm: 3 });
   });
 
   it('환경 변수로 단말마다 바꾼다', () => {
@@ -98,7 +98,7 @@ describe('용지 줄 갈아 끼우기', () => {
 
     const label = applied();
 
-    expect(label).toContain('BLINE 2 mm,0 mm');
+    expect(label).toContain('BLINE 3 mm,0 mm');
     expect(label).not.toMatch(/^GAP /m);
   });
 

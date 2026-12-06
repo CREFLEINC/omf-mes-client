@@ -26,8 +26,6 @@ export interface SplitLabel {
 export interface SplitLabelSource {
   itemCode: string;
   uomCode: string | null;
-  /** 원래 LOT 의 W/O. 모르면 `-`(생산 LOT 라벨 화면과 같은 자리 표시). */
-  workOrderNo: string | null;
 }
 
 /** 두 장을 원래 → 새 차례로 인쇄 대상으로 짠다. */
@@ -46,9 +44,10 @@ export const splitPrintTargets = (
         qty: label.qty,
         uomCode: source.uomCode,
         issueSeq: label.issueSeq,
-        workOrderNo: source.workOrderNo ?? '-',
         /* 반제품 LOT 은 서버가 분리를 막는다(SEMI_FINISHED_LOT · 피처 016) — 늘 제품 LOT 라벨이다. */
         wip: null,
+        /* 분리 목록에는 생산일이 없다 — 날짜 자리를 비운다. */
+        producedOn: null,
       }),
     }));
 

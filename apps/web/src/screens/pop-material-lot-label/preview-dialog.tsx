@@ -1,7 +1,9 @@
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import { useLabelPaper } from '../../patterns/label/label-paper';
 import { materialLotLabelFieldsOf } from '../../patterns/material-lot-label-print';
+import { terminalPrinterName } from '../../patterns/pop-printer-choice';
 import { PuButton, PuDialog } from '../../patterns/pop-uniform';
 import { LabelPreview } from './label-preview';
 import type { LabelLot } from './types';
@@ -19,15 +21,22 @@ export interface PreviewDialogProps {
 /**
  * 라벨 미리 보기(screens/P-01-01.md 「라벨 미리 보기」 · FR-007·008 · 규칙 16 — 머리 X 없이 [취소] + [N장 인쇄]).
  *
- * ⭐ 실제 라벨과 같은 자리 · 같은 값으로 그린다(`label-preview` — 인쇄의 `layoutMaterialLotLabel` 을 그대로 쓴다).
+ * ⭐ 실제 라벨과 같은 자리 · 같은 값으로 그린다(`label-preview` — 인쇄의 `layoutMaterialSheet` 를 그대로 쓴다).
  *    QR 에는 자재 관리 LOT 번호만 실린다(지금 규칙). 재인쇄면 「재인쇄 N회」(다음 회차)를 함께 보인다.
  */
 export const PreviewDialog = ({ lots, reasonName, onCancel, onPrint }: PreviewDialogProps) => {
   const [index, setIndex] = useState(0);
   const lot = lots[Math.min(index, lots.length - 1)];
   const isReprint = reasonName !== null;
+  /* 판은 프린터에 걸린 라벨지가 정한다 — 인쇄(`printMaterialLotLabel`)와 같은 프린터의 라벨지를 읽는다. */
+  const paper = useLabelPaper(terminalPrinterName());
+  const fields = useMemo(
+    () =>
+      lot === undefined ? null : materialLotLabelFieldsOf(lot, (lot.lastIssue?.issueSeq ?? 0) + 1),
+    [lot],
+  );
 
-  if (lot === undefined) return null;
+  if (lot === undefined || fields === null) return null;
 
   return (
     <PuDialog
@@ -45,7 +54,7 @@ export const PreviewDialog = ({ lots, reasonName, onCancel, onPrint }: PreviewDi
     >
       {/* 종이와 같은 자리 · 같은 값으로 그린다 — 회차는 라벨 오른쪽 위 `#n`(다음 회차). */}
       <figure className="mll-preview">
-        <LabelPreview fields={materialLotLabelFieldsOf(lot, (lot.lastIssue?.issueSeq ?? 0) + 1)} />
+        <LabelPreview fields={fields} paper={paper} />
         {isReprint ? (
           <figcaption className="mll-preview-reissue">
             {t.reissue((lot.lastIssue?.issueSeq ?? 0) + 1)}

@@ -166,7 +166,6 @@ export const productLotSplit = {
     reasonLabel: '사유',
     reasonNeed: '사유를 고르세요',
     labelName: (lotNo: string) => `라벨 ${lotNo}`,
-    workOrderLoading: 'W/O 를 읽는 중입니다.',
   },
 
   result: {

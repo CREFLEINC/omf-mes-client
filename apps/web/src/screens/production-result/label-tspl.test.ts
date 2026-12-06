@@ -1,97 +1,95 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildProductionLotLabel } from './label-tspl';
+import { buildProductionLotLabel, type ProductionLotLabelFields } from './label-tspl';
 
-/** 합성값이다 — 실 운영 값을 쓰지 않는다(공개 저장소 경계). */
-const FIELDS = {
+/** 합성값이다 — 실 운영 값을 쓰지 않는다(공개 저장소 경계). 생산 LOT 번호는 34자 짜임 그대로. */
+const FIELDS: ProductionLotLabelFields = {
   itemCode: 'SYN-ITEM-01',
-  lotNo: 'SYN-LOT-260916-0001',
+  lotNo: 'M00000020260916000001SYNTHETIC0001',
   qty: 1000,
   uomCode: 'EA',
   issueSeq: 1,
-  workOrderNo: 'SYN-WO-0007',
   wip: null,
+  producedOn: '2026-09-16',
 };
 
-const WIDTH = 639;
-const HEIGHT = 320;
-/* 실기에서 맞춘 안전 여백 — 가로는 좌우 같다(`patterns/label/lot-label-tspl`). */
+/* 50 × 30 mm(203 dpi)와 실기에서 맞춘 안전 여백(`patterns/label/lot-label-tspl` LABEL_MARGIN). */
+const WIDTH = 400;
+const HEIGHT = 240;
 const TOP = 16;
 const BOTTOM = 48;
 const LEFT = 32;
 const RIGHT = 32;
 
-/** 명령 한 줄의 x·y 좌표. */
-const origin = (line: string): [number, number] => {
-  const matched = /^(?:TEXT|QRCODE) (\d+),(\d+),/u.exec(line);
+const lineHeight = (point: number): number => Math.ceil(point * (203 / 72));
 
-  if (matched === null) throw new Error(`좌표가 없는 줄: ${line}`);
+const textLines = (label: string): { x: number; y: number; point: number; content: string }[] =>
+  label
+    .split('\r\n')
+    .map((line) => /^TEXT (\d+),(\d+),"0",0,(\d+),\d+,"(.*)"$/u.exec(line))
+    .filter((matched) => matched !== null)
+    .map((matched) => ({
+      x: Number(matched[1]),
+      y: Number(matched[2]),
+      point: Number(matched[3]),
+      content: matched[4] ?? '',
+    }));
 
-  return [Number(matched[1]), Number(matched[2])];
-};
-
-const textLines = (label: string): string[] =>
-  label.split('\r\n').filter((line) => line.startsWith('TEXT '));
-
-describe('buildProductionLotLabel', () => {
-  it('큰 용지 80 × 40 mm 대지를 선언하고 한 장을 찍는다', () => {
+describe('buildProductionLotLabel — 50 × 30 표(12-04 규격)', () => {
+  it('50 × 30 mm 대지를 선언하고 글 · 선 · QR 차례로 한 장을 찍는다', () => {
     const lines = buildProductionLotLabel(FIELDS).split('\r\n');
 
-    expect(lines[0]).toBe('SIZE 80 mm,40 mm');
+    expect(lines[0]).toBe('SIZE 50 mm,30 mm');
     expect(lines).toContain('CLS');
-    expect(lines).toContain('PRINT 1,1');
+    expect(lines.some((line) => line.startsWith('BAR '))).toBe(true);
+    expect(lines.at(-2)).toBe('PRINT 1,1');
   });
 
-  it('단말 진단 인쇄와 같은 다섯 줄을 같은 차례로 적는다', () => {
-    const drawn = textLines(buildProductionLotLabel(FIELDS)).map(
-      (line) => /,"0",0,\d+,\d+,"(.*)"$/u.exec(line)?.[1] ?? '',
-    );
+  it('제목 · 품목코드 · 수량 · 생산일 · 회차 · 생산 LOT 번호를 싣고 W/O 는 싣지 않는다', () => {
+    const drawn = textLines(buildProductionLotLabel(FIELDS)).map((line) => line.content);
 
     expect(drawn).toEqual([
-      'PROD LOT  #1',
-      'ITEM SYN-ITEM-01',
-      'QTY 1000 EA',
-      'LOT SYN-LOT-260916-0001',
-      'W/O SYN-WO-0007',
+      'M00000020260916000001SYNTHETIC0001',
+      'PRODUCTION LOT',
+      'SYN-ITEM-01',
+      'QTY',
+      '1,000 EA',
+      '2026-09-16',
+      '#1',
     ]);
+    expect(buildProductionLotLabel(FIELDS)).not.toContain('W/O');
   });
 
-  /**
-   * ⛔ 서버가 100 × 60 mm 좌표로 그려 준 라벨이 80 × 30 mm 라벨지 밖으로 나가 잘린 결함
-   *    (실기 2026-09-16 · 사용자 확인). 시작점만 보면 못 잡는다 — «끝점»까지 본다.
-   */
+  it('생산 LOT 번호는 맨 아래 행에 한 줄로 작게(6pt) 찍는다', () => {
+    const lines = textLines(buildProductionLotLabel(FIELDS));
+    const lot = lines.find((line) => line.content === FIELDS.lotNo);
+    const others = lines.filter((line) => line !== lot);
+
+    expect(lot?.point).toBe(6);
+    expect(Math.max(...others.map((line) => line.y))).toBeLessThan(lot?.y ?? 0);
+  });
+
   it.each([
-    ['수량을 적을 때(5줄)', FIELDS],
-    /* 반제품 첫 줄이 가장 길다(피처 016) — 그 판도 QR 앞에서 끝나야 한다. */
-    ['반제품 LOT 일 때', { ...FIELDS, issueSeq: 12, wip: { operationSeq: 990 } }],
-    /* ⛔ 수량을 빼면 4줄이 되어 줄 간격이 다시 계산된다 — 그 판도 여백 안에서 끝나야 한다. */
-    ['수량을 모를 때(4줄)', { ...FIELDS, qty: null }],
-  ])('⛔ %s 글줄과 QR 이 안전 여백 안에서 끝나고 서로 겹치지 않는다', (_name, fields) => {
-    const lines = buildProductionLotLabel(fields).split('\r\n');
-    const qr = lines.find((line) => line.startsWith('QRCODE ')) ?? '';
-    const [qrX, qrY] = origin(qr);
-    const cell = Number(/^QRCODE \d+,\d+,M,(\d+),/u.exec(qr)?.[1]);
-    /* LOT 19자 → 버전 2(25칸). */
-    const side = 25 * cell;
-
-    expect(qrX).toBeGreaterThanOrEqual(LEFT);
-    expect(qrX + side).toBeLessThanOrEqual(WIDTH - RIGHT);
-    expect(qrY).toBeGreaterThanOrEqual(TOP);
-    expect(qrY + side).toBeLessThanOrEqual(HEIGHT - BOTTOM);
-
+    ['수량을 적을 때', FIELDS],
+    [
+      '반제품 · 긴 품목코드 · 긴 수량',
+      {
+        ...FIELDS,
+        itemCode: 'SYN000-00001-A01',
+        qty: 750000.125,
+        issueSeq: 12,
+        wip: { operationSeq: 990 },
+      },
+    ],
+    ['수량을 모를 때', { ...FIELDS, qty: null }],
+  ])('⛔ %s 글이 안전 여백 안에서 끝난다', (_name, fields) => {
     for (const line of textLines(buildProductionLotLabel(fields))) {
-      const [x, y] = origin(line);
-      const matched = /,"0",0,(\d+),\d+,"(.*)"$/u.exec(line);
-      const point = Number(matched?.[1]);
-      const content = matched?.[2] ?? '';
-      /* 내장 글꼴 어림 — 자폭 point×0.5, 높이 point, 203 dpi. */
-      const right = x + content.length * point * 0.5 * (203 / 72);
-      const bottom = y + point * (203 / 72);
-
-      expect(x).toBe(LEFT);
-      expect(y).toBeGreaterThanOrEqual(TOP);
-      expect(bottom).toBeLessThanOrEqual(HEIGHT - BOTTOM);
-      expect(right).toBeLessThanOrEqual(qrX);
+      expect(line.x).toBeGreaterThanOrEqual(LEFT);
+      expect(line.x + line.content.length * line.point * 0.5 * (203 / 72)).toBeLessThanOrEqual(
+        WIDTH - RIGHT,
+      );
+      expect(line.y).toBeGreaterThanOrEqual(TOP);
+      expect(line.y + lineHeight(line.point)).toBeLessThanOrEqual(HEIGHT - BOTTOM);
     }
   });
 
@@ -104,38 +102,36 @@ describe('buildProductionLotLabel', () => {
   });
 
   it('단위를 모르면 수량만 적는다', () => {
-    expect(buildProductionLotLabel({ ...FIELDS, uomCode: null })).toContain('"QTY 1000"');
+    expect(buildProductionLotLabel({ ...FIELDS, uomCode: null })).toContain('"1,000"');
   });
 
   it('⛔ 수량을 모르면 0 을 적지 않고 줄을 뺀다', () => {
     const drawn = textLines(buildProductionLotLabel({ ...FIELDS, qty: null }));
 
-    expect(drawn).toHaveLength(4);
-    expect(drawn.some((line) => line.includes('"QTY'))).toBe(false);
+    expect(drawn.some((line) => line.content === 'QTY')).toBe(false);
+  });
+
+  it('생산일을 모르면 날짜 자리를 비우고 회차만 찍는다', () => {
+    const drawn = textLines(buildProductionLotLabel({ ...FIELDS, producedOn: null })).map(
+      (line) => line.content,
+    );
+
+    expect(drawn).not.toContain('2026-09-16');
+    expect(drawn).toContain('#1');
   });
 
   describe('피처 016 공정 반제품 LOT', () => {
-    const headline = (label: string): string =>
-      /,"0",0,\d+,\d+,"(.*)"$/u.exec(textLines(label)[0] ?? '')?.[1] ?? '';
+    const title = (label: string): string => textLines(label)[1]?.content ?? '';
 
-    it('US1-5·Q5 반제품 LOT 라벨 첫 줄은 WIP LOT OP{공정 순번} — 나머지 줄·QR 은 제품 LOT 과 같다', () => {
-      const wip = buildProductionLotLabel({ ...FIELDS, wip: { operationSeq: 10 } });
-      const prod = buildProductionLotLabel(FIELDS);
-
-      expect(headline(wip)).toBe('WIP LOT OP10  #1');
-      expect(textLines(wip).slice(1)).toEqual(textLines(prod).slice(1));
-      expect(wip.split('\r\n').find((line) => line.startsWith('QRCODE '))).toBe(
-        prod.split('\r\n').find((line) => line.startsWith('QRCODE ')),
+    it('US1-5·Q5 반제품 LOT 라벨 제목은 WIP LOT OP{공정 순번}', () => {
+      expect(title(buildProductionLotLabel({ ...FIELDS, wip: { operationSeq: 10 } }))).toBe(
+        'WIP LOT OP10',
       );
     });
 
-    it('US1-5·Q5 제품 LOT(마지막 공정) 라벨은 지금처럼 PROD LOT #n', () => {
-      expect(headline(buildProductionLotLabel({ ...FIELDS, issueSeq: 3 }))).toBe('PROD LOT  #3');
-    });
-
     it('US1-5 공정 순번을 모르는 반제품은 WIP LOT 만 적는다', () => {
-      expect(headline(buildProductionLotLabel({ ...FIELDS, wip: { operationSeq: null } }))).toBe(
-        'WIP LOT  #1',
+      expect(title(buildProductionLotLabel({ ...FIELDS, wip: { operationSeq: null } }))).toBe(
+        'WIP LOT',
       );
     });
 

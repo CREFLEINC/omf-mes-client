@@ -283,9 +283,10 @@ describe('P-04-08 생산 LOT 분리', () => {
     expect(post?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(within(dialog).getByText(t.dialog.parentCaption(2))).toBeTruthy();
     expect(within(dialog).getByText(t.dialog.childCaption(1))).toBeTruthy();
-    expect(within(dialog).getByText('QTY 70 EA')).toBeTruthy();
-    expect(within(dialog).getByText('QTY 30 EA')).toBeTruthy();
-    expect(within(dialog).getAllByText('W/O WO-SYN-0012')).toHaveLength(2);
+    /* 미리보기는 인쇄와 같은 50 × 30 표 그림 — 이름표 `QTY` 옆에 값. W/O 는 싣지 않는다(12-04 규격). */
+    expect(within(dialog).getByText('70 EA')).toBeTruthy();
+    expect(within(dialog).getByText('30 EA')).toBeTruthy();
+    expect(within(dialog).queryByText(/WO-SYN-0012/u)).toBeNull();
 
     await user.click(within(dialog).getByRole('button', { name: t.dialog.print }));
     await screen.findByText(t.result.printedTitle);

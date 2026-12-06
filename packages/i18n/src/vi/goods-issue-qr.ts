@@ -100,7 +100,6 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     reprintTitle: 'Xem trước in lại',
     kind: 'LOT tách',
     kindRemaining: 'LOT gốc còn lại',
-    qty: 'Số lượng',
     reissue: (seq: number) => `In lại lượt ${String(seq)}`,
     close: 'Đóng',
     bag: 'Túi cần dán',

@@ -8,7 +8,7 @@
  * ⚠ 글자 모양만 다르다 — 프린터 내장 글꼴(`"0"`) 대신 굵은 좁은 고딕으로 그린다. 줄 자리 · 크기 · QR 자리와
  *   그림으로 보낸 줄(`BITMAP`, 한글 등)은 명령 그대로다.
  *
- * ⛔ 이 파일은 라벨 종류를 모른다. 읽는 명령은 우리 라벨이 쓰는 넷(`SIZE` · `TEXT` · `QRCODE` · `BITMAP`)뿐이고,
+ * ⛔ 이 파일은 라벨 종류를 모른다. 읽는 명령은 우리 라벨이 쓰는 다섯(`SIZE` · `TEXT` · `BAR` · `QRCODE` · `BITMAP`)뿐이고,
  *    나머지 줄은 건너뛴다.
  */
 import { encodeQr } from '@omf-mes/ui';
@@ -19,6 +19,7 @@ const DPI = 203;
 export type TsplCommand =
   | { kind: 'size'; widthDots: number; heightDots: number }
   | { kind: 'text'; x: number; y: number; point: number; content: string }
+  | { kind: 'bar'; x: number; y: number; width: number; height: number }
   | { kind: 'qr'; x: number; y: number; cell: number; content: string }
   | { kind: 'bitmap'; x: number; y: number; rowBytes: number; height: number; data: Uint8Array };
 
@@ -27,6 +28,7 @@ const unescape = (value: string): string => value.replace(/\\(.)/gu, '$1');
 const BITMAP_HEAD = /^BITMAP (\d+),(\d+),(\d+),(\d+),\d+,/u;
 const SIZE = /^SIZE ([\d.]+) mm,([\d.]+) mm$/u;
 const TEXT = /^TEXT (\d+),(\d+),"[^"]*",\d+,(\d+),\d+,(?:\d+,)?"((?:[^"\\]|\\.)*)"$/u;
+const BAR = /^BAR (\d+),(\d+),(\d+),(\d+)$/u;
 const QRCODE = /^QRCODE (\d+),(\d+),\w,(\d+),\w,\d+,\w+,(?:\w+,)?"((?:[^"\\]|\\.)*)"$/u;
 
 const latin1 = (bytes: Uint8Array, from: number, to: number): string =>
@@ -71,8 +73,17 @@ export const parseTspl = (bytes: Uint8Array): TsplCommand[] => {
     const size = SIZE.exec(line);
     const text = TEXT.exec(line);
     const qr = QRCODE.exec(line);
+    const bar = BAR.exec(line);
 
-    if (size !== null) {
+    if (bar !== null) {
+      commands.push({
+        kind: 'bar',
+        x: Number(bar[1]),
+        y: Number(bar[2]),
+        width: Number(bar[3]),
+        height: Number(bar[4]),
+      });
+    } else if (size !== null) {
       commands.push({
         kind: 'size',
         widthDots: Math.round((Number(size[1]) / 25.4) * DPI),
@@ -134,6 +145,8 @@ export const renderTsplPreview = (bytes: Uint8Array): string | null => {
 
       context.font = `bold ${String(px)}px ${PRINTER_FONT}`;
       context.fillText(command.content, command.x, command.y, command.content.length * px * 0.5);
+    } else if (command.kind === 'bar') {
+      context.fillRect(command.x, command.y, command.width, command.height);
     } else if (command.kind === 'qr') {
       const { modules } = encodeQr(command.content);
 

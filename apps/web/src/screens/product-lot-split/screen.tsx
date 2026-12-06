@@ -1,8 +1,10 @@
 import { isForbidden } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 
+import { layoutSmallLotSheet, productionTitleOf } from '../../patterns/label/production-sheet';
+import { SheetPreview } from '../../patterns/label/sheet-preview';
 import { formatBaseQty, isCountUom, parseQtyInput } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
@@ -64,7 +66,6 @@ import {
   useReissueSplitLabels,
   useSplitLookup,
   useSplitQueue,
-  useSplitWorkOrder,
   type ProductLotSplit,
   type SplitLookup,
   type SplitResult,
@@ -261,7 +262,6 @@ export const ProductLotSplitScreen = () => {
     const source: SplitLabelSource = {
       itemCode: lot.itemCode,
       uomCode: lot.uomCode,
-      workOrderNo: lot.workOrderNo,
     };
     const oldQty = lot.labelQty;
 
@@ -318,7 +318,7 @@ export const ProductLotSplitScreen = () => {
     );
   };
 
-  const startReprint = (split: ProductLotSplit, reasonCode: string, workOrderNo: string | null) => {
+  const startReprint = (split: ProductLotSplit, reasonCode: string) => {
     if (workerNo === null) return;
 
     reissue.mutate(
@@ -344,7 +344,7 @@ export const ProductLotSplitScreen = () => {
                 qty: split.childLot.qty,
               },
             ],
-            { itemCode: split.item.itemCode, uomCode: split.item.uomCode, workOrderNo },
+            { itemCode: split.item.itemCode, uomCode: split.item.uomCode },
             true,
           );
         },
@@ -516,8 +516,8 @@ export const ProductLotSplitScreen = () => {
           onCancel={() => {
             setReprintOpen(false);
           }}
-          onPrint={(reasonCode, workOrderNo) => {
-            startReprint(selectedSplit, reasonCode, workOrderNo);
+          onPrint={(reasonCode) => {
+            startReprint(selectedSplit, reasonCode);
           }}
         />
       ) : null}
@@ -700,7 +700,10 @@ const SplitInputs = ({
   );
 };
 
-/** 라벨 한 장 미리보기 — 생산 LOT 라벨(80 × 30 mm) 줄 그대로. */
+/**
+ * 라벨 한 장 미리보기 — 인쇄와 같은 생산 LOT 라벨 자리(`layoutSmallLotSheet` · 50 × 30 표). 재인쇄 미리보기는 회차를 아직
+ * 모른다(`seq: null`) — 그 자리를 비운다.
+ */
 const LabelPreview = ({
   caption,
   tone,
@@ -709,8 +712,6 @@ const LabelPreview = ({
   qty,
   uomCode,
   lotNo,
-  workOrderNo,
-  qtyChanged,
 }: {
   caption: string;
   tone: 'idle' | 'info';
@@ -719,23 +720,28 @@ const LabelPreview = ({
   qty: number;
   uomCode: string | null;
   lotNo: string;
-  workOrderNo: string | null;
-  qtyChanged: boolean;
-}) => (
-  <div className="pls-label">
-    <PuChip tone={tone}>{caption}</PuChip>
-    <figure className="pu-label-preview pls-label-face" aria-label={t.dialog.labelName(lotNo)}>
-      <span className="pu-mono">{seq === null ? 'PROD LOT' : `PROD LOT  #${String(seq)}`}</span>
-      <div className="qr" aria-hidden="true" />
-      <span className="pu-mono">{`ITEM ${itemCode}`}</span>
-      <span className={qtyChanged ? 'pu-mono pls-changed' : 'pu-mono'}>
-        {`QTY ${formatBaseQty(qty, uomCode)}`}
-      </span>
-      <span className="pu-mono pls-label-lot">{`LOT ${lotNo}`}</span>
-      <span className="pu-mono">{`W/O ${workOrderNo ?? '-'}`}</span>
-    </figure>
-  </div>
-);
+}) => {
+  const sheet = useMemo(
+    () =>
+      layoutSmallLotSheet({
+        title: productionTitleOf(null),
+        itemCode,
+        qty,
+        uomCode,
+        date: null,
+        mark: seq === null ? '' : `#${String(seq)}`,
+        lotNo,
+      }),
+    [itemCode, qty, uomCode, seq, lotNo],
+  );
+
+  return (
+    <div className="pls-label">
+      <PuChip tone={tone}>{caption}</PuChip>
+      <SheetPreview sheet={sheet} label={t.dialog.labelName(lotNo)} className="pls-label-sheet" />
+    </div>
+  );
+};
 
 /** 분리 직후 — 두 장 미리보기 → [2장 인쇄]. 사유를 묻지 않는다. */
 const SplitLabelsDialog = ({
@@ -779,8 +785,6 @@ const SplitLabelsDialog = ({
           qty={result.parentLot.qty}
           uomCode={source.uomCode}
           lotNo={result.parentLot.lotNo}
-          workOrderNo={source.workOrderNo}
-          qtyChanged
         />
         <LabelPreview
           caption={t.dialog.childCaption(result.childLot.issueSeq)}
@@ -790,8 +794,6 @@ const SplitLabelsDialog = ({
           qty={result.childLot.qty}
           uomCode={source.uomCode}
           lotNo={result.childLot.lotNo}
-          workOrderNo={source.workOrderNo}
-          qtyChanged={false}
         />
       </div>
     </PuDialog>
@@ -811,12 +813,10 @@ const ReprintDialog = ({
   split: ProductLotSplit;
   isBusy: boolean;
   onCancel: () => void;
-  onPrint: (reasonCode: string, workOrderNo: string | null) => void;
+  onPrint: (reasonCode: string) => void;
 }) => {
   const [code, setCode] = useState<string | null>(null);
   const reasons = useReissueReasons(true);
-  const workOrder = useSplitWorkOrder(split.parentLot.lotNo);
-  const workOrderNo = workOrder.data ?? null;
 
   return (
     <PuDialog
@@ -831,9 +831,9 @@ const ReprintDialog = ({
           <PuButton
             variant="primary"
             icon="print"
-            disabled={code === null || isBusy || workOrder.isPending}
+            disabled={code === null || isBusy}
             onClick={() => {
-              if (code !== null) onPrint(code, workOrderNo);
+              if (code !== null) onPrint(code);
             }}
           >
             {t.dialog.print}
@@ -851,7 +851,6 @@ const ReprintDialog = ({
         label={t.dialog.reasonLabel}
         hint={code === null ? <PuChip tone="bad">{t.dialog.reasonNeed}</PuChip> : undefined}
       />
-      {workOrder.isPending ? <PuNote live>{t.dialog.workOrderLoading}</PuNote> : null}
       <div className="pls-labels">
         <LabelPreview
           caption={t.dialog.parentReprint}
@@ -861,8 +860,6 @@ const ReprintDialog = ({
           qty={split.parentLot.qty}
           uomCode={split.item.uomCode}
           lotNo={split.parentLot.lotNo}
-          workOrderNo={workOrderNo}
-          qtyChanged={false}
         />
         <LabelPreview
           caption={t.dialog.childReprint}
@@ -872,8 +869,6 @@ const ReprintDialog = ({
           qty={split.childLot.qty}
           uomCode={split.item.uomCode}
           lotNo={split.childLot.lotNo}
-          workOrderNo={workOrderNo}
-          qtyChanged={false}
         />
       </div>
     </PuDialog>

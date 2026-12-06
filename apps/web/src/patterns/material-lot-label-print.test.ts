@@ -7,6 +7,7 @@ import {
   toDocumentIssueBody,
   toPrintReportBody,
 } from './material-lot-label-print';
+import { LabelOverflowError } from './label/sheet';
 import type { RenditionShell } from './pop-print';
 
 describe('toDocumentIssueBody — 발행 기록', () => {
@@ -126,11 +127,96 @@ describe('materialLotLabelFieldsOf — 라벨 수량 (omf-all-around#407)', () =
   it('부분 출고로 떼어 낸 LOT 은 남은 수량을 찍고 패키징 줄을 뺀다 — LOT 번호는 그대로', () => {
     const fields = materialLotLabelFieldsOf({ ...lot, labelQty: 200 }, 2);
 
-    expect(fields).toMatchObject({ qty: 200, lotNo: lot.lotNo, receipt: null });
+    /* 남은 수량은 「최초 수량」이 아니다 — 이름표가 `QTY` 로 바뀐다. */
+    expect(fields).toMatchObject({ qty: 200, lotNo: lot.lotNo, packing: null, qtyKind: 'current' });
   });
 
-  it('떼어 낸 적 없는 LOT 은 처음 수량과 패키징 그대로다', () => {
-    expect(materialLotLabelFieldsOf({ ...lot, labelQty: 300 }, 1)).toMatchObject({ qty: 300 });
-    expect(materialLotLabelFieldsOf(lot, 1).receipt).not.toBeNull();
+  it('떼어 낸 적 없는 LOT 은 처음 수량(INITIAL QTY)과 패키징 그대로다', () => {
+    expect(materialLotLabelFieldsOf({ ...lot, labelQty: 300 }, 1)).toMatchObject({
+      qty: 300,
+      qtyKind: 'initial',
+    });
+    expect(materialLotLabelFieldsOf(lot, 1).packing).not.toBeNull();
+  });
+});
+
+describe('materialLotLabelFieldsOf — 12-04 규격 칸', () => {
+  const lot = {
+    itemCode: 'SYN-ITEM-A',
+    itemName: '합성 자재',
+    lotNo: 'SYN-ITEM-A|300|261117|100330|0001',
+    lotQty: 300,
+    uomCode: 'EA',
+    supplierCode: '100330',
+    supplierName: 'SYN SUPPLIER',
+    package: null,
+  };
+
+  it('일시는 LOT 생성 일시를 공장 시각으로, 공급사 LOT 은 받은 그대로 싣는다', () => {
+    expect(
+      materialLotLabelFieldsOf(
+        { ...lot, createdAt: '2026-11-23T02:12:00Z', supplierLotNo: 'SYN-SUP-LOT-01' },
+        1,
+      ),
+    ).toMatchObject({
+      createdAt: '2026-11-23 09:12',
+      supplierLotNo: 'SYN-SUP-LOT-01',
+      supplier: 'SYN SUPPLIER (100330)',
+    });
+  });
+
+  it('⛔ 모르는 값은 null — 칸째 빼고 값을 지어내지 않는다', () => {
+    expect(materialLotLabelFieldsOf(lot, 1)).toMatchObject({
+      createdAt: null,
+      supplierLotNo: null,
+    });
+  });
+});
+
+describe('printMaterialLotLabel — 걸린 라벨지로 짜기', () => {
+  const shellOf = (save: RenditionShell['save']): RenditionShell => ({ save });
+
+  it('함수를 넘기면 라벨지를 읽어(셸 밖이면 null) 짠 바이트를 보낸다', async () => {
+    const sent: Uint8Array[] = [];
+    const shell = shellOf(async (bytes) => {
+      sent.push(bytes);
+
+      return '/tmp/lot-1.tspl';
+    });
+    const seen: unknown[] = [];
+
+    await expect(
+      printMaterialLotLabel(
+        shell,
+        (paper) => {
+          seen.push(paper);
+
+          return new Uint8Array([7]);
+        },
+        'lot-1',
+      ),
+    ).resolves.toBeNull();
+    expect(seen).toEqual([null]);
+    expect(sent).toEqual([new Uint8Array([7])]);
+  });
+
+  it('⛔ 칸에 들지 않는 라벨은 보내지 않고 사유를 인쇄 실패로 돌려준다', async () => {
+    const sent: unknown[] = [];
+    const shell = shellOf(async (bytes) => {
+      sent.push(bytes);
+
+      return '/tmp/lot-1.tspl';
+    });
+
+    await expect(
+      printMaterialLotLabel(
+        shell,
+        () => {
+          throw new LabelOverflowError(['LOT 번호']);
+        },
+        'lot-1',
+      ),
+    ).resolves.toContain('LOT 번호');
+    expect(sent).toEqual([]);
   });
 });

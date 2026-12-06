@@ -645,7 +645,7 @@ describe('ResultCorrectionAction — 라벨 재출력', () => {
     });
     /* 라벨 수량은 서버가 센 LOT 양품 누계(정정 반영)다. */
     const bytes = save.mock.calls[0]?.[0] ?? new Uint8Array();
-    expect(new TextDecoder().decode(bytes)).toContain('QTY 4 EA');
+    expect(new TextDecoder().decode(bytes)).toContain('"4 EA"');
     expect(await within(reprint).findByText(t.reprint.printed)).toBeVisible();
     await waitFor(() =>
       expect(writes.some((write) => write.path === '/app/document-issues/7001:report-print')).toBe(

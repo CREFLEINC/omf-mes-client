@@ -2045,8 +2045,10 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     const image = await within(dialog).findByRole('img', { name: 'B-01 라벨 2회차' });
     /* POP 위치 라벨 양식 — 별칭이 없으면 코드가 큰 줄, 끝 줄은 창고 · 회차, QR 은 코드. */
     expect(drawnLines(image.getAttribute('src'))).toEqual([
+      'text:LOCATION',
       'text:B-01',
-      'text:WH WH-01  #2',
+      'text:WH WH-01',
+      'text:#2',
       'qr:B-01',
     ]);
     expect(within(dialog).getByRole('link', { name: '이미지 내려받기' })).toHaveAttribute(
@@ -2112,7 +2114,9 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     await user.click(await within(dialog).findByRole('button', { name: '라벨 발행' }));
 
     const image = await within(dialog).findByRole('img', { name: 'B-01 라벨 1회차' });
-    expect(drawnLines(image.getAttribute('src'))).toContain('text:WH WH-01  #1');
+    expect(drawnLines(image.getAttribute('src'))).toEqual(
+      expect.arrayContaining(['text:WH WH-01', 'text:#1']),
+    );
     const post = requests.find(
       (request) => request.method === 'POST' && request.url.pathname === '/app/document-issues',
     );

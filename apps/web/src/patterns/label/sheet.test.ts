@@ -1,0 +1,431 @@
+import { describe, expect, it } from 'vitest';
+
+import { createBitmap, type LabelBitmap } from './bitmap';
+import type { LotLabelRasterizer } from './lot-label-tspl';
+import { layoutLocationSheet, type LocationSheetFields } from './location-sheet';
+import { layoutMaterialSheet, type MaterialLotLabelFields } from './material-sheet';
+import { layoutProductionSheet, type ProductionSheetFields } from './production-sheet';
+import {
+  PAPER_100X100,
+  PAPER_100X50,
+  PAPER_50X30,
+  fitId,
+  idTokens,
+  sheetMeasure,
+  lineHeight,
+  measureAscii,
+  safeAreaOf,
+  sheetBytes,
+  sheetCommands,
+  type LabelSheet,
+} from './sheet';
+
+/*
+ * 합성값이다 — 실 운영 값을 쓰지 않는다(공개 저장소 경계). 길이는 정의서(LOT 라벨 출력 규격 2026-12-04)의 보통 값 ·
+ * 가장 긴 값(로컬 DB 실측 최대: 품목코드 13자 · LOT 번호 39자 → 시험 62자 · 품명 89자 · 공급사 50자)에 맞췄다.
+ */
+const NORMAL: MaterialLotLabelFields = {
+  itemCode: 'SYN0000001',
+  itemName: 'SYN BUSH D-CUT FLANGE (SYN 01)',
+  lotNo: 'SYN0000001|16000|261123|100001|0001',
+  qty: 16000,
+  uomCode: 'EA',
+  qtyKind: 'initial',
+  issueSeq: 1,
+  supplier: 'SYN SUPPLIER (100001)',
+  supplierLotNo: 'SYN2611-0001',
+  createdAt: '2026-11-23 09:12',
+  packing: 'BAG 8 x 2,000',
+};
+
+const LONG: MaterialLotLabelFields = {
+  itemCode: 'SYN001-00001S',
+  itemName:
+    'SYN DOUBLE SIDED TAPE HEAT RESISTANT 1040MM X 50M FOR REAR COVER ASSY SYN MODEL 0001 TYPE B',
+  lotNo: 'SYN001-00001S|750000.125|261123|SUPPLIER10|0001-S1-S1-S1-S1',
+  qty: 750000.125,
+  uomCode: 'EA',
+  qtyKind: 'initial',
+  issueSeq: 12,
+  supplier: 'SYN SUPPLIER BRANCH COMPANY LIMITED HANOI OFFICE (200001)',
+  supplierLotNo: 'SYN-LOT-2026-11-23-A0001-B0002',
+  createdAt: '2026-11-23 23:59',
+  packing: 'ROLL 120 x 6,250.001',
+};
+
+/** 모든 글 · 선이 인쇄 여백 안, 글이 QR 여유 칸 밖에 있는가. */
+const expectInside = (sheet: LabelSheet): void => {
+  const area = safeAreaOf(sheet.paper);
+  const quiet = 4 * sheet.qr.cell;
+  const zone = {
+    left: sheet.qr.x - quiet,
+    right: sheet.qr.x + sheet.qr.side + quiet,
+    top: sheet.qr.y - quiet,
+    bottom: sheet.qr.y + sheet.qr.side + quiet,
+  };
+
+  for (const text of sheet.texts) {
+    const bottom = text.y + lineHeight(text.point);
+
+    expect(text.x, text.content).toBeGreaterThanOrEqual(area.left);
+    expect(text.x + text.width, text.content).toBeLessThanOrEqual(area.right);
+    expect(text.y, text.content).toBeGreaterThanOrEqual(area.top);
+    expect(bottom, text.content).toBeLessThanOrEqual(area.bottom);
+    const overlapsQr =
+      text.x < zone.right &&
+      text.x + text.width > zone.left &&
+      text.y < zone.bottom &&
+      bottom > zone.top;
+    expect(overlapsQr, `${text.content} 이 QR 여유 칸에 닿음`).toBe(false);
+  }
+  /* 글끼리 · 글과 선이 겹치지 않는다 — 시작점만 보면 잘림을 못 잡는다(실기 HT800 2026-09-15). */
+  const boxes = sheet.texts.map((text) => ({
+    content: text.content,
+    left: text.x,
+    right: text.x + text.width,
+    top: text.y,
+    bottom: text.y + lineHeight(text.point),
+  }));
+  boxes.forEach((a, index) => {
+    for (const b of boxes.slice(index + 1)) {
+      const overlaps = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      expect(overlaps, `${a.content} 와 ${b.content} 가 겹침`).toBe(false);
+    }
+    for (const bar of sheet.bars) {
+      const crosses =
+        a.left < bar.x + bar.width &&
+        bar.x < a.right &&
+        a.top < bar.y + bar.height &&
+        bar.y < a.bottom;
+      expect(crosses, `${a.content} 가 선에 닿음`).toBe(false);
+    }
+  });
+  for (const bar of sheet.bars) {
+    expect(bar.x).toBeGreaterThanOrEqual(area.left);
+    expect(bar.x + bar.width).toBeLessThanOrEqual(area.right);
+    expect(bar.y).toBeGreaterThanOrEqual(area.top);
+    expect(bar.y + bar.height).toBeLessThanOrEqual(area.bottom);
+    const crossesQr =
+      bar.x < zone.right &&
+      bar.x + bar.width > zone.left &&
+      bar.y < zone.bottom &&
+      bar.y + bar.height > zone.top;
+    expect(crossesQr, '선이 QR 여유 칸을 지남').toBe(false);
+  }
+};
+
+/** 한 칸(field)의 줄을 이으면 원문 그대로인가 — 식별번호는 자르지 않는다. */
+const joined = (sheet: LabelSheet, field: string): string =>
+  sheet.texts
+    .filter((text) => text.field === field)
+    .map((text) => text.content)
+    .join('');
+
+describe('idTokens', () => {
+  it('| 뒤에서 끊고 분할 꼬리 -S1 은 통째로 둔다', () => {
+    expect(idTokens('SYN0000001|16000|261123|100001|0001-S1')).toEqual([
+      'SYN0000001|',
+      '16000|',
+      '261123|',
+      '100001|',
+      '0001',
+      '-S1',
+    ]);
+  });
+
+  it('생산 LOT 번호는 공장 · 날짜 15자 뒤에서 끊는다', () => {
+    expect(idTokens('M00000020261127000001SYNTHETIC0001', 'productionLot')).toEqual([
+      'M00000020261127',
+      '000001SYNTHETIC0001',
+    ]);
+  });
+});
+
+describe('fitId', () => {
+  it('한 줄에 들면 줄이지도 바꾸지도 않는다', () => {
+    expect(fitId('SYN0000001', 16, 400, measureAscii)).toEqual({
+      point: 16,
+      lines: ['SYN0000001'],
+      fits: true,
+    });
+  });
+
+  it('안 들면 하한까지 줄인 뒤 줄 길이를 고르게 바꾼다', () => {
+    const fitted = fitId('SYN0000001|16000|261123|100001|0001-S1', 7, 150, measureAscii, {
+      maxLines: 3,
+    });
+
+    expect(fitted.fits).toBe(true);
+    expect(fitted.lines.join('')).toBe('SYN0000001|16000|261123|100001|0001-S1');
+    expect(fitted.lines.at(-1)).not.toBe('-S1');
+  });
+
+  it('정한 줄 수를 넘으면 fits=false — 글자는 하나도 버리지 않는다', () => {
+    const fitted = fitId('A'.repeat(80), 9, 100, measureAscii, { maxLines: 2 });
+
+    expect(fitted.fits).toBe(false);
+    expect(fitted.lines.join('')).toBe('A'.repeat(80));
+  });
+});
+
+describe('자재 LOT 라벨', () => {
+  it.each([
+    ['100 × 100 보통', PAPER_100X100, NORMAL],
+    ['100 × 100 가장 긴 값', PAPER_100X100, LONG],
+    ['100 × 50 보통', PAPER_100X50, NORMAL],
+    ['100 × 50 가장 긴 값', PAPER_100X50, LONG],
+  ])('%s — 여백 안, QR 여유 칸 밖, 넘침 없음', (_, paper, fields) => {
+    const sheet = layoutMaterialSheet(fields, paper);
+
+    expect(sheet.overflow).toEqual([]);
+    expectInside(sheet);
+    expect(joined(sheet, 'lotNo')).toBe(fields.lotNo);
+    expect(joined(sheet, 'itemCode')).toBe(fields.itemCode);
+    expect(sheet.qr.content).toBe(fields.lotNo);
+  });
+
+  it('보통 값은 값마다 한 줄이다', () => {
+    for (const paper of [PAPER_100X100, PAPER_100X50]) {
+      const sheet = layoutMaterialSheet(NORMAL, paper);
+
+      for (const field of ['itemCode', 'itemName', 'lotNo', 'qty', 'supplier', 'createdAt'])
+        expect(sheet.texts.filter((text) => text.field === field)).toHaveLength(1);
+    }
+  });
+
+  it('남은 수량(qtyKind=current)은 INITIAL QTY 라 적지 않는다', () => {
+    const sheet = layoutMaterialSheet(
+      { ...NORMAL, qtyKind: 'current', packing: null },
+      PAPER_100X50,
+    );
+    const captions = sheet.texts
+      .filter((text) => text.field === 'caption')
+      .map((text) => text.content);
+
+    expect(captions).toContain('QTY');
+    expect(captions).not.toContain('INITIAL QTY');
+  });
+
+  it('없는 값은 칸째 뺀다 — 자리 메움 글을 찍지 않는다', () => {
+    const sheet = layoutMaterialSheet(
+      { ...NORMAL, supplier: null, supplierLotNo: null, createdAt: null, packing: null },
+      PAPER_100X100,
+    );
+
+    expect(
+      sheet.texts.some((text) =>
+        ['supplier', 'supplierLotNo', 'createdAt', 'packing'].includes(text.field),
+      ),
+    ).toBe(false);
+    expectInside(sheet);
+  });
+
+  it('베트남어 이름표는 그림을 그릴 수 있을 때만(bilingual)', () => {
+    const plain = layoutMaterialSheet(NORMAL, PAPER_100X100);
+    const both = layoutMaterialSheet(NORMAL, PAPER_100X100, { bilingual: true });
+
+    expect(plain.texts.every((text) => !/[^\x20-\x7e]/u.test(text.content))).toBe(true);
+    expect(both.texts.some((text) => text.content === 'ITEM CODE / Mã hàng')).toBe(true);
+  });
+
+  it('세로 90 mm 이상이면 A 판(제목 가운데), 아니면 B 판(이름표 열)', () => {
+    const a = layoutMaterialSheet(NORMAL, PAPER_100X100);
+    const b = layoutMaterialSheet(NORMAL, PAPER_100X50);
+
+    expect(a.texts.find((text) => text.field === 'caption')?.content).toBe('ITEM CODE');
+    expect(b.texts.find((text) => text.field === 'caption')?.content).toBe('ITEM');
+  });
+});
+
+describe('생산 LOT 라벨 50 × 30', () => {
+  const PRODUCTION: ProductionSheetFields = {
+    itemCode: 'SYNF000001',
+    lotNo: 'M00000020261127000001SYNTHETIC0001',
+    qty: 28,
+    uomCode: 'EA',
+    issueSeq: 1,
+    wip: null,
+    producedOn: '2026-11-27',
+  };
+
+  it.each([
+    ['보통', PRODUCTION],
+    [
+      '가장 긴 값',
+      {
+        ...PRODUCTION,
+        itemCode: 'SYN000-00001-A01',
+        qty: 750000.125,
+        issueSeq: 12,
+        wip: { operationSeq: 20 },
+      },
+    ],
+  ])('%s — 여백 안, 식별번호는 맨 아래 한 줄', (_, fields) => {
+    const sheet = layoutProductionSheet(fields);
+    const lot = sheet.texts.filter((text) => text.field === 'lotNo');
+
+    expect(sheet.overflow).toEqual([]);
+    expectInside(sheet);
+    expect(lot).toHaveLength(1);
+    expect(lot[0]?.content).toBe(fields.lotNo);
+    expect(Math.max(...sheet.texts.map((text) => text.y))).toBe(lot[0]?.y);
+  });
+
+  it('반제품은 WIP LOT OP20, W/O 는 싣지 않는다', () => {
+    const sheet = layoutProductionSheet({ ...PRODUCTION, wip: { operationSeq: 20 } });
+
+    expect(sheet.texts.some((text) => text.content === 'WIP LOT OP20')).toBe(true);
+    expect(sheetCommands(sheet)).not.toContain('W/O');
+  });
+
+  it('수량을 모르면 수량 줄을 뺀다', () => {
+    const sheet = layoutProductionSheet({ ...PRODUCTION, qty: null });
+
+    expect(sheet.texts.some((text) => text.field === 'qty')).toBe(false);
+  });
+});
+
+describe('위치 라벨', () => {
+  const LOCATION: LocationSheetFields = {
+    warehouseCode: 'W001',
+    locationCode: 'SYNA-Z12',
+    aliasName: 'NG ZONE',
+    issueSeq: 1,
+  };
+
+  it.each([
+    ['50 × 30 보통', PAPER_50X30, LOCATION],
+    [
+      '50 × 30 긴 코드',
+      PAPER_50X30,
+      { ...LOCATION, locationCode: 'SYNA-Z01-R001-L01-C01', aliasName: 'NG-52-3-02' },
+    ],
+    [
+      '50 × 30 별칭 없음',
+      PAPER_50X30,
+      { ...LOCATION, locationCode: 'SYNA-Z01-R001-L01-C01', aliasName: null },
+    ],
+    ['100 × 50 보통', PAPER_100X50, LOCATION],
+    [
+      '100 × 50 긴 코드',
+      PAPER_100X50,
+      { ...LOCATION, locationCode: 'SYNA-Z01-R001-L01-C01', aliasName: 'NG-52-3-02' },
+    ],
+    [
+      '100 × 50 별칭 없음',
+      PAPER_100X50,
+      { ...LOCATION, locationCode: 'SYNA-Z01-R001-L01-C01', aliasName: null },
+    ],
+  ])('%s — 여백 안, QR 은 위치 코드만', (_, paper, fields) => {
+    const sheet = layoutLocationSheet(fields, paper);
+
+    expect(sheet.overflow).toEqual([]);
+    expectInside(sheet);
+    expect(sheet.qr.content).toBe(fields.locationCode);
+  });
+
+  it('별칭이 없으면 위치 코드를 한 번만 찍는다', () => {
+    for (const paper of [PAPER_50X30, PAPER_100X50]) {
+      const sheet = layoutLocationSheet({ ...LOCATION, aliasName: '  ' }, paper);
+
+      expect(joined(sheet, 'locationCode')).toBe('SYNA-Z12');
+    }
+  });
+});
+
+describe('명령', () => {
+  it('머리 → 글 → 선(BAR) → QR → PRINT 차례, 그림이 없으면 sheetBytes 와 바이트가 같다', () => {
+    const sheet = layoutMaterialSheet(NORMAL, PAPER_100X50);
+    const commands = sheetCommands(sheet);
+    const lines = commands.split('\r\n');
+
+    expect(lines[0]).toBe('SIZE 100 mm,50 mm');
+    const lastText = lines.reduce(
+      (last, line, index) => (line.startsWith('TEXT ') ? index : last),
+      -1,
+    );
+
+    expect(lines.findIndex((line) => line.startsWith('BAR '))).toBeGreaterThan(lastText);
+    expect(lines.at(-3)).toMatch(/^QRCODE .*"SYN0000001\|16000\|261123\|100001\|0001"$/u);
+    expect(new TextDecoder().decode(sheetBytes(sheet))).toBe(commands);
+  });
+});
+
+/** 글자 수 × 글꼴 크기 절반 폭의 체크무늬 점판 — jsdom 에는 Canvas 가 없어 글꼴 대신 쓴다. */
+const fakeRaster: LotLabelRasterizer = (content, fontPx) => {
+  const bitmap = createBitmap(Math.ceil(Array.from(content).length * fontPx * 0.5), fontPx);
+
+  bitmap.dots.forEach((_, index) => {
+    bitmap.dots[index] = (index + Math.floor(index / bitmap.width)) % 3 === 0;
+  });
+
+  return bitmap;
+};
+
+const latin1 = (bytes: Uint8Array): string =>
+  Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
+
+/** 바이트에서 `BITMAP` 명령을 찾아 자리 · 판 크기를 되읽는다. */
+const decodeBitmaps = (bytes: Uint8Array): { x: number; y: number; bitmap: LabelBitmap }[] => {
+  const text = latin1(bytes);
+  const found: { x: number; y: number; bitmap: LabelBitmap }[] = [];
+  const pattern = /BITMAP (\d+),(\d+),(\d+),(\d+),0,/gu;
+
+  for (let match = pattern.exec(text); match !== null; match = pattern.exec(text)) {
+    const [x = 0, y = 0, rowBytes = 0, height = 0] = match.slice(1, 5).map(Number);
+    const start = match.index + match[0].length;
+
+    found.push({ x, y, bitmap: createBitmap(rowBytes * 8, height) });
+    pattern.lastIndex = start + rowBytes * height;
+  }
+
+  return found;
+};
+
+describe('sheetBytes — ASCII 밖 줄만 그림으로', () => {
+  const LOCAL: MaterialLotLabelFields = { ...NORMAL, itemName: 'Vòng đệm cao su (시험)' };
+
+  it('그림을 못 그리면(없음) TEXT 판과 바이트까지 같다 — 한글은 결정 17 대로 ?', () => {
+    const sheet = layoutMaterialSheet(LOCAL, PAPER_100X50);
+
+    expect(Array.from(sheetBytes(sheet))).toEqual(
+      Array.from(new TextEncoder().encode(sheetCommands(sheet))),
+    );
+  });
+
+  it('품명 · 베트남어 이름표만 같은 자리의 BITMAP 으로 바뀌고, 선 · QR 은 글 뒤에 온다', () => {
+    const sheet = layoutMaterialSheet(LOCAL, PAPER_100X100, {
+      measure: sheetMeasure(fakeRaster),
+      bilingual: true,
+    });
+    const bytes = sheetBytes(sheet, fakeRaster);
+    const drawn = sheet.texts.filter((text) => /[^\x20-\x7e]/u.test(text.content));
+    const decoded = decodeBitmaps(bytes);
+
+    expect(decoded).toHaveLength(drawn.length);
+    expect(drawn.some((text) => text.field === 'itemName')).toBe(true);
+    drawn.forEach((text, index) => {
+      expect(decoded[index]?.x).toBe(text.x);
+      expect(decoded[index]?.y).toBe(text.y);
+    });
+    const text = latin1(bytes);
+    expect(text.indexOf('BAR ')).toBeGreaterThan(text.lastIndexOf('BITMAP '));
+    expect(text).toContain(
+      `QRCODE ${String(sheet.qr.x)},${String(sheet.qr.y)},M,7,A,0,M2,"${LOCAL.lotNo}"`,
+    );
+  });
+
+  it('판 위 여백(rise)만큼 올려 찍어 글자 윗변은 TEXT 줄과 같은 자리다 — 윗획이 깎이지 않게', () => {
+    const rise = 4;
+    const withRise: LotLabelRasterizer = (content, fontPx) => {
+      const drawn = fakeRaster(content, fontPx);
+
+      return drawn === null ? null : { ...drawn, rise };
+    };
+    const sheet = layoutMaterialSheet(LOCAL, PAPER_100X50, { measure: sheetMeasure(withRise) });
+    const name = sheet.texts.find((text) => text.field === 'itemName');
+    const [decoded] = decodeBitmaps(sheetBytes(sheet, withRise));
+
+    expect(decoded?.y).toBe((name?.y ?? 0) - rise);
+  });
+});
