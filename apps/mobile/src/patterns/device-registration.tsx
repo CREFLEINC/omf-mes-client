@@ -13,8 +13,16 @@ export interface DeviceRegistration {
    * verify 는 그 토큰으로 서버를 한 번 부르는 자리다 — 기기는 QR 을 읽기만 하므로, 서버가
    * 받아 주는지는 실제로 불러 봐야 안다. 거절당한 토큰을 남기면 다음 실행에서 등록된 것처럼
    * 보이고, 작업자는 어느 화면에서도 인증 오류만 만난다.
+   *
+   * `acknowledge` 를 주면 확인이 끝난 뒤 그것이 풀릴 때까지 등록 상태로 넘기지 않는다 — 등록 화면이
+   * 「등록되었습니다 · 단말 코드」를 남겨 두고 작업자가 [확인]을 누를 때 넘긴다(M-CO-01 §5-2,
+   * omf-all-around#437). 넘기는 순간 셸 관문이 등록 화면을 걷어 내기 때문이다.
    */
-  register: (token: string, verify: () => Promise<void>) => Promise<void>;
+  register: (
+    token: string,
+    verify: () => Promise<void>,
+    acknowledge?: () => Promise<void>,
+  ) => Promise<void>;
   unregister: () => Promise<void>;
 }
 
@@ -55,23 +63,29 @@ export const DeviceRegistrationProvider = ({ children }: { children: ReactNode }
     };
   }, []);
 
-  const register = useCallback(async (token: string, verify: () => Promise<void>) => {
-    await writeDeviceToken(token);
+  const register = useCallback(
+    async (token: string, verify: () => Promise<void>, acknowledge?: () => Promise<void>) => {
+      await writeDeviceToken(token);
 
-    try {
-      await verify();
-    } catch (error) {
-      /*
-       * 되돌리기가 걸려도 원래 오류를 그대로 올린다. 여기서 보관소 오류로 바뀌면 화면이 잠깐
-       * 끊긴 것을 거절로 읽어, 다시 걸면 되는 작업자에게 새 QR 을 받아 오라고 말한다.
-       */
-      await clearDeviceToken().catch(() => undefined);
-      await forgetPlant().catch(() => undefined);
-      throw error;
-    }
+      try {
+        await verify();
+      } catch (error) {
+        /*
+         * 되돌리기가 걸려도 원래 오류를 그대로 올린다. 여기서 보관소 오류로 바뀌면 화면이 잠깐
+         * 끊긴 것을 거절로 읽어, 다시 걸면 되는 작업자에게 새 QR 을 받아 오라고 말한다.
+         */
+        await clearDeviceToken().catch(() => undefined);
+        await forgetPlant().catch(() => undefined);
+        throw error;
+      }
 
-    setStatus('registered');
-  }, []);
+      /* 토큰은 이미 보관됐다 — 여기서 앱을 껐다 켜도 등록된 단말로 선다. 화면만 작업자의 확인을 기다린다. */
+      if (acknowledge !== undefined) await acknowledge();
+
+      setStatus('registered');
+    },
+    [],
+  );
 
   const unregister = useCallback(async () => {
     await clearDeviceToken();

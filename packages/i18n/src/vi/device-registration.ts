@@ -40,6 +40,8 @@ export const deviceRegistration: Translated<typeof ko.deviceRegistration> = {
   },
   registered: {
     title: 'Đã đăng ký',
+    /** 등록 완료를 보고 사번 확인으로 넘어간다(omf-all-around#437). */
+    confirm: 'Xác nhận',
   },
   signIn: {
     title: 'Xác nhận mã nhân viên',

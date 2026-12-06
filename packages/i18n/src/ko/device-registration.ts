@@ -61,6 +61,8 @@ export const deviceRegistration = {
    */
   registered: {
     title: '등록되었습니다',
+    /** 등록 완료를 보고 사번 확인으로 넘어간다(omf-all-around#437). */
+    confirm: '확인',
   },
   signIn: {
     title: '사번 확인',

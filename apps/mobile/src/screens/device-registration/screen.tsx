@@ -59,11 +59,21 @@ const CameraWindow = ({ scanning }: { scanning: boolean }) => (
 
 export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
   useScreenTitle(t.title, { compact: true });
-  const { phase, terminal, retry, submitCode, startCamera, showManualEntry, cameraEnabled } =
-    useRegistrationFlow({ camera });
+  const {
+    phase,
+    terminal,
+    retry,
+    finish,
+    submitCode,
+    startCamera,
+    showManualEntry,
+    cameraEnabled,
+  } = useRegistrationFlow({ camera });
   const [code, setCode] = useState('');
 
   const scanning = phase === 'scanning';
+  /** 받는 중 · 등록 완료 — 코드 입력 · 카메라 단추를 걷는다. */
+  const settled = phase === 'receiving' || phase === 'registered';
 
   // 셸이 칠하는 바탕을 걷어야 그 뒤의 미리보기가 보인다. 화면을 떠나면 되돌린다.
   useEffect(() => {
@@ -81,9 +91,7 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
 
   return (
     <div className="device-registration" data-phase={phase}>
-      {phase === 'receiving' ? null : (
-        <h1 className="device-registration__headline">{t.unregistered.title}</h1>
-      )}
+      {settled ? null : <h1 className="device-registration__headline">{t.unregistered.title}</h1>}
 
       <LocalNetworkNotice />
 
@@ -119,9 +127,18 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
 
       {phase === 'wrong-type' ? <AlertBanner variant="error" title={t.wrongType.title} /> : null}
 
-      {/* 등록 자체가 맞았는지를 먼저 본다. 기준정보 수신 표시보다 앞에 둔다. */}
-      {phase === 'receiving' && terminal !== null ? (
-        <AlertBanner variant="success" title={t.registered.title}>
+      {/*
+        등록이 끝나면 「등록되었습니다 · 단말 코드」를 남기고 [확인]을 기다린다(M-CO-01 §5-2, omf-all-around#437).
+        바로 넘기면 셸 관문이 이 화면을 걷어 내 한 순간도 보이지 않았다.
+      */}
+      {settled && terminal !== null ? (
+        <AlertBanner
+          variant="success"
+          title={t.registered.title}
+          action={
+            phase === 'registered' ? <Button onClick={finish}>{t.registered.confirm}</Button> : null
+          }
+        >
           {/*
             관리자에게 들은 코드와 눈으로 맞춰 보는 값이다. 문장에 묻히지 않게 둔다.
             코드가 안 실려 오면 대조할 것이 없으므로 빈 칸을 숨긴다. 맞춰 보라는 안내 문장은 두지
@@ -137,7 +154,7 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
 
       {phase === 'receiving' ? <AlertBanner variant="info" title={t.receiving.title} /> : null}
 
-      {phase !== 'receiving' && !cameraEnabled ? (
+      {!settled && !cameraEnabled ? (
         <form
           className="device-registration__code-form"
           onSubmit={(event) => {
@@ -159,13 +176,13 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
         </form>
       ) : null}
 
-      {phase !== 'receiving' && cameraEnabled ? (
+      {!settled && cameraEnabled ? (
         <Button variant="outlined" onClick={showManualEntry}>
           {t.code.switch}
         </Button>
       ) : null}
 
-      {phase !== 'receiving' && !cameraEnabled ? (
+      {!settled && !cameraEnabled ? (
         <Button variant="outlined" disabled={phase === 'offline'} onClick={startCamera}>
           {t.camera.start}
         </Button>
@@ -176,7 +193,7 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
       ) : null}
 
       {/* 받는 중에는 위 등록 표시가 같은 코드를 보인다. 두 번 보이면 어느 쪽을 볼지 갈린다. */}
-      {terminal === null || terminal.terminalCode === null || phase === 'receiving' ? null : (
+      {terminal === null || terminal.terminalCode === null || settled ? null : (
         <Card bordered aria-label={t.terminal.label}>
           <Card.Body className="card-body">
             <p>{`${t.terminal.label} ${terminal.terminalCode}`}</p>
