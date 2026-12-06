@@ -322,11 +322,12 @@ describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-1
     expiresAt: null,
   };
 
-  const renderWizard = () => {
+  const renderWizard = (extra: StubRoute[] = []) => {
     const calls: string[] = [];
     const puts: { body: unknown; ifMatch: string | null }[] = [];
-    renderWithProviders(<TerminalProcessMapScreen />, {
+    const view = renderWithProviders(<TerminalProcessMapScreen />, {
       fetch: createStubFetch([
+        ...extra,
         {
           match: (request) => request.method === 'POST' && path(request) === '/mdm/terminals',
           respond: () => {
@@ -395,7 +396,7 @@ describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-1
       /* 기능 구성 나가기 확인(LeaveGuard · #358)은 데이터 라우터가 있어야 선다. */
       dataRouter: true,
     });
-    return { calls, puts };
+    return { calls, puts, router: view.router };
   };
 
   const fillInfo = async (user: ReturnType<typeof userEvent.setup>, type: RegExp) => {
@@ -449,6 +450,65 @@ describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-1
 
     expect(await within(dialog).findByText(t.wizard.registered('POP-001'))).toBeInTheDocument();
     expect(calls).toEqual(['create', 'token']);
+  });
+
+  /* 목록은 코드 순이다 — 새 단말이 다른 쪽에 있으면 그 쪽으로 옮기고 그 줄이 보이게 스크롤한다(omf-all-around#438). */
+  it('[완료]로 닫으면 새 단말이 있는 쪽으로 옮겨 그 줄을 보이게 스크롤한다', async () => {
+    const scrolled: Element[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    /* 앞에 단말 25대 — 20건씩이면 새 단말(26번째)은 2쪽이다. */
+    const before = Array.from({ length: 25 }, (_, index) =>
+      terminal(900 + index, `AAA-${String(index).padStart(2, '0')}`),
+    );
+    const listOf = (request: Request) => {
+      const query = new URL(request.url).searchParams;
+      const all = [...before, created];
+      const size = Number(query.get('size') ?? 20);
+      const at = Number(query.get('page') ?? 1);
+      return jsonResponse({
+        items: all.slice((at - 1) * size, at * size),
+        page: { page: at, size, total: all.length },
+      });
+    };
+    try {
+      const user = userEvent.setup();
+      const { router } = renderWizard([
+        {
+          match: (request) => request.method === 'GET' && path(request) === '/mdm/terminals',
+          respond: listOf,
+        },
+        {
+          match: (request) => request.method === 'GET' && path(request) === '/mdm/terminals/801',
+          respond: () => jsonResponse(created, { headers: { ETag: '"1"' } }),
+        },
+      ]);
+      await screen.findByRole('button', { name: 'AAA-00' });
+      await user.click(screen.getByRole('button', { name: '단말' }));
+      const dialog = await screen.findByRole('dialog', { name: t.terminal.create });
+      await user.click(within(dialog).getByRole('radio', { name: /^PDA/ }));
+      await user.click(within(dialog).getByRole('combobox', { name: t.terminal.plant }));
+      await user.click(await screen.findByRole('option', { name: 'G1 · 합성 1공장' }));
+      await waitFor(() => {
+        expect(within(dialog).getByRole('textbox', { name: t.terminal.code })).not.toHaveValue('');
+      });
+      await user.click(within(dialog).getByRole('button', { name: t.wizard.register }));
+      await within(dialog).findByText(t.wizard.registered('POP-001'));
+      await user.click(within(dialog).getByRole('button', { name: t.wizard.done }));
+
+      const row = await screen.findByRole('button', { name: 'POP-001' });
+      expect(row).toHaveAttribute('aria-current', 'true');
+      const params = new URLSearchParams(router?.state.location.search);
+      expect(params.get('page')).toBe('2');
+      expect(params.get('terminal')).toBe('801');
+      await waitFor(() => {
+        expect(scrolled).toContain(row);
+      });
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
   });
 });
 

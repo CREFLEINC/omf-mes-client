@@ -68,6 +68,7 @@ import {
   useWarehousePages,
   useTerminalDetail,
   useTerminalProcesses,
+  useLocateTerminal,
   useTerminals,
   useNextTerminalCode,
   useTerminalActivate,
@@ -196,6 +197,10 @@ export const TerminalProcessMapScreen = () => {
   }
 
   const terminals = useTerminals(filters);
+  const locateTerminal = useLocateTerminal();
+  const listPaneRef = useRef<HTMLElement>(null);
+  /** 단계 창에서 만든 단말 — 그 줄이 그려지면 보이게 스크롤하고 비운다(omf-all-around#438). */
+  const [revealId, setRevealId] = useState<number | null>(null);
   const fetchEquipments = useEquipmentPages();
   const equipmentFilterLabel = useEquipmentLabel(filters.equipment);
   const fetchWarehouses = useWarehousePages();
@@ -216,6 +221,20 @@ export const TerminalProcessMapScreen = () => {
     setGrid(original);
     setPickerOpen(false);
   }, [original]);
+
+  /*
+   * 새 단말 줄이 그려지면 보이는 자리로 — 목록이 길면 고른 줄이 화면 밖에 있어 어느 줄이 골라졌는지 찾아야
+   * 했다(omf-all-around#438). 지금 쪽에 없으면 `onClose` 가 그 쪽으로 옮긴 뒤 여기 다시 온다.
+   */
+  useEffect(() => {
+    if (revealId === null || revealId !== selectedId) return;
+    if (!(terminals.data?.items ?? []).some((row) => row.terminalId === revealId)) return;
+
+    listPaneRef.current
+      ?.querySelector('[aria-current="true"]')
+      ?.scrollIntoView({ block: 'nearest' });
+    setRevealId(null);
+  }, [revealId, selectedId, terminals.data]);
 
   /** 단말 추가 창을 열 때마다 새로 — 지난 등록의 단계 · 표 · 오류를 들고 오지 않는다. */
   const [wizardKey, setWizardKey] = useState(0);
@@ -928,7 +947,11 @@ export const TerminalProcessMapScreen = () => {
           style={{ ...split.style, ...layout.style }}
           data-left-collapsed={split.collapsed ? 'true' : undefined}
         >
-          <section className="pane users-roles-list-pane" aria-label={t.panes.list}>
+          <section
+            ref={listPaneRef}
+            className="pane users-roles-list-pane"
+            aria-label={t.panes.list}
+          >
             <PaneListHead
               title={t.panes.list}
               collapse={{ ...listCollapse, count: terminals.data?.page.total }}
@@ -999,6 +1022,21 @@ export const TerminalProcessMapScreen = () => {
           /* 다 마쳤으면 창이 이미 알렸다 — 알림은 한 자리에 하나. */
           if (!finished) notify(t.terminal.registered);
           selectTerminal(createdId);
+          setRevealId(createdId);
+          /* 코드 순 목록이라 지금 쪽에 없을 수 있다 — 그 쪽으로 옮긴다. 조건에 안 들면 그대로 둔다. */
+          if (!rows.some((row) => row.terminalId === createdId)) {
+            void locateTerminal(filters, createdId)
+              .then((page) => {
+                if (page === null) {
+                  setRevealId(null);
+                  return;
+                }
+                setSearchParams(toSearchParams({ ...filters, page }, createdId));
+              })
+              .catch(() => {
+                setRevealId(null);
+              });
+          }
         }}
       />
 
