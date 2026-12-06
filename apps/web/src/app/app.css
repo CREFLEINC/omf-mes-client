@@ -51064,3 +51064,10 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   margin-left: 0;
   align-self: center;
 }
+
+/* 출고 요청 현황 보기 단추 옆 ⓘ — 붙임 단추와 한 줄(2026-12-07). */
+.material-issue-status-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
