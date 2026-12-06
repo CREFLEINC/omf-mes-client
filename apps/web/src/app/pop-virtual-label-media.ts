@@ -182,3 +182,51 @@ export const createVirtualLabelMedia = ({
     },
   };
 };
+
+/** 견본에 얹을 용지 값 — 가상 통로 `read` 의 `media` 그대로. */
+export type VirtualLabelMedia = LabelMediaState['media'];
+
+/** 셸 `sizeLine` 과 같다 — 가로는 이형지 폭이 있으면 그것, 없으면 라벨 가로. */
+const sizeLine = (media: VirtualLabelMedia): string =>
+  `SIZE ${String(media.linerWidthMm ?? media.widthMm)} mm,${String(media.heightMm)} mm`;
+
+/** 셸 `separator` 와 같다 — 연속지는 가를 것이 없어 0. */
+const separator = (media: VirtualLabelMedia): string => {
+  if (media.kind === 'bline') return `BLINE ${String(media.gapMm)} mm,${String(media.offsetMm)} mm`;
+  if (media.kind === 'continuous') return 'GAP 0 mm,0 mm';
+
+  return `GAP ${String(media.gapMm)} mm,${String(media.offsetMm)} mm`;
+};
+
+const MEDIA_HEADS = ['SIZE ', 'GAP ', 'BLINE ', 'REFERENCE ', 'SPEED ', 'DENSITY ', 'DIRECTION '];
+
+/**
+ * 가상 프린터로 가는 명령(TSPL)의 머리말을 **이 단말의 라벨지 값으로 갈아 끼운다**(omf-all-around#436).
+ *
+ * ⭐ 설치본 셸은 보내기 직전에 `apps/pop/src/main/label-media.ts` `applyLabelMedia` 로 대지 · 갭 · 기준점 · 속도 ·
+ *    농도 줄을 걷고 다시 세운다. 가상 셸이 이 단계를 건너뛰면 [견본 인쇄] 글자가 저장한 값과 달라(고정 서식
+ *    `SIZE 80 mm,40 mm`) 실증에서 «저장이 안 먹는다»로 읽혔다. 규칙은 셸과 같다 — `CLS` 덩이마다 그 앞에 세운다.
+ * ⚠ 글자 명령만 다룬다(견본 인쇄). `BITMAP` 자료를 실은 명령은 가상 프린터로 오지 않는다.
+ */
+export const applyVirtualLabelMedia = (commands: string, media: VirtualLabelMedia): string => {
+  const body = commands.split(/\r?\n/u).filter((line) => {
+    const head = line.trim().toUpperCase();
+
+    return !MEDIA_HEADS.some((prefix) => head.startsWith(prefix));
+  });
+
+  const header = [
+    sizeLine(media),
+    separator(media),
+    `SPEED ${String(media.speed)}`,
+    `DENSITY ${String(media.density)}`,
+    'DIRECTION 1',
+    'REFERENCE 0,0',
+  ];
+
+  const isStart = (line: string): boolean => line.trim().toUpperCase() === 'CLS';
+
+  if (!body.some(isStart)) return [...header, ...body].join('\r\n');
+
+  return body.flatMap((line) => (isStart(line) ? [...header, line] : [line])).join('\r\n');
+};

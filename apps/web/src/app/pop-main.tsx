@@ -48,7 +48,7 @@ import { RegistrationPanel } from '../screens/pop-home/login/registration-panel'
 import { currentTerminalToken, readTerminalToken } from '../patterns/pop-terminal-token';
 import { AppProviders } from './providers';
 import { POP_ENTRY_PATH, PopChrome } from './pop-chrome';
-import { createVirtualLabelMedia } from './pop-virtual-label-media';
+import { applyVirtualLabelMedia, createVirtualLabelMedia } from './pop-virtual-label-media';
 
 /**
  * **등록을 마치기 전에는 업무로 넘기지 않는다**(공유계약 F-4 · P-CO-01 §3-A).
@@ -147,7 +147,8 @@ function devDeviceToken() {
  *
  * - 1번(기본 출력 대상)은 «출력»한다 — 그림 라벨을 새 탭에 연다(팝업이 막히면 열지 않고 성공만 돌려준다).
  * - 2번은 «꺼진» 프린터다 — 인쇄를 실패로 돌려준다.
- * - 명령형(`tspl` — 라벨지 설정의 [견본 인쇄])은 그릴 수 없어 보낸 명령 글자를 새 탭에 연다.
+ * - 명령형(`tspl` — 라벨지 설정의 [견본 인쇄])은 그릴 수 없어 보낸 명령 글자를 새 탭에 연다. 설치본처럼 용지 줄은
+ *   이 단말의 라벨지 값으로 갈아 끼운다(omf-all-around#436).
  * - 라벨지 설정 통로(`labelMedia`)도 설치본과 같은 모양으로 선다 — 값은 브라우저 저장소(omf-all-around#430).
  *
  * ⛔ 설치본에는 없다(`window.pop` 을 셸이 심으면 이 자리를 지나지 않는다). 켜지 않으면 위의 «실패» 통로 그대로다.
@@ -155,6 +156,12 @@ function devDeviceToken() {
 function virtualPrinterShell() {
   const OK = 'VIRTUAL-1';
   const OFF = 'VIRTUAL-2';
+  const labelMedia = createVirtualLabelMedia({
+    okName: OK,
+    offName: OFF,
+    driver: { widthMm: 100, heightMm: 50 },
+    storage: () => window.localStorage,
+  });
   return {
     printers: {
       list: async () => ({
@@ -177,6 +184,16 @@ function virtualPrinterShell() {
         const to = printerName ?? OK;
         if (to === OFF) throw new Error('가상 프린터 2가 꺼져 있어 인쇄하지 못했습니다.');
         if (to !== OK) throw new Error(`가상 프린터 「${to}」를 찾을 수 없습니다.`);
+        /* 설치본 셸처럼 용지 줄을 이 단말의 라벨지 값으로 갈아 끼운다(omf-all-around#436). */
+        const sent =
+          format === 'tspl'
+            ? new TextEncoder().encode(
+                applyVirtualLabelMedia(
+                  new TextDecoder().decode(bytes),
+                  (await labelMedia.read(to)).media,
+                ),
+              )
+            : bytes;
         const type =
           format === 'png'
             ? 'image/png'
@@ -186,17 +203,12 @@ function virtualPrinterShell() {
                 ? 'text/plain;charset=utf-8'
                 : null;
         if (type !== null) {
-          window.open(URL.createObjectURL(new Blob([bytes as BlobPart], { type })), '_blank');
+          window.open(URL.createObjectURL(new Blob([sent as BlobPart], { type })), '_blank');
         }
         return `virtual://${to}/${label}.${format}`;
       },
     },
-    labelMedia: createVirtualLabelMedia({
-      okName: OK,
-      offName: OFF,
-      driver: { widthMm: 100, heightMm: 50 },
-      storage: () => window.localStorage,
-    }),
+    labelMedia,
   };
 }
 

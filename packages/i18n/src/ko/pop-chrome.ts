@@ -115,13 +115,16 @@ export const popChrome = {
     button: '라벨지 설정',
     title: '라벨지 설정',
     loading: '프린터 설정을 읽는 중입니다.',
-    loadFailed: '프린터 설정을 읽지 못했습니다.',
+    /** 읽지 못했을 때 할 일까지 — [다시 찾기]는 왼쪽 프린터 판 단추(omf-all-around#436). */
+    loadFailed:
+      '프린터 설정을 읽지 못했습니다. 프린터 전원과 연결을 확인한 뒤 [다시 찾기]를 누르거나 다른 프린터를 골라 주세요.',
     current: '지금 쓰는 값',
     printer: '프린터',
     printerDefault: '기본 프린터',
     noPrinter: '연결된 프린터가 없습니다.',
     size: '용지 크기',
-    mm: (value: number): string => `${String(value)} mm`,
+    /** 숫자와 단위 사이는 줄바꿈 없는 칸 — 좁은 판에서 「0 / mm」로 갈리지 않게(omf-all-around#436). */
+    mm: (value: number): string => `${String(value)}\u00a0mm`,
     sizeValue: (width: number, height: number): string => `${String(width)} × ${String(height)} mm`,
     /** 「지금 쓰는 값」의 크기가 어디서 왔는가. */
     source: {

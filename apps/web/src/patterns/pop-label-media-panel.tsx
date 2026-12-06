@@ -317,6 +317,8 @@ export const PopLabelMediaPanel = ({ printerName }: { printerName: string | unde
                         <span className="pop-label-media__source">
                           {t.source[state.sizeSource]}
                         </span>
+                        {/* 띄어 둔다 — 붙이면 화면 읽기가 「정함이형지」로 읽는다(omf-all-around#436). */}
+                        {state.media.linerWidthMm !== null && ' '}
                         {state.media.linerWidthMm !== null && (
                           <span className="pop-label-media__source">
                             {t.linerValue(state.media.linerWidthMm)}

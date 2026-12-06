@@ -80,13 +80,15 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     button: 'Cài đặt giấy nhãn',
     title: 'Cài đặt giấy nhãn',
     loading: 'Đang đọc cài đặt máy in.',
-    loadFailed: 'Không đọc được cài đặt máy in.',
+    loadFailed:
+      'Không đọc được cài đặt máy in. Hãy kiểm tra nguồn và kết nối của máy in rồi bấm [Tìm lại] hoặc chọn máy in khác.',
     current: 'Giá trị đang dùng',
     printer: 'Máy in',
     printerDefault: 'Máy in mặc định',
     noPrinter: 'Không có máy in được kết nối.',
     size: 'Kích thước giấy',
-    mm: (value: number): string => `${String(value)} mm`,
+    /** 숫자와 단위 사이는 줄바꿈 없는 칸 — 좁은 판에서 「0 / mm」로 갈리지 않게(omf-all-around#436). */
+    mm: (value: number): string => `${String(value)}\u00a0mm`,
     sizeValue: (width: number, height: number): string => `${String(width)} × ${String(height)} mm`,
     source: {
       saved: 'Đặt tại cửa sổ này',
