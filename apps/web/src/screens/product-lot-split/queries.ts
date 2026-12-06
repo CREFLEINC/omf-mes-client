@@ -29,7 +29,6 @@ type DocumentIssue = components['schemas']['DocumentIssue'];
 export const productLotSplitKeys = {
   all: ['product-lot-split'] as const,
   queue: ['product-lot-split', 'queue'] as const,
-  workOrder: (lotNo: string) => ['product-lot-split', 'work-order', lotNo] as const,
 };
 
 /** 확인 대기 목록 한 쪽 크기. 하루 수~수십 건이라 한 번에 받는다. */
@@ -63,28 +62,6 @@ export const useSplitQueue = (enabled: boolean) => {
           params: { query: { status: 'UNCONFIRMED', page: 1, size: QUEUE_PAGE_SIZE } },
         }),
       ),
-  });
-};
-
-/**
- * 다시 출력할 분리의 W/O — 라벨에 찍는다. 목록 항목에는 W/O 가 없어 원래 LOT 번호로 스캔 조회를 한 번 부른다
- * (자식 LOT 의 W/O 도 원래 LOT 의 것이다 · 라벨 D-6). 확인 대기인 LOT 이라 조회는 막힘과 함께 200 으로 온다.
- */
-export const useSplitWorkOrder = (lotNo: string | null) => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: productLotSplitKeys.workOrder(lotNo ?? ''),
-    enabled: lotNo !== null,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/logistics/product-lot-splits:lookup', {
-          params: { query: { lotNo: lotNo ?? '' } },
-        }),
-      );
-
-      return data.lot.workOrderNo;
-    },
   });
 };
 

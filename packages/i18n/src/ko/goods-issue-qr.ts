@@ -109,7 +109,6 @@ export const goodsIssueQr = {
     reprintTitle: '재인쇄 미리 보기',
     kind: '분할 LOT',
     kindRemaining: '남은 원래 LOT',
-    qty: '수량',
     reissue: (seq: number) => `재인쇄 ${String(seq)}회`,
     close: '닫기',
     bag: '붙일 봉지',

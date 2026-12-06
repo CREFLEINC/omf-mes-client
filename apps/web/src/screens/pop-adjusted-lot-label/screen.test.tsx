@@ -249,8 +249,9 @@ describe('P-06-04 수량 변경 라벨', () => {
       { lotId: 2, printerName: 'syn-label-printer' },
     ]);
     expect(printed[0]).toContain('SYN-ADJ-M-0001');
-    expect(printed[1]).toContain('PROD LOT');
-    expect(printed[1]).toContain('WO-SYN-0001');
+    expect(printed[1]).toContain('"PRODUCTION LOT"');
+    /* W/O 는 라벨에 싣지 않는다 — MES 조회로 본다(12-04 규격). */
+    expect(printed[1]).not.toContain('WO-SYN-0001');
     expect(sent.filter((each) => each.path === 'report').map((each) => each.body)).toEqual([
       { outcome: 'SUCCEEDED' },
       { outcome: 'SUCCEEDED' },

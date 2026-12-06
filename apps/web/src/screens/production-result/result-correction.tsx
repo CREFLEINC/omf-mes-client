@@ -695,7 +695,7 @@ const LabelReprint = ({
       : {
           lotNo: lot.lotNo,
           itemCode: ctx.itemCode,
-          workOrderNo,
+          producedAt: lot.manufacturedAt,
           qty: lot.progress?.goodQty ?? null,
           uomCode: ctx.uomCodeOf(lot.uomId),
           wip:

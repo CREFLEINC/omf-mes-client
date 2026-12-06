@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { buildMaterialLotLabelBytes } from '../../patterns/label/lot-label-tspl';
+import { buildMaterialLotLabelBytes } from '../../patterns/label/material-sheet';
+import type { LabelPaperSize } from '../../patterns/label/sheet';
 import {
   materialLotLabelFieldsOf,
   printMaterialLotLabel,
@@ -57,17 +58,20 @@ type Client = ReturnType<typeof useApiClient>['client'];
 
 /**
  * 라벨 한 장의 바이트 — 인쇄와 미리보기가 같은 함수를 쓴다(따로 짜면 본 것과 나온 것이 갈린다).
- * 생산 LOT 라벨의 W/O 를 모르면 `-`(직접 등록 LOT 라벨과 같은 자리 표시).
+ * `paper` — 프린터에 걸린 라벨지(자재 LOT 라벨 100 × 100 · 100 × 50 판을 고른다). 생산 LOT 라벨은 늘 50 × 30 이다.
+ * ⛔ 자재 LOT 라벨이 칸에 들지 않으면 던진다(`LabelOverflowError`).
  */
 export const adjustedLabelBytes = (
   lot: AdjustedLotLabel,
   issueSeq: number,
   qty: number = lot.qty,
   lotNo: string = lot.lotNo,
+  paper: LabelPaperSize | null = null,
 ): Uint8Array =>
   lot.documentTypeCode === 'MATERIAL_LOT_LABEL'
     ? buildMaterialLotLabelBytes(
         materialLotLabelFieldsOf(toMaterialLabelLot(lot, qty), issueSeq, lotNo),
+        paper,
       )
     : new TextEncoder().encode(
         buildProductionLotLabel({
@@ -76,8 +80,9 @@ export const adjustedLabelBytes = (
           qty,
           uomCode: lot.uomCode,
           issueSeq,
-          workOrderNo: lot.workOrderNo ?? '-',
           wip: lot.lotTypeCode === 'WIP' ? { operationSeq: null } : null,
+          /* 수량 변경 목록에는 생산일이 없다 — 날짜 자리를 비운다. */
+          producedOn: null,
         }),
       );
 
@@ -190,10 +195,9 @@ const printOne = async (
     };
   }
 
-  const bytes = adjustedLabelBytes(lot, issue.issueSeq, issue.qty, issue.lotNo);
   const failureReason = await printMaterialLotLabel(
     renditionShell(),
-    bytes,
+    (paper) => adjustedLabelBytes(lot, issue.issueSeq, issue.qty, issue.lotNo, paper),
     `lot-${String(issue.documentIssueLogId)}`,
     options.shellPrinterName,
   );

@@ -69,6 +69,7 @@ export type LabelMediaField = keyof typeof LABEL_MEDIA_LIMITS;
 /**
  * 라벨지 규격 — 자재 LOT 100 × 100 · 100 × 50, 생산 LOT · 위치 50 × 30(LOT 라벨 규격 2026-12-04). 설정 › 프린터에서
  * 이 셋 중 하나를 바로 고른다(사용자 지시 2026-12-04).
+ * 걸린 라벨지 크기가 찍을 판을 정한다(`patterns/label/label-paper`).
  */
 export const LABEL_SIZE_PRESETS: readonly LabelSize[] = [
   { widthMm: 100, heightMm: 100 },

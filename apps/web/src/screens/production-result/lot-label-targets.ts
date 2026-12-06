@@ -1,3 +1,4 @@
+import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import type { PrintTarget } from './flow-print';
 import { buildProductionLotLabel } from './label-tspl';
 
@@ -8,7 +9,8 @@ import { buildProductionLotLabel } from './label-tspl';
 export interface LotLabelSource {
   lotNo: string;
   itemCode: string | undefined;
-  workOrderNo: string | undefined;
+  /** 생산 일시(`lot.manufacturedAt`) — 라벨에는 공장 날짜만 찍는다. 모르면 날짜를 비운다. */
+  producedAt: string | null | undefined;
   qty: number | null;
   uomCode: string | null;
   /** 공정 반제품 LOT 이면 생산 공정 순번(피처 016) — 아니면 `null`. */
@@ -42,7 +44,7 @@ export const lotTargetsOf = (
       qty: source.qty,
       uomCode: source.uomCode,
       issueSeq: issue.issueSeq,
-      workOrderNo: source.workOrderNo ?? '-',
       wip: source.wip,
+      producedOn: toPlantDateTimeParts(source.producedAt)?.date ?? null,
     }),
   }));

@@ -147,10 +147,9 @@ const printOne = async (
     };
   }
 
-  const bytes = drawMaterialLotLabel({ lot: toLabelLot(lot), issue });
   const failureReason = await printMaterialLotLabel(
     renditionShell(),
-    bytes,
+    (paper) => drawMaterialLotLabel({ lot: toLabelLot(lot), issue }, paper),
     `lot-${String(issue.documentIssueLogId)}`,
     options.shellPrinterName,
   );

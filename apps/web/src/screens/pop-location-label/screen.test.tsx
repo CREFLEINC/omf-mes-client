@@ -400,7 +400,8 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(command).toContain('SIZE 50 mm,30 mm');
     /* 별칭이 없는 위치 — 코드가 큰 줄, 끝 줄은 창고와 회차. 위치명은 싣지 않는다. */
     expect(command).toContain('"S230-02"');
-    expect(command).toContain('"WH S230  #1"');
+    expect(command).toContain('"WH S230"');
+    expect(command).toContain('"#1"');
     expect(command).not.toContain('NAME');
     expect(command).toMatch(/QRCODE [^\r\n]*,"S230-02"\r\n/u);
   });
@@ -426,8 +427,13 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     ].map((match) => ({ point: Number(match[1]), content: match[2] }));
 
     /* jsdom 에는 Canvas 가 없어 한글 별칭은 결정 17 대로 ? 로 찍힌다 — 자리와 크기만 본다. */
-    expect(lines.map((line) => line.content)).toEqual(['?? ??', 'S230-01', 'WH S230  #1']);
-    expect(lines[0]?.point).toBeGreaterThan(lines[1]?.point ?? 0);
+    const alias = lines.find((line) => line.content === '?? ??');
+    const code = lines.find((line) => line.content === 'S230-01');
+
+    expect(lines.map((line) => line.content)).toEqual(
+      expect.arrayContaining(['LOCATION', '?? ??', 'S230-01', 'WH S230', '#1']),
+    );
+    expect(alias?.point).toBeGreaterThan(code?.point ?? 0);
   });
 
   it('발행 이력을 못 물으면 사유와 다시 시도를 보이고, 발행을 열지 않는다', async () => {

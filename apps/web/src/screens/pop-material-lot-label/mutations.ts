@@ -17,6 +17,7 @@ import {
   reportMaterialLotLabelPrint as reportPrint,
   type IssueView,
 } from '../../patterns/material-lot-label-print';
+import { readLabelPaper } from '../../patterns/label/label-paper';
 import { renditionShell } from '../../patterns/pop-print';
 import { runRequest, toApiError } from '../../patterns/request';
 
@@ -157,7 +158,8 @@ const prepareLabel = async (
 
     at = 'render';
     onStep('render');
-    const bytes = buildLabel({ lot, issue });
+    /* 판은 프린터에 걸린 라벨지가 정한다(100 × 100 · 100 × 50 · 12-04 규격). 칸에 안 들면 던져 이 장은 「짜기」 실패다. */
+    const bytes = buildLabel({ lot, issue }, await readLabelPaper(command.shellPrinterName));
 
     return { command, issue, bytes };
   } catch (cause) {

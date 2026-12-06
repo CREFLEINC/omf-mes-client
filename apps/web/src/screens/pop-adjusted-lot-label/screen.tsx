@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useRef, useState, type RefObject } from 'react';
 
+import { useLabelPaper } from '../../patterns/label/label-paper';
 import { renderTsplPreview } from '../../patterns/label/tspl-preview';
 import { formatBaseQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -27,6 +28,7 @@ import {
   useFitTableRows,
   type PuToastTone,
 } from '../../patterns/pop-uniform';
+import { terminalPrinterName } from '../../patterns/pop-printer-choice';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { PrinterChip } from '../pop-material-lot-label/printer-chip';
 import {
@@ -474,7 +476,18 @@ export const PopAdjustedLotLabelScreen = () => {
 
 /** 고른 LOT 이 찍힐 모양 — 인쇄와 같은 바이트(`adjustedLabelBytes`)를 그린다. 회차는 다음 회차로 어림한다. */
 const LabelPreviewImage = ({ lot }: { lot: AdjustedLotLabel }) => {
-  const src = useMemo(() => renderTsplPreview(adjustedLabelBytes(lot, nextIssueSeqOf(lot))), [lot]);
+  /* 판은 프린터에 걸린 라벨지가 정한다 — 인쇄와 같은 프린터의 라벨지를 읽는다. */
+  const paper = useLabelPaper(terminalPrinterName());
+  const src = useMemo(() => {
+    try {
+      return renderTsplPreview(
+        adjustedLabelBytes(lot, nextIssueSeqOf(lot), lot.qty, lot.lotNo, paper),
+      );
+    } catch {
+      /* 칸에 들지 않는 라벨 — 인쇄도 막힌다(사유는 인쇄 결과로 보인다). 그림은 「볼 수 없음」. */
+      return null;
+    }
+  }, [lot, paper]);
 
   return (
     <div className="pal-preview-body">

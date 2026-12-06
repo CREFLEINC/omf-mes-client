@@ -285,27 +285,11 @@
   min-width: 0;
 }
 
-.pls-label-face {
-  margin: 0;
-  grid-template-columns: minmax(0, 1fr) 88px;
-}
-
-.pls-label-face > span {
-  grid-column: 1;
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pls-label-face > .qr {
-  grid-column: 2;
-  grid-row: 1 / span 4;
-}
-
-.pls-label-face > .pls-changed {
-  font-weight: 700;
-  background: var(--pu-warn-bg);
+/* 라벨 미리보기 — 인쇄와 같은 50 × 30 표 그림(`SheetPreview`). */
+.pls-label-sheet {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .pls-dialog-foot {

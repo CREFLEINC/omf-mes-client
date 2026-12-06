@@ -158,7 +158,6 @@ export const productLotSplit = {
     reasonLabel: 'Lý do',
     reasonNeed: 'Hãy chọn lý do',
     labelName: (lotNo: string) => `Nhãn ${lotNo}`,
-    workOrderLoading: 'Đang đọc W/O.',
   },
 
   result: {
