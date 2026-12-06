@@ -50,6 +50,15 @@ describe('P-02-01 작업지시 목록 — 「없다」와 「모른다」를 가
     expect(screen.queryByText(t.loading)).not.toBeInTheDocument();
   });
 
+  /* omf-all-around#434 — 설비 없는 단말은 처음부터 전체 목록이고 설비 칸이 없다. */
+  it('설비 없는 단말의 빈 목록은 전체 목록 문구로 말하고 설비를 고르라고 하지 않는다', () => {
+    render(<WorkOrderList {...base} equipmentName={null} isEquipmentMissing workOrders={[]} />);
+
+    expect(screen.getByText(t.emptyAll)).toBeInTheDocument();
+    expect(screen.queryByText(t.emptyHint)).not.toBeInTheDocument();
+    expect(screen.queryByText(t.empty(t.scopeEquipmentUnknown))).not.toBeInTheDocument();
+  });
+
   /** 아직 묻지도 않은 상태는 셋 다 아니다 — 아무 말도 하지 않는다. */
   it('묻지 않았으면 없다고도 받는 중이라고도 하지 않는다', () => {
     render(<WorkOrderList {...base} isAsked={false} />);

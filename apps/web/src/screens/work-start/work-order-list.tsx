@@ -281,7 +281,11 @@ export const WorkOrderList = ({
           ) : isAsked ? (
             isEmergencyView ? (
               <PuEmpty icon="list" title={t.emergencyEmpty} hint={t.emergencyEmptyHint} />
-            ) : scope === 'all' ? (
+            ) : scope === 'all' || (scope === 'default' && isEquipmentMissing) ? (
+              /*
+               * 설비 없는 단말은 처음부터 전체 목록이고 설비 칸이 없다 — 「단말 설비」 문구나 「전체 설비를
+               * 고르라」는 안내를 내지 않는다(omf-all-around#434).
+               */
               <PuEmpty icon="list" title={t.emptyAll} />
             ) : scope === 'default' ? (
               <PuEmpty icon="list" title={t.empty(scopeEquipment)} hint={t.emptyHint} />
