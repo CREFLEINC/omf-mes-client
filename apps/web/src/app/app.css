@@ -40164,6 +40164,33 @@ body:has(
   font-weight: 700;
 }
 
+/*
+ * 상세의 P/O 매칭 · 자재 관리 LOT 표 — 왼쪽 목록 표(BoardTable)와 같은 생김새(사용자 지시 2026-12-06): 머리줄은 옅은 회색 띠 ·
+ * 14px 보통 굵기, 칸 여백 8px 12px · 줄 높이 41px, 번호는 다른 칸과 같은 글꼴. 머리 글은 한 줄(「이전 받은 양」이 꺾였다).
+ */
+.iwr-drawer-body .iwr-table th {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.iwr-drawer-body .iwr-table td {
+  padding: 10px var(--space-3);
+}
+
+.iwr-drawer-body .iwr-table .iwr-code {
+  font-family: inherit;
+}
+
+/* 고치는 중의 수량 칸은 칸 높이를 그대로 — 입력 칸(32px)이 줄을 키우지 않게 위아래 여백을 줄인다. */
+.iwr-drawer-body .iwr-table td:has(.iwr-qty-input) {
+  padding-block: 4px;
+}
+
 .iwr-code {
   font-family: var(--font-mono);
 }

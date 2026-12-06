@@ -297,13 +297,14 @@ export const InboundExcessScreen = () => {
     },
   ];
 
-  const uomCode = selectedExcess?.uomCode ?? '';
   const candidateColumns: Column<ExcessCandidate>[] = [
     {
       key: 'purchaseOrderNo',
       header: t.candidates.purchaseOrderNo,
-      /* 발주번호만 — 라인 번호는 싣지 않는다(사용자 지시 2026-10-28). 칩 둘까지 한 줄에. */
-      width: '264px',
+      /*
+       * 발주번호만 — 라인 번호는 싣지 않는다(사용자 지시 2026-10-28). 폭을 정하지 않고 남는 폭을 쓴다 — 표가 상세 구획 안에
+       * 들어가게(사용자 지시 2026-12-06, 종전 264px 로 「연결 가능」 열이 구획 밖으로 밀렸다).
+       */
       render: (row) => (
         <span className="excess-receipt-cell">
           {row.purchaseOrderNo}
@@ -353,8 +354,10 @@ export const InboundExcessScreen = () => {
     {
       key: 'room',
       header: t.candidates.room,
+      /* 수량 열은 모두 숫자만 — 단위는 머리 표의 초과 수량에 있다(종전 이 열만 단위가 붙었다). */
+      width: '96px',
       align: 'end',
-      render: (row) => qtyWithUom(row.roomQty, uomCode),
+      render: (row) => formatQty(row.roomQty),
     },
   ];
 
@@ -475,9 +478,9 @@ export const InboundExcessScreen = () => {
     return (
       <BoardTable
         label={t.candidates.title}
-        /* `:v3` — 품목코드 열을 뺐다(사용자 결정 2026-12-06 안 A). 앞서 끌어 둔 폭을 버린다. */
-        widthKey="omf-mes:inbound-excess:columns:candidates:v3"
-        minWidth="800px"
+        /* `:v4` — 품목코드 열을 빼고 발주번호가 남는 폭을 쓴다(사용자 지시 2026-12-06). 앞서 끌어 둔 폭을 버린다. */
+        widthKey="omf-mes:inbound-excess:columns:candidates:v4"
+        minWidth="600px"
         columns={candidateColumns}
         rows={candidateRows}
         getRowId={(row) => String(row.purchaseOrderLineId)}
