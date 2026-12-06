@@ -1403,6 +1403,8 @@ const InspectionForm = (props: FormProps) => {
       {
         key: 'itemName',
         label: t.target.itemName,
+        /* 품목명은 길다 — 세 짝 표에서 두 짝 폭(잘리지 않게). */
+        size: 'wide',
         /* 품목명은 한 줄 — 길면 글자를 줄여 다 보인다(사용자 지시 2026-11-30). */
         value: <FitLine text={props.itemParts?.name ?? '-'} />,
       },
@@ -1452,19 +1454,65 @@ const InspectionForm = (props: FormProps) => {
       { key: 'inspector', label: t.target.inspector, value: props.inspector?.workerName ?? '-' },
     ];
     /*
-     * 입하에서 정해진 값 — 입력 칸처럼 생긴 글 상자(사용자 지시 2026-12-07 「읽기 전용은 아예 포커싱이 안 되게」). 입력 요소가 아니라
-     * 누르거나 Tab 으로 와도 커서가 들지 않는다. 이름표는 `aria-labelledby` 로 잇는다.
+     * LOT 정보 — 이름 | 값 표(사용자 지시 2026-12-07 「읽기 전용 정보는 표로」). 입하에서 정해진 값은 글(포커스가 들지 않는다),
+     * 검사일시 · 검사 수량만 칸 안 입력이다.
      */
-    const fixedField = (id: string, label: string, value: string) => (
-      <div className="field-cell">
-        <span className="field-label" id={id}>
-          {label}
-        </span>
-        <div className="iqc-result-fixed" role="group" aria-labelledby={id}>
-          {value}
-        </div>
-      </div>
-    );
+    const inspectedQtyError =
+      form.visualInspectedQty !== '' && (inspectedQty === null || inspectedQty <= 0)
+        ? t.lot.invalidInspectedQty
+        : undefined;
+    const lotCells: DetailHeadCell[] = [
+      { key: 'supplier', label: t.lot.supplier, value: props.inbound?.supplierLabel ?? '-' },
+      { key: 'inboundLot', label: tFacts.inboundLot, value: props.lotNo },
+      { key: 'qty', label: t.lot.qty, value: props.qtyLabel },
+      {
+        key: 'receivedAt',
+        label: t.lot.receivedAt,
+        value: formatPlantDateTime(props.inbound?.receivedAt ?? null) ?? '-',
+      },
+      {
+        key: 'inspectedAt',
+        label: t.lot.inspectedAt,
+        /* 날짜 · 시각 두 칸이 잘리지 않게 두 짝 폭 — 입하일시 옆 한 줄을 채운다. */
+        size: 'wide',
+        valueClassName: 'iqc-result-kv-input',
+        value: (
+          <>
+            <DatePicker
+              id={inspectedAtId}
+              aria-label={t.lot.inspectedAt}
+              value={inspectedDate === '' ? null : inspectedDate}
+              onChange={(next) => changeInspectedAt(next, inspectedTime)}
+            />
+            <TimeField
+              labels={TIME_LABELS}
+              hour={inspectedTime.slice(0, 2)}
+              minute={inspectedTime.slice(3, 5)}
+              disabled={false}
+              invalid={false}
+              onChange={(hour, minute) => changeInspectedAt(inspectedDate, `${hour}:${minute}`)}
+            />
+          </>
+        ),
+      },
+      {
+        key: 'inspectedQty',
+        label: t.lot.inspectedQty,
+        valueClassName: 'iqc-result-kv-input',
+        value: (
+          <TextField
+            id="parts-iqc-inspected-qty"
+            aria-label={t.lot.inspectedQty}
+            aria-required="true"
+            inputMode="numeric"
+            value={form.visualInspectedQty}
+            trailingIcon={<span>{t.visual.unit}</span>}
+            error={inspectedQtyError}
+            onChange={(event) => change({ ...form, visualInspectedQty: event.target.value })}
+          />
+        ),
+      },
+    ];
     return (
       <div className="parts-iqc-form iqc-result-form is-single">
         {workerAlert}
@@ -1490,21 +1538,7 @@ const InspectionForm = (props: FormProps) => {
             <h3 id="iqc-result-lot" className="parts-iqc-sub-title">
               {t.lot.heading}
             </h3>
-            <div className="iqc-result-lot-grid">
-              {fixedField(
-                'iqc-result-supplier',
-                t.lot.supplier,
-                props.inbound?.supplierLabel ?? '-',
-              )}
-              {fixedField('iqc-result-inbound-lot', tFacts.inboundLot, props.lotNo)}
-              {fixedField('iqc-result-qty', t.lot.qty, props.qtyLabel)}
-              {fixedField(
-                'iqc-result-received-at',
-                t.lot.receivedAt,
-                formatPlantDateTime(props.inbound?.receivedAt ?? null) ?? '-',
-              )}
-              {inspectedFields}
-            </div>
+            <DetailHead label={t.lot.heading} className="iqc-result-target" cells={lotCells} />
             {props.drawer.matchField(changeMatch)}
           </section>
 

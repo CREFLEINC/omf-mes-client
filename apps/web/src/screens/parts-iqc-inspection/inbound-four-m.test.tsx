@@ -337,10 +337,12 @@ describe('#356 결과 창 되돌리기 · 다시 실행과 LOT 매칭', () => {
     await user.click(redo);
     expect(firstLot).toBeChecked();
 
-    /* [전부 해제]도 한 칸이다. */
-    await user.click(drawer.getByRole('button', { name: t.drawer.selectNone }));
-    expect(firstLot).not.toBeChecked();
+    /* 머리 칸 체크(전부 선택)도 한 칸이다 — 일부만 골랐으면 누르면 전부 고른다(2026-12-07 표 모양). */
+    const secondLot = drawer.getByRole('checkbox', { name: lot(2).lotNo });
+    await user.click(drawer.getByRole('checkbox', { name: t.drawer.selectAll }));
+    expect(secondLot).toBeChecked();
     await user.click(undo);
+    expect(secondLot).not.toBeChecked();
     expect(firstLot).toBeChecked();
     expect(remarks).toHaveValue('A');
 
@@ -375,11 +377,11 @@ describe('결과 입력 창 한 장 배치', () => {
 
     expect(await drawer.findByRole('heading', { name: p.target.heading })).toBeInTheDocument();
     expect(drawer.getByRole('heading', { name: p.lot.heading })).toBeInTheDocument();
-    /* 입하에서 정해진 값은 입력 요소가 아니다 — 눌러도 커서가 들지 않는다(사용자 지시 2026-12-07). */
-    const inboundLot = drawer.getByRole('group', { name: t.detail.facts.inboundLot });
-    expect(inboundLot).toHaveTextContent('IL-20991111-0003');
-    expect(inboundLot.tagName).toBe('DIV');
-    expect(inboundLot).not.toHaveAttribute('tabindex');
+    /* LOT 정보는 이름 | 값 표 — 입하에서 정해진 값은 글이라 포커스가 들지 않는다(사용자 지시 2026-12-07). */
+    const lotTable = drawer.getByLabelText(p.lot.heading, { selector: 'dl' });
+    expect(within(lotTable).getByText('IL-20991111-0003')).toBeInTheDocument();
+    expect(within(lotTable).getByText(t.detail.facts.inboundLot)).toBeInTheDocument();
+    expect(within(lotTable).getByLabelText(p.lot.inspectedQty)).toBeInTheDocument();
     expect(drawer.getByText(t.results.seq(1))).toBeInTheDocument();
     expect(drawer.queryByText(p.target.planName)).toBeNull();
   });

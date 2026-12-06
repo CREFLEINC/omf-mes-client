@@ -341,10 +341,11 @@ describe('W-01-01 결과 드로어 — 판정 규칙 변경(2026-11-12)', () => 
     const { saved } = mountDrawer(inspection([]));
     const { user, drawer } = await openAdd(1);
 
-    await user.click(within(drawer).getByRole('button', { name: t.selectAll }));
+    await user.click(within(drawer).getByRole('checkbox', { name: t.selectAll }));
     expect(within(drawer).getByRole('checkbox', { name: lot(1).lotNo })).toBeChecked();
     expect(within(drawer).getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked();
-    expect(within(drawer).getByRole('button', { name: t.selectAll })).toBeDisabled();
+    /* 머리 칸 체크가 다 찼다 — 다시 누르면 전부 해제(2026-12-07 표 모양). */
+    expect(within(drawer).getByRole('checkbox', { name: t.selectNone })).toBeChecked();
 
     await user.click(within(drawer).getByRole('button', { name: STUB.accept }));
     await user.click(within(drawer).getByRole('button', { name: STUB.save }));
@@ -376,7 +377,7 @@ describe('W-01-01 결과 드로어 — 판정 규칙 변경(2026-11-12)', () => 
     );
     const { user, drawer } = await openAdd(3);
 
-    await user.click(within(drawer).getByRole('button', { name: t.selectAll }));
+    await user.click(within(drawer).getByRole('checkbox', { name: t.selectAll }));
     await user.click(within(drawer).getByRole('button', { name: STUB.accept }));
     /* LOT 0001 은 결과 2(합격)를 덮으니 사유가 필요 없고, LOT 0002 만 결과 1 불합격을 덮는다. */
     expect(within(drawer).getByText(t.reasonLine('0002', 1, '불합격', '합격'))).toBeInTheDocument();
@@ -398,7 +399,7 @@ describe('W-01-01 결과 드로어 — 판정 규칙 변경(2026-11-12)', () => 
     );
     const { user, drawer } = await openAdd(3);
 
-    await user.click(within(drawer).getByRole('button', { name: t.selectAll }));
+    await user.click(within(drawer).getByRole('checkbox', { name: t.selectAll }));
     await user.click(within(drawer).getByRole('button', { name: STUB.reject }));
     expect(within(drawer).queryByRole('combobox', { name: t.reasonHeading })).toBeNull();
 

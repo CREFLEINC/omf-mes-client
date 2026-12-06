@@ -35966,9 +35966,10 @@ dialog.iqc-result-dialog > div {
 }
 
 /* 입력칸은 흰 바탕 — 조회 묶음(`filter-field-surface`)과 같은 바탕 값. */
+/* 숨긴 파일 입력([파일 첨부] 옆)을 품은 제목 줄은 칠하지 않는다 — 첨부 제목 줄이 흰 띠로 떴다(2026-12-07). */
 .iqc-result-input
   :is(
-    div:has(> input:not([type='checkbox'], :disabled)),
+    div:has(> input:not([type='checkbox'], [type='file'], :disabled)),
     div:has(> textarea:not(:disabled)),
     [aria-haspopup]:not([aria-disabled='true'], :disabled)
   ),
@@ -36052,11 +36053,6 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
   min-width: 0;
 }
 
-/* 상자 안 제목 줄은 상자 바탕 그대로(첨부 표 제목 줄이 흰 띠로 떴다). */
-.iqc-result-card .parts-iqc-block-head {
-  background: transparent;
-}
-
 /* 첨부 표가 제 최소 폭으로 상자를 넘지 않게 — 격자 칸을 상자 폭에 묶는다. */
 .iqc-result-card > .iqc-inbound-attachments {
   grid-template-columns: minmax(0, 1fr);
@@ -36074,62 +36070,72 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
   letter-spacing: var(--type-title-sm-tracking);
 }
 
-/* 검사 대상 — 창 폭이 넓어도 두 짝씩(그림과 같게). 이름표는 「자재 코드 No.」가 한 줄에 드는 폭. */
-.iqc-result-single .detail-head .bom-parent-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/*
+ * 기준 정보는 작게(사용자 지시 2026-12-07 「compact 하게 해서 검사 항목에 바로 입력」) — 검사 대상 · LOT 정보는 이름 | 값 세 짝 표,
+ * 칸 위아래 여백을 줄이고 상자 안 여백 · 간격도 한 단계 줄여 창을 열면 검사 항목 표가 첫 화면에 들어온다.
+ */
+.iqc-result-input.iqc-result-single {
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.iqc-result-input.iqc-result-single > .iqc-result-card {
+  gap: var(--space-3);
+  padding: var(--space-4);
 }
 
 .iqc-result-single .detail-head .bom-parent-grid > div {
-  grid-template-columns: 8rem minmax(0, 1fr);
-  grid-column: span var(--head-span-2, 1);
+  grid-template-columns: 6.5rem minmax(0, 1fr);
 }
 
-/* LOT 정보 — 세 칸씩: 공급업체 · 입하 LOT · LOT 수량 / 입하일시 · 검사일시 · 검사 수량. 검사일시 · 검사 수량 묶음은 풀어 같은 격자에 넣는다. */
-.iqc-result-lot-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3) var(--space-4);
+.iqc-result-single .detail-head .bom-parent-grid :is(dt, dd) {
+  padding: 3px var(--space-2);
 }
 
-.iqc-result-lot-grid > .parts-iqc-lot-inspected {
-  display: contents;
+/* 칸 안 입력(검사일시 · 검사 수량) — 칸 높이를 넘지 않게 작은 칸, 날짜 · 시각은 한 줄. 이름표 뒤 빨간 * 로 필수를 보인다. */
+.iqc-result-single .detail-head dd.iqc-result-kv-input {
+  display: flex;
+  gap: var(--space-2);
+  padding-block: 2px;
+  --control-height-md: 28px;
 }
 
-.iqc-result-lot-grid > *,
-.iqc-result-lot-grid > .parts-iqc-lot-inspected > * {
+.iqc-result-single .detail-head dd.iqc-result-kv-input > * {
+  flex: 1 1 0;
   min-width: 0;
-  padding-top: 0;
-  border-top: 0;
 }
 
-.iqc-result-lot-grid :is(.field-cell, .date-time-field-controls) > div {
-  width: 100%;
+/* 칸 안 입력은 글 폭만큼 — 날짜 10rem · 시각 7rem · 검사 수량 10rem(줄 끝까지 늘지 않게). */
+.iqc-result-single .detail-head dd.iqc-result-kv-input > :first-child {
+  flex: 0 1 10rem;
 }
 
-.iqc-result-lot-grid .date-time-field-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 7rem);
+.iqc-result-single .detail-head dd.iqc-result-kv-input > :last-child:not(:first-child) {
+  flex: 0 1 7rem;
+}
+
+.iqc-result-single .detail-head .bom-parent-grid > div:has(> dd.iqc-result-kv-input) > dt::after {
+  content: ' *';
+  white-space: pre;
+  color: var(--semantic-error);
+}
+
+/* 작은 칸에서 시계 단추(32px)가 칸 테두리를 덮었다 — 칸 높이 안으로. */
+.iqc-result-single .detail-head dd.iqc-result-kv-input .time-picker-clock {
+  width: 24px;
+  height: 24px;
+}
+
+/* 자재 관리 LOT 매칭 표 — 첫 열 체크(머리 칸 체크가 전부 선택 · 해제). */
+.iqc-inbound-match.is-table {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
 }
 
-/*
- * 고칠 수 없는 칸(입하에서 정해진 값) — 입력 요소가 아닌 글 상자라 눌러도 커서가 들지 않는다. 입력 칸과 같은 높이 · 테두리 없이
- * 한 단계 어두운 바탕이라 적는 칸(흰색)과 갈린다.
- */
-.iqc-result-fixed {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--surface-container-high);
-  color: var(--on-surface-variant);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  cursor: default;
-  user-select: text;
+.iqc-inbound-match-table td,
+.iqc-inbound-match-table th {
+  padding-block: 2px;
 }
 
 /*
@@ -36138,7 +36144,7 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
  */
 .iqc-result-form.is-single
   :is(
-    div:has(> input:not([type='checkbox'], [type='radio'])),
+    div:has(> input:not([type='checkbox'], [type='radio'], [type='file'])),
     div:has(> textarea),
     [aria-haspopup],
     .parts-iqc-cell
