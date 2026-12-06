@@ -168,8 +168,8 @@ export const StepPane = ({
               onReorder(index, index + 1);
             }}
           />
-          /* 잠기면 마우스를 올렸을 때 까닭이 뜬다 — 잠긴 단추는 마우스 이벤트를 받지 않아 감싼 칸에
-          단다(#360). */
+          {/* 잠기면 마우스를 올렸을 때 까닭이 뜬다 — 잠긴 단추는 마우스 이벤트를 받지 않아 감싼 칸에
+          단다(#360). */}
           <span
             className="approval-route-step-remove-tip"
             title={removeDisabledReason ?? undefined}

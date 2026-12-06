@@ -65,6 +65,13 @@ describe('StepPane — 단계 표', () => {
     expect(within(rowOf('합성 승인자9301')).getByText('2')).toBeInTheDocument();
   });
 
+  /** 「관리」 칸 JSX 안 주석이 중괄호 없이 글자로 새어 나왔던 적이 있다(omf-all-around#425). */
+  it('표에 소스 주석 글자가 보이지 않는다', () => {
+    renderPane();
+
+    expect(screen.getByRole('table').textContent).not.toMatch(/\/\*|\*\//);
+  });
+
   it('승인자 이름과 부서를 응답 값 그대로 쓴다', () => {
     renderPane();
 
