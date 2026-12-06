@@ -16,7 +16,7 @@ import { useHref, useLinkClickHandler, useLocation } from 'react-router';
 import { LocaleSelect } from '../patterns/locale-select';
 import { AppVersionText } from '../patterns/app-version-text';
 import { localizedLabel } from '../patterns/localized-label';
-import { useSession, useSignOut } from '../patterns/session';
+import { PASSWORD_CHANGE_PATH, useSession, useSignOut } from '../patterns/session';
 import { OA_ONLY_PATHS, type PlantMode, useOaAccess, usePlantMode } from '../patterns/oa-access';
 import { PageHubContext, type PageHub } from '../patterns/page-hub';
 import { PopoverButton } from '../patterns/popover-button';
@@ -197,9 +197,6 @@ const findActiveGroupLabel = (pathname: string): string | null =>
  *    가 사번을 두고 같은 판단을 했다.
  */
 const AppVersionBadge = () => <AppVersionText className="topbar-version" />;
-
-/** 비밀번호 변경 화면 주소(W-CO-10). 라우트 표(`routes/index.tsx`)와 같은 값이다. */
-const PASSWORD_CHANGE_PATH = '/system/password-change';
 
 interface AppLayoutProps {
   children: ReactNode;

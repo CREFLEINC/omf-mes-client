@@ -17,6 +17,7 @@ export { GuestOnly, RequireSession } from './session-guards';
 export {
   HOME_PATH,
   LOGIN_PATH,
+  PASSWORD_CHANGE_PATH,
   readReturnPath,
   resolveReturnPath,
   type SessionRedirectState,
