@@ -20,7 +20,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       'Tải 100 LOT mỗi lần theo ngày nhập hàng mới nhất. Cả LOT chưa đưa vào sản xuất cũng hiện ra.',
     conditionEmptyHint: 'Hãy đổi nhà cung cấp hoặc ngày nhập hàng.',
     pickHint:
-      'Hiển thị phả hệ: W/O mà LOT đã chọn được đưa vào, LOT sản xuất tạo ra (nếu là bán thành phẩm thì đến công đoạn tiếp theo), khách hàng đã xuất và tồn kho còn lại. Quét số thì LOT đó vào danh sách và mở ngay.',
+      'Hiển thị vật tư đã chọn trở thành sản phẩm gì và đã xuất cho khách hàng nào.',
     notFoundHint:
       'Hãy kiểm tra đó có phải số LOT quản lý vật tư, LOT nhập hàng, LOT nhà cung cấp của nhà máy này không.',
     otherTitle: 'Đây là số LOT sản phẩm',
@@ -47,7 +47,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       'Hiển thị 100 LOT sản phẩm đã phân bổ cho lần xuất đã hoàn tất, theo ngày xuất mới nhất.',
     conditionEmptyHint: 'Hãy đổi khách hàng hoặc ngày xuất hàng.',
     pickHint:
-      'Truy ngược W/O đã tạo LOT sản phẩm đã chọn, vật tư đã đưa vào (nếu là bán thành phẩm thì đến vật tư của nó), LOT nhập hàng, nhà cung cấp và kết quả IQC. Có thể quét LOT sản phẩm, số xuất hàng, số sê-ri.',
+      'Hiển thị sản phẩm đã chọn được làm từ những vật tư nào.',
     notFoundHint:
       'Hãy kiểm tra đó có phải số xuất hàng đã hoàn tất, LOT sản phẩm, số sê-ri của nhà máy này không.',
     otherTitle: 'Đây là số LOT vật tư',

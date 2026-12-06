@@ -1130,7 +1130,7 @@ describe('appRouter — Lot Status 현황·변경이력 조회의 진입 경로'
     });
     expect(screen.queryByRole('group', { name: '현재 상태' })).toBeNull();
     expect(hubActions).not.toContainElement(layoutGroup);
-    expect(layoutGroup.closest('.po-board-list-head')).not.toBeNull();
+    expect(layoutGroup.closest('.filter-view-tools')).not.toBeNull();
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
     expect(screen.queryByRole('navigation', { name: '탐색 경로' })).toBeNull();
   });
@@ -1792,7 +1792,7 @@ describe('appRouter — 작업 캘린더 설정의 진입 경로', () => {
     await screen.findByRole('button', { name: 'CAL-A' });
 
     expect(
-      screen.getByRole('button', { name: messages.workCalendar.actions.addCalendar }),
+      screen.getByRole('button', { name: messages.workCalendar.actions.addCalendarTarget }),
     ).toBeEnabled();
     expect(
       screen.getByRole('region', { name: messages.workCalendar.grid.title }),
@@ -1859,7 +1859,7 @@ describe('appRouter — 타발수 환산 파라미터 설정의 진입 경로', 
     renderRoutedApp('/equipment/shot-conversion', shotConversionRoutes());
 
     expect(
-      await screen.findByRole('button', { name: messages.shotConversion.actions.addPolicy }),
+      await screen.findByRole('button', { name: messages.shotConversion.actions.addTarget }),
     ).toBeEnabled();
   });
 });
@@ -1989,7 +1989,9 @@ describe('appRouter — 툴/금형/지그 마스터의 진입 경로', () => {
 
     await screen.findByRole('button', { name: 'TL-01' });
 
-    expect(screen.getByRole('button', { name: messages.toolMaster.actions.addTool })).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: messages.toolMaster.actions.addToolTarget }),
+    ).toBeEnabled();
     expect(
       screen.getByRole('button', { name: messages.toolMaster.actions.importTools }),
     ).toBeEnabled();

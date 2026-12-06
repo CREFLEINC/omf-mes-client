@@ -1,4 +1,4 @@
-import { AlertBanner, Breadcrumb, Button, Icon, PageHeader, useToast } from '@crefle/web-ui';
+import { AlertBanner, Breadcrumb, PageHeader, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
@@ -6,7 +6,7 @@ import { Navigate, useSearchParams } from 'react-router';
 import { useApiClient } from '../../patterns/api-context';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { PAGE_SIZES } from '../../patterns/page-nav';
-import { useFitToViewport } from '../../patterns/po-board';
+import { ListAddButton, useFitToViewport } from '../../patterns/po-board';
 import { CodeFilterBar } from './code-filter-bar';
 import { CodeFormPane } from './code-form-pane';
 import { CodeListPane } from './code-list-pane';
@@ -424,6 +424,13 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
           {listTotal !== undefined && (
             <span className="po-board-list-count">{messages.common.paneList.count(listTotal)}</span>
           )}
+          {/* 대분류 추가는 제목 줄 맨 오른쪽 「+ 대분류」(사용자 결정 2026-12-05). 상세 추가는 대분류 줄 끝 단추로 한다(#360). */}
+          <div className="po-board-list-action">
+            <ListAddButton
+              label={t.actions.addCategoryTarget}
+              onClick={() => openCreateForm({ as: 'category' })}
+            />
+          </div>
         </div>
       }
       adapter={adapter}
@@ -449,19 +456,6 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
         ) : null
       }
     />
-  );
-
-  /*
-   * 조회 · 초기화 뒤 구분선 너머의 화면 단추 — 검사 기준 탭의 「기준 추가」 자리와 같다(#209).
-   * 상세 추가는 대분류 줄 끝 단추로 한다(#360).
-   */
-  const filterActions = (
-    <Button
-      leadingIcon={<Icon name="add" size={18} />}
-      onClick={() => openCreateForm({ as: 'category' })}
-    >
-      {t.actions.addCategory}
-    </Button>
   );
 
   const formTitle = (): string => {
@@ -530,7 +524,6 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
           adapter={adapter}
           appliedFilters={filters}
           onApplyFilters={handleApplyFilters}
-          actions={filterActions}
           processLabelOf={processLabelOf}
         />
       </section>

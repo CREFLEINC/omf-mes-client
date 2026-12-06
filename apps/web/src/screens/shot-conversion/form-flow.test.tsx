@@ -123,7 +123,7 @@ const openCreate = async (): Promise<void> => {
   const user = userEvent.setup();
 
   await within(pane()).findByText(t.scope.all);
-  await user.click(within(pane()).getByRole('button', { name: t.actions.addPolicy }));
+  await user.click(screen.getByRole('button', { name: '정책' }));
   await screen.findByRole('dialog');
 };
 
@@ -491,7 +491,7 @@ describe('W-05-01 ② — 저장이 실패하면', () => {
     expect(await screen.findByText('지금은 저장할 수 없습니다.')).toBeInTheDocument();
 
     await user.click(dialog().getByRole('button', { name: messages.common.cancel }));
-    await user.click(within(pane()).getByRole('button', { name: t.actions.addPolicy }));
+    await user.click(screen.getByRole('button', { name: '정책' }));
 
     expect(screen.queryByText('지금은 저장할 수 없습니다.')).not.toBeInTheDocument();
   });
@@ -504,7 +504,7 @@ describe('W-05-01 ② — 저장이 실패하면', () => {
 
     await user.type(dialog().getByRole('textbox', { name: /비율/ }), '9');
     await user.click(dialog().getByRole('button', { name: messages.common.cancel }));
-    await user.click(within(pane()).getByRole('button', { name: t.actions.addPolicy }));
+    await user.click(screen.getByRole('button', { name: '정책' }));
 
     expect(dialog().getByRole('textbox', { name: /비율/ })).toHaveValue('');
   });

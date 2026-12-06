@@ -43,6 +43,7 @@ import {
   type RatioFormValues,
   type ScopeAxis,
 } from './types';
+import { ListAddButton } from '../../patterns/po-board';
 
 const t = messages.shotConversion;
 
@@ -512,6 +513,7 @@ export const ShotConversionScreen = () => {
           title: t.ratioList.paneTitle,
           count: total ?? undefined,
           className: 'shot-conversion-pane',
+          add: <ListAddButton label={t.actions.addTarget} onClick={openCreate} />,
           content: (
             <RatioListPane
               items={rows}
@@ -525,7 +527,6 @@ export const ShotConversionScreen = () => {
               onApplyFilters={setFilters}
               lookups={lookups}
               today={todayText()}
-              onAdd={openCreate}
               onEdit={openEdit}
               onEnd={openEnd}
               loadError={loadError}

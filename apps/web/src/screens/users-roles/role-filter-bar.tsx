@@ -1,4 +1,4 @@
-import { Button, Checkbox, Icon, SearchInput } from '@crefle/web-ui';
+import { Button, Checkbox, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useState } from 'react';
 
@@ -20,9 +20,6 @@ export interface RoleFilterBarProps {
   appliedFilters: RoleFilters;
   /** 조회 버튼·Enter·초기화가 호출한다. 쪽은 늘 1로 돌아간다 */
   onApplyFilters: (next: RoleFilters) => void;
-  /** 등록 팝업이 이미 열려 있으면 참. 같은 창을 두 번 열지 않는다 */
-  isCreating: boolean;
-  onAddRole: () => void;
 }
 
 /**
@@ -31,12 +28,7 @@ export interface RoleFilterBarProps {
  *
  * **조건이 둘뿐이다.** 계약의 역할 목록 쿼리에 부서도 상태도 없다.
  */
-export const RoleFilterBar = ({
-  appliedFilters,
-  onApplyFilters,
-  isCreating,
-  onAddRole,
-}: RoleFilterBarProps) => {
+export const RoleFilterBar = ({ appliedFilters, onApplyFilters }: RoleFilterBarProps) => {
   /*
    * 트리거 모델: 편집은 모아서 적용, 해제는 즉시.
    * 편집 중인 값은 draft에만 있다. 조건이 모두 조건 줄 · 탭 줄 라벨에 보여 조건 칩을 두지 않는다(C-6 · main #1712).
@@ -98,16 +90,6 @@ export const RoleFilterBar = ({
             </Button>
           )}
         </div>
-
-        <Button
-          variant="filled"
-          className="users-roles-add-user"
-          leadingIcon={<Icon name="add" size={18} />}
-          disabled={isCreating}
-          onClick={onAddRole}
-        >
-          {t.actions.addRole}
-        </Button>
       </div>
     </>
   );

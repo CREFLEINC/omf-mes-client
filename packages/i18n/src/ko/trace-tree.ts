@@ -19,7 +19,7 @@ export const traceTree = {
     conditionFoot: '입하일 최근 순으로 100개씩 불러옵니다. 아직 투입되지 않은 LOT 도 나옵니다.',
     conditionEmptyHint: '공급사나 입하일을 바꿔 보세요.',
     pickHint:
-      '선택한 LOT 이 투입된 W/O, 만들어진 생산 LOT(반제품이면 그다음 단계까지), 출하된 고객과 남은 재고를 계보로 펼칩니다. 번호를 스캔하면 그 LOT 이 목록에 들어가 바로 열립니다.',
+      '선택한 자재가 어떤 제품이 되어 어느 고객에게 출하되었는지 보여 줍니다.',
     notFoundHint: '이 공장의 자재 관리 LOT, 입하 LOT, 공급사 LOT 번호인지 확인하세요.',
     otherTitle: '제품 LOT 번호입니다',
     otherBody: '제품에서 원인 자재를 찾으려면 제품 기준 역추적에서 여세요.',
@@ -44,7 +44,7 @@ export const traceTree = {
     conditionFoot: '출하 완료분의 배분 제품 LOT 을 출하일 최근 순으로 100개씩 보입니다.',
     conditionEmptyHint: '고객이나 출하일을 바꿔 보세요.',
     pickHint:
-      '선택한 제품 LOT 을 만든 W/O, 투입된 자재(반제품이면 그 자재까지), 입하 LOT 과 공급사, IQC 결과를 거슬러 올라갑니다. 제품 LOT, 출하번호, 시리얼 번호를 스캔해도 됩니다.',
+      '선택한 제품이 어떤 자재로 만들어졌는지 보여 줍니다.',
     notFoundHint: '출하 완료된 출하번호, 이 공장의 제품 LOT, 시리얼 번호인지 확인하세요.',
     otherTitle: '자재 LOT 번호입니다',
     otherBody: '자재가 어디로 갔는지 보려면 자재 기준 생산 추적에서 여세요.',

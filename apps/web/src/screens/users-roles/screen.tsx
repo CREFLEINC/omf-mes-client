@@ -17,6 +17,7 @@ import { useSearchParams } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
 import {
+  ListAddButton,
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
@@ -1816,8 +1817,6 @@ export const UsersRolesScreen = () => {
           onApplyFilters={applyFilters}
           departmentOptions={selectableOptions(departmentOptions, filters.departmentId)}
           optionsNotice={renderOptionsNotice([departmentOptions, userStatusOptions])}
-          isCreating={isCreatingUser}
-          onAddUser={handleAddUser}
         />
       </section>
 
@@ -1832,6 +1831,13 @@ export const UsersRolesScreen = () => {
             <PaneListHead
               title={t.panes.userList}
               collapse={{ ...listCollapse, count: userList.data?.page.total }}
+              action={
+                <ListAddButton
+                  label={t.actions.addUserTarget}
+                  disabled={isCreatingUser}
+                  onClick={handleAddUser}
+                />
+              }
             />
           }
           users={users}
@@ -2135,12 +2141,7 @@ export const UsersRolesScreen = () => {
      */
     <div className="users-roles-workspace">
       <section ref={aboveRef} className="pane users-roles-search" aria-label={t.filters.rolePane}>
-        <RoleFilterBar
-          appliedFilters={roleFilters}
-          onApplyFilters={applyRoleFilters}
-          isCreating={isCreatingRole}
-          onAddRole={handleAddRole}
-        />
+        <RoleFilterBar appliedFilters={roleFilters} onApplyFilters={applyRoleFilters} />
       </section>
 
       <div
@@ -2154,6 +2155,13 @@ export const UsersRolesScreen = () => {
             <PaneListHead
               title={t.panes.roleList}
               collapse={{ ...listCollapse, count: roleList.data?.page.total }}
+              action={
+                <ListAddButton
+                  label={t.actions.addRoleTarget}
+                  disabled={isCreatingRole}
+                  onClick={handleAddRole}
+                />
+              }
             />
           }
           roles={roles}

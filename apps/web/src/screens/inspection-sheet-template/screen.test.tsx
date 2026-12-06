@@ -230,8 +230,8 @@ describe('검사표 기준', () => {
     expect(expand).toHaveAttribute('aria-expanded', 'false');
     await user.click(expand);
     expect(screen.getAllByRole('button', { name: collapseLabel })[0]!).toHaveAttribute(
-      'aria-expanded',
-      'true',
+      'aria-pressed',
+      'false',
     );
   });
 
@@ -251,7 +251,7 @@ describe('검사표 기준', () => {
     await waitFor(() =>
       expect(
         screen.getAllByRole('button', { name: messages.inspectionStandard.panes.listCollapse })[0]!,
-      ).toHaveAttribute('aria-expanded', 'true'),
+      ).toHaveAttribute('aria-pressed', 'false'),
     );
   });
 
@@ -582,7 +582,7 @@ describe('검사표 기준', () => {
   /* 새 기준의 모델 · 사업부 · 양식은 팝업에서 고른다 — 검사 기준 탭의 「기준 추가」 창과 같다(#208). */
   it('새 기준 등록은 기본 정보 팝업으로 열리고, 모델을 고르지 않으면 넘어가지 않는다', async () => {
     const { user, requests } = setup(template());
-    await user.click(await screen.findByRole('button', { name: t.list.add }));
+    await user.click(await screen.findByRole('button', { name: '기준' }));
 
     const dialog = await screen.findByRole('dialog', { name: t.editor.newHeading });
     await user.click(within(dialog).getByRole('button', { name: t.editor.basicConfirm }));
@@ -599,7 +599,7 @@ describe('검사표 기준', () => {
     const { user } = setup(template());
     await openRow(user);
 
-    await user.click(screen.getByRole('button', { name: t.list.add }));
+    await user.click(screen.getByRole('button', { name: '기준' }));
     await screen.findByRole('dialog', { name: t.editor.newHeading });
 
     expect(screen.getByText(t.editor.detailTitle)).toBeInTheDocument();
@@ -609,7 +609,7 @@ describe('검사표 기준', () => {
 
   it('새 기준 팝업에서 취소하면 등록을 그만둔다', async () => {
     const { user } = setup(template());
-    await user.click(await screen.findByRole('button', { name: t.list.add }));
+    await user.click(await screen.findByRole('button', { name: '기준' }));
 
     const dialog = await screen.findByRole('dialog', { name: t.editor.newHeading });
     await user.click(within(dialog).getByRole('button', { name: messages.common.cancel }));

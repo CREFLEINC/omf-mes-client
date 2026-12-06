@@ -33,6 +33,8 @@ export interface ListDetailWorkspaceProps {
     className?: string;
     /** 제목 줄 오른쪽(「목록 접기」 앞)에 둘 것 — 선택 건수 · 일괄 동작 등. 없으면 종전과 같다(#358). */
     actions?: ReactNode;
+    /** 목록에 새 줄을 더하는 단추 — 제목 줄 맨 오른쪽(`PaneListHead` action · 사용자 결정 2026-12-05 시안 C). */
+    add?: ReactNode;
   };
   /** 상세 상자. `bare` 면 상자를 씌우지 않는다(안에서 여러 상자를 쌓는 상세). */
   detail: { label: string; content: ReactNode; className?: string; bare?: boolean };
@@ -137,7 +139,7 @@ export const ListDetailWorkspace = ({
           className={`pane list-detail-list${list.className === undefined ? '' : ` ${list.className}`}`}
           aria-label={list.label}
         >
-          <PaneListHead title={list.title} collapse={collapse}>
+          <PaneListHead title={list.title} collapse={collapse} action={list.add}>
             {list.actions === undefined ? null : (
               <div className="list-detail-list-actions">{list.actions}</div>
             )}

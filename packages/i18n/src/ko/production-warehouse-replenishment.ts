@@ -246,6 +246,7 @@ export const productionWarehouseReplenishment = {
       belowOnly: '보충 시점 아래만',
     },
     add: '관리 품목 추가',
+    addTarget: '관리 품목',
     listLabel: '관리 품목 목록',
     columns: {
       productionWarehouse: '생산 창고',

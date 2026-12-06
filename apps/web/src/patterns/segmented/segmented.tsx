@@ -19,6 +19,8 @@ export interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
   /** 고를 수 없을 때(잠긴 폼 등) — 칸을 누를 수 없게 한다. */
   disabled?: boolean;
+  /** 글자 없이 아이콘만 — 글자는 읽는 이름 · 마우스 힌트로 남긴다(목록 제목 줄 시안 2026-12-05). */
+  iconOnly?: boolean;
 }
 
 /**
@@ -38,8 +40,13 @@ export const Segmented = <T extends string>({
   value,
   onChange,
   disabled = false,
+  iconOnly = false,
 }: SegmentedProps<T>) => (
-  <div aria-label={label} className="segmented" role="group">
+  <div
+    aria-label={label}
+    className={iconOnly ? 'segmented is-icon-only' : 'segmented'}
+    role="group"
+  >
     {options.map((option) => {
       const selected = option.value === value;
 
@@ -50,13 +57,14 @@ export const Segmented = <T extends string>({
           className={selected ? 'segmented-option is-selected' : 'segmented-option'}
           type="button"
           disabled={disabled || option.disabled === true}
-          title={option.title}
+          aria-label={iconOnly ? option.label : undefined}
+          title={option.title ?? (iconOnly ? option.label : undefined)}
           onClick={() => {
             if (!selected) onChange(option.value);
           }}
         >
           {option.icon !== undefined && <Icon name={option.icon} size={18} />}
-          {option.label}
+          {!iconOnly && option.label}
         </button>
       );
     })}

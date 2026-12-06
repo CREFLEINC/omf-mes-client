@@ -29,6 +29,7 @@ import { formatPlantDateTime } from '../../patterns/plant-time';
 import { OaOnlyGate } from '../../patterns/oa-only-gate';
 import { PageNav } from '../../patterns/page-nav';
 import {
+  ListAddButton,
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
@@ -512,15 +513,6 @@ const InspectionSheetTemplateScreenBody = ({
               </Button>
             )}
             <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
-            <span className="inspection-standard-filter-divider" aria-hidden />
-            <Button
-              variant="filled"
-              leadingIcon={<Icon name="add" size={18} />}
-              /* 기본 정보 팝업만 연다 — 뒤 상세 칸은 「확인」 전까지 그대로 둔다(버그 수정 · #208). */
-              onClick={() => setIsCreating(true)}
-            >
-              {t.list.add}
-            </Button>
           </div>
         </form>
         {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. 고르면 바로 걸려 폼 밖에 둔다. */}
@@ -586,6 +578,8 @@ const InspectionSheetTemplateScreenBody = ({
               ...listCollapse,
               count: list.data === undefined ? undefined : sorted.length,
             }}
+            /* 기본 정보 팝업만 연다 — 뒤 상세 칸은 「확인」 전까지 그대로 둔다(버그 수정 · #208). */
+            action={<ListAddButton label={t.list.addTarget} onClick={() => setIsCreating(true)} />}
           />
           {list.isError && (
             <AlertBanner variant="error">

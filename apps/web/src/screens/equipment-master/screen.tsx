@@ -1,4 +1,4 @@
-import { AlertBanner, Button, EmptyState, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
+import { AlertBanner, EmptyState, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
 import { createIdempotencyKey, type ApiError, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -108,6 +108,7 @@ import type {
   InspectionItemFormValues,
   LookupEntry,
 } from './types';
+import { ListAddButton } from '../../patterns/po-board';
 
 const t = messages.equipmentMaster;
 
@@ -1488,8 +1489,6 @@ export const EquipmentMasterScreen = () => {
         onRetry={() => void groupList.refetch()}
       />
     ) : null,
-    /* 「그룹 추가」는 이 뷰의 동작이라 이 뷰의 조회 조건 상자에 선다 — 점검 항목 뷰에는 없다. */
-    filterActions: <Button onClick={handleAddGroup}>{t.actions.addGroup}</Button>,
   });
 
   const inspectionItemPane = useInspectionItemPane({
@@ -1499,7 +1498,6 @@ export const EquipmentMasterScreen = () => {
     onApplyFilters: setInspectionItemFilters,
     typeOptions: inspectionTypeOptions,
     methodOptions: judgmentMethodOptions,
-    onAdd: openInspectionItemCreate,
     onEdit: openInspectionItemEdit,
     loadError: inspectionItemList.isError ? (
       <LoadErrorBanner
@@ -1525,6 +1523,8 @@ export const EquipmentMasterScreen = () => {
         label: t.panes.groupList,
         title: t.panes.groupList,
         count: listPage?.total,
+        /* 새 줄 추가는 목록 제목 줄 맨 오른쪽 「+ 대상」(사용자 결정 2026-12-05). */
+        add: <ListAddButton label={t.actions.addGroupTarget} onClick={handleAddGroup} />,
         content: (
           <>
             {/*
@@ -1600,6 +1600,9 @@ export const EquipmentMasterScreen = () => {
               {messages.common.paneList.count(equipmentList.data.page.total)}
             </span>
           )}
+          <div className="po-board-list-action">
+            <ListAddButton label={t.actions.addEquipmentTarget} onClick={openEquipmentCreate} />
+          </div>
         </div>
         {/* 잘렸다는 사실을 감추지 않는다 — 조건을 좁히는 것이 사용자가 할 수 있는 조치다. */}
         {equipmentTruncated && equipmentPage !== undefined && (
@@ -1638,6 +1641,9 @@ export const EquipmentMasterScreen = () => {
               {messages.common.paneList.count(inspectionItemList.data.page.total)}
             </span>
           )}
+          <div className="po-board-list-action">
+            <ListAddButton label={t.inspectionItem.addTarget} onClick={openInspectionItemCreate} />
+          </div>
         </div>
         {inspectionItemPane.list}
       </section>

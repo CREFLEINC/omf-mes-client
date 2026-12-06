@@ -582,17 +582,6 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
           defaultPeriod={defaultPeriod(plantToday())}
           partnerRole={partnerRole}
           onSearch={search}
-          canReset={list.mode !== 'RECENT' || lotId !== null}
-          onReset={reset}
-          trailing={
-            <TraceExportButton
-              scanMode={list.mode === 'SCAN'}
-              direction={direction}
-              entries={entries}
-              total={list.mode === 'CONDITION' ? conditionTotal : null}
-              run={run}
-            />
-          }
         />
         {notice !== null && (
           <NoticeBanner
@@ -631,6 +620,27 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
             }
             statusName={names.lotStatus}
             collapse={listCollapse}
+            /* 목록에 대한 일은 목록 제목 줄 오른쪽 끝(사용자 결정 2026-12-06) — 조회 줄에는 [찾기]만. */
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  variant="outlined"
+                  leadingIcon={<Icon name="history" size={16} />}
+                  disabled={!(list.mode !== 'RECENT' || lotId !== null)}
+                  onClick={reset}
+                >
+                  {t.backToRecent}
+                </Button>
+                <TraceExportButton
+                  scanMode={list.mode === 'SCAN'}
+                  direction={direction}
+                  entries={entries}
+                  total={list.mode === 'CONDITION' ? conditionTotal : null}
+                  run={run}
+                />
+              </>
+            }
             {...(list.mode === 'CONDITION' && list.condition !== null
               ? {
                   condition: {

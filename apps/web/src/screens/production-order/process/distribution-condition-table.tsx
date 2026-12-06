@@ -172,24 +172,25 @@ export const DistributionConditionTable = ({
         <caption className="visually-hidden">분배 조건</caption>
         <thead>
           <tr>
-            {selectable && (
-              <th className="dist-condition-select">
-                {onSelectAll ? (
-                  <input
-                    type="checkbox"
-                    aria-label="분배 조건 전체 선택"
-                    checked={allSelected}
-                    disabled={disabled || rows.length === 0}
-                    ref={(input) => {
-                      if (input) input.indeterminate = someSelected && !allSelected;
-                    }}
-                    onChange={(event) => onSelectAll(event.target.checked)}
-                  />
-                ) : (
-                  <span className="visually-hidden">선택</span>
-                )}
-              </th>
-            )}
+            {/*
+             * 선택 칸 자리는 조건이 하나일 때도 비워 둔다 — 라인을 더할 때 칸이 새로 생겨 표가 밀리지 않게(사용자 지시 2026-12-06).
+             */}
+            <th className="dist-condition-select">
+              {!selectable ? null : onSelectAll ? (
+                <input
+                  type="checkbox"
+                  aria-label="분배 조건 전체 선택"
+                  checked={allSelected}
+                  disabled={disabled || rows.length === 0}
+                  ref={(input) => {
+                    if (input) input.indeterminate = someSelected && !allSelected;
+                  }}
+                  onChange={(event) => onSelectAll(event.target.checked)}
+                />
+              ) : (
+                <span className="visually-hidden">선택</span>
+              )}
+            </th>
             <th className="dist-condition-line">
               생산 라인<span className="required-mark"> *</span>
             </th>
@@ -224,8 +225,8 @@ export const DistributionConditionTable = ({
             const cycleTime = info.base?.seconds;
             return (
               <tr key={row.id} className={row.applied ? 'is-applied' : undefined}>
-                {selectable && (
-                  <td className="dist-condition-select">
+                <td className="dist-condition-select">
+                  {selectable && (
                     <input
                       type="checkbox"
                       aria-label={`분배 조건 ${n} 선택`}
@@ -233,8 +234,8 @@ export const DistributionConditionTable = ({
                       disabled={disabled}
                       onChange={(event) => onSelect(row.id, event.target.checked)}
                     />
-                  </td>
-                )}
+                  )}
+                </td>
                 <td className={row.lineId ? undefined : 'erp-wo-required-empty'}>
                   <DistributionLinePicker
                     label={`조건 ${n} 생산 라인`}

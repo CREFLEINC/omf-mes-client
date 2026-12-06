@@ -40,6 +40,7 @@ import {
   useToolList,
 } from './queries';
 import type { Mold, ToolFilters, ToolFormValues } from './types';
+import { ListAddButton } from '../../patterns/po-board';
 
 const t = messages.toolMaster;
 
@@ -367,7 +368,6 @@ export const ToolMasterScreen = () => {
     typeSource,
     typeNote,
     statusOptions,
-    onAdd: openCreate,
     selectedId: pickedId,
     onPick: (row) => {
       if (row.moldId === pickedId) {
@@ -426,6 +426,9 @@ export const ToolMasterScreen = () => {
                 {messages.common.paneList.count(tools.data.page.total)}
               </span>
             )}
+            <div className="po-board-list-action">
+              <ListAddButton label={t.actions.addToolTarget} onClick={openCreate} />
+            </div>
           </div>
           {toolPane.list}
         </section>

@@ -34,6 +34,7 @@ export const inspectionSheet = {
 
   create: {
     button: 'Thêm theo số sê-ri',
+    addTarget: 'Phiếu kiểm tra',
     title: 'Lập phiếu kiểm tra',
     serial: 'Số sê-ri thiết bị',
     placeholder: 'Quét hoặc nhập số sê-ri',

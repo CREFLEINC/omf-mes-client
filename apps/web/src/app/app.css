@@ -13988,6 +13988,12 @@ a.erp-send-chips:focus-visible {
   border-right: 1px solid var(--outline-variant);
 }
 
+/* 뒤에 추가 단추가 없으면(단말 관리 — 목록 제목 줄로 옮김) 세로선도 걷는다. */
+.users-roles-filter-row > .filter-actions:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+
 .users-roles-filter-row > .field-cell-unlabeled,
 .users-roles-filter-row > .filter-actions {
   flex: 0 0 auto;
@@ -41109,10 +41115,67 @@ body:has(
   max-width: 18rem;
 }
 
-.erp-wo-plan-workspace .erp-wo-week-actions > button[aria-pressed='true'] {
-  background: var(--planning-current);
-  border-color: var(--planning-accent);
-  color: var(--planning-accent);
+/*
+ * 주간 편성 머리 줄 단추([전체 편성 보기] [오늘] [‹ ›])는 옆 붙임 단추(보기 · 배치)와 같은 모양 — 옅은 테두리 · 흰 바탕 · 회색
+ * 글자 · 30px. 켠 [전체 편성 보기]는 고른 붙임 칸처럼 회색 바탕 · 굵은 글자(사용자 지시 2026-12-06).
+ */
+.erp-wo-week-actions {
+  align-items: center;
+}
+.erp-wo-week-action {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.erp-wo-week-action:hover:not(:disabled) {
+  background: var(--state-hover-neutral);
+}
+.erp-wo-week-action:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.erp-wo-week-action:disabled {
+  color: var(--on-surface-muted);
+  cursor: default;
+}
+.erp-wo-week-action[aria-pressed='true'],
+.erp-wo-week-action[aria-pressed='true']:hover {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  font-weight: 700;
+}
+/* [‹ ›]는 한 덩어리 붙임 단추 — 칸 사이 선 하나. */
+.erp-wo-week-step {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+}
+.erp-wo-week-step > .erp-wo-week-action {
+  height: 28px;
+  min-width: 30px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 0;
+}
+.erp-wo-week-step > .erp-wo-week-action + .erp-wo-week-action {
+  border-left: 1px solid var(--outline-variant);
+}
+/* 주 · 월 붙임 단추도 같은 30px. */
+.erp-wo-week-actions .erp-wo-board-unit .segmented-option {
+  min-height: 28px;
+  height: 28px;
 }
 
 /* 좌우 배치는 목록과 페이지 위치를 유지한 채 편집 영역만 화면을 따라온다. */
@@ -43362,6 +43425,33 @@ body:has(
 
 .po-board-list-fold {
   display: none;
+}
+
+/*
+ * 목록에 새 줄을 더하는 단추(`PaneListHead` action) — 제목 줄 맨 오른쪽(사용자 결정 2026-12-05 시안 C).
+ * 배치 · 접기 단추가 앞에 있으면 그 뒤 세로선 너머에 선다. 높이는 붙임 단추와 같은 28px.
+ */
+.po-board-list-action {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: auto;
+}
+
+.po-board-list-tools + .po-board-list-action {
+  margin-left: 0;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--outline-variant);
+}
+
+.po-board-list-action > button {
+  min-height: 28px;
+  height: 28px;
+  white-space: nowrap;
+}
+/* 추적 화면 목록 제목 줄의 [최근 목록으로] [엑셀 내보내기] — 옅은 테두리 단추 둘(사용자 결정 2026-12-06). */
+.trace-tree-list-head .po-board-list-action {
+  gap: var(--space-1);
 }
 
 /*
@@ -45751,10 +45841,6 @@ body:has(
 }
 
 /* W-06-26 교대 관리(omf-all-around#318) — 검사 조회·판정과 같은 틀: 위 조회 상자, 아래 목록 상자. */
-.shift-management-filter .shift-management-add {
-  flex: 0 0 auto;
-}
-
 /* 교대 검색 — 흐린 문구(교대 코드 또는 교대명을 입력하세요)가 다 보이는 폭만. */
 .shift-management-filter > .shift-management-search {
   flex: 0 0 18.5rem;
@@ -47552,6 +47638,13 @@ main > .pane.notification-center-pane {
     var(--surface-container-low);
   vertical-align: middle;
 }
+/* 빗금 칸이 오늘이면 빗금 바탕도 오늘 파랑(사용자 지시 2026-12-06). */
+.erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-holiday-day.is-today,
+.erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-past-day.is-today {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 7px, var(--outline-variant) 7px 8px),
+    var(--semantic-info-container);
+}
 .erp-wo-plan-workspace .erp-wo-week-table td.erp-wo-holiday-day > .erp-wo-holiday-day-label {
   margin: 0;
   color: var(--on-surface-variant);
@@ -47623,6 +47716,8 @@ main > .pane.notification-center-pane {
   white-space: nowrap;
 }
 .erp-wo-plan-facts-table td {
+  /* 값 칸은 흰 바탕(사용자 지시 2026-12-06). */
+  background: var(--surface);
   color: var(--on-surface);
   font-weight: 500;
   word-break: keep-all;
@@ -49636,6 +49731,11 @@ dialog.stock-adjust-dialog [class*='_listbox_'] {
     repeating-linear-gradient(135deg, transparent 0 5px, var(--outline-variant) 5px 6px),
     var(--surface-container-low);
 }
+.erp-wo-month-table tbody td.is-today:is(.is-holiday, .is-past) {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 5px, var(--outline-variant) 5px 6px),
+    var(--semantic-info-container);
+}
 .erp-wo-month-table .is-week-start {
   border-left: 2px solid var(--outline);
 }
@@ -49989,7 +50089,8 @@ td:hover > .erp-wo-slot-add,
   font-size: 14px;
 }
 /* 자동 분배 알림의 [균등 분배]는 알림 문장 끝(같은 줄 오른쪽)에 둔다(사용자 지시 2026-12-03). */
-.erp-wo-distribution-dialog [role='alert'] [class*='_content_']:has(> [class*='_action_']) {
+/* 생산계획 단계 알림(계획일 지남 등)의 단추도 같은 줄 오른쪽(사용자 지시 2026-12-06). */
+:is(.erp-wo-distribution-dialog, .erp-wo-plan-workspace) :is([role='alert'], [role='status']) [class*='_content_']:has(> [class*='_action_']) {
   display: flex;
   flex-direction: row;
   flex: 1 1 auto;
@@ -49997,8 +50098,8 @@ td:hover > .erp-wo-slot-add,
   gap: var(--space-3);
   min-width: 0;
 }
-.erp-wo-distribution-dialog
-  [role='alert']
+:is(.erp-wo-distribution-dialog, .erp-wo-plan-workspace)
+  :is([role='alert'], [role='status'])
   [class*='_content_']:has(> [class*='_action_'])
   > [class*='_title_'] {
   flex: 1 1 0;
@@ -50006,7 +50107,7 @@ td:hover > .erp-wo-slot-add,
   margin: 0;
   text-align: left;
 }
-.erp-wo-distribution-dialog [role='alert'] [class*='_content_'] > [class*='_action_'] {
+:is(.erp-wo-distribution-dialog, .erp-wo-plan-workspace) :is([role='alert'], [role='status']) [class*='_content_'] > [class*='_action_'] {
   flex: none;
   margin: 0;
 }
@@ -50485,4 +50586,54 @@ nav[class*='_sidebar_'] > [class*='_list_']::-webkit-scrollbar-thumb:hover {
     :has(> input[type='checkbox'], > label > input[type='checkbox'])
   ):not([scope='rowgroup']) {
   text-align: center !important;
+}
+
+/* 목록 제목 줄 배치 · 접기 단추 — 글자 없이 아이콘만(시안 2026-12-05). 칸을 네모로 맞춘다. */
+.segmented.is-icon-only > .segmented-option {
+  justify-content: center;
+  min-width: 30px;
+  padding-inline: 5px;
+  gap: 0;
+}
+
+/*
+ * 보기 방식 단추([좌우|상하] · [목록 접기|상세 접기]) — 목록 제목 줄이 아니라 조회 줄 오른쪽 끝(사용자 지시 2026-12-05).
+ * `PaneListTools` 가 가장 가까운 조회 줄 끝에 이 상자를 붙인다. 접기 단추는 두 구획 화면에서만(`data-fold`).
+ * 흐르는(flex) 줄은 margin-left auto 로 끝에 붙고, 칸 격자(grid) 줄은 한 줄을 다 써 오른쪽 끝에 붙는다.
+ * 칸을 꽉 채우는 화면 규칙(width 100%)은 받지 않는다.
+ */
+.filter-view-tools {
+  display: flex;
+  flex: 0 0 auto;
+  order: 999;
+  grid-column: 1 / -1;
+  align-self: flex-end;
+  justify-self: end;
+  align-items: center;
+  width: auto;
+  margin-left: auto;
+}
+
+/* 칸 격자 첫 줄에 빈자리가 있으면 그 끝에 띄워 붙인다(`fitFilterRowSlot` 이 top 을 정한다). */
+:has(> .filter-view-tools[data-fit]) {
+  position: relative;
+}
+
+.filter-view-tools[data-fit] {
+  position: absolute;
+  right: 0;
+  margin: 0;
+}
+
+.filter-view-tools > .po-board-list-tools {
+  margin-left: 0;
+}
+
+.filter-view-tools[data-fold] .po-board-list-fold {
+  display: block;
+}
+
+.filter-bar > .filter-actions:has(+ .filter-view-tools) {
+  padding-right: 0;
+  border-right: 0;
 }

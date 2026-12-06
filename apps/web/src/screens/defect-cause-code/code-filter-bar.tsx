@@ -1,6 +1,6 @@
 import { Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { hasChangedFilters } from '../../patterns/filter-more';
@@ -26,8 +26,6 @@ export interface CodeFilterBarProps {
   appliedFilters: CodeFilters;
   /** 조회 버튼·Enter·칩 제거·초기화가 호출 */
   onApplyFilters: (next: CodeFilters) => void;
-  /** 조회 · 초기화 뒤, 구분선 너머에 서는 화면 단추(대분류 추가 · 상세 추가) */
-  actions: ReactNode;
   /** 공정 번호 → 「공정코드 · 공정명」. 불량코드 탭의 공정 조건 칸이 고른 공정 이름을 낸다 */
   processLabelOf: (processId: number | null | undefined) => string | null;
 }
@@ -40,7 +38,6 @@ export const CodeFilterBar = ({
   adapter,
   appliedFilters,
   onApplyFilters,
-  actions,
   processLabelOf,
 }: CodeFilterBarProps) => {
   const dispositionId = useId();
@@ -226,8 +223,6 @@ export const CodeFilterBar = ({
               {messages.common.reset}
             </Button>
           )}
-          <span className="inspection-standard-filter-divider" aria-hidden />
-          {actions}
         </div>
       </div>
     </>

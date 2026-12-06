@@ -23,6 +23,7 @@ export const shiftManagement = {
   },
   noPlant: '볼 수 있는 공장이 없습니다.',
   add: '교대 추가',
+  addTarget: '교대',
   tableLabel: '교대 목록',
   emptyFiltered: '조건에 맞는 교대가 없습니다.',
   empty: '등록된 교대가 없습니다. [교대 추가]로 주간과 야간 교대를 등록하세요.',

@@ -406,7 +406,7 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('button', { name: 'CAL-A' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addCalendar }));
+    await user.click(screen.getByRole('button', { name: '캘린더' }));
     await screen.findByRole('dialog', { name: t.form.createTitle });
 
     /* 공장을 모르는 계정 — 해만 쓴다. */
@@ -435,7 +435,7 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     });
 
     await screen.findByRole('button', { name: 'CAL-A' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addCalendar }));
+    await user.click(screen.getByRole('button', { name: '캘린더' }));
 
     await waitFor(() => {
       expect(within(formDialog()).getByRole('textbox', { name: /캘린더 코드/ })).toHaveValue(
@@ -450,7 +450,7 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     const { user, writes } = renderScreen();
 
     await screen.findByRole('button', { name: 'CAL-A' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addCalendar }));
+    await user.click(screen.getByRole('button', { name: '캘린더' }));
     const code = within(formDialog()).getByRole('textbox', { name: /캘린더 코드/ });
     await waitFor(() => {
       expect(code).toHaveValue('CAL-2026');
@@ -480,7 +480,7 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('button', { name: 'CAL-A' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addCalendar }));
+    await user.click(screen.getByRole('button', { name: '캘린더' }));
     const code = within(formDialog()).getByRole('textbox', { name: /캘린더 코드/ });
     await waitFor(() => {
       expect(code).toHaveValue('CAL-2026');
@@ -540,7 +540,7 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('button', { name: 'CAL-A' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addCalendar }));
+    await user.click(screen.getByRole('button', { name: '캘린더' }));
     await screen.findByRole('dialog', { name: t.form.createTitle });
 
     expect(
@@ -571,7 +571,7 @@ describe('W-05-09 작업 캘린더 — 등록·수정', () => {
     const { user, writes } = renderScreen();
 
     await screen.findByRole('button', { name: 'CAL-A' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addCalendar }));
+    await user.click(screen.getByRole('button', { name: '캘린더' }));
     await screen.findByRole('dialog', { name: t.form.createTitle });
     const code = within(formDialog()).getByRole('textbox', { name: /캘린더 코드/ });
     await waitFor(() => {
@@ -790,7 +790,7 @@ describe('W-05-09 작업 캘린더 — 사용 중지', () => {
     const { user } = renderScreen();
 
     await screen.findByRole('button', { name: 'CAL-A' });
-    await user.click(within(listPane()).getByRole('button', { name: t.actions.addCalendar }));
+    await user.click(screen.getByRole('button', { name: '캘린더' }));
     await screen.findByRole('dialog', { name: t.form.createTitle });
 
     expect(

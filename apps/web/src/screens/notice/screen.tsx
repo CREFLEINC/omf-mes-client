@@ -81,6 +81,7 @@ import {
   type NoticeView,
   type SelectOption,
 } from './types';
+import { ListAddButton } from '../../patterns/po-board';
 
 /** 상세의 게시 기간 — 종료일이 없으면 「…부터 (종료일 없음)」(#361 시안). */
 const detailPeriodText = (view: NoticeView): string =>
@@ -619,7 +620,7 @@ export const NoticeScreen = () => {
                     {t.filters.unacknowledgedByMe}
                   </Checkbox>
                 </div>
-                {/* [조회] → [초기화] | [새 공지 쓰기]는 조회 줄 오른쪽 끝에 한 묶음으로(#361 사용자 지시). */}
+                {/* [조회] → [초기화]는 조회 줄 오른쪽 끝(#361). 새 공지는 목록 제목 줄 「+ 공지」(사용자 결정 2026-12-05). */}
                 <div className="field-cell field-cell-unlabeled notice-filter-actions notice-filter-more">
                   <div className="filter-actions">
                     <Button onClick={searchNow}>{messages.common.search}</Button>
@@ -628,8 +629,6 @@ export const NoticeScreen = () => {
                         {messages.common.reset}
                       </Button>
                     )}
-                    <span className="inspection-standard-filter-divider" aria-hidden />
-                    <Button onClick={openCreate}>{t.form.create}</Button>
                   </div>
                 </div>
               </div>
@@ -640,6 +639,7 @@ export const NoticeScreen = () => {
           label: t.panes.list,
           title: t.panes.list,
           count: notices.data?.page.total,
+          add: <ListAddButton label={t.form.addTarget} onClick={openCreate} />,
           content: <>{listContent}</>,
         }}
         detail={{

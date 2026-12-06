@@ -466,7 +466,7 @@ describe('DefectCauseCodeScreen — 등록 폼 열기', () => {
     const { user } = renderScreen([defectOptionsRoute(), defectListRoute(activeDefectFixtures)]);
     await screen.findByText('DF-10');
 
-    await user.click(screen.getByRole('button', { name: '대분류 추가' }));
+    await user.click(screen.getByRole('button', { name: '대분류' }));
 
     expect(screen.getByLabelText('불량코드')).toHaveValue('');
     expect(screen.getByText('대분류는 모든 현장에서 공통으로 사용됩니다.')).toBeInTheDocument();

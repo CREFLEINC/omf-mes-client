@@ -54,11 +54,12 @@ const filterPane = () =>
   within(screen.getByRole('region', { name: messages.common.paneList.filter }));
 
 describe('NoticeScreen — 조회 조건(C-6)', () => {
-  /* 「새 공지 쓰기」는 조회 조건 상자에 있고, 누르면 팝업이 뜬다(#361 — 상세 자리 대신). */
-  it('조회 조건 상자의 「새 공지 쓰기」를 누르면 등록 팝업이 뜬다', async () => {
+  /* 「+ 공지」는 목록 제목 줄 맨 오른쪽에 있고, 누르면 팝업이 뜬다(사용자 결정 2026-12-05). */
+  it('목록 제목 줄의 「+ 공지」를 누르면 등록 팝업이 뜬다', async () => {
     const { user } = setup();
 
-    await user.click(await filterPane().findByRole('button', { name: t.form.create }));
+    await user.click(await screen.findByRole('button', { name: t.form.addTarget }));
+    expect(filterPane().queryByRole('button', { name: t.form.create })).not.toBeInTheDocument();
 
     const dialog = await screen.findByRole('dialog', { name: t.form.create });
     expect(within(dialog).getByLabelText(t.form.title)).toBeVisible();

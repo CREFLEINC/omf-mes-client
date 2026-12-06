@@ -44,7 +44,6 @@ export interface GaugeListPaneProps {
   typeOptionsNote?: string;
   /** 서버가 목록을 잘랐는가 — 밀림 조건이 무엇을 덮는지가 달라진다 */
   isTruncated: boolean;
-  onAdd: () => void;
   onEdit: (gauge: Equipment) => void;
   /** 고른 계측기. 없으면 `null` */
   selectedId: number | null;
@@ -111,7 +110,6 @@ export const useGaugeListPane = ({
   typeOptions,
   typeOptionsNote,
   isTruncated,
-  onAdd,
   onEdit,
   selectedId,
   onSelect,
@@ -355,11 +353,6 @@ export const useGaugeListPane = ({
                 {messages.common.reset}
               </Button>
             )}
-            {/* 등록은 조회 조건이 아니라 자료를 만드는 일이다 — 구분선 너머에 따로(#350 · 툴 마스터와 같은 자리). */}
-            <span className="inspection-standard-filter-divider" aria-hidden />
-            <Button leadingIcon={<Icon name="add" size={18} />} onClick={onAdd}>
-              {t.actions.addGauge}
-            </Button>
           </div>
         </div>
       </div>

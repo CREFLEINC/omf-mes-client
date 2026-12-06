@@ -23,7 +23,6 @@ const renderBar = (overrides: Partial<CodeFilterBarProps> = {}) => {
     adapter: defectCodeAdapter,
     appliedFilters: NO_FILTERS,
     onApplyFilters: vi.fn(),
-    actions: <button type="button">대분류 추가</button>,
     processLabelOf: (processId) => (processId === 7001 ? 'P-10 · 조립' : null),
     ...overrides,
   };
@@ -184,9 +183,9 @@ describe('CodeFilterBar — 조회 조건', () => {
     expect(props.onApplyFilters).toHaveBeenCalledWith(expect.objectContaining({ processId: '' }));
   });
 
-  it('조회 · 초기화 뒤에 화면 단추를 그대로 낸다', () => {
+  it('조회 줄에는 추가 단추가 없다 — 목록 제목 줄로 옮겼다(사용자 결정 2026-12-05)', () => {
     renderBar();
 
-    expect(screen.getByRole('button', { name: '대분류 추가' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /추가/ })).not.toBeInTheDocument();
   });
 });

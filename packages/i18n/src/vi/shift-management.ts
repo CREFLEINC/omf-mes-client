@@ -23,6 +23,7 @@ export const shiftManagement: Translated<typeof ko.shiftManagement> = {
   },
   noPlant: 'Không có nhà máy nào có thể xem.',
   add: 'Thêm ca',
+  addTarget: 'Ca',
   tableLabel: 'Danh sách ca',
   emptyFiltered: 'Không có ca nào phù hợp điều kiện.',
   empty: 'Chưa có ca nào. Hãy bấm [Thêm ca] để đăng ký ca ngày và ca đêm.',

@@ -33,7 +33,9 @@ export const usersRoles = {
     nextPage: '다음',
     goFirstPage: '첫 쪽으로',
     addUser: '사용자 추가',
+    addUserTarget: '사용자',
     addRole: '역할 추가',
+    addRoleTarget: '역할',
     resetPassword: '비밀번호 초기화',
     /* 저장 경로가 칸마다 따로라(정보 · 역할 · 범위) 무엇을 저장하는지 버튼에 적는다(omf-all-around#333). */
     saveInfo: '저장',

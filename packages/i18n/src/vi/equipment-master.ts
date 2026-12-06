@@ -9,7 +9,9 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
   title: 'Quản lý dây chuyền sản xuất',
   actions: {
     addGroup: 'Thêm dây chuyền',
+    addGroupTarget: 'Dây chuyền',
     addEquipment: 'Thêm thiết bị',
+    addEquipmentTarget: 'Thiết bị',
     disposeEquipment: 'Xử lý thanh lý',
     register: 'Đăng ký',
   },
@@ -265,6 +267,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     noMatchTitle: 'Không có hạng mục kiểm tra định kỳ khớp điều kiện',
     noMatchDescription: 'Hãy bớt điều kiện hoặc đặt lại rồi xem lại.',
     addAction: 'Thêm hạng mục kiểm tra định kỳ',
+    addTarget: 'Hạng mục kiểm tra định kỳ',
     createTitle: 'Đăng ký hạng mục kiểm tra định kỳ',
     editTitle: 'Sửa hạng mục kiểm tra định kỳ',
     searchLabel: 'Tìm hạng mục kiểm tra định kỳ',

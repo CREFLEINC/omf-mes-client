@@ -34,7 +34,9 @@ export const commonCode: Translated<typeof ko.commonCode> = {
   actions: {
     goFirstPage: 'Về trang đầu',
     addCodeGroup: 'Thêm nhóm',
+    addCodeGroupTarget: 'Nhóm',
     addDepartment: 'Thêm phòng ban',
+    addDepartmentTarget: 'Phòng ban',
   },
   /** 비활성 사유는 컨트롤 이름으로 시작한다 — 옮긴 말도 `Ngừng sử dụng` 으로 연다. */
   actionReasons: {
@@ -263,8 +265,7 @@ export const commonCode: Translated<typeof ko.commonCode> = {
       certificateNoTooLong: 'Số chứng nhận không được vượt quá 100 ký tự.',
       validRangeReversed: 'Hiệu lực đến phải bằng hoặc sau hiệu lực từ.',
       /* 같은 공정 자격은 한 줄이다(omf-all-around#373). */
-      duplicatePair:
-        'Đã có chứng chỉ cho công đoạn này. Hãy chọn công đoạn khác hoặc sửa dòng đó.',
+      duplicatePair: 'Đã có chứng chỉ cho công đoạn này. Hãy chọn công đoạn khác hoặc sửa dòng đó.',
     },
   },
   /** 거래처 — 본체는 읽기 전용이고 이 탭이 고치는 것은 역할뿐이다. 내부 번호를 문구에 담지 않는다. */

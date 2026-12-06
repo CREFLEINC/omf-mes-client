@@ -89,12 +89,13 @@ describe('EquipmentListPane', () => {
     expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ equipmentId: 2002 }));
   });
 
-  it('빈 상태와 필터 바 양쪽에서 등록으로 갈 수 있다', async () => {
+  /* 조회 줄의 추가 단추는 목록 제목 줄로 옮겼다(사용자 결정 2026-12-05) — 이 부품에는 빈 상태 단추만 남는다. */
+  it('빈 상태에서 등록으로 갈 수 있다', async () => {
     const user = userEvent.setup();
     const { onAdd } = renderPane({ items: [] });
 
-    const buttons = screen.getAllByRole('button', { name: t.actions.addEquipment });
-    expect(buttons).toHaveLength(2);
+    const buttons = screen.getAllByRole('button', { name: '설비 추가' });
+    expect(buttons).toHaveLength(1);
     await user.click(buttons[0] as HTMLElement);
 
     expect(onAdd).toHaveBeenCalledTimes(1);

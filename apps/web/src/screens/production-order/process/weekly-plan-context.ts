@@ -64,9 +64,14 @@ export const fetchOtherOrderPlans = async (
           const work = workOrders.items.filter(
             (work) => work.productionPlanId === plan.productionPlanId,
           );
+          /*
+           * 작업지시가 모두 취소된 계획은 뺀다 — 단 [편성 수정]으로 다시 편성 중(DRAFT)이 된 계획은 작업지시가 취소돼도 칸을
+           * 그대로 차지한다(서버도 겹침으로 막는다 · 사용자 지시 2026-12-06 「미리보기에 이미 배치된 계획이 안 보임」).
+           */
           return (
             plan.statusCode !== 'CANCELLED' &&
-            !(work.length > 0 && work.every((work) => work.statusCode === 'CANCELLED'))
+            (plan.statusCode === 'DRAFT' ||
+              !(work.length > 0 && work.every((work) => work.statusCode === 'CANCELLED')))
           );
         })
         .map((plan) => ({

@@ -176,7 +176,8 @@
 }
 .dist-condition-table {
   width: 100%;
-  min-width: 80.5rem;
+  /* 선택 칸을 늘 두고도 창(88rem) 안에 들게 — 라인을 더해도 삭제 단추가 밀려나지 않는다(사용자 지시 2026-12-06). */
+  min-width: 74rem;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -195,7 +196,7 @@
 }
 /* 값은 모두 가운데(사용자 지시 2026-12-03 「분배 조건 목록 값 가운데 정렬」) — 입력 · 선택 칸은 칸을 채우고 글자를 가운데에. */
 .dist-condition-table td {
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) 6px;
   border-bottom: 1px solid var(--outline-variant);
   text-align: center;
   vertical-align: middle;
@@ -212,41 +213,41 @@
  * 붙는 기준 수량 · 분배 수량은 넓힌다. 창이 더 넓으면 같은 비율로 늘어난다.
  */
 .dist-condition-select {
-  width: 2.5rem;
+  width: 2.25rem;
 }
 .dist-condition-line {
-  width: 12rem;
+  width: 11rem;
 }
 .dist-condition-period {
-  width: 12.5rem;
+  width: 11.5rem;
 }
 /* 금형 교체 · 퍼징 칸(main #1861)이 더해져 88rem 창에 맞게 줄였다 — 기간 · 교대 · 삭제. */
 .dist-condition-shift {
-  width: 10rem;
+  width: 8.5rem;
 }
 .dist-condition-ct {
-  width: 6rem;
+  width: 5rem;
   font: var(--type-body-sm);
   white-space: nowrap;
 }
 .dist-condition-cycle-qty {
-  width: 11.5rem;
+  width: 10rem;
 }
 .dist-condition-qty {
-  width: 10rem;
+  width: 8.5rem;
 }
 /* 금형 교체 · 퍼징 (분) — 칸 3자리 + 고쳤을 때 「기본 30」. 단위는 머리글에 둔다. */
 .dist-condition-changeover {
-  width: 7.5rem;
+  width: 6.5rem;
 }
 .dist-condition-changeover .dist-condition-cycle > :first-child {
   flex-basis: 3.25rem;
 }
 .dist-condition-holiday {
-  width: 4.5rem;
+  width: 3.5rem;
 }
 .dist-condition-remove {
-  width: 3.5rem;
+  width: 3rem;
 }
 .dist-condition-table .dist-condition-shifts {
   display: flex;
@@ -405,6 +406,11 @@
 }
 .dist-calendar-table td.is-outside {
   background: var(--surface-container-low);
+}
+/* 분배 기간 뒤 빈 날짜 머리는 흐린 글(사용자 지시 2026-12-06 「빈 나머지 날짜도 보이게」). */
+.dist-calendar-table thead th.is-outside {
+  color: var(--on-surface-muted);
+  font-weight: 500;
 }
 /* 휴일 칸 — 빗금 · 입력 없음, 쓸 수 없는 칸으로 보인다(사용자 지시 2026-12-02). */
 .dist-calendar-table td.is-holiday {

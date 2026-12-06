@@ -11,6 +11,7 @@ export const workCalendar: Translated<typeof ko.workCalendar> = {
   breadcrumbRoot: 'Dữ liệu gốc',
   actions: {
     addCalendar: 'Đăng ký lịch',
+    addCalendarTarget: 'Lịch',
     editCalendar: 'Sửa lịch',
   },
   loading: {

@@ -246,6 +246,7 @@ export const productionWarehouseReplenishment: Translated<
       belowOnly: 'Chỉ dưới điểm bổ sung',
     },
     add: 'Thêm mặt hàng quản lý',
+    addTarget: 'Mặt hàng quản lý',
     listLabel: 'Danh sách mặt hàng quản lý',
     columns: {
       productionWarehouse: 'Kho sản xuất',

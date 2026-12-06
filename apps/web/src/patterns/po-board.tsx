@@ -1,6 +1,7 @@
-import { Icon } from '@crefle/web-ui';
+import { Button, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { Segmented } from './segmented';
 import { SplitOrientationToggle, type SplitOrientation } from './split-orientation';
@@ -214,9 +215,9 @@ const paneText = messages.common.paneList;
 export const PaneListTools = ({ collapse }: { collapse: PaneCollapse }) => {
   const stacked = collapse.layout?.orientation === 'column';
   const detail = collapse.detail;
-  const detailLabel = detail?.collapsed === true ? paneText.detailExpand : paneText.detailCollapse;
+  const target = useFilterRowSlot();
 
-  return (
+  const tools = (
     <div className="po-board-list-tools">
       {collapse.layout !== undefined && (
         <SplitOrientationToggle
@@ -224,50 +225,186 @@ export const PaneListTools = ({ collapse }: { collapse: PaneCollapse }) => {
           onChange={collapse.layout.onChange}
           inline
           target={null}
+          iconOnly
         />
       )}
       {/* `split-orientation-switch` — 배치 단추와 같은 연한 붙임 단추 모양을 그대로 빌린다(app.css). */}
       <div className="po-board-list-fold split-orientation-switch">
-        <div className="segmented" role="group" aria-label={paneText.foldGroup}>
+        <div className="segmented is-icon-only" role="group" aria-label={paneText.foldGroup}>
           <button
             type="button"
-            className="segmented-option po-board-list-collapse"
+            /* 켜고 끄는 단추(사용자 지시 2026-12-05) — 접혀 있으면 눌린 칸처럼 채우고, 다시 누르면 양쪽 모두 펴진다. */
+            className={`segmented-option po-board-list-collapse${collapse.collapsed ? ' is-selected' : ''}`}
             aria-label={collapse.collapseLabel}
-            aria-expanded={!collapse.collapsed}
+            aria-pressed={collapse.collapsed}
             title={collapse.collapseLabel}
             onClick={collapse.onToggle}
           >
             <Icon name={stacked ? 'top_panel_close' : 'left_panel_close'} size={18} />
-            {paneText.tab}
           </button>
           {detail !== undefined && (
             <button
               type="button"
-              className="segmented-option po-board-detail-collapse"
-              aria-label={detailLabel}
-              aria-expanded={!detail.collapsed}
-              title={detailLabel}
+              className={`segmented-option po-board-detail-collapse${detail.collapsed ? ' is-selected' : ''}`}
+              aria-label={paneText.detailCollapse}
+              aria-pressed={detail.collapsed}
+              title={paneText.detailCollapse}
               onClick={detail.onToggle}
             >
-              <Icon
-                name={
-                  stacked
-                    ? detail.collapsed
-                      ? 'bottom_panel_open'
-                      : 'bottom_panel_close'
-                    : detail.collapsed
-                      ? 'right_panel_open'
-                      : 'right_panel_close'
-                }
-                size={18}
-              />
-              {paneText.detailTab}
+              <Icon name={stacked ? 'bottom_panel_close' : 'right_panel_close'} size={18} />
             </button>
           )}
         </div>
       </div>
     </div>
   );
+
+  if (target.slot !== null)
+    return (
+      <>
+        {target.marker}
+        {createPortal(tools, target.slot)}
+      </>
+    );
+  return (
+    <>
+      {target.marker}
+      {tools}
+    </>
+  );
+};
+
+/** 접기 단추를 보일 두 구획 — 끌기 막대가 있는 분할 · 끌기 막대 없는 두 칸 · ERP W/O 좌우 배치(app.css 와 같은 고름). */
+const FOLDABLE_SPLIT = '.po-board-split, .list-collapsible, .erp-wo-adjustable-grid.is-side';
+/**
+ * 조회 줄 — 공용 `.filter-bar` 와, 이름이 다른 조회 줄(창고 · Location 조회 줄 · 검사 조회 상자는 상자 자체가 한 줄이다).
+ */
+const FILTER_ROW =
+  '.filter-bar, .warehouse-location-filter-row, .iqc-inspection-search, .pqc-web-search, .oqc-inspection-search';
+/** 찾아 오르다 멈출 곳 — 팝업 · 본문 밖으로는 나가지 않는다. */
+const SLOT_BOUNDARY = '[role="dialog"], main, body';
+
+/**
+ * 칸 격자(grid)로 짠 조회 줄 — 첫 줄 오른쪽에 단추가 들어갈 빈자리가 있으면 그 끝에 띄워 붙이고(`data-fit`), 없으면
+ * 한 줄을 따로 써서 오른쪽 끝에 둔다(app.css). 흐르는(flex) 줄은 `margin-left: auto` 로 저절로 끝에 붙는다.
+ */
+const fitFilterRowSlot = (box: HTMLElement | null): void => {
+  const row = box?.parentElement;
+  if (box === null || row === null || row === undefined) return;
+  if (window.getComputedStyle(row).display !== 'grid') {
+    delete box.dataset.fit;
+    return;
+  }
+  const rowRect = row.getBoundingClientRect();
+  const items = [...row.children]
+    .filter((child) => child !== box)
+    .map((child) => child.getBoundingClientRect())
+    .filter((rect) => rect.width > 0);
+  if (items.length === 0) return;
+  /* 첫 줄 = 맨 위 칸과 세로로 겹치는 칸 — 아래에 붙인 [조회] 같은 칸도 든다. */
+  const firstTop = Math.min(...items.map((rect) => rect.top));
+  const firstBottom = Math.min(
+    ...items.filter((rect) => rect.top < firstTop + 1).map((rect) => rect.bottom),
+  );
+  const firstRow = items.filter((rect) => rect.top < firstBottom - 1);
+  const used = Math.max(...firstRow.map((rect) => rect.right));
+  const bottom = Math.max(...firstRow.map((rect) => rect.bottom));
+  if (rowRect.right - used >= box.offsetWidth + 12) {
+    box.dataset.fit = 'true';
+    box.style.top = `${String(Math.round(bottom - rowRect.top - box.offsetHeight))}px`;
+  } else {
+    delete box.dataset.fit;
+    box.style.removeProperty('top');
+  }
+};
+
+/**
+ * 보기 방식 단추를 조회 줄 오른쪽 끝으로 옮길 자리(사용자 지시 2026-12-05 「전체적으로 다 이렇게」). 제목 줄에 둔 표식에서
+ * 위로 오르며 가장 가까운 조회 줄(`FILTER_ROW`)을 찾고, 그 줄 끝에 이 목록 몫의 상자를 붙인다. 조회 줄이 없는 화면은 종전처럼
+ * 제목 줄에 둔다.
+ */
+const useFilterRowSlot = (): { marker: ReactNode; slot: HTMLElement | null } => {
+  const markerRef = useRef<HTMLSpanElement>(null);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+
+  /* 자리를 찾아 붙인다 — 같은 줄에 이미 붙어 있으면 그대로 둔다. */
+  const place = (): void => {
+    const marker = markerRef.current;
+    if (marker === null || !marker.isConnected) return;
+    const box = boxRef.current;
+    const shown = (candidate: HTMLElement): boolean => {
+      for (let el: HTMLElement | null = candidate; el !== null; el = el.parentElement) {
+        if (el.hidden || window.getComputedStyle(el).display === 'none') return false;
+      }
+      return true;
+    };
+    /* 보이는 줄만 · 다른 목록이 먼저 차지한 줄은 건너뛴다(한 화면 두 목록). */
+    const usable = (candidate: HTMLElement): boolean =>
+      shown(candidate) &&
+      [...candidate.children].every(
+        (child) => !child.classList.contains('filter-view-tools') || child === box,
+      );
+    let node: HTMLElement | null = marker.parentElement;
+    let row: HTMLElement | null = null;
+    while (node !== null) {
+      row = [...node.querySelectorAll<HTMLElement>(FILTER_ROW)].find(usable) ?? null;
+      if (row !== null || node.matches(SLOT_BOUNDARY)) break;
+      node = node.parentElement;
+    }
+
+    if (box !== null && row !== null && box.parentElement === row) return;
+    box?.remove();
+    boxRef.current = null;
+    if (row === null) {
+      setSlot(null);
+      return;
+    }
+    const next = document.createElement('div');
+    next.className = 'filter-view-tools';
+    if (marker.closest(FOLDABLE_SPLIT) !== null) next.dataset.fold = 'true';
+    row.appendChild(next);
+    boxRef.current = next;
+    setSlot(next);
+  };
+
+  useLayoutEffect(() => {
+    place();
+    fitFilterRowSlot(boxRef.current);
+  });
+
+  /* 조회 줄이 늦게 서거나 다시 그려지면(자료가 온 뒤 등) 붙인 상자가 떨어져 나간다 — 바뀜을 지켜보다 다시 붙인다. */
+  useLayoutEffect(() => {
+    const scope = markerRef.current?.closest(SLOT_BOUNDARY) ?? document.body;
+    let frame = 0;
+    const observer = new MutationObserver(() => {
+      if (frame !== 0) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const box = boxRef.current;
+        if (box === null || !box.isConnected) place();
+        fitFilterRowSlot(boxRef.current);
+      });
+    });
+    observer.observe(scope, { childList: true, subtree: true });
+    /* 창 폭이 바뀌면 첫 줄 빈자리도 바뀐다(시험 환경엔 없을 수 있다). */
+    const resize =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => {
+            fitFilterRowSlot(boxRef.current);
+          });
+    resize?.observe(scope);
+    return () => {
+      observer.disconnect();
+      resize?.disconnect();
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+      boxRef.current?.remove();
+      boxRef.current = null;
+    };
+  }, []); // 붙일 때 한 번만 지켜보기 시작한다.
+
+  return { marker: <span ref={markerRef} className="po-board-list-tools-marker" hidden />, slot };
 };
 
 /**
@@ -281,6 +418,7 @@ export const PaneListHead = ({
   titleId,
   className,
   children,
+  action,
 }: {
   /** 빈 글이면 제목을 두지 않는다(제목을 걷은 목록 — 건수 · 단추만). */
   title: string;
@@ -291,6 +429,11 @@ export const PaneListHead = ({
   className?: string;
   /** 제목 줄에 함께 두던 것(안내 · 갱신 등) — 건수 뒤, 「목록 접기」 앞에 선다. */
   children?: ReactNode;
+  /**
+   * 목록에 새 줄을 더하는 단추(「+ 단말 추가」 등) — 제목 줄 맨 오른쪽, 배치 · 접기 단추 뒤 세로선 너머에 선다
+   * (사용자 결정 2026-12-05 시안 C). 조회 줄에는 두지 않는다.
+   */
+  action?: ReactNode;
 }) => (
   <div
     className={className === undefined ? 'po-board-list-head' : `po-board-list-head ${className}`}
@@ -306,7 +449,35 @@ export const PaneListHead = ({
     )}
     {children}
     <PaneListTools collapse={collapse} />
+    {action !== undefined && <div className="po-board-list-action">{action}</div>}
   </div>
+);
+
+/**
+ * 목록에 새 줄을 더하는 단추 — 「+ 단말」처럼 + 뒤에 만들 대상만 적는다(+ 가 추가의 뜻 · 사용자 결정 2026-12-05).
+ * `PaneListHead` 의 `action` 에 넣는다 — 모든 메뉴가 같은 작은 빨간 채운 단추다.
+ */
+export const ListAddButton = ({
+  label,
+  onClick,
+  disabled,
+  className,
+}: {
+  /** 만들 대상 이름만(「단말」 · 「사용자」). */
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  className?: string;
+}) => (
+  <Button
+    size="sm"
+    className={className}
+    leadingIcon={<Icon name="add" size={18} aria-hidden />}
+    disabled={disabled}
+    onClick={onClick}
+  >
+    {label}
+  </Button>
 );
 
 /**

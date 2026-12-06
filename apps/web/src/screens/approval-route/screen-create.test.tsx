@@ -254,7 +254,7 @@ const openCreateForm = async (
   approvalTypeCode = 'PURCHASE_ORDER',
 ): Promise<HTMLElement> => {
   await screen.findByText('재고 조정');
-  await user.click(screen.getByRole('button', { name: t.actions.create }));
+  await user.click(screen.getByRole('button', { name: '결재선' }));
 
   const pane = await screen.findByRole('dialog', { name: t.panes.create });
 
@@ -281,7 +281,7 @@ describe('ApprovalRouteScreen(등록) — 값 목록이 차면 등록이 열린�
     const { user } = renderScreen(allRoutes());
 
     await screen.findByText('재고 조정');
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
 
     const pane = await screen.findByRole('dialog', { name: t.panes.create });
 
@@ -436,7 +436,7 @@ describe('ApprovalRouteScreen(등록) — 활성 중복 선검사', () => {
     const { requests, user } = renderScreen(allRoutes());
 
     await screen.findByText('재고 조정');
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
 
     const pane = await screen.findByRole('dialog', { name: t.panes.create });
 
@@ -464,7 +464,7 @@ describe('ApprovalRouteScreen(등록) — 활성 중복 선검사', () => {
     );
 
     await screen.findByText('재고 조정');
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
     const dialog = await screen.findByRole('dialog', { name: t.panes.create });
 
     expect(within(dialog).queryByText(t.notes.duplicateUnknownCreate)).toBeNull();
@@ -574,7 +574,7 @@ describe('ApprovalRouteScreen(등록) — 실패 배너의 매임', () => {
       expect(locationText()).not.toContain('new=');
     });
 
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
 
     const reopened = await screen.findByRole('dialog', { name: t.panes.create });
 
@@ -612,7 +612,7 @@ describe('ApprovalRouteScreen(등록) — 전송 중 바깥 주소 이동', () =
     });
 
     /* 공동 잠금이 살아 있다 — 요청은 아직 날아가는 중이다. */
-    expect(screen.getByRole('button', { name: t.actions.create })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '결재선' })).toBeDisabled();
 
     release();
 
@@ -630,7 +630,7 @@ describe('ApprovalRouteScreen(등록) — 전송 중 바깥 주소 이동', () =
 describe('ApprovalRouteScreen(등록) — 이미 쓰는 승인 유형 감추기', () => {
   const openDialog = async (user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> => {
     await screen.findByText('재고 조정');
-    await user.click(screen.getByRole('button', { name: t.actions.create }));
+    await user.click(screen.getByRole('button', { name: '결재선' }));
 
     return screen.findByRole('dialog', { name: t.panes.create });
   };

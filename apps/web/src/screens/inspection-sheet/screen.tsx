@@ -31,6 +31,7 @@ import { formatPlantDateTime } from '../../patterns/plant-time';
 import { OaOnlyGate } from '../../patterns/oa-only-gate';
 import { usePageHub } from '../../patterns/page-hub';
 import {
+  ListAddButton,
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
@@ -543,13 +544,6 @@ const InspectionSheetScreenBody = () => {
                 </Button>
               )}
               <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
-              <Button
-                variant="outlined"
-                leadingIcon={<Icon name="add" size={18} aria-hidden />}
-                onClick={startCreate}
-              >
-                {t.create.button}
-              </Button>
             </div>
           </div>
           {/* 아랫줄 — 모델 · 작업지시. `hidden` 은 감싸는 상자에 둔다. */}
@@ -598,7 +592,12 @@ const InspectionSheetScreenBody = () => {
         data-left-collapsed={split.collapsed ? 'true' : undefined}
       >
         <section className="pane inspection-sheet-list-pane" aria-label={t.list.heading}>
-          <PaneListHead title={t.list.heading} collapse={listCollapse} />
+          <PaneListHead
+            title={t.list.heading}
+            collapse={listCollapse}
+            /* 시리얼로 새 검사표를 연다 — 자리는 제목 줄 맨 오른쪽(사용자 결정 2026-12-05). */
+            action={<ListAddButton label={t.create.addTarget} onClick={startCreate} />}
+          />
           {list.isError && (
             <AlertBanner variant="error">
               {t.list.loadFailed}{' '}

@@ -10,6 +10,7 @@ export const gaugeMaster = {
   breadcrumbRoot: '기준정보 관리',
   actions: {
     addGauge: '계측기 등록',
+    addTarget: '계측기',
     editRow: (name: string): string => `${name} 수정`,
   },
   /** 목록 | 상세 통일 배치(#350) — 줄을 누르면 오른쪽에 상세가 선다(omf-all-around#369). */

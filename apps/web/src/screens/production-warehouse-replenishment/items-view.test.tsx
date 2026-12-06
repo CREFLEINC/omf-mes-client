@@ -130,7 +130,9 @@ describe('W-02-12 생산 창고 보충 — 관리 품목 보기', () => {
           : undefined,
     });
 
-    await user.click(await screen.findByRole('button', { name: ti.add }));
+    /* 「+ 관리 품목」은 목록 제목 줄 맨 오른쪽 — 같은 이름의 탭 단추와 가르려고 제목 줄 안에서 찾는다. */
+    const listHead = (await screen.findByRole('heading', { name: ti.listLabel })).parentElement;
+    await user.click(within(listHead as HTMLElement).getByRole('button', { name: ti.addTarget }));
     const dialog = within(await screen.findByRole('dialog', { name: td.addTitle }));
     await user.click(dialog.getByRole('combobox', { name: td.item }));
     await user.click(await screen.findByRole('option', { name: 'SYN-IT-3 · 합성 테이프' }));

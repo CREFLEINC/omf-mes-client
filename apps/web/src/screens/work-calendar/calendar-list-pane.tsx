@@ -22,7 +22,6 @@ export interface CalendarListPaneProps {
   isLoading: boolean;
   appliedFilters: CalendarFilters;
   onApplyFilters: (next: CalendarFilters) => void;
-  onAdd: () => void;
   /**
    * 캘린더를 고른다. **여는 것이 아니라 고르는 것이다** — 이 화면의 본론은 고른 캘린더의
    * 일자 설정이고, 이름·코드 수정은 그 옆에 붙는 일이다.
@@ -57,7 +56,6 @@ export const CalendarListPane = ({
   isLoading,
   appliedFilters,
   onApplyFilters,
-  onAdd,
   onSelect,
   selectedId,
   loadError,
@@ -199,9 +197,6 @@ export const CalendarListPane = ({
                 {messages.common.reset}
               </Button>
             )}
-            <Button variant="outlined" onClick={onAdd}>
-              {t.actions.addCalendar}
-            </Button>
           </div>
         </div>
       </div>

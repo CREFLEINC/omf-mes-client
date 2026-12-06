@@ -1010,7 +1010,7 @@ describe('CommonCodeScreen — 코드그룹 등록 (C21)', () => {
     ]);
     await screen.findByRole('button', { name: 'SYN-GRP-01' });
 
-    await rendered.user.click(screen.getByRole('button', { name: '그룹 추가' }));
+    await rendered.user.click(screen.getByRole('button', { name: '코드그룹' }));
     await screen.findByRole('dialog', { name: '그룹 추가' });
 
     return rendered;
@@ -1075,7 +1075,7 @@ describe('CommonCodeScreen — 코드그룹 등록 (C21)', () => {
     await screen.findByRole('region', { name: '코드그룹 상세 정보' });
     const before = requestsTo(requests, `${CODE_GROUPS_PATH}/1001`).length;
 
-    await user.click(screen.getByRole('button', { name: '그룹 추가' }));
+    await user.click(screen.getByRole('button', { name: '코드그룹' }));
 
     expect(within(codeGroupCreateDialog()).getByLabelText('그룹코드')).toHaveValue('');
     expect(requestsTo(requests, `${CODE_GROUPS_PATH}/1001`)).toHaveLength(before);
@@ -1275,7 +1275,7 @@ describe('CommonCodeScreen — 나가는 중인 코드그룹 저장의 매임과
 
   /** 등록 폼을 열고 필수 두 칸을 채운 뒤 등록을 낸다. */
   const startCreate = async (user: ReturnType<typeof userEvent.setup>, groupName: string) => {
-    await user.click(within(filterPane()).getByRole('button', { name: '그룹 추가' }));
+    await user.click(screen.getByRole('button', { name: '코드그룹' }));
     await screen.findByRole('dialog', { name: '그룹 추가' });
     await user.type(screen.getByLabelText('그룹코드'), 'SYN-GRP-09');
     await user.type(screen.getByLabelText('그룹명'), groupName);
@@ -1288,7 +1288,7 @@ describe('CommonCodeScreen — 나가는 중인 코드그룹 저장의 매임과
     groupName: string,
   ) => {
     await user.click(within(codeGroupCreateDialog()).getByRole('button', { name: '취소' }));
-    await user.click(within(filterPane()).getByRole('button', { name: '그룹 추가' }));
+    await user.click(screen.getByRole('button', { name: '코드그룹' }));
     await user.type(screen.getByLabelText('그룹명'), groupName);
   };
 
@@ -1522,7 +1522,7 @@ describe('CommonCodeScreen — 나가는 중인 코드그룹 저장의 매임과
       },
     ]);
 
-    await user.click(await within(filterPane()).findByRole('button', { name: '그룹 추가' }));
+    await user.click(await screen.findByRole('button', { name: '코드그룹' }));
     await user.type(screen.getByLabelText('그룹코드'), 'SYN-GRP-09');
     await user.type(screen.getByLabelText('그룹명'), '합성 코드그룹 I');
     await user.click(within(codeGroupCreateDialog()).getByRole('button', { name: '그룹 추가' }));
@@ -2450,13 +2450,13 @@ describe('CommonCodeScreen — 저장하지 않은 편집을 두고 다른 화�
   it('코드그룹 정보를 고친 채 「그룹 추가」를 누르면 묻고, 계속 편집은 남고 나가기는 등록 창을 연다', async () => {
     const { history, user } = await renderEditedGroup();
 
-    await user.click(within(filterPane()).getByRole('button', { name: '그룹 추가' }));
+    await user.click(screen.getByRole('button', { name: '코드그룹' }));
     await keepEditing(user);
     expect(history.search()).toBe('?grp=1001');
     expect(screen.queryByRole('dialog', { name: '그룹 추가' })).toBeNull();
     expect(screen.getByLabelText('그룹명')).toHaveValue('합성 코드그룹 A-편집중');
 
-    await user.click(within(filterPane()).getByRole('button', { name: '그룹 추가' }));
+    await user.click(screen.getByRole('button', { name: '코드그룹' }));
     await confirmDiscardSwitch(user);
     expect(await screen.findByRole('dialog', { name: '그룹 추가' })).toBeInTheDocument();
     // 고른 그룹은 주소에 남는다 — 팝업을 닫으면 그대로 돌아온다(사용자 보고 2026-11-26).
@@ -2530,12 +2530,12 @@ describe('CommonCodeScreen — 저장하지 않은 편집을 두고 다른 화�
     await screen.findByDisplayValue('합성 부서 A');
     await user.type(screen.getByLabelText('부서명'), '-편집중');
 
-    await user.click(within(filterPane()).getByRole('button', { name: '부서 추가' }));
+    await user.click(screen.getByRole('button', { name: '부서' }));
     await keepEditing(user);
     expect(history.search()).toBe('?tab=org&dep=3001');
     expect(screen.getByLabelText('부서명')).toHaveValue('합성 부서 A-편집중');
 
-    await user.click(within(filterPane()).getByRole('button', { name: '부서 추가' }));
+    await user.click(screen.getByRole('button', { name: '부서' }));
     await confirmDiscardSwitch(user);
     expect(await screen.findByRole('dialog', { name: '부서 추가' })).toBeInTheDocument();
   });
@@ -2978,7 +2978,7 @@ describe('CommonCodeScreen — 등록 팝업을 열고 닫아도 고른 줄이 �
     await screen.findByRole('region', { name: '코드그룹 상세 정보' });
     await screen.findByRole('button', { name: 'SYN-CV-01' });
 
-    await user.click(within(filterPane()).getByRole('button', { name: '그룹 추가' }));
+    await user.click(screen.getByRole('button', { name: '코드그룹' }));
     const dialog = await screen.findByRole('dialog', { name: '그룹 추가' });
 
     expect(history.search()).toBe('?grp=1001&new=group');
@@ -3013,7 +3013,7 @@ describe('CommonCodeScreen — 등록 팝업을 열고 닫아도 고른 줄이 �
     );
     await screen.findByRole('region', { name: '코드그룹 상세 정보' });
 
-    await user.click(within(filterPane()).getByRole('button', { name: '그룹 추가' }));
+    await user.click(screen.getByRole('button', { name: '코드그룹' }));
     await user.click(
       within(await screen.findByRole('dialog', { name: '그룹 추가' })).getByRole('button', {
         name: '취소',
@@ -3062,7 +3062,7 @@ describe('CommonCodeScreen — 등록 팝업을 열고 닫아도 고른 줄이 �
     const { history, user } = renderScreen(orgDetailRoutes(), '?tab=org&dep=3001');
     await screen.findByDisplayValue('합성 부서 A');
 
-    await user.click(within(filterPane()).getByRole('button', { name: '부서 추가' }));
+    await user.click(screen.getByRole('button', { name: '부서' }));
     const dialog = await screen.findByRole('dialog', { name: '부서 추가' });
 
     expect(new URLSearchParams(history.search()).get('dep')).toBe('3001');
@@ -3158,7 +3158,7 @@ describe('CommonCodeScreen — 한 조작은 히스토리 한 칸이다 (리뷰 
 
     const before = history.search();
 
-    await user.click(within(filterPane()).getByRole('button', { name: '그룹 추가' }));
+    await user.click(screen.getByRole('button', { name: '코드그룹' }));
     await within(await screen.findByRole('dialog', { name: '그룹 추가' })).findByLabelText(
       '그룹코드',
     );
@@ -3570,7 +3570,7 @@ describe('CommonCodeScreen — 부서 조건과 선택 (C46)', () => {
 
     const before = history.search();
 
-    await user.click(within(filterPane()).getByRole('button', { name: '부서 추가' }));
+    await user.click(screen.getByRole('button', { name: '부서' }));
     // 고른 부서는 주소에 남는다 — 팝업을 닫으면 그대로 돌아온다(사용자 보고 2026-11-26).
     expect(history.search()).toBe('?tab=org&dep=3002&new=dept');
 
@@ -4209,7 +4209,7 @@ describe('CommonCodeScreen — 나가는 중인 부서 저장의 매임과 잠�
    * 구획 이름만으로는 폼이 섰는지 가를 수 없다.
    */
   const startCreate = async (user: ReturnType<typeof userEvent.setup>, departmentName: string) => {
-    await user.click(await within(filterPane()).findByRole('button', { name: '부서 추가' }));
+    await user.click(await screen.findByRole('button', { name: '부서' }));
     await user.type(await screen.findByLabelText('부서코드'), 'SYN-DEPT-09');
     await user.type(screen.getByLabelText('부서명'), departmentName);
     await user.click(addDepartmentButton());
@@ -4221,7 +4221,7 @@ describe('CommonCodeScreen — 나가는 중인 부서 저장의 매임과 잠�
     departmentName: string,
   ) => {
     await user.click(within(departmentCreateDialog()).getByRole('button', { name: '취소' }));
-    await user.click(within(filterPane()).getByRole('button', { name: '부서 추가' }));
+    await user.click(screen.getByRole('button', { name: '부서' }));
     await user.type(await screen.findByLabelText('부서명'), departmentName);
   };
 

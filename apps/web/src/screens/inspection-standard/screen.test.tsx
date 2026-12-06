@@ -1202,7 +1202,7 @@ describe('InspectionStandardScreen — 기준 등록', () => {
   it('「기준 추가」를 누르면 빈 등록 폼이 열린다', async () => {
     const { user } = renderScreen([planListRoute(), ...lookupRoutes(), planCreateRoute()]);
 
-    await user.click(await screen.findByRole('button', { name: '기준 추가' }));
+    await user.click(await screen.findByRole('button', { name: '기준' }));
 
     expect(await screen.findByLabelText('기준코드')).toHaveValue('');
     expect(screen.getByLabelText('기준명')).toHaveValue('');
@@ -1219,7 +1219,7 @@ describe('InspectionStandardScreen — 기준 등록', () => {
       planDetailRoute({ ...inspectionPlanFixtures[0]!, inspectionPlanId: 3010 }),
     ]);
 
-    await user.click(await screen.findByRole('button', { name: '기준 추가' }));
+    await user.click(await screen.findByRole('button', { name: '기준' }));
     await user.type(await screen.findByLabelText('기준코드'), 'SYN-PLAN-10');
     await user.type(screen.getByLabelText('기준명'), '합성 검사기준 J');
     await user.click(within(createForm()).getByRole('combobox', { name: '검사 유형' }));
@@ -1253,7 +1253,7 @@ describe('InspectionStandardScreen — 기준 등록', () => {
       planDetailRoute({ ...inspectionPlanFixtures[0]!, inspectionPlanId: 3010 }),
     ]);
 
-    await user.click(await screen.findByRole('button', { name: '기준 추가' }));
+    await user.click(await screen.findByRole('button', { name: '기준' }));
     await user.type(await screen.findByLabelText('기준코드'), 'SYN-PLAN-10');
     await user.type(screen.getByLabelText('기준명'), '합성 검사기준 J');
     await user.click(within(createForm()).getByRole('combobox', { name: '검사 유형' }));
@@ -1276,7 +1276,7 @@ describe('InspectionStandardScreen — 기준 등록', () => {
       planCreateRoute(),
     ]);
 
-    await user.click(await screen.findByRole('button', { name: '기준 추가' }));
+    await user.click(await screen.findByRole('button', { name: '기준' }));
     const save = () => within(createForm()).getByRole('button', { name: '기준 추가' });
     expect(save()).toBeDisabled();
 
@@ -1610,7 +1610,7 @@ describe('InspectionStandardScreen — 기준 승인(삭제)', () => {
   it('등록 창에는 승인 · 사용 중지 단추가 없다', async () => {
     const { user } = renderScreen([planListRoute(), ...lookupRoutes()]);
 
-    await user.click(await screen.findByRole('button', { name: '기준 추가' }));
+    await user.click(await screen.findByRole('button', { name: '기준' }));
 
     const form = createForm();
     expect(within(form).getByRole('button', { name: '기준 추가' })).toBeInTheDocument();
@@ -3801,7 +3801,7 @@ describe('InspectionStandardScreen — OA 공장 계정의 PQC(#255)', () => {
       planCreateRoute(),
     ]);
 
-    await user.click(await screen.findByRole('button', { name: '기준 추가' }));
+    await user.click(await screen.findByRole('button', { name: '기준' }));
     await user.click(within(createForm()).getByRole('combobox', { name: '검사 유형' }));
     await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
 
@@ -3831,7 +3831,7 @@ describe('InspectionStandardScreen — OA 공장 계정의 PQC(#255)', () => {
   it('부품 공장 계정은 「기준 추가」에서 PQC 를 골라도 그대로 일반 기준을 짓는다', async () => {
     const { user } = renderScreen([planListRoute(), ...lookupRoutes(), planCreateRoute()]);
 
-    await user.click(await screen.findByRole('button', { name: '기준 추가' }));
+    await user.click(await screen.findByRole('button', { name: '기준' }));
     await user.click(within(createForm()).getByRole('combobox', { name: '검사 유형' }));
     await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
 
@@ -3888,7 +3888,7 @@ describe('InspectionStandardScreen — 목록 접기(#252 · #255)', () => {
           name: messages.inspectionStandard.panes.listCollapse,
         })
       )[0]!,
-    ).toHaveAttribute('aria-expanded', 'true');
+    ).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('고른 기준 없이 열리면 접힌 채 저장된 목록을 펼친다', async () => {
@@ -3901,7 +3901,7 @@ describe('InspectionStandardScreen — 목록 접기(#252 · #255)', () => {
           name: messages.inspectionStandard.panes.listCollapse,
         })
       )[0]!,
-    ).toHaveAttribute('aria-expanded', 'true');
+    ).toHaveAttribute('aria-pressed', 'false');
     window.localStorage.removeItem('omf-mes:inspection-standard:split:collapsed');
   });
 });

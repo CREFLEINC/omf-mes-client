@@ -125,6 +125,7 @@ import type {
   ScopedFilters,
 } from './types';
 import './layout.css';
+import { ListAddButton } from '../../patterns/po-board';
 
 type CodeGroup = components['schemas']['CodeGroup'];
 type CodeGroupDetailResponse = components['schemas']['CodeGroupDetailResponse'];
@@ -1914,8 +1915,6 @@ export const CommonCodeScreen = () => {
         /* 코드그룹을 바꾸면 그 그룹의 코드값 편집도 함께 사라진다(#358). */
         confirmSwitch(isCodeGroupSwitchDirty, () => handleSelectCodeGroup(codeGroupId));
       }}
-      isCreating={isCreatingCodeGroup}
-      onAddCodeGroup={guarded(isCodeGroupSwitchDirty, handleAddCodeGroup)}
       loadError={
         codeGroupList.isError ? (
           <LoadErrorBanner
@@ -1934,6 +1933,13 @@ export const CommonCodeScreen = () => {
             label: t.panes.codeGroup,
             title: t.panes.codeGroup,
             count: codeGroupList.data?.page.total,
+            add: (
+              <ListAddButton
+                label={t.actions.addCodeGroupTarget}
+                disabled={isCreatingCodeGroup}
+                onClick={guarded(isCodeGroupSwitchDirty, handleAddCodeGroup)}
+              />
+            ),
             content: list,
           }}
           /* 상세는 상자 하나 — 안의 구획은 테두리 없이 구분선으로 잇는다(단말 관리와 같다 · omf-all-around#358). */
@@ -2230,8 +2236,6 @@ export const CommonCodeScreen = () => {
       onSelect={(departmentId) => {
         confirmSwitch(isDepartmentSwitchDirty, () => handleSelectDepartmentRow(departmentId));
       }}
-      isCreating={isCreatingDepartment}
-      onAddDepartment={guarded(isDepartmentSwitchDirty, handleAddDepartment)}
       loadError={
         departmentList.isError ? (
           <LoadErrorBanner
@@ -2250,6 +2254,13 @@ export const CommonCodeScreen = () => {
             label: t.panes.department,
             title: t.panes.department,
             count: departmentList.data?.page.total,
+            add: (
+              <ListAddButton
+                label={t.actions.addDepartmentTarget}
+                disabled={isCreatingDepartment}
+                onClick={guarded(isDepartmentSwitchDirty, handleAddDepartment)}
+              />
+            ),
             content: list,
           }}
           /* 상세는 상자 하나 — 안의 구획은 테두리 없이 구분선으로 잇는다(단말 관리와 같다 · omf-all-around#358). */

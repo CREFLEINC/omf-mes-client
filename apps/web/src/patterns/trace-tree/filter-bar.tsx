@@ -21,9 +21,12 @@ export interface TraceFilterBarProps {
   /** 상대의 역할 — 자재 기준은 공급사, 제품 기준은 고객. 선택 칸이 그 역할의 거래처만 찾는다. */
   partnerRole: 'SUPPLIER' | 'CUSTOMER';
   onSearch: (condition: ListCondition) => void;
-  /** [최근 목록으로]를 쓸 수 있는가 — 목록이 이미 최근이고 고른 LOT 이 없으면 막는다. */
-  canReset: boolean;
-  onReset: () => void;
+  /**
+   * [최근 목록으로]를 쓸 수 있는가 — 목록이 이미 최근이고 고른 LOT 이 없으면 막는다. `onReset` 을 주지 않으면 조회 줄에
+   * 두지 않는다(목록 제목 줄로 옮김 · 사용자 결정 2026-12-06).
+   */
+  canReset?: boolean;
+  onReset?: () => void;
   /** [최근 목록으로] 바로 뒤에 잇는 단추(엑셀 내보내기 · 사용자 지시 2026-12-05). */
   trailing?: ReactNode;
 }
@@ -42,7 +45,7 @@ export const TraceFilterBar = ({
   defaultPeriod,
   partnerRole,
   onSearch,
-  canReset,
+  canReset = false,
   onReset,
   trailing,
 }: TraceFilterBarProps) => {
@@ -168,19 +171,23 @@ export const TraceFilterBar = ({
           </Button>
         </div>
       </div>
-      <div className="field-cell field-cell-unlabeled filter-actions-end">
-        <div className="filter-actions">
-          <Button
-            variant="outlined"
-            leadingIcon={<Icon name="history" size={18} />}
-            disabled={!canReset}
-            onClick={onReset}
-          >
-            {t.backToRecent}
-          </Button>
-          {trailing}
+      {(onReset !== undefined || trailing !== undefined) && (
+        <div className="field-cell field-cell-unlabeled filter-actions-end">
+          <div className="filter-actions">
+            {onReset !== undefined && (
+              <Button
+                variant="outlined"
+                leadingIcon={<Icon name="history" size={18} />}
+                disabled={!canReset}
+                onClick={onReset}
+              >
+                {t.backToRecent}
+              </Button>
+            )}
+            {trailing}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

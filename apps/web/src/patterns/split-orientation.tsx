@@ -206,7 +206,10 @@ export const SplitOrientationToggle = ({
   onChange,
   inline = false,
   target: targetOverride,
+  iconOnly = false,
 }: {
+  /** 글자 없이 아이콘만(목록 제목 줄). */
+  iconOnly?: boolean;
   orientation: SplitOrientation;
   onChange: (next: SplitOrientation) => void;
   /**
@@ -236,6 +239,7 @@ export const SplitOrientationToggle = ({
         )}
         value={shown}
         onChange={onChange}
+        iconOnly={iconOnly}
       />
     </div>
   );

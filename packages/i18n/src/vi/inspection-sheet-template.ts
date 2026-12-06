@@ -44,6 +44,7 @@ export const inspectionSheetTemplate = {
     usageCount: (label: string, count: number): string => `${label} ${String(count)}`,
     statusAll: 'Tất cả',
     add: 'Thêm tiêu chuẩn',
+    addTarget: 'Tiêu chuẩn',
     empty: 'Chưa có tiêu chuẩn phiếu kiểm tra.',
     emptyFiltered: 'Không có tiêu chuẩn phiếu kiểm tra phù hợp điều kiện.',
     loading: 'Đang tải tiêu chuẩn phiếu kiểm tra.',

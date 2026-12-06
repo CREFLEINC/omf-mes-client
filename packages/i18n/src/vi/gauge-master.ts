@@ -11,6 +11,7 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
   breadcrumbRoot: 'Dữ liệu gốc',
   actions: {
     addGauge: 'Đăng ký thiết bị đo',
+    addTarget: 'Thiết bị đo',
     editRow: (name: string): string => `Sửa ${name}`,
   },
   detail: {

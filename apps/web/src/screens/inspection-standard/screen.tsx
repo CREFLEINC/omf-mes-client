@@ -27,6 +27,7 @@ import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { usePageHub } from '../../patterns/page-hub';
 import {
+  ListAddButton,
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
@@ -2558,29 +2559,15 @@ export const InspectionStandardScreen = () => {
           onApplyFilters={applyFilters}
           /* 조회 · 초기화 뒤 구분선 너머에 엑셀 올리기 · 기준 추가(사용자 시안 · #196). 엑셀 올리기는 올리기 창을 연다(#199). */
           actions={
-            <>
-              {/* 표 아이콘 · 이름을 단 테두리 단추(사용자 시안 · #196). */}
-              <Button
-                variant="outlined"
-                leadingIcon={<Icon name="table_chart" size={18} />}
-                disabled={importProgress !== null}
-                onClick={() => setImportState({ files: [], outcomes: [] })}
-              >
-                {t.actions.excelUpload}
-              </Button>
-              <Button
-                leadingIcon={<Icon name="add" size={18} />}
-                disabled={createValues !== null}
-                onClick={() =>
-                  guardMove(() => {
-                    resetPlanEditing();
-                    setCreateValues(emptyPlanFormValues());
-                  })
-                }
-              >
-                {t.actions.addPlan}
-              </Button>
-            </>
+            /* 표 아이콘 · 이름을 단 테두리 단추(사용자 시안 · #196). 한 건 추가는 목록 제목 줄 「+ 기준」(사용자 결정 2026-12-05). */
+            <Button
+              variant="outlined"
+              leadingIcon={<Icon name="table_chart" size={18} />}
+              disabled={importProgress !== null}
+              onClick={() => setImportState({ files: [], outcomes: [] })}
+            >
+              {t.actions.excelUpload}
+            </Button>
           }
         />
       </section>
@@ -2596,6 +2583,18 @@ export const InspectionStandardScreen = () => {
             <PaneListHead
               title={t.panes.plan}
               collapse={{ ...listCollapse, count: planList.data?.page.total }}
+              action={
+                <ListAddButton
+                  label={t.actions.addPlanTarget}
+                  disabled={createValues !== null}
+                  onClick={() =>
+                    guardMove(() => {
+                      resetPlanEditing();
+                      setCreateValues(emptyPlanFormValues());
+                    })
+                  }
+                />
+              }
             />
           }
           itemPartsOf={itemPartsOf}

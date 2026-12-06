@@ -175,7 +175,7 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
 
   it('추가 — 코드를 미리 채우고, 필수 칸이 다 차야 [저장]이 켜지며, 공장과 HH:MM:SS 시간을 보낸다', async () => {
     const { user, writes } = setup();
-    await user.click(await screen.findByRole('button', { name: t.add }));
+    await user.click(await screen.findByRole('button', { name: '교대' }));
     const dialog = within(await screen.findByRole('dialog', { name: td.addTitle }));
 
     /* 닫기(X) 단추는 없다. */
@@ -338,7 +338,7 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
           { status: 400 },
         ),
     });
-    await user.click(await screen.findByRole('button', { name: t.add }));
+    await user.click(await screen.findByRole('button', { name: '교대' }));
     const dialog = within(await screen.findByRole('dialog', { name: td.addTitle }));
     await user.clear(dialog.getByLabelText(td.code, { exact: false }));
     await user.type(dialog.getByLabelText(td.code, { exact: false }), 'X');
@@ -362,7 +362,7 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
         { ...shift(3, 'X', '합성 예전', '06:00:00', '14:00:00'), isActive: false },
       ],
     });
-    await user.click(await screen.findByRole('button', { name: t.add }));
+    await user.click(await screen.findByRole('button', { name: '교대' }));
     const dialog = within(await screen.findByRole('dialog', { name: td.addTitle }));
     await user.clear(dialog.getByLabelText(td.code, { exact: false }));
     await user.type(dialog.getByLabelText(td.code, { exact: false }), 'X');
@@ -474,7 +474,7 @@ describe('nextShiftCode', () => {
 describe('ShiftManagementScreen — 시작 · 종료 같은 시각', () => {
   it('종료 시간에서 시작 시간과 같은 시각은 고를 수 없다', async () => {
     const { user } = setup();
-    await user.click(await screen.findByRole('button', { name: t.add }));
+    await user.click(await screen.findByRole('button', { name: '교대' }));
     const dialog = within(await screen.findByRole('dialog', { name: td.addTitle }));
     await pickTime(user, 'start', '08:00');
     await user.click(dialog.getByRole('button', { name: tf.open(td.end) }));

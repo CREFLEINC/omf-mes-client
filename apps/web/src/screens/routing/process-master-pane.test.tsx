@@ -324,7 +324,7 @@ describe('RoutingScreen — 공정 관리 탭', () => {
   it('새 공정은 팝업에서 코드·명칭·동적 유형만 등록하고, 저장하면 팝업이 닫힌다', async () => {
     const { recorded, user } = renderScreen();
     await screen.findByText('OP-INJ');
-    await user.click(screen.getByRole('button', { name: '공정 추가' }));
+    await user.click(screen.getByRole('button', { name: '공정' }));
 
     const form = await screen.findByRole('dialog', { name: '공정 추가' });
     await user.type(within(form).getByLabelText('공정코드'), ' OP-CUT ');

@@ -1,4 +1,4 @@
-import { Button, EmptyState, Icon, SkeletonText, useToast } from '@crefle/web-ui';
+import { EmptyState, Icon, SkeletonText, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -82,6 +82,7 @@ import {
   type RouteFormValues,
 } from './types';
 import './layout.css';
+import { ListAddButton } from '../../patterns/po-board';
 
 const t = messages.approvalRoute;
 const leave = messages.common.unsavedLeave;
@@ -1304,15 +1305,6 @@ export const ApprovalRouteScreen = () => {
               onReset={() => {
                 handleSearch(DEFAULT_FILTERS);
               }}
-              actions={
-                <Button
-                  leadingIcon={<Icon name="add" size={18} />}
-                  disabled={isLocked}
-                  onClick={handleCreate}
-                >
-                  {t.actions.create}
-                </Button>
-              }
             />
           ),
         }}
@@ -1320,6 +1312,9 @@ export const ApprovalRouteScreen = () => {
           label: t.panes.list,
           title: t.panes.list,
           count: list.data?.page.total,
+          add: (
+            <ListAddButton label={t.actions.addTarget} disabled={isLocked} onClick={handleCreate} />
+          ),
           className: 'approval-route-list',
           content: (
             <RouteListPane

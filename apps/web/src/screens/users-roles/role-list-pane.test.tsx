@@ -20,23 +20,17 @@ const PAGE_VIEW: PageView = {
 };
 
 /** 조회 묶음(위 카드)과 목록(왼쪽 칸)을 함께 그린다 — 화면에서 둘이 한 조회 흐름이다(#333). */
-const renderPane = (overrides: Partial<RoleListPaneProps> & { isCreating?: boolean } = {}) => {
+const renderPane = (overrides: Partial<RoleListPaneProps> = {}) => {
   const onApplyFilters = vi.fn<(next: RoleFilters) => void>();
   const onChangePage = vi.fn<(page: number) => void>();
   const onSelect = vi.fn<(roleId: number) => void>();
-  const onAddRole = vi.fn<() => void>();
 
-  const { isCreating = false, ...listOverrides } = overrides;
+  const listOverrides = overrides;
   const appliedFilters = listOverrides.appliedFilters ?? EMPTY_FILTERS;
 
   render(
     <>
-      <RoleFilterBar
-        appliedFilters={appliedFilters}
-        onApplyFilters={onApplyFilters}
-        isCreating={isCreating}
-        onAddRole={onAddRole}
-      />
+      <RoleFilterBar appliedFilters={appliedFilters} onApplyFilters={onApplyFilters} />
       <RoleListPane
         roles={roleFixtures}
         isLoading={false}
@@ -53,7 +47,7 @@ const renderPane = (overrides: Partial<RoleListPaneProps> & { isCreating?: boole
     </>,
   );
 
-  return { onApplyFilters, onChangePage, onSelect, onAddRole, user: userEvent.setup() };
+  return { onApplyFilters, onChangePage, onSelect, user: userEvent.setup() };
 };
 
 const pane = (): HTMLElement => document.body;
@@ -255,21 +249,5 @@ describe('RoleListPane 빈 상태와 실패', () => {
     renderPane({ roles: [], loadError: <p>역할 조회 실패 표시</p> });
 
     expect(within(pane()).getByLabelText('역할 검색')).toBeInTheDocument();
-  });
-});
-
-describe('RoleListPane 역할 추가', () => {
-  it('누르면 상위에 알린다', async () => {
-    const { onAddRole, user } = renderPane();
-
-    await user.click(within(pane()).getByRole('button', { name: '역할 추가' }));
-
-    expect(onAddRole).toHaveBeenCalledTimes(1);
-  });
-
-  it('추가 팝업이 이미 열려 있으면 다시 누를 수 없다', () => {
-    renderPane({ isCreating: true });
-
-    expect(within(pane()).getByRole('button', { name: '역할 추가' })).toBeDisabled();
   });
 });

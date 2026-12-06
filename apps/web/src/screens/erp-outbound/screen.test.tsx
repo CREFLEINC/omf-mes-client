@@ -538,14 +538,16 @@ describe('ErpOutboundScreen — 조회 상자 · 배치(#358)', () => {
     expect(itemsPane().getByText('조건에 맞는 송신 항목이 없습니다')).toBeInTheDocument();
   });
 
-  it('[좌우 | 상하] 배치 단추는 목록 제목 줄 「목록 접기」 왼쪽에 선다(사용자 지시 2026-12-04)', async () => {
+  it('[좌우 | 상하] 배치 단추는 조회 줄 오른쪽 끝 「목록 접기」 왼쪽에 선다(사용자 지시 2026-12-05)', async () => {
     renderScreen([settingsRoute, messagesRoute()]);
     await itemsPane().findByRole('button', { name: '입고 (G/R) 선택' });
 
     const hub = within(screen.getByTestId('hub-actions'));
     expect(hub.queryByRole('group', { name: '목록·상세 배치' })).toBeNull();
     expect(
-      screen.getByRole('group', { name: '목록·상세 배치' }).closest('.po-board-list-head'),
+      screen
+        .getByRole('group', { name: '목록·상세 배치' })
+        .closest('.filter-bar > .filter-view-tools'),
     ).not.toBeNull();
   });
 });

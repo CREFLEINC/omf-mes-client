@@ -66,6 +66,7 @@ export const shotConversion: Translated<typeof ko.shotConversion> = {
   },
   actions: {
     addPolicy: 'Thêm chính sách',
+    addTarget: 'Chính sách',
   },
   form: {
     createTitle: 'Đăng ký chính sách tỷ lệ',
