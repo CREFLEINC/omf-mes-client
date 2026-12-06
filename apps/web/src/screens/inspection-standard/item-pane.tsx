@@ -254,7 +254,9 @@ export const ItemPane = ({
             </span>
           );
         }
-        const [top, bottom] = specLayers(row, row.uomId === '' ? null : uomLabel(row.uomId));
+        /* 단위는 코드만(「MM」) — 「MM · 밀리미터」면 칸이 좁아 아래 한계 줄이 잘렸다(실데이터 2026-12-07). */
+        const unit = row.uomId === '' ? null : (uomLabel(row.uomId).split(' · ')[0] ?? null);
+        const [top, bottom] = specLayers(row, unit);
         return (
           <span className="inspection-standard-spec">
             {top}
@@ -379,7 +381,7 @@ export const ItemPane = ({
           ): Column<ItemDraft> => ({
             key,
             header,
-            width: '84px',
+            width: '88px',
             render: (row, rowIndex) =>
               input(row, rowIndex, key, header, { numeric: true, disabled: !isNumeric(row) }),
           });
@@ -402,13 +404,13 @@ export const ItemPane = ({
             {
               key: 'tolPlus',
               header: ti.tolPlus,
-              width: '72px',
+              width: '76px',
               render: (row, rowIndex) => derived(row, rowIndex, 'tolPlus', ti.tolPlus),
             },
             {
               key: 'tolMinus',
               header: ti.tolMinus,
-              width: '72px',
+              width: '76px',
               render: (row, rowIndex) => derived(row, rowIndex, 'tolMinus', ti.tolMinus),
             },
             numberCol('lowerLimit', t.fields.lowerLimit),

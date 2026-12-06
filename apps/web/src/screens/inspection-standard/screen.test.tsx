@@ -3073,7 +3073,7 @@ describe('InspectionStandardScreen — 검사 항목 조회', () => {
 
     await waitFor(() => {
       /* 규격 한 칸 두 층(시안 B) — 위 도면 표기 · 단위, 아래 한계. */
-      expect(within(itemPane()).getByText('10 ±1 EA · 개')).toBeInTheDocument();
+      expect(within(itemPane()).getByText('10 ±1 EA')).toBeInTheDocument();
     });
     expect(within(itemPane()).getByText('9~11')).toBeInTheDocument();
   });

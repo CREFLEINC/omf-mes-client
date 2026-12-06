@@ -1657,7 +1657,7 @@ h2:has(> .inspection-standard-dialog-title) {
  */
 /* 입력 칸 열 폭 합(항목 180 · 숫자 칸 · 판정 · 편집) + 순서 이동 열(96) — 항목 열 공용 최소 폭 규칙보다 무겁게 클래스를 겹친다. */
 .inspection-queue-table.inspection-standard-item-rows.is-editing table {
-  min-width: 980px;
+  min-width: 1020px;
 }
 
 .inspection-standard-item-rows.is-editing td {
@@ -1681,6 +1681,15 @@ h2:has(> .inspection-standard-dialog-title) {
 .inspection-standard-cell-input input {
   text-align: end;
   font-variant-numeric: tabular-nums;
+}
+
+/* 칸 안 여백을 줄인다 — DS 작은 칸의 좌우 12px 로는 72px 칸에 「28.35」 · 「0.15」가 잘렸다(실데이터 2026-12-07). */
+div.inspection-standard-cell-input > div {
+  padding-inline: 6px;
+}
+
+.inspection-standard-cell-input input {
+  padding-inline: 0;
 }
 
 .inspection-standard-item-rows td:nth-child(2) .inspection-standard-cell-input input {
