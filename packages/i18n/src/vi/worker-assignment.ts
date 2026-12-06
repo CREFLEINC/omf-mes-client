@@ -7,8 +7,8 @@ export const workerAssignment: Translated<typeof ko.workerAssignment> = {
   registration: {
     title: 'Đăng ký máy trạm',
     guide:
-      'Hãy quét mã QR token máy trạm được cấp từ Web quản trị bằng máy quét, hoặc bấm [Nhập tay] rồi dán token máy trạm đã sao chép.',
-    tokenLabel: 'Token máy trạm',
+      'Hãy quét mã QR của mã đăng ký được cấp từ Web quản trị bằng máy quét, hoặc bấm [Nhập tay] rồi dán mã đăng ký đã sao chép.',
+    tokenLabel: 'Mã đăng ký',
     paste: 'Dán',
     clear: 'Xóa nhập',
     verify: 'Đăng ký máy trạm',
@@ -31,26 +31,26 @@ export const workerAssignment: Translated<typeof ko.workerAssignment> = {
     retryPrepare: 'Chuẩn bị lại',
     storedFailure: {
       malformed:
-        'Token lưu trên máy trạm này không hợp lệ nên đã bị xóa. Hãy dán token nhận từ Web quản trị.',
+        'Mã đăng ký lưu trên máy trạm này không hợp lệ nên đã bị xóa. Hãy dán mã đăng ký nhận từ Web quản trị.',
       rejected:
-        'Token lưu trên máy trạm này không còn dùng được nên đã bị xóa. Hãy xin cấp lại token của máy trạm này trên Web quản trị rồi dán vào.',
+        'Mã đăng ký lưu trên máy trạm này không còn dùng được nên đã bị xóa. Hãy xin cấp lại mã đăng ký của máy trạm này trên Web quản trị rồi dán vào.',
       foreign:
-        'Token lưu trên máy trạm này là của máy trạm khác nên đã bị xóa. Hãy dán token đúng của máy trạm này.',
+        'Mã đăng ký lưu trên máy trạm này là của máy trạm khác nên đã bị xóa. Hãy dán mã đăng ký đúng của máy trạm này.',
       wrongType:
-        'Token lưu trên máy trạm này không dành cho máy trạm POP nên đã bị xóa. Hãy xin quản trị viên thông tin đăng ký phù hợp.',
+        'Mã đăng ký lưu trên máy trạm này không dành cho máy trạm POP nên đã bị xóa. Hãy xin quản trị viên thông tin đăng ký phù hợp.',
     },
     failure: {
       malformed:
-        'Giá trị token không hợp lệ. Hãy sao chép lại từ cửa sổ cấp token trên Web quản trị rồi dán vào.',
+        'Mã đăng ký không hợp lệ. Hãy sao chép lại từ cửa sổ cấp mã đăng ký trên Web quản trị rồi dán vào.',
       rejected:
-        'Token này không còn dùng được. Hãy xin cấp lại token của máy trạm này trên Web quản trị.',
+        'Mã đăng ký này không còn dùng được. Hãy xin cấp lại mã đăng ký của máy trạm này trên Web quản trị.',
       unreachable:
         'Không kết nối được máy chủ nên chưa kiểm tra được. Hãy kiểm tra kết nối rồi thử lại.',
-      foreign: 'Đây là token của máy trạm khác. Hãy xin quản trị viên token đúng của máy trạm này.',
+      foreign: 'Đây là mã đăng ký của máy trạm khác. Hãy xin quản trị viên mã đăng ký đúng của máy trạm này.',
       wrongType:
-        'Không phải token dành cho máy trạm POP. Hãy xin lại thông tin token từ quản trị viên.',
+        'Không phải mã đăng ký dành cho máy trạm POP. Hãy xin lại mã đăng ký từ quản trị viên.',
       offline: 'Chỉ đăng ký máy trạm được khi đang kết nối. Hãy kiểm tra kết nối rồi thử lại.',
-      noStore: 'Máy trạm này không lưu được token. Hãy báo người phụ trách lắp đặt.',
+      noStore: 'Máy trạm này không lưu được mã đăng ký. Hãy báo người phụ trách lắp đặt.',
       queueBlocked:
         'Còn {count} bản ghi chưa gửi lên máy chủ nên không đổi sang máy trạm khác được. Hãy khôi phục kết nối, chờ gửi xong rồi thử lại.',
     },

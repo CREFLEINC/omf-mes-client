@@ -148,7 +148,8 @@ export const terminalProcessMap = {
   },
 
   token: {
-    issue: '등록 토큰 발급',
+    /** 단말을 만들 때 이미 발급했다 — 상세의 이 단추는 다시 발급이다(omf-all-around#447). */
+    issue: '등록 코드 다시 발급',
     title: '단말 등록',
     lead: '등록할 기기에서 QR 코드를 스캔하세요.',
     imageLabel: '단말 등록용 코드 그림',
@@ -162,7 +163,7 @@ export const terminalProcessMap = {
     expiresAt: '만료 일시',
     noExpiry: '만료 없음',
     close: '닫기',
-    failed: '등록 토큰을 발급하지 못했습니다. 다시 시도해 주세요.',
+    failed: '등록 코드를 발급하지 못했습니다. 다시 시도해 주세요.',
     textOmitted: '복사한 코드는 기기의 등록 화면에 붙여넣으세요.',
   },
 
