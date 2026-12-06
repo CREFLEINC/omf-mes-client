@@ -10,7 +10,7 @@ import {
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 
 import { BoardFrame } from '../../patterns/board-frame';
 import { BoardTable } from '../../patterns/board-table';
@@ -32,7 +32,6 @@ import type {
   UnallocatedLine,
 } from './excess-types';
 import { LoadErrorBanner } from './load-error-banner';
-import { WORK_RECORD_PATH } from './lot-row';
 import { formatDate } from './period';
 import { formatQty, OneLine, orEmpty } from './receipt-status';
 
@@ -332,20 +331,6 @@ export const InboundExcessScreen = () => {
     },
   ];
 
-  /*
-   * 005 — 이 탭은 이전 데이터(`PER_RECEIPT`) 입하 줄만 다룬다(서버가 새 흐름 줄을 빼 준다). 새 흐름의 「P/O 없음」은
-   * W-01-16 에서 매칭한다 — 안내와 링크. 링크는 늘 둔다(이 탭은 세션 제공자 밖에서도 그려진다 — 권한이 없으면 W-01-16 이
-   * 막는다). 새 흐름 줄을 연결하려 하면 서버의 409 를 그대로 보인다.
-   */
-  const newFlowNotice = (
-    <p className="field-note">
-      {t.newFlowNotice}{' '}
-      <Link className="action-link-button" to={WORK_RECORD_PATH}>
-        {t.newFlowLink}
-      </Link>
-    </p>
-  );
-
   const listBody = (): ReactNode => {
     if (unlinked.isError) {
       return (
@@ -590,12 +575,12 @@ export const InboundExcessScreen = () => {
         list={{
           label: t.listTitle,
           count: unlinked.data?.page.total,
-          content: (
-            <>
-              {newFlowNotice}
-              {listBody()}
-            </>
-          ),
+          /*
+           * 005 — 이 탭은 이전 데이터(`PER_RECEIPT`) 입하 줄만 다룬다(서버가 새 흐름 줄을 빼 준다). 새 흐름 초과분은 옆 탭
+           * 「입하/입고 작업 기록」에서 연결한다 — 목록 위 안내 · 링크는 뺐다(사용자 결정 2026-12-06 안 A, 탭 막대에 바로 보인다).
+           * 새 흐름 줄을 연결하려 하면 서버의 409 를 그대로 보인다.
+           */
+          content: listBody(),
         }}
         detail={{ label: t.candidates.title, content: detailBody() }}
       />

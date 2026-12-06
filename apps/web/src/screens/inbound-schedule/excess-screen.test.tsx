@@ -321,13 +321,11 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
 });
 
 describe('FR-035 InboundExcessScreen — 초과분 탭은 이전 데이터만, 새 흐름은 W-01-16', () => {
-  it('FR-035 목록 위에 입하/입고 작업 기록(W-01-16) 링크를 보인다', async () => {
+  it('FR-035 목록 위에 안내 · 작업 기록 링크를 두지 않는다(사용자 결정 2026-12-06 안 A)', async () => {
     renderTab([excessListRoute([excessFixture()]), candidatesRoute([])]);
 
-    expect(await within(listPane()).findByRole('link', { name: te.newFlowLink })).toHaveAttribute(
-      'href',
-      '/logistics/inbound-work-record',
-    );
+    await within(listPane()).findByText(excessFixture().itemCode ?? '');
+    expect(within(listPane()).queryByRole('link')).toBeNull();
   });
 
   it('FR-035 새 흐름 줄을 연결하려다 서버가 409 로 막으면 그 사유를 그대로 보인다', async () => {
