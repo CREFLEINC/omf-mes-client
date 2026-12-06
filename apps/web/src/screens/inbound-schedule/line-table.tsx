@@ -336,7 +336,7 @@ export const LineTable = ({
       sortable: true,
       header: t.table.receiptStatus,
       align: 'center',
-      width: '92px',
+      width: '88px',
       /*
        * **지연 칩을 두지 않는다.** 납기는 발주 헤더의 값이라 한 발주의 라인은 모두 같이 늦다 — 줄마다
        * 되풀이하면 뜻 없이 칸만 먹는다. 지연은 왼쪽 표의 발주 줄이 말한다.
@@ -363,7 +363,7 @@ export const LineTable = ({
       key: 'lineNo',
       sortable: true,
       header: t.table.lineNo,
-      width: '48px',
+      width: '64px',
       align: 'end',
       render: (row) => (row.kind === 'line' ? row.line.lineNo : ''),
     },
@@ -371,7 +371,7 @@ export const LineTable = ({
       key: 'itemCode',
       sortable: true,
       header: t.table.itemCode,
-      width: '136px',
+      width: '112px',
       /* LOT 줄은 LOT 끝 번호 — 앞 칸(품목코드 · 수량 · 공급사)은 바로 위 라인 줄과 발주 머리에 있다. */
       render: (row) =>
         row.kind === 'line' ? (
@@ -417,7 +417,7 @@ export const LineTable = ({
       key: 'orderedQty',
       sortable: true,
       header: t.table.orderedQty,
-      width: '88px',
+      width: '100px',
       align: 'end',
       render: (row) => (row.kind === 'line' ? formatQty(row.line.orderedQty) : ''),
     },
@@ -425,7 +425,7 @@ export const LineTable = ({
       key: 'receivedQty',
       sortable: true,
       header: t.table.receivedQty,
-      width: '88px',
+      width: '100px',
       align: 'end',
       /*
        * LOT 줄은 이전 데이터면 이 발주로 온 몫(줄 전체는 근거 칸에 따로), 새 흐름이면 그 자재 관리 LOT 수량이다 — 입하 LOT 배정 몫은
@@ -438,7 +438,7 @@ export const LineTable = ({
       key: 'remainingQty',
       sortable: true,
       header: t.table.remainingQty,
-      width: '88px',
+      width: '100px',
       align: 'end',
       render: (row) => (row.kind === 'line' ? formatQty(row.line.remainingQty) : ''),
     },
@@ -465,14 +465,14 @@ export const LineTable = ({
       key: 'uomCode',
       sortable: true,
       header: t.table.uom,
-      width: '56px',
+      width: '64px',
       render: (row) => (row.kind === 'line' ? orEmpty(row.line.uomCode) : row.lot.uomCode),
     },
     {
       key: 'erpStorageLocationCode',
       sortable: true,
       header: t.table.storageLocation,
-      width: '184px',
+      width: '240px',
       /* LOT 줄 — 자리가 있으면(적치·임시 적치) 그 위치, 없으면 다음 할 일(서버가 정한 것만 · C-17) · 보류 사유 · 「불량」 칩. */
       render: (row) =>
         row.kind === 'line' ? (
@@ -558,8 +558,9 @@ export const LineTable = ({
             /*
              * `:v2` — LOT 줄 짜임이 바뀌어(2026-12-01 · 정리안 B) 앞 짜임에 맞춰 끌어 둔 폭을 버린다. 긴 LOT 줄을 보려고
              * 발주 수량 칸 등을 넓혀 둔 값이 남으면 표가 창보다 넓어 뒤쪽 칸이 화면 밖으로 밀린 채로 남는다.
+             * `:v3` — 열 폭을 값 길이에 맞춰 다시 잡아(사용자 지시 2026-12-06) 앞서 끌어 둔 폭을 버린다.
              */
-            widthKey="omf-mes:inbound-schedule:columns:lines:v2"
+            widthKey="omf-mes:inbound-schedule:columns:lines:v3"
             boxRef={tableBoxRef}
             columns={columns}
             rows={tableRows}

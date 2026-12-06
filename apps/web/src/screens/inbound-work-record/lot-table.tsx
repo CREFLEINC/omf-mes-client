@@ -95,25 +95,24 @@ export const LotTable = ({
     {
       key: 'inboundLot',
       header: tl.columns.inboundLot,
-      width: '172px',
+      width: '168px',
       render: (lot) => <span className="iwr-code">{lot.inboundLotNo}</span>,
     },
     {
       key: 'supplier',
       header: tl.columns.supplier,
-      width: '128px',
+      width: '160px',
       render: (lot) => <OneLine text={lot.supplierName} />,
     },
     {
       key: 'itemCode',
       header: tl.columns.itemCode,
-      width: '136px',
+      width: '128px',
       render: (lot) => <span className="iwr-code">{lot.itemCode}</span>,
     },
     {
       key: 'itemName',
       header: tl.columns.itemName,
-      width: '176px',
       render: (lot) => (
         <span className="iwr-item">
           <OneLine text={lot.itemName} />
@@ -166,7 +165,7 @@ export const LotTable = ({
       key: 'last',
       align: 'center',
       header: lastHead(view),
-      width: '136px',
+      width: '168px',
       render: (lot) => lastCell(view, lot),
     },
   ];
@@ -175,7 +174,8 @@ export const LotTable = ({
     <BoardTable
       label={tl.label}
       className="iwr-lot-board"
-      widthKey="omf-mes:inbound-work-record:columns:lots"
+      /* `:v2` — 열 폭을 값 길이에 맞춰 다시 잡아(사용자 지시 2026-12-06) 앞서 끌어 둔 폭을 버린다. */
+      widthKey="omf-mes:inbound-work-record:columns:lots:v2"
       minWidth="82rem"
       columns={columns}
       rows={[...rows]}

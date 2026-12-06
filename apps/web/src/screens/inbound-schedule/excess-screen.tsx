@@ -219,13 +219,13 @@ export const InboundExcessScreen = () => {
       key: 'receiptDate',
       header: t.table.receiptDate,
       align: 'center',
-      width: '104px',
+      width: '100px',
       render: receiptDateOf,
     },
     {
       key: 'supplier',
       header: t.table.supplier,
-      width: '144px',
+      width: '160px',
       render: (row) => <OneLine text={orEmpty(row.supplierName)} />,
     },
     /*
@@ -256,7 +256,7 @@ export const InboundExcessScreen = () => {
     {
       key: 'excessQty',
       header: t.table.excessQty,
-      width: '112px',
+      width: '104px',
       align: 'end',
       render: (row) => <strong>{qtyWithUom(row.unallocatedQty, row.uomCode)}</strong>,
     },
@@ -292,21 +292,21 @@ export const InboundExcessScreen = () => {
     {
       key: 'itemCode',
       header: t.candidates.itemCode,
-      width: '144px',
+      width: '112px',
       render: () => <OneLine text={selectedExcess?.itemCode ?? orEmpty(null)} />,
     },
     {
       key: 'orderDate',
       header: t.candidates.orderDate,
       align: 'center',
-      width: '96px',
+      width: '100px',
       render: (row) => formatDate(row.orderDate),
     },
     {
       key: 'dueDate',
       header: t.candidates.dueDate,
       align: 'center',
-      width: '96px',
+      width: '100px',
       render: (row) =>
         row.expectedReceiptDate === null ? orEmpty(null) : formatDate(row.expectedReceiptDate),
     },
@@ -370,7 +370,8 @@ export const InboundExcessScreen = () => {
       <>
         <BoardTable
           label={t.listTitle}
-          widthKey="omf-mes:inbound-excess:columns:excess"
+          /* `:v2` — 열 폭을 값 길이에 맞춰 다시 잡아(사용자 지시 2026-12-06) 앞서 끌어 둔 폭을 버린다. */
+          widthKey="omf-mes:inbound-excess:columns:excess:v2"
           minWidth="720px"
           columns={excessColumns}
           rows={rows}
@@ -411,7 +412,8 @@ export const InboundExcessScreen = () => {
     return (
       <BoardTable
         label={t.candidates.title}
-        widthKey="omf-mes:inbound-excess:columns:candidates"
+        /* `:v2` — 열 폭을 값 길이에 맞춰 다시 잡아(사용자 지시 2026-12-06) 앞서 끌어 둔 폭을 버린다. */
+        widthKey="omf-mes:inbound-excess:columns:candidates:v2"
         minWidth="940px"
         columns={candidateColumns}
         rows={candidateRows}

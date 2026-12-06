@@ -105,7 +105,7 @@ export const OrderTable = ({
       sortable: true,
       header: t.table.receiptStatus,
       align: 'center',
-      width: '64px',
+      width: '72px',
       render: (row) => (
         <OrderStateCell code={row.receiptStatusCode} overdue={isOrderOverdue(row, today)} />
       ),
@@ -115,7 +115,7 @@ export const OrderTable = ({
       sortable: true,
       header: t.table.expectedReceiptDate,
       align: 'center',
-      width: '104px',
+      width: '100px',
       render: (row) =>
         row.expectedReceiptDate == null ? t.values.noDueDate : formatDate(row.expectedReceiptDate),
     },
@@ -123,7 +123,7 @@ export const OrderTable = ({
       key: 'purchaseOrderNo',
       sortable: true,
       header: t.table.purchaseOrderNo,
-      width: '120px',
+      width: '104px',
       /* 고르는 단추 자리(`BoardTable` 의 `pick`). 고른 줄은 `aria-current` 로 알리고 줄 배경이 따라간다(app.css). */
       render: (row) => row.purchaseOrderNo,
     },
@@ -133,7 +133,7 @@ export const OrderTable = ({
       sortable: true,
       header: t.table.progress,
       align: 'center',
-      width: '132px',
+      width: '96px',
       render: (row) => <ProgressCell row={row} />,
     },
     {
@@ -146,7 +146,7 @@ export const OrderTable = ({
       key: 'openLineCount',
       sortable: true,
       header: t.table.openLines,
-      width: '96px',
+      width: '112px',
       align: 'end',
       render: (row) =>
         typeof row.openLineCount === 'number' && typeof row.lineCount === 'number'
@@ -158,7 +158,7 @@ export const OrderTable = ({
       sortable: true,
       header: t.table.orderDate,
       align: 'center',
-      width: '104px',
+      width: '100px',
       render: (row) => formatDate(row.orderDate),
     },
   ];
@@ -214,7 +214,8 @@ export const OrderTable = ({
     <BoardTable
       label={t.panes.orders}
       className="po-board-orders"
-      widthKey="omf-mes:inbound-schedule:columns:orders"
+      /* `:v2` — 열 폭을 값 길이에 맞춰 다시 잡아(사용자 지시 2026-12-06) 앞서 끌어 둔 폭을 버린다. */
+      widthKey="omf-mes:inbound-schedule:columns:orders:v2"
       columns={columns}
       rows={rows}
       getRowId={(row) => String(row.purchaseOrderId)}
