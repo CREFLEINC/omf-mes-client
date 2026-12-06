@@ -9,10 +9,21 @@ export const materialIssueRequest = {
   title: '추가 출고 요청',
   breadcrumbRoot: '구매 / 자재 관리',
   panes: {
+    detail: '요청 작성',
+    search: '조회 조건',
+    workOrders: 'W/O 목록',
     target: '대상 W/O',
     lines: '요청 품목',
     reason: '사유',
     result: '요청 발행',
+  },
+  /** 왼쪽 W/O 목록 · 상세 머리 표의 열 이름. */
+  columns: {
+    workOrderNo: 'W/O 번호',
+    itemCode: '품목코드',
+    operation: '공정',
+    orderQty: '지시수량',
+    type: '유형',
   },
   formFields: {
     workOrderSearch: 'W/O 검색',
@@ -106,14 +117,13 @@ export const materialIssueRequest = {
     shortage: 'BOM 소요량을 불러오는 중',
   },
   empty: {
-    noWorkOrderTitle: '먼저 대상 W/O 를 고르세요',
-    noWorkOrderDescription: 'W/O 를 골라야 요청 품목과 사유를 적을 수 있습니다.',
+    noWorkOrderTitle: 'W/O 를 고르세요',
+    noWorkOrderDescription: '왼쪽 목록에서 W/O 를 누르면 요청 품목과 사유를 적을 수 있습니다.',
     noWorkOrderOption: '검색 결과가 없습니다.',
     noLinesTitle: '요청할 품목이 없습니다',
     noLinesDescription: 'BOM 소요량을 불러오거나 품목을 직접 추가하세요.',
   },
-  notes: {
-  },
+  notes: {},
   result: {
     title: '출고 요청을 발행했습니다',
     issueRequestNo: (no: string): string => `요청번호: ${no}`,

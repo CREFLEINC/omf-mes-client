@@ -48,19 +48,13 @@ const confirmPublish = async (user: ReturnType<typeof userEvent.setup>): Promise
  */
 
 const WORK_ORDER = workOrderFixtures[0]!;
-const WORK_ORDER_LABEL = t.values.workOrderOption(
-  WORK_ORDER.workOrderNo,
-  WORK_ORDER.routingOperationName ?? '',
-  WORK_ORDER.itemCode ?? '',
-);
+/* 왼쪽 W/O 목록 줄의 단추 이름 — W/O 번호(입고 관리 짜임 · 2026-12-06). */
+const WORK_ORDER_LABEL = WORK_ORDER.workOrderNo;
 
 /** 옮겨 갈 대상. 다른 작업지시도 선택할 수 있다. */
 const SECOND_WORK_ORDER = workOrderFixtures[1]!;
-const SECOND_WORK_ORDER_LABEL = t.values.workOrderOption(
-  SECOND_WORK_ORDER.workOrderNo,
-  SECOND_WORK_ORDER.routingOperationName ?? '',
-  SECOND_WORK_ORDER.itemCode ?? '',
-);
+/* 왼쪽 W/O 목록 줄의 단추 이름 — W/O 번호(입고 관리 짜임 · 2026-12-06). */
+const SECOND_WORK_ORDER_LABEL = SECOND_WORK_ORDER.workOrderNo;
 
 const pageOf = (items: readonly unknown[]) => ({
   page: 1,
@@ -164,8 +158,7 @@ type User = ReturnType<typeof userEvent.setup>;
 
 /** ① 대상 W/O — 기존 위치 출고 방식에서는 창고·도착 위치를 직접 고른다. */
 const selectWorkOrder = async (user: User): Promise<void> => {
-  await user.click(await screen.findByLabelText(t.formFields.workOrder));
-  await user.click(await screen.findByRole('option', { name: WORK_ORDER_LABEL }));
+  await user.click(await screen.findByRole('button', { name: WORK_ORDER_LABEL }));
 
   await user.click(screen.getByLabelText(t.formFields.warehouse));
   await user.click(await screen.findByRole('option', { name: /SAMPLE-WH-01/ }));
@@ -613,8 +606,7 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
     });
 
     /* 응답을 기다리지 않고 대상을 바꾼다. */
-    await user.click(screen.getByLabelText(t.formFields.workOrder));
-    await user.click(await screen.findByRole('option', { name: SECOND_WORK_ORDER_LABEL }));
+    await user.click(await screen.findByRole('button', { name: SECOND_WORK_ORDER_LABEL }));
 
     releaseFirstLoad();
     await settle();
@@ -673,8 +665,7 @@ describe('BOM 유래 줄의 품목 이름 — 품목 목록 한 쪽에 없어도
         route.match(listRequest)
           ? {
               ...route,
-              respond: () =>
-                jsonResponse({ items: [], page: { page: 1, size: 50, total: 5000 } }),
+              respond: () => jsonResponse({ items: [], page: { page: 1, size: 50, total: 5000 } }),
             }
           : route,
       ),
@@ -697,9 +688,14 @@ describe('BOM 유래 줄의 품목 이름 — 품목 목록 한 쪽에 없어도
 
 it('대상을 바꾸면 앞 작업지시에서 직접 고른 도착 위치를 비운다', async () => {
   const user = userEvent.setup();
-  renderWithProviders(<MaterialIssueRequestScreen />, { fetch: createStubFetch(routesFor({ keys: [] })) });
+  renderWithProviders(<MaterialIssueRequestScreen />, {
+    fetch: createStubFetch(routesFor({ keys: [] })),
+  });
   await selectWorkOrder(user);
-  await user.click(screen.getByLabelText(t.formFields.workOrder));
-  await user.click(await screen.findByRole('option', { name: SECOND_WORK_ORDER_LABEL }));
-  await waitFor(() => expect(screen.getByLabelText(t.formFields.destinationLocation)).not.toHaveTextContent('SAMPLE-LOC-01'));
+  await user.click(await screen.findByRole('button', { name: SECOND_WORK_ORDER_LABEL }));
+  await waitFor(() =>
+    expect(screen.getByLabelText(t.formFields.destinationLocation)).not.toHaveTextContent(
+      'SAMPLE-LOC-01',
+    ),
+  );
 });

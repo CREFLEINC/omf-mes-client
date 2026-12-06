@@ -50993,3 +50993,37 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   font: var(--type-title-sm);
   letter-spacing: var(--type-title-sm-tracking);
 }
+
+/*
+ * 추가 출고 요청 상세 — 입고 관리 상세처럼 한 상자(사용자 지시 2026-12-06): W/O 머리 표 · 요청 위치 · 일시 · 요청 품목 · 사유와
+ * [요청 발행]이 한 상자 안에 이어진다. 안쪽 구획의 테두리 · 바탕은 걷고 구획 사이는 옅은 선 하나로 가른다.
+ */
+.material-issue-request-detail {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.material-issue-request-detail .material-issue-request-pane,
+.material-issue-request-detail .material-issue-request-footer {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.material-issue-request-detail > .material-issue-request-pane,
+.material-issue-request-detail > .material-issue-request-footer {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--outline-variant);
+}
+
+.material-issue-request-detail .material-issue-request-target .filter-bar {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.material-issue-request-wo-list td {
+  white-space: nowrap;
+}

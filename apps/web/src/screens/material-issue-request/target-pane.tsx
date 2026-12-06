@@ -1,4 +1,4 @@
-import { Chip, DatePicker, SearchInput, TextField } from '@crefle/web-ui';
+import { Button, DatePicker, SearchInput, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
@@ -11,15 +11,6 @@ import type { SelectOption, WorkOrderView } from './types';
 const t = messages.materialIssueRequest;
 
 export interface TargetPaneProps {
-  /** 치고 있는 검색어. 확정(Enter·버튼)해야 요청이 나간다 */
-  searchDraft: string;
-  onChangeSearchDraft: (value: string) => void;
-  onSearch: (value: string) => void;
-  isSearching: boolean;
-  workOrderOptions: SelectOption[];
-  workOrderNote?: string;
-  workOrderId: string;
-  onSelectWorkOrder: (value: string) => void;
   warehouseOptions: SelectOption[];
   warehouseNote?: string;
   warehouseId: string;
@@ -51,7 +42,7 @@ export interface TargetPaneProps {
 }
 
 /**
- * 구획 ① — 대상 W/O 와 도착 위치.
+ * 상세의 요청 위치 · 일시 — 창고 · 도착 위치 · 필요 일자 · 시각. W/O 는 왼쪽 목록에서 고른다(입고 관리 짜임 · 사용자 지시 2026-12-06).
  *
  * ⭐ **창고칸이 스펙 §3 에 없는 칸이다.** `GET /mdm/locations` 가 `warehouseId` 를 필수로
  * 요구하므로 선택한 창고의 위치만 조회한다.
@@ -62,14 +53,6 @@ export interface TargetPaneProps {
  * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
  */
 export const TargetPane = ({
-  searchDraft,
-  onChangeSearchDraft,
-  onSearch,
-  isSearching,
-  workOrderOptions,
-  workOrderNote,
-  workOrderId,
-  onSelectWorkOrder,
   warehouseOptions,
   warehouseNote,
   warehouseId,
@@ -96,42 +79,8 @@ export const TargetPane = ({
      * 2026-12-04 「참고해서 compact 하게」). 구획 제목은 두지 않는다 — 칸 이름이 무엇을 고르는지 말한다. 고른 W/O 의 지시수량 ·
      * 유형은 요청 품목 머리에 보인다(`WorkOrderFacts`).
      */
-    <section
-      className="pane material-issue-request-pane material-issue-request-target filter-field-surface"
-      aria-label={t.panes.target}
-    >
+    <section className="material-issue-request-target" aria-label={t.panes.target}>
       <div className="material-issue-request-target-row">
-        {/* 두 묶음 — 넓은 창(1,920)에서는 한 줄, 1,728 에서는 「무엇을(W/O)」 「어디로 · 언제」 두 줄로 나뉜다. */}
-        <div className="filter-bar material-issue-request-target-group">
-          <div className="field-cell material-issue-request-wo-search">
-            <SearchInput
-              label={t.formFields.workOrderSearch}
-              placeholder={t.placeholders.workOrderSearch}
-              value={searchDraft}
-              loading={isSearching}
-              disabled={isLocked}
-              onChange={(event) => {
-                onChangeSearchDraft(event.target.value);
-              }}
-              onSearch={onSearch}
-              clearLabel={messages.common.clear}
-            />
-          </div>
-
-          <SelectField
-            required
-            className="material-issue-request-wo"
-            label={t.formFields.workOrder}
-            options={workOrderOptions}
-            value={workOrderId}
-            placeholder={t.placeholders.select}
-            note={workOrderNote}
-            error={headerErrors.workOrderId}
-            disabled={isLocked}
-            onChange={onSelectWorkOrder}
-          />
-        </div>
-
         <div className="filter-bar material-issue-request-target-group">
           {sourceWarehouse !== undefined && (
             <SelectField
@@ -215,25 +164,79 @@ export const TargetPane = ({
   );
 };
 
-export interface WorkOrderFactsProps {
+export interface WorkOrderHeadProps {
   workOrder: WorkOrderView;
   uomLookup: LookupResult;
 }
 
 /**
- * 고른 W/O 의 지시수량 · 유형 — 요청 품목 머리에 한 줄로 보인다(BOM 소요량이 지시수량에서 나온다).
- * 유형 글자는 서버가 준 그대로 보인다 — 값으로 분기하지 않는다(공유계약 G-2).
+ * 고른 W/O 머리 — 이름표 | 값 격자 표(입고 관리 발주 머리와 같은 모양 · 사용자 지시 2026-12-06). BOM 소요량이 지시수량에서
+ * 나오므로 지시수량을 함께 보인다. 유형 글자는 서버가 준 그대로 보인다 — 값으로 분기하지 않는다(공유계약 G-2).
  */
-export const WorkOrderFacts = ({ workOrder, uomLookup }: WorkOrderFactsProps) => (
-  <span className="material-issue-request-wo-facts">
-    <span>
-      {t.values.orderQty(
-        String(workOrder.orderQty),
-        lookupDisplayLabel(uomLookup, workOrder.uomId),
-      )}
-    </span>
-    <Chip variant="status" status="info" size="sm">
-      {t.values.workOrderType(workOrder.workOrderTypeCode)}
-    </Chip>
-  </span>
+export const WorkOrderHead = ({ workOrder, uomLookup }: WorkOrderHeadProps) => (
+  <div className="bom-parent-box inbound-head" role="group" aria-label={t.panes.target}>
+    <dl className="bom-parent-grid">
+      <div>
+        <dt>{t.columns.workOrderNo}</dt>
+        <dd>{workOrder.workOrderNo}</dd>
+      </div>
+      <div>
+        <dt>{t.columns.itemCode}</dt>
+        <dd>{workOrder.itemCode ?? t.values.empty}</dd>
+      </div>
+      <div>
+        <dt>{t.columns.operation}</dt>
+        <dd>{workOrder.routingOperationName ?? t.values.empty}</dd>
+      </div>
+      <div>
+        <dt>{t.columns.orderQty}</dt>
+        <dd>{`${String(workOrder.orderQty)} ${lookupDisplayLabel(uomLookup, workOrder.uomId)}`}</dd>
+      </div>
+      <div>
+        <dt>{t.columns.type}</dt>
+        <dd>{workOrder.workOrderTypeCode}</dd>
+      </div>
+    </dl>
+  </div>
+);
+
+export interface WorkOrderSearchProps {
+  searchDraft: string;
+  onChangeSearchDraft: (value: string) => void;
+  onSearch: (value: string) => void;
+  isSearching: boolean;
+  isLocked: boolean;
+}
+
+/** 조회 상자 — W/O 검색 칸 · [조회]. 확정(Enter · [조회])해야 요청이 나간다. */
+export const WorkOrderSearch = ({
+  searchDraft,
+  onChangeSearchDraft,
+  onSearch,
+  isSearching,
+  isLocked,
+}: WorkOrderSearchProps) => (
+  <div className="filter-bar">
+    <div className="field-cell material-issue-request-wo-search">
+      <SearchInput
+        label={t.formFields.workOrderSearch}
+        placeholder={t.placeholders.workOrderSearch}
+        value={searchDraft}
+        loading={isSearching}
+        disabled={isLocked}
+        onChange={(event) => {
+          onChangeSearchDraft(event.target.value);
+        }}
+        onSearch={onSearch}
+        clearLabel={messages.common.clear}
+      />
+    </div>
+    <div className="field-cell field-cell-unlabeled filter-actions-end">
+      <div className="filter-actions">
+        <Button disabled={isLocked} onClick={() => onSearch(searchDraft)}>
+          {messages.common.search}
+        </Button>
+      </div>
+    </div>
+  </div>
 );
