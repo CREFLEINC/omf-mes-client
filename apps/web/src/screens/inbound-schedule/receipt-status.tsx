@@ -86,16 +86,16 @@ export const orEmpty = (value: string | null | undefined): string =>
 
 export { OneLine } from '../../patterns/po-board';
 
-/** 발주 하나의 「누적 입하 / 발주 수량 단위」. 단위가 섞여 서버가 합계를 비우면 「—」(사용자 지시 2026-12-06). */
-export const receiptRatioOf = (order: {
-  receivedQtyTotal: number | null;
-  orderedQtyTotal: number | null;
-  uomCode: string | null;
+/**
+ * 발주 하나의 「입하 품목 수 / 전체 품목 수」(사용자 지시 2026-12-06 — 수량이 아니라 품목 수).
+ * 입하 품목은 다 들어온 라인이다 — 전체 라인(`lineCount`)에서 남은 라인(`openLineCount`, 덜 들어온 라인)을 뺀다.
+ * 취소된 발주는 남은 라인이 0 이라 다 들어온 것처럼 읽혀 「—」로 둔다.
+ */
+export const receiptLinesOf = (order: {
+  lineCount: number;
+  openLineCount: number;
+  receiptStatusCode: string;
 }): string =>
-  order.receivedQtyTotal === null || order.orderedQtyTotal === null || order.uomCode === null
+  order.receiptStatusCode === 'CANCELLED'
     ? t.values.empty
-    : t.values.qtyRatio(
-        formatQty(order.receivedQtyTotal),
-        formatQty(order.orderedQtyTotal),
-        order.uomCode,
-      );
+    : t.values.lineRatio(Math.max(0, order.lineCount - order.openLineCount), order.lineCount);

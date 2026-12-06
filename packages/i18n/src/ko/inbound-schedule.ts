@@ -70,8 +70,8 @@ export const inboundSchedule = {
     lineNo: 'No.',
     supplierCode: '공급사 코드',
     supplierName: '공급사명',
-    /** 누적 입하 수량 / 발주 수량(사용자 지시 2026-12-06 — 종전 「미입고 품목」 남은 라인 수). */
-    receiptQty: '입하',
+    /** 입하 품목 수 / 전체 품목 수(사용자 지시 2026-12-06 — 수량이 아니라 품목 수). */
+    receiptLines: '입하',
     itemCode: '품목코드',
     itemName: '품목명',
     orderedQty: '발주 수량',
@@ -164,9 +164,9 @@ export const inboundSchedule = {
     overdue: '지연',
     /** 납기가 없는 발주. 목록 맨 뒤로 간다. */
     noDueDate: '납기 없음',
-    /** 누적 입하 수량 / 발주 수량 + 단위. */
-    qtyRatio: (received: string, ordered: string, uom: string): string =>
-      `${received} / ${ordered} ${uom}`,
+    /** 입하 품목 수 / 전체 품목 수. */
+    lineRatio: (received: number, total: number): string =>
+      `${String(received)} / ${String(total)}`,
     /** 오른쪽 표 제목 — 고른 발주와 공급사. */
     linesOf: (purchaseOrderNo: string, supplierName: string): string =>
       `${purchaseOrderNo} · ${supplierName}`,

@@ -26,7 +26,7 @@ import {
 } from './lot-row';
 import { shortLotNos } from './lot-short-no';
 import { formatDate } from './period';
-import { formatQty, OneLine, orEmpty, ReceiptStatusCell, receiptRatioOf } from './receipt-status';
+import { formatQty, OneLine, orEmpty, ReceiptStatusCell, receiptLinesOf } from './receipt-status';
 import {
   inboundLotShares,
   lineTableRowId,
@@ -530,8 +530,8 @@ export const LineTable = ({
           </div>
           <div>
             {/* 왼쪽 목록의 「입하」 칸과 같은 값(사용자 지시 2026-12-06). */}
-            <dt>{t.table.receiptQty}</dt>
-            <dd>{receiptRatioOf(order)}</dd>
+            <dt>{t.table.receiptLines}</dt>
+            <dd>{receiptLinesOf(order)}</dd>
           </div>
           <OrderProgress order={order} />
         </dl>
