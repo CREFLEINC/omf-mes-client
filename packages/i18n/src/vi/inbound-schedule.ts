@@ -142,6 +142,14 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     listCollapse: 'Thu gọn danh sách phần vượt',
     listExpand: 'Mở rộng danh sách phần vượt',
     listTitle: 'Phần vượt chưa liên kết',
+    filters: {
+      label: 'Điều kiện tra cứu',
+      supplier: 'Nhà cung cấp',
+      supplierAll: 'Tất cả',
+      itemCode: 'Mã mặt hàng',
+      itemCodePlaceholder: 'Nhập mã mặt hàng',
+      empty: 'Không có phần vượt phù hợp điều kiện',
+    },
     table: {
       receiptNo: 'Số nhập hàng',
       receiptDate: 'Ngày nhập hàng',

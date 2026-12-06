@@ -40099,6 +40099,19 @@ body:has(
   font-size: 13px;
 }
 
+/* 초과분 발주 연결 조회 줄 — 입하/입고 작업 기록과 같은 폭(사용자 지시 2026-12-06). */
+.excess-filter-bar > .field-cell.excess-filter-supplier {
+  --reference-select-width: 16rem;
+}
+.excess-filter-bar > .excess-filter-item {
+  flex: 0 0 17.5rem;
+  width: 17.5rem;
+  min-width: 0;
+}
+.excess-filter-bar > .excess-filter-item input::placeholder {
+  font-size: 13px;
+}
+
 .iwr-table tr.is-clickable {
   cursor: pointer;
 }

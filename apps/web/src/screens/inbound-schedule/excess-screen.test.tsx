@@ -9,7 +9,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import { InboundExcessScreen } from './excess-screen';
+import { filterExcesses, InboundExcessScreen } from './excess-screen';
 import type { UnallocatedLine } from './excess-types';
 import { candidateFixture, excessFixture } from './fixtures';
 
@@ -359,5 +359,24 @@ describe('FR-035 InboundExcessScreen — 초과분 탭은 이전 데이터만, �
     expect(
       await within(detailPane()).findByText('합성 사유 — W-01-16 에서 조정하세요'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('filterExcesses — 조회 조건(공급사 · 품목코드)', () => {
+  const rows = [
+    excessFixture({ inboundReceiptLineId: 1, supplierId: 10, itemCode: 'AB-100' }),
+    excessFixture({ inboundReceiptLineId: 2, supplierId: 20, itemCode: 'AB-200' }),
+    excessFixture({ inboundReceiptLineId: 3, supplierId: 10, itemCode: 'cd-300' }),
+  ];
+  const ids = (filtered: UnallocatedLine[]) => filtered.map((row) => row.inboundReceiptLineId);
+
+  it('빈 조건이면 모두, 공급사는 번호가 같은 줄만', () => {
+    expect(ids(filterExcesses(rows, { supplier: '', itemCode: '' }))).toEqual([1, 2, 3]);
+    expect(ids(filterExcesses(rows, { supplier: '10', itemCode: '' }))).toEqual([1, 3]);
+  });
+
+  it('품목코드는 일부만 쳐도, 대소문자 없이 걸리고 공급사와 함께 걸린다', () => {
+    expect(ids(filterExcesses(rows, { supplier: '', itemCode: ' CD ' }))).toEqual([3]);
+    expect(ids(filterExcesses(rows, { supplier: '20', itemCode: 'ab' }))).toEqual([2]);
   });
 });

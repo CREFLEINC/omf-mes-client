@@ -5,10 +5,12 @@ import {
   type Column,
   Dialog,
   EmptyState,
+  Icon,
   SkeletonText,
+  TextField,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -18,6 +20,7 @@ import { InfoCodeName, InfoFacts, InfoLines } from '../../patterns/info-facts';
 import { SaveErrorBanner } from '../../patterns/master';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
+import { Select } from '../../patterns/select';
 import { readExcessEntry } from './excess-entry';
 import {
   EXCESS_PAGE_SIZE,
@@ -39,6 +42,28 @@ const t = messages.inboundSchedule.excess;
 
 const NO_EXCESSES: UnallocatedLine[] = [];
 const NO_CANDIDATES: ExcessCandidate[] = [];
+
+/** 조회 조건 — 공급사(`supplierId` 문자열, 빈 값 = 전체) · 품목코드(일부만 쳐도 걸린다). */
+interface ExcessFilters {
+  supplier: string;
+  itemCode: string;
+}
+
+const NO_FILTERS: ExcessFilters = { supplier: '', itemCode: '' };
+
+/** 걸린 조건에 맞는 초과분만 — 목록은 한 번에 다 받으니(최대 200줄) 화면에서 거른다. */
+export const filterExcesses = (
+  rows: readonly UnallocatedLine[],
+  filters: ExcessFilters,
+): UnallocatedLine[] => {
+  const needle = filters.itemCode.trim().toLocaleLowerCase('ko-KR');
+
+  return rows.filter(
+    (row) =>
+      (filters.supplier === '' || String(row.supplierId) === filters.supplier) &&
+      (needle === '' || row.itemCode.toLocaleLowerCase('ko-KR').includes(needle)),
+  );
+};
 
 /** 입하 시각(오프셋 있음) → 공장 날짜 `yyyy.mm.dd`. */
 const receiptDateOf = (excess: UnallocatedLine): string => {
@@ -96,9 +121,20 @@ export const InboundExcessScreen = () => {
   /** [연결]을 누르면 확인 팝업이 먼저 뜬다 — 팝업의 [연결]이 기존 연결 호출을 그대로 부른다(사용자 지시 2026-11-27). */
   const [asking, setAsking] = useState(false);
   const confirmId = useId();
+  const supplierFieldId = useId();
+  const itemCodeFieldId = useId();
+  /* 칸에 친 값(draft)과 걸린 조건(applied) — [조회]를 눌러야 걸린다(입하/입고 작업 기록 탭과 같다). */
+  const [draft, setDraft] = useState<ExcessFilters>(NO_FILTERS);
+  const [applied, setApplied] = useState<ExcessFilters>(NO_FILTERS);
 
   const unlinked = useUnallocatedLines({ size: EXCESS_PAGE_SIZE });
-  const rows = orderExcesses(unlinked.data?.items ?? NO_EXCESSES, entry.receiptNo);
+  const allRows = orderExcesses(unlinked.data?.items ?? NO_EXCESSES, entry.receiptNo);
+  const rows = filterExcesses(allRows, applied);
+  const isFiltered = applied.supplier !== '' || applied.itemCode.trim() !== '';
+  /* 공급사 선택지 — 초과분이 남은 공급사만. */
+  const suppliers = [
+    ...new Map(allRows.map((row) => [row.supplierId, row] as const)).values(),
+  ].sort((left, right) => left.supplierName.localeCompare(right.supplierName, 'ko'));
 
   const selectedExcess = rows.find((row) => row.inboundReceiptLineId === selectedExcessId) ?? null;
   const candidates = useExcessCandidates(selectedExcess?.inboundReceiptLineId ?? null);
@@ -331,6 +367,57 @@ export const InboundExcessScreen = () => {
     },
   ];
 
+  /* [조회] — 친 조건을 걸고 목록을 다시 받는다(그사이 생긴 초과분이 보이게). 고른 초과분이 걸러져 빠지면 고르기를 푼다. */
+  const search = (event: FormEvent): void => {
+    event.preventDefault();
+    setApplied(draft);
+    void unlinked.refetch();
+    if (selectedExcess !== null && filterExcesses([selectedExcess], draft).length === 0)
+      unpickExcess();
+  };
+
+  const filters = (
+    <form className="filter-bar excess-filter-bar" onSubmit={search}>
+      <div className="field-cell excess-filter-supplier">
+        <label className="field-label" htmlFor={supplierFieldId}>
+          {t.filters.supplier}
+        </label>
+        <Select
+          id={supplierFieldId}
+          fitValue
+          value={draft.supplier}
+          options={[
+            { value: '', label: t.filters.supplierAll },
+            ...suppliers.map((row) => ({
+              value: String(row.supplierId),
+              label: `${row.supplierName} ${row.supplierCode}`,
+            })),
+          ]}
+          onChange={(value) => setDraft((prev) => ({ ...prev, supplier: value ?? '' }))}
+        />
+      </div>
+      <div className="field-cell excess-filter-item">
+        <label className="field-label" htmlFor={itemCodeFieldId}>
+          {t.filters.itemCode}
+        </label>
+        <TextField
+          id={itemCodeFieldId}
+          leadingIcon={<Icon name="search" size={18} />}
+          fullWidth
+          placeholder={t.filters.itemCodePlaceholder}
+          type="search"
+          value={draft.itemCode}
+          onChange={(event) => setDraft((prev) => ({ ...prev, itemCode: event.target.value }))}
+        />
+      </div>
+      <div className="field-cell field-cell-unlabeled filter-actions-end">
+        <div className="filter-actions">
+          <Button type="submit">{messages.common.search}</Button>
+        </div>
+      </div>
+    </form>
+  );
+
   const listBody = (): ReactNode => {
     if (unlinked.isError) {
       return (
@@ -368,7 +455,7 @@ export const InboundExcessScreen = () => {
             onPick: pickExcess,
             onUnpick: unpickExcess,
           }}
-          empty={<EmptyState size="sm" title={t.emptyTitle} />}
+          empty={<EmptyState size="sm" title={isFiltered ? t.filters.empty : t.emptyTitle} />}
         />
         {total > rows.length && <p className="field-note">{t.truncated(rows.length, total)}</p>}
       </>
@@ -572,9 +659,18 @@ export const InboundExcessScreen = () => {
         /* 왼쪽 표의 고정 폭(576px) + 품목 칸이 1920 폭에서 다 보이게 — 오른쪽은 후보 표가 가로로 넘긴다. */
         initialRatio={0.55}
         splitter={{ label: t.splitter, collapseLabel: t.listCollapse, expandLabel: t.listExpand }}
+        above={{
+          label: t.filters.label,
+          content: <div className="pane po-board-filter">{filters}</div>,
+        }}
         list={{
           label: t.listTitle,
-          count: unlinked.data?.page.total,
+          count:
+            unlinked.data === undefined
+              ? undefined
+              : isFiltered
+                ? rows.length
+                : unlinked.data.page.total,
           /*
            * 005 — 이 탭은 이전 데이터(`PER_RECEIPT`) 입하 줄만 다룬다(서버가 새 흐름 줄을 빼 준다). 새 흐름 초과분은 옆 탭
            * 「입하/입고 작업 기록」에서 연결한다 — 목록 위 안내 · 링크는 뺐다(사용자 결정 2026-12-06 안 A, 탭 막대에 바로 보인다).
