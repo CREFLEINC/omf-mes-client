@@ -3979,6 +3979,37 @@
   font-size: 14px;
 }
 
+/*
+ * 1024 폭에서 판 가운데가 400 남짓이다(omf-all-around#436) — 잘라 내지 않고 줄을 바꾼다.
+ * - 규격 타일: 「프린터 설정 따르기 (100 × 50 mm)」를 말줄임 대신 두 줄로.
+ * - 크기 칸: 칸이 150 보다 좁아지면 한 줄에 둘씩 — 세 칸이 한 줄이면 단위 「mm」가 판 밖으로 나가고
+ *   「이형지 가로폭」 이름이 두 줄이 된다.
+ * - 지금 쓰는 값: 값과 출처(「이 창에서 정함」 · 「이형지 100 mm」)는 덩이째 넘긴다 — 「보정 0 / mm」처럼
+ *   숫자와 단위가 갈리지 않게(단위 붙여 쓰기는 i18n `labelMedia.mm`). 「저장한 값 지우기」는 자리가 모자라면 아래로.
+ */
+.pop-label-media .pu-tile {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.pop-label-media__row:not(.is-pairs) {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.pop-label-media__current {
+  flex-wrap: wrap;
+}
+
+.pop-label-media__current > .pu-kv {
+  flex: 1 1 300px;
+}
+
+.pop-label-media__source {
+  display: inline-block;
+  white-space: nowrap;
+}
+
 /* 1024 폭 — 갱신 시각 · [종료]가 더해져 단말·설비 칩이 다 줄지 않게 맨 위 줄 단추 여백을 줄인다(#295). */
 @media (max-width: 1180px) {
   .pop-nav-top {

@@ -4,7 +4,11 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { LabelSettings } from '../patterns/pop-label-media';
-import { VIRTUAL_LABEL_MEDIA_KEY, createVirtualLabelMedia } from './pop-virtual-label-media';
+import {
+  VIRTUAL_LABEL_MEDIA_KEY,
+  applyVirtualLabelMedia,
+  createVirtualLabelMedia,
+} from './pop-virtual-label-media';
 
 const memoryStorage = () => {
   const map = new Map<string, string>();
@@ -129,7 +133,61 @@ describe('개발용 가상 라벨지 통로(omf-all-around#430)', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/app/pop-main.tsx'), 'utf8');
     const virtualShell = source.slice(source.indexOf('function virtualPrinterShell()'));
 
-    expect(virtualShell).toMatch(/labelMedia: createVirtualLabelMedia\(/);
+    expect(virtualShell).toMatch(/const labelMedia = createVirtualLabelMedia\(/);
+    expect(virtualShell).toMatch(/^    labelMedia,$/mu);
+    /* 견본(tspl)은 설치본처럼 용지 줄을 갈아 끼운 뒤 연다(omf-all-around#436). */
+    expect(virtualShell).toMatch(/applyVirtualLabelMedia\(/);
     expect(source).toMatch(/import\.meta\.env\.DEV && window\.pop === undefined/);
+  });
+});
+
+describe('applyVirtualLabelMedia — 설치본 셸 applyLabelMedia 와 같은 머리말(omf-all-around#436)', () => {
+  const media = {
+    widthMm: 100,
+    heightMm: 50,
+    kind: 'gap' as const,
+    gapMm: 2,
+    offsetMm: 0,
+    speed: 3,
+    density: 10,
+    linerWidthMm: null,
+  };
+  const sample = [
+    'SIZE 80 mm,40 mm',
+    'GAP 2 mm,0 mm',
+    'CLS',
+    'TEXT 10,10,"3",0,1,1,"A"',
+    'PRINT 1',
+  ].join('\r\n');
+
+  it('고정 서식의 SIZE · GAP 을 걷고 저장 값으로 CLS 앞에 다시 세운다', () => {
+    expect(applyVirtualLabelMedia(sample, media).split('\r\n')).toEqual([
+      'SIZE 100 mm,50 mm',
+      'GAP 2 mm,0 mm',
+      'SPEED 3',
+      'DENSITY 10',
+      'DIRECTION 1',
+      'REFERENCE 0,0',
+      'CLS',
+      'TEXT 10,10,"3",0,1,1,"A"',
+      'PRINT 1',
+    ]);
+  });
+
+  it('이형지 폭이 있으면 SIZE 가로는 이형지 · 검은 표시는 BLINE · 연속지는 GAP 0', () => {
+    expect(applyVirtualLabelMedia(sample, { ...media, linerWidthMm: 102 })).toContain(
+      'SIZE 102 mm,50 mm',
+    );
+    expect(
+      applyVirtualLabelMedia(sample, { ...media, kind: 'bline', gapMm: 3, offsetMm: 1 }),
+    ).toContain('BLINE 3 mm,1 mm');
+    expect(applyVirtualLabelMedia(sample, { ...media, kind: 'continuous' })).toContain(
+      'GAP 0 mm,0 mm',
+    );
+  });
+
+  it('CLS 덩이가 둘이면 덩이마다 머리말을 세운다', () => {
+    const two = `${sample}\r\nCLS\r\nPRINT 1`;
+    expect(applyVirtualLabelMedia(two, media).match(/SIZE 100 mm,50 mm/gu)).toHaveLength(2);
   });
 });
