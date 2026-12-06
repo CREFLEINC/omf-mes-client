@@ -1205,8 +1205,17 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     listRoute(rows),
     ...lookupRoutes(),
   ];
+  /** 줄 글 + 접근 이름 — LOT 줄 번호는 화면에 「LOT 보기」로 적고 번호 전체는 접근 이름에 있다. */
+  const rowTextWithLabels = (row: HTMLElement): string =>
+    [
+      row.textContent ?? '',
+      ...Array.from(row.querySelectorAll('[aria-label]')).map(
+        (element) => element.getAttribute('aria-label') ?? '',
+      ),
+    ].join(' ');
+
   const lotRow = (lotNo: string): HTMLElement => {
-    const row = within(linesPane()).getByText(lotNo).closest('tr');
+    const row = within(linesPane()).getByLabelText(lotNo).closest('tr');
     if (row === null) throw new Error(`${lotNo} 줄이 없습니다`);
 
     return row;
@@ -1325,7 +1334,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
       '?po=7101',
     );
 
-    await screen.findByText('SAMPLE|LOT|0032');
+    await screen.findByLabelText('SAMPLE|LOT|0032');
     const pane = linesPane();
 
     expect(within(pane).queryByRole('checkbox')).toBeNull();
@@ -1343,7 +1352,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
       '?po=7101',
     );
 
-    await screen.findByText('SAMPLE|LOT|0031');
+    await screen.findByLabelText('SAMPLE|LOT|0031');
 
     expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.stage.code.COMPLETED);
     expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent('SAMPLE-B-02 · 합성 위치 나');
@@ -1359,22 +1368,19 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(lotRow('SAMPLE|LOT|0004')).not.toHaveTextContent(t.lot.mode.DESIGNATED);
   });
 
-  it('US1-5 일부만 적치된 입하 LOT 은 라인 몫 글에 「일부 입고 n/m」, 불합격 LOT 에는 「불량」 칩', async () => {
+  it('US1-5 품목 줄에는 품목명만(입하 LOT 몫 글 없음), 불합격 LOT 에는 「불량」 칩', async () => {
     renderScreen(
       progressRoutes(ROWS_WITH_STAGES, [...progressFixtures, ...DIRECT_LOTS]),
       '?po=7101',
     );
 
-    await screen.findByText('SAMPLE|LOT|0031');
+    await screen.findByLabelText('SAMPLE|LOT|0031');
     const line = within(linesPane()).getByText('SAMPLE-ITEM-01').closest('tr');
     if (line === null) throw new Error('라인 1 줄이 없습니다');
 
-    expect(line).toHaveTextContent(
-      t.lot.sharePartial(t.lot.shareAllocated('SAMPLE-IL-0001', '30', 'SAMPLE-EA'), 2, 3),
-    );
-    /* 하나도 적치하지 않은 입하 LOT 에는 붙이지 않는다. */
-    const line2 = within(linesPane()).getByText('SAMPLE-ITEM-02').closest('tr');
-    expect(line2).not.toHaveTextContent('일부 입고');
+    /* 품목명 옆 입하 LOT 몫 「{IL} · 매칭 {수량}」은 뺐다(사용자 지시 2026-12-06). */
+    expect(line).not.toHaveTextContent('SAMPLE-IL-0001');
+    expect(line).not.toHaveTextContent('일부 입고');
     expect(lotRow('SAMPLE|LOT|0034')).toHaveTextContent(t.lot.defective);
     expect(lotRow('SAMPLE|LOT|0031')).not.toHaveTextContent(t.lot.defective);
   });
@@ -1392,11 +1398,11 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
   it('라인 아래에 그 라인의 LOT 줄이 입하 순서로 서고, 단계 칩 · 근거 · 다음 할 일 · 적치 위치가 보인다', async () => {
     renderScreen(progressRoutes(), '?po=7101');
 
-    await screen.findByText('SAMPLE|LOT|0001');
+    await screen.findByLabelText('SAMPLE|LOT|0001');
 
     const pane = linesPane();
     const rows = within(pane).getAllByRole('row');
-    const texts = rows.map((row) => row.textContent ?? '');
+    const texts = rows.map(rowTextWithLabels);
     const indexOf = (needle: string): number => texts.findIndex((text) => text.includes(needle));
 
     /* 라인 1 → 그 LOT 넷(입하 일시 순) → 라인 2 → 그 LOT 하나. */
@@ -1461,34 +1467,34 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
   it('라인의 손잡이는 그 라인의 LOT 만, 머리의 손잡이는 전부를 접고 편다', async () => {
     const { user } = renderScreen(progressRoutes(), '?po=7101');
 
-    await screen.findByText('SAMPLE|LOT|0001');
+    await screen.findByLabelText('SAMPLE|LOT|0001');
     const pane = linesPane();
 
     await user.click(within(pane).getByRole('button', { name: t.actions.collapseLine(1) }));
-    expect(within(pane).queryByText('SAMPLE|LOT|0001')).toBeNull();
-    expect(within(pane).getByText('SAMPLE|LOT|0005')).toBeInTheDocument();
+    expect(within(pane).queryByLabelText('SAMPLE|LOT|0001')).toBeNull();
+    expect(within(pane).getByLabelText('SAMPLE|LOT|0005')).toBeInTheDocument();
     expect(within(pane).getByRole('button', { name: t.actions.expandLine(1) })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
 
     await user.click(within(pane).getByRole('button', { name: t.actions.collapseAll }));
-    expect(within(pane).queryByText('SAMPLE|LOT|0005')).toBeNull();
+    expect(within(pane).queryByLabelText('SAMPLE|LOT|0005')).toBeNull();
 
     await user.click(within(pane).getByRole('button', { name: t.actions.expandAll }));
-    expect(within(pane).getByText('SAMPLE|LOT|0001')).toBeInTheDocument();
-    expect(within(pane).getByText('SAMPLE|LOT|0005')).toBeInTheDocument();
+    expect(within(pane).getByLabelText('SAMPLE|LOT|0001')).toBeInTheDocument();
+    expect(within(pane).getByLabelText('SAMPLE|LOT|0005')).toBeInTheDocument();
   });
 
   it('라인 표의 머리칸을 누르면 오름 → 내림 → 해제로 정렬되고, LOT 줄은 제 라인을 따라간다', async () => {
     const { user } = renderScreen(progressRoutes(), '?po=7101');
 
-    await screen.findByText('SAMPLE|LOT|0001');
+    await screen.findByLabelText('SAMPLE|LOT|0001');
     const pane = linesPane();
     const order = (): string[] =>
       within(pane)
         .getAllByRole('row')
-        .map((row) => row.textContent ?? '')
+        .map(rowTextWithLabels)
         .flatMap((text) => {
           const hit = /SAMPLE-ITEM-0\d|SAMPLE\|LOT\|000\d/.exec(text);
 
@@ -1558,17 +1564,18 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(codes()).toEqual(['SAMPLE-ITEM-02', 'SAMPLE-ITEM-01']);
   });
 
-  it('LOT 줄은 LOT 번호를 품목코드 칸에, 입하일을 품목명 · 발주 수량 두 칸을 합친 칸에 낸다', async () => {
+  it('LOT 줄은 No. · 품목코드 두 칸을 합쳐 「LOT 보기」를, 품목명 · 발주 수량 두 칸을 합친 칸에 입하일을 낸다', async () => {
     renderScreen(progressRoutes(), '?po=7101');
 
-    await screen.findByText('SAMPLE|LOT|0001');
+    await screen.findByLabelText('SAMPLE|LOT|0001');
 
     const cells = Array.from(lotRow('SAMPLE|LOT|0001').querySelectorAll('td'));
-    const merged = cells.find((cell) => cell.colSpan === 2);
+    const [lotNoCell, merged] = cells.filter((cell) => cell.colSpan === 2);
 
+    expect(lotNoCell).toHaveTextContent(t.lot.viewLot);
     expect(merged).toHaveTextContent(t.lot.receivedOn('2026.10.20'));
     expect(merged).not.toHaveTextContent('SAMPLE|LOT|0001');
-    expect(cells.filter((cell) => cell.hidden)).toHaveLength(1);
+    expect(cells.filter((cell) => cell.hidden)).toHaveLength(2);
     expect(cells.filter((cell) => cell.colSpan > 2)).toHaveLength(0);
     /* 라인 줄은 합치지 않는다. */
     const lineRow = within(linesPane()).getByText('SAMPLE-ITEM-01').closest('tr');
@@ -1577,16 +1584,10 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     ).toBe(true);
   });
 
-  it('한 라인의 LOT 번호는 끝 일련번호로 줄여 적고, 겹치면 날짜를 앞에 붙인다', async () => {
+  it('LOT 줄은 번호 대신 「LOT 보기」를 적고, 번호 전체는 접근 이름에 남긴다', async () => {
     const lots = [
       lotProgress({ lotId: 7751, lotNo: 'SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0001' }),
       lotProgress({ lotId: 7752, lotNo: 'SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0002' }),
-      /* 다른 라인 — 그 라인 안에서만 갈리면 되므로 일련번호가 같아도 날짜를 붙이지 않는다. */
-      lotProgress({
-        lotId: 7753,
-        purchaseOrderLineId: 7302,
-        lotNo: 'SAMPLE-ITEM-02|20|261021|SAMPLE-SUP|0001',
-      }),
     ];
     renderScreen(progressRoutes(ROWS_WITH_STAGES, lots), '?po=7101');
 
@@ -1594,13 +1595,10 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
       'SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0001',
     );
 
-    expect(first).toHaveTextContent(t.lot.shortNo('0001'));
+    expect(first).toHaveTextContent(t.lot.viewLot);
     expect(
       within(linesPane()).getByLabelText('SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0002'),
-    ).toHaveTextContent(t.lot.shortNo('0002'));
-    expect(
-      within(linesPane()).getByLabelText('SAMPLE-ITEM-02|20|261021|SAMPLE-SUP|0001'),
-    ).toHaveTextContent(t.lot.shortNo('0001'));
+    ).toHaveTextContent(t.lot.viewLot);
     /* 번호 전체는 줄에 적지 않는다. */
     expect(within(linesPane()).queryByText('SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0001')).toBeNull();
   });
@@ -1614,7 +1612,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     });
     renderScreen(progressRoutes(ROWS_WITH_STAGES, [linked]), '?po=7101');
 
-    await screen.findByText('SAMPLE|LOT|0009');
+    await screen.findByLabelText('SAMPLE|LOT|0009');
 
     const shown = Array.from(lotRow('SAMPLE|LOT|0009').querySelectorAll('td'))
       .filter((cell) => !cell.hidden)
@@ -1629,7 +1627,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
   it('막대의 단추로 발주 목록을 왼쪽으로 완전히 접고 펴며, 접힘은 브라우저에 남는다', async () => {
     const { user } = renderScreen(progressRoutes(), '?po=7101');
 
-    await screen.findByText('SAMPLE|LOT|0001');
+    await screen.findByLabelText('SAMPLE|LOT|0001');
     const split = (): Element | null => document.querySelector('.po-board-split');
 
     await user.click(screen.getAllByRole('button', { name: t.listCollapse })[0]!);
@@ -1720,7 +1718,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
       '?lot=7703&post=7703',
     );
 
-    await screen.findByText('SAMPLE|LOT|0003');
+    await screen.findByLabelText('SAMPLE|LOT|0003');
     expect(screen.queryByRole('dialog')).toBeNull();
 
     const list = requestsTo(requests, LIST_PATH);
@@ -1748,7 +1746,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
       '?inboundLot=9001',
     );
 
-    await screen.findByText('SAMPLE|LOT|0032');
+    await screen.findByLabelText('SAMPLE|LOT|0032');
 
     const list = requestsTo(requests, LIST_PATH);
     expect(list).toHaveLength(1);

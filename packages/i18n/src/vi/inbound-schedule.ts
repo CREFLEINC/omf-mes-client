@@ -241,17 +241,12 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
       receiptNo: (inboundReceiptNo: string): string => `Số nhập hàng ${inboundReceiptNo}`,
       wholeQty: (qty: string, uom: string): string => `Tổng ${qty} ${uom}`,
     },
-    shortNo: (tail: string): string => `…${tail}`,
+    viewLot: 'Xem LOT',
     loading: 'Đang tải tiến độ nhập kho',
     loadFailed: 'Không tải được tiến độ nhập kho. Các dòng vẫn hiển thị như cũ.',
     package: (uom: string, count: string, qtyPerPackage: string): string =>
       `${uom} ${count} × ${qtyPerPackage}`,
     workRecordLink: 'Điều chỉnh khớp',
-    shareAllocated: (inboundLotNo: string, qty: string, uom: string): string =>
-      `${inboundLotNo} · khớp ${qty} ${uom}`,
-    shareReceiving: (inboundLotNo: string): string => `${inboundLotNo} · Đang nhập hàng`,
-    sharePartial: (share: string, received: number, total: number): string =>
-      `${share} · nhập kho một phần ${String(received)}/${String(total)}`, // ui-check-ignore: C-13 시안 확정 문구(009 W0109-After)
     defective: 'Lỗi',
     mode: {
       DESIGNATED: 'Vị trí chỉ định',
@@ -259,6 +254,5 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
       TEMPORARY: 'Cất tạm',
     },
     receiving: 'Đang nhập hàng',
-    shareSeparator: ', ',
   },
 };

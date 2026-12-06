@@ -337,8 +337,8 @@ export const inboundSchedule = {
       /** 입하 줄의 일부만 이 발주로 왔을 때(초과분 연결) — 수량 칸은 이 발주 몫이고, 라벨 · 검사는 이 전체에 한다. */
       wholeQty: (qty: string, uom: string): string => `전체 ${qty} ${uom}`,
     },
-    /** LOT 끝 번호 — 앞 칸을 줄였다는 표시를 붙인다(「…0001」). 번호 전체는 칸에 커서를 두면 뜬다. */
-    shortNo: (tail: string): string => `…${tail}`,
+    /** LOT 줄 번호 자리 — 커서를 올리면 번호 전체가 뜬다(사용자 지시 2026-12-06 — 끝 번호 「…0001」 대신). */
+    viewLot: 'LOT 보기',
     loading: '입고 진행을 불러오는 중',
     loadFailed: '입고 진행을 불러오지 못했습니다. 라인은 그대로 보입니다.',
     /** 자재 관리 LOT 의 패키징 「봉지 10 × 100」 — 단위 이름(없으면 코드) · 개수 × 개당 수량. */
@@ -346,13 +346,6 @@ export const inboundSchedule = {
       `${uom} ${count} × ${qtyPerPackage}`,
     /** 새 흐름 입하 LOT 의 매칭 조정은 W-01-16 에서 — 권한이 있을 때만 링크로 선다. */
     workRecordLink: '매칭 조정',
-    /** 라인의 입하 LOT 몫 — 마감한 입하 LOT 은 P/O 매칭 몫, 마감 전은 「입하 중」. */
-    shareAllocated: (inboundLotNo: string, qty: string, uom: string): string =>
-      `${inboundLotNo} · 매칭 ${qty} ${uom}`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-09.md)
-    shareReceiving: (inboundLotNo: string): string => `${inboundLotNo} · 입하 중`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-09.md)
-    /** 피처 009 — 입하 LOT 의 자재 관리 LOT 중 일부만 적치(입고)됐을 때 몫 글 뒤에(US1-5, 시안 W0109-After). */
-    sharePartial: (share: string, received: number, total: number): string =>
-      `${share} · 일부 입고 ${String(received)}/${String(total)}`, // ui-check-ignore: C-13 시안 확정 문구(009 W0109-After)
     /** 피처 009 — 불합격 LOT(불량창고로만 적치). */
     defective: '불량',
     /** 피처 009 — 적치 방식(입고 라인 putawayModeCode). 위치 칸의 칩. */
@@ -362,6 +355,5 @@ export const inboundSchedule = {
       TEMPORARY: '임시 적치',
     },
     receiving: '입하 중',
-    shareSeparator: ', ',
   },
 } as const;

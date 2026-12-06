@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 
 import { lotProgress, scheduleLine } from './fixtures';
 import {
-  inboundLotShareText,
   LotDetailCell,
   lotLocation,
   LotNoCell,
@@ -15,7 +14,7 @@ import {
   lotWholeQty,
   packageText,
 } from './lot-row';
-import { inboundLotShares, lotRowQtyOf } from './stage';
+import { lotRowQtyOf } from './stage';
 import type { InboundLotProgress } from './types';
 
 const t = messages.inboundSchedule;
@@ -176,50 +175,6 @@ describe('FR-035 W-01-09 LOT 줄 · 라인의 입하 LOT', () => {
 
     expect(screen.queryByRole('link')).toBeNull();
   });
-
-  it('FR-035 라인의 입하 LOT 몫 — 마감한 입하 LOT 은 매칭 수량, 마감 전은 「입하 중」', () => {
-    const line = scheduleLine({
-      receivingInboundLots: [
-        { inboundLotId: 9903, inboundLotNo: 'IL-20261112-0003', receivedQty: 40 },
-      ],
-    });
-    const lots = [
-      lotProgress({
-        inboundLotId: 9901,
-        inboundLotNo: 'IL-20261112-0001',
-        allocatedQty: 30,
-        receivedQty: 50,
-      }),
-      /* 같은 입하 LOT 의 둘째 자재 관리 LOT — 몫은 입하 LOT 단위라 한 번만 센다. */
-      lotProgress({
-        lotId: 7709,
-        inboundLotId: 9901,
-        inboundLotNo: 'IL-20261112-0001',
-        allocatedQty: 30,
-        receivedQty: 50,
-      }),
-      lotProgress({ lotId: 7710, inboundLotId: null, inboundLotNo: null }),
-    ];
-
-    expect(inboundLotShares(line, lots).map(inboundLotShareText)).toEqual([
-      t.lot.shareAllocated('IL-20261112-0001', '30', 'SAMPLE-EA'),
-      t.lot.shareReceiving('IL-20261112-0003'),
-    ]);
-  });
-
-  it('FR-035 같은 입하 LOT 이 매칭 몫과 입하 중에 다 오면 매칭 몫만 남긴다', () => {
-    const line = scheduleLine({
-      receivingInboundLots: [
-        { inboundLotId: 9901, inboundLotNo: 'IL-20261112-0001', receivedQty: 50 },
-      ],
-    });
-    const lots = [
-      lotProgress({ inboundLotId: 9901, inboundLotNo: 'IL-20261112-0001', allocatedQty: 30 }),
-    ];
-
-    expect(inboundLotShares(line, lots)).toHaveLength(1);
-    expect(inboundLotShares(line, lots)[0]?.kind).toBe('allocated');
-  });
 });
 
 /* omf-all-around#268 — 적치 위치도 다른 화면과 같은 「코드 · 별칭」 표기. */
@@ -256,22 +211,15 @@ describe('lotLocation — 적치 위치 표기', () => {
 });
 
 describe('LotNoCell — LOT 번호 칸', () => {
-  it('끝 번호가 있으면 「…0001」로 적고, 번호 전체는 접근 이름에 남긴다', () => {
+  it('「LOT 보기」로 적고, 번호 전체는 접근 이름에 남긴다', () => {
     render(
       createElement(LotNoCell, {
         lot: lotProgress({ lotNo: 'SAMPLE-ITEM|50000|261130|SAMPLE-SUP|0001' }),
-        shortNo: '0001',
       }),
     );
 
-    expect(screen.getByText(t.lot.shortNo('0001'))).toBeInTheDocument();
+    expect(screen.getByText(t.lot.viewLot)).toBeInTheDocument();
     expect(screen.getByLabelText('SAMPLE-ITEM|50000|261130|SAMPLE-SUP|0001')).toBeInTheDocument();
-  });
-
-  it('줄일 수 없는 번호는 전체를 적는다', () => {
-    render(createElement(LotNoCell, { lot: lotProgress({ lotNo: 'SAMPLE|LOT|0001' }) }));
-
-    expect(screen.getByText('SAMPLE|LOT|0001')).toBeInTheDocument();
   });
 
   it('라벨 미부착 줄은 번호 자리에 「라벨 미부착」', () => {

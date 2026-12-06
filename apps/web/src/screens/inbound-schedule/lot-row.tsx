@@ -8,14 +8,7 @@ import { locationOptionLabel } from '../../patterns/location-label';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { formatDate } from './period';
 import { formatQty, OneLine } from './receipt-status';
-import {
-  hasLot,
-  isMigratedInboundLot,
-  lotRowQtyOf,
-  stageGroupTone,
-  stageTone,
-  type InboundLotShare,
-} from './stage';
+import { hasLot, isMigratedInboundLot, lotRowQtyOf, stageGroupTone, stageTone } from './stage';
 import type { InboundLotProgress, InboundStageCode, InboundStageGroup } from './types';
 
 const t = messages.inboundSchedule;
@@ -114,43 +107,19 @@ export const packageText = (pkg: MaterialPackage): string =>
   t.lot.package(pkg.uomName ?? pkg.uomCode, formatQty(pkg.count), formatQty(pkg.qtyPerPackage));
 
 /**
- * 라인의 입하 LOT 몫 한 조각 — 「{IL} · 매칭 {수량} {단위}」 / 「{IL} · 입하 중」. 일부만 적치(입고)됐으면 「· 일부 입고 n/m」
- * 을 붙인다(피처 009 · US1-5) — 다 됐거나 하나도 안 됐으면 붙이지 않는다(단계 칩이 말한다).
+ * No. 칸(품목코드 칸까지 합침)의 LOT 줄 — 「LOT 보기」(사용자 지시 2026-12-06 — 끝 번호 「…0001」 대신). 커서를 올리면 바로
+ * 번호 전체가 뜬다. 라벨 미부착 줄은 「라벨 미부착」을 보조색으로 적는다 — 번호를 지어내지 않는다.
  */
-export const inboundLotShareText = (share: InboundLotShare): string => {
-  if (share.kind !== 'allocated') return t.lot.shareReceiving(share.inboundLotNo);
-
-  const text = t.lot.shareAllocated(
-    share.inboundLotNo,
-    formatQty(share.allocatedQty),
-    share.uomCode,
-  );
-
-  return share.receivedLotCount > 0 && share.receivedLotCount < share.lotCount
-    ? t.lot.sharePartial(text, share.receivedLotCount, share.lotCount)
-    : text;
-};
-
-/**
- * 품목코드 칸의 LOT 줄 — LOT 번호. 끝 번호로 줄일 수 있으면(`shortNo` · `lot-short-no.ts`) 「…0001」로 적고, 칸에 커서를 두면
- * 번호 전체가 뜬다. 줄일 수 없는 번호는 전체를 적고 넘치면 말줄임한다(그때도 커서를 두면 전체).
- * 라벨 미부착 줄은 번호 자리에 「라벨 미부착」을 보조색으로 적는다 — 번호를 지어내지 않는다.
- */
-export const LotNoCell = ({ lot, shortNo }: { lot: InboundLotProgress; shortNo?: string }) => {
+export const LotNoCell = ({ lot }: { lot: InboundLotProgress }) => {
   if (lot.lotNo === null) {
     return <span className="po-board-lot-meta">{t.lot.labelMissing}</span>;
   }
 
   return (
-    /* 커서를 올리면 바로 뜬다(사용자 지시 2026-12-06) — 줄인 번호라 전체를 보려고 올리는 자리다. */
-    <CutHint className="po-board-lot-no" text={lot.lotNo} always={shortNo !== undefined} delay={0}>
-      {/* 화면 낭독기 · 찾기는 번호 전체를 읽는다 — 줄인 표시는 눈으로 보는 사람의 것이다. */}
-      <span
-        data-cut-text
-        className="cut-hint-text"
-        {...(shortNo === undefined ? {} : { 'aria-label': lot.lotNo })}
-      >
-        {shortNo === undefined ? lot.lotNo : t.lot.shortNo(shortNo)}
+    <CutHint className="po-board-lot-no" text={lot.lotNo} always delay={0}>
+      {/* 화면 낭독기 · 찾기는 번호 전체를 읽는다 — 「LOT 보기」는 눈으로 보는 사람의 것이다. */}
+      <span data-cut-text className="cut-hint-text" aria-label={lot.lotNo}>
+        {t.lot.viewLot}
       </span>
     </CutHint>
   );
