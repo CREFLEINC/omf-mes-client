@@ -111,6 +111,38 @@ export const useTerminals = (filters: TerminalFilters): UseQueryResult<TerminalL
   });
 };
 
+/** 단말이 놓인 쪽을 찾을 때 한 번에 받는 수 — 서버 상한(200). */
+const LOCATE_PAGE_SIZE = 200;
+
+/**
+ * 지금 조건 · 쪽 크기에서 단말이 몇 쪽에 있는지(omf-all-around#438). 조건에 들지 않으면 `null`.
+ *
+ * 목록은 단말 코드 순이라 새로 만든 단말이 지금 쪽에 있다는 보장이 없다 — 같은 조건으로 200건씩 받아
+ * 몇 번째인지 세고 지금 쪽 크기로 나눈다. 단말은 공장마다 수십 대라 한두 번이면 끝난다.
+ */
+export const useLocateTerminal = (): ((
+  filters: TerminalFilters,
+  terminalId: number,
+) => Promise<number | null>) => {
+  const { client } = useApiClient();
+
+  return async (filters, terminalId) => {
+    for (let page = 1; ; page += 1) {
+      const data = await runRequest(() =>
+        client.GET('/mdm/terminals', {
+          params: { query: { ...toListQuery(filters), page, size: LOCATE_PAGE_SIZE } },
+        }),
+      );
+      const index = data.items.findIndex((item) => item.terminalId === terminalId);
+
+      if (index !== -1) {
+        return Math.floor(((page - 1) * LOCATE_PAGE_SIZE + index) / filters.size) + 1;
+      }
+      if (page * LOCATE_PAGE_SIZE >= data.page.total || data.items.length === 0) return null;
+    }
+  };
+};
+
 /** 다음 단말 코드를 셀 때 받는 쪽 크기 — 서버 상한(200). 넘치면 이미 있는 번호를 낼 수 있어 채우지 않는다. */
 const CODE_SCAN_SIZE = 200;
 
