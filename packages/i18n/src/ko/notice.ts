@@ -63,7 +63,14 @@ export const notice = {
     ackDoneOnly: (done: number): string => `${String(done)}명`,
     ackNotRequired: '확인 불필요',
     emptyTitle: '조건에 맞는 공지가 없습니다',
-    empty: '조회 조건을 바꾸거나 새 공지를 등록하세요.',
+    /** 등록을 권하지 않는다 — 공지를 등록할 수 없는 현장 사용자도 이 목록을 본다(omf-all-around#428). */
+    empty: '조회 조건을 바꿔 보세요.',
+    /**
+     * 「내가 확인 안 한 공지만」을 켰을 때의 빈 목록 — 연 공지는 자동 확인되어 이 조건에서 빠진다.
+     * 지워진 것처럼 보이지 않게 그 까닭을 말한다(omf-all-around#428).
+     */
+    unacknowledgedEmptyTitle: '확인하지 않은 공지가 없습니다',
+    unacknowledgedEmpty: '연 공지는 확인되어 이 목록에서 빠집니다.',
     loadFailed: '공지 목록을 불러오지 못했습니다.',
     selectTitle: '공지를 선택하세요.',
     select: '선택한 공지의 상세 정보가 표시됩니다.',
