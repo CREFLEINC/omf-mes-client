@@ -207,6 +207,16 @@ export const NoticeScreen = () => {
   });
   const unacknowledged = useUnacknowledgedByMe(selected);
 
+  /*
+   * 고른 공지가 바뀌면(고르기 풀기 포함) 「이미 보냄 · 게시 순간 건너뛰기」 표시를 지운다 — 게시자도 다시
+   * 골라 열면 다른 사람과 같이 확인으로 기록한다(omf-all-around#428). 게시 직후 고른 채로 있을 때만 건너뛴다.
+   * ⛔ `selectNotice` 안에서 지우면 주소가 바뀌기 전 한 번 더 그려질 때 아직 열린 공지로 확인이 나간다 —
+   * 주소(`selectedId`)가 바뀐 뒤에 지운다. 상세는 공지마다 따로 조회해 다른 공지의 상세가 남지 않는다.
+   */
+  useEffect(() => {
+    if (acknowledgedIdRef.current !== selectedId) acknowledgedIdRef.current = null;
+  }, [selectedId]);
+
   useEffect(() => {
     if (selected === null || unacknowledged.data !== true) return;
     if (acknowledgedIdRef.current === selected.noticeId) return;
@@ -216,6 +226,17 @@ export const NoticeScreen = () => {
   }, [selected, unacknowledged.data, acknowledge]);
 
   const rows = notices.data?.items ?? EMPTY_ROWS;
+  /* 「내가 확인 안 한 공지만」이면 연 공지가 확인되어 빠진다는 것을 말한다(omf-all-around#428). */
+  const emptyList = filters.unacknowledgedByMe ? (
+    <EmptyState
+      size="sm"
+      live
+      title={t.list.unacknowledgedEmptyTitle}
+      description={t.list.unacknowledgedEmpty}
+    />
+  ) : (
+    <EmptyState size="sm" live title={t.list.emptyTitle} description={t.list.empty} />
+  );
 
   const apply = (next: Partial<typeof filters>): void => {
     setSearchParams(
@@ -368,7 +389,7 @@ export const NoticeScreen = () => {
         <Skeleton variant="rect" height="12rem" />
       ) : rows.length === 0 ? (
         /* 0건은 넓은 표 없이 안내만 — 표 최소 폭 때문에 안내가 잘리지 않게 한다(#361). */
-        <EmptyState size="sm" live title={t.list.emptyTitle} description={t.list.empty} />
+        emptyList
       ) : (
         <ManagedTable
           storageKey="omf-mes:notice:columns"
@@ -382,7 +403,7 @@ export const NoticeScreen = () => {
           onRowClick={(row) => {
             selectNotice(row.noticeId === selectedId ? null : row.noticeId);
           }}
-          empty={<EmptyState size="sm" live title={t.list.emptyTitle} description={t.list.empty} />}
+          empty={emptyList}
         />
       )}
       {/* 0건이면 쪽 이동 줄을 내지 않는다 — 넘길 쪽이 없다(#361). */}

@@ -75,7 +75,8 @@ describe('NoticeScreen — 조회 조건(C-6)', () => {
   it('등록 팝업의 대상 범위는 쓸 수 있는 전사 · 작업지시만 보인다 — 설계 §8-2(#1918)', async () => {
     const { user } = setup();
 
-    await user.click(await filterPane().findByRole('button', { name: t.form.create }));
+    /* 등록 단추는 목록 제목 줄의 「+ 공지」로 옮겼다(#1927). */
+    await user.click(await screen.findByRole('button', { name: t.form.addTarget }));
     const dialog = await screen.findByRole('dialog', { name: t.form.create });
     await user.click(within(dialog).getByRole('combobox', { name: t.form.scope }));
 
@@ -93,6 +94,24 @@ describe('NoticeScreen — 조회 조건(C-6)', () => {
       filterPane().getByRole('checkbox', { name: t.filters.unacknowledgedByMe }),
     ).toBeVisible();
     expect(filterPane().queryByRole('button', { name: more.open })).toBeNull();
+  });
+
+  /* omf-all-around#428 — 빈 목록은 등록을 권하지 않고, 「내가 확인 안 한 공지만」이면 빠진 까닭을 말한다. */
+  it('0건이면 조회 조건을 바꿔 보라고만 한다 — 등록을 권하지 않는다', async () => {
+    setup();
+
+    expect(await screen.findByText(t.list.emptyTitle)).toBeVisible();
+    expect(screen.getByText(t.list.empty)).toBeVisible();
+    expect(t.list.empty).not.toContain('등록');
+    expect(screen.queryByText(t.list.unacknowledgedEmptyTitle)).toBeNull();
+  });
+
+  it('「내가 확인 안 한 공지만」이 켜진 0건은 연 공지가 확인되어 빠진다고 말한다', async () => {
+    setup('/notification/notices?unacknowledgedByMe=1');
+
+    expect(await screen.findByText(t.list.unacknowledgedEmptyTitle)).toBeVisible();
+    expect(screen.getByText(t.list.unacknowledgedEmpty)).toBeVisible();
+    expect(screen.queryByText(t.list.emptyTitle)).toBeNull();
   });
 
   it('[초기화]는 처음 값과 달라진 것이 있을 때만 보인다', async () => {
@@ -298,7 +317,8 @@ describe('NoticeScreen — 고르기 · 확인 기록', () => {
 
 /* #361 — 게시한 사람은 「골라서 읽은 사람」이 아니다. 게시 직후 고른 채로 있어도 확인으로 기록하지 않는다. */
 describe('NoticeScreen — 게시 직후 확인 기록', () => {
-  it('내가 게시한 공지는 고른 채로 게시 중이 되어도 확인을 보내지 않는다', async () => {
+  /** 초안 공지 7을 고른 채로 열고 게시까지 마친다 — 상세가 게시 중(게시 종료 단추)으로 바뀐 뒤 돌려준다. */
+  const publishSelected = async () => {
     const acknowledges: string[] = [];
     let status = 'DRAFT';
     const notice = () => ({
@@ -362,9 +382,39 @@ describe('NoticeScreen — 게시 직후 확인 기록', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: t.detail.confirm }),
     );
 
-    /* 게시가 끝나 상세가 게시 중으로 바뀐 뒤(게시 종료 단추)에도 확인은 나가지 않는다. */
     expect(await within(detail).findByRole('button', { name: t.detail.close })).toBeVisible();
+
+    return { acknowledges, user };
+  };
+
+  it('내가 게시한 공지는 고른 채로 게시 중이 되어도 확인을 보내지 않는다', async () => {
+    const { acknowledges } = await publishSelected();
+
+    /* 게시가 끝나 상세가 게시 중으로 바뀐 뒤(게시 종료 단추)에도 확인은 나가지 않는다. */
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(acknowledges).toEqual([]);
+  });
+
+  /* omf-all-around#428 — 건너뛰기는 게시 순간뿐이다. 게시자도 목록에서 다시 골라 열면 확인으로 기록한다. */
+  it('게시한 뒤 고르기를 풀고 다시 고르면 확인을 한 번 기록한다', async () => {
+    const { acknowledges, user } = await publishSelected();
+    /* 목록 줄의 제목 — 상세에도 같은 제목이 있어 표 줄 안의 것을 고른다. */
+    const row = () => {
+      const cell = screen.getAllByText('합성 게시 공지').find((el) => el.closest('tr') !== null);
+      if (cell === undefined) throw new Error('목록 줄이 없다');
+      return cell;
+    };
+
+    await user.click(row());
+    expect(await screen.findByText(t.list.selectTitle)).toBeVisible();
+    expect(acknowledges).toEqual([]);
+
+    await user.click(row());
+
+    await waitFor(() => {
+      expect(acknowledges).toEqual(['/app/notices/7:acknowledge']);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(acknowledges).toHaveLength(1);
   });
 });
