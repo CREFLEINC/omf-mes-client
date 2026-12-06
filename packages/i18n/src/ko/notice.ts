@@ -22,7 +22,7 @@ export const notice = {
     statusAll: '전체',
     scope: '대상 범위 선택',
     scopeAll: '범위 전체',
-    unacknowledgedByMe: '미확인 공지 포함',
+    unacknowledgedByMe: '내가 확인 안 한 공지만',
     from: '게시 시작일 선택',
     to: '게시 종료일 선택',
     /** ⭐ 시작일이 아니라 **겹침**으로 거른다 — 긴 공지가 조회 구간에서 빠지지 않는다. */
@@ -48,7 +48,6 @@ export const notice = {
     EQUIPMENT_GROUP: '생산라인',
     WORK_SHIFT: '근무조',
     /** ⚠ 선택칸의 이름 **뒤**에 붙는 꼬리다 — 앞 공백까지가 이 값이다. */
-    unsupportedSuffix: ' (지원 예정)',
     companyNote: '새로 만들어지는 계정도 자동으로 대상에 들어갑니다.',
   },
 

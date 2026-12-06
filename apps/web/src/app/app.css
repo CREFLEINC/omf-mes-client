@@ -11253,20 +11253,21 @@ dialog.routing-history-dialog {
 }
 
 /*
- * 조회 줄 — 제목 · 상태 · 게시 기간(시작 · 끝)과 조건 지우기 · 조건 더보기를 한 줄에. 접힌 줄(대상 범위 ·
- * 체크칸 둘)도 같은 칸 나눔을 쓴다 — 단추 칸을 정한 폭으로 두어야 두 줄의 칸이 맞고, 조건 지우기가
- * 서고 질 때도 칸 폭이 흔들리지 않는다.
+ * 조회 줄 — 게시 시작일 · 게시 종료일 · 상태 · 대상 범위 · 공지 제목 · 내가 확인 안 한 공지만 · 단추 묶음(#361).
+ * 상태 칸은 탭 줄 칩에서 옮겨 왔다(사용자 지시 2026-12-04) — 선택칸은 전 화면 조회 줄과 같은 176px.
+ * 입력칸은 흐린 문구가 다 보이는 폭으로 두고 왼쪽부터 붙여 세운다.
+ * 넓은 화면(1920)에서는 한 줄, 칸 합(약 1290px)보다 좁으면 단추 묶음이 둘째 줄로 넘어간다 — 공용 필터 바
+ * (flex-wrap)를 그대로 쓰고, 단추 자리는 조회 줄 공통 규칙(마지막 칸 바로 뒤 · 2026-12-05)을 따른다.
+ * 예전 한 줄 격자는 1440 폭(사이드바 펼침)에서 본문보다 넓어 가로 스크롤 · 「공지 등록」 잘림 ·
+ * 팝업 열 때 본문 밀림을 냈다(#1918).
  */
 .filter-bar.notice-filter {
-  display: grid;
-  /*
-   * 게시 시작일 · 게시 종료일 · 상태 · 대상 범위 · 공지 제목 · 미확인 공지 · 단추 묶음을 한 줄에(#361 사용자 지시).
-   * 상태 칸은 탭 줄 칩에서 옮겨 왔다(사용자 지시 2026-12-04) — 선택칸은 전 화면 조회 줄과 같은 176px.
-   * 입력칸은 흐린 문구가 다 보이는 폭으로 두고 왼쪽부터 붙여 세운다.
-   */
-  grid-template-columns: repeat(2, auto) 176px 176px max-content max-content minmax(0, 1fr);
   gap: var(--space-4);
   margin-bottom: 0;
+}
+
+.filter-bar.notice-filter > .field-cell:has(> [role='combobox']) {
+  flex: 0 0 176px;
 }
 
 .notice-filter .field-cell {
@@ -11278,10 +11279,6 @@ dialog.routing-history-dialog {
   align-items: center;
   justify-content: flex-start;
   min-height: var(--control-height-md);
-}
-
-.notice-filter-more {
-  justify-self: end;
 }
 
 .notice-filter-actions .filter-actions,
@@ -11343,6 +11340,21 @@ dialog.routing-history-dialog {
   overflow-wrap: anywhere;
 }
 
+/*
+ * 게시 기간의 날짜는 한 덩어리 — `~` 앞뒤에서만 줄을 바꾼다(#1918). 아랫줄(기간 · 일시 · 확인)은 칸이 11rem 보다
+ * 좁아지면 칸째 다음 줄로 넘긴다 — 날짜 하나(약 90px)보다 좁게 눌리면 옆 칸으로 넘쳐 겹쳤다. 넘어간 줄 첫 칸의
+ * 왼쪽 세로선은 상자 바깥(-1px)이라 `overflow: hidden` 에 가려진다.
+ */
+.notice-detail-summary-row .notice-date {
+  white-space: nowrap;
+}
+
+.notice-detail-summary-row:not(.notice-detail-summary-key) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  row-gap: var(--space-3);
+}
+
 .notice-detail-summary-row dd {
   margin: 0;
   color: var(--on-surface);
@@ -11402,16 +11414,6 @@ dialog.routing-history-dialog {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
-}
-
-@media (max-width: 1100px) {
-  .filter-bar.notice-filter {
-    grid-template-columns: 1fr;
-  }
-
-  .notice-filter .notice-filter-options {
-    grid-column: 1;
-  }
 }
 
 .filter-bar {

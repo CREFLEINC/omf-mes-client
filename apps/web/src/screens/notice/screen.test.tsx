@@ -71,6 +71,19 @@ describe('NoticeScreen — 조회 조건(C-6)', () => {
     });
   });
 
+  it('등록 팝업의 대상 범위는 쓸 수 있는 전사 · 작업지시만 보인다 — 설계 §8-2(#1918)', async () => {
+    const { user } = setup();
+
+    await user.click(await filterPane().findByRole('button', { name: t.form.create }));
+    const dialog = await screen.findByRole('dialog', { name: t.form.create });
+    await user.click(within(dialog).getByRole('combobox', { name: t.form.scope }));
+
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(2);
+    expect(screen.getByRole('option', { name: t.scope.COMPANY })).toBeVisible();
+    expect(screen.getByRole('option', { name: t.scope.WORK_ORDER })).toBeVisible();
+  });
+
   it('대상 범위와 미확인 공지도 조회 줄에 함께 보인다 — 조건 더보기가 없다(#361)', async () => {
     setup();
 

@@ -83,10 +83,27 @@ import {
 } from './types';
 
 /** 상세의 게시 기간 — 종료일이 없으면 「…부터 (종료일 없음)」(#361 시안). */
-const detailPeriod = (view: NoticeView): string =>
+const detailPeriodText = (view: NoticeView): string =>
   view.endDate === null
     ? messages.notice.detail.periodOpen(view.startDate)
     : formatPeriod(view.startDate, view.endDate, messages.notice.detail.noEndDate);
+
+/**
+ * 날짜(YYYY-MM-DD)는 한 덩어리로 — 좁은 칸에서 「2026-12-」/「31」처럼 날짜 중간에서 꺾이지 않고
+ * `~` 앞뒤 빈칸에서만 줄을 바꾼다(#1918). 문구 틀(ko·vi)은 그대로 두고 날짜만 감싼다.
+ */
+const detailPeriod = (view: NoticeView): ReactNode =>
+  detailPeriodText(view)
+    .split(/(\d{4}-\d{2}-\d{2})/)
+    .map((part, index) =>
+      index % 2 === 1 ? (
+        <span key={index} className="notice-date">
+          {part}
+        </span>
+      ) : (
+        part
+      ),
+    );
 
 const t = messages.notice;
 
