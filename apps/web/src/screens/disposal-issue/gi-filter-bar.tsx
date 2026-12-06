@@ -1,6 +1,6 @@
 import { Button, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import {
@@ -42,6 +42,8 @@ export interface GiFilterBarProps {
   /** 조건 칩의 ×. 그 조건 하나만 풀고 곧바로 다시 조회한다. **기간은 들어오지 않는다.** */
   onRemoveFilter: (key: RemovableIssueChipKey) => void;
   onReset: () => void;
+  /** 조회 상자 오른쪽 끝에 둘 갱신 아이콘. */
+  refreshSlot?: ReactNode;
 }
 
 /**
@@ -73,6 +75,7 @@ export const GiFilterBar = ({
   onSearch,
   onRemoveFilter,
   onReset,
+  refreshSlot,
 }: GiFilterBarProps) => {
   const more = useFilterMore();
   const [filters, setFilters] = useState<IssueFilters>(appliedFilters);
@@ -199,6 +202,10 @@ export const GiFilterBar = ({
             <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
           </div>
         </div>
+        {/* 갱신 아이콘 — 조회 상자 오른쪽 끝(자재 재고 관리와 같은 자리 · 사용자 결정 2026-12-06 안 A). */}
+        {refreshSlot !== undefined && (
+          <div className="stock-status-refresh-slot">{refreshSlot}</div>
+        )}
       </div>
 
       {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}

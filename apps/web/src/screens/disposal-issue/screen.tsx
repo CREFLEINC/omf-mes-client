@@ -1,4 +1,11 @@
-import { Breadcrumb, Button, EmptyState, Icon, PageHeader, SkeletonText } from '@crefle/web-ui';
+import {
+  Breadcrumb,
+  Button,
+  EmptyState,
+  IconButton,
+  PageHeader,
+  SkeletonText,
+} from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -1924,6 +1931,16 @@ export const DisposalIssueScreen = () => {
           /* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */
           content: (
             <GrFilterBar
+              refreshSlot={
+                <IconButton
+                  icon="refresh"
+                  aria-label={t.actions.refresh}
+                  title={t.actions.refresh}
+                  className="stock-status-refresh-button is-plain"
+                  disabled={isLocked}
+                  onClick={refreshAll}
+                />
+              }
               appliedFilters={filters}
               isLocked={isLocked}
               warehouseOptions={warehouseOptions}
@@ -2281,6 +2298,16 @@ export const DisposalIssueScreen = () => {
           label: t.panes.filter,
           content: (
             <GiFilterBar
+              refreshSlot={
+                <IconButton
+                  icon="refresh"
+                  aria-label={t.actions.refresh}
+                  title={t.actions.refresh}
+                  className="stock-status-refresh-button is-plain"
+                  disabled={isLocked}
+                  onClick={refreshAll}
+                />
+              }
               appliedFilters={historyFilters}
               isLocked={isLocked}
               /*
@@ -2567,20 +2594,6 @@ export const DisposalIssueScreen = () => {
             items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
             aria-label={messages.common.shell.breadcrumb}
           />
-        }
-        actions={
-          /* 전송 중에는 다시 부르지 않는다 — 나가는 중인 쓰기가 곧 그 자료를 바꾼다. */
-          /* 모양은 통합 대시보드 · 재고 현황의 「갱신」과 같다(#360). */
-          <Button
-            variant="outlined"
-            size="sm"
-            className="stock-status-refresh-button"
-            leadingIcon={<Icon name="refresh" size={18} />}
-            disabled={isLocked}
-            onClick={refreshAll}
-          >
-            {t.actions.refresh}
-          </Button>
         }
       />
       {/* 탭 줄 위 상시 안내(승인 기록 정정 1-2)는 걷었다 — 필수가 아닌 문장은 두지 않는다(사용자 지시 2026-11-20). */}

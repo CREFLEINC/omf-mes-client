@@ -48462,6 +48462,7 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
     .split-orientation-switch
   )
   .segmented {
@@ -48473,6 +48474,7 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
     .split-orientation-switch
   )
   .segmented-option {
@@ -48487,6 +48489,7 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
     .split-orientation-switch
   )
   .segmented-option
@@ -48499,6 +48502,7 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
     .split-orientation-switch
   )
   .segmented-option.is-selected,
@@ -48508,6 +48512,7 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
     .split-orientation-switch
   )
   .segmented-option.is-selected:hover {
@@ -48521,6 +48526,7 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
     .split-orientation-switch
   )
   .segmented-option
@@ -50944,4 +50950,10 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 .hub-tab {
   padding-block: 0 6px;
   line-height: 18px;
+}
+
+/* 자재 재고 관리 보기 단추 [품목별 | LOT별 | 위치별] — 목록 제목 줄 오른쪽 끝(사용자 결정 2026-12-06 안 A). */
+.stock-status-view-switch {
+  display: flex;
+  margin-left: auto;
 }

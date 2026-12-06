@@ -1,4 +1,11 @@
-import { Breadcrumb, Button, EmptyState, Icon, PageHeader, SkeletonText } from '@crefle/web-ui';
+import {
+  Breadcrumb,
+  Button,
+  EmptyState,
+  IconButton,
+  PageHeader,
+  SkeletonText,
+} from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -1154,19 +1161,6 @@ export const SupplierReturnScreen = () => {
             aria-label={messages.common.shell.breadcrumb}
           />
         }
-        actions={
-          /* 모양은 통합 대시보드 · 재고 현황 · 폐기 품의의 「갱신」과 같다(사용자 지시 2026-11-27 · #360). */
-          <Button
-            variant="outlined"
-            size="sm"
-            className="stock-status-refresh-button"
-            leadingIcon={<Icon name="refresh" size={18} />}
-            disabled={isLocked}
-            onClick={refreshAll}
-          >
-            {t.actions.refresh}
-          </Button>
-        }
       />
 
       {/* 조회 실패는 빈 상태로 오인시키지 않는다 — 「없습니다」로 내면 자료가 없는 줄 안다. */}
@@ -1200,6 +1194,16 @@ export const SupplierReturnScreen = () => {
           /* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */
           content: (
             <GrFilterBar
+              refreshSlot={
+                <IconButton
+                  icon="refresh"
+                  aria-label={t.actions.refresh}
+                  title={t.actions.refresh}
+                  className="stock-status-refresh-button is-plain"
+                  disabled={isLocked}
+                  onClick={refreshAll}
+                />
+              }
               appliedFilters={filters}
               warehouseOptions={toSelectOptions(warehouses)}
               receiptTypeOptions={codeOptions.receiptType}

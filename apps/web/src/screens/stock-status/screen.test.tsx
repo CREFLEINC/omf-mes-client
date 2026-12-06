@@ -699,9 +699,9 @@ describe('StockStatusScreen — 보기 전환', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    const tabs = screen.getByRole('tablist', { name: t.views.label });
+    const tabs = screen.getByRole('group', { name: t.views.label });
 
-    expect(within(tabs).getAllByRole('tab')).toHaveLength(3);
+    expect(within(tabs).getAllByRole('button')).toHaveLength(3);
   });
 
   /* 계약 기본값이 `ITEM`이라 싣지 않는다. */
@@ -719,7 +719,11 @@ describe('StockStatusScreen — 보기 전환', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByRole('tab', { name: t.views.location }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.location,
+      }),
+    );
 
     await waitFor(() => {
       expect(currentLocation()).toContain('view=location');
@@ -736,7 +740,11 @@ describe('StockStatusScreen — 보기 전환', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByRole('tab', { name: t.views.lot }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.lot,
+      }),
+    );
 
     await waitFor(() => {
       expect(lastQuery(requests, BALANCES_PATH)?.get('groupBy')).toBe('LOT');
@@ -753,10 +761,11 @@ describe('StockStatusScreen — 보기 전환', () => {
     await screen.findAllByText(ITEM_NAME);
 
     expect(lastQuery(requests, BALANCES_PATH)?.has('groupBy')).toBe(false);
-    expect(screen.getByRole('tab', { name: t.views.item })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.item,
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   /*
@@ -771,7 +780,11 @@ describe('StockStatusScreen — 보기 전환', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByRole('tab', { name: t.views.location }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.location,
+      }),
+    );
 
     await waitFor(() => {
       expect(currentLocation()).toContain('view=location');
@@ -797,7 +810,11 @@ describe('StockStatusScreen — 보기 전환', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByRole('tab', { name: t.views.location }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.location,
+      }),
+    );
 
     await waitFor(() => {
       expect(currentLocation()).toContain('view=location');
@@ -818,7 +835,11 @@ describe('StockStatusScreen — 보기 전환', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByRole('tab', { name: t.views.location }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.location,
+      }),
+    );
 
     await waitFor(() => {
       expect(currentLocation()).toContain('view=location');
@@ -834,7 +855,11 @@ describe('StockStatusScreen — 보기 전환', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    expect(screen.getByRole('tab', { name: t.views.lot })).not.toHaveAttribute('aria-disabled');
+    expect(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.lot,
+      }),
+    ).not.toHaveAttribute('aria-disabled');
   });
 
   it('품목 없이 LOT별 탭을 누르면 LOT별로 조회한다', async () => {
@@ -842,7 +867,11 @@ describe('StockStatusScreen — 보기 전환', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    await user.click(screen.getByRole('tab', { name: t.views.lot }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.lot,
+      }),
+    );
 
     await waitFor(() => {
       expect(currentLocation()).toContain('view=lot');
@@ -857,7 +886,11 @@ describe('StockStatusScreen — 보기 전환', () => {
 
     await screen.findAllByText(ITEM_NAME);
 
-    expect(screen.getByRole('tab', { name: t.views.lot })).not.toHaveAttribute('aria-disabled');
+    expect(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.lot,
+      }),
+    ).not.toHaveAttribute('aria-disabled');
   });
 
   /* 표를 세 벌 그리면 같은 자료가 세 번 렌더되고 접근성 트리에 표가 셋이 된다. */
@@ -1107,7 +1140,7 @@ describe('StockStatusScreen — 조회 실패', () => {
     await screen.findByText(messages.httpError.loadTitle);
 
     expect(screen.getByRole('button', { name: messages.common.search })).toBeInTheDocument();
-    expect(screen.getByRole('tablist', { name: t.views.label })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: t.views.label })).toBeInTheDocument();
   });
 });
 
@@ -1302,7 +1335,11 @@ describe('StockStatusScreen — 매달린 참조', () => {
     expect(await screen.findByText('SAMPLE-LOT-0001')).toBeInTheDocument();
     expect(screen.getByText('SAMPLE-LOT-0002')).toBeInTheDocument();
 
-    expect(screen.getByRole('tab', { name: t.views.lot })).toHaveAttribute('aria-selected', 'true');
+    expect(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.lot,
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
     expect(lastQuery(requests, BALANCES_PATH)?.get('groupBy')).toBe('LOT');
     expect(requestsTo(requests, LOTS_PATH)).toHaveLength(0);
   });
@@ -1325,7 +1362,11 @@ describe('StockStatusScreen — 매달린 참조', () => {
     expect(currentLocation()).toContain('view=lot');
     expect(lastQuery(requests, BALANCES_PATH)?.get('groupBy')).toBe('LOT');
     expect(await screen.findByText('SAMPLE-LOT-0001')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: t.views.lot })).toHaveAttribute('aria-selected', 'true');
+    expect(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.lot,
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
@@ -1881,7 +1922,11 @@ describe('StockStatusScreen — LOT 고르기', () => {
 
     await screen.findByRole('group', { name: t.detail.quantities });
 
-    await user.click(screen.getByRole('tab', { name: t.views.item }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.item,
+      }),
+    );
 
     await waitFor(() => {
       expect(currentLocation()).not.toContain('sel=');
@@ -2834,7 +2879,11 @@ describe('StockStatusScreen — 이력과 다른 구획의 관계', () => {
 
     await screen.findByRole('table', { name: new RegExp(`^${t.history.lines.title}`) });
 
-    await user.click(screen.getByRole('tab', { name: t.views.item }));
+    await user.click(
+      within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
+        name: t.views.item,
+      }),
+    );
 
     await waitFor(() => {
       expect(currentLocation()).not.toContain('hfrom=');

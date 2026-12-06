@@ -32,6 +32,7 @@ import {
   useFitToViewport,
   usePaneSplit,
 } from '../../patterns/po-board';
+import { Segmented } from '../../patterns/segmented';
 import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { StockDirectRegistrationCreateDialog } from '../stock-direct-registration/create-dialog';
 import { AdjustDialog, type AdjustDoneNotice, type AdjustTarget } from './adjust-dialog';
@@ -1095,11 +1096,20 @@ const StockStatusBody = ({
       />
     );
 
-  const tabItems: TabItem[] = VIEW_AXES.map((axis) => ({
-    value: axis,
-    label: t.views[axis],
-    content: axis === view ? balancePane : null,
-  }));
+  /*
+   * 품목별 · LOT별 · 위치별은 같은 재고를 묶는 방법이라 탭이 아니라 보기 단추다 — 목록 제목 줄 오른쪽 붙임 단추
+   * (사용자 결정 2026-12-06 안 A · W/O 진행현황 [표 | 일정]과 같은 모양). 탭 줄 한 줄이 없어져 표가 한 줄 더 보인다.
+   */
+  const viewSwitch = (
+    <div className="stock-status-view-switch">
+      <Segmented
+        label={t.views.label}
+        options={VIEW_AXES.map((axis) => ({ value: axis, label: t.views[axis] }))}
+        value={view}
+        onChange={changeView}
+      />
+    </div>
+  );
 
   /*
    * 정보 탭 제목 줄의 일 단추(사용자 지시 2026-12-03) — 고른 줄에 할 일은 모두 여기 있고, 다른 탭은 이력만 보인다.
@@ -1888,9 +1898,21 @@ const StockStatusBody = ({
                   {tc.tab}
                 </Button>
               )}
+              {viewSwitch}
             </PaneListHead>
           )}
-          <Tabs aria-label={t.views.label} items={tabItems} value={view} onChange={changeView} />
+          {!hasLotDetail && (
+            <div className="po-board-list-head">
+              <h2 className="pane-title">{t.panes.list}</h2>
+              {list.data !== undefined && (
+                <span className="po-board-list-count">
+                  {messages.common.paneList.count(list.data.page.total)}
+                </span>
+              )}
+              {viewSwitch}
+            </div>
+          )}
+          {balancePane}
         </section>
         {hasLotDetail && (
           <PaneSplitter

@@ -45,7 +45,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   },
   panes: {
     search: 'Điều kiện tra cứu',
-    list: 'Danh sách số dư tồn kho',
+    list: 'Danh sách tồn kho',
     detail: 'Chi tiết LOT',
     history: 'Lịch sử xuất nhập',
   },
