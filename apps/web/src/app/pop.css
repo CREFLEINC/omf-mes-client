@@ -3219,6 +3219,8 @@
 }
 
 .pop-nav-top__terminal {
+  /* 단말 코드는 짧고 꼭 보여야 한다 — 폭이 모자라면 창고 · 설비 칩이 줄고 단말 칩은 줄지 않는다(omf-all-around#435). */
+  flex-shrink: 0;
   margin-inline-end: auto;
 }
 
@@ -3552,8 +3554,36 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
+  /* 고른 탭을 당겨 올 때 끝의 흐림 띠 밑에 서지 않게 그만큼 띄운다. */
+  scroll-padding-inline: 40px;
   background: var(--surface-container-low);
   border-block-end: 1px solid var(--outline);
+}
+
+/*
+ * 탭 줄이 넘치면 밖에 탭이 더 있는 쪽 끝을 흐리게 한다 — 옆으로 밀 수 있다는 표시(omf-all-around#435).
+ * 줄과 함께 밀리지 않게 끝에 붙여 두고(sticky), 자리는 차지하지 않는다(음수 여백 = 폭 + 탭 사이 간격).
+ */
+.pop-nav-tabs[data-more-start]::before,
+.pop-nav-tabs[data-more-end]::after {
+  content: '';
+  position: sticky;
+  z-index: 1;
+  flex: 0 0 32px;
+  align-self: stretch;
+  pointer-events: none;
+}
+
+.pop-nav-tabs[data-more-start]::before {
+  inset-inline-start: 0;
+  margin-inline-end: calc(-32px - var(--space-1));
+  background: linear-gradient(to left, transparent, var(--surface-container-low) 80%);
+}
+
+.pop-nav-tabs[data-more-end]::after {
+  inset-inline-end: 0;
+  margin-inline-start: calc(-32px - var(--space-1));
+  background: linear-gradient(to right, transparent, var(--surface-container-low) 80%);
 }
 
 .pop-nav-tab {

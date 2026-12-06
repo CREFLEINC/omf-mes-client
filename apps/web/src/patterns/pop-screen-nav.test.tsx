@@ -128,6 +128,11 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     setup({ onLogin });
 
     expect(screen.getByText(header.terminalLabel('POP-OA-01'))).toBeInTheDocument();
+    /* 칩이 「…」로 줄어도 전체 문구를 볼 수 있다(omf-all-around#435). */
+    expect(screen.getByText(header.terminalLabel('POP-OA-01'))).toHaveAttribute(
+      'title',
+      header.terminalLabel('POP-OA-01'),
+    );
     expect(screen.getByText(header.workerLabel('2048', null))).toBeInTheDocument();
 
     await user.click(
