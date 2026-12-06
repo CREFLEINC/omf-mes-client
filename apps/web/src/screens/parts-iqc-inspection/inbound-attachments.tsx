@@ -60,7 +60,10 @@ const fileKeyOf = (row: Attachment): string =>
  * 이 입하 LOT 의 첨부 전부 — 자재 관리 LOT 마다 붙은 것과, LOT 을 고르지 않아 검사 의뢰에 붙은 것(omf-all-around#296).
  * 대상마다 같은 캐시(`attachmentKeys`)를 쓴다.
  */
-const useLotAttachments = (inspectionRequestId: number, lots: readonly InspectionLotForward[]) => {
+export const useLotAttachments = (
+  inspectionRequestId: number,
+  lots: readonly InspectionLotForward[],
+) => {
   const { client } = useApiClient();
   const targets: { type: 'LOT' | 'INSPECTION_REQUEST'; id: number; lotNo: string | null }[] = [
     { type: 'INSPECTION_REQUEST', id: inspectionRequestId, lotNo: null },

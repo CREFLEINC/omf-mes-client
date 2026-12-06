@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { InboundDetail } from './inbound-detail';
+import { InboundDetail, type InboundDetailProps } from './inbound-detail';
 import type { InboundInspection } from './inbound-queries';
 
 /**
@@ -84,7 +84,11 @@ const inspection = (over: Partial<InboundInspection> = {}): InboundInspection =>
     ...over,
   }) as InboundInspection;
 
-const mount = (data: InboundInspection, events: unknown[] = []) => {
+const mount = (
+  data: InboundInspection,
+  events: unknown[] = [],
+  extra: Pick<InboundDetailProps, 'renderValues'> = {},
+) => {
   const sent: { method: string; path: string; headers: Headers }[] = [];
   const fetch = createStubFetch([
     {
@@ -132,6 +136,7 @@ const mount = (data: InboundInspection, events: unknown[] = []) => {
             <p>양식 자리</p>
           </div>
         )}
+        {...extra}
       />
     </SessionProvider>,
     {
@@ -152,10 +157,30 @@ const mount = (data: InboundInspection, events: unknown[] = []) => {
   return { sent };
 };
 
+/** 검사 결과 탭으로 옮긴다 — 결과 표 · 판정 바뀜 줄은 상세 정보 탭이 아니라 옆 탭에 있다(사용자 결정 2026-12-06 시안 D). */
+const openResultsTab = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(
+    await screen.findByRole('tab', { name: new RegExp(`^${t.results.title}`, 'u') }),
+  );
+};
+
 describe('W-01-01 새 흐름 결과 목록', () => {
   it('US3-2 결과가 여러 건이면 순번 · 판정 · 매칭 LOT 끝 번호로 보이고, LOT 표에는 매칭된 결과 칩이 선다', async () => {
+    const user = userEvent.setup();
     mount(inspection());
 
+    /* LOT 표 — 적용 검사는 그 LOT 을 매칭한 최신 회차, 없으면 「없음」 · 판정(예상)은 「미판정」(사용자 시안 2026-11-16 · #274). */
+    const lots = await screen.findByRole('table', { name: t.detail.lotsHeading(3) });
+    const lot2 = within(lots).getAllByRole('row')[2] as HTMLElement;
+    expect(lot2).toHaveTextContent(t.detail.appliedSeq(2));
+    expect(lot2).not.toHaveTextContent(t.detail.appliedSeq(1));
+    const lot3 = within(lots).getAllByRole('row')[3] as HTMLElement;
+    expect(lot3).toHaveTextContent(t.detail.appliedNone);
+    expect(lot3).toHaveTextContent(t.detail.noJudgment);
+    /* 발주 정보 줄은 뺐다(사용자 지시 2026-12-06 「표시할 필요 없음」). */
+    expect(screen.queryByText(/TST-PO-1/u)).toBeNull();
+
+    await openResultsTab(user);
     const results = await screen.findByRole('table', { name: t.results.heading(2) });
     const rows = within(results).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
@@ -163,17 +188,6 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(rows[0]).toHaveTextContent('0001');
     expect(rows[0]).toHaveTextContent('0002');
     expect(rows[1]).toHaveTextContent('3 · 합성 불량');
-
-    /* LOT 표 — 적용 검사는 그 LOT 을 매칭한 최신 회차, 없으면 「없음」 · 판정(예상)은 「미판정」(사용자 시안 2026-11-16 · #274). */
-    const lots = screen.getByRole('table', { name: t.detail.lotsHeading(3) });
-    const lot2 = within(lots).getAllByRole('row')[2] as HTMLElement;
-    expect(lot2).toHaveTextContent(t.detail.appliedSeq(2));
-    expect(lot2).not.toHaveTextContent(t.detail.appliedSeq(1));
-    const lot3 = within(lots).getAllByRole('row')[3] as HTMLElement;
-    expect(lot3).toHaveTextContent(t.detail.appliedNone);
-    expect(lot3).toHaveTextContent(t.detail.noJudgment);
-    /* 발주 정보 — P/O 수량에 단위를 붙인다(사용자 시안 2026-11-16 · #274). */
-    expect(screen.getByText(/TST-PO-1\/10 · 2,500 \S+ · P\/O 없음 500/u)).toBeInTheDocument();
   });
 
   it('US3-3 같은 자재 관리 LOT 를 두 결과에 매칭할 수 있다 — 드로어가 「결과 n에도 매칭됨」을 보인다', async () => {
@@ -199,17 +213,27 @@ describe('W-01-01 새 흐름 결과 목록', () => {
   it('US3-5 종합 판정 미리 보기는 불합격 > 보류 > 합격이고, 자재 관리 LOT 상태는 검사 대기 그대로다', async () => {
     mount(inspection());
 
-    /* 확정 전 — 예상 종합 판정 안내 줄은 없고, 요약 종합 판정은 「-」(사용자 지시 2026-11-16 · #274). */
-    const judgmentFact = (await screen.findByText(t.detail.facts.judgment)).closest('div');
-    expect(judgmentFact).toHaveTextContent(`${t.detail.facts.judgment}-`);
+    /*
+     * 확정 전 — 예상 종합 판정 안내 줄은 없다(사용자 지시 2026-11-16 · #274). 판정 띠는 상태 · 결과 건수 · 마지막 결과만
+     * (사용자 결정 2026-12-06 시안 D — 머리의 종합 판정 칸은 없다).
+     */
+    const band = await screen.findByRole('group', { name: t.detail.band.label });
+    expect(band).toHaveTextContent(t.detail.band.results(2));
+    expect(band).toHaveTextContent(t.detail.band.latest(2, '불합격'));
+    expect(screen.queryByText(t.detail.facts.judgment)).toBeNull();
     expect(screen.queryByText(/예상 종합 판정/u)).toBeNull();
     const lots = screen.getByRole('table', { name: t.detail.lotsHeading(3) });
     expect(within(lots).getAllByText(t.detail.lotStatus.INSPECTION_PENDING)).toHaveLength(3);
   });
 
   it('결과가 없으면 안내 띠 없이 「등록된 검사 결과가 없습니다.」만(omf-all-around#274)', async () => {
+    const user = userEvent.setup();
     mount(inspection({ results: [], previewJudgmentCode: null }));
 
+    expect(await screen.findByRole('group', { name: t.detail.band.label })).toHaveTextContent(
+      t.detail.band.results(0),
+    );
+    await openResultsTab(user);
     expect(await screen.findByText(t.results.empty)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
     /* 입하 마감 구성 고정 안내도 상시 보이지 않는다. */
@@ -220,6 +244,7 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     const user = userEvent.setup();
     const { sent } = mount(inspection());
 
+    await openResultsTab(user);
     await user.click(
       await screen.findByRole('button', { name: `${t.results.seq(2)} ${t.results.remove}` }),
     );
@@ -285,7 +310,8 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(Object.keys(t.history.events).sort()).toEqual([...codes].sort());
   });
 
-  it('판정 확정 뒤에는 결과를 고치거나 지울 수 없고 「확정됨」, 분리 단추는 까닭과 함께 잠긴다', async () => {
+  it('판정 확정 뒤에는 결과를 고치거나 지울 수 없고, 판정 띠가 확정을 말하며 분리 단추는 감춘다', async () => {
+    const user = userEvent.setup();
     mount(
       inspection({
         confirmedAt: '2099-11-11T03:00:00Z',
@@ -293,22 +319,51 @@ describe('W-01-01 새 흐름 결과 목록', () => {
         previewJudgmentCode: 'ACCEPTED',
         confirmedByName: '합성 확정자',
         results: [result(1, 'ACCEPTED', [1])],
+        lots: [{ ...lot(1, 'NORMAL'), goodsReceived: true }, lot(2), lot(3)],
       }),
     );
 
-    expect(await screen.findByText(t.results.lockedRow)).toBeInTheDocument();
+    /*
+     * 판정 띠 — 판정 · 적용 회차(사용자 결정 2026-12-06 시안 D). 종전 머리 상태 · 종합 판정 칸과 배너는 없다. 합격 뒤
+     * 「입고할 수 있습니다」는 뺐다(같은 날 사용자 지시).
+     */
+    const band = await screen.findByRole('group', { name: t.detail.band.label });
+    expect(band).toHaveTextContent(t.detail.band.accepted);
+    expect(band).toHaveTextContent(t.detail.band.applied(1));
+    expect(band).not.toHaveTextContent('입고할 수 있습니다');
+    /* LOT 표 품질 상태에 「입고 완료」는 없다(사용자 지시 2026-12-06). */
+    const lots = screen.getByRole('table', { name: t.detail.lotsHeading(3) });
+    expect(within(lots).getByText(t.detail.lotStatus.NORMAL)).toBeInTheDocument();
+    expect(within(lots).queryByText('입고 완료')).toBeNull();
+    expect(screen.queryByText(t.detail.banner.acceptedTitle)).toBeNull();
     expect(screen.queryByRole('button', { name: t.results.add })).toBeNull();
-    /* 확정 뒤 제목 줄의 「판정 확정됨 — 결과를 고칠 수 없습니다」는 없다(omf-all-around#286). */
-    expect(screen.queryByText('판정 확정됨 — 결과를 고칠 수 없습니다')).toBeNull();
-    expect(screen.getByRole('button', { name: t.split.open })).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.split.open })).toHaveAccessibleDescription(
-      t.split.lockedConfirmed,
+    /* 확정 뒤에는 분리할 수 없어 단추째 감춘다(종전 꺼진 단추 + 까닭). */
+    expect(screen.queryByRole('button', { name: t.split.open })).toBeNull();
+
+    await openResultsTab(user);
+    const table = await screen.findByRole('table', { name: t.results.heading(1) });
+    expect(within(table).queryByRole('button')).toBeNull();
+    /* 「확정」 칸 · 확정 일시 칸은 뺐다 — 판정 띠가 말한다. */
+    expect(within(table).queryByText(t.results.lockedRow)).toBeNull();
+    expect(screen.queryByRole('button', { name: t.results.add })).toBeNull();
+  });
+
+  it('불합격 확정은 빨간 판정 띠에 부적합 번호와 다음 할 일(시안 D · 사용자 결정 2026-12-06)', async () => {
+    mount(
+      inspection({
+        confirmedAt: '2099-11-11T03:00:00Z',
+        overallJudgmentCode: 'REJECTED',
+        previewJudgmentCode: 'REJECTED',
+        nonconformanceNo: 'TST-NC-0001',
+        results: [result(1, 'REJECTED', [1, 2, 3])],
+      }),
     );
-    /* 잠긴 까닭은 상시 띠가 아니라 단추에 마우스를 올렸을 때(#274). */
-    expect(screen.getByRole('button', { name: t.split.open }).parentElement).toHaveAttribute(
-      'title',
-      t.split.lockedConfirmed,
-    );
+
+    const band = await screen.findByRole('group', { name: t.detail.band.label });
+    expect(band).toHaveAttribute('data-tone', 'error');
+    expect(band).toHaveTextContent(t.detail.band.rejected);
+    expect(band).toHaveTextContent(t.detail.band.nonconformance('TST-NC-0001'));
+    expect(band).toHaveTextContent(t.detail.band.rejectedNext);
   });
 
   it('자재 관리 LOT 가 하나면 분리 단추가 잠긴다', async () => {
@@ -357,6 +412,7 @@ describe('W-01-01 새 흐름 결과 목록', () => {
         ],
       }),
     );
+    const user = userEvent.setup();
 
     /* LOT 표의 판정(예상) · 적용 검사 칸 — LOT 표 순서(0001 · 0002 · 0003). */
     const lots = await screen.findByRole('table', { name: t.detail.lotsHeading(3) });
@@ -365,15 +421,13 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(rows[1]).toHaveTextContent(`불합격${t.detail.appliedSeq(1)}`);
     /* 매칭한 결과가 없는 LOT 0003 은 「미판정」 · 「없음」(#274). */
     expect(rows[2]).toHaveTextContent(`${t.detail.noJudgment}${t.detail.appliedNone}`);
-    /* 판정이 바뀐 LOT 만 표 아래 한 줄 — 0001 하나. */
-    const notes = screen.getByRole('list', { name: t.results.lotJudgments.heading });
-    const items = within(notes).getAllByRole('listitem');
-    expect(items).toHaveLength(1);
-    expect(items[0]).toHaveTextContent(
-      t.results.lotJudgments.superseded('0001', 1, '불합격', 2, '합격', '합성 재측정'),
-    );
-
-    const table = screen.getByRole('table', { name: t.results.heading(2) });
+    /*
+     * 1회차는 LOT 0002 의 판정이라 최종 결과로 남는다. 「LOT 0001: 1회차 불합격 → 2회차 합격」 줄은 뺐다(사용자 지시
+     * 2026-12-06).
+     */
+    await openResultsTab(user);
+    const table = await screen.findByRole('table', { name: t.results.heading(2) });
+    expect(screen.queryByText(/→/u)).toBeNull();
     expect(within(table).getAllByRole('row')[2]).toHaveTextContent(t.results.reason('합성 재측정'));
   });
 
@@ -413,14 +467,16 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(lots).not.toHaveTextContent('null');
     expect(rows[1]).toHaveTextContent(`${t.detail.noJudgment}${t.detail.appliedNone}`);
     expect(rows[2]).toHaveTextContent(`${t.detail.noJudgment}${t.detail.appliedNone}`);
-    expect(screen.queryByRole('list', { name: t.results.lotJudgments.heading })).toBeNull();
+    expect(screen.queryByText(/→/u)).toBeNull();
   });
 
-  it('US3-8 서버가 lotJudgments 를 아직 주지 않으면 결과 목록으로 같은 규칙을 계산해 보인다', async () => {
+  it('최종 결과만 — 모든 LOT 에서 덮인 앞 회차는 검사 결과 탭에 없고, 최종 결과마다 입력 값을 그린다(사용자 지시 2026-12-06)', async () => {
+    const user = userEvent.setup();
+    const drawn: number[] = [];
     mount(
       inspection({
         results: [
-          result(1, 'REJECTED', [1, 2]),
+          result(1, 'REJECTED', [1]),
           {
             ...result(2, 'ACCEPTED', [1]),
             reinspectionReasonCode: 'TST-REMEASURE',
@@ -428,13 +484,24 @@ describe('W-01-01 새 흐름 결과 목록', () => {
           },
         ],
       }),
+      [],
+      {
+        renderValues: (each) => {
+          drawn.push(each.seqNo);
+          return <p>{`입력 값 자리 ${String(each.seqNo)}`}</p>;
+        },
+      },
     );
 
-    const panel = await screen.findByRole('list', { name: t.results.lotJudgments.heading });
-    expect(
-      within(panel).getByText(
-        t.results.lotJudgments.superseded('0001', 1, '불합격', 2, '합격', '합성 재측정'),
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /^검사 결과/u })).toHaveTextContent('1');
+    await openResultsTab(user);
+    const table = await screen.findByRole('table', { name: t.results.heading(1) });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent(t.results.seq(2));
+    expect(screen.getByText('입력 값 자리 2')).toBeInTheDocument();
+    expect(screen.queryByText('입력 값 자리 1')).toBeNull();
+    expect(drawn).not.toContain(1);
+    expect(screen.queryByText(/→/u)).toBeNull();
   });
 });

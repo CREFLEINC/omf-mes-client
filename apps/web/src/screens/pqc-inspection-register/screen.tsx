@@ -421,7 +421,6 @@ export const PqcInspectionRegisterScreen = () => {
                   withKeypad={false}
                   variant="web"
                   onDirtyChange={onDirtyChange}
-                  skippedTabs={[historyTab]}
                 />
               </LeaveGuardProvider>
               {!selectedSkipped && (

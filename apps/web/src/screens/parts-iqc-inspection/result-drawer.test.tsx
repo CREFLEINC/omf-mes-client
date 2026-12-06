@@ -412,6 +412,12 @@ describe('W-01-01 결과 드로어 — 판정 규칙 변경(2026-11-12)', () => 
     );
     const user = userEvent.setup();
 
+    /* 결과 표는 검사 결과 탭에 있다(사용자 결정 2026-12-06 시안 D). */
+    await user.click(
+      await screen.findByRole('tab', {
+        name: new RegExp(`^${messages.iqcInboundLot.results.title}`, 'u'),
+      }),
+    );
     await user.click(
       await screen.findByRole('button', {
         name: `${messages.iqcInboundLot.results.seq(2)} ${messages.iqcInboundLot.results.edit}`,

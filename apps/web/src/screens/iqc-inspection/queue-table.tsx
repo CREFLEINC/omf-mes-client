@@ -149,7 +149,8 @@ const columnsOf = (
     key: 'statusCode',
     align: 'center',
     header: t.columns.statusCode,
-    width: '92px',
+    /* 칩 하나(「완료」 · 베트남어 「Đang làm」)와 칸 여백만큼(사용자 지시 2026-12-06 「compact 하게」 · 종전 92px). */
+    width: '72px',
     render: (row) => {
       const inboundStatus = row.inbound === null ? null : inboundStatusOf(row, row.inbound);
       if (inboundStatus !== null) {
@@ -379,13 +380,13 @@ export const QueueTable = ({
   /*
    * 입하 LOT · 의뢰번호 칸을 빼고 값을 한 줄로 바꾸며 저장 열쇠를 바꿨다(폭 v2 · 2026-11-30) — 줄을 바꿔 보이던 때 좁혀 둔
    * 폭이 남으면 코드 · 이름이 잘려 보인다. 상태를 첫 칸으로 옮기며 순서 열쇠도 올렸다(v4) — 예전에 남긴 순서가 새 기본
-   * 순서를 가리지 않는다.
+   * 순서를 가리지 않는다. 상태 칸을 72px 로 줄이며 폭 열쇠를 올렸다(v3 · 2026-12-06) — 예전에 넓혀 둔 폭이 남지 않게.
    */
   const ordered = useColumnOrder(
     'omf-mes:iqc-inspection:columns:queue:order:v4',
     columnsOf(selectedId, onSelect, itemNames, lotNumbers, suppliers, hasInbound).map(centered),
   );
-  const resizable = useColumnWidths('omf-mes:iqc-inspection:columns:queue:v2', ordered, {
+  const resizable = useColumnWidths('omf-mes:iqc-inspection:columns:queue:v3', ordered, {
     /* 좌우 배치(가로 스크롤)에서는 열이 그 데이터의 가장 긴 폭까지만 넓어진다(사용자 지시 2026-10-26). */
     fitContent: scrollX,
   });

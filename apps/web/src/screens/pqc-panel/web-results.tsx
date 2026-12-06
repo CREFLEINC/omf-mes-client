@@ -132,15 +132,14 @@ export const PqcWebResults = ({
   const sorted = [...rounds].sort((a, b) => a.inspectionRound - b.inspectionRound);
 
   return (
-    <section className="parts-iqc-card" aria-label={t.heading(rounds.length)}>
-      <div className="parts-iqc-block-head">
-        <h3>
-          {t.title} <span className="parts-iqc-muted">{t.count(rounds.length)}</span>
-        </h3>
-        <span className="parts-iqc-footer-gap" />
+    /* 구획 — 테두리 상자 없이 제목 줄(제목 · 건수 · 오른쪽 단추)과 표만(IQC 상세와 같다 · 사용자 지시 2026-12-06). */
+    <section className="detail-section" aria-label={t.heading(rounds.length)}>
+      <div className="detail-section-head">
+        <h3>{t.title}</h3>
+        <span className="detail-section-count">{t.count(rounds.length)}</span>
         {/* 확정 뒤에는 단추만 감춘다(IQC 와 같다). 잠긴 까닭은 단추에 마우스를 올리면 보인다 — 잠긴 단추 대신 감싼 칸에 단다. */}
         {confirmed ? null : (
-          <span title={addBlockedReason ?? undefined}>
+          <span className="detail-section-end" title={addBlockedReason ?? undefined}>
             <Button
               size="md"
               disabled={addBlockedReason !== null}

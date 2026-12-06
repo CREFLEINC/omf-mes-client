@@ -14,6 +14,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { DispositionBox } from '../disposition-decision/disposition-box';
 import { iqcInspectionKeys } from '../iqc-inspection/queries';
 import { formatPackage, formatQty } from '../../patterns/package-qty';
@@ -26,11 +27,14 @@ import {
   useInboundRefresh,
   type InboundInspection,
 } from './inbound-queries';
-import { InboundAttachDialog, InboundAttachmentTable } from './inbound-attachments';
+import {
+  InboundAttachDialog,
+  InboundAttachmentTable,
+  useLotAttachments,
+} from './inbound-attachments';
 import { InboundHistory } from './inbound-history';
 import { LotNo } from './lot-match-field';
 import { ResultDrawer, type ResultDrawerProps } from './result-drawer';
-import { SupersededNotes } from './lot-judgment-list';
 import { lotJudgmentsOf } from './lot-judgment';
 import { ResultList, judgmentStatus, judgmentText } from './result-list';
 import { SplitLotsDialog } from './split-lots-dialog';
@@ -59,7 +63,17 @@ const lotStatusTone = (code: string): 'success' | 'error' | 'warning' | 'idle' =
 export const isConfirmed = (inspection: InboundInspection): boolean =>
   inspection.confirmedAt != null;
 
-type InboundTab = 'detail' | 'history' | 'disposition';
+/** 의뢰에 LOT 이 아직 없을 때 — 훅 인자가 렌더마다 새 배열이 되지 않게. */
+const NO_LOTS: readonly InspectionLotForward[] = [];
+
+type InboundTab = 'detail' | 'results' | 'attachments' | 'history' | 'disposition';
+const INBOUND_TABS: readonly InboundTab[] = [
+  'detail',
+  'results',
+  'attachments',
+  'history',
+  'disposition',
+];
 
 export interface InboundDetailProps {
   inspectionRequestId: number;
@@ -88,6 +102,11 @@ export interface InboundDetailProps {
   onResultClosed?: () => void;
   /** 판정 확정이 끝난 뒤 — OA 가 결과 창에서 골라 둔 검사 수준을 이때 저장한다(확정해야 저장 · omf-all-around#290). */
   onConfirmed?: () => void;
+  /**
+   * 검사 결과 탭에서 최종 결과 한 건의 입력 값(항목별 측정값 · 불량 · 비고) — 검사 기준 항목을 읽어 둔 상세가 그린다(사용자 지시
+   * 2026-12-06 「검사 결과 탭에서 입력 값을 볼 수 있어야」). 주지 않으면 결과 표만.
+   */
+  renderValues?: (result: InspectionResultSummaryForward) => ReactNode;
 }
 
 /**
@@ -109,6 +128,7 @@ export const InboundDetail = ({
   scanOpen = null,
   onResultClosed,
   onConfirmed,
+  renderValues,
 }: InboundDetailProps) => {
   const { client } = useApiClient();
   const toast = useToast();
@@ -163,6 +183,10 @@ export const InboundDetail = ({
   const canConfirm = useCanConfirm();
   const [confirmAsk, setConfirmAsk] = useState(0);
   const splitLockId = useId();
+
+  /* 첨부 파일 탭의 건수 — 표와 같은 캐시를 읽는다. 훅이라 아래 조기 반환보다 앞에 둔다. */
+  const attachmentList = useLotAttachments(inspectionRequestId, query.data?.lots ?? NO_LOTS);
+  const attachmentCount = attachmentList.isPending ? null : attachmentList.rows.length;
 
   if (query.isPending) return <p className="field-note">{t.loading}</p>;
   if (query.isError || query.data === undefined) {
@@ -225,6 +249,16 @@ export const InboundDetail = ({
   const lotJudgments = lotJudgmentsOf(inspection);
   const lotJudgmentOf = (lotId: number) =>
     lotJudgments.find((each) => each.lotId === lotId && each.resultSeqNo !== null) ?? null;
+  /*
+   * 최종 결과 — 어느 자재 관리 LOT 의 판정이 된(그 LOT 을 매칭한 결과 중 회차가 가장 큰) 결과만. 검사 결과 탭은 이것만 보인다(사용자
+   * 지시 2026-12-06 「검사 결과에서는 최종 결과만」). 재검으로 덮인 앞 회차는 작업 이력 탭에 남는다.
+   */
+  const finalResults = results.filter(
+    (result) =>
+      /* 매칭한 LOT 이 없는 결과(옛 자료)는 덮일 것이 없어 그대로 둔다. */
+      result.matchedLotIds.length === 0 ||
+      lotJudgments.some((each) => each.resultId === result.inspectionResultId),
+  );
 
   const lotColumns: Column<InspectionLotForward>[] = [
     /* 시안(사용자 지시 2026-11-16 · #274) — 품질 상태는 글자만(자물쇠 없음). 패키징은 있을 때만. */
@@ -257,7 +291,6 @@ export const InboundDetail = ({
           <Chip size="sm" status={lotStatusTone(row.statusCode)}>
             {(t.lotStatus as Record<string, string | undefined>)[row.statusCode] ?? row.statusCode}
           </Chip>
-          {row.goodsReceived ? <Chip size="sm">{t.goodsReceived}</Chip> : null}
         </span>
       ),
     },
@@ -290,50 +323,146 @@ export const InboundDetail = ({
     },
   ];
 
-  const banner = (() => {
-    /* 확정 전 예상 종합 판정 안내는 보이지 않는다(사용자 지시 2026-11-16 · #274). */
-    if (!confirmed) return null;
-    const code = inspection.overallJudgmentCode ?? null;
+  /* 마지막으로 기록한 검사 결과 — 판정 띠의 「n회차 적용」 · 검사자 · 확정 전 「마지막 n회차 합격」. */
+  const latest = results.reduce<InspectionResultSummaryForward | null>(
+    (last, result) => (last === null || result.seqNo > last.seqNo ? result : last),
+    null,
+  );
 
-    if (code === 'REJECTED') {
-      return (
-        /*
-         * 불합격 확정 안내(사용자 시안 2026-11-16 · #274) — 굵은 제목 · 한 문장, 부적합 처분 화면으로 가는 링크는 단추 모양으로
-         * 오른쪽에(번호 글자 링크는 이동인 줄 알기 어려웠다).
-         */
-        <AlertBanner variant="error" className="iqc-inbound-nc-banner">
-          <span className="iqc-inbound-banner-row">
-            <span>
-              <strong>{t.banner.rejectedTitle}</strong>
-              {' · ' /* ui-check-ignore: C-13 사용자 지시 표기(굵은 제목 · 문장 · #274) */}
-              {t.banner.rejected(lots.length, inspection.nonconformanceNo ?? null)}
-            </span>
-          </span>
-        </AlertBanner>
-      );
-    }
+  /*
+   * 판정 띠(사용자 결정 2026-12-06 시안 D) — 종전 머리의 상태 · 종합 판정 칸, 확정 배너, 결과 표의 확정 일시 · 상태 열이 같은 사실을
+   * 다섯 번 말했다. 확정 뒤에는 판정 · 확정 일시 · 적용 회차 · 검사자(불합격이면 부적합 번호)와 다음 할 일, 확정 전(대기 · 진행)에는
+   * 상태 · 결과 건수 · 마지막 결과와 [검사 결과 추가]를 한 줄에 둔다. 색은 합격 초록 · 불합격 빨강 · 보류 노랑 · 확정 전 회색.
+   */
+  const band = (() => {
+    const code = confirmed ? (inspection.overallJudgmentCode ?? null) : null;
+    const tone = !confirmed
+      ? 'open'
+      : code === 'REJECTED'
+        ? 'error'
+        : code === 'HELD'
+          ? 'warning'
+          : 'success';
+    const items: string[] = confirmed
+      ? [
+          formatPlantDateTime(inspection.confirmedAt ?? null) ?? '-',
+          ...(latest === null ? [] : [t.band.applied(latest.seqNo)]),
+          ...(latest?.inspectorName == null ? [] : [t.band.inspector(latest.inspectorName)]),
+          ...(code === 'REJECTED' && inspection.nonconformanceNo != null
+            ? [t.band.nonconformance(inspection.nonconformanceNo)]
+            : []),
+        ]
+      : [
+          t.band.results(finalResults.length),
+          ...(latest === null
+            ? []
+            : [t.band.latest(latest.seqNo, judgmentText(latest.overallJudgmentCode))]),
+        ];
 
     return (
-      /* 합격 · 보류 확정 안내도 불합격과 같은 모양 — 굵은 제목 · 한 문장(사용자 지시 2026-11-16 · #274). */
-      <AlertBanner
-        variant={code === 'HELD' ? 'warning' : 'success'}
-        className="iqc-inbound-nc-banner"
-      >
-        <span>
-          <strong>{code === 'HELD' ? t.banner.heldTitle : t.banner.acceptedTitle}</strong>
-          {' · ' /* ui-check-ignore: C-13 사용자 지시 표기(굵은 제목 · 문장 · #274) */}
-          {code === 'HELD' ? t.banner.held : t.banner.accepted(lots.length)}
-        </span>
-      </AlertBanner>
+      <div className="iqc-verdict-band" data-tone={tone} role="group" aria-label={t.band.label}>
+        {/*
+         * 판정 글은 작업 기록 상세의 마감 점검 줄처럼 상태 아이콘 + 굵은 글, 뒤에 세로선(사용자 지시 2026-12-06 「최종 마감처럼」).
+         * 확정 전에는 상태 칩.
+         */}
+        {confirmed ? (
+          <span className="iqc-verdict-band-state">
+            <Icon
+              name={code === 'REJECTED' ? 'cancel' : code === 'HELD' ? 'error' : 'check_circle'}
+              size={20}
+              aria-hidden
+            />
+            {code === 'REJECTED'
+              ? t.band.rejected
+              : code === 'HELD'
+                ? t.band.held
+                : t.band.accepted}
+          </span>
+        ) : (
+          <span className="iqc-verdict-band-state">
+            <Chip size="sm" status={statusKey === 'IN_PROGRESS' ? 'info' : 'idle'}>
+              {t.status[statusKey]}
+            </Chip>
+          </span>
+        )}
+        {items.map((item) => (
+          <span key={item} className="iqc-verdict-band-item">
+            {item}
+          </span>
+        ))}
+        {/* 합격 확정 뒤에는 끝 글이 없다 — 「입고할 수 있습니다」는 뺐다(사용자 지시 2026-12-06). */}
+        {confirmed && code !== 'REJECTED' && code !== 'HELD' ? null : (
+          <span className={`iqc-verdict-band-end${confirmed ? ' is-note' : ''}`}>
+            {confirmed ? (
+              code === 'REJECTED' ? (
+                t.band.rejectedNext
+              ) : (
+                t.band.heldNext
+              )
+            ) : (
+              <Button
+                size="md"
+                leadingIcon={<Icon name="add" size={18} aria-hidden />}
+                onClick={() => setDrawer({ editing: null })}
+              >
+                {tr.add}
+              </Button>
+            )}
+          </span>
+        )}
+      </div>
     );
   })();
 
-  const splitLock = confirmed ? ts.lockedConfirmed : lots.length < 2 ? ts.lockedSingle : null;
-  const allocations = inspection.poAllocations ?? [];
-  const unallocated = inspection.unallocatedQty ?? 0;
+  const splitLock = lots.length < 2 ? ts.lockedSingle : null;
+  /*
+   * 머리 격자 표 — 무엇을 검사했는지만(사용자 결정 2026-12-06 시안 D), 중요한 것부터(같은 날 사용자 지시 「중요도 순으로」): 무슨
+   * 품목을 · 어디서 · 몇 개 · 어느 입하 LOT 으로, 끝에 검사 기준. 상태 · 종합 판정은 판정 띠로, 검사 의뢰 번호 · 입하 일시 · 의뢰
+   * 일시는 뺐다(의뢰 생성 시각은 작업 이력 탭에 있다). 세 짝 폭: 품목코드 · 품목명 / 공급사 · 검사 수량 · 입하 LOT / 검사 기준,
+   * 두 짝 폭: 품목코드 · 공급사 / 품목명 / 검사 수량 · 입하 LOT / 검사 기준(공급사가 품목명 앞 빈자리로 올라간다).
+   */
+  const headCells: DetailHeadCell[] = [
+    { key: 'itemCode', label: t.facts.itemCode, value: itemParts?.code ?? '-', code: true },
+    { key: 'itemName', label: t.facts.itemName, value: itemParts?.name ?? '-', size: 'wide' },
+    { key: 'supplier', label: t.facts.supplier, value: inspection.supplierName ?? '-' },
+    { key: 'qty', label: t.facts.inspectedQty, value: qty(inspection.targetQty) },
+    { key: 'inboundLot', label: t.facts.inboundLot, value: inboundLotNo },
+    ...(inspection.splitFromInboundLotNo == null
+      ? []
+      : [
+          {
+            key: 'splitFrom',
+            label: t.facts.splitFrom,
+            value: inspection.splitFromInboundLotNo,
+          },
+        ]),
+    /* 검사 기준 — 기준서 코드 뒤 AQL 조건은 흐린 글, [기준 조회]는 같은 줄 오른쪽 끝(사용자 결정 2026-11-30 시안 B). */
+    {
+      key: 'plan',
+      label: t.facts.plan,
+      size: 'row',
+      valueClassName: 'detail-head-action',
+      value: (
+        <>
+          <span>{planText}</span>
+          {planNote == null || planNote === '' ? null : (
+            <span className="parts-iqc-muted">{planNote}</span>
+          )}
+          {planAction}
+        </>
+      ),
+    },
+  ];
+
+  const tabBadge = (count: number | null) =>
+    count === null ? undefined : <span className="parts-iqc-muted">{count}</span>;
 
   return (
     <div className="parts-iqc-detail-body iqc-inbound-detail">
+      {/*
+       * 탭 — 상세 정보 · 검사 결과 · 첨부 파일 · 작업 이력(· 부적합 처분)(사용자 결정 2026-12-06 시안 D). 상세 정보 탭은 머리 · 판정 띠 ·
+       * 자재 관리 LOT 만이라 한 화면에 들고, 결과 · 첨부는 건수를 단 옆 탭이다. 대기 · 진행 건도 같은 짜임이다(같은 날 사용자 결정).
+       */}
       <Tabs
         className="parts-iqc-detail-tabs"
         size="md"
@@ -342,7 +471,7 @@ export const InboundDetail = ({
         onChange={(next) =>
           setPicked({
             requestId: inspectionRequestId,
-            tab: next === 'history' || next === 'disposition' ? next : 'detail',
+            tab: INBOUND_TABS.includes(next as InboundTab) ? (next as InboundTab) : 'detail',
           })
         }
         items={[
@@ -352,130 +481,18 @@ export const InboundDetail = ({
             content:
               tab === 'detail' ? (
                 <div className="parts-iqc-detail-body iqc-inbound-detail">
+                  {/* 결론(판정 띠)이 맨 위, 그 아래 무엇을 검사했는지(사용자 지시 2026-12-06 「중요도 순으로」). */}
+                  {band}
+                  <DetailHead label={t.summaryLabel} cells={headCells} />
+
                   {/*
-                   * 요약 상자(사용자 결정 2026-11-30 · 시안 B 「핵심 먼저」) — 머리 줄에 입하 LOT · 상태 · 종합 판정 · [기준 조회],
-                   * 둘째 줄에 품목(굵게) · 공급사 · 검사 수량, 그 아래 나머지 값(입하 일시 · 의뢰 일시 · 검사 의뢰 · 검사 기준)을
-                   * 이름 왼쪽 · 값 오른쪽 줄 목록으로 둔다. 입하 LOT 번호는 강조하지 않는다 — 보통 크기 · 굵기(사용자 지시).
-                   * 종전(2026-11-16 · #274)에는 값 열 개가 글 길이대로 흘러 좁은 폭에서 다섯 줄이었다.
+                   * 구획 — 테두리 상자 없이 제목 줄(제목 · 건수)과 표만(입하/입고 작업 기록 상세와 같다, 사용자 지시 2026-12-06).
+                   * 「총 n EA」는 머리의 검사 수량과 같아 뺐다(시안 D).
                    */}
-                  <section className="iqc-summary" aria-label={t.summaryLabel}>
-                    <div className="iqc-summary-head">
-                      <div className="iqc-summary-kv">
-                        <span className="iqc-summary-label">{t.facts.inboundLot}</span>
-                        <span>{inboundLotNo}</span>
-                      </div>
-                      <Chip
-                        size="sm"
-                        status={
-                          confirmed ? 'success' : statusKey === 'IN_PROGRESS' ? 'info' : 'idle'
-                        }
-                        aria-label={`${t.facts.status} ${t.status[statusKey]}`}
-                      >
-                        {t.status[statusKey]}
-                      </Chip>
-                      <span className="parts-iqc-footer-gap" />
-                      {/* 종합 판정 — 확정된 것만 라벨, 확정 전은 「-」(사용자 지시 2026-11-16 · #274). */}
-                      <div className="iqc-summary-kv">
-                        <span className="iqc-summary-label">{t.facts.judgment}</span>
-                        {confirmed ? (
-                          <Chip
-                            size="sm"
-                            status={judgmentStatus(inspection.overallJudgmentCode ?? null)}
-                          >
-                            {judgmentText(inspection.overallJudgmentCode ?? null)}
-                          </Chip>
-                        ) : (
-                          <span>-</span>
-                        )}
-                      </div>
-                      {planAction}
-                    </div>
-                    <div className="iqc-summary-item">
-                      {/* 품목은 코드 · 이름(품목 표기 분리) — 이 건이 무엇을 검사하는지 말하는 값이라 굵게. */}
-                      <div className="iqc-summary-what">
-                        <strong aria-label={`${t.facts.itemCode} ${itemParts?.code ?? '-'}`}>
-                          {itemParts?.code ?? '-'}
-                        </strong>
-                        <strong aria-label={`${t.facts.itemName} ${itemParts?.name ?? '-'}`}>
-                          {itemParts?.name ?? '-'}
-                        </strong>
-                      </div>
-                      <div className="iqc-summary-kv">
-                        <span className="iqc-summary-label">{t.facts.supplier}</span>
-                        <span>{inspection.supplierName ?? '-'}</span>
-                      </div>
-                      <div className="iqc-summary-kv">
-                        <span className="iqc-summary-label">{t.facts.inspectedQty}</span>
-                        <span>{qty(inspection.targetQty)}</span>
-                      </div>
-                    </div>
-                    <dl className="iqc-summary-list">
-                      <div>
-                        {/* 입하 일시만 — 입하 경로(WEB · PDA)는 보이지 않는다(사용자 지시 2026-11-19 · omf-all-around#296). */}
-                        <dt>{t.facts.received}</dt>
-                        <dd>{formatPlantDateTime(inspection.receivedAt ?? null) ?? '-'}</dd>
-                      </div>
-                      <div>
-                        <dt>{t.facts.requestedAt}</dt>
-                        <dd>{formatPlantDateTime(inspection.requestedAt) ?? '-'}</dd>
-                      </div>
-                      <div>
-                        <dt>{t.facts.request}</dt>
-                        <dd>{inspection.inspectionRequestNo}</dd>
-                      </div>
-                      <div>
-                        <dt>{t.facts.plan}</dt>
-                        <dd>
-                          {planText}
-                          {planNote == null || planNote === '' ? null : (
-                            <span className="parts-iqc-muted">{planNote}</span>
-                          )}
-                        </dd>
-                      </div>
-                      {inspection.splitFromInboundLotNo == null ? null : (
-                        <div>
-                          <dt>{t.facts.splitFrom}</dt>
-                          <dd>{inspection.splitFromInboundLotNo}</dd>
-                        </div>
-                      )}
-                    </dl>
-                  </section>
-
-                  {banner}
-                  {writeError === null ? null : (
-                    <AlertBanner variant="error">
-                      <span className="parts-iqc-no-plan">
-                        <span>
-                          {writeError === 'conflict'
-                            ? tr.conflict
-                            : writeError === 'locked'
-                              ? tr.lockedWrite
-                              : tr.deleteFailed}
-                        </span>
-                        <Button
-                          variant="outlined"
-                          size="sm"
-                          onClick={() => {
-                            setWriteError(null);
-                            void refresh();
-                          }}
-                        >
-                          {tr.reload}
-                        </Button>
-                      </span>
-                    </AlertBanner>
-                  )}
-
-                  <section className="parts-iqc-card" aria-label={t.lotsHeading(lots.length)}>
-                    <div className="parts-iqc-block-head">
-                      <h3>
-                        {t.lotsTitle}{' '}
-                        <span className="parts-iqc-muted">{t.lotsCount(lots.length)}</span>
-                      </h3>
-                      <span className="parts-iqc-footer-gap" />
-                      <span className="parts-iqc-muted">
-                        {t.lotsTotal(qty(inspection.targetQty))}
-                      </span>
+                  <section className="detail-section" aria-label={t.lotsHeading(lots.length)}>
+                    <div className="detail-section-head">
+                      <h3>{t.lotsTitle}</h3>
+                      <span className="detail-section-count">{t.lotsCount(lots.length)}</span>
                     </div>
                     <div className="wide-table iqc-inbound-table">
                       <Table
@@ -486,76 +503,6 @@ export const InboundDetail = ({
                         aria-label={t.lotsHeading(lots.length)}
                       />
                     </div>
-                    {/* 재검으로 판정이 바뀐 LOT 은 표 아래 한 줄씩(「LOT 0001: 1회차 불합격 → 2회차 합격(사유)」). */}
-                    <SupersededNotes judgments={lotJudgments} results={results} />
-                    <p className="field-note iqc-inbound-po">
-                      {/* 「발주 정보」는 회색 라벨(사용자 지시 2026-11-16 · #274). */}
-                      <Chip size="sm" className="iqc-inbound-po-label">
-                        {t.poHeading}
-                      </Chip>
-                      {allocations.length === 0 && unallocated === 0
-                        ? t.poEmpty
-                        : t.poJoin([
-                            ...allocations.map((row) =>
-                              t.poLine(row.purchaseOrderNo, row.lineNo, qty(row.qty)),
-                            ),
-                            ...(unallocated > 0 ? [t.poNone(formatQty(unallocated))] : []),
-                          ])}
-                    </p>
-                  </section>
-
-                  <section className="parts-iqc-card" aria-label={tr.heading(results.length)}>
-                    <div className="parts-iqc-block-head">
-                      <h3>
-                        {tr.title}{' '}
-                        <span className="parts-iqc-muted">{tr.count(results.length)}</span>
-                      </h3>
-                      <span className="parts-iqc-footer-gap" />
-                      {/* 확정 뒤에는 단추만 감춘다 — 확정은 위 배너가 알린다(omf-all-around#286). */}
-                      {confirmed ? null : (
-                        <Button
-                          size="md"
-                          leadingIcon={<Icon name="add" size={18} aria-hidden />}
-                          onClick={() => setDrawer({ editing: null })}
-                        >
-                          {tr.add}
-                        </Button>
-                      )}
-                    </div>
-                    <ResultList
-                      results={results}
-                      lots={lots}
-                      uomCode={uomCode}
-                      locked={confirmed}
-                      confirmedAt={inspection.confirmedAt ?? null}
-                      busy={busy}
-                      onEdit={(result) => setDrawer({ editing: result })}
-                      onDelete={(result) => {
-                        setWriteError(null);
-                        setDeleting(result);
-                      }}
-                    />
-                    <InboundAttachmentTable
-                      inspectionRequestId={inspectionRequestId}
-                      lots={lots}
-                      uomCode={uomCode}
-                      canLink={!confirmed}
-                      action={
-                        /* 파일 첨부 — 첨부 파일 표 위 오른쪽. 대기 · 진행 중에만, 판정 확정(완료) 뒤에는 감춘다(사용자 지시 2026-11-19 · omf-all-around#296). */
-                        confirmed ? null : (
-                          <Button
-                            size="md"
-                            disabled={
-                              lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 바로 위 「자재 관리 LOT (0건)」이 사유다
-                            }
-                            leadingIcon={<Icon name="attach_file" size={18} aria-hidden />}
-                            onClick={() => setAttachOpen({})}
-                          >
-                            {ta.open}
-                          </Button>
-                        )
-                      }
-                    />
                   </section>
 
                   {/* 분리 · 판정 확정 단추는 상세 내용 맨 아래(사용자 지시 2026-11-16 · #274). */}
@@ -565,19 +512,24 @@ export const InboundDetail = ({
                      * 전에는 단추마다 낱말 사이에서 세 줄로 꺾이고 머리가 칸 밖으로 밀렸다.
                      */}
                     <div className="iqc-inbound-head-actions">
-                      {/* 분리는 확정 전 · 자재 관리 LOT 2개 이상(US7-1 · screens/W-01-01.md 「자재 관리 LOT 분리 창」). */}
-                      {/* 잠긴 까닭은 단추에 마우스를 올리면 보인다 — 잠긴 단추는 마우스 이벤트를 받지 않아 감싼 칸에 단다(#274). */}
-                      <span title={splitLock ?? undefined}>
-                        <Button
-                          variant="outlined"
-                          size="md"
-                          disabled={splitLock !== null}
-                          aria-describedby={splitLock === null ? undefined : splitLockId}
-                          onClick={() => setSplitOpen(true)}
-                        >
-                          {ts.open}
-                        </Button>
-                      </span>
+                      {/*
+                       * 분리는 확정 전 · 자재 관리 LOT 2개 이상(US7-1 · screens/W-01-01.md 「자재 관리 LOT 분리 창」). 확정 뒤에는 쓸 수
+                       * 없어 단추째 감춘다(시안 D — 종전 꺼진 단추 + 「판정 확정 뒤에는 분리할 수 없습니다」).
+                       * 잠긴 까닭은 단추에 마우스를 올리면 보인다 — 잠긴 단추는 마우스 이벤트를 받지 않아 감싼 칸에 단다(#274).
+                       */}
+                      {confirmed ? null : (
+                        <span title={splitLock ?? undefined}>
+                          <Button
+                            variant="outlined"
+                            size="md"
+                            disabled={splitLock !== null}
+                            aria-describedby={splitLock === null ? undefined : splitLockId}
+                            onClick={() => setSplitOpen(true)}
+                          >
+                            {ts.open}
+                          </Button>
+                        </span>
+                      )}
                       {/* 판정 확정 · 확정 취소 — W-01-15 가 있을 때만(US4-7, C4). */}
                       <ConfirmActions
                         inspection={inspection}
@@ -590,185 +542,125 @@ export const InboundDetail = ({
                     </div>
                   </div>
                   <ConfirmPermissionNote />
-                  {splitLock === null ? null : (
+                  {confirmed || splitLock === null ? null : (
                     <span id={splitLockId} className="visually-hidden">
                       {splitLock}
                     </span>
                   )}
                   {headNote?.(inspection)}
-
-                  {drawer === null ? null : (
-                    <ResultDrawer
-                      inspection={inspection}
-                      uomCode={uomCode}
-                      editing={drawer.editing}
-                      seqNo={drawer.editing?.seqNo ?? nextSeq}
-                      {...(drawer.preselectedLotIds === undefined
-                        ? {}
-                        : { preselectedLotIds: drawer.preselectedLotIds })}
-                      renderForm={renderForm}
-                      /* 창 안에서 파일을 붙인다 — 표와 [파일 첨부]는 상세의 것과 같은 부품이다(사용자 지시 2026-11-30). */
-                      attachments={(matchedLotIds) => (
-                        <InboundAttachmentTable
-                          inspectionRequestId={inspectionRequestId}
-                          lots={lots}
-                          uomCode={uomCode}
-                          canLink={!confirmed}
-                          action={
-                            <Button
-                              variant="outlined"
-                              size="sm"
-                              disabled={
-                                lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 왼쪽 「자재 관리 LOT 매칭」이 비어 있어 사유가 보인다
-                              }
-                              leadingIcon={<Icon name="attach_file" size={16} aria-hidden />}
-                              onClick={() => setAttachOpen({ lotIds: matchedLotIds })}
-                            >
-                              {ta.open}
-                            </Button>
-                          }
-                        />
+                </div>
+              ) : null,
+          },
+          {
+            value: 'results',
+            label: tr.title,
+            badge: tabBadge(finalResults.length),
+            content:
+              tab === 'results' ? (
+                <div className="parts-iqc-detail-body iqc-inbound-detail">
+                  <section className="detail-section" aria-label={tr.heading(finalResults.length)}>
+                    <div className="detail-section-head">
+                      <h3>{tr.title}</h3>
+                      <span className="detail-section-count">{tr.count(finalResults.length)}</span>
+                      {/* 확정 뒤에는 단추만 감춘다 — 확정은 판정 띠가 알린다(omf-all-around#286). */}
+                      {confirmed ? null : (
+                        <span className="detail-section-end">
+                          <Button
+                            size="md"
+                            leadingIcon={<Icon name="add" size={18} aria-hidden />}
+                            onClick={() => setDrawer({ editing: null })}
+                          >
+                            {tr.add}
+                          </Button>
+                        </span>
                       )}
-                      /* [판정 확정] — 저장이 끝나면 창을 닫고, 새로 읽은 의뢰로 판정 확정 확인을 연다. 권한이 없으면 단추가 없다. */
-                      {...(canConfirm
-                        ? {
-                            onSavedAndConfirm: () => {
-                              setDrawer(null);
-                              void (async () => {
-                                await refresh();
-                                await query.refetch();
-                                setConfirmAsk((n) => n + 1);
-                              })();
-                            },
-                          }
-                        : {})}
-                      onClose={() => {
-                        setDrawer(null);
-                        onResultClosed?.();
-                      }}
-                      onSaved={() => {
-                        const editing = drawer.editing;
-
-                        setDrawer(null);
-                        onResultClosed?.();
-                        void (async () => {
-                          await refresh();
-                          await query.refetch();
-                          /* 추가 알림은 한 문장만 — 종합 판정 미리 보기는 싣지 않는다(omf-all-around#356). */
-                          toast.show({
-                            variant: 'success',
-                            description: editing === null ? td.added : td.updated(editing.seqNo),
-                          });
-                        })();
+                    </div>
+                    {writeError === null ? null : (
+                      <AlertBanner variant="error">
+                        <span className="parts-iqc-no-plan">
+                          <span>
+                            {writeError === 'conflict'
+                              ? tr.conflict
+                              : writeError === 'locked'
+                                ? tr.lockedWrite
+                                : tr.deleteFailed}
+                          </span>
+                          <Button
+                            variant="outlined"
+                            size="sm"
+                            onClick={() => {
+                              setWriteError(null);
+                              void refresh();
+                            }}
+                          >
+                            {tr.reload}
+                          </Button>
+                        </span>
+                      </AlertBanner>
+                    )}
+                    {/* 확정 일시 · 「확정」 칸은 뺐다 — 판정 띠가 말한다(시안 D). 줄은 최종 결과만. */}
+                    <ResultList
+                      results={finalResults}
+                      lots={lots}
+                      uomCode={uomCode}
+                      locked={confirmed}
+                      confirmedAt={inspection.confirmedAt ?? null}
+                      busy={busy}
+                      showConfirmedAt={false}
+                      showLockedState={false}
+                      onEdit={(result) => setDrawer({ editing: result })}
+                      onDelete={(result) => {
+                        setWriteError(null);
+                        setDeleting(result);
                       }}
                     />
-                  )}
-
-                  {scanAsk === null ? null : (
-                    <Dialog
-                      className="dialog-icon-check"
-                      open
-                      size="sm"
-                      showCloseButton={false}
-                      closeOnBackdropClick={false}
-                      title={tr.rescan.title}
-                      onClose={() => {
-                        setScanAsk(null);
-                        onResultClosed?.();
-                      }}
-                      footer={
-                        <>
-                          <Button
-                            variant="outlined"
-                            onClick={() => {
-                              setScanAsk(null);
-                              onResultClosed?.();
-                            }}
-                          >
-                            {tr.rescan.cancel}
-                          </Button>
-                          <Button
-                            onClick={() => {
-                              setDrawer({
-                                editing: null,
-                                preselectedLotIds: scanAsk.preselectedLotIds,
-                              });
-                              setScanAsk(null);
-                            }}
-                          >
-                            {tr.rescan.confirm}
-                          </Button>
-                        </>
-                      }
-                    >
-                      <p className="dialog-text">
-                        {tr.rescan.body(
-                          scanAsk.count,
-                          `${tr.seq(scanAsk.latest.seqNo)} ${judgmentText(scanAsk.latest.overallJudgmentCode)}`,
-                        )}
-                      </p>
-                      <p className="dialog-text">{tr.rescan.ask}</p>
-                    </Dialog>
-                  )}
-
-                  {deleting === null ? null : (
-                    <Dialog
-                      className="dialog-icon-delete"
-                      open
-                      size="sm"
-                      showCloseButton={false}
-                      closeOnBackdropClick={false}
-                      title={tr.deleteTitle(deleting.seqNo)}
-                      onClose={() => setDeleting(null)}
-                      footer={
-                        <>
-                          <Button
-                            variant="outlined"
-                            disabled={busy}
-                            onClick={() => setDeleting(null)}
-                          >
-                            {tr.deleteCancel}
-                          </Button>
-                          <Button loading={busy} onClick={() => void remove(deleting)}>
-                            {tr.deleteConfirm}
-                          </Button>
-                        </>
-                      }
-                    >
-                      <p className="dialog-text">{tr.deleteBody}</p>
-                    </Dialog>
-                  )}
-
-                  {attachOpen !== null && (
-                    <InboundAttachDialog
+                    {/*
+                     * 재검으로 판정이 바뀐 LOT 줄(「LOT 0001: 1회차 불합격 → 2회차 합격」)은 뺐다 — 최종 결과만(사용자 지시
+                     * 2026-12-06). 표 아래에 최종 결과마다 입력 값(항목별 측정값 · 불량 · 비고)을 둔다.
+                     */}
+                    {renderValues === undefined
+                      ? null
+                      : [...finalResults]
+                          .sort((a, b) => a.seqNo - b.seqNo)
+                          .map((result) => (
+                            <div key={result.inspectionResultId} className="iqc-inbound-values">
+                              {renderValues(result)}
+                            </div>
+                          ))}
+                  </section>
+                </div>
+              ) : null,
+          },
+          {
+            value: 'attachments',
+            label: ta.tableTitle,
+            badge: tabBadge(attachmentCount),
+            content:
+              tab === 'attachments' ? (
+                <div className="parts-iqc-detail-body iqc-inbound-detail">
+                  <section className="detail-section">
+                    <InboundAttachmentTable
                       inspectionRequestId={inspectionRequestId}
                       lots={lots}
                       uomCode={uomCode}
-                      scannedLotId={scanOpen?.lotId ?? null}
-                      {...(attachOpen.lotIds === undefined
-                        ? {}
-                        : { preselectedLotIds: attachOpen.lotIds })}
-                      onClose={() => setAttachOpen(null)}
+                      canLink={!confirmed}
+                      action={
+                        /* 파일 첨부 — 첨부 파일 표 위 오른쪽. 대기 · 진행 중에만, 판정 확정(완료) 뒤에는 감춘다(사용자 지시 2026-11-19 · omf-all-around#296). */
+                        confirmed ? null : (
+                          <Button
+                            size="md"
+                            disabled={
+                              lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 상세 정보 탭 「자재 관리 LOT (0건)」이 사유다
+                            }
+                            leadingIcon={<Icon name="attach_file" size={18} aria-hidden />}
+                            onClick={() => setAttachOpen({})}
+                          >
+                            {ta.open}
+                          </Button>
+                        )
+                      }
                     />
-                  )}
-
-                  {splitOpen && (
-                    <SplitLotsDialog
-                      inspection={inspection}
-                      uomCode={uomCode}
-                      onClose={() => setSplitOpen(false)}
-                      onSplit={(result) => {
-                        setSplitOpen(false);
-                        toast.show({
-                          variant: 'success',
-                          description: ts.done(
-                            result.inboundLot.inboundLotNo,
-                            result.movedLotIds.length,
-                          ),
-                        });
-                      }}
-                    />
-                  )}
+                  </section>
                 </div>
               ) : null,
           },
@@ -802,6 +694,173 @@ export const InboundDetail = ({
               ]),
         ]}
       />
+
+      {/* 창들은 탭 밖에 둔다 — 검사 결과 탭의 [수정] · [삭제], 상세 정보 탭의 [분리]가 어느 탭에서든 같은 창을 연다. */}
+      {drawer === null ? null : (
+        <ResultDrawer
+          inspection={inspection}
+          uomCode={uomCode}
+          editing={drawer.editing}
+          seqNo={drawer.editing?.seqNo ?? nextSeq}
+          {...(drawer.preselectedLotIds === undefined
+            ? {}
+            : { preselectedLotIds: drawer.preselectedLotIds })}
+          renderForm={renderForm}
+          /* 창 안에서 파일을 붙인다 — 표와 [파일 첨부]는 상세의 것과 같은 부품이다(사용자 지시 2026-11-30). */
+          attachments={(matchedLotIds) => (
+            <InboundAttachmentTable
+              inspectionRequestId={inspectionRequestId}
+              lots={lots}
+              uomCode={uomCode}
+              canLink={!confirmed}
+              action={
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  disabled={
+                    lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 왼쪽 「자재 관리 LOT 매칭」이 비어 있어 사유가 보인다
+                  }
+                  leadingIcon={<Icon name="attach_file" size={16} aria-hidden />}
+                  onClick={() => setAttachOpen({ lotIds: matchedLotIds })}
+                >
+                  {ta.open}
+                </Button>
+              }
+            />
+          )}
+          /* [판정 확정] — 저장이 끝나면 창을 닫고, 새로 읽은 의뢰로 판정 확정 확인을 연다. 권한이 없으면 단추가 없다. */
+          {...(canConfirm
+            ? {
+                onSavedAndConfirm: () => {
+                  setDrawer(null);
+                  /* 판정 확정 확인 창은 상세 정보 탭의 단추 묶음에 있다 — 검사 결과 탭에서 열었어도 그 탭으로 옮긴다. */
+                  setPicked({ requestId: inspectionRequestId, tab: 'detail' });
+                  void (async () => {
+                    await refresh();
+                    await query.refetch();
+                    setConfirmAsk((n) => n + 1);
+                  })();
+                },
+              }
+            : {})}
+          onClose={() => {
+            setDrawer(null);
+            onResultClosed?.();
+          }}
+          onSaved={() => {
+            const editing = drawer.editing;
+
+            setDrawer(null);
+            onResultClosed?.();
+            void (async () => {
+              await refresh();
+              await query.refetch();
+              /* 추가 알림은 한 문장만 — 종합 판정 미리 보기는 싣지 않는다(omf-all-around#356). */
+              toast.show({
+                variant: 'success',
+                description: editing === null ? td.added : td.updated(editing.seqNo),
+              });
+            })();
+          }}
+        />
+      )}
+
+      {scanAsk === null ? null : (
+        <Dialog
+          className="dialog-icon-check"
+          open
+          size="sm"
+          showCloseButton={false}
+          closeOnBackdropClick={false}
+          title={tr.rescan.title}
+          onClose={() => {
+            setScanAsk(null);
+            onResultClosed?.();
+          }}
+          footer={
+            <>
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  setScanAsk(null);
+                  onResultClosed?.();
+                }}
+              >
+                {tr.rescan.cancel}
+              </Button>
+              <Button
+                onClick={() => {
+                  setDrawer({
+                    editing: null,
+                    preselectedLotIds: scanAsk.preselectedLotIds,
+                  });
+                  setScanAsk(null);
+                }}
+              >
+                {tr.rescan.confirm}
+              </Button>
+            </>
+          }
+        >
+          <p className="dialog-text">
+            {tr.rescan.body(
+              scanAsk.count,
+              `${tr.seq(scanAsk.latest.seqNo)} ${judgmentText(scanAsk.latest.overallJudgmentCode)}`,
+            )}
+          </p>
+          <p className="dialog-text">{tr.rescan.ask}</p>
+        </Dialog>
+      )}
+
+      {deleting === null ? null : (
+        <Dialog
+          className="dialog-icon-delete"
+          open
+          size="sm"
+          showCloseButton={false}
+          closeOnBackdropClick={false}
+          title={tr.deleteTitle(deleting.seqNo)}
+          onClose={() => setDeleting(null)}
+          footer={
+            <>
+              <Button variant="outlined" disabled={busy} onClick={() => setDeleting(null)}>
+                {tr.deleteCancel}
+              </Button>
+              <Button loading={busy} onClick={() => void remove(deleting)}>
+                {tr.deleteConfirm}
+              </Button>
+            </>
+          }
+        >
+          <p className="dialog-text">{tr.deleteBody}</p>
+        </Dialog>
+      )}
+
+      {attachOpen !== null && (
+        <InboundAttachDialog
+          inspectionRequestId={inspectionRequestId}
+          lots={lots}
+          uomCode={uomCode}
+          scannedLotId={scanOpen?.lotId ?? null}
+          {...(attachOpen.lotIds === undefined ? {} : { preselectedLotIds: attachOpen.lotIds })}
+          onClose={() => setAttachOpen(null)}
+        />
+      )}
+
+      {splitOpen && (
+        <SplitLotsDialog
+          inspection={inspection}
+          uomCode={uomCode}
+          onClose={() => setSplitOpen(false)}
+          onSplit={(result) => {
+            setSplitOpen(false);
+            toast.show({
+              variant: 'success',
+              description: ts.done(result.inboundLot.inboundLotNo, result.movedLotIds.length),
+            });
+          }}
+        />
+      )}
     </div>
   );
 };

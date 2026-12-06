@@ -286,7 +286,10 @@ describe('W-01-01 판정 확정', () => {
   it('SC-005 확정된 의뢰도 W-01-15 가 없으면 [확정 취소]가 없다', async () => {
     mount(confirmedOf(), { permissions: ['W-01-01'] });
 
-    expect((await screen.findAllByText(t.results.lockedRow)).length).toBeGreaterThan(0);
+    /* 확정은 판정 띠가 말한다(사용자 결정 2026-12-06 시안 D — 결과 표의 「확정」 칸은 뺐다). */
+    expect(await screen.findByRole('group', { name: t.detail.band.label })).toHaveTextContent(
+      t.detail.band.accepted,
+    );
     expect(screen.queryByRole('button', { name: t.cancel.open })).toBeNull();
   });
 });
@@ -329,8 +332,10 @@ describe('W-01-01 확정 취소', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: t.results.add })).toBeInTheDocument(),
     );
+    /* 결과 표는 검사 결과 탭에 있다(시안 D). */
+    await user.click(screen.getByRole('tab', { name: new RegExp(`^${t.results.title}`, 'u') }));
     expect(
-      screen.getByRole('button', { name: `${t.results.seq(1)} ${t.results.edit}` }),
+      await screen.findByRole('button', { name: `${t.results.seq(1)} ${t.results.edit}` }),
     ).toBeInTheDocument();
   });
 

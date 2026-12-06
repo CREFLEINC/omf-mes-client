@@ -1,6 +1,6 @@
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
 
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { PlanViewLauncher } from '../iqc-inspection/plan-view-launcher';
 import { useSamplingRule } from '../iqc-inspection/queries';
 import type { ItemNameLookup, NameLookup } from './reference-lookup';
@@ -10,9 +10,8 @@ import { withUom } from './uom-lookup';
 /**
  * 고른 의뢰의 대상 정보 — **스펙 §4-A 다.**
  *
- * 항목명(위)·값(아래)의 4열 격자다(IQC #133 과 같은 모양 · omf-all-around#136). 첫 줄은 검사 대상을 가리키는
- * 넷(의뢰번호 · 품목 · 대상 LOT · 검사수량)을 굵게, 둘째 줄은 같은 열에 맞춰 부가 정보(검사 유형 · 대상 ·
- * 적용 기준 · 의뢰 일시)를 둔다.
+ * 이름표 | 값 격자 표다(IQC 상세 · 입고 관리 상세와 같은 모양, 사용자 지시 2026-12-06). 종전에는 항목명(위)·값(아래)의
+ * 4열 격자였다(IQC #133 · omf-all-around#136).
  *
  * ⚠ **적용 기준(검사기준 버전)을 감추지 않는다.** 검사 시점의 기준 버전이 그 검사에 고정되고,
  * 이후 기준이 바뀌어도 이 검사는 당시 버전으로 남는다.
@@ -55,47 +54,13 @@ export const RequestDetailPane = ({
   const typeName = t.inspectionTypeNames[detail.inspectionTypeCode];
   const planRule = useSamplingRule(detail.inspectionPlanVersionId);
 
-  const items: { key: string; label: string; value: ReactNode; emphasized?: boolean }[] = [
-    {
-      key: 'no',
-      label: t.fields.inspectionRequestNo,
-      value: detail.inspectionRequestNo,
-      emphasized: true,
-    },
-    /* 품목은 코드 · 이름 두 칸(품목 표기 분리). 못 풀면 풀이 안내를 코드 칸에 두고 이름 칸은 비운다. */
-    {
-      key: 'item',
-      label: t.fields.itemCode,
-      value: itemParts === null ? itemNames.labelOf(detail.itemId) : itemParts.code,
-      emphasized: true,
-    },
-    {
-      key: 'itemName',
-      label: t.fields.itemName,
-      value: itemParts === null ? queueT.emptyValue : itemParts.name,
-      emphasized: true,
-    },
-    {
-      key: 'lot',
-      label: unitFact?.kind === 'serial' ? t.serialNo : t.fields.lotId,
-      /* 구분자가 많은 번호라 칸 안에서 끊기면 읽기 어렵다 — 한 줄 말줄임, 전체는 title. */
-      value: <span title={lotNo}>{lotNo}</span>,
-      emphasized: true,
-    },
-    {
-      key: 'qty',
-      label: t.fields.targetQty,
-      value: withUom(String(detail.targetQty), uomCode),
-      emphasized: true,
-    },
-    {
-      key: 'type',
-      label: t.fields.inspectionTypeCode,
-      value:
-        typeName === undefined
-          ? detail.inspectionTypeCode
-          : `${detail.inspectionTypeCode} (${typeName})`,
-    },
+  /*
+   * 머리 격자 표(IQC 상세와 같은 모양 · 사용자 지시 2026-12-06 「검사 조회·판정 상세를 입고 관리 상세처럼」) — 세 짝 폭: 의뢰번호 ·
+   * 대상 · 검사 유형 / 품목코드 · 품목명 / 대상 LOT(또는 시리얼) 한 줄 / 검사수량 · 의뢰 일시 / 적용 기준 + [기준 조회] 한 줄.
+   * 종전에는 칸 사이 세로선 상자에 핵심 넷을 굵게 두었다 — 굵게는 품목코드만(식별 번호는 강조하지 않는다).
+   */
+  const cells: DetailHeadCell[] = [
+    { key: 'no', label: t.fields.inspectionRequestNo, value: detail.inspectionRequestNo },
     {
       key: 'target',
       label: t.fields.target,
@@ -105,44 +70,69 @@ export const RequestDetailPane = ({
       ),
     },
     {
+      key: 'type',
+      label: t.fields.inspectionTypeCode,
+      value:
+        typeName === undefined
+          ? detail.inspectionTypeCode
+          : `${detail.inspectionTypeCode} (${typeName})`,
+    },
+    /* 품목은 코드 · 이름 두 칸(품목 표기 분리). 못 풀면 풀이 안내를 코드 칸에 두고 이름 칸은 비운다. */
+    {
+      key: 'item',
+      label: t.fields.itemCode,
+      value: itemParts === null ? itemNames.labelOf(detail.itemId) : itemParts.code,
+      code: true,
+    },
+    {
+      key: 'itemName',
+      label: t.fields.itemName,
+      value: itemParts === null ? queueT.emptyValue : itemParts.name,
+      size: 'wide',
+    },
+    {
+      key: 'lot',
+      label: unitFact?.kind === 'serial' ? t.serialNo : t.fields.lotId,
+      value: lotNo,
+      size: 'row',
+    },
+    {
+      key: 'qty',
+      label: t.fields.targetQty,
+      value: withUom(String(detail.targetQty), uomCode),
+    },
+    { key: 'requestedAt', label: t.fields.requestedAt, value: formatDateTime(detail.requestedAt) },
+    {
       key: 'plan',
       label: t.fields.inspectionPlanVersionId,
+      size: 'row',
+      valueClassName: 'detail-head-action',
       /* 없는 값(기준 미등록)과 모르는 값은 다른 모양이어야 한다(공유계약 G-9 · client#589). */
       /* IQC 와 같이 「버전 N」 + [기준 조회](사용자 지시 2026-10-28 · #197) — 내부 번호를 내지 않는다. */
       value:
         detail.inspectionPlanVersionId === null ? (
           t.noPlanVersion
         ) : (
-          <span className="iqc-inspection-plan-cell">
+          <>
             <span>
               {planRule.data === undefined
                 ? '…'
                 : messages.iqcInspection.detail.planVersion(planRule.data.planVersion)}
             </span>
             <PlanViewLauncher
+              size="sm"
               inspectionPlanVersionId={detail.inspectionPlanVersionId}
               label={messages.iqcInspection.detail.openPlan}
             />
-          </span>
+          </>
         ),
     },
-    { key: 'requestedAt', label: t.fields.requestedAt, value: formatDateTime(detail.requestedAt) },
   ];
 
   return (
     <section className="oqc-inspection-section" aria-label={t.heading}>
       {/* 제목 글은 두지 않는다 — 쪽 머리 경로가 「검사 기본 정보」를 이미 말한다(IQC #133 과 같다). */}
-      {/* 상자 모양은 IQC 상세 요약과 같은 칸(사용자 지시 2026-11-16 · #274) — 칸은 글 길이만큼, 넘치면 다음 줄로. */}
-      <dl className="parts-iqc-facts iqc-inbound-facts">
-        {items.map((item) => (
-          <div className="parts-iqc-fact" key={item.key}>
-            <dt className="field-label">{item.label}</dt>
-            <dd className={item.emphasized === true ? 'parts-iqc-fact-key' : undefined}>
-              {item.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <DetailHead label={t.heading} cells={cells} />
     </section>
   );
 };

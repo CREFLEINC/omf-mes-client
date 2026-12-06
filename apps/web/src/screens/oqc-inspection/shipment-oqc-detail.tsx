@@ -3,15 +3,12 @@ import type { InspectionLotForward, InspectionResultSummaryForward } from '@omf-
 import { messages } from '@omf-mes/i18n';
 import { useId, useState, type ReactNode } from 'react';
 
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
 import { formatQty } from '../../patterns/package-qty';
 import { toApiError } from '../../patterns/request';
 import { PlanViewLauncher } from '../iqc-inspection/plan-view-launcher';
-import {
-  SkippedOverview,
-  type SkippedOverviewTab,
-  usePlanCode,
-} from '../parts-iqc-inspection/skipped-overview';
+import { SkippedOverview, usePlanCode } from '../parts-iqc-inspection/skipped-overview';
 import { useSamplingRule } from '../iqc-inspection/queries';
 import { LotNo } from '../parts-iqc-inspection/lot-match-field';
 import { ResultList } from '../parts-iqc-inspection/result-list';
@@ -46,8 +43,6 @@ export interface ShipmentOqcDetailProps {
   /** 품목 이름 · 코드 — 생략 건 요약(IQC 와 같은 틀 · #353)이 이름 · 코드 차례로 쓴다. 못 풀었으면 null. */
   itemParts: { code: string; name: string } | null;
   uomCode: string | null;
-  /** 생략 건 상세의 「검사 진행」 뒤 탭(검사 이력 · 시리얼별 검사 이력 · #353). */
-  skippedTabs?: SkippedOverviewTab[];
 }
 
 /**
@@ -65,7 +60,6 @@ export const ShipmentOqcDetail = ({
   itemLabel,
   itemParts,
   uomCode,
-  skippedTabs,
 }: ShipmentOqcDetailProps) => {
   const toast = useToast();
   const query = useShipmentOqcRequest(inspectionRequestId);
@@ -119,8 +113,6 @@ export const ShipmentOqcDetail = ({
     return (
       <div className="parts-iqc-detail-body iqc-inbound-detail oqc-shipment-detail">
         <SkippedOverview
-          title={messages.partsIqcInspection.skipped.titleOqc}
-          {...(skippedTabs === undefined ? {} : { tabs: skippedTabs })}
           itemLabels={{
             code: messages.partsIqcInspection.skipped.itemCode,
             name: messages.partsIqcInspection.skipped.itemName,
@@ -130,6 +122,7 @@ export const ShipmentOqcDetail = ({
           planAction={
             request.inspectionPlanVersionId == null ? null : (
               <PlanViewLauncher
+                size="sm"
                 inspectionPlanVersionId={request.inspectionPlanVersionId}
                 label={messages.iqcInspection.detail.openPlan}
               />
@@ -155,27 +148,37 @@ export const ShipmentOqcDetail = ({
     );
   }
 
-  const facts: { key: string; label: string; value: ReactNode; emphasized?: boolean }[] = [
+  /*
+   * 머리 격자 표(IQC 상세와 같은 모양 · 사용자 지시 2026-12-06 「검사 조회·판정 상세를 입고 관리 상세처럼」) — 세 짝 폭: 의뢰번호 ·
+   * 상태 · 출하 지시서 / 품목코드 · 품목명 / 고객 · 목표/피킹 · 검사 유형 / 의뢰 일시 / 적용 기준 + [기준 조회] 한 줄. 종전에는 의뢰번호 ·
+   * 상태가 제목 줄이고 값은 칸 사이 세로선 상자였다. 굵게는 품목코드만(식별 번호는 강조하지 않는다).
+   */
+  const headCells: DetailHeadCell[] = [
+    { key: 'no', label: s.facts.request, value: request.inspectionRequestNo },
     {
-      key: 'sr',
-      label: s.facts.shipmentRequest,
-      value: shipmentRequestNo,
-      emphasized: true,
+      key: 'status',
+      label: messages.iqcInboundLot.detail.facts.status,
+      value: (
+        <Chip variant="status" size="sm" status={badge.tone}>
+          {badge.label}
+        </Chip>
+      ),
     },
-    { key: 'customer', label: s.facts.customer, value: refData?.customerName ?? '—' },
+    { key: 'sr', label: s.facts.shipmentRequest, value: shipmentRequestNo },
     /* 품목은 코드 · 이름 두 칸(품목 표기 분리). 못 풀면 풀이 안내를 코드 칸에 두고 이름 칸은 비운다. */
     {
       key: 'item',
       label: s.facts.itemCode,
       value: itemParts === null ? itemLabel : itemParts.code,
-      emphasized: true,
+      code: true,
     },
     {
       key: 'itemName',
       label: s.facts.itemName,
       value: itemParts === null ? '—' : itemParts.name,
-      emphasized: true,
+      size: 'wide',
     },
+    { key: 'customer', label: s.facts.customer, value: refData?.customerName ?? '—' },
     {
       key: 'tp',
       label: s.facts.targetPicked,
@@ -192,31 +195,32 @@ export const ShipmentOqcDetail = ({
             ) : null}
           </span>
         ),
-      emphasized: true,
     },
     { key: 'type', label: s.facts.inspectionType, value: s.facts.inspectionTypeValue },
+    { key: 'at', label: s.facts.requestedAt, value: formatDateTime(request.requestedAt) },
     {
       key: 'plan',
       label: s.facts.plan,
+      size: 'row',
+      valueClassName: 'detail-head-action',
       value:
         request.inspectionPlanVersionId == null ? (
           messages.oqcInspection.detail.noPlanVersion
         ) : (
-          <span className="iqc-inspection-plan-cell">
+          <>
             <span>
               {planRule.data === undefined
                 ? '…'
                 : messages.iqcInspection.detail.planVersion(planRule.data.planVersion)}
             </span>
             <PlanViewLauncher
+              size="sm"
               inspectionPlanVersionId={request.inspectionPlanVersionId}
               label={messages.iqcInspection.detail.openPlan}
             />
-          </span>
+          </>
         ),
     },
-    { key: 'at', label: s.facts.requestedAt, value: formatDateTime(request.requestedAt) },
-    { key: 'no', label: s.facts.request, value: request.inspectionRequestNo },
   ];
 
   const lotRows: LotRow[] = [
@@ -288,22 +292,7 @@ export const ShipmentOqcDetail = ({
 
   return (
     <div className="parts-iqc-detail-body iqc-inbound-detail oqc-shipment-detail">
-      <div className="parts-iqc-detail-head">
-        <h2 className="parts-iqc-sub-title">{request.inspectionRequestNo}</h2>
-        <Chip variant="status" size="sm" status={badge.tone}>
-          {badge.label}
-        </Chip>
-      </div>
-      <dl className="parts-iqc-facts iqc-inbound-facts">
-        {facts.map((fact) => (
-          <div className="parts-iqc-fact" key={fact.key}>
-            <dt className="field-label">{fact.label}</dt>
-            <dd className={fact.emphasized === true ? 'parts-iqc-fact-key' : undefined}>
-              {fact.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <DetailHead label={messages.oqcInspection.detail.heading} cells={headCells} />
 
       {/* 출하 완료로 닫힌 의뢰는 그 사실을 한 줄로(생략은 머리줄 안내). 열린 의뢰의 판정 규칙은 「검사 결과」 제목 옆 ⓘ 로(관리웹 정리 시안 A). */}
       {request.statusCode === 'COMPLETED' && (
@@ -313,14 +302,15 @@ export const ShipmentOqcDetail = ({
         </p>
       )}
 
-      <section className="parts-iqc-card" aria-label={s.lots.heading(active.length)}>
-        <div className="parts-iqc-block-head">
-          <h3>
-            {s.lots.title} <span className="parts-iqc-muted">{s.lots.count(active.length)}</span>
-          </h3>
-          <span className="parts-iqc-footer-gap" />
-          <OverviewChip overview={overview} />
-          <span className="parts-iqc-muted">{s.lots.total(qty(pickedTotal))}</span>
+      {/* 구획 — 테두리 상자 없이 제목 줄(제목 · 건수 · 오른쪽 값이나 단추)과 표만(IQC 상세와 같다 · 사용자 지시 2026-12-06). */}
+      <section className="detail-section" aria-label={s.lots.heading(active.length)}>
+        <div className="detail-section-head">
+          <h3>{s.lots.title}</h3>
+          <span className="detail-section-count">{s.lots.count(active.length)}</span>
+          <span className="detail-section-end">
+            <OverviewChip overview={overview} />
+            <span className="parts-iqc-muted">{s.lots.total(qty(pickedTotal))}</span>
+          </span>
         </div>
         {lotRows.length === 0 ? (
           <EmptyState
@@ -348,24 +338,25 @@ export const ShipmentOqcDetail = ({
         )}
       </section>
 
-      <section className="parts-iqc-card" aria-label={s.results.heading(results.length)}>
-        <div className="parts-iqc-block-head">
+      <section className="detail-section" aria-label={s.results.heading(results.length)}>
+        <div className="detail-section-head">
           <h3 className="oqc-shipment-results-title">
-            {s.results.title}{' '}
-            <span className="parts-iqc-muted">{s.results.count(results.length)}</span>
+            {s.results.title}
             {!skipped && request.statusCode !== 'COMPLETED' && <InfoTip text={s.note} />}
           </h3>
-          <span className="parts-iqc-footer-gap" />
+          <span className="detail-section-count">{s.results.count(results.length)}</span>
           {isOpen ? (
-            <Button
-              size="md"
-              leadingIcon={<Icon name="add" size={18} aria-hidden />}
-              disabled={active.length === 0}
-              aria-describedby={active.length === 0 ? addBlockedId : undefined}
-              onClick={() => setDrawer({ editing: null })}
-            >
-              {s.results.add}
-            </Button>
+            <span className="detail-section-end">
+              <Button
+                size="md"
+                leadingIcon={<Icon name="add" size={18} aria-hidden />}
+                disabled={active.length === 0}
+                aria-describedby={active.length === 0 ? addBlockedId : undefined}
+                onClick={() => setDrawer({ editing: null })}
+              >
+                {s.results.add}
+              </Button>
+            </span>
           ) : null}
         </div>
         {isOpen && active.length === 0 ? (
