@@ -37,7 +37,9 @@ const setup = (options: StubOptions = {}) => {
 
 /** [매칭 수정]을 눌러 편집을 연다. */
 const startEdit = async (user: ReturnType<typeof userEvent.setup>) => {
-  const dialog = await screen.findByRole('dialog', { name: READY.inboundLotNo });
+  /* 상세는 오른쪽 구획(2026-12-06 — 종전 덮개 창). */
+  const dialog = await screen.findByRole('region', { name: t.detail.label });
+  await within(dialog).findByText(READY.inboundLotNo);
   await user.click(await within(dialog).findByRole('button', { name: t.detail.editMatch }));
   return dialog;
 };

@@ -10,7 +10,7 @@ import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { plantToday, toPlantDateTimeParts } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
-import { DetailPanel } from './detail-panel';
+import { DetailPane } from './detail-panel';
 import { FinalizeDialog } from './finalize-dialog';
 import type { WorkRecordDetail, WorkRecordLot } from './forward-contract';
 import { LotTable } from './lot-table';
@@ -48,7 +48,7 @@ const viewName = (view: View): string => t.views[view];
  *
  * 조건 칸은 입하일 · 공급사 · 품목·입하 LOT 셋이고 [조회]를 눌러야 걸린다(사용자 지시 2026-12-05 — 종전 즉시 적용).
  * 공장 칸은 뺐다(같은 날) — 공장은 위 줄에서 고른 사업부의 공장이다(`useMasterDataPlant`, 기준정보와 같다).
- * 짜임은 입고 관리 탭과 같다 — 위 조회 조건 상자, 아래 목록 구획(`BoardFrame` · `BoardTable`). 상세는 덮개 창 그대로다.
+ * 짜임은 입고 관리 탭과 같다 — 위 조회 조건 상자, 아래 목록 | 상세 구획(`BoardFrame` · `BoardTable`).
  */
 export const InboundWorkRecordScreen = () => {
   const toast = useToast();
@@ -235,36 +235,26 @@ export const InboundWorkRecordScreen = () => {
 
   return (
     <div className="iwr">
+      {/* 목록 | 상세 두 구획 — 입고 관리 탭과 같은 짜임(사용자 지시 2026-12-06, 종전 상세는 오른쪽 덮개 창). */}
       <BoardFrame
+        splitKey="omf-mes:inbound-work-record:split"
+        /* 상세 머리 칸이 여덟이라 반반으로 시작한다. */
+        initialRatio={0.5}
+        splitter={{ label: t.splitter, collapseLabel: t.listCollapse, expandLabel: t.listExpand }}
         above={{
           label: t.filters.label,
           content: <div className="pane po-board-filter">{filters}</div>,
         }}
         list={{
           label: t.list.label,
-          content: (
-            <>
-              <div className="po-board-list-head">
-                <h2 className="pane-title">{t.list.label}</h2>
-                {current.data !== undefined && (
-                  <span className="po-board-list-count">
-                    {messages.common.paneList.count(rows.length)}
-                  </span>
-                )}
-              </div>
-              {table()}
-            </>
-          ),
+          count: current.data === undefined ? undefined : rows.length,
+          content: table(),
+        }}
+        detail={{
+          label: t.detail.label,
+          content: <DetailPane inboundLotId={openId} onFinalize={setFinalizing} />,
         }}
       />
-
-      {openId !== null && finalizing === null && (
-        <DetailPanel
-          inboundLotId={openId}
-          onClose={() => update({ open: null })}
-          onFinalize={setFinalizing}
-        />
-      )}
       {finalizing !== null && (
         <FinalizeDialog
           detail={finalizing}

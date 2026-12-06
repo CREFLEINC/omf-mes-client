@@ -92,6 +92,14 @@ export const LotTable = ({
   emptyTitle: string;
 }) => {
   const columns: Column<WorkRecordLot>[] = [
+    /* 입하일이 첫 열(사용자 지시 2026-12-06). */
+    {
+      key: 'receivingDate',
+      align: 'center',
+      header: tl.columns.receivingDate,
+      width: '72px',
+      render: (lot) => shortDate(lot.receivingDate),
+    },
     {
       key: 'inboundLot',
       header: tl.columns.inboundLot,
@@ -120,16 +128,9 @@ export const LotTable = ({
       ),
     },
     {
-      key: 'receivingDate',
-      align: 'center',
-      header: tl.columns.receivingDate,
-      width: '72px',
-      render: (lot) => shortDate(lot.receivingDate),
-    },
-    {
       key: 'lotCount',
       header: tl.columns.lotCount,
-      width: '112px',
+      width: '80px',
       align: 'end',
       render: (lot) => String(lot.lotCount),
     },

@@ -1,12 +1,12 @@
-import { AlertBanner, Button, Chip, Dialog, Icon, Skeleton } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, EmptyState, Icon, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { AllocationSection } from './allocation-editor';
 import type { WorkRecordDetail } from './forward-contract';
 import { useWorkRecordDetail } from './queries';
-import { formatAt, formatQty, materialLotStatus, reasonOf, viewOf, type View } from './types';
+import { formatAt, formatQty, materialLotStatus, reasonOf, viewOf } from './types';
 
 const t = messages.inboundWorkRecord;
 const td = t.detail;
@@ -37,38 +37,64 @@ const StatusChips = ({ detail }: { detail: WorkRecordDetail }) => {
   );
 };
 
-/** 머리 아래 사실 칸(공급사 · 품목 · 입하일 · 입하 마감 · 입하 수량 · 입고 수량). */
-const Facts = ({ detail }: { detail: WorkRecordDetail }) => {
+/**
+ * 고른 입하 LOT 머리 — 입고 관리 상세의 발주 머리와 같은 모양(이름표 + 값 칸, 사용자 지시 2026-12-06).
+ * 할 일([최종 마감])은 칸들과 같은 줄의 오른쪽 끝.
+ */
+const Head = ({ detail, action }: { detail: WorkRecordDetail; action: ReactNode }) => {
   const closedAt = formatAt(detail.receivedClosedAt);
   return (
-    <dl className="iwr-facts">
-      <dt>{td.supplier}</dt>
-      <dd>
-        {detail.supplierName} <span className="iwr-code">{detail.supplierCode}</span>
-      </dd>
-      <dt>{td.itemCode}</dt>
-      <dd>
-        <span className="iwr-code">{detail.itemCode}</span>
-      </dd>
-      <dt>{td.itemName}</dt>
-      <dd>{detail.itemName}</dd>
-      <dt>{td.receivingDate}</dt>
-      <dd>{detail.receivingDate}</dd>
-      <dt>{td.receiptClosed}</dt>
-      <dd>
-        {closedAt === null ? (
-          <span className="field-note">{td.notClosed}</span>
-        ) : (
-          `${closedAt}${detail.closedAutomatically ? td.autoClosedSuffix : ''}`
-        )}
-      </dd>
-      <dt>{td.receivedQty}</dt>
-      <dd>{td.receivedValue(formatQty(detail.receivedQty), detail.uomCode, detail.lotCount)}</dd>
-      <dt>{td.goodsReceivedQty}</dt>
-      <dd>
-        {formatQty(detail.goodsReceivedQty)} {detail.uomCode}
-      </dd>
-    </dl>
+    <header className="po-board-order-head">
+      <div className="po-board-order-title">
+        <span className="po-board-order-eyebrow">{td.inboundLot}</span>
+        <span className="po-board-order-no">{detail.inboundLotNo}</span>
+      </div>
+      <dl className="po-board-order-facts">
+        <div>
+          <dt>{td.statusLabel}</dt>
+          <dd>
+            <StatusChips detail={detail} />
+          </dd>
+        </div>
+        <div>
+          <dt>{td.supplier}</dt>
+          <dd>{detail.supplierName}</dd>
+        </div>
+        <div>
+          <dt>{td.itemCode}</dt>
+          <dd>{detail.itemCode}</dd>
+        </div>
+        <div>
+          <dt>{td.itemName}</dt>
+          <dd>{detail.itemName}</dd>
+        </div>
+        <div>
+          <dt>{td.receivingDate}</dt>
+          <dd>{detail.receivingDate}</dd>
+        </div>
+        <div>
+          <dt>{td.receiptClosed}</dt>
+          <dd>
+            {closedAt === null
+              ? td.notClosed
+              : `${closedAt}${detail.closedAutomatically ? td.autoClosedSuffix : ''}`}
+          </dd>
+        </div>
+        <div>
+          <dt>{td.receivedQty}</dt>
+          <dd>
+            {td.receivedValue(formatQty(detail.receivedQty), detail.uomCode, detail.lotCount)}
+          </dd>
+        </div>
+        <div>
+          <dt>{td.goodsReceivedQty}</dt>
+          <dd>
+            {formatQty(detail.goodsReceivedQty)} {detail.uomCode}
+          </dd>
+        </div>
+      </dl>
+      {action}
+    </header>
   );
 };
 
@@ -109,94 +135,73 @@ const LotsSection = ({ detail }: { detail: WorkRecordDetail }) => (
   </section>
 );
 
-const footerOf = (view: View, editing: boolean, onClose: () => void, onFinalize: () => void) => (
-  <div className="iwr-drawer-foot">
-    {/* 진행 중의 막힘 이유는 본문 머리 띠가 이미 말한다. 잠긴 [최종 마감] 옆 까닭 문장도 두지 않는다(#360). */}
-    <span className="iwr-drawer-foot-actions">
-      <Button variant="outlined" onClick={onClose}>
-        {td.close}
-      </Button>
-      {view === 'ready' && (
-        <Button
-          disabled={editing}
-          leadingIcon={<Icon name="lock" size={18} aria-hidden />}
-          onClick={onFinalize}
-        >
-          {td.finalize}
-        </Button>
-      )}
-    </span>
-  </div>
-);
-
 /**
- * 입하 LOT 상세(오른쪽 덮개 · screens/W-01-16.md 「상세」). 최종 마감이면 읽기 전용(🔒 문구), 진행 중이면 막힘 이유,
- * 마감 승인 대기면 [최종 마감]. ⛔ 「ERP 구매입고: …」 표시와 [ERP 반영] 흉내는 두지 않는다(#265).
+ * 입하 LOT 상세 — 목록 오른쪽 구획(입고 관리 상세와 같은 짜임 · 사용자 지시 2026-12-06, 종전 오른쪽 덮개 창).
+ * 최종 마감이면 읽기 전용(🔒 문구), 진행 중이면 막힘 이유, 마감 승인 대기면 [최종 마감]. 닫기 단추는 없다 — 목록에서 고른 줄을
+ * 다시 누르면 고르기가 풀린다. ⛔ 「ERP 구매입고: …」 표시와 [ERP 반영] 흉내는 두지 않는다(#265).
  */
-export const DetailPanel = ({
+export const DetailPane = ({
   inboundLotId,
-  onClose,
+  onFinalize,
+}: {
+  inboundLotId: number | null;
+  onFinalize: (detail: WorkRecordDetail) => void;
+}) => {
+  if (inboundLotId === null) return <EmptyState size="sm" title={td.pickTitle} />;
+  /* 고른 건이 바뀌면 편집 상태까지 새로 — 다른 LOT 의 매칭 편집이 남지 않게. */
+  return <DetailBody key={inboundLotId} inboundLotId={inboundLotId} onFinalize={onFinalize} />;
+};
+
+const DetailBody = ({
+  inboundLotId,
   onFinalize,
 }: {
   inboundLotId: number;
-  onClose: () => void;
   onFinalize: (detail: WorkRecordDetail) => void;
 }) => {
   const detail = useWorkRecordDetail(inboundLotId);
   const [editing, setEditing] = useState(false);
 
+  if (detail.isError)
+    return <LoadErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />;
   const data = detail.data;
-  const view = data === undefined ? null : viewOf(data);
+  if (data === undefined) return <Skeleton variant="rect" height="16rem" />;
 
-  const body = () => {
-    if (detail.isError)
-      return <LoadErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />;
-    if (data === undefined) return <Skeleton variant="rect" height="16rem" />;
-    const finalizedAt = formatAt(data.finalizedAt) ?? '—';
-    return (
-      <div className="iwr-drawer-body">
-        <StatusChips detail={data} />
-        <Facts detail={data} />
-        {view === 'final' && (
-          <AlertBanner variant="info" icon="lock" className="iwr-lock-banner">
-            {data.finalizedByName == null
-              ? td.finalizedNoName(finalizedAt)
-              : td.finalized(finalizedAt, data.finalizedByName)}
-          </AlertBanner>
-        )}
-        {view === 'prog' && (
-          <AlertBanner
-            variant="warning"
-            icon="hourglass_top"
-            title={td.blocked(reasonOf(data, data.finalizeBlockers))}
-          />
-        )}
-        <AllocationSection key={data.versionNo} detail={data} onEditingChange={setEditing} />
-        <LotsSection detail={data} />
+  const view = viewOf(data);
+  const finalizedAt = formatAt(data.finalizedAt) ?? '—';
+  const action =
+    view === 'ready' ? (
+      <div className="po-board-order-actions">
+        <Button
+          size="sm"
+          disabled={editing}
+          leadingIcon={<Icon name="lock" size={16} aria-hidden />}
+          onClick={() => onFinalize(data)}
+        >
+          {td.finalize}
+        </Button>
       </div>
-    );
-  };
+    ) : null;
 
   return (
-    <Dialog
-      open
-      placement="right"
-      size="lg"
-      className="detail-drawer iwr-drawer"
-      title={<span className="iwr-code">{data?.inboundLotNo ?? ''}</span>}
-      /*
-       * X 닫기 단추는 두지 않는다(사용자 지시 2026-11-27) — 단추 줄의 [닫기] · Esc 로 닫는다. 단추 줄이 아직 없는
-       * 동안(불러오는 중 · 실패)만 닫을 길이 사라지지 않게 X 를 남긴다.
-       */
-      showCloseButton={data === undefined || view === null}
-      onClose={onClose}
-      footer={
-        data === undefined || view === null
-          ? undefined
-          : footerOf(view, editing, onClose, () => onFinalize(data))
-      }
-    >
-      {body()}
-    </Dialog>
+    <div className="iwr-drawer-body">
+      <Head detail={data} action={action} />
+      {view === 'final' && (
+        <AlertBanner variant="info" icon="lock" className="iwr-lock-banner">
+          {data.finalizedByName == null
+            ? td.finalizedNoName(finalizedAt)
+            : td.finalized(finalizedAt, data.finalizedByName)}
+        </AlertBanner>
+      )}
+      {view === 'prog' && (
+        <AlertBanner
+          variant="warning"
+          icon="hourglass_top"
+          title={td.blocked(reasonOf(data, data.finalizeBlockers))}
+        />
+      )}
+      <AllocationSection key={data.versionNo} detail={data} onEditingChange={setEditing} />
+      <LotsSection detail={data} />
+    </div>
   );
 };

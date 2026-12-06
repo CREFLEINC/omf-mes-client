@@ -48,7 +48,9 @@ const setup = (row: WorkRecordLot, options: StubOptions = {}) => {
 };
 
 const openFinalize = async (user: ReturnType<typeof userEvent.setup>, row: WorkRecordLot) => {
-  const drawer = await screen.findByRole('dialog', { name: row.inboundLotNo });
+  /* 상세는 오른쪽 구획(2026-12-06 — 종전 덮개 창). */
+  const drawer = await screen.findByRole('region', { name: t.detail.label });
+  await within(drawer).findByText(row.inboundLotNo);
   await user.click(await within(drawer).findByRole('button', { name: t.detail.finalize }));
   return screen.findByRole('dialog', { name: tf.title });
 };

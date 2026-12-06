@@ -32,7 +32,12 @@ const rowOf = async (inboundLotNo: string) => {
   const cell = await within(table).findByRole('button', { name: t.list.open(inboundLotNo) });
   return cell.closest('tr') as HTMLElement;
 };
-const drawer = (inboundLotNo: string) => screen.findByRole('dialog', { name: inboundLotNo });
+/** 오른쪽 상세 구획(2026-12-06 — 종전 덮개 창). 그 입하 LOT 머리가 설 때까지 기다린다. */
+const drawer = async (inboundLotNo: string) => {
+  const pane = await screen.findByRole('region', { name: t.detail.label });
+  await within(pane).findByText(inboundLotNo);
+  return pane;
+};
 
 describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
   it('US8-1 보기 선택칸에 마감 승인 대기가 서고, 마감 승인 대기 행에 P/O 매칭 요약 · 초과 · P/O 없음 강조 · 자동 마감 · 입하/입고 수량이 선다', async () => {
@@ -146,9 +151,9 @@ describe('W-01-16 입하/입고 작업 기록 — 상세', () => {
     expect(within(dialog).queryByRole('button', { name: t.detail.finalize })).toBeNull();
     /* 입하 완료면 「마감 승인 대기」가 아니어도 매칭을 고칠 수 있다(plan 확인할 것 11). */
     expect(await within(dialog).findByRole('button', { name: t.detail.editMatch })).toBeVisible();
-    const closes = within(dialog).getAllByRole('button', { name: t.detail.close });
-    await user.click(closes[closes.length - 1] as HTMLElement);
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    /* 닫기 단추는 없다 — 목록에서 고른 줄을 다시 누르면 고르기가 풀린다. */
+    await user.click(within(await rowOf(IQC_PENDING.inboundLotNo)).getByRole('button'));
+    expect(await within(dialog).findByText(t.detail.pickTitle)).toBeVisible();
   });
 
   it('G2 L4 다른 화면이 ?open= 만 넘기면 그 입하 LOT 의 보기(진행 중)로 목록을 맞춘다', async () => {
