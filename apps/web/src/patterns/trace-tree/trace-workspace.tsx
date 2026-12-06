@@ -660,6 +660,7 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
           label={t.list.pane}
           ratio={split.ratio}
           onChange={split.commit}
+          onReset={split.reset}
           collapse={listCollapse}
         />
         {layout.orientation === 'column' && (
@@ -667,6 +668,7 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
             label={messages.common.inspectionHub.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
             collapse={listCollapse}
           />
         )}

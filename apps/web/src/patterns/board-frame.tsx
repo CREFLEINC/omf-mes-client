@@ -131,6 +131,7 @@ export const BoardFrame = ({
             label={splitter.label}
             ratio={split.ratio}
             onChange={split.commit}
+            onReset={split.reset}
             collapse={collapse}
           />
           {isStacked && (
@@ -138,6 +139,7 @@ export const BoardFrame = ({
               label={messages.common.inspectionHub.heightSplitter}
               height={layout.listHeight}
               onChange={layout.changeListHeight}
+              onReset={layout.resetListHeight}
               collapse={collapse}
             />
           )}

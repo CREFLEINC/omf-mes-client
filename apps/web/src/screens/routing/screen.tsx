@@ -1272,6 +1272,7 @@ const RoutingWorkspace = () => {
           label={hubText.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          onReset={split.reset}
           collapse={listCollapse}
         />
         {layout.orientation === 'column' && (
@@ -1279,6 +1280,7 @@ const RoutingWorkspace = () => {
             label={hubText.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
             collapse={listCollapse}
           />
         )}

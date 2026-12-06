@@ -214,6 +214,7 @@ export const InspectionResultInsightsScreen = ({
           label={hubText.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          onReset={split.reset}
           collapse={listCollapse}
         />
         {layout.orientation === 'column' && (
@@ -221,6 +222,7 @@ export const InspectionResultInsightsScreen = ({
             label={hubText.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
             collapse={listCollapse}
           />
         )}

@@ -1864,6 +1864,7 @@ export const UsersRolesScreen = () => {
           label={messages.common.inspectionHub.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          onReset={split.reset}
           collapse={{ ...listCollapse, count: userList.data?.page.total }}
         />
         {layout.orientation === 'column' && (
@@ -1871,6 +1872,7 @@ export const UsersRolesScreen = () => {
             label={messages.common.inspectionHub.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
             collapse={listCollapse}
           />
         )}
@@ -2186,6 +2188,7 @@ export const UsersRolesScreen = () => {
           label={messages.common.inspectionHub.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          onReset={split.reset}
           collapse={{ ...listCollapse, count: roleList.data?.page.total }}
         />
         {layout.orientation === 'column' && (
@@ -2193,6 +2196,7 @@ export const UsersRolesScreen = () => {
             label={messages.common.inspectionHub.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
             collapse={listCollapse}
           />
         )}

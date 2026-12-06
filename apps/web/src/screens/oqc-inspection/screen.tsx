@@ -1169,6 +1169,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
           label={hubText.splitter}
           ratio={split.ratio}
           onChange={split.commit}
+          onReset={split.reset}
           collapse={{ ...listCollapse, count: queue.data?.page.total }}
         />
         {layout.orientation === 'column' && (
@@ -1176,6 +1177,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
             label={hubText.heightSplitter}
             height={layout.listHeight}
             onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
             collapse={listCollapse}
           />
         )}
