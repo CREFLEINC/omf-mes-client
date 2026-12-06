@@ -181,7 +181,7 @@ const OrderProgress = ({ order }: { order: PurchaseOrderSummary }) => {
 
   if (groups.length === 0) {
     return (
-      <div>
+      <div className="inbound-head-row">
         <dt>{t.table.progress}</dt>
         <dd>
           {order.receiptStatusCode === 'NOT_STARTED' ? t.stage.beforeReceipt : t.values.empty}
@@ -191,7 +191,7 @@ const OrderProgress = ({ order }: { order: PurchaseOrderSummary }) => {
   }
 
   return (
-    <div>
+    <div className="inbound-head-row">
       <dt>{t.table.progress}</dt>
       <dd>
         <span className="po-board-progress">
@@ -467,22 +467,18 @@ export const LineTable = ({
   return (
     <>
       {/*
-       * 발주 머리(사용자 지시 2026-10-21 — 「밋밋하다」). 이름표 + 값의 칸을 구분선으로 나눠 세운다.
-       * 발주번호도 다른 값과 같은 글자다 — 상태는 왼쪽 표가 말한다.
+       * 발주 머리 — 이름표 | 값 격자 표(초과분 발주 연결 상세와 같은 모양, 사용자 지시 2026-12-06. 종전 칸을 구분선으로 나눈
+       * 회색 상자). 진행 칩은 한 줄을 다 쓴다.
        */}
-      <header className="po-board-order-head">
-        <div className="po-board-order-title">
-          <span className="po-board-order-eyebrow">{t.detail.purchaseOrderNo}</span>
-          <span className="po-board-order-no">{order.purchaseOrderNo}</span>
-        </div>
-        <dl className="po-board-order-facts">
+      <div className="bom-parent-box inbound-head">
+        <dl className="bom-parent-grid" aria-label={t.detail.purchaseOrderNo}>
           <div>
-            <dt>{t.detail.supplierCode}</dt>
-            <dd>{orEmpty(order.supplierCode)}</dd>
+            <dt>{t.detail.purchaseOrderNo}</dt>
+            <dd>{order.purchaseOrderNo}</dd>
           </div>
           <div>
-            <dt>{t.detail.supplierName}</dt>
-            <dd>{orEmpty(order.supplierName)}</dd>
+            <dt>{t.detail.orderDate}</dt>
+            <dd>{formatDate(order.orderDate)}</dd>
           </div>
           <div>
             <dt>{t.detail.expectedReceiptDate}</dt>
@@ -493,8 +489,12 @@ export const LineTable = ({
             </dd>
           </div>
           <div>
-            <dt>{t.detail.orderDate}</dt>
-            <dd>{formatDate(order.orderDate)}</dd>
+            <dt>{t.detail.supplierCode}</dt>
+            <dd>{orEmpty(order.supplierCode)}</dd>
+          </div>
+          <div>
+            <dt>{t.detail.supplierName}</dt>
+            <dd>{orEmpty(order.supplierName)}</dd>
           </div>
           <div>
             {/* 왼쪽 목록의 「입하」 칸과 같은 값(사용자 지시 2026-12-06). */}
@@ -503,7 +503,7 @@ export const LineTable = ({
           </div>
           <OrderProgress order={order} />
         </dl>
-      </header>
+      </div>
 
       {isLoading ? (
         <div role="status" aria-label={t.loading.lines}>

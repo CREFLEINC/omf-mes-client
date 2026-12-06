@@ -40325,6 +40325,17 @@ body:has(
  * 입고 관리 상세 머리 격자 표(초과분 연결 · 작업 기록) — 두 짝씩 접히는 폭에서는 품목명 · LOT No. 가 한 줄을 다 쓴다.
  * 칸이 짝수로 맞고 긴 값이 덜 접힌다.
  */
+/* 한 줄을 다 쓰는 칸(발주 진행 칩) — 짝 수와 상관없이. */
+.bom-parent-box.inbound-head .bom-parent-grid > div.inbound-head-row {
+  grid-column: 1 / -1;
+}
+
+/* 라인 표를 옆으로 넘겨도 머리 표는 제자리에(종전 발주 머리 `.po-board-order-head` 와 같다). */
+.po-board-pane > .bom-parent-box.inbound-head {
+  position: sticky;
+  left: 0;
+}
+
 @container (max-width: 54rem) {
   .bom-parent-box.inbound-head .bom-parent-grid > div.inbound-head-full {
     grid-column: span 2;
@@ -40381,6 +40392,8 @@ body:has(
 
 .iwr-check-action {
   margin-inline-start: auto;
+  /* [최종 마감]은 조회 줄 [조회]와 같은 32px(사용자 지시 2026-12-06) — 같은 md 단추에 높이만 줄인다. */
+  --control-height-md: var(--control-height-sm);
 }
 
 .iwr-qty-input {
