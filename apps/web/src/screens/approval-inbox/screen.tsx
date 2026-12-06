@@ -722,12 +722,27 @@ export const ApprovalInboxScreen = () => {
    * 요청만이 「갔는지 모르는」 요청이다 — 400·403·409는 서버가 답한 것이라 결재가 일어나지
    * 않았음이 확실하고, 그 자리에까지 이 문장을 붙이면 사실이 아닌 불안을 만든다.
    */
+  /**
+   * **승인이 요청 내용 문제로 거절됐는가.** 서버가 답한 400(상태 잠김·검증)만 — 결재자는 요청
+   * 내용을 고칠 수 없으니 남은 길(반려)을 오류 상자 아래 한 줄로 말한다(omf-all-around#443).
+   * 권한 없음(403)·충돌(409)·네트워크는 반려로 풀리는 문제가 아니라 붙이지 않는다.
+   * 공통 오류 상자는 건드리지 않는다 — 이 안내는 결재함만의 사정이다.
+   */
+  const isApproveRejectedByContent =
+    sentKind === 'approve' &&
+    decisionError !== null &&
+    (decisionError.kind === 'stateLocked' || decisionError.kind === 'validation') &&
+    !isForbidden(decisionError);
+
   const decisionBanner: ReactNode =
     decisionError === null ? null : (
       <>
         <SaveErrorBanner error={decisionError} onReload={reloadDetail} />
         {decisionError.kind === 'network' && (
           <p className="field-note">{t.decision.deliveryUnknown}</p>
+        )}
+        {isApproveRejectedByContent && (
+          <p className="field-note">{t.decision.approveRejectedHint}</p>
         )}
       </>
     );

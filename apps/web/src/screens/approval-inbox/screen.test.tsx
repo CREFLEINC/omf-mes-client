@@ -2014,6 +2014,56 @@ describe('결재 — 실패 갈래', () => {
     ).not.toBeInTheDocument();
   });
 
+  /**
+   * **요청 내용 문제로 승인이 막히면 남은 길(반려)을 말한다**(omf-all-around#443). 결재자는
+   * 요청 내용을 고칠 수 없다 — 오류 상자만 보여 주면 무엇을 해야 할지 모른다.
+   */
+  it('요청 내용 문제로 승인이 거절되면 반려 안내가 붙는다', async () => {
+    await sendAndFail(
+      failing(400, {
+        errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '합성 잠금 사유' }],
+      }),
+    );
+
+    expect(await screen.findByText('합성 잠금 사유')).toBeVisible();
+    expect(screen.getByText(t.decision.approveRejectedHint)).toBeVisible();
+    /* 반려로 이어 갈 수 있게 적은 의견은 그대로다. */
+    expect(commentBox()).toHaveValue('합성 승인 의견');
+  });
+
+  it('화면 단위 검증 오류로 승인이 거절돼도 반려 안내가 붙는다', async () => {
+    await sendAndFail(
+      failing(400, {
+        errors: [{ scope: 'screen', code: 'INVALID', message: '합성 검증 사유' }],
+      }),
+    );
+
+    expect(await screen.findByText('합성 검증 사유')).toBeVisible();
+    expect(screen.getByText(t.decision.approveRejectedHint)).toBeVisible();
+  });
+
+  it('의견 칸 오류만 있으면 반려 안내가 붙지 않는다', async () => {
+    await sendAndFail(
+      failing(400, {
+        errors: [{ scope: 'field', field: 'comment', code: 'INVALID', message: '합성 필드 오류' }],
+      }),
+    );
+
+    await screen.findByText('합성 필드 오류');
+    expect(screen.queryByText(t.decision.approveRejectedHint)).toBeNull();
+  });
+
+  it.each([
+    ['권한 없음', 403, undefined],
+    ['충돌', 409, { conflictCause: 'user', message: '' }],
+    ['대상 없음', 404, undefined],
+  ] as const)('%s에는 반려 안내가 붙지 않는다', async (_label, status, body) => {
+    await sendAndFail(failing(status, body));
+
+    await screen.findByRole('alert');
+    expect(screen.queryByText(t.decision.approveRejectedHint)).toBeNull();
+  });
+
   it('권한 없음은 다른 문구로 말한다', async () => {
     await sendAndFail(failing(403));
 
