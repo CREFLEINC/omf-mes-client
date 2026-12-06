@@ -12,7 +12,6 @@
  */
 export const passwordChange = {
   title: '비밀번호 변경',
-  breadcrumbRoot: '시스템 관리',
   fields: {
     currentPassword: '현재 비밀번호',
     newPassword: '새 비밀번호',

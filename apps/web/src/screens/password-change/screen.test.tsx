@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { createEvent, fireEvent, screen, waitFor } from '@testing-library/react';
+import { createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation, useNavigate } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -276,8 +276,12 @@ describe('PasswordChangeScreen — 셸 안에 선다', () => {
 
     const breadcrumb = screen.getByRole('navigation');
 
-    expect(breadcrumb).toHaveTextContent(t.breadcrumbRoot);
     expect(breadcrumb).toHaveTextContent(t.title);
+    /*
+     * 옛 메뉴 자리(「시스템 관리」)를 가리키지 않는다(#1905). 이 화면은 상단 바 사용자 메뉴로
+     * 옮겼고(decisions 9번 개정) 그 묶음이 없는 역할도 들어온다 — 경로는 화면 이름 하나다.
+     */
+    expect(within(breadcrumb).getAllByRole('listitem')).toHaveLength(1);
   });
 
   it('세 칸이 접근 가능한 이름으로 서고 전부 가려진 칸이다', () => {
