@@ -21,33 +21,36 @@ const t = messages.approvalInbox;
  * 표의 열 폭.
  *
  * **흡수 열은 사유 하나뿐이고 나머지 다섯은 폭을 지정한다.** 흡수 열이 둘이면 좁은 화면에서
- * 둘 다 짓눌린다. 지정 폭의 합은 **690px**이고(요청번호 170px · #361), 사유에 **238px**을 예산으로 잡으면 합이
+ * 둘 다 짓눌린다. 지정 폭의 합은 **632px**이고, 사유에 **296px**을 예산으로 잡으면 합이
  * `.wide-table`의 최소 폭(58rem = 928px)에 딱 맞는다 — 앞선 화면들이 쓴 방법과 같다
  * (흡수 열에도 예산을 주고 그 합으로 하한을 맞춘다).
  *
+ * **상태는 승인 유형 바로 뒤다(omf-all-around#426).** 1440 좌우 배치에서 목록 칸은 약 510px이라 표가
+ * 옆으로 구르는데(좌우 배치 규칙 — 줄이지 않는다), 처음 보이는 폭에 요청번호 · 승인 유형 · **상태**까지
+ * 들어와야 결재할 것을 고를 수 있다. 앞 세 칸 합 376px · 상신자까지 472px.
+ *
  * | 열 | 폭 | 근거 |
  * | --- | ---: | --- |
- * | 요청번호 | 170px | `SYNTH-REQ-001` 형식 한 줄 |
- * | 승인 유형 | 160px | 코드 문자열 그대로. 밑줄 낀 긴 코드가 한 줄에 들어가는 폭 |
+ * | 요청번호 | 160px | `AP-20261206-0001` 형식 한 줄 |
+ * | 승인 유형 | 120px | 사람이 읽는 이름(가장 긴 「재고 직접 등록」 · 「생산 실적 정정」)이 한 줄에 들어가는 폭 |
+ * | 상태 | 96px | 「결재 대기」 라벨 |
  * | 상신자 | 96px | 사람 이름 |
  * | **상신 일시** | **160px** | `2026-08-06 09:12` 한 줄. **일시 열의 저장소 전례 값 그대로다** |
- * | 상태 | 104px | 코드 문자열 그대로 |
- * | **사유 첫 줄** | **미지정(예산 238px)** | 남는 폭을 흡수하는 유일한 열 |
+ * | **사유 첫 줄** | **미지정(예산 296px)** | 남는 폭을 흡수하는 유일한 열 |
  *
- * **열 여섯은 설계 스펙이 확정한 필드 목록 그대로다.** 대상 표시명을 여기 두지 않는다 —
- * 대상은 상세 구획 소관이다. 진행 단계도 두지 않는다. 값 목록이 확정돼 유형이 사람이 읽는
- * 이름이 되면 라벨만 바뀌고 열 구성은 그대로다.
+ * **열 여섯은 설계 스펙이 확정한 필드 목록 그대로다**(차례만 위처럼 상태를 앞으로). 대상 표시명을 여기 두지 않는다 —
+ * 대상은 상세 구획 소관이다. 진행 단계도 두지 않는다.
  */
 export const REQUEST_COLUMN_WIDTH = {
-  approvalRequestNo: '170px',
-  approvalTypeCode: '160px',
+  approvalRequestNo: '160px',
+  approvalTypeCode: '120px',
+  status: '96px',
   requester: '96px',
   requestedAt: '160px',
-  status: '104px',
 } as const;
 
 /** 흡수 열(사유)의 예산. 지정 폭 합과 더해 최소 폭에 맞춘다 — 이 값이 곧 그 열의 하한이다. */
-export const REASON_COLUMN_BUDGET_PX = 238;
+export const REASON_COLUMN_BUDGET_PX = 296;
 
 /** `.wide-table`이 주는 표 최소 폭(58rem). 배치 규범 문서가 근거를 갖는다. */
 export const WIDE_TABLE_MIN_WIDTH_PX = 928;
@@ -72,7 +75,7 @@ export interface RequestListPaneProps {
 /**
  * 요청 목록 — 결재할 것을 찾아 고르는 자리.
  *
- * **열은 여섯이다**(요청번호·승인 유형·상신자·상신일·상태·사유 첫 줄). 계약이 이 리소스의
+ * **열은 여섯이다**(요청번호·승인 유형·상태·상신자·상신일·사유 첫 줄 — 상태가 앞인 까닭은 `REQUEST_COLUMN_WIDTH`). 계약이 이 리소스의
  * 업무 값을 **사유 하나**로 두었고 수량·금액 컬럼이 아예 없어, 사유의 첫 줄이 곧 요약 자리다 —
  * 별도의 요약 열을 만들지 않는다(`omf-mes#87`).
  *
@@ -118,6 +121,18 @@ export const RequestListPane = ({
       render: (row) => approvalTypeLabelOf(row.approvalTypeCode),
     },
     {
+      key: 'status',
+      header: t.fields.status,
+      align: 'center',
+      width: REQUEST_COLUMN_WIDTH.status,
+      /* 상태는 라벨로(#361) — 결재 대기 파랑 · 승인 초록 · 반려 빨강. */
+      render: (row) => (
+        <Chip variant="status" size="sm" status={requestStatusToneOf(row.statusCode)}>
+          {requestStatusLabelOf(row.statusCode)}
+        </Chip>
+      ),
+    },
+    {
       key: 'requester',
       header: t.fields.requestedByName,
       width: REQUEST_COLUMN_WIDTH.requester,
@@ -131,18 +146,6 @@ export const RequestListPane = ({
       width: REQUEST_COLUMN_WIDTH.requestedAt,
       /* **시각까지 낸다** — 같은 날 올라온 요청들의 앞뒤가 결재 차례를 읽는 단서다. */
       render: (row) => row.requestedAtText,
-    },
-    {
-      key: 'status',
-      header: t.fields.status,
-      align: 'center',
-      width: REQUEST_COLUMN_WIDTH.status,
-      /* 상태는 라벨로(#361) — 결재 대기 파랑 · 승인 초록 · 반려 빨강. */
-      render: (row) => (
-        <Chip variant="status" size="sm" status={requestStatusToneOf(row.statusCode)}>
-          {requestStatusLabelOf(row.statusCode)}
-        </Chip>
-      ),
     },
     {
       key: 'reason',

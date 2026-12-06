@@ -407,9 +407,9 @@ describe('첫 진입', () => {
     expect(headers).toEqual([
       t.fields.approvalRequestNo,
       t.fields.approvalTypeCode,
+      t.fields.status,
       t.fields.requestedByName,
       t.fields.requestedAt,
-      t.fields.status,
       t.fields.reason,
     ]);
     /* 대상 표시명은 응답에 실려 오지만 목록의 값이 아니다. */

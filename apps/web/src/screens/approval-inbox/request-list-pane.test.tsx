@@ -79,9 +79,9 @@ const renderedColumnWidths = (container: HTMLElement): (string | null)[] =>
 const EXPECTED_COLUMN_WIDTHS: (string | null)[] = [
   REQUEST_COLUMN_WIDTH.approvalRequestNo,
   REQUEST_COLUMN_WIDTH.approvalTypeCode,
+  REQUEST_COLUMN_WIDTH.status,
   REQUEST_COLUMN_WIDTH.requester,
   REQUEST_COLUMN_WIDTH.requestedAt,
-  REQUEST_COLUMN_WIDTH.status,
   null,
 ];
 
@@ -93,9 +93,9 @@ describe('열 폭 예산 — 선언(상수)', () => {
     expect(Object.keys(REQUEST_COLUMN_WIDTH)).toEqual([
       'approvalRequestNo',
       'approvalTypeCode',
+      'status',
       'requester',
       'requestedAt',
-      'status',
     ]);
   });
 
@@ -105,13 +105,24 @@ describe('열 폭 예산 — 선언(상수)', () => {
       0,
     );
 
-    expect(specified).toBe(690);
+    expect(specified).toBe(632);
     expect(specified + REASON_COLUMN_BUDGET_PX).toBeLessThanOrEqual(WIDE_TABLE_MIN_WIDTH_PX);
   });
 
   /** 일시 칸은 `2026-08-06 09:12`이 한 줄에 들어가야 한다 — 접히면 행 높이가 무너진다. */
   it('상신 일시 칸이 일시 표기의 저장소 전례 폭을 갖는다', () => {
     expect(REQUEST_COLUMN_WIDTH.requestedAt).toBe('160px');
+  });
+
+  /** 1440 좌우 배치의 목록 칸(약 510px)에서 처음 보이는 폭에 상태까지 들어온다(omf-all-around#426). */
+  it('요청번호 · 승인 유형 · 상태 · 상신자가 좌우 배치 목록 칸 폭 안에 든다', () => {
+    const leading =
+      pxOf(REQUEST_COLUMN_WIDTH.approvalRequestNo) +
+      pxOf(REQUEST_COLUMN_WIDTH.approvalTypeCode) +
+      pxOf(REQUEST_COLUMN_WIDTH.status) +
+      pxOf(REQUEST_COLUMN_WIDTH.requester);
+
+    expect(leading).toBeLessThanOrEqual(480);
   });
 });
 
@@ -149,7 +160,7 @@ describe('열 폭 예산 — 산출물(열 정의)', () => {
       .filter((width): width is string => width !== null)
       .reduce((sum, width) => sum + pxOf(width), 0);
 
-    expect(specified).toBe(690);
+    expect(specified).toBe(632);
     expect(specified + REASON_COLUMN_BUDGET_PX).toBeLessThanOrEqual(WIDE_TABLE_MIN_WIDTH_PX);
   });
 });
@@ -169,9 +180,9 @@ describe('RequestListPane — 확정된 여섯 열', () => {
     ).toEqual([
       t.fields.approvalRequestNo,
       t.fields.approvalTypeCode,
+      t.fields.status,
       t.fields.requestedByName,
       t.fields.requestedAt,
-      t.fields.status,
       t.fields.reason,
     ]);
   });
