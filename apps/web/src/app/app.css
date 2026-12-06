@@ -11570,8 +11570,9 @@ dialog.routing-history-dialog {
   min-width: 0;
 }
 
+/* 발주 목록 최소 폭은 `order-table.tsx` 가 `--board-table-min` 에 싣는다(공급사명 칸 176px 을 지키는 폭 · 2026-12-06). */
 .wide-table.po-board-orders table {
-  min-width: max(38rem + var(--col-grow, 0px), var(--col-floor, 0px));
+  min-width: max(var(--board-table-min, 38rem) + var(--col-grow, 0px), var(--col-floor, 0px));
 }
 
 /*
