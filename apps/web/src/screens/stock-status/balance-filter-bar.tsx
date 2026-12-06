@@ -318,6 +318,10 @@ export const BalanceFilterBar = ({
               onToggle={more.toggle}
               count={moreCount}
             />
+            {/* 갱신 — [조건 더보기] 바로 옆 왼쪽 정렬(사용자 지시 2026-12-07, 예전엔 조회 줄 오른쪽 끝). */}
+            {refreshSlot !== undefined && (
+              <div className="stock-status-refresh-slot is-inline">{refreshSlot}</div>
+            )}
             {/* [조건 더보기] | 「재고 작업」 · [실사 개시] — 조회 단추 묶음과 다른 일이라 선으로 가른다(사용자 지시 · omf-all-around#395 · #393 · #400). */}
             {(trailingAction !== undefined || extraActions !== undefined) && (
               <span className="inspection-standard-filter-divider" aria-hidden />
@@ -326,9 +330,6 @@ export const BalanceFilterBar = ({
             {extraActions}
           </div>
         </div>
-        {refreshSlot !== undefined && (
-          <div className="stock-status-refresh-slot">{refreshSlot}</div>
-        )}
       </div>
 
       {/* `hidden` 은 감싸는 상자에 둔다 — `.filter-bar` 의 display 가 속성을 덮는다. */}

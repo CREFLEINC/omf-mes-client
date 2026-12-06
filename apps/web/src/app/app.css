@@ -51058,3 +51058,9 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 .replenishment-remarks > .field-cell > * {
   width: 100%;
 }
+
+/* 자재 재고 관리 갱신 — [조건 더보기] 바로 옆(2026-12-07). 오른쪽 끝으로 미는 여백을 걷는다. */
+.stock-status-refresh-slot.is-inline {
+  margin-left: 0;
+  align-self: center;
+}
