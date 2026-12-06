@@ -43438,6 +43438,10 @@ body:has(
   height: 28px;
   white-space: nowrap;
 }
+/* 추적 화면 목록 제목 줄의 [최근 목록으로] [엑셀 내보내기] — 옅은 테두리 단추 둘(사용자 결정 2026-12-06). */
+.trace-tree-list-head .po-board-list-action {
+  gap: var(--space-1);
+}
 
 /*
  * [목록 | 상세] 접기 단추 — 모양은 [좌우 | 상하] 배치 단추와 같은 연한 붙임 단추(`.split-orientation-switch .segmented`)를

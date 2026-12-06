@@ -43,6 +43,8 @@ export interface TraceLotListProps {
   statusName: (code: string) => string;
   /** 목록 접기(제목 줄의 [목록 접기]). */
   collapse: PaneCollapse;
+  /** 제목 줄 오른쪽 끝 단추 — [최근 목록으로] · [엑셀 내보내기](목록에 대한 일 · 사용자 결정 2026-12-06). */
+  actions?: ReactNode;
 }
 
 /**
@@ -62,6 +64,7 @@ export const TraceLotList = ({
   condition,
   statusName,
   collapse,
+  actions,
 }: TraceLotListProps) => {
   const words = direction === 'FORWARD' ? t.material : t.product;
   const columns: Column<ListEntry>[] = [
@@ -147,7 +150,12 @@ export const TraceLotList = ({
 
   return (
     <>
-      <PaneListHead title="" collapse={collapse} className="trace-tree-list-head">
+      <PaneListHead
+        title=""
+        collapse={collapse}
+        className="trace-tree-list-head"
+        {...(actions === undefined ? {} : { action: actions })}
+      >
         {/* 조건 목록의 제목(상대 · 기간)은 길 수 있어 줄을 접어 다 보이고, 전체는 마우스를 올려도 보인다. */}
         <h2 className="pane-title trace-tree-list-title" title={title}>
           {title}
