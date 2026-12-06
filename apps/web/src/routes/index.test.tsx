@@ -1130,7 +1130,7 @@ describe('appRouter — Lot Status 현황·변경이력 조회의 진입 경로'
     });
     expect(screen.queryByRole('group', { name: '현재 상태' })).toBeNull();
     expect(hubActions).not.toContainElement(layoutGroup);
-    expect(layoutGroup.closest('.po-board-list-head')).not.toBeNull();
+    expect(layoutGroup.closest('.filter-view-tools')).not.toBeNull();
     expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
     expect(screen.queryByRole('navigation', { name: '탐색 경로' })).toBeNull();
   });

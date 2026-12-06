@@ -50466,3 +50466,53 @@ nav[class*='_sidebar_'] > [class*='_list_'] {
   ):not([scope='rowgroup']) {
   text-align: center !important;
 }
+
+/* 목록 제목 줄 배치 · 접기 단추 — 글자 없이 아이콘만(시안 2026-12-05). 칸을 네모로 맞춘다. */
+.segmented.is-icon-only > .segmented-option {
+  justify-content: center;
+  min-width: 30px;
+  padding-inline: 5px;
+  gap: 0;
+}
+
+/*
+ * 보기 방식 단추([좌우|상하] · [목록 접기|상세 접기]) — 목록 제목 줄이 아니라 조회 줄 오른쪽 끝(사용자 지시 2026-12-05).
+ * `PaneListTools` 가 가장 가까운 조회 줄 끝에 이 상자를 붙인다. 접기 단추는 두 구획 화면에서만(`data-fold`).
+ * 흐르는(flex) 줄은 margin-left auto 로 끝에 붙고, 칸 격자(grid) 줄은 한 줄을 다 써 오른쪽 끝에 붙는다.
+ * 칸을 꽉 채우는 화면 규칙(width 100%)은 받지 않는다.
+ */
+.filter-view-tools {
+  display: flex;
+  flex: 0 0 auto;
+  order: 999;
+  grid-column: 1 / -1;
+  align-self: flex-end;
+  justify-self: end;
+  align-items: center;
+  width: auto;
+  margin-left: auto;
+}
+
+/* 칸 격자 첫 줄에 빈자리가 있으면 그 끝에 띄워 붙인다(`fitFilterRowSlot` 이 top 을 정한다). */
+:has(> .filter-view-tools[data-fit]) {
+  position: relative;
+}
+
+.filter-view-tools[data-fit] {
+  position: absolute;
+  right: 0;
+  margin: 0;
+}
+
+.filter-view-tools > .po-board-list-tools {
+  margin-left: 0;
+}
+
+.filter-view-tools[data-fold] .po-board-list-fold {
+  display: block;
+}
+
+.filter-bar > .filter-actions:has(+ .filter-view-tools) {
+  padding-right: 0;
+  border-right: 0;
+}

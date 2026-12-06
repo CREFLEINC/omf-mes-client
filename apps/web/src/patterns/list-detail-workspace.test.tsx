@@ -34,8 +34,8 @@ describe('ListDetailWorkspace — 목록 제목 줄 · 접기(#350)', () => {
     expect(within(list).getByRole('heading', { name: '합성 목록' })).toBeInTheDocument();
     expect(list).toHaveTextContent('1234건');
     expect(within(list).getByRole('button', { name: '목록 접기' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
+      'aria-pressed',
+      'false',
     );
     expect(split()).not.toHaveAttribute('data-left-collapsed');
     expect(listTab()).toBeNull();
@@ -135,9 +135,10 @@ describe('ListDetailWorkspace — 배치 · 탭 줄(#350)', () => {
 
     await user.click(screen.getByRole('button', { name: '상세 접기' }));
     expect(head()).toHaveAttribute('data-detail-collapsed', 'true');
-    expect(screen.getByRole('button', { name: '상세 펼치기' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
+    /* 켜고 끄는 단추 — 이름은 그대로 「상세 접기」이고 눌린 칸으로 채워진다(사용자 지시 2026-12-05). */
+    expect(screen.getByRole('button', { name: '상세 접기' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
     expect(window.localStorage.getItem(`${STORAGE_KEY}:split:detail-collapsed`)).toBe('1');
     /* 접어도 상세에 적어 둔 값이 남도록 감추기만 한다. */

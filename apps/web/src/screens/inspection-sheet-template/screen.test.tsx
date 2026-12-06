@@ -230,8 +230,8 @@ describe('검사표 기준', () => {
     expect(expand).toHaveAttribute('aria-expanded', 'false');
     await user.click(expand);
     expect(screen.getAllByRole('button', { name: collapseLabel })[0]!).toHaveAttribute(
-      'aria-expanded',
-      'true',
+      'aria-pressed',
+      'false',
     );
   });
 
@@ -251,7 +251,7 @@ describe('검사표 기준', () => {
     await waitFor(() =>
       expect(
         screen.getAllByRole('button', { name: messages.inspectionStandard.panes.listCollapse })[0]!,
-      ).toHaveAttribute('aria-expanded', 'true'),
+      ).toHaveAttribute('aria-pressed', 'false'),
     );
   });
 

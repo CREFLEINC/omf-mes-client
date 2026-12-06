@@ -3888,7 +3888,7 @@ describe('InspectionStandardScreen — 목록 접기(#252 · #255)', () => {
           name: messages.inspectionStandard.panes.listCollapse,
         })
       )[0]!,
-    ).toHaveAttribute('aria-expanded', 'true');
+    ).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('고른 기준 없이 열리면 접힌 채 저장된 목록을 펼친다', async () => {
@@ -3901,7 +3901,7 @@ describe('InspectionStandardScreen — 목록 접기(#252 · #255)', () => {
           name: messages.inspectionStandard.panes.listCollapse,
         })
       )[0]!,
-    ).toHaveAttribute('aria-expanded', 'true');
+    ).toHaveAttribute('aria-pressed', 'false');
     window.localStorage.removeItem('omf-mes:inspection-standard:split:collapsed');
   });
 });
