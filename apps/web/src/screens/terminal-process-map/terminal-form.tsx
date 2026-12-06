@@ -83,17 +83,24 @@ export const TerminalForm = ({
   const hasType = draft.terminalTypeCode !== '';
   const isPop = draft.terminalTypeCode === POP_TYPE;
   const { client } = useApiClient();
-  /* POP 을 고르면 커서가 설치 설비 칸으로, 공장을 고르면 창고 칸으로 간다(사용자 지시 2026-11-20 · #333). */
+  /*
+   * POP 을 고르면 커서가 다음 칸으로, 공장을 고르면 창고 칸으로 간다(사용자 지시 2026-11-20 · #333).
+   * ⭐ 칸 차례가 유형 → 공장 · 창고 → 설비로 바뀌어, POP 다음 칸은 **공장**이다 — 공장이 이미 골라져 있을
+   *    때만 설치 설비로 간다(omf-all-around#431).
+   */
+  const plantRef = useRef<HTMLButtonElement>(null);
   const equipmentRef = useRef<HTMLButtonElement>(null);
   const warehouseRef = useRef<HTMLButtonElement>(null);
-  const focusNext = useRef<'equipment' | 'warehouse' | null>(null);
+  const focusNext = useRef<'plant' | 'equipment' | 'warehouse' | null>(null);
   useEffect(() => {
     const target =
-      focusNext.current === 'equipment'
-        ? equipmentRef
-        : focusNext.current === 'warehouse'
-          ? warehouseRef
-          : null;
+      focusNext.current === 'plant'
+        ? plantRef
+        : focusNext.current === 'equipment'
+          ? equipmentRef
+          : focusNext.current === 'warehouse'
+            ? warehouseRef
+            : null;
     if (target?.current == null) return;
     focusNext.current = null;
     target.current.focus();
@@ -159,7 +166,7 @@ export const TerminalForm = ({
                 onChange={() => {
                   const value = option.value;
                   if (value === POP_TYPE && draft.terminalTypeCode !== POP_TYPE)
-                    focusNext.current = 'equipment';
+                    focusNext.current = draft.plant === '' ? 'plant' : 'equipment';
                   /* POP 이 아니게 바꾸면 설비 칸이 잠긴다 — 보이지 않는 설비가 저장되지 않게 비운다. */
                   onChange(
                     value === POP_TYPE
@@ -209,6 +216,7 @@ export const TerminalForm = ({
 
   const plantField = (
     <SelectField
+      ref={plantRef}
       label={t.terminal.plant}
       required
       options={toOptions(plants.entries)}

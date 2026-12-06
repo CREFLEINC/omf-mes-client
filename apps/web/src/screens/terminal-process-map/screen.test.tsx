@@ -155,10 +155,55 @@ describe('TerminalProcessMapScreen 표시', () => {
       t.terminal.status,
       t.terminal.registration,
       t.terminal.registeredAt,
+      t.terminal.plant,
       t.terminal.equipment,
       t.terminal.warehouse,
     ]);
     for (const row of rows) expect(row.children).toHaveLength(2);
+  });
+
+  it('공장은 「코드 · 이름」, 창고는 「코드 이름」으로 보인다(omf-all-around#431)', async () => {
+    const withWarehouse = terminal(703, 'SYN-TERM-03', {
+      warehouseId: 9,
+      warehouseName: '합성 창고',
+    });
+    renderWithProviders(<TerminalProcessMapScreen />, {
+      fetch: createStubFetch([
+        {
+          match: (request) => path(request) === '/mdm/terminals/703',
+          respond: () => jsonResponse(withWarehouse, { headers: { ETag: '"1"' } }),
+        },
+        {
+          match: (request) => path(request) === '/mdm/plants',
+          respond: () =>
+            jsonResponse(
+              page([{ plantId: 1, plantCode: 'SYN-PL', plantName: '합성 공장', isActive: true }]),
+            ),
+        },
+        {
+          match: (request) => path(request) === '/mdm/warehouses/9',
+          respond: () =>
+            jsonResponse({
+              warehouse: {
+                warehouseId: 9,
+                warehouseCode: 'SYN-WH',
+                warehouseName: '합성 창고',
+                plantId: 1,
+                isActive: true,
+              },
+            }),
+        },
+        ...routes,
+      ]),
+      route: '/system/terminal-process-map?terminal=703',
+      session: null,
+      dataRouter: true,
+    });
+
+    const plant = await screen.findByRole('rowheader', { name: t.terminal.plant });
+    await waitFor(() => expect(plant.nextElementSibling?.textContent).toBe('SYN-PL · 합성 공장'));
+    const warehouse = screen.getByRole('rowheader', { name: t.terminal.warehouse });
+    await waitFor(() => expect(warehouse.nextElementSibling?.textContent).toBe('SYN-WH 합성 창고'));
   });
 
   it('고른 단말은 목록에서 aria-current 로 표시되고, 제목 옆 안내 문구는 없다', async () => {

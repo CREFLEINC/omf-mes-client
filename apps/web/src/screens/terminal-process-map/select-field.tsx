@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type Ref } from 'react';
 
 import { Select } from '../../patterns/select';
 import { FieldLabel } from './field-label';
@@ -32,6 +32,8 @@ export interface SelectFieldProps {
   optionalMark?: string;
   /** 칸 배치를 바꿀 이 화면 전용 클래스(예: 오류를 선택칸 오른쪽에 두는 자리). */
   className?: string;
+  /** 선택칸 단추 — 앞 칸을 고른 뒤 커서를 이 칸으로 옮길 때 쓴다. */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /**
@@ -61,6 +63,7 @@ export const SelectField = ({
   required,
   optionalMark,
   className,
+  ref,
 }: SelectFieldProps) => {
   const id = useId();
   const noteId = `${id}-note`;
@@ -82,6 +85,7 @@ export const SelectField = ({
         optionalMark={optionalMark}
       />
       <Select
+        ref={ref}
         id={id}
         options={options}
         value={value === '' && !hasEmptyOption ? null : value}
