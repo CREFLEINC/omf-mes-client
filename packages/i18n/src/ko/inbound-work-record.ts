@@ -50,18 +50,13 @@ export const inboundWorkRecord = {
       lotCount: 'LOT 수',
       receivedQty: '입하 수량',
       goodsReceivedQty: '입고 수량',
-      match: 'P/O 매칭',
       status: '상태',
       reason: '최종 마감 못 하는 이유',
       finalized: '최종 마감',
     },
     empty: (view: string) => `「${view}」 입하 LOT가 없습니다.`,
     open: (inboundLotNo: string) => `${inboundLotNo} 열기`,
-    autoMatchLater: '마감 때 자동 매칭',
-    matchLine: (line: string, qty: string) => `${line}: ${qty}`,
-    excess: (qty: string) => `(초과 ${qty})`,
-    unallocated: (qty: string) => `P/O 없음: ${qty}`,
-    /** 매칭 요약 칸에서 라인 사이를 잇는 글자(시안). */
+    /** 최종 마감 못 하는 이유 사이를 잇는 글자(시안). */
     separator: ' · ', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-16.md 「 · 」로 잇는다)
     readyChip: '마감 승인 대기',
     autoClosed: '자동 마감',

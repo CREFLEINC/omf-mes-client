@@ -97,29 +97,6 @@ export const materialLotStatus = (
   return { label: s.waitingReceipt, status: 'warning' };
 };
 
-/** 매칭 요약 한 토막 — 화면이 강조(초과 · P/O 없음)를 고른다. */
-export type MatchPart =
-  { kind: 'line'; text: string; excess: boolean } | { kind: 'unallocated'; text: string };
-
-/** 행의 P/O 매칭 요약(screens/W-01-16.md 「P/O 매칭 칸」). 입하 중이면 null(「마감 때 자동 매칭」). */
-export const matchParts = (
-  lot: Pick<WorkRecordLot, 'statusCode' | 'poAllocations' | 'unallocatedQty'>,
-): MatchPart[] | null => {
-  if (lot.statusCode === 'RECEIVING') return null;
-  const parts: MatchPart[] = (lot.poAllocations ?? [])
-    .filter((allocation) => allocation.qty > 0)
-    .map((allocation) => {
-      const excess = allocation.excessQty ?? 0;
-      const base = t.list.matchLine(lineLabel(allocation), formatQty(allocation.qty));
-      return excess > 0
-        ? { kind: 'line', text: `${base} ${t.list.excess(formatQty(excess))}`, excess: true }
-        : { kind: 'line', text: base, excess: false };
-    });
-  if (lot.unallocatedQty > 0)
-    parts.push({ kind: 'unallocated', text: t.list.unallocated(formatQty(lot.unallocatedQty)) });
-  return parts;
-};
-
 /** 후보 라인의 이전 받은 양(이 입하 LOT 몫 뺀 것). */
 export const previousOf = (candidate: Candidate): number =>
   candidate.receivedQty - candidate.thisLotQty;
