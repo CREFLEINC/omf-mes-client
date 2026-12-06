@@ -602,7 +602,7 @@ describe('W-01-14 상세 — 탭 넷(피처 014 Q17)', () => {
     const { user } = setup();
     const pane = await openDetail(user, 'SYN-RES');
 
-    const term = await pane.findByText(t.detail.storageUom);
+    const term = await pane.findByText(t.detail.storageUomShort);
     await waitFor(() => expect(term.nextElementSibling).toHaveTextContent('TON'));
     expect(term.nextElementSibling).not.toHaveTextContent(t.detail.storageNone);
   });

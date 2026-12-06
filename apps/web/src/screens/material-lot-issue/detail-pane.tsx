@@ -38,6 +38,7 @@ import { formatAt, type Group, type Lot, type Pair } from './types';
 const t = messages.materialLotIssue;
 const td = t.detail;
 const tp = t.precreate;
+const tl = t.list;
 
 /** 상세 표 한 쪽 줄 수(시안 W0114 「쪽 크기: 상세 표 높이에 맞춘 줄 수」 — 관리웹은 고정 10줄). */
 export const DETAIL_PAGE_SIZE = 10;
@@ -311,33 +312,48 @@ export const DetailPane = ({
   const total = lots.data?.total ?? 0;
 
   return (
-    <>
-      <header className="po-board-order-head" role="group" aria-label={td.label}>
-        <div className="po-board-order-title">
-          <span className="po-board-order-eyebrow">{`${group.supplierName} ${group.supplierCode}`}</span>
-          <span className="po-board-order-no">{`${group.itemCode} ${group.itemName}`}</span>
-        </div>
-        <dl className="po-board-order-facts">
+    <div className="mlot-issue-detail">
+      {/* 머리 — 이름표 | 값 격자 표(입하/입고 작업 기록 상세와 같은 모양, 사용자 지시 2026-12-06). */}
+      <div className="bom-parent-box inbound-head" role="group" aria-label={td.label}>
+        <dl className="bom-parent-grid">
+          <div>
+            <dt>{tl.columns.supplierCode}</dt>
+            <dd>{group.supplierCode}</dd>
+          </div>
+          <div>
+            <dt>{tl.columns.supplierName}</dt>
+            <dd>{group.supplierName}</dd>
+          </div>
+          <div>
+            <dt>{tl.columns.itemCode}</dt>
+            <dd className="bom-tree-code">{group.itemCode}</dd>
+          </div>
           <div>
             <dt>{td.baseUom}</dt>
             <dd>{group.uomCode}</dd>
           </div>
-          <div>
-            <dt>{td.storageUom}</dt>
+          <div data-wide className="inbound-head-full">
+            <dt>{tl.columns.item}</dt>
+            <dd>{group.itemName}</dd>
+          </div>
+          <div className="inbound-head-full">
+            <dt title={td.storageUom}>{td.storageUomShort}</dt>
             <dd>
               {storageLabel ?? (storageIsBase.data === true ? group.uomCode : td.storageNone)}
             </dd>
           </div>
-          <div>
+          <div data-wide className="inbound-head-full">
             <dt>{td.defaults}</dt>
             <dd>{pair === null ? '—' : <PairDefaultsText pair={pair} withPackageQty />}</dd>
           </div>
         </dl>
-      </header>
+      </div>
 
       <PoLines plantId={plantId} group={group} uomId={uomId} />
 
+      {/* 자재 관리 LOT 구획 — 제목 · 미출력 수, 오른쪽에 [폐기] · [발행](작업 기록 상세의 구획 제목 줄과 같은 짜임). */}
       <div className="mlot-issue-section-head">
+        <h3>{td.lotsTitle}</h3>
         <span className="mlot-issue-actions">
           <Button
             variant="outlined"
@@ -452,6 +468,6 @@ export const DetailPane = ({
           }}
         />
       )}
-    </>
+    </div>
   );
 };

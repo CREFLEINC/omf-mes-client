@@ -53,8 +53,12 @@ export const materialLotIssue = {
     choose: '공급사와 품목을 고르세요',
     baseUom: '기본 단위',
     storageUom: '품목 기본 보관 단위',
+    /** 머리 격자 표 이름표 — 이름표 칸(5.5rem)에 드는 짧은 이름. */
+    storageUomShort: '보관 단위',
     storageNone: '없음',
     defaults: '기본 정보',
+    /** 탭 넷 위 구획 제목 — 오른쪽에 [폐기] · [발행](작업 기록 상세와 같은 짜임, 사용자 지시 2026-12-06). */
+    lotsTitle: '자재 관리 LOT',
     waitingTitle: '대기 자재 관리 LOT',
     waitingCount: (count: number) => `${count}건 · 아직 입하 스캔 안 됨`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
     void: (count: number) => (count > 0 ? `${count}건 폐기` : '폐기'),
