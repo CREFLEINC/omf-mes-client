@@ -196,8 +196,11 @@ export const ItemPane = ({
     {
       key: 'itemCode',
       header: t.fields.itemCode,
-      /* 짧은 칸은 기본 폭을 준다 — 폭이 없으면 모든 칸이 똑같이 줄어 상태 라벨까지 잘렸다(#231). 품목명이 남는 폭을 가진다. */
-      width: '120px',
+      /*
+       * 짧은 칸은 기본 폭을 준다 — 폭이 없으면 모든 칸이 똑같이 줄어 상태 라벨까지 잘렸다(#231). 품목명이 남는 폭을 가진다.
+       * 폭은 머리글(글자 + 끌기 손잡이 + 칸 여백)과 값이 다 들어가게 잡는다 — 「기본 Rev」가 80px 에서 「기…」로 잘렸다(사용자 지시 2026-12-06).
+       */
+      width: '136px',
       /*
        * 코드는 링크 모양 없이 본문 글자 — 줄 아무 곳이나 눌러 고른다(검사 기준 탭과 같다 · #231).
        * 단추는 남긴다: 키보드·화면 낭독기가 줄을 고르는 길이고, 고른 줄 표시(`aria-current`)가 여기 실린다.
@@ -222,7 +225,7 @@ export const ItemPane = ({
     {
       key: 'latestRevision',
       header: t.fields.latestRevision,
-      width: '80px',
+      width: '104px',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);
         if (summary === undefined) return '';
@@ -259,7 +262,7 @@ export const ItemPane = ({
       key: 'revisionCount',
       header: t.fields.revisionCount,
       align: 'end',
-      width: '80px',
+      width: '96px',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);
         return summary === undefined ? '' : String(summary.revisionCount);
@@ -268,7 +271,7 @@ export const ItemPane = ({
     {
       key: 'defaultRevision',
       header: t.fields.defaultRevision,
-      width: '80px',
+      width: '104px',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);
         if (summary === undefined) return '';
