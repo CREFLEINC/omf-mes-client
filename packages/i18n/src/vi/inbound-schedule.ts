@@ -56,7 +56,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     lineNo: 'No.',
     supplierCode: 'Mã nhà cung cấp',
     supplierName: 'Tên nhà cung cấp',
-    receiptQty: 'Đã nhận',
+    receiptLines: 'Đã nhận',
     itemCode: 'Mã mặt hàng',
     itemName: 'Tên mặt hàng',
     orderedQty: 'Số lượng đặt',
@@ -130,8 +130,8 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     referenceFailed: 'Không tải được tên',
     overdue: 'Trễ hạn',
     noDueDate: 'Chưa có hạn giao',
-    qtyRatio: (received: string, ordered: string, uom: string): string =>
-      `${received} / ${ordered} ${uom}`,
+    lineRatio: (received: number, total: number): string =>
+      `${String(received)} / ${String(total)}`,
     linesOf: (purchaseOrderNo: string, supplierName: string): string =>
       `${purchaseOrderNo} · ${supplierName}`,
     matchedLine: 'Mặt hàng đã tìm',
@@ -241,17 +241,12 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
       receiptNo: (inboundReceiptNo: string): string => `Số nhập hàng ${inboundReceiptNo}`,
       wholeQty: (qty: string, uom: string): string => `Tổng ${qty} ${uom}`,
     },
-    shortNo: (tail: string): string => `…${tail}`,
+    viewLot: 'LOT No.',
     loading: 'Đang tải tiến độ nhập kho',
     loadFailed: 'Không tải được tiến độ nhập kho. Các dòng vẫn hiển thị như cũ.',
     package: (uom: string, count: string, qtyPerPackage: string): string =>
       `${uom} ${count} × ${qtyPerPackage}`,
     workRecordLink: 'Điều chỉnh khớp',
-    shareAllocated: (inboundLotNo: string, qty: string, uom: string): string =>
-      `${inboundLotNo} · khớp ${qty} ${uom}`,
-    shareReceiving: (inboundLotNo: string): string => `${inboundLotNo} · Đang nhập hàng`,
-    sharePartial: (share: string, received: number, total: number): string =>
-      `${share} · nhập kho một phần ${String(received)}/${String(total)}`, // ui-check-ignore: C-13 시안 확정 문구(009 W0109-After)
     defective: 'Lỗi',
     mode: {
       DESIGNATED: 'Vị trí chỉ định',
@@ -259,6 +254,5 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
       TEMPORARY: 'Cất tạm',
     },
     receiving: 'Đang nhập hàng',
-    shareSeparator: ', ',
   },
 };

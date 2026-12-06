@@ -40,18 +40,16 @@ const drawer = async (inboundLotNo: string) => {
 };
 
 describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
-  it('US8-1 보기 선택칸에 마감 승인 대기가 서고, 마감 승인 대기 행에 P/O 매칭 요약 · 초과 · P/O 없음 강조 · 자동 마감 · 입하/입고 수량이 선다', async () => {
+  it('US8-1 보기 선택칸에 마감 승인 대기가 서고, 마감 승인 대기 행에 자동 마감 · 입하/입고 수량이 나타나고 P/O 매칭 열은 없다', async () => {
     setup();
 
     const row = await rowOf(READY.inboundLotNo);
     /* 마감 승인 대기 · 진행 · 최종 마감은 조회 조건 선택칸이다(사용자 지시 2026-12-05). */
     expect(screen.getByRole('combobox', { name: t.views.label })).toHaveTextContent(t.views.ready);
 
-    expect(within(row).getByText('0031/10: 300')).toBeVisible();
-    const excess = within(row).getByText('0012/10: 1,575 (초과 75)');
-    expect(excess.tagName).toBe('MARK');
-    const unallocated = within(row).getByText('P/O 없음: 175');
-    expect(unallocated.tagName).toBe('MARK');
+    /* P/O 매칭 열은 뺐다 — 매칭은 상세에서 본다(사용자 지시 2026-12-06). */
+    expect(screen.queryByRole('columnheader', { name: 'P/O 매칭' })).toBeNull();
+    expect(within(row).queryByText('0031/10: 300')).toBeNull();
     expect(within(row).getByText(t.list.readyChip)).toBeVisible();
     expect(within(row).getByText(t.list.autoClosed)).toBeVisible();
     expect(within(row).getAllByText('2,050')).toHaveLength(2);
@@ -92,7 +90,6 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
     expect(within(row).getByText(t.blockers.IQC_IN_PROGRESS(2))).toBeVisible();
     const receiving = await rowOf(RECEIVING.inboundLotNo);
     expect(within(receiving).getByText(t.list.receiving)).toBeVisible();
-    expect(within(receiving).getByText(t.list.autoMatchLater)).toBeVisible();
     expect(screen.getByRole('columnheader', { name: t.list.columns.reason })).toBeVisible();
   });
 

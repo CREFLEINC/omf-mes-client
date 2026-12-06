@@ -1,42 +1,15 @@
 import { Chip, type Column, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { BoardTable } from '../../patterns/board-table';
 import { ListEmpty } from '../../patterns/list-empty';
 import { OneLine } from '../../patterns/po-board';
 import type { WorkRecordLot } from './forward-contract';
-import { formatAt, formatQty, matchParts, reasonOf, shortDate, type View } from './types';
+import { formatAt, formatQty, reasonOf, shortDate, type View } from './types';
 
 const t = messages.inboundWorkRecord;
 const tl = t.list;
-
-/** 행의 P/O 매칭 칸 — 초과 · P/O 없음은 강조(screens/W-01-16.md). 입하 중이면 「마감 때 자동 매칭」. */
-export const MatchSummary = ({
-  lot,
-}: {
-  lot: Pick<WorkRecordLot, 'statusCode' | 'poAllocations' | 'unallocatedQty'>;
-}) => {
-  const parts = matchParts(lot);
-  if (parts === null) return <span className="field-note">{tl.autoMatchLater}</span>;
-  if (parts.length === 0) return <span className="field-note">—</span>;
-  return (
-    <span className="iwr-match">
-      {parts.map((part, index) => (
-        <Fragment key={`${part.kind}-${String(index)}`}>
-          {index > 0 && tl.separator}
-          {part.kind === 'unallocated' ? (
-            <mark className="iwr-mark is-unallocated">{part.text}</mark>
-          ) : part.excess ? (
-            <mark className="iwr-mark is-excess">{part.text}</mark>
-          ) : (
-            <span>{part.text}</span>
-          )}
-        </Fragment>
-      ))}
-    </span>
-  );
-};
 
 /** 마지막 칸(보기마다 이름이 바뀐다). ⛔ 최종 마감 보기에 ERP 송신 칩은 두지 않는다(#265). */
 const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
@@ -72,7 +45,7 @@ const lastHead = (view: View): string =>
 /**
  * 입하 LOT 목록(시안 W0116-After). 입고 관리 탭의 목록과 같은 표 부품(`BoardTable` — 열 폭 끌기 · 머리줄 고정 · 줄 고르기)을
  * 쓴다(사용자 지시 2026-12-05). 행 어디를 눌러도 상세가 열리고, 키보드는 입하 LOT 칸의 단추가 맡는다. 행은 한 줄이다
- * (사용자 지시 2026-11-18) — 수량 · 단위, 칩 둘을 한 줄에 두고 긴 품목명 · 매칭은 말줄임.
+ * (사용자 지시 2026-11-18) — 수량 · 단위, 칩 둘을 한 줄에 두고 긴 품목명은 말줄임. P/O 매칭 열은 뺐다 — 매칭은 상세에서 본다(사용자 지시 2026-12-06).
  */
 export const LotTable = ({
   view,
@@ -157,12 +130,6 @@ export const LotTable = ({
       ),
     },
     {
-      key: 'match',
-      header: tl.columns.match,
-      width: '176px',
-      render: (lot) => <MatchSummary lot={lot} />,
-    },
-    {
       key: 'last',
       align: 'center',
       header: lastHead(view),
@@ -175,9 +142,9 @@ export const LotTable = ({
     <BoardTable
       label={tl.label}
       className="iwr-lot-board"
-      /* `:v2` — 열 폭을 값 길이에 맞춰 다시 잡아(사용자 지시 2026-12-06) 앞서 끌어 둔 폭을 버린다. */
-      widthKey="omf-mes:inbound-work-record:columns:lots:v2"
-      minWidth="82rem"
+      /* `:v3` — P/O 매칭 열을 빼(사용자 지시 2026-12-06) 앞서 끌어 둔 폭을 버린다. */
+      widthKey="omf-mes:inbound-work-record:columns:lots:v3"
+      minWidth="71rem"
       columns={columns}
       rows={[...rows]}
       getRowId={(lot) => String(lot.inboundLotId)}

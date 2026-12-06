@@ -11570,8 +11570,9 @@ dialog.routing-history-dialog {
   min-width: 0;
 }
 
+/* 발주 목록 최소 폭은 `order-table.tsx` 가 `--board-table-min` 에 싣는다(공급사명 칸 176px 을 지키는 폭 · 2026-12-06). */
 .wide-table.po-board-orders table {
-  min-width: max(38rem + var(--col-grow, 0px), var(--col-floor, 0px));
+  min-width: max(var(--board-table-min, 38rem) + var(--col-grow, 0px), var(--col-floor, 0px));
 }
 
 /*
@@ -12035,6 +12036,15 @@ body.po-board-resizing.is-row-resize {
   cursor: pointer;
 }
 
+/*
+ * 라인 표 — 품목 줄은 옅은 회색(250, 248, 253), LOT 줄은 짝수 줄 바탕(아래 `[data-lot-row]` 규칙)으로 가른다(사용자 지시
+ * 2026-12-06 — 흰색에서 바꿈. 맞는 토큰이 없어 값을 그대로 쓴다). 줄무늬(짝수 줄 바탕)를 품목 줄에서 끈다 — 짝수 품목 줄이
+ * LOT 줄과 같은 색이 되어 갈리지 않았다. 구획 바탕도 짝수 줄과 같은 색이라 투명으로 두지 않고 칠한다. 마우스를 올린 줄은 표 부품의 hover 색을 그대로 둔다. 일치 · 받는 중 줄은 뒤 규칙이 이긴다.
+ */
+.po-board-lines tbody tr:not(:has([data-lot-row])):not(:hover) > td {
+  background: rgb(250 248 253);
+}
+
 .po-board-lines tbody tr:has([data-matched]) > td {
   background: var(--surface-container-high);
 }
@@ -12360,12 +12370,16 @@ th:hover > .col-drag {
 }
 
 /* LOT 번호 — 저장된 그대로(C-16 예외) 고정폭. 줄이지 못한 번호 전체는 칸 폭에서 말줄임한다(커서를 두면 전체 · CutHint). */
+/* LOT 줄 「LOT No.」 — No. 칸(끝 맞춤)에 합쳐져도 왼쪽에 붙는다(사용자 지시 2026-12-06). 커서를 올리면 번호 전체가 뜬다. */
 .po-board-lot-no {
   display: block;
   min-width: 0;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.8125rem;
-  color: var(--on-surface);
+  color: var(--on-surface-variant);
+  text-align: start;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: default;
 }
 
 /* 글자는 칸의 것을 그대로 쓴다 — 색만 보조색. */
@@ -12999,6 +13013,14 @@ a.erp-send-chips:focus-visible {
 /* 빠른 조회 칸들은 조건 줄(납기 뒤 · 조회 단추 앞)의 칸으로 그대로 선다. */
 .po-board-quick {
   display: contents;
+}
+
+/*
+ * 공급사 · 품목 선택 칸은 공용 참조 선택 칸 폭(24rem)보다 좁게(사용자 지시 2026-12-06). 고른 이름이 길면 선택 칸이 글자를
+ * 줄인다(`patterns/fit-select-value.ts`).
+ */
+.po-board-quick > .field-cell {
+  --reference-select-width: 16rem;
 }
 
 /*
@@ -25868,10 +25890,22 @@ button.row-pick:focus-visible {
 /* C-8 PageNav */
 .page-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   margin-top: var(--space-3);
+}
+
+/* 칸이 좁으면 쪽 이동 단추 묶음이 칸 밖으로 튀어나가지 않고 다음 줄 오른쪽으로 내려간다(사용자 지시 2026-12-06). */
+.page-nav-right {
+  margin-inline-start: auto;
+}
+
+/* 이전 · 다음 아이콘 단추 — 글자 단추와 같은 높이의 정사각형. */
+.page-nav-step {
+  min-width: 0;
+  padding-inline: var(--space-1);
 }
 
 .page-nav-left,
@@ -40003,8 +40037,7 @@ body:has(
 }
 
 /* W-01-16 입하/입고 작업 기록(005) — 입고 관리 짜임(BoardFrame · 사용자 지시 2026-12-05). */
-/* 표 칸은 말줄임 — 매칭 · 품목명이 열 폭을 넘으면 「…」. */
-.iwr-lot-board .iwr-match,
+/* 표 칸은 말줄임 — 품목명이 열 폭을 넘으면 「…」. */
 .iwr-lot-board .iwr-item {
   display: block;
   max-width: none;
@@ -40034,7 +40067,7 @@ body:has(
   white-space: nowrap;
 }
 
-/* 머리는 두 줄까지(베트남어 긴 글). 칸은 한 줄 — 긴 품목명 · 매칭은 말줄임(사용자 지시 2026-11-18 「가능하면 한 줄로」). */
+/* 머리는 두 줄까지(베트남어 긴 글). 칸은 한 줄 — 긴 품목명은 말줄임(사용자 지시 2026-11-18 「가능하면 한 줄로」). */
 .iwr-table th {
   white-space: normal;
 }
@@ -40050,9 +40083,20 @@ body:has(
   min-width: 10ch;
 }
 
+/*
+ * 공급사 · 품목/입하 LOT 칸은 좁게(사용자 지시 2026-12-06) — 공용 참조 선택 칸 폭(24rem)과 찾기 칸 20rem 이 조회 줄을 넓게
+ * 차지했다. 고른 공급사 이름이 길면 선택 칸이 글자를 줄인다. 찾기 칸은 13px 흐린 문구(약 224px)가 다 드는 폭이다.
+ */
+.iwr-filter-bar > .field-cell.iwr-supplier {
+  --reference-select-width: 16rem;
+}
 .iwr-filter-bar > .iwr-query {
-  flex: 0 1 20rem;
-  min-width: 16rem;
+  flex: 0 0 17.5rem;
+  width: 17.5rem;
+  min-width: 0;
+}
+.iwr-filter-bar > .iwr-query input::placeholder {
+  font-size: 13px;
 }
 
 .iwr-table tr.is-clickable {
@@ -40104,14 +40148,6 @@ body:has(
 
 .iwr-item > .po-board-one-line {
   min-width: 0;
-}
-
-/* 목록 표의 P/O 매칭 한 줄 — 많으면 말줄임, 전체는 상세 덮개에 있다(최종 마감 확인 창에서는 접힌다). */
-.iwr-table .iwr-match {
-  display: block;
-  max-width: 22rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /*

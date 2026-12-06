@@ -3,7 +3,6 @@ import { messages } from '@omf-mes/i18n';
 import {
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -15,7 +14,6 @@ import type { ExcessEntry } from './excess-entry';
 import { lineExcessesOf } from './excess-match';
 import type { UnallocatedLine } from './excess-types';
 import {
-  inboundLotShareText,
   LotDetailCell,
   LotNoCell,
   LotPlaceCell,
@@ -24,11 +22,9 @@ import {
   TreeGuide,
   TreeToggle,
 } from './lot-row';
-import { shortLotNos } from './lot-short-no';
 import { formatDate } from './period';
-import { formatQty, OneLine, orEmpty, ReceiptStatusCell, receiptRatioOf } from './receipt-status';
+import { formatQty, OneLine, orEmpty, ReceiptStatusCell, receiptLinesOf } from './receipt-status';
 import {
-  inboundLotShares,
   lineTableRowId,
   linesWithLots,
   lotRowQtyOf,
@@ -72,8 +68,8 @@ export interface LineTableProps {
 const NO_LINE_EXCESSES: ReadonlyMap<number, readonly UnallocatedLine[]> = new Map();
 
 /**
- * LOT 줄의 품목명 · 발주 수량 두 칸을 **한 칸으로 합친다** — 패키징 · 입하일 · 매칭 조정이 선다(사용자 결정 2026-12-01 · 정리안 B).
- * LOT 번호는 끝 번호로 줄여 품목코드 칸에 따로 선다. 전에는 No. ~ 발주 수량 네 칸을 합쳐 번호 전체와 근거 글을 이어 적었는데
+ * LOT 줄의 품목명 · 발주 수량 두 칸을 **한 칸으로 합친다** — 패키징 · 입하일 · 매칭 조정이 나타난다(사용자 결정 2026-12-01 · 정리안 B).
+ * No. · 품목코드 두 칸도 합쳐 「LOT No.」를 왼쪽에 붙인다(사용자 지시 2026-12-06). 전에는 No. ~ 발주 수량 네 칸을 합쳐 번호 전체와 근거 글을 이어 적었는데
  * (2026-10-24), 글이 길어 표가 창보다 넓어지고 뒤쪽 칸(입하 수량 · 창고)이 화면 밖으로 밀렸다.
  * 표 부품은 본문 칸 병합을 모른다 — 그린 뒤에 LOT 줄 첫 칸에 `colSpan` 을 걸고 나머지를 감춘다(감춘 칸은 표 격자에서
  * 자리를 차지하지 않는다). 줄 열쇠가 라인과 LOT 로 갈려 한 줄 요소가 다른 종류로 바뀌지 않는다. 접기 · 정렬로 줄이 새로
@@ -81,26 +77,30 @@ const NO_LINE_EXCESSES: ReadonlyMap<number, readonly UnallocatedLine[]> = new Ma
  */
 const useMergedLotCells = (
   boxRef: RefObject<HTMLDivElement | null>,
-  first: number,
-  last: number,
+  /** 합칠 칸 묶음 `[첫 칸, 끝 칸]`. 감춘 칸도 줄에 남아 있어 칸 번호는 합친 뒤에도 그대로다. */
+  ranges: readonly (readonly [number, number])[],
 ): void => {
   useLayoutEffect(() => {
     const box = boxRef.current;
 
-    if (box === null || first < 0 || last <= first) return;
+    if (box === null) return;
 
     for (const row of box.querySelectorAll<HTMLTableRowElement>('tbody tr')) {
       const isLot = row.querySelector('[data-lot-row]') !== null;
-      const head = row.cells.item(first);
 
-      if (head === null) continue;
+      for (const [first, last] of ranges) {
+        if (first < 0 || last <= first) continue;
+        const head = row.cells.item(first);
 
-      head.colSpan = isLot ? last - first + 1 : 1;
+        if (head === null) continue;
 
-      for (let index = first + 1; index <= last; index += 1) {
-        const cell = row.cells.item(index);
+        head.colSpan = isLot ? last - first + 1 : 1;
 
-        if (cell !== null) cell.hidden = isLot;
+        for (let index = first + 1; index <= last; index += 1) {
+          const cell = row.cells.item(index);
+
+          if (cell !== null) cell.hidden = isLot;
+        }
       }
     }
   });
@@ -278,19 +278,6 @@ export const LineTable = ({
   const sortedLines = sortRows(rows, sort, lineSortAccessors(storageLocationNameOf));
   const tableRows = toLineTableRows(sortedLines, lots, collapsed);
 
-  /** LOT 번호 → 끝 번호. **라인마다** 따로 줄인다 — 한 라인 안에서만 서로 갈리면 된다(`lot-short-no.ts`). */
-  const shortNos = useMemo(() => {
-    const all = new Map<string, string>();
-
-    for (const own of lots?.values() ?? []) {
-      const lotNos = own.flatMap((lot) => (lot.lotNo === null ? [] : [lot.lotNo]));
-
-      for (const [lotNo, short] of shortLotNos(lotNos)) all.set(lotNo, short);
-    }
-
-    return all;
-  }, [lots]);
-
   const columns: Column<LineTableRow>[] = [
     /*
      * 계층 열 — 라인의 접기 손잡이와 LOT 줄의 안내선(사이드바 묶음과 같은 모양). 머리칸에는 「LOT 모두 접기」 손잡이가 선다.
@@ -365,53 +352,34 @@ export const LineTable = ({
       header: t.table.lineNo,
       width: '64px',
       align: 'end',
-      render: (row) => (row.kind === 'line' ? row.line.lineNo : ''),
+      /*
+       * LOT 줄은 이 칸과 품목코드 칸을 합쳐(`useMergedLotCells`) 「LOT No.」를 왼쪽에 붙인다(사용자 지시 2026-12-06 —
+       * 끝 번호 「…0001」 대신, 더 왼쪽으로). 번호 전체는 커서를 올리면 뜬다.
+       */
+      render: (row) => (row.kind === 'line' ? row.line.lineNo : <LotNoCell lot={row.lot} />),
     },
     {
       key: 'itemCode',
       sortable: true,
       header: t.table.itemCode,
       width: '112px',
-      /* LOT 줄은 LOT 끝 번호 — 앞 칸(품목코드 · 수량 · 공급사)은 바로 위 라인 줄과 발주 머리에 있다. */
-      render: (row) =>
-        row.kind === 'line' ? (
-          orEmpty(row.line.itemCode)
-        ) : (
-          <LotNoCell
-            lot={row.lot}
-            shortNo={row.lot.lotNo === null ? undefined : shortNos.get(row.lot.lotNo)}
-          />
-        ),
+      /* LOT 줄은 No. 칸에 합쳐져 감춰진다(`useMergedLotCells`). */
+      render: (row) => (row.kind === 'line' ? orEmpty(row.line.itemCode) : ''),
     },
     {
       key: 'itemName',
       sortable: true,
       header: t.table.itemName,
       /*
-       * 005 FR-035 — 라인에 입하 LOT 마다 몫 「{IL} · 매칭 {수량} {단위}」(마감한 입하 LOT) · 「{IL} · 입하 중」(마감 전 —
-       * 배정이 없어 LOT 줄이 없다)을 품목명 **옆** 같은 줄에 옅게 낸다(사용자 지시 2026-11-18 「가능하면 한 줄로」 — 전에는
-       * 품목명 아래 줄). 칸이 모자라면 몫 글이 먼저 줄어든다.
+       * 품목명만 적는다(사용자 지시 2026-12-06 — 옆에 붙던 입하 LOT 몫 「{IL} · 매칭 {수량}」은 뺐다. 매칭은 입하/입고 작업 기록에서 본다).
        * LOT 줄은 이 칸과 발주 수량 칸을 합쳐(`useMergedLotCells`) 패키징 · 입하일 · 매칭 조정을 낸다.
        */
-      render: (row) => {
-        if (row.kind !== 'line') {
-          return <LotDetailCell lot={row.lot} canOpenWorkRecord={canOpenWorkRecord} />;
-        }
-
-        const shares = inboundLotShares(row.line, row.lots);
-        const sharesText = shares.map(inboundLotShareText).join(t.lot.shareSeparator);
-
-        return (
-          <span className="po-board-name-line">
-            <OneLine text={orEmpty(row.line.itemName)} />
-            {shares.length > 0 && (
-              <span className="po-board-one-line po-board-lot-meta" title={sharesText}>
-                {sharesText}
-              </span>
-            )}
-          </span>
-        );
-      },
+      render: (row) =>
+        row.kind === 'line' ? (
+          <OneLine text={orEmpty(row.line.itemName)} />
+        ) : (
+          <LotDetailCell lot={row.lot} canOpenWorkRecord={canOpenWorkRecord} />
+        ),
     },
     {
       key: 'orderedQty',
@@ -484,11 +452,11 @@ export const LineTable = ({
   ];
   const tableBoxRef = useRef<HTMLDivElement>(null);
 
-  useMergedLotCells(
-    tableBoxRef,
-    columns.findIndex((column) => column.key === 'itemName'),
-    columns.findIndex((column) => column.key === 'orderedQty'),
-  );
+  const indexOf = (key: string): number => columns.findIndex((column) => column.key === key);
+  useMergedLotCells(tableBoxRef, [
+    [indexOf('lineNo'), indexOf('itemCode')],
+    [indexOf('itemName'), indexOf('orderedQty')],
+  ]);
 
   if (order === null) {
     return (
@@ -530,8 +498,8 @@ export const LineTable = ({
           </div>
           <div>
             {/* 왼쪽 목록의 「입하」 칸과 같은 값(사용자 지시 2026-12-06). */}
-            <dt>{t.table.receiptQty}</dt>
-            <dd>{receiptRatioOf(order)}</dd>
+            <dt>{t.table.receiptLines}</dt>
+            <dd>{receiptLinesOf(order)}</dd>
           </div>
           <OrderProgress order={order} />
         </dl>
