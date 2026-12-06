@@ -88,9 +88,9 @@ const ProgressCell = ({ row }: { row: PurchaseOrderSummary }) => {
  * | --- | ---: | --- |
  * | 상태 | 64px | 칩 「지연」·「정상」 36px + 여백(끝난 발주는 「—」) |
  * | 납기 | 104px | `YYYY.MM.DD` 75px + 여백 |
+ * | **공급사명** | **미지정** | 납기 바로 뒤(사용자 지시 2026-12-06). 남는 폭을 흡수한다. 넘치면 말줄임 |
  * | 발주번호 | 120px | 10자 ASCII 80px + 여백. 이 칸이 고르는 단추다 |
  * | 진행 | 132px · 서버가 묶음 수를 실을 때만 | 칩 「라벨 발행 대기」(가장 긴 이름) + 여백. 가장 뒤처진 단계 이름 하나만 — 수는 오른쪽 머리가 낸다 |
- * | **공급사명** | **미지정** | 남는 폭을 흡수한다. 넘치면 말줄임 |
  * | 입하 | 80px | 입하 품목 수 / 전체 품목 수 「99 / 99」 + 여백 |
  * | 발주일 | 104px | `YYYY.MM.DD` + 여백 |
  * | 합 | 488px + 흡수 | `.po-board-orders` 최소 폭 `38rem`(608px) | `.po-board-orders` 최소 폭 `36rem`(576px) |
@@ -128,6 +128,13 @@ export const OrderTable = ({
       render: (row) =>
         row.expectedReceiptDate == null ? t.values.noDueDate : formatDate(row.expectedReceiptDate),
     },
+    /* 공급사명은 납기 바로 뒤(사용자 지시 2026-12-06). */
+    {
+      key: 'supplierName',
+      sortable: true,
+      header: t.table.supplierName,
+      render: (row) => <OneLine text={orEmpty(row.supplierName)} />,
+    },
     {
       key: 'purchaseOrderNo',
       sortable: true,
@@ -144,12 +151,6 @@ export const OrderTable = ({
       align: 'center',
       width: '96px',
       render: (row) => <ProgressCell row={row} />,
-    },
-    {
-      key: 'supplierName',
-      sortable: true,
-      header: t.table.supplierName,
-      render: (row) => <OneLine text={orEmpty(row.supplierName)} />,
     },
     /*
      * 입하 — 입하 품목 수 / 전체 품목 수(사용자 지시 2026-12-06 — 수량이 아니라 품목 수).

@@ -544,7 +544,7 @@ describe('InboundScheduleScreen — 표의 칸', () => {
     await screen.findByText('SAMPLE-PO-0001');
 
     expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent('SAMPLE-ERP-0001');
-    expect(cellsOf(rowOf('SAMPLE-PO-0001'))[2]).toBe('SAMPLE-PO-0001');
+    expect(cellsOf(rowOf('SAMPLE-PO-0001'))[3]).toBe('SAMPLE-PO-0001');
   });
 
   it('상태는 지연·정상 둘만 보인다', async () => {
@@ -743,14 +743,15 @@ describe('InboundScheduleScreen — 두 표', () => {
     ).toEqual([
       t.table.receiptStatus,
       t.table.expectedReceiptDate,
+      t.table.supplierName,
       t.table.purchaseOrderNo,
       t.table.progress,
-      t.table.supplierName,
       t.table.receiptLines,
       t.table.orderDate,
     ]);
     // 입하 — 입하 품목 수 / 전체 품목 수(사용자 지시 2026-12-06 — 수량이 아니라 품목 수).
-    expect(cellsOf(rowOf('SAMPLE-PO-0002')).slice(4, 6)).toEqual(['합성 공급사 다', '2 / 3']);
+    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[2]).toBe('합성 공급사 다');
+    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[5]).toBe('2 / 3');
     // 납기는 YYYY.MM.DD(사용자 지시 2026-10-21).
     expect(cellsOf(rowOf('SAMPLE-PO-0002'))[1]).toMatch(/^\d{4}\.\d{2}\.\d{2}$/);
   });
