@@ -6,7 +6,7 @@ import { BoardTable } from '../../patterns/board-table';
 import { StageGroupChip } from './lot-row';
 import { isOrderOverdue } from './overdue';
 import { formatDate } from './period';
-import { OneLine, orEmpty, OrderStateCell } from './receipt-status';
+import { OneLine, orEmpty, OrderStateCell, receiptRatioOf } from './receipt-status';
 import { stageLead } from './stage';
 import type { OrderSort, OrderSortKey, PurchaseOrderSummary } from './types';
 
@@ -19,7 +19,6 @@ const SORT_KEY_OF_COLUMN: Readonly<Record<string, OrderSortKey>> = {
   purchaseOrderNo: 'purchaseOrderNo',
   inboundStage: 'inboundStage',
   supplierName: 'supplierName',
-  openLineCount: 'openLineCount',
   orderDate: 'orderDate',
 };
 
@@ -142,16 +141,16 @@ export const OrderTable = ({
       header: t.table.supplierName,
       render: (row) => <OneLine text={orEmpty(row.supplierName)} />,
     },
+    /*
+     * 입하 — 누적 입하 수량 / 발주 수량(사용자 지시 2026-12-06). 단위가 둘 이상인 발주는 서버가 합계를 비워 「—」.
+     * 서버에 이 값의 정렬이 없어 정렬하지 않는다.
+     */
     {
-      key: 'openLineCount',
-      sortable: true,
-      header: t.table.openLines,
-      width: '112px',
+      key: 'receivedQtyTotal',
+      header: t.table.receiptQty,
+      width: '152px',
       align: 'end',
-      render: (row) =>
-        typeof row.openLineCount === 'number' && typeof row.lineCount === 'number'
-          ? t.values.lineRatio(row.openLineCount, row.lineCount)
-          : t.values.empty,
+      render: (row) => receiptRatioOf(row),
     },
     {
       key: 'orderDate',

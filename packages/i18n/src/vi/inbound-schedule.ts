@@ -56,7 +56,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     lineNo: 'No.',
     supplierCode: 'Mã nhà cung cấp',
     supplierName: 'Tên nhà cung cấp',
-    openLines: 'Mặt hàng chưa nhập',
+    receiptQty: 'Đã nhận',
     itemCode: 'Mã mặt hàng',
     itemName: 'Tên mặt hàng',
     orderedQty: 'Số lượng đặt',
@@ -130,7 +130,8 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     referenceFailed: 'Không tải được tên',
     overdue: 'Trễ hạn',
     noDueDate: 'Chưa có hạn giao',
-    lineRatio: (open: number, total: number): string => `${String(open)} / ${String(total)}`,
+    qtyRatio: (received: string, ordered: string, uom: string): string =>
+      `${received} / ${ordered} ${uom}`,
     linesOf: (purchaseOrderNo: string, supplierName: string): string =>
       `${purchaseOrderNo} · ${supplierName}`,
     matchedLine: 'Mặt hàng đã tìm',

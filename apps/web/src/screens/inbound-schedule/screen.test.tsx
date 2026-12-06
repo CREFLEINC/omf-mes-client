@@ -746,10 +746,14 @@ describe('InboundScheduleScreen — 두 표', () => {
       t.table.purchaseOrderNo,
       t.table.progress,
       t.table.supplierName,
-      t.table.openLines,
+      t.table.receiptQty,
       t.table.orderDate,
     ]);
-    expect(cellsOf(rowOf('SAMPLE-PO-0002')).slice(4, 6)).toEqual(['합성 공급사 다', '1 / 3']);
+    // 입하 — 누적 입하 / 발주 수량 단위(사용자 지시 2026-12-06).
+    expect(cellsOf(rowOf('SAMPLE-PO-0002')).slice(4, 6)).toEqual([
+      '합성 공급사 다',
+      '20 / 50 SAMPLE-EA',
+    ]);
     // 납기는 YYYY.MM.DD(사용자 지시 2026-10-21).
     expect(cellsOf(rowOf('SAMPLE-PO-0002'))[1]).toMatch(/^\d{4}\.\d{2}\.\d{2}$/);
   });
