@@ -34,23 +34,31 @@ const preferredSpan = (cell: DetailHeadCell, columns: number): number =>
   cell.size === 'row' ? columns : cell.size === 'wide' ? Math.min(2, columns) : 1;
 
 /**
- * 칸마다 차지할 폭 — 격자의 기본 배치(앞으로만 채운다)를 흉내 내어, 다음 칸이 이 줄에 들지 않거나 마지막 칸이면 이 칸을 줄 끝까지
- * 늘린다. 두 짝 폭에서 `wide` 는 한 줄 전체다.
+ * 칸마다 차지할 폭 — 격자의 `dense` 배치(앞 줄에 남은 자리가 있으면 뒤 칸이 그 자리를 채운다)를 흉내 내고, 끝내 남은 자리는 그 줄
+ * 맨 오른쪽 칸을 늘려 메운다. 두 짝 폭에서 `wide` 는 한 줄 전체다. `row` 칸은 앞뒤를 가른다 — 그 뒤 칸이 앞 줄로 올라가지 않는다.
+ *
+ * 예) 입하 LOT · 품목코드 · 공급사 · 품목명(wide) · 검사 수량: 세 짝이면 [입하 LOT 품목코드 공급사] [품목명 검사 수량], 두 짝이면
+ * [입하 LOT 품목코드] [공급사 검사 수량] [품목명] — 검사 수량이 품목명 앞 빈자리로 올라간다.
  */
 export const headSpans = (cells: readonly DetailHeadCell[], columns: number): number[] => {
   const wanted = cells.map((cell) =>
     columns === 2 && cell.size === 'wide' ? 2 : preferredSpan(cell, columns),
   );
   const spans = [...wanted];
-  let used = 0;
+  /* 줄마다 남은 자리와 그 줄 맨 오른쪽(마지막에 놓인) 칸. `open` 이 거짓이면 뒤 칸이 들어오지 않는다(row 칸 앞). */
+  const rows: { left: number; last: number; open: boolean }[] = [];
   wanted.forEach((span, index) => {
-    if (used + span > columns) used = 0;
-    used += span;
-    const next = wanted[index + 1];
-    if (next === undefined || used + next > columns) {
-      spans[index] = span + (columns - used);
-      used = 0;
+    if (cells[index]?.size === 'row') rows.forEach((row) => (row.open = false));
+    let row = rows.find((each) => each.open && each.left >= span);
+    if (row === undefined) {
+      row = { left: columns, last: index, open: cells[index]?.size !== 'row' };
+      rows.push(row);
     }
+    row.left -= span;
+    row.last = index;
+  });
+  rows.forEach((row) => {
+    if (row.left > 0) spans[row.last] = (spans[row.last] ?? 1) + row.left;
   });
   return spans;
 };

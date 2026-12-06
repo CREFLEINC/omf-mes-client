@@ -101,6 +101,24 @@ export const iqcInboundLot = {
       heldTitle: '검사 보류 확정',
       held: '자재 관리 LOT는 검사 대기로 남습니다. 다시 검사하려면 판정 수정 후 검사 결과를 추가하세요.',
     },
+    /**
+     * 판정 띠(사용자 결정 2026-12-06 시안 D) — 상태 · 종합 판정 · 확정 배너 · 확정 일시 · 검사자를 한 줄로. 확정 전(대기 · 진행)도
+     * 같은 자리에 상태와 결과 건수를 둔다.
+     */
+    band: {
+      label: '판정',
+      accepted: '합격 확정',
+      rejected: '불합격 확정',
+      held: '보류 확정',
+      applied: (seqNo: number) => `${seqNo}회차 적용`,
+      inspector: (name: string) => `검사자 ${name}`,
+      nonconformance: (ncNo: string) => `부적합 ${ncNo}`,
+      acceptedNext: '입고할 수 있습니다',
+      rejectedNext: '부적합 처분 탭에서 후속 처분을 진행하세요',
+      heldNext: '다시 검사하려면 판정 수정 후 검사 결과를 추가하세요',
+      results: (count: number) => (count === 0 ? '검사 결과 없음' : `검사 결과 ${count}건`),
+      latest: (seqNo: number, judgment: string) => `마지막 ${seqNo}회차 ${judgment}`,
+    },
     pick: '검사 의뢰를 선택하세요.',
     loadFailed: '검사 의뢰를 불러오지 못했습니다.',
     retry: '다시 불러오기',

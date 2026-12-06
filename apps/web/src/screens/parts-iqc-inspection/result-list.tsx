@@ -75,6 +75,11 @@ export interface ResultListProps {
   showInspectedAt?: boolean;
   /** [삭제] — 출하 OQC 결과는 서버가 지우지 않는다(피처 010). 기본 보인다. */
   canDelete?: boolean;
+  /**
+   * 확정된 뒤의 끝 칸(「확정」 라벨) — IQC 상세는 판정 띠가 확정을 말해 칸을 뺀다(사용자 결정 2026-12-06 시안 D). 기본 보인다.
+   * 확정 전에는 이 값과 상관없이 [수정][삭제] 칸이 선다.
+   */
+  showLockedState?: boolean;
   /** 매칭 LOT 을 흐리게 그릴 것(교체로 빠진 피킹 LOT · 피처 010). */
   inactiveLotIds?: readonly number[];
   /** 칸 순서 · 폭 저장 키 — 화면마다 따로(출하 OQC 는 자기 키 · 피처 010). */
@@ -99,6 +104,7 @@ export const ResultList = ({
   showConfirmedAt = true,
   showInspectedAt = false,
   canDelete = true,
+  showLockedState = true,
   inactiveLotIds = [],
   columnsStorageKey = 'omf-mes:iqc-inbound-results:columns',
 }: ResultListProps) => {
@@ -236,6 +242,7 @@ export const ResultList = ({
     ...(showQuantities ? [] : ['inspectedQty', 'defects']),
     ...(showConfirmedAt ? [] : ['confirmedAt']),
     ...(showInspectedAt ? [] : ['inspectedAt']),
+    ...(locked && !showLockedState ? ['actions'] : []),
   ]);
   const shown = baseColumns.filter((column) => !hidden.has(String(column.key)));
   const ordered = useColumnOrder(`${columnsStorageKey}:order`, shown);

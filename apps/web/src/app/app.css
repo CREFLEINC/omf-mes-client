@@ -35261,6 +35261,11 @@ dialog.layout-editor-dialog .layout-editor-body {
  * 칸 폭 — 세 짝 · 두 짝 배치를 부품이 따로 셈해 넘긴다(빈칸이 남지 않게 줄 끝 칸을 늘린다). 한 짝 폭에서는 모두 한 줄씩.
  * 이름표 칸은 「자재 코드 No.」 · 「검사 기준서」가 한 줄에 드는 폭(공용 5.5rem 에서는 잘렸다).
  */
+/* 앞 줄에 남은 자리를 뒤 칸이 채운다 — 부품이 같은 규칙으로 폭을 셈한다(`headSpans`). */
+.detail-head .bom-parent-grid {
+  grid-auto-flow: row dense;
+}
+
 .detail-head .bom-parent-grid > div {
   grid-template-columns: 7rem minmax(0, 1fr);
   grid-column: span var(--head-span-3, 1);
@@ -35338,6 +35343,52 @@ dialog.layout-editor-dialog .layout-editor-body {
 /* 첨부 파일 건수는 제목(h4) 안에 있어 줄의 gap 이 닿지 않는다 — 다른 구획과 같은 간격을 띄운다. */
 .detail-section > .iqc-inbound-attachments > .parts-iqc-block-head > h4 > .parts-iqc-muted {
   margin-inline-start: calc(var(--space-2) - 0.25em);
+}
+
+/*
+ * IQC 판정 띠(사용자 결정 2026-12-06 시안 D) — 판정 · 확정 일시 · 적용 회차 · 검사자(· 부적합 번호)와 다음 할 일을 한 줄에.
+ * 확정 전(대기 · 진행)은 회색 바탕에 상태 칩 · 결과 건수 · 마지막 결과 · [검사 결과 추가]. 값 사이는 옅은 세로선, 좁으면 줄을 바꾼다.
+ */
+.iqc-verdict-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+}
+
+.iqc-verdict-band[data-tone='success'] {
+  background: var(--semantic-success-container);
+  color: var(--on-semantic-success-container);
+}
+
+.iqc-verdict-band[data-tone='error'] {
+  background: var(--semantic-error-container);
+  color: var(--on-semantic-error-container);
+}
+
+.iqc-verdict-band[data-tone='warning'] {
+  background: var(--semantic-warning-container);
+  color: var(--on-semantic-warning-container);
+}
+
+.iqc-verdict-band > strong {
+  font-weight: 700;
+}
+
+.iqc-verdict-band-item {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  white-space: nowrap;
+}
+
+.iqc-verdict-band-end {
+  margin-inline-start: auto;
 }
 
 /* LOT 표의 품질 상태 칩(「정상」 · 「입고 완료」)은 한 줄 — 위아래로 쌓지 않는다. */
