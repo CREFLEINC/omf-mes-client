@@ -47,6 +47,11 @@ export const productionWarehouseReplenishment: Translated<
     datePlaceholder: 'Chọn ngày',
   },
   request: {
+    filterLabel: 'Điều kiện tra cứu',
+    noManaged:
+      'Kho sản xuất này chưa có mặt hàng quản lý. Mặt hàng khác thì thêm bằng [Thêm mặt hàng] bên phải.',
+    pickLabel: (itemCode: string): string => `${itemCode} thêm vào yêu cầu`,
+    unpickLabel: (itemCode: string): string => `${itemCode} bỏ khỏi yêu cầu`,
     title: 'Yêu cầu bổ sung kho',
     lead: 'Yêu cầu vật tư từ kho vật tư mà không cần W/O. Khi tạo, yêu cầu được đưa ngay vào danh sách lấy hàng của kho vật tư.',
     productionWarehouse: 'Kho sản xuất',

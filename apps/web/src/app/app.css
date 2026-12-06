@@ -51027,3 +51027,28 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 .material-issue-request-wo-list td {
   white-space: nowrap;
 }
+
+/* 창고 보충 요청 상세(입고 관리 짜임 · 2026-12-06) — 줄을 위로 모으고, 제목 줄 오른쪽 끝에 [품목 추가]. */
+.list-detail-detail.replenishment-request {
+  align-content: start;
+  margin-bottom: 0;
+}
+
+.replenishment-request-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.replenishment-request-heading > .pane-title {
+  margin: 0;
+}
+
+.replenishment-remarks > .field-cell {
+  max-width: 32rem;
+}
+
+.replenishment-remarks > .field-cell > * {
+  width: 100%;
+}

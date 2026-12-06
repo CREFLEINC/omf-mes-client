@@ -47,6 +47,11 @@ export const productionWarehouseReplenishment = {
     datePlaceholder: '날짜 선택',
   },
   request: {
+    filterLabel: '조회 조건',
+    noManaged:
+      '이 생산 창고에는 관리 품목이 없습니다. 관리 품목이 아닌 품목은 오른쪽 [품목 추가]로 넣으세요.',
+    pickLabel: (itemCode: string): string => `${itemCode} 요청에 더하기`,
+    unpickLabel: (itemCode: string): string => `${itemCode} 요청에서 빼기`,
     title: '창고 보충 요청',
     lead: '자재 창고에 W/O 없이 자재를 요청합니다. 만들면 바로 자재 창고 피킹 목록에 나갑니다.',
     productionWarehouse: '생산 창고',
