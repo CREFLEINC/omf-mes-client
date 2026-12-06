@@ -48,6 +48,7 @@ export const dashboard: Translated<typeof ko.dashboard> = {
   },
 
   trend: {
+    series: 'Sản lượng theo ngày',
     target: 'Mục tiêu',
     unitSuffix: (unit: string): string => `Đơn vị ${unit}`,
     empty: 'Kỳ này không có sản lượng để vẽ.',
@@ -220,6 +221,9 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     availabilityCalendarMissingTip:
       'Trong khoảng thời gian tra cứu có ngày chưa đăng ký lịch làm việc nên không tính được tỷ lệ vận hành.',
     productionQty: 'Sản lượng',
+    /** 검사 합격률(`Tỷ lệ đạt`)과 가르려고 「hàng đạt」(양품 — 같은 파일 `Hàng đạt`). */
+    yieldRate: 'Tỷ lệ hàng đạt',
+    alertUnit: 'mục',
     defectLine: (qty: string): string => `Lỗi ${qty} EA`,
     defectRate: 'Tỷ lệ lỗi tổng hợp',
     defectRateNote: 'Tỷ lệ lỗi trên sản lượng',

@@ -51,6 +51,8 @@ export const dashboard = {
   },
 
   trend: {
+    /** 그래프 계열 이름(접근명) — 서버 `seriesName` 은 한국어 고정이라 화면 문구를 쓴다(#1910). */
+    series: '일일 생산실적',
     target: '목표',
     unitSuffix: (unit: string): string => `단위 ${unit}`,
     empty: '이 기간에 그릴 생산실적이 없습니다.',
@@ -231,8 +233,8 @@ export const dashboard = {
   },
 
   /**
-   * 대시보드 탭의 KPI 띠(사용자 지시 2026-10-16, 시안 v1.3 기준 재구성). 카드가 있는 칸은 서버 카드 이름을 먼저
-   * 쓰고, 여기 이름은 카드가 오지 않았을 때의 자리 이름이다.
+   * 대시보드 탭의 KPI 띠(사용자 지시 2026-10-16, 시안 v1.3 기준 재구성). 서버 카드 이름은 한국어 고정이라
+   * 칸 이름은 여기 문구를 쓴다(#1910 — 베트남어 화면에 한국어가 남았다).
    */
   kpi: {
     none: '—',
@@ -252,6 +254,10 @@ export const dashboard = {
     availabilityCalendarMissingTip:
       '조회 기간에 근무 일정이 등록되지 않은 날짜가 있어 가동률을 계산할 수 없습니다.',
     productionQty: '생산 수량',
+    /** 보조 목록 양품률 — 서버 카드 이름이 한국어 고정이라 화면 문구를 쓴다(#1910). */
+    yieldRate: '양품률',
+    /** 미확인 알림 단위 — 서버 `unit`(「건」)이 한국어 고정이라 화면 문구를 쓴다(#1910). */
+    alertUnit: '건',
     /** 이 띠에서는 「NG」 대신 「불량」(사용자 지시 2026-10-16). */
     defectLine: (qty: string): string => `불량 ${qty} EA`,
     defectRate: '종합 불량률',

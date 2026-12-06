@@ -16657,9 +16657,18 @@ dialog.layout-editor-dialog {
 
 .dash-kpi-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+}
+
+/*
+ * 제목과 꼬리표(「갱신 시점」 · 「선택 기간」)가 한 줄에 다 들지 않으면 꼬리표를 아랫줄 오른쪽으로 내린다 — 줄바꿈이
+ * 없을 때는 둘이 폭을 나눠 가져 베트남어 제목이 한 단어씩 세로로 접혔다(#1910).
+ */
+.dash-kpi-head > .dash-kpi-label + * {
+  margin-inline-start: auto;
 }
 
 .dash-kpi-label {

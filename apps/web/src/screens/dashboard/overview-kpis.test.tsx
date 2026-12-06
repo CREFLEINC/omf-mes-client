@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { toEquipmentView } from './equipment';
-import { OverviewKpis, availabilityBasis, auxInfoOf } from './overview-kpis';
+import { OverviewKpis, auxInfoOf, auxLabelOf, availabilityBasis } from './overview-kpis';
 import type { DashboardCardView } from './types';
 import { INFO_TIP_CLICK_CLOSE_MS } from './viz';
 
@@ -248,5 +248,28 @@ describe('OverviewKpis', () => {
     expect(
       within(screen.getByRole('group', { name: '시간가동률' })).getByText('81.2'),
     ).toBeInTheDocument();
+  });
+});
+
+/** #1910 — 서버 카드 이름 · 단위는 한국어 고정이라 화면 문구를 쓴다(베트남어 화면에 한국어가 남았다). */
+describe('OverviewKpis 이름 · 단위는 화면 문구', () => {
+  it('서버 이름이 달라도 시간가동률 · 생산 수량 · 양품률은 화면 이름', () => {
+    const renamed = cards.map((entry) => ({ ...entry, label: `서버-${entry.cardCode}` }));
+    renderKpis(PRODUCTION, renamed);
+
+    expect(screen.getByRole('group', { name: k.availability })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: k.productionQty })).toBeInTheDocument();
+    expect(screen.queryByText('서버-AVAILABILITY_RATE')).toBeNull();
+    expect(screen.queryByText('서버-PRODUCTION_QTY')).toBeNull();
+    expect(screen.queryByText('서버-YIELD_RATE')).toBeNull();
+    expect(auxLabelOf(card({ cardCode: 'YIELD_RATE', label: '서버' }))).toBe(k.yieldRate);
+  });
+
+  it('미확인 알림 단위는 서버 「건」이 아니라 화면 문구', () => {
+    const alarm = card({ cardCode: 'UNHANDLED_ALARM', label: '미처리 알람', value: 2, unit: 'XX' });
+    renderKpis(PRODUCTION, [alarm]);
+
+    expect(screen.queryByText('XX')).toBeNull();
+    expect(screen.getAllByText(k.alertUnit).length).toBeGreaterThan(0);
   });
 });

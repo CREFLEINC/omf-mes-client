@@ -23,6 +23,9 @@ const CHART_HEIGHT = 220;
  */
 const DS_CHART_PAD = { top: 16, right: 16, bottom: 32, left: 40 } as const;
 
+/** 값이 모두 0 일 때의 세로축 — 정수 눈금 0 · 1 · 2 · 3 · 4. */
+const EMPTY_AXIS = { max: 4, ticks: 5 } as const;
+
 /** 날짜 이름표 하나에 줄 폭(px) — 「10-14」 글자 폭 + 사이 여백. */
 const AXIS_LABEL_SLOT_PX = 56;
 
@@ -142,6 +145,31 @@ export const toPointPositions = (
 };
 
 /**
+ * 「실적 없음」 글자 자리(#1910). 기록 없는 날이 **이어지면 한 묶음**으로 보고 글자를 묶음마다 한 번 놓는다 — 날마다
+ * 놓으면 베트남어(「Không có sản lượng」)처럼 긴 글자가 옆 날 글자와 겹쳤다. 묶음이 그림 왼쪽 끝에 닿으면 왼쪽 맞춤,
+ * 오른쪽 끝에 닿으면 오른쪽 맞춤 — 가운데 맞춤이면 반이 그림 밖으로 나가 세로축 눈금 글자와 겹치고 끝에서 잘렸다.
+ * 양 끝에 다 닿으면(기간 전체가 비면) 가운데.
+ */
+export const gapNoteRuns = (
+  points: readonly { value: number | null }[],
+): { first: number; last: number; anchor: 'start' | 'middle' | 'end' }[] => {
+  const runs: { first: number; last: number; anchor: 'start' | 'middle' | 'end' }[] = [];
+  points.forEach((point, index) => {
+    if (point.value !== null) return;
+    const current = runs.at(-1);
+    if (current !== undefined && current.last === index - 1) current.last = index;
+    else runs.push({ first: index, last: index, anchor: 'middle' });
+  });
+  const end = points.length - 1;
+  for (const run of runs) {
+    const atStart = run.first === 0;
+    const atEnd = run.last === end;
+    run.anchor = atStart === atEnd ? 'middle' : atStart ? 'start' : 'end';
+  }
+  return runs;
+};
+
+/**
  * 기록 없는 날 표시(⭐ 사용자 지시 2026-10-19 「대시보드 탭 그래프도 품질 탭처럼」) — 그날에 옅은 띠와 「실적 없음」,
  * 기록 있는 날끼리만 실선, 끊긴 앞뒤는 점선, 혼자 남은 점은 속 빈 원. DS 차트는 값 없음을 그리지 못해(값이 number)
  * 기록 없는 날이 있을 때만 DS 의 선 · 점을 숨기고(`.dash-trend-gapped`) 이 층이 같은 자리에 다시 그린다. 축 · 눈금은 DS.
@@ -194,10 +222,24 @@ const TrendGapLayer = ({
               y1={top}
               y2={bottom}
             />
-            <text className="dash-gap-note" x={at(index).x} y={top + 12} textAnchor="middle">
-              {t.trend.noRecord}
-            </text>
           </g>
+        );
+      })}
+      {gapNoteRuns(points).map((run) => {
+        const left = Math.max(DS_CHART_PAD.left, at(run.first).x - slot / 2);
+        const right = Math.min(width - DS_CHART_PAD.right, at(run.last).x + slot / 2);
+        const x =
+          run.anchor === 'start' ? left + 4 : run.anchor === 'end' ? right - 4 : (left + right) / 2;
+        return (
+          <text
+            key={`note-${String(run.first)}`}
+            className="dash-gap-note"
+            x={x}
+            y={top + 12}
+            textAnchor={run.anchor}
+          >
+            {t.trend.noRecord}
+          </text>
         );
       })}
       {segments.slice(1).map((segment, index) => {
@@ -475,9 +517,13 @@ export const TrendPanel = ({ view, baseDate = null, isLoading }: TrendPanelProps
 
   const dataMax = Math.max(...view.points.map((point) => point.value ?? 0));
   const hasGap = view.points.some((point) => point.value === null);
-  const axis = toNiceAxis(toChartMax(view.points, view.targetValue) ?? dataMax);
-  /* DS 차트가 실제로 쓰는 상한 — 상한을 넘기지 않으면 데이터 최대값(0이면 1). */
-  const chartMax = axis?.max ?? (dataMax > 0 ? dataMax : 1);
+  /*
+   * 값이 모두 0(실적 없음)이면 `toNiceAxis` 가 축을 내지 않아 DS 기본 0~1 눈금(0 · 0.3 · 0.5 · 0.8 · 1)이 그려졌다 —
+   * 수량 그래프에 소수 눈금은 틀린 말이라 정수 눈금 0~4 로 둔다(#1910).
+   */
+  const axis = toNiceAxis(toChartMax(view.points, view.targetValue) ?? dataMax) ?? EMPTY_AXIS;
+  /* DS 차트가 실제로 쓰는 상한 — 늘 축을 넘기므로 그 상한이다. */
+  const chartMax = axis.max;
 
   return (
     /*
@@ -489,14 +535,14 @@ export const TrendPanel = ({ view, baseDate = null, isLoading }: TrendPanelProps
       <LineChart
         series={[
           {
-            name: view.seriesName ?? t.panes.trend,
+            name: t.trend.series,
             /* 기록 없는 날은 DS 에 0 으로 넘겨 축만 맞추고, 선 · 점은 `TrendGapLayer` 가 그린다. */
             data: view.points.map((point) => ({ label: point.label, value: point.value ?? 0 })),
           },
         ]}
         /* 목표가 실적보다 높으면 눈금을 목표까지 넓힌다 — 넓히지 않으면 목표선이 그림 밖에 그어진다. */
-        max={axis?.max}
-        yTicks={axis?.ticks}
+        max={axis.max}
+        yTicks={axis.ticks}
         referenceLines={referenceLines}
         formatValue={formatFigure}
         /*
@@ -510,7 +556,7 @@ export const TrendPanel = ({ view, baseDate = null, isLoading }: TrendPanelProps
          */
         ariaLabel={
           hasGap
-            ? `${view.seriesName ?? t.panes.trend}: ${view.points
+            ? `${t.trend.series}: ${view.points
                 .map(
                   (point) =>
                     `${point.label} ${point.value === null ? t.trend.noRecord : formatFigure(point.value)}`,
