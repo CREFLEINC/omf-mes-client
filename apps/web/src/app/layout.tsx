@@ -43,7 +43,14 @@ import {
   useIqcPendingCount,
 } from './iqc-pending';
 import { NavGroup } from './nav-group';
-import { NAV_GROUPS, NAV_LEAD, navEntryPaths, type NavEntry, type NavTab } from './nav-tree';
+import {
+  NAV_GROUPS,
+  NAV_LEAD,
+  navEntryPaths,
+  navSidebarLabel,
+  type NavEntry,
+  type NavTab,
+} from './nav-tree';
 import { SHELL_BRAND } from './shell-label';
 
 /** 사이드바 **조작** 문구. 화면 이름은 `nav-tree.ts` 가 갖는다. */
@@ -146,13 +153,19 @@ interface NavItemProps {
   className?: 'sidebar-lead' | 'nav-child';
   /** 후행 배지(DS `SidebarItem.badge`) — 접힌 레일에서는 DS 가 코너 점으로 줄인다. */
   badge?: ReactNode;
+  /**
+   * 마우스를 올리면 보이는 **전체 이름**(omf-all-around#449). 칸(약 136px)을 넘는 이름은 「…」로 잘리고,
+   * vi 사이드바는 짧은 이름(`navSidebarLabel`)을 그리므로 원래 이름을 여기서 보인다. 늘 단다 — 잘렸는지
+   * 재서 다는 것보다 단순하고, 다 보이는 이름이면 같은 글자가 한 번 더 뜰 뿐이다.
+   */
+  title?: string;
 }
 
 /**
  * DS `SidebarItem`을 라우터에 잇는 어댑터.
  * `href`는 `useHref`로 만들고, 클릭은 `useLinkClickHandler`로 가로채 전체 새로고침 없이 이동한다.
  */
-const NavItem = ({ to, paths = [to], icon, children, className, badge }: NavItemProps) => {
+const NavItem = ({ to, paths = [to], icon, children, className, badge, title }: NavItemProps) => {
   const href = useHref(to);
   const handleClick = useLinkClickHandler(to);
   const location = useLocation();
@@ -166,6 +179,7 @@ const NavItem = ({ to, paths = [to], icon, children, className, badge }: NavItem
       onClick={handleClick}
       className={className}
       badge={badge}
+      title={title}
     >
       {children}
     </SidebarItem>
@@ -571,7 +585,12 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
            * 이 항목이 **왜 섹션 밖 맨 위인지**는 `nav-tree.ts` 의 `NAV_LEAD` 에 적혀 있다.
            */}
           {isLeadVisible ? (
-            <NavItem to={NAV_LEAD.to} icon={NAV_LEAD.icon} className="sidebar-lead">
+            <NavItem
+              to={NAV_LEAD.to}
+              icon={NAV_LEAD.icon}
+              className="sidebar-lead"
+              title={localizedLabel(NAV_LEAD)}
+            >
               {localizedLabel(NAV_LEAD)}
             </NavItem>
           ) : null}
@@ -639,8 +658,10 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                         icon={item.icon}
                         className="nav-child"
                         badge={badgeOf(navEntryPaths(item))}
+                        title={localizedLabel(item)}
                       >
-                        {localizedLabel(item)}
+                        {/* vi 는 사이드바 전용 짧은 이름이 있으면 그것을 그린다(#449) — 화면 제목·탭·경로는 긴 이름 그대로. */}
+                        {navSidebarLabel(item)}
                       </NavItem>
                     ))}
                   </NavGroup>

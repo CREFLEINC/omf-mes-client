@@ -1,4 +1,4 @@
-import type { NavEntry, NavGroup } from './nav-tree';
+import { navSidebarLabel, type NavEntry, type NavGroup } from './nav-tree';
 import { localizedLabel } from '../patterns/localized-label';
 import type { WebAccess } from '../patterns/web-access';
 
@@ -24,7 +24,11 @@ const normalize = (value: string): string => value.trim().toLowerCase();
  * 한국어로만 재면 베트남어 화면의 검색이 통째로 죽는다.
  */
 const matches = (entry: NavEntry, needle: string): boolean =>
-  normalize(localizedLabel(entry)).includes(needle);
+  /*
+   * vi 사이드바 전용 짧은 이름(`sidebarLabelVi` · omf-all-around#449)으로도 찾는다 — 사이드바에 보이는 글자가
+   * 그것이라 사람이 그것을 친다. 긴 이름은 화면 제목·탭에 보이는 이름이라 그것으로도 찾는다.
+   */
+  [localizedLabel(entry), navSidebarLabel(entry)].some((name) => normalize(name).includes(needle));
 
 /**
  * 펼친 탭의 보이는 이름 — **묶음 이름을 앞에 붙인다**(「ERP 연동 현황·이력 › ERP W/O」).

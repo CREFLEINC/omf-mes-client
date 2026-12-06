@@ -79,6 +79,8 @@ export const NavGroup = ({
          * 이름에 싣는 것은 「누르기 전에 알 수 없는 것」 하나 — 안에 몇 개가 있는지다.
          */
         aria-label={t.group.name(label, count)}
+        /* 칸을 넘어 「…」로 잘린 이름도 마우스를 올리면 다 보이게 한다(omf-all-around#449). */
+        title={label}
         disabled={isLocked}
         onClick={onToggle}
       >
