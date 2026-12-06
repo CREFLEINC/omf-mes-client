@@ -1,7 +1,7 @@
 /** Tiêu chuẩn phiếu kiểm tra (web quản trị · Quản lý chất lượng). */
 export const inspectionSheetTemplate = {
   title: 'Tiêu chuẩn phiếu kiểm tra',
-  breadcrumbRoot: 'Quản lý chất lượng',
+  breadcrumbRoot: 'Chất lượng',
 
   layouts: { OP: 'Mẫu OP', PP: 'Mẫu PP' } as Record<string, string>,
   statuses: { DRAFT: 'Đang soạn', CONFIRMED: 'Đã xác nhận', OBSOLETE: 'Ngừng dùng' } as Record<

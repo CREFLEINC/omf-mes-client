@@ -5,7 +5,7 @@ import type { Translated } from './translated';
 export const oqcInspection: Translated<typeof ko.oqcInspection> = {
   title: 'OQC (kiểm tra xuất hàng) tra cứu · đánh giá',
   kind: { label: 'Phân loại', inspection: 'Kiểm tra OQC', request: 'Yêu cầu phán định' },
-  breadcrumbRoot: 'Quản lý chất lượng',
+  breadcrumbRoot: 'Chất lượng',
 
   queue: {
     heading: 'Đối tượng kiểm tra',

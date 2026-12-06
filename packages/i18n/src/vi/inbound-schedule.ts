@@ -7,7 +7,7 @@ import type { Translated } from './translated';
  */
 export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
   title: 'Quản lý nhập kho',
-  breadcrumbRoot: 'Quản lý mua hàng / vật tư',
+  breadcrumbRoot: 'Mua / vật tư',
   breadcrumbHub: 'Quản lý nhập kho',
   /** 두 표 사이 끌기 막대(키보드 ←·→ 로도 움직인다). */
   splitter: 'Kéo để điều chỉnh độ rộng danh sách·chi tiết',

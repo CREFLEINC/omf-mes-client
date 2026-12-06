@@ -9,7 +9,7 @@ import type { Translated } from './translated';
  */
 export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
   title: 'Mã lỗi · mã nguyên nhân',
-  breadcrumbRoot: 'Quản lý chất lượng',
+  breadcrumbRoot: 'Chất lượng',
   tabs: {
     defect: 'Mã lỗi',
     mapping: 'Liên kết mã lỗi - công đoạn',

@@ -1,7 +1,7 @@
 /** W-03-11 PQC 검사 등록·조회(관리웹). */
 export const pqcInspectionRegister = {
   title: 'PQC (kiểm tra công đoạn) tra cứu · đánh giá',
-  breadcrumbRoot: 'Quản lý chất lượng',
+  breadcrumbRoot: 'Chất lượng',
 
   queue: {
     heading: 'Yêu cầu kiểm tra',

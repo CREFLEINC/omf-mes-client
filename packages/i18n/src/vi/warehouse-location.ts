@@ -7,7 +7,7 @@ import type { Translated } from './translated';
  */
 export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
   title: 'Kho · Location',
-  breadcrumbRoot: 'Quản lý dữ liệu gốc',
+  breadcrumbRoot: 'Dữ liệu gốc',
   splitter: 'Kéo để chỉnh độ rộng danh sách · chi tiết',
   listCollapse: 'Thu gọn danh sách kho',
   listExpand: 'Mở danh sách kho',

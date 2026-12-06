@@ -55,7 +55,7 @@ const qtyRemainingHelp = ({ orderQty, plannedQty, uom = '' }: ReasonDetail): str
 
 export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
   title: SCREEN_NAME,
-  breadcrumbRoot: 'Quản lý sản xuất',
+  breadcrumbRoot: 'Sản xuất',
 
   access: {
     forbiddenTitle: `Không có quyền ${SCREEN_NAME}`,
@@ -82,7 +82,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
     ROUTING_AMBIGUOUS: (): string =>
       `Mặt hàng này có nhiều công đoạn (Routing) dùng được nhưng không có mặc định hoặc có từ hai mặc định trở lên. Phải chỉ định một mặc định ở màn hình công đoạn (Routing) hoặc chọn ở bước ${steps.master}.`,
     LINE_UNKNOWN: (): string =>
-      `Kế hoạch sản xuất chưa có dòng sản xuất. Hãy chọn dòng sản xuất ở bước ${steps.plan}, hoặc ở Quản lý dữ liệu gốc › Thông tin mặt hàng · BOM › tab Thiết bị · khuôn, chỉ định gán tự động (★) cho thiết bị thuộc dòng rồi chạy lại triển khai kế hoạch sản xuất tự động.`,
+      `Kế hoạch sản xuất chưa có dòng sản xuất. Hãy chọn dòng sản xuất ở bước ${steps.plan}, hoặc ở Dữ liệu gốc › Thông tin mặt hàng · BOM › tab Thiết bị · khuôn, chỉ định gán tự động (★) cho thiết bị thuộc dòng rồi chạy lại triển khai kế hoạch sản xuất tự động.`,
     PLAN_NOT_CONFIRMED: (): string =>
       `Có kế hoạch sản xuất đang soạn. Phải hoàn tất lập ở bước ${steps.plan}.`,
     QTY_REMAINING: (detail: ReasonDetail): string => qtyRemainingHelp(detail),

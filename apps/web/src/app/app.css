@@ -21760,7 +21760,7 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
   min-width: 0;
   padding: 0 var(--space-2);
   border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-full);
   color: var(--on-surface-variant);
   background: var(--surface-container-low);
   font: var(--type-label-sm);
@@ -50350,6 +50350,38 @@ main .filter-bar.filter-bar.filter-bar {
 /* 사이드바 메뉴 사이 간격을 2px 씩 줄인다(묶음 사이 8 → 6, 묶음 안 항목 4 → 2). */
 nav[class*='_sidebar_'] > [class*='_list_'] {
   gap: 6px;
+}
+
+/*
+ * 사이드바 스크롤바는 **오른쪽 여백(8px) 자리에 선다**(사용자 결정 2026-12-06). 묶음을 많이 펼쳐 스크롤바(약 15px)가
+ * 생기면 그만큼 메뉴 글자 칸이 줄어 「구매 / 자재 관리」 같은 이름이 잘렸다. 폭 200px 은 그대로 두고, 오른쪽 여백을
+ * 8px 스크롤바 자리(`scrollbar-gutter: stable`)로 바꿔 스크롤바가 있든 없든 글자 칸이 같게 한다.
+ *
+ * ⚠ Chromium 은 `scrollbar-width` 를 주면 `::-webkit-scrollbar` 를 무시한다 — 그래서 `scrollbar-width` 는 webkit
+ * 스크롤바를 모르는 브라우저(Firefox, `thin` = 8px)에만 준다.
+ */
+nav[class*='_sidebar_'] > [class*='_list_'] {
+  padding-right: 0;
+  scrollbar-gutter: stable;
+}
+
+nav[class*='_sidebar_'] > [class*='_list_']::-webkit-scrollbar {
+  width: var(--space-2);
+}
+
+nav[class*='_sidebar_'] > [class*='_list_']::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: var(--outline-variant);
+}
+
+nav[class*='_sidebar_'] > [class*='_list_']::-webkit-scrollbar-thumb:hover {
+  background: var(--outline);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  nav[class*='_sidebar_'] > [class*='_list_'] {
+    scrollbar-width: thin;
+  }
 }
 
 .nav-group-items:not(:empty) {

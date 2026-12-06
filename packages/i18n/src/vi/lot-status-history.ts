@@ -9,7 +9,7 @@ import type { Translated } from './translated';
  */
 export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
   title: 'Tra cứu Lot Status · lịch sử thay đổi',
-  breadcrumbRoot: 'Quản lý chất lượng',
+  breadcrumbRoot: 'Chất lượng',
   modes: {
     label: 'Tiêu chí tìm kiếm',
     lot: 'Số LOT',

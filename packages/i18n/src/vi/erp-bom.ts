@@ -4,7 +4,7 @@ import type { Translated } from './translated';
 /** Tra cứu BOM (ERP). Chỉ đọc — đầu BOM và thành phần nhận từ ERP. */
 export const erpBom: Translated<typeof ko.erpBom> = {
   title: 'Tra cứu BOM (ERP)',
-  breadcrumbRoot: 'Quản trị hệ thống',
+  breadcrumbRoot: 'Hệ thống',
   fields: {
     hasBom: 'Mặt hàng có BOM',
     itemType: 'Chọn loại',

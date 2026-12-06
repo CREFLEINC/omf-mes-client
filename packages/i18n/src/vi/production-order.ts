@@ -9,8 +9,8 @@ import type { Translated } from './translated';
  */
 export const productionOrder: Translated<typeof ko.productionOrder> = {
   title: 'Kế hoạch sản xuất',
-  breadcrumbRoot: 'Quản lý sản xuất',
-  menuPath: 'Quản lý sản xuất › Kế hoạch sản xuất',
+  breadcrumbRoot: 'Sản xuất',
+  menuPath: 'Sản xuất › Kế hoạch sản xuất',
   fields: {
     productionOrderNo: 'Số ERP W/O',
     erpProductionOrderNo: 'Số gốc ERP',

@@ -4,7 +4,7 @@ import type { Translated } from './translated';
 /** Kiểm tra đầu vào IQC cho nhà máy linh kiện (omf-all-around#211). */
 export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
   title: 'IQC (kiểm tra đầu vào) tra cứu · đánh giá',
-  breadcrumbRoot: 'Quản lý chất lượng',
+  breadcrumbRoot: 'Chất lượng',
   plant: 'Nhà máy',
 
   /** Lịch sử kiểm tra · nhập hôm nay (2026-10-30). */

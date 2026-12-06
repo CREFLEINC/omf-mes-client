@@ -10,7 +10,7 @@ import type { Translated } from './translated';
  */
 export const lotStatusTransition: Translated<typeof ko.lotStatusTransition> = {
   title: 'Xử lý đánh giá · chuyển đổi Lot Status',
-  breadcrumbRoot: 'Quản lý chất lượng',
+  breadcrumbRoot: 'Chất lượng',
   historyLink: 'Xem lịch sử thay đổi Lot Status',
   reason: {
     holdLabel: 'Lý do tạm giữ',

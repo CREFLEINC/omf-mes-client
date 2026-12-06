@@ -14,7 +14,7 @@ import type { Translated } from './translated';
  */
 export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
   title: 'Quản lý thiết bị đầu cuối',
-  menuPath: 'Quản trị hệ thống › Quản lý thiết bị đầu cuối',
+  menuPath: 'Hệ thống › Quản lý thiết bị đầu cuối',
 
   panes: {
     list: 'Danh sách máy quét',

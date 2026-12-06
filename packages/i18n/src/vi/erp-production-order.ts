@@ -6,7 +6,7 @@ import type { Translated } from './translated';
  */
 export const erpProductionOrder: Translated<typeof ko.erpProductionOrder> = {
   title: 'Tra cứu ERP W/O',
-  breadcrumbRoot: 'Quản trị hệ thống',
+  breadcrumbRoot: 'Hệ thống',
   fields: {
     productionOrderNo: 'Số ERP W/O',
     item: 'Mặt hàng',
