@@ -22,6 +22,8 @@ const t = messages.productionWarehouseReplenishment;
 const ti = t.items;
 
 export interface ItemsViewProps {
+  /** 보기 전환 단추 — 조회 상자 맨 앞에 둔다(사용자 지시 2026-12-06, 예전엔 탭 막대 오른쪽). */
+  viewSwitch?: ReactNode;
   plantId: number;
   settings: ReplenishmentSettings;
   filters: ItemFilters;
@@ -56,6 +58,7 @@ const StatusChip = ({ row }: { row: ReplenishmentItem }) =>
 
 /** 보기 4 — 관리 품목과 자동 보충 시각(US4). */
 export const ItemsView = ({
+  viewSwitch,
   plantId,
   settings,
   filters,
@@ -91,6 +94,7 @@ export const ItemsView = ({
       aria-label={ti.filters.label}
     >
       <div className="filter-bar replenishment-filter-row">
+        {viewSwitch}
         <FilterField label={ti.filters.productionWarehouse} className="filter-field-place">
           {(id) => (
             <Select

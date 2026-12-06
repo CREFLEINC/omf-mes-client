@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router';
 
 import { SaveErrorBanner } from '../../patterns/master';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
+import { PageNav, type PageSize } from '../../patterns/page-nav';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { resolveLineOrigins } from './bom-origin';
 import { ExistingRequestBanner } from './existing-request-banner';
@@ -36,6 +37,7 @@ import {
   useShortage,
   useWorkOrderDetail,
   useWorkOrderSearch,
+  WORK_ORDER_SEARCH_SIZE,
 } from './queries';
 import { ReasonPane } from './reason-pane';
 import { useReasonOptions } from './reason-options';
@@ -182,7 +184,10 @@ export const MaterialIssueRequestScreen = () => {
   const workOrderId = selectedWorkOrder === null ? '' : String(selectedWorkOrder.workOrderId);
   const targetSignature: TargetSignature = `wo:${workOrderId}`;
 
-  const workOrders = useWorkOrderSearch(appliedQuery);
+  /* W/O 목록 쪽 — 입고 관리 발주 목록과 같은 쪽 이동 줄(사용자 지시 2026-12-06). 검색어를 바꾸면 첫 쪽으로 간다. */
+  const [workOrderPage, setWorkOrderPage] = useState(1);
+  const [workOrderPageSize, setWorkOrderPageSize] = useState<PageSize>(WORK_ORDER_SEARCH_SIZE);
+  const workOrders = useWorkOrderSearch(appliedQuery, workOrderPage, workOrderPageSize);
   const workOrderRows = workOrders.data?.items ?? EMPTY_WORK_ORDERS;
 
   const warehouses = useWarehouseOptions();
@@ -623,7 +628,10 @@ export const MaterialIssueRequestScreen = () => {
               <WorkOrderSearch
                 searchDraft={searchDraft}
                 onChangeSearchDraft={setSearchDraft}
-                onSearch={setAppliedQuery}
+                onSearch={(value) => {
+                  setAppliedQuery(value);
+                  setWorkOrderPage(1);
+                }}
                 isSearching={workOrders.isFetching}
                 isLocked={isLocked}
               />
@@ -634,13 +642,30 @@ export const MaterialIssueRequestScreen = () => {
             title: t.panes.workOrders,
             count: workOrders.data?.page.total,
             content: (
-              <WorkOrderList
-                rows={workOrderRows}
-                selectedId={selectedWorkOrder?.workOrderId ?? null}
-                uomLookup={uoms}
-                isLocked={isLocked}
-                onSelect={selectWorkOrder}
-              />
+              <>
+                <WorkOrderList
+                  rows={workOrderRows}
+                  selectedId={selectedWorkOrder?.workOrderId ?? null}
+                  uomLookup={uoms}
+                  isLocked={isLocked}
+                  onSelect={selectWorkOrder}
+                />
+                {workOrders.data !== undefined && (
+                  <PageNav
+                    meta={{
+                      page: workOrderPage,
+                      size: workOrderPageSize,
+                      total: workOrders.data.page.total,
+                    }}
+                    onChangePage={setWorkOrderPage}
+                    onChangeSize={(size) => {
+                      setWorkOrderPageSize(size);
+                      setWorkOrderPage(1);
+                    }}
+                    iconSteps
+                  />
+                )}
+              </>
             ),
           }}
           detail={{

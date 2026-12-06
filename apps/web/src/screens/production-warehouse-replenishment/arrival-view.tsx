@@ -39,6 +39,8 @@ export const ELAPSED_WARN_DAYS = 3;
 export const BULK_LIMIT = 100;
 
 export interface ArrivalViewProps {
+  /** 보기 전환 단추 — 조회 상자 맨 앞에 둔다(사용자 지시 2026-12-06, 예전엔 탭 막대 오른쪽). */
+  viewSwitch?: ReactNode;
   plantId: number;
   productionWarehouses: ReplenishmentSettings['warehouses'];
   filters: ArrivalFilters;
@@ -56,6 +58,7 @@ type BulkStep = 'confirm' | 'result' | null;
 
 /** 보기 3 — 도착 대기(US2). 출고 전표마다 수령: 고른 장은 일괄(차이 없음), 행은 하나씩(차이 사유). */
 export const ArrivalView = ({
+  viewSwitch,
   plantId,
   productionWarehouses,
   filters,
@@ -123,6 +126,7 @@ export const ArrivalView = ({
       aria-label={ta.filters.label}
     >
       <div className="filter-bar replenishment-filter-row">
+        {viewSwitch}
         <FilterField label={ta.filters.productionWarehouse} className="filter-field-place">
           {(id) => (
             <Select

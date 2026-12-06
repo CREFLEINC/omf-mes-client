@@ -3,13 +3,10 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
-import { HubSlot } from '../../patterns/hub-slot';
 import { ListEmpty } from '../../patterns/list-empty';
 import { usePageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
-import { plantToday } from '../../patterns/plant-time';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { Segmented } from '../../patterns/segmented';
-import { Select } from '../../patterns/select';
 import { ArrivalView } from './arrival-view';
 import {
   EMPTY_ARRIVAL,
@@ -30,7 +27,6 @@ import { ItemsView } from './items-view';
 import { ProgressView } from './progress-view';
 import { PAGE_SIZE, useHeaderCounts, usePlants, useSettings } from './queries';
 import { RequestView } from './request-view';
-import { formatDay } from './types';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 
 const t = messages.productionWarehouseReplenishment;
@@ -76,6 +72,35 @@ export const ProductionWarehouseReplenishmentScreen = () => {
   const below = counts.data?.below ?? 0;
   const arrivals = counts.data?.arrivals ?? 0;
 
+  /*
+   * 보기 전환은 조회 상자 맨 앞 칸(사용자 지시 2026-12-06 「필터 카드로」) — 예전엔 탭 막대 오른쪽에 공장 · 오늘 날짜와 함께 있었다.
+   * 공장 선택 · 날짜는 뺐다: 공장은 주소 `plant` 또는 첫 공장을 쓴다.
+   */
+  const viewSwitch = (
+    <div className="field-cell replenishment-view-switch">
+      <span className="field-label" aria-hidden="true">
+        {t.views.label}
+      </span>
+      <Segmented
+        label={t.views.label}
+        options={[
+          { value: 'request', label: t.views.request },
+          {
+            value: 'progress',
+            label: active > 0 ? t.views.progressCount(active) : t.views.progress,
+          },
+          {
+            value: 'arrival',
+            label: arrivals > 0 ? t.views.arrivalCount(arrivals) : t.views.arrival,
+          },
+          { value: 'items', label: below > 0 ? t.views.itemsBelow(below) : t.views.items },
+        ]}
+        value={state.view}
+        onChange={(view: ReplenishmentView) => showView(view)}
+      />
+    </div>
+  );
+
   const body = (): ReactNode => {
     if (plants.isError || settings.isError) {
       const retry = plants.isError ? plants.refetch : settings.refetch;
@@ -103,6 +128,7 @@ export const ProductionWarehouseReplenishmentScreen = () => {
       case 'progress':
         return (
           <ProgressView
+            viewSwitch={viewSwitch}
             plantId={plantId}
             productionWarehouses={productionWarehouses}
             settings={settings.data}
@@ -124,6 +150,7 @@ export const ProductionWarehouseReplenishmentScreen = () => {
       case 'arrival':
         return (
           <ArrivalView
+            viewSwitch={viewSwitch}
             plantId={plantId}
             productionWarehouses={productionWarehouses}
             filters={state.arrival}
@@ -137,6 +164,7 @@ export const ProductionWarehouseReplenishmentScreen = () => {
       case 'items':
         return (
           <ItemsView
+            viewSwitch={viewSwitch}
             plantId={plantId}
             settings={settings.data}
             filters={state.items}
@@ -150,6 +178,7 @@ export const ProductionWarehouseReplenishmentScreen = () => {
       default:
         return (
           <RequestView
+            viewSwitch={viewSwitch}
             plantId={plantId}
             productionWarehouses={productionWarehouses}
             onShowProgress={(id) => showView('progress', id)}
@@ -173,52 +202,6 @@ export const ProductionWarehouseReplenishmentScreen = () => {
           />
         }
       />
-      {/*
-       * 보기 전환 · 공장 · 기준일은 탭 막대 오른쪽에 둔다(입고 관리 탭의 「⋯ · 적치 대기」 자리) — 조회 조건 위에 줄 하나를
-       * 따로 쓰지 않는다. 보기 단추는 W/O 진행현황의 [표 | 일정]과 같은 연한 붙임 단추다(사용자 지시 2026-12-04).
-       */}
-      <HubSlot className="hub-view-switch replenishment-plant filter-field-surface">
-        <Segmented
-          label={t.views.label}
-          options={[
-            { value: 'request', label: t.views.request },
-            {
-              value: 'progress',
-              label: active > 0 ? t.views.progressCount(active) : t.views.progress,
-            },
-            {
-              value: 'arrival',
-              label: arrivals > 0 ? t.views.arrivalCount(arrivals) : t.views.arrival,
-            },
-            { value: 'items', label: below > 0 ? t.views.itemsBelow(below) : t.views.items },
-          ]}
-          value={state.view}
-          onChange={(view: ReplenishmentView) => showView(view)}
-        />
-        {(plants.data?.length ?? 0) > 1 && (
-          <Select
-            size="sm"
-            aria-label={t.plant}
-            value={plantId === null ? '' : String(plantId)}
-            options={(plants.data ?? []).map((plant) => ({
-              value: String(plant.plantId),
-              label: plant.plantName,
-            }))}
-            onChange={(value) =>
-              go({
-                plant: value,
-                progress: EMPTY_PROGRESS,
-                arrival: EMPTY_ARRIVAL,
-                items: EMPTY_ITEMS,
-              })
-            }
-          />
-        )}
-        {(plants.data?.length ?? 0) === 1 && (
-          <span className="hub-view-switch-today">{plants.data?.[0]?.plantName}</span>
-        )}
-        <span className="hub-view-switch-today">{t.today(formatDay(plantToday()))}</span>
-      </HubSlot>
       {body()}
     </>
   );

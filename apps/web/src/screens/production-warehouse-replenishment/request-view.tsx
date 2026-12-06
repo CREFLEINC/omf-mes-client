@@ -1,7 +1,7 @@
 import { AlertBanner, Button, Dialog, TextField } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { ItemSelect } from '../../patterns/item-select';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
@@ -101,6 +101,8 @@ const usableOf = (stock: StockLookup, warehouseId: string, itemId: string): numb
 };
 
 export interface RequestViewProps {
+  /** 보기 전환 단추 — 조회 상자 맨 앞에 둔다(사용자 지시 2026-12-06, 예전엔 탭 막대 오른쪽). */
+  viewSwitch?: ReactNode;
   plantId: number;
   productionWarehouses: ReplenishmentSettings['warehouses'];
   onShowProgress: (requestId: number | null) => void;
@@ -108,6 +110,7 @@ export interface RequestViewProps {
 
 /** 보기 1 — 직접 요청(US1). 만들면 서버가 출고 자재 창고별로 나누고 바로 배포한다. */
 export const RequestView = ({
+  viewSwitch,
   plantId,
   productionWarehouses,
   onShowProgress,
@@ -251,6 +254,7 @@ export const RequestView = ({
           label: tr.filterLabel,
           content: (
             <div className="filter-bar replenishment-request-head">
+              {viewSwitch}
               <div className="field-cell filter-field-place">
                 <span className="info-label">
                   <label className="field-label" htmlFor={warehouseFieldId}>

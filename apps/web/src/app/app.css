@@ -48463,6 +48463,7 @@ main > .pane.notification-center-pane {
     .work-order-progress-view-switch,
     .hub-view-switch,
     .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented {
@@ -48475,6 +48476,7 @@ main > .pane.notification-center-pane {
     .work-order-progress-view-switch,
     .hub-view-switch,
     .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented-option {
@@ -48490,6 +48492,7 @@ main > .pane.notification-center-pane {
     .work-order-progress-view-switch,
     .hub-view-switch,
     .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented-option
@@ -48503,6 +48506,7 @@ main > .pane.notification-center-pane {
     .work-order-progress-view-switch,
     .hub-view-switch,
     .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented-option.is-selected,
@@ -48513,6 +48517,7 @@ main > .pane.notification-center-pane {
     .work-order-progress-view-switch,
     .hub-view-switch,
     .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented-option.is-selected:hover {
@@ -48527,6 +48532,7 @@ main > .pane.notification-center-pane {
     .work-order-progress-view-switch,
     .hub-view-switch,
     .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented-option
