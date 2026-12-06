@@ -165,11 +165,11 @@ describe('GroupFormPane', () => {
     expect(onChange).toHaveBeenCalledWith({ groupName: '프레스 구역!' });
   });
 
-  /* 값을 보여 주기만 하면 되는 자리는 폼 컨트롤을 잠그지 말고 값 표기로 낸다. */
-  it('사용 여부는 폼 컨트롤이 아니라 값으로 보인다', () => {
-    renderPane({ isActive: false });
+  /* 사용 여부 값 표시는 두지 않는다 — [사용 중지] 단추로 안다(사용자 지시 2026-12-06). */
+  it('사용 여부는 값으로도 폼 컨트롤로도 보이지 않는다', () => {
+    renderPane({ mode: 'edit', isActive: true });
 
-    expect(screen.getByText(messages.common.usage.inactive)).toBeInTheDocument();
+    expect(screen.queryByText(messages.common.usage.active)).toBeNull();
     expect(screen.queryByRole('switch', { name: t.fields.isActive })).toBeNull();
   });
 

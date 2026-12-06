@@ -9387,6 +9387,11 @@ dialog.routing-history-dialog {
   background-color: var(--app-field-surface);
 }
 
+/* [사용 중지] 단추 — 칸 이름 없이 서므로 옆 칸의 입력칸 줄에 맞춰 아래로 붙인다(사용자 지시 2026-12-06). */
+.equipment-master-deactivate-cell {
+  align-self: end;
+}
+
 /* 설비 탭 [설비 등록] — 오른쪽 끝(사용자 지시 2026-12-06). */
 .equipment-master-line-equipment-actions {
   justify-content: flex-end;
