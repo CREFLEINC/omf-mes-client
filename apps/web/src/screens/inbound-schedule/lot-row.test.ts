@@ -211,7 +211,7 @@ describe('lotLocation — 적치 위치 표기', () => {
 });
 
 describe('LotNoCell — LOT 번호 칸', () => {
-  it('「LOT 보기」로 적고, 번호 전체는 접근 이름에 남긴다', () => {
+  it('「LOT No 보기」로 적고, 번호 전체는 접근 이름에 남긴다', () => {
     render(
       createElement(LotNoCell, {
         lot: lotProgress({ lotNo: 'SAMPLE-ITEM|50000|261130|SAMPLE-SUP|0001' }),

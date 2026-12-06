@@ -338,7 +338,7 @@ export const inboundSchedule = {
       wholeQty: (qty: string, uom: string): string => `전체 ${qty} ${uom}`,
     },
     /** LOT 줄 번호 자리 — 커서를 올리면 번호 전체가 뜬다(사용자 지시 2026-12-06 — 끝 번호 「…0001」 대신). */
-    viewLot: 'LOT 보기',
+    viewLot: 'LOT No 보기',
     loading: '입고 진행을 불러오는 중',
     loadFailed: '입고 진행을 불러오지 못했습니다. 라인은 그대로 보입니다.',
     /** 자재 관리 LOT 의 패키징 「봉지 10 × 100」 — 단위 이름(없으면 코드) · 개수 × 개당 수량. */
