@@ -23,8 +23,6 @@ import {
 import { CheckFilter } from '../../patterns/check-filter';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { FilterField } from '../../patterns/filter-field';
-import { HubSlot } from '../../patterns/hub-slot';
-import { plantToday } from '../../patterns/plant-time';
 import { InfoTip } from '../../patterns/info-tip';
 import { ListEmptyRow } from '../../patterns/list-empty';
 import { PageNav } from '../../patterns/page-nav';
@@ -612,10 +610,6 @@ export const MaterialIssueStatusScreen = () => {
           />
         }
       />
-      {/* 기준일은 탭 막대 오른쪽에 그대로 둔다 — 보기 전환은 조회 상자로 옮겼다(사용자 지시 2026-12-07). */}
-      <HubSlot className="hub-view-switch">
-        <span className="hub-view-switch-today">{t.today(formatDay(plantToday()))}</span>
-      </HubSlot>
       {body()}
       {view === 'list' && selectedId !== null && (
         <DetailPanel requestId={selectedId} onClose={() => select(null)} />
