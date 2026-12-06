@@ -18,7 +18,7 @@ import {
   PuSection,
 } from '../../../patterns/pop-uniform';
 import { useIsOnline } from './connection';
-import { equipmentText, processText } from './terminal-facts';
+import { equipmentText, processText, warehouseText } from './terminal-facts';
 import './uniform.css';
 
 /**
@@ -99,8 +99,15 @@ export const RegistrationPanel = () => {
   /* 이탈 시 후보 입력을 지운다 — 값이 화면에 남지 않게 한다(F-4). */
   useEffect(() => () => setToken(''), []);
 
-  const { phase, failure, failureSource, pendingCount, terminal, verifiedProcessNames } =
-    registration;
+  const {
+    phase,
+    failure,
+    failureSource,
+    pendingCount,
+    terminal,
+    verifiedProcessNames,
+    verifiedWarehouse,
+  } = registration;
   const busy = phase === 'verifying' || phase === 'preparing';
 
   /* POP 단말용이 아닌 토큰을 넣었으면 칸을 비운다 — 같은 값을 다시 누르지 않게 한다(omf-all-around#288). */
@@ -247,11 +254,22 @@ export const RegistrationPanel = () => {
                 {
                   label: (
                     <>
+                      <PuIcon name="box" />
+                      {t.warehouse}
+                    </>
+                  ),
+                  value: warehouseText(verifiedWarehouse),
+                },
+                {
+                  label: (
+                    <>
                       <PuIcon name="list" />
                       {t.process}
                     </>
                   ),
                   value: processText(verifiedProcessNames),
+                  /* 공정이 여럿이면 한 줄에 다 들지 않는다 — 띠 폭 전체에 줄바꿈해 모두 보인다(omf-all-around#432). */
+                  wide: true,
                 },
               ]}
             />

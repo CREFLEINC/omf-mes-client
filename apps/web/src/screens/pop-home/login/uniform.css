@@ -44,6 +44,9 @@
 .wa-reg-card .pu-band .kv > b {
   font-size: 20px;
   font-weight: 700;
+  /* 공정 목록처럼 긴 값은 「…」로 자르지 않고 줄을 바꾼다 — 설치 담당자가 다 보고 적용한다(omf-all-around#432). */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /*
