@@ -59,11 +59,6 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     },
     goodsReceived: 'Hoàn tất nhập kho',
     appliedSeq: (seqNo: number) => `Lần ${seqNo}`,
-    poHeading: 'Thông tin đặt hàng',
-    poLine: (no: string, lineNo: number, qty: string) => `${no}/${lineNo} · ${qty}`,
-    poNone: (qty: string) => `Không có P/O ${qty}`,
-    poJoin: (parts: readonly string[]) => parts.join(' · '),
-    poEmpty: 'Chưa chốt nhập hàng nên chưa có liên kết P/O',
     banner: {
       acceptedTitle: 'Xác nhận kiểm tra đạt',
       accepted: (count: number) =>

@@ -83,11 +83,6 @@ export const iqcInboundLot = {
     goodsReceived: '입고 완료',
     /* 「결과 n」 → 「n회차」(사용자 지시 2026-11-16 · omf-all-around#274) — 이 파일의 결과 한 건 표기 모두. */
     appliedSeq: (seqNo: number) => `${seqNo}회차`,
-    poHeading: '발주 정보',
-    poLine: (no: string, lineNo: number, qty: string) => `${no}/${lineNo} · ${qty}`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-01.md)
-    poNone: (qty: string) => `P/O 없음 ${qty}`,
-    poJoin: (parts: readonly string[]) => parts.join(' · '), // ui-check-ignore: C-13 설계 확정 표기(screens/W-01-01.md)
-    poEmpty: '입하 마감 전이라 P/O 매칭이 없습니다',
     banner: {
       acceptedTitle: '검사 합격 확정',
       accepted: (count: number) =>

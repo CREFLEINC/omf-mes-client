@@ -438,8 +438,6 @@ export const InboundDetail = ({
     },
   ];
 
-  const allocations = inspection.poAllocations ?? [];
-  const unallocated = inspection.unallocatedQty ?? 0;
   const tabBadge = (count: number | null) =>
     count === null ? undefined : <span className="parts-iqc-muted">{count}</span>;
 
@@ -488,20 +486,6 @@ export const InboundDetail = ({
                         aria-label={t.lotsHeading(lots.length)}
                       />
                     </div>
-                    <p className="field-note iqc-inbound-po">
-                      {/* 「발주 정보」는 회색 라벨(사용자 지시 2026-11-16 · #274). */}
-                      <Chip size="sm" className="iqc-inbound-po-label">
-                        {t.poHeading}
-                      </Chip>
-                      {allocations.length === 0 && unallocated === 0
-                        ? t.poEmpty
-                        : t.poJoin([
-                            ...allocations.map((row) =>
-                              t.poLine(row.purchaseOrderNo, row.lineNo, qty(row.qty)),
-                            ),
-                            ...(unallocated > 0 ? [t.poNone(formatQty(unallocated))] : []),
-                          ])}
-                    </p>
                   </section>
 
                   {/* 분리 · 판정 확정 단추는 상세 내용 맨 아래(사용자 지시 2026-11-16 · #274). */}

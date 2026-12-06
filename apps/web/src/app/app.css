@@ -35181,10 +35181,6 @@ dialog.layout-editor-dialog .layout-editor-body {
   white-space: normal;
 }
 
-.iqc-inbound-po {
-  max-width: none;
-}
-
 /* 결과 드로어 — 오른쪽 936(사용자 결정 2026-11-11). 지금 양식의 아래 줄을 드로어 바닥에 붙인다. */
 .iqc-inbound-drawer {
   /* 측정 n 수가 늘어도 표가 좁아지지 않게 넓게(사용자 지시 2026-11-16 · omf-all-around#274) — 종전 936px. */
@@ -36191,16 +36187,6 @@ ul.iqc-inbound-superseded {
 
 .iqc-inbound-nc-banner > [class*='_icon_'] {
   margin-top: 0;
-}
-
-/* 발주 정보 줄은 위에 구분선(#274). */
-.iqc-inbound-po {
-  border-top: 1px solid var(--outline-variant);
-  padding-top: var(--space-3);
-}
-
-.iqc-inbound-po-label {
-  margin-inline-end: var(--space-3);
 }
 
 /* 분리 창 — 목록 제목 왼쪽 · 고른 수 오른쪽(사용자 시안 2026-11-16 · #274). */

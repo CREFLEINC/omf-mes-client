@@ -172,8 +172,8 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     const lot3 = within(lots).getAllByRole('row')[3] as HTMLElement;
     expect(lot3).toHaveTextContent(t.detail.appliedNone);
     expect(lot3).toHaveTextContent(t.detail.noJudgment);
-    /* 발주 정보 — P/O 수량에 단위를 붙인다(사용자 시안 2026-11-16 · #274). */
-    expect(screen.getByText(/TST-PO-1\/10 · 2,500 \S+ · P\/O 없음 500/u)).toBeInTheDocument();
+    /* 발주 정보 줄은 뺐다(사용자 지시 2026-12-06 「표시할 필요 없음」). */
+    expect(screen.queryByText(/TST-PO-1/u)).toBeNull();
 
     await openResultsTab(user);
     const results = await screen.findByRole('table', { name: t.results.heading(2) });
