@@ -92,34 +92,7 @@ export const LotTable = ({
   emptyTitle: string;
 }) => {
   const columns: Column<WorkRecordLot>[] = [
-    {
-      key: 'inboundLot',
-      header: tl.columns.inboundLot,
-      width: '172px',
-      render: (lot) => <span className="iwr-code">{lot.inboundLotNo}</span>,
-    },
-    {
-      key: 'supplier',
-      header: tl.columns.supplier,
-      width: '128px',
-      render: (lot) => <OneLine text={lot.supplierName} />,
-    },
-    {
-      key: 'itemCode',
-      header: tl.columns.itemCode,
-      width: '136px',
-      render: (lot) => <span className="iwr-code">{lot.itemCode}</span>,
-    },
-    {
-      key: 'itemName',
-      header: tl.columns.itemName,
-      width: '176px',
-      render: (lot) => (
-        <span className="iwr-item">
-          <OneLine text={lot.itemName} />
-        </span>
-      ),
-    },
+    /* 입하일이 첫 열(사용자 지시 2026-12-06). */
     {
       key: 'receivingDate',
       align: 'center',
@@ -128,9 +101,36 @@ export const LotTable = ({
       render: (lot) => shortDate(lot.receivingDate),
     },
     {
+      key: 'inboundLot',
+      header: tl.columns.inboundLot,
+      width: '168px',
+      render: (lot) => <span className="iwr-code">{lot.inboundLotNo}</span>,
+    },
+    {
+      key: 'supplier',
+      header: tl.columns.supplier,
+      width: '160px',
+      render: (lot) => <OneLine text={lot.supplierName} />,
+    },
+    {
+      key: 'itemCode',
+      header: tl.columns.itemCode,
+      width: '128px',
+      render: (lot) => <span className="iwr-code">{lot.itemCode}</span>,
+    },
+    {
+      key: 'itemName',
+      header: tl.columns.itemName,
+      render: (lot) => (
+        <span className="iwr-item">
+          <OneLine text={lot.itemName} />
+        </span>
+      ),
+    },
+    {
       key: 'lotCount',
       header: tl.columns.lotCount,
-      width: '112px',
+      width: '80px',
       align: 'end',
       render: (lot) => String(lot.lotCount),
     },
@@ -166,7 +166,7 @@ export const LotTable = ({
       key: 'last',
       align: 'center',
       header: lastHead(view),
-      width: '136px',
+      width: '168px',
       render: (lot) => lastCell(view, lot),
     },
   ];
@@ -175,7 +175,8 @@ export const LotTable = ({
     <BoardTable
       label={tl.label}
       className="iwr-lot-board"
-      widthKey="omf-mes:inbound-work-record:columns:lots"
+      /* `:v2` — 열 폭을 값 길이에 맞춰 다시 잡아(사용자 지시 2026-12-06) 앞서 끌어 둔 폭을 버린다. */
+      widthKey="omf-mes:inbound-work-record:columns:lots:v2"
       minWidth="82rem"
       columns={columns}
       rows={[...rows]}

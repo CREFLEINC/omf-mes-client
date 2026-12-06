@@ -18,6 +18,10 @@ const hasFinal = (word: string): boolean => {
 export const inboundWorkRecord = {
   title: '입하/입고 작업 기록',
   noPlant: '쓰는 공장이 없습니다.',
+  /** 목록 | 상세 사이 끌기 막대와 목록 접기(입고 관리와 같은 짜임 · 2026-12-06). */
+  splitter: '끌어서 목록·상세 폭 조절',
+  listCollapse: '입하 LOT 목록 접기',
+  listExpand: '입하 LOT 목록 펼치기',
   filters: {
     label: '조회 조건',
     periodFrom: '입하 시작일',
@@ -42,7 +46,8 @@ export const inboundWorkRecord = {
       itemCode: '품목코드',
       itemName: '품목명',
       receivingDate: '입하일',
-      lotCount: '자재 관리 LOT',
+      /** 자재 관리 LOT 개수(사용자 지시 2026-12-06 — 종전 「자재 관리 LOT」). */
+      lotCount: 'LOT 수',
       receivedQty: '입하 수량',
       goodsReceivedQty: '입고 수량',
       match: 'P/O 매칭',
@@ -73,7 +78,10 @@ export const inboundWorkRecord = {
   },
   detail: {
     label: '입하 LOT 상세',
-    close: '닫기',
+    /** 고른 입하 LOT 이 없을 때 오른쪽 구획. */
+    pickTitle: '입하 LOT를 고르세요',
+    inboundLot: '입하 LOT',
+    statusLabel: '상태',
     status: {
       ready: '마감 승인 대기',
       prog: '진행',

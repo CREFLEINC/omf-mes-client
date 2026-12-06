@@ -85,3 +85,17 @@ export const orEmpty = (value: string | null | undefined): string =>
   value === null || value === undefined || value === '' ? t.values.empty : value;
 
 export { OneLine } from '../../patterns/po-board';
+
+/** 발주 하나의 「누적 입하 / 발주 수량 단위」. 단위가 섞여 서버가 합계를 비우면 「—」(사용자 지시 2026-12-06). */
+export const receiptRatioOf = (order: {
+  receivedQtyTotal: number | null;
+  orderedQtyTotal: number | null;
+  uomCode: string | null;
+}): string =>
+  order.receivedQtyTotal === null || order.orderedQtyTotal === null || order.uomCode === null
+    ? t.values.empty
+    : t.values.qtyRatio(
+        formatQty(order.receivedQtyTotal),
+        formatQty(order.orderedQtyTotal),
+        order.uomCode,
+      );

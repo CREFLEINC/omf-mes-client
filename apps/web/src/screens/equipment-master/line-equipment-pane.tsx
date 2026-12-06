@@ -90,14 +90,7 @@ export const LineEquipmentPane = ({
           columns={resizable.columns}
           rows={items}
           getRowId={(row) => String(row.equipmentId)}
-          empty={
-            <EmptyState
-              size="sm"
-              live
-              title={t.lineEquipment.emptyTitle}
-              description={t.lineEquipment.emptyDescription}
-            />
-          }
+          empty={<EmptyState size="sm" live title={t.lineEquipment.emptyTitle} />}
         />
       </div>
     );
@@ -106,7 +99,10 @@ export const LineEquipmentPane = ({
   return (
     <section className="equipment-master-tab-content" aria-label={t.tabs.equipment}>
       <div className="filter-actions equipment-master-line-equipment-actions">
-        <Button onClick={onPick}>{t.lineEquipment.pickAction}</Button>
+        {/* 목록 「+ 생산라인」과 같은 작은 단추 · 오른쪽 끝(사용자 지시 2026-12-06). */}
+        <Button size="sm" onClick={onPick}>
+          {t.lineEquipment.pickAction}
+        </Button>
       </div>
       {listSlot()}
     </section>

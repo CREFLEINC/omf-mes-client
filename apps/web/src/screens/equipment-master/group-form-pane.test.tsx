@@ -81,11 +81,11 @@ describe('GroupFormPane', () => {
     expect(screen.getByRole('combobox', { name: t.fields.plant })).toHaveAttribute('aria-required');
   });
 
-  it('수정에서는 공장을 잠그고 사유를 보인다', () => {
+  it('수정에서는 공장을 잠그고 안내문은 두지 않는다(2026-12-06)', () => {
     renderPane({ mode: 'edit' });
 
     expect(screen.getByRole('combobox', { name: t.fields.plant })).toBeDisabled();
-    expect(screen.getByText(t.actionReasons.plantFixedAfterCreate)).toBeInTheDocument();
+    expect(screen.queryByText(/공장을 바꿀 수 없습니다/)).not.toBeInTheDocument();
   });
 
   it('코드 잠금 사유가 있으면 코드 칸을 잠그고 그 사유를 보인다', () => {
@@ -165,11 +165,11 @@ describe('GroupFormPane', () => {
     expect(onChange).toHaveBeenCalledWith({ groupName: '프레스 구역!' });
   });
 
-  /* 값을 보여 주기만 하면 되는 자리는 폼 컨트롤을 잠그지 말고 값 표기로 낸다. */
-  it('사용 여부는 폼 컨트롤이 아니라 값으로 보인다', () => {
-    renderPane({ isActive: false });
+  /* 사용 여부 값 표시는 두지 않는다 — [사용 중지] 단추로 안다(사용자 지시 2026-12-06). */
+  it('사용 여부는 값으로도 폼 컨트롤로도 보이지 않는다', () => {
+    renderPane({ mode: 'edit', isActive: true });
 
-    expect(screen.getByText(messages.common.usage.inactive)).toBeInTheDocument();
+    expect(screen.queryByText(messages.common.usage.active)).toBeNull();
     expect(screen.queryByRole('switch', { name: t.fields.isActive })).toBeNull();
   });
 

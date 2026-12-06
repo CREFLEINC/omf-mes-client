@@ -9343,6 +9343,11 @@ dialog.routing-history-dialog {
   min-width: 38rem;
 }
 
+/* 생산라인 목록 — 목록 폭을 줄여도 줄은 한 줄 그대로, 넘치면 표 안에서 가로로 구른다(사용자 지시 2026-12-06). */
+.equipment-master-group-table td {
+  white-space: nowrap;
+}
+
 .equipment-master-equipment-table table,
 .equipment-master-inspection-master-table table {
   min-width: 58rem;
@@ -9366,6 +9371,30 @@ dialog.routing-history-dialog {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* 생산라인 상세 제목 — 「생산라인 목록」 제목과 같은 크기(사용자 지시 2026-12-06). */
+.equipment-master-detail-pane > .pane-title {
+  font: var(--type-title-md);
+  letter-spacing: var(--type-title-md-tracking);
+}
+
+/* 생산라인 정보 탭 입력칸 바탕은 흰색 — 못 바꾸는 칸(공장)은 비활성 모양 그대로(사용자 지시 2026-12-06). */
+.equipment-master-detail-pane
+  .equipment-master-form
+  div:has(> input:not([type='checkbox'], [type='radio'], :disabled, [readonly])),
+.equipment-master-detail-pane .equipment-master-form [aria-haspopup]:not(:disabled, [aria-disabled='true']) {
+  background-color: var(--app-field-surface);
+}
+
+/* [사용 중지] 단추 — 칸 이름 없이 서므로 옆 칸의 입력칸 줄에 맞춰 아래로 붙인다(사용자 지시 2026-12-06). */
+.equipment-master-deactivate-cell {
+  align-self: end;
+}
+
+/* 설비 탭 [설비 등록] — 오른쪽 끝(사용자 지시 2026-12-06). */
+.equipment-master-line-equipment-actions {
+  justify-content: flex-end;
 }
 
 .equipment-master-detail-pane > [role='tablist'] {
@@ -50648,4 +50677,22 @@ nav[class*='_sidebar_'] > [class*='_list_']::-webkit-scrollbar-thumb:hover {
 .filter-bar > .filter-actions:has(+ .filter-view-tools) {
   padding-right: 0;
   border-right: 0;
+}
+
+/*
+ * 입력칸 포커스 — 빨간 선은 하나만(사용자 지시 2026-12-06). DS 는 안쪽 2px 테두리 + 바깥 포커스 링(--focus-ring)을 함께 그려
+ * 두 겹으로 보였다. 안쪽 2px 테두리만 남긴다. POP 단말 화면은 건드리지 않는다.
+ */
+[class*='_shell_'] [class*='_inputWrap_']:focus-within,
+dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+/*
+ * 탭 막대의 탭 — 위 여백 0 · 아래 여백 6px(사용자 지시 2026-12-06 — 종전 위아래 8px). 글자 줄 18px 이라 높이 24px,
+ * 켜진 탭의 2px 밑줄(안쪽 그림자)은 아래 여백 안에 그어진다. 모든 탭 묶음(입고 관리 · 출고 관리 · 라우팅 관리 …)이 같은 막대를 쓴다.
+ */
+.hub-tab {
+  padding-block: 0 6px;
+  line-height: 18px;
 }

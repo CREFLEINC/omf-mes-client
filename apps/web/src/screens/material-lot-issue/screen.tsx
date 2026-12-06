@@ -151,37 +151,36 @@ export const MaterialLotIssueScreen = () => {
     {
       key: 'supplierCode',
       header: tl.columns.supplierCode,
-      width: '104px',
+      width: '96px',
       render: (pair) => cut(pair.supplier.code, 'mlot-issue-code'),
     },
     {
       key: 'supplier',
       header: tl.columns.supplierName,
-      width: '152px',
+      width: '160px',
       render: (pair) => cut(pair.supplier.name),
     },
     {
       key: 'itemCode',
       header: tl.columns.itemCode,
-      width: '120px',
+      width: '128px',
       render: (pair) => cut(pair.item.code, 'mlot-issue-code'),
     },
     {
       key: 'itemName',
       header: tl.columns.item,
-      width: '176px',
       render: (pair) => cut(pair.item.name),
     },
     {
       key: 'uomCode',
       header: tl.columns.baseUom,
-      width: '72px',
+      width: '56px',
       render: (pair) => pair.item.baseUomCode,
     },
     {
       key: 'lotSize',
       header: tl.columns.lotSize,
-      width: '96px',
+      width: '80px',
       align: 'end',
       render: (pair) => {
         const cells = pairDefaultCells(pair);
@@ -192,13 +191,13 @@ export const MaterialLotIssueScreen = () => {
       key: 'packageQty',
       header: tl.columns.packageQty,
       align: 'end',
-      width: '112px',
+      width: '100px',
       render: (pair) => cut(pairDefaultCells(pair).packageQty),
     },
     {
       key: 'unprinted',
       header: tp.columns.unprinted,
-      width: '80px',
+      width: '72px',
       align: 'end',
       render: (pair) =>
         pair.unprintedCount > 0 ? (
@@ -212,7 +211,7 @@ export const MaterialLotIssueScreen = () => {
     {
       key: 'creatable',
       header: tp.columns.creatable,
-      width: '96px',
+      width: '84px',
       align: 'end',
       /* 기본값 · 환산이 없어도 서버가 P/O 줄마다 LOT 하나로 센다(#1204). */
       render: (pair) =>
@@ -228,7 +227,7 @@ export const MaterialLotIssueScreen = () => {
       key: 'lastIssued',
       header: tl.columns.lastIssued,
       align: 'center',
-      width: '104px',
+      width: '112px',
       render: (pair) => formatAt(pair.lastIssuedAt) ?? '—',
     },
   ];
@@ -251,7 +250,8 @@ export const MaterialLotIssueScreen = () => {
       <>
         <BoardTable
           label={tl.label}
-          widthKey="omf-mes:material-lot-issue:columns:pairs"
+          /* `:v2` — 열 폭을 값 길이에 맞춰 다시 잡아(사용자 지시 2026-12-06) 앞서 끌어 둔 폭을 버린다. */
+          widthKey="omf-mes:material-lot-issue:columns:pairs:v2"
           minWidth="70rem"
           columns={columns}
           rows={rows}

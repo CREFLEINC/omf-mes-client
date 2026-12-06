@@ -4,6 +4,9 @@ import type { Translated } from './translated';
 export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
   title: 'Nhật ký công việc nhập hàng / nhập kho',
   noPlant: 'Không có nhà máy đang dùng.',
+  splitter: 'Kéo để chỉnh độ rộng danh sách·chi tiết',
+  listCollapse: 'Thu gọn danh sách LOT nhập hàng',
+  listExpand: 'Mở danh sách LOT nhập hàng',
   filters: {
     label: 'Điều kiện tra cứu',
     periodFrom: 'Từ ngày nhập hàng',
@@ -27,7 +30,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       receivingDate: 'Ngày nhập hàng',
-      lotCount: 'LOT quản lý vật tư',
+      lotCount: 'Số LOT',
       receivedQty: 'SL nhập hàng',
       goodsReceivedQty: 'SL nhập kho',
       match: 'Ghép P/O',
@@ -56,7 +59,9 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
   },
   detail: {
     label: 'Chi tiết LOT nhập hàng',
-    close: 'Đóng',
+    pickTitle: 'Hãy chọn LOT nhập hàng',
+    inboundLot: 'LOT nhập hàng',
+    statusLabel: 'Trạng thái',
     status: {
       ready: 'Chờ duyệt chốt',
       prog: 'Đang xử lý',

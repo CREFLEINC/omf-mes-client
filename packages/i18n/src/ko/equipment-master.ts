@@ -17,8 +17,6 @@ export const equipmentMaster = {
     register: '등록',
   },
   actionReasons: {
-    plantFixedAfterCreate:
-      '등록 후에는 공장을 바꿀 수 없습니다. 다른 공장이면 생산라인을 새로 등록하세요.',
     /** 상위 그룹 선택지에서 자기 자신과 하위를 뺀 이유. 고를 수 없는 값이 있다는 사실을 밝힌다. */
     parentExcludesSelfAndDescendants:
       '자기 자신과 하위 생산라인은 상위로 고를 수 없습니다. 순환이 생깁니다.',
@@ -162,13 +160,12 @@ export const equipmentMaster = {
   },
   /** 생산라인 상세의 설비 탭 — 이미 등록된 설비를 골라 이 생산라인에 담는다(사용자 결정 2026-11-30). */
   lineEquipment: {
-    pickAction: '설비 선택',
+    pickAction: '설비 등록',
     pickTitle: '설비 선택',
     register: '등록',
     selectedCount: (count: number): string => `${count}대 선택`,
     currentLine: '현재 생산라인',
     emptyTitle: '이 생산라인에 등록된 설비가 없습니다',
-    emptyDescription: '설비 선택으로 이 생산라인에 설비를 등록하세요.',
     pickEmptyTitle: '고를 수 있는 설비가 없습니다',
     pickEmptyDescription: '설비 탭에서 설비를 먼저 등록하세요.',
     done: (count: number): string => `설비 ${count}대를 이 생산라인에 등록했습니다.`,
@@ -260,13 +257,11 @@ export const equipmentMaster = {
    */
   inspection: {
     paneTitle: '점검 항목',
-    /** ⭐ 무엇을 뜻하는 목록인지 먼저 말한다 — 「항목 3개」만으로는 무엇을 도는지 모른다. */
-    description:
-      '이 생산라인에 속한 설비가 도는 점검 항목입니다. 설비에 따로 부여하면 그쪽이 이깁니다.',
     loading: '점검 항목을 불러오는 중',
     emptyTitle: '부여된 점검 항목이 없습니다',
     emptyDescription: '점검 항목을 부여하면 이 생산라인의 설비가 그 항목을 돕니다.',
-    editAction: '점검 항목 부여',
+    /** 목록 「+ 생산라인」과 같은 「+ 점검 항목」 단추(2026-12-06). */
+    editAction: '점검 항목',
     dialogTitle: '점검 항목 부여',
     /** 부여 창 머리의 대상 상자 제목 — 아래에 이름 · 코드가 선다(#360). */
     targetCaption: '부여 대상',

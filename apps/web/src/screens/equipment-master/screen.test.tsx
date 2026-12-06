@@ -791,7 +791,6 @@ describe('EquipmentMasterScreen — 그룹 등록·수정', () => {
     await openGroup(user);
 
     expect(form().getByRole('combobox', { name: t.fields.plant })).toBeDisabled();
-    expect(form().getByText(t.actionReasons.plantFixedAfterCreate)).toBeInTheDocument();
   });
 
   it('화면에서 잡히는 오류는 서버로 보내지 않는다', async () => {
@@ -1473,7 +1472,8 @@ describe('EquipmentMasterScreen — 그룹 사용 중지', () => {
    * 사용 중지 뒤의 재조회는 «바뀐» 상태를 돌려준다. 같은 것을 돌려주는 스텁으로 재면
    * 「갱신됐다」를 재는 감지기가 부분 견줌으로 헛통과한다.
    */
-  it('사용 중지가 끝나면 다시 조회해 미사용으로 바뀐 것을 보인다', async () => {
+  /* 상세에는 사용 값 표시가 없다 — 다시 조회한 뒤 [사용 중지] 단추가 사라지는 것으로 안다(사용자 지시 2026-12-06). */
+  it('사용 중지가 끝나면 다시 조회해 사용 중지 단추가 사라진다', async () => {
     const user = userEvent.setup();
     renderScreen();
 
@@ -1487,11 +1487,11 @@ describe('EquipmentMasterScreen — 그룹 사용 중지', () => {
 
     await waitFor(
       () => {
-        expect(form().getByText(messages.common.usage.inactive)).toBeInTheDocument();
+        expect(form().queryByRole('button', { name: messages.common.deactivate })).toBeNull();
       },
       { timeout: 3000 },
     );
-    expect(form().queryByRole('button', { name: messages.common.deactivate })).toBeNull();
+    expect(form().queryByText(messages.common.usage.inactive)).toBeNull();
   });
 
   /* 이미 중지된 것을 다시 중지할 수는 없다 — 누를 것이 없는 컨트롤을 두지 않는다. */
@@ -1509,7 +1509,6 @@ describe('EquipmentMasterScreen — 그룹 사용 중지', () => {
     await openGroup(user);
 
     expect(form().queryByRole('button', { name: messages.common.deactivate })).toBeNull();
-    expect(form().getByText(messages.common.usage.inactive)).toBeInTheDocument();
   });
 });
 
