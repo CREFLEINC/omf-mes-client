@@ -38,24 +38,18 @@ const itemRows = (): HTMLElement[] =>
     .slice(1);
 
 describe('ItemPane — 표', () => {
-  /* 마지막 「순서 변경」 열은 디자인 시스템이 렌더한다 — 화면이 정하는 것은 앞의 여덟이다. */
-  it('화면이 정한 여덟 열을 낸다 — 목표 · 범위는 따로 칸이다', () => {
+  /*
+   * 마지막 「순서 변경」 열은 디자인 시스템이 렌더한다 — 화면이 정하는 것은 앞의 여섯이다. 유형 · 목표 · 범위는 「규격」 한 칸
+   * 두 층으로 합쳤다(사용자 결정 2026-12-07 시안 B).
+   */
+  it('화면이 정한 여섯 열을 낸다 — 규격은 한 칸이다', () => {
     renderPane();
 
     /* 머리칸에는 열 순서 손잡이 아이콘 글자(drag_indicator)가 함께 있다 — 이름만 견준다. */
     const headers = screen
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent?.replace('drag_indicator', ''));
-    expect(headers.slice(0, 8)).toEqual([
-      '순서',
-      '항목',
-      '검사값 유형',
-      '목표',
-      '범위',
-      '측정 횟수',
-      '판정',
-      '편집',
-    ]);
+    expect(headers.slice(0, 6)).toEqual(['순서', '항목', '규격', '측정 횟수', '판정', '편집']);
   });
 
   /* 서버 채번은 서버 재량이다 — 그 값을 그대로 보이면 사용자가 그것을 자료로 읽는다. */
@@ -90,21 +84,20 @@ describe('ItemPane — 표', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent('SYN-ITEM-CODE-01 · 합성 항목 A');
   });
 
-  /* 목표 · 범위는 따로 칸이고(사용자 지시 2026-11-27) 단위는 두 칸 모두 값 뒤에 붙는다. */
-  it('목표와 범위를 따로 칸에 담고 단위 이름을 값 뒤에 붙인다', () => {
+  /* 규격 한 칸 두 층(시안 B) — 위는 도면 표기 · 단위, 아래는 판정 한계. */
+  it('규격은 위에 「목표 ±공차 단위」, 아래에 한계 범위를 적는다', () => {
     renderPane();
 
     const row = itemRows()[0]!;
-    expect(within(row).getByText('10 EA · 개')).toBeInTheDocument();
-    expect(within(row).getByText('9~11 EA · 개')).toBeInTheDocument();
+    expect(within(row).getByText('10 ±1 EA · 개')).toBeInTheDocument();
+    expect(within(row).getByText('9~11')).toBeInTheDocument();
   });
 
-  /* 값이 없다는 것과 0이라는 것은 다르다. 값이 없으면 단위도 붙이지 않는다. */
-  it('값이 없는 칸은 표기를 남긴다', () => {
+  /* 숫자 항목이 아니면 규격 대신 검사값 유형을 적는다. */
+  it('숫자 항목이 아니면 규격 칸에 검사값 유형을 적는다', () => {
     renderPane();
 
-    /* 목표 · 범위 두 칸 */
-    expect(within(itemRows()[1]!).getAllByText('—')).toHaveLength(2);
+    expect(within(itemRows()[1]!).getByText('PENDING')).toBeInTheDocument();
   });
 
   /* 필수는 항목 이름 앞 라벨, 판정 칸은 자동판정 여부만 말한다(검사 조회·판정 표와 같다 · #196). */
@@ -165,7 +158,7 @@ describe('ItemPane — 편집', () => {
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent?.replace('drag_indicator', ''));
     /* 잠긴 버전에는 편집 열도 없다 — 누를 수 없는 단추만 줄마다 남기지 않는다(#196). */
-    expect(headers).toHaveLength(7);
+    expect(headers).toHaveLength(5);
     expect(headers).not.toContain('순서 변경');
     expect(headers).not.toContain('편집');
   });

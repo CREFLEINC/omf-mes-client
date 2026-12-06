@@ -1,4 +1,4 @@
-import { Button, EmptyState, Icon } from '@crefle/web-ui';
+import { Button, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -84,15 +84,9 @@ export const VersionGuideRow = ({
       }
     >
       {banner}
+      {/* 비었으면 흐린 한 줄 — 큰 빈 화면이 자리를 차지했다(사용자 결정 2026-12-07 시안 B). */}
       {text === '' ? (
-        <EmptyState
-          size="sm"
-          icon={<Icon name="description" size={32} />}
-          title={t.versionSection.guideNoneTitle}
-          description={
-            onEditGuide === undefined ? undefined : t.versionSection.guideNoneDescription
-          }
-        />
+        <p className="inspection-standard-setting-empty">{t.versionSection.guideNoneTitle}</p>
       ) : (
         <p className="inspection-standard-guide-text">{values[field]}</p>
       )}

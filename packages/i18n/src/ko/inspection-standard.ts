@@ -279,11 +279,9 @@ export const inspectionStandard = {
     /** 기본 정보 수정 창 — 수준을 바꾸면 나오는 사유 칸(선택 · 이력에 남는다). */
     reason: '변경 사유',
     reasonPlaceholder: '사유를 입력하세요(선택)',
-    /** 아래 카드 탭 — 버전 관리 · 검사 수준 변경 이력(사용자 지시 · #357). historyTitle 은 그 탭 상자의 접근성 이름. */
-    detailTabs: '상세 구분',
-    versionTab: '버전 관리',
-    levelTab: '검사 수준 변경 이력',
     historyTitle: '검사 수준 변경 이력',
+    /** 기본 정보 「검사 수준」 칸 옆 글 단추 — 종전 탭(사용자 결정 2026-12-07 시안 B). */
+    historyLink: '변경 이력',
   },
   detail: {
     title: '검사 기준 상세',
@@ -305,6 +303,8 @@ export const inspectionStandard = {
   },
   /* 상세 카드의 버전 구획(omf-all-around#196) — 버전 고르기 · 요약 · 탭(검사 항목 / 버전 설정 / 이력). */
   versionSection: {
+    /** 버전 설정 이름 | 값 표의 제목(사용자 결정 2026-12-07 시안 B). */
+    conditionsTitle: '검사 조건',
     /* 검사 안내 문구(#252). */
     guideText: '지시문',
     /** 「검사 지시문」 줄의 수정 단추 접근 이름 · 그 창 제목(#252). */
@@ -337,8 +337,6 @@ export const inspectionStandard = {
     rowGuide: '검사 지시문',
     /* 지시문 · 도면 빈 상태 — 검사 항목 빈 상태와 같은 모양(사용자 지시 · #258). */
     guideNoneTitle: '등록된 지시문이 없습니다',
-    guideNoneDescription: '지시문을 등록하세요.',
-    drawingsNoneDescription: '도면을 등록하세요.',
     guideEditAction: '지시문 수정',
     history: '버전 이력',
     drawingsLoading: '도면을 불러오는 중',
@@ -430,6 +428,8 @@ export const inspectionStandard = {
   },
   versionBar: {
     label: '버전',
+    /** 버전 띠의 펼침 단추 — 목록 · 비교 · 이력(사용자 결정 2026-12-07 시안 B). */
+    menu: '버전',
     openList: '버전 목록',
     close: '닫기',
   },
@@ -482,6 +482,8 @@ export const inspectionStandard = {
     itemNoneDescription: '검사 항목을 등록하세요.',
   },
   fields: {
+    /** 검사 항목 표 — 목표 · 범위를 한 칸 두 줄로(위 도면 표기 · 아래 한계, 사용자 결정 2026-12-07 시안 B). */
+    spec: '규격',
     inspectionPlanCode: '기준코드',
     inspectionPlanName: '기준명',
     inspectionType: '검사 유형',

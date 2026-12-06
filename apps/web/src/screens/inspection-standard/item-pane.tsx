@@ -43,24 +43,35 @@ export interface ItemPaneProps {
   onReorder: (from: number, to: number) => void;
 }
 
-/** 값이 없다는 것과 0이라는 것은 다르다 — 빈 값을 빈 칸으로 두면 둘이 같아 보인다. */
-const orEmptyMark = (value: string): string => (value === '' ? t.values.empty : value);
-
-/** 값 뒤에 단위를 붙인다 — 값이 없으면(「—」) 단위도 붙이지 않는다. */
-const withUom = (value: string, draft: ItemDraft, uomLabel: (uomId: string) => string): string =>
-  value === '' || draft.uomId === '' ? orEmptyMark(value) : `${value} ${uomLabel(draft.uomId)}`;
+/** 숫자 글 — 소수 끝 0 을 떼지 않는다(입력한 그대로). 빈 값은 빈 글. */
+const num = (value: string): number | null => (value === '' ? null : Number(value));
+const fmt = (value: number): string => String(Number(value.toFixed(6)));
 
 /**
- * 목표와 범위(하한~상한)는 따로 칸을 둔다(사용자 지시 2026-11-27) — 한 칸에 이으면 칸이 좁을 때 범위가 잘렸다.
- * 단위는 두 칸 모두 값 뒤에 붙인다 — 칸 하나만 읽어도 무엇의 몇인지 안다.
+ * 규격 두 층(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서 · 검사 결과 입력 값 표와 같은 표기) — 위는 도면 표기(「6.76 ±0.1 mm」,
+ * 위아래 공차가 다르면 「+a/-b」), 아래는 판정에 쓰는 한계(「6.66 ~ 6.86」). 기준값이 없거나 한쪽 한계뿐이면 있는 대로 한 층.
+ * 종전에는 목표 · 범위 두 칸이었다(2026-11-27) — 한 칸 한 줄이면 범위가 잘렸지만 두 층이면 잘리지 않는다.
  */
-const targetLabel = (draft: ItemDraft, uomLabel: (uomId: string) => string): string =>
-  withUom(draft.targetValue, draft, uomLabel);
-
-const limitRangeLabel = (draft: ItemDraft, uomLabel: (uomId: string) => string): string => {
-  if (draft.lowerLimit === '' && draft.upperLimit === '') return t.values.empty;
-  const range = t.values.range(orEmptyMark(draft.lowerLimit), orEmptyMark(draft.upperLimit));
-  return draft.uomId === '' ? range : `${range} ${uomLabel(draft.uomId)}`;
+export const specLayers = (draft: ItemDraft, unit: string | null): [string, string | null] => {
+  const target = num(draft.targetValue);
+  const lower = num(draft.lowerLimit);
+  const upper = num(draft.upperLimit);
+  const withUnit = (text: string): string => (unit === null ? text : `${text} ${unit}`);
+  const range =
+    lower !== null && upper !== null
+      ? t.values.range(fmt(lower), fmt(upper))
+      : lower !== null
+        ? `≥ ${fmt(lower)}`
+        : upper !== null
+          ? `≤ ${fmt(upper)}`
+          : null;
+  if (target === null) return [range === null ? t.values.empty : withUnit(range), null];
+  if (lower === null || upper === null) return [withUnit(fmt(target)), range];
+  const plus = Number((upper - target).toFixed(6));
+  const minus = Number((target - lower).toFixed(6));
+  const nominal =
+    plus === minus ? `${fmt(target)} ±${fmt(plus)}` : `${fmt(target)} +${fmt(plus)}/-${fmt(minus)}`;
+  return [withUnit(nominal), range];
 };
 
 /** 판정 방식 — 자동판정이면 그 이름, 아니면 「없음」. 필수 여부는 항목 칸 앞 라벨이 말한다(검사 조회·판정 표와 같다 · #196). */
@@ -130,27 +141,30 @@ export const ItemPane = ({
         );
       },
     },
+    /* 규격 한 칸 두 층 — 숫자 항목이 아니면 검사값 유형(「불리언」 등)을 적는다(사용자 결정 2026-12-07 시안 B). */
     {
-      key: 'dataTypeCode',
-      header: t.fields.dataType,
-      align: 'center',
-      width: '104px',
-      render: (row) => (row.dataTypeCode === '' ? t.values.empty : dataTypeLabel(row.dataTypeCode)),
-    },
-    {
-      key: 'targetValue',
-      header: t.fields.target,
+      key: 'spec',
+      header: t.fields.spec,
       align: 'end',
-      /* 「1000.00 mm」까지 다 보이는 폭. 범위도 「1000.00~2000.00 mm」까지 — 더 긴 값만 말줄임이고 열 끝을 끌어 넓힌다. */
-      width: '112px',
-      render: (row) => targetLabel(row, uomLabel),
-    },
-    {
-      key: 'limitRange',
-      header: t.fields.limitRange,
-      align: 'end',
-      width: '160px',
-      render: (row) => limitRangeLabel(row, uomLabel),
+      width: '170px',
+      render: (row) => {
+        if (row.dataTypeCode !== '' && row.dataTypeCode !== 'NUMERIC') {
+          return (
+            <span className="inspection-standard-spec-muted">
+              {dataTypeLabel(row.dataTypeCode)}
+            </span>
+          );
+        }
+        const [top, bottom] = specLayers(row, row.uomId === '' ? null : uomLabel(row.uomId));
+        return (
+          <span className="inspection-standard-spec">
+            {top}
+            {bottom === null ? null : (
+              <span className="inspection-standard-spec-limit">{bottom}</span>
+            )}
+          </span>
+        );
+      },
     },
     {
       key: 'measurementCount',
@@ -196,12 +210,12 @@ export const ItemPane = ({
    * 고칠 수 없는 버전에는 편집 열을 두지 않는다 — 누를 수 없는 단추만 줄마다 남는다.
    */
   const ordered = useColumnOrder(
-    /* `:v2` — 목표 · 범위를 두 열로 나눴다(2026-11-27). 예전 순서를 따르면 새 열이 편집 열 뒤로 밀린다. */
-    'omf-mes:inspection-standard:columns:items:order:v2',
+    /* `:v3` — 유형 · 목표 · 범위를 「규격」 한 열로 합쳤다(2026-12-07 시안 B). 예전 순서 · 폭은 버린다. */
+    'omf-mes:inspection-standard:columns:items:order:v3',
     isEditable ? columns : columns.filter((column) => column.key !== 'rowActions'),
   );
   /* `:v2` — 모든 열이 고정 폭이던 때 최소 폭으로 잘못 저장된 값을 버리고 새로 시작한다(#196). */
-  const resizable = useColumnWidths('omf-mes:inspection-standard:columns:items:v2', ordered, {
+  const resizable = useColumnWidths('omf-mes:inspection-standard:columns:items:v3', ordered, {
     fitContent: true,
   });
   /*

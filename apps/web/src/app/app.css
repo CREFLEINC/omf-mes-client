@@ -489,7 +489,7 @@ dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-ed
 /* IQC 기준 상세의 품목 검사 수준 — 칩(또는 「미지정」) · 지정/변경 · 이력을 한 줄로(omf-all-around#357). */
 /* 품목의 현재 검사 수준 칩(#357). */
 .inspection-standard-plan-facts .inspection-standard-item-level {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
@@ -1449,10 +1449,8 @@ h2:has(> .inspection-standard-dialog-title) {
  */
 .inspection-standard-version-card {
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-xl, var(--radius-lg));
+  /* 테두리 카드를 걷었다 — 상세 창 › 버전 카드 › 칸 카드로 선이 세 겹이었다(사용자 결정 2026-12-07 시안 B). */
+  gap: var(--space-5);
 }
 
 .inspection-standard-version-card > .inspection-standard-version-bar {
@@ -1465,49 +1463,19 @@ h2:has(> .inspection-standard-dialog-title) {
   gap: var(--space-3);
 }
 
-/* 검사 항목 · 검사 지시문 · 검사 도면은 각각 테두리 카드(사용자 시안 · #258). */
+/*
+ * 검사 항목 · 검사 도면 · 검사 지시문 — 테두리 카드 없이 위에서 아래로(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서). 구획은
+ * 제목 줄(제목 · 건수 · 오른쪽 단추) + 내용만, 입고 관리 · 검사 조회·판정 상세 구획(`.detail-section`)과 같다.
+ */
 .inspection-standard-setting-list {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .inspection-standard-setting-row {
-  min-width: 0;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-}
-
-/* 검사 항목 칸은 테두리 없이(사용자 지시 2026-11-27) — 버전 카드 · 칸 카드 · 표 상자로 선이 세 겹이었다. 안쪽 여백은 그대로 두어 제목 · 표가 버전 설정 값과 같은 줄에 선다. */
-.inspection-standard-setting-row.is-plain {
-  border: 0;
-  border-radius: 0;
-}
-
-/*
- * 검사 항목은 한 줄 전체, 그 아래 검사 지시문 · 검사 도면은 카드 폭에 따라 바꾼다(사용자 지시 · #258): 넓으면 같은 줄 좌우 반반,
- * 좁으면 한 열로 쌓는다.
- */
-.inspection-standard-setting-list {
-  container-type: inline-size;
-}
-
-.inspection-standard-setting-pair {
   display: grid;
-  gap: var(--space-4);
-}
-
-@container (min-width: 40rem) {
-  .inspection-standard-setting-pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--space-4);
-  }
-
-  /* 두 카드의 머리 줄 · 본문을 같은 줄에 맞춘다 — 지시문 칸은 건수 줄이 없어도 빈 화면이 도면과 같은 높이에 선다(사용자 지시 · #258). */
-  .inspection-standard-setting-pair > .inspection-standard-setting-row {
-    display: grid;
-    grid-row: span 2;
-    grid-template-rows: subgrid;
-  }
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 /* 「버전 설정」 묶음 — 제목 · 「버전 설정 수정」 한 줄, 아래 값 칸(이름 위 · 값 아래 · 사용자 시안 #258). */
@@ -1516,41 +1484,14 @@ h2:has(> .inspection-standard-dialog-title) {
   gap: var(--space-2);
 }
 
-/*
- * 값 칸은 폭에 들어가는 만큼 한 줄에 두고, 넘치면 다음 줄로 내린다 — 줄마다 칸이 남은 폭을 나눠 가져 빈 자리가 없다
- * (사용자 지시 · 검사 주기 칸을 걷은 뒤 · omf-all-around#263).
- */
-.inspection-standard-facts-grid {
-  display: flex;
-  flex-wrap: wrap;
-  /* 칸은 글 폭만큼, 칸 사이 32px — 남는 폭 · 최소 폭으로 빈 공간을 만들지 않는다(사용자 지시 2026-11-24). */
-  gap: var(--space-4) var(--space-7);
-  margin: 0;
-  padding: 0 var(--space-5) var(--space-2);
-}
-
-.inspection-standard-facts-grid > div {
-  display: grid;
-  flex: 0 1 auto;
-  align-content: start;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.inspection-standard-facts-grid dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 
 .inspection-standard-setting-head {
   display: flex;
   /* 단추가 여럿이면(검사 도면) 폭이 모자랄 때 제목 아래 줄로 넘긴다(사용자 지시 · #258). */
   flex-wrap: wrap;
-  /* 옆 카드 머리 줄이 높아져도(subgrid) 제목 줄은 위에 붙인다. */
-  align-content: flex-start;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  gap: var(--space-2);
+  min-height: 32px;
 }
 
 /* 줄 오른쪽 할 일 단추 묶음 — 묶음째 제목 아래로 내려가고, 그래도 모자라면 단추끼리 줄을 바꾼다. */
@@ -1580,9 +1521,10 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 .inspection-standard-setting-text {
-  display: grid;
+  display: flex;
   flex: 1 1 auto;
-  gap: var(--space-1);
+  align-items: baseline;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -1591,8 +1533,8 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 .inspection-standard-setting-summary {
-  color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
 }
 
 /* 지시문 본문 — 적은 줄바꿈 그대로(#252). */
@@ -1604,7 +1546,6 @@ h2:has(> .inspection-standard-dialog-title) {
 
 .inspection-standard-setting-body {
   min-width: 0;
-  padding: 0 var(--space-5) var(--space-4);
   /* 표가 카드보다 넓으면 카드 안에서 옆으로 민다 — 카드 밖으로 넘쳐 잘리지 않게(사용자 지시 · #258). */
   overflow-x: auto;
 }
@@ -1622,21 +1563,131 @@ h2:has(> .inspection-standard-dialog-title) {
   border-top: 1px solid var(--outline-variant);
 }
 
-/* 카드 머리 줄 왼쪽 「버전 N」 · 상태(사용자 시안 · #258). */
+/* 띠 왼쪽 「버전 N」 · 상태(사용자 시안 · #258). */
 .inspection-standard-version-heading {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: 0;
-  font: var(--type-title-lg);
+  font: var(--type-title-sm);
+  font-weight: 700;
 }
 
-/* 상세 칸 맨 위 버전 고르기 줄 — 선택칸과 「버전 목록」 단추를 한 줄에(#196). */
+/*
+ * 버전 띠(사용자 결정 2026-12-07 시안 B) — 옅은 파랑 바탕 · 테두리 한 줄에 버전 · 상태 · 적용 기간, 오른쪽 [버전 ▾] · 수정 · 발행.
+ * IQC 판정 띠(`.iqc-verdict-band`)와 같은 높이 · 모서리.
+ */
 .inspection-standard-version-bar-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--semantic-info) 45%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--semantic-info-container);
+  /* 띠 안 단추는 32px — 조회 줄 단추와 같다. */
+  --control-height-md: var(--control-height-sm);
+}
+
+.inspection-standard-version-period {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.inspection-standard-version-bar-row > .inspection-standard-version-actions {
+  margin-left: auto;
+}
+
+/* [버전 ▾] 펼침 — 재고 현황 「재고 작업」 펼침과 같은 생김새(사용자 결정 2026-12-07 시안 B). */
+.inspection-standard-version-menu > .popover-trigger {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  gap: var(--space-1);
+  border: 1px solid var(--outline);
+  background: var(--surface);
+}
+
+.inspection-standard-version-menu-chevron {
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+
+.inspection-standard-version-menu > .popover-trigger[aria-expanded='true'] .inspection-standard-version-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.inspection-standard-version-menu > .popover-panel {
+  align-items: stretch;
+  min-width: 160px;
+  gap: var(--space-1);
+}
+
+.inspection-standard-version-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font: var(--type-label-lg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.inspection-standard-version-menu-item > :first-child {
+  color: var(--on-surface-variant);
+}
+
+.inspection-standard-version-menu-item:hover {
+  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.inspection-standard-version-menu-item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* 검사 조건 표 — 「불합격 판정 불량 수」가 이름표 칸(7rem)에 잘려 칸을 넓힌다. */
+.inspection-standard-conditions .bom-parent-grid > div {
+  grid-template-columns: 9rem minmax(0, 1fr);
+}
+
+/* 빈 도면 · 지시문 — 흐린 한 줄(사용자 결정 2026-12-07 시안 B). */
+.inspection-standard-setting-empty {
+  margin: 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--outline-variant);
+  border-bottom: 1px solid var(--outline-variant);
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+}
+
+/* 검사 항목 표 「규격」 두 층 — 위 도면 표기, 아래 한계는 작고 흐리게(사용자 결정 2026-12-07 시안 B). */
+.inspection-standard-spec {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.inspection-standard-spec-limit {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+.inspection-standard-spec-muted {
+  color: var(--on-surface-variant);
+}
+
+/* 기본 정보 「검사 수준」 칸 옆 「변경 이력」 글 단추 — 값 줄 높이 안에(사용자 결정 2026-12-07 시안 B). */
+.inspection-standard-level-history {
+  --control-height-sm: 24px;
+  margin-left: var(--space-2);
 }
 
 .inspection-standard-version-bar-row > .chip,

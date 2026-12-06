@@ -43,8 +43,8 @@ describe('지시문 수정', () => {
   it('비어 있으면 「등록된 지시문 없음」으로 보인다', () => {
     render(<VersionGuideRow values={{ ...values, guideText: '' }} onEditGuide={vi.fn()} />);
 
+    /* 흐린 한 줄만(사용자 결정 2026-12-07 시안 B) — 안내 문장은 두지 않는다. */
     expect(screen.getByText(t.versionSection.guideNoneTitle)).toBeInTheDocument();
-    expect(screen.getByText(t.versionSection.guideNoneDescription)).toBeInTheDocument();
   });
 
   it('잠긴 버전은 수정 단추가 없다', () => {

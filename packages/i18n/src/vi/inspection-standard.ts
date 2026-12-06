@@ -245,11 +245,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     /** 기본 정보 수정 창 — 수준을 바꾸면 나오는 사유 칸(선택 · 이력에 남는다). */
     reason: 'Lý do thay đổi',
     reasonPlaceholder: 'Nhập lý do (không bắt buộc)',
-    /** 아래 카드 탭 — 버전 관리 · 검사 수준 변경 이력(사용자 지시 · #357). historyTitle 은 그 탭 상자의 접근성 이름. */
-    detailTabs: 'Loại chi tiết',
-    versionTab: 'Quản lý phiên bản',
-    levelTab: 'Lịch sử thay đổi mức kiểm tra',
     historyTitle: 'Lịch sử thay đổi mức kiểm tra',
+    historyLink: 'Lịch sử thay đổi',
   },
   detail: {
     title: 'Chi tiết tiêu chuẩn kiểm tra',
@@ -268,6 +265,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     activeLabel: 'Trạng thái sử dụng',
   },
   versionSection: {
+    conditionsTitle: 'Điều kiện kiểm tra',
     /* 검사 안내 문구(#252). */
     guideText: 'Hướng dẫn',
     editGuide: (label: string): string => `Sửa ${label.toLowerCase()}`,
@@ -293,8 +291,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     rowDrawingsCount: (count: number): string => `Đã đăng ký ${String(count)} bản vẽ`,
     rowGuide: 'Chỉ thị kiểm tra',
     guideNoneTitle: 'Chưa có chỉ thị',
-    guideNoneDescription: 'Hãy đăng ký chỉ thị.',
-    drawingsNoneDescription: 'Hãy đăng ký bản vẽ.',
     guideEditAction: 'Sửa chỉ thị',
     history: 'Lịch sử phiên bản',
     drawingsLoading: 'Đang tải bản vẽ',
@@ -381,6 +377,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
   },
   versionBar: {
     label: 'Phiên bản',
+    menu: 'Phiên bản',
     openList: 'Danh sách phiên bản',
     close: 'Đóng',
   },
@@ -430,6 +427,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     itemNoneDescription: 'Hãy đăng ký hạng mục kiểm tra.',
   },
   fields: {
+    spec: 'Quy cách',
     inspectionPlanCode: 'Mã tiêu chuẩn',
     inspectionPlanName: 'Tên tiêu chuẩn',
     inspectionType: 'Loại kiểm tra',

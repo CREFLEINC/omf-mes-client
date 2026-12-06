@@ -6,7 +6,6 @@ import {
   EmptyState,
   Icon,
   SkeletonText,
-  Tabs,
   useToast,
 } from '@crefle/web-ui';
 import {
@@ -147,7 +146,7 @@ import { VersionHistoryTable } from './version-history-table';
 import { VersionBar } from './version-bar';
 import { VersionGuideDialog } from './version-guide-dialog';
 import { VersionGuideRow, VersionSettingRow } from './version-setting-row';
-import { type GuideTextField, VersionSummary } from './version-summary';
+import { type GuideTextField, VersionSummary, periodText } from './version-summary';
 import { VersionTransitionDialog, type VersionTransitionKind } from './version-transition-dialog';
 import { VERSION_FORM_FIELDS, validateVersionForm } from './version-validation';
 
@@ -324,7 +323,7 @@ export const InspectionStandardScreen = () => {
     setIsHistoryOpen(false);
   };
   /* 아래 카드의 탭 — 버전 관리 · 검사 수준 변경 이력(IQC 기준만 · 사용자 지시 omf-all-around#357). 버전 선택(주소)은 건드리지 않는다. */
-  const [detailTab, setDetailTab] = useState<'version' | 'level'>('version');
+  const [isLevelHistoryOpen, setIsLevelHistoryOpen] = useState(false);
   const toast = useToast();
   const { client } = useApiClient();
   const sheetForPqc = useSheetForPqc();
@@ -338,11 +337,11 @@ export const InspectionStandardScreen = () => {
   const pageSize = readSize(searchParams);
 
   const selectedPlanId = Number(searchParams.get('plan') ?? '') || null;
-  /* 다른 기준을 고르면 아래 카드는 「버전 관리」 탭으로 돌아간다 — 이력 탭에 남아 버전 화면이 가려지지 않게. */
+  /* 다른 기준을 고르면 검사 수준 변경 이력 창을 닫는다 — 앞 기준의 이력이 남지 않게. */
   const [detailTabPlanId, setDetailTabPlanId] = useState(selectedPlanId);
   if (detailTabPlanId !== selectedPlanId) {
     setDetailTabPlanId(selectedPlanId);
-    setDetailTab('version');
+    setIsLevelHistoryOpen(false);
   }
 
   /*
@@ -1715,6 +1714,7 @@ export const InspectionStandardScreen = () => {
         ) : undefined
       }
       onHistory={historyVersionId !== null ? () => setIsHistoryOpen(true) : undefined}
+      {...(versionFormState === null ? {} : { period: periodText(versionFormState.baseline) })}
       versions={versions}
       isLoading={versionList.isPending}
       isPlanSelected={selectedPlanId !== null}
@@ -1921,7 +1921,20 @@ export const InspectionStandardScreen = () => {
             const plan = planDetail.data.inspectionPlan;
             const itemId = plan.itemId ?? null;
             if (plan.inspectionTypeCode !== 'IQC' || itemId === null) return undefined;
-            return <ItemLevelFact key={itemId} itemId={itemId} />;
+            return (
+              <>
+                <ItemLevelFact key={itemId} itemId={itemId} />
+                {/* 종전 「검사 수준 변경 이력」 탭(#357) — 칸 옆 글 단추로 창을 연다(사용자 결정 2026-12-07 시안 B). */}
+                <Button
+                  variant="text"
+                  size="sm"
+                  className="inspection-standard-level-history"
+                  onClick={() => setIsLevelHistoryOpen(true)}
+                >
+                  {t.itemLevel.historyLink}
+                </Button>
+              </>
+            );
           })()}
           routingRevision={routingOptions.revisions.find(
             (revision) =>
@@ -1988,49 +2001,33 @@ export const InspectionStandardScreen = () => {
           })()}
         />
 
-        {/* 버전 카드(사용자 시안 · omf-all-around#258) — 머리 줄 · 요약 · 버전별 설정 · 바닥 줄(확정 등). */}
-        {historyLevelItemId === null ? (
-          <div className="inspection-standard-version-card">
-            {renderVersionBar()}
+        {/*
+         * 버전 구획 — 탭 없이 한 장(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서처럼 위에서 아래로). 종전 「버전 관리 · 검사 수준
+         * 변경 이력」 탭(#357)의 이력은 기본 정보 「검사 수준」 칸의 「변경 이력」 창으로 옮겼다.
+         */}
+        <div className="inspection-standard-version-card">
+          {renderVersionBar()}
 
-            {renderVersionBody()}
-          </div>
-        ) : (
-          /*
-           * IQC 기준은 아래 카드를 「버전 관리 · 검사 수준 변경 이력」 탭으로 나눈다(사용자 지시 · omf-all-around#357).
-           * 검사 수준은 버전이 아니라 품목(기준 전체)에 걸린 값이라 버전 구획 안에 섞지 않는다.
-           */
-          <Tabs
-            className="inspection-standard-detail-tabs"
-            aria-label={t.itemLevel.detailTabs}
-            value={detailTab}
-            onChange={(value) => setDetailTab(value as 'version' | 'level')}
-            items={[
-              {
-                value: 'version',
-                label: t.itemLevel.versionTab,
-                content: (
-                  <div className="inspection-standard-version-card">
-                    {renderVersionBar()}
+          {renderVersionBody()}
+        </div>
 
-                    {renderVersionBody()}
-                  </div>
-                ),
-              },
-              {
-                value: 'level',
-                label: t.itemLevel.levelTab,
-                content: (
-                  <section
-                    className="inspection-standard-version-card"
-                    aria-label={t.itemLevel.historyTitle}
-                  >
-                    <ItemLevelHistoryTable key={historyLevelItemId} itemId={historyLevelItemId} />
-                  </section>
-                ),
-              },
-            ]}
-          />
+        {isLevelHistoryOpen && historyLevelItemId !== null && (
+          <Dialog
+            open
+            size="lg"
+            title={t.itemLevel.historyTitle}
+            showCloseButton={false}
+            onClose={() => setIsLevelHistoryOpen(false)}
+            footer={
+              <Button variant="outlined" onClick={() => setIsLevelHistoryOpen(false)}>
+                {messages.common.close}
+              </Button>
+            }
+          >
+            <section aria-label={t.itemLevel.historyTitle}>
+              <ItemLevelHistoryTable key={historyLevelItemId} itemId={historyLevelItemId} />
+            </section>
+          </Dialog>
         )}
 
         {isHistoryOpen && historyVersionId !== null && (
@@ -2257,7 +2254,6 @@ export const InspectionStandardScreen = () => {
         aria-label={t.versionSection.settingsTitle}
       >
         <div className="inspection-standard-setting-list">
-          {/* 검사 항목은 한 줄 전체, 그 아래 검사 지시문 · 검사 도면을 한 줄에 둔다 — 좁으면 한 열로 쌓는다(사용자 지시 · #258). */}
           {/* 검사 항목은 카드 테두리 없이 — 표 상자 테두리만 남긴다(사용자 지시 2026-11-27). */}
           <VersionSettingRow
             plain
@@ -2277,30 +2273,32 @@ export const InspectionStandardScreen = () => {
           >
             {renderItemPane()}
           </VersionSettingRow>
-          <div className="inspection-standard-setting-pair">
-            <VersionGuideRow
-              values={
-                guideDraft === null
-                  ? versionFormState.baseline
-                  : { ...versionFormState.baseline, guideText: guideDraft }
-              }
-              onEditGuide={isEditable ? setGuideEditField : undefined}
-              banner={
-                guideDraft === null ? undefined : (
-                  <PlanActionBanner error={guideWrite.error} onReload={handleReloadVersionDetail} />
-                )
-              }
+          {/*
+           * 검사 도면은 폭을 꽉 채워 바로 읽고, 검사 지시문은 그 아래(사용자 결정 2026-12-07 시안 B · dx-vina 기준 이미지). 종전에는
+           * 지시문 · 도면을 좌우 반반 카드로 두었다(#258).
+           */}
+          {selectedVersionId !== null && (
+            /* 버전을 옮기면 보던 자리 · 파일 오류를 새로 시작한다. */
+            <VersionDrawings
+              key={selectedVersionId}
+              drawings={versionDrawings}
+              draft={drawingDraft}
+              isEditable={isEditable}
             />
-            {selectedVersionId !== null && (
-              /* 버전을 옮기면 보던 자리 · 파일 오류를 새로 시작한다. */
-              <VersionDrawings
-                key={selectedVersionId}
-                drawings={versionDrawings}
-                draft={drawingDraft}
-                isEditable={isEditable}
-              />
-            )}
-          </div>
+          )}
+          <VersionGuideRow
+            values={
+              guideDraft === null
+                ? versionFormState.baseline
+                : { ...versionFormState.baseline, guideText: guideDraft }
+            }
+            onEditGuide={isEditable ? setGuideEditField : undefined}
+            banner={
+              guideDraft === null ? undefined : (
+                <PlanActionBanner error={guideWrite.error} onReload={handleReloadVersionDetail} />
+              )
+            }
+          />
         </div>
       </section>
     );

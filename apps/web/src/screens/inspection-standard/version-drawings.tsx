@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Dialog, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, Icon, SkeletonText } from '@crefle/web-ui';
 import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
@@ -386,13 +386,8 @@ export const VersionDrawings = ({
       <PlanActionBanner error={draft.error} />
 
       {list.length === 0 ? (
-        /* 작성중 버전이면 흐린 안내 한 줄 — 검사 항목 빈 상태와 같다(사용자 지시 · #258). */
-        <EmptyState
-          size="sm"
-          icon={<Icon name="image" size={32} />}
-          title={t.drawingsNone}
-          description={isEditable ? t.drawingsNoneDescription : undefined}
-        />
+        /* 비었으면 흐린 한 줄 — 큰 빈 화면이 자리를 차지했다(사용자 결정 2026-12-07 시안 B). */
+        <p className="inspection-standard-setting-empty">{t.drawingsNone}</p>
       ) : (
         <InspectionDrawingImages
           drawings={images}

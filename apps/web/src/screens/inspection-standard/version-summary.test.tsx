@@ -21,6 +21,8 @@ describe('VersionSummary — AQL 칸', () => {
     render(<VersionSummary values={values} showAql={false} />);
 
     expect(screen.queryByText(t.fields.aqlValue)).not.toBeInTheDocument();
-    expect(screen.getByText(t.versionSection.effectivePeriod)).toBeInTheDocument();
+    /* 적용 기간은 버전 띠로 옮겼다 — 검사 조건 표에는 없다(시안 B). */
+    expect(screen.getByText(t.versionSection.conditionsTitle)).toBeInTheDocument();
+    expect(screen.queryByText(t.versionSection.effectivePeriod)).not.toBeInTheDocument();
   });
 });
