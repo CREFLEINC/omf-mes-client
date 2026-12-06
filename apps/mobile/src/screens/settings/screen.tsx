@@ -1,6 +1,7 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { useTerminalCode } from '../../app/work-counts';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { UnregisterDevice } from '../device-registration/unregister';
 import { ServerAddressSetting } from './server-address';
@@ -18,6 +19,7 @@ const unregister = messages.deviceRegistration.signIn.unregister;
  */
 export const SettingsScreen = () => {
   useScreenTitle(t.label);
+  const terminalCode = useTerminalCode();
 
   return (
     <div className="settings">
@@ -25,6 +27,19 @@ export const SettingsScreen = () => {
         <h2 id="settings-device" className="settings__heading">
           {t.device}
         </h2>
+        {/*
+          이 기기가 어떤 단말로 등록됐는지 — 읽기 전용 줄(누르는 행 아님). 등록 뒤에는 여기 말고 볼 곳이 없었다
+          (M-CO-01(기기 등록·사번 인증) §5-2, omf-all-around#439).
+        */}
+        {terminalCode === null ? null : (
+          <div className="settings__row settings__row--static">
+            <span className="settings__icon">
+              <Icon name="smartphone" size={24} />
+            </span>
+            <strong>{t.terminalCode}</strong>
+            <span className="settings__value">{terminalCode}</span>
+          </div>
+        )}
         {/* 지금 붙은 주소를 행 오른쪽에 보인다 - 열지 않고도 어디에 붙었는지 안다. */}
         <ServerAddressSetting
           trigger={(open, current) => (

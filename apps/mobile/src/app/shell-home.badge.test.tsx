@@ -146,7 +146,7 @@ const setup = (options: Setup = {}) => {
 const warehouseLabel = t.areas.warehouse.label;
 const shippingLabel = t.areas.shipping.label;
 /**
- * 배지가 없을 때 창고 줄의 이름은 보이는 글자(「창고 작업 7개」)다. 7 — 피처 011 이 적치 기록을 더했고, 임시 위치 적재는
+ * 배지가 없을 때 창고 줄의 이름은 보이는 글자(「창고 화면 7개」)다. 7 — 피처 011 이 적치 기록을 더했고, 임시 위치 적재는
  * 목록에서 뺐다(2026-11-23).
  */
 const areaName = new RegExp(`^${warehouseLabel}`);
@@ -171,7 +171,7 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     expect(
       screen.getByRole('link', { name: t.workCount.label(shippingLabel, 2) }),
     ).toBeInTheDocument();
-    /* 셀 것이 없는 업무는 지금처럼 「작업 N개」다(입하 오류 등록 · 재생재 등록은 감춤). */
+    /* 셀 것이 없는 업무는 지금처럼 「화면 N개」다(입하 오류 등록 · 재생재 등록은 감춤). */
     expect(
       screen.getByRole('link', { name: new RegExp(`^${t.areas.inbound.label}`) }),
     ).toHaveTextContent(t.areas.count(2));

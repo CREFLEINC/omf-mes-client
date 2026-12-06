@@ -246,7 +246,7 @@ describe('작업 목록', () => {
         .map((link) => link.getAttribute('href')),
     ).toEqual(['/screens/inbound', '/screens/warehouse', '/screens/shipping']);
     /* 창고 9 — 피처 011 이 적치 기록(M-01-14)을, 피처 019 가 반납 입고(M-01-15)를, 피처 021 이 생산창고 출고(M-01-16)를 더했다. */
-    expect(screen.getByRole('link', { name: /^창고/ })).toHaveTextContent('작업 9개');
+    expect(screen.getByRole('link', { name: /^창고/ })).toHaveTextContent('화면 9개');
   });
 
   it('업무를 누르면 그 업무의 작업들이 선다', async () => {
