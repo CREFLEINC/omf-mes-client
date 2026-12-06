@@ -1,7 +1,7 @@
 import { AlertBanner } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -87,6 +87,79 @@ describe('셸 관문', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('등록 상태를 확인하는 중입니다');
     expect(screen.queryByText('작업 화면')).not.toBeInTheDocument();
+  });
+
+  /*
+   * 실제 흐름 — 관문을 거쳐 등록한다(omf-all-around#437). 등록 화면만 따로 그린 시험은 상태가 바뀌어도 화면이
+   * 남아 있어, 관문이 등록 화면을 곧바로 걷어 내 「등록되었습니다」가 한 순간도 보이지 않던 것을 잡지 못했다.
+   */
+  it('등록하면 「등록되었습니다 · 단말 코드」를 남기고, [확인]을 누를 때 넘어간다', async () => {
+    const terminalId = 1001;
+    const body = btoa(
+      JSON.stringify({ sub: terminalId, terminalCode: 'SYN-TERM-01', plantId: 7, iat: 1757000000 }),
+    )
+      .replaceAll('+', '-')
+      .replaceAll('/', '_');
+    const code = `header.${body}.signature`;
+    const path = (request: Request) => new URL(request.url).pathname;
+
+    renderWithProviders(at('/', <p>작업 화면</p>), {
+      fetch: createStubFetch([
+        {
+          match: (request) =>
+            request.method === 'GET' && path(request) === `/mdm/terminals/${String(terminalId)}`,
+          respond: () =>
+            jsonResponse({
+              terminalId,
+              terminalCode: 'SYN-TERM-01',
+              plantId: 7,
+              terminalTypeCode: 'MOBILE',
+              statusCode: 'RUNNING',
+              isActive: true,
+            }),
+        },
+        {
+          match: (request) => path(request) === '/mdm/workers',
+          respond: () =>
+            jsonResponse({
+              items: [{ workerNo: 'SYN-W-0001', workerName: '작업자 1' }],
+              page: { page: 1, size: 100, total: 1 },
+            }),
+        },
+        {
+          match: (request) =>
+            request.method === 'POST' &&
+            path(request) === `/mdm/terminals/${String(terminalId)}:confirm-registration`,
+          respond: () =>
+            jsonResponse({
+              terminalId,
+              tokenVersion: 1,
+              registrationStatusCode: 'REGISTERED',
+              registrationConfirmedAt: '2026-09-14T09:00:00.000Z',
+            }),
+        },
+      ]),
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: '등록 코드 직접 입력' }));
+    fireEvent.change(screen.getByLabelText('등록 코드'), { target: { value: code } });
+    fireEvent.click(screen.getByRole('button', { name: '등록 코드로 등록' }));
+
+    expect(await screen.findByText('등록되었습니다')).toBeInTheDocument();
+    expect(screen.getByText('SYN-TERM-01')).toBeInTheDocument();
+    expect(keystore.token).toBe(code);
+
+    /* 저절로 넘어가지 않는다 — 잠시 뒤에도 등록 표시가 그대로다. */
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(screen.getByText('등록되었습니다')).toBeInTheDocument();
+    expect(screen.queryByText('작업 화면')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '확인' }));
+
+    expect(await screen.findByText('작업 화면')).toBeInTheDocument();
+    expect(screen.queryByText('등록되었습니다')).not.toBeInTheDocument();
   });
 });
 

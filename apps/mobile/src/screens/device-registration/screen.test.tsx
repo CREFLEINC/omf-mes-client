@@ -114,30 +114,51 @@ const terminalRoute = (terminalTypeCode = 'MOBILE', seen: Request[] = []) => ({
   },
 });
 
+const confirmRoute = (seenConfirmations: Request[] = []) => ({
+  match: (request: Request) =>
+    request.method === 'POST' &&
+    new URL(request.url).pathname === `/mdm/terminals/${TERMINAL_ID}:confirm-registration`,
+  respond: (request: Request) => {
+    seenConfirmations.push(request);
+    return jsonResponse({
+      terminalId: TERMINAL_ID,
+      tokenVersion: 1,
+      registrationStatusCode: 'REGISTERED',
+      registrationConfirmedAt: '2026-09-14T09:00:00.000Z',
+    });
+  },
+});
+
 const registrationRoutes = (
   items: { workerNo: string; workerName: string }[],
   seenWorkers: URL[] = [],
   seenConfirmations: Request[] = [],
-) => [
-  terminalRoute(),
-  workersRoute(items, seenWorkers),
-  {
-    match: (request: Request) =>
-      request.method === 'POST' &&
-      new URL(request.url).pathname === `/mdm/terminals/${TERMINAL_ID}:confirm-registration`,
-    respond: (request: Request) => {
-      seenConfirmations.push(request);
-      return jsonResponse({
-        terminalId: TERMINAL_ID,
-        tokenVersion: 1,
-        registrationStatusCode: 'REGISTERED',
-        registrationConfirmedAt: '2026-09-14T09:00:00.000Z',
-      });
-    },
-  },
-];
+) => [terminalRoute(), workersRoute(items, seenWorkers), confirmRoute(seenConfirmations)];
 
 const worker = { workerNo: 'SYN-W-0001', workerName: '작업자 1' };
+
+/** 명부 응답을 붙잡아 둔다 — 「받는 중」을 지켜볼 수 있게. `release` 로 놓는다. */
+const heldRegistrationRoutes = () => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const workers = workersRoute([worker]);
+  return {
+    release: () => release(),
+    routes: [
+      terminalRoute(),
+      {
+        match: workers.match,
+        respond: async (request: Request) => {
+          await held;
+          return workers.respond(request);
+        },
+      },
+      confirmRoute(),
+    ],
+  };
+};
 
 beforeEach(() => {
   keystore.token = null;
@@ -283,20 +304,29 @@ describe('기기 등록 화면', () => {
     expect(screen.getByText('SYN-TERM-01')).toBeInTheDocument();
   });
 
-  /* 등록 자체가 맞았는지를 먼저 본다. 기준정보를 받는 표시보다 앞에 온다. */
-  it('등록 표시가 기준정보 수신 표시보다 앞에 온다', async () => {
+  /*
+   * 받는 동안에는 아직 등록되지 않았다 — 「등록되었습니다」를 앞당겨 말하지 않는다. 다 받으면 받는 표시를
+   * 걷고 등록 표시와 [확인]만 남긴다(omf-all-around#437).
+   */
+  it('받는 중에는 등록됐다고 말하지 않고, 다 받으면 등록 표시와 [확인]만 남긴다', async () => {
     const camera = stubCamera();
+    const held = heldRegistrationRoutes();
     renderWithProviders(<DeviceRegistrationScreen camera={camera} />, {
-      fetch: createStubFetch(registrationRoutes([worker])),
+      fetch: createStubFetch(held.routes),
     });
 
     await waitFor(() => expect(camera.opened()).toBe(1));
     camera.read(REGISTRATION_TOKEN);
 
-    const registered = await screen.findByText('등록되었습니다');
-    const receiving = screen.getByText('작업자 정보를 받는 중입니다');
+    await screen.findByText('작업자 정보를 받는 중입니다');
+    expect(screen.queryByText('등록되었습니다')).toBeNull();
 
-    expect(registered.compareDocumentPosition(receiving)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    held.release();
+
+    expect(await screen.findByText('등록되었습니다')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '확인' })).toBeInTheDocument();
+    expect(screen.queryByText('작업자 정보를 받는 중입니다')).toBeNull();
+    expect(screen.queryByRole('button', { name: '등록 코드 직접 입력' })).toBeNull();
   });
 
   /*
@@ -388,7 +418,7 @@ describe('기기 등록 화면', () => {
   it('읽은 뒤 기준정보를 받는 동안 그것을 말한다', async () => {
     const camera = stubCamera();
     renderWithProviders(<DeviceRegistrationScreen camera={camera} />, {
-      fetch: createStubFetch(registrationRoutes([worker])),
+      fetch: createStubFetch(heldRegistrationRoutes().routes),
     });
 
     await waitFor(() => expect(camera.opened()).toBe(1));
@@ -401,7 +431,7 @@ describe('기기 등록 화면', () => {
   it('기준정보를 받는 동안에는 등록되지 않았다고 말하지 않는다', async () => {
     const camera = stubCamera();
     renderWithProviders(<DeviceRegistrationScreen camera={camera} />, {
-      fetch: createStubFetch(registrationRoutes([worker])),
+      fetch: createStubFetch(heldRegistrationRoutes().routes),
     });
 
     await waitFor(() => expect(camera.opened()).toBe(1));

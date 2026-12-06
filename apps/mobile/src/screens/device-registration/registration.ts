@@ -21,12 +21,19 @@ export type RegistrationPhase =
   | 'receiving'
   | 'rejected'
   /** 서버가 받은 코드지만 모바일 기기용 단말이 아니다(POP 단말 등). */
-  | 'wrong-type';
+  | 'wrong-type'
+  /**
+   * 등록이 끝났다 — 「등록되었습니다 · 단말 코드」를 남기고 작업자의 [확인]을 기다린다(M-CO-01 §5-2,
+   * omf-all-around#437). [확인]을 누르면 등록 상태로 넘어가 사번 확인 화면이 선다.
+   */
+  | 'registered';
 
 export interface RegistrationFlow {
   phase: RegistrationPhase;
   terminal: RegisteredTerminal | null;
   retry: () => void;
+  /** 등록 완료를 보고 넘어간다 — `registered` 에서만 뜻이 있다. */
+  finish: () => void;
   submitCode: (value: string) => void;
   startCamera: () => void;
   showManualEntry: () => void;
@@ -51,6 +58,8 @@ export const useRegistrationFlow = ({ camera }: RegistrationFlowOptions = {}): R
   /** 등록 요청이 서버에 못 닿아 「연결 안 됨」이 됐다. 기기 연결이 끊겨 된 것과 가른다. */
   const unreachedRef = useRef(false);
   const closeRef = useRef<(() => Promise<void>) | null>(null);
+  /** 등록 완료를 본 작업자의 [확인] — 풀리면 등록 상태로 넘어간다. */
+  const acknowledgeRef = useRef<(() => void) | null>(null);
   const cameraRef = useRef<QrCamera | null>(null);
   cameraRef.current ??= camera ?? createMlkitQrCamera();
 
@@ -90,72 +99,95 @@ export const useRegistrationFlow = ({ camera }: RegistrationFlowOptions = {}): R
     );
   }, [stopCamera]);
 
-  const acceptCode = useCallback((input: string, manual: boolean) => {
-    if (busyRef.current) return;
-    if (manual) {
-      stopCamera();
-      setCameraEnabled(false);
-    }
+  const acceptCode = useCallback(
+    (input: string, manual: boolean) => {
+      if (busyRef.current) return;
+      if (manual) {
+        stopCamera();
+        setCameraEnabled(false);
+      }
 
-    const value = input.trim();
-    const claims = readTerminalClaims(value);
-    if (claims === null) {
-      // 다른 QR은 지나가지만, 사용자가 제출한 잘못된 코드는 명확히 알려 준다.
-      if (manual) setPhase('rejected');
-      return;
-    }
-    if (!online) {
-      setPhase('offline');
-      return;
-    }
-
-    busyRef.current = true;
-    stopCamera();
-    setTerminal(null);
-    setPhase('receiving');
-
-    void (async () => {
-      /*
-       * 보관·명부 수신·서버 확인보다 먼저 이 코드가 가리키는 단말을 묻는다. POP 단말의 코드를
-       * 받으면 여기서 멈춘다 — 뒤로 가면 서버가 POP 단말을 이 기기로 등록 완료 처리한다.
-       */
-      const verified = await verifyTerminalToken(client, claims.terminalId, value);
-      if (verified.terminalTypeCode !== MOBILE_TERMINAL_TYPE) {
-        busyRef.current = false;
-        setPhase('wrong-type');
+      const value = input.trim();
+      const claims = readTerminalClaims(value);
+      if (claims === null) {
+        // 다른 QR은 지나가지만, 사용자가 제출한 잘못된 코드는 명확히 알려 준다.
+        if (manual) setPhase('rejected');
+        return;
+      }
+      if (!online) {
+        setPhase('offline');
         return;
       }
 
-      await register(value, async () => {
-        if (claims.plantId === null) {
-          throw new Error('토큰에 공장이 없어 등록을 확인할 수 없습니다.');
+      busyRef.current = true;
+      stopCamera();
+      setTerminal(null);
+      setPhase('receiving');
+
+      void (async () => {
+        /*
+         * 보관·명부 수신·서버 확인보다 먼저 이 코드가 가리키는 단말을 묻는다. POP 단말의 코드를
+         * 받으면 여기서 멈춘다 — 뒤로 가면 서버가 POP 단말을 이 기기로 등록 완료 처리한다.
+         */
+        const verified = await verifyTerminalToken(client, claims.terminalId, value);
+        if (verified.terminalTypeCode !== MOBILE_TERMINAL_TYPE) {
+          busyRef.current = false;
+          setPhase('wrong-type');
+          return;
         }
 
-        // 쓰기 화면이 공장을 읽고, 사번 확인이 로컬 명부를 읽는다.
-        await rememberPlant(claims.plantId);
-        const entries = await fetchWorkerDirectory(client, claims.plantId);
-        await saveWorkerDirectory(entries);
-        await confirmTerminalRegistration(client, claims.terminalId);
-        setTerminal({
-          terminalId: claims.terminalId,
-          terminalCode: claims.terminalCode,
-          plantId: claims.plantId,
-        });
-      });
-    })().catch((error: unknown) => {
-      busyRef.current = false;
-      setTerminal(null);
-      const unreached = toApiError(error).kind === 'network';
-      unreachedRef.current = unreached;
-      setPhase(unreached ? 'offline' : 'rejected');
-    });
-  }, [client, online, register, stopCamera]);
+        await register(
+          value,
+          async () => {
+            if (claims.plantId === null) {
+              throw new Error('토큰에 공장이 없어 등록을 확인할 수 없습니다.');
+            }
 
-  const submitCode = useCallback((value: string) => {
-    acceptCode(value, true);
-  }, [acceptCode]);
+            // 쓰기 화면이 공장을 읽고, 사번 확인이 로컬 명부를 읽는다.
+            await rememberPlant(claims.plantId);
+            const entries = await fetchWorkerDirectory(client, claims.plantId);
+            await saveWorkerDirectory(entries);
+            await confirmTerminalRegistration(client, claims.terminalId);
+            setTerminal({
+              terminalId: claims.terminalId,
+              terminalCode: claims.terminalCode,
+              plantId: claims.plantId,
+            });
+          },
+          () =>
+            new Promise<void>((resolve) => {
+              acknowledgeRef.current = resolve;
+              setPhase('registered');
+            }),
+        );
+      })().catch((error: unknown) => {
+        busyRef.current = false;
+        setTerminal(null);
+        const unreached = toApiError(error).kind === 'network';
+        unreachedRef.current = unreached;
+        setPhase(unreached ? 'offline' : 'rejected');
+      });
+    },
+    [client, online, register, stopCamera],
+  );
+
+  const finish = useCallback(() => {
+    const acknowledge = acknowledgeRef.current;
+    acknowledgeRef.current = null;
+    acknowledge?.();
+  }, []);
+
+  const submitCode = useCallback(
+    (value: string) => {
+      acceptCode(value, true);
+    },
+    [acceptCode],
+  );
 
   useEffect(() => {
+    /* 등록이 끝나 [확인]을 기다리는 중이면 연결이 끊겨도 그 표시를 걷지 않는다 — 더 보낼 것이 없다. */
+    if (acknowledgeRef.current !== null) return;
+
     if (!online) {
       stopCamera();
       setPhase('offline');
@@ -226,5 +258,14 @@ export const useRegistrationFlow = ({ camera }: RegistrationFlowOptions = {}): R
     setPhase('preparing');
   }, [cameraEnabled, online, phase, reachable]);
 
-  return { phase, terminal, retry, submitCode, startCamera, showManualEntry, cameraEnabled };
+  return {
+    phase,
+    terminal,
+    retry,
+    finish,
+    submitCode,
+    startCamera,
+    showManualEntry,
+    cameraEnabled,
+  };
 };
