@@ -5,3 +5,31 @@
 .dispatch-delivery-filter > .filter-bar {
   margin-bottom: 0;
 }
+
+/*
+ * 처리 결과 목록 — 열 폭의 합이 목록 칸보다 넓으면 줄이지 않고 표 안에서 옆으로 구른다(omf-all-around#424).
+ * 공용 표 규칙(`.inspection-queue-table table` · 최소 폭 0)보다 무겁게, 정한 칸 폭의 합 + 이벤트 열(남는 폭을 맡는 열) 몫.
+ */
+.inspection-queue-table.dispatch-history-table table {
+  min-width: max(var(--col-floor, 0px), var(--col-fixed, 0px) + 160px);
+}
+
+/* 결과 칩 — 칸이 좁아지면 글자 중간에서 잘리지 않고 말줄임으로 끝난다(#424). */
+.dispatch-result-chip {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.dispatch-result-chip > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.dispatch-result-chip > * > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
