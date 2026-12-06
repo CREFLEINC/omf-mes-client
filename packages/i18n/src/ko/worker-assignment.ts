@@ -19,7 +19,12 @@ export const workerAssignment = {
    */
   registration: {
     title: '단말 등록',
-    guide: '관리 웹에서 발급받은 단말 토큰을 입력해 주세요.',
+    /**
+     * 입력 단계 안내 — 두 길(스캐너로 QR · [직접 입력]으로 붙여넣기)을 함께 말한다. 토큰이 길어 손으로 칠 수 없다
+     * (omf-all-around#432). 낱말은 이 화면의 「단말 토큰」 그대로(이름 통일은 따로 결정).
+     */
+    guide:
+      '관리 웹에서 발급받은 단말 토큰 QR을 스캐너로 읽거나, [직접 입력]을 눌러 복사한 단말 토큰을 붙여넣어 주세요.',
     tokenLabel: '단말 토큰',
     paste: '붙여넣기',
     /** 토큰 칸 비우기 — 다른 POP 화면과 같은 이름(#295 로그인 시안). */
@@ -43,6 +48,8 @@ export const workerAssignment = {
     equipment: '설비',
     /** 이 단말에 연결된 공정(omf-all-around#288). 받지 못하면 없음 표시를 낸다. */
     process: '공정',
+    /** 이 단말의 창고(omf-all-around#432). */
+    warehouse: '창고',
     processUnknown: '확인하지 못함',
     unassigned: '미지정',
     /** 보관 뒤 — 서버 등록 완료 확인과 공정 목록을 받는 동안. */

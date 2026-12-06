@@ -6,7 +6,8 @@ import type { Translated } from './translated';
 export const workerAssignment: Translated<typeof ko.workerAssignment> = {
   registration: {
     title: 'Đăng ký máy trạm',
-    guide: 'Hãy nhập token máy trạm được cấp từ Web quản trị.',
+    guide:
+      'Hãy quét mã QR token máy trạm được cấp từ Web quản trị bằng máy quét, hoặc bấm [Nhập tay] rồi dán token máy trạm đã sao chép.',
     tokenLabel: 'Token máy trạm',
     paste: 'Dán',
     clear: 'Xóa nhập',
@@ -20,6 +21,7 @@ export const workerAssignment: Translated<typeof ko.workerAssignment> = {
     terminalCode: 'Mã máy trạm',
     equipment: 'Thiết bị',
     process: 'Công đoạn',
+    warehouse: 'Kho',
     processUnknown: 'Không kiểm tra được',
     unassigned: 'Chưa chỉ định',
     preparing: 'Đang kiểm tra đăng ký máy trạm và chuẩn bị công việc…',

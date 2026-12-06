@@ -1,6 +1,6 @@
-import { messages } from '@omf-mes/i18n';
+import { messages, named } from '@omf-mes/i18n';
 
-import type { VerifiedTerminal } from '../../../patterns/pop-registration';
+import type { VerifiedTerminal, VerifiedWarehouse } from '../../../patterns/pop-registration';
 
 /**
  * 단말 등록이 확인해 준 설비·공정을 화면 글자로 — 등록 확인 단계와 사번 입력 화면의 정보 띠가
@@ -18,3 +18,11 @@ export const equipmentText = (terminal: VerifiedTerminal): string =>
 /** 받지 못했으면(`null`) 「확인하지 못함」, 빈 목록이면 「미지정」. */
 export const processText = (names: readonly string[] | null): string =>
   names === null ? t.processUnknown : names.length === 0 ? t.unassigned : names.join(', ');
+
+/** 창고 — 「이름 (코드)」(머리 줄 창고 칩과 같은 표기). 없으면 미지정, 받지 못했으면 「확인하지 못함」. */
+export const warehouseText = (warehouse: VerifiedWarehouse | null): string =>
+  warehouse === null || warehouse.kind === 'unknown'
+    ? t.processUnknown
+    : warehouse.kind === 'unset'
+      ? t.unassigned
+      : named(warehouse.name, warehouse.code);

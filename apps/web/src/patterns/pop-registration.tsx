@@ -146,7 +146,18 @@ export interface RegistrationState {
    *    받지 못하면 `null` 이고, 확인은 그대로 진행된다.
    */
   verifiedProcessNames: readonly string[] | null;
+  /**
+   * 확인 단계에서 보이는 이 단말의 창고(omf-all-around#432). `verified` 에서만 값이 있다.
+   * 머리 줄 창고 칩(`pop-terminal-warehouse`)과 같은 목록에서 찾는다 — 후보 토큰이 열려 있을 때 읽어야 해서
+   * 공정 이름과 함께 검증 안에서 받는다.
+   *
+   * ⛔ 보여 주기만 한다. `unset` 은 단말에 창고가 없음, `unknown` 은 받지 못함 — 확인은 그대로 진행된다.
+   */
+  verifiedWarehouse: VerifiedWarehouse | null;
 }
+
+export type VerifiedWarehouse =
+  { kind: 'unset' } | { kind: 'unknown' } | { kind: 'set'; code: string; name: string | null };
 
 export interface PopRegistration extends RegistrationState {
   /**
@@ -178,6 +189,7 @@ const INITIAL: RegistrationState = {
   terminal: null,
   processes: null,
   verifiedProcessNames: null,
+  verifiedWarehouse: null,
 };
 
 /**
@@ -299,6 +311,24 @@ const fetchTerminal = (client: Client, terminalId: number): Promise<VerifiedTerm
     warehouseId: data.warehouseId ?? null,
   }));
 
+/**
+ * 확인 단계에 보일 창고 — 단말 공장의 사용 중 창고 목록에서 찾는다(머리 줄 창고 칩과 같은 조회 · 단말 읽기 범위).
+ * 받지 못하거나 목록에 없으면 `unknown` — 확인을 실패로 돌리지 않는다.
+ */
+const fetchWarehouse = (client: Client, warehouseId: number | null): Promise<VerifiedWarehouse> =>
+  warehouseId === null
+    ? Promise.resolve({ kind: 'unset' })
+    : runRequest(() =>
+        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } } }),
+      )
+        .then((data): VerifiedWarehouse => {
+          const found = data.items.find((item) => item.warehouseId === warehouseId);
+          return found === undefined
+            ? { kind: 'unknown' }
+            : { kind: 'set', code: found.warehouseCode, name: found.warehouseName };
+        })
+        .catch((): VerifiedWarehouse => ({ kind: 'unknown' }));
+
 const fetchProcesses = (client: Client, terminalId: number): Promise<TerminalProcessRow[]> =>
   runRequest(() =>
     client.GET('/mdm/terminals/{terminalId}/processes', { params: { path: { terminalId } } }),
@@ -383,6 +413,7 @@ export const PopRegistrationProvider = ({ children }: { children: ReactNode }) =
           terminal,
           processes,
           verifiedProcessNames: null,
+          verifiedWarehouse: null,
         });
       } catch {
         /* ⛔ 준비 실패를 등록 실패로 되돌리지 않는다 — 토큰은 이미 확인됐다. */
@@ -456,8 +487,16 @@ export const PopRegistrationProvider = ({ children }: { children: ReactNode }) =
           .then((rows) => rows.map((row) => row.processName ?? String(row.processId)))
           .catch(() => null);
 
+        const verifiedWarehouse = await fetchWarehouse(client, terminal.warehouseId ?? null);
+
         setApproved(trimmed);
-        setState({ ...INITIAL, phase: 'verified', terminal, verifiedProcessNames });
+        setState({
+          ...INITIAL,
+          phase: 'verified',
+          terminal,
+          verifiedProcessNames,
+          verifiedWarehouse,
+        });
       } catch (error) {
         const failure = failureOf(error);
 
