@@ -10,22 +10,22 @@ const cell = (key: string, size?: DetailHeadCell['size']): DetailHeadCell => ({
 });
 
 describe('headSpans — 머리 격자 표 칸 폭(빈칸 없이)', () => {
-  /* IQC 상세(사용자 결정 2026-12-06 시안 D) — 입하 LOT · 품목코드 · 공급사 · 품목명 · 검사 수량 · 검사 기준. */
+  /* IQC 상세(사용자 지시 2026-12-06 「중요도 순」) — 품목코드 · 품목명 · 공급사 · 검사 수량 · 입하 LOT · 검사 기준. */
   const iqc = [
-    cell('inboundLot'),
     cell('itemCode'),
-    cell('supplier'),
     cell('itemName', 'wide'),
+    cell('supplier'),
     cell('qty'),
+    cell('inboundLot'),
     cell('plan', 'row'),
   ];
 
   it('세 짝이면 줄마다 꽉 찬다 — 늘리는 칸이 없다', () => {
-    expect(headSpans(iqc, 3)).toEqual([1, 1, 1, 2, 1, 3]);
+    expect(headSpans(iqc, 3)).toEqual([1, 2, 1, 1, 1, 3]);
   });
 
-  it('두 짝이면 검사 수량이 품목명 앞 빈자리로 올라가 늘리는 칸이 없다', () => {
-    expect(headSpans(iqc, 2)).toEqual([1, 1, 1, 2, 1, 2]);
+  it('두 짝이면 공급사가 품목명 앞 빈자리로 올라가 늘리는 칸이 없다', () => {
+    expect(headSpans(iqc, 2)).toEqual([1, 2, 1, 1, 1, 2]);
   });
 
   it('끝내 남은 자리는 그 줄 마지막 칸이 메운다', () => {

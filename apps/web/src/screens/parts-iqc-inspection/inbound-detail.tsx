@@ -35,7 +35,6 @@ import {
 import { InboundHistory } from './inbound-history';
 import { LotNo } from './lot-match-field';
 import { ResultDrawer, type ResultDrawerProps } from './result-drawer';
-import { SupersededNotes } from './lot-judgment-list';
 import { lotJudgmentsOf } from './lot-judgment';
 import { ResultList, judgmentStatus, judgmentText } from './result-list';
 import { SplitLotsDialog } from './split-lots-dialog';
@@ -103,6 +102,11 @@ export interface InboundDetailProps {
   onResultClosed?: () => void;
   /** 판정 확정이 끝난 뒤 — OA 가 결과 창에서 골라 둔 검사 수준을 이때 저장한다(확정해야 저장 · omf-all-around#290). */
   onConfirmed?: () => void;
+  /**
+   * 검사 결과 탭에서 최종 결과 한 건의 입력 값(항목별 측정값 · 불량 · 비고) — 검사 기준 항목을 읽어 둔 상세가 그린다(사용자 지시
+   * 2026-12-06 「검사 결과 탭에서 입력 값을 볼 수 있어야」). 주지 않으면 결과 표만.
+   */
+  renderValues?: (result: InspectionResultSummaryForward) => ReactNode;
 }
 
 /**
@@ -124,6 +128,7 @@ export const InboundDetail = ({
   scanOpen = null,
   onResultClosed,
   onConfirmed,
+  renderValues,
 }: InboundDetailProps) => {
   const { client } = useApiClient();
   const toast = useToast();
@@ -244,6 +249,16 @@ export const InboundDetail = ({
   const lotJudgments = lotJudgmentsOf(inspection);
   const lotJudgmentOf = (lotId: number) =>
     lotJudgments.find((each) => each.lotId === lotId && each.resultSeqNo !== null) ?? null;
+  /*
+   * 최종 결과 — 어느 자재 관리 LOT 의 판정이 된(그 LOT 을 매칭한 결과 중 회차가 가장 큰) 결과만. 검사 결과 탭은 이것만 보인다(사용자
+   * 지시 2026-12-06 「검사 결과에서는 최종 결과만」). 재검으로 덮인 앞 회차는 작업 이력 탭에 남는다.
+   */
+  const finalResults = results.filter(
+    (result) =>
+      /* 매칭한 LOT 이 없는 결과(옛 자료)는 덮일 것이 없어 그대로 둔다. */
+      result.matchedLotIds.length === 0 ||
+      lotJudgments.some((each) => each.resultId === result.inspectionResultId),
+  );
 
   const lotColumns: Column<InspectionLotForward>[] = [
     /* 시안(사용자 지시 2026-11-16 · #274) — 품질 상태는 글자만(자물쇠 없음). 패키징은 있을 때만. */
@@ -276,7 +291,6 @@ export const InboundDetail = ({
           <Chip size="sm" status={lotStatusTone(row.statusCode)}>
             {(t.lotStatus as Record<string, string | undefined>)[row.statusCode] ?? row.statusCode}
           </Chip>
-          {row.goodsReceived ? <Chip size="sm">{t.goodsReceived}</Chip> : null}
         </span>
       ),
     },
@@ -339,7 +353,7 @@ export const InboundDetail = ({
             : []),
         ]
       : [
-          t.band.results(results.length),
+          t.band.results(finalResults.length),
           ...(latest === null
             ? []
             : [t.band.latest(latest.seqNo, judgmentText(latest.overallJudgmentCode))]),
@@ -376,41 +390,43 @@ export const InboundDetail = ({
             {item}
           </span>
         ))}
-        <span className={`iqc-verdict-band-end${confirmed ? ' is-note' : ''}`}>
-          {confirmed ? (
-            code === 'REJECTED' ? (
-              t.band.rejectedNext
-            ) : code === 'HELD' ? (
-              t.band.heldNext
+        {/* 합격 확정 뒤에는 끝 글이 없다 — 「입고할 수 있습니다」는 뺐다(사용자 지시 2026-12-06). */}
+        {confirmed && code !== 'REJECTED' && code !== 'HELD' ? null : (
+          <span className={`iqc-verdict-band-end${confirmed ? ' is-note' : ''}`}>
+            {confirmed ? (
+              code === 'REJECTED' ? (
+                t.band.rejectedNext
+              ) : (
+                t.band.heldNext
+              )
             ) : (
-              t.band.acceptedNext
-            )
-          ) : (
-            <Button
-              size="md"
-              leadingIcon={<Icon name="add" size={18} aria-hidden />}
-              onClick={() => setDrawer({ editing: null })}
-            >
-              {tr.add}
-            </Button>
-          )}
-        </span>
+              <Button
+                size="md"
+                leadingIcon={<Icon name="add" size={18} aria-hidden />}
+                onClick={() => setDrawer({ editing: null })}
+              >
+                {tr.add}
+              </Button>
+            )}
+          </span>
+        )}
       </div>
     );
   })();
 
   const splitLock = lots.length < 2 ? ts.lockedSingle : null;
   /*
-   * 머리 격자 표 — 무엇을 검사했는지만(사용자 결정 2026-12-06 시안 D). 상태 · 종합 판정은 판정 띠로, 검사 의뢰 번호 · 입하 일시 ·
-   * 의뢰 일시는 뺐다(의뢰 생성 시각은 작업 이력 탭에 있다). 세 짝 폭: 입하 LOT · 품목코드 · 공급사 / 품목명 · 검사 수량 / 검사 기준,
-   * 두 짝 폭: 입하 LOT · 품목코드 / 공급사 · 검사 수량 / 품목명 / 검사 기준(검사 수량이 품목명 앞 빈자리로 올라간다).
+   * 머리 격자 표 — 무엇을 검사했는지만(사용자 결정 2026-12-06 시안 D), 중요한 것부터(같은 날 사용자 지시 「중요도 순으로」): 무슨
+   * 품목을 · 어디서 · 몇 개 · 어느 입하 LOT 으로, 끝에 검사 기준. 상태 · 종합 판정은 판정 띠로, 검사 의뢰 번호 · 입하 일시 · 의뢰
+   * 일시는 뺐다(의뢰 생성 시각은 작업 이력 탭에 있다). 세 짝 폭: 품목코드 · 품목명 / 공급사 · 검사 수량 · 입하 LOT / 검사 기준,
+   * 두 짝 폭: 품목코드 · 공급사 / 품목명 / 검사 수량 · 입하 LOT / 검사 기준(공급사가 품목명 앞 빈자리로 올라간다).
    */
   const headCells: DetailHeadCell[] = [
-    { key: 'inboundLot', label: t.facts.inboundLot, value: inboundLotNo },
     { key: 'itemCode', label: t.facts.itemCode, value: itemParts?.code ?? '-', code: true },
-    { key: 'supplier', label: t.facts.supplier, value: inspection.supplierName ?? '-' },
     { key: 'itemName', label: t.facts.itemName, value: itemParts?.name ?? '-', size: 'wide' },
+    { key: 'supplier', label: t.facts.supplier, value: inspection.supplierName ?? '-' },
     { key: 'qty', label: t.facts.inspectedQty, value: qty(inspection.targetQty) },
+    { key: 'inboundLot', label: t.facts.inboundLot, value: inboundLotNo },
     ...(inspection.splitFromInboundLotNo == null
       ? []
       : [
@@ -465,8 +481,9 @@ export const InboundDetail = ({
             content:
               tab === 'detail' ? (
                 <div className="parts-iqc-detail-body iqc-inbound-detail">
-                  <DetailHead label={t.summaryLabel} cells={headCells} />
+                  {/* 결론(판정 띠)이 맨 위, 그 아래 무엇을 검사했는지(사용자 지시 2026-12-06 「중요도 순으로」). */}
                   {band}
+                  <DetailHead label={t.summaryLabel} cells={headCells} />
 
                   {/*
                    * 구획 — 테두리 상자 없이 제목 줄(제목 · 건수)과 표만(입하/입고 작업 기록 상세와 같다, 사용자 지시 2026-12-06).
@@ -537,14 +554,14 @@ export const InboundDetail = ({
           {
             value: 'results',
             label: tr.title,
-            badge: tabBadge(results.length),
+            badge: tabBadge(finalResults.length),
             content:
               tab === 'results' ? (
                 <div className="parts-iqc-detail-body iqc-inbound-detail">
-                  <section className="detail-section" aria-label={tr.heading(results.length)}>
+                  <section className="detail-section" aria-label={tr.heading(finalResults.length)}>
                     <div className="detail-section-head">
                       <h3>{tr.title}</h3>
-                      <span className="detail-section-count">{tr.count(results.length)}</span>
+                      <span className="detail-section-count">{tr.count(finalResults.length)}</span>
                       {/* 확정 뒤에는 단추만 감춘다 — 확정은 판정 띠가 알린다(omf-all-around#286). */}
                       {confirmed ? null : (
                         <span className="detail-section-end">
@@ -581,9 +598,9 @@ export const InboundDetail = ({
                         </span>
                       </AlertBanner>
                     )}
-                    {/* 확정 일시 · 「확정」 칸은 뺐다 — 판정 띠가 말한다(시안 D). */}
+                    {/* 확정 일시 · 「확정」 칸은 뺐다 — 판정 띠가 말한다(시안 D). 줄은 최종 결과만. */}
                     <ResultList
-                      results={results}
+                      results={finalResults}
                       lots={lots}
                       uomCode={uomCode}
                       locked={confirmed}
@@ -597,8 +614,19 @@ export const InboundDetail = ({
                         setDeleting(result);
                       }}
                     />
-                    {/* 재검으로 판정이 바뀐 LOT 은 결과 표 아래 한 줄씩(「LOT 0001: 1회차 불합격 → 2회차 합격(사유)」). */}
-                    <SupersededNotes judgments={lotJudgments} results={results} />
+                    {/*
+                     * 재검으로 판정이 바뀐 LOT 줄(「LOT 0001: 1회차 불합격 → 2회차 합격」)은 뺐다 — 최종 결과만(사용자 지시
+                     * 2026-12-06). 표 아래에 최종 결과마다 입력 값(항목별 측정값 · 불량 · 비고)을 둔다.
+                     */}
+                    {renderValues === undefined
+                      ? null
+                      : [...finalResults]
+                          .sort((a, b) => a.seqNo - b.seqNo)
+                          .map((result) => (
+                            <div key={result.inspectionResultId} className="iqc-inbound-values">
+                              {renderValues(result)}
+                            </div>
+                          ))}
                   </section>
                 </div>
               ) : null,

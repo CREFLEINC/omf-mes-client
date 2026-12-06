@@ -79,7 +79,7 @@ import { useItemNames, useLotNumbers } from '../iqc-inspection/reference-lookup'
 import { sampleQtyOf } from '../iqc-inspection/sample-qty';
 import { latestRound } from '../iqc-inspection/types';
 import { WorkerConnectDialog } from '../iqc-inspection/worker-connect-dialog';
-import { InspectionHistory } from './history';
+import { InspectionHistory, ResultValues } from './history';
 import { InboundDetail, type InboundDetailProps } from './inbound-detail';
 import { splitRuleErrors } from './lot-judgment';
 import { iqcInboundKeys, useInboundFourM, useInboundInspection } from './inbound-queries';
@@ -510,6 +510,16 @@ export const InspectionDetail = ({
           scanOpen={scanOpen}
           onResultClosed={onResultClosed}
           onConfirmed={savePendingLevel}
+          renderValues={(result) => (
+            <ResultValues
+              inspectionResultId={result.inspectionResultId}
+              uomId={detail.data.uomId}
+              specs={[...(specs.data ?? [])].sort((a, b) => a.sequenceNo - b.sequenceNo)}
+              defectCodes={(defectCodes.data ?? []) as DefectCode[]}
+              caption={messages.iqcInboundLot.results.valuesCaption(result.seqNo)}
+              emptyNote={messages.iqcInboundLot.results.noValues}
+            />
+          )}
         />
         {inboundPlanOpen && version.data !== undefined && specs.data !== undefined && (
           <PlanDialog

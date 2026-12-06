@@ -1,14 +1,17 @@
 import { Chip, EmptyState, Icon, type Column } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 
+import { useApiClient } from '../../patterns/api-context';
 import { useClientPage } from '../../patterns/client-page';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { useColumnWidths } from '../../patterns/column-resize';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import { runRequest } from '../../patterns/request';
 import { useDraftRejectionRecords, useMeasurements } from '../iqc-inspection/queries';
 import { useUomLookup, withUom } from '../iqc-inspection/uom-lookup';
 import { specLines } from './measurement-table';
@@ -233,18 +236,28 @@ const HistorySpec = ({
   );
 };
 
-const RoundDetail = ({
+/**
+ * 한 회차(결과)의 입력 값 — 항목별 측정값 · 판정, 불량 유형, 비고. 읽기 전용이다. 작업 이력의 펼친 줄과 새 흐름 검사 결과 탭(사용자
+ * 지시 2026-12-06 「검사 결과 탭에서 입력 값을 볼 수 있어야」)이 같이 쓴다.
+ */
+export const RoundDetail = ({
   inspectionResultId,
   remarks,
   uomId,
   specs,
   defectCodes,
+  caption = tm.caption,
+  emptyNote,
 }: {
   inspectionResultId: number;
   remarks: string | null;
   uomId: number;
-  specs: ItemSpec[];
+  specs: readonly ItemSpec[];
   defectCodes: HistoryProps['defectCodes'];
+  /** 측정 표 제목 — 기본 「검사 항목별 결과」. */
+  caption?: string;
+  /** 측정값이 없을 때 한 줄 안내 — 주지 않으면 작업 이력의 빈 화면(아이콘 · 제목 · 안내). */
+  emptyNote?: string;
 }) => {
   const uoms = useUomLookup();
   const measurements = useMeasurements(inspectionResultId);
@@ -269,7 +282,9 @@ const RoundDetail = ({
 
   return (
     <div className="parts-iqc-history-body">
-      {itemIds.length === 0 ? (
+      {itemIds.length === 0 && emptyNote !== undefined ? (
+        <p className="field-note">{emptyNote}</p>
+      ) : itemIds.length === 0 ? (
         <EmptyState
           size="sm"
           icon={<Icon name="assignment" size={32} />}
@@ -278,7 +293,7 @@ const RoundDetail = ({
         />
       ) : (
         <>
-          <h4 className="parts-iqc-history-heading">{tm.caption}</h4>
+          <h4 className="parts-iqc-history-heading">{caption}</h4>
           <div className="parts-iqc-grid-scroll">
             <table className="parts-iqc-grid">
               <thead>
@@ -379,5 +394,33 @@ const RoundDetail = ({
         </p>
       )}
     </div>
+  );
+};
+
+/**
+ * 새 흐름 결과 한 건의 입력 값 — 비고는 결과 요약에 없어 결과를 한 번 더 읽는다(결과 입력 창과 같은 캐시). 측정값 · 불량은
+ * `RoundDetail` 이 읽는다.
+ */
+export const ResultValues = ({
+  inspectionResultId,
+  ...rest
+}: Omit<Parameters<typeof RoundDetail>[0], 'remarks'>) => {
+  const { client } = useApiClient();
+  const full = useQuery({
+    queryKey: ['iqc-inbound-lot', 'result', inspectionResultId] as const,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/quality/inspection-results/{inspectionResultId}', {
+          params: { path: { inspectionResultId } },
+        }),
+      ),
+  });
+
+  return (
+    <RoundDetail
+      inspectionResultId={inspectionResultId}
+      remarks={full.data?.remarks ?? null}
+      {...rest}
+    />
   );
 };

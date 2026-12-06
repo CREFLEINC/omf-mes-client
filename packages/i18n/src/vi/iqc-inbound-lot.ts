@@ -57,7 +57,6 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
       DEFECTIVE: 'Lỗi',
       SUSPECT_HOLD: 'Nghi ngờ · tạm giữ',
     },
-    goodsReceived: 'Hoàn tất nhập kho',
     appliedSeq: (seqNo: number) => `Lần ${seqNo}`,
     banner: {
       acceptedTitle: 'Xác nhận kiểm tra đạt',
@@ -79,7 +78,6 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
       applied: (seqNo: number) => `Áp dụng lần ${seqNo}`,
       inspector: (name: string) => `Người kiểm tra ${name}`,
       nonconformance: (ncNo: string) => `Không phù hợp ${ncNo}`,
-      acceptedNext: 'Có thể nhập kho',
       rejectedNext: 'Hãy tiếp tục xử lý ở tab xử lý không phù hợp',
       heldNext: 'Để kiểm tra lại, hãy sửa đánh giá rồi thêm kết quả kiểm tra',
       results: (count: number) =>
@@ -131,18 +129,8 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
       cancel: 'Hủy',
       confirm: 'Kiểm tra thêm',
     },
-    lotJudgments: {
-      heading: 'Thay đổi đánh giá theo LOT',
-      superseded: (
-        lotTail: string,
-        beforeSeq: number,
-        before: string,
-        afterSeq: number,
-        after: string,
-        reason: string | null,
-      ) =>
-        `LOT ${lotTail}: kết quả ${beforeSeq} ${before} → kết quả ${afterSeq} ${after}${reason === null ? '' : ` (${reason})`}`,
-    },
+    valuesCaption: (seqNo: number) => `Giá trị nhập lần ${seqNo}`,
+    noValues: 'Chưa nhập giá trị đo.',
     reason: (name: string) => `Lý do kiểm tra lại: ${name}`,
   },
   drawer: {

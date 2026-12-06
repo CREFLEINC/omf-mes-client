@@ -80,7 +80,6 @@ export const iqcInboundLot = {
       DEFECTIVE: '불량',
       SUSPECT_HOLD: '의심 보류',
     },
-    goodsReceived: '입고 완료',
     /* 「결과 n」 → 「n회차」(사용자 지시 2026-11-16 · omf-all-around#274) — 이 파일의 결과 한 건 표기 모두. */
     appliedSeq: (seqNo: number) => `${seqNo}회차`,
     banner: {
@@ -108,7 +107,6 @@ export const iqcInboundLot = {
       applied: (seqNo: number) => `${seqNo}회차 적용`,
       inspector: (name: string) => `검사자 ${name}`,
       nonconformance: (ncNo: string) => `부적합 ${ncNo}`,
-      acceptedNext: '입고할 수 있습니다',
       rejectedNext: '부적합 처분 탭에서 후속 처분을 진행하세요',
       heldNext: '다시 검사하려면 판정 수정 후 검사 결과를 추가하세요',
       results: (count: number) => (count === 0 ? '검사 결과 없음' : `검사 결과 ${count}건`),
@@ -167,21 +165,9 @@ export const iqcInboundLot = {
       cancel: '취소',
       confirm: '추가 검사',
     },
-    /** 자재 관리 LOT 별 판정(FR-023 · 2026-11-12). */
-    lotJudgments: {
-      /* 상자 · 안내 문구(사용자 시안 2026-11-16 · omf-all-around#274). 「최신」은 순번이 가장 큰(마지막으로 등록한) 결과다. */
-      heading: 'LOT별 판정 변경',
-      /** 「LOT 0001: 결과 1 불합격 → 결과 2 합격(사유)」 */
-      superseded: (
-        lotTail: string,
-        beforeSeq: number,
-        before: string,
-        afterSeq: number,
-        after: string,
-        reason: string | null,
-      ) =>
-        `LOT ${lotTail}: ${beforeSeq}회차 ${before} → ${afterSeq}회차 ${after}${reason === null ? '' : `(${reason})`}`,
-    },
+    /** 최종 결과의 입력 값 — 결과 표 아래 결과마다(사용자 지시 2026-12-06 「검사 결과 탭에서 입력 값을 볼 수 있어야」). */
+    valuesCaption: (seqNo: number) => `${seqNo}회차 입력 값`,
+    noValues: '입력한 측정값이 없습니다.',
     /** 결과 행의 재검 사유. */
     reason: (name: string) => `재검 사유: ${name}`,
   },

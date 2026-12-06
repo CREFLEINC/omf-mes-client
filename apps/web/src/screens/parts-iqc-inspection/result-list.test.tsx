@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { InboundDetail } from './inbound-detail';
+import { InboundDetail, type InboundDetailProps } from './inbound-detail';
 import type { InboundInspection } from './inbound-queries';
 
 /**
@@ -84,7 +84,11 @@ const inspection = (over: Partial<InboundInspection> = {}): InboundInspection =>
     ...over,
   }) as InboundInspection;
 
-const mount = (data: InboundInspection, events: unknown[] = []) => {
+const mount = (
+  data: InboundInspection,
+  events: unknown[] = [],
+  extra: Pick<InboundDetailProps, 'renderValues'> = {},
+) => {
   const sent: { method: string; path: string; headers: Headers }[] = [];
   const fetch = createStubFetch([
     {
@@ -132,6 +136,7 @@ const mount = (data: InboundInspection, events: unknown[] = []) => {
             <p>양식 자리</p>
           </div>
         )}
+        {...extra}
       />
     </SessionProvider>,
     {
@@ -314,14 +319,22 @@ describe('W-01-01 새 흐름 결과 목록', () => {
         previewJudgmentCode: 'ACCEPTED',
         confirmedByName: '합성 확정자',
         results: [result(1, 'ACCEPTED', [1])],
+        lots: [{ ...lot(1, 'NORMAL'), goodsReceived: true }, lot(2), lot(3)],
       }),
     );
 
-    /* 판정 띠 — 판정 · 적용 회차 · 다음 할 일(사용자 결정 2026-12-06 시안 D). 종전 머리 상태 · 종합 판정 칸과 배너는 없다. */
+    /*
+     * 판정 띠 — 판정 · 적용 회차(사용자 결정 2026-12-06 시안 D). 종전 머리 상태 · 종합 판정 칸과 배너는 없다. 합격 뒤
+     * 「입고할 수 있습니다」는 뺐다(같은 날 사용자 지시).
+     */
     const band = await screen.findByRole('group', { name: t.detail.band.label });
     expect(band).toHaveTextContent(t.detail.band.accepted);
     expect(band).toHaveTextContent(t.detail.band.applied(1));
-    expect(band).toHaveTextContent(t.detail.band.acceptedNext);
+    expect(band).not.toHaveTextContent('입고할 수 있습니다');
+    /* LOT 표 품질 상태에 「입고 완료」는 없다(사용자 지시 2026-12-06). */
+    const lots = screen.getByRole('table', { name: t.detail.lotsHeading(3) });
+    expect(within(lots).getByText(t.detail.lotStatus.NORMAL)).toBeInTheDocument();
+    expect(within(lots).queryByText('입고 완료')).toBeNull();
     expect(screen.queryByText(t.detail.banner.acceptedTitle)).toBeNull();
     expect(screen.queryByRole('button', { name: t.results.add })).toBeNull();
     /* 확정 뒤에는 분리할 수 없어 단추째 감춘다(종전 꺼진 단추 + 까닭). */
@@ -408,16 +421,13 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(rows[1]).toHaveTextContent(`불합격${t.detail.appliedSeq(1)}`);
     /* 매칭한 결과가 없는 LOT 0003 은 「미판정」 · 「없음」(#274). */
     expect(rows[2]).toHaveTextContent(`${t.detail.noJudgment}${t.detail.appliedNone}`);
-    /* 판정이 바뀐 LOT 만 결과 표 아래 한 줄 — 0001 하나(검사 결과 탭 · 시안 D). */
+    /*
+     * 1회차는 LOT 0002 의 판정이라 최종 결과로 남는다. 「LOT 0001: 1회차 불합격 → 2회차 합격」 줄은 뺐다(사용자 지시
+     * 2026-12-06).
+     */
     await openResultsTab(user);
-    const notes = await screen.findByRole('list', { name: t.results.lotJudgments.heading });
-    const items = within(notes).getAllByRole('listitem');
-    expect(items).toHaveLength(1);
-    expect(items[0]).toHaveTextContent(
-      t.results.lotJudgments.superseded('0001', 1, '불합격', 2, '합격', '합성 재측정'),
-    );
-
-    const table = screen.getByRole('table', { name: t.results.heading(2) });
+    const table = await screen.findByRole('table', { name: t.results.heading(2) });
+    expect(screen.queryByText(/→/u)).toBeNull();
     expect(within(table).getAllByRole('row')[2]).toHaveTextContent(t.results.reason('합성 재측정'));
   });
 
@@ -457,15 +467,16 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(lots).not.toHaveTextContent('null');
     expect(rows[1]).toHaveTextContent(`${t.detail.noJudgment}${t.detail.appliedNone}`);
     expect(rows[2]).toHaveTextContent(`${t.detail.noJudgment}${t.detail.appliedNone}`);
-    expect(screen.queryByRole('list', { name: t.results.lotJudgments.heading })).toBeNull();
+    expect(screen.queryByText(/→/u)).toBeNull();
   });
 
-  it('US3-8 서버가 lotJudgments 를 아직 주지 않으면 결과 목록으로 같은 규칙을 계산해 보인다', async () => {
+  it('최종 결과만 — 모든 LOT 에서 덮인 앞 회차는 검사 결과 탭에 없고, 최종 결과마다 입력 값을 그린다(사용자 지시 2026-12-06)', async () => {
     const user = userEvent.setup();
+    const drawn: number[] = [];
     mount(
       inspection({
         results: [
-          result(1, 'REJECTED', [1, 2]),
+          result(1, 'REJECTED', [1]),
           {
             ...result(2, 'ACCEPTED', [1]),
             reinspectionReasonCode: 'TST-REMEASURE',
@@ -473,14 +484,24 @@ describe('W-01-01 새 흐름 결과 목록', () => {
           },
         ],
       }),
+      [],
+      {
+        renderValues: (each) => {
+          drawn.push(each.seqNo);
+          return <p>{`입력 값 자리 ${String(each.seqNo)}`}</p>;
+        },
+      },
     );
 
+    expect(await screen.findByRole('tab', { name: /^검사 결과/u })).toHaveTextContent('1');
     await openResultsTab(user);
-    const panel = await screen.findByRole('list', { name: t.results.lotJudgments.heading });
-    expect(
-      within(panel).getByText(
-        t.results.lotJudgments.superseded('0001', 1, '불합격', 2, '합격', '합성 재측정'),
-      ),
-    ).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: t.results.heading(1) });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent(t.results.seq(2));
+    expect(screen.getByText('입력 값 자리 2')).toBeInTheDocument();
+    expect(screen.queryByText('입력 값 자리 1')).toBeNull();
+    expect(drawn).not.toContain(1);
+    expect(screen.queryByText(/→/u)).toBeNull();
   });
 });

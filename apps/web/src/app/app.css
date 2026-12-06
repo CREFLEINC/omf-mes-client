@@ -35958,11 +35958,6 @@ dialog.iqc-result-dialog > div {
   list-style: none;
 }
 
-.iqc-inbound-superseded {
-  color: var(--on-surface-muted);
-  font: var(--type-body-sm);
-}
-
 .iqc-inbound-judgment-cell {
   display: inline-flex;
   flex-direction: column;
@@ -36166,9 +36161,9 @@ dialog.iqc-result-dialog > div {
   gap: var(--space-2);
 }
 
-/* 판정이 바뀐 LOT 줄 — 표 아래. */
-ul.iqc-inbound-superseded {
-  margin-top: var(--space-2);
+/* 검사 결과 탭 — 결과 표 아래 최종 결과마다 입력 값(항목별 측정값 · 불량 · 비고, 사용자 지시 2026-12-06). */
+.iqc-inbound-values {
+  margin-top: var(--space-4);
 }
 
 /* 불합격 확정 안내 — 글 · 오른쪽 이동 단추(사용자 시안 2026-11-16 · #274). */
