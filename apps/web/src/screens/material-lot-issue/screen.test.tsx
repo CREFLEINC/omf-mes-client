@@ -552,9 +552,7 @@ describe('W-01-14 상세 — 탭 넷(피처 014 Q17)', () => {
       tab: 'UNPRINTED',
       page: '1',
     });
-    expect(
-      pane.getByText(tp.headDefault(tp.defaultPackaged('1,000 EA', 'BAG 10 × 100'))),
-    ).toBeInTheDocument();
+    expect(pane.getByText(tp.headPackaged('1,000 EA', 'BAG 10 × 100 EA'))).toBeInTheDocument();
     expect(pane.queryByRole('button', { name: /라벨|인쇄/ })).not.toBeInTheDocument();
   });
 
@@ -602,7 +600,7 @@ describe('W-01-14 상세 — 탭 넷(피처 014 Q17)', () => {
     const { user } = setup();
     const pane = await openDetail(user, 'SYN-RES');
 
-    const term = await pane.findByText(t.detail.storageUomShort);
+    const term = await pane.findByText(t.detail.baseStorageUom);
     await waitFor(() => expect(term.nextElementSibling).toHaveTextContent('TON'));
     expect(term.nextElementSibling).not.toHaveTextContent(t.detail.storageNone);
   });

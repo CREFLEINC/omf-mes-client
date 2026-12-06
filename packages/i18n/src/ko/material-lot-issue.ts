@@ -52,11 +52,12 @@ export const materialLotIssue = {
     label: '공급사·품목 상세', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
     choose: '공급사와 품목을 고르세요',
     baseUom: '기본 단위',
+    /** 머리 격자 표 — 기본 단위와 품목 기본 보관 단위를 한 칸에(사용자 지시 2026-12-06). */
+    baseStorageUom: '기본/보관 단위',
     storageUom: '품목 기본 보관 단위',
-    /** 머리 격자 표 이름표 — 이름표 칸(5.5rem)에 드는 짧은 이름. */
-    storageUomShort: '보관 단위',
     storageNone: '없음',
     defaults: '기본 정보',
+    packageUnit: '소포장 단위',
     /** 탭 넷 위 구획 제목 — 오른쪽에 [폐기] · [발행](작업 기록 상세와 같은 짜임, 사용자 지시 2026-12-06). */
     lotsTitle: '자재 관리 LOT',
     waitingTitle: '대기 자재 관리 LOT',
@@ -195,7 +196,8 @@ export const materialLotIssue = {
     noDefault: '기본 단위 설정 없음',
     noConversion: '품목 단위 환산 없음',
     noPackage: '패키징 없음',
-    headDefault: (text: string) => `${text} (품목·BOM 정보)`, // ui-check-ignore: C-13 설계 확정 문구(specs 014 mockups/W0114-W0605)
+    /** 상세 머리 「소포장 단위」 — 「1,000 KG = BAG 40 × 25 KG」(사용자 지시 2026-12-06). */
+    headPackaged: (qty: string, pkg: string) => `${qty} = ${pkg}`,
     tabsLabel: '자재 관리 LOT 상태',
     tabs: {
       UNPRINTED: '미출력',

@@ -329,21 +329,17 @@ export const DetailPane = ({
             <dd className="bom-tree-code">{group.itemCode}</dd>
           </div>
           <div>
-            <dt>{td.baseUom}</dt>
-            <dd>{group.uomCode}</dd>
+            <dt>{td.baseStorageUom}</dt>
+            <dd>
+              {`${group.uomCode} / ${storageLabel ?? (storageIsBase.data === true ? group.uomCode : td.storageNone)}`}
+            </dd>
           </div>
           <div data-wide className="inbound-head-full">
             <dt>{tl.columns.item}</dt>
             <dd>{group.itemName}</dd>
           </div>
-          <div className="inbound-head-full">
-            <dt title={td.storageUom}>{td.storageUomShort}</dt>
-            <dd>
-              {storageLabel ?? (storageIsBase.data === true ? group.uomCode : td.storageNone)}
-            </dd>
-          </div>
-          <div data-wide className="inbound-head-full">
-            <dt>{td.defaults}</dt>
+          <div className="inbound-head-row">
+            <dt>{td.packageUnit}</dt>
             <dd>{pair === null ? '—' : <PairDefaultsText pair={pair} withPackageQty />}</dd>
           </div>
         </dl>

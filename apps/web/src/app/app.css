@@ -39860,6 +39860,11 @@ body:has(
   gap: var(--space-3);
 }
 
+/* 머리 격자 표 이름표 칸 — 「기본/보관 단위」 · 「소포장 단위」가 한 줄에 드는 폭(공용 5.5rem 보다 넓게). */
+.mlot-issue-detail .bom-parent-grid > div {
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+}
+
 .mlot-issue-detail > .bom-parent-box,
 .mlot-issue-detail .mlot-issue-section-head:has(> .mlot-issue-actions) {
   margin: 0;
