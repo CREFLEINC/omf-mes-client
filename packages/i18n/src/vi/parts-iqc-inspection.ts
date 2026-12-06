@@ -164,8 +164,6 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
     detailTab: 'Chi tiết kiểm tra',
     itemCode: 'Mã mặt hàng',
     itemName: 'Tên mặt hàng',
-    titlePqc: 'PQC Kiểm tra công đoạn',
-    titleOqc: 'OQC Kiểm tra xuất hàng',
   },
 
   requestStatus: {

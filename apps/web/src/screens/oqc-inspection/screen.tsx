@@ -821,7 +821,6 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
         key={selectedId}
         inspectionRequestId={selectedId}
         itemParts={itemNames.partsOf(detail.data.itemId)}
-        skippedTabs={historyTabItems}
         itemLabel={itemNames.labelOf(detail.data.itemId)}
         uomCode={uomCode}
       />

@@ -549,11 +549,13 @@ export const InspectionDetail = ({
         : 'disposition'
     : (pickedTab ?? 'input');
 
+  const skipped = detail.data?.statusCode === 'SKIPPED';
+
   /* 목록 아래(또는 옆) 상세 구획에 선다 — 기존 검사 조회·판정과 같은 배치(팝업이 아니다 · 사용자 지시 2026-10-29). */
   return (
     <div className="parts-iqc-detail-body">
       {/* 생략 건은 제목 줄이 없다 — 생략은 본문 맨 위 띠가 말한다(사용자 지시 2026-12-07 「IQC 수입검사 타이틀 제거」). */}
-      {detail.data?.statusCode === 'SKIPPED' ? null : (
+      {skipped ? null : (
         <div className="parts-iqc-detail-head">
           <h2 className="pane-title">{t.dialog.title}</h2>
           {detail.data !== undefined && t.requestStatus[detail.data.statusCode] !== undefined && (
@@ -601,94 +603,109 @@ export const InspectionDetail = ({
         </p>
       )}
       {isReinspecting && <p className="field-note">{t.dialog.reinspectNote}</p>}
-      {/* 검사 진행 · 첨부 파일 · 검사 이력 순(#247 · 사용자 지시 2026-11-10) — 이력은 이 의뢰의 회차를 읽기 전용으로 */}
-      <Tabs
-        className="parts-iqc-detail-tabs"
-        size="md"
-        aria-label={t.dialog.title}
-        value={tab}
-        onChange={(next) => {
-          if (tab === 'input' && next !== 'input' && formDirty) setPendingTab(next);
-          else setPicked({ requestId: inspectionRequestId, tab: next });
-        }}
-        items={[
-          ...(confirmed
-            ? []
-            : [
-                {
-                  value: 'input',
-                  /* 생략 건은 진행할 검사가 없다 — 「검사 상세」(#353). */
-                  label: detail.data?.statusCode === 'SKIPPED' ? t.skipped.detailTab : t.tabs.input,
-                  content: tab === 'input' ? body() : null,
-                },
-              ]),
-          /* 첨부 파일 — OA 화면 「첨부 파일」 탭과 같은 LOT 첨부(시험성적서 등 · #247 · 사용자 지시 2026-11-10). */
-          ...(lotId === null
-            ? []
-            : [
-                {
-                  value: 'documents',
-                  label: messages.inspectionDocuments.heading,
-                  badge:
-                    attachments.data === undefined || attachments.data.length === 0 ? undefined : (
-                      <span className="parts-iqc-muted">{attachments.data.length}</span>
-                    ),
-                  content:
-                    tab === 'documents' ? (
-                      /* OA 첨부 탭과 같은 상자 — 안내 · 단추 줄과 표 사이를 띄운다(겹침 · #247). */
-                      <div className="iqc-inspection-tab-body iqc-inspection-fold">
-                        <AttachmentPanel
-                          key={lotId}
-                          targetTypeCode="LOT"
-                          targetId={lotId}
-                          scrollX
-                          paged
-                          bulkDownload
-                          /*
-                           * 받는 형식 · 크기 한도는 늘 펼친 띠 대신 ⓘ 로 — 첨부 창과 같은 모양. 어긋난 파일을
-                           * 고르면 그때 오류 문장이 같은 규칙을 말한다(사용자 지시 2026-11-20).
-                           */
-                          toolbarStart={<InfoTip text={messages.inspectionDocuments.help} />}
+      {/*
+       * 검사 진행 · 첨부 파일 · 검사 이력 순(#247 · 사용자 지시 2026-11-10) — 이력은 이 의뢰의 회차를 읽기 전용으로. 생략 건은 검사
+       * 이력이 없어 이력 탭을 빼고(사용자 지시 2026-12-07), 남는 탭이 「검사 상세」 하나뿐이면 탭 줄 없이 요약만 둔다.
+       */}
+      {skipped && lotId === null ? (
+        body()
+      ) : (
+        <Tabs
+          className="parts-iqc-detail-tabs"
+          size="md"
+          aria-label={t.dialog.title}
+          value={tab}
+          onChange={(next) => {
+            if (tab === 'input' && next !== 'input' && formDirty) setPendingTab(next);
+            else setPicked({ requestId: inspectionRequestId, tab: next });
+          }}
+          items={[
+            ...(confirmed
+              ? []
+              : [
+                  {
+                    value: 'input',
+                    /* 생략 건은 진행할 검사가 없다 — 「검사 상세」(#353). */
+                    label:
+                      detail.data?.statusCode === 'SKIPPED' ? t.skipped.detailTab : t.tabs.input,
+                    content: tab === 'input' ? body() : null,
+                  },
+                ]),
+            /* 첨부 파일 — OA 화면 「첨부 파일」 탭과 같은 LOT 첨부(시험성적서 등 · #247 · 사용자 지시 2026-11-10). */
+            ...(lotId === null
+              ? []
+              : [
+                  {
+                    value: 'documents',
+                    label: messages.inspectionDocuments.heading,
+                    badge:
+                      attachments.data === undefined ||
+                      attachments.data.length === 0 ? undefined : (
+                        <span className="parts-iqc-muted">{attachments.data.length}</span>
+                      ),
+                    content:
+                      tab === 'documents' ? (
+                        /* OA 첨부 탭과 같은 상자 — 안내 · 단추 줄과 표 사이를 띄운다(겹침 · #247). */
+                        <div className="iqc-inspection-tab-body iqc-inspection-fold">
+                          <AttachmentPanel
+                            key={lotId}
+                            targetTypeCode="LOT"
+                            targetId={lotId}
+                            scrollX
+                            paged
+                            bulkDownload
+                            /*
+                             * 받는 형식 · 크기 한도는 늘 펼친 띠 대신 ⓘ 로 — 첨부 창과 같은 모양. 어긋난 파일을
+                             * 고르면 그때 오류 문장이 같은 규칙을 말한다(사용자 지시 2026-11-20).
+                             */
+                            toolbarStart={<InfoTip text={messages.inspectionDocuments.help} />}
+                          />
+                        </div>
+                      ) : null,
+                  },
+                ]),
+            ...(skipped
+              ? []
+              : [
+                  {
+                    value: 'history',
+                    label: t.tabs.history,
+                    badge:
+                      rounds.data === undefined || rounds.data.length === 0 ? undefined : (
+                        <span className="parts-iqc-muted">{rounds.data.length}</span>
+                      ),
+                    content:
+                      tab === 'history' ? (
+                        <InspectionHistory
+                          inspectionRequestId={inspectionRequestId}
+                          specs={[...(specs.data ?? [])].sort(
+                            (a, b) => a.sequenceNo - b.sequenceNo,
+                          )}
+                          defectCodes={(defectCodes.data ?? []) as DefectCode[]}
                         />
-                      </div>
-                    ) : null,
-                },
-              ]),
-          {
-            value: 'history',
-            label: t.tabs.history,
-            badge:
-              rounds.data === undefined || rounds.data.length === 0 ? undefined : (
-                <span className="parts-iqc-muted">{rounds.data.length}</span>
-              ),
-            content:
-              tab === 'history' ? (
-                <InspectionHistory
-                  inspectionRequestId={inspectionRequestId}
-                  specs={[...(specs.data ?? [])].sort((a, b) => a.sequenceNo - b.sequenceNo)}
-                  defectCodes={(defectCodes.data ?? []) as DefectCode[]}
-                />
-              ) : null,
-          },
-          ...(dispositionNcId === null
-            ? []
-            : [
-                {
-                  value: 'disposition',
-                  label: messages.dispositionDecision.box.title,
-                  content:
-                    tab === 'disposition' ? (
-                      <div className="disposition-tab">
-                        <DispositionBox
-                          nonconformanceId={dispositionNcId}
-                          refreshKeys={IQC_REFRESH_KEYS}
-                        />
-                      </div>
-                    ) : null,
-                },
-              ]),
-        ]}
-      />
+                      ) : null,
+                  },
+                ]),
+            ...(dispositionNcId === null
+              ? []
+              : [
+                  {
+                    value: 'disposition',
+                    label: messages.dispositionDecision.box.title,
+                    content:
+                      tab === 'disposition' ? (
+                        <div className="disposition-tab">
+                          <DispositionBox
+                            nonconformanceId={dispositionNcId}
+                            refreshKeys={IQC_REFRESH_KEYS}
+                          />
+                        </div>
+                      ) : null,
+                  },
+                ]),
+          ]}
+        />
+      )}
       {pendingTab !== null && (
         <DiscardDialog
           onStay={() => setPendingTab(null)}
