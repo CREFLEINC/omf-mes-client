@@ -28,6 +28,7 @@ import {
   type InboundInspection,
 } from './inbound-queries';
 import {
+  DirectAttachButton,
   InboundAttachDialog,
   InboundAttachmentTable,
   useLotAttachments,
@@ -714,17 +715,15 @@ export const InboundDetail = ({
               uomCode={uomCode}
               canLink={!confirmed}
               action={
-                <Button
-                  variant="outlined"
-                  size="sm"
+                /* 누르면 바로 파일 고르기 창 — 고른 파일은 매칭한 LOT 에 곧장 붙는다(사용자 지시 2026-12-07). */
+                <DirectAttachButton
+                  inspectionRequestId={inspectionRequestId}
+                  lots={lots}
+                  lotIds={matchedLotIds}
                   disabled={
-                    lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 왼쪽 「자재 관리 LOT 매칭」이 비어 있어 사유가 보인다
+                    lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 위 「자재 관리 LOT 매칭」이 비어 있어 사유가 보인다
                   }
-                  leadingIcon={<Icon name="attach_file" size={16} aria-hidden />}
-                  onClick={() => setAttachOpen({ lotIds: matchedLotIds })}
-                >
-                  {ta.open}
-                </Button>
+                />
               }
             />
           )}

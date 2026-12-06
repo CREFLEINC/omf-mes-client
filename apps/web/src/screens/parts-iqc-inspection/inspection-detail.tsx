@@ -1451,11 +1451,18 @@ const InspectionForm = (props: FormProps) => {
         : []),
       { key: 'inspector', label: t.target.inspector, value: props.inspector?.workerName ?? '-' },
     ];
-    /* 입하에서 정해진 값 — 고칠 수 없는 칸으로 같은 줄에 둔다(dx-vina 「로트」 칸 짜임). */
+    /*
+     * 입하에서 정해진 값 — 입력 칸처럼 생긴 글 상자(사용자 지시 2026-12-07 「읽기 전용은 아예 포커싱이 안 되게」). 입력 요소가 아니라
+     * 누르거나 Tab 으로 와도 커서가 들지 않는다. 이름표는 `aria-labelledby` 로 잇는다.
+     */
     const fixedField = (id: string, label: string, value: string) => (
       <div className="field-cell">
-        <FieldLabel htmlFor={id} label={label} />
-        <TextField id={id} readOnly value={value} />
+        <span className="field-label" id={id}>
+          {label}
+        </span>
+        <div className="iqc-result-fixed" role="group" aria-labelledby={id}>
+          {value}
+        </div>
       </div>
     );
     return (

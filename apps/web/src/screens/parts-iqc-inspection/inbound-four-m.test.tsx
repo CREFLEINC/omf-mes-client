@@ -221,7 +221,17 @@ const mount = (
         {
           match: (r) => r.method === 'POST',
           respond: async (r) => {
-            posts.push({ path: new URL(r.url).pathname, body: await r.clone().json() });
+            /*
+             * 첨부 올리기는 여러 부분 본문이다 — 글로 읽어 칸 값을 꺼낸다(jsdom 의 `formData()` 는 파일 칸을 읽지 못한다 ·
+             * inbound-attachments.test.tsx 와 같은 방법).
+             */
+            const text = await r.clone().text();
+            const field = (name: string): string =>
+              new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r\\n]*)`).exec(text)?.[1] ?? '';
+            const body: unknown = text.includes('name="targetTypeCode"')
+              ? { targetTypeCode: field('targetTypeCode'), targetId: field('targetId') }
+              : (JSON.parse(text) as unknown);
+            posts.push({ path: new URL(r.url).pathname, body });
             return jsonResponse({});
           },
         },
@@ -365,8 +375,11 @@ describe('결과 입력 창 한 장 배치', () => {
 
     expect(await drawer.findByRole('heading', { name: p.target.heading })).toBeInTheDocument();
     expect(drawer.getByRole('heading', { name: p.lot.heading })).toBeInTheDocument();
-    expect(drawer.getByLabelText(t.detail.facts.inboundLot)).toHaveValue('IL-20991111-0003');
-    expect(drawer.getByLabelText(t.detail.facts.inboundLot)).toHaveAttribute('readonly');
+    /* 입하에서 정해진 값은 입력 요소가 아니다 — 눌러도 커서가 들지 않는다(사용자 지시 2026-12-07). */
+    const inboundLot = drawer.getByRole('group', { name: t.detail.facts.inboundLot });
+    expect(inboundLot).toHaveTextContent('IL-20991111-0003');
+    expect(inboundLot.tagName).toBe('DIV');
+    expect(inboundLot).not.toHaveAttribute('tabindex');
     expect(drawer.getByText(t.results.seq(1))).toBeInTheDocument();
     expect(drawer.queryByText(p.target.planName)).toBeNull();
   });
@@ -488,9 +501,10 @@ describe('재스캔 — 이미 검사 결과가 있는 LOT', () => {
 describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
   const p = messages.partsIqcInspection;
 
-  it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 누르면 매칭해 둔 LOT 을 고른 채로 첨부 창이 열린다', async () => {
+  /* [파일 첨부]는 중간 창 없이 바로 파일 고르기 — 고른 파일은 매칭해 둔 LOT 에 곧장 붙는다(사용자 지시 2026-12-07). */
+  it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 고른 파일은 창 없이 매칭해 둔 LOT 에 바로 붙는다', async () => {
     const user = userEvent.setup();
-    mount(false, null);
+    const { posts } = mount(false, null);
     const drawer = within(await openAdd());
 
     /* 제목과 표 이름 두 곳에 같은 글이 있다. */
@@ -499,10 +513,20 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     expect(drawer.queryByText(t.results.columns.confirmedAt)).toBeNull();
 
     await user.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
-    await user.click(drawer.getByRole('button', { name: t.attachments.open }));
-    const attach = within(await screen.findByRole('dialog', { name: t.attachments.title }));
-    expect(attach.getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked();
-    expect(attach.getByRole('checkbox', { name: lot(1).lotNo })).not.toBeChecked();
+    expect(drawer.getByRole('button', { name: t.attachments.open })).toBeEnabled();
+    await user.upload(
+      drawer.getByTestId('direct-attach-input'),
+      new File(['x'], 'report.pdf', { type: 'application/pdf' }),
+    );
+
+    expect(screen.queryByRole('dialog', { name: t.attachments.title })).toBeNull();
+    await vi.waitFor(() =>
+      expect(posts.filter((post) => post.path === '/app/attachments')).toHaveLength(1),
+    );
+    expect(posts.find((post) => post.path === '/app/attachments')?.body).toMatchObject({
+      targetTypeCode: 'LOT',
+      targetId: String(lot(2).lotId),
+    });
   });
 
   it('[판정 확정]은 결과를 저장한 뒤 창을 닫고 확인 창 없이 바로 확정한다 — 끝나면 스캔 칸으로 돌아가게 알린다', async () => {

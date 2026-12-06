@@ -358,6 +358,107 @@ const LinkLotsDialog = ({
 };
 
 /**
+ * 결과 입력 창의 [파일 첨부] — 누르면 바로 파일 고르기 창(사용자 지시 2026-12-07 「파일첨부하면 그냥 파일 선택 창 뜨게」).
+ * 고른 파일은 창에서 매칭해 둔 자재 관리 LOT 마다 곧장 올리고, 매칭한 LOT 이 없으면 검사 의뢰(입하 LOT)에 붙인다 — 종전 창의
+ * 「LOT 고르기 → 저장」 규칙과 같다. 받지 않는 형식 · 크기는 올리지 않고 알린다. 실패하면 남은 것은 다시 고르면 된다.
+ */
+export const DirectAttachButton = ({
+  inspectionRequestId,
+  lots,
+  lotIds,
+  disabled = false,
+}: {
+  inspectionRequestId: number;
+  lots: readonly InspectionLotForward[];
+  lotIds: readonly number[];
+  disabled?: boolean;
+}) => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [saving, setSaving] = useState(false);
+
+  const upload = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const picked = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    if (picked.length === 0) return;
+    const rejected = picked.filter((file) => precheck(file) !== null);
+    const files = picked.filter((file) => precheck(file) === null);
+    if (rejected.length > 0) {
+      toast.show({
+        variant: 'error',
+        description: rejected.map((file) => `${file.name}: ${precheck(file) ?? ''}`).join('\n'),
+      });
+    }
+    if (files.length === 0) return;
+    const matched = lots.map((lot) => lot.lotId).filter((id) => lotIds.includes(id));
+    const targets: { type: 'LOT' | 'INSPECTION_REQUEST'; id: number }[] =
+      matched.length === 0
+        ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
+        : matched.map((lotId) => ({ type: 'LOT', id: lotId }));
+    setSaving(true);
+    let ok = true;
+    for (const file of files) {
+      for (const target of targets) {
+        const form = new FormData();
+        form.append('targetTypeCode', target.type);
+        form.append('targetId', String(target.id));
+        form.append('file', file);
+        const result = await client.POST('/app/attachments', {
+          params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
+          body: form as unknown as AttachmentUpload,
+        });
+        if (result.error !== undefined) {
+          ok = false;
+          break;
+        }
+      }
+      if (!ok) break;
+    }
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
+      }),
+      ...lots.map((lot) =>
+        queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
+      ),
+    ]);
+    setSaving(false);
+    toast.show(
+      ok
+        ? { variant: 'success', description: t.saved(files.length) }
+        : { variant: 'error', description: t.failed },
+    );
+  };
+
+  return (
+    <>
+      <Button
+        variant="outlined"
+        size="sm"
+        disabled={disabled}
+        loading={saving}
+        leadingIcon={<Icon name="attach_file" size={16} aria-hidden />}
+        onClick={() => inputRef.current?.click()}
+      >
+        {t.open}
+      </Button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={ACCEPT}
+        multiple
+        hidden
+        aria-label={t.pick}
+        data-testid="direct-attach-input"
+        onChange={(event) => void upload(event)}
+      />
+    </>
+  );
+};
+
+/**
  * [파일 첨부] 창(사용자 지시 2026-11-18 · omf-all-around#296) — 파일을 고르고 연결할 자재 관리 LOT 를 골라 [저장]. 파일 하나를 고른
  * LOT 마다 붙인다(서버는 요청 하나에 파일 하나 · 대상 하나). LOT 고르기는 선택이다 — 고르지 않으면 검사 의뢰(입하 LOT)에 붙인다
  * (사용자 지시 2026-11-19). 중간에 실패하면 올라간 것은 기억해 다시 [저장]할 때 남은 것만 보낸다.
