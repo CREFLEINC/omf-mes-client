@@ -127,6 +127,7 @@ export const approvalInbox: Translated<typeof ko.approvalInbox> = {
     blockedNoComment: (action: string): string => `${action}: Phải ghi ý kiến mới gửi được`,
     deliveryUnknown:
       'Không xác nhận được là đã gửi tới nơi hay chưa. Hãy tra cứu lại để xem tiến trình phê duyệt rồi thử lại.',
+    approveRejectedHint: 'Nếu nội dung yêu cầu có vấn đề, hãy ghi ý kiến rồi từ chối.',
   },
   dialog: {
     approveTitle: 'Phê duyệt yêu cầu',
