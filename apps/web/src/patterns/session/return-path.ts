@@ -10,6 +10,15 @@ export const HOME_PATH = '/';
 export const LOGIN_PATH = '/login';
 
 /**
+ * 비밀번호 변경 화면(W-CO-10). 라우트 표(`routes/index.tsx`)와 같은 값이다.
+ *
+ * ⭐ **로그인 화면이 이 주소를 알아야 해서 여기 둔다.** 응답이 `mustChangePassword: true` 면
+ * 돌아갈 주소 대신 이리로 보낸다(omf-mes-client#1903) — 로그인 화면은 `app/`·`routes/` 를
+ * 부를 수 없으므로(의존 방향) 상단 바 사용자 메뉴와 함께 읽는 자리가 여기다.
+ */
+export const PASSWORD_CHANGE_PATH = '/system/password-change';
+
+/**
  * 가드가 로그인 화면으로 넘길 때 들려 보내는 값.
  *
  * ⭐ **주소 대신 이동 상태에 싣는다.** 질의 문자열(`?next=...`)에 실으면 그 주소가 방문 기록·

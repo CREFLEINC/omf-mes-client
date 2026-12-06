@@ -587,6 +587,85 @@ describe('LoginScreen — 성공하면 관리웹으로 넘어간다', () => {
 });
 
 /**
+ * **임시 비밀번호로 들어온 사람은 비밀번호 변경(W-CO-10)으로 보낸다**(#1903).
+ *
+ * 계약 `Session.mustChangePassword` 가 「true면 화면은 곧바로 비밀번호 변경으로 보낸다」로 정했다.
+ * 이동만 잰다 — 다른 화면을 막는 겹은 이 화면의 일이 아니다.
+ */
+describe('LoginScreen — 비밀번호를 바꿔야 하면 변경 화면으로 보낸다', () => {
+  const PASSWORD_CHANGE_ROUTE = '/system/password-change';
+
+  it('mustChangePassword 가 true 면 비밀번호 변경으로 넘어가고 뒤로가기가 로그인으로 돌아오지 않는다', async () => {
+    const { user } = renderScreen({
+      fetch: createStubFetch([
+        sessionsRoute(() => jsonResponse(sessionBody({ mustChangePassword: true }))),
+      ]),
+      probes: true,
+    });
+
+    await fillCredentials(user);
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
+    });
+    expect(storedSession()?.mustChangePassword).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: '뒤로' }));
+
+    expect(currentPath()).not.toBe(LOGIN_ROUTE);
+  });
+
+  it('mustChangePassword 가 false 면 비밀번호 변경으로 보내지 않는다', async () => {
+    const { user } = renderScreen({
+      fetch: createStubFetch([
+        sessionsRoute(() => jsonResponse(sessionBody({ mustChangePassword: false }))),
+      ]),
+      probes: true,
+    });
+
+    await fillCredentials(user);
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(currentPath()).toBe(HOME_ROUTE);
+    });
+  });
+
+  it('만료 뒤 돌아갈 주소가 있어도 비밀번호 변경이 먼저다', async () => {
+    const user = userEvent.setup();
+    const { router } = renderWithProviders(
+      <SessionProvider>
+        <LoginScreen />
+        <LocationProbe />
+      </SessionProvider>,
+      {
+        fetch: createStubFetch([
+          sessionsRoute(() => jsonResponse(sessionBody({ mustChangePassword: true }))),
+        ]),
+        route: LOGIN_ROUTE,
+        session: null,
+        dataRouter: true,
+      },
+    );
+
+    await act(async () => {
+      await router?.navigate(LOGIN_ROUTE, {
+        replace: true,
+        state: { from: '/system/users-roles', userId: sessionBody().userId },
+      });
+    });
+
+    await fillCredentials(user);
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
+    });
+  });
+});
+
+/**
  * **세션이 만료돼 로그인 화면에 왔을 때 어디로 돌아가는가**(omf-all-around#188).
  *
  * 가드는 막힌 주소와 함께 그 주소를 보던 사람을 들려 보낸다. 같은 사람이면 하던 화면으로,

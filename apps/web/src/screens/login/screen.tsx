@@ -7,7 +7,7 @@ import { ADMIN_PRODUCT_NAME, ADMIN_WEB_NAME } from '../../patterns/admin-brand';
 import { AppVersionText } from '../../patterns/app-version-text';
 import { LocaleSelect } from '../../patterns/locale-select';
 import { localizedLabel } from '../../patterns/localized-label';
-import { resolveReturnPath, useSession } from '../../patterns/session';
+import { PASSWORD_CHANGE_PATH, resolveReturnPath, useSession } from '../../patterns/session';
 
 import {
   emptyLoginDraft,
@@ -94,8 +94,19 @@ export const LoginScreen = () => {
        * **`replace`로 넘긴다.** 밀어 넣으면 로그인 화면이 히스토리에 남아 뒤로가기 한 번에
        * 이미 로그인한 사람이 로그인 화면으로 되돌아간다 — 그 화면은 자기가 로그인된 줄
        * 모르므로 사용자는 자격을 한 번 더 친다.
+       *
+       * ⭐ **임시 비밀번호로 들어왔으면 비밀번호 변경(W-CO-10)으로 보낸다**(#1903). 계약
+       * `Session.mustChangePassword` 가 「true면 화면은 곧바로 비밀번호 변경으로 보낸다」로 정했다.
+       * 돌아갈 주소보다 앞선다 — 만료 뒤 다시 들어온 경우에도 바꾸는 일이 먼저다.
+       *
+       * ⚠ **보내기만 한다.** 바꾸기 전까지 다른 화면을 막는 겹은 없다 — 서버도 막지 않아
+       * 화면만 막으면 우회되므로, 막을지는 서버 가드와 함께 따로 정한다.
        */
-      void navigate(resolveReturnPath(returnState, session.userId), { replace: true });
+      const nextPath = session.mustChangePassword
+        ? PASSWORD_CHANGE_PATH
+        : resolveReturnPath(returnState, session.userId);
+
+      void navigate(nextPath, { replace: true });
     },
   });
 
