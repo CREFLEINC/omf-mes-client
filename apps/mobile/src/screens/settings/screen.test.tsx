@@ -471,3 +471,41 @@ describe('기기 등록 해제', () => {
     expect(await screen.findByRole('group', { name: '사번 입력' })).toBeInTheDocument();
   });
 });
+
+/* 등록 뒤 이 기기가 어떤 단말인지 보는 곳 — 「기기」 맨 위 읽기 전용 줄(omf-all-around#439). */
+describe('기기(단말) 코드', () => {
+  const claims = btoa(JSON.stringify({ sub: 1001, terminalCode: 'SYN-TERM-01', plantId: 7 }))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_');
+  const terminalRoute = (terminalCode: string): StubRoute => ({
+    match: (request) => new URL(request.url).pathname === '/mdm/terminals/1001',
+    respond: () =>
+      new Response(JSON.stringify({ terminalId: 1001, terminalCode, plantId: 7 }), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  });
+
+  it('「기기」 맨 위에 서버가 아는 단말 코드를 누르는 행이 아닌 줄로 보인다', async () => {
+    token.value = `header.${claims}.signature`;
+    mount([terminalRoute('SYN-TERM-02')]);
+
+    const group = screen.getByRole('region', { name: '기기' });
+    expect(await within(group).findByText('SYN-TERM-02')).toBeInTheDocument();
+    const row = within(group).getByText('기기 코드').parentElement!;
+    expect(row.tagName).not.toBe('BUTTON');
+    /* 제목 바로 아래 — 서버 주소 · 등록 해제보다 앞. */
+    expect(group.children[1]).toBe(row);
+  });
+
+  it('단말을 묻지 못하면 등록 코드에 실린 코드로 대신한다', async () => {
+    token.value = `header.${claims}.signature`;
+    mount([
+      {
+        match: (request) => new URL(request.url).pathname === '/mdm/terminals/1001',
+        respond: () => new Response('{}', { status: 500 }),
+      },
+    ]);
+
+    expect(await screen.findByText('SYN-TERM-01')).toBeInTheDocument();
+  });
+});

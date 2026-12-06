@@ -73,3 +73,14 @@
   outline: 2px solid var(--on-surface);
   outline-offset: 2px;
 }
+
+/* 단말 코드처럼 보이기만 하는 줄 — 누르는 곳이 아니다(omf-all-around#439). 코드는 고정폭 숫자로 진하게. */
+.settings__row--static {
+  cursor: default;
+  padding-inline-end: var(--space-3);
+}
+
+.settings__row--static > .settings__value {
+  color: var(--on-surface);
+  font-weight: 600;
+}

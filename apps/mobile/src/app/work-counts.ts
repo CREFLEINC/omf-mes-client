@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../patterns/api-context';
 import { currentDeviceToken } from '../patterns/device-token';
 import { runRequest } from '../patterns/request';
-import { readTerminalIdFromToken } from '../patterns/token-claims';
+import { readTerminalClaims, readTerminalIdFromToken } from '../patterns/token-claims';
 import { useWorkerSession } from '../patterns/worker-session';
 import type { HomeScreen } from './home-menu';
 
@@ -61,11 +61,13 @@ export interface TerminalWarehouse {
  * 창고 단말에서 감춤)은 창고 목록에서 읽는다. 병합 전 서버는 단말 응답에 창고 칸을 싣지 않는다 — 그때는 창고 지정이
  * 없는 것이라 공장 전체다.
  */
-export const useTerminalWarehouse = (enabled = true): TerminalWarehouse | null | undefined => {
+/** 이 단말의 상세(`GET /mdm/terminals/{id}`) — 홈 창고 줄과 설정 단말 코드가 같은 조회를 나눠 쓴다. */
+const useThisTerminal = (enabled: boolean) => {
   const { client } = useApiClient();
   const token = currentDeviceToken();
   const terminalId = token === null ? null : readTerminalIdFromToken(token);
-  const terminal = useQuery({
+
+  return useQuery({
     queryKey: workCountKeys.terminal(terminalId),
     enabled: enabled && terminalId !== null,
     queryFn: () =>
@@ -75,6 +77,25 @@ export const useTerminalWarehouse = (enabled = true): TerminalWarehouse | null |
         }),
       ),
   });
+};
+
+/**
+ * 이 기기가 등록된 단말 코드(설정 「기기」 · omf-all-around#439). 단말 상세가 오기 전이거나 못 받으면 등록 코드에 실려 온
+ * 코드로 대신하고, 그것도 없으면 `null`.
+ */
+export const useTerminalCode = (): string | null => {
+  const terminal = useThisTerminal(true);
+  const token = currentDeviceToken();
+  const fromServer = terminal.isError ? undefined : terminal.data?.terminalCode;
+
+  if (fromServer !== undefined && fromServer.trim() !== '') return fromServer;
+
+  return token === null ? null : (readTerminalClaims(token)?.terminalCode ?? null);
+};
+
+export const useTerminalWarehouse = (enabled = true): TerminalWarehouse | null | undefined => {
+  const { client } = useApiClient();
+  const terminal = useThisTerminal(enabled);
   const forward = terminal.isError
     ? undefined
     : (terminal.data as TerminalWarehouseForward | undefined);

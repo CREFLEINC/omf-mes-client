@@ -18,7 +18,11 @@ export const shellHome = {
     warehouse: { label: '창고', summary: '적치 · 이동 · 자재 출고 · 실사' },
     shopfloor: { label: '생산 현장', summary: '생산창고 입고 · 공정 이동 · 설비' },
     shipping: { label: '제품 출하', summary: '제품 입고 · 피킹 · 포장' },
-    count: (count: number) => `작업 ${String(count)}개`,
+    /**
+     * 업무 안의 화면 수 — 할 일 수가 아니다. 「작업 N개」로 두었더니 옆 업무의 「남은 작업 N」(할 일 수)과 나란히
+     * 놓여 할 일 2건 · 3건으로 읽혔다(omf-all-around#439).
+     */
+    count: (count: number) => `화면 ${String(count)}개`,
     open: (label: string) => `${label} 작업 보기`,
   },
   /**
@@ -52,6 +56,11 @@ export const shellHome = {
   settings: {
     label: '설정',
     device: '기기',
+    /**
+     * 이 기기가 등록된 단말 코드 — 읽기 전용(M-CO-01(기기 등록·사번 인증) §5-2, omf-all-around#439). PDA 화면은 「단말」
+     * 대신 「기기」로 부른다(`plain-words.test.ts`) — 등록 화면의 「기기 ‹코드›」와 같은 말.
+     */
+    terminalCode: '기기 코드',
     /**
      * 서버 주소. 빌드 주소가 처음 값이고 단말에서 바꿀 수 있다. 설정 · 기기 등록 · 사번 확인
      * 화면(서버에 못 닿을 때)에서 연다.
