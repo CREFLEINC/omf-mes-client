@@ -241,7 +241,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
       receiptNo: (inboundReceiptNo: string): string => `Số nhập hàng ${inboundReceiptNo}`,
       wholeQty: (qty: string, uom: string): string => `Tổng ${qty} ${uom}`,
     },
-    viewLot: 'Xem số LOT',
+    viewLot: 'LOT No.',
     loading: 'Đang tải tiến độ nhập kho',
     loadFailed: 'Không tải được tiến độ nhập kho. Các dòng vẫn hiển thị như cũ.',
     package: (uom: string, count: string, qtyPerPackage: string): string =>

@@ -107,7 +107,7 @@ export const packageText = (pkg: MaterialPackage): string =>
   t.lot.package(pkg.uomName ?? pkg.uomCode, formatQty(pkg.count), formatQty(pkg.qtyPerPackage));
 
 /**
- * No. 칸(품목코드 칸까지 합침)의 LOT 줄 — 「LOT No 보기」(사용자 지시 2026-12-06 — 끝 번호 「…0001」 대신). 커서를 올리면 바로
+ * No. 칸(품목코드 칸까지 합침)의 LOT 줄 — 「LOT No.」(사용자 지시 2026-12-06 — 끝 번호 「…0001」 대신). 커서를 올리면 바로
  * 번호 전체가 뜬다. 라벨 미부착 줄은 「라벨 미부착」을 보조색으로 적는다 — 번호를 지어내지 않는다.
  */
 export const LotNoCell = ({ lot }: { lot: InboundLotProgress }) => {
@@ -117,7 +117,7 @@ export const LotNoCell = ({ lot }: { lot: InboundLotProgress }) => {
 
   return (
     <CutHint className="po-board-lot-no" text={lot.lotNo} always delay={0}>
-      {/* 화면 낭독기 · 찾기는 번호 전체를 읽는다 — 「LOT No 보기」는 눈으로 보는 사람의 것이다. */}
+      {/* 화면 낭독기 · 찾기는 번호 전체를 읽는다 — 「LOT No.」는 눈으로 보는 사람의 것이다. */}
       <span data-cut-text className="cut-hint-text" aria-label={lot.lotNo}>
         {t.lot.viewLot}
       </span>

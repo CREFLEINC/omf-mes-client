@@ -1205,7 +1205,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     listRoute(rows),
     ...lookupRoutes(),
   ];
-  /** 줄 글 + 접근 이름 — LOT 줄 번호는 화면에 「LOT No 보기」로 적고 번호 전체는 접근 이름에 있다. */
+  /** 줄 글 + 접근 이름 — LOT 줄 번호는 화면에 「LOT No.」로 적고 번호 전체는 접근 이름에 있다. */
   const rowTextWithLabels = (row: HTMLElement): string =>
     [
       row.textContent ?? '',
@@ -1564,7 +1564,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(codes()).toEqual(['SAMPLE-ITEM-02', 'SAMPLE-ITEM-01']);
   });
 
-  it('LOT 줄은 No. · 품목코드 두 칸을 합쳐 「LOT No 보기」를, 품목명 · 발주 수량 두 칸을 합친 칸에 입하일을 낸다', async () => {
+  it('LOT 줄은 No. · 품목코드 두 칸을 합쳐 「LOT No.」를, 품목명 · 발주 수량 두 칸을 합친 칸에 입하일을 낸다', async () => {
     renderScreen(progressRoutes(), '?po=7101');
 
     await screen.findByLabelText('SAMPLE|LOT|0001');
@@ -1584,7 +1584,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     ).toBe(true);
   });
 
-  it('LOT 줄은 번호 대신 「LOT No 보기」를 적고, 번호 전체는 접근 이름에 남긴다', async () => {
+  it('LOT 줄은 번호 대신 「LOT No.」를 적고, 번호 전체는 접근 이름에 남긴다', async () => {
     const lots = [
       lotProgress({ lotId: 7751, lotNo: 'SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0001' }),
       lotProgress({ lotId: 7752, lotNo: 'SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0002' }),
