@@ -21,6 +21,7 @@ const t = messages.session;
 
 const PROTECTED_ROUTE = '/master-data/warehouse-location';
 const LOGIN_ROUTE = '/login';
+const PASSWORD_CHANGE_ROUTE = '/system/password-change';
 
 /**
  * 주소와 **들려 온 값**을 함께 보인다. 「어디로 갔는가」만 재면 막힌 주소를 잃어버린 결함이
@@ -65,6 +66,7 @@ const renderGuardedApp = (
   route: string,
   fetch: ReturnType<typeof withSessionStub> | undefined,
   session?: Parameters<typeof renderWithProviders>[1] extends undefined ? never : null,
+  routeState?: unknown,
 ) =>
   renderWithProviders(
     <SessionProvider>
@@ -89,7 +91,7 @@ const renderGuardedApp = (
       </Routes>
       <LocationProbe />
     </SessionProvider>,
-    { route, fetch, session },
+    { route, fetch, session, routeState },
   );
 
 describe('RequireSession — 로그인한 사람만 지나간다', () => {
@@ -224,6 +226,70 @@ describe('GuestOnly — 로그인한 사람은 로그인 화면을 보지 않는
       expect(currentPath()).not.toBe(LOGIN_ROUTE);
     });
     expect(screen.queryByRole('heading', { name: '로그인' })).toBeNull();
+  });
+
+  /**
+   * ⭐ **비밀번호를 바꿔야 하는 사람은 비밀번호 변경(W-CO-10)으로 보낸다**(#1903 재발).
+   *
+   * 로그인 화면이 막 로그인시킨 순간, 라우터는 아직 `/login` 을 그리고 세션은 이미 담겨 이 가드가
+   * 「이미 로그인한 사람」으로 이동을 건다 — 그 이동이 로그인 화면의 이동보다 나중에 걸려 이긴다.
+   * 그래서 이 회차(`/login` 에 로그인한 채 선 순간)가 곧 그 경합의 자리다. 첫 화면으로 보내면
+   * 로그인 화면이 비밀번호 변경으로 보낸 것이 덮인다.
+   */
+  it('비밀번호를 바꿔야 하는 사람이면 비밀번호 변경으로 보낸다', async () => {
+    renderGuardedApp(
+      LOGIN_ROUTE,
+      withSessionStub(signedInRoute({ ...SYNTHETIC_SESSION, mustChangePassword: true })),
+    );
+
+    await waitFor(() => {
+      expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
+    });
+  });
+
+  it('비밀번호를 바꿔야 하면 돌아갈 주소가 있어도 비밀번호 변경이 먼저다', async () => {
+    renderGuardedApp(
+      LOGIN_ROUTE,
+      withSessionStub(signedInRoute({ ...SYNTHETIC_SESSION, mustChangePassword: true })),
+      undefined,
+      { from: PROTECTED_ROUTE, userId: SYNTHETIC_SESSION.userId },
+    );
+
+    await waitFor(() => {
+      expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
+    });
+  });
+
+  /** 지금까지의 동작 — 바꿀 필요가 없으면 첫 화면으로 간다(돌아갈 주소가 없을 때). */
+  it('바꿀 필요가 없으면 첫 화면으로 돌려보낸다', async () => {
+    renderGuardedApp(LOGIN_ROUTE, withSessionStub(signedInRoute(SYNTHETIC_SESSION)));
+
+    await waitFor(() => {
+      expect(currentPath()).toBe('/');
+    });
+  });
+
+  /** 지금까지의 동작 — 만료 뒤 같은 사람이면 보던 주소로 돌아간다(omf-all-around#188). */
+  it('바꿀 필요가 없고 같은 사람이 보던 주소가 있으면 그리로 돌려보낸다', async () => {
+    renderGuardedApp(LOGIN_ROUTE, withSessionStub(signedInRoute(SYNTHETIC_SESSION)), undefined, {
+      from: PROTECTED_ROUTE,
+      userId: SYNTHETIC_SESSION.userId,
+    });
+
+    expect(await screen.findByRole('heading', { name: '창고·Location' })).toBeVisible();
+    expect(currentPath()).toBe(PROTECTED_ROUTE);
+  });
+
+  /** 지금까지의 동작 — 다른 사람이 보던 주소면 첫 화면으로 간다(omf-all-around#188). */
+  it('다른 사람이 보던 주소면 첫 화면으로 돌려보낸다', async () => {
+    renderGuardedApp(LOGIN_ROUTE, withSessionStub(signedInRoute(SYNTHETIC_SESSION)), undefined, {
+      from: PROTECTED_ROUTE,
+      userId: SYNTHETIC_SESSION.userId + 1,
+    });
+
+    await waitFor(() => {
+      expect(currentPath()).toBe('/');
+    });
   });
 
   /**

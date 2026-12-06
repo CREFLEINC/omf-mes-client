@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { act, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useLocation, useNavigate } from 'react-router';
+import { Route, Routes, useLocation, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -17,7 +17,7 @@ import {
   loginFailureBody,
   sessionBody,
 } from './fixtures';
-import { SessionProvider, useSession, type Session } from '../../patterns/session';
+import { GuestOnly, SessionProvider, useSession, type Session } from '../../patterns/session';
 import { LOGIN_ID_MAX_LENGTH } from './login-draft';
 import { LoginScreen } from './screen';
 
@@ -661,6 +661,73 @@ describe('LoginScreen — 비밀번호를 바꿔야 하면 변경 화면으로 �
 
     await waitFor(() => {
       expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
+    });
+  });
+
+  /**
+   * **앱처럼 `GuestOnly` 아래에 세운 회차**(#1903 재발). 화면만 띄운 시험은 가드를 지나지 않아
+   * 실제 앱에서 가드가 이동을 덮어쓴 것을 보지 못했다.
+   *
+   * ⚠ **이 회차만으로는 그 경합이 재현되지 않는다** — 시험 환경은 위치 갱신과 세션 갱신을 한 번에
+   * 그려, 가드가 `/login` 에서 로그인된 세션을 보는 순간이 생기지 않는다(수정 전에도 통과했다).
+   * 경합 자리의 감지기는 `session-guards.test.tsx` 의 GuestOnly 회차(`/login` 에 로그인한 채 선
+   * 순간)이고, 여기서는 둘을 겹쳐도 갈 곳이 같다는 것만 잰다.
+   */
+  const renderGuardedLogin = (mustChangePassword: boolean, routeState?: unknown) =>
+    renderWithProviders(
+      <SessionProvider>
+        <Routes>
+          <Route
+            path={LOGIN_ROUTE}
+            element={
+              <GuestOnly>
+                <LoginScreen />
+              </GuestOnly>
+            }
+          />
+          <Route path="*" element={null} />
+        </Routes>
+        <LocationProbe />
+      </SessionProvider>,
+      {
+        fetch: createStubFetch([
+          sessionsRoute(() => jsonResponse(sessionBody({ mustChangePassword }))),
+        ]),
+        route: LOGIN_ROUTE,
+        routeState,
+        session: null,
+        dataRouter: true,
+      },
+    );
+
+  it('로그인 라우트 가드(GuestOnly) 아래에서도 true 면 비밀번호 변경에 머문다', async () => {
+    const user = userEvent.setup();
+
+    renderGuardedLogin(true);
+
+    await fillCredentials(user);
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
+    });
+    /* 가드가 한 틱 늦게 덮어쓰는지 — 잠깐 맞았다가 첫 화면으로 가면 여기서 걸린다. */
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
+  });
+
+  it('로그인 라우트 가드(GuestOnly) 아래에서 false 면 지금처럼 첫 화면으로 간다', async () => {
+    const user = userEvent.setup();
+
+    renderGuardedLogin(false);
+
+    await fillCredentials(user);
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(currentPath()).toBe(HOME_ROUTE);
     });
   });
 });
