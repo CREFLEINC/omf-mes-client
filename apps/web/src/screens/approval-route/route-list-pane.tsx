@@ -27,12 +27,23 @@ export const ActiveChip = ({ isActive }: { isActive: boolean }) => (
  * 둘 다 짓눌린다. `.wide-table`을 붙이지 않는다 — 그 클래스의 최소 폭(928px)이 좌 칸의
  * 최소 폭(320px)보다 커서 언제나 가로 스크롤이 생긴다. 「폭이 모자라 넘치는 것」과
  * 「폭을 강제해 넘치는 것」은 다른 문제이고 후자는 붙여서 만드는 문제다.
+ *
+ * **지정 폭 합 332px + 승인 유형이 지킬 폭 120px = 452px** — 1440 좌우 배치의 좌 칸 표 폭(약 452px) 안이라
+ * 승인 유형 이름(가장 긴 「재고 직접 등록」 · 「생산 실적 정정」)과 「단계 없음」이 말줄임 없이 들어간다
+ * (omf-all-around#427 — 전에는 합 372px 이라 승인 유형이 80px 남짓으로 밀려 「재고 직…」, 단계 64px 이 「단계…」였다).
+ *
+ * | 열 | 폭 | 근거 |
+ * | --- | ---: | --- |
+ * | 사업부 | 108px | 「전 사업부 공통」 한 줄 |
+ * | 단계 | 84px | 「단계 없음」 한 줄 |
+ * | 진행 | 52px | 머리글 「진행」 · 건수 |
+ * | 사용 유무 | 88px | 머리글 「사용 유무」 한 줄 · 「미사용」 라벨 |
  */
 export const ROUTE_COLUMN_WIDTH = {
-  businessUnit: '140px',
-  stepCount: '64px',
-  inProgressCount: '72px',
-  status: '96px',
+  businessUnit: '108px',
+  stepCount: '84px',
+  inProgressCount: '52px',
+  status: '88px',
 } as const;
 
 export interface RouteListPaneProps {

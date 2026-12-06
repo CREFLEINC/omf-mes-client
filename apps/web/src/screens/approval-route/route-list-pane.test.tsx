@@ -195,6 +195,18 @@ describe('RouteListPane — 열 폭 예산', () => {
     expect(sum).toBeLessThan(LEFT_PANE_BUDGET);
   });
 
+  /** 1440 좌우 배치의 좌 칸 표 폭(약 452px)에서 승인 유형이 지킬 폭(120px)까지 들어간다(omf-all-around#427). */
+  it('지정 폭 합과 승인 유형 몫이 1440 좌우 배치 좌 칸 표 폭 안이다', () => {
+    const sum = Object.values(ROUTE_COLUMN_WIDTH).reduce(
+      (total, width) => total + Number.parseInt(width, 10),
+      0,
+    );
+
+    expect(sum + 120).toBeLessThanOrEqual(452);
+    /* 「단계 없음」이 한 줄에 들어가는 폭(전에는 64px 이라 「단계…」). */
+    expect(Number.parseInt(ROUTE_COLUMN_WIDTH.stepCount, 10)).toBeGreaterThanOrEqual(84);
+  });
+
   it('행 순서를 사용자가 바꿀 수 있는 표가 아니다', () => {
     // 목록의 순서는 자료가 아니다 — 순서 이동 열을 두면 뜻 없는 조작이 생긴다.
     renderPane();
