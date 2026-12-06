@@ -18,7 +18,8 @@ export const materialLotIssue = {
     supplier: '공급사',
     supplierAll: '전체',
     item: '품목',
-    itemPlaceholder: '품목 코드·이름', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-14.md · 시안 W0114-After)
+    /** 흐린 문구는 「~을/를 입력하세요」(#360). 서버 찾기(`q`)는 공급사 이름에도 걸린다. */
+    itemPlaceholder: '품목 코드 또는 품목명을 입력하세요',
     view: '보기',
     waitingOnly: '대기 있는 것만',
   },

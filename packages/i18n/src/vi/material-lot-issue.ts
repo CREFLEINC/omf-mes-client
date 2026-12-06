@@ -12,7 +12,7 @@ export const materialLotIssue: Translated<typeof ko.materialLotIssue> = {
     supplier: 'Nhà cung cấp',
     supplierAll: 'Tất cả',
     item: 'Mặt hàng',
-    itemPlaceholder: 'Mã · tên mặt hàng',
+    itemPlaceholder: 'Nhập mã hoặc tên mặt hàng',
     view: 'Chế độ xem',
     waitingOnly: 'Chỉ dòng có LOT đang chờ',
   },
