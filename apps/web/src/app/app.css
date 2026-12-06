@@ -35128,8 +35128,8 @@ dialog.layout-editor-dialog .layout-editor-body {
   white-space: nowrap;
 }
 
-/* 상세 카드의 칸은 카드 폭을 넘지 않는다 — 넓은 표(48rem)는 카드를 밀지 않고 표 상자 안에서 가로로 민다(L14-2). */
-.iqc-inbound-detail > .parts-iqc-card {
+/* 구획의 칸은 상세 폭을 넘지 않는다 — 넓은 표(48rem)는 구획을 밀지 않고 표 상자 안에서 가로로 민다(L14-2). */
+.iqc-inbound-detail > :is(.parts-iqc-card, .iqc-inbound-section) {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -35252,100 +35252,83 @@ dialog.layout-editor-dialog .layout-editor-body {
   }
 }
 
-/*
- * IQC 상세 요약 상자(사용자 결정 2026-11-30 · 시안 B 「핵심 먼저」) — 머리 줄(입하 LOT · 상태 · 종합 판정 · [기준 조회]),
- * 품목 줄(품목코드 · 품목명 굵게, 공급사 · 검사 수량), 나머지 값의 줄 목록(이름 왼쪽 · 값 오른쪽). 입하 LOT 번호는 강조하지
- * 않는다 — 다른 값과 같은 크기 · 굵기(사용자 지시). 줄 목록은 상자 폭이 넓으면 한 줄, 좁으면 두 열로 놓인다.
- */
-.iqc-summary {
-  container-type: inline-size;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container);
-  color: var(--on-surface);
-}
-
-.iqc-summary-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-2);
-}
-
-.iqc-summary-head > button {
-  flex: none;
-}
-
-.iqc-summary-kv {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 0;
-  /* 값은 작은 본문 글자 · 보통 굵기 — 입하 LOT 번호 같은 식별 값도 강조하지 않는다(사용자 지시 2026-11-30). */
-  font: var(--type-body-sm);
-  letter-spacing: var(--type-body-sm-tracking);
-}
-
-.iqc-summary-label,
-.iqc-summary-list dt {
+/* 작업 이력 탭의 이름표(「사유」) — 흐린 작은 글. */
+.iqc-summary-label {
   flex: none;
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
   letter-spacing: var(--type-label-sm-tracking);
 }
 
-.iqc-summary-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-5);
-  padding: 0 var(--space-4) var(--space-3);
-}
-
-.iqc-summary-what {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-3);
-  min-width: 0;
-  font: var(--type-title-sm);
-  letter-spacing: var(--type-title-sm-tracking);
-}
-
-.iqc-summary-what > strong {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
 /*
- * 줄 목록 — 칸은 12rem 아래로 줄지 않고 남는 폭을 고르게 나눈다. 좁은 상세 창에서는 두 열, 넓으면 한 줄로 놓이고
- * 값은 꺾이지 않는다(일시 · 번호가 두 줄로 갈라지면 읽기 어렵다).
+ * IQC 상세 정보 — 입고 관리 · 입하/입고 작업 기록 상세와 같은 짜임(사용자 지시 2026-12-06): 머리 격자 표(`.inbound-head`) ·
+ * 테두리 상자 없는 구획(제목 · 건수 · 오른쪽 값이나 단추) · 표. 종전 2026-11-30 시안 B 의 회색 요약 상자와 구획 테두리 상자를 걷었다.
  */
-.iqc-summary-list {
+.iqc-inbound-detail > .bom-parent-box.iqc-inbound-head {
+  margin-bottom: 0;
+}
+
+/* 이름표 칸 — 「입하 LOT」 · 「종합 판정」 · 「분리 원천」이 한 줄에 드는 폭(공용 5.5rem). 검사 기준 줄은 단추가 들어 칸을 낮게. */
+.iqc-inbound-head .iqc-inbound-head-plan {
+  gap: var(--space-2);
+  padding-block: 4px;
+}
+
+.iqc-inbound-head .iqc-inbound-head-plan > button {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.iqc-inbound-section {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--space-2) var(--space-5);
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--outline-variant);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
 }
 
-.iqc-summary-list > div {
+.iqc-inbound-section-head,
+.iqc-inbound-section > .iqc-inbound-attachments > .parts-iqc-block-head {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
-  min-width: 0;
+  min-height: 32px;
 }
 
-.iqc-summary-list dd {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 0;
+.iqc-inbound-section-head > h3,
+.iqc-inbound-section > .iqc-inbound-attachments > .parts-iqc-block-head > h4 {
   margin: 0;
+  font: var(--type-title-sm);
+}
+
+.iqc-inbound-section-count,
+.iqc-inbound-section > .iqc-inbound-attachments > .parts-iqc-block-head .parts-iqc-muted {
   font: var(--type-body-sm);
-  letter-spacing: var(--type-body-sm-tracking);
-  white-space: nowrap;
+  color: var(--on-surface-variant);
+}
+
+/* 첨부 파일 건수는 제목(h4) 안에 있어 줄의 gap 이 닿지 않는다 — 다른 구획과 같은 간격을 띄운다. */
+.iqc-inbound-section > .iqc-inbound-attachments > .parts-iqc-block-head > h4 > .parts-iqc-muted {
+  margin-inline-start: calc(var(--space-2) - 0.25em);
+}
+
+/* LOT 표의 품질 상태 칩(「정상」 · 「입고 완료」)은 한 줄 — 위아래로 쌓지 않는다. */
+.iqc-inbound-section .iqc-inbound-chips {
+  flex-wrap: nowrap;
+}
+
+.iqc-inbound-section-end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/* 첨부 파일 구획 — 제목 줄과 표 사이 간격을 다른 구획과 같게. */
+.iqc-inbound-section > .iqc-inbound-attachments {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-top: 0;
 }
 
 /*
