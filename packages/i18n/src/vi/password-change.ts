@@ -16,7 +16,6 @@ import type { Translated } from './translated';
  */
 export const passwordChange: Translated<typeof ko.passwordChange> = {
   title: 'Đổi mật khẩu',
-  breadcrumbRoot: 'Quản trị hệ thống',
   fields: {
     currentPassword: 'Mật khẩu hiện tại',
     newPassword: 'Mật khẩu mới',
