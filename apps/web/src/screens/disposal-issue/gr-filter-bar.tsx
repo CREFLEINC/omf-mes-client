@@ -1,6 +1,6 @@
 import { Button, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import {
@@ -25,6 +25,8 @@ import type { SelectOption } from './types';
 const t = messages.disposalIssue;
 
 export interface GrFilterBarProps {
+  /** 폐기 요청 | 처리 이력 보기 단추 — 조회 상자 맨 앞 칸(사용자 지시 2026-12-07, 예전엔 탭 막대 오른쪽). */
+  viewSwitch?: ReactNode;
   /** 주소에 반영된(= 조회에 쓰인) 조건. 편집 중인 값은 이 부품 안에만 있다. */
   appliedFilters: ReceiptFilters;
   /**
@@ -52,6 +54,8 @@ export interface GrFilterBarProps {
   /** 조건 칩의 ×. 그 조건 하나만 풀고 곧바로 다시 조회한다. **기간은 들어오지 않는다.** */
   onRemoveFilter: (key: RemovableChipKey) => void;
   onReset: () => void;
+  /** [조건 더보기] 옆에 둘 갱신 아이콘. */
+  refreshSlot?: ReactNode;
 }
 
 /**
@@ -82,6 +86,7 @@ export interface GrFilterBarProps {
  * 이 화면 슬라이스가 소유한다 — 다른 화면 슬라이스의 같은 이름 부품을 참조하지 않는다.
  */
 export const GrFilterBar = ({
+  viewSwitch,
   appliedFilters,
   warehouseOptions,
   receiptTypeOptions,
@@ -91,6 +96,7 @@ export const GrFilterBar = ({
   onSearch,
   onRemoveFilter,
   onReset,
+  refreshSlot,
 }: GrFilterBarProps) => {
   const more = useFilterMore();
   const [filters, setFilters] = useState<ReceiptFilters>(appliedFilters);
@@ -183,6 +189,7 @@ export const GrFilterBar = ({
   return (
     <>
       <div className="filter-bar">
+        {viewSwitch}
         {/*
          * 규범 3-2 — 선택칸이 「코드 · 이름」을 고른다. 최소 폭을 주지 않으면
          * 선택지 목록이 트리거 폭에 갇혀 잘리고, 무엇을 고르는지 읽을 수 없다.
@@ -240,6 +247,8 @@ export const GrFilterBar = ({
               </Button>
             )}
             <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
+            {/* 갱신 아이콘 — [조건 더보기] 바로 옆(사용자 지시 2026-12-06). */}
+            {refreshSlot}
           </div>
         </div>
       </div>

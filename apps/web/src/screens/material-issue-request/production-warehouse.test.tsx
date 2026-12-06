@@ -34,11 +34,8 @@ const confirmPublish = async (user: ReturnType<typeof userEvent.setup>): Promise
  */
 
 const WORK_ORDER = workOrderFixtures[0]!;
-const WORK_ORDER_LABEL = t.values.workOrderOption(
-  WORK_ORDER.workOrderNo,
-  WORK_ORDER.routingOperationName ?? '',
-  WORK_ORDER.itemCode ?? '',
-);
+/* 왼쪽 W/O 목록 줄의 단추 이름 — W/O 번호(입고 관리 짜임 · 2026-12-06). */
+const WORK_ORDER_LABEL = WORK_ORDER.workOrderNo;
 
 const PRODUCTION_WAREHOUSES = [
   { warehouseId: 7211, warehouseCode: 'SAMPLE-PW-A', warehouseName: '합성 생산창고 A' },
@@ -208,8 +205,7 @@ const setup = (
 type User = ReturnType<typeof userEvent.setup>;
 
 const readyToPublish = async (user: User): Promise<void> => {
-  await user.click(await screen.findByLabelText(t.formFields.workOrder));
-  await user.click(await screen.findByRole('option', { name: WORK_ORDER_LABEL }));
+  await user.click(await screen.findByRole('button', { name: WORK_ORDER_LABEL }));
   await screen.findByLabelText(t.sourceWarehouse.label);
   await user.click(screen.getByRole('button', { name: t.actions.loadShortage }));
   await waitFor(() =>
@@ -229,9 +225,7 @@ describe('W-02-10 생산 창고 공장', () => {
     );
     /* 고른 값의 뜻은 라벨 옆 ⓘ 의 설명으로 읽힌다(관리웹 정리 시안 A). */
     expect(screen.getByRole('button', { name: t.sourceWarehouse.autoHelp(2) })).toBeInTheDocument();
-    expect(
-      screen.queryByLabelText(t.sourceWarehouse.destination),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(t.sourceWarehouse.destination)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.reasonHelp })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: t.actions.publish }));
@@ -357,8 +351,7 @@ describe('W-02-10 생산 창고 공장', () => {
   it('새 규칙 공장인데 라인 부서에 생산 창고가 없으면(빈 배열) 알리고 발행을 막는다', async () => {
     const { user, posts } = setup(() => created(1), undefined, []);
 
-    await user.click(await screen.findByLabelText(t.formFields.workOrder));
-    await user.click(await screen.findByRole('option', { name: WORK_ORDER_LABEL }));
+    await user.click(await screen.findByRole('button', { name: WORK_ORDER_LABEL }));
 
     expect((await screen.findAllByText(t.sourceWarehouse.none)).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText(t.formFields.warehouse)).not.toBeInTheDocument();
@@ -472,7 +465,7 @@ describe('W-02-10 생산 창고 공장', () => {
     const { user } = setup(() => created(1));
     await readyToPublish(user);
 
-    const table = within(screen.getByRole('table'));
+    const table = within(screen.getByRole('table', { name: t.panes.lines }));
     expect(
       table.getByRole('columnheader', { name: t.lineTable.sourceWarehouse }),
     ).toBeInTheDocument();
@@ -486,7 +479,7 @@ describe('W-02-10 생산 창고 공장', () => {
     ]);
     await readyToPublish(user);
 
-    const table = within(screen.getByRole('table'));
+    const table = within(screen.getByRole('table', { name: t.panes.lines }));
     expect(await table.findByText('합성 생산창고 B')).toBeInTheDocument();
     expect(table.getByText(t.lineTable.overRemaining('50'))).toBeInTheDocument();
     /* 재고가 정말 없는 나머지 두 자재만 「재고 있는 생산 창고 없음」이다. */

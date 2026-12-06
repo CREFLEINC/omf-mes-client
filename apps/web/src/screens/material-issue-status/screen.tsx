@@ -23,8 +23,6 @@ import {
 import { CheckFilter } from '../../patterns/check-filter';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { FilterField } from '../../patterns/filter-field';
-import { HubSlot } from '../../patterns/hub-slot';
-import { plantToday } from '../../patterns/plant-time';
 import { InfoTip } from '../../patterns/info-tip';
 import { ListEmptyRow } from '../../patterns/list-empty';
 import { PageNav } from '../../patterns/page-nav';
@@ -234,12 +232,40 @@ export const MaterialIssueStatusScreen = () => {
    * 폭이 정해진 칸 한 줄, 줄 오른쪽 끝에 [조회] [초기화] [조건 더보기]. 펼친 칸은 줄을 바꾸지 않고 W/O 칸 뒤에 잇는다.
    * 상태는 이 줄이 아니라 표 바로 위 확인칸 줄이 맡는다(누르면 바로 조회).
    */
+  /*
+   * [요청 목록 | 부족] 보기 단추는 조회 상자 맨 앞 「보기」 칸(사용자 지시 2026-12-07 「필터 카드로」) — 예전엔 탭 막대 오른쪽이었다.
+   * 모양은 생산 창고 보충 · 폐기 품의의 보기 단추와 같다. 「부족」 보기의 두 묶음과 보충 방법은 단추 옆 ⓘ.
+   */
+  const viewSwitch = (
+    <div className="field-cell replenishment-view-switch">
+      <span className="field-label" aria-hidden="true">
+        {t.views.label}
+      </span>
+      <span className="material-issue-status-view-switch">
+        <Segmented
+          label={t.views.label}
+          options={[
+            { value: 'list', label: t.views.list },
+            {
+              value: 'shortage',
+              label: shortageCount > 0 ? t.views.shortageCount(shortageCount) : t.views.shortage,
+            },
+          ]}
+          value={view}
+          onChange={(next) => go(next, filters)}
+        />
+        {view === 'shortage' && <InfoTip text={t.shortage.intro} />}
+      </span>
+    </div>
+  );
+
   const filterBar = (
     <section
       className="pane material-issue-status-filters filter-field-surface"
       aria-label={t.filters.label}
     >
       <div className="filter-bar material-issue-status-filter-row">
+        {viewSwitch}
         {/* FR-023 — 출고 예정일 하나(범위 아님). 비우면 날짜로 거르지 않는다. */}
         <FilterField label={t.filters.issueWorkDate} className="filter-field-sm">
           {(id) => (
@@ -531,20 +557,40 @@ export const MaterialIssueStatusScreen = () => {
 
     if (view === 'shortage') {
       return (
-        <ShortageView
-          data={shortage.data}
-          isPending={shortage.isPending}
-          isError={shortage.isError}
-          error={shortage.error}
-          onRetry={() => void shortage.refetch()}
-        />
+        <>
+          {/* 「부족」 보기는 거를 조건이 없다 — 조회 상자에 보기 단추만 둔다(요청 목록과 같은 자리). */}
+          <section
+            className="pane material-issue-status-filters filter-field-surface"
+            aria-label={t.filters.label}
+          >
+            <div className="filter-bar material-issue-status-filter-row">{viewSwitch}</div>
+          </section>
+          <ShortageView
+            data={shortage.data}
+            isPending={shortage.isPending}
+            isError={shortage.isError}
+            error={shortage.error}
+            onRetry={() => void shortage.refetch()}
+          />
+        </>
       );
     }
+    /* 조회 상자 아래 목록 상자 — 맨 위 「이름 · 건수」 제목 줄, 상태 줄, 표. 입고 관리 목록과 같은 짜임(사용자 지시 2026-12-06). */
     return (
       <>
         {filterBar}
-        {statusChecks}
-        {listBody()}
+        <section className="pane list-only-pane" aria-label={t.listTitle}>
+          <div className="po-board-list-head">
+            <h2 className="pane-title">{t.listTitle}</h2>
+            {list.data !== undefined && (
+              <span className="po-board-list-count">
+                {messages.common.paneList.count(list.data.page.total)}
+              </span>
+            )}
+          </div>
+          {statusChecks}
+          {listBody()}
+        </section>
       </>
     );
   };
@@ -564,27 +610,6 @@ export const MaterialIssueStatusScreen = () => {
           />
         }
       />
-      {/*
-       * 보기 전환 · 기준일은 탭 막대 오른쪽에 둔다(입고 관리 탭의 「⋯ · 적치 대기」 자리) — 조회 조건 위에 줄 하나를 따로
-       * 쓰지 않는다. 모양은 W/O 진행현황의 [표 | 일정]과 같은 연한 붙임 단추다(사용자 지시 2026-12-04).
-       */}
-      <HubSlot className="hub-view-switch">
-        <Segmented
-          label={t.views.label}
-          options={[
-            { value: 'list', label: t.views.list },
-            {
-              value: 'shortage',
-              label: shortageCount > 0 ? t.views.shortageCount(shortageCount) : t.views.shortage,
-            },
-          ]}
-          value={view}
-          onChange={(next) => go(next, filters)}
-        />
-        {/* 「부족」 보기의 두 묶음과 보충 방법은 보기 단추 옆 ⓘ 로 둔다(관리웹 정리 시안 A). */}
-        {view === 'shortage' && <InfoTip text={t.shortage.intro} />}
-        <span className="hub-view-switch-today">{t.today(formatDay(plantToday()))}</span>
-      </HubSlot>
       {body()}
       {view === 'list' && selectedId !== null && (
         <DetailPanel requestId={selectedId} onClose={() => select(null)} />

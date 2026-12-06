@@ -7,6 +7,8 @@ export const materialIssueStatus = {
   title: '출고 요청 현황',
   breadcrumb: { root: '구매 / 자재 관리', parent: '출고 관리' },
   today: (date: string): string => `오늘 ${date}`,
+  /** 목록 상자 제목(입고 관리 「구매발주 목록」과 같은 자리). */
+  listTitle: '출고 요청 목록',
   views: {
     label: '보기',
     list: '요청 목록',

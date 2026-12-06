@@ -6,6 +6,8 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   title: 'Tình trạng yêu cầu xuất kho',
   breadcrumb: { root: 'Mua hàng / Quản lý vật tư', parent: 'Quản lý xuất kho' },
   today: (date: string): string => `Hôm nay ${date}`,
+  /** 목록 상자 제목(입고 관리 「구매발주 목록」과 같은 자리). */
+  listTitle: 'Danh sách yêu cầu xuất kho',
   views: {
     label: 'Chế độ xem',
     list: 'Danh sách yêu cầu',

@@ -35,6 +35,8 @@ const tp = t.progress;
 const ORIGINS: readonly ReplenishmentOriginCode[] = ['DIRECT', 'AUTO'];
 
 export interface ProgressViewProps {
+  /** 보기 전환 단추 — 조회 상자 맨 앞에 둔다(사용자 지시 2026-12-06, 예전엔 탭 막대 오른쪽). */
+  viewSwitch?: ReactNode;
   plantId: number;
   productionWarehouses: ReplenishmentSettings['warehouses'];
   /** 아래 「자동 보충 실행」 표(실행 시각 · 마지막 실행). */
@@ -98,6 +100,7 @@ export const qtyCells = (request: ReplenishmentRequestView): [string, string, st
 
 /** 보기 2 — 진행(US3). 조건 카드 + 표 + 오른쪽 상세 덮개(W-02-11 본보기). */
 export const ProgressView = ({
+  viewSwitch,
   plantId,
   productionWarehouses,
   settings,
@@ -144,6 +147,7 @@ export const ProgressView = ({
       aria-label={tp.filters.label}
     >
       <div className="filter-bar replenishment-filter-row">
+        {viewSwitch}
         <FilterField label={tp.filters.productionWarehouse} className="filter-field-place">
           {(id) => (
             <Select
@@ -313,8 +317,19 @@ export const ProgressView = ({
   return (
     <>
       {filterBar}
-      {checkRow}
-      {body()}
+      {/* 목록 상자 — 맨 위 「이름 · 건수」 제목 줄. 입고 관리 목록과 같은 짜임(사용자 지시 2026-12-06). */}
+      <section className="pane list-only-pane" aria-label={tp.listLabel}>
+        <div className="po-board-list-head">
+          <h2 className="pane-title">{tp.listLabel}</h2>
+          {list.data !== undefined && !list.isError && (
+            <span className="po-board-list-count">
+              {messages.common.paneList.count(list.data.page.total)}
+            </span>
+          )}
+        </div>
+        {checkRow}
+        {body()}
+      </section>
       <RunTable plantId={plantId} settings={settings} />
       {selectedId !== null && <DetailPanel requestId={selectedId} onClose={() => onSelect(null)} />}
     </>

@@ -2,11 +2,9 @@ import {
   Breadcrumb,
   Button,
   EmptyState,
-  Icon,
+  IconButton,
   PageHeader,
   SkeletonText,
-  Tabs,
-  type TabItem,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -17,6 +15,7 @@ import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { SaveErrorBanner } from '../../patterns/master';
 import { plantNowLocal } from '../../patterns/plant-time';
 import { ScreenHeader } from '../../patterns/screen-header';
+import { Segmented } from '../../patterns/segmented';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { applyDisposalAutoFill, NO_DISPOSAL_AUTO_VALUES, onlyOptionValue } from './auto-fill';
 
@@ -1907,6 +1906,28 @@ export const DisposalIssueScreen = () => {
    */
   const hasLineReferenceError = items.isError || uoms.isError || lots.isError || locations.isError;
 
+  /*
+   * 폐기 요청 | 처리 이력 보기 단추는 조회 상자 맨 앞 칸(사용자 지시 2026-12-07 「필터 카드로」) — 예전엔 탭 막대 오른쪽이었다.
+   * 모양은 생산 창고 보충의 보기 단추와 같다.
+   */
+  const viewSwitch = (
+    <div className="field-cell replenishment-view-switch">
+      <span className="field-label" aria-hidden="true">
+        {t.tabs.viewLabel}
+      </span>
+      <Segmented
+        label={t.tabs.label}
+        options={DISPOSAL_ISSUE_TABS.map((value) => ({
+          value,
+          label: tabLabel(value),
+          disabled: isLocked && value !== tab,
+        }))}
+        value={tab}
+        onChange={changeTab}
+      />
+    </div>
+  );
+
   const disposalTabContent: ReactNode = (
     <>
       {/* 조회 실패는 빈 상태로 오인시키지 않는다 — 「없습니다」로 내면 자료가 없는 줄 안다. */}
@@ -1925,31 +1946,47 @@ export const DisposalIssueScreen = () => {
        */}
       <ListDetailWorkspace
         storageKey="omf-mes:disposal-issue:disposal"
+        /* 조회 조건은 목록 상자 밖 위 한 줄 — 입고 관리와 같은 짜임(사용자 지시 2026-12-06). */
+        filter={{
+          label: t.panes.filter,
+          /* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */
+          content: (
+            <GrFilterBar
+              viewSwitch={viewSwitch}
+              refreshSlot={
+                <IconButton
+                  icon="refresh"
+                  aria-label={t.actions.refresh}
+                  title={t.actions.refresh}
+                  className="stock-status-refresh-button is-plain"
+                  disabled={isLocked}
+                  onClick={refreshAll}
+                />
+              }
+              appliedFilters={filters}
+              isLocked={isLocked}
+              warehouseOptions={warehouseOptions}
+              receiptTypeOptions={codeOptions.receiptType}
+              statusOptions={codeOptions.status}
+              chipNames={{ warehouse: describeReference(warehouseReference) }}
+              onSearch={(nextFilters) => {
+                applyQuery(nextFilters);
+              }}
+              onRemoveFilter={(key: RemovableChipKey) => {
+                applyQuery(clearFilter(filters, key));
+              }}
+              onReset={() => {
+                applyQuery(DEFAULT_FILTERS);
+              }}
+            />
+          ),
+        }}
         list={{
           label: t.panes.list,
           title: t.panes.list,
           count: list.data?.page.total,
           content: (
             <>
-              {/* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
-              <GrFilterBar
-                appliedFilters={filters}
-                isLocked={isLocked}
-                warehouseOptions={warehouseOptions}
-                receiptTypeOptions={codeOptions.receiptType}
-                statusOptions={codeOptions.status}
-                chipNames={{ warehouse: describeReference(warehouseReference) }}
-                onSearch={(nextFilters) => {
-                  applyQuery(nextFilters);
-                }}
-                onRemoveFilter={(key: RemovableChipKey) => {
-                  applyQuery(clearFilter(filters, key));
-                }}
-                onReset={() => {
-                  applyQuery(DEFAULT_FILTERS);
-                }}
-              />
-
               {!list.isError && (
                 <>
                   <GrTable
@@ -2004,7 +2041,7 @@ export const DisposalIssueScreen = () => {
                * 둘뿐이고(실측) **403이 없다** — 만들면 닿을 수 없는 가지가 된다. 네트워크 끊김은
                * 골격이 서 있는 동안 화면이 조용히 기다리고, 사용자가 「다시 조회」로 되살린다.
                */}
-              <section className="pane" aria-label={t.panes.lines}>
+              <section className="pane outbound-detail" aria-label={t.panes.lines}>
                 {hasNotFoundNotice && selectedReceiptId === null && (
                   <EmptyState
                     size="sm"
@@ -2069,6 +2106,7 @@ export const DisposalIssueScreen = () => {
                      * 이유는 선택칸이 여럿이라 창에 넣으면 펼침 목록이 잘리는 결함(`omf-mes#45`)에
                      * 걸리기 때문이다. 고칠 수 없는 결함은 **걸릴 자리를 만들지 않는 것**으로 피한다.
                      */}
+                    <h3 className="outbound-detail-title">{t.form.label}</h3>
                     <DisposalForm
                       values={disposalDraft}
                       codeOptions={codeOptions}
@@ -2278,34 +2316,50 @@ export const DisposalIssueScreen = () => {
        */}
       <ListDetailWorkspace
         storageKey="omf-mes:disposal-issue:history"
+        /* 조회 조건은 목록 상자 밖 위 한 줄 — 입고 관리와 같은 짜임(사용자 지시 2026-12-06). */
+        filter={{
+          label: t.panes.filter,
+          content: (
+            <GiFilterBar
+              viewSwitch={viewSwitch}
+              refreshSlot={
+                <IconButton
+                  icon="refresh"
+                  aria-label={t.actions.refresh}
+                  title={t.actions.refresh}
+                  className="stock-status-refresh-button is-plain"
+                  disabled={isLocked}
+                  onClick={refreshAll}
+                />
+              }
+              appliedFilters={historyFilters}
+              isLocked={isLocked}
+              /*
+               * **출고 유형·폐기 사유는 폐기 정보 폼과 같은 값 목록을 쓴다** — 같은 공통코드라
+               * 갈라 두면 값이 확정될 때 채울 자리가 둘이 된다(`code-options.ts`).
+               * **상태만 따로다** — 출고 전표의 상태는 입고 전표의 상태와 다른 값 목록이다.
+               */
+              issueTypeOptions={historyIssueTypeOptions}
+              reasonOptions={codeOptions.reason}
+              statusOptions={codeOptions.issueStatus}
+              onSearch={(nextFilters) => {
+                applyHistoryQuery(nextFilters);
+              }}
+              onRemoveFilter={(key: RemovableIssueChipKey) => {
+                applyHistoryQuery(clearIssueFilter(historyFilters, key));
+              }}
+              onReset={() => {
+                applyHistoryQuery(DEFAULT_ISSUE_FILTERS);
+              }}
+            />
+          ),
+        }}
         list={{
           label: t.panes.historyList,
           title: t.panes.historyList,
           count: issueList.data?.page.total,
           content: (
             <>
-              <GiFilterBar
-                appliedFilters={historyFilters}
-                isLocked={isLocked}
-                /*
-                 * **출고 유형·폐기 사유는 폐기 정보 폼과 같은 값 목록을 쓴다** — 같은 공통코드라
-                 * 갈라 두면 값이 확정될 때 채울 자리가 둘이 된다(`code-options.ts`).
-                 * **상태만 따로다** — 출고 전표의 상태는 입고 전표의 상태와 다른 값 목록이다.
-                 */
-                issueTypeOptions={historyIssueTypeOptions}
-                reasonOptions={codeOptions.reason}
-                statusOptions={codeOptions.issueStatus}
-                onSearch={(nextFilters) => {
-                  applyHistoryQuery(nextFilters);
-                }}
-                onRemoveFilter={(key: RemovableIssueChipKey) => {
-                  applyHistoryQuery(clearIssueFilter(historyFilters, key));
-                }}
-                onReset={() => {
-                  applyHistoryQuery(DEFAULT_ISSUE_FILTERS);
-                }}
-              />
-
               {!issueList.isError && (
                 <>
                   <GiTable
@@ -2347,6 +2401,7 @@ export const DisposalIssueScreen = () => {
         }}
         detail={{
           label: t.panes.historyDetail,
+          className: 'outbound-detail',
           content: (
             <>
               {/* 아래 구획 — 미선택·404·그 밖의 실패·로딩·정상의 다섯 갈래다. */}
@@ -2555,34 +2610,6 @@ export const DisposalIssueScreen = () => {
     </>
   );
 
-  /**
-   * 탭 둘. **활성 탭의 `content`에만 내용을 담는다.**
-   *
-   * 디자인 시스템 `Tabs`는 패널을 전부 렌더하고 비활성만 감춘다(구현 실측) — 두 패널에 내용을
-   * 두면 숨은 탭의 표가 접근성 트리에 남고, 이름으로 집는 조작·시험이 숨은 글자를 잡는다.
-   */
-  const tabItems: TabItem[] = [
-    {
-      value: 'disposal',
-      label: tabLabel('disposal'),
-      content: isDisposalTab ? disposalTabContent : null,
-      /*
-       * **전송 중에는 다른 탭으로 건너가지 못한다**(잠금의 첫째 겹 · W-01-05 R3-1의 셋째 길).
-       * 탭이 바뀌면 보내는 자리가 화면에서 사라져 도착한 되먹임이 설 곳을 잃는다.
-       *
-       * **보고 있는 탭은 잠그지 않는다** — 자기 자신을 누르는 것은 아무 일도 하지 않고,
-       * 잠그면 탭 줄 전체가 죽은 것처럼 보인다.
-       */
-      disabled: isLocked && !isDisposalTab,
-    },
-    {
-      value: 'history',
-      label: tabLabel('history'),
-      content: isHistoryTab ? historyTabContent : null,
-      disabled: isLocked && !isHistoryTab,
-    },
-  ];
-
   return (
     <>
       <ScreenHeader
@@ -2593,23 +2620,9 @@ export const DisposalIssueScreen = () => {
             aria-label={messages.common.shell.breadcrumb}
           />
         }
-        actions={
-          /* 전송 중에는 다시 부르지 않는다 — 나가는 중인 쓰기가 곧 그 자료를 바꾼다. */
-          /* 모양은 통합 대시보드 · 재고 현황의 「갱신」과 같다(#360). */
-          <Button
-            variant="outlined"
-            size="sm"
-            className="stock-status-refresh-button"
-            leadingIcon={<Icon name="refresh" size={18} />}
-            disabled={isLocked}
-            onClick={refreshAll}
-          >
-            {t.actions.refresh}
-          </Button>
-        }
       />
       {/* 탭 줄 위 상시 안내(승인 기록 정정 1-2)는 걷었다 — 필수가 아닌 문장은 두지 않는다(사용자 지시 2026-11-20). */}
-      <Tabs aria-label={t.tabs.label} items={tabItems} value={tab} onChange={changeTab} />
+      {isDisposalTab ? disposalTabContent : historyTabContent}
       {deselectConfirm.dialog}
     </>
   );

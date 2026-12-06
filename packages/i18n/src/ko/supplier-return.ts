@@ -16,6 +16,7 @@ export const supplierReturn = {
   title: '공급사 반품 처리',
   breadcrumbRoot: '구매 / 자재 관리',
   panes: {
+    filter: '조회 조건',
     list: '대상 입고 전표 목록',
     lines: '고른 입고 전표의 라인',
     /** 반품 정보 — 라인 표 **아래** 구획이다. 창에 넣지 않는다(창 안 펼침 목록 잘림 회피). */
@@ -154,7 +155,7 @@ export const supplierReturn = {
     beyondLastTitle: '이 쪽에는 결과가 없습니다',
     beyondLastDescription: '앞 쪽으로 돌아가면 결과를 볼 수 있습니다.',
     noSelectionTitle: '아직 입고 전표를 고르지 않았습니다',
-    noSelectionDescription: '위 목록에서 되돌려 보낼 자재가 들어 있는 입고 전표를 고르세요.',
+    noSelectionDescription: '목록에서 되돌려 보낼 자재가 들어 있는 입고 전표를 고르세요.',
     noLinesTitle: '이 입고 전표에는 라인이 없습니다',
     noLinesDescription: '다른 입고 전표를 고르거나 담당자에게 확인해 주세요.',
     /**

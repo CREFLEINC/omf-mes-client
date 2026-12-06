@@ -22,6 +22,8 @@ const t = messages.productionWarehouseReplenishment;
 const ti = t.items;
 
 export interface ItemsViewProps {
+  /** 보기 전환 단추 — 조회 상자 맨 앞에 둔다(사용자 지시 2026-12-06, 예전엔 탭 막대 오른쪽). */
+  viewSwitch?: ReactNode;
   plantId: number;
   settings: ReplenishmentSettings;
   filters: ItemFilters;
@@ -56,6 +58,7 @@ const StatusChip = ({ row }: { row: ReplenishmentItem }) =>
 
 /** 보기 4 — 관리 품목과 자동 보충 시각(US4). */
 export const ItemsView = ({
+  viewSwitch,
   plantId,
   settings,
   filters,
@@ -91,6 +94,7 @@ export const ItemsView = ({
       aria-label={ti.filters.label}
     >
       <div className="filter-bar replenishment-filter-row">
+        {viewSwitch}
         <FilterField label={ti.filters.productionWarehouse} className="filter-field-place">
           {(id) => (
             <Select
@@ -271,19 +275,21 @@ export const ItemsView = ({
     <>
       <RunTimePanel plantId={plantId} settings={settings} />
       {filterBar}
-      {/* 목록 제목 줄 — 「관리 품목 목록 N건 … [+ 관리 품목]」. 새 줄 추가는 제목 줄 맨 오른쪽(사용자 결정 2026-12-05). */}
-      <div className="po-board-list-head replenishment-list-head">
-        <h2 className="pane-title">{ti.listLabel}</h2>
-        {list.data !== undefined && !list.isError && (
-          <span className="po-board-list-count">
-            {messages.common.paneList.count(list.data.page.total)}
-          </span>
-        )}
-        <div className="po-board-list-action">
-          <ListAddButton label={ti.addTarget} onClick={() => setEditing('new')} />
+      {/* 목록 상자 — 「관리 품목 목록 N건 … [+ 관리 품목]」 제목 줄과 표. 입고 관리 목록과 같은 짜임(사용자 지시 2026-12-06). */}
+      <section className="pane list-only-pane" aria-label={ti.listLabel}>
+        <div className="po-board-list-head replenishment-list-head">
+          <h2 className="pane-title">{ti.listLabel}</h2>
+          {list.data !== undefined && !list.isError && (
+            <span className="po-board-list-count">
+              {messages.common.paneList.count(list.data.page.total)}
+            </span>
+          )}
+          <div className="po-board-list-action">
+            <ListAddButton label={ti.addTarget} onClick={() => setEditing('new')} />
+          </div>
         </div>
-      </div>
-      {body()}
+        {body()}
+      </section>
       {editing !== null && (
         <ItemDialog
           item={editing === 'new' ? null : editing}

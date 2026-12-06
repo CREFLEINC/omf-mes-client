@@ -8,10 +8,20 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
   title: 'Yêu cầu xuất kho bổ sung',
   breadcrumbRoot: 'Mua / vật tư',
   panes: {
+    detail: 'Lập yêu cầu',
+    search: 'Điều kiện tra cứu',
+    workOrders: 'Danh sách W/O',
     target: 'W/O đích',
     lines: 'Mặt hàng yêu cầu',
     reason: 'Lý do',
     result: 'Phát hành yêu cầu',
+  },
+  columns: {
+    workOrderNo: 'Số W/O',
+    itemCode: 'Mã mặt hàng',
+    operation: 'Công đoạn',
+    orderQty: 'SL chỉ thị',
+    type: 'Loại',
   },
   formFields: {
     workOrderSearch: 'Tìm W/O',
@@ -105,14 +115,13 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
     shortage: 'Đang tải lượng cần theo BOM',
   },
   empty: {
-    noWorkOrderTitle: 'Hãy chọn W/O đích trước',
-    noWorkOrderDescription: 'Chọn W/O rồi mới ghi được mặt hàng yêu cầu và lý do.',
+    noWorkOrderTitle: 'Hãy chọn W/O',
+    noWorkOrderDescription: 'Bấm W/O ở danh sách bên trái để ghi mặt hàng yêu cầu và lý do.',
     noWorkOrderOption: 'Không có kết quả tìm kiếm.',
     noLinesTitle: 'Không có mặt hàng để yêu cầu',
     noLinesDescription: 'Hãy tải lượng cần theo BOM hoặc tự thêm mặt hàng.',
   },
-  notes: {
-  },
+  notes: {},
   result: {
     title: 'Đã phát hành yêu cầu xuất kho',
     issueRequestNo: (no: string) => `Số yêu cầu: ${no}`,

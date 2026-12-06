@@ -21554,6 +21554,19 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
   row-gap: var(--space-1);
 }
 
+/*
+ * 탭 줄의 밑줄은 막대 밑줄과 겹쳐 하나로 보여야 한다 — 오른쪽 보기 단추(30px)가 막대를 탭(24px)보다 높이면 두 선이
+ * 3px 떨어져 두 줄로 보였다(출고 관리 · 사용자 지시 2026-12-06). 탭을 막대 바닥에 붙여 두 선을 포갠다. 막대가 두 줄로
+ * 접히면 탭 줄 밑줄은 첫 줄 끝에, 막대 밑줄은 둘째 줄 아래에 긋는다.
+ */
+.hub-bar {
+  align-items: flex-end;
+}
+
+.hub-bar > .hub-actions {
+  align-self: center;
+}
+
 .hub-bar > .hub-tabs {
   flex: 1 1 auto;
   box-shadow: inset 0 -1px 0 var(--outline-variant);
@@ -48449,6 +48462,8 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented {
@@ -48460,6 +48475,8 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented-option {
@@ -48474,6 +48491,8 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented-option
@@ -48486,6 +48505,8 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented-option.is-selected,
@@ -48495,6 +48516,8 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented-option.is-selected:hover {
@@ -48508,6 +48531,8 @@ main > .pane.notification-center-pane {
     .erp-wo-board-unit,
     .work-order-progress-view-switch,
     .hub-view-switch,
+    .stock-status-view-switch,
+    .replenishment-view-switch,
     .split-orientation-switch
   )
   .segmented-option
@@ -50931,4 +50956,118 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 .hub-tab {
   padding-block: 0 6px;
   line-height: 18px;
+}
+
+/* 자재 재고 관리 보기 단추 [품목별 | LOT별 | 위치별] — 목록 제목 줄 오른쪽 끝(사용자 결정 2026-12-06 안 A). */
+.stock-status-view-switch {
+  display: flex;
+  margin-left: auto;
+}
+
+/*
+ * 공급사 반품 · 폐기 품의 상세 — 입고 관리 상세와 같은 짜임(사용자 지시 2026-12-06): 격자 머리 표 · 목록 표 생김새의 라인 표 ·
+ * 그 아래 입력 묶음을 한 상자에 잇는다. 라인 표 머리줄은 옅은 회색 띠 · 칸은 한 줄(넘치면 표 안에서 가로로 민다).
+ */
+.outbound-detail .wide-table th {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.outbound-detail .wide-table td {
+  padding: 6px var(--space-3);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.outbound-detail .wide-table td .field-note {
+  white-space: normal;
+}
+
+.outbound-detail > .bom-parent-box,
+.outbound-detail > section > .bom-parent-box {
+  margin-bottom: var(--space-3);
+}
+
+.outbound-detail-title {
+  margin: var(--space-4) 0 var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--outline-variant);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+}
+
+/*
+ * 추가 출고 요청 상세 — 입고 관리 상세처럼 한 상자(사용자 지시 2026-12-06): W/O 머리 표 · 요청 위치 · 일시 · 요청 품목 · 사유와
+ * [요청 발행]이 한 상자 안에 이어진다. 안쪽 구획의 테두리 · 바탕은 걷고 구획 사이는 옅은 선 하나로 가른다.
+ */
+.material-issue-request-detail {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.material-issue-request-detail .material-issue-request-pane,
+.material-issue-request-detail .material-issue-request-footer {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.material-issue-request-detail > .material-issue-request-pane,
+.material-issue-request-detail > .material-issue-request-footer {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--outline-variant);
+}
+
+.material-issue-request-detail .material-issue-request-target .filter-bar {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.material-issue-request-wo-list td {
+  white-space: nowrap;
+}
+
+/* 창고 보충 요청 상세(입고 관리 짜임 · 2026-12-06) — 줄을 위로 모으고, 제목 줄 오른쪽 끝에 [품목 추가]. */
+.list-detail-detail.replenishment-request {
+  align-content: start;
+  margin-bottom: 0;
+}
+
+.replenishment-request-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.replenishment-request-heading > .pane-title {
+  margin: 0;
+}
+
+.replenishment-remarks > .field-cell {
+  max-width: 32rem;
+}
+
+.replenishment-remarks > .field-cell > * {
+  width: 100%;
+}
+
+/* 자재 재고 관리 갱신 — [조건 더보기] 바로 옆(2026-12-07). 오른쪽 끝으로 미는 여백을 걷는다. */
+.stock-status-refresh-slot.is-inline {
+  margin-left: 0;
+  align-self: center;
+}
+
+/* 출고 요청 현황 보기 단추 옆 ⓘ — 붙임 단추와 한 줄(2026-12-07). */
+.material-issue-status-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }

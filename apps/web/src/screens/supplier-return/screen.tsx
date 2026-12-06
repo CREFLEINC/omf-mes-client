@@ -1,4 +1,11 @@
-import { Breadcrumb, Button, EmptyState, Icon, PageHeader, SkeletonText } from '@crefle/web-ui';
+import {
+  Breadcrumb,
+  Button,
+  EmptyState,
+  IconButton,
+  PageHeader,
+  SkeletonText,
+} from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -1154,19 +1161,6 @@ export const SupplierReturnScreen = () => {
             aria-label={messages.common.shell.breadcrumb}
           />
         }
-        actions={
-          /* 모양은 통합 대시보드 · 재고 현황 · 폐기 품의의 「갱신」과 같다(사용자 지시 2026-11-27 · #360). */
-          <Button
-            variant="outlined"
-            size="sm"
-            className="stock-status-refresh-button"
-            leadingIcon={<Icon name="refresh" size={18} />}
-            disabled={isLocked}
-            onClick={refreshAll}
-          >
-            {t.actions.refresh}
-          </Button>
-        }
       />
 
       {/* 조회 실패는 빈 상태로 오인시키지 않는다 — 「없습니다」로 내면 자료가 없는 줄 안다. */}
@@ -1194,35 +1188,50 @@ export const SupplierReturnScreen = () => {
        */}
       <ListDetailWorkspace
         storageKey="omf-mes:supplier-return"
+        /* 조회 조건은 목록 상자 밖 위 한 줄 — 입고 관리와 같은 짜임(사용자 지시 2026-12-06). */
+        filter={{
+          label: t.panes.filter,
+          /* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */
+          content: (
+            <GrFilterBar
+              refreshSlot={
+                <IconButton
+                  icon="refresh"
+                  aria-label={t.actions.refresh}
+                  title={t.actions.refresh}
+                  className="stock-status-refresh-button is-plain"
+                  disabled={isLocked}
+                  onClick={refreshAll}
+                />
+              }
+              appliedFilters={filters}
+              warehouseOptions={toSelectOptions(warehouses)}
+              receiptTypeOptions={codeOptions.receiptType}
+              statusOptions={codeOptions.status}
+              chipNames={{
+                warehouse: describeReference(warehouseReference),
+                receiptTypeName,
+                statusName,
+              }}
+              isLocked={isLocked}
+              onSearch={(nextFilters) => {
+                applyQuery(nextFilters);
+              }}
+              onRemoveFilter={(key: RemovableChipKey) => {
+                applyQuery(clearFilter(filters, key));
+              }}
+              onReset={() => {
+                applyQuery(DEFAULT_FILTERS);
+              }}
+            />
+          ),
+        }}
         list={{
           label: t.panes.list,
           title: t.panes.list,
           count: list.data?.page.total,
           content: (
             <>
-              {/* 결과가 없어도 조건 줄은 감추지 않는다 — 조건을 고칠 수단이 사라지면 안 된다. */}
-              <GrFilterBar
-                appliedFilters={filters}
-                warehouseOptions={toSelectOptions(warehouses)}
-                receiptTypeOptions={codeOptions.receiptType}
-                statusOptions={codeOptions.status}
-                chipNames={{
-                  warehouse: describeReference(warehouseReference),
-                  receiptTypeName,
-                  statusName,
-                }}
-                isLocked={isLocked}
-                onSearch={(nextFilters) => {
-                  applyQuery(nextFilters);
-                }}
-                onRemoveFilter={(key: RemovableChipKey) => {
-                  applyQuery(clearFilter(filters, key));
-                }}
-                onReset={() => {
-                  applyQuery(DEFAULT_FILTERS);
-                }}
-              />
-
               {!list.isError && (
                 <>
                   <GrTable
@@ -1264,17 +1273,17 @@ export const SupplierReturnScreen = () => {
           label: `${t.panes.lines} · ${t.panes.form}`,
           bare: true,
           content: (
-            <>
-              <section className="pane" aria-label={t.panes.lines}>
-                {detailPane()}
-              </section>
+            /* 한 상자 — 머리 표 · 라인 표 · 반품 정보 · 결과를 입고 관리 상세처럼 한 상자 안에 잇는다(사용자 지시 2026-12-06). */
+            <section className="pane outbound-detail">
+              <section aria-label={t.panes.lines}>{detailPane()}</section>
 
               {/*
                * 반품 정보는 **라인 표가 그려지는 조건과 같은 조건**으로 연다 — 갈리면 표는 없는데
                * 폼만 있는 상태가 생기고, 사용자는 무엇에 대한 입력인지 모른 채 값을 넣는다.
                */}
               {returnTarget !== null && (
-                <section className="pane" aria-label={t.panes.form}>
+                <section className="outbound-detail-part" aria-label={t.panes.form}>
+                  <h3 className="outbound-detail-title">{t.panes.form}</h3>
                   {returnPane(returnTarget)}
                 </section>
               )}
@@ -1285,7 +1294,7 @@ export const SupplierReturnScreen = () => {
                * 붙이면 두 번 읽힌다.
                */}
               {result !== null && (
-                <section className="pane">
+                <section className="outbound-detail-part">
                   <ResultPane
                     result={result}
                     lines={resultLines}
@@ -1293,7 +1302,7 @@ export const SupplierReturnScreen = () => {
                   />
                 </section>
               )}
-            </>
+            </section>
           ),
         }}
       />

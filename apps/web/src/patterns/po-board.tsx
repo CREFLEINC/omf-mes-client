@@ -285,6 +285,8 @@ const FOLDABLE_SPLIT = '.po-board-split, .list-collapsible, .erp-wo-adjustable-g
  */
 const FILTER_ROW =
   '.filter-bar, .warehouse-location-filter-row, .iqc-inspection-search, .pqc-web-search, .oqc-inspection-search';
+/** 목록 | 상세 틀의 상세 칸 — 이 안의 줄은 조회 줄로 보지 않는다. */
+const DETAIL_PANE = '.list-detail-detail, .board-frame-split > .po-board-pane:last-child';
 /** 찾아 오르다 멈출 곳 — 팝업 · 본문 밖으로는 나가지 않는다. */
 const SLOT_BOUNDARY = '[role="dialog"], main, body';
 
@@ -344,7 +346,12 @@ const useFilterRowSlot = (): { marker: ReactNode; slot: HTMLElement | null } => 
       return true;
     };
     /* 보이는 줄만 · 다른 목록이 먼저 차지한 줄은 건너뛴다(한 화면 두 목록). */
+    /*
+     * 상세 칸 안의 줄은 조회 줄이 아니다 — 상세가 값 표기에 `.filter-bar` 를 빌려 쓰면, 줄을 고를 때 보기 단추가 조회 상자에서
+     * 상세 머리로 옮겨 갔다(공급사 반품 · 폐기 품의, 사용자 보고 2026-12-06).
+     */
     const usable = (candidate: HTMLElement): boolean =>
+      candidate.closest(DETAIL_PANE) === null &&
       shown(candidate) &&
       [...candidate.children].every(
         (child) => !child.classList.contains('filter-view-tools') || child === box,

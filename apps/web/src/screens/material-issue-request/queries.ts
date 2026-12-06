@@ -1,7 +1,7 @@
 import type { ApiClient, components } from '@omf-mes/api-client';
 
 type WorkOrder = components['schemas']['WorkOrder'];
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -30,7 +30,8 @@ export const WORK_ORDER_SEARCH_SIZE = 50;
 
 export const materialIssueRequestKeys = {
   all: ['material-issue-request'] as const,
-  workOrders: (q: string) => ['material-issue-request', 'work-orders', q] as const,
+  workOrders: (q: string, page: number, size: number) =>
+    ['material-issue-request', 'work-orders', q, page, size] as const,
   shortage: (workOrderId: number) => ['material-issue-request', 'shortage', workOrderId] as const,
   existingAll: ['material-issue-request', 'existing'] as const,
   existing: (workOrderId: number) => ['material-issue-request', 'existing', workOrderId] as const,
@@ -108,7 +109,12 @@ export const useItemBaseUom = (itemId: number | null): UseQueryResult<number | n
   });
 };
 
-const fetchWorkOrders = async (client: Client, q: string): Promise<WorkOrderListResult> => {
+const fetchWorkOrders = async (
+  client: Client,
+  q: string,
+  page: number,
+  size: number,
+): Promise<WorkOrderListResult> => {
   const data = await runRequest(() =>
     client.GET('/production/work-orders', {
       params: {
@@ -116,7 +122,8 @@ const fetchWorkOrders = async (client: Client, q: string): Promise<WorkOrderList
           ...(q === '' ? {} : { q }),
           /* 실적 누계는 이 화면이 쓰지 않는다 — 켜면 줄마다 집계를 세게 된다. */
           withProgress: false,
-          size: WORK_ORDER_SEARCH_SIZE,
+          page,
+          size,
         },
       },
     }),
@@ -137,12 +144,18 @@ const fetchWorkOrders = async (client: Client, q: string): Promise<WorkOrderList
  *
  * **글자마다 찾지 않는다.** 확정된 검색어(`q`)만 받는다 — 확정 전에는 화면이 부르지 않는다.
  */
-export const useWorkOrderSearch = (q: string): UseQueryResult<WorkOrderListResult> => {
+export const useWorkOrderSearch = (
+  q: string,
+  page = 1,
+  size: number = WORK_ORDER_SEARCH_SIZE,
+): UseQueryResult<WorkOrderListResult> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: materialIssueRequestKeys.workOrders(q),
-    queryFn: () => fetchWorkOrders(client, q),
+    queryKey: materialIssueRequestKeys.workOrders(q, page, size),
+    queryFn: () => fetchWorkOrders(client, q, page, size),
+    /* 쪽을 옮기는 동안 앞 쪽 줄을 그대로 둔다 — 목록이 비었다 차는 깜박임을 막는다. */
+    placeholderData: keepPreviousData,
   });
 };
 
