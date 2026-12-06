@@ -9,7 +9,7 @@ import type { Translated } from './translated';
  */
 export const shellNav: Translated<typeof ko.shellNav> = {
   search: {
-    label: 'Tìm màn hình',
+    label: 'Tìm menu',
     placeholder: 'Tìm menu',
     empty: 'Không có màn hình nào khớp. Hãy thử nhập một phần của tên.',
   },

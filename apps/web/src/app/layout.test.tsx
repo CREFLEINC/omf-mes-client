@@ -1999,7 +1999,7 @@ describe('셸 — 기능 권한으로 사이드바 거르기', () => {
   it('검색해도 볼 수 없는 항목은 나오지 않는다', async () => {
     const { user } = await renderWithPermissions(['W-CO-02']);
 
-    await user.type(screen.getByRole('searchbox', { name: '화면 검색' }), '창고');
+    await user.type(screen.getByRole('searchbox', { name: '메뉴 검색' }), '창고');
 
     expect(within(navSidebar()).queryByText('창고·위치')).toBeNull();
     expect(within(navSidebar()).queryByText('창고·Location')).toBeNull();
