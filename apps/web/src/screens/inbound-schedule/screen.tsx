@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { plantToday } from '../../patterns/plant-time';
@@ -200,6 +200,15 @@ export const InboundScheduleScreen = () => {
     rows.find((row) => row.purchaseOrderId === poParam) ??
     (rows.length === 1 && searchParams.get('po') !== PO_CLEARED ? (rows[0] ?? null) : null);
   const lines = usePurchaseOrderLines(selectedOrder?.purchaseOrderId ?? null);
+
+  /* 상세를 접어 둔 채 발주를 고르면 상세를 저절로 편다(사용자 보고 2026-12-06 — `BoardFrame` 의 `openKey` 와 같다). */
+  const openedOrderId = selectedOrder?.purchaseOrderId ?? null;
+  const { detailCollapsed, toggleDetailCollapsed } = split;
+  useEffect(() => {
+    if (openedOrderId !== null && detailCollapsed) toggleDetailCollapsed();
+    // 고른 발주가 바뀔 때만 — 접기 단추를 누른 직후에는 다시 펴지 않는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openedOrderId]);
 
   /*
    * 고른 발주의 LOT 진행. 서버가 경로를 모르면(404)·권한이 없으면(403) 라인만 선다 — 지금의 두 표 그대로다.

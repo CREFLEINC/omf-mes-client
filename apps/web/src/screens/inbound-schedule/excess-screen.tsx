@@ -679,7 +679,11 @@ export const InboundExcessScreen = () => {
            */
           content: listBody(),
         }}
-        detail={{ label: t.candidates.title, content: detailBody() }}
+        detail={{
+          label: t.candidates.title,
+          content: detailBody(),
+          openKey: selectedExcessId === null ? null : String(selectedExcessId),
+        }}
       />
     </>
   );

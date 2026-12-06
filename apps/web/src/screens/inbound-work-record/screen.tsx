@@ -253,6 +253,7 @@ export const InboundWorkRecordScreen = () => {
         detail={{
           label: t.detail.label,
           content: <DetailPane inboundLotId={openId} onFinalize={setFinalizing} />,
+          openKey: openId === null ? null : String(openId),
         }}
       />
       {finalizing !== null && (

@@ -383,7 +383,7 @@ export const MaterialLotIssueScreen = () => {
           count: plantId === null || pairs.isPending || pairs.isError ? undefined : total,
           content: table(),
         }}
-        detail={{ label: t.detail.label, content: detail() }}
+        detail={{ label: t.detail.label, content: detail(), openKey }}
       />
 
       {issueOpen !== null && plantId !== null && (
