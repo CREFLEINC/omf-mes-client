@@ -87,8 +87,8 @@ export const GroupFormPane = ({
           options={plantOptions}
           value={values.plantId}
           onChange={(value) => onChange({ plantId: value })}
+          /* 등록 뒤에는 공장을 못 바꾼다 — 칸 아래 안내문은 뺐다(사용자 지시 2026-12-06). */
           disabled={mode === 'edit'}
-          disabledReason={mode === 'edit' ? t.actionReasons.plantFixedAfterCreate : undefined}
           error={fieldErrors.plantId}
         />
 

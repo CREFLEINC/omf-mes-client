@@ -115,6 +115,10 @@ export const useGroupListPane = ({
    * DS에 Tree 컴포넌트가 없어 Table + 들여쓰기 + 접기 버튼의 조합으로 계층을 만든다.
    * 이 조합은 화면 슬라이스가 소유한다 — 조합물은 디자인 시스템으로 올리지 않는다.
    */
+  /*
+   * 하위가 있는 줄이 하나도 없으면 접기 단추 자리(32px)를 비워 두지 않는다 — 코드 앞이 빈 칸처럼 보였다(사용자 지시 2026-12-06).
+   */
+  const hasTree = rows.some((row) => row.hasChildren);
   const columns: Column<GroupTreeRow>[] = [
     {
       key: 'groupCode',
@@ -136,9 +140,9 @@ export const useGroupListPane = ({
                 aria-label={isExpanded ? t.groupTable.collapse : t.groupTable.expand}
                 onClick={() => onToggleExpand(row.group.equipmentGroupId)}
               />
-            ) : (
+            ) : hasTree ? (
               <span aria-hidden="true" style={{ display: 'inline-block', width: '32px' }} />
-            )}
+            ) : null}
             <button
               type="button"
               className={`link-cell ${ROW_PICK_CLASS}`}

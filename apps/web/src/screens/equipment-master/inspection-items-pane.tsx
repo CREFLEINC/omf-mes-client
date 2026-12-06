@@ -1,8 +1,8 @@
-import { AlertBanner, Button, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
+import { AlertBanner, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { InfoTip } from '../../patterns/info-tip';
+import { ListAddButton } from '../../patterns/po-board';
 import { UsageChip } from '../../patterns/usage-chip';
 import { cycleText } from './inspection-assignment';
 import type { InspectionItemAssignment } from './types';
@@ -105,17 +105,11 @@ export const InspectionItemsPane = ({
   return (
     /* ⛔ `.pane` 을 두르지 않는다 — 탭 내용은 이미 페인 «안»이라 상자가 겹쳐 보인다. */
     <section className="equipment-master-tab-content" aria-label={t.paneTitle}>
-      {/* 설비 부여가 그룹 부여를 이긴다는 규칙은 제목 옆 ⓘ 로 — 제목 이름에 섞이지 않게 밖에 둔다(관리웹 정리 시안 A). */}
-      <div className="info-label">
-        <h3 className="equipment-master-subtitle">{t.paneTitle}</h3>
-        <InfoTip text={t.description} />
-      </div>
-
+      {/* 「점검 항목」 제목과 ⓘ 는 뺐다 — 탭 이름이 이미 말한다(사용자 지시 2026-12-06). */}
       <div className="equipment-master-subsection-actions">
         <div className="filter-actions">
-          <Button variant="outlined" onClick={onEdit} disabled={!canEdit}>
-            {t.editAction}
-          </Button>
+          {/* 목록 「+ 생산라인」과 같은 모양 「+ 점검 항목」(사용자 지시 2026-12-06). */}
+          <ListAddButton label={t.editAction} onClick={onEdit} disabled={!canEdit} />
         </div>
         {/* ⛔ 감추지 않고 사유를 말한다(G-2) — 왜 못 누르는지 모르면 사용자는 헤맨다. */}
         {!canEdit && editDisabledReason !== undefined && (

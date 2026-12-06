@@ -791,7 +791,6 @@ describe('EquipmentMasterScreen — 그룹 등록·수정', () => {
     await openGroup(user);
 
     expect(form().getByRole('combobox', { name: t.fields.plant })).toBeDisabled();
-    expect(form().getByText(t.actionReasons.plantFixedAfterCreate)).toBeInTheDocument();
   });
 
   it('화면에서 잡히는 오류는 서버로 보내지 않는다', async () => {

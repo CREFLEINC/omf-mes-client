@@ -9373,6 +9373,25 @@ dialog.routing-history-dialog {
   border: 0;
 }
 
+/* 생산라인 상세 제목 — 「생산라인 목록」 제목과 같은 크기(사용자 지시 2026-12-06). */
+.equipment-master-detail-pane > .pane-title {
+  font: var(--type-title-md);
+  letter-spacing: var(--type-title-md-tracking);
+}
+
+/* 생산라인 정보 탭 입력칸 바탕은 흰색 — 못 바꾸는 칸(공장)은 비활성 모양 그대로(사용자 지시 2026-12-06). */
+.equipment-master-detail-pane
+  .equipment-master-form
+  div:has(> input:not([type='checkbox'], [type='radio'], :disabled, [readonly])),
+.equipment-master-detail-pane .equipment-master-form [aria-haspopup]:not(:disabled, [aria-disabled='true']) {
+  background-color: var(--app-field-surface);
+}
+
+/* 설비 탭 [설비 등록] — 오른쪽 끝(사용자 지시 2026-12-06). */
+.equipment-master-line-equipment-actions {
+  justify-content: flex-end;
+}
+
 .equipment-master-detail-pane > [role='tablist'] {
   margin-top: calc(var(--space-1) * -1);
 }

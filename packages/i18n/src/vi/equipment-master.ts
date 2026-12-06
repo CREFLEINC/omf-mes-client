@@ -16,8 +16,6 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     register: 'Đăng ký',
   },
   actionReasons: {
-    plantFixedAfterCreate:
-      'Sau khi đăng ký không đổi được nhà máy. Nếu là nhà máy khác, hãy đăng ký dây chuyền mới.',
     parentExcludesSelfAndDescendants:
       'Không chọn được chính nó và dây chuyền con làm dây chuyền cấp trên. Sẽ sinh ra vòng lặp.',
     calibrationCycleOwnedElsewhere:
@@ -129,13 +127,12 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     equipmentGroupRequired: 'Hãy chọn ở bên trái dây chuyền để đăng ký thiết bị trước.',
   },
   lineEquipment: {
-    pickAction: 'Chọn thiết bị',
+    pickAction: 'Đăng ký thiết bị',
     pickTitle: 'Chọn thiết bị',
     register: 'Đăng ký',
     selectedCount: (count: number): string => `Đã chọn ${count}`,
     currentLine: 'Dây chuyền hiện tại',
     emptyTitle: 'Dây chuyền này chưa có thiết bị nào được đăng ký',
-    emptyDescription: 'Hãy đăng ký thiết bị vào dây chuyền này bằng Chọn thiết bị.',
     pickEmptyTitle: 'Không có thiết bị để chọn',
     pickEmptyDescription: 'Hãy đăng ký thiết bị ở tab Thiết bị trước.',
     done: (count: number): string => `Đã đăng ký ${count} thiết bị vào dây chuyền này.`,
@@ -203,13 +200,11 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
   },
   inspection: {
     paneTitle: 'Hạng mục kiểm tra định kỳ',
-    description:
-      'Đây là hạng mục kiểm tra định kỳ mà thiết bị thuộc dây chuyền này thực hiện. Nếu gán riêng cho thiết bị thì bên đó thắng.',
     loading: 'Đang tải hạng mục kiểm tra định kỳ',
     emptyTitle: 'Chưa gán hạng mục kiểm tra định kỳ nào',
     emptyDescription:
       'Gán hạng mục kiểm tra định kỳ thì thiết bị của dây chuyền này sẽ thực hiện hạng mục đó.',
-    editAction: 'Gán hạng mục kiểm tra định kỳ',
+    editAction: 'Hạng mục kiểm tra định kỳ',
     dialogTitle: 'Gán hạng mục kiểm tra định kỳ',
     /** 부여 창 머리의 대상 상자 제목 — 아래에 이름 · 코드가 선다(#360). */
     targetCaption: 'Đối tượng gán',

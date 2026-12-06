@@ -81,11 +81,11 @@ describe('GroupFormPane', () => {
     expect(screen.getByRole('combobox', { name: t.fields.plant })).toHaveAttribute('aria-required');
   });
 
-  it('수정에서는 공장을 잠그고 사유를 보인다', () => {
+  it('수정에서는 공장을 잠그고 안내문은 두지 않는다(2026-12-06)', () => {
     renderPane({ mode: 'edit' });
 
     expect(screen.getByRole('combobox', { name: t.fields.plant })).toBeDisabled();
-    expect(screen.getByText(t.actionReasons.plantFixedAfterCreate)).toBeInTheDocument();
+    expect(screen.queryByText(/공장을 바꿀 수 없습니다/)).not.toBeInTheDocument();
   });
 
   it('코드 잠금 사유가 있으면 코드 칸을 잠그고 그 사유를 보인다', () => {
