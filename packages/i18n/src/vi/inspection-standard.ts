@@ -293,6 +293,12 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     drawingAdd: 'Thêm bản vẽ',
     drawingRemove: 'Xóa bản vẽ',
     drawingRemoveOf: (index: number): string => `Xóa bản vẽ ${String(index)}`,
+    drawingReplace: 'Thay bản vẽ',
+    drawingReplaceOf: (index: number): string => `Thay bản vẽ ${String(index)}`,
+    drawingRemoveTitle: 'Xóa bản vẽ',
+    drawingRemoveBody: (index: number): string => `Bạn có muốn xóa bản vẽ ${String(index)} không?`,
+    drawingRemoveNote: 'Chỉ xóa khỏi phiên bản đang soạn, không ảnh hưởng đến các phiên bản khác.',
+    drawingRemoveConfirm: 'Xóa',
     drawingFileInvalid: 'Chỉ tải lên được hình PNG·JPEG.',
     drawingFileTooLarge: 'Chỉ tải lên được hình tối đa 10MB.',
     /* 이미 붙은 도면과 내용이 같은 그림(#227). */

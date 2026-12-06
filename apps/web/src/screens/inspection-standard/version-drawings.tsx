@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, SkeletonText } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, Icon, SkeletonText } from '@crefle/web-ui';
 import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
@@ -230,6 +230,8 @@ export const useVersionDrawingDraft = (
 
 export type VersionDrawingDraft = ReturnType<typeof useVersionDrawingDraft>;
 
+type Pick = { kind: 'add' } | { kind: 'replace'; index: number };
+
 /**
  * 버전 상세 「검사 도면」 줄(omf-all-around#208 · 줄 모양은 #258) — 고른 버전의 기준서 도면. 조회 · 초안은 화면이 쥔다(탭 이름의 건수 · 확정 막기).
  * 작성 중 버전이면 도면을 추가하고, 보고 있는 도면을 수정하거나 제거한 뒤 [저장]한다(#227). 확정 버전은 보기만 한다 — 검사 항목 탭과 같다.
@@ -245,6 +247,10 @@ export const VersionDrawings = ({
 }) => {
   const fileInput = useRef<HTMLInputElement>(null);
   const [current, setCurrent] = useState(0);
+  /* 파일 고르기가 「추가」인지 몇 번째 도면 「바꾸기」인지 — 단추를 누른 그 자리에서 정한다. */
+  const [pick, setPick] = useState<Pick>({ kind: 'add' });
+  /* 제거 확인 창을 띄운 도면 자리 */
+  const [removing, setRemoving] = useState<number | null>(null);
   /* 받지 않은 파일과 까닭 — 여러 장을 한 번에 고르면 몇 장만 막힐 수 있어 파일마다 낸다. 닫기로 지운다. */
   const [problems, setProblems] = useState<{ name: string; problem: DrawingProblem }[]>([]);
 
@@ -263,12 +269,13 @@ export const VersionDrawings = ({
   );
   useEffect(() => () => tileUrls.forEach((url) => URL.revokeObjectURL(url)), [tileUrls]);
 
-  /* 추가는 여러 장을 한 번에 고른다(사용자 지시 · #227). 「도면 수정(바꾸기)」은 시안 B 타일에서 뺐다 — 지우고 다시 더한다. */
-  const openPicker = (): void => {
+  /* 추가는 여러 장을 한 번에 고른다(사용자 지시 · #227). 바꾸기는 그 타일 한 장만 — 단추를 누른 그 자리에서 정해야 해 상태를 기다리지 않는다. */
+  const openPicker = (next: Pick): void => {
+    setPick(next);
     setProblems([]);
     const input = fileInput.current;
     if (input === null) return;
-    input.multiple = true;
+    input.multiple = next.kind === 'add';
     input.click();
   };
 
@@ -292,6 +299,10 @@ export const VersionDrawings = ({
       else rejected.push({ name: file.name, problem });
     }
     setProblems(rejected);
+    if (pick.kind === 'replace') {
+      if (accepted[0] !== undefined) draft.replace(pick.index, accepted[0]);
+      return;
+    }
     if (accepted.length === 0) return;
     accepted.forEach((file) => draft.add(file));
     setCurrent(list.length + accepted.length - 1);
@@ -300,10 +311,9 @@ export const VersionDrawings = ({
   const isLoaded = !drawings.isError && drawings.data !== undefined;
 
   /*
-   * 「도면 추가 · 도면 수정 · 도면 제거」는 줄 오른쪽 끝 한 줄에 둔다(사용자 지시 · #258) —
-   * 폭이 모자라면 단추가 다음 줄로 넘어간다.
+   * 수정 모드는 타일로 고친다(사용자 결정 2026-12-07 시안 B) — 타일 위 [바꾸기] · [✕](확인 창), 끝에 점선 「+ 도면 추가」.
+   * 바꾸기 · 제거 확인은 시안에서 뺐다가 되살림(사용자 지시 2026-12-07).
    */
-  /* 수정 모드는 타일(✕ · 점선 「+ 도면 추가」)로 고친다(사용자 결정 2026-12-07 시안 B) — 제목 줄 단추는 두지 않는다. */
   const fileInputNode = (
     <input
       ref={fileInput}
@@ -359,25 +369,35 @@ export const VersionDrawings = ({
           {list.map((drawing, index) => (
             <div key={drawing.key} className="inspection-standard-drawing-tile">
               <img src={tileUrls[index]} alt={t.drawingAlt(index + 1)} />
-              <button
-                type="button"
-                className="inspection-standard-drawing-tile-remove"
-                aria-label={t.drawingRemoveOf(index + 1)}
-                disabled={draft.isSaving}
-                onClick={() => {
-                  draft.remove(index);
-                  setCurrent((at) => Math.max(Math.min(at, list.length - 2), 0));
-                }}
-              >
-                <Icon name="close" size={18} aria-hidden />
-              </button>
+              <div className="inspection-standard-drawing-tile-actions">
+                <button
+                  type="button"
+                  className="inspection-standard-drawing-tile-button"
+                  aria-label={t.drawingReplaceOf(index + 1)}
+                  title={t.drawingReplace}
+                  disabled={draft.isSaving}
+                  onClick={() => openPicker({ kind: 'replace', index })}
+                >
+                  <Icon name="swap_horiz" size={18} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className="inspection-standard-drawing-tile-button is-remove"
+                  aria-label={t.drawingRemoveOf(index + 1)}
+                  title={t.drawingRemove}
+                  disabled={draft.isSaving}
+                  onClick={() => setRemoving(index)}
+                >
+                  <Icon name="close" size={18} aria-hidden />
+                </button>
+              </div>
             </div>
           ))}
           <button
             type="button"
             className="inspection-standard-drawing-tile is-add"
             disabled={draft.isSaving}
-            onClick={openPicker}
+            onClick={() => openPicker({ kind: 'add' })}
           >
             <span aria-hidden="true">+</span>
             {t.drawingAdd}
@@ -397,6 +417,40 @@ export const VersionDrawings = ({
       )}
 
       {/* 저장은 카드 바닥 줄 「임시 저장」 하나로 항목과 함께 한다(사용자 지시 · #258) — 저장해야 작성 중 버전에 담긴다(#227). */}
+
+      {removing !== null && (
+        <Dialog
+          className="dialog-icon-delete"
+          open
+          size="md"
+          title={t.drawingRemoveTitle}
+          closeOnBackdropClick={false}
+          showCloseButton={false}
+          onClose={() => setRemoving(null)}
+          footer={
+            <>
+              <Button variant="outlined" onClick={() => setRemoving(null)}>
+                {messages.common.cancel}
+              </Button>
+              <Button
+                onClick={() => {
+                  draft.remove(removing);
+                  setCurrent((at) => Math.max(Math.min(at, list.length - 2), 0));
+                  setRemoving(null);
+                }}
+              >
+                {t.drawingRemoveConfirm}
+              </Button>
+            </>
+          }
+        >
+          {/* 보조 문장은 팝업 폭 한 줄로(칸 설명용 폭 제한을 풀어 두 줄로 접히지 않게 · omf-all-around#378). */}
+          <div className="dialog-stack">
+            <p>{t.drawingRemoveBody(removing + 1)}</p>
+            <p className="field-note">{t.drawingRemoveNote}</p>
+          </div>
+        </Dialog>
+      )}
     </>
   );
 

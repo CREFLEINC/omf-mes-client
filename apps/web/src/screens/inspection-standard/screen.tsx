@@ -2107,7 +2107,7 @@ export const InspectionStandardScreen = () => {
          * 버전 구획 — 탭 없이 한 장(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서처럼 위에서 아래로). 종전 「버전 관리 · 검사 수준
          * 변경 이력」 탭(#357)의 이력은 기본 정보 「검사 수준」 칸의 「변경 이력」 창으로 옮겼다.
          */}
-        <div className="inspection-standard-version-card">
+        <div className={`inspection-standard-version-card${isEditing ? ' is-editing' : ''}`}>
           {/* 수정 중에는 버전 띠를 두지 않는다 — 제목 옆 「버전 2 수정 중」이 말한다(시안 B). */}
           {isEditing ? null : renderVersionBar()}
 

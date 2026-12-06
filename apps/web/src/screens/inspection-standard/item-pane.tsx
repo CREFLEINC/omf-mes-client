@@ -416,42 +416,14 @@ export const ItemPane = ({
               key: 'displayNo',
               header: ti.no,
               width: '48px',
-              /*
-               * 줄 번호가 곧 「자세히」 — 칸에 없는 값(코드 · 유형 · 단위 · 방법 · 장비 · 필수)은 번호를 눌러 항목 창에서 고친다.
-               * 시안 B 에는 자세히 단추가 없어 번호를 글처럼 두고 누를 수 있게 했다. 걸린 값이 있으면 번호가 빨갛다.
-               */
-              render: (row, rowIndex) => {
-                const hidden = Object.entries(errorsOf(row)).filter(
-                  ([field]) =>
-                    ![
-                      'inspectionItemName',
-                      'targetValue',
-                      'lowerLimit',
-                      'upperLimit',
-                      'measurementCount',
-                    ].includes(field),
-                );
-                return (
-                  <>
-                    {isRowChanged(row) && (
-                      <span className="inspection-standard-row-changed" hidden />
-                    )}
-                    <button
-                      type="button"
-                      className={`inspection-standard-row-no${hidden.length > 0 ? ' is-invalid' : ''}`}
-                      aria-label={t.actions.editItem(rowIndex + 1)}
-                      title={
-                        hidden.length > 0
-                          ? hidden.map(([, message]) => message).join('\n')
-                          : ti.details
-                      }
-                      onClick={() => onEdit(row.draftId)}
-                    >
-                      {rowIndex + 1}
-                    </button>
-                  </>
-                );
-              },
+              align: 'center',
+              /* 바뀐 줄 표식은 숨은 span — 줄 전체를 노랗게 칠하는 CSS(`tr:has(...)`)가 겨눈다. */
+              render: (row, rowIndex) => (
+                <>
+                  {isRowChanged(row) && <span className="inspection-standard-row-changed" hidden />}
+                  {rowIndex + 1}
+                </>
+              ),
             },
             {
               key: 'inspectionItemName',
@@ -528,16 +500,48 @@ export const ItemPane = ({
               key: 'rowActions',
               header: '',
               align: 'center',
-              width: '44px',
-              render: (_row, rowIndex) => (
-                <IconButton
-                  icon="close"
-                  size="sm"
-                  className="inspection-standard-row-remove"
-                  aria-label={t.actions.removeItem(rowIndex + 1)}
-                  onClick={() => onRemove(_row.draftId)}
-                />
-              ),
+              width: '72px',
+              /*
+               * 「자세히」 — 칸에 없는 값(코드 · 유형 · 단위 · 방법 · 장비 · 필수)은 항목 창에서 고친다. 걸린 값이 있으면 빨갛다.
+               * 시안 B 에서 뺐다가 되살림(사용자 지시 2026-12-07). ✕ 는 그 옆.
+               */
+              render: (row, rowIndex) => {
+                const hidden = Object.entries(errorsOf(row)).filter(
+                  ([field]) =>
+                    ![
+                      'inspectionItemName',
+                      'targetValue',
+                      'lowerLimit',
+                      'upperLimit',
+                      'measurementCount',
+                    ].includes(field),
+                );
+                return (
+                  <span className="inspection-standard-row-actions">
+                    <IconButton
+                      icon="tune"
+                      size="sm"
+                      className={
+                        hidden.length > 0 ? 'inspection-standard-details-invalid' : undefined
+                      }
+                      title={
+                        hidden.length > 0
+                          ? hidden.map(([, message]) => message).join('\n')
+                          : ti.details
+                      }
+                      aria-label={t.actions.editItem(rowIndex + 1)}
+                      onClick={() => onEdit(row.draftId)}
+                    />
+                    <IconButton
+                      icon="close"
+                      size="sm"
+                      className="inspection-standard-row-remove"
+                      aria-label={t.actions.removeItem(rowIndex + 1)}
+                      onClick={() => onRemove(row.draftId)}
+                    />
+                  </span>
+                );
+              },
             },
           ];
         })();
@@ -594,13 +598,15 @@ export const ItemPane = ({
 
     if (editColumns !== null) {
       return (
-        /* 시안 B 그대로 — 순서 이동 열은 두지 않는다(줄 끝은 ✕ 하나). */
-        <div className="inspection-queue-table inspection-standard-table-box inspection-standard-item-rows is-editing">
+        /* 순서 이동 열(DS)은 시안 B 에서 뺐다가 되살림(사용자 지시 2026-12-07) — 줄 끝 맨 오른쪽. */
+        <div className="inspection-queue-table inspection-standard-table-box inspection-standard-item-rows is-editing is-reorderable">
           <Table
             density="compact"
             columns={editColumns}
             rows={drafts}
             getRowId={(row) => row.draftId}
+            reorderable
+            onRowReorder={onReorder}
             empty={
               <EmptyState
                 size="sm"

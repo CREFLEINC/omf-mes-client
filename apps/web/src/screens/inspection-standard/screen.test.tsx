@@ -3401,15 +3401,19 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
   });
 
   /* 이동은 초안만 바꾼다 — 순서 컬럼에 유일 제약이 있어 행 단위 저장이 성립하지 않는다. */
-  /* 수정 모드 표는 시안 B 그대로 — 줄 끝은 ✕ 하나, 순서 이동 단추는 없다. */
-  it('수정 모드 표에는 순서 이동 단추가 없고 줄 끝은 ✕ 하나다', async () => {
-    renderItems([itemsSaveRoute()]);
+  /* 순서 이동 · 자세히는 시안 B 에서 뺐다가 되살렸다(사용자 지시 2026-12-07). 이동은 초안만 바꾼다. */
+  it('수정 모드에서 순서를 바꿔도 서버 요청이 나가지 않고, 줄 끝에 자세히 · 삭제가 있다', async () => {
+    const { requests, user } = renderItems([itemsSaveRoute()]);
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
 
-    expect(within(itemPane()).queryByRole('button', { name: /아래로|위로/ })).toBeNull();
     expect(within(itemPane()).getByRole('button', { name: '1번 항목 삭제' })).toBeInTheDocument();
+    expect(within(itemPane()).getByRole('button', { name: '1번 항목 수정' })).toBeInTheDocument();
+    const moveButtons = within(itemPane()).getAllByRole('button', { name: /아래로|위로/ });
+    await user.click(moveButtons[0]!);
+
+    expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(0);
   });
 
   /* 채번 방식은 서버 재량이라 보낸 값과 다를 수 있다 — 서버가 정본이다. */

@@ -1656,8 +1656,9 @@ h2:has(> .inspection-standard-dialog-title) {
  * 바탕, 임시 저장에서 걸린 칸은 빨간 테두리. 열이 많아 상세 폭보다 넓으면 표 안에서 옆으로 민다.
  */
 /* 입력 칸 열 폭 합(항목 180 · 숫자 칸 · 판정 · 편집) + 순서 이동 열(96) — 항목 열 공용 최소 폭 규칙보다 무겁게 클래스를 겹친다. */
-.inspection-queue-table.inspection-standard-item-rows.is-editing table {
-  min-width: 780px;
+.inspection-queue-table.inspection-standard-item-rows.is-editing table,
+.inspection-queue-table.inspection-standard-item-rows.is-editing.is-reorderable table {
+  min-width: 904px;
 }
 
 .inspection-standard-item-rows.is-editing td {
@@ -1702,7 +1703,7 @@ div.inspection-standard-cell-input > div {
 .inspection-standard-cell-input.is-changed > button {
   border-color: var(--semantic-warning);
   box-shadow: inset 0 0 0 1px var(--semantic-warning);
-  background: var(--surface);
+  background: var(--app-field-surface);
 }
 
 .inspection-standard-cell-input.is-changed input {
@@ -1732,24 +1733,11 @@ div.inspection-standard-cell-input > div {
   background: var(--semantic-warning-container);
 }
 
-/* 줄 번호 = 「자세히」 단추 — 글처럼 보이고 누를 수 있다. 칸에 없는 값이 걸렸으면 빨갛다. */
-.inspection-standard-row-no {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.inspection-standard-row-no:hover {
-  color: var(--primary);
-  text-decoration: underline;
-}
-
-.inspection-standard-row-no.is-invalid {
-  color: var(--semantic-error-text);
-  font-weight: 700;
+/* 줄 끝 「자세히」 · ✕ 두 아이콘을 한 줄로. */
+.inspection-standard-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 /* 기준값 ± 공차로 셈한 하한 · 상한 — 흐린 글. */
@@ -1835,20 +1823,37 @@ div.inspection-standard-cell-input > div {
   cursor: pointer;
 }
 
-.inspection-standard-drawing-tile-remove {
+/* 타일 오른쪽 위 [바꾸기] · [✕] — 둥근 단추 둘(✕ 는 빨강). */
+.inspection-standard-drawing-tile-actions {
   position: absolute;
   top: var(--space-2);
   right: var(--space-2);
+  display: flex;
+  gap: var(--space-1);
+}
+
+.inspection-standard-drawing-tile-button {
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--outline-variant);
   border-radius: 50%;
+  background: var(--surface);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.inspection-standard-drawing-tile-button.is-remove {
+  border-color: transparent;
   background: var(--semantic-error);
   color: var(--on-primary);
-  cursor: pointer;
+}
+
+.inspection-standard-drawing-tile-button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
 }
 
 /* 수정 모드 검사 조건 — 값 칸 안에 입력들을 한 줄로(방식 ▾ · 샘플 수 · 비율/수량). */
@@ -1874,6 +1879,32 @@ div.inspection-standard-cell-input > div {
 .inspection-standard-conditions-wide {
   flex: 1 1 160px;
   min-width: 0;
+}
+
+/* 수량 · 비율 라디오(사용자 지시 2026-12-07) — 입력 칸 옆 한 줄. */
+.inspection-standard-basis-radio {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
+/*
+ * 수정 모드 입력 칸은 모서리를 각지게 · 흰 바탕(사용자 지시 2026-12-07) — 글 입력 · 선택 · 지시문 칸 모두.
+ * DS 칸은 테두리 · 둥근 모서리 · 바탕이 입력을 감싼 상자에 있다. 잠긴 칸은 DS 의 흐린 바탕 그대로.
+ */
+.inspection-standard-version-card.is-editing
+  :is(div:has(> input:not([type='checkbox'], [type='radio'])), div:has(> textarea), [aria-haspopup]) {
+  border-radius: 0;
+}
+
+.inspection-standard-version-card.is-editing
+  :is(
+    div:has(> input:not([type='checkbox'], [type='radio'], :disabled)),
+    div:has(> textarea:not(:disabled)),
+    [aria-haspopup]:not([aria-disabled='true'], :disabled)
+  ) {
+  background-color: var(--app-field-surface);
 }
 
 /* 검사 조건 표 — 「불합격 판정 불량 수」가 이름표 칸(7rem)에 잘려 칸을 넓힌다. */

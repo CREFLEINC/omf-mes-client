@@ -160,16 +160,47 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     expect(writes).toEqual([]);
   });
 
-  /* 타일의 ✕ 는 확인 없이 그 도면만 뺀다 — 저장 전이라 수정 모드 [취소]로 되돌릴 수 있다(시안 B). 저장하면 지운다. */
-  it('타일 ✕ 는 그 도면만 화면에서 빼고, 저장하면 지운다', async () => {
+  /* 타일 [바꾸기]는 그 자리 도면만 바꾸고, 저장하면 그 도면만 보낸다(되살림 · 사용자 지시 2026-12-07). */
+  it('타일 [바꾸기]는 그 자리 도면을 바꾸고, 저장하면 그 도면만 보낸다', async () => {
+    const user = userEvent.setup();
+    const { fetch, writes } = drawingServer([1, 2]);
+    renderWithProviders(<Harness isEditable />, { fetch, session: null });
+    await screen.findByRole('img', { name: t.drawingAlt(2) });
+
+    await user.click(screen.getByRole('button', { name: t.drawingReplaceOf(2) }));
+    await user.upload(
+      screen.getByTestId('drawing-file-input'),
+      new File(['b'], 'b.png', { type: 'image/png' }),
+    );
+    expect(writes).toEqual([]);
+    expect(screen.getByTestId('draft-count')).toHaveTextContent('2');
+
+    await user.click(
+      screen.getByRole('button', { name: messages.inspectionStandard.actions.tempSave }),
+    );
+    await waitFor(() =>
+      expect(writes.map((w) => `${w.method} ${w.path}`)).toEqual([`PUT ${BASE}/2`]),
+    );
+  });
+
+  /* 타일 ✕ 는 확인 창을 거친다(되살림 · 사용자 지시 2026-12-07). 저장하면 지운다. */
+  it('타일 ✕ 는 확인 창을 거쳐 그 도면만 빼고, 저장하면 지운다', async () => {
     const user = userEvent.setup();
     const { fetch, writes } = drawingServer([1, 2]);
     renderWithProviders(<Harness isEditable />, { fetch, session: null });
     await screen.findByRole('img', { name: t.drawingAlt(2) });
 
     await user.click(screen.getByRole('button', { name: t.drawingRemoveOf(2) }));
-    expect(screen.getByTestId('draft-count')).toHaveTextContent('1');
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: messages.common.cancel }),
+    );
+    expect(screen.getByTestId('draft-count')).toHaveTextContent('2');
+
+    await user.click(screen.getByRole('button', { name: t.drawingRemoveOf(2) }));
+    const dialog = screen.getByRole('dialog', { name: t.drawingRemoveTitle });
+    await user.click(within(dialog).getByRole('button', { name: t.drawingRemoveConfirm }));
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('draft-count')).toHaveTextContent('1');
     expect(writes).toEqual([]);
 
     await user.click(

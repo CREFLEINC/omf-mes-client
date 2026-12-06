@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Chip, TextArea, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, Radio, RadioGroup, TextArea, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 
@@ -11,7 +11,6 @@ import {
   SAMPLING_METHOD_OPTIONS,
   ensureOption,
 } from './code-options';
-import { Segmented } from '../../patterns/segmented';
 import { FieldLabel } from './field-label';
 import type { VersionStatusView } from './plan-version-status';
 import { SelectField } from './select-field';
@@ -75,6 +74,7 @@ export const VersionFormPane = ({
   const statusLabelId = useId();
   const samplingRatioId = useId();
   const samplingQtyId = useId();
+  const samplingBasisName = useId();
   /* 비율로 받을지 개수로 받을지 — 저장된 값이 개수면 개수로 연다. */
   const [samplingBasis, setSamplingBasis] = useState<'ratio' | 'qty'>(
     values.samplingQty !== '' ? 'qty' : 'ratio',
@@ -207,21 +207,24 @@ export const VersionFormPane = ({
                 label={samplingBasis === 'ratio' ? t.fields.samplingRatio : t.fields.samplingQty}
                 required={isSamplingRequired}
               />
-              {/* 비율 · 수량은 붙임 단추로 — 칩보다 고른 쪽이 또렷하다(사용자 지시 2026-11-30). 전수검사면 잠긴다. */}
+              {/* 비율 · 수량은 라디오로(사용자 지시 2026-12-07). 전수검사면 잠긴다. */}
               <span title={isFullInspection ? t.versionSection.samplingBasisLocked : undefined}>
-                <Segmented
-                  label={t.versionSection.samplingBasis}
-                  options={[
-                    { value: 'ratio', label: t.versionSection.samplingByRatio },
-                    { value: 'qty', label: t.versionSection.samplingByQty },
-                  ]}
+                <RadioGroup
+                  name={samplingBasisName}
+                  orientation="horizontal"
+                  className="inspection-standard-basis-radio"
+                  aria-label={t.versionSection.samplingBasis}
                   value={samplingBasis}
                   disabled={isLocked || isFullInspection}
                   onChange={(next) => {
-                    setSamplingBasis(next);
-                    onChange(next === 'ratio' ? { samplingQty: '' } : { samplingRatio: '' });
+                    const value = next === 'qty' ? 'qty' : 'ratio';
+                    setSamplingBasis(value);
+                    onChange(value === 'ratio' ? { samplingQty: '' } : { samplingRatio: '' });
                   }}
-                />
+                >
+                  <Radio value="ratio">{t.versionSection.samplingByRatio}</Radio>
+                  <Radio value="qty">{t.versionSection.samplingByQty}</Radio>
+                </RadioGroup>
               </span>
             </div>
             {samplingBasis === 'ratio' ? (

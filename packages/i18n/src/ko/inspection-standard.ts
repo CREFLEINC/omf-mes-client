@@ -342,6 +342,12 @@ export const inspectionStandard = {
     drawingAdd: '도면 추가',
     drawingRemove: '도면 제거',
     drawingRemoveOf: (index: number): string => `도면 ${String(index)} 제거`,
+    drawingReplace: '도면 바꾸기',
+    drawingReplaceOf: (index: number): string => `도면 ${String(index)} 바꾸기`,
+    drawingRemoveTitle: '도면 제거',
+    drawingRemoveBody: (index: number): string => `도면 ${String(index)}번을 제거하시겠습니까?`,
+    drawingRemoveNote: '현재 작성 중인 버전에서만 제거되며, 다른 버전에는 영향을 주지 않습니다.',
+    drawingRemoveConfirm: '제거',
     drawingFileInvalid: 'PNG·JPEG 그림만 올릴 수 있습니다.',
     drawingFileTooLarge: '10MB 이하 그림만 올릴 수 있습니다.',
     /* 이미 붙은 도면과 내용이 같은 그림(#227). */

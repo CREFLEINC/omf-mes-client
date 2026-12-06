@@ -1,9 +1,8 @@
-import { Select, TextField } from '@crefle/web-ui';
+import { Radio, RadioGroup, Select, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
-import { Segmented } from '../../patterns/segmented';
 import {
   AQL_LEVEL_OPTIONS,
   AQL_SAMPLING,
@@ -40,6 +39,7 @@ export const VersionConditionsEdit = ({
   showAql,
   banner,
 }: VersionConditionsEditProps) => {
+  const basisName = useId();
   /* 비율로 받을지 개수로 받을지 — 저장된 값이 개수면 개수로 연다. */
   const [basis, setBasis] = useState<'ratio' | 'qty'>(values.samplingQty !== '' ? 'qty' : 'ratio');
   useEffect(() => {
@@ -128,19 +128,22 @@ export const VersionConditionsEdit = ({
                   )
                 }
               />
-              {/* 비율 · 수량은 붙임 단추로(사용자 지시 2026-11-30) — 바꾸면 앞 값을 비운다(둘 다 차 있으면 서버가 거절). */}
-              <Segmented
-                label={t.versionSection.samplingBasis}
-                options={[
-                  { value: 'qty', label: t.versionSection.samplingByQty },
-                  { value: 'ratio', label: t.versionSection.samplingByRatio },
-                ]}
+              {/* 수량 · 비율은 라디오로(사용자 지시 2026-12-07) — 바꾸면 앞 값을 비운다(둘 다 차 있으면 서버가 거절). */}
+              <RadioGroup
+                name={basisName}
+                orientation="horizontal"
+                className="inspection-standard-basis-radio"
+                aria-label={t.versionSection.samplingBasis}
                 value={basis}
                 onChange={(next) => {
-                  setBasis(next);
-                  onChange(next === 'ratio' ? { samplingQty: '' } : { samplingRatio: '' });
+                  const value = next === 'ratio' ? 'ratio' : 'qty';
+                  setBasis(value);
+                  onChange(value === 'ratio' ? { samplingQty: '' } : { samplingRatio: '' });
                 }}
-              />
+              >
+                <Radio value="qty">{t.versionSection.samplingByQty}</Radio>
+                <Radio value="ratio">{t.versionSection.samplingByRatio}</Radio>
+              </RadioGroup>
             </>
           )}
         </>
