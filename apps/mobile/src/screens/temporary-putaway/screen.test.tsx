@@ -701,7 +701,11 @@ describe('임시 위치 적재 화면 — 같은 지시를 두 번 적지 않는
     await user.click(screen.getByRole('button', { name: '임시 적치 등록' }));
 
     await screen.findByText('임시 적치를 전송 대기에 넣었습니다');
-    expect(seen).toHaveLength(1);
+    /*
+     * 셸은 서버에 다시 닿을 때도 담긴 것을 보낸다(omf-all-around#440) — 이 시험의 다른 조회가 답하면 같은 건이
+     * 한 번 더 나갈 수 있다. 몇 번 나갔는지가 아니라 아래에서 멱등키가 하나인지로 잰다.
+     */
+    expect(seen.length).toBeGreaterThanOrEqual(1);
 
     first.unmount();
 
