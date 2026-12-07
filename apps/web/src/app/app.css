@@ -18992,6 +18992,19 @@ dialog.layout-editor-dialog {
   align-items: center;
 }
 
+/* 실물 수량 입력칸 글자도 칸 가운데에(사용자 지시 · omf-all-around#451). */
+.stock-status-count-qty-cell input {
+  text-align: center;
+}
+
+/* 결재 중 · 승인된 조정이 걸려 잠긴 줄 — 수량 글자 아래 잠긴 까닭 안내(omf-all-around#451). */
+.stock-status-count-locked-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 /* 실물 수량 입력칸 — 긴 LOT 번호가 열 폭을 가져가도 흐린 문구(「수량을 입력하세요」)와 칸 안 단위가 다 보이는 폭은 지킨다. */
 .stock-status-count-qty-cell {
   min-width: 192px;
@@ -19007,9 +19020,14 @@ dialog.layout-editor-dialog {
   text-align: center;
 }
 
-/* 실사 입력 차이 — 모자라면(음수) 빨강. */
+/* 실사 입력 차이 — 모자라면(음수) 빨강, 남으면(양수) 파랑. */
 .stock-status-count-variance-minus {
   color: var(--semantic-error-text);
+  font-weight: 700;
+}
+
+.stock-status-count-variance-plus {
+  color: var(--primary-text);
   font-weight: 700;
 }
 

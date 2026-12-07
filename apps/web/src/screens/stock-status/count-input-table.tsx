@@ -1,4 +1,4 @@
-import { type Column, EmptyState, Table, TextField } from '@crefle/web-ui';
+import { type Column, EmptyState, Icon, Table, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -34,6 +34,8 @@ export interface CountInputTableProps {
    * (사용자 결정 · omf-all-around#405).
    */
   savedLineIds?: ReadonlySet<number>;
+  /** 잠긴 줄 가운데 승인됐으나 반영 전인 조정이 걸린 줄 — 잠김 안내 문구만 가른다(omf-all-around#451). */
+  approvedLineIds?: ReadonlySet<number>;
   itemLabelOf: (itemId: number) => string;
   locationLabelOf: (locationId: number) => string;
   lotLabelOf: (lotId: number | null) => string;
@@ -59,6 +61,7 @@ export const CountInputTable = ({
   isReadOnly,
   isLocked,
   savedLineIds,
+  approvedLineIds,
   itemLabelOf,
   locationLabelOf,
   lotLabelOf,
@@ -68,6 +71,9 @@ export const CountInputTable = ({
 }: CountInputTableProps) => {
   const isSavedRow = (row: CountInputRow): boolean =>
     savedLineIds?.has(row.line.inventoryCountLineId) === true;
+
+  /* 결재 중 · 승인된 조정이 걸린 줄 — 저장한 줄처럼 글자로 보이고 잠긴 까닭을 안내한다(omf-all-around#451). */
+  const isTextRow = (row: CountInputRow): boolean => isSavedRow(row) || row.isLocked;
 
   const groups = new Map<string, CountInputRow[]>();
 
@@ -104,7 +110,7 @@ export const CountInputTable = ({
 
   /* 차이 사유가 필요한 줄이 하나라도 있으면 열 이름에 필수 표시(omf-all-around#405). */
   const isReasonColumnRequired =
-    !isReadOnly && rows.some((row) => row.isReasonRequired && !isSavedRow(row));
+    !isReadOnly && rows.some((row) => row.isReasonRequired && !isTextRow(row));
 
   /* 첫 열 이름 — LOT 하나면 위치, 묶음이 없으면 LOT, 아니면 묶는 축 + LOT. */
   const firstColumnHeader = (): string => {
@@ -131,7 +137,7 @@ export const CountInputTable = ({
     key: 'systemQty',
     header: ts.columns.systemQty,
     width: '96px',
-    align: 'end',
+    align: 'center',
     render: lineCell((row) =>
       row.line.systemQty === null ? t.values.empty : withUom(row.line.systemQty, row),
     ),
@@ -141,13 +147,21 @@ export const CountInputTable = ({
     key: 'variance',
     header: ts.columns.variance,
     width: '120px',
-    align: 'end',
+    align: 'center',
     /* 입력한 수량 − 장부를 바로 보인다 — 「저장하면 다시 계산됩니다」 안내는 두지 않는다(사용자 지시 · omf-all-around#405). */
     render: lineCell((row) =>
       row.liveVariance === null ? (
         t.values.empty
       ) : (
-        <span className={row.liveVariance < 0 ? 'stock-status-count-variance-minus' : undefined}>
+        <span
+          className={
+            row.liveVariance < 0
+              ? 'stock-status-count-variance-minus'
+              : row.liveVariance > 0
+                ? 'stock-status-count-variance-plus'
+                : undefined
+          }
+        >
           {withUom(row.liveVariance, row)}
         </span>
       ),
@@ -171,7 +185,7 @@ export const CountInputTable = ({
       ),
       /* 흐린 문구(「수량을 입력하세요」)와 칸 안 단위가 함께 잘리지 않는 폭(사용자 지시 2026-12-03 · omf-all-around#405). */
       width: '224px',
-      align: 'end',
+      align: 'center',
       render: lineCell((row) => {
         if (isReadOnly)
           return row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty;
@@ -179,6 +193,24 @@ export const CountInputTable = ({
           /* 저장한 값은 글자로만(「저장됨」 표시 없이 · 사용자 지시 omf-all-around#405). */
           return (
             <span className="stock-status-count-saved">{withUom(row.line.countedQty, row)}</span>
+          );
+        }
+        if (row.isLocked) {
+          return (
+            <div className="stock-status-count-locked-cell">
+              <span className="stock-status-count-saved">
+                {row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty}
+              </span>
+              <p
+                className="iqc-inspection-action-note stock-status-count-head-note"
+                data-tone="info"
+              >
+                <Icon name="info" size={16} aria-hidden />
+                {approvedLineIds?.has(row.line.inventoryCountLineId) === true
+                  ? ts.lockedApprovedNote
+                  : ts.lockedPendingNote}
+              </p>
+            </div>
           );
         }
 
@@ -228,7 +260,7 @@ export const CountInputTable = ({
       /* 흐린 문구(「차이 사유를 선택하세요」)가 잘리지 않는 폭. */
       width: '224px',
       render: lineCell((row) => {
-        if (isReadOnly || isSavedRow(row)) {
+        if (isReadOnly || isTextRow(row)) {
           return row.line.varianceReasonCode === null
             ? t.values.empty
             : (reasonOptions.find((option) => option.value === row.line.varianceReasonCode)

@@ -128,6 +128,7 @@ export const CountRowInput = ({
   const locked = useCountLineHolds(inventoryCountId);
   const lockedIds = locked.data?.locked ?? EMPTY_LOCKED;
   const releasedIds = locked.data?.released ?? EMPTY_LOCKED;
+  const approvedIds = locked.data?.approved ?? EMPTY_LOCKED;
   const hasRemainingVariance = useRemainingVarianceCheck(inventoryCountId);
 
   /*
@@ -334,6 +335,7 @@ export const CountRowInput = ({
               isReadOnly={isReadOnly}
               isLocked={save.isSaving}
               savedLineIds={savedLineIds}
+              approvedLineIds={approvedIds}
               itemLabelOf={itemLabelOf}
               locationLabelOf={locationLabelOf}
               lotLabelOf={lotLabelOf}

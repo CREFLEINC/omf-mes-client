@@ -201,15 +201,14 @@ const renderInput = (server: Server) => {
   return { user: userEvent.setup(), onRemainingVariance };
 };
 
-/** 표의 실물 수량 칸 — 줄 순서(결재 중 · 승인 · 반영 · 반려 · 결재 전)대로. 잠긴 칸은 [수정] 전에도 칸으로 보인다. */
+/** 표의 실물 수량 칸 — 줄 순서(반영 · 반려 · 결재 전)대로. 잠긴 줄(결재 중 · 승인)은 칸 없이 글자로 보인다. */
 const qtyFields = async (): Promise<HTMLInputElement[]> =>
   (await screen.findAllByRole('textbox', { name: /실물 수량/ })) as HTMLInputElement[];
 
-/** 조정 상태를 다 읽어 결재 중 · 승인 두 줄이 잠긴 칸으로 보일 때까지 기다린다. */
+/** 조정 상태를 다 읽어 결재 중 · 승인 두 줄에 잠긴 까닭 안내가 보일 때까지 기다린다. */
 const waitForHolds = async (): Promise<void> => {
-  await waitFor(async () => {
-    expect((await qtyFields()).filter((field) => field.disabled)).toHaveLength(2);
-  });
+  expect(await screen.findByText(ts.lockedPendingNote)).toBeInTheDocument();
+  expect(screen.getByText(ts.lockedApprovedNote)).toBeInTheDocument();
 };
 
 describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#451)', () => {
@@ -217,19 +216,16 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     const { user } = renderInput({ remaining: [], puts: [] });
 
     await waitForHolds();
-    expect((await qtyFields()).map((field) => field.disabled)).toEqual([true, true]);
+    expect(screen.queryAllByRole('textbox', { name: /실물 수량/ })).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: ts.editSaved }));
 
     await waitFor(async () => {
-      expect((await qtyFields()).map((field) => field.disabled)).toEqual([
-        true,
-        true,
-        false,
-        false,
-        false,
-      ]);
+      expect((await qtyFields()).map((field) => field.disabled)).toEqual([false, false, false]);
     });
+    /* 잠긴 두 줄은 [수정] 뒤에도 글자 + 안내 그대로다. */
+    expect(screen.getByText(ts.lockedPendingNote)).toBeInTheDocument();
+    expect(screen.getByText(ts.lockedApprovedNote)).toBeInTheDocument();
   });
 
   it('반영된 조정의 줄을 다시 세어 저장했는데 차이가 남으면 재고 조정 창을 연다', async () => {
@@ -239,8 +235,8 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     await waitForHolds();
     await user.click(screen.getByRole('button', { name: ts.editSaved }));
     const fields = await qtyFields();
-    await user.clear(fields[2] as HTMLInputElement);
-    await user.type(fields[2] as HTMLInputElement, '10');
+    await user.clear(fields[0] as HTMLInputElement);
+    await user.type(fields[0] as HTMLInputElement, '10');
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
     await waitFor(() => {
@@ -258,8 +254,8 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     await waitForHolds();
     await user.click(screen.getByRole('button', { name: ts.editSaved }));
     const fields = await qtyFields();
-    await user.clear(fields[2] as HTMLInputElement);
-    await user.type(fields[2] as HTMLInputElement, '10');
+    await user.clear(fields[0] as HTMLInputElement);
+    await user.type(fields[0] as HTMLInputElement, '10');
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
     expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
@@ -270,8 +266,8 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
   });
 
   it.each([
-    ['결재 전', LINE.draft, 4],
-    ['반려', LINE.rejected, 3],
+    ['결재 전', LINE.draft, 2],
+    ['반려', LINE.rejected, 1],
   ] as const)('%s 전표가 잡은 줄은 서버가 그 전표 수량을 맞추므로 차이가 남아도 창을 열지 않는다', async (_, lineId, index) => {
     const server: Server = { remaining: [lineId], puts: [] };
     const { user, onRemainingVariance } = renderInput(server);

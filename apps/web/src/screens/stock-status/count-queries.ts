@@ -198,6 +198,8 @@ const POSTED = 'POSTED';
 export interface CountLineHolds {
   /** 결재 중 · 승인됨(반영 전) 조정이 걸린 줄 — 서버도 바꾸거나 빼고 보내면 거절한다. 화면은 입력을 미리 잠근다. */
   locked: ReadonlySet<number>;
+  /** 잠근 줄 가운데 승인됐으나 아직 반영 전인 조정이 걸린 줄 — 잠김 안내 문구만 가른다(나머지는 결재 중). */
+  approved: ReadonlySet<number>;
   /**
    * 반영된 조정만 걸린 줄 — 다시 셀 수 있고, 남은 차이는 새 조정으로 반영한다. 결재 전 · 반려된 등록 전표가 잡은 줄은
    * 서버가 그 전표 수량을 맞추므로 넣지 않는다.
@@ -220,7 +222,11 @@ export const useCountLineHolds = (
     queryFn: async () => {
       if (inventoryCountId === null) throw new Error('실사를 고르기 전에는 조정을 조회하지 않습니다.');
 
-      const adjustments: { inventoryAdjustmentId: number; state: 'locked' | 'held' | 'released' }[] =
+      const adjustments: {
+        inventoryAdjustmentId: number;
+        state: 'locked' | 'held' | 'released';
+        isApproved?: boolean;
+      }[] =
         [];
 
       for (let page = 1; ; page += 1) {
@@ -248,6 +254,7 @@ export const useCountLineHolds = (
             adjustments.push({
               inventoryAdjustmentId: adjustment.inventoryAdjustmentId,
               state: status === null || status === 'REJECTED' ? 'held' : 'locked',
+              isApproved: status === 'APPROVED',
             });
           }
         }
@@ -266,15 +273,20 @@ export const useCountLineHolds = (
       );
 
       const locked = new Set<number>();
+      const approved = new Set<number>();
       const held = new Set<number>();
       const released = new Set<number>();
 
       lineLists.forEach((list, index) => {
         const state = adjustments[index]?.state;
+        const isApproved = adjustments[index]?.isApproved === true;
 
         for (const line of list.items) {
           if (typeof line.inventoryCountLineId !== 'number') continue;
-          if (state === 'locked') locked.add(line.inventoryCountLineId);
+          if (state === 'locked') {
+            locked.add(line.inventoryCountLineId);
+            if (isApproved) approved.add(line.inventoryCountLineId);
+          }
           else if (state === 'held') held.add(line.inventoryCountLineId);
           else released.add(line.inventoryCountLineId);
         }
@@ -282,6 +294,7 @@ export const useCountLineHolds = (
 
       return {
         locked,
+        approved,
         released: new Set([...released].filter((id) => !locked.has(id) && !held.has(id))),
       };
     },

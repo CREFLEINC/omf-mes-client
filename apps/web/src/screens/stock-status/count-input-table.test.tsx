@@ -27,7 +27,13 @@ const line = (overrides: Partial<CountLine> = {}): CountLine => ({
 const renderTable = (
   lines: CountLine[],
   drafts: Parameters<typeof toInputRows>[0]['drafts'] = {},
-  options: { isReadOnly?: boolean; isBlind?: boolean; lockedLineIds?: ReadonlySet<number> } = {},
+  options: {
+    isReadOnly?: boolean;
+    isBlind?: boolean;
+    lockedLineIds?: ReadonlySet<number>;
+    savedLineIds?: ReadonlySet<number>;
+    approvedLineIds?: ReadonlySet<number>;
+  } = {},
 ) => {
   const rows = toInputRows({
     lines,
@@ -45,6 +51,8 @@ const renderTable = (
       isBlind={options.isBlind ?? false}
       isReadOnly={options.isReadOnly ?? false}
       isLocked={false}
+      savedLineIds={options.savedLineIds}
+      approvedLineIds={options.approvedLineIds}
       itemLabelOf={() => 'ITEM'}
       locationLabelOf={() => 'LOC'}
       lotLabelOf={(lotId) => `LOT-${String(lotId)}`}
@@ -163,6 +171,37 @@ describe('CountInputTable — 차이를 입력하는 대로 보인다(omf-all-ar
     ).not.toBeInTheDocument();
   });
 
+  it('남으면(양수) 파랑 · 0이면 색 없음 — 입력 중인 줄(omf-all-around#451)', () => {
+    renderTable([line({ counted: true, countedQty: 25, varianceQty: 0 })], {
+      1: { countedQty: '27', varianceReason: '' },
+    });
+
+    expect(varianceCell()).toHaveTextContent('2 KG');
+    expect(varianceCell().querySelector('.stock-status-count-variance-plus')).not.toBeNull();
+    expect(varianceCell().querySelector('.stock-status-count-variance-minus')).toBeNull();
+  });
+
+  it('저장한 줄(글자)도 양수는 파랑, 0은 색 없음(omf-all-around#451)', () => {
+    renderTable(
+      [line({ counted: true, countedQty: 30, varianceQty: 5 })],
+      {},
+      { savedLineIds: new Set([1]) },
+    );
+
+    expect(varianceCell().querySelector('.stock-status-count-variance-plus')).not.toBeNull();
+  });
+
+  it('차이 0은 파랑 · 빨강 어느 쪽도 아니다', () => {
+    renderTable(
+      [line({ counted: true, countedQty: 25, varianceQty: 0 })],
+      {},
+      { savedLineIds: new Set([1]) },
+    );
+
+    expect(varianceCell().querySelector('.stock-status-count-variance-plus')).toBeNull();
+    expect(varianceCell().querySelector('.stock-status-count-variance-minus')).toBeNull();
+  });
+
   it('빈칸이거나 잘못 적으면 「—」', () => {
     renderTable([line()], { 1: { countedQty: 'abc', varianceReason: '' } });
 
@@ -198,14 +237,32 @@ describe('CountInputTable — 줄을 접지 않는다(사용자 지시 · omf-al
 });
 
 describe('CountInputTable — 조정이 걸린 줄(omf-all-around#405)', () => {
-  it('입력칸은 잠그되 「재고 조정이 등록돼 고칠 수 없습니다」 글은 내지 않는다', () => {
+  it('결재 중 조정이 걸린 줄은 저장한 줄처럼 글자로 보이고 결재 중 안내를 단다(omf-all-around#451)', () => {
     renderTable(
-      [line({ counted: true, countedQty: 20, varianceQty: -5 })],
+      [line({ counted: true, countedQty: 20, varianceQty: -5, varianceReasonCode: 'DAMAGED' })],
       {},
       { lockedLineIds: new Set([1]) },
     );
 
-    expect(screen.getByRole('textbox', { name: ts.countedQtyLabel('LOT-900') })).toBeDisabled();
+    expect(screen.queryByRole('textbox', { name: ts.countedQtyLabel('LOT-900') })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: ts.reasonLabel('LOT-900') })).toBeNull();
+    expect(screen.getByText('20 KG')).toBeInTheDocument();
+    expect(screen.getByText('파손')).toBeInTheDocument();
+    const note = screen.getByText(ts.lockedPendingNote);
+    expect(note).toHaveClass('iqc-inspection-action-note');
+    expect(note).toHaveAttribute('data-tone', 'info');
+    expect(screen.queryByText(ts.lockedApprovedNote)).toBeNull();
     expect(screen.queryByText('재고 조정이 등록돼 고칠 수 없습니다')).toBeNull();
+  });
+
+  it('승인됐으나 반영 전인 조정이 걸린 줄은 승인 안내를 단다', () => {
+    renderTable(
+      [line({ counted: true, countedQty: 20, varianceQty: -5 })],
+      {},
+      { lockedLineIds: new Set([1]), approvedLineIds: new Set([1]) },
+    );
+
+    expect(screen.getByText(ts.lockedApprovedNote)).toBeInTheDocument();
+    expect(screen.queryByText(ts.lockedPendingNote)).toBeNull();
   });
 });
