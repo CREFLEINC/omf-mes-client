@@ -205,6 +205,13 @@ export const InboundDetail = ({
 
   const inspection = query.data;
   const confirmed = isConfirmed(inspection);
+  /* [검사 결과 추가] — 자재 관리 LOT 이 하나뿐이면 골라 둔 채 연다(사용자 지시 2026-12-08). 스캔으로 열 때와 같은 규칙. */
+  const openAdd = (): void => {
+    const lotIds = (inspection.lots ?? []).map((lot) => lot.lotId);
+    setDrawer(
+      lotIds.length === 1 ? { editing: null, preselectedLotIds: lotIds } : { editing: null },
+    );
+  };
   /* 불합격 확정이 세운 부적합 — 「부적합 처분」 탭으로 따로 두고, 그런 건을 열면 이 탭부터 보인다(omf-all-around#354). */
   const nonconformanceId =
     inspection.overallJudgmentCode === 'REJECTED' ? (inspection.nonconformanceId ?? null) : null;
@@ -404,7 +411,7 @@ export const InboundDetail = ({
               <Button
                 size="md"
                 leadingIcon={<Icon name="add" size={18} aria-hidden />}
-                onClick={() => setDrawer({ editing: null })}
+                onClick={openAdd}
               >
                 {tr.add}
               </Button>
@@ -569,7 +576,7 @@ export const InboundDetail = ({
                           <Button
                             size="md"
                             leadingIcon={<Icon name="add" size={18} aria-hidden />}
-                            onClick={() => setDrawer({ editing: null })}
+                            onClick={openAdd}
                           >
                             {tr.add}
                           </Button>

@@ -375,7 +375,14 @@ export const MeasurementTable = ({
                           )}
                       </div>
                     </td>
-                    <td className="parts-iqc-verdict" data-align="center">
+                    <td
+                      className={
+                        picked === 'ACCEPTED'
+                          ? 'parts-iqc-verdict parts-iqc-verdict-ok'
+                          : 'parts-iqc-verdict'
+                      }
+                      data-align="center"
+                    >
                       <JudgmentChips
                         item={item}
                         picked={picked}

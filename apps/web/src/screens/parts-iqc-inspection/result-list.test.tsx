@@ -202,6 +202,25 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(within(drawer).getByRole('checkbox', { name: lot(2).lotNo })).not.toBeDisabled();
   });
 
+  it('[검사 결과 추가] — 자재 관리 LOT 이 하나뿐이면 골라 둔 채 연다', async () => {
+    const user = userEvent.setup();
+    mount(inspection({ lots: [lot(1)], results: [] }));
+
+    await user.click(await screen.findByRole('button', { name: t.results.add }));
+    const drawer = await screen.findByRole('dialog');
+    expect(within(drawer).getByRole('checkbox', { name: lot(1).lotNo })).toBeChecked();
+  });
+
+  it('[검사 결과 추가] — 자재 관리 LOT 이 여럿이면 고르지 않고 연다', async () => {
+    const user = userEvent.setup();
+    mount(inspection());
+
+    await user.click(await screen.findByRole('button', { name: t.results.add }));
+    const drawer = await screen.findByRole('dialog', { name: t.drawer.addTitle(3) });
+    expect(within(drawer).getByRole('checkbox', { name: lot(1).lotNo })).not.toBeChecked();
+    expect(within(drawer).getByRole('checkbox', { name: lot(2).lotNo })).not.toBeChecked();
+  });
+
   it('결과 드로어 제목의 순번은 서버의 다음 순번을 쓴다 — 지운 순번은 다시 쓰지 않는다', async () => {
     const user = userEvent.setup();
     mount(inspection({ nextResultSeqNo: 5 }));

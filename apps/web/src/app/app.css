@@ -34667,6 +34667,11 @@ dialog.layout-editor-dialog .layout-editor-body {
   font-weight: 600;
 }
 
+/* 합격 칸은 옅은 초록 바탕(사용자 지시 2026-12-08) — 불합격 줄의 붉은 바탕과 짝. */
+.parts-iqc-grid td.parts-iqc-verdict-ok {
+  background: var(--semantic-success-container);
+}
+
 /* 항목 번호는 숫자만(번호 칸 바탕색은 걷었다 · 실검증 2026-10-30) — 규격 밖 줄은 줄 바탕이 붉다. */
 .parts-iqc-grid tr.parts-iqc-row-ng > td {
   background: var(--semantic-error-container);
@@ -34883,6 +34888,21 @@ dialog.layout-editor-dialog .layout-editor-body {
 
 .inspection-drawings-nav.is-next {
   right: var(--space-2);
+}
+
+/* 검사 기준 상세 「검사 도면」 — 높이 틀 · 양옆 여백 없이 그림이 카드 폭을 꽉 채운다(사용자 지시 2026-12-08). */
+.inspection-standard-drawing-view .inspection-drawings-stage {
+  display: block;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+}
+
+.inspection-standard-drawing-view .inspection-drawings-stage > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
 }
 
 /* 몇 번째 도면인지 — 지금 장은 길쭉한 빨간 점(사용자 시안 · #208). */
@@ -35905,7 +35925,24 @@ dialog.layout-editor-dialog .layout-editor-body {
   --control-height-md: var(--control-height-sm);
 }
 
-/* 다음 할 일 글 — 마감 점검 줄의 덧붙임 글(`.iwr-check-note`)처럼 작은 흐린 글. */
+/* 상세 정보 · 검사 결과 · 첨부 파일 · 작업 이력 탭 머리 위에도 선(사용자 지시 2026-12-08) — 아래 선과 같은 색. */
+.iqc-inbound-detail > .parts-iqc-detail-tabs > [role='tablist'] {
+  border-top: 1px solid var(--outline);
+}
+
+/* 검사 결과 · 첨부 파일 탭 — 제목 줄 단추와 표 사이를 조금 더 띄운다(사용자 지시 2026-12-08). */
+.iqc-inbound-results > .detail-section,
+.iqc-inbound-detail .detail-section > .iqc-inbound-attachments {
+  gap: var(--space-3);
+}
+
+/* 검사 결과 탭 [검사 결과 추가] · 첨부 파일 탭 [파일 첨부]도 상세 정보 탭 단추와 같은 32px(사용자 지시 2026-12-08). */
+.iqc-inbound-results .detail-section-end,
+.iqc-inbound-detail .detail-section > .iqc-inbound-attachments > .parts-iqc-block-head {
+  --control-height-md: var(--control-height-sm);
+}
+
+/* 다음 할 일 글 —마감 점검 줄의 덧붙임 글(`.iwr-check-note`)처럼 작은 흐린 글. */
 .iqc-verdict-band-end.is-note {
   color: var(--on-surface-variant);
   font: var(--type-body-sm);
@@ -36198,9 +36235,15 @@ dialog.iqc-result-dialog > div {
   line-height: 16px;
 }
 
-.iqc-result-input .parts-iqc-grid th.parts-iqc-item,
-.iqc-result-input .parts-iqc-grid th.parts-iqc-verdict-head {
+.iqc-result-input .parts-iqc-grid th.parts-iqc-item {
   width: 1%;
+  white-space: nowrap;
+}
+
+/* 판정 열은 「자동」 칩 · 합격 · 불합격 어느 때나 같은 폭(사용자 지시 2026-12-08) — 내용 폭이면 판정이 날 때마다 표가 흔들렸다. */
+.iqc-result-input .parts-iqc-grid th.parts-iqc-verdict-head {
+  width: 4.5rem;
+  min-width: 4.5rem;
   white-space: nowrap;
 }
 

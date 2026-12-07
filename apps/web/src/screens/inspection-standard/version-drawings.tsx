@@ -411,13 +411,16 @@ export const VersionDrawings = ({
         /* 비었으면 흐린 한 줄 — 큰 빈 화면이 자리를 차지했다(사용자 결정 2026-12-07 시안 B). */
         <p className="inspection-standard-setting-empty">{t.drawingsNone}</p>
       ) : (
-        <InspectionDrawingImages
-          drawings={images}
-          altOf={t.drawingAlt}
-          labels={{ prev: t.drawingPrev, next: t.drawingNext }}
-          current={shown}
-          onCurrentChange={setCurrent}
-        />
+        /* 도면은 카드 폭을 꽉 채운다(사용자 지시 2026-12-08) — 고정 높이 틀은 IQC 결과 창에만 남긴다. */
+        <div className="inspection-standard-drawing-view">
+          <InspectionDrawingImages
+            drawings={images}
+            altOf={t.drawingAlt}
+            labels={{ prev: t.drawingPrev, next: t.drawingNext }}
+            current={shown}
+            onCurrentChange={setCurrent}
+          />
+        </div>
       )}
 
       {/* 저장은 카드 바닥 줄 「임시 저장」 하나로 항목과 함께 한다(사용자 지시 · #258) — 저장해야 작성 중 버전에 담긴다(#227). */}
