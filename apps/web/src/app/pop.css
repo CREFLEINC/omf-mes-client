@@ -3626,6 +3626,23 @@
   cursor: pointer;
 }
 
+/*
+ * 탭이 많아 한 줄을 넘으면 옆으로 밀어 숨기지 않고 탭 폭을 줄여 글을 두 줄로 접는다 — 끝 탭이 화면 밖에서
+ * 잘려 보였다(실기 사진 2026-12-07 · #452). 낱말 가운데서는 끊지 않는다. 그래도 안 들어갈 만큼 많으면 그때만
+ * 옆으로 민다(위 흐림 띠).
+ */
+.pop-nav-tab {
+  /* 모자란 폭을 긴 탭에서 몰아 빼지 않고 고르게 나눈다(세 줄로 접히지 않게) — 본래 폭보다 넓어지지는 않는다. */
+  flex: 1 1 0;
+  max-inline-size: max-content;
+  min-inline-size: min-content;
+  padding-inline: clamp(10px, 1.6vw, 20px);
+  white-space: normal;
+  word-break: keep-all;
+  text-align: center;
+  line-height: 1.15;
+}
+
 .pop-nav-tab:hover {
   background: var(--surface-container-high);
 }
