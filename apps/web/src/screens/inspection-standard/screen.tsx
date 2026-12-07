@@ -145,6 +145,7 @@ import { VersionBar } from './version-bar';
 import { GUIDE_TEXT_MAX, VersionGuideRow, VersionSettingRow } from './version-setting-row';
 import { VersionConditionsEdit } from './version-conditions-edit';
 import { VersionSummary } from './version-summary';
+import { PlanCopySource, type PlanCreateMode } from './plan-copy-source';
 import { VersionTransitionDialog, type VersionTransitionKind } from './version-transition-dialog';
 import { VERSION_FORM_FIELDS, validateVersionForm } from './version-validation';
 
@@ -490,11 +491,15 @@ export const InspectionStandardScreen = () => {
    */
   const [createValues, setCreateValues] = useState<PlanFormValues | null>(null);
   const [createFieldErrors, setCreateFieldErrors] = useState<Record<string, string>>({});
-  /* 「복사」로 연 등록 창이면 원본 기준 · 버전(omf-all-around#255). null 이면 빈 「기준 추가」다. */
+  /*
+   * 「+ 기준」 등록 창의 등록 방식 — 새로 만들기 / 기존 기준 복사(사용자 지시 2026-12-07, 종전 상세의 [복사] 단추 · #255).
+   * 복사면 고른 원본 기준 · 버전. 원본을 아직 안 골랐으면 null.
+   */
+  const [createMode, setCreateMode] = useState<PlanCreateMode>('new');
   const [copySource, setCopySource] = useState<{
     planId: number;
-    versionId: number;
-    version: number;
+    versionId: number | null;
+    version: number | null;
   } | null>(null);
   /* 복사 창 제목 글자의 id — ⓘ 를 뺀 제목만 창 이름으로 읽힌다(omf-all-around#360). */
   const copyTitleId = useId();
@@ -1441,7 +1446,7 @@ export const InspectionStandardScreen = () => {
      * OA 공장 계정의 등록 창에서 PQC 를 고르면 같은 창에 사업부 · 출력 양식 칸을 더 보인다(사용자 결정 · #260).
      * 다른 유형으로 돌리면 검사 기준 등록으로 돌아간다.
      */
-    if (sheetForPqc && copySource === null && rawPatch.inspectionTypeCode !== undefined) {
+    if (sheetForPqc && createMode === 'new' && rawPatch.inspectionTypeCode !== undefined) {
       setSheetBasics((prev) =>
         rawPatch.inspectionTypeCode === SHEET_TYPE
           ? (prev ?? {
@@ -1461,7 +1466,7 @@ export const InspectionStandardScreen = () => {
     clearFieldErrors(
       patch,
       setCreateFieldErrors,
-      copySource === null ? createWrite.clearFieldError : copyWrite.clearFieldError,
+      createMode === 'new' ? createWrite.clearFieldError : copyWrite.clearFieldError,
     );
   };
 
@@ -1490,8 +1495,8 @@ export const InspectionStandardScreen = () => {
 
     if (Object.keys(errors).length > 0) return;
 
-    if (copySource === null) createWrite.write(createValues);
-    else copyWrite.write(createValues);
+    if (createMode === 'new') createWrite.write(createValues);
+    else if (copySource?.versionId != null) copyWrite.write(createValues);
   };
 
   /**
@@ -1828,8 +1833,37 @@ export const InspectionStandardScreen = () => {
       copyWrite.reset();
       setCreateValues(null);
       setCreateFieldErrors({});
+      setCreateMode('new');
       setCopySource(null);
       setSheetBasics(null);
+    };
+
+    /* 등록 방식을 바꾸면 폼을 새로 — 복사로 채운 값이 새로 만들기에 남지 않게. */
+    const changeMode = (mode: PlanCreateMode) => {
+      createWrite.reset();
+      copyWrite.reset();
+      setCreateFieldErrors({});
+      setSheetBasics(null);
+      setCopySource(null);
+      setCreateMode(mode);
+      setCreateValues(emptyPlanFormValues());
+    };
+
+    /* 원본 기준을 고르면 그 값으로 폼을 채운다 — 기준 코드는 유일해야 하고 품목 · 라우팅은 새로 고르므로 비운다(#255). */
+    const pickCopyPlan = (plan: InspectionPlan) => {
+      copyWrite.reset();
+      setCreateFieldErrors({});
+      setCopySource({ planId: plan.inspectionPlanId, versionId: null, version: null });
+      setCreateValues({
+        ...planToFormValues(plan),
+        inspectionPlanCode: '',
+        /* OA 공장 계정은 일반 PQC 기준을 짓지 않는다 — 유형을 다시 고르게 비운다(#255). */
+        ...(sheetForPqc && plan.inspectionTypeCode === SHEET_TYPE
+          ? { inspectionTypeCode: '' }
+          : {}),
+        itemId: '',
+        routingId: '',
+      });
     };
 
     /*
@@ -1852,7 +1886,8 @@ export const InspectionStandardScreen = () => {
     };
 
     /* 복사 창은 같은 등록 폼을 쓰고 저장만 복사 경로로 보낸다(omf-all-around#255). */
-    const write = copySource === null ? createWrite : copyWrite;
+    const write = createMode === 'new' ? createWrite : copyWrite;
+    const copyVersion = copySource?.version ?? null;
 
     return (
       <Dialog
@@ -1866,25 +1901,45 @@ export const InspectionStandardScreen = () => {
          * 창 이름은 `aria-labelledby` 로 제목 글자만 읽힌다.
          */
         title={
-          copySource === null ? (
+          createMode === 'new' ? (
             t.detail.createTitle
           ) : (
             <span className="inspection-standard-dialog-title-tip">
               <span id={copyTitleId}>{t.detail.copyTitle}</span>
-              <InfoTip text={t.detail.copyNote(copySource.version)} />
+              {copyVersion !== null && <InfoTip text={t.detail.copyNote(copyVersion)} />}
             </span>
           )
         }
-        {...(copySource === null ? {} : { 'aria-labelledby': copyTitleId })}
+        {...(createMode === 'new' ? {} : { 'aria-labelledby': copyTitleId })}
         onClose={closeCreate}
       >
+        <PlanCopySource
+          mode={createMode}
+          onModeChange={changeMode}
+          plant={plant}
+          planId={copySource?.planId ?? null}
+          versionId={copySource?.versionId ?? null}
+          onPickPlan={pickCopyPlan}
+          onPickVersion={(version) =>
+            setCopySource((prev) =>
+              prev === null
+                ? prev
+                : {
+                    ...prev,
+                    versionId: version.inspectionPlanVersionId,
+                    version: version.planVersion,
+                  },
+            )
+          }
+          disabled={write.isSaving}
+        />
         <PlanPane
           embedded
           mode="create"
           plan={null}
           values={createValues}
           /* 새 기준은 PQC 를 고르면 검사표 기준으로 넘어가 그대로 두고, 복사는 PQC 를 뺀다(#255). */
-          typeOptions={copySource === null ? INSPECTION_TYPE_OPTIONS : planTypeOptions}
+          typeOptions={createMode === 'new' ? INSPECTION_TYPE_OPTIONS : planTypeOptions}
           onChange={changeCreateValues}
           fieldErrors={{ ...write.fieldErrors, ...createFieldErrors }}
           /* 첫 등록에는 저장 충돌이 없다 — 「최신 불러오기」를 낼 자리가 아니다. */
@@ -1898,6 +1953,7 @@ export const InspectionStandardScreen = () => {
           codeLockReason={null}
           isDirty={copySource !== null || !isSamePlanValues(createValues, emptyPlanFormValues())}
           canSave={
+            (createMode === 'new' || copySource?.versionId != null) &&
             createValues.inspectionPlanName.trim() !== '' &&
             createValues.inspectionTypeCode !== '' &&
             (sheet === null || (createValues.itemId !== '' && sheetScopeIds.length > 0))
@@ -2044,36 +2100,6 @@ export const InspectionStandardScreen = () => {
                 }
           }
           isActivating={activateWrite.isSaving}
-          /*
-           * 복사(omf-all-around#255) — 고른 버전의 설정 · 항목으로 다른 품목의 기준을 만든다. 등록 창을 원본 값으로 채워 연다 —
-           * 기준 코드는 유일해야 하고 품목은 새로 고르므로 비운다. 고른 버전이 없으면 가져갈 내용이 없어 두지 않는다.
-           */
-          onCopy={(() => {
-            const source = versions.find(
-              (version) => version.inspectionPlanVersionId === selectedVersionId,
-            );
-            if (source === undefined) return undefined;
-            const plan = planDetail.data.inspectionPlan;
-            return () =>
-              guardMove(() => {
-                resetPlanEditing();
-                setCopySource({
-                  planId: plan.inspectionPlanId,
-                  versionId: source.inspectionPlanVersionId,
-                  version: source.planVersion,
-                });
-                setCreateValues({
-                  ...planToFormValues(plan),
-                  inspectionPlanCode: '',
-                  /* OA 공장 계정은 일반 PQC 기준을 짓지 않는다 — 유형을 다시 고르게 비운다(#255). */
-                  ...(sheetForPqc && plan.inspectionTypeCode === SHEET_TYPE
-                    ? { inspectionTypeCode: '' }
-                    : {}),
-                  itemId: '',
-                  routingId: '',
-                });
-              });
-          })()}
         />
 
         {/*

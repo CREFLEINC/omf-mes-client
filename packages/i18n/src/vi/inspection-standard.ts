@@ -248,6 +248,12 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
   detail: {
     title: 'Chi tiết tiêu chuẩn kiểm tra',
     createTitle: 'Đăng ký tiêu chuẩn kiểm tra',
+    createMode: 'Cách đăng ký',
+    createNew: 'Tạo mới',
+    createCopy: 'Sao chép tiêu chuẩn có sẵn',
+    copySourcePlan: 'Tiêu chuẩn gốc',
+    copySourceVersion: 'Phiên bản gốc',
+    copySourcePick: 'Chọn tiêu chuẩn cần sao chép',
     copyTitle: 'Sao chép tiêu chuẩn kiểm tra',
     copyNote: (version: number): string =>
       `Sao chép thiết lập và hạng mục kiểm tra của phiên bản ${String(version)}. Không sao chép bản vẽ.`,

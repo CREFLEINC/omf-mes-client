@@ -3710,7 +3710,31 @@ describe('InspectionStandardScreen — 범위 밖 쪽', () => {
   });
 });
 
-/* 복사(omf-all-around#255) — 고른 버전의 설정 · 항목으로 다른 품목의 기준을 만든다. 등록 창을 원본 값으로 채워 연다. */
+/**
+ * 「+ 기준」 등록 창에서 「기존 기준 복사」로 원본 기준 · 버전을 고른다(사용자 지시 2026-12-07, 종전 상세의 [복사] 단추 · #255).
+ * 원본을 고르면 최신 버전이 잡히고, 버전 칸에서 바꿀 수 있다.
+ */
+const openCopyDialog = async (
+  user: ReturnType<typeof userEvent.setup>,
+  planName: string,
+  version?: number,
+): Promise<HTMLElement> => {
+  await user.click(await screen.findByRole('button', { name: t.actions.addPlanTarget }));
+  await user.click(await screen.findByRole('button', { name: t.detail.createCopy }));
+  const dialog = await screen.findByRole('dialog', { name: t.detail.copyTitle });
+  await user.click(within(dialog).getByRole('combobox', { name: t.detail.copySourcePlan }));
+  await user.click(await screen.findByRole('option', { name: new RegExp(planName) }));
+  const versionSelect = within(dialog).getByRole('combobox', { name: t.detail.copySourceVersion });
+  await waitFor(() => expect(versionSelect).toHaveTextContent(/버전/));
+  if (version !== undefined) {
+    await user.click(versionSelect);
+    await user.click(
+      await screen.findByRole('option', { name: new RegExp(`버전 ${String(version)}`) }),
+    );
+  }
+  return dialog;
+};
+
 describe('InspectionStandardScreen — 기준 복사', () => {
   const copyRoute: StubRoute = {
     match: (request) =>
@@ -3719,13 +3743,21 @@ describe('InspectionStandardScreen — 기준 복사', () => {
       jsonResponse({ inspectionPlanId: 3009, inspectionPlanVersionId: 4009 }, { status: 201 }),
   };
 
-  it('고른 버전이 있으면 「복사」가 서고, 창은 기준 코드 · 품목을 비운 채 원본 값으로 열린다', async () => {
+  it('상세에는 「복사」가 없다', async () => {
+    renderVersions([copyRoute], '?plan=3001&ver=4001');
+
+    await screen.findByRole('button', { name: '기본 정보 수정' });
+    expect(screen.queryByRole('button', { name: t.actions.copy })).not.toBeInTheDocument();
+  });
+
+  it('「+ 기준」에서 기존 기준 복사를 고르고 원본을 고르면, 최신 버전이 잡히고 기준 코드 · 품목을 비운 채 원본 값으로 채운다', async () => {
     const { requests, user } = renderVersions([copyRoute], '?plan=3001&ver=4001');
 
-    await user.click(await screen.findByRole('button', { name: t.actions.copy }));
-    const dialog = await screen.findByRole('dialog', { name: t.detail.copyTitle });
+    const dialog = await openCopyDialog(user, inspectionPlanFixtures[0]!.inspectionPlanName);
 
-    expect(within(dialog).getByRole('button', { name: t.detail.copyNote(1) })).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('combobox', { name: t.detail.copySourceVersion }),
+    ).toHaveTextContent('버전 2');
     expect(within(dialog).getByLabelText('기준코드')).toHaveValue('');
     expect(within(dialog).getByLabelText('기준명')).toHaveValue(
       inspectionPlanFixtures[0]!.inspectionPlanName,
@@ -3733,11 +3765,10 @@ describe('InspectionStandardScreen — 기준 복사', () => {
     expect(requestsTo(requests, `${PLANS_PATH}/3001:copy`)).toHaveLength(0);
   });
 
-  it('저장하면 원본 버전을 실어 :copy 를 보내고, 만든 기준의 작성중 버전을 연다', async () => {
+  it('저장하면 고른 원본 버전을 실어 :copy 를 보내고, 만든 기준의 작성중 버전을 연다', async () => {
     const { requests, router, user } = renderVersions([copyRoute], '?plan=3001&ver=4001');
 
-    await user.click(await screen.findByRole('button', { name: t.actions.copy }));
-    const dialog = await screen.findByRole('dialog', { name: t.detail.copyTitle });
+    const dialog = await openCopyDialog(user, inspectionPlanFixtures[0]!.inspectionPlanName, 1);
     await user.type(within(dialog).getByLabelText('기준코드'), 'SYN-PLAN-COPY');
     await user.click(within(dialog).getByRole('combobox', { name: '품목' }));
     await user.click(await screen.findByRole('option', { name: /SYN-ITEM-01/ }));
@@ -3756,11 +3787,17 @@ describe('InspectionStandardScreen — 기준 복사', () => {
     expect(search.get('ver')).toBe('4009');
   });
 
-  it('버전을 고르지 않았으면 「복사」가 없다', async () => {
-    renderSelectedPlan();
+  it('원본을 고르기 전에는 「기준 추가」가 눌리지 않고, 새로 만들기로 돌리면 빈 폼이다', async () => {
+    const { user } = renderVersions([copyRoute], '?plan=3001&ver=4001');
 
-    await screen.findByRole('button', { name: '기본 정보 수정' });
-    expect(screen.queryByRole('button', { name: t.actions.copy })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: t.actions.addPlanTarget }));
+    await user.click(await screen.findByRole('button', { name: t.detail.createCopy }));
+    const dialog = await screen.findByRole('dialog', { name: t.detail.copyTitle });
+    expect(within(dialog).getByRole('button', { name: t.actions.addPlan })).toBeDisabled();
+
+    await user.click(within(dialog).getByRole('button', { name: t.detail.createNew }));
+    const form = await screen.findByRole('dialog', { name: t.detail.createTitle });
+    expect(within(form).getByLabelText('기준명')).toHaveValue('');
   });
 });
 
@@ -3825,8 +3862,7 @@ describe('InspectionStandardScreen — OA 공장 계정의 PQC(#255)', () => {
       `?plan=${String(pqcPlan.inspectionPlanId)}&ver=4001`,
     );
 
-    await user.click(await screen.findByRole('button', { name: t.actions.copy }));
-    const dialog = await screen.findByRole('dialog', { name: t.detail.copyTitle });
+    const dialog = await openCopyDialog(user, pqcPlan.inspectionPlanName);
     const typeSelect = within(dialog).getByRole('combobox', { name: '검사 유형' });
     expect(typeSelect).not.toHaveTextContent('PQC');
     await user.click(typeSelect);

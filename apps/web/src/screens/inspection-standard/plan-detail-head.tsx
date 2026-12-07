@@ -33,13 +33,11 @@ export interface PlanDetailHeadProps {
   /** 미사용 기준을 다시 켠다 — 사용 중이면 두지 않는다(사용자 지시 2026-11-04). */
   onActivate?: () => void;
   isActivating?: boolean;
-  /** 고른 버전이 있을 때만 — 그 버전의 설정 · 항목으로 다른 품목의 기준을 만든다(omf-all-around#255). */
-  onCopy?: () => void;
   /** 품목이 있는 IQC 기준에만 — 「검사 수준」 칸의 값(칸 `dd` 는 머리 표가 그린다) · omf-all-around#357. */
   itemLevel?: ReactNode;
   /**
    * 수정 모드(사용자 결정 2026-12-07 시안 B) — 제목 옆 노란 칩(「버전 2 수정 중」), 오른쪽 단추 자리에 [취소] · [임시 저장].
-   * 기준 단위 단추(사용 중지 · 복사 · 기본 정보 수정)는 수정 중에 두지 않는다.
+   * 기준 단위 단추(사용 중지 · 기본 정보 수정)는 수정 중에 두지 않는다.
    */
   editing?: { label: string; actions: ReactNode };
 }
@@ -57,7 +55,6 @@ export const PlanDetailHead = ({
   isDeactivating = false,
   onActivate,
   isActivating = false,
-  onCopy,
   itemLevel,
   editing,
 }: PlanDetailHeadProps) => {
@@ -163,15 +160,7 @@ export const PlanDetailHead = ({
               {t.actions.reactivate}
             </Button>
           )}
-          {editing === undefined && onCopy !== undefined && (
-            <Button
-              variant="outlined"
-              leadingIcon={<Icon name="content_copy" size={18} />}
-              onClick={onCopy}
-            >
-              {t.actions.copy}
-            </Button>
-          )}
+          {/* [복사]는 걷었다 — 「+ 기준」 등록 창에서 「기존 기준 복사」로 고른다(사용자 지시 2026-12-07). */}
           {editing === undefined && (
             <Button
               variant="outlined"

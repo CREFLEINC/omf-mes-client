@@ -285,6 +285,13 @@ export const inspectionStandard = {
     title: '검사 기준 상세',
     createTitle: '검사 기준 등록',
     /* 복사 창(omf-all-around#255) — 고른 버전의 설정 · 검사 항목을 가져간다. 도면은 가져가지 않는다. */
+    /* 「+ 기준」 등록 창 위 — 새로 만들기 / 기존 기준 복사(사용자 지시 2026-12-07, 종전 상세의 [복사] 단추). */
+    createMode: '등록 방식',
+    createNew: '새로 만들기',
+    createCopy: '기존 기준 복사',
+    copySourcePlan: '원본 기준',
+    copySourceVersion: '원본 버전',
+    copySourcePick: '복사할 기준 선택',
     copyTitle: '검사 기준 복사',
     copyNote: (version: number): string =>
       `버전 ${String(version)}의 설정과 검사 항목을 복사합니다. 도면은 복사하지 않습니다.`,

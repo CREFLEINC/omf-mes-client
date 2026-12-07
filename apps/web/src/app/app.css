@@ -1538,6 +1538,21 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 /* 지시문 본문 — 적은 줄바꿈 그대로(#252). */
+/* 「+ 기준」 등록 창 머리 — [새로 만들기 | 기존 기준 복사] · 원본 기준 · 원본 버전을 한 줄로(사용자 지시 2026-12-07). */
+.inspection-standard-copy-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.inspection-standard-copy-source > .inspection-standard-copy-source-plan,
+.inspection-standard-copy-source > :has(> .inspection-standard-copy-source-plan) {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
 /* 검사 지시문(읽기) — 옅은 파랑 상자(사용자 결정 2026-12-07 안 B). 수정 모드 입력 칸은 흰 바탕 그대로. */
 .inspection-standard-guide-text {
   margin: 0;
