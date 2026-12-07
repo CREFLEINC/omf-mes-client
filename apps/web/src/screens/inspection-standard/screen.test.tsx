@@ -129,7 +129,7 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     expect(screen.getByRole('button', { name: /, 합성 검사기준 B$/ })).toBeInTheDocument();
     /* 기준명은 목록 글자로 내지 않는다(기준명 열을 걷었다 · 2026-11-27) — 줄 단추의 접근 이름에만 있다. */
     expect(screen.queryByText('합성 검사기준 A')).not.toBeInTheDocument();
-    expect(screen.getByText('IQC (수입검사)')).toBeInTheDocument();
+    expect(screen.getByText('IQC')).toBeInTheDocument();
   });
 
   /* 「검사 기준 검색」 칸은 걷었다(2026-11-27) — 예전 주소의 검색어는 그대로 실린다. */
@@ -140,7 +140,7 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     await user.click(
       within(screen.getByRole('search')).getByRole('combobox', { name: '검사 유형 선택' }),
     );
-    await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
+    await user.click(screen.getByRole('option', { name: 'PQC' }));
     await user.click(within(screen.getByRole('search')).getByRole('button', { name: '조회' }));
 
     const last = planRequests(requests).at(-1);
@@ -362,7 +362,7 @@ describe('InspectionStandardScreen — 쪽 이동', () => {
     await user.click(
       within(screen.getByRole('search')).getByRole('combobox', { name: '검사 유형 선택' }),
     );
-    await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
+    await user.click(screen.getByRole('option', { name: 'PQC' }));
 
     const last = planRequests(requests).at(-1);
     expect(last?.url.searchParams.get('inspectionTypeCode')).toBe('PQC');
@@ -418,348 +418,6 @@ describe('InspectionStandardScreen — 기준 선택', () => {
 
     expect(screen.getByText('검사 기준을 선택하세요')).toBeInTheDocument();
     expect(screen.getByText('목록에서 선택하면 상세 정보가 표시됩니다.')).toBeInTheDocument();
-  });
-});
-
-describe('InspectionStandardScreen — 엑셀 올리기', () => {
-  const IMPORT_PATH = '/quality/inspection-plans:import';
-  const importRoute = (
-    respond: StubRoute['respond'] = () => jsonResponse({ succeeded: 1, failed: [] }),
-  ): StubRoute => ({
-    match: (request) => request.method === 'POST' && new URL(request.url).pathname === IMPORT_PATH,
-    respond,
-  });
-  const excelFile = (): File =>
-    new File(['xlsx'], '검사기준.xlsx', {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-
-  it('창을 열면 되돌리지 않음·작성중 버전이 생김을 먼저 말하고, 파일 없이는 올릴 수 없다', async () => {
-    const { user } = renderScreen([planListRoute()]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    await user.click(screen.getByRole('button', { name: '엑셀 올리기' }));
-    const dialog = await screen.findByRole('dialog', { name: t.import.title });
-
-    expect(within(dialog).getByText(t.import.partialWarning)).toBeInTheDocument();
-    expect(within(dialog).getByText(t.import.guideRequiredColumns)).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(t.import.fileLabel)).toHaveAttribute('accept', '.xlsx');
-    // 받는 형식은 칸 이름 옆 ⓘ 의 설명으로 둔다 — 늘 펼친 글이 아니다.
-    expect(within(dialog).getByRole('button', { name: t.import.fileHint })).toBeInTheDocument();
-    expect(within(dialog).queryByText(t.import.fileHint)).not.toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: t.import.submit })).toBeDisabled();
-  });
-
-  /* 파일 고르기 창의 「취소」가 올리는 cancel 사건이 바깥 창을 닫지 않는다(#208). */
-  it('파일 고르기를 취소해도 올리기 창이 닫히지 않는다', async () => {
-    const { user } = renderScreen([planListRoute()]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    await user.click(screen.getByRole('button', { name: '엑셀 올리기' }));
-    const dialog = await screen.findByRole('dialog', { name: t.import.title });
-    fireEvent(
-      within(dialog).getByLabelText(t.import.fileLabel),
-      new Event('cancel', { bubbles: true }),
-    );
-
-    expect(screen.getByRole('dialog', { name: t.import.title })).toBeInTheDocument();
-  });
-
-  it('모두 반영되면 창을 닫고 「저장했습니다」를 알린다', async () => {
-    const { user } = renderScreen([importRoute(), planListRoute()]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    await user.click(screen.getByRole('button', { name: '엑셀 올리기' }));
-    const dialog = await screen.findByRole('dialog', { name: t.import.title });
-    await user.upload(within(dialog).getByLabelText(t.import.fileLabel), excelFile());
-    await user.click(within(dialog).getByRole('button', { name: t.import.submit }));
-
-    expect(await screen.findByText('저장했습니다')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: t.import.title })).not.toBeInTheDocument();
-  });
-
-  /* 올린 기준은 바로 확정한다(#208) — 서버가 돌려준 작성중 버전마다 확정을 부른다. */
-  const confirmRoute = (respond: StubRoute['respond']): StubRoute => ({
-    match: (request) =>
-      request.method === 'POST' &&
-      /\/quality\/inspection-plan-versions\/\d+:confirm$/.test(new URL(request.url).pathname),
-    respond,
-  });
-
-  it('올린 뒤 만든 버전마다 멱등 키로 확정하고, 모두 되면 창을 닫는다(#208)', async () => {
-    const { requests, user } = renderScreen([
-      importRoute(() =>
-        jsonResponse({
-          succeeded: 2,
-          failed: [],
-          created: [
-            { index: 0, key: 'P-A', inspectionPlanVersionId: 901 },
-            { index: 5, key: 'P-B', inspectionPlanVersionId: 902 },
-          ],
-        }),
-      ),
-      confirmRoute(() => jsonResponse({})),
-      planListRoute(),
-    ]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    await user.click(screen.getByRole('button', { name: '엑셀 올리기' }));
-    const dialog = await screen.findByRole('dialog', { name: t.import.title });
-    await user.upload(within(dialog).getByLabelText(t.import.fileLabel), excelFile());
-    await user.click(within(dialog).getByRole('button', { name: t.import.submit }));
-
-    expect(await screen.findByText('저장했습니다')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: t.import.title })).not.toBeInTheDocument();
-    const confirms = requests.filter((request) => request.url.pathname.endsWith(':confirm'));
-    expect(confirms.map((request) => request.url.pathname)).toEqual([
-      '/quality/inspection-plan-versions/901:confirm',
-      '/quality/inspection-plan-versions/902:confirm',
-    ]);
-    expect(
-      confirms.every((request) => UUID_PATTERN.test(request.headers.get('Idempotency-Key') ?? '')),
-    ).toBe(true);
-  });
-
-  it('확정에 실패한 기준은 파일 줄에 사유를 남기고 창을 닫지 않는다(#208)', async () => {
-    const { user } = renderScreen([
-      importRoute(() =>
-        jsonResponse({
-          succeeded: 2,
-          failed: [],
-          created: [
-            { index: 0, key: 'P-A', inspectionPlanVersionId: 901 },
-            { index: 5, key: 'P-B', inspectionPlanVersionId: 902 },
-          ],
-        }),
-      ),
-      confirmRoute((request) =>
-        new URL(request.url).pathname.includes('/902:')
-          ? jsonResponse(
-              {
-                errors: [
-                  {
-                    scope: 'screen',
-                    code: 'STATE_LOCKED',
-                    message: '검사 항목이 없어 확정할 수 없습니다.',
-                  },
-                ],
-              },
-              { status: 422 },
-            )
-          : jsonResponse({}),
-      ),
-      planListRoute(),
-    ]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    await user.click(screen.getByRole('button', { name: '엑셀 올리기' }));
-    const dialog = await screen.findByRole('dialog', { name: t.import.title });
-    await user.upload(within(dialog).getByLabelText(t.import.fileLabel), excelFile());
-    await user.click(within(dialog).getByRole('button', { name: t.import.submit }));
-
-    expect(
-      await within(dialog).findByText(
-        t.import.confirmFailed('P-B', '검사 항목이 없어 확정할 수 없습니다.'),
-      ),
-    ).toBeInTheDocument();
-    expect(within(dialog).queryByText(/^P-A · /)).not.toBeInTheDocument();
-    // 확정 실패가 섞이면 일부 실패 — 다시 올리면 P-A 가 한 번 더 만들어져 재시도 대상이 아니다.
-    expect(within(dialog).getByText(t.import.confirmNote)).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: t.import.retry })).not.toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: t.import.title })).toBeInTheDocument();
-  });
-
-  it('일부 기준만 실패한 파일은 「일부 실패」로 기준 건수 · 사유를 남기고 재시도에서 뺀다(#208)', async () => {
-    const { requests, user } = renderScreen([
-      importRoute(() =>
-        jsonResponse({
-          succeeded: 1,
-          failed: [
-            {
-              index: 2,
-              key: 'P-BAD',
-              errors: [
-                { scope: 'field', code: 'INVALID', message: '엑셀 4행: 없는 코드입니다: EA2' },
-              ],
-            },
-          ],
-        }),
-      ),
-      planListRoute(),
-    ]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    await user.click(screen.getByRole('button', { name: '엑셀 올리기' }));
-    const dialog = await screen.findByRole('dialog', { name: t.import.title });
-    await user.upload(within(dialog).getByLabelText(t.import.fileLabel), excelFile());
-    await user.click(within(dialog).getByRole('button', { name: t.import.submit }));
-
-    const row = await within(dialog).findByRole('listitem', { name: '검사기준.xlsx' });
-    expect(within(row).getByText(t.import.status.partial)).toBeInTheDocument();
-    expect(within(row).getByText(t.import.criteriaCounts(1, 1))).toBeInTheDocument();
-    expect(
-      within(row).getByText(t.import.failureLine('P-BAD', '엑셀 4행: 없는 코드입니다: EA2')),
-    ).toBeInTheDocument();
-    expect(within(row).getByText(t.import.partialNote)).toBeInTheDocument();
-    expect(within(dialog).getByText(t.import.summary(1, 0, 1))).toBeInTheDocument();
-    // 다시 보낼 파일이 없으니 올리기 단추가 사라진다 — 반영된 기준을 한 번 더 만들지 않게.
-    expect(within(dialog).queryByRole('button', { name: t.import.submit })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: t.import.retry })).not.toBeInTheDocument();
-
-    const posts = requestsTo(requests, IMPORT_PATH);
-    expect(posts).toHaveLength(1);
-    expect(posts[0]?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
-    expect(posts[0]?.body).toContain('name="file"');
-  });
-
-  it('여러 파일을 차례로 하나씩 새 멱등 키로 올리고, 실패 파일만 다시 올려 모두 성공하면 닫는다(#208)', async () => {
-    let call = 0;
-    const { requests, user } = renderScreen([
-      importRoute(() => {
-        call += 1;
-        return call !== 2
-          ? jsonResponse({ succeeded: 2, failed: [] })
-          : jsonResponse(
-              {
-                errors: [
-                  {
-                    scope: 'screen',
-                    code: 'INVALID',
-                    message: '엑셀 파일을 열 수 없습니다. .xlsx 파일인지 확인하세요.',
-                  },
-                ],
-              },
-              { status: 400 },
-            );
-      }),
-      planListRoute(),
-    ]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    await user.click(screen.getByRole('button', { name: '엑셀 올리기' }));
-    const dialog = await screen.findByRole('dialog', { name: t.import.title });
-    await user.upload(within(dialog).getByLabelText(t.import.fileLabel), [
-      new File(['a'], 'A.xlsx'),
-      new File(['b'], 'B.xlsx'),
-    ]);
-    expect(within(dialog).getByText(t.import.fileCount(2))).toBeInTheDocument();
-
-    // 잘못 고른 파일 하나만 뺄 수 있다.
-    await user.upload(within(dialog).getByLabelText(t.import.fileLabel), [
-      new File(['a'], 'A.xlsx'),
-      new File(['x'], 'WRONG.xlsx'),
-      new File(['b'], 'B.xlsx'),
-    ]);
-    await user.click(
-      within(dialog).getByRole('button', { name: t.import.removeFile('WRONG.xlsx') }),
-    );
-    expect(within(dialog).queryByText('WRONG.xlsx')).not.toBeInTheDocument();
-    expect(within(dialog).getByText(t.import.fileCount(2))).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: t.import.submit }));
-
-    // 결과는 파일 목록 한 곳에 — 실패 파일이 위, 사유는 그 줄 바로 아래.
-    expect(await within(dialog).findByText(t.import.summary(2, 1, 1))).toBeInTheDocument();
-    const rows = within(dialog).getAllByRole('listitem');
-    expect(rows.map((item) => item.getAttribute('aria-label'))).toEqual(['B.xlsx', 'A.xlsx']);
-    expect(within(rows[0]!).getByText(t.import.status.failed)).toBeInTheDocument();
-    expect(
-      within(rows[0]!).getByText('엑셀 파일을 열 수 없습니다. .xlsx 파일인지 확인하세요.'),
-    ).toBeInTheDocument();
-    expect(within(rows[1]!).getByText(t.import.status.success)).toBeInTheDocument();
-    // 성공 파일은 뺄 수 없다.
-    expect(
-      within(dialog).queryByRole('button', { name: t.import.removeFile('A.xlsx') }),
-    ).not.toBeInTheDocument();
-
-    const keys = requestsTo(requests, IMPORT_PATH).map((r) => r.headers.get('Idempotency-Key'));
-    expect(keys).toHaveLength(2);
-    expect(keys[0]).not.toBe(keys[1]);
-
-    // 재시도는 실패 파일(B)만 보낸다 — 모두 성공하면 창을 닫는다.
-    await user.click(within(dialog).getByRole('button', { name: t.import.retry }));
-    expect(await screen.findByText('저장했습니다')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: t.import.title })).not.toBeInTheDocument();
-    // 성공한 A 는 다시 보내지 않는다 — 재시도로 나간 요청은 하나뿐이다.
-    expect(requestsTo(requests, IMPORT_PATH)).toHaveLength(3);
-  });
-
-  /* 서버 오류 · 연결 끊김은 앞 기준이 이미 들어갔을 수 있다 — 재시도에서 뺀다(#208 리뷰 반영). */
-  it('서버 오류로 끝난 파일은 「확인 필요」로 남기고 재시도하지 않는다', async () => {
-    const { requests, user } = renderScreen([
-      importRoute(() => jsonResponse({ errors: [] }, { status: 500 })),
-      planListRoute(),
-    ]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    await user.click(screen.getByRole('button', { name: '엑셀 올리기' }));
-    const dialog = await screen.findByRole('dialog', { name: t.import.title });
-    await user.upload(within(dialog).getByLabelText(t.import.fileLabel), excelFile());
-    await user.click(within(dialog).getByRole('button', { name: t.import.submit }));
-
-    const row = await within(dialog).findByRole('listitem', { name: '검사기준.xlsx' });
-    expect(await within(row).findByText(t.import.status.unknown)).toBeInTheDocument();
-    expect(within(row).getByText(t.import.unknownNote)).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: t.import.retry })).not.toBeInTheDocument();
-    expect(requestsTo(requests, IMPORT_PATH)).toHaveLength(1);
-  });
-
-  /* 올리는 중에 Esc 로 창이 닫히면 결과를 볼 곳이 없다(#208 리뷰 반영). */
-  it('올리는 중에는 Esc 로 창이 닫히지 않는다', async () => {
-    let release: (() => void) | undefined;
-    const { user } = renderScreen([
-      importRoute(
-        () =>
-          new Promise<Response>((resolve) => {
-            release = () => resolve(jsonResponse({ succeeded: 0, failed: [] }));
-          }),
-      ),
-      planListRoute(),
-    ]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    await user.click(screen.getByRole('button', { name: '엑셀 올리기' }));
-    const dialog = await screen.findByRole('dialog', { name: t.import.title });
-    await user.upload(within(dialog).getByLabelText(t.import.fileLabel), excelFile());
-    await user.click(within(dialog).getByRole('button', { name: t.import.submit }));
-    await within(dialog).findByRole('status');
-
-    fireEvent(dialog, new Event('cancel', { cancelable: true }));
-    expect(screen.getByRole('dialog', { name: t.import.title })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '엑셀 올리기' })).toBeDisabled();
-
-    release?.();
-    expect(await within(dialog).findByText(t.import.status.failed)).toBeInTheDocument();
-  });
-
-  it('파일을 읽을 수 없으면 창을 닫지 않고 사유를 배너로 낸다', async () => {
-    const { user } = renderScreen([
-      importRoute(() =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'screen',
-                code: 'INVALID',
-                message: '엑셀 파일을 열 수 없습니다. .xlsx 파일인지 확인하세요.',
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-      ),
-      planListRoute(),
-    ]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    await user.click(screen.getByRole('button', { name: '엑셀 올리기' }));
-    const dialog = await screen.findByRole('dialog', { name: t.import.title });
-    await user.upload(within(dialog).getByLabelText(t.import.fileLabel), excelFile());
-    await user.click(within(dialog).getByRole('button', { name: t.import.submit }));
-
-    expect(
-      await within(dialog).findByText('엑셀 파일을 열 수 없습니다. .xlsx 파일인지 확인하세요.'),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: t.import.title })).toBeInTheDocument();
   });
 });
 
@@ -1206,7 +864,7 @@ describe('InspectionStandardScreen — 기준 등록', () => {
     await user.type(await screen.findByLabelText('기준코드'), 'SYN-PLAN-10');
     await user.type(screen.getByLabelText('기준명'), '합성 검사기준 J');
     await user.click(within(createForm()).getByRole('combobox', { name: '검사 유형' }));
-    await user.click(screen.getByRole('option', { name: 'OQC (출하검사)' }));
+    await user.click(screen.getByRole('option', { name: 'OQC' }));
     await user.click(within(createForm()).getByRole('combobox', { name: '품목' }));
     await user.click(await screen.findByRole('option', { name: /SYN-ITEM-01/ }));
     await user.click(within(createForm()).getByRole('button', { name: '기준 추가' }));
@@ -1240,7 +898,7 @@ describe('InspectionStandardScreen — 기준 등록', () => {
     await user.type(await screen.findByLabelText('기준코드'), 'SYN-PLAN-10');
     await user.type(screen.getByLabelText('기준명'), '합성 검사기준 J');
     await user.click(within(createForm()).getByRole('combobox', { name: '검사 유형' }));
-    await user.click(screen.getByRole('option', { name: 'OQC (출하검사)' }));
+    await user.click(screen.getByRole('option', { name: 'OQC' }));
     await user.click(within(createForm()).getByRole('combobox', { name: '품목' }));
     await user.click(await screen.findByRole('option', { name: /SYN-ITEM-01/ }));
     await user.click(within(createForm()).getByRole('button', { name: '기준 추가' }));
@@ -1267,7 +925,7 @@ describe('InspectionStandardScreen — 기준 등록', () => {
     expect(save()).toBeDisabled();
     await user.type(screen.getByLabelText('기준명'), '   ');
     await user.click(within(createForm()).getByRole('combobox', { name: '검사 유형' }));
-    await user.click(screen.getByRole('option', { name: 'OQC (출하검사)' }));
+    await user.click(screen.getByRole('option', { name: 'OQC' }));
     expect(save()).toBeDisabled();
 
     await user.clear(screen.getByLabelText('기준명'));
@@ -1556,13 +1214,16 @@ describe('InspectionStandardScreen — 기준 승인(삭제)', () => {
     expect(screen.queryByText('승인 여부')).not.toBeInTheDocument();
   });
 
-  /* 사용 중지는 운영 조건 「사용 유무」 칸 안 글 단추(사용자 결정 2026-12-07 안 S2). */
-  it('「사용 중지」는 운영 조건의 사용 유무 칸 안에 있다', async () => {
-    renderSelectedPlan();
+  /* 사용 중지 · 재사용은 「버전」 메뉴 안(사용자 결정 2026-12-07 안 B) — 확정 버전만 있어도 누를 수 있다. 사용 유무 칸은 값만. */
+  it('「기준 사용 중지」는 버전 메뉴 안에 있고, 사용 유무 칸에는 값만 있다', async () => {
+    const { user } = renderSelectedVersion();
 
     const region = await screen.findByRole('region', { name: t.versionSection.conditionsTitle });
-    expect(within(region).getByRole('button', { name: '사용 중지' })).toBeInTheDocument();
     expect(within(region).getAllByText('Y').length).toBeGreaterThan(0);
+    expect(within(region).queryByRole('button', { name: /사용 중지/ })).not.toBeInTheDocument();
+
+    await openVersionMenu(user);
+    expect(screen.getByRole('button', { name: '기준 사용 중지' })).toBeInTheDocument();
   });
 
   /* 아직 없는 기준에는 걸 대상이 없다 — 등록 창에는 상태 단추를 두지 않는다(#208). */
@@ -1578,12 +1239,18 @@ describe('InspectionStandardScreen — 기준 승인(삭제)', () => {
   });
 });
 
+/* 버전 띠의 「버전」 메뉴를 연다 — 기준 사용 중지 · 재사용이 그 안에 있다(사용자 결정 2026-12-07 안 B). */
+const openVersionMenu = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+  await user.click(await screen.findByRole('button', { name: '버전' }));
+};
+
 describe('InspectionStandardScreen — 기준 사용 중지', () => {
   /* 같은 기준의 두 액션인데도 규약이 다르다 — 사용 중지는 If-Match 를 요구한다. */
   it('확인하면 If-Match를 함께 실어 보낸다', async () => {
-    const { requests, user } = renderSelectedPlan([planActionRoute('deactivate')]);
+    const { requests, user } = renderSelectedVersion([planActionRoute('deactivate')]);
 
-    await user.click(await screen.findByRole('button', { name: '사용 중지' }));
+    await openVersionMenu(user);
+    await user.click(screen.getByRole('button', { name: '기준 사용 중지' }));
     await user.click(within(await dialog()).getByRole('button', { name: '사용 중지' }));
 
     await screen.findByText(t.result.deactivated);
@@ -1595,9 +1262,10 @@ describe('InspectionStandardScreen — 기준 사용 중지', () => {
   });
 
   it('확인 전에는 요청이 나가지 않는다', async () => {
-    const { requests, user } = renderSelectedPlan([planActionRoute('deactivate')]);
+    const { requests, user } = renderSelectedVersion([planActionRoute('deactivate')]);
 
-    await user.click(await screen.findByRole('button', { name: '사용 중지' }));
+    await openVersionMenu(user);
+    await user.click(screen.getByRole('button', { name: '기준 사용 중지' }));
 
     expect(screen.getByText('검사 기준을 사용 중지하시겠습니까?')).toBeInTheDocument();
     expect(requestsTo(requests, DEACTIVATE_PATH)).toHaveLength(0);
@@ -1605,13 +1273,14 @@ describe('InspectionStandardScreen — 기준 사용 중지', () => {
 
   /* 쓸 수 없는 단추는 두지 않는다(사용자 지시 · #208). */
   it('이미 미사용인 기준에는 사용 중지 단추가 없다', async () => {
-    renderScreen(
+    const { user } = renderScreen(
       [planListRoute(), planDetailRoute(inspectionPlanFixtures[2]), ...lookupRoutes()],
       '?plan=3003',
     );
 
-    await screen.findByRole('button', { name: '재사용' });
-    expect(screen.queryByRole('button', { name: '사용 중지' })).not.toBeInTheDocument();
+    await openVersionMenu(user);
+    expect(screen.getByRole('button', { name: '기준 재사용' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '기준 사용 중지' })).not.toBeInTheDocument();
   });
 
   /* 미사용 기준은 같은 자리에 「재사용」이 선다(사용자 지시 2026-11-04). 사용 중이면 없다. */
@@ -1622,7 +1291,8 @@ describe('InspectionStandardScreen — 기준 사용 중지', () => {
       '?plan=3001',
     );
 
-    await user.click(await screen.findByRole('button', { name: '재사용' }));
+    await openVersionMenu(user);
+    await user.click(screen.getByRole('button', { name: '기준 재사용' }));
     expect(screen.getByText('검사 기준을 다시 사용하시겠습니까?')).toBeInTheDocument();
     expect(requestsTo(requests, `${PLANS_PATH}/3001:activate`)).toHaveLength(0);
 
@@ -1635,21 +1305,23 @@ describe('InspectionStandardScreen — 기준 사용 중지', () => {
   });
 
   it('사용 중인 기준에는 재사용 단추가 없다', async () => {
-    renderSelectedPlan();
+    const { user } = renderSelectedVersion();
 
-    await screen.findByRole('button', { name: '사용 중지' });
-    expect(screen.queryByRole('button', { name: '재사용' })).not.toBeInTheDocument();
+    await openVersionMenu(user);
+    expect(screen.getByRole('button', { name: '기준 사용 중지' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '기준 재사용' })).not.toBeInTheDocument();
   });
 
   /* 사용 중지에는 409가 있다(계약 실측) — 재조회하면 풀린다. */
   it('충돌이면 원인 문구와 「최신 불러오기」가 확인 창 안에 나온다', async () => {
-    const { user } = renderSelectedPlan([
+    const { user } = renderSelectedVersion([
       planActionRoute('deactivate', () =>
         jsonResponse({ conflictCause: 'workerLease', message: '' }, { status: 409 }),
       ),
     ]);
 
-    await user.click(await screen.findByRole('button', { name: '사용 중지' }));
+    await openVersionMenu(user);
+    await user.click(screen.getByRole('button', { name: '기준 사용 중지' }));
     await user.click(within(await dialog()).getByRole('button', { name: '사용 중지' }));
 
     expect(
@@ -3024,7 +2696,7 @@ describe('InspectionStandardScreen — 검사 항목 조회', () => {
 
     await waitFor(() => {
       /* 규격 한 칸 한 줄(2026-12-07 안 A) — 도면 표기 · 단위. 아래 한계 줄은 걷었다. */
-      expect(within(itemPane()).getByText('10 ±1 EA')).toBeInTheDocument();
+      expect(within(itemPane()).getByText('10 ±1 ea')).toBeInTheDocument();
     });
     expect(within(itemPane()).queryByText('9~11')).not.toBeInTheDocument();
   });
@@ -3079,7 +2751,7 @@ describe('InspectionStandardScreen — 검사 항목 조회', () => {
 const addItemRow = async (
   user: ReturnType<typeof userEvent.setup>,
   no: number,
-  values: { code: string; name: string; method?: string },
+  values: { code: string; name: string },
 ): Promise<void> => {
   await user.click(screen.getByRole('button', { name: t.actions.addItemTarget }));
   const cell = (field: string) => `${String(no)}번 항목 ${field}`;
@@ -3088,11 +2760,7 @@ const addItemRow = async (
   await user.click(screen.getByRole('combobox', { name: cell('유형') }));
   await user.click(screen.getByRole('option', { name: '수치' }));
   await user.click(await screen.findByRole('combobox', { name: cell('단위') }));
-  await user.click(screen.getByRole('option', { name: 'EA' }));
-  if (values.method !== undefined) {
-    await user.click(screen.getByRole('combobox', { name: cell('방법') }));
-    await user.click(screen.getByRole('option', { name: values.method }));
-  }
+  await user.click(screen.getByRole('option', { name: 'ea' }));
 };
 
 const itemPuts = (requests: RecordedRequest[]) =>
@@ -3181,7 +2849,7 @@ describe('InspectionStandardScreen — 검사 항목 편집', () => {
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
     await user.click(screen.getByRole('combobox', { name: '1번 항목 유형' }));
-    await user.click(screen.getByRole('option', { name: '불리언' }));
+    await user.click(screen.getByRole('option', { name: '양불' }));
 
     expect(screen.queryByRole('textbox', { name: '1번 항목 기준값' })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: '1번 항목 단위' })).not.toBeInTheDocument();
@@ -3234,19 +2902,22 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     expect(body.items.every((item) => item.inspectionPlanVersionId === 4002)).toBe(true);
   });
 
-  /* omf-all-around#194 — 자료형·검사 방법은 공통코드에서 받은 값으로 저장된다(자리표시 값이면 서버가 거절한다). */
-  it('자료형·검사 방법은 공통코드 값에서 골라 저장된다', async () => {
+  /*
+   * omf-all-around#194 — 자료형은 공통코드에서 받은 값으로 저장된다(자리표시 값이면 서버가 거절한다). 방법 열은 걷어
+   * (사용자 지시 2026-12-07) 새 줄은 방법 없이 나간다.
+   */
+  it('자료형은 공통코드 값에서 골라 저장되고, 새 줄은 방법 없이 나간다', async () => {
     const { requests, user } = renderItems([itemsSaveRoute()]);
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
     await user.click(screen.getByRole('combobox', { name: '1번 항목 유형' }));
-    for (const name of ['수치', '텍스트', '불리언']) {
+    for (const name of ['수치', '텍스트', '양불']) {
       expect(screen.getByRole('option', { name })).toBeInTheDocument();
     }
     expect(screen.getAllByRole('option')).toHaveLength(3);
     await user.keyboard('{Escape}');
-    await addItemRow(user, 3, { code: 'SYN-ITEM-CODE-09', name: '합성 항목 Z', method: '측정' });
+    await addItemRow(user, 3, { code: 'SYN-ITEM-CODE-09', name: '합성 항목 Z' });
 
     await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
     await screen.findByText('저장했습니다');
@@ -3260,7 +2931,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     const added = body.items.find((item) => item.inspectionItemCode === 'SYN-ITEM-CODE-09');
 
     expect(added?.dataTypeCode).toBe('NUMERIC');
-    expect(added?.inspectionMethodCode).toBe('MEASUREMENT');
+    expect(added?.inspectionMethodCode ?? null).toBeNull();
   });
 
   /*
@@ -3310,8 +2981,11 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     expect(
       within(itemPane()).queryByRole('button', { name: '1번 항목 수정' }),
     ).not.toBeInTheDocument();
-    const moveButtons = within(itemPane()).getAllByRole('button', { name: /아래로|위로/ });
-    await user.click(moveButtons[0]!);
+    /* 순서는 번호 칸 손잡이(Alt + 위아래 화살표)로 — 사용자 지시 2026-12-07. */
+    within(itemPane())
+      .getByRole('button', { name: /1번 항목 순서 바꾸기/ })
+      .focus();
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
 
     expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(0);
   });
@@ -3772,7 +3446,7 @@ describe('InspectionStandardScreen — OA 공장 계정의 PQC(#255)', () => {
 
     await user.click(await screen.findByRole('button', { name: '기준' }));
     await user.click(within(createForm()).getByRole('combobox', { name: '검사 유형' }));
-    await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
+    await user.click(screen.getByRole('option', { name: 'PQC' }));
 
     const form = createForm();
     expect(within(form).getByText(sheetT.editor.layout)).toBeInTheDocument();
@@ -3791,7 +3465,7 @@ describe('InspectionStandardScreen — OA 공장 계정의 PQC(#255)', () => {
     expect(within(form).getByRole('button', { name: t.actions.addPlan })).toBeDisabled();
 
     await user.click(within(form).getByRole('combobox', { name: '검사 유형' }));
-    await user.click(screen.getByRole('option', { name: 'IQC (수입검사)' }));
+    await user.click(screen.getByRole('option', { name: 'IQC' }));
     expect(within(createForm()).queryByText(sheetT.editor.layout)).not.toBeInTheDocument();
     expect(within(createForm()).getByText(t.fields.defaultSkip)).toBeInTheDocument();
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
@@ -3802,10 +3476,10 @@ describe('InspectionStandardScreen — OA 공장 계정의 PQC(#255)', () => {
 
     await user.click(await screen.findByRole('button', { name: '기준' }));
     await user.click(within(createForm()).getByRole('combobox', { name: '검사 유형' }));
-    await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
+    await user.click(screen.getByRole('option', { name: 'PQC' }));
 
     expect(within(createForm()).getByRole('combobox', { name: '검사 유형' })).toHaveTextContent(
-      'PQC (공정검사)',
+      'PQC',
     );
   });
 
@@ -3822,8 +3496,8 @@ describe('InspectionStandardScreen — OA 공장 계정의 PQC(#255)', () => {
     expect(typeSelect).not.toHaveTextContent('PQC');
     await user.click(typeSelect);
 
-    expect(screen.queryByRole('option', { name: 'PQC (공정검사)' })).not.toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'OQC (출하검사)' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'PQC' })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'OQC' })).toBeInTheDocument();
   });
 });
 
@@ -3848,7 +3522,7 @@ describe('InspectionStandardScreen — 목록 접기(#252 · #255)', () => {
     await user.click(
       within(screen.getByRole('search')).getByRole('combobox', { name: '검사 유형 선택' }),
     );
-    await user.click(screen.getByRole('option', { name: 'OQC (출하검사)' }));
+    await user.click(screen.getByRole('option', { name: 'OQC' }));
 
     expect(
       (
@@ -3897,7 +3571,7 @@ describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
 
   /* 버전 · 상태는 카드 머리 줄로, 나머지는 「버전 설정」 묶음으로(사용자 시안 · #258). 검사 주기는 걷었다(#263). */
   /* 검사 방식 칸은 뺐다(사용자 지시 2026-12-07) — 합격 · 불합격 · AQL 만. */
-  it('운영 조건은 검사 수준 · 기본 생략 · 사용 유무 · 검사 조건 · 시료 수 순서고, 버전 · 상태는 머리 줄에 있다', async () => {
+  it('운영 조건은 기본 생략 · 사용 유무 · RoHS, 검사 조건 · 시료 수, 검사 수준 순서고, 버전 · 상태는 머리 줄에 있다', async () => {
     renderSelectedVersion();
     await awaitVersionForm();
 
@@ -3905,14 +3579,14 @@ describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
     expect(heading?.textContent).toContain(t.values.version(2));
     /* 검사 조건 표(시안 B) — 적용 기간은 버전 띠로 옮겼다. */
     const grid = document.querySelector('.inspection-standard-conditions');
-    /* 운영 조건(2026-12-07) — 첫 줄 검사 수준(IQC · 품목) · 기본 생략 · 사용 유무, 다음 줄 버전의 판정 수 · AQL. */
+    /* 운영 조건(사용자 지시 2026-12-07) — 첫 줄 기본 생략 · 사용 유무 · RoHS, 둘째 줄 검사 조건 · 시료 수, 그 뒤 검사 수준(IQC · 품목). */
     expect(Array.from(grid?.querySelectorAll('dt') ?? []).map((dt) => dt.textContent)).toEqual([
-      t.itemLevel.label,
       t.detail.defaultSkipLabel,
       t.detail.activeLabel,
       t.detail.rohsLabel,
       t.versionSection.inspectionCondition,
       t.versionSection.sampleSize,
+      t.itemLevel.label,
     ]);
     /* 버전 띠의 적용 기간 글은 걷었다(사용자 지시 2026-12-07). */
     expect(document.querySelector('.inspection-standard-version-period')).toBeNull();

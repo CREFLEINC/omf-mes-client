@@ -1260,28 +1260,12 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 /*
- * 순서 이동 열(디자인 시스템이 그린다)은 화살표 둘만큼 — 폭이 없으면 「항목」과 남는 폭을 나눠 가져
- * 오른쪽에 빈 칸이 생긴다(사용자 지적 · #196). 폭 숫자는 `item-pane.tsx` REORDER_COLUMN_WIDTH 와 같다.
- */
-.inspection-standard-item-rows.is-reorderable col:last-child {
-  width: 96px;
-}
-
-.inspection-standard-item-rows.is-reorderable tr > :last-child {
-  text-align: center;
-}
-
-/*
  * 「항목」 열(남는 폭을 맡는 열)이 지킬 폭 — 칸이 좁으면 값 칸 폭의 합이 칸을 넘어 이 열이 0 으로 사라졌다(2026-11-27 확인).
  * 「필수」 라벨 + 「DIM-02 · 치수 ①79.22±0.1」 정도가 다 보이는 폭을 남기고, 그보다 좁으면 표 안에서 옆으로 구른다.
- * 순서 이동 열(96px · DS)은 열 폭 합(`--col-fixed`)에 들지 않아 따로 더한다. 검사 표 공용 규칙(최소 폭 0)보다 무겁게 클래스를 겹친다.
+ * 검사 표 공용 규칙(최소 폭 0)보다 무겁게 클래스를 겹친다.
  */
 .inspection-queue-table.inspection-standard-item-rows table {
   min-width: max(var(--col-floor, 0px), var(--col-fixed, 0px) + 280px);
-}
-
-.inspection-queue-table.inspection-standard-item-rows.is-reorderable table {
-  min-width: max(var(--col-floor, 0px) + 96px, var(--col-fixed, 0px) + 376px);
 }
 
 /* 버전 비교 창(#196) — 버전 고르기 두 칸, 설정 표, 검사 항목 표를 위아래로. */
@@ -1566,19 +1550,9 @@ h2:has(> .inspection-standard-dialog-title) {
   gap: var(--space-2);
 }
 
-/* 사용 유무 칸 — 값 Y/N 왼쪽, 「사용 중지」 · 「다시 사용」 글 단추 오른쪽 끝(안 S2). */
-.detail-head dd.inspection-standard-active-fact {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.inspection-standard-active-toggle {
-  --control-height-sm: 24px;
-  margin-left: auto;
-}
-
-.inspection-standard-active-toggle.is-stop {
+/* 버전 메뉴 「기준 사용 중지」 — 빨간 글(사용자 결정 2026-12-07 안 B). */
+.inspection-standard-version-menu-item.is-stop,
+.inspection-standard-version-menu-item.is-stop > :first-child {
   color: var(--semantic-error-text);
 }
 
@@ -1597,6 +1571,14 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 /* 검사 지시문(읽기) — 옅은 파랑 상자(사용자 결정 2026-12-07 안 B). 수정 모드 입력 칸은 흰 바탕 그대로. */
+/* 검사 지시문 입력 — 쓴 줄 수만큼 늘어난다(사용자 지시 2026-12-07). 최소 네 줄, 줄을 줄이면 다시 줄어든다. */
+textarea.inspection-standard-guide-input,
+.inspection-standard-guide-input textarea {
+  min-height: calc(4lh + var(--space-4));
+  field-sizing: content;
+  resize: none;
+}
+
 .inspection-standard-guide-text {
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -1680,13 +1662,29 @@ h2:has(> .inspection-standard-dialog-title) {
   margin-left: auto;
 }
 
+/* 확정 버전의 띠는 평범하게(사용자 지시 2026-12-07) — 목록 · 상세 창과 같은 옅은 회색 바탕 · 가는 테두리. */
+.inspection-standard-version-bar-row[data-status='confirmed'] {
+  border-color: var(--outline-variant);
+  background: var(--surface-container-low);
+}
+
 /* [버전 ▾] 펼침 — 재고 현황 「재고 작업」 펼침과 같은 생김새(사용자 결정 2026-12-07 시안 B). */
+/*
+ * 「버전」 단추는 옆 [수정](DS 테두리 단추)과 같은 모양 — 높이 · 얇은 테두리 · 빨간 글 · 앞 아이콘(사용자 지시 2026-12-07).
+ */
 .inspection-standard-version-menu > .popover-trigger {
   height: var(--control-height-sm);
-  padding: 0 var(--space-2) 0 var(--space-3);
-  gap: var(--space-1);
-  border: 1px solid var(--outline);
-  background: var(--surface);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  gap: var(--space-2);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--outline-variant);
+  background: transparent;
+  color: var(--primary);
+  font: var(--type-label-lg);
+}
+
+.inspection-standard-version-menu > .popover-trigger:hover {
+  background: var(--state-hover-neutral);
 }
 
 .inspection-standard-version-menu-chevron {
@@ -1737,12 +1735,11 @@ h2:has(> .inspection-standard-dialog-title) {
  * 바탕, 임시 저장에서 걸린 칸은 빨간 테두리. 열이 많아 상세 폭보다 넓으면 표 안에서 옆으로 민다.
  */
 /*
- * 입력 칸 열 폭 합(항목 160 · 코드 · 유형 · 규격 다섯 칸 · 단위 · 측정 · 판정 · 방법 · 장비 · 필수 · ✕) + 순서 이동 열(96) — 항목 창을
+ * 입력 칸 열 폭 합(No · 항목 160 · 코드 · 유형 · 규격 다섯 칸 · 단위 · 측정 · 판정 · 필수 · 휴지통) — 방법 열 · 순서 이동 열은 걷었다. 항목 창을
  * 걷고 모든 칸을 줄에 두었다(사용자 지시 2026-12-07). 상세 폭보다 넓으면 표 안에서 옆으로 민다.
  */
-.inspection-queue-table.inspection-standard-item-rows.is-editing table,
-.inspection-queue-table.inspection-standard-item-rows.is-editing.is-reorderable table {
-  min-width: 1270px;
+.inspection-queue-table.inspection-standard-item-rows.is-editing table {
+  min-width: 1080px;
 }
 
 .inspection-standard-item-rows.is-editing td {
@@ -2024,9 +2021,23 @@ div.inspection-standard-cell-input > div {
   background-color: var(--app-field-surface);
 }
 
-/* 검사 조건 표 — 「불합격 판정 불량 수」가 이름표 칸(7rem)에 잘려 칸을 넓힌다. */
+/*
+ * 운영 조건 표 — 값이 모두 짧아 이름 | 값 짝을 한 줄에 잇는다(사용자 지시 2026-12-07 「한 행에」). 짝은 글 폭만큼 놓이고 남는 폭을
+ * 나눠 가지며, 수정 모드처럼 입력 칸이 길어 모자라면 다음 줄로 꺾인다. 세 짝 격자 · 칸 폭 셈(`headSpans`)은 쓰지 않는다.
+ */
+.detail-head.inspection-standard-conditions .bom-parent-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 .detail-head.inspection-standard-conditions .bom-parent-grid > div {
-  grid-template-columns: 9rem minmax(0, 1fr);
+  flex: 1 1 auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-column: auto;
+}
+
+.detail-head.inspection-standard-conditions .bom-parent-grid dd {
+  white-space: nowrap;
 }
 
 /* 빈 도면 · 지시문 — 흐린 한 줄(사용자 결정 2026-12-07 시안 B). */
@@ -52338,4 +52349,60 @@ dialog:has(> * .dialog-width-grips) > div {
 body.dialog-width-resizing {
   cursor: ew-resize;
   user-select: none;
+}
+
+/*
+ * 표 번호 칸 순서 손잡이(patterns/row-drag-grip.tsx · 사용자 지시 2026-12-07) — 점 여섯 개 + 번호, 잡으면 줄이 흐려지고 놓일 자리에
+ * 파란 선. 손잡이 칸은 위아래로 끄는 커서.
+ */
+.row-drag-grip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--on-surface);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.row-drag-grip > .material-symbols-outlined,
+.row-drag-grip > [class*='_icon_'] {
+  color: var(--on-surface-muted);
+}
+
+.row-drag-grip:hover {
+  background: var(--state-hover-neutral);
+}
+
+.row-drag-grip:focus-visible {
+  outline: 2px solid var(--semantic-info);
+  outline-offset: 1px;
+}
+
+.row-drag-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+body.row-drag-active {
+  cursor: grabbing;
+  user-select: none;
+}
+
+tr.row-drag-source > td {
+  opacity: 0.5;
+}
+
+tr.row-drag-drop-before > td {
+  box-shadow: inset 0 2px 0 var(--semantic-info);
+}
+
+tr.row-drag-drop-after > td {
+  box-shadow: inset 0 -2px 0 var(--semantic-info);
 }

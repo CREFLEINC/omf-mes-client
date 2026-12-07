@@ -27,7 +27,6 @@ export const inspectionStandard = {
     prevPage: '이전',
     nextPage: '다음',
     goFirstPage: '첫 쪽으로',
-    excelUpload: '엑셀 올리기',
     addPlan: '기준 추가',
     addPlanTarget: '기준',
     createVersion: '버전 등록',
@@ -191,52 +190,6 @@ export const inspectionStandard = {
     obsoleted: '버전을 사용 중지했습니다.',
     reactivated: '버전을 재사용했습니다.',
     discarded: '작성중 버전을 취소했습니다.',
-  },
-  /** 엑셀 올리기 창(#199). 툴 엑셀 올리기와 같이 «올리기 전에» 되돌리지 않음을 말한다. */
-  import: {
-    title: '검사 기준 엑셀 업로드',
-    // 올린 기준은 바로 확정된다(#208) — 되돌릴 수 없다는 뜻을 한 줄로.
-    partialWarning: '올리면 기준마다 새 버전이 바로 확정되고, 한꺼번에 되돌릴 수 없습니다.',
-    guideHeaderRow: '첫 번째 시트의 첫 행을 제목으로 사용합니다.',
-    guideRequiredColumns: '필수 열: 기준코드, 항목코드, 항목명',
-    guideTckt: '기존 검사기준서(TCKT) 파일도 업로드할 수 있습니다.',
-    fileLabel: '엑셀 파일',
-    fileHint: '.xlsx · 여러 파일 선택 가능',
-    filePlaceholder: '파일 추가',
-    fileRequired: '올릴 파일을 먼저 선택하세요.',
-    fileCount: (count: number): string => `선택한 파일 ${String(count)}개`,
-    removeFile: (name: string): string => `${name} 빼기`,
-    progress: (done: number, total: number): string =>
-      `${String(total)}개 중 ${String(done)}개를 처리했습니다. 창을 닫지 마세요.`,
-    formatGuide: '엑셀 작성 형식 안내',
-    submit: '올리기',
-    /** 실패한 파일만 다시 올린다(#208) */
-    retry: '실패 파일 재시도',
-    /** 파일 단위 요약 — 일부 실패한 파일은 실패로 센다 */
-    summary: (total: number, succeeded: number, failed: number): string =>
-      `전체 ${String(total)}개 · 성공 ${String(succeeded)}개 · 실패 ${String(failed)}개`,
-    status: {
-      pending: '대기',
-      running: '처리 중',
-      success: '성공',
-      failed: '실패',
-      partial: '일부 실패',
-      unknown: '확인 필요',
-    },
-    /** 파일 안 기준 단위 건수 — 한 파일에 기준이 여럿일 수 있다 */
-    criteriaCounts: (succeeded: number, failed: number): string =>
-      `기준 성공 ${String(succeeded)}건 · 실패 ${String(failed)}건`,
-    failureLine: (key: string, reason: string): string => `${key} · ${reason}`,
-    keyUnknown: '기준코드 없음',
-    /** 올린 뒤 바로 확정하지 못한 기준(#208) — 버전은 작성중으로 남는다 */
-    confirmFailed: (key: string, reason: string): string =>
-      `${key} · 올렸으나 확정하지 못함: ${reason}`,
-    /** 다시 올리면 성공한 기준이 한 번 더 만들어지는 파일 — 재시도에서 뺀다 */
-    partialNote: '성공한 기준이 있어 재시도에서 뺍니다. 실패한 기준만 담아 따로 올리세요.',
-    /** 서버 오류 · 연결 끊김 — 일부가 이미 들어갔을 수 있다(#208) */
-    unknownNote:
-      '처리 중 오류로 결과를 확인하지 못했습니다. 일부 기준이 이미 반영됐을 수 있어 재시도에서 뺍니다. 목록에서 확인하세요.',
-    confirmNote: '확정하지 못한 버전은 작성중으로 남았습니다. 목록에서 확인 후 확정하세요.',
   },
   filters: {
     versionStatus: '상태 선택',
@@ -455,6 +408,9 @@ export const inspectionStandard = {
   /** 검사 항목 표의 줄에서 고치기(시안 B). */
   inline: {
     cellLabel: (no: number, field: string) => `${no}번 항목 ${field}`,
+    /** No 칸 손잡이 — 끌거나 Alt + 위아래 화살표로 줄 순서를 바꾼다(사용자 지시 2026-12-07). */
+    moveRow: (no: number) => `${no}번 항목 순서 바꾸기 — 끌거나 Alt + 위아래 화살표`,
+    rowMoved: (no: number, total: number) => `${total}개 중 ${no}번째로 옮겼습니다`,
     tolPlus: '공차 +',
     tolMinus: '공차 −',
     count: '측정',
@@ -478,6 +434,9 @@ export const inspectionStandard = {
     /** 버전 띠의 펼침 단추 — 목록 · 비교 · 이력(사용자 결정 2026-12-07 시안 B). */
     menu: '버전',
     openList: '버전 목록',
+    /* 버전 메뉴 안 기준 사용 유무 바꾸기(사용자 결정 2026-12-07 안 B) — 버전 사용 중지와 헷갈리지 않게 「기준」을 붙인다. */
+    planDeactivate: '기준 사용 중지',
+    planReactivate: '기준 재사용',
     close: '닫기',
   },
   /* 검사 기준 검색 창 — 검사 조회·판정의 품목 선택 창과 같은 모양(omf-all-around#196). */
@@ -583,6 +542,8 @@ export const inspectionStandard = {
     automaticJudgment: '자동판정',
   },
   values: {
+    /* 검사값 유형 BOOLEAN 의 화면 이름 — 공통코드 「불리언」 대신(사용자 지시 2026-12-07). */
+    booleanDataType: '양불',
     /* 공정 · 라우팅을 비운 선택지(사용자 시안 · #208). */
     notSelected: '선택 안 함',
     /* 다른 자료가 쓰는 기준의 코드 잠금 안내(사용자 시안 · #208). */
@@ -596,13 +557,13 @@ export const inspectionStandard = {
     active: '사용',
     inactive: '미사용',
     /*
-     * 검사 유형 3값의 선택지 이름. 약어만으로는 무엇을 가리키는지 읽히지 않아 풀어 쓴 말을 괄호에 담는다.
-     * 값 자체(IQC·PQC·OQC)는 계약이 정한 코드라 옮기지 않는다 — `screens/inspection-standard/code-options.ts`가 짝이다.
+     * 검사 유형 3값의 이름 — 약어만 적는다(사용자 지시 2026-12-07, 종전 「IQC (수입검사)」).
+     * 값(IQC · PQC · OQC)은 계약이 정한 코드다 — `screens/inspection-standard/code-options.ts`가 짝이다.
      */
     inspectionTypes: {
-      iqc: 'IQC (수입검사)',
-      pqc: 'PQC (공정검사)',
-      oqc: 'OQC (출하검사)',
+      iqc: 'IQC',
+      pqc: 'PQC',
+      oqc: 'OQC',
     },
     samplingMethods: {
       fullInspection: '전수검사',

@@ -29,6 +29,11 @@ export interface VersionBarProps extends VersionPaneProps {
   onCompare?: () => void;
   /** 띠 맨 앞 제목(「검사 기준 상세」) — 상세 머리 줄과 띠를 하나로 합쳤다(사용자 결정 2026-12-07 안 B). */
   title?: ReactNode;
+  /**
+   * 기준 사용 유무 바꾸기 — 버전 메뉴 맨 아래 「기준 사용 중지」 · 「기준 재사용」(사용자 결정 2026-12-07 안 B). 확정 버전만 있는
+   * 기준도 [수정] 없이 바꿀 수 있다. 누르면 화면이 확인 창을 연다.
+   */
+  planActive?: { isActive: boolean; disabled: boolean; onToggle: () => void };
   /** 수정 모드 — 버전 · 상태 대신 「버전 n 수정 중」 칩, 오른쪽 단추 자리에 [취소] · [임시 저장]. 버전 메뉴 · 발행은 두지 않는다. */
   editing?: { label: string; actions: ReactNode };
 }
@@ -41,6 +46,7 @@ export const VersionBar = ({
   onCompare,
   title,
   editing,
+  planActive,
   ...props
 }: VersionBarProps) => {
   const {
@@ -75,7 +81,13 @@ export const VersionBar = ({
        * 버전 띠(사용자 결정 2026-12-07 시안 B) — 왼쪽 「버전 N」 · 상태 · 적용 기간, 오른쪽 [버전 ▾](목록 · 비교 · 이력) · 수정 · 발행.
        * 종전에는 「버전 목록 · 버전 비교 · 버전 이력」 단추 세 개가 늘 서 있었다(#258).
        */}
-      <div className="inspection-standard-version-bar-row">
+      {/* 확정 버전은 띠를 평범한 회색으로 — 주황은 고칠 수 있는 버전에만(사용자 지시 2026-12-07). */}
+      <div
+        className="inspection-standard-version-bar-row"
+        data-status={
+          editing === undefined && selectedStatus !== null ? selectedStatus.status : undefined
+        }
+      >
         {title !== undefined && <h2 className="inspection-standard-version-title">{title}</h2>}
         {editing !== undefined ? (
           <>
@@ -99,6 +111,7 @@ export const VersionBar = ({
               className="inspection-standard-version-menu"
               trigger={
                 <>
+                  <Icon name="layers" size={18} aria-hidden />
                   {t.versionBar.menu}
                   <Icon
                     name="expand_more"
@@ -146,6 +159,22 @@ export const VersionBar = ({
                     >
                       <Icon name="history" size={20} aria-hidden />
                       {t.versionSection.history}
+                    </button>
+                  )}
+                  {planActive !== undefined && (
+                    <button
+                      type="button"
+                      className={`inspection-standard-version-menu-item${planActive.isActive ? ' is-stop' : ''}`}
+                      disabled={planActive.disabled}
+                      onClick={() => {
+                        close();
+                        planActive.onToggle();
+                      }}
+                    >
+                      <Icon name={planActive.isActive ? 'block' : 'replay'} size={20} aria-hidden />
+                      {planActive.isActive
+                        ? t.versionBar.planDeactivate
+                        : t.versionBar.planReactivate}
                     </button>
                   )}
                 </>

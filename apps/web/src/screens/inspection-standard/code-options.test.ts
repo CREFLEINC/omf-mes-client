@@ -91,21 +91,21 @@ describe('selectableOptions — 지금 고른 값 보존', () => {
 
 describe('ensureOption', () => {
   it('이미 있는 값은 목록을 그대로 돌려준다', () => {
-    const options = [{ value: 'IQC', label: 'IQC (수입검사)' }];
+    const options = [{ value: 'IQC', label: 'IQC' }];
 
     expect(ensureOption(options, 'IQC')).toBe(options);
   });
 
   /* 빈 값은 「지정하지 않음」이라 덧붙일 대상이 아니다 — 붙이면 빈 선택지가 생긴다. */
   it('빈 값에는 아무것도 덧붙이지 않는다', () => {
-    const options = [{ value: 'IQC', label: 'IQC (수입검사)' }];
+    const options = [{ value: 'IQC', label: 'IQC' }];
 
     expect(ensureOption(options, '')).toBe(options);
   });
 
   it('없는 값은 코드 그대로 덧붙인다', () => {
-    expect(ensureOption([{ value: 'IQC', label: 'IQC (수입검사)' }], 'XQC')).toEqual([
-      { value: 'IQC', label: 'IQC (수입검사)' },
+    expect(ensureOption([{ value: 'IQC', label: 'IQC' }], 'XQC')).toEqual([
+      { value: 'IQC', label: 'IQC' },
       { value: 'XQC', label: 'XQC' },
     ]);
   });
@@ -113,8 +113,8 @@ describe('ensureOption', () => {
 
 describe('inspectionTypeLabel', () => {
   it('아는 코드는 이름으로 옮긴다', () => {
-    expect(inspectionTypeLabel('IQC')).toBe('IQC (수입검사)');
-    expect(inspectionTypeLabel('OQC')).toBe('OQC (출하검사)');
+    expect(inspectionTypeLabel('IQC')).toBe('IQC');
+    expect(inspectionTypeLabel('OQC')).toBe('OQC');
   });
 
   /* 서버가 다른 문자열을 주면 그것을 지우지 않는다 — 값이 사라진 것처럼 보이면 안 된다. */

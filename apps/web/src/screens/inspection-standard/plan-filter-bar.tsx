@@ -34,7 +34,7 @@ export interface PlanFilterBarProps {
   appliedFilters: PlanFilters;
   /** 조회 버튼·Enter·칩 제거·초기화가 호출한다. 쪽은 늘 1로 돌아간다 */
   onApplyFilters: (next: PlanFilters) => void;
-  /** 조회 · 초기화 뒤, 구분선 너머에 서는 화면 단추(엑셀 올리기 · 추가 · #196) */
+  /** 조회 · 초기화 뒤, 구분선 너머에 서는 화면 단추(#196 — 엑셀 올리기는 걷었다 · 사용자 지시 2026-12-07) */
   actions?: ReactNode;
   /** 검사표 기준을 여는 검사 유형 — OA 공장 계정이면 PQC 가 검사표 기준을 연다(omf-all-around#255). */
   sheetTypeCode?: string | null;
@@ -118,7 +118,7 @@ export const PlanFilterBar = ({
         {/* 순서: 검사 유형 → 품목 검색 → (조건 더보기) 상태(사용자 지시 · #208 · C-6). 미승인 체크는 승인 기능과 함께 걷었다(omf-all-around#357). */}
         {/*
          * 규범 3-2 — 선택지 목록이 트리거 폭에 갇혀 있어(디자인 시스템 이슈 #62) 최소 폭을 주지 않으면
-         * 「IQC (수입검사)」가 「IQC (수⋯」로 잘려 무엇을 고르는지 읽을 수 없다.
+         * 선택지 이름이 잘려 무엇을 고르는지 읽을 수 없다.
          */}
         <div className="field-cell inspection-standard-type-filter">
           <FieldLabel htmlFor={typeSelectId} label={t.filters.inspectionType} />

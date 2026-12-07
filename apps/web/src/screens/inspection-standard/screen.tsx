@@ -9,7 +9,6 @@ import {
   useToast,
 } from '@crefle/web-ui';
 import {
-  createIdempotencyKey,
   type ApiClient,
   type components,
   type InspectionPlanCopyResult,
@@ -19,6 +18,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useSearchParams } from 'react-router';
 
+import { displayUom } from '../../patterns/uom-display';
 import { useApiClient } from '../../patterns/api-context';
 import { InfoTip } from '../../patterns/info-tip';
 import { useInspectionDrawings } from '../../patterns/inspection-drawings';
@@ -37,8 +37,6 @@ import {
   QUALITY_STANDARD_ORIENTATION_KEY,
   useSplitOrientation,
 } from '../../patterns/split-orientation';
-import { runRequest, toApiError } from '../../patterns/request';
-import { serverReasonOf } from '../../patterns/server-reason';
 import { useScopeBusinessUnitIds } from '../../patterns/oa-access';
 import { useSession } from '../../patterns/session';
 import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/master-data-plant';
@@ -46,6 +44,7 @@ import { toWebAccess } from '../../patterns/web-access';
 import { itemKeys } from '../item-extended-attrs/item-queries';
 import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
 import {
+  BOOLEAN_DATA_TYPE,
   DATA_TYPE_CODE_GROUP,
   FREQUENCY_INTERVAL_UOM_CODE_GROUP,
   INSPECTION_FREQUENCY_CODE_GROUP,
@@ -73,13 +72,6 @@ import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { toPageView } from './pagination';
 import { PlanActionBanner } from './plan-action-banner';
 import { PlanActionDialog, type PlanActionKind } from './plan-action-dialog';
-import {
-  type ConfirmFailure,
-  ImportDialog,
-  type ImportOutcome,
-  type InspectionPlanImportResult,
-  importStatusOf,
-} from './import-dialog';
 import { ItemLevelHistoryTable } from '../inspection-level/history-table';
 import { inspectionLevelKeys, useItemInspectionLevel } from '../inspection-level/queries';
 import { type LevelDraft, OperatingConditions, planConditionCells } from './operating-conditions';
@@ -153,6 +145,9 @@ type InspectionPlanVersionDetailResponse =
   components['schemas']['InspectionPlanVersionDetailResponse'];
 
 const t = messages.inspectionStandard;
+
+/** 운영 조건 표에서 검사 수준 칸 · 사유 줄 — 둘째 줄(검사 조건 · 시료 수) 뒤로 보낸다. */
+const LEVEL_CELL_KEYS = new Set(['level', 'levelReason']);
 
 /** 검사 수준 지정 · 변경 권한 — 검사 수준 관리(W-03-12)를 검사기준 등록(W-06-02)에 합쳤다(omf-all-around#357). */
 const INSPECTION_LEVEL_PATH = '/master-data/inspection-standard';
@@ -360,97 +355,7 @@ export const InspectionStandardScreen = () => {
   const planList = useInspectionPlanList(filters, page, pageSize, plant);
   /* 사용 여부 칩은 탭 막대가 있든 없든 선다(omf-all-around#357) — 건수도 늘 센다. */
 
-  /** 엑셀 올리기 창. `null` 이면 닫혀 있다 — 파일과 결과는 창이 닫히면 함께 버린다. */
-  const [importState, setImportState] = useState<{
-    files: File[];
-    outcomes: ImportOutcome[];
-  } | null>(null);
-  /** 올리는 중인 파일과 진행. 올리는 중이 아니면 null */
-  const [importProgress, setImportProgress] = useState<{
-    running: File;
-    done: number;
-    total: number;
-  } | null>(null);
   const queryClient = useQueryClient();
-
-  /**
-   * 엑셀 올리기(#199) — 고른 파일을 **차례로** 하나씩 올린다. 서버 경로는 파일 하나를 받는다.
-   *
-   * ⛔ 동시에 보내지 않는다 — 같은 기준코드가 두 파일에 있으면 둘 다 「새 기준」으로 판정돼 한쪽이 실패하거나,
-   *    있는 기준이면 신규 버전이 둘 선다. 서버가 묶음을 차례로 넣는 것과 같은 이유다.
-   * ⛔ 파일마다 새 멱등 키를 쓴다 — `File` 은 값 지문에서 `{}` 가 되어, 키를 이어 쓰면 다른 파일에
-   *    앞 파일의 결과가 되돌아온다.
-   * ⛔ 대상은 아직 안 올린 파일과 서버에 남은 것이 없는 실패 파일뿐이다(#208) — 반영된 파일은 다시 보내지 않는다.
-   * ⚠ 생성된 타입이 `file: string` 이다(openapi-typescript 가 `format: binary` 를 문자열로 옮긴다).
-   *    실제로 보낼 것은 `FormData` 라 단언을 여기 한 곳에 가둔다 — 경계 문자열은 브라우저가 정한다.
-   */
-  const runImport = async (files: File[], previous: ImportOutcome[]): Promise<void> => {
-    const targets = files.filter((file) => {
-      const outcome = previous.find((item) => item.file === file);
-      return outcome === undefined || importStatusOf(outcome) === 'failed';
-    });
-    let outcomes = previous.filter((item) => files.includes(item.file));
-    for (const [done, file] of targets.entries()) {
-      setImportProgress({ running: file, done, total: targets.length });
-      let outcome: ImportOutcome;
-      const form = new FormData();
-      form.append('file', file);
-      try {
-        const result = (await runRequest(() =>
-          client.POST('/quality/inspection-plans:import', {
-            params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
-            body: form as unknown as { file: string },
-          }),
-        )) as InspectionPlanImportResult;
-        /*
-         * 올린 기준은 바로 확정한다(사용자 승인 · #208) — 서버가 만든 작성중 버전마다 확정을 차례로 부른다.
-         * 확정에 실패하면 그 버전은 작성중으로 남기고 사유를 파일 줄에 적는다.
-         */
-        const confirmFailures: ConfirmFailure[] = [];
-        for (const created of result.created ?? []) {
-          try {
-            await runRequest(() =>
-              client.POST('/quality/inspection-plan-versions/{inspectionPlanVersionId}:confirm', {
-                params: {
-                  path: { inspectionPlanVersionId: created.inspectionPlanVersionId },
-                  header: { 'Idempotency-Key': createIdempotencyKey() },
-                },
-              }),
-            );
-          } catch (cause) {
-            confirmFailures.push({
-              key: created.key,
-              reason: serverReasonOf(toApiError(cause)) ?? messages.httpError.description,
-            });
-          }
-        }
-        outcome = { file, result, error: null, confirmFailures };
-      } catch (cause) {
-        // 한 파일이 거절돼도 나머지는 올린다 — 이유는 그 파일 자리에 남긴다.
-        outcome = { file, result: null, error: toApiError(cause), confirmFailures: [] };
-      }
-      // 다시 올린 파일은 앞 결과를 새 결과로 바꾼다.
-      outcomes = [...outcomes.filter((item) => item.file !== file), outcome];
-      const next = outcomes;
-      setImportState((prev) => (prev === null ? prev : { ...prev, outcomes: next }));
-    }
-    // 새 기준·새 버전이 생긴다 — 목록과 버전 목록을 함께 다시 받는다.
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: planKeys.all }),
-      queryClient.invalidateQueries({ queryKey: versionKeys.all }),
-    ]);
-    setImportProgress(null);
-
-    // 모든 파일이 성공하면 창을 닫고 알린다. 하나라도 실패·일부 실패면 사유를 봐야 하므로 창을 남긴다.
-    const allSucceeded = files.every((file) => {
-      const outcome = outcomes.find((item) => item.file === file);
-      return outcome !== undefined && importStatusOf(outcome) === 'success';
-    });
-    if (allSucceeded) {
-      setImportState(null);
-      toast.show({ variant: 'success', description: messages.common.saved });
-    }
-  };
   const plans = planList.data?.items ?? [];
   const latestVersionStatusOf = useLatestVersionStatuses(
     plans.map((plan) => plan.inspectionPlanId),
@@ -993,7 +898,17 @@ export const InspectionStandardScreen = () => {
   const equipmentOptions = useEquipmentOptions(instrumentTypeCodes);
   const inspectionFrequencyOptions = useCodeValueOptions(INSPECTION_FREQUENCY_CODE_GROUP);
   const frequencyIntervalUomOptions = useCodeValueOptions(FREQUENCY_INTERVAL_UOM_CODE_GROUP);
-  const dataTypeOptions = useCodeValueOptions(DATA_TYPE_CODE_GROUP);
+  const dataTypeQuery = useCodeValueOptions(DATA_TYPE_CODE_GROUP);
+  /* BOOLEAN 은 공통코드 이름(「불리언」) 대신 「양불」로 보인다(사용자 지시 2026-12-07). */
+  const dataTypeOptions = useMemo(
+    () => ({
+      ...dataTypeQuery,
+      entries: dataTypeQuery.entries.map((entry) =>
+        entry.value === BOOLEAN_DATA_TYPE ? { ...entry, label: t.values.booleanDataType } : entry,
+      ),
+    }),
+    [dataTypeQuery],
+  );
   const inspectionMethodOptions = useCodeValueOptions(INSPECTION_METHOD_CODE_GROUP);
 
   /**
@@ -1818,6 +1733,23 @@ export const InspectionStandardScreen = () => {
   const renderVersionBar = (): ReactNode => (
     <VersionBar
       title={t.detail.title}
+      {...(planDetail.data !== undefined
+        ? {
+            planActive: {
+              isActive: planDetail.data.inspectionPlan.isActive,
+              disabled: deactivateWrite.isSaving || activateWrite.isSaving,
+              onToggle: () => {
+                if (planDetail.data?.inspectionPlan.isActive === true) {
+                  deactivateWrite.reset();
+                  setPlanAction('deactivate');
+                } else {
+                  activateWrite.reset();
+                  setPlanAction('activate');
+                }
+              },
+            },
+          }
+        : {})}
       {...(isEditing && versionDetail.data !== undefined
         ? {
             editing: {
@@ -2184,21 +2116,7 @@ export const InspectionStandardScreen = () => {
       defaultSkip: formState.values.defaultSkip,
       isActive: plan.isActive,
       rohsFlag: formState.values.rohsFlag,
-      /* 사용 유무 칸 안 「사용 중지」 · 「다시 사용」(안 S2) — 무엇을 고치는 중이면 두지 않는다. */
-      ...(busy
-        ? {}
-        : {
-            onToggleActive: () => {
-              if (plan.isActive) {
-                deactivateWrite.reset();
-                setPlanAction('deactivate');
-              } else {
-                activateWrite.reset();
-                setPlanAction('activate');
-              }
-            },
-          }),
-      isTogglingActive: deactivateWrite.isSaving || activateWrite.isSaving,
+      /* 사용 중지 · 재사용은 버전 메뉴로 옮겼다(사용자 결정 2026-12-07 안 B) — 사용 유무 칸은 Y / N 만. */
       ...(isEditing
         ? {
             edit: {
@@ -2268,7 +2186,15 @@ export const InspectionStandardScreen = () => {
 
     return (
       <OperatingConditions
-        cells={[...planCells, ...versionCells]}
+        /*
+         * 기본 생략 · 사용 유무 · RoHS · 검사 조건 · 시료 수를 한 줄에(값이 짧다 · 사용자 지시 2026-12-07). IQC 품목 기준의
+         * 검사 수준(바꾸면 사유)은 맨 뒤 — 폭이 모자라면 다음 줄로 꺾인다(app.css `.inspection-standard-conditions`).
+         */
+        cells={[
+          ...planCells.filter((cell) => !LEVEL_CELL_KEYS.has(cell.key)),
+          ...versionCells,
+          ...planCells.filter((cell) => LEVEL_CELL_KEYS.has(cell.key)),
+        ]}
         isEditing={busy}
         {...(isEditing ? { ariaLabel: t.panes.versionForm } : {})}
         banner={
@@ -2624,11 +2550,14 @@ export const InspectionStandardScreen = () => {
                   ),
                 options: {
                   dataType: (value: string) => optionsFor(dataTypeOptions, value),
-                  /* 단위는 코드만(「MM」) — 「MM · 밀리미터」면 좁은 칸에서 잘렸다. 펼친 목록도 같은 글. */
+                  /*
+                   * 단위는 코드만(「MM」) — 「MM · 밀리미터」면 좁은 칸에서 잘렸다. 펼친 목록도 같은 글. 소문자 · 제곱은 위 첨자(m²)로
+                   * 적는다(사용자 지시 2026-12-07).
+                   */
                   uom: (value: string) =>
                     optionsFor(uomOptions, value).map((option) => ({
                       ...option,
-                      label: option.label.split(' · ')[0] ?? option.label,
+                      label: displayUom(option.label.split(' · ')[0] ?? option.label),
                     })),
                   method: (value: string) => optionsFor(inspectionMethodOptions, value),
                 },
@@ -2670,18 +2599,6 @@ export const InspectionStandardScreen = () => {
           appliedFilters={filters}
           sheetTypeCode={sheetForPqc ? SHEET_TYPE : null}
           onApplyFilters={applyFilters}
-          /* 조회 · 초기화 뒤 구분선 너머에 엑셀 올리기 · 기준 추가(사용자 시안 · #196). 엑셀 올리기는 올리기 창을 연다(#199). */
-          actions={
-            /* 표 아이콘 · 이름을 단 테두리 단추(사용자 시안 · #196). 한 건 추가는 목록 제목 줄 「+ 기준」(사용자 결정 2026-12-05). */
-            <Button
-              variant="outlined"
-              leadingIcon={<Icon name="table_chart" size={18} />}
-              disabled={importProgress !== null}
-              onClick={() => setImportState({ files: [], outcomes: [] })}
-            >
-              {t.actions.excelUpload}
-            </Button>
-          }
         />
       </section>
 
@@ -2783,26 +2700,6 @@ export const InspectionStandardScreen = () => {
                   meta: planDetail.data.inspectionPlan.inspectionPlanCode,
                 }
           }
-        />
-      )}
-
-      {importState !== null && (
-        <ImportDialog
-          files={importState.files}
-          // 뺀 파일의 결과는 함께 버린다 — 남은 파일의 결과는 그대로 둔다.
-          onSelectFiles={(files) =>
-            setImportState({
-              files,
-              outcomes: importState.outcomes.filter((item) => files.includes(item.file)),
-            })
-          }
-          outcomes={importState.outcomes}
-          progress={importProgress}
-          // 올리는 중에는 닫지 않는다 — Esc 도 닫기로 오므로 여기서 막는다(#208 리뷰 반영).
-          onClose={() => {
-            if (importProgress === null) setImportState(null);
-          }}
-          onSubmit={() => void runImport(importState.files, importState.outcomes)}
         />
       )}
 

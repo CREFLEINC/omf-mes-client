@@ -99,6 +99,9 @@ export const INSPECTION_FREQUENCY_CODE_GROUP = 'INSPECTION_FREQUENCY';
 /** 주기 단위 — 시간(HOUR) · 수량(QUANTITY). 품목 기준단위(`/mdm/uoms`)와 다른 축이다. */
 export const FREQUENCY_INTERVAL_UOM_CODE_GROUP = 'INSPECTION_FREQUENCY_INTERVAL_UOM';
 
+/** 양불(OK / NG) 자료형 코드. */
+export const BOOLEAN_DATA_TYPE = 'BOOLEAN';
+
 /** 자료형 — NUMERIC · TEXT · BOOLEAN. */
 export const DATA_TYPE_CODE_GROUP = 'INSPECTION_ITEM_SPEC_DATA_TYPE';
 

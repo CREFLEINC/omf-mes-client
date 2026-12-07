@@ -282,7 +282,7 @@ describe('toFilterChips', () => {
 
     expect(chips.map((chip) => chip.key)).toEqual(['q', 'inspectionTypeCode']);
     expect(chips[0]?.label).toBe('검색어: SYN');
-    expect(chips[1]?.label).toBe('검사 유형: IQC (수입검사)');
+    expect(chips[1]?.label).toBe('검사 유형: IQC');
   });
 
   /* 「제거」가 셋이면 어느 조건을 푸는 것인지 알 수 없다. */

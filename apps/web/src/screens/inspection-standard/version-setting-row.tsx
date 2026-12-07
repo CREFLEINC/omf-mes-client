@@ -76,7 +76,9 @@ export const VersionGuideRow = ({
     <VersionSettingRow title={t.versionSection.rowGuide}>
       {banner}
       {edit !== undefined ? (
+        /* 높이는 쓴 줄만큼 늘어난다(사용자 지시 2026-12-07) — app.css `.inspection-standard-guide-input`. */
         <TextArea
+          className="inspection-standard-guide-input"
           aria-label={t.fields[field]}
           value={text}
           rows={4}

@@ -24,7 +24,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     prevPage: 'Trước',
     nextPage: 'Sau',
     goFirstPage: 'Về trang đầu',
-    excelUpload: 'Tải lên Excel',
     addPlan: 'Thêm tiêu chuẩn',
     addPlanTarget: 'Tiêu chuẩn',
     createVersion: 'Đăng ký phiên bản',
@@ -168,47 +167,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     obsoleted: 'Đã ngừng dùng phiên bản.',
     reactivated: 'Đã sử dụng lại phiên bản.',
     discarded: 'Đã hủy phiên bản đang soạn.',
-  },
-  import: {
-    title: 'Tải lên Excel tiêu chuẩn kiểm tra',
-    partialWarning:
-      'Khi tải lên, mỗi tiêu chuẩn tạo phiên bản mới và xác nhận ngay, không thể hủy hàng loạt.',
-    guideHeaderRow: 'Dòng đầu của trang tính thứ nhất được dùng làm tiêu đề.',
-    guideRequiredColumns: 'Cột bắt buộc: mã tiêu chuẩn, mã hạng mục, tên hạng mục',
-    guideTckt: 'Cũng có thể tải lên tệp Bảng tiêu chuẩn kiểm tra (TCKT) hiện có.',
-    fileLabel: 'Tệp Excel',
-    fileHint: '.xlsx · có thể chọn nhiều tệp',
-    filePlaceholder: 'Thêm tệp',
-    fileRequired: 'Hãy chọn tệp cần tải lên trước.',
-    fileCount: (count: number): string => `Đã chọn ${String(count)} tệp`,
-    removeFile: (name: string): string => `Bỏ ${name}`,
-    progress: (done: number, total: number): string =>
-      `Đã xử lý ${String(done)}/${String(total)} tệp. Đừng đóng cửa sổ.`,
-    formatGuide: 'Hướng dẫn định dạng Excel',
-    submit: 'Tải lên',
-    retry: 'Thử lại tệp thất bại',
-    summary: (total: number, succeeded: number, failed: number): string =>
-      `Tổng ${String(total)} · Thành công ${String(succeeded)} · Thất bại ${String(failed)}`,
-    status: {
-      pending: 'Chờ',
-      running: 'Đang xử lý',
-      success: 'Thành công',
-      failed: 'Thất bại',
-      partial: 'Thất bại một phần',
-      unknown: 'Cần kiểm tra',
-    },
-    criteriaCounts: (succeeded: number, failed: number): string =>
-      `Tiêu chuẩn thành công ${String(succeeded)} · thất bại ${String(failed)}`,
-    failureLine: (key: string, reason: string): string => `${key} · ${reason}`,
-    keyUnknown: 'Không có mã tiêu chuẩn',
-    confirmFailed: (key: string, reason: string): string =>
-      `${key} · Đã tải lên nhưng chưa xác nhận được: ${reason}`,
-    partialNote:
-      'Có tiêu chuẩn đã thành công nên bỏ khỏi thử lại. Hãy tải riêng các tiêu chuẩn thất bại.',
-    unknownNote:
-      'Lỗi khi xử lý nên chưa xác nhận được kết quả. Một số tiêu chuẩn có thể đã được áp dụng nên bỏ khỏi thử lại. Hãy kiểm tra trong danh sách.',
-    confirmNote:
-      'Phiên bản chưa xác nhận vẫn ở trạng thái đang soạn. Hãy kiểm tra và xác nhận trong danh sách.',
   },
   filters: {
     versionStatus: 'Chọn trạng thái',
@@ -395,6 +353,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
   },
   inline: {
     cellLabel: (no: number, field: string) => `Hạng mục ${no} ${field}`,
+    moveRow: (no: number) => `Đổi thứ tự hạng mục ${no} — kéo hoặc Alt + mũi tên lên / xuống`,
+    rowMoved: (no: number, total: number) => `Đã chuyển đến vị trí ${no} / ${total}`,
     tolPlus: 'Dung sai +',
     tolMinus: 'Dung sai −',
     count: 'Đo',
@@ -417,6 +377,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     label: 'Phiên bản',
     menu: 'Phiên bản',
     openList: 'Danh sách phiên bản',
+    planDeactivate: 'Ngừng dùng tiêu chuẩn',
+    planReactivate: 'Dùng lại tiêu chuẩn',
     close: 'Đóng',
   },
   picker: {
@@ -513,6 +475,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     automaticJudgment: 'Đánh giá tự động',
   },
   values: {
+    /* 검사값 유형 BOOLEAN 의 화면 이름 — 공통코드 「불리언」 대신(사용자 지시 2026-12-07). */
+    booleanDataType: 'Đạt / Không đạt',
     /* 공정 · 라우팅을 비운 선택지(사용자 시안 · #208). */
     notSelected: 'Không chọn',
     /* 다른 자료가 쓰는 기준의 코드 잠금 안내(사용자 시안 · #208). */
@@ -526,13 +490,13 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     active: 'Đang dùng',
     inactive: 'Ngừng dùng',
     /*
-     * 검사 유형 3값. 약어(IQC·PQC·OQC)는 계약이 정한 코드라 옮기지 않고,
-     * 괄호 안 풀이만 옮긴다 — `screens/inspection-standard/code-options.ts`가 짝이다.
+     * 검사 유형 3값의 이름 — 약어만 적는다(사용자 지시 2026-12-07, 종전 「IQC (수입검사)」).
+     * 값(IQC · PQC · OQC)은 계약이 정한 코드다 — `screens/inspection-standard/code-options.ts`가 짝이다.
      */
     inspectionTypes: {
-      iqc: 'IQC (kiểm tra đầu vào)',
-      pqc: 'PQC (kiểm tra công đoạn)',
-      oqc: 'OQC (kiểm tra xuất hàng)',
+      iqc: 'IQC',
+      pqc: 'PQC',
+      oqc: 'OQC',
     },
     samplingMethods: {
       fullInspection: 'Kiểm tra toàn bộ',
