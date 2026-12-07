@@ -299,7 +299,7 @@ export const stockStatus = {
      * **수량은 상세 조회가 아니라 고른 잔액 줄에서 온다.** 계약의 `Lot`은 만들어질 때의
      * 초기 수량만 갖는다.
      */
-    quantities: '지금 수량',
+    quantities: '현재 수량',
     /** 상세 칸 첫 구획 제목. */
     info: 'LOT 정보',
     onHandQty: '보유',
