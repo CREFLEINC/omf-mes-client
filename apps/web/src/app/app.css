@@ -35925,9 +35925,9 @@ dialog.layout-editor-dialog .layout-editor-body {
   --control-height-md: var(--control-height-sm);
 }
 
-/* 상세 정보 · 검사 결과 · 첨부 파일 · 작업 이력 탭 머리 위에도 선(사용자 지시 2026-12-08) — 아래 선과 같은 색. */
-.iqc-inbound-detail > .parts-iqc-detail-tabs > [role='tablist'] {
-  border-top: 1px solid var(--outline);
+/* 상세 정보 · 검사 결과 · 첨부 파일 · 작업 이력 탭 안의 표 머리 위에도 선(사용자 지시 2026-12-08) — 머리 아래 선과 같은 색. */
+.iqc-inbound-detail [role='tabpanel'] table > thead > tr:first-child > th {
+  border-top: 1px solid var(--outline-variant);
 }
 
 /* 검사 결과 · 첨부 파일 탭 — 제목 줄 단추와 표 사이를 조금 더 띄운다(사용자 지시 2026-12-08). */
