@@ -4,7 +4,6 @@ import {
   EmptyState,
   Icon,
   IconButton,
-  Select,
   SkeletonText,
   Table,
   TextField,
@@ -16,6 +15,7 @@ import { useColumnOrder } from '../../patterns/column-grip-order';
 import { CutHint } from '../../patterns/cut-hint';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
+import { Select } from '../../patterns/select';
 
 import { NUMERIC_DATA_TYPE } from './item-validation';
 import type { ItemDraft } from './types';

@@ -1,8 +1,9 @@
-import { Radio, RadioGroup, Select, TextField } from '@crefle/web-ui';
+import { Radio, RadioGroup, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { Select } from '../../patterns/select';
 import {
   AQL_LEVEL_OPTIONS,
   AQL_SAMPLING,
