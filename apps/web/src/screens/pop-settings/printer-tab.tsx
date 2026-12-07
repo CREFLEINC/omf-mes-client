@@ -57,7 +57,22 @@ export const PrinterTab = () => {
 
   return (
     <PuCols variant="list">
-      <PuSection title={t.title}>
+      {/* [다시 찾기]는 제목 줄 오른쪽에 — 목록이 비어도 같은 자리에 선다(#452 · 사용자 지시 2026-12-07). */}
+      <PuSection
+        title={t.title}
+        meta={
+          <PuButton
+            size="sm"
+            icon="reset"
+            disabled={printers.isFetching}
+            onClick={() => {
+              void printers.refetch();
+            }}
+          >
+            {t.refresh}
+          </PuButton>
+        }
+      >
         {printers.isError ? (
           <PuNote tone="bad">{t.loadFailed}</PuNote>
         ) : views === undefined ? (
@@ -93,18 +108,6 @@ export const PrinterTab = () => {
             })}
           </div>
         )}
-        <div className="pop-settings__row">
-          <PuButton
-            size="sm"
-            icon="reset"
-            disabled={printers.isFetching}
-            onClick={() => {
-              void printers.refetch();
-            }}
-          >
-            {t.refresh}
-          </PuButton>
-        </div>
       </PuSection>
       {/* 프린터마다 읽는 라벨지 값이 다르다 — 고른 프린터가 바뀌면 판을 새로 세운다. */}
       <PopLabelMediaPanel key={selected?.printerName ?? ''} printerName={selected?.printerName} />

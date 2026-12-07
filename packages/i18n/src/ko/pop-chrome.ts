@@ -356,7 +356,7 @@ export const popChrome = {
     status: {
       READY: '사용 가능',
       BUSY: '사용 중',
-      OFFLINE: '꺼짐',
+      OFFLINE: '종료',
       ERROR: '오류',
     },
   },

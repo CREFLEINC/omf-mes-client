@@ -1,7 +1,7 @@
 import { Badge, Button, Chip } from '@crefle/web-ui';
-import { messages } from '@omf-mes/i18n';
+import { messages, named } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { useAccessiblePopScreens } from './pop-access';
@@ -229,6 +229,21 @@ export const quitPopScreen = (): void => {
  * ⭐ 톱니 메뉴는 없앴다(사용자 지시 2026-12-04) — [라벨지 설정] · [단말 재등록] · [종료]는 묶음 줄 [설정] 화면으로
  *    옮겼다. 프린터와 새로고침은 아이콘만 남기고 이름은 접근 이름이 읽어 준다.
  */
+/**
+ * 머리줄 칩 글을 「이름 낱말 + 값」 두 조각으로 나눈다(#452). 한 줄일 때는 그대로 이어 읽히고, 폭이 모자라
+ * 두 줄로 쌓이면 이름 낱말이 윗줄 · 값이 아랫줄에 선다. 값을 못 찾으면 글 전체를 한 조각으로 둔다.
+ */
+const ChipText = ({ text, value }: { text: string; value: string | null }) => {
+  const at = value === null || value === '' ? -1 : text.lastIndexOf(value);
+  if (at <= 0) return <>{text}</>;
+  return (
+    <>
+      <span className="pop-nav-top__chip-label">{text.slice(0, at).trim()}</span>{' '}
+      <span className="pop-nav-top__chip-value">{text.slice(at)}</span>
+    </>
+  );
+};
+
 const TopBar = ({
   terminalCode,
   printer,
@@ -262,8 +277,55 @@ const TopBar = ({
   const terminalText =
     terminalCode === null ? headerText.terminalUnknown : headerText.terminalLabel(terminalCode);
 
+  /*
+   * 단말 · 창고 · 설비 칩이 한 줄에 다 안 들어가 「…」로 잘리면 세 칩을 함께 두 줄(이름 / 값)로 쌓는다 —
+   * 칩 폭은 긴 줄에 맞춰 남는 빈칸이 없다(#452 · 사용자 지시 2026-12-07). 매 그림마다 한 줄로 먼저 재 보고
+   * 정한다 — 작업자 이름 · 창 폭이 바뀌어도 맞게 따라간다.
+   */
+  const topRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const top = topRef.current;
+    if (top === null) return undefined;
+    /*
+     * 칩 본래 폭(줄이지 않았을 때)과 실제 폭을 소수점까지 견준다 — scrollWidth 는 정수라 0.1px 모자라 「…」가
+     * 붙는 경우를 놓친다.
+     */
+    const fit = () => {
+      const chips = [...top.querySelectorAll<HTMLElement>('.pop-nav-top__chip')];
+      top.classList.remove('is-stacked');
+      top.classList.add('is-measuring');
+      const natural = chips.map((chip) => chip.getBoundingClientRect().width);
+      top.classList.remove('is-measuring');
+      const cut = chips.some(
+        (chip, index) => (natural[index] ?? 0) - chip.getBoundingClientRect().width > 0.05,
+      );
+      top.classList.toggle('is-stacked', cut);
+    };
+    fit();
+    /* 글꼴이 늦게 들어와 글 폭이 바뀌는 때도 다시 잰다. */
+    let alive = true;
+    void document.fonts?.ready.then(() => {
+      if (alive) fit();
+    });
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        alive = false;
+      };
+    }
+    /* 칩 말고 옆 항목(작업자 단추 등) 폭이 바뀌어도 다시 잰다 — 칩은 재는 동안 폭이 바뀌니 보지 않는다. */
+    const observer = new ResizeObserver(fit);
+    observer.observe(top);
+    for (const item of top.children) {
+      if (!item.classList.contains('pop-nav-top__chip')) observer.observe(item);
+    }
+    return () => {
+      alive = false;
+      observer.disconnect();
+    };
+  });
+
   return (
-    <div className="pop-nav-top">
+    <div className="pop-nav-top" ref={topRef}>
       {/* 연결 표시는 모든 화면에 같게 선다(사용자 지시 2026-11-17 · #291) — 줄 맨 앞, 제품 이름 왼쪽(사용자 지시 2026-11-20 · #334). */}
       <Chip variant="status" size="md" status={isOnline ? 'success' : 'warning'}>
         {isOnline ? common.online : common.offline}
@@ -272,7 +334,7 @@ const TopBar = ({
       {/* 단말은 제품 이름 바로 오른쪽(사용자 지시 2026-11-17). 나머지 상태·작업자는 오른쪽 끝에 모은다. */}
       {/* 칩은 폭이 모자라면 「…」로 줄 수 있다 — 눌러 대면 전체 문구가 보이게 title 을 단다(omf-all-around#435). */}
       <span className="pop-nav-top__chip pop-nav-top__terminal" title={terminalText}>
-        {terminalText}
+        <ChipText text={terminalText} value={terminalCode} />
       </span>
       {/*
        * 소속 창고는 단말 바로 오른쪽 — 「창고 이름 (코드)」(사용자 지시 2026-12-04). 목록을 받기 전에는 번호만 알아
@@ -280,7 +342,15 @@ const TopBar = ({
        */}
       {warehouse.kind === 'unset' && (
         <span className="pop-nav-top__chip pop-nav-top__warehouse">
-          {headerText.warehouseUnset}
+          {/* 미지정도 쌓일 때 「창고 / 미지정」 두 줄로 선다 — 창고 칩 머리 낱말 뒤가 값(#452 · 사용자 지시 2026-12-07). */}
+          <ChipText
+            text={headerText.warehouseUnset}
+            value={
+              headerText.warehouseUnset.startsWith(headerText.warehouseLabel('', null))
+                ? headerText.warehouseUnset.slice(headerText.warehouseLabel('', null).length)
+                : null
+            }
+          />
         </span>
       )}
       {warehouse.kind === 'set' && warehouse.code !== null && (
@@ -288,7 +358,10 @@ const TopBar = ({
           className="pop-nav-top__chip pop-nav-top__warehouse"
           title={headerText.warehouseLabel(warehouse.code, warehouse.name)}
         >
-          {headerText.warehouseLabel(warehouse.code, warehouse.name)}
+          <ChipText
+            text={headerText.warehouseLabel(warehouse.code, warehouse.name)}
+            value={named(warehouse.name, warehouse.code)}
+          />
         </span>
       )}
       {/* 설비는 단말 옆에 늘 보인다 — 홈 포함(POP 통일 시안 #295 · 사용자 지시 2026-11-19). */}
@@ -300,10 +373,17 @@ const TopBar = ({
             equipment.equipmentName ?? '',
           )}
         >
-          {headerText.equipmentLabel(
-            equipment.equipmentCode ?? `#${String(equipment.equipmentId)}`,
-            equipment.equipmentName ?? '',
-          )}
+          <ChipText
+            text={headerText.equipmentLabel(
+              equipment.equipmentCode ?? `#${String(equipment.equipmentId)}`,
+              equipment.equipmentName ?? '',
+            )}
+            value={
+              (equipment.equipmentName ?? '').trim() === ''
+                ? (equipment.equipmentCode ?? `#${String(equipment.equipmentId)}`)
+                : (equipment.equipmentName ?? '')
+            }
+          />
         </span>
       )}
       {/* 화면이 보내는 미전송 표시(`PopTopStatus`) 자리 — 미전송이 있을 때만 선다. */}

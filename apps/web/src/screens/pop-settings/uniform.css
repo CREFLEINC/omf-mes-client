@@ -5,13 +5,6 @@
   height: 100%;
 }
 
-.settings-u .pop-settings__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 .settings-u .pop-settings__stack {
   display: grid;
   gap: var(--space-2);
@@ -216,4 +209,23 @@
     grid-template-columns: minmax(0, 1fr) 96px auto;
     gap: var(--space-2);
   }
+}
+
+/*
+ * 라벨지 설정을 읽지 못했을 때 · 읽는 중의 안내 줄은 글 높이만큼만 — 본문 칸 높이로 늘어나 큰 빨간 상자가
+ * 되었다(#452 · 사용자 지시 2026-12-07).
+ */
+.settings-u .pop-label-media-panel__body > .pu-note {
+  align-self: start;
+}
+
+/* 프린터 이름은 「…」로 자르지 않고 두 줄까지 보인다(#452 · 사용자 지시 2026-12-07). */
+.settings-u .pu-opt .prn-pick__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
