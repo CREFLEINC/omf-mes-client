@@ -23055,6 +23055,21 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
   overflow-wrap: anywhere;
 }
 
+/* 필수 항목 표시 — 칩 대신 이름 앞 붉은 *(사용자 지시 2026-12-07). 글 「필수」는 화면 읽기 프로그램에만. */
+.iqc-inspection-required {
+  color: var(--semantic-error);
+  font-weight: 700;
+}
+
+.iqc-inspection-required-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* 빈 표 안내는 줄 높이 한가운데에 — 공용 안내 글의 위·아래 여백을 뺀다(#133). */
 .iqc-inspection-fold [class*='_emptyCell'] > td .field-note {
   margin-block: 0;
@@ -36138,14 +36153,10 @@ dialog.iqc-result-dialog > div {
   background: var(--app-field-surface);
 }
 
-/* 검사 항목 머리 — 제목 바로 뒤에 진행 수, 오른쪽 끝에 [전체 OK]. */
+/* 검사 항목 머리 — 제목 바로 뒤에 진행 수. */
 .iqc-result-input .parts-iqc-block-head {
   justify-content: flex-start;
   gap: var(--space-2) var(--space-3);
-}
-
-.iqc-result-input .parts-iqc-block-head > button {
-  margin-left: auto;
 }
 
 /* 구획 제목은 두 단 모두 같은 크기(검사 대상 · 검사 항목 · 종합 판정 · 기준서 도면). */
@@ -36168,8 +36179,37 @@ dialog.iqc-result-dialog > div {
   font-weight: 600;
 }
 
+/*
+ * 결과 입력 창 항목 표(사용자 지시 2026-12-07) — 글자 12px, No · 판정 열은 내용 폭만큼만, 검사 내용은 이 표에서만 두 줄 넘게 꺾여도
+ * 된다. 필수 항목은 칩 대신 이름 앞 붉은 *.
+ */
+.iqc-result-input .parts-iqc-grid {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.iqc-result-input .parts-iqc-grid th.parts-iqc-item,
 .iqc-result-input .parts-iqc-grid th.parts-iqc-verdict-head {
-  width: 7.5rem;
+  width: 1%;
+  white-space: nowrap;
+}
+
+.iqc-result-input .parts-iqc-grid td.parts-iqc-verdict {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.iqc-result-input .parts-iqc-check-row button {
+  min-width: 2.25rem;
+}
+
+.iqc-result-input .parts-iqc-grid :is(th.parts-iqc-name, .iqc-inspection-item-name) {
+  white-space: normal;
+}
+
+.iqc-result-input .parts-iqc-grid .iqc-inspection-item-cell {
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  column-gap: var(--space-1);
 }
 
 /*
@@ -36786,6 +36826,65 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
   /* 상세 창 바탕이 옅은 회색이라 상자는 흰 바탕 — 머리줄 띠와 값 상자가 묻히지 않게. */
   background: var(--surface);
   container-type: inline-size;
+}
+
+/* 검사 조회·판정 IQC 「검사 결과」 탭 — 글자 14px 를 12px 로, 입력 값 상자 바탕은 투명(사용자 지시 2026-12-07). */
+.iqc-inbound-detail.iqc-inbound-results :is(table, thead th, tbody th, tbody td) {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/*
+ * 입력 값도 위 검사 결과 표와 같은 모양(사용자 지시 2026-12-07) — 둘레 상자를 걷고, 제목은 구획 제목 글꼴, 머리줄은 회색 띠 ·
+ * 칸 사이 짧은 세로선, 줄은 아래 선 · 짝수 줄 옅은 바탕. 번호 칸 상태 막대 · 굵은 번호도 뺀다(판정 칩이 말한다).
+ */
+.iqc-inbound-results .iqc-values {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.iqc-inbound-results .iqc-values-head h4 {
+  font: var(--type-title-sm);
+}
+
+.iqc-inbound-detail.iqc-inbound-results .iqc-values-table thead th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+  background-color: var(--surface-container);
+  background-image: linear-gradient(var(--outline-variant), var(--outline-variant));
+  background-position: left center;
+  background-size: 1px 50%;
+  background-repeat: no-repeat;
+  color: var(--on-surface-variant);
+  font-weight: 500;
+  text-align: center;
+}
+
+.iqc-inbound-detail.iqc-inbound-results .iqc-values-table thead th:first-child {
+  background-image: none;
+}
+
+.iqc-inbound-detail.iqc-inbound-results .iqc-values-table tbody td {
+  height: auto;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.iqc-inbound-results .iqc-values-table {
+  background: var(--surface);
+}
+
+.iqc-inbound-results .iqc-values-table tbody tr:nth-child(even) td {
+  background: var(--surface-container-low);
+}
+
+.iqc-inbound-results .iqc-values-table td.is-no,
+.iqc-inbound-results .iqc-values-table td.is-no[data-state] {
+  box-shadow: none;
+  color: var(--on-surface);
+  font-weight: 400;
 }
 
 .iqc-values-head {
@@ -37562,21 +37661,6 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
 /* 맨 끝 날짜 글자는 그래프 그림 칸 밖으로 조금 나간다 — 잘리지 않게 그려 두고 위 오른쪽 여유가 받는다. */
 .inspection-results-trend-chart svg {
   overflow: visible;
-}
-
-/* 항목별 측정 결과(검사 결과 상세의 탭 안) — 표 위 오른쪽에 「교정 상태 [전체]」(사용자 시안 2026-11-02). */
-.measurement-section-tools {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  color: var(--on-surface-variant);
-  font: var(--type-body-md);
-}
-
-.measurement-section-tools > :last-child {
-  width: 10rem;
 }
 
 /* 작업계획 시안의 패널 비율: 계획 편집 고정 폭, 4M 목록:입력 0.85:1.4, 배포 상세:반영 3:2. */

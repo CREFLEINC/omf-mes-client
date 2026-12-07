@@ -405,46 +405,6 @@ describe('결과 입력 창 한 장 배치', () => {
       'false',
     );
   });
-
-  it('[전체 OK]는 아직 고르지 않은 항목만 OK 로 채우고 고른 NG 는 그대로 둔다 — [되돌리기] 한 번으로 돌아간다', async () => {
-    const user = userEvent.setup();
-    detailOf.specs = [
-      checkSpec(11, '합성 외관'),
-      checkSpec(12, '합성 포장'),
-      checkSpec(13, '합성 표기'),
-    ];
-    try {
-      mount(false, null);
-      const drawer = within(await openAdd());
-      const pick = (item: string, name: string) =>
-        within(drawer.getByRole('group', { name: item })).getByRole('button', { name });
-
-      await user.click(pick('합성 포장', p.ng));
-      await user.click(await drawer.findByRole('button', { name: p.dimension.allOk }));
-
-      expect(pick('합성 외관', p.ok)).toHaveAttribute('aria-pressed', 'true');
-      expect(pick('합성 포장', p.ng)).toHaveAttribute('aria-pressed', 'true');
-      expect(pick('합성 포장', p.ok)).toHaveAttribute('aria-pressed', 'false');
-      expect(pick('합성 표기', p.ok)).toHaveAttribute('aria-pressed', 'true');
-      /* 더 채울 항목이 없으면 잠긴다. */
-      expect(drawer.getByRole('button', { name: p.dimension.allOk })).toBeDisabled();
-
-      await user.click(drawer.getByRole('button', { name: p.footer.undo }));
-      expect(pick('합성 외관', p.ok)).toHaveAttribute('aria-pressed', 'false');
-      expect(pick('합성 표기', p.ok)).toHaveAttribute('aria-pressed', 'false');
-      expect(pick('합성 포장', p.ng)).toHaveAttribute('aria-pressed', 'true');
-    } finally {
-      detailOf.specs = [];
-    }
-  });
-
-  it('OK · NG 를 고르는 항목이 없으면 [전체 OK]가 없다', async () => {
-    mount(false, null);
-    const drawer = within(await openAdd());
-
-    await drawer.findByRole('group', { name: p.verdict.overall });
-    expect(drawer.queryByRole('button', { name: p.dimension.allOk })).toBeNull();
-  });
 });
 
 /* 같은 가짜 위에서 — 다시 스캔한 LOT 에 이미 검사 결과가 있으면 먼저 묻는다(사용자 지시 2026-11-30). */

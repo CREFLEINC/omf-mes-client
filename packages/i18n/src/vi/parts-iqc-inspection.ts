@@ -119,7 +119,6 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
     cell: (seq: number, n: number) => `Giá trị đo hạng mục ${String(seq)} n${String(n)}`,
     state: { err: 'Ngoài quy cách', empty: 'Chưa nhập', wait: 'Nhập chưa đủ', done: 'Hoàn thành' },
     none: 'Không có hạng mục kiểm tra',
-    allOk: 'Tất cả OK',
   },
 
   drawing: {

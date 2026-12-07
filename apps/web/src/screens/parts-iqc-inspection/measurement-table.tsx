@@ -1,4 +1,4 @@
-import { Button, Chip, Icon, TextField } from '@crefle/web-ui';
+import { Chip, Icon, TextField } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
@@ -11,13 +11,16 @@ type ItemSpec = components['schemas']['InspectionItemSpec'];
 
 const t = messages.partsIqcInspection;
 
-/** 검사 내용 칸 — 이름은 칸 가운데, 필수 항목만 왼쪽에 「필수」(OA 화면과 같은 모양 · #247 · 사용자 지시 2026-11-10). */
+/** 검사 내용 칸 — 이름은 칸 가운데, 필수 항목만 이름 앞에 붉은 「*」(칩 대신 · 사용자 지시 2026-12-07). */
 export const ItemNameCell = ({ item }: { item: ItemSpec }) => (
   <span className="iqc-inspection-item-cell">
     {item.requiredFlag && (
-      <Chip variant="status" size="sm" status="idle">
-        {messages.iqcInspection.measurements.requiredMark}
-      </Chip>
+      <span className="iqc-inspection-required">
+        <span aria-hidden="true">*</span>
+        <span className="iqc-inspection-required-text">
+          {messages.iqcInspection.measurements.requiredMark}
+        </span>
+      </span>
     )}
     <span className="iqc-inspection-item-name">{item.inspectionItemName}</span>
   </span>
@@ -81,11 +84,6 @@ export interface MeasurementTableProps {
   /** AQL 기준이면 NG 인 기타 항목에 찾은 불량 수를 받는다(omf-all-around#264). 주지 않으면 칸이 없다. */
   defects?: Record<number, string>;
   onDefects?: (itemId: number, text: string) => void;
-  /**
-   * 「전체 OK」 — OK · NG 를 고르는 항목 가운데 아직 안 고른 것을 한 번에 OK 로(IQC 결과 입력 창 · 사용자 결정 2026-11-30).
-   * 주지 않으면 단추가 없고, `null` 이면 더 채울 항목이 없어 잠긴다.
-   */
-  onJudgeAll?: (() => void) | null;
 }
 
 /** 줄 끝의 OK/NG 고르기 — 누른 것을 다시 누르면 푼다. */
@@ -142,7 +140,6 @@ export const MeasurementTable = ({
   onText,
   defects,
   onDefects,
-  onJudgeAll,
 }: MeasurementTableProps) => {
   const columns = Math.max(1, ...items.map((item) => item.measurementCount));
   const total = items.length + checkItems.length;
@@ -180,16 +177,6 @@ export const MeasurementTable = ({
         <span className="parts-iqc-muted">
           {total === 0 ? t.dimension.none : t.dimension.progress(filled, total)}
         </span>
-        {onJudgeAll === undefined ? null : (
-          <Button
-            variant="outlined"
-            size="sm"
-            disabled={disabled || onJudgeAll === null}
-            onClick={() => onJudgeAll?.()}
-          >
-            {t.dimension.allOk}
-          </Button>
-        )}
       </div>
       {total === 0 ? null : (
         <div className="parts-iqc-grid-scroll">

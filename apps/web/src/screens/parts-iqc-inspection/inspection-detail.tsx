@@ -1138,25 +1138,6 @@ const InspectionForm = (props: FormProps) => {
     setFourM(storedFourM);
   };
 
-  /*
-   * 「전체 OK」(결과 입력 창 · 사용자 결정 2026-11-30 시안 C) — OK · NG 를 고르는 항목(기타 항목 · 자동 판정이 꺼진 치수) 가운데
-   * 아직 고르지 않은 것만 OK 로 채운다. 이미 고른 NG 는 건드리지 않는다. 한 번의 바꿈이라 [되돌리기] 한 번으로 돌아간다.
-   */
-  const pickable = [...dimensions.filter(isManualDimension), ...checkItems];
-  const unjudged = pickable.filter(
-    (item) => (form.checks[item.inspectionItemSpecId] ?? null) === null,
-  );
-  const judgeAllOk = (): void =>
-    change({
-      ...form,
-      checks: {
-        ...form.checks,
-        ...Object.fromEntries(
-          unjudged.map((item) => [item.inspectionItemSpecId, 'ACCEPTED' as const]),
-        ),
-      },
-    });
-
   const workerAlert = (
     <>
       {props.inspector === null && (
@@ -1278,9 +1259,6 @@ const InspectionForm = (props: FormProps) => {
                 : null
           }
           checkItems={checkItems}
-          {...(props.drawer == null || pickable.length === 0
-            ? {}
-            : { onJudgeAll: unjudged.length === 0 ? null : judgeAllOk })}
           texts={form.texts}
           onText={changeText}
           {...(aqlPlan === null
