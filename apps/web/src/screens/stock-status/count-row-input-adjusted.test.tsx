@@ -2,7 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   createStubFetch,
@@ -244,7 +244,7 @@ const routesOf = (server: Server): StubRoute[] => [
   { match: (request) => request.method === 'GET', respond: () => jsonResponse(listBody([])) },
 ];
 
-const Harness = ({ onRemainingVariance }: { onRemainingVariance: () => void }) => {
+const Harness = () => {
   const [drafts, setDrafts] = useState<LineDrafts>(EMPTY_LINE_DRAFTS);
   const [starts, setStarts] = useState<LineStarts>({});
   const remember = (line: Parameters<StockCountState['changeQty']>[0]) => {
@@ -295,19 +295,16 @@ const Harness = ({ onRemainingVariance }: { onRemainingVariance: () => void }) =
       }}
       knownLotNames={new Map(lines.map((line, index) => [line.lotId ?? 0, `LOT-${String(index + 1)}`]))}
       state={state}
-      onRemainingVariance={onRemainingVariance}
     />
   );
 };
 
 const renderInput = (server: Server) => {
-  const onRemainingVariance = vi.fn();
-
-  renderWithProviders(<Harness onRemainingVariance={onRemainingVariance} />, {
+  renderWithProviders(<Harness />, {
     fetch: createStubFetch(routesOf(server)),
   });
 
-  return { user: userEvent.setup(), onRemainingVariance };
+  return { user: userEvent.setup() };
 };
 
 /** 표의 실물 수량 칸 — 줄 순서(반영 · 반려 · 결재 전)대로. 잠긴 줄(결재 중 · 승인)은 칸 없이 글자로 보인다. */
@@ -337,9 +334,9 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     expect(screen.getByLabelText(ts.lockedApprovedTip)).toBeInTheDocument();
   });
 
-  it('반영된 조정의 줄을 다시 세어 저장했는데 차이가 남으면 재고 조정 창을 연다', async () => {
+  it('반영된 조정의 줄을 다시 세어 저장하면 차이가 남아도 저장만 한다 — 조정은 실사 정보 [재고 조정]으로(omf-all-around#454)', async () => {
     const server: Server = { remaining: [LINE.posted], puts: [] };
-    const { user, onRemainingVariance } = renderInput(server);
+    const { user } = renderInput(server);
 
     await waitForHolds();
     await user.click(screen.getByRole('button', { name: ts.editSaved }));
@@ -348,17 +345,15 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     await user.type(fields[0] as HTMLInputElement, '10');
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
-    await waitFor(() => {
-      expect(onRemainingVariance).toHaveBeenCalledTimes(1);
-    });
+    expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
     expect(server.puts[0]?.lines).toContainEqual(
       expect.objectContaining({ inventoryCountLineId: LINE.posted, countedQty: 10 }),
     );
   });
 
-  it('다시 센 줄에 차이가 남지 않았으면 창을 열지 않는다', async () => {
+  it('다시 센 줄에 차이가 남지 않아도 저장한다', async () => {
     const server: Server = { remaining: [], puts: [] };
-    const { user, onRemainingVariance } = renderInput(server);
+    const { user } = renderInput(server);
 
     await waitForHolds();
     await user.click(screen.getByRole('button', { name: ts.editSaved }));
@@ -371,7 +366,6 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     await waitFor(() => {
       expect(server.puts).toHaveLength(1);
     });
-    expect(onRemainingVariance).not.toHaveBeenCalled();
   });
 
   it('반영된 조정이 걸린 줄은 장부 · 차이를 지금 재고로 보이고, 저장은 종전대로 보낸다', async () => {
@@ -465,9 +459,9 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
   it.each([
     ['결재 전', LINE.draft, 2],
     ['반려', LINE.rejected, 1],
-  ] as const)('%s 전표가 잡은 줄은 서버가 그 전표 수량을 맞추므로 차이가 남아도 창을 열지 않는다', async (_, lineId, index) => {
+  ] as const)('%s 전표가 잡은 줄도 저장한다 — 서버가 그 전표 수량을 맞춘다', async (_, lineId, index) => {
     const server: Server = { remaining: [lineId], puts: [] };
-    const { user, onRemainingVariance } = renderInput(server);
+    const { user } = renderInput(server);
 
     await waitForHolds();
     await user.click(screen.getByRole('button', { name: ts.editSaved }));
@@ -477,7 +471,6 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
     expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
-    expect(onRemainingVariance).not.toHaveBeenCalled();
   });
   it('상신자 · 승인자가 아니어도(결재 상세 403) 잠김은 서버 판정대로 — 반려 줄은 열고 승인 줄은 「반영 전」', async () => {
     const server: Server = { remaining: [], puts: [] };
