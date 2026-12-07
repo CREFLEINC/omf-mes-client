@@ -35,6 +35,7 @@ import {
   isMaintenanceExit,
   shouldLockKiosk,
 } from './kiosk-lock';
+import { type LaunchProfile, parseLaunchProfile, profileFolderName } from './launch-profile';
 import { LocalDb, type SqlDatabase } from './local-db';
 import {
   MOCK_PRINTER_NAME,
@@ -165,6 +166,8 @@ const BUILD_API_TARGET = normalizeTarget(process.env.POP_API_TARGET);
  */
 let apiTarget = BUILD_API_TARGET;
 let serverTargetPath: string | null = null;
+/** 검증용 실행 옵션(`launch-profile`). `start()` 가 창을 띄우기 전에 정한다. */
+let launch: LaunchProfile = { windowed: false };
 
 function registerRendererProtocol(): void {
   protocol.handle(APP_SCHEME, async (request) => {
@@ -654,7 +657,10 @@ async function main(): Promise<void> {
 
   // 현장 단말은 켜면 바로 이 앱이어야 한다(#441 「OS 부팅 시 자동 실행」).
   // 개발 중에는 걸지 않는다 — 개발 PC의 로그인 항목을 건드리지 않기 위해서다.
-  if (!IS_DEV) app.setLoginItemSettings({ openAtLogin: true });
+  // 검증용으로 띄운 것(`--profile` · `--window`)은 로그인 항목을 건드리지 않는다.
+  if (!IS_DEV && launch.profile === undefined && !launch.windowed) {
+    app.setLoginItemSettings({ openAtLogin: true });
+  }
 
   const userData = app.getPath('userData');
   /* 라벨지 설정 창이 저장하는 값 — 인쇄할 때마다 읽는다(`label-settings`). */
@@ -671,7 +677,11 @@ async function main(): Promise<void> {
   const renditionDir = join(userData, 'renditions');
   /** 인쇄 진단 기록이 앉는 자리. 사람이 파일로 읽는다. */
   const logDir = join(userData, 'logs');
-  const stagingDir = join(app.getPath('temp'), 'omf-pop-print');
+  /* 프로필마다 인쇄 작업 자리를 나눈다 — 한 PC 에 두 대를 띄워도 서로의 파일을 치우지 않게. */
+  const stagingDir = join(
+    app.getPath('temp'),
+    launch.profile === undefined ? 'omf-pop-print' : `omf-pop-print-${launch.profile}`,
+  );
   const mockSpoolDir = join(userData, 'mock-printer');
   /* 라벨 인쇄 도우미는 Windows 에서만 — 미리 띄워 첫 장도 빠르게, 끝날 때 닫는다. */
   const labelPrintHost =
@@ -1092,9 +1102,23 @@ async function main(): Promise<void> {
   });
 
   const window = new BrowserWindow(
-    createKioskWindowOptions({ preloadPath: PRELOAD_PATH, isDev: IS_DEV }),
+    createKioskWindowOptions({
+      preloadPath: PRELOAD_PATH,
+      isDev: IS_DEV,
+      windowed: launch.windowed,
+    }),
   );
   printHost = window;
+
+  /* 프로필로 띄운 창은 제목에 이름을 달아 두 대를 구분한다 — 화면 제목이 덮어쓰지 않게 막는다. */
+  if (launch.profile !== undefined) {
+    const title = `${app.getName()} (${launch.profile})`;
+    window.setTitle(title);
+    window.on('page-title-updated', (event) => {
+      event.preventDefault();
+      window.setTitle(title);
+    });
+  }
 
   // 새 창은 키오스크 옵션을 물려받지 않는다 — 프레임 있는 일반 창에 개발자도구가 열린 채
   // 뜬다. 작업자가 셸 밖으로 빠져나갈 통로라 아예 막는다.
@@ -1145,6 +1169,8 @@ app.on('before-quit', () => {
  *   완전 차단은 OS 정책(셸 대체 등) 몫이다.
  */
 function lockKiosk(window: BrowserWindow): void {
+  /* 검증용 일반 창(`--window`)은 잠그지 않는다 — 두 대가 서로 맨 앞 자리를 다투게 된다. */
+  if (launch.windowed) return;
   if (!shouldLockKiosk({ isDev: IS_DEV, override: process.env.POP_KIOSK_LOCK })) return;
 
   window.webContents.on('before-input-event', (event, input) => {
@@ -1261,6 +1287,24 @@ async function runLabelCommand(command: LabelCommand): Promise<string> {
  */
 function start(): void {
   let command: LabelCommand | undefined;
+
+  /*
+   * ⛔ **저장 자리는 앱이 준비되기 전에 바꾼다.** 준비된 뒤에는 Chromium 이 이미 원래 자리를
+   *    잡아 토큰은 나뉘어도 화면 저장소는 겹친다.
+   */
+  try {
+    launch = parseLaunchProfile(process.argv);
+  } catch (error: unknown) {
+    sayAndExit(reasonOf(error), 2);
+
+    return;
+  }
+  if (launch.profile !== undefined) {
+    app.setPath(
+      'userData',
+      join(app.getPath('appData'), profileFolderName(app.getName(), launch.profile)),
+    );
+  }
 
   try {
     command = parseLabelCommand(process.argv);

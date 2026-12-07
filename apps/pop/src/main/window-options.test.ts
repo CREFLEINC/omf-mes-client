@@ -87,3 +87,20 @@ describe('렌더러 보안 축 — 되돌리기 어려운 축이라 잠긴 채�
     );
   });
 });
+
+describe('검증용 일반 창(--window)', () => {
+  const windowed = () =>
+    createKioskWindowOptions({ preloadPath: '/tmp/preload.cjs', windowed: true });
+
+  it('배포본이어도 키오스크로 잠그지 않는다 — 한 PC 에 두 대를 나란히 띄운다', () => {
+    const o = windowed();
+    expect(o.kiosk).toBe(false);
+    expect(o.frame).toBe(true);
+    expect(o.fullscreen).toBe(false);
+    expect(o.resizable).toBe(true);
+  });
+
+  it('개발자도구는 그래도 잠긴다', () => {
+    expect(windowed().webPreferences.devTools).toBe(false);
+  });
+});

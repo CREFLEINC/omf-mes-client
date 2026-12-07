@@ -17,6 +17,11 @@ export interface WindowOptionsInput {
    * 렌더러를 들여다볼 수단이 아예 없으면 그 작업이 막힌다. 배포본에서는 잠긴다.
    */
   isDev?: boolean;
+  /**
+   * 검증용 일반 창인가(`--window`, `launch-profile`). 창 모양 축만 푼다 — 개발자도구 같은
+   * 보안 축은 `isDev` 만 따른다.
+   */
+  windowed?: boolean;
 }
 
 /**
@@ -57,16 +62,19 @@ export const PANEL_HEIGHT = 1080;
 export function createKioskWindowOptions({
   preloadPath,
   isDev = false,
+  windowed = false,
 }: WindowOptionsInput): KioskWindowOptions {
+  const asWindow = isDev || windowed;
+
   return {
-    kiosk: !isDev,
-    frame: isDev,
-    fullscreen: !isDev,
-    autoHideMenuBar: !isDev,
+    kiosk: !asWindow,
+    frame: asWindow,
+    fullscreen: !asWindow,
+    autoHideMenuBar: !asWindow,
     // 개발 모드에서도 패널 해상도를 유지한다 — 화면 배치가 실기와 달라지면 확인이 무의미해진다.
     width: PANEL_WIDTH,
     height: PANEL_HEIGHT,
-    resizable: isDev,
+    resizable: asWindow,
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
