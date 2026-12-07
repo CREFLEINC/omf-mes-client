@@ -327,6 +327,8 @@ export const buildBalanceColumns = ({
     key: 'inboundLot',
     header: t.table.inboundLot,
     width: WIDTH.inboundLot,
+    /* 입하 LOT 열도 칸 가운데(사용자 지시 · omf-all-around#451). */
+    align: 'center',
     render: (row) => {
       const { inboundLotNo } = row;
 
