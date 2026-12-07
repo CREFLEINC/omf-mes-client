@@ -498,6 +498,8 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
        */
       void queryClient.invalidateQueries({ queryKey: adjustKeys.all });
       void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.details });
+      /* 조정 이력 탭의 목록 · 상세도 맞춘 전표 버전 · 수량을 들고 있다 — 낡은 버전으로 재상신하면 409(omf-all-around#454). */
+      void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.history });
       void queryClient.invalidateQueries({ queryKey: postedCountLineKeys.of(inventoryCountId) });
       void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.varianceLines(inventoryCountId) });
       /*
