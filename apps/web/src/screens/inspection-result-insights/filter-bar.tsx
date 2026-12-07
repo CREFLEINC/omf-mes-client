@@ -1,11 +1,12 @@
 import { Button, Checkbox, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
+import { DateRangeFields } from '../../patterns/date-range-fields';
 import {
   FilterMoreButton,
   HiddenFilterChips,
@@ -21,7 +22,6 @@ import { useItemNames } from './item-names';
 const t = messages.inspectionResultInsights.filter;
 /* 접힌 칸 칩의 라벨 — 대상 이름(목록 머리글 · 상세 라벨)이다. 칸 라벨의 「선택 · 검색」 같은 동작 낱말을 싣지 않는다. */
 const chipLabels = {
-  inspectionType: messages.inspectionResultInsights.overview.columns.inspectionType,
   process: messages.inspectionResultInsights.detail.fields.process,
   calibration: messages.inspectionResultInsights.measurement.columns.calibration,
   item: messages.inspectionResultInsights.overview.columns.item,
@@ -45,6 +45,8 @@ interface InspectionInsightFilterBarProps {
   options: InspectionFilterOptions;
   onSearch: (filters: InspectionInsightFilters) => void;
   onReset: () => void;
+  /** 조회 상자 맨 앞 「보기」 칸(검사 결과 | 불량 분석) — 화면이 그린다. */
+  viewSwitch?: ReactNode;
 }
 
 const optional = (options: readonly InspectionFilterOption[]): InspectionFilterOption[] => [
@@ -54,7 +56,7 @@ const optional = (options: readonly InspectionFilterOption[]): InspectionFilterO
 
 const ALL_ITEMS: InspectionFilterOption[] = [{ value: '', label: t.all }];
 
-type HiddenKey = 'inspectionTypeCode' | 'processId' | 'calibrationExpired' | 'itemId';
+type HiddenKey = 'processId' | 'calibrationExpired' | 'itemId' | 'finalRoundOnly';
 
 /** 접힌 칸 칩 한 개 — 「라벨: 값」 한 줄, × 의 접근명은 「〈라벨〉 조건 제거」. */
 const chipOf = (key: HiddenKey, label: string, value: string): HiddenFilterChip<HiddenKey> => ({
@@ -69,6 +71,7 @@ export const InspectionInsightFilterBar = ({
   options,
   onSearch,
   onReset,
+  viewSwitch,
 }: InspectionInsightFilterBarProps) => {
   const [draft, setDraft] = useState(appliedFilters);
   const id = useId();
@@ -128,9 +131,10 @@ export const InspectionInsightFilterBar = ({
    * 안내 줄(LOT · 회차 · 검사 유형 안내)은 뺐다(사용자 2026-11-02). 기간이 잘못돼 [조회]가 막힐 때만 그 까닭을 보인다.
    */
   const note = reason;
+  /* 윗줄 선택 칸 — 검사 유형 → 판정(판정은 주소 · 조건에만 있고 칸이 없었다 · 사용자 2026-12-07). */
   const selects = [
-    [t.inspectionType, 'inspectionTypeCode', optional(options.inspectionType), false],
-    [t.process, 'processId', optional(options.process), false],
+    [t.inspectionType, 'inspectionTypeCode', optional(options.inspectionType)],
+    [t.judgment, 'overallJudgmentCode', optional(options.judgment)],
   ] as const;
 
   /* 접힌 칸 칩의 값 — 펼친 칸이 보이는 글자와 같다(품목은 품목코드 · 품목명). */
@@ -139,15 +143,6 @@ export const InspectionInsightFilterBar = ({
   const labelIn = (values: readonly InspectionFilterOption[], value: string): string =>
     values.find((option) => option.value === value)?.label ?? value;
   const hiddenChips: HiddenFilterChip<HiddenKey>[] = [
-    ...(inspectionTypeCode === ''
-      ? []
-      : [
-          chipOf(
-            'inspectionTypeCode',
-            chipLabels.inspectionType,
-            labelIn(options.inspectionType, inspectionTypeCode),
-          ),
-        ]),
     ...(processId === ''
       ? []
       : [chipOf('processId', chipLabels.process, labelIn(options.process, processId))]),
@@ -169,6 +164,16 @@ export const InspectionInsightFilterBar = ({
             itemNames.get(appliedItemId)?.label ?? messages.common.reference.loading,
           ),
         ]),
+    /* 「최종 회차만」은 처음 켜져 있다 — 끈 채 접혀 있을 때만 알린다. × 는 다시 켠다. */
+    ...(finalRoundOnly
+      ? []
+      : [
+          {
+            key: 'finalRoundOnly' as const,
+            label: t.allRounds,
+            removeLabel: messages.common.filterMore.remove(t.finalRoundOnly),
+          },
+        ]),
   ];
 
   /* 「초기화」는 바뀐 것이 있을 때만(C-6) — 편집 중인 값이나 조회에 쓰인 값(판정 칩 포함)이 처음 값과 다를 때. */
@@ -182,58 +187,46 @@ export const InspectionInsightFilterBar = ({
   return (
     <div className="filter-bar inspection-results-filter">
       {/*
-       * 윗줄 — 시작일 → 종료일 → LOT 스캔, 오른쪽 끝에 [조회] [초기화] [조건 더보기](사용자 2026-10-30, LOT 현황 조회 줄과
-       * 같은 짜임). 나머지 조건은 아랫줄에서 펴고 접는다.
+       * 윗줄 — 보기 → 시작일 · 종료일 → 검사 유형 → 판정 → LOT 번호, 바로 뒤 [조회] [초기화] [조건 더보기]
+       * (사용자 2026-12-07 개편 안 A). LOT 옆 따로 서던 [검색]은 [조회]와 같은 일이라 뺐다 — 스캐너의 Enter 는 그대로 조회한다.
        */}
       <div className="inspection-results-filter-row">
-        <TextField
-          type="date"
-          label={t.from}
-          /* LOT 번호가 없으면 기간 없이 조회하지 못한다(`periodProblem`) — 그때만 필수 표시. */
+        {viewSwitch}
+        {/* LOT 번호가 없으면 기간 없이 조회하지 못한다(`periodProblem`) — 그때만 필수 표시. */}
+        <DateRangeFields
+          startLabel={t.from}
+          endLabel={t.to}
           required={draft.lotNo.trim() === ''}
-          value={draft.from}
-          onChange={(event) => setDraft((current) => ({ ...current, from: event.target.value }))}
+          from={draft.from}
+          to={draft.to}
+          onChange={(from, to) => setDraft((current) => ({ ...current, from, to }))}
         />
+        {selects.map(([label, key, values]) => (
+          <div className="field-cell inspection-results-select" key={key}>
+            <label className="field-label" htmlFor={`${id}-${key}`}>
+              {label}
+            </label>
+            <Select
+              id={`${id}-${key}`}
+              value={draft[key]}
+              options={[...values]}
+              onChange={(value) => setDraft((current) => ({ ...current, [key]: value }))}
+            />
+          </div>
+        ))}
+        {/* LOT 칸은 흐린 글자가 다 보이는 폭(`useFitPlaceholderWidth`) — 바코드 스캐너의 Enter 는 바로 조회한다. */}
         <TextField
-          type="date"
-          label={t.to}
-          required={draft.lotNo.trim() === ''}
-          value={draft.to}
-          onChange={(event) => setDraft((current) => ({ ...current, to: event.target.value }))}
+          leadingIcon={<Icon name="search" size={18} />}
+          containerClassName={`${FIT_PLACEHOLDER_CLASS} inspection-results-lot`}
+          ref={fitSearchRef}
+          label={t.lotNo}
+          placeholder={t.lotNoPlaceholder}
+          value={draft.lotNo}
+          onChange={(event) => setDraft((current) => ({ ...current, lotNo: event.target.value }))}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && reason === null) onSearch(draft);
+          }}
         />
-        {/*
-         * LOT 칸 — 검사 조회·판정의 LOT 스캔 칸과 같은 모양, 바로 옆 「검색」(사용자 지시 · omf-all-around#217).
-         * 바코드 스캐너는 번호 뒤에 Enter 를 보낸다 — 「검색」과 같이 지금 조건으로 바로 조회한다.
-         */}
-        <div className="inspection-results-lot-scan">
-          <TextField
-            leadingIcon={<Icon name="search" size={18} />}
-            containerClassName={FIT_PLACEHOLDER_CLASS}
-            ref={fitSearchRef}
-            label={t.lotNo}
-            placeholder={t.lotNoPlaceholder}
-            value={draft.lotNo}
-            onChange={(event) => setDraft((current) => ({ ...current, lotNo: event.target.value }))}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && reason === null) onSearch(draft);
-            }}
-          />
-          <Button variant="outlined" disabled={reason !== null} onClick={() => onSearch(draft)}>
-            {t.lotSearch}
-          </Button>
-        </div>
-        {/* 최종 회차는 LOT 스캔 · 검색 바로 옆(사용자 2026-10-30). */}
-        <div className="inspection-results-final-round">
-          <Checkbox
-            checked={draft.finalRoundOnly}
-            onChange={(event) =>
-              setDraft((current) => ({ ...current, finalRoundOnly: event.target.checked }))
-            }
-          >
-            {t.finalRoundOnly}
-          </Checkbox>
-        </div>
-        {/* 조회 → 초기화 → 조건 더보기 차례(사용자 지시 · #217). */}
         <div className="form-actions inspection-results-filter-actions">
           <Button disabled={reason !== null} onClick={() => onSearch(draft)}>
             {t.search}
@@ -246,24 +239,33 @@ export const InspectionInsightFilterBar = ({
           <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
         </div>
       </div>
-      {/* 아랫줄 — `hidden` 은 감싸는 상자에 둔다. */}
+      {/* 아랫줄 — 품목 → 공정 → 교정 상태 → 최종 회차만. `hidden` 은 감싸는 상자에 둔다. */}
       <div id={more.id} className="inspection-results-filter-detail" hidden={!more.isOpen}>
-        {/* 검사 유형 → 공정 → 교정 상태 → 품목 차례(사용자 2026-10-30). */}
-        {selects.map(([label, key, values, required]) => (
-          <div className="field-cell wide-select" key={key}>
-            <label className="field-label" htmlFor={`${id}-${key}`}>
-              {label}
-            </label>
-            <Select
-              id={`${id}-${key}`}
-              value={draft[key] === '' && required ? null : draft[key]}
-              placeholder={required ? t.select : undefined}
-              options={[...values]}
-              onChange={(value) => setDraft((current) => ({ ...current, [key]: value }))}
-            />
-          </div>
-        ))}
-        <div className="field-cell wide-select">
+        {/* 품목은 9천여 건이라 칸이 서버에서 쪽으로 받아 칸 안에서 검색해 고른다(`ItemSelect` · omf-all-around#226). */}
+        <div className="field-cell inspection-results-filter-item">
+          <label className="field-label" htmlFor={`${id}-itemId`}>
+            {t.item}
+          </label>
+          <ItemSelect
+            id={`${id}-itemId`}
+            includeInactive
+            leadingOptions={ALL_ITEMS}
+            value={draft.itemId}
+            onChange={(itemId) => setDraft((current) => ({ ...current, itemId }))}
+          />
+        </div>
+        <div className="field-cell inspection-results-select">
+          <label className="field-label" htmlFor={`${id}-processId`}>
+            {t.process}
+          </label>
+          <Select
+            id={`${id}-processId`}
+            value={draft.processId}
+            options={optional(options.process)}
+            onChange={(value) => setDraft((current) => ({ ...current, processId: value }))}
+          />
+        </div>
+        <div className="field-cell inspection-results-select">
           <label className="field-label" htmlFor={`${id}-calibration`}>
             {t.calibration}
           </label>
@@ -283,29 +285,31 @@ export const InspectionInsightFilterBar = ({
             }
           />
         </div>
-        {/* 품목은 9천여 건이라 칸이 서버에서 쪽으로 받아 칸 안에서 검색해 고른다(`ItemSelect` · omf-all-around#226). */}
-        <div className="field-cell wide-select inspection-results-filter-item">
-          <label className="field-label" htmlFor={`${id}-itemId`}>
-            {t.item}
-          </label>
-          <ItemSelect
-            id={`${id}-itemId`}
-            includeInactive
-            leadingOptions={ALL_ITEMS}
-            value={draft.itemId}
-            onChange={(itemId) => setDraft((current) => ({ ...current, itemId }))}
-          />
+        <div className="field-cell field-cell-unlabeled inspection-results-final-round">
+          <Checkbox
+            checked={draft.finalRoundOnly}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, finalRoundOnly: event.target.checked }))
+            }
+          >
+            {t.finalRoundOnly}
+          </Checkbox>
         </div>
       </div>
       <HiddenFilterChips
         open={more.isOpen}
         chips={hiddenChips}
-        onRemove={(key) => onSearch({ ...appliedFilters, [key]: '' })}
+        onRemove={(key) =>
+          onSearch(
+            key === 'finalRoundOnly'
+              ? { ...appliedFilters, finalRoundOnly: true }
+              : { ...appliedFilters, [key]: '' },
+          )
+        }
       />
-      {/* 안내가 없으면 줄을 두지 않는다 — 빈 줄이 칸 사이 간격만큼 아래 여백을 늘렸다(사용자 2026-10-30). */}
+      {/* 기간이 잘못돼 [조회]가 막힐 때만 그 까닭을 보인다(사용자 2026-11-02). */}
       {note !== null && (
         <div className="inspection-results-filter-footer">
-          {/* 안내는 정보 안내 줄 모양(사용자 지시 · omf-all-around#217). */}
           <p className="iqc-inspection-action-note" data-tone="info" role="status">
             <Icon name="info" size={14} aria-hidden />
             {note}

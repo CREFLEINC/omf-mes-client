@@ -19,6 +19,8 @@ const CHART_HEIGHT = 240;
  * 넘겨 본다(사용자 2026-11-02 「슬라이드로 볼 수 있어야」). 마지막 날짜 글자가 끝에서 잘리지 않게 오른쪽 여유를 둔다.
  */
 const POINT_MIN_GAP = 110;
+/** 모든 날을 채운 막대 한 개의 최소 폭(px) — 날짜 글자는 그래프가 솎는다. */
+const DAY_MIN_GAP = 40;
 const CHART_END_ROOM = 48;
 
 /** 상자의 그려진 폭(px). 시험 환경(jsdom)처럼 잴 수 없으면 0. */
@@ -36,6 +38,35 @@ const useElementWidth = (element: HTMLElement | null): number => {
   return width;
 };
 type TrendPoint = DefectRateTrend['points'][number];
+
+/** 날짜를 채울 최대 일수 — 이보다 긴 기간은 검사한 날만 그린다(막대가 너무 가늘어진다). */
+const FILL_MAX_DAYS = 62;
+const DAY_MS = 86_400_000;
+
+/**
+ * 그래프의 x 축 — 기간 안의 모든 날(검사 없는 날은 0 막대)을 차례로 둔다(사용자 2026-12-07 개편 안 A). 종전에는 검사한 날만
+ * 점을 찍어 11-06 다음이 곧 11-30 으로 이어졌다. 일 단위(YYYY-MM-DD) 버킷이 아니거나 기간이 길면 받은 그대로다.
+ * 아래 표는 검사한 날만 보인다.
+ */
+export const fillTrendDays = (
+  points: readonly TrendPoint[],
+  from: string,
+  to: string,
+): { label: string; value: number }[] => {
+  const asIs = points.map((point) => ({ label: point.bucket, value: point.defectRate }));
+  const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (!isDay(from) || !isDay(to) || !points.every((point) => isDay(point.bucket))) return asIs;
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${to}T00:00:00Z`);
+  const days = Math.round((end - start) / DAY_MS) + 1;
+  if (!(days >= 1 && days <= FILL_MAX_DAYS)) return asIs;
+  const rates = new Map(points.map((point) => [point.bucket, point.defectRate]));
+  return Array.from({ length: days }, (_, index) => {
+    const label = new Date(start + index * DAY_MS).toISOString().slice(0, 10);
+    /* 축 글자는 「11-06」 — 연도까지 쓰면 막대 폭보다 길어 겹친다. 아래 표는 연도까지 보인다. */
+    return { label: label.slice(5), value: rates.get(label) ?? 0 };
+  });
+};
 /* 검사 결과 목록과 같은 표 — px 폭 · 끌어 폭 바꾸기 · 순서 옮기기, 기간은 가운데 · 수는 오른쪽(표 정렬 규칙 2026-12-05). */
 const withUnit = (value: number, unit: string | null): string =>
   unit === null ? String(value) : `${String(value)} ${unit}`;
@@ -84,6 +115,7 @@ const TrendPanel = ({ filters, label, showPopulationLabel, enabled }: TrendPanel
   const [chartBox, setChartBox] = useState<HTMLDivElement | null>(null);
   const chartWidth = useElementWidth(chartBox);
   const title = showPopulationLabel ? t.titlePopulation(label) : t.titlePlain;
+  const days = fillTrendDays(trend.data?.points ?? [], filters.from, filters.to);
   const errorTitle = showPopulationLabel ? t.failedPopulation(label) : t.failedPlain;
 
   return (
@@ -109,13 +141,14 @@ const TrendPanel = ({ filters, label, showPopulationLabel, enabled }: TrendPanel
           <>
             <div ref={setChartBox} className="inspection-results-trend-chart">
               <Chart
-                type="line"
-                title={title}
+                type="bar"
+                /* 제목은 구획 머리(「불량률 추이」)가 말한다 — 그래프 안에 다시 세우지 않는다(접근 이름은 값 요약). */
                 {...(chartWidth > 0
                   ? (() => {
                       const width = Math.max(
                         chartWidth - CHART_END_ROOM,
-                        trend.data.points.length * POINT_MIN_GAP,
+                        days.length *
+                          (days.length > trend.data.points.length ? DAY_MIN_GAP : POINT_MIN_GAP),
                       );
                       return {
                         width,
@@ -127,14 +160,10 @@ const TrendPanel = ({ filters, label, showPopulationLabel, enabled }: TrendPanel
                 series={[
                   {
                     name: t.series,
-                    data: trend.data.points.map((point) => ({
-                      label: point.bucket,
-                      value: point.defectRate,
-                    })),
+                    data: days,
                   },
                 ]}
                 formatValue={(value) => `${rate(value)}%`}
-                showPoints
               />
             </div>
             <ManagedTable

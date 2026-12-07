@@ -9,7 +9,7 @@ import {
 } from '../../test/api-harness';
 import type { LookupSource } from '../../patterns/lookup-display';
 import { EMPTY_INSPECTION_INSIGHT_FILTERS, type InspectionInsightFilters } from './filters';
-import { ResultDetailDialog } from './result-detail-dialog';
+import { ResultDetail } from './result-detail';
 import { ResultOverview } from './result-overview';
 
 /* IQC 이력 상세 조회(omf-all-around#85) — LOT 번호로 찾기 · 검사자 · 상세 창 이력 구획. */
@@ -92,8 +92,7 @@ describe('W-03-05 LOT 번호로 찾기 (omf-all-around#85)', () => {
     expect(lotQueries[0]?.get('lotNo')).toBe('SAMPLE-LOT-201');
     expect(listQueries[0]?.get('lotId')).toBe('201');
     expect(listQueries[0]?.has('inspectedFrom')).toBe(false);
-    // 집계는 기간이 필수라 비워 두고 그렇다고 말한다 · LOT 조건은 목록에만 건다.
-    expect(screen.getByText('기간을 정하면 검사실적 요약이 보입니다.')).toBeInTheDocument();
+    // 요약 카드는 없다(사용자 2026-12-07 개편 안 A) — LOT 조건 안내 줄도 두지 않는다.
     expect(
       screen.queryByText(/LOT 조건은 아래 검사 결과 목록에만 적용됩니다/),
     ).not.toBeInTheDocument();
@@ -137,7 +136,9 @@ const codes = (group: string) =>
 describe('W-03-05 상세 창 이력 구획 (omf-all-around#85)', () => {
   it('검사자·샘플링 방식 · 그 회차 불량 사유 · 그 LOT 의 부적합별 처분 판정을 보인다', async () => {
     renderWithProviders(
-      <ResultDetailDialog inspectionResultId={701} labels={labels} onClose={vi.fn()} />,
+      <section aria-label="검사 결과 상세">
+        <ResultDetail inspectionResultId={701} labels={labels} />
+      </section>,
       {
         fetch: createStubFetch([
           route('/quality/inspection-results/701', () => jsonResponse(result)),
@@ -232,7 +233,7 @@ describe('W-03-05 상세 창 이력 구획 (omf-all-around#85)', () => {
       },
     );
 
-    const dialog = await screen.findByRole('dialog', { name: '검사 결과 상세' });
+    const dialog = await screen.findByRole('region', { name: '검사 결과 상세' });
     expect(await within(dialog).findByText('합성 검사원')).toBeInTheDocument();
     expect(await within(dialog).findByText(/LOT 샘플링/)).toBeInTheDocument();
 
@@ -257,7 +258,9 @@ describe('W-03-05 상세 창 이력 구획 (omf-all-around#85)', () => {
 
   it('LOT 이 없는 검사(PQC 등)는 불합격 처리·LOT 상태 이력이 없다고 말한다', async () => {
     renderWithProviders(
-      <ResultDetailDialog inspectionResultId={701} labels={labels} onClose={vi.fn()} />,
+      <section aria-label="검사 결과 상세">
+        <ResultDetail inspectionResultId={701} labels={labels} />
+      </section>,
       {
         fetch: createStubFetch([
           route('/quality/inspection-results/701', () =>
@@ -272,7 +275,7 @@ describe('W-03-05 상세 창 이력 구획 (omf-all-around#85)', () => {
       },
     );
 
-    const dialog = await screen.findByRole('dialog', { name: '검사 결과 상세' });
+    const dialog = await screen.findByRole('region', { name: '검사 결과 상세' });
     expect(
       await within(dialog).findByText('LOT 이 없는 검사라 표시할 이력이 없습니다.'),
     ).toBeInTheDocument();

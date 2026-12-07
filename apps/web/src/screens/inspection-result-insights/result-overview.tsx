@@ -7,7 +7,7 @@ import {
   type SortState,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type { LookupSource } from '../../patterns/lookup-display';
 import { PaneListHead, type PaneCollapse } from '../../patterns/po-board';
@@ -17,13 +17,12 @@ import {
   type InspectionResultSort,
 } from './filters';
 import { useLotIdByNo } from './history-queries';
-import { AggregationBasis } from './aggregation-basis';
 import { useInspectionResults } from './queries';
 import { RefreshStatus } from './refresh-status';
 import { toInspectionResultTreeRows } from './reinspection-chain';
 import { toInspectionListQuery } from './request-queries';
 import { ResultTable } from './result-table';
-import { SUMMARY_ALL, SummaryPanels } from './summary-panels';
+import { CalibrationNotice } from './summary-panels';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 
 const t = messages.inspectionResultInsights.overview;
@@ -51,9 +50,6 @@ interface ResultOverviewProps {
   scrollX?: boolean;
   onSelectResult: (inspectionResultId: number) => void;
   onViewExpiredCalibration: () => void;
-  /** 요약 유형 탭(SUMMARY_ALL · IQC · PQC · OQC) — 불량 분석과 함께 쓴다. */
-  summaryType?: string;
-  onSummaryTypeChange?: (type: string) => void;
   /**
    * 있으면 제목 줄 오른쪽 끝에 [좌우 | 상하] [목록 접기 | 상세 접기]가 선다(사용자 지시 2026-12-04 — 다른 목록 · 상세 화면과 같다).
    * 없으면(단독으로 그릴 때) 제목만.
@@ -93,11 +89,9 @@ export const ResultOverview = ({
   scrollX = false,
   onSelectResult,
   onViewExpiredCalibration,
-  summaryType,
-  onSummaryTypeChange,
   collapse,
 }: ResultOverviewProps) => {
-  const head = (extra?: ReactNode) =>
+  const head = (extra?: ReactNode, count?: number) =>
     collapse === undefined ? (
       <h2 className="pane-title" id="inspection-results-title">
         {t.pane}
@@ -106,14 +100,12 @@ export const ResultOverview = ({
       <PaneListHead
         title={t.pane}
         titleId="inspection-results-title"
-        collapse={collapse}
+        collapse={count === undefined ? collapse : { ...collapse, count }}
         className="inspection-results-pane-head"
       >
         {extra}
       </PaneListHead>
     );
-  /* 화면이 탭을 쥐지 않으면(단독으로 그릴 때) 여기서 쥔다. */
-  const [ownSummaryType, setOwnSummaryType] = useState(SUMMARY_ALL);
   /* LOT 번호 → id(omf-all-around#85). 못 풀면 목록을 세우지 않고 그 사유를 말한다. */
   const lotNo = filters.lotNo.trim();
   const hasLot = lotNo !== '';
@@ -191,35 +183,26 @@ export const ResultOverview = ({
 
   return (
     <section className="pane inspection-results-pane" aria-labelledby="inspection-results-title">
-      {/* 머리 — 제목 · 「ⓘ 집계 기준」 왼쪽, 「마지막 갱신 …」 + [갱신] 오른쪽 끝(사용자 2026-10-30). */}
+      {/*
+       * 머리 — 「검사 결과」 · 건수, 오른쪽 끝 갱신 아이콘 · [좌우 | 상하] · [목록 | 상세](사용자 2026-12-07 개편 안 A).
+       * KPI 다섯 칸 · 유형별 요약 탭은 뺐다 — 유형은 조회 줄 「검사 유형」으로 거르고, 집계는 「불량 분석」 보기에 있다.
+       */}
       {collapse === undefined ? (
         <div className="inspection-results-pane-head">
           {head()}
-          {hasPeriod && <AggregationBasis />}
           <RefreshStatus />
         </div>
       ) : (
-        head(
-          <>
-            {hasPeriod && <AggregationBasis />}
-            <RefreshStatus />
-          </>,
-        )
+        head(<RefreshStatus />, list.data?.page.total)
       )}
-      {/* 회차 · LOT 조건 안내 줄은 뺐다(사용자 2026-10-30 · 2026-11-02). */}
-      {/* 집계는 기간이 필수다 — LOT 만으로 조회하면 요약을 비워 두고 그렇다고 말한다. */}
-      {hasPeriod ? (
-        <SummaryPanels
+      {/* 검교정 만료 장비 측정이 섞였을 때만 알림 한 줄 — [만료만 보기]로 바로 거른다. */}
+      {hasPeriod && filters.calibrationExpired === '' && (
+        <CalibrationNotice
           filters={filters}
           queriesEnabled={queriesEnabled}
           onViewExpiredCalibration={onViewExpiredCalibration}
-          activeType={summaryType ?? ownSummaryType}
-          onActiveTypeChange={onSummaryTypeChange ?? setOwnSummaryType}
         />
-      ) : (
-        <p className="field-note">{t.summaryNeedsPeriod}</p>
       )}
-      <h3 className="inspection-results-subtitle">{t.listTitle}</h3>
       {(list.isPending || list.isPlaceholderData) && (
         <div role="status" aria-label={t.loading}>
           <SkeletonText lines={3} />

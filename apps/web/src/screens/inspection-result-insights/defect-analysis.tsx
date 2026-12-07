@@ -1,13 +1,4 @@
-import {
-  AlertBanner,
-  Button,
-  type Column,
-  EmptyState,
-  Icon,
-  SkeletonText,
-  Tabs,
-  type TabItem,
-} from '@crefle/web-ui';
+import { AlertBanner, Button, type Column, EmptyState, Icon, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
@@ -16,11 +7,12 @@ import { Select } from '../../patterns/select';
 import type { InspectionInsightFilters } from './filters';
 import { useDefectDistribution, type DefectDistribution } from './queries';
 import type { DistributionGroup } from './request-queries';
+import { AggregationBasis } from './aggregation-basis';
+import { RefreshStatus } from './refresh-status';
 import { TrendPanels } from './trend-panels';
 
 const t = messages.inspectionResultInsights.tabs;
 type Node = DefectDistribution['nodes'][number];
-type View = 'trend' | 'distribution';
 const EMPTY = '—';
 const GROUP_OPTIONS = [
   { value: 'defectCode', label: t.groups.defectCode },
@@ -28,18 +20,17 @@ const GROUP_OPTIONS = [
   { value: 'detectionProcess', label: t.groups.detectionProcess },
 ];
 
-interface InsightTabsProps {
+interface DefectAnalysisProps {
   filters: InspectionInsightFilters;
-  sourceAxisCode: string;
   queriesEnabled?: boolean;
 }
 
-export const InsightTabs = ({
-  filters,
-  sourceAxisCode,
-  queriesEnabled = true,
-}: InsightTabsProps) => {
-  const [view, setView] = useState<View>('trend');
+/**
+ * 「불량 분석」 보기 — 불량률 추이 | 불량 분포를 한 화면에 나란히(사용자 2026-12-07 개편 안 A). 종전에는 목록 오른쪽 창의 탭 둘이었고
+ * 요약 유형 탭을 몰래 따라갔다 — 이제 조회 줄 조건(검사 유형 포함)을 그대로 쓴다.
+ */
+export const DefectAnalysis = ({ filters, queriesEnabled = true }: DefectAnalysisProps) => {
+  const sourceAxisCode = filters.inspectionTypeCode;
   const [group, setGroup] = useState<DistributionGroup>('defectCode');
   /*
    * 불량 기록의 출처(현장 · 공정검사 · 출하검사 · 수리 · 클레임)에 수입검사가 없어 서버가 수입검사만 거르지 못한다 —
@@ -50,7 +41,7 @@ export const InsightTabs = ({
     filters,
     group,
     sourceAxisCode,
-    queriesEnabled && view === 'distribution' && !iqcOnly,
+    queriesEnabled && !iqcOnly,
   );
   const retry = (refetch: () => Promise<unknown>) => (
     <Button size="sm" variant="outlined" onClick={() => void refetch()}>
@@ -138,27 +129,22 @@ export const InsightTabs = ({
       )}
     </section>
   );
-  const tabs: TabItem[] = [
-    {
-      value: 'trend',
-      label: t.trend,
-      content:
-        queriesEnabled && view === 'trend' ? (
-          <TrendPanels filters={filters} enabled={queriesEnabled} />
-        ) : null,
-    },
-    {
-      value: 'distribution',
-      label: t.distribution,
-      content: queriesEnabled && view === 'distribution' ? distributionContent : null,
-    },
-  ];
   return (
-    <Tabs
-      aria-label={t.label}
-      items={tabs}
-      value={view}
-      onChange={(value) => setView(value as View)}
-    />
+    <div className="inspection-results-analysis-grid">
+      <section className="pane inspection-results-pane" aria-label={t.trend}>
+        <div className="po-board-list-head inspection-results-pane-head">
+          <h2 className="pane-title">{t.trend}</h2>
+          <AggregationBasis />
+          <RefreshStatus />
+        </div>
+        <TrendPanels filters={filters} enabled={queriesEnabled} />
+      </section>
+      <section className="pane inspection-results-pane" aria-label={t.distribution}>
+        <div className="po-board-list-head inspection-results-pane-head">
+          <h2 className="pane-title">{t.distribution}</h2>
+        </div>
+        {distributionContent}
+      </section>
+    </div>
   );
 };

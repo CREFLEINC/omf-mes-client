@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Chip, Dialog, SkeletonText, Tabs } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, SkeletonText, Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
@@ -33,17 +33,16 @@ const dateTime = (value: string): string => {
 const percent = (value: number): string =>
   new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 }).format(value);
 
-interface ResultDetailDialogProps {
+interface ResultDetailProps {
   inspectionResultId: number;
   labels: ResultLabels;
-  onClose: () => void;
 }
 
-export const ResultDetailDialog = ({
-  inspectionResultId,
-  labels,
-  onClose,
-}: ResultDetailDialogProps) => {
+/**
+ * 고른 검사 결과의 상세 — 목록 오른쪽 상세 창에 그린다(사용자 2026-12-07 개편 안 A · 종전에는 팝업).
+ * 짜임은 팝업 때 그대로: 머리(의뢰번호 · 품목) → 검사 결과 카드 → 불량 내역 → 부적합 처리 → 접힌 「검사 상세 및 이력」.
+ */
+export const ResultDetail = ({ inspectionResultId, labels }: ResultDetailProps) => {
   const detail = useInspectionResultDetail(inspectionResultId);
   const itemNames = useItemNames([detail.data?.itemId]);
   const itemName =
@@ -123,24 +122,7 @@ export const ResultDetailDialog = ({
         ] as const);
 
   return (
-    /*
-     * 시안 짜임(사용자 2026-11-02) — 오른쪽 위 닫기(X) 없이 꼬리말 [닫기]. 머리에 의뢰번호 · 품목 · 종합 판정,
-     * 수량 카드, 불량 내역, 부적합 처리를 펴 두고 나머지(기준 버전 · LOT · 공정 · 검사자 · 측정 결과 · 처리 이력 탭)는 접어 둔다.
-     */
-    <Dialog
-      className="dialog-icon-view"
-      open
-      size="lg"
-      title={t.title}
-      showCloseButton={false}
-      onClose={onClose}
-      /* 측정 결과는 「검사 상세 및 이력」 안의 표로 본다 — 따로 여는 단추 · 창은 두지 않는다(사용자 2026-11-02). */
-      footer={
-        <Button variant="outlined" onClick={onClose}>
-          {t.close}
-        </Button>
-      }
-    >
+    <div className="inspection-results-detail">
       {detail.isPending && <SkeletonText lines={3} />}
       {detail.isError && (
         <AlertBanner
@@ -301,6 +283,6 @@ export const ResultDetailDialog = ({
           />
         </details>
       )}
-    </Dialog>
+    </div>
   );
 };
