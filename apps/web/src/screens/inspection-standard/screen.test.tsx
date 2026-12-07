@@ -3736,6 +3736,10 @@ describe('InspectionStandardScreen — 기준 복사', () => {
     const search = new URLSearchParams(router?.state.location.search);
     expect(search.get('plan')).toBe('3009');
     expect(search.get('ver')).toBe('4009');
+
+    /* 복사가 끝나면 다음 「+ 기준」은 새로 만들기로 연다 — 복사 모드가 남으면 원본을 고르기 전까지 저장이 막힌다. */
+    await user.click(screen.getByRole('button', { name: t.actions.addPlanTarget }));
+    expect(await screen.findByRole('dialog', { name: t.detail.createTitle })).toBeInTheDocument();
   });
 
   it('원본을 고르기 전에는 「기준 추가」가 눌리지 않고, 새로 만들기로 돌리면 빈 폼이다', async () => {

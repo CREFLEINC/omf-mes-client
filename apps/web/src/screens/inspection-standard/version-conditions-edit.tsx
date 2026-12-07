@@ -20,6 +20,8 @@ const SAMPLE_BY_UNIT = 'SAMPLE_BY_UNIT';
 
 export interface VersionConditionEditArgs {
   values: VersionFormValues;
+  /** 저장된 값 — 시료 n 을 비우면 처음 방식 · 비율로 되돌린다. */
+  baseline: VersionFormValues;
   onChange: (patch: Partial<VersionFormValues>) => void;
   fieldErrors: Record<string, string>;
   /** AQL 은 IQC 기준에서만 쓴다(omf-all-around#264). */
@@ -52,6 +54,7 @@ const invalidBox = (base: string, error: string | undefined): string =>
  */
 export const versionConditionEditCells = ({
   values,
+  baseline,
   onChange,
   fieldErrors,
   showAql,
@@ -62,7 +65,10 @@ export const versionConditionEditCells = ({
   const isAql = values.samplingMethodCode === AQL_SAMPLING;
   const errorLines = [
     ...CONDITION_FIELDS.filter((field) => field in fieldErrors),
-    ...Object.keys(fieldErrors).filter((field) => !CONDITION_FIELDS.includes(field)),
+    /* 지시문 오류는 지시문 칸이 알린다 — 여기서 되풀이하지 않는다. */
+    ...Object.keys(fieldErrors).filter(
+      (field) => !CONDITION_FIELDS.includes(field) && field !== 'guideText',
+    ),
   ].map((field) => {
     const message = fieldErrors[field] ?? '';
     /* 대부분의 문구는 칸 이름을 품고 있다 — 「필수 입력 항목입니다」만 어느 칸인지 앞에 붙인다. */
@@ -73,15 +79,20 @@ export const versionConditionEditCells = ({
 
   const isFull = values.samplingMethodCode === FULL_INSPECTION;
   /*
-   * 시료 n — 치면 샘플 수량(비율은 비운다 · 둘 중 하나만), 전수검사였으면 제품 단위 샘플링으로. 비우면 전수검사로 돌아간다.
-   * 검사 방식 칸은 뺐으므로(2026-12-07) 방식은 n 이 있느냐로 정한다.
+   * 시료 n — 치면 샘플 수량(비율은 비운다 · 둘 중 하나만), 전수검사였으면 제품 단위 샘플링으로. 검사 방식 칸은 뺐으므로(2026-12-07)
+   * 방식은 n 이 있느냐로 정한다. 비우면 저장된 비율 · 방식으로 되돌리고(비율 판이었으면 비율이 살아난다), 비율도 없던 판이면 전수.
+   * 숫자 칸은 「-」 같은 쓰다 만 글도 빈 값으로 알리므로 비울 때 바뀐 것을 잃지 않게 저장된 값에서 되살린다.
    */
   const changeSampleQty = (text: string) => {
     const value = text.trim();
     if (value === '') {
       onChange({
         samplingQty: '',
-        ...(values.samplingRatio === '' ? { samplingMethodCode: FULL_INSPECTION } : {}),
+        samplingRatio: baseline.samplingRatio,
+        samplingMethodCode:
+          baseline.samplingRatio !== '' || baseline.samplingQty === ''
+            ? baseline.samplingMethodCode
+            : FULL_INSPECTION,
       });
       return;
     }

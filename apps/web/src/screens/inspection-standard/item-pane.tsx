@@ -57,6 +57,8 @@ export interface InlineEdit {
   baseline: readonly ItemDraft[];
   /** 줄의 검증 오류(칸 이름 → 문구). 임시 저장을 눌러 걸렸을 때만 빨갛게 보인다. */
   errorsOf: (draft: ItemDraft) => Record<string, string>;
+  /** 줄의 경고(칸 이름 → 문구) — 저장을 막지 않는다. 늘 보인다(기준값이 한계 밖 · 계약 A-9 ⓑ). */
+  warningsOf?: (draft: ItemDraft) => Record<string, string>;
   showErrors: boolean;
   onChange: (draftId: string, patch: Partial<ItemDraft>) => void;
   /** 줄의 선택 칸 목록 — 「사용 중인 것 + 그 줄의 값」. 목록을 고르는 규칙은 화면이 갖는다. */
@@ -324,8 +326,10 @@ export const ItemPane = ({
             inlineEdit.showErrors ? inlineEdit.errorsOf(row) : {};
           const isNumeric = (row: ItemDraft): boolean =>
             row.dataTypeCode === '' || row.dataTypeCode === NUMERIC_DATA_TYPE;
-          const box = (changed: boolean, error: string | undefined): string =>
-            `inspection-standard-cell-input${error !== undefined ? ' is-invalid' : changed ? ' is-changed' : ''}`;
+          const box = (changed: boolean, error: string | undefined, warning?: string): string =>
+            `inspection-standard-cell-input${error !== undefined ? ' is-invalid' : warning !== undefined ? ' is-warning' : changed ? ' is-changed' : ''}`;
+          const warningsOf = (row: ItemDraft): Record<string, string> =>
+            inlineEdit.warningsOf?.(row) ?? {};
           const input = (
             row: ItemDraft,
             rowIndex: number,
@@ -340,15 +344,16 @@ export const ItemPane = ({
             numeric = false,
           ) => {
             const error = errorsOf(row)[field];
+            const warning = warningsOf(row)[field];
             return (
               <TextField
                 size="sm"
                 aria-label={ti.cellLabel(rowIndex + 1, header)}
                 aria-invalid={error !== undefined || undefined}
-                title={error}
+                title={error ?? warning}
                 inputMode={numeric ? 'decimal' : undefined}
                 value={row[field]}
-                containerClassName={box(isChanged(row, field), error)}
+                containerClassName={box(isChanged(row, field), error, warning)}
                 onChange={(event) =>
                   inlineEdit.onChange(
                     row.draftId,

@@ -68,7 +68,7 @@ import {
   toItemsPayload,
 } from './item-order';
 import { ItemPane, tolMinusOf, tolPlusOf } from './item-pane';
-import { hasInvalidItemDraft, validateItemDraft } from './item-validation';
+import { hasInvalidItemDraft, validateItemDraft, warnItemDraft } from './item-validation';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { toPageView } from './pagination';
 import { PlanActionBanner } from './plan-action-banner';
@@ -263,7 +263,7 @@ const withPairedFields = (changed: string[]): string[] => [
 /** 「기준 추가」 창을 미리 채워 여는 주소 키 — 부품 IQC 화면의 「검사기준 설정」이 쓴다(#225). */
 const NEW_PLAN_TYPE_KEY = 'new';
 const NEW_PLAN_ITEM_KEY = 'newItem';
-/** 다른 화면이 「검사 기준 수정」으로 보낸 주소(`?plan=…&edit=1`) — 그 기준의 운영 조건 [수정]을 바로 연다(2026-12-07, 종전 기본 정보 수정 창). */
+/** 다른 화면이 「검사 기준 수정」으로 보낸 주소(`?plan=…&edit=1`) — 고른 버전이 작성중이면 버전 [수정]을 바로 연다(2026-12-07, 종전 기본 정보 수정 창). */
 const EDIT_PLAN_KEY = 'edit';
 
 /**
@@ -307,6 +307,10 @@ export const InspectionStandardScreen = () => {
   /* 「기본 정보 수정」 창 · 버전 내용 탭(검사 항목 / 버전 설정 / 이력) — omf-all-around#196. */
   /* 기준 저장(검사 수준 · 기본 생략)이 임시 저장의 한 갈래면 알림을 그쪽 하나로 — 이 저장은 알리지 않는다. */
   const planSaveSilent = useRef(false);
+  /* `?edit=1` 로 들어왔으면 버전 상세가 온 뒤 [수정]을 연다. */
+  const pendingEdit = useRef(false);
+  /* 「+ 기준」 창을 연 첫 값(다른 화면이 정한 유형 · 품목) — 「새로 만들기」로 돌아오면 이 값으로. */
+  const createSeed = useRef<PlanFormValues | null>(null);
   /* 「버전 목록」 창 — 목록에서 기준을 고르면 바로 열어 버전을 고르게 한다(사용자 지시 · #196). */
   const [isVersionListOpen, setIsVersionListOpen] = useState(false);
   /* 「버전 비교」 창(#196) — 두 버전을 불러 화면이 견준다. */
@@ -603,6 +607,8 @@ export const InspectionStandardScreen = () => {
       setCreateValues(null);
       setCreateFieldErrors({});
       setCopySource(null);
+      /* 다음 「+ 기준」은 새로 만들기로 연다 — 복사 모드가 남으면 원본을 고르기 전까지 저장이 막힌다. */
+      setCreateMode('new');
       /* 새로 만든 작성중 버전까지 바로 연다(#255 사용자 지시). */
       const next = new URLSearchParams(searchParams);
       next.set('plan', String(copied.inspectionPlanId));
@@ -1053,17 +1059,20 @@ export const InspectionStandardScreen = () => {
    * 버전 설정 · 지시문을 한 요청(버전 수정 · If-Match)으로 저장하고 이어서 `after` 를 한다. 바뀐 것이 없으면 바로 이어 간다.
    * 항목 저장은 버전 상세를 다시 읽어 고친 버전 값을 서버 값으로 되돌리므로 버전을 먼저 끝낸다(종전에는 그래서 항목 저장을 막았다).
    */
+  /* 검사 방식 · 비율 칸은 수정 모드에 없다(사용자 지시 2026-12-07) — 고칠 수 없는 칸의 오류로 저장을 막지 않는다. */
+  const editableVersionErrors = (values: VersionFormValues): Record<string, string> =>
+    Object.fromEntries(
+      Object.entries(validateVersionForm(values)).filter(
+        ([field]) => !HIDDEN_CONDITION_FIELDS.includes(field),
+      ),
+    );
+
   const saveVersionThen = (after: () => void, announce: boolean) => {
     if (versionFormState === null || (!isVersionDirty && guideDraft === null)) {
       after();
       return;
     }
-    /* 검사 방식 · 샘플 칸은 수정 모드에 없다(사용자 지시 2026-12-07) — 고칠 수 없는 칸의 오류로 저장을 막지 않는다. */
-    const errors = Object.fromEntries(
-      Object.entries(validateVersionForm(versionFormState.values)).filter(
-        ([field]) => !HIDDEN_CONDITION_FIELDS.includes(field),
-      ),
-    );
+    const errors = editableVersionErrors(versionFormState.values);
     setVersionFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setExitAfterSave(false);
@@ -1084,6 +1093,17 @@ export const InspectionStandardScreen = () => {
     if (hasInvalidItemDraft(itemDrafts) || (guideDraft ?? '').trim().length > GUIDE_TEXT_MAX) {
       setShowItemErrors(true);
       return;
+    }
+    /*
+     * 버전 칸 검사를 먼저 — 걸리면 아무것도 보내지 않는다. 기준(RoHS · 기본 생략 · 검사 수준)만 먼저 저장되고 버전이 막히는
+     * 반쪽 저장을 막는다.
+     */
+    if (versionFormState !== null && (isVersionDirty || guideDraft !== null)) {
+      const versionErrors = editableVersionErrors(versionFormState.values);
+      if (Object.keys(versionErrors).length > 0) {
+        setVersionFieldErrors(versionErrors);
+        return;
+      }
     }
     setShowItemErrors(false);
     setExitAfterSave(true);
@@ -1155,6 +1175,9 @@ export const InspectionStandardScreen = () => {
     setPlanFieldErrors({});
     setCreateFieldErrors({});
     setCreateValues(null);
+    setCreateMode('new');
+    setCopySource(null);
+    createSeed.current = null;
     setLevelDraft(null);
     resetVersionEditing();
   };
@@ -1173,11 +1196,14 @@ export const InspectionStandardScreen = () => {
     setSearchParams(next, { replace: true });
     if (!INSPECTION_TYPE_OPTIONS.some((option) => option.value === newType)) return;
     resetPlanEditing();
-    setCreateValues({
+    const seeded = {
       ...emptyPlanFormValues(),
       inspectionTypeCode: newType,
       itemId: /^\d+$/.test(newItem) ? newItem : '',
-    });
+    };
+    /* 「새로 만들기」로 돌아와도 이 값으로 — 복사를 눌렀다 돌아오면 정해진 유형 · 품목이 사라졌다. */
+    createSeed.current = seeded;
+    setCreateValues(seeded);
   }, [searchParams]);
 
   /* 한 번 열면 그 키를 주소에서 지운다 — 새로고침에 다시 뜨지 않게. 창은 상세를 받은 뒤 그 안에서 선다. */
@@ -1186,8 +1212,18 @@ export const InspectionStandardScreen = () => {
     const next = new URLSearchParams(searchParams);
     next.delete(EDIT_PLAN_KEY);
     setSearchParams(next, { replace: true });
-    /* 라우팅 화면 「검사 기준 수정」 — 따로 여는 수정 창이 없다(2026-12-07). 기본 생략 · 검사 수준은 버전 [수정]에서 고친다. */
+    /*
+     * 라우팅 화면 「검사 기준 수정」 — 기본 생략 · 검사 수준은 버전 [수정]에서 고친다(2026-12-07). 고른 버전이 작성중이면 그 [수정]을
+     * 연다. 확정 버전뿐이면 읽기로 둔다(고칠 버전이 없다).
+     */
+    pendingEdit.current = true;
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!pendingEdit.current || versionStatus === null || versionFormState === null) return;
+    pendingEdit.current = false;
+    if (versionStatus.isEditable && versionCreateValues === null) void startEditing();
+  }, [versionStatus, versionFormState, versionCreateValues]);
 
   /**
    * 임시 저장하지 않은 편집(검사 항목 · 도면 · 버전 설정)을 두고 다른 기준 · 버전 · 조건으로 옮기거나 다른 화면으로 가면 먼저 묻는다(사용자 지시 · #227).
@@ -1485,15 +1521,14 @@ export const InspectionStandardScreen = () => {
     );
   };
 
+  /*
+   * 기준 저장 — 버전 [수정]의 운영 조건(RoHS · 기본 생략 · 검사 수준)만 바뀐다. 유형 · 품목 · 기준명 · 기준코드는 화면에서 고칠 수
+   * 없으므로(2026-12-07) 그 칸 검사로 막지 않는다 — 품목이 빈 옛 기준도 기본 생략 · RoHS 를 저장할 수 있게.
+   */
   const handleSavePlan = () => {
     if (formState === null) return;
 
-    const errors = validatePlanForm(formState.values);
-    setPlanFieldErrors(errors);
-
-    // 화면에서 잡히는 오류는 서버로 보내지 않는다.
-    if (Object.keys(errors).length > 0) return;
-
+    setPlanFieldErrors({});
     planWrite.write({
       values: formState.values,
       level: isLevelDirty
@@ -1805,11 +1840,7 @@ export const InspectionStandardScreen = () => {
             <Button
               variant="outlined"
               leadingIcon={<Icon name="edit" size={18} />}
-              onClick={() => {
-                /* 기준 상세를 다시 받는다 — 라우팅 화면 「검사 관리」 저장이 기본 생략을 바꿀 수 있어 옛 잠금 토큰으로 막히지 않게. */
-                void planDetail.refetch();
-                setIsEditing(true);
-              }}
+              onClick={() => void startEditing()}
             >
               {t.editMode.start}
             </Button>
@@ -1866,6 +1897,7 @@ export const InspectionStandardScreen = () => {
       setCreateMode('new');
       setCopySource(null);
       setSheetBasics(null);
+      createSeed.current = null;
     };
 
     /* 등록 방식을 바꾸면 폼을 새로 — 복사로 채운 값이 새로 만들기에 남지 않게. */
@@ -1876,7 +1908,7 @@ export const InspectionStandardScreen = () => {
       setSheetBasics(null);
       setCopySource(null);
       setCreateMode(mode);
-      setCreateValues(emptyPlanFormValues());
+      setCreateValues(createSeed.current ?? emptyPlanFormValues());
     };
 
     /* 원본 기준을 고르면 그 값으로 폼을 채운다 — 기준 코드는 유일해야 하고 품목 · 라우팅은 새로 고르므로 비운다(#255). */
@@ -2205,6 +2237,7 @@ export const InspectionStandardScreen = () => {
       versionReady && isEditing
         ? versionConditionEditCells({
             values: versionFormState.values,
+            baseline: versionFormState.baseline,
             onChange: handleChangeVersionValues,
             fieldErrors: { ...guideWrite.fieldErrors, ...versionFieldErrors },
             showAql,
@@ -2216,10 +2249,20 @@ export const InspectionStandardScreen = () => {
         : versionReady
           ? versionSummaryCells(versionFormState.baseline)
           : [];
+    /* 「필수 입력 항목입니다」처럼 칸 이름이 없는 문구는 어느 칸인지 앞에 붙인다. */
+    const planFieldLabels: Record<string, string> = {
+      inspectionLevelCode: t.itemLevel.label,
+      inspectionLevelReason: t.itemLevel.reason,
+      defaultSkip: t.detail.defaultSkipLabel,
+      rohsFlag: t.detail.rohsLabel,
+    };
     const planErrorLines = isEditing
       ? Object.entries({ ...planWrite.fieldErrors, ...planFieldErrors }).map(([key, text]) => ({
           key,
-          text,
+          text:
+            text === t.validation.required && planFieldLabels[key] !== undefined
+              ? `${planFieldLabels[key]} — ${text}`
+              : text,
         }))
       : [];
 
@@ -2355,6 +2398,15 @@ export const InspectionStandardScreen = () => {
    * 수정 모드 [취소] — 고친 것을 모두 버리고 읽기로 돌아간다(검사 조건 · 지시문 · 항목 · 도면). 보이지 않는 미저장 편집이 남으면
    * 확정 · 신규 버전 발행이 이유 모르게 막힌다.
    */
+  /*
+   * 버전 [수정] — 기준 상세를 다시 받은 뒤 연다. 라우팅 화면 「검사 관리」 저장이 기본 생략을 바꿀 수 있어 옛 잠금 토큰으로 막히지
+   * 않게, 그리고 받는 도중 고친 RoHS · 기본 생략이 새로 온 상세로 덮이지 않게(먼저 받고 연다).
+   */
+  const startEditing = async (): Promise<void> => {
+    await planDetail.refetch();
+    setIsEditing(true);
+  };
+
   const cancelEditing = (): void => {
     guideWrite.reset();
     itemsWrite.reset();
@@ -2365,7 +2417,7 @@ export const InspectionStandardScreen = () => {
     drawingDraft.reset();
     setShowItemErrors(false);
     setExitAfterSave(false);
-    /* 운영 조건의 검사 수준 · 기본 생략도 버린다. */
+    /* 운영 조건의 검사 수준 · 기본 생략 · RoHS 도 버린다. */
     setLevelDraft(null);
     planWrite.reset();
     setPlanFieldErrors({});
@@ -2562,6 +2614,8 @@ export const InspectionStandardScreen = () => {
                 baseline: itemDraftState.baseline,
                 showErrors: showItemErrors,
                 errorsOf: (draft: ItemDraft) => validateItemDraft(draft, itemDrafts),
+                /* 기준값이 하한 · 상한 밖이면 경고만 — 저장은 막지 않는다(계약 A-9 ⓑ). */
+                warningsOf: warnItemDraft,
                 onChange: (draftId: string, patch: Partial<ItemDraft>) =>
                   changeItemDrafts((drafts) =>
                     drafts.map((draft) =>

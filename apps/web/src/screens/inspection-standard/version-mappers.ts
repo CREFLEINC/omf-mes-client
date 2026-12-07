@@ -50,7 +50,8 @@ export const emptyVersionFormValues = (): VersionFormValues => ({
   acceptanceNumber: '0',
   rejectionNumber: '',
   guideText: '',
-  inspectionMethodText: '',
+  /* 첫 버전 등록 창에는 이 칸이 없다 — null 이면 본문에서 빠져 마이그레이션 전 서버에도 그대로 간다. */
+  inspectionMethodText: null,
 });
 
 /**
