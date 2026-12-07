@@ -12,6 +12,7 @@ import {
   type ForwardedRef,
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -484,6 +485,10 @@ const SearchFrame = ({
     if (open) firstVersion.current = listVersion;
   }, [open]);
 
+  const focusWithoutScroll = useCallback((input: HTMLInputElement | null) => {
+    input?.focus({ preventScroll: true });
+  }, []);
+
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (!FORWARDED_KEYS.has(event.key)) return;
     if (event.key !== 'Tab') event.preventDefault();
@@ -497,7 +502,11 @@ const SearchFrame = ({
         createPortal(
           <>
             <input
-              autoFocus
+              /*
+               * 열자마자 검색칸에 커서를 두되 화면은 굴리지 않는다(omf-all-around#454) — 화면 오른쪽 끝의 선택 칸은 목록이
+               * 화면 밖으로 조금 넘쳐, 그냥 커서를 두면 브라우저가 감싼 표를 옆으로 밀고 그 움직임에 목록이 바로 닫혔다.
+               */
+              ref={focusWithoutScroll}
               type="search"
               className="select-search-input"
               aria-label={messages.common.selectSearch}

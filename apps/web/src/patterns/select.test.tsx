@@ -54,6 +54,22 @@ describe('Select — 선택지가 많으면 검색창', () => {
     ).toBeInTheDocument();
   });
 
+  it('검색창에 초점을 줄 때 화면을 굴리지 않는다 — 굴리면 움직임에 목록이 바로 닫힌다(omf-all-around#454)', async () => {
+    const user = userEvent.setup();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    render(<Harness />);
+
+    await user.click(screen.getByRole('combobox', { name: '합성 칸' }));
+    const search = await screen.findByRole('searchbox', { name: messages.common.selectSearch });
+
+    expect(search).toHaveFocus();
+    expect(focus.mock.contexts.filter((element) => element === search).length).toBeGreaterThan(0);
+    focus.mock.calls.forEach((args, index) => {
+      if (focus.mock.contexts[index] === search) expect(args[0]).toEqual({ preventScroll: true });
+    });
+    focus.mockRestore();
+  });
+
   it('5개를 넘으면 목록 맨 위 검색창에 초점이 가고, 쳐서 거른 줄을 클릭해 고른다', async () => {
     const user = userEvent.setup();
     render(<Harness />);
