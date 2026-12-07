@@ -108,6 +108,18 @@ describe('checkRow — 서버 전기 검사와 같은 규칙', () => {
     expect(checkRow(held, '-80', true).error).toBeNull();
   });
 
+  it('실사 차이 줄은 보류(IQC 대기 등)보다 적게 남겨도 된다 — 예약 · 피킹은 그대로 막는다(omf-all-around#451)', () => {
+    /* A: 보유 490 전부 IQC 보류 → 실사 488. */
+    const heldLot = row({ onHand: 490, blocked: 490, countLineId: 7 });
+    expect(checkRow(heldLot, '-2', true).error).toBeNull();
+    /* 손으로 넣는 줄은 종전대로 막는다. */
+    expect(checkRow({ ...heldLot, countLineId: null }, '-2', true).error).toBe(t.errors.belowProtected);
+    /* 예약 · 피킹은 실사 줄이어도 막는다(서버도 막는다). */
+    expect(checkRow(row({ onHand: 100, reserved: 99, countLineId: 7 }), '-2', true).error).toBe(
+      t.errors.belowProtected,
+    );
+  });
+
   it('보호 수량보다 적은 잔액은 늘려도 그 수량에 못 미치면 오류다 — 부호와 관계없다', () => {
     expect(checkRow(row({ onHand: 5, reserved: 10 }), '2', true).error).toBe(
       t.errors.belowProtected,
