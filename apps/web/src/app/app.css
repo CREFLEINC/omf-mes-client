@@ -1538,8 +1538,13 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 /* 지시문 본문 — 적은 줄바꿈 그대로(#252). */
+/* 검사 지시문(읽기) — 옅은 파랑 상자(사용자 결정 2026-12-07 안 B). 수정 모드 입력 칸은 흰 바탕 그대로. */
 .inspection-standard-guide-text {
   margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--semantic-info) 25%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--semantic-info-container);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
