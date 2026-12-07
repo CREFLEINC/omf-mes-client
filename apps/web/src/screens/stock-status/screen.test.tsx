@@ -2537,7 +2537,8 @@ describe('StockStatusScreen — 이력 쪽과 고른 거래', () => {
     expect(
       screen.queryByRole('status', { name: t.loading.transactionLines }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(t.history.empty.noSelectionTitle)).toBeInTheDocument();
+    /* 조회 전이라 목록이 비었다 — 고를 거래가 없으니 아랫단 안내도 두지 않는다(omf-all-around#451). */
+    expect(screen.queryByText(t.history.empty.noSelectionTitle)).toBeNull();
     /* 주소는 고쳐 쓰지 않는다 — 기간을 채우면 그 선택이 되살아난다. */
     expect(currentLocation()).toContain('tx=2026-08-06%3A9901');
   });
