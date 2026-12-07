@@ -82,12 +82,7 @@ import {
 } from './import-dialog';
 import { ItemLevelHistoryTable } from '../inspection-level/history-table';
 import { inspectionLevelKeys, useItemInspectionLevel } from '../inspection-level/queries';
-import {
-  ConditionEditButton,
-  type LevelDraft,
-  OperatingConditions,
-  planConditionCells,
-} from './operating-conditions';
+import { type LevelDraft, OperatingConditions, planConditionCells } from './operating-conditions';
 import { PlanDetailHead } from './plan-detail-head';
 import { PlanFilterBar } from './plan-filter-bar';
 import type { TemplateBasics } from '../inspection-sheet-template/basic-dialog';
@@ -314,8 +309,8 @@ export const InspectionStandardScreen = () => {
     layout: layout.control,
   };
   /* 「기본 정보 수정」 창 · 버전 내용 탭(검사 항목 / 버전 설정 / 이력) — omf-all-around#196. */
-  /* 운영 조건 [수정] 중 — 검사 수준 · 기본 생략을 고친다(사용자 결정 2026-12-07). 종전 「기본 정보 수정」 창은 걷었다. */
-  const [isConditionEditing, setIsConditionEditing] = useState(false);
+  /* 기준 저장(검사 수준 · 기본 생략)이 임시 저장의 한 갈래면 알림을 그쪽 하나로 — 이 저장은 알리지 않는다. */
+  const planSaveSilent = useRef(false);
   /* 「버전 목록」 창 — 목록에서 기준을 고르면 바로 열어 버전을 고르게 한다(사용자 지시 · #196). */
   const [isVersionListOpen, setIsVersionListOpen] = useState(false);
   /* 「버전 비교」 창(#196) — 두 버전을 불러 화면이 견준다. */
@@ -545,9 +540,9 @@ export const InspectionStandardScreen = () => {
       setLevelDraft(null);
       const next = planToFormValues(saved);
       setFormState((prev) => (prev === null ? prev : { ...prev, baseline: next, values: next }));
-      /* 저장하면 운영 조건 [수정]을 닫는다. */
-      setIsConditionEditing(false);
-      toast.show({ variant: 'success', description: messages.common.saved });
+      if (!planSaveSilent.current)
+        toast.show({ variant: 'success', description: messages.common.saved });
+      planSaveSilent.current = false;
     },
   });
 
@@ -561,7 +556,7 @@ export const InspectionStandardScreen = () => {
     formState.values.itemId !== ''
       ? Number(formState.values.itemId)
       : null;
-  const currentLevel = useItemInspectionLevel(isConditionEditing ? levelItemId : null);
+  const currentLevel = useItemInspectionLevel(isEditing ? levelItemId : null);
   const [levelDraft, setLevelDraft] = useState<LevelDraft | null>(null);
   /* 고른 뒤 품목을 바꾸면 고른 수준은 그 품목 것이 아니다 — 견주지 않는다. */
   const activeLevelDraft =
@@ -1099,6 +1094,14 @@ export const InspectionStandardScreen = () => {
     const itemsDirty = isItemsDirty;
     const drawingsDirty = drawingDraft.isDirty;
     const drafts = itemDrafts;
+    /*
+     * 운영 조건의 기준 단위 값(검사 수준 · 기본 생략)은 기준 수정 요청으로 — 버전 · 항목과 다른 자원이라 따로 보낸다(사용자 결정
+     * 2026-12-07 「운영 조건 수정 단추 제거」). 다른 저장이 이어지면 알림은 그쪽 하나로.
+     */
+    if (isPlanDirty || isLevelDirty) {
+      planSaveSilent.current = isVersionDirty || guideDraft !== null || itemsDirty || drawingsDirty;
+      handleSavePlan();
+    }
     saveVersionThen(
       () => {
         if (itemsDirty) itemsWrite.write(drafts);
@@ -1109,9 +1112,19 @@ export const InspectionStandardScreen = () => {
     );
   };
 
-  const isEditDirty = isVersionDirty || guideDraft !== null || isItemsDirty || drawingDraft.isDirty;
-  const isEditSaving = guideWrite.isSaving || itemsWrite.isSaving || drawingDraft.isSaving;
+  const isEditDirty =
+    isVersionDirty ||
+    guideDraft !== null ||
+    isItemsDirty ||
+    drawingDraft.isDirty ||
+    isPlanDirty ||
+    isLevelDirty;
+  const isEditSaving =
+    guideWrite.isSaving || itemsWrite.isSaving || drawingDraft.isSaving || planWrite.isSaving;
   const hasEditError =
+    planWrite.error !== null ||
+    Object.keys(planWrite.fieldErrors).length > 0 ||
+    Object.keys(planFieldErrors).length > 0 ||
     guideWrite.error !== null ||
     Object.keys(guideWrite.fieldErrors).length > 0 ||
     itemsWrite.error !== null ||
@@ -1146,8 +1159,6 @@ export const InspectionStandardScreen = () => {
     setPlanFieldErrors({});
     setCreateFieldErrors({});
     setCreateValues(null);
-    /* 운영 조건 [수정]도 닫는다 — 다른 기준으로 옮기면 그 기준은 읽기로 연다. */
-    setIsConditionEditing(false);
     setLevelDraft(null);
     resetVersionEditing();
   };
@@ -1179,8 +1190,7 @@ export const InspectionStandardScreen = () => {
     const next = new URLSearchParams(searchParams);
     next.delete(EDIT_PLAN_KEY);
     setSearchParams(next, { replace: true });
-    /* 라우팅 화면 「검사 기준 수정」 — 이제 고칠 수 있는 것은 운영 조건(기본 생략 · 검사 수준)뿐이라 그 [수정]을 연다. */
-    if (selectedPlanId !== null) setIsConditionEditing(true);
+    /* 라우팅 화면 「검사 기준 수정」 — 따로 여는 수정 창이 없다(2026-12-07). 기본 생략 · 검사 수준은 버전 [수정]에서 고친다. */
   }, [searchParams]);
 
   /**
@@ -1648,6 +1658,8 @@ export const InspectionStandardScreen = () => {
     ).length;
     if (guideDraft !== null) count += 1;
     if (drawingDraft.isDirty) count += 1;
+    if (isPlanDirty) count += 1;
+    if (isLevelDirty) count += 1;
     return count === 0 && isEditDirty ? 1 : count;
   })();
 
@@ -1788,10 +1800,7 @@ export const InspectionStandardScreen = () => {
       onListOpenChange={setIsVersionListOpen}
       /* [수정] — 작성중 버전에서만(사용자 결정 2026-12-07 시안 B). 수정 중이면 그 자리에 「수정 중」 라벨. */
       versionActions={
-        /* 운영 조건을 고치는 중이면 두지 않는다 — 두 수정이 겹치지 않게. */
-        versionStatus?.isEditable === true &&
-        versionCreateValues === null &&
-        !isConditionEditing ? (
+        versionStatus?.isEditable === true && versionCreateValues === null ? (
           isEditing ? (
             <Chip variant="status" size="sm" status="warning">
               {t.editMode.editing}
@@ -1800,7 +1809,11 @@ export const InspectionStandardScreen = () => {
             <Button
               variant="outlined"
               leadingIcon={<Icon name="edit" size={18} />}
-              onClick={() => setIsEditing(true)}
+              onClick={() => {
+                /* 기준 상세를 다시 받는다 — 라우팅 화면 「검사 관리」 저장이 기본 생략을 바꿀 수 있어 옛 잠금 토큰으로 막히지 않게. */
+                void planDetail.refetch();
+                setIsEditing(true);
+              }}
             >
               {t.editMode.start}
             </Button>
@@ -2128,24 +2141,15 @@ export const InspectionStandardScreen = () => {
    * 카드의 버전 아래 내용 — 첫 버전 등록 폼 / 고르기 전 안내 / 고른 버전의 요약과 탭(#196).
    * 버전 상세를 못 받았거나 받는 중이면 종전 버전 정보 칸이 그 상태를 낸다.
    */
-  /* 운영 조건 [취소] — 고친 값을 버린다. 보이지 않는 미저장 편집이 남으면 신규 버전 발행이 이유 모르게 막힌다. */
-  const cancelConditionEdit = (): void => {
-    setLevelDraft(null);
-    planWrite.reset();
-    setPlanFieldErrors({});
-    setFormState((prev) => (prev === null ? prev : { ...prev, values: prev.baseline }));
-    setIsConditionEditing(false);
-  };
-
   /**
    * 「운영 조건」(사용자 결정 2026-12-07) — 첫 줄은 기준 단위(검사 수준 · 기본 생략 · 사용 유무), 다음 줄은 고른 버전의 판정 수 · AQL.
-   * 기준 단위 값은 제목 줄 [수정]으로 버전 상태와 상관없이 고치고, 버전 값은 버전 띠 [수정](작성중 버전)으로 고친다.
+   * 둘 다 버전 띠 [수정](작성중 버전)에서 고치고 [임시 저장]이 함께 저장한다 — 운영 조건 제목 줄 [수정]은 걷었다(사용자 지시 2026-12-07).
    */
   const renderOperatingConditions = (): ReactNode => {
     if (planDetail.data === undefined || formState === null) return null;
     const plan = planDetail.data.inspectionPlan;
     const showAql = plan.inspectionTypeCode === 'IQC';
-    const busy = isEditing || isConditionEditing;
+    const busy = isEditing;
     const planCells = planConditionCells({
       levelItemId: plan.inspectionTypeCode === 'IQC' && plan.itemId != null ? plan.itemId : null,
       onLevelHistory: () => setIsLevelHistoryOpen(true),
@@ -2166,7 +2170,7 @@ export const InspectionStandardScreen = () => {
             },
           }),
       isTogglingActive: deactivateWrite.isSaving || activateWrite.isSaving,
-      ...(isConditionEditing
+      ...(isEditing
         ? {
             edit: {
               level:
@@ -2214,7 +2218,7 @@ export const InspectionStandardScreen = () => {
         : versionReady
           ? versionSummaryCells(versionFormState.baseline, showAql)
           : [];
-    const planErrorLines = isConditionEditing
+    const planErrorLines = isEditing
       ? Object.entries({ ...planWrite.fieldErrors, ...planFieldErrors }).map(([key, text]) => ({
           key,
           text,
@@ -2226,42 +2230,12 @@ export const InspectionStandardScreen = () => {
         cells={[...planCells, ...versionCells]}
         isEditing={busy}
         {...(isEditing ? { ariaLabel: t.panes.versionForm } : {})}
-        headAction={
-          isConditionEditing ? (
-            <span className="inspection-standard-condition-actions">
-              <Button
-                variant="outlined"
-                size="sm"
-                disabled={planWrite.isSaving}
-                onClick={cancelConditionEdit}
-              >
-                {messages.common.cancel}
-              </Button>
-              <Button
-                size="sm"
-                loading={planWrite.isSaving}
-                disabled={planWrite.isSaving || !(isPlanDirty || isLevelDirty)}
-                onClick={handleSavePlan}
-              >
-                {messages.common.save}
-              </Button>
-            </span>
-          ) : isEditing ? undefined : (
-            <ConditionEditButton
-              onClick={() => {
-                /* 열 때 상세를 다시 받는다 — 라우팅 화면의 「검사 관리」 저장이 기본 생략을 바꿀 수 있어 옛 잠금 토큰으로 막히지 않게. */
-                void planDetail.refetch();
-                setIsConditionEditing(true);
-              }}
-            />
-          )
-        }
         banner={
           <>
             {isEditing && (
               <PlanActionBanner error={guideWrite.error} onReload={handleReloadVersionDetail} />
             )}
-            {isConditionEditing && (
+            {isEditing && (
               <SaveErrorBanner error={planWrite.error} onReload={handleReloadPlanDetail} />
             )}
           </>
@@ -2393,6 +2367,11 @@ export const InspectionStandardScreen = () => {
     drawingDraft.reset();
     setShowItemErrors(false);
     setExitAfterSave(false);
+    /* 운영 조건의 검사 수준 · 기본 생략도 버린다. */
+    setLevelDraft(null);
+    planWrite.reset();
+    setPlanFieldErrors({});
+    setFormState((prev) => (prev === null ? prev : { ...prev, values: prev.baseline }));
     setIsEditing(false);
   };
 
@@ -2600,7 +2579,6 @@ export const InspectionStandardScreen = () => {
                       label: option.label.split(' · ')[0] ?? option.label,
                     })),
                   method: (value: string) => optionsFor(inspectionMethodOptions, value),
-                  equipment: (value: string) => optionsFor(equipmentOptions, value),
                 },
               },
             }

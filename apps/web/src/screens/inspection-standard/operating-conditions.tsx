@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Icon, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, TextField } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
@@ -35,7 +35,7 @@ export interface PlanConditionArgs {
   /** 사용 유무 칸 안 「사용 중지」 · 「다시 사용」(안 S2). 고치는 중이면 넘기지 않는다 — 단추가 서지 않는다. */
   onToggleActive?: () => void;
   isTogglingActive?: boolean;
-  /** 운영 조건 [수정] 중 — 검사 수준 · 기본 생략이 입력 칸이 된다. */
+  /** 버전 [수정] 중 — 검사 수준 · 기본 생략이 입력 칸이 된다. */
   edit?: {
     level: {
       current: ItemInspectionLevel | null;
@@ -51,7 +51,7 @@ export interface PlanConditionArgs {
 
 /**
  * 운영 조건 첫 줄 — 검사 수준(IQC · 품목) · 기본 생략 · 사용 유무(사용자 지시 2026-12-07 「세 칸 한 줄」). 기준 단위 값이라 버전과
- * 따로 바뀐다 — 고치는 길은 표 제목 줄의 [수정] 하나다. 검사 수준을 바꾸면 사유 칸(선택)이 한 줄 더 선다.
+ * 따로 저장된다 — 버전 [수정]에서 함께 고치고 [임시 저장]이 기준 수정 요청으로 보낸다. 검사 수준을 바꾸면 사유 칸(선택)이 한 줄 더 선다.
  */
 export const planConditionCells = ({
   levelItemId,
@@ -193,10 +193,8 @@ export const planConditionCells = ({
 export interface OperatingConditionsProps {
   /** 첫 줄(검사 수준 · 기본 생략 · 사용 유무) 다음에 버전의 판정 수 · AQL 칸 */
   cells: DetailHeadCell[];
-  /** 칸이 입력이 되었는가 — 버전 [수정] 또는 운영 조건 [수정] */
+  /** 칸이 입력이 되었는가 — 버전 [수정] 중 */
   isEditing: boolean;
-  /** 제목 줄 오른쪽 — 운영 조건 [수정] 또는 그 [취소] · [저장] */
-  headAction?: ReactNode;
   /** 저장 실패 알림 */
   banner?: ReactNode;
   /** 칸 오류 문구 — 표 안이 아니라 표 위 알림 한 곳에(사용자 지시 2026-12-07). */
@@ -212,7 +210,6 @@ export interface OperatingConditionsProps {
 export const OperatingConditions = ({
   cells,
   isEditing,
-  headAction,
   banner,
   errorLines = [],
   ariaLabel = t.versionSection.conditionsTitle,
@@ -223,7 +220,6 @@ export const OperatingConditions = ({
   >
     <div className="detail-section-head">
       <h3>{t.versionSection.conditionsTitle}</h3>
-      {headAction}
     </div>
     {banner}
     {errorLines.length > 0 && (
@@ -241,18 +237,4 @@ export const OperatingConditions = ({
       cells={cells}
     />
   </section>
-);
-
-/** 운영 조건 [수정] 단추 — 제목 줄 오른쪽 작은 테두리 단추. */
-export const ConditionEditButton = ({ onClick }: { onClick: () => void }) => (
-  <Button
-    variant="outlined"
-    size="sm"
-    leadingIcon={<Icon name="edit" size={16} />}
-    /* 버전 띠의 [수정]과 이름이 갈리게 — 화면 낭독기는 「운영 조건 수정」으로 읽는다. */
-    aria-label={`${t.versionSection.conditionsTitle} ${t.editMode.start}`}
-    onClick={onClick}
-  >
-    {t.editMode.start}
-  </Button>
 );

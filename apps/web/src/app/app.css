@@ -1742,7 +1742,7 @@ h2:has(> .inspection-standard-dialog-title) {
  */
 .inspection-queue-table.inspection-standard-item-rows.is-editing table,
 .inspection-queue-table.inspection-standard-item-rows.is-editing.is-reorderable table {
-  min-width: 1390px;
+  min-width: 1270px;
 }
 
 .inspection-standard-item-rows.is-editing td {
@@ -1804,6 +1804,19 @@ div.inspection-standard-cell-input > div {
 .inspection-standard-cell-input.is-invalid > div {
   border-color: var(--semantic-error);
   box-shadow: inset 0 0 0 1px var(--semantic-error);
+}
+
+/* 판정 토글(자동 · 수동) — 바뀌면 주황 테두리. 글자 줄바꿈 없이. */
+.inspection-standard-cell-switch {
+  display: inline-flex;
+  padding: 2px 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+.inspection-standard-cell-switch.is-changed {
+  box-shadow: inset 0 0 0 2px var(--semantic-warning);
+  background: var(--app-field-surface);
 }
 
 /* 필수 확인칸 — 바뀌면 주황 테두리(다른 칸과 같은 색). */

@@ -6,6 +6,7 @@ import {
   Icon,
   IconButton,
   SkeletonText,
+  Switch,
   Table,
   TextField,
 } from '@crefle/web-ui';
@@ -63,7 +64,6 @@ export interface InlineEdit {
     dataType: (value: string) => SelectOption[];
     uom: (value: string) => SelectOption[];
     method: (value: string) => SelectOption[];
-    equipment: (value: string) => SelectOption[];
   };
 }
 
@@ -535,19 +535,18 @@ export const ItemPane = ({
             {
               key: 'judgment',
               header: t.fields.judgment,
-              width: '84px',
+              width: '88px',
+              /* 자동 · 수동 토글(사용자 지시 2026-12-07) — 켜면 자동판정. 종전에는 선택 칸이었다. */
               render: (row, rowIndex) => (
-                <span className={box(isChanged(row, 'automaticJudgment'), undefined)}>
-                  <Select
-                    size="sm"
+                <span
+                  className={`inspection-standard-cell-switch${isChanged(row, 'automaticJudgment') ? ' is-changed' : ''}`}
+                >
+                  <Switch
                     aria-label={ti.cellLabel(rowIndex + 1, t.fields.judgment)}
-                    options={[
-                      { value: 'auto', label: ti.judgmentAuto },
-                      { value: 'manual', label: ti.judgmentManual },
-                    ]}
-                    value={row.automaticJudgment ? 'auto' : 'manual'}
-                    onChange={(value) =>
-                      inlineEdit.onChange(row.draftId, { automaticJudgment: value === 'auto' })
+                    checked={row.automaticJudgment}
+                    label={row.automaticJudgment ? ti.judgmentAuto : ti.judgmentManual}
+                    onChange={(event) =>
+                      inlineEdit.onChange(row.draftId, { automaticJudgment: event.target.checked })
                     }
                   />
                 </span>
@@ -567,23 +566,7 @@ export const ItemPane = ({
                   (inspectionMethodCode) => ({ inspectionMethodCode }),
                 ),
             },
-            {
-              key: 'defaultInspectionEquipmentId',
-              header: ti.equipment,
-              width: '128px',
-              render: (row, rowIndex) =>
-                select(
-                  row,
-                  rowIndex,
-                  'defaultInspectionEquipmentId',
-                  ti.equipment,
-                  [
-                    { value: '', label: t.values.empty },
-                    ...opts.equipment(row.defaultInspectionEquipmentId),
-                  ],
-                  (defaultInspectionEquipmentId) => ({ defaultInspectionEquipmentId }),
-                ),
-            },
+            /* 장비 열은 걷었다(사용자 지시 2026-12-07) — 저장된 장비 값은 그대로 보낸다. */
             {
               key: 'requiredFlag',
               header: ti.required,

@@ -928,17 +928,20 @@ const pickPlanItem = async (user: ReturnType<typeof userEvent.setup>, itemCode: 
 const renderSelectedPlan = (extraRoutes: StubRoute[] = [], search = '?plan=3001') =>
   renderScreen([planListRoute(), planDetailRoute(), ...lookupRoutes(), ...extraRoutes], search);
 
-/** 운영 조건 표(사용자 결정 2026-12-07) — 기본 생략 · 검사 수준 · 사용 유무 + 버전 판정 수 · AQL. */
+/**
+ * 운영 조건 표(사용자 결정 2026-12-07) — 기본 생략 · 검사 수준 · 사용 유무 + 버전 판정 수 · AQL. 버전 [수정] 중에는 입력 칸 묶음이라
+ * 접근 이름이 「버전 정보」다.
+ */
 const conditionRegion = (): HTMLElement =>
+  screen.queryByRole('region', { name: '버전 정보' }) ??
   screen.getByRole('region', { name: t.versionSection.conditionsTitle });
 
-/** 운영 조건 [수정] — 기본 생략 · 검사 수준이 칸 안 입력이 된다. 종전 「기본 정보 수정」 창은 걷었다. */
+/**
+ * 기본 생략 · 검사 수준을 고치는 길 — 버전 띠 [수정](작성중 버전). 운영 조건 [수정] 단추는 걷었다(사용자 지시 2026-12-07).
+ * 저장은 [임시 저장]이 기준 수정 요청으로 함께 보낸다.
+ */
 const openConditionEdit = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-  await user.click(
-    await screen.findByRole('button', {
-      name: `${t.versionSection.conditionsTitle} ${t.editMode.start}`,
-    }),
-  );
+  await user.click(await screen.findByRole('button', { name: t.editMode.start }));
   await screen.findByRole('combobox', { name: t.detail.defaultSkipLabel });
 };
 
@@ -951,7 +954,7 @@ const pickDefaultSkip = async (
 };
 
 const saveConditions = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-  await user.click(within(conditionRegion()).getByRole('button', { name: '저장' }));
+  await user.click(screen.getAllByRole('button', { name: t.actions.tempSave })[0]!);
 };
 
 describe('InspectionStandardScreen — 기준 상세 조회', () => {
@@ -962,18 +965,15 @@ describe('InspectionStandardScreen — 기준 상세 조회', () => {
     expect(requestsTo(requests, PLAN_DETAIL_PATH)).toHaveLength(0);
   });
 
-  /* 고를 때 한 번, 운영 조건 [수정]을 열 때 한 번 더(잠금 토큰을 새로 받는다 · 사용자 보고 2026-11-04). */
-  it('기준을 고르면 상세 요청이 한 번 나가 기본 정보를 보이고, 운영 조건 [수정]을 열면 다시 받는다', async () => {
-    const { requests, user } = renderScreen([
-      planListRoute(),
-      planDetailRoute(),
-      ...lookupRoutes(),
-    ]);
-
-    await user.click(await screen.findByRole('button', { name: /, 합성 검사기준 A$/ }));
+  /* 고를 때 한 번, 버전 [수정]을 열 때 한 번 더(잠금 토큰을 새로 받는다 · 사용자 보고 2026-11-04). */
+  it('기준을 고르면 상세 요청이 한 번 나가 기본 정보를 보이고, 버전 [수정]을 열면 다시 받는다', async () => {
+    const { requests, user } = renderSelectedVersion();
 
     expect(await screen.findByText('SYN-PLAN-01')).toBeInTheDocument();
     expect(screen.getAllByText('합성 검사기준 A').length).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(requestsTo(requests, PLAN_DETAIL_PATH)).toHaveLength(1);
+    });
     await openConditionEdit(user);
     await waitFor(() => {
       expect(requestsTo(requests, PLAN_DETAIL_PATH)).toHaveLength(2);
@@ -1001,7 +1001,7 @@ describe('InspectionStandardScreen — 기준 상세 조회', () => {
 
   /* 기본 정보(유형 · 품목 · 기준명 · 기준코드)는 고치는 길이 없다(사용자 지시 2026-12-07). */
   it('상세에는 「기본 정보 수정」 단추가 없고 기준코드 · 기준명은 글자다', async () => {
-    renderSelectedPlan();
+    renderSelectedVersion();
 
     await screen.findByRole('region', { name: t.versionSection.conditionsTitle });
     expect(screen.queryByRole('button', { name: '기본 정보 수정' })).not.toBeInTheDocument();
@@ -1014,7 +1014,7 @@ describe('InspectionStandardScreen — 기준 상세 조회', () => {
    * 같은 값을 다시 받으면 객체 동일성이 유지되므로 폼을 다시 세우지 않는다.
    */
   it('고치는 중에 상세 캐시가 갱신돼도 고른 값이 유지된다', async () => {
-    const { user, requests, queryClient } = renderSelectedPlan();
+    const { user, requests, queryClient } = renderSelectedVersion();
 
     await openConditionEdit(user);
     await pickDefaultSkip(user, 'Y');
@@ -1033,11 +1033,11 @@ describe('InspectionStandardScreen — 기준 상세 조회', () => {
   });
 
   it('고친 값은 [취소]로 저장된 값으로 되돌아간다', async () => {
-    const { user } = renderSelectedPlan();
+    const { user } = renderSelectedVersion();
 
     await openConditionEdit(user);
     await pickDefaultSkip(user, 'Y');
-    await user.click(within(conditionRegion()).getByRole('button', { name: '취소' }));
+    await user.click(screen.getAllByRole('button', { name: '취소' })[0]!);
 
     expect(
       screen.queryByRole('combobox', { name: t.detail.defaultSkipLabel }),
@@ -1050,16 +1050,16 @@ describe('InspectionStandardScreen — 기준 상세 조회', () => {
 });
 
 describe('InspectionStandardScreen — 운영 조건 저장', () => {
-  it('바꾼 것이 없으면 [저장]이 눌리지 않는다', async () => {
-    const { user } = renderSelectedPlan([planSaveRoute()]);
+  /* 운영 조건 제목 줄 [수정]은 걷었다(사용자 지시 2026-12-07) — 버전 [수정]에서 함께 고친다. */
+  it('운영 조건 제목 줄에는 [수정] 단추가 없다', async () => {
+    renderSelectedVersion();
 
-    await openConditionEdit(user);
-
-    expect(within(conditionRegion()).getByRole('button', { name: '저장' })).toBeDisabled();
+    const region = await awaitVersionForm();
+    expect(within(region).queryByRole('button', { name: /수정/ })).not.toBeInTheDocument();
   });
 
   it('저장하면 멱등 키와 상세 경로에서 꺼낸 If-Match를 함께 실어 보내고 [수정]을 닫는다', async () => {
-    const { requests, user } = renderSelectedPlan([planSaveRoute()]);
+    const { requests, user } = renderSelectedVersion([planSaveRoute()]);
 
     await openConditionEdit(user);
     await pickDefaultSkip(user, 'Y');
@@ -1077,7 +1077,7 @@ describe('InspectionStandardScreen — 운영 조건 저장', () => {
 
   /* 승인 정보와 사용 여부는 전용 액션으로만 바뀐다 — 수정 본문에 실으면 계약 위반이다. 기본 정보는 저장된 값 그대로 싣는다. */
   it('저장 본문에 기본 생략을 싣고, 기본 정보는 그대로, 승인 정보와 사용 여부는 싣지 않는다', async () => {
-    const { requests, user } = renderSelectedPlan([planSaveRoute()]);
+    const { requests, user } = renderSelectedVersion([planSaveRoute()]);
 
     await openConditionEdit(user);
     await pickDefaultSkip(user, 'Y');
@@ -1102,7 +1102,7 @@ describe('InspectionStandardScreen — 운영 조건 저장', () => {
   });
 
   it('저장 충돌은 원인별 문구와 「최신 불러오기」로 낸다', async () => {
-    const { user } = renderSelectedPlan([
+    const { user } = renderSelectedVersion([
       planSaveRoute(() => jsonResponse({ conflictCause: 'erpSync', message: '' }, { status: 409 })),
     ]);
 
@@ -1119,7 +1119,7 @@ describe('InspectionStandardScreen — 운영 조건 저장', () => {
   });
 
   it('「최신 불러오기」를 누르면 상세를 다시 조회한다', async () => {
-    const { requests, user } = renderSelectedPlan([
+    const { requests, user } = renderSelectedVersion([
       planSaveRoute(() => jsonResponse({ conflictCause: 'user', message: '' }, { status: 409 })),
     ]);
 
@@ -1136,7 +1136,7 @@ describe('InspectionStandardScreen — 운영 조건 저장', () => {
 
   /* 재조회해도 풀리지 않는 실패에 「최신 불러오기」를 내면 입력만 버리게 된다. */
   it('409가 아닌 실패에는 「최신 불러오기」를 내지 않는다', async () => {
-    const { user } = renderSelectedPlan([
+    const { user } = renderSelectedVersion([
       planSaveRoute(() =>
         jsonResponse(
           { errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '' }] },
@@ -1155,7 +1155,7 @@ describe('InspectionStandardScreen — 운영 조건 저장', () => {
 
   /* 목 서버도 실서버도 화면이 모르는 필드명을 내려준다. 삼키면 어디에도 보이지 않는 오류가 된다. */
   it('화면이 모르는 필드의 400 오류는 배너로 올린다', async () => {
-    const { user } = renderSelectedPlan([
+    const { user } = renderSelectedVersion([
       planSaveRoute(() =>
         jsonResponse(
           {
@@ -1318,17 +1318,17 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
     expect(screen.queryByRole('button', { name: '라우팅 조회' })).not.toBeInTheDocument();
   });
 
-  /* 라우팅 화면 「검사 기준 수정」이 보낸 주소 — 고칠 수 있는 것은 운영 조건뿐이라 그 [수정]을 연다(2026-12-07). */
-  it('주소에 edit=1 이 있으면 운영 조건 [수정]을 열고 그 키를 지운다', async () => {
+  /* 라우팅 화면 「검사 기준 수정」이 보낸 주소 — 따로 여는 수정 창이 없어 그 기준을 열고 키만 지운다(2026-12-07). */
+  it('주소에 edit=1 이 있으면 그 기준을 열고 그 키를 지운다', async () => {
     const { router } = renderScreen(
       [planListRoute(), planDetailRoute(inspectionPlanFixtures[1]), ...lookupRoutes()],
       '?plan=3002&edit=1',
     );
 
     expect(
-      await screen.findByRole('combobox', { name: t.detail.defaultSkipLabel }),
+      await screen.findByRole('region', { name: t.versionSection.conditionsTitle }),
     ).toBeInTheDocument();
-    expect(router?.state.location.search).toBe('?plan=3002');
+    await waitFor(() => expect(router?.state.location.search).toBe('?plan=3002'));
   });
 
   /* 품목 · 라우팅을 고르는 곳은 이제 「+ 기준」 등록 창뿐이다(기본 정보 수정 창은 걷었다 · 2026-12-07). */
@@ -2108,23 +2108,6 @@ describe('InspectionStandardScreen — 신규 버전 두 갈래', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('지금은 저장할 수 없는 상태입니다')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '최신 불러오기' })).not.toBeInTheDocument();
-  });
-
-  it('기준에 저장하지 않은 변경이 있으면 발행이 비활성이고 사유가 보인다', async () => {
-    const { user } = renderVersions([confirmedOnlyVersionListRoute(), newRevisionRoute()]);
-
-    await openConditionEdit(user);
-    await pickDefaultSkip(user, 'Y');
-
-    expect(
-      within(await versionPane()).getByRole('button', { name: '신규 버전 발행' }),
-    ).toBeDisabled();
-    /* 사유는 버전 구획 머리와 버전 목록 창 두 곳의 단추에 붙는다. */
-    expect(
-      screen.getAllByText(
-        '신규 버전 발행은 저장하지 않은 변경이 있으면 할 수 없습니다. 먼저 저장하거나 취소하세요.',
-      ).length,
-    ).toBeGreaterThan(0);
   });
 
   it('등록 폼에서 로컬 검증에 걸리면 요청이 나가지 않는다', async () => {
@@ -3605,7 +3588,7 @@ describe('InspectionStandardScreen — 선택을 옮기면 폼 편집도 비운�
    */
   /* 고른 줄을 다시 누르면 선택이 풀린다(#196) — 한 번 더 눌러 다시 고르면 서버 값으로 선다. */
   it('운영 조건을 고친 뒤 같은 기준을 풀었다 다시 고르면 고친 값이 남지 않는다', async () => {
-    const { user } = renderSelectedPlan();
+    const { user } = renderSelectedVersion();
 
     await openConditionEdit(user);
     await pickDefaultSkip(user, 'Y');
@@ -3632,7 +3615,7 @@ describe('InspectionStandardScreen — 선택을 옮기면 폼 편집도 비운�
 /* 임시 저장하지 않은 편집을 두고 옮기면 묻는다(사용자 지시 · #227). 「계속 편집」이면 그대로 남는다. */
 describe('InspectionStandardScreen — 임시 저장하지 않고 옮기면 묻는다', () => {
   it('「계속 편집」을 누르면 옮기지 않고 고친 값이 남는다', async () => {
-    const { user } = renderSelectedPlan();
+    const { user } = renderSelectedVersion();
 
     await openConditionEdit(user);
     await pickDefaultSkip(user, 'Y');
@@ -4005,7 +3988,7 @@ describe('InspectionStandardScreen — 품목 검사 수준(#357)', () => {
     );
 
   it('수준만 바꿔도 기준 수정 요청 하나에 수준 · 사유를 실어 보내고 [수정]을 닫는다', async () => {
-    const { requests, user } = renderSelectedPlan([planSaveRoute(), ...levelRoutes([LEVEL])]);
+    const { requests, user } = renderSelectedVersion([planSaveRoute(), ...levelRoutes([LEVEL])]);
     await openConditionEdit(user);
 
     await user.click(await waitFor(levelSelect));
@@ -4027,7 +4010,7 @@ describe('InspectionStandardScreen — 품목 검사 수준(#357)', () => {
   });
 
   it('기본 생략과 수준을 함께 바꿔도 요청은 하나다', async () => {
-    const { requests, user } = renderSelectedPlan([planSaveRoute(), ...levelRoutes([LEVEL])]);
+    const { requests, user } = renderSelectedVersion([planSaveRoute(), ...levelRoutes([LEVEL])]);
 
     await openConditionEdit(user);
     await pickDefaultSkip(user, 'Y');
@@ -4044,7 +4027,7 @@ describe('InspectionStandardScreen — 품목 검사 수준(#357)', () => {
   });
 
   it('수준을 그대로 두면 수준 칸을 싣지 않는다', async () => {
-    const { requests, user } = renderSelectedPlan([planSaveRoute(), ...levelRoutes([LEVEL])]);
+    const { requests, user } = renderSelectedVersion([planSaveRoute(), ...levelRoutes([LEVEL])]);
 
     await openConditionEdit(user);
     await waitFor(levelSelect);
@@ -4057,7 +4040,7 @@ describe('InspectionStandardScreen — 품목 검사 수준(#357)', () => {
   });
 
   it('수준이 없는 품목은 「미지정」에서 골라 지정한다', async () => {
-    const { requests, user } = renderSelectedPlan([planSaveRoute(), ...levelRoutes([])]);
+    const { requests, user } = renderSelectedVersion([planSaveRoute(), ...levelRoutes([])]);
     await openConditionEdit(user);
 
     await user.click(await waitFor(levelSelect));
@@ -4075,7 +4058,7 @@ describe('InspectionStandardScreen — 품목 검사 수준(#357)', () => {
   });
 
   it('서버가 수준을 거절하면 [수정]이 열린 채 표 위 알림에 알리고 아무것도 저장되지 않는다', async () => {
-    const { user } = renderSelectedPlan([
+    const { user } = renderSelectedVersion([
       planSaveRoute(() =>
         jsonResponse(
           {

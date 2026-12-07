@@ -199,17 +199,18 @@ describe('ItemPane — 줄에서 바로 고치기', () => {
       ],
       uom: () => [{ value: '41', label: 'EA · 개' }],
       method: () => [],
-      equipment: () => [],
     },
   });
 
-  it('코드 · 유형 · 단위 · 방법 · 장비 · 필수 칸이 줄에 있고 자세히 단추는 없다', () => {
+  it('코드 · 유형 · 단위 · 방법 · 필수 칸이 줄에 있고 장비 열 · 자세히 단추는 없다', () => {
     renderPane({ inlineEdit: inlineEdit() });
 
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
-    for (const name of ['코드', '유형', '단위', '방법', '장비', '필수']) {
+    for (const name of ['코드', '유형', '단위', '방법', '필수']) {
       expect(headers).toContain(name);
     }
+    /* 장비 열은 걷었다(사용자 지시 2026-12-07). */
+    expect(headers).not.toContain('장비');
     expect(screen.getByRole('textbox', { name: '1번 항목 코드' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: '1번 항목 필수' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '1번 항목 수정' })).not.toBeInTheDocument();
@@ -224,6 +225,18 @@ describe('ItemPane — 줄에서 바로 고치기', () => {
     await user.click(box);
 
     expect(onChange).toHaveBeenCalledWith('saved:5101', { requiredFlag: !before });
+  });
+
+  /* 판정은 자동 · 수동 토글(사용자 지시 2026-12-07). */
+  it('판정 토글을 끄면 그 줄을 수동 판정으로 바꾼다', async () => {
+    const onChange = vi.fn();
+    const { user } = renderPane({ inlineEdit: inlineEdit(onChange) });
+    const toggle = screen.getByRole('switch', { name: '1번 항목 판정' });
+    expect(toggle).toBeChecked();
+
+    await user.click(toggle);
+
+    expect(onChange).toHaveBeenCalledWith('saved:5101', { automaticJudgment: false });
   });
 });
 
