@@ -50,6 +50,12 @@ interface Server {
   balancesTruncated?: boolean;
   /** 잔액 조회가 받아 간 쪽 번호. */
   balancePages?: number[];
+  /** 반영된 조정이 걸린 줄(LOT-3)의 지금 재고 — 없으면 9(6 + 3). */
+  postedStock?: number;
+  /** 반영된 조정이 걸린 줄의 저장된 값을 바꾼다. */
+  postedLine?: Partial<(typeof lines)[number]>;
+  /** 서버처럼 거절한 저장 — 400 응답을 낸 오류. */
+  rejected?: { field: string; code: string }[];
 }
 
 const lines = Object.values(LINE).map((inventoryCountLineId, index) =>
@@ -65,6 +71,43 @@ const lines = Object.values(LINE).map((inventoryCountLineId, index) =>
   }),
 );
 
+const linesOf = (server: Server) =>
+  lines.map((line) =>
+    line.inventoryCountLineId === LINE.posted ? { ...line, ...server.postedLine } : line,
+  );
+
+/** 지금 재고 — 반영된 조정이 걸린 줄의 LOT 만 잔액이 있다. */
+const stockOf = (server: Server, lotId: number | null | undefined): number =>
+  lotId === 9602 ? (server.postedStock ?? 9) : 0;
+
+type SentLine = {
+  inventoryCountLineId: number;
+  lotId?: number | null;
+  countedQty: number;
+  countedAt: string;
+  varianceReasonCode?: string;
+};
+
+/**
+ * 서버의 차이 사유 검사(`prepareLines`)를 흉내 낸다 — 같은 수량 · 시각으로 다시 보낸 줄은 저장된 장부, 고쳐 보낸 줄은 지금
+ * 재고를 장부로 읽어 차이가 있는데 사유가 없으면 REQUIRED, 차이가 없는데 사유가 오면 INVALID.
+ */
+const serverReasonErrors = (server: Server, sent: SentLine[]) =>
+  sent.flatMap((line, index) => {
+    const stored = linesOf(server).find((entry) => entry.inventoryCountLineId === line.inventoryCountLineId);
+    const unchanged =
+      stored?.counted === true &&
+      stored.countedQty === line.countedQty &&
+      new Date(stored.countedAt ?? '').getTime() === new Date(line.countedAt).getTime();
+    const book = unchanged ? (stored.systemQty ?? 0) : stockOf(server, line.lotId);
+    const field = `lines.${String(index)}.varianceReasonCode`;
+
+    if (line.countedQty !== book && line.varianceReasonCode === undefined) return [{ field, code: 'REQUIRED' }];
+    if (line.countedQty === book && line.varianceReasonCode !== undefined) return [{ field, code: 'INVALID' }];
+
+    return [];
+  });
+
 const routesOf = (server: Server): StubRoute[] => [
   {
     match: (request) => request.method === 'GET' && pathOf(request) === DETAIL_PATH,
@@ -77,15 +120,27 @@ const routesOf = (server: Server): StubRoute[] => [
       jsonResponse(
         listBody(
           new URL(request.url).searchParams.get('varianceOnly') === 'true'
-            ? lines.filter((line) => server.remaining.includes(line.inventoryCountLineId))
-            : lines,
+            ? linesOf(server).filter((line) => server.remaining.includes(line.inventoryCountLineId))
+            : linesOf(server),
         ),
       ),
   },
   {
     match: (request) => request.method === 'PUT' && pathOf(request) === LINES_PATH,
     respond: async (request) => {
-      server.puts.push((await request.json()) as Server['puts'][number]);
+      const body = (await request.json()) as Server['puts'][number] & { lines: SentLine[] };
+      const errors = serverReasonErrors(server, body.lines);
+
+      if (errors.length > 0) {
+        server.rejected = errors;
+
+        return jsonResponse(
+          { errors: errors.map((error) => ({ ...error, message: '차이 사유 검사' })) },
+          { status: 400 },
+        );
+      }
+
+      server.puts.push(body);
 
       return jsonResponse(listBody([]));
     },
@@ -155,7 +210,7 @@ const routesOf = (server: Server): StubRoute[] => [
           })
         : jsonResponse(
         listBody(
-          [6, 3].map((onHandQty) => ({
+          (server.postedStock === undefined ? [6, 3] : [server.postedStock]).map((onHandQty) => ({
             groupBy: 'LOCATION',
             warehouseId: 9101,
             locationId: LOC,
@@ -350,6 +405,48 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
       expect(postedRow()).toHaveTextContent('10 EA');
     });
     expect(postedRow()).toHaveTextContent('-2 EA');
+  });
+
+  it('반영 뒤 재고가 센 수량과 같아졌으면 같은 수량을 다시 저장할 때 사유를 요구하지도 보내지도 않는다 — 서버도 차이 0 으로 본다', async () => {
+    /* 장부 10 · 센 값 8 · −2 반영 → 지금 재고 8. 저장된 장부(10)로 가르면 사유를 요구하고, 보내면 서버가 거절해 막힌다. */
+    const server: Server = { remaining: [], puts: [], postedStock: 8 };
+    const { user } = renderInput(server);
+
+    await waitForHolds();
+    await user.click(screen.getByRole('button', { name: ts.editSaved }));
+    const fields = await qtyFields();
+    await user.clear(fields[0] as HTMLInputElement);
+    await user.type(fields[0] as HTMLInputElement, '8');
+    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+
+    expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
+    expect(server.rejected).toBeUndefined();
+    const sent = server.puts[0]?.lines.find((line) => line.inventoryCountLineId === LINE.posted);
+    expect(sent).toMatchObject({ countedQty: 8 });
+    expect(sent).not.toHaveProperty('varianceReasonCode');
+  });
+
+  it('저장된 장부로는 차이가 없어도 지금 재고와 다르면 사유를 요구한다 — 서버도 사유를 요구한다', async () => {
+    /* 장부 10 · 센 값 10(사유 없음) 인데 지금 재고 8 — 다시 저장하면 서버는 차이 +2 로 본다. */
+    const server: Server = {
+      remaining: [],
+      puts: [],
+      postedStock: 8,
+      postedLine: { countedQty: 10, varianceQty: 0, varianceReasonCode: null },
+    };
+    const { user } = renderInput(server);
+
+    await waitForHolds();
+    await user.click(screen.getByRole('button', { name: ts.editSaved }));
+    const fields = await qtyFields();
+    await user.clear(fields[0] as HTMLInputElement);
+    await user.type(fields[0] as HTMLInputElement, '10');
+
+    const save = screen.getByRole('button', { name: ts.saveCounted });
+    expect(save).toBeDisabled();
+    /* 사유가 필요한 줄로 막혔다(이 시험 서버는 사유 목록을 비워 「사유 목록 없음」 문구로 나온다). */
+    expect(save).toHaveAccessibleDescription(messages.stocktaking.actionReasons.saveReasonListPending);
+    expect(server.puts).toHaveLength(0);
   });
 
   it.each([

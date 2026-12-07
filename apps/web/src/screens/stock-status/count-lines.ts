@@ -198,6 +198,10 @@ export interface CountInputRow {
   isVarianceStale: boolean;
   /** 입력한 수량으로 계산한 차이 — 표의 「차이」 칸이 이것을 보인다(`liveVarianceOf`). */
   liveVariance: number | null;
+  /**
+   * 차이 · 사유를 가른 장부 — 고친 줄은 서버가 다시 읽을 지금 재고(`judgedBookOf` · 모르면 `null`), 아니면 저장된 장부.
+   */
+  book: number | null;
   isEdited: boolean;
   /**
    * 미실사 줄에 장부 수량을 처음 값으로 채워 둔 줄(블라인드 아님 · 사용자가 아직 손대지 않음 · omf-all-around#405).
@@ -210,11 +214,27 @@ export interface CountInputRow {
   uomCode: string | null;
 }
 
+/**
+ * 실사 줄의 지금 재고(실사 줄 번호 → 수량). 서버는 고쳐 보낸 줄(잠긴 줄 제외)의 장부를 지금 재고로 다시 읽고 그 장부로
+ * 차이 · 사유를 가른다(#411 · `keepsBook`) — 화면도 같은 장부로 가른다(omf-all-around#451). 없는 줄은 아직 모른다
+ * (읽는 중 · 상한에 걸림). 넘기지 않으면 저장된 장부로 가른다(블라인드 · 시험).
+ */
+export type CurrentBooks = ReadonlyMap<number, number>;
+
+/**
+ * 고쳐 보내는 줄을 서버가 견줄 장부. 지금 재고를 모르면 `null` — 사유를 필수로도 「차이 없음」으로도 세우지 않고 서버
+ * 판정에 맡긴다(사유 칸은 열어 둔다). 어느 쪽으로 짐작해도 서버와 어긋나면 저장이 막힌 채 풀 수 없게 된다.
+ */
+export const judgedBookOf = (line: CountLine, currentBooks: CurrentBooks | undefined): number | null =>
+  currentBooks === undefined ? line.systemQty : (currentBooks.get(line.inventoryCountLineId) ?? null);
+
 export interface InputRowsInput {
   lines: readonly CountLine[];
   drafts: LineDrafts;
   isBlind: boolean;
   lockedLineIds: ReadonlySet<number>;
+  /** 지금 재고 — 고친 줄의 차이 · 사유를 서버와 같은 장부로 가른다(`judgedBookOf`). */
+  currentBooks?: CurrentBooks;
   /** 미실사 줄을 장부 수량으로 채워 보인다(블라인드는 장부를 몰라 채우지 않는다). */
   prefillBook?: boolean;
   /** 줄 단위의 코드 · 소수 자릿수 — 넘친 수량을 서버에 보내기 전에 칸 오류로 막는다(QA C4). */
@@ -299,15 +319,21 @@ export const toInputRows = ({
   lockedLineIds,
   uomOf,
   prefillBook = false,
+  currentBooks,
 }: InputRowsInput): CountInputRow[] =>
   lines.map((line) => {
     const isPrefilled = isPrefillLine({ line, drafts, isBlind, lockedLineIds, prefillBook });
-    const qtyText = isPrefilled ? String(line.systemQty) : qtyTextOf(drafts, line);
+    /* 장부로 채울 때도 서버가 견줄 지금 재고로 채운다 — 모르면 저장된 장부. */
+    const qtyText = isPrefilled
+      ? String(currentBooks?.get(line.inventoryCountLineId) ?? line.systemQty)
+      : qtyTextOf(drafts, line);
     const reasonCode = reasonCodeOf(drafts, line);
     const uom = uomOf?.(line.uomId);
     const qty = limitCountedQty(parseCountedQty(qtyText), qtyText, uom);
+    const isEdited = isPrefilled || isLineToSave(drafts, line);
+    const book = isEdited ? judgedBookOf(line, currentBooks) : line.systemQty;
 
-    const isReasonNotNeeded = isZeroVariance({ isBlind, systemQty: line.systemQty, qty });
+    const isReasonNotNeeded = isZeroVariance({ isBlind, systemQty: book, qty });
 
     return {
       line,
@@ -316,10 +342,11 @@ export const toInputRows = ({
       reasonCode: isReasonNotNeeded ? '' : reasonCode,
       reason: parseVarianceReason(isReasonNotNeeded ? '' : reasonCode),
       isReasonNotNeeded,
-      isReasonRequired: isReasonRequired({ isBlind, systemQty: line.systemQty, qty }),
+      isReasonRequired: isReasonRequired({ isBlind, systemQty: book, qty }),
       isVarianceStale: isVarianceStale({ savedQty: line.countedQty, counted: line.counted, qty }),
-      liveVariance: liveVarianceOf({ isBlind, systemQty: line.systemQty, qty }),
-      isEdited: isPrefilled || isLineToSave(drafts, line),
+      liveVariance: liveVarianceOf({ isBlind, systemQty: book, qty }),
+      book,
+      isEdited,
       isPrefilled,
       isLocked: lockedLineIds.has(line.inventoryCountLineId),
       uomCode: uom?.code ?? null,
@@ -373,6 +400,8 @@ export interface LocationSaveInput {
   drafts: LineDrafts;
   isBlind: boolean;
   now: Date;
+  /** 지금 재고 — 고친 줄의 사유를 서버와 같은 장부로 가른다(`judgedBookOf`). */
+  currentBooks?: CurrentBooks;
 }
 
 /**
@@ -390,6 +419,7 @@ export const planLocationSave = ({
   drafts,
   isBlind,
   now,
+  currentBooks,
 }: LocationSaveInput): LocationSavePlan => {
   if (!set.isComplete) return { kind: 'blocked', reason: t.actionReasons.saveTruncated };
 
@@ -431,14 +461,18 @@ export const planLocationSave = ({
       return { kind: 'blocked', reason: t.actionReasons.saveInvalidQty(1) };
     }
 
-    /* 차이가 없으면 사유를 보내지 않는다 — 서버가 거절한다(「차이가 없으면 차이 사유를 보내지 않습니다」 · omf-all-around#405). */
-    const reason = isZeroVariance({ isBlind, systemQty: line.systemQty, qty })
+    /*
+     * 차이가 없으면 사유를 보내지 않는다 — 서버가 거절한다(「차이가 없으면 차이 사유를 보내지 않습니다」 · omf-all-around#405).
+     * 고쳐 보내는 줄은 서버가 장부를 지금 재고로 다시 읽으므로 그 장부로 가른다(omf-all-around#451).
+     */
+    const book = judgedBookOf(line, currentBooks);
+    const reason = isZeroVariance({ isBlind, systemQty: book, qty })
       ? parseVarianceReason('')
       : parseVarianceReason(reasonCodeOf(drafts, line));
 
     if (reason.kind === 'invalid') return { kind: 'blocked', reason: t.actionReasons.saveInvalidReason };
     if (
-      isReasonRequired({ isBlind, systemQty: line.systemQty, qty }) &&
+      isReasonRequired({ isBlind, systemQty: book, qty }) &&
       reason.kind !== 'code'
     ) {
       return { kind: 'blocked', reason: t.actionReasons.saveNeedsReason(1) };

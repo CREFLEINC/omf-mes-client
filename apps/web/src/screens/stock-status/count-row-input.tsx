@@ -21,6 +21,7 @@ import {
   toInputRows,
   withPrefillDrafts,
   type CountLine,
+  type CurrentBooks,
 } from './count-lines';
 import {
   useCountLineSet,
@@ -85,27 +86,29 @@ export interface CountRowInputProps {
  * 정보 탭(재고 정보 · LOT 정보)의 「실사 입력」 구획(omf-all-around#393 · 사용자 지시 2026-12-03) — 고른 줄의 실사 줄만 보이고
  * 저장한다. 표 · 검사 · 저장 · 잠김 처리는 옛 「실사 이력 › 실사 입력」 그대로다(저장은 위치 단위 통째 보내기 · 저장하면 실사 요약 · 줄 · 목록을 다시 읽는다).
  */
-const EMPTY_BOOKS: ReadonlyMap<number, number> = new Map();
+const EMPTY_BOOKS: CurrentBooks = new Map();
 
 /**
- * 반영된 조정이 걸린 줄의 지금 재고(실사 줄 번호 → 수량) — 다시 셀 때 장부 · 차이를 지금 재고로 미리 보인다(omf-all-around#451).
- * 보이기만 한다 — 저장은 종전대로 보내고 서버가 장부를 다시 읽는다. 창고의 위치별 잔액을 한 번에 읽어(재고 목록과 같은 조회 ·
- * 캐시) (위치 · 품목 · LOT · 단위)로 더한다. 블라인드거나 그런 줄이 없으면 부르지 않는다.
+ * 잠기지 않은 실사 줄의 지금 재고(실사 줄 번호 → 수량 · omf-all-around#451). 서버는 고쳐 보낸 줄의 장부를 지금 재고로 다시
+ * 읽어 차이 · 사유를 가르므로(#411) 화면도 고친 줄은 이 값으로 가른다(`judgedBookOf`). 반영된 조정이 걸린 줄은 고치기 전에도
+ * 이 값을 장부로 보인다. 창고의 위치별 잔액을 한 번에 읽어(재고 목록과 같은 조회 · 캐시) (위치 · 품목 · LOT · 단위)로 더한다.
+ * 블라인드면 부르지 않는다(`undefined` — 저장된 장부로 가른다). 읽는 중이면 빈 표(아직 모른다).
  */
-const useReleasedLineBooks = (
+const useCurrentLineBooks = (
   inventoryCountId: number,
   state: StockCountState,
-  releasedLines: readonly CountLine[],
+  lines: readonly CountLine[],
   isBlind: boolean,
-): ReadonlyMap<number, number> => {
+): CurrentBooks | undefined => {
   const detail = state.column.countId === inventoryCountId ? state.column.detail : undefined;
   const warehouseId = detail?.count.warehouseId ?? 0;
   const balances = useAllBalancesWithTruncation(
     { warehouseId, groupBy: 'LOCATION' },
-    { enabled: !isBlind && detail !== undefined && releasedLines.length > 0 },
+    { enabled: !isBlind && detail !== undefined && lines.length > 0 },
   );
 
-  if (balances.data === undefined || releasedLines.length === 0) return EMPTY_BOOKS;
+  if (isBlind) return undefined;
+  if (balances.data === undefined || lines.length === 0) return EMPTY_BOOKS;
 
   const keyOf = (locationId: number | null, itemId: number, lotId: number | null, uomId: number): string =>
     `${String(locationId)}:${String(itemId)}:${String(lotId)}:${String(uomId)}`;
@@ -119,7 +122,7 @@ const useReleasedLineBooks = (
 
   const books = new Map<number, number>();
 
-  for (const line of releasedLines) {
+  for (const line of lines) {
     const qty = onHand.get(keyOf(line.locationId, line.itemId, line.lotId, line.uomId));
 
     /*
@@ -179,11 +182,15 @@ export const CountRowInput = ({
   const releasedIds = locked.data?.released ?? EMPTY_LOCKED;
   const approvedIds = locked.data?.approved ?? EMPTY_LOCKED;
   const hasRemainingVariance = useRemainingVarianceCheck(inventoryCountId);
-  const currentBooks = useReleasedLineBooks(
+  const currentBooks = useCurrentLineBooks(
     inventoryCountId,
     state,
-    loadedLines.filter((line) => releasedIds.has(line.inventoryCountLineId)),
+    loadedLines.filter((line) => !lockedIds.has(line.inventoryCountLineId)),
     isBlind,
+  );
+  /* 고치기 전에도 지금 재고를 장부로 보이는 줄 — 반영된 조정이 걸린 줄(다시 세면 장부가 지금 재고가 된다). */
+  const releasedBooks = new Map(
+    [...(currentBooks ?? EMPTY_BOOKS)].filter(([lineId]) => releasedIds.has(lineId)),
   );
 
   /*
@@ -227,6 +234,7 @@ export const CountRowInput = ({
     lockedLineIds: lockedIds,
     uomOf: uomScales,
     prefillBook: !isReadOnly,
+    currentBooks,
   });
   const save = useCountLocationSave(inventoryCountId);
   const blockReason =
@@ -264,6 +272,7 @@ export const CountRowInput = ({
       drafts: sending.drafts,
       isBlind,
       starts: sending.starts,
+      currentBooks,
     });
 
     state.clearDrafts(outcome.savedLineIds);
@@ -391,7 +400,7 @@ export const CountRowInput = ({
               isLocked={save.isSaving}
               savedLineIds={savedLineIds}
               approvedLineIds={approvedIds}
-              currentBooks={currentBooks}
+              currentBooks={releasedBooks}
               itemLabelOf={itemLabelOf}
               locationLabelOf={locationLabelOf}
               lotLabelOf={lotLabelOf}

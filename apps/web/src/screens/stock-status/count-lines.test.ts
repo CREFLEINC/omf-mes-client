@@ -414,3 +414,91 @@ describe('장부와 같은 수량도 저장한다(사용자 보고 · omf-all-ar
     expect(hasEditedLine(patchLineDraft({}, counted, { countedQty: '500' }), [counted])).toBe(false);
   });
 });
+
+describe('고쳐 보내는 줄은 서버처럼 지금 재고를 장부로 가른다(omf-all-around#451)', () => {
+  /* 장부 10 · 센 값 8 · 사유 있음. −2 가 반영돼 지금 재고는 8. */
+  const posted = line({
+    counted: true,
+    countedQty: 8,
+    varianceQty: -2,
+    varianceReasonCode: 'COUNT_ERROR',
+    countedAt: '2026-12-01T01:00:00.000Z',
+  });
+  const recount = (qty: string, reason = 'COUNT_ERROR') => ({
+    1: { countedQty: qty, varianceReason: reason },
+  });
+
+  it('지금 재고와 같으면 사유를 요구하지 않고 보내지도 않는다', () => {
+    const plan = planLocationSave({
+      locationId: 70,
+      set: setOf([posted]),
+      drafts: recount('8'),
+      isBlind: false,
+      now: NOW,
+      currentBooks: new Map([[1, 8]]),
+    });
+
+    expect(plan.kind).toBe('ready');
+    expect(plan.kind === 'ready' ? plan.body.lines[0] : null).not.toHaveProperty('varianceReasonCode');
+    const [row] = toInputRows({
+      lines: [posted],
+      drafts: recount('8'),
+      isBlind: false,
+      lockedLineIds: new Set(),
+      currentBooks: new Map([[1, 8]]),
+    });
+    expect(row).toMatchObject({ book: 8, liveVariance: 0, isReasonNotNeeded: true, isReasonRequired: false });
+  });
+
+  it('저장된 장부와 같아도 지금 재고와 다르면 사유를 요구한다', () => {
+    const plan = planLocationSave({
+      locationId: 70,
+      set: setOf([posted]),
+      drafts: recount('10', ''),
+      isBlind: false,
+      now: NOW,
+      currentBooks: new Map([[1, 8]]),
+    });
+
+    expect(plan).toEqual({ kind: 'blocked', reason: t.actionReasons.saveNeedsReason(1) });
+  });
+
+  it('고치지 않고 다시 싣는 줄은 저장된 장부로 가른다 — 서버도 그 장부를 그대로 둔다', () => {
+    const plan = planLocationSave({
+      locationId: 70,
+      set: setOf([posted]),
+      drafts: {},
+      isBlind: false,
+      now: NOW,
+      currentBooks: new Map([[1, 8]]),
+    });
+
+    expect(plan.kind === 'ready' ? plan.body.lines[0] : null).toMatchObject({
+      countedQty: 8,
+      varianceReasonCode: 'COUNT_ERROR',
+    });
+  });
+
+  it('지금 재고를 모르면(읽는 중 · 상한) 사유를 막지도 지우지도 않고 서버 판정에 맡긴다', () => {
+    const unknown = new Map<number, number>();
+    const withReason = planLocationSave({
+      locationId: 70, set: setOf([posted]), drafts: recount('8'), isBlind: false, now: NOW, currentBooks: unknown,
+    });
+    const withoutReason = planLocationSave({
+      locationId: 70, set: setOf([posted]), drafts: recount('7', ''), isBlind: false, now: NOW, currentBooks: unknown,
+    });
+
+    expect(withReason.kind === 'ready' ? withReason.body.lines[0] : null).toMatchObject({
+      varianceReasonCode: 'COUNT_ERROR',
+    });
+    expect(withoutReason.kind).toBe('ready');
+    const [row] = toInputRows({
+      lines: [posted],
+      drafts: recount('8'),
+      isBlind: false,
+      lockedLineIds: new Set(),
+      currentBooks: unknown,
+    });
+    expect(row).toMatchObject({ book: null, isReasonNotNeeded: false, isReasonRequired: false });
+  });
+});

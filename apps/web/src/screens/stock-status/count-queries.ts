@@ -1,7 +1,7 @@
 import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { masterName } from '../../patterns/master-name';
@@ -16,6 +16,7 @@ import {
   hasForeignChange,
   planLocationSave,
   type CountLine,
+  type CurrentBooks,
   type CountLineFilter,
   type CountLineSet,
   type LineStarts,
@@ -222,12 +223,8 @@ export const useCountLineHolds = (
     queryFn: async () => {
       if (inventoryCountId === null) throw new Error('실사를 고르기 전에는 조정을 조회하지 않습니다.');
 
-      const adjustments: {
-        inventoryAdjustmentId: number;
-        state: 'locked' | 'held' | 'released';
-        isApproved?: boolean;
-      }[] =
-        [];
+      const posted: number[] = [];
+      const registered: { inventoryAdjustmentId: number; approvalRequestId: number | null }[] = [];
 
       for (let page = 1; ; page += 1) {
         const data = await runRequest(() =>
@@ -237,30 +234,50 @@ export const useCountLineHolds = (
         );
 
         for (const adjustment of data.items) {
-          if (adjustment.statusCode === POSTED) {
-            adjustments.push({ inventoryAdjustmentId: adjustment.inventoryAdjustmentId, state: 'released' });
-          } else if (adjustment.statusCode === REGISTERED) {
-            const approvalRequestId = adjustment.approvalRequestId ?? null;
-            const approval =
-              approvalRequestId === null
-                ? null
-                : await runRequest(() =>
-                    client.GET('/app/approval-requests/{approvalRequestId}', {
-                      params: { path: { approvalRequestId } },
-                    }),
-                  );
-            const status = approval?.request.statusCode ?? null;
-
-            adjustments.push({
+          if (adjustment.statusCode === POSTED) posted.push(adjustment.inventoryAdjustmentId);
+          else if (adjustment.statusCode === REGISTERED) {
+            registered.push({
               inventoryAdjustmentId: adjustment.inventoryAdjustmentId,
-              state: status === null || status === 'REJECTED' ? 'held' : 'locked',
-              isApproved: status === 'APPROVED',
+              approvalRequestId: adjustment.approvalRequestId ?? null,
             });
           }
         }
 
         if (data.items.length === 0 || page * ADJUSTMENT_PAGE_SIZE >= data.page.total) break;
       }
+
+      /*
+       * 결재는 한꺼번에 읽는다. 하나를 읽지 못해도 나머지는 쓰고, 못 읽은 전표는 결재 중으로 본다 — 풀어 두면 서버가
+       * 거절할 입력을 열게 된다(잠가 두는 쪽이 안전하다).
+       */
+      const approvals = await Promise.allSettled(
+        registered.map(({ approvalRequestId }) =>
+          approvalRequestId === null
+            ? Promise.resolve(null)
+            : runRequest(() =>
+                client.GET('/app/approval-requests/{approvalRequestId}', {
+                  params: { path: { approvalRequestId } },
+                }),
+              ).then((approval) => approval.request.statusCode),
+        ),
+      );
+      const adjustments: {
+        inventoryAdjustmentId: number;
+        state: 'locked' | 'held' | 'released';
+        isApproved?: boolean;
+      }[] = [
+        ...registered.map(({ inventoryAdjustmentId }, index) => {
+          const result = approvals[index];
+          const status = result?.status === 'fulfilled' ? result.value : 'UNKNOWN';
+
+          return {
+            inventoryAdjustmentId,
+            state: status === null || status === 'REJECTED' ? ('held' as const) : ('locked' as const),
+            isApproved: status === 'APPROVED',
+          };
+        }),
+        ...posted.map((inventoryAdjustmentId) => ({ inventoryAdjustmentId, state: 'released' as const })),
+      ];
 
       const lineLists = await Promise.all(
         adjustments.map(({ inventoryAdjustmentId }) =>
@@ -365,6 +382,8 @@ export interface CountSaveInput {
   isBlind: boolean;
   /** 고친 줄마다 고치기 시작할 때의 서버 값 — 위치마다 보내기 전에 남의 변경을 가른다(QA B3 · PR #1881 리뷰). */
   starts: LineStarts;
+  /** 지금 재고 — 고친 줄의 사유를 서버와 같은 장부로 가른다(`judgedBookOf` · omf-all-around#451). */
+  currentBooks?: CurrentBooks;
 }
 
 export interface CountSaveOutcome {
@@ -404,6 +423,7 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
     drafts,
     isBlind,
     starts,
+    currentBooks,
   }: CountSaveInput): Promise<CountSaveOutcome> => {
     if (inventoryCountId === null) return { results: [], savedLineIds: [] };
 
@@ -417,7 +437,7 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
       for (const [index, locationId] of locationIds.entries()) {
         try {
           const set = await fetchAllCountLines(client, inventoryCountId, { locationId });
-          const plan = planLocationSave({ locationId, set, drafts, isBlind, now: new Date() });
+          const plan = planLocationSave({ locationId, set, drafts, isBlind, now: new Date(), currentBooks });
 
           if (plan.kind === 'blocked') {
             results.push({ locationId, ok: false, reason: plan.reason });
@@ -476,7 +496,14 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
 
             if (hasForeignChange(starts, fresh.items, plan.savedLineIds)) throw cause;
 
-            const retry = planLocationSave({ locationId, set: fresh, drafts, isBlind, now: new Date() });
+            const retry = planLocationSave({
+              locationId,
+              set: fresh,
+              drafts,
+              isBlind,
+              now: new Date(),
+              currentBooks,
+            });
 
             if (retry.kind === 'blocked') throw cause;
 
@@ -495,6 +522,14 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
       void queryClient.invalidateQueries({ queryKey: countKeys.detail(inventoryCountId) });
       void queryClient.invalidateQueries({ queryKey: countKeys.linesOf(inventoryCountId) });
       void queryClient.invalidateQueries({ queryKey: countKeys.lists });
+      /*
+       * 다시 센 줄은 서버가 걸린 등록 전표 수량을 맞추거나 전표를 취소한다(omf-all-around#451) — 조정 창 · 전표 상세 · 줄 잠김도
+       * 다시 읽는다.
+       */
+      void queryClient.invalidateQueries({ queryKey: ['stock-status-adjust'] });
+      /* `stockAdjustKeys.detail` 의 앞머리 — 전표마다 키가 갈린다. */
+      void queryClient.invalidateQueries({ queryKey: ['stock-adjust', 'adjustment'] });
+      void queryClient.invalidateQueries({ queryKey: ['inventory-counts', 'adjusted-lines', inventoryCountId] });
     }
 
     return { results, savedLineIds };
@@ -654,9 +689,16 @@ export const useAdjustableVariance = (
   });
   const summaryKey = detail === undefined ? '' : JSON.stringify(detail.summary);
   const { refetch } = query;
+  /* 처음 그릴 때는 위 조회가 이미 읽는다 — 요약이 «바뀐» 뒤에만 다시 읽는다(두 번 부르지 않게). */
+  const seenSummary = useRef<string | null>(null);
 
   useEffect(() => {
-    if (enabled && summaryKey !== '') void refetch();
+    if (!enabled || summaryKey === '') return;
+
+    const before = seenSummary.current;
+
+    seenSummary.current = summaryKey;
+    if (before !== null && before !== summaryKey) void refetch();
   }, [enabled, summaryKey, refetch]);
 
   if (!enabled) return false;

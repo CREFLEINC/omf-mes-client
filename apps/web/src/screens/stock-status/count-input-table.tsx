@@ -78,15 +78,20 @@ export const CountInputTable = ({
   const isSavedRow = (row: CountInputRow): boolean =>
     savedLineIds?.has(row.line.inventoryCountLineId) === true;
 
-  /* 보이는 장부 — 반영된 조정이 걸린 줄은 지금 재고, 아니면 실사 줄의 장부. */
+  /*
+   * 보이는 장부 — 고친 줄은 서버가 견줄 지금 재고(`row.book`), 반영된 조정이 걸린 줄은 지금 재고, 아니면 실사 줄의 장부.
+   * 지금 재고를 아직 모르면 저장된 장부를 보인다.
+   */
   const bookOf = (row: CountInputRow): number | null =>
-    currentBooks?.get(row.line.inventoryCountLineId) ?? row.line.systemQty;
+    (row.isEdited ? row.book : null) ??
+    currentBooks?.get(row.line.inventoryCountLineId) ??
+    row.line.systemQty;
 
-  /* 보이는 차이 — 지금 재고로 보이는 줄은 그 값으로 다시 뺀다(검사 · 저장은 그대로). */
+  /* 보이는 차이 — 보이는 장부로 뺀다(검사 · 저장은 `row.book`). */
   const varianceOf = (row: CountInputRow): number | null => {
-    const book = currentBooks?.get(row.line.inventoryCountLineId);
+    const book = bookOf(row);
 
-    if (book === undefined || row.liveVariance === null || row.qty.kind !== 'qty') return row.liveVariance;
+    if (isBlind || book === null || row.qty.kind !== 'qty') return null;
 
     return Math.round((row.qty.value - book) * 1e6) / 1e6;
   };

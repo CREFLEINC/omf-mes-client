@@ -8,8 +8,14 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { stockAdjustKeys, type CountVarianceLinesResult } from '../stock-adjust/queries';
-import { countLineResponse } from '../stocktaking/fixtures';
-import { useLotNumbers, useRemainingVarianceCheck } from './count-queries';
+import { countDetailBody, countLineResponse } from '../stocktaking/fixtures';
+import { toCountDetailView } from '../stocktaking/types';
+import {
+  useAdjustableVariance,
+  useCountLineHolds,
+  useLotNumbers,
+  useRemainingVarianceCheck,
+} from './count-queries';
 
 describe('useLotNumbers — 실사 입력 LOT 칸(QA C2)', () => {
   const ITEM = 500;
@@ -130,5 +136,87 @@ describe('useRemainingVarianceCheck — 다시 센 줄에 남은 차이(omf-all-
 
     await expect(result.current([])).resolves.toBe(false);
     await expect(result.current([11])).resolves.toBe(false);
+  });
+});
+
+describe('useCountLineHolds — 줄 잠김(omf-all-around#451)', () => {
+  const COUNT = 9001;
+  /** 전표마다 실사 줄 하나 — 801 결재를 못 읽음 · 802 반려 · 803 반영. */
+  const adjustments = [
+    { inventoryAdjustmentId: 801, statusCode: 'REGISTERED', approvalRequestId: 701, line: 11 },
+    { inventoryAdjustmentId: 802, statusCode: 'REGISTERED', approvalRequestId: 702, line: 12 },
+    { inventoryAdjustmentId: 803, statusCode: 'POSTED', approvalRequestId: null, line: 13 },
+  ];
+
+  it('결재 하나를 못 읽어도 나머지로 가르고, 못 읽은 전표의 줄은 잠근다', async () => {
+    const fetch = createStubFetch([
+      {
+        match: (request) => new URL(request.url).pathname === '/inventory/adjustments',
+        respond: () =>
+          jsonResponse({
+            items: adjustments.map(({ line: _line, ...adjustment }) => adjustment),
+            page: { page: 1, size: 200, total: adjustments.length },
+          }),
+      },
+      {
+        match: (request) => /^\/inventory\/adjustments\/\d+\/lines$/.test(new URL(request.url).pathname),
+        respond: (request) => {
+          const id = Number(new URL(request.url).pathname.split('/')[3]);
+          const line = adjustments.find((entry) => entry.inventoryAdjustmentId === id)?.line;
+
+          return jsonResponse({ items: [{ inventoryCountLineId: line }], page: { page: 1, size: 200, total: 1 } });
+        },
+      },
+      {
+        match: (request) => new URL(request.url).pathname === '/app/approval-requests/701',
+        respond: () => jsonResponse({ message: '' }, { status: 500 }),
+      },
+      {
+        match: (request) => new URL(request.url).pathname === '/app/approval-requests/702',
+        respond: () => jsonResponse({ request: { approvalRequestId: 702, statusCode: 'REJECTED' } }),
+      },
+    ]);
+    const { result } = renderHookWithProviders(() => useCountLineHolds(COUNT), { fetch });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect([...(result.current.data?.locked ?? [])]).toEqual([11]);
+    expect([...(result.current.data?.approved ?? [])]).toEqual([]);
+    expect([...(result.current.data?.released ?? [])]).toEqual([13]);
+  });
+});
+
+describe('useAdjustableVariance — 실사 정보 [재고 조정](omf-all-around#451)', () => {
+  const COUNT = 9001;
+
+  it('처음 그릴 때 한 번만 읽고, 실사 요약이 바뀌면 다시 읽는다', async () => {
+    let calls = 0;
+    const fetch = createStubFetch([
+      {
+        match: (request) => new URL(request.url).pathname === `/inventory/counts/${String(COUNT)}/lines`,
+        respond: () => {
+          calls += 1;
+
+          return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
+        },
+      },
+    ]);
+    let detail = toCountDetailView(countDetailBody({ inventoryCountId: COUNT }, { varianceCount: 2 }));
+    const { result, rerender } = renderHookWithProviders(() => useAdjustableVariance(detail, true), {
+      fetch,
+    });
+
+    await waitFor(() => {
+      expect(result.current).toBe(false);
+    });
+    rerender();
+    expect(calls).toBe(1);
+
+    detail = toCountDetailView(countDetailBody({ inventoryCountId: COUNT }, { varianceCount: 1 }));
+    rerender();
+    await waitFor(() => {
+      expect(calls).toBe(2);
+    });
   });
 });

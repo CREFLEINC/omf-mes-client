@@ -21838,7 +21838,7 @@ body:has(.popover-panel [role='combobox'][aria-expanded='true']) [role='listbox'
 }
 
 /* 경로 바로 뒤에 그려진 팝업(`dialog`)은 뺀다 — 위 여백 0 이 DS 의 가운데 놓기(margin: auto)를 덮어 창이 화면 위에 붙는다. */
-main > .page-crumb-bar + :not(dialog) {
+main > .page-crumb-bar + :where(:not(dialog)) {
   margin-top: 0;
 }
 
