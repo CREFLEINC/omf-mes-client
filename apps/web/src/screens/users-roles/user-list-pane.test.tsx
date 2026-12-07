@@ -157,6 +157,16 @@ describe('UserListPane 표', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('합성 사용자 A')).toBeInTheDocument();
   });
+
+  /* 이름이 요소로 감싸여야 좁은 칸에서 이름이 말줄임으로 줄고 라벨은 온전하다(omf-all-around#459). */
+  it('이름은 말줄임 요소에 담기고 「미사용」 라벨은 그 밖에 선다', () => {
+    renderPane();
+
+    const name = screen.getByText('합성 사용자 C');
+    expect(name).toHaveClass('usage-name-text');
+    expect(within(name).queryByText('미사용')).not.toBeInTheDocument();
+    expect(name.parentElement).toHaveClass('usage-name');
+  });
 });
 
 describe('UserListPane 조건 줄', () => {

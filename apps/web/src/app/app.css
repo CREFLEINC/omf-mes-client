@@ -13673,11 +13673,16 @@ a.erp-send-chips:focus-visible {
   min-width: 0;
 }
 
-.usage-name > :first-child {
+/* 이름은 줄어들며 말줄임(…)으로, 라벨은 줄지 않는다(omf-all-around#459 — 전에는 이름이 글자 그대로라 라벨이 줄었다). */
+.usage-name-text {
+  flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.usage-name > :last-child:not(:first-child) {
+.usage-name > :last-child:not(.usage-name-text) {
   flex: none;
 }
 
