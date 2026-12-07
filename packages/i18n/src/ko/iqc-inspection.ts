@@ -451,7 +451,7 @@ export const iqcInspection = {
     booleanFalse: 'NG',
     /** 입력표 제목 — 수치는 「치수 측정」, 선택형은 「기타 검사 항목」(부품 화면과 같은 이름 · 사용자 지시 2026-11-10). 텍스트는 유형 이름 그대로 */
     /** 값과 규격으로 판정되는 항목의 판정 칸 표시(사용자 지시 2026-11-10). */
-    autoJudgmentMark: '자동 판정',
+    autoJudgmentMark: '자동',
     autoJudgmentTitle: '측정값과 규격으로 자동 판정합니다',
     sheetTitles: { NUMERIC: '치수 측정', BOOLEAN: '기타 검사 항목' } as Record<string, string>,
     /**

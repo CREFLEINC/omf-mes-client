@@ -281,7 +281,7 @@ export const iqcInspection: Translated<typeof ko.iqcInspection> = {
     sampleOf: (sampleNo: number): string => `Lần ${String(sampleNo)}`,
     booleanTrue: 'OK',
     booleanFalse: 'NG',
-    autoJudgmentMark: 'Tự động đánh giá',
+    autoJudgmentMark: 'Tự động',
     autoJudgmentTitle: 'Tự động đánh giá theo giá trị đo và quy cách',
     sheetTitles: { NUMERIC: 'Đo kích thước', BOOLEAN: 'Hạng mục kiểm tra khác' } as Record<
       string,

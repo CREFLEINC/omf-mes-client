@@ -197,6 +197,9 @@ export const MeasurementTable = ({
                 <th scope="col" className="parts-iqc-spec">
                   {t.dimension.spec}
                 </th>
+                <th scope="col" className="parts-iqc-range">
+                  {t.dimension.range}
+                </th>
                 {/* 치수 없이 기타 항목만이면 시료 열 대신 측정 결과 한 열이다. */}
                 {items.length === 0 ? (
                   <th scope="col">{t.visual.checkValue}</th>
@@ -254,11 +257,9 @@ export const MeasurementTable = ({
                     <td className="parts-iqc-name">
                       <ItemNameCell item={item} />
                     </td>
-                    <td className="parts-iqc-spec">
-                      <span>{withUnit(nominal || range)}</span>
-                      {/* 공차 표기가 없는 규격은 위 줄이 이미 범위다 — 같은 말을 두 번 적지 않는다 */}
-                      {nominal !== '' && range !== nominal && <span>{withUnit(range)}</span>}
-                    </td>
+                    {/* 규격(목표 ±공차)과 범위(하한 ~ 상한)는 따로 칸(사용자 지시 2026-12-07). 목표가 없으면 규격 칸은 「-」. */}
+                    <td className="parts-iqc-spec">{nominal === '' ? '-' : withUnit(nominal)}</td>
+                    <td className="parts-iqc-range">{withUnit(range)}</td>
                     {Array.from({ length: columns }, (_, i) => {
                       if (i >= item.measurementCount)
                         return <td key={i} className="parts-iqc-cell-off" aria-hidden="true" />;
@@ -295,7 +296,7 @@ export const MeasurementTable = ({
                             : 'parts-iqc-verdict'
                       }
                     >
-                      {/* 치수는 규격으로 저절로 판정한다 — 판정 전에는 「자동 판정」 라벨, 판정이 나면 합격 · 불합격 글만(#247 · 사용자 지시 2026-11-10). */}
+                      {/* 치수는 규격으로 저절로 판정한다 — 판정 전에는 「자동」 라벨(이름은 2026-12-07 「자동 판정」에서 줄임), 판정이 나면 합격 · 불합격 글만(#247 · 사용자 지시 2026-11-10). */}
                       {/* 자동 판정이 꺼진 항목은 기타 검사 항목처럼 OK/NG 를 고른다. 누른 것을 다시 누르면 푼다. */}
                       {manual ? (
                         <JudgmentChips
@@ -337,6 +338,7 @@ export const MeasurementTable = ({
                       <ItemNameCell item={item} />
                     </td>
                     <td className="parts-iqc-spec">-</td>
+                    <td className="parts-iqc-range">-</td>
                     <td
                       colSpan={items.length === 0 ? 1 : columns}
                       className="parts-iqc-check-value"

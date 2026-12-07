@@ -34603,10 +34603,9 @@ dialog.layout-editor-dialog .layout-editor-body {
   white-space: nowrap;
 }
 
-/* 규격은 두 줄 「목표 ±공차」 · 「하한 ~ 상한」. 글은 모두 가운데(실검증 2026-10-30). */
-.parts-iqc-grid td.parts-iqc-spec,
-.parts-iqc-grid th.parts-iqc-spec {
-  width: 10rem;
+/* 규격 「목표 ±공차」 · 범위 「하한 ~ 상한」은 따로 칸(사용자 지시 2026-12-07). 글은 모두 가운데(실검증 2026-10-30). */
+.parts-iqc-grid :is(td, th):is(.parts-iqc-spec, .parts-iqc-range) {
+  width: 8rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -36207,6 +36206,11 @@ dialog.iqc-result-dialog > div {
   white-space: normal;
 }
 
+/* 창을 좁혀도 검사 내용 칸은 10rem 아래로 눌리지 않는다 — 모자라면 표가 옆으로 스크롤한다(한 글자씩 꺾이던 것). */
+.iqc-result-input .parts-iqc-grid th.parts-iqc-name {
+  min-width: 10rem;
+}
+
 .iqc-result-input .parts-iqc-grid .iqc-inspection-item-cell {
   grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
   column-gap: var(--space-1);
@@ -36373,9 +36377,6 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
   height: 28px;
 }
 
-.iqc-result-form.is-single .parts-iqc-grid .parts-iqc-spec > span {
-  line-height: 14px;
-}
 
 .iqc-result-single .detail-head-action .iqc-result-plan-link {
   min-width: 0;
@@ -36393,7 +36394,7 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
 }
 
 /* 시료 열은 같은 폭 — 남는 폭은 검사 내용이 받는다. */
-.iqc-result-form.is-single .parts-iqc-grid thead th:not(.parts-iqc-item, .parts-iqc-name, .parts-iqc-spec, .parts-iqc-verdict-head) {
+.iqc-result-form.is-single .parts-iqc-grid thead th:not(.parts-iqc-item, .parts-iqc-name, .parts-iqc-spec, .parts-iqc-range, .parts-iqc-verdict-head) {
   width: 6rem;
 }
 

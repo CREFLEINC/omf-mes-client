@@ -115,6 +115,7 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
     item: 'No.',
     content: 'Nội dung kiểm tra',
     spec: 'Quy cách',
+    range: 'Phạm vi',
     sample: (n: number) => `n${String(n)}`,
     judgment: 'Phán định',
     cell: (seq: number, n: number) => `Giá trị đo hạng mục ${String(seq)} n${String(n)}`,

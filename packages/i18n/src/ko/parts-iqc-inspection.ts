@@ -124,6 +124,7 @@ export const partsIqcInspection = {
     /** 규격 왼쪽 — 항목 이름(#247 · 사용자 지시 2026-11-10). */
     content: '검사 내용',
     spec: '규격',
+    range: '범위',
     sample: (n: number) => `n${String(n)}`,
     judgment: '판정',
     cell: (seq: number, n: number) => `항목 ${String(seq)} n${String(n)} 측정값`,
