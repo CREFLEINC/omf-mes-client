@@ -14932,6 +14932,14 @@ button.app-button-neutral {
   align-items: center;
 }
 
+/*
+ * 미사용 사용자는 표제 바로 옆에 「미사용」 라벨이 붙는다(omf-all-around#456) — 공통 `space-between` 이면 라벨이
+ * 표제와 단추 사이 가운데에 떠서, 단추 묶음만 오른쪽 끝으로 민다.
+ */
+.users-roles-user-pane > .users-roles-heading > .users-roles-account-actions {
+  margin-left: auto;
+}
+
 /* 줄 액션 아이콘 둘 사이 간격 — 붙어 있으면 수정·삭제를 잘못 누르기 쉽다. */
 .users-roles-row-actions {
   display: inline-flex;

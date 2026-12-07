@@ -30,6 +30,7 @@ const renderPane = (overrides: Partial<UserFormPaneProps> = {}) => {
   const onSave = vi.fn<() => void>();
   const onCancel = vi.fn<() => void>();
   const onDeactivate = vi.fn<() => void>();
+  const onActivate = vi.fn<() => void>();
   const onResetPassword = vi.fn<() => void>();
   const props: UserFormPaneProps = {
     mode: 'edit',
@@ -40,19 +41,28 @@ const renderPane = (overrides: Partial<UserFormPaneProps> = {}) => {
     departmentOptions,
     statusOptions,
     statusDisabledReason: null,
-    isDeactivateDisabled: false,
+    isActive: true,
     isDirty: true,
     isSaving: false,
     onSave,
     onCancel,
     onDeactivate,
+    onActivate,
     onResetPassword,
     ...overrides,
   };
 
   render(<UserFormPane {...props} />);
 
-  return { onChange, onSave, onCancel, onDeactivate, onResetPassword, user: userEvent.setup() };
+  return {
+    onChange,
+    onSave,
+    onCancel,
+    onDeactivate,
+    onActivate,
+    onResetPassword,
+    user: userEvent.setup(),
+  };
 };
 
 const pane = (): HTMLElement => screen.getByRole('region', { name: '사용자 상세 정보' });
@@ -332,12 +342,35 @@ describe('UserFormPane 액션', () => {
     expect(onDeactivate).toHaveBeenCalledTimes(1);
   });
 
-  /** 사용자 지시(2026-09-18) — 비활성은 그대로, 사유 문구는 내지 않는다. */
-  it('이미 미사용이면 사용 중지가 비활성이고 사유 문구는 내지 않는다', () => {
-    renderPane({ isDeactivateDisabled: true });
+  /** 사용자 결정(2026-12-07 · omf-all-around#457) — 미사용이면 「사용 중지」 자리에 「사용 재개」. */
+  it('이미 미사용이면 사용 중지 대신 사용 재개가 서고 누르면 상위에 알린다', async () => {
+    const { onActivate, onDeactivate, user } = renderPane({ isActive: false });
 
-    expect(within(pane()).getByRole('button', { name: '사용 중지' })).toBeDisabled();
-    expect(within(pane()).queryByText(/이미 미사용인 사용자/)).not.toBeInTheDocument();
+    expect(within(pane()).queryByRole('button', { name: '사용 중지' })).not.toBeInTheDocument();
+    await user.click(within(pane()).getByRole('button', { name: '사용 재개' }));
+
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    expect(onDeactivate).not.toHaveBeenCalled();
+  });
+
+  it('사용 중인 사용자에게는 사용 재개가 없다', () => {
+    renderPane({ isActive: true });
+
+    expect(within(pane()).queryByRole('button', { name: '사용 재개' })).not.toBeInTheDocument();
+  });
+
+  /** omf-all-around#456 — 사용 중지 뒤 상세에서도 미사용임을 알 수 있어야 한다. */
+  it('미사용이면 표제 옆에 「미사용」 라벨이 붙는다', () => {
+    renderPane({ isActive: false });
+
+    const heading = within(pane()).getByRole('heading', { name: '사용자 상세 정보' });
+    expect(heading.parentElement).toHaveTextContent('미사용');
+  });
+
+  it('사용 중이면 표제 옆에 「미사용」 라벨이 없다', () => {
+    renderPane({ isActive: true });
+
+    expect(within(pane()).queryByText('미사용')).not.toBeInTheDocument();
   });
 
   /** 설계 §5-1 — 기본 정보 폼 · 「항상」. 아직 없는 사용자에게는 초기화할 비밀번호가 없다. */
@@ -371,7 +404,7 @@ describe('UserFormPane 액션', () => {
   });
 
   it('미사용 사용자에게도 비밀번호 초기화는 누를 수 있다', () => {
-    renderPane({ isDeactivateDisabled: true });
+    renderPane({ isActive: false });
 
     expect(within(pane()).getByRole('button', { name: '비밀번호 초기화' })).toBeEnabled();
   });

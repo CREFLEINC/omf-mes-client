@@ -30,6 +30,13 @@ export interface DeactivateDialogProps {
   target?: { caption: string; name: string; meta: string };
   /** 본문 아래 경고 라벨 한 줄. */
   warning?: string;
+  /**
+   * 확인 단추 문구. 기본은 「사용 중지」. 사용자 「사용 재개」 창이 같은 모양을 쓰므로 바꿀 수 있게 둔다
+   * (omf-all-around#457).
+   */
+  confirmLabel?: string;
+  /** 제목 앞 아이콘. 기본은 중지(`dialog-icon-block`), 사용 재개는 `dialog-icon-restart`(수집 채널 재개 창과 같다). */
+  iconClassName?: string;
 }
 
 /**
@@ -39,8 +46,8 @@ export interface DeactivateDialogProps {
  * **사용자와 역할이 같은 창을 쓴다.** 확인 절차·닫힘 규칙·실패 처리가 같기 때문이다 —
  * 다른 것은 어느 자원인지(제목)와 중지하면 무엇이 일어나는지(본문)뿐이라 둘 다 props로 받는다.
  *
- * **되돌리는 경로가 없다는 사실을 본문이 밝힌다.** 계약에 되살리는 오퍼레이션이 없고
- * 수정 본문에도 사용 여부가 없다.
+ * **역할은 되돌리는 경로가 없다는 사실을 본문이 밝힌다.** 수정 본문에 사용 여부가 없다.
+ * 사용자는 `:activate` 로 되살린다 — 그 확인(「사용 재개」)도 이 창을 문구만 바꿔 쓴다(omf-all-around#457).
  *
  * 스크림 클릭으로 닫히지 않게 한다. 되돌릴 수 없는 액션의 확인 창이 실수로 사라지면
  * 사용자는 자기가 무엇을 취소했는지 모른다.
@@ -56,9 +63,11 @@ export const DeactivateDialog = ({
   showCloseButton = true,
   target,
   warning,
+  confirmLabel = messages.common.deactivate,
+  iconClassName = 'dialog-icon-block',
 }: DeactivateDialogProps) => (
   <Dialog
-    className="dialog-icon-block"
+    className={iconClassName}
     open={open}
     onClose={onClose}
     /* 경고 라벨이 한 줄로 들어가게 넓힌다(사용자 지시 2026-11-20 · #333). */
@@ -72,7 +81,7 @@ export const DeactivateDialog = ({
           {messages.common.cancel}
         </Button>
         <Button loading={isSaving} disabled={isSaving} onClick={onConfirm}>
-          {messages.common.deactivate}
+          {confirmLabel}
         </Button>
       </>
     }

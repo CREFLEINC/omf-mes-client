@@ -135,6 +135,8 @@ export const TemporaryPasswordDialog = ({ issued, onClose }: TemporaryPasswordDi
             <code>{issued.temporaryPassword}</code>
           </dd>
         </dl>
+        {/* 받는 사람이 다음에 무엇을 보게 되는지 — 관리자가 함께 전할 말이다(omf-all-around#456). */}
+        <p>{t.temporaryPasswordNextLogin}</p>
         <Button variant="outlined" onClick={() => void copy(issued.temporaryPassword)}>
           {t.temporaryPasswordCopy}
         </Button>
