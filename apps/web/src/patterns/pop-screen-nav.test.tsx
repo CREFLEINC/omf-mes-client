@@ -127,12 +127,15 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     const onLogin = vi.fn();
     setup({ onLogin });
 
-    expect(screen.getByText(header.terminalLabel('POP-OA-01'))).toBeInTheDocument();
-    /* 칩이 「…」로 줄어도 전체 문구를 볼 수 있다(omf-all-around#435). */
-    expect(screen.getByText(header.terminalLabel('POP-OA-01'))).toHaveAttribute(
-      'title',
-      header.terminalLabel('POP-OA-01'),
+    /* 칩 글은 「이름 / 값」 두 조각이라(#452 · 폭이 모자라면 두 줄로 쌓인다) 칩 전체 글로 찾는다. */
+    const terminalChip = screen.getByTitle(header.terminalLabel('POP-OA-01'));
+    expect(terminalChip).toHaveTextContent(header.terminalLabel('POP-OA-01'));
+    expect(terminalChip.querySelector('.pop-nav-top__chip-value')).toHaveTextContent('POP-OA-01');
+    expect(terminalChip.querySelector('.pop-nav-top__chip-label')).toHaveTextContent(
+      header.terminalLabel('').trim(),
     );
+    /* 칩이 줄어도 전체 문구를 볼 수 있다(omf-all-around#435). */
+    expect(terminalChip).toHaveAttribute('title', header.terminalLabel('POP-OA-01'));
     expect(screen.getByText(header.workerLabel('2048', null))).toBeInTheDocument();
 
     await user.click(

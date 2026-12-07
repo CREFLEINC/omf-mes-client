@@ -40,6 +40,7 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
     addRole: 'Thêm vai trò',
     addRoleTarget: 'Vai trò',
     resetPassword: 'Đặt lại mật khẩu',
+    activate: 'Dùng lại',
     saveInfo: 'Lưu',
     saveRoles: 'Lưu',
     saveScopes: 'Lưu',
@@ -68,6 +69,10 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
     deactivateUserLoginId: (loginId: string): string => `ID đăng nhập: ${loginId}`,
     deactivateUserDescription: 'Bạn có muốn ngừng cho tài khoản này sử dụng hệ thống?',
     deactivateUserWarning: 'Sau khi ngừng sử dụng, không thể đăng nhập bằng tài khoản này.',
+    activateUserTitle: 'Dùng lại tài khoản',
+    activateUserCaption: 'Đối tượng dùng lại',
+    activateUserDescription: 'Bạn có muốn cho tài khoản này sử dụng lại hệ thống?',
+    activateUserWarning: 'Sau khi dùng lại, có thể đăng nhập lại bằng tài khoản này.',
     deactivateRoleTitle: 'Ngừng sử dụng vai trò',
     deactivateRoleCaption: 'Đối tượng ngừng sử dụng',
     deactivateRoleCode: (roleCode: string): string => `Mã vai trò: ${roleCode}`,
@@ -83,6 +88,9 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
     temporaryPasswordTitle: 'Mật khẩu tạm thời',
     temporaryPasswordLead:
       'Mật khẩu chỉ xem được lần này. Hãy chuyển cho người dùng trước khi đóng cửa sổ.',
+    /** ⛔ 「바꾸기 전엔 다른 화면을 못 쓴다」고 옮기지 않는다 — 막지 않는다. */
+    temporaryPasswordNextLogin:
+      'Khi đăng nhập bằng mật khẩu tạm thời này, màn hình đổi sang mật khẩu mới sẽ hiện ra trước.',
     temporaryPasswordLabel: 'Mật khẩu tạm thời',
     temporaryPasswordCopy: 'Sao chép mật khẩu tạm thời',
     temporaryPasswordCopied: 'Đã sao chép mật khẩu tạm thời.',

@@ -35,6 +35,7 @@ const renderTable = (
     savedLineIds?: ReadonlySet<number>;
     approvedLineIds?: ReadonlySet<number>;
     currentBooks?: ReadonlyMap<number, number>;
+    groupAxis?: 'item' | 'location';
   } = {},
 ) => {
   const rows = toInputRows({
@@ -48,7 +49,7 @@ const renderTable = (
   render(
     <CountInputTable
       rows={rows}
-      groupAxis="location"
+      groupAxis={options.groupAxis ?? 'location'}
       isSingleLot={false}
       isBlind={options.isBlind ?? false}
       isReadOnly={options.isReadOnly ?? false}
@@ -277,5 +278,23 @@ describe('CountInputTable — 조정이 걸린 줄(omf-all-around#405)', () => {
 
     expect(screen.getByLabelText(ts.lockedApprovedTip)).toBeInTheDocument();
     expect(screen.queryByLabelText(ts.lockedPendingTip)).toBeNull();
+  });
+});
+
+describe('CountInputTable — 위치별 보기는 LOT 번호만(사용자 지시 · omf-all-around#454)', () => {
+  it('품목이 여럿이어도 품목 머리 줄 없이 LOT 번호만 보이고 첫 열 이름은 「LOT 번호」', () => {
+    renderTable(
+      [line(), line({ inventoryCountLineId: 2, itemId: 501, lotId: 901 })],
+      {},
+      { groupAxis: 'item' },
+    );
+
+    expect(screen.queryByText('ITEM')).toBeNull();
+    expect(screen.queryByText('장부 25 KG')).toBeNull();
+    expect(screen.getByText('LOT-900')).toBeInTheDocument();
+    expect(screen.getByText('LOT-901')).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: new RegExp(`^${ts.columns.lot}`) }),
+    ).toBeInTheDocument();
   });
 });

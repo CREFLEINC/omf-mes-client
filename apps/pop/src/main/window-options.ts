@@ -22,6 +22,12 @@ export interface WindowOptionsInput {
    * 보안 축은 `isDev` 만 따른다.
    */
   windowed?: boolean;
+  /**
+   * 창이 놓일 화면의 쓸 수 있는 크기(작업 표시줄 제외). 창 모드에서 창이 이보다 크면 화면 밖으로
+   * 나가 오른쪽·아래가 잘린다 — 1024×768 단말에서 1920×1080 창을 띄우면 그렇다. 키오스크는
+   * 화면 전체를 덮으므로 쓰지 않는다.
+   */
+  workArea?: { width: number; height: number };
 }
 
 /**
@@ -63,8 +69,11 @@ export function createKioskWindowOptions({
   preloadPath,
   isDev = false,
   windowed = false,
+  workArea,
 }: WindowOptionsInput): KioskWindowOptions {
   const asWindow = isDev || windowed;
+  const fit = (panel: number, available: number | undefined): number =>
+    asWindow && available !== undefined && available > 0 ? Math.min(panel, available) : panel;
 
   return {
     kiosk: !asWindow,
@@ -72,8 +81,9 @@ export function createKioskWindowOptions({
     fullscreen: !asWindow,
     autoHideMenuBar: !asWindow,
     // 개발 모드에서도 패널 해상도를 유지한다 — 화면 배치가 실기와 달라지면 확인이 무의미해진다.
-    width: PANEL_WIDTH,
-    height: PANEL_HEIGHT,
+    // 단, 창 모드에서 화면이 패널보다 작으면 화면에 맞춘다(창이 화면 밖으로 잘리지 않게).
+    width: fit(PANEL_WIDTH, workArea?.width),
+    height: fit(PANEL_HEIGHT, workArea?.height),
     resizable: asWindow,
     webPreferences: {
       preload: preloadPath,

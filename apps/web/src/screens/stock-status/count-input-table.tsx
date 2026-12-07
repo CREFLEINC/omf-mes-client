@@ -115,8 +115,11 @@ export const CountInputTable = ({
     for (const row of list) tableRows.push({ groupKey, row });
   }
 
-  /* 묶음이 하나뿐이면(위치 하나 · 품목 하나) 묶음 머리 줄 없이 LOT만 펴 보인다 — 무엇의 줄인지는 위 고르기 · 안내 줄이 말한다(사용자 시안 2026-12-03). */
-  const isFlat = !isSingleLot && groups.size <= 1;
+  /*
+   * 묶음이 하나뿐이면(위치 하나 · 품목 하나) 묶음 머리 줄 없이 LOT만 펴 보인다 — 무엇의 줄인지는 위 고르기 · 안내 줄이 말한다(사용자 시안 2026-12-03).
+   * 위치별 보기는 품목이 여럿이어도 품목 머리 줄 없이 LOT 번호만 보인다(사용자 지시 · omf-all-around#454).
+   */
+  const isFlat = !isSingleLot && (groupAxis === 'item' || groups.size <= 1);
 
   const targetLabelOf = (row: CountInputRow): string =>
     isSingleLot ? locationLabelOf(row.line.locationId) : lotLabelOf(row.line.lotId);

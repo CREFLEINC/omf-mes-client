@@ -54,6 +54,22 @@ describe('Select — 선택지가 많으면 검색창', () => {
     ).toBeInTheDocument();
   });
 
+  it('검색창에 초점을 줄 때 화면을 굴리지 않는다 — 굴리면 움직임에 목록이 바로 닫힌다(omf-all-around#454)', async () => {
+    const user = userEvent.setup();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    render(<Harness />);
+
+    await user.click(screen.getByRole('combobox', { name: '합성 칸' }));
+    const search = await screen.findByRole('searchbox', { name: messages.common.selectSearch });
+
+    expect(search).toHaveFocus();
+    expect(focus.mock.contexts.filter((element) => element === search).length).toBeGreaterThan(0);
+    focus.mock.calls.forEach((args, index) => {
+      if (focus.mock.contexts[index] === search) expect(args[0]).toEqual({ preventScroll: true });
+    });
+    focus.mockRestore();
+  });
+
   it('5개를 넘으면 목록 맨 위 검색창에 초점이 가고, 쳐서 거른 줄을 클릭해 고른다', async () => {
     const user = userEvent.setup();
     render(<Harness />);
@@ -259,5 +275,65 @@ describe('Select — 화면이 굴러 선택 칸이 움직이면 닫힌다', () 
       document.body.dispatchEvent(new Event('scroll'));
     });
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+  });
+});
+
+describe('Select — 화면 끝의 칸도 목록이 화면 안에 펼쳐진다(omf-all-around#454)', () => {
+  it('목록이 오른쪽 · 아래로 넘치면 화면 안으로 당기고 칸 위로 펼친다 — 마우스를 올려도 표가 굴러 닫히지 않게', async () => {
+    const user = userEvent.setup();
+    const root = document.documentElement;
+    const width = vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(1000);
+    const height = vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(800);
+    const rect = (left: number, top: number, w: number, h: number) =>
+      ({ left, top, width: w, height: h, right: left + w, bottom: top + h, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    let listHeight = 290;
+    let resize: (() => void) | undefined;
+    /* 시험 환경에는 ResizeObserver 가 없다 — 크기가 바뀐 것을 직접 알린다. */
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const boxes = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        /* 목록은 옮긴 자리(style)가 있으면 그 자리에 있다. */
+        if (this.getAttribute('role') === 'listbox')
+          return rect(
+            this.style.left === '' ? 900 : parseFloat(this.style.left),
+            this.style.top === '' ? 700 : parseFloat(this.style.top),
+            210,
+            listHeight,
+          );
+        if (this.getAttribute('role') === 'combobox') return rect(900, 660, 120, 32);
+        return rect(0, 0, 0, 0);
+      });
+    render(<Harness />);
+
+    await user.click(screen.getByRole('combobox', { name: '합성 칸' }));
+    const listbox = await screen.findByRole('listbox');
+
+    await waitFor(() => {
+      expect(listbox.style.left).toBe('782px');
+    });
+    /* 칸(위 끝 660) 위로 펼쳐 아래 끝이 칸 바로 위에 온다 — 디자인 시스템이 먼저 뒤집어 둘 수도 있어 범위로 본다. */
+    const bottomOf = () => parseFloat(listbox.style.top) + listHeight;
+    expect(bottomOf()).toBeGreaterThanOrEqual(652);
+    expect(bottomOf()).toBeLessThanOrEqual(660);
+
+    /* 걸러서 목록이 줄면 칸 바로 위에 다시 붙인다(떨어져 뜨지 않게). */
+    listHeight = 100;
+    resize?.();
+    expect(bottomOf()).toBeGreaterThanOrEqual(652);
+    expect(bottomOf()).toBeLessThanOrEqual(660);
+    boxes.mockRestore();
+    vi.unstubAllGlobals();
+    width.mockRestore();
+    height.mockRestore();
   });
 });

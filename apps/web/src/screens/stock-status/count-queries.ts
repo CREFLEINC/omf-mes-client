@@ -252,34 +252,6 @@ export const usePostedCountLines = (
   });
 };
 
-/**
- * 저장한 줄 가운데 아직 조정할 차이가 남은 줄이 있는가(omf-all-around#451) — 실사 차이 조정 창이 싣는 목록(서버
- * `varianceOnly`)을 새로 읽어 가른다. 읽은 목록은 그 창이 그대로 쓴다. 읽지 못하면 없다고 본다(창을 열지 않는다).
- */
-export const useRemainingVarianceCheck = (
-  inventoryCountId: number | null,
-): ((lineIds: readonly number[]) => Promise<boolean>) => {
-  const { client } = useApiClient();
-  const queryClient = useQueryClient();
-
-  return async (lineIds) => {
-    if (inventoryCountId === null || lineIds.length === 0) return false;
-
-    try {
-      const variance = await queryClient.fetchQuery({
-        queryKey: stockAdjustKeys.varianceLines(inventoryCountId),
-        queryFn: () => fetchVarianceLines(client, inventoryCountId),
-        staleTime: 0,
-      });
-
-      return variance.lines.some((line) => lineIds.includes(line.inventoryCountLineId));
-    } catch {
-      /* 못 읽으면 창을 열지 않는다 — 저장은 끝났고, 남은 차이는 실사 정보의 [재고 조정]으로 언제든 연다. */
-      return false;
-    }
-  };
-};
-
 const COUNT_STATUS_GROUP = 'INVENTORY_COUNT_STATUS';
 
 /** 실사 상태 이름(계획 · 진행중 · 완료) — 서버 코드 목록의 이름을 그대로 보인다. 없으면 코드. */
@@ -498,6 +470,8 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
        */
       void queryClient.invalidateQueries({ queryKey: adjustKeys.all });
       void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.details });
+      /* 조정 이력 탭의 목록 · 상세도 맞춘 전표 버전 · 수량을 들고 있다 — 낡은 버전으로 재상신하면 409(omf-all-around#454). */
+      void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.history });
       void queryClient.invalidateQueries({ queryKey: postedCountLineKeys.of(inventoryCountId) });
       void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.varianceLines(inventoryCountId) });
       /*

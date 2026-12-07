@@ -411,6 +411,7 @@ export const UsersRolesScreen = () => {
   })();
 
   const [isDeactivateOpen, setIsDeactivateOpen] = useState(false);
+  const [isActivateOpen, setIsActivateOpen] = useState(false);
   const [isResetPasswordOpen, setIsResetPasswordOpen] = useState(false);
   /**
    * 초기화 응답으로 받은 임시 비밀번호와 그 대상. 서버가 **이 응답에서 한 번만** 주므로 창을 닫을
@@ -704,6 +705,28 @@ export const UsersRolesScreen = () => {
   };
 
   /**
+   * 사용자 설정 카드의 「저장」 한 번이 보낸 쓰기 묶음 — 남은 건수. **알림을 한 번만 내려고 센다**(omf-all-around#456).
+   *
+   * 「저장」은 고친 구역마다 따로 보낸다(정보 · 역할 · 범위). 쓰기마다 알림을 내면 한 번 눌렀는데
+   * 「저장했습니다」가 둘·셋 겹친다. 그래서 묶음의 마지막 성공에서만 알린다. 하나라도 실패하면
+   * 건수가 0 에 닿지 않아 성공 알림이 없다 — 실패한 구역의 배너가 결과를 말한다.
+   * 다음 「저장」이나 대상 전환이 묶음을 새로 세우므로, 실패로 남은 건수가 다음 저장에 넘어가지 않는다.
+   */
+  const saveAllBatchRef = useRef<{ pending: number } | null>(null);
+
+  const announceSettingsSaved = () => {
+    const batch = saveAllBatchRef.current;
+
+    if (batch !== null) {
+      batch.pending -= 1;
+      if (batch.pending > 0) return;
+      saveAllBatchRef.current = null;
+    }
+
+    toast.show({ variant: 'success', description: messages.common.saved });
+  };
+
+  /**
    * 사용자 수정.
    *
    * 헤더 둘을 모두 싣는다 — 계약이 전 쓰기에 멱등 키를, 이 오퍼레이션에 낙관적 잠금을 요구한다.
@@ -730,7 +753,7 @@ export const UsersRolesScreen = () => {
       setFormState((prev) =>
         prev === null ? prev : { ...prev, baseline: next, values: next, isPasswordTouched: false },
       );
-      toast.show({ variant: 'success', description: messages.common.saved });
+      announceSettingsSaved();
       /* 내 계정을 고쳤으면 화면 위 이름이 새로고침 없이 따라온다(omf-all-around#388). */
       refreshSession();
     },
@@ -811,6 +834,30 @@ export const UsersRolesScreen = () => {
   });
 
   /**
+   * 사용 재개 — 사용 중지와 짝이다(사용자 결정 2026-12-07 · omf-all-around#457). 계약도 같다:
+   * 본문 없음 · 멱등 키 + **상세 경로**의 잠금 토큰 · 응답에 ETag 없음 → 상세까지 무효화해 새 토큰을 받는다.
+   */
+  const userActivateWrite = useMasterWrite<void, AppUser>({
+    request: (_variables, headers) =>
+      client.POST('/app/users/{appUserId}:activate', {
+        params: {
+          path: { appUserId: selectedAppUserId ?? 0 },
+          header: {
+            'Idempotency-Key': headers['Idempotency-Key'],
+            'If-Match': headers['If-Match'] ?? '',
+          },
+        },
+      }),
+    etagPath: selectedAppUserId === null ? null : userDetailPath(selectedAppUserId),
+    invalidateKeys: [userKeys.all],
+    knownFields: [],
+    onSuccess: () => {
+      setIsActivateOpen(false);
+      toast.show({ variant: 'success', description: messages.common.saved });
+    },
+  });
+
+  /**
    * 비밀번호 초기화 — **본문도 잠금 토큰도 없다.** 계약이 멱등 키만 요구한다.
    *
    * 서버는 자격증명 행만 고치고 사용자 행은 건드리지 않는다 — 그래서 **아무것도 무효화하지
@@ -871,7 +918,7 @@ export const UsersRolesScreen = () => {
       /* **서버 응답이 정본이다.** 보낸 목록을 그대로 두면 서버가 조정한 결과를 놓친다. */
       const next = toRoleAssignDraft(saved.items);
       setRoleAssignState({ source: saved, baseline: next, selected: next });
-      toast.show({ variant: 'success', description: messages.common.saved });
+      announceSettingsSaved();
       refreshSession();
     },
   });
@@ -897,7 +944,7 @@ export const UsersRolesScreen = () => {
       /* 서버가 줄 번호를 새로 매기므로 보낸 목록을 그대로 두면 다음 저장이 옛 번호로 돈다. */
       const next = toDataScopeDrafts(saved.items);
       setDataScopeState({ source: saved, baseline: next, drafts: next });
-      toast.show({ variant: 'success', description: messages.common.saved });
+      announceSettingsSaved();
       refreshSession();
     },
   });
@@ -1043,10 +1090,13 @@ export const UsersRolesScreen = () => {
     userWrite.reset();
     userCreateWrite.reset();
     userDeactivateWrite.reset();
+    userActivateWrite.reset();
     userResetPasswordWrite.reset();
     roleAssignWrite.reset();
     dataScopeWrite.reset();
     setIsDeactivateOpen(false);
+    setIsActivateOpen(false);
+    saveAllBatchRef.current = null;
     setIsResetPasswordOpen(false);
     setFormState(null);
     setUserFieldErrors({});
@@ -1382,9 +1432,23 @@ export const UsersRolesScreen = () => {
       if (Object.keys(errors).length > 0) return;
     }
 
-    if (isUserDirty && formState !== null) userWrite.write(formState.values);
-    if (isRoleAssignDirty) handleSaveRoleAssign();
-    if (isDataScopeDirty) handleSaveDataScopes();
+    /* 실제로 나갈 쓰기만 모은다 — 세는 건수와 나가는 건수가 어긋나면 알림이 영영 안 나거나 일찍 난다(#456). */
+    const sends: (() => void)[] = [];
+    if (isUserDirty && formState !== null) {
+      const values = formState.values;
+      sends.push(() => {
+        userWrite.write(values);
+      });
+    }
+    if (isRoleAssignDirty && roleAssignState !== null && selectedAppUserId !== null) {
+      sends.push(handleSaveRoleAssign);
+    }
+    if (isDataScopeDirty && dataScopeState !== null && selectedAppUserId !== null) {
+      sends.push(handleSaveDataScopes);
+    }
+
+    saveAllBatchRef.current = sends.length === 0 ? null : { pending: sends.length };
+    for (const send of sends) send();
   };
 
   const handleCancelAll = () => {
@@ -1592,7 +1656,7 @@ export const UsersRolesScreen = () => {
         departmentOptions={userDepartmentOptionsFor(createFormState.values)}
         statusOptions={userStatusSelectOptionsFor(createFormState.values)}
         statusDisabledReason={statusDisabledReason}
-        isDeactivateDisabled={false}
+        isActive
         isDirty={isCreateUserDirty}
         isSaving={userCreateWrite.isSaving}
         onSave={handleSaveUser}
@@ -1634,6 +1698,7 @@ export const UsersRolesScreen = () => {
         }
         showActions={false}
         onDeactivate={() => undefined}
+        onActivate={() => undefined}
         onResetPassword={() => undefined}
       />
     );
@@ -1677,7 +1742,7 @@ export const UsersRolesScreen = () => {
         departmentOptions={userDepartmentOptionsFor(formState.values)}
         statusOptions={userStatusSelectOptionsFor(formState.values)}
         statusDisabledReason={statusDisabledReason}
-        isDeactivateDisabled={userDetail.data.appUser.isActive === false}
+        isActive={userDetail.data.appUser.isActive}
         isDirty={isUserDirty}
         isSaving={userWrite.isSaving}
         onSave={handleSaveAll}
@@ -1686,6 +1751,10 @@ export const UsersRolesScreen = () => {
         onDeactivate={() => {
           userDeactivateWrite.reset();
           setIsDeactivateOpen(true);
+        }}
+        onActivate={() => {
+          userActivateWrite.reset();
+          setIsActivateOpen(true);
         }}
         onResetPassword={() => {
           userResetPasswordWrite.reset();
@@ -2408,6 +2477,39 @@ export const UsersRolesScreen = () => {
           isSaving={userDeactivateWrite.isSaving}
           /* 충돌은 상세를 다시 받아 잠금 토큰을 갱신하면 풀린다. 버릴 입력이 없다. */
           banner={<SaveErrorBanner error={userDeactivateWrite.error} onReload={reloadUserDetail} />}
+        />
+      )}
+
+      {/* 사용 재개 확인 — 사용 중지 창과 같은 꼴·같은 규칙(열 때만 붙이고, 실패해도 닫지 않는다 · #457). */}
+      {isActivateOpen && selectedAppUserId !== null && (
+        <DeactivateDialog
+          open
+          title={t.dialog.activateUserTitle}
+          description={t.dialog.activateUserDescription}
+          warning={t.dialog.activateUserWarning}
+          confirmLabel={t.actions.activate}
+          iconClassName="dialog-icon-restart"
+          target={
+            userDetail.data === undefined
+              ? undefined
+              : {
+                  caption: t.dialog.activateUserCaption,
+                  name: userDetail.data.appUser.userName,
+                  meta: t.dialog.deactivateUserLoginId(userDetail.data.appUser.loginId),
+                }
+          }
+          showCloseButton={false}
+          onClose={() => {
+            setIsActivateOpen(false);
+            userActivateWrite.reset();
+          }}
+          onConfirm={() => {
+            if (selectedAppUserId === null) return;
+
+            userActivateWrite.write(undefined);
+          }}
+          isSaving={userActivateWrite.isSaving}
+          banner={<SaveErrorBanner error={userActivateWrite.error} onReload={reloadUserDetail} />}
         />
       )}
 

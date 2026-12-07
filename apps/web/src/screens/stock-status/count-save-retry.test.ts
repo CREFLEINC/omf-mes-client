@@ -7,6 +7,7 @@ import {
   renderHookWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { stockAdjustKeys } from '../stock-adjust/queries';
 import { countDetailBody, countLineResponse, uncountedLineResponse } from '../stocktaking/fixtures';
 import type { LineStarts } from './count-lines';
 import { useCountLocationSave } from './count-queries';
@@ -187,5 +188,25 @@ describe('useCountLocationSave — 위치 여러 곳 저장(PR #1881 리뷰 Majo
     expect(outcome?.results[1]?.error).toMatchObject({ kind: 'conflict', cause: 'user' });
     /* 거두는 입력은 저장한 위치의 줄뿐 — 위치 B 의 입력은 남긴다. */
     expect(outcome?.savedLineIds).toEqual([LINE_A]);
+  });
+});
+
+describe('useCountLocationSave — 저장 뒤 조정 이력도 다시 읽기(omf-all-around#454)', () => {
+  it('저장하면 조정 이력 탭의 목록 · 상세 캐시를 낡은 것으로 표시한다 — 맞춘 전표의 옛 버전으로 재상신하지 않게', async () => {
+    const { fetch } = setup({ mineAfter: uncountedLineResponse({ inventoryCountLineId: MINE }) });
+    const { result, queryClient } = renderHookWithProviders(() => useCountLocationSave(COUNT_ID), { fetch });
+    const detailKey = [...stockAdjustKeys.history, 'status-detail', 314];
+    queryClient.setQueryData(detailKey, { versionNo: 1 });
+
+    await act(async () => {
+      await result.current.save({
+        locationIds: [LOCATION_ID],
+        drafts: { [MINE]: { countedQty: '7', varianceReason: 'SAMPLE_VARIANCE_REASON_A' } },
+        isBlind: false,
+        starts,
+      });
+    });
+
+    expect(queryClient.getQueryState(detailKey)?.isInvalidated).toBe(true);
   });
 });
