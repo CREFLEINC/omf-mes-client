@@ -153,6 +153,7 @@ export const ResultDrawer = ({
                 matchField: (onMatchChange) => (
                   <>
                     <LotMatchField
+                      layout="table"
                       lots={lots}
                       uomCode={uomCode}
                       value={matched}

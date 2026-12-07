@@ -86,10 +86,6 @@ export const inspectionStandard = {
      * 항목을 저장하면 버전 정보도 다시 불러온다 — 그때 저장하지 않은 버전 편집이
      * 서버 값으로 되돌아간다. 조용히 잃지 않도록 먼저 막는다.
      */
-    itemsSaveBlockedByHeader:
-      '항목 저장은 버전 정보에 저장하지 않은 변경이 있으면 할 수 없습니다. 먼저 저장하거나 취소하세요.',
-    itemsSaveBlockedByInvalid:
-      '항목 저장은 저장할 수 없는 항목이 섞여 있으면 할 수 없습니다. 표에서 그 항목을 수정하세요.',
   },
   /**
    * 서버가 코드로만 알려 주는 거부 사유의 화면 문구.
@@ -279,11 +275,9 @@ export const inspectionStandard = {
     /** 기본 정보 수정 창 — 수준을 바꾸면 나오는 사유 칸(선택 · 이력에 남는다). */
     reason: '변경 사유',
     reasonPlaceholder: '사유를 입력하세요(선택)',
-    /** 아래 카드 탭 — 버전 관리 · 검사 수준 변경 이력(사용자 지시 · #357). historyTitle 은 그 탭 상자의 접근성 이름. */
-    detailTabs: '상세 구분',
-    versionTab: '버전 관리',
-    levelTab: '검사 수준 변경 이력',
     historyTitle: '검사 수준 변경 이력',
+    /** 기본 정보 「검사 수준」 칸 옆 글 단추 — 종전 탭(사용자 결정 2026-12-07 시안 B). */
+    historyLink: '변경 이력',
   },
   detail: {
     title: '검사 기준 상세',
@@ -305,10 +299,11 @@ export const inspectionStandard = {
   },
   /* 상세 카드의 버전 구획(omf-all-around#196) — 버전 고르기 · 요약 · 탭(검사 항목 / 버전 설정 / 이력). */
   versionSection: {
+    /** 버전 설정 이름 | 값 표의 제목(사용자 결정 2026-12-07 시안 B). */
+    conditionsTitle: '검사 조건',
     /* 검사 안내 문구(#252). */
     guideText: '지시문',
     /** 「검사 지시문」 줄의 수정 단추 접근 이름 · 그 창 제목(#252). */
-    editGuide: (label: string): string => `${label} 수정`,
     guideTooLong: (max: number): string => `${max.toLocaleString()}자까지 적을 수 있습니다.`,
     /* 샘플을 비율 · 개수 중 무엇으로 받을지 고르는 칩(#196). */
     samplingByRatio: '비율(%)',
@@ -326,20 +321,17 @@ export const inspectionStandard = {
     noEnd: '종료일 미설정',
     itemsTitle: (count: number): string => `검사 항목 (${String(count)})`,
     tabItems: '검사 항목',
-    editSettings: '버전 설정 수정',
     /* 버전 카드의 「버전별 설정」 세 줄 · 「버전 이력」 창(사용자 시안 · omf-all-around#258). */
     settingsTitle: '버전별 설정',
     /** 버전 카드의 「버전 설정」 묶음 제목 — 검사 방식 · 주기 · AQL 등(사용자 시안 · omf-all-around#258). */
     settingsBlockTitle: '버전 설정',
-    rowItemsCount: (count: number): string => `등록된 항목 ${String(count)}건`,
+    /* 제목 옆 건수 「(3건)」 — 입고 관리 · 검사 조회·판정 구획과 같다(시안 B). */
+    rowItemsCount: (count: number): string => `(${String(count)}건)`,
     rowDrawings: '검사 도면',
-    rowDrawingsCount: (count: number): string => `등록된 도면 ${String(count)}건`,
+    rowDrawingsCount: (count: number): string => `(${String(count)}건)`,
     rowGuide: '검사 지시문',
     /* 지시문 · 도면 빈 상태 — 검사 항목 빈 상태와 같은 모양(사용자 지시 · #258). */
     guideNoneTitle: '등록된 지시문이 없습니다',
-    guideNoneDescription: '지시문을 등록하세요.',
-    drawingsNoneDescription: '도면을 등록하세요.',
-    guideEditAction: '지시문 수정',
     history: '버전 이력',
     drawingsLoading: '도면을 불러오는 중',
     drawingsNone: '등록된 도면이 없습니다',
@@ -348,8 +340,14 @@ export const inspectionStandard = {
     drawingNext: '다음 도면',
     /* 도면 추가·수정·제거 — 작성 중 버전만(omf-all-around#227). */
     drawingAdd: '도면 추가',
-    drawingReplace: '도면 수정',
     drawingRemove: '도면 제거',
+    drawingRemoveOf: (index: number): string => `도면 ${String(index)} 제거`,
+    drawingReplace: '도면 바꾸기',
+    drawingReplaceOf: (index: number): string => `도면 ${String(index)} 바꾸기`,
+    drawingRemoveTitle: '도면 제거',
+    drawingRemoveBody: (index: number): string => `도면 ${String(index)}번을 제거하시겠습니까?`,
+    drawingRemoveNote: '현재 작성 중인 버전에서만 제거되며, 다른 버전에는 영향을 주지 않습니다.',
+    drawingRemoveConfirm: '제거',
     drawingFileInvalid: 'PNG·JPEG 그림만 올릴 수 있습니다.',
     drawingFileTooLarge: '10MB 이하 그림만 올릴 수 있습니다.',
     /* 이미 붙은 도면과 내용이 같은 그림(#227). */
@@ -358,10 +356,6 @@ export const inspectionStandard = {
       `${name} 파일은 이미 등록되어 있어 추가할 수 없습니다.`,
     /* 그림이 아니거나 큰 파일 — 제목이 까닭을 말한다. */
     drawingRejectedFile: (name: string): string => `${name} 파일은 추가할 수 없습니다.`,
-    drawingRemoveTitle: '도면 제거',
-    drawingRemoveBody: '현재 보고 있는 도면을 제거하시겠습니까?',
-    drawingRemoveNote: '현재 작성 중인 버전에서만 제거되며, 다른 버전에는 영향을 주지 않습니다.',
-    drawingRemoveConfirm: '제거',
     notSet: '미설정',
   },
   /* 검사 기준 목록 표의 추가 열(omf-all-around#196). */
@@ -428,8 +422,37 @@ export const inspectionStandard = {
     loading: '변경 이력을 불러오는 중',
     range: '최근 1년',
   },
+  /**
+   * 수정 모드(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서의 [수정]) — [수정]을 누르면 검사 조건 · 검사 항목 · 도면 · 지시문이
+   * 같은 자리에서 입력 칸으로 바뀌고, 바닥 줄 [취소] · [임시 저장]으로 끝낸다.
+   */
+  editMode: {
+    start: '수정',
+    editing: '수정 중',
+    chip: (version: number) => `버전 ${version} 수정 중`,
+    changed: (count: number) => `바뀐 칸 ${count} — 노란 줄`,
+    invalid: '빨간 칸을 고친 뒤 임시 저장하세요.',
+  },
+  /** 검사 항목 표의 줄에서 고치기(시안 B). */
+  inline: {
+    cellLabel: (no: number, field: string) => `${no}번 항목 ${field}`,
+    tolPlus: '공차 +',
+    tolMinus: '공차 −',
+    count: '측정',
+    judgmentAuto: '자동',
+    judgmentManual: '수동',
+    details: '자세히 — 코드 · 유형 · 단위 · 방법 · 장비',
+    no: 'No',
+    item: '검사 항목',
+    lower: '하한',
+    upper: '상한',
+    okNg: 'OK / NG',
+    noSpec: (kind: string) => `${kind} 항목 — 규격 없음`,
+  },
   versionBar: {
     label: '버전',
+    /** 버전 띠의 펼침 단추 — 목록 · 비교 · 이력(사용자 결정 2026-12-07 시안 B). */
+    menu: '버전',
     openList: '버전 목록',
     close: '닫기',
   },
@@ -482,6 +505,8 @@ export const inspectionStandard = {
     itemNoneDescription: '검사 항목을 등록하세요.',
   },
   fields: {
+    /** 검사 항목 표 — 목표 · 범위를 한 칸 두 줄로(위 도면 표기 · 아래 한계, 사용자 결정 2026-12-07 시안 B). */
+    spec: '규격',
     inspectionPlanCode: '기준코드',
     inspectionPlanName: '기준명',
     inspectionType: '검사 유형',

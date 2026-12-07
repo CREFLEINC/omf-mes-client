@@ -4,17 +4,20 @@ import {
   EmptyState,
   Icon,
   IconButton,
+  Select,
   SkeletonText,
   Table,
+  TextField,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { CutHint } from '../../patterns/cut-hint';
 import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 
+import { NUMERIC_DATA_TYPE } from './item-validation';
 import type { ItemDraft } from './types';
 
 const t = messages.inspectionStandard;
@@ -41,26 +44,132 @@ export interface ItemPaneProps {
   onRemove: (draftId: string) => void;
   /** 초안 배열의 위치 기준 이동. **여기서 서버를 부르지 않는다** */
   onReorder: (from: number, to: number) => void;
+  /**
+   * 줄에서 바로 고치기(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서의 [수정]) — 주면 표가 입력 칸으로 바뀐다. 항목명 ·
+   * 기준값 · 공차 · 하한 · 상한 · 측정 횟수 · 판정을 칸에서 고치고, 그 밖(코드 · 유형 · 단위 · 방법 · 장비 · 필수)은 「자세히」 창.
+   */
+  inlineEdit?: InlineEdit;
 }
 
-/** 값이 없다는 것과 0이라는 것은 다르다 — 빈 값을 빈 칸으로 두면 둘이 같아 보인다. */
-const orEmptyMark = (value: string): string => (value === '' ? t.values.empty : value);
+export interface InlineEdit {
+  /** 저장된 초안 — 바뀐 칸을 노랗게 짚는다. */
+  baseline: readonly ItemDraft[];
+  /** 줄의 검증 오류(칸 이름 → 문구). 임시 저장을 눌러 걸렸을 때만 빨갛게 보인다. */
+  errorsOf: (draft: ItemDraft) => Record<string, string>;
+  showErrors: boolean;
+  onChange: (draftId: string, patch: Partial<ItemDraft>) => void;
+}
 
-/** 값 뒤에 단위를 붙인다 — 값이 없으면(「—」) 단위도 붙이지 않는다. */
-const withUom = (value: string, draft: ItemDraft, uomLabel: (uomId: string) => string): string =>
-  value === '' || draft.uomId === '' ? orEmptyMark(value) : `${value} ${uomLabel(draft.uomId)}`;
+/** 숫자 글 — 소수 끝 0 을 떼지 않는다(입력한 그대로). 빈 값은 빈 글. */
+const num = (value: string): number | null => (value === '' ? null : Number(value));
+const fmt = (value: number): string => String(Number(value.toFixed(6)));
 
 /**
- * 목표와 범위(하한~상한)는 따로 칸을 둔다(사용자 지시 2026-11-27) — 한 칸에 이으면 칸이 좁을 때 범위가 잘렸다.
- * 단위는 두 칸 모두 값 뒤에 붙인다 — 칸 하나만 읽어도 무엇의 몇인지 안다.
+ * 규격 두 층(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서 · 검사 결과 입력 값 표와 같은 표기) — 위는 도면 표기(「6.76 ±0.1 mm」,
+ * 위아래 공차가 다르면 「+a/-b」), 아래는 판정에 쓰는 한계(「6.66 ~ 6.86」). 기준값이 없거나 한쪽 한계뿐이면 있는 대로 한 층.
+ * 종전에는 목표 · 범위 두 칸이었다(2026-11-27) — 한 칸 한 줄이면 범위가 잘렸지만 두 층이면 잘리지 않는다.
  */
-const targetLabel = (draft: ItemDraft, uomLabel: (uomId: string) => string): string =>
-  withUom(draft.targetValue, draft, uomLabel);
+export const specLayers = (draft: ItemDraft, unit: string | null): [string, string | null] => {
+  const target = num(draft.targetValue);
+  const lower = num(draft.lowerLimit);
+  const upper = num(draft.upperLimit);
+  const withUnit = (text: string): string => (unit === null ? text : `${text} ${unit}`);
+  const range =
+    lower !== null && upper !== null
+      ? t.values.range(fmt(lower), fmt(upper))
+      : lower !== null
+        ? `≥ ${fmt(lower)}`
+        : upper !== null
+          ? `≤ ${fmt(upper)}`
+          : null;
+  if (target === null) return [range === null ? t.values.empty : withUnit(range), null];
+  if (lower === null || upper === null) return [withUnit(fmt(target)), range];
+  const plus = Number((upper - target).toFixed(6));
+  const minus = Number((target - lower).toFixed(6));
+  const nominal =
+    plus === minus ? `${fmt(target)} ±${fmt(plus)}` : `${fmt(target)} +${fmt(plus)}/-${fmt(minus)}`;
+  return [withUnit(nominal), range];
+};
 
-const limitRangeLabel = (draft: ItemDraft, uomLabel: (uomId: string) => string): string => {
-  if (draft.lowerLimit === '' && draft.upperLimit === '') return t.values.empty;
-  const range = t.values.range(orEmptyMark(draft.lowerLimit), orEmptyMark(draft.upperLimit));
-  return draft.uomId === '' ? range : `${range} ${uomLabel(draft.uomId)}`;
+/** 위 공차(상한 − 기준값) · 아래 공차(기준값 − 하한) — 둘 중 하나라도 없으면 빈 글. */
+export const tolPlusOf = (draft: ItemDraft): string => {
+  const target = num(draft.targetValue);
+  const upper = num(draft.upperLimit);
+  return target === null || upper === null || Number.isNaN(target) || Number.isNaN(upper)
+    ? ''
+    : fmt(upper - target);
+};
+
+export const tolMinusOf = (draft: ItemDraft): string => {
+  const target = num(draft.targetValue);
+  const lower = num(draft.lowerLimit);
+  return target === null || lower === null || Number.isNaN(target) || Number.isNaN(lower)
+    ? ''
+    : fmt(target - lower);
+};
+
+export type SpecField = 'targetValue' | 'tolPlus' | 'tolMinus' | 'lowerLimit' | 'upperLimit';
+
+/**
+ * 규격 칸 하나를 고친 결과(dx-vina 검사 기준서와 같은 다섯 칸) — 저장되는 값은 기준값 · 하한 · 상한이고 공차는 거기서 셈한다.
+ * 공차를 고치면 기준값 ± 공차로 하한 · 상한을, 기준값을 고치면 공차를 그대로 두고 하한 · 상한을 옮긴다. 하한 · 상한은 그대로 받는다.
+ * 숫자로 읽히지 않는 중간 글(「-」 · 「.」)이면 셈하지 않는다.
+ */
+export const specPatch = (draft: ItemDraft, field: SpecField, text: string): Partial<ItemDraft> => {
+  const value = text.trim();
+  const parsed = value === '' ? null : Number(value);
+  const valid = parsed === null || !Number.isNaN(parsed);
+  if (field === 'lowerLimit' || field === 'upperLimit') return { [field]: value };
+  const target = num(draft.targetValue);
+  if (field === 'targetValue') {
+    if (!valid || parsed === null) return { targetValue: value };
+    const plus = tolPlusOf(draft);
+    const minus = tolMinusOf(draft);
+    return {
+      targetValue: value,
+      ...(plus === '' ? {} : { upperLimit: fmt(parsed + Number(plus)) }),
+      ...(minus === '' ? {} : { lowerLimit: fmt(parsed - Number(minus)) }),
+    };
+  }
+  if (!valid || target === null || Number.isNaN(target)) return {};
+  const limit = field === 'tolPlus' ? 'upperLimit' : 'lowerLimit';
+  if (parsed === null) return { [limit]: '' };
+  return { [limit]: fmt(field === 'tolPlus' ? target + parsed : target - parsed) };
+};
+
+/**
+ * 셈한 값 칸(공차) — 고치는 동안은 친 글을 그대로 두고(「0.」이 「0」으로 바뀌지 않게), 칸을 떠나면 셈한 값으로 돌아간다.
+ */
+const DerivedField = ({
+  value,
+  onChange,
+  disabled,
+  label,
+  changed,
+}: {
+  value: string;
+  onChange: (text: string) => void;
+  disabled: boolean;
+  label: string;
+  changed: boolean;
+}) => {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <TextField
+      size="sm"
+      inputMode="decimal"
+      aria-label={label}
+      disabled={disabled}
+      value={text ?? value}
+      containerClassName={`inspection-standard-cell-input${changed ? ' is-changed' : ''}`}
+      onFocus={() => setText(value)}
+      onBlur={() => setText(null)}
+      onChange={(event) => {
+        setText(event.target.value);
+        onChange(event.target.value);
+      }}
+    />
+  );
 };
 
 /** 판정 방식 — 자동판정이면 그 이름, 아니면 「없음」. 필수 여부는 항목 칸 앞 라벨이 말한다(검사 조회·판정 표와 같다 · #196). */
@@ -92,6 +201,7 @@ export const ItemPane = ({
   onEdit,
   onRemove,
   onReorder,
+  inlineEdit,
 }: ItemPaneProps) => {
   /*
    * 값 칸(목표 · 범위 · 유형 · 횟수 · 판정)은 값이 잘리지 않는 고정 폭이고, 「항목」만 폭을 정하지 않아 남는 폭을 맡는다
@@ -130,27 +240,32 @@ export const ItemPane = ({
         );
       },
     },
+    /* 규격 한 칸 두 층 — 숫자 항목이 아니면 검사값 유형(「불리언」 등)을 적는다(사용자 결정 2026-12-07 시안 B). */
     {
-      key: 'dataTypeCode',
-      header: t.fields.dataType,
-      align: 'center',
-      width: '104px',
-      render: (row) => (row.dataTypeCode === '' ? t.values.empty : dataTypeLabel(row.dataTypeCode)),
-    },
-    {
-      key: 'targetValue',
-      header: t.fields.target,
+      key: 'spec',
+      header: t.fields.spec,
       align: 'end',
-      /* 「1000.00 mm」까지 다 보이는 폭. 범위도 「1000.00~2000.00 mm」까지 — 더 긴 값만 말줄임이고 열 끝을 끌어 넓힌다. */
-      width: '112px',
-      render: (row) => targetLabel(row, uomLabel),
-    },
-    {
-      key: 'limitRange',
-      header: t.fields.limitRange,
-      align: 'end',
-      width: '160px',
-      render: (row) => limitRangeLabel(row, uomLabel),
+      width: '170px',
+      render: (row) => {
+        if (row.dataTypeCode !== '' && row.dataTypeCode !== 'NUMERIC') {
+          return (
+            <span className="inspection-standard-spec-muted">
+              {dataTypeLabel(row.dataTypeCode)}
+            </span>
+          );
+        }
+        /* 단위는 코드만(「MM」) — 「MM · 밀리미터」면 칸이 좁아 아래 한계 줄이 잘렸다(실데이터 2026-12-07). */
+        const unit = row.uomId === '' ? null : (uomLabel(row.uomId).split(' · ')[0] ?? null);
+        const [top, bottom] = specLayers(row, unit);
+        return (
+          <span className="inspection-standard-spec">
+            {top}
+            {bottom === null ? null : (
+              <span className="inspection-standard-spec-limit">{bottom}</span>
+            )}
+          </span>
+        );
+      },
     },
     {
       key: 'measurementCount',
@@ -192,16 +307,256 @@ export const ItemPane = ({
   ];
 
   /*
+   * 줄에서 바로 고치기(사용자 결정 2026-12-07 시안 B) — 칸이 곧 입력이다. 바뀐 칸은 노랗게, 임시 저장에서 걸린 칸은 빨갛게.
+   * 열 폭은 고정이고(입력 칸이 잘리지 않게) 사용자가 바꾼 읽기 표의 순서 · 폭과 섞지 않는다. 숫자 항목이 아니면 규격 칸을 잠근다.
+   */
+  const editColumns: Column<ItemDraft>[] | null =
+    inlineEdit === undefined
+      ? null
+      : (() => {
+          const ti = t.inline;
+          const baseOf = (row: ItemDraft) =>
+            inlineEdit.baseline.find((base) => base.draftId === row.draftId);
+          const isChanged = (row: ItemDraft, key: keyof ItemDraft): boolean => {
+            const base = baseOf(row);
+            return base === undefined || base[key] !== row[key];
+          };
+          /* 줄에 바뀐 칸이 하나라도 있거나 새 줄이면 줄 전체가 노랗다(시안 B). */
+          const isRowChanged = (row: ItemDraft): boolean => {
+            const base = baseOf(row);
+            return (
+              base === undefined ||
+              (Object.keys(row) as (keyof ItemDraft)[]).some((key) => base[key] !== row[key])
+            );
+          };
+          const errorsOf = (row: ItemDraft): Record<string, string> =>
+            inlineEdit.showErrors ? inlineEdit.errorsOf(row) : {};
+          const isNumeric = (row: ItemDraft): boolean =>
+            row.dataTypeCode === '' || row.dataTypeCode === NUMERIC_DATA_TYPE;
+          const box = (changed: boolean, error: string | undefined): string =>
+            `inspection-standard-cell-input${error !== undefined ? ' is-invalid' : changed ? ' is-changed' : ''}`;
+          const input = (
+            row: ItemDraft,
+            rowIndex: number,
+            field:
+              | 'inspectionItemName'
+              | 'targetValue'
+              | 'lowerLimit'
+              | 'upperLimit'
+              | 'measurementCount',
+            header: string,
+            numeric = false,
+          ) => {
+            const error = errorsOf(row)[field];
+            return (
+              <TextField
+                size="sm"
+                aria-label={ti.cellLabel(rowIndex + 1, header)}
+                aria-invalid={error !== undefined || undefined}
+                title={error}
+                inputMode={numeric ? 'decimal' : undefined}
+                value={row[field]}
+                containerClassName={box(isChanged(row, field), error)}
+                onChange={(event) =>
+                  inlineEdit.onChange(
+                    row.draftId,
+                    field === 'inspectionItemName' || field === 'measurementCount'
+                      ? { [field]: event.target.value }
+                      : specPatch(row, field, event.target.value),
+                  )
+                }
+              />
+            );
+          };
+          const derived = (
+            row: ItemDraft,
+            rowIndex: number,
+            field: 'tolPlus' | 'tolMinus',
+            header: string,
+          ) => (
+            <DerivedField
+              label={ti.cellLabel(rowIndex + 1, header)}
+              disabled={row.targetValue === ''}
+              value={field === 'tolPlus' ? tolPlusOf(row) : tolMinusOf(row)}
+              /* 공차 칸은 공차 자체가 바뀌었을 때만 — 기준값만 바꿔 한계가 따라 움직인 것은 바뀐 칸이 아니다. */
+              changed={(() => {
+                const base = baseOf(row);
+                const tolOf = field === 'tolPlus' ? tolPlusOf : tolMinusOf;
+                return base === undefined || tolOf(base) !== tolOf(row);
+              })()}
+              onChange={(text) => inlineEdit.onChange(row.draftId, specPatch(row, field, text))}
+            />
+          );
+          /*
+           * 하한 · 상한 — 기준값이 있으면 기준값 ± 공차로 셈한 글(시안 B), 없으면(「≤ 0.5」 같은 한쪽 한계) 그대로 입력 칸.
+           * 숫자 항목이 아니면 이 줄의 규격 칸들은 비우고 기준값 칸이 「OK / NG 항목 — 규격 없음」을 다섯 칸에 걸쳐 적는다.
+           */
+          const limit = (
+            row: ItemDraft,
+            rowIndex: number,
+            key: 'lowerLimit' | 'upperLimit',
+            header: string,
+          ) => {
+            if (!isNumeric(row)) return null;
+            if (row.targetValue === '') return input(row, rowIndex, key, header, true);
+            const error = errorsOf(row)[key];
+            return (
+              <span
+                className={`inspection-standard-limit-text${error !== undefined ? ' is-invalid' : ''}`}
+                title={error}
+              >
+                {row[key]}
+              </span>
+            );
+          };
+          const noSpec = (row: ItemDraft): string =>
+            ti.noSpec(row.dataTypeCode === 'BOOLEAN' ? ti.okNg : dataTypeLabel(row.dataTypeCode));
+          return [
+            {
+              key: 'displayNo',
+              header: ti.no,
+              width: '48px',
+              align: 'center',
+              /* 바뀐 줄 표식은 숨은 span — 줄 전체를 노랗게 칠하는 CSS(`tr:has(...)`)가 겨눈다. */
+              render: (row, rowIndex) => (
+                <>
+                  {isRowChanged(row) && <span className="inspection-standard-row-changed" hidden />}
+                  {rowIndex + 1}
+                </>
+              ),
+            },
+            {
+              key: 'inspectionItemName',
+              header: ti.item,
+              render: (row, rowIndex) => input(row, rowIndex, 'inspectionItemName', ti.item),
+            },
+            {
+              key: 'targetValue',
+              header: t.fields.targetValue,
+              width: '88px',
+              render: (row, rowIndex) =>
+                isNumeric(row) ? (
+                  input(row, rowIndex, 'targetValue', t.fields.targetValue, true)
+                ) : (
+                  <span className="inspection-standard-no-spec">{noSpec(row)}</span>
+                ),
+            },
+            {
+              key: 'tolPlus',
+              header: ti.tolPlus,
+              width: '72px',
+              render: (row, rowIndex) =>
+                isNumeric(row) ? derived(row, rowIndex, 'tolPlus', ti.tolPlus) : null,
+            },
+            {
+              key: 'tolMinus',
+              header: ti.tolMinus,
+              width: '72px',
+              render: (row, rowIndex) =>
+                isNumeric(row) ? derived(row, rowIndex, 'tolMinus', ti.tolMinus) : null,
+            },
+            {
+              key: 'lowerLimit',
+              header: ti.lower,
+              align: 'end',
+              width: '72px',
+              render: (row, rowIndex) => limit(row, rowIndex, 'lowerLimit', ti.lower),
+            },
+            {
+              key: 'upperLimit',
+              header: ti.upper,
+              align: 'end',
+              width: '72px',
+              render: (row, rowIndex) => limit(row, rowIndex, 'upperLimit', ti.upper),
+            },
+            {
+              key: 'measurementCount',
+              header: ti.count,
+              width: '60px',
+              render: (row, rowIndex) => input(row, rowIndex, 'measurementCount', ti.count, true),
+            },
+            {
+              key: 'judgment',
+              header: t.fields.judgment,
+              width: '112px',
+              render: (row, rowIndex) => (
+                <span className={box(isChanged(row, 'automaticJudgment'), undefined)}>
+                  <Select
+                    size="sm"
+                    aria-label={ti.cellLabel(rowIndex + 1, t.fields.judgment)}
+                    options={[
+                      { value: 'auto', label: ti.judgmentAuto },
+                      { value: 'manual', label: ti.judgmentManual },
+                    ]}
+                    value={row.automaticJudgment ? 'auto' : 'manual'}
+                    onChange={(value) =>
+                      inlineEdit.onChange(row.draftId, { automaticJudgment: value === 'auto' })
+                    }
+                  />
+                </span>
+              ),
+            },
+            {
+              key: 'rowActions',
+              header: '',
+              align: 'center',
+              width: '72px',
+              /*
+               * 「자세히」 — 칸에 없는 값(코드 · 유형 · 단위 · 방법 · 장비 · 필수)은 항목 창에서 고친다. 걸린 값이 있으면 빨갛다.
+               * 시안 B 에서 뺐다가 되살림(사용자 지시 2026-12-07). ✕ 는 그 옆.
+               */
+              render: (row, rowIndex) => {
+                const hidden = Object.entries(errorsOf(row)).filter(
+                  ([field]) =>
+                    ![
+                      'inspectionItemName',
+                      'targetValue',
+                      'lowerLimit',
+                      'upperLimit',
+                      'measurementCount',
+                    ].includes(field),
+                );
+                return (
+                  <span className="inspection-standard-row-actions">
+                    <IconButton
+                      icon="tune"
+                      size="sm"
+                      className={
+                        hidden.length > 0 ? 'inspection-standard-details-invalid' : undefined
+                      }
+                      title={
+                        hidden.length > 0
+                          ? hidden.map(([, message]) => message).join('\n')
+                          : ti.details
+                      }
+                      aria-label={t.actions.editItem(rowIndex + 1)}
+                      onClick={() => onEdit(row.draftId)}
+                    />
+                    <IconButton
+                      icon="close"
+                      size="sm"
+                      className="inspection-standard-row-remove"
+                      aria-label={t.actions.removeItem(rowIndex + 1)}
+                      onClick={() => onRemove(row.draftId)}
+                    />
+                  </span>
+                );
+              },
+            },
+          ];
+        })();
+
+  /*
    * 열 순서 · 폭은 사용자가 바꾸고 브라우저에 남는다 — 검사 기준 목록 · 검사 조회·판정 표와 같다(omf-all-around#196).
    * 고칠 수 없는 버전에는 편집 열을 두지 않는다 — 누를 수 없는 단추만 줄마다 남는다.
    */
   const ordered = useColumnOrder(
-    /* `:v2` — 목표 · 범위를 두 열로 나눴다(2026-11-27). 예전 순서를 따르면 새 열이 편집 열 뒤로 밀린다. */
-    'omf-mes:inspection-standard:columns:items:order:v2',
+    /* `:v3` — 유형 · 목표 · 범위를 「규격」 한 열로 합쳤다(2026-12-07 시안 B). 예전 순서 · 폭은 버린다. */
+    'omf-mes:inspection-standard:columns:items:order:v3',
     isEditable ? columns : columns.filter((column) => column.key !== 'rowActions'),
   );
   /* `:v2` — 모든 열이 고정 폭이던 때 최소 폭으로 잘못 저장된 값을 버리고 새로 시작한다(#196). */
-  const resizable = useColumnWidths('omf-mes:inspection-standard:columns:items:v2', ordered, {
+  const resizable = useColumnWidths('omf-mes:inspection-standard:columns:items:v3', ordered, {
     fitContent: true,
   });
   /*
@@ -237,6 +592,31 @@ export const ItemPane = ({
       return (
         <div role="status" aria-label={t.loading.items}>
           <SkeletonText lines={3} />
+        </div>
+      );
+    }
+
+    if (editColumns !== null) {
+      return (
+        /* 순서 이동 열(DS)은 시안 B 에서 뺐다가 되살림(사용자 지시 2026-12-07) — 줄 끝 맨 오른쪽. */
+        <div className="inspection-queue-table inspection-standard-table-box inspection-standard-item-rows is-editing is-reorderable">
+          <Table
+            density="compact"
+            columns={editColumns}
+            rows={drafts}
+            getRowId={(row) => row.draftId}
+            reorderable
+            onRowReorder={onReorder}
+            empty={
+              <EmptyState
+                size="sm"
+                live
+                icon={<Icon name="content_paste_off" size={32} />}
+                title={t.empty.itemNoneTitle}
+                description={t.empty.itemNoneDescription}
+              />
+            }
+          />
         </div>
       );
     }

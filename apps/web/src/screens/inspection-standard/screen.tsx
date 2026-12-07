@@ -6,7 +6,6 @@ import {
   EmptyState,
   Icon,
   SkeletonText,
-  Tabs,
   useToast,
 } from '@crefle/web-ui';
 import {
@@ -70,7 +69,7 @@ import {
   toItemsPayload,
   upsertItemDraft,
 } from './item-order';
-import { ItemPane } from './item-pane';
+import { ItemPane, tolMinusOf, tolPlusOf } from './item-pane';
 import { hasInvalidItemDraft, validateItemDraft, warnItemDraft } from './item-validation';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { toPageView } from './pagination';
@@ -145,9 +144,9 @@ import { VersionCompareDialog } from './version-compare-dialog';
 import { useVersionDrawingDraft, VersionDrawings } from './version-drawings';
 import { VersionHistoryTable } from './version-history-table';
 import { VersionBar } from './version-bar';
-import { VersionGuideDialog } from './version-guide-dialog';
-import { VersionGuideRow, VersionSettingRow } from './version-setting-row';
-import { type GuideTextField, VersionSummary } from './version-summary';
+import { GUIDE_TEXT_MAX, VersionGuideRow, VersionSettingRow } from './version-setting-row';
+import { VersionConditionsEdit } from './version-conditions-edit';
+import { VersionSummary, periodText } from './version-summary';
 import { VersionTransitionDialog, type VersionTransitionKind } from './version-transition-dialog';
 import { VERSION_FORM_FIELDS, validateVersionForm } from './version-validation';
 
@@ -318,13 +317,21 @@ export const InspectionStandardScreen = () => {
   const [isCompareOpen, setIsCompareOpen] = useState(false);
   /* 「변경 이력」 창(#196) */
   /* 「버전 설정 수정」 창 — 작성중 버전의 설정을 고친다(버전 설정 탭을 걷었다 · #196). */
-  const [isVersionEditOpen, setIsVersionEditOpen] = useState(false);
+  /*
+   * 수정 모드(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서의 [수정]) — 작성중 버전의 [수정]을 누르면 검사 조건 · 검사 항목 ·
+   * 도면 · 지시문이 같은 자리에서 입력 칸이 되고, 바닥 줄 [취소] · [임시 저장]으로 끝낸다. 종전 「버전 설정 수정」 · 「지시문 수정」 창을 걷었다.
+   */
+  const [isEditing, setIsEditing] = useState(false);
+  /* [임시 저장]을 눌렀다 — 다 저장되면 수정 모드를 닫고, 하나라도 실패하면 그대로 둔다. */
+  const [exitAfterSave, setExitAfterSave] = useState(false);
+  /* [임시 저장]에서 항목 검증에 걸렸다 — 걸린 칸을 빨갛게 보인다. */
+  const [showItemErrors, setShowItemErrors] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const closeHistory = (): void => {
     setIsHistoryOpen(false);
   };
   /* 아래 카드의 탭 — 버전 관리 · 검사 수준 변경 이력(IQC 기준만 · 사용자 지시 omf-all-around#357). 버전 선택(주소)은 건드리지 않는다. */
-  const [detailTab, setDetailTab] = useState<'version' | 'level'>('version');
+  const [isLevelHistoryOpen, setIsLevelHistoryOpen] = useState(false);
   const toast = useToast();
   const { client } = useApiClient();
   const sheetForPqc = useSheetForPqc();
@@ -338,11 +345,11 @@ export const InspectionStandardScreen = () => {
   const pageSize = readSize(searchParams);
 
   const selectedPlanId = Number(searchParams.get('plan') ?? '') || null;
-  /* 다른 기준을 고르면 아래 카드는 「버전 관리」 탭으로 돌아간다 — 이력 탭에 남아 버전 화면이 가려지지 않게. */
+  /* 다른 기준을 고르면 검사 수준 변경 이력 창을 닫는다 — 앞 기준의 이력이 남지 않게. */
   const [detailTabPlanId, setDetailTabPlanId] = useState(selectedPlanId);
   if (detailTabPlanId !== selectedPlanId) {
     setDetailTabPlanId(selectedPlanId);
-    setDetailTab('version');
+    setIsLevelHistoryOpen(false);
   }
 
   /*
@@ -737,8 +744,6 @@ export const InspectionStandardScreen = () => {
 
   const [versionFormState, setVersionFormState] = useState<VersionFormState | null>(null);
   const [versionFieldErrors, setVersionFieldErrors] = useState<Record<string, string>>({});
-  /** 언어별 안내 문구 수정 창(#252) — 연 언어. */
-  const [guideEditField, setGuideEditField] = useState<GuideTextField | null>(null);
   /*
    * 지시문 창의 「확인」은 화면에만 담는다 — 바닥 줄 「임시 저장」 · 「확정」이 저장한다(사용자 지시).
    * null 이면 고친 것이 없다. 저장이 끝나면 이어서 할 일(항목 · 도면 저장 또는 확정)을 적어 둔다.
@@ -773,35 +778,6 @@ export const InspectionStandardScreen = () => {
   const historyPlan = planDetail.data?.inspectionPlan;
   const historyLevelItemId =
     historyPlan?.inspectionTypeCode === 'IQC' ? (historyPlan.itemId ?? null) : null;
-
-  const versionWrite = useMasterWrite<VersionFormValues, InspectionPlanVersion>({
-    request: (values, headers) =>
-      client.PUT('/quality/inspection-plan-versions/{inspectionPlanVersionId}', {
-        params: {
-          path: { inspectionPlanVersionId: selectedVersionId ?? 0 },
-          header: {
-            'Idempotency-Key': headers['Idempotency-Key'],
-            'If-Match': headers['If-Match'] ?? '',
-          },
-        },
-        body: toVersionUpdate(values),
-      }),
-    // 버전 수정은 이 화면에서 If-Match를 요구하는 세 경로 중 하나다(계약 실측).
-    etagPath: selectedVersionId === null ? null : versionDetailPath(selectedVersionId),
-    invalidateKeys: [versionKeys.all],
-    knownFields: VERSION_FORM_FIELDS,
-    onSuccess: (saved) => {
-      setVersionFieldErrors({});
-      const next = versionToFormValues(saved);
-      setVersionFormState((prev) =>
-        prev === null ? prev : { ...prev, baseline: next, values: next },
-      );
-      /* 「버전 설정 수정」 · 안내 문구 창은 저장으로 할 일이 끝난다 — 열어 두면 저장이 된 건지 헷갈린다. */
-      setIsVersionEditOpen(false);
-      setGuideEditField(null);
-      toast.show({ variant: 'success', description: messages.common.saved });
-    },
-  });
 
   /*
    * 담아 둔 지시문 저장 — 버전 수정과 같은 요청이지만 통로를 따로 둔다. 같은 통로면 지시문 저장이 실패한 뒤
@@ -1027,7 +1003,6 @@ export const InspectionStandardScreen = () => {
   const resetVersionEditing = () => {
     versionCreateWrite.reset();
     newRevisionWrite.reset();
-    versionWrite.reset();
     confirmWrite.reset();
     obsoleteWrite.reset();
     reactivateWrite.reset();
@@ -1045,6 +1020,9 @@ export const InspectionStandardScreen = () => {
     drawingDraft.reset();
     setItemDialog(null);
     setItemDialogErrors({});
+    setIsEditing(false);
+    setExitAfterSave(false);
+    setShowItemErrors(false);
   };
 
   const changeItemDrafts = (next: (drafts: ItemDraft[]) => ItemDraft[]) => {
@@ -1101,14 +1079,71 @@ export const InspectionStandardScreen = () => {
     guideWrite.write({ ...versionFormState.baseline, guideText: guideDraft });
   };
 
-  /** 바닥 줄 「임시 저장」 — 바뀐 쪽만 보낸다(사용자 지시 · #258). 지시문을 먼저 저장한다. */
-  const handleTempSave = () => {
-    saveGuideThen(() => {
-      if (isItemsDirty) handleSaveItems();
-      if (drawingDraft.isDirty) void drawingDraft.save();
-      /* 항목 · 도면 저장이 이어지면 그쪽 알림 하나만 낸다. */
-    }, !isItemsDirty && !drawingDraft.isDirty);
+  /**
+   * 버전 설정 · 지시문을 한 요청(버전 수정 · If-Match)으로 저장하고 이어서 `after` 를 한다. 바뀐 것이 없으면 바로 이어 간다.
+   * 항목 저장은 버전 상세를 다시 읽어 고친 버전 값을 서버 값으로 되돌리므로 버전을 먼저 끝낸다(종전에는 그래서 항목 저장을 막았다).
+   */
+  const saveVersionThen = (after: () => void, announce: boolean) => {
+    if (versionFormState === null || (!isVersionDirty && guideDraft === null)) {
+      after();
+      return;
+    }
+    const errors = validateVersionForm(versionFormState.values);
+    setVersionFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setExitAfterSave(false);
+      return;
+    }
+    afterGuideSave.current = { then: after, announce };
+    guideWrite.write({
+      ...versionFormState.values,
+      guideText: guideDraft ?? versionFormState.values.guideText,
+    });
   };
+
+  /**
+   * 수정 모드 바닥 줄 「임시 저장」 — 바뀐 쪽만 보낸다(#258): 버전 설정 · 지시문 → 검사 항목(목록 전체) · 도면. 다 끝나면 수정 모드를
+   * 닫는다. 항목에 고칠 칸이 있으면 보내지 않고 그 칸을 빨갛게 보인다.
+   */
+  const handleTempSave = () => {
+    if (hasInvalidItemDraft(itemDrafts) || (guideDraft ?? '').trim().length > GUIDE_TEXT_MAX) {
+      setShowItemErrors(true);
+      return;
+    }
+    setShowItemErrors(false);
+    setExitAfterSave(true);
+    const itemsDirty = isItemsDirty;
+    const drawingsDirty = drawingDraft.isDirty;
+    const drafts = itemDrafts;
+    saveVersionThen(
+      () => {
+        if (itemsDirty) itemsWrite.write(drafts);
+        if (drawingsDirty) void drawingDraft.save();
+      },
+      /* 항목 · 도면 저장이 이어지면 그쪽 알림 하나만 낸다. */
+      !itemsDirty && !drawingsDirty,
+    );
+  };
+
+  const isEditDirty = isVersionDirty || guideDraft !== null || isItemsDirty || drawingDraft.isDirty;
+  const isEditSaving = guideWrite.isSaving || itemsWrite.isSaving || drawingDraft.isSaving;
+  const hasEditError =
+    guideWrite.error !== null ||
+    Object.keys(guideWrite.fieldErrors).length > 0 ||
+    itemsWrite.error !== null ||
+    drawingDraft.error !== null;
+  /* 임시 저장이 다 끝나면(바뀐 것이 없고 보내는 중도 아니면) 수정 모드를 닫는다. 실패하면 남아서 고친다. */
+  useEffect(() => {
+    if (!exitAfterSave) return;
+    if (hasEditError) {
+      setExitAfterSave(false);
+      return;
+    }
+    if (!isEditSaving && !isEditDirty) {
+      setExitAfterSave(false);
+      setIsEditing(false);
+    }
+  }, [exitAfterSave, hasEditError, isEditSaving, isEditDirty]);
 
   /**
    * 다른 기준으로 옮기면 앞의 편집과 실패 표시를 들고 가지 않는다.
@@ -1332,7 +1367,7 @@ export const InspectionStandardScreen = () => {
     );
 
     for (const field of withPairedFields(Object.keys(patch))) {
-      versionWrite.clearFieldError(field);
+      guideWrite.clearFieldError(field);
       setVersionFieldErrors((prev) => {
         if (!(field in prev)) return prev;
         const next = { ...prev };
@@ -1342,19 +1377,8 @@ export const InspectionStandardScreen = () => {
     }
   };
 
-  const handleSaveVersion = () => {
-    if (versionFormState === null) return;
-
-    const errors = validateVersionForm(versionFormState.values);
-    setVersionFieldErrors(errors);
-
-    if (Object.keys(errors).length > 0) return;
-
-    versionWrite.write(versionFormState.values);
-  };
-
   const handleReloadVersionDetail = () => {
-    versionWrite.reset();
+    guideWrite.reset();
     setVersionFieldErrors({});
     setVersionFormState(null);
     void versionDetail.refetch();
@@ -1586,115 +1610,178 @@ export const InspectionStandardScreen = () => {
     reactivateWrite.isSaving ||
     discardWrite.isSaving;
 
-  const renderTempSave = (): ReactNode => {
-    /* 항목을 저장할 수 없는 사유는 종전처럼 늘 보인다 — 도면만 바뀌었을 때만 그 사유로 막지 않는다. */
-    const isGuideDirty = guideDraft !== null;
-    const reason =
-      isItemsDirty || (!drawingDraft.isDirty && !isGuideDirty) ? itemsSaveBlockedReason : null;
-    if (reason !== null) return <DisabledAction label={t.actions.tempSave} reason={reason} />;
-    const isSaving = itemsWrite.isSaving || drawingDraft.isSaving || guideWrite.isSaving;
+  /** 수정 모드에서 바뀐 곳 수 — 항목 칸 · 더하고 뺀 줄 · 검사 조건 칸 · 지시문 · 도면. 순서만 바꿨으면 1. */
+  const editChangedCount = ((): number => {
+    if (!isEditing || itemDraftState === null || versionFormState === null) return 0;
+    const itemFields: (keyof ItemDraft)[] = [
+      'inspectionItemCode',
+      'inspectionItemName',
+      'dataTypeCode',
+      'uomId',
+      'targetValue',
+      'lowerLimit',
+      'upperLimit',
+      'measurementCount',
+      'inspectionMethodCode',
+      'defaultInspectionEquipmentId',
+      'requiredFlag',
+      'automaticJudgment',
+    ];
+    const { drafts, baseline } = itemDraftState;
+    let count = 0;
+    for (const draft of drafts) {
+      const base = baseline.find((each) => each.draftId === draft.draftId);
+      if (base === undefined) {
+        count += 1;
+        continue;
+      }
+      /*
+       * 기준값이 있으면 하한 · 상한은 기준값 ± 공차로 따라 움직인다 — 사용자가 친 칸(기준값 · 공차)만 센다(시안 B 「바뀐 칸 1」).
+       * 기준값이 없으면 하한 · 상한이 곧 입력 칸이라 그대로 센다.
+       */
+      const follows = base.targetValue !== '' && draft.targetValue !== '';
+      count += itemFields.filter((key) =>
+        follows && (key === 'lowerLimit' || key === 'upperLimit')
+          ? false
+          : base[key] !== draft[key],
+      ).length;
+      if (follows) {
+        if (tolPlusOf(base) !== tolPlusOf(draft)) count += 1;
+        if (tolMinusOf(base) !== tolMinusOf(draft)) count += 1;
+      }
+    }
+    count += baseline.filter(
+      (base) => !drafts.some((draft) => draft.draftId === base.draftId),
+    ).length;
+    const versionFields = Object.keys(versionFormState.values) as (keyof VersionFormValues)[];
+    count += versionFields.filter(
+      (key) =>
+        key !== 'guideText' && versionFormState.values[key] !== versionFormState.baseline[key],
+    ).length;
+    if (guideDraft !== null) count += 1;
+    if (drawingDraft.isDirty) count += 1;
+    return count === 0 && isEditDirty ? 1 : count;
+  })();
 
-    return (
+  /** 수정 모드 [취소] · [임시 저장] — 제목 줄 오른쪽과 바닥 줄 두 곳(사용자 결정 2026-12-07 시안 B 그대로). */
+  const renderEditButtons = (): ReactNode => (
+    <>
+      <div className="field-cell">
+        <Button variant="outlined" disabled={isEditSaving} onClick={cancelEditing}>
+          {messages.common.cancel}
+        </Button>
+      </div>
       <div className="field-cell">
         <Button
-          variant="outlined"
-          disabled={(!isItemsDirty && !drawingDraft.isDirty && !isGuideDirty) || isSaving}
-          loading={isSaving}
+          variant="filled"
+          loading={isEditSaving}
+          disabled={isEditSaving}
           onClick={handleTempSave}
         >
           {t.actions.tempSave}
         </Button>
       </div>
-    );
-  };
-
-  const renderVersionTransitionActions = (): ReactNode => (
-    <>
-      {/* 작성 취소는 확정 앞에 둔다 — 주 동작(확정)이 줄 맨 끝(사용자 지시 · #196). 고칠 수 없는 버전(확정 · 폐기)에는 작성 취소를 두지 않는다 — 확정된 버전은 폐기가 그 길이다(사용자 지시 · #196). */}
-      {versionStatus !== null && !versionStatus.isEditable ? null : discardDisabledReason ===
-        null ? (
-        <div className="field-cell">
-          <Button
-            variant="outlined"
-            /* ✕ 아이콘을 단다(사용자 시안 · #196). */
-            leadingIcon={<Icon name="close" size={18} />}
-            disabled={isVersionTransitionRunning}
-            onClick={() => {
-              discardWrite.reset();
-              setVersionTransition('discard');
-            }}
-          >
-            {t.actions.discard}
-          </Button>
-        </div>
-      ) : (
-        <DisabledAction label={t.actions.discard} reason={discardDisabledReason} />
-      )}
-
-      {/*
-       * 「임시 저장」 하나로 검사 항목 · 도면 중 바뀐 쪽을 함께 저장한다 — 「확정」 왼쪽(사용자 지시 · #258).
-       * 요청은 종전과 같다(항목 전체 치환 · 도면 추가/수정/제거). 항목을 저장할 수 없는 사유가 있으면 막고 그 사유를 보인다.
-       */}
-      {versionStatus !== null && versionStatus.isEditable && renderTempSave()}
-
-      {/* 고칠 수 없는 버전(확정 · 폐기)에는 확정을 두지 않는다 — 다시 확정할 일이 없다(사용자 지시 · #196). */}
-      {versionStatus !== null && !versionStatus.isEditable ? null : confirmDisabledReason ===
-        null ? (
-        <div className="field-cell">
-          {/* 확정은 이 줄의 주 동작 — 빨간 채운 단추(사용자 지시 · #196). */}
-          <Button
-            variant="filled"
-            disabled={isVersionTransitionRunning}
-            onClick={() => {
-              confirmWrite.reset();
-              setVersionTransition('confirm');
-            }}
-          >
-            {t.actions.confirm}
-          </Button>
-        </div>
-      ) : (
-        <DisabledAction label={t.actions.confirm} reason={confirmDisabledReason} />
-      )}
-
-      {/* 작성중 버전에는 사용 중지를 두지 않는다 — 작성중은 「작성 취소」가 그 길이다(사용자 지시 · #196).
-       * 사용 중지된 버전은 그 자리에 「재사용」을 둔다(omf-all-around#258). */}
-      {versionStatus !== null && versionStatus.isEditable ? null : versionStatus?.status ===
-        'obsolete' ? (
-        <div className="field-cell">
-          <Button
-            variant="outlined"
-            aria-label={t.actions.reactivateVersion}
-            disabled={isVersionTransitionRunning}
-            onClick={() => {
-              reactivateWrite.reset();
-              setVersionTransition('reactivate');
-            }}
-          >
-            {t.actions.reactivate}
-          </Button>
-        </div>
-      ) : obsoleteDisabledReason === null ? (
-        <div className="field-cell">
-          <Button
-            variant="outlined"
-            aria-label={t.actions.obsoleteVersion}
-            disabled={isVersionTransitionRunning}
-            onClick={() => {
-              obsoleteWrite.reset();
-              setVersionTransition('obsolete');
-            }}
-          >
-            {t.actions.obsolete}
-          </Button>
-        </div>
-      ) : (
-        <DisabledAction label={t.actions.obsolete} reason={obsoleteDisabledReason} />
-      )}
-
-      {/* 버전 비교 · 변경 이력은 버전 고르기 줄로 옮겼다(#196). */}
     </>
   );
+
+  /** 수정 모드 바닥 줄 — 왼쪽 「바뀐 칸 n — 노란 줄」, 오른쪽 [취소] · [임시 저장]. 확정은 저장한 뒤 읽기에서. */
+  const renderEditActions = (): ReactNode => (
+    <>
+      {editChangedCount > 0 && (
+        <span className="inspection-standard-edit-changed">
+          {t.editMode.changed(editChangedCount)}
+        </span>
+      )}
+      {renderEditButtons()}
+    </>
+  );
+
+  const renderVersionTransitionActions = (): ReactNode =>
+    isEditing ? (
+      renderEditActions()
+    ) : (
+      <>
+        {/* 작성 취소는 확정 앞에 둔다 — 주 동작(확정)이 줄 맨 끝(사용자 지시 · #196). 고칠 수 없는 버전(확정 · 폐기)에는 작성 취소를 두지 않는다 — 확정된 버전은 폐기가 그 길이다(사용자 지시 · #196). */}
+        {versionStatus !== null && !versionStatus.isEditable ? null : discardDisabledReason ===
+          null ? (
+          <div className="field-cell">
+            <Button
+              variant="outlined"
+              /* ✕ 아이콘을 단다(사용자 시안 · #196). */
+              leadingIcon={<Icon name="close" size={18} />}
+              disabled={isVersionTransitionRunning}
+              onClick={() => {
+                discardWrite.reset();
+                setVersionTransition('discard');
+              }}
+            >
+              {t.actions.discard}
+            </Button>
+          </div>
+        ) : (
+          <DisabledAction label={t.actions.discard} reason={discardDisabledReason} />
+        )}
+
+        {/* 「임시 저장」은 수정 모드 바닥 줄로 옮겼다(시안 B) — 읽기에서는 고친 것이 없다. */}
+
+        {/* 고칠 수 없는 버전(확정 · 폐기)에는 확정을 두지 않는다 — 다시 확정할 일이 없다(사용자 지시 · #196). */}
+        {versionStatus !== null && !versionStatus.isEditable ? null : confirmDisabledReason ===
+          null ? (
+          <div className="field-cell">
+            {/* 확정은 이 줄의 주 동작 — 빨간 채운 단추(사용자 지시 · #196). */}
+            <Button
+              variant="filled"
+              disabled={isVersionTransitionRunning}
+              onClick={() => {
+                confirmWrite.reset();
+                setVersionTransition('confirm');
+              }}
+            >
+              {t.actions.confirm}
+            </Button>
+          </div>
+        ) : (
+          <DisabledAction label={t.actions.confirm} reason={confirmDisabledReason} />
+        )}
+
+        {/* 작성중 버전에는 사용 중지를 두지 않는다 — 작성중은 「작성 취소」가 그 길이다(사용자 지시 · #196).
+         * 사용 중지된 버전은 그 자리에 「재사용」을 둔다(omf-all-around#258). */}
+        {versionStatus !== null && versionStatus.isEditable ? null : versionStatus?.status ===
+          'obsolete' ? (
+          <div className="field-cell">
+            <Button
+              variant="outlined"
+              aria-label={t.actions.reactivateVersion}
+              disabled={isVersionTransitionRunning}
+              onClick={() => {
+                reactivateWrite.reset();
+                setVersionTransition('reactivate');
+              }}
+            >
+              {t.actions.reactivate}
+            </Button>
+          </div>
+        ) : obsoleteDisabledReason === null ? (
+          <div className="field-cell">
+            <Button
+              variant="outlined"
+              aria-label={t.actions.obsoleteVersion}
+              disabled={isVersionTransitionRunning}
+              onClick={() => {
+                obsoleteWrite.reset();
+                setVersionTransition('obsolete');
+              }}
+            >
+              {t.actions.obsolete}
+            </Button>
+          </div>
+        ) : (
+          <DisabledAction label={t.actions.obsolete} reason={obsoleteDisabledReason} />
+        )}
+
+        {/* 버전 비교 · 변경 이력은 버전 고르기 줄로 옮겼다(#196). */}
+      </>
+    );
 
   /** 버전 고르기 줄 — 기준 상세 구획에 합친다(선택칸 + 「버전 목록」 창 · omf-all-around#196). */
   const renderVersionBar = (): ReactNode => (
@@ -1702,19 +1789,26 @@ export const InspectionStandardScreen = () => {
       onCompare={versions.length >= 2 ? () => setIsCompareOpen(true) : undefined}
       isListOpen={isVersionListOpen}
       onListOpenChange={setIsVersionListOpen}
-      /* 「버전 설정 수정」은 「버전 이력」 오른쪽(사용자 지시 · #258) — 작성중 버전에서만. */
+      /* [수정] — 작성중 버전에서만(사용자 결정 2026-12-07 시안 B). 수정 중이면 그 자리에 「수정 중」 라벨. */
       versionActions={
         versionStatus?.isEditable === true && versionCreateValues === null ? (
-          <Button
-            variant="outlined"
-            leadingIcon={<Icon name="edit" size={18} />}
-            onClick={() => setIsVersionEditOpen(true)}
-          >
-            {t.versionSection.editSettings}
-          </Button>
+          isEditing ? (
+            <Chip variant="status" size="sm" status="warning">
+              {t.editMode.editing}
+            </Chip>
+          ) : (
+            <Button
+              variant="outlined"
+              leadingIcon={<Icon name="edit" size={18} />}
+              onClick={() => setIsEditing(true)}
+            >
+              {t.editMode.start}
+            </Button>
+          )
         ) : undefined
       }
       onHistory={historyVersionId !== null ? () => setIsHistoryOpen(true) : undefined}
+      {...(versionFormState === null ? {} : { period: periodText(versionFormState.baseline) })}
       versions={versions}
       isLoading={versionList.isPending}
       isPlanSelected={selectedPlanId !== null}
@@ -1915,13 +2009,34 @@ export const InspectionStandardScreen = () => {
       <section className="pane inspection-standard-detail-card" aria-label={t.detail.title}>
         <PlanDetailHead
           plan={planDetail.data.inspectionPlan}
+          {...(isEditing && versionDetail.data !== undefined
+            ? {
+                editing: {
+                  label: t.editMode.chip(versionDetail.data.inspectionPlanVersion.planVersion),
+                  actions: renderEditButtons(),
+                },
+              }
+            : {})}
           itemParts={itemPartsOf(planDetail.data.inspectionPlan.itemId)}
           /* IQC 기준이면 품목의 검사 수준을 보인다 — 변경은 「기본 정보 수정」 창에서 한다(omf-all-around#357). */
           itemLevel={(() => {
             const plan = planDetail.data.inspectionPlan;
             const itemId = plan.itemId ?? null;
             if (plan.inspectionTypeCode !== 'IQC' || itemId === null) return undefined;
-            return <ItemLevelFact key={itemId} itemId={itemId} />;
+            return (
+              <>
+                <ItemLevelFact key={itemId} itemId={itemId} />
+                {/* 종전 「검사 수준 변경 이력」 탭(#357) — 칸 옆 글 단추로 창을 연다(사용자 결정 2026-12-07 시안 B). */}
+                <Button
+                  variant="text"
+                  size="sm"
+                  className="inspection-standard-level-history"
+                  onClick={() => setIsLevelHistoryOpen(true)}
+                >
+                  {t.itemLevel.historyLink}
+                </Button>
+              </>
+            );
           })()}
           routingRevision={routingOptions.revisions.find(
             (revision) =>
@@ -1988,49 +2103,34 @@ export const InspectionStandardScreen = () => {
           })()}
         />
 
-        {/* 버전 카드(사용자 시안 · omf-all-around#258) — 머리 줄 · 요약 · 버전별 설정 · 바닥 줄(확정 등). */}
-        {historyLevelItemId === null ? (
-          <div className="inspection-standard-version-card">
-            {renderVersionBar()}
+        {/*
+         * 버전 구획 — 탭 없이 한 장(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서처럼 위에서 아래로). 종전 「버전 관리 · 검사 수준
+         * 변경 이력」 탭(#357)의 이력은 기본 정보 「검사 수준」 칸의 「변경 이력」 창으로 옮겼다.
+         */}
+        <div className={`inspection-standard-version-card${isEditing ? ' is-editing' : ''}`}>
+          {/* 수정 중에는 버전 띠를 두지 않는다 — 제목 옆 「버전 2 수정 중」이 말한다(시안 B). */}
+          {isEditing ? null : renderVersionBar()}
 
-            {renderVersionBody()}
-          </div>
-        ) : (
-          /*
-           * IQC 기준은 아래 카드를 「버전 관리 · 검사 수준 변경 이력」 탭으로 나눈다(사용자 지시 · omf-all-around#357).
-           * 검사 수준은 버전이 아니라 품목(기준 전체)에 걸린 값이라 버전 구획 안에 섞지 않는다.
-           */
-          <Tabs
-            className="inspection-standard-detail-tabs"
-            aria-label={t.itemLevel.detailTabs}
-            value={detailTab}
-            onChange={(value) => setDetailTab(value as 'version' | 'level')}
-            items={[
-              {
-                value: 'version',
-                label: t.itemLevel.versionTab,
-                content: (
-                  <div className="inspection-standard-version-card">
-                    {renderVersionBar()}
+          {renderVersionBody()}
+        </div>
 
-                    {renderVersionBody()}
-                  </div>
-                ),
-              },
-              {
-                value: 'level',
-                label: t.itemLevel.levelTab,
-                content: (
-                  <section
-                    className="inspection-standard-version-card"
-                    aria-label={t.itemLevel.historyTitle}
-                  >
-                    <ItemLevelHistoryTable key={historyLevelItemId} itemId={historyLevelItemId} />
-                  </section>
-                ),
-              },
-            ]}
-          />
+        {isLevelHistoryOpen && historyLevelItemId !== null && (
+          <Dialog
+            open
+            size="lg"
+            title={t.itemLevel.historyTitle}
+            showCloseButton={false}
+            onClose={() => setIsLevelHistoryOpen(false)}
+            footer={
+              <Button variant="outlined" onClick={() => setIsLevelHistoryOpen(false)}>
+                {messages.common.close}
+              </Button>
+            }
+          >
+            <section aria-label={t.itemLevel.historyTitle}>
+              <ItemLevelHistoryTable key={historyLevelItemId} itemId={historyLevelItemId} />
+            </section>
+          </Dialog>
         )}
 
         {isHistoryOpen && historyVersionId !== null && (
@@ -2177,10 +2277,23 @@ export const InspectionStandardScreen = () => {
 
     return (
       <>
-        <VersionSummary
-          values={versionFormState.baseline}
-          showAql={planDetail.data?.inspectionPlan.inspectionTypeCode === 'IQC'}
-        />
+        {isEditing ? (
+          /* 수정 모드 — 검사 조건 표의 값 칸이 입력으로(시안 B). 저장은 [임시 저장]. */
+          <VersionConditionsEdit
+            values={versionFormState.values}
+            onChange={handleChangeVersionValues}
+            fieldErrors={{ ...guideWrite.fieldErrors, ...versionFieldErrors }}
+            banner={
+              <PlanActionBanner error={guideWrite.error} onReload={handleReloadVersionDetail} />
+            }
+            showAql={planDetail.data?.inspectionPlan.inspectionTypeCode === 'IQC'}
+          />
+        ) : (
+          <VersionSummary
+            values={versionFormState.baseline}
+            showAql={planDetail.data?.inspectionPlan.inspectionTypeCode === 'IQC'}
+          />
+        )}
         {renderVersionSettings()}
 
         {/* 바닥 줄 오른쪽 — 작성 취소 · 확정 / 사용 중지 / 재사용(사용자 시안 · #258). */}
@@ -2189,55 +2302,6 @@ export const InspectionStandardScreen = () => {
         </div>
 
         {isCompareOpen && renderCompareDialog()}
-
-        {guideEditField !== null && versionStatus.isEditable && (
-          <VersionGuideDialog
-            /* 다른 언어 · 다른 버전으로 열면 그 저장값에서 새로 시작한다. */
-            key={`${String(selectedVersionId)}-${guideEditField}`}
-            field={guideEditField}
-            initialText={guideDraft ?? versionFormState.baseline[guideEditField]}
-            /* 화면에만 담는다 — 저장된 글과 같아지면 고친 것이 없다. */
-            onSave={(text) => {
-              setGuideDraft(
-                text.trim() === versionFormState.baseline[guideEditField].trim() ? null : text,
-              );
-              setGuideEditField(null);
-            }}
-            onClose={() => setGuideEditField(null)}
-          />
-        )}
-
-        {isVersionEditOpen && versionStatus.isEditable && (
-          <Dialog
-            open
-            className="dialog-icon-edit inspection-standard-version-edit-dialog"
-            size="lg"
-            closeOnBackdropClick={false}
-            showCloseButton={false}
-            /* 판 번호는 제목 줄 오른쪽에 라벨로 둔다 — 이 창은 작성중 버전에서만 열려 상태 라벨은 두지 않는다(사용자 지시 · #196). */
-            title={
-              <span className="inspection-standard-dialog-title">
-                {t.versionSection.editSettings}
-                <span className="inspection-standard-dialog-title-chips">
-                  {versionDetail.data !== undefined && (
-                    <Chip variant="status" status="idle">
-                      {t.values.version(versionDetail.data.inspectionPlanVersion.planVersion)}
-                    </Chip>
-                  )}
-                </span>
-              </span>
-            }
-            onClose={() => {
-              cancelVersionEdit();
-              setIsVersionEditOpen(false);
-            }}
-          >
-            {renderVersionFormPane(() => {
-              cancelVersionEdit();
-              setIsVersionEditOpen(false);
-            })}
-          </Dialog>
-        )}
       </>
     );
   };
@@ -2248,7 +2312,9 @@ export const InspectionStandardScreen = () => {
    */
   const renderVersionSettings = (): ReactNode => {
     if (versionStatus === null || versionFormState === null) return null;
-    const isEditable = versionStatus.isEditable;
+    /* 고치는 일은 수정 모드에서만(시안 B) — 읽기에는 추가 · 수정 · 삭제 · 순서 단추가 없다. */
+    const isEditable = versionStatus.isEditable && isEditing;
+    const baselineGuide = versionFormState.baseline.guideText;
 
     return (
       /* 「버전별 설정」 제목 글은 두지 않는다(사용자 지시 · #258) — 구획 이름은 화면 낭독기에만. */
@@ -2257,67 +2323,77 @@ export const InspectionStandardScreen = () => {
         aria-label={t.versionSection.settingsTitle}
       >
         <div className="inspection-standard-setting-list">
-          {/* 검사 항목은 한 줄 전체, 그 아래 검사 지시문 · 검사 도면을 한 줄에 둔다 — 좁으면 한 열로 쌓는다(사용자 지시 · #258). */}
           {/* 검사 항목은 카드 테두리 없이 — 표 상자 테두리만 남긴다(사용자 지시 2026-11-27). */}
           <VersionSettingRow
             plain
             title={t.versionSection.tabItems}
             summary={t.versionSection.rowItemsCount(itemDrafts.length)}
-            action={
-              isEditable ? (
-                <Button
-                  variant="outlined"
-                  leadingIcon={<Icon name="add" size={18} />}
-                  onClick={handleAddItem}
-                >
-                  {t.actions.addItem}
-                </Button>
-              ) : undefined
-            }
           >
             {renderItemPane()}
-          </VersionSettingRow>
-          <div className="inspection-standard-setting-pair">
-            <VersionGuideRow
-              values={
-                guideDraft === null
-                  ? versionFormState.baseline
-                  : { ...versionFormState.baseline, guideText: guideDraft }
-              }
-              onEditGuide={isEditable ? setGuideEditField : undefined}
-              banner={
-                guideDraft === null ? undefined : (
-                  <PlanActionBanner error={guideWrite.error} onReload={handleReloadVersionDetail} />
-                )
-              }
-            />
-            {selectedVersionId !== null && (
-              /* 버전을 옮기면 보던 자리 · 파일 오류를 새로 시작한다. */
-              <VersionDrawings
-                key={selectedVersionId}
-                drawings={versionDrawings}
-                draft={drawingDraft}
-                isEditable={isEditable}
-              />
+            {/* 줄 더하기는 표 바로 아래 점선 단추(시안 B) — 새 항목은 코드 · 유형 · 단위가 필요해 항목 창으로 받는다. */}
+            {isEditable && (
+              <button type="button" className="inspection-standard-add-row" onClick={handleAddItem}>
+                <span aria-hidden="true">+</span>
+                {t.actions.addItem}
+              </button>
             )}
-          </div>
+          </VersionSettingRow>
+          {/*
+           * 검사 도면은 폭을 꽉 채워 바로 읽고, 검사 지시문은 그 아래(사용자 결정 2026-12-07 시안 B · dx-vina 기준 이미지). 종전에는
+           * 지시문 · 도면을 좌우 반반 카드로 두었다(#258).
+           */}
+          {selectedVersionId !== null && (
+            /* 버전을 옮기면 보던 자리 · 파일 오류를 새로 시작한다. */
+            <VersionDrawings
+              key={selectedVersionId}
+              drawings={versionDrawings}
+              draft={drawingDraft}
+              isEditable={isEditable}
+            />
+          )}
+          <VersionGuideRow
+            values={
+              guideDraft === null
+                ? versionFormState.baseline
+                : { ...versionFormState.baseline, guideText: guideDraft }
+            }
+            /* 저장된 글과 같아지면 고친 것이 없다. 저장 실패는 검사 조건 칸 위 한 곳에서 알린다. */
+            {...(isEditable
+              ? {
+                  edit: {
+                    onChange: (text: string) =>
+                      setGuideDraft(text.trim() === baselineGuide.trim() ? null : text),
+                  },
+                }
+              : {})}
+          />
         </div>
       </section>
     );
   };
 
-  /* 창을 닫으면 고친 값을 버린다 — 보이지 않는 미저장 편집이 남으면 항목 저장 · 확정이 이유 모르게 막힌다. */
-  const cancelVersionEdit = (): void => {
-    versionWrite.reset();
+  /*
+   * 수정 모드 [취소] — 고친 것을 모두 버리고 읽기로 돌아간다(검사 조건 · 지시문 · 항목 · 도면). 보이지 않는 미저장 편집이 남으면
+   * 확정 · 신규 버전 발행이 이유 모르게 막힌다.
+   */
+  const cancelEditing = (): void => {
+    guideWrite.reset();
+    itemsWrite.reset();
     setVersionFieldErrors({});
     setVersionFormState((prev) => (prev === null ? prev : { ...prev, values: prev.baseline }));
+    setGuideDraft(null);
+    setItemDraftState((prev) => (prev === null ? prev : { ...prev, drafts: prev.baseline }));
+    drawingDraft.reset();
+    setShowItemErrors(false);
+    setExitAfterSave(false);
+    setIsEditing(false);
   };
 
   /**
    * 우 중단 편집 칸. 상세를 받지 못한 상태에서 빈 폼을 보이면 사용자가 그것을 자료로 읽는다 —
    * 선택 전·불러오는 중·실패를 각각 다른 화면으로 낸다.
    */
-  const renderVersionFormPane = (onEditCancel?: () => void): ReactNode => {
+  const renderVersionFormPane = (): ReactNode => {
     if (versionCreateValues !== null) {
       return (
         <VersionFormPane
@@ -2381,41 +2457,9 @@ export const InspectionStandardScreen = () => {
       );
     }
 
-    return (
-      <VersionFormPane
-        mode="edit"
-        planVersion={versionDetail.data.inspectionPlanVersion.planVersion}
-        status={versionStatus}
-        values={versionFormState.values}
-        onChange={handleChangeVersionValues}
-        // 로컬 검증 결과가 서버 오류를 덮는다 — 지금 고칠 수 있는 것을 먼저 보인다.
-        fieldErrors={{ ...versionWrite.fieldErrors, ...versionFieldErrors }}
-        banner={
-          <PlanActionBanner error={versionWrite.error} onReload={handleReloadVersionDetail} />
-        }
-        isDirty={isVersionDirty}
-        isSaving={versionWrite.isSaving}
-        onSave={handleSaveVersion}
-        /* 「버전 설정 수정」 창 안이다 — 취소는 고친 값을 버리고 창을 닫는다. 확정 · 폐기는 버전 줄에 있다. */
-        onCancel={onEditCancel ?? cancelVersionEdit}
-        inDialog={onEditCancel !== undefined}
-        showAql={planDetail.data?.inspectionPlan.inspectionTypeCode === 'IQC'}
-      />
-    );
-  };
-
-  /**
-   * 항목 저장을 막는 사유. 잠금은 페인이 따로 다루므로 여기서는 잠금 밖의 사유만 고른다.
-   *
-   * 버전에 저장하지 않은 변경이 있으면 막는 이유: 항목 저장이 성공하면 버전 상세도 다시 불러오고,
-   * 그때 폼이 서버 값으로 다시 세워져 **사용자가 입력한 버전 값이 조용히 사라진다.**
-   */
-  const itemsSaveBlockedReason = ((): string | null => {
-    if (isVersionDirty) return t.actionReasons.itemsSaveBlockedByHeader;
-    if (hasInvalidItemDraft(itemDrafts)) return t.actionReasons.itemsSaveBlockedByInvalid;
-
+    /* 받은 버전의 칸은 상세(검사 조건 표 · 수정 모드)가 그린다 — 여기는 받기 전 · 실패 · 첫 등록만. */
     return null;
-  })();
+  };
 
   /** 단위 id를 사람이 읽는 이름 또는 조회 상태로 옮긴다. */
   const uomLabelOf = (uomId: string): string =>
@@ -2518,9 +2562,31 @@ export const InspectionStandardScreen = () => {
           ) : null
         }
         optionsNotice={itemOptionsNotice}
-        isEditable={versionStatus?.isEditable === true}
+        isEditable={versionStatus?.isEditable === true && isEditing}
         /* 전체 치환에는 409가 없다(계약 실측) — 「최신 불러오기」를 낼 자리가 아니다. */
-        banner={<PlanActionBanner error={itemsWrite.error} />}
+        banner={
+          <>
+            <PlanActionBanner error={itemsWrite.error} />
+            {showItemErrors && hasInvalidItemDraft(itemDrafts) && (
+              <AlertBanner variant="error">{t.editMode.invalid}</AlertBanner>
+            )}
+          </>
+        }
+        {...(versionStatus?.isEditable === true && isEditing && itemDraftState !== null
+          ? {
+              inlineEdit: {
+                baseline: itemDraftState.baseline,
+                showErrors: showItemErrors,
+                errorsOf: (draft: ItemDraft) => validateItemDraft(draft, itemDrafts),
+                onChange: (draftId: string, patch: Partial<ItemDraft>) =>
+                  changeItemDrafts((drafts) =>
+                    drafts.map((draft) =>
+                      draft.draftId === draftId ? { ...draft, ...patch } : draft,
+                    ),
+                  ),
+              },
+            }
+          : {})}
         onEdit={handleEditItem}
         onRemove={(draftId) => {
           changeItemDrafts((drafts) => removeItemDraft(drafts, draftId));

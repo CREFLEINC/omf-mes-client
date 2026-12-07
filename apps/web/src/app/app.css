@@ -436,11 +436,11 @@ main > * > .banner-slot.banner-slot {
  * 검사 기준 기본 정보 · 버전 설정 수정 창(사용자 지시 2026-11-30) — 입력칸은 흰 바탕, 창 바탕은 한 단계 어둡게 해 입력칸이
  * 창과 갈라져 보이게 한다. 고칠 수 없는 값은 입력칸 모양 없이 글자로만 낸다(`inspection-standard-readonly-value`).
  */
-dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-edit-dialog) > div {
+dialog.inspection-standard-plan-edit-dialog > div {
   background: var(--surface-container-low);
 }
 
-dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-edit-dialog)
+dialog.inspection-standard-plan-edit-dialog
   :is(
     div:has(> input:not([type='checkbox'], :disabled)),
     div:has(> textarea:not(:disabled)),
@@ -489,7 +489,7 @@ dialog:is(.inspection-standard-plan-edit-dialog, .inspection-standard-version-ed
 /* IQC 기준 상세의 품목 검사 수준 — 칩(또는 「미지정」) · 지정/변경 · 이력을 한 줄로(omf-all-around#357). */
 /* 품목의 현재 검사 수준 칩(#357). */
 .inspection-standard-plan-facts .inspection-standard-item-level {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
@@ -1449,10 +1449,8 @@ h2:has(> .inspection-standard-dialog-title) {
  */
 .inspection-standard-version-card {
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-xl, var(--radius-lg));
+  /* 테두리 카드를 걷었다 — 상세 창 › 버전 카드 › 칸 카드로 선이 세 겹이었다(사용자 결정 2026-12-07 시안 B). */
+  gap: var(--space-5);
 }
 
 .inspection-standard-version-card > .inspection-standard-version-bar {
@@ -1465,49 +1463,19 @@ h2:has(> .inspection-standard-dialog-title) {
   gap: var(--space-3);
 }
 
-/* 검사 항목 · 검사 지시문 · 검사 도면은 각각 테두리 카드(사용자 시안 · #258). */
+/*
+ * 검사 항목 · 검사 도면 · 검사 지시문 — 테두리 카드 없이 위에서 아래로(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서). 구획은
+ * 제목 줄(제목 · 건수 · 오른쪽 단추) + 내용만, 입고 관리 · 검사 조회·판정 상세 구획(`.detail-section`)과 같다.
+ */
 .inspection-standard-setting-list {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .inspection-standard-setting-row {
-  min-width: 0;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-}
-
-/* 검사 항목 칸은 테두리 없이(사용자 지시 2026-11-27) — 버전 카드 · 칸 카드 · 표 상자로 선이 세 겹이었다. 안쪽 여백은 그대로 두어 제목 · 표가 버전 설정 값과 같은 줄에 선다. */
-.inspection-standard-setting-row.is-plain {
-  border: 0;
-  border-radius: 0;
-}
-
-/*
- * 검사 항목은 한 줄 전체, 그 아래 검사 지시문 · 검사 도면은 카드 폭에 따라 바꾼다(사용자 지시 · #258): 넓으면 같은 줄 좌우 반반,
- * 좁으면 한 열로 쌓는다.
- */
-.inspection-standard-setting-list {
-  container-type: inline-size;
-}
-
-.inspection-standard-setting-pair {
   display: grid;
-  gap: var(--space-4);
-}
-
-@container (min-width: 40rem) {
-  .inspection-standard-setting-pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--space-4);
-  }
-
-  /* 두 카드의 머리 줄 · 본문을 같은 줄에 맞춘다 — 지시문 칸은 건수 줄이 없어도 빈 화면이 도면과 같은 높이에 선다(사용자 지시 · #258). */
-  .inspection-standard-setting-pair > .inspection-standard-setting-row {
-    display: grid;
-    grid-row: span 2;
-    grid-template-rows: subgrid;
-  }
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 /* 「버전 설정」 묶음 — 제목 · 「버전 설정 수정」 한 줄, 아래 값 칸(이름 위 · 값 아래 · 사용자 시안 #258). */
@@ -1516,41 +1484,14 @@ h2:has(> .inspection-standard-dialog-title) {
   gap: var(--space-2);
 }
 
-/*
- * 값 칸은 폭에 들어가는 만큼 한 줄에 두고, 넘치면 다음 줄로 내린다 — 줄마다 칸이 남은 폭을 나눠 가져 빈 자리가 없다
- * (사용자 지시 · 검사 주기 칸을 걷은 뒤 · omf-all-around#263).
- */
-.inspection-standard-facts-grid {
-  display: flex;
-  flex-wrap: wrap;
-  /* 칸은 글 폭만큼, 칸 사이 32px — 남는 폭 · 최소 폭으로 빈 공간을 만들지 않는다(사용자 지시 2026-11-24). */
-  gap: var(--space-4) var(--space-7);
-  margin: 0;
-  padding: 0 var(--space-5) var(--space-2);
-}
-
-.inspection-standard-facts-grid > div {
-  display: grid;
-  flex: 0 1 auto;
-  align-content: start;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.inspection-standard-facts-grid dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 
 .inspection-standard-setting-head {
   display: flex;
   /* 단추가 여럿이면(검사 도면) 폭이 모자랄 때 제목 아래 줄로 넘긴다(사용자 지시 · #258). */
   flex-wrap: wrap;
-  /* 옆 카드 머리 줄이 높아져도(subgrid) 제목 줄은 위에 붙인다. */
-  align-content: flex-start;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  gap: var(--space-2);
+  min-height: 32px;
 }
 
 /* 줄 오른쪽 할 일 단추 묶음 — 묶음째 제목 아래로 내려가고, 그래도 모자라면 단추끼리 줄을 바꾼다. */
@@ -1580,9 +1521,10 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 .inspection-standard-setting-text {
-  display: grid;
+  display: flex;
   flex: 1 1 auto;
-  gap: var(--space-1);
+  align-items: baseline;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -1591,8 +1533,8 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 .inspection-standard-setting-summary {
-  color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
 }
 
 /* 지시문 본문 — 적은 줄바꿈 그대로(#252). */
@@ -1604,7 +1546,6 @@ h2:has(> .inspection-standard-dialog-title) {
 
 .inspection-standard-setting-body {
   min-width: 0;
-  padding: 0 var(--space-5) var(--space-4);
   /* 표가 카드보다 넓으면 카드 안에서 옆으로 민다 — 카드 밖으로 넘쳐 잘리지 않게(사용자 지시 · #258). */
   overflow-x: auto;
 }
@@ -1622,21 +1563,387 @@ h2:has(> .inspection-standard-dialog-title) {
   border-top: 1px solid var(--outline-variant);
 }
 
-/* 카드 머리 줄 왼쪽 「버전 N」 · 상태(사용자 시안 · #258). */
+/* 띠 왼쪽 「버전 N」 · 상태(사용자 시안 · #258). */
 .inspection-standard-version-heading {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: 0;
-  font: var(--type-title-lg);
+  font: var(--type-title-sm);
+  font-weight: 700;
 }
 
-/* 상세 칸 맨 위 버전 고르기 줄 — 선택칸과 「버전 목록」 단추를 한 줄에(#196). */
+/*
+ * 버전 띠(사용자 결정 2026-12-07 시안 B) — 옅은 파랑 바탕 · 테두리 한 줄에 버전 · 상태 · 적용 기간, 오른쪽 [버전 ▾] · 수정 · 발행.
+ * IQC 판정 띠(`.iqc-verdict-band`)와 같은 높이 · 모서리.
+ */
 .inspection-standard-version-bar-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--semantic-info) 45%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--semantic-info-container);
+  /* 띠 안 단추는 32px — 조회 줄 단추와 같다. */
+  --control-height-md: var(--control-height-sm);
+}
+
+.inspection-standard-version-period {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.inspection-standard-version-bar-row > .inspection-standard-version-actions {
+  margin-left: auto;
+}
+
+/* [버전 ▾] 펼침 — 재고 현황 「재고 작업」 펼침과 같은 생김새(사용자 결정 2026-12-07 시안 B). */
+.inspection-standard-version-menu > .popover-trigger {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  gap: var(--space-1);
+  border: 1px solid var(--outline);
+  background: var(--surface);
+}
+
+.inspection-standard-version-menu-chevron {
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+
+.inspection-standard-version-menu > .popover-trigger[aria-expanded='true'] .inspection-standard-version-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.inspection-standard-version-menu > .popover-panel {
+  align-items: stretch;
+  min-width: 160px;
+  gap: var(--space-1);
+}
+
+.inspection-standard-version-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font: var(--type-label-lg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.inspection-standard-version-menu-item > :first-child {
+  color: var(--on-surface-variant);
+}
+
+.inspection-standard-version-menu-item:hover {
+  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.inspection-standard-version-menu-item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/*
+ * 수정 모드 항목 표(사용자 결정 2026-12-07 시안 B) — 칸이 곧 입력이다. 입력은 칸 폭을 꽉 채우는 작은 칸, 바뀐 칸은 노란 테두리 ·
+ * 바탕, 임시 저장에서 걸린 칸은 빨간 테두리. 열이 많아 상세 폭보다 넓으면 표 안에서 옆으로 민다.
+ */
+/* 입력 칸 열 폭 합(항목 180 · 숫자 칸 · 판정 · 편집) + 순서 이동 열(96) — 항목 열 공용 최소 폭 규칙보다 무겁게 클래스를 겹친다. */
+.inspection-queue-table.inspection-standard-item-rows.is-editing table,
+.inspection-queue-table.inspection-standard-item-rows.is-editing.is-reorderable table {
+  min-width: 904px;
+}
+
+.inspection-standard-item-rows.is-editing td {
+  padding-block: 3px;
+}
+
+.inspection-standard-cell-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.inspection-standard-cell-input > div,
+.inspection-standard-cell-input input,
+.inspection-standard-cell-input > button {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.inspection-standard-cell-input input {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 칸 안 여백을 줄인다 — DS 작은 칸의 좌우 12px 로는 72px 칸에 「28.35」 · 「0.15」가 잘렸다(실데이터 2026-12-07). */
+div.inspection-standard-cell-input > div {
+  padding-inline: 6px;
+}
+
+.inspection-standard-cell-input input {
+  padding-inline: 0;
+}
+
+.inspection-standard-item-rows td:nth-child(2) .inspection-standard-cell-input input {
+  text-align: start;
+}
+
+/* DS 입력 칸은 테두리가 칸을 감싼 상자(`> div`)에 있다 — 상자째 칠한다. 선택 칸은 단추 자체가 상자다. */
+/* 바뀐 칸 — 흰 바탕에 주황 두 줄 테두리(시안 B). 줄은 노란 바탕이라 칸이 그 위에서 도드라진다. */
+.inspection-standard-cell-input.is-changed > div,
+.inspection-standard-cell-input.is-changed > button {
+  border-color: var(--semantic-warning);
+  box-shadow: inset 0 0 0 1px var(--semantic-warning);
+  background: var(--app-field-surface);
+}
+
+.inspection-standard-cell-input.is-changed input {
+  background: transparent;
+}
+
+.inspection-standard-cell-input.is-invalid > div {
+  border-color: var(--semantic-error);
+  box-shadow: inset 0 0 0 1px var(--semantic-error);
+}
+
+/* 칸에 없는 값(코드 · 유형 · 단위 등)이 걸렸으면 「자세히」 단추가 빨갛다. */
+.inspection-standard-details-invalid {
+  color: var(--semantic-error-text);
+  background: var(--semantic-error-container);
+}
+
+/* 바닥 줄 왼쪽 「바뀐 곳 n」 — 노란 글(바뀐 칸 색과 같다). */
+.inspection-standard-edit-changed {
+  margin-right: auto;
+  color: var(--on-semantic-warning-container);
+  font: var(--type-label-lg);
+}
+
+/* 시안 B — 바뀐 칸이 있는 줄은 줄 전체를 옅은 노랑으로(줄 번호 칸의 숨은 표식으로 가린다). */
+.inspection-standard-item-rows.is-editing tbody tr:has(.inspection-standard-row-changed) > td {
+  background: var(--semantic-warning-container);
+}
+
+/* 줄 끝 「자세히」 · ✕ 두 아이콘을 한 줄로. */
+.inspection-standard-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 기준값 ± 공차로 셈한 하한 · 상한 — 흐린 글. */
+.inspection-standard-limit-text {
+  color: var(--on-surface-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.inspection-standard-limit-text.is-invalid {
+  color: var(--semantic-error-text);
+  font-weight: 700;
+}
+
+/* 숫자 항목이 아니면 기준값 칸에서 「OK / NG 항목 — 규격 없음」을 규격 다섯 칸(88+72+72+72+72)에 걸쳐 가운데로. */
+.inspection-standard-no-spec {
+  display: block;
+  width: 376px;
+  color: var(--on-surface-muted);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.inspection-standard-item-rows.is-editing td {
+  overflow: visible;
+}
+
+/* 줄 끝 ✕ — 빨간 아이콘 하나(시안 B). */
+.inspection-standard-row-remove {
+  color: var(--semantic-error-text);
+}
+
+/* 표 아래 점선 「+ 항목 추가」 · 도면 「+ 도면 추가」 타일(시안 B). */
+.inspection-standard-add-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+  height: 36px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-4);
+  border: 1px dashed var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--primary);
+  font: var(--type-label-lg);
+  cursor: pointer;
+}
+
+.inspection-standard-drawing-tiles {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
+}
+
+.inspection-standard-drawing-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 240px;
+  height: 150px;
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface-container-low);
+}
+
+.inspection-standard-drawing-tile > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.inspection-standard-drawing-tile.is-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border-style: dashed;
+  border-color: var(--outline);
+  background: var(--surface);
+  color: var(--primary);
+  font: var(--type-label-lg);
+  cursor: pointer;
+}
+
+/* 타일 오른쪽 위 [바꾸기] · [✕] — 둥근 단추 둘(✕ 는 빨강). */
+.inspection-standard-drawing-tile-actions {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+  gap: var(--space-1);
+}
+
+.inspection-standard-drawing-tile-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.inspection-standard-drawing-tile-button.is-remove {
+  border-color: transparent;
+  background: var(--semantic-error);
+  color: var(--on-primary);
+}
+
+.inspection-standard-drawing-tile-button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* 수정 모드 검사 조건 — 값 칸 안에 입력들을 한 줄로(방식 ▾ · 샘플 수 · 비율/수량). */
+.inspection-standard-conditions-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.detail-head.inspection-standard-conditions.is-editing .bom-parent-grid > div > dd {
+  padding-block: var(--space-1);
+}
+
+.inspection-standard-conditions-number {
+  width: 96px;
+}
+
+.inspection-standard-conditions-number input {
+  text-align: end;
+}
+
+.inspection-standard-conditions-wide {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+/* 수량 · 비율 라디오(사용자 지시 2026-12-07) — 입력 칸 옆 한 줄. */
+.inspection-standard-basis-radio {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
+/*
+ * 수정 모드 입력 칸은 모서리를 각지게 · 흰 바탕(사용자 지시 2026-12-07) — 글 입력 · 선택 · 지시문 칸 모두.
+ * DS 칸은 테두리 · 둥근 모서리 · 바탕이 입력을 감싼 상자에 있다. 잠긴 칸은 DS 의 흐린 바탕 그대로.
+ */
+.inspection-standard-version-card.is-editing
+  :is(div:has(> input:not([type='checkbox'], [type='radio'])), div:has(> textarea), [aria-haspopup]) {
+  border-radius: 0;
+}
+
+.inspection-standard-version-card.is-editing
+  :is(
+    div:has(> input:not([type='checkbox'], [type='radio'], :disabled)),
+    div:has(> textarea:not(:disabled)),
+    [aria-haspopup]:not([aria-disabled='true'], :disabled)
+  ) {
+  background-color: var(--app-field-surface);
+}
+
+/* 검사 조건 표 — 「불합격 판정 불량 수」가 이름표 칸(7rem)에 잘려 칸을 넓힌다. */
+.detail-head.inspection-standard-conditions .bom-parent-grid > div {
+  grid-template-columns: 9rem minmax(0, 1fr);
+}
+
+/* 빈 도면 · 지시문 — 흐린 한 줄(사용자 결정 2026-12-07 시안 B). */
+.inspection-standard-setting-empty {
+  margin: 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--outline-variant);
+  border-bottom: 1px solid var(--outline-variant);
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+}
+
+/* 검사 항목 표 「규격」 두 층 — 위 도면 표기, 아래 한계는 작고 흐리게(사용자 결정 2026-12-07 시안 B). */
+.inspection-standard-spec {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.inspection-standard-spec-limit {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+.inspection-standard-spec-muted {
+  color: var(--on-surface-variant);
+}
+
+/* 기본 정보 「검사 수준」 칸 옆 「변경 이력」 글 단추 — 값 줄 높이 안에(사용자 결정 2026-12-07 시안 B). */
+.inspection-standard-level-history {
+  --control-height-sm: 24px;
+  margin-left: var(--space-2);
 }
 
 .inspection-standard-version-bar-row > .chip,
@@ -35659,9 +35966,10 @@ dialog.iqc-result-dialog > div {
 }
 
 /* 입력칸은 흰 바탕 — 조회 묶음(`filter-field-surface`)과 같은 바탕 값. */
+/* 숨긴 파일 입력([파일 첨부] 옆)을 품은 제목 줄은 칠하지 않는다 — 첨부 제목 줄이 흰 띠로 떴다(2026-12-07). */
 .iqc-result-input
   :is(
-    div:has(> input:not([type='checkbox'], :disabled)),
+    div:has(> input:not([type='checkbox'], [type='file'], :disabled)),
     div:has(> textarea:not(:disabled)),
     [aria-haspopup]:not([aria-disabled='true'], :disabled)
   ),
@@ -35705,6 +36013,143 @@ dialog.iqc-result-dialog > div {
 
 .iqc-result-input .parts-iqc-grid th.parts-iqc-verdict-head {
   width: 7.5rem;
+}
+
+/*
+ * IQC 결과 입력 창 한 장 짜임(사용자 지시 2026-12-07 「dx-vina IQC 입력처럼」) — 회색 창 바탕 위에 구획마다 흰 상자를 위에서 아래로.
+ * 검사 대상은 이름 | 값 두 짝 표, LOT 정보는 칸 세 개씩. PQC · 출하 OQC 결과 창은 종전 두 단 그대로(`is-single` 없음).
+ */
+.iqc-result-dialog:has(.iqc-result-form.is-single) {
+  --dialog-max-lg: 64rem;
+}
+
+/*
+ * 색은 관리웹 본 화면과 같게(사용자 지시 2026-12-07 「톤앤매너를 관리웹과 맞게」) — 바탕은 화면 바탕(`--surface`), 구획 상자는 목록 ·
+ * 상세 창(`.pane`)과 같은 옅은 회색(`--surface-container-low`) · 가는 테두리 · 16px 모서리, 입력 칸은 흰색.
+ */
+dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
+  background: var(--surface);
+}
+
+.iqc-result-input.iqc-result-single {
+  flex: 1 1 auto;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--surface);
+}
+
+.iqc-result-input.iqc-result-single > .iqc-result-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+}
+
+.iqc-result-card > * {
+  flex: none;
+  min-width: 0;
+}
+
+/* 첨부 표가 제 최소 폭으로 상자를 넘지 않게 — 격자 칸을 상자 폭에 묶는다. */
+.iqc-result-card > .iqc-inbound-attachments {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 상자 안 구획 사이 선은 걷는다 — 상자가 구획을 가른다(4M · 첨부처럼 상자 하나에 든 것도 같다). */
+.iqc-result-card :is(.parts-iqc-card, .parts-iqc-card-pair, .field-cell, .iqc-inbound-attachments) {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.iqc-result-card h3.parts-iqc-sub-title {
+  margin: 0;
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+}
+
+/*
+ * 기준 정보는 작게(사용자 지시 2026-12-07 「compact 하게 해서 검사 항목에 바로 입력」) — 검사 대상 · LOT 정보는 이름 | 값 세 짝 표,
+ * 칸 위아래 여백을 줄이고 상자 안 여백 · 간격도 한 단계 줄여 창을 열면 검사 항목 표가 첫 화면에 들어온다.
+ */
+.iqc-result-input.iqc-result-single {
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.iqc-result-input.iqc-result-single > .iqc-result-card {
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.iqc-result-single .detail-head .bom-parent-grid > div {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+}
+
+.iqc-result-single .detail-head .bom-parent-grid :is(dt, dd) {
+  padding: 3px var(--space-2);
+}
+
+/* 칸 안 입력(검사일시 · 검사 수량) — 칸 높이를 넘지 않게 작은 칸, 날짜 · 시각은 한 줄. 이름표 뒤 빨간 * 로 필수를 보인다. */
+.iqc-result-single .detail-head dd.iqc-result-kv-input {
+  display: flex;
+  gap: var(--space-2);
+  padding-block: 2px;
+  --control-height-md: 28px;
+}
+
+.iqc-result-single .detail-head dd.iqc-result-kv-input > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* 칸 안 입력은 글 폭만큼 — 날짜 10rem · 시각 7rem · 검사 수량 10rem(줄 끝까지 늘지 않게). */
+.iqc-result-single .detail-head dd.iqc-result-kv-input > :first-child {
+  flex: 0 1 10rem;
+}
+
+.iqc-result-single .detail-head dd.iqc-result-kv-input > :last-child:not(:first-child) {
+  flex: 0 1 7rem;
+}
+
+.iqc-result-single .detail-head .bom-parent-grid > div:has(> dd.iqc-result-kv-input) > dt::after {
+  content: ' *';
+  white-space: pre;
+  color: var(--semantic-error);
+}
+
+/* 작은 칸에서 시계 단추(32px)가 칸 테두리를 덮었다 — 칸 높이 안으로. */
+.iqc-result-single .detail-head dd.iqc-result-kv-input .time-picker-clock {
+  width: 24px;
+  height: 24px;
+}
+
+/* 자재 관리 LOT 매칭 표 — 첫 열 체크(머리 칸 체크가 전부 선택 · 해제). */
+.iqc-inbound-match.is-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.iqc-inbound-match-table td,
+.iqc-inbound-match-table th {
+  padding-block: 2px;
+}
+
+/*
+ * 입력 칸 모서리는 작게(사용자 지시 2026-12-07) — 글 입력 · 펼침 · 날짜 · 시각 · 측정 칸 · 비고 모두 4px.
+ * DS 칸은 테두리가 입력을 감싼 상자(`div:has(> input)`)나 펼침 단추에 있다.
+ */
+.iqc-result-form.is-single
+  :is(
+    div:has(> input:not([type='checkbox'], [type='radio'], [type='file'])),
+    div:has(> textarea),
+    [aria-haspopup],
+    .parts-iqc-cell
+  ) {
+  border-radius: 4px;
 }
 
 /* 종합 판정 — 제목 · 단추 셋 · 자동 판정 결과를 한 줄에. */

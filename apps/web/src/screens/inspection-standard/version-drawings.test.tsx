@@ -113,11 +113,11 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     const user = userEvent.setup();
     const { fetch, writes } = drawingServer([]);
     renderWithProviders(<Harness isEditable />, { fetch, session: null });
-    expect(await screen.findByText(t.drawingsNone)).toBeVisible();
+    /* 수정 모드는 점선 「+ 도면 추가」 타일(시안 B). */
+    expect(await screen.findByRole('button', { name: t.drawingAdd })).toBeVisible();
     expect(
       screen.getByRole('button', { name: messages.inspectionStandard.actions.tempSave }),
     ).toBeDisabled();
-    expect(screen.queryByRole('button', { name: t.drawingReplace })).toBeNull();
 
     await user.upload(screen.getByTestId('drawing-file-input'), png());
 
@@ -160,46 +160,45 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     expect(writes).toEqual([]);
   });
 
-  it('[도면 수정]은 보고 있는 도면 자리를 바꾸고, 저장하면 그 도면만 보낸다', async () => {
+  /* 타일 [바꾸기]는 그 자리 도면만 바꾸고, 저장하면 그 도면만 보낸다(되살림 · 사용자 지시 2026-12-07). */
+  it('타일 [바꾸기]는 그 자리 도면을 바꾸고, 저장하면 그 도면만 보낸다', async () => {
     const user = userEvent.setup();
     const { fetch, writes } = drawingServer([1, 2]);
     renderWithProviders(<Harness isEditable />, { fetch, session: null });
-    await screen.findByRole('img', { name: t.drawingAlt(1) });
-    await user.click(screen.getByRole('button', { name: t.drawingNext }));
+    await screen.findByRole('img', { name: t.drawingAlt(2) });
 
-    await user.click(screen.getByRole('button', { name: t.drawingReplace }));
+    await user.click(screen.getByRole('button', { name: t.drawingReplaceOf(2) }));
     await user.upload(
       screen.getByTestId('drawing-file-input'),
       new File(['b'], 'b.png', { type: 'image/png' }),
     );
     expect(writes).toEqual([]);
-    expect(screen.getByRole('img', { name: t.drawingAlt(2) })).toBeVisible();
+    expect(screen.getByTestId('draft-count')).toHaveTextContent('2');
 
     await user.click(
       screen.getByRole('button', { name: messages.inspectionStandard.actions.tempSave }),
     );
-
     await waitFor(() =>
       expect(writes.map((w) => `${w.method} ${w.path}`)).toEqual([`PUT ${BASE}/2`]),
     );
   });
 
-  it('[도면 제거]는 확인 창을 거쳐 화면에서 빼고, 저장하면 지운다', async () => {
+  /* 타일 ✕ 는 확인 창을 거친다(되살림 · 사용자 지시 2026-12-07). 저장하면 지운다. */
+  it('타일 ✕ 는 확인 창을 거쳐 그 도면만 빼고, 저장하면 지운다', async () => {
     const user = userEvent.setup();
     const { fetch, writes } = drawingServer([1, 2]);
     renderWithProviders(<Harness isEditable />, { fetch, session: null });
-    await screen.findByRole('img', { name: t.drawingAlt(1) });
+    await screen.findByRole('img', { name: t.drawingAlt(2) });
 
-    await user.click(screen.getByRole('button', { name: t.drawingRemove }));
+    await user.click(screen.getByRole('button', { name: t.drawingRemoveOf(2) }));
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: messages.common.cancel }),
     );
     expect(screen.getByTestId('draft-count')).toHaveTextContent('2');
 
-    await user.click(screen.getByRole('button', { name: t.drawingRemove }));
+    await user.click(screen.getByRole('button', { name: t.drawingRemoveOf(2) }));
     const dialog = screen.getByRole('dialog', { name: t.drawingRemoveTitle });
     await user.click(within(dialog).getByRole('button', { name: t.drawingRemoveConfirm }));
-
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByTestId('draft-count')).toHaveTextContent('1');
     expect(writes).toEqual([]);
@@ -207,13 +206,12 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     await user.click(
       screen.getByRole('button', { name: messages.inspectionStandard.actions.tempSave }),
     );
-
     await waitFor(() =>
-      expect(writes.map((w) => `${w.method} ${w.path}`)).toEqual([`DELETE ${BASE}/1`]),
+      expect(writes.map((w) => `${w.method} ${w.path}`)).toEqual([`DELETE ${BASE}/2`]),
     );
   });
 
-  it('이미 붙은 도면과 같은 그림은 추가 · 수정 모두 막고 이유를 보인다', async () => {
+  it('이미 붙은 도면 · 이번에 더한 도면과 같은 그림은 막고 이유를 보인다', async () => {
     const user = userEvent.setup();
     const { fetch, writes } = drawingServer([1]);
     renderWithProviders(<Harness isEditable />, { fetch, session: null });
@@ -231,12 +229,12 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
       new File(['y'], 'y.png', { type: 'image/png' }),
     );
     await waitFor(() => expect(screen.getByTestId('draft-count')).toHaveTextContent('2'));
-    await user.click(screen.getByRole('button', { name: t.drawingReplace }));
     await user.upload(
       screen.getByTestId('drawing-file-input'),
-      new File(['x'], 'again.png', { type: 'image/png' }),
+      new File(['y'], 'again.png', { type: 'image/png' }),
     );
-    expect(await screen.findByText(t.drawingDuplicate)).toBeVisible();
+    expect(await screen.findByText(t.drawingDuplicateFile('again.png'))).toBeVisible();
+    expect(screen.getByTestId('draft-count')).toHaveTextContent('2');
     expect(writes).toEqual([]);
   });
 

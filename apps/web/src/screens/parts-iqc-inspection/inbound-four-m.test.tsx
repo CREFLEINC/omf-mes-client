@@ -221,7 +221,17 @@ const mount = (
         {
           match: (r) => r.method === 'POST',
           respond: async (r) => {
-            posts.push({ path: new URL(r.url).pathname, body: await r.clone().json() });
+            /*
+             * 첨부 올리기는 여러 부분 본문이다 — 글로 읽어 칸 값을 꺼낸다(jsdom 의 `formData()` 는 파일 칸을 읽지 못한다 ·
+             * inbound-attachments.test.tsx 와 같은 방법).
+             */
+            const text = await r.clone().text();
+            const field = (name: string): string =>
+              new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r\\n]*)`).exec(text)?.[1] ?? '';
+            const body: unknown = text.includes('name="targetTypeCode"')
+              ? { targetTypeCode: field('targetTypeCode'), targetId: field('targetId') }
+              : (JSON.parse(text) as unknown);
+            posts.push({ path: new URL(r.url).pathname, body });
             return jsonResponse({});
           },
         },
@@ -327,10 +337,12 @@ describe('#356 결과 창 되돌리기 · 다시 실행과 LOT 매칭', () => {
     await user.click(redo);
     expect(firstLot).toBeChecked();
 
-    /* [전부 해제]도 한 칸이다. */
-    await user.click(drawer.getByRole('button', { name: t.drawer.selectNone }));
-    expect(firstLot).not.toBeChecked();
+    /* 머리 칸 체크(전부 선택)도 한 칸이다 — 일부만 골랐으면 누르면 전부 고른다(2026-12-07 표 모양). */
+    const secondLot = drawer.getByRole('checkbox', { name: lot(2).lotNo });
+    await user.click(drawer.getByRole('checkbox', { name: t.drawer.selectAll }));
+    expect(secondLot).toBeChecked();
     await user.click(undo);
+    expect(secondLot).not.toBeChecked();
     expect(firstLot).toBeChecked();
     expect(remarks).toHaveValue('A');
 
@@ -341,7 +353,8 @@ describe('#356 결과 창 되돌리기 · 다시 실행과 LOT 매칭', () => {
 });
 
 /* 같은 가짜 위에서 — 결과 입력 창의 두 단 배치 · 판정 단추 · [전체 OK](사용자 결정 2026-11-30 시안 C). */
-describe('결과 입력 창 두 단 배치', () => {
+/* 결과 입력 창은 한 장 짜임(사용자 지시 2026-12-07 「dx-vina IQC 입력처럼」) — 검사 대상 표 → LOT 정보 칸 → … */
+describe('결과 입력 창 한 장 배치', () => {
   const p = messages.partsIqcInspection;
   const checkSpec = (id: number, inspectionItemName: string) => ({
     inspectionItemSpecId: id,
@@ -358,16 +371,18 @@ describe('결과 입력 창 두 단 배치', () => {
     uomId: null,
   });
 
-  it('왼쪽 단에 검사 대상을 줄 목록으로 보이고 입하 LOT 번호 · 회차를 싣는다', async () => {
+  it('검사 대상 표 아래 LOT 정보 칸에 입하 LOT 번호를 싣고, 회차를 제목 옆에 보인다', async () => {
     mount(false, null);
     const drawer = within(await openAdd());
 
     expect(await drawer.findByRole('heading', { name: p.target.heading })).toBeInTheDocument();
-    expect(drawer.getByText(t.detail.facts.inboundLot)).toBeInTheDocument();
-    expect(drawer.getByText('IL-20991111-0003')).toBeInTheDocument();
+    expect(drawer.getByRole('heading', { name: p.lot.heading })).toBeInTheDocument();
+    /* LOT 정보는 이름 | 값 표 — 입하에서 정해진 값은 글이라 포커스가 들지 않는다(사용자 지시 2026-12-07). */
+    const lotTable = drawer.getByLabelText(p.lot.heading, { selector: 'dl' });
+    expect(within(lotTable).getByText('IL-20991111-0003')).toBeInTheDocument();
+    expect(within(lotTable).getByText(t.detail.facts.inboundLot)).toBeInTheDocument();
+    expect(within(lotTable).getByLabelText(p.lot.inspectedQty)).toBeInTheDocument();
     expect(drawer.getByText(t.results.seq(1))).toBeInTheDocument();
-    /* 요약 상자 둘(기본 정보 · LOT 정보)은 없다 — 한 목록으로 합쳤다. */
-    expect(drawer.queryByText(p.lot.heading)).toBeNull();
     expect(drawer.queryByText(p.target.planName)).toBeNull();
   });
 
@@ -488,9 +503,10 @@ describe('재스캔 — 이미 검사 결과가 있는 LOT', () => {
 describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
   const p = messages.partsIqcInspection;
 
-  it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 누르면 매칭해 둔 LOT 을 고른 채로 첨부 창이 열린다', async () => {
+  /* [파일 첨부]는 중간 창 없이 바로 파일 고르기 — 고른 파일은 매칭해 둔 LOT 에 곧장 붙는다(사용자 지시 2026-12-07). */
+  it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 고른 파일은 창 없이 매칭해 둔 LOT 에 바로 붙는다', async () => {
     const user = userEvent.setup();
-    mount(false, null);
+    const { posts } = mount(false, null);
     const drawer = within(await openAdd());
 
     /* 제목과 표 이름 두 곳에 같은 글이 있다. */
@@ -499,10 +515,20 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     expect(drawer.queryByText(t.results.columns.confirmedAt)).toBeNull();
 
     await user.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
-    await user.click(drawer.getByRole('button', { name: t.attachments.open }));
-    const attach = within(await screen.findByRole('dialog', { name: t.attachments.title }));
-    expect(attach.getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked();
-    expect(attach.getByRole('checkbox', { name: lot(1).lotNo })).not.toBeChecked();
+    expect(drawer.getByRole('button', { name: t.attachments.open })).toBeEnabled();
+    await user.upload(
+      drawer.getByTestId('direct-attach-input'),
+      new File(['x'], 'report.pdf', { type: 'application/pdf' }),
+    );
+
+    expect(screen.queryByRole('dialog', { name: t.attachments.title })).toBeNull();
+    await vi.waitFor(() =>
+      expect(posts.filter((post) => post.path === '/app/attachments')).toHaveLength(1),
+    );
+    expect(posts.find((post) => post.path === '/app/attachments')?.body).toMatchObject({
+      targetTypeCode: 'LOT',
+      targetId: String(lot(2).lotId),
+    });
   });
 
   it('[판정 확정]은 결과를 저장한 뒤 창을 닫고 확인 창 없이 바로 확정한다 — 끝나면 스캔 칸으로 돌아가게 알린다', async () => {

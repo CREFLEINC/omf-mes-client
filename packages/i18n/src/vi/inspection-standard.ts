@@ -69,11 +69,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
      */
     versionLocked:
       'Hạng mục kiểm tra chỉ sửa được ở phiên bản đang soạn. Muốn thay đổi thì hãy phát hành phiên bản mới.',
-    /* 항목을 저장하면 버전 정보도 다시 불러온다 — 저장하지 않은 버전 편집을 조용히 잃지 않도록 먼저 막는다. */
-    itemsSaveBlockedByHeader:
-      'Việc lưu hạng mục không thực hiện được khi thông tin phiên bản còn thay đổi chưa lưu. Hãy lưu hoặc hủy trước.',
-    itemsSaveBlockedByInvalid:
-      'Việc lưu hạng mục không thực hiện được khi còn lẫn hạng mục không thể lưu. Hãy sửa hạng mục đó trong bảng.',
   },
   /**
    * 서버가 코드로만 알려 주는 거부 사유의 화면 문구.
@@ -245,11 +240,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     /** 기본 정보 수정 창 — 수준을 바꾸면 나오는 사유 칸(선택 · 이력에 남는다). */
     reason: 'Lý do thay đổi',
     reasonPlaceholder: 'Nhập lý do (không bắt buộc)',
-    /** 아래 카드 탭 — 버전 관리 · 검사 수준 변경 이력(사용자 지시 · #357). historyTitle 은 그 탭 상자의 접근성 이름. */
-    detailTabs: 'Loại chi tiết',
-    versionTab: 'Quản lý phiên bản',
-    levelTab: 'Lịch sử thay đổi mức kiểm tra',
     historyTitle: 'Lịch sử thay đổi mức kiểm tra',
+    historyLink: 'Lịch sử thay đổi',
   },
   detail: {
     title: 'Chi tiết tiêu chuẩn kiểm tra',
@@ -268,9 +260,9 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     activeLabel: 'Trạng thái sử dụng',
   },
   versionSection: {
+    conditionsTitle: 'Điều kiện kiểm tra',
     /* 검사 안내 문구(#252). */
     guideText: 'Hướng dẫn',
-    editGuide: (label: string): string => `Sửa ${label.toLowerCase()}`,
     guideTooLong: (max: number): string => `Tối đa ${max.toLocaleString()} ký tự.`,
     samplingByRatio: 'Tỷ lệ (%)',
     samplingByQty: 'Số lượng',
@@ -285,17 +277,13 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     noEnd: 'Chưa chỉ định ngày kết thúc',
     itemsTitle: (count: number): string => `Hạng mục kiểm tra (${String(count)})`,
     tabItems: 'Hạng mục kiểm tra',
-    editSettings: 'Sửa cài đặt phiên bản',
     settingsTitle: 'Thiết lập theo phiên bản',
     settingsBlockTitle: 'Cài đặt phiên bản',
-    rowItemsCount: (count: number): string => `Đã đăng ký ${String(count)} hạng mục`,
+    rowItemsCount: (count: number): string => `(${String(count)})`,
     rowDrawings: 'Bản vẽ kiểm tra',
-    rowDrawingsCount: (count: number): string => `Đã đăng ký ${String(count)} bản vẽ`,
+    rowDrawingsCount: (count: number): string => `(${String(count)})`,
     rowGuide: 'Chỉ thị kiểm tra',
     guideNoneTitle: 'Chưa có chỉ thị',
-    guideNoneDescription: 'Hãy đăng ký chỉ thị.',
-    drawingsNoneDescription: 'Hãy đăng ký bản vẽ.',
-    guideEditAction: 'Sửa chỉ thị',
     history: 'Lịch sử phiên bản',
     drawingsLoading: 'Đang tải bản vẽ',
     drawingsNone: 'Chưa có bản vẽ',
@@ -303,8 +291,14 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     drawingPrev: 'Bản vẽ trước',
     drawingNext: 'Bản vẽ sau',
     drawingAdd: 'Thêm bản vẽ',
-    drawingReplace: 'Sửa bản vẽ',
     drawingRemove: 'Xóa bản vẽ',
+    drawingRemoveOf: (index: number): string => `Xóa bản vẽ ${String(index)}`,
+    drawingReplace: 'Thay bản vẽ',
+    drawingReplaceOf: (index: number): string => `Thay bản vẽ ${String(index)}`,
+    drawingRemoveTitle: 'Xóa bản vẽ',
+    drawingRemoveBody: (index: number): string => `Bạn có muốn xóa bản vẽ ${String(index)} không?`,
+    drawingRemoveNote: 'Chỉ xóa khỏi phiên bản đang soạn, không ảnh hưởng đến các phiên bản khác.',
+    drawingRemoveConfirm: 'Xóa',
     drawingFileInvalid: 'Chỉ tải lên được hình PNG·JPEG.',
     drawingFileTooLarge: 'Chỉ tải lên được hình tối đa 10MB.',
     /* 이미 붙은 도면과 내용이 같은 그림(#227). */
@@ -313,10 +307,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
       `Không thể thêm tệp ${name} vì đã được đăng ký.`,
     /* 그림이 아니거나 큰 파일 — 제목이 까닭을 말한다. */
     drawingRejectedFile: (name: string): string => `Không thể thêm tệp ${name}.`,
-    drawingRemoveTitle: 'Xóa bản vẽ',
-    drawingRemoveBody: 'Bạn có muốn xóa bản vẽ đang xem không?',
-    drawingRemoveNote: 'Chỉ xóa khỏi phiên bản đang soạn, không ảnh hưởng đến các phiên bản khác.',
-    drawingRemoveConfirm: 'Xóa',
     notSet: 'Chưa thiết lập',
   },
   listColumns: {
@@ -379,8 +369,31 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     loading: 'Đang tải lịch sử thay đổi',
     range: '1 năm gần nhất',
   },
+  editMode: {
+    start: 'Sửa',
+    editing: 'Đang sửa',
+    chip: (version: number) => `Đang sửa phiên bản ${version}`,
+    changed: (count: number) => `${count} ô đã đổi — dòng vàng`,
+    invalid: 'Hãy sửa các ô màu đỏ rồi lưu tạm.',
+  },
+  inline: {
+    cellLabel: (no: number, field: string) => `Hạng mục ${no} ${field}`,
+    tolPlus: 'Dung sai +',
+    tolMinus: 'Dung sai −',
+    count: 'Đo',
+    judgmentAuto: 'Tự động',
+    judgmentManual: 'Thủ công',
+    details: 'Chi tiết — mã · loại · đơn vị · phương pháp · thiết bị',
+    no: 'No',
+    item: 'Hạng mục kiểm tra',
+    lower: 'Dưới',
+    upper: 'Trên',
+    okNg: 'OK / NG',
+    noSpec: (kind: string) => `Hạng mục ${kind} — không có quy cách`,
+  },
   versionBar: {
     label: 'Phiên bản',
+    menu: 'Phiên bản',
     openList: 'Danh sách phiên bản',
     close: 'Đóng',
   },
@@ -430,6 +443,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     itemNoneDescription: 'Hãy đăng ký hạng mục kiểm tra.',
   },
   fields: {
+    spec: 'Quy cách',
     inspectionPlanCode: 'Mã tiêu chuẩn',
     inspectionPlanName: 'Tên tiêu chuẩn',
     inspectionType: 'Loại kiểm tra',
