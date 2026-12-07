@@ -268,6 +268,13 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     activeLabel: 'Trạng thái sử dụng',
   },
   versionSection: {
+    inspectionCondition: 'Điều kiện kiểm tra',
+    sampleSize: 'Số mẫu',
+    sampleSizeValue: (n: string, c: string): string => `n=${n}, C=${c}`,
+    sampleRatioValue: (ratio: string, c: string): string => `${ratio}%, C=${c}`,
+    sampleAll: 'Toàn bộ',
+    sampleQtyN: 'Mẫu n',
+    acceptanceC: 'Chấp nhận C',
     conditionsTitle: 'Điều kiện vận hành',
     /* 검사 안내 문구(#252). */
     guideText: 'Hướng dẫn',

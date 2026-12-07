@@ -74,11 +74,12 @@ export const toVersionUpdate = (values: VersionFormValues): InspectionPlanVersio
   samplingQty:
     values.samplingMethodCode === FULL_INSPECTION ? null : optionalTextToNumber(values.samplingQty),
   aqlValue: optionalTextToNumber(values.aqlValue),
-  /* AQL 샘플링이면 수준을 싣고 판정 수는 싣지 않는다 — 표가 LOT 수량으로 정한다(omf-all-around#264). */
-  aqlInspectionLevelCode:
-    values.samplingMethodCode === AQL_SAMPLING
-      ? (optionalText(values.aqlInspectionLevelCode) as AqlInspectionLevelCode)
-      : null,
+  /*
+   * 수준은 방식과 상관없이 싣는다 — 고객 기준서가 「AQL GII 0.4 · n=8, C=0」처럼 고정 시료 수와 함께 적는다(사용자 결정 2026-12-07).
+   * 서버는 비AQL 방식의 수준 · 값을 참고값으로 저장하고 판정에는 쓰지 않는다(서버 세션 회신 2026-12-07). AQL 샘플링이면 판정 수는
+   * 싣지 않는다 — 표가 LOT 수량으로 정한다(omf-all-around#264).
+   */
+  aqlInspectionLevelCode: optionalText(values.aqlInspectionLevelCode) as AqlInspectionLevelCode,
   acceptanceNumber:
     values.samplingMethodCode === AQL_SAMPLING
       ? null

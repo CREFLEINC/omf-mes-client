@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
 import type { DetailHeadCell } from '../../patterns/detail-head';
-import { AQL_SAMPLING } from './code-options';
+import { AQL_SAMPLING, FULL_INSPECTION } from './code-options';
 import type { VersionFormValues } from './types';
 
 const t = messages.inspectionStandard;
@@ -9,36 +9,51 @@ const t = messages.inspectionStandard;
 /** 검사 지시문 칸 — 한 칸이다(#261). */
 export type GuideTextField = 'guideText';
 
-const orNotSet = (value: string): string => (value === '' ? t.versionSection.notSet : value);
+/** AQL 검사 수준 짧은 표기 — 「G-II」 → 「GII」(고객 기준서 표기 · 사용자 예시 「AQL GII 0.4」). */
+export const aqlLevelShort = (code: string): string => code.replace('-', '');
 
 /**
- * 「운영 조건」 표의 버전 줄(읽기) — 고른 버전의 판정 수 · AQL(사용자 결정 2026-12-07). `values` 는 저장된 값이다.
- * 검사 방식 칸은 뺐다 — AQL 샘플링 버전이면 검사 수준을 AQL 칸에 함께 적는다. AQL 은 IQC 기준에서만(#264). 검사 주기는 걷었다(#263).
+ * 「검사 조건」 글 — 「AQL GII 0.4」(사용자 결정 2026-12-07). 수준 · 값이 있는 대로(방식과 상관없이). 검사 방법 글은
+ * 서버 칸이 생기면 뒤에 붙인다. 아무것도 없으면 「미설정」.
  */
-export const versionSummaryCells = (
-  values: VersionFormValues,
-  showAql: boolean,
-): DetailHeadCell[] => {
-  /* AQL 샘플링이면 판정 수 칸은 검사할 때 LOT 수량으로 정한다고 적는다(omf-all-around#264). */
-  const isAql = values.samplingMethodCode === AQL_SAMPLING;
-  const level = t.values.aqlLevels[values.aqlInspectionLevelCode] ?? values.aqlInspectionLevelCode;
-  const aql =
-    isAql && level !== '' ? `${orNotSet(values.aqlValue)} · ${level}` : orNotSet(values.aqlValue);
-
-  const cells: DetailHeadCell[] = [
-    {
-      key: 'acceptance',
-      label: t.fields.acceptanceNumber,
-      value: isAql ? t.versionSection.aqlByLot : orNotSet(values.acceptanceNumber),
-    },
-    {
-      key: 'rejection',
-      label: t.fields.rejectionNumber,
-      value: isAql ? t.versionSection.aqlByLot : orNotSet(values.rejectionNumber),
-    },
-    /* 이미 AQL 샘플링으로 저장된 버전은 입력 칸처럼 그대로 보인다. */
-    ...(showAql || isAql ? [{ key: 'aql', label: t.fields.aqlValue, value: aql }] : []),
-  ];
-
-  return cells;
+export const inspectionConditionText = (values: VersionFormValues): string => {
+  /* 비AQL 방식이어도 수준이 있으면 적는다 — 참고값(서버는 판정에 쓰지 않는다). */
+  const level =
+    values.aqlInspectionLevelCode !== '' ? `${aqlLevelShort(values.aqlInspectionLevelCode)} ` : '';
+  return values.aqlValue === '' && level === ''
+    ? t.versionSection.notSet
+    : `AQL ${level}${values.aqlValue}`.trim();
 };
+
+/**
+ * 「시료 수」 글 — 「n=8, C=0」(사용자 결정 2026-12-07). 전수검사면 「전수」, AQL 샘플링이면 검사할 때 LOT 수량으로 AQL 표가
+ * 정한다고 적는다(#264). 비율로 저장된 판은 「30%, C=0」.
+ */
+export const sampleSizeText = (values: VersionFormValues): string => {
+  if (values.samplingMethodCode === FULL_INSPECTION) return t.versionSection.sampleAll;
+  if (values.samplingMethodCode === AQL_SAMPLING) return t.versionSection.aqlByLot;
+  const c = values.acceptanceNumber === '' ? '—' : values.acceptanceNumber;
+  if (values.samplingQty !== '') return t.versionSection.sampleSizeValue(values.samplingQty, c);
+  if (values.samplingRatio !== '')
+    return t.versionSection.sampleRatioValue(values.samplingRatio, c);
+  return t.versionSection.notSet;
+};
+
+/**
+ * 「운영 조건」 표의 버전 줄(읽기) — 검사 조건 · 시료 수(사용자 결정 2026-12-07). `values` 는 저장된 값이다.
+ * 종전 합격 허용 불량 수 · 불합격 판정 불량 수 · AQL 세 칸을 두 칸에 엮었다 — 불합격 수는 늘 C + 1 이라 걷었다(2026-11-30).
+ */
+export const versionSummaryCells = (values: VersionFormValues): DetailHeadCell[] => [
+  {
+    key: 'condition',
+    size: 'wide',
+    label: t.versionSection.inspectionCondition,
+    value: inspectionConditionText(values),
+  },
+  {
+    key: 'sampleSize',
+    size: 'wide',
+    label: t.versionSection.sampleSize,
+    value: sampleSizeText(values),
+  },
+];

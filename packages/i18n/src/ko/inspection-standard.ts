@@ -309,6 +309,14 @@ export const inspectionStandard = {
   /* 상세 카드의 버전 구획(omf-all-around#196) — 버전 고르기 · 요약 · 탭(검사 항목 / 버전 설정 / 이력). */
   versionSection: {
     /** 버전 설정 이름 | 값 표의 제목(사용자 결정 2026-12-07 시안 B). */
+    /* 운영 조건 「검사 조건」 · 「시료 수」(사용자 결정 2026-12-07) — 있는 값(AQL 수준 · 값, 샘플 수량, 합격 허용 불량 수)으로 엮는다. */
+    inspectionCondition: '검사 조건',
+    sampleSize: '시료 수',
+    sampleSizeValue: (n: string, c: string): string => `n=${n}, C=${c}`,
+    sampleRatioValue: (ratio: string, c: string): string => `${ratio}%, C=${c}`,
+    sampleAll: '전수',
+    sampleQtyN: '시료 n',
+    acceptanceC: '합격 C',
     conditionsTitle: '운영 조건',
     /* 검사 안내 문구(#252). */
     guideText: '지시문',

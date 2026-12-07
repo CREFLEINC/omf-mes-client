@@ -2211,9 +2211,9 @@ const versionForm = (): HTMLElement => screen.getByRole('region', { name: '버�
 
 /** 버전 상세가 도착해 폼이 그려질 때까지 기다린다 — 불러오는 중 구획과 폼 구획은 다른 컴포넌트다. */
 const awaitVersionForm = async (): Promise<HTMLElement> => {
-  /* 고른 버전의 상세가 다 그려질 때까지 — 운영 조건 표에 버전 줄(합격 허용 불량 수)이 서면. 읽기 그대로 둔다. */
+  /* 고른 버전의 상세가 다 그려질 때까지 — 운영 조건 표에 버전 줄(시료 수)이 서면. 읽기 그대로 둔다. */
   const region = await screen.findByRole('region', { name: t.versionSection.conditionsTitle });
-  await within(region).findByText(t.fields.acceptanceNumber);
+  await within(region).findByText(t.versionSection.sampleSize);
   return region;
 };
 
@@ -3893,7 +3893,7 @@ describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
 
   /* 버전 · 상태는 카드 머리 줄로, 나머지는 「버전 설정」 묶음으로(사용자 시안 · #258). 검사 주기는 걷었다(#263). */
   /* 검사 방식 칸은 뺐다(사용자 지시 2026-12-07) — 합격 · 불합격 · AQL 만. */
-  it('버전 설정은 합격 · 불합격 · AQL 순서고, 버전 · 상태는 머리 줄에 있다', async () => {
+  it('운영 조건은 검사 수준 · 기본 생략 · 사용 유무 · 검사 조건 · 시료 수 순서고, 버전 · 상태는 머리 줄에 있다', async () => {
     renderSelectedVersion();
     await awaitVersionForm();
 
@@ -3906,9 +3906,8 @@ describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
       t.itemLevel.label,
       t.detail.defaultSkipLabel,
       t.detail.activeLabel,
-      t.fields.acceptanceNumber,
-      t.fields.rejectionNumber,
-      t.fields.aqlValue,
+      t.versionSection.inspectionCondition,
+      t.versionSection.sampleSize,
     ]);
     /* 버전 띠의 적용 기간 글은 걷었다(사용자 지시 2026-12-07). */
     expect(document.querySelector('.inspection-standard-version-period')).toBeNull();

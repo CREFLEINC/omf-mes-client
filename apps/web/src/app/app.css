@@ -1969,6 +1969,12 @@ div.inspection-standard-cell-input > div {
   min-width: 0;
 }
 
+/* 검사 조건 · 시료 수 칸 안 앞 글(「AQL」 · 「n」 · 「C」) — 흐린 작은 글. */
+.inspection-standard-conditions-prefix {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+
 /* 수량 · 비율 라디오(사용자 지시 2026-12-07) — 입력 칸 옆 한 줄. */
 .inspection-standard-basis-radio {
   display: inline-flex;

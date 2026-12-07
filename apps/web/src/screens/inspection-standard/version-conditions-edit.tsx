@@ -3,10 +3,20 @@ import { messages } from '@omf-mes/i18n';
 
 import type { DetailHeadCell } from '../../patterns/detail-head';
 import { Select } from '../../patterns/select';
-import { AQL_LEVEL_OPTIONS, AQL_SAMPLING, AQL_VALUE_OPTIONS, ensureOption } from './code-options';
+import {
+  AQL_LEVEL_OPTIONS,
+  AQL_SAMPLING,
+  AQL_VALUE_OPTIONS,
+  FULL_INSPECTION,
+  ensureOption,
+} from './code-options';
+
 import type { VersionFormValues } from './types';
 
 const t = messages.inspectionStandard;
+
+/** 제품 단위 샘플링 — 시료 n 을 치면 이 방식이 된다(전수검사였으면). */
+const SAMPLE_BY_UNIT = 'SAMPLE_BY_UNIT';
 
 export interface VersionConditionEditArgs {
   values: VersionFormValues;
@@ -17,7 +27,7 @@ export interface VersionConditionEditArgs {
 }
 
 /** 표 칸 순서 — 오류 알림을 이 순서로 낸다. 서버가 다른 칸(샘플 등)의 오류를 주면 그 뒤에 붙인다. */
-const CONDITION_FIELDS = ['aqlInspectionLevelCode', 'aqlValue', 'acceptanceNumber'];
+const CONDITION_FIELDS = ['aqlInspectionLevelCode', 'aqlValue', 'samplingQty', 'acceptanceNumber'];
 
 const fieldLabelOf = (field: string): string =>
   (t.fields as Record<string, unknown>)[field] === undefined
@@ -30,7 +40,7 @@ const invalidBox = (base: string, error: string | undefined): string =>
 
 /**
  * 버전 수정 모드의 「운영 조건」 버전 줄(사용자 결정 2026-12-07 시안 B) — 읽을 때와 같은 이름 | 값 표에서 값 칸이 입력이 된다.
- * AQL · 합격 허용 불량 수만 고친다. 검사 방식 · 적용 기간 칸은 뺐다(사용자 지시 2026-12-07) — 저장된 방식 값은 그대로 보낸다.
+ * 검사 조건(AQL 수준 · 값)과 시료 수(n · C)를 고친다(사용자 결정 2026-12-07). 검사 방식 칸은 뺐다 — n 이 있으면 샘플링, 없으면 전수.
  * AQL 샘플링 버전이면 AQL 칸에서 검사 수준 · AQL 값을 고르고, 판정 수는 검사할 때 표가 정한다(#264).
  * 칸 오류 문구는 표 안 칸 아래가 아니라 표 위 알림 한 곳에 모은다(사용자 지시 2026-12-07).
  */
@@ -55,69 +65,111 @@ export const versionConditionEditCells = ({
     return { key: field, text };
   });
 
+  const isFull = values.samplingMethodCode === FULL_INSPECTION;
+  /*
+   * 시료 n — 치면 샘플 수량(비율은 비운다 · 둘 중 하나만), 전수검사였으면 제품 단위 샘플링으로. 비우면 전수검사로 돌아간다.
+   * 검사 방식 칸은 뺐으므로(2026-12-07) 방식은 n 이 있느냐로 정한다.
+   */
+  const changeSampleQty = (text: string) => {
+    const value = text.trim();
+    if (value === '') {
+      onChange({
+        samplingQty: '',
+        ...(values.samplingRatio === '' ? { samplingMethodCode: FULL_INSPECTION } : {}),
+      });
+      return;
+    }
+    onChange({
+      samplingQty: value,
+      samplingRatio: '',
+      ...(isFull ? { samplingMethodCode: SAMPLE_BY_UNIT } : {}),
+    });
+  };
+
   const cells: DetailHeadCell[] = [
-    ...(showAql || isAql
-      ? [
-          {
-            key: 'aql',
-            label: t.fields.aqlValue,
-            valueClassName: 'inspection-standard-conditions-inputs',
-            value: isAql ? (
-              <>
-                <Select
-                  size="sm"
-                  aria-label={t.fields.aqlInspectionLevel}
-                  options={ensureOption(AQL_LEVEL_OPTIONS, values.aqlInspectionLevelCode)}
-                  value={values.aqlInspectionLevelCode}
-                  invalid={fieldErrors.aqlInspectionLevelCode !== undefined}
-                  onChange={(aqlInspectionLevelCode) => onChange({ aqlInspectionLevelCode })}
-                />
-                <Select
-                  size="sm"
-                  aria-label={t.fields.aqlValue}
-                  options={ensureOption(AQL_VALUE_OPTIONS, values.aqlValue)}
-                  value={values.aqlValue}
-                  invalid={fieldErrors.aqlValue !== undefined}
-                  onChange={(aqlValue) => onChange({ aqlValue })}
-                />
-              </>
-            ) : (
-              <TextField
-                size="sm"
-                type="number"
-                containerClassName={invalidBox(
-                  'inspection-standard-conditions-wide',
-                  fieldErrors.aqlValue,
-                )}
-                aria-label={t.fields.aqlValue}
-                aria-invalid={fieldErrors.aqlValue !== undefined || undefined}
-                value={values.aqlValue}
-                onChange={(event) => onChange({ aqlValue: event.target.value })}
-              />
-            ),
-          },
-        ]
-      : []),
     {
-      key: 'acceptance',
-      label: t.fields.acceptanceNumber,
+      key: 'condition',
+      label: t.versionSection.inspectionCondition,
+      /* 수준 · 값 두 선택 칸이 한 줄에 들게 두 짝 폭(좁으면 한 줄 전체). */
+      size: 'wide',
+      valueClassName: 'inspection-standard-conditions-inputs',
+      /*
+       * AQL 수준 · 값 — 방식과 상관없이 고른다(사용자 결정 2026-12-07 「AQL GII 0.4 · n=8, C=0」). AQL 샘플링이 아니면 참고값이라
+       * 비울 수 있다(「—」). IQC 기준이 아니고 AQL 방식도 아니면 칸을 두지 않는다(#264).
+       */
+      value:
+        showAql || isAql ? (
+          <>
+            <span className="inspection-standard-conditions-prefix">AQL</span>
+            <Select
+              size="sm"
+              aria-label={t.fields.aqlInspectionLevel}
+              options={[
+                ...(isAql ? [] : [{ value: '', label: t.values.empty }]),
+                ...ensureOption(AQL_LEVEL_OPTIONS, values.aqlInspectionLevelCode),
+              ]}
+              value={values.aqlInspectionLevelCode}
+              invalid={fieldErrors.aqlInspectionLevelCode !== undefined}
+              onChange={(aqlInspectionLevelCode) => onChange({ aqlInspectionLevelCode })}
+            />
+            <Select
+              size="sm"
+              aria-label={t.fields.aqlValue}
+              options={[
+                ...(isAql ? [] : [{ value: '', label: t.values.empty }]),
+                ...ensureOption(AQL_VALUE_OPTIONS, values.aqlValue),
+              ]}
+              value={values.aqlValue}
+              invalid={fieldErrors.aqlValue !== undefined}
+              onChange={(aqlValue) => onChange({ aqlValue })}
+            />
+          </>
+        ) : (
+          t.values.empty
+        ),
+    },
+    {
+      key: 'sampleSize',
+      size: 'wide',
+      label: t.versionSection.sampleSize,
       valueClassName: 'inspection-standard-conditions-inputs',
       value: isAql ? (
         t.versionSection.aqlByLot
       ) : (
-        <TextField
-          size="sm"
-          type="number"
-          min={0}
-          containerClassName={invalidBox(
-            'inspection-standard-conditions-number',
-            fieldErrors.acceptanceNumber,
-          )}
-          aria-label={t.fields.acceptanceNumber}
-          aria-invalid={fieldErrors.acceptanceNumber !== undefined || undefined}
-          value={values.acceptanceNumber}
-          onChange={(event) => onChange({ acceptanceNumber: event.target.value })}
-        />
+        <>
+          <span className="inspection-standard-conditions-prefix">n</span>
+          <TextField
+            size="sm"
+            type="number"
+            min={1}
+            step={1}
+            containerClassName={invalidBox(
+              'inspection-standard-conditions-number',
+              fieldErrors.samplingQty,
+            )}
+            aria-label={t.versionSection.sampleQtyN}
+            aria-invalid={fieldErrors.samplingQty !== undefined || undefined}
+            placeholder={
+              values.samplingRatio === '' ? t.versionSection.sampleAll : `${values.samplingRatio}%`
+            }
+            value={values.samplingQty}
+            onChange={(event) => changeSampleQty(event.target.value)}
+          />
+          <span className="inspection-standard-conditions-prefix">C</span>
+          <TextField
+            size="sm"
+            type="number"
+            min={0}
+            containerClassName={invalidBox(
+              'inspection-standard-conditions-number',
+              fieldErrors.acceptanceNumber,
+            )}
+            aria-label={t.fields.acceptanceNumber}
+            aria-invalid={fieldErrors.acceptanceNumber !== undefined || undefined}
+            value={values.acceptanceNumber}
+            onChange={(event) => onChange({ acceptanceNumber: event.target.value })}
+          />
+        </>
       ),
     },
   ];

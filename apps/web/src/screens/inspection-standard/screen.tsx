@@ -196,11 +196,7 @@ interface ItemDraftState {
 }
 
 /** 수정 모드 검사 조건에서 뺀 칸(검사 방식 · 샘플) — 저장된 값을 그대로 보낸다(사용자 지시 2026-12-07). */
-const HIDDEN_CONDITION_FIELDS: readonly string[] = [
-  'samplingMethodCode',
-  'samplingRatio',
-  'samplingQty',
-];
+const HIDDEN_CONDITION_FIELDS: readonly string[] = ['samplingMethodCode', 'samplingRatio'];
 
 /** 계약이 정한 버전 상태 전이 경로. 본문이 없고 멱등 키만 싣는다. */
 type VersionTransitionPath =
@@ -2216,7 +2212,7 @@ export const InspectionStandardScreen = () => {
       versionEdit !== null
         ? versionEdit.cells
         : versionReady
-          ? versionSummaryCells(versionFormState.baseline, showAql)
+          ? versionSummaryCells(versionFormState.baseline)
           : [];
     const planErrorLines = isEditing
       ? Object.entries({ ...planWrite.fieldErrors, ...planFieldErrors }).map(([key, text]) => ({
