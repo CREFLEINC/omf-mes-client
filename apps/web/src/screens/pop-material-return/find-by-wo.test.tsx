@@ -219,8 +219,9 @@ describe('P-01-03 W/O 로 찾기', () => {
       targets: [{ targetTypeCode: 'LOT', targetId: 541 }],
     });
     expect(saved).toHaveLength(1);
-    expect(saved.texts?.[0]).toContain('40');
-    expect(saved.texts?.[0]).not.toContain('300');
+    /* 수량 글자로 본다 — 라벨 규격(#1938) 이후 좌표(`TEXT 240,300`)에도 300 이 들어간다. */
+    expect(saved.texts?.[0]).toContain('"40 EA"');
+    expect(saved.texts?.[0]).not.toContain('"300 EA"');
   });
 
   it('US4-5 라벨 찍기 창의 [나중에]는 찍지 않고 닫는다(분할 LOT 라벨 탭에 남는다)', async () => {

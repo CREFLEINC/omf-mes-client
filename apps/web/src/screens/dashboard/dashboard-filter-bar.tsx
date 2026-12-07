@@ -15,6 +15,12 @@ import {
   type QuickPeriod,
 } from './filters';
 
+/** 범위가 겹칠 때 이름을 고르는 순서 — 기본 기간(이번 달)이 먼저다. */
+const QUICK_MATCH_ORDER: readonly QuickPeriod[] = [
+  'thisMonth',
+  ...QUICK_PERIODS.filter((quick) => quick !== 'thisMonth'),
+];
+
 const t = messages.dashboard;
 
 export interface DashboardFilterBarProps {
@@ -87,8 +93,11 @@ export const DashboardFilterBar = ({
   const shownFrom = filters.dateFrom === '' ? today : filters.dateFrom;
   const shownTo = filters.dateTo === '' ? today : filters.dateTo;
   const periodNote = problem === null ? periodError : problemText(problem);
-  /* 주소의 기간이 빠른 항목과 정확히 같으면 그 항목, 아니면 「직접 지정」. */
-  const matchedQuick = QUICK_PERIODS.find((quick) => {
+  /*
+   * 주소의 기간이 빠른 항목과 정확히 같으면 그 항목, 아니면 「직접 지정」. 기본 기간 「이번 달」을 먼저 맞춘다 —
+   * 1일에는 「오늘」, 7일에는 「최근 7일」과 범위가 같아 기본 기간이 다른 이름으로 보였다.
+   */
+  const matchedQuick = QUICK_MATCH_ORDER.find((quick) => {
     const [from, to] = quickPeriodOf(quick, today);
 
     return from === shownFrom && to === shownTo;
