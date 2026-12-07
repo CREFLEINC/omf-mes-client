@@ -48,7 +48,7 @@ import { CountOpenDialog } from './count-open-dialog';
 import { CountHistoryDialog } from './count-history-dialog';
 import { DisposalPostAction } from './disposal-post-action';
 import { DisposalResubmitAction } from './disposal-resubmit-action';
-import { CountInfoSection } from './count-info-section';
+import { CountInfoSection, showsCountAdjust } from './count-info-section';
 import { CountRowInput, type CountTarget } from './count-row-input';
 import { countFilterKey, useCountLineSets, useInProgressWarehouseIds } from './count-queries';
 import { PickEmpty } from './detail-block';
@@ -1061,8 +1061,8 @@ const StockStatusBody = ({
    * 줄의 [재고 조정](`POST /inventory/adjustments`)은 서버가 W-01-07 로 막는다 — [일괄 폐기]와 같이 그 권한(`canDisposal`)이
    * 없으면 세우지 않는다(QA B4). 「조정 이력」 탭(조회)은 그대로 둔다.
    */
-  const adjustButton =
-    canAdjust && canDisposal && !hideQuantities && adjustTargetOf() !== null ? (
+  const adjustButton = (hidden: boolean): ReactNode =>
+    !hidden && canAdjust && canDisposal && !hideQuantities && adjustTargetOf() !== null ? (
       <Button
         size="sm"
         variant="outlined"
@@ -1120,12 +1120,22 @@ const StockStatusBody = ({
     rowWarehouseId === warehouseId
       ? count.column.countId
       : null;
+  /* 「실사 정보」가 실사 차이 [재고 조정]을 내는가 — 아래 `rowCountInput` 이 그 구획을 세우는 조건 + 단추 조건(권한 W-01-07). */
+  const isCountAdjustShown =
+    rowCountId !== null &&
+    canDisposal &&
+    count.column.detail !== undefined &&
+    showsCountAdjust(count.column.detail, count.column.isActive);
   const rowActions = (
     dispositionTarget: { lotId: number } | { warehouseId: number; itemId: number },
   ): ReactNode =>
     scope === undefined ? undefined : (
       <div className="stock-status-detail-actions">
-        {adjustButton}
+        {/*
+         * 같은 재고에 [재고 조정]은 하나만(사용자 지시 · omf-all-around#451) — 아래 「실사 정보」가 실사 차이 [재고 조정]을 내면
+         * (조정할 차이가 남은 진행 중 실사) 줄의 [재고 조정]은 감춘다. 실사 쪽이 실사 줄에 이어 이중 조정을 막는다.
+         */}
+        {adjustButton(isCountAdjustShown)}
         {/* [기타출고 처리] — 승인 끝난 출고 전 폐기 전표가 있을 때만(옛 「폐기 이력」 체크 · 처리 · 사용자 지시 2026-12-03). */}
         {canDisposal && !hideQuantities && disposalTarget !== null && (
           <DisposalPostAction

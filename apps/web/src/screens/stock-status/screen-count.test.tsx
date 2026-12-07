@@ -280,6 +280,54 @@ describe('현황 관리 — 블라인드 창고 줄의 상세(PR #1881 리뷰 Ma
   });
 });
 
+describe('현황 관리 — 같은 재고에 [재고 조정]은 하나만(omf-all-around#451)', () => {
+  const COUNT_ID = 1;
+  const detailRoute = (closeBlockedReasonCode: 'VARIANCE_UNADJUSTED' | 'COUNT_REMAINING'): StubRoute => ({
+    match: (request) => isGet(request, `/inventory/counts/${String(COUNT_ID)}`),
+    respond: () =>
+      jsonResponse(
+        countDetailBody(
+          { inventoryCountId: COUNT_ID, warehouseId: 9101, blindCount: false },
+          closeBlockedReasonCode === 'VARIANCE_UNADJUSTED'
+            ? { uncountedCount: 0, closeBlockedReasonCode }
+            : { closeBlockedReasonCode },
+        ),
+        { headers: { ETag: '1' } },
+      ),
+  });
+  const openRow = async (closeBlockedReasonCode: 'VARIANCE_UNADJUSTED' | 'COUNT_REMAINING') => {
+    const user = renderScoped(
+      [
+        countListRoute([{ inventoryCountId: COUNT_ID, warehouseId: 9101, blindCount: false }]),
+        detailRoute(closeBlockedReasonCode),
+      ],
+      '?view=item&wh=9101',
+    );
+    const table = await screen.findByRole('table');
+    const rows = await within(table).findAllByRole('row');
+    await user.click(within(rows[1] as HTMLElement).getAllByRole('cell')[1] as HTMLElement);
+    await screen.findByRole('region', { name: messages.stocktaking.inStatus.countInfoTitle });
+  };
+
+  it('실사 정보가 실사 차이 [재고 조정]을 내면 줄의 [재고 조정]은 감춘다', async () => {
+    await openRow('VARIANCE_UNADJUSTED');
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('button', { name: '재고 조정' })).toHaveLength(1);
+    });
+    const countInfo = screen.getByRole('region', { name: messages.stocktaking.inStatus.countInfoTitle });
+    expect(within(countInfo).getByRole('button', { name: '재고 조정' })).toBeInTheDocument();
+  });
+
+  it('실사 정보에 [재고 조정]이 없으면(실사하지 않은 항목이 남음) 줄의 [재고 조정]이 선다', async () => {
+    await openRow('COUNT_REMAINING');
+
+    expect(await screen.findAllByRole('button', { name: '재고 조정' })).toHaveLength(1);
+    const countInfo = screen.getByRole('region', { name: messages.stocktaking.inStatus.countInfoTitle });
+    expect(within(countInfo).queryByRole('button', { name: '재고 조정' })).toBeNull();
+  });
+});
+
 describe('현황 관리 — [실사 개시] 창(PR #1881 리뷰 Major 3)', () => {
   it('진행 중 실사가 있는 창고는 고를 수 없다', async () => {
     const user = renderScoped(

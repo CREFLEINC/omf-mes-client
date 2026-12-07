@@ -62,6 +62,13 @@ export interface CountInfoSectionProps {
  *
  * 마감 확인 창 · 마감 실패는 그 실사에 매인 사실이다 — 실사가 바뀌면 부품을 새로 세워 함께 거둔다(효과로 되돌리지 않는다).
  */
+/**
+ * 「실사 정보」 제목 줄에 실사의 [재고 조정]이 서는가(단추를 내는 쪽 · 권한 있는 정보 탭) — 조정할 차이가 남은 진행 중 실사.
+ * 실사하지 않은 항목이 남았으면 단추 줄 자체를 내지 않는다. 화면은 이때 줄의 [재고 조정]을 감춘다(하나만 · omf-all-around#451).
+ */
+export const showsCountAdjust = (detail: CountDetailView, isActive: boolean): boolean =>
+  isActive && detail.summary.closeBlockedReasonCode === 'VARIANCE_UNADJUSTED';
+
 export const CountInfoSection = (props: CountInfoSectionProps) => (
   <CountInfoSectionBody key={props.detail.count.inventoryCountId} {...props} />
 );
@@ -97,10 +104,8 @@ const CountInfoSectionBody = ({
   const canClose =
     isActive &&
     (summary.closable ?? closeBlockReason({ summary, hasClosedInSession: false }) === null);
-  const canAdjust =
-    isActive &&
-    (reasonCode === 'VARIANCE_UNADJUSTED' ||
-      (reasonCode === 'COUNT_REMAINING' && summary.varianceCount > 0));
+  /* 단추 줄은 실사하지 않은 항목이 없을 때만 서므로, 그 안의 [재고 조정]은 조정할 차이가 남은 때와 같다 — 화면도 같은 판정을 쓴다. */
+  const canAdjust = showsCountAdjust(detail, isActive);
   /* 마감한 실사는 상태 표식이 이미 말한다 — 단추와 막힌 까닭을 내지 않는다. 조회만이면 까닭도 내지 않는다. */
   const closeReason =
     actions === undefined || !isActive || canClose
