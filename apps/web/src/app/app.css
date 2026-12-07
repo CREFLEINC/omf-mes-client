@@ -943,7 +943,8 @@ tr[class*='_emptyCell'] > td > div:not(.dash-empty):has(> p:first-child)::before
   display: grid;
   /* 카드 폭을 넘지 않는다 — 열이 가장 넓은 내용(요약 상자 · 검사 항목 표) 폭으로 늘면 카드 밖으로 삐져나간다(#196). */
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
+  /* compact(사용자 결정 2026-12-07 안 A) — 구획 사이 12px. 종전 20px. */
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -1450,9 +1451,11 @@ h2:has(> .inspection-standard-dialog-title) {
 .inspection-standard-version-card {
   display: grid;
   /* 테두리 카드를 걷었다 — 상세 창 › 버전 카드 › 칸 카드로 선이 세 겹이었다(사용자 결정 2026-12-07 시안 B). */
-  gap: var(--space-5);
+  gap: var(--space-3);
 }
 
+/* 띠가 카드 맨 위로 올라왔다(안 B) — 앞 구획과 가르던 윗선 · 여백을 걷는다. */
+.inspection-standard-detail-card > .inspection-standard-version-bar,
 .inspection-standard-version-card > .inspection-standard-version-bar {
   padding-top: 0;
   border-top: 0;
@@ -1469,7 +1472,7 @@ h2:has(> .inspection-standard-dialog-title) {
  */
 .inspection-standard-setting-list {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-3);
 }
 
 .inspection-standard-setting-row {
@@ -1553,6 +1556,46 @@ h2:has(> .inspection-standard-dialog-title) {
   min-width: 0;
 }
 
+/* 운영 조건(사용자 결정 2026-12-07) — 제목 줄 [수정] · [취소][저장]은 오른쪽 끝. */
+.inspection-standard-version-settings-block > .detail-section-head {
+  justify-content: space-between;
+}
+
+.inspection-standard-condition-actions {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+/* 사용 유무 칸 — 값 Y/N 왼쪽, 「사용 중지」 · 「다시 사용」 글 단추 오른쪽 끝(안 S2). */
+.detail-head dd.inspection-standard-active-fact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inspection-standard-active-toggle {
+  --control-height-sm: 24px;
+  margin-left: auto;
+}
+
+.inspection-standard-active-toggle.is-stop {
+  color: var(--semantic-error-text);
+}
+
+/* 빈 검사 도면 — 제목 옆 한 줄(안 A). */
+.inspection-standard-setting-row:has(> .inspection-standard-setting-body > .inspection-standard-setting-empty:only-child) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.inspection-standard-setting-row:has(> .inspection-standard-setting-body > .inspection-standard-setting-empty:only-child)
+  .inspection-standard-setting-empty {
+  padding: 0;
+  border: 0;
+}
+
 /* 검사 지시문(읽기) — 옅은 파랑 상자(사용자 결정 2026-12-07 안 B). 수정 모드 입력 칸은 흰 바탕 그대로. */
 .inspection-standard-guide-text {
   margin: 0;
@@ -1584,6 +1627,28 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 /* 띠 왼쪽 「버전 N」 · 상태(사용자 시안 · #258). */
+/* 띠 맨 앞 제목(안 B) — 버전과 같은 크기, 사이에 세로 구분선. */
+.inspection-standard-version-title {
+  margin: 0;
+  font: var(--type-title-sm);
+  font-weight: 700;
+}
+
+.inspection-standard-version-title::after {
+  content: '';
+  display: inline-block;
+  width: 1px;
+  height: 14px;
+  margin-left: var(--space-3);
+  vertical-align: -1px;
+  background: color-mix(in srgb, var(--semantic-warning) 60%, transparent);
+}
+
+/* 띠 수정 모드 — [취소] · [임시 저장]은 오른쪽 끝. */
+.inspection-standard-version-bar-row > .chip + .inspection-standard-version-actions {
+  margin-left: auto;
+}
+
 .inspection-standard-version-heading {
   display: inline-flex;
   align-items: center;
@@ -1903,7 +1968,7 @@ div.inspection-standard-cell-input > div {
  * 수정 모드 입력 칸은 모서리 2px · 흰 바탕(사용자 지시 2026-12-07) — 글 입력 · 선택 · 지시문 칸 모두.
  * DS 칸은 테두리 · 둥근 모서리 · 바탕이 입력을 감싼 상자에 있다. 잠긴 칸은 DS 의 흐린 바탕 그대로.
  */
-.inspection-standard-version-card.is-editing
+:is(.inspection-standard-version-card, .detail-head.inspection-standard-conditions).is-editing
   :is(div:has(> input:not([type='checkbox'], [type='radio'])), div:has(> textarea), [aria-haspopup]) {
   border-radius: 2px;
 }
@@ -1924,7 +1989,7 @@ div.inspection-standard-cell-input > div {
   min-width: 0;
 }
 
-.inspection-standard-version-card.is-editing
+:is(.inspection-standard-version-card, .detail-head.inspection-standard-conditions).is-editing
   :is(
     div:has(> input:not([type='checkbox'], [type='radio'], :disabled)),
     div:has(> textarea:not(:disabled)),
@@ -1975,7 +2040,7 @@ div.inspection-standard-cell-input > div {
 .inspection-standard-version-bar-row > .chip,
 .inspection-standard-version-bar-row > [class*='chip'] {
   align-self: center;
-  margin-top: var(--space-5);
+  margin-top: 0;
 }
 
 .inspection-standard-version-bar-row > .field-cell {

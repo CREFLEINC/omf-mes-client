@@ -27,6 +27,10 @@ export interface VersionBarProps extends VersionPaneProps {
   onHistory?: () => void;
   /** 「버전 비교」 창을 연다(#196). 견줄 버전이 2개 미만이면 화면이 넘기지 않는다 — 단추가 서지 않는다(#208). */
   onCompare?: () => void;
+  /** 띠 맨 앞 제목(「검사 기준 상세」) — 상세 머리 줄과 띠를 하나로 합쳤다(사용자 결정 2026-12-07 안 B). */
+  title?: ReactNode;
+  /** 수정 모드 — 버전 · 상태 대신 「버전 n 수정 중」 칩, 오른쪽 단추 자리에 [취소] · [임시 저장]. 버전 메뉴 · 발행은 두지 않는다. */
+  editing?: { label: string; actions: ReactNode };
 }
 
 export const VersionBar = ({
@@ -35,6 +39,8 @@ export const VersionBar = ({
   versionActions,
   onHistory,
   onCompare,
+  title,
+  editing,
   ...props
 }: VersionBarProps) => {
   const {
@@ -70,94 +76,105 @@ export const VersionBar = ({
        * 종전에는 「버전 목록 · 버전 비교 · 버전 이력」 단추 세 개가 늘 서 있었다(#258).
        */}
       <div className="inspection-standard-version-bar-row">
-        {selected !== undefined && selectedStatus !== null && (
-          <h2 className="inspection-standard-version-heading">
+        {title !== undefined && <h2 className="inspection-standard-version-title">{title}</h2>}
+        {editing !== undefined ? (
+          <>
+            <Chip variant="status" size="sm" status="warning">
+              {editing.label}
+            </Chip>
+            <div className="inspection-standard-version-actions">{editing.actions}</div>
+          </>
+        ) : null}
+        {editing === undefined && selected !== undefined && selectedStatus !== null && (
+          <span className="inspection-standard-version-heading">
             {t.values.version(selected.planVersion)}
             <Chip variant="status" size="sm" status={selectedStatus.tone}>
               {selectedStatus.label}
             </Chip>
-          </h2>
+          </span>
         )}
-        <div className="inspection-standard-version-actions">
-          <PopoverButton
-            className="inspection-standard-version-menu"
-            trigger={
-              <>
-                {t.versionBar.menu}
-                <Icon
-                  name="expand_more"
-                  size={18}
-                  className="inspection-standard-version-menu-chevron"
+        {editing === undefined && (
+          <div className="inspection-standard-version-actions">
+            <PopoverButton
+              className="inspection-standard-version-menu"
+              trigger={
+                <>
+                  {t.versionBar.menu}
+                  <Icon
+                    name="expand_more"
+                    size={18}
+                    className="inspection-standard-version-menu-chevron"
+                  />
+                </>
+              }
+            >
+              {(close) => (
+                <>
+                  <button
+                    type="button"
+                    className="inspection-standard-version-menu-item"
+                    onClick={() => {
+                      close();
+                      setIsListOpen(true);
+                    }}
+                  >
+                    <Icon name="list" size={20} aria-hidden />
+                    {t.versionBar.openList}
+                  </button>
+                  {/* 견줄 버전이 둘 이상일 때만 선다 — 쓸 수 없는 항목은 두지 않는다(사용자 지시 · #208). */}
+                  {onCompare !== undefined && (
+                    <button
+                      type="button"
+                      className="inspection-standard-version-menu-item"
+                      onClick={() => {
+                        close();
+                        onCompare();
+                      }}
+                    >
+                      <Icon name="compare_arrows" size={20} aria-hidden />
+                      {t.actions.compareVersions}
+                    </button>
+                  )}
+                  {onHistory !== undefined && (
+                    <button
+                      type="button"
+                      className="inspection-standard-version-menu-item"
+                      onClick={() => {
+                        close();
+                        onHistory();
+                      }}
+                    >
+                      <Icon name="history" size={20} aria-hidden />
+                      {t.versionSection.history}
+                    </button>
+                  )}
+                </>
+              )}
+            </PopoverButton>
+            {versionActions}
+            {/*
+             * 작성중 버전을 보고 있으면 발행 단추를 두지 않는다 — 이미 고칠 수 있는 판이다(사용자 지시 · #196).
+             * 작성중 버전이 따로 있으면 이 줄에는 단추도 안내도 두지 않는다 — 확정 버전을 보는 자리에 그 안내는
+             * 군더더기다(사용자 지시 · #196). 안내는 「버전 목록」 창에만 남는다.
+             */}
+            {!isLoading &&
+              !hasLoadError &&
+              selectedStatus?.status !== 'draft' &&
+              newRevisionNotice === null && (
+                <VersionPrimaryAction
+                  /* 버전 줄의 주 단추 — 채운 단추로 낸다(사용자 시안 · #196). */
+                  emphasized
+                  hasVersions={versions.length > 0}
+                  newRevisionDisabledReason={newRevisionDisabledReason}
+                  newRevisionNotice={newRevisionNotice}
+                  isCreating={isCreating}
+                  isPublishing={isPublishing}
+                  onNewRevision={onNewRevision}
+                  onCreateVersion={onCreateVersion}
                 />
-              </>
-            }
-          >
-            {(close) => (
-              <>
-                <button
-                  type="button"
-                  className="inspection-standard-version-menu-item"
-                  onClick={() => {
-                    close();
-                    setIsListOpen(true);
-                  }}
-                >
-                  <Icon name="list" size={20} aria-hidden />
-                  {t.versionBar.openList}
-                </button>
-                {/* 견줄 버전이 둘 이상일 때만 선다 — 쓸 수 없는 항목은 두지 않는다(사용자 지시 · #208). */}
-                {onCompare !== undefined && (
-                  <button
-                    type="button"
-                    className="inspection-standard-version-menu-item"
-                    onClick={() => {
-                      close();
-                      onCompare();
-                    }}
-                  >
-                    <Icon name="compare_arrows" size={20} aria-hidden />
-                    {t.actions.compareVersions}
-                  </button>
-                )}
-                {onHistory !== undefined && (
-                  <button
-                    type="button"
-                    className="inspection-standard-version-menu-item"
-                    onClick={() => {
-                      close();
-                      onHistory();
-                    }}
-                  >
-                    <Icon name="history" size={20} aria-hidden />
-                    {t.versionSection.history}
-                  </button>
-                )}
-              </>
-            )}
-          </PopoverButton>
-          {versionActions}
-          {/*
-           * 작성중 버전을 보고 있으면 발행 단추를 두지 않는다 — 이미 고칠 수 있는 판이다(사용자 지시 · #196).
-           * 작성중 버전이 따로 있으면 이 줄에는 단추도 안내도 두지 않는다 — 확정 버전을 보는 자리에 그 안내는
-           * 군더더기다(사용자 지시 · #196). 안내는 「버전 목록」 창에만 남는다.
-           */}
-          {!isLoading &&
-            !hasLoadError &&
-            selectedStatus?.status !== 'draft' &&
-            newRevisionNotice === null && (
-              <VersionPrimaryAction
-                /* 버전 줄의 주 단추 — 채운 단추로 낸다(사용자 시안 · #196). */
-                emphasized
-                hasVersions={versions.length > 0}
-                newRevisionDisabledReason={newRevisionDisabledReason}
-                newRevisionNotice={newRevisionNotice}
-                isCreating={isCreating}
-                isPublishing={isPublishing}
-                onNewRevision={onNewRevision}
-                onCreateVersion={onCreateVersion}
-              />
-            )}
-        </div>
+              )}
+          </div>
+        )}
       </div>
 
       {isListOpen && (

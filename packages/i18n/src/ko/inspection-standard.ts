@@ -309,7 +309,7 @@ export const inspectionStandard = {
   /* 상세 카드의 버전 구획(omf-all-around#196) — 버전 고르기 · 요약 · 탭(검사 항목 / 버전 설정 / 이력). */
   versionSection: {
     /** 버전 설정 이름 | 값 표의 제목(사용자 결정 2026-12-07 시안 B). */
-    conditionsTitle: '검사 조건',
+    conditionsTitle: '운영 조건',
     /* 검사 안내 문구(#252). */
     guideText: '지시문',
     /** 「검사 지시문」 줄의 수정 단추 접근 이름 · 그 창 제목(#252). */

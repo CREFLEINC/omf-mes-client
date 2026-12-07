@@ -268,7 +268,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     activeLabel: 'Trạng thái sử dụng',
   },
   versionSection: {
-    conditionsTitle: 'Điều kiện kiểm tra',
+    conditionsTitle: 'Điều kiện vận hành',
     /* 검사 안내 문구(#252). */
     guideText: 'Hướng dẫn',
     guideTooLong: (max: number): string => `Tối đa ${max.toLocaleString()} ký tự.`,

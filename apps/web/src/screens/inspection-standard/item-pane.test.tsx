@@ -84,12 +84,13 @@ describe('ItemPane — 표', () => {
   });
 
   /* 규격 한 칸 두 층(시안 B) — 위는 도면 표기 · 단위, 아래는 판정 한계. */
-  it('규격은 위에 「목표 ±공차 단위」, 아래에 한계 범위를 적는다', () => {
+  /* 한 줄(사용자 결정 2026-12-07 안 A) — 아래 한계 줄은 걷었다. */
+  it('규격은 「목표 ±공차 단위」 한 줄이다', () => {
     renderPane();
 
     const row = itemRows()[0]!;
     expect(within(row).getByText('10 ±1 EA')).toBeInTheDocument();
-    expect(within(row).getByText('9~11')).toBeInTheDocument();
+    expect(within(row).queryByText('9~11')).not.toBeInTheDocument();
   });
 
   /* 숫자 항목이 아니면 규격 대신 검사값 유형을 적는다. */

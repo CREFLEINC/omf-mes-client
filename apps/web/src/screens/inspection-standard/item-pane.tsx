@@ -262,15 +262,9 @@ export const ItemPane = ({
         }
         /* 단위는 코드만(「MM」) — 「MM · 밀리미터」면 칸이 좁아 아래 한계 줄이 잘렸다(실데이터 2026-12-07). */
         const unit = row.uomId === '' ? null : (uomLabel(row.uomId).split(' · ')[0] ?? null);
-        const [top, bottom] = specLayers(row, unit);
-        return (
-          <span className="inspection-standard-spec">
-            {top}
-            {bottom === null ? null : (
-              <span className="inspection-standard-spec-limit">{bottom}</span>
-            )}
-          </span>
-        );
+        /* 한 줄 — 아래 한계 줄은 걷었다(사용자 결정 2026-12-07 안 A · compact). 한계는 수정 모드의 하한 · 상한 칸에 있다. */
+        const [top] = specLayers(row, unit);
+        return <span className="inspection-standard-spec">{top}</span>;
       },
     },
     {
