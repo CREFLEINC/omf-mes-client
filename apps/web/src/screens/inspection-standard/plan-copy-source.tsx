@@ -1,17 +1,24 @@
 import { messages } from '@omf-mes/i18n';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
+import { useApiClient } from '../../patterns/api-context';
+import { plantIdQuery } from '../../patterns/master-data-plant';
+import { runRequest } from '../../patterns/request';
+import { PagedSelect, Select } from '../../patterns/select';
 import { Segmented } from '../../patterns/segmented';
-import { Select } from '../../patterns/select';
 import { DEFAULT_PLAN_FILTERS } from './code-options';
+import { toListQuery } from './filters';
 import { resolveVersionStatus } from './plan-version-status';
-import { type PlanListPlant, useInspectionPlanList, useInspectionPlanVersionList } from './queries';
-import type { InspectionPlan, InspectionPlanVersion } from './types';
+import { type PlanListPlant, planKeys, useInspectionPlanVersionList } from './queries';
+import type { InspectionPlan, InspectionPlanVersion, SelectOption } from './types';
 
 const t = messages.inspectionStandard;
 
-/** 원본 기준 목록 한 번에 받을 건수 — 선택 칸이 검색으로 거른다. */
-const SOURCE_PAGE_SIZE = 100;
+/** 원본 기준 한 쪽 건수 — 목록 끝에 닿으면 다음 쪽을 잇는다. 검색어는 서버로 간다(건수 제한 없이 전체 기준에서 찾는다). */
+const SOURCE_PAGE_SIZE = 50;
+
+const planLabel = (plan: InspectionPlan): string =>
+  `${plan.inspectionPlanCode} · ${plan.inspectionPlanName}`;
 
 export type PlanCreateMode = 'new' | 'copy';
 
@@ -42,18 +49,38 @@ export const PlanCopySource = ({
   onPickVersion,
   disabled = false,
 }: PlanCopySourceProps) => {
-  const plans = useInspectionPlanList(
-    { ...DEFAULT_PLAN_FILTERS, includeInactive: true },
-    1,
-    SOURCE_PAGE_SIZE,
-    plant,
-  );
+  const { client } = useApiClient();
+  /* 고른 원본의 이름 — 받은 쪽(다른 검색어)에 없어도 칸에 남긴다. */
+  const [picked, setPicked] = useState<SelectOption | null>(null);
+  const fetchPage = async (q: string, page: number) => {
+    const data = await runRequest(() =>
+      client.GET('/quality/inspection-plans', {
+        params: {
+          query: {
+            ...toListQuery(
+              { ...DEFAULT_PLAN_FILTERS, q, includeInactive: true },
+              page,
+              SOURCE_PAGE_SIZE,
+            ),
+            ...plantIdQuery(plant.plantId),
+          },
+        },
+      }),
+    );
+    return {
+      options: data.items.map((plan) => ({
+        value: String(plan.inspectionPlanId),
+        label: planLabel(plan),
+        data: plan,
+      })),
+      total: data.page.total,
+    };
+  };
   const versionList = useInspectionPlanVersionList(mode === 'copy' ? planId : null);
   /* 최신 버전이 위 — 고르면 최신을 먼저 잡는다. */
   const versions = [...(versionList.data?.items ?? [])].sort(
     (a, b) => b.planVersion - a.planVersion,
   );
-  const planRows = plans.data?.items ?? [];
   const latest = versions[0];
   /* 원본 기준만 고른 상태면 버전 목록이 오는 대로 최신 버전을 잡는다. */
   useEffect(() => {
@@ -76,20 +103,21 @@ export const PlanCopySource = ({
       />
       {mode === 'copy' && (
         <>
-          <Select
+          <PagedSelect
             size="sm"
             aria-label={t.detail.copySourcePlan}
             placeholder={t.detail.copySourcePick}
             className="inspection-standard-copy-source-plan"
-            disabled={disabled}
-            options={planRows.map((plan) => ({
-              value: String(plan.inspectionPlanId),
-              label: `${plan.inspectionPlanCode} · ${plan.inspectionPlanName}`,
-            }))}
+            disabled={disabled || plant.isChecking}
+            queryKey={[...planKeys.all, 'copy-source', plant.plantId]}
+            fetchPage={fetchPage}
+            selectedOption={picked}
             value={planId === null ? '' : String(planId)}
-            onChange={(value) => {
-              const plan = planRows.find((row) => String(row.inspectionPlanId) === value);
-              if (plan !== undefined) onPickPlan(plan);
+            onOptionChange={(option) => {
+              const plan = option.data as InspectionPlan | undefined;
+              if (plan === undefined) return;
+              setPicked({ value: option.value, label: option.label });
+              onPickPlan(plan);
             }}
           />
           <Select
