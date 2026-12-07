@@ -2,6 +2,7 @@ import { Button, Icon, IconButton, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useId, useState } from 'react';
 
+import { UsageChip } from '../../patterns/usage-chip';
 import { FieldLabel } from './field-label';
 import { requiredEmptyClass } from './required-empty';
 import { SelectField } from './select-field';
@@ -24,8 +25,11 @@ export interface UserFormPaneProps {
   statusOptions: SelectOption[];
   /** null이면 상태를 고를 수 있다. 값이 있으면 조회 상태에 따른 비활성 사유다. */
   statusDisabledReason: string | null;
-  /** 참이면 사용 중지를 누를 수 없다(이미 미사용). 사유 문구는 내지 않는다 — 아래 액션 줄 주석. */
-  isDeactivateDisabled: boolean;
+  /**
+   * 계정 사용 여부(`is_active`). 거짓이면 표제 옆에 「미사용」 라벨을 붙이고, 「사용 중지」 자리에
+   * 「사용 재개」를 세운다(omf-all-around#456 · #457). 등록 폼에서는 쓰지 않는다.
+   */
+  isActive: boolean;
   isDirty: boolean;
   isSaving: boolean;
   onSave: () => void;
@@ -37,6 +41,8 @@ export interface UserFormPaneProps {
   /** 칸 표제 줄을 그릴지. 사용자 추가 팝업은 창 제목이 같은 일을 하므로 끈다(사용자 지시 2026-11-20 · #333). */
   showHeading?: boolean;
   onDeactivate: () => void;
+  /** 사용 재개 확인 창을 연다. 미사용 사용자의 수정 모드에서만 쓴다. */
+  onActivate: () => void;
   /** 비밀번호 초기화 확인 창을 연다. 수정 모드에서만 쓴다. */
   onResetPassword: () => void;
   /** 작업자 지정 줄(omf-all-around#104). 수정 모드에서만 — 아직 없는 사용자에게는 지정할 수 없다. */
@@ -85,7 +91,7 @@ const ValueField = ({
  * 상태는 `APP_USER_STATUS` 조회값에서 고른다. 조회 실패·로딩·빈 목록일 때만 그 칸을 잠그고,
  * 사용자 정보의 다른 필드는 그대로 편집할 수 있게 둔다.
  *
- * **사용 여부를 입력칸으로 두지 않는다.** 전용 액션(`:deactivate`)으로만 바뀌므로
+ * **사용 여부를 입력칸으로 두지 않는다.** 전용 액션(`:deactivate` · `:activate`)으로만 바뀌므로
  * 입력칸을 두면 저장 본문에 실릴 여지가 생긴다.
  */
 export const UserFormPane = ({
@@ -97,7 +103,7 @@ export const UserFormPane = ({
   departmentOptions,
   statusOptions,
   statusDisabledReason,
-  isDeactivateDisabled,
+  isActive,
   isDirty,
   isSaving,
   onSave,
@@ -105,6 +111,7 @@ export const UserFormPane = ({
   showActions = true,
   showHeading = true,
   onDeactivate,
+  onActivate,
   onResetPassword,
   workerField,
   createExtraField,
@@ -129,11 +136,13 @@ export const UserFormPane = ({
        * **바로 서버에 나가는 계정 작업**이라 아래 「취소 · 정보 저장」과 떨어져 있어야 한 무리로 읽히지 않는다.
        * 등록 폼에는 두지 않는다 — 아직 없는 사용자라 초기화할 비밀번호도, 중지할 계정도 없다.
        * 비밀번호 초기화는 중립 보조, 사용 중지는 주의(outlined 기본색) — 강조 정도만 가른다(담당자 결정 2026-10-16).
-       * 사용 중지는 이미 미사용이면 비활성이고 사유 문구는 내지 않는다(사용자 지시 2026-09-18).
+       * 이미 미사용이면 「사용 중지」 자리에 「사용 재개」가 선다(사용자 결정 2026-12-07 · omf-all-around#457) —
+       * 서버에 되살리는 경로(`:activate`)가 있다. 표제 옆에는 공용 「미사용」 라벨을 붙인다(#456).
        */}
       {showHeading && (
         <div className="pane-heading-row users-roles-heading">
           <h3 className="pane-title">{t.panes.userForm}</h3>
+          {mode === 'edit' && !isActive && <UsageChip isActive={false} />}
           {mode === 'edit' && (
             <div className="users-roles-account-actions">
               <Button
@@ -145,15 +154,25 @@ export const UserFormPane = ({
               >
                 {t.actions.resetPassword}
               </Button>
-              <Button
-                variant="outlined"
-                size="sm"
-                disabled={isDeactivateDisabled}
-                leadingIcon={<Icon name="person_off" size={18} />}
-                onClick={onDeactivate}
-              >
-                {messages.common.deactivate}
-              </Button>
+              {isActive ? (
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  leadingIcon={<Icon name="person_off" size={18} />}
+                  onClick={onDeactivate}
+                >
+                  {messages.common.deactivate}
+                </Button>
+              ) : (
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  leadingIcon={<Icon name="restart_alt" size={18} />}
+                  onClick={onActivate}
+                >
+                  {t.actions.activate}
+                </Button>
+              )}
             </div>
           )}
         </div>

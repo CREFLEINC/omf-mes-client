@@ -37,6 +37,8 @@ export const usersRoles = {
     addRole: '역할 추가',
     addRoleTarget: '역할',
     resetPassword: '비밀번호 초기화',
+    /* 사용 중지한 계정을 다시 쓰게 한다 — 미사용일 때 「사용 중지」 자리에 선다(omf-all-around#457). */
+    activate: '사용 재개',
     /* 저장 경로가 칸마다 따로라(정보 · 역할 · 범위) 무엇을 저장하는지 버튼에 적는다(omf-all-around#333). */
     saveInfo: '저장',
     saveRoles: '저장',
@@ -80,6 +82,11 @@ export const usersRoles = {
     deactivateUserLoginId: (loginId: string): string => `로그인 아이디: ${loginId}`,
     deactivateUserDescription: '이 계정의 시스템 사용을 중지하시겠습니까?',
     deactivateUserWarning: '사용 중지 후에는 해당 계정으로 로그인할 수 없습니다.',
+    /* 계정 사용 재개 창 — 사용 중지 창과 같은 모양(대상 상자 · 질문 · 안내)(omf-all-around#457). */
+    activateUserTitle: '계정 사용 재개',
+    activateUserCaption: '사용 재개 대상',
+    activateUserDescription: '이 계정의 시스템 사용을 다시 허용하시겠습니까?',
+    activateUserWarning: '사용 재개 후에는 해당 계정으로 다시 로그인할 수 있습니다.',
     /* 역할 사용 중지 창 — 계정 사용 중지 창과 같은 모양(대상 상자 · 질문 · 경고)(사용자 지시 2026-11-20 · #333). */
     deactivateRoleTitle: '역할 사용 중지',
     deactivateRoleCaption: '사용 중지 대상',
@@ -104,6 +111,12 @@ export const usersRoles = {
     temporaryPasswordTitle: '임시 비밀번호',
     temporaryPasswordLead:
       '비밀번호는 이번에만 확인할 수 있습니다. 창을 닫기 전에 사용자에게 전달해 주세요.',
+    /*
+     * 임시 비밀번호로 로그인하면 W-CO-10 비밀번호 변경으로 먼저 보낸다(`patterns/session/return-path.ts`).
+     * ⛔ 「바꾸기 전에는 다른 화면을 쓸 수 없다」고 쓰지 않는다 — 화면도 서버도 막지 않는다(omf-all-around#456).
+     */
+    temporaryPasswordNextLogin:
+      '이 임시 비밀번호로 로그인하면 새 비밀번호로 바꾸는 화면이 먼저 나옵니다.',
     temporaryPasswordLabel: '임시 비밀번호',
     temporaryPasswordCopy: '임시 비밀번호 복사',
     temporaryPasswordCopied: '임시 비밀번호를 복사했습니다.',

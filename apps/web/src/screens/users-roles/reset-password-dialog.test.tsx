@@ -75,6 +75,16 @@ describe('TemporaryPasswordDialog', () => {
     ).toBeInTheDocument();
   });
 
+  /** omf-all-around#456 — 다음 로그인 때 무엇이 나오는지. 화면을 「막는다」고는 말하지 않는다(막지 않는다). */
+  it('이 비밀번호로 로그인하면 비밀번호 변경 화면이 먼저 나온다고 안내한다', () => {
+    render(<TemporaryPasswordDialog issued={issued} onClose={vi.fn()} />);
+
+    expect(
+      screen.getByText('이 임시 비밀번호로 로그인하면 새 비밀번호로 바꾸는 화면이 먼저 나옵니다.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/사용할 수 없|쓸 수 없/)).not.toBeInTheDocument();
+  });
+
   /** 사용자 지시(2026-09-18) — 라벨과 값을 한 줄씩 짝지어 보인다. */
   it('라벨과 값이 한 줄씩 짝을 이룬다', () => {
     render(<TemporaryPasswordDialog issued={issued} onClose={vi.fn()} />);
