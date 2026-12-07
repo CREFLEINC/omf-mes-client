@@ -7,6 +7,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import { useStockScopeItemTypes } from '../../patterns/stock-scope';
+import { fetchVarianceLines, stockAdjustKeys } from '../stock-adjust/queries';
 import type { LineDrafts } from '../stocktaking/line-draft';
 import { countKeys } from '../stocktaking/queries';
 import { toCountView, type CountListResult } from '../stocktaking/types';
@@ -189,16 +190,28 @@ export const countFilterKey = (filter: CountLineFilter): string =>
 
 /** 조정 목록 한 쪽 크기 — 실사 하나에 걸린 조정은 많지 않다. */
 const ADJUSTMENT_PAGE_SIZE = 100;
-/** 취소된 조정은 줄을 잠그지 않는다(명세 10-2). */
-const CANCELLED = 'CANCELLED';
+/** 줄을 잡는 조정은 등록 상태뿐이다 — 반영 · 취소된 조정은 잡지 않는다(omf-all-around#451). */
+const REGISTERED = 'REGISTERED';
+const POSTED = 'POSTED';
+
+/** 실사 줄과 걸린 조정의 관계(omf-all-around#451). */
+export interface CountLineHolds {
+  /** 결재 중 · 승인됨(반영 전) 조정이 걸린 줄 — 서버도 바꾸거나 빼고 보내면 거절한다. 화면은 입력을 미리 잠근다. */
+  locked: ReadonlySet<number>;
+  /**
+   * 반영 · 반려된 조정만 걸린 줄 — 다시 셀 수 있고, 남은 차이는 새 조정으로 반영한다. 결재 전 등록 전표가 잡은 줄은
+   * 서버가 그 전표 수량을 맞추므로 넣지 않는다.
+   */
+  released: ReadonlySet<number>;
+}
 
 /**
- * 차이 조정이 걸린 실사 줄 — 취소되지 않은 조정의 줄이 가리키는 실사 줄 번호(명세 10-2).
- * 서버도 그 줄을 바꾸거나 빼고 보내면 거절한다 — 화면은 입력을 미리 잠근다.
+ * 실사 줄에 걸린 조정의 상태(명세 10-2 · omf-all-around#451). 등록 전표는 마지막 결재(`approvalRequestId`)를 읽어 가른다 —
+ * 결재 중 · 승인이면 잠그고, 반려면 놓아 주고, 결재가 없으면(결재 전) 잡은 채 입력은 연다.
  */
-export const useLockedCountLineIds = (
+export const useCountLineHolds = (
   inventoryCountId: number | null,
-): UseQueryResult<ReadonlySet<number>> => {
+): UseQueryResult<CountLineHolds> => {
   const { client } = useApiClient();
 
   return useQuery({
@@ -207,7 +220,8 @@ export const useLockedCountLineIds = (
     queryFn: async () => {
       if (inventoryCountId === null) throw new Error('실사를 고르기 전에는 조정을 조회하지 않습니다.');
 
-      const adjustmentIds: number[] = [];
+      const adjustments: { inventoryAdjustmentId: number; state: 'locked' | 'held' | 'released' }[] =
+        [];
 
       for (let page = 1; ; page += 1) {
         const data = await runRequest(() =>
@@ -217,8 +231,24 @@ export const useLockedCountLineIds = (
         );
 
         for (const adjustment of data.items) {
-          if (adjustment.statusCode !== CANCELLED) {
-            adjustmentIds.push(adjustment.inventoryAdjustmentId);
+          if (adjustment.statusCode === POSTED) {
+            adjustments.push({ inventoryAdjustmentId: adjustment.inventoryAdjustmentId, state: 'released' });
+          } else if (adjustment.statusCode === REGISTERED) {
+            const approvalRequestId = adjustment.approvalRequestId ?? null;
+            const approval =
+              approvalRequestId === null
+                ? null
+                : await runRequest(() =>
+                    client.GET('/app/approval-requests/{approvalRequestId}', {
+                      params: { path: { approvalRequestId } },
+                    }),
+                  );
+            const status = approval?.request.statusCode ?? null;
+
+            adjustments.push({
+              inventoryAdjustmentId: adjustment.inventoryAdjustmentId,
+              state: status === null ? 'held' : status === 'REJECTED' ? 'released' : 'locked',
+            });
           }
         }
 
@@ -226,7 +256,7 @@ export const useLockedCountLineIds = (
       }
 
       const lineLists = await Promise.all(
-        adjustmentIds.map((inventoryAdjustmentId) =>
+        adjustments.map(({ inventoryAdjustmentId }) =>
           runRequest(() =>
             client.GET('/inventory/adjustments/{inventoryAdjustmentId}/lines', {
               params: { path: { inventoryAdjustmentId } },
@@ -236,16 +266,53 @@ export const useLockedCountLineIds = (
       );
 
       const locked = new Set<number>();
+      const held = new Set<number>();
+      const released = new Set<number>();
 
-      for (const list of lineLists) {
+      lineLists.forEach((list, index) => {
+        const state = adjustments[index]?.state;
+
         for (const line of list.items) {
-          if (typeof line.inventoryCountLineId === 'number') locked.add(line.inventoryCountLineId);
+          if (typeof line.inventoryCountLineId !== 'number') continue;
+          if (state === 'locked') locked.add(line.inventoryCountLineId);
+          else if (state === 'held') held.add(line.inventoryCountLineId);
+          else released.add(line.inventoryCountLineId);
         }
-      }
+      });
 
-      return locked;
+      return {
+        locked,
+        released: new Set([...released].filter((id) => !locked.has(id) && !held.has(id))),
+      };
     },
   });
+};
+
+/**
+ * 저장한 줄 가운데 아직 조정할 차이가 남은 줄이 있는가(omf-all-around#451) — 실사 차이 조정 창이 싣는 목록(서버
+ * `varianceOnly`)을 새로 읽어 가른다. 읽은 목록은 그 창이 그대로 쓴다. 읽지 못하면 없다고 본다(창을 열지 않는다).
+ */
+export const useRemainingVarianceCheck = (
+  inventoryCountId: number | null,
+): ((lineIds: readonly number[]) => Promise<boolean>) => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return async (lineIds) => {
+    if (inventoryCountId === null || lineIds.length === 0) return false;
+
+    try {
+      const variance = await queryClient.fetchQuery({
+        queryKey: stockAdjustKeys.varianceLines(inventoryCountId),
+        queryFn: () => fetchVarianceLines(client, inventoryCountId),
+        staleTime: 0,
+      });
+
+      return variance.lines.some((line) => lineIds.includes(line.inventoryCountLineId));
+    } catch {
+      return false;
+    }
+  };
 };
 
 const COUNT_STATUS_GROUP = 'INVENTORY_COUNT_STATUS';

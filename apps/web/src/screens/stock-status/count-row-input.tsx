@@ -24,9 +24,10 @@ import {
 } from './count-lines';
 import {
   useCountLineSet,
+  useCountLineHolds,
   useCountLocationSave,
-  useLockedCountLineIds,
   useLotNumbers,
+  useRemainingVarianceCheck,
   useUomScales,
   type LocationSaveResult,
 } from './count-queries';
@@ -72,6 +73,11 @@ export interface CountRowInputProps {
   state: StockCountState;
   /** 현황 관리 권한(W-01-07)이 없으면 센 값만 보이고 저장하지 않는다(QA B4). */
   isReadOnly?: boolean;
+  /**
+   * 반영 · 반려된 조정이 걸렸던 줄을 다시 세어 저장했는데 조정할 차이가 남았다 — 실사 정보 [재고 조정]과 같은 창을 연다
+   * (omf-all-around#451). 반영 · 상신은 그 창에서 사람이 누른다.
+   */
+  onRemainingVariance?: () => void;
 }
 
 /**
@@ -87,6 +93,7 @@ export const CountRowInput = ({
   knownLotNames,
   state,
   isReadOnly = false,
+  onRemainingVariance,
 }: CountRowInputProps) => {
   const toast = useToast();
   const idRoot = useId();
@@ -118,8 +125,10 @@ export const CountRowInput = ({
     ...matchedLines.filter((line) => !isFocusLine(line)),
   ];
 
-  const locked = useLockedCountLineIds(inventoryCountId);
-  const lockedIds = locked.data ?? EMPTY_LOCKED;
+  const locked = useCountLineHolds(inventoryCountId);
+  const lockedIds = locked.data?.locked ?? EMPTY_LOCKED;
+  const releasedIds = locked.data?.released ?? EMPTY_LOCKED;
+  const hasRemainingVariance = useRemainingVarianceCheck(inventoryCountId);
 
   /*
    * 고른 줄 밖의 이 실사의 다른 줄(사용자 결정 · omf-all-around#405) — 같은 자리에서 마저 세어 마감이 막힌 「실사하지 않은 항목」을
@@ -136,7 +145,7 @@ export const CountRowInput = ({
 
   /*
    * 저장한 줄은 글자로 보인다 — [수정]을 누르면 이 입력의 저장한 줄이 다시 입력칸이 된다(저장된 값을 채워 둔다). 저장하면 다시
-   * 글자로 돌아간다(사용자 결정 · omf-all-around#405). 조정에 쓰여 잠긴 줄은 종전대로 잠근 칸으로 둔다.
+   * 글자로 돌아간다(사용자 결정 · omf-all-around#405). 결재 중 · 승인된 조정이 걸린 줄은 종전대로 잠근 칸으로 둔다(omf-all-around#451).
    */
   const [isEditingSaved, setEditingSaved] = useState(false);
   const savedLines = shownLines.filter(
@@ -207,6 +216,12 @@ export const CountRowInput = ({
     if (outcome.results.every((result) => result.ok)) {
       toast.show({ variant: 'success', description: ts.savedToast });
       setEditingSaved(false);
+    }
+
+    const recounted = outcome.savedLineIds.filter((lineId) => releasedIds.has(lineId));
+
+    if (onRemainingVariance !== undefined && (await hasRemainingVariance(recounted))) {
+      onRemainingVariance();
     }
   };
 

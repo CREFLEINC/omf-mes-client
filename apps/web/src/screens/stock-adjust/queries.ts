@@ -168,7 +168,7 @@ export interface CountVarianceLinesResult {
   total: number;
 }
 
-const fetchVarianceLines = async (
+export const fetchVarianceLines = async (
   client: Client,
   inventoryCountId: number,
 ): Promise<CountVarianceLinesResult> => {

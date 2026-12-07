@@ -7,7 +7,9 @@ import {
   renderHookWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import { useLotNumbers } from './count-queries';
+import { stockAdjustKeys, type CountVarianceLinesResult } from '../stock-adjust/queries';
+import { countLineResponse } from '../stocktaking/fixtures';
+import { useLotNumbers, useRemainingVarianceCheck } from './count-queries';
 
 describe('useLotNumbers — 실사 입력 LOT 칸(QA C2)', () => {
   const ITEM = 500;
@@ -81,5 +83,52 @@ describe('useLotNumbers — 실사 입력 LOT 칸(QA C2)', () => {
       '/trace/lots/7777',
       '/trace/lots/9999',
     ]);
+  });
+});
+
+describe('useRemainingVarianceCheck — 다시 센 줄에 남은 차이(omf-all-around#451)', () => {
+  const COUNT = 9001;
+  const LINES_PATH = `/inventory/counts/${String(COUNT)}/lines`;
+  const remaining = [
+    countLineResponse({ inventoryCountLineId: 11, countedQty: 10, systemQty: 8, varianceQty: 2 }),
+  ];
+
+  it('조정 창이 싣는 목록(varianceOnly)을 새로 읽어 저장한 줄이 있으면 참 — 읽은 목록이 창의 차이 수량으로 남는다', async () => {
+    const queries: string[] = [];
+    const fetch = createStubFetch([
+      {
+        match: (request) => new URL(request.url).pathname === LINES_PATH,
+        respond: (request) => {
+          queries.push(new URL(request.url).search);
+
+          return jsonResponse({ items: remaining, page: { page: 1, size: 200, total: 1 } });
+        },
+      },
+    ]);
+    const { result, queryClient } = renderHookWithProviders(
+      () => useRemainingVarianceCheck(COUNT),
+      { fetch },
+    );
+
+    await expect(result.current([11])).resolves.toBe(true);
+    await expect(result.current([12])).resolves.toBe(false);
+    expect(queries.every((search) => search.includes('varianceOnly=true'))).toBe(true);
+    const cached = queryClient.getQueryData<CountVarianceLinesResult>(
+      stockAdjustKeys.varianceLines(COUNT),
+    );
+    expect(cached?.lines.map((line) => [line.inventoryCountLineId, line.varianceQty])).toEqual([[11, 2]]);
+  });
+
+  it('저장한 줄이 없거나 목록을 못 읽으면 거짓이다(창을 열지 않는다)', async () => {
+    const fetch = createStubFetch([
+      {
+        match: (request) => new URL(request.url).pathname === LINES_PATH,
+        respond: () => jsonResponse({ message: '' }, { status: 500 }),
+      },
+    ]);
+    const { result } = renderHookWithProviders(() => useRemainingVarianceCheck(COUNT), { fetch });
+
+    await expect(result.current([])).resolves.toBe(false);
+    await expect(result.current([11])).resolves.toBe(false);
   });
 });

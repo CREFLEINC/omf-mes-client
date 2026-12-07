@@ -1235,6 +1235,23 @@ const StockStatusBody = ({
         knownLotNames={knownLotNames}
         state={count}
         isReadOnly={!canCountWrite}
+        {...(canCountWrite && count.column.detail !== undefined
+          ? {
+              onRemainingVariance: () => {
+                const detail = count.column.detail;
+
+                if (detail === undefined) return;
+                /* 다시 센 줄에 남은 차이 — 실사 정보 [재고 조정]과 같은 창(omf-all-around#451). */
+                setAdjustTarget({
+                  kind: 'count',
+                  warehouseId: detail.count.warehouseId,
+                  inventoryCountId: detail.count.inventoryCountId,
+                  label: detail.count.inventoryCountNo,
+                  isBlind: detail.count.blindCount,
+                });
+              },
+            }
+          : {})}
       />
     ) : null;
 

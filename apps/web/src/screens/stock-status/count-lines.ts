@@ -204,7 +204,7 @@ export interface CountInputRow {
    * 저장하면 보낸다(장부대로 센 것으로 남는다) — 버리기 확인은 띄우지 않는다(초안이 없다).
    */
   isPrefilled: boolean;
-  /** 취소되지 않은 차이 조정이 걸려 있어 고칠 수 없다(명세 10-2). */
+  /** 결재 중 · 승인된(반영 전) 차이 조정이 걸려 있어 고칠 수 없다(명세 10-2 · omf-all-around#451). */
   isLocked: boolean;
   /** 줄 단위 코드(장부 · 차이 · 실물 수량 옆에 붙인다 · omf-all-around#405). 아직 모르면 `null`. */
   uomCode: string | null;
