@@ -180,14 +180,16 @@ export const inspectionResultInsights = {
     noPlanVersion: '기준 없음',
     fields: {
       inspectionRequestNo: '의뢰번호',
-      itemCode: '품목 코드',
-      itemName: '품목 이름',
+      itemCode: '품목코드',
+      itemName: '품목명',
       planVersion: '검사 기준 버전',
       item: '품목',
       lotNo: 'LOT 번호',
       process: '검사 공정',
       quantities: '검사/합격/불합격/보류',
-      judgment: '종합판정',
+      judgedQty: '판정 수량',
+      judgment: '종합 판정',
+      inspectionType: '검사 유형',
       inspectedAt: '검사시각/회차',
       inspector: '검사자',
       samplingMethod: '샘플링 방식',
@@ -202,7 +204,7 @@ export const inspectionResultInsights = {
     method: '검사 방식',
     methodValue: (sampling: string, round: number): string => `${sampling} · ${String(round)}회차`,
     /** 기준 버전 · LOT · 공정 · 검사자 · 측정 요약 · LOT 이력을 접어 둔 묶음. */
-    extraTitle: '검사 상세 및 이력',
+    extraTitle: '측정 결과 및 처리 이력',
     lotHistoryTitle: '처리 이력',
     /** 검사 상세 및 이력 안의 탭 묶음 이름(낭독기용). */
     extraTabs: '측정 결과 · 처리 이력',

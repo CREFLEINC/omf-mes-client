@@ -183,6 +183,12 @@ describe('검사 결과 상세(오른쪽 창)', () => {
     expect(await within(dialog).findByText('SAMPLE-REQUEST-801')).toBeInTheDocument();
     expect(await within(dialog).findByText('4101')).toBeInTheDocument();
     expect(within(dialog).getByText('합성 품목 (미사용)')).toBeInTheDocument();
+    // 상세 정보는 한 장의 격자 표 — 수량은 검사 수량 · 판정 수량 두 칸(사용자 2026-12-07 · 표로 compact).
+    expect(within(dialog).getByText('판정 수량')).toBeInTheDocument();
+    expect(within(dialog).getByText('합격 27')).toBeInTheDocument();
+    expect(within(dialog).getByText('불합격 2')).toHaveAttribute('data-tone', 'error');
+    expect(within(dialog).getByText('보류 1')).toBeInTheDocument();
+    expect(within(dialog).getByText('PQC (공정검사)')).toBeInTheDocument();
     // 측정 결과는 「검사 상세 및 이력」 안의 탭 — 따로 여는 단추 · 창은 없다(사용자 2026-11-02).
     expect(within(dialog).getByRole('tab', { name: '항목별 측정 결과' })).toHaveAttribute(
       'aria-selected',

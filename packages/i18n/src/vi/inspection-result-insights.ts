@@ -179,7 +179,9 @@ export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsi
       lotNo: 'Số LOT',
       process: 'Công đoạn kiểm tra',
       quantities: 'Kiểm tra/Đạt/Không đạt/Tạm giữ',
+      judgedQty: 'Số lượng đánh giá',
       judgment: 'Đánh giá tổng hợp',
+      inspectionType: 'Loại kiểm tra',
       inspectedAt: 'Thời điểm kiểm tra/lần',
       inspector: 'Người kiểm tra',
       samplingMethod: 'Phương thức lấy mẫu',
@@ -196,7 +198,7 @@ export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsi
     inspectedAtLabel: 'Thời điểm kiểm tra',
     method: 'Phương thức kiểm tra',
     methodValue: (sampling: string, round: number): string => `${sampling} · lần ${String(round)}`,
-    extraTitle: 'Chi tiết kiểm tra và lịch sử',
+    extraTitle: 'Kết quả đo và lịch sử xử lý',
     lotHistoryTitle: 'Lịch sử xử lý',
     extraTabs: 'Kết quả đo · Lịch sử xử lý',
     historyColumns: {

@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, type Column, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
@@ -102,7 +102,7 @@ export const DefectReasonSection = ({
           columns={columns}
           rows={reasons.data}
           getRowId={(row) => String(row.defectRecordId)}
-          empty={<EmptyState size="sm" title={t.defects.empty} />}
+          empty={<span className="result-detail-empty">{t.defects.empty}</span>}
         />
       )}
     </section>
@@ -147,7 +147,7 @@ const DecisionTable = ({
       columns={columns}
       rows={rejection.decisions}
       getRowId={(row) => String(row.dispositionDecisionId)}
-      empty={<EmptyState size="sm" title={t.rejections.decisionsEmpty} />}
+      empty={<span className="result-detail-empty">{t.rejections.decisionsEmpty}</span>}
     />
   );
 };
@@ -199,7 +199,7 @@ export const RejectionSection = ({
       )}
       {rejections.data !== undefined &&
         (rejections.data.length === 0 ? (
-          <EmptyState size="sm" title={t.rejections.empty} />
+          <p className="field-note">{t.rejections.empty}</p>
         ) : (
           /*
            * 부적합마다 진행 상태 표식(오른쪽) · 판정 대기면 한 줄 설명 · 부적합번호 | 발생일시(사용자 시안 2026-11-02).

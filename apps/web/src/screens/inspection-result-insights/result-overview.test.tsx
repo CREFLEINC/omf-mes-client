@@ -106,6 +106,22 @@ describe('검사 결과 요약·목록', () => {
     const table = screen.getByRole('table', { name: '검사 결과 목록' });
     /* 품목은 품목코드 · 품목명 두 열이다(품목 표기 분리) — 8열에서 9열. */
     expect(within(table).getAllByRole('columnheader')).toHaveLength(9);
+    // 열 차례 — 종합 판정 · 검사 유형 · 의뢰번호 · 품목 · 수량 · LOT · 검사자 · 일시(사용자 2026-12-07).
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent.replace('drag_indicator', '').trim()),
+    ).toEqual([
+      '종합 판정',
+      '검사 유형',
+      '의뢰번호',
+      '품목코드',
+      '품목명',
+      '검사 수량 / 판정 수량',
+      'LOT 번호',
+      '검사자',
+      '검사 일시 / 회차',
+    ]);
     expect(within(table).getAllByRole('row')[1]).toHaveTextContent('SAMPLE-REQ-B');
     expect(within(table).getAllByRole('row')[2]).toHaveTextContent('SAMPLE-REQ-A');
     expect(within(table).getByRole('columnheader', { name: /검사 일시 \/ 회차/ })).toHaveAttribute(

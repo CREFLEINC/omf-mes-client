@@ -2,7 +2,7 @@ import { AlertBanner, Button, Chip, SkeletonText, Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
-import { InfoCodeName, InfoFacts } from '../../patterns/info-facts';
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
 import {
   useInspectionRequestDetail,
@@ -20,6 +20,7 @@ import type { ResultLabels } from './result-overview';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { useItemNames } from './item-names';
 import { MeasurementSection } from './measurement-section';
+import { lotCellOf } from './result-table';
 import { useUomCodeOf } from './uoms';
 
 const t = messages.inspectionResultInsights.detail;
@@ -30,8 +31,10 @@ const NO_PLAN_VERSION = t.noPlanVersion;
 const dateTime = (value: string): string => {
   return formatPlantDateTime(value) ?? value;
 };
-const percent = (value: number): string =>
-  new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 }).format(value);
+/* 목록의 유형 열과 같은 이름. */
+const TYPE_LABELS = new Map<string, string>(
+  Object.entries(messages.inspectionResultInsights.inspectionTypes),
+);
 
 interface ResultDetailProps {
   inspectionResultId: number;
@@ -40,7 +43,7 @@ interface ResultDetailProps {
 
 /**
  * 고른 검사 결과의 상세 — 목록 오른쪽 상세 창에 그린다(사용자 2026-12-07 개편 안 A · 종전에는 팝업).
- * 짜임은 팝업 때 그대로: 머리(의뢰번호 · 품목) → 검사 결과 카드 → 불량 내역 → 부적합 처리 → 접힌 「검사 상세 및 이력」.
+ * 짜임: 상세 정보 격자 표 → 불량 내역 → 부적합 처리 → 접힌 「측정 결과 및 처리 이력」(사용자 2026-12-07 · 표로 compact).
  */
 export const ResultDetail = ({ inspectionResultId, labels }: ResultDetailProps) => {
   const detail = useInspectionResultDetail(inspectionResultId);
@@ -91,35 +94,81 @@ export const ResultDetail = ({ inspectionResultId, labels }: ResultDetailProps) 
   const judgmentCode = detail.data?.overallJudgmentCode;
   const judgmentTone =
     judgmentCode === 'REJECTED' ? 'error' : judgmentCode === 'ACCEPTED' ? 'success' : 'warning';
-  /* 추가 정보 — 기준 버전 · LOT · 공정 · 검사자는 접어 둔 묶음 안에 둔다(사용자 시안 2026-11-02). */
-  const extraFields =
+  const number = (value: number): string => new Intl.NumberFormat('ko-KR').format(value);
+  /*
+   * 상세 정보는 한 장의 격자 표(공용 DetailHead — 검사 조회·판정 · 입고 관리 상세와 같은 생김새, 사용자 2026-12-07).
+   * 종전의 머리 상자 · 네 수량 카드 · 비율 막대 · 접힌 「추가 정보」를 이 표 하나로 합친다.
+   */
+  const headCells: DetailHeadCell[] =
     detail.data === undefined
       ? []
       : [
-          /* LOT 번호 → 검사 기준 버전 · 공정 · 검사자 차례(사용자 2026-11-02). LOT 번호는 첫 줄 전체 폭. */
-          [t.fields.lotNo, detail.data.lotNo ?? EMPTY],
-          [t.fields.planVersion, planVersion],
-          [t.fields.process, detail.data.processName ?? EMPTY],
-          [t.fields.inspector, detail.data.inspectorName ?? EMPTY],
+          {
+            key: 'judgment',
+            label: t.fields.judgment,
+            value: (
+              <Chip variant="status" status={judgmentTone} size="sm">
+                {lookupDisplayLabelWithInactive(labels.judgment, detail.data.overallJudgmentCode)}
+              </Chip>
+            ),
+          },
+          {
+            key: 'type',
+            label: t.fields.inspectionType,
+            value: TYPE_LABELS.get(detail.data.inspectionTypeCode ?? '') ?? EMPTY,
+          },
+          {
+            key: 'request',
+            label: t.fields.inspectionRequestNo,
+            value: detail.data.inspectionRequestNo ?? EMPTY,
+          },
+          { key: 'itemCode', label: t.fields.itemCode, value: itemName?.code ?? EMPTY, code: true },
+          {
+            key: 'itemName',
+            label: t.fields.itemName,
+            value:
+              itemName?.name ?? lookupDisplayLabelWithInactive(labels.item, detail.data.itemId),
+            size: 'wide',
+          },
+          {
+            key: 'inspectedQty',
+            label: t.qty.inspected,
+            value: `${number(detail.data.inspectedQty)}${uomCode === null ? '' : ` ${uomCode}`}`,
+          },
+          {
+            key: 'judgedQty',
+            label: t.fields.judgedQty,
+            /* 합격 · 불합격 · 보류를 띄어 한 줄 — 불합격이 있으면 그 칸만 빨강. */
+            value: (
+              <span className="result-detail-qty-line">
+                <span>
+                  {t.qty.accepted} {number(detail.data.acceptedQty)}
+                </span>
+                <span data-tone={detail.data.rejectedQty > 0 ? 'error' : undefined}>
+                  {t.qty.rejected} {number(detail.data.rejectedQty)}
+                </span>
+                <span>
+                  {t.qty.held} {number(detail.data.heldQty)}
+                </span>
+              </span>
+            ),
+          },
+          /* 새 흐름 IQC 결과는 입하 LOT 번호 — 목록의 LOT 칸과 같은 값(G2 L9). */
+          { key: 'lot', label: t.fields.lotNo, value: lotCellOf(detail.data), size: 'wide' },
+          { key: 'at', label: t.inspectedAtLabel, value: dateTime(detail.data.inspectedAt) },
+          {
+            key: 'method',
+            label: t.method,
+            value: t.methodValue(samplingMethod, detail.data.inspectionRound),
+          },
+          { key: 'plan', label: t.fields.planVersion, value: planVersion },
+          { key: 'process', label: t.fields.process, value: detail.data.processName ?? EMPTY },
+          {
+            key: 'inspector',
+            label: t.fields.inspector,
+            value: detail.data.inspectorName ?? EMPTY,
+          },
         ];
-  /* 합격 · 불합격 · 보류의 몫(검사 수량 기준 %) — 검사 수량이 0 이면 막대를 두지 않는다. */
-  const ratio =
-    detail.data === undefined || detail.data.inspectedQty <= 0
-      ? null
-      : {
-          accepted: (detail.data.acceptedQty / detail.data.inspectedQty) * 100,
-          rejected: (detail.data.rejectedQty / detail.data.inspectedQty) * 100,
-          held: (detail.data.heldQty / detail.data.inspectedQty) * 100,
-        };
-  const qtyCells =
-    detail.data === undefined
-      ? []
-      : ([
-          [t.qty.inspected, detail.data.inspectedQty, undefined],
-          [t.qty.accepted, detail.data.acceptedQty, 'success'],
-          [t.qty.rejected, detail.data.rejectedQty, 'error'],
-          [t.qty.held, detail.data.heldQty, undefined],
-        ] as const);
 
   return (
     <div className="inspection-results-detail">
@@ -133,89 +182,7 @@ export const ResultDetail = ({ inspectionResultId, labels }: ResultDetailProps) 
       )}
       {!detail.isError && detail.data !== undefined && (
         <>
-          {/*
-           * 머리 — 의뢰번호 · 품목(코드 이름 한 줄)을 정보 표시 팝업 상자로(시안 2026-11-27 · #360).
-           * 품목 이름을 못 받으면 조회 조건 목록의 이름으로, 코드는 「미확인」.
-           */}
-          <InfoFacts
-            rows={[
-              [
-                {
-                  label: t.fields.inspectionRequestNo,
-                  value: detail.data.inspectionRequestNo ?? EMPTY,
-                  isKey: true,
-                },
-                {
-                  label: t.fields.item,
-                  value: (
-                    <InfoCodeName
-                      code={itemName?.code ?? EMPTY}
-                      name={
-                        itemName?.name ??
-                        lookupDisplayLabelWithInactive(labels.item, detail.data.itemId)
-                      }
-                    />
-                  ),
-                  isKey: true,
-                },
-              ],
-            ]}
-          />
-          {/*
-           * 검사 결과 카드(사용자 시안 2026-11-02 · 아이콘 없이) — 제목 · 종합 판정 표식, 네 수량, 합격 · 불합격 비율 막대,
-           * 검사일시 · 검사 방식.
-           */}
-          <section className="result-detail-card" aria-label={t.fieldsLabel}>
-            <div className="result-detail-section-head">
-              <h3>{t.resultTitle}</h3>
-              <Chip variant="status" status={judgmentTone} size="sm">
-                {lookupDisplayLabelWithInactive(labels.judgment, detail.data.overallJudgmentCode)}
-              </Chip>
-            </div>
-            <dl className="result-detail-qty">
-              {qtyCells.map(([label, value, tone]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd data-tone={tone}>
-                    {new Intl.NumberFormat('ko-KR').format(value)}
-                    {uomCode !== null && <span className="result-detail-unit">{uomCode}</span>}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {ratio !== null && (
-              <div className="result-detail-ratio">
-                <div className="result-detail-ratio-bar">
-                  {ratio.accepted > 0 && (
-                    <span data-tone="success" style={{ flexGrow: ratio.accepted }}>
-                      {percent(ratio.accepted)}%
-                    </span>
-                  )}
-                  {ratio.rejected > 0 && (
-                    <span data-tone="error" style={{ flexGrow: ratio.rejected }}>
-                      {percent(ratio.rejected)}%
-                    </span>
-                  )}
-                  {ratio.held > 0 && (
-                    <span data-tone="warning" style={{ flexGrow: ratio.held }}>
-                      {percent(ratio.held)}%
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-            {/* 검사일시 · 검사 방식은 한 줄 — 카드 높이를 줄인다(사용자 2026-11-02). */}
-            <dl className="result-detail-meta">
-              <div>
-                <dt>{t.inspectedAtLabel}</dt>
-                <dd>{dateTime(detail.data.inspectedAt)}</dd>
-              </div>
-              <div>
-                <dt>{t.method}</dt>
-                <dd>{t.methodValue(samplingMethod, detail.data.inspectionRound)}</dd>
-              </div>
-            </dl>
-          </section>
+          <DetailHead label={t.fieldsLabel} cells={headCells} className="result-detail-head" />
         </>
       )}
       <DefectReasonSection inspectionResultId={inspectionResultId} uomCode={uomCode} />
@@ -223,10 +190,6 @@ export const ResultDetail = ({ inspectionResultId, labels }: ResultDetailProps) 
       {detail.data !== undefined && (
         <details className="result-detail-extra result-detail-card">
           <summary>{t.extraTitle}</summary>
-          {/* 기준 버전 · LOT · 공정 · 검사자 — 정보 표시 팝업 상자(시안 2026-11-27 · #360). */}
-          <InfoFacts
-            rows={[extraFields.map(([label, value]) => ({ label: label ?? '', value }))]}
-          />
           {/*
            * 항목별 측정 결과 · 처리 이력은 탭으로 나눈다(사용자 시안 2026-11-02). 측정 대상이 아니면(기준에 측정 항목이 없거나
            * 기준이 없으면) 측정 탭을 두지 않는다. 기준에 측정 항목이 있는데 값이 없으면 「측정값 없음」 한 줄.

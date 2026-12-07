@@ -40490,6 +40490,30 @@ body:has(
   width: 100%;
 }
 
+/*
+ * 보기 방식 단추([좌우|상하] [접기])는 줄을 바꾸지 않고 조회 줄 오른쪽 끝에 나란히(사용자 2026-12-07). 윗줄이 상자 폭을 다 쓰는
+ * 칸이라 공용 「빈자리 찾기」가 자리를 못 찾았다 — 상자를 [조회 줄 | 단추] 두 칸으로 나눈다. 아래 줄(조건 더보기 · 칩)은 두 칸을 다 쓴다.
+ */
+.inspection-results-pane > .inspection-results-filter:has(> .filter-view-tools) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+}
+
+.inspection-results-pane
+  > .inspection-results-filter:has(> .filter-view-tools)
+  > .inspection-results-filter-row {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.inspection-results-pane > .inspection-results-filter > .filter-view-tools:nth-child(n) {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  margin: 0;
+}
+
 /* 오른쪽 상세 창 — 종전 팝업의 짜임을 그대로 쌓는다. 창 안에서 구른다. */
 .inspection-results-detail {
   display: grid;
@@ -40509,6 +40533,23 @@ body:has(
   border-top: 1px solid var(--outline-variant);
   border-radius: 0;
   background: none;
+}
+
+/* 상세 창의 빈 표 — 아이콘 상자 대신 한 줄 글(compact, 사용자 2026-12-07). */
+.result-detail-empty {
+  color: var(--on-surface-variant);
+}
+
+/* 상세 정보 표의 판정 수량 칸 — 합격 · 불합격 · 보류를 띄어 한 줄, 불합격이 있으면 그 칸만 빨강. */
+.result-detail-qty-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.result-detail-qty-line [data-tone='error'] {
+  color: var(--error);
+  font-weight: 600;
 }
 
 /* 「불량 분석」 보기 — 불량률 추이 | 불량 분포 나란히, 좁으면 위아래. */
