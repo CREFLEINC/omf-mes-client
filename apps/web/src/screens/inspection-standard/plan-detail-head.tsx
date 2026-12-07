@@ -2,6 +2,7 @@ import { Button, Chip, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { CutHint } from '../../patterns/cut-hint';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { inspectionTypeLabel } from './code-options';
 import { RoutingSummary } from './plan-pane';
@@ -9,6 +10,15 @@ import type { ItemNameParts, RoutingRevision } from './queries';
 import type { InspectionPlan } from './types';
 
 const t = messages.inspectionStandard;
+
+/**
+ * 품목명 · 기준명은 길어 두 짝 폭(`wide`)에 한 줄로 — 그래도 넘치면 말줄임, 커서를 두면 다 보인다(사용자 지시 2026-12-07).
+ */
+const OneLine = ({ text }: { text: string }) => (
+  <CutHint className="cut-hint-text inspection-standard-fact-oneline" text={text}>
+    {text}
+  </CutHint>
+);
 
 export interface PlanDetailHeadProps {
   plan: InspectionPlan;
@@ -72,13 +82,19 @@ export const PlanDetailHead = ({
     {
       key: 'itemName',
       label: t.listColumns.itemName,
-      value: itemParts?.name ?? t.detail.itemUnset,
+      size: 'wide',
+      value: <OneLine text={itemParts?.name ?? t.detail.itemUnset} />,
     },
     /* 품목 검사 수준 — IQC 기준에만, 품목 바로 뒤(검사 수준 설정 화면을 합쳤다 · omf-all-around#357). */
     ...(itemLevel === undefined
       ? []
       : [{ key: 'itemLevel', label: t.itemLevel.label, value: itemLevel }]),
-    { key: 'name', label: t.fields.inspectionPlanName, value: plan.inspectionPlanName },
+    {
+      key: 'name',
+      label: t.fields.inspectionPlanName,
+      size: 'wide',
+      value: <OneLine text={plan.inspectionPlanName} />,
+    },
     { key: 'code', label: t.fields.inspectionPlanCode, value: plan.inspectionPlanCode },
     /* 기본 생략(omf-all-around#212) — 켜진 기준이 걸리는 건은 검사 의뢰 없이 넘어간다. */
     {

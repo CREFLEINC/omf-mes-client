@@ -59,7 +59,6 @@ import {
 } from './code-options';
 import { DisabledAction } from './disabled-action';
 import { readFilters, readPage, readSize, toSearchParams } from './filters';
-import { ItemFormDialog } from './item-form-dialog';
 import {
   createItemDraft,
   isSameItemDrafts,
@@ -67,10 +66,9 @@ import {
   removeItemDraft,
   toItemDrafts,
   toItemsPayload,
-  upsertItemDraft,
 } from './item-order';
 import { ItemPane, tolMinusOf, tolPlusOf } from './item-pane';
-import { hasInvalidItemDraft, validateItemDraft, warnItemDraft } from './item-validation';
+import { hasInvalidItemDraft, validateItemDraft } from './item-validation';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { toPageView } from './pagination';
 import { PlanActionBanner } from './plan-action-banner';
@@ -197,11 +195,12 @@ interface ItemDraftState {
   drafts: ItemDraft[];
 }
 
-/** 편집 창이 열려 있는 동안의 값. 확인을 눌러야 초안 목록에 들어간다. */
-interface ItemDialogState {
-  mode: 'create' | 'edit';
-  values: ItemDraft;
-}
+/** 수정 모드 검사 조건에서 뺀 칸(검사 방식 · 샘플) — 저장된 값을 그대로 보낸다(사용자 지시 2026-12-07). */
+const HIDDEN_CONDITION_FIELDS: readonly string[] = [
+  'samplingMethodCode',
+  'samplingRatio',
+  'samplingQty',
+];
 
 /** 계약이 정한 버전 상태 전이 경로. 본문이 없고 멱등 키만 싣는다. */
 type VersionTransitionPath =
@@ -926,8 +925,6 @@ export const InspectionStandardScreen = () => {
    * 사용자가 바꾼 순서가 조용히 사라진다.
    */
   const [itemDraftState, setItemDraftState] = useState<ItemDraftState | null>(null);
-  const [itemDialog, setItemDialog] = useState<ItemDialogState | null>(null);
-  const [itemDialogErrors, setItemDialogErrors] = useState<Record<string, string>>({});
 
   const itemSource = itemSpecs.data ?? null;
 
@@ -1018,8 +1015,6 @@ export const InspectionStandardScreen = () => {
     guideWrite.reset();
     setItemDraftState(null);
     drawingDraft.reset();
-    setItemDialog(null);
-    setItemDialogErrors({});
     setIsEditing(false);
     setExitAfterSave(false);
     setShowItemErrors(false);
@@ -1029,35 +1024,9 @@ export const InspectionStandardScreen = () => {
     setItemDraftState((prev) => (prev === null ? prev : { ...prev, drafts: next(prev.drafts) }));
   };
 
+  /* 「+ 항목」은 빈 줄 하나를 표 끝에 더한다 — 칸은 그 줄에서 바로 채운다(항목 창은 걷었다 · 사용자 지시 2026-12-07). */
   const handleAddItem = () => {
-    setItemDialogErrors({});
-    setItemDialog({ mode: 'create', values: createItemDraft() });
-  };
-
-  const handleEditItem = (draftId: string) => {
-    const target = itemDrafts.find((draft) => draft.draftId === draftId);
-
-    if (target === undefined) return;
-
-    setItemDialogErrors({});
-    setItemDialog({ mode: 'edit', values: target });
-  };
-
-  /*
-   * 항목 저장은 목록 전체를 한 번에 보내므로 한 행의 잘못이 전체 저장을 무르게 한다 —
-   * 행이 표에 들어오기 전에 여기서 거른다. **경고는 막지 않는다**(계약 A-9 ⓑ).
-   */
-  const handleSubmitItemDialog = () => {
-    if (itemDialog === null) return;
-
-    const errors = validateItemDraft(itemDialog.values, itemDrafts);
-    setItemDialogErrors(errors);
-
-    if (Object.keys(errors).length > 0) return;
-
-    const committed = itemDialog.values;
-    changeItemDrafts((drafts) => upsertItemDraft(drafts, committed));
-    setItemDialog(null);
+    changeItemDrafts((drafts) => [...drafts, createItemDraft()]);
   };
 
   const handleSaveItems = () => {
@@ -1088,7 +1057,12 @@ export const InspectionStandardScreen = () => {
       after();
       return;
     }
-    const errors = validateVersionForm(versionFormState.values);
+    /* 검사 방식 · 샘플 칸은 수정 모드에 없다(사용자 지시 2026-12-07) — 고칠 수 없는 칸의 오류로 저장을 막지 않는다. */
+    const errors = Object.fromEntries(
+      Object.entries(validateVersionForm(versionFormState.values)).filter(
+        ([field]) => !HIDDEN_CONDITION_FIELDS.includes(field),
+      ),
+    );
     setVersionFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setExitAfterSave(false);
@@ -2324,19 +2298,24 @@ export const InspectionStandardScreen = () => {
       >
         <div className="inspection-standard-setting-list">
           {/* 검사 항목은 카드 테두리 없이 — 표 상자 테두리만 남긴다(사용자 지시 2026-11-27). */}
+          {/* 줄 더하기는 제목 줄 오른쪽 「+ 항목」 — 목록 「+ 기준」과 같은 단추(사용자 지시 2026-12-07). 빈 줄을 표 끝에 더한다. */}
           <VersionSettingRow
             plain
             title={t.versionSection.tabItems}
             summary={t.versionSection.rowItemsCount(itemDrafts.length)}
+            {...(isEditable
+              ? {
+                  action: (
+                    <ListAddButton
+                      label={t.actions.addItemTarget}
+                      className="inspection-standard-setting-add"
+                      onClick={handleAddItem}
+                    />
+                  ),
+                }
+              : {})}
           >
             {renderItemPane()}
-            {/* 줄 더하기는 표 바로 아래 점선 단추(시안 B) — 새 항목은 코드 · 유형 · 단위가 필요해 항목 창으로 받는다. */}
-            {isEditable && (
-              <button type="button" className="inspection-standard-add-row" onClick={handleAddItem}>
-                <span aria-hidden="true">+</span>
-                {t.actions.addItem}
-              </button>
-            )}
           </VersionSettingRow>
           {/*
            * 검사 도면은 폭을 꽉 채워 바로 읽고, 검사 지시문은 그 아래(사용자 결정 2026-12-07 시안 B · dx-vina 기준 이미지). 종전에는
@@ -2584,10 +2563,20 @@ export const InspectionStandardScreen = () => {
                       draft.draftId === draftId ? { ...draft, ...patch } : draft,
                     ),
                   ),
+                options: {
+                  dataType: (value: string) => optionsFor(dataTypeOptions, value),
+                  /* 단위는 코드만(「MM」) — 「MM · 밀리미터」면 좁은 칸에서 잘렸다. 펼친 목록도 같은 글. */
+                  uom: (value: string) =>
+                    optionsFor(uomOptions, value).map((option) => ({
+                      ...option,
+                      label: option.label.split(' · ')[0] ?? option.label,
+                    })),
+                  method: (value: string) => optionsFor(inspectionMethodOptions, value),
+                  equipment: (value: string) => optionsFor(equipmentOptions, value),
+                },
               },
             }
           : {})}
-        onEdit={handleEditItem}
         onRemove={(draftId) => {
           changeItemDrafts((drafts) => removeItemDraft(drafts, draftId));
         }}
@@ -2736,48 +2725,6 @@ export const InspectionStandardScreen = () => {
                   meta: planDetail.data.inspectionPlan.inspectionPlanCode,
                 }
           }
-        />
-      )}
-
-      {/* 창은 열 때만 붙인다 — 닫힌 창을 남겨 두면 지난 편집 값이 그대로 살아 있다. */}
-      {itemDialog !== null && (
-        <ItemFormDialog
-          open
-          mode={itemDialog.mode}
-          values={itemDialog.values}
-          onChange={(patch) => {
-            setItemDialog((prev) =>
-              prev === null ? prev : { ...prev, values: { ...prev.values, ...patch } },
-            );
-
-            for (const field of withPairedFields(Object.keys(patch))) {
-              setItemDialogErrors((prev) => {
-                if (!(field in prev)) return prev;
-                const next = { ...prev };
-                delete next[field];
-                return next;
-              });
-            }
-          }}
-          fieldErrors={itemDialogErrors}
-          /* 경고는 확인을 막지 않는다 — 계약이 경고 등급으로 정했다(A-9 ⓑ). */
-          fieldWarnings={warnItemDraft(itemDialog.values)}
-          dataTypeOptions={optionsFor(dataTypeOptions, itemDialog.values.dataTypeCode)}
-          inspectionMethodOptions={optionsFor(
-            inspectionMethodOptions,
-            itemDialog.values.inspectionMethodCode,
-          )}
-          uomOptions={optionsFor(uomOptions, itemDialog.values.uomId)}
-          equipmentOptions={optionsFor(
-            equipmentOptions,
-            itemDialog.values.defaultInspectionEquipmentId,
-          )}
-          isSubmitting={false}
-          onClose={() => {
-            setItemDialog(null);
-            setItemDialogErrors({});
-          }}
-          onSubmit={handleSubmitItemDialog}
         />
       )}
 

@@ -36,6 +36,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     discard: 'Hủy bản nháp',
     compareVersions: 'So sánh phiên bản',
     addItem: 'Thêm hạng mục',
+    /** 검사 항목 표 제목 줄 오른쪽 「+ 항목」 — 목록 「+ 기준」과 같은 단추(사용자 지시 2026-12-07). */
+    addItemTarget: 'Hạng mục',
     /* 행 안의 아이콘 버튼은 보이는 글자가 없다 — 표시 번호를 함께 넣어야 행마다 이름이 갈린다. */
     editItem: (displayNo: number): string => `Sửa hạng mục số ${String(displayNo)}`,
     removeItem: (displayNo: number): string => `Xóa hạng mục số ${String(displayNo)}`,
@@ -383,7 +385,12 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     count: 'Đo',
     judgmentAuto: 'Tự động',
     judgmentManual: 'Thủ công',
-    details: 'Chi tiết — mã · loại · đơn vị · phương pháp · thiết bị',
+    code: 'Mã',
+    dataType: 'Loại',
+    uom: 'Đơn vị',
+    method: 'Phương pháp',
+    equipment: 'Thiết bị',
+    required: 'Bắt buộc',
     no: 'No',
     item: 'Hạng mục kiểm tra',
     lower: 'Dưới',

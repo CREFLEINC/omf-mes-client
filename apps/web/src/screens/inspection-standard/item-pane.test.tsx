@@ -8,7 +8,6 @@ import { ItemPane, specPatch, tolMinusOf, tolPlusOf } from './item-pane';
 import type { ItemDraft } from './types';
 
 const renderPane = (overrides: Partial<Parameters<typeof ItemPane>[0]> = {}) => {
-  const onEdit = vi.fn<(draftId: string) => void>();
   const onRemove = vi.fn<(draftId: string) => void>();
   const onReorder = vi.fn<(from: number, to: number) => void>();
 
@@ -23,14 +22,13 @@ const renderPane = (overrides: Partial<Parameters<typeof ItemPane>[0]> = {}) => 
       optionsNotice={null}
       isEditable
       banner={null}
-      onEdit={onEdit}
       onRemove={onRemove}
       onReorder={onReorder}
       {...overrides}
     />,
   );
 
-  return { onEdit, onRemove, onReorder, user: userEvent.setup() };
+  return { onRemove, onReorder, user: userEvent.setup() };
 };
 
 const itemRows = (): HTMLElement[] =>
@@ -110,10 +108,11 @@ describe('ItemPane — 표', () => {
     expect(screen.getByText('없음')).toBeInTheDocument();
   });
 
-  it('행 아이콘 버튼의 접근 이름에 표시 번호가 들어간다', () => {
+  /* 항목 창은 걷었다(사용자 지시 2026-12-07) — 줄에는 삭제 단추만 남는다. */
+  it('행 아이콘 버튼의 접근 이름에 표시 번호가 들어가고, 수정 창 단추는 없다', () => {
     renderPane();
 
-    expect(screen.getByRole('button', { name: '1번 항목 수정' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '1번 항목 수정' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '2번 항목 삭제' })).toBeInTheDocument();
   });
 
@@ -182,6 +181,48 @@ describe('ItemPane — 편집', () => {
     expect(
       screen.queryByText('검사 항목을 추가하려면 신규 버전을 발행하세요.'),
     ).not.toBeInTheDocument();
+  });
+});
+
+/* 항목 창 대신 한 줄에서 모든 칸을 고친다(사용자 지시 2026-12-07). */
+describe('ItemPane — 줄에서 바로 고치기', () => {
+  const inlineEdit = (onChange = vi.fn()) => ({
+    baseline: toItemDrafts(inspectionItemSpecFixtures),
+    errorsOf: () => ({}),
+    showErrors: false,
+    onChange,
+    options: {
+      dataType: () => [
+        { value: 'NUMERIC', label: '수치' },
+        { value: 'BOOLEAN', label: '불리언' },
+      ],
+      uom: () => [{ value: '41', label: 'EA · 개' }],
+      method: () => [],
+      equipment: () => [],
+    },
+  });
+
+  it('코드 · 유형 · 단위 · 방법 · 장비 · 필수 칸이 줄에 있고 자세히 단추는 없다', () => {
+    renderPane({ inlineEdit: inlineEdit() });
+
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+    for (const name of ['코드', '유형', '단위', '방법', '장비', '필수']) {
+      expect(headers).toContain(name);
+    }
+    expect(screen.getByRole('textbox', { name: '1번 항목 코드' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: '1번 항목 필수' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '1번 항목 수정' })).not.toBeInTheDocument();
+  });
+
+  it('필수 확인칸을 누르면 그 줄의 필수 값을 바꾼다', async () => {
+    const onChange = vi.fn();
+    const { user } = renderPane({ inlineEdit: inlineEdit(onChange) });
+    const box = screen.getByRole('checkbox', { name: '1번 항목 필수' });
+    const before = (box as HTMLInputElement).checked;
+
+    await user.click(box);
+
+    expect(onChange).toHaveBeenCalledWith('saved:5101', { requiredFlag: !before });
   });
 });
 

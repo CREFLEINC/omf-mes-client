@@ -1655,10 +1655,13 @@ h2:has(> .inspection-standard-dialog-title) {
  * 수정 모드 항목 표(사용자 결정 2026-12-07 시안 B) — 칸이 곧 입력이다. 입력은 칸 폭을 꽉 채우는 작은 칸, 바뀐 칸은 노란 테두리 ·
  * 바탕, 임시 저장에서 걸린 칸은 빨간 테두리. 열이 많아 상세 폭보다 넓으면 표 안에서 옆으로 민다.
  */
-/* 입력 칸 열 폭 합(항목 180 · 숫자 칸 · 판정 · 편집) + 순서 이동 열(96) — 항목 열 공용 최소 폭 규칙보다 무겁게 클래스를 겹친다. */
+/*
+ * 입력 칸 열 폭 합(항목 160 · 코드 · 유형 · 규격 다섯 칸 · 단위 · 측정 · 판정 · 방법 · 장비 · 필수 · ✕) + 순서 이동 열(96) — 항목 창을
+ * 걷고 모든 칸을 줄에 두었다(사용자 지시 2026-12-07). 상세 폭보다 넓으면 표 안에서 옆으로 민다.
+ */
 .inspection-queue-table.inspection-standard-item-rows.is-editing table,
 .inspection-queue-table.inspection-standard-item-rows.is-editing.is-reorderable table {
-  min-width: 904px;
+  min-width: 1390px;
 }
 
 .inspection-standard-item-rows.is-editing td {
@@ -1693,8 +1696,15 @@ div.inspection-standard-cell-input > div {
   padding-inline: 0;
 }
 
-.inspection-standard-item-rows td:nth-child(2) .inspection-standard-cell-input input {
+/* 코드 · 검사 항목 글 칸은 왼쪽 정렬(2 · 3열), 숫자 칸은 끝 정렬. */
+.inspection-standard-item-rows.is-editing :is(td:nth-child(2), td:nth-child(3)) .inspection-standard-cell-input input {
   text-align: start;
+}
+
+/* 줄 안 선택 칸 — 좁은 칸에 값이 「불··」로 잘리지 않게 좌우 여백을 줄인다. */
+.inspection-standard-item-rows.is-editing .inspection-standard-cell-input button[aria-haspopup] {
+  padding-inline: 6px 2px;
+  gap: 2px;
 }
 
 /* DS 입력 칸은 테두리가 칸을 감싼 상자(`> div`)에 있다 — 상자째 칠한다. 선택 칸은 단추 자체가 상자다. */
@@ -1715,10 +1725,17 @@ div.inspection-standard-cell-input > div {
   box-shadow: inset 0 0 0 1px var(--semantic-error);
 }
 
-/* 칸에 없는 값(코드 · 유형 · 단위 등)이 걸렸으면 「자세히」 단추가 빨갛다. */
-.inspection-standard-details-invalid {
-  color: var(--semantic-error-text);
-  background: var(--semantic-error-container);
+/* 필수 확인칸 — 바뀌면 주황 테두리(다른 칸과 같은 색). */
+.inspection-standard-cell-check {
+  display: inline-flex;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 2px;
+}
+
+.inspection-standard-cell-check.is-changed {
+  box-shadow: inset 0 0 0 2px var(--semantic-warning);
+  background: var(--app-field-surface);
 }
 
 /* 바닥 줄 왼쪽 「바뀐 곳 n」 — 노란 글(바뀐 칸 색과 같다). */
@@ -1733,13 +1750,6 @@ div.inspection-standard-cell-input > div {
   background: var(--semantic-warning-container);
 }
 
-/* 줄 끝 「자세히」 · ✕ 두 아이콘을 한 줄로. */
-.inspection-standard-row-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
 /* 기준값 ± 공차로 셈한 하한 · 상한 — 흐린 글. */
 .inspection-standard-limit-text {
   color: var(--on-surface-muted);
@@ -1751,10 +1761,10 @@ div.inspection-standard-cell-input > div {
   font-weight: 700;
 }
 
-/* 숫자 항목이 아니면 기준값 칸에서 「OK / NG 항목 — 규격 없음」을 규격 다섯 칸(88+72+72+72+72)에 걸쳐 가운데로. */
+/* 숫자 항목이 아니면 기준값 칸에서 「OK / NG 항목 — 규격 없음」을 규격 다섯 칸 + 단위(80+64+64+68+68+96)에 걸쳐 가운데로. */
 .inspection-standard-no-spec {
   display: block;
-  width: 376px;
+  width: 440px;
   color: var(--on-surface-muted);
   text-align: center;
   white-space: nowrap;
@@ -1769,23 +1779,7 @@ div.inspection-standard-cell-input > div {
   color: var(--semantic-error-text);
 }
 
-/* 표 아래 점선 「+ 항목 추가」 · 도면 「+ 도면 추가」 타일(시안 B). */
-.inspection-standard-add-row {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  justify-self: start;
-  height: 36px;
-  margin-top: var(--space-2);
-  padding: 0 var(--space-4);
-  border: 1px dashed var(--outline);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--primary);
-  font: var(--type-label-lg);
-  cursor: pointer;
-}
-
+/* 도면 「+ 도면 추가」 타일(시안 B). */
 .inspection-standard-drawing-tiles {
   display: flex;
   flex-wrap: wrap;
@@ -1890,12 +1884,28 @@ div.inspection-standard-cell-input > div {
 }
 
 /*
- * 수정 모드 입력 칸은 모서리를 각지게 · 흰 바탕(사용자 지시 2026-12-07) — 글 입력 · 선택 · 지시문 칸 모두.
+ * 수정 모드 입력 칸은 모서리 2px · 흰 바탕(사용자 지시 2026-12-07) — 글 입력 · 선택 · 지시문 칸 모두.
  * DS 칸은 테두리 · 둥근 모서리 · 바탕이 입력을 감싼 상자에 있다. 잠긴 칸은 DS 의 흐린 바탕 그대로.
  */
 .inspection-standard-version-card.is-editing
   :is(div:has(> input:not([type='checkbox'], [type='radio'])), div:has(> textarea), [aria-haspopup]) {
-  border-radius: 0;
+  border-radius: 2px;
+}
+
+/* 검사 조건 칸 오류 — 테두리만 빨갛게, 문구는 표 위 알림 한 곳(사용자 지시 2026-12-07). */
+.inspection-standard-conditions-invalid > div {
+  border-color: var(--semantic-error);
+  box-shadow: inset 0 0 0 1px var(--semantic-error);
+}
+
+/* 검사 항목 제목 줄 오른쪽 「+ 항목」 — 목록 「+ 기준」과 같은 단추(사용자 지시 2026-12-07). */
+.inspection-standard-setting-add {
+  margin-left: auto;
+}
+
+/* 기본 정보 품목명 · 기준명 — 두 짝 폭 한 줄, 넘치면 말줄임(사용자 지시 2026-12-07). */
+.inspection-standard-plan-facts dd:has(> .inspection-standard-fact-oneline) {
+  min-width: 0;
 }
 
 .inspection-standard-version-card.is-editing

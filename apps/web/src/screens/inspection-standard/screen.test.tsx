@@ -2317,7 +2317,9 @@ describe('InspectionStandardScreen — 버전 상세와 샘플 비율 표기', (
 
     await user.click(await within(await versionPane()).findByRole('button', { name: '버전 2' }));
 
-    expect(await within(await openVersionForm()).findByLabelText('샘플 비율(%)')).toHaveValue(30);
+    expect(await within(await openVersionForm()).findByLabelText('합격 허용 불량 수')).toHaveValue(
+      0,
+    );
     expect(requestsTo(requests, VERSION_DETAIL_PATH)).toHaveLength(1);
   });
 
@@ -2338,19 +2340,17 @@ describe('InspectionStandardScreen — 버전 상세와 샘플 비율 표기', (
     expect(requestsTo(requests, VERSION_DETAIL_PATH)).toHaveLength(0);
   });
 
-  /*
-   * 단위를 라벨에 박지 않으면 30을 30개로 읽는다. 「비율이 아니라 개수」를 밝히던
-   * 보조 안내는 그 어긋남이 사라져 함께 없앴다(#201).
-   */
-  it('샘플 비율 라벨이 단위를 담고 옛 보조 안내가 남지 않는다', async () => {
+  /* 검사 방식 · 적용 기간 칸은 뺐다(사용자 지시 2026-12-07) — 수정 모드 검사 조건에는 AQL · 합격 허용 불량 수만. */
+  it('수정 모드 검사 조건에 검사 방식 · 샘플 · 적용 기간 칸이 없다', async () => {
     renderSelectedVersion();
 
     // 음성 단언은 짝 양성과 같은 시점에 잰다 — 폼이 도착한 뒤에 잰다.
-    expect(
-      await within(await openVersionForm()).findByLabelText('샘플 비율(%)'),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/비율\(%\)이 아니라/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/샘플 수량/)).not.toBeInTheDocument();
+    const form = await openVersionForm();
+    expect(within(form).getByLabelText('합격 허용 불량 수')).toBeInTheDocument();
+    expect(within(form).queryByLabelText('검사 방식')).not.toBeInTheDocument();
+    expect(within(form).queryByLabelText('샘플 비율(%)')).not.toBeInTheDocument();
+    expect(within(form).queryByLabelText(/샘플 수량/)).not.toBeInTheDocument();
+    expect(within(form).queryByText('적용 기간')).not.toBeInTheDocument();
   });
 
   it('0인 합격판정개수가 빈 칸으로 뭉개지지 않는다', async () => {
@@ -2389,7 +2389,7 @@ describe('InspectionStandardScreen — 버전 저장', () => {
     const { requests, user } = renderSelectedVersion([versionSaveRoute()]);
 
     const form = await openVersionForm();
-    fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '40' } });
+    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '2' } });
     await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     await screen.findByText('저장했습니다');
@@ -2401,7 +2401,7 @@ describe('InspectionStandardScreen — 버전 저장', () => {
     expect(put?.headers.get('If-Match')).toBe('"11"');
 
     const body = JSON.parse(put?.body ?? '{}') as Record<string, unknown>;
-    expect(body.samplingRatio).toBe(40);
+    expect(body.acceptanceNumber).toBe(2);
     expect('inspectionPlanId' in body).toBe(false);
     expect('planVersion' in body).toBe(false);
     expect('statusCode' in body).toBe(false);
@@ -2412,7 +2412,7 @@ describe('InspectionStandardScreen — 버전 저장', () => {
     const { user } = renderSelectedVersion([versionSaveRoute()]);
 
     const form = await openVersionForm();
-    fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '40' } });
+    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '2' } });
     await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     await screen.findByText('저장했습니다');
@@ -2421,14 +2421,14 @@ describe('InspectionStandardScreen — 버전 저장', () => {
   });
 
   /*
-   * 비율은 그대로 실린다 — 수량으로 환산하지 않는다. 비운 샘플 개수는 null 로 실려
-   * 비율과 함께 남지 않는다(omf-all-around#201 · 둘 중 하나만).
+   * 검사 방식 · 샘플 칸은 화면에서 뺐지만(사용자 지시 2026-12-07) 저장된 값은 그대로 실린다 — 비율은 비율대로, 빈 샘플 개수는 null
+   * (omf-all-around#201 · 둘 중 하나만).
    */
-  it('저장 본문에 비율이 입력값 그대로 실리고 비운 샘플 개수는 null 이다', async () => {
+  it('검사 방식 · 샘플 값은 화면에 없어도 저장된 값 그대로 실린다', async () => {
     const { requests, user } = renderSelectedVersion([versionSaveRoute()]);
 
     const form = await openVersionForm();
-    fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '30.5' } });
+    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '2' } });
     await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     await screen.findByText('저장했습니다');
@@ -2439,16 +2439,16 @@ describe('InspectionStandardScreen — 버전 저장', () => {
     const body = JSON.parse(put?.body ?? '{}') as Record<string, unknown>;
 
     // 음성 단언은 짝 양성과 같은 시점에 잰다 — 값이 실려 있음을 먼저 확인한다.
-    expect(body.samplingRatio).toBe(30.5);
+    expect(body.samplingMethodCode).toBe('PENDING');
+    expect(body.samplingRatio).toBe(30);
     expect(body.samplingQty).toBeNull();
   });
 
   /**
-   * ⭐ **계약의 `samplingRatio` 오류가 그 칸에 붙는다.** 글자가 화면 어딘가에 있는지만 재면
-   * `VERSION_FORM_FIELDS`의 이름이 어긋나 오류가 배너로 밀려도 통과한다. 접근 설명과
-   * `aria-invalid`를 함께 재서 서버 필드 이름 → 공용 분해 → 입력칸의 전선을 끝까지 문다.
+   * ⭐ **서버의 칸 오류는 표 밖 알림 한 곳에 뜨고, 그 칸은 빨간 테두리(`aria-invalid`)다**(사용자 지시 2026-12-07 「검사조건 표 내부에서
+   * 에러 메시지 띄우지 말고 바깥에」). 서버 필드 이름 → 공용 분해 → 칸 표시의 전선을 끝까지 문다.
    */
-  it('서버의 샘플 비율 필드 오류가 입력칸에 인라인으로 붙는다', async () => {
+  it('서버의 합격 허용 불량 수 필드 오류가 표 밖 알림에 뜨고 칸이 걸린다', async () => {
     const { user } = renderSelectedVersion([
       versionSaveRoute(() =>
         jsonResponse(
@@ -2456,9 +2456,9 @@ describe('InspectionStandardScreen — 버전 저장', () => {
             errors: [
               {
                 scope: 'field',
-                field: 'samplingRatio',
+                field: 'acceptanceNumber',
                 code: 'INVALID',
-                message: '합성 샘플 비율 서버 오류',
+                message: '합성 합격 수 서버 오류',
               },
             ],
           },
@@ -2468,35 +2468,37 @@ describe('InspectionStandardScreen — 버전 저장', () => {
     ]);
 
     const form = await openVersionForm();
-    const input = within(form).getByLabelText('샘플 비율(%)');
-    fireEvent.change(input, { target: { value: '40' } });
+    const input = within(form).getByLabelText('합격 허용 불량 수');
+    fireEvent.change(input, { target: { value: '2' } });
     await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
-    await screen.findByText('합성 샘플 비율 서버 오류');
-    expect(input).toHaveAccessibleDescription('합성 샘플 비율 서버 오류');
+    await screen.findByText('합성 합격 수 서버 오류');
     expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getAllByText('합성 샘플 비율 서버 오류')).toHaveLength(1);
+    expect(screen.getAllByText('합성 합격 수 서버 오류')).toHaveLength(1);
+    const table = form.querySelector<HTMLElement>('.inspection-standard-conditions');
+    expect(within(table!).queryByText('합성 합격 수 서버 오류')).not.toBeInTheDocument();
   });
 
   /*
-   * 두 칸의 하한 규칙이 서로 다르다 — 하나로 뭉뚱그리면 0이 잘못 막히거나 잘못 통과한다.
-   * 샘플 비율의 0은 **종전에는 통과였다**(수량 minimum: 0). #201 로 뒤집힌 자리다.
+   * 합격 허용 불량 수의 음수는 막힌다. 오류 문구는 표 안 칸 아래가 아니라 표 밖 알림에(사용자 지시 2026-12-07).
    * 불합격 판정 불량 수는 칸이 없다 — 합격 허용 불량 수 + 1 로 정해진다(사용자 지시 2026-11-30).
    */
-  it('샘플 비율 0은 막히고 합격판정개수 0은 막히지 않는다', async () => {
+  it('합격 허용 불량 수가 음수면 막히고, 문구는 표 밖에 뜬다', async () => {
     const { requests, user } = renderSelectedVersion([versionSaveRoute()]);
 
     const form = await openVersionForm();
     expect(within(form).queryByLabelText('불합격 판정 불량 수')).not.toBeInTheDocument();
-    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '0' } });
-    fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '0' } });
+    const input = within(form).getByLabelText('합격 허용 불량 수');
+    fireEvent.change(input, { target: { value: '-1' } });
     await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     expect(
-      await screen.findByText('샘플 비율(%)은 0보다 크고 100 이하인 값이어야 합니다.'),
+      await screen.findByText('합격 허용 불량 수는 0 이상의 숫자여야 합니다.'),
     ).toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    const table = form.querySelector<HTMLElement>('.inspection-standard-conditions');
     expect(
-      screen.queryByText('합격 허용 불량 수는 0 이상의 숫자여야 합니다.'),
+      within(table!).queryByText('합격 허용 불량 수는 0 이상의 숫자여야 합니다.'),
     ).not.toBeInTheDocument();
     expect(
       requests.filter(
@@ -2511,7 +2513,7 @@ describe('InspectionStandardScreen — 버전 저장', () => {
     ]);
 
     const form = await openVersionForm();
-    fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '40' } });
+    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '2' } });
     await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
     expect(
@@ -2567,7 +2569,9 @@ describe('InspectionStandardScreen — 상태 잠금', () => {
       versionDetailRoute({ ...inspectionPlanVersionFixtures[0]!, statusCode: 'IN_REVIEW' }),
     ]);
 
-    expect(await within(await openVersionForm()).findByLabelText('샘플 비율(%)')).toBeEnabled();
+    expect(
+      await within(await openVersionForm()).findByLabelText('합격 허용 불량 수'),
+    ).toBeEnabled();
   });
 });
 
@@ -2744,7 +2748,7 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
     renderSelectedVersion();
 
     const form = await openVersionForm();
-    fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '40' } });
+    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '2' } });
 
     expect(screen.queryByRole('button', { name: '확정' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '신규 버전 발행' })).not.toBeInTheDocument();
@@ -3123,164 +3127,132 @@ describe('InspectionStandardScreen — 검사 항목 조회', () => {
   });
 });
 
+/**
+ * 「+ 항목」으로 빈 줄을 더하고 그 줄 칸을 채운다 — 항목 창은 걷었다(사용자 지시 2026-12-07). `no` 는 새 줄의 표시 번호.
+ * 단위 선택지는 코드만(「EA」) 보인다.
+ */
+const addItemRow = async (
+  user: ReturnType<typeof userEvent.setup>,
+  no: number,
+  values: { code: string; name: string; method?: string },
+): Promise<void> => {
+  await user.click(screen.getByRole('button', { name: t.actions.addItemTarget }));
+  const cell = (field: string) => `${String(no)}번 항목 ${field}`;
+  await user.type(await screen.findByRole('textbox', { name: cell('코드') }), values.code);
+  await user.type(screen.getByRole('textbox', { name: cell('검사 항목') }), values.name);
+  await user.click(screen.getByRole('combobox', { name: cell('유형') }));
+  await user.click(screen.getByRole('option', { name: '수치' }));
+  await user.click(await screen.findByRole('combobox', { name: cell('단위') }));
+  await user.click(screen.getByRole('option', { name: 'EA' }));
+  if (values.method !== undefined) {
+    await user.click(screen.getByRole('combobox', { name: cell('방법') }));
+    await user.click(screen.getByRole('option', { name: values.method }));
+  }
+};
+
+const itemPuts = (requests: RecordedRequest[]) =>
+  requests.filter((request) => request.method === 'PUT' && request.url.pathname === ITEMS_PATH);
+
+/* 항목 창 대신 줄에서 모든 칸을 고친다(사용자 지시 2026-12-07). 고칠 칸은 [임시 저장]을 눌렀을 때 빨갛게 · 알림 한 줄. */
 describe('InspectionStandardScreen — 검사 항목 편집', () => {
   /* 순서 컬럼에 유일 제약이 있어 행 단위 저장이 성립하지 않는다. */
-  it('창에서 확인하면 표에만 반영되고 요청이 나가지 않는다', async () => {
+  it('「+ 항목」은 빈 줄을 더하고, 칸을 채워도 요청이 나가지 않는다', async () => {
     const { requests, user } = renderItems([itemsSaveRoute()]);
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
-    await user.click(screen.getByRole('button', { name: '항목 추가' }));
+    expect(screen.queryByRole('button', { name: '1번 항목 수정' })).not.toBeInTheDocument();
+    await addItemRow(user, 3, { code: 'SYN-ITEM-CODE-09', name: '합성 항목 Z' });
 
-    const dialogNode = await dialog();
-    await user.type(within(dialogNode).getByLabelText('항목코드'), 'SYN-ITEM-CODE-09');
-    await user.type(within(dialogNode).getByLabelText('항목명'), '합성 항목 Z');
-    expect(
-      within(dialogNode).getByRole('button', {
-        name: '확인하면 목록에 추가되고, 저장해야 반영됩니다.',
-      }),
-    ).toBeInTheDocument();
-
-    await user.click(within(dialogNode).getByRole('combobox', { name: '검사값 유형' }));
-    await user.click(screen.getByRole('option', { name: '수치' }));
-    // 수치를 고르면 같은 창에 단위 · 기준값 · 상하한 칸이 나온다 — 단위만 필수다(사용자 지시 2026-11-30).
-    await user.click(within(dialogNode).getByRole('combobox', { name: '검사 단위' }));
-    await user.click(screen.getByRole('option', { name: 'EA · 개' }));
-    await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
-
-    /* 수정 모드 표는 칸이 곧 입력이다(시안 B) — 새 줄의 항목명 칸에 값이 들어 있다. */
-    expect(await screen.findByDisplayValue('합성 항목 Z')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('합성 항목 Z')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(0);
   });
 
   /* 계약에 버전 내 유일 제약이 없다 — 막는 곳이 화면과 서버뿐이다. */
-  it('같은 항목코드를 두 행에 넣으면 확인이 막힌다', async () => {
-    const { user } = renderItems([itemsSaveRoute()]);
+  it('같은 항목코드를 두 행에 넣으면 임시 저장이 막히고 그 칸이 걸린다', async () => {
+    const { requests, user } = renderItems([itemsSaveRoute()]);
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
-    await user.click(screen.getByRole('button', { name: '항목 추가' }));
+    await addItemRow(user, 3, { code: 'SYN-ITEM-CODE-01', name: '합성 항목 Z' });
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
-    const dialogNode = await dialog();
-    await user.type(within(dialogNode).getByLabelText('항목코드'), 'SYN-ITEM-CODE-01');
-    await user.type(within(dialogNode).getByLabelText('항목명'), '합성 항목 Z');
-    await user.click(within(dialogNode).getByRole('combobox', { name: '검사값 유형' }));
-    await user.click(screen.getByRole('option', { name: '수치' }));
-    await user.click(within(dialogNode).getByRole('combobox', { name: '검사 단위' }));
-    await user.click(screen.getByRole('option', { name: 'EA · 개' }));
-    await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
-
-    expect(
-      await screen.findByText('같은 항목코드가 이 버전에 이미 있습니다. 다른 코드를 입력하세요.'),
-    ).toBeInTheDocument();
-    expect(confirmDialogs()).toHaveLength(1);
+    expect(await screen.findByText(t.editMode.invalid)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '3번 항목 코드' })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(itemPuts(requests)).toHaveLength(0);
   });
 
-  /* 수정할 때 자기 코드가 그대로여도 통과해야 한다. */
-  it('자기 자신을 수정할 때 코드가 그대로면 통과한다', async () => {
+  it('줄에서 항목명을 고치면 그 칸에 바로 들어간다', async () => {
     const { user } = renderItems([itemsSaveRoute()]);
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
-    await user.click(within(itemPane()).getByRole('button', { name: '1번 항목 수정' }));
+    await user.type(screen.getByRole('textbox', { name: '1번 항목 검사 항목' }), '-수정');
 
-    const dialogNode = await dialog();
-    await user.type(within(dialogNode).getByLabelText('항목명'), '-수정');
-    await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
-
-    expect(confirmDialogs()).toHaveLength(0);
     expect(screen.getByDisplayValue('합성 항목 A-수정')).toBeInTheDocument();
   });
 
-  it('상한이 하한보다 작으면 확인이 막힌다', async () => {
-    const { user } = renderItems([itemsSaveRoute()]);
+  it('상한이 하한보다 작아지면 임시 저장이 막힌다', async () => {
+    const { requests, user } = renderItems([itemsSaveRoute()]);
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
-    await user.click(within(itemPane()).getByRole('button', { name: '1번 항목 수정' }));
+    /* 기준값 10 · 하한 9 — 공차 +를 -5 로 두면 상한이 5 가 된다. */
+    fireEvent.change(screen.getByRole('textbox', { name: '1번 항목 공차 +' }), {
+      target: { value: '-5' },
+    });
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
 
-    const dialogNode = await dialog();
-    fireEvent.change(within(dialogNode).getByLabelText('상한값'), { target: { value: '1' } });
-    await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
+    expect(await screen.findByText(t.editMode.invalid)).toBeInTheDocument();
+    expect(itemPuts(requests)).toHaveLength(0);
+  });
 
-    expect(await screen.findAllByText('상한값은 하한값과 같거나 그보다 커야 합니다.')).toHaveLength(
-      2,
+  it('측정 횟수가 0이면 임시 저장이 막힌다', async () => {
+    const { requests, user } = renderItems([itemsSaveRoute()]);
+
+    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
+    await startEditing();
+    fireEvent.change(screen.getByRole('textbox', { name: '1번 항목 측정' }), {
+      target: { value: '0' },
+    });
+    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
+
+    expect(await screen.findByText(t.editMode.invalid)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '1번 항목 측정' })).toHaveAttribute(
+      'aria-invalid',
+      'true',
     );
-    expect(confirmDialogs()).toHaveLength(1);
+    expect(itemPuts(requests)).toHaveLength(0);
   });
 
-  /* 뒤바뀜 오류는 두 칸에 함께 걸린다 — 하한만 고쳐도 상한 칸의 오류가 남지 않아야 한다. */
-  it('하한을 고치면 상한 칸의 뒤바뀜 오류도 걷힌다', async () => {
+  /* 수치가 아닌 유형으로 바꾸면 단위 · 기준값 · 한계를 비운다(종전 항목 창과 같은 규칙). */
+  it('유형을 불리언으로 바꾸면 그 줄의 규격 · 단위 칸이 사라진다', async () => {
     const { user } = renderItems([itemsSaveRoute()]);
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
-    await user.click(within(itemPane()).getByRole('button', { name: '1번 항목 수정' }));
+    await user.click(screen.getByRole('combobox', { name: '1번 항목 유형' }));
+    await user.click(screen.getByRole('option', { name: '불리언' }));
 
-    const dialogNode = await dialog();
-    fireEvent.change(within(dialogNode).getByLabelText('상한값'), { target: { value: '1' } });
-    await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
-    await screen.findAllByText('상한값은 하한값과 같거나 그보다 커야 합니다.');
-
-    fireEvent.change(within(dialogNode).getByLabelText('하한값'), { target: { value: '0' } });
-
-    expect(
-      screen.queryByText('상한값은 하한값과 같거나 그보다 커야 합니다.'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: '1번 항목 기준값' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: '1번 항목 단위' })).not.toBeInTheDocument();
   });
 
-  it('측정 횟수가 0이면 확인이 막힌다', async () => {
+  it('[취소]하면 더한 줄이 사라진다', async () => {
     const { user } = renderItems([itemsSaveRoute()]);
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
-    await user.click(within(itemPane()).getByRole('button', { name: '1번 항목 수정' }));
-
-    const dialogNode = await dialog();
-    fireEvent.change(within(dialogNode).getByLabelText('측정 횟수'), { target: { value: '0' } });
-    await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
-
-    expect(await screen.findByText('측정 횟수는 1 이상의 정수여야 합니다.')).toBeInTheDocument();
-    expect(confirmDialogs()).toHaveLength(1);
-  });
-
-  /* 계약 A-9 ⓑ — 경고 등급이다. 화면이 막으면 서버가 허용한 값을 넣을 방법이 없어진다. */
-  it('목표값이 범위 밖이면 경고가 뜨지만 확인은 막히지 않는다', async () => {
-    const { user } = renderItems([itemsSaveRoute()]);
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-    await startEditing();
-    await user.click(within(itemPane()).getByRole('button', { name: '1번 항목 수정' }));
-
-    const dialogNode = await dialog();
-    fireEvent.change(within(dialogNode).getByLabelText('기준값'), { target: { value: '99' } });
-
-    expect(
-      await within(dialogNode).findByText(
-        '기준값이 하한값~상한값 밖입니다. 의도한 값인지 확인하세요.',
-      ),
-    ).toBeInTheDocument();
-
-    await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
-
-    expect(confirmDialogs()).toHaveLength(0);
-  });
-
-  /* 창을 열 때만 붙인다 — 닫힌 창을 남기면 지난 편집 값이 그대로 살아 있다. */
-  it('창을 닫았다 다시 열면 지난 편집 값이 남지 않는다', async () => {
-    const { user } = renderItems([itemsSaveRoute()]);
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-    await startEditing();
-    await user.click(screen.getByRole('button', { name: '항목 추가' }));
-
-    await user.type(within(await dialog()).getByLabelText('항목코드'), 'SYN-BUFFER');
-    await user.click(within(await dialog()).getByRole('button', { name: '취소' }));
+    await addItemRow(user, 3, { code: 'SYN-BUFFER', name: '버릴 항목' });
+    await user.click(screen.getAllByRole('button', { name: '취소' })[0]!);
 
     await startEditing();
-    await user.click(screen.getByRole('button', { name: '항목 추가' }));
-
-    expect(within(await dialog()).getByLabelText('항목코드')).toHaveValue('');
+    expect(screen.queryByDisplayValue('SYN-BUFFER')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: '3번 항목 코드' })).not.toBeInTheDocument();
   });
 });
 
@@ -3290,18 +3262,9 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
 
-    // 새 행을 하나 더한 뒤 순서를 바꿔 저장한다.
+    // 새 행을 하나 더해 저장한다.
     await startEditing();
-    await user.click(screen.getByRole('button', { name: '항목 추가' }));
-    const dialogNode = await dialog();
-    await user.type(within(dialogNode).getByLabelText('항목코드'), 'SYN-ITEM-CODE-09');
-    await user.type(within(dialogNode).getByLabelText('항목명'), '합성 항목 Z');
-    await user.click(within(dialogNode).getByRole('combobox', { name: '검사값 유형' }));
-    await user.click(screen.getByRole('option', { name: '수치' }));
-    // 수치를 고르면 같은 창에 단위 · 기준값 · 상하한 칸이 나온다 — 단위만 필수다(사용자 지시 2026-11-30).
-    await user.click(within(dialogNode).getByRole('combobox', { name: '검사 단위' }));
-    await user.click(screen.getByRole('option', { name: 'EA · 개' }));
-    await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
+    await addItemRow(user, 3, { code: 'SYN-ITEM-CODE-09', name: '합성 항목 Z' });
 
     await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
     await screen.findByText('저장했습니다');
@@ -3332,23 +3295,13 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
-    await user.click(screen.getByRole('button', { name: '항목 추가' }));
-    const dialogNode = await dialog();
-    await user.type(within(dialogNode).getByLabelText('항목코드'), 'SYN-ITEM-CODE-09');
-    await user.type(within(dialogNode).getByLabelText('항목명'), '합성 항목 Z');
-
-    await user.click(within(dialogNode).getByRole('combobox', { name: '검사값 유형' }));
+    await user.click(screen.getByRole('combobox', { name: '1번 항목 유형' }));
     for (const name of ['수치', '텍스트', '불리언']) {
       expect(screen.getByRole('option', { name })).toBeInTheDocument();
     }
     expect(screen.getAllByRole('option')).toHaveLength(3);
-    await user.click(screen.getByRole('option', { name: '수치' }));
-    // 수치를 고르면 같은 창에 단위 · 기준값 · 상하한 칸이 나온다 — 단위만 필수다(사용자 지시 2026-11-30).
-    await user.click(within(dialogNode).getByRole('combobox', { name: '검사 단위' }));
-    await user.click(screen.getByRole('option', { name: 'EA · 개' }));
-    await user.click(within(dialogNode).getByRole('combobox', { name: '검사 방법' }));
-    await user.click(screen.getByRole('option', { name: '측정' }));
-    await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
+    await user.keyboard('{Escape}');
+    await addItemRow(user, 3, { code: 'SYN-ITEM-CODE-09', name: '합성 항목 Z', method: '측정' });
 
     await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
     await screen.findByText('저장했습니다');
@@ -3401,15 +3354,17 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
   });
 
   /* 이동은 초안만 바꾼다 — 순서 컬럼에 유일 제약이 있어 행 단위 저장이 성립하지 않는다. */
-  /* 순서 이동 · 자세히는 시안 B 에서 뺐다가 되살렸다(사용자 지시 2026-12-07). 이동은 초안만 바꾼다. */
-  it('수정 모드에서 순서를 바꿔도 서버 요청이 나가지 않고, 줄 끝에 자세히 · 삭제가 있다', async () => {
+  /* 순서 이동은 시안 B 에서 뺐다가 되살렸다. 「자세히」 항목 창은 걷었다(사용자 지시 2026-12-07). 이동은 초안만 바꾼다. */
+  it('수정 모드에서 순서를 바꿔도 서버 요청이 나가지 않고, 줄 끝에 삭제만 있다', async () => {
     const { requests, user } = renderItems([itemsSaveRoute()]);
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
 
     expect(within(itemPane()).getByRole('button', { name: '1번 항목 삭제' })).toBeInTheDocument();
-    expect(within(itemPane()).getByRole('button', { name: '1번 항목 수정' })).toBeInTheDocument();
+    expect(
+      within(itemPane()).queryByRole('button', { name: '1번 항목 수정' }),
+    ).not.toBeInTheDocument();
     const moveButtons = within(itemPane()).getAllByRole('button', { name: /아래로|위로/ });
     await user.click(moveButtons[0]!);
 
@@ -3469,8 +3424,8 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
     await user.click(within(itemPane()).getByRole('button', { name: '2번 항목 삭제' }));
-    fireEvent.change(within(await openVersionForm()).getByLabelText('샘플 비율(%)'), {
-      target: { value: '40' },
+    fireEvent.change(within(await openVersionForm()).getByLabelText('합격 허용 불량 수'), {
+      target: { value: '2' },
     });
     expect(screen.getByText(t.editMode.changed(2))).toBeInTheDocument();
 
@@ -3495,7 +3450,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
 
     /* 잠긴 버전에는 누를 수 없는 추가 · 수정 단추와 표 위 안내 줄을 두지 않는다(#196). */
-    expect(screen.queryByRole('button', { name: '항목 추가' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.actions.addItemTarget })).not.toBeInTheDocument();
     expect(
       within(itemPane()).queryByRole('button', { name: '1번 항목 수정' }),
     ).not.toBeInTheDocument();
@@ -3519,16 +3474,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     ).toBeInTheDocument();
 
     await startEditing();
-    await user.click(screen.getByRole('button', { name: '항목 추가' }));
-    const dialogNode = await dialog();
-    await user.type(within(dialogNode).getByLabelText('항목코드'), 'SYN-ITEM-CODE-09');
-    await user.type(within(dialogNode).getByLabelText('항목명'), '합성 항목 Z');
-    await user.click(within(dialogNode).getByRole('combobox', { name: '검사값 유형' }));
-    await user.click(screen.getByRole('option', { name: '수치' }));
-    // 수치를 고르면 같은 창에 단위 · 기준값 · 상하한 칸이 나온다 — 단위만 필수다(사용자 지시 2026-11-30).
-    await user.click(within(dialogNode).getByRole('combobox', { name: '검사 단위' }));
-    await user.click(screen.getByRole('option', { name: 'EA · 개' }));
-    await user.click(within(dialogNode).getByRole('button', { name: '확인' }));
+    await addItemRow(user, 1, { code: 'SYN-ITEM-CODE-09', name: '합성 항목 Z' });
 
     expect(await screen.findByDisplayValue('합성 항목 Z')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '확정' })).not.toBeInTheDocument();
@@ -3662,7 +3608,7 @@ describe('InspectionStandardScreen — 선택을 옮기면 폼 편집도 비운�
     );
 
     const form = await openVersionForm();
-    fireEvent.change(within(form).getByLabelText('샘플 비율(%)'), { target: { value: '40' } });
+    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '2' } });
 
     await user.click(screen.getByRole('button', { name: /, 합성 검사기준 B$/ }));
     /* 임시 저장하지 않은 편집이 있으면 먼저 묻는다(#227) — 버리고 옮긴다. */
@@ -3963,7 +3909,8 @@ describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
   });
 
   /* 버전 · 상태는 카드 머리 줄로, 나머지는 「버전 설정」 묶음으로(사용자 시안 · #258). 검사 주기는 걷었다(#263). */
-  it('버전 설정은 검사 방식 · 합격 · 불합격 · AQL · 적용 기간 순서고, 버전 · 상태는 머리 줄에 있다', async () => {
+  /* 검사 방식 칸은 뺐다(사용자 지시 2026-12-07) — 합격 · 불합격 · AQL 만. */
+  it('버전 설정은 합격 · 불합격 · AQL 순서고, 버전 · 상태는 머리 줄에 있다', async () => {
     renderSelectedVersion();
     await awaitVersionForm();
 
@@ -3972,7 +3919,6 @@ describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
     /* 검사 조건 표(시안 B) — 적용 기간은 버전 띠로 옮겼다. */
     const grid = document.querySelector('.inspection-standard-conditions');
     expect(Array.from(grid?.querySelectorAll('dt') ?? []).map((dt) => dt.textContent)).toEqual([
-      t.versionSection.sampling,
       t.fields.acceptanceNumber,
       t.fields.rejectionNumber,
       t.fields.aqlValue,

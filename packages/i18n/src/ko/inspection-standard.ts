@@ -40,6 +40,8 @@ export const inspectionStandard = {
     discard: '작성 취소',
     compareVersions: '버전 비교',
     addItem: '항목 추가',
+    /** 검사 항목 표 제목 줄 오른쪽 「+ 항목」 — 목록 「+ 기준」과 같은 단추(사용자 지시 2026-12-07). */
+    addItemTarget: '항목',
     /*
      * 행 안의 아이콘 버튼은 보이는 글자가 없어 접근 이름이 곧 이름이다.
      * 표시 번호를 함께 넣어야 「수정」이 행마다 되풀이되지 않는다.
@@ -441,7 +443,12 @@ export const inspectionStandard = {
     count: '측정',
     judgmentAuto: '자동',
     judgmentManual: '수동',
-    details: '자세히 — 코드 · 유형 · 단위 · 방법 · 장비',
+    code: '코드',
+    dataType: '유형',
+    uom: '단위',
+    method: '방법',
+    equipment: '장비',
+    required: '필수',
     no: 'No',
     item: '검사 항목',
     lower: '하한',
