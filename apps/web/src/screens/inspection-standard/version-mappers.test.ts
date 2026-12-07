@@ -21,6 +21,7 @@ const filled: VersionFormValues = {
   acceptanceNumber: '0',
   rejectionNumber: '2',
   guideText: '장갑 착용',
+  inspectionMethodText: null,
 };
 
 describe('versionToFormValues', () => {
@@ -36,6 +37,7 @@ describe('versionToFormValues', () => {
       acceptanceNumber: '0',
       rejectionNumber: '2',
       guideText: '',
+      inspectionMethodText: '',
     });
   });
 
@@ -70,10 +72,13 @@ describe('versionToFormValues', () => {
 describe('emptyVersionFormValues', () => {
   /* 검사 방식은 전수검사(사용자 지시 · #208)로 시작한다. 적용 시작일은 서버가 정해 비워 둔다(서버 #1179). */
   it('검사 방식은 전수검사, 합격 허용 불량 수는 0, 나머지 칸은 빈 폼을 만든다', () => {
-    const { samplingMethodCode, acceptanceNumber, ...rest } = emptyVersionFormValues();
+    const { samplingMethodCode, acceptanceNumber, inspectionMethodText, ...rest } =
+      emptyVersionFormValues();
 
     expect(samplingMethodCode).toBe('FULL_INSPECTION');
     expect(acceptanceNumber).toBe('0');
+    /* 첫 버전 등록 창에는 검사 방법 칸이 없다 — null 이면 본문에서 빠진다(#1265 이전 서버에도 그대로). */
+    expect(inspectionMethodText).toBeNull();
     expect(Object.values(rest).every((value) => value === '')).toBe(true);
   });
 });
@@ -91,6 +96,18 @@ describe('toVersionUpdate', () => {
       rejectionNumber: 1,
       guideText: '장갑 착용',
     });
+  });
+
+  /* 검사 방법 글(#1265) — 앞뒤 공백을 걷고 비우면 null, 서버가 아직 안 싣는 칸(null)은 본문에서 뺀다. */
+  it('검사 방법 글은 걷어 싣고, 칸이 없으면 싣지 않는다', () => {
+    expect(
+      toVersionUpdate({ ...filled, inspectionMethodText: ' Kiểm tra bằng mắt ' })
+        .inspectionMethodText,
+    ).toBe('Kiểm tra bằng mắt');
+    expect(
+      toVersionUpdate({ ...filled, inspectionMethodText: '  ' }).inspectionMethodText,
+    ).toBeNull();
+    expect('inspectionMethodText' in toVersionUpdate(filled)).toBe(false);
   });
 
   it('합격 허용 불량 수가 비면 불합격 판정 불량 수도 비운다', () => {

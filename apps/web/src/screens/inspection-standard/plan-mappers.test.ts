@@ -18,6 +18,7 @@ const filled: PlanFormValues = {
   processId: '9001',
   routingId: '7003',
   defaultSkip: false,
+  rohsFlag: null,
 };
 
 describe('planToFormValues', () => {
@@ -30,6 +31,7 @@ describe('planToFormValues', () => {
       processId: '9001',
       routingId: '7003',
       defaultSkip: true,
+      rohsFlag: true,
     });
   });
 
@@ -53,6 +55,7 @@ describe('emptyPlanFormValues', () => {
       processId: '',
       routingId: '',
       defaultSkip: false,
+      rohsFlag: null,
     });
   });
 });
@@ -68,6 +71,12 @@ describe('toPlanUpdate', () => {
       routingId: 7003,
       defaultSkip: false,
     });
+  });
+
+  /* RoHS(#1265) — 서버가 실은 값이면 그대로 보내고, 서버가 아직 안 싣는 칸(null)은 본문에서 뺀다. */
+  it('RoHS 는 값이 있을 때만 싣는다', () => {
+    expect(toPlanUpdate({ ...filled, rohsFlag: false }).rohsFlag).toBe(false);
+    expect('rohsFlag' in toPlanUpdate(filled)).toBe(false);
   });
 
   /* #212 — 기본 생략은 검사 유형 공통이다. 옛 칸(`pqcSkipAllowed`)은 보내지 않는다 — 서버가 같은 값을 채운다. */
