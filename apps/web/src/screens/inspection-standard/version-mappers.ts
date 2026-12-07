@@ -31,6 +31,9 @@ export const versionToFormValues = (version: InspectionPlanVersion): VersionForm
   acceptanceNumber: optionalNumberToText(version.acceptanceNumber),
   rejectionNumber: optionalNumberToText(version.rejectionNumber),
   guideText: version.guideText ?? '',
+  /* 마이그레이션 전 서버는 싣지 않는다(undefined) — null 로 두고 칸 · 본문에서 뺀다(#1265). */
+  inspectionMethodText:
+    version.inspectionMethodText === undefined ? null : (version.inspectionMethodText ?? ''),
 });
 
 export const emptyVersionFormValues = (): VersionFormValues => ({
@@ -47,6 +50,8 @@ export const emptyVersionFormValues = (): VersionFormValues => ({
   acceptanceNumber: '0',
   rejectionNumber: '',
   guideText: '',
+  /* 첫 버전 등록 창에는 이 칸이 없다 — null 이면 본문에서 빠져 마이그레이션 전 서버에도 그대로 간다. */
+  inspectionMethodText: null,
 });
 
 /**
@@ -74,11 +79,12 @@ export const toVersionUpdate = (values: VersionFormValues): InspectionPlanVersio
   samplingQty:
     values.samplingMethodCode === FULL_INSPECTION ? null : optionalTextToNumber(values.samplingQty),
   aqlValue: optionalTextToNumber(values.aqlValue),
-  /* AQL 샘플링이면 수준을 싣고 판정 수는 싣지 않는다 — 표가 LOT 수량으로 정한다(omf-all-around#264). */
-  aqlInspectionLevelCode:
-    values.samplingMethodCode === AQL_SAMPLING
-      ? (optionalText(values.aqlInspectionLevelCode) as AqlInspectionLevelCode)
-      : null,
+  /*
+   * 수준은 방식과 상관없이 싣는다 — 고객 기준서가 「AQL GII 0.4 · n=8, C=0」처럼 고정 시료 수와 함께 적는다(사용자 결정 2026-12-07).
+   * 서버는 비AQL 방식의 수준 · 값을 참고값으로 저장하고 판정에는 쓰지 않는다(서버 세션 회신 2026-12-07). AQL 샘플링이면 판정 수는
+   * 싣지 않는다 — 표가 LOT 수량으로 정한다(omf-all-around#264).
+   */
+  aqlInspectionLevelCode: optionalText(values.aqlInspectionLevelCode) as AqlInspectionLevelCode,
   acceptanceNumber:
     values.samplingMethodCode === AQL_SAMPLING
       ? null
@@ -95,6 +101,9 @@ export const toVersionUpdate = (values: VersionFormValues): InspectionPlanVersio
   /* 검사 주기 · 주기 값 · 주기 단위는 싣지 않는다 — 기록용이라 입력을 걷었고, 빼면 서버가 그대로 둔다(#263). */
   /* 검사 지시문(#252 · 한 칸 #261) — 비우면 null 로 지운다. 앞뒤 공백은 서버가 걷는다. */
   guideText: optionalText(values.guideText.trim()),
+  ...(values.inspectionMethodText === null
+    ? {}
+    : { inspectionMethodText: optionalText(values.inspectionMethodText.trim()) }),
 });
 
 /**

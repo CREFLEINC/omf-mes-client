@@ -1,9 +1,10 @@
 import { EmptyState, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { selectableLookupOptions } from '../../patterns/lookup-display';
+import { Segmented } from '../../patterns/segmented';
 import { plantToday } from '../../patterns/plant-time';
 import { PaneSplitter, useFitToViewport, usePaneSplit } from '../../patterns/po-board';
 import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
@@ -17,11 +18,11 @@ import {
   type InspectionInsightFilters,
   type InspectionResultSort,
 } from './filters';
-import { InsightTabs } from './insight-tabs';
+import { DefectAnalysis } from './defect-analysis';
+import { CalibrationNotice } from './summary-panels';
 import type { InspectionLookup } from './lookups';
-import { ResultDetailDialog } from './result-detail-dialog';
+import { ResultDetail } from './result-detail';
 import { ResultOverview } from './result-overview';
-import { SUMMARY_ALL } from './summary-panels';
 
 const t = messages.inspectionResultInsights;
 const hubText = messages.common.inspectionHub;
@@ -74,6 +75,12 @@ const withFilters = (
   return next;
 };
 
+/** 「보기」 — 검사 결과(목록 · 상세, 기본) | 불량 분석. 주소 `view=analysis` 로 남긴다. */
+type View = 'results' | 'analysis';
+const VIEWS: readonly View[] = ['results', 'analysis'];
+const readView = (params: URLSearchParams): View =>
+  params.get('view') === 'analysis' ? 'analysis' : 'results';
+
 const selectedResult = (params: URLSearchParams): number | null => {
   const raw = params.get('selected');
   if (raw === null || !/^\d+$/.test(raw)) return null;
@@ -94,9 +101,9 @@ export const InspectionResultInsightsScreen = ({
     setSearchParams((current) => withFilters(current, todayFilters()), { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 열 때 한 번만 채운다.
   }, []);
-  /* 검사 실적 요약 | 불량 분석 배치 — 검사 조회·판정과 같은 좌우 · 상하 고름과 막대(사용자 지시 · #217). */
+  /* 검사 결과 목록 | 상세 배치 — 검사 조회·판정과 같은 좌우 · 상하 고름과 막대(사용자 2026-12-07 개편 안 A). */
   const { splitRef, aboveRef } = useFitToViewport();
-  const split = usePaneSplit('omf-mes:inspection-results:split', 0.55);
+  const split = usePaneSplit('omf-mes:inspection-results:split:v2', 0.6);
   const layout = useSplitOrientation('omf-mes:inspection-results:split-orientation');
   /* 요약 제목 줄 오른쪽 끝 [좌우 | 상하] [목록 접기 | 상세 접기](사용자 지시 2026-12-04 — 다른 목록 · 상세 화면과 같다). */
   const listCollapse = {
@@ -120,15 +127,6 @@ export const InspectionResultInsightsScreen = ({
   const filters = filterState.filters;
   const queriesEnabled = filterState.kind === 'VALID';
   const insightsReady = queriesEnabled && filters.from !== '' && filters.to !== '';
-  /*
-   * 요약의 유형 탭(전체 · 수입 · 공정 · 출하)을 불량 분석도 따른다 — 수입을 고르면 수입검사 불량률 추이 · 불량 분포
-   * (사용자 2026-11-02). 조회 조건에서 유형을 하나 골랐으면 탭 없이 그 유형이다.
-   */
-  const [summaryType, setSummaryType] = useState(SUMMARY_ALL);
-  const analysisFilters =
-    filters.inspectionTypeCode !== '' || summaryType === SUMMARY_ALL
-      ? filters
-      : { ...filters, inspectionTypeCode: summaryType };
   const options = {
     /* 검사 유형 이름은 화면 안 다른 자리와 같은 말 — 「IQC (수입검사)」(사용자 2026-10-30). 모르는 코드는 기준정보 이름 그대로. */
     inspectionType: selectableLookupOptions(lookups.inspectionType, filters.inspectionTypeCode).map(
@@ -154,104 +152,146 @@ export const InspectionResultInsightsScreen = ({
     });
   };
 
+  const view = readView(searchParams);
+  /* 보기 칸은 조회 상자 맨 앞 — 폐기 품의 · 생산 창고 보충의 보기 단추와 같은 모양(사용자 2026-12-07 개편 안 A). */
+  const viewSwitch = (
+    <div className="field-cell replenishment-view-switch">
+      <span className="field-label" aria-hidden="true">
+        {t.filter.viewLabel}
+      </span>
+      <Segmented
+        label={t.filter.viewsLabel}
+        options={VIEWS.map((value) => ({ value, label: t.filter.views[value] }))}
+        value={view}
+        onChange={(next) => update('view', next === 'analysis' ? 'analysis' : null)}
+      />
+    </div>
+  );
+
   return (
     <section className="inspection-results-workspace" aria-label={t.title}>
       <section ref={aboveRef} className="pane inspection-results-pane" aria-label={t.filter.pane}>
         <InspectionInsightFilterBar
           appliedFilters={filters}
           options={options}
+          viewSwitch={viewSwitch}
           onSearch={(next) => setSearchParams((current) => withFilters(current, next))}
           defaults={todayFilters()}
           onReset={() => setSearchParams((current) => withFilters(current, todayFilters()))}
         />
       </section>
-      <div
-        ref={splitRef}
-        className={`po-board-split inspection-split inspection-results-split${layout.orientation === 'column' ? ' is-stacked' : ''}`}
-        style={{ ...split.style, ...layout.style }}
-        data-left-collapsed={split.collapsed ? 'true' : undefined}
-      >
-        <ResultOverview
-          collapse={listCollapse}
-          filters={filters}
-          queriesEnabled={queriesEnabled}
-          validationPending={filterState.kind === 'PENDING'}
-          sort={sort}
-          page={page}
-          labels={{ item: lookups.item, judgment: lookups.judgment }}
-          onSortChange={(next: InspectionResultSort) => {
-            setSearchParams((current) => {
-              const params = new URLSearchParams(current);
-              params.set('sort', next);
-              params.delete('page');
-              params.delete('selected');
-              return params;
-            });
-          }}
-          onPageChange={(next) => update('page', String(next))}
-          pageSize={pageSize}
-          onPageSizeChange={(size) =>
-            setSearchParams((current) => {
-              const params = new URLSearchParams(current);
-              params.set('size', String(size));
-              params.delete('page');
-              params.delete('selected');
-              return params;
-            })
-          }
-          selectedId={selected}
-          scrollX={layout.orientation === 'row'}
-          onSelectResult={(id) => update('selected', String(id), false)}
-          onViewExpiredCalibration={() =>
-            setSearchParams((current) =>
-              withFilters(current, { ...filters, calibrationExpired: 'only' }),
-            )
-          }
-          summaryType={summaryType}
-          onSummaryTypeChange={setSummaryType}
-        />
-        <PaneSplitter
-          label={hubText.splitter}
-          ratio={split.ratio}
-          onChange={split.commit}
-          onReset={split.reset}
-          collapse={listCollapse}
-        />
-        {layout.orientation === 'column' && (
-          <PaneHeightSplitter
-            label={hubText.heightSplitter}
-            height={layout.listHeight}
-            onChange={layout.changeListHeight}
-            onReset={layout.resetListHeight}
-            collapse={listCollapse}
-          />
-        )}
-        <section
-          className={`pane inspection-results-pane inspection-results-insights-pane${insightsReady ? '' : ' inspection-results-insights-pane-empty'}`}
-          aria-label={t.tabs.pane}
-        >
-          <h2 className="pane-title">{t.tabs.paneTitle}</h2>
-          <InsightTabs
-            filters={analysisFilters}
-            sourceAxisCode={analysisFilters.inspectionTypeCode}
-            queriesEnabled={queriesEnabled}
-          />
-          {/* 조회 전에는 탭 아래 빈 자리에 안내 — 아이콘 + 한 줄(사용자 시안 · omf-all-around#217). */}
-          {!insightsReady && (
+      {view === 'analysis' ? (
+        insightsReady ? (
+          <>
+            {/* 추이는 검교정 만료 장비 측정도 센다 — 섞였으면 목록 보기와 같은 알림 한 줄. */}
+            {filters.calibrationExpired === '' && filters.lotNo.trim() === '' && (
+              <CalibrationNotice
+                filters={filters}
+                queriesEnabled={queriesEnabled}
+                onViewExpiredCalibration={() =>
+                  setSearchParams((current) =>
+                    withFilters(current, { ...filters, calibrationExpired: 'only' }),
+                  )
+                }
+              />
+            )}
+            <DefectAnalysis filters={filters} queriesEnabled={queriesEnabled} />
+          </>
+        ) : (
+          /* 기간 없이(LOT 만으로) 조회하면 집계를 하지 않는다 — 아이콘 + 한 줄(사용자 시안 · omf-all-around#217). */
+          <section className="pane inspection-results-pane inspection-results-empty-pane">
             <EmptyState
               size="sm"
               icon={<Icon name="bar_chart" size={32} />}
-              title={t.tabs.notReady}
+              title={queriesEnabled ? t.tabs.needsPeriod : t.tabs.notReady}
+            />
+          </section>
+        )
+      ) : (
+        <div
+          ref={splitRef}
+          className={`po-board-split inspection-split inspection-results-split${layout.orientation === 'column' ? ' is-stacked' : ''}`}
+          style={{ ...split.style, ...layout.style }}
+          data-left-collapsed={split.collapsed ? 'true' : undefined}
+        >
+          <ResultOverview
+            collapse={listCollapse}
+            filters={filters}
+            queriesEnabled={queriesEnabled}
+            validationPending={filterState.kind === 'PENDING'}
+            sort={sort}
+            page={page}
+            labels={{ item: lookups.item, judgment: lookups.judgment }}
+            onSortChange={(next: InspectionResultSort) => {
+              setSearchParams((current) => {
+                const params = new URLSearchParams(current);
+                params.set('sort', next);
+                params.delete('page');
+                params.delete('selected');
+                return params;
+              });
+            }}
+            onPageChange={(next) => update('page', String(next))}
+            pageSize={pageSize}
+            onPageSizeChange={(size) =>
+              setSearchParams((current) => {
+                const params = new URLSearchParams(current);
+                params.set('size', String(size));
+                params.delete('page');
+                params.delete('selected');
+                return params;
+              })
+            }
+            selectedId={selected}
+            scrollX={layout.orientation === 'row'}
+            onSelectResult={(id) => update('selected', String(id), false)}
+            onViewExpiredCalibration={() =>
+              setSearchParams((current) =>
+                withFilters(current, { ...filters, calibrationExpired: 'only' }),
+              )
+            }
+          />
+          <PaneSplitter
+            label={hubText.splitter}
+            ratio={split.ratio}
+            onChange={split.commit}
+            onReset={split.reset}
+            collapse={listCollapse}
+          />
+          {layout.orientation === 'column' && (
+            <PaneHeightSplitter
+              label={hubText.heightSplitter}
+              height={layout.listHeight}
+              onChange={layout.changeListHeight}
+              onReset={layout.resetListHeight}
+              collapse={listCollapse}
             />
           )}
-        </section>
-      </div>
-      {queriesEnabled && selected !== null && (
-        <ResultDetailDialog
-          inspectionResultId={selected}
-          labels={{ item: lookups.item, judgment: lookups.judgment }}
-          onClose={() => update('selected', null, false)}
-        />
+          {/* 오른쪽 상세 — 고르기 전에는 안내(검사 조회·판정과 같은 모양). 종전 팝업을 이 자리로 옮겼다. */}
+          <section
+            className="pane inspection-results-pane inspection-results-detail-pane"
+            aria-label={t.overview.detailPane}
+          >
+            {queriesEnabled && selected !== null ? (
+              <ResultDetail
+                key={selected}
+                inspectionResultId={selected}
+                labels={{ item: lookups.item, judgment: lookups.judgment }}
+              />
+            ) : (
+              <EmptyState
+                size="sm"
+                icon={
+                  <span className="inspection-standard-empty-icon">
+                    <Icon name="layers" size={20} />
+                  </span>
+                }
+                title={t.overview.pickResult}
+                description={t.overview.pickResultHint}
+              />
+            )}
+          </section>
+        </div>
       )}
     </section>
   );

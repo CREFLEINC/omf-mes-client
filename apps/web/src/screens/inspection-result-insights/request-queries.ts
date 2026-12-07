@@ -79,9 +79,18 @@ export const toInspectionSummaryQuery = (
   filters: InspectionInsightFilters,
 ): InspectionSummaryQuery | null => toCommonQuery(filters);
 
+/**
+ * 불량률 추이 — 판정 조건은 싣지 않는다. 판정으로 거르면 불량률이 늘 100%(불합격) · 0%(합격)가 되고, 옆 불량 분포(판정 조건이
+ * 없다)와 모집단이 갈린다(사용자 2026-12-07 판정 칸을 조회 줄에 꺼낸 뒤).
+ */
 export const toDefectRateTrendQuery = (
   filters: InspectionInsightFilters,
-): DefectRateTrendQuery | null => toCommonQuery(filters);
+): DefectRateTrendQuery | null => {
+  const query = toCommonQuery(filters);
+  if (query === null) return null;
+  delete query.overallJudgmentCode;
+  return query;
+};
 
 /**
  * 목록 질의. ⭐ LOT 번호가 있으면(omf-all-around#85) 그 LOT 의 id(`lotId`)가 풀린 뒤에야 서고, 기간과 상관없이

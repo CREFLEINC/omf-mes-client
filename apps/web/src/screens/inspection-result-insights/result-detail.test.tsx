@@ -9,7 +9,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import type { LookupSource } from '../../patterns/lookup-display';
-import { ResultDetailDialog } from './result-detail-dialog';
+import { ResultDetail } from './result-detail';
 
 const source = (value: string, label: string, isActive = true): LookupSource => ({
   entries: [{ value, label, isActive }],
@@ -58,14 +58,15 @@ const request = {
 
 const renderDialog = (routes: StubRoute[]) =>
   renderWithProviders(
-    <ResultDetailDialog
-      inspectionResultId={701}
-      labels={{
-        item: source('101', '합성 품목', false),
-        judgment: source('REJECTED', '불합격'),
-      }}
-      onClose={vi.fn()}
-    />,
+    <section aria-label="검사 결과 상세">
+      <ResultDetail
+        inspectionResultId={701}
+        labels={{
+          item: source('101', '합성 품목', false),
+          judgment: source('REJECTED', '불합격'),
+        }}
+      />
+    </section>,
     { fetch: createStubFetch(routes) },
   );
 
@@ -73,19 +74,19 @@ const emptySummary = route('/quality/inspection-results/701/measurement-summary'
   jsonResponse({ asOf: '2026-08-31T11:30:00+09:00', items: [] }),
 );
 
-describe('검사 결과 상세 Dialog', () => {
+describe('검사 결과 상세(오른쪽 창)', () => {
   it('상세와 「항목별 측정 결과」 표를 서버 값으로 표시한다', async () => {
-    const onClose = vi.fn();
     let summaryRequests = 0;
     const { queryClient } = renderWithProviders(
-      <ResultDetailDialog
-        inspectionResultId={701}
-        labels={{
-          item: source('101', '합성 품목', false),
-          judgment: source('REJECTED', '불합격'),
-        }}
-        onClose={onClose}
-      />,
+      <section aria-label="검사 결과 상세">
+        <ResultDetail
+          inspectionResultId={701}
+          labels={{
+            item: source('101', '합성 품목', false),
+            judgment: source('REJECTED', '불합격'),
+          }}
+        />
+      </section>,
       {
         fetch: createStubFetch([
           route('/quality/inspection-results/701', () => jsonResponse(detail)),
@@ -178,10 +179,16 @@ describe('검사 결과 상세 Dialog', () => {
       },
     );
 
-    const dialog = await screen.findByRole('dialog', { name: '검사 결과 상세' });
+    const dialog = await screen.findByRole('region', { name: '검사 결과 상세' });
     expect(await within(dialog).findByText('SAMPLE-REQUEST-801')).toBeInTheDocument();
     expect(await within(dialog).findByText('4101')).toBeInTheDocument();
     expect(within(dialog).getByText('합성 품목 (미사용)')).toBeInTheDocument();
+    // 상세 정보는 한 장의 격자 표 — 수량은 검사 수량 · 판정 수량 두 칸(사용자 2026-12-07 · 표로 compact).
+    expect(within(dialog).getByText('판정 수량')).toBeInTheDocument();
+    expect(within(dialog).getByText('합격 27')).toBeInTheDocument();
+    expect(within(dialog).getByText('불합격 2')).toHaveAttribute('data-tone', 'error');
+    expect(within(dialog).getByText('보류 1')).toBeInTheDocument();
+    expect(within(dialog).getByText('PQC (공정검사)')).toBeInTheDocument();
     // 측정 결과는 「검사 상세 및 이력」 안의 탭 — 따로 여는 단추 · 창은 없다(사용자 2026-11-02).
     expect(within(dialog).getByRole('tab', { name: '항목별 측정 결과' })).toHaveAttribute(
       'aria-selected',
@@ -224,10 +231,6 @@ describe('검사 결과 상세 Dialog', () => {
     });
     expect(await within(dialog).findByText('측정 요약을 불러오지 못했습니다.')).toBeInTheDocument();
     expect(within(dialog).queryByText('합성 치수')).not.toBeInTheDocument();
-
-    // 오른쪽 위 닫기(X)는 없다 — 꼬리말 [닫기] 하나(사용자 시안 2026-11-02).
-    await userEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
-    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('기준 버전이 빈 의뢰는 「기준 없음」으로 그린다 — 못 읽은 값과 다른 모양이다', async () => {
@@ -239,7 +242,7 @@ describe('검사 결과 상세 Dialog', () => {
       emptySummary,
     ]);
 
-    const dialog = await screen.findByRole('dialog', { name: '검사 결과 상세' });
+    const dialog = await screen.findByRole('region', { name: '검사 결과 상세' });
     // 기준 버전·샘플링 방식(omf-all-around#85) 두 칸 모두 「기준 없음」이다.
     expect(await within(dialog).findAllByText(/기준 없음/)).toHaveLength(2);
     // 기준이 없어 측정 대상이 아니면 「항목별 측정 결과」 탭을 두지 않는다(사용자 2026-11-02).
@@ -257,7 +260,7 @@ describe('검사 결과 상세 Dialog', () => {
       emptySummary,
     ]);
 
-    const dialog = await screen.findByRole('dialog', { name: '검사 결과 상세' });
+    const dialog = await screen.findByRole('region', { name: '검사 결과 상세' });
     expect(await within(dialog).findByText('SAMPLE-REQUEST-801')).toBeInTheDocument();
     expect(within(dialog).queryByText('기준 없음')).not.toBeInTheDocument();
     expect(within(dialog).getAllByText('미확인').length).toBeGreaterThan(0);

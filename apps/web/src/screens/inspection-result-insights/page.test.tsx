@@ -151,7 +151,17 @@ describe('검사실적·검사결과 공개 페이지 셸', () => {
         .sort(),
     ).toEqual([INSPECTION_TYPE_GROUP, OVERALL_JUDGMENT_GROUP].sort());
 
-    await user.click(screen.getByRole('tab', { name: '불량 분포' }));
+    await user.click(screen.getByText('REQUEST-801'));
+    // 상세는 목록 오른쪽 창(사용자 2026-12-07 개편 안 A · 종전 팝업).
+    const dialog = screen.getByRole('region', { name: '검사 결과 상세' });
+    expect(within(dialog).getAllByText('불합격').length).toBeGreaterThan(0);
+    // 측정 결과는 쪽을 옮기지 않고 상세 안의 탭으로 본다(사용자 2026-11-02).
+    expect(
+      await within(dialog).findByRole('tab', { name: '항목별 측정 결과' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('현재 경로')).not.toHaveTextContent('/measurements');
+    // 「불량 분석」 보기 — 조회 줄의 검사 유형(PQC)으로 분포를 부른다.
+    await user.click(screen.getByRole('button', { name: '불량 분석' }));
     await waitFor(() =>
       expect(
         calls
@@ -159,13 +169,5 @@ describe('검사실적·검사결과 공개 페이지 셸', () => {
           ?.searchParams.get('sourceCode'),
       ).toBe('PQC'),
     );
-    await user.click(screen.getByText('REQUEST-801'));
-    const dialog = await screen.findByRole('dialog', { name: '검사 결과 상세' });
-    expect(within(dialog).getAllByText('불합격').length).toBeGreaterThan(0);
-    // 측정 결과는 쪽을 옮기지 않고 상세 안의 탭으로 본다(사용자 2026-11-02).
-    expect(
-      await within(dialog).findByRole('tab', { name: '항목별 측정 결과' }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('현재 경로')).not.toHaveTextContent('/measurements');
   });
 });

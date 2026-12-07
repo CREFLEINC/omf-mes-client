@@ -1,10 +1,12 @@
 import {
+  Checkbox,
   Chip,
   type Column,
   EmptyState,
   Icon,
   IconButton,
   SkeletonText,
+  Switch,
   Table,
   TextField,
 } from '@crefle/web-ui';
@@ -18,7 +20,7 @@ import { useColumnWidths } from '../../patterns/column-resize';
 import { Select } from '../../patterns/select';
 
 import { NUMERIC_DATA_TYPE } from './item-validation';
-import type { ItemDraft } from './types';
+import type { ItemDraft, SelectOption } from './types';
 
 const t = messages.inspectionStandard;
 
@@ -40,13 +42,12 @@ export interface ItemPaneProps {
   isEditable: boolean;
   /** 저장 실패 배너 슬롯 */
   banner: ReactNode;
-  onEdit: (draftId: string) => void;
   onRemove: (draftId: string) => void;
   /** 초안 배열의 위치 기준 이동. **여기서 서버를 부르지 않는다** */
   onReorder: (from: number, to: number) => void;
   /**
-   * 줄에서 바로 고치기(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서의 [수정]) — 주면 표가 입력 칸으로 바뀐다. 항목명 ·
-   * 기준값 · 공차 · 하한 · 상한 · 측정 횟수 · 판정을 칸에서 고치고, 그 밖(코드 · 유형 · 단위 · 방법 · 장비 · 필수)은 「자세히」 창.
+   * 줄에서 바로 고치기(사용자 결정 2026-12-07 시안 B · dx-vina 검사 기준서의 [수정]) — 주면 표가 입력 칸으로 바뀐다. 항목의 모든 칸
+   * (코드 · 항목명 · 유형 · 규격 · 단위 · 측정 · 판정 · 방법 · 장비 · 필수)을 한 줄에서 고친다. 종전 「자세히」 항목 창은 걷었다(사용자 지시 2026-12-07).
    */
   inlineEdit?: InlineEdit;
 }
@@ -56,8 +57,16 @@ export interface InlineEdit {
   baseline: readonly ItemDraft[];
   /** 줄의 검증 오류(칸 이름 → 문구). 임시 저장을 눌러 걸렸을 때만 빨갛게 보인다. */
   errorsOf: (draft: ItemDraft) => Record<string, string>;
+  /** 줄의 경고(칸 이름 → 문구) — 저장을 막지 않는다. 늘 보인다(기준값이 한계 밖 · 계약 A-9 ⓑ). */
+  warningsOf?: (draft: ItemDraft) => Record<string, string>;
   showErrors: boolean;
   onChange: (draftId: string, patch: Partial<ItemDraft>) => void;
+  /** 줄의 선택 칸 목록 — 「사용 중인 것 + 그 줄의 값」. 목록을 고르는 규칙은 화면이 갖는다. */
+  options: {
+    dataType: (value: string) => SelectOption[];
+    uom: (value: string) => SelectOption[];
+    method: (value: string) => SelectOption[];
+  };
 }
 
 /** 숫자 글 — 소수 끝 0 을 떼지 않는다(입력한 그대로). 빈 값은 빈 글. */
@@ -198,7 +207,6 @@ export const ItemPane = ({
   optionsNotice,
   isEditable,
   banner,
-  onEdit,
   onRemove,
   onReorder,
   inlineEdit,
@@ -256,15 +264,9 @@ export const ItemPane = ({
         }
         /* 단위는 코드만(「MM」) — 「MM · 밀리미터」면 칸이 좁아 아래 한계 줄이 잘렸다(실데이터 2026-12-07). */
         const unit = row.uomId === '' ? null : (uomLabel(row.uomId).split(' · ')[0] ?? null);
-        const [top, bottom] = specLayers(row, unit);
-        return (
-          <span className="inspection-standard-spec">
-            {top}
-            {bottom === null ? null : (
-              <span className="inspection-standard-spec-limit">{bottom}</span>
-            )}
-          </span>
-        );
+        /* 한 줄 — 아래 한계 줄은 걷었다(사용자 결정 2026-12-07 안 A · compact). 한계는 수정 모드의 하한 · 상한 칸에 있다. */
+        const [top] = specLayers(row, unit);
+        return <span className="inspection-standard-spec">{top}</span>;
       },
     },
     {
@@ -286,22 +288,13 @@ export const ItemPane = ({
       align: 'center',
       width: '96px',
       render: (row, rowIndex) => (
-        <>
-          <IconButton
-            icon="edit"
-            size="sm"
-            aria-label={t.actions.editItem(rowIndex + 1)}
-            disabled={!isEditable}
-            onClick={() => onEdit(row.draftId)}
-          />
-          <IconButton
-            icon="delete"
-            size="sm"
-            aria-label={t.actions.removeItem(rowIndex + 1)}
-            disabled={!isEditable}
-            onClick={() => onRemove(row.draftId)}
-          />
-        </>
+        <IconButton
+          icon="delete"
+          size="sm"
+          aria-label={t.actions.removeItem(rowIndex + 1)}
+          disabled={!isEditable}
+          onClick={() => onRemove(row.draftId)}
+        />
       ),
     },
   ];
@@ -333,12 +326,15 @@ export const ItemPane = ({
             inlineEdit.showErrors ? inlineEdit.errorsOf(row) : {};
           const isNumeric = (row: ItemDraft): boolean =>
             row.dataTypeCode === '' || row.dataTypeCode === NUMERIC_DATA_TYPE;
-          const box = (changed: boolean, error: string | undefined): string =>
-            `inspection-standard-cell-input${error !== undefined ? ' is-invalid' : changed ? ' is-changed' : ''}`;
+          const box = (changed: boolean, error: string | undefined, warning?: string): string =>
+            `inspection-standard-cell-input${error !== undefined ? ' is-invalid' : warning !== undefined ? ' is-warning' : changed ? ' is-changed' : ''}`;
+          const warningsOf = (row: ItemDraft): Record<string, string> =>
+            inlineEdit.warningsOf?.(row) ?? {};
           const input = (
             row: ItemDraft,
             rowIndex: number,
             field:
+              | 'inspectionItemCode'
               | 'inspectionItemName'
               | 'targetValue'
               | 'lowerLimit'
@@ -348,19 +344,22 @@ export const ItemPane = ({
             numeric = false,
           ) => {
             const error = errorsOf(row)[field];
+            const warning = warningsOf(row)[field];
             return (
               <TextField
                 size="sm"
                 aria-label={ti.cellLabel(rowIndex + 1, header)}
                 aria-invalid={error !== undefined || undefined}
-                title={error}
+                title={error ?? warning}
                 inputMode={numeric ? 'decimal' : undefined}
                 value={row[field]}
-                containerClassName={box(isChanged(row, field), error)}
+                containerClassName={box(isChanged(row, field), error, warning)}
                 onChange={(event) =>
                   inlineEdit.onChange(
                     row.draftId,
-                    field === 'inspectionItemName' || field === 'measurementCount'
+                    field === 'inspectionItemCode' ||
+                      field === 'inspectionItemName' ||
+                      field === 'measurementCount'
                       ? { [field]: event.target.value }
                       : specPatch(row, field, event.target.value),
                   )
@@ -411,11 +410,42 @@ export const ItemPane = ({
           };
           const noSpec = (row: ItemDraft): string =>
             ti.noSpec(row.dataTypeCode === 'BOOLEAN' ? ti.okNg : dataTypeLabel(row.dataTypeCode));
+          /* 선택 칸 — 바뀌면 주황, 걸리면 빨강 테두리. 값이 없으면 흐린 「선택」. */
+          const select = (
+            row: ItemDraft,
+            rowIndex: number,
+            field:
+              'dataTypeCode' | 'uomId' | 'inspectionMethodCode' | 'defaultInspectionEquipmentId',
+            header: string,
+            options: SelectOption[],
+            onPick: (value: string) => Partial<ItemDraft>,
+          ) => {
+            const error = errorsOf(row)[field];
+            return (
+              <span className={box(isChanged(row, field), error)} title={error}>
+                <Select
+                  size="sm"
+                  aria-label={ti.cellLabel(rowIndex + 1, header)}
+                  options={options}
+                  value={row[field]}
+                  placeholder={t.values.empty}
+                  invalid={error !== undefined}
+                  onChange={(value) => inlineEdit.onChange(row.draftId, onPick(value))}
+                />
+              </span>
+            );
+          };
+          /* 수치가 아닌 유형으로 바꾸면 단위 · 기준값 · 한계를 비운다(종전 항목 창과 같은 규칙 · 2026-11-30). */
+          const pickDataType = (dataTypeCode: string): Partial<ItemDraft> =>
+            dataTypeCode !== '' && dataTypeCode !== NUMERIC_DATA_TYPE
+              ? { dataTypeCode, uomId: '', targetValue: '', lowerLimit: '', upperLimit: '' }
+              : { dataTypeCode };
+          const opts = inlineEdit.options;
           return [
             {
               key: 'displayNo',
               header: ti.no,
-              width: '48px',
+              width: '44px',
               align: 'center',
               /* 바뀐 줄 표식은 숨은 span — 줄 전체를 노랗게 칠하는 CSS(`tr:has(...)`)가 겨눈다. */
               render: (row, rowIndex) => (
@@ -426,14 +456,34 @@ export const ItemPane = ({
               ),
             },
             {
+              key: 'inspectionItemCode',
+              header: ti.code,
+              width: '104px',
+              render: (row, rowIndex) => input(row, rowIndex, 'inspectionItemCode', ti.code),
+            },
+            {
               key: 'inspectionItemName',
               header: ti.item,
               render: (row, rowIndex) => input(row, rowIndex, 'inspectionItemName', ti.item),
             },
             {
+              key: 'dataTypeCode',
+              header: ti.dataType,
+              width: '104px',
+              render: (row, rowIndex) =>
+                select(
+                  row,
+                  rowIndex,
+                  'dataTypeCode',
+                  ti.dataType,
+                  opts.dataType(row.dataTypeCode),
+                  pickDataType,
+                ),
+            },
+            {
               key: 'targetValue',
               header: t.fields.targetValue,
-              width: '88px',
+              width: '80px',
               render: (row, rowIndex) =>
                 isNumeric(row) ? (
                   input(row, rowIndex, 'targetValue', t.fields.targetValue, true)
@@ -444,14 +494,14 @@ export const ItemPane = ({
             {
               key: 'tolPlus',
               header: ti.tolPlus,
-              width: '72px',
+              width: '64px',
               render: (row, rowIndex) =>
                 isNumeric(row) ? derived(row, rowIndex, 'tolPlus', ti.tolPlus) : null,
             },
             {
               key: 'tolMinus',
               header: ti.tolMinus,
-              width: '72px',
+              width: '64px',
               render: (row, rowIndex) =>
                 isNumeric(row) ? derived(row, rowIndex, 'tolMinus', ti.tolMinus) : null,
             },
@@ -459,38 +509,83 @@ export const ItemPane = ({
               key: 'lowerLimit',
               header: ti.lower,
               align: 'end',
-              width: '72px',
+              width: '68px',
               render: (row, rowIndex) => limit(row, rowIndex, 'lowerLimit', ti.lower),
             },
             {
               key: 'upperLimit',
               header: ti.upper,
               align: 'end',
-              width: '72px',
+              width: '68px',
               render: (row, rowIndex) => limit(row, rowIndex, 'upperLimit', ti.upper),
+            },
+            {
+              key: 'uomId',
+              header: ti.uom,
+              width: '96px',
+              /* 단위는 수치 항목만 — 아니면 규격 없음 글이 이 칸까지 걸친다. */
+              render: (row, rowIndex) =>
+                isNumeric(row)
+                  ? select(row, rowIndex, 'uomId', ti.uom, opts.uom(row.uomId), (uomId) => ({
+                      uomId,
+                    }))
+                  : null,
             },
             {
               key: 'measurementCount',
               header: ti.count,
-              width: '60px',
+              width: '56px',
               render: (row, rowIndex) => input(row, rowIndex, 'measurementCount', ti.count, true),
             },
             {
               key: 'judgment',
               header: t.fields.judgment,
-              width: '112px',
+              width: '88px',
+              /* 자동 · 수동 토글(사용자 지시 2026-12-07) — 켜면 자동판정. 종전에는 선택 칸이었다. */
               render: (row, rowIndex) => (
-                <span className={box(isChanged(row, 'automaticJudgment'), undefined)}>
-                  <Select
-                    size="sm"
+                <span
+                  className={`inspection-standard-cell-switch${isChanged(row, 'automaticJudgment') ? ' is-changed' : ''}`}
+                >
+                  <Switch
                     aria-label={ti.cellLabel(rowIndex + 1, t.fields.judgment)}
-                    options={[
-                      { value: 'auto', label: ti.judgmentAuto },
-                      { value: 'manual', label: ti.judgmentManual },
-                    ]}
-                    value={row.automaticJudgment ? 'auto' : 'manual'}
-                    onChange={(value) =>
-                      inlineEdit.onChange(row.draftId, { automaticJudgment: value === 'auto' })
+                    checked={row.automaticJudgment}
+                    label={row.automaticJudgment ? ti.judgmentAuto : ti.judgmentManual}
+                    onChange={(event) =>
+                      inlineEdit.onChange(row.draftId, { automaticJudgment: event.target.checked })
+                    }
+                  />
+                </span>
+              ),
+            },
+            {
+              key: 'inspectionMethodCode',
+              header: ti.method,
+              width: '112px',
+              render: (row, rowIndex) =>
+                select(
+                  row,
+                  rowIndex,
+                  'inspectionMethodCode',
+                  ti.method,
+                  [{ value: '', label: t.values.empty }, ...opts.method(row.inspectionMethodCode)],
+                  (inspectionMethodCode) => ({ inspectionMethodCode }),
+                ),
+            },
+            /* 장비 열은 걷었다(사용자 지시 2026-12-07) — 저장된 장비 값은 그대로 보낸다. */
+            {
+              key: 'requiredFlag',
+              header: ti.required,
+              width: '52px',
+              align: 'center',
+              render: (row, rowIndex) => (
+                <span
+                  className={`inspection-standard-cell-check${isChanged(row, 'requiredFlag') ? ' is-changed' : ''}`}
+                >
+                  <Checkbox
+                    aria-label={ti.cellLabel(rowIndex + 1, ti.required)}
+                    checked={row.requiredFlag}
+                    onChange={(event) =>
+                      inlineEdit.onChange(row.draftId, { requiredFlag: event.target.checked })
                     }
                   />
                 </span>
@@ -500,48 +595,17 @@ export const ItemPane = ({
               key: 'rowActions',
               header: '',
               align: 'center',
-              width: '72px',
-              /*
-               * 「자세히」 — 칸에 없는 값(코드 · 유형 · 단위 · 방법 · 장비 · 필수)은 항목 창에서 고친다. 걸린 값이 있으면 빨갛다.
-               * 시안 B 에서 뺐다가 되살림(사용자 지시 2026-12-07). ✕ 는 그 옆.
-               */
-              render: (row, rowIndex) => {
-                const hidden = Object.entries(errorsOf(row)).filter(
-                  ([field]) =>
-                    ![
-                      'inspectionItemName',
-                      'targetValue',
-                      'lowerLimit',
-                      'upperLimit',
-                      'measurementCount',
-                    ].includes(field),
-                );
-                return (
-                  <span className="inspection-standard-row-actions">
-                    <IconButton
-                      icon="tune"
-                      size="sm"
-                      className={
-                        hidden.length > 0 ? 'inspection-standard-details-invalid' : undefined
-                      }
-                      title={
-                        hidden.length > 0
-                          ? hidden.map(([, message]) => message).join('\n')
-                          : ti.details
-                      }
-                      aria-label={t.actions.editItem(rowIndex + 1)}
-                      onClick={() => onEdit(row.draftId)}
-                    />
-                    <IconButton
-                      icon="close"
-                      size="sm"
-                      className="inspection-standard-row-remove"
-                      aria-label={t.actions.removeItem(rowIndex + 1)}
-                      onClick={() => onRemove(row.draftId)}
-                    />
-                  </span>
-                );
-              },
+              width: '40px',
+              /* 줄 끝 ✕ 하나 — 「자세히」 창은 걷었다(모든 칸이 줄에 있다 · 사용자 지시 2026-12-07). 순서 이동은 그 옆 DS 열. */
+              render: (row, rowIndex) => (
+                <IconButton
+                  icon="close"
+                  size="sm"
+                  className="inspection-standard-row-remove"
+                  aria-label={t.actions.removeItem(rowIndex + 1)}
+                  onClick={() => onRemove(row.draftId)}
+                />
+              ),
             },
           ];
         })();

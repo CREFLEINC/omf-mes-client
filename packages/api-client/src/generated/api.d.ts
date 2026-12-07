@@ -51880,6 +51880,12 @@ export interface components {
        * @example true
        */
       isActive: boolean;
+      /**
+       * @description RoHS 대상 — 기준 단위 Y/N. 운영 조건 표에 보인다. 근거: omf-mes-server#1265(사용자 결정 2026-12-07)
+       * @default true
+       * @example true
+       */
+      rohsFlag: boolean;
     };
     /** @description 검사기준 헤더 등록 요청. isActive 는 받지 않는다. 근거: W-06-02 §4-A·§5-1 */
     InspectionPlanCreate: {
@@ -51933,6 +51939,12 @@ export interface components {
        * @example false
        */
       pqcSkipAllowed?: boolean;
+      /**
+       * @description RoHS 대상 — 기준 단위 Y/N. 운영 조건 표에 보인다. 근거: omf-mes-server#1265(사용자 결정 2026-12-07). 빠지면 true. :copy 도 본문 값(원본 기준의 값을 가져오지 않는다)
+       * @default true
+       * @example true
+       */
+      rohsFlag?: boolean;
     };
     /** @description 검사기준 복사 요청 — 새 기준의 머리(검사기준 등록과 같은 칸)와 내용을 가져올 원본 버전. 근거: omf-all-around#255 */
     InspectionPlanCopy: components['schemas']['InspectionPlanCreate'] & {
@@ -52018,6 +52030,11 @@ export interface components {
        * @example 3
        */
       inspectionLevelVersionNo?: number | null;
+      /**
+       * @description RoHS 대상 — 기준 단위 Y/N. 운영 조건 표에 보인다. 근거: omf-mes-server#1265(사용자 결정 2026-12-07). 빠지면 그대로
+       * @example true
+       */
+      rohsFlag?: boolean;
     };
     InspectionPlanDetailResponse: {
       inspectionPlan: components['schemas']['InspectionPlan'];
@@ -52114,6 +52131,11 @@ export interface components {
        * @enum {string|null}
        */
       aqlInspectionLevelCode: 'G-I' | 'G-II' | 'G-III' | 'S-1' | 'S-2' | 'S-3' | 'S-4' | null;
+      /**
+       * @description 검사 방법 글(예: 「Kiểm tra bằng mắt」) — 운영 조건 「검사 조건」 뒤에 붙는다. 최대 200자, 공백만이면 null. :new-revision · 기준 :copy 가 옮긴다. 근거: omf-mes-server#1265
+       * @example Kiểm tra bằng mắt
+       */
+      inspectionMethodText: string | null;
     };
     /** @description 검사기준 버전 최초 등록(버전 1) 요청 — 기준에 버전이 하나도 없을 때만 쓴다. planVersion 은 서버가 항상 1로, statusCode 는 항상 작성중으로 채운다. 적용 시작일·종료일은 받지 않는다 — 서버가 등록한 날로 채운다(사용자 결정 2026-11-30). 근거: W-06-02 §4-B·§5-1 */
     InspectionPlanVersionCreate: {
@@ -52170,6 +52192,10 @@ export interface components {
        * @enum {string|null}
        */
       aqlInspectionLevelCode?: 'G-I' | 'G-II' | 'G-III' | 'S-1' | 'S-2' | 'S-3' | 'S-4' | null;
+      /**
+       * @description 검사 방법 글 — 최대 200자(넘으면 400), 공백만이면 null. 빠지면 null. 근거: omf-mes-server#1265
+       */
+      inspectionMethodText?: string | null;
     };
     /** @description 검사기준 버전 수정 요청. 상태=작성중일 때만 허용한다. inspectionPlanId·planVersion·statusCode 는 이 요청에 포함하지 않는다. 적용 시작일·종료일도 받지 않는다 — 서버가 정한다(사용자 결정 2026-11-30). 근거: W-06-02 §4-B·§5-4 */
     InspectionPlanVersionUpdate: {
@@ -52221,6 +52247,10 @@ export interface components {
        * @enum {string|null}
        */
       aqlInspectionLevelCode?: 'G-I' | 'G-II' | 'G-III' | 'S-1' | 'S-2' | 'S-3' | 'S-4' | null;
+      /**
+       * @description 검사 방법 글 — 최대 200자(넘으면 400), 공백만이면 null. 빠지면 그대로. 근거: omf-mes-server#1265
+       */
+      inspectionMethodText?: string | null;
     };
     InspectionPlanVersionDetailResponse: {
       inspectionPlanVersion: components['schemas']['InspectionPlanVersion'];
