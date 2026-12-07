@@ -11,6 +11,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { countDetailBody, countLineResponse } from '../stocktaking/fixtures';
+import { toCountDetailView } from '../stocktaking/types';
 import { EMPTY_LINE_DRAFTS, type LineDrafts } from '../stocktaking/line-draft';
 import { lineStartOf, patchLineDraft, type LineStart, type LineStarts } from './count-lines';
 import { CountRowInput } from './count-row-input';
@@ -132,6 +133,29 @@ const routesOf = (server: Server): StubRoute[] => [
         listBody([{ uomId: 9501, uomCode: 'EA', uomName: '개', decimalScale: 0, isActive: true }]),
       ),
   },
+  {
+    /* 창고 위치별 잔액 — 반영된 조정이 걸린 줄의 지금 재고는 9(장부 10에서 움직였다). 소유가 갈린 두 줄을 더한다. */
+    match: (request) => request.method === 'GET' && pathOf(request) === '/inventory/balances',
+    respond: () =>
+      jsonResponse(
+        listBody(
+          [6, 3].map((onHandQty) => ({
+            groupBy: 'LOCATION',
+            warehouseId: 9101,
+            locationId: LOC,
+            itemId: ITEM,
+            lotId: 9602,
+            ownershipTypeCode: 'OWN',
+            onHandQty,
+            reservedQty: 0,
+            pickedQty: 0,
+            blockedQty: 0,
+            availableQty: onHandQty,
+            uomId: 9501,
+          })),
+        ),
+      ),
+  },
   { match: (request) => request.method === 'GET', respond: () => jsonResponse(listBody([])) },
 ];
 
@@ -150,7 +174,7 @@ const Harness = ({ onRemainingVariance }: { onRemainingVariance: () => void }) =
       countId: COUNT_ID,
       isActive: true,
       isBlind: false,
-      detail: undefined,
+      detail: toCountDetailView(countDetailBody({ inventoryCountId: COUNT_ID })),
       isClosed: false,
       refetch: () => undefined,
     },
@@ -263,6 +287,35 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
       expect(server.puts).toHaveLength(1);
     });
     expect(onRemainingVariance).not.toHaveBeenCalled();
+  });
+
+  it('반영된 조정이 걸린 줄은 장부 · 차이를 지금 재고로 보이고, 저장은 종전대로 보낸다', async () => {
+    const server: Server = { remaining: [], puts: [] };
+    const { user } = renderInput(server);
+
+    await waitForHolds();
+    const postedRow = (): HTMLElement =>
+      screen.getAllByRole('row').find((row) => row.textContent?.includes('LOT-3')) as HTMLElement;
+    /* 장부 10 → 지금 재고 9, 센 값 8 → 차이 -1. 다른 줄은 장부 10 · 차이 -2 그대로. */
+    await waitFor(() => {
+      expect(postedRow()).toHaveTextContent('9 EA');
+    });
+    expect(postedRow()).toHaveTextContent('-1 EA');
+    expect(postedRow()).not.toHaveTextContent('10 EA');
+
+    await user.click(screen.getByRole('button', { name: ts.editSaved }));
+    const fields = await qtyFields();
+    await user.clear(fields[0] as HTMLInputElement);
+    await user.type(fields[0] as HTMLInputElement, '7');
+    expect(postedRow()).toHaveTextContent('-2 EA');
+    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+
+    await waitFor(() => {
+      expect(server.puts).toHaveLength(1);
+    });
+    const sent = server.puts[0]?.lines.find((line) => line.inventoryCountLineId === LINE.posted);
+    expect(sent).toMatchObject({ countedQty: 7 });
+    expect(sent).not.toHaveProperty('systemQty');
   });
 
   it.each([

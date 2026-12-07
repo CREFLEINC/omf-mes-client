@@ -33,6 +33,7 @@ const renderTable = (
     lockedLineIds?: ReadonlySet<number>;
     savedLineIds?: ReadonlySet<number>;
     approvedLineIds?: ReadonlySet<number>;
+    currentBooks?: ReadonlyMap<number, number>;
   } = {},
 ) => {
   const rows = toInputRows({
@@ -53,6 +54,7 @@ const renderTable = (
       isLocked={false}
       savedLineIds={options.savedLineIds}
       approvedLineIds={options.approvedLineIds}
+      currentBooks={options.currentBooks}
       itemLabelOf={() => 'ITEM'}
       locationLabelOf={() => 'LOC'}
       lotLabelOf={(lotId) => `LOT-${String(lotId)}`}
@@ -200,6 +202,17 @@ describe('CountInputTable — 차이를 입력하는 대로 보인다(omf-all-ar
 
     expect(varianceCell().querySelector('.stock-status-count-variance-plus')).toBeNull();
     expect(varianceCell().querySelector('.stock-status-count-variance-minus')).toBeNull();
+  });
+
+  it('지금 재고가 주어진 줄은 장부 · 차이를 그 값으로 보인다(omf-all-around#451)', () => {
+    renderTable([line({ counted: true, countedQty: 20, varianceQty: -5 })], {}, {
+      currentBooks: new Map([[1, 22]]),
+    });
+
+    const row = screen.getAllByRole('row').find((r) => r.textContent?.includes('LOT-900'))!;
+    expect(row).toHaveTextContent('22 KG');
+    expect(row).not.toHaveTextContent('25 KG');
+    expect(varianceCell()).toHaveTextContent('-2 KG');
   });
 
   it('빈칸이거나 잘못 적으면 「—」', () => {

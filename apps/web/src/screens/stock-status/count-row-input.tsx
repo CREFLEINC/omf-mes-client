@@ -34,6 +34,7 @@ import {
 import { DetailBlock } from './detail-block';
 import { LoadErrorBanner } from './load-error-banner';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
+import { useAllBalances } from './queries';
 import type { StockCountState } from './use-stock-count';
 
 const t = messages.stocktaking;
@@ -84,6 +85,51 @@ export interface CountRowInputProps {
  * 정보 탭(재고 정보 · LOT 정보)의 「실사 입력」 구획(omf-all-around#393 · 사용자 지시 2026-12-03) — 고른 줄의 실사 줄만 보이고
  * 저장한다. 표 · 검사 · 저장 · 잠김 처리는 옛 「실사 이력 › 실사 입력」 그대로다(저장은 위치 단위 통째 보내기 · 저장하면 실사 요약 · 줄 · 목록을 다시 읽는다).
  */
+const EMPTY_BOOKS: ReadonlyMap<number, number> = new Map();
+
+/**
+ * 반영된 조정이 걸린 줄의 지금 재고(실사 줄 번호 → 수량) — 다시 셀 때 장부 · 차이를 지금 재고로 미리 보인다(omf-all-around#451).
+ * 보이기만 한다 — 저장은 종전대로 보내고 서버가 장부를 다시 읽는다. 창고의 위치별 잔액을 한 번에 읽어(재고 목록과 같은 조회 ·
+ * 캐시) (위치 · 품목 · LOT · 단위)로 더한다. 블라인드거나 그런 줄이 없으면 부르지 않는다.
+ */
+const useReleasedLineBooks = (
+  inventoryCountId: number,
+  state: StockCountState,
+  releasedLines: readonly CountLine[],
+  isBlind: boolean,
+): ReadonlyMap<number, number> => {
+  const detail = state.column.countId === inventoryCountId ? state.column.detail : undefined;
+  const warehouseId = detail?.count.warehouseId ?? 0;
+  const balances = useAllBalances(
+    { warehouseId, groupBy: 'LOCATION' },
+    { enabled: !isBlind && detail !== undefined && releasedLines.length > 0 },
+  );
+
+  if (balances.data === undefined || releasedLines.length === 0) return EMPTY_BOOKS;
+
+  const keyOf = (locationId: number | null, itemId: number, lotId: number | null, uomId: number): string =>
+    `${String(locationId)}:${String(itemId)}:${String(lotId)}:${String(uomId)}`;
+  const onHand = new Map<string, number>();
+
+  for (const row of balances.data) {
+    const key = keyOf(row.locationId, row.itemId, row.lotId, row.uomId);
+
+    onHand.set(key, (onHand.get(key) ?? 0) + row.onHandQty);
+  }
+
+  const books = new Map<number, number>();
+
+  for (const line of releasedLines) {
+    books.set(
+      line.inventoryCountLineId,
+      /* 잔액이 없으면 지금 재고는 0 이다(서버도 없으면 0 으로 읽는다). */
+      Math.round((onHand.get(keyOf(line.locationId, line.itemId, line.lotId, line.uomId)) ?? 0) * 1e6) / 1e6,
+    );
+  }
+
+  return books;
+};
+
 export const CountRowInput = ({
   inventoryCountId,
   isBlind,
@@ -130,6 +176,12 @@ export const CountRowInput = ({
   const releasedIds = locked.data?.released ?? EMPTY_LOCKED;
   const approvedIds = locked.data?.approved ?? EMPTY_LOCKED;
   const hasRemainingVariance = useRemainingVarianceCheck(inventoryCountId);
+  const currentBooks = useReleasedLineBooks(
+    inventoryCountId,
+    state,
+    loadedLines.filter((line) => releasedIds.has(line.inventoryCountLineId)),
+    isBlind,
+  );
 
   /*
    * 고른 줄 밖의 이 실사의 다른 줄(사용자 결정 · omf-all-around#405) — 같은 자리에서 마저 세어 마감이 막힌 「실사하지 않은 항목」을
@@ -336,6 +388,7 @@ export const CountRowInput = ({
               isLocked={save.isSaving}
               savedLineIds={savedLineIds}
               approvedLineIds={approvedIds}
+              currentBooks={currentBooks}
               itemLabelOf={itemLabelOf}
               locationLabelOf={locationLabelOf}
               lotLabelOf={lotLabelOf}

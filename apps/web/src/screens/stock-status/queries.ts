@@ -133,11 +133,15 @@ export const useBalanceList = (
  * 알리지 않는다(앱에 공용 「일부만 보입니다」 표시가 없고, 사용자 지시로 새 문구를 넣지 않는다 · PR #1893 리뷰 Minor 3).
  * 한 창고 · 품목의 LOT 이 5,000건을 넘는 경우는 없다고 본다.
  */
-export const useAllBalances = (query: BalanceListQuery): UseQueryResult<BalanceView[]> => {
+export const useAllBalances = (
+  query: BalanceListQuery,
+  options: { enabled?: boolean } = {},
+): UseQueryResult<BalanceView[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: balanceKeys.whole(query),
+    enabled: options.enabled ?? true,
     queryFn: async () => {
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
