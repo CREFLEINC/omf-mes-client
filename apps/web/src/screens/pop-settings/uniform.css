@@ -229,3 +229,12 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+
+/*
+ * 프린터가 많아도 칸을 눌러 줄이지 않는다 — 줄이면 두 줄 이름 아래 기본 · 상태 칩이 다음 칸에 덮였다(실기 사진
+ * 2026-12-07). 넘치는 만큼은 목록이 스크롤된다(#452).
+ */
+.settings-u .pu-list[role='listbox'] {
+  grid-auto-rows: max-content;
+  overflow-y: auto;
+}
