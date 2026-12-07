@@ -1,7 +1,7 @@
 import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { masterName } from '../../patterns/master-name';
@@ -10,7 +10,7 @@ import { useStockScopeItemTypes } from '../../patterns/stock-scope';
 import { fetchVarianceLines, stockAdjustKeys } from '../stock-adjust/queries';
 import type { LineDrafts } from '../stocktaking/line-draft';
 import { countKeys } from '../stocktaking/queries';
-import { toCountView, type CountListResult } from '../stocktaking/types';
+import { toCountView, type CountDetailView, type CountListResult } from '../stocktaking/types';
 import {
   fetchAllCountLines,
   hasForeignChange,
@@ -628,4 +628,39 @@ export const useUomScales = (): UomScaleOf => {
 
     return uom === undefined ? undefined : { code: uom.uomCode, scale: uom.decimalScale };
   };
+};
+
+/**
+ * 실사 차이 [재고 조정]이 지금 할 일이 있는가(omf-all-around#451) — 실사 차이 조정 창이 싣는 목록(서버 `varianceOnly` ·
+ * 같은 조회 · 캐시)이 한 줄이라도 있으면 참. 결재 중 · 승인 · 결재 전 · 반려 등록 전표가 잡은 줄은 그 목록에 없어, 남은 차이가
+ * 그런 줄뿐이면 거짓이다(창을 열면 빈 창이다). 실사 요약이 바뀔 때마다 다시 읽는다(조정 · 저장 뒤).
+ *
+ * `pending` — 아직 모른다(읽는 중). 실패하면 `false` 로 본다.
+ */
+export const useAdjustableVariance = (
+  detail: CountDetailView | undefined,
+  enabled: boolean,
+): boolean | 'pending' => {
+  const { client } = useApiClient();
+  const inventoryCountId = detail?.count.inventoryCountId ?? null;
+  const query = useQuery({
+    queryKey: stockAdjustKeys.varianceLines(inventoryCountId),
+    enabled: enabled && inventoryCountId !== null,
+    queryFn: () => {
+      if (inventoryCountId === null) throw new Error('실사가 없으면 실사 차이를 조회하지 않습니다.');
+
+      return fetchVarianceLines(client, inventoryCountId);
+    },
+  });
+  const summaryKey = detail === undefined ? '' : JSON.stringify(detail.summary);
+  const { refetch } = query;
+
+  useEffect(() => {
+    if (enabled && summaryKey !== '') void refetch();
+  }, [enabled, summaryKey, refetch]);
+
+  if (!enabled) return false;
+  if (query.isPending) return 'pending';
+
+  return query.isSuccess && query.data.total > 0;
 };

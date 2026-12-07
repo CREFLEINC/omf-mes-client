@@ -10,7 +10,7 @@ import { toCountClose } from '../stocktaking/close-request';
 import { codeNameOf, useStocktakingCodeLists } from '../stocktaking/code-options';
 import { useInventoryCountClose } from '../stocktaking/queries';
 import type { CountDetailView } from '../stocktaking/types';
-import { useCountStatusNames } from './count-queries';
+import { useAdjustableVariance, useCountStatusNames } from './count-queries';
 import { InfoTable } from './detail-block';
 
 const t = messages.stocktaking;
@@ -104,8 +104,15 @@ const CountInfoSectionBody = ({
   const canClose =
     isActive &&
     (summary.closable ?? closeBlockReason({ summary, hasClosedInSession: false }) === null);
-  /* 단추 줄은 실사하지 않은 항목이 없을 때만 서므로, 그 안의 [재고 조정]은 조정할 차이가 남은 때와 같다 — 화면도 같은 판정을 쓴다. */
-  const canAdjust = showsCountAdjust(detail, isActive);
+  /*
+   * 단추 줄은 실사하지 않은 항목이 없을 때만 선다. 그 안의 [재고 조정]은 조정할 차이가 남았고, 그 차이에 지금 새로 담을 줄이 있을
+   * 때만 — 창이 싣는 목록과 같은 판정이다(결재 중 전표만 남았으면 빈 창이라 내지 않는다 · omf-all-around#451). 화면도 같은 판정을 쓴다.
+   */
+  const adjustable = useAdjustableVariance(
+    detail,
+    actions !== undefined && showsCountAdjust(detail, isActive),
+  );
+  const canAdjust = showsCountAdjust(detail, isActive) && adjustable === true;
   /* 마감한 실사는 상태 표식이 이미 말한다 — 단추와 막힌 까닭을 내지 않는다. 조회만이면 까닭도 내지 않는다. */
   const closeReason =
     actions === undefined || !isActive || canClose

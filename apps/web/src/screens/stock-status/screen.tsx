@@ -50,7 +50,12 @@ import { DisposalPostAction } from './disposal-post-action';
 import { DisposalResubmitAction } from './disposal-resubmit-action';
 import { CountInfoSection, showsCountAdjust } from './count-info-section';
 import { CountRowInput, type CountTarget } from './count-row-input';
-import { countFilterKey, useCountLineSets, useInProgressWarehouseIds } from './count-queries';
+import {
+  countFilterKey,
+  useAdjustableVariance,
+  useCountLineSets,
+  useInProgressWarehouseIds,
+} from './count-queries';
 import { PickEmpty } from './detail-block';
 import { DisposalTab, type DisposalTabTarget } from './disposal-tab';
 import {
@@ -1120,12 +1125,17 @@ const StockStatusBody = ({
     rowWarehouseId === warehouseId
       ? count.column.countId
       : null;
-  /* 「실사 정보」가 실사 차이 [재고 조정]을 내는가 — 아래 `rowCountInput` 이 그 구획을 세우는 조건 + 단추 조건(권한 W-01-07). */
-  const isCountAdjustShown =
+  /*
+   * 「실사 정보」가 실사 차이 [재고 조정]을 내는가 — 아래 `rowCountInput` 이 그 구획을 세우는 조건 + 단추 조건(권한 W-01-07) +
+   * 지금 새로 담을 차이 줄(창이 싣는 목록과 같은 조회 · omf-all-around#451). 읽는 중에는 줄 단추를 감춰 둘이 겹쳐 보이지 않게 한다.
+   */
+  const isCountSummaryAdjust =
     rowCountId !== null &&
     canDisposal &&
     count.column.detail !== undefined &&
     showsCountAdjust(count.column.detail, count.column.isActive);
+  const countAdjustable = useAdjustableVariance(count.column.detail, isCountSummaryAdjust);
+  const isCountAdjustShown = isCountSummaryAdjust && countAdjustable !== false;
   const rowActions = (
     dispositionTarget: { lotId: number } | { warehouseId: number; itemId: number },
   ): ReactNode =>

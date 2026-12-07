@@ -295,11 +295,29 @@ describe('현황 관리 — 같은 재고에 [재고 조정]은 하나만(omf-al
         { headers: { ETag: '1' } },
       ),
   });
-  const openRow = async (closeBlockedReasonCode: 'VARIANCE_UNADJUSTED' | 'COUNT_REMAINING') => {
+  /* 실사 차이 조정 창이 싣는 줄(`varianceOnly`) — 0 이면 남은 차이가 모두 등록 전표(결재 중 등)에 잡혀 있다. */
+  const varianceRoute = (count: number): StubRoute => ({
+    match: (request) =>
+      isGet(request, `/inventory/counts/${String(COUNT_ID)}/lines`) &&
+      new URL(request.url).searchParams.get('varianceOnly') === 'true',
+    respond: () =>
+      jsonResponse(
+        listBody(
+          Array.from({ length: count }, (_, index) =>
+            uncountedLineResponse({ inventoryCountLineId: 9900 + index, counted: true }),
+          ),
+        ),
+      ),
+  });
+  const openRow = async (
+    closeBlockedReasonCode: 'VARIANCE_UNADJUSTED' | 'COUNT_REMAINING',
+    adjustableLines = 1,
+  ) => {
     const user = renderScoped(
       [
         countListRoute([{ inventoryCountId: COUNT_ID, warehouseId: 9101, blindCount: false }]),
         detailRoute(closeBlockedReasonCode),
+        varianceRoute(adjustableLines),
       ],
       '?view=item&wh=9101',
     );
@@ -317,6 +335,14 @@ describe('현황 관리 — 같은 재고에 [재고 조정]은 하나만(omf-al
     });
     const countInfo = screen.getByRole('region', { name: messages.stocktaking.inStatus.countInfoTitle });
     expect(within(countInfo).getByRole('button', { name: '재고 조정' })).toBeInTheDocument();
+  });
+
+  it('남은 차이가 모두 결재 중 전표에 잡혀 있으면 실사 정보에는 [재고 조정]이 없고 줄의 [재고 조정]이 선다', async () => {
+    await openRow('VARIANCE_UNADJUSTED', 0);
+
+    expect(await screen.findAllByRole('button', { name: '재고 조정' })).toHaveLength(1);
+    const countInfo = screen.getByRole('region', { name: messages.stocktaking.inStatus.countInfoTitle });
+    expect(within(countInfo).queryByRole('button', { name: '재고 조정' })).toBeNull();
   });
 
   it('실사 정보에 [재고 조정]이 없으면(실사하지 않은 항목이 남음) 줄의 [재고 조정]이 선다', async () => {
