@@ -12,6 +12,7 @@ import {
   type ForwardedRef,
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -64,6 +65,9 @@ export const filterOptions = (items: SelectItems, query: string): SelectItems =>
  * ⚠ 「구르기가 일어났는가」가 아니라 「선택 칸이 움직였는가」로 본다 — 목록을 펼치는 순간에도 구르기 사건이 한 번 나서
  * (실측), 사건만 보면 펼치자마자 닫혔다. 목록 안을 굴리는 것은 선택 칸을 움직이지 않으므로 그대로다.
  */
+/** 목록을 화면 안으로 당길 때 화면 끝과 띄우는 간격. */
+const VIEWPORT_GAP_PX = 8;
+
 const useCloseOnTriggerMove = (triggerId: string): void => {
   useEffect(() => {
     let openedAt: { top: number; left: number } | null = null;
@@ -82,6 +86,57 @@ const useCloseOnTriggerMove = (triggerId: string): void => {
       openedAt = null;
       trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     };
+    /*
+     * 목록이 화면 오른쪽 · 아래 밖으로 넘치면 화면 안으로 들인다(omf-all-around#454). 오른쪽은 화면 안으로 당기고, 아래는
+     * 선택 칸 위로 펼친다. 디자인 시스템은 목록을 선택 칸 왼쪽 아래에 맞춰 두어, 화면 끝의 칸(표 맨 오른쪽 · 아래 줄)은
+     * 목록이 넘친다 — 그러면 줄에 마우스를 올릴 때마다 브라우저가 그 줄을 보이려고 감싼 표를 굴리고, 선택 칸이 움직였다고
+     * 보아 목록이 닫혔다. 검색칸이 끼거나 거르면 크기가 바뀌므로 바뀔 때마다 다시 맞춘다.
+     */
+    let sizeWatch: ResizeObserver | null = null;
+    let frame: number | null = null;
+    /* 이번 펼침에서 칸 위로 올렸는가 — 크기가 바뀔 때마다(거르면 줄어든다) 칸 바로 위에 다시 붙인다. */
+    let isAbove = false;
+    const stopKeeping = (): void => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      isAbove = false;
+      sizeWatch?.disconnect();
+      sizeWatch = null;
+    };
+    const keepListInView = (): void => {
+      frame = null;
+      const trigger = document.getElementById(triggerId);
+      const listbox = document.getElementById(`${triggerId}-listbox`);
+      if (listbox === null || trigger?.getAttribute('aria-expanded') !== 'true') return;
+      const fit = (): void => {
+        const box = listbox.getBoundingClientRect();
+        const { clientWidth, clientHeight } = document.documentElement;
+        /* 화면 크기를 모르면(그려지기 전 · 시험 환경) 두지 않는다. */
+        if (clientWidth === 0 || clientHeight === 0) return;
+        const overRight = box.right - (clientWidth - VIEWPORT_GAP_PX);
+        if (overRight > 0) {
+          const nextLeft = Math.max(VIEWPORT_GAP_PX, box.left - overRight);
+          listbox.style.left = `${String(nextLeft + window.scrollX)}px`;
+        }
+        /* 아래로 넘치면 선택 칸 위로 펼친다 — 위에도 자리가 없으면 화면 아래 끝에 맞춘다. */
+        const overBottom = box.bottom - (clientHeight - VIEWPORT_GAP_PX);
+        const anchor = trigger.getBoundingClientRect();
+        const above = anchor.top - VIEWPORT_GAP_PX / 2 - box.height;
+        /* 디자인 시스템이 처음부터 칸 위로 펼친 목록도 같이 붙든다. */
+        if (box.bottom <= anchor.top + 1) isAbove = true;
+        if (isAbove && above >= VIEWPORT_GAP_PX) {
+          listbox.style.top = `${String(above + window.scrollY)}px`;
+        } else if (overBottom > 0) {
+          isAbove = above >= VIEWPORT_GAP_PX;
+          const nextTop = isAbove ? above : Math.max(VIEWPORT_GAP_PX, box.top - overBottom);
+          listbox.style.top = `${String(nextTop + window.scrollY)}px`;
+        }
+      };
+      fit();
+      sizeWatch?.disconnect();
+      sizeWatch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+      sizeWatch?.observe(listbox);
+    };
     /* 펼칠 때의 자리를 잡아 둔다 — 첫 구르기 사건이 오기 전에 이미 움직였을 수도 있어서다. */
     const trigger = document.getElementById(triggerId);
     const observer =
@@ -91,8 +146,13 @@ const useCloseOnTriggerMove = (triggerId: string): void => {
             if (trigger.getAttribute('aria-expanded') === 'true') {
               const { top, left } = trigger.getBoundingClientRect();
               openedAt = { top, left };
+              /* 목록이 이미 있으면 바로, 아직 그리기 전이면 다음 그림 때 맞춘다. */
+              keepListInView();
+              if (frame !== null) cancelAnimationFrame(frame);
+              frame = requestAnimationFrame(keepListInView);
             } else {
               openedAt = null;
+              stopKeeping();
             }
           });
     observer?.observe(trigger as HTMLElement, {
@@ -102,6 +162,7 @@ const useCloseOnTriggerMove = (triggerId: string): void => {
     document.addEventListener('scroll', onScroll, true);
     return () => {
       observer?.disconnect();
+      stopKeeping();
       document.removeEventListener('scroll', onScroll, true);
     };
   }, [triggerId]);
@@ -484,6 +545,10 @@ const SearchFrame = ({
     if (open) firstVersion.current = listVersion;
   }, [open]);
 
+  const focusWithoutScroll = useCallback((input: HTMLInputElement | null) => {
+    input?.focus({ preventScroll: true });
+  }, []);
+
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (!FORWARDED_KEYS.has(event.key)) return;
     if (event.key !== 'Tab') event.preventDefault();
@@ -497,7 +562,11 @@ const SearchFrame = ({
         createPortal(
           <>
             <input
-              autoFocus
+              /*
+               * 열자마자 검색칸에 커서를 두되 화면은 굴리지 않는다(omf-all-around#454) — 화면 오른쪽 끝의 선택 칸은 목록이
+               * 화면 밖으로 조금 넘쳐, 그냥 커서를 두면 브라우저가 감싼 표를 옆으로 밀고 그 움직임에 목록이 바로 닫혔다.
+               */
+              ref={focusWithoutScroll}
               type="search"
               className="select-search-input"
               aria-label={messages.common.selectSearch}
