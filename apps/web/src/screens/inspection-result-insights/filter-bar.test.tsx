@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ApiClientProvider } from '../../patterns/api-context';
+import { pickDate, pickDateRange } from '../../test/date-picker';
 import { jsonResponse } from '../../test/api-harness';
 import { EMPTY_INSPECTION_INSIGHT_FILTERS } from './filters';
 import { InspectionInsightFilterBar } from './filter-bar';
@@ -51,21 +52,18 @@ describe('검사 결과 공통 필터', () => {
 
     expect(screen.getByRole('button', { name: '조회' })).toBeDisabled();
     expect(screen.getByText('조회 기간을 선택하세요.')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('시작일 선택'), '2026-08-01');
+    await pickDate(user, screen.getByLabelText('시작일'), '2026-08-01');
     rerender(
       <InspectionInsightFilterBar
         {...props}
         appliedFilters={{ ...EMPTY_INSPECTION_INSIGHT_FILTERS }}
       />,
     );
-    expect(screen.getByLabelText('시작일 선택')).toHaveValue('2026-08-01');
-    await user.type(screen.getByLabelText('종료일 선택'), '2026-08-31');
+    /* 시작일만 고르면 아직 막힌다 — 편집 초안은 다시 그려도 남는다. */
+    expect(screen.getByText('기간은 시작일과 종료일을 함께 선택하세요.')).toBeInTheDocument();
+    await pickDate(user, screen.getByLabelText('종료일'), '2026-08-31');
     expect(screen.getByRole('button', { name: '조회' })).toBeEnabled();
-    expect(screen.getByLabelText('검사 유형 선택')).toHaveTextContent('전체');
-    // 검사 유형 「전체」 안내는 뺐다(사용자 2026-10-30).
-    expect(
-      screen.queryByText(/전체 선택 시 요약·추이는 검사유형별로 분리/),
-    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText('검사 유형')).toHaveTextContent('전체');
     await user.click(screen.getByRole('button', { name: '조회' }));
     expect(props.onSearch).toHaveBeenCalledWith({
       ...EMPTY_INSPECTION_INSIGHT_FILTERS,
@@ -74,7 +72,7 @@ describe('검사 결과 공통 필터', () => {
     });
   });
 
-  it('표시명 선택과 명시 교정 필터를 공통 조회 조건으로 전달한다', async () => {
+  it('윗줄은 보기 → 시작일 → 종료일 → 검사 유형 → 판정 → LOT 번호, 나머지는 조건 더보기 안이다', async () => {
     const user = userEvent.setup();
     const onSearch = vi.fn();
     render(
@@ -84,37 +82,46 @@ describe('검사 결과 공통 필터', () => {
         options={options}
         onSearch={onSearch}
         onReset={() => undefined}
+        viewSwitch={<span>보기 칸</span>}
       />,
       { wrapper },
     );
 
-    await user.type(screen.getByLabelText('시작일 선택'), '2026-08-01');
-    await user.type(screen.getByLabelText('종료일 선택'), '2026-08-31');
-    // 윗줄은 시작일 → 종료일 → LOT 스캔, 나머지 조건은 접힌 아랫줄에 있다(사용자 2026-10-30).
-    const [from, to, lot] = ['시작일 선택', '종료일 선택', 'LOT 스캔'].map((label) =>
-      screen.getByLabelText(label),
+    await pickDateRange(
+      user,
+      screen.getByLabelText('시작일'),
+      screen.getByLabelText('종료일'),
+      '2026-08-01',
+      '2026-08-31',
     );
-    expect(from!.compareDocumentPosition(to!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(to!.compareDocumentPosition(lot!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 칸 이름은 대상 이름만 — 「선택 · 검색 · 스캔」을 붙이지 않는다(사용자 2026-12-07 개편 안 A).
+    const order = [
+      screen.getByText('보기 칸'),
+      ...['시작일', '종료일', '검사 유형', '판정', 'LOT 번호'].map((label) =>
+        screen.getByLabelText(label),
+      ),
+    ];
+    for (let index = 1; index < order.length; index += 1)
+      expect(
+        order[index - 1]!.compareDocumentPosition(order[index]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    // LOT 옆 따로 서던 [검색]은 [조회]와 같은 일이라 없다.
+    expect(screen.queryByRole('button', { name: '검색' })).toBeNull();
     const toggle = screen.getByRole('button', { name: '조건 더보기' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    // 최종 회차는 윗줄(LOT 스캔 옆)이라 접혀 있어도 보인다.
-    expect(screen.getByRole('checkbox', { name: '최종 회차' })).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: '최종 회차만', hidden: true })).not.toBeVisible();
     await user.click(toggle);
-    expect(screen.getByRole('button', { name: '조건 접기' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
     for (const [field, option] of [
-      ['검사 유형 선택', '공정검사'],
-      ['품목 검색', 'ITEM-101 · 합성 품목'],
-      ['공정 선택', '합성 공정'],
-      ['교정 상태 선택', '검교정 만료만'],
+      ['검사 유형', '공정검사'],
+      ['판정', '불합격'],
+      ['품목', 'ITEM-101 · 합성 품목'],
+      ['공정', '합성 공정'],
+      ['교정 상태', '검교정 만료만'],
     ]) {
       await user.click(screen.getByLabelText(field!));
       await user.click(await screen.findByRole('option', { name: option! }));
     }
-    await user.click(screen.getByRole('checkbox', { name: '최종 회차' }));
+    await user.click(screen.getByRole('checkbox', { name: '최종 회차만' }));
     await user.click(screen.getByRole('button', { name: '조회' }));
 
     expect(onSearch).toHaveBeenCalledWith({
@@ -123,18 +130,16 @@ describe('검사 결과 공통 필터', () => {
       inspectionTypeCode: 'PQC',
       itemId: '101',
       processId: '501',
-      overallJudgmentCode: '',
+      overallJudgmentCode: 'REJECTED',
       lotNo: '',
       finalRoundOnly: false,
       calibrationExpired: 'only',
     });
-    // 회차 안내 줄은 뺐다(사용자 2026-11-02).
-    expect(screen.queryByText('재검 사슬 전체를 회차 순서로 조회합니다.')).not.toBeInTheDocument();
     expect(screen.queryByText('101')).not.toBeInTheDocument();
   });
 
-  /* LOT 칸은 검사 조회·판정의 LOT 스캔 칸처럼 바로 옆 「검색」으로 조회한다 — LOT 이 있으면 기간 없이 된다(#217). */
-  it('LOT 를 넣고 「검색」을 누르면 기간 없이 그 LOT 로 조회하고, 단추는 조회 → 초기화 차례다', async () => {
+  /* LOT 번호가 있으면 기간 없이 조회된다 — 바코드 스캐너는 번호 뒤에 Enter 를 보낸다(#217). */
+  it('LOT 번호를 넣고 Enter 를 누르면 기간 없이 그 LOT 로 조회하고, 단추는 조회 → 초기화 차례다', async () => {
     const user = userEvent.setup();
     const onSearch = vi.fn();
     render(
@@ -148,9 +153,8 @@ describe('검사 결과 공통 필터', () => {
       { wrapper },
     );
 
-    expect(screen.getByRole('button', { name: '검색' })).toBeDisabled();
-    await user.type(screen.getByLabelText('LOT 스캔'), 'LOT-0001');
-    await user.click(screen.getByRole('button', { name: '검색' }));
+    expect(screen.getByRole('button', { name: '조회' })).toBeDisabled();
+    await user.type(screen.getByLabelText('LOT 번호'), 'LOT-0001{Enter}');
 
     expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ lotNo: 'LOT-0001', from: '' }));
     const [search, reset] = [
@@ -176,18 +180,23 @@ describe('검사 결과 공통 필터', () => {
 
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
 
-    await user.type(screen.getByLabelText('LOT 스캔'), 'L');
+    await user.type(screen.getByLabelText('LOT 번호'), 'L');
     await user.click(screen.getByRole('button', { name: '초기화' }));
 
     expect(onReset).toHaveBeenCalledOnce();
     /* 치던 값도 처음으로 — 조회에 쓰인 값이 이미 처음 값이면 주소가 바뀌지 않는다. */
-    expect(screen.getByLabelText('LOT 스캔')).toHaveValue('');
+    expect(screen.getByLabelText('LOT 번호')).toHaveValue('');
   });
 
   it('접힌 칸에 걸린 조건은 칩으로 보이고, × 는 그 조건만 풀어 조회한다 — 펼치면 칩을 거둔다', async () => {
     const user = userEvent.setup();
     const onSearch = vi.fn();
-    const applied = { ...TODAY, processId: '501', calibrationExpired: 'only' as const };
+    const applied = {
+      ...TODAY,
+      processId: '501',
+      calibrationExpired: 'only' as const,
+      finalRoundOnly: false,
+    };
     render(
       <InspectionInsightFilterBar
         appliedFilters={applied}
@@ -205,11 +214,15 @@ describe('검사 결과 공통 필터', () => {
     );
     expect(screen.getByText('검사 공정: 합성 공정')).toBeInTheDocument();
     expect(screen.getByText('교정 상태: 검교정 만료만')).toBeInTheDocument();
-    /* 보이는 칸(기간 · LOT · 최종 회차)은 칩으로 겹쳐 적지 않는다. */
-    expect(screen.queryByText(/^시작일 선택: /)).toBeNull();
+    // 「최종 회차만」을 끈 채 접혀 있으면 「모든 회차」 칩 — × 는 다시 켠다.
+    expect(screen.getByText('모든 회차')).toBeInTheDocument();
+    /* 보이는 칸(기간 · 검사 유형 · 판정 · LOT)은 칩으로 겹쳐 적지 않는다. */
+    expect(screen.queryByText(/^시작일: /)).toBeNull();
 
     await user.click(screen.getByRole('button', { name: '검사 공정 조건 제거' }));
     expect(onSearch).toHaveBeenCalledWith({ ...applied, processId: '' });
+    await user.click(screen.getByRole('button', { name: '최종 회차만 조건 제거' }));
+    expect(onSearch).toHaveBeenLastCalledWith({ ...applied, finalRoundOnly: true });
 
     await user.click(screen.getByRole('button', { name: '조건 더보기' }));
     expect(screen.queryByText('검사 공정: 합성 공정')).toBeNull();

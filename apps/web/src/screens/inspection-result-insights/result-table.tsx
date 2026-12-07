@@ -43,6 +43,7 @@ interface ResultTableProps {
 /**
  * 검사 결과 목록 — 검사 조회·판정의 대기 목록과 같은 표(사용자 2026-10-30 · #217).
  * 열 폭은 px 로 두고 머리 경계를 끌어 바꾸며, 손잡이로 열 순서를 옮긴다(둘 다 브라우저에 남는다).
+ * 열 차례는 종합 판정 · 검사 유형 · 의뢰번호 · 품목코드 · 품목명 · 수량 · LOT 번호 · 검사자 · 검사 일시(사용자 2026-12-07).
  * 의뢰번호 · 품목 · LOT 번호 · 검사자는 왼쪽, 수량은 오른쪽, 유형 · 판정 · 일시는 가운데. 줄 아무 곳이나 눌러 상세를 연다(키보드는 의뢰번호 단추 하나로).
  */
 export const ResultTable = ({
@@ -66,6 +67,21 @@ export const ResultTable = ({
   };
   const columns: Column<InspectionResultTreeRow>[] = [
     {
+      key: 'overallJudgmentCode',
+      header: t.columns.judgment,
+      align: 'center',
+      width: '110px',
+      render: (row) =>
+        lookupDisplayLabelWithInactive(labels.judgment, row.result.overallJudgmentCode),
+    },
+    {
+      key: 'inspectionTypeCode',
+      header: t.columns.inspectionType,
+      align: 'center',
+      width: '140px',
+      render: (row) => TYPE_LABELS.get(row.result.inspectionTypeCode ?? '') ?? EMPTY,
+    },
+    {
       key: 'inspectionRequestNo',
       header: t.columns.inspectionRequestNo,
       align: 'start',
@@ -85,13 +101,6 @@ export const ResultTable = ({
       ),
     },
     {
-      key: 'inspectionTypeCode',
-      header: t.columns.inspectionType,
-      align: 'center',
-      width: '140px',
-      render: (row) => TYPE_LABELS.get(row.result.inspectionTypeCode ?? '') ?? EMPTY,
-    },
-    {
       key: 'item',
       header: t.columns.itemCode,
       align: 'start',
@@ -104,14 +113,6 @@ export const ResultTable = ({
       align: 'start',
       width: '150px',
       render: (row) => itemPartsOf(row).name,
-    },
-    {
-      key: 'lotNo',
-      header: t.columns.lotNo,
-      align: 'start',
-      width: '280px',
-      /* 새 흐름 IQC 결과는 LOT 하나에 붙지 않는다 — 입하 LOT 번호를 보인다(G2 L9). */
-      render: (row) => lotCellOf(row.result),
     },
     {
       key: 'rejectedQty',
@@ -127,12 +128,12 @@ export const ResultTable = ({
       },
     },
     {
-      key: 'overallJudgmentCode',
-      header: t.columns.judgment,
-      align: 'center',
-      width: '110px',
-      render: (row) =>
-        lookupDisplayLabelWithInactive(labels.judgment, row.result.overallJudgmentCode),
+      key: 'lotNo',
+      header: t.columns.lotNo,
+      align: 'start',
+      width: '280px',
+      /* 새 흐름 IQC 결과는 LOT 하나에 붙지 않는다 — 입하 LOT 번호를 보인다(G2 L9). */
+      render: (row) => lotCellOf(row.result),
     },
     {
       key: 'inspector',
@@ -155,7 +156,7 @@ export const ResultTable = ({
     },
   ];
   /* 순서를 먼저 정하고 그 위에 폭 손잡이를 단다 — 검사 조회·판정 목록과 같다. */
-  const ordered = useColumnOrder('omf-mes:inspection-results:columns:list:order', columns);
+  const ordered = useColumnOrder('omf-mes:inspection-results:columns:list:order:v2', columns);
   const resizable = useColumnWidths('omf-mes:inspection-results:columns:list', ordered, {
     fitContent: scrollX,
   });

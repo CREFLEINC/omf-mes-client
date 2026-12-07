@@ -8306,8 +8306,8 @@ dialog.routing-history-dialog {
   min-width: 0;
 }
 
-.inspection-results-summary-panel,
-.inspection-results-trend-panel {
+/* 불량률 추이는 「불량 분석」 보기의 구획 안에 바로 선다 — 구획 안에 테두리 상자를 겹치지 않는다(사용자 2026-12-07 개편 안 A). */
+.inspection-results-summary-panel {
   padding: var(--space-4);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-md);
@@ -40472,6 +40472,102 @@ body:has(
   .inspection-filter-more
   button[aria-expanded='true']::before {
   opacity: 0;
+}
+
+/*
+ * 검사 실적·결과 조회 줄(사용자 2026-12-07 개편 안 A) — 보기 · 시작일 · 종료일 · 검사 유형 · 판정 · LOT 번호. 선택 칸은
+ * 「검교정 만료 제외」가 들어가는 같은 폭, 검색 칸(LOT · 품목)만 넓다.
+ */
+.inspection-results-pane .inspection-results-filter :is(.inspection-results-select):nth-child(n) {
+  width: 9.5rem;
+}
+
+.inspection-results-pane .inspection-results-filter .inspection-results-filter-item:nth-child(n) {
+  width: 17.5rem;
+}
+
+.inspection-results-pane .inspection-results-filter .inspection-results-filter-item > * {
+  width: 100%;
+}
+
+/*
+ * 보기 방식 단추([좌우|상하] [접기])는 줄을 바꾸지 않고 조회 줄 오른쪽 끝에 나란히(사용자 2026-12-07). 윗줄이 상자 폭을 다 쓰는
+ * 칸이라 공용 「빈자리 찾기」가 자리를 못 찾았다 — 상자를 [조회 줄 | 단추] 두 칸으로 나눈다. 아래 줄(조건 더보기 · 칩)은 두 칸을 다 쓴다.
+ */
+.inspection-results-pane > .inspection-results-filter:has(> .filter-view-tools) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+}
+
+.inspection-results-pane
+  > .inspection-results-filter:has(> .filter-view-tools)
+  > .inspection-results-filter-row {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.inspection-results-pane > .inspection-results-filter > .filter-view-tools:nth-child(n) {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  margin: 0;
+}
+
+/* 오른쪽 상세 창 — 종전 팝업의 짜임을 그대로 쌓는다. 창 안에서 구른다. */
+.inspection-results-detail {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/*
+ * 상세 창 안의 구획(검사 결과 · 불량 내역 · 부적합 처리 · 검사 상세 및 이력) — 팝업 때의 테두리 상자를 걷고 위 가는 선으로만
+ * 나눈다. 창 테두리 안에 상자를 또 겹치지 않는다(겹친 테두리 덜기 · 사용자 2026-11-27).
+ */
+.inspection-results-detail :is(.result-detail-card, .result-detail-section):nth-child(n) {
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--outline-variant);
+  border-radius: 0;
+  background: none;
+}
+
+/* 상세 창의 빈 표 — 아이콘 상자 대신 한 줄 글(compact, 사용자 2026-12-07). */
+.result-detail-empty {
+  color: var(--on-surface-variant);
+}
+
+/* 상세 정보 표의 판정 수량 칸 — 합격 · 불합격 · 보류를 띄어 한 줄, 불합격이 있으면 그 칸만 빨강. */
+.result-detail-qty-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.result-detail-qty-line [data-tone='error'] {
+  color: var(--error);
+  font-weight: 600;
+}
+
+/* 「불량 분석」 보기 — 불량률 추이 | 불량 분포 나란히, 좁으면 위아래. */
+.inspection-results-analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+  gap: var(--app-block-gap);
+  align-items: start;
+  min-width: 0;
+}
+
+.inspection-results-analysis-grid > .pane {
+  margin: 0;
+}
+
+/* 그래프 왼쪽 세로축 글자(「0.75%」)의 앞자리가 칸 밖으로 잘리지 않게 왼쪽 여유. */
+.inspection-results-trend-chart {
+  padding-left: var(--space-3);
 }
 
 /* 접힌 칸에 걸린 조건 칩(C-6) — 조건 줄 아래 한 줄 전체. 조건 상자의 칸 나눔(grid)에 끌려 한 칸에 갇히지 않게. */
