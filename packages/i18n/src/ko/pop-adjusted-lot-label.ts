@@ -42,7 +42,7 @@ export const popAdjustedLotLabel = {
   preview: {
     title: '라벨 미리보기',
     awaiting: 'LOT을 고르면 찍힐 라벨이 보입니다.',
-    note: 'LOT 번호와 QR은 그대로이고 수량만 지금 재고로 바뀝니다.',
+    note: '해당 LOT의 기존 정보는 동일하게 유지되고 수량만 현재 기준으로 변경됩니다.',
     unavailable: '이 단말에서는 미리보기를 그릴 수 없습니다.',
   },
   empty: {
