@@ -55655,6 +55655,8 @@ export interface components {
       qty: number;
       /** @description 라벨에 찍을 수량 — 자재 LOT 은 MaterialLotSummary.labelQty 와 같은 식, 생산·반제품 LOT 은 qty. 근거: omf-all-around#407 */
       labelQty: number;
+      /** @description 마지막으로 제대로 찍힌(인쇄 실패 제외) 이 LOT 라벨 뒤에 반영된 재고 조정(실사 차이 조정 포함)이 있다 — 라벨 화면의 「수량 변경」 표시. 라벨을 찍은 적 없으면 조정이 있기만 하면 true. 근거: omf-all-around#458 */
+      labelQtyChanged: boolean;
       uomCode: string;
       registrationNo: string;
       /** Format: date */
@@ -61489,6 +61491,8 @@ export interface components {
       lotQty: number;
       /** @description 라벨에 찍을 수량 — 반납이 없으면 lotQty − 부분 출고로 떼어 낸 직속 분할 자식 수량, 반납 입고된 LOT 은 실물 수량. 부분 출고가 없으면 lotQty 와 같다. 근거: omf-all-around#407 */
       labelQty: number;
+      /** @description 마지막으로 제대로 찍힌(인쇄 실패 제외) 이 LOT 라벨 뒤에 반영된 재고 조정(실사 차이 조정 포함)이 있다 — 라벨 화면의 「수량 변경」 표시. 라벨을 찍은 적 없으면 조정이 있기만 하면 true. 근거: omf-all-around#458 */
+      labelQtyChanged: boolean;
       package: components['schemas']['MaterialPackage'] | null;
       /** @description 공급사 LOT 번호(lot_external_identifier SUPPLIER_LOT · 여러 LOT 이 같은 값일 수 있다) */
       supplierLotNo: string | null;
@@ -62138,6 +62142,8 @@ export interface components {
       uomCode: string;
       /** @description 라벨 수량. 반납 줄(production.material_return_line)이 없는 LOT 은 분할 수량(initial_qty). 반납 입고된 LOT 은 실물 — 지금 재고(그 LOT 재고 잔액 위치 합) > 0 이면 그 값, 아니면 가장 최근 반납 줄의 반납 수량(예 출고 300 → 반납 40 이면 40). 자재 LOT 라벨 렌디션도 같은 수량을 찍는다. 근거: 피처 019 · omf-all-around#367 · 2026-11-28 사용자 결정 */
       qty: number;
+      /** @description 마지막으로 제대로 찍힌(인쇄 실패 제외) 이 LOT 라벨 뒤에 반영된 재고 조정(실사 차이 조정 포함)이 있다 — 라벨 화면의 「수량 변경」 표시. 라벨을 찍은 적 없으면 조정이 있기만 하면 true. 근거: omf-all-around#458 */
+      labelQtyChanged: boolean;
       /** @description 원조 LOT 의 입하 공급사 — 분할 LOT 은 입하 LOT 칸이 비어 있어 원조를 따라 올라간다 */
       supplier: {
         /** Format: int64 */

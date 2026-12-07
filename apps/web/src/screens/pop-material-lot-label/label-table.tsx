@@ -343,6 +343,12 @@ export const LabelTable = ({
                         <PuChip tone="warn">{tp.remainder}</PuChip>
                       </>
                     ) : null}
+                    {lot.labelQtyChanged ? (
+                      <>
+                        {' '}
+                        <PuChip tone="warn">{tp.qtyChanged}</PuChip>
+                      </>
+                    ) : null}
                   </td>
                   <td className="num fit">{qtyText}</td>
                   <td className="fit mll-pkgcol" title={packageText}>

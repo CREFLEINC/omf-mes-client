@@ -714,6 +714,7 @@ const SplitTable = ({
                       {isRemainingParent(lot) ? t.table.kindRemaining : t.table.kindSplit}
                     </PuChip>
                     <LotNoText className="pu-mono giq-lotno" lotNo={lot.lotNo} />
+                    {lot.labelQtyChanged ? <PuChip tone="warn">{t.table.qtyChanged}</PuChip> : null}
                   </span>
                 </td>
                 <td className="fit giq-lotcol">

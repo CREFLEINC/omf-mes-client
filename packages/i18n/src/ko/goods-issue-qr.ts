@@ -63,6 +63,8 @@ export const goodsIssueQr = {
     choose: (lotNo: string) => `${lotNo} 고르기`,
     kindSplit: '분할',
     kindRemaining: '남은 원래',
+    /** 마지막 라벨 뒤에 재고 조정·실사로 수량이 바뀐 LOT(omf-all-around#458). */
+    qtyChanged: '수량 변경',
   },
   status: {
     unissued: '인쇄 대기',

@@ -545,6 +545,12 @@ const DirectLotTable = ({
                   <span className="pu-mono pdl-lotno" title={lot.lotNo}>
                     {lot.lotNo}
                   </span>
+                  {lot.labelQtyChanged ? (
+                    <>
+                      {' '}
+                      <PuChip tone="warn">{t.qtyChanged}</PuChip>
+                    </>
+                  ) : null}
                 </td>
                 <td className="fit mid">
                   <PuChip>{t.lotType[lot.lotTypeCode]}</PuChip>

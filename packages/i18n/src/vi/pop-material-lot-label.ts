@@ -314,6 +314,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     },
     mode: { AUTO: 'Tự động', MANUAL: 'Thủ công' },
     remainder: 'Phần dư',
+    qtyChanged: 'Đã đổi số lượng',
     poLine: (purchaseOrderNo: string, lineNo: number) => `${purchaseOrderNo} · ${lineNo}`,
     revise: {
       action: 'Sửa',
