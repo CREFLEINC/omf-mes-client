@@ -62,6 +62,8 @@ export const partsIqcInspection = {
   dialog: {
     reinspectNote: '제출하면 새 검사 회차가 추가되며, 기존 결과는 유지됩니다.',
     title: 'IQC 수입검사',
+    /** 결과 입력 창 좌우 가장자리 손잡이(사용자 지시 2026-12-07). */
+    widthGrip: '끌어서 창 폭 조절',
     loading: '검사 정보를 불러오는 중입니다.',
     loadFailed: '검사 정보를 불러오지 못했습니다.',
     noPlan: '적용된 검사 기준이 없습니다. 종합 판정만 입력하고, 판정 근거 자료는 첨부해 주세요.',

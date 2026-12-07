@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { runRequest } from '../../patterns/request';
 import { useMeasurements } from '../iqc-inspection/queries';
 import type { InboundInspection } from './inbound-queries';
@@ -139,6 +140,10 @@ export const ResultDrawer = ({
         aria-label={editing === null ? t.addTitle(seqNo) : t.editTitle(seqNo)}
         onClose={requestClose}
       >
+        <DialogWidthGrip
+          label={messages.partsIqcInspection.dialog.widthGrip}
+          storageKey="omf-mes:iqc-result-dialog:width"
+        />
         {loading ? (
           <p className="field-note">{t.loading}</p>
         ) : (

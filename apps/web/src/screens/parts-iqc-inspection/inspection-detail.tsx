@@ -1233,6 +1233,8 @@ const InspectionForm = (props: FormProps) => {
     <>
       {!noPlan && (
         <MeasurementTable
+          /* 결과 입력 창은 시료 열을 다섯 칸까지 채우고 없는 칸은 빗금(사용자 지시 2026-12-07). */
+          {...(props.drawer == null ? {} : { minSamples: 5 })}
           /* 기준 변경 안내 — 서랍은 「검사 항목」 옆 ⓘ(#360), 본문 양식은 종전 안내 줄 그대로. */
           headNote={
             specs.length === 0 ? null : props.drawer != null ? (
@@ -1394,7 +1396,12 @@ const InspectionForm = (props: FormProps) => {
           <>
             {props.planLabel}
             {!noPlan && (
-              <Button variant="outlined" size="sm" onClick={() => setPlanOpen(true)}>
+              <Button
+                variant="outlined"
+                size="sm"
+                className="iqc-result-plan-link"
+                onClick={() => setPlanOpen(true)}
+              >
                 {t.plan.open}
               </Button>
             )}

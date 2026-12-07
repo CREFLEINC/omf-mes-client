@@ -84,6 +84,10 @@ export interface MeasurementTableProps {
   /** AQL 기준이면 NG 인 기타 항목에 찾은 불량 수를 받는다(omf-all-around#264). 주지 않으면 칸이 없다. */
   defects?: Record<number, string>;
   onDefects?: (itemId: number, text: string) => void;
+  /**
+   * 시료 열을 이 수만큼은 늘 둔다 — 시료가 적은 기준도 표 폭이 들쭉날쭉하지 않게, 없는 칸은 빗금(결과 입력 창 · 사용자 지시 2026-12-07).
+   */
+  minSamples?: number;
 }
 
 /** 줄 끝의 OK/NG 고르기 — 누른 것을 다시 누르면 푼다. */
@@ -140,8 +144,9 @@ export const MeasurementTable = ({
   onText,
   defects,
   onDefects,
+  minSamples = 1,
 }: MeasurementTableProps) => {
-  const columns = Math.max(1, ...items.map((item) => item.measurementCount));
+  const columns = Math.max(minSamples, 1, ...items.map((item) => item.measurementCount));
   const total = items.length + checkItems.length;
   const bodyRef = useRef<HTMLTableSectionElement>(null);
 

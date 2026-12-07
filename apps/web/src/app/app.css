@@ -36336,6 +36336,92 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
 }
 
 /*
+ * IQC 결과 입력 창 다듬기(사용자 지시 2026-12-07).
+ * - 창 폭은 좌우 가장자리 손잡이로 끌어 바꾼다(patterns/dialog-width-grip.tsx · 아래 `.dialog-width-grip`).
+ * - 모든 표의 줄 높이는 검사일시 줄(입력 칸 28px + 위아래 2px + 선 1px = 33px)에 맞춘다.
+ * - [기준 조회]는 테두리 없이 글자 폭만큼.
+ * - 자재 관리 LOT 매칭 표는 머리줄 위 선 · 칸 사이 세로선, LOT 정보 표와 사이를 띄운다.
+ * - LOT 정보 검사 수량은 오른쪽 정렬, 검사 항목의 없는 시료 칸은 빗금.
+ */
+dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
+  width: min(64rem, calc(100vw - 2rem));
+  min-width: min(48rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+}
+
+.iqc-result-single .detail-head .bom-parent-grid > div {
+  min-height: 32px;
+}
+
+.iqc-result-single .detail-head .bom-parent-grid :is(dt, dd) {
+  display: flex;
+  align-items: center;
+}
+
+.iqc-result-form.is-single table > :is(thead, tbody) > tr:not([class*='_emptyCell']) {
+  height: 33px;
+}
+
+.iqc-result-form.is-single .iqc-inbound-match-table :is(th, td),
+.iqc-result-form.is-single .parts-iqc-grid :is(th, td) {
+  box-sizing: border-box;
+  height: 33px;
+  padding-block: 2px;
+}
+
+.iqc-result-form.is-single .parts-iqc-cell {
+  height: 28px;
+}
+
+.iqc-result-form.is-single .parts-iqc-grid .parts-iqc-spec > span {
+  line-height: 14px;
+}
+
+.iqc-result-single .detail-head-action .iqc-result-plan-link {
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.iqc-result-single .detail-head-action .iqc-result-plan-link:focus-visible {
+  outline: 2px solid var(--semantic-info);
+  outline-offset: 2px;
+}
+
+/* 시료 열은 같은 폭 — 남는 폭은 검사 내용이 받는다. */
+.iqc-result-form.is-single .parts-iqc-grid thead th:not(.parts-iqc-item, .parts-iqc-name, .parts-iqc-spec, .parts-iqc-verdict-head) {
+  width: 6rem;
+}
+
+.iqc-result-single .iqc-inbound-match.is-table {
+  margin-top: var(--space-3);
+}
+
+.iqc-result-single .iqc-inbound-match-table thead th {
+  border-top: 1px solid var(--outline-variant);
+}
+
+.iqc-result-single .iqc-inbound-match-table :is(th, td):not(:last-child) {
+  border-right: 1px solid var(--outline-variant);
+}
+
+.iqc-result-single #parts-iqc-inspected-qty {
+  text-align: right;
+}
+
+.iqc-result-input .parts-iqc-grid td.parts-iqc-cell-off {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--surface-container-low) 0 4px,
+    var(--outline-variant) 4px 5px
+  );
+}
+
+/*
  * 입력 칸 모서리는 작게(사용자 지시 2026-12-07) — 글 입력 · 펼침 · 날짜 · 시각 · 측정 칸 · 비고 모두 4px.
  * DS 칸은 테두리가 입력을 감싼 상자(`div:has(> input)`)나 펼침 단추에 있다.
  */
@@ -52194,4 +52280,61 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+/*
+ * 대화상자 폭 손잡이(patterns/dialog-width-grip.tsx · 사용자 지시 2026-12-07) — 창 좌우 가장자리 가운데의 짧은 회색 막대
+ * (목록 · 상세 사이 손잡이 B안과 같은 모양 · 4×36). 올리거나 초점이 오면 파랗게 길어지고, 끄는 동안 가장자리 전체가 잡힌다.
+ */
+dialog:has(> * .dialog-width-grips) > div {
+  position: relative;
+}
+
+.dialog-width-grips {
+  display: contents;
+}
+
+.dialog-width-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.dialog-width-grip[data-side='left'] {
+  left: 0;
+}
+
+.dialog-width-grip[data-side='right'] {
+  right: 0;
+}
+
+.dialog-width-grip::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--pane-grip);
+  content: '';
+  transform: translate(-50%, -50%);
+  transition: height 120ms ease, background-color 120ms ease;
+}
+
+.dialog-width-grip:is(:hover, :focus-visible, .is-dragging)::before {
+  height: 56px;
+  background: var(--semantic-info);
+}
+
+.dialog-width-grip:focus-visible {
+  outline: none;
+}
+
+body.dialog-width-resizing {
+  cursor: ew-resize;
+  user-select: none;
 }
