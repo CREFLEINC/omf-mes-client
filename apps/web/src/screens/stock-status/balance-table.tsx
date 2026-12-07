@@ -379,7 +379,8 @@ export const buildBalanceColumns = ({
       key: 'onHandQty',
       header: t.table.onHandQty,
       width: WIDTH.onHandQty,
-      align: 'end',
+      /* 재고 목록 수량 · 상태 열은 칸 가운데(사용자 지시 · omf-all-around#451). */
+      align: 'center',
       render: (row) => (
         <div className="stock-status-cell-inline">
           <span>{row.onHandQty}</span>
@@ -399,7 +400,8 @@ export const buildBalanceColumns = ({
       key: 'availableQty',
       header: t.table.availableQty,
       width: WIDTH.availableQty,
-      align: 'end',
+      /* 재고 목록 수량 · 상태 열은 칸 가운데(사용자 지시 · omf-all-around#451). */
+      align: 'center',
       /*
        * **서버가 계산해 내려준 값을 그대로 그린다**(계약에서 `readonly`). 보유−예약−피킹−보류를
        * 화면이 다시 빼면 서버와 다른 답을 낼 수 있다 — 이슈 #21 §6의 금지 항목이다.
@@ -410,7 +412,8 @@ export const buildBalanceColumns = ({
       key: 'blockedQty',
       header: t.table.blockedQty,
       width: WIDTH.blocked,
-      align: 'end',
+      /* 재고 목록 수량 · 상태 열은 칸 가운데(사용자 지시 · omf-all-around#451). */
+      align: 'center',
       render: (row) => (
         <div className="stock-status-cell-inline">
           <span>{row.blockedQty}</span>
@@ -431,6 +434,7 @@ export const buildBalanceColumns = ({
       key: 'uom',
       header: t.table.uom,
       width: WIDTH.uom,
+      align: 'center',
       render: (row) => describeReference(toReference(uomLookup, row.uomId)),
     },
     {
@@ -451,6 +455,7 @@ export const buildBalanceColumns = ({
       key: 'ownership',
       header: t.table.ownership,
       width: WIDTH.ownership,
+      align: 'center',
       render: (row) => (
         <div className="stock-status-cell-inline">
           {/*

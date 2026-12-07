@@ -18997,10 +18997,9 @@ dialog.layout-editor-dialog {
   text-align: center;
 }
 
-/* 결재 중 · 승인된 조정이 걸려 잠긴 줄 — 수량 글자 아래 잠긴 까닭 안내(omf-all-around#451). */
-.stock-status-count-locked-cell {
-  display: flex;
-  flex-direction: column;
+/* 결재 중 · 승인된 조정이 걸려 잠긴 줄 — 수량 글자 바로 뒤 자물쇠(omf-all-around#451). */
+.stock-status-count-locked {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-1);
 }

@@ -1,4 +1,4 @@
-import { type Column, EmptyState, Icon, Table, TextField } from '@crefle/web-ui';
+import { type Column, EmptyState, Icon, Table, TextField, Tooltip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -196,21 +196,23 @@ export const CountInputTable = ({
           );
         }
         if (row.isLocked) {
+          /* 결재 중 · 승인된(반영 전) 조정이 걸린 줄 — 수량 글자 + 자물쇠, 까닭은 마우스를 올리면 보인다(omf-all-around#451). */
+          const lockReason =
+            approvedLineIds?.has(row.line.inventoryCountLineId) === true
+              ? ts.lockedApprovedTip
+              : ts.lockedPendingTip;
+
           return (
-            <div className="stock-status-count-locked-cell">
+            <span className="stock-status-count-locked">
               <span className="stock-status-count-saved">
                 {row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty}
               </span>
-              <p
-                className="iqc-inspection-action-note stock-status-count-head-note"
-                data-tone="info"
-              >
-                <Icon name="info" size={16} aria-hidden />
-                {approvedLineIds?.has(row.line.inventoryCountLineId) === true
-                  ? ts.lockedApprovedNote
-                  : ts.lockedPendingNote}
-              </p>
-            </div>
+              <Tooltip content={lockReason}>
+                <span className="locked-field-icon" tabIndex={0} aria-label={lockReason}>
+                  <Icon name="lock" size={14} aria-hidden="true" />
+                </span>
+              </Tooltip>
+            </span>
           );
         }
 

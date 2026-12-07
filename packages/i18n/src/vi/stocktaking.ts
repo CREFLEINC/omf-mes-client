@@ -193,8 +193,8 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     reasonLabel: (target: string): string => `Lý do chênh lệch ${target}`,
     lockedFailed:
       'Không tải được danh sách điều chỉnh nên chưa khóa trước được các dòng đã điều chỉnh.',
-    lockedPendingNote: 'Có điều chỉnh tồn kho đang chờ phê duyệt nên không thể sửa',
-    lockedApprovedNote: 'Điều chỉnh tồn kho đã được duyệt nhưng chưa áp dụng nên không thể sửa',
+    lockedPendingTip: 'Điều chỉnh tồn kho đang chờ duyệt (không thể sửa)',
+    lockedApprovedTip: 'Điều chỉnh tồn kho chưa áp dụng (không thể sửa)',
     arrivedAfterOpen: 'Tồn kho nhập sau khi mở kiểm kê không có trong lần kiểm kê này.',
     noLinesAtLocation:
       'Vị trí này không có dòng kiểm kê — lúc mở kiểm kê vị trí này không có tồn kho.',

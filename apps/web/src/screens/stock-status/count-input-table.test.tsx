@@ -237,7 +237,7 @@ describe('CountInputTable — 줄을 접지 않는다(사용자 지시 · omf-al
 });
 
 describe('CountInputTable — 조정이 걸린 줄(omf-all-around#405)', () => {
-  it('결재 중 조정이 걸린 줄은 저장한 줄처럼 글자로 보이고 결재 중 안내를 단다(omf-all-around#451)', () => {
+  it('결재 중 조정이 걸린 줄은 저장한 줄처럼 글자로 보이고 자물쇠에 결재 중 까닭을 단다(omf-all-around#451)', () => {
     renderTable(
       [line({ counted: true, countedQty: 20, varianceQty: -5, varianceReasonCode: 'DAMAGED' })],
       {},
@@ -248,21 +248,19 @@ describe('CountInputTable — 조정이 걸린 줄(omf-all-around#405)', () => {
     expect(screen.queryByRole('combobox', { name: ts.reasonLabel('LOT-900') })).toBeNull();
     expect(screen.getByText('20 KG')).toBeInTheDocument();
     expect(screen.getByText('파손')).toBeInTheDocument();
-    const note = screen.getByText(ts.lockedPendingNote);
-    expect(note).toHaveClass('iqc-inspection-action-note');
-    expect(note).toHaveAttribute('data-tone', 'info');
-    expect(screen.queryByText(ts.lockedApprovedNote)).toBeNull();
+    expect(screen.getByLabelText(ts.lockedPendingTip)).toHaveClass('locked-field-icon');
+    expect(screen.queryByLabelText(ts.lockedApprovedTip)).toBeNull();
     expect(screen.queryByText('재고 조정이 등록돼 고칠 수 없습니다')).toBeNull();
   });
 
-  it('승인됐으나 반영 전인 조정이 걸린 줄은 승인 안내를 단다', () => {
+  it('승인됐으나 반영 전인 조정이 걸린 줄은 반영 전 까닭을 단다', () => {
     renderTable(
       [line({ counted: true, countedQty: 20, varianceQty: -5 })],
       {},
       { lockedLineIds: new Set([1]), approvedLineIds: new Set([1]) },
     );
 
-    expect(screen.getByText(ts.lockedApprovedNote)).toBeInTheDocument();
-    expect(screen.queryByText(ts.lockedPendingNote)).toBeNull();
+    expect(screen.getByLabelText(ts.lockedApprovedTip)).toBeInTheDocument();
+    expect(screen.queryByLabelText(ts.lockedPendingTip)).toBeNull();
   });
 });

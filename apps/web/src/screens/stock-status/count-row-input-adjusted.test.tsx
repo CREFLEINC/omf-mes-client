@@ -205,10 +205,10 @@ const renderInput = (server: Server) => {
 const qtyFields = async (): Promise<HTMLInputElement[]> =>
   (await screen.findAllByRole('textbox', { name: /실물 수량/ })) as HTMLInputElement[];
 
-/** 조정 상태를 다 읽어 결재 중 · 승인 두 줄에 잠긴 까닭 안내가 보일 때까지 기다린다. */
+/** 조정 상태를 다 읽어 결재 중 · 승인 두 줄에 자물쇠가 보일 때까지 기다린다. */
 const waitForHolds = async (): Promise<void> => {
-  expect(await screen.findByText(ts.lockedPendingNote)).toBeInTheDocument();
-  expect(screen.getByText(ts.lockedApprovedNote)).toBeInTheDocument();
+  expect(await screen.findByLabelText(ts.lockedPendingTip)).toBeInTheDocument();
+  expect(screen.getByLabelText(ts.lockedApprovedTip)).toBeInTheDocument();
 };
 
 describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#451)', () => {
@@ -223,9 +223,9 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     await waitFor(async () => {
       expect((await qtyFields()).map((field) => field.disabled)).toEqual([false, false, false]);
     });
-    /* 잠긴 두 줄은 [수정] 뒤에도 글자 + 안내 그대로다. */
-    expect(screen.getByText(ts.lockedPendingNote)).toBeInTheDocument();
-    expect(screen.getByText(ts.lockedApprovedNote)).toBeInTheDocument();
+    /* 잠긴 두 줄은 [수정] 뒤에도 글자 + 자물쇠 그대로다. */
+    expect(screen.getByLabelText(ts.lockedPendingTip)).toBeInTheDocument();
+    expect(screen.getByLabelText(ts.lockedApprovedTip)).toBeInTheDocument();
   });
 
   it('반영된 조정의 줄을 다시 세어 저장했는데 차이가 남으면 재고 조정 창을 연다', async () => {
