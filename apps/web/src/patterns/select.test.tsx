@@ -337,3 +337,52 @@ describe('Select — 화면 끝의 칸도 목록이 화면 안에 펼쳐진다(o
     height.mockRestore();
   });
 });
+
+describe('PagedSelect — 화면 끝의 칸도 목록이 화면 안에 펼쳐진다(omf-all-around#461)', () => {
+  it('목록이 오른쪽 · 아래로 넘치면 화면 안으로 당기고 칸 위로 펼친다', async () => {
+    const user = userEvent.setup();
+    const root = document.documentElement;
+    const width = vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(1000);
+    const height = vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(800);
+    const rect = (left: number, top: number, w: number, h: number) =>
+      ({ left, top, width: w, height: h, right: left + w, bottom: top + h, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    const boxes = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        /* 목록은 옮긴 자리(style)가 있으면 그 자리에 있다. */
+        if (this.getAttribute('role') === 'listbox')
+          return rect(
+            this.style.left === '' ? 900 : parseFloat(this.style.left),
+            this.style.top === '' ? 700 : parseFloat(this.style.top),
+            210,
+            290,
+          );
+        if (this.getAttribute('role') === 'combobox') return rect(900, 660, 120, 32);
+        return rect(0, 0, 0, 0);
+      });
+    const fetchPage = async (): Promise<SelectPage> => ({
+      options: [{ value: '1', label: 'ITEM-001' }],
+      total: 1,
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <label htmlFor="edge">품목 칸</label>
+        <PagedSelect id="edge" queryKey={['edge-test']} fetchPage={fetchPage} value={null} placeholder="고르세요" />
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: '품목 칸' }));
+    const listbox = await screen.findByRole('listbox');
+
+    await waitFor(() => {
+      expect(listbox.style.left).toBe('782px');
+    });
+    /* 칸(위 끝 660) 바로 위 — 아래 끝이 652~660 사이. */
+    const bottom = parseFloat(listbox.style.top) + 290;
+    expect(bottom).toBeGreaterThanOrEqual(652);
+    expect(bottom).toBeLessThanOrEqual(660);
+    boxes.mockRestore();
+    width.mockRestore();
+    height.mockRestore();
+  });
+});
