@@ -4,6 +4,7 @@ import type { Translated } from './translated';
 /** P-06-03 Nhãn LOT đăng ký trực tiếp (omf-all-around#376). */
 export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
   title: 'Nhãn LOT đăng ký trực tiếp',
+  qtyChanged: 'Đã đổi số lượng',
 
   tabs: {
     label: 'Chế độ xem',

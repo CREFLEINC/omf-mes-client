@@ -15,6 +15,7 @@ export const labelLot = (lotId: number, over: Partial<LabelLot> = {}): LabelLot 
   uomCode: 'EA',
   lotQty: 1000,
   labelQty: 1000,
+  labelQtyChanged: false,
   package: { uomId: 8402, uomCode: '봉지', uomName: '봉지', count: 10, qtyPerPackage: 100 },
   supplierLotNo: null,
   lifecycleStatusCode: 'WAITING',

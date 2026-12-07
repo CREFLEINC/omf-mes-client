@@ -875,6 +875,8 @@ export interface components {
       qty: number;
       /** @description 라벨에 찍을 수량 — 자재 LOT 은 MaterialLotSummary.labelQty 와 같은 식, 생산·반제품 LOT 은 qty. 근거: omf-all-around#407 */
       labelQty: number;
+      /** @description 마지막으로 제대로 찍힌(인쇄 실패 제외) 이 LOT 라벨 뒤에 반영된 재고 조정(실사 차이 조정 포함)이 있다 — 라벨 화면의 「수량 변경」 표시. 라벨을 찍은 적 없으면 조정이 있기만 하면 true. 근거: omf-all-around#458 */
+      labelQtyChanged: boolean;
       uomCode: string;
       registrationNo: string;
       /** Format: date */

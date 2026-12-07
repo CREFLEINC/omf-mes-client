@@ -587,6 +587,19 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
 });
 
 describe('FR-014 탭 넷 — 출력됨(입하 전) · 입하된 LOT · 폐기 LOT', () => {
+  it('#458 출력한 뒤 수량이 바뀐 LOT 은 LOT 칸에 「수량 변경」을 보인다', async () => {
+    const user = userEvent.setup();
+    const groups = STANDARD_GROUPS();
+    const changed = groups[0]?.lots.find((each) => each.lotId === 9003);
+    if (changed !== undefined) changed.labelQtyChanged = true;
+    renderLabelScreen({ groups });
+
+    await pickPair(user);
+    await user.click(await screen.findByRole('tab', { name: tp.tabs.PRINTED }));
+    await waitFor(() => expect(checkboxes()).toHaveLength(1));
+    expect(bodyRows(tp.tabs.PRINTED)[0]).toHaveTextContent(tp.qtyChanged);
+  });
+
   it('US4-4 출력됨 탭은 출력했지만 입하 전 LOT — 고르면 [재인쇄] · [폐기]가 켜지고 사유를 고른다', async () => {
     const user = userEvent.setup();
     const { sent } = renderLabelScreen();

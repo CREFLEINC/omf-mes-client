@@ -4,7 +4,6 @@ import { DowntimeRegisterScreen } from '../screens/downtime-register/screen';
 import { GoodsIssueQrScreen } from '../screens/goods-issue-qr/screen';
 import { MaterialInputScanScreen } from '../screens/material-input-scan/screen';
 import { PopLocationLabelScreen } from '../screens/pop-location-label/screen';
-import { PopAdjustedLotLabelScreen } from '../screens/pop-adjusted-lot-label/screen';
 import { PopDirectLotLabelScreen } from '../screens/pop-direct-lot-label/screen';
 import { PopStockInquiryScreen } from '../screens/pop-stock-inquiry/screen';
 import { PopMaterialLotLabelScreen } from '../screens/pop-material-lot-label/screen';
@@ -239,11 +238,6 @@ export const popRoutes: RouteObject[] = [
    * 자재는 자재 LOT 라벨, 생산·반제품은 생산 LOT 라벨이다(서버 `documentTypeCode`). 진입에 질의 문자열이 없다.
    */
   { path: '/pop/direct-lot-label', element: <PopDirectLotLabelScreen /> },
-  /*
-   * P-06-04 — 수량 변경 라벨(omf-all-around#408). 이 단말 창고에서 재고 조정·실사로 수량이 바뀐 LOT 의 라벨을 지금 재고
-   * 수량으로 다시 찍는다. 서버는 창고가 지정된 POP 단말에만 이 화면을 준다. 진입에 질의 문자열이 없다.
-   */
-  { path: '/pop/adjusted-lot-label', element: <PopAdjustedLotLabelScreen /> },
   /*
    * P-04-06 — OQC 출하검사 판정(omf-all-around#109 · 설계보다 앞선 화면, 서버 장부 P-80).
    * 관리웹 W-04-03 과 같은 판정을 현장 단말에서 낸다. 화면 코드도 사용자 결정으로 부여했다.
