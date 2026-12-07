@@ -233,7 +233,14 @@ export const quitPopScreen = (): void => {
  * 머리줄 칩 글을 「이름 낱말 + 값」 두 조각으로 나눈다(#452). 한 줄일 때는 그대로 이어 읽히고, 폭이 모자라
  * 두 줄로 쌓이면 이름 낱말이 윗줄 · 값이 아랫줄에 선다. 값을 못 찾으면 글 전체를 한 조각으로 둔다.
  */
-const ChipText = ({ text, value }: { text: string; value: string | null }) => {
+interface ChipTextProps {
+  /** 칩 전체 글(예: 「단말 POP-01」). */
+  text: string;
+  /** 글 안의 값 조각(예: 「POP-01」). 없으면 나누지 않는다. */
+  value: string | null;
+}
+
+const ChipText = ({ text, value }: ChipTextProps) => {
   const at = value === null || value === '' ? -1 : text.lastIndexOf(value);
   if (at <= 0) return <>{text}</>;
   return (
@@ -283,6 +290,7 @@ const TopBar = ({
    * 정한다 — 작업자 이름 · 창 폭이 바뀌어도 맞게 따라간다.
    */
   const topRef = useRef<HTMLDivElement>(null);
+  /* 의존성 배열을 일부러 두지 않는다 — 칩 글(단말 · 창고 · 설비 · 작업자)이 바뀐 매 그림 뒤에 다시 재야 한다. */
   useLayoutEffect(() => {
     const top = topRef.current;
     if (top === null) return undefined;

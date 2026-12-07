@@ -3255,17 +3255,17 @@
   text-overflow: ellipsis;
 }
 
-/*
- * 칩이 한 줄에 안 들어가 잘리면(`.is-stacked`, pop-screen-nav TopBar 가 잼) 단말 · 창고 · 설비 칩을 함께
- * 「이름 / 값」 두 줄로 쌓는다. 칩 폭은 긴 줄에 맞춰 빈칸이 남지 않는다. 16 × 2 + 위아래 6 = 44 라 맨 위
- * 줄(56) 안에 든다. 값 줄이 그래도 길면 그 줄만 「…」(#452 · 사용자 지시 2026-12-07).
- */
-/* 쌓을지 재는 잠깐 동안만 — 칩을 줄이지 않은 본래 폭으로 둔다. */
+/* 쌓을지 재는 잠깐 동안만(`.is-measuring`, pop-screen-nav TopBar) — 칩을 줄이지 않은 본래 폭으로 둔다. */
 .pop-nav-top.is-measuring .pop-nav-top__chip {
   flex: none;
   max-inline-size: none;
 }
 
+/*
+ * 칩이 한 줄에 안 들어가 잘리면(`.is-stacked`) 단말 · 창고 · 설비 칩을 함께 「이름 / 값」 두 줄로 쌓는다.
+ * 칩 폭은 긴 줄에 맞춰 빈칸이 남지 않는다. 16 × 2 + 위아래 6 = 44 라 맨 위 줄(56) 안에 든다. 값 줄이 그래도
+ * 길면 그 줄만 「…」(#452 · 사용자 지시 2026-12-07).
+ */
 .pop-nav-top.is-stacked .pop-nav-top__chip {
   display: inline-flex;
   flex-direction: column;
@@ -3608,39 +3608,31 @@
   background: linear-gradient(to right, transparent, var(--surface-container-low) 80%);
 }
 
+/*
+ * 탭이 많아 한 줄을 넘으면 옆으로 밀어 숨기지 않고 탭 폭을 고르게 줄여 글을 두 줄로 접는다 — 끝 탭이 화면
+ * 밖에서 잘려 보였다(실기 사진 2026-12-07 · #452). 본래 폭보다 넓어지지 않고(max-content), 낱말 가운데서는
+ * 끊지 않는다(min-content · keep-all). 그래도 안 들어갈 만큼 많으면 그때만 옆으로 민다(위 흐림 띠).
+ */
 .pop-nav-tab {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 1 1 0;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
+  max-inline-size: max-content;
+  min-inline-size: min-content;
   block-size: 42px;
   margin-block-end: -1px;
-  padding-inline: 20px;
+  padding-inline: clamp(10px, 1.6vw, 20px);
   border: 1px solid var(--outline);
   border-block-end: 0;
   border-radius: 14px 14px 0 0;
   background: linear-gradient(var(--surface-container-low), var(--surface-container));
   color: var(--on-surface);
-  font: 500 16px / 1 var(--font-sans);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-/*
- * 탭이 많아 한 줄을 넘으면 옆으로 밀어 숨기지 않고 탭 폭을 줄여 글을 두 줄로 접는다 — 끝 탭이 화면 밖에서
- * 잘려 보였다(실기 사진 2026-12-07 · #452). 낱말 가운데서는 끊지 않는다. 그래도 안 들어갈 만큼 많으면 그때만
- * 옆으로 민다(위 흐림 띠).
- */
-.pop-nav-tab {
-  /* 모자란 폭을 긴 탭에서 몰아 빼지 않고 고르게 나눈다(세 줄로 접히지 않게) — 본래 폭보다 넓어지지는 않는다. */
-  flex: 1 1 0;
-  max-inline-size: max-content;
-  min-inline-size: min-content;
-  padding-inline: clamp(10px, 1.6vw, 20px);
-  white-space: normal;
-  word-break: keep-all;
+  font: 500 16px / 1.15 var(--font-sans);
   text-align: center;
-  line-height: 1.15;
+  word-break: keep-all;
+  cursor: pointer;
 }
 
 .pop-nav-tab:hover {
