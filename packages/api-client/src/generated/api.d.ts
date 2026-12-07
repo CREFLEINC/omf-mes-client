@@ -7439,6 +7439,185 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/quality/inspection-plan-versions/{inspectionPlanVersionId}/attachments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 검사기준 버전 원본 파일 첨부
+     * @description 근거 원본 파일(고객 기준서 등)을 버전에 붙여 둔다 — 읽어 반영하지 않는다. 작성중 버전만 고친다 — 상태≠작성중이면 400(code=STATE_LOCKED). 신규 버전 발행은 이어받고, 작성 취소는 지우고, 검사기준 복사는 가져오지 않는다. 목록·내려받기는 GET /app/attachments(targetTypeCode=INSPECTION_PLAN_VERSION_FILE)·GET /app/attachments/{attachmentId}/content. 사용자 결정 2026-12-07
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path: {
+          inspectionPlanVersionId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'multipart/form-data': {
+            /**
+             * Format: binary
+             * @description 원본 파일. PDF · 그림(PNG · JPEG · WEBP) · 엑셀(xlsx · xls) · 워드 · 파워포인트 · CSV · TXT 만 받는다. 10MB 까지.
+             * @example (바이너리)
+             */
+            file: string;
+          };
+        };
+      };
+      responses: {
+        /** @description 붙은 파일 */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InspectionPlanVersionFile'];
+          };
+        };
+        /** @description 파일이 없거나 받지 않는 종류다, 또는 작성중 버전이 아니다(code=STATE_LOCKED) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음. 근거: W-06-02 §6 「권한 없음」 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 검사기준 버전 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 파일이 10MB 를 넘는다 */
+        413: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/quality/inspection-plan-versions/{inspectionPlanVersionId}/attachments/{attachmentId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * 검사기준 버전 원본 파일 빼기
+     * @description 버전에서 원본 파일 하나를 뺀다. 작성중 버전만 고친다 — 상태≠작성중이면 400(code=STATE_LOCKED). 사용자 결정 2026-12-07
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path: {
+          inspectionPlanVersionId: number;
+          attachmentId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 빠짐 */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description 작성중 버전이 아니다(code=STATE_LOCKED) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음. 근거: W-06-02 §6 「권한 없음」 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 검사기준 버전이거나 이 버전의 원본 파일이 아니다 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/quality/defect-codes': {
     parameters: {
       query?: never;
@@ -32739,6 +32918,7 @@ export interface paths {
             | 'LOT'
             | 'INSPECTION_RESULT'
             | 'INSPECTION_PLAN_VERSION'
+            | 'INSPECTION_PLAN_VERSION_FILE'
             | 'INSPECTION_REQUEST';
           targetId?: number;
         };
@@ -55586,6 +55766,11 @@ export interface components {
        */
       itemIds: number[];
     };
+    /** @description 검사기준 버전 원본 파일 한 개 — 첨부(Attachment, targetTypeCode=INSPECTION_PLAN_VERSION_FILE)와 같은 모양이다. 사용자 결정 2026-12-07 */
+    InspectionPlanVersionFile: Omit<components['schemas']['Attachment'], 'targetTypeCode'> & {
+      /** @enum {string} */
+      targetTypeCode: 'INSPECTION_PLAN_VERSION_FILE';
+    };
     /** @description 검사기준 버전 도면 한 장 — 첨부(Attachment, targetTypeCode=INSPECTION_PLAN_VERSION)와 같은 모양이다. omf-all-around#227 */
     InspectionPlanDrawing: {
       /**
@@ -65496,6 +65681,7 @@ export interface components {
         | 'LOT'
         | 'INSPECTION_RESULT'
         | 'INSPECTION_PLAN_VERSION'
+        | 'INSPECTION_PLAN_VERSION_FILE'
         | 'INSPECTION_REQUEST';
       /**
        * Format: int64

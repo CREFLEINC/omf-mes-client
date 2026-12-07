@@ -1570,7 +1570,84 @@ h2:has(> .inspection-standard-dialog-title) {
   border: 0;
 }
 
-/* 검사 지시문(읽기) — 옅은 파랑 상자(사용자 결정 2026-12-07 안 B). 수정 모드 입력 칸은 흰 바탕 그대로. */
+/* 버전 첨부 파일(사용자 결정 2026-12-07) — 파일 하나 한 줄: 아이콘 · 이름(누르면 내려받기) · 크기 · (저장 전) · 휴지통. */
+.inspection-standard-files {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inspection-standard-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  font: var(--type-body-sm);
+}
+
+.inspection-standard-file > :first-child {
+  color: var(--on-surface-muted);
+}
+
+.inspection-standard-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.inspection-standard-file-name.is-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--semantic-info);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.inspection-standard-file-name.is-link:hover {
+  text-decoration: underline;
+}
+
+.inspection-standard-file-size {
+  color: var(--on-surface-muted);
+  white-space: nowrap;
+}
+
+.inspection-standard-file-new {
+  color: var(--semantic-warning-text, var(--on-surface-muted));
+  white-space: nowrap;
+}
+
+.inspection-standard-file > button:last-child:not(.inspection-standard-file-name) {
+  margin-left: auto;
+}
+
+.inspection-standard-file-add {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px dashed var(--outline);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--primary);
+  font: var(--type-label-lg);
+  cursor: pointer;
+}
+
+.inspection-standard-file-add:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
 /* 검사 지시문 입력 — 쓴 줄 수만큼 늘어난다(사용자 지시 2026-12-07). 최소 네 줄, 줄을 줄이면 다시 줄어든다. */
 textarea.inspection-standard-guide-input,
 .inspection-standard-guide-input textarea {
@@ -1579,6 +1656,7 @@ textarea.inspection-standard-guide-input,
   resize: none;
 }
 
+/* 검사 지시문(읽기) — 옅은 파랑 상자(사용자 결정 2026-12-07 안 B). 수정 모드 입력 칸은 흰 바탕 그대로. */
 .inspection-standard-guide-text {
   margin: 0;
   padding: var(--space-3) var(--space-4);

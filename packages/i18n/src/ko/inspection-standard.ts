@@ -301,6 +301,18 @@ export const inspectionStandard = {
     rowItemsCount: (count: number): string => `(${String(count)}건)`,
     rowDrawings: '검사 도면',
     rowDrawingsCount: (count: number): string => `(${String(count)}건)`,
+    /* 버전 원본 파일 첨부(사용자 결정 2026-12-07) — 엑셀 올리기 대신 근거 파일을 붙여만 둔다. */
+    rowFiles: '첨부 파일',
+    rowFilesCount: (count: number): string => `(${String(count)}건)`,
+    filesNone: '첨부된 파일이 없습니다',
+    filesLoading: '첨부 파일을 불러오는 중',
+    fileAdd: '파일 첨부',
+    fileDownload: (name: string): string => `${name} 내려받기`,
+    fileRemove: (name: string): string => `${name} 빼기`,
+    fileUnsaved: '저장 전',
+    fileInvalid: 'PDF, 그림, 엑셀, 워드, 파워포인트, CSV, TXT 파일만 첨부할 수 있습니다.',
+    fileTooLarge: '10MB 이하 파일만 첨부할 수 있습니다.',
+    fileRejected: (name: string): string => `${name} 파일은 첨부할 수 없습니다.`,
     rowGuide: '검사 지시문',
     /* 지시문 · 도면 빈 상태 — 검사 항목 빈 상태와 같은 모양(사용자 지시 · #258). */
     guideNoneTitle: '등록된 지시문이 없습니다',
