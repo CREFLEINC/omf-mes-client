@@ -1680,6 +1680,12 @@ h2:has(> .inspection-standard-dialog-title) {
   margin-left: auto;
 }
 
+/* 확정 버전의 띠는 평범하게(사용자 지시 2026-12-07) — 목록 · 상세 창과 같은 옅은 회색 바탕 · 가는 테두리. */
+.inspection-standard-version-bar-row[data-status='confirmed'] {
+  border-color: var(--outline-variant);
+  background: var(--surface-container-low);
+}
+
 /* [버전 ▾] 펼침 — 재고 현황 「재고 작업」 펼침과 같은 생김새(사용자 결정 2026-12-07 시안 B). */
 .inspection-standard-version-menu > .popover-trigger {
   height: var(--control-height-sm);
@@ -2024,9 +2030,23 @@ div.inspection-standard-cell-input > div {
   background-color: var(--app-field-surface);
 }
 
-/* 검사 조건 표 — 「불합격 판정 불량 수」가 이름표 칸(7rem)에 잘려 칸을 넓힌다. */
+/*
+ * 운영 조건 표 — 값이 모두 짧아 이름 | 값 짝을 한 줄에 잇는다(사용자 지시 2026-12-07 「한 행에」). 짝은 글 폭만큼 놓이고 남는 폭을
+ * 나눠 가지며, 수정 모드처럼 입력 칸이 길어 모자라면 다음 줄로 꺾인다. 세 짝 격자 · 칸 폭 셈(`headSpans`)은 쓰지 않는다.
+ */
+.detail-head.inspection-standard-conditions .bom-parent-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 .detail-head.inspection-standard-conditions .bom-parent-grid > div {
-  grid-template-columns: 9rem minmax(0, 1fr);
+  flex: 1 1 auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-column: auto;
+}
+
+.detail-head.inspection-standard-conditions .bom-parent-grid dd {
+  white-space: nowrap;
 }
 
 /* 빈 도면 · 지시문 — 흐린 한 줄(사용자 결정 2026-12-07 시안 B). */

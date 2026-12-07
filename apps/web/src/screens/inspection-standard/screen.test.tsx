@@ -3024,7 +3024,7 @@ describe('InspectionStandardScreen — 검사 항목 조회', () => {
 
     await waitFor(() => {
       /* 규격 한 칸 한 줄(2026-12-07 안 A) — 도면 표기 · 단위. 아래 한계 줄은 걷었다. */
-      expect(within(itemPane()).getByText('10 ±1 EA')).toBeInTheDocument();
+      expect(within(itemPane()).getByText('10 ±1 ea')).toBeInTheDocument();
     });
     expect(within(itemPane()).queryByText('9~11')).not.toBeInTheDocument();
   });
@@ -3088,7 +3088,7 @@ const addItemRow = async (
   await user.click(screen.getByRole('combobox', { name: cell('유형') }));
   await user.click(screen.getByRole('option', { name: '수치' }));
   await user.click(await screen.findByRole('combobox', { name: cell('단위') }));
-  await user.click(screen.getByRole('option', { name: 'EA' }));
+  await user.click(screen.getByRole('option', { name: 'ea' }));
   if (values.method !== undefined) {
     await user.click(screen.getByRole('combobox', { name: cell('방법') }));
     await user.click(screen.getByRole('option', { name: values.method }));
@@ -3897,7 +3897,7 @@ describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
 
   /* 버전 · 상태는 카드 머리 줄로, 나머지는 「버전 설정」 묶음으로(사용자 시안 · #258). 검사 주기는 걷었다(#263). */
   /* 검사 방식 칸은 뺐다(사용자 지시 2026-12-07) — 합격 · 불합격 · AQL 만. */
-  it('운영 조건은 검사 수준 · 기본 생략 · 사용 유무 · 검사 조건 · 시료 수 순서고, 버전 · 상태는 머리 줄에 있다', async () => {
+  it('운영 조건은 기본 생략 · 사용 유무 · RoHS, 검사 조건 · 시료 수, 검사 수준 순서고, 버전 · 상태는 머리 줄에 있다', async () => {
     renderSelectedVersion();
     await awaitVersionForm();
 
@@ -3905,14 +3905,14 @@ describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
     expect(heading?.textContent).toContain(t.values.version(2));
     /* 검사 조건 표(시안 B) — 적용 기간은 버전 띠로 옮겼다. */
     const grid = document.querySelector('.inspection-standard-conditions');
-    /* 운영 조건(2026-12-07) — 첫 줄 검사 수준(IQC · 품목) · 기본 생략 · 사용 유무, 다음 줄 버전의 판정 수 · AQL. */
+    /* 운영 조건(사용자 지시 2026-12-07) — 첫 줄 기본 생략 · 사용 유무 · RoHS, 둘째 줄 검사 조건 · 시료 수, 그 뒤 검사 수준(IQC · 품목). */
     expect(Array.from(grid?.querySelectorAll('dt') ?? []).map((dt) => dt.textContent)).toEqual([
-      t.itemLevel.label,
       t.detail.defaultSkipLabel,
       t.detail.activeLabel,
       t.detail.rohsLabel,
       t.versionSection.inspectionCondition,
       t.versionSection.sampleSize,
+      t.itemLevel.label,
     ]);
     /* 버전 띠의 적용 기간 글은 걷었다(사용자 지시 2026-12-07). */
     expect(document.querySelector('.inspection-standard-version-period')).toBeNull();

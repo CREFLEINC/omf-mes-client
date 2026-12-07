@@ -164,7 +164,6 @@ export const versionConditionEditCells = ({
     },
     {
       key: 'sampleSize',
-      size: 'wide',
       label: t.versionSection.sampleSize,
       valueClassName: 'inspection-standard-conditions-inputs',
       value: isAql ? (

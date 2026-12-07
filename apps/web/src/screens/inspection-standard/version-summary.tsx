@@ -54,7 +54,6 @@ export const versionSummaryCells = (values: VersionFormValues): DetailHeadCell[]
   },
   {
     key: 'sampleSize',
-    size: 'wide',
     label: t.versionSection.sampleSize,
     value: sampleSizeText(values),
   },

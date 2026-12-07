@@ -13,6 +13,7 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
+import { displayUom } from '../../patterns/uom-display';
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { CutHint } from '../../patterns/cut-hint';
 import { useFitColumns } from '../../patterns/column-fit';
@@ -263,7 +264,9 @@ export const ItemPane = ({
           );
         }
         /* 단위는 코드만(「MM」) — 「MM · 밀리미터」면 칸이 좁아 아래 한계 줄이 잘렸다(실데이터 2026-12-07). */
-        const unit = row.uomId === '' ? null : (uomLabel(row.uomId).split(' · ')[0] ?? null);
+        const code = row.uomId === '' ? null : (uomLabel(row.uomId).split(' · ')[0] ?? null);
+        /* 단위는 소문자 · 제곱은 위 첨자(m²)로(사용자 지시 2026-12-07). */
+        const unit = code === null ? null : displayUom(code);
         /* 한 줄 — 아래 한계 줄은 걷었다(사용자 결정 2026-12-07 안 A · compact). 한계는 수정 모드의 하한 · 상한 칸에 있다. */
         const [top] = specLayers(row, unit);
         return <span className="inspection-standard-spec">{top}</span>;
@@ -494,14 +497,15 @@ export const ItemPane = ({
             {
               key: 'tolPlus',
               header: ti.tolPlus,
-              width: '64px',
+              /* 공차는 적어도 네 자리(「0.05」 · 「12.5」)가 보이게(사용자 지시 2026-12-07). */
+              width: '88px',
               render: (row, rowIndex) =>
                 isNumeric(row) ? derived(row, rowIndex, 'tolPlus', ti.tolPlus) : null,
             },
             {
               key: 'tolMinus',
               header: ti.tolMinus,
-              width: '64px',
+              width: '88px',
               render: (row, rowIndex) =>
                 isNumeric(row) ? derived(row, rowIndex, 'tolMinus', ti.tolMinus) : null,
             },
@@ -619,8 +623,8 @@ export const ItemPane = ({
     'omf-mes:inspection-standard:columns:items:order:v3',
     isEditable ? columns : columns.filter((column) => column.key !== 'rowActions'),
   );
-  /* `:v2` — 모든 열이 고정 폭이던 때 최소 폭으로 잘못 저장된 값을 버리고 새로 시작한다(#196). */
-  const resizable = useColumnWidths('omf-mes:inspection-standard:columns:items:v3', ordered, {
+  /* `:v4` — 공차 열을 88px 로 넓혔다(2026-12-07). 좁게 저장된 폭을 버린다. (`:v2` 는 고정 폭 시절 값 정리 · #196) */
+  const resizable = useColumnWidths('omf-mes:inspection-standard:columns:items:v4', ordered, {
     fitContent: true,
   });
   /*

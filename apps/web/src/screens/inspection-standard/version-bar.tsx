@@ -75,7 +75,13 @@ export const VersionBar = ({
        * 버전 띠(사용자 결정 2026-12-07 시안 B) — 왼쪽 「버전 N」 · 상태 · 적용 기간, 오른쪽 [버전 ▾](목록 · 비교 · 이력) · 수정 · 발행.
        * 종전에는 「버전 목록 · 버전 비교 · 버전 이력」 단추 세 개가 늘 서 있었다(#258).
        */}
-      <div className="inspection-standard-version-bar-row">
+      {/* 확정 버전은 띠를 평범한 회색으로 — 주황은 고칠 수 있는 버전에만(사용자 지시 2026-12-07). */}
+      <div
+        className="inspection-standard-version-bar-row"
+        data-status={
+          editing === undefined && selectedStatus !== null ? selectedStatus.status : undefined
+        }
+      >
         {title !== undefined && <h2 className="inspection-standard-version-title">{title}</h2>}
         {editing !== undefined ? (
           <>

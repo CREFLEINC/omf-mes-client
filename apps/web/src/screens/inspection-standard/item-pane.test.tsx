@@ -89,7 +89,7 @@ describe('ItemPane — 표', () => {
     renderPane();
 
     const row = itemRows()[0]!;
-    expect(within(row).getByText('10 ±1 EA')).toBeInTheDocument();
+    expect(within(row).getByText('10 ±1 ea')).toBeInTheDocument();
     expect(within(row).queryByText('9~11')).not.toBeInTheDocument();
   });
 

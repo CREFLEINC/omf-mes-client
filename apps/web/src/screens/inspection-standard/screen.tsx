@@ -19,6 +19,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useSearchParams } from 'react-router';
 
+import { displayUom } from '../../patterns/uom-display';
 import { useApiClient } from '../../patterns/api-context';
 import { InfoTip } from '../../patterns/info-tip';
 import { useInspectionDrawings } from '../../patterns/inspection-drawings';
@@ -153,6 +154,9 @@ type InspectionPlanVersionDetailResponse =
   components['schemas']['InspectionPlanVersionDetailResponse'];
 
 const t = messages.inspectionStandard;
+
+/** 운영 조건 표에서 검사 수준 칸 · 사유 줄 — 둘째 줄(검사 조건 · 시료 수) 뒤로 보낸다. */
+const LEVEL_CELL_KEYS = new Set(['level', 'levelReason']);
 
 /** 검사 수준 지정 · 변경 권한 — 검사 수준 관리(W-03-12)를 검사기준 등록(W-06-02)에 합쳤다(omf-all-around#357). */
 const INSPECTION_LEVEL_PATH = '/master-data/inspection-standard';
@@ -2268,7 +2272,15 @@ export const InspectionStandardScreen = () => {
 
     return (
       <OperatingConditions
-        cells={[...planCells, ...versionCells]}
+        /*
+         * 기본 생략 · 사용 유무 · RoHS · 검사 조건 · 시료 수를 한 줄에(값이 짧다 · 사용자 지시 2026-12-07). IQC 품목 기준의
+         * 검사 수준(바꾸면 사유)은 맨 뒤 — 폭이 모자라면 다음 줄로 꺾인다(app.css `.inspection-standard-conditions`).
+         */
+        cells={[
+          ...planCells.filter((cell) => !LEVEL_CELL_KEYS.has(cell.key)),
+          ...versionCells,
+          ...planCells.filter((cell) => LEVEL_CELL_KEYS.has(cell.key)),
+        ]}
         isEditing={busy}
         {...(isEditing ? { ariaLabel: t.panes.versionForm } : {})}
         banner={
@@ -2624,11 +2636,14 @@ export const InspectionStandardScreen = () => {
                   ),
                 options: {
                   dataType: (value: string) => optionsFor(dataTypeOptions, value),
-                  /* 단위는 코드만(「MM」) — 「MM · 밀리미터」면 좁은 칸에서 잘렸다. 펼친 목록도 같은 글. */
+                  /*
+                   * 단위는 코드만(「MM」) — 「MM · 밀리미터」면 좁은 칸에서 잘렸다. 펼친 목록도 같은 글. 소문자 · 제곱은 위 첨자(m²)로
+                   * 적는다(사용자 지시 2026-12-07).
+                   */
                   uom: (value: string) =>
                     optionsFor(uomOptions, value).map((option) => ({
                       ...option,
-                      label: option.label.split(' · ')[0] ?? option.label,
+                      label: displayUom(option.label.split(' · ')[0] ?? option.label),
                     })),
                   method: (value: string) => optionsFor(inspectionMethodOptions, value),
                 },
