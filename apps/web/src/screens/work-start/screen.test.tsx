@@ -313,7 +313,7 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
 
     expect(equipmentSelect()).toHaveTextContent(TERMINAL.equipmentName);
     expect(
-      screen.queryByText(messages.popChrome.header.terminalLabel(TERMINAL.terminalCode)),
+      screen.queryByTitle(messages.popChrome.header.terminalLabel(TERMINAL.terminalCode)),
     ).not.toBeInTheDocument();
   });
 

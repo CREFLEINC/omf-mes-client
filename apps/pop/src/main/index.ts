@@ -17,7 +17,17 @@ import {
   type PrintHost,
 } from './print-host';
 
-import { BrowserWindow, Menu, app, dialog, ipcMain, net, protocol, safeStorage } from 'electron';
+import {
+  BrowserWindow,
+  Menu,
+  app,
+  dialog,
+  ipcMain,
+  net,
+  protocol,
+  safeStorage,
+  screen,
+} from 'electron';
 import initSqlJs from 'sql.js';
 
 import { normalizeTarget, relayToApi, shouldRelay } from './api-relay';
@@ -1106,6 +1116,7 @@ async function main(): Promise<void> {
       preloadPath: PRELOAD_PATH,
       isDev: IS_DEV,
       windowed: launch.windowed,
+      workArea: screen.getPrimaryDisplay().workAreaSize,
     }),
   );
   printHost = window;

@@ -111,9 +111,13 @@
     grid-template-columns: 56px minmax(0, 1fr) 300px;
   }
 
-  /* 교체 대상 칸이 안내 글을 다 보이게 투입 수량 칸을 고정 폭으로 둔다. */
+  /*
+   * 교체 대상 칸이 안내 글을 다 보이게 투입 수량 칸을 고정 폭으로 둔다.
+   * 116 에서는 1024 폭에서 「교체 대상을 선택하세요」 끝이 말줄임으로 잘렸다(#452) — 수량 칸은
+   * 숫자 몇 자리와 단위만 들어가므로 100 으로 줄인다.
+   */
   .rc-pair {
-    grid-template-columns: minmax(0, 1fr) 116px;
+    grid-template-columns: minmax(0, 1fr) 100px;
   }
 }
 

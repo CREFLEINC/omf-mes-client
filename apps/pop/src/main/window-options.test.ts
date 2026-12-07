@@ -57,6 +57,35 @@ describe('개발 모드는 창 모드로 뜬다 — 다른 창과 번갈아 조�
     expect(o.height).toBe(PANEL_HEIGHT);
   });
 
+  it('화면이 패널보다 작으면 창을 화면에 맞춘다 — 1024×768 단말에서 창이 잘리지 않게', () => {
+    const o = createKioskWindowOptions({
+      preloadPath: '/tmp/preload.cjs',
+      windowed: true,
+      workArea: { width: 1024, height: 728 },
+    });
+    expect(o.width).toBe(1024);
+    expect(o.height).toBe(728);
+  });
+
+  it('화면이 패널보다 크면 패널 해상도 그대로다', () => {
+    const o = createKioskWindowOptions({
+      preloadPath: '/tmp/preload.cjs',
+      windowed: true,
+      workArea: { width: 2560, height: 1400 },
+    });
+    expect(o.width).toBe(PANEL_WIDTH);
+    expect(o.height).toBe(PANEL_HEIGHT);
+  });
+
+  it('키오스크는 화면 크기를 받아도 그대로다 — 화면 전체를 덮는다', () => {
+    const o = createKioskWindowOptions({
+      preloadPath: '/tmp/preload.cjs',
+      workArea: { width: 1024, height: 728 },
+    });
+    expect(o.width).toBe(PANEL_WIDTH);
+    expect(o.height).toBe(PANEL_HEIGHT);
+  });
+
   it('보안 축은 개발 모드에서도 풀리지 않는다 — 창 모양과 같이 열지 않는다', () => {
     const o = dev();
     expect(o.webPreferences.contextIsolation).toBe(true);
