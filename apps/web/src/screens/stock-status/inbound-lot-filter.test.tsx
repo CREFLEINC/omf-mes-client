@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -112,11 +112,9 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     renderScreen('?wh=9101&view=lot&item=9301');
 
     expect(await screen.findByRole('columnheader', { name: t.table.inboundLot })).toBeVisible();
-    expect(
-      screen.getByRole('button', { name: t.actions.filterInboundLot(IL_NO) }),
-    ).toHaveTextContent(IL_NO);
-    /* 둘째 줄(입하 LOT 없음)에는 번호도 대시도 없다 — 단추는 하나뿐이다. */
-    expect(screen.getAllByRole('button', { name: /^입하 LOT .+로 거르기$/ })).toHaveLength(1);
+    /* 번호는 글로만 보인다 — 눌러 거르는 단추가 없다(omf-all-around#451). 둘째 줄(입하 LOT 없음)에는 번호도 대시도 없다. */
+    expect(screen.getAllByText(IL_NO)).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: new RegExp(IL_NO) })).toBeNull();
   });
 
   it('G2 L21 입하 LOT 칸에 번호를 넣고 Enter 를 누르면 그 번호로 조회한다', async () => {
@@ -175,40 +173,12 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     expect(screen.queryByText(t.filters.chipInboundLotNo(IL_NO))).toBeNull();
   });
 
-  it('FR-035 주소에 입하 LOT 조건만 있어도 조회된다 — 범위 안내 없음', async () => {
-    const { balanceRequests } = renderScreen(`?il=9901:${IL_NO}`);
+  it('행에서 고르던 입하 LOT 주소 값(il)은 더 받지 않는다 — 조건으로 실리지 않는다(omf-all-around#451)', async () => {
+    const { balanceRequests } = renderScreen(`?wh=9101&view=lot&il=9901:${IL_NO}`);
 
     await waitFor(() => {
       expect(balanceRequests.length).toBeGreaterThan(0);
     });
-    expect(lastRequest(balanceRequests).searchParams.get('inboundLotId')).toBe('9901');
-    expect(lastRequest(balanceRequests).searchParams.has('warehouseId')).toBe(false);
-    expect(screen.queryByText(t.reasons.warehouseRequired)).toBeNull();
-  });
-
-  it('FR-035 행의 입하 LOT 번호를 누르면 inboundLotId 로 거르고, 거르기 칩 「입하 LOT {번호}」의 ✕ 로 푼다', async () => {
-    const { balanceRequests, user } = renderScreen('?wh=9101&view=lot&item=9301');
-
-    await user.click(
-      await screen.findByRole('button', { name: t.actions.filterInboundLot(IL_NO) }),
-    );
-
-    await waitFor(() => {
-      expect(lastRequest(balanceRequests).searchParams.get('inboundLotId')).toBe('9901');
-    });
-    /* 다른 조건은 그대로다. */
-    expect(lastRequest(balanceRequests).searchParams.get('warehouseId')).toBe('9101');
-    expect(lastRequest(balanceRequests).searchParams.get('groupBy')).toBe('LOT');
-
-    const chip = screen.getByText(t.filters.chipInboundLot(IL_NO));
-    expect(chip).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: t.filters.chipRemoveInboundLot }));
-
-    await waitFor(() => {
-      expect(lastRequest(balanceRequests).searchParams.has('inboundLotId')).toBe(false);
-    });
-    expect(screen.queryByText(t.filters.chipInboundLot(IL_NO))).toBeNull();
-    expect(within(document.body).queryByText(t.reasons.warehouseRequired)).toBeNull();
+    expect(lastRequest(balanceRequests).searchParams.has('inboundLotId')).toBe(false);
   });
 });

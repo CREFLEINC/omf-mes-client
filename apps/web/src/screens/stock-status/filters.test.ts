@@ -53,7 +53,6 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
       pendingOnly: true,
       /* FR-035 — 입하 LOT 조건 둘이 더해졌다(이 주소에는 없어 빈 값). */
       inboundLotNo: '',
-      inboundLot: '',
     });
   });
 

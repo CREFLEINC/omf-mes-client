@@ -120,7 +120,6 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     select: 'Chọn',
     selectRow: (lotName: string): string => `Chọn ${lotName}`,
     deselectRow: (lotName: string): string => `Bỏ chọn ${lotName}`,
-    filterInboundLot: (inboundLotNo: string): string => `Lọc theo LOT nhập hàng ${inboundLotNo}`,
   },
   reasons: {
     warehouseRequired: 'Hãy chọn kho rồi mới tra cứu.',
@@ -185,8 +184,6 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     chipRemovePendingOnly: 'Bỏ chỉ chờ xử lý',
     chipInboundLotNo: (value: string): string => `Số LOT nhập hàng: ${value}`,
     chipRemoveInboundLotNo: 'Bỏ điều kiện số LOT nhập hàng',
-    chipInboundLot: (value: string): string => `LOT nhập hàng ${value}`,
-    chipRemoveInboundLot: 'Bỏ lọc LOT nhập hàng',
   },
   pageNav: {
     label: 'Chuyển trang',

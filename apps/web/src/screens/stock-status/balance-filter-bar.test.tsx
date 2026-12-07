@@ -289,9 +289,9 @@ describe('BalanceFilterBar — 조건 칩', () => {
     expect(onRemoveFilter).toHaveBeenCalledWith('location');
   });
 
-  it('펼치면 칸에 값이 보이므로 칩을 거두되, 칸이 없는 입하 LOT 거르기 칩은 남는다', async () => {
+  it('펼치면 칸에 값이 보이므로 칩을 거둔다', async () => {
     const { user } = renderBar({
-      appliedFilters: filters({ includeZero: true, inboundLot: '9901:IL-20261110-0001' }),
+      appliedFilters: filters({ includeZero: true }),
     });
 
     // 칩 글자는 접힌 확인칸의 이름과 같아 × 이름으로 찾는다.
@@ -302,7 +302,6 @@ describe('BalanceFilterBar — 조건 칩', () => {
     await openMore(user);
 
     expect(screen.queryByRole('button', { name: t.filters.chipRemoveIncludeZero })).toBeNull();
-    expect(screen.getByText(t.filters.chipInboundLot('IL-20261110-0001'))).toBeInTheDocument();
   });
 
   it('조건이 없으면 칩 줄이 없다', () => {

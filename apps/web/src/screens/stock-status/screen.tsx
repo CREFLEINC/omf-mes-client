@@ -81,7 +81,6 @@ import {
   readViewParam,
   SELECTION_KEYS,
   toBalanceFilterQuery,
-  toInboundLotParam,
   toSearchParams,
   toTransactionParam,
   type BalanceFilters,
@@ -392,18 +391,16 @@ const StockStatusBody = ({
    * 같은 API로 들어오므로, 다음 화면이 이 코드를 보고 계약을 잘못 읽지 않게 여기에 적어 둔다.
    */
   /*
-   * 005 FR-035 — **입하 LOT 조건도 범위다.** 계약이 입하 LOT(`inboundLotId` · `inboundLotNo`)을 창고 · 품목 · LOT 과 같은
+   * 005 FR-035 — **입하 LOT 번호 조건도 범위다.** 계약이 입하 LOT(`inboundLotNo`)을 창고 · 품목 · LOT 과 같은
    * 범위 조건으로 인정해, 창고 없이 그것만으로 조회한다(범위 안내 없음 — screens/W-01-07.md).
    */
   const filterQuery = toBalanceFilterQuery(filters);
   const scopeQuery =
     warehouseId !== null
       ? { warehouseId }
-      : filterQuery.inboundLotId !== undefined
-        ? { inboundLotId: filterQuery.inboundLotId }
-        : filterQuery.inboundLotNo !== undefined
-          ? { inboundLotNo: filterQuery.inboundLotNo }
-          : null;
+      : filterQuery.inboundLotNo !== undefined
+        ? { inboundLotNo: filterQuery.inboundLotNo }
+        : null;
   const listQuery: BalanceListQuery | null =
     scopeQuery === null
       ? null
@@ -967,10 +964,6 @@ const StockStatusBody = ({
               hasBlindRow: rows.some((row) => isWarehouseBlind(row.warehouseId)),
             }
           : {})}
-        /* 005 FR-035 — 행의 입하 LOT 번호를 누르면 그 입하 LOT 으로 거른다. 다른 조건 · 보기 · 정렬은 그대로다. */
-        onFilterInboundLot={(ref) => {
-          apply(view, { ...filters, inboundLot: toInboundLotParam(ref) }, sortKey);
-        }}
         uomLookup={uoms}
         partnerLookup={partners}
         onRetryReferences={retryListReferences}
