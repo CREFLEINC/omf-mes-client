@@ -73,6 +73,7 @@ export const splitLotOf = (lotId: number, lotNo: string): SplitMaterialLot => ({
   uomId: 1,
   uomCode: 'EA',
   qty: 300,
+  labelQtyChanged: false,
   supplier: null,
   parentLot: { lotId: 540, lotNo: 'SYN-M00000220261127000040' },
   splitAt: '2026-11-27T02:40:00Z',

@@ -56,6 +56,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     choose: (lotNo: string) => `Chọn ${lotNo}`,
     kindSplit: 'Tách',
     kindRemaining: 'Gốc còn lại',
+    qtyChanged: 'Đã đổi số lượng',
   },
   status: {
     unissued: 'Chờ in',

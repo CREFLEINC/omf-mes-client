@@ -1,7 +1,3 @@
-import type {
-  components as AdjustedLotLabelComponents,
-  paths as AdjustedLotLabelPaths,
-} from './generated/adjusted-lot-label';
 import type { paths as InternalOrderPaths } from './generated/mes-internal-order';
 import type { components, paths } from './generated/api';
 import type { paths as MaterialPaths } from './generated/release-materials';
@@ -1313,16 +1309,10 @@ export type ApiPaths = Omit<paths, keyof ForwardPaths | keyof PlanningPaths | ke
   Omit<PlanningPaths, keyof MaterialPaths> &
   MaterialPaths &
   InternalOrderPaths &
-  StockDirectRegistrationPaths &
-  AdjustedLotLabelPaths;
+  StockDirectRegistrationPaths;
 
 /** 재고 직접 등록(omf-all-around#376) — 서버 계약에서 뽑은 타입(`generated/stock-direct-registration.d.ts`). */
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];
 export type StockDirectRegistration = StockDirectRegistrationSchemas['StockDirectRegistration'];
 export type StockDirectRegistrationCreate = StockDirectRegistrationSchemas['StockDirectRegistrationCreate'];
 export type DirectRegistrationLot = StockDirectRegistrationSchemas['DirectRegistrationLot'];
-
-/** 창고 POP 수량 변경 라벨(omf-all-around#408) — 서버 계약에서 뽑은 타입(`generated/adjusted-lot-label.d.ts`). */
-type AdjustedLotLabelSchemas = AdjustedLotLabelComponents['schemas'];
-export type AdjustedLotLabel = AdjustedLotLabelSchemas['AdjustedLotLabel'];
-export type AdjustedLotLabelIssue = AdjustedLotLabelSchemas['AdjustedLotLabelIssue'];

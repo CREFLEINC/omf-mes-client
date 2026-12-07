@@ -1,6 +1,8 @@
 /** POP 창고 › 직접 등록 LOT 라벨(P-06-03 · omf-all-around#376). */
 export const popDirectLotLabel = {
   title: '직접 등록 LOT 라벨',
+  /** 마지막 라벨 뒤에 재고 조정·실사로 수량이 바뀐 LOT(omf-all-around#458). */
+  qtyChanged: '수량 변경',
 
   /** 발행 대기(라벨 안 찍음 · 인쇄 실패) / 재발행(찍음) — 사용자 지시 2026-12-02 「미출력 · 출력됨」에서 정정. */
   tabs: {

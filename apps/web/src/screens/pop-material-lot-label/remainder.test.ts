@@ -16,6 +16,7 @@ const row = (lotId: number, seq: number, over: Partial<LabelLot> = {}): LabelLot
   uomCode: 'EA',
   lotQty: 100,
   labelQty: 100,
+  labelQtyChanged: false,
   package: null,
   supplierLotNo: null,
   lifecycleStatusCode: 'WAITING',

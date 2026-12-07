@@ -47,6 +47,7 @@ export const lot = (lotId: number, over: Partial<MaterialLotSummary> = {}): Mate
   lotQty: 1000,
   /* 서버처럼 — 떼어 낸 양이 없으면 라벨 수량은 LOT 수량이다(omf-all-around#407). */
   labelQty: over.labelQty ?? over.lotQty ?? 1000,
+  labelQtyChanged: false,
   package: BAG,
   supplierLotNo: null,
   lifecycleStatusCode: 'WAITING',

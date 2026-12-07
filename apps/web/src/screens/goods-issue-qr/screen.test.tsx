@@ -197,6 +197,14 @@ describe('P-01-02 분할 LOT 라벨', () => {
     expect(list?.search.has('issuedFrom')).toBe(false);
   });
 
+  it('#458 라벨 뒤 수량이 바뀐 LOT 은 줄 종류 옆에 「수량 변경」을 보인다 — 바뀌지 않은 줄에는 없다', async () => {
+    render({ unprinted: [{ ...OLD, labelQtyChanged: true }, NEW] });
+
+    await loaded();
+    expect(screen.getAllByText(t.table.qtyChanged)).toHaveLength(1);
+    expect(screen.getByText(t.table.qtyChanged).closest('.giq-chips')?.textContent).toContain(t.table.kindSplit);
+  });
+
   it('US2-5 미발행이 없으면 건수 0 과 빈 안내를 보인다', async () => {
     render({ unprinted: [] });
 

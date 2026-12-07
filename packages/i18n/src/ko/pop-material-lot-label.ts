@@ -371,6 +371,8 @@ export const popMaterialLotLabel = {
     },
     mode: { AUTO: '자동', MANUAL: '수동' },
     remainder: '나머지',
+    /** 마지막 라벨 뒤에 재고 조정·실사로 수량이 바뀐 LOT(omf-all-around#458). */
+    qtyChanged: '수량 변경',
     poLine: (purchaseOrderNo: string, lineNo: number) => `${purchaseOrderNo} · ${lineNo}`, // ui-check-ignore: C-13 설계 확정 문구(specs 014 mockups/P0101)
     /** [수정] 창(FR-016 · FR-017 · 시안 P0101 ⑤). */
     revise: {

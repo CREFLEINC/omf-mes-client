@@ -13,6 +13,7 @@ export const directLot = (
   qty: 500,
   /* 서버처럼 — 떼어 낸 양이 없으면 라벨 수량은 LOT 수량이다(omf-all-around#407). */
   labelQty: overrides.labelQty ?? overrides.qty ?? 500,
+  labelQtyChanged: false,
   uomCode: 'EA',
   registrationNo: 'SDR-SYN-0001',
   manufacturedOn: null,

@@ -45,6 +45,7 @@ const lot = (lotId: number, over: Partial<MaterialLotSummary> = {}): MaterialLot
   lotNo: `SYN-CAP|1000|261111|SYN-S1|${String(lotId).padStart(4, '0')}`,
   lotQty: 1000,
   labelQty: 1000,
+  labelQtyChanged: false,
   package: { uomId: 3, uomCode: 'BAG', uomName: 'BAG', count: 10, qtyPerPackage: 100 },
   supplierLotNo: 'SL-77',
   lifecycleStatusCode: 'WAITING',

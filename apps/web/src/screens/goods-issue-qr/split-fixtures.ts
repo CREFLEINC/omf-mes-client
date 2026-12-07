@@ -13,6 +13,7 @@ export const splitLot = (overrides: Partial<SplitMaterialLot> = {}): SplitMateri
   uomId: 7301,
   uomCode: 'EA',
   qty: 300,
+  labelQtyChanged: false,
   supplier: { supplierId: 7401, supplierCode: '100330', supplierName: '합성 공급사' },
   parentLot: { lotId: 7100, lotNo: 'SYN-ITEM-A|1000|261117|100330|0001' },
   splitAt: '2026-11-17T01:40:00Z',
