@@ -67,6 +67,36 @@ describe('DeactivateDialog', () => {
     expect(screen.getByText(/로그인할 수 없습니다/)).toBeInTheDocument();
   });
 
+  /* 경고는 경고 모양, 사용 재개 안내는 안내(ⓘ) 모양이다(omf-all-around#463). */
+  it('라벨 모양은 기본이 경고이고, 안내를 고르면 안내 모양이다', () => {
+    const { unmount } = render(
+      <DeactivateDialog
+        open
+        title={t.deactivateUserTitle}
+        description={t.deactivateUserDescription}
+        warning={t.deactivateUserWarning}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+        isSaving={false}
+        banner={null}
+      />,
+    );
+
+    expect(screen.getByText(/로그인할 수 없습니다/)).toHaveAttribute('data-tone', 'warning');
+    unmount();
+
+    renderDialog({
+      title: t.activateUserTitle,
+      description: t.activateUserDescription,
+      warning: t.activateUserNote,
+      noteTone: 'info',
+    });
+
+    const note = screen.getByText(/다시 로그인할 수 있습니다/);
+    expect(note).toHaveAttribute('data-tone', 'info');
+    expect(note).toHaveTextContent('비밀번호는 사용 중지 전 그대로입니다.');
+  });
+
   /**
    * 사용자와 역할은 **중지했을 때 일어나는 일이 다르다.** 한 문구를 함께 쓰면
    * 역할 창에 「이 사용자는 시스템을 쓸 수 없게 됩니다」가 나와 사실과 다른 안내가 된다.

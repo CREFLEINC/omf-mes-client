@@ -28,8 +28,13 @@ export interface DeactivateDialogProps {
   showCloseButton?: boolean;
   /** 대상 블록(작은 제목 · 이름 · 보조 한 줄). 사용자 사용 중지만 쓴다(사용자 시안 2026-11-20 · #333). */
   target?: { caption: string; name: string; meta: string };
-  /** 본문 아래 경고 라벨 한 줄. */
+  /** 본문 아래 라벨 한 줄. 모양은 `noteTone` 이 정한다. */
   warning?: string;
+  /**
+   * 본문 아래 라벨의 모양. 기본은 경고(⚠). 사용 재개 창은 위험을 알리는 말이 아니라 안내(ⓘ)로 낸다
+   * (omf-all-around#463) — 같은 화면 다른 안내 줄(`data-tone="info"`)과 같은 모양이다.
+   */
+  noteTone?: 'warning' | 'info';
   /**
    * 확인 단추 문구. 기본은 「사용 중지」. 사용자 「사용 재개」 창이 같은 모양을 쓰므로 바꿀 수 있게 둔다
    * (omf-all-around#457).
@@ -63,6 +68,7 @@ export const DeactivateDialog = ({
   showCloseButton = true,
   target,
   warning,
+  noteTone = 'warning',
   confirmLabel = messages.common.deactivate,
   iconClassName = 'dialog-icon-block',
 }: DeactivateDialogProps) => (
@@ -97,8 +103,8 @@ export const DeactivateDialog = ({
       )}
       <p>{description}</p>
       {warning !== undefined && (
-        <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone="warning">
-          <Icon name="warning" size={16} aria-hidden />
+        <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone={noteTone}>
+          <Icon name={noteTone} size={16} aria-hidden />
           {warning}
         </p>
       )}

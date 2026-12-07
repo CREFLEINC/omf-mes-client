@@ -2486,7 +2486,8 @@ export const UsersRolesScreen = () => {
           open
           title={t.dialog.activateUserTitle}
           description={t.dialog.activateUserDescription}
-          warning={t.dialog.activateUserWarning}
+          warning={t.dialog.activateUserNote}
+          noteTone="info"
           confirmLabel={t.actions.activate}
           iconClassName="dialog-icon-restart"
           target={

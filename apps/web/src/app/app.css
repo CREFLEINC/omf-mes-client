@@ -14356,6 +14356,15 @@ a.erp-send-chips:focus-visible {
   overflow: auto;
 }
 
+/*
+ * DS `Table` 은 표를 자기 감싸개(`overflow-x: auto`)로 싼다. 그 감싸개가 붙는 기준 스크롤 상자가 되는데,
+ * 감싸개는 세로로 구르지 않아 머리줄·묶음 머리가 함께 위로 사라졌다(omf-all-around#462).
+ * 감싸개의 넘침을 풀어 이 바깥 상자(가로 · 세로 모두 구른다)가 기준이 되게 한다.
+ */
+.permission-table-scroll > div {
+  overflow: visible;
+}
+
 .permission-table-scroll thead th {
   position: sticky;
   top: 0;
@@ -44097,9 +44106,19 @@ body:has(
  * 표 안에서 굴릴 때 업무 묶음 머리가 머리줄 바로 아래에 붙어 남는다 — 지금 어느 묶음을 보고 있는지 잃지 않게
  * (사용자 지시 2026-11-20 · #333). 머리줄 높이는 `--permission-head-height` 로 맞춘다.
  */
+/* 머리줄 높이를 묶음 머리가 붙는 자리와 같은 값으로 박는다 — 어긋나면 그 틈으로 아래 행이 비친다(omf-all-around#462). */
+.users-roles-permission-pane .permission-table-scroll {
+  --permission-head-height: 2.5rem;
+}
+
+.users-roles-permission-pane .permission-table-scroll thead th {
+  box-sizing: border-box;
+  height: var(--permission-head-height);
+}
+
 .users-roles-permission-pane .permission-table-scroll tr[data-group-header] > th {
   position: sticky;
-  top: var(--permission-head-height, 2.5rem);
+  top: var(--permission-head-height);
   z-index: 1;
   background: var(--surface-container-high, var(--surface));
 }

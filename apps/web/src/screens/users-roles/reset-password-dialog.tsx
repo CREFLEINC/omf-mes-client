@@ -4,6 +4,15 @@ import { type ReactNode, useEffect, useState } from 'react';
 
 import { InfoTip } from '../../patterns/info-tip';
 
+/*
+ * 창이 열리면 「취소」에 초점을 둔다(omf-all-around#462). 본문 질문 끝 ⓘ 가 창 안 첫 초점 자리라, 그대로 두면
+ * 열리자마자 ⓘ 가 초점을 받아 안내 풍선이 질문을 덮는다. 브라우저는 창을 열 때 `autofocus` **속성**이 붙은 것을
+ * 찾는다 — React `autoFocus` 는 속성을 남기지 않으므로 직접 단다(`work-order-progress/detail-dialog.tsx` 와 같다).
+ */
+const markAutofocus = (element: HTMLButtonElement | null): void => {
+  element?.setAttribute('autofocus', '');
+};
+
 const t = messages.usersRoles.dialog;
 
 export interface ResetPasswordDialogProps {
@@ -42,7 +51,7 @@ export const ResetPasswordDialog = ({
     showCloseButton={false}
     footer={
       <>
-        <Button variant="outlined" onClick={onClose}>
+        <Button ref={markAutofocus} variant="outlined" onClick={onClose}>
           {messages.common.cancel}
         </Button>
         <Button loading={isSaving} disabled={isSaving} onClick={onConfirm}>

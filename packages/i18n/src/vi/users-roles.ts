@@ -72,7 +72,8 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
     activateUserTitle: 'Dùng lại tài khoản',
     activateUserCaption: 'Đối tượng dùng lại',
     activateUserDescription: 'Bạn có muốn cho tài khoản này sử dụng lại hệ thống?',
-    activateUserWarning: 'Sau khi dùng lại, có thể đăng nhập lại bằng tài khoản này.',
+    activateUserNote:
+      'Sau khi dùng lại, có thể đăng nhập lại bằng tài khoản này.\nMật khẩu vẫn giữ nguyên như trước khi ngừng sử dụng.',
     deactivateRoleTitle: 'Ngừng sử dụng vai trò',
     deactivateRoleCaption: 'Đối tượng ngừng sử dụng',
     deactivateRoleCode: (roleCode: string): string => `Mã vai trò: ${roleCode}`,
