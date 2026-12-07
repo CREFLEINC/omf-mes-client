@@ -1515,8 +1515,9 @@ const StockStatusBody = ({
         {/*
          * 라인은 이력 목록이 실패하면 낼 것이 없다 — 고를 줄이 화면에 없다.
          * 반대 방향(라인 실패)은 위 이력 목록을 가리지 않는다.
+         * 목록이 0건이어도 고를 거래가 없다 — 「선택한 거래가 없습니다」를 두지 않는다(조정 이력과 같다 · omf-all-around#451).
          */}
-        {!history.isError && transactionLinePane(historyScope.warehouseId)}
+        {!history.isError && historyRows.length > 0 && transactionLinePane(historyScope.warehouseId)}
       </section>
     );
 

@@ -2282,6 +2282,25 @@ describe('StockStatusScreen — 이력 기간의 수명', () => {
     expect(within(historyPane()).getByText(t.reasons.historyNeedsPeriod)).toBeInTheDocument();
   });
 
+  it('거래가 0건이면 아랫단 「선택한 거래가 없습니다」를 내지 않고, 있으면 낸다(omf-all-around#451)', async () => {
+    renderScreen(
+      [balanceRoute(), lotDetailRoute(heldLotDetail(TODAY)), emptyHistoryRoute(), ...lookupRoutes()],
+      WITH_HISTORY,
+    );
+
+    await within(historyPane()).findByText(t.history.empty.noResultTitle);
+    expect(screen.queryByText(t.history.empty.noSelectionTitle)).toBeNull();
+  });
+
+  it('거래가 있으면 고르기 전 「선택한 거래가 없습니다」를 낸다', async () => {
+    renderScreen(
+      [balanceRoute(), lotDetailRoute(heldLotDetail(TODAY)), ...historyRoutes(), ...lookupRoutes()],
+      WITH_HISTORY,
+    );
+
+    expect(await screen.findByText(t.history.empty.noSelectionTitle)).toBeInTheDocument();
+  });
+
   /*
    * **자릿수만 보면 안 된다**(C52). `2026-02-31`은 형식이 맞지만 없는 날짜라, 통과시키면
    * 그대로 요청에 실려 400이 돌아온다 — 사용자에게는 「조회가 늘 실패한다」로만 보인다.
