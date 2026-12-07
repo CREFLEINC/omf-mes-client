@@ -21,7 +21,10 @@ export const UsageChip = ({ isActive }: { isActive: boolean }) => (
  */
 export const UsageName = ({ isActive, children }: { isActive: boolean; children: ReactNode }) => (
   <span className="usage-name">
-    {children}
+    {/* 이름을 요소로 감싼다 — 줄어드는(말줄임) 쪽이 라벨이 아니라 이름이 되게. 글자 이름은 올리면 전체가 보인다(omf-all-around#459). */}
+    <span className="usage-name-text" title={typeof children === 'string' ? children : undefined}>
+      {children}
+    </span>
     {!isActive && <UsageChip isActive={false} />}
   </span>
 );
