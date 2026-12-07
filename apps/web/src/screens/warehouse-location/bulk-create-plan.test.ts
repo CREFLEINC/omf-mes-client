@@ -87,6 +87,24 @@ describe('planBulkCreate', () => {
     ]);
   });
 
+  it('새 구역은 랙 0 이면 구역만 만든다(층 · 셀 입력은 0 으로 본다)', () => {
+    const plan = planBulkCreate(newZones(2, 0, 4, 10), [], new Set(), 'WH');
+    expect(plan.error).toBeUndefined();
+    expect(plan.totals).toEqual({ zones: 2, racks: 0, levels: 0, cells: 0, all: 2 });
+    expect(plan.steps).toEqual([
+      { kind: 'zone', index: 0, code: 'WH-Z01' },
+      { kind: 'zone', index: 1, code: 'WH-Z02' },
+    ]);
+    expect(plan.firstCode).toBe('WH-Z01');
+    expect(plan.lastCode).toBe('WH-Z02');
+  });
+
+  it('기존 구역에 넣을 때 랙 0 은 범위 밖이다', () => {
+    expect(planBulkCreate(existingZones([10], 0, 0, 0), WITH_ZONES, new Set(), 'WH').error).toBe(
+      'range',
+    );
+  });
+
   it('US1-4 층 0 이면 랙까지만(셀 입력은 0 으로 본다), 셀 0 이면 층까지만', () => {
     const rackOnly = planBulkCreate(newZones(1, 3, 0, 7), [], new Set(), 'WH');
     expect(rackOnly.totals).toEqual({ zones: 1, racks: 3, levels: 0, cells: 0, all: 4 });
@@ -154,11 +172,10 @@ describe('planBulkCreate', () => {
     expect(planBulkCreate(newZones(1, 99, 11, 0), [], new Set(), 'WH').error).toBeUndefined();
   });
 
-  it('범위 밖 입력은 range — 구역 1~99, 랙 1~999, 층 · 셀 0~99, 정수만', () => {
+  it('범위 밖 입력은 range — 구역 1~99, 랙 0~999, 층 · 셀 0~99, 정수만', () => {
     for (const input of [
       newZones(0, 1, 1, 1),
       newZones(100, 1, 1, 1),
-      newZones(1, 0, 1, 1),
       newZones(1, 1000, 0, 0),
       newZones(1, 1, -1, 1),
       newZones(1, 1, 100, 1),

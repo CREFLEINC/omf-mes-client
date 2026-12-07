@@ -24,8 +24,6 @@ const t = messages.stockStatus;
 
 /** 조건 줄에 보이는 칸(C-6) — 값이 칸에 보이므로 칩으로 겹쳐 적지 않는다. */
 const VISIBLE_KEYS: readonly (keyof BalanceFilters)[] = ['warehouse', 'item', 'inboundLotNo'];
-/** 칸이 없는 조건 — 행에서 고른 입하 LOT. 펼쳐도 값이 보일 칸이 없어 칩이 늘 남는다. */
-const FIELDLESS_KEYS: readonly (keyof BalanceFilters)[] = ['inboundLot'];
 
 export interface BalanceFilterBarProps {
   /** 주소에 반영된(= 조회에 쓰인) 조건. 고르는 중인 값은 이 부품 안에만 있다. */
@@ -128,7 +126,6 @@ export const BalanceFilterBar = ({
     includeZero: appliedIncludeZero,
     pendingOnly: appliedPendingOnly,
     inboundLotNo: appliedInboundLotNo,
-    inboundLot: appliedInboundLot,
   } = appliedFilters;
 
   useEffect(() => {
@@ -143,7 +140,6 @@ export const BalanceFilterBar = ({
       includeZero: appliedIncludeZero,
       pendingOnly: appliedPendingOnly,
       inboundLotNo: appliedInboundLotNo,
-      inboundLot: appliedInboundLot,
     });
   }, [
     appliedWarehouse,
@@ -156,7 +152,6 @@ export const BalanceFilterBar = ({
     appliedIncludeZero,
     appliedPendingOnly,
     appliedInboundLotNo,
-    appliedInboundLot,
   ]);
 
   /**
@@ -198,11 +193,10 @@ export const BalanceFilterBar = ({
 
   /*
    * 접힌 칸의 조건만 칩으로 — 보이는 칸(창고 · 품목 · 입하 LOT 번호)의 값을 칩으로 겹쳐 적지 않는다. 펼치면 접혀 있던 칸에
-   * 값이 보이므로 그 칩은 거두고, 칸이 없는 입하 LOT 거르기만 남긴다.
+   * 값이 보이므로 그 칩은 거둔다.
    */
   const hiddenChips = toFilterChips(appliedFilters, chipNames).filter(
-    (chip) =>
-      !VISIBLE_KEYS.includes(chip.key) && (!more.isOpen || FIELDLESS_KEYS.includes(chip.key)),
+    (chip) => !VISIBLE_KEYS.includes(chip.key) && !more.isOpen,
   );
   const isChanged = hasChangedFilters(EMPTY_FILTERS, filters, appliedFilters);
   /* 「조건 더보기」 안에 걸린 조건 수 — 접어도 몇 개로 걸렀는지 단추에서 보인다(사용자 지시 2026-12-02 시안). */

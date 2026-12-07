@@ -52,14 +52,10 @@ export type BalanceListQuery = GroupByQuery &
   Omit<BalanceFilterQuery, 'warehouseId'> &
   SortQuery &
   /*
-   * 005 FR-035 — 입하 LOT 조건(`inboundLotId` · `inboundLotNo`)은 계약이 범위 조건으로 인정해 창고 없이 조회된다.
-   * 그래서 「창고 또는 입하 LOT 조건」 둘 중 하나가 있어야 만들 수 있는 모양이다.
+   * 005 FR-035 — 입하 LOT 번호 조건(`inboundLotNo`)은 계약이 범위 조건으로 인정해 창고 없이 조회된다.
+   * 그래서 「창고 또는 입하 LOT 번호」 둘 중 하나가 있어야 만들 수 있는 모양이다.
    */
-  (
-    | { warehouseId: number }
-    | { warehouseId?: number; inboundLotId: number }
-    | { warehouseId?: number; inboundLotNo: string }
-  ) & {
+  ({ warehouseId: number } | { warehouseId?: number; inboundLotNo: string }) & {
     /** 첫 쪽이면 싣지 않는다 — 서버 기본값이 1이다. */
     page?: number;
     /** 기본(50)이면 싣지 않는다 — 서버 기본값이 50이다(쪽 크기 선택 · #360). */
@@ -133,22 +129,52 @@ export const useBalanceList = (
  * 알리지 않는다(앱에 공용 「일부만 보입니다」 표시가 없고, 사용자 지시로 새 문구를 넣지 않는다 · PR #1893 리뷰 Minor 3).
  * 한 창고 · 품목의 LOT 이 5,000건을 넘는 경우는 없다고 본다.
  */
-export const useAllBalances = (query: BalanceListQuery): UseQueryResult<BalanceView[]> => {
+export interface WholeBalances {
+  items: BalanceView[];
+  /** 상한(5,000건)에 걸려 다 받지 못했다 — 받은 목록에 없는 자리를 「재고 0」으로 읽으면 안 된다. */
+  truncated: boolean;
+}
+
+/** 한 조건의 잔액 전부(`balanceKeys.whole` 의 조회) — 실사 저장이 보내기 직전 새로 읽을 때도 쓴다(omf-all-around#451). */
+export const fetchWholeBalances = async (
+  client: Client,
+  query: BalanceListQuery,
+): Promise<WholeBalances> => {
+  const all = await fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/inventory/balances', { params: { query: { ...query, page, size } } }),
+    ),
+  );
+
+  return { items: all.items.map(toBalanceView), truncated: all.truncated };
+};
+
+const useWholeBalances = <T,>(
+  query: BalanceListQuery,
+  select: (whole: WholeBalances) => T,
+  enabled = true,
+): UseQueryResult<T> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: balanceKeys.whole(query),
-    queryFn: async () => {
-      const all = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/inventory/balances', { params: { query: { ...query, page, size } } }),
-        ),
-      );
-
-      return all.items.map(toBalanceView);
-    },
+    enabled,
+    queryFn: () => fetchWholeBalances(client, query),
+    select,
   });
 };
+
+const itemsOf = (whole: WholeBalances): BalanceView[] => whole.items;
+const wholeOf = (whole: WholeBalances): WholeBalances => whole;
+
+export const useAllBalances = (query: BalanceListQuery): UseQueryResult<BalanceView[]> =>
+  useWholeBalances(query, itemsOf);
+
+/** `useAllBalances` 와 같은 조회 · 캐시 — 다 받았는지(`truncated`)까지 본다(omf-all-around#451). */
+export const useAllBalancesWithTruncation = (
+  query: BalanceListQuery,
+  options: { enabled?: boolean } = {},
+): UseQueryResult<WholeBalances> => useWholeBalances(query, wholeOf, options.enabled ?? true);
 
 export const lotKeys = {
   detail: (lotId: number | null) => ['stock-status-lot-detail', lotId] as const,

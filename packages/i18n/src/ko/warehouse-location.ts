@@ -175,6 +175,7 @@ export const warehouseLocation = {
     racksPerZone: '구역별 랙 수',
     levelsPerRack: '랙별 층 수',
     cellsPerLevel: '층별 셀 수',
+    rackHint: '0을 넣으면 랙 없이 구역만 추가합니다.',
     levelHint: '0을 넣으면 층 · 셀 없이 랙까지만 추가합니다.',
     cellHint: '0을 넣으면 셀 없이 층까지만 추가합니다.',
     pickZones: '랙을 추가할 구역',

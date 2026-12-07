@@ -152,8 +152,6 @@ export const stockStatus = {
      */
     selectRow: (lotName: string): string => `${lotName} 선택`,
     deselectRow: (lotName: string): string => `${lotName} 선택 해제`,
-    /** 005 FR-035 — 행의 입하 LOT 번호를 눌러 그 입하 LOT 으로 거른다. */
-    filterInboundLot: (inboundLotNo: string): string => `입하 LOT ${inboundLotNo}로 거르기`,
   },
   /** 비활성 사유·실패 사유는 그 컨트롤이나 대상의 이름으로 시작한다(배치 규범 4). */
   reasons: {
@@ -235,9 +233,6 @@ export const stockStatus = {
     chipRemovePendingOnly: '처리 대기만 해제',
     chipInboundLotNo: (value: string): string => `입하 LOT 번호: ${value}`,
     chipRemoveInboundLotNo: '입하 LOT 번호 조건 제거',
-    /** 행의 입하 LOT 을 눌러 건 거르기 — 「입하 LOT {번호}」(screens/W-01-07.md). */
-    chipInboundLot: (value: string): string => `입하 LOT ${value}`,
-    chipRemoveInboundLot: '입하 LOT 거르기 제거',
   },
   /** 쪽 이동. 번호 목록을 두지 않는 근거는 screens/stock-status/page-nav.tsx에 있다. */
   pageNav: {
@@ -304,7 +299,7 @@ export const stockStatus = {
      * **수량은 상세 조회가 아니라 고른 잔액 줄에서 온다.** 계약의 `Lot`은 만들어질 때의
      * 초기 수량만 갖는다.
      */
-    quantities: '지금 수량',
+    quantities: '현재 수량',
     /** 상세 칸 첫 구획 제목. */
     info: 'LOT 정보',
     onHandQty: '보유',

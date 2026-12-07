@@ -1,4 +1,4 @@
-import { type Column, EmptyState, Table, TextField } from '@crefle/web-ui';
+import { type Column, EmptyState, Icon, Table, TextField, Tooltip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -34,6 +34,13 @@ export interface CountInputTableProps {
    * (사용자 결정 · omf-all-around#405).
    */
   savedLineIds?: ReadonlySet<number>;
+  /** 잠긴 줄 가운데 승인됐으나 반영 전인 조정이 걸린 줄 — 잠김 안내 문구만 가른다(omf-all-around#451). */
+  approvedLineIds?: ReadonlySet<number>;
+  /**
+   * 반영된 조정이 걸린 줄의 지금 재고 — 있으면 장부 · 차이를 이 값으로 보인다(보이기만 · 서버가 저장 때 다시 읽는다 ·
+   * omf-all-around#451).
+   */
+  currentBooks?: ReadonlyMap<number, number>;
   itemLabelOf: (itemId: number) => string;
   locationLabelOf: (locationId: number) => string;
   lotLabelOf: (lotId: number | null) => string;
@@ -59,6 +66,8 @@ export const CountInputTable = ({
   isReadOnly,
   isLocked,
   savedLineIds,
+  approvedLineIds,
+  currentBooks,
   itemLabelOf,
   locationLabelOf,
   lotLabelOf,
@@ -68,6 +77,27 @@ export const CountInputTable = ({
 }: CountInputTableProps) => {
   const isSavedRow = (row: CountInputRow): boolean =>
     savedLineIds?.has(row.line.inventoryCountLineId) === true;
+
+  /*
+   * 보이는 장부 — 고친 줄은 서버가 견줄 지금 재고(`row.book`), 반영된 조정이 걸린 줄은 지금 재고, 아니면 실사 줄의 장부.
+   * 지금 재고를 아직 모르면 저장된 장부를 보인다.
+   */
+  const bookOf = (row: CountInputRow): number | null =>
+    (row.isEdited ? row.book : null) ??
+    currentBooks?.get(row.line.inventoryCountLineId) ??
+    row.line.systemQty;
+
+  /* 보이는 차이 — 보이는 장부로 뺀다(검사 · 저장은 `row.book`). */
+  const varianceOf = (row: CountInputRow): number | null => {
+    const book = bookOf(row);
+
+    if (isBlind || book === null || row.qty.kind !== 'qty') return null;
+
+    return Math.round((row.qty.value - book) * 1e6) / 1e6;
+  };
+
+  /* 결재 중 · 승인된 조정이 걸린 줄 — 저장한 줄처럼 글자로 보이고 잠긴 까닭을 안내한다(omf-all-around#451). */
+  const isTextRow = (row: CountInputRow): boolean => isSavedRow(row) || row.isLocked;
 
   const groups = new Map<string, CountInputRow[]>();
 
@@ -104,7 +134,7 @@ export const CountInputTable = ({
 
   /* 차이 사유가 필요한 줄이 하나라도 있으면 열 이름에 필수 표시(omf-all-around#405). */
   const isReasonColumnRequired =
-    !isReadOnly && rows.some((row) => row.isReasonRequired && !isSavedRow(row));
+    !isReadOnly && rows.some((row) => row.isReasonRequired && !isTextRow(row));
 
   /* 첫 열 이름 — LOT 하나면 위치, 묶음이 없으면 LOT, 아니면 묶는 축 + LOT. */
   const firstColumnHeader = (): string => {
@@ -131,27 +161,39 @@ export const CountInputTable = ({
     key: 'systemQty',
     header: ts.columns.systemQty,
     width: '96px',
-    align: 'end',
-    render: lineCell((row) =>
-      row.line.systemQty === null ? t.values.empty : withUom(row.line.systemQty, row),
-    ),
+    align: 'center',
+    render: lineCell((row) => {
+      const book = bookOf(row);
+
+      return book === null ? t.values.empty : withUom(book, row);
+    }),
   };
 
   const varianceColumn: Column<TableRow> = {
     key: 'variance',
     header: ts.columns.variance,
     width: '120px',
-    align: 'end',
+    align: 'center',
     /* 입력한 수량 − 장부를 바로 보인다 — 「저장하면 다시 계산됩니다」 안내는 두지 않는다(사용자 지시 · omf-all-around#405). */
-    render: lineCell((row) =>
-      row.liveVariance === null ? (
+    render: lineCell((row) => {
+      const variance = varianceOf(row);
+
+      return variance === null ? (
         t.values.empty
       ) : (
-        <span className={row.liveVariance < 0 ? 'stock-status-count-variance-minus' : undefined}>
-          {withUom(row.liveVariance, row)}
+        <span
+          className={
+            variance < 0
+              ? 'stock-status-count-variance-minus'
+              : variance > 0
+                ? 'stock-status-count-variance-plus'
+                : undefined
+          }
+        >
+          {withUom(variance > 0 ? `+${String(variance)}` : variance, row)}
         </span>
-      ),
-    ),
+      );
+    }),
   };
 
   const columns: Column<TableRow>[] = [
@@ -171,7 +213,7 @@ export const CountInputTable = ({
       ),
       /* 흐린 문구(「수량을 입력하세요」)와 칸 안 단위가 함께 잘리지 않는 폭(사용자 지시 2026-12-03 · omf-all-around#405). */
       width: '224px',
-      align: 'end',
+      align: 'center',
       render: lineCell((row) => {
         if (isReadOnly)
           return row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty;
@@ -179,6 +221,26 @@ export const CountInputTable = ({
           /* 저장한 값은 글자로만(「저장됨」 표시 없이 · 사용자 지시 omf-all-around#405). */
           return (
             <span className="stock-status-count-saved">{withUom(row.line.countedQty, row)}</span>
+          );
+        }
+        if (row.isLocked) {
+          /* 결재 중 · 승인된(반영 전) 조정이 걸린 줄 — 수량 글자 + 자물쇠, 까닭은 마우스를 올리면 보인다(omf-all-around#451). */
+          const lockReason =
+            approvedLineIds?.has(row.line.inventoryCountLineId) === true
+              ? ts.lockedApprovedTip
+              : ts.lockedPendingTip;
+
+          return (
+            <span className="stock-status-count-locked">
+              <span className="stock-status-count-saved">
+                {row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty}
+              </span>
+              <Tooltip content={lockReason}>
+                <button type="button" className="locked-field-icon" aria-label={lockReason}>
+                  <Icon name="lock" size={14} aria-hidden="true" />
+                </button>
+              </Tooltip>
+            </span>
           );
         }
 
@@ -228,7 +290,7 @@ export const CountInputTable = ({
       /* 흐린 문구(「차이 사유를 선택하세요」)가 잘리지 않는 폭. */
       width: '224px',
       render: lineCell((row) => {
-        if (isReadOnly || isSavedRow(row)) {
+        if (isReadOnly || isTextRow(row)) {
           return row.line.varianceReasonCode === null
             ? t.values.empty
             : (reasonOptions.find((option) => option.value === row.line.varianceReasonCode)
@@ -294,12 +356,12 @@ export const CountInputTable = ({
     if (isBlind || list.every((row) => row.line.systemQty === null))
       return <strong>{label}</strong>;
 
-    const withQty = list.flatMap((row) =>
-      row.qty.kind === 'qty' && row.line.systemQty !== null
-        ? [{ qty: row.qty.value, system: row.line.systemQty }]
-        : [],
-    );
-    const system = sumOf(list.map((row) => row.line.systemQty ?? 0));
+    const withQty = list.flatMap((row) => {
+      const book = bookOf(row);
+
+      return row.qty.kind === 'qty' && book !== null ? [{ qty: row.qty.value, system: book }] : [];
+    });
+    const system = sumOf(list.map((row) => bookOf(row) ?? 0));
     /* 묶음은 품목 하나라 단위도 하나다 — 줄마다 다르면(혹시라도) 단위를 붙이지 않는다(omf-all-around#405). */
     const uomCodes = new Set(list.map((row) => row.uomCode));
     const unit = uomCodes.size === 1 && first.uomCode !== null ? ` ${first.uomCode}` : '';

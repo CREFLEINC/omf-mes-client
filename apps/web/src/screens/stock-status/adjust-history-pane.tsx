@@ -21,7 +21,11 @@ import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
-import { useRequestAdjustmentApproval, usePostStockAdjustment } from '../stock-adjust/queries';
+import {
+  stockAdjustKeys,
+  useRequestAdjustmentApproval,
+  usePostStockAdjustment,
+} from '../stock-adjust/queries';
 import { adjustReasonName, useAdjustReasonLookup } from '../stock-adjust/reason-options';
 import { formatDateTime } from '../stock-adjust/types';
 import {
@@ -399,6 +403,8 @@ export const AdjustmentDetail = ({
     void queryClient.invalidateQueries({ queryKey: ['stock-status-adjust'] });
     /* 조정 상태가 실사의 마감 막힘 까닭 · 잠긴 줄을 바꾼다 — 실사 조회도 다시 읽는다(PR #1881 리뷰). */
     void queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
+    /* 실사 정보 [재고 조정]의 노출(조정할 차이 목록)도 바뀐다(omf-all-around#451). */
+    void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.varianceLinesAll });
     onRefresh();
   };
   const submit = useRequestAdjustmentApproval({

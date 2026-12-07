@@ -20,7 +20,6 @@ import { locationOptionLabel } from '../../patterns/location-label';
 import { formatTransactionAt } from './as-of';
 import { inventoryTone, qualityTone } from './code-tone';
 import type { StockCodeNames } from './code-names';
-import type { InboundLotRef } from './filters';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { sortableKeysOf, toSortState, type SortKey } from './sort';
 import { toGroupKey, toRowKey, type BalanceView } from './types';
@@ -104,8 +103,6 @@ export interface BalanceColumnDeps {
   /** 지금 상세를 보고 있는 LOT. 주소가 소유하므로 표는 받아 쓰기만 한다. */
   selectedLotId: number | null;
   onToggleSelect: (lotId: number) => void;
-  /** 005 FR-035 — 행의 입하 LOT 번호를 눌러 그 입하 LOT 으로 거른다. 없으면 번호를 글로만 보인다. */
-  onFilterInboundLot?: (ref: InboundLotRef) => void;
   /**
    * 품목별 · 위치별 보기에서 고른 줄(`balanceRowKey`). 그 줄의 처리 대기 판정으로 [재등록] · [폐기 요청]을
    * 연다(omf-all-around#375). 없으면 두 보기의 줄은 고르지 않는다.
@@ -194,7 +191,6 @@ export const buildBalanceColumns = ({
   codeNames,
   selectedLotId,
   onToggleSelect,
-  onFilterInboundLot,
   pickedRowKey = null,
   onPickRow,
   countCell,
@@ -324,30 +320,24 @@ export const buildBalanceColumns = ({
 
   /**
    * 입하 LOT 열 — **LOT별 보기에만**(계약 §13 — 다른 묶음 방식에는 칸이 없다 · 005 FR-035). 입하 LOT 이 없는 LOT(생산 ·
-   * 재생)은 빈칸이다 — 대시로 두면 자료가 빠진 것으로 읽힌다(screens/W-01-07.md 「없으면 빈칸」). 번호를 누르면 그 입하 LOT
-   * 으로 거른다(`inboundLotId`).
+   * 재생)은 빈칸이다 — 대시로 두면 자료가 빠진 것으로 읽힌다(screens/W-01-07.md 「없으면 빈칸」). 번호는 글로만 보인다 — 눌러
+   * 거르기는 없앴다(사용자 지시 · omf-all-around#451). 입하 LOT 으로 거르려면 조건 줄의 「입하 LOT 번호」를 쓴다.
    */
   const inboundLotColumn: Column<BalanceView> = {
     key: 'inboundLot',
     header: t.table.inboundLot,
     width: WIDTH.inboundLot,
+    /* 입하 LOT 열도 칸 가운데(사용자 지시 · omf-all-around#451). */
+    align: 'center',
     render: (row) => {
-      const { inboundLotId, inboundLotNo } = row;
+      const { inboundLotNo } = row;
 
-      if (inboundLotId === null || inboundLotNo === null) return '';
-      if (onFilterInboundLot === undefined) return inboundLotNo;
-
+      if (inboundLotNo === null) return '';
+      /* 길면 말줄임 — 잘렸을 때만 마우스를 올리면 전체가 뜬다(다른 글 칸과 같다). */
       return (
-        <Button
-          variant="text"
-          size="sm"
-          aria-label={t.actions.filterInboundLot(inboundLotNo)}
-          onClick={() => {
-            onFilterInboundLot({ inboundLotId, inboundLotNo });
-          }}
-        >
+        <CutHint className="cut-hint-text" text={inboundLotNo}>
           {inboundLotNo}
-        </Button>
+        </CutHint>
       );
     },
   };
@@ -379,7 +369,8 @@ export const buildBalanceColumns = ({
       key: 'onHandQty',
       header: t.table.onHandQty,
       width: WIDTH.onHandQty,
-      align: 'end',
+      /* 재고 목록 수량 · 상태 열은 칸 가운데(사용자 지시 · omf-all-around#451). */
+      align: 'center',
       render: (row) => (
         <div className="stock-status-cell-inline">
           <span>{row.onHandQty}</span>
@@ -399,7 +390,8 @@ export const buildBalanceColumns = ({
       key: 'availableQty',
       header: t.table.availableQty,
       width: WIDTH.availableQty,
-      align: 'end',
+      /* 재고 목록 수량 · 상태 열은 칸 가운데(사용자 지시 · omf-all-around#451). */
+      align: 'center',
       /*
        * **서버가 계산해 내려준 값을 그대로 그린다**(계약에서 `readonly`). 보유−예약−피킹−보류를
        * 화면이 다시 빼면 서버와 다른 답을 낼 수 있다 — 이슈 #21 §6의 금지 항목이다.
@@ -410,7 +402,8 @@ export const buildBalanceColumns = ({
       key: 'blockedQty',
       header: t.table.blockedQty,
       width: WIDTH.blocked,
-      align: 'end',
+      /* 재고 목록 수량 · 상태 열은 칸 가운데(사용자 지시 · omf-all-around#451). */
+      align: 'center',
       render: (row) => (
         <div className="stock-status-cell-inline">
           <span>{row.blockedQty}</span>
@@ -431,6 +424,7 @@ export const buildBalanceColumns = ({
       key: 'uom',
       header: t.table.uom,
       width: WIDTH.uom,
+      align: 'center',
       render: (row) => describeReference(toReference(uomLookup, row.uomId)),
     },
     {
@@ -451,6 +445,7 @@ export const buildBalanceColumns = ({
       key: 'ownership',
       header: t.table.ownership,
       width: WIDTH.ownership,
+      align: 'center',
       render: (row) => (
         <div className="stock-status-cell-inline">
           {/*
@@ -548,7 +543,6 @@ export const BalanceTable = ({
   onSortChange,
   onFirstPage,
   onToggleSelect,
-  onFilterInboundLot,
   onRetryReferences,
   uomLookup,
   partnerLookup,
@@ -568,7 +562,6 @@ export const BalanceTable = ({
     codeNames,
     selectedLotId,
     onToggleSelect,
-    ...(onFilterInboundLot === undefined ? {} : { onFilterInboundLot }),
     ...(onPickRow === undefined ? {} : { onPickRow, pickedRowKey: pickedRowKey ?? null }),
     ...(countCell === undefined ? {} : { countCell }),
     ...(isRowBlind === undefined ? {} : { isRowBlind }),

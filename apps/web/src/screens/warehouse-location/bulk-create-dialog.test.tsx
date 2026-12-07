@@ -192,10 +192,42 @@ describe('BulkCreateDialog', () => {
     expect(within(summary()).getByText(b.parts(1, 3, 0, 0))).toBeInTheDocument();
   });
 
+  it('새 구역은 랙 0 이면 층 · 셀 칸이 막히고 구역만 만든다', async () => {
+    const { posts, user } = setup();
+
+    await fill(user, b.zoneCount, '2');
+    await fill(user, b.racksPerZone, '0');
+
+    expect(within(dialog()).getByLabelText(b.levelsPerRack)).toBeDisabled();
+    expect(within(dialog()).getByLabelText(b.cellsPerLevel)).toBeDisabled();
+    expect(within(summary()).getByText(b.count(2))).toBeInTheDocument();
+    expect(within(summary()).getByText(b.parts(2, 0, 0, 0))).toBeInTheDocument();
+
+    await user.click(within(dialog()).getByRole('button', { name: b.make }));
+    await within(dialog()).findByText(b.done(2));
+    expect(posts.map((post) => [post.path, post.body.parentLocationId])).toEqual([
+      ['/mdm/locations', null],
+      ['/mdm/locations', null],
+    ]);
+  });
+
+  it('있는 구역에 넣을 때는 랙 0 이면 칸 오류다', async () => {
+    const { user } = setup({ items: ZONED });
+
+    await user.click(within(dialog()).getByRole('radio', { name: b.modeExisting }));
+    await fill(user, b.racksPerZone, '0');
+
+    expect(
+      within(dialog()).getByText(messages.warehouseLocation.rackLayout.countInvalid(1, 999)),
+    ).toBeInTheDocument();
+    expect(within(dialog()).getByRole('button', { name: b.make })).toBeDisabled();
+  });
+
   /* 「0 이면 …까지만」은 칸 아래가 아니라 층 수 · 셀 수 라벨 옆 ⓘ 로 읽힌다(관리웹 정리 시안 A). */
   it('층 수 · 셀 수의 0 뜻은 라벨 옆 ⓘ 로 둔다', () => {
     setup();
 
+    expect(within(dialog()).getByRole('button', { name: b.rackHint })).toBeInTheDocument();
     expect(within(dialog()).getByRole('button', { name: b.levelHint })).toBeInTheDocument();
     expect(within(dialog()).getByRole('button', { name: b.cellHint })).toBeInTheDocument();
     expect(within(dialog()).queryByText(b.levelHint)).not.toBeInTheDocument();

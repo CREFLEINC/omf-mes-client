@@ -58049,6 +58049,12 @@ export interface components {
        * @example A-01-03
        */
       readonly locationCode?: string;
+      /**
+       * @description 이 줄을 다시 셀 수 없게 잠근 까닭 — 이 줄을 담은 등록 상태 조정 전표가 결재 중(APPROVAL_PENDING)이거나 승인됐지만 아직 반영 전(APPROVED_NOT_POSTED)이다. 결재 전 · 반려 전표만 담았거나 반영된 전표만 걸린 줄, 아무 전표에도 안 담긴 줄은 null 이다(다시 셀 수 있다). ⭐ 실사 라인 치환(PUT)이 수량 · 사유 변경을 STATE_LOCKED 로 거절하는 판정과 같다 — 화면은 결재 상세를 따로 읽지 않고 이 값으로 잠근다(omf-all-around#451)
+       * @example null
+       * @enum {string|null}
+       */
+      readonly adjustmentLockCode?: 'APPROVAL_PENDING' | 'APPROVED_NOT_POSTED' | null;
     };
     InventoryCountLineListResponse: {
       items: components['schemas']['InventoryCountLine'][];

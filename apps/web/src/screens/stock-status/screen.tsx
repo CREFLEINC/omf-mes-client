@@ -22,6 +22,7 @@ import {
   type StockScope,
 } from '../../patterns/stock-scope';
 import { DisposalBatchDialog } from '../product-disposal-request/batch-dialog';
+import { stockAdjustKeys } from '../stock-adjust/queries';
 import { DiscardConfirmDialog } from '../stocktaking/discard-confirm-dialog';
 import { hasAnyLineDraftValue } from '../stocktaking/line-draft';
 import { usePageHub } from '../../patterns/page-hub';
@@ -48,9 +49,14 @@ import { CountOpenDialog } from './count-open-dialog';
 import { CountHistoryDialog } from './count-history-dialog';
 import { DisposalPostAction } from './disposal-post-action';
 import { DisposalResubmitAction } from './disposal-resubmit-action';
-import { CountInfoSection } from './count-info-section';
+import { CountInfoSection, showsCountAdjust } from './count-info-section';
 import { CountRowInput, type CountTarget } from './count-row-input';
-import { countFilterKey, useCountLineSets, useInProgressWarehouseIds } from './count-queries';
+import {
+  countFilterKey,
+  useAdjustableVariance,
+  useCountLineSets,
+  useInProgressWarehouseIds,
+} from './count-queries';
 import { PickEmpty } from './detail-block';
 import { DisposalTab, type DisposalTabTarget } from './disposal-tab';
 import {
@@ -81,7 +87,6 @@ import {
   readViewParam,
   SELECTION_KEYS,
   toBalanceFilterQuery,
-  toInboundLotParam,
   toSearchParams,
   toTransactionParam,
   type BalanceFilters,
@@ -392,18 +397,16 @@ const StockStatusBody = ({
    * 같은 API로 들어오므로, 다음 화면이 이 코드를 보고 계약을 잘못 읽지 않게 여기에 적어 둔다.
    */
   /*
-   * 005 FR-035 — **입하 LOT 조건도 범위다.** 계약이 입하 LOT(`inboundLotId` · `inboundLotNo`)을 창고 · 품목 · LOT 과 같은
+   * 005 FR-035 — **입하 LOT 번호 조건도 범위다.** 계약이 입하 LOT(`inboundLotNo`)을 창고 · 품목 · LOT 과 같은
    * 범위 조건으로 인정해, 창고 없이 그것만으로 조회한다(범위 안내 없음 — screens/W-01-07.md).
    */
   const filterQuery = toBalanceFilterQuery(filters);
   const scopeQuery =
     warehouseId !== null
       ? { warehouseId }
-      : filterQuery.inboundLotId !== undefined
-        ? { inboundLotId: filterQuery.inboundLotId }
-        : filterQuery.inboundLotNo !== undefined
-          ? { inboundLotNo: filterQuery.inboundLotNo }
-          : null;
+      : filterQuery.inboundLotNo !== undefined
+        ? { inboundLotNo: filterQuery.inboundLotNo }
+        : null;
   const listQuery: BalanceListQuery | null =
     scopeQuery === null
       ? null
@@ -967,10 +970,6 @@ const StockStatusBody = ({
               hasBlindRow: rows.some((row) => isWarehouseBlind(row.warehouseId)),
             }
           : {})}
-        /* 005 FR-035 — 행의 입하 LOT 번호를 누르면 그 입하 LOT 으로 거른다. 다른 조건 · 보기 · 정렬은 그대로다. */
-        onFilterInboundLot={(ref) => {
-          apply(view, { ...filters, inboundLot: toInboundLotParam(ref) }, sortKey);
-        }}
         uomLookup={uoms}
         partnerLookup={partners}
         onRetryReferences={retryListReferences}
@@ -1068,8 +1067,8 @@ const StockStatusBody = ({
    * 줄의 [재고 조정](`POST /inventory/adjustments`)은 서버가 W-01-07 로 막는다 — [일괄 폐기]와 같이 그 권한(`canDisposal`)이
    * 없으면 세우지 않는다(QA B4). 「조정 이력」 탭(조회)은 그대로 둔다.
    */
-  const adjustButton =
-    canAdjust && canDisposal && !hideQuantities && adjustTargetOf() !== null ? (
+  const adjustButton = (hidden: boolean): ReactNode =>
+    !hidden && canAdjust && canDisposal && !hideQuantities && adjustTargetOf() !== null ? (
       <Button
         size="sm"
         variant="outlined"
@@ -1127,12 +1126,27 @@ const StockStatusBody = ({
     rowWarehouseId === warehouseId
       ? count.column.countId
       : null;
+  /*
+   * 「실사 정보」가 실사 차이 [재고 조정]을 내는가 — 아래 `rowCountInput` 이 그 구획을 세우는 조건 + 단추 조건(권한 W-01-07) +
+   * 지금 새로 담을 차이 줄(창이 싣는 목록과 같은 조회 · omf-all-around#451). 읽는 중에는 줄 단추를 감춰 둘이 겹쳐 보이지 않게 한다.
+   */
+  const isCountSummaryAdjust =
+    rowCountId !== null &&
+    canDisposal &&
+    count.column.detail !== undefined &&
+    showsCountAdjust(count.column.detail, count.column.isActive);
+  const countAdjustable = useAdjustableVariance(count.column.detail, isCountSummaryAdjust);
+  const isCountAdjustShown = isCountSummaryAdjust && countAdjustable !== false;
   const rowActions = (
     dispositionTarget: { lotId: number } | { warehouseId: number; itemId: number },
   ): ReactNode =>
     scope === undefined ? undefined : (
       <div className="stock-status-detail-actions">
-        {adjustButton}
+        {/*
+         * 같은 재고에 [재고 조정]은 하나만(사용자 지시 · omf-all-around#451) — 아래 「실사 정보」가 실사 차이 [재고 조정]을 내면
+         * (조정할 차이가 남은 진행 중 실사) 줄의 [재고 조정]은 감춘다. 실사 쪽이 실사 줄에 이어 이중 조정을 막는다.
+         */}
+        {adjustButton(isCountAdjustShown)}
         {/* [기타출고 처리] — 승인 끝난 출고 전 폐기 전표가 있을 때만(옛 「폐기 이력」 체크 · 처리 · 사용자 지시 2026-12-03). */}
         {canDisposal && !hideQuantities && disposalTarget !== null && (
           <DisposalPostAction
@@ -1235,6 +1249,23 @@ const StockStatusBody = ({
         knownLotNames={knownLotNames}
         state={count}
         isReadOnly={!canCountWrite}
+        {...(canCountWrite && count.column.detail !== undefined
+          ? {
+              onRemainingVariance: () => {
+                const detail = count.column.detail;
+
+                if (detail === undefined) return;
+                /* 다시 센 줄에 남은 차이 — 실사 정보 [재고 조정]과 같은 창(omf-all-around#451). */
+                setAdjustTarget({
+                  kind: 'count',
+                  warehouseId: detail.count.warehouseId,
+                  inventoryCountId: detail.count.inventoryCountId,
+                  label: detail.count.inventoryCountNo,
+                  isBlind: detail.count.blindCount,
+                });
+              },
+            }
+          : {})}
       />
     ) : null;
 
@@ -1495,8 +1526,9 @@ const StockStatusBody = ({
         {/*
          * 라인은 이력 목록이 실패하면 낼 것이 없다 — 고를 줄이 화면에 없다.
          * 반대 방향(라인 실패)은 위 이력 목록을 가리지 않는다.
+         * 목록이 0건이어도 고를 거래가 없다 — 「선택한 거래가 없습니다」를 두지 않는다(조정 이력과 같다 · omf-all-around#451).
          */}
-        {!history.isError && transactionLinePane(historyScope.warehouseId)}
+        {!history.isError && historyRows.length > 0 && transactionLinePane(historyScope.warehouseId)}
       </section>
     );
 
@@ -1707,6 +1739,8 @@ const StockStatusBody = ({
              * 모두 다시 읽는다(QA B2 · 새로고침해야 까닭 띠가 걷히던 것).
              */
             void queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
+            /* 실사 정보 [재고 조정]의 노출(조정할 차이 목록)도 다시 읽는다(omf-all-around#451). */
+            void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.varianceLinesAll });
             /* 성공은 오른쪽 아래 짧은 알림만, 이어서 할 일이 남은 경고만 위 배너로(사용자 지시 2026-12-03). */
             if (notice.tone === 'success') {
               setAdjustNotice(null);

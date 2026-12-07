@@ -35,9 +35,19 @@ type Client = ApiClient['client'];
 type InventoryCountLineReplace = components['schemas']['InventoryCountLineReplace'];
 type InventoryCountLineUpsert = components['schemas']['InventoryCountLineUpsert'];
 
+/** 서버가 판정한 잠김 까닭(계약 `InventoryCountLine.adjustmentLockCode`) — 결재 중 · 승인됨(반영 전). */
+export type AdjustmentLockCode = NonNullable<
+  components['schemas']['InventoryCountLine']['adjustmentLockCode']
+>;
+
 /** 실사 줄 + 저장된 실사 시각. 다시 보낼 때 손대지 않은 줄의 시각을 바꾸지 않으려고 함께 든다. */
 export interface CountLine extends CountLineView {
   countedAt: string | null;
+  /**
+   * 결재 중 · 승인된(반영 전) 조정이 잡아 다시 셀 수 없는 줄의 까닭(omf-all-around#451). 서버가 저장을 거절하는 판정과 같은
+   * 값이라 화면은 결재 상세를 따로 읽지 않는다. `null` 이면 다시 셀 수 있다.
+   */
+  adjustmentLockCode: AdjustmentLockCode | null;
 }
 
 /**
@@ -81,6 +91,7 @@ export const fetchAllCountLines = async (
       ...data.items.map((line) => ({
         ...toCountLineView(line),
         countedAt: line.counted ? line.countedAt : null,
+        adjustmentLockCode: line.adjustmentLockCode ?? null,
       })),
     );
 
@@ -198,23 +209,86 @@ export interface CountInputRow {
   isVarianceStale: boolean;
   /** 입력한 수량으로 계산한 차이 — 표의 「차이」 칸이 이것을 보인다(`liveVarianceOf`). */
   liveVariance: number | null;
+  /**
+   * 차이 · 사유를 가른 장부 — 고친 줄은 서버가 다시 읽을 지금 재고(`judgedBookOf` · 모르면 `null`), 아니면 저장된 장부.
+   */
+  book: number | null;
   isEdited: boolean;
   /**
    * 미실사 줄에 장부 수량을 처음 값으로 채워 둔 줄(블라인드 아님 · 사용자가 아직 손대지 않음 · omf-all-around#405).
    * 저장하면 보낸다(장부대로 센 것으로 남는다) — 버리기 확인은 띄우지 않는다(초안이 없다).
    */
   isPrefilled: boolean;
-  /** 취소되지 않은 차이 조정이 걸려 있어 고칠 수 없다(명세 10-2). */
+  /** 결재 중 · 승인된(반영 전) 차이 조정이 걸려 있어 고칠 수 없다(명세 10-2 · omf-all-around#451). */
   isLocked: boolean;
   /** 줄 단위 코드(장부 · 차이 · 실물 수량 옆에 붙인다 · omf-all-around#405). 아직 모르면 `null`. */
   uomCode: string | null;
 }
+
+/**
+ * 실사 줄의 지금 재고(실사 줄 번호 → 수량). 서버는 고쳐 보낸 줄(잠긴 줄 제외)의 장부를 지금 재고로 다시 읽고 그 장부로
+ * 차이 · 사유를 가른다(#411 · `keepsBook`) — 화면도 같은 장부로 가른다(omf-all-around#451). 없는 줄은 아직 모른다
+ * (읽는 중 · 상한에 걸림). 넘기지 않으면 저장된 장부로 가른다(블라인드 · 시험).
+ */
+export type CurrentBooks = ReadonlyMap<number, number>;
+
+/** 지금 재고를 셀 잔액 행 — 재고 목록 행(`BalanceView`)의 그 칸들. */
+export interface BookBalances {
+  items: readonly {
+    locationId: number | null;
+    itemId: number;
+    lotId: number | null;
+    uomId: number;
+    onHandQty: number;
+  }[];
+  /** 상한에 걸려 다 받지 못했다 — 없는 자리를 0 으로 읽지 않는다. */
+  truncated: boolean;
+}
+
+/**
+ * 줄마다 지금 재고 — 잔액을 (위치 · 품목 · LOT · 단위)로 더한다(서버 `snapshotOf` 와 같은 축). 다 받았는데 없으면 0 이다(서버도
+ * 없으면 0 으로 읽는다). 상한에 걸려 다 받지 못했으면 없는 자리를 0 으로 보이지 않고 그 줄을 넣지 않는다(저장된 장부로 가른다).
+ */
+export const toCurrentBooks = (
+  lines: readonly Pick<CountLine, 'inventoryCountLineId' | 'locationId' | 'itemId' | 'lotId' | 'uomId'>[],
+  balances: BookBalances,
+): Map<number, number> => {
+  const keyOf = (locationId: number | null, itemId: number, lotId: number | null, uomId: number): string =>
+    `${String(locationId)}:${String(itemId)}:${String(lotId)}:${String(uomId)}`;
+  const onHand = new Map<string, number>();
+
+  for (const row of balances.items) {
+    const key = keyOf(row.locationId, row.itemId, row.lotId, row.uomId);
+
+    onHand.set(key, (onHand.get(key) ?? 0) + row.onHandQty);
+  }
+
+  const books = new Map<number, number>();
+
+  for (const line of lines) {
+    const qty = onHand.get(keyOf(line.locationId, line.itemId, line.lotId, line.uomId));
+
+    if (qty === undefined && balances.truncated) continue;
+    books.set(line.inventoryCountLineId, Math.round((qty ?? 0) * 1e6) / 1e6);
+  }
+
+  return books;
+};
+
+/**
+ * 고쳐 보내는 줄을 서버가 견줄 장부. 지금 재고를 모르면 `null` — 사유를 필수로도 「차이 없음」으로도 세우지 않고 서버
+ * 판정에 맡긴다(사유 칸은 열어 둔다). 어느 쪽으로 짐작해도 서버와 어긋나면 저장이 막힌 채 풀 수 없게 된다.
+ */
+export const judgedBookOf = (line: CountLine, currentBooks: CurrentBooks | undefined): number | null =>
+  currentBooks === undefined ? line.systemQty : (currentBooks.get(line.inventoryCountLineId) ?? null);
 
 export interface InputRowsInput {
   lines: readonly CountLine[];
   drafts: LineDrafts;
   isBlind: boolean;
   lockedLineIds: ReadonlySet<number>;
+  /** 지금 재고 — 고친 줄의 차이 · 사유를 서버와 같은 장부로 가른다(`judgedBookOf`). */
+  currentBooks?: CurrentBooks;
   /** 미실사 줄을 장부 수량으로 채워 보인다(블라인드는 장부를 몰라 채우지 않는다). */
   prefillBook?: boolean;
   /** 줄 단위의 코드 · 소수 자릿수 — 넘친 수량을 서버에 보내기 전에 칸 오류로 막는다(QA C4). */
@@ -299,15 +373,21 @@ export const toInputRows = ({
   lockedLineIds,
   uomOf,
   prefillBook = false,
+  currentBooks,
 }: InputRowsInput): CountInputRow[] =>
   lines.map((line) => {
     const isPrefilled = isPrefillLine({ line, drafts, isBlind, lockedLineIds, prefillBook });
-    const qtyText = isPrefilled ? String(line.systemQty) : qtyTextOf(drafts, line);
+    /* 장부로 채울 때도 서버가 견줄 지금 재고로 채운다 — 모르면 저장된 장부. */
+    const qtyText = isPrefilled
+      ? String(currentBooks?.get(line.inventoryCountLineId) ?? line.systemQty)
+      : qtyTextOf(drafts, line);
     const reasonCode = reasonCodeOf(drafts, line);
     const uom = uomOf?.(line.uomId);
     const qty = limitCountedQty(parseCountedQty(qtyText), qtyText, uom);
+    const isEdited = isPrefilled || isLineToSave(drafts, line);
+    const book = isEdited ? judgedBookOf(line, currentBooks) : line.systemQty;
 
-    const isReasonNotNeeded = isZeroVariance({ isBlind, systemQty: line.systemQty, qty });
+    const isReasonNotNeeded = isZeroVariance({ isBlind, systemQty: book, qty });
 
     return {
       line,
@@ -316,10 +396,11 @@ export const toInputRows = ({
       reasonCode: isReasonNotNeeded ? '' : reasonCode,
       reason: parseVarianceReason(isReasonNotNeeded ? '' : reasonCode),
       isReasonNotNeeded,
-      isReasonRequired: isReasonRequired({ isBlind, systemQty: line.systemQty, qty }),
+      isReasonRequired: isReasonRequired({ isBlind, systemQty: book, qty }),
       isVarianceStale: isVarianceStale({ savedQty: line.countedQty, counted: line.counted, qty }),
-      liveVariance: liveVarianceOf({ isBlind, systemQty: line.systemQty, qty }),
-      isEdited: isPrefilled || isLineToSave(drafts, line),
+      liveVariance: liveVarianceOf({ isBlind, systemQty: book, qty }),
+      book,
+      isEdited,
       isPrefilled,
       isLocked: lockedLineIds.has(line.inventoryCountLineId),
       uomCode: uom?.code ?? null,
@@ -373,6 +454,8 @@ export interface LocationSaveInput {
   drafts: LineDrafts;
   isBlind: boolean;
   now: Date;
+  /** 지금 재고 — 고친 줄의 사유를 서버와 같은 장부로 가른다(`judgedBookOf`). */
+  currentBooks?: CurrentBooks;
 }
 
 /**
@@ -390,6 +473,7 @@ export const planLocationSave = ({
   drafts,
   isBlind,
   now,
+  currentBooks,
 }: LocationSaveInput): LocationSavePlan => {
   if (!set.isComplete) return { kind: 'blocked', reason: t.actionReasons.saveTruncated };
 
@@ -431,14 +515,18 @@ export const planLocationSave = ({
       return { kind: 'blocked', reason: t.actionReasons.saveInvalidQty(1) };
     }
 
-    /* 차이가 없으면 사유를 보내지 않는다 — 서버가 거절한다(「차이가 없으면 차이 사유를 보내지 않습니다」 · omf-all-around#405). */
-    const reason = isZeroVariance({ isBlind, systemQty: line.systemQty, qty })
+    /*
+     * 차이가 없으면 사유를 보내지 않는다 — 서버가 거절한다(「차이가 없으면 차이 사유를 보내지 않습니다」 · omf-all-around#405).
+     * 고쳐 보내는 줄은 서버가 장부를 지금 재고로 다시 읽으므로 그 장부로 가른다(omf-all-around#451).
+     */
+    const book = judgedBookOf(line, currentBooks);
+    const reason = isZeroVariance({ isBlind, systemQty: book, qty })
       ? parseVarianceReason('')
       : parseVarianceReason(reasonCodeOf(drafts, line));
 
     if (reason.kind === 'invalid') return { kind: 'blocked', reason: t.actionReasons.saveInvalidReason };
     if (
-      isReasonRequired({ isBlind, systemQty: line.systemQty, qty }) &&
+      isReasonRequired({ isBlind, systemQty: book, qty }) &&
       reason.kind !== 'code'
     ) {
       return { kind: 'blocked', reason: t.actionReasons.saveNeedsReason(1) };

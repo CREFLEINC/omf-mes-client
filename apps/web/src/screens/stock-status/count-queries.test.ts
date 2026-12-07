@@ -7,7 +7,15 @@ import {
   renderHookWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import { useLotNumbers } from './count-queries';
+import { stockAdjustKeys, type CountVarianceLinesResult } from '../stock-adjust/queries';
+import { countDetailBody, countLineResponse } from '../stocktaking/fixtures';
+import { toCountDetailView } from '../stocktaking/types';
+import {
+  useAdjustableVariance,
+  useLotNumbers,
+  usePostedCountLines,
+  useRemainingVarianceCheck,
+} from './count-queries';
 
 describe('useLotNumbers — 실사 입력 LOT 칸(QA C2)', () => {
   const ITEM = 500;
@@ -81,5 +89,128 @@ describe('useLotNumbers — 실사 입력 LOT 칸(QA C2)', () => {
       '/trace/lots/7777',
       '/trace/lots/9999',
     ]);
+  });
+});
+
+describe('useRemainingVarianceCheck — 다시 센 줄에 남은 차이(omf-all-around#451)', () => {
+  const COUNT = 9001;
+  const LINES_PATH = `/inventory/counts/${String(COUNT)}/lines`;
+  const remaining = [
+    countLineResponse({ inventoryCountLineId: 11, countedQty: 10, systemQty: 8, varianceQty: 2 }),
+  ];
+
+  it('조정 창이 싣는 목록(varianceOnly)을 새로 읽어 저장한 줄이 있으면 참 — 읽은 목록이 창의 차이 수량으로 남는다', async () => {
+    const queries: string[] = [];
+    const fetch = createStubFetch([
+      {
+        match: (request) => new URL(request.url).pathname === LINES_PATH,
+        respond: (request) => {
+          queries.push(new URL(request.url).search);
+
+          return jsonResponse({ items: remaining, page: { page: 1, size: 200, total: 1 } });
+        },
+      },
+    ]);
+    const { result, queryClient } = renderHookWithProviders(
+      () => useRemainingVarianceCheck(COUNT),
+      { fetch },
+    );
+
+    await expect(result.current([11])).resolves.toBe(true);
+    await expect(result.current([12])).resolves.toBe(false);
+    expect(queries.every((search) => search.includes('varianceOnly=true'))).toBe(true);
+    const cached = queryClient.getQueryData<CountVarianceLinesResult>(
+      stockAdjustKeys.varianceLines(COUNT),
+    );
+    expect(cached?.lines.map((line) => [line.inventoryCountLineId, line.varianceQty])).toEqual([[11, 2]]);
+  });
+
+  it('저장한 줄이 없거나 목록을 못 읽으면 거짓이다(창을 열지 않는다)', async () => {
+    const fetch = createStubFetch([
+      {
+        match: (request) => new URL(request.url).pathname === LINES_PATH,
+        respond: () => jsonResponse({ message: '' }, { status: 500 }),
+      },
+    ]);
+    const { result } = renderHookWithProviders(() => useRemainingVarianceCheck(COUNT), { fetch });
+
+    await expect(result.current([])).resolves.toBe(false);
+    await expect(result.current([11])).resolves.toBe(false);
+  });
+});
+
+describe('usePostedCountLines — 반영된 조정이 걸린 줄(omf-all-around#451)', () => {
+  const COUNT = 9001;
+
+  it('반영된 전표만 물어 그 줄을 모으고, 결재 상세는 읽지 않는다(잠김은 줄의 adjustmentLockCode)', async () => {
+    const requested: string[] = [];
+    const fetch = createStubFetch([
+      {
+        match: (request) => new URL(request.url).pathname === '/inventory/adjustments',
+        respond: (request) => {
+          requested.push(new URL(request.url).search);
+
+          return jsonResponse({
+            items: [{ inventoryAdjustmentId: 803, statusCode: 'POSTED' }],
+            page: { page: 1, size: 100, total: 1 },
+          });
+        },
+      },
+      {
+        match: (request) => new URL(request.url).pathname === '/inventory/adjustments/803/lines',
+        respond: () =>
+          jsonResponse({ items: [{ inventoryCountLineId: 13 }], page: { page: 1, size: 200, total: 1 } }),
+      },
+      {
+        match: (request) => new URL(request.url).pathname.startsWith('/app/approval-requests/'),
+        respond: () => {
+          requested.push('approval');
+
+          return jsonResponse({ message: '' }, { status: 403 });
+        },
+      },
+    ]);
+    const { result } = renderHookWithProviders(() => usePostedCountLines(COUNT), { fetch });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect([...(result.current.data ?? [])]).toEqual([13]);
+    expect(requested).toHaveLength(1);
+    expect(requested[0]).toContain('statusCode=POSTED');
+  });
+});
+
+describe('useAdjustableVariance — 실사 정보 [재고 조정](omf-all-around#451)', () => {
+  const COUNT = 9001;
+
+  it('처음 그릴 때 한 번만 읽고, 저장 · 조정이 조회 키를 무효화하면 다시 읽는다', async () => {
+    let calls = 0;
+    const fetch = createStubFetch([
+      {
+        match: (request) => new URL(request.url).pathname === `/inventory/counts/${String(COUNT)}/lines`,
+        respond: () => {
+          calls += 1;
+
+          return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
+        },
+      },
+    ]);
+    const detail = toCountDetailView(countDetailBody({ inventoryCountId: COUNT }, { varianceCount: 2 }));
+    const { result, rerender, queryClient } = renderHookWithProviders(
+      () => useAdjustableVariance(detail, true),
+      { fetch },
+    );
+
+    await waitFor(() => {
+      expect(result.current).toBe(false);
+    });
+    rerender();
+    expect(calls).toBe(1);
+
+    await queryClient.invalidateQueries({ queryKey: stockAdjustKeys.varianceLines(COUNT) });
+    await waitFor(() => {
+      expect(calls).toBe(2);
+    });
   });
 });
