@@ -558,7 +558,7 @@ export const InboundDetail = ({
             badge: tabBadge(finalResults.length),
             content:
               tab === 'results' ? (
-                <div className="parts-iqc-detail-body iqc-inbound-detail">
+                <div className="parts-iqc-detail-body iqc-inbound-detail iqc-inbound-results">
                   <section className="detail-section" aria-label={tr.heading(finalResults.length)}>
                     <div className="detail-section-head">
                       <h3>{tr.title}</h3>

@@ -395,22 +395,6 @@ const ShipmentResultForm = ({
       ? null
       : save.error;
 
-  /* 「전체 OK」 — OK · NG 를 고르는 항목 가운데 아직 안 고른 것만 OK 로(IQC 결과 입력 창과 같다 · 2026-11-30). */
-  const pickable = [...dimensions.filter(isManualDimension), ...checkItems];
-  const unjudged = pickable.filter(
-    (item) => (form.checks[item.inspectionItemSpecId] ?? null) === null,
-  );
-  const judgeAllOk = (): void =>
-    change({
-      ...form,
-      checks: {
-        ...form.checks,
-        ...Object.fromEntries(
-          unjudged.map((item) => [item.inspectionItemSpecId, 'ACCEPTED' as const]),
-        ),
-      },
-    });
-
   return (
     <div className="parts-iqc-form iqc-result-form">
       {planOpen && version !== null && (
@@ -568,9 +552,6 @@ const ShipmentResultForm = ({
                   : null
               }
               checkItems={checkItems}
-              {...(pickable.length === 0
-                ? {}
-                : { onJudgeAll: unjudged.length === 0 ? null : judgeAllOk })}
               texts={form.texts}
               onText={(item, text) =>
                 change({ ...form, texts: { ...form.texts, [item.inspectionItemSpecId]: text } })

@@ -1,4 +1,4 @@
-import { Button, Chip, Icon, TextField } from '@crefle/web-ui';
+import { Chip, Icon, TextField } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
@@ -11,13 +11,16 @@ type ItemSpec = components['schemas']['InspectionItemSpec'];
 
 const t = messages.partsIqcInspection;
 
-/** 검사 내용 칸 — 이름은 칸 가운데, 필수 항목만 왼쪽에 「필수」(OA 화면과 같은 모양 · #247 · 사용자 지시 2026-11-10). */
+/** 검사 내용 칸 — 이름은 칸 가운데, 필수 항목만 이름 앞에 붉은 「*」(칩 대신 · 사용자 지시 2026-12-07). */
 export const ItemNameCell = ({ item }: { item: ItemSpec }) => (
   <span className="iqc-inspection-item-cell">
     {item.requiredFlag && (
-      <Chip variant="status" size="sm" status="idle">
-        {messages.iqcInspection.measurements.requiredMark}
-      </Chip>
+      <span className="iqc-inspection-required">
+        <span aria-hidden="true">*</span>
+        <span className="iqc-inspection-required-text">
+          {messages.iqcInspection.measurements.requiredMark}
+        </span>
+      </span>
     )}
     <span className="iqc-inspection-item-name">{item.inspectionItemName}</span>
   </span>
@@ -82,10 +85,9 @@ export interface MeasurementTableProps {
   defects?: Record<number, string>;
   onDefects?: (itemId: number, text: string) => void;
   /**
-   * 「전체 OK」 — OK · NG 를 고르는 항목 가운데 아직 안 고른 것을 한 번에 OK 로(IQC 결과 입력 창 · 사용자 결정 2026-11-30).
-   * 주지 않으면 단추가 없고, `null` 이면 더 채울 항목이 없어 잠긴다.
+   * 시료 열을 이 수만큼은 늘 둔다 — 시료가 적은 기준도 표 폭이 들쭉날쭉하지 않게, 없는 칸은 빗금(결과 입력 창 · 사용자 지시 2026-12-07).
    */
-  onJudgeAll?: (() => void) | null;
+  minSamples?: number;
 }
 
 /** 줄 끝의 OK/NG 고르기 — 누른 것을 다시 누르면 푼다. */
@@ -142,9 +144,9 @@ export const MeasurementTable = ({
   onText,
   defects,
   onDefects,
-  onJudgeAll,
+  minSamples = 1,
 }: MeasurementTableProps) => {
-  const columns = Math.max(1, ...items.map((item) => item.measurementCount));
+  const columns = Math.max(minSamples, 1, ...items.map((item) => item.measurementCount));
   const total = items.length + checkItems.length;
   const bodyRef = useRef<HTMLTableSectionElement>(null);
 
@@ -180,16 +182,6 @@ export const MeasurementTable = ({
         <span className="parts-iqc-muted">
           {total === 0 ? t.dimension.none : t.dimension.progress(filled, total)}
         </span>
-        {onJudgeAll === undefined ? null : (
-          <Button
-            variant="outlined"
-            size="sm"
-            disabled={disabled || onJudgeAll === null}
-            onClick={() => onJudgeAll?.()}
-          >
-            {t.dimension.allOk}
-          </Button>
-        )}
       </div>
       {total === 0 ? null : (
         <div className="parts-iqc-grid-scroll">
@@ -204,6 +196,9 @@ export const MeasurementTable = ({
                 </th>
                 <th scope="col" className="parts-iqc-spec">
                   {t.dimension.spec}
+                </th>
+                <th scope="col" className="parts-iqc-range">
+                  {t.dimension.range}
                 </th>
                 {/* 치수 없이 기타 항목만이면 시료 열 대신 측정 결과 한 열이다. */}
                 {items.length === 0 ? (
@@ -262,11 +257,9 @@ export const MeasurementTable = ({
                     <td className="parts-iqc-name">
                       <ItemNameCell item={item} />
                     </td>
-                    <td className="parts-iqc-spec">
-                      <span>{withUnit(nominal || range)}</span>
-                      {/* 공차 표기가 없는 규격은 위 줄이 이미 범위다 — 같은 말을 두 번 적지 않는다 */}
-                      {nominal !== '' && range !== nominal && <span>{withUnit(range)}</span>}
-                    </td>
+                    {/* 규격(목표 ±공차)과 범위(하한 ~ 상한)는 따로 칸(사용자 지시 2026-12-07). 목표가 없으면 규격 칸은 「-」. */}
+                    <td className="parts-iqc-spec">{nominal === '' ? '-' : withUnit(nominal)}</td>
+                    <td className="parts-iqc-range">{withUnit(range)}</td>
                     {Array.from({ length: columns }, (_, i) => {
                       if (i >= item.measurementCount)
                         return <td key={i} className="parts-iqc-cell-off" aria-hidden="true" />;
@@ -303,7 +296,7 @@ export const MeasurementTable = ({
                             : 'parts-iqc-verdict'
                       }
                     >
-                      {/* 치수는 규격으로 저절로 판정한다 — 판정 전에는 「자동 판정」 라벨, 판정이 나면 합격 · 불합격 글만(#247 · 사용자 지시 2026-11-10). */}
+                      {/* 치수는 규격으로 저절로 판정한다 — 판정 전에는 「자동」 라벨(이름은 2026-12-07 「자동 판정」에서 줄임), 판정이 나면 합격 · 불합격 글만(#247 · 사용자 지시 2026-11-10). */}
                       {/* 자동 판정이 꺼진 항목은 기타 검사 항목처럼 OK/NG 를 고른다. 누른 것을 다시 누르면 푼다. */}
                       {manual ? (
                         <JudgmentChips
@@ -345,6 +338,7 @@ export const MeasurementTable = ({
                       <ItemNameCell item={item} />
                     </td>
                     <td className="parts-iqc-spec">-</td>
+                    <td className="parts-iqc-range">-</td>
                     <td
                       colSpan={items.length === 0 ? 1 : columns}
                       className="parts-iqc-check-value"

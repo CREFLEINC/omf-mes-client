@@ -116,6 +116,7 @@ describe('치수 측정 표', () => {
       'No.',
       '검사 내용',
       '규격',
+      '범위',
       'n1',
       'n2',
       'n3',
@@ -128,8 +129,8 @@ describe('치수 측정 표', () => {
       'true',
     );
     const [first] = screen.getAllByRole('row').slice(1);
-    /* 판정이 나면 「자동 판정」 라벨 대신 합격 · 불합격 글만(#247). */
-    expect(within(first as HTMLElement).queryByText('자동 판정')).toBeNull();
+    /* 판정이 나면 「자동」 라벨 대신 합격 · 불합격 글만(#247). */
+    expect(within(first as HTMLElement).queryByText('자동')).toBeNull();
     expect(within(first as HTMLElement).getByText('불합격')).toBeInTheDocument();
     expect(within(first as HTMLElement).getByText('Kích thước ① 6.76±0.10')).toBeInTheDocument();
     expect(screen.getByText('1/2 항목')).toBeInTheDocument();
@@ -155,7 +156,7 @@ describe('치수 측정 표', () => {
       'aria-pressed',
       'true',
     );
-    expect(screen.queryByText('자동 판정')).toBeNull();
+    expect(screen.queryByText('자동')).toBeNull();
     await userEvent.click(within(group).getByRole('button', { name: 'NG' }));
     expect(onJudge).toHaveBeenCalledWith(11, 'REJECTED');
   });

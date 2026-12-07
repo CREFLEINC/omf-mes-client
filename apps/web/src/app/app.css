@@ -23055,6 +23055,21 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
   overflow-wrap: anywhere;
 }
 
+/* 필수 항목 표시 — 칩 대신 이름 앞 붉은 *(사용자 지시 2026-12-07). 글 「필수」는 화면 읽기 프로그램에만. */
+.iqc-inspection-required {
+  color: var(--semantic-error);
+  font-weight: 700;
+}
+
+.iqc-inspection-required-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* 빈 표 안내는 줄 높이 한가운데에 — 공용 안내 글의 위·아래 여백을 뺀다(#133). */
 .iqc-inspection-fold [class*='_emptyCell'] > td .field-note {
   margin-block: 0;
@@ -34588,10 +34603,9 @@ dialog.layout-editor-dialog .layout-editor-body {
   white-space: nowrap;
 }
 
-/* 규격은 두 줄 「목표 ±공차」 · 「하한 ~ 상한」. 글은 모두 가운데(실검증 2026-10-30). */
-.parts-iqc-grid td.parts-iqc-spec,
-.parts-iqc-grid th.parts-iqc-spec {
-  width: 10rem;
+/* 규격 「목표 ±공차」 · 범위 「하한 ~ 상한」은 따로 칸(사용자 지시 2026-12-07). 글은 모두 가운데(실검증 2026-10-30). */
+.parts-iqc-grid :is(td, th):is(.parts-iqc-spec, .parts-iqc-range) {
+  width: 8rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -36138,14 +36152,10 @@ dialog.iqc-result-dialog > div {
   background: var(--app-field-surface);
 }
 
-/* 검사 항목 머리 — 제목 바로 뒤에 진행 수, 오른쪽 끝에 [전체 OK]. */
+/* 검사 항목 머리 — 제목 바로 뒤에 진행 수. */
 .iqc-result-input .parts-iqc-block-head {
   justify-content: flex-start;
   gap: var(--space-2) var(--space-3);
-}
-
-.iqc-result-input .parts-iqc-block-head > button {
-  margin-left: auto;
 }
 
 /* 구획 제목은 두 단 모두 같은 크기(검사 대상 · 검사 항목 · 종합 판정 · 기준서 도면). */
@@ -36168,8 +36178,42 @@ dialog.iqc-result-dialog > div {
   font-weight: 600;
 }
 
+/*
+ * 결과 입력 창 항목 표(사용자 지시 2026-12-07) — 글자 12px, No · 판정 열은 내용 폭만큼만, 검사 내용은 이 표에서만 두 줄 넘게 꺾여도
+ * 된다. 필수 항목은 칩 대신 이름 앞 붉은 *.
+ */
+.iqc-result-input .parts-iqc-grid {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.iqc-result-input .parts-iqc-grid th.parts-iqc-item,
 .iqc-result-input .parts-iqc-grid th.parts-iqc-verdict-head {
-  width: 7.5rem;
+  width: 1%;
+  white-space: nowrap;
+}
+
+.iqc-result-input .parts-iqc-grid td.parts-iqc-verdict {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.iqc-result-input .parts-iqc-check-row button {
+  min-width: 2.25rem;
+}
+
+.iqc-result-input .parts-iqc-grid :is(th.parts-iqc-name, .iqc-inspection-item-name) {
+  white-space: normal;
+}
+
+/* 창을 좁혀도 검사 내용 칸은 10rem 아래로 눌리지 않는다 — 모자라면 표가 옆으로 스크롤한다(한 글자씩 꺾이던 것). */
+.iqc-result-input .parts-iqc-grid th.parts-iqc-name {
+  min-width: 10rem;
+}
+
+.iqc-result-input .parts-iqc-grid .iqc-inspection-item-cell {
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  column-gap: var(--space-1);
 }
 
 /*
@@ -36293,6 +36337,89 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
 .iqc-inbound-match-table td,
 .iqc-inbound-match-table th {
   padding-block: 2px;
+}
+
+/*
+ * IQC 결과 입력 창 다듬기(사용자 지시 2026-12-07).
+ * - 창 폭은 좌우 가장자리 손잡이로 끌어 바꾼다(patterns/dialog-width-grip.tsx · 아래 `.dialog-width-grip`).
+ * - 모든 표의 줄 높이는 검사일시 줄(입력 칸 28px + 위아래 2px + 선 1px = 33px)에 맞춘다.
+ * - [기준 조회]는 테두리 없이 글자 폭만큼.
+ * - 자재 관리 LOT 매칭 표는 머리줄 위 선 · 칸 사이 세로선, LOT 정보 표와 사이를 띄운다.
+ * - LOT 정보 검사 수량은 오른쪽 정렬, 검사 항목의 없는 시료 칸은 빗금.
+ */
+dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
+  width: min(64rem, calc(100vw - 2rem));
+  min-width: min(48rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+}
+
+.iqc-result-single .detail-head .bom-parent-grid > div {
+  min-height: 32px;
+}
+
+.iqc-result-single .detail-head .bom-parent-grid :is(dt, dd) {
+  display: flex;
+  align-items: center;
+}
+
+.iqc-result-form.is-single table > :is(thead, tbody) > tr:not([class*='_emptyCell']) {
+  height: 33px;
+}
+
+.iqc-result-form.is-single .iqc-inbound-match-table :is(th, td),
+.iqc-result-form.is-single .parts-iqc-grid :is(th, td) {
+  box-sizing: border-box;
+  height: 33px;
+  padding-block: 2px;
+}
+
+.iqc-result-form.is-single .parts-iqc-cell {
+  height: 28px;
+}
+
+
+.iqc-result-single .detail-head-action .iqc-result-plan-link {
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.iqc-result-single .detail-head-action .iqc-result-plan-link:focus-visible {
+  outline: 2px solid var(--semantic-info);
+  outline-offset: 2px;
+}
+
+/* 시료 열은 같은 폭 — 남는 폭은 검사 내용이 받는다. */
+.iqc-result-form.is-single .parts-iqc-grid thead th:not(.parts-iqc-item, .parts-iqc-name, .parts-iqc-spec, .parts-iqc-range, .parts-iqc-verdict-head) {
+  width: 6rem;
+}
+
+.iqc-result-single .iqc-inbound-match.is-table {
+  margin-top: var(--space-3);
+}
+
+.iqc-result-single .iqc-inbound-match-table thead th {
+  border-top: 1px solid var(--outline-variant);
+}
+
+.iqc-result-single .iqc-inbound-match-table :is(th, td):not(:last-child) {
+  border-right: 1px solid var(--outline-variant);
+}
+
+.iqc-result-single #parts-iqc-inspected-qty {
+  text-align: right;
+}
+
+.iqc-result-input .parts-iqc-grid td.parts-iqc-cell-off {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--surface-container-low) 0 4px,
+    var(--outline-variant) 4px 5px
+  );
 }
 
 /*
@@ -36786,6 +36913,65 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
   /* 상세 창 바탕이 옅은 회색이라 상자는 흰 바탕 — 머리줄 띠와 값 상자가 묻히지 않게. */
   background: var(--surface);
   container-type: inline-size;
+}
+
+/* 검사 조회·판정 IQC 「검사 결과」 탭 — 글자 14px 를 12px 로, 입력 값 상자 바탕은 투명(사용자 지시 2026-12-07). */
+.iqc-inbound-detail.iqc-inbound-results :is(table, thead th, tbody th, tbody td) {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/*
+ * 입력 값도 위 검사 결과 표와 같은 모양(사용자 지시 2026-12-07) — 둘레 상자를 걷고, 제목은 구획 제목 글꼴, 머리줄은 회색 띠 ·
+ * 칸 사이 짧은 세로선, 줄은 아래 선 · 짝수 줄 옅은 바탕. 번호 칸 상태 막대 · 굵은 번호도 뺀다(판정 칩이 말한다).
+ */
+.iqc-inbound-results .iqc-values {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.iqc-inbound-results .iqc-values-head h4 {
+  font: var(--type-title-sm);
+}
+
+.iqc-inbound-detail.iqc-inbound-results .iqc-values-table thead th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+  background-color: var(--surface-container);
+  background-image: linear-gradient(var(--outline-variant), var(--outline-variant));
+  background-position: left center;
+  background-size: 1px 50%;
+  background-repeat: no-repeat;
+  color: var(--on-surface-variant);
+  font-weight: 500;
+  text-align: center;
+}
+
+.iqc-inbound-detail.iqc-inbound-results .iqc-values-table thead th:first-child {
+  background-image: none;
+}
+
+.iqc-inbound-detail.iqc-inbound-results .iqc-values-table tbody td {
+  height: auto;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.iqc-inbound-results .iqc-values-table {
+  background: var(--surface);
+}
+
+.iqc-inbound-results .iqc-values-table tbody tr:nth-child(even) td {
+  background: var(--surface-container-low);
+}
+
+.iqc-inbound-results .iqc-values-table td.is-no,
+.iqc-inbound-results .iqc-values-table td.is-no[data-state] {
+  box-shadow: none;
+  color: var(--on-surface);
+  font-weight: 400;
 }
 
 .iqc-values-head {
@@ -37562,21 +37748,6 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
 /* 맨 끝 날짜 글자는 그래프 그림 칸 밖으로 조금 나간다 — 잘리지 않게 그려 두고 위 오른쪽 여유가 받는다. */
 .inspection-results-trend-chart svg {
   overflow: visible;
-}
-
-/* 항목별 측정 결과(검사 결과 상세의 탭 안) — 표 위 오른쪽에 「교정 상태 [전체]」(사용자 시안 2026-11-02). */
-.measurement-section-tools {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  color: var(--on-surface-variant);
-  font: var(--type-body-md);
-}
-
-.measurement-section-tools > :last-child {
-  width: 10rem;
 }
 
 /* 작업계획 시안의 패널 비율: 계획 편집 고정 폭, 4M 목록:입력 0.85:1.4, 배포 상세:반영 3:2. */
@@ -52110,4 +52281,61 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+/*
+ * 대화상자 폭 손잡이(patterns/dialog-width-grip.tsx · 사용자 지시 2026-12-07) — 창 좌우 가장자리 가운데의 짧은 회색 막대
+ * (목록 · 상세 사이 손잡이 B안과 같은 모양 · 4×36). 올리거나 초점이 오면 파랗게 길어지고, 끄는 동안 가장자리 전체가 잡힌다.
+ */
+dialog:has(> * .dialog-width-grips) > div {
+  position: relative;
+}
+
+.dialog-width-grips {
+  display: contents;
+}
+
+.dialog-width-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.dialog-width-grip[data-side='left'] {
+  left: 0;
+}
+
+.dialog-width-grip[data-side='right'] {
+  right: 0;
+}
+
+.dialog-width-grip::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--pane-grip);
+  content: '';
+  transform: translate(-50%, -50%);
+  transition: height 120ms ease, background-color 120ms ease;
+}
+
+.dialog-width-grip:is(:hover, :focus-visible, .is-dragging)::before {
+  height: 56px;
+  background: var(--semantic-info);
+}
+
+.dialog-width-grip:focus-visible {
+  outline: none;
+}
+
+body.dialog-width-resizing {
+  cursor: ew-resize;
+  user-select: none;
 }
