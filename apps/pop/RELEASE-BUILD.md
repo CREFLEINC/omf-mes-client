@@ -27,6 +27,15 @@ POP_API_TARGET=http://<백엔드-호스트>[:포트] pnpm --filter @omf-mes/pop 
 
 산출물은 `apps/pop/release/` 에 떨어진다.
 
+### 설치 파일 이름
+
+설치 파일 이름은 `OMF-MES-POP-v<버전>-<YYMMDD>.exe` 다(예: `OMF-MES-POP-v0.1.0-261207.exe`).
+
+- 버전은 `apps/pop/package.json` 의 `version`, 날짜는 굽는 PC 의 오늘 날짜다. 시각은 넣지 않는다.
+- `dist` 가 `POP_BUILD_DATE` 를 채워 `electron-builder` 의 `nsis.artifactName` 으로 넘긴다. 다른 날짜로
+  찍어야 하면 `POP_BUILD_DATE=261208 pnpm --filter @omf-mes/pop dist` 처럼 준다.
+- 같은 날 다시 구우면 같은 이름으로 덮어쓴다 — 서버·모드가 다른 설치본은 다른 폴더에 둔다.
+
 ## 함정 셋
 
 | 함정                                | 결과                                | 바로잡기                           |
