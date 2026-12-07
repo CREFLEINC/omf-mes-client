@@ -19,6 +19,7 @@ import {
   type InspectionResultSort,
 } from './filters';
 import { DefectAnalysis } from './defect-analysis';
+import { CalibrationNotice } from './summary-panels';
 import type { InspectionLookup } from './lookups';
 import { ResultDetail } from './result-detail';
 import { ResultOverview } from './result-overview';
@@ -181,14 +182,28 @@ export const InspectionResultInsightsScreen = ({
       </section>
       {view === 'analysis' ? (
         insightsReady ? (
-          <DefectAnalysis filters={filters} queriesEnabled={queriesEnabled} />
+          <>
+            {/* 추이는 검교정 만료 장비 측정도 센다 — 섞였으면 목록 보기와 같은 알림 한 줄. */}
+            {filters.calibrationExpired === '' && filters.lotNo.trim() === '' && (
+              <CalibrationNotice
+                filters={filters}
+                queriesEnabled={queriesEnabled}
+                onViewExpiredCalibration={() =>
+                  setSearchParams((current) =>
+                    withFilters(current, { ...filters, calibrationExpired: 'only' }),
+                  )
+                }
+              />
+            )}
+            <DefectAnalysis filters={filters} queriesEnabled={queriesEnabled} />
+          </>
         ) : (
           /* 기간 없이(LOT 만으로) 조회하면 집계를 하지 않는다 — 아이콘 + 한 줄(사용자 시안 · omf-all-around#217). */
           <section className="pane inspection-results-pane inspection-results-empty-pane">
             <EmptyState
               size="sm"
               icon={<Icon name="bar_chart" size={32} />}
-              title={t.tabs.notReady}
+              title={queriesEnabled ? t.tabs.needsPeriod : t.tabs.notReady}
             />
           </section>
         )

@@ -193,10 +193,14 @@ export const ResultOverview = ({
           <RefreshStatus />
         </div>
       ) : (
-        head(<RefreshStatus />, list.data?.page.total)
+        /* 새 조회를 받는 동안(앞 자료를 잠시 보이는 중)은 앞 건수를 보이지 않는다. */
+        head(<RefreshStatus />, list.isPlaceholderData ? undefined : list.data?.page.total)
       )}
       {/* 검교정 만료 장비 측정이 섞였을 때만 알림 한 줄 — [만료만 보기]로 바로 거른다. */}
-      {hasPeriod && filters.calibrationExpired === '' && (
+      {/*
+       * LOT 조회는 기간 없이 그 LOT 의 전 이력을 보인다 — 기간으로 센 만료 건수와 모집단이 달라 알림을 두지 않는다.
+       */}
+      {hasPeriod && filters.calibrationExpired === '' && filters.lotNo.trim() === '' && (
         <CalibrationNotice
           filters={filters}
           queriesEnabled={queriesEnabled}

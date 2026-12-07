@@ -71,7 +71,7 @@ describe('검사 목록·요약·추이 모집단', () => {
     expect(toDefectDistributionQuery(invalid, 'defectCode', '')).toBeNull();
   });
 
-  it('목록·요약·추이는 같은 공통 축을 쓰고 목록만 server sort와 page를 더한다', () => {
+  it('목록·요약·추이는 같은 공통 축을 쓰고(추이는 판정 제외) 목록만 server sort와 page를 더한다', () => {
     const common = {
       inspectionTypeCode: 'PQC',
       itemId: 101,
@@ -84,7 +84,9 @@ describe('검사 목록·요약·추이 모집단', () => {
     };
 
     expect(toInspectionSummaryQuery(FILTERS)).toEqual(common);
-    expect(toDefectRateTrendQuery(FILTERS)).toEqual(common);
+    // 추이는 판정 조건만 뺀다 — 판정으로 거르면 불량률이 100% · 0% 로 굳는다(2026-12-07 판정 칸 노출).
+    const { overallJudgmentCode: _judgment, ...trendCommon } = common;
+    expect(toDefectRateTrendQuery(FILTERS)).toEqual(trendCommon);
     expect(toInspectionListQuery(FILTERS, 'rejectedQty,asc', 3)).toEqual({
       ...common,
       sort: 'rejectedQty,asc',

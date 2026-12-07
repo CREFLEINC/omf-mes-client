@@ -116,6 +116,8 @@ const TrendPanel = ({ filters, label, showPopulationLabel, enabled }: TrendPanel
   const chartWidth = useElementWidth(chartBox);
   const title = showPopulationLabel ? t.titlePopulation(label) : t.titlePlain;
   const days = fillTrendDays(trend.data?.points ?? [], filters.from, filters.to);
+  /* 날을 채웠으면(축 글자 「11-06」) 좁은 막대 — 모든 날에 검사가 있어도 같다. */
+  const filled = days.some((day) => /^\d{2}-\d{2}$/.test(day.label));
   const errorTitle = showPopulationLabel ? t.failedPopulation(label) : t.failedPlain;
 
   return (
@@ -147,8 +149,7 @@ const TrendPanel = ({ filters, label, showPopulationLabel, enabled }: TrendPanel
                   ? (() => {
                       const width = Math.max(
                         chartWidth - CHART_END_ROOM,
-                        days.length *
-                          (days.length > trend.data.points.length ? DAY_MIN_GAP : POINT_MIN_GAP),
+                        days.length * (filled ? DAY_MIN_GAP : POINT_MIN_GAP),
                       );
                       return {
                         width,

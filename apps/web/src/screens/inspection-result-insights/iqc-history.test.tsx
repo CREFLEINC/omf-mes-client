@@ -283,4 +283,62 @@ describe('W-03-05 상세 창 이력 구획 (omf-all-around#85)', () => {
       within(dialog).getByText('LOT 이 없는 검사라 LOT 상태 이력이 없습니다.'),
     ).toBeInTheDocument();
   });
+
+  describe('새 방식 수입검사(입하 LOT 결과) — 의뢰의 부적합 한 건 (사용자 2026-12-07)', () => {
+    const inboundResult = {
+      ...result,
+      lotId: undefined,
+      lotNo: undefined,
+      inboundLotNo: 'SAMPLE-IL-1',
+    };
+    const nc = {
+      nonconformanceId: 31,
+      nonconformanceNo: 'SAMPLE-NC-31',
+      itemId: 101,
+      sourceCode: 'PRODUCT',
+      severityCode: 'MAJOR',
+      description: '수입검사 불합격',
+      statusCode: 'PENDING_DECISION',
+      openedAt: '2026-08-12T10:30:00+09:00',
+      affectedQtyTotal: 4,
+      uomId: 301,
+      lots: [],
+    };
+    const renderInbound = (nonconformanceId: number | null, list: () => Response) =>
+      renderWithProviders(
+        <section aria-label="검사 결과 상세">
+          <ResultDetail inspectionResultId={701} labels={labels} />
+        </section>,
+        {
+          fetch: createStubFetch([
+            route('/quality/inspection-results/701', () => jsonResponse(inboundResult)),
+            route('/quality/inspection-requests/801', () =>
+              jsonResponse({ ...request, nonconformanceId }),
+            ),
+            route('/quality/nonconformances', list),
+            route('/quality/nonconformances/31', () => jsonResponse(nc)),
+            route('/quality/nonconformances/31/disposition-decisions', () =>
+              jsonResponse({ ...page([]), summary: {} }),
+            ),
+          ]),
+        },
+      );
+
+    it('의뢰 상세의 부적합 번호로 그 한 건만 보이고, LOT 으로 목록을 찾지 않는다', async () => {
+      const list = vi.fn(() => jsonResponse(page([])));
+      renderInbound(31, list);
+      const dialog = await screen.findByRole('region', { name: '검사 결과 상세' });
+      expect(await within(dialog).findByText('SAMPLE-NC-31')).toBeInTheDocument();
+      expect(within(dialog).queryByText(/LOT 이 없는 검사라 표시할/)).not.toBeInTheDocument();
+      expect(list).not.toHaveBeenCalled();
+    });
+
+    it('의뢰에 부적합이 없으면(합격 · 확정 전) 「이 검사의 부적합이 없습니다」', async () => {
+      const list = vi.fn(() => jsonResponse(page([])));
+      renderInbound(null, list);
+      const dialog = await screen.findByRole('region', { name: '검사 결과 상세' });
+      expect(await within(dialog).findByText('이 검사의 부적합이 없습니다')).toBeInTheDocument();
+      expect(list).not.toHaveBeenCalled();
+    });
+  });
 });

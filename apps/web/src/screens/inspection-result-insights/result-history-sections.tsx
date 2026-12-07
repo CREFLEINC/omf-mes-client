@@ -8,6 +8,7 @@ import { LotTimeline } from '../lot-status-history/lot-timeline';
 import { useLotStatusOptions } from '../lot-status-history/options';
 import {
   useLotRejections,
+  useRequestRejection,
   useResultDefectReasons,
   type DefectReasonRow,
   type LotRejection,
@@ -152,15 +153,57 @@ const DecisionTable = ({
   );
 };
 
-/** 그 LOT 의 부적합마다 처분 판정 이력. LOT 이 없는 검사(PQC 등)는 그렇다고 말한다. */
+/**
+ * 부적합을 어디서 찾을지.
+ * - `lot` — 옛 방식(결과가 LOT 하나에 붙음): 그 LOT 의 부적합 전부.
+ * - `request` — 새 방식 수입검사: 그 의뢰의 판정 확정이 만든 부적합 한 건(번호가 없으면 「부적합 없음」, 사용자 2026-12-07).
+ * - `none` — LOT 도 의뢰 부적합도 없는 검사(PQC 등).
+ */
+export type RejectionSource =
+  | { kind: 'lot'; lotId: number }
+  | {
+      kind: 'request';
+      nonconformanceId: number | null;
+      isPending: boolean;
+      isError: boolean;
+      refetch: () => void;
+    }
+  | { kind: 'none' };
+
+/** 고른 검사 결과의 부적합과 처분 판정 이력. */
 export const RejectionSection = ({
-  lotId,
+  source,
   uomCode = null,
 }: {
-  lotId: number | null;
+  source: RejectionSource;
   uomCode?: string | null;
 }) => {
-  const rejections = useLotRejections(lotId);
+  const byLot = useLotRejections(source.kind === 'lot' ? source.lotId : null);
+  const byRequest = useRequestRejection(source.kind === 'request' ? source.nonconformanceId : null);
+  /* 의뢰를 못 읽었거나 읽는 중이면 그 상태를, 의뢰에 부적합이 없으면 빈 목록을 그린다. */
+  const rejections =
+    source.kind === 'lot'
+      ? {
+          data: byLot.data,
+          isPending: byLot.isPending,
+          isError: byLot.isError,
+          refetch: () => void byLot.refetch(),
+        }
+      : source.kind === 'request'
+        ? source.isError
+          ? { data: undefined, isPending: false, isError: true, refetch: source.refetch }
+          : source.isPending
+            ? { data: undefined, isPending: true, isError: false, refetch: source.refetch }
+            : source.nonconformanceId === null
+              ? { data: [], isPending: false, isError: false, refetch: source.refetch }
+              : {
+                  data: byRequest.data,
+                  isPending: byRequest.isPending,
+                  isError: byRequest.isError,
+                  refetch: () => void byRequest.refetch(),
+                }
+        : { data: undefined, isPending: false, isError: false, refetch: () => undefined };
+  const list = rejections.data;
   const statuses = useNonconformanceStatusLookup();
   /* 진행 상태 표식 — 판정 대기만 주황, 그 밖은 무채색(빨강은 불합격에만 · 사용자 2026-11-02). */
   const statusChip = (statusCode: string) => (
@@ -182,8 +225,8 @@ export const RejectionSection = ({
         <h3 id="result-rejections-title">{t.rejections.title}</h3>
         {rejections.data?.length === 1 && statusChip(rejections.data[0]!.nonconformance.statusCode)}
       </div>
-      {lotId === null && <p className="field-note">{t.rejections.noLot}</p>}
-      {lotId !== null && rejections.isPending && (
+      {source.kind === 'none' && <p className="field-note">{t.rejections.noLot}</p>}
+      {rejections.isPending && (
         <div role="status" aria-label={t.rejections.loading}>
           <SkeletonText lines={2} />
         </div>
@@ -192,24 +235,24 @@ export const RejectionSection = ({
         <AlertBanner
           variant="error"
           title={t.rejections.failed}
-          action={
-            <Retry label={t.rejections.retryTarget} onRetry={() => void rejections.refetch()} />
-          }
+          action={<Retry label={t.rejections.retryTarget} onRetry={rejections.refetch} />}
         />
       )}
-      {rejections.data !== undefined &&
-        (rejections.data.length === 0 ? (
-          <p className="field-note">{t.rejections.empty}</p>
+      {list !== undefined &&
+        (list.length === 0 ? (
+          <p className="field-note">
+            {source.kind === 'request' ? t.rejections.emptyForRequest : t.rejections.empty}
+          </p>
         ) : (
           /*
            * 부적합마다 진행 상태 표식(오른쪽) · 판정 대기면 한 줄 설명 · 부적합번호 | 발생일시(사용자 시안 2026-11-02).
            * 처분 판정이 있으면 그 표를 잇는다. 빨강은 불합격에만 쓴다 — 판정 대기는 주황, 그 밖은 기본색.
            */
-          rejections.data.map((rejection) => {
+          list.map((rejection) => {
             return (
               <div key={rejection.nonconformance.nonconformanceId} className="result-detail-nc">
                 {/* 판정 대기 설명 줄은 표식(처분 판정 대기)과 같은 뜻이라 뺐다(사용자 2026-11-02). */}
-                {rejections.data.length > 1 && (
+                {list.length > 1 && (
                   <div className="result-detail-nc-head">
                     {statusChip(rejection.nonconformance.statusCode)}
                   </div>

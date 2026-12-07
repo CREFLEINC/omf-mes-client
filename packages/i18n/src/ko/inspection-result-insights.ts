@@ -145,6 +145,8 @@ export const inspectionResultInsights = {
     pane: '검사 결과 분석',
     paneTitle: '불량 분석',
     notReady: '조회 후 분석 결과가 표시됩니다.',
+    /** LOT 만으로 조회했을 때 — 불량 분석은 기간이 있어야 선다. */
+    needsPeriod: '불량 분석은 시작일과 종료일을 넣어 조회하세요.',
     label: '검사 결과 인사이트',
     trend: '불량률 추이',
     distribution: '불량 분포',
@@ -243,6 +245,8 @@ export const inspectionResultInsights = {
       failed: '불합격 처리 이력을 불러오지 못했습니다.',
       retryTarget: '불합격 처리',
       empty: '이 LOT 의 부적합이 없습니다',
+      /** 새 방식 수입검사 — 그 의뢰의 판정 확정이 만든 부적합이 없을 때(합격 · 확정 전). */
+      emptyForRequest: '이 검사의 부적합이 없습니다',
       noLot: 'LOT 이 없는 검사라 표시할 이력이 없습니다.',
       decisionsEmpty: '아직 처분 판정이 없습니다.',
       caption: (no: string): string => `${no} 처분 판정 이력`,

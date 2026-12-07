@@ -15,6 +15,7 @@ import {
   DefectReasonSection,
   LotHistorySection,
   RejectionSection,
+  type RejectionSource,
 } from './result-history-sections';
 import type { ResultLabels } from './result-overview';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -170,6 +171,23 @@ export const ResultDetail = ({ inspectionResultId, labels }: ResultDetailProps) 
           },
         ];
 
+  /*
+   * 부적합을 찾는 기준 — 옛 방식은 결과가 붙은 LOT, 새 방식 수입검사(입하 LOT 결과)는 그 의뢰의 판정 확정이 만든 부적합 한 건
+   * (의뢰 상세 `nonconformanceId`, 사용자 2026-12-07). 둘 다 아니면(PQC 등) LOT 이 없다고 말한다.
+   */
+  const rejectionSource: RejectionSource =
+    lotId !== null
+      ? { kind: 'lot', lotId }
+      : detail.data?.inboundLotNo != null
+        ? {
+            kind: 'request',
+            nonconformanceId: request.data?.nonconformanceId ?? null,
+            isPending: request.isPending,
+            isError: request.isError,
+            refetch: () => void request.refetch(),
+          }
+        : { kind: 'none' };
+
   return (
     <div className="inspection-results-detail">
       {detail.isPending && <SkeletonText lines={3} />}
@@ -186,7 +204,7 @@ export const ResultDetail = ({ inspectionResultId, labels }: ResultDetailProps) 
         </>
       )}
       <DefectReasonSection inspectionResultId={inspectionResultId} uomCode={uomCode} />
-      {detail.data !== undefined && <RejectionSection lotId={lotId} uomCode={uomCode} />}
+      {detail.data !== undefined && <RejectionSection source={rejectionSource} uomCode={uomCode} />}
       {detail.data !== undefined && (
         <details className="result-detail-extra result-detail-card">
           <summary>{t.extraTitle}</summary>
