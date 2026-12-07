@@ -455,6 +455,9 @@ export const inspectionStandard = {
   /** 검사 항목 표의 줄에서 고치기(시안 B). */
   inline: {
     cellLabel: (no: number, field: string) => `${no}번 항목 ${field}`,
+    /** No 칸 손잡이 — 끌거나 Alt + 위아래 화살표로 줄 순서를 바꾼다(사용자 지시 2026-12-07). */
+    moveRow: (no: number) => `${no}번 항목 순서 바꾸기 — 끌거나 Alt + 위아래 화살표`,
+    rowMoved: (no: number, total: number) => `${total}개 중 ${no}번째로 옮겼습니다`,
     tolPlus: '공차 +',
     tolMinus: '공차 −',
     count: '측정',
@@ -583,6 +586,8 @@ export const inspectionStandard = {
     automaticJudgment: '자동판정',
   },
   values: {
+    /* 검사값 유형 BOOLEAN 의 화면 이름 — 공통코드 「불리언」 대신(사용자 지시 2026-12-07). */
+    booleanDataType: '양불',
     /* 공정 · 라우팅을 비운 선택지(사용자 시안 · #208). */
     notSelected: '선택 안 함',
     /* 다른 자료가 쓰는 기준의 코드 잠금 안내(사용자 시안 · #208). */

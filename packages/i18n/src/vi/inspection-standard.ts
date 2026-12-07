@@ -395,6 +395,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
   },
   inline: {
     cellLabel: (no: number, field: string) => `Hạng mục ${no} ${field}`,
+    moveRow: (no: number) => `Đổi thứ tự hạng mục ${no} — kéo hoặc Alt + mũi tên lên / xuống`,
+    rowMoved: (no: number, total: number) => `Đã chuyển đến vị trí ${no} / ${total}`,
     tolPlus: 'Dung sai +',
     tolMinus: 'Dung sai −',
     count: 'Đo',
@@ -513,6 +515,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     automaticJudgment: 'Đánh giá tự động',
   },
   values: {
+    /* 검사값 유형 BOOLEAN 의 화면 이름 — 공통코드 「불리언」 대신(사용자 지시 2026-12-07). */
+    booleanDataType: 'Đạt / Không đạt',
     /* 공정 · 라우팅을 비운 선택지(사용자 시안 · #208). */
     notSelected: 'Không chọn',
     /* 다른 자료가 쓰는 기준의 코드 잠금 안내(사용자 시안 · #208). */

@@ -13,6 +13,7 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
+import { RowDragGrip } from '../../patterns/row-drag-grip';
 import { displayUom } from '../../patterns/uom-display';
 import { useColumnOrder } from '../../patterns/column-grip-order';
 import { CutHint } from '../../patterns/cut-hint';
@@ -20,13 +21,11 @@ import { useFitColumns } from '../../patterns/column-fit';
 import { useColumnWidths } from '../../patterns/column-resize';
 import { Select } from '../../patterns/select';
 
+import { BOOLEAN_DATA_TYPE } from './code-options';
 import { NUMERIC_DATA_TYPE } from './item-validation';
 import type { ItemDraft, SelectOption } from './types';
 
 const t = messages.inspectionStandard;
-
-/** 디자인 시스템이 그리는 순서 이동 열의 폭(px). */
-const REORDER_COLUMN_WIDTH = 96;
 
 export interface ItemPaneProps {
   drafts: ItemDraft[];
@@ -218,13 +217,25 @@ export const ItemPane = ({
    * 칸이 좁으면 항목이 0 으로 사라지지 않게 표 최소 폭(app.css `.inspection-standard-item-rows table`)이 자리를 남기고,
    * 그보다 좁으면 표 안에서 옆으로 구른다.
    */
+  /* 번호 칸 손잡이 — 끌거나 Alt + 위아래 화살표로 줄 순서를 바꾼다(`patterns/row-drag-grip`). */
+  const grip = (rowIndex: number) => (
+    <RowDragGrip
+      index={rowIndex}
+      total={drafts.length}
+      label={t.inline.moveRow(rowIndex + 1)}
+      onMove={onReorder}
+      movedText={(to) => t.inline.rowMoved(to, drafts.length)}
+    />
+  );
+
   const columns: Column<ItemDraft>[] = [
     {
       key: 'displayNo',
       header: t.fields.sequence,
       align: 'end',
       width: '64px',
-      render: (_row, rowIndex) => String(rowIndex + 1),
+      /* 고칠 수 있는 버전이면 번호 칸이 순서 손잡이(사용자 지시 2026-12-07) — 화살표 열 대신. */
+      render: (_row, rowIndex) => (isEditable ? grip(rowIndex) : String(rowIndex + 1)),
     },
     {
       key: 'inspectionItemCode',
@@ -249,7 +260,7 @@ export const ItemPane = ({
         );
       },
     },
-    /* 규격 한 칸 두 층 — 숫자 항목이 아니면 검사값 유형(「불리언」 등)을 적는다(사용자 결정 2026-12-07 시안 B). */
+    /* 규격 한 칸 두 층 — 숫자 항목이 아니면 검사값 유형(「양불」 등)을 적는다(사용자 결정 2026-12-07 시안 B). */
     {
       key: 'spec',
       header: t.fields.spec,
@@ -412,7 +423,9 @@ export const ItemPane = ({
             );
           };
           const noSpec = (row: ItemDraft): string =>
-            ti.noSpec(row.dataTypeCode === 'BOOLEAN' ? ti.okNg : dataTypeLabel(row.dataTypeCode));
+            ti.noSpec(
+              row.dataTypeCode === BOOLEAN_DATA_TYPE ? ti.okNg : dataTypeLabel(row.dataTypeCode),
+            );
           /* 선택 칸 — 바뀌면 주황, 걸리면 빨강 테두리. 값이 없으면 흐린 「선택」. */
           const select = (
             row: ItemDraft,
@@ -448,13 +461,13 @@ export const ItemPane = ({
             {
               key: 'displayNo',
               header: ti.no,
-              width: '44px',
+              width: '64px',
               align: 'center',
               /* 바뀐 줄 표식은 숨은 span — 줄 전체를 노랗게 칠하는 CSS(`tr:has(...)`)가 겨눈다. */
               render: (row, rowIndex) => (
                 <>
                   {isRowChanged(row) && <span className="inspection-standard-row-changed" hidden />}
-                  {rowIndex + 1}
+                  {grip(rowIndex)}
                 </>
               ),
             },
@@ -561,21 +574,7 @@ export const ItemPane = ({
                 </span>
               ),
             },
-            {
-              key: 'inspectionMethodCode',
-              header: ti.method,
-              width: '112px',
-              render: (row, rowIndex) =>
-                select(
-                  row,
-                  rowIndex,
-                  'inspectionMethodCode',
-                  ti.method,
-                  [{ value: '', label: t.values.empty }, ...opts.method(row.inspectionMethodCode)],
-                  (inspectionMethodCode) => ({ inspectionMethodCode }),
-                ),
-            },
-            /* 장비 열은 걷었다(사용자 지시 2026-12-07) — 저장된 장비 값은 그대로 보낸다. */
+            /* 방법 · 장비 열은 걷었다(사용자 지시 2026-12-07) — 저장된 방법 · 장비 값은 그대로 보낸다. */
             {
               key: 'requiredFlag',
               header: ti.required,
@@ -603,7 +602,7 @@ export const ItemPane = ({
               /* 줄 끝 ✕ 하나 — 「자세히」 창은 걷었다(모든 칸이 줄에 있다 · 사용자 지시 2026-12-07). 순서 이동은 그 옆 DS 열. */
               render: (row, rowIndex) => (
                 <IconButton
-                  icon="close"
+                  icon="delete"
                   size="sm"
                   className="inspection-standard-row-remove"
                   aria-label={t.actions.removeItem(rowIndex + 1)}
@@ -627,14 +626,8 @@ export const ItemPane = ({
   const resizable = useColumnWidths('omf-mes:inspection-standard:columns:items:v4', ordered, {
     fitContent: true,
   });
-  /*
-   * 순서 이동 열은 디자인 시스템이 따로 그린다 — 그 폭을 빼고 맞추지 않으면 그 열이 3px로 눌려
-   * 끌 손잡이를 잡을 수 없다(#196).
-   */
-  const fit = useFitColumns(resizable.columns, {
-    scrollX: true,
-    reserve: isEditable ? REORDER_COLUMN_WIDTH : 0,
-  });
+  /* 순서는 번호 칸 손잡이로 바꾼다 — DS 순서 이동 열을 걷어 따로 남길 폭이 없다(사용자 지시 2026-12-07). */
+  const fit = useFitColumns(resizable.columns, { scrollX: true });
 
   /** 선택 전 → 조회 실패 → 로딩 → 표 순서로 하나만 낸다. */
   const listSlot = (): ReactNode => {
@@ -666,15 +659,13 @@ export const ItemPane = ({
 
     if (editColumns !== null) {
       return (
-        /* 순서 이동 열(DS)은 시안 B 에서 뺐다가 되살림(사용자 지시 2026-12-07) — 줄 끝 맨 오른쪽. */
-        <div className="inspection-queue-table inspection-standard-table-box inspection-standard-item-rows is-editing is-reorderable">
+        /* 순서는 번호 칸 손잡이로 바꾼다 — DS 화살표 열은 걷었다(사용자 지시 2026-12-07). */
+        <div className="inspection-queue-table inspection-standard-table-box inspection-standard-item-rows is-editing">
           <Table
             density="compact"
             columns={editColumns}
             rows={drafts}
             getRowId={(row) => row.draftId}
-            reorderable
-            onRowReorder={onReorder}
             empty={
               <EmptyState
                 size="sm"
@@ -693,7 +684,7 @@ export const ItemPane = ({
       /* 표 전체를 얇은 테두리 상자로 — 0건이어도 머리를 두고 표 안에 아이콘 · 제목 · 안내를 띄운다(검사 조회·판정과 같다 · #196). */
       <div
         ref={fit.ref}
-        className={`inspection-queue-table inspection-standard-table-box inspection-standard-item-rows${isEditable ? ' is-reorderable' : ''}`}
+        className="inspection-queue-table inspection-standard-table-box inspection-standard-item-rows"
         style={resizable.style}
       >
         <Table
@@ -701,13 +692,6 @@ export const ItemPane = ({
           columns={fit.columns}
           rows={drafts}
           getRowId={(row) => row.draftId}
-          /*
-           * 순서 이동 열은 디자인 시스템이 렌더하고 접근성 처리(포커스 이동·라이브 안내)도 맡는다.
-           * 잠긴 상태에서는 이 열 자체를 내지 않는다 — 눌러도 아무 일이 없는 버튼을 남기는 것보다 없는 편이 정직하다.
-           * 무엇이 막혔는지는 머리의 「읽기 전용」과 안내 한 줄이 말한다.
-           */
-          reorderable={isEditable}
-          onRowReorder={onReorder}
           empty={
             <EmptyState
               size="sm"

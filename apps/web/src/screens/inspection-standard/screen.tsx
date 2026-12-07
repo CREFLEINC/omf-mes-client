@@ -47,6 +47,7 @@ import { toWebAccess } from '../../patterns/web-access';
 import { itemKeys } from '../item-extended-attrs/item-queries';
 import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
 import {
+  BOOLEAN_DATA_TYPE,
   DATA_TYPE_CODE_GROUP,
   FREQUENCY_INTERVAL_UOM_CODE_GROUP,
   INSPECTION_FREQUENCY_CODE_GROUP,
@@ -997,7 +998,17 @@ export const InspectionStandardScreen = () => {
   const equipmentOptions = useEquipmentOptions(instrumentTypeCodes);
   const inspectionFrequencyOptions = useCodeValueOptions(INSPECTION_FREQUENCY_CODE_GROUP);
   const frequencyIntervalUomOptions = useCodeValueOptions(FREQUENCY_INTERVAL_UOM_CODE_GROUP);
-  const dataTypeOptions = useCodeValueOptions(DATA_TYPE_CODE_GROUP);
+  const dataTypeQuery = useCodeValueOptions(DATA_TYPE_CODE_GROUP);
+  /* BOOLEAN 은 공통코드 이름(「불리언」) 대신 「양불」로 보인다(사용자 지시 2026-12-07). */
+  const dataTypeOptions = useMemo(
+    () => ({
+      ...dataTypeQuery,
+      entries: dataTypeQuery.entries.map((entry) =>
+        entry.value === BOOLEAN_DATA_TYPE ? { ...entry, label: t.values.booleanDataType } : entry,
+      ),
+    }),
+    [dataTypeQuery],
+  );
   const inspectionMethodOptions = useCodeValueOptions(INSPECTION_METHOD_CODE_GROUP);
 
   /**

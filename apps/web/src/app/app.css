@@ -1260,28 +1260,12 @@ h2:has(> .inspection-standard-dialog-title) {
 }
 
 /*
- * 순서 이동 열(디자인 시스템이 그린다)은 화살표 둘만큼 — 폭이 없으면 「항목」과 남는 폭을 나눠 가져
- * 오른쪽에 빈 칸이 생긴다(사용자 지적 · #196). 폭 숫자는 `item-pane.tsx` REORDER_COLUMN_WIDTH 와 같다.
- */
-.inspection-standard-item-rows.is-reorderable col:last-child {
-  width: 96px;
-}
-
-.inspection-standard-item-rows.is-reorderable tr > :last-child {
-  text-align: center;
-}
-
-/*
  * 「항목」 열(남는 폭을 맡는 열)이 지킬 폭 — 칸이 좁으면 값 칸 폭의 합이 칸을 넘어 이 열이 0 으로 사라졌다(2026-11-27 확인).
  * 「필수」 라벨 + 「DIM-02 · 치수 ①79.22±0.1」 정도가 다 보이는 폭을 남기고, 그보다 좁으면 표 안에서 옆으로 구른다.
- * 순서 이동 열(96px · DS)은 열 폭 합(`--col-fixed`)에 들지 않아 따로 더한다. 검사 표 공용 규칙(최소 폭 0)보다 무겁게 클래스를 겹친다.
+ * 검사 표 공용 규칙(최소 폭 0)보다 무겁게 클래스를 겹친다.
  */
 .inspection-queue-table.inspection-standard-item-rows table {
   min-width: max(var(--col-floor, 0px), var(--col-fixed, 0px) + 280px);
-}
-
-.inspection-queue-table.inspection-standard-item-rows.is-reorderable table {
-  min-width: max(var(--col-floor, 0px) + 96px, var(--col-fixed, 0px) + 376px);
 }
 
 /* 버전 비교 창(#196) — 버전 고르기 두 칸, 설정 표, 검사 항목 표를 위아래로. */
@@ -1743,12 +1727,11 @@ h2:has(> .inspection-standard-dialog-title) {
  * 바탕, 임시 저장에서 걸린 칸은 빨간 테두리. 열이 많아 상세 폭보다 넓으면 표 안에서 옆으로 민다.
  */
 /*
- * 입력 칸 열 폭 합(항목 160 · 코드 · 유형 · 규격 다섯 칸 · 단위 · 측정 · 판정 · 방법 · 장비 · 필수 · ✕) + 순서 이동 열(96) — 항목 창을
+ * 입력 칸 열 폭 합(No · 항목 160 · 코드 · 유형 · 규격 다섯 칸 · 단위 · 측정 · 판정 · 필수 · 휴지통) — 방법 열 · 순서 이동 열은 걷었다. 항목 창을
  * 걷고 모든 칸을 줄에 두었다(사용자 지시 2026-12-07). 상세 폭보다 넓으면 표 안에서 옆으로 민다.
  */
-.inspection-queue-table.inspection-standard-item-rows.is-editing table,
-.inspection-queue-table.inspection-standard-item-rows.is-editing.is-reorderable table {
-  min-width: 1270px;
+.inspection-queue-table.inspection-standard-item-rows.is-editing table {
+  min-width: 1080px;
 }
 
 .inspection-standard-item-rows.is-editing td {
@@ -52358,4 +52341,60 @@ dialog:has(> * .dialog-width-grips) > div {
 body.dialog-width-resizing {
   cursor: ew-resize;
   user-select: none;
+}
+
+/*
+ * 표 번호 칸 순서 손잡이(patterns/row-drag-grip.tsx · 사용자 지시 2026-12-07) — 점 여섯 개 + 번호, 잡으면 줄이 흐려지고 놓일 자리에
+ * 파란 선. 손잡이 칸은 위아래로 끄는 커서.
+ */
+.row-drag-grip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--on-surface);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.row-drag-grip > .material-symbols-outlined,
+.row-drag-grip > [class*='_icon_'] {
+  color: var(--on-surface-muted);
+}
+
+.row-drag-grip:hover {
+  background: var(--state-hover-neutral);
+}
+
+.row-drag-grip:focus-visible {
+  outline: 2px solid var(--semantic-info);
+  outline-offset: 1px;
+}
+
+.row-drag-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+body.row-drag-active {
+  cursor: grabbing;
+  user-select: none;
+}
+
+tr.row-drag-source > td {
+  opacity: 0.5;
+}
+
+tr.row-drag-drop-before > td {
+  box-shadow: inset 0 2px 0 var(--semantic-info);
+}
+
+tr.row-drag-drop-after > td {
+  box-shadow: inset 0 -2px 0 var(--semantic-info);
 }

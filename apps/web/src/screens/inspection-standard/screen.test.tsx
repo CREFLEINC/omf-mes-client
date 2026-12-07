@@ -3079,7 +3079,7 @@ describe('InspectionStandardScreen — 검사 항목 조회', () => {
 const addItemRow = async (
   user: ReturnType<typeof userEvent.setup>,
   no: number,
-  values: { code: string; name: string; method?: string },
+  values: { code: string; name: string },
 ): Promise<void> => {
   await user.click(screen.getByRole('button', { name: t.actions.addItemTarget }));
   const cell = (field: string) => `${String(no)}번 항목 ${field}`;
@@ -3089,10 +3089,6 @@ const addItemRow = async (
   await user.click(screen.getByRole('option', { name: '수치' }));
   await user.click(await screen.findByRole('combobox', { name: cell('단위') }));
   await user.click(screen.getByRole('option', { name: 'ea' }));
-  if (values.method !== undefined) {
-    await user.click(screen.getByRole('combobox', { name: cell('방법') }));
-    await user.click(screen.getByRole('option', { name: values.method }));
-  }
 };
 
 const itemPuts = (requests: RecordedRequest[]) =>
@@ -3181,7 +3177,7 @@ describe('InspectionStandardScreen — 검사 항목 편집', () => {
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
     await user.click(screen.getByRole('combobox', { name: '1번 항목 유형' }));
-    await user.click(screen.getByRole('option', { name: '불리언' }));
+    await user.click(screen.getByRole('option', { name: '양불' }));
 
     expect(screen.queryByRole('textbox', { name: '1번 항목 기준값' })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: '1번 항목 단위' })).not.toBeInTheDocument();
@@ -3234,19 +3230,22 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     expect(body.items.every((item) => item.inspectionPlanVersionId === 4002)).toBe(true);
   });
 
-  /* omf-all-around#194 — 자료형·검사 방법은 공통코드에서 받은 값으로 저장된다(자리표시 값이면 서버가 거절한다). */
-  it('자료형·검사 방법은 공통코드 값에서 골라 저장된다', async () => {
+  /*
+   * omf-all-around#194 — 자료형은 공통코드에서 받은 값으로 저장된다(자리표시 값이면 서버가 거절한다). 방법 열은 걷어
+   * (사용자 지시 2026-12-07) 새 줄은 방법 없이 나간다.
+   */
+  it('자료형은 공통코드 값에서 골라 저장되고, 새 줄은 방법 없이 나간다', async () => {
     const { requests, user } = renderItems([itemsSaveRoute()]);
 
     await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
     await startEditing();
     await user.click(screen.getByRole('combobox', { name: '1번 항목 유형' }));
-    for (const name of ['수치', '텍스트', '불리언']) {
+    for (const name of ['수치', '텍스트', '양불']) {
       expect(screen.getByRole('option', { name })).toBeInTheDocument();
     }
     expect(screen.getAllByRole('option')).toHaveLength(3);
     await user.keyboard('{Escape}');
-    await addItemRow(user, 3, { code: 'SYN-ITEM-CODE-09', name: '합성 항목 Z', method: '측정' });
+    await addItemRow(user, 3, { code: 'SYN-ITEM-CODE-09', name: '합성 항목 Z' });
 
     await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
     await screen.findByText('저장했습니다');
@@ -3260,7 +3259,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     const added = body.items.find((item) => item.inspectionItemCode === 'SYN-ITEM-CODE-09');
 
     expect(added?.dataTypeCode).toBe('NUMERIC');
-    expect(added?.inspectionMethodCode).toBe('MEASUREMENT');
+    expect(added?.inspectionMethodCode ?? null).toBeNull();
   });
 
   /*
@@ -3310,8 +3309,11 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     expect(
       within(itemPane()).queryByRole('button', { name: '1번 항목 수정' }),
     ).not.toBeInTheDocument();
-    const moveButtons = within(itemPane()).getAllByRole('button', { name: /아래로|위로/ });
-    await user.click(moveButtons[0]!);
+    /* 순서는 번호 칸 손잡이(Alt + 위아래 화살표)로 — 사용자 지시 2026-12-07. */
+    within(itemPane())
+      .getByRole('button', { name: /1번 항목 순서 바꾸기/ })
+      .focus();
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
 
     expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(0);
   });

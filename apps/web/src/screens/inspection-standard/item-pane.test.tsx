@@ -164,11 +164,24 @@ describe('ItemPane — 편집', () => {
     expect(headers).not.toContain('편집');
   });
 
-  it('편집이 열려 있으면 순서 이동 열이 렌더된다', () => {
-    renderPane();
+  /* 순서는 번호 칸 손잡이로 바꾼다 — DS 화살표 열은 걷었다(사용자 지시 2026-12-07). */
+  it('고칠 수 있으면 번호 칸이 순서 손잡이고, Alt + 아래 화살표로 한 칸 옮긴다', async () => {
+    const onReorder = vi.fn();
+    renderPane({ onReorder });
 
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
-    expect(headers).toContain('순서 변경');
+    expect(headers).not.toContain('순서 변경');
+    expect(screen.queryByRole('button', { name: /아래로|위로/ })).not.toBeInTheDocument();
+    const grip = screen.getByRole('button', { name: /1번 항목 순서 바꾸기/ });
+    grip.focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(onReorder).toHaveBeenCalledWith(0, 1);
+  });
+
+  it('잠긴 버전에서는 번호 칸에 손잡이가 없다', () => {
+    renderPane({ isEditable: false });
+
+    expect(screen.queryByRole('button', { name: /순서 바꾸기/ })).not.toBeInTheDocument();
   });
 
   /* 잠긴 버전에서는 누를 수 없는 추가 · 수정 · 삭제 · 저장 단추를 두지 않고, 표 위 안내 줄도 두지 않는다(#196). */
@@ -202,14 +215,15 @@ describe('ItemPane — 줄에서 바로 고치기', () => {
     },
   });
 
-  it('코드 · 유형 · 단위 · 방법 · 필수 칸이 줄에 있고 장비 열 · 자세히 단추는 없다', () => {
+  it('코드 · 유형 · 단위 · 필수 칸이 줄에 있고 방법 · 장비 열 · 자세히 단추는 없다', () => {
     renderPane({ inlineEdit: inlineEdit() });
 
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
-    for (const name of ['코드', '유형', '단위', '방법', '필수']) {
+    for (const name of ['코드', '유형', '단위', '필수']) {
       expect(headers).toContain(name);
     }
-    /* 장비 열은 걷었다(사용자 지시 2026-12-07). */
+    /* 방법 · 장비 열은 걷었다(사용자 지시 2026-12-07). */
+    expect(headers).not.toContain('방법');
     expect(headers).not.toContain('장비');
     expect(screen.getByRole('textbox', { name: '1번 항목 코드' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: '1번 항목 필수' })).toBeInTheDocument();
