@@ -34,9 +34,6 @@ export interface PlanConditionArgs {
   isActive: boolean;
   /** RoHS 대상(#1265) — `null` 이면 서버가 아직 싣지 않아 칸을 두지 않는다. */
   rohsFlag: boolean | null;
-  /** 사용 유무 칸 안 「사용 중지」 · 「다시 사용」(안 S2). 고치는 중이면 넘기지 않는다 — 단추가 서지 않는다. */
-  onToggleActive?: () => void;
-  isTogglingActive?: boolean;
   /** 버전 [수정] 중 — 검사 수준 · 기본 생략이 입력 칸이 된다. */
   edit?: {
     level: {
@@ -62,8 +59,6 @@ export const planConditionCells = ({
   defaultSkip,
   isActive,
   rohsFlag,
-  onToggleActive,
-  isTogglingActive = false,
   edit,
 }: PlanConditionArgs): DetailHeadCell[] => {
   const level = edit?.level ?? null;
@@ -148,24 +143,8 @@ export const planConditionCells = ({
     {
       key: 'active',
       label: t.detail.activeLabel,
-      valueClassName: 'inspection-standard-active-fact',
-      value: (
-        <>
-          <span>{yn(isActive)}</span>
-          {/* 바꾸는 값 바로 옆 글 단추(사용자 결정 2026-12-07 안 S2). 확인 창을 거친다. */}
-          {onToggleActive !== undefined && (
-            <Button
-              variant="text"
-              size="sm"
-              className={`inspection-standard-active-toggle${isActive ? ' is-stop' : ''}`}
-              disabled={isTogglingActive}
-              onClick={onToggleActive}
-            >
-              {isActive ? messages.common.deactivate : t.actions.reactivate}
-            </Button>
-          )}
-        </>
-      ),
+      /* 사용 중지 · 재사용은 버전 메뉴에서(사용자 결정 2026-12-07 안 B). */
+      value: yn(isActive),
     },
     /* RoHS Y/N(사용자 결정 2026-12-07, 기본 Y) — 사용 유무 다음, 검사 조건 앞. */
     ...(rohsFlag === null

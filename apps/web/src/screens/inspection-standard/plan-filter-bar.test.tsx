@@ -39,7 +39,7 @@ describe('PlanFilterBar — 조건', () => {
     });
 
     await user.click(screen.getByRole('combobox', { name: '검사 유형 선택' }));
-    await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
+    await user.click(screen.getByRole('option', { name: 'PQC' }));
 
     expect(onApplyFilters).toHaveBeenCalledWith({
       q: 'SYN',
@@ -66,7 +66,7 @@ describe('PlanFilterBar — 조건', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('combobox', { name: '검사 유형 선택' }));
-    await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
+    await user.click(screen.getByRole('option', { name: 'PQC' }));
 
     expect(onApplyFilters).toHaveBeenCalledWith({
       ...DEFAULT_PLAN_FILTERS,
@@ -88,7 +88,7 @@ describe('PlanFilterBar — 조건', () => {
 
     await user.click(screen.getByRole('combobox', { name: '검사 유형 선택' }));
     expect(screen.queryByRole('option', { name: '제품 검사표 (OA)' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
+    await user.click(screen.getByRole('option', { name: 'PQC' }));
 
     expect(onApplyFilters).toHaveBeenCalledWith(
       expect.objectContaining({ inspectionTypeCode: 'PQC', q: 'SYN', versionStatus: 'draft' }),
@@ -122,7 +122,7 @@ describe('PlanFilterBar — 조건', () => {
 
   /*
    * 규범 3-2 — 디자인 시스템 이슈 #62로 선택지 목록이 트리거 폭에 갇힌다.
-   * 최소 폭을 주지 않으면 「IQC (수입검사)」가 「IQC (수⋯」로 잘려 무엇을 고르는지 읽을 수 없다.
+   * 최소 폭을 주지 않으면 「IQC」가 「IQC (수⋯」로 잘려 무엇을 고르는지 읽을 수 없다.
    * 브라우저 확인에서 실제로 잘린 자리라 클래스가 붙어 있는지 여기서 고정한다.
    */
   it('검사 유형 선택칸이 선택지 폭을 확보하는 클래스를 갖는다', () => {
@@ -186,7 +186,7 @@ describe('PlanFilterBar — 조건 더보기(C-6)', () => {
     expect(screen.getByText('상태: 확정')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '상태 조건 제거' })).toBeInTheDocument();
     expect(screen.getByText('검색어: SYN')).toBeInTheDocument();
-    expect(screen.queryByText('검사 유형: IQC (수입검사)')).not.toBeInTheDocument();
+    expect(screen.queryByText('검사 유형: IQC')).not.toBeInTheDocument();
   });
 
   it('접힌 조건 칩을 제거하면 그 조건만 풀린다', async () => {
