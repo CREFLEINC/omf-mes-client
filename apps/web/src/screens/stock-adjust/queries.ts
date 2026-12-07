@@ -65,11 +65,15 @@ type InventoryAdjustmentResponse = components['schemas']['InventoryAdjustment'];
  */
 export const stockAdjustKeys = {
   counts: ['stock-adjust', 'counts'] as const,
+  /** 실사 차이 목록 전부의 앞머리 — 조정 반영 · 상신 뒤 어느 실사의 목록이 바뀌었는지 모를 때 한꺼번에 다시 읽는다. */
+  varianceLinesAll: ['stock-adjust', 'variance-lines'] as const,
   varianceLines: (inventoryCountId: number | null): readonly unknown[] =>
     ['stock-adjust', 'variance-lines', inventoryCountId] as const,
   /** 잔액은 **창고·위치마다** 캐시가 갈린다 — 요청 하나가 한 위치를 담는다(D-6). */
   balances: (warehouseId: number, locationId: number): readonly unknown[] =>
     ['stock-adjust', 'balances', warehouseId, locationId] as const,
+  /** 만들어진 조정 상세 전부의 앞머리 — 실사 저장이 등록 전표 수량을 맞추면 함께 낡는다(omf-all-around#451). */
+  details: ['stock-adjust', 'adjustment'] as const,
   detail: (inventoryAdjustmentId: number): readonly unknown[] =>
     ['stock-adjust', 'adjustment', inventoryAdjustmentId] as const,
   approvalRequest: (approvalRequestId: number | null): readonly unknown[] =>

@@ -329,7 +329,6 @@ export const stocktaking = {
     reasonNotNeeded: '수량 차이가 없습니다',
     countedQtyLabel: (target: string): string => `${target} 실물 수량`,
     reasonLabel: (target: string): string => `${target} 차이 사유`,
-    lockedFailed: '재고 조정 목록을 불러오지 못해 조정이 걸린 줄을 미리 잠그지 못했습니다.',
     lockedPendingTip: '재고 조정 결재 중 (수정 불가)',
     lockedApprovedTip: '재고 조정 반영 전 (수정 불가)',
     arrivedAfterOpen: '실사 개시 뒤 들어온 재고는 이번 실사에 없습니다.',

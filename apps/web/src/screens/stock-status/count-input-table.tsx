@@ -236,9 +236,9 @@ export const CountInputTable = ({
                 {row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty}
               </span>
               <Tooltip content={lockReason}>
-                <span className="locked-field-icon" tabIndex={0} aria-label={lockReason}>
+                <button type="button" className="locked-field-icon" aria-label={lockReason}>
                   <Icon name="lock" size={14} aria-hidden="true" />
-                </span>
+                </button>
               </Tooltip>
             </span>
           );

@@ -415,7 +415,8 @@ export const AdjustDialog = ({
       key: 'qty',
       align: 'end',
       header: (
-        <span className="info-label">
+        /* `stock-adjust-qty-head` — 오른쪽에 붙이는 머리칸을 app.css 가 고르는 표지(DS 열에 className 이 없다). */
+        <span className="info-label stock-adjust-qty-head">
           {t.table.qty}
           <span className="required-mark" aria-hidden="true">
             *

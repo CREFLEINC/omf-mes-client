@@ -45637,6 +45637,15 @@ body:has(
   color: var(--on-surface-variant);
 }
 
+/* 실사 입력 잠김 자물쇠 — 초점 · 화면 읽기용 단추지만 모양은 아이콘 그대로(omf-all-around#451). */
+button.locked-field-icon {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: help;
+}
+
 /* ERP 사원 · 품목 · 거래처 목록 — 줄을 눌러 하는 일이 없으므로 눌리는 것처럼 보이지 않게 한다(사용자 지시 2026-11-25). */
 .users-roles-list.erp-data-list-static tbody tr {
   cursor: default;
@@ -50422,12 +50431,17 @@ dialog.stock-adjust-dialog {
 /*
  * 좁은 화면(1290px 안팎)에서 표가 옆으로 밀려도 「조정 수량」 칸은 늘 보이게 오른쪽 끝에 붙인다 — 끝까지 밀면 제자리로 온다.
  */
-.stock-adjust-dialog-table th[id$='-col-qty'],
+.stock-adjust-dialog-table th:has(.stock-adjust-qty-head),
 .stock-adjust-dialog-table td:has(> .stock-adjust-qty-cell) {
   position: sticky;
   right: 0;
   z-index: 1;
   box-shadow: inset 1px 0 0 var(--outline-variant);
+}
+
+/* 머리칸은 본문 칸보다 위에 — 표가 세로로도 구르면 같은 z-index 인 본문 칸이 머리칸 위로 그려진다. */
+.stock-adjust-dialog-table th:has(.stock-adjust-qty-head) {
+  z-index: 2;
 }
 
 /* DS 의 투명 바탕(`td`)만 덮는 무게 — 줄무늬 · 마우스 올림 · 핀 줄 바탕(tbody tr … td)은 그대로 이긴다. */

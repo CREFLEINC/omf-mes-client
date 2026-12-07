@@ -18,6 +18,7 @@ import {
   hasEditedLine,
   hasForeignChange,
   inputBlockReason,
+  toCurrentBooks,
   toInputRows,
   withPrefillDrafts,
   type CountLine,
@@ -25,9 +26,9 @@ import {
 } from './count-lines';
 import {
   useCountLineSet,
-  useCountLineHolds,
   useCountLocationSave,
   useLotNumbers,
+  usePostedCountLines,
   useRemainingVarianceCheck,
   useUomScales,
   type LocationSaveResult,
@@ -82,10 +83,6 @@ export interface CountRowInputProps {
   onRemainingVariance?: () => void;
 }
 
-/**
- * 정보 탭(재고 정보 · LOT 정보)의 「실사 입력」 구획(omf-all-around#393 · 사용자 지시 2026-12-03) — 고른 줄의 실사 줄만 보이고
- * 저장한다. 표 · 검사 · 저장 · 잠김 처리는 옛 「실사 이력 › 실사 입력」 그대로다(저장은 위치 단위 통째 보내기 · 저장하면 실사 요약 · 줄 · 목록을 다시 읽는다).
- */
 const EMPTY_BOOKS: CurrentBooks = new Map();
 
 /**
@@ -110,32 +107,13 @@ const useCurrentLineBooks = (
   if (isBlind) return undefined;
   if (balances.data === undefined || lines.length === 0) return EMPTY_BOOKS;
 
-  const keyOf = (locationId: number | null, itemId: number, lotId: number | null, uomId: number): string =>
-    `${String(locationId)}:${String(itemId)}:${String(lotId)}:${String(uomId)}`;
-  const onHand = new Map<string, number>();
-
-  for (const row of balances.data.items) {
-    const key = keyOf(row.locationId, row.itemId, row.lotId, row.uomId);
-
-    onHand.set(key, (onHand.get(key) ?? 0) + row.onHandQty);
-  }
-
-  const books = new Map<number, number>();
-
-  for (const line of lines) {
-    const qty = onHand.get(keyOf(line.locationId, line.itemId, line.lotId, line.uomId));
-
-    /*
-     * 다 받았는데 없으면 지금 재고는 0 이다(서버도 없으면 0 으로 읽는다). 상한에 걸려 다 받지 못했으면 없는 자리를 0 으로
-     * 보이지 않는다 — 그 줄은 넣지 않아 저장된 장부를 그대로 보인다.
-     */
-    if (qty === undefined && balances.data.truncated) continue;
-    books.set(line.inventoryCountLineId, Math.round((qty ?? 0) * 1e6) / 1e6);
-  }
-
-  return books;
+  return toCurrentBooks(lines, balances.data);
 };
 
+/**
+ * 정보 탭(재고 정보 · LOT 정보)의 「실사 입력」 구획(omf-all-around#393 · 사용자 지시 2026-12-03) — 고른 줄의 실사 줄만 보이고
+ * 저장한다. 표 · 검사 · 저장 · 잠김 처리는 옛 「실사 이력 › 실사 입력」 그대로다(저장은 위치 단위 통째 보내기 · 저장하면 실사 요약 · 줄 · 목록을 다시 읽는다).
+ */
 export const CountRowInput = ({
   inventoryCountId,
   isBlind,
@@ -177,10 +155,19 @@ export const CountRowInput = ({
     ...matchedLines.filter((line) => !isFocusLine(line)),
   ];
 
-  const locked = useCountLineHolds(inventoryCountId);
-  const lockedIds = locked.data?.locked ?? EMPTY_LOCKED;
-  const releasedIds = locked.data?.released ?? EMPTY_LOCKED;
-  const approvedIds = locked.data?.approved ?? EMPTY_LOCKED;
+  /* 잠김은 서버 판정(`adjustmentLockCode`)만 쓴다 — 결재 상세를 따로 읽지 않는다(상신자 · 승인자가 아니면 못 읽는다). */
+  const lockedIds: ReadonlySet<number> = new Set(
+    loadedLines.filter((line) => line.adjustmentLockCode !== null).map((line) => line.inventoryCountLineId),
+  );
+  const approvedIds: ReadonlySet<number> = new Set(
+    loadedLines
+      .filter((line) => line.adjustmentLockCode === 'APPROVED_NOT_POSTED')
+      .map((line) => line.inventoryCountLineId),
+  );
+  const posted = usePostedCountLines(inventoryCountId);
+  const releasedIds: ReadonlySet<number> = new Set(
+    [...(posted.data ?? EMPTY_LOCKED)].filter((lineId) => !lockedIds.has(lineId)),
+  );
   const hasRemainingVariance = useRemainingVarianceCheck(inventoryCountId);
   const currentBooks = useCurrentLineBooks(
     inventoryCountId,
@@ -273,6 +260,7 @@ export const CountRowInput = ({
       isBlind,
       starts: sending.starts,
       currentBooks,
+      warehouseId: state.column.countId === inventoryCountId ? state.column.detail?.count.warehouseId : undefined,
     });
 
     state.clearDrafts(outcome.savedLineIds);
@@ -389,7 +377,6 @@ export const CountRowInput = ({
               {t.reasons.linesTruncated}
             </p>
           )}
-          {locked.isError && <p className="field-note">{ts.lockedFailed}</p>}
           {shownLines.length > 0 && (
             <CountInputTable
               rows={allRows}

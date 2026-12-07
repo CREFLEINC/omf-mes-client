@@ -21,6 +21,7 @@ const line = (overrides: Partial<CountLine> = {}): CountLine => ({
   uomId: 3,
   varianceReasonCode: null,
   countedAt: null,
+  adjustmentLockCode: null,
   ...overrides,
 });
 

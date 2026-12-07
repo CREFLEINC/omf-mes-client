@@ -57,18 +57,18 @@ export interface CountInfoSectionProps {
 }
 
 /**
- * 「실사 정보」 — 실사번호 · 창고 · 실사 유형 · 상태 · 계획일 · 블라인드(omf-all-around#393).
- * 정보 탭에서는 제목 줄에 마감이 막힌 까닭 · [재고 조정] · [마감], 실사 이력에서는 조회만(사용자 지시 2026-12-03).
- *
- * 마감 확인 창 · 마감 실패는 그 실사에 매인 사실이다 — 실사가 바뀌면 부품을 새로 세워 함께 거둔다(효과로 되돌리지 않는다).
- */
-/**
  * 「실사 정보」 제목 줄에 실사의 [재고 조정]이 서는가(단추를 내는 쪽 · 권한 있는 정보 탭) — 조정할 차이가 남은 진행 중 실사.
  * 실사하지 않은 항목이 남았으면 단추 줄 자체를 내지 않는다. 화면은 이때 줄의 [재고 조정]을 감춘다(하나만 · omf-all-around#451).
  */
 export const showsCountAdjust = (detail: CountDetailView, isActive: boolean): boolean =>
   isActive && detail.summary.closeBlockedReasonCode === 'VARIANCE_UNADJUSTED';
 
+/**
+ * 「실사 정보」 — 실사번호 · 창고 · 실사 유형 · 상태 · 계획일 · 블라인드(omf-all-around#393).
+ * 정보 탭에서는 제목 줄에 마감이 막힌 까닭 · [재고 조정] · [마감], 실사 이력에서는 조회만(사용자 지시 2026-12-03).
+ *
+ * 마감 확인 창 · 마감 실패는 그 실사에 매인 사실이다 — 실사가 바뀌면 부품을 새로 세워 함께 거둔다(효과로 되돌리지 않는다).
+ */
 export const CountInfoSection = (props: CountInfoSectionProps) => (
   <CountInfoSectionBody key={props.detail.count.inventoryCountId} {...props} />
 );

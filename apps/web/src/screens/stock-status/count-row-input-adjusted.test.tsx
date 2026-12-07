@@ -56,7 +56,15 @@ interface Server {
   postedLine?: Partial<(typeof lines)[number]>;
   /** 서버처럼 거절한 저장 — 400 응답을 낸 오류. */
   rejected?: { field: string; code: string }[];
+  /** 결재 상세를 부른 횟수 — 화면은 부르지 않는다(잠김은 줄의 `adjustmentLockCode`). */
+  approvalCalls?: number;
 }
+
+/** 서버가 판정한 잠김 까닭 — 결재 중 · 승인됨만. */
+const LOCK_CODE: Record<number, 'APPROVAL_PENDING' | 'APPROVED_NOT_POSTED'> = {
+  [LINE.pending]: 'APPROVAL_PENDING',
+  [LINE.approved]: 'APPROVED_NOT_POSTED',
+};
 
 const lines = Object.values(LINE).map((inventoryCountLineId, index) =>
   countLineResponse({
@@ -68,6 +76,7 @@ const lines = Object.values(LINE).map((inventoryCountLineId, index) =>
     systemQty: 10,
     countedQty: 8,
     varianceQty: -2,
+    adjustmentLockCode: LOCK_CODE[inventoryCountLineId] ?? null,
   }),
 );
 
@@ -147,10 +156,14 @@ const routesOf = (server: Server): StubRoute[] => [
   },
   {
     match: (request) => request.method === 'GET' && pathOf(request) === '/inventory/adjustments',
-    respond: () =>
+    respond: (request) =>
       jsonResponse(
         listBody(
-          ADJUSTMENTS.map((adjustment) => ({
+          ADJUSTMENTS.filter(
+            (adjustment) =>
+              new URL(request.url).searchParams.get('statusCode') === null ||
+              adjustment.statusCode === new URL(request.url).searchParams.get('statusCode'),
+          ).map((adjustment) => ({
             inventoryAdjustmentId: adjustment.id,
             inventoryAdjustmentNo: `IA-${String(adjustment.id)}`,
             inventoryCountId: COUNT_ID,
@@ -178,11 +191,11 @@ const routesOf = (server: Server): StubRoute[] => [
   {
     match: (request) =>
       request.method === 'GET' && /^\/app\/approval-requests\/\d+$/.test(pathOf(request)),
-    respond: (request) => {
-      const id = Number(pathOf(request).split('/')[3]);
-      const adjustment = ADJUSTMENTS.find((entry) => entry.approvalRequestId === id);
+    /* 실사 담당자는 상신자 · 승인자가 아니다 — 결재 상세는 403(서버 `assertVisible`). */
+    respond: () => {
+      server.approvalCalls = (server.approvalCalls ?? 0) + 1;
 
-      return jsonResponse({ request: { approvalRequestId: id, statusCode: adjustment?.approval } });
+      return jsonResponse({ errors: [] }, { status: 403 });
     },
   },
   {
@@ -465,5 +478,44 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
 
     expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
     expect(onRemainingVariance).not.toHaveBeenCalled();
+  });
+  it('상신자 · 승인자가 아니어도(결재 상세 403) 잠김은 서버 판정대로 — 반려 줄은 열고 승인 줄은 「반영 전」', async () => {
+    const server: Server = { remaining: [], puts: [] };
+    const { user } = renderInput(server);
+
+    await waitForHolds();
+    await user.click(screen.getByRole('button', { name: ts.editSaved }));
+    const fields = await qtyFields();
+
+    /* 반영 · 반려 · 결재 전 세 줄이 열리고, 반려 줄(둘째)도 고칠 수 있다. */
+    expect(fields.map((field) => field.disabled)).toEqual([false, false, false]);
+    expect(screen.getByLabelText(ts.lockedApprovedTip)).toBeInTheDocument();
+    expect(server.approvalCalls ?? 0).toBe(0);
+  });
+
+  it('재고 목록 캐시가 낡았으면 저장 직전 그 위치 재고를 새로 읽어 가른다 — 사유를 빼서 보내 서버가 거절하지 않게', async () => {
+    /*
+     * 처음 읽은 재고 7 이라 새로 센 7 은 캐시로는 「차이 없음」(사유를 뺄 줄). 그 뒤 재고가 6 으로 움직였다 — 서버는 차이 +1 로
+     * 보아 사유가 없으면 거절한다. 보내기 직전 새로 읽은 재고(6)로 가르면 저장된 사유를 그대로 실어 보낸다.
+     */
+    const server: Server = { remaining: [], puts: [], postedStock: 7, balancePages: [] };
+    const { user } = renderInput(server);
+
+    await waitForHolds();
+    await user.click(screen.getByRole('button', { name: ts.editSaved }));
+    const fields = await qtyFields();
+    await user.clear(fields[0] as HTMLInputElement);
+    await user.type(fields[0] as HTMLInputElement, '7');
+    const loads = server.balancePages?.length ?? 0;
+    server.postedStock = 6;
+    await user.click(screen.getByRole('button', { name: ts.saveCounted }));
+
+    expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
+    expect(server.rejected).toBeUndefined();
+    expect(server.balancePages?.length ?? 0).toBeGreaterThan(loads);
+    const sent = server.puts[0]?.lines.find((line) => line.inventoryCountLineId === LINE.posted) as
+      | SentLine
+      | undefined;
+    expect(sent).toMatchObject({ countedQty: 7, varianceReasonCode: expect.any(String) });
   });
 });

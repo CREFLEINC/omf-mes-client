@@ -191,8 +191,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     reasonNotNeeded: 'Không có chênh lệch số lượng',
     countedQtyLabel: (target: string): string => `Số lượng thực tế ${target}`,
     reasonLabel: (target: string): string => `Lý do chênh lệch ${target}`,
-    lockedFailed:
-      'Không tải được danh sách điều chỉnh nên chưa khóa trước được các dòng đã điều chỉnh.',
     lockedPendingTip: 'Điều chỉnh tồn kho đang chờ duyệt (không thể sửa)',
     lockedApprovedTip: 'Điều chỉnh tồn kho chưa áp dụng (không thể sửa)',
     arrivedAfterOpen: 'Tồn kho nhập sau khi mở kiểm kê không có trong lần kiểm kê này.',

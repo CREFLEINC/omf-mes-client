@@ -35,9 +35,19 @@ type Client = ApiClient['client'];
 type InventoryCountLineReplace = components['schemas']['InventoryCountLineReplace'];
 type InventoryCountLineUpsert = components['schemas']['InventoryCountLineUpsert'];
 
+/** 서버가 판정한 잠김 까닭(계약 `InventoryCountLine.adjustmentLockCode`) — 결재 중 · 승인됨(반영 전). */
+export type AdjustmentLockCode = NonNullable<
+  components['schemas']['InventoryCountLine']['adjustmentLockCode']
+>;
+
 /** 실사 줄 + 저장된 실사 시각. 다시 보낼 때 손대지 않은 줄의 시각을 바꾸지 않으려고 함께 든다. */
 export interface CountLine extends CountLineView {
   countedAt: string | null;
+  /**
+   * 결재 중 · 승인된(반영 전) 조정이 잡아 다시 셀 수 없는 줄의 까닭(omf-all-around#451). 서버가 저장을 거절하는 판정과 같은
+   * 값이라 화면은 결재 상세를 따로 읽지 않는다. `null` 이면 다시 셀 수 있다.
+   */
+  adjustmentLockCode: AdjustmentLockCode | null;
 }
 
 /**
@@ -81,6 +91,7 @@ export const fetchAllCountLines = async (
       ...data.items.map((line) => ({
         ...toCountLineView(line),
         countedAt: line.counted ? line.countedAt : null,
+        adjustmentLockCode: line.adjustmentLockCode ?? null,
       })),
     );
 
@@ -220,6 +231,49 @@ export interface CountInputRow {
  * (읽는 중 · 상한에 걸림). 넘기지 않으면 저장된 장부로 가른다(블라인드 · 시험).
  */
 export type CurrentBooks = ReadonlyMap<number, number>;
+
+/** 지금 재고를 셀 잔액 행 — 재고 목록 행(`BalanceView`)의 그 칸들. */
+export interface BookBalances {
+  items: readonly {
+    locationId: number | null;
+    itemId: number;
+    lotId: number | null;
+    uomId: number;
+    onHandQty: number;
+  }[];
+  /** 상한에 걸려 다 받지 못했다 — 없는 자리를 0 으로 읽지 않는다. */
+  truncated: boolean;
+}
+
+/**
+ * 줄마다 지금 재고 — 잔액을 (위치 · 품목 · LOT · 단위)로 더한다(서버 `snapshotOf` 와 같은 축). 다 받았는데 없으면 0 이다(서버도
+ * 없으면 0 으로 읽는다). 상한에 걸려 다 받지 못했으면 없는 자리를 0 으로 보이지 않고 그 줄을 넣지 않는다(저장된 장부로 가른다).
+ */
+export const toCurrentBooks = (
+  lines: readonly Pick<CountLine, 'inventoryCountLineId' | 'locationId' | 'itemId' | 'lotId' | 'uomId'>[],
+  balances: BookBalances,
+): Map<number, number> => {
+  const keyOf = (locationId: number | null, itemId: number, lotId: number | null, uomId: number): string =>
+    `${String(locationId)}:${String(itemId)}:${String(lotId)}:${String(uomId)}`;
+  const onHand = new Map<string, number>();
+
+  for (const row of balances.items) {
+    const key = keyOf(row.locationId, row.itemId, row.lotId, row.uomId);
+
+    onHand.set(key, (onHand.get(key) ?? 0) + row.onHandQty);
+  }
+
+  const books = new Map<number, number>();
+
+  for (const line of lines) {
+    const qty = onHand.get(keyOf(line.locationId, line.itemId, line.lotId, line.uomId));
+
+    if (qty === undefined && balances.truncated) continue;
+    books.set(line.inventoryCountLineId, Math.round((qty ?? 0) * 1e6) / 1e6);
+  }
+
+  return books;
+};
 
 /**
  * 고쳐 보내는 줄을 서버가 견줄 장부. 지금 재고를 모르면 `null` — 사유를 필수로도 「차이 없음」으로도 세우지 않고 서버

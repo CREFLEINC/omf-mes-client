@@ -135,6 +135,20 @@ export interface WholeBalances {
   truncated: boolean;
 }
 
+/** 한 조건의 잔액 전부(`balanceKeys.whole` 의 조회) — 실사 저장이 보내기 직전 새로 읽을 때도 쓴다(omf-all-around#451). */
+export const fetchWholeBalances = async (
+  client: Client,
+  query: BalanceListQuery,
+): Promise<WholeBalances> => {
+  const all = await fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/inventory/balances', { params: { query: { ...query, page, size } } }),
+    ),
+  );
+
+  return { items: all.items.map(toBalanceView), truncated: all.truncated };
+};
+
 const useWholeBalances = <T,>(
   query: BalanceListQuery,
   select: (whole: WholeBalances) => T,
@@ -145,15 +159,7 @@ const useWholeBalances = <T,>(
   return useQuery({
     queryKey: balanceKeys.whole(query),
     enabled,
-    queryFn: async (): Promise<WholeBalances> => {
-      const all = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/inventory/balances', { params: { query: { ...query, page, size } } }),
-        ),
-      );
-
-      return { items: all.items.map(toBalanceView), truncated: all.truncated };
-    },
+    queryFn: () => fetchWholeBalances(client, query),
     select,
   });
 };

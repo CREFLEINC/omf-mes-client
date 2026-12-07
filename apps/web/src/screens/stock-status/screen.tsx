@@ -22,6 +22,7 @@ import {
   type StockScope,
 } from '../../patterns/stock-scope';
 import { DisposalBatchDialog } from '../product-disposal-request/batch-dialog';
+import { stockAdjustKeys } from '../stock-adjust/queries';
 import { DiscardConfirmDialog } from '../stocktaking/discard-confirm-dialog';
 import { hasAnyLineDraftValue } from '../stocktaking/line-draft';
 import { usePageHub } from '../../patterns/page-hub';
@@ -1738,6 +1739,8 @@ const StockStatusBody = ({
              * 모두 다시 읽는다(QA B2 · 새로고침해야 까닭 띠가 걷히던 것).
              */
             void queryClient.invalidateQueries({ queryKey: ['inventory-counts'] });
+            /* 실사 정보 [재고 조정]의 노출(조정할 차이 목록)도 다시 읽는다(omf-all-around#451). */
+            void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.varianceLinesAll });
             /* 성공은 오른쪽 아래 짧은 알림만, 이어서 할 일이 남은 경고만 위 배너로(사용자 지시 2026-12-03). */
             if (notice.tone === 'success') {
               setAdjustNotice(null);

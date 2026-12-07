@@ -12,8 +12,8 @@ import { countDetailBody, countLineResponse } from '../stocktaking/fixtures';
 import { toCountDetailView } from '../stocktaking/types';
 import {
   useAdjustableVariance,
-  useCountLineHolds,
   useLotNumbers,
+  usePostedCountLines,
   useRemainingVarianceCheck,
 } from './count-queries';
 
@@ -139,58 +139,52 @@ describe('useRemainingVarianceCheck — 다시 센 줄에 남은 차이(omf-all-
   });
 });
 
-describe('useCountLineHolds — 줄 잠김(omf-all-around#451)', () => {
+describe('usePostedCountLines — 반영된 조정이 걸린 줄(omf-all-around#451)', () => {
   const COUNT = 9001;
-  /** 전표마다 실사 줄 하나 — 801 결재를 못 읽음 · 802 반려 · 803 반영. */
-  const adjustments = [
-    { inventoryAdjustmentId: 801, statusCode: 'REGISTERED', approvalRequestId: 701, line: 11 },
-    { inventoryAdjustmentId: 802, statusCode: 'REGISTERED', approvalRequestId: 702, line: 12 },
-    { inventoryAdjustmentId: 803, statusCode: 'POSTED', approvalRequestId: null, line: 13 },
-  ];
 
-  it('결재 하나를 못 읽어도 나머지로 가르고, 못 읽은 전표의 줄은 잠근다', async () => {
+  it('반영된 전표만 물어 그 줄을 모으고, 결재 상세는 읽지 않는다(잠김은 줄의 adjustmentLockCode)', async () => {
+    const requested: string[] = [];
     const fetch = createStubFetch([
       {
         match: (request) => new URL(request.url).pathname === '/inventory/adjustments',
-        respond: () =>
-          jsonResponse({
-            items: adjustments.map(({ line: _line, ...adjustment }) => adjustment),
-            page: { page: 1, size: 200, total: adjustments.length },
-          }),
-      },
-      {
-        match: (request) => /^\/inventory\/adjustments\/\d+\/lines$/.test(new URL(request.url).pathname),
         respond: (request) => {
-          const id = Number(new URL(request.url).pathname.split('/')[3]);
-          const line = adjustments.find((entry) => entry.inventoryAdjustmentId === id)?.line;
+          requested.push(new URL(request.url).search);
 
-          return jsonResponse({ items: [{ inventoryCountLineId: line }], page: { page: 1, size: 200, total: 1 } });
+          return jsonResponse({
+            items: [{ inventoryAdjustmentId: 803, statusCode: 'POSTED' }],
+            page: { page: 1, size: 100, total: 1 },
+          });
         },
       },
       {
-        match: (request) => new URL(request.url).pathname === '/app/approval-requests/701',
-        respond: () => jsonResponse({ message: '' }, { status: 500 }),
+        match: (request) => new URL(request.url).pathname === '/inventory/adjustments/803/lines',
+        respond: () =>
+          jsonResponse({ items: [{ inventoryCountLineId: 13 }], page: { page: 1, size: 200, total: 1 } }),
       },
       {
-        match: (request) => new URL(request.url).pathname === '/app/approval-requests/702',
-        respond: () => jsonResponse({ request: { approvalRequestId: 702, statusCode: 'REJECTED' } }),
+        match: (request) => new URL(request.url).pathname.startsWith('/app/approval-requests/'),
+        respond: () => {
+          requested.push('approval');
+
+          return jsonResponse({ message: '' }, { status: 403 });
+        },
       },
     ]);
-    const { result } = renderHookWithProviders(() => useCountLineHolds(COUNT), { fetch });
+    const { result } = renderHookWithProviders(() => usePostedCountLines(COUNT), { fetch });
 
     await waitFor(() => {
       expect(result.current.isSuccess).toBe(true);
     });
-    expect([...(result.current.data?.locked ?? [])]).toEqual([11]);
-    expect([...(result.current.data?.approved ?? [])]).toEqual([]);
-    expect([...(result.current.data?.released ?? [])]).toEqual([13]);
+    expect([...(result.current.data ?? [])]).toEqual([13]);
+    expect(requested).toHaveLength(1);
+    expect(requested[0]).toContain('statusCode=POSTED');
   });
 });
 
 describe('useAdjustableVariance — 실사 정보 [재고 조정](omf-all-around#451)', () => {
   const COUNT = 9001;
 
-  it('처음 그릴 때 한 번만 읽고, 실사 요약이 바뀌면 다시 읽는다', async () => {
+  it('처음 그릴 때 한 번만 읽고, 저장 · 조정이 조회 키를 무효화하면 다시 읽는다', async () => {
     let calls = 0;
     const fetch = createStubFetch([
       {
@@ -202,10 +196,11 @@ describe('useAdjustableVariance — 실사 정보 [재고 조정](omf-all-around
         },
       },
     ]);
-    let detail = toCountDetailView(countDetailBody({ inventoryCountId: COUNT }, { varianceCount: 2 }));
-    const { result, rerender } = renderHookWithProviders(() => useAdjustableVariance(detail, true), {
-      fetch,
-    });
+    const detail = toCountDetailView(countDetailBody({ inventoryCountId: COUNT }, { varianceCount: 2 }));
+    const { result, rerender, queryClient } = renderHookWithProviders(
+      () => useAdjustableVariance(detail, true),
+      { fetch },
+    );
 
     await waitFor(() => {
       expect(result.current).toBe(false);
@@ -213,8 +208,7 @@ describe('useAdjustableVariance — 실사 정보 [재고 조정](omf-all-around
     rerender();
     expect(calls).toBe(1);
 
-    detail = toCountDetailView(countDetailBody({ inventoryCountId: COUNT }, { varianceCount: 1 }));
-    rerender();
+    await queryClient.invalidateQueries({ queryKey: stockAdjustKeys.varianceLines(COUNT) });
     await waitFor(() => {
       expect(calls).toBe(2);
     });
