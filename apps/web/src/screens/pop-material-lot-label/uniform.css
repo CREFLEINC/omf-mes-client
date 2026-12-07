@@ -1227,3 +1227,16 @@
     font-size: 14px;
   }
 }
+
+/*
+ * 공급사 칸(좁은 왼쪽 칸)의 안내 줄 — 칸이 좁으면 [다시 불러오기]를 아랫줄로 내린다(#452).
+ * 1024 폭에서 단추가 자리를 다 가져가 안내 글이 한 글자씩 세로로 꺾였다.
+ */
+.mll-left .pu-note {
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+
+.mll-left .pu-note > .text {
+  min-width: 8em;
+}
