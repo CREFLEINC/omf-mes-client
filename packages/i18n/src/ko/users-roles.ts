@@ -86,7 +86,12 @@ export const usersRoles = {
     activateUserTitle: '계정 사용 재개',
     activateUserCaption: '사용 재개 대상',
     activateUserDescription: '이 계정의 시스템 사용을 다시 허용하시겠습니까?',
-    activateUserWarning: '사용 재개 후에는 해당 계정으로 다시 로그인할 수 있습니다.',
+    /*
+     * 재개 창 안내 — 위험을 알리는 말이 아니라 경고가 아닌 안내 모양으로 낸다. 재개는 자격을 건드리지 않아
+     * 비밀번호가 멈추기 전 그대로라는 사실도 함께 알린다(omf-all-around#463).
+     */
+    activateUserNote:
+      '사용 재개 후에는 해당 계정으로 다시 로그인할 수 있습니다.\n비밀번호는 사용 중지 전 그대로입니다.',
     /* 역할 사용 중지 창 — 계정 사용 중지 창과 같은 모양(대상 상자 · 질문 · 경고)(사용자 지시 2026-11-20 · #333). */
     deactivateRoleTitle: '역할 사용 중지',
     deactivateRoleCaption: '사용 중지 대상',

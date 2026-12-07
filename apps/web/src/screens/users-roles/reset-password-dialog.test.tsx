@@ -46,6 +46,27 @@ describe('ResetPasswordDialog', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  /*
+   * 창이 열릴 때 첫 초점은 「취소」다 — 질문 끝 ⓘ 가 초점을 받으면 안내 풍선이 질문을 덮는다
+   * (omf-all-around#462). 브라우저는 창을 열 때 `autofocus` 속성을 찾는다.
+   */
+  it('창이 열리면 「취소」가 첫 초점 자리이고 ⓘ 는 아니다', () => {
+    render(
+      <ResetPasswordDialog
+        open
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+        isSaving={false}
+        banner={null}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: '취소' })).toHaveAttribute('autofocus');
+    expect(
+      screen.getByRole('button', { name: '임시 비밀번호는 발급 후 한 번만 확인할 수 있습니다.' }),
+    ).not.toHaveAttribute('autofocus');
+  });
+
   it('보내는 중에는 초기화를 다시 누를 수 없다', () => {
     render(
       <ResetPasswordDialog open onClose={vi.fn()} onConfirm={vi.fn()} isSaving banner={null} />,
