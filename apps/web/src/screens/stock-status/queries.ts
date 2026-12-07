@@ -133,26 +133,46 @@ export const useBalanceList = (
  * 알리지 않는다(앱에 공용 「일부만 보입니다」 표시가 없고, 사용자 지시로 새 문구를 넣지 않는다 · PR #1893 리뷰 Minor 3).
  * 한 창고 · 품목의 LOT 이 5,000건을 넘는 경우는 없다고 본다.
  */
-export const useAllBalances = (
+export interface WholeBalances {
+  items: BalanceView[];
+  /** 상한(5,000건)에 걸려 다 받지 못했다 — 받은 목록에 없는 자리를 「재고 0」으로 읽으면 안 된다. */
+  truncated: boolean;
+}
+
+const useWholeBalances = <T,>(
   query: BalanceListQuery,
-  options: { enabled?: boolean } = {},
-): UseQueryResult<BalanceView[]> => {
+  select: (whole: WholeBalances) => T,
+  enabled = true,
+): UseQueryResult<T> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: balanceKeys.whole(query),
-    enabled: options.enabled ?? true,
-    queryFn: async () => {
+    enabled,
+    queryFn: async (): Promise<WholeBalances> => {
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/inventory/balances', { params: { query: { ...query, page, size } } }),
         ),
       );
 
-      return all.items.map(toBalanceView);
+      return { items: all.items.map(toBalanceView), truncated: all.truncated };
     },
+    select,
   });
 };
+
+const itemsOf = (whole: WholeBalances): BalanceView[] => whole.items;
+const wholeOf = (whole: WholeBalances): WholeBalances => whole;
+
+export const useAllBalances = (query: BalanceListQuery): UseQueryResult<BalanceView[]> =>
+  useWholeBalances(query, itemsOf);
+
+/** `useAllBalances` 와 같은 조회 · 캐시 — 다 받았는지(`truncated`)까지 본다(omf-all-around#451). */
+export const useAllBalancesWithTruncation = (
+  query: BalanceListQuery,
+  options: { enabled?: boolean } = {},
+): UseQueryResult<WholeBalances> => useWholeBalances(query, wholeOf, options.enabled ?? true);
 
 export const lotKeys = {
   detail: (lotId: number | null) => ['stock-status-lot-detail', lotId] as const,

@@ -34,7 +34,7 @@ import {
 import { DetailBlock } from './detail-block';
 import { LoadErrorBanner } from './load-error-banner';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
-import { useAllBalances } from './queries';
+import { useAllBalancesWithTruncation } from './queries';
 import type { StockCountState } from './use-stock-count';
 
 const t = messages.stocktaking;
@@ -100,7 +100,7 @@ const useReleasedLineBooks = (
 ): ReadonlyMap<number, number> => {
   const detail = state.column.countId === inventoryCountId ? state.column.detail : undefined;
   const warehouseId = detail?.count.warehouseId ?? 0;
-  const balances = useAllBalances(
+  const balances = useAllBalancesWithTruncation(
     { warehouseId, groupBy: 'LOCATION' },
     { enabled: !isBlind && detail !== undefined && releasedLines.length > 0 },
   );
@@ -111,7 +111,7 @@ const useReleasedLineBooks = (
     `${String(locationId)}:${String(itemId)}:${String(lotId)}:${String(uomId)}`;
   const onHand = new Map<string, number>();
 
-  for (const row of balances.data) {
+  for (const row of balances.data.items) {
     const key = keyOf(row.locationId, row.itemId, row.lotId, row.uomId);
 
     onHand.set(key, (onHand.get(key) ?? 0) + row.onHandQty);
@@ -120,11 +120,14 @@ const useReleasedLineBooks = (
   const books = new Map<number, number>();
 
   for (const line of releasedLines) {
-    books.set(
-      line.inventoryCountLineId,
-      /* 잔액이 없으면 지금 재고는 0 이다(서버도 없으면 0 으로 읽는다). */
-      Math.round((onHand.get(keyOf(line.locationId, line.itemId, line.lotId, line.uomId)) ?? 0) * 1e6) / 1e6,
-    );
+    const qty = onHand.get(keyOf(line.locationId, line.itemId, line.lotId, line.uomId));
+
+    /*
+     * 다 받았는데 없으면 지금 재고는 0 이다(서버도 없으면 0 으로 읽는다). 상한에 걸려 다 받지 못했으면 없는 자리를 0 으로
+     * 보이지 않는다 — 그 줄은 넣지 않아 저장된 장부를 그대로 보인다.
+     */
+    if (qty === undefined && balances.data.truncated) continue;
+    books.set(line.inventoryCountLineId, Math.round((qty ?? 0) * 1e6) / 1e6);
   }
 
   return books;

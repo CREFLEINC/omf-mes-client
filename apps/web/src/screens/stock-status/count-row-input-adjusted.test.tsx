@@ -46,6 +46,10 @@ interface Server {
   /** 저장 뒤 서버 `varianceOnly` 가 돌려줄 줄 — 조정할 차이가 남은 줄. */
   remaining: number[];
   puts: { lines: { inventoryCountLineId: number; countedQty: number }[] }[];
+  /** 잔액이 상한에 걸려 다 오지 않는다 — 첫 쪽에 다른 LOT 만 오고 총계는 더 크다. */
+  balancesTruncated?: boolean;
+  /** 잔액 조회가 받아 간 쪽 번호. */
+  balancePages?: number[];
 }
 
 const lines = Object.values(LINE).map((inventoryCountLineId, index) =>
@@ -136,8 +140,20 @@ const routesOf = (server: Server): StubRoute[] => [
   {
     /* 창고 위치별 잔액 — 반영된 조정이 걸린 줄의 지금 재고는 9(장부 10에서 움직였다). 소유가 갈린 두 줄을 더한다. */
     match: (request) => request.method === 'GET' && pathOf(request) === '/inventory/balances',
-    respond: () =>
-      jsonResponse(
+    respond: (request) => {
+      server.balancePages?.push(Number(new URL(request.url).searchParams.get('page')));
+
+      return server.balancesTruncated === true
+        ? jsonResponse({
+            items:
+              new URL(request.url).searchParams.get('page') === '1'
+                ? [{ groupBy: 'LOCATION', warehouseId: 9101, locationId: LOC, itemId: ITEM, lotId: 9999,
+                    ownershipTypeCode: 'OWN', onHandQty: 1, reservedQty: 0, pickedQty: 0, blockedQty: 0,
+                    availableQty: 1, uomId: 9501 }]
+                : [],
+            page: { page: Number(new URL(request.url).searchParams.get('page')), size: 200, total: 6000 },
+          })
+        : jsonResponse(
         listBody(
           [6, 3].map((onHandQty) => ({
             groupBy: 'LOCATION',
@@ -154,7 +170,8 @@ const routesOf = (server: Server): StubRoute[] => [
             uomId: 9501,
           })),
         ),
-      ),
+      );
+    },
   },
   { match: (request) => request.method === 'GET', respond: () => jsonResponse(listBody([])) },
 ];
@@ -316,6 +333,23 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     const sent = server.puts[0]?.lines.find((line) => line.inventoryCountLineId === LINE.posted);
     expect(sent).toMatchObject({ countedQty: 7 });
     expect(sent).not.toHaveProperty('systemQty');
+  });
+
+  it('잔액을 다 받지 못해 그 자리가 없으면 0 이 아니라 저장된 장부를 보인다', async () => {
+    const server: Server = { remaining: [], puts: [], balancesTruncated: true, balancePages: [] };
+    renderInput(server);
+
+    await waitForHolds();
+    /* 둘째 쪽이 비어 받기를 멈춘 뒤(다 받지 못함)에도 저장된 장부 그대로다. */
+    await waitFor(() => {
+      expect(server.balancePages).toContain(2);
+    });
+    const postedRow = (): HTMLElement =>
+      screen.getAllByRole('row').find((row) => row.textContent?.includes('LOT-3')) as HTMLElement;
+    await waitFor(() => {
+      expect(postedRow()).toHaveTextContent('10 EA');
+    });
+    expect(postedRow()).toHaveTextContent('-2 EA');
   });
 
   it.each([
