@@ -131,6 +131,7 @@ import {
 import type { CompareLabels } from './version-compare';
 import { VersionCompareDialog } from './version-compare-dialog';
 import { useVersionDrawingDraft, VersionDrawings } from './version-drawings';
+import { useVersionFileDraft, useVersionFiles, VersionFiles } from './version-files';
 import { VersionHistoryTable } from './version-history-table';
 import { VersionBar } from './version-bar';
 import { GUIDE_TEXT_MAX, VersionGuideRow, VersionSettingRow } from './version-setting-row';
@@ -582,6 +583,9 @@ export const InspectionStandardScreen = () => {
   const versionDrawings = useInspectionDrawings(selectedVersionId);
   /* 도면 탭의 저장 전 변경(#227) — 확정 · 신규 버전 발행을 막는 「저장하지 않은 변경」에 들어간다. */
   const drawingDraft = useVersionDrawingDraft(selectedVersionId, versionDrawings);
+  /* 버전 원본 파일(사용자 결정 2026-12-07 · 서버 #1268) — 도면처럼 [임시 저장]이 함께 보낸다. */
+  const versionFiles = useVersionFiles(selectedVersionId);
+  const fileDraft = useVersionFileDraft(selectedVersionId, versionFiles);
 
   /**
    * 버전 등록 폼의 값. null이면 폼이 닫혀 있다.
@@ -937,6 +941,7 @@ export const InspectionStandardScreen = () => {
     guideWrite.reset();
     setItemDraftState(null);
     drawingDraft.reset();
+    fileDraft.reset();
     setIsEditing(false);
     setExitAfterSave(false);
     setShowItemErrors(false);
@@ -1024,22 +1029,25 @@ export const InspectionStandardScreen = () => {
     setExitAfterSave(true);
     const itemsDirty = isItemsDirty;
     const drawingsDirty = drawingDraft.isDirty;
+    const filesDirty = fileDraft.isDirty;
     const drafts = itemDrafts;
     /*
      * 운영 조건의 기준 단위 값(검사 수준 · 기본 생략)은 기준 수정 요청으로 — 버전 · 항목과 다른 자원이라 따로 보낸다(사용자 결정
      * 2026-12-07 「운영 조건 수정 단추 제거」). 다른 저장이 이어지면 알림은 그쪽 하나로.
      */
     if (isPlanDirty || isLevelDirty) {
-      planSaveSilent.current = isVersionDirty || guideDraft !== null || itemsDirty || drawingsDirty;
+      planSaveSilent.current =
+        isVersionDirty || guideDraft !== null || itemsDirty || drawingsDirty || filesDirty;
       handleSavePlan();
     }
     saveVersionThen(
       () => {
         if (itemsDirty) itemsWrite.write(drafts);
         if (drawingsDirty) void drawingDraft.save();
+        if (filesDirty) void fileDraft.save();
       },
-      /* 항목 · 도면 저장이 이어지면 그쪽 알림 하나만 낸다. */
-      !itemsDirty && !drawingsDirty,
+      /* 항목 · 도면 · 첨부 파일 저장이 이어지면 그쪽 알림 하나만 낸다. */
+      !itemsDirty && !drawingsDirty && !filesDirty,
     );
   };
 
@@ -1048,10 +1056,15 @@ export const InspectionStandardScreen = () => {
     guideDraft !== null ||
     isItemsDirty ||
     drawingDraft.isDirty ||
+    fileDraft.isDirty ||
     isPlanDirty ||
     isLevelDirty;
   const isEditSaving =
-    guideWrite.isSaving || itemsWrite.isSaving || drawingDraft.isSaving || planWrite.isSaving;
+    guideWrite.isSaving ||
+    itemsWrite.isSaving ||
+    drawingDraft.isSaving ||
+    fileDraft.isSaving ||
+    planWrite.isSaving;
   const hasEditError =
     planWrite.error !== null ||
     Object.keys(planWrite.fieldErrors).length > 0 ||
@@ -1059,7 +1072,8 @@ export const InspectionStandardScreen = () => {
     guideWrite.error !== null ||
     Object.keys(guideWrite.fieldErrors).length > 0 ||
     itemsWrite.error !== null ||
-    drawingDraft.error !== null;
+    drawingDraft.error !== null ||
+    fileDraft.error !== null;
   /* 임시 저장이 다 끝나면(바뀐 것이 없고 보내는 중도 아니면) 수정 모드를 닫는다. 실패하면 남아서 고친다. */
   useEffect(() => {
     if (!exitAfterSave) return;
@@ -1491,7 +1505,12 @@ export const InspectionStandardScreen = () => {
    */
   /* 담아 둔 지시문은 「확정」이 저장하고 확정한다 — 확정을 막는 저장 전 편집에서는 뺀다. */
   const isDirtyExceptGuide =
-    isPlanDirty || isLevelDirty || isVersionDirty || isItemsDirty || drawingDraft.isDirty;
+    isPlanDirty ||
+    isLevelDirty ||
+    isVersionDirty ||
+    isItemsDirty ||
+    drawingDraft.isDirty ||
+    fileDraft.isDirty;
   const isAnythingDirty = isDirtyExceptGuide || guideDraft !== null;
 
   /* 작성중 버전이 이미 있으면 새로 발행하지 않는다 — 서버는 막지 않아 화면이 먼저 막는다(사용자 지시 · #196). */
@@ -1604,6 +1623,7 @@ export const InspectionStandardScreen = () => {
     ).length;
     if (guideDraft !== null) count += 1;
     if (drawingDraft.isDirty) count += 1;
+    if (fileDraft.isDirty) count += 1;
     if (isPlanDirty) count += 1;
     if (isLevelDirty) count += 1;
     return count === 0 && isEditDirty ? 1 : count;
@@ -2315,6 +2335,15 @@ export const InspectionStandardScreen = () => {
                 }
               : {})}
           />
+          {/* 근거 원본 파일 — 검사 지시문 아래(사용자 결정 2026-12-07, 조회 줄 엑셀 올리기 대신). */}
+          {selectedVersionId !== null && (
+            <VersionFiles
+              key={selectedVersionId}
+              files={versionFiles}
+              draft={fileDraft}
+              isEditable={isEditable}
+            />
+          )}
         </div>
       </section>
     );
@@ -2341,6 +2370,7 @@ export const InspectionStandardScreen = () => {
     setGuideDraft(null);
     setItemDraftState((prev) => (prev === null ? prev : { ...prev, drafts: prev.baseline }));
     drawingDraft.reset();
+    fileDraft.reset();
     setShowItemErrors(false);
     setExitAfterSave(false);
     /* 운영 조건의 검사 수준 · 기본 생략 · RoHS 도 버린다. */

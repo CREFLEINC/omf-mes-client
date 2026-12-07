@@ -2559,7 +2559,7 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
 
   /* 「버전별 설정」은 접고 펴지 않는다 — 검사 항목 · 지시문 · 도면이 늘 보인다(사용자 지시 · omf-all-around#258). */
   /* 도면은 폭을 꽉 채워 항목 바로 아래, 지시문은 맨 아래(사용자 결정 2026-12-07 시안 B). */
-  it('버전별 설정은 검사 항목 · 검사 도면 · 검사 지시문 순서로 늘 보인다', async () => {
+  it('버전별 설정은 검사 항목 · 검사 도면 · 검사 지시문 · 첨부 파일 순서로 늘 보인다', async () => {
     renderSelectedVersion([]);
 
     await awaitVersionForm();
@@ -2568,7 +2568,7 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
       Array.from(document.querySelectorAll('.inspection-standard-setting-title')).map(
         (title) => title.textContent,
       ),
-    ).toEqual(['검사 항목', '검사 도면', '검사 지시문']);
+    ).toEqual(['검사 항목', '검사 도면', '검사 지시문', '첨부 파일']);
   });
 
   /* 쓸 수 없는 단추는 두지 않는다(사용자 지시 · #208) — 버전이 하나면 버전 비교가 서지 않는다. */
