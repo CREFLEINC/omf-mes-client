@@ -185,7 +185,7 @@ export const CountInputTable = ({
                 : undefined
           }
         >
-          {withUom(variance, row)}
+          {withUom(variance > 0 ? `+${String(variance)}` : variance, row)}
         </span>
       );
     }),

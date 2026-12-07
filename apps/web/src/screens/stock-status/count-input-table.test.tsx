@@ -178,7 +178,7 @@ describe('CountInputTable — 차이를 입력하는 대로 보인다(omf-all-ar
       1: { countedQty: '27', varianceReason: '' },
     });
 
-    expect(varianceCell()).toHaveTextContent('2 KG');
+    expect(varianceCell()).toHaveTextContent('+2 KG');
     expect(varianceCell().querySelector('.stock-status-count-variance-plus')).not.toBeNull();
     expect(varianceCell().querySelector('.stock-status-count-variance-minus')).toBeNull();
   });
@@ -190,6 +190,7 @@ describe('CountInputTable — 차이를 입력하는 대로 보인다(omf-all-ar
       { savedLineIds: new Set([1]) },
     );
 
+    expect(varianceCell()).toHaveTextContent('+5 KG');
     expect(varianceCell().querySelector('.stock-status-count-variance-plus')).not.toBeNull();
   });
 

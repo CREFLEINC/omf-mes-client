@@ -19026,7 +19026,7 @@ dialog.layout-editor-dialog {
 }
 
 .stock-status-count-variance-plus {
-  color: var(--primary-text);
+  color: var(--semantic-info);
   font-weight: 700;
 }
 
