@@ -113,6 +113,13 @@
   min-width: 0;
 }
 
+/* 줄 종류 옆에 「수량 변경」(omf-all-around#458)을 나란히. */
+.giq-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 .giq-lotno {
   display: block;
   font-weight: 700;

@@ -710,11 +710,13 @@ const SplitTable = ({
                 </td>
                 <td className="fit giq-lotcol">
                   <span className="giq-kind">
-                    <PuChip tone={isRemainingParent(lot) ? 'warn' : 'info'}>
-                      {isRemainingParent(lot) ? t.table.kindRemaining : t.table.kindSplit}
-                    </PuChip>
+                    <span className="giq-chips">
+                      <PuChip tone={isRemainingParent(lot) ? 'warn' : 'info'}>
+                        {isRemainingParent(lot) ? t.table.kindRemaining : t.table.kindSplit}
+                      </PuChip>
+                      {lot.labelQtyChanged ? <PuChip tone="warn">{t.table.qtyChanged}</PuChip> : null}
+                    </span>
                     <LotNoText className="pu-mono giq-lotno" lotNo={lot.lotNo} />
-                    {lot.labelQtyChanged ? <PuChip tone="warn">{t.table.qtyChanged}</PuChip> : null}
                   </span>
                 </td>
                 <td className="fit giq-lotcol">
