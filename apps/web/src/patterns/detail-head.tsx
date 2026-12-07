@@ -14,7 +14,8 @@ import type { CSSProperties, ReactNode } from 'react';
  */
 export interface DetailHeadCell {
   key: string;
-  label: string;
+  /** 이름표 — 보통 글자, 이름 옆 ⓘ 처럼 덧붙일 것이 있으면 요소. */
+  label: ReactNode;
   value: ReactNode;
   size?: 'wide' | 'row';
   /** 품목코드처럼 목록의 코드 칸과 같이 굵게. 식별 번호(LOT · 의뢰 번호)는 굵게 하지 않는다. */

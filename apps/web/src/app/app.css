@@ -7559,59 +7559,16 @@ dialog.routing-history-dialog {
   }
 }
 
-/* 고른 LOT 상자 — 위에 LOT 번호 · 상태 칩, 구분선 아래 품목 · 최근 변경 · 변경 사유 세 칸. */
+/* 고른 LOT — 격자 표(patterns/detail-head)를 감싸는 묶음. 회색 상자는 걷었다(사용자 지시 2026-12-08). */
 .lot-status-transition-lot-box {
   display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container);
-}
-
-.lot-status-transition-lot-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-width: 0;
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--outline-variant);
-}
-
-.lot-status-transition-lot-id {
-  display: grid;
-  gap: var(--space-2);
   min-width: 0;
 }
 
+/* 격자 표 안 LOT 번호 — 다른 값과 같은 글자(식별 번호는 키우거나 굵게 하지 않는다), 길면 꺾는다. */
 .lot-status-transition-lot-no {
-  color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
-  overflow-wrap: anywhere;
-}
-
-/* 칸은 글 폭만큼 왼쪽부터 흐르고 넘치면 다음 줄로 — 고정 3열의 빈 칸 · 큰 빈 공간을 없앤다(사용자 지시 2026-11-24). */
-.lot-status-transition-lot-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-7);
   min-width: 0;
-  margin: 0;
-}
-
-.lot-status-transition-lot-facts dd {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  margin: 0;
-  color: var(--on-surface);
   overflow-wrap: anywhere;
-}
-
-.lot-status-transition-item-name {
-  color: var(--on-surface-variant);
 }
 
 /* 변경할 상태 · 해제할 보류 · 입력 칸을 위아래로. */
@@ -35907,6 +35864,16 @@ dialog.layout-editor-dialog .layout-editor-body {
   align-items: center;
   gap: var(--space-2);
   margin-inline-start: auto;
+}
+
+/*
+ * 물류 전표 조회·취소 상세 — 머리 격자 표 다음에 구획(취소 요청 · 승인 진행 · 취소 실행 · 처리 경과 · 후속 문서)이 제목 줄과 표로
+ * 이어진다(검사 조회·판정 상세와 같은 짜임, 사용자 지시 2026-12-08).
+ */
+.document-progress-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
 }
 
 /* 첨부 파일 구획 — 제목 줄과 표 사이 간격을 다른 구획과 같게. */

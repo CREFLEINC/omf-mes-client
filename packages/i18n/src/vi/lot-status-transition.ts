@@ -58,6 +58,7 @@ export const lotStatusTransition: Translated<typeof ko.lotStatusTransition> = {
     title: 'Thay đổi trạng thái LOT',
     identity: 'Định danh LOT đã chọn',
     lotNo: 'Số LOT',
+    status: 'Trạng thái',
     itemCode: 'Mã mặt hàng',
     itemName: 'Tên mặt hàng',
     latestTransition: 'Thay đổi trạng thái gần nhất',

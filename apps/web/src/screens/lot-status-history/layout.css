@@ -20,3 +20,13 @@
 .lot-status-split > .lot-status-pane:has(> .lot-status-refresh-foot) > .page-nav.page-nav {
   margin-top: auto;
 }
+
+/*
+ * LOT 상태 이력 목록 — 줄마다 한 줄(사용자 지시 2026-12-08 「두 줄 이상 안 됨」). 처리 일시 · 상태 변경 · 처리자 · 사유는 꺾지 않고,
+ * 칸이 모자라면 말줄임한다. LOT 번호는 번호만 말줄임하고 유형 라벨은 남긴다(말풍선으로 전체 번호).
+ */
+.lot-status-history-pane .lot-status-table td {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

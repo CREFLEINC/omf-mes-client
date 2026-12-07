@@ -338,18 +338,18 @@ describe('Lot Status 전이 후보', () => {
 
     const card = screen.getByRole('region', { name: 'LOT 상태 변경' });
     /*
-     * 시안 카드(사용자 2026-11-02) — 제목 · LOT 유형, LOT 상자(번호 · 상태 칩 / 품목 · 최근 변경 · 변경 사유),
-     * 아래 「현재 상태」 줄과 변경할 상태.
+     * 시안 카드(사용자 2026-11-02) — 제목, 고른 LOT 격자 표(LOT 번호 · 상태 / 품목 · 최근 변경 · 변경 사유 — 2026-12-08 표로),
+     * 아래 변경할 상태.
      */
     expect(within(card).getByRole('heading', { level: 2, name: 'LOT 상태 변경' })).toBeVisible();
-    const box = within(card).getByRole('group', { name: '선택 LOT 식별' });
+    const box = within(card).getByLabelText('선택 LOT 식별');
     expect(within(box).getByText('SYN-LOT-ALPHA')).toBeVisible();
     expect(within(box).getByText('정상')).toBeVisible();
     expect(
       within(box)
         .getAllByRole('term')
         .map((node) => node.textContent),
-    ).toEqual(['품목코드', '품목명', '최근 변경', '변경 사유']);
+    ).toEqual(['LOT 번호', '상태', '품목코드', '품목명', '최근 변경', '변경 사유']);
     /* 품목은 품목코드 · 품목명 두 칸(품목 표기 분리) · 최근 전이는 공장 시각(UTC+7) — omf-all-around#20 */
     expect([
       valueOf(box, '품목코드'),

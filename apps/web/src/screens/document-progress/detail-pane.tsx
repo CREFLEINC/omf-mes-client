@@ -2,6 +2,7 @@ import { Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { documentTypeName } from './document-types';
 import type { CodeNameOf } from './queries';
 import { judgeScreenOpen, type ScreenRouteTable } from './screen-routes';
@@ -43,7 +44,11 @@ export const DetailPane = ({
   const { progress } = detail;
   const openState = judgeScreenOpen(detail.screenId ?? '', routes);
 
-  const facts: { key: string; label: string; value: string }[] = [
+  /*
+   * 머리 격자 표 — 검사 조회·판정 상세와 같은 짜임(`patterns/detail-head`, 사용자 지시 2026-12-08 「상세 정보를 표로」).
+   * 세 짝 폭: 유형 · 번호 · 일자 / 세부구분 · 상태 · 계획 / 처리 · 잔여, 두 짝 폭은 둘씩 네 줄.
+   */
+  const cells: DetailHeadCell[] = [
     {
       key: 'documentType',
       label: t.fields.documentType,
@@ -67,39 +72,29 @@ export const DetailPane = ({
   ];
 
   return (
-    <>
-      {/*
-       * 머리 = 사실 칸(이름 위 · 값 아래) — 공급사 반품 · 재고조정 이력 상세와 같은 짜임(#360). 단추는 그 아래 줄에 선다.
-       */}
+    <div className="document-progress-detail">
       <div role="group" aria-label={t.detail.summary(progress.documentNo)}>
-        <dl className="filter-bar">
-          {facts.map((fact) => (
-            <div className="field-cell" key={fact.key}>
-              <dt className="field-label">{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-        {openState.kind === 'open' ? (
-          <div className="filter-actions">
-            <Button
-              variant="outlined"
-              size="sm"
-              onClick={() => {
-                onOpen(openState.path);
-              }}
-            >
-              {t.actions.openDocument}
-            </Button>
-          </div>
-        ) : null}
+        <DetailHead label={t.detail.summary(progress.documentNo)} cells={cells} />
       </div>
+      {openState.kind === 'open' ? (
+        <div className="filter-actions">
+          <Button
+            variant="outlined"
+            size="sm"
+            onClick={() => {
+              onOpen(openState.path);
+            }}
+          >
+            {t.actions.openDocument}
+          </Button>
+        </div>
+      ) : null}
 
       {children}
 
       <StepsPane steps={detail.steps} stepName={statusName} />
 
       <SuccessorsPane successors={detail.successors} routes={routes} onOpen={onOpen} />
-    </>
+    </div>
   );
 };

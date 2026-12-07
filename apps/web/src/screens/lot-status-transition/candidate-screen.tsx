@@ -57,6 +57,7 @@ import {
 } from './period';
 import { LotStatusTransitionPreparation } from './transition-preparation';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import { DetailHead } from '../../patterns/detail-head';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 
 type LotStatusCandidateQuery = NonNullable<
@@ -627,48 +628,59 @@ export const LotStatusTransitionCandidateScreen = () => {
               <div
                 className={`lot-status-transition-body${layout.orientation === 'column' ? ' is-wide' : ''}`}
               >
-                <div
-                  className="lot-status-transition-lot-box"
-                  role="group"
-                  aria-label={tSelected.identity}
-                >
-                  <div className="lot-status-transition-lot-head">
-                    <div className="lot-status-transition-lot-id">
-                      <span className="field-label">{tSelected.lotNo}</span>
-                      {/* LOT 유형 라벨 — 번호 왼쪽(목록 · LOT 현황과 같다 · 사용자 2026-11-02). */}
-                      <span className="lot-no-with-type">
-                        {selected.lotTypeCode !== undefined && (
-                          <Chip variant="status" status="info" size="sm">
-                            {lotTypeLabel(selected.lotTypeCode)}
-                          </Chip>
-                        )}
-                        <strong className="lot-status-transition-lot-no">{selected.lotNo}</strong>
-                      </span>
-                    </div>
-                    {currentStatusChip}
-                  </div>
-                  <dl className="lot-status-transition-lot-facts">
-                    {(
-                      [
-                        /* 품목은 품목코드 · 품목명 두 칸(품목 표기 분리 · 표와 같다). */
-                        [tSelected.itemCode, itemParts(selected.itemId).code],
-                        [tSelected.itemName, itemParts(selected.itemId).name],
-                        [tSelected.latestTransition, formatDateTime(selected.latestTransitionAt)],
-                        [
-                          tSelected.latestReason,
+                {/*
+                 * 고른 LOT — 검사 조회·판정 상세와 같은 격자 표(사용자 지시 2026-12-08 「세부 정보를 표로」). LOT 번호(유형 라벨) ·
+                 * 상태 / 품목코드 · 품목명 / 최근 변경 · 변경 사유.
+                 */}
+                <div className="lot-status-transition-lot-box">
+                  <DetailHead
+                    label={tSelected.identity}
+                    cells={[
+                      {
+                        key: 'lotNo',
+                        label: tSelected.lotNo,
+                        size: 'wide',
+                        value: (
+                          /* LOT 유형 라벨 — 번호 왼쪽(목록 · LOT 현황과 같다 · 사용자 2026-11-02). */
+                          <span className="lot-no-with-type">
+                            {selected.lotTypeCode !== undefined && (
+                              <Chip variant="status" status="info" size="sm">
+                                {lotTypeLabel(selected.lotTypeCode)}
+                              </Chip>
+                            )}
+                            <span className="lot-status-transition-lot-no">{selected.lotNo}</span>
+                          </span>
+                        ),
+                      },
+                      { key: 'status', label: tSelected.status, value: currentStatusChip },
+                      {
+                        key: 'itemCode',
+                        label: tSelected.itemCode,
+                        value: itemParts(selected.itemId).code,
+                        code: true,
+                      },
+                      {
+                        key: 'itemName',
+                        label: tSelected.itemName,
+                        value: itemParts(selected.itemId).name,
+                        size: 'wide',
+                      },
+                      {
+                        key: 'latestTransition',
+                        label: tSelected.latestTransition,
+                        value: formatDateTime(selected.latestTransitionAt),
+                      },
+                      {
+                        key: 'latestReason',
+                        label: tSelected.latestReason,
+                        value:
                           selected.latestReasonCode === null ||
                           selected.latestReasonCode === undefined
                             ? emptyValue
                             : reasonLabel(selected.latestReasonCode),
-                        ],
-                      ] as const
-                    ).map(([label, value]) => (
-                      <div className="field-cell" key={label}>
-                        <dt className="field-label">{label}</dt>
-                        <dd>{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                      },
+                    ]}
+                  />
                 </div>
                 {(confirmationPinned || !candidates.isFetching) && (
                   <LotStatusTransitionPreparation
