@@ -156,6 +156,7 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     racksPerZone: 'Số kệ mỗi khu',
     levelsPerRack: 'Số tầng mỗi kệ',
     cellsPerLevel: 'Số ô mỗi tầng',
+    rackHint: 'Nhập 0 thì chỉ thêm khu, không có kệ.',
     levelHint: 'Nhập 0 thì chỉ thêm kệ, không có tầng · ô.',
     cellHint: 'Nhập 0 thì chỉ thêm tới tầng, không có ô.',
     pickZones: 'Khu sẽ thêm kệ',
