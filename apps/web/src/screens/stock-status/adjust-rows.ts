@@ -122,8 +122,15 @@ export const stepAdjustQty = (raw: string, delta: 1 | -1): string => {
   return next > 0 ? `+${String(next)}` : String(next);
 };
 
-/** 예약 + 피킹 + 보류 — 다른 일에 잡혀 있어 조정으로 없앨 수 없는 수량(명세 3-3). */
-export const protectedQtyOf = (row: AdjustRow): number => row.reserved + row.picked + row.blocked;
+/**
+ * 예약 + 피킹 + 보류 — 다른 일에 잡혀 있어 조정으로 없앨 수 없는 수량(명세 3-3).
+ *
+ * 실사 차이 줄은 보류를 빼고 예약 + 피킹만 본다(사용자 결정 · omf-all-around#451) — 센 수량이 사실이라 보류(IQC 대기 등)된
+ * LOT 도 줄인다. 화면의 「보류」는 LOT 보류 · 불량 상태에서 파생한 값이라 서버 전기 검사(잔액 행의 예약 · 피킹 · 묶음)가 막지
+ * 않는다. 예약 · 피킹은 서버(DB 검사)도 막으므로 실사 줄도 그대로 막는다.
+ */
+export const protectedQtyOf = (row: AdjustRow): number =>
+  row.reserved + row.picked + (row.countLineId === null ? row.blocked : 0);
 
 export interface RowCheck {
   /** 전표에 넣을 수량. 빈칸 · 0 · 못 읽은 값이면 `null` */

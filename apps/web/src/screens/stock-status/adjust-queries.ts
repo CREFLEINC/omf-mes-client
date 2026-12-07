@@ -29,6 +29,8 @@ type PostRequest = components['schemas']['PostRequest'];
 export const ADJUST_BALANCE_LIMIT = 200;
 
 export const adjustKeys = {
+  /** 창의 조회 전부의 앞머리 — 조정 · 실사 저장 뒤 한꺼번에 다시 읽는다. */
+  all: ['stock-status-adjust'] as const,
   balances: (query: AdjustBalanceQuery) => ['stock-status-adjust', 'balances', query] as const,
   openCount: (warehouseId: number) => ['stock-status-adjust', 'open-count', warehouseId] as const,
   location: (locationId: number) => ['stock-status-adjust', 'location', locationId] as const,
@@ -220,7 +222,7 @@ export const useAdjustAndFollow = (options: {
       stockAdjustKeys.history,
       balanceKeys.all,
       transactionKeys.listAll,
-      ['stock-status-adjust'],
+      adjustKeys.all,
     ],
     /* 창에서 사용자가 고칠 칸은 사유 하나다 — 나머지 오류는 배너로 올린다. */
     knownFields: ['reasonCode'],

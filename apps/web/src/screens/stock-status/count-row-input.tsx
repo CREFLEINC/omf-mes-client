@@ -18,21 +18,25 @@ import {
   hasEditedLine,
   hasForeignChange,
   inputBlockReason,
+  toCurrentBooks,
   toInputRows,
   withPrefillDrafts,
   type CountLine,
+  type CurrentBooks,
 } from './count-lines';
 import {
   useCountLineSet,
   useCountLocationSave,
-  useLockedCountLineIds,
   useLotNumbers,
+  usePostedCountLines,
+  useRemainingVarianceCheck,
   useUomScales,
   type LocationSaveResult,
 } from './count-queries';
 import { DetailBlock } from './detail-block';
 import { LoadErrorBanner } from './load-error-banner';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
+import { useAllBalancesWithTruncation } from './queries';
 import type { StockCountState } from './use-stock-count';
 
 const t = messages.stocktaking;
@@ -72,7 +76,39 @@ export interface CountRowInputProps {
   state: StockCountState;
   /** 현황 관리 권한(W-01-07)이 없으면 센 값만 보이고 저장하지 않는다(QA B4). */
   isReadOnly?: boolean;
+  /**
+   * 반영된 조정이 걸렸던 줄을 다시 세어 저장했는데 조정할 차이가 남았다 — 실사 정보 [재고 조정]과 같은 창을 연다
+   * (omf-all-around#451). 반영 · 상신은 그 창에서 사람이 누른다.
+   */
+  onRemainingVariance?: () => void;
 }
+
+const EMPTY_BOOKS: CurrentBooks = new Map();
+
+/**
+ * 잠기지 않은 실사 줄의 지금 재고(실사 줄 번호 → 수량 · omf-all-around#451). 서버는 고쳐 보낸 줄의 장부를 지금 재고로 다시
+ * 읽어 차이 · 사유를 가르므로(#411) 화면도 고친 줄은 이 값으로 가른다(`judgedBookOf`). 반영된 조정이 걸린 줄은 고치기 전에도
+ * 이 값을 장부로 보인다. 창고의 위치별 잔액을 한 번에 읽어(재고 목록과 같은 조회 · 캐시) (위치 · 품목 · LOT · 단위)로 더한다.
+ * 블라인드면 부르지 않는다(`undefined` — 저장된 장부로 가른다). 읽는 중이면 빈 표(아직 모른다).
+ */
+const useCurrentLineBooks = (
+  inventoryCountId: number,
+  state: StockCountState,
+  lines: readonly CountLine[],
+  isBlind: boolean,
+): CurrentBooks | undefined => {
+  const detail = state.column.countId === inventoryCountId ? state.column.detail : undefined;
+  const warehouseId = detail?.count.warehouseId ?? 0;
+  const balances = useAllBalancesWithTruncation(
+    { warehouseId, groupBy: 'LOCATION' },
+    { enabled: !isBlind && detail !== undefined && lines.length > 0 },
+  );
+
+  if (isBlind) return undefined;
+  if (balances.data === undefined || lines.length === 0) return EMPTY_BOOKS;
+
+  return toCurrentBooks(lines, balances.data);
+};
 
 /**
  * 정보 탭(재고 정보 · LOT 정보)의 「실사 입력」 구획(omf-all-around#393 · 사용자 지시 2026-12-03) — 고른 줄의 실사 줄만 보이고
@@ -87,6 +123,7 @@ export const CountRowInput = ({
   knownLotNames,
   state,
   isReadOnly = false,
+  onRemainingVariance,
 }: CountRowInputProps) => {
   const toast = useToast();
   const idRoot = useId();
@@ -118,8 +155,30 @@ export const CountRowInput = ({
     ...matchedLines.filter((line) => !isFocusLine(line)),
   ];
 
-  const locked = useLockedCountLineIds(inventoryCountId);
-  const lockedIds = locked.data ?? EMPTY_LOCKED;
+  /* 잠김은 서버 판정(`adjustmentLockCode`)만 쓴다 — 결재 상세를 따로 읽지 않는다(상신자 · 승인자가 아니면 못 읽는다). */
+  const lockedIds: ReadonlySet<number> = new Set(
+    loadedLines.filter((line) => line.adjustmentLockCode !== null).map((line) => line.inventoryCountLineId),
+  );
+  const approvedIds: ReadonlySet<number> = new Set(
+    loadedLines
+      .filter((line) => line.adjustmentLockCode === 'APPROVED_NOT_POSTED')
+      .map((line) => line.inventoryCountLineId),
+  );
+  const posted = usePostedCountLines(inventoryCountId);
+  const releasedIds: ReadonlySet<number> = new Set(
+    [...(posted.data ?? EMPTY_LOCKED)].filter((lineId) => !lockedIds.has(lineId)),
+  );
+  const hasRemainingVariance = useRemainingVarianceCheck(inventoryCountId);
+  const currentBooks = useCurrentLineBooks(
+    inventoryCountId,
+    state,
+    loadedLines.filter((line) => !lockedIds.has(line.inventoryCountLineId)),
+    isBlind,
+  );
+  /* 고치기 전에도 지금 재고를 장부로 보이는 줄 — 반영된 조정이 걸린 줄(다시 세면 장부가 지금 재고가 된다). */
+  const releasedBooks = new Map(
+    [...(currentBooks ?? EMPTY_BOOKS)].filter(([lineId]) => releasedIds.has(lineId)),
+  );
 
   /*
    * 고른 줄 밖의 이 실사의 다른 줄(사용자 결정 · omf-all-around#405) — 같은 자리에서 마저 세어 마감이 막힌 「실사하지 않은 항목」을
@@ -136,7 +195,7 @@ export const CountRowInput = ({
 
   /*
    * 저장한 줄은 글자로 보인다 — [수정]을 누르면 이 입력의 저장한 줄이 다시 입력칸이 된다(저장된 값을 채워 둔다). 저장하면 다시
-   * 글자로 돌아간다(사용자 결정 · omf-all-around#405). 조정에 쓰여 잠긴 줄은 종전대로 잠근 칸으로 둔다.
+   * 글자로 돌아간다(사용자 결정 · omf-all-around#405). 결재 중 · 승인된 조정이 걸린 줄은 종전대로 잠근 칸으로 둔다(omf-all-around#451).
    */
   const [isEditingSaved, setEditingSaved] = useState(false);
   const savedLines = shownLines.filter(
@@ -162,6 +221,7 @@ export const CountRowInput = ({
     lockedLineIds: lockedIds,
     uomOf: uomScales,
     prefillBook: !isReadOnly,
+    currentBooks,
   });
   const save = useCountLocationSave(inventoryCountId);
   const blockReason =
@@ -199,6 +259,8 @@ export const CountRowInput = ({
       drafts: sending.drafts,
       isBlind,
       starts: sending.starts,
+      currentBooks,
+      warehouseId: state.column.countId === inventoryCountId ? state.column.detail?.count.warehouseId : undefined,
     });
 
     state.clearDrafts(outcome.savedLineIds);
@@ -207,6 +269,12 @@ export const CountRowInput = ({
     if (outcome.results.every((result) => result.ok)) {
       toast.show({ variant: 'success', description: ts.savedToast });
       setEditingSaved(false);
+    }
+
+    const recounted = outcome.savedLineIds.filter((lineId) => releasedIds.has(lineId));
+
+    if (onRemainingVariance !== undefined && (await hasRemainingVariance(recounted))) {
+      onRemainingVariance();
     }
   };
 
@@ -309,7 +377,6 @@ export const CountRowInput = ({
               {t.reasons.linesTruncated}
             </p>
           )}
-          {locked.isError && <p className="field-note">{ts.lockedFailed}</p>}
           {shownLines.length > 0 && (
             <CountInputTable
               rows={allRows}
@@ -319,6 +386,8 @@ export const CountRowInput = ({
               isReadOnly={isReadOnly}
               isLocked={save.isSaving}
               savedLineIds={savedLineIds}
+              approvedLineIds={approvedIds}
+              currentBooks={releasedBooks}
               itemLabelOf={itemLabelOf}
               locationLabelOf={locationLabelOf}
               lotLabelOf={lotLabelOf}

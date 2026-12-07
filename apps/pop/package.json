@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
-    "dist": "POP_RELEASE=1 pnpm build && electron-builder --win --publish never",
+    "dist": "POP_RELEASE=1 pnpm build && POP_BUILD_DATE=${POP_BUILD_DATE:-$(date +%y%m%d)} electron-builder --win --publish never",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
@@ -50,7 +50,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "include": "build/installer.nsh"
+      "include": "build/installer.nsh",
+      "artifactName": "OMF-MES-POP-v${version}-${env.POP_BUILD_DATE}.${ext}"
     }
   }
 }

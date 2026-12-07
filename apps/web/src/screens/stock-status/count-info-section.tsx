@@ -10,7 +10,7 @@ import { toCountClose } from '../stocktaking/close-request';
 import { codeNameOf, useStocktakingCodeLists } from '../stocktaking/code-options';
 import { useInventoryCountClose } from '../stocktaking/queries';
 import type { CountDetailView } from '../stocktaking/types';
-import { useCountStatusNames } from './count-queries';
+import { useAdjustableVariance, useCountStatusNames } from './count-queries';
 import { InfoTable } from './detail-block';
 
 const t = messages.stocktaking;
@@ -57,6 +57,13 @@ export interface CountInfoSectionProps {
 }
 
 /**
+ * 「실사 정보」 제목 줄에 실사의 [재고 조정]이 서는가(단추를 내는 쪽 · 권한 있는 정보 탭) — 조정할 차이가 남은 진행 중 실사.
+ * 실사하지 않은 항목이 남았으면 단추 줄 자체를 내지 않는다. 화면은 이때 줄의 [재고 조정]을 감춘다(하나만 · omf-all-around#451).
+ */
+export const showsCountAdjust = (detail: CountDetailView, isActive: boolean): boolean =>
+  isActive && detail.summary.closeBlockedReasonCode === 'VARIANCE_UNADJUSTED';
+
+/**
  * 「실사 정보」 — 실사번호 · 창고 · 실사 유형 · 상태 · 계획일 · 블라인드(omf-all-around#393).
  * 정보 탭에서는 제목 줄에 마감이 막힌 까닭 · [재고 조정] · [마감], 실사 이력에서는 조회만(사용자 지시 2026-12-03).
  *
@@ -97,10 +104,15 @@ const CountInfoSectionBody = ({
   const canClose =
     isActive &&
     (summary.closable ?? closeBlockReason({ summary, hasClosedInSession: false }) === null);
-  const canAdjust =
-    isActive &&
-    (reasonCode === 'VARIANCE_UNADJUSTED' ||
-      (reasonCode === 'COUNT_REMAINING' && summary.varianceCount > 0));
+  /*
+   * 단추 줄은 실사하지 않은 항목이 없을 때만 선다. 그 안의 [재고 조정]은 조정할 차이가 남았고, 그 차이에 지금 새로 담을 줄이 있을
+   * 때만 — 창이 싣는 목록과 같은 판정이다(결재 중 전표만 남았으면 빈 창이라 내지 않는다 · omf-all-around#451). 화면도 같은 판정을 쓴다.
+   */
+  const adjustable = useAdjustableVariance(
+    detail,
+    actions !== undefined && showsCountAdjust(detail, isActive),
+  );
+  const canAdjust = showsCountAdjust(detail, isActive) && adjustable === true;
   /* 마감한 실사는 상태 표식이 이미 말한다 — 단추와 막힌 까닭을 내지 않는다. 조회만이면 까닭도 내지 않는다. */
   const closeReason =
     actions === undefined || !isActive || canClose
