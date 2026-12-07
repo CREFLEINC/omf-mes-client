@@ -176,3 +176,34 @@ export const useLotRejections = (lotId: number | null): UseQueryResult<LotReject
     },
   });
 };
+
+/**
+ * 새 방식 수입검사 — 그 의뢰의 판정 확정이 만든 부적합 한 건과 처분 판정 이력(사용자 2026-12-07).
+ * 의뢰 상세의 `nonconformanceId` 로 바로 부른다. 입하 LOT 으로 찾으면 선별로 떼어 낸 부적합 · 앞선 확정의 닫힌 부적합까지
+ * 섞이고, 목록 API 에 입하 LOT 조건도 없다. 번호가 없으면(합격 · 확정 전) 부르지 않는다.
+ */
+export const useRequestRejection = (
+  nonconformanceId: number | null,
+): UseQueryResult<LotRejection[]> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: [...KEY, 'request-rejection', nonconformanceId],
+    enabled: nonconformanceId !== null,
+    queryFn: async () => {
+      const id = nonconformanceId as number;
+      const [nonconformance, decisions] = await Promise.all([
+        runRequest(() =>
+          client.GET('/quality/nonconformances/{nonconformanceId}', {
+            params: { path: { nonconformanceId: id } },
+          }),
+        ),
+        runRequest(() =>
+          client.GET('/quality/nonconformances/{nonconformanceId}/disposition-decisions', {
+            params: { path: { nonconformanceId: id } },
+          }),
+        ),
+      ]);
+      return [{ nonconformance, decisions: decisions.items }];
+    },
+  });
+};

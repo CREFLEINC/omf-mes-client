@@ -54,6 +54,11 @@ export interface PlanFormValues {
    * 작업지시(PQC)·출하작업지시(OQC)의 검사가 의뢰 없이 「생략」으로 넘어간다.
    */
   defaultSkip: boolean;
+  /**
+   * RoHS 대상 Y/N(사용자 결정 2026-12-07 · 서버 #1265, 기본 true). `null` 이면 서버가 아직 이 칸을 싣지 않는다(마이그레이션 전) —
+   * 그때는 저장 본문에 싣지 않는다.
+   */
+  rohsFlag: boolean | null;
 }
 
 /** 버전 헤더 폼 값. 마찬가지로 전부 문자열이며 변환은 `version-mappers.ts`가 맡는다. */
@@ -72,6 +77,11 @@ export interface VersionFormValues {
   rejectionNumber: string;
   /** 검사 지시문(#252) — 검사 화면이 기준 정보 바로 아래에 보인다. 한 칸이다(언어별로 나누지 않는다 · #261). */
   guideText: string;
+  /**
+   * 검사 방법 글(「Kiểm tra bằng mắt」 · 서버 #1265, 200자) — 운영 조건 「검사 조건」 뒤에 붙는다. `null` 이면 서버가 아직 이 칸을
+   * 싣지 않는다(마이그레이션 전) — 그때는 입력 칸을 두지 않고 저장 본문에도 싣지 않는다.
+   */
+  inspectionMethodText: string | null;
 }
 
 /**

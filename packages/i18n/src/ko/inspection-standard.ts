@@ -40,6 +40,8 @@ export const inspectionStandard = {
     discard: '작성 취소',
     compareVersions: '버전 비교',
     addItem: '항목 추가',
+    /** 검사 항목 표 제목 줄 오른쪽 「+ 항목」 — 목록 「+ 기준」과 같은 단추(사용자 지시 2026-12-07). */
+    addItemTarget: '항목',
     /*
      * 행 안의 아이콘 버튼은 보이는 글자가 없어 접근 이름이 곧 이름이다.
      * 표시 번호를 함께 넣어야 「수정」이 행마다 되풀이되지 않는다.
@@ -283,6 +285,13 @@ export const inspectionStandard = {
     title: '검사 기준 상세',
     createTitle: '검사 기준 등록',
     /* 복사 창(omf-all-around#255) — 고른 버전의 설정 · 검사 항목을 가져간다. 도면은 가져가지 않는다. */
+    /* 「+ 기준」 등록 창 위 — 새로 만들기 / 기존 기준 복사(사용자 지시 2026-12-07, 종전 상세의 [복사] 단추). */
+    createMode: '등록 방식',
+    createNew: '새로 만들기',
+    createCopy: '기존 기준 복사',
+    copySourcePlan: '원본 기준',
+    copySourceVersion: '원본 버전',
+    copySourcePick: '복사할 기준 선택',
     copyTitle: '검사 기준 복사',
     copyNote: (version: number): string =>
       `버전 ${String(version)}의 설정과 검사 항목을 복사합니다. 도면은 복사하지 않습니다.`,
@@ -295,12 +304,23 @@ export const inspectionStandard = {
     close: '닫기',
     /* 상세 정보 상자의 칸 이름 — 여부를 묻는 값임을 밝힌다(사용자 지시 · #258). 등록 · 수정 창의 이름은 그대로. */
     defaultSkipLabel: '기본 생략 여부',
+    rohsLabel: 'RoHS',
     activeLabel: '사용 유무',
   },
   /* 상세 카드의 버전 구획(omf-all-around#196) — 버전 고르기 · 요약 · 탭(검사 항목 / 버전 설정 / 이력). */
   versionSection: {
     /** 버전 설정 이름 | 값 표의 제목(사용자 결정 2026-12-07 시안 B). */
-    conditionsTitle: '검사 조건',
+    /* 운영 조건 「검사 조건」 · 「시료 수」(사용자 결정 2026-12-07) — 있는 값(AQL 수준 · 값, 샘플 수량, 합격 허용 불량 수)으로 엮는다. */
+    inspectionMethodText: '검사 방법',
+    inspectionMethodPlaceholder: '검사 방법(예: 육안 검사)',
+    inspectionCondition: '검사 조건',
+    sampleSize: '시료 수',
+    sampleSizeValue: (n: string, c: string): string => `n=${n}, C=${c}`,
+    sampleRatioValue: (ratio: string, c: string): string => `${ratio}%, C=${c}`,
+    sampleAll: '전수',
+    sampleQtyN: '시료 n',
+    acceptanceC: '합격 C',
+    conditionsTitle: '운영 조건',
     /* 검사 안내 문구(#252). */
     guideText: '지시문',
     /** 「검사 지시문」 줄의 수정 단추 접근 이름 · 그 창 제목(#252). */
@@ -318,7 +338,6 @@ export const inspectionStandard = {
     title: '검사 기준 버전',
     sampling: '검사 방식',
     effectivePeriod: '적용 기간',
-    noEnd: '종료일 미설정',
     itemsTitle: (count: number): string => `검사 항목 (${String(count)})`,
     tabItems: '검사 항목',
     /* 버전 카드의 「버전별 설정」 세 줄 · 「버전 이력」 창(사용자 시안 · omf-all-around#258). */
@@ -441,7 +460,12 @@ export const inspectionStandard = {
     count: '측정',
     judgmentAuto: '자동',
     judgmentManual: '수동',
-    details: '자세히 — 코드 · 유형 · 단위 · 방법 · 장비',
+    code: '코드',
+    dataType: '유형',
+    uom: '단위',
+    method: '방법',
+    equipment: '장비',
+    required: '필수',
     no: 'No',
     item: '검사 항목',
     lower: '하한',

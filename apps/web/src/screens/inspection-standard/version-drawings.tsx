@@ -363,9 +363,13 @@ export const VersionDrawings = ({
       })}
       <PlanActionBanner error={draft.error} />
 
+      {/*
+       * 숨은 파일 입력은 span 으로 감싼다 — 어느 div 바로 아래 input 이 있으면 입력 칸 흰 바탕 규칙(`div:has(> input)`)에 걸려 도면
+       * 줄 전체가 하얗게 칠해졌다(사용자 지적 2026-12-07).
+       */}
+      {isEditable && <span hidden>{fileInputNode}</span>}
       {isEditable ? (
         <div className="inspection-standard-drawing-tiles">
-          {fileInputNode}
           {list.map((drawing, index) => (
             <div key={drawing.key} className="inspection-standard-drawing-tile">
               <img src={tileUrls[index]} alt={t.drawingAlt(index + 1)} />

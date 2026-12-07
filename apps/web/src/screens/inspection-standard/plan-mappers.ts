@@ -32,6 +32,8 @@ export const planToFormValues = (plan: InspectionPlan): PlanFormValues => ({
   routingId: optionalIdToText(plan.routingId),
   // 옛 서버는 `defaultSkip` 을 안 싣는다 — 같은 뜻의 호환 칸으로 읽는다(#212).
   defaultSkip: plan.defaultSkip ?? plan.pqcSkipAllowed ?? false,
+  /* 마이그레이션 전 서버는 싣지 않는다 — null 로 두고 본문에서 뺀다(#1265). */
+  rohsFlag: typeof plan.rohsFlag === 'boolean' ? plan.rohsFlag : null,
 });
 
 export const emptyPlanFormValues = (): PlanFormValues => ({
@@ -42,6 +44,7 @@ export const emptyPlanFormValues = (): PlanFormValues => ({
   processId: '',
   routingId: '',
   defaultSkip: false,
+  rohsFlag: null,
 });
 
 /**
@@ -59,6 +62,7 @@ export const toPlanUpdate = (values: PlanFormValues): InspectionPlanUpdate => ({
   processId: textToOptionalId(values.processId),
   routingId: textToOptionalId(values.routingId),
   defaultSkip: values.defaultSkip,
+  ...(values.rohsFlag === null ? {} : { rohsFlag: values.rohsFlag }),
 });
 
 /**
@@ -66,7 +70,9 @@ export const toPlanUpdate = (values: PlanFormValues): InspectionPlanUpdate => ({
  * 승인 정보와 사용 여부는 등록에서도 받지 않는다.
  */
 export const toPlanCreate = (values: PlanFormValues): InspectionPlanCreate => {
-  const { inspectionPlanCode, ...rest } = toPlanUpdate(values);
+  /* RoHS 는 등록 창에 칸이 없다 — 싣지 않으면 서버가 Y 로 둔다(복사도 원본 값을 가져오지 않는다 · #1265). */
+  const { inspectionPlanCode, rohsFlag: _rohs, ...rest } = toPlanUpdate(values);
+  void _rohs;
   /* 비우면 키를 빼 서버가 자동 등록한다(omf-all-around#262). */
   return inspectionPlanCode === '' ? rest : { ...rest, inspectionPlanCode };
 };
@@ -79,4 +85,5 @@ export const isSamePlanValues = (a: PlanFormValues, b: PlanFormValues): boolean 
   a.itemId === b.itemId &&
   a.processId === b.processId &&
   a.routingId === b.routingId &&
-  a.defaultSkip === b.defaultSkip;
+  a.defaultSkip === b.defaultSkip &&
+  a.rohsFlag === b.rohsFlag;

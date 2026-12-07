@@ -11,6 +11,7 @@ import {
 } from '../../test/api-harness';
 import type { InspectionLookup } from './lookups';
 import { plantToday } from '../../patterns/plant-time';
+import { pickDateRange } from '../../test/date-picker';
 import { InspectionResultInsightsScreen } from './screen';
 
 const source = (value: string, label: string): InspectionLookup => ({
@@ -78,14 +79,17 @@ describe('검사실적·검사결과 조회 조립', () => {
       { fetch: () => new Promise(() => undefined) },
     );
 
-    await user.clear(screen.getByLabelText('시작일 선택'));
-    await user.type(screen.getByLabelText('시작일 선택'), '2026-08-01');
-    await user.clear(screen.getByLabelText('종료일 선택'));
-    await user.type(screen.getByLabelText('종료일 선택'), '2026-08-31');
-    await user.click(screen.getByRole('button', { name: '조건 더보기' }));
-    await user.click(screen.getByLabelText('검사 유형 선택'));
+    await pickDateRange(
+      user,
+      screen.getByLabelText('시작일'),
+      screen.getByLabelText('종료일'),
+      '2026-08-01',
+      '2026-08-31',
+    );
+    await user.click(screen.getByLabelText('검사 유형'));
     await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
-    await user.click(screen.getByRole('checkbox', { name: '최종 회차' }));
+    await user.click(screen.getByRole('button', { name: '조건 더보기' }));
+    await user.click(screen.getByRole('checkbox', { name: '최종 회차만' }));
     await user.click(screen.getByRole('button', { name: '조회' }));
 
     await waitFor(() => expect(screen.getByLabelText('현재 주소')).toHaveTextContent('rounds=all'));
@@ -105,8 +109,8 @@ describe('검사실적·검사결과 조회 조립', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('현재 주소')).toHaveTextContent(`from=${today}&to=${today}`),
     );
-    expect(screen.getByLabelText('시작일 선택')).toHaveValue(today);
-    expect(screen.getByLabelText('종료일 선택')).toHaveValue(today);
+    expect(screen.getByLabelText('시작일')).toHaveTextContent(today);
+    expect(screen.getByLabelText('종료일')).toHaveTextContent(today);
   });
 
   it('기간을 비우면 모든 집계 요청을 fail-closed한다', () => {
@@ -119,11 +123,10 @@ describe('검사실적·검사결과 조회 조립', () => {
     expect(screen.getByText('조회 기간 또는 LOT 번호를 입력해 주세요.')).toBeInTheDocument();
     /* 조회 칸의 「조회 조건」 제목은 두지 않는다(사용자 지시 · #217). */
     expect(screen.queryByRole('heading', { level: 2, name: '조회 조건' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: '검사 실적 요약' })).toBeVisible();
-    expect(screen.getByRole('heading', { level: 2, name: '불량 분석' })).toBeVisible();
-    expect(screen.getByRole('region', { name: '검사 결과 분석' })).toHaveClass(
-      'inspection-results-insights-pane-empty',
-    );
+    // 목록 | 상세 짜임 — 오른쪽은 상세 자리다(사용자 2026-12-07 개편 안 A).
+    expect(screen.getByRole('heading', { level: 2, name: '검사 결과' })).toBeVisible();
+    expect(screen.getByText('검사 결과를 선택하세요.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2, name: '검사 실적 요약' })).toBeNull();
     expect(calls).toHaveLength(0);
   });
 
@@ -139,7 +142,7 @@ describe('검사실적·검사결과 조회 조립', () => {
     });
 
     expect(screen.getByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다')).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: '불량 분포' }));
+    await user.click(screen.getByRole('button', { name: '불량 분석' }));
     expect(calls).toHaveLength(0);
   });
 
@@ -154,7 +157,7 @@ describe('검사실적·검사결과 조회 조립', () => {
     expect(
       await screen.findByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다'),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: '불량 분포' }));
+    await user.click(screen.getByRole('button', { name: '불량 분석' }));
     expect(calls).toHaveLength(0);
   });
 
@@ -178,7 +181,7 @@ describe('검사실적·검사결과 조회 조립', () => {
     );
 
     expect(screen.getByText('조회 조건 이름을 확인하는 중입니다')).toBeInTheDocument();
-    expect(screen.getByLabelText('검사 유형 선택')).toHaveTextContent('이름 불러오는 중');
+    expect(screen.getByLabelText('검사 유형')).toHaveTextContent('이름 불러오는 중');
     expect(
       screen.queryByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다'),
     ).not.toBeInTheDocument();
@@ -206,7 +209,7 @@ describe('검사실적·검사결과 조회 조립', () => {
     );
 
     expect(screen.getByText('조회 조건 이름을 확인하는 중입니다')).toBeInTheDocument();
-    expect(screen.getByLabelText('검사 유형 선택')).toHaveTextContent('알 수 없음');
+    expect(screen.getByLabelText('검사 유형')).toHaveTextContent('알 수 없음');
     expect(
       screen.queryByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다'),
     ).not.toBeInTheDocument();
@@ -271,9 +274,11 @@ describe('검사실적·검사결과 조회 조립', () => {
     );
 
     await screen.findByText('SAMPLE-REQUEST-801');
-    expect(await screen.findByRole('img', { name: /2026-08-01 10%/ })).toBeInTheDocument();
-    expect(await screen.findByRole('dialog', { name: '검사 결과 상세' })).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: '불량 분포' }));
+    // 고른 결과의 상세는 오른쪽 창(종전 팝업 · 사용자 2026-12-07 개편 안 A).
+    const detail = screen.getByRole('region', { name: '검사 결과 상세' });
+    expect(await within(detail).findByText('SAMPLE-REQUEST-801')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '불량 분석' }));
+    expect(await screen.findByRole('img', { name: /08-01 10%/ })).toBeInTheDocument();
     expect(await screen.findByText('합성 분포')).toBeInTheDocument();
     const validCallCount = calls.length;
 
@@ -282,15 +287,12 @@ describe('검사실적·검사결과 조회 조립', () => {
       await screen.findByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다'),
     ).toBeInTheDocument();
     expect(screen.queryByText('SAMPLE-REQUEST-801')).not.toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: '검사실적 요약 카드' })).not.toBeInTheDocument();
     expect(screen.queryByText('합성 분포')).not.toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: '불량률 추이' }));
-    expect(screen.queryByRole('img', { name: /2026-08-01 10%/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /08-01 10%/ })).not.toBeInTheDocument();
     expect(calls).toHaveLength(validCallCount);
   });
 
-  it('공통 모집단을 조회하고 선택 상세를 연 뒤 page 이동에서 선택을 정리한다', async () => {
+  it('공통 모집단을 조회하고 오른쪽 상세를 연 뒤 page 이동에서 선택을 정리한다', async () => {
     const user = userEvent.setup();
     const calls: URL[] = [];
     const capture = (request: Request): URL => {
@@ -341,20 +343,19 @@ describe('검사실적·검사결과 조회 조립', () => {
     );
 
     await screen.findByText('SAMPLE-REQUEST-801');
-    for (const path of [
-      '/quality/inspection-results',
-      '/quality/inspection-results/summary',
-      '/quality/inspection-results/defect-rate-trend',
-    ]) {
+    // 목록 보기는 목록과 검교정 만료 건수(요약)만 부른다 — 추이는 「불량 분석」 보기에서.
+    expect(calls.some((url) => url.pathname.endsWith('/defect-rate-trend'))).toBe(false);
+    for (const path of ['/quality/inspection-results', '/quality/inspection-results/summary']) {
       const request = calls.find((url) => url.pathname === path);
       expect(request?.searchParams.get('inspectionTypeCode')).toBe('PQC');
       expect(request?.searchParams.get('finalRoundOnly')).toBe('true');
     }
 
     await user.click(screen.getByText('SAMPLE-REQUEST-801'));
-    expect(await screen.findByRole('dialog', { name: '검사 결과 상세' })).toBeInTheDocument();
+    const detail = screen.getByRole('region', { name: '검사 결과 상세' });
+    expect(await within(detail).findByText('합성 공정')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '다음' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(within(detail).getByText('검사 결과를 선택하세요.')).toBeVisible());
     expect(screen.getByLabelText('현재 주소')).toHaveTextContent('page=2');
     expect(screen.getByLabelText('현재 주소')).not.toHaveTextContent('selected=');
     await user.click(screen.getByRole('button', { name: '검교정 만료만 분리해 보기' }));

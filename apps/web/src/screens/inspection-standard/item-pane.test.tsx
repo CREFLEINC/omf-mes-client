@@ -8,7 +8,6 @@ import { ItemPane, specPatch, tolMinusOf, tolPlusOf } from './item-pane';
 import type { ItemDraft } from './types';
 
 const renderPane = (overrides: Partial<Parameters<typeof ItemPane>[0]> = {}) => {
-  const onEdit = vi.fn<(draftId: string) => void>();
   const onRemove = vi.fn<(draftId: string) => void>();
   const onReorder = vi.fn<(from: number, to: number) => void>();
 
@@ -23,14 +22,13 @@ const renderPane = (overrides: Partial<Parameters<typeof ItemPane>[0]> = {}) => 
       optionsNotice={null}
       isEditable
       banner={null}
-      onEdit={onEdit}
       onRemove={onRemove}
       onReorder={onReorder}
       {...overrides}
     />,
   );
 
-  return { onEdit, onRemove, onReorder, user: userEvent.setup() };
+  return { onRemove, onReorder, user: userEvent.setup() };
 };
 
 const itemRows = (): HTMLElement[] =>
@@ -86,12 +84,13 @@ describe('ItemPane — 표', () => {
   });
 
   /* 규격 한 칸 두 층(시안 B) — 위는 도면 표기 · 단위, 아래는 판정 한계. */
-  it('규격은 위에 「목표 ±공차 단위」, 아래에 한계 범위를 적는다', () => {
+  /* 한 줄(사용자 결정 2026-12-07 안 A) — 아래 한계 줄은 걷었다. */
+  it('규격은 「목표 ±공차 단위」 한 줄이다', () => {
     renderPane();
 
     const row = itemRows()[0]!;
     expect(within(row).getByText('10 ±1 EA')).toBeInTheDocument();
-    expect(within(row).getByText('9~11')).toBeInTheDocument();
+    expect(within(row).queryByText('9~11')).not.toBeInTheDocument();
   });
 
   /* 숫자 항목이 아니면 규격 대신 검사값 유형을 적는다. */
@@ -110,10 +109,11 @@ describe('ItemPane — 표', () => {
     expect(screen.getByText('없음')).toBeInTheDocument();
   });
 
-  it('행 아이콘 버튼의 접근 이름에 표시 번호가 들어간다', () => {
+  /* 항목 창은 걷었다(사용자 지시 2026-12-07) — 줄에는 삭제 단추만 남는다. */
+  it('행 아이콘 버튼의 접근 이름에 표시 번호가 들어가고, 수정 창 단추는 없다', () => {
     renderPane();
 
-    expect(screen.getByRole('button', { name: '1번 항목 수정' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '1번 항목 수정' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '2번 항목 삭제' })).toBeInTheDocument();
   });
 
@@ -182,6 +182,61 @@ describe('ItemPane — 편집', () => {
     expect(
       screen.queryByText('검사 항목을 추가하려면 신규 버전을 발행하세요.'),
     ).not.toBeInTheDocument();
+  });
+});
+
+/* 항목 창 대신 한 줄에서 모든 칸을 고친다(사용자 지시 2026-12-07). */
+describe('ItemPane — 줄에서 바로 고치기', () => {
+  const inlineEdit = (onChange = vi.fn()) => ({
+    baseline: toItemDrafts(inspectionItemSpecFixtures),
+    errorsOf: () => ({}),
+    showErrors: false,
+    onChange,
+    options: {
+      dataType: () => [
+        { value: 'NUMERIC', label: '수치' },
+        { value: 'BOOLEAN', label: '불리언' },
+      ],
+      uom: () => [{ value: '41', label: 'EA · 개' }],
+      method: () => [],
+    },
+  });
+
+  it('코드 · 유형 · 단위 · 방법 · 필수 칸이 줄에 있고 장비 열 · 자세히 단추는 없다', () => {
+    renderPane({ inlineEdit: inlineEdit() });
+
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+    for (const name of ['코드', '유형', '단위', '방법', '필수']) {
+      expect(headers).toContain(name);
+    }
+    /* 장비 열은 걷었다(사용자 지시 2026-12-07). */
+    expect(headers).not.toContain('장비');
+    expect(screen.getByRole('textbox', { name: '1번 항목 코드' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: '1번 항목 필수' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '1번 항목 수정' })).not.toBeInTheDocument();
+  });
+
+  it('필수 확인칸을 누르면 그 줄의 필수 값을 바꾼다', async () => {
+    const onChange = vi.fn();
+    const { user } = renderPane({ inlineEdit: inlineEdit(onChange) });
+    const box = screen.getByRole('checkbox', { name: '1번 항목 필수' });
+    const before = (box as HTMLInputElement).checked;
+
+    await user.click(box);
+
+    expect(onChange).toHaveBeenCalledWith('saved:5101', { requiredFlag: !before });
+  });
+
+  /* 판정은 자동 · 수동 토글(사용자 지시 2026-12-07). */
+  it('판정 토글을 끄면 그 줄을 수동 판정으로 바꾼다', async () => {
+    const onChange = vi.fn();
+    const { user } = renderPane({ inlineEdit: inlineEdit(onChange) });
+    const toggle = screen.getByRole('switch', { name: '1번 항목 판정' });
+    expect(toggle).toBeChecked();
+
+    await user.click(toggle);
+
+    expect(onChange).toHaveBeenCalledWith('saved:5101', { automaticJudgment: false });
   });
 });
 

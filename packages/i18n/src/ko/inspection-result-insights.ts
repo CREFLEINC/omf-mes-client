@@ -17,26 +17,30 @@ export const inspectionResultInsights = {
   /* 조회 조건 패널과 조건 막대. */
   filter: {
     pane: '검사 결과 조회 조건',
-    from: '시작일 선택',
-    to: '종료일 선택',
-    inspectionType: '검사 유형 선택',
-    /* 검색해서 고르는 칸은 「검색」(omf-all-around#228). */
-    item: '품목 검색',
+    /* 칸 이름은 대상 이름만 — 「선택 · 검색 · 스캔」 같은 동작 낱말을 붙이지 않는다(사용자 2026-12-07 개편 안 A). */
+    from: '시작일',
+    to: '종료일',
+    inspectionType: '검사 유형',
+    item: '품목',
     itemPlaceholder: '품목을 검색하세요',
     itemClear: '품목 지우기',
     itemPick: '선택',
-    process: '공정 선택',
-    judgment: '종합 판정 선택',
-    /* LOT 칸 — 검사 조회·판정의 LOT 스캔 칸과 같은 모양(사용자 지시 · omf-all-around#217). */
-    lotNo: 'LOT 스캔',
+    process: '공정',
+    judgment: '판정',
+    lotNo: 'LOT 번호',
     lotNoPlaceholder: 'LOT 바코드 스캔 또는 번호를 입력하세요',
-    lotSearch: '검색',
-    calibration: '교정 상태 선택',
+    calibration: '교정 상태',
     all: '전체',
     select: '선택',
     calibrationOnly: '검교정 만료만',
     calibrationExclude: '검교정 만료 제외',
-    finalRoundOnly: '최종 회차',
+    finalRoundOnly: '최종 회차만',
+    /** 「최종 회차만」을 끈 채 접혀 있을 때의 칩. */
+    allRounds: '모든 회차',
+    /** 조회 상자 맨 앞 「보기」 칸 — 검사 결과(목록 · 상세) | 불량 분석(사용자 2026-12-07 개편 안 A). */
+    viewLabel: '보기',
+    viewsLabel: '검사 결과 보기 방식',
+    views: { results: '검사 결과', analysis: '불량 분석' },
     periodRequired: '조회 기간을 선택하세요.',
     periodReversed: '종료일은 시작일보다 빠를 수 없습니다.',
     periodPair: '기간은 시작일과 종료일을 함께 선택하세요.',
@@ -45,7 +49,7 @@ export const inspectionResultInsights = {
   },
   /* 검사실적 요약 패널과 검사 결과 목록. */
   overview: {
-    pane: '검사 실적 요약',
+    pane: '검사 결과',
     /** 마지막으로 조회가 성공한 시각과 다시 부르는 단추 — 대시보드와 같은 문구, 자동 갱신은 없다(사용자 2026-10-30). */
     lastUpdated: (at: string): string => `마지막 갱신 ${at}`,
     refresh: '갱신',
@@ -56,7 +60,10 @@ export const inspectionResultInsights = {
     blockedPendingDescription: '준비가 끝날 때까지 조회 요청을 보내지 않습니다.',
     blockedInvalid: '주소의 날짜 또는 코드 조건이 유효하지 않습니다',
     blockedInvalidDescription: '날짜를 확인하고 준비된 검사유형·판정 코드로 다시 조회하세요.',
-    listTitle: '검사 결과',
+    /** 오른쪽 상세 창 — 고르기 전 안내(검사 조회·판정과 같은 모양). */
+    detailPane: '검사 결과 상세',
+    pickResult: '검사 결과를 선택하세요.',
+    pickResultHint: '목록에서 결과를 고르면 상세 내용이 보입니다.',
     columns: {
       inspectionRequestNo: '의뢰번호',
       inspectionType: '검사 유형',
@@ -70,7 +77,6 @@ export const inspectionResultInsights = {
       inspectedAt: '검사 일시 / 회차',
     },
     unknown: '미확인',
-    summaryNeedsPeriod: '기간을 정하면 검사실적 요약이 보입니다.',
     lotChecking: 'LOT 번호를 확인하는 중',
     lotNotFound: (lotNo: string): string => `LOT ${lotNo} 을(를) 찾을 수 없습니다`,
     lotNotFoundDescription: 'MES LOT 번호 전체를 정확히 입력하세요.',
@@ -139,6 +145,8 @@ export const inspectionResultInsights = {
     pane: '검사 결과 분석',
     paneTitle: '불량 분석',
     notReady: '조회 후 분석 결과가 표시됩니다.',
+    /** LOT 만으로 조회했을 때 — 불량 분석은 기간이 있어야 선다. */
+    needsPeriod: '불량 분석은 시작일과 종료일을 넣어 조회하세요.',
     label: '검사 결과 인사이트',
     trend: '불량률 추이',
     distribution: '불량 분포',
@@ -174,14 +182,16 @@ export const inspectionResultInsights = {
     noPlanVersion: '기준 없음',
     fields: {
       inspectionRequestNo: '의뢰번호',
-      itemCode: '품목 코드',
-      itemName: '품목 이름',
+      itemCode: '품목코드',
+      itemName: '품목명',
       planVersion: '검사 기준 버전',
       item: '품목',
       lotNo: 'LOT 번호',
       process: '검사 공정',
       quantities: '검사/합격/불합격/보류',
-      judgment: '종합판정',
+      judgedQty: '판정 수량',
+      judgment: '종합 판정',
+      inspectionType: '검사 유형',
       inspectedAt: '검사시각/회차',
       inspector: '검사자',
       samplingMethod: '샘플링 방식',
@@ -196,7 +206,7 @@ export const inspectionResultInsights = {
     method: '검사 방식',
     methodValue: (sampling: string, round: number): string => `${sampling} · ${String(round)}회차`,
     /** 기준 버전 · LOT · 공정 · 검사자 · 측정 요약 · LOT 이력을 접어 둔 묶음. */
-    extraTitle: '검사 상세 및 이력',
+    extraTitle: '측정 결과 및 처리 이력',
     lotHistoryTitle: '처리 이력',
     /** 검사 상세 및 이력 안의 탭 묶음 이름(낭독기용). */
     extraTabs: '측정 결과 · 처리 이력',
@@ -235,6 +245,8 @@ export const inspectionResultInsights = {
       failed: '불합격 처리 이력을 불러오지 못했습니다.',
       retryTarget: '불합격 처리',
       empty: '이 LOT 의 부적합이 없습니다',
+      /** 새 방식 수입검사 — 그 의뢰의 판정 확정이 만든 부적합이 없을 때(합격 · 확정 전). */
+      emptyForRequest: '이 검사의 부적합이 없습니다',
       noLot: 'LOT 이 없는 검사라 표시할 이력이 없습니다.',
       decisionsEmpty: '아직 처분 판정이 없습니다.',
       caption: (no: string): string => `${no} 처분 판정 이력`,

@@ -50,7 +50,8 @@ export const compareSettings = (
   labels: CompareLabels,
 ): SettingRow[] => {
   const fields: {
-    key: keyof VersionFormValues;
+    /* 검사 방법 글은 서버가 아직 안 실을 수 있어(null) 비교 줄에 두지 않는다. */
+    key: Exclude<keyof VersionFormValues, 'inspectionMethodText'>;
     label: string;
     format: (value: string) => string;
   }[] = [

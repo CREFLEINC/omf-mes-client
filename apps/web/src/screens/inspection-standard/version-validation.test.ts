@@ -16,6 +16,7 @@ const values = (overrides: Partial<VersionFormValues> = {}): VersionFormValues =
   acceptanceNumber: '',
   rejectionNumber: '',
   guideText: '',
+  inspectionMethodText: null,
   ...overrides,
 });
 
