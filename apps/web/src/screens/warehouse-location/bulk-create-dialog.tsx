@@ -17,6 +17,7 @@ import { isSystemLocation } from '../../patterns/system-location';
 import {
   BULK_LIMITS,
   type BulkCreateInput,
+  EXISTING_MIN_RACKS,
   type BulkPlan,
   planBulkCreate,
 } from './bulk-create-plan';
@@ -88,6 +89,7 @@ export const BulkCreateDialog = ({
   /** [만들기] 뒤의 계획 — 만든 것이 목록에 들어와도 코드가 다시 지어지지 않게 굳힌다. */
   const [frozen, setFrozen] = useState<BulkPlan | null>(null);
   const noteId = useId();
+  const racksId = useId();
   const levelsId = useId();
   const cellsId = useId();
 
@@ -105,20 +107,22 @@ export const BulkCreateDialog = ({
     [items],
   );
 
-  const levels = toCount(levelText);
+  const racks = toCount(rackText);
+  /* 랙 0 이면 구역만 — 층 · 셀 칸은 막고 0 으로 본다. */
+  const levels = racks === 0 ? 0 : toCount(levelText);
   const input: BulkCreateInput =
     mode === 'newZones'
       ? {
           mode,
           zoneCount: toCount(zoneText),
-          racksPerZone: toCount(rackText),
+          racksPerZone: racks,
           levelsPerRack: levels,
           cellsPerLevel: levels === 0 ? 0 : toCount(cellText),
         }
       : {
           mode,
           zoneIds,
-          racksPerZone: toCount(rackText),
+          racksPerZone: racks,
           levelsPerRack: levels,
           cellsPerLevel: levels === 0 ? 0 : toCount(cellText),
         };
@@ -141,8 +145,13 @@ export const BulkCreateDialog = ({
 
   const fields = {
     zones: countError(toCount(zoneText), BULK_LIMITS.zones),
-    racks: countError(toCount(rackText), BULK_LIMITS.racks),
-    levels: countError(levels, BULK_LIMITS.levels),
+    racks: countError(
+      racks,
+      mode === 'newZones'
+        ? BULK_LIMITS.racks
+        : { min: EXISTING_MIN_RACKS, max: BULK_LIMITS.racks.max },
+    ),
+    levels: racks === 0 ? undefined : countError(levels, BULK_LIMITS.levels),
     cells: levels === 0 ? undefined : countError(toCount(cellText), BULK_LIMITS.cells),
   };
   const overMessage =
@@ -305,11 +314,20 @@ export const BulkCreateDialog = ({
 
         <div className={mode === 'newZones' ? 'bulk-create-counts' : 'bulk-create-counts is-three'}>
           {mode === 'newZones' && numberField(b.zoneCount, zoneText, setZoneText, fields.zones)}
-          {numberField(b.racksPerZone, rackText, setRackText, fields.racks)}
-          {numberField(b.levelsPerRack, levelText, setLevelText, fields.levels, {
-            id: levelsId,
-            text: b.levelHint,
-          })}
+          {mode === 'newZones'
+            ? numberField(b.racksPerZone, rackText, setRackText, fields.racks, {
+                id: racksId,
+                text: b.rackHint,
+              })
+            : numberField(b.racksPerZone, rackText, setRackText, fields.racks)}
+          {numberField(
+            b.levelsPerRack,
+            racks === 0 ? '0' : levelText,
+            setLevelText,
+            fields.levels,
+            { id: levelsId, text: b.levelHint },
+            racks === 0,
+          )}
           {numberField(
             b.cellsPerLevel,
             levels === 0 ? '0' : cellText,
