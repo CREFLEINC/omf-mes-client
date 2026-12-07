@@ -58,6 +58,9 @@ export const filterOptions = (items: SelectItems, query: string): SelectItems =>
   });
 };
 
+/** 목록을 화면 안으로 당길 때 화면 끝과 띄우는 간격. */
+const VIEWPORT_GAP_PX = 8;
+
 /**
  * 화면이 굴러 선택 칸이 움직이면 펼친 목록을 닫는다(사용자 2026-11-02). 디자인 시스템 목록은 펼친 순간의 자리에 고정되어,
  * 화면을 굴리면 선택 칸에서 떨어져 엉뚱한 곳에 떠 있었다. 닫기는 디자인 시스템의 Esc 와 같은 길이다.
@@ -65,9 +68,6 @@ export const filterOptions = (items: SelectItems, query: string): SelectItems =>
  * ⚠ 「구르기가 일어났는가」가 아니라 「선택 칸이 움직였는가」로 본다 — 목록을 펼치는 순간에도 구르기 사건이 한 번 나서
  * (실측), 사건만 보면 펼치자마자 닫혔다. 목록 안을 굴리는 것은 선택 칸을 움직이지 않으므로 그대로다.
  */
-/** 목록을 화면 안으로 당길 때 화면 끝과 띄우는 간격. */
-const VIEWPORT_GAP_PX = 8;
-
 const useCloseOnTriggerMove = (triggerId: string): void => {
   useEffect(() => {
     let openedAt: { top: number; left: number } | null = null;
@@ -86,12 +86,39 @@ const useCloseOnTriggerMove = (triggerId: string): void => {
       openedAt = null;
       trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     };
-    /*
-     * 목록이 화면 오른쪽 · 아래 밖으로 넘치면 화면 안으로 들인다(omf-all-around#454). 오른쪽은 화면 안으로 당기고, 아래는
-     * 선택 칸 위로 펼친다. 디자인 시스템은 목록을 선택 칸 왼쪽 아래에 맞춰 두어, 화면 끝의 칸(표 맨 오른쪽 · 아래 줄)은
-     * 목록이 넘친다 — 그러면 줄에 마우스를 올릴 때마다 브라우저가 그 줄을 보이려고 감싼 표를 굴리고, 선택 칸이 움직였다고
-     * 보아 목록이 닫혔다. 검색칸이 끼거나 거르면 크기가 바뀌므로 바뀔 때마다 다시 맞춘다.
-     */
+    /* 펼칠 때의 자리를 잡아 둔다 — 첫 구르기 사건이 오기 전에 이미 움직였을 수도 있어서다. */
+    const trigger = document.getElementById(triggerId);
+    const observer =
+      trigger === null
+        ? null
+        : new MutationObserver(() => {
+            if (trigger.getAttribute('aria-expanded') === 'true') {
+              const { top, left } = trigger.getBoundingClientRect();
+              openedAt = { top, left };
+            } else {
+              openedAt = null;
+            }
+          });
+    observer?.observe(trigger as HTMLElement, {
+      attributes: true,
+      attributeFilter: ['aria-expanded'],
+    });
+    document.addEventListener('scroll', onScroll, true);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('scroll', onScroll, true);
+    };
+  }, [triggerId]);
+};
+
+/**
+ * 목록이 화면 오른쪽 · 아래 밖으로 넘치면 화면 안으로 들인다(omf-all-around#454 · 쪽으로 받는 칸 #461). 오른쪽은 화면
+ * 안으로 당기고, 아래는 선택 칸 위로 펼친다. 디자인 시스템은 목록을 선택 칸 왼쪽 아래에 맞춰 두어, 화면 끝의 칸(표 맨
+ * 오른쪽 · 아래 줄)은 목록이 넘친다 — 아래 줄에 손이 닿지 않고, 줄에 마우스를 올릴 때마다 브라우저가 그 줄을 보이려고
+ * 감싼 표를 굴려 (닫힘 조건이 있는 칸은) 목록이 닫혔다. 검색칸이 끼거나 거르면 크기가 바뀌므로 바뀔 때마다 다시 맞춘다.
+ */
+const useKeepListInView = (triggerId: string): void => {
+  useEffect(() => {
     let sizeWatch: ResizeObserver | null = null;
     let frame: number | null = null;
     /* 이번 펼침에서 칸 위로 올렸는가 — 크기가 바뀔 때마다(거르면 줄어든다) 칸 바로 위에 다시 붙인다. */
@@ -137,21 +164,17 @@ const useCloseOnTriggerMove = (triggerId: string): void => {
       sizeWatch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
       sizeWatch?.observe(listbox);
     };
-    /* 펼칠 때의 자리를 잡아 둔다 — 첫 구르기 사건이 오기 전에 이미 움직였을 수도 있어서다. */
     const trigger = document.getElementById(triggerId);
     const observer =
       trigger === null
         ? null
         : new MutationObserver(() => {
             if (trigger.getAttribute('aria-expanded') === 'true') {
-              const { top, left } = trigger.getBoundingClientRect();
-              openedAt = { top, left };
               /* 목록이 이미 있으면 바로, 아직 그리기 전이면 다음 그림 때 맞춘다. */
               keepListInView();
               if (frame !== null) cancelAnimationFrame(frame);
               frame = requestAnimationFrame(keepListInView);
             } else {
-              openedAt = null;
               stopKeeping();
             }
           });
@@ -159,11 +182,9 @@ const useCloseOnTriggerMove = (triggerId: string): void => {
       attributes: true,
       attributeFilter: ['aria-expanded'],
     });
-    document.addEventListener('scroll', onScroll, true);
     return () => {
       observer?.disconnect();
       stopKeeping();
-      document.removeEventListener('scroll', onScroll, true);
     };
   }, [triggerId]);
 };
@@ -191,6 +212,7 @@ export const Select = forwardRef<
   const fallbackId = useId();
   const triggerId = props.id ?? fallbackId;
   useCloseOnTriggerMove(triggerId);
+  useKeepListInView(triggerId);
   return searchable || (!plain && countOptions(props.options) > SEARCH_THRESHOLD) ? (
     <SearchableSelect
       {...props}
@@ -296,6 +318,9 @@ export const PagedSelect = forwardRef<HTMLButtonElement, PagedSelectProps>(funct
   forwardedRef,
 ) {
   const ref = useFitSelectValue(forwardedRef, fitValue);
+  const fallbackId = useId();
+  const triggerId = rest.id ?? fallbackId;
+  useKeepListInView(triggerId);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -371,6 +396,7 @@ export const PagedSelect = forwardRef<HTMLButtonElement, PagedSelectProps>(funct
   return (
     <SearchFrame
       {...rest}
+      id={triggerId}
       {...(value !== undefined ? { value } : {})}
       {...(shownPlaceholder !== undefined ? { placeholder: shownPlaceholder } : {})}
       forwardedRef={ref}
