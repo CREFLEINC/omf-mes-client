@@ -144,7 +144,7 @@ import { VersionHistoryTable } from './version-history-table';
 import { VersionBar } from './version-bar';
 import { GUIDE_TEXT_MAX, VersionGuideRow, VersionSettingRow } from './version-setting-row';
 import { VersionConditionsEdit } from './version-conditions-edit';
-import { VersionSummary, periodText } from './version-summary';
+import { VersionSummary } from './version-summary';
 import { VersionTransitionDialog, type VersionTransitionKind } from './version-transition-dialog';
 import { VERSION_FORM_FIELDS, validateVersionForm } from './version-validation';
 
@@ -1782,7 +1782,6 @@ export const InspectionStandardScreen = () => {
         ) : undefined
       }
       onHistory={historyVersionId !== null ? () => setIsHistoryOpen(true) : undefined}
-      {...(versionFormState === null ? {} : { period: periodText(versionFormState.baseline) })}
       versions={versions}
       isLoading={versionList.isPending}
       isPlanSelected={selectedPlanId !== null}

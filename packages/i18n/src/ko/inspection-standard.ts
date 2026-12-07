@@ -320,7 +320,6 @@ export const inspectionStandard = {
     title: '검사 기준 버전',
     sampling: '검사 방식',
     effectivePeriod: '적용 기간',
-    noEnd: '종료일 미설정',
     itemsTitle: (count: number): string => `검사 항목 (${String(count)})`,
     tabItems: '검사 항목',
     /* 버전 카드의 「버전별 설정」 세 줄 · 「버전 이력」 창(사용자 시안 · omf-all-around#258). */

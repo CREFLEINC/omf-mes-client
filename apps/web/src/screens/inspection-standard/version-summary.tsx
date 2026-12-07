@@ -18,15 +18,9 @@ export type GuideTextField = 'guideText';
 
 const orNotSet = (value: string): string => (value === '' ? t.versionSection.notSet : value);
 
-/** 적용 기간 글 — 버전 띠의 상태 뒤에 흐린 글로(사용자 결정 2026-12-07 시안 B). */
-export const periodText = (values: VersionFormValues): string =>
-  `${values.effectiveFrom === '' ? messages.common.reference.empty : values.effectiveFrom} ~ ${
-    values.effectiveTo === '' ? t.versionSection.noEnd : values.effectiveTo
-  }`;
-
 /**
  * 「검사 조건」 — 고른 버전의 판정 수 · AQL 을 이름 | 값 표로(사용자 결정 2026-12-07 시안 B · 기본 정보 표와 같은 공용 `DetailHead`).
- * 검사 방식 칸은 뺐다(사용자 지시 2026-12-07) — AQL 샘플링 버전이면 검사 수준을 AQL 칸에 함께 적는다. 적용 기간은 버전 띠에 있다.
+ * 검사 방식 칸은 뺐다(사용자 지시 2026-12-07) — AQL 샘플링 버전이면 검사 수준을 AQL 칸에 함께 적는다.
  * 검사 주기는 기록용이라 걷었다(#263).
  */
 export const VersionSummary = ({ values, showAql }: VersionSummaryProps) => {

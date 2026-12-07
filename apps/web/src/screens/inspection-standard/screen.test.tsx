@@ -3923,9 +3923,8 @@ describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
       t.fields.rejectionNumber,
       t.fields.aqlValue,
     ]);
-    expect(document.querySelector('.inspection-standard-version-period')?.textContent).toContain(
-      '~',
-    );
+    /* 버전 띠의 적용 기간 글은 걷었다(사용자 지시 2026-12-07). */
+    expect(document.querySelector('.inspection-standard-version-period')).toBeNull();
   });
 });
 

@@ -27,8 +27,6 @@ export interface VersionBarProps extends VersionPaneProps {
   onHistory?: () => void;
   /** 「버전 비교」 창을 연다(#196). 견줄 버전이 2개 미만이면 화면이 넘기지 않는다 — 단추가 서지 않는다(#208). */
   onCompare?: () => void;
-  /** 고른 버전의 적용 기간 글(「2026-11-30 ~ 종료일 미설정」) — 띠 안 버전 · 상태 뒤에 흐린 글로. */
-  period?: string;
 }
 
 export const VersionBar = ({
@@ -37,7 +35,6 @@ export const VersionBar = ({
   versionActions,
   onHistory,
   onCompare,
-  period,
   ...props
 }: VersionBarProps) => {
   const {
@@ -80,9 +77,6 @@ export const VersionBar = ({
               {selectedStatus.label}
             </Chip>
           </h2>
-        )}
-        {selected !== undefined && period !== undefined && (
-          <span className="inspection-standard-version-period">{period}</span>
         )}
         <div className="inspection-standard-version-actions">
           <PopoverButton

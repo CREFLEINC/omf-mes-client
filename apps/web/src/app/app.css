@@ -1588,16 +1588,12 @@ h2:has(> .inspection-standard-dialog-title) {
   align-items: center;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--semantic-info) 45%, transparent);
+  /* 밝은 주황(사용자 지시 2026-12-07) — 아래 검사 지시문의 옅은 파랑과 갈린다. 수정 모드에는 띠가 없어 바뀐 줄 노랑과 겹치지 않는다. */
+  border: 1px solid color-mix(in srgb, var(--semantic-warning) 50%, transparent);
   border-radius: var(--radius-md);
-  background: var(--semantic-info-container);
+  background: color-mix(in srgb, var(--semantic-warning) 16%, var(--surface));
   /* 띠 안 단추는 32px — 조회 줄 단추와 같다. */
   --control-height-md: var(--control-height-sm);
-}
-
-.inspection-standard-version-period {
-  color: var(--on-surface-variant);
-  font: var(--type-body-sm);
 }
 
 .inspection-standard-version-bar-row > .inspection-standard-version-actions {

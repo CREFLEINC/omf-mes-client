@@ -276,7 +276,6 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     title: 'Phiên bản tiêu chuẩn kiểm tra',
     sampling: 'Lấy mẫu',
     effectivePeriod: 'Thời hạn hiệu lực',
-    noEnd: 'Chưa chỉ định ngày kết thúc',
     itemsTitle: (count: number): string => `Hạng mục kiểm tra (${String(count)})`,
     tabItems: 'Hạng mục kiểm tra',
     settingsTitle: 'Thiết lập theo phiên bản',
