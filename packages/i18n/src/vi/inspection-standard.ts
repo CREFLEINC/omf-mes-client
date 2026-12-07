@@ -265,9 +265,12 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     pqcSkipOff: 'Không áp dụng',
     close: 'Đóng',
     defaultSkipLabel: 'Có bỏ qua mặc định',
+    rohsLabel: 'RoHS',
     activeLabel: 'Trạng thái sử dụng',
   },
   versionSection: {
+    inspectionMethodText: 'Phương pháp kiểm tra',
+    inspectionMethodPlaceholder: 'Phương pháp kiểm tra (vd: Kiểm tra bằng mắt)',
     inspectionCondition: 'Điều kiện kiểm tra',
     sampleSize: 'Số mẫu',
     sampleSizeValue: (n: string, c: string): string => `n=${n}, C=${c}`,

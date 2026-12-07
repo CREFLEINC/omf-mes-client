@@ -32,6 +32,8 @@ export interface PlanConditionArgs {
   onLevelHistory: () => void;
   defaultSkip: boolean;
   isActive: boolean;
+  /** RoHS 대상(#1265) — `null` 이면 서버가 아직 싣지 않아 칸을 두지 않는다. */
+  rohsFlag: boolean | null;
   /** 사용 유무 칸 안 「사용 중지」 · 「다시 사용」(안 S2). 고치는 중이면 넘기지 않는다 — 단추가 서지 않는다. */
   onToggleActive?: () => void;
   isTogglingActive?: boolean;
@@ -45,6 +47,7 @@ export interface PlanConditionArgs {
       onChange: (next: LevelDraft | null) => void;
     } | null;
     onDefaultSkip: (value: boolean) => void;
+    onRohs: (value: boolean) => void;
     fieldErrors: Record<string, string>;
   };
 }
@@ -58,6 +61,7 @@ export const planConditionCells = ({
   onLevelHistory,
   defaultSkip,
   isActive,
+  rohsFlag,
   onToggleActive,
   isTogglingActive = false,
   edit,
@@ -163,6 +167,31 @@ export const planConditionCells = ({
         </>
       ),
     },
+    /* RoHS Y/N(사용자 결정 2026-12-07, 기본 Y) — 사용 유무 다음, 검사 조건 앞. */
+    ...(rohsFlag === null
+      ? []
+      : [
+          {
+            key: 'rohs',
+            label: t.detail.rohsLabel,
+            valueClassName: 'inspection-standard-conditions-inputs',
+            value:
+              edit !== undefined ? (
+                <Select
+                  size="sm"
+                  aria-label={t.detail.rohsLabel}
+                  options={[
+                    { value: YES, label: YES },
+                    { value: NO, label: NO },
+                  ]}
+                  value={yn(rohsFlag)}
+                  onChange={(next) => edit.onRohs(next === YES)}
+                />
+              ) : (
+                yn(rohsFlag)
+              ),
+          },
+        ]),
     ...(levelChanged && level?.draft != null
       ? [
           {

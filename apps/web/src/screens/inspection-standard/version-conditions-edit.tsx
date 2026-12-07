@@ -27,7 +27,13 @@ export interface VersionConditionEditArgs {
 }
 
 /** 표 칸 순서 — 오류 알림을 이 순서로 낸다. 서버가 다른 칸(샘플 등)의 오류를 주면 그 뒤에 붙인다. */
-const CONDITION_FIELDS = ['aqlInspectionLevelCode', 'aqlValue', 'samplingQty', 'acceptanceNumber'];
+const CONDITION_FIELDS = [
+  'aqlInspectionLevelCode',
+  'aqlValue',
+  'inspectionMethodText',
+  'samplingQty',
+  'acceptanceNumber',
+];
 
 const fieldLabelOf = (field: string): string =>
   (t.fields as Record<string, unknown>)[field] === undefined
@@ -97,36 +103,53 @@ export const versionConditionEditCells = ({
        * AQL 수준 · 값 — 방식과 상관없이 고른다(사용자 결정 2026-12-07 「AQL GII 0.4 · n=8, C=0」). AQL 샘플링이 아니면 참고값이라
        * 비울 수 있다(「—」). IQC 기준이 아니고 AQL 방식도 아니면 칸을 두지 않는다(#264).
        */
-      value:
-        showAql || isAql ? (
-          <>
-            <span className="inspection-standard-conditions-prefix">AQL</span>
-            <Select
+      value: (
+        <>
+          {showAql || isAql ? (
+            <>
+              <span className="inspection-standard-conditions-prefix">AQL</span>
+              <Select
+                size="sm"
+                aria-label={t.fields.aqlInspectionLevel}
+                options={[
+                  ...(isAql ? [] : [{ value: '', label: t.values.empty }]),
+                  ...ensureOption(AQL_LEVEL_OPTIONS, values.aqlInspectionLevelCode),
+                ]}
+                value={values.aqlInspectionLevelCode}
+                invalid={fieldErrors.aqlInspectionLevelCode !== undefined}
+                onChange={(aqlInspectionLevelCode) => onChange({ aqlInspectionLevelCode })}
+              />
+              <Select
+                size="sm"
+                aria-label={t.fields.aqlValue}
+                options={[
+                  ...(isAql ? [] : [{ value: '', label: t.values.empty }]),
+                  ...ensureOption(AQL_VALUE_OPTIONS, values.aqlValue),
+                ]}
+                value={values.aqlValue}
+                invalid={fieldErrors.aqlValue !== undefined}
+                onChange={(aqlValue) => onChange({ aqlValue })}
+              />
+            </>
+          ) : null}
+          {/* 검사 방법 글(「Kiểm tra bằng mắt」 · #1265, 200자) — 서버가 싣지 않으면(null) 칸을 두지 않는다. */}
+          {values.inspectionMethodText === null ? null : (
+            <TextField
               size="sm"
-              aria-label={t.fields.aqlInspectionLevel}
-              options={[
-                ...(isAql ? [] : [{ value: '', label: t.values.empty }]),
-                ...ensureOption(AQL_LEVEL_OPTIONS, values.aqlInspectionLevelCode),
-              ]}
-              value={values.aqlInspectionLevelCode}
-              invalid={fieldErrors.aqlInspectionLevelCode !== undefined}
-              onChange={(aqlInspectionLevelCode) => onChange({ aqlInspectionLevelCode })}
+              maxLength={200}
+              containerClassName={invalidBox(
+                'inspection-standard-conditions-wide',
+                fieldErrors.inspectionMethodText,
+              )}
+              aria-label={t.versionSection.inspectionMethodText}
+              placeholder={t.versionSection.inspectionMethodPlaceholder}
+              aria-invalid={fieldErrors.inspectionMethodText !== undefined || undefined}
+              value={values.inspectionMethodText}
+              onChange={(event) => onChange({ inspectionMethodText: event.target.value })}
             />
-            <Select
-              size="sm"
-              aria-label={t.fields.aqlValue}
-              options={[
-                ...(isAql ? [] : [{ value: '', label: t.values.empty }]),
-                ...ensureOption(AQL_VALUE_OPTIONS, values.aqlValue),
-              ]}
-              value={values.aqlValue}
-              invalid={fieldErrors.aqlValue !== undefined}
-              onChange={(aqlValue) => onChange({ aqlValue })}
-            />
-          </>
-        ) : (
-          t.values.empty
-        ),
+          )}
+        </>
+      ),
     },
     {
       key: 'sampleSize',

@@ -304,12 +304,15 @@ export const inspectionStandard = {
     close: '닫기',
     /* 상세 정보 상자의 칸 이름 — 여부를 묻는 값임을 밝힌다(사용자 지시 · #258). 등록 · 수정 창의 이름은 그대로. */
     defaultSkipLabel: '기본 생략 여부',
+    rohsLabel: 'RoHS',
     activeLabel: '사용 유무',
   },
   /* 상세 카드의 버전 구획(omf-all-around#196) — 버전 고르기 · 요약 · 탭(검사 항목 / 버전 설정 / 이력). */
   versionSection: {
     /** 버전 설정 이름 | 값 표의 제목(사용자 결정 2026-12-07 시안 B). */
     /* 운영 조건 「검사 조건」 · 「시료 수」(사용자 결정 2026-12-07) — 있는 값(AQL 수준 · 값, 샘플 수량, 합격 허용 불량 수)으로 엮는다. */
+    inspectionMethodText: '검사 방법',
+    inspectionMethodPlaceholder: '검사 방법(예: 육안 검사)',
     inspectionCondition: '검사 조건',
     sampleSize: '시료 수',
     sampleSizeValue: (n: string, c: string): string => `n=${n}, C=${c}`,

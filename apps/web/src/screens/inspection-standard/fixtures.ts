@@ -25,6 +25,7 @@ export const inspectionPlanFixtures: InspectionPlan[] = [
     pqcSkipAllowed: false,
     defaultSkip: false,
     isActive: true,
+    rohsFlag: true,
   },
   {
     inspectionPlanId: 3002,
@@ -37,6 +38,7 @@ export const inspectionPlanFixtures: InspectionPlan[] = [
     pqcSkipAllowed: true,
     defaultSkip: true,
     isActive: true,
+    rohsFlag: true,
   },
   {
     inspectionPlanId: 3003,
@@ -49,6 +51,7 @@ export const inspectionPlanFixtures: InspectionPlan[] = [
     pqcSkipAllowed: false,
     defaultSkip: false,
     isActive: false,
+    rohsFlag: true,
   },
 ];
 
@@ -80,6 +83,7 @@ export const inspectionPlanVersionFixtures: InspectionPlanVersion[] = [
     guideText: null,
     aqlInspectionLevelCode: null,
     statusCode: 'DRAFT',
+    inspectionMethodText: null,
   },
   {
     inspectionPlanVersionId: 4001,
@@ -98,6 +102,7 @@ export const inspectionPlanVersionFixtures: InspectionPlanVersion[] = [
     guideText: null,
     aqlInspectionLevelCode: null,
     statusCode: 'CONFIRMED',
+    inspectionMethodText: null,
   },
 ];
 

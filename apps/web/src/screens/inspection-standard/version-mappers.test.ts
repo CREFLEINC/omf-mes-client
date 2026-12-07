@@ -21,6 +21,7 @@ const filled: VersionFormValues = {
   acceptanceNumber: '0',
   rejectionNumber: '2',
   guideText: '장갑 착용',
+  inspectionMethodText: null,
 };
 
 describe('versionToFormValues', () => {
@@ -36,6 +37,7 @@ describe('versionToFormValues', () => {
       acceptanceNumber: '0',
       rejectionNumber: '2',
       guideText: '',
+      inspectionMethodText: '',
     });
   });
 
@@ -91,6 +93,18 @@ describe('toVersionUpdate', () => {
       rejectionNumber: 1,
       guideText: '장갑 착용',
     });
+  });
+
+  /* 검사 방법 글(#1265) — 앞뒤 공백을 걷고 비우면 null, 서버가 아직 안 싣는 칸(null)은 본문에서 뺀다. */
+  it('검사 방법 글은 걷어 싣고, 칸이 없으면 싣지 않는다', () => {
+    expect(
+      toVersionUpdate({ ...filled, inspectionMethodText: ' Kiểm tra bằng mắt ' })
+        .inspectionMethodText,
+    ).toBe('Kiểm tra bằng mắt');
+    expect(
+      toVersionUpdate({ ...filled, inspectionMethodText: '  ' }).inspectionMethodText,
+    ).toBeNull();
+    expect('inspectionMethodText' in toVersionUpdate(filled)).toBe(false);
   });
 
   it('합격 허용 불량 수가 비면 불합격 판정 불량 수도 비운다', () => {

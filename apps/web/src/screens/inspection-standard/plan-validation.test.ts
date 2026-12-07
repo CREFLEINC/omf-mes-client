@@ -11,6 +11,7 @@ const values = (overrides: Partial<PlanFormValues> = {}): PlanFormValues => ({
   processId: '',
   routingId: '',
   defaultSkip: false,
+  rohsFlag: null,
   ...overrides,
 });
 
@@ -47,7 +48,9 @@ describe('validatePlanForm', () => {
 
   /* 품목은 필수다 — 「전 품목 공통 기준」은 없앴다(omf-all-around#366). 공정·라우팅은 비어도 된다. */
   it('품목을 비우면 필수 오류이고, 공정·라우팅은 비어 있어도 통과한다', () => {
-    expect(validatePlanForm(values({ itemId: '', processId: '', routingId: '' }))).toEqual({ itemId: '필수 입력 항목입니다.' });
+    expect(validatePlanForm(values({ itemId: '', processId: '', routingId: '' }))).toEqual({
+      itemId: '필수 입력 항목입니다.',
+    });
     expect(validatePlanForm(values({ processId: '', routingId: '' }))).toEqual({});
   });
 

@@ -2151,6 +2151,7 @@ export const InspectionStandardScreen = () => {
       onLevelHistory: () => setIsLevelHistoryOpen(true),
       defaultSkip: formState.values.defaultSkip,
       isActive: plan.isActive,
+      rohsFlag: formState.values.rohsFlag,
       /* 사용 유무 칸 안 「사용 중지」 · 「다시 사용」(안 S2) — 무엇을 고치는 중이면 두지 않는다. */
       ...(busy
         ? {}
@@ -2188,6 +2189,7 @@ export const InspectionStandardScreen = () => {
                       },
                     },
               onDefaultSkip: (defaultSkip: boolean) => changePlanValues({ defaultSkip }),
+              onRohs: (rohsFlag: boolean) => changePlanValues({ rohsFlag }),
               fieldErrors: { ...planWrite.fieldErrors, ...planFieldErrors },
             },
           }

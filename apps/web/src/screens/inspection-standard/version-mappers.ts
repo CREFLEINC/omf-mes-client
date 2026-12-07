@@ -31,6 +31,9 @@ export const versionToFormValues = (version: InspectionPlanVersion): VersionForm
   acceptanceNumber: optionalNumberToText(version.acceptanceNumber),
   rejectionNumber: optionalNumberToText(version.rejectionNumber),
   guideText: version.guideText ?? '',
+  /* 마이그레이션 전 서버는 싣지 않는다(undefined) — null 로 두고 칸 · 본문에서 뺀다(#1265). */
+  inspectionMethodText:
+    version.inspectionMethodText === undefined ? null : (version.inspectionMethodText ?? ''),
 });
 
 export const emptyVersionFormValues = (): VersionFormValues => ({
@@ -47,6 +50,7 @@ export const emptyVersionFormValues = (): VersionFormValues => ({
   acceptanceNumber: '0',
   rejectionNumber: '',
   guideText: '',
+  inspectionMethodText: '',
 });
 
 /**
@@ -96,6 +100,9 @@ export const toVersionUpdate = (values: VersionFormValues): InspectionPlanVersio
   /* 검사 주기 · 주기 값 · 주기 단위는 싣지 않는다 — 기록용이라 입력을 걷었고, 빼면 서버가 그대로 둔다(#263). */
   /* 검사 지시문(#252 · 한 칸 #261) — 비우면 null 로 지운다. 앞뒤 공백은 서버가 걷는다. */
   guideText: optionalText(values.guideText.trim()),
+  ...(values.inspectionMethodText === null
+    ? {}
+    : { inspectionMethodText: optionalText(values.inspectionMethodText.trim()) }),
 });
 
 /**

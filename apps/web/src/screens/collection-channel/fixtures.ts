@@ -89,6 +89,7 @@ export const makePlan = (
   inspectionTypeCode: 'PQC',
   pqcSkipAllowed: false,
   isActive: true,
+  rohsFlag: true,
 });
 
 export const planItems: InspectionPlan[] = [
@@ -115,6 +116,7 @@ export const makeVersion = (
   inspectionFrequencyCode: 'EVERY_LOT',
   guideText: null,
   aqlInspectionLevelCode: null,
+  inspectionMethodText: null,
   statusCode,
 });
 

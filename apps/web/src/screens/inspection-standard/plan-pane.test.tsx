@@ -89,6 +89,7 @@ describe('PlanPane — 표시', () => {
         processId: '',
         routingId: '',
         defaultSkip: false,
+        rohsFlag: null,
       },
     });
 
@@ -267,6 +268,7 @@ describe('PlanPane — 기본 생략(omf-all-around#212)', () => {
         processId: '',
         routingId: '',
         defaultSkip: false,
+        rohsFlag: null,
       },
     });
     expect(screen.getByRole('checkbox', { name: t.fields.defaultSkip })).toBeInTheDocument();

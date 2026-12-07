@@ -1562,7 +1562,7 @@ describe('InspectionStandardScreen — 기준 승인(삭제)', () => {
 
     const region = await screen.findByRole('region', { name: t.versionSection.conditionsTitle });
     expect(within(region).getByRole('button', { name: '사용 중지' })).toBeInTheDocument();
-    expect(within(region).getByText('Y')).toBeInTheDocument();
+    expect(within(region).getAllByText('Y').length).toBeGreaterThan(0);
   });
 
   /* 아직 없는 기준에는 걸 대상이 없다 — 등록 창에는 상태 단추를 두지 않는다(#208). */
@@ -3906,6 +3906,7 @@ describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
       t.itemLevel.label,
       t.detail.defaultSkipLabel,
       t.detail.activeLabel,
+      t.detail.rohsLabel,
       t.versionSection.inspectionCondition,
       t.versionSection.sampleSize,
     ]);

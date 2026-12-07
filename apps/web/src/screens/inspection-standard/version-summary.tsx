@@ -20,9 +20,11 @@ export const inspectionConditionText = (values: VersionFormValues): string => {
   /* 비AQL 방식이어도 수준이 있으면 적는다 — 참고값(서버는 판정에 쓰지 않는다). */
   const level =
     values.aqlInspectionLevelCode !== '' ? `${aqlLevelShort(values.aqlInspectionLevelCode)} ` : '';
-  return values.aqlValue === '' && level === ''
-    ? t.versionSection.notSet
-    : `AQL ${level}${values.aqlValue}`.trim();
+  const aql = values.aqlValue === '' && level === '' ? '' : `AQL ${level}${values.aqlValue}`.trim();
+  /* 검사 방법 글(「Kiểm tra bằng mắt」 · #1265)은 뒤에 붙인다. */
+  const method = (values.inspectionMethodText ?? '').trim();
+  const text = [aql, method].filter((part) => part !== '').join(' ');
+  return text === '' ? t.versionSection.notSet : text;
 };
 
 /**
