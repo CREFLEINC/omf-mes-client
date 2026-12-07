@@ -18,7 +18,7 @@ import type { StockCountState } from './use-stock-count';
 
 /*
  * 조정이 걸린 실사 줄 다시 세기(omf-all-around#451) — 결재 중 · 승인된 조정만 잠그고, 반영 · 반려 · 결재 전은 연다.
- * 반영 · 반려된 조정이 걸렸던 줄을 다시 세어 저장했는데 차이가 남으면 실사 차이 조정 창을 연다.
+ * 반영된 조정이 걸렸던 줄을 다시 세어 저장했는데 차이가 남으면 실사 차이 조정 창을 연다. 반려 · 결재 전 전표는 서버가 수량을 맞춘다.
  */
 const ts = messages.stocktaking.inStatus;
 const COUNT_ID = 9001;
@@ -258,8 +258,8 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     await waitForHolds();
     await user.click(screen.getByRole('button', { name: ts.editSaved }));
     const fields = await qtyFields();
-    await user.clear(fields[3] as HTMLInputElement);
-    await user.type(fields[3] as HTMLInputElement, '10');
+    await user.clear(fields[2] as HTMLInputElement);
+    await user.type(fields[2] as HTMLInputElement, '10');
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
     expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
@@ -269,15 +269,18 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     expect(onRemainingVariance).not.toHaveBeenCalled();
   });
 
-  it('결재 전 전표가 잡은 줄은 서버가 그 전표 수량을 맞추므로 차이가 남아도 창을 열지 않는다', async () => {
-    const server: Server = { remaining: [LINE.draft], puts: [] };
+  it.each([
+    ['결재 전', LINE.draft, 4],
+    ['반려', LINE.rejected, 3],
+  ] as const)('%s 전표가 잡은 줄은 서버가 그 전표 수량을 맞추므로 차이가 남아도 창을 열지 않는다', async (_, lineId, index) => {
+    const server: Server = { remaining: [lineId], puts: [] };
     const { user, onRemainingVariance } = renderInput(server);
 
     await waitForHolds();
     await user.click(screen.getByRole('button', { name: ts.editSaved }));
     const fields = await qtyFields();
-    await user.clear(fields[4] as HTMLInputElement);
-    await user.type(fields[4] as HTMLInputElement, '10');
+    await user.clear(fields[index] as HTMLInputElement);
+    await user.type(fields[index] as HTMLInputElement, '10');
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
     expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();

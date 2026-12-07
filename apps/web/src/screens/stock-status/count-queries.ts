@@ -199,7 +199,7 @@ export interface CountLineHolds {
   /** 결재 중 · 승인됨(반영 전) 조정이 걸린 줄 — 서버도 바꾸거나 빼고 보내면 거절한다. 화면은 입력을 미리 잠근다. */
   locked: ReadonlySet<number>;
   /**
-   * 반영 · 반려된 조정만 걸린 줄 — 다시 셀 수 있고, 남은 차이는 새 조정으로 반영한다. 결재 전 등록 전표가 잡은 줄은
+   * 반영된 조정만 걸린 줄 — 다시 셀 수 있고, 남은 차이는 새 조정으로 반영한다. 결재 전 · 반려된 등록 전표가 잡은 줄은
    * 서버가 그 전표 수량을 맞추므로 넣지 않는다.
    */
   released: ReadonlySet<number>;
@@ -207,7 +207,7 @@ export interface CountLineHolds {
 
 /**
  * 실사 줄에 걸린 조정의 상태(명세 10-2 · omf-all-around#451). 등록 전표는 마지막 결재(`approvalRequestId`)를 읽어 가른다 —
- * 결재 중 · 승인이면 잠그고, 반려면 놓아 주고, 결재가 없으면(결재 전) 잡은 채 입력은 연다.
+ * 결재 중 · 승인이면 잠그고, 결재가 없거나(결재 전) 반려면 잡은 채 입력은 연다(서버가 그 전표 수량을 맞춘다).
  */
 export const useCountLineHolds = (
   inventoryCountId: number | null,
@@ -247,7 +247,7 @@ export const useCountLineHolds = (
 
             adjustments.push({
               inventoryAdjustmentId: adjustment.inventoryAdjustmentId,
-              state: status === null ? 'held' : status === 'REJECTED' ? 'released' : 'locked',
+              state: status === null || status === 'REJECTED' ? 'held' : 'locked',
             });
           }
         }

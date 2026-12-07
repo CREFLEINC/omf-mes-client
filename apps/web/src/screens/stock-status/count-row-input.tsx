@@ -74,7 +74,7 @@ export interface CountRowInputProps {
   /** 현황 관리 권한(W-01-07)이 없으면 센 값만 보이고 저장하지 않는다(QA B4). */
   isReadOnly?: boolean;
   /**
-   * 반영 · 반려된 조정이 걸렸던 줄을 다시 세어 저장했는데 조정할 차이가 남았다 — 실사 정보 [재고 조정]과 같은 창을 연다
+   * 반영된 조정이 걸렸던 줄을 다시 세어 저장했는데 조정할 차이가 남았다 — 실사 정보 [재고 조정]과 같은 창을 연다
    * (omf-all-around#451). 반영 · 상신은 그 창에서 사람이 누른다.
    */
   onRemainingVariance?: () => void;
