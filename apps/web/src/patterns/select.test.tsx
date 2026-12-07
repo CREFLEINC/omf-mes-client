@@ -277,3 +277,33 @@ describe('Select — 화면이 굴러 선택 칸이 움직이면 닫힌다', () 
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
   });
 });
+
+describe('Select — 화면 끝의 칸도 목록이 화면 안에 펼쳐진다(omf-all-around#454)', () => {
+  it('목록이 오른쪽 · 아래로 넘치면 화면 안으로 당기고 칸 위로 펼친다 — 마우스를 올려도 표가 굴러 닫히지 않게', async () => {
+    const user = userEvent.setup();
+    const root = document.documentElement;
+    const width = vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(1000);
+    const height = vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(800);
+    const rect = (left: number, top: number, w: number, h: number) =>
+      ({ left, top, width: w, height: h, right: left + w, bottom: top + h, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    const boxes = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.getAttribute('role') === 'listbox') return rect(900, 700, 210, 290);
+        if (this.getAttribute('role') === 'combobox') return rect(900, 660, 120, 32);
+        return rect(0, 0, 0, 0);
+      });
+    render(<Harness />);
+
+    await user.click(screen.getByRole('combobox', { name: '합성 칸' }));
+    const listbox = await screen.findByRole('listbox');
+
+    await waitFor(() => {
+      expect(listbox.style.left).toBe('782px');
+    });
+    expect(listbox.style.top).toBe('366px');
+    boxes.mockRestore();
+    width.mockRestore();
+    height.mockRestore();
+  });
+});

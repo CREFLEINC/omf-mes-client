@@ -65,6 +65,9 @@ export const filterOptions = (items: SelectItems, query: string): SelectItems =>
  * ⚠ 「구르기가 일어났는가」가 아니라 「선택 칸이 움직였는가」로 본다 — 목록을 펼치는 순간에도 구르기 사건이 한 번 나서
  * (실측), 사건만 보면 펼치자마자 닫혔다. 목록 안을 굴리는 것은 선택 칸을 움직이지 않으므로 그대로다.
  */
+/** 목록을 화면 안으로 당길 때 화면 끝과 띄우는 간격. */
+const VIEWPORT_GAP_PX = 8;
+
 const useCloseOnTriggerMove = (triggerId: string): void => {
   useEffect(() => {
     let openedAt: { top: number; left: number } | null = null;
@@ -83,6 +86,41 @@ const useCloseOnTriggerMove = (triggerId: string): void => {
       openedAt = null;
       trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     };
+    /*
+     * 목록이 화면 오른쪽 밖으로 넘치면 화면 안으로 당긴다(omf-all-around#454). 디자인 시스템은 목록을 선택 칸 왼쪽에 맞춰
+     * 두어, 화면 오른쪽 끝의 칸(표 맨 오른쪽 열)은 목록이 넘친다 — 그러면 줄에 마우스를 올릴 때마다 브라우저가 그 줄을
+     * 보이려고 감싼 표를 옆으로 굴리고, 선택 칸이 움직였다고 보아 목록이 닫혔다. 검색칸이 끼거나 거르면 폭이 바뀌므로
+     * 폭이 바뀔 때마다 다시 맞춘다.
+     */
+    let sizeWatch: ResizeObserver | null = null;
+    const keepListInView = (): void => {
+      const listbox = document.getElementById(`${triggerId}-listbox`);
+      if (listbox === null) return;
+      const fit = (): void => {
+        const box = listbox.getBoundingClientRect();
+        const { clientWidth, clientHeight } = document.documentElement;
+        /* 화면 크기를 모르면(그려지기 전 · 시험 환경) 두지 않는다. */
+        if (clientWidth === 0 || clientHeight === 0) return;
+        const overRight = box.right - (clientWidth - VIEWPORT_GAP_PX);
+        if (overRight > 0) {
+          const nextLeft = Math.max(VIEWPORT_GAP_PX, box.left - overRight);
+          listbox.style.left = `${String(nextLeft + window.scrollX)}px`;
+        }
+        /* 아래로 넘치면 선택 칸 위로 펼친다 — 위에도 자리가 없으면 화면 아래 끝에 맞춘다. */
+        const overBottom = box.bottom - (clientHeight - VIEWPORT_GAP_PX);
+        const anchor = document.getElementById(triggerId)?.getBoundingClientRect();
+        if (overBottom > 0 && anchor !== undefined) {
+          const above = anchor.top - VIEWPORT_GAP_PX / 2 - box.height;
+          const nextTop =
+            above >= VIEWPORT_GAP_PX ? above : Math.max(VIEWPORT_GAP_PX, box.top - overBottom);
+          listbox.style.top = `${String(nextTop + window.scrollY)}px`;
+        }
+      };
+      fit();
+      sizeWatch?.disconnect();
+      sizeWatch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+      sizeWatch?.observe(listbox);
+    };
     /* 펼칠 때의 자리를 잡아 둔다 — 첫 구르기 사건이 오기 전에 이미 움직였을 수도 있어서다. */
     const trigger = document.getElementById(triggerId);
     const observer =
@@ -92,8 +130,13 @@ const useCloseOnTriggerMove = (triggerId: string): void => {
             if (trigger.getAttribute('aria-expanded') === 'true') {
               const { top, left } = trigger.getBoundingClientRect();
               openedAt = { top, left };
+              /* 목록이 이미 있으면 바로, 아직 그리기 전이면 다음 그림 때 맞춘다. */
+              keepListInView();
+              requestAnimationFrame(keepListInView);
             } else {
               openedAt = null;
+              sizeWatch?.disconnect();
+              sizeWatch = null;
             }
           });
     observer?.observe(trigger as HTMLElement, {
@@ -103,6 +146,7 @@ const useCloseOnTriggerMove = (triggerId: string): void => {
     document.addEventListener('scroll', onScroll, true);
     return () => {
       observer?.disconnect();
+      sizeWatch?.disconnect();
       document.removeEventListener('scroll', onScroll, true);
     };
   }, [triggerId]);
