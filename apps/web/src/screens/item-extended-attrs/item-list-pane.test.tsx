@@ -141,7 +141,7 @@ describe('ItemListPane — 조회 조건', () => {
 
     expect(onApplyFilters).toHaveBeenCalledWith({
       q: 'SYN',
-      itemType: 'RAW_MATERIAL',
+      itemType: '',
       includeInactive: false,
       iqc: '',
     });
@@ -155,7 +155,7 @@ describe('ItemListPane — 조회 조건', () => {
 
     expect(onApplyFilters).toHaveBeenCalledWith({
       q: '',
-      itemType: 'RAW_MATERIAL',
+      itemType: '',
       includeInactive: true,
       iqc: '',
     });
