@@ -1504,29 +1504,31 @@ describe('AppLayout — 화면 검색', () => {
   });
 
   /**
-   * 묶음 이름이 걸려도 이름이 걸린 탭은 따로 선다(omf-all-around#387) — 「재고」에 「자재 재고 관리」만 서고
-   * 그 안의 탭이 숨던 것을 막는다. 「재고 직접 등록」 탭은 없앴다(omf-all-around#400).
+   * 묶음 이름이 걸려도 이름이 걸린 탭은 따로 선다(omf-all-around#387). 검색 결과에는 화면만 서므로 묶음 줄
+   * 「출고 관리」는 서지 않는다(omf-all-around#465 — 같은 화면이 두 번 서지 않게).
    */
-  it('묶음 이름이 걸려도 이름이 걸린 탭이 따로 선다', async () => {
+  it('묶음 이름이 걸려도 이름이 걸린 탭만 선다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
 
     await user.type(searchBox(), '출고');
 
-    expect(
-      within(navSidebar()).getByRole('link', { name: '출고 관리 › 출고 요청 현황' }),
-    ).toHaveAttribute('href', '/production/material-issue-status');
-    expect(visibleLinkNames()).toContainEqual(expect.stringContaining('출고 관리'));
+    expect(within(navSidebar()).getByRole('link', { name: '출고 요청 현황' })).toHaveAttribute(
+      'href',
+      '/production/material-issue-status',
+    );
+    expect(visibleLinkNames()).not.toContainEqual(expect.stringContaining('출고 관리'));
   });
 
-  /** 첫 탭도 이름이 걸리면 따로 선다 — 「출고」에 「출고 관리 › 추가 출고 요청」(omf-all-around#387). */
+  /** 첫 탭도 이름이 걸리면 따로 선다 — 「출고」에 「추가 출고 요청」(omf-all-around#387). */
   it('묶음 이름이 걸려도 이름이 걸린 첫 탭이 따로 선다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
 
     await user.type(searchBox(), '출고');
 
-    expect(
-      within(navSidebar()).getByRole('link', { name: '출고 관리 › 추가 출고 요청' }),
-    ).toHaveAttribute('href', '/production/material-issue-requests');
+    expect(within(navSidebar()).getByRole('link', { name: '추가 출고 요청' })).toHaveAttribute(
+      'href',
+      '/production/material-issue-requests',
+    );
   });
 
   /** 맞는 항목이 하나도 없는 묶음은 **이름도 서지 않는다** — 눌러도 빌 묶음을 남기지 않는다. */
@@ -1595,9 +1597,7 @@ describe('AppLayout — 화면 검색', () => {
 
     await user.type(searchBox(), 'iqc');
 
-    expect(
-      within(navSidebar()).getByRole('link', { name: '검사 조회·판정 › IQC (수입검사)' }),
-    ).toBeInTheDocument();
+    expect(within(navSidebar()).getByRole('link', { name: 'IQC (수입검사)' })).toBeInTheDocument();
   });
 });
 
@@ -2203,9 +2203,9 @@ describe('AppLayout — 탭 묶음 검색', () => {
 
     await user.type(searchBox(), '타발수');
 
-    /* 펼친 탭은 「묶음 › 탭」으로 선다 — 탭 이름만으로는 묶음 밖에서 무엇인지 모른다. */
+    /* 펼친 탭은 탭(화면) 이름만으로 선다(omf-all-around#465). */
     expect(
-      within(navSidebar()).getByRole('link', { name: '툴·금형 › 타발수 환산 파라미터 설정' }),
+      within(navSidebar()).getByRole('link', { name: '타발수 환산 파라미터 설정' }),
     ).toHaveAttribute('href', '/equipment/shot-conversion');
     /* 묶음 줄도, 걸리지 않은 형제 탭도 서지 않는다. */
     expect(within(navSidebar()).queryByRole('link', { name: '툴·금형' })).toBeNull();
@@ -2213,39 +2213,39 @@ describe('AppLayout — 탭 묶음 검색', () => {
   });
 
   /*
-   * 비슷한 이름의 탭이 여러 묶음에 있어도 검색 결과에서 묶음 이름으로 갈린다 — 「폐기」를 치면
-   * 출고 관리의 「폐기 품의·기타출고」 탭, 반품·클레임의 「재작업/폐기 판정 의뢰」 탭이 각자 묶음 이름을 달고 선다.
+   * 「폐기」를 치면 출고 관리의 「폐기 품의·기타출고」 탭, 반품·클레임의 「재작업/폐기 판정 의뢰」 탭이 각자 제 이름으로
+   * 선다(omf-all-around#465 — 묶음 이름은 붙이지 않는다. 어느 묶음인지는 그 줄이 선 섹션이 말한다).
    * 두 재고 관리의 「폐기 처리」 탭은 없앴다(omf-all-around#395 — 현황 관리의 [일괄 폐기] · 「폐기」 탭으로 옮김).
    */
-  it('비슷한 이름의 탭이 검색 결과에서 묶음 이름으로 갈린다', async () => {
+  it('여러 묶음의 탭이 검색 결과에 제 이름으로 선다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
 
     await user.type(searchBox(), '폐기');
 
+    expect(within(navSidebar()).getByRole('link', { name: '폐기 품의·기타출고' })).toHaveAttribute(
+      'href',
+      '/logistics/disposal-issue',
+    );
     expect(
-      within(navSidebar()).getByRole('link', { name: '출고 관리 › 폐기 품의·기타출고' }),
-    ).toHaveAttribute('href', '/logistics/disposal-issue');
-    expect(
-      within(navSidebar()).getByRole('link', { name: '반품·클레임 › 재작업/폐기 판정 의뢰' }),
+      within(navSidebar()).getByRole('link', { name: '재작업/폐기 판정 의뢰' }),
     ).toHaveAttribute('href', '/shipment/disposition-requests');
-    expect(
-      within(navSidebar()).queryByRole('link', { name: '자재 재고 관리 › 폐기 처리' }),
-    ).toBeNull();
-    expect(
-      within(navSidebar()).queryByRole('link', { name: '제품 재고 관리 › 폐기 처리' }),
-    ).toBeNull();
+    expect(within(navSidebar()).queryByRole('link', { name: '폐기 처리' })).toBeNull();
   });
 
-  it('묶음 이름으로 찾으면 묶음 줄이 그대로 선다', async () => {
+  /** 묶음 이름으로만 걸리면 묶음 줄 대신 그 묶음의 화면(탭)이 모두 선다(omf-all-around#465). */
+  it('묶음 이름으로 찾으면 그 묶음의 화면이 모두 선다', async () => {
     const { user } = renderLayout('본문 내용', { expandGroups: false });
 
     await user.type(searchBox(), '툴·금형');
 
-    expect(within(navSidebar()).getByRole('link', { name: '툴·금형' })).toHaveAttribute(
+    expect(within(navSidebar()).queryByRole('link', { name: '툴·금형' })).toBeNull();
+    expect(within(navSidebar()).getByRole('link', { name: '툴/금형/지그 마스터' })).toHaveAttribute(
       'href',
       '/equipment/tool-master',
     );
-    expect(within(navSidebar()).queryByRole('link', { name: '툴/금형/지그 마스터' })).toBeNull();
+    expect(
+      within(navSidebar()).getByRole('link', { name: '타발수 환산 파라미터 설정' }),
+    ).toHaveAttribute('href', '/equipment/shot-conversion');
   });
 });
 
