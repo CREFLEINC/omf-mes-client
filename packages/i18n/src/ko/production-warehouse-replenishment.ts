@@ -26,13 +26,14 @@ export const productionWarehouseReplenishment = {
   },
   noPlant: '사용 중인 공장이 없습니다.',
   origin: { DIRECT: '직접', AUTO: '자동' },
+  /* 상태 이름 정정(사용자 지시 2026-12-08 · #472). */
   status: {
-    WAITING: '대기',
-    RELEASED: '배포',
-    IN_PROGRESS: '진행',
-    DONE: '완료',
-    CLOSED: '마감',
-    CANCELLED: '취소',
+    WAITING: '요청 대기',
+    RELEASED: '출고 대기',
+    IN_PROGRESS: '보충 진행 중',
+    DONE: '보충 완료',
+    CLOSED: '잔량 마감',
+    CANCELLED: '요청 취소',
   },
   releaseFailed: '배포 실패',
   common: {

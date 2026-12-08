@@ -28,12 +28,12 @@ export const productionWarehouseReplenishment: Translated<
   noPlant: 'Không có nhà máy đang sử dụng.',
   origin: { DIRECT: 'Trực tiếp', AUTO: 'Tự động' },
   status: {
-    WAITING: 'Chờ',
-    RELEASED: 'Đã phát hành',
-    IN_PROGRESS: 'Đang xử lý',
-    DONE: 'Hoàn tất',
-    CLOSED: 'Đã đóng phần còn lại',
-    CANCELLED: 'Đã hủy',
+    WAITING: 'Chờ yêu cầu',
+    RELEASED: 'Chờ xuất',
+    IN_PROGRESS: 'Đang bổ sung',
+    DONE: 'Bổ sung hoàn tất',
+    CLOSED: 'Đóng phần còn lại',
+    CANCELLED: 'Hủy yêu cầu',
   },
   releaseFailed: 'Phát hành thất bại',
   common: {
