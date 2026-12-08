@@ -36817,7 +36817,7 @@ export interface paths {
         put?: never;
         /**
          * 자재 투입 취소
-         * @description 잘못 보낸 투입을 취소한다(omf-all-around#479 · omf-mes-server#828). 원 투입은 지우거나 고치지 않고 statusCode 만 CANCELLED 로 바뀌며, 같은 리소스에 취소 기록(consumptionTypeCode CANCEL · correctsConsumptionId = 원 투입 · changeReasonCode = 사유 · 수량·LOT 은 원 투입과 같다 · 작업자는 X-Worker-No)을 새로 남긴다. 두 행은 투입 집계(최종 마감 대조·반제품 남은 수량·실적 계보·검사 4M·불량 연결·출고 취소 판정·추적)에서 빠진다. 투입은 재고·계보를 만들지 않으므로 되돌릴 원장이 없다. 취소 조건: ① 그 W/O 에 열린 작업 세션이 있다(없으면 400 STATE_LOCKED field materialConsumptionId 「작업이 진행 중일 때만 투입을 취소할 수 있습니다.」) ② 최종 마감 전(아니면 400 STATE_LOCKED field workOrderId) ③ 그 투입 시각 이후 실적이 없다(있으면 400 STATE_LOCKED field materialConsumptionId 「이 투입 뒤에 실적이 등록돼 취소할 수 없습니다 — 자재 반납으로 처리하세요.」). 취소 기록 자체는 취소할 수 없다(400 INVALID). 이미 취소된 투입은 409 ALREADY_CANCELLED. POP 단말은 그 W/O 공정 매핑의 「투입 취소」(canCancelInput)가 켜진 단말만 부른다(꺼져 있으면 401 PERMISSION_DENIED 가 켤 곳을 알린다). 오프라인 대상 오퍼레이션이다 — Idempotency-Key 필수. 응답은 취소된 원 투입이다.
+         * @description 잘못 보낸 투입을 취소한다(omf-all-around#479 · omf-mes-server#828). 원 투입은 지우거나 고치지 않고 statusCode 만 CANCELLED 로 바뀌며, 같은 리소스에 취소 기록(consumptionTypeCode CANCEL · correctsConsumptionId = 원 투입 · changeReasonCode = 사유 · 수량·LOT 은 원 투입과 같다 · 작업자는 X-Worker-No)을 새로 남긴다. 두 행은 투입 집계(최종 마감 대조·반제품 남은 수량·실적 계보·검사 4M·불량 연결·출고 취소 판정·추적)에서 빠진다. 투입은 재고·계보를 만들지 않으므로 되돌릴 원장이 없다. 취소 조건: ① 그 W/O 에 열린 작업 세션이 있다(없으면 400 STATE_LOCKED field materialConsumptionId 「작업이 진행 중일 때만 투입을 취소할 수 있습니다.」) ② 최종 마감 전(아니면 400 STATE_LOCKED field workOrderId) ③ 그 투입 시각 이후 실적이 없다(있으면 400 STATE_LOCKED field materialConsumptionId 「이 투입 뒤에 실적이 등록돼 취소할 수 없습니다 — 자재 반납으로 처리하세요.」). 취소 기록 자체는 취소할 수 없다(400 INVALID). 이미 취소된 투입은 409 ALREADY_CANCELLED. POP 단말은 그 W/O 공정에 투입할 수 있는 단말(공정 매핑 「자재 투입」 canInputMaterial)이면 부른다 — 투입 취소를 따로 켜는 설정은 없다(아니면 401 PERMISSION_DENIED 가 켤 곳을 알린다). 오프라인 대상 오퍼레이션이다 — Idempotency-Key 필수. 응답은 취소된 원 투입이다.
          */
         post: {
             parameters: {
@@ -36860,7 +36860,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
-                /** @description 로그인이 필요하다 — 단말은 토큰·작업자 사번, 「투입 취소」가 꺼진 단말 */
+                /** @description 로그인이 필요하다 — 단말은 토큰·작업자 사번, 「자재 투입」이 꺼진 단말 */
                 401: {
                     headers: {
                         [name: string]: unknown;

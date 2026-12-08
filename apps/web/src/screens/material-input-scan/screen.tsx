@@ -265,13 +265,6 @@ export const MaterialInputScanScreen = () => {
     workOrder: workOrderProcess,
     flag: 'canInputMaterial',
   });
-  /* 보낸 투입 취소(omf-all-around#479) — 이 W/O 공정의 「투입 취소」가 켜진 단말만 단추를 보인다. 집행은 서버다. */
-  const cancelGate = usePopProcessGate({
-    terminalId,
-    processId: popGateProcessId(workOrderProcess.processId, processes),
-    workOrder: workOrderProcess,
-    flag: 'canCancelInput',
-  });
   /* 취소 창을 연 LOT. */
   const [cancelLotId, setCancelLotId] = useState<number | null>(null);
   /*
@@ -1525,7 +1518,13 @@ export const MaterialInputScanScreen = () => {
                 <PuNote tone="warn">{t.scanned.fourMChangeLine(fourMText)}</PuNote>
               )}
               {editingRow !== null &&
-                cancelGate.verdict === 'allowed' &&
+                /*
+                 * 보낸 투입 취소(omf-all-around#479) — 투입할 수 있는 단말이면 쓴다(따로 켜는 설정 없음).
+                 * 스캔하고 등록 전인 동안은 [스캔 취소]만, 보낸 뒤에만 [투입 취소]다(사용자 결정 2026-12-08).
+                 */
+                gate.verdict === 'allowed' &&
+                !isEditingPending &&
+                pendingInput?.material.lotId !== editingRow.lotId &&
                 workerNo !== null &&
                 (recorded.byLot.get(editingRow.lotId)?.items.length ?? 0) > 0 && (
                   <PuNote
