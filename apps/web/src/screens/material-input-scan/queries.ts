@@ -204,10 +204,6 @@ export const useRecordedConsumptions = (workOrderId: number | null): RecordedCon
 
 export type IssuedLotRow = components['schemas']['IssuedLotRow'];
 
-/**
- * 이 W/O 로 출고된 자재 LOT(피처 020 계약 §4, POP `can_input_material`). 셈(남은 양 · 투입 상태)은 서버가 한다 —
- * 관리웹 최종 마감 화면과 같은 값이다. `enabled` 가 거짓이면(스캔 미사용 공정 등) 부르지 않는다.
- */
 /** 목록 줄에 쓰는 LOT 번호·품목. */
 export interface RecordedLotLabel {
   lotId: number;
@@ -239,6 +235,10 @@ export const useRecordedLotLabels = (lotIds: readonly number[]): RecordedLotLabe
   });
 };
 
+/**
+ * 이 W/O 로 출고된 자재 LOT(피처 020 계약 §4, POP `can_input_material`). 셈(남은 양 · 투입 상태)은 서버가 한다 —
+ * 관리웹 최종 마감 화면과 같은 값이다. `enabled` 가 거짓이면(스캔 미사용 공정 등) 부르지 않는다.
+ */
 export const useIssuedLots = (workOrderId: number | null, enabled: boolean) => {
   const { client } = useApiClient();
 

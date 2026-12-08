@@ -85,16 +85,6 @@
   font-size: 15px;
 }
 
-.mi-pair.pu-item-sub {
-  display: grid;
-  /* LOT · 투입량 · 수령(일시 — 사용자 지시 2026-11-19, 없으면 빈 칸) */
-  grid-template-columns:
-    max-content minmax(0, 1fr) max-content minmax(0, 1.3fr)
-    max-content max-content;
-  gap: 4px 10px;
-  align-items: center;
-}
-
 .mi-pair > * {
   min-width: 0;
   overflow: hidden;
@@ -104,24 +94,6 @@
 
 .mi-lot-no {
   font-family: var(--pu-mono);
-}
-
-/*
- * 공정 반제품 줄(피처 016) — LOT 번호는 줄이지 않고, 근거 「실적 · 투입 · 남은 수량」은 다음 줄 전체를 쓴다(좁은 폭 1100 에서
- * 번호가 말줄임되던 것 · 실제 앱 확인 2026-11-26).
- */
-.mi-pair.mi-pair-wip {
-  grid-template-columns: max-content max-content max-content minmax(0, 1fr);
-}
-
-.mi-pair-wip > .mi-lot-no {
-  overflow: visible;
-  text-overflow: clip;
-}
-
-.mi-pair-wip > .mi-wip-basis {
-  grid-column: 1 / -1;
-  grid-row: 2;
 }
 
 .mi-prog {
@@ -471,8 +443,7 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
 }
 
 /* 정보 영역 — 라벨 위 · 값 아래. 투입 수량은 오른쪽, [투입 취소]는 그 오른쪽. */
-.mi-pair.pu-item-sub,
-.mi-pair.mi-pair-wip {
+.mi-pair.pu-item-sub {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -490,6 +461,16 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* LOT 번호는 줄이지 않는다 — 좁으면 다음 칸이 아래로 내려간다(반제품 번호 말줄임 · 실제 앱 확인 2026-11-26). */
+.mi-field:first-child {
+  flex: none;
+}
+
+.mi-field > b.mi-lot-no {
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .mi-field-qty {
