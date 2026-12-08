@@ -52717,3 +52717,61 @@ tr.row-drag-drop-after > td {
 .replenishment-items-table thead th + th {
   border-inline-start: 1px solid var(--outline-variant);
 }
+
+/* 관리 품목 등록 · 수정 창 — 칸은 창 폭에 맞추고, 보충 기준 · 목표 재고 수량은 한 줄에 둘(사용자 지시 2026-12-08 · #472). */
+.replenishment-item-form .field-cell,
+.replenishment-item-form .field-cell > *,
+.replenishment-item-form [role='combobox'],
+.replenishment-item-form [class*='_inputWrap_'] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.replenishment-item-form-pair > *,
+.replenishment-item-form [class*='_inputWrap_'],
+.replenishment-item-form input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.replenishment-item-form-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/* 수정 창 머리 — 생산 창고 · 품목은 고칠 수 없는 값이라 회색 상자에 이름 · 값 두 칸으로. */
+.replenishment-item-summary {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-container);
+  font: var(--type-body-md);
+}
+
+.replenishment-item-summary > dt {
+  color: var(--on-surface-variant);
+}
+
+.replenishment-item-summary > dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 관리 품목 표 [수정] — 줄 높이에 맞춘 작은 단추, 처리 칸 가운데(사용자 지시 2026-12-08 · #472). */
+.replenishment-items-table td.replenishment-action-cell {
+  padding-inline: var(--space-1);
+}
+
+.replenishment-items-table td.replenishment-action-cell > .replenishment-edit-button {
+  display: inline-flex;
+  min-height: 0;
+  height: 1.75rem;
+  margin-inline: auto;
+  padding: 0 var(--space-2);
+  gap: 2px;
+  font: var(--type-label-md);
+}

@@ -1,4 +1,4 @@
-import { Button, Checkbox, Chip, Skeleton } from '@crefle/web-ui';
+import { Button, Checkbox, Chip, Icon, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
@@ -259,10 +259,12 @@ export const ItemsView = ({
                   <td data-align="center">
                     <StatusChip row={row} />
                   </td>
-                  <td data-align="center">
+                  <td data-align="center" className="replenishment-action-cell">
                     <Button
                       variant="outlined"
                       size="sm"
+                      className="replenishment-edit-button"
+                      leadingIcon={<Icon name="edit" size={14} aria-hidden />}
                       aria-label={ti.editLabel(row.itemCode)}
                       onClick={() => setEditing(row)}
                     >

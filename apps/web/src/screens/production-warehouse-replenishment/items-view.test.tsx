@@ -45,7 +45,7 @@ describe('W-02-12 생산 창고 보충 — 관리 품목 보기', () => {
       '120',
       '100',
       `${ti.below}${t.status.IN_PROGRESS}`,
-      ti.edit,
+      `edit${ti.edit}`,
     ]);
     expect((await rowOf('SYN-IT-1')).getByText(ti.above)).toBeInTheDocument();
     /* 2단 머리 — 재고 수량 넷은 「생산 창고 재고 현황」 아래(#472). */
