@@ -203,6 +203,8 @@ export interface OperatingConditionsProps {
   cells: DetailHeadCell[];
   /** 칸이 입력이 되었는가 — 버전 [수정] 중 */
   isEditing: boolean;
+  /** 제목 오른쪽 안내 — 글 길이만큼(omf-all-around#482) */
+  headNote?: ReactNode;
   /** 저장 실패 알림 */
   banner?: ReactNode;
   /** 칸 오류 문구 — 표 안이 아니라 표 위 알림 한 곳에(사용자 지시 2026-12-07). */
@@ -218,6 +220,7 @@ export interface OperatingConditionsProps {
 export const OperatingConditions = ({
   cells,
   isEditing,
+  headNote,
   banner,
   errorLines = [],
   ariaLabel = t.versionSection.conditionsTitle,
@@ -228,6 +231,7 @@ export const OperatingConditions = ({
   >
     <div className="detail-section-head">
       <h3>{t.versionSection.conditionsTitle}</h3>
+      {headNote}
     </div>
     {banner}
     {errorLines.length > 0 && (
