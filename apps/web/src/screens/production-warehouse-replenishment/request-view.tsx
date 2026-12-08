@@ -146,14 +146,21 @@ export const RequestView = ({
   const managed = useManagedItems(plantId, warehouse === '' ? null : Number(warehouse));
   /* 생산 창고를 고르기 전에만 — 공장의 모든 생산 창고 관리 품목에서 품목을 고르고 창고를 정한다. */
   const plantManaged = usePlantManagedItems(plantId, warehouse === '');
+  /*
+   * 고른 생산 창고의 관리 품목. 품목으로 창고를 막 정했을 때는 그 창고 조회가 오기 전까지 공장 조회의 같은 창고 행을 쓴다
+   * — 고른 품목 칸이 잠깐 비어 보이지 않게.
+   */
+  const warehouseRows =
+    managed.data ??
+    (plantManaged.data ?? []).filter((row) => String(row.productionWarehouseId) === warehouse);
   const managedOf = (itemId: string): ReplenishmentItem | undefined =>
-    managed.data?.find((row) => String(row.itemId) === itemId);
+    warehouseRows.find((row) => String(row.itemId) === itemId);
   const productionIds = new Set(productionWarehouses.map((row) => row.warehouseId));
   /* 고를 수 있는 품목 — 고른 생산 창고의 관리 품목만(왼쪽 목록과 같은 기준). 창고를 고르기 전이면 공장의 관리 품목. */
   const pickable =
     warehouse === ''
       ? (plantManaged.data ?? []).filter((row) => productionIds.has(row.productionWarehouseId))
-      : (managed.data ?? []);
+      : warehouseRows;
   const itemOptions = [...new Map(pickable.map((row) => [row.itemId, row])).values()].map(
     (row) => ({ value: String(row.itemId), label: itemOptionLabel(row) }),
   );
