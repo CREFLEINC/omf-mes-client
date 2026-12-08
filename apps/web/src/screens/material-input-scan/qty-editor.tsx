@@ -13,6 +13,8 @@ const t = messages.materialInputScan;
 const qtyError = (draft: string): string | undefined => {
   const problem = validateQty(draft);
   if (problem === null || problem === 'empty') return undefined;
+  /* 소수점만 누르고 아직 소수 자리를 치지 않은 중간 값(「32.」)도 오류로 보이지 않는다 — 등록은 여전히 막힌다. */
+  if (problem === 'format' && /^\d+\.$/.test(draft.trim())) return undefined;
 
   return t.scanned.qtyProblems[problem];
 };
@@ -24,6 +26,8 @@ export interface QtySectionProps {
   qty: string;
   /** 칸 옆과 제목 줄 오른쪽 단위 — 넣는 자재 → 고른 자재 → 작업지시 단위. 모르면 빈 문자열. */
   uom: string;
+  /** 그 단위의 소수 자릿수. 0이면 소수점 키를 끄고, N이면 켜서 소수 N자리까지만 받는다. */
+  decimalScale: number;
   onQtyChange: (lotId: number, value: string) => void;
   /** 화면이 따로 아는 수량 문제(반제품 남은 투입 가능 수량 초과 등). 칸 아래 같은 자리에 낸다. */
   extraError?: string;
@@ -33,15 +37,23 @@ export interface QtySectionProps {
  * 오른쪽 「투입 수량」 구획(POP 통일 규칙 8 — 키패드는 맨 오른쪽 열).
  *
  * 칸과 키패드는 담긴 LOT이 투입 중일 때만 켜진다 — 입력은 스캔에서만 시작한다(PI-29). 스캔하면 잔량이
- * 미리 채워지고(PI-05) 작업자가 고칠 수 있다(「미전송」이면 고친 양을 보낸다, PI-26). 소수점 키는 두지
- * 않는다(사용자 지시 2026-09-19, omf-all-around#35). 기록은 아래 작업 줄 [투입 등록]이 한다.
+ * 미리 채워지고(PI-05) 작업자가 고칠 수 있다(「미전송」이면 고친 양을 보낸다, PI-26). 소수점 키는 단위의
+ * 소수 자릿수가 있을 때만 켠다 — KG 등 소수 단위(omf-all-around#466). 기록은 아래 작업 줄 [투입 등록]이 한다.
  */
-export const QtySection = ({ lot, qty, uom, onQtyChange, extraError }: QtySectionProps) => {
+export const QtySection = ({
+  lot,
+  qty,
+  uom,
+  decimalScale,
+  onQtyChange,
+  extraError,
+}: QtySectionProps) => {
   const titleId = useId();
   const errorId = useId();
   const isOn = lot !== null;
   const value = isOn ? qty : '';
   const error = isOn ? (qtyError(value) ?? extraError) : undefined;
+  const isDecimal = decimalScale > 0;
 
   return (
     <PuSection
@@ -87,10 +99,14 @@ export const QtySection = ({ lot, qty, uom, onQtyChange, extraError }: QtySectio
         targetLabel={
           !isOn ? null : error === undefined ? t.qty.title : <span id={errorId}>{error}</span>
         }
-        decimal={false}
+        decimal={isDecimal}
         disabled={!isOn}
         onKey={(key) => {
-          if (lot !== null) onQtyChange(lot.lotId, applyKeypadKey(qty, key, { decimal: false }));
+          if (lot !== null)
+            onQtyChange(
+              lot.lotId,
+              applyKeypadKey(qty, key, { decimal: isDecimal, maxDecimals: decimalScale }),
+            );
         }}
         onClearAll={() => {
           if (lot !== null) onQtyChange(lot.lotId, '');

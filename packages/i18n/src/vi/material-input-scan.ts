@@ -90,6 +90,10 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       format: 'Vui lòng nhập số lượng đưa vào bằng chữ số.',
       notPositive: 'Số lượng đưa vào phải lớn hơn 0.',
       overWipLeft: (left: string): string => `Hãy nhập tối đa ${left}.`,
+      tooManyDecimals: (scale: number): string =>
+        scale === 0
+          ? 'Hãy nhập số nguyên, không có phần thập phân.'
+          : `Chỉ nhập tối đa ${String(scale)} chữ số thập phân.`,
     },
     keypadSubmit: 'Đăng ký đưa vào',
     summary: (todo: number, done: number): string =>

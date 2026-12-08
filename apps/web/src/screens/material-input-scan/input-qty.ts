@@ -36,6 +36,16 @@ export const validateQty = (draft: QtyDraft): QtyProblem | null => {
 };
 
 /**
+ * 계산한 남은 양을 칸 값으로 옮긴다. 빼기에서 생긴 부동소수 찌꺼기(10 − 3.3 − 3.3 = 3.4000000000000004)를 걷는다 —
+ * 남기면 단위 소수 자릿수 검사에 걸린다(omf-all-around#466). 6자리는 계약 수량(`qty_t`)의 소수 자릿수다.
+ */
+export const qtyText = (qty: number): string => String(Number(qty.toFixed(6)));
+
+/** 단위가 허용하는 소수 자릿수(`decimalScale`)를 넘었는가(omf-all-around#466). 키패드는 막지만 키보드로는 칠 수 있다. */
+export const exceedsDecimalScale = (draft: QtyDraft, decimalScale: number): boolean =>
+  (draft.trim().split('.')[1] ?? '').length > decimalScale;
+
+/**
  * 보낼 수 있는 수량으로 옮긴다. **잴 수 없으면 만들지 않는다**(`null`).
  *
  * 여기가 마지막 겹이다 — 이 함수를 지나지 않은 값은 본문에 실리지 않는다.
