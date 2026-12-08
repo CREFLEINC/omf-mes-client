@@ -276,12 +276,13 @@ export const ProductionFlowScreen = () => {
   /** 이 화면에서 방금 마감한 LOT — 마감된 LOT 목록에서 강조한다(사용자 지시 2026-11-16). */
   const [justCompletedLotId, setJustCompletedLotId] = useState<number | null>(null);
   /**
-   * 작업을 끝내 넣을 LOT 이 없을 때 [불량 등록]을 눌러 불량 칸을 열었다(omf-all-around#477). 그 전에는 불량 칸을
-   * 펼치지 않고 [작업지시 마감]으로 이끈다. 새 LOT 이 서면 다시 접는다.
+   * 작업을 끝내 넣을 LOT 이 없을 때 [불량 등록]을 눌러 불량 칸을 연 작업지시(omf-all-around#477). 그 전에는 불량
+   * 칸을 펼치지 않고 [작업지시 마감]으로 이끈다. 새 LOT 이 서면 다시 접는다. 주소의 작업지시가 바뀌어도 화면이
+   * 그대로 남을 수 있어 작업지시로 붙든다.
    */
-  const [isDefectAfterWorkOpen, setIsDefectAfterWorkOpen] = useState(false);
-  /** 이 화면에서 LOT 을 마감한 적이 있다 — 마감된 LOT 목록을 다시 읽기 전에도 「작업을 끝냈다」를 안다. */
-  const [hasCompletedLotHere, setHasCompletedLotHere] = useState(false);
+  const [defectOpenWorkOrderId, setDefectOpenWorkOrderId] = useState<number | null>(null);
+  /** 이 화면에서 LOT 을 마감한 작업지시 — 마감된 LOT 목록을 다시 읽기 전에도 「작업을 끝냈다」를 안다. */
+  const [completedHereWorkOrderId, setCompletedHereWorkOrderId] = useState<number | null>(null);
   const nextDefectKey = useRef(1);
   const noProcessId = useId();
   /** 라벨로 이어지는 저장에 실린 불량 줄 — 그 항목이 적용될 때 그 줄만 비운다(멱등 키 → 줄 키) */
@@ -557,7 +558,7 @@ export const ProductionFlowScreen = () => {
       puToast(t.flow.scan.completed);
       forgetSentDefects(completedLot.lotId);
       setJustCompletedLotId(completedLot.lotId);
-      setHasCompletedLotHere(true);
+      setCompletedHereWorkOrderId(entry.workOrderId);
       /* 방금 마감한 LOT 이 맨 위에 서게 첫 쪽으로 돌아가 다시 읽는다. */
       setCompletedPage(1);
       void completedLots.refetch();
@@ -911,7 +912,7 @@ export const ProductionFlowScreen = () => {
     setSentDefects(nextLotId === null ? null : storedSentDefects(nextLotId));
     setInputPage('good');
     setScanBackPage(null);
-    setIsDefectAfterWorkOpen(false);
+    setDefectOpenWorkOrderId(null);
     isLotLabelPrinted.current = false;
     setIsLabelInHand(false);
     setDuplicateRowKey(null);
@@ -1878,26 +1879,29 @@ export const ProductionFlowScreen = () => {
    * 처음부터 LOT 이 없던 W/O 는 종전처럼 불량 칸을 바로 연다.
    */
   const isWorkFinished =
-    isPlanAchieved || hasCompletedLotHere || (completedLots.data?.page.total ?? 0) > 0;
-  const areNoLotDefectsFolded = isWorkFinished && !isDefectAfterWorkOpen;
+    isPlanAchieved ||
+    (entry.workOrderId !== null && completedHereWorkOrderId === entry.workOrderId) ||
+    (completedLots.data?.page.total ?? 0) > 0;
+  /* 마감된 LOT 을 아직 못 읽었으면 펼칠지 접을지 모른다 — 불량 칸이 잠깐 펼쳐졌다 접히지 않게 기다린다. */
+  const isCompletedLotsLoading = completedLots.data === undefined && !completedLots.isError;
+  const areNoLotDefectsFolded =
+    isWorkFinished && (entry.workOrderId === null || defectOpenWorkOrderId !== entry.workOrderId);
   const isNoLotDefectMode =
     entry.workOrderId !== null &&
     !isWorkOrderClosed &&
     currentLot.data === null &&
+    !isCompletedLotsLoading &&
     !areNoLotDefectsFolded;
-  const showsDefectsWithoutLot =
+  /** LOT 이 없는 본문(마감 전) — 불량 칸이나 그것을 여는 버튼이 설 자리다. */
+  const isNoLotBody =
     lot === null &&
     entry.workOrderId !== null &&
     !isWorkOrderClosed &&
     !isLotLoading &&
-    !areNoLotDefectsFolded;
+    !isCompletedLotsLoading;
+  const showsDefectsWithoutLot = isNoLotBody && !areNoLotDefectsFolded;
   /* 접어 둔 불량 칸을 여는 버튼 — 작업을 끝내 LOT 이 없을 때만 선다. */
-  const showsDefectOpenButton =
-    lot === null &&
-    entry.workOrderId !== null &&
-    !isWorkOrderClosed &&
-    !isLotLoading &&
-    areNoLotDefectsFolded;
+  const showsDefectOpenButton = isNoLotBody && areNoLotDefectsFolded;
 
   /*
    * 키패드가 지금 넣는 칸(#295 규칙 8) — 양품과 불량 수량이 같은 키패드를 쓴다. 넣을 칸이 없으면 `null`.
@@ -2202,7 +2206,7 @@ export const ProductionFlowScreen = () => {
           {showsDefectsWithoutLot && defectSection}
           {showsDefectOpenButton && (
             <div>
-              <PuButton onClick={() => setIsDefectAfterWorkOpen(true)}>
+              <PuButton onClick={() => setDefectOpenWorkOrderId(entry.workOrderId)}>
                 {t.flow.defects.saveOnly}
               </PuButton>
             </div>
