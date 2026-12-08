@@ -220,9 +220,11 @@ export const ProductionIssueScreen = () => {
           signal('confirm');
           const notes = [
             lot?.outside === true ? t.order.pickedOutside : null,
-            item?.fullyPicked === true
-              ? t.order.pickedFull(item.itemName, qtyText(Math.max(0, item.excessQty)))
-              : null,
+            item?.noLotLeft === true
+              ? t.order.pickedNoLot(item.itemName)
+              : item?.fullyPicked === true
+                ? t.order.pickedFull(item.itemName, qtyText(Math.max(0, item.excessQty)))
+                : null,
           ].filter((each): each is string => each !== null);
           setBanner({
             variant: 'success',
@@ -505,9 +507,16 @@ export const ProductionIssueScreen = () => {
             }}
           />
           {state === 'allPicked' ? (
-            <AlertBanner variant="success" title={t.order.allPicked}>
-              {t.order.allPickedBody}
-            </AlertBanner>
+            /* 집을 LOT 없는 자재가 있으면 「다 집었습니다」가 아니다(#469) — 출고 완료는 그대로 누를 수 있다. */
+            items.some((each) => each.noLotLeft) ? (
+              <AlertBanner variant="warning" title={t.order.allPickedNoLot}>
+                {t.order.allPickedBody}
+              </AlertBanner>
+            ) : (
+              <AlertBanner variant="success" title={t.order.allPicked}>
+                {t.order.allPickedBody}
+              </AlertBanner>
+            )
           ) : null}
           <RecommendedLots lots={recommended} uomOf={uomOf} />
           {preview.isPending ? <p role="status">{t.complete.previewLoading}</p> : null}

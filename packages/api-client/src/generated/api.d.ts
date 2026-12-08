@@ -59774,6 +59774,11 @@ export interface components {
        * @example true
        */
       recommended: boolean;
+      /**
+       * @description 통째 지시서 상세에만 — 그 LOT 을 지금 이 생산 창고에서 집을 수 있는가(이 지시서가 집은 줄은 참). 거짓이면 다른 W/O 로 나갔거나 다른 지시서가 집었거나 보류 등으로 막힌 LOT 이다 — PDA 가 추천 목록에서 숨긴다. 근거: omf-all-around#469
+       * @example true
+       */
+      pickable?: boolean;
     };
     /** @description 라인 하나를 피킹한다. 건별로 저장하고 마지막에 출고를 확정한다 — 중간에 통신이 끊겨도 이미 피킹한 건은 남는다. 보류 중인 LOT 이면 400 으로 막는다. 근거: M-01-08 §5-8 · 공유계약 C-3 */
     PickingLinePick: {
@@ -63232,10 +63237,15 @@ export interface components {
        */
       excessQty: number;
       /**
-       * @description 다 집음 — 집을 양 ≤ 0, 또는 그 생산 창고에 그 품목의 더 집을 수 있는 LOT 이 없다(다른 지시서가 집은 LOT 제외)
+       * @description 다 집음 — 집을 양 ≤ 0, 또는 그 생산 창고에 그 품목의 더 집을 수 있는 LOT 이 없다(다른 지시서가 집은 LOT 제외). 출고 완료 판정에 쓴다
        * @example false
        */
       fullyPicked: boolean;
+      /**
+       * @description 집을 LOT 없음 — 집을 양 > 0 인데 그 생산 창고에 그 품목의 더 집을 수 있는 LOT 이 없다. 참이면 fullyPicked 도 참이지만 화면은 「다 집음」 대신 「집을 LOT 없음」으로 보인다. 근거: omf-all-around#469
+       * @example false
+       */
+      noLotLeft: boolean;
     };
     /** @description 피킹 지시 쓰기의 409 — 저장 충돌(ConflictResponse)에 업무 사유 code 를 더한다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
     PickingConflictResponse: {

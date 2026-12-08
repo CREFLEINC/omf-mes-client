@@ -6,7 +6,7 @@ import { qtyText, type ItemRow } from './model';
 const t = messages.productionIssue.order.summary;
 
 /**
- * 자재 요약(FR-021) — 자재마다 요청 · 집음 · 집을 양 · 출고 예정 · 초과와 「다 집음」. 값은 서버가 낸 그대로이고, 집을 양만
+ * 자재 요약(FR-021) — 자재마다 요청 · 집음 · 집을 양 · 출고 예정 · 초과와 「다 집음」 · 「집을 LOT 없음」. 값은 서버가 낸 그대로이고, 집을 양만
  * 0 아래를 0 으로 보인다(넘친 양은 초과 칸이 말한다).
  *
  * ⭐ 2단 — 자재 한 줄(코드 · 이름 · 단위 · 다 집음) 아래에 수치 다섯 칸. 360dp 에서 일곱 열 표는 머리와 숫자가 글자
@@ -22,7 +22,12 @@ export const ItemSummary = ({ rows }: { rows: ItemRow[] }) => (
             <span className="pissue__code">{row.itemCode}</span>
             <span className="pissue__muted">{`${row.itemName}, ${row.uomCode}`}</span>
           </span>
-          {row.fullyPicked ? <Chip status="success">{t.fullyPicked}</Chip> : null}
+          {/* 집을 LOT 없음(#469)은 덜 집은 채로 끝난 것이라 「다 집음」과 가른다. */}
+          {row.noLotLeft ? (
+            <Chip status="warning">{t.noLotLeft}</Chip>
+          ) : row.fullyPicked ? (
+            <Chip status="success">{t.fullyPicked}</Chip>
+          ) : null}
         </div>
         <dl className="pissue__figures">
           {(

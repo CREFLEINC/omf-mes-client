@@ -50,6 +50,8 @@ export interface ItemRow {
   planned: number;
   excess: number;
   fullyPicked: boolean;
+  /** 집을 LOT 없음 — 덜 집었는데 더 집을 LOT 이 없다(서버 판정 · omf-all-around#469). 「다 집음」 대신 보인다. */
+  noLotLeft: boolean;
 }
 
 export const itemRowsOf = (items: readonly WholeLotItem[]): ItemRow[] =>
@@ -64,6 +66,7 @@ export const itemRowsOf = (items: readonly WholeLotItem[]): ItemRow[] =>
     planned: each.plannedIssueQty,
     excess: each.excessQty,
     fullyPicked: each.fullyPicked,
+    noLotLeft: each.noLotLeft,
   }));
 
 /* ── 집은 LOT · 추천 LOT ───────────────────────────────────── */
@@ -122,7 +125,7 @@ export const pickedLotsOf = (lines: readonly PickingLine[]): LotRow[] =>
 
 /**
  * 아직 집지 않은 추천 LOT — 품목 순(요약 표 순서), 그 안에서 추천 순위 순. 다 집은 자재의 추천 LOT 은 숨긴다(나가지
- * 않는다 · 화면 설계 M-01-16 표시 항목).
+ * 않는다 · 화면 설계 M-01-16 표시 항목). 지금 집을 수 없는 LOT(`pickable` 거짓 — 다른 W/O 로 나감 등)도 숨긴다(#469).
  */
 export const recommendedLotsOf = (
   lines: readonly PickingLine[],
@@ -138,6 +141,7 @@ export const recommendedLotsOf = (
       .filter(
         (each) =>
           each.recommended !== false &&
+          each.pickable !== false &&
           each.pickedQty === 0 &&
           !pickedLots.has(each.lotId) &&
           !done.has(each.itemId),
