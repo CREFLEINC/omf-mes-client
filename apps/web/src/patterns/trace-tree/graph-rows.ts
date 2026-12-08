@@ -13,6 +13,8 @@ import type { TraceGraph, TraceGraphEdge, TraceGraphNode, TraceNodeKind } from '
  *   1단계, 0단계로 줄인다(SC-006 처음 그린 줄 200 이하).
  * - [전체 펼치기]: 묶음을 모두 푼 줄이 200 이하일 때만.
  * - 경로 펼치기(`locate`): 최종 LOT 줄을 고르면 뿌리에서 그 항목까지 첫 경로의 접힌 조상과 묶음을 편다.
+ * - 재고(STOCKED → STOCK)는 줄로 펴지 않고 그 LOT 줄의 `stocks` 에 둔다 — 표에서는 「창고」 칸에 창고 코드만
+ *   (사용자 지시 2026-12-08).
  */
 
 /** LOT 유형 — 공정 반제품(마지막이 아닌 공정 산출, 피처 016). */
@@ -49,6 +51,8 @@ export interface LineageLine {
   groups: LineageGroup[];
   /** 묶음 안의 줄이면 그 묶음과 자리. */
   bundle: { key: string; index: number } | null;
+  /** 이 LOT 이 놓인 재고(줄로 펴지 않는다). */
+  stocks: TraceGraphNode[];
 }
 
 export type LineageGroup =
@@ -193,6 +197,7 @@ export const buildLineage = (graph: TraceGraph): Lineage => {
       children: [],
       groups: [],
       bundle: null,
+      stocks: [],
     };
     all.push(line);
     return line;
@@ -202,6 +207,11 @@ export const buildLineage = (graph: TraceGraph): Lineage => {
     expanded.add(line.nodeKey);
     path.add(line.nodeKey);
     (out.get(line.nodeKey) ?? []).forEach((edge, index) => {
+      const stock = edge.kind === 'STOCKED' ? nodes.get(edge.to) : undefined;
+      if (stock?.kind === 'STOCK') {
+        line.stocks.push(stock);
+        return;
+      }
       const key = `${line.key}.${String(index)}`;
       const mark: LineageMark = path.has(edge.to)
         ? 'cycle'
@@ -263,6 +273,24 @@ export const expandAll = (lineage: Lineage): TreeView => ({
   bundles: new Map(bundlesOf(lineage).map((bundle) => [bundle.key, bundle.size])),
   located: null,
 });
+
+/**
+ * 하나라도 펴져 있는가 — 뿌리 아래 줄 중 자식이 있고 접히지 않은 줄, 또는 편 묶음. [전체 펼치기 | 전체 접기] 한 단추가
+ * 이것으로 갈린다(하나라도 펴져 있으면 접기 · 사용자 지시 2026-12-08, 창고 레이아웃 Location 표와 같은 규칙).
+ */
+export const anyExpanded = (lineage: Lineage, view: TreeView): boolean =>
+  view.bundles.size > 0 ||
+  lineage.all.some(
+    (line) => line.depth > 0 && line.children.length > 0 && !view.collapsed.has(line.key),
+  );
+
+/** 펴고 접을 것이 있는가 — 뿌리 아래에 자식 있는 줄이나 묶음이 없으면 [전체 펼치기]가 할 일이 없다. */
+export const canToggleAll = (lineage: Lineage): boolean =>
+  lineage.all.some(
+    (line) =>
+      (line.depth > 0 && line.children.length > 0) ||
+      line.groups.some((group) => group.type === 'bundle'),
+  );
 
 /** [모두 접기] — 뿌리 아래 한 단계만 보인다. */
 export const collapseAll = (lineage: Lineage): TreeView => ({

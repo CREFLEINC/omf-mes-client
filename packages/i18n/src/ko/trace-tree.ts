@@ -179,6 +179,7 @@ export const traceTree = {
       itemName: '품목명',
       partner: '거래처',
       qty: '수량',
+      warehouse: '창고',
       method: '매칭 방식',
       at: '일시',
       status: '상태',

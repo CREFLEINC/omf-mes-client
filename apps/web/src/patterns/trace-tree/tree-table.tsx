@@ -5,6 +5,8 @@ import { useEffect, useId, type CSSProperties } from 'react';
 import { useFitFont } from '../fit-line';
 import { TraceText, iqcTone, lotStatusTone, shortDateTime } from './cells';
 import {
+  anyExpanded,
+  canToggleAll,
   closeBundle,
   collapseAll,
   expandAll,
@@ -74,7 +76,7 @@ const stageLabelOf = (line: LineageLine): string => {
 /** 들여쓰기 상한 — 이보다 깊으면 더 들이지 않고 단계 칩 앞에 깊이 수를 둔다(번호 자리를 지킨다). */
 const INDENT_CAP = 5;
 
-/** 계보 줄의 번호 — LOT·W/O·출하·시리얼·입하 LOT 번호, 재고는 창고와 위치. */
+/** 계보 줄의 번호 — LOT·W/O·출하·시리얼·입하 LOT 번호. */
 export const numberOf = (line: LineageLine): string => {
   const node = line.node;
   if (node === undefined) return line.nodeKey;
@@ -84,9 +86,17 @@ export const numberOf = (line: LineageLine): string => {
     node.shipment?.shipmentNo ??
     node.serialNo ??
     node.inboundLot?.inboundLotNo ??
-    (node.warehouse === undefined ? line.nodeKey : stockPlace(node.warehouse, node.location))
+    line.nodeKey
   );
 };
+
+/** 창고 칸 — 그 LOT 이 놓인 창고 코드만(사용자 지시 2026-12-08). 여러 곳이면 쉼표로 잇는다. */
+export const warehouseOf = (line: LineageLine): string =>
+  [
+    ...new Set(
+      line.stocks.flatMap((stock) => (stock.warehouse === undefined ? [] : [stock.warehouse.code])),
+    ),
+  ].join(', ');
 
 /** 거래처 칸 — 출하는 고객, 입하 LOT · 자재 LOT 은 공급사. */
 const partnerOf = (line: LineageLine): string => {
@@ -248,13 +258,10 @@ const NumberCell = ({
   number,
   isLot,
   note,
-  mono,
   onOpenLot,
 }: {
   number: string;
   isLot: boolean;
-  /** 번호는 고정폭 글꼴 — 재고 줄의 창고 · 위치 이름은 보통 글꼴. */
-  mono: boolean;
   note: string;
   onOpenLot: (lotNo: string) => void;
 }) => {
@@ -262,7 +269,7 @@ const NumberCell = ({
   if (!isLot) {
     return (
       <span className="trace-tree-no" title={note === '' ? undefined : note}>
-        <TraceText text={number} mono={mono} />
+        <TraceText text={number} mono />
       </span>
     );
   }
@@ -307,6 +314,8 @@ export const TraceTreeTable = ({
   const tableId = useId();
   const hasMatched = lineage.all.some((line) => matchedOf(line) !== null);
   const hasFinalize = hasFinalizeInfo(lineage);
+  const hasStock = lineage.all.some((line) => line.stocks.length > 0);
+  const expanded = anyExpanded(lineage, view);
 
   /* 경로 펼치기로 찾아간 줄로 스크롤한다. */
   useEffect(() => {
@@ -426,7 +435,6 @@ export const TraceTreeTable = ({
           <NumberCell
             number={numberOf(row.line)}
             isLot={row.line.node?.lot !== undefined && row.line.depth > 0}
-            mono={row.line.node?.kind !== 'STOCK'}
             note={noteOf(row.line)}
             onOpenLot={onOpenLot}
           />
@@ -467,6 +475,16 @@ export const TraceTreeTable = ({
         return <TraceText text={text} />;
       },
     },
+    ...(hasStock
+      ? [
+          {
+            key: 'warehouse',
+            header: t.columns.warehouse,
+            width: '96px',
+            render: (row: VisibleRow) => nodeText(row, warehouseOf),
+          },
+        ]
+      : []),
     ...(hasMatched
       ? [
           {
@@ -512,18 +530,28 @@ export const TraceTreeTable = ({
           {t.title}
         </h3>
         <span className="trace-tree-panel-actions">
-          <Button
-            variant="outlined"
-            size="sm"
-            disabled={!lineage.canExpandAll}
-            aria-describedby={lineage.canExpandAll ? undefined : blockedId}
-            onClick={() => onViewChange(expandAll(lineage))}
-          >
-            {t.expandAll}
-          </Button>
-          <Button variant="outlined" size="sm" onClick={() => onViewChange(collapseAll(lineage))}>
-            {t.collapseAll}
-          </Button>
+          {/* 한 단추로 펼치기 · 접기(사용자 지시 2026-12-08) — 하나라도 펴져 있으면 접기, 다 접혀 있으면 펼치기. */}
+          {expanded ? (
+            <Button
+              variant="outlined"
+              size="sm"
+              leadingIcon={<Icon name="unfold_less" size={18} />}
+              onClick={() => onViewChange(collapseAll(lineage))}
+            >
+              {t.collapseAll}
+            </Button>
+          ) : (
+            <Button
+              variant="outlined"
+              size="sm"
+              leadingIcon={<Icon name="unfold_more" size={18} />}
+              disabled={!lineage.canExpandAll || !canToggleAll(lineage)}
+              aria-describedby={lineage.canExpandAll ? undefined : blockedId}
+              onClick={() => onViewChange(expandAll(lineage))}
+            >
+              {t.expandAll}
+            </Button>
+          )}
         </span>
       </div>
       <div

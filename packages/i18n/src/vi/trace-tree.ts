@@ -186,6 +186,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       itemName: 'Tên mặt hàng',
       partner: 'Đối tác',
       qty: 'Số lượng',
+      warehouse: 'Kho',
       method: 'Cách ghép',
       at: 'Thời điểm',
       status: 'Trạng thái',

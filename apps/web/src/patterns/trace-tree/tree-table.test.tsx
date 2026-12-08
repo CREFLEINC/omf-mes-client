@@ -1,8 +1,10 @@
 import { messages } from '@omf-mes/i18n';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { buildLineage, firstView, type LineageLine } from './graph-rows';
+import { buildLineage, firstView, type LineageLine, type TreeView } from './graph-rows';
 import {
   matchedOf,
   stageNameOf,
@@ -140,6 +142,67 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
       matchedOf(line({ materialQty: 90, allocationMethodCode: 'FINAL_CLOSE_WIP_CHAIN' }))?.method,
     ).toBe('앞 공정 반제품 · 추정');
     expect(matchedOf(line({}))).toBeNull();
+  });
+});
+
+describe('계보 펼치기 · 접기 한 단추 · 창고 칸(사용자 지시 2026-12-08)', () => {
+  const stocked: TraceGraph = {
+    root: 'L:1',
+    nodes: [
+      materialLot(1, 'SYN-A-LOT1'),
+      workOrder(true),
+      productLot(11, 'SYN-P1'),
+      {
+        nodeKey: 'K:11:1',
+        kind: 'STOCK' as const,
+        qty: 100,
+        uomCode: 'EA',
+        warehouse: { warehouseId: 5, code: 'WH-P', name: '완제품 창고' },
+        location: { locationId: 9, code: 'LOC-1', name: 'A-01-01' },
+      },
+    ],
+    edges: [
+      { from: 'L:1', to: 'W:1', kind: 'CONSUMED', qty: 100, basis: 'RECORDED' },
+      { from: 'W:1', to: 'L:11', kind: 'PRODUCED', qty: 100, basis: 'RECORDED' },
+      { from: 'L:11', to: 'K:11:1', kind: 'STOCKED', qty: 100, basis: 'RECORDED' },
+    ],
+    limit,
+  };
+  const Harness = () => {
+    const lineage = buildLineage(stocked);
+    const [view, setView] = useState<TreeView>(firstView(lineage));
+    return (
+      <TraceTreeTable
+        lineage={lineage}
+        view={view}
+        onViewChange={setView}
+        onOpenLot={() => undefined}
+        names={names}
+      />
+    );
+  };
+
+  it('재고는 줄이 아니라 LOT 줄의 「창고」 칸에 창고 코드만', () => {
+    render(<Harness />);
+    const table = screen.getByRole('table');
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent?.trim());
+    expect(headers).toContain(tt.columns.warehouse);
+    expect(within(table).queryByText(tt.stages.STOCK)).not.toBeInTheDocument();
+    const lotRow = within(table).getByText('SYN-P1').closest('tr') as HTMLElement;
+    expect(within(lotRow).getByText('WH-P')).toBeInTheDocument();
+    expect(within(table).queryByText(/완제품 창고/)).not.toBeInTheDocument();
+  });
+
+  it('펼쳐 있으면 [전체 접기] 하나, 누르면 [전체 펼치기]로 바뀐다', async () => {
+    render(<Harness />);
+    expect(screen.queryByRole('button', { name: tt.expandAll })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: tt.collapseAll }));
+    expect(screen.queryByText('SYN-P1')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: tt.collapseAll })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: tt.expandAll }));
+    expect(screen.getByText('SYN-P1')).toBeInTheDocument();
   });
 });
 

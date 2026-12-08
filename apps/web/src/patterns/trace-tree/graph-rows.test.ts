@@ -5,6 +5,8 @@ import {
   BUNDLE_THRESHOLD,
   FIRST_VIEW_CAP,
   buildLineage,
+  anyExpanded,
+  canToggleAll,
   collapseAll,
   expandAll,
   firstView,
@@ -199,8 +201,8 @@ describe('계보 줄 만들기(graph → rows)', () => {
   });
 });
 
-/* C → W/O 1 → 생산 LOT 134개, 각 LOT → 재고 */
-const bigCount = 134;
+/* C → W/O 1 → 생산 LOT 234개, 각 LOT → 재고(재고는 줄이 아니라 그 LOT 줄의 `stocks`) */
+const bigCount = 234;
 const big = (() => {
   const nodes: TraceGraphNode[] = [lot(1, 'MATERIAL_LOT', 'C'), wo(1)];
   const edges: TraceGraphEdge[] = [edge('L:1', 'W:1', 'CONSUMED')];
@@ -232,7 +234,7 @@ describe('Q17 큰 계보 — 묶음 · [더 보기] · 처음 펼침', () => {
 
   it(`SC-006 처음 그린 줄은 ${String(FIRST_VIEW_CAP)} 이하이고 [전체 펼치기]는 꺼진다`, () => {
     const lineage = buildLineage(big);
-    expect(lineage.total).toBe(2 + bigCount * 2);
+    expect(lineage.total).toBe(2 + bigCount);
     expect(lineage.canExpandAll).toBe(false);
     expect(visibleRows(lineage, firstView(lineage)).length).toBeLessThanOrEqual(FIRST_VIEW_CAP);
   });
@@ -250,8 +252,9 @@ describe('Q17 큰 계보 — 묶음 · [더 보기] · 처음 펼침', () => {
     const more = rows.at(-1);
     expect(more?.type).toBe('more');
     expect(more?.type === 'more' && more.remaining).toBe(bigCount - BUNDLE_PAGE);
-    const thrice = openBundle(openBundle(once, key), key);
-    const all = visibleRows(lineage, thrice);
+    let opened = once;
+    for (let page = 1; page * BUNDLE_PAGE < bigCount; page += 1) opened = openBundle(opened, key);
+    const all = visibleRows(lineage, opened);
     expect(
       all.filter((row) => row.type === 'node' && row.line.node?.kind === 'PRODUCTION_LOT'),
     ).toHaveLength(bigCount);
@@ -268,6 +271,21 @@ describe('Q17 큰 계보 — 묶음 · [더 보기] · 처음 펼침', () => {
     const lineage = buildLineage(small);
     expect(keysOf(visibleRows(lineage, collapseAll(lineage)))).toEqual(['L:1', 'W:1', 'L:2']);
     expect(visibleRows(lineage, expandAll(lineage))).toHaveLength(lineage.total);
+  });
+
+  it('한 단추 — 하나라도 펴져 있으면 접기, 모두 접으면 펼치기', () => {
+    const lineage = buildLineage(small);
+    expect(canToggleAll(lineage)).toBe(true);
+    expect(anyExpanded(lineage, expandAll(lineage))).toBe(true);
+    expect(anyExpanded(lineage, collapseAll(lineage))).toBe(false);
+  });
+
+  it('재고는 줄로 펴지 않고 그 LOT 줄의 stocks 에 둔다', () => {
+    const lineage = buildLineage(big);
+    expect(lineage.all.some((line) => line.node?.kind === 'STOCK')).toBe(false);
+    const first = lineage.all.find((line) => line.nodeKey === 'L:100');
+    expect(first?.stocks.map((stock) => stock.warehouse?.code)).toEqual(['WH']);
+    expect(first?.children).toHaveLength(0);
   });
 });
 
