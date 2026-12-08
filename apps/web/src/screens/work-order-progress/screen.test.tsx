@@ -1,12 +1,19 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { listUrl, renderScreen, WORK_ORDER } from './screen-harness';
 
 const t = messages.workOrderProgress;
 
+/* 배치 · 폭 · 접힘은 브라우저에 남는다 — 시험끼리 새지 않게 비운다. */
+const ORIENTATION_KEY = 'omf-mes:work-order-progress:split-orientation';
+
 describe('WorkOrderProgressScreen', () => {
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
   /* 화면 제목 줄(경로 · 큰 제목)과 「조회 조건」 구획 제목은 두지 않는다(#360). 구획은 이름으로 읽힌다. */
   it('화면 제목과 조회 조건 구획 제목을 세우지 않는다', () => {
     renderScreen();
@@ -53,6 +60,11 @@ describe('WorkOrderProgressScreen', () => {
   });
 
   describe('목록', () => {
+    /* 13열 전체를 보는 시험 — 상하 배치(좌우로 상세가 열리면 열을 줄인다, 아래 「좁은 목록」). */
+    beforeEach(() => {
+      window.localStorage.setItem(ORIENTATION_KEY, 'column');
+    });
+
     it('받은 W/O 를 보인다', async () => {
       renderScreen();
 
@@ -113,6 +125,54 @@ describe('WorkOrderProgressScreen', () => {
       renderScreen();
 
       expect(await screen.findByRole('navigation', { name: t.page.label })).toBeInTheDocument();
+    });
+
+    describe('좁은 목록 — 좌우 배치 · 상세 열림(사용자 결정 2026-12-08 안 A)', () => {
+      beforeEach(() => {
+        window.localStorage.setItem(ORIENTATION_KEY, 'row');
+      });
+
+      it('품목명 · 공정 · 교대 · 양품 · 불량 · 계획 종료 열을 걷는다 — 그 값은 옆 상세 머리 표에 있다', async () => {
+        renderScreen();
+        await screen.findByText(/SYN-WO-0007/);
+        const headers = screen
+          .getAllByRole('columnheader')
+          .map((header) => header.textContent ?? '');
+
+        for (const name of [
+          t.list.columns.itemName,
+          t.list.columns.process,
+          t.list.columns.shift,
+          t.list.columns.goodQty,
+          t.list.columns.defectQty,
+          t.list.columns.plannedEndAt,
+        ]) {
+          expect(headers.some((header) => header.includes(name))).toBe(false);
+        }
+        expect(headers.some((header) => header.includes(t.list.columns.statusCode))).toBe(true);
+      });
+
+      /* 계획 종료 빨강 열이 빠지므로 늦은 줄은 상태 칸 지연 칩으로 보인다. */
+      it('늦은 줄은 상태 칸에 지연 칩을 둔다', async () => {
+        renderScreen();
+
+        expect(
+          await screen.findByRole('cell', { name: new RegExp(`^진행중\\s*${t.list.delayed}$`) }),
+        ).toBeInTheDocument();
+      });
+
+      it('상세를 접으면 열을 다 보인다', async () => {
+        const { user } = renderScreen();
+        await screen.findByText(/SYN-WO-0007/);
+
+        await user.click(
+          screen.getByRole('button', { name: messages.common.paneList.detailCollapse }),
+        );
+
+        expect(
+          await screen.findByRole('columnheader', { name: t.list.columns.itemName }),
+        ).toBeInTheDocument();
+      });
     });
   });
 
@@ -243,31 +303,49 @@ describe('WorkOrderProgressScreen', () => {
       expect(screen.getByTestId('location')).toHaveTextContent('sort=workOrderNo,desc');
     });
 
-    /* 창을 닫고 목록에서 다시 누르지 않아도 된다 — 보이는 줄 순서대로 넘어가고, 쪽의 끝에서는 꺼진다. */
-    it('상세 창의 [다음 W/O] · [이전 W/O] 가 목록의 앞뒤 줄로 넘긴다', async () => {
+    /* 팝업 대신 옆 칸(사용자 결정 2026-12-08 안 A) — 다른 줄을 누르면 목록을 덮지 않고 그 칸이 바뀐다. */
+    it('줄을 고르면 옆 상세 칸이 그 W/O 로 바뀐다', async () => {
       const { user } = renderScreen({
         route: '/production/work-order-progress?from=2026-07-01&to=2026-07-31&workOrderId=7001',
         workOrders: [WORK_ORDER, { ...WORK_ORDER, workOrderId: 7002, workOrderNo: 'SYN-WO-0008' }],
       });
-      const next = await screen.findByRole('button', { name: t.detail.next });
+      const detail = await screen.findByRole('region', { name: t.detail.title });
       await waitFor(() => {
-        expect(next).toBeEnabled();
+        expect(detail).toHaveTextContent('SYN-WO-0007');
       });
-      expect(screen.getByRole('button', { name: t.detail.prev })).toBeDisabled();
 
-      await user.click(next);
+      await user.click(screen.getByRole('button', { name: t.list.select('SYN-WO-0008') }));
 
       await waitFor(() => {
         expect(screen.getByTestId('location')).toHaveTextContent('workOrderId=7002');
       });
-      expect(screen.getByRole('dialog')).toHaveAccessibleName(
-        expect.stringContaining('SYN-WO-0008'),
-      );
-      expect(screen.getByRole('button', { name: t.detail.next })).toBeDisabled();
-      expect(screen.getByRole('button', { name: t.detail.prev })).toBeEnabled();
+      await waitFor(() => {
+        expect(detail).toHaveTextContent('SYN-WO-0008');
+      });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('일정 보기에서도 줄을 눌러 같은 상세 창을 연다', async () => {
+    /* 일정은 날 칸이 넓어야 읽힌다(사용자 지시 2026-12-08 「일정보기 처음 화면은 목록이 기본으로 열리게」). */
+    it('일정 보기로 들어오면 상세를 접고 목록만 연다 — 줄을 고르면 편다', async () => {
+      const { user } = renderScreen();
+      const detailFold = () =>
+        screen.getByRole('button', { name: messages.common.paneList.detailCollapse });
+
+      await user.click(within(view()).getByRole('button', { name: t.view.timeline }));
+      await waitFor(() => {
+        expect(detailFold()).toHaveAttribute('aria-pressed', 'true');
+      });
+
+      await user.click(
+        await screen.findByRole('button', { name: t.list.select(WORK_ORDER.workOrderNo) }),
+      );
+
+      await waitFor(() => {
+        expect(detailFold()).toHaveAttribute('aria-pressed', 'false');
+      });
+    });
+
+    it('일정 보기에서도 줄을 눌러 같은 상세 칸을 연다', async () => {
       const { user } = renderScreen({
         route: '/production/work-order-progress?from=2026-07-01&to=2026-07-31&view=timeline',
       });

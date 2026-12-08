@@ -192,9 +192,9 @@ export const workOrderProgress = {
   /** 고른 W/O 의 상세. 가장자리 패널이 DS 에 없어 가운데 창으로 시작한다. */
   detail: {
     title: 'W/O 상세',
-    close: '닫기',
-    prev: '이전 W/O',
-    next: '다음 W/O',
+    /** 상세 칸 — 고르기 전(목록 | 상세 분할, 사용자 결정 2026-12-08). */
+    pickTitle: 'W/O 를 고르세요',
+    pickDescription: '목록에서 W/O 를 누르면 상세가 보입니다.',
     loading: '상세를 받는 중입니다.',
     loadError: '상세를 받지 못했습니다. 잠시 뒤 다시 시도하세요.',
 

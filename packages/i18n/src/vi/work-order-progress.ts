@@ -137,9 +137,8 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
 
   detail: {
     title: 'Chi tiết W/O',
-    close: 'Đóng',
-    prev: 'W/O trước',
-    next: 'W/O sau',
+    pickTitle: 'Hãy chọn W/O',
+    pickDescription: 'Nhấn vào một W/O trong danh sách để xem chi tiết.',
     loading: 'Đang nhận chi tiết.',
     loadError: 'Chưa nhận được chi tiết. Hãy thử lại sau giây lát.',
 
