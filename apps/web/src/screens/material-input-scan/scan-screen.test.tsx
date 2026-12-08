@@ -1558,6 +1558,54 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
     expect(await screen.findByText(t.issuedLots.emptyTitle)).toBeTruthy();
   });
 
+  /* omf-all-around#480 — 이 작업지시로 출고되지 않은 자재 LOT 은 스캔할 때 막는다([투입 등록]까지 가지 않는다). */
+  it('#480 출고 목록에 없는 자재 LOT 을 스캔하면 담지 않고 바로 알린다', async () => {
+    const user = userEvent.setup();
+    const { requests } = renderScreen(
+      [lotsRoute([lot()]), gateRoute(true), scanWorkOrder, issuedRoute([issuedRow({ inputState: 'NONE' })])],
+      GATED,
+    );
+    await screen.findByRole('region', { name: t.issuedLots.title });
+    const before = requests.filter((request) => request.url.pathname === ISSUED_PATH).length;
+
+    await scanCode(user, 'SAMPLE-LOT-0001');
+
+    expect(await screen.findByText(t.scan.outcomes.notIssued)).toBeTruthy();
+    expect(scannedHas('SAMPLE-LOT-0001')).toBe(false);
+    /* 읽어 둔 목록에 없으면 한 번 다시 읽고 판단한다 — 화면을 연 뒤 출고됐을 수 있다. */
+    expect(requests.filter((request) => request.url.pathname === ISSUED_PATH).length).toBe(before + 1);
+  });
+
+  it('#480 출고 목록에 있는 자재 LOT 은 종전처럼 담는다', async () => {
+    const user = userEvent.setup();
+    renderScreen(
+      [
+        lotsRoute([lot()]),
+        gateRoute(true),
+        scanWorkOrder,
+        issuedRoute([issuedRow({ lotId: lot().lotId, lotNo: 'SAMPLE-LOT-0001', inputState: 'NONE' })]),
+      ],
+      GATED,
+    );
+    await screen.findByRole('region', { name: t.issuedLots.title });
+
+    await scanCode(user, 'SAMPLE-LOT-0001');
+
+    expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
+    expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
+  });
+
+  it('#480 출고 목록이 비었으면(추적 시스템 연동 작업지시 등) 막지 않고 판정을 서버에 맡긴다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lotsRoute([lot()]), gateRoute(true), scanWorkOrder, issuedRoute([])], GATED);
+    await screen.findByRole('region', { name: t.issuedLots.title });
+
+    await scanCode(user, 'SAMPLE-LOT-0001');
+
+    expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
+    expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
+  });
+
   it('US6-10 투입 스캔 미사용 공정은 미투입 목록을 묻지도 그리지도 않는다', async () => {
     const { requests } = renderScreen(
       [
